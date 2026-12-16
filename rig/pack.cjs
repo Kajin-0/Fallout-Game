@@ -1,10 +1,10 @@
 'use strict';
-// Run from rig/ after render.py. Both commands honor OUTPUT relative to the cwd.
+// Run from rig/ after illustrate.cjs. Both commands honor OUTPUT relative to the cwd.
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const sharp = require('sharp');
 
-const source = path.resolve(process.env.OUTPUT || 'build');
+const source = path.resolve(process.env.OUTPUT || 'paint');
 const art = path.resolve(__dirname, '../dist/art');
 const headings = ['ne', 'e', 'se', 'sw', 'w', 'nw'];
 const count = 38, columns = 8, rows = 5;

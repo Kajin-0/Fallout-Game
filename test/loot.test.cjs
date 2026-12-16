@@ -190,6 +190,16 @@ test('no search during combat, behind a dialog, or after the corpse is replaced'
   assert.equal(t.attacks.length,0);
 });
 
+test('a defeated courier cannot approach or search a corpse, even after a stale click',()=>{
+  const t=fieldView();
+  t.ui.state.hp=0;
+  t.left();t.right();
+  assert.equal(t.player.moving,false);
+  assert.equal(t.opened.length,0);
+  assert.equal(t.foe.loot.tail,1);
+  assert.equal(t.c.active,false);
+});
+
 test('a blocked route or opening a dialog on approach cannot search from afar',()=>{
   const t=fieldView();
   const cell=t.foe.cell;

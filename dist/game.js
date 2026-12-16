@@ -10,14 +10,14 @@ function syncAudio(b){
   $('#sound use').setAttribute('href',b?'#i-volume':'#i-mute');syncTrack();
 }
 function toggleSound(){syncAudio(audio.setEnabled(!wantSound));if(wantSound)audio.play('ui')}
-function toggleGrid(){startAudio();gridOn=!gridOn;field.classList.toggle('mapping',gridOn);$('#grid').setAttribute('aria-pressed',gridOn);audio.play('tick')}
+function toggleGrid(){startAudio();gridOn=!gridOn;placeTargets();field.classList.toggle('mapping',gridOn);$('#grid').setAttribute('aria-pressed',gridOn);audio.play('tick')}
 function restart(){
   gridOn=false;field.classList.remove('mapping');$('#grid').setAttribute('aria-pressed',false);
   state={...newLoadout(),key:false,tag:false,primed:false,reserve:false,bars:0,history:[],ending:''};
   hide();resetField();initCombat();update('You enter Pump Station 07.');update('“Courier? Over here, by the doors.”');
 }
 function objective(){
-  if(state.combat?.active)return ['Defeat the radscorpion or move 6 hexes away.',''];
+  if(state.combat?.active)return ['Defeat the hostile radscorpion.',''];
   if(state.ending)return ['Delivery complete',''];
   if(!state.key)return ['Talk to the keeper','keeper'];
   if(!state.primed)return ['Prime the pump','pump'];
@@ -28,6 +28,7 @@ function objective(){
 function update(line){
   if(line){state.history.push(line);$('#event').textContent=line}
   $('#oldline').textContent=state.history.at(-2)||'';
+  $('#prior').textContent=state.history.at(-3)||'';
   renderVitals();renderSlot();
   $('#pack i').hidden=!state.key&&!state.tag&&!state.searched&&!state.bag.tail;
 }
@@ -151,8 +152,8 @@ function syncTrack(){
 function menu(){
   show('Last Draw   /   Pump Station 07','Field menu','',[['Resume.',hide,'gold'],['Character sheet.',()=>character(menu)],['Restart shift.',()=>show('Last Draw','Restart shift?','This clears the current trip. Discovered endings stay on this device.',[['Restart.',restart,'gold'],['Cancel.',menu]],'','',menu)]],
   '<p>Click to walk or interact. Right-click to examine. Drag to pan. MAP shows the grid. LOG tracks your objective.</p>'+
-  '<p class="sub">Click the radscorpion to approach and strike. Leave item 1 empty to punch or item 2 empty to kick. Right-click the attack panel or press D to cycle techniques. With the crosshair lit, click the scorpion to pick a body part. Right-click the remains to search. Each unused AP adds 1 AC for the enemy turn.</p>'+
-  '<div class="keys">B · Swap &nbsp; A · Combat &nbsp; U · Use<br>Space · End turn &nbsp; Enter · Disengage<br>I · Inventory &nbsp; C · Character<br>G · Map &nbsp; L · Log &nbsp; M · Sound</div><p class="sub" id="track" role="status"></p>');
+  '<p class="sub">The radscorpion attacks within five hexes. Click it to approach and strike. Leave item 1 empty to punch or item 2 empty to kick. Right-click the attack panel or press D to cycle techniques. With the crosshair lit, click the scorpion to pick a body part. Right-click the ground to switch cursors. Drag gear between your pack and either hand. Right-click the remains to search. Each unused AP adds 1 AC for the enemy turn.</p>'+
+  '<div class="keys">B · Swap &nbsp; A · Combat &nbsp; U · Use<br>Space · End turn &nbsp; D · Cycle attack<br>I · Inventory &nbsp; C · Character<br>G · Map &nbsp; L · Log &nbsp; M · Sound</div><p class="sub" id="track" role="status"></p>');
   syncTrack();
 }
 modal.addEventListener('cancel',e=>{e.preventDefault();leave()});

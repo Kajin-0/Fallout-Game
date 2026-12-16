@@ -89,8 +89,10 @@ function unit(p,n){
   ctx.restore();
   ctx.save();ctx.scale(1,.37);glow(0,-h*.05,h*.38,'#100902',.78);ctx.restore();
   if(!n&&(gridOn||c.active)){
-    ctx.lineWidth=2.3;ctx.strokeStyle=c.active?'#a4e585':'#ffdb83';
-    ctx.beginPath();ctx.ellipse(0,0,h*.35,h*.148,0,0,Math.PI*2);ctx.stroke();
+    ctx.save();
+    ctx.lineJoin='round';ctx.shadowColor='#320502';ctx.shadowBlur=2;
+    drawHex({x:0,y:0},'#ff2118');
+    ctx.restore();
   }
   if(n){
     const w=h*tex.body.width/tex.body.height;
@@ -103,7 +105,7 @@ function positionFoe(){
   const el=$('#enemy'),f=state.combat.foe;
   el.hidden=f.hp===0&&inBattle();
   el.setAttribute('aria-label',f.hp?'Attack radscorpion':'Loot radscorpion');
-  el.style.cursor=f.hp?'crosshair':'pointer';
+  el.style.cursor=f.hp?'':'pointer';
   el.style.left=(f.x+facing()*duelOffset())+'px';el.style.top=f.y+'px';
   el.style.width=Math.max(84,armorSize*.69)+'px';
   el.style.height=Math.max(66,armorSize*(f.hp?.72:.37))+'px';
@@ -132,13 +134,18 @@ function scorpion(){
   const {body,shade}=prepareTexture(texture,h);
   ctx.save();ctx.translate(x,y);
   ctx.save();ctx.scale(1,.35);glow(0,-10,h*.42,'#140b03',.88);ctx.restore();
-  if(f.hp&&(c.active||tracked==='enemy'||gridOn)){
-    ctx.lineWidth=2.2;ctx.strokeStyle=tracked==='enemy'?'#ffb568':'#ba382b';
-    ctx.beginPath();ctx.ellipse(0,-6,h*.38,h*.14,0,0,Math.PI*2);ctx.stroke();
-  }
+  if(f.hp&&gridOn)drawHex({x:0,y:0},'#c79765');
   ctx.save();ctx.transform(dir,.015,-.53,.24,0,-7);ctx.globalAlpha=.5;
   ctx.drawImage(shade,-w*.5,-ht,w,ht);ctx.restore();
-  ctx.scale(dir,1);ctx.drawImage(body,-w*.5,-ht+9,w,ht);ctx.restore();
+  if(f.hp&&tracked==='enemy'&&c.active){
+    ctx.shadowColor='#ff1c0a';ctx.shadowBlur=3;
+    ctx.scale(dir,1);
+    for(const [dx,dy] of [[-2,0],[2,0],[0,-2],[0,2]]){
+      ctx.shadowOffsetX=dx;ctx.shadowOffsetY=dy;
+      ctx.drawImage(body,-w*.5,-ht+9,w,ht);
+    }
+  }else {ctx.scale(dir,1);ctx.drawImage(body,-w*.5,-ht+9,w,ht)}
+  ctx.restore();
 }
 function paintCombat(){
   const c=state.combat;
@@ -161,13 +168,14 @@ function paintRoute(){
   if(gridOn)cells.forEach(cell=>drawHex(cell,'#ffebbd57'));
   const active=c.active&&c.turn==='player'&&!c.action&&!player.moving;
   let path=route;
+  if(!path.length&&active&&c.attackMode&&unarmed(handAction(state)))return;
   if(!path.length&&active&&tracked==='enemy')path=closePath(player.cell,f.cell)||[];
   else if(!path.length&&pointer&&(!c.active||active))path=(gridOn||active)?accessiblePath(player.cell,pointer):[pointer];
   if(!path.length)return;
   ctx.save();ctx.fillStyle='#ffe09a';ctx.strokeStyle='#462f16';ctx.lineWidth=1.4;
   if(gridOn||active)for(const cell of path.slice(0,-1)){ctx.beginPath();ctx.arc(cell.x,cell.y,3.3,0,6.29);ctx.fill();ctx.stroke()}
   const end=path.at(-1),over=active&&path.length>c.ap;
-  drawHex(end,over?'#ec6043':route.length?'#ffdf95':'#f5e5afbf',!!route.length);
+  drawHex(end,active?'#ff2118':route.length?'#ffdf95':'#f5e5afbf',!!route.length);
   if(active){
     ctx.font='bold 24px CRT';ctx.textAlign='center';ctx.fillStyle=over?'#ff895c':'#dbffa9';ctx.lineWidth=4;
     ctx.strokeText(over?'×':path.length,end.x,end.y+8);ctx.fillText(over?'×':path.length,end.x,end.y+8);

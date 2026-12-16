@@ -10,16 +10,30 @@ const scripts = ['unarmed', 'rules', 'items', 'combat', 'field', 'hud', 'loot'].
 });
 
 // Run the real hex map, movement and combat clock without drawing frames.
-function yard(seed = 1) {
+function yard(seed = 1, width = 1672, height = 941) {
   const noop = () => {};
   const modal = { open: false };
   const sounds = [];
-  const element = () => ({
-    clientWidth: 1672, clientHeight: 941, style: {}, dataset: {},
-    getContext: noop, append: noop, addEventListener: noop, setAttribute: noop
-  });
+  const nodes = new Map([['#modal',modal]]);
+  function element() {
+    const classes = new Set();
+    return {
+      clientWidth: width, clientHeight: height, style: {}, dataset: {}, handlers: {},
+      getContext: noop, append: noop, setAttribute: noop,
+      getBoundingClientRect: () => ({ left: 0, top: 0 }),
+      addEventListener(name, fn) { this.handlers[name] = fn; },
+      classList: {
+        toggle(name, on) { if (on) classes.add(name); else classes.delete(name); },
+        contains: name => classes.has(name)
+      }
+    };
+  }
+  function querySelector(id) {
+    if (!nodes.has(id)) nodes.set(id, element());
+    return nodes.get(id);
+  }
   const game = vm.createContext({
-    document: { createElement: element, querySelector: id => id === '#modal' ? modal : element() },
+    document: { createElement: element, querySelector },
     window: { addEventListener: noop }, ResizeObserver: class { observe() {} },
     matchMedia: () => ({ matches: false }), Soundscape: class { play(cue) { sounds.push(cue); } },
     performance: { now: () => 0 }, clearTimeout: noop, startAudio: noop, positionFoe: noop,
@@ -30,14 +44,18 @@ function yard(seed = 1) {
       modal.open = true;
       modal.aim = { mode, moveAP, select };
     },
-    update(line) { if (line) game.state.history.push(line); },
+    update(line) {
+      if (line) game.state.history.push(line);
+      game.renderVitals();
+      game.renderSlot();
+    },
     random: () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32)
   });
   for (const script of scripts) script.runInContext(game);
-  game.renderVitals = game.renderSlot = noop;
   game.state = { ...game.newLoadout(), history: [] };
-  const { player, cells, Rules } = vm.runInContext(
-    'Math.random = random; ready = true; resetField(); initCombat(); ({player, cells, Rules})', game);
+  const { player, cells, Rules, field, targets } = vm.runInContext(
+    'Math.random = random; ready = true; fit(); resetField(); initCombat(); ({player, cells, Rules, field, targets})', game);
+  game.update();
   function until(done) {
     for (let frame = 0; frame < 400; frame++) {
       if (done()) return;
@@ -75,7 +93,7 @@ function yard(seed = 1) {
     assert.ok(action.contact);
     return action.result;
   }
-  return { game, player, cells, Rules, state: game.state, until, choose, aimAt, impact, sounds };
+  return { game, player, cells, Rules, field, targets, state: game.state, until, choose, aimAt, impact, sounds };
 }
 
 module.exports = { yard };

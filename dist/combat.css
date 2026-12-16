@@ -2,11 +2,8 @@
 #enemy{position:absolute;transform:translate(-50%,-89%);background:transparent;outline-offset:6px;cursor:crosshair;touch-action:manipulation}
 #enemy:focus-visible{outline:1px dashed #f5d483;border-radius:45%}
 #field.fighting .mark{display:none}
-.lootArt.unarmed{background-image:url(art/unarmed.png);background-size:200% 100%}
-.lootArt.kick{background-position:100% center}
 #slot .verb{right:5.5%;left:auto;top:10%;font-size:1.04em}
 #slotart{inset:4% 18% 4% 11%}
-#slotart .unarmed{width:min(91%,calc(var(--hud)*.615))}
 #slot.aimed{box-shadow:inset 0 0 0 3px #e29937,0 0 0 3px #140f09,0 0 14px #f8a633}
 #cost{position:absolute;left:6%;bottom:9%;font-size:.95em}
 #stack{left:5%;right:auto}
@@ -71,7 +68,6 @@
  #slot .verb,.fighting #slot .verb{font-size:12px;top:7%}
  #cost{font-size:12px}
  #slotart{inset:5% 10% 3% 7%}
- #slotart .unarmed{width:86%}
  .fighting #slotart .lootArt{width:69%}
  .fighting #actionbar{gap:6%;padding:0}
 }

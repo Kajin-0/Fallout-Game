@@ -92,10 +92,16 @@ Using the armor from the uploaded character, render two special inventory icons 
 
 ## Version 0.5.0
 
-The current courier is modeled and animated in Blender. The [sprite guide](SPRITES.md) covers the hierarchy, supplied motion references, commands and measured results. The earlier prompts above are retained for reproducibility.
+In version 0.5.0 the courier was modeled and animated in Blender. The [sprite guide](SPRITES.md) covers the hierarchy, supplied motion references, commands and measured results. The earlier prompts above are retained for reproducibility.
 
 ### Tail remaster
 
 [Source](../references/items/Tail.webp) · [Transparent inventory render](../dist/art/tail.png)
 
 Remaster the attached user-supplied low-resolution isometric inventory icon into a gorgeous realistic, high-definition original inventory illustration for a 1990s retro computer RPG. One SEVERED Brown giant scorpion TAIL object alone, non-gory. Follow the supplied very particular silhouette precisely, same orientation: a thick chestnut brown section at lower RIGHT, with distinct bronze-red shell segmentation, tapers into regular articulated knobby dark brown hard chitin segments going leftward, then curves upward along LEFT edge, then across the top into a long, slim and sharp BLACK brown venom stinger pointing to the RIGHT, with a generous hollow space inside the sideways U shape. Semi-gloss carapace, tactile, believable metal-like highlights from upper left on worn dark mahogany chitin, warm amber detailing picking out the segments. Preserve the bent shape, a SINGLE segment chain ONLY, seven to eight segments, absolutely NO animal body or other parts. Do not show blood or white background. Transparent background, no ground, no shadows, no text, no borders. One inventory icon centered in a SQUARE frame with 10% transparent padding left and right. Clear crisp silhouette when reduced to 80px.
+
+## Version 0.6.0
+
+The playable actor uses six illustrated atlases. [Sprite measurements and build instructions](SPRITES.md) describe how the corrected pose rig controls proportion, registration and the floor pivot. [Technical prompts](../rig/prompts.json) are keyed by the image filenames. The original uploaded render and the corresponding Blender guide were passed as references with transparent background enabled.
+
+The supplied [HUD](../references/ui/hud.webp) and [inventory](../references/ui/inventory.jpg) guide the layout. The unarmed controls display the move name. Combat adds its AP price and a small target indicator when aiming. The previous [icon study](../references/items/v4-unarmed.png) remains archived outside the game.

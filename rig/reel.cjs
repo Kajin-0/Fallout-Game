@@ -1,9 +1,9 @@
 'use strict';
 // Six synchronized views of the animation as rendered, before any game effects.
-// Use Node 22+ and FFmpeg with libx264. Run in rig/ after the Blender render.
+// Use Node 22+ and FFmpeg with libx264. Run in rig/ after illustrate.cjs.
 const {spawnSync}=require('node:child_process');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
-const source=path.resolve(process.env.OUTPUT||'build');
+const source=path.resolve(process.env.OUTPUT||'paint');
 const scratch=fs.mkdtempSync(path.join(os.tmpdir(),'last-draw-reel-'));
 const timeline=[];
 function hold(i,n){while(n-->0)timeline.push(i)}

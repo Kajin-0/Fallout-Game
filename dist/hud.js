@@ -1,7 +1,7 @@
 'use strict';
 function icon(id){
  if(id==='tail')return '<span class="lootArt tail" aria-hidden="true"></span>';
- if(unarmed(id))return '<span class="lootArt unarmed '+id+'" aria-hidden="true"></span>';
+ if(unarmed(id))return '';
  const i=goods[id].cell;
  if(i===undefined)return '<span class="lootArt service" aria-hidden="true"><span><svg><use href="#i-water"/></svg>6 BAR</span></span>';
  return '<span class="lootArt row'+Math.floor(i/3)+'" aria-hidden="true" style="background-position:'+((i%3)*50)+'% center"></span>';
@@ -26,12 +26,17 @@ function renderVitals(){
  $('#ap').textContent=c.ap+' AP';
  $('#turn').textContent=c.turn==='player'?'Your turn':'Enemy';
  $('#enemyHP').textContent='Foe '+c.foe.hp+' HP';
- $('#next').disabled=$('#peace').disabled=c.turn!=='player';
+ $('#next').disabled=c.turn!=='player';
+ $('#peace').disabled=c.turn!=='player'||hasHostile();
+ $('#peace').title=hasHostile()?'Still in combat · Hostile radscorpion':'End combat (Enter)';
 }
 function renderSlot(){
  const id=handAction(state),attack=unarmed(id),info=goods[id],battle=inBattle();
  const mode=attack&&currentMode(id),aimed=mode?.aimed;
+ syncAttackMode();
  $('#slotart').innerHTML=icon(id);
+ $('#slotart').hidden=attack;
+ $('#slot').classList.toggle('unarmed',attack);
  $('#verb').textContent=attack?mode.name.toUpperCase():info.verb;
  $('#itemname').textContent=attack?'':info.name;
  $('#stack').textContent=info?.heal?'×'+state.bag[id]:'';

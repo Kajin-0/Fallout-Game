@@ -33,7 +33,7 @@ function openLoot(){
       ${icon(id)}<span>${goods[id].name}</span><small>×${state.bag[id]}</small>
     </button>`).join('');
   const source=available?`
-    <button class="loot-source" draggable="true" aria-label="Inspect scorpion tail">
+    <button class="loot-source" data-loot="tail" draggable="true" aria-label="Inspect scorpion tail">
       ${icon('tail')}<strong>${goods.tail.name} ×1</strong><small>Inspect</small>
     </button>`:'<p role="status">Nothing left to take.</p>';
   const content=`
@@ -61,23 +61,88 @@ function openLoot(){
   // Keep the same transaction for the button, the inspection view and a drag.
   const item=$('.loot-source');
   item.onclick=()=>inspectLootItem('tail',openLoot,take);
-  let dragging=false;
-  item.ondragstart=e=>{
-    dragging=true;
-    e.dataTransfer.effectAllowed='move';
-    e.dataTransfer.setData('application/x-lastdraw-item','tail');
-  };
-  pack.ondragover=e=>{
-    if(!dragging)return;
-    e.preventDefault();
-    pack.classList.add('over');
-  };
-  pack.ondragleave=e=>{if(!pack.contains(e.relatedTarget))pack.classList.remove('over')};
-  item.ondragend=()=>{dragging=false;pack.classList.remove('over')};
-  pack.ondrop=e=>{
-    if(!dragging)return;
-    e.preventDefault();
-    dragging=false;
-    take();
-  };
+  wireItemDrag([item],[pack],()=>true,take);
+}
+
+// One local transaction for native mouse drag and finger/pen drag. Never
+// accept a transfer that started outside this instance of the dialog.
+function wireItemDrag(sources,targets,accept,drop){
+  let source=null,touch=null,ghost=null,over=null;
+  function highlight(target){
+    if(over===target)return;
+    over?.classList.remove('over');
+    over=target;
+    over?.classList.add('over');
+  }
+  function reset(){
+    highlight(null);
+    ghost?.remove();
+    source=touch=ghost=null;
+  }
+  function finish(target){
+    const origin=source;
+    reset();
+    if(origin&&target&&accept(origin,target))drop(origin,target);
+  }
+  function hit(e){
+    const node=document.elementFromPoint(e.clientX,e.clientY);
+    return targets.find(t=>t.contains(node)&&accept(source,t))||null;
+  }
+  for(const node of sources){
+    node.ondragstart=e=>{
+      if(touch||node.hidden||node.draggable===false)return e.preventDefault();
+      source=node;
+      e.dataTransfer.effectAllowed='move';
+      e.dataTransfer.setData('application/x-lastdraw-item',node.dataset?.loot||'');
+    };
+    node.ondragend=reset;
+    let suppressClick=false;
+    const click=node.onclick;
+    node.onclick=e=>{
+      if(suppressClick&&e?.detail){suppressClick=false;return}
+      click?.(e);
+    };
+    node.onpointerdown=e=>{
+      suppressClick=false;
+      if(e.pointerType==='mouse'||e.isPrimary===false||node.draggable===false||source)return;
+      source=node;
+      touch={id:e.pointerId,x:e.clientX,y:e.clientY};
+      node.setPointerCapture(e.pointerId);
+    };
+    node.onpointermove=e=>{
+      if(e.pointerId!==touch?.id||source!==node)return;
+      if(!ghost){
+        if(Math.hypot(e.clientX-touch.x,e.clientY-touch.y)<7)return;
+        ghost=node.querySelector('.lootArt').cloneNode(true);
+        ghost.classList.add('inv-drag');
+        node.closest('#window').append(ghost);
+      }
+      ghost.style.left=e.clientX+'px';
+      ghost.style.top=e.clientY+'px';
+      highlight(hit(e));
+    };
+    node.onpointerup=e=>{
+      if(e.pointerId!==touch?.id||source!==node)return;
+      if(!ghost)return reset();
+      suppressClick=true;
+      finish(hit(e));
+    };
+    node.onpointercancel=node.onlostpointercapture=e=>{
+      if(e.pointerId===touch?.id&&source===node)reset();
+    };
+    node.oncontextmenu=e=>{if(touch)e.preventDefault()};
+  }
+  for(const target of targets){
+    target.ondragover=e=>{
+      if(!source||touch||!accept(source,target))return;
+      e.preventDefault();
+      highlight(target);
+    };
+    target.ondragleave=e=>{if(!target.contains(e.relatedTarget))highlight(null)};
+    target.ondrop=e=>{
+      if(!source||touch)return;
+      e.preventDefault();
+      finish(target);
+    };
+  }
 }

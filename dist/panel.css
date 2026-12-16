@@ -1,0 +1,54 @@
+/* Keep the switch, name and AP in their own positions, even without item art. */
+#deck .unarmed .verb{
+  inset:0;max-width:none;display:grid;align-items:center;justify-items:center;
+  padding:0 4%;font:normal clamp(13px,min(2.18vw,calc(var(--hud)*.194)),40px)/1.05 Panel;
+  color:#e0b853;letter-spacing:.035em;text-align:center;text-shadow:1px 1px #271808,-1px -1px #1d170f,0 2px 1px #392810;
+}
+#deck.fighting .unarmed .verb{padding-bottom:8%;font-size:clamp(12px,min(1.85vw,calc(var(--hud)*.17)),36px)}
+#slot.aimed{box-shadow:inset 0 -2px 4px #0009,inset 1px 2px 3px #ceb66f66,0 0 0 3px #171209,0 2px 0 3px #ac9c8680}
+#slot.aimed:after{height:23%;right:5%;bottom:7%}
+#deck #slot{
+  background:linear-gradient(150deg,#241e17ab,#241b17b3),var(--skin) 11% 7% /auto 260%;
+}
+#deck #cost{font-size:.8em;bottom:7%;color:#e4bf66}
+#prior:empty,#oldline:empty{display:none}
+#prior{color:#69b569}
+#prior,#oldline{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#round button[disabled]{filter:brightness(.7)}
+#round button[disabled]:active{transform:none}
+#reticle{pointer-events:none;position:absolute;width:42px;height:42px;z-index:9;left:0;top:0;display:none}
+#reticle svg{height:100%;width:100%;stroke-width:4;stroke:#290702;fill:none}
+#reticle use{stroke:#ff2016;stroke-width:2.25}
+#reticle span{position:absolute;left:93%;top:54%;color:#ff5634;font:21px/1 Panel;text-shadow:1px 1px 1px black,-1px 1px 1px black,1px -1px black,-1px -1px black}
+#field.attack-mode.pointing,#field.attack-mode.pointing #enemy{cursor:none}
+#field.attack-mode.pointing #reticle{display:block}
+dialog.inventory::backdrop,dialog.loot::backdrop{backdrop-filter:none;background:#08050221}
+@media(min-height:521px) and (min-width:561px){
+  dialog.metal.inventory{bottom:var(--hud)}
+}
+@media(min-width:901px) and (min-height:601px){
+  :root{--hud:clamp(102px,min(10.2vw,16.6dvh),186px)}
+  #deck{grid-template-columns:7fr 34fr 6fr 24fr 10fr 6fr 7fr 7fr}
+  #deck.fighting{grid-template-columns:1.8fr 31fr 6fr 23fr 10.5fr 6fr 7.5fr 11.5fr 1.8fr}
+  #deck .display{padding:calc(var(--hud)*.075) 1.1vw;justify-content:center}
+  #deck .display h1{display:none}
+  #deck .display:before,#deck .display:after{display:none}
+  #deck .crt{height:100%;border-radius:4%/18%;align-items:flex-end;padding:2% 3%;border:3px solid #2c2924;
+    box-shadow:inset 0 2px 5px 2px #000,inset 0 -4px 5px #000b,0 0 1px 2px #19130e,0 0 0 4px #998b74,0 -2px 2px 4px #dfd6bfbb,0 2px 1px 6px #1b160faa}
+  .buffer{width:100%;line-height:1.15;font-size:clamp(11px,min(1.04vw,calc(var(--hud)*.096)),18px);gap:2px}
+  .buffer #oldline,.fighting .buffer #oldline{max-width:100%;display:block}
+  .rail{background:linear-gradient(35deg,#170e077d,transparent 60%,#08060490),var(--skin) 16% 95%/auto 300%;padding:calc(var(--hud)*.07) 0}
+  .rail:before,.rail:after{width:calc(var(--hud)*.052)}
+  .hand{padding:calc(var(--hud)*.1) 4% calc(var(--hud)*.083)}
+  .scope,.fighting .scope{width:min(4.2vw,calc(var(--hud)*.44))}
+  .leftkeys .push{font-size:.84em}
+  .meters label{font-size:.82em}
+  .meters em{font-size:min(2.2vw,calc(var(--hud)*.25))}
+}
+@media(max-width:900px),(max-height:600px){
+  #prior{display:none}
+}
+@media(max-width:740px) and (orientation:portrait){
+  #deck .unarmed .verb,#deck.fighting .unarmed .verb{font-size:clamp(13px,4.2vw,20px);padding:0 6% 10%}
+  #deck #cost{font-size:11px}
+}

@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { yard } = require('../tools/yard.cjs');
-const { simulate } = require('../tools/simulate.cjs');
+const { simulate, finishFight } = require('../tools/simulate.cjs');
 const vm = require('node:vm');
 
 test('the balance simulator reproduces each seed independently in all three modes', () => {
@@ -17,6 +17,10 @@ test('the balance simulator reproduces each seed independently in all three mode
   }
   assert.throws(() => simulate(0), RangeError);
   assert.throws(() => simulate(2, 0xffffffff), RangeError);
+  assert.throws(() => simulate(1, 1, 'unsupported'), RangeError);
+  const approach = simulate(1, 8, 'approach');
+  assert.equal(approach.entry, 'approach');
+  assert.equal(approach.totalFights, 3);
 });
 
 test('the courier cycles each hand independently before combat at no AP cost', () => {
@@ -193,7 +197,7 @@ test('stun skips one enemy turn and slow doubles the movement cost on the next t
   assert.equal(state.hp, hp);
 });
 
-test('end turn banks AP as AC for the enemy turn only, then retreat requires six hexes', () => {
+test('end turn banks AP as AC for the enemy turn only and distance cannot end hostility', () => {
   const { game, player, state, cells, until } = yard();
   game.startCombat();
   const c = state.combat, start = player.cell;
@@ -217,14 +221,19 @@ test('end turn banks AP as AC for the enemy turn only, then retreat requires six
   assert.ok(game.inBattle());
   game.navigate(away);
   until(() => !player.moving);
-  game.endCombat();
+  assert.equal(game.endCombat(), false);
+  assert.ok(game.inBattle() && game.hasHostile());
+  assert.equal(c.ap, 10 - path.length);
+  c.foe.hp = 0;
+  assert.equal(game.endCombat(), true);
   assert.ok(!game.inBattle());
   assert.equal(c.turn, 'free');
   assert.equal(c.checkpoint, null);
 });
 
 test('spending the last AP hands off automatically and a full victory reopens the occupied hex', () => {
-  const { game, state, player, until, aimAt } = yard();
+  const scene = yard();
+  const { game, state, player, until, aimAt } = scene;
   const c = state.combat;
   game.cycleItem();
   game.aimAttack();
@@ -239,12 +248,7 @@ test('spending the last AP hands off automatically and a full victory reopens th
   until(() => game.canManage());
   game.cycleItem();
   assert.equal(game.currentMode().aimed, false);
-  for (let i = 0; i < 30 && c.active; i++) {
-    until(() => !c.active || game.canManage());
-    if (!c.active) break;
-    if (c.ap >= game.currentMode().ap) game.useActive();
-    else game.endTurn();
-  }
+  assert.ok(finishFight(scene).won);
   assert.ok(!c.active && state.hp > 0);
   assert.equal(c.foe.hp, 0);
   assert.equal(game.searchableCorpse(state), c.foe);
@@ -282,6 +286,8 @@ test('defeat and retry restore the entry checkpoint, including supplies and both
   }
   assert.equal(state.hp, 0);
   assert.equal(c.turn, 'down');
+  assert.ok(!game.canManage() && !game.endCombat());
+  assert.equal(game.searchableCorpse(state), null);
   choose(/^Retry fight/);
   const retry = state.combat;
   assert.ok(game.canManage() && retry.active);
@@ -300,14 +306,81 @@ test('defeat and retry restore the entry checkpoint, including supplies and both
   assert.equal(game.currentMode().name, 'Jab');
 });
 
-test('after retreat the player can still interact if the enemy occupies a quest anchor', () => {
-  const {game, player, state, until} = yard();
-  const dest = vm.runInContext('targets.keeper.cell', game);
-  Object.assign(state.combat.foe,{cell:dest, x:dest.x, y:dest.y});
-  let visited;
-  game.interact = id => { visited = id; };
-  game.go('keeper');
+test('entering range stops on the first detected hex and discards the planned interaction', () => {
+  for (const [width, height] of [[1672, 941], [390, 649], [320, 705]]) {
+    const {game, player, state, targets, Rules, sounds} = yard(1, width, height);
+    const c = state.combat, foe = c.foe.cell;
+    const distance = cell => game.findPath(cell, foe).length;
+    assert.equal(distance(player.cell), 6);
+    const detected = game.accessiblePath(player.cell, targets.cache.cell).find(cell => distance(cell) <= 5);
+    game.interact = () => assert.fail('The interrupted cache action must not fire');
+    game.go('cache');
+    game.advance(20); // Enough time to walk the entire map in one call.
+    assert.ok(c.active && c.turn === 'player' && !player.moving);
+    assert.equal(player.cell, detected);
+    assert.equal(distance(player.cell), 5);
+    assert.deepEqual([player.x, player.y], [detected.x, detected.y]);
+    assert.equal(c.checkpoint.here, detected);
+    assert.ok(vm.runInContext('!route.length && plan === null', game));
+    assert.ok(!c.queue && !c.action && c.round === 1 && c.ap === Rules.maxAP);
+    assert.deepEqual(sounds.filter(cue => cue === 'engage'), ['engage']);
+    assert.equal(game.endCombat(), false);
+    game.advance(1);
+    assert.equal(player.cell, detected);
+  }
+});
+
+test('safe destinations stay free, detection precedes arrival even on the exact final hex', () => {
+  const {game, player, state, until, targets} = yard();
+  const visits = [], c = state.combat;
+  game.interact = id => visits.push(id);
+  game.go('pump');
   until(() => !player.moving);
-  assert.ok(dest.near.includes(player.cell));
-  assert.equal(visited, 'keeper');
+  assert.deepEqual(visits, ['pump']);
+  assert.ok(!c.active && !c.ap);
+  const path = game.accessiblePath(player.cell, targets.keeper.cell);
+  const threshold = path.find(cell => game.findPath(cell, c.foe.cell).length <= 5);
+  game.navigate(threshold, 'keeper');
+  until(() => !player.moving);
+  assert.ok(c.active && c.ap === 10);
+  assert.equal(player.cell, threshold);
+  assert.deepEqual(visits, ['pump']);
+  game.restoreDuel();
+  assert.ok(!player.moving && player.cell === threshold);
+  assert.equal(state.combat.ap, 10);
+});
+
+test('right-click on the ground switches the cursor for free only during an available player turn', () => {
+  const {game, player, state, field, until} = yard();
+  const c = state.combat, target = {closest: () => null};
+  const right = () => field.handlers.contextmenu({
+    target, clientX: player.x, clientY: player.y, preventDefault() {}
+  });
+  const crosshair = () => field.classList.contains('attack-mode');
+  right();
+  assert.ok(!c.active && !crosshair());
+  game.startCombat();
+  assert.ok(crosshair());
+  field.handlers.pointermove({target, clientX:player.x, clientY:player.y});
+  assert.equal(field.style.cursor, '');
+  right();
+  assert.ok(!crosshair());
+  right();
+  assert.ok(crosshair() && c.ap === 10);
+  const dest = player.cell.near[0];
+  game.navigate(dest);
+  assert.ok(player.moving && !crosshair());
+  until(() => !player.moving);
+  assert.ok(player.cell === dest && c.ap === 9 && crosshair());
+  game.endTurn();
+  right();
+  assert.ok(!crosshair());
+  until(() => c.turn === 'player');
+  assert.ok(crosshair());
+  game.equip(state, 'shot', 1);
+  game.renderSlot();
+  right();
+  assert.ok(!crosshair());
+  game.cycleItem();
+  assert.ok(crosshair() && c.ap === 10);
 });

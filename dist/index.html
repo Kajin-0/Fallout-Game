@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="combat.css">
 <link rel="stylesheet" href="target.css">
 <link rel="stylesheet" href="courier.css">
+<link rel="stylesheet" href="panel.css">
 </head>
 <body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
@@ -30,6 +31,12 @@
     <div id="markers"></div>
   </div>
   <div id="shade"></div>
+  <div id="reticle" aria-hidden="true">
+    <svg viewBox="0 0 42 42">
+      <g id="sight"><circle cx="21" cy="21" r="13.5"/><path d="M21 1v12m0 16v12M1 21h12m16 0h12M20 21h2"/></g>
+      <use href="#sight"/>
+    </svg><span></span>
+  </div>
 
 
   <div id="loading">Tuning receiver…</div>
@@ -39,7 +46,7 @@
   <section class="display plate">
     <h1>Last Draw <i></i> Pump Station 07</h1>
     <button type="button" id="monitor" class="crt" aria-live="polite" title="Read field log (L)">
-      <span class="buffer"><span id="oldline"></span><span id="event">Entering Pump Station 07.</span><strong id="hint" hidden></strong></span>
+      <span class="buffer"><span id="prior"></span><span id="oldline"></span><span id="event">Entering Pump Station 07.</span><strong id="hint" hidden></strong></span>
     </button>
   </section>
   <section class="leftkeys plate">
@@ -71,7 +78,7 @@
   <section id="round" class="plate" hidden aria-label="Combat controls">
     <div class="turnlights"><i></i><span id="turn"></span><i></i></div>
     <button id="next" title="End turn (Space)">End turn</button>
-    <button id="peace" title="Disengage from six hexes away (Enter)">End combat</button>
+    <button id="peace" title="End combat when no enemies are hostile (Enter)">End combat</button>
     <div class="turnlights"><i></i><span id="enemyHP"></span><i></i></div>
   </section>
   <div class="rail"></div>
@@ -92,6 +99,7 @@
 <script src="loot.js"></script>
 <script src="target.js"></script>
 <script src="courier.js"></script>
+<script src="sight.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

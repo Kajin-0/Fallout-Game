@@ -59,9 +59,10 @@ function findPath(a,b,blocked=null){
   return path;
 }
 function resetField(){
-  // Keep both actors framed on a narrow phone without changing the navigation mesh.
+  // Both starts are six walkable hexes from the radscorpion. On a phone,
+  // use the upper diagonal to keep the courier and the keeper in view.
   const portrait=field.clientWidth<field.clientHeight;
-  const start=nearest(portrait?limit(npc.x+174-field.clientWidth/sceneScale,655,800):570,692);
+  const start=portrait?nearest(705,551):nearest(570,692);
   player={x:start.x,y:start.y,cell:start,dir:1,row:1,moving:false,phase:0,step:-1};
   route=[];particles=[];plan=null;pointer=null;pan=portrait?(836-(start.x+npc.x)/2)*sceneScale:0;setSize(armorSize);hint('');
 }
@@ -79,11 +80,20 @@ function fit(){
   world.style.transform='translate('+offsetX+'px,'+offsetY+'px) scale('+sceneScale+')';
   for(const t of Object.values(targets))t.marker.style.scale=Math.max(.79,Math.min(1.7,.79/sceneScale));
 }
+// With the grid closed, center each accessible button in the actual
+// hit region. The map's floating indicators sit above the objects.
+function placeTargets(){
+  for(const t of Object.values(targets)){
+    const [l,t0,r,b]=t.box;
+    t.marker.style.left=(gridOn?t.x:(l+r)/2)+'px';
+    t.marker.style.top=(gridOn?t.y:(t0+b)/2)+'px';
+  }
+}
 function setSize(n){
   armorSize=n;
   targets.keeper.y=npc.y-n-34;
-  targets.keeper.marker.style.top=targets.keeper.y+'px';
   targets.keeper.box=[npc.x-.31*n,npc.y-n,npc.x+.31*n,npc.y+12];
+  placeTargets();
   fit();positionFoe();
 }
 function hint(id,instant=false){
@@ -98,7 +108,7 @@ function hint(id,instant=false){
   if(instant)draw();else hintTimer=setTimeout(draw,215);
 }
 function navigate(cell,id=''){
-  if(!ready||$('#modal').open)return;
+  if(!ready||state.hp<=0||state.ending||$('#modal').open)return;
   startAudio();hint('');pointer=null;
   if(inBattle()){
     if(!canManage())return;
@@ -126,7 +136,7 @@ function navigate(cell,id=''){
 }
 function arrive(){
   player.moving=false;player.step=-1;
-  if(inBattle()){frameDuel();positionFoe();return}
+  if(inBattle()){frameDuel();positionFoe();syncAttackMode();return}
   if(plan?.corpse){
     const f=plan.corpse;plan=null;
     if($('#modal').open||f!==searchableCorpse(state))return;
@@ -169,7 +179,8 @@ field.addEventListener('pointermove',e=>{
    pan=limit(swipe.pan+e.clientX-swipe.x,-edge,edge);fit();hint('');pointer=null;return;
  }
  if(e.pointerType==='touch'){pointer=null;hint('');return}
- const r=locate(e);hint(r.id||'');pointer=r.cell;field.style.cursor=r.id?'pointer':r.cell?'crosshair':'default';
+ const r=locate(e);hint(r.id||'');pointer=r.cell;
+ field.style.cursor=inBattle()?'':r.id?'pointer':r.cell?'crosshair':'default';
 });
 field.addEventListener('pointerup',e=>{
   const down=swipe;swipe=null;if(!down||down.drag||e.target.closest('button')||!ready)return;
@@ -178,7 +189,7 @@ field.addEventListener('pointerup',e=>{
 field.addEventListener('contextmenu',e=>{
   if(!ready||$('#modal').open)return;
   e.preventDefault();const {id}=locate(e);
-  if(!id)return;
+  if(!id)return toggleAttackMode();
   if(id==='enemy'){
     if(!state.combat.foe.hp)return go(id);
     if(!canManage())return;
@@ -220,6 +231,7 @@ function advance(dt){
    }
    budget-=d;if(f<1)break;
    player.cell=route.shift();player.x=dest.x;player.y=dest.y;
+   if(checkHostileRange())break;
    if(!route.length){arrive();break}
  }
  if(inBattle()&&!player.moving)return;

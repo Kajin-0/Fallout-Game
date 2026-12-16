@@ -15,7 +15,7 @@ def pose(parts, action, i, heading):
         if loc is not None: ob.location=loc
     at('root',turn(0,0,heading))
     twist=tilt=roll=shift=sway=drop=0
-    lean=5
+    lean=8
     gaze=0
     yaw=0
     step=0
@@ -57,17 +57,22 @@ def pose(parts, action, i, heading):
         drop=.38;shift=.025;lean=42;twist=8;roll=12;gaze=-8
     # Pelvis pitch is independent of the upper body. Solve each planted leg
     # in world space so flexing the knee never changes the segment lengths.
-    hip=Vector((sway,shift,.911-drop))
+    # Projected belt on the supplied armor is ~39% of the way down.
+    # Re-solve the thighs and shins at the new lengths on every exposure.
+    upper_leg=.4*1.38
+    lower_leg=.395*1.26
+    extension=upper_leg+lower_leg-.795
+    hip=Vector((sway,shift,.911+extension-drop*(1.44 if action=='down' else 1)))
     spine=turn(0,0,yaw)
     chest=turn(-lean,roll,0) @ turn(0,0,twist)
     at('pelvis',spine,hip)
-    at('chest',spine.inverted()@chest,(0,0,.12))
-    at('helmet',chest.inverted()@turn(-3-lean*.19,roll*.23,gaze),(0,.024,.705))
+    at('chest',spine.inverted()@chest,(0,0,.081))
+    at('helmet',chest.inverted()@turn(-3-lean*.19,roll*.23,gaze),(0,.042,.676))
     for s in [-1,1]:
         end='R' if s==1 else 'L'
         def setlimb(name,q,loc=None):at(name+end,q,loc)
-        start=hip+spine@Vector((s*.172,0,0))
-        ankle=Vector((s*.231,-.058*s,.145))
+        start=hip+spine@Vector((s*.179,0,0))
+        ankle=Vector((s*.30,.111*s,.145))
         foot=turn(0,0,-s*14)
         pole=Vector((s*.19,1,0))
         if action=='walk':
@@ -89,32 +94,32 @@ def pose(parts, action, i, heading):
             knee=[-21,-30,-56,-97,-116,-77,-39,-9,-19,-56,-88,-95,-78,-44,-29,-21][i]
             sweep=[-11,-19,-46,-65,-62,-39,-15,2,20,39,49,41,23,4,-9,-11][i]
             q=turn(0,0,sweep) @ turn(bend,-5,0) @ turn(0,0,-82*t)
-            setlimb('thigh',spine.inverted()@q,(s*.172,0,0))
-            setlimb('shin',turn(knee,0,0),(0,0,-.4))
-            setlimb('boot',turn(-24*t,0,-5),(0,0,-.395))
+            setlimb('thigh',spine.inverted()@q,(s*.179,0,0))
+            setlimb('shin',turn(knee,0,0),(0,0,-upper_leg))
+            setlimb('boot',turn(-24*t,0,-5),(0,0,-lower_leg))
         else:
             if kick:
                 ankle.x=-.225;ankle.y=.046
                 foot=turn(0,0,12+yaw*1.25)
                 pole=turn(0,0,yaw*1.25)@Vector((-.14,1,0))
             d=ankle-start
-            dist=min(.79499,d.length)
+            dist=min(upper_leg+lower_leg-.00001,d.length)
             axis=d.normalized()
             normal=(pole-axis*pole.dot(axis)).normalized()
-            along=(dist*dist+.4**2-.395**2)/(2*dist)
-            leg=axis*along+normal*sqrt(max(0,.4**2-along**2))
+            along=(dist*dist+upper_leg**2-lower_leg**2)/(2*dist)
+            leg=axis*along+normal*sqrt(max(0,upper_leg**2-along**2))
             x=axis.cross(normal).normalized()
             def bone(delta):
                 from mathutils import Matrix
                 z=-delta.normalized()
                 return Matrix((x,z.cross(x),z)).transposed().to_quaternion()
             upper=bone(leg);lower=bone(axis*dist-leg)
-            setlimb('thigh',spine.inverted()@upper,(s*.172,0,0))
-            setlimb('shin',upper.inverted()@lower,(0,0,-.4))
-            setlimb('boot',lower.inverted()@foot,(0,0,-.395))
+            setlimb('thigh',spine.inverted()@upper,(s*.179,0,0))
+            setlimb('shin',upper.inverted()@lower,(0,0,-upper_leg))
+            setlimb('boot',lower.inverted()@foot,(0,0,-lower_leg))
         # Arm flexion, elevation and horizontal rotation are solved before
         # decoupling the heavy shoulder plate from the humerus.
-        lift=-9;flex=21;out=11;cross=0;wrist=0
+        lift=-15;flex=28;out=14;cross=0;wrist=0
         if action=='walk':
             lift=-13-26*step*s;flex=21+8*max(0,-step*s);out=10
         elif kick:
@@ -136,7 +141,7 @@ def pose(parts, action, i, heading):
         elif action=='down':
             lift=26;flex=39;out=19;cross=s*12
         q=turn(0,0,cross) @ turn(lift,-s*out,0)
-        setlimb('arm',q,(s*.362,0,.584))
-        setlimb('fore',turn(flex,0,0),(0,0,-.346))
-        setlimb('fist',turn(wrist,0,0),(0,0,-.308))
-        setlimb('shell',turn(lift*.32,-s*(out-10)*.4,cross*.34),(s*.362,0,.584))
+        setlimb('arm',q,(s*.354,0,.542))
+        setlimb('fore',turn(flex,0,0),(0,0,-.354))
+        setlimb('fist',turn(wrist,0,0),(0,0,-.327))
+        setlimb('shell',turn(lift*.32,-s*(out-10)*.4,cross*.34),(s*.354,0,.542))

@@ -4,14 +4,26 @@
 function initCombat(){
   const cell=nearest(998,748);
   state.profile??={level:5,strength:8,agility:10,unarmed:75};
-  state.combat={active:false,round:0,turn:'free',ap:0,guard:0,action:null,queue:null,
+  state.combat={active:false,round:0,turn:'free',ap:0,guard:0,action:null,queue:null,attackMode:false,
     modes:[0,0],notice:null,bursts:[],foe:{x:cell.x,y:cell.y,cell,hp:Rules.foeHP,tail:false,claws:false,slow:false,stun:false,blind:false,loot:{tail:1}}};
   positionFoe();
 }
 function inBattle(){return !!state.combat?.active}
+function hasHostile(){return state.combat?.foe?.hp>0}
 function canManage(){
   const c=state.combat;
-  return !!(ready&&!state.ending&&!player.moving&&(!c?.active||c.turn==='player'&&!c.action));
+  return !!(ready&&state.hp>0&&!state.ending&&!player.moving&&(!c?.active||c.turn==='player'&&!c.action));
+}
+function syncAttackMode(){
+  const enabled=inBattle()&&state.combat.attackMode&&hasHostile()&&canManage()&&unarmed(handAction(state));
+  field.classList.toggle('attack-mode',enabled);
+  // A hover cursor from exploration would override the combat cursor in CSS.
+  if(inBattle())field.style.cursor='';
+}
+function toggleAttackMode(){
+  if(!inBattle()||!canManage()||modal.open||!hasHostile()||!unarmed(handAction(state)))return;
+  state.combat.attackMode=!state.combat.attackMode;
+  syncAttackMode();audio.play('tick');
 }
 function warn(line){update(line);audio.play('denied');return false}
 function spend(cost){
@@ -57,30 +69,39 @@ function duelOffset(){
   return (armorSize*(c.foe.cell.y===player.cell.y?.63:.35)-Math.abs(c.foe.x-player.x))*.5;
 }
 function facing(){return state.combat.foe.x>player.x?1:-1}
-function startCombat(){
+// Check completed hexes, including the last one on a queued interaction.
+// findPath() returns [] for an unreachable cell as well as for distance zero.
+function checkHostileRange(){
+  if(inBattle()||!hasHostile()||state.hp<=0||state.ending||modal.open)return false;
+  const path=findPath(player.cell,state.combat.foe.cell);
+  if(!path.length||path.length>5)return false;
+  route=[];plan=null;swipe=null;
+  player.moving=false;player.step=-1;player.phase=0;
+  return startCombat(true);
+}
+function startCombat(detected=false){
   if(!canManage()||modal.open)return false;
   const c=state.combat;
-  if(!c.foe.hp)return warn('The yard is clear.');
+  if(!hasHostile())return warn('The yard is clear.');
   if(c.active)return true;
   startAudio();hint('');pointer=null;
   c.checkpoint={hp:state.hp,bag:{...state.bag},hands:state.hands.slice(),active:state.active,
     here:player.cell,foe:{...c.foe,loot:{...c.foe.loot}},modes:c.modes.slice(),history:state.history.length};
-  Object.assign(c,{active:true,round:1,turn:'player',guard:0,ap:Rules.maxAP});
-  player.dir=c.foe.x>=player.x?1:-1;
-  frameDuel();positionFoe();audio.play('engage');update('Your turn. Pick a target.');
+  Object.assign(c,{active:true,round:1,turn:'player',guard:0,ap:Rules.maxAP,attackMode:true});
+  player.dir=c.foe.x>=player.x?1:-1;player.row=Math.sign(c.foe.y-player.y);
+  frameDuel();positionFoe();audio.play('engage');
+  update(detected===true?'The radscorpion spots you. Your turn.':'Your turn. Pick a target.');
   return true;
 }
 function endCombat(){
-  if(!inBattle()||!canManage()||modal.open)return;
-  const c=state.combat;
-  if(findPath(player.cell,c.foe.cell).length<6){
-    warn('Still in reach. Get 6 hexes away.');return;
-  }
-  leaveBattle('You broke contact. The yard falls quiet.');
+  if(!inBattle()||!canManage()||modal.open)return false;
+  if(hasHostile())return warn('The radscorpion is still hostile.');
+  leaveBattle('The yard falls quiet.');
+  return true;
 }
 function leaveBattle(line){
   const c=state.combat;
-  Object.assign(c,{active:false,action:null,queue:null,turn:'free',ap:0,guard:0,checkpoint:null});
+  Object.assign(c,{active:false,action:null,queue:null,turn:'free',ap:0,guard:0,checkpoint:null,attackMode:false});
   hint('');positionFoe();update(line);
 }
 function restoreDuel(){
