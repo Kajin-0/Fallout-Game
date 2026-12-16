@@ -1,5 +1,6 @@
 'use strict';
 function icon(id){
+ if(id==='tail')return '<span class="lootArt tail" aria-hidden="true"></span>';
  if(unarmed(id))return '<span class="lootArt unarmed '+id+'" aria-hidden="true"></span>';
  const i=goods[id].cell;
  if(i===undefined)return '<span class="lootArt service" aria-hidden="true"><span><svg><use href="#i-water"/></svg>6 BAR</span></span>';
@@ -29,20 +30,20 @@ function renderVitals(){
 }
 function renderSlot(){
  const id=handAction(state),attack=unarmed(id),info=goods[id],battle=inBattle();
- const aimed=attack&&battle&&state.combat.aim;
+ const mode=attack&&currentMode(id),aimed=mode?.aimed;
  $('#slotart').innerHTML=icon(id);
- $('#verb').textContent=attack?(aimed?'AIM':labelOf(id).toUpperCase()):info.verb;
+ $('#verb').textContent=attack?mode.name.toUpperCase():info.verb;
  $('#itemname').textContent=attack?'':info.name;
  $('#stack').textContent=info?.heal?'×'+state.bag[id]:'';
- $('#cost').textContent=battle&&(attack||info?.heal)?Rules.price(id,aimed)+' AP':'';
+ $('#cost').textContent=battle&&(attack||info?.heal)?(attack?mode.ap:Rules.price(id))+' AP':'';
  $('#swap').title='Switch to '+labelOf(handAction(state,1-state.active))+' (B)';
  $('#slot').classList.toggle('aimed',!!aimed);
- $('#slot').title=attack?(battle?'Attack radscorpion. Right-click to aim.':'Start combat (A)'):(info.name+' (U) · '+info.description);
+ $('#slot').title=attack?((aimed?'Aimed ':'')+mode.name+' · Right-click or D to cycle attacks'):(info.name+' (U) · '+info.description);
  $('#slot').setAttribute('aria-label',attack?(aimed?'Aim '+labelOf(id):labelOf(id)):info.verb+' '+info.name);
 }
 function cycleItem(){
  if(!ready||modal.open||!canManage())return;
- startAudio();cycle(state);state.combat.aim=false;renderSlot();audio.play('tick');
+ startAudio();cycle(state);renderSlot();audio.play('tick');
 }
 function useActive(){
  if(!canManage()||modal.open)return;
@@ -85,24 +86,6 @@ function inspectCache(){
 function primeMain(tool){
  if(!prime(state,tool))return;
  hide();audio.play('pump');update(tool?'Main tank ready. You hear a second line.':'Steam leak · −10 HP. Main tank ready.');
-}
-function character(back=null){
- show('Character   /   Courier','Power armor','',[
-   ['Manage equipment'+(inBattle()?' · 4 AP':'')+'.',()=>{hide();openInventory()},'gold'],
-   ['Return to yard.',hide]],
- '<div class="readout">HP '+state.hp+'/'+state.maxHP+' · AC '+state.ac+'</div>'+
- '<div class="suits"><figure><canvas width="480" height="850" id="green"></canvas><figcaption>Front</figcaption></figure><figure><canvas width="480" height="850" id="back"></canvas><figcaption>Rear</figcaption></figure></div>'+
- '<div class="sizes" aria-label="Character scale"></div>','compare',back);
- for(const [id,sprite] of [['green',art.light],['back',art.rear[0]]]){
-   const g=$('#'+id).getContext('2d');g.imageSmoothingQuality='high';
-   const h=id==='back'?787:820,w=h*sprite.width/sprite.height;
-   g.drawImage(sprite,(480-w)/2,844-h,w,h);
- }
- for(const [n,label] of [[96,'Small'],[148,'Standard'],[214,'Large']]){
-   const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed',armorSize===n);
-   b.onclick=()=>{setSize(n);audio.play('tick');for(const v of $('.sizes').children)v.setAttribute('aria-pressed',v===b)};
-   $('.sizes').append(b);
- }
 }
 function paintFace(){
  const g=$('#face').getContext('2d');g.clearRect(0,0,280,260);g.imageSmoothingQuality='high';

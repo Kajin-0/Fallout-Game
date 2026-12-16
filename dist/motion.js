@@ -1,40 +1,19 @@
 'use strict';
-// Frame dimensions are measured in atlas pixels. Each view has one camera scale.
-// The crop bounds do not drive character size. Pivots follow the belt, not fists.
+// The scene camera, scale and projected floor origin are fixed in rig/render.py.
+// Headings are NE, E, SE, SW, W, NW. Each sheet has the same frame layout.
 function registerMotion(images){
   art.light=stand(images[0],0);art.dark=stand(images[1],1);
-  const walk=splitFrames(images[2],6,2,19),alt=splitFrames(images[4],6,2,27);
-  art.lateral=splitFrames(images[3],4,2);
-  art.strike=splitFrames(images[5],4,2);
-  art.creature=splitFrames(images[6],4,3);
-  function bind(seq,pivots,scale,top){
-    seq.forEach((tex,i)=>{
-      tex.pivotX=pivots[i]+2;
-      tex.scale=scale;
-      tex.head=Array.isArray(top)?top[i]:top;
-    });
-  }
-  bind(walk,[112,103,104,116,104,112,110,114,114,117,103,105],.956/391,.956);
-  bind(alt,[111,105,100,111,116,105,109,139,129,124,106,103],.956/398,.956);
-  bind(art.lateral,[153,139,68,91,159,98,61,80],.956/420,.956);
-  bind(art.strike,[133,136,158,119,99,128,143,142],.956/415,[.927,.916,.898,.886,.943,.927,.927,.72]);
-  art.diagonal=[walk[0],walk[1],alt[1],alt[2],alt[3],alt[4],walk[2],walk[5]];
-  art.rear=[alt[6],walk[9],walk[7],walk[8],alt[10],alt[7],alt[8],alt[9],alt[6]];
+  art.creature=splitFrames(images[2],4,3);
+  art.sheets=images.slice(3);
+  if(art.sheets.length!==6||art.sheets.some(a=>a.width!==3584||a.height!==1680))throw Error('Invalid courier atlas');
 }
-function splitFrames(img,cols,rows,blackLevel=0){
+function splitFrames(img,cols,rows){
   const stage=document.createElement('canvas');stage.width=img.width;stage.height=img.height;
   const g=stage.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);
   const pixels=g.getImageData(0,0,img.width,img.height),d=pixels.data;
   // Discard low-opacity matte left between cutouts. Keep opaque plate detail.
   for(let i=3;i<d.length;i+=4){
     if(d[i]<160){d[i]=0;continue}
-    // The diagonal sheets have brighter fill light than the standing render.
-    // Match their shadow levels once, preserving the highlights on the metal.
-    if(blackLevel){
-      d[i-3]=d[i-3]*1.07-blackLevel-4;
-      d[i-2]=d[i-2]*1.08-blackLevel;
-      d[i-1]=d[i-1]*1.08-blackLevel+5;
-    }
   }
   g.putImageData(pixels,0,0);
   const sequence=[];
@@ -54,62 +33,80 @@ function splitFrames(img,cols,rows,blackLevel=0){
   }
   return sequence;
 }
-function poseFor(p,n){
-  const c=state.combat,a=c.action;
-  if(n)return art.dark;
-  if(p.moving){
-    const i=Math.floor(p.phase*8)%8;
-    if(p.row===0)return art.lateral[i];
-    return p.row<0?art.rear[i+1]:art.diagonal[i];
+function heading(dir,row){return dir>0?1+row:4-row}
+function clipFrame(kind,t){
+  const u=Math.min(.999999,Math.max(0,t));
+  switch(kind){
+    case 'walk':return 1+Math.floor(8*u);
+    case 'punch':return 9+Math.floor(10*u);
+    case 'kick':return 19+Math.floor(16*u);
+    case 'guard':return 35;
+    case 'reel':return 36;
+    case 'down':return 37;
+    default:return 0;
   }
-  if(!c.active)return p.row<0?art.rear[0]:art.light;
-  let i=0;
-  if(c.turn==='down'||a?.kind==='down')i=7;
-  else if(a?.kind==='punch')i=a.t<a.wind?1:a.t<a.wind+.115?2:3;
-  else if(a?.kind==='kick')i=a.t<a.wind?4:a.t<a.wind+.135?5:a.t<a.span-.09?4:0;
-  else if(a?.result?.hit&&a.t<a.wind+.23)i=6;
-  return art.strike[i];
+}
+function poseFor(p,c){
+  if(p.moving)return clipFrame('walk',p.phase);
+  if(!c.active)return 0;
+  const a=c.action;
+  if(c.turn==='down'||a?.kind==='down')return 37;
+  if(a&&unarmed(a.kind))return clipFrame(a.kind,a.t/a.span);
+  return a?.result?.hit&&a.t<a.wind+.23?36:35;
+}
+function drawSuit(g,row,index,x,y,h){
+  const z=h/222;
+  g.drawImage(art.sheets[row],(index%8)*448,Math.floor(index/8)*336,448,336,
+    x-224*z,y-273*z,448*z,336*z);
+}
+// Only cache the small projected shadow. Render the armor from the atlas directly.
+const shadows=new Map();
+function shadowOf(row,index){
+  const key=row*38+index;
+  if(!shadows.has(key)){
+    const img=document.createElement('canvas');img.width=224;img.height=168;
+    const g=img.getContext('2d');
+    drawSuit(g,row,index,112,136.5,111);
+    g.globalCompositeOperation='source-in';g.fillStyle='#140f0b';g.fillRect(0,0,224,168);
+    shadows.set(key,img);
+  }
+  return shadows.get(key);
 }
 function unit(p,n){
-  const c=state.combat,walk=p.moving,a=c.action,attacking=!n&&a&&unarmed(a.kind);
-  const dir=n?(player.x<npc.x?-1:1):c.active&&!walk?(c.foe.x>p.x?1:-1):p.dir;
-  const texture=poseFor(p,n),h=armorSize*(n?1.025:1);
-  const zoom=h*(texture.scale||1/texture.height);
-  const width=texture.width*zoom,height=texture.height*zoom;
-  const pivot=(texture.pivotX??texture.width*.5)*zoom;
-  const bob=reduced?0:walk?Math.cos(p.phase*4*Math.PI)*h*.007:
-    Math.sin(now*1.85+n*3.8)*h*.005;
-  const top=h*(texture.head||1)+bob;
-  const {body,shade}=prepareTexture(texture,h);
-  let x=p.x,y=p.y;
-  if(!n&&c.active&&!walk){
-    const lunge=attacking?Math.sin(Math.PI*.5*Math.min(1,a.t/a.wind))*Math.max(0,Math.min(1,1-(a.t-a.wind-.09)/.18)):0;
-    x+=dir*(-duelOffset()+h*.045*lunge);
-    if(attacking)y+=(c.foe.y-p.y)*lunge*.77;
-  }
+  const c=state.combat,h=armorSize*(n?1.025:1);
+  const face=!n&&c.active&&!p.moving;
+  const dir=n?(player.x<npc.x?-1:1):face?facing():p.dir;
+  const row=heading(dir,face?Math.sign(c.foe.y-p.y):p.row);
+  const index=n?0:poseFor(p,c);
+  const x=p.x-(face?dir*duelOffset():0), y=p.y;
   ctx.save();ctx.translate(Math.round(x),Math.round(y));
-  ctx.save();ctx.globalAlpha=.47;ctx.transform(dir*.97,-.055,-.57,.225,0,-h*.036);
-  ctx.drawImage(shade,-pivot,-top,width,height);ctx.restore();
-  ctx.save();ctx.scale(dir,.37);glow(0,-h*.125,h*.39,'#100902',.71);
-  if(!walk&&!c.active){
-    glow(-h*.135,-h*.069,h*.17,'#0c0705',.94);
-    glow(h*.172,-h*.255,h*.17,'#0c0705',.84);
-  }
+  const tex=n?prepareTexture(art.dark,h):null, z=h/222;
+  ctx.save();ctx.globalAlpha=.47;ctx.transform((n?dir:1)*.97,-.055,-.57,.225,0,-h*.036);
+  if(n){
+    const w=h*tex.body.width/tex.body.height;
+    ctx.drawImage(tex.shade,-w/2,-h,w,h);
+  }else ctx.drawImage(shadowOf(row,index),-224*z,-273*z,448*z,336*z);
   ctx.restore();
+  ctx.save();ctx.scale(1,.37);glow(0,-h*.05,h*.38,'#100902',.78);ctx.restore();
   if(!n&&(gridOn||c.active)){
     ctx.lineWidth=2.3;ctx.strokeStyle=c.active?'#a4e585':'#ffdb83';
-    ctx.beginPath();ctx.ellipse(0,-h*.057,h*.368,h*.155,0,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.ellipse(0,0,h*.35,h*.148,0,0,Math.PI*2);ctx.stroke();
   }
-  ctx.scale(dir,1);ctx.drawImage(body,Math.round(-pivot),Math.round(-top),Math.round(width),Math.round(height));
+  if(n){
+    const w=h*tex.body.width/tex.body.height;
+    ctx.scale(dir,1);ctx.drawImage(tex.body,-w/2,-h+(reduced?0:Math.sin(now*1.85)*h*.005),w,h);
+  }else drawSuit(ctx,row,index,0,0,h);
   ctx.restore();
 }
 function positionFoe(){
   if(!state.combat)return;
   const el=$('#enemy'),f=state.combat.foe;
-  el.hidden=f.hp===0;
+  el.hidden=f.hp===0&&inBattle();
+  el.setAttribute('aria-label',f.hp?'Attack radscorpion':'Loot radscorpion');
+  el.style.cursor=f.hp?'crosshair':'pointer';
   el.style.left=(f.x+facing()*duelOffset())+'px';el.style.top=f.y+'px';
   el.style.width=Math.max(84,armorSize*.69)+'px';
-  el.style.height=Math.max(66,armorSize*.72)+'px';
+  el.style.height=Math.max(66,armorSize*(f.hp?.72:.37))+'px';
 }
 function scorpion(){
   const c=state.combat,f=c.foe,a=c.action,dir=player.x<f.x?-1:1,h=armorSize;
@@ -125,7 +122,7 @@ function scorpion(){
   }else if(a&&unarmed(a.kind)&&a.t>=a.wind-.10&&a.t<a.wind+.105&&(!a.contact||a.result.hit)){
     // Raise the claws into the striking pose, then recoil after contact.
     i=5;
-    x+=dir*h*(a.kind==='kick'?.081:.015);
+    x+=dir*h*(a.kind==='kick'?.038:.01);
     y+=(player.y-f.y)*.23;
   }else if(a?.result?.hit&&a.t<a.wind+.26){
     i=a.result.critical?8:9;

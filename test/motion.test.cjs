@@ -3,75 +3,52 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const zlib = require('node:zlib');
 const read = name => fs.readFileSync(require.resolve('../dist/' + name));
+const art = { sheets: ['ne','e','se','sw','w','nw'] };
+const game = vm.createContext({art,unarmed:id=>id==='punch'||id==='kick'});
+vm.runInContext(read('motion.js').toString(),game);
 
-// Read just the alpha channel of our non-interlaced RGBA8 PNGs. PNG filters
-// reconstruct each channel independently, so RGB filters can be skipped.
-function atlas(name) {
-  const png = read('art/' + name + '.png');
-  const width = png.readUInt32BE(16), height = png.readUInt32BE(20);
-  assert.deepEqual([...png.subarray(24, 29)], [8, 6, 0, 0, 0]);
-  const chunks = [];
-  for (let p = 8, n; p < png.length; p += 12 + n) {
-    n = png.readUInt32BE(p);
-    if (png.toString('ascii', p + 4, p + 8) === 'IDAT') chunks.push(png.subarray(p + 8, p + 8 + n));
+test('six distinct camera headings agree with the walk row order and sheet dimensions', () => {
+  assert.deepEqual([[1,-1],[1,0],[1,1],[-1,1],[-1,0],[-1,-1]].map(a=>game.heading(...a)),[0,1,2,3,4,5]);
+  const files=art.sheets.map(d=>read('art/courier-'+d+'.webp'));
+  for (const b of files){
+    assert.equal(b.toString('ascii',8,16),'WEBPVP8X');
+    assert.equal(b[20]&16,16);
+    assert.equal(b.readUIntLE(24,3)+1,448*8);
+    assert.equal(b.readUIntLE(27,3)+1,336*5);
   }
-  const src = zlib.inflateSync(Buffer.concat(chunks)), stride = width * 4;
-  const data = new Uint8ClampedArray(height * stride);
-  for (let y = 0; y < height; y++) {
-    const filter = src[y * (stride + 1)];
-    assert.ok(filter <= 4);
-    for (let x = 3; x < stride; x += 4) {
-      const i = y * stride + x;
-      const l = x > 3 ? data[i-4] : 0, u = y ? data[i-stride] : 0;
-      const ul = y && x > 3 ? data[i-stride-4] : 0;
-      const p = l+u-ul, a = Math.abs(p-l), b = Math.abs(p-u), c = Math.abs(p-ul);
-      const paeth = a <= b && a <= c ? l : b <= c ? u : ul;
-      const delta = filter === 4 ? paeth : filter === 3 ? (l+u)>>1 : filter === 2 ? u : filter === 1 ? l : 0;
-      data[i] = (src[i+y+1] + delta) & 255;
-    }
-  }
-  return {width, height, data};
-}
-function surface() {
-  return {
-    getContext() { return this; },
-    getImageData() { return this.source; },
-    putImageData() {},
-    drawImage(source, left, top, w, h) {
-      if (!w) this.source = source;
-      else {
-        this.origin = [left, top, w, h];
-        const image = source.source;
-        let l = w, r = 0;
-        for (let y = Math.floor(.13*(h-1)); y < .22*(h-1); y++) {
-          for (let x=0;x<w;x++) if (image.data[((top+y)*image.width+left+x)*4+3] >= 171) {
-            l = Math.min(x,l); r = Math.max(x,r);
-          }
+  assert.equal(new Set(files.map(b=>require('node:crypto').createHash('sha256').update(b).digest('hex'))).size,6);
+});
+
+test('228 distinct cells share a single floor pivot and never reflect or resize by pose',()=>{
+  const samples=new Set();
+  for(let row=0;row<6;row++){
+    let count=0;
+    for(const [name,n] of Object.entries({idle:1,walk:8,punch:10,kick:16,guard:1,reel:1,down:1})){
+      for(let i=0;i<n;i++){
+        const index=game.clipFrame(name,(i+.25)/n);
+        assert.equal(index,count++);
+        for(const h of [96,148,214]){
+          const g={drawImage(sheet,sx,sy,sw,sh,x,y,w,ht){
+            assert.equal(sheet,art.sheets[row]);
+            assert.deepEqual([sx,sy,sw,sh],[(index%8)*448,Math.floor(index/8)*336,448,336]);
+            assert.deepEqual([x,y,w,ht],[224-224*(h/222),273-273*(h/222),448*(h/222),336*(h/222)]);
+            samples.add([sheet,sx,sy].join('-'));
+          }};
+          game.drawSuit(g,row,index,224,273,h);
         }
-        this.span = r-l;
       }
     }
-  };
-}
-
-test('armor scale stays fixed across foot lifts and both diagonal walk cycles', t => {
-  const art = {};
-  const sandbox = vm.createContext({ art, stand: () => null, document: {createElement: surface} });
-  vm.runInContext(read('motion.js').toString(),sandbox);
-  sandbox.registerMotion([null, null, ...['walk','side','alternate','strike','scorpion'].map(atlas)]);
-  for (const [name, count] of Object.entries({diagonal:8, rear:9, lateral:8, strike:8, creature:12})) {
-    const seq = art[name];
-    assert.equal(seq.length,count);
-    for (const frame of seq) assert.ok(frame.origin[2]>90 && frame.origin[3]>(name==='creature'?150:300), name);
-    if (name==='strike'||name==='creature') continue;
-    const spans = seq.map(f=> f.span * f.scale);
-    const min=Math.min(...spans), max=Math.max(...spans);
-    t.diagnostic(name+' shoulder width / world height '+(min*100).toFixed(1)+'–'+(max*100).toFixed(1)+'%');
-    assert.ok(max-min < .04);
-    assert.ok(name==='lateral' ? min>.29 && max<.35 : min>.44 && max<.50);
-    assert.equal(new Set(seq.map(f=>f.head)).size, 1);
-    for (const f of seq) assert.ok(f.pivotX>0 && f.pivotX<f.width);
+  }
+  assert.equal(samples.size,228);
+});
+test('strikes traverse the two complete motion clips and finish on the last valid frame',()=>{
+  const p={moving:false};
+  for(const [kind,span,contact,start,end,hit] of [['punch',10/15,5/15,9,18,14],['kick',1,7/16,19,34,26]]){
+    const c={active:true,action:{kind,t:0,span}};
+    for(const [t,want] of [[0,start],[contact-.001,hit-1],[contact,hit],[span,end]]){
+      c.action.t=t;
+      assert.equal(game.poseFor(p,c),want);
+    }
   }
 });

@@ -1,42 +1,54 @@
-# Pose and movement guide
+# Courier motion
 
-The courier wears the olive suit. Mara Voss wears the darker one. Press C to compare the courier’s standing views at the same scale.
+Open **CHAR** in the yard. Use the arrows to rotate through six views, then choose Idle, Walk, Punch or Kick. The [10-second reel](../rig/Courier_motion.mp4) shows the same movement from all six angles at once. The top row looks northeast, east and southeast. The bottom row looks northwest, west and southwest.
 
-## Movement
+## Editable source
 
-The 1672 × 941 yard uses an odd-row grid with 84 px between column centers, a 42 px stagger and a 40 px row step. Distances use a 1.9 vertical correction. The 125 walkable hexes exclude the keeper and scenery. Breadth-first routing finds a shortest path around the creature. Ties prefer the next hex nearest the destination.
+[Courier.blend](../rig/Courier.blend) contains 186 rigid meshes on 18 keyed transform controls. The rig uses parented objects with quaternion keys. Select a control in the Outliner and pose it directly. Markers in the timeline identify each facing and clip. The project opens at frame 77, the southeast idle. The file is self-contained.
 
-The front standing renders use path masks to separate the character from its background and baked shadow. Transparent sheets provide the remaining poses. The renderer sorts actors by foot position and draws the shadow, contact ring, actor and particles independently.
+[render.py](../rig/render.py) assembles the armor, lights and orthographic camera. [pose.py](../rig/pose.py) calculates joint rotations, including a two-link solve for planted legs. The shoulder plates articulate independently. The right leg swings across the body while the left foot pivots. Changes made directly in Blender should be saved under a separate filename before rebuilding from Python.
 
-| File in dist/art | Grid | Use |
+The [walk](../references/actors/walk-detail.webp), [punch](../references/actors/punch-detail.webp) and [roundhouse](../references/actors/roundhouse.webp) references establish six facings, major poses, sequence lengths and the circular upper back fitting. The supplied [armor portrait](../dist/art/T-51b.webp) guides the materials and forms. The model and timing are interpretations. Still sheets do not establish frame rate or original contact metadata. Both primary and secondary techniques in a family use the same motion. The dark-suited keeper and scorpion use their existing artwork.
+
+## Rebuild
+
+The checked-in atlases are ready to play. For the optional rebuild, use Blender 4.3.2, Node.js 22, sharp 0.35.6 and FFmpeg with libx264. Run these commands from the repository root.
+
+```sh
+cd rig
+npm install --no-save --package-lock=false sharp@0.35.6
+SAMPLES=36 blender -t 8 -b -noaudio --python-exit-code 1 -P render.py
+blender -b build/Courier.blend -t 6 --python-exit-code 1 -P verify.py
+node pack.cjs
+node reel.cjs
+```
+
+The render goes to `rig/build/`. To keep a new rig after review, copy `build/Courier.blend` to `Courier.blend`. To use an edited Blender file for rendering, substitute `blender -b Courier.blend -o //build/#### -s 1 -e 228 -a` for the Python render command and verify the file you edited. The build scripts support an OUTPUT directory override. The renderer also accepts PREVIEW=1,53,65,77 for isolated test frames.
+
+## Frame layout
+
+The actor faces NE, E, SE, SW, W and NW in order. Each facing has 38 frames. Blender frame number equals 1 + 38 × heading index + cell index. Each WebP atlas is 3584 × 1680 with eight 448 × 336 cells per row. The last two cells are empty. Each view has its own render to preserve the asymmetric shoulder plates.
+
+| Clip | Cell indices | Playback |
 | --- | --- | --- |
-| T-51b.webp and Enclave.webp | 2048 × 2048 each | Supplied front renders |
-| walk.png and alternate.png | 6 × 2 each | Eight steps per diagonal view and a rear rest pose |
-| side.png | 4 × 2 | Eight lateral steps |
-| strike.png | 4 × 2 | Guard, punch, kick, recoil and defeat |
-| scorpion.png | 4 × 3 | Locomotion, threat, claw, sting, flinch and collapse |
-| unarmed.png | 2 × 1 | Gauntlet and boot for empty slots |
+| Idle | 0 | One pose |
+| Walk | 1–8 | One stride per 0.48 actor heights on horizontal paths or 0.425 on diagonals |
+| Punch | 9–18 | 15 fps, contact on frame 6 at 333 ms |
+| Roundhouse | 19–34 | 16 fps, contact on frame 8 at 438 ms |
+| Guard, recoil, defeat | 35–37 | One pose each |
 
-The older forward and rear renders are in [references/actors](../references/actors) along with both supplied armor sheets, the adult creature sheet and the creature model. The three large sheets were supplied with GIF names and PNG contents. Their original bytes are stored with PNG extensions. Reference files stay out of the playable bundle.
+The camera projects the world origin at (224, 272.848) px. The game uses a fixed (224, 273) pivot and a single scale of actor height divided by 222. All three size settings use this transform. No frame is fitted to its own silhouette. The 125-hex yard uses 84 px horizontal spacing, 42 px offset and 40 px vertical steps. The movement clock weights y distances by 1.9. Stride phase carries over between hexes. Enemy and courier have a small display offset at melee range, independent of AP and hex occupancy.
 
-## Scale checks
+## Verification
 
-A moving figure used to change scale as the heel came up. In v4, [motion.js](../dist/motion.js) uses the cropped image only to locate a pose. The scale stays fixed for each sheet. Each pose has a horizontal pivot near the belt. Headroom is constant across the walk, with a small vertical bob. The two diagonal sheets have their fill light reduced at load time to match the darker standing armor. The source files stay unchanged.
+The packer checks every decoded alpha value against the original render and rejects blank or clipped frames. At 36 samples per pixel the six atlases totaled 2,437,204 bytes. The narrowest transparent margin was 32 px. The largest change in any tested span across 228 frames was 2.93 × 10⁻⁷ scene units. This covers shoulder and hip spacing and both upper and lower arm and leg lengths.
 
-Run `node --test test/motion.test.cjs` to measure the actual frames registered by the game. The test reads the PNG alpha channel and takes the horizontal silhouette span in a band 13–22% below the top of each pose, at alpha ≥171. It multiplies that span by the renderer’s scale. The denominator is the selected world height, independent of the lifted foot.
+The Blender check samples the same point under each ankle on three successive flat-stance poses. It adds the root displacement from a straight path in each of the six directions and measures the greatest pairwise screen distance. It excludes heel strike, toe-off, turns, timing between exposures and camera movement.
 
-| View | Projected shoulder width as a share of world height |
-| --- | --- |
-| Front diagonal | 46.0–47.4% |
-| Rear diagonal and rest | 45.6–46.7% |
-| Side | 31.4–32.1% |
+| Actor height | Maximum lateral drift | Maximum diagonal drift |
+| ---: | ---: | ---: |
+| 96 px | 0.373 px | 1.125 px |
+| 148 px | 0.575 px | 1.734 px |
+| 214 px | 0.832 px | 2.508 px |
 
-The old rear sheet measured 39–43% of each individual crop’s height. That older measurement uses the variable crop as its denominator. The new regression check compares projected widths directly and will catch a narrower replacement sheet.
-
-## Combat playback
-
-Contact occurs at 145 ms for Punch, 210 ms for Kick, 125 ms for Claw and 165 ms for Sting. A single combat clock applies damage once, schedules the hit or miss sound, and drives the defender’s reaction. Both actors shift slightly in screen space when adjacent so the wide armor remains legible. The movement grid and AP calculation keep their original hex coordinates.
-
-## Limits
-
-Left headings mirror the right headings, including the asymmetric plates. The new rear vent is an interpretation of the supplied art. Individual illustrated frames still allow foot drift and small changes to armor details. For a production pass, render six independent headings from one rig and one orthographic camera. Export rest and eight walk frames per heading with the same origin and marked heel strikes. Measure planted-foot drift at 96, 148 and 214 world pixels.
+The diagonal difference comes partly from the projected hex angle. Fit the camera and gait together if this is visible at a larger zoom. Use `node --test test/motion.test.cjs test/battle.test.cjs` to check runtime heading order, the 228 frame addresses, the pivot at all three sizes and impact timing. Earlier sheets are archived in [references/actors](../references/actors) and stay outside the playable bundle.

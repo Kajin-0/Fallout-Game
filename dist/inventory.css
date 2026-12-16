@@ -189,3 +189,65 @@ dialog.inventory{
   .inv-display p{font-size:12px;line-height:1.35}
   .inv-display .lootArt{width:clamp(48px,10vw,99px)}
 }
+
+/* Creature search uses the same pack rows and phosphor screen as INV. */
+.inv-pack button[draggable="false"],.loot-panes .inv-pack button{cursor:pointer}
+.inv-controls .inspect-only{grid-column:1/-1}
+@media (min-width:591px) and (min-height:571px){
+  .inv-panel.packed{--row:calc((var(--bay) - 20px)/8)}
+}
+dialog.loot{width:min(705px,95vw)}
+.loot-panes{
+  --bay:clamp(207px,39dvh,346px);
+  --row:clamp(36px,calc((var(--bay) - 20px)/8),48px);
+  display:grid;
+  grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
+  gap:clamp(10px,2vw,20px);
+}
+.loot-panes h3,.loot-source strong{
+  margin:0 0 9px;
+  color:#e9d0a2;
+  font:normal clamp(18px,3.5vw,23px)/1.1 Panel,sans-serif;
+  text-shadow:0 2px #0b0804;
+  letter-spacing:.05em;
+  text-transform:uppercase;
+}
+.loot-panes .inv-pack,.loot-panes .inv-display{height:var(--bay)}
+.loot-panes .inv-pack.over{border-color:var(--gold);filter:brightness(1.25)}
+.loot-panes button{outline-offset:-3px}
+.loot-panes .inv-display{text-align:center;padding:0;display:grid;place-items:center}
+.loot-panes .inv-display p{padding:10px}
+.loot-source{
+  width:100%;height:100%;display:flex;flex-direction:column;align-items:center;
+  gap:7px;justify-content:center;background:none;cursor:grab;
+}
+.loot-source strong{color:#dbffb5;margin:0;font-size:clamp(16px,3.3vw,22px)}
+.loot-source small{color:#d5c396}
+.loot-source .lootArt{width:min(90%,calc(var(--bay) - 96px))}
+.loot .choices,.loot-inspect .choices{grid-auto-flow:column;grid-auto-columns:1fr}
+.loot .choices button,.loot-inspect .choices button{justify-content:center}
+.loot-detail.inv-display{display:flex;gap:16px}
+.loot-detail .lootArt{width:min(60vw,26dvh,220px)}
+.loot-detail .loot-stats{
+  display:flex;
+  justify-content:space-between;
+  border-top:1px solid #99ac7859;
+  margin-top:12px;
+  padding-top:10px;
+  font-size:14px;
+  color:#cff799;
+}
+@media (max-width:600px){
+  .loot-panes .inv-pack{display:block;padding:3px}
+  .loot-panes .inv-pack button{font-size:12px;gap:3px;padding:1px 4px}
+  .loot-panes .inv-pack .lootArt{width:clamp(21px,6vw,32px)}
+  .loot-panes .inv-pack small{font-size:11px}
+  .loot-panes .inv-display{gap:0}
+  .loot-inspect .choices{grid-auto-flow:row}
+}
+@media (max-height:520px) and (orientation:landscape){
+  .loot-panes{--bay:clamp(120px,calc(96dvh - 185px),250px)}
+  .loot-source .lootArt{width:min(85%,calc(var(--bay) - 66px))}
+  .loot-source{gap:3px}
+  .loot-detail.inv-display{flex-direction:row}
+}

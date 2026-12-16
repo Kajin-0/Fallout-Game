@@ -3,8 +3,9 @@
 // No pending timers survive a restart, modal pause, or tab switch.
 function initCombat(){
   const cell=nearest(998,748);
+  state.profile??={level:5,strength:8,agility:10,unarmed:75};
   state.combat={active:false,round:0,turn:'free',ap:0,guard:0,action:null,queue:null,
-    aim:false,notice:null,bursts:[],foe:{x:cell.x,y:cell.y,cell,hp:Rules.foeHP,tail:false,claws:false}};
+    modes:[0,0],notice:null,bursts:[],foe:{x:cell.x,y:cell.y,cell,hp:Rules.foeHP,tail:false,claws:false,slow:false,stun:false,blind:false,loot:{tail:1}}};
   positionFoe();
 }
 function inBattle(){return !!state.combat?.active}
@@ -21,7 +22,12 @@ function spend(cost){
   c.ap-=cost;renderVitals();return true;
 }
 function unarmed(id){return id==='punch'||id==='kick'}
-function labelOf(id){return unarmed(id)?(id==='punch'?'Punch':'Kick'):goods[id].name}
+function currentMode(id=handAction(state)){
+  const list=Unarmed.modes(id,state.profile);
+  return list[state.combat.modes[id==='kick'?1:0]]||list[0];
+}
+function labelOf(id){return unarmed(id)?currentMode(id).name:goods[id].name}
+function aimChance(part){return Rules.chance(currentMode(),part,state.profile)}
 function accessiblePath(from,to){
   const foe=state.combat?.foe;
   return findPath(from,to,foe?.hp>0?foe.cell:null);
@@ -48,7 +54,7 @@ function frameDuel(){
 function duelOffset(){
   const c=state.combat;
   if(!c.active||!c.foe.cell.near.includes(player.cell)||player.moving)return 0;
-  return (armorSize*.63-Math.abs(c.foe.x-player.x))*.5;
+  return (armorSize*(c.foe.cell.y===player.cell.y?.63:.35)-Math.abs(c.foe.x-player.x))*.5;
 }
 function facing(){return state.combat.foe.x>player.x?1:-1}
 function startCombat(){
@@ -58,8 +64,8 @@ function startCombat(){
   if(c.active)return true;
   startAudio();hint('');pointer=null;
   c.checkpoint={hp:state.hp,bag:{...state.bag},hands:state.hands.slice(),active:state.active,
-    here:player.cell,there:c.foe.cell,enHP:c.foe.hp,tail:c.foe.tail,claws:c.foe.claws,history:state.history.length};
-  Object.assign(c,{active:true,round:1,turn:'player',guard:0,ap:Rules.maxAP,aim:false});
+    here:player.cell,foe:{...c.foe,loot:{...c.foe.loot}},modes:c.modes.slice(),history:state.history.length};
+  Object.assign(c,{active:true,round:1,turn:'player',guard:0,ap:Rules.maxAP});
   player.dir=c.foe.x>=player.x?1:-1;
   frameDuel();positionFoe();audio.play('engage');update('Your turn. Pick a target.');
   return true;
@@ -74,40 +80,40 @@ function endCombat(){
 }
 function leaveBattle(line){
   const c=state.combat;
-  Object.assign(c,{active:false,action:null,queue:null,turn:'free',ap:0,guard:0,aim:false,checkpoint:null});
-  player.row=1;hint('');positionFoe();update(line);
+  Object.assign(c,{active:false,action:null,queue:null,turn:'free',ap:0,guard:0,checkpoint:null});
+  hint('');positionFoe();update(line);
 }
 function restoreDuel(){
   const k=state.combat.checkpoint;
   state.hp=k.hp;state.bag=k.bag;state.hands=k.hands;state.active=k.active;state.history.length=k.history;
   Object.assign(player,{cell:k.here,x:k.here.x,y:k.here.y,row:1,dir:1,step:-1,moving:false});
   route=[];plan=null;hide();initCombat();
-  Object.assign(state.combat.foe,{cell:k.there,x:k.there.x,y:k.there.y,hp:k.enHP,tail:k.tail,claws:k.claws});
+  Object.assign(state.combat.foe,k.foe);state.combat.modes=k.modes;
   positionFoe();startCombat();
 }
 function openInventory(){
   if(!canManage()||modal.open||!spend(Rules.price('inventory')))return;
-  if(inBattle())state.combat.aim=false;
   renderSlot();inventory();
 }
-function attackCost(id,part){return Rules.price(id,part!=='body')}
 function targetStatus(){
   const c=state.combat,f=c.foe,id=handAction(state);
-  if(!f.hp)return 'Dead radscorpion.';
+  if(!f.hp)return f.loot.tail?'Search radscorpion.':'Radscorpion · Empty.';
   if(!inBattle())return 'Radscorpion · Click to attack.';
   if(c.turn!=='player')return 'Radscorpion · '+f.hp+' HP';
   if(!unarmed(id))return 'Swap items or free a hand in INV.';
-  const path=closePath(player.cell,f.cell);
-  return (c.aim?'Aim':labelOf(id)+' '+Rules.chance(id)+'%')+' · '+(path?.length??0)+' move + '+Rules.price(id,c.aim)+' AP';
+  const path=closePath(player.cell,f.cell),m=currentMode();
+  return (m.aimed?'Aim '+m.name:m.name+' '+aimChance('body')+'%')+' · '+(path?.length??0)+' move + '+m.ap+' AP';
 }
 function aimAttack(){
   if(!canManage()||modal.open)return;
-  if(!unarmed(handAction(state)))return warn('Free an item slot in INV first.');
-  if(!startCombat())return;
-  const c=state.combat;c.aim=!c.aim;
-  update(c.aim?'Select the scorpion to aim.':'Normal attack selected.');
+  const id=handAction(state);
+  if(!unarmed(id))return warn('Free an item slot in INV first.');
+  const c=state.combat,i=state.active,list=Unarmed.modes(id,state.profile);
+  c.modes[i]=(c.modes[i]+1)%list.length;
+  startAudio();audio.play('tick');renderSlot();
+  if(tracked==='enemy')hint('enemy',true);
 }
-function attackTarget(){
+function attackTarget(forceAim=false){
   if(!canManage()||modal.open)return;
   const c=state.combat;
   if(!c.foe.hp)return;
@@ -115,22 +121,21 @@ function attackTarget(){
   if(!unarmed(id))return warn('Use B to swap or free a hand in INV.');
   if(!startCombat())return;
   hint('');pointer=null;
-  if(!c.aim)return requestStrike(id,'body');
-  const opts=['claws','tail','body'].map(part=>{
-    const name={claws:'Claws',tail:'Tail',body:'Body'}[part];
-    const effect=part==='body'?'':c.foe[part]?' · impaired':' · weaken '+(part==='tail'?'sting':'claw');
-    return [name+' · '+Rules.chance(id,part)+'% · '+attackCost(id,part)+' AP'+effect,
-      ()=>{hide();requestStrike(id,part)}];
-  });
-  show('Targeted attack   /   '+labelOf(id),'Radscorpion','A hit to the claws or tail weakens that attack for the rest of the fight.',
-    [...opts,['Cancel.',hide]],'<div class="tube">TARGET   '+c.foe.hp+' / '+Rules.foeHP+' HP</div>');
+  if(forceAim===true&&!currentMode().aimed){
+    const list=Unarmed.modes(id,state.profile),i=c.modes[state.active]+1;
+    if(!list[i]?.aimed)return warn('Aimed attacks unavailable.');
+    c.modes[state.active]=i;renderSlot();
+  }
+  const mode=currentMode(),steps=closePath(player.cell,c.foe.cell);
+  if(steps===null)return warn('No path to target.');
+  if(!mode.aimed)return requestStrike(mode,'body');
+  showAim(mode,steps.length,part=>requestStrike(mode,part));
 }
-function requestStrike(id,part){
+function requestStrike(mode,part){
   const c=state.combat,steps=closePath(player.cell,c.foe.cell);
-  if(!canManage()||!c.active||steps===null||!unarmed(id)||handAction(state)!==id)return;
-  const cost=attackCost(id,part);
-  if(steps.length+cost>c.ap)return warn('Need '+steps.length+' AP to close, '+cost+' to strike.');
-  c.aim=false;c.queue={id,part};
+  if(!canManage()||!c.active||steps===null||handAction(state)!==mode.id||!Rules.chance(mode,part,state.profile))return;
+  if(steps.length+mode.ap>c.ap)return warn('Need '+steps.length+' AP to close, '+mode.ap+' to strike.');
+  c.queue={mode,part};
   if(steps.length)moveCombat(steps);
   else beginStrike();
 }
@@ -141,13 +146,14 @@ function moveCombat(path){
   previous=performance.now();audio.play('select');renderSlot();
 }
 function beginStrike(){
-  const c=state.combat,{id,part}=c.queue;
+  const c=state.combat,{mode,part}=c.queue;
   c.queue=null;
-  if(!player.cell.near.includes(c.foe.cell)||!spend(attackCost(id,part)))return;
-  player.dir=facing();frameDuel();
-  const kick=id==='kick';
-  c.action={kind:id,part,t:0,wind:kick?.21:.145,span:kick?.57:.46,contact:false};
-  audio.play(id);renderSlot();
+  if(!player.cell.near.includes(c.foe.cell)||!spend(mode.ap))return;
+  player.dir=facing();player.row=Math.sign(c.foe.y-player.y);frameDuel();
+  const kick=mode.id==='kick';
+  // Contact is keyed to the sixth punch frame or eighth roundhouse frame.
+  c.action={kind:mode.id,mode,part,t:0,wind:kick?7/16:5/15,span:kick?1:10/15,contact:false};
+  renderSlot();
 }
 function nextAction(kind,span,extra={}){
   state.combat.action={kind,t:0,span,...extra};
@@ -155,16 +161,18 @@ function nextAction(kind,span,extra={}){
 function endTurn(){
   if(!canManage()||!inBattle()||modal.open)return;
   const c=state.combat;
-  c.guard=c.ap;c.ap=0;c.turn='enemy';c.aim=false;hint('');pointer=null;
+  c.guard=c.ap;c.ap=0;c.turn='enemy';hint('');pointer=null;
   c.enemyAP=8;c.attacks=0;
   nextAction('wait',.32);audio.play('turn');update('Radscorpion’s turn.'+(c.guard?' +'+c.guard+' AC.':''));
 }
 function enemyAction(){
   const c=state.combat,f=c.foe;
+  if(f.stun){f.stun=false;c.enemyAP=0;update('The radscorpion is stunned.')}
   if(!f.cell.near.includes(player.cell)){
     const path=closePath(f.cell,player.cell);
-    if(c.enemyAP>=1&&path?.length){
-      c.enemyAP--;
+    const stepCost=f.slow?2:1;
+    if(c.enemyAP>=stepCost&&path?.length){
+      c.enemyAP-=stepCost;
       nextAction('scuttle',.185,{from:f.cell,to:path[0]});
       audio.play('scuttle');return;
     }
@@ -179,22 +187,23 @@ function enemyAction(){
 }
 function makeImpact(a){
   const c=state.combat,f=c.foe,mine=unarmed(a.kind);
-  const hit=mine?Rules.strike(a.kind,a.part):
-    Rules.counter(a.kind,state.ac+c.guard,a.kind==='claw'?f.claws:f.tail);
+  const hit=mine?Rules.strike(a.mode,a.part,state.profile):
+    Rules.counter(a.kind,state.ac+c.guard,a.kind==='claw'?f.claws:f.tail,Math.random,f.blind);
   a.contact=true;a.result=hit;
   const target=mine?f:player;
   const hp=mine?f:state;
   hp.hp=Math.max(0,hp.hp-hit.damage);
-  const impaired=mine&&hit.hit&&a.part!=='body'&&!f[a.part];
-  if(impaired)f[a.part]=true;
+  const effect=mine&&hit.effect&&!f[hit.effect]?hit.effect:'';
+  if(effect)f[effect]=true;
+  const injury={tail:'Tail impaired.',claws:'Claw impaired.',slow:'Leg injured.',blind:'Blinded.',stun:'Stunned.'};
   audio.play(!hit.hit?'miss':mine?(hit.critical?'critical':'impact'):'armorHit');
-  const name=mine?labelOf(a.kind):a.kind==='sting'?'Sting':'Claw';
-  update(!hit.hit?name+' missed.':(hit.critical?'Critical! ':'')+name+' · '+hit.damage+' damage.'+(impaired?' '+(a.part==='tail'?'Tail':'Claws')+' impaired.':''));
+  const name=mine?a.mode.name+(a.part!=='body'?' · '+a.part:''):a.kind==='sting'?'Sting':'Claw';
+  update(!hit.hit?name+' missed.':(hit.critical?'Critical! ':'')+name+' · '+hit.damage+' damage.'+(effect?' '+injury[effect]:''));
   c.notice={text:hit.hit?'−'+hit.damage:'MISS',age:0,who:target,critical:hit.critical};
   if(hit.hit&&!reduced){
     const dir=facing(),h=armorSize;
     const px=target.x+dir*(mine?duelOffset()-h*(a.kind==='kick'?.10:.04):h*.16-duelOffset());
-    const py=target.y-h*(mine?(a.kind==='kick'?.58:.62):.36)+(mine?(player.y-f.y)*.23:0);
+    const py=mine?player.y-h*(a.kind==='kick'?.53:.42)+(f.y-player.y)*.97:target.y-h*.36;
     for(let i=0;i<(hit.critical?15:8);i++){
       const t=i*2.4,v=70+(i*137%170);
       c.bursts.push({x:px,y:py,
@@ -216,11 +225,14 @@ function battleTick(dt){
     f.x=a.from.x*(1-u)+a.to.x*u;f.y=a.from.y*(1-u)+a.to.y*u;
     positionFoe();frameDuel();
   }
+  if(unarmed(a.kind)&&!a.foley&&a.t>=a.wind-(a.kind==='kick'?.21:.145)){
+    a.foley=true;audio.play(a.kind);
+  }
   if(a.wind&&!a.contact&&a.t>=a.wind)makeImpact(a);
   if(a.t<a.span)return;
   if(a.kind==='scuttle'){f.cell=a.to;positionFoe()}
   if(a.kind==='fall'){
-    audio.play('victory');leaveBattle('Radscorpion defeated. The yard is clear.');return;
+    audio.play('victory');leaveBattle('Radscorpion down. Right-click to search.');return;
   }
   if(a.kind==='down'){
     c.turn='down';c.action=null;

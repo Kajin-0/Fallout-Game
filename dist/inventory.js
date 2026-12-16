@@ -12,11 +12,11 @@ function inventory(selection){
       <span class="inv-empty">Unarmed</span>
     </section>`).join('');
   const rows=ids.map(id=>`
-    <button data-loot="${id}" draggable="true">
+    <button data-loot="${id}" draggable="${goods[id].equippable!==false}">
       ${icon(id)}<span>${goods[id].name}</span><small>×${state.bag[id]}</small>
     </button>`).join('');
   const content=`
-    <div class="inv-panel">
+    <div class="inv-panel ${ids.length>7?'packed':''}">
       <div class="inv-hands" role="group" aria-label="Active items">${slots}</div>
       <div class="inv-pack" role="group" aria-label="Carried items">
         ${rows||'<p>Pack empty.</p>'}
@@ -38,7 +38,7 @@ function inventory(selection){
   function refresh(){
     for(const hand of panel.querySelectorAll('[data-hand]')){
       const i=Number(hand.dataset.hand), id=state.hands[i];
-      const name=id?goods[id].name:(i===0?'Punch':'Kick');
+      const name=labelOf(handAction(state,i));
       const select=hand.querySelector('.inv-select');
       const clear=hand.querySelector('.inv-clear');
       hand.classList.toggle('selected',state.active===i);
@@ -60,15 +60,18 @@ function inventory(selection){
       $('.inv-display').innerHTML='<p>Both unarmed attacks are available.</p>';
       return;
     }
+    const inspectOnly=item.equippable===false;
     $('.inv-display').innerHTML=icon(selected)+`
       <div><small>${item.kind}</small><h3>${item.name}</h3><p>${item.description}</p></div>`;
+    use.classList.toggle('inspect-only',inspectOnly);
     for(const button of panel.querySelectorAll('[data-equip]')){
       const i=Number(button.dataset.equip);
+      button.hidden=inspectOnly;
       button.disabled=state.hands[i]===selected;
       button.textContent=(button.disabled?'In item ':'Equip ')+(i+1);
       button.title=button.disabled?'Already equipped':'Equip '+item.name+' in item '+(i+1);
     }
-    const unavailable=state.combat?.active&&!item.heal;
+    const unavailable=state.combat?.active&&!item.heal&&!inspectOnly;
     use.disabled=!!unavailable;
     use.textContent=unavailable?'In combat':item.verb;
     use.title=unavailable?'Available after combat':item.verb+' '+item.name;
@@ -99,7 +102,9 @@ function inventory(selection){
     equipButton.onclick=()=>{if(equip(state,selected,i))apply()};
   }
   use.onclick=()=>{
-    if(selected&&(!state.combat?.active||goods[selected].heal))useItem(selected);
+    if(!selected)return;
+    if(goods[selected].equippable===false)return inspectLootItem(selected,()=>inventory(selected));
+    if(!state.combat?.active||goods[selected].heal)useItem(selected);
   };
 
   // Dragging is an optional shortcut. The same operations have separate

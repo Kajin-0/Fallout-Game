@@ -1,6 +1,6 @@
 # Last Draw · Pump Station 07
 
-Dry Lake paid for the last tank of water. Mercy Clinic has twelve patients and a cracked cistern. As the courier, talk to Mara Voss, inspect the pump and decide where to send the water. Version 0.4.0 has three endings and an optional turn-based fight with a radscorpion.
+Dry Lake paid for the last tank of water. Mercy Clinic has twelve patients and a cracked cistern. As the courier, talk to Mara Voss, inspect the pump and decide where to send the water. Version 0.5.0 has three endings and an optional turn-based fight with a radscorpion.
 
 ## Play and develop
 
@@ -12,7 +12,7 @@ npm run build
 npm start
 ```
 
-Open [the local game](http://127.0.0.1:8077/) to play from [dist](dist). For offline play, open `release/Last_Draw_v4.html` directly after building. Reloading starts a new shift. The browser remembers discovered endings when local storage is available.
+Open [the local game](http://127.0.0.1:8077/) to play from [dist](dist). For offline play, open `release/Last_Draw_v5.html` directly after building. Reloading starts a new shift. The browser remembers discovered endings when local storage is available.
 
 ## Controls
 
@@ -26,7 +26,7 @@ Open [the local game](http://127.0.0.1:8077/) to play from [dist](dist). For off
 | Equip or remove an item | Select it and use Equip 1, Equip 2 or Unequip, or drag between pack and slots |
 | Switch active slots | Round arrow button, B or Q |
 | Use the active slot | Large center panel or U |
-| Inspect armor and change sprite size | CHAR or C |
+| Rotate armor, preview moves, select a preset or change sprite size | CHAR or C |
 | Read the log and objective | LOG, L or the green monitor |
 | Toggle audio | Speaker button or M |
 | Open options or go back | OPT or Escape |
@@ -34,25 +34,31 @@ Open [the local game](http://127.0.0.1:8077/) to play from [dist](dist). For off
 | Navigate buttons | Tab to a button, then press Space or Enter to activate it |
 | Start combat | A or use an empty slot |
 | Approach and attack | Select the radscorpion with an empty slot active, or use that slot in combat |
-| Aim | D or right-click the attack panel, then select the radscorpion. In combat, right-click the creature directly. |
+| Cycle techniques | Right-click the attack panel or press D. The lit crosshair means aimed mode. |
+| Choose a body part | Select the creature in aimed mode or right-click it during combat. Use buttons or 1–8. |
+| Search remains | Right-click the corpse or tap it. Inspect the tail, drag it into the pack, or use Take all. |
 | Finish the turn | End turn or Space |
 | Disengage at least six hexes away | End combat or Enter |
 
 ## Combat
 
-Exploration is real time. Combat gives you **10 action points (AP) per turn**. The radscorpion starts with 62 HP. Selecting it queues movement and a strike only if you can afford both.
+Press **C** to preview the [rigged courier](rig/Courier.blend) or try a different character preset before combat. The default Level 5 courier has Strong Punch, Jab and Strong Kick. These are three of 14 techniques. The [combat notes](docs/combat-v5.md) list the requirements, the differences between the manual and Community Edition, encounter-specific rules and results of 600 seeded fights. The table below uses the default character.
+
+[See the six-angle motion study](rig/Courier_motion.mp4) · [Rebuild the animation](docs/SPRITES.md)
+
+Exploration is real time. Combat gives you **10 action points (AP) per turn**. The radscorpion starts with 36 HP. Selecting it queues movement and a strike only if you can afford both.
 
 | Action | AP |
 | --- | ---: |
 | Move one hex | 1 |
-| Punch with empty slot 1 | 3 |
-| Kick with empty slot 2 | 4 |
-| Target the claws or tail | +1 |
+| Strong Punch or Jab, empty slot 1 | 3 |
+| Strong Kick, empty slot 2 | 4 |
+| Aim at any of eight locations | +1 |
 | Heal from the active slot | 2 |
 | Open inventory | 4 |
 | Swap slots, rearrange gear or heal inside an open inventory | 0 |
 
-Hitting the claws or tail weakens the corresponding attack. Spending your last AP ends your turn automatically. Each unspent AP adds one point of armor class during the enemy turn. After defeat, **Retry fight** restores both positions, health and supplies to their state at the start of combat.
+Critical hits can inflict injuries. A damaged claw or tail weakens the corresponding attack. Spending your last AP ends your turn automatically. Each unspent AP adds one point of armor class during the enemy turn. After defeat, **Retry fight** restores both positions, health and supplies to their state at the start of combat.
 
 ## Project guide
 

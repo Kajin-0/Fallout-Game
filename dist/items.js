@@ -8,7 +8,9 @@ const goods = {
   wrench: {name:'Wrench', cell:2, verb:'USE', kind:'Tool', description:'Use it to turn the leaking handwheel without losing 10 HP.'},
   radio: {name:'Field radio', cell:5, verb:'TUNE', kind:'Electronics', description:'The speaker crackles on the station frequency. Tune in for news and clues.'},
   key: {name:'Station key', cell:3, verb:'USE', kind:'Access', description:'Unlock the handwheel or access the terminal once the main pump is primed.'},
-  tag: {name:'Service tag', verb:'READ', kind:'Maintenance', description:'A drop of water marks the reserve line. The reverse is stamped 6 BAR.'}
+  tag: {name:'Service tag', verb:'READ', kind:'Maintenance', description:'A drop of water marks the reserve line. The reverse is stamped 6 BAR.'},
+  tail: {name:'Scorpion tail', verb:'INSPECT', kind:'Barter', weight:20, value:10, equippable:false,
+    description:'A heavy, armored radscorpion tail. The venom sac is still intact. A doctor could use it to make an antidote.'}
 };
 function newLoadout(){
   return {hp:65,maxHP:90,ac:25,hands:[null,null],active:0,bag:{shot:2,radio:1},searched:false};
@@ -19,7 +21,7 @@ function handAction(s,index=s.active){
   return s.hands[index] ?? (index===0?'punch':'kick');
 }
 function equip(s,id,index=s.active){
-  if((index!==0&&index!==1)||!Object.hasOwn(goods,id)||!(s.bag[id]>0))return false;
+  if((index!==0&&index!==1)||!Object.hasOwn(goods,id)||goods[id].equippable===false||!(s.bag[id]>0))return false;
   if(s.hands[1-index]===id)s.hands[1-index]=null;
   s.hands[index]=id;
   s.active=index;

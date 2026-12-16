@@ -12,21 +12,20 @@ function encounter(saved = new Map()) {
   const game = vm.createContext({
     window: { addEventListener: noop }, audio: { play: noop }, boot: async () => {},
     field: { classList: { remove: noop } }, resetField: noop, gridOn: false,
-    // Stay in free exploration while driving the station's dialogue and pump.
-    canManage: () => true, initCombat: noop, battleHUD: noop, targetStatus: () => '',
-    openInventory: noop, useActive: noop, endTurn: noop, endCombat: noop, startCombat: noop,
+    // Initialize the real combat record while leaving map placement to the battle tests.
+    nearest: (x,y) => ({ x, y }), positionFoe: noop,
     localStorage: { getItem: k => saved.get(k), setItem: (k,v) => saved.set(k,v) },
     document: { createElement: () => ({ setAttribute: noop }) },
     $: selector => ({ '.valves': valves, '#regmsg': message })[selector] ||
       { addEventListener: noop, setAttribute: noop }
   });
-  for (const name of ['rules','items','combat','hud','game']) {
+  for (const name of ['unarmed','rules','items','combat','hud','game']) {
     const file = require.resolve('../dist/' + name + '.js');
     vm.runInContext(fs.readFileSync(file, 'utf8'), game, { filename: file });
   }
   let choices;
   game.renderVitals = noop;
-  game.renderSlot = noop; game.initCombat = noop;
+  game.renderSlot = noop;
   game.hide = () => { choices = []; };
   game.show = (_section, _title, _body, options) => { choices = options; valves.children = []; };
   game.keeper = (_lines, options) => { choices = options; };
@@ -43,6 +42,7 @@ function encounter(saved = new Map()) {
       }
       const state = vm.runInContext('state', game);
       assert.ok(!('ap' in state || 'cooldown' in state || 'turn' in state));
+      assert.ok(!state.combat.active && state.combat.turn === 'free' && state.combat.ap === 0);
     }
     return vm.runInContext('state', game);
   };
@@ -86,6 +86,9 @@ test('replay resets the shift while discoveries persist across reloads without d
   const fresh = play(/Play again/);
   assert.equal(fresh.ending, '');
   assert.equal(fresh.hp, 65);
+  assert.deepEqual([...fresh.combat.modes], [0, 0]);
+  assert.equal(fresh.combat.foe.loot.tail, 1);
+  assert.ok(!fresh.bag.tail);
   assert.ok(!fresh.key && !fresh.bag.key && !fresh.primed && !fresh.reserve);
   play(...run, /Dry Lake/, /Open the line/);
   assert.deepEqual(endings(), ['town']);

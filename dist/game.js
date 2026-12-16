@@ -29,7 +29,7 @@ function update(line){
   if(line){state.history.push(line);$('#event').textContent=line}
   $('#oldline').textContent=state.history.at(-2)||'';
   renderVitals();renderSlot();
-  $('#pack i').hidden=!state.key&&!state.tag&&!state.searched;
+  $('#pack i').hidden=!state.key&&!state.tag&&!state.searched&&!state.bag.tail;
 }
 function hide(){
   onExit=null;if(modal.open)modal.close();hint('');pointer=null;
@@ -149,9 +149,9 @@ function syncTrack(){
   if(line)line.textContent=!wantSound?'Sound off':audio.trackReady?'Playing · Gold Slouch (Redding)':audio.music?'Tuning receiver…':'Station ambience';
 }
 function menu(){
-  show('Last Draw   /   Pump Station 07','Field menu','',[['Resume.',hide,'gold'],['Inspect armor.',()=>character(menu)],['Restart shift.',()=>show('Last Draw','Restart shift?','This clears the current trip. Discovered endings stay on this device.',[['Restart.',restart,'gold'],['Cancel.',menu]],'','',menu)]],
+  show('Last Draw   /   Pump Station 07','Field menu','',[['Resume.',hide,'gold'],['Character sheet.',()=>character(menu)],['Restart shift.',()=>show('Last Draw','Restart shift?','This clears the current trip. Discovered endings stay on this device.',[['Restart.',restart,'gold'],['Cancel.',menu]],'','',menu)]],
   '<p>Click to walk or interact. Right-click to examine. Drag to pan. MAP shows the grid. LOG tracks your objective.</p>'+
-  '<p class="sub">Click the radscorpion to approach and strike. Leave item 1 empty to punch or item 2 empty to kick. Right-click the attack panel to aim. Each unused AP adds 1 AC for the enemy turn.</p>'+
+  '<p class="sub">Click the radscorpion to approach and strike. Leave item 1 empty to punch or item 2 empty to kick. Right-click the attack panel or press D to cycle techniques. With the crosshair lit, click the scorpion to pick a body part. Right-click the remains to search. Each unused AP adds 1 AC for the enemy turn.</p>'+
   '<div class="keys">B · Swap &nbsp; A · Combat &nbsp; U · Use<br>Space · End turn &nbsp; Enter · Disengage<br>I · Inventory &nbsp; C · Character<br>G · Map &nbsp; L · Log &nbsp; M · Sound</div><p class="sub" id="track" role="status"></p>');
   syncTrack();
 }
@@ -166,7 +166,7 @@ for(const [id,fn] of Object.entries({pack:openInventory,log,menu,suit:()=>charac
 let tabFocus=false;
 window.addEventListener('pointerdown',()=>{tabFocus=false},true);
 window.addEventListener('keydown',e=>{
- if(e.ctrlKey||e.metaKey||e.altKey||!ready)return;
+ if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||!ready)return;
  const k=e.key.toLowerCase();
  if(k==='tab'){tabFocus=true;return}
  if(!modal.open&&inBattle()&&(k===' '||k==='enter')&&!(tabFocus&&e.target.matches('button'))){

@@ -1,0 +1,37 @@
+.lootArt.tail{background:url(art/tail.png) center/contain no-repeat}
+#slot .verb{max-width:96%;text-align:right;right:4%;top:7%;font-size:clamp(12px,min(1.3vw,calc(var(--hud)*.118)),23px)}
+#slotart{inset:15% 10% 0 10%}
+#slot .verb,#cost{color:#ffe6a9;text-shadow:1px 1px 1px #160d00,-1px -1px 1px #160d00,1px -1px #160d00,-1px 1px #160d00}
+#slot.aimed:after{
+  content:'';position:absolute;right:6%;bottom:10%;height:32%;aspect-ratio:1;
+  background:radial-gradient(circle,transparent 36%,#ffd062 38% 45%,transparent 47%),
+  linear-gradient(#ffd062,#ffd062) center/100% 8% no-repeat,
+  linear-gradient(#ffd062,#ffd062) center/8% 100% no-repeat;
+  filter:drop-shadow(0 1px 1px #150903) drop-shadow(0 0 1px #211000)
+}
+dialog.compare{width:min(815px,95vw);zoom:1}
+.spec{display:grid;grid-template-columns:1.35fr 1fr;gap:18px}
+.spec-left,.spec-right{min-width:0}
+.spec-left{display:flex;flex-direction:column}
+.compare .suits{position:relative;flex:1;align-items:center;padding:0;overflow:hidden}
+.compare .suits canvas{height:auto;width:100%;margin:0}
+.suits button{position:absolute;top:calc(50% - 23px);line-height:1;width:30px;height:46px;font:34px Panel;display:grid;place-items:center;color:#ffe0a8;border-radius:3px;background:#161510b0}
+.suits button:hover{background:#090903}
+.suits .prev{left:6px}.suits .next{right:6px}
+#bearing{position:absolute;left:14px;top:12px;font:18px Panel;color:#ffdfa7}
+#attributes{font:clamp(13px,1.34vw,17px)/1.44 CRT}
+.spec small,.spec label{display:block;font:14px/1.25 CRT;margin-top:10px;color:#e6c28d}
+.spec label{font:18px Panel;text-transform:uppercase;letter-spacing:.05em}
+#training{font:16px CRT;padding:8px 4px;width:100%;border-radius:3px;border:1px solid #84704f;background:#1e211a;color:#ffe0ac;margin-top:4px}
+#training:disabled{opacity:.72}
+.compare .choices{grid-template-columns:1fr 1fr}
+@media(max-width:640px){
+  #slot .verb{font-size:11px}
+  .spec{grid-template-columns:1fr;gap:10px}
+  .compare .suits canvas{height:min(220px,29dvh)}
+  .compare .sizes button{padding:8px 1px}
+  .spec small,.spec label{margin-top:4px}
+  #attributes{padding:8px 12px}
+  .compare .choices{gap:4px;margin-top:8px}
+  .compare .choices button{padding:6px;font-size:13px}
+}

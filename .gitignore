@@ -5,5 +5,8 @@
 *.log
 .env
 .env.*
+/rig/build/
+/rig/__pycache__/
+*.blend[0-9]*
 
 /.openai/

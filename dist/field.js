@@ -105,14 +105,21 @@ function navigate(cell,id=''){
     if(id)return warn('Finish combat to interact.');
     return moveCombat(accessiblePath(player.cell,cell));
   }
-  plan=id;
   const origin=player.moving&&route.length?route[0]:player.cell;
-  // A retreat can leave the creature on a station interaction hex.
-  if(id&&state.combat.foe.hp&&cell===state.combat.foe.cell){
-    const nearby=closePath(origin,cell);
-    if(nearby)cell=nearby.at(-1)||origin;
+  const corpse=id==='enemy'?searchableCorpse(state):null;
+  if(id==='enemy'&&(!corpse||corpse.cell!==cell))return;
+  let rest;
+  // Stop within reach of remains or a blocked station interaction. A body
+  // is walkable, so a courier already standing over it can search in place.
+  if(corpse||(id&&state.combat.foe.hp&&cell===state.combat.foe.cell)){
+    rest=origin===cell?[]:closePath(origin,cell);
+    if(!rest)return warn('No path to that spot.');
+  }else{
+    rest=accessiblePath(origin,cell);
+    if(origin!==cell&&!rest.length)return;
   }
-  const rest=accessiblePath(origin,cell);if(origin!==cell&&!rest.length){plan=null;return} route=origin===player.cell?rest:[origin,...rest];
+  plan=corpse?{corpse}:id;
+  route=origin===player.cell?rest:[origin,...rest];
   if(!route.length){arrive();return}
   if(!player.moving){previous=performance.now();player.phase=0}
   audio.play('select');player.moving=true;
@@ -120,13 +127,29 @@ function navigate(cell,id=''){
 function arrive(){
   player.moving=false;player.step=-1;
   if(inBattle()){frameDuel();positionFoe();return}
+  if(plan?.corpse){
+    const f=plan.corpse;plan=null;
+    if($('#modal').open||f!==searchableCorpse(state))return;
+    if(player.cell!==f.cell){
+      if(!player.cell.near.includes(f.cell))return;
+      player.dir=Math.sign(f.x-player.x)||player.dir;
+      player.row=Math.sign(f.y-player.y);
+    }
+    openLoot();return;
+  }
   if(plan){
     const t=targets[plan];player.dir=t.x>=player.x?1:-1;
     player.row=plan==='cache'?1:-1;
     const id=plan;plan=null;interact(id);
   }else plan=null;
 }
-function go(id){if(id==='enemy')attackTarget();else navigate(targets[id].cell,id)}
+function go(id){
+  if(id!=='enemy')return navigate(targets[id].cell,id);
+  if(!ready||$('#modal').open)return;
+  const f=state.combat.foe;
+  if(f.hp>0)return attackTarget();
+  if(!inBattle())navigate(f.cell,id);
+}
 function locate(e){
   const box=field.getBoundingClientRect();
   const x=(e.clientX-box.left-offsetX)/sceneScale,y=(e.clientY-box.top-offsetY)/sceneScale;
@@ -157,8 +180,9 @@ field.addEventListener('contextmenu',e=>{
   e.preventDefault();const {id}=locate(e);
   if(!id)return;
   if(id==='enemy'){
+    if(!state.combat.foe.hp)return go(id);
     if(!canManage())return;
-    if(inBattle()){state.combat.aim=true;attackTarget()}
+    if(inBattle())attackTarget(true);
     else update('Adult radscorpion. Its tail is raised.');
     return;
   }
@@ -168,7 +192,7 @@ field.addEventListener('contextmenu',e=>{
     id==='pump'&&state.primed?'The main pressure gauge is steady.':targets[id].examine;
   update(text);
 });
-$('#enemy').onclick=attackTarget;
+$('#enemy').onclick=()=>go('enemy');
 $('#enemy').onfocus=()=>{if(ready&&$('#enemy').matches(':focus-visible'))hint('enemy',true)};
 $('#enemy').onblur=()=>hint('');
 field.onpointercancel=()=>{swipe=null};
@@ -177,7 +201,7 @@ window.addEventListener('resize',fit);
 new ResizeObserver(fit).observe(field);
 function advance(dt){
  if(!player.moving)return;
- let budget=dt*(195+armorSize*.49);
+ let budget=dt*armorSize*.86;
  while(budget>0&&route.length){
    const dest=route[0],dx=dest.x-player.x,dy=dest.y-player.y;
    const d=dist(dx,dy),f=Math.min(1,budget/Math.max(d,.0001));
@@ -187,7 +211,9 @@ function advance(dt){
      player.dir=Math.sign(dy?lateral:dx)||Math.sign(dx)||player.dir;
    player.row=Math.sign(dy);
    player.x+=dx*f;player.y+=dy*f;
-   player.phase=(player.phase+Math.min(budget,d)/(Math.max(90,armorSize)*1.15))%1;
+   // Carry the fractional stride across tile edges, even on a change of view.
+   const stride=armorSize*(player.row===0 ? .48 : .425);
+   player.phase=(player.phase+Math.min(budget,d)/stride)%1;
    if(player.step!==Math.floor(player.phase*2)){
      audio.play('step');player.step=Math.floor(player.phase*2);
      for(let j=0;j<7;j++)particles.push({x:player.x+Math.random()*38-19,y:player.y-4,vx:Math.random()*52-17,vy:-8-Math.random()*26,t:0});
@@ -276,7 +302,8 @@ function skin(){
 }
 async function boot(){
   skin();
-  fit();const images=await Promise.all(['T-51b.webp','Enclave.webp','walk.png','side.png','alternate.png','strike.png','scorpion.png'].map(async name=>{
+  fit();const images=await Promise.all(['T-51b.webp','Enclave.webp','scorpion.png',
+    'courier-ne.webp','courier-e.webp','courier-se.webp','courier-sw.webp','courier-w.webp','courier-nw.webp'].map(async name=>{
     const img=new Image();img.src='art/'+name;await img.decode();return img;
   }));
   registerMotion(images);
