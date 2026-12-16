@@ -1,6 +1,6 @@
 {
   "name": "last-draw",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Pump Station 07, a standalone hex-grid RPG encounter",
   "engines": {
@@ -8,8 +8,7 @@
   },
   "scripts": {
     "start": "python3 -m http.server 8077 --bind 127.0.0.1 --directory dist",
-    "test": "node --test test/engine.test.cjs test/items.test.cjs test/encounter.test.cjs",
-    "build": "node tools/build.cjs",
-    "export:public": "node tools/export.cjs"
+    "test": "node --test test/*.test.cjs",
+    "build": "node tools/build.cjs"
   }
 }

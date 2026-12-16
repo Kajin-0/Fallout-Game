@@ -11,17 +11,29 @@ const goods = {
   tag: {name:'Service tag', verb:'READ', kind:'Maintenance', description:'A drop of water marks the reserve line. The reverse is stamped 6 BAR.'}
 };
 function newLoadout(){
-  return {hp:65,maxHP:90,ac:25,held:'shot',spare:'radio',bag:{shot:2,radio:1},searched:false};
+  return {hp:65,maxHP:90,ac:25,hands:[null,null],active:0,bag:{shot:2,radio:1},searched:false};
 }
 function order(s){return Object.keys(goods).filter(id=>s.bag[id]>0)}
-function equip(s,id){
-  if(!s.bag[id]||s.held===id)return;
-  if(s.bag[s.held])s.spare=s.held;
-  s.held=id;
+// A hand points to one stack. Moving a stack never changes its quantity.
+function handAction(s,index=s.active){
+  return s.hands[index] ?? (index===0?'punch':'kick');
 }
-function cycle(s){equip(s,s.spare)}
+function equip(s,id,index=s.active){
+  if((index!==0&&index!==1)||!Object.hasOwn(goods,id)||!(s.bag[id]>0))return false;
+  if(s.hands[1-index]===id)s.hands[1-index]=null;
+  s.hands[index]=id;
+  s.active=index;
+  return true;
+}
+function unequip(s,index=s.active){
+  if((index!==0&&index!==1)||s.hands[index]===null)return false;
+  s.hands[index]=null;
+  s.active=index;
+  return true;
+}
+function cycle(s){s.active=1-s.active}
 function consume(s,id){
-  if(!s.bag[id])return 'You have none left.';
+  if(!Object.hasOwn(goods,id)||!(s.bag[id]>0))return 'You have none left.';
   const item=goods[id];
   if(!item.heal)return 'This item is reusable.';
   if(s.hp>=s.maxHP)return 'Already at full health.';
@@ -29,8 +41,8 @@ function consume(s,id){
   s.hp+=gain;
   s.bag[id]--;
   if(s.bag[id]===0){
-    if(s.held===id)s.held=s.spare;
-    if(!s.bag[s.spare]||s.spare===s.held)s.spare=order(s).find(k=>k!==s.held)||s.held;
+    const index=s.hands.indexOf(id);
+    if(index!==-1)s.hands[index]=null;
   }
   return item.name+' · +'+gain+' HP.';
 }
@@ -38,7 +50,7 @@ function takeCache(s){
   if(s.searched)return false;
   s.searched=true;
   Object.assign(s.bag,{soda:1,wrench:1,super:1});
-  equip(s,'wrench');return true;
+  return true;
 }
 function prime(s,tool){
   if(!s.key||s.primed||tool&&!s.bag.wrench)return false;

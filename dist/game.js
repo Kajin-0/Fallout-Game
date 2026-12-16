@@ -14,9 +14,10 @@ function toggleGrid(){startAudio();gridOn=!gridOn;field.classList.toggle('mappin
 function restart(){
   gridOn=false;field.classList.remove('mapping');$('#grid').setAttribute('aria-pressed',false);
   state={...newLoadout(),key:false,tag:false,primed:false,reserve:false,bars:0,history:[],ending:''};
-  hide();resetField();update('You enter Pump Station 07.');update('“Courier? Over here, by the doors.”');
+  hide();resetField();initCombat();update('You enter Pump Station 07.');update('“Courier? Over here, by the doors.”');
 }
 function objective(){
+  if(state.combat?.active)return ['Defeat the radscorpion or move 6 hexes away.',''];
   if(state.ending)return ['Delivery complete',''];
   if(!state.key)return ['Talk to the keeper','keeper'];
   if(!state.primed)return ['Prime the pump','pump'];
@@ -92,7 +93,7 @@ function inspectPump(){
   if(!state.key)return show('West manifold','Locked handwheel','A brass lock holds the wheel in place. Two gauges sit above it. A water stain runs from the one marked RAIN.',[['Find the keeper.',hide]]);
   if(!state.primed)return show('West manifold','Main pump','The key turns. Steam hisses from the hub. A wrench would keep your hands clear of the leak.',[
     ...(state.bag.wrench?[['Prime with the wrench.',()=>primeMain(true),'gold']]:[]),
-    ['Turn by hand.  −10 HP',()=>primeMain(false),state.bag.wrench?'':'gold'],
+    ...(state.hp>10?[[ 'Turn by hand.  −10 HP',()=>primeMain(false),state.bag.wrench?'':'gold']]:[['Too hurt. Check your supplies.',hide]]),
     ['Step away.',hide]
   ],'<div class="itemHero">'+icon('key')+(state.bag.wrench?icon('wrench'):'')+'</div>');
   if(state.reserve)return show('West manifold','Both tanks ready','The two needles hold steady. The water is ready to send.',[['Leave the pump.',hide]]);
@@ -149,22 +150,37 @@ function syncTrack(){
 }
 function menu(){
   show('Last Draw   /   Pump Station 07','Field menu','',[['Resume.',hide,'gold'],['Inspect armor.',()=>character(menu)],['Restart shift.',()=>show('Last Draw','Restart shift?','This clears the current trip. Discovered endings stay on this device.',[['Restart.',restart,'gold'],['Cancel.',menu]],'','',menu)]],
-  '<p>Click the ground to walk. Click a person or object to interact. Right-click to examine. Drag to pan on small screens. MAP reveals points of interest. LOG shows your objective.</p><div class="keys">G · Map&nbsp;&nbsp; M · Sound&nbsp;&nbsp; A · Armor<br>I · Inventory&nbsp;&nbsp; L · Log<br>U · Use item&nbsp;&nbsp; Q · Swap items<br>Esc · Options / back</div><p class="sub">Use number keys for dialogue choices.</p>'+'<p class="sub" id="track" role="status"></p>');
+  '<p>Click to walk or interact. Right-click to examine. Drag to pan. MAP shows the grid. LOG tracks your objective.</p>'+
+  '<p class="sub">Click the radscorpion to approach and strike. Leave item 1 empty to punch or item 2 empty to kick. Right-click the attack panel to aim. Each unused AP adds 1 AC for the enemy turn.</p>'+
+  '<div class="keys">B · Swap &nbsp; A · Combat &nbsp; U · Use<br>Space · End turn &nbsp; Enter · Disengage<br>I · Inventory &nbsp; C · Character<br>G · Map &nbsp; L · Log &nbsp; M · Sound</div><p class="sub" id="track" role="status"></p>');
   syncTrack();
 }
 modal.addEventListener('cancel',e=>{e.preventDefault();leave()});
 modal.onclick=e=>{if(e.target===modal&&!state.ending){const b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)leave()}};
 $('#grid').onclick=toggleGrid;$('#sound').onclick=toggleSound;
-for(const [id,fn] of Object.entries({pack:inventory,log,menu,suit:()=>character()})){
-  $('#'+id).onclick=()=>{if(ready){startAudio();audio.play('ui');fn()}};
+for(const [id,fn] of Object.entries({pack:openInventory,log,menu,suit:()=>character()})){
+  $('#'+id).onclick=()=>{if(ready&&(id==='menu'||canManage())){startAudio();audio.play('ui');fn()}};
 }
+// Chromium can switch :focus-visible on as Space is pressed after a click.
+// Reserve native activation for controls reached by deliberate Tab navigation.
+let tabFocus=false;
+window.addEventListener('pointerdown',()=>{tabFocus=false},true);
 window.addEventListener('keydown',e=>{
- if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||!ready)return;
+ if(e.ctrlKey||e.metaKey||e.altKey||!ready)return;
  const k=e.key.toLowerCase();
+ if(k==='tab'){tabFocus=true;return}
+ if(!modal.open&&inBattle()&&(k===' '||k==='enter')&&!(tabFocus&&e.target.matches('button'))){
+   e.preventDefault();
+   if(!e.repeat){if(k===' ')endTurn();else endCombat()}
+   return
+ }
+ if(e.repeat)return;
  if(k==='m'){toggleSound();return}
  if(modal.open){if(/^[1-4]$/.test(k))$('.choices').children[Number(k)-1]?.click();return}
  if(k==='escape'){e.preventDefault();menu();return}
  if(k==='g')toggleGrid();
- const b={l:'log',i:'pack',a:'suit',u:'slot',q:'swap'}[k];if(b)$('#'+b).click();
+ if(k==='a'){startCombat();return}
+ if(k==='d'){aimAttack();return}
+ const b={l:'log',i:'pack',c:'suit',u:'slot',b:'swap',q:'swap'}[k];if(b)$('#'+b).click();
 });
 boot().catch(e=>{$('#loading').textContent='Could not load the yard. Reload to retry.';console.error(e)});

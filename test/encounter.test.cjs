@@ -12,16 +12,21 @@ function encounter(saved = new Map()) {
   const game = vm.createContext({
     window: { addEventListener: noop }, audio: { play: noop }, boot: async () => {},
     field: { classList: { remove: noop } }, resetField: noop, gridOn: false,
+    // Stay in free exploration while driving the station's dialogue and pump.
+    canManage: () => true, initCombat: noop, battleHUD: noop, targetStatus: () => '',
+    openInventory: noop, useActive: noop, endTurn: noop, endCombat: noop, startCombat: noop,
     localStorage: { getItem: k => saved.get(k), setItem: (k,v) => saved.set(k,v) },
     document: { createElement: () => ({ setAttribute: noop }) },
     $: selector => ({ '.valves': valves, '#regmsg': message })[selector] ||
       { addEventListener: noop, setAttribute: noop }
   });
-  for (const name of ['items','hud','game']) {
+  for (const name of ['rules','items','combat','hud','game']) {
     const file = require.resolve('../dist/' + name + '.js');
     vm.runInContext(fs.readFileSync(file, 'utf8'), game, { filename: file });
   }
   let choices;
+  game.renderVitals = noop;
+  game.renderSlot = noop; game.initCombat = noop;
   game.hide = () => { choices = []; };
   game.show = (_section, _title, _body, options) => { choices = options; valves.children = []; };
   game.keeper = (_lines, options) => { choices = options; };

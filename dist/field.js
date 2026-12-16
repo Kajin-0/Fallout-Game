@@ -47,12 +47,12 @@ for(const [id,t] of Object.entries(targets)){
   };
   m.onblur=()=>hint('');$('#markers').append(m);t.marker=m;
 }
-function findPath(a,b){
+function findPath(a,b,blocked=null){
   const todo=[a], from=new Map([[a,null]]);
   for(let n=0;n<todo.length;n++){
     const u=todo[n];if(u===b)break;
     const next=u.near.slice().sort((p,q)=>dist(p.x-b.x,p.y-b.y)-dist(q.x-b.x,q.y-b.y));
-    for(const v of next)if(!from.has(v)){todo.push(v);from.set(v,u)}
+    for(const v of next)if(v!==blocked&&!from.has(v)){todo.push(v);from.set(v,u)}
   }
   if(!from.has(b))return [];
   let path=[];for(let v=b;v!==a;v=from.get(v))path.unshift(v);
@@ -84,7 +84,7 @@ function setSize(n){
   targets.keeper.y=npc.y-n-34;
   targets.keeper.marker.style.top=targets.keeper.y+'px';
   targets.keeper.box=[npc.x-.31*n,npc.y-n,npc.x+.31*n,npc.y+12];
-  fit();
+  fit();positionFoe();
 }
 function hint(id,instant=false){
   if(id&&tracked===id&&!instant)return;
@@ -93,33 +93,45 @@ function hint(id,instant=false){
   if(!id)return;
   const draw=()=>{
     if(tracked!==id||$('#modal').open)return;
-    line.textContent=targets[id].label;line.hidden=false;$('#oldline').hidden=true;
+    line.textContent=id==='enemy'?targetStatus():targets[id].label;line.hidden=false;$('#oldline').hidden=true;
   };
   if(instant)draw();else hintTimer=setTimeout(draw,215);
 }
 function navigate(cell,id=''){
   if(!ready||$('#modal').open)return;
   startAudio();hint('');pointer=null;
+  if(inBattle()){
+    if(!canManage())return;
+    if(id)return warn('Finish combat to interact.');
+    return moveCombat(accessiblePath(player.cell,cell));
+  }
   plan=id;
   const origin=player.moving&&route.length?route[0]:player.cell;
-  const rest=findPath(origin,cell); route=origin===player.cell?rest:[origin,...rest];
+  // A retreat can leave the creature on a station interaction hex.
+  if(id&&state.combat.foe.hp&&cell===state.combat.foe.cell){
+    const nearby=closePath(origin,cell);
+    if(nearby)cell=nearby.at(-1)||origin;
+  }
+  const rest=accessiblePath(origin,cell);if(origin!==cell&&!rest.length){plan=null;return} route=origin===player.cell?rest:[origin,...rest];
   if(!route.length){arrive();return}
-  if(!player.moving)previous=performance.now();
+  if(!player.moving){previous=performance.now();player.phase=0}
   audio.play('select');player.moving=true;
 }
 function arrive(){
   player.moving=false;player.step=-1;
+  if(inBattle()){frameDuel();positionFoe();return}
   if(plan){
     const t=targets[plan];player.dir=t.x>=player.x?1:-1;
     player.row=plan==='cache'?1:-1;
     const id=plan;plan=null;interact(id);
   }else plan=null;
 }
-function go(id){navigate(targets[id].cell,id)}
+function go(id){if(id==='enemy')attackTarget();else navigate(targets[id].cell,id)}
 function locate(e){
   const box=field.getBoundingClientRect();
   const x=(e.clientX-box.left-offsetX)/sceneScale,y=(e.clientY-box.top-offsetY)/sceneScale;
-  for(const id of ['keeper','hatch','pump','console','cache']){
+  if(e.target.closest('#enemy'))return {id:'enemy'};
+  if(!inBattle())for(const id of ['keeper','hatch','pump','console','cache']){
     const t=targets[id], [a,b,c,d]=t.box;
     if((x>a&&x<c&&y>b&&y<d)||(gridOn&&Math.hypot(x-t.x,y-t.y)<36))return {id};
   }
@@ -144,12 +156,21 @@ field.addEventListener('contextmenu',e=>{
   if(!ready||$('#modal').open)return;
   e.preventDefault();const {id}=locate(e);
   if(!id)return;
+  if(id==='enemy'){
+    if(!canManage())return;
+    if(inBattle()){state.combat.aim=true;attackTarget()}
+    else update('Adult radscorpion. Its tail is raised.');
+    return;
+  }
   startAudio();hint('');audio.play('tick');
   const text=id==='cache'&&state.searched?'Only an old bottle cap remains.':
     id==='hatch'&&state.tag?'The tag left a clean rectangle in the rust.':
     id==='pump'&&state.primed?'The main pressure gauge is steady.':targets[id].examine;
   update(text);
 });
+$('#enemy').onclick=attackTarget;
+$('#enemy').onfocus=()=>{if(ready&&$('#enemy').matches(':focus-visible'))hint('enemy',true)};
+$('#enemy').onblur=()=>hint('');
 field.onpointercancel=()=>{swipe=null};
 field.onpointerleave=()=>{swipe=null;pointer=null;hint('')};
 window.addEventListener('resize',fit);
@@ -173,8 +194,9 @@ function advance(dt){
    }
    budget-=d;if(f<1)break;
    player.cell=route.shift();player.x=dest.x;player.y=dest.y;
-   if(!route.length)arrive();
+   if(!route.length){arrive();break}
  }
+ if(inBattle()&&!player.moving)return;
  const w=field.clientWidth,px=player.x*sceneScale+offsetX;
  if(w<sceneScale*1520&&(px<w*.2||px>w*.8)){
    const edge=(sceneScale*1672-w)/2;pan=limit(pan+limit(px,w*.2,w*.8)-px,-edge,edge); fit();
@@ -192,29 +214,6 @@ function stand(img,i){
   const g=c.getContext('2d');g.translate(-522,-240);
   g.clip(new Path2D(masks[i]+' M1155 863 L1185 811 1206 882 1208 914 1221 924 1215 948 1183 899 1171 876Z'),'evenodd');
   g.drawImage(img,0,0);return c;
-}
-function cropSheet(img,columns,rows=2){
-  const work=document.createElement('canvas');work.width=img.width;work.height=img.height;
-  const g=work.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);
-  const px=g.getImageData(0,0,img.width,img.height),data=px.data;
-  // Reject faint transparent noise between frames in the generated atlas.
-  for(let i=3;i<data.length;i+=4)if(data[i]<80)data[i]=0;
-  g.putImageData(px,0,0);
-  const frames=[];
-  for(let j=0;j<columns*rows;j++){
-    let top=1e4,left=1e4,right=0,bottom=0,sx=0,num=0;
-    const x0=Math.round((j%columns)*img.width/columns),x1=Math.round((j%columns+1)*img.width/columns);
-    const y0=j>=columns?Math.ceil(img.height/2):0,dh=Math.floor(img.height/2);
-    for(let y=y0;y<y0+dh;y++)for(let x=x0;x<x1;x++){
-      if(data[(y*img.width+x)*4+3]<167)continue;
-      top=Math.min(top,y);left=Math.min(left,x);right=Math.max(right,x);bottom=Math.max(bottom,y);
-      if(y>y0+dh*.35&&y<y0+dh*.46){sx+=x;num++}
-    }
-    if(!num||right<=left||bottom<=top)throw Error('Empty animation cell '+j);
-    const c=document.createElement('canvas');c.width=right-left+5;c.height=bottom-top+5;
-    c.getContext('2d').drawImage(work,2-left,2-top);c.pivot=(sx/num-left+2)/c.height;
-    frames.push(c);
-  }return frames;
 }
 function drawHex(p,color,fill=false){
   ctx.beginPath();
@@ -240,48 +239,11 @@ function prepareTexture(img,h) {
   g.drawImage(body,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#140f0b';g.fillRect(0,0,body.width,key);
   set.set(key,{body,shade});return set.get(key);
 }
-// Frame zero of the rear sequence is the planted idle. Each stride
-// alternates the support leg, with toe lift and a passing pose in between.
-const rearStride=[4,6,5,3,2,0];
-function unit(p,n){
-  const walk=p.moving,dir=n?(player.x<npc.x?-1:1):p.dir;
-  const away=!n&&p.row<0;
-  let texture=n?art.dark:art.light;
-  if(away)texture=art.rear[walk?rearStride[Math.floor(p.phase*6)]:0];
-  else if(walk){
-    const f=Math.floor(p.phase*8),s=Math.floor(p.phase*6);
-    texture=p.row===0?art.lateral[f]:art.diagonal[[0,1,2,5,3,4][s]];
-  }
-  const h=armorSize*(n?1.025:1);
-  const breath=reduced?0:Math.sin(now*1.85+n*3.8);
-  const height=h+(walk?-5+3*Math.cos(4*Math.PI*p.phase):1.35*breath);
-  const w=height*texture.width/texture.height,pivot=texture.pivot!==undefined?texture.pivot*height:w*.5;
-  const {body,shade}=prepareTexture(texture,h);
-  ctx.save();ctx.translate(Math.round(p.x),Math.round(p.y));
-  ctx.save();
-  ctx.globalAlpha=.51;ctx.transform(dir*.97,walk?-.025:-.09,-.57,.225,0,walk?-h*.032:-h*.051);
-  ctx.drawImage(shade,-pivot,-height,w,height);ctx.restore();
-  ctx.save();ctx.scale(dir,.37);glow(0,-h*.17,h*.39,'#100902',.55);
-  if(!walk&&!away){
-    glow(-h*.135,-h*.069,h*.17,'#0c0705',1);
-    glow(h*.172,-h*.283,h*.17,'#0c0705',1);
-    ctx.fillStyle='#1c120ec9';
-    for(const [x,y] of [[-.133,-.07],[.175,-.285]]){
-      ctx.beginPath();ctx.ellipse(x*h,y*h,.068*h,.059*h,.14,0,2*Math.PI);ctx.fill()
-    }
-  }
-  ctx.restore();
-  if(!n&&gridOn){
-    ctx.lineWidth=3;ctx.strokeStyle='rgba(72,41,9,.82)';ctx.beginPath();ctx.ellipse(0,-h*.057,h*.368,h*.155,0,0,Math.PI*2);ctx.stroke();
-    ctx.lineWidth=2.6;ctx.strokeStyle='#ffdb83';ctx.setLineDash([h*.14,6,h*.19,5]);ctx.lineDashOffset=-now*3;ctx.stroke();ctx.setLineDash([]);
-  }
-  ctx.scale(dir,1);ctx.drawImage(body,Math.round(-pivot),Math.round(-height),Math.round(w),Math.round(height));
-  ctx.restore();
-}
 function frame(ms){
- if(document.hidden||$('#modal').open||(!player.moving&&ms-previous<38) ){if($('#modal').open) previous=ms;requestAnimationFrame(frame);return}
- now=ms*.001;const dt=Math.min(.34,Math.max(0,(ms-previous)/1000));previous=ms;
- advance(dt);
+ if(document.hidden||$('#modal').open){previous=ms;requestAnimationFrame(frame);return}
+ if(!player.moving&&!state.combat.action&&ms-previous<38){requestAnimationFrame(frame);return}
+ now=ms*.001;const dt=Math.min(.075,Math.max(0,(ms-previous)/1000));previous=ms;
+ advance(dt);battleTick(dt);
  ctx.clearRect(0,0,1672,941);
  ctx.imageSmoothingQuality='low';
  ctx.globalCompositeOperation='lighter';
@@ -296,14 +258,12 @@ function frame(ms){
   particles=particles.filter(a=>(a.t+=dt)<.57);
   for(let a of particles){a.x+=dt*a.vx;a.y+=dt*a.vy;glow(a.x,a.y,12+a.t*28,'#fbd8a6',.26*(1-a.t/.57))}
  }
- if(gridOn)cells.forEach(c=>drawHex(c,'#ffebbd57'));
- const path=route.length?route:pointer?(gridOn?findPath(player.cell,pointer):[pointer]):[];
- if(path.length){
-   ctx.fillStyle='#ffe09a';ctx.strokeStyle='#462f16';ctx.lineWidth=1.4;
-   if(gridOn)for(const c of path.slice(0,-1)){ctx.beginPath();ctx.arc(c.x,c.y,4,0,6.29);ctx.fill();ctx.stroke()}
-   drawHex(path.at(-1),route.length?'#ffdf95':'#f5e5af9c',!!route.length);
- }
- if(npc.y>player.y){unit(player,0);unit(npc,1)}else{unit(npc,1);unit(player,0)}
+ paintRoute();
+ const f=state.combat.foe;
+ const actors=[{y:npc.y,draw:()=>unit(npc,1)},{y:player.y,draw:()=>unit(player,0)},
+   {y:!f.hp&&!inBattle()?-1:f.y-2,draw:scorpion}];
+ actors.sort((a,b)=>a.y-b.y).forEach(actor=>actor.draw());
+ paintCombat();
  requestAnimationFrame(frame);
 }
 function skin(){
@@ -316,12 +276,10 @@ function skin(){
 }
 async function boot(){
   skin();
-  fit();const images=await Promise.all(['T-51b.webp','Enclave.webp','walk.png','side.png','rear.png'].map(async name=>{
+  fit();const images=await Promise.all(['T-51b.webp','Enclave.webp','walk.png','side.png','alternate.png','strike.png','scorpion.png'].map(async name=>{
     const img=new Image();img.src='art/'+name;await img.decode();return img;
   }));
-  art.rear=cropSheet(images[4],4);
-  art.light=stand(images[0],0);art.dark=stand(images[1],1);
-  art.diagonal=cropSheet(images[2],6,1);art.lateral=cropSheet(images[3],4);
+  registerMotion(images);
   paintFace();
   await $('#plate').decode();ready=true;restart();$('#loading').hidden=true;
   requestAnimationFrame(frame);

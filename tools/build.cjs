@@ -1,5 +1,5 @@
 'use strict';
-// Bundle local styles, scripts, art, fonts and an optional private soundtrack.
+// Bundle the playable files under dist/, including the soundtrack.
 // Keep the HTML load order. Fail instead of silently shipping a remote dependency.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -31,7 +31,7 @@ function attr(tag, name) {
   const m = tag.match(new RegExp('\\s' + name + '\\s*=\\s*["\']([^"\']+)["\']', 'i'));
   return m && m[1];
 }
-// Only the private edition includes this script. Never scan for audio to embed.
+// Resolve only the selected music assignment, keeping its script position.
 function inlineMusic(source) {
   const ref = source.match(/^\s*window\.LAST_DRAW_MUSIC\s*=\s*(['"])(audio\/[\w.-]+\.mp3)\1\s*;?\s*$/);
   if (!ref) throw new Error('Expected a single local MP3 assignment in audio/music.js');
@@ -39,6 +39,7 @@ function inlineMusic(source) {
 }
 function bundle() {
   const textures = new Map();
+  const fixed = new Set();
   let html = read('index.html');
   html = html.replace(/<link\b[^>]*>/gi, tag => {
     if (attr(tag, 'rel') !== 'stylesheet') return tag;
@@ -47,6 +48,7 @@ function bundle() {
     const css = read(href).replace(/url\(\s*(['"]?)([^)'"]+)\1\s*\)/gi, (all, _, ref) => {
       if (/^(?:data:|#)/i.test(ref)) return all;
       const file = resolveLocal(ref.trim(), dir);
+      fixed.add(file);
       if (types[path.extname(file).slice(1)]?.startsWith('font/')) return 'url(' + embed(file) + ')';
       // Repeated background images share a single embedded texture.
       if (!textures.has(file)) textures.set(file, '--bundled-image-' + textures.size);
@@ -55,29 +57,47 @@ function bundle() {
     if (/@import\b/i.test(css)) throw new Error('Load stylesheets with link tags: ' + href);
     return '<style>\n' + css + '\n</style>';
   });
-  if (textures.size) {
-    const definitions = Array.from(textures, ([file, key]) => key + ':url(' + embed(file) + ')').join(';');
-    html = html.replace('</head>', () => '<style>:root{' + definitions + '}</style>\n</head>');
-  }
+  // Large data URIs can exceed the CSS custom property expansion limit.
+  // Give the stylesheet short, document-local object URLs instead.
+  const textureData = Object.fromEntries(Array.from(textures, ([file, key]) => [key, embed(file)]));
+  const installTextures = `(() => {
+    const sources = ${JSON.stringify(textureData)};
+    for (const [key, source] of Object.entries(sources)) {
+      const bytes = atob(source.slice(source.indexOf(',') + 1));
+      const data = new Uint8Array(bytes.length);
+      for (let i=0; i<bytes.length; i++) data[i] = bytes.charCodeAt(i);
+      const file = new Blob([data], { type: source.slice(5, source.indexOf(';')) });
+      document.documentElement.style.setProperty(key, 'url("' + URL.createObjectURL(file) + '")');
+    }
+  })();`;
   html = html.replace(/<img\b[^>]*>/gi, tag => {
     const ref = attr(tag, 'src');
     if (!ref || ref.startsWith('data:')) return tag;
-    return tag.replace(ref, () => embed(resolveLocal(ref)));
+    const file = resolveLocal(ref);
+    fixed.add(file);
+    return tag.replace(ref, () => embed(file));
   });
 
-  // Collect the filenames passed to the game's dynamic sheet loader.
+  // Follow the order in the HTML. Only runtime assets belong in the offline file.
   const scripts = new Map();
   const scriptTag = /<script\b[^>]*\bsrc\s*=\s*["'][^"']+["'][^>]*>\s*<\/script>/gi;
   for (const match of html.matchAll(scriptTag)) {
     const file = attr(match[0], 'src');
     scripts.set(file, read(file));
   }
-  const frames = {};
+  if (!scripts.has('audio/music.js')) throw new Error('Missing soundtrack loader in index.html');
+  const frames = Object.create(null);
   const js = [...scripts.values()].join('\n');
-  for (const name of fs.readdirSync(path.join(dist, 'art')).sort()) {
-    if (types[path.extname(name).slice(1)]?.startsWith('image/') && js.includes(name)) {
-      frames[name] = embed(resolveLocal('art/' + name));
-    }
+  // Capture nested and dynamically named sprites even when their complete filenames
+  // never appear in JS. Reuse the image and font data already in HTML and CSS.
+  for (const relative of fs.readdirSync(dist, { recursive: true }).sort()) {
+    const type = types[path.extname(relative).slice(1).toLowerCase()];
+    if (!type || type.startsWith('audio/')) continue;
+    const file = resolveLocal(relative);
+    const name = relative.split(path.sep).join('/').replace(/^art\//, '');
+    if (fixed.has(file) && !js.includes(name)) continue;
+    if (Object.hasOwn(frames, name)) throw new Error('Ambiguous sprite name: ' + name);
+    frames[name] = embed(file);
   }
   let loaderCount = 0;
   html = html.replace(scriptTag, tag => {
@@ -91,7 +111,7 @@ function bundle() {
     return '<script>\n' + code.replace(/<\/script/gi, '<\\/script') + '\n</script>';
   });
   if (!loaderCount || !Object.keys(frames).length) throw new Error('Check the dynamic sprite loader in field.js');
-  html = html.replace('</head>', () => '<script>const lastDrawFrames=' + JSON.stringify(frames) + ';</script>\n</head>');
+  html = html.replace('</head>', () => '<script>const lastDrawFrames=' + JSON.stringify(frames) + ';\n' + installTextures + '</script>\n</head>');
   if (/<script\b[^>]*\ssrc\s*=|(?:src|href)=["'](?!data:|#)|url\(\s*["']?art\//i.test(html)) {
     throw new Error('An external asset remains in the offline game');
   }
@@ -102,7 +122,7 @@ function bundle() {
 }
 
 if (require.main === module) {
-  const out = path.join(root, 'release', 'Last_Draw_v3.html');
+  const out = path.join(root, 'release', 'Last_Draw_v4.html');
   const html = bundle();
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out + '.tmp', html);

@@ -8,7 +8,8 @@ const crypto = require('node:crypto');
 const { bundle, dist } = require('../tools/build.cjs');
 const read = name => fs.readFileSync(path.join(dist, name), 'utf8');
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
-const hasMusic = /<script\b[^>]*\bsrc\s*=\s*["']audio\/music\.js["']/i.test(read('index.html'));
+const track = 'audio/gold-slouch.mp3';
+const trackDigest = 'ca652a48472c6dba64b2ac7739bb843c32028faceebe6106049da7eb70016bef';
 const oldSheet = /(?:^|[/"'\\])(?:(?:base|advanced)-atlas\.png|atlas\.js)\b/i;
 
 test('each unique pair of walkable cells has a shortest legal path', t => {
@@ -53,6 +54,7 @@ test('each unique pair of walkable cells has a shortest legal path', t => {
       pairs++;
     }
   }
+  assert.equal(pairs, 15500);
   t.diagnostic(pairs + ' directed routes checked');
 });
 
@@ -69,17 +71,11 @@ test('retired sprite sheets and importer are absent from the playable files', ()
   }
 });
 
-test('audio inputs match the selected edition', () => {
-  const files = fs.readdirSync(dist, { recursive: true });
-  const recordings = files.filter(file => /\.(mp3|flac|aac|m4a|oga|ogg|opus|wav)$/i.test(file));
-  if (!hasMusic) {
-    assert.ok(!fs.existsSync(path.join(dist, 'audio')), 'Remove the private audio folder');
-    assert.deepEqual(recordings, []);
-    return;
-  }
+test('the soundtrack loader selects the supplied MP3 unchanged', () => {
   const config = { window: {} };
   vm.runInNewContext(read('audio/music.js'), config, { timeout: 1000 });
-  assert.deepEqual(recordings.map(file => file.split(path.sep).join('/')), [config.window.LAST_DRAW_MUSIC]);
+  assert.equal(config.window.LAST_DRAW_MUSIC, track);
+  assert.equal(sha(fs.readFileSync(path.join(dist, track))), trackDigest);
 });
 
 test('all classic scripts parse', () => {
@@ -94,18 +90,18 @@ test('standalone build embeds the required assets and scripts with no external p
   for (const match of html.matchAll(/data:(?:image|font)\/[\w.+-]+;base64,([a-zA-Z0-9+/=]+)/g)) {
     found.add(sha(Buffer.from(match[1], 'base64')));
   }
-  for (const file of ['rear.png','station.png','T-51b.webp','Enclave.webp',
-                      'walk.png','side.png','supplies.png','gear.png','metal.png','panel.ttf','crt.ttf']) {
-    assert.ok(found.has(sha(fs.readFileSync(path.join(dist, 'art', file)))), 'Missing asset: ' + file);
+  const assets = fs.readdirSync(dist, { recursive: true }).filter(file => /\.(png|webp|ttf|woff2|jpe?g|svg|gif)$/i.test(file));
+  assert.ok(assets.length, 'No runtime images or fonts found');
+  const expected = new Set();
+  for (const file of assets) {
+    const digest = sha(fs.readFileSync(path.join(dist, file)));
+    assert.ok(found.has(digest), 'Missing asset: ' + file);
+    expected.add(digest);
   }
+  assert.equal(found.size, expected.size, 'Unexpected artwork in bundle');
   const music = [...html.matchAll(/data:audio\/mpeg;base64,([a-zA-Z0-9+/=]+)/g)];
-  assert.equal(music.length, hasMusic ? 1 : 0);
-  if (hasMusic) {
-    const track = read('audio/music.js').match(/['"](audio\/[\w.-]+\.mp3)['"]/)[1];
-    assert.equal(sha(Buffer.from(music[0][1], 'base64')), sha(fs.readFileSync(path.join(dist, track))));
-  } else {
-    assert.ok(!html.includes('data:audio/'), 'The public edition contains embedded audio');
-  }
+  assert.equal(music.length, 1);
+  assert.equal(sha(Buffer.from(music[0][1], 'base64')), trackDigest);
   const slim = html.replace(/data:(?:image|font|audio)\/[\w.+-]+;base64,[a-zA-Z0-9+/=]+/g, 'data:,');
   assert.ok(!oldSheet.test(slim), 'Retired sprite path in bundle');
   assert.ok(!/['"](?:\.\/)?audio\//.test(slim), 'Unresolved audio path');
@@ -120,5 +116,31 @@ test('standalone build embeds the required assets and scripts with no external p
   const sources = [...read('index.html').matchAll(/<script\b/gi)];
   assert.equal(bodies.length, sources.length + 1, 'One extra script is the embedded sprite table');
   for (const [i, match] of bodies.entries()) new vm.Script(match[1], { filename: 'inline-' + i + '.js' });
-  t.diagnostic(found.size + ' distinct assets embedded, ' + Buffer.byteLength(html) + ' bytes');
+  t.diagnostic(found.size + ' distinct runtime images/fonts plus one exact MP3, ' + Buffer.byteLength(html) + ' bytes');
+});
+
+test('offline textures resolve to short CSS values with byte-exact image data', () => {
+  const html = bundle();
+  const script = html.match(/<script>(const lastDrawFrames=[\s\S]*?)<\/script>/)[1];
+  const properties = new Map(), assets = new Map();
+  const context = {
+    atob, Blob, URL: { createObjectURL(blob) {
+      const url = 'blob:offline/' + assets.size;
+      assets.set(url, blob);
+      return url;
+    }},
+    document: { documentElement: { style: { setProperty: (k, v) => properties.set(k, v) }}}
+  };
+  vm.runInNewContext(script, context);
+  const keys = new Set([...html.matchAll(/var\((--bundled-image-\d+)\)/g)].map(m => m[1]));
+  assert.equal(keys.size, 4);
+  const expected = new Set(['gear', 'metal', 'supplies', 'unarmed'].map(name =>
+    sha(fs.readFileSync(path.join(dist, 'art', name + '.png')))));
+  return Promise.all([...keys].map(async key => {
+    const value = properties.get(key);
+    assert.ok(value.length < 120);
+    const texture = assets.get(value.match(/^url\("([^"]+)"\)$/)[1]);
+    assert.equal(texture.type, 'image/png');
+    assert.ok(expected.delete(sha(Buffer.from(await texture.arrayBuffer()))));
+  }));
 });

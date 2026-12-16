@@ -3,6 +3,7 @@ class Soundscape {
   constructor() {
     this.enabled = false;
     this.trackReady = false;
+    this.samples = new Map();
     this._visibility = () => this._sync();
   }
   setEnabled(on) {
@@ -160,11 +161,138 @@ class Soundscape {
     this.gustAt = this.ctx.currentTime + interval / 1000;
     this.next = setTimeout(() => this._yard(), interval);
   }
+  // Render each short cue once. Mono, 22.05 kHz, with the yard's shared
+  // reflections on playback. No extra audio files or timer-driven layers.
+  _oneShot(id, pitch) {
+    if (!this.samples.has(id)) {
+      const rate = 22050, frames = ms => Math.round(ms * rate / 1000);
+      const layers = Soundscape.cues[id];
+      const end = Math.max(...layers.map(([at, len]) => frames(at) + frames(len)));
+      const clip = this.ctx.createBuffer(1, end, rate), out = clip.getChannelData(0);
+      let seed = 0x52a7bf;
+      for (const [at, len, from, to, level, rise, width] of layers) {
+        const offset = frames(at), n = frames(len), attack = frames(rise);
+        const decay = Math.exp(-6.9 / (n - attack)), slide = Math.exp(-10 / n);
+        let phase = 0, low = 0, band = 0, envelope = 0, hz = from;
+        for (let i = 0; i < n; i++) {
+          envelope = i <= attack ? i / attack : envelope * decay;
+          let sample;
+          if (width) {
+            // Swept band of noise for air, grit and shell textures.
+            seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
+            const f = 2 * Math.sin(Math.PI * (from + (to-from)*i/n) / rate);
+            low += f * band;
+            band += f * (seed / 2147483648 - low - width * band);
+            sample = band * Math.sqrt(width / f);
+          } else {
+            // Rapid pitch drop adds weight to the initial transient.
+            phase += 2 * Math.PI * hz / rate;
+            hz = to + (hz - to) * slide;
+            sample = Math.sin(phase);
+          }
+          out[offset+i] += sample * level * envelope * Math.min(1, (n-1-i)/32);
+        }
+      }
+      // Round off coincident peaks and leave room for the music and footsteps.
+      for (let i = 0; i < out.length; i++) out[i] = .68 * Math.tanh(1.45 * out[i]);
+      this.samples.set(id, clip);
+    }
+    const source = this.ctx.createBufferSource();
+    source.buffer = this.samples.get(id);
+    source.playbackRate.value = pitch;
+    source.connect(this.mix);
+    source.start();
+  }
+  // Layers: offset ms, duration ms, start Hz, end Hz, level, attack ms,
+  // optional noise bandwidth (otherwise a pitched resonance).
+  static cues = {
+    // Heavy panel latch and a much lighter ratchet at turn handoff.
+    engage: [
+      [0,88,2180,860,.22,1,.86], [1,116,467,320,.09,1],
+      [35,142,390,1770,.18,56,.73], [101,82,3170,660,.21,.5,.93],
+      [102,301,184,58,.35,2], [105,225,569,536,.065,1],
+      [114,212,1190,1160,.032,1]
+    ],
+    turn: [
+      [0,44,3060,1870,.095,.4,.78], [1,73,802,691,.062,.7],
+      [40,76,1510,645,.125,.5,.71], [41,105,327,175,.101,1]
+    ],
+    // Wind-ups only. Resolve contact separately at 145 / 210 / 125 / 165 ms.
+    punch: [
+      [0,69,1980,925,.091,2,.74], [7,81,522,279,.064,2],
+      [12,157,325,1250,.205,83,.67], [49,116,1070,3050,.103,58,.92]
+    ],
+    kick: [
+      [0,131,275,86,.15,4], [0,113,715,278,.157,8,.93],
+      [31,203,146,635,.262,115,.77], [70,160,595,1680,.179,96,.87],
+      [117,112,1870,2960,.078,50,.7]
+    ],
+    claw: [
+      [0,39,2860,1760,.116,.5,.72], [17,36,1940,980,.143,.5,.79],
+      [24,116,984,3670,.175,57,.36], [43,88,535,1890,.137,48,.78]
+    ],
+    sting: [
+      [0,72,449,896,.114,6,.29], [29,115,895,2940,.129,54,.19],
+      [55,127,1264,3740,.146,76,.63], [91,92,2230,3510,.072,40,.85]
+    ],
+    // Split the initial crack, body resonance and scatter in time.
+    impact: [
+      [0,54,2940,1310,.236,.5,.89], [2,113,1170,311,.31,1,.83],
+      [4,223,187,67,.391,2], [11,157,348,122,.142,3,.4],
+      [34,64,1930,973,.115,1,.89], [61,97,897,360,.08,2,.72]
+    ],
+    critical: [
+      [0,73,3630,1410,.32,.4,.81], [1,122,1010,424,.36,.8,.86],
+      [2,302,204,50,.46,2], [7,136,423,92,.191,1],
+      [27,86,2590,828,.259,.6,.92], [31,158,710,177,.234,2,.8],
+      [67,77,2030,841,.165,1,.73], [92,163,443,156,.138,4,.58],
+      [126,101,1390,567,.09,2,.61]
+    ],
+    miss: [
+      [0,154,1360,332,.153,12,.62], [2,136,3260,567,.071,9,.87],
+      [8,201,385,105,.165,15,.58]
+    ],
+    armorHit: [
+      [0,64,3600,1690,.22,.5,.83], [1,135,909,369,.25,1,.95],
+      [2,192,238,98,.215,1], [1,374,796,769,.106,.5],
+      [2,271,1352,1331,.063,1], [3,169,2370,2364,.036,.5],
+      [43,76,1760,1230,.106,1,.58], [44,98,514,432,.061,1]
+    ],
+    scuttle: [0,39,71,123,151,195].flatMap((at,i) => [
+      [at,47,1810+183*i,659,.133,.8,.75],
+      [at+2,69,493-i*34,173,.102,1,.6],
+      [at+4,55,312+i*27,105+i*9,.073,1]
+    ]),
+    death: [
+      [0,239,1460,223,.152,11,.19], [14,245,736,138,.147,13,.35],
+      [36,198,3260,790,.075,14,.88], [119,149,519,117,.13,8,.29],
+      [174,249,163,51,.269,3], [174,152,856,232,.185,1,.88],
+      [210,132,1580,547,.104,3,.72], [281,108,930,440,.082,2,.71],
+      [352,112,777,273,.064,2,.7]
+    ],
+    victory: [
+      [0,91,1960,500,.144,1,.71], [2,164,268,98,.155,2],
+      [31,307,447,440,.09,2], [33,226,1110,1102,.021,1],
+      [123,478,664,659,.083,3], [125,391,1321,1318,.026,1]
+    ],
+    defeat: [
+      [0,176,685,217,.162,3,.8], [4,344,303,88,.125,12],
+      [29,343,840,162,.113,17,.41], [181,474,117,34,.254,13],
+      [187,237,1660,360,.137,4,.9], [269,283,365,147,.134,8,.65],
+      [289,83,1920,790,.135,1,.86], [291,166,532,392,.071,1]
+    ]
+  };
   play(id) {
     if (!this.enabled || !this.ctx || document.hidden) return;
     const now = this.ctx.currentTime;
     if (now - this.last[id] < (id === 'step' ? .14 : id === 'tick' ? .055 : .075)) return;
     this.last[id] = now;
+    if (Object.hasOwn(Soundscape.cues, id)) {
+      // Slight variation for repeat actions. Keep panel sounds and cadences in tune.
+      const fixed = ['turn', 'engage', 'victory', 'defeat'].includes(id);
+      this._oneShot(id, fixed ? 1 : .96 + .08 * Math.random());
+      return;
+    }
     const v = this._voice.bind(this), k = .92 + Math.random() * .16;
     const clunk = (t, a = 1) => {
       v(138*k, .195*a, .29, t, 43);

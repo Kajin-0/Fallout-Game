@@ -7,6 +7,8 @@
 <title>Last Draw — Pump Station 07</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="inventory.css">
+<link rel="stylesheet" href="combat.css">
 </head>
 <body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
@@ -22,6 +24,7 @@
 <section id="field" aria-label="Pump station yard">
   <div id="world"><img id="plate" src="art/station.png" alt="A red valve to the left of the station doors and a green terminal to the right." draggable="false">
     <canvas id="scene" width="1672" height="941"></canvas>
+    <button id="enemy" aria-label="Attack radscorpion" hidden></button>
     <div id="markers"></div>
   </div>
   <div id="shade"></div>
@@ -42,8 +45,9 @@
     <button class="push" id="menu" title="Options (Esc)" aria-label="Options"><b></b><span>OPT</span></button>
   </section>
   <section class="hand plate">
+    <div id="actionbar" hidden><span id="points"></span><output id="ap"></output></div>
     <div class="block">
-      <button id="slot" title="Use selected item (U)"><span id="slotart"></span><span class="verb" id="verb">USE</span><span id="stack"></span><span id="itemname"></span></button>
+      <button id="slot" title="Use selected item (U)"><span id="slotart"></span><span class="verb" id="verb">USE</span><span id="stack"></span><span id="cost"></span><span id="itemname"></span></button>
       <button id="swap" aria-label="Swap active items" title="Swap active items (Q)"><svg viewBox="0 0 32 42"><path d="M5 14a12 12 0 0 1 21-4l1 4M18 14h9V5M27 28a12 12 0 0 1-21 4l-1-4m9 0H5v9" stroke-width="4"/></svg></button>
     </div>
   </section>
@@ -52,7 +56,7 @@
     <div><label>AC</label><output id="ac"></output></div>
   </section>
   <section class="pilot plate">
-    <button id="suit" title="Character and armor (A)" aria-label="Character and armor">
+    <button id="suit" title="Character and armor (C)" aria-label="Character and armor">
       <span class="scope"><canvas width="280" height="260" id="face"></canvas></span>
       <span>CHAR</span>
     </button>
@@ -62,15 +66,26 @@
     <button id="log" class="push" title="Field log (L)" aria-label="Field log"><b></b>LOG</button>
     <button id="sound" class="push" title="Toggle sound (M)" aria-pressed="true" aria-label="Toggle sound"><b></b><svg><use href="#i-volume"/></svg></button>
   </section>
+  <section id="round" class="plate" hidden aria-label="Combat controls">
+    <div class="turnlights"><i></i><span id="turn"></span><i></i></div>
+    <button id="next" title="End turn (Space)">End turn</button>
+    <button id="peace" title="Disengage from six hexes away (Enter)">End combat</button>
+    <div class="turnlights"><i></i><span id="enemyHP"></span><i></i></div>
+  </section>
   <div class="rail"></div>
 </footer>
 </main>
 <dialog id="modal" class="metal"><div id="window"></div></dialog>
+<script src="audio/music.js"></script>
 <script src="sound.js"></script>
 
 <script src="items.js"></script>
+<script src="rules.js"></script>
+<script src="combat.js"></script>
+<script src="motion.js"></script>
 <script src="field.js"></script>
 <script src="hud.js"></script>
+<script src="inventory.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

@@ -1,0 +1,191 @@
+/* Two hand wells share a panel with the satchel and inspection screen. */
+dialog.inventory{
+  --gap:clamp(10px,1.8dvh,17px);
+  --bay:clamp(280px,47dvh,450px);
+  --row:calc((var(--bay) - 20px)/7);
+  width:min(780px,96vw);
+  padding:clamp(13px,2vw,24px);
+  zoom:1;
+}
+.inventory .choices:empty{display:none}
+.inventory .cap{padding-bottom:var(--gap);margin-bottom:var(--gap)}
+.inv-panel{display:grid;grid-template-columns:minmax(0,44fr) minmax(0,56fr);gap:var(--gap)}
+.inv-panel button{outline-offset:-3px}
+.inv-panel button:disabled{cursor:default;filter:none}
+.inv-hands{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
+.inv-hand,.inv-pack,.inv-display{
+  background:radial-gradient(ellipse at center,#323329,#15160f);
+  border-radius:5px;
+  border:2px solid #17140c;
+  box-shadow:var(--recess);
+}
+.inv-hand{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  padding:7px 12px 7px 6px;
+}
+.inv-hand.selected{
+  background:radial-gradient(ellipse at 25% 25%,#514832,#251f14);
+  border-color:#bd9150;
+}
+.inv-select{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  background:none;
+  text-align:left;
+  padding:3px 5px;
+  min-width:0;
+}
+.inv-select[draggable="true"],.inv-pack button{cursor:grab}
+.inv-select .lootArt,.inv-display .lootArt{filter:drop-shadow(2px 5px 3px #0a0602bd)}
+.inv-select .lootArt{width:clamp(48px,8.6dvh,80px)}
+.inv-select small,.inv-empty,.inv-display small{
+  color:#d0bd93;
+  font:13px/1.1 CRT,monospace;
+  text-transform:uppercase;
+  letter-spacing:.06em;
+}
+.inv-select small{display:flex;align-items:center;gap:.56em}
+.inv-select small:before{
+  content:'';
+  width:.66em;
+  height:.66em;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 25%,#6d694e,#473e27 48%,#17140f);
+  box-shadow:0 0 0 2px #110f08,0 1px 0 2px #b5a78473;
+}
+.selected .inv-select small:before{
+  background:radial-gradient(circle at 35% 25%,#faffce,#acf35c 37%,#538719 66%,#304311);
+  box-shadow:0 0 0 2px #110f08,0 0 8px #85f52d91;
+}
+.inv-select strong,.inv-display h3,.inv-controls button,.inv-clear{
+  display:block;
+  margin:.16em 0 0;
+  font:normal clamp(19px,2.8vw,25px)/1.03 Panel,sans-serif;
+  letter-spacing:.036em;
+  text-shadow:0 2px #0b0804;
+  text-transform:uppercase;
+}
+.inv-clear,.inv-controls button{
+  background:linear-gradient(#514c41,#363329 51%,#302b23 52%,#2c2a24);
+  border-radius:3px;
+  color:#f2deba;
+  padding:7px 9px;
+  min-height:37px;
+  box-shadow:var(--bevel);
+  font-size:18px;
+  margin:0;
+}
+.inv-clear{color:#ffcf98}
+.inv-empty{font-size:11px;letter-spacing:.03em;color:#bcb196;padding-inline:6px}
+.inv-pack{
+  background:linear-gradient(#0004,transparent 8%,transparent 90%,#0002),
+    repeating-linear-gradient(0deg,#151711 0 4px,#10110c 5px 6px);
+  overflow:auto;max-height:var(--bay);padding:7px;
+  scrollbar-width:thin;
+}
+.inv-pack button{
+  width:100%;
+  display:flex;
+  gap:11px;
+  align-items:center;
+  background:linear-gradient(#34342a,#24251c);
+  box-shadow:inset 0 1px #dcd4b326,inset 0 -2px #0e0d09;
+  border:1px solid #17150e;
+  padding:0 10px;
+  min-height:var(--row);
+  font-size:15px;
+  text-align:left;
+  line-height:1.18;
+  color:#e2d6b3;
+}
+.inv-pack button[aria-pressed=true]{
+  color:#ffda85;
+  border-color:#cc9b4c;
+  background:linear-gradient(90deg,#594526,#393122);
+}
+.inv-pack .lootArt{width:calc(var(--row) - 7px)}
+.inv-pack small{font-size:13px;margin-left:auto}
+.inv-panel .over{border-color:#ffd979;filter:brightness(1.3)}
+.inv-inspect{display:grid;grid-template-rows:1fr auto;gap:var(--gap);min-width:0}
+.inv-display{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(6px,1.4dvh,15px);
+  background:repeating-linear-gradient(transparent 0 2px,#020a0530 2px 3px),
+    radial-gradient(ellipse at 50% 35%,#36402e,#121d13 73%,#0a100a);
+  padding:clamp(13px,2.1vw,24px);
+}
+.inv-display .lootArt{width:clamp(96px,17dvh,172px)}
+.inv-display div{width:100%}
+.inv-display small{color:#9ad686}
+.inv-display h3{font-size:28px;color:#dbffb5;margin:.1em 0 .27em}
+.inv-display p{font:14px/1.48 CRT,monospace;color:#c3e6a4}
+.inv-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:1px 2px 3px}
+.inv-controls button{min-height:46px;padding-inline:3px}
+.inv-controls .inv-use{
+  background:linear-gradient(#ffd883,#bb8234);
+  color:#211505;
+  text-shadow:0 1px #f6d99b;
+}
+.inv-controls button:disabled{
+  background:#25251f;
+  box-shadow:inset 0 3px 6px #0e0e0a,0 1px #baac8a66;
+  color:#b6ab96;
+  text-shadow:0 1px #000;
+}
+
+@media (max-width:700px){
+  .inv-hand{padding:7px}
+  .inv-select{padding:2px;gap:6px}
+  .inv-select small{font-size:11px}
+  .inv-select strong,.inv-controls button,.inv-clear{font-size:16px}
+  .inv-select .lootArt{width:44px}
+  .inv-pack button{gap:6px;font-size:13px;padding:0 6px}
+  .inv-pack .lootArt{width:min(37px,calc(var(--row) - 7px))}
+  .inv-display{padding:12px}
+  .inv-display p{font-size:13px}
+}
+@media (max-width:590px) and (orientation:portrait){
+  dialog.inventory{--gap:11px;--row:clamp(39px,6dvh,52px);--bay:calc(4*var(--row) + 13px)}
+  .inventory .cap small{font-size:11px}
+  .inv-panel{grid-template-columns:1fr}
+  .inv-hand{grid-template-columns:1fr;gap:5px;padding:5px 6px 7px}
+  .inv-select{min-height:52px}
+  .inv-select strong{font-size:clamp(15px,4.7vw,19px)}
+  .inv-select .lootArt{width:clamp(30px,10vw,52px)}
+  .inv-clear,.inv-empty{min-height:32px;font-size:16px;display:grid;place-items:center;padding:4px}
+  .inv-empty{font-size:11px}
+  .inv-pack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:4px}
+  .inv-pack button{padding:0 4px;font-size:12px;gap:4px}
+  .inv-pack small{font-size:11px}
+  .inv-pack .lootArt{width:clamp(22px,7.5vw,36px)}
+  .inv-display{flex-direction:row;gap:10px;min-height:122px}
+  .inv-display .lootArt{width:clamp(55px,20vw,105px)}
+  .inv-display h3{font-size:23px}
+  .inv-display small{font-size:11px}
+  .inv-display p{font-size:12px;line-height:1.36}
+}
+@media (max-height:570px) and (orientation:landscape){
+  dialog.inventory{--gap:8px;--bay:max(154px,calc(96dvh - 155px));--row:38px;padding:11px 14px;max-height:97dvh}
+  .inventory .cap{padding-bottom:6px;margin-bottom:6px}
+  .inventory .cap>div{display:flex;flex-direction:row-reverse;align-items:center;gap:12px}
+  .inventory .cap small{font-size:11px}
+  .inventory .cap h2{font-size:24px}
+  .inventory .close{width:32px;font-size:18px}
+  .inv-hand{padding:5px 8px}
+  .inv-select{padding:0 3px}
+  .inv-select strong{font-size:18px}
+  .inv-select .lootArt{width:44px}
+  .inv-clear,.inv-controls button{font-size:15px;min-height:32px;padding:5px}
+  .inv-pack button{font-size:13px}
+  .inv-display{flex-direction:row;gap:9px;padding:10px}
+  .inv-display h3{font-size:20px}
+  .inv-display small{font-size:11px}
+  .inv-display p{font-size:12px;line-height:1.35}
+  .inv-display .lootArt{width:clamp(48px,10vw,99px)}
+}

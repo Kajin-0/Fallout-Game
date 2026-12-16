@@ -1,45 +1,67 @@
 'use strict';
 function icon(id){
+ if(unarmed(id))return '<span class="lootArt unarmed '+id+'" aria-hidden="true"></span>';
  const i=goods[id].cell;
  if(i===undefined)return '<span class="lootArt service" aria-hidden="true"><span><svg><use href="#i-water"/></svg>6 BAR</span></span>';
  return '<span class="lootArt row'+Math.floor(i/3)+'" aria-hidden="true" style="background-position:'+((i%3)*50)+'% center"></span>';
 }
 function renderVitals(){
+ const c=state.combat;
  for(const name of ['hp','ac']){
-  const out=$('#'+name);out.innerHTML=String(state[name]).padStart(3,'0').split('').map(d=>'<em>'+d+'</em>').join('');
-  out.setAttribute('aria-label',(name==='hp'?'Hit points ':'Armor class ')+state[name]);
+  const value=state[name]+(name==='ac'?(c?.guard||0):0);
+  const out=$('#'+name);out.innerHTML=String(value).padStart(3,'0').split('').map(d=>'<em>'+d+'</em>').join('');
+  out.setAttribute('aria-label',(name==='hp'?'Hit points ':'Armor class ')+value);
  }
+ $('#hp').className=state.hp<state.maxHP*.25?'low':state.hp<state.maxHP*.5?'warn':'';
+ const active=inBattle();
+ $('#deck').classList.toggle('fighting',active);
+ $('#actionbar').hidden=$('#round').hidden=!active;
+ $('#field').classList.toggle('fighting',active);
+ $('#pack').title=active?'Inventory (I) · 4 AP':'Inventory (I)';
+ $('#markers').inert=active;
+ if(!active)return;
+ $('#round').classList.toggle('hostile',c.turn!=='player');
+ $('#points').innerHTML=Array.from({length:Rules.maxAP},(_,i)=>'<i class="'+(i<c.ap?'lit':'')+'"></i>').join('');
+ $('#ap').textContent=c.ap+' AP';
+ $('#turn').textContent=c.turn==='player'?'Your turn':'Enemy';
+ $('#enemyHP').textContent='Foe '+c.foe.hp+' HP';
+ $('#next').disabled=$('#peace').disabled=c.turn!=='player';
 }
 function renderSlot(){
- const id=state.held,info=goods[id];$('#slotart').innerHTML=icon(id);
- $('#verb').textContent=info.verb;$('#itemname').textContent=info.name;
- const swap=$('#swap');swap.disabled=state.held===state.spare;
- swap.title=swap.disabled?'Put another item in hand from INV.':'Swap to '+goods[state.spare].name+' (Q)';
- $('#stack').textContent=info.heal?'×'+state.bag[id]:'';
- $('#slot').title=info.name+' (U) · '+info.description;
- $('#slot').setAttribute('aria-label',info.verb+' '+info.name);
+ const id=handAction(state),attack=unarmed(id),info=goods[id],battle=inBattle();
+ const aimed=attack&&battle&&state.combat.aim;
+ $('#slotart').innerHTML=icon(id);
+ $('#verb').textContent=attack?(aimed?'AIM':labelOf(id).toUpperCase()):info.verb;
+ $('#itemname').textContent=attack?'':info.name;
+ $('#stack').textContent=info?.heal?'×'+state.bag[id]:'';
+ $('#cost').textContent=battle&&(attack||info?.heal)?Rules.price(id,aimed)+' AP':'';
+ $('#swap').title='Switch to '+labelOf(handAction(state,1-state.active))+' (B)';
+ $('#slot').classList.toggle('aimed',!!aimed);
+ $('#slot').title=attack?(battle?'Attack radscorpion. Right-click to aim.':'Start combat (A)'):(info.name+' (U) · '+info.description);
+ $('#slot').setAttribute('aria-label',attack?(aimed?'Aim '+labelOf(id):labelOf(id)):info.verb+' '+info.name);
 }
-function cycleItem(){if(!ready||modal.open)return;startAudio();cycle(state);renderSlot();audio.play('tick')}
-function inventory(selection){
- const active=typeof selection==='string'&&state.bag[selection]?selection:state.held;
- const a=goods[active];const keyList=order(state);
- const list=keyList.map(id=>'<button data-loot="'+id+'" aria-pressed="'+(id===active)+'">'+icon(id)+'<span>'+goods[id].name+'</span><small>×'+state.bag[id]+'</small></button>').join('');
- const details='<div class="detail">'+icon(active)+'<div><small>'+a.kind+'</small><h3>'+a.name+'</h3><p>'+a.description+'</p></div></div>';
- show('Courier   /   '+keyList.length+' item types','Inventory','',[
-    [a.verb[0]+a.verb.slice(1).toLowerCase()+' '+a.name+'.',()=>useItem(active),'gold'],
-    [active===state.held?'Keep in hand.':'Put in hand.',()=>{equip(state,active);renderSlot();hide();audio.play('select')}],
-    ['Close inventory.',hide]
- ],'<div class="bag"><div class="lootList">'+list+'</div>'+details+'</div>','inventory');
- for(const btn of document.querySelectorAll('[data-loot]'))btn.onclick=()=>{audio.play('tick');inventory(btn.dataset.loot);$('[data-loot="'+btn.dataset.loot+'"]').focus({preventScroll:true})};
+function cycleItem(){
+ if(!ready||modal.open||!canManage())return;
+ startAudio();cycle(state);state.combat.aim=false;renderSlot();audio.play('tick');
+}
+function useActive(){
+ if(!canManage()||modal.open)return;
+ const id=handAction(state);
+ if(!unarmed(id))return useItem(id);
+ if(inBattle())attackTarget();else startCombat();
 }
 function useItem(id){
- if(!ready||!state.bag[id]||state.ending)return;
+ if(!ready||!state.bag[id]||state.ending||!canManage())return;
  startAudio();
- hide();
+ if(inBattle()&&!goods[id].heal)return warn('Use INV to free this hand.');
+ const fromPack=modal.open&&modal.classList.contains('inventory');
  if(goods[id].heal){
-   const before=state.bag[id],message=consume(state,id);update(message);
-   audio.play(before>state.bag[id]?'pickup':'denied');return
+   if(state.hp<state.maxHP&&!fromPack&&!spend(Rules.price(id)))return;
+   const before=state.bag[id],message=consume(state,id);
+   if(fromPack)inventory(id);else hide();
+   update(message);audio.play(before>state.bag[id]?'pickup':'denied');return;
  }
+ hide();
  if(id==='key'){go(state.primed?'console':'pump');return}
  if(id==='wrench'){
    if(!state.key){update('The wheel is locked. Ask the keeper.');audio.play('denied');return}
@@ -65,14 +87,16 @@ function primeMain(tool){
  hide();audio.play('pump');update(tool?'Main tank ready. You hear a second line.':'Steam leak · −10 HP. Main tank ready.');
 }
 function character(back=null){
- show('Character   /   Courier','Power armor','',[['Return to yard.',hide,'gold']],
+ show('Character   /   Courier','Power armor','',[
+   ['Manage equipment'+(inBattle()?' · 4 AP':'')+'.',()=>{hide();openInventory()},'gold'],
+   ['Return to yard.',hide]],
  '<div class="readout">HP '+state.hp+'/'+state.maxHP+' · AC '+state.ac+'</div>'+
  '<div class="suits"><figure><canvas width="480" height="850" id="green"></canvas><figcaption>Front</figcaption></figure><figure><canvas width="480" height="850" id="back"></canvas><figcaption>Rear</figcaption></figure></div>'+
  '<div class="sizes" aria-label="Character scale"></div>','compare',back);
  for(const [id,sprite] of [['green',art.light],['back',art.rear[0]]]){
    const g=$('#'+id).getContext('2d');g.imageSmoothingQuality='high';
-   const w=820*sprite.width/sprite.height;
-   g.drawImage(sprite,(480-w)/2,844-820,w,820);
+   const h=id==='back'?787:820,w=h*sprite.width/sprite.height;
+   g.drawImage(sprite,(480-w)/2,844-h,w,h);
  }
  for(const [n,label] of [[96,'Small'],[148,'Standard'],[214,'Large']]){
    const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed',armorSize===n);
@@ -85,5 +109,8 @@ function paintFace(){
  g.drawImage(art.light,182,20,630,585,0,0,280,260);
 }
 $('#swap').onclick=cycleItem;
-$('#slot').onclick=()=>{if(ready&&!modal.open)useItem(state.held)};
-$('#monitor').onclick=()=>{if(ready){startAudio();log()}};
+$('#slot').onclick=useActive;
+$('#slot').oncontextmenu=e=>{e.preventDefault();aimAttack()};
+$('#next').onclick=endTurn;
+$('#peace').onclick=endCombat;
+$('#monitor').onclick=()=>{if(canManage()){startAudio();log()}};
