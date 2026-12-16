@@ -1,0 +1,14 @@
+/node_modules/
+/release/
+/coverage/
+.DS_Store
+*.log
+.env
+.env.*
+/.openai/
+/dist/audio/
+/references/
+*.mp3
+*.gif
+*.psd
+*.blend
