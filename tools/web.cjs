@@ -40,7 +40,7 @@ function web(output=path.resolve(dist,'../out')){
   html=html.replaceAll('src="art/','src="'+key+'/art/').replace(/\n{3,}/g,'\n');
   const entry='play-'+version.replaceAll('.','')+'.html';
   // Preserve previous Play bookmarks while always serving a coherent bundle.
-  const entries=new Set(['index.html',entry,'play-071.html']);
+  const entries=new Set(['index.html',entry,'play-071.html','play-080.html']);
   for(const file of entries)fs.writeFileSync(path.join(output,file),html);
   // Clean only the publisher's own previously generated version directories.
   for(const n of fs.readdirSync(output)){

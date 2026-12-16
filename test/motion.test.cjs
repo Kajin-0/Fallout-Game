@@ -20,13 +20,21 @@ test('six distinct camera headings agree with the walk row order and sheet dimen
   assert.equal(new Set(files.map(b=>require('node:crypto').createHash('sha256').update(b).digest('hex'))).size,6);
 });
 
+test('the same neutral frame is used while exploring and waiting in combat',()=>{
+  const p={moving:false};
+  for(const turn of ['player','foe']){
+    for(const active of [false,true])assert.equal(game.poseFor(p,{active,turn,action:null}),0);
+  }
+  assert.equal(game.clipFrame('guard',0),0);
+});
+
 test('348 distinct cells share a single floor pivot and never reflect or resize by pose',()=>{
   const samples=new Set();
   for(let row=0;row<6;row++){
     let count=0;
-    for(const [name,n] of Object.entries({idle:1,walk:8,punch:10,kick:16,guard:1,reel:1,down:1,dodge:8,hit1:6,hit2:6})){
+    for(const [name,n] of Object.entries({idle:1,walk:8,punch:10,kick:16,reserved:1,reel:1,down:1,dodge:8,hit1:6,hit2:6})){
       for(let i=0;i<n;i++){
-        const index=game.clipFrame(name,(i+.25)/n);
+        const index=name==='reserved'?35:game.clipFrame(name,(i+.25)/n);
         assert.equal(index,count++);
         for(const h of [96,148,214]){
           const g={drawImage(sheet,sx,sy,sw,sh,x,y,w,ht){
@@ -54,19 +62,31 @@ test('strikes traverse the two complete motion clips and finish on the last vali
 });
 
 test('every supplied exposure has a bounded cell and matching source and atlas checksums',()=>{
-  const data=require('../rig/manifest-v8.json');
+  const data=require('../rig/manifest-v9.json');
+  const v8=require('../rig/manifest-v8.json');
   const hash=bytes=>require('node:crypto').createHash('sha256').update(bytes).digest('hex');
   const seen=new Set();
   assert.deepEqual([data.width,data.height,...data.origin,data.heightRef],[320,272,160,261,202]);
   for(const [name,s] of Object.entries(data.sources)){
-    assert.equal(hash(fs.readFileSync(require.resolve('../references/actors/v8/'+s.file))),s.sha256);
+    const updated=name==='Walk'||name==='hit2';
+    const old=v8.sources[name];
+    assert.equal(hash(fs.readFileSync(require.resolve('../references/actors/v8/'+old.file))),old.sha256);
+    assert.equal(s.edition,updated?'v9':'v8');
+    assert.equal(hash(fs.readFileSync(require.resolve('../references/actors/'+s.edition+'/'+s.file))),s.sha256);
+    assert.equal(s.sha256!==old.sha256,updated);
+    assert.deepEqual([s.count,s.start,s.reference],[old.count,old.start,old.reference]);
     for(const dir of art.sheets){
       const atlas=data.directions[dir];
       assert.equal(atlas.cells.length,58);
       for(let i=0;i<s.count;i++){
         const c=atlas.cells[s.start+i];
+        if(!updated)assert.deepEqual(c,v8.directions[dir].cells[s.start+i]);
         assert.equal(c.name,name);
         assert.equal(c.col,i);
+        const [x0,y0,x1,y1]=c.source;
+        const scale=data.heightRef/s.reference;
+        assert.equal(c.wide,Math.round((x1-x0+1)*scale));
+        assert.equal(c.tall,Math.round((y1-y0+1)*scale));
         assert.ok(c.wide>0&&c.tall>0&&c.left>=0&&c.top>=0);
         assert.ok(c.wide+c.left<=320&&c.tall+c.top<=272);
         seen.add([name,dir,i].join('/'));
@@ -74,7 +94,27 @@ test('every supplied exposure has a bounded cell and matching source and atlas c
     }
   }
   assert.equal(seen.size,324);
-  for(const dir of art.sheets)assert.equal(hash(read('art/courier-'+dir+'.webp')),data.directions[dir].sha256);
+  for(const dir of art.sheets){
+    const {sha256,cells}=data.directions[dir];
+    assert.equal(hash(read('art/courier-'+dir+'.webp')),sha256);
+    assert.deepEqual(cells[0],cells[57]);
+    assert.deepEqual(cells[35],cells[0]);
+    assert.deepEqual(cells[36],cells[47]);
+    for(const c of cells.slice(52,58))assert.equal(c.top+c.tall,261);
+  }
+});
+
+test('the new walk reduces frame-to-frame crown movement without displacing the boots by more than 3 px',()=>{
+  const {directions,origin}=require('../rig/manifest-v9.json');
+  const footfalls=[0,1,2,0,-1,0,2,0];
+  const energy=tops=>tops.reduce((sum,y,i)=>sum+(y-tops[(i+1)%tops.length])**2,0);
+  for(const {cells} of Object.values(directions)){
+    const walk=cells.slice(1,9);
+    const original=walk.map((c,i)=>origin[1]+footfalls[i]-c.tall);
+    const revised=walk.map(c=>c.top);
+    assert.ok(energy(revised)<energy(original));
+    for(const [i,y] of revised.entries())assert.ok(Math.abs(y-original[i])<=3);
+  }
 });
 
 test('all six bearings select the calibrated kick at contact and issue one result',()=>{

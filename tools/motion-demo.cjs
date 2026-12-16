@@ -13,7 +13,7 @@ const root = path.resolve(__dirname,'..'), dist = path.join(root,'dist');
 const art = name => path.join(dist,'art', name);
 const script = name => fs.readFileSync(path.join(dist,name+'.js'),'utf8');
 const fps = 60, width = 1280, height = 720;
-const output = path.join(root,'release','Last_Draw_Motion_v8.mp4');
+const output = path.join(root,'release','Last_Draw_Motion_v9.mp4');
 
 // Replay ordinary player commands. Keep entropy for dust and Foley separate
 // from the seeded combat rolls so pixels and sound cannot change the outcome.
@@ -68,8 +68,8 @@ function encounter(seed) {
 // has no canvas, so bind the three functions that close over ctx together.
 async function camera(game) {
   const load=name=>loadImage(art(name));
-  const [station,keeper,creature,...sheets]=await Promise.all([
-    'station.png','Enclave.webp','scorpion.png',...['ne','e','se','sw','w','nw'].map(d=>'courier-'+d+'.webp')
+  const [station,keeper,creature,scorpionWalk,...sheets]=await Promise.all([
+    'station.png','Enclave.webp','scorpion.png','scorpion-walk.webp',...['ne','e','se','sw','w','nw'].map(d=>'courier-'+d+'.webp')
   ].map(load));
   GlobalFonts.registerFromPath(art('crt.ttf'),'CRT');
   const scene=createCanvas(1672,941), movie=createCanvas(width,height);
@@ -87,7 +87,7 @@ async function camera(game) {
     ${game.frame}
     return {frame,art,splitFrames};
   })()`,game);
-  Object.assign(paint.art,{sheets,dark:game.stand(keeper,1),creature:paint.splitFrames(creature,4,3)});
+  Object.assign(paint.art,{sheets,scorpionWalk,dark:game.stand(keeper,1),creature:paint.splitFrames(creature,4,3)});
   // Recreate the station's edge shading over the final viewport.
   const shade=g.createRadialGradient(640,360,330,640,360,747);
   shade.addColorStop(0,'#170f0300');

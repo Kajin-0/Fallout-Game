@@ -336,11 +336,12 @@ function validateSheet(img){
 async function warmDirections(){
   // The southeast sheet supplies every pose until the requested angle arrives.
   // Keep at most two nonessential transfers in flight.
-  const queue=[[1,'e'],[4,'w'],[3,'sw'],[0,'ne'],[5,'nw']];
+  const queue=[[1,'e'],[6,'scorpion'],[4,'w'],[3,'sw'],[0,'ne'],[5,'nw']];
   async function next(){
     while(queue.length){
       const [row,angle]=queue.shift();
       try{
+        if(row===6){art.scorpionWalk=await asset('scorpion-walk.webp');continue}
         art.sheets[row]=validateSheet(await asset('courier-'+angle+'.webp'));
         for(let i=0;i<58;i++)shadows.delete(row*64+i);
       }catch(e){console.warn('Using the front view for '+angle,e)}

@@ -1,5 +1,5 @@
 'use strict';
-// All baked views share the camera pivot and scale from rig/import-v8.cjs.
+// All baked views share the camera pivot and scale from rig/import-v9.cjs.
 // Headings are NE, E, SE, SW, W, NW. Each sheet has the same frame layout.
 function splitFrames(img,cols,rows){
   const stage=document.createElement('canvas');stage.width=img.width;stage.height=img.height;
@@ -34,7 +34,6 @@ function clipFrame(kind,t){
     case 'walk':return 1+Math.floor(8*u);
     case 'punch':return 9+Math.floor(10*u);
     case 'kick':return 19+Math.floor(16*u);
-    case 'guard':return 35;
     case 'reel':return 36;
     case 'down':return 37;
     case 'dodge':return 38+Math.floor(8*u);
@@ -55,7 +54,7 @@ function poseFor(p,c){
     if(a.reaction==='dodge'&&age>=-.125)return clipFrame('dodge',(age+.125)/.5);
     if(age>=0)return clipFrame(a.reaction,age/.4);
   }
-  return 35;
+  return 0;
 }
 function drawSuit(g,row,index,x,y,h){
   const z=h/202;
@@ -77,11 +76,11 @@ function shadowOf(row,index){
 }
 function unit(p,n){
   const c=state.combat,h=armorSize*(n?1.025:1);
-  const face=!n&&c.active&&!p.moving;
-  const dir=n?(player.x<npc.x?-1:1):face?facing():p.dir;
-  const row=heading(dir,face?Math.sign(c.foe.y-p.y):p.row);
+  const inDuel=!n&&c.active&&!p.moving;
+  const dir=n?(player.x<npc.x?-1:1):p.dir;
+  const row=heading(dir,p.row);
   const index=n?0:poseFor(p,c);
-  const x=p.x-(face?dir*duelOffset():0), y=p.y;
+  const x=p.x-(inDuel?facing()*duelOffset():0), y=p.y;
   ctx.save();ctx.translate(Math.round(x),Math.round(y));
   const tex=n?prepareTexture(art.dark,h):null, z=h/202;
   ctx.save();ctx.globalAlpha=.47;ctx.transform((n?dir:1)*.97,-.055,-.57,.225,0,-h*.036);
@@ -108,10 +107,23 @@ function positionFoe(){
   el.style.width=Math.max(84,armorSize*.69)+'px';
   el.style.height=Math.max(66,armorSize*(f.hp?.72:.37))+'px';
 }
+function scuttleCell(a,phase){
+  const row=heading(Math.sign(a.to.x-a.from.x),Math.sign(a.to.y-a.from.y));
+  const col=(phase+Math.min(3,Math.floor(4*a.t/a.span)))%8;
+  return [col*320,row*256,320,256];
+}
 function scorpion(){
   const c=state.combat,f=c.foe,a=c.action,dir=player.x<f.x?-1:1,h=armorSize;
   const swing=a?.kind==='claw'||a?.kind==='sting';
   let i=reduced?0:[0,1,2,1][Math.floor(now*2)%4],x=f.x-dir*duelOffset(),y=f.y;
+  if(a?.kind==='scuttle'&&art.scorpionWalk){
+    const z=h/256;
+    ctx.save();ctx.translate(x,y);
+    ctx.save();ctx.scale(1,.30);glow(0,-h*.07,h*.44,'#140b03',.82);ctx.restore();
+    if(gridOn)drawHex({x:0,y:0});
+    ctx.drawImage(art.scorpionWalk,...scuttleCell(a,f.phase||0),-160*z,-216*z,320*z,256*z);
+    ctx.restore();return;
+  }
   let lift=0;
   if(!f.hp&&!c.active)i=11;
   else if(a?.kind==='fall')i=a.t<.11?8:a.t<.29?10:11;

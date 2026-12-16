@@ -148,11 +148,11 @@ dialog.metal.inventory{
 }
 .inventory .inv-display{
   flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#538947 #131810;
-  font:clamp(11px,2.23cqw,17px)/1.29 CRT,monospace;
-  color:#8bea70;text-shadow:0 0 .5cqw #5dff3773;
+  font:clamp(14px,2.39cqw,19px)/1.24 var(--terminal);
+  color:var(--green);text-shadow:var(--phosphor);
 }
 .inv-display h3{
-  font:inherit;color:#acff88;
+  font:inherit;color:var(--green-hi);
   margin:0 0 .47em;padding-bottom:.26em;
   border-bottom:1px solid #7ace5aaa;
 }
@@ -215,7 +215,7 @@ dialog.metal.inventory{
   .inv-panel .inv-armor{left:28%;width:22%}
   .inv-display .inv-helmet{width:17cqw}
   .inv-crt{left:53.2%;width:41.1%;top:8.2%;bottom:27.5%;padding:2.5cqw 1.85cqw}
-  .inventory .inv-display{font-size:clamp(11px,3.04cqw,14px);line-height:1.27}
+  .inventory .inv-display{font-size:clamp(13px,3.36cqw,16px);line-height:1.24}
   .inv-stamp{font-size:4.35cqw}
   .inv-controls{flex-wrap:wrap}
   .inv-controls button{font-size:3.65cqw;min-height:7.2cqw}
@@ -257,7 +257,7 @@ dialog.loot{width:min(680px,95vw)}
   gap:7px;justify-content:center;background:none;color:#c3e6a4;
 }
 .loot-source strong{color:#dbffb5;margin:0;font-size:clamp(16px,3.3vw,22px)}
-.loot-source small{color:#d5c396}
+.loot-source small{color:var(--green)}
 .loot-source .lootArt{width:min(90%,calc(var(--bay) - 96px))}
 .loot .choices,.loot-inspect .choices{grid-auto-flow:column;grid-auto-columns:1fr}
 .loot .choices button,.loot-inspect .choices button{justify-content:center}
@@ -267,7 +267,7 @@ dialog.loot{width:min(680px,95vw)}
     radial-gradient(ellipse at 50% 35%,#36402e,#121d13 73%,#0a100a);
 }
 .loot-detail .lootArt{width:min(60vw,26dvh,220px)}
-.loot-detail p{font:14px/1.45 CRT,monospace;color:#c3e6a4}
+.loot-detail p{font:17px/1.3 var(--terminal);color:var(--green)}
 .loot-detail .loot-stats{
   display:flex;justify-content:space-between;
   border-top:1px solid #99ac7859;margin-top:12px;padding-top:10px;

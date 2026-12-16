@@ -80,7 +80,7 @@ test('hosted game publishes a single matching release and retains the previous P
   const {urls,music,beforeWarm,errors,warnings}=await requests(js,background);
   assert.deepEqual(beforeWarm,{count:5,ready:true});
   assert.deepEqual([errors,warnings],[[],[]]);
-  const images=['station.png','scorpion.png','T-51b.webp','Enclave.webp',
+  const images=['station.png','scorpion.png','scorpion-walk.webp','T-51b.webp','Enclave.webp',
     ...['ne','e','se','sw','w','nw'].map(d=>'courier-'+d+'.webp')];
   assert.deepEqual(urls.sort(),images.map(file=>key+'/art/'+file).sort());
   assert.equal(music,key+'/audio/gold-slouch.mp3');
@@ -104,7 +104,7 @@ test('an outage on all five deferred views still leaves a playable yard',async t
     unavailable:u=>u.includes('courier-')&&!u.includes('courier-se.')
   });
   assert.deepEqual(run.beforeWarm,{count:5,ready:true});
-  assert.equal(run.urls.length,15);
+  assert.equal(run.urls.length,16);
   assert.equal(run.warnings.length,5);
   assert.deepEqual(run.errors,[]);
 });

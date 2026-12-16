@@ -1,0 +1,26 @@
+/* The cards use the supplied atlas directly, including the three real reverse views. */
+.compare .choices{grid-template-columns:1fr 1.25fr}
+dialog.wardrobe{width:min(674px,95vw)}
+.wardrobe .choices{grid-template-columns:1fr 1fr}
+.wardrobe .choices button:only-child{grid-column:1/-1}
+.fitting{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(8px,2vw,22px);align-items:center}
+.rack{display:grid;gap:7px}
+.rack button{border-radius:3px;text-align:left;padding:10px;background:#121e14;box-shadow:inset 0 1px 5px #000;color:var(--green);font:inherit}
+.rack button[aria-pressed=true],.rack button:hover{color:var(--green-hi);background:#213c1a;outline:1px solid #7db763}
+.lookPlate{display:flex;flex-direction:column;align-items:center;padding:4px 2px 8px;background:radial-gradient(ellipse at 47% 32%,#847e69,#333831 62%,#151913);border:3px inset #544b39;box-shadow:inset 0 0 12px #000b}
+.look,.caseFace{background-image:url(art/looks.webp);background-repeat:no-repeat}
+.look{display:block;height:min(44dvh,405px,61vw);aspect-ratio:9/16;max-width:100%;background-size:500% 200%;filter:drop-shadow(3px 2px 3px #0008)}
+.lookPlate small{color:var(--green-hi);font:16px var(--terminal)}
+.caseFace{flex:none;width:clamp(98px,20vw,167px);aspect-ratio:1;background-size:642.85714% 457.14286%;background-position:50% 0;background-color:#595744;border:3px inset #544b39;box-shadow:inset 0 0 14px #000b}
+dialog.case{width:min(658px,95vw)}
+.case .talkrow{margin-bottom:16px}
+.case .talkrow p{margin:0}
+.case .note{margin:12px 0 0}
+.case .tube strong{font-weight:400;color:var(--green-hi)}
+.claimSlip{position:relative;margin:4px auto 16px;background:linear-gradient(92deg,#b69051,#efda9f 43%,#e6c383 46%,#f2d9a1 69%,#b79965);border:1px solid #211710;padding:13px 17px;color:#3c2d1c;box-shadow:0 3px 6px #000a,inset 0 0 16px #6b421979;font:clamp(14px,2vw,17px)/1.4 CRT,monospace}
+.claimSlip b{display:block;letter-spacing:.06em;border-bottom:2px solid #594528;margin-bottom:6px}
+.claimSlip em{display:inline-block;font:23px Panel;color:#852d1b;border:2px solid #852d1bc9;transform:rotate(-6deg);padding:3px 8px;float:right;margin:6px 1px}
+@media(max-width:640px){.caseFace{float:left;margin:0 12px 5px 0}.case .talkrow{display:flow-root}.compare .choices,.wardrobe .choices{grid-template-columns:1fr}.rack button{padding:7px;font-size:16px}.wardrobe .cap{margin-bottom:8px}.wardrobe .lookPlate small{font-size:14px}.case .tube{padding:11px}}
+@media(max-width:430px){.claimSlip em{float:none;display:block;margin:6px 0;width:fit-content;font-size:18px;transform:rotate(-2deg)}}
+.effects select,#training{appearance:none;padding-right:29px;background-image:linear-gradient(45deg,transparent 50%,#9ee976 50%),linear-gradient(135deg,#9ee976 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 10px) 50%;background-size:6px 6px;background-repeat:no-repeat}
+@media(forced-colors:active){.effects select,#training{appearance:auto}}

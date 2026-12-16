@@ -59,6 +59,9 @@ for (const [kind, round, wind] of [['claw',1,.125], ['sting',2,.165]]) {
       game.startCombat();
       game.navigate(game.closePath(player.cell, c.foe.cell).at(-1));
       until(() => !player.moving);
+      const forward = reaction === 'hit2' ? -1 : 1;
+      player.dir = game.facing() * forward;
+      player.row = Math.sign(c.foe.y-player.y) * forward;
       c.round = round;
       game.endTurn();
       calls.length = 0;
@@ -76,12 +79,12 @@ for (const [kind, round, wind] of [['claw',1,.125], ['sting',2,.165]]) {
       // Only the dodge starts 125 ms ahead of contact, on two lead frames.
       if (kind === 'sting') {
         game.battleTick(wind-.126);
-        assert.equal(pose(), 35);
+        assert.equal(pose(), 0);
       }
       game.battleTick(wind-.124-a.t);
-      assert.equal(pose(), cue === 'dodge' ? 38 : 35);
+      assert.equal(pose(), cue === 'dodge' ? 38 : 0);
       game.battleTick(wind-.001-a.t);
-      assert.equal(pose(), cue === 'dodge' ? 39 : 35);
+      assert.equal(pose(), cue === 'dodge' ? 39 : 0);
       assert.equal(state.hp, hp);
       assert.ok(!a.contact && !a.result && !c.notice);
       assert.deepEqual(calls, [[kind]]);

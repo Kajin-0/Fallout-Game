@@ -21,7 +21,7 @@ function encounter(saved = new Map()) {
     $: selector => ({ '.valves': valves, '#regmsg': message })[selector] ||
       { addEventListener: noop, setAttribute: noop }
   });
-  for (const name of ['unarmed','rules','items','combat','hud','game']) {
+  for (const name of ['unarmed','rules','items','combat','hud','story','game']) {
     const file = require.resolve('../dist/' + name + '.js');
     vm.runInContext(fs.readFileSync(file, 'utf8'), game, { filename: file });
   }
@@ -110,6 +110,7 @@ test('all three dispatches are reachable after automatic combat on desktop and p
       const { show, hide } = game;
       game.boot = async () => {};
       game.modal.addEventListener = () => {};
+      vm.runInContext(fs.readFileSync(require.resolve('../dist/story.js'),'utf8'),game);
       vm.runInContext(script, game);
       vm.runInContext('state = globalThis.state', game);
       const valves = game.document.querySelector('.valves');
@@ -154,4 +155,33 @@ test('the accessible keeper control resolves to Mara and never the hatch behind 
       assert.equal(hit.id,id);
     }
   }
+});
+
+test('each delivery supports all three claim resolutions and persists a single confirmed filing',()=>{
+  for(const line of ['town','clinic','both'])for(const filing of ['sign','contest','bond']){
+    const saved=new Map(),{play,choice}=encounter(saved);
+    const record=()=>JSON.parse(saved.get('lastdraw.proof.v1'));
+    const dispatch={town:/Dry Lake/,clinic:/Mercy Clinic/,both:/each line/}[line];
+    play('keeper',/Hand me/, 'pump',/Turn by hand/,'hatch',/Take the tag/);
+    if(line==='both')play('pump',2,4,/Engage/);
+    play('console',/Read the death notice/,/Read the carbon/,/Fold it up/,dispatch,/Open the line/);
+    assert.deepEqual(record(),{version:1,route:line,tag:true,read:true,speech:45,filing:null});
+    const answer={sign:/Sign as/,contest:/thumbprint/,bond:/Service tag/}[filing];
+    play(/Meet the claims/,/identify the body/,/see the form/,answer,/let me think/i);
+    assert.equal(record().filing,null);
+    play(answer,/File the form/);
+    assert.equal(record().filing,filing);
+    assert.ok(choice(/Play again/));
+    play(/Play again/);
+    assert.equal(record().filing,filing);
+  }
+});
+
+test('reading the wire opens another conversation and an untrained courier needs the service tag to post bond',()=>{
+  const {play,choice}=encounter();
+  play('keeper',/Hand me/,'pump',/Turn by hand/,'console',/Read the death/,/Fold it up/,/Disconnect/,
+    'keeper',/talk about the death/,/see the body/,/ask her/,/check the yard/,
+    'console',/Dry Lake/,/Open the line/,/Meet the claims/);
+  assert.ok(!choice(/wages/));
+  assert.ok(choice(/thumbprint/));
 });

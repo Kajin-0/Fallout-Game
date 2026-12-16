@@ -11,8 +11,18 @@
   background:linear-gradient(150deg,#241e17ab,#241b17b3),var(--skin) 11% 7% /auto 260%;
 }
 #deck #cost{font-size:.8em;bottom:7%;color:#e4bf66}
-#prior:empty,#oldline:empty{display:none}
-#prior{color:#69b569}
+#prior:empty,#monitor #oldline:empty{display:none}
+#prior{color:#62b953}
+/* Leave the last two complete lines for the current event or hover tip.
+   Press the display to open the field log. */
+.buffer #event,.buffer #hint{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  overflow:hidden;overflow-wrap:anywhere
+}
+.buffer:has(#hint:not([hidden])) #event{-webkit-line-clamp:1}
+@media(max-width:900px),(max-height:600px){
+  .buffer:has(#hint:not([hidden])) #event{display:none}
+}
 #prior,#oldline{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #round button[disabled]{filter:brightness(.7)}
 #round button[disabled]:active{transform:none}
@@ -33,9 +43,9 @@ dialog.inventory::backdrop,dialog.loot::backdrop{backdrop-filter:none;background
   #deck .display{padding:calc(var(--hud)*.075) 1.1vw;justify-content:center}
   #deck .display h1{display:none}
   #deck .display:before,#deck .display:after{display:none}
-  #deck .crt{height:100%;border-radius:4%/18%;align-items:flex-end;padding:2% 3%;border:3px solid #2c2924;
+  #deck .crt{height:100%;border-radius:4%/18%;align-items:flex-end;padding:calc(var(--hud)*.04) 3%;border:3px solid #2c2924;
     box-shadow:inset 0 2px 5px 2px #000,inset 0 -4px 5px #000b,0 0 1px 2px #19130e,0 0 0 4px #998b74,0 -2px 2px 4px #dfd6bfbb,0 2px 1px 6px #1b160faa}
-  .buffer{width:100%;line-height:1.15;font-size:clamp(11px,min(1.04vw,calc(var(--hud)*.096)),18px);gap:2px}
+  .buffer{width:100%;line-height:1.15;font-size:clamp(13px,min(1.36vw,calc(var(--hud)*.122)),22px);gap:2px}
   .buffer #oldline,.fighting .buffer #oldline{max-width:100%;display:block}
   .rail{background:linear-gradient(35deg,#170e077d,transparent 60%,#08060490),var(--skin) 16% 95%/auto 300%;padding:calc(var(--hud)*.07) 0}
   .rail:before,.rail:after{width:calc(var(--hud)*.052)}
@@ -45,7 +55,7 @@ dialog.inventory::backdrop,dialog.loot::backdrop{backdrop-filter:none;background
   .meters em{font-size:min(2.2vw,calc(var(--hud)*.25))}
 }
 @media(max-width:900px),(max-height:600px){
-  #prior{display:none}
+  #prior,#oldline{display:none}
 }
 @media(max-width:740px) and (orientation:portrait){
   #deck .unarmed .verb,#deck.fighting .unarmed .verb{font-size:clamp(13px,4.2vw,20px);padding:0 6% 10%}

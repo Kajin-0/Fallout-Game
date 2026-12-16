@@ -133,7 +133,7 @@ test('offline textures resolve to short CSS values with byte-exact image data', 
   };
   vm.runInNewContext(script, context);
   const keys = new Set([...html.matchAll(/var\((--bundled-image-\d+)\)/g)].map(m => m[1]));
-  const expected = new Map(['gear.png','metal.png','supplies.png','tail.png','armor.webp','skill-art.webp'].map(name =>
+  const expected = new Map(['gear.png','metal.png','supplies.png','tail.png','armor.webp','skill-art.webp','looks.webp'].map(name =>
     [sha(fs.readFileSync(path.join(dist, 'art', name))), 'image/'+path.extname(name).slice(1)]));
   assert.equal(keys.size, expected.size);
   return Promise.all([...keys].map(async key => {

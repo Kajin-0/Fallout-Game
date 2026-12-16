@@ -46,24 +46,23 @@ function preview() {
   return { $, game, buttons, choose, tick, paints, pending: () => !!next };
 }
 
-test('Style plays each strike and reaction at its own cadence, then holds guard', () => {
+test('Style plays each strike and reaction at its own cadence, then stands at rest', () => {
   const { choose, tick, buttons } = preview();
   assert.deepEqual(buttons.map(b => b.textContent),
-    ['Idle', 'Walk', 'Guard', 'Punch', 'Kick', 'Dodge', 'Stagger', 'Brace']);
+    ['Idle', 'Walk', 'Punch', 'Kick', 'Dodge', 'Front hit', 'Rear hit']);
   assert.deepEqual(tick(), { kind: 'idle', phase: 0 });
-  choose('Guard');
-  assert.deepEqual(tick(1200), { kind: 'guard', phase: 0 });
+  assert.deepEqual(tick(1200), { kind: 'idle', phase: 0 });
   for (const [name, kind, ms] of [
     ['Punch', 'punch', 10000/15], ['Kick', 'kick', 1000], ['Dodge', 'dodge', 500],
-    ['Stagger', 'hit1', 400], ['Brace', 'hit2', 400]
+    ['Front hit', 'hit1', 400], ['Rear hit', 'hit2', 400]
   ]) {
     choose(name);
     assert.deepEqual(tick(), { kind, phase: 0 });
     const mid = tick(ms/2);
     assert.equal(mid.kind, kind);
     assert.ok(Math.abs(mid.phase - .5) < 1e-8);
-    assert.equal(tick(ms/2 + 1).kind, 'guard');
-    assert.equal(tick(318).kind, 'guard');
+    assert.equal(tick(ms/2 + 1).kind, 'idle');
+    assert.equal(tick(318).kind, 'idle');
     assert.equal(tick(2).kind, kind);
   }
 });

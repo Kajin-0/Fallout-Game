@@ -2,7 +2,7 @@
 function styleView(back,d){
   const fighting=d.locked;
   show('Character   /   Style','Power armor','',[
-    ['Return to character.',back,'gold']],
+    ['View outfits.',()=>wardrobe(()=>styleView(back,d))],['Return to character.',back,'gold']],
     `<div class="spec">
       <div class="spec-left">
         <div class="suits">
@@ -42,18 +42,18 @@ function styleView(back,d){
   const display=$('.suits canvas'),g=display.getContext('2d');
   g.imageSmoothingQuality='high';
   const clips={
-    idle:['Idle',0],walk:['Walk',640],guard:['Guard',0],punch:['Punch',10*1000/15],
-    kick:['Kick',1000],dodge:['Dodge',8*1000/16],hit1:['Stagger',6*1000/15],hit2:['Brace',6*1000/15]
+    idle:['Idle',0],walk:['Walk',640],punch:['Punch',10*1000/15],
+    kick:['Kick',1000],dodge:['Dodge',8*1000/16],hit1:['Front hit',6*1000/15],hit2:['Rear hit',6*1000/15]
   };
   const playback=$('.suits .playback');
   const headings=['NE','E','SE','SW','W','NW'];
   let row=2,action='idle',begin=0,frame=-1,pausedAt=null,sheet;
   function draw(ms){
     if(!modal.open||!display.isConnected)return;
-    // Walk loops continuously. Separate each combat move with a held guard.
+    // Walk loops continuously. Separate each combat move with a neutral stance.
     const span=clips[action][1],hold=action==='walk'?0:320;
     const t=span?Math.max(0,(pausedAt??ms)-begin)%(span+hold):0;
-    const i=span && t>=span?clipFrame('guard',0):clipFrame(action,span?t/span:0);
+    const i=span && t>=span?clipFrame('idle',0):clipFrame(action,span?t/span:0);
     // A direction may finish loading while its first frame is held.
     if(i!==frame||sheet!==art.sheets[row]){
       frame=i;sheet=art.sheets[row];

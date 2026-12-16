@@ -14,7 +14,7 @@ function toggleGrid(){startAudio();gridOn=!gridOn;placeTargets();field.classList
 function restart(){
   gridOn=false;field.classList.remove('mapping');$('#grid').setAttribute('aria-pressed',false);
   state={...newLoadout(),key:false,tag:false,primed:false,reserve:false,bars:0,history:[],ending:''};
-  hide();resetField();initCombat();update('You enter Pump Station 07.');update('“Courier? Over here, by the doors.”');
+  hide();resetField();initCombat();update('LOG · Death notice for your badge.');update('“Courier? Over here, by the doors.”');
 }
 function objective(){
   if(state.combat?.active)return ['Defeat the hostile radscorpion.',''];
@@ -35,7 +35,7 @@ function update(line){
 function hide(){
   onExit=null;if(modal.open)modal.close();hint('');pointer=null;
 }
-function leave(){if(onExit)onExit();else hide()}
+function leave(){if(onExit)onExit();else if(!state.ending)hide()}
 function show(eyebrow,title,copy,choices=[],extra='',type='',back=null){
   hint('');pointer=null;
   modal.className='metal '+type;onExit=back;
@@ -64,14 +64,23 @@ function takeKey(){
 }
 function talk(){
   if(!state.key)keeper('You’re the courier? Good. One tank left. Dry Lake paid for it, but Mercy Clinic just called. Their cistern cracked. Twelve patients, no water. Which line do I open?',[
+    ...(state.readNotice?[['You knew I was dead?',talkBadge]]:[]),
     ['Why can’t we split the tank?',talkSplit],
     ['Why let a stranger choose?',talkReason],
     ['Hand me the key. I’ll check the pump.',takeKey,'gold']
   ]);
   else if(state.reserve)keeper('That sound. I grew up hearing it every spring. Both tanks running. Go on, courier. Give them some good news.',[['I’ll use the terminal.',hide]]);
   else keeper('The key fits the pump and the terminal. Prime the red wheel first. Once you pick a line on that green screen, the whole tank goes.',[
+    ...(state.readNotice?[["Let’s talk about the death notice.",talkBadge]]:[]),
     ['Tell me about the second gauge.',talkSplit],
     ['Who needs the water more?',talkReason],['I’ll check the yard.',hide]
+  ]);
+}
+function talkBadge(){
+  keeper('I know what you’re thinking. I put Mercy down as beneficiary. Everybody on the route does. When my husband died, the ward got a crate of filters. I got the crate.',[
+    ['Did you see the body?',()=>keeper('Just his left foot. Somebody had mended that boot with blue thread. My girl does that so she can tell her work from her father’s.',[
+      ['I’ll ask her about it.',talk]
+    ])],['Back to the water.',talk]
   ]);
 }
 function talkSplit(){
@@ -127,6 +136,7 @@ function terminal(){
   show('East console   /   Station 07','Water dispatch','',[...opts,
     ['Honor the Dry Lake contract.',()=>confirmRoute('town')],
     ['Divert water to Mercy Clinic.',()=>confirmRoute('clinic')],
+    ['Read the death notice.',()=>readNotice(terminal)],
     ['Disconnect and inspect the yard.',hide]
   ],'<div class="tube">MAIN TANK &nbsp; FULL<br>RAIN TANK &nbsp; '+(state.reserve?'FULL':'OFFLINE')+'<br><br>'+(!state.reserve?'One line available.':'Two lines available.')+'</div>');
 }
@@ -139,18 +149,27 @@ function confirmRoute(id){
 function finish(id){
   state.ending=id;update('Water sent to '+endings[id][0]+'.');audio.play('pump');audio.play('end');
   let found=[id];try{const saved=JSON.parse(localStorage.getItem('lastdraw.endings')||'[]');found=[...new Set([...found,...saved.filter(v=>Object.hasOwn(endings,v))])];localStorage.setItem('lastdraw.endings',JSON.stringify(found))}catch{}
-  show('Shift complete   /   '+endings[id][0],endings[id][1],endings[id][2],[['Play again.',restart,'gold']],'<div class="outcome">'+found.length+' of 3 endings found</div>','ending');
+  const v=ProofOfLife.begin(state);
+  ProofOfLife.save(v);
+  const report=()=>show('Water dispatched   /   '+endings[id][0],endings[id][1],endings[id][2],[
+    ['Meet the claims rider.',()=>claimScene(v,report),'gold'],['Play again.',restart]],
+    '<div class="outcome">'+found.length+' of 3 water outcomes found</div>','ending',()=>{});
+  report();
 }
 function log(){
  const entries=state.history.slice().reverse();
- show('Station 07   /   Field log','Last Draw','',[['Return to yard.',hide]],'<div class="tube">'+objective()[0]+'</div>'+entries.map(x=>'<p class="note">'+x+'</p>').join('')+(state.key?'<p class="note">Dry Lake paid for the tank. Mercy Clinic has twelve patients and a cracked cistern.</p>':''));
+ const last=ProofOfLife.read();
+ show('Station 07   /   Field log','Last Draw','',[
+   ['Read your death notice.',()=>readNotice(log)],
+   ...(last?[[last.filing?'Last filing.':'Resume the claims interview.',()=>claimScene(last,log)]]:[]),
+   ['Return to yard.',hide,'gold']],'<div class="tube">'+objective()[0]+'</div>'+entries.map(x=>'<p class="note">'+x+'</p>').join('')+(state.key?'<p class="note">Dry Lake paid for the tank. Mercy Clinic has twelve patients and a cracked cistern.</p>':''));
 }
 function syncTrack(){
   const line=$('#track');
   if(line)line.textContent=!wantSound?'Sound off':audio.trackReady?'Playing · Gold Slouch (Redding)':audio.music?'Tuning receiver…':'Station ambience';
 }
 function menu(){
-  show('Last Draw   /   Pump Station 07','Field menu','',[['Resume.',hide,'gold'],['Character sheet.',()=>character(menu)],['Restart shift.',()=>show('Last Draw','Restart shift?','This clears the current trip. Discovered endings stay on this device.',[['Restart.',restart,'gold'],['Cancel.',menu]],'','',menu)]],
+  show('Last Draw   /   Pump Station 07','Field menu','',[['Resume.',hide,'gold'],['Character sheet.',()=>character(menu)],['Sound effects.',()=>audio.openEffects(menu)],['Restart shift.',()=>show('Last Draw','Restart shift?','This clears the current trip. Discovered endings stay on this device.',[['Restart.',restart,'gold'],['Cancel.',menu]],'','',menu)]],
   '<p>Click to walk or interact. Right-click to examine. Drag to pan. MAP shows the grid. LOG tracks your objective.</p>'+
   '<p class="sub">The radscorpion attacks within five hexes. Click it to approach and strike. Leave item 1 empty to punch or item 2 empty to kick. Right-click the attack panel or press D to cycle techniques. With the crosshair lit, click the scorpion to pick a body part. Right-click the ground to switch cursors. Drag gear between your pack and either hand. Right-click the remains to search. Each unused AP adds 1 AC for the enemy turn.</p>'+
   '<div class="keys">B · Swap &nbsp; A · Combat &nbsp; U · Use<br>Space · End turn &nbsp; D · Cycle attack<br>I · Inventory &nbsp; C · Character<br>G · Map &nbsp; L · Log &nbsp; M · Sound</div><p class="sub" id="track" role="status"></p>');
@@ -177,7 +196,7 @@ window.addEventListener('keydown',e=>{
  }
  if(e.repeat)return;
  if(k==='m'){toggleSound();return}
- if(modal.open){if(/^[1-4]$/.test(k))$('.choices').children[Number(k)-1]?.click();return}
+ if(modal.open){if(/^[1-9]$/.test(k))$('.choices').children[Number(k)-1]?.click();return}
  if(k==='escape'){e.preventDefault();menu();return}
  if(k==='g')toggleGrid();
  if(k==='a'){startCombat();return}

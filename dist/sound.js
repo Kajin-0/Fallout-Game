@@ -4,7 +4,12 @@ class Soundscape {
     this.enabled = false;
     this.trackReady = false;
     this.samples = new Map();
+    this.bank = typeof EffectBank === 'function' ? new EffectBank() : null;
     this._visibility = () => this._sync();
+  }
+  openEffects(back) {
+    if (this.bank) this.bank.openEffects(this, back);
+    else back();
   }
   setEnabled(on) {
     if (!on && !this.enabled) return false;
@@ -395,6 +400,7 @@ class Soundscape {
       if (right) id = 'stepAlt';
       this.otherFoot = !right;
     } else if (id === 'impact' && action === 'kick') id = 'kickImpact';
+    if (this.bank?.play(this, id, action)) return;
     if (Object.hasOwn(Soundscape.cues, id)) {
       // Slight variation for repeat actions. Keep panel sounds and cadences in tune.
       const fixed = ['ui', 'tick', 'turn', 'ready', 'engage', 'victory', 'defeat'].includes(id);

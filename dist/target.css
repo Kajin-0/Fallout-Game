@@ -41,15 +41,15 @@ dialog.targeting{
   display:flex;align-items:center;gap:clamp(4px,.75vw,10px);
   padding:0 .25em;
   outline-offset:-3px;
-  color:#b4f8a9;text-shadow:0 0 8px #8bfb612e;
+  color:var(--green);text-shadow:var(--phosphor);
   font:normal clamp(18px,2.5vw,24px)/1 Panel,sans-serif;
   letter-spacing:.04em;text-transform:uppercase;text-align:left;
 }
 .aim-bank button+button{border-top:1px solid #8ed39421}
 .aim-bank:last-child button{flex-direction:row-reverse;text-align:right}
 .aim-bank button span{flex:1}
-.aim-bank kbd,.aim-bank b,.aim-cost strong{font:normal clamp(14px,1.9vw,19px)/1 CRT,monospace;letter-spacing:0}
-.aim-bank kbd{font-size:.58em;opacity:.65}
+.aim-bank kbd,.aim-bank b,.aim-cost strong{font:normal clamp(15px,2.1vw,20px)/1 var(--terminal);letter-spacing:0}
+.aim-bank kbd{font-size:.68em;opacity:.82}
 .aim-bank .lit{color:#ffda7d;text-shadow:0 0 8px #fead3459;background:linear-gradient(90deg,transparent,#de9c2621)}
 .aim-bank:last-child .lit{background:linear-gradient(270deg,transparent,#de9c2621)}
 .aim-bank :disabled{opacity:.47;cursor:default}
@@ -73,7 +73,7 @@ dialog.targeting{
   margin-top:15px;text-shadow:0 2px #181309;
   font:normal 20px/1.1 Panel,sans-serif;letter-spacing:.06em;text-transform:uppercase;
 }
-.aim-cost strong{color:#c7ffb5;background:#12190f;box-shadow:var(--recess);padding:.46em .85em;border-radius:4px;white-space:nowrap}
+.aim-cost strong{color:var(--green-hi);background:#12190f;box-shadow:var(--recess);padding:.46em .85em;border-radius:4px;white-space:nowrap}
 .aim-cost.short strong{color:#ff9c77}
 @media(max-width:710px){
   .aim-bank button{font-size:16px;letter-spacing:0}

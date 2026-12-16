@@ -15,8 +15,8 @@ dialog.metal.record{
 .record #window{container-type:inline-size}
 .record .cap,.record .choices{display:none}
 .cr-panel{
-  position:relative;height:75cqw;--f:1.51cqw;--stamp:2.98cqw;--crt:#8ce756;
-  font:normal var(--f)/1 CRT;--glow:0 0 .33em #62e4324a;
+  position:relative;height:75cqw;--f:1.6cqw;--stamp:2.98cqw;--crt:var(--green);
+  font:normal var(--f)/1 var(--terminal);--glow:var(--phosphor);
   --edgeShade:inset .13cqw .18cqw .12cqw #fff6dc50,inset -.15cqw -.24cqw .19cqw #160d09d6,0 .27cqw .21cqw #080503,0 0 0 .13cqw #211611;
   --dial:linear-gradient(#090908,#403f3d 36%,#292624 49%,#0a0a0a 51%,#312e2b 71%,#0c0b0a);
 }
@@ -75,7 +75,7 @@ dialog.metal.record{
   background:var(--screw) left top,var(--screw) right top,var(--screw) left bottom,var(--screw) right bottom;
   background-repeat:no-repeat;background-size:.99cqw .99cqw
 }
-.cr-screen .dim{color:#486142;text-shadow:none}
+.cr-screen .dim{color:#739269;text-shadow:none}
 .cr-details{top:36.15%;height:29%;padding:2.1% 2.9%;font-size:.98em}
 .cr-panel .cr-xp{left:5.3%;width:44.4%;top:58.5%;height:6.55%;padding:.3% 3%;text-align:left;font-size:.94em;align-items:center}
 .cr-panel .cr-view{
@@ -102,7 +102,7 @@ dialog.metal.record{
 .cr-paper{
   left:2.4%;width:94.6%;height:37.4%;top:55%;padding:2.3% 2.6%;color:#190f05;
   background:radial-gradient(ellipse at 46% 43%,#ffdc91a3 25%,#e4a03933 75%,#79370769),linear-gradient(120deg,#e19e43,#f3c67e 54%,#cc8b35);
-  font:600 calc(var(--f)*1.02)/1.19 CRT;
+  font:600 1.54cqw/1.19 CRT;
   box-shadow:inset 1px 0 .67cqw .11cqw #713f0ba8,inset 0 -.17cqw .45cqw #5d2a08b0,0 0 .2cqw .48cqw #1d1209,0 .08cqw .24cqw .56cqw #a28352;
   border-radius:.21cqw .54cqw .27cqw .35cqw;isolation:isolate
 }
@@ -123,14 +123,14 @@ dialog.metal.record{
 .cr-jump{display:none}
 /* Retain the full desktop arrangement on a short, wide display. */
 @media(min-width:661px) and (max-height:540px){
- dialog.metal.record{width:min(98vw,190dvh);max-height:98dvh}
- .cr-panel{height:95dvh;--f:min(1.44cqw,2.36dvh);--stamp:min(2.72cqw,4.35dvh)}
+ dialog.metal.record{width:min(98vw,max(730px,190dvh));max-height:98dvh;overflow:auto}
+ .cr-panel{height:max(500px,95dvh);--f:min(1.55cqw,max(12px,2.48dvh));--stamp:min(2.72cqw,max(19px,4.35dvh))}
  .cr-vitals,.cr-details{padding:1% 2.9%}
- .cr-list{font-size:min(1.4cqw,2.17dvh);line-height:.96}
+ .cr-list{font-size:min(1.54cqw,max(11px,2.2dvh));line-height:.96}
  .cr-panel .cr-xp{height:7.3%;top:58%;font-size:.83em}
  .cr-panel .cr-notes{font-size:.94em;padding-top:.7%}
  .cr-notes{line-height:1.08}
- .cr-paper{padding:1% 2.4%;line-height:1.15}
+ .cr-paper{padding:1% 2.4%;line-height:1.15;font-size:min(1.47cqw,max(11px,2.4dvh))}
  .cr-paper header{margin-bottom:.48em}
  .cr-ink{width:34%}
  .cr-panel .cr-view{top:12%;height:28%}
@@ -139,14 +139,14 @@ dialog.metal.record{
 @media(max-width:660px){
  dialog.metal.record{width:min(99vw,505px);max-height:98dvh;overflow:auto}
  #deck #suit{font-size:clamp(12px,3.5vw,16px)}
- .cr-panel{height:201cqw;--f:3.07cqw;--stamp:5.08cqw}
+ .cr-panel{height:201cqw;--f:3.25cqw;--stamp:5.08cqw}
  .cr-jump{position:absolute;top:.66%;left:3%;width:94%;height:4.7%;display:flex;gap:2%}
  .cr-jump button{flex:1}
  .cr-jump button[aria-pressed=false]{filter:brightness(.64)}
  .cr-left{inset:12cqw auto auto 0;width:80%;height:129cqw}
  .cr-name{width:119%}
  .cr-spec button{gap:2%;grid-template-columns:20fr 24fr 51fr}
- .cr-panel .cr-vitals,.cr-panel .cr-details{padding:1.5% 2%;font-size:.92em}
+ .cr-panel .cr-vitals,.cr-panel .cr-details{padding:1.5% 2%;font-size:1em}
  .cr-panel .cr-xp{padding:.4% 2%;font-size:.87em;height:7.5%}
  .cr-notes{line-height:1.05}
  .cr-right{display:contents}

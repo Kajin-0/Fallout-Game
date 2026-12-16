@@ -86,9 +86,8 @@ function startCombat(detected=false){
   if(c.active)return true;
   startAudio();hint('');pointer=null;
   c.checkpoint={hp:state.hp,bag:{...state.bag},hands:state.hands.slice(),active:state.active,
-    here:player.cell,foe:{...c.foe,loot:{...c.foe.loot}},modes:c.modes.slice(),history:state.history.length};
+    here:player.cell,dir:player.dir,row:player.row,foe:{...c.foe,loot:{...c.foe.loot}},modes:c.modes.slice(),history:state.history.length};
   Object.assign(c,{active:true,round:1,turn:'player',guard:0,ap:Rules.maxAP,attackMode:true});
-  player.dir=c.foe.x>=player.x?1:-1;player.row=Math.sign(c.foe.y-player.y);
   frameDuel();positionFoe();audio.play('engage');
   update(detected===true?'The radscorpion spots you. Your turn.':'Your turn. Pick a target.');
   return true;
@@ -107,7 +106,7 @@ function leaveBattle(line){
 function restoreDuel(){
   const k=state.combat.checkpoint;
   state.hp=k.hp;state.bag=k.bag;state.hands=k.hands;state.active=k.active;state.history.length=k.history;
-  Object.assign(player,{cell:k.here,x:k.here.x,y:k.here.y,row:1,dir:1,step:-1,moving:false});
+  Object.assign(player,{cell:k.here,x:k.here.x,y:k.here.y,row:k.row,dir:k.dir,step:-1,moving:false});
   route=[];plan=null;hide();initCombat();
   Object.assign(state.combat.foe,k.foe);state.combat.modes=k.modes;
   positionFoe();startCombat();
@@ -197,6 +196,12 @@ function endTurn(){
   c.enemyAP=8;c.attacks=0;
   nextAction('wait',.32);audio.play('turn');update('Radscorpion’s turn.'+(c.guard?' +'+c.guard+' AC.':''));
 }
+// Six facings. Only the three sectors behind the courier use the rear hit.
+function counterReaction(hit,look,incoming){
+  if(!hit)return 'dodge';
+  const delta=Math.abs(incoming-look);
+  return delta>=2&&delta<=4?'hit2':'hit1';
+}
 function enemyAction(){
   const c=state.combat,f=c.foe;
   if(f.stun){f.stun=false;c.enemyAP=0;update('The radscorpion is stunned.')}
@@ -205,14 +210,15 @@ function enemyAction(){
     const stepCost=f.slow?2:1;
     if(c.enemyAP>=stepCost&&path?.length){
       c.enemyAP-=stepCost;
-      nextAction('scuttle',.185,{from:f.cell,to:path[0]});
+      nextAction('scuttle',.25,{from:f.cell,to:path[0]});
       audio.play('scuttle');return;
     }
   }else if(c.enemyAP>=3&&c.attacks<2){
     const kind=(c.attacks===0)===(c.round%2===0)&&c.enemyAP>=4?'sting':'claw';
     c.attacks++;c.enemyAP-=kind==='claw'?3:4;
     const pending=rollCounter(kind),wind=kind==='claw'?.125:.165;
-    const reaction=!pending.hit?'dodge':pending.damage>=8?'hit1':'hit2';
+    const look=player.dir>0?1+player.row:4-player.row;
+    const reaction=counterReaction(pending.hit,look,strikeView());
     nextAction(kind,wind+.40,{wind,contact:false,pending,reaction});
     audio.play(kind);return;
   }
@@ -274,7 +280,7 @@ function battleTick(dt){
   }
   if(a.wind&&!a.contact&&a.t>=a.wind)makeImpact(a);
   if(a.t<a.span)return;
-  if(a.kind==='scuttle'){f.cell=a.to;positionFoe()}
+  if(a.kind==='scuttle'){f.cell=a.to;f.phase=((f.phase||0)+4)%8;positionFoe()}
   if(a.kind==='fall'){
     audio.play('victory');leaveBattle('Radscorpion down. Right-click to search.');return;
   }

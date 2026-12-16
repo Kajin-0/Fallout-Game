@@ -1,8 +1,8 @@
 # Last Draw · Pump Station 07
 
-Dry Lake paid for the last tank of water. Mercy Clinic has twelve patients and a cracked cistern. Talk to Mara Voss, inspect the pump and decide where to send the water. There are three endings.
+At 05:40, a man died wearing your number. At 06:00, you got the job. Open **LOG → Read your death notice** and talk to Mara Voss. Dry Lake paid for the last tank of water. Mercy Clinic has twelve patients and a cracked cistern. Neither can wait for the claims rider.
 
-Version 0.8.0 uses six supplied remastered armor sheets. The courier walks, punches, kicks, dodges and reacts to hits in six directions. The player hex, movement markers and crosshair are red. The yard and southeast view load first, followed by the other five bearings.
+**Version 0.9.0 · Proof of Life** adds a playable second decision to the station shift. Dispatch the water, then choose **Meet the claims rider**. Three water outcomes combine with three insurance filings. Two filings are always available. A service tag or 55% Speech unlocks the third. [Campaign brief and implementation prompt](docs/campaign-v9.md) contains spoilers.
 
 ## Play
 
@@ -14,9 +14,9 @@ npm run build
 npm start
 ```
 
-Play [locally](http://127.0.0.1:8077/) or open `release/Last_Draw_v8.html` offline after building. Reload to start a new shift. Local storage remembers discovered endings.
+Play [locally](http://127.0.0.1:8077/) or open `release/Last_Draw_v9.html` offline after building. Reload to start a new shift. Local storage remembers discovered water outcomes and the latest claims checkpoint. Open LOG to resume the interview or review the last filing. Position, combat and inventory reset on reload.
 
-For static hosting, run `npm run build:web` and serve the generated `out/` directory. Both `index.html` and `play-080.html` load a single script and stylesheet from the same content-addressed directory as the images and music. The previous `play-071.html` bookmark also opens the current release.
+For static hosting, run `npm run build:web` and serve the generated `out/` directory. Both `index.html` and `play-090.html` load a single script and stylesheet from the same content-addressed directory as the images and music. The older `play-080.html` and `play-071.html` bookmarks also open the current release.
 
 | Action | Control |
 | --- | --- |
@@ -30,6 +30,7 @@ For static hosting, run `npm run build:web` and serve the generated `out/` direc
 | Use the active hand | Center panel or U |
 | Open the character record | CHAR or C |
 | Preview movement, change size or choose a preset | CHAR → Style |
+| Assign or preview local audio clips | OPT → Sound effects |
 | Toggle audio | Speaker button or M |
 | Open options or go back | OPT or Escape |
 | Choose a response | Click, tap or press 1–4 |
@@ -40,7 +41,7 @@ Press **C** to inspect the courier. Select an attribute, condition, statistic or
 
 Select a skill and use **+** or **−** on the panel or keyboard. White rows are tagged. **Done** commits the draft for this shift. **Cancel** or Escape discards it. **Print** downloads the displayed record as `Courier.txt`. Combat locks training. The **Style** scale setting is a display preference and takes effect immediately.
 
-The starting courier has 15 points. Training Unarmed changes hit chances and can unlock techniques. The other 17 ratings are recorded for this shift. Quest checks, additional perks, leveling and a reputation simulation remain outside this encounter.
+The starting courier has 15 points. Training Unarmed changes hit chances and can unlock techniques. Tagged Speech starts at 45%. Five points take it to 55% for the inquiry. Commit training before dispatch. Additional perks, leveling and a reputation simulation remain future work. **Style → View outfits** shows five still studies with three reverse views. The courier keeps the same animated suit in the yard.
 
 ## Inventory
 
@@ -50,7 +51,7 @@ Select the portrait for stats, the T-51b helmet to inspect the equipped suit or 
 
 ## Radscorpion combat
 
-Combat starts within **five walkable hexes** of the radscorpion or when you press **A**. You act first with **10 AP**. The radscorpion has **36 HP** and stays hostile even if you retreat. **End Combat** stays disabled while it lives.
+Entering combat preserves the standing pose and heading. An attack from one of the three rear hexes uses the rear hit clip. A miss plays a dodge. Combat starts within **five walkable hexes** of the radscorpion or when you press **A**. You act first with **10 AP**. The radscorpion has **36 HP** and stays hostile even if you retreat. **End Combat** stays disabled while it lives.
 
 | Action | Control |
 | --- | --- |
@@ -69,7 +70,10 @@ Combat ends automatically on victory. **Retry fight** after defeat restores your
 
 **CHAR → Style** previews the current armor. Pick a motion, turn with the arrow keys, or pause to inspect a pose. The same clip selector draws the player in the yard.
 
-The [six source files](references/actors/v8) provide 324 poses. The [importer](rig/import-v8.cjs) cuts, keys, registers and packs the frames into six transparent atlases. [Build notes](docs/motion-v8.md) cover anchors, contact timing, reproducibility and the optional [motion replay](tools/motion-demo.cjs). Only the defeat pose still comes from the earlier build.
+The [new sheets and studies](references/actors/v9) supply 48 walking poses, 36 rear reactions, 48 scorpion steps and eight outfit views. The [armor importer](rig/import-v9.cjs) retains 240 poses from the [v8 sources](references/actors/v8) across six 54-frame atlases. The [scorpion](rig/scorpion-v9.cjs) and [outfit](rig/skins-v9.cjs) importers have separate manifests. The earlier defeat pose remains in use. Optional asset builds use Node.js 22+ with sharp 0.35.6. No importer runs on game startup.
+
+- [Original green display font](docs/typography-v9.md) and [local effects, event aliases and storage](docs/audio-v9.md)
+- [Earlier motion notes](docs/motion-v8.md) and [seeded v9 motion replay](tools/motion-demo.cjs)
 
 For the older rig and pose studies, run `node tools/pose-review.cjs` to build the **v7 archive**. The [Blender model](rig/Courier.blend) and [v7 atlases](rig/v7) remain available for comparison.
 

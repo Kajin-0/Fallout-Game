@@ -1,0 +1,107 @@
+{
+  "image": "art/looks.webp",
+  "sha256": "d6c885d9037220b1cfab1affc933d49d87a9e7304686f364b4bf481cece4521d",
+  "cell": [
+    288,
+    512
+  ],
+  "rows": [
+    "front",
+    "back"
+  ],
+  "entries": [
+    {
+      "id": "combat",
+      "name": "Combat armor",
+      "column": 0,
+      "source": "references/actors/v9/skin-a.webp",
+      "sha256": "0ec3de9e71582a7079a225b1ad4ff07bed1f3427aa87eecb1805f8f6c12b48bb",
+      "views": {
+        "front": {
+          "left": 43,
+          "top": 16,
+          "width": 203,
+          "height": 480
+        },
+        "back": {
+          "left": 42,
+          "top": 528,
+          "width": 205,
+          "height": 480
+        }
+      }
+    },
+    {
+      "id": "vault",
+      "name": "Vault 13 jumpsuit",
+      "column": 1,
+      "source": "references/actors/v9/skin-b.jpeg",
+      "sha256": "b2bfa182f5274e8aa8a9c3811d67b746b66e6bf3e9399ec48eea9d0d0b0eec82",
+      "views": {
+        "front": {
+          "left": 332,
+          "top": 16,
+          "width": 200,
+          "height": 480
+        },
+        "back": {
+          "left": 331,
+          "top": 528,
+          "width": 202,
+          "height": 480
+        }
+      }
+    },
+    {
+      "id": "jacket",
+      "name": "Leather jacket",
+      "column": 2,
+      "source": "references/actors/v9/skin-c.webp",
+      "sha256": "e798366f78e145062574f2cc84f32dcd5366ca14b38875a467bc40bd6e975175",
+      "views": {
+        "front": {
+          "left": 620,
+          "top": 16,
+          "width": 201,
+          "height": 480
+        },
+        "back": {
+          "left": 619,
+          "top": 528,
+          "width": 203,
+          "height": 480
+        }
+      }
+    },
+    {
+      "id": "metal",
+      "name": "Metal armor",
+      "column": 3,
+      "source": "references/actors/v9/skin-d.webp",
+      "sha256": "dd6025f89fd429e4fec32c7797a05584bb2178d8ff6546e2246718836cb7dc87",
+      "views": {
+        "front": {
+          "left": 906,
+          "top": 16,
+          "width": 205,
+          "height": 480
+        }
+      }
+    },
+    {
+      "id": "leather",
+      "name": "Leather armor",
+      "column": 4,
+      "source": "references/actors/v9/skin-e.webp",
+      "sha256": "94ca4ad9698c22a505bdf47e2abecc60b48f52aab9ca0bb891d6dee1fe021e75",
+      "views": {
+        "front": {
+          "left": 1200,
+          "top": 16,
+          "width": 192,
+          "height": 480
+        }
+      }
+    }
+  ]
+}
