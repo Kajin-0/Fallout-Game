@@ -93,3 +93,80 @@ test('combat foley respects mute, hidden tabs and per-cue debounce', () => {
   sound.play('death');
   assert.equal(started.length, 3);
 });
+
+test('adjacent boot strikes alternate heel, plate and servo samples after debounce', () => {
+  const { sound, started, document } = fixture();
+  for (const t of [0, .01, .247, .248, .526, .805]) {
+    sound.ctx.currentTime = t;
+    sound.play('step');
+  }
+  const ids = ['step','stepAlt','step','stepAlt'];
+  assert.equal(started.length, ids.length);
+  ids.forEach((id, i) => assert.equal(started[i].buffer, sound.samples.get(id)));
+  const [left, right] = started.map(src => src.buffer.getChannelData(0));
+  assert.notDeepEqual(left, right);
+  for (const samples of [left, right]) {
+    // Both end before the next diagonal step, including pitch variation.
+    assert.ok(samples.length / 22050 / .96 < .247);
+    assert.ok(samples.subarray(Math.floor(.125 * 22050)).some(n => Math.abs(n) > .02));
+  }
+  document.hidden = true;
+  sound.ctx.currentTime += 1;
+  sound.play('step');
+  document.hidden = false;
+  sound.play('step');
+  assert.equal(started[4].buffer, started[0].buffer);
+});
+
+test('contact selects one sound per outcome and keeps the stronger critical cue', () => {
+  const { sound, started } = fixture();
+  for (const [event, action, sample] of [
+    ['impact','punch','impact'], ['impact','kick','kickImpact'],
+    ['critical','kick','critical'], ['miss','kick','miss'], ['armorHit','claw','armorHit']
+  ]) {
+    const n = started.length;
+    sound.ctx.currentTime += 1;
+    sound.play(event, action);
+    assert.equal(started.length, n + 1);
+    assert.equal(started[n].buffer, sound.samples.get(sample));
+  }
+  const power = started.map(s => {
+    const pcm = s.buffer.getChannelData(0);
+    return pcm.reduce((a,v) => a + v*v, 0) / pcm.length;
+  });
+  assert.ok(power[2] > power[1] && power[1] > power[0] && power[0] > power[3]);
+});
+
+test('the panel latch, spring return, item transfers and turn handoffs are distinct', () => {
+  const { sound, started } = fixture();
+  const ids = ['ui','tick','lift','drop','turn','ready'];
+  const energies = ids.map((id,i) => {
+    sound.play(id);
+    const src = started[i];
+    if (!['lift','drop'].includes(id)) assert.equal(src.playbackRate.value, 1);
+    const pcm = src.buffer.getChannelData(0);
+    return pcm.reduce((a,v) => a+v*v,0);
+  });
+  assert.equal(new Set(energies).size, ids.length);
+  assert.ok(energies[3] > energies[2]);
+  const button = started[0].buffer;
+  const max = (lo, hi) => Math.max(...button.getChannelData(0)
+    .subarray(Math.round(lo * button.sampleRate), Math.round(hi * button.sampleRate)).map(Math.abs));
+  assert.ok(max(0,.01) > .12 && max(.057,.071) > .08);
+  assert.ok(max(.039,.056) < .03);
+});
+
+test('all cached cues fit 512 KiB and have finite, silent endpoints', t => {
+  const { sound } = fixture();
+  let bytes = 0;
+  for (const id of Object.keys(sound.constructor.cues)) {
+    sound._oneShot(id, 1);
+    const pcm = sound.samples.get(id).getChannelData(0);
+    assert.ok(pcm.every(x => Number.isFinite(x) && Math.abs(x) < .7), id);
+    assert.equal(pcm[0], 0, id);
+    assert.equal(pcm.at(-1), 0, id);
+    bytes += pcm.byteLength;
+  }
+  assert.ok(bytes <= 512 * 1024);
+  t.diagnostic(sound.samples.size + ' cues, ' + bytes + ' bytes of mono PCM');
+});

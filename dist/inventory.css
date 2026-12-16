@@ -90,7 +90,7 @@ dialog.metal.inventory{
 }
 .inv-panel .inv-scroll button:disabled{color:#9a8247;background:linear-gradient(#423e34,#2e2b22)}
 .inv-panel .inv-portrait{top:9%;left:32.4%;width:16.8%;height:28.5%;border-radius:8%;display:grid;place-items:center;grid-template-rows:100%}
-.inv-portrait canvas,.inv-armor canvas{height:95%;max-width:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(.35cqw .6cqw .28cqw #0009)}
+.inv-portrait canvas{height:95%;max-width:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(.35cqw .6cqw .28cqw #0009)}
 .inv-panel .inv-armor,.inv-hand .inv-select{
   position:absolute;display:flex;flex-direction:column;align-items:stretch;
 }
@@ -110,7 +110,19 @@ dialog.metal.inventory{
     0 .37cqw .3cqw .45cqw #160f0a;
 }
 .inv-panel .inv-bin .lootArt{height:99%;width:auto;max-width:100%}
-.inv-armor canvas{height:97%}
+/* The 1080px sheet has uneven gutters. Both views use a 288px square
+   starting at (217,61). Screen blending drops the original black matte. */
+.inv-helmet{
+  display:block;aspect-ratio:1;pointer-events:none;mix-blend-mode:screen;
+  background:url(art/armor.webp) 27.399% 7.702% / 375% no-repeat;
+}
+.inv-armor .inv-bin{
+  isolation:isolate;
+  background:radial-gradient(ellipse,#27241c,#0e0d0a 86%);
+}
+.inv-armor .inv-helmet{height:98%}
+.inv-armor[aria-pressed=true] .inv-bin{border-color:#d5ad53}
+.inv-display .inv-helmet{width:14cqw;margin:.2em auto .54em}
 .inv-hands{position:absolute;left:29.5%;width:39.4%;top:69.5%;height:22.8%;display:flex;gap:1.05cqw}
 .inv-hand{position:relative;flex:1;min-width:0}
 .inv-hand .inv-select{inset:0;width:100%;height:100%}
@@ -201,6 +213,7 @@ dialog.metal.inventory{
   .inv-panel .inv-scroll button{font-size:5cqw}
   .inv-panel .inv-portrait{left:32%;width:17%}
   .inv-panel .inv-armor{left:28%;width:22%}
+  .inv-display .inv-helmet{width:17cqw}
   .inv-crt{left:53.2%;width:41.1%;top:8.2%;bottom:27.5%;padding:2.5cqw 1.85cqw}
   .inventory .inv-display{font-size:clamp(11px,3.04cqw,14px);line-height:1.27}
   .inv-stamp{font-size:4.35cqw}

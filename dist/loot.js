@@ -92,6 +92,7 @@ function wireItemDrag(sources,targets,accept,drop){
     node.ondragstart=e=>{
       if(touch||node.hidden||node.draggable===false)return e.preventDefault();
       source=node;
+      audio.play('lift');
       e.dataTransfer.effectAllowed='move';
       e.dataTransfer.setData('application/x-lastdraw-item',node.dataset?.loot||'');
     };
@@ -116,6 +117,7 @@ function wireItemDrag(sources,targets,accept,drop){
         ghost=node.querySelector('.lootArt').cloneNode(true);
         ghost.classList.add('inv-drag');
         node.closest('#window').append(ghost);
+        audio.play('lift');
       }
       ghost.style.left=e.clientX+'px';
       ghost.style.top=e.clientY+'px';

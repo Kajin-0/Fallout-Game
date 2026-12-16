@@ -1,12 +1,8 @@
 'use strict';
-// Sample character sheets for the encounter. All variants keep the same
-// Agility and armor so AP and the AC baseline stay constant.
-const ranks=[[1,35],[5,75],[6,80],[9,100],[12,115],[16,130]];
-function character(back=null){
-  const fighting=inBattle();
+function styleView(back,d){
+  const fighting=d.locked;
   show('Character   /   Power armor','Courier','',[
-    ['Manage equipment'+(fighting?' · 4 AP':'')+'.',()=>{hide();openInventory()},'gold'],
-    ['Return to yard.',hide]],
+    ['Return to character.',back,'gold']],
     `<div class="spec">
       <div class="spec-left">
         <div class="suits">
@@ -21,13 +17,13 @@ function character(back=null){
         <div class="tube" id="attributes" aria-live="polite"></div>
         <label for="training">Character preset</label>
         <select id="training" ${fighting?'disabled':''}>
-        ${ranks.map(([l,u])=>'<option value="'+l+'" '+(l===state.profile.level?'selected':'')+'>Level '+l+' · Unarmed '+u+'%</option>').join('')}
+        ${CharacterStats.presets.map(([l,u])=>'<option value="'+l+'" '+(l===d.level?'selected':'')+'>Level '+l+' · Unarmed '+u+'%</option>').join('')}
         </select>
-        <small>${fighting?'Preset locked during combat.':'Right-click the attack panel to cycle moves.'}</small>
+        <small>${fighting?'Preset locked during combat.':'A new preset resets pending Unarmed training. Select Done on the record to apply.'}</small>
       </div>
     </div><div class="sizes" id="scale" aria-label="Character scale"></div>`,'compare',back);
   function stats(){
-    const p=state.profile;
+    const p=d.profile;
     const names=id=>Unarmed.modes(id,p).filter(m=>!m.aimed).map(m=>m.name).join(' / ');
     $('#attributes').innerHTML=`<div>HP ${state.hp}/${state.maxHP} &nbsp; AC ${state.ac}</div>
       <div>ST ${p.strength} &nbsp; AG ${p.agility} &nbsp; LV ${p.level}</div>
@@ -37,18 +33,17 @@ function character(back=null){
   }
   stats();
   $('#training').onchange=e=>{
-    const rank=ranks.find(([l])=>l===Number(e.target.value));
-    if(!rank||inBattle())return;
-    state.profile={...state.profile,level:rank[0],unarmed:rank[1]};
-    state.combat.modes=[0,0];stats();renderSlot();audio.play('select');
+    if(!d.preset(Number(e.target.value)))return;
+    stats();audio.play('select');
   };
   const display=$('.suits canvas'),g=display.getContext('2d');
   g.imageSmoothingQuality='high';
   let row=2,action='Idle',begin=0,frame=-1;
   function draw(ms){
     if(!modal.open||!display.isConnected)return;
-    const loop={Idle:1,Walk:560,Punch:1000,Kick:1300}[action];
-    const span={Idle:1,Walk:560,Punch:10000/15,Kick:1000}[action];
+    const walk=(row===1||row===4 ? .48 : .425)*1000/.86;
+    const loop={Idle:1,Guard:1,Walk:walk,Punch:1000,Kick:1300}[action];
+    const span={Idle:1,Guard:1,Walk:walk,Punch:10000/15,Kick:1000}[action];
     const i=clipFrame(action.toLowerCase(),((ms-begin)%loop)/span);
     if(i!==frame){
       frame=i;
@@ -76,6 +71,6 @@ function character(back=null){
       area.append(b);
     }
   }
-  buttons('#motion',['Idle','Walk','Punch','Kick'].map(a=>[a,a]),action,v=>{action=v;begin=performance.now();frame=-1});
+  buttons('#motion',['Idle','Walk','Guard','Punch','Kick'].map(a=>[a,a]),action,v=>{action=v;begin=performance.now();frame=-1});
   buttons('#scale',[[96,'Small'],[148,'Standard'],[214,'Large']],armorSize,setSize);
 }

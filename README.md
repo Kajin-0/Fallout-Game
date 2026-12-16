@@ -2,7 +2,7 @@
 
 Dry Lake paid for the last tank of water. Mercy Clinic has twelve patients and a cracked cistern. Talk to Mara Voss, inspect the pump and decide where to send the water. There are three endings.
 
-Version 0.6.0 adds a redesigned inventory, illustrated armor animations, a red targeting crosshair and a radscorpion that can start a fight.
+Version 0.7.0 adds the illustrated character record, new armor animation and distinct sounds for movement, combat turns and handling gear.
 
 ## Play
 
@@ -14,7 +14,7 @@ npm run build
 npm start
 ```
 
-Play [locally](http://127.0.0.1:8077/) or open `release/Last_Draw_v6.html` offline after building. Reload to start a new shift. Local storage remembers discovered endings.
+Play [locally](http://127.0.0.1:8077/) or open `release/Last_Draw_v7.html` offline after building. Reload to start a new shift. Local storage remembers discovered endings.
 
 | Action | Control |
 | --- | --- |
@@ -26,16 +26,25 @@ Play [locally](http://127.0.0.1:8077/) or open `release/Last_Draw_v6.html` offli
 | Open inventory | INV or I |
 | Switch hands | Round arrow button, B or Q |
 | Use the active hand | Center panel or U |
-| Preview movement, change size or choose a preset | CHAR or C |
+| Open the character record | CHAR or C |
+| Preview movement, change size or choose a preset | CHAR → Style |
 | Toggle audio | Speaker button or M |
 | Open options or go back | OPT or Escape |
 | Choose a response | Click, tap or press 1–4 |
+
+## Character
+
+Press **C** to inspect the courier. Select an attribute, condition, statistic or skill to see its illustrated card. On phones, switch between **Character** and **Skills**. The portrait turns through all six directions.
+
+Select a skill and use **+** or **−** on the panel or keyboard. White rows are tagged. **Done** commits the draft for this shift. **Cancel** or Escape discards it. **Print** downloads the displayed record as `Courier.txt`. Combat locks training. The **Style** scale setting is a display preference and takes effect immediately.
+
+The starting courier has 15 points. Training Unarmed changes hit chances and can unlock techniques. The other 17 ratings are recorded for this shift. Quest checks, additional perks, leveling and a reputation simulation remain outside this encounter.
 
 ## Inventory
 
 Select a stack and choose **Equip 1** or **Equip 2**, or drag it to either hand. Drag it back to the pack or press **×** to unequip. Empty slots stay blank. **Item 1** gives punches and **Item 2** gives kicks.
 
-Select the portrait for stats, the armor plate to inspect the suit or the dial to switch hands. Press **Done** to return.
+Select the portrait for stats, the T-51b helmet to inspect the equipped suit or the dial to switch hands. Press **Done** to return.
 
 ## Radscorpion combat
 
@@ -56,7 +65,10 @@ Combat ends automatically on victory. **Retry fight** after defeat restores your
 
 ## Art and development
 
-The [Blender rig](rig/Courier.blend) supplies the corrected proportions for six directions. The [sprite builder](rig/illustrate.cjs) aligns each [illustrated exposure](rig/illustrations) with its pose. The southeast idle uses the supplied armor portrait. All 228 frames share one pivot and scale during playback.
+The southeast idle comes straight from the supplied armor portrait. The [Blender rig](rig/Courier.blend) drives the front three-quarter views. The [side](rig/profile) and [rear](rig/rear) views use separately fitted 3D parts. All six walks, guard poses and punches are prerendered. Roundhouse kicks, recoil and defeat still use the [earlier illustrated poses](rig/illustrations). All 228 frames share one pivot during playback.
+
+- [Character calculations and sources](docs/stats-v7.md) and [22 sound cues](docs/audio-v7.md)
+- [Illustration prompts](references/cards/prompts.json) and [armor reference prompts](rig/masters/prompts.json)
 
 - [Sprite workflow](docs/SPRITES.md) and [six-angle motion reel](rig/Courier_motion.mp4)
 - [Combat and HUD reference](docs/reference-v6.md) and [art notes and prompts](docs/ART.md)

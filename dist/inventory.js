@@ -18,6 +18,7 @@ function inventory(selection){
         ${icon(id)}${count>1?'<small>×'+count+'</small>':''}
       </button>`;
   }).join('');
+  const helmet='<span class="inv-helmet" aria-hidden="true"></span>';
   const content=`
     <div class="inv-panel" role="group" aria-label="Inventory">
       <div class="inv-chassis" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -29,9 +30,9 @@ function inventory(selection){
       <button class="inv-well inv-portrait" title="Courier stats" aria-label="Show courier stats">
         <canvas width="368" height="660"></canvas>
       </button>
-      <button class="inv-armor" title="Inspect power armor" aria-label="Inspect power armor">
+      <button class="inv-armor" title="Inspect T-51b power armor" aria-label="Inspect T-51b power armor">
         <span class="inv-stamp">Armor</span>
-        <span class="inv-bin"><canvas width="368" height="300"></canvas></span>
+        <span class="inv-bin">${helmet}</span>
       </button>
       <div class="inv-crt">
         <div class="inv-display" aria-live="polite" aria-atomic="true"></div>
@@ -55,15 +56,10 @@ function inventory(selection){
   const direct=[...tools.querySelectorAll('[data-equip]')];
   const [up,down]=panel.querySelectorAll('.inv-scroll button');
 
-  // Preserve the aspect of the original standing sprite. Use a bust crop
-  // from the same image on the installed armor plate.
-  function draw(canvas,y,h){
-    const g=canvas.getContext('2d');
-    g.imageSmoothingQuality='high';
-    g.drawImage(art.light,0,y,920,h,0,0,canvas.width,canvas.height);
-  }
-  draw(portrait.querySelector('canvas'),0,1650);
-  draw($('.inv-armor canvas'),48,750);
+  // Keep the complete standing sprite above the separate equipment icon.
+  const canvas=portrait.querySelector('canvas'),g=canvas.getContext('2d');
+  g.imageSmoothingQuality='high';
+  g.drawImage(art.light,0,0,920,1650,0,0,canvas.width,canvas.height);
 
   function arrows(){
     up.disabled=pack.scrollTop<1;
@@ -117,10 +113,12 @@ function inventory(selection){
     dial.classList.toggle('second',state.active===1);
     const item=goods[selected];
     tools.hidden=!item;
+    $('.inv-armor').setAttribute('aria-pressed',selected==='armor');
     screen.scrollTop=0;
     if(!item){
       screen.innerHTML=selected==='armor'?
-        '<h3>Power armor</h3>'+stat('Armor Class',state.ac)+'<hr>Fitted to the courier. The suit stays on for this trip.':
+        '<h3>T-51b power armor</h3>'+helmet+stat('Armor Class',state.ac)+
+        '<hr>Twin hoses run beneath the helmet’s narrow visor. The suit stays equipped.':
         stats();
       return;
     }
@@ -146,11 +144,11 @@ function inventory(selection){
     refresh();
     audio.play('tick');
   }
-  function apply(){
+  function apply(cue='drop'){
     selected=null;
     renderSlot();
     refresh();
-    audio.play('select');
+    audio.play(cue);
     buttons[state.active].focus({preventScroll:true});
   }
   function returnToPack(i){
@@ -177,7 +175,7 @@ function inventory(selection){
   });
   portrait.onclick=()=>select(null);
   $('.inv-armor').onclick=()=>select(selected==='armor'?null:'armor');
-  $('.inv-dial').onclick=()=>{cycle(state);apply()};
+  $('.inv-dial').onclick=()=>{cycle(state);apply('tick')};
   $('.inv-done').onclick=()=>{audio.play('ui');hide()};
   use.onclick=()=>{
     const item=goods[selected];

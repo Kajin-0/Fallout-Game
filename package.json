@@ -1,6 +1,6 @@
 {
   "name": "last-draw",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "Pump Station 07, a standalone hex-grid RPG encounter",
   "engines": {

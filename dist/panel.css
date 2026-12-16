@@ -40,7 +40,6 @@ dialog.inventory::backdrop,dialog.loot::backdrop{backdrop-filter:none;background
   .rail{background:linear-gradient(35deg,#170e077d,transparent 60%,#08060490),var(--skin) 16% 95%/auto 300%;padding:calc(var(--hud)*.07) 0}
   .rail:before,.rail:after{width:calc(var(--hud)*.052)}
   .hand{padding:calc(var(--hud)*.1) 4% calc(var(--hud)*.083)}
-  .scope,.fighting .scope{width:min(4.2vw,calc(var(--hud)*.44))}
   .leftkeys .push{font-size:.84em}
   .meters label{font-size:.82em}
   .meters em{font-size:min(2.2vw,calc(var(--hud)*.25))}

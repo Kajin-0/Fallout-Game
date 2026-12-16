@@ -6,7 +6,7 @@
 .env
 .env.*
 /rig/build/
-/rig/__pycache__/
+__pycache__/
 *.blend[0-9]*
 /rig/paint/
 

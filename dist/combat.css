@@ -21,7 +21,6 @@
 .fighting .block{height:76%}
 .fighting #slotart .lootArt{width:min(86%,calc(var(--hud)*.51))}
 .fighting .switches .push{gap:13%}
-.fighting .scope{width:min(5vw,calc(var(--hud)*.44))}
 .fighting .buffer #oldline{max-width:24vw}
 .fighting #slot .verb{font-size:.94em}
 #round{display:flex;flex-direction:column;gap:6%;align-items:stretch;justify-content:center;background:linear-gradient(90deg,#140b0566,#15110b38,#080806aa),var(--skin) 8% 52%/auto 300%;padding:0 10%;box-shadow:inset 1px 1px 4px #000,inset 2px 0 5px #000,inset -2px 0 5px #000;animation:slideIn .19s ease-out}

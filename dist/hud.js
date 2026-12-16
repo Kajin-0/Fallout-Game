@@ -92,10 +92,6 @@ function primeMain(tool){
  if(!prime(state,tool))return;
  hide();audio.play('pump');update(tool?'Main tank ready. You hear a second line.':'Steam leak · −10 HP. Main tank ready.');
 }
-function paintFace(){
- const g=$('#face').getContext('2d');g.clearRect(0,0,280,260);g.imageSmoothingQuality='high';
- g.drawImage(art.light,182,20,630,585,0,0,280,260);
-}
 $('#swap').onclick=cycleItem;
 $('#slot').onclick=useActive;
 $('#slot').oncontextmenu=e=>{e.preventDefault();aimAttack()};

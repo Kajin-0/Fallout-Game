@@ -27,12 +27,10 @@ function locker(){
     });
     return node;
   }
-  function canvas(height){
-    return {width:368,height,getContext:()=>({drawImage(...args){draws.push(args)}})};
-  }
-  $('.inv-portrait').querySelector=()=>canvas(660);
+  $('.inv-portrait').querySelector=()=>({
+    width:368,height:660,getContext:()=>({drawImage(...args){draws.push(args)}})
+  });
   $('.inv-portrait').focus=()=>{};
-  Object.assign($('.inv-armor canvas'),canvas(300));
   const buttons=[control(),control()],clear=[control(),control()],bins=[{},{}];
   const hands=buttons.map((button,i)=>{
     const hand=control(),icon=button.querySelector();
@@ -80,24 +78,45 @@ function locker(){
     get rows(){return rows},get body(){return body}};
 }
 
-test('the inventory opens on real stats, original portrait, fixed armor and blank hand wells',()=>{
+test('the inventory opens on real stats, one uncropped portrait and blank hand wells',()=>{
   const t=locker(),{game,$,draws,sprite,bins}=t;
   game.openInventory();
   assert.match(t.body,/class="inv-well inv-portrait"/);
   assert.match(t.body,/×2/);
-  assert.deepEqual(draws[0],[sprite,0,0,920,1650,0,0,368,660]);
-  assert.deepEqual(draws[1],[sprite,0,48,920,750,0,0,368,300]);
+  assert.equal(t.body.match(/<canvas/g).length,1);
+  assert.deepEqual(draws,[[sprite,0,0,920,1650,0,0,368,660]]);
   assert.deepEqual(bins.map(b=>b.innerHTML),['','']);
   const screen=$('.inv-display');
   assert.match(screen.innerHTML,/65\/90/);
   assert.doesNotMatch(screen.innerHTML,/level|Action Points/i);
+  $('.inv-done').onclick();
+  assert.equal(game.modal.open,false);
+});
+
+test('the armor well and inspection share the top-left T-51b helmet, without changing equipment',()=>{
+  const t=locker(),{game,state,$}=t;
+  game.equip(state,'radio',1);
+  game.openInventory();
+  assert.match(t.body,/Inspect T-51b power armor/);
+  assert.match(t.body,/class="inv-bin"><span class="inv-helmet"/);
+  const screen=$('.inv-display');
   $('.inv-armor').onclick();
-  assert.match(screen.innerHTML,/Power armor/);
+  assert.match(screen.innerHTML,/T-51b power armor/);
+  assert.match(screen.innerHTML,/class="inv-helmet"/);
+  assert.match(screen.innerHTML,new RegExp('Armor Class<\\/span><span>'+state.ac+'<'));
   assert.equal($('.inv-controls').hidden,true);
   $('.inv-portrait').onclick();
   assert.match(screen.innerHTML,/Courier/);
-  $('.inv-done').onclick();
-  assert.equal(game.modal.open,false);
+  assert.doesNotMatch(screen.innerHTML,/inv-helmet/);
+  assert.deepEqual([...state.hands],[null,'radio']);
+
+  // The helmet is centered at (361,205) on a nonuniform 1080px grid.
+  const css=fs.readFileSync(require.resolve('../dist/inventory.css'),'utf8');
+  const crop=css.match(/url\(art\/armor\.webp\)\s+([\d.]+)%\s+([\d.]+)%\s*\/\s*([\d.]+)%/);
+  assert.ok(crop);
+  const [,x,y,size]=crop.map(Number),side=1080*100/size;
+  const center=pct=>Math.round((1080-side)*pct/100+side/2);
+  assert.deepEqual([center(x),center(y),side],[361,205,288]);
 });
 
 test('native drag moves a stack between wells, returns the previous stack and rejects foreign drops',()=>{
@@ -106,6 +125,7 @@ test('native drag moves a stack between wells, returns the previous stack and re
   hands[0].ondrop({});
   assert.deepEqual([...state.hands],[null,null]);
   drag(t.rows.shot,hands[0]);
+  assert.equal(t.sounds.at(-1),'drop');
   assert.equal(t.rows.shot.hidden,true);
   assert.equal(bins[0].innerHTML,game.icon('shot'));
   drag(t.rows.radio,hands[1]);
@@ -146,6 +166,7 @@ test('button alternatives equip, clear, switch hands and heal without a second i
   direct[0].onclick();
   assert.equal(state.hands[0],'shot');
   $('.inv-dial').onclick();
+  assert.equal(t.sounds.at(-1),'tick');
   assert.equal(state.active,1);
   buttons[0].onclick();
   $('.inv-use').onclick();

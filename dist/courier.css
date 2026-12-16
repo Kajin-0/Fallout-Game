@@ -24,7 +24,7 @@ dialog.compare{width:min(815px,95vw);zoom:1}
 .spec label{font:18px Panel;text-transform:uppercase;letter-spacing:.05em}
 #training{font:16px CRT;padding:8px 4px;width:100%;border-radius:3px;border:1px solid #84704f;background:#1e211a;color:#ffe0ac;margin-top:4px}
 #training:disabled{opacity:.72}
-.compare .choices{grid-template-columns:1fr 1fr}
+.compare .choices{grid-template-columns:1fr}
 @media(max-width:640px){
   #slot .verb{font-size:11px}
   .spec{grid-template-columns:1fr;gap:10px}

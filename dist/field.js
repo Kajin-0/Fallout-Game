@@ -283,7 +283,7 @@ function frame(ms){
  now=ms*.001;const dt=Math.min(.075,Math.max(0,(ms-previous)/1000));previous=ms;
  advance(dt);battleTick(dt);
  ctx.clearRect(0,0,1672,941);
- ctx.imageSmoothingQuality='low';
+ ctx.imageSmoothingQuality="high";
  ctx.globalCompositeOperation='lighter';
  glow(1034,159,58,'#ff910c',.37+.04*Math.cos(now*8));glow(1482,414,76,'#75ff38',.17+.04*Math.sin(now*13));
  if(state.primed)glow(373,418,48,'#ffe548',.2+.12*Math.sin(now*3));
@@ -319,7 +319,6 @@ async function boot(){
     const img=new Image();img.src='art/'+name;await img.decode();return img;
   }));
   registerMotion(images);
-  paintFace();
   await $('#plate').decode();ready=true;restart();$('#loading').hidden=true;
   requestAnimationFrame(frame);
 }

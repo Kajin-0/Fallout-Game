@@ -105,3 +105,13 @@ Remaster the attached user-supplied low-resolution isometric inventory icon into
 The playable actor uses six illustrated atlases. [Sprite measurements and build instructions](SPRITES.md) describe how the corrected pose rig controls proportion, registration and the floor pivot. [Technical prompts](../rig/prompts.json) are keyed by the image filenames. The original uploaded render and the corresponding Blender guide were passed as references with transparent background enabled.
 
 The supplied [HUD](../references/ui/hud.webp) and [inventory](../references/ui/inventory.jpg) guide the layout. The unarmed controls display the move name. Combat adds its AP price and a small target indicator when aiming. The previous [icon study](../references/items/v4-unarmed.png) remains archived outside the game.
+
+## Version 0.7.0
+
+The [character screen](../references/ui/character.webp) supplied the layout, metal treatment and the drawing for Traps. The [card sources](../references/cards) include that crop, its isolated ink, nine drawings extracted from the supplied English manual and three additional sheets made using the supplied cartoon reference. The 36 cells comprise 18 skill drawings, nine attribute and stat drawings and nine manual illustrations. The [atlas builder](../tools/skill-art.cjs) replaces the generated Traps tile with the original drawing and packs a grayscale 1536 × 1536 WebP. The paper tint comes from CSS. Run `node tools/skill-art.cjs` with sharp 0.35.6 to rebuild it.
+
+The armor well and inspection panel both display the upper-left helmet in the [supplied equipment sheet](../dist/art/armor.webp). The portrait remains a separate view of the full suit. The HUD switch shows CHAR in text.
+
+- [Drawing prompts](../references/cards/prompts.json)
+- [Three additional armor angles and their prompts](../rig/masters)
+- [Movement workflow and measurements](SPRITES.md)

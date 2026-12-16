@@ -1,5 +1,5 @@
 'use strict';
-// The scene camera, scale and projected floor origin are fixed in rig/render.py.
+// All baked views share the camera pivot and scale from rig/render.py.
 // Headings are NE, E, SE, SW, W, NW. Each sheet has the same frame layout.
 function registerMotion(images){
   art.light=stand(images[0],0);art.dark=stand(images[1],1);
@@ -126,6 +126,8 @@ function scorpion(){
     i=5;
     x+=dir*h*(a.kind==='kick'?.038:.01);
     y+=(player.y-f.y)*.23;
+    // Bring the raised claw another fifth of a row towards a downhill punch.
+    if(a.kind==='punch'&&f.y>player.y)y-=(f.y-player.y)*.2;
   }else if(a?.result?.hit&&a.t<a.wind+.26){
     i=a.result.critical?8:9;
     if(!reduced)x-=dir*h*.078*Math.sin((a.t-a.wind-.105)*Math.PI/.155);

@@ -155,7 +155,7 @@ function attackTarget(forceAim=false){
 function requestStrike(mode,part){
   const c=state.combat,steps=closePath(player.cell,c.foe.cell);
   if(!canManage()||!c.active||steps===null||handAction(state)!==mode.id||!Rules.chance(mode,part,state.profile))return;
-  if(steps.length+mode.ap>c.ap)return warn('Need '+steps.length+' AP to close, '+mode.ap+' to strike.');
+  if(steps.length+mode.ap>c.ap)return warn(steps.length?'Need '+steps.length+' AP to close, '+mode.ap+' to strike.':'Need '+mode.ap+' AP for '+mode.name+'.');
   c.queue={mode,part};
   if(steps.length)moveCombat(steps);
   else beginStrike();
@@ -204,7 +204,7 @@ function enemyAction(){
     audio.play(kind);return;
   }
   c.action=null;c.guard=0;c.ap=Rules.maxAP;c.turn='player';c.round++;
-  audio.play('turn');update('Your turn. Round '+c.round+'.');
+  audio.play('ready');update('Your turn. Round '+c.round+'.');
 }
 function makeImpact(a){
   const c=state.combat,f=c.foe,mine=unarmed(a.kind);
@@ -217,7 +217,7 @@ function makeImpact(a){
   const effect=mine&&hit.effect&&!f[hit.effect]?hit.effect:'';
   if(effect)f[effect]=true;
   const injury={tail:'Tail impaired.',claws:'Claw impaired.',slow:'Leg injured.',blind:'Blinded.',stun:'Stunned.'};
-  audio.play(!hit.hit?'miss':mine?(hit.critical?'critical':'impact'):'armorHit');
+  audio.play(!hit.hit?'miss':mine?(hit.critical?'critical':'impact'):'armorHit',a.kind);
   const name=mine?a.mode.name+(a.part!=='body'?' · '+a.part:''):a.kind==='sting'?'Sting':'Claw';
   update(!hit.hit?name+' missed.':(hit.critical?'Critical! ':'')+name+' · '+hit.damage+' damage.'+(effect?' '+injury[effect]:''));
   c.notice={text:hit.hit?'−'+hit.damage:'MISS',age:0,who:target,critical:hit.critical};

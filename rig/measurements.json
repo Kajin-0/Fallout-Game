@@ -1,404 +1,470 @@
 [
   {
     "d": "ne",
-    "sha256": "437aa2d0ea3015208c5369df01261e6c35964ccc08732442cabf245d80c2fe25",
-    "medianUpper": 0.484,
+    "guardMatches": 2,
+    "sha256": "d662fa61d2d03ac1f4b3bdae090ab0463f4b63e4c206cfd5534d2d1f0b92bd26",
+    "medianUpper": 0.487,
     "walk": [
       {
         "offset": 1,
-        "height": 218,
-        "belt": 0.454,
-        "upper": 0.486
+        "crown": 58,
+        "height": 224,
+        "belt": 0.426,
+        "upper": 0.478
       },
       {
         "offset": 2,
-        "height": 220,
-        "belt": 0.449,
-        "upper": 0.482
+        "crown": 58,
+        "height": 219,
+        "belt": 0.435,
+        "upper": 0.493
       },
       {
         "offset": 3,
+        "crown": 56,
         "height": 225,
-        "belt": 0.443,
+        "belt": 0.424,
         "upper": 0.484
       },
       {
         "offset": 4,
+        "crown": 58,
         "height": 227,
-        "belt": 0.438,
+        "belt": 0.417,
         "upper": 0.485
       },
       {
         "offset": 5,
-        "height": 224,
-        "belt": 0.441,
-        "upper": 0.482
-      },
-      {
-        "offset": 6,
-        "height": 221,
-        "belt": 0.447,
-        "upper": 0.484
-      },
-      {
-        "offset": 7,
-        "height": 219,
-        "belt": 0.451,
+        "crown": 58,
+        "height": 229,
+        "belt": 0.417,
         "upper": 0.489
       },
       {
-        "offset": 8,
+        "offset": 6,
+        "crown": 57,
+        "height": 220,
+        "belt": 0.432,
+        "upper": 0.505
+      },
+      {
+        "offset": 7,
+        "crown": 56,
         "height": 221,
-        "belt": 0.447,
-        "upper": 0.484
+        "belt": 0.43,
+        "upper": 0.493
+      },
+      {
+        "offset": 8,
+        "crown": 57,
+        "height": 223,
+        "belt": 0.427,
+        "upper": 0.48
       }
     ],
     "idle": {
       "offset": 0,
-      "height": 224,
-      "belt": 0.44,
-      "upper": 0.482
+      "crown": 56,
+      "height": 223,
+      "belt": 0.428,
+      "upper": 0.489
     },
     "guard": {
       "offset": 35,
-      "height": 228,
-      "belt": 0.433,
-      "upper": 0.456
+      "crown": 59,
+      "height": 220,
+      "belt": 0.441,
+      "upper": 0.541
     }
   },
   {
     "d": "e",
-    "sha256": "ddb71785d8830d5272988e538f7fa977bd5f4aa5a79b6dbc629cdc399df1c493",
-    "medianUpper": 0.324,
+    "guardMatches": 2,
+    "sha256": "7de9bec4f99916b65507c8583b1c0f590970c56cd8ef766d763592ad26866460",
+    "medianUpper": 0.327,
     "walk": [
       {
         "offset": 1,
-        "height": 220,
-        "belt": 0.425,
-        "upper": 0.318
+        "crown": 57,
+        "height": 224,
+        "belt": 0.412,
+        "upper": 0.326
       },
       {
         "offset": 2,
-        "height": 221,
-        "belt": 0.426,
-        "upper": 0.321
+        "crown": 56,
+        "height": 226,
+        "belt": 0.409,
+        "upper": 0.323
       },
       {
         "offset": 3,
-        "height": 223,
-        "belt": 0.422,
-        "upper": 0.3
+        "crown": 55,
+        "height": 227,
+        "belt": 0.403,
+        "upper": 0.322
       },
       {
         "offset": 4,
-        "height": 222,
-        "belt": 0.423,
-        "upper": 0.329
+        "crown": 56,
+        "height": 226,
+        "belt": 0.404,
+        "upper": 0.323
       },
       {
         "offset": 5,
-        "height": 222,
-        "belt": 0.426,
-        "upper": 0.351
+        "crown": 57,
+        "height": 223,
+        "belt": 0.412,
+        "upper": 0.327
       },
       {
         "offset": 6,
+        "crown": 55,
         "height": 219,
-        "belt": 0.431,
-        "upper": 0.361
+        "belt": 0.417,
+        "upper": 0.333
       },
       {
         "offset": 7,
-        "height": 219,
-        "belt": 0.427,
-        "upper": 0.311
+        "crown": 54,
+        "height": 217,
+        "belt": 0.421,
+        "upper": 0.336
       },
       {
         "offset": 8,
-        "height": 217,
-        "belt": 0.435,
-        "upper": 0.327
+        "crown": 56,
+        "height": 221,
+        "belt": 0.413,
+        "upper": 0.33
       }
     ],
     "idle": {
       "offset": 0,
-      "height": 228,
-      "belt": 0.411,
-      "upper": 0.325
+      "crown": 57,
+      "height": 227,
+      "belt": 0.403,
+      "upper": 0.322
     },
     "guard": {
       "offset": 35,
-      "height": 225,
-      "belt": 0.417,
-      "upper": 0.404
+      "crown": 62,
+      "height": 221,
+      "belt": 0.405,
+      "upper": 0.475
     }
   },
   {
     "d": "se",
-    "sha256": "53365c8e9dbb3ce87669875ff037edc2cb02a340ebdc6b21c6baf788f064719a",
-    "medianUpper": 0.494,
+    "guardMatches": 2,
+    "sha256": "a6a9d1dc062a77768366f9a936983d4e354190676b6399169e957116b2b13a13",
+    "medianUpper": 0.492,
     "walk": [
       {
         "offset": 1,
-        "height": 222,
-        "belt": 0.401,
-        "upper": 0.491
+        "crown": 64,
+        "height": 223,
+        "belt": 0.394,
+        "upper": 0.493
       },
       {
         "offset": 2,
+        "crown": 64,
         "height": 222,
-        "belt": 0.405,
+        "belt": 0.396,
         "upper": 0.491
       },
       {
         "offset": 3,
+        "crown": 63,
         "height": 220,
-        "belt": 0.407,
-        "upper": 0.5
+        "belt": 0.4,
+        "upper": 0.486
       },
       {
         "offset": 4,
+        "crown": 64,
         "height": 216,
-        "belt": 0.413,
-        "upper": 0.5
+        "belt": 0.406,
+        "upper": 0.495
       },
       {
         "offset": 5,
+        "crown": 64,
         "height": 216,
-        "belt": 0.414,
-        "upper": 0.495
+        "belt": 0.41,
+        "upper": 0.491
       },
       {
         "offset": 6,
-        "height": 216,
-        "belt": 0.42,
-        "upper": 0.495
+        "crown": 63,
+        "height": 217,
+        "belt": 0.406,
+        "upper": 0.488
       },
       {
         "offset": 7,
+        "crown": 62,
         "height": 215,
-        "belt": 0.418,
-        "upper": 0.493
+        "belt": 0.409,
+        "upper": 0.502
       },
       {
         "offset": 8,
-        "height": 217,
+        "crown": 63,
+        "height": 218,
         "belt": 0.405,
-        "upper": 0.493
+        "upper": 0.5
       }
     ],
     "idle": {
       "offset": 0,
+      "crown": 62,
       "height": 226,
       "belt": 0.392,
       "upper": 0.482
     },
     "guard": {
       "offset": 35,
+      "crown": 66,
       "height": 215,
-      "belt": 0.414,
-      "upper": 0.521
+      "belt": 0.41,
+      "upper": 0.54
     }
   },
   {
     "d": "sw",
-    "sha256": "2fec211668309656d047de742e097a5d5e27295d3fed19c7b263a8ed126ed247",
-    "medianUpper": 0.486,
+    "guardMatches": 2,
+    "sha256": "52e9f98b928c60201a54e9aea48218d6a5df6ef34619607e5d17fb1db0551a53",
+    "medianUpper": 0.492,
     "walk": [
       {
         "offset": 1,
-        "height": 215,
-        "belt": 0.42,
-        "upper": 0.488
+        "crown": 64,
+        "height": 216,
+        "belt": 0.41,
+        "upper": 0.491
       },
       {
         "offset": 2,
-        "height": 216,
-        "belt": 0.414,
-        "upper": 0.486
-      },
-      {
-        "offset": 3,
-        "height": 215,
-        "belt": 0.416,
+        "crown": 63,
+        "height": 217,
+        "belt": 0.408,
         "upper": 0.488
       },
       {
+        "offset": 3,
+        "crown": 62,
+        "height": 215,
+        "belt": 0.409,
+        "upper": 0.502
+      },
+      {
         "offset": 4,
+        "crown": 63,
         "height": 218,
-        "belt": 0.411,
-        "upper": 0.482
+        "belt": 0.405,
+        "upper": 0.5
       },
       {
         "offset": 5,
-        "height": 222,
-        "belt": 0.405,
-        "upper": 0.495
+        "crown": 64,
+        "height": 223,
+        "belt": 0.395,
+        "upper": 0.493
       },
       {
         "offset": 6,
+        "crown": 64,
         "height": 222,
-        "belt": 0.405,
-        "upper": 0.486
+        "belt": 0.396,
+        "upper": 0.491
       },
       {
         "offset": 7,
+        "crown": 63,
         "height": 220,
-        "belt": 0.407,
+        "belt": 0.4,
         "upper": 0.486
       },
       {
         "offset": 8,
-        "height": 216,
-        "belt": 0.417,
-        "upper": 0.486
+        "crown": 64,
+        "height": 215,
+        "belt": 0.41,
+        "upper": 0.498
       }
     ],
     "idle": {
       "offset": 0,
+      "crown": 63,
       "height": 219,
-      "belt": 0.406,
+      "belt": 0.399,
       "upper": 0.489
     },
     "guard": {
       "offset": 35,
+      "crown": 66,
       "height": 224,
-      "belt": 0.401,
-      "upper": 0.442
+      "belt": 0.388,
+      "upper": 0.46
     }
   },
   {
     "d": "w",
-    "sha256": "33dc8edb7e1875f38a58aae4fad924dc77c058e9e93ee28de8eab7e2568ebee0",
-    "medianUpper": 0.312,
+    "guardMatches": 2,
+    "sha256": "0f2b0105165171bc7dad7c36e95eb17ae2e825c4c9ab995cadfb50413870fdae",
+    "medianUpper": 0.305,
     "walk": [
       {
         "offset": 1,
-        "height": 222,
-        "belt": 0.419,
-        "upper": 0.365
-      },
-      {
-        "offset": 2,
-        "height": 219,
-        "belt": 0.429,
-        "upper": 0.347
-      },
-      {
-        "offset": 3,
-        "height": 218,
-        "belt": 0.427,
-        "upper": 0.307
-      },
-      {
-        "offset": 4,
-        "height": 216,
-        "belt": 0.435,
-        "upper": 0.31
-      },
-      {
-        "offset": 5,
-        "height": 220,
-        "belt": 0.427,
+        "crown": 57,
+        "height": 223,
+        "belt": 0.409,
         "upper": 0.305
       },
       {
-        "offset": 6,
+        "offset": 2,
+        "crown": 55,
+        "height": 219,
+        "belt": 0.412,
+        "upper": 0.315
+      },
+      {
+        "offset": 3,
+        "crown": 54,
+        "height": 217,
+        "belt": 0.418,
+        "upper": 0.313
+      },
+      {
+        "offset": 4,
+        "crown": 56,
         "height": 221,
-        "belt": 0.427,
+        "belt": 0.412,
         "upper": 0.308
       },
       {
+        "offset": 5,
+        "crown": 57,
+        "height": 224,
+        "belt": 0.41,
+        "upper": 0.304
+      },
+      {
+        "offset": 6,
+        "crown": 56,
+        "height": 226,
+        "belt": 0.406,
+        "upper": 0.305
+      },
+      {
         "offset": 7,
-        "height": 223,
-        "belt": 0.418,
-        "upper": 0.314
+        "crown": 55,
+        "height": 227,
+        "belt": 0.401,
+        "upper": 0.3
       },
       {
         "offset": 8,
-        "height": 222,
-        "belt": 0.428,
-        "upper": 0.333
+        "crown": 56,
+        "height": 226,
+        "belt": 0.399,
+        "upper": 0.301
       }
     ],
     "idle": {
       "offset": 0,
-      "height": 228,
-      "belt": 0.411,
-      "upper": 0.307
+      "crown": 57,
+      "height": 227,
+      "belt": 0.399,
+      "upper": 0.3
     },
     "guard": {
       "offset": 35,
-      "height": 226,
-      "belt": 0.425,
-      "upper": 0.42
+      "crown": 61,
+      "height": 222,
+      "belt": 0.408,
+      "upper": 0.459
     }
   },
   {
     "d": "nw",
-    "sha256": "1330197625a256580e9d196ead0ea9b42ca7d578e738201e9bbf723dc07f21c6",
-    "medianUpper": 0.476,
+    "guardMatches": 2,
+    "sha256": "4f9c16cc028a12312d56f4f8ee5a00b777e8aa3caf6ab9ca9912a16404251f72",
+    "medianUpper": 0.478,
     "walk": [
       {
         "offset": 1,
-        "height": 223,
-        "belt": 0.441,
-        "upper": 0.471
+        "crown": 58,
+        "height": 229,
+        "belt": 0.417,
+        "upper": 0.476
       },
       {
         "offset": 2,
-        "height": 221,
-        "belt": 0.447,
-        "upper": 0.48
+        "crown": 57,
+        "height": 220,
+        "belt": 0.432,
+        "upper": 0.491
       },
       {
         "offset": 3,
-        "height": 219,
-        "belt": 0.451,
-        "upper": 0.47
+        "crown": 56,
+        "height": 221,
+        "belt": 0.43,
+        "upper": 0.484
       },
       {
         "offset": 4,
-        "height": 221,
-        "belt": 0.446,
-        "upper": 0.475
+        "crown": 57,
+        "height": 223,
+        "belt": 0.427,
+        "upper": 0.471
       },
       {
         "offset": 5,
-        "height": 218,
-        "belt": 0.451,
-        "upper": 0.477
+        "crown": 58,
+        "height": 224,
+        "belt": 0.426,
+        "upper": 0.469
       },
       {
         "offset": 6,
-        "height": 220,
-        "belt": 0.455,
-        "upper": 0.477
+        "crown": 58,
+        "height": 219,
+        "belt": 0.432,
+        "upper": 0.479
       },
       {
         "offset": 7,
-        "height": 224,
-        "belt": 0.441,
-        "upper": 0.473
+        "crown": 56,
+        "height": 225,
+        "belt": 0.424,
+        "upper": 0.476
       },
       {
         "offset": 8,
+        "crown": 58,
         "height": 227,
-        "belt": 0.44,
-        "upper": 0.476
+        "belt": 0.418,
+        "upper": 0.48
       }
     ],
     "idle": {
       "offset": 0,
-      "height": 231,
-      "belt": 0.426,
-      "upper": 0.476
+      "crown": 56,
+      "height": 223,
+      "belt": 0.428,
+      "upper": 0.48
     },
     "guard": {
       "offset": 35,
+      "crown": 59,
       "height": 220,
-      "belt": 0.449,
-      "upper": 0.509
+      "belt": 0.441,
+      "upper": 0.536
     }
   }
 ]

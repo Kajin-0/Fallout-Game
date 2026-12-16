@@ -137,9 +137,6 @@ background:linear-gradient(150deg,#31250d24,#1f150d96),var(--skin) 33% 100%/auto
 .meters em{font:normal clamp(19px,min(2.42vw,calc(var(--hud)*.27)),52px)/1.25 Panel;min-width:.68em;padding:0 .05em;text-align:center;background:linear-gradient(#010300,#273928 44%,#172218 47%,#000 51%,#202b21 55%,#121a11 69%,#070705);text-shadow:0 1px 1px #000,0 0 5px #47f95354;border-left:1px solid #070805}
 #ac{color:#f6e3a8}
 .pilot{background:linear-gradient(#1e1a104a,#0b09065c),var(--skin) 80% 50%/auto 300%}
-#suit{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:9%;background:none;padding:0;height:100%;text-shadow:0 1px 1px #160d06,0 2px #1b150d;letter-spacing:.07em;font-size:.86em}
-.scope{width:min(6.3vw,calc(var(--hud)*.51));aspect-ratio:1;border-radius:50%;overflow:hidden;border:3px solid #1a140b;box-shadow:0 1px 1px 3px #95846e,0 -2px 1px 2px #d2c3a2,0 0 0 6px #211a13,0 4px 2px 5px #0009;background:radial-gradient(#313629,#090b07)}
-#face{width:100%;height:100%;object-fit:cover}
 /* Worn plates on the conversation and inventory windows. */
 dialog.metal{background:linear-gradient(135deg,#221e19a8,#120f0caa),var(--skin) 0 0/auto 300%;box-shadow:inset 0 0 0 2px #978269,inset 0 0 0 6px #1b1813aa,inset 0 0 26px #000c,0 10px 46px #000b}
 dialog.metal .choices button.gold{background:linear-gradient(145deg,#ffdc96ba,#d8982f8c),var(--skin) 28% 100%/auto 300%;color:#180e04}
@@ -196,8 +193,6 @@ dialog.metal .choices button.gold{background:linear-gradient(145deg,#ffdc96ba,#d
 .push b,.switches b{width:13px}
 .switches{grid-column:4;grid-row:2;padding:3px 0}
 .pilot{grid-column:1;grid-row:2}
-.scope{width:11vw}
-#suit{gap:12%}
 .meters{grid-column:3;grid-row:2;gap:14%}
 .meters label{font-size:14px}
 .meters em{font-size:5vw}

@@ -40,3 +40,19 @@ test('reference walking shoulder widths and waist heights hold across all six he
   assert.ok(Math.abs(metrics[2].idle.belt-.396)<.01);
   assert.ok(Math.abs(metrics[2].idle.upper-.487)<.01);
 });
+
+test('all six baked punches return to their held guard and the crown stays steady during a stride',()=>{
+  for(const view of metrics){
+    assert.equal(view.guardMatches,2,view.d);
+    const crown=view.walk.map(cell=>cell.crown);
+    assert.ok(Math.max(...crown)-Math.min(...crown)<=5,view.d+' unexpected head bob');
+  }
+  const masters=require('../rig/masters/prompts.json');
+  assert.deepEqual(masters.map(m=>m.key),['e','w','rear']);
+  for(const m of masters){
+    assert.ok(m.prompt.length>100);
+    const source=read('rig/masters/'+m.key+'.png');
+    assert.equal(source.readUInt32BE(16),1024);
+    assert.equal(source.readUInt32BE(20),1536);
+  }
+});

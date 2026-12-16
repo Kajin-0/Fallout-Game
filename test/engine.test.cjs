@@ -133,14 +133,30 @@ test('offline textures resolve to short CSS values with byte-exact image data', 
   };
   vm.runInNewContext(script, context);
   const keys = new Set([...html.matchAll(/var\((--bundled-image-\d+)\)/g)].map(m => m[1]));
-  assert.equal(keys.size, 4);
-  const expected = new Set(['gear', 'metal', 'supplies', 'tail'].map(name =>
-    sha(fs.readFileSync(path.join(dist, 'art', name + '.png')))));
+  const expected = new Map(['gear.png','metal.png','supplies.png','tail.png','armor.webp','skill-art.webp'].map(name =>
+    [sha(fs.readFileSync(path.join(dist, 'art', name))), 'image/'+path.extname(name).slice(1)]));
+  assert.equal(keys.size, expected.size);
   return Promise.all([...keys].map(async key => {
     const value = properties.get(key);
     assert.ok(value.length < 120);
     const texture = assets.get(value.match(/^url\("([^"]+)"\)$/)[1]);
-    assert.equal(texture.type, 'image/png');
-    assert.ok(expected.delete(sha(Buffer.from(await texture.arrayBuffer()))));
+    const hash = sha(Buffer.from(await texture.arrayBuffer()));
+    assert.equal(texture.type, expected.get(hash));
+    assert.ok(expected.delete(hash));
   }));
+});
+
+test('the HUD contains a text-only character button, with portrait and training in separate windows',()=>{
+  const html=read('index.html');
+  const button=html.match(/<button id="suit"[^>]*>([\s\S]*?)<\/button>/)[1];
+  assert.equal(button.trim(),'<span>CHAR</span>');
+  assert.doesNotMatch(html+read('field.js')+read('hud.js'),/paintFace|id="face"/);
+  assert.ok(html.indexOf('src="stats.js"') < html.indexOf('src="record.js"'));
+  const art=fs.readFileSync(path.join(dist,'art','skill-art.webp'));
+  assert.equal(art.toString('ascii',12,16),'VP8L');
+  const dimensions=art.readUInt32LE(21);
+  assert.equal(1+(dimensions&16383),6*256);
+  assert.equal(1+((dimensions>>>14)&16383),6*256);
+  const prompts=require('../references/cards/prompts.json');
+  assert.deepEqual(prompts.map(m=>m.key),['field','trade','special']);
 });

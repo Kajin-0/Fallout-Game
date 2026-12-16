@@ -12,12 +12,17 @@ const study=[],sample=[0,1,4,7,35];
 async function examine(d){
  const file=path.join(__dirname,'../dist/art/courier-'+d+'.webp');
  const decoded=await read(file);
- const cells=[];
+ const cells=[],guardEnds=[];
  for(let offset=0;offset<38;offset++){
    const data=Buffer.alloc(448*336*4);
    for(let j=0;j<336;j++){
      const i=4*((336*Math.floor(offset/8)+j)*decoded.w+448*(offset%8));
      decoded.data.copy(data,j*448*4,i,i+448*4);
+   }
+   if(offset===9||offset===18||offset===35){
+     const alpha=Buffer.alloc(448*336);
+     for(let i=0;i<alpha.length;i++)alpha[i]=data[i*4+3];
+     guardEnds.push(alpha);
    }
    const im={w:448,h:336,data};
    const [box,...rest]=regions(im,150);
@@ -26,7 +31,7 @@ async function examine(d){
    if(offset<=8||offset===35){
      const tile=extract(im,box),features=measure(tile);
      const belt=round(features.belt.y/tile.h),upper=round(features.shoulder.w/tile.h);
-     cells.push({offset,height:tile.h,belt,upper});
+     cells.push({offset,crown:box.t,height:tile.h,belt,upper});
      if(d==='se'&&sample.includes(offset)){
        const input=await sharp(data,{raw:{width:448,height:336,channels:4}})
         .extract({left:137,top:48,width:174,height:252}).png().toBuffer();
@@ -35,7 +40,9 @@ async function examine(d){
    }
  }
  const walk=cells.slice(1,9);
- const q={d,sha256:hash(file),medianUpper:round(median(walk.map(c=>c.upper))),walk,
+ const guardMatches=guardEnds.slice(0,2).filter(mask=>mask.equals(guardEnds[2])).length;
+ assert.equal(guardMatches,2,d+' guard must match both ends of the punch');
+ const q={d,guardMatches,sha256:hash(file),medianUpper:round(median(walk.map(c=>c.upper))),walk,
   idle:cells[0],guard:cells[9]};
  console.log(d,q.medianUpper,Math.min(...walk.map(c=>c.belt)),Math.max(...walk.map(c=>c.belt)));
  return q;

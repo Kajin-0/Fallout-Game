@@ -43,6 +43,7 @@ class Soundscape {
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     }
     this.last = {};
+    this.otherFoot = false;
     this.motif = 1;
     this.gustAt = 0;
   }
@@ -169,7 +170,7 @@ class Soundscape {
       const layers = Soundscape.cues[id];
       const end = Math.max(...layers.map(([at, len]) => frames(at) + frames(len)));
       const clip = this.ctx.createBuffer(1, end, rate), out = clip.getChannelData(0);
-      let seed = 0x52a7bf;
+      let seed = id === 'stepAlt' ? 0xa3bbd35 : 0x52a7bf;
       for (const [at, len, from, to, level, rise, width] of layers) {
         const offset = frames(at), n = frames(len), attack = frames(rise);
         const decay = Math.exp(-6.9 / (n - attack)), slide = Math.exp(-10 / n);
@@ -177,7 +178,7 @@ class Soundscape {
         for (let i = 0; i < n; i++) {
           envelope = i <= attack ? i / attack : envelope * decay;
           let sample;
-          if (width) {
+          if (typeof width === 'number') {
             // Swept band of noise for air, grit and shell textures.
             seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
             const f = 2 * Math.sin(Math.PI * (from + (to-from)*i/n) / rate);
@@ -185,9 +186,9 @@ class Soundscape {
             band += f * (seed / 2147483648 - low - width * band);
             sample = band * Math.sqrt(width / f);
           } else {
-            // Rapid pitch drop adds weight to the initial transient.
+            // Motor whine glides evenly. Impacts fall rapidly in pitch.
             phase += 2 * Math.PI * hz / rate;
-            hz = to + (hz - to) * slide;
+            hz = width === 'motor' ? hz + (to-from)/n : to + (hz - to) * slide;
             sample = Math.sin(phase);
           }
           out[offset+i] += sample * level * envelope * Math.min(1, (n-1-i)/32);
@@ -204,8 +205,44 @@ class Soundscape {
     source.start();
   }
   // Layers: offset ms, duration ms, start Hz, end Hz, level, attack ms,
-  // optional noise bandwidth (otherwise a pitched resonance).
+  // optional noise bandwidth or 'motor' (otherwise a pitched resonance).
+  static _boot(side) {
+    // Heel, toe, loose buckle, then the servo takes the weight off the tread.
+    const toe = side ? 36 : 29, buckle = side ? 61 : 74;
+    return [
+      [0,66,3060,1740,.087,.6,.72], [1,206,493,134,.162,4,.51],
+      [2,223,side?140:166,59,.172,3], [8,205,771,762,.043,.8],
+      [7,194,1342,1330,.031,.8], [9,101,2353,2344,.019,.6],
+      [toe,137,312,118,.104,2], [toe+4,155,2090,684,.094,9,.94],
+      [buckle,46,2660,1720,.071,.6,.61], [buckle+2,132,1124,1114,.029,.5],
+      [83,145,side?616:563,side?550:640,.016,57,'motor'],
+      [81,139,side?1280:1132,side?1100:1270,.048,59,.094],
+      [110,117,2770,1900,.039,31,.78]
+    ];
+  }
   static cues = {
+    step: Soundscape._boot(false),
+    stepAlt: Soundscape._boot(true),
+    // A sprung metal switch. Detent, travel, release, settling spring.
+    ui: [
+      [0,26,3320,1570,.19,.4,.72], [1,79,668,265,.112,.9],
+      [4,47,958,426,.115,1,.76], [1,77,1464,1452,.033,.4],
+      [5,96,502,420,.045,.8], [57,36,2520,1640,.139,.5,.82],
+      [58,66,1162,986,.056,.6], [66,37,2120,1010,.057,.7,.71]
+    ],
+    tick: [[0,28,2890,1400,.088,.4,.8], [1,52,1152,796,.039,.8]],
+    // Pulling a stack out of canvas, then seating it in a metal well.
+    lift: [
+      [0,48,1890,2480,.072,.7,.56], [1,70,463,658,.041,1],
+      [8,151,502,2200,.108,56,.68], [59,91,1090,3020,.062,25,.92],
+      [78,67,1780,1300,.049,.7,.59]
+    ],
+    drop: [
+      [0,46,2830,1220,.15,.4,.84], [1,119,551,226,.127,2,.73],
+      [3,167,274,105,.156,2], [6,96,946,891,.034,.5],
+      [46,54,2180,622,.104,1,.66], [47,74,442,321,.058,1],
+      [71,99,1575,468,.052,12,.89]
+    ],
     // Heavy panel latch and a much lighter ratchet at turn handoff.
     engage: [
       [0,88,2180,860,.22,1,.86], [1,116,467,320,.09,1],
@@ -217,15 +254,21 @@ class Soundscape {
       [0,44,3060,1870,.095,.4,.78], [1,73,802,691,.062,.7],
       [40,76,1510,645,.125,.5,.71], [41,105,327,175,.101,1]
     ],
+    ready: [
+      [0,46,1760,968,.114,.5,.72], [1,85,410,238,.083,1],
+      [32,44,2760,1440,.08,.5,.74], [58,74,3090,1520,.102,.5,.81],
+      [60,188,752,737,.065,2], [61,117,1490,1481,.024,2]
+    ],
     // Wind-ups only. Resolve contact separately at 145 / 210 / 125 / 165 ms.
     punch: [
       [0,69,1980,925,.091,2,.74], [7,81,522,279,.064,2],
-      [12,157,325,1250,.205,83,.67], [49,116,1070,3050,.103,58,.92]
+      [12,157,325,1250,.205,83,.67], [49,116,1070,3050,.103,58,.92],
+      [9,104,415,823,.035,40,'motor']
     ],
     kick: [
       [0,131,275,86,.15,4], [0,113,715,278,.157,8,.93],
       [31,203,146,635,.262,115,.77], [70,160,595,1680,.179,96,.87],
-      [117,112,1870,2960,.078,50,.7]
+      [117,112,1870,2960,.078,50,.7], [17,157,320,791,.053,68,'motor']
     ],
     claw: [
       [0,39,2860,1760,.116,.5,.72], [17,36,1940,980,.143,.5,.79],
@@ -233,13 +276,23 @@ class Soundscape {
     ],
     sting: [
       [0,72,449,896,.114,6,.29], [29,115,895,2940,.129,54,.19],
-      [55,127,1264,3740,.146,76,.63], [91,92,2230,3510,.072,40,.85]
+      [55,127,1264,3740,.146,76,.63], [91,92,2230,3510,.072,40,.85],
+      [3,28,1420,990,.099,.5,.35], [24,22,1680,1170,.081,.5,.26]
     ],
     // Split the initial crack, body resonance and scatter in time.
     impact: [
       [0,54,2940,1310,.236,.5,.89], [2,113,1170,311,.31,1,.83],
       [4,223,187,67,.391,2], [11,157,348,122,.142,3,.4],
-      [34,64,1930,973,.115,1,.89], [61,97,897,360,.08,2,.72]
+      [34,64,1930,973,.115,1,.89], [61,97,897,360,.08,2,.72],
+      [6,135,811,791,.046,1], [92,121,1790,805,.099,11,.15],
+      [133,142,1217,522,.084,12,.19]
+    ],
+    kickImpact: [
+      [0,63,2850,980,.262,.5,.77], [2,126,809,217,.351,1,.87],
+      [3,269,184,52,.422,2], [11,122,519,172,.149,2,.45],
+      [16,146,338,133,.101,2], [42,72,2106,708,.149,2,.81],
+      [80,59,1710,842,.09,.8,.66], [96,145,1380,721,.105,9,.17],
+      [8,189,569,551,.048,.8], [146,143,901,448,.085,13,.18]
     ],
     critical: [
       [0,73,3630,1410,.32,.4,.81], [1,122,1010,424,.36,.8,.86],
@@ -282,14 +335,20 @@ class Soundscape {
       [289,83,1920,790,.135,1,.86], [291,166,532,392,.071,1]
     ]
   };
-  play(id) {
+  play(id, action) {
     if (!this.enabled || !this.ctx || document.hidden) return;
     const now = this.ctx.currentTime;
     if (now - this.last[id] < (id === 'step' ? .14 : id === 'tick' ? .055 : .075)) return;
     this.last[id] = now;
+    // Apply debounce before alternating sides. A suppressed step never
+    // advances the cadence, and every combat result still plays just once.
+    if (id === 'step') {
+      if (this.otherFoot) id = 'stepAlt';
+      this.otherFoot = !this.otherFoot;
+    } else if (id === 'impact' && action === 'kick') id = 'kickImpact';
     if (Object.hasOwn(Soundscape.cues, id)) {
       // Slight variation for repeat actions. Keep panel sounds and cadences in tune.
-      const fixed = ['turn', 'engage', 'victory', 'defeat'].includes(id);
+      const fixed = ['ui', 'tick', 'turn', 'ready', 'engage', 'victory', 'defeat'].includes(id);
       this._oneShot(id, fixed ? 1 : .96 + .08 * Math.random());
       return;
     }
@@ -301,17 +360,6 @@ class Soundscape {
       v(622*k, .028*a, .235, t+.012, 606*k);
     };
     switch (id) {
-      case 'step':
-        v(1140*k, .086, .145, 0, 480, 1.1, .021);
-        clunk(.034, .82);
-        v(3450, .066, .235, .066, 1380, .93, .021);
-        v(790*k, .013, .113, .116, 721*k);
-        break;
-      case 'ui':
-      case 'tick':
-        v(1260*k, id === 'ui' ? .028 : .011, .056, 0, 740, 'triangle');
-        v(3100, .033, .05, 0, 2000, .8);
-        break;
       case 'talk':
         v(2130, .124, .275, 0, 1260, 1.1);
         v(695, .034, .16, .027, 696, 'triangle');
@@ -347,9 +395,10 @@ class Soundscape {
         clunk(1.34, 1.12);
         break;
       case 'pickup':
+        this._oneShot('drop', .98);
         [587.33, 880].forEach((n,i) => {
-          v(n, .044, .92, i*.101, n*.999);
-          v(n*2.03, .008, .32, i*.101);
+          v(n, .035, .83, .042+i*.101, n*.999);
+          v(n*2.03, .006, .32, .042+i*.101);
         });
         break;
       case 'end':
