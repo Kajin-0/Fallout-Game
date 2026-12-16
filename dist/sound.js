@@ -169,11 +169,12 @@ class Soundscape {
       const rate = 22050, frames = ms => Math.round(ms * rate / 1000);
       const layers = Soundscape.cues[id];
       const end = Math.max(...layers.map(([at, len]) => frames(at) + frames(len)));
-      const clip = this.ctx.createBuffer(1, end, rate), out = clip.getChannelData(0);
+      const out = new Float32Array(end);
       let seed = id === 'stepAlt' ? 0xa3bbd35 : 0x52a7bf;
       for (const [at, len, from, to, level, rise, width] of layers) {
         const offset = frames(at), n = frames(len), attack = frames(rise);
-        const decay = Math.exp(-6.9 / (n - attack)), slide = Math.exp(-10 / n);
+        const ring = width === 'plate';
+        const decay = Math.exp((ring ? -3.65 : -6.9) / (n - attack)), slide = Math.exp(-10 / n);
         let phase = 0, low = 0, band = 0, envelope = 0, hz = from;
         for (let i = 0; i < n; i++) {
           envelope = i <= attack ? i / attack : envelope * decay;
@@ -188,14 +189,22 @@ class Soundscape {
           } else {
             // Motor whine glides evenly. Impacts fall rapidly in pitch.
             phase += 2 * Math.PI * hz / rate;
-            hz = width === 'motor' ? hz + (to-from)/n : to + (hz - to) * slide;
+            hz = width === 'motor' || ring ? hz + (to-from)/n : to + (hz - to) * slide;
             sample = Math.sin(phase);
           }
-          out[offset+i] += sample * level * envelope * Math.min(1, (n-1-i)/32);
+          out[offset+i] += sample * level * envelope * Math.min(1, (n-1-i)/(ring ? 128 : 32));
         }
       }
-      // Round off coincident peaks and leave room for the music and footsteps.
-      for (let i = 0; i < out.length; i++) out[i] = .68 * Math.tanh(1.45 * out[i]);
+      // Keep the leading timing intact. Where the whole tail falls below
+      // -60 dBFS, keep another 64 samples and ease it down to zero.
+      let last = end - 1;
+      while (last > 0 && Math.abs(out[last]) < .001) last--;
+      const count = Math.min(end, last + 65);
+      const clip = this.ctx.createBuffer(1, count, rate), pcm = clip.getChannelData(0);
+      for (let i = 0; i < count-1; i++) {
+        const fade = count === end || i <= last ? 1 : (count-1-i)/64;
+        pcm[i] = .68 * Math.tanh(1.45 * out[i]) * fade;
+      }
       this.samples.set(id, clip);
     }
     const source = this.ctx.createBufferSource();
@@ -205,16 +214,20 @@ class Soundscape {
     source.start();
   }
   // Layers: offset ms, duration ms, start Hz, end Hz, level, attack ms,
-  // optional noise bandwidth or 'motor' (otherwise a pitched resonance).
+  // optional noise bandwidth, 'motor' glide or slowly decaying 'plate' mode.
   static _boot(side) {
     // Heel, toe, loose buckle, then the servo takes the weight off the tread.
-    const toe = side ? 36 : 29, buckle = side ? 61 : 74;
+    const toe = side ? 39 : 27, buckle = side ? 59 : 78;
     return [
-      [0,66,3060,1740,.087,.6,.72], [1,206,493,134,.162,4,.51],
-      [2,223,side?140:166,59,.172,3], [8,205,771,762,.043,.8],
-      [7,194,1342,1330,.031,.8], [9,101,2353,2344,.019,.6],
-      [toe,137,312,118,.104,2], [toe+4,155,2090,684,.094,9,.94],
-      [buckle,46,2660,1720,.071,.6,.61], [buckle+2,132,1124,1114,.029,.5],
+      [0,49,2960,1530,.12,.6,.69], [1,206,535,128,.168,4,.51],
+      [2,223,side?138:165,side?58:62,.238,3],
+      [5,154,side?292:322,158,.072,4], [8,211,771,762,.062,.8,'plate'],
+      [7,194,1342,1330,.039,.8,'plate'], [9,101,2353,2344,.023,.6,'plate'],
+      [toe+5,143,side?466:459,454,.049,3,'plate'],
+      [toe,152,316,112,.141,2], [toe+4,155,2090,684,.098,9,.94],
+      [toe+9,139,side?414:373,169,.097,3,.39],
+      [buckle,46,2660,1720,.089,.6,.61], [buckle+2,132,1124,1114,.031,.5],
+      [buckle+19,51,side?2020:1710,762,.065,1,.45],
       [83,145,side?616:563,side?550:640,.016,57,'motor'],
       [81,139,side?1280:1132,side?1100:1270,.048,59,.094],
       [110,117,2770,1900,.039,31,.78]
@@ -262,37 +275,45 @@ class Soundscape {
     // Wind-ups only. Resolve contact separately at 145 / 210 / 125 / 165 ms.
     punch: [
       [0,69,1980,925,.091,2,.74], [7,81,522,279,.064,2],
-      [12,157,325,1250,.205,83,.67], [49,116,1070,3050,.103,58,.92],
-      [9,104,415,823,.035,40,'motor']
+      [3,76,998,967,.05,.9,'plate'], [24,128,241,726,.139,55,.43],
+      [12,157,325,1250,.232,83,.67], [49,116,1070,3050,.111,58,.92],
+      [9,104,415,823,.036,40,'motor']
     ],
     kick: [
       [0,131,275,86,.15,4], [0,113,715,278,.157,8,.93],
-      [31,203,146,635,.262,115,.77], [70,160,595,1680,.179,96,.87],
+      [5,87,2160,970,.082,4,.62], [25,143,771,754,.053,2,'plate'],
+      [31,203,146,635,.273,115,.77], [70,160,595,1680,.179,96,.87],
+      [45,179,117,437,.111,88,.39],
       [117,112,1870,2960,.078,50,.7], [17,157,320,791,.053,68,'motor']
     ],
     claw: [
       [0,39,2860,1760,.116,.5,.72], [17,36,1940,980,.143,.5,.79],
-      [24,116,984,3670,.175,57,.36], [43,88,535,1890,.137,48,.78]
+      [22,59,843,379,.093,.8], [31,52,2170,903,.126,.5,.49],
+      [24,116,984,3670,.184,57,.36], [43,88,535,1890,.151,48,.78],
+      [47,82,309,860,.106,30,.55]
     ],
     sting: [
       [0,72,449,896,.114,6,.29], [29,115,895,2940,.129,54,.19],
-      [55,127,1264,3740,.146,76,.63], [91,92,2230,3510,.072,40,.85],
-      [3,28,1420,990,.099,.5,.35], [24,22,1680,1170,.081,.5,.26]
+      [55,127,1264,3740,.158,76,.63], [91,92,2230,3510,.082,40,.85],
+      [3,28,1420,990,.099,.5,.35], [24,22,1680,1170,.081,.5,.26],
+      [42,46,1860,1075,.087,1,.31], [57,102,372,1370,.137,45,.21]
     ],
     // Split the initial crack, body resonance and scatter in time.
     impact: [
       [0,54,2940,1310,.236,.5,.89], [2,113,1170,311,.31,1,.83],
-      [4,223,187,67,.391,2], [11,157,348,122,.142,3,.4],
+      [4,223,187,67,.402,2], [11,157,348,122,.156,3,.4],
+      [5,134,432,178,.119,2], [28,150,310,121,.109,2,.51],
       [34,64,1930,973,.115,1,.89], [61,97,897,360,.08,2,.72],
-      [6,135,811,791,.046,1], [92,121,1790,805,.099,11,.15],
+      [6,135,811,791,.056,1,'plate'], [92,121,1790,805,.099,11,.15],
       [133,142,1217,522,.084,12,.19]
     ],
     kickImpact: [
       [0,63,2850,980,.262,.5,.77], [2,126,809,217,.351,1,.87],
-      [3,269,184,52,.422,2], [11,122,519,172,.149,2,.45],
+      [3,269,184,52,.447,2], [11,122,519,172,.149,2,.45],
+      [4,172,316,143,.121,2], [31,174,254,84,.094,3,.41],
       [16,146,338,133,.101,2], [42,72,2106,708,.149,2,.81],
       [80,59,1710,842,.09,.8,.66], [96,145,1380,721,.105,9,.17],
-      [8,189,569,551,.048,.8], [146,143,901,448,.085,13,.18]
+      [8,189,569,551,.063,.8,'plate'], [146,143,901,448,.085,13,.18]
     ],
     critical: [
       [0,73,3630,1410,.32,.4,.81], [1,122,1010,424,.36,.8,.86],
@@ -302,8 +323,35 @@ class Soundscape {
       [126,101,1390,567,.09,2,.61]
     ],
     miss: [
-      [0,154,1360,332,.153,12,.62], [2,136,3260,567,.071,9,.87],
-      [8,201,385,105,.165,15,.58]
+      [0,154,1360,332,.162,12,.62], [2,136,3260,567,.077,9,.87],
+      [8,201,385,105,.174,15,.58], [22,153,864,285,.043,47,'motor'],
+      [70,107,2490,870,.088,8,.86]
+    ],
+    // Three mutually exclusive responses to an incoming strike. A dodge
+    // passes through air, a brace skims the casing, recoil shifts the boot.
+    dodge: [
+      [0,128,2350,658,.143,12,.75], [3,138,708,195,.142,18,.38],
+      [12,139,474,807,.039,42,'motor'], [66,114,2860,1164,.104,19,.82],
+      [78,147,1290,338,.124,23,.79], [101,137,373,108,.128,8,.47],
+      [114,117,852,790,.036,2], [135,76,1710,800,.068,1,.57]
+    ],
+    brace: [
+      [0,63,3400,1450,.213,.6,.86], [1,91,927,390,.169,1,.79],
+      [1,254,804,798,.116,.5,'plate'], [2,211,1347,1330,.095,.6,'plate'],
+      [3,115,2396,2382,.056,.4,'plate'], [5,97,302,145,.117,2],
+      [8,142,2380,2371,.038,.6,'plate'],
+      [14,154,2885,957,.163,18,.38], [28,115,1718,751,.111,15,.59],
+      [61,68,2037,1332,.104,1,.61], [62,132,1127,1093,.052,.7]
+    ],
+    recoil: [
+      [0,61,3550,1390,.228,.5,.81], [1,129,903,278,.246,1,.78],
+      [2,263,219,69,.371,2], [3,317,800,771,.091,.6,'plate'],
+      [4,194,1330,1319,.053,.5,'plate'], [4,123,2374,2365,.04,.6],
+      [19,244,364,345,.076,1,'plate'],
+      [6,159,442,148,.129,2], [41,131,1498,495,.196,1,.89],
+      [44,185,368,96,.166,3], [71,172,960,512,.038,21,'motor'],
+      [112,169,461,135,.116,4,.71], [115,196,149,58,.141,4],
+      [134,89,2150,953,.112,6,.8]
     ],
     armorHit: [
       [0,64,3600,1690,.22,.5,.83], [1,135,909,369,.25,1,.95],
@@ -343,13 +391,21 @@ class Soundscape {
     // Apply debounce before alternating sides. A suppressed step never
     // advances the cadence, and every combat result still plays just once.
     if (id === 'step') {
-      if (this.otherFoot) id = 'stepAlt';
-      this.otherFoot = !this.otherFoot;
+      const right = action === 'R' || (action !== 'L' && this.otherFoot);
+      if (right) id = 'stepAlt';
+      this.otherFoot = !right;
     } else if (id === 'impact' && action === 'kick') id = 'kickImpact';
     if (Object.hasOwn(Soundscape.cues, id)) {
       // Slight variation for repeat actions. Keep panel sounds and cadences in tune.
       const fixed = ['ui', 'tick', 'turn', 'ready', 'engage', 'victory', 'defeat'].includes(id);
-      this._oneShot(id, fixed ? 1 : .96 + .08 * Math.random());
+      // Longer sweeps sit lower. The sharper sting shifts the same reaction
+      // slightly higher than a claw hit without layering a second contact.
+      let offset = 0;
+      if (action === 'kick' && (id === 'miss' || id === 'critical')) offset = -.085;
+      if (id === 'dodge' || id === 'brace' || id === 'recoil') {
+        offset = action === 'sting' ? .047 : action === 'claw' ? -.047 : 0;
+      }
+      this._oneShot(id, fixed ? 1 : .96 + .08 * Math.random() + offset);
       return;
     }
     const v = this._voice.bind(this), k = .92 + Math.random() * .16;

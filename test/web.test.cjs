@@ -33,7 +33,7 @@ async function requests(js,background,{unavailable=()=>false}={}){
       querySelector:id=>id==='#plate'?plate:id==='#loading'?loading:element()},
     Image:class{
       // A 4×3 grid of opaque 2×2 cells exercises the scorpion splitter.
-      width=8;height=6;naturalWidth=3584;naturalHeight=1680;
+      width=8;height=6;naturalWidth=2560;naturalHeight=2176;
       set src(url){urls.push(url);unavailable(url)?this.onerror():this.onload()}
     },
     Path2D:class{},ResizeObserver:class{observe(){}},matchMedia:()=>({matches:false}),
@@ -48,7 +48,7 @@ async function requests(js,background,{unavailable=()=>false}={}){
   return {urls,music:window.LAST_DRAW_MUSIC,beforeWarm,warnings,errors,message:status.textContent};
 }
 
-test('hosted game publishes a single matching release under both entry URLs',async t=>{
+test('hosted game publishes a single matching release and retains the previous Play bookmark',async t=>{
   const out=fs.mkdtempSync(path.join(os.tmpdir(),'last-draw-web-'));
   t.after(()=>fs.rmSync(out,{recursive:true,force:true}));
   const {key,entry,scripts,styles}=web(out);
@@ -61,6 +61,7 @@ test('hosted game publishes a single matching release under both entry URLs',asy
   assert.match(key,/^station-[a-f0-9]{16}$/);
   assert.equal(entry,'play-'+version.replaceAll('.','')+'.html');
   assert.equal(read(entry),html);
+  assert.equal(read('play-071.html'),html);
   assert.equal(scripts,refs(source,script).length);
   assert.equal(styles,refs(source,style).length);
   assert.deepEqual(refs(html,script),[key+'/yard.js']);

@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..'),rig=path.join(root,'rig');
 function bundleReview(){
-  const images=new Set(['raw-idle.png',...['ne','e','se','sw','w','nw'].map(h=>'../dist/art/courier-'+h+'.webp')]);
+  const images=new Set(['raw-idle.png',...['ne','e','se','sw','w','nw'].map(h=>'v7/courier-'+h+'.webp')]);
   const page=fs.readFileSync(path.join(rig,'pose-review.html'),'utf8').replace(/<img\b[^>]*>/gi,tag=>tag.replace(/\bsrc=(["'])([^"']+)\1/i,(_,quote,source)=>{
     if(!images.delete(source))throw Error('Unexpected inspection image '+source);
     const mime=source.endsWith('.png')?'png':'webp';

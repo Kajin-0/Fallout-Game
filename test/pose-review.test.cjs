@@ -4,10 +4,11 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {bundleReview}=require('../tools/pose-review.cjs');
-test('portable pose review carries the seven original images, byte for byte',()=>{
+test('portable v7 pose review carries the seven original images, byte for byte',()=>{
   const html=bundleReview();
+  assert.match(html,/<header>[\s\S]*?v7 archive[\s\S]*?<\/header>/i);
   assert.doesNotMatch(html,/<(?:link|script)\b[^>]*\b(?:src|href)=/i);
-  const files=new Map([['raw','raw-idle.png'],...['ne','e','se','sw','w','nw'].map(h=>[h,'../dist/art/courier-'+h+'.webp'])]);
+  const files=new Map([['raw','raw-idle.png'],...['ne','e','se','sw','w','nw'].map(h=>[h,'v7/courier-'+h+'.webp'])]);
   for(const [,id,encoded] of html.matchAll(/<img id="(\w+)" src="data:image\/\w+;base64,([^"]+)"/gi)){
     const file=files.get(id);
     assert.ok(file);

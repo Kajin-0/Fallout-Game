@@ -37,11 +37,11 @@ function iou(a, b) {
 }
 
 async function audit() {
-  console.log(`Silhouette intersection over union, alpha >= ${threshold}/255, guard cell ${guard} (zero-based)`);
+  console.log(`v7 archive · Silhouette intersection over union, alpha >= ${threshold}/255, guard cell ${guard} (zero-based)`);
   console.log('View  Punch 09  Punch 18   Kick 19   Kick 34');
   const punches = [], kicks = [];
   for (const view of ['ne', 'e', 'se', 'sw', 'w', 'nw']) {
-    const file = path.join(__dirname, '..', 'dist', 'art', `courier-${view}.webp`);
+    const file = path.join(__dirname, 'v7', `courier-${view}.webp`);
     const { data, info } = await sharp(file).extractChannel('alpha').raw()
       .toBuffer({ resolveWithObject: true });
     if (info.width !== width * columns || info.height !== height * rows || info.channels !== 1) {

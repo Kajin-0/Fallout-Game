@@ -65,9 +65,9 @@ dialog.targeting{
 }
 .aim-scan canvas,.aim-scan svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .aim-scan canvas{filter:drop-shadow(0 0 6px #5bfa6038)}
-.aim-scan svg{color:#ffcf61;stroke-width:2.25;filter:drop-shadow(0 1px 1px #000)}
+.aim-scan svg{color:#ff2118;stroke-width:2.6;filter:drop-shadow(0 0 1px #230605) drop-shadow(0 1px 1px #230605)}
 .aim-wire{stroke-width:1.35}
-.aim-focus circle{fill:#ffed98;stroke-width:1px}
+.aim-focus circle{fill:currentColor;stroke-width:1px}
 .aim-cost{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
   margin-top:15px;text-shadow:0 2px #181309;

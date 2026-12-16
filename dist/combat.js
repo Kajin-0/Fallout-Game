@@ -166,14 +166,25 @@ function moveCombat(path){
   positionFoe();
   previous=performance.now();audio.play('select');renderSlot();
 }
+// Calibrate against the six supplied silhouettes. The high kick is fully
+// extended a frame earlier on three bearings. Distances are in suit heights.
+// Each row gives the zero-based exposure, claw rise, spark reach and height.
+const kickContacts=[
+  [6,.246,.55,.99], [6,.165,.54,.73], [5,.034,.60,.53],
+  [6,.105,.54,.62], [5,.015,.54,.51], [5,0,.58,.78]
+];
+function strikeView(){
+  const side=Math.sign(state.combat.foe.y-player.y);
+  return facing()===1?1+side:4-side;
+}
 function beginStrike(){
   const c=state.combat,{mode,part}=c.queue;
   c.queue=null;
   if(!player.cell.near.includes(c.foe.cell)||!spend(mode.ap))return;
   player.dir=facing();player.row=Math.sign(c.foe.y-player.y);frameDuel();
   const kick=mode.id==='kick';
-  // Contact is keyed to the sixth punch frame or eighth roundhouse frame.
-  c.action={kind:mode.id,mode,part,t:0,wind:kick?7/16:5/15,span:kick?1:10/15,contact:false};
+  // Contact is in the center of the selected exposure.
+  c.action={kind:mode.id,mode,part,t:0,wind:kick?(kickContacts[strikeView()][0]+.5)/16:4.5/15,span:kick?1:10/15,contact:false};
   renderSlot();
 }
 function nextAction(kind,span,extra={}){
@@ -200,16 +211,22 @@ function enemyAction(){
   }else if(c.enemyAP>=3&&c.attacks<2){
     const kind=(c.attacks===0)===(c.round%2===0)&&c.enemyAP>=4?'sting':'claw';
     c.attacks++;c.enemyAP-=kind==='claw'?3:4;
-    nextAction(kind,.53,{wind:kind==='claw'?.125:.165,contact:false});
+    const pending=rollCounter(kind),wind=kind==='claw'?.125:.165;
+    const reaction=!pending.hit?'dodge':pending.damage>=8?'hit1':'hit2';
+    nextAction(kind,wind+.40,{wind,contact:false,pending,reaction});
     audio.play(kind);return;
   }
   c.action=null;c.guard=0;c.ap=Rules.maxAP;c.turn='player';c.round++;
   audio.play('ready');update('Your turn. Round '+c.round+'.');
 }
+// Choose the defensive pose in advance, but commit health and sound at contact.
+function rollCounter(kind){
+  const c=state.combat,f=c.foe;
+  return Rules.counter(kind,state.ac+c.guard,kind==='claw'?f.claws:f.tail,Math.random,f.blind);
+}
 function makeImpact(a){
   const c=state.combat,f=c.foe,mine=unarmed(a.kind);
-  const hit=mine?Rules.strike(a.mode,a.part,state.profile):
-    Rules.counter(a.kind,state.ac+c.guard,a.kind==='claw'?f.claws:f.tail,Math.random,f.blind);
+  const hit=a.pending||(mine?Rules.strike(a.mode,a.part,state.profile):rollCounter(a.kind));
   a.contact=true;a.result=hit;
   const target=mine?f:player;
   const hp=mine?f:state;
@@ -217,14 +234,18 @@ function makeImpact(a){
   const effect=mine&&hit.effect&&!f[hit.effect]?hit.effect:'';
   if(effect)f[effect]=true;
   const injury={tail:'Tail impaired.',claws:'Claw impaired.',slow:'Leg injured.',blind:'Blinded.',stun:'Stunned.'};
-  audio.play(!hit.hit?'miss':mine?(hit.critical?'critical':'impact'):'armorHit',a.kind);
+  const cue=mine?(!hit.hit?'miss':hit.critical?'critical':'impact'):
+    !hit.hit?'dodge':a.reaction==='hit1'?'recoil':'brace';
+  audio.play(cue,a.kind);
   const name=mine?a.mode.name+(a.part!=='body'?' · '+a.part:''):a.kind==='sting'?'Sting':'Claw';
   update(!hit.hit?name+' missed.':(hit.critical?'Critical! ':'')+name+' · '+hit.damage+' damage.'+(effect?' '+injury[effect]:''));
   c.notice={text:hit.hit?'−'+hit.damage:'MISS',age:0,who:target,critical:hit.critical};
   if(hit.hit&&!reduced){
     const dir=facing(),h=armorSize;
-    const px=target.x+dir*(mine?duelOffset()-h*(a.kind==='kick'?.10:.04):h*.16-duelOffset());
-    const py=mine?player.y-h*(a.kind==='kick'?.53:.42)+(f.y-player.y)*.97:target.y-h*.36;
+    const foot=a.kind==='kick'?kickContacts[strikeView()]:null;
+    const px=foot?player.x+dir*(h*foot[2]-duelOffset()):
+      target.x+dir*(mine?duelOffset()-h*.04:h*.16-duelOffset());
+    const py=foot?player.y-h*foot[3]:mine?player.y-h*.39+(f.y-player.y)*.72:target.y-h*.36;
     for(let i=0;i<(hit.critical?15:8);i++){
       const t=i*2.4,v=70+(i*137%170);
       c.bursts.push({x:px,y:py,
@@ -247,6 +268,8 @@ function battleTick(dt){
     positionFoe();frameDuel();
   }
   if(unarmed(a.kind)&&!a.foley&&a.t>=a.wind-(a.kind==='kick'?.21:.145)){
+    // Start the scorpion's evade with the swing. Never reroll at contact.
+    a.pending=Rules.strike(a.mode,a.part,state.profile);
     a.foley=true;audio.play(a.kind);
   }
   if(a.wind&&!a.contact&&a.t>=a.wind)makeImpact(a);

@@ -5,12 +5,14 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync(require.resolve('../dist/sound.js'), 'utf8');
 const cues = ['engage','turn','punch','kick','impact','critical','miss','scuttle',
-              'claw','sting','armorHit','death','victory','defeat'];
+              'claw','sting','dodge','brace','recoil','armorHit','death','victory','defeat'];
 
 // Exercise the real sample renderer. Only the audio output device is a stub.
-function fixture() {
+function fixture(random = Math.random) {
   const document = { hidden: false }, started = [];
-  const Soundscape = vm.runInNewContext(source + '\nSoundscape', { document });
+  const math = Object.create(Math);
+  math.random = random;
+  const Soundscape = vm.runInNewContext(source + '\nSoundscape', { document, Math: math });
   const sound = new Soundscape();
   sound.enabled = true;
   sound.last = {};
@@ -118,6 +120,46 @@ test('adjacent boot strikes alternate heel, plate and servo samples after deboun
   assert.equal(started[4].buffer, started[0].buffer);
 });
 
+test('a named foot contact sets the next automatic side after debounce', () => {
+  const { sound, started } = fixture();
+  for (const [at, side] of [[0,'R'],[.02,'L'],[.247],[.494,'L'],[.741],[.988,'R']]) {
+    sound.ctx.currentTime = at;
+    sound.play('step', side);
+  }
+  const ids = ['stepAlt','step','step','stepAlt','stepAlt'];
+  assert.equal(started.length, ids.length);
+  ids.forEach((id, i) => assert.equal(started[i].buffer, sound.samples.get(id)));
+});
+
+test('incoming contact increases in weight and preserves distinct pitches at either jitter limit', t => {
+  // Highest possible low pitch and lowest possible high pitch.
+  let jitter = 0;
+  const { sound, started } = fixture(() => jitter);
+  const power = ['dodge','brace','recoil'].map(id => {
+    for (const action of ['claw','sting']) {
+      jitter = action === 'claw' ? 1 : 0;
+      sound.ctx.currentTime += 1;
+      sound.play(id, action);
+    }
+    const [lo, hi] = started.slice(-2);
+    assert.equal(lo.buffer, sound.samples.get(id));
+    assert.equal(hi.buffer, lo.buffer);
+    assert.ok(lo.playbackRate.value < 1 && hi.playbackRate.value > 1);
+    const pcm = lo.buffer.getChannelData(0);
+    return pcm.reduce((sum,v) => sum + v*v, 0) / pcm.length;
+  });
+  assert.ok(power[1] > 2 * power[0] && power[2] > 2 * power[1]);
+  t.diagnostic('dodge / brace / recoil RMS in dBFS ' + power.map(v => (10*Math.log10(v)).toFixed(1)).join(' / '));
+  for (const id of ['miss','critical']) {
+    jitter = 0;
+    sound.play(id, 'punch');
+    sound.ctx.currentTime += 1;
+    jitter = 1;
+    sound.play(id, 'kick');
+    assert.ok(started.at(-1).playbackRate.value < started.at(-2).playbackRate.value);
+  }
+});
+
 test('contact selects one sound per outcome and keeps the stronger critical cue', () => {
   const { sound, started } = fixture();
   for (const [event, action, sample] of [
@@ -169,4 +211,38 @@ test('all cached cues fit 512 KiB and have finite, silent endpoints', t => {
   }
   assert.ok(bytes <= 512 * 1024);
   t.diagnostic(sound.samples.size + ' cues, ' + bytes + ' bytes of mono PCM');
+});
+
+test('armored encounter leaves headroom through the effects bus', t => {
+  const events = [
+    [0,'ui'],[.4,'step','R'],[.65,'step','L'],[.91,'step','R'],[1.17,'step','L'],[1.57,'engage'],
+    [2.14,'punch'],[2.285,'impact','punch'],[2.82,'punch'],[2.965,'miss','punch'],
+    [3.6,'kick'],[3.81,'impact','kick'],[4.55,'kick'],[4.76,'miss','kick'],
+    [5.41,'turn'],[5.74,'scuttle'],[5.93,'scuttle'],[6.12,'claw'],[6.245,'dodge','claw'],
+    [6.65,'sting'],[6.815,'brace','sting'],[7.3,'claw'],[7.425,'recoil','claw'],
+    [7.83,'sting'],[7.995,'recoil','sting'],[8.36,'ready'],[8.78,'kick'],[8.99,'critical'],
+    [9.53,'death'],[10.28,'victory']
+  ];
+  const { sound, started } = fixture(() => .5);
+  const rate = 22050, mix = new Float32Array(rate * 11);
+  for (const [at,id,action] of events) {
+    sound.ctx.currentTime = at;
+    sound.play(id, action);
+    const src = started.at(-1), pcm = src.buffer.getChannelData(0);
+    const step = src.playbackRate.value;
+    const dry = Math.round(at*rate), wet = Math.round((at+.132)*rate);
+    // Linear resampling and a one-pole approximation of the dark room reflection.
+    let low = 0;
+    for (let n = 0; n*step < pcm.length-1; n++) {
+      const x = n*step, i = Math.floor(x);
+      const sample = .75 * (pcm[i] + (pcm[i+1]-pcm[i]) * (x-i));
+      low += (sample-low) * .4;
+      mix[dry+n] += sample;
+      mix[wet+n] += low * .155;
+    }
+  }
+  assert.equal(started.length, events.length);
+  const peak = mix.reduce((max,v) => Math.max(max,Math.abs(v)),0);
+  assert.ok(peak > .3 && peak < .7);
+  t.diagnostic('11-second encounter peak without music ' + (20*Math.log10(peak)).toFixed(1) + ' dBFS');
 });

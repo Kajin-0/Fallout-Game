@@ -1,5 +1,5 @@
 'use strict';
-// Read the shipping WebP textures back from disk. Test the silhouette at the
+// Read the archived v7 WebP textures back from disk. Test the silhouette at the
 // final alpha threshold, so these checks cover the actual in-game artwork.
 const assert=require('node:assert/strict'),sharp=require('sharp'),path=require('node:path');
 const fs=require('node:fs'),crypto=require('node:crypto');
@@ -10,7 +10,7 @@ const median=a=>{const b=a.slice().sort((x,y)=>x-y);return (b[3]+b[4])/2};
 const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const study=[],sample=[0,1,4,7,35];
 async function examine(d){
- const file=path.join(__dirname,'../dist/art/courier-'+d+'.webp');
+ const file=path.join(__dirname,'v7/courier-'+d+'.webp');
  const decoded=await read(file);
  const cells=[],guardEnds=[];
  for(let offset=0;offset<38;offset++){

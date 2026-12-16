@@ -122,7 +122,7 @@ test('all ten startup images have intact containers and the expected dimensions'
   const assets=[
     ['station.png',1672,941],['scorpion.png',1448,1086],
     ['T-51b.webp',2048,2048],['Enclave.webp',2048,2048],
-    ...['ne','e','se','sw','w','nw'].map(d=>['courier-'+d+'.webp',3584,1680])
+    ...['ne','e','se','sw','w','nw'].map(d=>['courier-'+d+'.webp',2560,2176])
   ];
   for(const [file,w,h] of assets){
     const b=fs.readFileSync(require.resolve('../dist/art/'+file));

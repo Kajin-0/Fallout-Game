@@ -5,7 +5,7 @@ const path = require('node:path');
 const sharp = require('sharp');
 
 const source = path.resolve(process.env.OUTPUT || 'paint');
-const art = path.resolve(__dirname, '../dist/art');
+const art = path.resolve(__dirname, 'v7');
 const headings = ['ne', 'e', 'se', 'sw', 'w', 'nw'];
 const count = 38, columns = 8, rows = 5;
 const w = 448, h = 336, width = columns * w, height = rows * h;

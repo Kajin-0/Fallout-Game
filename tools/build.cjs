@@ -122,7 +122,7 @@ function bundle() {
 }
 
 if (require.main === module) {
-  const out = path.join(root, 'release', 'Last_Draw_v7_1.html');
+  const out = path.join(root, 'release', 'Last_Draw_v8.html');
   const html = bundle();
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out + '.tmp', html);

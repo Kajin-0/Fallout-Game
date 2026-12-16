@@ -1,5 +1,5 @@
 'use strict';
-// All baked views share the camera pivot and scale from rig/render.py.
+// All baked views share the camera pivot and scale from rig/import-v8.cjs.
 // Headings are NE, E, SE, SW, W, NW. Each sheet has the same frame layout.
 function splitFrames(img,cols,rows){
   const stage=document.createElement('canvas');stage.width=img.width;stage.height=img.height;
@@ -37,6 +37,9 @@ function clipFrame(kind,t){
     case 'guard':return 35;
     case 'reel':return 36;
     case 'down':return 37;
+    case 'dodge':return 38+Math.floor(8*u);
+    case 'hit1':return 46+Math.floor(6*u);
+    case 'hit2':return 52+Math.floor(6*u);
     default:return 0;
   }
 }
@@ -46,22 +49,28 @@ function poseFor(p,c){
   const a=c.action;
   if(c.turn==='down'||a?.kind==='down')return 37;
   if(a&&unarmed(a.kind))return clipFrame(a.kind,a.t/a.span);
-  return a?.result?.hit&&a.t<a.wind+.23?36:35;
+  if(a?.reaction){
+    const age=a.t-a.wind;
+    // Dodge starts two frames before the incoming strike. Hits respond on contact.
+    if(a.reaction==='dodge'&&age>=-.125)return clipFrame('dodge',(age+.125)/.5);
+    if(age>=0)return clipFrame(a.reaction,age/.4);
+  }
+  return 35;
 }
 function drawSuit(g,row,index,x,y,h){
-  const z=h/222;
-  g.drawImage(art.sheets[row],(index%8)*448,Math.floor(index/8)*336,448,336,
-    x-224*z,y-273*z,448*z,336*z);
+  const z=h/202;
+  g.drawImage(art.sheets[row],(index%8)*320,Math.floor(index/8)*272,320,272,
+    x-160*z,y-261*z,320*z,272*z);
 }
 // Only cache the small projected shadow. Render the armor from the atlas directly.
 const shadows=new Map();
 function shadowOf(row,index){
-  const key=row*38+index;
+  const key=row*64+index;
   if(!shadows.has(key)){
-    const img=document.createElement('canvas');img.width=224;img.height=168;
+    const img=document.createElement('canvas');img.width=160;img.height=136;
     const g=img.getContext('2d');
-    drawSuit(g,row,index,112,136.5,111);
-    g.globalCompositeOperation='source-in';g.fillStyle='#140f0b';g.fillRect(0,0,224,168);
+    drawSuit(g,row,index,80,130.5,101);
+    g.globalCompositeOperation='source-in';g.fillStyle='#140f0b';g.fillRect(0,0,160,136);
     shadows.set(key,img);
   }
   return shadows.get(key);
@@ -74,24 +83,19 @@ function unit(p,n){
   const index=n?0:poseFor(p,c);
   const x=p.x-(face?dir*duelOffset():0), y=p.y;
   ctx.save();ctx.translate(Math.round(x),Math.round(y));
-  const tex=n?prepareTexture(art.dark,h):null, z=h/222;
+  const tex=n?prepareTexture(art.dark,h):null, z=h/202;
   ctx.save();ctx.globalAlpha=.47;ctx.transform((n?dir:1)*.97,-.055,-.57,.225,0,-h*.036);
   if(n){
     const w=h*tex.body.width/tex.body.height;
     ctx.drawImage(tex.shade,-w/2,-h,w,h);
-  }else ctx.drawImage(shadowOf(row,index),-224*z,-273*z,448*z,336*z);
+  }else ctx.drawImage(shadowOf(row,index),-160*z,-261*z,320*z,272*z);
   ctx.restore();
   ctx.save();ctx.scale(1,.37);glow(0,-h*.05,h*.38,'#100902',.78);ctx.restore();
-  if(!n&&(gridOn||c.active)){
-    ctx.save();
-    ctx.lineJoin='round';ctx.shadowColor='#320502';ctx.shadowBlur=2;
-    drawHex({x:0,y:0},'#ff2118');
-    ctx.restore();
-  }
+  if(!n)drawHex({x:0,y:0});
   if(n){
     const w=h*tex.body.width/tex.body.height;
     ctx.scale(dir,1);ctx.drawImage(tex.body,-w/2,-h+(reduced?0:Math.sin(now*1.85)*h*.005),w,h);
-  }else drawSuit(ctx,row,index,0,0,h);
+  }else drawSuit(ctx,row,index,0,h*.055,h);
   ctx.restore();
 }
 function positionFoe(){
@@ -108,6 +112,7 @@ function scorpion(){
   const c=state.combat,f=c.foe,a=c.action,dir=player.x<f.x?-1:1,h=armorSize;
   const swing=a?.kind==='claw'||a?.kind==='sting';
   let i=reduced?0:[0,1,2,1][Math.floor(now*2)%4],x=f.x-dir*duelOffset(),y=f.y;
+  let lift=0;
   if(!f.hp&&!c.active)i=11;
   else if(a?.kind==='fall')i=a.t<.11?8:a.t<.29?10:11;
   else if(a?.kind==='scuttle')i=Math.floor(now*17)%4;
@@ -115,24 +120,42 @@ function scorpion(){
     i=a.t<a.wind?5:a.t<a.wind+.14?(a.kind==='claw'?6:7):a.t<a.span-.1?4:0;
     const dive=a.t<a.wind?a.t/a.wind:Math.max(0,1-(a.t-a.wind)/.22);
     x+=dir*h*.14*dive;y+=(player.y-f.y)*dive*.57;
-  }else if(a&&unarmed(a.kind)&&a.t>=a.wind-.10&&a.t<a.wind+.105&&(!a.contact||a.result.hit)){
-    // Raise the claws into the striking pose, then recoil after contact.
-    i=5;
-    x+=dir*h*(a.kind==='kick'?.038:.01);
-    y+=(player.y-f.y)*.23;
-    // Bring the raised claw another fifth of a row towards a downhill punch.
-    if(a.kind==='punch'&&f.y>player.y)y-=(f.y-player.y)*.2;
+  }else if(a&&unarmed(a.kind)&&a.pending&&!a.pending.hit&&a.t<a.wind+.26){
+    // On a miss, duck away under the boot instead of springing into it.
+    const age=a.t-a.wind,u=Math.min(1,Math.abs(age)/(age<0?.145:.26));
+    const evade=1-u*u*(3-2*u);
+    i=evade>.48?9:1;
+    if(!reduced)x-=dir*h*.145*evade;
+  }else if(a?.kind==='kick'&&a.t>=a.wind-.19&&a.t<a.wind+.19){
+    // The scorpion springs up into the arc. Its shadow remains on the floor.
+    const age=a.t-a.wind,arc=Math.max(0,1-(age/.19)**2);
+    const view=strikeView();
+    i=age<-.125?4:age>.055&&a.result?.hit?(a.result.critical?8:9):5;
+    lift=h*kickContacts[view][1]*arc;
+    x+=dir*h*.038*arc;
+    if(!reduced&&age>.025&&a.result?.hit)x-=dir*h*.078*Math.sin((age-.025)*Math.PI/.235);
+    // The vertical projection between rows stays 40 px as suit size changes.
+    // Meet the same point on the boot at all three display sizes.
+    y+=((player.y-f.y)+Math.sign(f.y-player.y)*h*.144)*arc;
+  }else if(a?.kind==='punch'&&a.t>=a.wind-.10&&a.t<a.wind+.105&&(!a.contact||a.result.hit)){
+    i=5;x+=dir*h*.01;
+    const dy=f.y-player.y,reach=dy>0?.106:dy<0?-.144:facing()===1?-.047:0;
+    y+=(reach*h-dy)*Math.max(0,1-((a.t-a.wind)/.105)**2);
   }else if(a?.result?.hit&&a.t<a.wind+.26){
     i=a.result.critical?8:9;
-    if(!reduced)x-=dir*h*.078*Math.sin((a.t-a.wind-.105)*Math.PI/.155);
+    if(!reduced){
+      const start=a.kind==='kick'?.025:.105;
+      x-=dir*h*.078*Math.sin((a.t-a.wind-start)*Math.PI/(.26-start));
+    }
   }
   const texture=art.creature[i],zoom=h*.79/315,w=texture.width*zoom,ht=texture.height*zoom;
   const {body,shade}=prepareTexture(texture,h);
   ctx.save();ctx.translate(x,y);
   ctx.save();ctx.scale(1,.35);glow(0,-10,h*.42,'#140b03',.88);ctx.restore();
-  if(f.hp&&gridOn)drawHex({x:0,y:0},'#c79765');
+  if(f.hp&&gridOn)drawHex({x:0,y:0});
   ctx.save();ctx.transform(dir,.015,-.53,.24,0,-7);ctx.globalAlpha=.5;
   ctx.drawImage(shade,-w*.5,-ht,w,ht);ctx.restore();
+  if(lift)ctx.translate(0,-lift);
   if(f.hp&&tracked==='enemy'&&c.active){
     ctx.shadowColor='#ff1c0a';ctx.shadowBlur=3;
     ctx.scale(dir,1);
@@ -161,17 +184,17 @@ function paintCombat(){
 }
 function paintRoute(){
   const c=state.combat,f=c.foe;
-  if(gridOn)cells.forEach(cell=>drawHex(cell,'#ffebbd57'));
+  if(gridOn)cells.forEach(cell=>drawHex(cell,'grid'));
   const active=c.active&&c.turn==='player'&&!c.action&&!player.moving;
   let path=route;
   if(!path.length&&active&&c.attackMode&&unarmed(handAction(state)))return;
   if(!path.length&&active&&tracked==='enemy')path=closePath(player.cell,f.cell)||[];
   else if(!path.length&&pointer&&(!c.active||active))path=(gridOn||active)?accessiblePath(player.cell,pointer):[pointer];
   if(!path.length)return;
-  ctx.save();ctx.fillStyle='#ffe09a';ctx.strokeStyle='#462f16';ctx.lineWidth=1.4;
+  ctx.save();ctx.fillStyle=hexRed;ctx.strokeStyle=hexEdge;ctx.lineWidth=1.6;
   if(gridOn||active)for(const cell of path.slice(0,-1)){ctx.beginPath();ctx.arc(cell.x,cell.y,3.3,0,6.29);ctx.fill();ctx.stroke()}
   const end=path.at(-1),over=active&&path.length>c.ap;
-  drawHex(end,active?'#ff2118':route.length?'#ffdf95':'#f5e5afbf',!!route.length);
+  drawHex(end,route.length?'destination':'active');
   if(active){
     ctx.font='bold 24px CRT';ctx.textAlign='center';ctx.fillStyle=over?'#ff895c':'#dbffa9';ctx.lineWidth=4;
     ctx.strokeText(over?'×':path.length,end.x,end.y+8);ctx.fillText(over?'×':path.length,end.x,end.y+8);

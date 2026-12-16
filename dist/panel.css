@@ -17,10 +17,10 @@
 #round button[disabled]{filter:brightness(.7)}
 #round button[disabled]:active{transform:none}
 #reticle{pointer-events:none;position:absolute;width:42px;height:42px;z-index:9;left:0;top:0;display:none}
-#reticle svg{height:100%;width:100%;stroke-width:4;stroke:#290702;fill:none}
-#reticle use{stroke:#ff2016;stroke-width:2.25}
+#reticle svg{height:100%;width:100%;stroke-width:4.5;stroke:#230605;fill:none}
+#reticle use{stroke:#ff2118;stroke-width:2.25}
 #reticle span{position:absolute;left:93%;top:54%;color:#ff5634;font:21px/1 Panel;text-shadow:1px 1px 1px black,-1px 1px 1px black,1px -1px black,-1px -1px black}
-#field.attack-mode.pointing,#field.attack-mode.pointing #enemy{cursor:none}
+#field.attack-mode.pointing,#field.attack-mode.pointing #enemy,#field.attack-mode.pointing .mark{cursor:none}
 #field.attack-mode.pointing #reticle{display:block}
 dialog.inventory::backdrop,dialog.loot::backdrop{backdrop-filter:none;background:#08050221}
 @media(min-height:521px) and (min-width:561px){

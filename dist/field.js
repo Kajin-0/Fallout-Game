@@ -212,10 +212,12 @@ window.addEventListener('resize',fit);
 new ResizeObserver(fit).observe(field);
 function advance(dt){
  if(!player.moving)return;
- let budget=dt*armorSize*.86;
+ let budget=dt/.32;
  while(budget>0&&route.length){
    const dest=route[0],dx=dest.x-player.x,dy=dest.y-player.y;
-   const d=dist(dx,dy),f=Math.min(1,budget/Math.max(d,.0001));
+   // Four poses per step, including on the shorter projected diagonals.
+   const width=dist(dest.x-player.cell.x,dest.y-player.cell.y)||1;
+   const d=dist(dx,dy)/width,f=Math.min(1,budget/Math.max(d,.0001));
    // Hold the facing through alternating half-hexes on vertical routes.
    const lateral=route.at(-1).x-player.cell.x;
    if(!dy||Math.abs(lateral)>42||!player.row||Math.sign(dy)!==player.row||route.length===1&&player.step===-1)
@@ -223,10 +225,10 @@ function advance(dt){
    player.row=Math.sign(dy);
    player.x+=dx*f;player.y+=dy*f;
    // Carry the fractional stride across tile edges, even on a change of view.
-   const stride=armorSize*(player.row===0 ? .48 : .425);
-   player.phase=(player.phase+Math.min(budget,d)/stride)%1;
-   if(player.step!==Math.floor(player.phase*2)){
-     audio.play('step');player.step=Math.floor(player.phase*2);
+   const foot=Math.floor(player.phase*2+.5),end=player.phase+Math.min(budget,d)*.5;
+   player.phase=end%1;
+   if(Math.floor(end*2+.5)>foot){
+     player.step=foot%2;audio.play('step',player.step?'L':'R');
      for(let j=0;j<7;j++)particles.push({x:player.x+Math.random()*38-19,y:player.y-4,vx:Math.random()*52-17,vy:-8-Math.random()*26,t:0});
    }
    budget-=d;if(f<1)break;
@@ -253,10 +255,22 @@ function stand(img,i){
   g.clip(new Path2D(masks[i]+' M1155 863 L1185 811 1206 882 1208 914 1221 924 1215 948 1183 899 1171 876Z'),'evenodd');
   g.drawImage(img,0,0);return c;
 }
-function drawHex(p,color,fill=false){
+const hexRed='#ff2118',hexEdge='#230605';
+function drawHex(p,style='active'){
+  ctx.save();
   ctx.beginPath();
-  for(let i=0;i<=6;i++){const a=Math.PI*(.5+i/3);ctx.lineTo(p.x+47*Math.cos(a),p.y+25.5*Math.sin(a))}
-  ctx.lineWidth=2.3;ctx.strokeStyle=color;ctx.stroke();if(fill){ctx.fillStyle='rgba(255,202,98,.19)';ctx.fill()}
+  for(let i=0;i<6;i++){const a=Math.PI*(.5+i/3);ctx.lineTo(p.x+47*Math.cos(a),p.y+25.5*Math.sin(a))}
+  ctx.closePath();ctx.lineJoin='round';
+  if(style==='grid'){
+    ctx.lineWidth=1.8;ctx.strokeStyle='#ffffff42';ctx.stroke();
+  }else{
+    if(style==='destination'){ctx.fillStyle=hexRed+'35';ctx.fill()}
+    // Scale the keyline with the view so it survives small screens.
+    const width=2.5/limit(sceneScale,.55,1.25);
+    ctx.lineWidth=width*2;ctx.strokeStyle=hexEdge;ctx.stroke();
+    ctx.lineWidth=width;ctx.strokeStyle=hexRed;ctx.stroke();
+  }
+  ctx.restore();
 }
 function glow(x,y,r,c,alpha=1){
   const f=ctx.createRadialGradient(x,y,0,x,y,r);f.addColorStop(0,c);f.addColorStop(1,'rgba(0,0,0,0)');
@@ -316,7 +330,7 @@ function asset(name){
   return loadImage(name,'art/'+name);
 }
 function validateSheet(img){
-  if(img.naturalWidth!==3584||img.naturalHeight!==1680)throw new Error('The armor sheet is incomplete.');
+  if(img.naturalWidth!==2560||img.naturalHeight!==2176)throw new Error('The armor sheet is incomplete.');
   return img;
 }
 async function warmDirections(){
@@ -328,7 +342,7 @@ async function warmDirections(){
       const [row,angle]=queue.shift();
       try{
         art.sheets[row]=validateSheet(await asset('courier-'+angle+'.webp'));
-        for(let i=0;i<38;i++)shadows.delete(row*38+i);
+        for(let i=0;i<58;i++)shadows.delete(row*64+i);
       }catch(e){console.warn('Using the front view for '+angle,e)}
     }
   }

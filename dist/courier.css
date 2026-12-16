@@ -15,23 +15,35 @@ dialog.compare{width:min(815px,95vw);zoom:1}
 .spec-left{display:flex;flex-direction:column}
 .compare .suits{position:relative;flex:1;align-items:center;padding:0;overflow:hidden}
 .compare .suits canvas{height:auto;width:100%;margin:0}
-.suits button{position:absolute;top:calc(50% - 23px);line-height:1;width:30px;height:46px;font:34px Panel;display:grid;place-items:center;color:#ffe0a8;border-radius:3px;background:#161510b0}
-.suits button:hover{background:#090903}
-.suits .prev{left:6px}.suits .next{right:6px}
-#bearing{position:absolute;left:14px;top:12px;font:18px Panel;color:#ffdfa7}
+.compare .suits button{position:absolute;top:calc(50% - 23px);width:40px;height:46px;padding:0;display:grid;place-items:center;color:#ffe0a8;border-radius:4px;background:#161510c0;box-shadow:inset 0 0 0 1px #dfc99a33,0 1px 2px #09080366}
+.compare .suits button:hover{background:#090903}
+.compare .suits button svg{width:23px;height:23px;stroke-width:2.3}
+.compare .suits .prev{left:7px}.compare .suits .next{right:7px}
+.compare .suits .playback{top:7px;right:7px;width:65px;height:33px;font:16px Panel;text-transform:uppercase;letter-spacing:.04em}
+#bearing{position:absolute;left:14px;top:12px;font:19px Panel;letter-spacing:.08em;color:#ffdfa7;text-shadow:0 1px 3px #080700}
+.compare .sizes{display:grid;gap:6px}
+.compare #motion{grid-template-columns:repeat(4,minmax(0,1fr))}
+.compare #scale{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:4px}
+.compare .sizes button{padding:8px 2px;align-items:center;min-height:38px;font-size:clamp(13px,1.45vw,15px)}
 #attributes{font:clamp(13px,1.34vw,17px)/1.44 CRT}
-.spec small,.spec label{display:block;font:14px/1.25 CRT;margin-top:10px;color:#e6c28d}
-.spec label{font:18px Panel;text-transform:uppercase;letter-spacing:.05em}
+.spec small,.spec label,.spec .scale-title{display:block;font:14px/1.25 CRT;margin-top:10px;color:#e6c28d}
+.spec label,.spec .scale-title{font:18px Panel;text-transform:uppercase;letter-spacing:.05em}
 #training{font:16px CRT;padding:8px 4px;width:100%;border-radius:3px;border:1px solid #84704f;background:#1e211a;color:#ffe0ac;margin-top:4px}
 #training:disabled{opacity:.72}
 .compare .choices{grid-template-columns:1fr}
 @media(max-width:640px){
   #slot .verb{font-size:11px}
   .spec{grid-template-columns:1fr;gap:10px}
-  .compare .suits canvas{height:min(220px,29dvh)}
+  .compare .suits canvas{height:clamp(155px,27dvh,250px)}
   .compare .sizes button{padding:8px 1px}
-  .spec small,.spec label{margin-top:4px}
+  .spec small,.spec label,.spec .scale-title{margin-top:4px}
   #attributes{padding:8px 12px}
   .compare .choices{gap:4px;margin-top:8px}
   .compare .choices button{padding:6px;font-size:13px}
+}
+@media(max-height:600px) and (min-width:641px){
+  .compare .suits canvas{height:clamp(150px,43dvh,270px)}
+  .compare .spec-left{align-self:start}
+  .compare .sizes button{min-height:34px;padding:5px 2px}
+  .compare .cap{margin-bottom:9px;padding-bottom:8px}
 }

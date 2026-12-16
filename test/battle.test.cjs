@@ -81,7 +81,7 @@ test('the direct aim shortcut preserves the selected secondary technique', () =>
 });
 
 test('the swing sound precedes the contact frame and only one impact sound plays', () => {
-  for (const [id, contact] of [['punch', 5/15], ['kick', 7/16]]) {
+  for (const [id, contact] of [['punch', 4.5/15], ['kick', 6.5/16]]) {
     const {game, state, until, sounds} = yard();
     const c = state.combat, hp = c.foe.hp;
     if (id === 'kick') game.cycleItem();

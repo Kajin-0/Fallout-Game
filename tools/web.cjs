@@ -39,11 +39,13 @@ function web(output=path.resolve(dist,'../out')){
   }
   html=html.replaceAll('src="art/','src="'+key+'/art/').replace(/\n{3,}/g,'\n');
   const entry='play-'+version.replaceAll('.','')+'.html';
-  for(const file of ['index.html',entry])fs.writeFileSync(path.join(output,file),html);
+  // Preserve previous Play bookmarks while always serving a coherent bundle.
+  const entries=new Set(['index.html',entry,'play-071.html']);
+  for(const file of entries)fs.writeFileSync(path.join(output,file),html);
   // Clean only the publisher's own previously generated version directories.
   for(const n of fs.readdirSync(output)){
     if(/^station-[a-f0-9]{16}$/.test(n)&&n!==key)fs.rmSync(path.join(output,n),{recursive:true});
-    if(/^play-\d+\.html$/.test(n)&&n!==entry)fs.unlinkSync(path.join(output,n));
+    if(/^play-\d+\.html$/.test(n)&&!entries.has(n))fs.unlinkSync(path.join(output,n));
   }
   return {key,entry,scripts:scripts.length,styles:styles.length};
 }

@@ -230,10 +230,10 @@ test('the walking phase follows distance across a hex boundary and a turn',()=>{
   ui.navigate(turn);
   ui.advance(.49);
   assert.equal(player.cell.x,start.x+84);
-  assert.ok(Math.abs(player.x-start.x-.49*armorSize*.86)<1e-8);
-  assert.ok(Math.abs(player.phase-.49*.86/.48)<1e-8);
+  assert.ok(Math.abs(player.x-start.x-.49*84/.32)<1e-8);
+  assert.ok(Math.abs(player.phase-.49/.64)<1e-8);
   ui.navigate(turn.near.find(v=>v.row!==turn.row));
-  ui.advance((turn.x-player.x)/(armorSize*.86)+.2);
-  const phase=(168/(armorSize*.48)+.2*.86/.425)%1;
+  ui.advance((turn.x-player.x)*.32/84+.2);
+  const phase=(1+.2/.64)%1;
   assert.ok(Math.abs(player.phase-phase)<1e-8);
 });
