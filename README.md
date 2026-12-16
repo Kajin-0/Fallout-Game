@@ -2,7 +2,7 @@
 
 Dry Lake paid for the last tank of water. Mercy Clinic has twelve patients and a cracked cistern. Talk to Mara Voss, inspect the pump and decide where to send the water. There are three endings.
 
-Version 0.7.0 adds the illustrated character record, new armor animation and distinct sounds for movement, combat turns and handling gear.
+Version 0.7.1 fixes startup when the browser has cached code from an earlier build. It loads the yard and one armor sheet first, then loads five more views in the background. The illustrated character record, character art and sound cues are unchanged from 0.7.0.
 
 ## Play
 
@@ -14,7 +14,9 @@ npm run build
 npm start
 ```
 
-Play [locally](http://127.0.0.1:8077/) or open `release/Last_Draw_v7.html` offline after building. Reload to start a new shift. Local storage remembers discovered endings.
+Play [locally](http://127.0.0.1:8077/) or open `release/Last_Draw_v7_1.html` offline after building. Reload to start a new shift. Local storage remembers discovered endings.
+
+For static hosting, run `npm run build:web` and serve the generated `out/` directory. Both `index.html` and `play-071.html` load a single script and stylesheet from the same content-addressed directory as the images and music. Use the versioned entry if you still see the old “Tuning receiver” message.
 
 | Action | Control |
 | --- | --- |
@@ -65,11 +67,13 @@ Combat ends automatically on victory. **Retry fight** after defeat restores your
 
 ## Art and development
 
+Run `node tools/pose-review.cjs` to make `release/Courier_Pose_Review.html`. Open it to compare the supplied idle and raw model or inspect how an attack joins the guard pose. For hosting, run `node tools/pose-review.cjs --web` after the web build to include `pose-review.html`.
+
 The southeast idle comes straight from the supplied armor portrait. The [Blender rig](rig/Courier.blend) drives the front three-quarter views. The [side](rig/profile) and [rear](rig/rear) views use separately fitted 3D parts. All six walks, guard poses and punches are prerendered. Roundhouse kicks, recoil and defeat still use the [earlier illustrated poses](rig/illustrations). All 228 frames share one pivot during playback.
 
+- [Character production plan and measured timing](docs/character-pipeline.md), [pose audit](rig/audit-motion.cjs) and [local timing inspector](tools/clip-timing.cjs)
 - [Character calculations and sources](docs/stats-v7.md) and [22 sound cues](docs/audio-v7.md)
 - [Illustration prompts](references/cards/prompts.json) and [armor reference prompts](rig/masters/prompts.json)
-
 - [Sprite workflow](docs/SPRITES.md) and [six-angle motion reel](rig/Courier_motion.mp4)
 - [Combat and HUD reference](docs/reference-v6.md) and [art notes and prompts](docs/ART.md)
 - [Playable files](dist), [automated tests](test) and [offline packager](tools/build.cjs)

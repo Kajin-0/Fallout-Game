@@ -184,4 +184,4 @@ window.addEventListener('keydown',e=>{
  if(k==='d'){aimAttack();return}
  const b={l:'log',i:'pack',c:'suit',u:'slot',b:'swap',q:'swap'}[k];if(b)$('#'+b).click();
 });
-boot().catch(e=>{$('#loading').textContent='Could not load the yard. Reload to retry.';console.error(e)});
+boot().catch(e=>startupProblem(e));

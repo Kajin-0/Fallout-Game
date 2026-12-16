@@ -217,3 +217,12 @@ dialog.metal .choices button.gold{background:linear-gradient(145deg,#ffdc96ba,#d
  .switches .push{gap:11%}
 }
 @media (max-width:640px) and (orientation:landscape){.display h1,.buffer #oldline{display:none} .buffer{font-size:10px}}
+#loading>div{display:grid;gap:14px;text-align:center;max-width:min(84vw,420px);font:15px/1.4 CRT}
+#loading strong{color:var(--gold);font:32px Panel;text-transform:uppercase;letter-spacing:.04em}
+#loading small{font-size:.58em;color:#b9a57a}
+#loading progress{width:min(274px,75vw);height:8px;accent-color:#81c25f;justify-self:center}
+#loading form{visibility:hidden;animation:retryArrival 0s 7s forwards}
+#loading.problem form{animation:none;visibility:visible}
+#loading.problem progress{display:none}
+#loading button{font:18px Panel;color:#f3dfb8;background:#433628;padding:8px 24px;border:1px solid #907a59;border-radius:4px}
+@keyframes retryArrival{to{visibility:visible}}

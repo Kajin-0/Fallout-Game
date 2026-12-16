@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pose review · Last Draw</title>
+<style>
+:root{color-scheme:dark;--paper:#f4ead7;--muted:#b8aea0;--line:#49453f;--amber:#ffbb68;--mint:#96cbbb;--mono:ui-monospace,"Courier New",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:#1a1917;color:var(--paper);font:16px/1.45 system-ui,sans-serif}
+main{width:min(1100px,94%);margin:0 auto;padding:clamp(18px,4vh,46px) 0}
+header,nav,.row,.pair{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{margin-bottom:20px;flex-wrap:wrap}
+.upper,summary{font:bold 12px/1.45 var(--mono);letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
+.brand{color:var(--amber)}
+.brand:before{content:"";display:inline-block;width:26px;height:12px;background:repeating-linear-gradient(110deg,var(--amber) 0 4px,transparent 4px 7px);margin-right:10px;vertical-align:-1px}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.05;margin:7px 0;letter-spacing:-.04em}
+button,input,select{font:inherit;cursor:pointer;accent-color:var(--amber)}
+button,select{border:1px solid var(--line);border-radius:5px;color:var(--paper);background:#302e2a;min-height:40px;padding:6px 14px;font-weight:600}
+button:hover,select:hover{border-color:var(--amber)}
+button[aria-pressed=true]{color:#231b11;background:var(--amber);border-color:var(--amber)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+article{display:grid;grid-template-columns:minmax(0,1fr) 330px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#262421}
+figure{position:relative;margin:0;overflow:hidden;background-color:#373633;background-image:linear-gradient(#faf0d708 1px,transparent 1px),linear-gradient(90deg,#faf0d708 1px,transparent 1px),radial-gradient(ellipse,#66625a 0%,#393732 65%,#2e2c28);background-size:32px 32px,32px 32px,auto;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+canvas{width:100%;display:block;touch-action:pan-y;cursor:ew-resize}
+.pair{position:absolute;inset:16px 16px auto;pointer-events:none;font:bold 13px var(--mono)}
+.pair span{background:#1a1917db;padding:7px 10px;border-radius:4px}
+.a{color:var(--mint)}.b{color:var(--amber)}
+aside{padding:24px;border-left:1px solid var(--line)}
+h2{font-size:22px;line-height:1.2;margin:4px 0 15px}
+section+section{border-top:1px solid var(--line);margin-top:20px;padding-top:19px}
+strong{font:600 45px/1.1 var(--mono);color:var(--paper);letter-spacing:-.06em;display:block;margin:4px 0 6px}
+p{color:var(--muted);font-size:14px;margin:7px 0 0}
+.row button{flex:1;font-size:14px;padding:5px}
+input[type=range]{display:block;width:100%;margin:10px 0 3px}
+output{font:600 14px var(--mono);color:var(--amber)}
+label{font-size:14px;font-weight:600}
+#attack{margin-top:18px}
+#attack button{min-height:32px}
+footer{padding:14px 0;color:var(--muted);font:12px/1.6 var(--mono)}
+[hidden]{display:none!important}
+@media(max-width:820px){article{grid-template-columns:1fr}aside{border:0;border-top:1px solid var(--line);padding:16px}aside{display:grid;grid-template-columns:1fr 1fr;gap:20px}section+section{padding:0;border:0;margin:0}}
+@media(max-width:575px){header{gap:12px}nav{width:100%}nav button{flex:1}aside{display:flex;flex-direction:column;gap:16px}section+section{border-top:1px solid var(--line);padding-top:12px}.pair{inset:7px 7px auto;font-size:11px}.pair span{padding:5px 7px}strong{font-size:34px}h2{font-size:18px;margin-bottom:10px}section:first-child{order:2;border-top:1px solid var(--line);padding-top:14px}section:last-child{border:0;padding:0}canvas{width:100%}}
+</style>
+</head>
+<body>
+<div hidden>
+<img id="raw" src="raw-idle.png" alt="">
+<img id="se" src="../dist/art/courier-se.webp" alt="">
+<img id="sw" src="../dist/art/courier-sw.webp" alt="">
+<img id="e" src="../dist/art/courier-e.webp" alt="">
+<img id="w" src="../dist/art/courier-w.webp" alt="">
+<img id="ne" src="../dist/art/courier-ne.webp" alt="">
+<img id="nw" src="../dist/art/courier-nw.webp" alt="">
+</div>
+<main>
+<header><div><div class="upper brand">Last Draw &nbsp;/&nbsp; Motion lab</div><h1>Pose review</h1></div>
+<nav aria-label="Comparison"><button data-mode="idle" aria-pressed="true">Idle</button><button data-mode="kick">Kick</button><button data-mode="punch">Punch</button></nav></header>
+<article>
+<figure>
+<canvas id="view" width="896" height="672" aria-label="Aligned comparison of the two poses. Use the split position control to move the divider."></canvas>
+<div class="pair"><span class="a" id="left">A · Game idle</span><span class="b" id="right">B · Raw rig</span></div>
+</figure>
+<aside>
+<section aria-live="polite">
+<div class="upper" id="heading">SE · Idle</div>
+<h2 id="title">Game vs. Blender</h2>
+<label>Silhouette overlap</label>
+<strong id="score">—</strong>
+<p id="info">Loading the two poses…</p>
+</section>
+<section>
+<div class="row"><button id="wipe" aria-pressed="true">Split</button><button id="diff" aria-pressed="false">Difference</button></div>
+<div id="slide">
+<input type="range" id="split" min="0" max="100" value="50" aria-label="Split position">
+<p>Drag across the figure to compare.</p>
+</div>
+<p id="legend" hidden><span class="a">Mint is A only.</span> <span class="b">Amber is B only.</span> Ivory marks shared pixels.</p>
+<div id="attack" hidden>
+<div class="row"><label for="bearing">Direction</label>
+<select id="bearing"><option>NE</option><option>E</option><option selected>SE</option><option>SW</option><option>W</option><option>NW</option></select></div>
+<div class="row" style="margin-top:14px"><label for="step">Attack frame</label><output id="index" for="step"></output></div>
+<input id="step" type="range" min="1" max="16" value="1">
+<div class="row"><button id="first">First</button><button id="hit">Contact</button><button id="last">Last</button></div>
+</div>
+</section>
+</aside>
+</article>
+<footer>448 × 336 px &nbsp;·&nbsp; Fixed floor pivot (224, 273) &nbsp;·&nbsp; Overlap = intersection ÷ union at alpha ≥ 150/255</footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), view=$('view'), g=view.getContext('2d');
+const W=448,H=336;
+function layer(){
+ const el=document.createElement('canvas');el.width=W;el.height=H;
+ return el.getContext('2d',{willReadFrequently:true});
+}
+const a=layer(),b=layer(),d=layer();
+let mode='idle',difference=false,ready=false;
+function read(ctx,id,n){
+ ctx.clearRect(0,0,W,H);
+ ctx.drawImage($(id),n%8*W,Math.floor(n/8)*H,W,H,0,0,W,H);
+}
+function paint(){
+ if(!ready)return;
+ const x=+$('split').value*view.width/100;
+ g.clearRect(0,0,view.width,view.height);
+ g.fillStyle='#f9e7c23f';g.fillRect(0,546,896,1);
+ if(difference){g.drawImage(d.canvas,0,0,896,672);return}
+ for(const [img,left,width] of [[a,0,x],[b,x,896-x]]){
+   g.save();g.beginPath();g.rect(left,0,width,672);g.clip();g.drawImage(img.canvas,0,0,896,672);g.restore();
+ }
+ g.fillStyle='#ffbb68';g.fillRect(x-1,0,2,672);
+ g.beginPath();g.arc(x,606,19,0,2*Math.PI);g.fill();
+ g.fillStyle='#211b14';g.textAlign='center';g.font='bold 24px system-ui';g.fillText('↔',x,613);
+}
+function refresh(){
+ const idle=mode==='idle',kick=mode==='kick',dir=idle?'se':$('bearing').value.toLowerCase();
+ const n=+$('step').value, name=kick?'Kick':'Punch';
+ $('attack').hidden=idle;
+ $('heading').textContent=dir.toUpperCase()+' · '+(idle?'Idle':name);
+ $('title').textContent=idle?'Game vs. Blender':'Guard vs. '+name.toLowerCase();
+ $('left').textContent=idle?'A · Game idle':'A · Guard';
+ $('right').textContent=idle?'B · Raw rig':'B · '+name+' '+n;
+ $('index').textContent=n+' / '+$('step').max;
+ if(!ready)return;
+ read(a,dir,idle?0:35);read(b,idle?'raw':dir,idle?0:(kick?18:8)+n);
+ const out=d.createImageData(W,H);
+ let shared=0,total=0;
+ try{
+   const A=a.getImageData(0,0,W,H).data,B=b.getImageData(0,0,W,H).data;
+   const colors=[[0,0,0,0],[150,203,187,255],[255,187,104,255],[244,234,215,255]];
+   for(let i=0;i<A.length;i+=4){
+     const code=Number(A[i+3]>=150)+2*Number(B[i+3]>=150);
+     if(!code)continue;
+     total++;if(code===3)shared++;
+     out.data.set(colors[code],i);
+   }
+   d.putImageData(out,0,0);
+   $('score').textContent=total?(100*shared/total).toFixed(2)+'%':'—';
+   $('info').textContent=(total-shared).toLocaleString('en-US')+' pixels differ. '+(idle?'Compare the stance and shoulder plates.':n===1||n===+$('step').max?'This frame joins the held guard.':'The pose changes during the strike.');
+ }catch(e){
+   $('score').textContent='—';$('diff').disabled=true;
+   $('info').textContent='Open the bundled copy or serve this page over HTTP to measure pixels.';
+ }
+ paint();
+}
+for(const btn of document.querySelectorAll('[data-mode]'))btn.onclick=()=>{
+ mode=btn.dataset.mode;$('step').max=mode==='kick'?16:10;$('step').value=1;
+ for(const other of document.querySelectorAll('[data-mode]'))other.setAttribute('aria-pressed',other===btn);
+ refresh();
+};
+for(const id of ['wipe','diff'])$(id).onclick=()=>{
+ difference=id==='diff';
+ $('wipe').setAttribute('aria-pressed',!difference);$('diff').setAttribute('aria-pressed',difference);
+ $('slide').hidden=difference;$('legend').hidden=!difference;view.style.cursor=difference?'default':'ew-resize';paint();
+};
+$('step').oninput=$('bearing').onchange=refresh;
+$('first').onclick=()=>{$('step').value=1;refresh()};
+$('last').onclick=()=>{$('step').value=$('step').max;refresh()};
+$('hit').onclick=()=>{$('step').value=mode==='kick'?8:6;refresh()};
+$('split').oninput=paint;
+function drag(e){
+ if(difference)return;
+ const rect=view.getBoundingClientRect();
+ $('split').value=100*(e.clientX-rect.left)/rect.width;paint();
+}
+view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);drag(e)};
+view.onpointermove=e=>{if(view.hasPointerCapture(e.pointerId))drag(e)};
+Promise.all(Array.from(document.images,img=>img.decode())).then(()=>{ready=true;refresh()}).catch(()=>{
+ $('info').textContent='Unable to load all seven source images. Check the file paths.';
+});
+</script>
+</body>
+</html>

@@ -1,12 +1,6 @@
 'use strict';
 // All baked views share the camera pivot and scale from rig/render.py.
 // Headings are NE, E, SE, SW, W, NW. Each sheet has the same frame layout.
-function registerMotion(images){
-  art.light=stand(images[0],0);art.dark=stand(images[1],1);
-  art.creature=splitFrames(images[2],4,3);
-  art.sheets=images.slice(3);
-  if(art.sheets.length!==6||art.sheets.some(a=>a.width!==3584||a.height!==1680))throw Error('Invalid courier atlas');
-}
 function splitFrames(img,cols,rows){
   const stage=document.createElement('canvas');stage.width=img.width;stage.height=img.height;
   const g=stage.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);

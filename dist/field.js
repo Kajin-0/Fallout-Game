@@ -312,13 +312,61 @@ function skin(){
     p.data[i]=p.data[i+1]=p.data[i+2]=noise;p.data[i+3]=255;
   }g.putImageData(p,0,0);document.documentElement.style.setProperty('--grain','url('+c.toDataURL()+')');
 }
+function asset(name){
+  return loadImage(name,'art/'+name);
+}
+function validateSheet(img){
+  if(img.naturalWidth!==3584||img.naturalHeight!==1680)throw new Error('The armor sheet is incomplete.');
+  return img;
+}
+async function warmDirections(){
+  // The southeast sheet supplies every pose until the requested angle arrives.
+  // Keep at most two nonessential transfers in flight.
+  const queue=[[1,'e'],[4,'w'],[3,'sw'],[0,'ne'],[5,'nw']];
+  async function next(){
+    while(queue.length){
+      const [row,angle]=queue.shift();
+      try{
+        art.sheets[row]=validateSheet(await asset('courier-'+angle+'.webp'));
+        for(let i=0;i<38;i++)shadows.delete(row*38+i);
+      }catch(e){console.warn('Using the front view for '+angle,e)}
+    }
+  }
+  await Promise.all([next(),next()]);
+}
 async function boot(){
-  skin();
-  fit();const images=await Promise.all(['T-51b.webp','Enclave.webp','scorpion.png',
-    'courier-ne.webp','courier-e.webp','courier-se.webp','courier-sw.webp','courier-w.webp','courier-nw.webp'].map(async name=>{
-    const img=new Image();img.src='art/'+name;await img.decode();return img;
-  }));
-  registerMotion(images);
-  await $('#plate').decode();ready=true;restart();$('#loading').hidden=true;
-  requestAnimationFrame(frame);
+  const loader=$('#loading'),plate=$('#plate');
+  const retry=loader.querySelector('form');
+  retry.onsubmit=e=>{
+    e.preventDefault();
+    if(location.protocol==='file:'){location.reload();return}
+    const here=new URL(location.href);
+    here.searchParams.set('load',Date.now());
+    location.replace(here);
+  };
+  skin();fit();
+  let n=0;
+  const done=img=>{startupProgress(++n,5);return img};
+  startupProgress(0,5);
+  // Use a detached image for a bounded load with retries. Reuse the element
+  // already on screen if the browser's preload scanner has finished.
+  const background=plate.complete&&plate.naturalWidth?Promise.resolve(plate):
+    loadImage('Station background',plate.src);
+  const [yard,front,keeper,creature,suit]=await Promise.all([
+    background,asset('T-51b.webp'),asset('Enclave.webp'),asset('scorpion.png'),
+    asset('courier-se.webp').then(validateSheet)
+  ].map(p=>p.then(done)));
+  if(yard!==plate){
+    yard.id=plate.id;yard.alt=plate.alt;yard.draggable=false;
+    plate.replaceWith(yard);
+  }
+  art.light=stand(front,0);art.dark=stand(keeper,1);
+  art.creature=splitFrames(creature,4,3);
+  art.sheets=Array(6).fill(suit);
+  restart();
+  previous=performance.now()-42;
+  frame(performance.now());
+  ready=true;
+  loader.hidden=true;
+  requestAnimationFrame(()=>requestAnimationFrame(warmDirections));
 }
