@@ -1,6 +1,16 @@
 # Last Draw · Pump Station 07
 
-## Latest playable build · Build 29
+## Latest playable build · Build 30
+
+[Last_Draw_30.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_30.html) refines Build 29 directly against `alexbatalov/fallout2-ce` (keeping instant Take All, unified Fallout 2 cursors, clean hexes, and drop-anywhere `.zip`/WAV loading — zero copyrighted audio in Git):
+
+- **Silent Walking & Ground Clicks (`animation.cc`)**: Removed player walking/running footsteps across all outfits (classic Fallout 2 has no walk sound; `HMXXXXAA` is idle fidget) and silenced ground hex movement clicks.
+- **Classic Fallout 2 Encumbrance (`interface.cc` / `animation.cc`)**: Removed the non-Fallout-2 `OVERLOADED` HUD pill, kept red `Total Wt` inside Inventory, and log `"You are overloaded."` silently in the message monitor only when trying to run while encumbered.
+- **Combat Timing Polish (`actions.cc`, 43 / 54 Cues)**: Offset `HMXXXXAR` kick swing (`+0.12 s`) so its whip peak hits right into boot contact, tightened `MASCRPAO` injured cries to `+15 ms` on impact, and wired `MASCP2AN` Radscorpion dodge skitters at `wind - 0.145 s` on missed melee swings.
+
+[Build 30 report & checks](build30/REPORT.md)
+
+## Build 29
 
 [Last_Draw_29.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_29.html) builds on Build 28 (keeping instant Take All + 250 ms hold and all Build 27 cursor/hex/timing polish) with seamless Fallout 2 audio (**43 / 54** ear-verified official cues, zero copyrighted audio in Git):
 
