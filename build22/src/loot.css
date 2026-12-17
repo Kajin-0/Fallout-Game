@@ -1,0 +1,43 @@
+/* The reference panel is 1144 by 802 in a 2048 by 1152 capture. */
+:root{--loot22:url("data:image/webp;base64,HUD22");--bar16:min(15.576172vw,20.9dvh)}
+body main{width:100%;max-width:none}
+#deck.hud16 .instrument{width:min(100vw,134.18dvh);flex:none}
+body #deck.hud16{background:linear-gradient(#1e1e1b 1%,#534e41 3%,#373632 10%,#3f403b 86%,#1c1b1a 98%),var(--grain);background-blend-mode:overlay;overflow:visible}
+body #deck.hud16:before,body #deck.hud16:after{content:"";display:block;position:static;flex:1;height:100%;background-image:var(--edge22),var(--knob22),var(--rail22);background-size:auto 100%;background-repeat:no-repeat,no-repeat,repeat-x;background-position:right bottom,left bottom,center;opacity:1;pointer-events:none}
+body #deck.hud16:after{transform:scaleX(-1)}
+#modal.loot22{position:fixed;inset:0 0 var(--bar16) 0;margin:auto;width:min(98vw,calc((100dvh - var(--bar16))*1.222));height:auto;aspect-ratio:1144/802;max-width:none;max-height:none;box-sizing:border-box;padding:0;border:0;border-radius:0;background:#211e19 var(--loot22) 50% 19.143% / 179.021% 143.641%;color:#eee7c8;box-shadow:0 1vh 3vh #100b06aa;overflow:visible;zoom:1}
+#modal.loot22[open]{display:block}
+#modal.loot22::backdrop{background:transparent;backdrop-filter:none}
+#modal.loot22 #window{width:100%;height:100%;display:block;overflow:visible;padding:0;container-type:inline-size}
+.loot22 button{all:unset;box-sizing:border-box;cursor:pointer;touch-action:none}
+.loot22 button:focus-visible,.loot22 .over{outline:.23cqw solid #e2c653;outline-offset:-.22cqw}
+.loot22 .face,.loot22 .well{position:absolute;background:radial-gradient(#2c2c2b,#1a1a1a 85%);box-shadow:inset 0 .4cqw 1.3cqw #080807;border-radius:.9cqw;overflow:hidden}
+.loot22 .face{left:8.05%;top:9%;width:12.25%;height:27.3%;object-fit:contain}
+.loot22 .face.right{left:79.05%;width:11.98%}
+.loot22 .well{top:8.6%;height:81.65%;width:13.82%;left:32.42%;display:grid;grid-template-rows:repeat(6,1fr);padding:.7% 0;box-sizing:border-box}
+.loot22 .well.right{left:54.16%;width:13.61%}
+.loot22 .well button{position:relative;display:grid;place-items:center;width:100%;height:100%;min-height:0;cursor:grab}
+.loot22 .well button:hover,.loot22 .well.over{background-color:#8271374d;filter:brightness(1.25)}
+.loot22 .well .lootArt{max-width:90%;height:8.2cqw;pointer-events:none;filter:drop-shadow(.1cqw .3cqw .25cqw #000b)}
+.loot22 .well .ammoAP21{filter:hue-rotate(175deg) saturate(.75)}
+.loot22 .well b{position:absolute;top:2%;left:5%;font:1.65cqw var(--readout);color:white;text-shadow:.1cqw .2cqw .12cqw black;pointer-events:none}
+.loot22 .well .empty{position:absolute;top:48%;width:100%;text-align:center;font:1.45cqw var(--readout);color:#b7ae96}
+.loot22 button.hw{position:absolute;display:block;border-radius:.4cqw}
+.loot22 button.hw:hover{background:#f9e16d26;box-shadow:inset 0 0 1cqw #e8b74b50}
+.loot22 button.hw:active{background:#0a050380}
+.loot22 button.hw:disabled{background:#161512a1;cursor:default;box-shadow:none}
+.loot22 .scroll{width:4%;height:5.45%;left:24%;top:10.5%}
+.loot22 .scroll.right{left:70.8%}
+.loot22 .scroll.down{top:16.35%}
+.loot22 .take{left:80.36%;top:54.6%;width:7.45%;height:10.9%}
+.loot22 .done{left:72.9%;top:86.3%;width:21.7%;height:7.65%}
+.loot22 .stamp{position:absolute;left:72%;width:23%;top:39.8%;font:1.67cqw Panel,monospace;text-transform:uppercase;color:#d0bc81;text-shadow:0 .16cqw #100d09;text-align:center}
+.loot22 .notice{position:absolute;left:4.5%;top:43%;width:21%;color:#e3d7aa;font:1.64cqw/1.3 var(--readout);text-shadow:.14cqw .18cqw .13cqw #090804}
+.loot22 .notice strong{color:#a7ed77;font-weight:400}
+.loot22 .lock{position:absolute;top:53.9%;left:79.8%;width:8.55%;height:12%;background:repeating-linear-gradient(-45deg,#282822 0 1.1cqw,#947530 1.1cqw 2.2cqw);box-shadow:inset 0 0 1cqw .65cqw #100d09;border-radius:.5cqw}
+.loot22 .amount{position:absolute;z-index:5;left:29%;width:42%;top:34%;padding:2cqw;box-sizing:border-box;background:linear-gradient(#474a41,#24251f);border:.36cqw ridge #897958;box-shadow:0 0 0 50vmax #0006,0 1cqw 3cqw #000;color:#adf274;text-align:center;font:2cqw var(--readout)}
+.loot22 .amount input{display:block;width:88%;margin:1.2cqw auto;accent-color:#99db65;background:#131712;color:#acfa82;font:2.6cqw var(--readout);text-align:center}
+.loot22 .amount button{padding:.65cqw 1.1cqw;border:.22cqw outset #88836d;background:#39352b;color:#e6d49d;margin:.3cqw;font:1.65cqw var(--readout)}
+.loot22 .amount button:hover{background:#544f40}
+.loot22 .amount button:active{border-style:inset}
+.loot22 .well .money22,.loot22 .money22.inv-drag{width:11.1cqw;height:4.35cqw;background:var(--loot22) -72.73cqw -15.2cqw /179.021cqw 100.7cqw no-repeat;mask-image:radial-gradient(ellipse 66% 64%,#000 69%,transparent 100%)}

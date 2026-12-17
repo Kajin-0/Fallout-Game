@@ -1,6 +1,12 @@
 # Last Draw · Pump Station 07
 
-## Latest Playable Build — Build 21 (Authentic Fallout 2 Edition)
+## Latest playable build · Build 22
+
+[Download Last_Draw_22.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_22.html) and open the file offline. Press **F** for fullscreen, **3** for Steal, or search the supply drums and the dead radscorpion for the two-column loot screen. All six player outfits use the Vault 13 roundhouse motion.
+
+[Build 22 controls and verification](build22/REPORT.md) · [Loot screen](build22/proof/supply.png) · [Roundhouse comparison](build22/proof/kicks.png)
+
+## Build 21 (Authentic Fallout 2 Edition)
 
 Open [`Last_Draw_21.html`](Last_Draw_21.html) directly in any modern browser (fully offline standalone build, no server or install required).
 
