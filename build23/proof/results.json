@@ -1,0 +1,92 @@
+{
+  "file": "/home/User/lastdraw-23/Last_Draw_23.html",
+  "bytes": 75589075,
+  "sha256": "198fe2848999d9055277ced34405ece49b0b0292f5303397f8440d464d8da1ff",
+  "checks": [
+    "All 21 script blocks parse cleanly and all Build 22 frame banks (incl. Vault roundhouse kicks) are preserved byte-for-byte",
+    "Rebuilt Fallout 2 combat PCM buffers verified (pistol peak 0.94, kickHit 0.95, foeHit 0.879)",
+    "Combat audio sequencing verified (pistol clean bark+bulletHit+foeHit, punch/kick swings+hits+foeHit, clean lethal cutoff)",
+    "Exact fallout2-ce game_sound.cc weapon & radscorpion stems mapped with zero cross-event collisions",
+    "In-browser .zip pack extraction (deflate + store) auto-mapped all 9 official Fallout 2 WAV stems cleanly",
+    "Sound effects dialog accepts .zip packs and lists WA41XXX1 & MASCRPAO",
+    "Music tracks dialog accepts .zip packs",
+    "Offline Chromium, zero script errors or external requests"
+  ],
+  "pcmStats": {
+    "pistol18": {
+      "ms": 560,
+      "peak": 0.94,
+      "rms": 0.191,
+      "tail": 0
+    },
+    "bulletHit": {
+      "ms": 190,
+      "peak": 0.858,
+      "rms": 0.228,
+      "tail": 0
+    },
+    "punch": {
+      "ms": 190,
+      "peak": 0.801,
+      "rms": 0.322,
+      "tail": 0
+    },
+    "kick": {
+      "ms": 250,
+      "peak": 0.845,
+      "rms": 0.351,
+      "tail": 0.0002
+    },
+    "impact": {
+      "ms": 260,
+      "peak": 0.92,
+      "rms": 0.319,
+      "tail": 0
+    },
+    "kickImpact": {
+      "ms": 320,
+      "peak": 0.95,
+      "rms": 0.367,
+      "tail": 0
+    },
+    "critical": {
+      "ms": 380,
+      "peak": 0.96,
+      "rms": 0.396,
+      "tail": 0
+    },
+    "foeHit": {
+      "ms": 360,
+      "peak": 0.879,
+      "rms": 0.209,
+      "tail": 0
+    },
+    "miss": {
+      "ms": 140,
+      "peak": 0.151,
+      "rms": 0.04,
+      "tail": 0
+    }
+  },
+  "seqReport": {
+    "pHitIds": [
+      "pistol18",
+      "bulletHit",
+      "foeHit"
+    ],
+    "pMissIds": [
+      "pistol18"
+    ],
+    "punchIds": [
+      "punch",
+      "impact",
+      "foeHit"
+    ],
+    "kickIds": [
+      "kick",
+      "impact",
+      "foeHit"
+    ]
+  },
+  "errors": []
+}

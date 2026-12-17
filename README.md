@@ -1,6 +1,15 @@
 # Last Draw · Pump Station 07
 
-## Latest playable build · Build 22
+## Latest playable build · Build 23 (Fallout 2 Combat Audio Overhaul + Official `.zip` SFX Importer)
+
+[Download Last_Draw_23.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_23.html) and open the file offline. Built cleanly on top of Build 22 (Vault 13 roundhouse kicks across all 6 outfits, two-column loot screen, Steal **3**, fullscreen **F**) with:
+
+- **Rebuilt Fallout 2 Combat Audio**: Punchy **Colt 6520 10mm Pistol** bark (`pistol18`) cleanly separated from ballistic impact (`bulletHit`, no melee thud layered on gunshots), unmistakable accelerating **punch & kick swings** + heavy hits, and the **Radscorpion injured cry** (`foeHit` / `MASCRPAO`) on every non-lethal hit.
+- **One-Step Official Fallout 2 `.zip` / Folder Importer (50 Events)**: Open `Esc` → **Sound effects** (or **Music tracks**) and pick unzipped Fallout 2 folders **or** Spriters Resource `.zip` packs (`Weapons.zip`, `Humans.zip`, `Radscorpion.zip`, `Interface.zip`) directly — auto-extracts in the browser and maps exact `fallout2-ce` stems (`WA41XXX1`, `WR41XXX1`, `WO41XXX1`, `WH41FXX1`, `HMXXXXAD`, `HMXXXXAQ/ZQ`, `HMXXXXAR/ZR`, `MASCRPAO/PAP`) into local IndexedDB storage.
+
+[Build 23 report & verification](build23/REPORT.md) · [Sound effects `.zip` importer](build23/proof/sfx-dialog23.png)
+
+## Build 22
 
 [Download Last_Draw_22.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_22.html) and open the file offline. Press **F** for fullscreen, **3** for Steal, or search the supply drums and the dead radscorpion for the two-column loot screen. All six player outfits use the Vault 13 roundhouse motion.
 
