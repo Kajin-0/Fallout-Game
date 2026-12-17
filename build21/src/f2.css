@@ -1,0 +1,219 @@
+/* Build 21 · Authentic Fallout 2 Systems & UI Layer
+   Encumbrance, Pip-Boy 2000 (Status/Automaps/Archives/Rest), Barter, Save/Load,
+   Traits, Ground Drops, Time-of-Day Atmosphere, and Classic F1 Help Blueprint. */
+
+/* Ensure Metal Armor icon renders outside .bag16 (Barter, Loot, Ground Drops) */
+.inv-metal.lootArt{display:block;aspect-ratio:1.22;mix-blend-mode:normal;background:var(--metal19) center / contain no-repeat!important}
+
+/* === 1. Encumbrance & New HUD Status Pills === */
+.bag16 .weight16.over21{color:#ff543d!important;text-shadow:0 0 6px #ff2a1280}
+.pill16.over21{border-color:#9e3c24;color:#ff845e}
+.pill16.over21 i{background:#ff4b28;box-shadow:0 0 6px #ff4b28}
+.pill16.crippled21{border-color:#a84b18;color:#ffb15e}
+.pill16.crippled21 i{background:#ff7e1f;box-shadow:0 0 6px #ff7e1f}
+.pill16.level21{border-color:#8f822b;color:#ffe970}
+.pill16.level21 i{background:#ffd738;box-shadow:0 0 6px #ffd738}
+
+/* Active Fallout 2 condition rows in Character Sheet */
+.cr-cond.active21{color:#ff785c!important;text-shadow:0 0 6px #ff301877}
+
+/* === 2. Subtle Time-of-Day Wasteland Lighting Tint === */
+#sky21{
+  position:absolute;inset:0;pointer-events:none;z-index:4;
+  transition:background .8s ease,opacity .8s ease;mix-blend-mode:multiply;opacity:0
+}
+#sky21.dusk21{background:linear-gradient(180deg,#52385988,#8a4f2d55);opacity:.48}
+#sky21.night21{background:radial-gradient(circle at 60% 34%,#3a486e55,#0a1228d0 74%);opacity:.72}
+#sky21.dawn21{background:linear-gradient(180deg,#6c4b3466,#33273d44);opacity:.26}
+
+/* === 3. Dropped Ground Items Layer === */
+#drops21{position:absolute;inset:0;pointer-events:none;z-index:2}
+.drop21{
+  position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;
+  display:grid;place-items:center;filter:drop-shadow(1px 3px 1px #160c07cc)
+}
+.drop21:before{
+  content:'';position:absolute;inset:28% 8% 6%;border-radius:50%;
+  background:radial-gradient(ellipse,#231409cc,transparent 70%)
+}
+.drop21 .lootArt{position:relative;width:88%;height:auto}
+.drop21 em{
+  position:absolute;right:-3px;bottom:-2px;padding:0 4px;border-radius:2px;
+  background:#17130ce0;border:1px solid #917b4f;color:#ffe69b;
+  font:normal 11px/1.15 CRT,monospace
+}
+#field.shift-peek .drop21{filter:drop-shadow(0 0 5px #ffdb60)}
+
+/* === 4. Real Pip-Boy 2000 Green-CRT Modal === */
+dialog.pip21{max-width:min(94vw,760px);width:min(94vw,760px)}
+.pip21-shell{
+  display:grid;grid-template-columns:154px 1fr;gap:12px;
+  background:linear-gradient(180deg,#3b362b,#25221a);
+  border:2px solid #7c6c4d;border-radius:6px;padding:10px;
+  box-shadow:inset 0 1px #ffedc038,0 6px 20px #000b
+}
+.pip21-side{display:flex;flex-direction:column;gap:6px}
+.pip21-clock{
+  background:#0a150a;border:2px solid #494132;border-radius:4px;padding:7px 8px;
+  text-align:center;color:#7df752;font-family:CRT,monospace;text-shadow:0 0 6px #55df3370
+}
+.pip21-clock .date21{font-size:12px;letter-spacing:.08em;color:#b4f58c}
+.pip21-clock .time21{font-size:24px;line-height:1.15;letter-spacing:.1em;margin-top:2px}
+.pip21-clock .hp21{font-size:12px;color:#d6f59e;margin-top:4px;border-top:1px solid #23421e;padding-top:3px}
+.pip21-tabs{display:flex;flex-direction:column;gap:4px}
+.pip21-tabs button{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:7px 9px;background:linear-gradient(180deg,#2c2a21,#191812);
+  border:1.5px solid #5c513b;border-radius:3px;color:#d8c896;
+  font:normal 14px/1.1 Panel,sans-serif;letter-spacing:.07em;text-transform:uppercase;
+  cursor:pointer;text-align:left
+}
+.pip21-tabs button.on,.pip21-tabs button:hover{
+  background:linear-gradient(180deg,#24421a,#12240d);border-color:#78d94b;color:#a8ff78
+}
+.pip21-crt{
+  background:radial-gradient(ellipse at 50% 35%,#102510,#071207 78%);
+  border:2px solid #1e281a;box-shadow:inset 0 0 16px #000d,0 0 0 1px #5f5540;
+  border-radius:4px;padding:12px 14px;min-height:310px;max-height:430px;overflow-y:auto;
+  color:#7ef259;font-family:CRT,monospace;text-shadow:0 0 5px #44c72a55
+}
+.pip21-crt h4{
+  margin:0 0 8px;padding-bottom:5px;border-bottom:1px solid #2b5924;
+  color:#d9ffa8;font:normal 15px/1.1 Panel,sans-serif;letter-spacing:.1em;text-transform:uppercase
+}
+.pip21-quest{margin:0 0 8px;padding:6px 8px;border-left:2px solid #4fa839;background:#0c1e0c88}
+.pip21-quest.done21{opacity:.66;border-left-color:#3b5c34}
+.pip21-quest.done21 strong{text-decoration:line-through;color:#8cc77a}
+.pip21-quest strong{display:block;color:#c7ff99;font-size:14px}
+.pip21-quest span{display:block;color:#78d658;font-size:13px;margin-top:2px}
+.pip21-restgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.pip21-restgrid button{
+  padding:7px 9px;background:#102910;border:1px solid #4a8f3a;border-radius:3px;
+  color:#a8ff7d;font:normal 13px/1.2 CRT,monospace;cursor:pointer;text-align:left
+}
+.pip21-restgrid button:hover:not(:disabled){background:#1c471b;border-color:#93ff68;color:#e6ffd1}
+.pip21-restgrid button:disabled{opacity:.42;cursor:not-allowed}
+.pip21-archive{margin:0 0 10px;padding:8px;border:1px solid #285222;background:#091809;font-size:13px;line-height:1.45}
+.pip21-archive b{color:#d5ff9d;display:block;margin-bottom:3px}
+.pip21-log{font-size:12.5px;line-height:1.45;color:#8ee86d;margin:4px 0}
+
+/* === 5. Classic Fallout 2 Barter Split-Table === */
+dialog.barter21{max-width:min(96vw,840px);width:min(96vw,840px)}
+.barter21-head{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  margin-bottom:8px;padding:6px 10px;background:#16140f;border:1px solid #5c503a;border-radius:4px;
+  color:#ead8a2;font:normal 14px/1.2 CRT,monospace
+}
+.barter21-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.barter21-col{
+  background:#14120d;border:1.5px solid #594e3a;border-radius:4px;padding:8px;
+  display:flex;flex-direction:column;gap:6px
+}
+.barter21-col h4{
+  margin:0;color:#e3cb88;font:normal 13px/1.1 Panel,sans-serif;
+  letter-spacing:.08em;text-transform:uppercase;display:flex;justify-content:space-between
+}
+.barter21-list{display:flex;flex-direction:column;gap:4px;max-height:190px;overflow-y:auto;padding-right:2px}
+.barter21-row{
+  display:grid;grid-template-columns:28px 1fr auto auto;align-items:center;gap:6px;
+  padding:4px 6px;background:#1f1c15;border:1px solid #3f3829;border-radius:3px;
+  color:#e4d8b3;font:normal 13px/1.15 CRT,monospace;cursor:pointer;text-align:left
+}
+.barter21-row:hover{background:#2c271c;border-color:#a8915b}
+.barter21-row .lootArt{width:24px;height:24px;object-fit:contain}
+.barter21-row .price21{color:#9cf26e}
+.barter21-table{
+  background:#0a150a;border:1px solid #355e2c;border-radius:3px;padding:6px 8px;
+  min-height:68px;max-height:105px;overflow-y:auto;color:#9df274;font:normal 12.5px/1.35 CRT,monospace
+}
+.barter21-table .offer-chip{
+  display:inline-flex;align-items:center;gap:4px;margin:2px 4px 2px 0;padding:2px 6px;
+  background:#173115;border:1px solid #4e923e;border-radius:2px;cursor:pointer;color:#cbff9e
+}
+.barter21-bar{
+  margin-top:8px;padding:8px 10px;background:#16140f;border:1px solid #63553d;border-radius:4px;
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;
+  font:normal 14px/1.2 CRT,monospace;color:#f0dfab
+}
+.barter21-bar .ok21{color:#88ff5b}
+.barter21-bar .short21{color:#ff7252}
+.barter21-bar > div{display:flex;gap:6px}
+.barter21-bar button{
+  padding:6px 11px;background:linear-gradient(180deg,#353023,#1f1c15);
+  border:1.5px solid #82704c;border-radius:3px;color:#f3e2b2;
+  font:normal 13px/1.1 Panel,sans-serif;letter-spacing:.05em;text-transform:uppercase;cursor:pointer
+}
+.barter21-bar button:hover:not(:disabled){background:linear-gradient(180deg,#2d4a20,#192b12);border-color:#93ec64;color:#d6ffab}
+.barter21-bar button:disabled{opacity:.42;cursor:not-allowed}
+
+/* === 6. Save / Load Slots === */
+dialog.save21{max-width:min(94vw,700px);width:min(94vw,700px)}
+.save21-list{display:flex;flex-direction:column;gap:7px;max-height:390px;overflow-y:auto}
+.save21-slot{
+  display:grid;grid-template-columns:116px 1fr auto;gap:10px;align-items:center;
+  padding:7px 9px;background:#181611;border:1.5px solid #594d38;border-radius:4px;color:#e5d8b2
+}
+.save21-thumb{
+  width:116px;height:66px;object-fit:cover;border:1px solid #6e5f43;border-radius:2px;
+  background:#0b120a;display:grid;place-items:center;color:#5c8550;font:normal 11px CRT,monospace
+}
+.save21-meta strong{display:block;color:#ffe292;font:normal 14px/1.2 Panel,sans-serif;letter-spacing:.05em}
+.save21-meta small{display:block;color:#9de874;font:normal 12px/1.35 CRT,monospace;margin-top:2px}
+.save21-btns{display:flex;gap:5px}
+.save21-btns button{
+  padding:5px 9px;background:#2a261c;border:1px solid #7c6b49;border-radius:3px;
+  color:#f0dfb0;font:normal 13px/1.1 Panel,sans-serif;cursor:pointer
+}
+.save21-btns button:hover:not(:disabled){background:#3a4a24;border-color:#93e866;color:#d6ffab}
+.save21-btns button:disabled{opacity:.4;cursor:not-allowed}
+
+/* === 7. Character Sheet Traits Picker === */
+.traits21-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+.trait21-card{
+  padding:8px 10px;background:#16150f;border:1.5px solid #584d39;border-radius:4px;
+  text-align:left;cursor:pointer;color:#ddd0a8
+}
+.trait21-card.on{background:#182e15;border-color:#82eb54;box-shadow:0 0 8px #58c93444}
+.trait21-card strong{display:block;color:#ffe28a;font:normal 14px/1.15 Panel,sans-serif;letter-spacing:.05em}
+.trait21-card.on strong{color:#b9ff8a}
+.trait21-card span{display:block;font:normal 12px/1.35 CRT,monospace;color:#bfb58d;margin-top:3px}
+
+/* === 8. Classic Fallout 2 F1 Help Overlay === */
+#help21{
+  position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:18px;
+  background:rgba(16,13,9,.86);backdrop-filter:blur(2px)
+}
+#help21[hidden]{display:none!important}
+.help21-sheet{
+  max-width:min(94vw,920px);width:100%;max-height:90vh;overflow-y:auto;
+  background:linear-gradient(180deg,#dfd1ab,#c6b384);color:#22180c;
+  border:3px solid #4a3922;border-radius:6px;padding:16px 20px;
+  box-shadow:0 10px 36px #000d,inset 0 0 28px #7a5c3040
+}
+.help21-sheet h2{
+  margin:0 0 10px;padding-bottom:6px;border-bottom:2px solid #523e23;
+  font:700 20px/1.1 Panel,sans-serif;letter-spacing:.08em;text-transform:uppercase;
+  display:flex;justify-content:space-between;align-items:center
+}
+.help21-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.help21-cols h3{
+  margin:0 0 6px;font:700 14px/1.1 Panel,sans-serif;letter-spacing:.06em;
+  text-transform:uppercase;color:#5a2610;border-bottom:1px solid #8a734a;padding-bottom:3px
+}
+.help21-cols dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 8px;font:normal 13px/1.3 monospace}
+.help21-cols dt{font-weight:700;color:#2b1b0a;white-space:nowrap}
+.help21-cols dd{margin:0;color:#382817}
+.help21-foot{margin-top:12px;padding-top:8px;border-top:1px solid #8a734a;display:flex;justify-content:space-between;align-items:center;gap:14px;font:normal 12.5px monospace}
+.help21-foot button{
+  flex:none;white-space:nowrap;padding:6px 14px;background:#3a2d1b;color:#f5e5ba;border:1px solid #1b130a;
+  border-radius:3px;font:700 13px Panel,sans-serif;cursor:pointer
+}
+
+/* Supply drums container icon tweaks & 10mm AP steel-tip tint */
+.loot-panes .loot-list21{display:flex;flex-direction:column;gap:6px}
+.loot-panes .loot-source{width:100%}
+.lootArt.ammoAP21{filter:hue-rotate(175deg) saturate(.72) contrast(1.18)}
+
+@media (max-width:680px){
+  .pip21-shell,.barter21-grid,.traits21-grid,.help21-cols{grid-template-columns:1fr}
+}

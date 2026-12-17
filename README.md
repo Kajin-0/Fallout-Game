@@ -1,18 +1,18 @@
 # Last Draw · Pump Station 07
 
-## Latest Playable Build — Build 20 (Fallout 2 CE Remaster)
+## Latest Playable Build — Build 21 (Authentic Fallout 2 Edition)
 
-Open [`Last_Draw_20.html`](Last_Draw_20.html) directly in any modern browser (fully offline standalone build, no server or install required).
+Open [`Last_Draw_21.html`](Last_Draw_21.html) directly in any modern browser (fully offline standalone build, no server or install required).
 
-Build 20 unifies the **10mm Pistol**, **Spiked Metal Armor**, **Silver T-51b Power Armor**, and **Male Peasant** yard civilian from Builds 18–19 with a **Fallout 2 Community Edition (`fallout2-ce`) remaster layer** and an **authentic Fallout 2 SFX & Music auto-mapper**:
+Build 21 combines **Codex’s Build 20** art/motion upgrade (all-outfit kneeling **Pickup** and **Use** animations, fitted Leather/Combat/Metal armor silhouettes, loose yard Stimpak, clean unarmed action panel) with **authentic Fallout 2 systems cross-checked against `alexbatalov/fallout2-ce`**:
 
-- **Six Wearable Outfits & 10mm Pistol**: Vault Jumpsuit, Leather Jacket, Leather Armor, Metal Armor (`PID 2`, all 6 DT/DR pairs), Combat Armor, and Silver T-51b Power Armor — all drag-and-drop equipped in the live-stat Inventory screen with an animated AC rolling gate, 10mm pistol low/high aimed fire + projected muzzle flashes, draw/holster sequences, and `R`/`D`/pack reloading.
-- **Fallout 2 Mechanical HUD & Audio**: Rolling white-on-black HP/AC odometer drums, machined metal combat shutter, hover AP cost preview pips (amber spend / red insufficient), yellow aimed-shot bullseye, clickable status pills (`POISONED`, `SNEAK`, `CRITICAL`, `RUN`), Fallout 2 prose combat log, and armor-aware footsteps.
-- **Fallout 2 Yard Controls**: 3-mode right-click cursor cycling (`Red Hex` ↔ `Gold Command Arrow` ↔ `Red Crosshair`), left-hold vertical brushed-steel **Action Drop-Down Bar** (`Look`, `Talk`/`Use`, `Shoot`/`Aimed Shot`, `Skill`, `Item`, `Push`), double-click / Shift-click / Always Run movement, `Shift` target highlight, `Home` camera recenter, and concurrent overhead floating barks & combat text.
-- **Combat Depth & Real Skilldex**: Sequence ambush initiative (`2 × PE`), critical fumbles, melee knockback + wall-slam + prone stand-up, Radscorpion venom + cures (`Doctor`, `Super Stimpak`, `Nurse Ceniceros`), and real **Skilldex** rolls (`Sneak`, `First Aid`, `Doctor`, `Lockpick`, `Repair`, `Science`, `Speech`, `Outdoorsman`).
-- **Fallout 2 SFX & Music Auto-Mapper**: Open `Esc` → **Sound effects** or **Music tracks** and click **Choose folder…** to auto-map authentic Fallout 2 `SOUND/SFX` (43 priority-ranked events including Interface, Humans/Power Armor, 10mm Pistol, and Radscorpion) and `SOUND/MUSIC` (Yard / Pump House / Combat crossfader) into local IndexedDB storage.
+- **Six Wearable Outfits, Pickup/Use Motion & 10mm Pistol**: Vault Jumpsuit, Leather Jacket, Leather Armor, Spiked Metal Armor (`PID 2`, all 6 DT/DR pairs), Combat Armor, and Silver T-51b Power Armor — with drag-and-drop Inventory, live AC exit ticker, **Pickup/Use** yard animations, and **10mm Pistol** low/high aimed fire + projected muzzle flashes (no non-Fallout-2 tracers or shell casings).
+- **Authentic `fallout2-ce` Ranged Combat & Ammo**: Exact `attackDetermineToHit` math (`Small Guns`, `2 × (PE − 2)` distance scaling, `−10%` per critter in line of fire, `Min ST 3`, full ranged aimed-shot penalties), swappable **10mm JHP** vs **10mm AP** rounds, firearm critical failures (magazine dump jam `DAM_LOSE_AMMO` & turn-ending misfire `DAM_LOSE_TURN`), metallic empty dry-fire click, 5-tier Examine health descriptions, armor-absorption feedback, player crippled limbs (curable via **Doctor** or **Nurse Ceniceros**), and `OBJECT_TRANS_GLASS` **Sneak** translucency.
+- **Real Pip-Boy 2000 (`L` / `PIP`) & Wasteland Clock**: Green-CRT Pip-Boy with live `JULY 25, 2241` date/time clock, **Status** quests, **Automaps**, **Archives / Holodisks**, **Alarm Clock / Rest** (`EN / 3` Healing Rate every 3 hours), and subtle time-of-day atmospheric yard tint.
+- **Save / Load Slots (`F6` / `F7`), Barter, Split Loot & Ground Drops**: 6 persistent `localStorage` Save/Load slots with live thumbnails + instant `F6`/`F7` Quick Save/Load, split-table **Barter** with Ma Tibbett & Nurse Ceniceros (Bottle Caps + Barter skill pricing), split **Loot Window** for the Supply Drums, and Inventory **Drop** placing pickable gear on the yard.
+- **XP, Level-Up, Classic Traits, Interactive Drifter (`Dusty`) & `F1` Help**: Real XP awards & level-up skill points, up to 2 classic **Traits** (*Fast Shot*, *Heavy Handed*, *Small Frame*, *Finesse*, *One Hander*, *Bloody Mess*), real red **Encumbrance** (`OVERLOADED` disables running), interactive Peasant drifter (**Dusty**), **`F1` Control Blueprint** overlay, subtle wasteland ambient soundscape, and the **Fallout 2 SFX & Music folder auto-mapper** (`Esc` → Sound effects / Music tracks).
 
-See [`build20/CONTROLS.md`](build20/CONTROLS.md), [`build20/REPORT.md`](build20/REPORT.md), and [`build20/proof/`](build20/proof) for full controls, QA results, and screenshots.
+See [`build21/CONTROLS.md`](build21/CONTROLS.md), [`build21/REPORT.md`](build21/REPORT.md), and [`build21/proof/`](build21/proof) for full controls, QA results, and screenshots.
 
 ---
 
