@@ -1,6 +1,15 @@
 # Last Draw · Pump Station 07
 
-## Latest playable build · Build 33
+## Latest playable build · Build 34
+
+[Last_Draw_34.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_34.html) refines Build 33's 3D Radscorpion build based on player HUD feedback (zero copyrighted audio in Git):
+
+- **Clean Unarmed Combat Button**: Removed the Build 32 unarmed fist/boot SVG icons from `#slot.unarmed` so Punch/Kick modes display clean, centered Fallout 2 brass text (`PUNCH`, `STRONG PUNCH`, `KICK`, etc.) while preserving the 10mm Pistol vertical 12-segment ammo gauge and red Aimed crosshair.
+- **Floating Hit Indicators On by Default**: Restored overhead floating damage/hit amounts (`−14`, `CRIT −26!`, `MISS`, `KNOCKBACK!`, `+XP`) outside the narration text box by default (with the optional toggle preserved in `Esc → Field menu`).
+
+[Build 34 report & checks](build34/REPORT.md) · [Clean unarmed slot & floating damage](build34/proof/unarmed_and_floaters.png) · [10mm ammo bar preserved](build34/proof/pistol_preserved.png)
+
+## Build 33
 
 [Last_Draw_33.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_33.html) replaces Build 31's 2D Adult Radscorpion sprite atlas with the project's **3D Radscorpion Blender model** posed, deformed, and Cycles-rendered across all **204 Fallout 2 Adult Radscorpion frames** (keeping every Build 32 classic HUD, math, trait, and 47-cue audio improvement — zero copyrighted audio in Git):
 
