@@ -1,0 +1,5 @@
+.temp
+tmp/
+tmp-*.cjs
+*.log
+proof/test.png

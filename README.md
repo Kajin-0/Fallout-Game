@@ -1,6 +1,12 @@
 # Last Draw · Pump Station 07
 
-## Latest playable build · Build 25 (Ear-Verified Fallout 2 SFX Stem Alignment)
+## Latest playable build · Build 26
+
+[Last_Draw_26.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_26.html) includes free camera scrolling, supply drum interactions, fixed corpse facing, visible Take All transfers, an inventory coin stack and revised pistol timing. The Build 25 sound importer is preserved.
+
+[Checks and controls](build26/REPORT.md) · [Drum contact across six outfits](build26/proof/alignment.png) · [Loot transfer](build26/proof/received.png)
+
+## Build 25 (Ear-Verified Fallout 2 SFX Stem Alignment)
 
 [Download Last_Draw_25.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_25.html) and open the file offline. Built cleanly on top of Build 24 (preserving the 10mm JHP, 10mm AP, and NCR dollar UI art plus all save fields), aligning every `EffectBank` stem to the verified official Fallout 2 audio layout (**40 / 54 events** auto-mapped from local `Interface`, `Humans`, `Radscorpion`, and `Weapons` folders or `.zip` packs via `Esc` → **Sound effects** — zero copyrighted audio committed to Git):
 
