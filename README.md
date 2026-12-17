@@ -1,6 +1,15 @@
 # Last Draw · Pump Station 07
 
-## Latest playable build · Build 32
+## Latest playable build · Build 33
+
+[Last_Draw_33.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_33.html) replaces Build 31's 2D Adult Radscorpion sprite atlas with the project's **3D Radscorpion Blender model** posed, deformed, and Cycles-rendered across all **204 Fallout 2 Adult Radscorpion frames** (keeping every Build 32 classic HUD, math, trait, and 47-cue audio improvement — zero copyrighted audio in Git):
+
+- **Full 204-Frame 3D Radscorpion Atlas (`build33/art/adult.webp`)**: Matches all 6 isometric directions (`NE`, `E`, `SE`, `SW`, `W`, `NW`) across `walk` (6×8), `strike` (6×11 whip-sting lunge), `hit` (6×6 rear-up recoil), `dodge` (6×5 crouch/claw advance), `back` (6×1 inverted carapace), `pool` (6×1 inverted in 3D crimson blood pool), `fall` (1×8 rollover collapse), and `bleed` (1×4 progressive 3D blood spread).
+- **Exact Ground Registration & Live Sting Contact**: Uniform `0.98×` scale matching the 3D Vault Suit, Metal Armor, and T-51b Power Armor (`158 × 119 px` East, `158 × 117 px` West), with exact 3D-projected stinger tip anchors (`stingPoint31`) and preserved Build 31 death-hex remains.
+
+[Build 33 report & checks](build33/REPORT.md) · [3D player scale](build33/proof/scale.webp) · [Live 3D combat](build33/proof/combat.webp) · [250 ms sting contact](build33/proof/contact.webp)
+
+## Build 32
 
 [Last_Draw_32.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_32.html) builds on Codex's Build 31 adult radscorpion sprites with a deep classic Fallout 2 authenticity pass (`alexbatalov/fallout2-ce`, zero copyrighted audio in Git):
 

@@ -1,0 +1,5 @@
+.temp
+tmp/
+tmp_frames/
+tmp-*.cjs
+*.log
