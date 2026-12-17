@@ -1,0 +1,15 @@
+.lootArt.pistol18{display:block;aspect-ratio:1.1;background:var(--pistol18) center / contain no-repeat!important;mix-blend-mode:normal}
+.bag16 .inv-pack .lootArt.pistol18,.bag16 .inv-select .lootArt.pistol18{width:11.4cqw;max-height:95%}
+.lootArt.ammo18{display:flex;justify-content:center;align-items:flex-end;gap:2.5%;aspect-ratio:1.38;background:none!important}
+.lootArt.ammo18 i{display:block;width:16%;height:82%;position:relative;border-radius:50% 50% 9% 9%;background:linear-gradient(90deg,#391e12,#ac5331 32%,#eba881 47%,#77391c 78%,#402211)}
+.lootArt.ammo18 i:after{content:'';position:absolute;inset:39% -4% 0;background:linear-gradient(90deg,#43271c,#bd8839 30%,#f8d48b 42%,#a16b31 76%,#3e2e25);border-bottom:.3cqw double #5c4226;border-radius:5%}
+.lootArt.ammo18 i:nth-child(even){transform:translateY(-8%)}
+#deck.hud16 #slot.pistol18 #slotart{inset:19% 38% 14% 12%}
+#deck.hud16 #slot.pistol18 .lootArt{width:7.3cqw;max-height:96%}
+#deck.hud16 #slot.pistol18 #verb{font-size:2.08cqw}
+#deck.hud16 #slot.pistol18 #itemname{bottom:32%;font-size:1.5cqw}
+#deck.hud16 #slot.pistol18 #stack{font-size:1.4cqw}
+.bag16.command16{cursor:help}
+.bag16 .inv-armor .inv-helmet{aspect-ratio:1.1}
+
+#deck.hud16 #ac{contain:layout paint;transform:translateZ(0)}

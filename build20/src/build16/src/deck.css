@@ -1,0 +1,67 @@
+/* Artwork coordinates are in a 2048 x 319 console and a 1593 x 1198 pack. */
+:root{--bar16:min(15.576172vw,25.6dvh);--glow16:#75ef46;--readout:Drywell,CRT,monospace}
+body main{max-width:100%}
+body #deck.hud16{position:relative;display:flex;flex:none;align-items:center;justify-content:center;padding:0;height:var(--bar16);min-height:0;border:0;box-shadow:none;background:linear-gradient(#45433e,#141513 6%,#34342e 86%,#0d0e0d),var(--grain);background-blend-mode:multiply;isolation:isolate}
+#deck.hud16:before,#deck.hud16:after{content:none}
+#deck.hud16 .instrument{position:relative;width:min(100vw,164.35dvh);height:100%;container-type:inline-size;background:#121310}
+#deck.hud16 .instrument:after{content:'';position:absolute;inset:0;background:var(--console16) 50% 50%/100% 100% no-repeat;pointer-events:none;z-index:2}
+#deck.hud16 .instrument>button,#deck.hud16 .instrument>output,#deck.hud16 #actionbar{all:unset;position:absolute;box-sizing:border-box;z-index:3}
+#deck.hud16 .instrument>button{cursor:pointer;text-align:center;transition:background-color 70ms,box-shadow 90ms,transform 80ms}
+#deck.hud16 .instrument>button:not(#monitor):hover{background-color:#ffe49718;box-shadow:inset 0 0 .7cqw #ffdb8755}
+#deck.hud16 .instrument>button:focus-visible{outline:.15cqw solid #dec477}
+#deck.hud16 .instrument>button:not(#monitor):active{background-color:#0a02003f;box-shadow:inset .2cqw .24cqw .34cqw #090804ae;transform:translateY(.13cqw)}
+#deck.hud16 .instrument>button:before,#deck.hud16 .instrument>button:after{display:none}
+/* Glass displays and combat hatch sit behind the real curved metal bezel cutout (z-index 2). */
+#deck.hud16 #monitor{z-index:1;left:2.75%;top:21.5%;width:27.5%;height:67.2%;border-radius:6%/15%;background:radial-gradient(ellipse at 34% 110%,#4f593e,#2c2f28 58%,#10120f 100%);box-shadow:inset 0 .7cqw 1.6cqw #060704d9;overflow:hidden}
+#deck.hud16 .memory16{display:flex;position:absolute;inset:8% 4.5%;flex-direction:column;justify-content:flex-end;align-items:stretch;text-align:left;color:var(--glow16);font:normal 1.31cqw/1.08 var(--readout);text-shadow:0 0 .24cqw #97ff4538;-webkit-text-stroke:.03cqw;overflow:hidden}
+#deck.hud16 .memory16>*{display:block;flex:none;max-width:100%;white-space:normal;overflow:visible}
+#deck.hud16 .memory16>:empty{display:none}
+#deck.hud16 #prior{color:#5eb941}
+#deck.hud16 #oldline{color:#69cf45}
+#deck.hud16 #event,#deck.hud16 #hint{color:var(--glow16)}
+#deck.hud16 #prior:before,#deck.hud16 #oldline:before,#deck.hud16 #event:before{content:'✳ ';font-size:70%}
+#deck.hud16 #hint{font-weight:normal;color:#cdee72}
+#deck.hud16 #swap{left:33.26%;width:4.76%;top:1.85%;height:29.4%;border-radius:50%}
+#deck.hud16 #pack{left:33.12%;top:40%;width:4.48%;height:20.6%;border-radius:10%}
+#deck.hud16 #menu{left:33.1%;top:64.6%;width:4.55%;height:29%;border-radius:8%}
+/* Exact measured centers of the 10 AP sockets in HUD.webp (x=1005..1282, y=43.5..61 in 2048x319). */
+#deck.hud16 .instrument #actionbar{left:49.08%;width:13.53%;top:13.65%;height:5.5%}
+#deck.hud16 #points{height:100%;display:flex;justify-content:space-between;align-items:center;gap:0;box-shadow:none;background:none;padding:0}
+#deck.hud16 #points i{all:unset;flex:none;display:block;height:100%;aspect-ratio:1;border-radius:50%}
+#deck.hud16 #points .lit{background:radial-gradient(circle at 38% 34%,#d6ff9c,#74ee24 32%,#087a0c 72%);box-shadow:0 0 .48cqw #65ee2678}
+#deck.hud16 #ap{position:absolute;opacity:0;pointer-events:none}
+#deck.hud16 .instrument #slot{left:41.9%;top:31.5%;width:28.3%;height:57.2%;border-radius:2%;overflow:hidden;background:transparent;box-shadow:none;border:none;font:normal 2.06cqw/1 Panel;color:#ebc462!important;text-shadow:.08cqw .08cqw #211809,-.06cqw -.06cqw #312515}
+#deck.hud16 .instrument #slot:hover{background-color:#f4c8750d;box-shadow:inset 0 0 .6cqw #e3c56150}
+#deck.hud16 .instrument #slot:active{background-color:#05030055;box-shadow:inset 0 .15cqw .42cqw #0c0a06aa}
+#deck.hud16 #slot canvas{height:98%;width:55%;position:absolute;left:2%;bottom:1%;object-fit:contain;filter:drop-shadow(.2cqw .3cqw .12cqw #110d07ad)}
+#deck.hud16 #verb,#deck.hud16 #itemname,#deck.hud16 #stack,#deck.hud16 #cost{all:unset;position:absolute}
+#deck.hud16 #verb{right:3.5%;top:8%;max-width:72%;text-align:right;text-shadow:.06cqw .09cqw .13cqw #1e1206}
+#deck.hud16 #slot.unarmed #verb{max-width:54%;line-height:1.01;font-size:2.16cqw}
+#deck.hud16 #slot.aimed:after{content:'⊕';display:block;font:700 2.1cqw/1 monospace;background:none;color:#ffc666;position:absolute;right:3.7%;bottom:8%;width:auto;height:auto}
+#deck.hud16 #cost{left:4%;bottom:7%;font-size:1.66cqw}
+#deck.hud16 #itemname{right:4%;bottom:14%;font-size:1.62cqw}
+#deck.hud16 #stack{left:5%;top:7%;font:1.3cqw var(--readout)}
+#deck.hud16 #slotart{position:absolute;inset:8% 46% 13% 8%;width:auto;height:auto;display:grid;place-items:center}
+#deck.hud16 #slotart .lootArt{width:6.6cqw;position:relative;filter:drop-shadow(.2cqw .3cqw .14cqw #111b)}
+#deck.hud16 #hp,#deck.hud16 #ac{z-index:1;display:flex;align-items:center;justify-content:center;left:73.2%;width:6.15%;height:17.2%;top:40.4%;background:linear-gradient(#11100f,#27231e 49%,#10100f);color:#e4e2d8;font:normal 2.25cqw/1 Panel;letter-spacing:.12cqw}
+#deck.hud16 #ac{top:76.0%}
+#deck.hud16 output em{all:unset}
+#deck.hud16 #hp.warn{color:#ffda46}
+#deck.hud16 #hp.low{color:#ff5037}
+#deck.hud16 #skill16{left:81%;width:18%;top:2%;height:29%;border-radius:2.25cqw 0 0 2.25cqw}
+#deck.hud16 #grid,#deck.hud16 #suit,#deck.hud16 #log{left:82.15%;top:40%;width:6.1%;height:17.1%;border-radius:4%;margin:0;min-height:0;box-shadow:none;background:transparent}
+#deck.hud16 #suit{top:59.1%}
+#deck.hud16 #log{top:78.25%}
+#deck.hud16 .hatch16{position:absolute;z-index:1;left:90.24%;top:37.0%;width:9.0%;height:59.3%;overflow:hidden;background:#14130f;border-radius:3%}
+.hatch16:after{content:'';position:absolute;inset:0;background:var(--shutter16) center/100% 100%;transform:translateY(0);transition:transform .21s ease-in-out;pointer-events:none;z-index:2}
+.fighting .hatch16:after{transform:translateY(-102%)}
+#deck.hud16 #round{display:grid;grid-template-rows:18% 30% 30% 18%;padding:3% 5%;gap:1.6%;height:100%;background:linear-gradient(#26231d,#171612);box-shadow:inset 0 0 .6cqw #050403;font:1cqw/1 Panel;white-space:nowrap}
+#deck.hud16 #round button{font:normal 1.18cqw/1 Panel;color:#f3d780;background:linear-gradient(#4c412c,#2a2419);border:.1cqw solid #7f6e49;box-shadow:inset 0 .08cqw #fff0c044,0 .1cqw .16cqw #000a;text-shadow:0 .09cqw #120d05;padding:0;text-transform:uppercase;white-space:nowrap;height:auto;border-radius:.22cqw;cursor:pointer}
+#deck.hud16 #round button:hover:not(:disabled){background:linear-gradient(#5f5034,#352d1e);border-color:#b3985f;color:#ffea9e;filter:none}
+#deck.hud16 #peace{font-size:1.04cqw}
+#deck.hud16 #round button:disabled{color:#7f7764;background:linear-gradient(#2b2822,#1d1b17);border-color:#453f34;box-shadow:none;filter:none;cursor:default}
+.lights16{display:flex;align-items:center;justify-content:space-around;color:#e6d5a2}
+.lights16 i{width:.61cqw;aspect-ratio:1;border-radius:50%;background:#9aff76;box-shadow:0 0 .4cqw #59ed26}
+.hostile .lights16 i{background:#ff4934;box-shadow:0 0 .4cqw #fc381d}
+#modal.sixteen .inv-display{-webkit-text-stroke:.038cqw}
+.bag16:focus-visible{outline:none}

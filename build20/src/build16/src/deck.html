@@ -1,0 +1,27 @@
+<footer id="deck" class="hud16" aria-label="Pump Station 07 interface">
+ <div id="status16" aria-live="polite" aria-label="Status effects"></div>
+ <div class="instrument">
+  <button id="monitor" aria-label="Station messages. Top for older, bottom for newer." title="Older ▲   Newer ▼"><span class="memory16" aria-live="polite"><span id="prior"></span><span id="oldline"></span><span id="event"></span><strong id="hint" hidden></strong></span></button>
+  <button id="swap" aria-label="Switch active item"></button>
+  <button id="pack" title="Inventory (I)" aria-label="Inventory"><i hidden></i></button>
+  <button id="menu" title="Options (Esc)" aria-label="Options"></button>
+  <div id="actionbar" hidden><span id="points"></span><output id="ap"></output></div>
+  <button id="slot" title="Use selected item (U)">
+    <canvas width="316" height="198" aria-hidden="true"></canvas><span id="slotart"></span><span id="verb"></span><span id="itemname"></span><span id="stack"></span><span id="cost"></span>
+  </button>
+  <output id="hp"></output><output id="ac"></output>
+  <button id="skill16" title="Skilldex (S)" aria-label="Skilldex"></button>
+  <button id="grid" title="Station map (G for grid)" aria-label="Station map" aria-pressed="false"></button>
+  <button id="suit" title="Character and armor (C)" aria-label="Character and armor"></button>
+  <button id="log" title="Pip · Field log (L)" aria-label="Pip field log"></button>
+  <button id="sound" hidden aria-pressed="true" aria-label="Toggle sound"><svg><use href="#i-volume"/></svg></button>
+  <div class="hatch16">
+   <section id="round" hidden aria-label="Combat controls">
+    <div class="lights16"><i></i><span id="turn"></span><i></i></div>
+    <button id="next" title="End turn (Space)">End turn</button>
+    <button id="peace" title="End combat (Enter)">End combat</button>
+    <div class="lights16"><i></i><span id="enemyHP"></span><i></i></div>
+   </section>
+  </div>
+ </div>
+</footer>

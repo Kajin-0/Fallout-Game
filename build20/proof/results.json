@@ -1,0 +1,368 @@
+{
+  "file": "/home/User/lastdraw-20/Last_Draw_20.html",
+  "bytes": 69391052,
+  "sha256": "9532b923c6179a6fd42021a2f327a485fef4f04ffcf095691b85f5bf09f8a96e",
+  "checks": [
+    "All 21 script blocks parse cleanly and all Build 19 frame banks are preserved byte-for-byte",
+    "Offline boot and starting loadout",
+    "Plain clicks cannot equip, change hands or reveal equip buttons",
+    "Portrait rotates while gameplay is paused",
+    "Command cursor, hold and Examine",
+    "Unload preserves every round",
+    "Ammo dropped on bag pistol",
+    "Displaced armor returned, live ST and AC, frozen HUD",
+    "Escape with no net AC or active change has no gate or draw",
+    "B draws active pistol",
+    "Hand swap preserves active index and radio",
+    "Partial medical stack",
+    "Restack and cancel partial return",
+    "Use on portrait consumes exactly one",
+    "I closes and holsters to kick",
+    "Combat INV spends 4 AP once",
+    "Pack changes leave outside AC and AP alone",
+    "Ticker blocks gameplay 35 to 10",
+    "All 25 visible AC steps and bounded time 35 -> 10",
+    "Immediate input, no exit spam, no turn leak",
+    "Ticker blocks gameplay 10 to 35",
+    "All 25 visible AC steps and bounded time 10 -> 35",
+    "Insufficient AP blocks re-entry",
+    "Remaining AP becomes guard",
+    "Next round clears guard",
+    "AP zero waits for inventory exit and AC",
+    "Enemy resumes after last point",
+    "Focus loss cancels drag",
+    "Restart cancels old ticker",
+    "Real enemy click, low fire, AP, ammo, damage at 160 ms, and Fallout 2 gun prose",
+    "R reloads for 2 AP",
+    "Insufficient fire AP and full magazine reject cleanly",
+    "Aimed raised tail, 240 ms high event and one sound per shot",
+    "Reload via panel and D",
+    "Retry restores ammo and hands",
+    "Vault low fire from second hand",
+    "Inventory reload on equipped pistol, no draw or extra AP",
+    "Silver T-51b helmet shape, transparent border, neutral item binding in both wells",
+    "Peasant civilian 48 distinct walking cells by direction, original cast and navigation preserved",
+    "Live inventory freezes civilian mid-stride",
+    "Combat suspends civilian without changing targets",
+    "Metal starts in scrolling pack and contributes 35 lb",
+    "Metal PID, price, all DT/DR pairs and inspection fit",
+    "Metal low-target shot, ammo and AP",
+    "Metal raised-tail shot, ammo and AP",
+    "Combat checkpoint restores worn Metal and pistol",
+    "Five live shots show bright muzzle flash at projected point",
+    "Six outfits, 36 defense transitions, 72 muzzle placements, six-direction clip coverage",
+    "All 36 kick and six new Vault punch contacts overlap near the projected limb",
+    "Click-to-walk plays pistol gait and carries into idle",
+    "Menu restart returns a fresh shift",
+    "Pillar 1: Odometers, reel & shutterClose SFX, AP preview, aimed bullseye (melee & pistol), status pills, armor footsteps",
+    "Pillar 2: 3-mode cursors (unarmed & 10mm pistol), Action Drop-Down Bar, Push, double-click run",
+    "Pillar 3: Sequence ambush, critical fumbles, melee knockback/prone, poison & cures, real Skilldex rolls",
+    "Fallout 2 SFX (43 events incl. 10mm pistol) & Music auto-mapper + folder import dialogs",
+    "Offline Chromium, zero script errors or external requests"
+  ],
+  "rolls": [
+    {
+      "v": [
+        35,
+        34,
+        33,
+        32,
+        31,
+        30,
+        29,
+        28,
+        27,
+        26,
+        25,
+        24,
+        23,
+        22,
+        21,
+        20,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10
+      ],
+      "times": [
+        0,
+        10,
+        48,
+        60,
+        77,
+        93,
+        110,
+        127,
+        143,
+        160,
+        177,
+        194,
+        210,
+        227,
+        244,
+        260,
+        277,
+        293,
+        310,
+        327,
+        343,
+        360,
+        377,
+        394,
+        410,
+        427
+      ],
+      "before": 6,
+      "start": 11086.300000190735
+    },
+    {
+      "v": [
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35
+      ],
+      "times": [
+        0,
+        12,
+        44,
+        62,
+        72,
+        102,
+        113,
+        123,
+        139,
+        156,
+        173,
+        189,
+        206,
+        222,
+        239,
+        257,
+        272,
+        289,
+        306,
+        323,
+        340,
+        357,
+        372,
+        389,
+        406,
+        423
+      ],
+      "before": 2,
+      "start": 11857.39999961853
+    }
+  ],
+  "icons": {
+    "slot": {
+      "source": [
+        284,
+        268
+      ],
+      "screen": [
+        105.515625,
+        99.578125
+      ],
+      "alpha": 37704,
+      "opaque": 37066,
+      "edges": 0,
+      "greenMinusBlue": 5.097582690336157,
+      "redMinusBlue": 6.508876058921923,
+      "bound": true,
+      "blend": "normal",
+      "filter": "drop-shadow(rgba(0, 0, 0, 0.667) 1.7675px 2.828px 1.67912px)",
+      "opacity": "1"
+    },
+    "pack": {
+      "source": [
+        284,
+        268
+      ],
+      "screen": [
+        90.140625,
+        85.03125
+      ],
+      "alpha": 37704,
+      "opaque": 37066,
+      "edges": 0,
+      "greenMinusBlue": 5.097582690336157,
+      "redMinusBlue": 6.508876058921923,
+      "bound": true,
+      "blend": "normal",
+      "filter": "drop-shadow(rgba(0, 0, 0, 0.667) 1.7675px 2.828px 1.67912px)",
+      "opacity": "1"
+    }
+  },
+  "events": [
+    {
+      "skin": "T51b",
+      "row": 1,
+      "high": false,
+      "at": 0.16,
+      "pose": 330,
+      "pt": [
+        669.4046451612903,
+        571.338129032258
+      ],
+      "rgb": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "ap": 5,
+      "rounds": 11,
+      "hit": true,
+      "damage": 9
+    },
+    {
+      "skin": "T51b",
+      "row": 1,
+      "high": true,
+      "at": 0.24,
+      "pose": 328,
+      "pt": [
+        656.6854838709678,
+        532.4384516129032
+      ],
+      "rgb": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "ap": 4,
+      "rounds": 11,
+      "hit": true,
+      "damage": 14
+    },
+    {
+      "skin": "Vault",
+      "row": 1,
+      "high": false,
+      "at": 0.16,
+      "pose": 330,
+      "pt": [
+        671.9345424400793,
+        576.9561593079834
+      ],
+      "rgb": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "ap": 5,
+      "rounds": 11,
+      "hit": true,
+      "damage": 9
+    },
+    {
+      "skin": "Metal",
+      "row": 1,
+      "high": false,
+      "at": 0.16,
+      "pose": 330,
+      "pt": [
+        671.9553870967742,
+        576.9414774193549
+      ],
+      "rgb": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "ap": 5,
+      "rounds": 11,
+      "hit": true,
+      "damage": 9
+    },
+    {
+      "skin": "Metal",
+      "row": 1,
+      "high": true,
+      "at": 0.24,
+      "pose": 328,
+      "pt": [
+        660.8484051612903,
+        534.0684412903225
+      ],
+      "rgb": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "ap": 4,
+      "rounds": 10,
+      "hit": true,
+      "damage": 14
+    }
+  ],
+  "audio": [
+    "draw18",
+    "draw18",
+    "draw18",
+    "pistol18",
+    "reload18",
+    "pistol18",
+    "reload18",
+    "draw18",
+    "pistol18",
+    "draw18",
+    "pistol18",
+    "pistol18"
+  ],
+  "coverage": {
+    "transitions": 36,
+    "fire": 72,
+    "cells": 3276,
+    "poses": {
+      "Vault": 12,
+      "Jacket": 12,
+      "Leather": 12,
+      "Combat": 12,
+      "T51b": 12,
+      "Metal": 12
+    }
+  },
+  "kick": {
+    "contacts": 36,
+    "minimumOverlap": 233
+  },
+  "punch": {
+    "contacts": 6,
+    "minimumOverlap": 105
+  },
+  "errors": []
+}

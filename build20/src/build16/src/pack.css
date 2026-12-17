@@ -1,0 +1,60 @@
+.auto16{width:100%;border:3px inset #655c3f;border-radius:3%;display:block}
+/* Clean opaque T-51b Power Armor icon (replaces mix-blend-mode:screen that ghosted on light metal). */
+.inv-helmet.lootArt,.inv-helmet{mix-blend-mode:normal!important;aspect-ratio:1.06;background:var(--power16) center / contain no-repeat!important}
+#modal.inventory.sixteen{position:fixed;inset:0 0 var(--bar16) 0;margin:auto;display:none;width:min(99.9vw,calc((100dvh - var(--bar16))*1.329716));height:auto;aspect-ratio:1593/1198;max-width:none;max-height:none;border:0;border-radius:0;padding:0;overflow:visible;background:#1a1917;color:#ddc28a;box-shadow:0 0 2.3vw #120d08aa;zoom:1}
+#modal.inventory.sixteen[open]{display:block}
+#modal.inventory.sixteen::backdrop{background:transparent;backdrop-filter:none}
+#modal.inventory.sixteen #window{width:100%;height:100%;overflow:visible;display:block;padding:0}
+.bag16{width:100%;height:100%;position:relative;isolation:isolate;container-type:inline-size;background:#1a1917;font:normal 2.05cqw/1.05 var(--readout);text-shadow:none}
+/* Real bezel artwork frames the recessed portrait and CRT monitor cutouts cleanly. */
+.bag16:after{content:'';position:absolute;inset:0;background:var(--panel16) center/100% 100% no-repeat;pointer-events:none;z-index:2}
+.bag16 button,.bag16 input{padding:0;border:0;border-radius:0;box-shadow:none;background:none;font:inherit;color:inherit;line-height:1;outline-offset:-.17cqw}
+.bag16 .inv-pack,.bag16 .inv-select,.bag16 .inv-portrait,.bag16 .inv-armor,.bag16 .inv-done,.bag16 .bag-arrow{position:absolute;z-index:3}
+.bag16 .inv-pack{left:8.41%;top:10.02%;width:14.25%;height:80.13%;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;scroll-behavior:auto;touch-action:pan-y}
+.bag16 .inv-pack button{display:grid;place-items:center;width:100%;height:16.666%;position:relative}
+.bag16 [data-loot]{display:grid;place-items:center;cursor:grab;touch-action:none;border-radius:.45cqw}
+.bag16.command16 [data-loot]{cursor:help}
+.bag16 [data-loot]:hover,.bag16 .inv-select.active16{background-color:#fbe99412}
+.bag16 [data-loot][aria-pressed=true],.bag16 .over16{box-shadow:inset 0 0 1.25cqw #fcec7885,inset 0 0 0 .15cqw #e3c96a90}
+.bag16 .inv-select.active16:before{content:'';position:absolute;bottom:1%;height:1.7%;width:36%;background:#dcab4f;box-shadow:0 -.1cqw .6cqw #f6ab2e}
+.bag16 .inv-pack small,.bag16 .inv-select small{position:absolute;left:3%;bottom:1.5%;font:1.85cqw/1.1 var(--readout);color:#fff4c6;text-shadow:.1cqw .08cqw .1cqw #111}
+.bag16 .lootArt{width:10.3cqw;pointer-events:none;filter:drop-shadow(.2cqw .32cqw .19cqw #000a)}
+.bag16 .inv-pack .lootArt:is(.inv-jacket,.inv-combat,.inv-leather){width:13.3cqw;aspect-ratio:1.35}
+.bag16 .inv-armor{left:30.89%;top:49.92%;width:17.89%;height:15.94%}
+.bag16 .inv-armor .lootArt{width:auto;height:94%;max-width:96%}
+.bag16 .inv-select{top:75.88%;height:15.94%;width:17.89%}
+.bag16 [data-hand="0"]{left:30.89%}
+.bag16 [data-hand="1"]{left:49.53%}
+.bag16 .inv-portrait{z-index:1;left:34.34%;top:7.93%;width:13.81%;height:28.55%;background:radial-gradient(ellipse at 60% 65%,#302f2d,#1f1e1d 78%,#111);box-shadow:inset .28cqw .35cqw .82cqw #0009;border-radius:6%;display:grid;place-items:center}
+.bag16 .inv-portrait canvas{height:98%;width:98%;pointer-events:none;filter:drop-shadow(.23cqw .31cqw .17cqw #100d0aa0)}
+.bag16 .inv-done{left:71.06%;width:22.79%;height:6.51%;top:86.31%;border-radius:.52cqw}
+.bag16 .bag-arrow{left:26.11%;width:3.55%;height:4.92%;border-radius:.21cqw}
+.bag16 #up16{top:10.68%}
+.bag16 #down16{top:16.69%;transform:rotate(180deg)}
+.bag16 .bag-arrow:enabled:after{content:'';position:absolute;inset:14% 18% 13%;background:linear-gradient(#fff181,#eead19);filter:drop-shadow(0 0 .2cqw #ffd557);clip-path:polygon(50% 0,100% 51%,75% 51%,75% 100%,25% 100%,25% 51%,0 51%)}
+.bag16 .bag-arrow:disabled{cursor:default;filter:none}
+.bag16 :is(.inv-done,.bag-arrow:enabled):hover{background:#ffe8b71c;box-shadow:inset 0 0 .52cqw #fbe3a15e}
+.bag16 :is(.inv-done,.bag-arrow:enabled):active{background:#0b070157;box-shadow:inset .24cqw .23cqw .35cqw #000c;translate:0 .14cqw}
+#modal.sixteen .inv-display{position:absolute;z-index:1;left:58.38%;top:10.43%;height:52.92%;width:31.64%;margin:0;box-sizing:border-box;padding:1.0cqw 2.0cqw 1.35cqw 1.65cqw;background:radial-gradient(ellipse at 58% 39%,#302f2e,#20201e 71%,#10100f 100%);border:none;border-radius:6%;color:var(--glow16);box-shadow:inset .38cqw .36cqw 1.4cqw #0c0b0aab;text-shadow:0 0 .21cqw #79ff4b56;font:normal 2.16cqw/.96 var(--readout);text-align:left;letter-spacing:.012cqw;display:flex;flex-direction:column;overflow:hidden}
+.bag16 .inv-display h3{margin:0;padding:0;border:none;color:inherit;font:inherit;text-transform:none;letter-spacing:inherit;white-space:nowrap}
+.bag16 .inv-display hr{border:none;border-top:.19cqw solid #78da46;flex:none;margin:.8cqw 0 .52cqw}
+.read16{display:grid;grid-template-columns:3.5cqw 3.3cqw 1fr auto;align-items:center}
+.read16 .rating{padding-left:1.55cqw}
+.read16 .num{text-align:right}
+.equip16{height:6.1cqw}
+.equip16 div{font-size:2.02cqw;line-height:1.04}
+.weight16{margin-top:auto;text-align:center}
+.bag16 .inv-display .description{margin:.65cqw 0 .95cqw;font-size:2.04cqw;line-height:1.04}
+.bag16 .inv-display .inv-stat{display:flex;justify-content:space-between}
+.inv-display .commands16{margin-top:auto;display:grid;gap:.33cqw}
+.bag16 .commands16 button,.bag16 .popup16 button,.bag16 input{color:#a4f672;border:.12cqw solid #92d86875;padding:.35cqw .5cqw;border-radius:.2cqw;cursor:pointer;font-size:1.84cqw}
+.bag16 .commands16 button:hover,.bag16 .popup16 button:hover,.bag16 .popup16 .hot16{color:#201e15;background:#b5e875}
+.bag16 .popup16{position:absolute;padding:1.1cqw;display:grid;gap:.45cqw;background:linear-gradient(#292b22,#191713);box-shadow:0 .38cqw 1.5cqw #080604c9,inset 0 0 .25cqw #150f09;border:.32cqw ridge #a39065;color:#a9f979;z-index:5;font:2cqw/1.04 var(--readout);border-radius:.45cqw}
+.bag16 .popup16.quantity{position:absolute;inset:34% auto auto 34%;width:33%;text-align:center;gap:1cqw}
+.bag16 .quantity section{display:flex;justify-content:center;gap:.5cqw}
+.bag16 .quantity button{min-width:4cqw;padding:.4cqw .7cqw}
+.bag16 input{width:8cqw;text-align:center;background:#111}
+.bag16 .ghost16{position:fixed;z-index:6;pointer-events:none;transform:translate(-50%,-50%);opacity:.9}
+.bag16.moving16,.bag16.moving16 *{cursor:grabbing!important}
+.bag16.moving16 .over16{cursor:copy!important}
+.bag16 .popup16[hidden]{display:none!important}

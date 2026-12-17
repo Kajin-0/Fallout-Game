@@ -1,5 +1,23 @@
 # Last Draw · Pump Station 07
 
+## Latest Playable Build — Build 20 (Fallout 2 CE Remaster)
+
+Open [`Last_Draw_20.html`](Last_Draw_20.html) directly in any modern browser (fully offline standalone build, no server or install required).
+
+Build 20 unifies the **10mm Pistol**, **Spiked Metal Armor**, **Silver T-51b Power Armor**, and **Male Peasant** yard civilian from Builds 18–19 with a **Fallout 2 Community Edition (`fallout2-ce`) remaster layer** and an **authentic Fallout 2 SFX & Music auto-mapper**:
+
+- **Six Wearable Outfits & 10mm Pistol**: Vault Jumpsuit, Leather Jacket, Leather Armor, Metal Armor (`PID 2`, all 6 DT/DR pairs), Combat Armor, and Silver T-51b Power Armor — all drag-and-drop equipped in the live-stat Inventory screen with an animated AC rolling gate, 10mm pistol low/high aimed fire + projected muzzle flashes, draw/holster sequences, and `R`/`D`/pack reloading.
+- **Fallout 2 Mechanical HUD & Audio**: Rolling white-on-black HP/AC odometer drums, machined metal combat shutter, hover AP cost preview pips (amber spend / red insufficient), yellow aimed-shot bullseye, clickable status pills (`POISONED`, `SNEAK`, `CRITICAL`, `RUN`), Fallout 2 prose combat log, and armor-aware footsteps.
+- **Fallout 2 Yard Controls**: 3-mode right-click cursor cycling (`Red Hex` ↔ `Gold Command Arrow` ↔ `Red Crosshair`), left-hold vertical brushed-steel **Action Drop-Down Bar** (`Look`, `Talk`/`Use`, `Shoot`/`Aimed Shot`, `Skill`, `Item`, `Push`), double-click / Shift-click / Always Run movement, `Shift` target highlight, `Home` camera recenter, and concurrent overhead floating barks & combat text.
+- **Combat Depth & Real Skilldex**: Sequence ambush initiative (`2 × PE`), critical fumbles, melee knockback + wall-slam + prone stand-up, Radscorpion venom + cures (`Doctor`, `Super Stimpak`, `Nurse Ceniceros`), and real **Skilldex** rolls (`Sneak`, `First Aid`, `Doctor`, `Lockpick`, `Repair`, `Science`, `Speech`, `Outdoorsman`).
+- **Fallout 2 SFX & Music Auto-Mapper**: Open `Esc` → **Sound effects** or **Music tracks** and click **Choose folder…** to auto-map authentic Fallout 2 `SOUND/SFX` (43 priority-ranked events including Interface, Humans/Power Armor, 10mm Pistol, and Radscorpion) and `SOUND/MUSIC` (Yard / Pump House / Combat crossfader) into local IndexedDB storage.
+
+See [`build20/CONTROLS.md`](build20/CONTROLS.md), [`build20/REPORT.md`](build20/REPORT.md), and [`build20/proof/`](build20/proof) for full controls, QA results, and screenshots.
+
+---
+
+## Earlier Modular Web Source (v0.9.0 · Proof of Life)
+
 At 05:40, a man died wearing your number. At 06:00, you got the job. Open **LOG → Read your death notice** and talk to Mara Voss. Dry Lake paid for the last tank of water. Mercy Clinic has twelve patients and a cracked cistern. Neither can wait for the claims rider.
 
 **Version 0.9.0 · Proof of Life** adds a playable second decision to the station shift. Dispatch the water, then choose **Meet the claims rider**. Three water outcomes combine with three insurance filings. Two filings are always available. A service tag or 55% Speech unlocks the third. [Campaign brief and implementation prompt](docs/campaign-v9.md) contains spoilers.
