@@ -1,6 +1,12 @@
 # Last Draw · Pump Station 07
 
-## Latest playable build · Build 30
+## Latest playable build · Build 31
+
+[Last_Draw_31.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_31.html) adds the adult radscorpion’s six-direction move set, registered ground contact, and persistent remains.
+
+[Animation preview](build31/proof/six-views.webp) · [Player scale](build31/proof/scale.webp) · [Build 31 report](build31/REPORT.md)
+
+## Build 30
 
 [Last_Draw_30.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_30.html) refines Build 29 directly against `alexbatalov/fallout2-ce` (keeping instant Take All, unified Fallout 2 cursors, clean hexes, and drop-anywhere `.zip`/WAV loading — zero copyrighted audio in Git):
 
