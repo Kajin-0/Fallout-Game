@@ -1,0 +1,55 @@
+/* === Build 32: Classic Fallout 2 Center Weapon Box (Vertical Ammo Bar, Red Aim Reticle, Unarmed Silhouettes) === */
+#deck.hud16 #ammoBar32{
+  position:absolute;right:2.1%;top:10%;bottom:10%;width:1.08cqw;display:none;
+  flex-direction:column-reverse;gap:.16cqw;padding:.24cqw .18cqw;box-sizing:border-box;
+  background:linear-gradient(180deg,#100e0a,#1a1711 50%,#0c0a07);
+  border:.12cqw solid #6d5d3f;border-right-color:#262015;border-bottom-color:#1c170f;
+  border-radius:.22cqw;box-shadow:inset 0 .12cqw .24cqw #000d;pointer-events:none;z-index:3
+}
+#deck.hud16 #slot.pistol18 #ammoBar32{display:flex}
+#deck.hud16 #ammoBar32 i{
+  display:block;flex:1;border-radius:.08cqw;background:#201d16;
+  box-shadow:inset 0 .06cqw #000a
+}
+#deck.hud16 #ammoBar32 i.on{
+  background:linear-gradient(90deg,#39b828,#80ff5c 52%,#2e961f);
+  box-shadow:0 0 .25cqw #5eff3a99,inset 0 .04cqw #d8ffc8aa
+}
+#deck.hud16 #ammoBar32.low i.on{
+  background:linear-gradient(90deg,#cc8d1c,#ffd859 52%,#a86d10);
+  box-shadow:0 0 .25cqw #ffbe3b99
+}
+#deck.hud16 #ammoBar32.crit i.on{
+  background:linear-gradient(90deg,#c82818,#ff5e48 52%,#9a180d);
+  box-shadow:0 0 .28cqw #ff3b22aa
+}
+
+/* Nudge 10mm Pistol readouts cleanly left of the vertical ammo gauge */
+#deck.hud16 #slot.pistol18 #slotart{inset:18% 42% 14% 9%}
+#deck.hud16 #slot.pistol18 #verb{right:8.5%}
+#deck.hud16 #slot.pistol18 #itemname{right:8.5%;bottom:30%}
+#deck.hud16 #slot.pistol18.aimed #itemname{right:8.5%;bottom:43%}
+
+/* Classic Fallout 2 brass-etched Punch / Kick icons inside unarmed #slot */
+#deck.hud16 #slot.unarmed #slotart{
+  display:grid!important;inset:12% 69% 12% 4%;place-items:center;opacity:.92;pointer-events:none
+}
+#deck.hud16 #slot.unarmed #slotart svg{
+  width:100%;height:100%;max-width:5.4cqw;max-height:5.4cqw;
+  filter:drop-shadow(.14cqw .2cqw .12cqw #0a0703cc)
+}
+#deck.hud16 #slot.unarmed #verb{
+  left:31%;right:5%;text-align:center;font-size:2.08cqw
+}
+#deck.hud16.fighting #slot.unarmed #verb,#deck.hud16 #slot.unarmed.aimed #verb{
+  left:31%;right:6%;top:40%
+}
+
+/* Crisp classic Fallout 2 red target reticle indicator for Aimed Shot mode */
+#deck.hud16 #slot.aimed:after{
+  content:'';display:block;position:absolute;right:4.2%;bottom:8%;
+  width:2.25cqw;height:2.25cqw;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='9' fill='none' stroke='%23200503' stroke-width='4.2'/%3E%3Ccircle cx='14' cy='14' r='9' fill='none' stroke='%23ff281e' stroke-width='2'/%3E%3Cpath d='M14 2v6M14 20v6M2 14h6M20 14h6' stroke='%23200503' stroke-width='3.8' stroke-linecap='round'/%3E%3Cpath d='M14 2v6M14 20v6M2 14h6M20 14h6' stroke='%23ff281e' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='14' cy='14' r='2' fill='%23ff4d38'/%3E%3C/svg%3E") center/contain no-repeat;
+  filter:drop-shadow(0 .1cqw .16cqw #000b)
+}
+#deck.hud16 #slot.pistol18.aimed:after{right:8.2%;bottom:7.5%}

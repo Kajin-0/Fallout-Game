@@ -1,6 +1,16 @@
 # Last Draw · Pump Station 07
 
-## Latest playable build · Build 31
+## Latest playable build · Build 32
+
+[Last_Draw_32.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_32.html) builds on Codex's Build 31 adult radscorpion sprites with a deep classic Fallout 2 authenticity pass (`alexbatalov/fallout2-ce`, zero copyrighted audio in Git):
+
+- **Classic HUD & Weapon Box (`interface.cc`)**: Added a vertical 12-segment green/amber/red ammo gauge bar for the 10mm Pistol, a red Fallout 2 Aimed Shot reticle, and clenched Punch/Kick brass silhouettes; removed floating combat numbers & golden spark streaks (with an opt-in menu toggle), hid exact enemy HP on the combat shutter (`Round N`), removed non-Fallout-2 `CRITICAL`/`CRIPPLED` HUD pills, and aligned `<= 50%` yellow / `<= 25%` red HP odometer thresholds.
+- **Exact Fallout 2 Math & Traits (`combat.cc`, `item.cc`)**: Fixed `Finesse` (`+30%` target DR, bypassed on armor-piercing crits), ranged-only `Fast Shot`, classic `PRO_ITEM` `10mm JHP` (`2×`, `+25%` DR) vs `10mm AP` (`0.5×`, `−25%` DR) vs Adult Radscorpion `20%` DR, and classic critical-hit log prose.
+- **47 Official Fallout 2 Audio Cues (43 Core + 4 Sidecar)**: Plays `IACCUXX1` on Action Drop-Down Bar open, `WRH1XXX1` on Inventory Load/Unload/ammo-swap, `MASCRPZQ`/`MASCP2ZQ` on Radscorpion claw/sting hits, subtle `ANIM_STAND` idle fidgets (`HMXXXXAA` / distant `MASCRPAA`), and alternating `WIND1` + `WIND2` desert wind.
+
+[Build 32 report & checks](build32/REPORT.md) · [10mm ammo bar & Aim reticle](build32/proof/hud_pistol_ammo.png) · [Classic combat HUD](build32/proof/hud_combat_classic.png)
+
+## Build 31
 
 [Last_Draw_31.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_31.html) adds the adult radscorpion’s six-direction move set, registered ground contact, and persistent remains.
 
