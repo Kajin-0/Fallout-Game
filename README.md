@@ -1,6 +1,16 @@
 # Last Draw · Pump Station 07
 
-## Latest playable build · Build 26
+## Latest playable build · Build 27
+
+[Last_Draw_27.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_27.html) builds on Build 26 with authentic Fallout 2 sound mixing, animation timing, unified custom Fallout 2 cursors, and clean hex rendering (zero copyrighted audio committed to Git; load local Fallout 2 SFX folders or `.zip` packs via `Esc` → **Sound effects**):
+
+- **Unified Fallout 2 Cursors & Clean Hexes**: Removed the permanent red hexagon under the courier (red hex is cursor-only) and replaced every native browser cursor leak across the yard, enemies, edge-scroll zones, HUD, message monitor, Inventory, Loot, and dialogs with Fallout 2 cursors.
+- **Fallout 2 Audio Mix & Dry Bus**: Bypassed the `132 ms` concrete delay for UI cues and official Fallout 2 WAVs, added active-RMS loudness leveling + true digital-zero silence trimming, removed `WH41FXX1` flesh-stab clutter over 10mm pistol shots (`WAH1XXX1` + `MASCRPAO`), wired station doors to `WINDDOOR`, and leveled outdoor desert wind (`WIND1`).
+- **Combat & Animation Synchronization**: Aligned kick swings (`t = 0`), immediate Radscorpion death collapse & `MASCRPBA` cry on killing contact (with single `ICIBCXX1` shutter close), dodge SFX onset (`wind - 0.125 s`), anti-overlap `scuttle` stride (`0.31 s`/hex), `claw`/`sting` windups, immediate pistol hit-flinch, `0.52 s` combat reload lock, turn handoff beats (`ICOMBAT1`/`ICOMBAT2`), `1.12 s` defeat collapse, `0.30 s` combat shutter, and Sneak-Run rules (`fallout2-ce` `animation.cc`).
+
+[Build 27 report & checks](build27/REPORT.md) · [Yard (no player hex)](build27/proof/yard_no_hex.png) · [Gold arrow cursor](build27/proof/cursor_move_target.png) · [Attack reticle](build27/proof/cursor_attack_reticle.png)
+
+## Build 26
 
 [Last_Draw_26.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_26.html) includes free camera scrolling, supply drum interactions, fixed corpse facing, visible Take All transfers, an inventory coin stack and revised pistol timing. The Build 25 sound importer is preserved.
 
