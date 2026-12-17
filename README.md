@@ -1,6 +1,16 @@
 # Last Draw · Pump Station 07
 
-## Latest playable build · Build 24
+## Latest playable build · Build 25 (Ear-Verified Fallout 2 SFX Stem Alignment)
+
+[Download Last_Draw_25.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_25.html) and open the file offline. Built cleanly on top of Build 24 (preserving the 10mm JHP, 10mm AP, and NCR dollar UI art plus all save fields), aligning every `EffectBank` stem to the verified official Fallout 2 audio layout (**40 / 54 events** auto-mapped from local `Interface`, `Humans`, `Radscorpion`, and `Weapons` folders or `.zip` packs via `Esc` → **Sound effects** — zero copyrighted audio committed to Git):
+
+- **Corrected 10mm Pistol Family (`H`)**: `WAH1XXX1` fire, `WRH1XXX1` reload, `WOH1XXX1` empty dry-fire click, `WH41FXX1` bullet impact, `WOA1XXX1` jam, plus separate `HMXXXXHC` draw and `HMXXXXHD` holster cues.
+- **Complete Radscorpion Cue Set (7/7)**: `MASCRPAA` scuttle, `MASCRPAQ` claw, `MASCP2AQ` sting, `MASCRPAO` injured cry, `MASCRPYA` knockback slam, `MASCRPCJ` prone stand-up, and `MASCRPBA` death.
+- **World, Deflection & Ambient**: `WHA1MXX1` armor deflection, `WINNER` barter coins, `WINDDOOR` blast door, and 20s ambient clip support so `WIND1` wasteland desert wind loops outdoors, with full `0.85` peak headroom for imported gunshots and hits.
+
+[Build 25 report & verification](build25/REPORT.md)
+
+## Build 24
 
 [Last_Draw_24.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_24.html) opens offline. The inventory, loot screen and trade table now use the supplied artwork for 10mm JHP, 10mm AP and NCR dollars. Existing balances and the Build 23 audio importer carry over.
 
