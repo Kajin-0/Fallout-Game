@@ -1,6 +1,10 @@
 # Last Draw · Pump Station 07
 
-## Latest playable build · Build 27
+## Latest playable build · Build 28
+
+[Last_Draw_28.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_28.html) keeps Build 27's audio, cursor and combat changes. Take All now transfers every stack together, redraws both inventories immediately and closes after 250 ms. Import your sound archives through Esc → Sound effects.
+
+## Build 27
 
 [Last_Draw_27.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_27.html) builds on Build 26 with authentic Fallout 2 sound mixing, animation timing, unified custom Fallout 2 cursors, and clean hex rendering (zero copyrighted audio committed to Git; load local Fallout 2 SFX folders or `.zip` packs via `Esc` → **Sound effects**):
 
