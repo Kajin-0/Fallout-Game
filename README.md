@@ -1,6 +1,15 @@
 # Last Draw · Pump Station 07
 
-## Latest playable build · Build 28
+## Latest playable build · Build 29
+
+[Last_Draw_29.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_29.html) builds on Build 28 (keeping instant Take All + 250 ms hold and all Build 27 cursor/hex/timing polish) with seamless Fallout 2 audio (**43 / 54** ear-verified official cues, zero copyrighted audio in Git):
+
+- **Drop-Anywhere SFX Loader**: Drag and drop your Fallout 2 `.zip` packs (`Weapons.zip`, `Humans.zip`, `Radscorpion.zip`, `Interface.zip`) or WAV folders anywhere onto the game window (or use `Esc` → **Sound effects**) to activate all 43 official cues immediately.
+- **Ear-Verified Cue Fixes & Footsteps**: Fixed swapped `denied` (`IISXXXX1`) / `select` (`BUTIN3`), mapped `levelUp` (`IACCUXX1`), `reel` (`BUTIN1`), and `bootStep` (`HMXXXXAA` gravel footsteps with anti-overlap stride & clean stop), muted synthetic `miss` bleed over real `HMXXXXAQ`/`HMXXXXAR` swings, and added parallel `OfflineAudioContext` boot pre-decoding for local private bakes.
+
+[Build 29 report & checks](build29/REPORT.md)
+
+## Build 28
 
 [Last_Draw_28.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_28.html) keeps Build 27's audio, cursor and combat changes. Take All now transfers every stack together, redraws both inventories immediately and closes after 250 ms. Import your sound archives through Esc → Sound effects.
 
