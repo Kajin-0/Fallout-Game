@@ -1,0 +1,13 @@
+/* Original WebPs. The useful coin area spans x=208..1808 and y=440..944. */
+.lootArt.cartridge24{display:block;aspect-ratio:2048/1431;background:var(--round24) center / contain no-repeat!important;pointer-events:none}
+.jhp24{--round24:var(--item-10mm_JHP)}
+.ap24{--round24:var(--item-10mm_AP)}
+.bag16 .inv-pack .cartridge24{width:11.45cqw;max-height:90%}
+.loot22 .well .cartridge24{width:11.35cqw;height:7.95cqw}
+.money24{display:inline-block;vertical-align:middle;width:3.45em;height:auto;aspect-ratio:1600/520;flex:none;background:var(--item-NCR_Currency) 46.43% 51.12% / 128% auto no-repeat!important;pointer-events:none}
+.loot22 .well .money24{width:11.8cqw;height:auto}
+.loot22 .money24.inv-drag{height:auto}
+.wallet24{float:right;display:inline-flex;gap:.42cqw;align-items:center;font-size:1.65cqw;color:#ffdc85}
+.barter21-head .money24,.offer-chip .money24{width:3.9em}
+.barter21-row{grid-template-columns:38px minmax(0,1fr) auto auto}
+.barter21-row .cartridge24{width:36px;height:26px}

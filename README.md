@@ -1,6 +1,12 @@
 # Last Draw · Pump Station 07
 
-## Latest playable build · Build 23 (Fallout 2 Combat Audio Overhaul + Official `.zip` SFX Importer)
+## Latest playable build · Build 24
+
+[Last_Draw_24.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_24.html) opens offline. The inventory, loot screen and trade table now use the supplied artwork for 10mm JHP, 10mm AP and NCR dollars. Existing balances and the Build 23 audio importer carry over.
+
+[Verification](build24/REPORT.md) · [Inventory](build24/proof/inventory.png) · [Loot](build24/proof/loot.png) · [Barter](build24/proof/barter.png)
+
+## Build 23 (Fallout 2 Combat Audio Overhaul + Official `.zip` SFX Importer)
 
 [Download Last_Draw_23.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_23.html) and open the file offline. Built cleanly on top of Build 22 (Vault 13 roundhouse kicks across all 6 outfits, two-column loot screen, Steal **3**, fullscreen **F**) with:
 
