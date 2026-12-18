@@ -1,6 +1,16 @@
 # Last Draw · Pump Station 07
 
-## Latest playable build · Build 34
+## Latest playable build · Build 35
+
+[Last_Draw_35.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_35.html) adds a 5-point classic Fallout 2 (`fallout2-ce`) authenticity polish pass on top of Build 34 while preserving the 204-frame 3D Radscorpion, clean unarmed combat button, default floating hit indicators, and 47-cue audio (zero copyrighted audio in Git):
+
+- **Instant AC Odometer Roll & Darkened AP Bulbs (`combat.cc`, `interface.cc`)**: Leftover AP immediately rolls the mechanical AC odometer up on `End Turn` and back down on your next turn; AP LEDs stay cleanly dark out of combat with `300 ms` shutter sync.
+- **Classic Muscle-Memory Hotkeys (`game.cc`)**: Added `N` (cycle weapon mode), `P` (Pip-Boy), `O` (Options), `F4`/`F5` (Save/Load), and `1`–`8` Skilldex shortcuts (`1` Sneak, `2` Lockpick, `3` Steal, `5`–`8`), documented in `F1`.
+- **Classic Black Isle Phrasing & Examine (`combat.cc`, `proto.msg`)**: Standardized `"Out of ammo."`, `"Not enough Action Points."`, `"Radscorpion was killed."`, and `"It/He/She is uninjured."` Examine descriptions.
+
+[Build 35 report & checks](build35/REPORT.md)
+
+## Build 34
 
 [Last_Draw_34.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_34.html) refines Build 33's 3D Radscorpion build based on player HUD feedback (zero copyrighted audio in Git):
 
