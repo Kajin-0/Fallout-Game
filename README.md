@@ -1,6 +1,16 @@
 # Last Draw · Pump Station 07
 
-## Latest playable build · Build 35
+## Latest playable build · Build 36
+
+[Last_Draw_36.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_36.html) brings movement, the red hex cursor, and combat AP draining directly in line with classic Fallout 2 (`fallout2-ce`, zero copyrighted audio in Git):
+
+- **Out-of-Bounds Clicks Walk to the Boundary (Free-Roam & Combat)**: Clicking past walls, fences, or yard borders walks straight toward the click and stops cleanly at the playable boundary (clamped to remaining AP during combat).
+- **Step-by-Step Right-to-Left AP Depletion**: Combat movement now ticks green AP bulbs down one hex at a time from right to left across fixed 10-socket HUD bulbs instead of vanishing upfront.
+- **Persistent Red Hexagon Cursor**: Clicking the red hex cursor no longer hides it — the red hexagon stays visible under your pointer through clicks, walking, and arrival.
+
+[Build 36 report & checks](build36/REPORT.md)
+
+## Build 35
 
 [Last_Draw_35.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_35.html) adds a 5-point classic Fallout 2 (`fallout2-ce`) authenticity polish pass on top of Build 34 while preserving the 204-frame 3D Radscorpion, clean unarmed combat button, default floating hit indicators, and 47-cue audio (zero copyrighted audio in Git):
 
