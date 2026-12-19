@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Servants of the Gate — Act I: Vault City (2274)</title>
+<link rel="stylesheet" href="engine/hud.css">
+</head>
+<body>
+
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
+<defs>
+
+<symbol id="i-water" viewBox="0 0 40 48"><path fill="currentColor" stroke="none" d="M20 0C16 11 2 20 2 30a18 18 0 0 0 36 0C38 20 24 11 20 0ZM10 27l16-14-5 12h9L14 40l5-13z"/></symbol>
+<symbol id="i-volume" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zM16 9l6 6m-6 0 6-6"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+</defs>
+</svg>
+<main>
+<section id="field" aria-label="Vault City — Servant Processing & The Stacks Gate">
+  <div id="world"><img id="plate" src="art/vc_processing_gate.webp" alt="A red valve to the left of the station doors and a green terminal to the right." draggable="false">
+    <div id="dose20" aria-hidden="true" hidden></div>
+    <canvas id="scene" width="1672" height="941"></canvas>
+    <button id="enemy" aria-label="Attack radscorpion" hidden></button>
+    <div id="markers"></div>
+  </div>
+  <div id="shade"></div>
+  <div id="reticle" aria-hidden="true">
+    <svg viewBox="0 0 42 42">
+      <g id="sight"><circle cx="21" cy="21" r="13.5"/><path d="M21 1v12m0 16v12M1 21h12m16 0h12M20 21h2"/></g>
+      <use href="#sight"/>
+    </svg><span></span>
+  </div>
+
+
+  <div id="loading"><div><strong>Last Draw <small>16</small></strong><progress value="0" max="1" aria-label="Loading"></progress><span role="status">Starting the game…</span><form method="get"><input type="hidden" name="load" value="090"><button type="submit">Retry</button></form></div></div>
+</section>
+<footer id="deck" class="hud16" aria-label="Servants of the Gate interface">
+ <div id="status16" aria-live="polite" aria-label="Status effects"></div>
+ <div class="instrument">
+  <button id="monitor" aria-label="Station messages. Top for older, bottom for newer." title="Older ▲   Newer ▼"><span class="memory16" aria-live="polite"><span id="prior"></span><span id="oldline"></span><span id="event"></span><strong id="hint" hidden></strong></span></button>
+  <button id="swap" aria-label="Switch active item"></button>
+  <button id="pack" title="Inventory (I)" aria-label="Inventory"><i hidden></i></button>
+  <button id="menu" title="Options (Esc)" aria-label="Options"></button>
+  <div id="actionbar" hidden><span id="points"></span><output id="ap"></output></div>
+  <button id="slot" title="Use selected item (U)">
+    <span id="slotart"></span><span id="verb"></span><span id="itemname"></span><span id="stack"></span><span id="cost"></span>
+  </button>
+  <output id="hp"></output><output id="ac"></output>
+  <button id="skill16" title="Skilldex (S)" aria-label="Skilldex"></button>
+  <button id="grid" title="Station map (G for grid)" aria-label="Station map" aria-pressed="false"></button>
+  <button id="suit" title="Character and armor (C)" aria-label="Character and armor"></button>
+  <button id="log" title="Pip · Field log (L)" aria-label="Pip field log"></button>
+  <button id="sound" hidden aria-pressed="true" aria-label="Toggle sound"><svg><use href="#i-volume"/></svg></button>
+  <div class="hatch16">
+   <section id="round" hidden aria-label="Combat controls">
+    <div class="lights16"><i></i><span id="turn"></span><i></i></div>
+    <button id="next" title="End turn (Space)">End turn</button>
+    <button id="peace" title="End combat (Enter)">End combat</button>
+    <div class="lights16"><i></i><span id="enemyHP"></span><i></i></div>
+   </section>
+  </div>
+ </div>
+</footer>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</main>
+<dialog id="modal" class="metal"><div id="window"></div></dialog>
+
+<script src="engine/frames.js"></script>
+<script src="engine/music.js"></script>
+<script src="engine/modules.js"></script>
+<script src="data/items.js"></script>
+<script src="data/zones.js"></script>
+<script src="data/npcs.js"></script>
+<script src="data/dialogs.js"></script>
+<script src="engine/core.js"></script>
+</body>
+</html>

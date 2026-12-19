@@ -1,0 +1,3755 @@
+
+'use strict';
+const modal=$('#modal'),pane=$('#window');
+let state={},onExit=null,wantSound=true;
+audio.onTrackChange=syncTrack;
+function startAudio(){
+  if(wantSound&&!audio.enabled&&!audio.setEnabled(true))syncAudio(false);
+}
+function syncAudio(b){
+  wantSound=b;$('#sound').setAttribute('aria-pressed',b);
+  $('#sound use').setAttribute('href',b?'#i-volume':'#i-mute');syncTrack();Ambient21.sync();
+}
+function toggleSound(){syncAudio(audio.setEnabled(!wantSound));if(wantSound)audio.play('ui')}
+function toggleGrid(){startAudio();gridOn=!gridOn;placeTargets();field.classList.toggle('mapping',gridOn);$('#grid').setAttribute('aria-pressed',gridOn);audio.play('tick');if(ready)renderScene16()}
+function restart(){
+ cameraY22=null;
+  motion20=null;cancel18();
+  meterArmed16=false;meterPrev16={hp:'',ac:''};wasCombat16=false;clearTimeout(shutterTimer16);shutterTimer16=null;
+  floats16=[];poisonClock16=0;closeYardMenu16();
+  gridOn=false;field.classList.remove('mapping','shift-peek');$('#grid').setAttribute('aria-pressed',false);
+  state={...newLoadout(),key:false,tag:false,primed:false,reserve:false,bars:0,history:[],ending:''};
+  hide();resetField();initCombat();setYardMode16('move',true);syncMusicZone16();
+  update('Dry Lake and Mercy need water. One tank left.');update('Talk to Ma Tibbett by the doors.');
+  meterArmed16=true;
+}
+function objective(){
+  if(state.combat?.active)return ['Defeat the hostile radscorpion.',''];
+  if(state.ending)return ['Delivery complete',''];
+  if(state.room){
+    if(!state.primed||state.reserve)return ['Return through the doors','hatch'];
+    return state.tag?['Set the red wheel to 6 bar','pump']:['Check the green service screen','console'];
+  }
+  if(!state.key)return ['Talk to Ma Tibbett by the doors','keeper'];
+  if(!state.primed)return ['Prime the red wheel on the left','pump'];
+  if(state.reserve)return ['Send both tanks at the green terminal','console'];
+  if(state.tag)return ['Set the red wheel to 6 bar','pump'];
+  return ['Send water at the green terminal','console'];
+}
+function update(line){
+  if(line){state.history.push(line);latest16()}
+
+
+  renderVitals();renderSlot();
+  $('#pack i').hidden=!state.key&&!state.tag&&!state.searched&&!state.bag.tail;
+}
+function hide(){
+  onExit=null;closeYardMenu16();if(modal.contains(document.activeElement))document.activeElement.blur();if(modal.open)modal.close();hint('');if(ready)renderScene16();
+}
+function leave(){if(onExit)onExit();else if(!state.ending)hide()}
+function show(eyebrow,title,copy,choices=[],extra='',type='',back=null){
+  hint('');
+  modal.className='metal '+type;onExit=back;
+  pane.innerHTML='<div class="cap"><div><small>'+eyebrow+'</small><h2>'+title+'</h2></div>'+(state.ending?'':'<button class="close" title="Close (Esc)" aria-label="Close"><svg><use href="#i-close"/></svg></button>')+'</div><div class="body">'+(copy?'<p>'+copy+'</p>':'')+extra+'</div><div class="choices"></div>';
+  if($('.close'))$('.close').onclick=leave;
+  choices.forEach(([label,action,style],i)=>{
+    const b=document.createElement('button');b.className=style||'';
+    b.innerHTML='<span class="number">'+(i+1)+'</span><span>'+label+'</span>';
+    b.onclick=()=>{audio.play('ui');action()};$('.choices').append(b);
+  });
+  if(motion20?.contact){motion20.present=present20;return}
+  present20();
+}
+function present20(){
+  if(!modal.open)modal.showModal();modal.scrollTop=0;
+  const first=$('.choices button')||$('.close');if(first)first.focus({preventScroll:true});
+}
+function lesson(kind){
+  hide();
+  targets.fitter.lesson={kind,age:0,span:kind==='kick'?1:10/15};
+  audio.play(kind);
+  update(kind==='kick'?'Empty hand 2 kicks. Press B to switch.':'Empty hand 1 punches. Press D for techniques.');
+}
+function shiftTalk(id){
+ const t=targets[id],opts=[];
+ let title,line;
+ if(id==='cook'){
+   title='Dry Lake kitchen';
+   line=state.primed?'I promised my brother I’d save him a bowl when he got out of Mercy. The way things stand, I’m going to have to break one promise or another.':'My brother’s at Mercy. Ma’s got him on one side of the ridge and thirty people at my soup window on the other. The spare wrench is in the drums.';
+   if(!state.searched)opts.push(['Take me to the spare wrench.',()=>{hide();update('Dottie · Wrench in the southeast drums.');go('cache')},'gold']);
+   if(!state.fed&&state.bag.soda)opts.push(['Give her your Nuka-Cola for her brother.',()=>{state.bag.soda--;state.hands=state.hands.map((k,i)=>{if(k==='soda'){if(state.reserved)state.reserved[i]=0;return null}return k});state.fed=true;hide();update('Dottie saves the bottle for her brother.') }]);
+   if(state.fed)line='He used to put a pinch of salt in his cola. Told me it kept the bubbles in. I think he just wanted me to quit stealing sips.';
+ }else if(id==='fitter'){
+   title='Pump fitter';
+   line='Relay sticks. Two taps with a wrench and she sings. That’s how I got the name. Rain tank’s inside. Look up the pressure on the little green screen, then set the red wheel.';
+   if(!state.tag&&state.profile?.skills?.speech>=55)opts.push(['[Speech] Mercy can’t wait. Got a spare tag?',()=>{
+     state.tag=true;state.bag.tag=1;hide();audio.play('pickup');update('Two-Tap · Spare tag. Set 2 + 4 bar at the wheel.');
+   },'gold']);
+   opts.push(['Show me a punch.',()=>lesson('punch')],['Show me a kick.',()=>lesson('kick')]);
+ }else{
+   title='Mercy Clinic';
+   line=state.antidote?'That tail makes six doses. We’ve got a girl in the ward who only needs one.':'Twelve patients and a split cistern. The last caravan out of Redding brought us gold dust for medicine. You ever try washing a wound with gold dust?';
+   if(state.poison>0||state.crippled)opts.push(['Ask Nurse Ceniceros to treat your injuries.',()=>{state.poison=0;state.crippled=null;hide();audio.play('skillOk');spawnFloat16(player,'CURED','heal');update('Nurse Ceniceros treats your venom and splints any crippled limbs.');renderStatus16()},'gold']);
+   opts.push(['Barter for medical supplies.',()=>openBarter21('clerk',()=>shiftTalk('clerk'))]);
+    if(!state.antidote)opts.push(state.bag.tail?['Trade the scorpion tail for two Stimpaks.',()=>{state.bag.tail--;state.bag.shot=(state.bag.shot||0)+2;state.antidote=true;hide();audio.play('pickup');update('Venom delivered. +2 Stimpaks.')},'gold']:['Need anything else?',()=>{state.venom=true;hide();update('Mercy needs venom. Search the dead scorpion.')}]);
+ }
+ show(title,t.name,'',[...opts,['Leave.',hide]],
+   '<div class="talkrow"><div class="radio"><canvas id="speaker" width="400" height="440"></canvas></div><p>“'+line+'”</p></div>','dialogue');
+ speakerPortrait(t.skin);
+}
+function speakerPortrait(skin){
+ const g=$('#speaker').getContext('2d');g.imageSmoothingQuality='high';
+ const col=['Enclave','Vault','Vest','Skirt'].indexOf(skin);
+ g.drawImage(art.faces,col*480,0,480,528,0,0,400,440);
+}
+function interact(id){
+  if(state.room)return houseAction(id);
+  if(['cook','fitter','clerk'].includes(id)){audio.play('talk');return shiftTalk(id)}
+  audio.play(id==='keeper'?'talk':'ui');
+  ({cache:inspectCache,keeper:talk,pump:inspectPump,hatch:inspectHatch,console:terminal})[id]();
+}
+function keeper(lines,choices){
+  show('Station keeper   /   Pump 07','Ma Tibbett','',choices,
+    '<div class="talkrow"><div class="radio"><canvas id="speaker" width="400" height="440"></canvas></div><p>“'+lines+'”</p></div>','dialogue');
+  speakerPortrait('Enclave');
+}
+function takeKey(){
+  state.key=true;state.bag.key=1;hide();audio.play('pickup');update('Got the key. Find the red wheel.');
+}
+function talk(){
+  if(!state.key)return keeper('One tank left. Dry Lake paid for it. Mercy Clinic just lost its water. Take my key, prime the red wheel on the left, then pick a line at the green terminal.',[
+    ['Hand me the key.',takeKey,'gold'],...(!state.persuaded?[['[Speech '+skillVal16('speech')+'%] Ask for emergency supplies.',useSpeechKeeper16]]:[]),['Barter for station supplies.',()=>openBarter21('keeper',talk)],['Why can’t we split the tank?',talkSplit],['Why let a stranger choose?',talkReason]]);
+  keeper(state.reserve?'I can hear the second pump from here. Send both tanks at the terminal.':state.primed?'You can send one tank now. Or try the old rain tank behind these doors.':'Red wheel first. Use a wrench if you’ve got one.',[
+    ...(!state.persuaded?[['[Speech '+skillVal16('speech')+'%] Ask for emergency supplies.',useSpeechKeeper16]]:[]),['Barter for station supplies.',()=>openBarter21('keeper',talk)],['Tell me about the rain tank.',talkSplit],['Who needs the water more?',talkReason],['Leave.',hide]]);
+}
+function talkSplit(){
+  keeper(state.reserve?'That old rain tank held after all. One full tank for each line.':'Half a tank won’t push water over either ridge. We used to catch rain in a second tank. Go through the big doors. The service screen has the pressure setting.',[
+    ...(state.key?[]:[['Give me the key. I’ll try it.',takeKey,'gold']]),['Back to the two lines.',talk]
+  ]);
+}
+function talkReason(){
+  keeper('My son’s in the clinic. My daughter runs the kitchen at Dry Lake. I’ve been standing here with this key since dawn.',[
+    ...(state.key?[]:[['I’ll take the key.',takeKey,'gold']]),['What about splitting the water?',talkSplit],['I need a minute.',hide]
+  ]);
+}
+function inspectHatch(){
+  if(!state.key)return show('Station 07','Locked doors','Ma Tibbett has the key. She’s standing just outside in black armor.',[['[Lockpick '+skillVal16('lockpick')+'%] Pick the service door lock.',()=>useLockpick16('hatch')],['Leave.',hide]]);
+  show('Station 07','Pump house',state.reserve?'The rain tank is online.':'The old rain tank is inside. It could supply a second line.',[
+   ['Enter the pump house.',()=>crossDoor(true),'gold'],['Stay outside.',hide]]);
+}
+function houseAction(id){
+  if(id==='hatch')return crossDoor(false);
+  if(id==='console')return show('Service console   /   Tank B','Maintenance log','',[...(!state.tag?[['Take the tag.',()=>{state.tag=true;state.bag.tag=1;hide();audio.play('pickup');update(state.primed?'Set the red wheel here to 6 bar.':'Prime the outside wheel first.')},'gold']]:[]),['Disconnect.',hide]],
+    '<div class="tube">RAIN COLLECTOR &nbsp; / &nbsp; '+(state.reserve?'ONLINE':'STANDBY')+'<br>Set regulator to 6 bar.<br>Open the 2 and 4 bar valves.<br><br>Operator note · Tank holds. Somebody tell the kitchen.</div>');
+  if(!state.primed)return show('Tank B','No main pressure','Prime the red wheel outside first.',[['Return to the doors.',()=>{hide();go('hatch')}],['Leave.',hide]]);
+  if(!state.tag)return show('Tank B','Regulator','Check the green screen on the right for the pressure tag.',[['Walk to screen.',()=>{hide();go('console')}],['Leave.',hide]]);
+  inspectPump();
+}
+function inspectPump(){
+  if(!state.key)return show('West manifold','Locked handwheel','A brass lock holds the wheel in place. Two gauges sit above it. A water stain runs from the one marked RAIN.',[['[Lockpick '+skillVal16('lockpick')+'%] Pick the brass lock.',()=>useLockpick16('pump')],['Find the keeper.',hide]]);
+  if(!state.primed)return show('West manifold','Main pump','The key turns. Steam hisses from the hub. A wrench would keep your hands clear of the leak.',[
+    ...(state.bag.wrench?[['Prime with the wrench.',()=>wheel20(()=>primeMain(true)),'gold']]:[]),
+    ['[Repair '+skillVal16('repair')+'%] Bleed steam gland & prime safely.',()=>wheel20(useRepairOnPump16)],
+    ...(state.hp>10?[[ 'Turn by hand.  −10 HP',()=>wheel20(()=>primeMain(false)),state.bag.wrench?'':'gold']]:[['Too hurt. Check your supplies.',hide]]),
+    ['Step away.',hide]
+  ],'<div class="itemHero">'+icon('key')+(state.bag.wrench?icon('wrench'):'')+'</div>');
+  if(state.reserve)return show(state.room?'Tank B':'West manifold','Both tanks ready','The two needles hold steady. The water is ready to send.',[['Leave the pump.',hide]]);
+  if(!state.tag)return show('West manifold','Rain tank','A faded label under the second gauge reads “REGULATOR SETPOINT — SEE SERVICE TAG.” Go through the station doors and check the green screen.',[['Leave the pump.',hide]]);
+  regulator();
+}
+function regulator(){
+  show('Station 07   /   Rain tank','Reserve regulator','Each open valve adds its marked pressure. Match the service tag, then engage the pump.',[
+    ['Engage reserve pump.',()=>{
+      if(state.bars!==6){audio.play('denied');$('#regmsg').textContent=state.bars<6?'Pressure too low. Open another valve.':'Pressure too high. Close a valve.';return}
+      state.reserve=true;hide();audio.play('power');update(state.room?'Both tanks ready. Return to the yard.':'Both tanks ready. Use the terminal.')
+    },'gold'],['[Repair '+skillVal16('repair')+'%] Auto-balance 2 + 4 bar valves.',useRepairOnPump16],['Leave the settings here.',hide]
+  ],'<div id="meter" class="tube"></div><div class="valves"></div><p id="regmsg" role="status">Service tag · 6 bar</p>');
+  [1,2,4,8].forEach(n=>{
+    const b=document.createElement('button');b.textContent='+'+n+' bar';b.onclick=()=>{state.bars^=n;audio.play('tick');$('#regmsg').textContent='Service tag · 6 bar';sync()};$('.valves').append(b);
+  });
+  function sync(){
+    [...$('.valves').children].forEach((b,i)=>{b.setAttribute('aria-pressed',!!(state.bars&(1<<i)))});
+    $('#meter').textContent='PRESSURE   '+state.bars+' / 6 BAR';
+  }sync()
+}
+const endings={
+  town:['Dry Lake','Keep the contract','The kitchen bell rings at Dry Lake for the first time in three days. At Mercy, twelve beds go onto a truck headed west. Ma folds the dispatch slip into a little square and puts it in her pocket.'],
+  clinic:['Mercy Clinic','Break the seal','The surgeon washes her hands under running water. Dry Lake’s cook puts away the soup pots and tears up your contract. At dusk a boy calls the station and asks to speak to his mother.'],
+  both:['Both lines','A second spring','Two pipes shudder under the yard. Dry Lake opens its kitchen. At Mercy, a nurse holds the receiver under a running tap so Ma can hear it. She listens until the line goes quiet.']
+};
+function terminal(){
+  if(!state.primed)return show('East console   /   Station 07','Dispatch terminal','',[...(!state.tag?[['[Science '+skillVal16('science')+'%] Pull rain-tank pressure telemetry.',useScienceOnConsole16]]:[]),['Disconnect.',hide]],'<div class="tube">NO FLOW<br>'+(state.key?'Prime the main pump at the red wheel.':'Operator key required. See station keeper.')+'</div>');
+  const opts=state.reserve?[['Send a full tank to each line.',()=>confirmRoute('both'),'gold']]:[];
+  show('East console   /   Station 07','Water dispatch','',[...opts,
+    ['Honor the Dry Lake contract.',()=>confirmRoute('town')],
+    ['Divert water to Mercy Clinic.',()=>confirmRoute('clinic')],
+    ...(!state.tag?[['[Science '+skillVal16('science')+'%] Pull rain-tank pressure telemetry.',useScienceOnConsole16]]:[]),
+    ...(!state.reserve?[[state.tag?'Try the reserve regulator.':'Check the rain tank inside.',()=>{hide();go(state.tag?'pump':'hatch')}]]:[]),
+    ['Disconnect and inspect the yard.',hide]
+  ],'<div class="tube">MAIN TANK &nbsp; FULL<br>RAIN TANK &nbsp; '+(state.reserve?'FULL':'OFFLINE')+'<br><br>'+(!state.reserve?'One line available.':'Two lines available.')+'</div>');
+}
+function confirmRoute(id){
+  const cost={town:'Mercy Clinic will have to evacuate.',clinic:'Dry Lake will have to close its kitchen.',both:'The rain tank will supply Mercy Clinic. The main tank goes to Dry Lake.'};
+  show('Final dispatch',endings[id][0],cost[id]+' This ends the shift.',[
+    ['Open the line'+(id==='both'?'s':'')+'.',()=>finish(id),'gold'],['Reconsider.',terminal]
+  ],'','',terminal);
+}
+function finish(id){
+  state.ending=id;update('Water sent to '+endings[id][0]+'.');audio.play('pump');audio.play('end');
+  let found=[id];try{const saved=JSON.parse(localStorage.getItem('lastdraw.endings')||'[]');found=[...new Set([...found,...saved.filter(v=>Object.hasOwn(endings,v))])];localStorage.setItem('lastdraw.endings',JSON.stringify(found))}catch{}
+  const extra=(state.antidote?' The girl in bed six gets her antivenom.':'')+(state.fed?' Dottie’s brother sends back an empty bottle with a pinch of salt in the neck.':'');
+  show('Water dispatched   /   '+endings[id][0],endings[id][1],endings[id][2]+extra,[
+    ['Play again.',restart,'gold']],'<div class="outcome">'+found.length+' of 3 water outcomes found</div>','ending',()=>{});
+}
+function log(){openPipBoy21('status')}
+function syncTrack(){
+  const line=$('#track');
+  if(line)line.textContent=!wantSound?'Sound off':(musicBank16.activeLabel(audio)||audio.trackReady)?(musicBank16.activeLabel(audio)||'Playing · Gold Slouch (Redding)'):audio.music?'Tuning receiver…':'Station ambience';
+}
+function menu(){
+  show('Last Draw   /   Pump Station 07','Field menu','',[
+    ['Resume.',hide,'gold'],
+    [document.fullscreenElement?'Exit fullscreen (F)':'Fullscreen (F)',()=>{hide();fullscreen22()}],
+    ['Save game.',()=>openSaveLoad21('save',menu)],
+    ['Load game.',()=>openSaveLoad21('load',menu)],
+    ['Character sheet.',()=>character(menu)],
+    [alwaysRun16?'Always Run · On':'Always Run · Off',()=>{alwaysRun16=!alwaysRun16;renderStatus16();menu()}],
+    [window.classicHUD32?'Floating damage · Off (Classic)':'Floating damage · On',()=>{window.classicHUD32=!window.classicHUD32;floats16=[];menu()}],
+    [wantSound?'Mute audio.':'Enable audio.',()=>{toggleSound();menu()}],
+    ['Music tracks.',()=>musicBank16.openMusic(audio,menu)],
+    ['Sound effects.',()=>audio.openEffects(menu)],
+    ['Controls help (F1).',()=>{hide();toggleHelp21(true)}],
+    ['Restart shift.',()=>show('Last Draw','Restart shift?','This clears the current trip. Discovered endings stay on this device.',[['Restart.',restart,'gold'],['Cancel.',menu]],'','',menu)]],
+  '<p>Right-click yard to cycle Move / Command / Attack cursors. Hold on targets for the Action Bar. Double-click or Shift to run (blocked if Overloaded). Drag in INV to equip or swap 10mm JHP / AP rounds. Barter with Ma Tibbett or Nurse Ceniceros.</p>'+
+  '<div class="keys">B · Swap &nbsp; A · Combat &nbsp; U · Use<br>Space · End turn &nbsp; D · Cycle attack &nbsp; R · Reload<br>I · Inventory &nbsp; C · Character<br>G · Grid &nbsp; S · Skilldex &nbsp; X · Sneak &nbsp; Home · Center<br>Enter · End combat<br>L · Pip-Boy &nbsp; F6/F7 · Save/Load &nbsp; F1 · Help &nbsp; M · Sound</div><p class="sub" id="track" role="status"></p>');
+  syncTrack();
+}
+modal.addEventListener('cancel',e=>{e.preventDefault();leave()});
+modal.onclick=e=>{if(e.target===modal&&!state.ending){const b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom){if(modal.classList.contains('inventory'))$('.bag16')?.dismissPopup16?.();else leave()}}};
+$('#grid').onclick=automap16;$('#sound').onclick=toggleSound;
+for(const [id,fn] of Object.entries({pack:openInventory,log,menu,suit:()=>character()})){
+  $('#'+id).onclick=()=>{if(ready&&(id==='menu'||canManage())){startAudio();if(id!=='pack')audio.play('ui');fn()}};
+}
+// Chromium can switch :focus-visible on as Space is pressed after a click.
+// Reserve native activation for controls reached by deliberate Tab navigation.
+let tabFocus=false;
+window.addEventListener('pointerdown',()=>{tabFocus=false},true);
+window.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||!ready)return;
+ const k=e.key.toLowerCase();
+ if(k==='f'&&!e.repeat&&!modal.open){e.preventDefault();fullscreen22();return}
+ if(k==='tab'){tabFocus=true;return}
+ if(!modal.open&&inBattle()&&(k===' '||k==='enter')&&!(tabFocus&&e.target.matches('button'))){
+   e.preventDefault();
+   if(!e.repeat){if(k===' ')endTurn();else endCombat()}
+   return
+ }
+ if(e.repeat)return;
+ if(k==='m'){toggleSound();return}
+ if(modal.open){
+   if(k==='i'&&modal.classList.contains('inventory')){e.preventDefault();modal.querySelector('.done,.close')?.click()||leave();return;}
+   if(k==='c'&&modal.classList.contains('record')){e.preventDefault();leave();return;}
+   if((k==='p'||k==='l')&&/Pip-Boy/i.test(pane.textContent)){e.preventDefault();leave();return;}
+   if(k==='s'&&/Skilldex/i.test(pane.textContent)){e.preventDefault();leave();return;}
+   if(modal.classList.contains('loot22'))return;
+   if(modal.classList.contains('inventory')){const bag=$('.bag16');if(bag&&!bag.contains(e.target))bag.onkeydown(e);return;}
+   if(/^[1-9]$/.test(k))$('.choices').children[Number(k)-1]?.click();
+   return;
+ }
+ if(k==='escape'||k==='o'){e.preventDefault();menu();return}
+ if(k==='1'&&!inBattle()){toggleSneak16();return}
+ if(k==='2'&&!inBattle()&&!state.room){useLockpick16('hatch');return}
+ if(k==='3'){pick22();return}
+ if(k==='5'){useFirstAid16();return}
+ if(k==='6'){useDoctor16();return}
+ if(k==='7'&&!inBattle()){useScienceOnConsole16();return}
+ if(k==='8'&&!inBattle()){useRepairOnPump16();return}
+ if(k==='g')toggleGrid(); if(k==='s')skill16();
+ if(k==='a'){startCombat();return}
+ if(k==='r'&&armed18()){reload18();return}
+ if(k==='d'||k==='n'){aimAttack();return}
+ const b={l:'log',p:'log',i:'pack',c:'suit',u:'slot',b:'swap',q:'swap'}[k];if(b)$('#'+b).click();
+});
+'use strict';
+// Complete Fallout 2 (fallout2-ce + The Sounds Resource) auto-mapping audio layer for Build 20:
+// 1. Expands EffectBank with priority-ranked Fallout 2 SFX stems (Interface, Humans, Power Armor,
+//    Radscorpion, and 10mm Pistol Weapons) plus one-click folder import (webkitdirectory).
+// 2. Adds MusicBank16 for local zone-aware Fallout 2 soundtrack crossfading (Yard / Pump House / Combat),
+//    falling back seamlessly to the embedded Gold Slouch (24REDD) score.
+
+(function installFallout2AudioMap16() {
+  if (typeof EffectBank !== 'function') return;
+
+  // Format: [Display label, Primary Fallout 2 stem, ...priority-ordered fallback aliases]
+  EffectBank.events = {
+    ui:           ['Button press',            'IB1P1XX1', 'IB2P1XX1', 'IB3P1XX1', 'MENUBUT1', 'BUTIN1', 'click'],
+    buttonUp:     ['Button release',          'IB1LU1X1', 'IB2LU1X1', 'IB3LU1X1', 'BUTOUT1'],
+    tick:         ['Switch / toggle',         'TOGGLE',   'BUTOUT2',  'BUTOUT3',  'BUTIN4'],
+    select:       ['Selection / move',        'IISXXXX1', 'IIMXXXX1', 'BUTIN3'],
+    denied:       ['Action denied / locked',  'IACCUXX1', 'ILCNTNRA', 'ILCNTNRB', 'ILCNTNRC', 'ILCNTNRD'],
+    skillOk:      ['Skill / unlock success',  'ISDXXXX1', 'INCNTNRA', 'INCNTNRB', 'INCNTNRC', 'INCNTNRD'],
+    lift:         ['Lift item',               'ICSXXXX1'],
+    pickup:       ['Take item',               'IPICKUP1'],
+    drop:         ['Put down item',           'IPUTDOWN'],
+    lootOpen:     ['Open drums / loot',       'IOCNTNRA', 'IOCNTNRB', 'IOCNTNRC', 'IOCNTNRD', 'IOCNTNRE', 'ICCNTNRA'],
+    step:         ['Power armor left step',   'HAPOWRAB', 'HAPOWRAT', 'step-left', 'footstep'],
+    stepAlt:      ['Power armor right step',  '',         'step-right'],
+    bootStep:     ['Boot left step',          'HMXXXXAB', 'HMXXXXAT', 'boot-left'],
+    bootStepAlt:  ['Boot right step',         '',         'boot-right'],
+    engage:       ['Combat shutter open',     'ICIBOXX1'],
+    shutterClose: ['Combat shutter close',    'ICIBCXX1'],
+    turn:         ['Enemy turn (red lights)', 'ICOMBAT1'],
+    ready:        ['Player turn (green)',     'ICOMBAT2'],
+    reel:         ['Odometer counter roll',   '',         'odometer'],
+    pistol18:     ['10mm pistol fire',        'WAG1XXX1', 'WAJ1XXX1', 'WAS1XXX1', 'pistol'],
+    reload18:     ['10mm pistol reload',      'WAG1XXXR', 'WAJ1XXXR', 'reload'],
+    draw18:       ['10mm pistol draw',        'WAG1XXXD', 'WAJ1XXXD', 'holster'],
+    punch:        ['Punch swing',             'HMXXXXAQ', 'HAPOWRAQ'],
+    impact:       ['Punch hit',               'HMXXXXZQ', 'HAPOWRZQ', 'punch-impact'],
+    kick:         ['Kick swing',              'HMXXXXAR', 'HAPOWRAR'],
+    kickImpact:   ['Kick hit',                'HMXXXXZR', 'HAPOWRZR'],
+    critical:     ['Critical hit',            '',         'crit'],
+    knockback:    ['Knockback slam',          '',         'slam'],
+    miss:         ['Miss',                    ''],
+    fumble:       ['Critical miss fumble',    ''],
+    dodge:        ['Dodge',                   'HMXXXXAN', 'HAPOWRAN'],
+    recoil:       ['Front hit',               'HMXXXXAO', 'HAPOWRAO', 'hit1'],
+    brace:        ['Rear hit',                'HMXXXXAP', 'HAPOWRAP', 'hit2', 'back-hit'],
+    poison:       ['Radscorpion venom',       ''],
+    scuttle:      ['Scorpion walk',           'MASCRPAB', 'MASCRPAT', 'radscorpion-walk'],
+    claw:         ['Scorpion claw',           'MASCRPAQ', 'MASCRPZQ'],
+    sting:        ['Scorpion sting',          'MASCRPAR', 'MASCRPZR'],
+    death:        ['Scorpion death',          'MASCRPBA', 'MASCRPBB', 'MASCRPBD'],
+    victory:      ['Victory',                 ''],
+    defeat:       ['Player defeat',           'HMXXXXBA', 'HMXXXXBB', 'HMXXXXBD', 'HAPOWRBA', 'HAPOWRBD'],
+    talk:         ['Intercom / dialogue',     ''],
+    power:        ['Power on',                ''],
+    pump:         ['Pump',                    '']
+  };
+
+  EffectBank.matchRanked = function (name) {
+    const key = s => String(s || '').toLowerCase().replace(/[\s_.-]/g, '');
+    const base = String(name || '').split(/[\\/]/).pop();
+    const stem = key(base.replace(/(?:\.acm)?\.[a-z0-9]+$/i, ''));
+    if (!stem) return null;
+    for (const id of Object.keys(this.events)) {
+      const list = [id, ...this.events[id]];
+      for (let rank = 0; rank < list.length; rank++) {
+        if (!list[rank]) continue;
+        if (key(list[rank]) === stem) return { id, rank };
+      }
+    }
+    return null;
+  };
+
+  EffectBank.match = function (name) {
+    return this.matchRanked(name)?.id;
+  };
+
+  EffectBank.prototype.resolve = function (id, action) {
+    if (this.clips.has(id)) return id;
+    const fallbacks = {
+      step: ['stepAlt'],
+      stepAlt: ['step'],
+      bootStep: ['bootStepAlt', 'step'],
+      bootStepAlt: ['bootStep', 'stepAlt', 'step'],
+      lift: ['pickup'],
+      lootOpen: ['pickup'],
+      shutterClose: ['victory'],
+      victory: ['shutterClose'],
+      critical: [action === 'pistol' ? 'bulletHit' : action === 'kick' ? 'kickImpact' : 'impact'],
+      knockback: [action === 'kick' ? 'kickImpact' : 'impact']
+    }[id] || [];
+    for (const alt of fallbacks) if (this.clips.has(alt)) return alt;
+  };
+
+  EffectBank.prototype.load = async function (files, target, ctx) {
+    await this.ready;
+    if (this.busy) return;
+    this.busy = true;
+    this.refresh?.();
+    const loaded = new Map();
+    const bestRank = new Map();
+    const candidates = [];
+    for (const file of files) {
+      if (!file.size || file.size > 2 * 1024 * 1024) continue;
+      if (target) {
+        if (Object.hasOwn(EffectBank.events, target)) candidates.push({ file, id: target, rank: 0 });
+      } else {
+        const m = EffectBank.matchRanked(file.name);
+        if (m && Object.hasOwn(EffectBank.events, m.id)) candidates.push({ file, id: m.id, rank: m.rank });
+      }
+    }
+    candidates.sort((a, b) => a.rank - b.rank);
+    try {
+      let decoder;
+      for (const { file, id, rank } of candidates) {
+        if (bestRank.has(id) && bestRank.get(id) <= rank) continue;
+        try {
+          decoder ??= globalThis.OfflineAudioContext ? new OfflineAudioContext(1, 1, 44100) : ctx;
+          const b = await decoder.decodeAudioData(await file.arrayBuffer());
+          if (b.duration > 20 || b.numberOfChannels > 2) continue;
+          const channels = Array.from({ length: b.numberOfChannels }, (_, i) => b.getChannelData(i));
+          const row = { id, rate: b.sampleRate, channels };
+          if (!this.valid(row)) continue;
+          let peak = 0;
+          for (const ch of channels) for (const v of ch) peak = Math.max(peak, Math.abs(v));
+          if (peak > .85) for (const ch of channels) for (let i = 0; i < ch.length; i++) ch[i] *= .85 / peak;
+          bestRank.set(id, rank);
+          loaded.set(id, row);
+          this.clips.set(id, row);
+          this.buffers.delete(id);
+        } catch (_) { /* Unsupported file does not replace existing sound. */ }
+      }
+      this.message = loaded.size + ' assigned. ' + (files.length - loaded.size) + ' skipped.';
+      if (loaded.size) {
+        this.last = [...loaded.keys()].at(-1);
+        await this.storage([...this.clips.values()]);
+        this.saved = true;
+      }
+    } catch (_) {
+      this.saved = false;
+    } finally {
+      this.busy = false;
+      this.refresh?.();
+    }
+  };
+
+  EffectBank.prototype.openEffects = function (sound, back) {
+    const events = EffectBank.events;
+    const options = Object.keys(events).map(id => '<option value="' + id + '"></option>').join('');
+    show('Field menu', 'Sound effects',
+      'Select Fallout 2 WAV folders OR Spriters Resource .zip packs (Weapons.zip, Humans.zip, Radscorpion.zip, Interface.zip) with Match by filename to auto-assign official cues at once. Files stay local in this browser.',
+      [['Choose folder…', pickDir, 'gold'], ['Choose files / .zip…', pick], ['Preview.', preview], ['Restore defaults.', confirmReset], ['Back.', back]],
+      '<label>Event<select id="fx-event"><option value="">Match by filename (Fallout 2 stems)</option>' + options + '</select></label>' +
+      '<input id="fx-files" hidden type="file" accept=".wav,.ogg,.mp3,.flac,.m4a,.zip" multiple>' +
+      '<input id="fx-dir" hidden type="file" webkitdirectory directory multiple>' +
+      '<p id="fx-status" class="sub" role="status"></p>', 'effects', back);
+    const input = $('#fx-files'), dirInput = $('#fx-dir'), select = $('#fx-event'), status = $('#fx-status');
+    const buttons = $('.choices').children, bank = this;
+    function refresh() {
+      if (!select.isConnected) return;
+      for (const option of select.options) {
+        if (!option.value) continue;
+        const [label, legacy] = events[option.value];
+        option.textContent = label + ' · ' + (legacy || option.value) + (bank.clips.has(option.value) ? ' ✓' : '');
+      }
+      buttons[0].disabled = buttons[1].disabled = buttons[2].disabled = buttons[3].disabled = bank.busy;
+      buttons[0].hidden = !!select.value;
+      buttons[1].lastElementChild.textContent = select.value ? 'Choose file.' : 'Choose files / .zip…';
+      status.textContent = bank.busy ? 'Reading sounds…' :
+        (bank.message + ' ' + bank.clips.size + ' local / ' + Object.keys(events).length + ' events.' +
+          (bank.saved ? '' : ' Session only.')).trim();
+    }
+    function pickDir() { dirInput.value = ''; dirInput.click(); }
+    function pick() { input.multiple = !select.value; input.value = ''; input.click(); }
+    function preview() {
+      const id = select.value || bank.last || bank.clips.keys().next().value || 'punch';
+      const local = bank.resolve(id) || (id === 'ui' && bank.resolve('buttonUp'));
+      const msg = !sound.enabled ? 'Sound off. Press M to enable.' :
+        id === 'buttonUp' && !local ? 'No separate release clip assigned.' :
+        events[id][0] + (local ? ' · local.' : ' · built-in.');
+      status.textContent = msg;
+      sound.play(id, id === 'step' || id === 'bootStep' ? 'L' : undefined);
+    }
+    function confirmReset() {
+      show('Sound effects', 'Restore defaults?', 'Remove all local sound assignments on this device? Your original files stay untouched.',
+        [['Restore.', () => { bank.reset(); reopen(); }, 'gold'], ['Cancel.', reopen]], '', '', reopen);
+    }
+    function reopen() { bank.openEffects(sound, back); }
+    this.refresh = refresh;
+    select.onchange = refresh;
+    select.onkeydown = e => { if (/^[1-5m]$/i.test(e.key)) e.stopPropagation(); };
+    input.onchange = async () => { if (input.files.length) { startAudio(); await bank.load(await expandAudioInputs22(input.files), select.value, sound.ctx); if (typeof Ambient21 === 'object') Ambient21.sync(); } };
+    dirInput.onchange = async () => { if (dirInput.files.length) { startAudio(); await bank.load(await expandAudioInputs22(dirInput.files), '', sound.ctx); if (typeof Ambient21 === 'object') Ambient21.sync(); } };
+    buttons[2].onclick = preview;
+    refresh();
+  };
+})();
+
+// === Zone-Aware Fallout 2 Music Bank (Yard / Pump House / Optional Combat) ===
+class MusicBank16 {
+  static zones = {
+    yard: {
+      label: 'Station yard',
+      fallback: 'Gold Slouch (Redding)',
+      aliases: [
+        ['24redd', 'Gold Slouch (Redding)'],
+        ['14redd', 'Gold Slouch (Redding)'],
+        ['goldslouch', 'Gold Slouch (Redding)'],
+        ['07desert', 'Desert Wind'],
+        ['desertwind', 'Desert Wind'],
+        ['18modoc', 'Dream Town (Modoc)'],
+        ['dreamtown', 'Dream Town (Modoc)'],
+        ['22vcity', 'All-Clear Signal (Vault City)'],
+        ['allclearsignal', 'All-Clear Signal (Vault City)'],
+        ['01hub', 'A Trader’s Life (NCR)'],
+        ['atraderslife', 'A Trader’s Life (NCR)'],
+        ['17arroyo', 'Beyond the Canyon (Arroyo)'],
+        ['beyondthecanyon', 'Beyond the Canyon (Arroyo)'],
+        ['23world', 'California Revisited'],
+        ['21sf', 'Many Contrasts (San Francisco)'],
+        ['yard', 'Station yard']
+      ]
+    },
+    room: {
+      label: 'Pump house',
+      fallback: 'Uses yard track',
+      aliases: [
+        ['12junktn', 'Industrial Junk (Gecko)'],
+        ['industrialjunk', 'Industrial Junk (Gecko)'],
+        ['08vats', 'Vats of Goo'],
+        ['vatsofgoo', 'Vats of Goo'],
+        ['13carvrn', 'Underground Troubles'],
+        ['13cavern', 'Underground Troubles'],
+        ['undergroundtroubles', 'Underground Troubles'],
+        ['10labone', 'City of Lost Angels'],
+        ['cityoflostangels', 'City of Lost Angels'],
+        ['14necro', 'City of the Dead'],
+        ['16follow', 'Followers’ Credo'],
+        ['metallicmonks', 'Metallic Monks'],
+        ['vaultofthefuture', 'Vault of the Future'],
+        ['room', 'Pump house'],
+        ['pumphouse', 'Pump house']
+      ]
+    },
+    combat: {
+      label: 'Combat (optional)',
+      fallback: 'Uses area track',
+      aliases: [
+        ['05raider', 'Khans of New California'],
+        ['05raiders', 'Khans of New California'],
+        ['khansofnewcalifornia', 'Khans of New California'],
+        ['03wrldmp', 'Moribund World'],
+        ['moribundworld', 'Moribund World'],
+        ['19reno', 'Biggest Little City'],
+        ['alarm1', 'Station Alarm'],
+        ['alarm2', 'Station Alarm 2'],
+        ['combat', 'Combat']
+      ]
+    }
+  };
+
+  static match(name) {
+    const key = s => String(s || '').toLowerCase().replace(/[\s_.-]/g, '');
+    const base = String(name || '').split(/[\\/]/).pop();
+    const stem = key(base.replace(/(?:\.acm)?\.[a-z0-9]+$/i, ''));
+    if (!stem) return null;
+    for (const [zone, def] of Object.entries(this.zones)) {
+      for (let rank = 0; rank < def.aliases.length; rank++) {
+        const [alias, title] = def.aliases[rank];
+        if (stem === alias || stem.startsWith(alias)) return { zone, title, rank };
+      }
+    }
+    return null;
+  }
+
+  constructor() {
+    this.tracks = new Map();
+    this.buffers = new Map();
+    this.busy = true;
+    this.saved = false;
+    this.message = '';
+    this.activeZone = 'yard';
+    this.current = null;
+    this.ready = this.restore();
+  }
+
+  async storage(rows) {
+    if (!globalThis.indexedDB) throw new Error('Storage unavailable');
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open('last-draw-music', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('tracks', { keyPath: 'zone' });
+      req.onerror = req.onblocked = () => reject(new Error('Storage unavailable'));
+      req.onsuccess = () => {
+        const db = req.result;
+        try {
+          const tx = db.transaction('tracks', rows ? 'readwrite' : 'readonly');
+          const store = tx.objectStore('tracks');
+          const found = rows ? null : store.getAll();
+          tx.oncomplete = () => resolve(found?.result || []);
+          tx.onabort = () => reject(tx.error);
+          if (rows?.length === 0) store.clear();
+          if (rows) for (const row of rows) store.put(row);
+        } catch (err) { reject(err); } finally { db.close(); }
+      };
+    });
+  }
+
+  async restore() {
+    try {
+      const rows = await this.storage();
+      for (const row of rows) {
+        if (Object.hasOwn(MusicBank16.zones, row.zone) && row.data instanceof ArrayBuffer && row.data.byteLength > 0) {
+          this.tracks.set(row.zone, row);
+        }
+      }
+      this.saved = true;
+    } catch (_) {
+      this.saved = false;
+    } finally {
+      this.busy = false;
+      this.refresh?.();
+    }
+  }
+
+  async load(files, targetZone, sound) {
+    await this.ready;
+    if (this.busy) return;
+    this.busy = true;
+    this.refresh?.();
+    const candidates = [];
+    for (const file of files) {
+      if (!file.size || file.size > 20 * 1024 * 1024) continue;
+      if (targetZone && Object.hasOwn(MusicBank16.zones, targetZone)) {
+        candidates.push({ file, zone: targetZone, title: file.name.replace(/\.[^.]+$/, ''), rank: 0 });
+      } else {
+        const m = MusicBank16.match(file.name);
+        if (m) candidates.push({ file, zone: m.zone, title: m.title, rank: m.rank });
+      }
+    }
+    candidates.sort((a, b) => a.rank - b.rank);
+    const assigned = new Map();
+    try {
+      for (const { file, zone, title } of candidates) {
+        if (assigned.has(zone)) continue;
+        try {
+          const data = await file.arrayBuffer();
+          const probe = globalThis.OfflineAudioContext ? new OfflineAudioContext(1, 1, 44100) : sound?.ctx;
+          if (probe) await probe.decodeAudioData(data.slice(0));
+          const row = { zone, title, data };
+          this.tracks.set(zone, row);
+          this.buffers.delete(zone);
+          assigned.set(zone, row);
+        } catch (_) {}
+      }
+      this.message = assigned.size + ' track' + (assigned.size === 1 ? '' : 's') + ' assigned. ' + (files.length - assigned.size) + ' skipped.';
+      if (assigned.size) {
+        await this.storage([...this.tracks.values()]);
+        this.saved = true;
+        if (sound) this.syncZone(sound, this.activeZone, true);
+      }
+    } catch (_) {
+      this.saved = false;
+    } finally {
+      this.busy = false;
+      this.refresh?.();
+      sound?.onTrackChange?.();
+    }
+  }
+
+  async reset(sound) {
+    await this.ready;
+    if (this.busy) return;
+    this.busy = true;
+    this.tracks.clear();
+    this.buffers.clear();
+    this.stopCurrent(sound);
+    this.refresh?.();
+    try {
+      await this.storage([]);
+      this.message = 'Default Gold Slouch score restored.';
+      this.saved = true;
+    } catch (_) {
+      this.saved = false;
+      this.message = 'Reset for this session.';
+    } finally {
+      this.busy = false;
+      this.refresh?.();
+      if (sound) this.syncZone(sound, this.activeZone, true);
+      sound?.onTrackChange?.();
+    }
+  }
+
+  stopCurrent(sound) {
+    if (!this.current) return;
+    const prev = this.current;
+    this.current = null;
+    try {
+      const t = sound?.ctx?.currentTime || 0;
+      prev.gain.gain.cancelScheduledValues(t);
+      prev.gain.gain.setTargetAtTime(0, t, .22);
+      setTimeout(() => { try { prev.src.stop(); prev.src.disconnect(); } catch (_) {} }, 900);
+    } catch (_) {}
+  }
+
+  activeLabel() {
+    if (this.current) return 'Playing · ' + this.current.title + ' (' + MusicBank16.zones[this.current.zone].label + ')';
+    return null;
+  }
+
+  async syncZone(sound, zone, force = false) {
+    this.activeZone = zone || 'yard';
+    await this.ready;
+    if (!sound?.ctx || !sound.enabled) return;
+    const wantZone = this.tracks.has(this.activeZone) ? this.activeZone :
+      (this.activeZone !== 'yard' && this.tracks.has('yard') ? 'yard' : null);
+
+    if (!wantZone) {
+      if (this.current) this.stopCurrent(sound);
+      if (sound._baseMusicGain) sound._baseMusicGain.gain.setTargetAtTime(.18, sound.ctx.currentTime, .35);
+      sound.onTrackChange?.();
+      return;
+    }
+    if (!force && this.current?.zone === wantZone) return;
+    const row = this.tracks.get(wantZone);
+    if (!row) return;
+    try {
+      let buf = this.buffers.get(wantZone);
+      if (!buf) {
+        buf = await sound.ctx.decodeAudioData(row.data.slice(0));
+        this.buffers.set(wantZone, buf);
+      }
+      if (!sound.ctx || !sound.enabled) return;
+      const t = sound.ctx.currentTime;
+      if (sound._baseMusicGain) sound._baseMusicGain.gain.setTargetAtTime(0, t, .3);
+      if (this.current) this.stopCurrent(sound);
+      const src = sound.ctx.createBufferSource();
+      const gain = sound.ctx.createGain();
+      src.buffer = buf;
+      src.loop = true;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.setTargetAtTime(.2, t, .38);
+      src.connect(gain).connect(sound.out);
+      src.start(t);
+      this.current = { zone: wantZone, src, gain, title: row.title };
+      sound.music = true;
+      sound.trackReady = true;
+      sound.onTrackChange?.();
+    } catch (_) {}
+  }
+
+  openMusic(sound, back) {
+    const zones = MusicBank16.zones;
+    const options = Object.entries(zones).map(([k]) => '<option value="' + k + '"></option>').join('');
+    show('Field menu', 'Fallout 2 music tracks',
+      'Assign authentic Fallout 2 soundtrack files (MP3, OGG or WAV) to the Yard, Pump House, and Combat. Select a whole folder with Match by filename (24REDD, 07DESERT, 12JUNKTN, 08VATS, 05RAIDER…).',
+      [['Choose folder…', pickDir, 'gold'], ['Choose files / .zip…', pick], ['Restore Gold Slouch.', confirmReset], ['Back.', back]],
+      '<label>Zone<select id="mu-zone"><option value="">Match by Fallout 2 track name</option>' + options + '</select></label>' +
+      '<input id="mu-files" hidden type="file" accept=".wav,.ogg,.mp3,.flac,.m4a,.zip" multiple>' +
+      '<input id="mu-dir" hidden type="file" webkitdirectory directory multiple>' +
+      '<p id="mu-status" class="sub" role="status"></p>', 'effects', back);
+    const input = $('#mu-files'), dirInput = $('#mu-dir'), select = $('#mu-zone'), status = $('#mu-status');
+    const buttons = $('.choices').children, bank = this;
+    function refresh() {
+      if (!select.isConnected) return;
+      for (const option of select.options) {
+        if (!option.value) continue;
+        const def = zones[option.value], cur = bank.tracks.get(option.value);
+        option.textContent = def.label + ' · ' + (cur ? cur.title + ' ✓' : def.fallback);
+      }
+      buttons[0].disabled = buttons[1].disabled = buttons[2].disabled = bank.busy;
+      buttons[0].hidden = !!select.value;
+      buttons[1].lastElementChild.textContent = select.value ? 'Choose file.' : 'Choose files / .zip…';
+      status.textContent = bank.busy ? 'Reading tracks…' :
+        (bank.message + ' ' + bank.tracks.size + ' custom / 3 zones.' + (bank.saved ? '' : ' Session only.')).trim();
+    }
+    function pickDir() { dirInput.value = ''; dirInput.click(); }
+    function pick() { input.multiple = !select.value; input.value = ''; input.click(); }
+    function confirmReset() {
+      show('Music tracks', 'Restore default score?', 'Remove local music assignments and revert to built-in Gold Slouch (Redding)?',
+        [['Restore.', () => { bank.reset(sound); reopen(); }, 'gold'], ['Cancel.', reopen]], '', '', reopen);
+    }
+    function reopen() { bank.openMusic(sound, back); }
+    this.refresh = refresh;
+    select.onchange = refresh;
+    select.onkeydown = e => { if (/^[1-4m]$/i.test(e.key)) e.stopPropagation(); };
+    input.onchange = async () => { if (input.files.length) bank.load(await expandAudioInputs22(input.files), select.value, sound); };
+    dirInput.onchange = async () => { if (dirInput.files.length) bank.load(await expandAudioInputs22(dirInput.files), '', sound); };
+    refresh();
+  }
+}
+
+const musicBank16 = new MusicBank16();
+
+function syncMusicZone16() {
+  if (typeof audio === 'undefined') return;
+  const zone = inBattle() ? 'combat' : state.room ? 'room' : 'yard';
+  musicBank16.syncZone(audio, zone);
+}
+
+'use strict';
+// Fallout 2 Community Edition (fallout2-ce) remaster layer for Build 20 (integrated with
+// Build 18 10mm pistol + AC gate ticker & Build 19 Silver T-51b, Metal Armor & Peasant civilian).
+
+let yardMode16 = 'move';       // 'move' | 'command' | 'attack'
+let alwaysRun16 = false;
+let shiftPeek16 = false;
+let meterPrev16 = { hp: '', ac: '' };
+let meterArmed16 = false;
+let wasCombat16 = false;
+let shutterTimer16 = null;
+let hoverAP16 = 0;
+let worldMouse16 = null;
+let lastClick16 = { t: 0, x: 0, y: 0 };
+let yardHold16 = null;
+let yardMenuOpen16 = false;
+let suppressEnemyClick16 = false;
+let floats16 = [];
+let nextBark16 = 6.5;
+let poisonClock16 = 0;
+
+function hasWeaponOrFist20() {
+  return unarmed(handAction(state)) || (typeof armed18 === 'function' && armed18());
+}
+
+// === 1. Procedural Fallout 2 Audio Cues (armor-aware footsteps, shutter, reel, poison, fumble, knockback, loot) ===
+(function installAudioCE16() {
+  if (typeof Soundscape !== 'function') return;
+  const lightBoot = side => {
+    const toe = side ? 34 : 24;
+    return [
+      [0, 38, 2240, 1180, .095, .6, .74], [2, 118, 420, 140, .11, 3, .55],
+      [3, 130, side ? 155 : 178, side ? 74 : 82, .125, 2],
+      [toe, 96, 360, 145, .088, 2], [toe + 5, 108, 1780, 620, .068, 7, .88]
+    ];
+  };
+  Object.assign(Soundscape.cues, {
+    bootStep: lightBoot(false),
+    bootStepAlt: lightBoot(true),
+    shutterClose: [
+      [0, 128, 1680, 420, .14, 18, .78], [10, 136, 460, 210, .082, 24, 'motor'],
+      [126, 72, 2650, 740, .19, .5, .86], [128, 210, 162, 54, .27, 2],
+      [131, 145, 518, 492, .055, 1, 'plate']
+    ],
+    reel: [[0, 19, 3180, 1620, .052, .3, .76], [1, 32, 1280, 920, .024, .5]],
+    poison: [
+      [0, 195, 2850, 920, .11, 18, .92], [12, 240, 210, 98, .12, 22],
+      [60, 160, 1640, 640, .078, 14, .85]
+    ],
+    fumble: [
+      [0, 110, 1480, 520, .125, 4, .88], [32, 145, 260, 88, .17, 2],
+      [62, 95, 920, 340, .09, 3, .72]
+    ],
+    knockback: [
+      [0, 70, 2200, 680, .24, .5, .82], [2, 290, 152, 46, .42, 2],
+      [38, 190, 1340, 390, .16, 12, .91], [54, 150, 340, 118, .14, 4, .55]
+    ],
+    skillOk: [
+      [0, 68, 740, 742, .062, 1], [62, 112, 1108, 1110, .075, 1],
+      [64, 90, 2216, 2205, .024, 1]
+    ],
+    lootOpen: [
+      [0, 52, 2480, 1120, .14, .6, .78], [4, 130, 480, 210, .12, 2, .65],
+      [48, 86, 1520, 640, .11, 4, .82]
+    ]
+  });
+  const origPlay = Soundscape.prototype.play;
+  Soundscape.prototype.play = function (id, action) {
+    if (id === 'reel') {
+      if (!this.enabled || !this.ctx || document.hidden) return;
+      const t = this.ctx.currentTime;
+      if (t - (this.last.reel || 0) < .042) return;
+      this.last.reel = t;
+      if (this.bank?.play(this, 'reel', action)) return;
+      this._oneShot('reel', .97 + .06 * Math.random());
+      return;
+    }
+    if (id === 'step' && typeof playerSkin === 'function' && playerSkin() !== 'T51b') {
+      if (!this.enabled || !this.ctx || document.hidden) return;
+      const t = this.ctx.currentTime;
+      const hasBootWav = !!this.bank?.clips.has('bootStep');
+      const gap = hasBootWav ? (player?.running ? .38 : .62) : (player?.running ? .095 : .14);
+      if (t - (this.last.step || 0) < gap) return;
+      this.last.step = t;
+      const right = action === 'R' || (action !== 'L' && this.otherFoot);
+      this.otherFoot = !right;
+      const bootId = right ? 'bootStepAlt' : 'bootStep';
+      if (this.bank?.play(this, bootId, action)) return;
+      const pitch = (state?.sneak ? .86 : player?.running ? 1.12 : 1) * (.96 + .08 * Math.random());
+      this._oneShot(bootId, pitch);
+      return;
+    }
+    if (id === 'step' && player?.running) {
+      if (this.ctx && this.last.step && this.ctx.currentTime - this.last.step >= .095 && this.ctx.currentTime - this.last.step < .14) {
+        this.last.step = this.ctx.currentTime - .15;
+      }
+    }
+    return origPlay.call(this, id, action);
+  };
+})();
+
+// === 2. Skill & Combat Helpers ===
+function skillVal16(id) {
+  try {
+    const row = CharacterStats.open(state).skills.find(s => s.id === id);
+    return row ? row.value : 0;
+  } catch { return 0; }
+}
+function die16(faces = 100, rng = Math.random) {
+  return 1 + Math.floor(rng() * faces);
+}
+function playerSequence16() {
+  return (state.profile?.perception ?? 5) * 2;
+}
+function sneakRange16() {
+  if (!state.sneak) return 5;
+  return Math.max(2, 5 - Math.floor(skillVal16('sneak') / 25));
+}
+function skillRoll16(id, mod = 0, rng = Math.random) {
+  const val = Math.max(5, Math.min(95, skillVal16(id) + mod));
+  const roll = die16(100, rng);
+  return { ok: roll <= val, val, roll };
+}
+
+// === 3. Mechanical HUD: Rolling Odometers (harmonized with Build 18 gate18/pack18 AC ticker) ===
+function rollMeter16(name, value, skipAnim = false) {
+  const out = $('#' + name);
+  if (!out) return;
+  const text = String(Math.max(0, Math.round(value))).padStart(3, '0');
+  const prev = meterPrev16[name];
+  const prevNum = prev ? Number(prev) : value;
+  const animate = !skipAnim && meterArmed16 && prev && prev !== text && !reduced;
+  const dir = value >= prevNum ? 'roll-up' : 'roll-down';
+  out.innerHTML = text.split('').map((d, i) => {
+    const changed = animate && prev[i] !== d;
+    if (!changed) return '<em>' + d + '</em>';
+    return '<em class="' + dir + '" data-prev="' + prev[i] + '" style="animation-delay:' + (i * 28) + 'ms">' + d + '</em>';
+  }).join('');
+  out.setAttribute('aria-label', (name === 'hp' ? 'Hit points ' : 'Armor class ') + value);
+  meterPrev16[name] = text;
+  if (animate && typeof audio !== 'undefined') audio.play('reel');
+}
+
+function previewAP16(cost = 0) {
+  hoverAP16 = cost || 0;
+  const pts = $('#points');
+  if (!pts || !inBattle()) return;
+  const c = state.combat;
+  const pips = pts.children;
+  const over = hoverAP16 > c.ap;
+  for (let i = 0; i < pips.length; i++) {
+    const lit = i < c.ap;
+    pips[i].classList.toggle('spend', !over && hoverAP16 > 0 && lit && i >= c.ap - hoverAP16);
+    pips[i].classList.toggle('short', over && i < Math.min(pips.length, hoverAP16));
+  }
+}
+
+function renderStatus16() {
+  const host = $('#status16');
+  if (!host || !state) return;
+  const pills = [];
+  if (state.poison > 0) {
+    pills.push('<button type="button" class="pill16 poison" data-status="poison" title="Radscorpion venom (severity ' + state.poison + '). Cure with Doctor, Super Stimpak, or Nurse Ceniceros."><i></i>POISONED</button>');
+  }
+  if (state.sneak) {
+    pills.push('<button type="button" class="pill16 sneak" data-status="sneak" title="Sneak active (X) · Detection range ' + sneakRange16() + ' hexes. Click or press X to stand up."><i></i>SNEAK</button>');
+  }
+
+
+  if ((state.levelUps || 0) > 0 && (state.profile?.skillPoints || 0) > 0) {
+    pills.push('<button type="button" class="pill16 level21" data-status="level" title="Unspent skill points from Level Up · Click to open Character Sheet (C)"><i></i>LEVEL UP</button>');
+  }
+  if (alwaysRun16) {
+    pills.push('<button type="button" class="pill16 run" data-status="run" title="Always Run enabled · Click to toggle"><i></i>RUN</button>');
+  }
+  host.innerHTML = pills.join('');
+  host.querySelectorAll('button[data-status]').forEach(btn => {
+    btn.onclick = () => {
+      if (!ready || modal.open || gate18) return;
+      startAudio();
+      const s = btn.dataset.status;
+      if (s === 'sneak') toggleSneak16();
+      else if (s === 'run') { alwaysRun16 = !alwaysRun16; audio.play('tick'); renderStatus16(); update(alwaysRun16 ? 'Always Run enabled.' : 'Always Run disabled.'); }
+      else if (s === 'poison' || s === 'crippled') skill16();
+      else if (s === 'over') openInventory();
+      else if (s === 'level') character();
+    };
+  });
+}
+
+function renderVitalsCE16() {
+  const c = state.combat;
+  const acVal = pack18?.ac ?? gate18?.value ?? (state.ac + (c?.guard || 0));
+  rollMeter16('hp', state.hp, false);
+  // While Build 18 gate18 steps AC integer-by-integer every 16ms, avoid CSS-rolling each step.
+  rollMeter16('ac', acVal, !!(pack18 || gate18));
+  $('#hp').className = state.hp <= state.maxHP * .25 ? 'low' : state.hp <= state.maxHP * .5 ? 'warn' : '';
+  const active = inBattle();
+  $('#deck').classList.toggle('fighting', active);
+  $('#field').classList.toggle('fighting', active);
+  $('#field').classList.toggle('enemy-turn37', active && c.turn !== 'player');
+  $('#pack').title = active ? 'Inventory (I) · 4 AP' : 'Inventory (I)';
+  $('#markers').inert = active;
+  $('#actionbar').hidden = !active;
+
+  if (active) {
+    clearTimeout(shutterTimer16); shutterTimer16 = null;
+    $('#round').hidden = false;
+  } else if (wasCombat16 && !reduced) {
+    clearTimeout(shutterTimer16);
+    $('#next').disabled = true; $('#peace').disabled = true;
+    shutterTimer16 = setTimeout(() => { if (!inBattle()) $('#round').hidden = true; shutterTimer16 = null; }, 300);
+  } else {
+    clearTimeout(shutterTimer16); shutterTimer16 = null;
+    $('#round').hidden = true;
+  }
+  wasCombat16 = active;
+  renderStatus16();
+  if (!active) { hoverAP16 = 0; $('#points').innerHTML = Array.from({ length: 10 }, () => '<i></i>').join(''); $('#ap').textContent = ''; return; }
+  $('#round').classList.toggle('hostile', c.turn !== 'player');
+  $('#points').innerHTML = Array.from({ length: 10 }, (_, i) => '<i class="' + (i < Math.min(10, c.ap) ? 'lit' : '') + '"></i>').join('');
+  $('#ap').textContent = c.ap + ' AP';
+  $('#turn').textContent = c.turn === 'player' ? 'Your turn' : 'Enemy';
+  $('#enemyHP').textContent = 'Round ' + c.round;
+  $('#next').disabled = c.turn !== 'player';
+  $('#peace').disabled = c.turn !== 'player' || hasHostile();
+  $('#peace').title = hasHostile() ? 'Still in combat · Hostile radscorpion' : 'End combat (Enter)';
+  if (hoverAP16) previewAP16(hoverAP16);
+}
+
+// === 4. Concurrent Overhead Floating Text (text_object.cc) ===
+function spawnFloat16(who, text, kind = 'info') {
+  if (!who || !text) return;
+  if (window.classicHUD32 && kind !== 'bark') return;
+  const stack = floats16.filter(fl => fl.who === who && fl.age < .36).length;
+  floats16.push({
+    who, text, kind, age: 0,
+    span: kind === 'bark' ? 2.6 : kind === 'crit' || kind === 'knockback' ? 1.15 : .92,
+    lift: stack * 34
+  });
+  if (floats16.length > 10) floats16.shift();
+}
+
+function tickFloats16(dt) {
+  if (!dt) return;
+  floats16 = floats16.filter(fl => (fl.age += dt) < fl.span);
+  if (!ready || state.room || inBattle() || modal.open || state.ending || reduced || gate18) return;
+  nextBark16 -= dt;
+  if (nextBark16 > 0) return;
+  nextBark16 = 10 + Math.random() * 7;
+  const pool = [
+    [crew[0], state.fed ? 'He’ll love that cola.' : 'Thirty bowls waiting at Dry Lake.'],
+    [crew[1], state.reserve ? 'Both lines humming smooth!' : 'Two taps on the relay...'],
+    [crew[2], state.antidote ? 'Six doses from that tail.' : 'Twelve beds, no clean water.'],
+    [npc, state.primed ? 'Terminal’s waiting on you.' : 'One tank left.'],
+    ...(typeof walker19 === 'object' ? [[walker19, 'Long dry walk from Redding…']] : []),
+    ...(hasHostile() ? [[state.combat.foe, '*Hiss*']] : [])
+  ];
+  const [who, line] = pool[Math.floor(Math.random() * pool.length)];
+  if (who) spawnFloat16(who, line, 'bark');
+}
+
+function paintFloats16() {
+  for (const fl of floats16) {
+    const fade = Math.min(1, (fl.span - fl.age) / .3);
+    const isPlayer = fl.who === player;
+    const isFoe = fl.who === state.combat?.foe;
+    const baseY = (fl.who.feet ?? fl.who.y) - armorSize * (isPlayer ? 1.06 : isFoe ? .86 : .98) - fl.lift;
+    const x = fl.who.x + (isPlayer ? -1 : isFoe ? 1 : 0) * (inBattle() ? facing() * duelOffset() : 0);
+    const y = baseY - (reduced ? 0 : fl.age * (fl.kind === 'bark' ? 12 : 40));
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, fade);
+    ctx.textAlign = 'center';
+    const font = fl.kind === 'crit' ? 'bold 34px CRT' : fl.kind === 'bark' ? '20px CRT' : 'bold 26px CRT';
+    ctx.font = font;
+    ctx.lineWidth = fl.kind === 'bark' ? 3.5 : 4;
+    ctx.strokeStyle = '#141008';
+    const colors = {
+      crit: '#ffd24a', knockback: '#ffb648', poison: '#88ff52', heal: '#8dff7a',
+      fumble: '#ff6f52', miss: '#d8cfb0', bark: '#efe3bd', enemy: '#ffa675', info: '#f9f2bf'
+    };
+    ctx.fillStyle = colors[fl.kind] || '#f9f2bf';
+    ctx.strokeText(fl.text, x, y);
+    ctx.fillText(fl.text, x, y);
+    ctx.restore();
+  }
+}
+
+// === 5. Poison & Stealth Mechanics ===
+function applyPoison16(amount) {
+  const resist = (state.profile?.endurance ?? 5) * 5;
+  if (die16(100) <= resist) {
+    update('You resist the radscorpion’s venom.');
+    return false;
+  }
+  state.poison = Math.min(10, (state.poison || 0) + amount);
+  audio.play('poison');
+  spawnFloat16(player, 'POISONED', 'poison');
+  renderStatus16();
+  return true;
+}
+
+function tickPoison16(inCombatTurn = true) {
+  if (!state.poison || state.hp <= 0 || state.ending) return;
+  const dmg = Math.max(1, Math.ceil(state.poison / 2));
+  const minHP = inCombatTurn ? 0 : 1;
+  const actual = Math.min(state.hp - minHP, dmg);
+  state.poison = Math.max(0, state.poison - 1);
+  if (actual > 0) {
+    state.hp -= actual;
+    audio.play('poison');
+    spawnFloat16(player, 'POISON −' + actual, 'poison');
+    update('You suffer ' + actual + ' hit point' + (actual === 1 ? '' : 's') + ' of poison damage.' + (!state.poison ? ' The poison wears off.' : ''));
+  } else if (!state.poison) {
+    update('The poison has worn off.');
+  }
+  renderVitals();
+  if (inCombatTurn && state.hp <= 0 && inBattle()) {
+    nextAction('down', .67);
+    audio.play('defeat');
+  }
+}
+
+function toggleSneak16() {
+  if (!ready || modal.open || state.ending || gate18) return;
+  if (inBattle()) return warn('Cannot enter Sneak during combat.');
+  startAudio();
+  state.sneak = !state.sneak;
+  audio.play('tick');
+  renderStatus16();
+  if (state.sneak) {
+    spawnFloat16(player, 'SNEAK', 'heal');
+    update('Sneak active (' + skillVal16('sneak') + '%). Radscorpion detection reduced to ' + sneakRange16() + ' hexes.');
+  } else {
+    update('You step out of Sneak.');
+  }
+}
+
+// === 6. Knockback Hex Vector & Fallout 2 Prose Combat Formatting ===
+const HEAVY_MODES16 = new Set(['Hammer Punch', 'Haymaker', 'Power Kick', 'Hook Kick', 'Piercing Kick']);
+
+function pushCell16(from, to, maxSteps = 1) {
+  const vx = to.x - from.x, vy = to.y - from.y;
+  const len = Math.hypot(vx, vy) || 1;
+  const nx = vx / len, ny = vy / len;
+  let cur = to, moved = 0;
+  for (let step = 0; step < maxSteps; step++) {
+    let best = null, bestDot = 0.45;
+    for (const cand of cur.near) {
+      if (cand === player.cell || cand === cur) continue;
+      const dx = cand.x - cur.x, dy = cand.y - cur.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const dot = (dx * nx + dy * ny) / d;
+      if (dot > bestDot) { bestDot = dot; best = cand; }
+    }
+    if (!best) break;
+    cur = best; moved++;
+  }
+  return { cell: cur, moved, blocked: moved === 0 };
+}
+
+function formatCombatLog16(mine, a, hit, effect, extra = '') {
+  const injury = {
+    tail: ' The blow cripples its venom tail!',
+    claws: ' Its claws are crippled!',
+    slow: ' Its legs are crippled!',
+    blind: ' The blinding flash leaves it unable to see!',
+    stun: ' The blow knocks it senseless!'
+  };
+  const partText = a.part && a.part !== 'body' ? ' in the ' + a.part : '';
+  if (mine) {
+    const gun = a.kind === 'pistol';
+    const weaponName = gun ? '10mm pistol' : a.mode.name;
+    if (!hit.hit) {
+      if (hit.fumble === 'jam') return 'Your 10mm pistol jams and dumps the remaining rounds from the magazine!';
+      if (hit.fumble === 'misfire') return 'Your 10mm pistol misfires and you lose the rest of your turn.';
+      if (hit.fumble === 'self') return 'You critically missed and hurt yourself for ' + hit.selfDamage + ' hit point' + (hit.selfDamage === 1 ? '' : 's') + '.';
+      if (hit.fumble === 'turn') return 'You critically missed with ' + weaponName + ' and lost the rest of your turn.';
+      if (hit.fumble === 'slip') return 'You critically missed with ' + weaponName + ' and stumbled (-2 AP).';
+      return 'You missed Radscorpion with ' + (gun ? 'the 10mm pistol.' : a.mode.name + '.');
+    }
+    if (!hit.damage) return (gun ? 'You shoot Radscorpion' : 'You hit Radscorpion') + partText + ' for no damage.';
+    return (hit.critical ? (gun ? 'You critically shoot Radscorpion' : 'You critically hit Radscorpion') : (gun ? 'You shoot Radscorpion' : 'You hit Radscorpion')) +
+      partText + ' for ' + hit.damage + ' hit point' + (hit.damage === 1 ? '' : 's') + '.' +
+      (hit.bypass ? ' The strike bypassed its armor!' : '') + (effect ? injury[effect] : '') + extra;
+  }
+  const verb = a.kind === 'sting' ? 'stings' : 'claws';
+  if (!hit.hit) return 'Radscorpion misses.';
+  if (!hit.damage) return 'Radscorpion ' + verb + ' you for no damage.' + extra;
+  return (hit.critical ? 'Radscorpion critically ' + verb + ' you' : 'Radscorpion ' + verb + ' you') +
+    ' for ' + hit.damage + ' hit point' + (hit.damage === 1 ? '' : 's') + '.' + extra;
+}
+
+// === 7. Fallout 2 Yard Cursors (Red Hex / Gold Command Arrow / Red Crosshair) & Action Drop-Down Bar ===
+const ICONS16 = {
+  look: '<svg viewBox="0 0 24 24"><circle cx="8" cy="14" r="4"/><circle cx="16" cy="14" r="4"/><path d="M5 11 7 6h3l1 5M19 11l-2-5h-3l-1 5M11 13h2"/></svg>',
+  talk: '<svg viewBox="0 0 24 24"><path d="M4 6h16v10H9l-5 4V6Z"/><path d="M8 10h8M8 13h5"/></svg>',
+  use: '<svg viewBox="0 0 24 24"><path d="M8 12V6a1.5 1.5 0 0 1 3 0v4m0-5a1.5 1.5 0 0 1 3 0v5m0-4a1.5 1.5 0 0 1 3 0v6c0 4-2.5 6-6 6H9c-2.5 0-4-1.8-4-4.5V10a1.5 1.5 0 0 1 3 0"/></svg>',
+  attack: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></svg>',
+  item: '<svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V5a3 3 0 0 1 6 0v2M5 12h14"/></svg>',
+  skill: '<svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.1-.6-.6-2.1 2-2.6Z"/></svg>',
+  push: '<svg viewBox="0 0 24 24"><path d="M4 12h13M13 7l5 5-5 5"/></svg>',
+  cancel: '<svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>'
+};
+
+const NAMES16 = {
+  keeper: 'Ma Tibbett', pump: 'Main Pump', hatch: 'Station Doors',
+  console: 'Dispatch Terminal', cache: 'Supply Drums', enemy: 'Radscorpion'
+};
+
+let cursorEl16 = null, yardMenuEl16 = null;
+
+function ensureYardUI16() {
+  if (!cursorEl16) {
+    cursorEl16 = document.createElement('div');
+    cursorEl16.id = 'cursor16';
+    cursorEl16.setAttribute('aria-hidden', 'true');
+    cursorEl16.innerHTML = `<svg viewBox="0 0 36 36">
+      <path d="M4 3 L14 31 L18 20 L29 16 Z" fill="#e8ba4c" stroke="#1d1406" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M7 7 L14 25 L16.8 18 L24 15.2 Z" fill="#fff0a6" fill-opacity=".45" stroke="none"/>
+    </svg><span class="badge16"></span>`;
+    field.append(cursorEl16);
+  }
+  if (!yardMenuEl16) {
+    yardMenuEl16 = document.createElement('div');
+    yardMenuEl16.id = 'yardMenu16';
+    yardMenuEl16.hidden = true;
+    yardMenuEl16.setAttribute('role', 'menu');
+    yardMenuEl16.setAttribute('aria-label', 'Action menu');
+    field.append(yardMenuEl16);
+  }
+}
+
+function closeYardMenu16() {
+  if (!yardMenuEl16) return;
+  yardMenuEl16.hidden = true;
+  yardMenuEl16.replaceChildren();
+  yardMenuOpen16 = false;
+}
+
+function setYardMode16(mode, silent = false) {
+  const canAttack = inBattle() && hasHostile() && hasWeaponOrFist20();
+  if (mode === 'attack' && !canAttack) mode = 'move';
+  yardMode16 = mode;
+  if (state.combat) state.combat.attackMode = (mode === 'attack');
+  field.classList.toggle('hex-mode', mode === 'move');
+  field.classList.toggle('cmd-mode', mode === 'command');
+  field.classList.toggle('attack-mode', mode === 'attack' && canAttack && canManage());
+  if (!silent && typeof audio !== 'undefined') audio.play('tick');
+  if (mode !== 'attack') previewAP16(0);
+}
+
+function cycleYardMode16() {
+  if (!ready || modal.open || gate18) return;
+  startAudio();
+  closeYardMenu16();
+  if (inBattle()) {
+    const canAttack = hasHostile() && hasWeaponOrFist20();
+    const order = canAttack ? ['attack', 'move', 'command'] : ['move', 'command'];
+    const next = order[(order.indexOf(yardMode16) + 1) % order.length];
+    setYardMode16(next);
+  } else {
+    setYardMode16(yardMode16 === 'move' ? 'command' : 'move');
+  }
+}
+
+function examineTarget16(id) {
+  startAudio(); hint(''); audio.play('tick');
+  if (id === 'enemy') {
+    const f = state.combat.foe;
+    const cond = examineCondition21(f.hp, Rules.foeHP);
+    if (!f.hp) { update('You see: Dead adult radscorpion. ' + (f.loot.tail ? 'Its venom tail is intact.' : 'Its tail has been removed.')); return; }
+    const inj = [f.tail && 'crippled tail', f.claws && 'crippled claws', f.slow && 'crippled legs', f.blind && 'blinded', f.prone && 'knocked down'].filter(Boolean);
+    update('You see: Adult Radscorpion. ' + cond + (inj.length ? ' Status: ' + inj.join(', ') + '.' : ''));
+    return;
+  }
+  if (id === 'walker21') {
+    update('You see: Dusty, a wasteland drifter from Redding. He is uninjured.');
+    return;
+  }
+  if (id.startsWith('__drop:')) {
+    const dr = state.drops?.[Number(id.slice(7))];
+    if (dr && goods[dr.id]) update('You see: ' + goods[dr.id].name + (dr.qty > 1 ? ' ×' + dr.qty : '') + ' lying in the dust.');
+    return;
+  }
+  const text = state.room ? targets[id].examine :
+    id === 'cache' && state.searched ? 'Only an old bottle cap remains.' :
+    id === 'pump' && state.primed ? 'The main pressure gauge is steady.' : targets[id].examine;
+  const npcCond35 = { keeper: ' She is uninjured.', cook: ' He is uninjured.', fitter: ' He is uninjured.', clerk: ' She is uninjured.' }[id] || '';
+  update('You see: ' + (NAMES16[id] || targets[id]?.name || id) + '. ' + text + npcCond35);
+}
+
+function targetSkillAction16(id) {
+  if (id === 'pump') return { label: 'Repair (' + skillVal16('repair') + '%)', fn: () => useRepairOnPump16() };
+  if (id === 'console') return { label: 'Science (' + skillVal16('science') + '%)', fn: () => useScienceOnConsole16() };
+  if (id === 'hatch' && !state.key && !state.picked) return { label: 'Lockpick (' + skillVal16('lockpick') + '%)', fn: () => useLockpick16('hatch') };
+  if (id === 'keeper' && !state.persuaded) return { label: 'Speech (' + skillVal16('speech') + '%)', fn: () => { go('keeper'); } };
+  if (id === 'enemy') return { label: 'Outdoorsman', fn: () => { examineTarget16('enemy'); } };
+  return null;
+}
+
+function targetItemAction16(id) {
+  if (id === 'pump' && state.bag.wrench && !state.primed && (state.key || state.picked)) return { label: 'Use Wrench', fn: () => go('pump') };
+  if (id === 'cook' && !state.fed && state.bag.soda) return { label: 'Give Nuka-Cola', fn: () => go('cook') };
+  if (id === 'clerk' && !state.antidote && state.bag.tail) return { label: 'Give Tail', fn: () => go('clerk') };
+  return null;
+}
+
+function pushWorker16(id) {
+  const t = crew.find(w => w.id === id);
+  if (!t) return;
+  startAudio(); audio.play('tick');
+  const shift = t.x + 28 <= t.hi ? 28 : -28;
+  t.x = limit(t.x + shift, t.lo, t.hi);
+  t.wait = 2.4;
+  placeWorker(t);
+  const barks = {
+    cook: 'Watch the soup elbow!',
+    fitter: 'Easy there, courier.',
+    clerk: 'Careful—glass jar.'
+  };
+  spawnFloat16(t, barks[id] || 'Excuse me!', 'bark');
+  update(t.name + ' steps aside.');
+}
+
+function openYardMenu16(id, clientX, clientY) {
+  ensureYardUI16();
+  const isNPC = ['keeper', 'cook', 'fitter', 'clerk', 'walker21'].includes(id);
+  const isEnemy = id === 'enemy';
+  const title = id === 'walker21' ? 'Dusty' : id.startsWith('__drop:') ? (goods[state.drops?.[Number(id.slice(7))]?.id]?.name || 'Dropped item') : (NAMES16[id] || targets[id]?.name || targets[id]?.label || id);
+  const acts = [];
+  acts.push({ icon: 'look', label: 'Look', fn: () => examineTarget16(id) });
+  if (isEnemy) {
+    if (state.combat.foe.hp > 0) {
+      acts.push({ icon: 'attack', label: armed18() ? 'Shoot' : 'Attack', fn: () => attackTarget(false) });
+      acts.push({ icon: 'attack', label: armed18() ? 'Aimed Shot' : 'Aimed Attack', fn: () => attackTarget(true) });
+    } else {
+      acts.push({ icon: 'use', label: 'Loot', fn: () => go('enemy') });
+    }
+  } else if (isNPC) {
+    acts.push({ icon: 'talk', label: 'Talk', fn: () => go(id) });
+    if(!inBattle()&&!state.room)acts.push({icon:'skill',label:'Steal',fn:()=>approach22(id)});
+  } else {
+    acts.push({ icon: 'use', label: (id === 'dose' || id.startsWith('__drop:')) ? 'Pick up' : id === 'hatch' ? 'Open' : 'Use', fn: () => go(id) });
+  }
+  const itemAct = targetItemAction16(id);
+  if (itemAct && !inBattle()) acts.push({ icon: 'item', label: itemAct.label, fn: itemAct.fn });
+  const skillAct = targetSkillAction16(id);
+  if (skillAct && (!inBattle() || id === 'enemy')) acts.push({ icon: 'skill', label: skillAct.label, fn: skillAct.fn });
+  if (['cook', 'fitter', 'clerk'].includes(id) && !inBattle()) {
+    acts.push({ icon: 'push', label: 'Push', fn: () => pushWorker16(id) });
+  } else if (id === 'walker21' && !inBattle()) {
+    acts.push({ icon: 'push', label: 'Push', fn: () => pushWalker21() });
+  }
+  acts.push({ icon: 'cancel', label: 'Cancel', cls: 'cancel16', fn: () => {} });
+
+  yardMenuEl16.innerHTML = '<header>' + title + '</header>';
+  acts.forEach(a => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = a.cls || '';
+    b.innerHTML = ICONS16[a.icon] + '<span>' + a.label + '</span>';
+    b.onclick = e => { e.stopPropagation(); closeYardMenu16(); a.fn(); };
+    yardMenuEl16.append(b);
+  });
+  yardMenuEl16.hidden = false;
+  yardMenuOpen16 = true;
+  const rect = field.getBoundingClientRect();
+  const mx = Math.max(6, Math.min(rect.width - yardMenuEl16.offsetWidth - 6, clientX - rect.left + 12));
+  const my = Math.max(6, Math.min(rect.height - yardMenuEl16.offsetHeight - 6, clientY - rect.top - 10));
+  yardMenuEl16.style.left = mx + 'px';
+  yardMenuEl16.style.top = my + 'px';
+  audio.play(audio.bank?.clips.has('levelUp') ? 'levelUp' : 'tick');
+}
+
+function updateCursorVisual16(e, hit) {
+  ensureYardUI16();
+  const rect = field.getBoundingClientRect();
+  const lx = e.clientX - rect.left, ly = e.clientY - rect.top;
+  reticle.style.transform = 'translate3d(' + (lx - 21) + 'px,' + (ly - 21) + 'px,0)';
+  cursorEl16.style.transform = 'translate3d(' + (lx - 4) + 'px,' + (ly - 3) + 'px,0)';
+  worldMouse16 = { x: (lx - offsetX) / sceneScale, y: (ly - offsetY) / sceneScale };
+  field.classList.add('pointing');
+
+  const badge = cursorEl16.querySelector('.badge16');
+  field.classList.toggle('target-hover', yardMode16 === 'move' && !!hit.id);
+  if (yardMode16 === 'command' || (yardMode16 === 'move' && hit.id)) {
+    if (hit.id) {
+      badge.textContent = hit.id === 'enemy' ? (hasHostile() ? (yardMode16 === 'command' ? 'EXAMINE' : 'ATTACK') : 'LOOT') :
+        ['keeper', 'cook', 'fitter', 'clerk', 'walker21'].includes(hit.id) ? 'TALK' : (hit.id.startsWith('__drop:') || hit.id === 'dose') ? 'PICK UP' : 'USE';
+    } else badge.textContent = '';
+  } else {
+    badge.textContent = '';
+  }
+
+  const out = reticle.lastElementChild;
+  if (inBattle() && state.combat.turn === 'player' && !state.combat.action && !player.moving) {
+    if (hit.id === 'enemy' && hasHostile() && field.classList.contains('attack-mode')) {
+      const c = state.combat, m = currentMode();
+      if (armed18()) {
+        if (m.reload) {
+          previewAP16(m.ap);
+          out.textContent = m.ap <= c.ap ? 'RLD' : '×';
+        } else {
+          const ok = m.range <= 25 && m.ap <= c.ap && state.rounds > 0;
+          previewAP16(m.ap);
+          out.textContent = ok ? (m.aimed ? 'AIM ' : '') + aimChance('body') + '%' : '×';
+        }
+      } else {
+        const path = closePath(player.cell, c.foe.cell);
+        const total = (path ? path.length : 99) + m.ap;
+        previewAP16(path ? total : 99);
+        out.textContent = path && total <= c.ap ? (m.aimed ? 'AIM ' : '') + aimChance('body') + '%' : '×';
+      }
+    } else if (yardMode16 === 'move' && hit.cell && !hit.id) {
+      const path = accessiblePath(player.cell, hit.cell);
+      previewAP16(path.length);
+      out.textContent = '';
+    } else {
+      previewAP16(0);
+      out.textContent = '';
+    }
+  } else {
+    previewAP16(0);
+    out.textContent = '';
+  }
+}
+
+// === 8. Real Skilldex Skill Actions ===
+function useFirstAid16() {
+  if (!canManage()) return;
+  if (state.hp >= state.maxHP) { hide(); return update('You are already at full health.'); }
+  if ((state.firstAidUses ?? 3) <= 0) { hide(); return warn('You are too fatigued for more First Aid this shift.'); }
+  if (inBattle() && !spend(4)) return;
+  state.firstAidUses--;
+  const r = skillRoll16('firstAid');
+  hide();
+  if (r.ok) {
+    const gain = Math.min(state.maxHP - state.hp, 4 + Math.floor(r.val / 12));
+    state.hp += gain;
+    audio.play('skillOk');
+    spawnFloat16(player, '+' + gain + ' HP', 'heal');
+    update('First Aid (' + r.val + '%): You heal ' + gain + ' hit points.');
+    awardXP21(25);
+  } else {
+    audio.play('denied');
+    update('First Aid (' + r.val + '%): You fail to do any healing.');
+  }
+}
+
+function useDoctor16() {
+  if (!canManage()) return;
+  if (state.hp >= state.maxHP && !state.poison && !state.crippled) { hide(); return update('No wounds, venom, or crippled limbs to treat.'); }
+  if ((state.doctorUses ?? 2) <= 0) { hide(); return warn('Doctor skill exhausted for this shift.'); }
+  if (inBattle() && !spend(4)) return;
+  state.doctorUses--;
+  const r = skillRoll16('doctor', (state.poison || state.crippled) ? 15 : 0);
+  hide();
+  if (r.ok) {
+    const cured = state.poison > 0, mended = !!state.crippled;
+    state.poison = 0; state.crippled = null;
+    const gain = Math.min(state.maxHP - state.hp, 6 + Math.floor(r.val / 10));
+    state.hp += gain;
+    audio.play('skillOk');
+    spawnFloat16(player, (cured || mended) ? 'CURED' : '+' + gain + ' HP', 'heal');
+    const parts = [cured && 'venom purged', mended && 'crippled limb splinted', gain && ('+' + gain + ' HP')].filter(Boolean).join(', ');
+    update('Doctor (' + r.val + '%): ' + parts + '.');
+    awardXP21(25);
+  } else {
+    audio.play('denied');
+    update('Doctor (' + r.val + '%): Treatment fails.');
+  }
+}
+
+function useRepairOnPump16() {
+  if (!state.key && !state.picked) { hide(); return warn('The wheel is locked. Get the key or pick the lock first.'); }
+  if (!state.primed) {
+    const r = skillRoll16('repair');
+    hide();
+    if (r.ok) {
+      state.primed = true;
+      audio.play('skillOk'); audio.play('pump');
+      spawnFloat16(player, 'REPAIRED', 'heal');
+      update('Repair (' + r.val + '%): You bleed the steam gland and prime the main pump safely.');
+      awardXP21(50, 'priming the main pump');
+    } else {
+      const burn = Math.min(state.hp - 1, 4);
+      state.hp -= burn;
+      audio.play('denied');
+      spawnFloat16(player, '−' + burn + ' HP', 'fumble');
+      update('Repair (' + r.val + '%): Steam bursts past the packing (-' + burn + ' HP). Try again or use a wrench.');
+    }
+    return;
+  }
+  if (!state.reserve && state.tag) {
+    const r = skillRoll16('repair');
+    hide();
+    if (r.ok) {
+      state.bars = 6; state.reserve = true;
+      audio.play('skillOk'); audio.play('power');
+      spawnFloat16(player, '6 BAR SET', 'heal');
+      update('Repair (' + r.val + '%): You balance the 2 and 4 bar valves. Both tanks ready.');
+      awardXP21(50, 'balancing the reserve tank');
+    } else {
+      audio.play('denied');
+      update('Repair (' + r.val + '%): The regulator sticks. Set 2 + 4 bar manually.');
+    }
+    return;
+  }
+  hide();
+  go('pump');
+}
+
+function useScienceOnConsole16() {
+  const r = skillRoll16('science');
+  hide();
+  if (!state.tag) {
+    if (r.ok) {
+      state.tag = true;
+      state.bag.tag = state.bag.tag || 1;
+      audio.play('skillOk');
+      spawnFloat16(player, '6 BAR LOG', 'heal');
+      update('Science (' + r.val + '%): You extract the rain-tank telemetry — regulator setpoint is 6 bar (2 + 4).');
+      awardXP21(25);
+    } else {
+      audio.play('denied');
+      update('Science (' + r.val + '%): Encrypted maintenance partition. Check the screen inside the pump house.');
+    }
+  } else {
+    audio.play('ui');
+    update('Science (' + r.val + '%): Diagnostics nominal. Main line pressure holds steady.');
+  }
+}
+
+function useLockpick16(where = 'hatch') {
+  if (state.key || state.picked) { hide(); return go(where); }
+  const r = skillRoll16('lockpick');
+  hide();
+  if (r.ok) {
+    state.picked = true;
+    state.key = true;
+    audio.play('skillOk');
+    spawnFloat16(player, 'UNLOCKED', 'heal');
+    update('Lockpick (' + r.val + '%): The brass tumblers click open without Ma Tibbett’s key.');
+    awardXP21(25, 'picking the brass lock');
+  } else {
+    audio.play('denied');
+    update('Lockpick (' + r.val + '%): The tension wrench slips. Try again or ask Ma Tibbett.');
+  }
+}
+
+function useSpeechKeeper16() {
+  const r = skillRoll16('speech');
+  state.persuaded = true;
+  if (r.ok) {
+    state.bag.shot = (state.bag.shot || 0) + 1;
+    audio.play('skillOk');
+    spawnFloat16(npc, '+1 STIMPAK', 'heal');
+    keeper('Fair enough, courier. Take my spare Stimpak—if that scorpion clips you or you’re crawling into the rain house, you’ll need it.', [
+      ...(!state.key ? [['Hand me the key.', takeKey, 'gold']] : []),
+      ['Back.', talk], ['Leave.', hide]
+    ]);
+    update('Speech (' + r.val + '%): Ma Tibbett hands you a spare Stimpak.');
+  } else {
+    audio.play('denied');
+    keeper('Keep your smooth talk for Dry Lake. I’ve got one key and one tank—use ’em.', [
+      ...(!state.key ? [['Hand me the key.', takeKey, 'gold']] : []),
+      ['Back.', talk], ['Leave.', hide]
+    ]);
+    update('Speech (' + r.val + '%): Ma Tibbett isn’t swayed.');
+  }
+}
+
+// === 9. Unified Fallout 2 Yard Input Controller ===
+function wireYardControls16() {
+  ensureYardUI16();
+  setYardMode16('move', true);
+
+  field.addEventListener('pointerdown', e => {
+    if (!ready || modal.open || gate18) return;
+    if (e.target.closest('#yardMenu16')) return;
+    if (yardMenuOpen16) { closeYardMenu16(); return; }
+    if (e.button !== 0 || e.target.closest('button:not(#enemy)')) return;
+    const hit = locate(e);
+    swipe = { x: e.clientX, y: e.clientY, pan, cameraY22, drag: false, hit, held: false, shift: e.shiftKey };
+    if (hit.id) {
+      clearTimeout(yardHold16);
+      yardHold16 = setTimeout(() => {
+        if (!swipe || swipe.drag) return;
+        swipe.held = true;
+        openYardMenu16(hit.id, e.clientX, e.clientY);
+      }, 340);
+    }
+  });
+
+  field.addEventListener('pointermove', e => {
+    if (!ready || motion20 || gate18) { clearSight(); return; }
+    if (e.target.closest('#yardMenu16') && !swipe?.held) { field.classList.add('menu-hover'); return; }
+    field.classList.remove('menu-hover');
+    if (yardMenuOpen16 && swipe?.held) {
+      const btn = document.elementFromPoint(e.clientX, e.clientY)?.closest('#yardMenu16 button');
+      for (const b of yardMenuEl16.querySelectorAll('button')) b.classList.toggle('hot16', b === btn);
+      return;
+    }
+    if(swipe&&!swipe.held){
+      const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;
+      if(swipe.drag||Math.hypot(dx,dy)>6){
+        clearTimeout(yardHold16);swipe.drag=true;field.classList.add('dragging27');
+        pan=swipe.pan+dx;
+        cameraY22=swipe.cameraY22-dy/sceneScale;
+        fit();hint('');clearSight();pointer=null;return;
+      }
+    }
+    if (swipe && !swipe.held && Math.hypot(e.clientX - swipe.x, e.clientY - swipe.y) > 8) {
+      clearTimeout(yardHold16);
+    }
+    if (e.pointerType === 'touch') { pointer = null; hint(''); return; }
+    const r = locate(e);
+    hint(r.id || '');
+    pointer = r.cell;
+    updateCursorVisual16(e, r);
+    field.style.cursor = '';
+  });
+
+  field.addEventListener('pointerup', e => {
+    clearTimeout(yardHold16);
+    const down = swipe; swipe = null;
+    if (!down || !ready || gate18) return;
+    if (down.held && yardMenuOpen16) {
+      if (down.hit?.id === 'enemy') { suppressEnemyClick16 = true; setTimeout(() => { suppressEnemyClick16 = false; }, 0); }
+      const btn = document.elementFromPoint(e.clientX, e.clientY)?.closest('#yardMenu16 button');
+      if (btn) btn.click();
+      return;
+    }
+    if(down.drag){
+      field.classList.remove('dragging27');suppressEnemyClick16=true;setTimeout(()=>{suppressEnemyClick16=false},0);return;
+    }
+    if (e.target.closest('button:not(#enemy)') || e.target.closest('#yardMenu16')) return;
+    const hit = locate(e);
+    const nowMs = performance.now();
+    const dbl = (nowMs - lastClick16.t < 360) && Math.hypot(e.clientX - lastClick16.x, e.clientY - lastClick16.y) < 34;
+    lastClick16 = { t: nowMs, x: e.clientX, y: e.clientY };
+    const explicitRun = !!(dbl || e.shiftKey || down.shift);
+    const rawRun = state.sneak ? explicitRun : !!(explicitRun || alwaysRun16);
+    if (explicitRun && isOverloaded21()) update('You are overloaded.');
+    const wantRun = rawRun && !isOverloaded21() && state.crippled !== 'leg';
+    if (wantRun && state.sneak) {
+      state.sneak = false;
+      renderStatus16();
+      update('Running broke your Sneak.');
+    }
+    if (hit.id) {
+      if (hit.id === 'enemy') { suppressEnemyClick16 = true; setTimeout(() => { suppressEnemyClick16 = false; }, 0); }
+      player.running = wantRun;
+      if (yardMode16 === 'command') {
+        if (hit.id === 'enemy' && hasHostile() && !inBattle()) examineTarget16('enemy');
+        else go(hit.id);
+      } else {
+        go(hit.id);
+      }
+      return;
+    }
+    const targetCell = hit.cell || hit.closestCell;
+    if (targetCell) {
+      player.running = wantRun;
+      navigate(targetCell);
+    }
+  });
+
+  field.addEventListener('contextmenu', e => {
+    if (!ready || modal.open || gate18) return;
+    e.preventDefault();
+    clearTimeout(yardHold16); swipe = null;
+    if (yardMenuOpen16) { closeYardMenu16(); return; }
+    cycleYardMode16();
+  });
+
+  field.addEventListener('pointercancel', () => { clearTimeout(yardHold16); swipe = null; clearSight(); });
+  field.addEventListener('pointerleave', () => { clearTimeout(yardHold16); swipe = null; pointer = null; worldMouse16 = null; previewAP16(0); hint(''); clearSight(); });
+  window.addEventListener('blur', () => { clearTimeout(yardHold16); swipe = null; closeYardMenu16(); shiftPeek16 = false; field.classList.remove('shift-peek'); clearSight(); });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Shift' && !modal.open && ready && !gate18) {
+      shiftPeek16 = true;
+      field.classList.toggle('shift-peek', !inBattle());
+    }
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !ready || modal.open || gate18) return;
+    if (e.key === 'Home') {
+      e.preventDefault();
+      stopPan26();cameraY22=player.y-armorSize*.49;pan = (836 - player.x) * sceneScale; fit(); audio.play('tick');
+    } else if (e.key.toLowerCase() === 'x' && !e.repeat) {
+      e.preventDefault();
+      toggleSneak16();
+    } else if (e.key === 'Escape' && yardMenuOpen16) {
+      e.preventDefault(); e.stopImmediatePropagation(); closeYardMenu16();
+    }
+  }, true);
+  window.addEventListener('keyup', e => {
+    if (e.key === 'Shift') {
+      shiftPeek16 = false;
+      field.classList.remove('shift-peek');
+    }
+  });
+}
+
+'use strict';
+// Build 21 · Authentic Fallout 2 Systems Layer (verified against alexbatalov/fallout2-ce)
+// Zero non-Fallout-2 inventions (no bullet tracers, no flying casings, no modern sparks).
+
+// === 1. Authentic Fallout 2 Ammo Types, Traits & Metadata ===
+const AMMO21 = {
+  ammo:   { id: 'ammo',   short: '10mm JHP', acMod: 0, drMod: 25,  dmgMult: 2,   dtDelta: 0 },
+  ammoAP: { id: 'ammoAP', short: '10mm AP',  acMod: 0, drMod: -25, dmgMult: 0.5, dtDelta: -1 }
+};
+
+const TRAITS21 = [
+  { id: 'fastShot',    name: 'Fast Shot',    desc: 'Ranged attacks cost 1 less AP, but you cannot make aimed ranged shots.' },
+  { id: 'heavyHanded', name: 'Heavy Handed', desc: '+4 melee/unarmed damage, but −30 penalty to critical hit severity.' },
+  { id: 'smallFrame',  name: 'Small Frame',  desc: '+1 Agility, but Carry Weight is reduced to 25 + 15 × ST.' },
+  { id: 'finesse',     name: 'Finesse',      desc: '+10% Critical Chance, but targets gain +30% DR (bypassed on armor-piercing crits).' },
+  { id: 'oneHander',   name: 'One Hander',   desc: '+20% to hit with one-handed weapons like the 10mm pistol.' },
+  { id: 'bloodyMess',  name: 'Bloody Mess',  desc: 'Extra graphic Fallout 2 critical and death descriptions in the combat log.' }
+];
+
+const ITEM_VALUES21 = {
+  metal: 1100, power: 4500, combat: 2500, leather: 700, jacket: 250,
+  pistol: 250, ammo: 3, ammoAP: 5, shot: 175, super: 400, soda: 25,
+  wrench: 65, radio: 150, tail: 50, key: 0, tag: 0
+};
+
+function defaultMerchants21() {
+  return {
+    keeper: { name: 'Ma Tibbett', barter: 35, caps: 500, bag: { ammo: 24, ammoAP: 24, shot: 3, soda: 2, wrench: 1 } },
+    clerk:  { name: 'Nurse Ceniceros', barter: 40, caps: 300, bag: { shot: 4, super: 2, soda: 1 } }
+  };
+}
+
+function defaultCache21() {
+  return { wrench: 1, soda: 1, super: 1, ammoAP: 12 };
+}
+
+// === 2. Authentic Fallout 2 Procedural Audio Additions (Dry-fire click, level-up, ambient wind/hum) ===
+(function installAudio21() {
+  if (typeof Soundscape !== 'function') return;
+  Object.assign(Soundscape.cues, {
+    dryFire: [
+      [0, 14, 3820, 1850, .14, .4, .75],
+      [9, 26, 1420, 620, .09, .5, .62]
+    ],
+    jam: [
+      [0, 28, 2950, 980, .16, .5, .82],
+      [22, 46, 620, 260, .14, 2, .7],
+      [54, 34, 1840, 880, .1, .8, .68]
+    ],
+    levelUp: [
+      [0, 90, 523, 525, .07, 1],
+      [85, 95, 659, 661, .075, 1],
+      [170, 115, 784, 786, .085, 1],
+      [260, 220, 1046, 1048, .09, 1]
+    ],
+    armorClang: [
+      [0, 48, 2640, 1320, .16, .5, .8],
+      [4, 150, 940, 580, .11, 2, 'plate']
+    ],
+    capClink: [
+      [0, 32, 3420, 2760, .065, .3, .55],
+      [34, 38, 4120, 3280, .058, .3, .52]
+    ]
+  });
+  if (typeof EffectBank === 'object' && EffectBank.events) {
+    EffectBank.events.dryFire = ['WAG1XXXE', 'WAE1XXXE', 'WAJ1XXXE', 'dryFire', 'emptyClick'];
+    EffectBank.events.jam = ['WAG1XXXJ', 'jam', 'misfire'];
+    EffectBank.events.levelUp = ['LEVELUP', 'levelUp', 'level'];
+    EffectBank.events.armorClang = ['HMXXXXAP2', 'armorClang', 'ricochet'];
+    EffectBank.events.capClink = ['IBARTR1', 'capClink', 'barter'];
+    EffectBank.events.windAmb = ['WIND1', 'WIND2', 'AMBDESRT', 'windAmb'];
+    EffectBank.events.pumpAmb = ['AMBPUMP', 'AMBMACH', 'pumpAmb'];
+  }
+})();
+
+// Gentle Fallout 2 wasteland ambient bed (desert wind outdoors, muffled machinery indoors).
+const Ambient21 = (() => {
+  let node = null, gain = null, filter = null, mode = '';
+  function ensure() {
+    if (!audio?.ctx || !audio.enabled || !wantSound || document.hidden) { stop(); return; }
+    const target = state?.room ? 'room' : 'yard';
+    if (node && mode === target) return;
+    stop();
+    try {
+      const ctxA = audio.ctx;
+      const len = ctxA.sampleRate * 3;
+      const buf = ctxA.createBuffer(1, len, ctxA.sampleRate);
+      const d = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        last = (last + 0.025 * white) / 1.025;
+        d[i] = last * 2.4;
+      }
+      const wb32 = target === 'yard' && typeof buildWindBuffer32 === 'function' ? buildWindBuffer32(ctxA) : null;
+      const src = ctxA.createBufferSource();
+      if (wb32) {
+        src.buffer = wb32; src.loop = true;
+        const g = ctxA.createGain(); g.gain.value = 0.24;
+        src.connect(g); g.connect(audio.out || ctxA.destination);
+        src.start();
+        node = src; filter = null; gain = g; mode = target;
+        return;
+      }
+      src.buffer = buf; src.loop = true;
+      const f = ctxA.createBiquadFilter();
+      f.type = target === 'room' ? 'lowpass' : 'bandpass';
+      f.frequency.value = target === 'room' ? 145 : 420;
+      f.Q.value = target === 'room' ? 1.8 : 0.85;
+      const g = ctxA.createGain();
+      g.gain.value = target === 'room' ? 0.042 : 0.026;
+      src.connect(f); f.connect(g); g.connect(ctxA.destination);
+      src.start();
+      node = src; filter = f; gain = g; mode = target;
+    } catch { stop(); }
+  }
+  function stop() {
+    if (node) { try { node.stop(); node.disconnect(); } catch {} }
+    if (filter) { try { filter.disconnect(); } catch {} }
+    if (gain) { try { gain.disconnect(); } catch {} }
+    node = filter = gain = null; mode = '';
+  }
+  return { sync: ensure, stop };
+})();
+
+// === 3. Encumbrance, Traits & XP Helpers ===
+function hasTrait21(id, profile = state?.profile) {
+  return !!(state?.traits?.includes(id) || profile?.[id]);
+}
+
+function totalWeight21(s = state) {
+  if (!s?.bag) return 0;
+  return order(s).reduce((n, k) => n + (s.bag[k] || 0) * (weights16[k] ?? goods[k]?.weight ?? 0), 0);
+}
+
+function carryWeight21(s = state) {
+  const st = s?.profile?.strength ?? s?.baseStrength ?? 5;
+  return 25 + (hasTrait21('smallFrame', s?.profile) ? 15 : 25) * st;
+}
+
+function isOverloaded21(s = state) {
+  return totalWeight21(s) > carryWeight21(s);
+}
+
+function syncTraitsToProfile21() {
+  if (!state?.profile) return;
+  const t = new Set(state.traits || []);
+  const prevSF = !!state.profile.smallFrame;
+  const nowSF = t.has('smallFrame');
+  let ag = state.profile.agility ?? 10;
+  if (nowSF && !prevSF) ag = Math.min(10, ag + 1);
+  if (!nowSF && prevSF) ag = Math.max(1, ag - 1);
+  state.profile = {
+    ...state.profile,
+    agility: ag,
+    fastShot: t.has('fastShot'),
+    heavyHanded: t.has('heavyHanded'),
+    smallFrame: nowSF,
+    finesse: t.has('finesse'),
+    oneHander: t.has('oneHander'),
+    bloodyMess: t.has('bloodyMess'),
+    criticalChance: (state.profile.luck ?? 5) + (t.has('finesse') ? 10 : 0)
+  };
+  const def = protection(state);
+  state.ac = def.ac;
+  if (state.combat) {
+    if (t.has('fastShot') && state.gunMode === 1) state.gunMode = 0;
+    state.combat.modes = [0, 0];
+  }
+  renderSlot();
+  renderVitals();
+}
+
+function awardXP21(amount, reason = '') {
+  if (!state || !amount) return;
+  state.xpEarned = (state.xpEarned || 0) + amount;
+  const baseXP = state.profile?.xp ?? CharacterStats.xpForLevel(state.profile?.level || 5);
+  const totalXP = baseXP + state.xpEarned;
+  const curLevel = state.profile?.level || 5;
+  const nextNeed = CharacterStats.xpForLevel(curLevel + 1);
+  spawnFloat16(player, '+' + amount + ' XP', 'heal');
+  if (reason) update('You gain ' + amount + ' experience points' + (reason ? ' for ' + reason : '') + '.');
+  if (totalXP >= nextNeed && !(state.levelUps >= 5)) {
+    const newLevel = curLevel + 1;
+    const gainPts = 5 + 2 * (state.profile?.intelligence ?? 5);
+    state.levelUps = (state.levelUps || 0) + 1;
+    state.xpEarned = totalXP - CharacterStats.xpForLevel(newLevel);
+    state.profile = {
+      ...state.profile,
+      level: newLevel,
+      xp: CharacterStats.xpForLevel(newLevel),
+      skillPoints: (state.profile?.skillPoints ?? 15) + gainPts
+    };
+    const hpBonus = Math.floor((state.profile?.endurance ?? 5) / 2) + 2;
+    state.maxHP += hpBonus;
+    state.hp = Math.min(state.maxHP, state.hp + hpBonus);
+    audio.play('levelUp');
+    spawnFloat16(player, 'LEVEL ' + newLevel + '!', 'crit');
+    update('You have gained a level! Level ' + newLevel + ' (+' + gainPts + ' skill points, +' + hpBonus + ' max HP). Press C to train.');
+    renderVitals();
+  }
+}
+
+// === 4. Authentic Fallout 2 Examine Condition & Ranged Combat Math (fallout2-ce combat.cc) ===
+function examineCondition21(hp, maxHP) {
+  if (hp <= 0) return 'It is dead.';
+  const ratio = hp / Math.max(1, maxHP);
+  if (ratio >= 1) return 'It is uninjured.';
+  if (ratio >= 0.75) return 'It is slightly wounded.';
+  if (ratio >= 0.45) return 'It is wounded.';
+  if (ratio >= 0.15) return 'It is severely wounded.';
+  return 'It is almost dead.';
+}
+
+function crittersInLineOfFire21() {
+  if (!player || !state?.combat?.foe || state.room) return 0;
+  const ax = player.x, ay = player.y, bx = state.combat.foe.x, by = state.combat.foe.y;
+  const abx = bx - ax, aby = by - ay, len2 = abx * abx + aby * aby;
+  if (len2 < 1) return 0;
+  let blockers = 0;
+  const actors = [...crew, npc, walker19];
+  for (const a of actors) {
+    if (!a) continue;
+    const px = a.x, py = (a.feet ?? a.y) - 48;
+    const t = Math.max(0.08, Math.min(0.92, ((px - ax) * abx + (py - ay) * aby) / len2));
+    const cx = ax + abx * t, cy = ay + aby * t;
+    if (Math.hypot(px - cx, py - cy) < 42) blockers++;
+  }
+  return blockers;
+}
+
+function rangedChance21(mode, part, profile, penaltyMap) {
+  const skill = profile.skills?.smallGuns ?? (5 + 4 * (profile.agility ?? 10));
+  const pe = profile.perception ?? 5;
+  const st = profile.strength ?? 5;
+  const range = Number.isFinite(mode.range) ? mode.range : 6;
+  // fallout2-ce combat.cc attackDetermineToHit (lines 4330-4445)
+  const perceptionBonus = 2 * (pe - 2);
+  let distMod = range - perceptionBonus;
+  if (distMod < -2 * pe) distMod = -2 * pe;
+  distMod *= -4;
+  let toHit = skill + distMod;
+  toHit -= 10 * crittersInLineOfFire21();
+  if (hasTrait21('oneHander', profile)) toHit += 20;
+  if (3 > st) toHit -= 20 * (3 - st);
+  if (state?.crippled === 'arm') toHit -= 20;
+  const ammoInfo = AMMO21[state?.ammoType || 'ammo'] || AMMO21.ammo;
+  const foeAC = Math.max(0, 8 + ammoInfo.acMod);
+  toHit -= foeAC;
+  // Full location penalty for ranged weapons in Fallout 2!
+  toHit -= (penaltyMap[part] || 0);
+  // Multi-hex critter size bonus (+15)
+  toHit += 15;
+  return Math.max(0, Math.min(95, Math.floor(toHit)));
+}
+
+function applyAmmoAndTraitsDamage21(mode, rawDamage, baseDT, bypass, profile) {
+  let raw = rawDamage;
+  if (mode.id !== 'pistol' && hasTrait21('heavyHanded', profile)) raw += 4;
+  const baseDR = 20; // Classic Fallout 2 Adult Radscorpion Normal DR (20%)
+  const finesseDR = hasTrait21('finesse', profile) ? 30 : 0;
+  if (mode.id === 'pistol') {
+    const ammo = AMMO21[state?.ammoType || 'ammo'] || AMMO21.ammo;
+    raw = Math.max(1, Math.round(raw * ammo.dmgMult));
+    const effDT = bypass ? Math.floor(baseDT / 5) : Math.max(0, baseDT + ammo.dtDelta);
+    const rawDR = Math.max(0, Math.min(90, baseDR + ammo.drMod + finesseDR));
+    const effDR = bypass ? Math.min(20, rawDR) : rawDR;
+    const afterDT = Math.max(0, raw - effDT);
+    return Math.max(0, afterDT - Math.floor(afterDT * effDR / 100));
+  }
+  const effDT = mode.penetrating || bypass ? Math.floor(baseDT / 5) : baseDT;
+  const rawDR = Math.max(0, Math.min(90, baseDR + finesseDR));
+  const effDR = bypass ? Math.min(20, rawDR) : rawDR;
+  const afterDT = Math.max(0, raw - effDT);
+  return Math.max(0, afterDT - Math.floor(afterDT * effDR / 100));
+}
+
+// === 5. Wasteland Clock, Sky Tint & Real Pip-Boy 2000 ===
+function formatClock21(mins = state?.clockMin ?? 360) {
+  const totalDays = Math.floor(mins / 1440);
+  const dayOfMonth = 25 + totalDays;
+  const m = ((mins % 1440) + 1440) % 1440;
+  const hh = String(Math.floor(m / 60)).padStart(2, '0');
+  const mm = String(m % 60).padStart(2, '0');
+  return { date: 'JULY ' + dayOfMonth + ', 2241', time: hh + ':' + mm, hour: Math.floor(m / 60) };
+}
+
+function syncSky21() {
+  let el = $('#sky21');
+  if (!el && $('#world')) {
+    el = document.createElement('div');
+    el.id = 'sky21';
+    el.setAttribute('aria-hidden', 'true');
+    $('#world').append(el);
+  }
+  if (!el) return;
+  if (state?.room) { el.className = ''; return; }
+  const h = formatClock21().hour;
+  el.className = (h >= 21 || h < 5) ? 'night21' : (h >= 18 && h < 21) ? 'dusk21' : (h === 5) ? 'dawn21' : '';
+}
+
+function advanceClock21(minutes) {
+  if (!state || !minutes) return;
+  state.clockMin = (state.clockMin ?? 360) + minutes;
+  syncSky21();
+}
+
+let pipTab21 = 'status';
+
+function canRest21() {
+  if (inBattle()) return { ok: false, why: 'You cannot rest during combat.' };
+  if (!state.room && hasHostile()) {
+    const path = findPath(player.cell, state.combat.foe.cell);
+    if (path.length && path.length <= 5) return { ok: false, why: 'You cannot rest with a hostile radscorpion nearby.' };
+  }
+  return { ok: true };
+}
+
+function restPipBoy21(minutes, untilHealed = false) {
+  const gate = canRest21();
+  if (!gate.ok) { audio.play('denied'); update(gate.why); openPipBoy21('rest'); return; }
+  const healRate = Math.max(1, Math.floor((state.profile?.endurance ?? 5) / 3));
+  let totalMin = 0, healed = 0, poisonDmg = 0;
+  const targetMin = untilHealed ? 24 * 60 : minutes;
+  // Step in 30-minute ticks (authentic Fallout 2 healing every 3 hours = 180 min)
+  let bucket = 0;
+  while (totalMin < targetMin) {
+    if (untilHealed && state.hp >= state.maxHP && !state.poison) break;
+    const step = Math.min(30, targetMin - totalMin);
+    totalMin += step;
+    bucket += step;
+    if (state.poison > 0) {
+      const dmg = Math.min(state.hp - 1, Math.max(1, Math.ceil(state.poison / 2)));
+      state.poison = Math.max(0, state.poison - 1);
+      if (dmg > 0) { state.hp -= dmg; poisonDmg += dmg; }
+    }
+    if (bucket >= 180) {
+      bucket -= 180;
+      const gain = Math.min(state.maxHP - state.hp, healRate);
+      state.hp += gain;
+      healed += gain;
+    }
+  }
+  if (totalMin > 0) {
+    advanceClock21(totalMin);
+    audio.play('skillOk');
+    const hrs = totalMin >= 60 ? (totalMin / 60).toFixed(totalMin % 60 ? 1 : 0) + ' hr' + (totalMin === 60 ? '' : 's') : totalMin + ' min';
+    update('Rested ' + hrs + '.' + (healed ? ' Recovered ' + healed + ' HP.' : '') + (poisonDmg ? ' Suffered ' + poisonDmg + ' poison damage.' : ''));
+    renderVitals();
+  }
+  openPipBoy21('rest');
+}
+
+function openPipBoy21(tab = pipTab21) {
+  if (!ready || gate18) return;
+  pipTab21 = tab;
+  startAudio(); audio.play('ui');
+  const [goal, goalId] = objective();
+  const clk = formatClock21();
+  const quests = [
+    { title: 'Speak with Ma Tibbett & get Station Key', done: !!(state.key || state.picked), note: 'Ma Tibbett holds the brass station key by the bunker doors (or use Lockpick).' },
+    { title: 'Prime the Main Pump', done: !!state.primed, note: 'Use the red handwheel on the left with a wrench or Repair skill.' },
+    { title: 'Optional · Restore Reserve Rain Tank (6 Bar)', done: !!state.reserve, note: state.tag ? 'Balance the 2 and 4 bar valves at the pump.' : 'Check the rain-tank screen inside the pump house (or Science on terminal).' },
+    { title: 'Optional · Radscorpion Venom for Mercy Clinic', done: !!state.antidote, note: state.bag.tail ? 'Deliver the scorpion tail to Nurse Ceniceros.' : 'Defeat the radscorpion and loot its tail.' },
+    { title: 'Dispatch Station 07 Water', done: !!state.ending, note: 'Choose Dry Lake, Mercy Clinic, or both tanks at the green Dispatch Terminal.' }
+  ];
+
+  let body = '';
+  if (tab === 'status') {
+    body = '<h4>Status · Pump Station 07</h4>' +
+      quests.map(q => '<div class="pip21-quest ' + (q.done ? 'done21' : '') + '"><strong>' + (q.done ? '✓ ' : '▸ ') + q.title + '</strong><span>' + q.note + '</span></div>').join('') +
+      '<h4>Recent Log</h4>' +
+      state.history.slice(-8).reverse().map(x => '<p class="pip21-log">* ' + x + '</p>').join('');
+  } else if (tab === 'map') {
+    body = '<h4>Automap · ' + (state.room ? 'Pump House' : 'Station Yard') + '</h4>' +
+      '<canvas class="auto16" width="836" height="470" aria-label="Pip-Boy Automap"></canvas>' +
+      '<p class="pip21-log">Gold: You &nbsp; Green: Stations &nbsp; Red: Hostile &nbsp; Cyan: Dropped Gear</p>';
+  } else if (tab === 'archives') {
+    body = '<h4>Archives &amp; Holodisks</h4>' +
+      '<div class="pip21-archive"><b>05:40 · SHIFT TRANSFER NOTICE</b>At 05:40 a courier died wearing your number. At 06:00 you got the shift. Dry Lake paid in advance for Pump Station 07’s last tank. Mercy Clinic has twelve patients and a cracked cistern.</div>' +
+      '<div class="pip21-archive"><b>PUMP STATION 07 · OPERATING MANUAL</b>Main line requires brass key unlock and steam-gland bleed before dispatch. Reserve rain tank line is isolated behind the blast doors; pressure setpoint is printed on the indoor maintenance screen.</div>' +
+      (state.tag ? '<div class="pip21-archive"><b>HOLODISK · RAIN-TANK TELEMETRY (6 BAR)</b>Recovered setpoint: engage the 2 bar and 4 bar regulator valves simultaneously to equalize reserve flow to 6 bar.</div>' : '');
+  } else {
+    const restGate = canRest21();
+    const hr = Math.max(1, Math.floor((state.profile?.endurance ?? 5) / 3));
+    body = '<h4>Alarm Clock · Rest</h4>' +
+      '<p class="pip21-log">Healing Rate: ' + hr + ' HP per 3 hours rested.' + (state.poison ? ' Poison severity: ' + state.poison + '.' : '') + '</p>' +
+      (!restGate.ok ? '<p class="pip21-log" style="color:#ff7e5e">! ' + restGate.why + '</p>' : '') +
+      '<div class="pip21-restgrid">' +
+      [['Rest 10 minutes', 10, false], ['Rest 30 minutes', 30, false], ['Rest 1 hour', 60, false], ['Rest 3 hours', 180, false], ['Rest 6 hours', 360, false], ['Rest until healed', 0, true]]
+        .map(([lbl, mins, uh]) => '<button type="button" data-rest="' + mins + '" data-uh="' + (uh ? '1' : '0') + '"' + (restGate.ok ? '' : ' disabled') + '>' + lbl + '</button>').join('') +
+      '</div>';
+  }
+
+  const html = `<div class="pip21-shell">
+    <div class="pip21-side">
+      <div class="pip21-clock">
+        <div class="date21">${clk.date}</div>
+        <div class="time21">${clk.time}</div>
+        <div class="hp21">HP ${state.hp}/${state.maxHP} · <span class="money24" aria-hidden="true"></span> NCR $${state.caps ?? 150}</div>
+      </div>
+      <div class="pip21-tabs" role="tablist">
+        <button type="button" data-ptab="status" class="${tab === 'status' ? 'on' : ''}">Status</button>
+        <button type="button" data-ptab="map" class="${tab === 'map' ? 'on' : ''}">Automaps</button>
+        <button type="button" data-ptab="archives" class="${tab === 'archives' ? 'on' : ''}">Archives</button>
+        <button type="button" data-ptab="rest" class="${tab === 'rest' ? 'on' : ''}">Rest</button>
+      </div>
+    </div>
+    <div class="pip21-crt">${body}</div>
+  </div>`;
+
+  const choices = [
+    ...(goalId && !inBattle() ? [[goal, () => { hide(); go(goalId); }, 'gold']] : []),
+    ...(tab === 'map' ? [[gridOn ? 'Hide yard grid.' : 'Show yard grid.', () => { hide(); toggleGrid(); }]] : []),
+    ['Close Pip-Boy.', hide]
+  ];
+  show('PIP-BOY 2000   /   ROBCO INDUSTRIES', 'Personal Information Processor', '', choices, html, 'pip21');
+
+  pane.querySelectorAll('[data-ptab]').forEach(b => {
+    b.onclick = () => openPipBoy21(b.dataset.ptab);
+  });
+  pane.querySelectorAll('[data-rest]').forEach(b => {
+    b.onclick = () => restPipBoy21(Number(b.dataset.rest), b.dataset.uh === '1');
+  });
+  if (tab === 'map') {
+    const cv = $('.auto16');
+    if (cv) {
+      const g = cv.getContext('2d');
+      g.filter = 'grayscale(1) contrast(1.3) brightness(.5)';
+      g.drawImage(state.room ? art.room : $('#plate'), 0, 0, 836, 470);
+      g.filter = 'none';
+      const mark = (x, y, c, name) => {
+        g.fillStyle = c; g.strokeStyle = '#0c120b'; g.lineWidth = 5;
+        g.beginPath(); g.arc(x / 2, y / 2, 10, 0, 7); g.stroke(); g.fill();
+        if (name) { g.font = '25px Panel'; g.textAlign = 'center'; g.strokeText(name, x / 2, y / 2 - 17); g.fillText(name, x / 2, y / 2 - 17); }
+      };
+      for (const [id, name] of Object.entries({ pump: 'Wheel', cache: 'Drums', hatch: 'Doors', console: 'Terminal' })) {
+        if (state.room && !fittings[id]) continue;
+        const t = targets[id]; mark(t.x, t.y, '#98ef6a', name);
+      }
+      if (!state.room) {
+        for (const dr of (state.drops || [])) mark(dr.x, dr.y, '#64e6ff', '');
+        if (hasHostile()) mark(state.combat.foe.x, state.combat.foe.y, '#ff6145', '');
+      }
+      mark(player.x, player.y, '#ffcd51', 'You');
+    }
+  }
+}
+
+// === 6. Classic Fallout 2 Barter System (inventory.cc barter formula) ===
+function merchantBuyPrice21(itemId, merchantBarter) {
+  const base = goods[itemId]?.value ?? ITEM_VALUES21[itemId] ?? 10;
+  const pBarter = skillVal16('barter');
+  // Fallout 2 barter ratio: higher player Barter lowers merchant asking price.
+  const mult = Math.max(1.05, Math.min(2.1, (160 + merchantBarter - pBarter) / 100));
+  return Math.max(1, Math.round(base * mult));
+}
+
+function playerSellPrice21(itemId) {
+  return Math.max(1, goods[itemId]?.value ?? ITEM_VALUES21[itemId] ?? 10);
+}
+
+function openBarter21(merchantId = 'keeper', backFn = hide) {
+  if (!ready || inBattle() || gate18) return;
+  if (!state.merchants) state.merchants = defaultMerchants21();
+  const merch = state.merchants[merchantId];
+  if (!merch) return;
+  startAudio(); audio.play('ui');
+  const pOffer = {}, mOffer = {};
+  let pCaps = 0, mCaps = 0;
+
+  function calcTotals() {
+    let pVal = pCaps, mVal = mCaps;
+    for (const [k, n] of Object.entries(pOffer)) pVal += n * playerSellPrice21(k);
+    for (const [k, n] of Object.entries(mOffer)) mVal += n * merchantBuyPrice21(k, merch.barter);
+    return { pVal, mVal };
+  }
+
+  function render() {
+    const { pVal, mVal } = calcTotals();
+    const pBar = skillVal16('barter');
+    const fair = (pVal > 0 || mVal > 0) && pVal >= mVal;
+    const pAvail = id => loose16(state, id) - (pOffer[id] || 0);
+    const mAvail = id => (merch.bag[id] || 0) - (mOffer[id] || 0);
+
+    const pRows = order(state).filter(id => id !== 'key' && id !== 'tag' && pAvail(id) > 0).map(id =>
+      `<button type="button" class="barter21-row" data-padd="${id}">${icon(id)}<span>${goods[id].name}</span><small>×${pAvail(id)}</small><span class="price21">$${playerSellPrice21(id)}</span></button>`
+    ).join('');
+    const mRows = Object.keys(merch.bag).filter(id => goods[id] && mAvail(id) > 0).map(id =>
+      `<button type="button" class="barter21-row" data-madd="${id}">${icon(id)}<span>${goods[id].name}</span><small>×${mAvail(id)}</small><span class="price21">$${merchantBuyPrice21(id, merch.barter)}</span></button>`
+    ).join('');
+
+    const pChips = (pCaps ? `<span class="offer-chip" data-pcaps="1"><span class="money24" aria-hidden="true"></span>NCR $${pCaps} ✕</span>` : '') +
+      Object.entries(pOffer).filter(([, n]) => n > 0).map(([k, n]) =>
+        `<span class="offer-chip" data-prem="${k}">${goods[k].name} ×${n} ✕</span>`).join('');
+    const mChips = (mCaps ? `<span class="offer-chip" data-mcaps="1"><span class="money24" aria-hidden="true"></span>NCR $${mCaps} ✕</span>` : '') +
+      Object.entries(mOffer).filter(([, n]) => n > 0).map(([k, n]) =>
+        `<span class="offer-chip" data-mrem="${k}">${goods[k].name} ×${n} ✕</span>`).join('');
+
+    const html = `
+      <div class="barter21-head">
+        <span>Your Barter: ${pBar}% · <span class="money24" aria-hidden="true"></span> NCR $${state.caps ?? 0}</span>
+        <span>${merch.name} <span class="money24" aria-hidden="true"></span> NCR $${merch.caps}</span>
+      </div>
+      <div class="barter21-grid">
+        <div class="barter21-col">
+          <h4><span>Your Pack (click to offer)</span><span>${totalWeight21()}/${carryWeight21()} lb</span></h4>
+          <div class="barter21-list">${pRows || '<p class="sub">No tradeable loose items.</p>'}</div>
+          <div class="barter21-table"><strong>Your Offer (NCR $${pVal}):</strong><br>${pChips || '<em>None</em>'}</div>
+        </div>
+        <div class="barter21-col">
+          <h4><span>${merch.name} (click to request)</span><span>Barter ${merch.barter}%</span></h4>
+          <div class="barter21-list">${mRows || '<p class="sub">Sold out.</p>'}</div>
+          <div class="barter21-table"><strong>Requesting (NCR $${mVal}):</strong><br>${mChips || '<em>None</em>'}</div>
+        </div>
+      </div>
+      <div class="barter21-bar">
+        <span class="${fair ? 'ok21' : 'short21'}">${!pVal && !mVal ? 'Select items to trade.' : fair ? 'Deal acceptable (+' + (pVal - mVal) + ' surplus).' : 'Offer ' + (mVal - pVal) + ' more NCR dollars.'}</span>
+        <div>
+          <button type="button" id="b21-bal">Balance with NCR $</button>
+          <button type="button" id="b21-offer" ${fair ? '' : 'disabled'}>Offer Trade</button>
+        </div>
+      </div>`;
+
+    show('Barter   /   ' + merch.name, 'Trade Table', '', [['Done.', () => backFn ? backFn() : hide()]], html, 'barter21');
+
+    pane.querySelectorAll('[data-padd]').forEach(b => b.onclick = () => {
+      const k = b.dataset.padd; pOffer[k] = (pOffer[k] || 0) + 1; audio.play('tick'); render();
+    });
+    pane.querySelectorAll('[data-madd]').forEach(b => b.onclick = () => {
+      const k = b.dataset.madd; mOffer[k] = (mOffer[k] || 0) + 1; audio.play('tick'); render();
+    });
+    pane.querySelectorAll('[data-prem]').forEach(b => b.onclick = () => {
+      const k = b.dataset.prem; if (--pOffer[k] <= 0) delete pOffer[k]; audio.play('tick'); render();
+    });
+    pane.querySelectorAll('[data-mrem]').forEach(b => b.onclick = () => {
+      const k = b.dataset.mrem; if (--mOffer[k] <= 0) delete mOffer[k]; audio.play('tick'); render();
+    });
+    const pc = pane.querySelector('[data-pcaps]'); if (pc) pc.onclick = () => { pCaps = 0; audio.play('tick'); render(); };
+    const mc = pane.querySelector('[data-mcaps]'); if (mc) mc.onclick = () => { mCaps = 0; audio.play('tick'); render(); };
+    $('#b21-bal').onclick = () => {
+      pCaps = 0; mCaps = 0;
+      const t = calcTotals();
+      if (t.mVal > t.pVal) pCaps = Math.min(state.caps ?? 0, t.mVal - t.pVal);
+      else if (t.pVal > t.mVal) mCaps = Math.min(merch.caps, t.pVal - t.mVal);
+      audio.play('capClink'); render();
+    };
+    $('#b21-offer').onclick = () => {
+      const t = calcTotals();
+      if (!(t.pVal > 0 || t.mVal > 0) || t.pVal < t.mVal) { audio.play('denied'); return; }
+      // Execute trade
+      state.caps = (state.caps ?? 0) - pCaps + mCaps;
+      merch.caps = merch.caps + pCaps - mCaps;
+      for (const [k, n] of Object.entries(pOffer)) {
+        state.bag[k] = Math.max(0, (state.bag[k] || 0) - n);
+        merch.bag[k] = (merch.bag[k] || 0) + n;
+        delete pOffer[k];
+      }
+      for (const [k, n] of Object.entries(mOffer)) {
+        merch.bag[k] = Math.max(0, (merch.bag[k] || 0) - n);
+        state.bag[k] = (state.bag[k] || 0) + n;
+        delete mOffer[k];
+      }
+      pCaps = 0; mCaps = 0;
+      audio.play('capClink');
+      update('Trade completed with ' + merch.name + '.');
+      renderVitals();
+      render();
+    };
+  }
+  render();
+}
+
+// === 7. Supply Drums Split Loot Container & Ground Drops ===
+
+function ensureDropsLayer21() {
+  let el = $('#drops21');
+  if (!el && $('#world')) {
+    el = document.createElement('div');
+    el.id = 'drops21';
+    el.setAttribute('aria-hidden', 'true');
+    $('#world').insertBefore(el, $('#scene'));
+  }
+  return el;
+}
+
+function renderDrops21() {
+  const host = ensureDropsLayer21();
+  if (!host) return;
+  if (state?.room || !(state?.drops?.length)) { host.replaceChildren(); return; }
+  host.innerHTML = state.drops.map((dr, i) =>
+    `<div class="drop21" data-drop="${i}" style="left:${dr.x}px;top:${dr.y}px">${icon(dr.id)}${dr.qty > 1 ? '<em>×' + dr.qty + '</em>' : ''}</div>`
+  ).join('');
+}
+
+function dropItem21(id, qty = 1, fromSlot = -1) {
+  if (!state || state.room || !goods[id] || qty < 1) return false;
+  if (id === 'key' || id === 'tag') { audio.play('denied'); return false; }
+  if (fromSlot >= 0 && state.hands[fromSlot] === id) {
+    state.reserved[fromSlot] = Math.max(0, (state.reserved[fromSlot] || 1) - qty);
+    if (state.reserved[fromSlot] <= 0) { state.hands[fromSlot] = null; state.reserved[fromSlot] = 0; }
+  }
+  state.bag[id] = Math.max(0, (state.bag[id] || 0) - qty);
+  if (!state.drops) state.drops = [];
+  const off = (state.drops.length % 4) * 14 - 18;
+  state.drops.push({ id, qty, x: Math.round(player.x + off), y: Math.round(player.y + 8), cellIdx: cells.indexOf(player.cell) });
+  renderDrops21();
+  update('Dropped ' + goods[id].name + (qty > 1 ? ' ×' + qty : '') + ' on the ground.');
+  return true;
+}
+
+function hitDrop21(wx, wy) {
+  if (state?.room || !state?.drops?.length) return -1;
+  for (let i = state.drops.length - 1; i >= 0; i--) {
+    const dr = state.drops[i];
+    if (Math.hypot(wx - dr.x, wy - dr.y) < 34) return i;
+  }
+  return -1;
+}
+
+function pickupDrop21(index) {
+  if (!state?.drops?.[index] || motion20 || gate18 || inBattle()) return;
+  const dr = state.drops[index];
+  const cell = cells[dr.cellIdx] || nearest(dr.x, dr.y);
+  const collect = () => {
+    const cur = state.drops.indexOf(dr);
+    if (cur < 0) return;
+    state.drops.splice(cur, 1);
+    state.bag[dr.id] = (state.bag[dr.id] || 0) + dr.qty;
+    renderDrops21();
+    audio.play('pickup');
+    update('Picked up ' + goods[dr.id].name + (dr.qty > 1 ? ' ×' + dr.qty : '') + '.');
+    renderVitals();
+  };
+  const playKneel = () => {
+    if (typeof interact20 === 'function') {
+      const origDose = targets.dose;
+      const tempCell = cell;
+      player.dir = Math.sign(dr.x - player.x) || 1;
+      player.row = Math.sign(dr.y - player.y) || 0;
+      const armed = armed18();
+      motion20 = {
+        id: 'drop21', owner: state, commit: collect, contact: false, clock: 0,
+        dx: 0, dy: 0, step: 0, frames: 9, first: 400, at: 4, lead: armed ? .48 : 0, pose: armed ? 305 : 400
+      };
+      previous = performance.now();
+      step20(0);
+      syncAttackMode(); renderScene16();
+    } else collect();
+  };
+  if (player.cell === cell || cell.near.includes(player.cell)) return playKneel();
+  const path = closePath(player.cell, cell) || findPath(player.cell, cell);
+  if (!path?.length) return warn('No path to dropped gear.');
+  route = path;
+  plan = '__drop:' + index;
+  player.moving = true;
+}
+
+// === 8. Interactive Male Peasant Civilian ("Dusty") without modifying Build 19 `targets` or `crew` ===
+function hitWalker21(wx, wy) {
+  if (state?.room || typeof walker19 !== 'object' || !walker19) return false;
+  return wx > walker19.x - 42 && wx < walker19.x + 42 && wy > walker19.feet - 155 && wy < walker19.feet + 14;
+}
+
+function talkWalker21() {
+  if (!ready || inBattle() || state.room) return;
+  startAudio(); audio.play('talk');
+  const line = state.ending
+    ? 'Word travels fast across the flats. Folks at Dry Lake and Mercy are watching the pipeline.'
+    : state.primed
+      ? 'Heard the main pump kick over. Better than listening to that radscorpion rattle out by the drums.'
+      : 'Just passing through from Redding with dry canteens. Ma Tibbett won’t pour a drop till somebody primes that rusted wheel.';
+  show('Station yard   /   Drifter', 'Dusty', '', [
+    ['Ask about the radscorpion.', () => {
+      show('Station yard   /   Drifter', 'Dusty', '', [['Back.', talkWalker21], ['Leave.', hide]],
+        '<div class="talkrow"><p>“Came up out of the dry creek at dawn. If you’ve got 10mm AP or a heavy boot, aim for the tail or eyes once you’re close enough.”</p></div>', 'dialogue');
+    }],
+    ['Ask about the spare armor.', () => {
+      show('Station yard   /   Drifter', 'Dusty', '', [['Back.', talkWalker21], ['Leave.', hide]],
+        '<div class="talkrow"><p>“You’re hauling a whole armory on your back, courier. Ma Tibbett will buy extra armor if you barter with her—or drop what slows you down.”</p></div>', 'dialogue');
+    }],
+    ['Leave.', hide, 'gold']
+  ], '<div class="talkrow"><p>“' + line + '”</p></div>', 'dialogue');
+}
+
+function pushWalker21() {
+  if (typeof walker19 !== 'object' || !walker19) return;
+  startAudio(); audio.play('tick');
+  const shift = walker19.x + 34 <= walker19.hi ? 34 : -34;
+  walker19.x = limit(walker19.x + shift, walker19.lo, walker19.hi);
+  walker19.pause = 2.1;
+  walker19.pose = 0;
+  spawnFloat16(walker19, 'Whoa—easy, courier!', 'bark');
+  update('Dusty steps out of your way.');
+}
+
+// === 9. Classic Fallout 2 Save / Load Slots + F6 Quick Save / F7 Quick Load ===
+const SAVE_PREFIX21 = 'lastdraw21.slot.';
+const SAVE_SLOTS21 = 6;
+
+function captureThumb21() {
+  try {
+    const cv = document.createElement('canvas');
+    cv.width = 160; cv.height = 90;
+    const g = cv.getContext('2d');
+    const bg = state.room ? art.room : $('#plate');
+    if (bg) g.drawImage(bg, 0, 0, 160, 90);
+    if (canvas) g.drawImage(canvas, 0, 0, 160, 90);
+    return cv.toDataURL('image/jpeg', 0.62);
+  } catch { return ''; }
+}
+
+function serializeGame21(label = '') {
+  const clk = formatClock21();
+  return {
+    v: 21,
+    savedAt: new Date().toLocaleString(),
+    label: label || (state.room ? 'Pump House' : 'Station Yard'),
+    dateStr: clk.date + ' ' + clk.time,
+    area: state.room ? 'Pump House' : 'Station Yard',
+    hp: state.hp, maxHP: state.maxHP, level: state.profile?.level || 5,
+    thumb: captureThumb21(),
+    state: {
+      ...state,
+      combat: {
+        active: !!state.combat?.active,
+        round: state.combat?.round || 0,
+        turn: state.combat?.turn || 'free',
+        ap: state.combat?.ap || 0,
+        guard: state.combat?.guard || 0,
+        enemyAP: state.combat?.enemyAP || 0,
+        attacks: state.combat?.attacks || 0,
+        attackMode: !!state.combat?.attackMode,
+        modes: (state.combat?.modes || [0, 0]).slice(),
+        foe: {
+          ...state.combat.foe,
+          cellIdx: cells.indexOf(state.combat.foe.cell),
+          cell: undefined
+        }
+      }
+    },
+    player: {
+      x: player.x, y: player.y, dir: player.dir, row: player.row,
+      cellIdx: cells.indexOf(player.cell)
+    }
+  };
+}
+
+function saveSlot21(slotIdx = 0, label = '') {
+  if (!ready || !state || gate18 || motion20) return false;
+  try {
+    const data = serializeGame21(label || (slotIdx === 0 ? 'Quick Save' : 'Slot ' + slotIdx));
+    localStorage.setItem(SAVE_PREFIX21 + slotIdx, JSON.stringify(data));
+    audio.play('skillOk');
+    update('Game saved (' + data.label + ').');
+    return true;
+  } catch {
+    audio.play('denied');
+    warn('Unable to write save slot.');
+    return false;
+  }
+}
+
+function readSlot21(slotIdx) {
+  try {
+    const raw = localStorage.getItem(SAVE_PREFIX21 + slotIdx);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+
+function loadSlot21(slotIdx = 0) {
+  const data = readSlot21(slotIdx);
+  if (!data || data.v !== 21 || !data.state) {
+    audio.play('denied');
+    warn(slotIdx === 0 ? 'No Quick Save found (press F6 to save).' : 'Empty save slot.');
+    return false;
+  }
+  cancel18(); motion20 = null; closeYardMenu16(); hide();
+  const s = data.state;
+  const fCell = cells[s.combat?.foe?.cellIdx] || cells[0];
+  const pCell = cells[data.player?.cellIdx] || nearest(data.player.x, data.player.y);
+  state = {
+    ...newLoadout(),
+    ...s,
+    bag: { ...s.bag },
+    hands: (s.hands || [null, null]).slice(),
+    reserved: (s.reserved || [0, 0]).slice(),
+    traits: (s.traits || []).slice(),
+    drops: (s.drops || []).map(d => ({ ...d })),
+    history: (s.history || []).slice(),
+    combat: {
+      ...s.combat,
+      action: null, queue: null, checkpoint: null, bursts: [], notice: null,
+      foe: { ...s.combat.foe, cell: fCell, x: fCell.x, y: fCell.y, kb: null, loot: { ...(s.combat.foe.loot || {}) } }
+    }
+  };
+  player = {
+    x: data.player.x, y: data.player.y, cell: pCell,
+    dir: data.player.dir, row: data.player.row,
+    moving: false, running: false, phase: 0, step: -1
+  };
+  setArea(!!state.room);
+  stopPan26();cameraY22=player.y-armorSize*.49;pan=(836-player.x)*sceneScale;fit();
+  route = []; plan = null; pointer = null;
+  positionFoe(); syncDose20(); renderDrops21(); syncSky21(); syncMusicZone16();
+  renderSlot(); renderVitals(); renderScene16(0);
+  audio.play('skillOk');
+  update('Game loaded (' + data.label + ').');
+  return true;
+}
+
+function openSaveLoad21(mode = 'save', backFn = menu) {
+  if (!ready || gate18 || motion20) return;
+  startAudio(); audio.play('ui');
+  const rows = [];
+  for (let i = 0; i < SAVE_SLOTS21; i++) {
+    const rec = readSlot21(i);
+    const title = i === 0 ? 'Slot 0 · Quick Save (F6 / F7)' : 'Slot ' + i;
+    const thumb = rec?.thumb ? `<img class="save21-thumb" src="${rec.thumb}" alt="${title}">` : `<div class="save21-thumb">EMPTY</div>`;
+    const meta = rec
+      ? `<strong>${title} — ${rec.area}</strong><small>${rec.dateStr} · Lvl ${rec.level} · HP ${rec.hp}/${rec.maxHP}</small><small>${rec.savedAt}</small>`
+      : `<strong>${title}</strong><small>Empty slot</small>`;
+    rows.push(`<div class="save21-slot">${thumb}<div class="save21-meta">${meta}</div><div class="save21-btns">
+      ${mode === 'save' ? `<button type="button" data-sv="${i}">Save</button>` : `<button type="button" data-ld="${i}" ${rec ? '' : 'disabled'}>Load</button>`}
+      ${rec ? `<button type="button" data-del="${i}">Clear</button>` : ''}
+    </div></div>`);
+  }
+  show(mode === 'save' ? 'Save Game' : 'Load Game', mode === 'save' ? 'Select a slot to save' : 'Select a slot to load', '', [
+    [mode === 'save' ? 'Switch to Load.' : 'Switch to Save.', () => openSaveLoad21(mode === 'save' ? 'load' : 'save', backFn)],
+    ['Back.', () => backFn ? backFn() : hide(), 'gold']
+  ], '<div class="save21-list">' + rows.join('') + '</div>', 'save21');
+  pane.querySelectorAll('[data-sv]').forEach(b => b.onclick = () => { saveSlot21(Number(b.dataset.sv)); openSaveLoad21('save', backFn); });
+  pane.querySelectorAll('[data-ld]').forEach(b => b.onclick = () => loadSlot21(Number(b.dataset.ld)));
+  pane.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { localStorage.removeItem(SAVE_PREFIX21 + b.dataset.del); audio.play('tick'); openSaveLoad21(mode, backFn); });
+}
+
+// === 10. Character Sheet Traits Modal ===
+function openTraits21(backFn = () => character()) {
+  if (!ready || inBattle()) return warn('Traits cannot be changed during combat.');
+  startAudio(); audio.play('ui');
+  if (!state.traits) state.traits = [];
+  function render() {
+    const html = '<p class="sub">Choose up to two classic Fallout 2 traits (selected: ' + state.traits.length + '/2).</p>' +
+      '<div class="traits21-grid">' +
+      TRAITS21.map(t => `<button type="button" class="trait21-card ${state.traits.includes(t.id) ? 'on' : ''}" data-tr="${t.id}"><strong>${t.name}</strong><span>${t.desc}</span></button>`).join('') +
+      '</div>';
+    show('Character   /   Traits', 'Optional Traits', '', [['Done.', () => backFn ? backFn() : hide(), 'gold']], html);
+    pane.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => {
+      const id = b.dataset.tr;
+      const idx = state.traits.indexOf(id);
+      if (idx >= 0) state.traits.splice(idx, 1);
+      else if (state.traits.length < 2) state.traits.push(id);
+      else { audio.play('denied'); return; }
+      syncTraitsToProfile21();
+      audio.play('tick');
+      render();
+    });
+  }
+  render();
+}
+
+// === 11. Classic Fallout 2 F1 Help Overlay ===
+function toggleHelp21(force) {
+  let el = $('#help21');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'help21';
+    el.hidden = true;
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', 'Fallout 2 Control Reference');
+    el.innerHTML = `<div class="help21-sheet">
+      <h2><span>Last Draw · Fallout 2 Control Reference (F1)</span><span>Pump Station 07</span></h2>
+      <div class="help21-cols">
+        <div>
+          <h3>Yard &amp; Cursors</h3>
+          <dl>
+            <dt>Left-Click</dt><dd>Walk / Interact / Attack</dd>
+            <dt>Double-Click / Shift</dt><dd>Run (disabled if Overloaded)</dd>
+            <dt>Right-Click Yard</dt><dd>Cycle Move / Command / Attack</dd>
+            <dt>Hold Left-Click</dt><dd>Action Drop-Down Bar</dd>
+            <dt>Hold Shift</dt><dd>Highlight targets &amp; loot</dd>
+            <dt>Home / F</dt><dd>Recenter / Fullscreen</dd><dt>1–8</dt><dd>Skilldex (1 Sneak · 2 Lock · 3 Steal · 5–8)</dd>
+            <dt>G / X</dt><dd>Hex Grid / Toggle Sneak</dd>
+          </dl>
+        </div>
+        <div>
+          <h3>Combat &amp; 10mm Pistol</h3>
+          <dl>
+            <dt>A / Click Foe</dt><dd>Start combat / Attack</dd>
+            <dt>N / D / Right-Click</dt><dd>Cycle Shoot / Aim / Reload / Melee</dd>
+            <dt>R</dt><dd>Reload 10mm pistol (2 AP)</dd>
+            <dt>B / Q</dt><dd>Swap Item 1 ↔ Item 2 (free)</dd>
+            <dt>1–8</dt><dd>Pick body part in Aimed Shot</dd>
+            <dt>Space / Enter</dt><dd>End Turn (+AC guard) / End Combat</dd>
+          </dl>
+        </div>
+        <div>
+          <h3>Interfaces &amp; Saves</h3>
+          <dl>
+            <dt>I / C</dt><dd>Inventory (Drag/Drop) / Character &amp; Traits</dd>
+            <dt>S</dt><dd>Skilldex (Sneak, First Aid, Doctor, etc.)</dd>
+            <dt>P / L / PIP</dt><dd>Pip-Boy 2000 (Quests, Map, Rest)</dd>
+            <dt>F4 / F5 · F6 / F7</dt><dd>Save / Load · Quick Save / Quick Load</dd>
+            <dt>O / Esc · M</dt><dd>Options Menu · Mute Audio</dd>
+            <dt>F1</dt><dd>Toggle this Help Sheet</dd>
+          </dl>
+        </div>
+      </div>
+      <div class="help21-foot">
+        <span>Tip: Barter with Ma Tibbett or Nurse Ceniceros to buy 10mm AP rounds &amp; sell extra armor. Drop heavy gear via Inventory hold-menu.</span>
+        <button type="button" id="help21-close">Close (Esc / F1)</button>
+      </div>
+    </div>`;
+    document.body.append(el);
+    el.onclick = e => { if (e.target === el) toggleHelp21(false); };
+    $('#help21-close').onclick = () => toggleHelp21(false);
+  }
+  const showNow = typeof force === 'boolean' ? force : el.hidden;
+  el.hidden = !showNow;
+  if (showNow) audio?.play('ui');
+}
+
+// === 12. Global F1 / F6 / F7 Hotkeys ===
+window.addEventListener('keydown', e => {
+  if (!ready || gate18 || motion20) return;
+  if (e.key === 'F1') {
+    e.preventDefault(); e.stopImmediatePropagation();
+    toggleHelp21();
+  } else if (e.key === 'Escape' && $('#help21') && !$('#help21').hidden) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    toggleHelp21(false);
+  } else if (e.key === 'F4' && !modal.open) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    openSaveLoad21('save');
+  } else if (e.key === 'F5' && !modal.open) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    openSaveLoad21('load');
+  } else if (e.key === 'F6' && !modal.open) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    saveSlot21(0, 'Quick Save');
+  } else if (e.key === 'F7' && !modal.open) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    loadSlot21(0);
+  }
+}, true);
+
+'use strict';
+// Build 22 · Authentic Fallout 2 Combat Audio Overhaul, Radscorpion Pain Cues,
+// Exact fallout2-ce Weapon/Critter Sound Stem Auto-Mapper, & In-Browser .zip Pack Importer.
+
+// === 1. Punchy, Authentic Fallout 2 Procedural Combat Cues ===
+// Fixes thin/blurry pistol puff, quiet punch/kick swings, missing Radscorpion hurt cry,
+// and layers crisp transient crack/thud/formant synthesis when official .wav files aren't loaded yet.
+(function installFallout2AudioOverhaul22() {
+  if (typeof Soundscape !== 'function') return;
+
+  // Custom high-impact PCM builders for signature Fallout 2 combat sounds.
+  const customBuilders22 = {
+    // Colt 6520 10mm Pistol (WA41XXX1 style): crisp mechanical snap + explosive gunpowder bark + outdoor slap-back
+    pistol18(rate) {
+      const len = Math.floor(rate * 0.56);
+      const out = new Float32Array(len);
+      let seed = 0x71b3c91;
+      const rand = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return seed / 2147483648; };
+      let lp1 = 0, lp2 = 0, hp = 0, prevN = 0, bpLow = 0, bpBand = 0, phaseSub = 0, phaseSnap = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / rate;
+        const n = rand();
+        // 1) Razor-sharp supersonic muzzle crack (0 - 38 ms)
+        const crackEnv = t < 0.0005 ? t / 0.0005 : Math.exp(-t / 0.014);
+        hp = 0.86 * (hp + n - prevN); prevN = n;
+        const crack = (hp * 1.45 + n * 0.65) * crackEnv;
+
+        // 2) Explosive mid-range 10mm bark (850 Hz -> 210 Hz resonant sweep, 0 - 110 ms)
+        const barkEnv = t < 0.0012 ? t / 0.0012 : Math.exp(-t / 0.036);
+        const fBark = 2 * Math.sin(Math.PI * (240 + 1350 * Math.exp(-t / 0.022)) / rate);
+        bpLow += fBark * bpBand;
+        bpBand += fBark * (n - bpLow - 0.52 * bpBand);
+        const bark = bpBand * 1.9 * barkEnv;
+
+        // 3) Deep gunpowder chest thump (175 Hz -> 46 Hz, 0 - 140 ms)
+        const subHz = 46 + 150 * Math.exp(-t / 0.024);
+        phaseSub += 2 * Math.PI * subHz / rate;
+        const subEnv = t < 0.0015 ? t / 0.0015 : Math.exp(-t / 0.048);
+        const sub = Math.sin(phaseSub) * 1.15 * subEnv;
+
+        // 4) Mechanical Colt steel slide snap (2.4 kHz + 4.2 kHz ping at 3 - 40 ms)
+        phaseSnap += 2 * Math.PI * (2380 + 850 * Math.exp(-t / 0.008)) / rate;
+        const snapEnv = t > 0.003 ? Math.exp(-(t - 0.003) / 0.016) : 0;
+        const snap = Math.sin(phaseSnap) * 0.34 * snapEnv;
+
+        // 5) Concrete wasteland slap-back echo tail (55 - 520 ms)
+        lp1 += 0.14 * (n - lp1);
+        lp2 += 0.055 * (lp1 - lp2);
+        const tailEnv = t < 0.035 ? 0 : Math.min(1, (t - 0.035) / 0.015) * Math.exp(-(t - 0.035) / 0.145);
+        const slap = (t > 0.095 && t < 0.24 ? Math.exp(-(t - 0.095) / 0.055) * 0.28 : 0);
+        const tail = (lp1 * 0.62 + lp2 * 0.55) * (tailEnv * 0.52 + slap);
+
+        let s = crack * 0.95 + bark * 0.72 + sub * 0.85 + snap + tail;
+        // Soft punchy saturation keeping crisp transient headroom
+        s = Math.tanh(s * 1.65) * 0.94;
+        const endFade = i > len - 128 ? (len - 1 - i) / 128 : 1;
+        out[i] = s * endFade;
+      }
+      return out;
+    },
+
+    // Crisp 10mm bullet impact on target carapace/flesh (WH41FXX1 style)
+    bulletHit(rate) {
+      const len = Math.floor(rate * 0.19);
+      const out = new Float32Array(len);
+      let seed = 0x3b8f125, low = 0, band = 0, ph = 0;
+      const rand = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return seed / 2147483648; };
+      for (let i = 0; i < len; i++) {
+        const t = i / rate;
+        const n = rand();
+        const f = 2 * Math.sin(Math.PI * (520 + 2400 * Math.exp(-t / 0.016)) / rate);
+        low += f * band; band += f * (n - low - 0.45 * band);
+        ph += 2 * Math.PI * (78 + 140 * Math.exp(-t / 0.018)) / rate;
+        const thud = Math.sin(ph) * Math.exp(-t / 0.038) * 0.92;
+        const crunch = band * Math.exp(-t / 0.028) * 1.45;
+        const snap = n * (t < 0.001 ? t / 0.001 : Math.exp(-t / 0.009)) * 0.7;
+        const fade = i > len - 64 ? (len - 1 - i) / 64 : 1;
+        out[i] = Math.tanh((thud + crunch + snap) * 1.45) * 0.86 * fade;
+      }
+      return out;
+    },
+
+    // Crisp martial-arts punch air-cut swing (HMXXXXAQ style)
+    punch(rate) {
+      const len = Math.floor(rate * 0.19);
+      const out = new Float32Array(len);
+      let seed = 0x19d4a2f, low = 0, band = 0, lp = 0;
+      const rand = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return seed / 2147483648; };
+      for (let i = 0; i < len; i++) {
+        const t = i / rate, u = i / len;
+        const n = rand();
+        // Fast accelerating air-slice whoosh peaking near u = 0.58
+        const env = Math.sin(Math.pow(u, 0.72) * Math.PI);
+        const freq = 340 + 1680 * Math.sin(u * Math.PI * 0.92);
+        const f = 2 * Math.sin(Math.PI * freq / rate);
+        low += f * band; band += f * (n - low - 0.34 * band);
+        lp += 0.08 * (n - lp);
+        const s = (band * 1.55 + lp * 0.55) * env * 0.92;
+        out[i] = Math.tanh(s * 1.35) * 0.82;
+      }
+      return out;
+    },
+
+    // Heavy sweeping boot kick swing (HMXXXXAR style)
+    kick(rate) {
+      const len = Math.floor(rate * 0.25);
+      const out = new Float32Array(len);
+      let seed = 0x44c2e19, low = 0, band = 0, lp = 0, ph = 0;
+      const rand = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return seed / 2147483648; };
+      for (let i = 0; i < len; i++) {
+        const t = i / rate, u = i / len;
+        const n = rand();
+        const env = Math.sin(Math.pow(u, 0.78) * Math.PI);
+        const freq = 210 + 1120 * Math.sin(u * Math.PI * 0.88);
+        const f = 2 * Math.sin(Math.PI * freq / rate);
+        low += f * band; band += f * (n - low - 0.31 * band);
+        lp += 0.06 * (n - lp);
+        ph += 2 * Math.PI * (95 + 115 * Math.sin(u * Math.PI)) / rate;
+        const body = Math.sin(ph) * 0.22 * env;
+        const s = (band * 1.7 + lp * 0.75 + body) * env * 0.96;
+        out[i] = Math.tanh(s * 1.4) * 0.86;
+      }
+      return out;
+    },
+
+    // Satisfying meaty Fallout 2 punch hit (HMXXXXZQ style: leather/knuckle slap + deep gut thump + chitin crack)
+    impact(rate) {
+      const len = Math.floor(rate * 0.26);
+      const out = new Float32Array(len);
+      let seed = 0x628e411, low = 0, band = 0, ph = 0, ph2 = 0;
+      const rand = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return seed / 2147483648; };
+      for (let i = 0; i < len; i++) {
+        const t = i / rate, n = rand();
+        const slapEnv = t < 0.001 ? t / 0.001 : Math.exp(-t / 0.015);
+        const f = 2 * Math.sin(Math.PI * (420 + 2100 * Math.exp(-t / 0.019)) / rate);
+        low += f * band; band += f * (n - low - 0.42 * band);
+        ph += 2 * Math.PI * (56 + 155 * Math.exp(-t / 0.025)) / rate;
+        ph2 += 2 * Math.PI * (120 + 260 * Math.exp(-t / 0.014)) / rate;
+        const thump = Math.sin(ph) * Math.exp(-t / 0.058) * 1.25;
+        const punchMid = Math.sin(ph2) * Math.exp(-t / 0.028) * 0.65;
+        const smack = (band * 1.55 + n * 0.7) * slapEnv;
+        const crunch = t > 0.014 ? band * Math.exp(-(t - 0.014) / 0.044) * 0.68 : 0;
+        const fade = i > len - 64 ? (len - 1 - i) / 64 : 1;
+        out[i] = Math.tanh((thump + punchMid + smack + crunch) * 1.55) * 0.92 * fade;
+      }
+      return out;
+    },
+
+    // Heavy boot kick hit (HMXXXXZR style: deeper sub-thump + heavier shell/bone crunch)
+    kickImpact(rate) {
+      const len = Math.floor(rate * 0.32);
+      const out = new Float32Array(len);
+      let seed = 0x8a17c33, low = 0, band = 0, ph = 0, ph2 = 0;
+      const rand = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return seed / 2147483648; };
+      for (let i = 0; i < len; i++) {
+        const t = i / rate, n = rand();
+        const f = 2 * Math.sin(Math.PI * (340 + 1850 * Math.exp(-t / 0.024)) / rate);
+        low += f * band; band += f * (n - low - 0.38 * band);
+        ph += 2 * Math.PI * (44 + 145 * Math.exp(-t / 0.032)) / rate;
+        ph2 += 2 * Math.PI * (96 + 220 * Math.exp(-t / 0.018)) / rate;
+        const thump = Math.sin(ph) * Math.exp(-t / 0.075) * 1.45;
+        const slam = Math.sin(ph2) * Math.exp(-t / 0.036) * 0.72;
+        const smack = (band * 1.65 + n * 0.62) * (t < 0.0012 ? t / 0.0012 : Math.exp(-t / 0.021));
+        const crack = t > 0.018 ? band * Math.exp(-(t - 0.018) / 0.056) * 0.85 : 0;
+        const fade = i > len - 96 ? (len - 1 - i) / 96 : 1;
+        out[i] = Math.tanh((thump + slam + smack + crack) * 1.6) * 0.95 * fade;
+      }
+      return out;
+    },
+
+    // Visceral critical hit crunch (layered sub-slam + double bone/chitin snap)
+    critical(rate) {
+      const len = Math.floor(rate * 0.38);
+      const out = new Float32Array(len);
+      let seed = 0x5c3e917, low = 0, band = 0, ph = 0, ph2 = 0;
+      const rand = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return seed / 2147483648; };
+      for (let i = 0; i < len; i++) {
+        const t = i / rate, n = rand();
+        const f = 2 * Math.sin(Math.PI * (480 + 2800 * Math.exp(-t / 0.026)) / rate);
+        low += f * band; band += f * (n - low - 0.36 * band);
+        ph += 2 * Math.PI * (42 + 175 * Math.exp(-t / 0.034)) / rate;
+        ph2 += 2 * Math.PI * (140 + 340 * Math.exp(-t / 0.016)) / rate;
+        const thump = Math.sin(ph) * Math.exp(-t / 0.088) * 1.55;
+        const crack1 = (band * 1.8 + n * 0.8) * (t < 0.001 ? t / 0.001 : Math.exp(-t / 0.022));
+        const crack2 = t > 0.032 ? (band * 1.5 + Math.sin(ph2) * 0.8) * Math.exp(-(t - 0.032) / 0.048) : 0;
+        const fade = i > len - 96 ? (len - 1 - i) / 96 : 1;
+        out[i] = Math.tanh((thump + crack1 + crack2) * 1.65) * 0.96 * fade;
+      }
+      return out;
+    },
+
+    // Subtle airy whiff follow-through on unarmed miss (no jarring motor whine)
+    miss(rate) {
+      const len = Math.floor(rate * 0.14);
+      const out = new Float32Array(len);
+      let seed = 0x22a91b7, low = 0, band = 0;
+      const rand = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return seed / 2147483648; };
+      for (let i = 0; i < len; i++) {
+        const u = i / len, n = rand();
+        const f = 2 * Math.sin(Math.PI * (620 - 380 * u) / rate);
+        low += f * band; band += f * (n - low - 0.55 * band);
+        out[i] = band * Math.sin(u * Math.PI) * 0.42;
+      }
+      return out;
+    },
+
+    // Authentic Fallout 2 Radscorpion Injured / Pain cry (MASCRPAO / MASCRPAP style:
+    // raspy chitinous arthropod shriek + modulated mandible hiss/rattle)
+    foeHit(rate) {
+      const len = Math.floor(rate * 0.36);
+      const out = new Float32Array(len);
+      let seed = 0x91e4b3d, low1 = 0, band1 = 0, low2 = 0, band2 = 0, phCar = 0, phMod = 0, phRat = 0;
+      const rand = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return seed / 2147483648; };
+      for (let i = 0; i < len; i++) {
+        const t = i / rate, u = i / len;
+        const n = rand();
+        const env = (t < 0.014 ? t / 0.014 : Math.exp(-(t - 0.014) / 0.125)) * (i > len - 96 ? (len - 1 - i) / 96 : 1);
+        // Insectoid chitin rattle AM (~58 Hz pulsing)
+        phRat += 2 * Math.PI * (62 - 22 * u) / rate;
+        const rasp = 0.58 + 0.42 * Math.sin(phRat);
+        // FM shrieking vocal tract (downward pitch glide 1450 -> 490 Hz)
+        phMod += 2 * Math.PI * (240 - 95 * u) / rate;
+        const shriekHz = (490 + 980 * Math.exp(-t / 0.085)) + 165 * Math.sin(phMod);
+        phCar += 2 * Math.PI * shriekHz / rate;
+        const shriek = Math.sin(phCar) * rasp * 0.56;
+        // High raspy hiss formant (2.7 kHz -> 1.1 kHz)
+        const f1 = 2 * Math.sin(Math.PI * (1150 + 1750 * Math.exp(-t / 0.09)) / rate);
+        low1 += f1 * band1; band1 += f1 * (n - low1 - 0.24 * band1);
+        // Lower gritty thorax scrape (580 -> 260 Hz)
+        const f2 = 2 * Math.sin(Math.PI * (260 + 360 * Math.exp(-t / 0.11)) / rate);
+        low2 += f2 * band2; band2 += f2 * (n - low2 - 0.35 * band2);
+        const s = (shriek + band1 * 1.15 * rasp + band2 * 0.72) * env;
+        out[i] = Math.tanh(s * 1.55) * 0.88;
+      }
+      return out;
+    }
+  };
+
+  // Register bulletHit & foeHit keys on Soundscape.cues so Object.hasOwn checks pass cleanly.
+  Soundscape.cues.bulletHit = [[0, 60, 2100, 420, .35, .5, .7]];
+  Soundscape.cues.foeHit = [[0, 240, 1850, 520, .35, 8, .35]];
+  // Sharper metallic 10mm magazine snap & slide rack on reload18 / draw18
+  Soundscape.cues.reload18 = [
+    [0, 48, 2240, 880, .34, .6, .58], [4, 72, 520, 210, .26, 1],
+    [125, 65, 2980, 1140, .36, .6, .72], [128, 95, 420, 185, .30, 1],
+    [225, 58, 3650, 1480, .42, .5, .64], [242, 74, 1420, 740, .28, 1, 'plate']
+  ];
+  Soundscape.cues.draw18 = [
+    [0, 140, 680, 1840, .18, 16, .82], [118, 42, 2740, 1180, .28, .6, .65],
+    [136, 62, 740, 420, .22, 1, 'plate']
+  ];
+
+  // Override _oneShot to use high-impact custom PCM buffers for the key Fallout 2 combat sounds.
+  const origOneShot = Soundscape.prototype._oneShot;
+  Soundscape.prototype._oneShot = function (id, pitch = 1) {
+    if (Object.hasOwn(customBuilders22, id)) {
+      if (!this.samples.has(id)) {
+        const pcm = customBuilders22[id](this.ctx.sampleRate);
+        const clip = this.ctx.createBuffer(1, pcm.length, this.ctx.sampleRate);
+        clip.getChannelData(0).set(pcm);
+        this.samples.set(id, clip);
+      }
+      const source = this.ctx.createBufferSource();
+      source.buffer = this.samples.get(id);
+      source.playbackRate.value = pitch;
+      source.connect(this.mix);
+      source.start();
+      return;
+    }
+    return origOneShot.call(this, id, pitch);
+  };
+
+  // Update EffectBank with exact fallout2-ce game_sound.cc weapon & radscorpion injured stems!
+  if (typeof EffectBank === 'function' && EffectBank.events) {
+    // Format: [Display label, Primary Fallout 2 stem, ...priority-ordered fallback aliases]
+    // sfxBuildWeaponName: W + (A=Attack, R=Ready/Reload, O=OutOfAmmo, H=Hit) + SoundID ('4'=10mm pistol) + Variant + Material + 1
+    Object.assign(EffectBank.events, {
+      pistol18:   ['10mm pistol fire',       'WA41XXX1', 'WAG1XXX1', 'WAJ1XXX1', 'WAA1XXX1', 'WAO1XXX1', 'WAS1XXX1', 'pistol'],
+      reload18:   ['10mm pistol reload',     'WR41XXX1', 'WRG1XXX1', 'WRJ1XXX1', 'WRA1XXX1', 'WRO1XXX1', 'WAG1XXXR', 'WAJ1XXXR', 'reload'],
+      dryFire:    ['10mm empty click',       'WO41XXX1', 'WOG1XXX1', 'WOJ1XXX1', 'WOA1XXX1', 'WOO1XXX1', 'WAG1XXXE', 'WAE1XXXE', 'emptyClick'],
+      bulletHit:  ['10mm bullet hit',        'WH41FXX1', 'WHG1FXX1', 'WHJ1FXX1', 'WHA1FXX1', 'WHO1FXX1', 'WH41SXX1', 'WH41MXX1', 'gunHit'],
+      draw18:     ['10mm draw / holster',    'HMXXXXAD', 'HAPOWRAD', 'HMXXXXAC', 'HAPOWRAC', 'WAG1XXXD', 'WAJ1XXXD', 'holster'],
+      foeHit:     ['Radscorpion injured',    'MASCRPAO', 'MASCRPAP', 'scorpionHit', 'scorpionPain'],
+      punch:      ['Punch swing',            'HMXXXXAQ', 'HAPOWRAQ', 'HFXXXXAQ', 'punchSwing'],
+      impact:     ['Punch hit',              'HMXXXXZQ', 'HAPOWRZQ', 'HFXXXXZQ', 'punch-impact', 'punchHit'],
+      kick:       ['Kick swing',             'HMXXXXAR', 'HAPOWRAR', 'HFXXXXAR', 'kickSwing'],
+      kickImpact: ['Kick hit',               'HMXXXXZR', 'HAPOWRZR', 'HFXXXXZR', 'kickHit'],
+      jam:        ['Weapon jam / misfire',   'WAG1XXXJ', 'misfire'],
+      armorClang: ['Armor deflects blow',    '',         'ricochet'],
+      levelUp:    ['Level up chime',         'LEVELUP',  'level'],
+      capClink:   ['NCR dollars barter',     'IBARTR1',  'barter']
+    });
+  }
+})();
+
+// === 2. Pure-Browser ZIP Extractor (zero external dependencies) for Fallout 2 Official SFX/Music Packs ===
+// Allows dropping/selecting Spriters Resource .zip downloads (Weapons.zip, Humans.zip, Radscorpion.zip, Interface.zip)
+// directly in Options -> Sound effects / Music tracks without even unzipping them first!
+async function unpackAudioZip22(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  // Locate End of Central Directory record (0x06054b50)
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65558); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) return [];
+  const total = view.getUint16(eocd + 10, true);
+  let ptr = view.getUint32(eocd + 16, true);
+  const decoder = new TextDecoder('utf-8');
+  const extracted = [];
+  for (let k = 0; k < total && ptr + 46 <= buf.length; k++) {
+    if (view.getUint32(ptr, true) !== 0x02014b50) break;
+    const method = view.getUint16(ptr + 10, true);
+    const compSize = view.getUint32(ptr + 20, true);
+    const nameLen = view.getUint16(ptr + 28, true);
+    const extraLen = view.getUint16(ptr + 30, true);
+    const commentLen = view.getUint16(ptr + 32, true);
+    const lfhOff = view.getUint32(ptr + 42, true);
+    const name = decoder.decode(buf.subarray(ptr + 46, ptr + 46 + nameLen));
+    ptr += 46 + nameLen + extraLen + commentLen;
+    if (!/\.(wav|mp3|ogg|flac|m4a)$/i.test(name) || name.endsWith('/')) continue;
+    if (lfhOff + 30 > buf.length || view.getUint32(lfhOff, true) !== 0x04034b50) continue;
+    const lNameLen = view.getUint16(lfhOff + 26, true);
+    const lExtraLen = view.getUint16(lfhOff + 28, true);
+    const dataStart = lfhOff + 30 + lNameLen + lExtraLen;
+    const raw = buf.subarray(dataStart, dataStart + compSize);
+    let bytes = null;
+    if (method === 0) {
+      bytes = raw;
+    } else if (method === 8 && typeof DecompressionStream === 'function') {
+      try {
+        const ds = new DecompressionStream('deflate-raw');
+        const out = await new Response(new Blob([raw]).stream().pipeThrough(ds)).arrayBuffer();
+        bytes = new Uint8Array(out);
+      } catch { continue; }
+    } else continue;
+    const baseName = name.split('/').pop();
+    const ext = baseName.split('.').pop().toLowerCase();
+    const mime = ext === 'wav' ? 'audio/wav' : ext === 'mp3' ? 'audio/mpeg' : ext === 'ogg' ? 'audio/ogg' : 'application/octet-stream';
+    const f = new File([bytes], baseName, { type: mime });
+    Object.defineProperty(f, 'webkitRelativePath', { value: name });
+    extracted.push(f);
+  }
+  return extracted;
+}
+
+async function expandAudioInputs22(fileList) {
+  const out = [];
+  for (const f of Array.from(fileList || [])) {
+    if (/\.zip$/i.test(f.name)) {
+      const inner = await unpackAudioZip22(f);
+      out.push(...inner);
+    } else {
+      out.push(f);
+    }
+  }
+  return out;
+}
+
+'use strict';
+// Build 25 · Ear-Verified Official Fallout 2 Sound Stem Mappings (40/53 events across
+// Interface, Humans, Radscorpion & Weapons ZIPs), Separate Holster/Stand-Up/Door Cues,
+// Official Wasteland Wind Ambient Hook, & Optional Private Local SFX Bake Loader.
+
+(function installBuild25AudioMappings() {
+  if (typeof Soundscape === 'function') {
+    // Procedural fallbacks for the newly separated holster18 & foeStand cues
+    Soundscape.cues.holster18 = [
+      [0, 44, 2420, 980, .24, .6, .68],
+      [34, 130, 1520, 560, .16, 12, .84],
+      [115, 58, 620, 340, .18, 1, 'plate']
+    ];
+    Soundscape.cues.foeStand = [
+      [0, 90, 980, 1640, .16, 10, .42],
+      [68, 120, 1480, 620, .20, 8, .38],
+      [155, 85, 740, 420, .14, 6, .55]
+    ];
+  }
+
+  if (typeof EffectBank === 'function' && EffectBank.events) {
+    // Ear-verified against official Fallout 2 WAVs & alexbatalov/fallout2-ce (art.cc, game_sound.cc).
+    // Format: [Display label, Primary Fallout 2 stem, ...priority-ordered fallback aliases]
+    Object.assign(EffectBank.events, {
+      // Colt 6520 10mm Pistol ('H' = authentic Fallout 2 10mm pistol/SMG family!)
+      pistol18:   ['10mm pistol fire',       'WAH1XXX1', 'WAA1XXX1', 'PISTOL', 'WAG1XXX1'],
+      reload18:   ['10mm pistol reload',     'WRH1XXX1', 'WRA1XXX1', 'WRG1XXX1', 'reload'],
+      dryFire:    ['10mm empty click',       'WOH1XXX1', 'WOG1XXX1', 'emptyClick'],
+      bulletHit:  ['10mm bullet hit',        'WH41FXX1', 'WHA1FXX1', 'WHC1FXX1', 'gunHit'],
+      draw18:     ['10mm pistol draw',       'HMXXXXHC', 'HMXXXXAD', 'HAPOWRAD', 'draw'],
+      holster18:  ['10mm pistol holster',    'HMXXXXHD', 'HMXXXXAC', 'HAPOWRAC', 'holster'],
+      jam:        ['Weapon jam / misfire',   'WOA1XXX1', 'WAG1XXXJ', 'misfire'],
+
+      // Radscorpion (all 7 cues verified in Radscorpion.zip)
+      scuttle:    ['Scorpion scuttle',       'MASCRPAA', 'MASCP2AA', 'MASCRPAB', 'radscorpion-walk'],
+      claw:       ['Scorpion claw',          'MASCRPAQ', 'MASCRPZQ'],
+      sting:      ['Scorpion sting',         'MASCP2AQ', 'MASCP2ZQ', 'MASCRPAR'],
+      foeHit:     ['Radscorpion injured',    'MASCRPAO', 'MASCP2AO', 'scorpionHit', 'scorpionPain'],
+      knockback:  ['Knockback slam',         'MASCRPYA', 'HMXXXXYA', 'slam'],
+      foeStand:   ['Scorpion stand up',      'MASCRPCJ', 'MASCP2CJ'],
+      death:      ['Scorpion death',         'MASCRPBA', 'MASCRPBE', 'MASCRPZA'],
+
+      // Deflection, Barter currency, Station Door, & Wasteland Desert Wind
+      armorClang: ['Armor deflects blow',    'WHA1MXX1', 'WH41MXX1', 'WHC1MXX1', 'ricochet'],
+      capClink:   ['NCR dollars barter',     'WINNER',   'IBARTR1',  'barter'],
+      door:       ['Station blast door',     'WINDDOOR', 'WINDDOO1'],
+      windAmb:    ['Wasteland desert wind',  'WIND1',    'WIND2',    'AMBDESRT']
+    });
+
+    // Extend resolve() so holster18 falls back to draw18 & foeStand falls back to scuttle if only one is imported.
+    const prevResolve = EffectBank.prototype.resolve;
+    EffectBank.prototype.resolve = function (id, action) {
+      if (this.clips.has(id)) return id;
+      if (id === 'holster18' && this.clips.has('draw18')) return 'draw18';
+      if (id === 'foeStand' && this.clips.has('scuttle')) return 'scuttle';
+      if (id === 'sting' && this.clips.has('claw')) return 'claw';
+      return prevResolve.call(this, id, action);
+    };
+  }
+
+  // Optional private local bake hook (undefined in public Git releases; populated only in private local builds).
+  let bakedPromise25 = null;
+  window.loadBakedSfx25 = function loadBakedSfx25() {
+    if (bakedPromise25) return bakedPromise25;
+    if (!window.LAST_DRAW_BAKED_SFX || !audio?.ctx || !audio?.bank) return Promise.resolve(0);
+    bakedPromise25 = (async () => {
+      await audio.bank.ready;
+      let added = 0;
+      for (const [id, dataUrl] of Object.entries(window.LAST_DRAW_BAKED_SFX)) {
+        if (!Object.hasOwn(EffectBank.events, id) || audio.bank.clips.has(id)) continue;
+        try {
+          const b64 = dataUrl.includes(',') ? dataUrl.slice(dataUrl.indexOf(',') + 1) : dataUrl;
+          const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+          const decoded = await audio.ctx.decodeAudioData(bytes.buffer.slice(0));
+          const channels = Array.from({ length: Math.min(2, decoded.numberOfChannels) }, (_, i) => decoded.getChannelData(i).slice());
+          let peak = 0;
+          for (const ch of channels) for (const v of ch) peak = Math.max(peak, Math.abs(v));
+          if (peak > .85) for (const ch of channels) for (let i = 0; i < ch.length; i++) ch[i] *= .85 / peak;
+          audio.bank.clips.set(id, { id, rate: decoded.sampleRate, channels });
+          audio.bank.buffers.delete(id);
+          added++;
+        } catch (_) {}
+      }
+      if (added > 0) {
+        audio.bank.refresh?.();
+        if (typeof Ambient21 === 'object') Ambient21.sync();
+      }
+      return added;
+    })();
+    return bakedPromise25;
+  };
+})();
+
+// === Build 27: Authentic Fallout 2 Audio Mix, Dry Bus, True-Silence Trimming, Scuttle Anti-Overlap & Cursor Sync ===
+(function installBuild27AudioAndCursorPolish() {
+  const DRY_CUES27 = new Set([
+    'ui', 'buttonUp', 'tick', 'select', 'denied', 'skillOk', 'lift', 'pickup', 'drop', 'lootOpen',
+    'engage', 'shutterClose', 'victory', 'turn', 'ready', 'reel', 'capClink', 'levelUp',
+    'pistol18', 'reload18', 'dryFire', 'bulletHit', 'draw18', 'holster18', 'jam', 'armorClang',
+    'punch', 'impact', 'kick', 'kickImpact', 'critical', 'miss', 'dodge', 'recoil', 'brace',
+    'foeHit', 'knockback', 'foeStand', 'death', 'defeat', 'claw', 'sting'
+  ]);
+  const TIER1_COMBAT27 = new Set([
+    'pistol18', 'impact', 'kickImpact', 'critical', 'foeHit', 'death', 'defeat', 'knockback', 'armorClang'
+  ]);
+  const TIER2_MID27 = new Set([
+    'punch', 'kick', 'reload18', 'dryFire', 'jam', 'draw18', 'holster18',
+    'claw', 'sting', 'recoil', 'brace', 'engage', 'shutterClose', 'victory',
+    'turn', 'ready', 'door', 'miss', 'fumble', 'bulletHit'
+  ]);
+  const STOP_SCUTTLE27 = new Set([
+    'claw', 'sting', 'death', 'foeHit', 'knockback', 'shutterClose', 'victory', 'defeat', 'foeStand'
+  ]);
+
+  // Trim only true digital-zero leading dead air (>60 ms below -54 dBFS, preserving real creaks/gasps/wind),
+  // then normalize active RMS with per-category peak safety caps so all 40 official Fallout 2 WAVs sit evenly in the mix.
+  function processClip27(id, rate, rawChannels) {
+    let channels = rawChannels.map(ch => ch instanceof Float32Array ? ch.slice() : new Float32Array(ch));
+    const len = channels[0]?.length || 0;
+    if (!len || !rate) return channels;
+
+    // 1. True leading silence trim (skips ambient wind loop; trims e.g. ICOMBAT1 162ms & ICOMBAT2 127ms digital zeros)
+    if (id !== 'windAmb') {
+      const silThresh = 0.002;
+      let onset = len;
+      for (const ch of channels) {
+        for (let i = 0; i < onset; i++) {
+          if (Math.abs(ch[i]) >= silThresh) { onset = i; break; }
+        }
+      }
+      const minTrim = Math.round(rate * 0.060);
+      if (onset < len && onset > minTrim) {
+        const lead = Math.round(rate * 0.012);
+        const cut = Math.max(0, onset - lead);
+        const fade = Math.min(Math.round(rate * 0.004), len - cut);
+        channels = channels.map(ch => {
+          const out = ch.slice(cut);
+          for (let i = 0; i < fade; i++) out[i] *= i / fade;
+          return out;
+        });
+      }
+    }
+
+    // 2. Active-RMS loudness leveling with strict peak ceiling & max-gain noise guard
+    let peak = 0;
+    for (const ch of channels) for (let i = 0; i < ch.length; i++) {
+      const a = Math.abs(ch[i]);
+      if (a > peak) peak = a;
+    }
+    if (peak < 1e-5) return channels;
+
+    const actThresh = Math.max(0.002, peak * 0.05);
+    let sumSq = 0, actCount = 0;
+    for (const ch of channels) for (let i = 0; i < ch.length; i++) {
+      const v = ch[i];
+      if (Math.abs(v) >= actThresh) { sumSq += v * v; actCount++; }
+    }
+    const activeRms = actCount > 0 ? Math.sqrt(sumSq / actCount) : peak * 0.25;
+    const tier = id === 'windAmb'
+      ? { rms: 0.10, cap: 0.45, maxGain: 6.5 }
+      : TIER1_COMBAT27.has(id)
+        ? { rms: 0.18, cap: 0.90, maxGain: 6.5 }
+        : TIER2_MID27.has(id)
+          ? { rms: 0.11, cap: 0.72, maxGain: 7.0 }
+          : { rms: 0.075, cap: 0.56, maxGain: 7.0 };
+
+    const gain = Math.min(tier.maxGain, tier.rms / Math.max(1e-4, activeRms), tier.cap / peak);
+    if (Math.abs(gain - 1) > 0.015) {
+      for (const ch of channels) for (let i = 0; i < ch.length; i++) ch[i] *= gain;
+    }
+    return channels;
+  }
+  window.processClip27 = processClip27;
+  window.DRY_CUES27 = DRY_CUES27;
+
+  // Route procedural UI/combat one-shots through Soundscape.dry (bypassing concrete slapback echo)
+  if (typeof Soundscape === 'function') {
+    const prevOneShot27 = Soundscape.prototype._oneShot;
+    Soundscape.prototype._oneShot = function (id, pitch = 1) {
+      if (DRY_CUES27.has(id) && this.dry && this.mix) {
+        const origMix = this.mix;
+        this.mix = this.dry;
+        try { return prevOneShot27.call(this, id, pitch); }
+        finally { this.mix = origMix; }
+      }
+      return prevOneShot27.call(this, id, pitch);
+    };
+  }
+
+  // Upgrade EffectBank: dry-bus routing, scuttle anti-overlap, and processClip27 on load & IndexedDB restore
+  if (typeof EffectBank === 'function') {
+    EffectBank.prototype.play = function (sound, id, action) {
+      if (!this.clips.size) return false;
+      let played = false;
+      const fire = (key, delay = 0) => {
+        if (!key) return;
+        const c = sound.ctx, clip = this.clips.get(key);
+        if (!clip) return;
+        if (STOP_SCUTTLE27.has(key) && sound._scuttleSrc) {
+          try { sound._scuttleSrc.stop(); } catch (_) {}
+          sound._scuttleSrc = null;
+        }
+        let buffer = this.buffers.get(key);
+        if (!buffer) {
+          buffer = c.createBuffer(clip.channels.length, clip.channels[0].length, clip.rate);
+          clip.channels.forEach((data, i) => buffer.getChannelData(i).set(data));
+          this.buffers.set(key, buffer);
+        }
+        const src = c.createBufferSource();
+        src.buffer = buffer;
+        src.connect(sound.dry || sound.mix);
+        if (key === 'scuttle') {
+          if (sound._scuttleSrc) {
+            try { sound._scuttleSrc.stop(); } catch (_) {}
+          }
+          sound._scuttleSrc = src;
+          src.onended = () => { if (sound._scuttleSrc === src) sound._scuttleSrc = null; };
+        }
+        const kickTrim = (key === 'kick' && buffer.duration > .75) ? .12 : 0;
+        src.start(c.currentTime + delay, kickTrim);
+        played = true;
+      };
+      try {
+        fire(this.resolve(id, action));
+        if (id === 'ui') fire(this.resolve('buttonUp'), played ? .065 : 0);
+      } catch (_) {}
+      return played;
+    };
+
+    const prevRestore27 = EffectBank.prototype.restore;
+    EffectBank.prototype.restore = async function () {
+      await prevRestore27.call(this);
+      let upgraded = false;
+      for (const [id, row] of this.clips.entries()) {
+        if (row && !row.v27 && this.valid(row)) {
+          const channels = window.processClip27(id, row.rate, row.channels);
+          this.clips.set(id, { id, rate: row.rate, channels, v27: 1 });
+          this.buffers.delete(id);
+          upgraded = true;
+        }
+      }
+      if (upgraded) {
+        try { await this.storage([...this.clips.values()]); } catch (_) {}
+      }
+    };
+
+    EffectBank.prototype.load = async function (files, target, ctx) {
+      await this.ready;
+      if (this.busy) return;
+      this.busy = true;
+      this.refresh?.();
+      const loaded = new Map();
+      const bestRank = new Map();
+      const candidates = [];
+      for (const file of files) {
+        if (!file.size || file.size > 2 * 1024 * 1024) continue;
+        if (target) {
+          if (Object.hasOwn(EffectBank.events, target)) candidates.push({ file, id: target, rank: 0 });
+        } else {
+          const m = EffectBank.matchRanked(file.name);
+          if (m && Object.hasOwn(EffectBank.events, m.id)) candidates.push({ file, id: m.id, rank: m.rank });
+        }
+      }
+      candidates.sort((a, b) => a.rank - b.rank);
+      try {
+        let decoder;
+        for (const { file, id, rank } of candidates) {
+          if (bestRank.has(id) && bestRank.get(id) <= rank) continue;
+          try {
+            decoder ??= globalThis.OfflineAudioContext ? new OfflineAudioContext(1, 1, 44100) : ctx;
+            const b = await decoder.decodeAudioData(await file.arrayBuffer());
+            if (b.duration > 20 || b.numberOfChannels > 2) continue;
+            const raw = Array.from({ length: b.numberOfChannels }, (_, i) => b.getChannelData(i));
+            const channels = window.processClip27(id, b.sampleRate, raw);
+            const row = { id, rate: b.sampleRate, channels, v27: 1 };
+            if (!this.valid(row)) continue;
+            bestRank.set(id, rank);
+            loaded.set(id, row);
+            this.clips.set(id, row);
+            this.buffers.delete(id);
+          } catch (_) {}
+        }
+        this.message = loaded.size + ' assigned. ' + (files.length - loaded.size) + ' skipped.';
+        if (loaded.size) {
+          this.last = [...loaded.keys()].at(-1);
+          await this.storage([...this.clips.values()]);
+          this.saved = true;
+        }
+      } catch (_) {
+        this.saved = false;
+      } finally {
+        this.busy = false;
+        this.refresh?.();
+      }
+    };
+  }
+
+  // Upgrade optional private local bake loader to use processClip27 too
+  let bakedPromise27 = null;
+  window.loadBakedSfx25 = function loadBakedSfx25() {
+    if (bakedPromise27) return bakedPromise27;
+    if (!window.LAST_DRAW_BAKED_SFX || !audio?.ctx || !audio?.bank) return Promise.resolve(0);
+    bakedPromise27 = (async () => {
+      await audio.bank.ready;
+      let added = 0;
+      for (const [id, dataUrl] of Object.entries(window.LAST_DRAW_BAKED_SFX)) {
+        if (!Object.hasOwn(EffectBank.events, id) || audio.bank.clips.has(id)) continue;
+        try {
+          const b64 = dataUrl.includes(',') ? dataUrl.slice(dataUrl.indexOf(',') + 1) : dataUrl;
+          const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+          const decoded = await audio.ctx.decodeAudioData(bytes.buffer.slice(0));
+          const raw = Array.from({ length: Math.min(2, decoded.numberOfChannels) }, (_, i) => decoded.getChannelData(i));
+          const channels = processClip27(id, decoded.sampleRate, raw);
+          audio.bank.clips.set(id, { id, rate: decoded.sampleRate, channels, v27: 1 });
+          audio.bank.buffers.delete(id);
+          added++;
+        } catch (_) {}
+      }
+      if (added > 0) {
+        audio.bank.refresh?.();
+        if (typeof Ambient21 === 'object') Ambient21.sync();
+      }
+      return added;
+    })();
+    return bakedPromise27;
+  };
+
+  // Clear playfield DOM cursors instantly whenever a dialog opens or pointer enters Action Drop-Down Bar
+  if (typeof modal !== 'undefined' && modal) {
+    new MutationObserver(() => {
+      if (modal.open && typeof clearSight === 'function') {
+        clearSight();
+        if (typeof field !== 'undefined' && field) delete field.dataset.panEdge;
+      }
+    }).observe(modal, { attributes: true, attributeFilter: ['open'] });
+  }
+})();
+
+// === Build 29: Seamless Official Fallout 2 Audio (Parallel Boot Pre-Decode, 43/54 Ear-Verified Stems, Zero Synth Miss Bleed & Global Drag-and-Drop ZIP/Folder Loader) ===
+(function installBuild29SeamlessAudio() {
+  // 1. Ear-verified Interface & Footstep refinements (zero alias collisions across all 54 events; 43/54 auto-mapped from the 4 Fallout 2 archives)
+  if (typeof EffectBank === 'function' && EffectBank.events) {
+    Object.assign(EffectBank.events, {
+      ui:       ['Button press',            'IB1P1XX1', 'IB2P1XX1', 'IB3P1XX1', 'MENUBUT1', 'click'],
+      select:   ['Selection / move',        'BUTIN3',   'IIMXXXX1'],
+      denied:   ['Action denied / locked',  'IISXXXX1', 'ILCNTNRA', 'ILCNTNRB', 'ILCNTNRC', 'ILCNTNRD'],
+      levelUp:  ['Level up chime',          'IACCUXX1', 'LEVELUP',  'level'],
+      reel:     ['Odometer counter roll',   'BUTIN1',   'odometer'],
+      bootStep: ['Boot left step',          'HMXXXXAB', 'HMXXXXAT', 'boot-left'],
+      miss:     ['Scorpion dodge / miss',   'MASCP2AN', 'MASCRPAN']
+    });
+
+    const prevResolve29 = EffectBank.prototype.resolve;
+    EffectBank.prototype.resolve = function (id, action) {
+      if (this.clips.has(id)) return id;
+      if (id === 'fumble') {
+        if (this.clips.has('denied')) return 'denied';
+        if (this.clips.has('jam')) return 'jam';
+      }
+      return prevResolve29.call(this, id, action);
+    };
+  }
+
+  // 2. Extend processClip27 with a gentle gravel-footstep tier for HMXXXXAA.wav (raw peak 0.016, active RMS 0.0028)
+  if (typeof window.processClip27 === 'function') {
+    const prevProcess27 = window.processClip27;
+    window.processClip27 = function processClip29(id, rate, rawChannels) {
+      if (id === 'bootStep' || id === 'bootStepAlt') {
+        const channels = rawChannels.map(ch => ch instanceof Float32Array ? ch.slice() : new Float32Array(ch));
+        let peak = 0;
+        for (const ch of channels) for (let i = 0; i < ch.length; i++) {
+          const a = Math.abs(ch[i]);
+          if (a > peak) peak = a;
+        }
+        if (peak < 1e-5) return channels;
+        const actThresh = Math.max(0.0005, peak * 0.05);
+        let sumSq = 0, actCount = 0;
+        for (const ch of channels) for (let i = 0; i < ch.length; i++) {
+          const v = ch[i];
+          if (Math.abs(v) >= actThresh) { sumSq += v * v; actCount++; }
+        }
+        const activeRms = actCount > 0 ? Math.sqrt(sumSq / actCount) : peak * 0.25;
+        const gain = Math.min(16, 0.045 / Math.max(1e-4, activeRms), 0.28 / peak);
+        if (Math.abs(gain - 1) > 0.015) {
+          for (const ch of channels) for (let i = 0; i < ch.length; i++) ch[i] *= gain;
+        }
+        return channels;
+      }
+      return prevProcess27(id, rate, rawChannels);
+    };
+  }
+
+  // 3. Clean bootStep source tracking (anti-overlap + immediate halt when courier stops walking)
+  window.stopFootstep29 = function stopFootstep29() {
+    if (typeof audio !== 'undefined' && audio?._stepSrc) {
+      try { audio._stepSrc.stop(); } catch (_) {}
+      audio._stepSrc = null;
+    }
+  };
+
+  if (typeof EffectBank === 'function') {
+    const prevBankPlay29 = EffectBank.prototype.play;
+    EffectBank.prototype.play = function (sound, id, action) {
+      if (id === 'bootStep' || id === 'bootStepAlt') {
+        if (!this.clips.size) return false;
+        const key = this.resolve(id, action);
+        if (!key) return false;
+        const clip = this.clips.get(key);
+        if (!clip || !sound?.ctx) return false;
+        try {
+          if (sound._stepSrc) {
+            try { sound._stepSrc.stop(); } catch (_) {}
+            sound._stepSrc = null;
+          }
+          let buffer = this.buffers.get(key);
+          if (!buffer) {
+            buffer = sound.ctx.createBuffer(clip.channels.length, clip.channels[0].length, clip.rate);
+            clip.channels.forEach((data, i) => buffer.getChannelData(i).set(data));
+            this.buffers.set(key, buffer);
+          }
+          const src = sound.ctx.createBufferSource();
+          src.buffer = buffer;
+          src.playbackRate.value = (typeof state !== 'undefined' && state?.sneak) ? .84 : (typeof player !== 'undefined' && player?.running) ? 1.24 : 1.0;
+          src.connect(sound.dry || sound.mix);
+          sound._stepSrc = src;
+          src.onended = () => { if (sound._stepSrc === src) sound._stepSrc = null; };
+          src.start();
+          return true;
+        } catch (_) { return false; }
+      }
+      return prevBankPlay29.call(this, sound, id, action);
+    };
+  }
+
+  // 4. Parallel OfflineAudioContext boot pre-decoder for private baked builds (all 43 WAVs ready BEFORE the first click!)
+  let bakedPromise29 = null;
+  window.loadBakedSfx25 = function loadBakedSfx25() {
+    if (bakedPromise29) return bakedPromise29;
+    if (!window.LAST_DRAW_BAKED_SFX || typeof audio === 'undefined' || !audio?.bank) return Promise.resolve(0);
+    const entries = Object.entries(window.LAST_DRAW_BAKED_SFX);
+    if (!entries.length) return Promise.resolve(0);
+    bakedPromise29 = (async () => {
+      await audio.bank.ready;
+      const decoder = globalThis.OfflineAudioContext
+        ? new OfflineAudioContext(1, 1, 22050)
+        : audio.ctx;
+      if (!decoder) { bakedPromise29 = null; return 0; }
+      let added = 0;
+      await Promise.all(entries.map(async ([id, dataUrl]) => {
+        if (!Object.hasOwn(EffectBank.events, id) || audio.bank.clips.has(id)) return;
+        try {
+          const b64 = dataUrl.includes(',') ? dataUrl.slice(dataUrl.indexOf(',') + 1) : dataUrl;
+          const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+          const decoded = await decoder.decodeAudioData(bytes.buffer.slice(0));
+          const raw = Array.from({ length: Math.min(2, decoded.numberOfChannels) }, (_, i) => decoded.getChannelData(i));
+          const channels = window.processClip27(id, decoded.sampleRate, raw);
+          audio.bank.clips.set(id, { id, rate: decoded.sampleRate, channels, v27: 1 });
+          audio.bank.buffers.delete(id);
+          added++;
+        } catch (_) {}
+      }));
+      if (added > 0) {
+        audio.bank.message = added + ' official Fallout 2 cues pre-loaded.';
+        audio.bank.refresh?.();
+        if (typeof Ambient21 === 'object') Ambient21.sync();
+      }
+      return added;
+    })();
+    return bakedPromise29;
+  };
+  // Kick off parallel pre-decoding on the very next microtask (right after any private bake script sets window.LAST_DRAW_BAKED_SFX)
+  queueMicrotask(() => { if (window.LAST_DRAW_BAKED_SFX) window.loadBakedSfx25(); });
+
+  // 5. Global Drag-and-Drop Fallout 2 .zip / .wav / folder loader anywhere on the game window
+  async function collectDroppedFiles29(dataTransfer) {
+    const files = [];
+    const items = Array.from(dataTransfer?.items || []);
+    const readEntry = entry => new Promise(resolve => {
+      if (!entry) return resolve();
+      if (entry.isFile) {
+        entry.file(f => { files.push(f); resolve(); }, () => resolve());
+      } else if (entry.isDirectory) {
+        const reader = entry.createReader();
+        const readAll = () => reader.readEntries(async batch => {
+          if (!batch.length) return resolve();
+          for (const child of batch) await readEntry(child);
+          readAll();
+        }, () => resolve());
+        readAll();
+      } else resolve();
+    });
+    if (items.length && items.some(it => typeof it.webkitGetAsEntry === 'function')) {
+      for (const it of items) {
+        const entry = it.webkitGetAsEntry?.();
+        if (entry) await readEntry(entry);
+        else { const f = it.getAsFile?.(); if (f) files.push(f); }
+      }
+    } else {
+      files.push(...Array.from(dataTransfer?.files || []));
+    }
+    return files.filter(f => /\.(zip|wav|ogg|mp3|flac|m4a)$/i.test(f.name));
+  }
+
+  let dropOverlay29 = null, dragDepth29 = 0;
+  function ensureDropOverlay29() {
+    if (dropOverlay29) return dropOverlay29;
+    dropOverlay29 = document.createElement('div');
+    dropOverlay29.id = 'dropSfx29';
+    dropOverlay29.setAttribute('aria-hidden', 'true');
+    dropOverlay29.innerHTML = '<div class="drop29-card"><strong>DROP FALLOUT 2 SFX PACKS</strong><span>Weapons.zip · Humans.zip · Radscorpion.zip · Interface.zip · or WAV folders</span></div>';
+    document.body.append(dropOverlay29);
+    return dropOverlay29;
+  }
+  const hasFiles29 = e => Array.from(e.dataTransfer?.types || []).includes('Files');
+
+  window.addEventListener('dragenter', e => {
+    if (!hasFiles29(e)) return;
+    e.preventDefault();
+    dragDepth29++;
+    ensureDropOverlay29().classList.add('show');
+  });
+  window.addEventListener('dragover', e => {
+    if (!hasFiles29(e)) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+  });
+  window.addEventListener('dragleave', e => {
+    if (!hasFiles29(e)) return;
+    dragDepth29 = Math.max(0, dragDepth29 - 1);
+    if (dragDepth29 === 0 && dropOverlay29) dropOverlay29.classList.remove('show');
+  });
+  window.addEventListener('drop', async e => {
+    if (!hasFiles29(e)) return;
+    e.preventDefault();
+    dragDepth29 = 0;
+    if (dropOverlay29) dropOverlay29.classList.remove('show');
+    if (typeof audio === 'undefined' || !audio?.bank || typeof expandAudioInputs22 !== 'function') return;
+    const dropped = await collectDroppedFiles29(e.dataTransfer);
+    if (!dropped.length) return;
+    if (typeof startAudio === 'function') startAudio();
+    const expanded = await expandAudioInputs22(dropped);
+    if (!expanded.length) return;
+    await audio.bank.load(expanded, '', audio.ctx);
+    if (typeof Ambient21 === 'object') Ambient21.sync();
+    const n = audio.bank.clips.size, total = Object.keys(EffectBank.events).length;
+    if (n > 0) {
+      if (typeof update === 'function') update('Fallout 2 SFX active: ' + n + ' / ' + total + ' official cues loaded.');
+      audio.play('skillOk');
+    } else if (typeof warn === 'function') {
+      warn('No matching Fallout 2 SFX filenames found in dropped files.');
+    }
+  });
+})();
+
+// === Build 32: Classic Fallout 2 Sidecar WAVs (MASCRPZQ, MASCP2ZQ, HMXXXXAA idle, WIND2), Idle Fidget Scheduler & HUD Slot Helpers ===
+(function installBuild32Fallout2Authenticity() {
+  window.classicHUD32 = false;
+
+  const EXTRA_STEMS32 = {
+    MASCRPZQ: 'clawHit',
+    MASCP2ZQ: 'stingHit',
+    HMXXXXAA: 'idleHuman',
+    WIND2:    'wind2'
+  };
+  const EXTRA_TIERS32 = {
+    clawHit:   { rms: 0.14, cap: 0.80, maxGain: 6.5 },
+    stingHit:  { rms: 0.14, cap: 0.80, maxGain: 6.5 },
+    idleHuman: { rms: 0.028, cap: 0.16, maxGain: 10.0 },
+    wind2:     { rms: 0.10, cap: 0.45, maxGain: 6.5 }
+  };
+
+  function matchExtra32(filename) {
+    const base = String(filename || '').split('/').pop().replace(/(?:\.acm)?\.[a-z0-9]+$/i, '').toUpperCase();
+    return EXTRA_STEMS32[base] || null;
+  }
+
+  function levelExtra32(id, rawChannels) {
+    const channels = rawChannels.map(ch => ch instanceof Float32Array ? ch.slice() : new Float32Array(ch));
+    let peak = 0;
+    for (const ch of channels) for (let i = 0; i < ch.length; i++) {
+      const a = Math.abs(ch[i]);
+      if (a > peak) peak = a;
+    }
+    if (peak < 1e-5) return channels;
+    const actThresh = Math.max(0.0005, peak * 0.05);
+    let sumSq = 0, actCount = 0;
+    for (const ch of channels) for (let i = 0; i < ch.length; i++) {
+      const v = ch[i];
+      if (Math.abs(v) >= actThresh) { sumSq += v * v; actCount++; }
+    }
+    const activeRms = actCount > 0 ? Math.sqrt(sumSq / actCount) : peak * 0.25;
+    const tier = EXTRA_TIERS32[id] || { rms: 0.10, cap: 0.65, maxGain: 6.5 };
+    const gain = Math.min(tier.maxGain, tier.rms / Math.max(1e-4, activeRms), tier.cap / peak);
+    if (Math.abs(gain - 1) > 0.015) {
+      for (const ch of channels) for (let i = 0; i < ch.length; i++) ch[i] *= gain;
+    }
+    return channels;
+  }
+
+  function ensureExtras32() {
+    if (!audio?.bank) return null;
+    audio.bank.extras32 ??= new Map();
+    audio.bank.extraBuffers32 ??= new Map();
+    return audio.bank.extras32;
+  }
+
+  // Play an official sidecar Fallout 2 WAV (clawHit / stingHit / idleHuman) through Soundscape.dry
+  window.playExtra32 = function playExtra32(id, gainScale = 1) {
+    if (!audio?.enabled || !audio?.ctx || document.hidden) return false;
+    const map = ensureExtras32();
+    const clip = map?.get(id);
+    if (!clip) return false;
+    try {
+      const c = audio.ctx;
+      let buf = audio.bank.extraBuffers32.get(id);
+      if (!buf) {
+        buf = c.createBuffer(clip.channels.length, clip.channels[0].length, clip.rate);
+        clip.channels.forEach((d, i) => buf.getChannelData(i).set(d));
+        audio.bank.extraBuffers32.set(id, buf);
+      }
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      if (gainScale !== 1) {
+        const g = c.createGain();
+        g.gain.value = gainScale;
+        src.connect(g).connect(audio.dry || audio.mix);
+      } else {
+        src.connect(audio.dry || audio.mix);
+      }
+      src.start();
+      return true;
+    } catch (_) { return false; }
+  };
+
+  // Capture the 4 extra official WAVs during normal EffectBank.load() without altering the 54 EffectBank.events count
+  if (typeof EffectBank === 'function') {
+    const prevLoad32 = EffectBank.prototype.load;
+    EffectBank.prototype.load = async function (files, target, ctx) {
+      await prevLoad32.call(this, files, target, ctx);
+      if (target) return;
+      const extras = ensureExtras32();
+      if (!extras) return;
+      let decoder;
+      for (const file of files || []) {
+        const eid = matchExtra32(file.name);
+        if (!eid || !file.size || file.size > 2 * 1024 * 1024) continue;
+        try {
+          decoder ??= globalThis.OfflineAudioContext ? new OfflineAudioContext(1, 1, 44100) : (ctx || audio?.ctx);
+          if (!decoder) continue;
+          const decoded = await decoder.decodeAudioData(await file.arrayBuffer());
+          if (decoded.duration > 20 || decoded.numberOfChannels > 2) continue;
+          const raw = Array.from({ length: decoded.numberOfChannels }, (_, i) => decoded.getChannelData(i));
+          extras.set(eid, { id: eid, rate: decoded.sampleRate, channels: levelExtra32(eid, raw) });
+          this.extraBuffers32.delete(eid);
+        } catch (_) {}
+      }
+      if (extras.has('wind2') && typeof Ambient21 === 'object') Ambient21.sync();
+    };
+
+    const prevReset32 = EffectBank.prototype.reset;
+    EffectBank.prototype.reset = async function () {
+      this.extras32?.clear();
+      this.extraBuffers32?.clear();
+      return prevReset32.call(this);
+    };
+  }
+
+  // Also pre-decode optional window.LAST_DRAW_BAKED_EXTRAS32 in parallel inside private local bakes
+  let bakedExtrasPromise32 = null;
+  window.loadBakedExtras32 = function loadBakedExtras32() {
+    if (bakedExtrasPromise32) return bakedExtrasPromise32;
+    if (!window.LAST_DRAW_BAKED_EXTRAS32 || typeof audio === 'undefined' || !audio?.bank) return Promise.resolve(0);
+    const extras = ensureExtras32();
+    const entries = Object.entries(window.LAST_DRAW_BAKED_EXTRAS32);
+    if (!entries.length) return Promise.resolve(0);
+    bakedExtrasPromise32 = (async () => {
+      const decoder = globalThis.OfflineAudioContext ? new OfflineAudioContext(1, 1, 44100) : audio.ctx;
+      if (!decoder) { bakedExtrasPromise32 = null; return 0; }
+      let added = 0;
+      await Promise.all(entries.map(async ([eid, dataUrl]) => {
+        if (!Object.hasOwn(EXTRA_TIERS32, eid) || extras.has(eid)) return;
+        try {
+          const b64 = dataUrl.includes(',') ? dataUrl.slice(dataUrl.indexOf(',') + 1) : dataUrl;
+          const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+          const decoded = await decoder.decodeAudioData(bytes.buffer.slice(0));
+          const raw = Array.from({ length: Math.min(2, decoded.numberOfChannels) }, (_, i) => decoded.getChannelData(i));
+          extras.set(eid, { id: eid, rate: decoded.sampleRate, channels: levelExtra32(eid, raw) });
+          audio.bank.extraBuffers32.delete(eid);
+          added++;
+        } catch (_) {}
+      }));
+      if (added > 0 && typeof Ambient21 === 'object') Ambient21.sync();
+      return added;
+    })();
+    return bakedExtrasPromise32;
+  };
+  queueMicrotask(() => { if (window.LAST_DRAW_BAKED_EXTRAS32) window.loadBakedExtras32(); });
+
+  // Build alternating combined WIND1 + WIND2 buffer when both desert wind tracks are available
+  window.buildWindBuffer32 = function buildWindBuffer32(ctxA) {
+    const w1 = audio?.bank?.clips.get('windAmb');
+    if (!w1 || !audio.bank.valid(w1)) return null;
+    const w2 = audio?.bank?.extras32?.get('wind2');
+    if (w2 && w2.channels?.length) {
+      const len1 = w1.channels[0].length;
+      const ratio = w2.rate / w1.rate;
+      const len2 = Math.max(1, Math.round(w2.channels[0].length / ratio));
+      const wb = ctxA.createBuffer(w1.channels.length, len1 + len2, w1.rate);
+      for (let c = 0; c < w1.channels.length; c++) {
+        const out = wb.getChannelData(c);
+        out.set(w1.channels[c], 0);
+        const src2 = w2.channels[Math.min(c, w2.channels.length - 1)];
+        if (w2.rate === w1.rate) {
+          out.set(src2, len1);
+        } else {
+          for (let i = 0; i < len2; i++) {
+            const p = i * ratio, j = Math.floor(p), f = p - j;
+            out[len1 + i] = (src2[j] || 0) * (1 - f) + (src2[Math.min(src2.length - 1, j + 1)] || 0) * f;
+          }
+        }
+      }
+      return wb;
+    }
+    const wb = ctxA.createBuffer(w1.channels.length, w1.channels[0].length, w1.rate);
+    w1.channels.forEach((ch, idx) => wb.getChannelData(idx).set(ch));
+    return wb;
+  };
+
+  // Classic Fallout 2 rare idle fidgets (animation.cc L3045-3115): subtle HMXXXXAA shift or distant MASCRPAA chitter
+  let idleTimer32 = 14;
+  window.tickIdleFidget32 = function tickIdleFidget32(dt) {
+    if (!dt || !ready || state?.room || inBattle() || modal.open || state?.ending || player?.moving || motion20 || gate18) return;
+    if (!audio?.enabled || !audio?.ctx || document.hidden) return;
+    idleTimer32 -= dt;
+    if (idleTimer32 > 0) return;
+    idleTimer32 = 13 + Math.random() * 10;
+    const f = state?.combat?.foe;
+    const pe = state?.profile?.perception ?? 5;
+    const foeDist = (f && f.hp > 0 && typeof findPath === 'function') ? findPath(player.cell, f.cell).length : 99;
+    if (f && f.hp > 0 && foeDist <= pe * 2 && Math.random() < .5 && audio.bank?.clips.has('scuttle')) {
+      audio.play('scuttle');
+    } else {
+      window.playExtra32('idleHuman', .65);
+    }
+  };
+
+  // Classic Fallout 2 12-segment vertical Ammo Bar renderer (unarmed #slot stays clean text-only)
+  window.syncSlotVisuals32 = function syncSlotVisuals32(id, isUnarmed) {
+    const slot = $('#slot'), artEl = $('#slotart');
+    if (!slot) return;
+    if (isUnarmed && artEl) {
+      artEl.hidden = true;
+      artEl.innerHTML = '';
+    }
+    let bar = $('#ammoBar32');
+    if (!bar) {
+      bar = document.createElement('span');
+      bar.id = 'ammoBar32';
+      bar.setAttribute('aria-hidden', 'true');
+      bar.innerHTML = '<i></i>'.repeat(12);
+      slot.append(bar);
+    }
+    const rounds = armed18() ? Math.max(0, Math.min(12, state?.rounds ?? 0)) : 0;
+    bar.classList.toggle('low', rounds > 0 && rounds <= 4);
+    bar.classList.toggle('crit', rounds > 0 && rounds <= 2);
+    const pips = bar.children;
+    for (let i = 0; i < pips.length; i++) pips[i].classList.toggle('on', i < rounds);
+  };
+})();
+
+if (typeof window.initServantsModule === 'function') window.initServantsModule();
+wireYardControls16();
+boot().catch(e=>startupProblem(e));
+

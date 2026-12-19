@@ -1,0 +1,33 @@
+'use strict';
+// Generates servants/index.html cleanly from engine/shell.fragment.html so
+// the modular game loads offline via file:// OR http:// with zero bundler.
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const shell = fs.readFileSync(path.join(root, 'engine/shell.fragment.html'), 'utf8');
+
+const indexHtml = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Servants of the Gate — Act I: Vault City (2274)</title>
+<link rel="stylesheet" href="engine/hud.css">
+</head>
+<body>
+${shell}
+<script src="engine/frames.js"></script>
+<script src="engine/music.js"></script>
+<script src="engine/modules.js"></script>
+<script src="data/items.js"></script>
+<script src="data/zones.js"></script>
+<script src="data/npcs.js"></script>
+<script src="data/dialogs.js"></script>
+<script src="engine/core.js"></script>
+</body>
+</html>
+`;
+
+fs.writeFileSync(path.join(root, 'index.html'), indexHtml);
+console.log('Wrote servants/index.html (' + Buffer.byteLength(indexHtml) + ' bytes)');
