@@ -1,0 +1,135 @@
+"""Retarget in meters, x to character right, y forward, z up."""
+import os,json,numpy as np
+from pathlib import Path
+from scipy.spatial.transform import Rotation as Rot
+from scipy.interpolate import PchipInterpolator
+from math import sin,cos,radians
+O=Path(os.environ['O']);R=Path(os.environ['R'])
+marks=json.load(open(R/'profile_targets.json'))['tracks']
+A=np.array
+def unit(a):return a/max(np.linalg.norm(a),1e-9)
+def rot(x=0,y=0,z=0):return Rot.from_euler('xyz',[x,y,z],degrees=True).as_matrix()
+def align(a,b):
+ a,b=unit(a),unit(b);s=np.cross(a,b);c=a@b
+ if c<-.999999:return Rot.from_rotvec(unit(np.cross(a,[1,0,0]))*np.pi).as_matrix()
+ return Rot.from_rotvec(unit(s)*np.arctan2(np.linalg.norm(s),c)).as_matrix()
+def blend(a,b,u):return A(a)*(1-u)+A(b)*u
+def keys(seq,n):return PchipInterpolator(np.linspace(0,n-1,len(seq)),A(seq))(np.arange(n))
+def hmul(a,b):
+ x=a[:,:3];y=b[:,:3]
+ return np.c_[a[:,3:]*y+b[:,3:]*x+np.cross(x,y),a[:,3]*b[:,3]-(x*y).sum(1)]
+angles=np.deg2rad([150,90,30,-30,-90,-150])
+e=radians(22.5)
+cams=A([[sin(u)*cos(e),cos(u)*cos(e),sin(e)] for u in angles],'f')
+project=A([[[-cos(u),sin(u),0],[sin(e)*sin(u),sin(e)*cos(u),-cos(e)]] for u in angles])
+class Rig:
+ def __init__(self,name):
+  self.name=name;self.power=name=='T51b'
+  self.scale=1.09 if self.power else 1
+  self.ppm=164 if self.power else 170
+  s=np.load(O/(name+'.npz'))
+  self.zero=s['zero'];self.home=self.zero[:,:3,3]
+  self.walk=s['walk'];self.bind=np.linalg.inv(s['bind'])
+  self.v=s['v'].astype('f');self.w=s['weights'];self.faces=s['faces'];self.uv=s['uv']
+  self.L=[np.linalg.norm(self.home[j+1]-self.home[j]) for j in range(19)]
+  self.dq=name not in ('Vault','T51b')
+  # The Vault auto-weights connected the nearby hanging hands to the outer thighs.
+  # Mask in bind space only. Keep every face and all genuine wrist influences.
+  if name=='Vault':
+   leg=(np.abs(self.v[:,0])<.27)&(self.v[:,2]<1.01)
+   self.w[leg,4:12]=0
+   self.w/=self.w.sum(1,keepdims=True)
+  self.rest()
+  rest=self.skin()
+  self.palm={j:np.median(rest[self.w[:,j+2]>.65],axis=0)-self.home[j+2] for j in (5,9)}
+ def rest(self):
+  self.p=self.home.copy();self.d=np.tile(np.eye(3),(20,1,1));self.notes={};self.sockets={}
+  self.prop=None;self.blood=None;self.climbing=False
+ def matrices(self):
+  m=self.zero.copy();m[:,:3,3]=self.p;m[:,:3,:3]=self.d@self.zero[:,:3,:3]
+  return m
+ def deform(self):
+  v=self.skin()
+  if self.power:return v
+  # The registered meshes have no finger bones. Curl only the distal pads,
+  # in hand space and only while a shaft, rung or grip is present.
+  for j,c in self.sockets.items():
+   if not (self.climbing or self.prop and (j==5 or 'support' in self.notes)):continue
+   m=self.w[:,j+2]>.5
+   u=(v[m]-c)@self.d[j+2]
+   t=np.clip((-u[:,2]+.009)/.059,0,1)**2
+   u[:,0]+=(-.019 if j==5 else .019)*t
+   u[:,2]+=.021*t
+   v[m]=u@self.d[j+2].T+c
+  return v
+ def skin(self):
+  t=self.matrices()@self.bind
+  if not self.dq:
+   X=(self.w@t[:,:3].reshape(20,-1).astype('f')).reshape(-1,3,4)
+   return np.einsum('ijk,ik->ij',X[:,:,:3],self.v)+X[:,:,3]
+  q=Rot.from_matrix(t[:,:3,:3]).as_quat()
+  # keep adjacent quaternion signs coherent for twists exceeding 180 degrees
+  for j,par in enumerate([0,0,1,2,1,4,5,6,1,8,9,10,0,12,13,14,0,16,17,18]):
+   if q[j]@q[par]<0:q[j]*=-1
+  z=self.w@np.c_[q,.5*hmul(np.c_[t[:,:3,3],np.zeros(20)],q)].astype('f')
+  z/=np.maximum(np.linalg.norm(z[:,:4],axis=1)[:,None],.0001)
+  r=z[:,:3];s=z[:,3:4];u=z[:,4:7];v=z[:,7:]
+  return self.v+2*(np.cross(r,np.cross(r,self.v)+s*self.v+u)+u*s-r*v)
+ def chain(self,idx,child):
+  self.p[child]=self.p[idx]+self.d[idx]@(self.home[child]-self.home[idx])
+ def pivot(self,idx,Q,group):
+  c=self.p[idx];self.p[group]=(self.p[group]-c)@Q.T+c;self.d[group]=Q@self.d[group]
+ def limb(self,j,end,pole,turn):
+  start=self.p[j];u=unit(end-start);a,b=self.L[j:j+2]
+  dist=max(abs(a-b)+.00001,min(a+b-.00005,np.linalg.norm(end-start)))
+  along=(a*a-b*b+dist*dist)/(2*dist)
+  side=unit(pole-start-u*((pole-start)@u))
+  joint=start+along*u+np.sqrt(max(0,a*a-along*along))*side
+  self.p[j+1]=joint;self.p[j+2]=start+u*dist
+  for i in (j,j+1):
+   self.d[i]=align(self.home[i+1]-self.home[i],self.p[i+1]-self.p[i])
+  self.d[j+2]=turn
+  if j>=12:
+   self.d[j+3]=turn;self.chain(j+2,j+3)
+ def body(self,x=0,y=0,drop=0,lean=0,yaw=0,roll=0,look=0,pelvis=0):
+  self.p[0]+=A([x,y,-drop])*self.scale
+  self.d[0]=rot(z=pelvis)
+  self.d[1]=rot(-lean,roll,yaw)
+  self.d[2]=rot(-lean*.55,roll*.6,yaw*.45)
+  self.d[3]=rot(look-lean*.28,roll*.4,yaw*.17)
+  for i in [4,8]:self.d[i]=self.d[1]
+  for j,k in [(0,1),(1,2),(2,3),(1,4),(4,5),(1,8),(8,9),(0,12),(0,16)]:self.chain(j,k)
+ def foot(self,j,x,y,lift=0,angle=0,yaw=0,out=.22):
+  sign=1 if j==12 else -1
+  turn=rot(angle,0,yaw)
+  goal=A([x*self.scale,y*self.scale,lift*self.scale+self.home[j+2,2]])
+  self.limb(j,goal,self.p[j]+A([sign*out,.9,.04]),turn)
+ def hand(self,j,target,pitch=5,flare=0,twist=0,pole=None):
+  sign=1 if j==5 else -1
+  # joint offset rotates with the hand. The stock, grip and barrel remain rigid.
+  turn=rot(pitch,flare,twist)
+  off=turn@self.palm[j]
+  if pole is None:pole=self.p[j]+A([sign*.36,-.62,-.7])
+  self.limb(j,A(target)-off,pole,turn)
+  self.sockets[j]=self.p[j+2]+off
+  return self.sockets[j]
+ def gait(self,i):
+  take=self.walk[i%8]
+  self.p=take[:,:3,3].copy();self.d=take[:,:3,:3]@self.zero[:,:3,:3].transpose(0,2,1)
+  # Correct support travel for the game’s 84x40 hex projection. Only adjust
+  # loaded ankles, retaining the registered swing, boot pitch and knee poles.
+  for j,phase in [(12,(i-4)%8),(16,i%8)]:
+   if phase not in [1,7]:continue
+   mid=self.walk[4 if j==12 else 0,j+2,:3,3]
+   stride=22.16*310/(self.ppm*214*(1 if self.power else .94))
+   dest=self.p[j+2].copy();dest[1]=mid[1]+(stride if phase==7 else -stride)
+   saved=self.d[j:j+2].copy();original=self.p[j:j+3].copy()
+   self.limb(j,dest,original[1],self.d[j+2].copy())
+   for k in [0,1]:
+    self.d[j+k]=align(original[k+1]-original[k],self.p[j+k+1]-self.p[j+k])@saved[k]
+ def hanging(self,j):
+  for n in range(j,j+3):self.d[n]=np.eye(3);self.chain(n-1,n)
+ def landmarks(self):
+  d={k:self.p[j].copy() for j,k in [(0,'belt'),(7,'handA'),(11,'handB'),(13,'kneeA'),(17,'kneeB'),(14,'bootA'),(18,'bootB')]}
+  d['head']=self.p[3]+self.d[3]@A([0,.03,.112])
+  d.update(self.notes);return d
