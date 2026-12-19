@@ -20,6 +20,7 @@ ${shell}
 <script src="engine/frames.js"></script>
 <script src="engine/music.js"></script>
 <script src="engine/modules.js"></script>
+<script src="engine/world_scroll.js"></script>
 <script src="data/items.js"></script>
 <script src="data/zones.js"></script>
 <script src="data/npcs.js"></script>

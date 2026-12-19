@@ -7,6 +7,9 @@ window.initServantsModule = function initServantsModule() {
   const N = window.SERVANTS_NPCS;
   const ITEMS = window.SERVANTS_ITEMS;
 
+  // 0. Install Large Scrolling Map, Building Roof Cutaway, Exit Grid & Wall LOS Engine
+  if (typeof window.installWorldScrollEngine === 'function') window.installWorldScrollEngine();
+
   // 1. Register new Papers & Access items into `goods` and `weights16` + enhance icon() for custom SVG documents
   Object.assign(goods, ITEMS);
   for (const [k, v] of Object.entries(ITEMS)) weights16[k] = v.weight ?? 0;
@@ -121,6 +124,12 @@ window.initServantsModule = function initServantsModule() {
       enemy: 'Perimeter Radscorpion'
     });
   }
+  window.syncGateZoneTargets = function syncGateZoneTargets() {
+    for (const [id, spec] of Object.entries(Z.processingGate.targets)) {
+      if (targets[id]) targets[id].cell = nearest(...spec.anchor);
+    }
+    for (const t of crew) t.cell = nearest(...t.anchor);
+  };
 
   // 3. Story state helpers (Zero HUD changes!)
   function st() {
@@ -158,19 +167,27 @@ window.initServantsModule = function initServantsModule() {
 
   const origResetField = resetField;
   resetField = function () {
+    window.ACTIVE_ZONE_ID = 'processingGate';
+    if (typeof window.setWorldSize === 'function') window.setWorldSize(Z.processingGate.width, Z.processingGate.height);
     rebuildZoneCells();
     const z = Z.processingGate;
     const portrait = field.clientWidth < field.clientHeight;
     const start = nearest(...(portrait ? z.portraitStart : z.start));
     player = { x: start.x, y: start.y, cell: start, dir: 1, row: 1, moving: false, running: false, phase: 0, step: -1 };
     setArea(false);
+    const plate = $('#plate');
+    if (plate) { plate.src = z.plate; plate.alt = z.title; }
+    const enemyEl = $('#enemy');
+    if (enemyEl) enemyEl.hidden = false;
+    for (const [id, t] of Object.entries(targets)) {
+      if (t.marker) { t.marker.hidden = false; t.marker.style.display = ''; }
+    }
     crew.forEach(resetWorker);
     resetWalker19();
     route = []; particles = []; plan = null; pointer = null;
     pan = portrait ? (836 - (start.x + npc.x) / 2) * sceneScale : 0;
     setSize(armorSize);
     hint('');
-    // Hide ground Stimpak SVG overlay if Toma hasn't been reached yet — we show it cleanly as Toma's satchel
     syncDose20();
   };
 
@@ -199,19 +216,18 @@ window.initServantsModule = function initServantsModule() {
     if (plate) plate.alt = room ? Z.processingAnnex.title : Z.processingGate.title;
   };
 
-  // Update crossDoor spawn inside Processing Annex / back outside Gate
+  // Update crossDoor spawn inside Processing Annex / back outside Gate via unified travelToZone router
   const origCrossDoor = crossDoor;
   crossDoor = function (room) {
-    const cell = room ? indoors(...Z.processingAnnex.start) : nearest(...Z.processingGate.targets.hatch.anchor);
-    setArea(room);
-    Object.assign(player, { cell, x: cell.x, y: cell.y, phase: 0, step: -1, moving: false, dir: room ? 1 : -1, row: room ? 0 : 1 });
-    route = []; particles = []; plan = null;
-    pan = (836 - cell.x) * sceneScale; fit();
-    audio.play('door'); syncMusicZone16();
-    update(room
-      ? 'You slip inside the Servant Processing Annex. The Intake Terminal hums on the left; a hazard floor grate marks the sealed conduit on the right.'
-      : 'Back in the Servant Processing yard. The Stacks tarps snap in the dry wind.');
-    renderVitals(); renderSlot(); renderScene16();
+    if (typeof window.travelToZone === 'function') {
+      window.travelToZone(room ? 'processingAnnex' : 'processingGate',
+        room ? Z.processingAnnex.start : Z.processingGate.targets.hatch.anchor);
+      update(room
+        ? 'You slip inside the Servant Processing Annex. The Intake Terminal hums on the left; a hazard floor grate marks the sealed conduit on the right.'
+        : 'Back in the Servant Processing yard. The Stacks tarps snap in the dry wind.');
+      return;
+    }
+    return origCrossDoor(room);
   };
 
   // 5. Dialogue UI helper (reuses exact Fallout 2 speaker dialogue window)
@@ -704,10 +720,16 @@ window.initServantsModule = function initServantsModule() {
       'Vault City Heat: ' + s.heat + '/10 · Ledger: ' + s.solidarity.ledger + ' · Gate: ' + s.solidarity.gate + ' · Bell: ' + s.solidarity.bell +
       '</small></div></div>';
     } else if (tab === 'map') {
+      const zNow = window.ACTIVE_ZONE_ID || 'processingGate';
       body = '<div class="pip21-map"><p><b>Vault City — Act I Active Zones (2274)</b></p>' +
-        '<ul><li>' + (!state.room ? '▶ ' : '') + '<b>Servant Processing &amp; The Stacks Gate</b> — Checkpoint, Connar’s Locker, Marta Voss, Old Pell, Kess, Clerk Halvorsen, Gate Guard Vance.</li>' +
-        '<li>' + (state.room ? '▶ ' : '') + '<b>Servant Processing Annex</b> — Acquisition Intake Terminal, Bond Cabinets, Sealed Gecko Maintenance Conduit.</li>' +
-        '<li><i>Upcoming Act I/II Zones:</i> The Stacks Interior, Vault City Courtyard, Vault 8 Inner City, Maintenance Tunnels, Gecko, The Den, Modoc.</li></ul></div>';
+        '<div class="pip21-btns" style="margin-bottom:10px">' +
+        '<button type="button" data-travel="processingGate">' + (zNow === 'processingGate' ? '▶ ' : '') + 'Servant Processing &amp; Stacks Gate</button>' +
+        '<button type="button" data-travel="outerCourtyard">' + (zNow === 'outerCourtyard' ? '▶ ' : '') + 'Outer Courtyard (2600×1480 Scrolling + Roof Cutaways)</button>' +
+        (s.annexAccess || state.bag.annexCard ? '<button type="button" data-travel="processingAnnex">' + (zNow === 'processingAnnex' ? '▶ ' : '') + 'Servant Processing Annex</button>' : '') +
+        '</div>' +
+        '<ul><li><b>Servant Processing &amp; The Stacks Gate</b> — Checkpoint, Connar’s Locker, Marta Voss, Old Pell, Kess, Clerk Halvorsen, Gate Guard Vance. Walk onto the south red Exit Grid for the Outer Courtyard.</li>' +
+        '<li><b>Outer Courtyard (2600×1480)</b> — Multi-screen scrolling Fallout 2 map with walk-in <b>Stacks Barracks</b> &amp; <b>VC Acquisition Post</b> roof cutaways and wall LOS blocking.</li>' +
+        '<li><b>Servant Processing Annex</b> — Acquisition Intake Terminal, Bond Cabinets, Sealed Gecko Maintenance Conduit.</li></ul></div>';
     } else if (tab === 'rest') {
       body = '<div class="pip21-rest"><p>Rest in the Stacks alcove (advances clock toward the Day 3 auction and heals HP).</p>' +
         '<div class="pip21-btns">' +
@@ -723,6 +745,12 @@ window.initServantsModule = function initServantsModule() {
     show('Pip-Boy 2000   /   ' + clkStr, 'Servants of the Gate — 2274', '', [['Close.', hide, 'gold']],
       '<div class="pip21"><div class="pip21-tabs">' + tabs + '</div>' + body + '</div>', 'pip');
     pane.querySelectorAll('[data-ptab]').forEach(b => b.onclick = () => openPipBoy21(b.dataset.ptab));
+    pane.querySelectorAll('[data-travel]').forEach(b => b.onclick = () => {
+      if (inBattle()) return warn('Finish combat before traveling.');
+      const dest = b.dataset.travel;
+      hide();
+      if (typeof window.travelToZone === 'function') window.travelToZone(dest);
+    });
     pane.querySelectorAll('[data-rest]').forEach(b => b.onclick = () => {
       if (inBattle()) return warn('Cannot rest in combat.');
       const hrs = Number(b.dataset.rest);

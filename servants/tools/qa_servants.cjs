@@ -112,6 +112,57 @@ start('../index.html', proofDir, async ({ p, ev, key, snap, errors }) => {
   await key('p');
   await p.waitForFunction(() => !modal.open);
 
+  // 5. Verify Solid Wall Line-of-Sight Blocking behind Concrete Guard Booth on processingGate
+  const losCheck = await ev(() => {
+    window.travelToZone('processingGate', [1035, 560]);
+    equip(state, 'pistol', 0); state.active = 0; state.rounds = 10; renderSlot();
+    // Place foe on opposite side of Guard Booth wall
+    state.combat.foe.x = 1350; state.combat.foe.y = 580;
+    const blocked = !!window.isLosBlocked(player.x, player.y - 40, state.combat.foe.x, state.combat.foe.y - 30);
+    const chance = aimChance('body');
+    fire18(false);
+    const msg = $('#event').textContent;
+    return { blocked, chance, msg };
+  });
+  ok(losCheck.blocked && losCheck.chance === 0 && losCheck.msg.includes('Line of sight is blocked'),
+    'Solid wall blocks ranged Line of Sight & logs classic message: ' + JSON.stringify(losCheck));
+
+  // 6. Verify Large 2600x1480 Scrolling Zone, Smooth Camera Panning & Seamless Building Roof Cutaway!
+  await ev(() => {
+    window.travelToZone('outerCourtyard', [672, 820]);
+  });
+  await p.waitForTimeout(220);
+  const wideCheck = await ev(() => {
+    const oxBefore = offsetX;
+    panBy26(240, 0);
+    const oxAfter = offsetX;
+    // Recenter on west Stacks Barracks before screenshot
+    cameraY22 = 620;
+    pan = (window.WORLD_W / 2 - 740) * sceneScale;
+    fit();
+    const b = window.SERVANTS_ZONES.outerCourtyard.buildings[0];
+    return { w: window.WORLD_W, h: window.WORLD_H, scrolled: oxAfter !== oxBefore, roofAlphaOutside: b.roofAlpha };
+  });
+  ok(wideCheck.w === 2600 && wideCheck.h === 1480 && wideCheck.scrolled && wideCheck.roofAlphaOutside > 0.8,
+    'Large 2600x1480 map scrolls smoothly with closed building roofs outside: ' + JSON.stringify(wideCheck));
+  await p.waitForTimeout(120);
+  await snap('06_courtyard_roof_closed');
+
+  // Step through the Stacks Barracks south doorway -> roof smoothly fades away to reveal interior!
+  await ev(() => {
+    const insideCell = nearest(672, 540);
+    Object.assign(player, { cell: insideCell, x: insideCell.x, y: insideCell.y });
+  });
+  await p.waitForFunction(() => window.SERVANTS_ZONES.outerCourtyard.buildings[0].roofAlpha === 0, null, { timeout: 2000 });
+  const cutCheck = await ev(() => ({
+    isCutaway: window.SERVANTS_ZONES.outerCourtyard.buildings[0].isCutaway,
+    roofAlpha: window.SERVANTS_ZONES.outerCourtyard.buildings[0].roofAlpha,
+    otherRoofStillClosed: window.SERVANTS_ZONES.outerCourtyard.buildings[1].roofAlpha
+  }));
+  ok(cutCheck.isCutaway && cutCheck.roofAlpha === 0 && cutCheck.otherRoofStillClosed === 1,
+    'Stepping inside Stacks Barracks fades only its roof to 0 while neighboring building roof stays closed: ' + JSON.stringify(cutCheck));
+  await snap('07_courtyard_roof_cutaway');
+
   assert.deepEqual(errors, [], 'Zero console/page/network errors');
   console.log('ALL SERVANTS OF THE GATE ACT I QA CHECKS PASSED');
 }).catch(e => { console.error(e.stack?.slice(0, 1400) || e); process.exitCode = 1; });

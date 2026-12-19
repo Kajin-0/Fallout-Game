@@ -22,16 +22,18 @@ servants/
 └── tools/                   # unpack_build37.cjs, build_index.cjs, qa_servants.cjs
 ```
 
-## Act I Day 1 Content Included
-- **2 Isometric Vault City Map Plates** (`1672 × 941`, Nano Banana):
-  - **Servant Processing & The Stacks Gate** (`art/vc_processing_gate.webp`)
-  - **Servant Processing Annex & Maintenance Corridor** (`art/vc_processing_annex.webp`)
-- **Playable Act I Loop (Zero HUD Additions)**:
-  - **Vault 13 Jumpsuit Visual Thesis**: Start in exposed Vault 13 blue with your `Bond Receipt (UNVERIFIED)` and `Day-Labor Work Pass`. Servants (Marta Voss, Kess) react coldly to exposed Vault blue until you cover it (e.g., Leather Jacket from Connar's Locker), while keeping it exposed lets you bluff Gate Guard Vance as a Vault 8 utility tech.
-  - **Origin Choice (`UNVERIFIED`)**: Answer Toma or Clerk Halvorsen in dialogue to record your origin flag (`voluntary`, `raided`, `slaver`, `outsideBorn`, `dontRemember`), dynamically altering Old Pell's dialogue and Pip-Boy records.
-  - **Three Cell Hooks**: Unlock **Connar's Locker** in the Stacks alcove, enter the **Servant Processing Annex** (via bluff, bribe, steal, or lockpick), copy the **Acquisition Raid Ledger** for Marta Voss (*The Ledger*), or unseal the **Gecko Conduit Hatch** for Old Pell (*The Gate*).
-  - **Optional Combat**: A perimeter 3D Radscorpion lurks by the east fence breach (passive unless provoked or approached closely) so full Fallout 2 combat remains testable at any time.
+## Act I Day 1 Content & Engine Upgrades Included
+- **Large Scrolling Map Engine (`engine/world_scroll.js`)**:
+  - Supports arbitrary multi-screen Fallout 2 zones (`2600 × 1480+`) with smooth edge/arrow/drag/follow panning and `Home` recentering at classic character scale.
+  - **Seamless Building Roof Cutaways**: Walking through a building doorway smoothly fades that building's roof (`220 ms`) to reveal the interior on the same map, with isometric depth-sorted foreground/background occlusion and `roofImg` hook for custom Blender/Nano Banana roofs.
+  - **Classic Fallout 2 Exit Grids & Unlimited Multi-Zone Router**: Walk onto glowing red-brown edge Exit Grids (or click destinations in `Pip-Boy → AUTOMAPS`) to move seamlessly between zones.
+  - **Solid Wall Line-of-Sight Blocking**: Ranged shots blocked by solid walls/booths return `0%` hit chance and log `"Line of sight is blocked."`.
+- **3 Active Vault City Zones**:
+  - **Servant Processing & The Stacks Gate** (`1672 × 941`, `art/vc_processing_gate.webp`)
+  - **Servant Processing Annex & Maintenance Corridor** (`1672 × 941`, `art/vc_processing_annex.webp`)
+  - **Vault City Outer Courtyard** (`2600 × 1480` scrolling multi-building zone, `art/vc_outer_courtyard.webp`, with walk-in **Stacks Barracks** & **VC Acquisition Post** roof cutaways)
+- **Single-File GoFile Packager (`tools/pack_singlefile.cjs`)**: Packs `servants/` into a standalone public HTML (`0` private audio) outside Git for 1-click GoFile sharing, plus optional local private-SFX baking.
 
 ## Verification
-- Offline Chromium QA ([`tools/qa_servants.cjs`](tools/qa_servants.cjs)): All 9 end-to-end checks passed with **0 console/page/network errors**.
-- Visual proofs: [Vault City Gate](proof/01_vault_city_gate.png) · [Papers in Inventory](proof/02_inventory_papers.png) · [Marta Voss Suit Reaction](proof/03_marta_dialogue.png) · [Processing Annex](proof/04_processing_annex.png) · [Pip-Boy 2000 Status](proof/05_pipboy_act1.png)
+- Offline Chromium QA ([`tools/qa_servants.cjs`](tools/qa_servants.cjs)): All 12 end-to-end checks passed with **0 console/page/network errors** (including solid wall LOS blocking, `2600 × 1480` scrolling, and seamless roof cutaway fade).
+- Visual proofs: [Vault City Gate](proof/01_vault_city_gate.png) · [Papers in Inventory](proof/02_inventory_papers.png) · [Marta Voss Suit Reaction](proof/03_marta_dialogue.png) · [Processing Annex](proof/04_processing_annex.png) · [Pip-Boy 2000 Status](proof/05_pipboy_act1.png) · [Courtyard Roof Closed](proof/06_courtyard_roof_closed.png) · [Courtyard Roof Cutaway](proof/07_courtyard_roof_cutaway.png)

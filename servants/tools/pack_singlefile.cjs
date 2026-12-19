@@ -1,0 +1,150 @@
+'use strict';
+// Packs the modular /servants/ project into a single portable standalone HTML (zero copyrighted audio)
+// outside Git for easy GoFile sharing, AND optionally builds a strictly-local Private SFX copy.
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const zlib = require('node:zlib');
+const assert = require('node:assert/strict');
+
+const root = path.resolve(__dirname, '..');
+const artDir = path.join(root, 'art');
+const engineDir = path.join(root, 'engine');
+const dataDir = path.join(root, 'data');
+
+const outPublic = process.argv[2] || '/home/User/LastDraw-Local/Servants_Of_The_Gate_Slice01.html';
+const privateSfxDir = '/home/User/LastDraw-Local/private-sfx/sfx-20261217';
+const outPrivate = '/home/User/LastDraw-Local/private-sfx/Servants_Of_The_Gate_Slice01_Private_SFX.html';
+
+const mimeOf = f => {
+  if (f.endsWith('.webp')) return 'image/webp';
+  if (f.endsWith('.png')) return 'image/png';
+  if (f.endsWith('.jpg') || f.endsWith('.jpeg')) return 'image/jpeg';
+  if (f.endsWith('.svg')) return 'image/svg+xml';
+  return 'application/octet-stream';
+};
+const toDataUrl = filePath => 'data:' + mimeOf(filePath) + ';base64,' + fs.readFileSync(filePath).toString('base64');
+
+// 1. Inline all art/* references in frames.js, zones.js, and shell.fragment.html
+let framesJs = fs.readFileSync(path.join(engineDir, 'frames.js'), 'utf8');
+framesJs = framesJs.replace(/"art\/([^"]+)"/g, (_, name) => JSON.stringify(toDataUrl(path.join(artDir, name))));
+framesJs = framesJs.replace(/'url\("' \+ new URL\('art\/([^']+)', document\.baseURI\)\.href \+ '"\)'/g,
+  (_, name) => JSON.stringify('url("' + toDataUrl(path.join(artDir, name)) + '")'));
+
+let zonesJs = fs.readFileSync(path.join(dataDir, 'zones.js'), 'utf8');
+zonesJs = zonesJs.replace(/'art\/([^']+)'/g, (_, name) => JSON.stringify(toDataUrl(path.join(artDir, name))));
+
+let shell = fs.readFileSync(path.join(engineDir, 'shell.fragment.html'), 'utf8');
+shell = shell.replace('src="art/vc_processing_gate.webp"', 'src="' + toDataUrl(path.join(artDir, 'vc_processing_gate.webp')) + '"');
+
+const css = fs.readFileSync(path.join(engineDir, 'hud.css'), 'utf8');
+const musicJs = fs.readFileSync(path.join(engineDir, 'music.js'), 'utf8');
+const modulesJs = fs.readFileSync(path.join(engineDir, 'modules.js'), 'utf8');
+const scrollJs = fs.readFileSync(path.join(engineDir, 'world_scroll.js'), 'utf8');
+const itemsJs = fs.readFileSync(path.join(dataDir, 'items.js'), 'utf8');
+const npcsJs = fs.readFileSync(path.join(dataDir, 'npcs.js'), 'utf8');
+const dialogsJs = fs.readFileSync(path.join(dataDir, 'dialogs.js'), 'utf8');
+const coreJs = fs.readFileSync(path.join(engineDir, 'core.js'), 'utf8');
+
+const buildHtml = extraScript => `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Servants of the Gate — Act I: Vault City (2274)</title>
+<style>
+${css}
+</style>
+</head>
+<body>
+${shell}
+<script>
+${framesJs}
+</script>
+<script>
+${musicJs}
+</script>
+<script>
+${modulesJs}
+</script>
+<script>
+${scrollJs}
+</script>
+<script>
+${itemsJs}
+</script>
+<script>
+${zonesJs}
+</script>
+<script>
+${npcsJs}
+</script>
+<script>
+${dialogsJs}
+</script>
+${extraScript ? '<script>\n' + extraScript + '\n</script>\n' : ''}<script>
+${coreJs}
+</script>
+</body>
+</html>
+`;
+
+const publicHtml = buildHtml('');
+assert(!publicHtml.includes('LAST_DRAW_BAKED_SFX ='), 'Public GoFile HTML must contain ZERO private audio');
+fs.mkdirSync(path.dirname(outPublic), { recursive: true });
+fs.writeFileSync(outPublic, publicHtml);
+const pubSha = crypto.createHash('sha256').update(publicHtml).digest('hex');
+fs.writeFileSync(outPublic + '.sha256', pubSha + '  ' + path.basename(outPublic) + '\n');
+console.log('Public standalone HTML:', outPublic, (Buffer.byteLength(publicHtml) / 1048576).toFixed(2) + ' MB', pubSha);
+
+// 2. Also build strictly-local Private SFX edition if private ZIPs exist outside Git
+if (fs.existsSync(path.join(privateSfxDir, 'Weapons.zip'))) {
+  const bakerSrc = fs.readFileSync('/home/User/LastDraw-Local/private-sfx/bake-private-sfx.cjs', 'utf8');
+  const mMap = bakerSrc.match(/const MAP = (\{[\s\S]*?\n\});/);
+  const mEx = bakerSrc.match(/const EXTRAS32 = (\{[\s\S]*?\n\});/);
+  const MAP = new Function('return ' + mMap[1])();
+  const EXTRAS32 = new Function('return ' + mEx[1])();
+
+  function readZipMap(zipFile) {
+    const buf = fs.readFileSync(zipFile);
+    const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    let eocd = -1;
+    for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65558); i--) {
+      if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    const total = view.getUint16(eocd + 10, true);
+    let ptr = view.getUint32(eocd + 16, true);
+    const out = new Map();
+    for (let k = 0; k < total && ptr + 46 <= buf.length; k++) {
+      const method = view.getUint16(ptr + 10, true), compSize = view.getUint32(ptr + 20, true);
+      const nameLen = view.getUint16(ptr + 28, true), extraLen = view.getUint16(ptr + 30, true), commentLen = view.getUint16(ptr + 32, true);
+      const lfhOff = view.getUint32(ptr + 42, true);
+      const name = buf.subarray(ptr + 46, ptr + 46 + nameLen).toString('utf8');
+      ptr += 46 + nameLen + extraLen + commentLen;
+      if (name.endsWith('/')) continue;
+      const ln = view.getUint16(lfhOff + 26, true), le = view.getUint16(lfhOff + 28, true);
+      const raw = buf.subarray(lfhOff + 30 + ln + le, lfhOff + 30 + ln + le + compSize);
+      out.set(name.split('/').pop(), method === 8 ? zlib.inflateRawSync(raw) : raw);
+    }
+    return out;
+  }
+
+  const cache = {}, baked = {}, bakedExtras = {};
+  for (const [id, [z, w]] of Object.entries(MAP)) {
+    cache[z] ??= readZipMap(path.join(privateSfxDir, z));
+    baked[id] = 'data:audio/wav;base64,' + cache[z].get(w).toString('base64');
+  }
+  for (const [eid, [z, w]] of Object.entries(EXTRAS32)) {
+    cache[z] ??= readZipMap(path.join(privateSfxDir, z));
+    bakedExtras[eid] = 'data:audio/wav;base64,' + cache[z].get(w).toString('base64');
+  }
+
+  const privHtml = buildHtml(
+    'window.LAST_DRAW_BAKED_SFX = ' + JSON.stringify(baked) + ';\n' +
+    'window.LAST_DRAW_BAKED_EXTRAS32 = ' + JSON.stringify(bakedExtras) + ';'
+  );
+  fs.writeFileSync(outPrivate, privHtml);
+  const privSha = crypto.createHash('sha256').update(privHtml).digest('hex');
+  fs.writeFileSync(outPrivate + '.sha256', privSha + '  ' + path.basename(outPrivate) + '\n');
+  console.log('Private SFX standalone HTML:', outPrivate, (Buffer.byteLength(privHtml) / 1048576).toFixed(2) + ' MB', privSha);
+}
