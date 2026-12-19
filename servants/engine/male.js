@@ -1,0 +1,195 @@
+'use strict';
+// Standard Human Male. Each sprite stores its own offset from one world-space
+// origin. The marker after the rectangle is either a muzzle or the spear tip.
+const maleMotion = (() => {
+ const sheets=[], rifles=new Set(['huntingRifle','combatShotgun','laserRifle']);
+ const authored=id=>rifles.has(id)||id==='smg10'||id==='spear';
+ const held=()=>armed18()?handAction(state):null;
+ const frame=(id,k,i)=>id+'/'+k+':'+i;
+ const body=(k,i)=>frame('body',k,i);
+ function rect(skin,row,pose){
+  const [k,i]=pose.split(':');
+  return humanFrames[skin][k][i][row];
+ }
+ async function load(){
+  await Promise.all(humanSheets.map(async(src,i)=>{sheets[i]=await loadImage('Human motion '+i,src,45000)}));
+ }
+ function draw(g,skin,row,pose,x,y,h){
+  const [page,u,v,w,a,ox,oy]=rect(skin,row,pose),s=h/232.5;
+  if(pose==='body/Pool:0'){
+   g.save();g.translate(x,y);
+   const angle=[-1.05,0,1.05,2.09,Math.PI,4.19][row];
+   g.scale(1,.383);g.rotate(angle);g.fillStyle='#490809db';
+   g.beginPath();g.ellipse(42*s,0,115*s,74*s,0,0,Math.PI*2);g.fill();
+   for(let j=0;j<19;j++){
+    const t=j*2.39;g.beginPath();g.ellipse((41+100*Math.cos(t))*s,63*Math.sin(t)*s,(7+j%6*4)*s,(5+j%5*3)*s,t,0,Math.PI*2);g.fill();
+   }
+   g.restore();
+  }
+  g.drawImage(sheets[page],u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
+ }
+ const duration=id=>id?(id==='spear'?800:480):0;
+ const equip=(id,i)=>authored(id)?frame(id,'Equip',i):gunPose18('Equip',i);
+ const walk=(id,i)=>authored(id)?frame(id,'Walk',i):gunPose18('Walk',i);
+ function idle(id,clock=now){
+  if(!authored(id))return gunPose18('Idle',0);
+  if(id==='spear')return frame(id,'Ready',0);
+  const f=Math.floor(clock/.115)%98;
+  return frame(id,'Idle',!reduced&&rifles.has(id)&&f<15?f:0);
+ }
+ function swap(g){
+  if(g.elapsed<g.out)return equip(g.was,Math.max(0,g.out/80-1-Math.floor(g.elapsed/80)));
+  return g.next?equip(g.next,Math.min(duration(g.next)/80-1,Math.floor((g.elapsed-g.out)/80))):0;
+ }
+ // A burst is a sequence of braced poses with one to three visible discharges.
+ // A group can cover several timed projectiles. Damage is resolved only by makeImpact.
+ function timing(mode,high){
+  const id=mode.weapon;
+  if(!authored(id))return null;
+  if(id==='spear')return mode.throwing?{wind:.68,span:1.055,release:.45}:{wind:.3,span:.9};
+  const sm=id==='smg10',raise=sm?4:5,step=high?.085:.076;
+  const gap=sm?.055:.13,shots=mode.shots,groups=Math.min(3,shots);
+  const wind=raise*step+(sm?.068:0);
+  const pulses=Array.from({length:groups},(_,j)=>Math.floor(j*shots/groups)*gap);
+  const tail=Math.max(.136,shots*gap);
+  return {sm,raise,step,wind,gap,pulses,tail,span:wind+tail+(sm?.25:.22)+raise*.068};
+ }
+ function segment(a){
+  const t=Math.max(0,a.t-a.wind),p=a.motion.pulses;
+  let j=0;
+  while(j+1<p.length&&p[j+1]<=t+1e-7)j++;
+  return [j,t-p[j],(p[j+1]??a.motion.tail)-p[j]];
+ }
+ function attack(a){
+  const id=a.mode.weapon,t=a.t,m=a.motion;
+  if(id==='spear'){
+   if(a.mode.throwing){
+    const f=t<m.release?Math.min(4,Math.floor(t/.09)):5+Math.min(3,Math.floor((t-m.release)/.15));
+    return frame(id,'Throw',f);
+   }
+   return frame(id,a.thrustClip,Math.min(8,Math.floor(t*10+1e-5)));
+  }
+  const up='Raise'+(a.high?'High':''),shot='Fire'+(a.high?'High':'');
+  if(t<m.raise*m.step)return frame(id,up,Math.min(m.raise-1,Math.floor(t/m.step)));
+  if(t<a.wind)return frame(id,shot,0);
+  const post=t-a.wind-m.tail;
+  if(post<0){
+   const [j,s,w]=segment(a);
+   const recoil=s>=Math.min(.066,w*.56);
+   return frame(id,shot,(m.sm?1:0)+j*2+(recoil?1:0));
+  }
+  const recovery=m.sm?.25:.22;
+  if(post<recovery)return frame(id,shot,6+Math.floor(post/recovery*(m.sm?3:2)));
+  return frame(id,up,Math.max(0,m.raise-1-Math.floor((post-recovery)/.068)));
+ }
+ function emit(a){
+  if(!a.motion?.pulses)return a.t-a.wind;
+  if(a.result?.fumble||a.t-a.wind>=a.motion.tail)return Infinity;
+  const [,age,width]=segment(a);
+  return age<Math.min(.066,width*.56)?age:Infinity;
+ }
+ // Select a real, rigid grip and lunge at commit. Hex range, hit rolls and
+ // target remain unchanged. Account for projected depth and adjacent duel spacing.
+ function thrustClip(high){
+  const f=state.combat.foe;
+  const x=f.x+facing()*duelOffset(),y=f.y-armorSize*(high?.54:.23);
+  const distance=k=>{
+   const [u,v]=point(null,frame('spear',k,3));
+   return Math.hypot(x-u,y-v);
+  };
+  return ['Thrust','Low','Near'].sort((a,b)=>distance(a)-distance(b))[0];
+ }
+ function origin(){
+  return [Math.round(player.x-facing()*duelOffset()),Math.round(player.y)];
+ }
+ function point(a,pose=attack(a),at=7){
+  const skin=playerSkin(),row=heading(player.dir,player.row);
+  const data=rect(skin,row,pose),s=armorSize*(skin==='T51b'?1:.94)/232.5;
+  const [x,y]=origin();return [x+data[at]*s,y+data[at+1]*s];
+ }
+ // The held spear is part of the mesh bake. Only after release is the free
+ // projectile drawn here, anchored to both measured endpoints of the last grip.
+ function flight(a){
+  if(!a?.mode?.throwing||!a.motion||a.t<a.motion.release||a.contact)return;
+  const z=frame('spear','Throw',4),tip=point(a,z),end=point(a,z,9);
+  const f=state.combat.foe,t=(a.t-a.motion.release)/(a.wind-a.motion.release);
+  const tx=f.x+facing()*duelOffset(),ty=f.y-armorSize*(a.high?.54:.23);
+  const dir=Math.atan2(tip[1]-end[1],tip[0]-end[0]),len=Math.hypot(tip[0]-end[0],tip[1]-end[1]);
+  ctx.save();ctx.translate(tip[0]+(tx-tip[0])*t,tip[1]+(ty-tip[1])*t-armorSize*.18*Math.sin(t*Math.PI));
+  ctx.rotate(dir+facing()*(t-.5)*.32);ctx.scale(len/210,armorSize/214);
+  ctx.strokeStyle='#3c2418';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-210,0);ctx.lineTo(-13,0);ctx.stroke();
+  ctx.strokeStyle='#b17b49';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='#dec09a';for(let i=0;i<10;i++)ctx.fillRect(-67+i*4,-3,1.8,6);
+  ctx.fillStyle='#c4c7c7';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-31,-6);ctx.lineTo(-25,0);ctx.lineTo(-31,6);ctx.fill();ctx.restore();
+ }
+ function actionPose(a){
+  if(a?.kind==='down'||state.combat.turn==='down'){
+   const front=state.combat.faceDown;
+   if(!a)return body(front?'Prone':'Supine',0);
+   const count=front?6:10;
+   return body(front?'Forward':'Back',Math.min(count-1,Math.floor(count*a.t/a.span)));
+  }
+  if(a?.motion)return attack(a);
+  return null;
+ }
+ function stage(lab,x,y,height){
+  const heavy=lab.skin==='T51b',scale=heavy?1.09:1;
+  const h=height*(heavy?1:.94),ppm=h*(heavy?164:170)/310;
+  if(lab.ladder){
+   const a=(150-60*lab.row)*Math.PI/180;
+   const step=.425,top=heavy?1.70:1.801;
+   const p=(l,z)=>[x+ppm*scale*(-Math.cos(a)*l+Math.sin(a)*.283),
+    y+ppm*scale*(.382683*(Math.sin(a)*l+Math.cos(a)*.283)-.92388*(z-lab.offset))];
+   const bar=(a,b)=>{
+    ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);
+    ctx.lineWidth=ppm*.061;ctx.strokeStyle='#322820';ctx.stroke();
+    ctx.lineWidth=ppm*.036;ctx.strokeStyle='#ab9074';ctx.stroke();
+   };
+   ctx.save();
+   for(const l of [-.366,.366])bar(p(l,-.04),p(l,top+.94));
+   for(let j=-4;j<=2;j++)bar(p(-.366,top+j*step),p(.366,top+j*step));
+   ctx.restore();
+   y+=(lab.offset*scale-lab.lift)*.92388*ppm;
+  }
+  drawCast(lab.skin,lab.row,lab.pose,x,y,h,true);
+ }
+ let demo=null;
+ function reset(){demo=null}
+ function tick(dt){
+  if(!demo)return;
+  demo.t+=dt;
+  if(demo.t>=demo.sequence.length*.095&&!demo.terminal){reset();return}
+ }
+ function sample(){
+  if(!demo)return null;
+  const phase=Math.min(demo.sequence.length-1,demo.t/.095);
+  const [clip,i,rise]=demo.sequence[Math.floor(phase)];
+  // Keep the world root and locked hands on the very same sampled key.
+  const lift=rise;
+  const offset=clip==='LadderIn'?.85*(.5-.5*Math.cos(Math.PI*i/4)):.85;
+  return {skin:demo.skin,row:demo.row,pose:body(clip,i),offset,lift:lift*(demo.skin==='T51b'?1.09:1),ladder:demo.ladder};
+ }
+ // Only a local QA URL opts into non-story actions. No buttons or hotkeys.
+ if(location.protocol==='file:'&&new URLSearchParams(location.search).has('motionLab')){
+  window.GateMotionLab={
+   play(clip,skin=playerSkin(),row=1){
+    if(!ready||state.room||inBattle()||modal.open||player.moving||gate18||motion20||!humanFrames[skin]||!Number.isInteger(row)||row<0||row>5)return false;
+    const sequence=[],ladder=clip==='Climb';
+    const append=(name,repeat=1,rise=0)=>{
+     const list=humanFrames[skin]['body/'+name];
+     if(!list)throw Error('Unknown human clip '+name);
+     for(let n=0;n<repeat;n++)list.forEach((_,i)=>sequence.push([name,i,rise+(name==='Climb'?i*.10625:0)]));
+    };
+    if(ladder){append('LadderIn');append('Climb');append('LadderOut',1,.85)}
+    else if(clip==='Back'||clip==='Forward'){
+     append(clip);append(clip==='Back'?'Supine':'Prone',4);append(clip==='Back'?'RiseBack':'RiseChest');
+    }else if(clip==='Pool'){append('Forward');append('Pool')}
+    else append(clip);
+    demo={row,skin,sequence,t:0,ladder,terminal:['Chest','Chunk','Pool','Prone','Supine'].includes(clip)};
+    return true;
+   },
+   sample,stop:reset
+  };
+ }
+ return {load,draw,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+})();

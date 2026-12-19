@@ -823,9 +823,9 @@ function interact20(id,commit){
  }
  closeYardMenu16();clearTimeout(yardHold16);swipe=null;
  field.classList.remove('shift-peek');shiftPeek16=false;clearSight();hint('');
- const armed=firearm18();
+ const armed=maleMotion.held();
  motion20={id,owner:state,commit,contact:false,clock:0,...reach20(id),frames:pickup?9:11,
-  first:pickup?400:409,at:pickup?4:5,lead:armed?.48:0,pose:armed?305:pickup?400:409};
+  first:pickup?400:409,at:pickup?4:5,weapon:armed,lead:maleMotion.duration(armed)/1000,pose:armed?305:pickup?400:409};
  previous=performance.now();
  step20(0);
  syncAttackMode();renderScene16();
@@ -851,11 +851,11 @@ function playMotion37(kind,commit,present=null,opts={}){
  const pickup=kind==='pickup';
  closeYardMenu16();clearTimeout(yardHold16);swipe=null;
  field.classList.remove('shift-peek');shiftPeek16=false;clearSight();hint('');
- const armed=!opts.allowBattle&&firearm18();
+ const armed=maleMotion.held();
  motion20={id:kind,owner:state,commit,present,contact:false,clock:0,dx:0,dy:0,step:0,
   allowBattle:!!opts.allowBattle,allowRoom:!!opts.allowRoom,
   frames:pickup?9:11,first:pickup?400:409,at:pickup?4:5,
-  lead:armed?.48:0,pose:armed?305:pickup?400:409};
+  weapon:armed,lead:maleMotion.duration(armed)/1000,pose:armed?305:pickup?400:409};
  previous=performance.now();
  step20(0);
  syncAttackMode();renderScene16();
@@ -870,7 +870,7 @@ function step20(dt){
  m.offset=1;
  if(m.lead&&!m.stowed){m.stowed=true;audio.play('holster18')}
  const t=elapsed-m.lead;
- if(t<0){m.pose=305-Math.min(5,Math.floor(elapsed/.08));return}
+ if(t<0){m.pose=maleMotion.equip(m.weapon,Math.max(0,Math.round(m.lead/.08)-1-Math.floor(elapsed/.08)));return}
  const frame=Math.floor(t*11+1e-7);
  if(frame<m.frames){
   m.pose=m.first+frame;
@@ -883,7 +883,7 @@ function step20(dt){
  const tail=t-m.frames/11;
  if(tail<m.lead&&m.lead){
   if(!m.drawing){m.drawing=true;audio.play('draw18')}
-  m.pose=300+Math.max(0,Math.min(5,Math.floor(tail/.08)));return;
+  m.pose=maleMotion.equip(m.weapon,Math.max(0,Math.floor(tail/.08)));return;
  }
  if(tail<m.lead+m.step)return stride20(m,1-(tail-m.lead)/m.step);
  motion20=null;syncAttackMode();renderScene16();
@@ -913,7 +913,7 @@ function reach20(id){
 function stride20(m,u){
  m.offset=limit(u,0,1);
  const phase=m.offset*Math.min(.999,m.step/.64),i=Math.floor(phase*8);
- m.pose=m.lead?gunPose18('Walk',i):1+(playerSkin()==='T51b'?i:Math.floor(phase*16));
+ m.pose=m.lead?maleMotion.walk(m.weapon,i):1+(playerSkin()==='T51b'?i:Math.floor(phase*16));
 }
 function footing20(x,y){
  const m=motion20;
@@ -928,9 +928,9 @@ let pack18=null,gate18=null;
 function firearm18(){return !!goods[handAction(state)]?.weapon?.capacity}
 function armed18(){return !!goods[handAction(state)]?.weapon}
 function startPack18(){
- return pack18={owner:state,ac:state.ac+(state.combat.guard||0),armed:firearm18(),history:state.history.length};
+ return pack18={owner:state,ac:state.ac+(state.combat.guard||0),armed:maleMotion.held(),history:state.history.length};
 }
-function cancel18(){pack18?.cancel?.();pack18=null;gate18=null}
+function cancel18(){pack18?.cancel?.();pack18=null;gate18=null;motion20=null;maleMotion.reset()}
 function finishPack18(entry,after){
  if(entry!==pack18||entry.owner!==state)return;
  pack18=null;
@@ -938,11 +938,12 @@ function finishPack18(entry,after){
  transition18(entry.ac,entry.armed,true,after);
 }
 function transition18(from,was,close,after){
- const to=state.ac+(state.combat.guard||0),gear=Number(firearm18())-Number(was);
+ const to=state.ac+(state.combat.guard||0),next=maleMotion.held(),gear=next===was?0:next?1:-1;
+ const out=gear?maleMotion.duration(was):0;
  swipe=null;
  if(from!==to||gear){
-  gate18={owner:state,from,value:from,to,elapsed:0,last:performance.now(),gear,after};
-  if(gear)audio.play(gear>0?'draw18':'holster18');
+  gate18={owner:state,from,value:from,to,elapsed:0,last:performance.now(),gear,after,was,next,out,duration:out+maleMotion.duration(next)};
+  if(gear)audio.play(was?'holster18':'draw18');
  }
  if(close)hide();
  // The first change can paint with the newly uncovered field.
@@ -956,6 +957,7 @@ function roll18(ms){
  if(!document.hidden&&g.last!==null)g.elapsed+=limit(ms-g.last,0,80);
  g.last=ms;
  if(document.hidden)return;
+ if(g.gear&&g.out&&g.next&&!g.redrawn&&g.elapsed>=g.out){g.redrawn=true;audio.play('draw18')}
  if(g.value!==g.to&&g.elapsed>=(Math.abs(g.value-g.from)+1)*16){
   g.value+=Math.sign(g.to-g.value);
   const meter=$('#ac'),digits=String(g.value).padStart(3,'0');
@@ -965,7 +967,7 @@ function roll18(ms){
   meterPrev16.ac=digits;
   if(changed)audio.play('reel');
  }
- if(g.value===g.to&&(!g.gear||g.elapsed>=480)){
+ if(g.value===g.to&&(!g.gear||g.elapsed>=g.duration)){
   gate18=null;syncAttackMode();if(g.gear)renderScene16();
   if(typeof g.after==='function')g.after();
   }else if(g.gear&&Math.floor(g.elapsed/80)!==g.drawn){
@@ -974,7 +976,7 @@ function roll18(ms){
 }
 for(const evt of ['keydown','keyup','pointerdown','pointerup','click','dblclick','contextmenu','wheel']){
  window.addEventListener(evt,e=>{
-  if(!gate18&&!motion20)return;
+  if(!gate18&&!motion20&&!maleMotion.demo)return;
   if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();
  },{capture:true,passive:false});
 }
@@ -1065,10 +1067,10 @@ function fire18(forceAim){
   const d=toward(f.x-player.x,f.y-player.y);
   player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;
   const high=part==='tail',clip=high?shot26.high:shot26.low;
-  const spear=mode.id==='spear';
+  const spear=id==='spear',motion=maleMotion.timing(mode,high);
   c.action={kind:spear?'punch':'pistol',part,mode,high,t:0,
-    wind:spear?(mode.throwing?.48:.30):clip.ms[clip.contact]/1000,
-    span:spear?.74:clip.end/1000,contact:false};
+    motion,thrustClip:mode.thrust?maleMotion.thrustClip(high):null,wind:motion?.wind??clip.ms[clip.contact]/1000,
+    span:motion?.span??clip.end/1000,contact:false};
   previous=performance.now();frameDuel();renderSlot();
  }
  if(mode.aimed)showAim(mode,0,commit);else commit('body');
@@ -1089,17 +1091,15 @@ function gunPose18(name,i){
 }
 function pose18(p,c,plain){
  if(motion20)return motion20.pose;
- if(gate18?.gear){
-  const i=Math.min(5,Math.floor(gate18.elapsed/80));
-  return gunPose18('Equip',gate18.gear>0?i:5-i);
- }
- if(!firearm18())return plain;
- const a=c.action;
- if(a?.kind==='pistol'){
-  return shotPose26(a);
- }
- if(p.moving)return gunPose18('Walk',Math.min(7,Math.floor(p.phase*8)));
+ if(gate18?.gear)return maleMotion.swap(gate18);
+ const a=c.action,special=maleMotion.actionPose(a);
+ if(special!==null)return special;
+ const id=maleMotion.held();
+ if(!id)return plain;
+ if(a?.kind==='pistol')return shotPose26(a);
+ if(p.moving)return maleMotion.walk(id,Math.min(7,Math.floor(p.phase*8)));
  if(plain)return plain;
+ if(maleMotion.authored(id))return maleMotion.idle(id);
  const phase=Math.floor(now/.105)%69;
  return gunPose18('Idle',reduced||phase>10?0:phase);
 }
@@ -1111,45 +1111,16 @@ function gunDraw18(g,skin,row,pose,x,y,h){
  g.drawImage(art.guns[skin],col*300,row*294,300,294,x-200*s,y-348*s,400*s,392*s);
 }
 function flashPoint18(a){
+ if(a.motion?.pulses)return maleMotion.point(a);
  const d=heading(player.dir,player.row),skin=playerSkin(),m=muzzle18[skin];
  const [x,y]=(a.high?m.High[3]:m.Low[2])[d];
  const s=gunScale18(skin,armorSize*(skin==='T51b'?1:.94));
  return [Math.round(player.x-facing()*duelOffset())+(x-200)*s,Math.round(player.y)+(y-348)*s];
 }
-// The supplied spear points down-left. Rotate around its grip, then move the
-// tip along the line of attack. A thrown spear becomes world loot at contact.
-function drawSpear(x,y,h,row,action){
- const image=goods.spear.sprite;
- if(!image?.naturalWidth||motion20||action?.mode?.throwing&&action.contact)return;
- const attacking=action?.mode?.id==='spear',side=row<3?1:-1;
- const hx=x+side*h*.12,hy=y-h*.41;
- const f=state.combat.foe;
- const dx=f.x+side*duelOffset()-hx,dy=f.y-h*.22-hy;
- const len=h*.94;
- let angle=side>0?-.68:-Math.PI+.68;
- let tipX=hx+Math.cos(angle)*len*.62,tipY=hy+Math.sin(angle)*len*.62;
- if(attacking){
-   const t=action.t,wind=action.wind;
-   const rise=Math.min(1,t/(wind*.52));
-   const release=Math.min(1,Math.max(0,(t-wind*.52)/(wind*.48)));
-   const recovery=Math.max(0,(t-wind)/(action.span-wind));
-   const reach=release*(1-recovery);
-   const target=Math.atan2(dy,dx);
-   const turn=Math.atan2(Math.sin(target-angle),Math.cos(target-angle));
-   angle+=turn*rise*(1-recovery);
-   tipX=hx+Math.cos(angle)*len*.58*(1-reach)+dx*reach;
-   tipY=hy+Math.sin(angle)*len*.58*(1-reach)+dy*reach;
-   if(action.mode.throwing)tipY-=h*.2*Math.sin(Math.PI*release);
- }
- ctx.save();ctx.translate(tipX,tipY);
- ctx.rotate(angle-Math.atan2(image.height,-image.width));
- const scale=len/Math.hypot(image.width,image.height);
- ctx.drawImage(image,0,-image.height*scale,image.width*scale,image.height*scale);
- ctx.restore();
-}
 function flash18(a){
  if(a?.kind!=='pistol'||!a.contact)return;
- const age=a.t-a.wind,w=goods[a.mode.weapon].weapon;
+ const age=maleMotion.emit(a),w=goods[a.mode.weapon].weapon;
+ if(!Number.isFinite(age))return;
  const [x,y]=flashPoint18(a),r=armorSize*(reduced?.039:.094);
  if(w.energy){
    const plasma=w.energy==='plasma',life=plasma?.145:.105;
@@ -1460,7 +1431,7 @@ function inBattle(){return !!state.combat?.active}
 function hasHostile(){return state.combat?.foe?.hp>0}
 function canManage(){
   const c=state.combat;
-  return !!(!motion20&&!gate18&&ready&&state.hp>0&&!state.ending&&!player.moving&&(!c?.active||c.turn==='player'&&!c.action));
+  return !!(!motion20&&!gate18&&!maleMotion.demo&&ready&&state.hp>0&&!state.ending&&!player.moving&&(!c?.active||c.turn==='player'&&!c.action));
 }
 function syncAttackMode(){
   const enabled=inBattle()&&state.combat.attackMode&&hasHostile()&&canManage()&&hasWeaponOrFist20();
@@ -1752,6 +1723,7 @@ function weaponStrike(mode,part,profile,rng=Math.random){
   return result;
 }
 function makeImpact(a){
+  if(a.contact)return;
   const owner=state,c=state.combat,f=c.foe,mine=unarmed(a.kind)||a.kind==='pistol';
   const hit=a.pending||(mine?weaponStrike(a.mode,a.part,state.profile):rollCounter(a.kind));
   if(a.mode?.throwing){
@@ -1865,7 +1837,7 @@ function makeImpact(a){
   if(hit.hit&&!reduced){
     const dir=facing(),h=armorSize;
     const [reach,height]=a.kind==='kick'?kickContacts[playerSkin()][strikeView()].slice(2):(playerSkin()==='Vault'?vaultFists18:fists)[strikeView()];
-    const sting31=a.kind==='sting'?stingPoint31(c):null;
+    const sting31=a.mode?.thrust&&a.motion?maleMotion.point(a):a.kind==='sting'?stingPoint31(c):null;
     const px=sting31?sting31[0]:mine&&a.kind==='kick'?f.x+dir*(duelOffset()-.105*h):a.mode?.weapon?f.x+dir*duelOffset():mine?player.x+dir*(h*reach-duelOffset()):target.x+dir*(h*.16-duelOffset());
     const py=sting31?sting31[1]:mine&&a.kind==='kick'?f.y-h*.36:a.mode?.weapon?f.y-h*.23:mine?player.y-h*height:target.y-h*.36;
     for(let i=0;i<(hit.critical?15:8);i++){
@@ -1890,7 +1862,14 @@ function battleTick(dt){
   if(c.queue){beginStrike();return}
   const a=c.action;
   if(!a){if(!c.ap&&c.turn==='player')endTurn();return}
-  a.t+=dt;
+  if(a.motion){
+    // Stop on every discharge or release even on a slow frame, then consume
+    // the time left over. Only the first discharge rolls an attack.
+    const desired=a.t+dt+(a.carry||0);
+    const marks=a.motion.pulses?.map(v=>a.wind+v)??[a.motion.release,a.wind];
+    a.t=marks.find(t=>t>a.t+1e-7&&t<=desired)??desired;
+    a.carry=desired-a.t;
+  }else a.t+=dt;
   if(a.kind==='scuttle'){
     const u=Math.min(a.t/a.span,1);
     f.x=a.from.x*(1-u)+a.to.x*u;f.y=a.from.y*(1-u)+a.to.y*u;
@@ -1900,7 +1879,7 @@ function battleTick(dt){
   if(a.reaction==='dodge'&&!a.dodgeSfx&&a.t>=a.wind-.125){
     a.dodgeSfx=true;audio.play('dodge',a.kind);
   }
-  if(unarmed(a.kind)&&!a.foley&&(a.kind==='kick'||a.t>=a.wind-.145)){
+  if(unarmed(a.kind)&&!a.mode?.weapon&&!a.foley&&(a.kind==='kick'||a.t>=a.wind-.145)){
     a.pending=Rules.strike(a.mode,a.part,state.profile);
     a.foley=true;audio.play(a.kind);
   }
@@ -1915,8 +1894,8 @@ function battleTick(dt){
   }
   if(a.mode?.burst&&a.contact&&!a.result.fumble){
     const gap=a.mode.weapon==='smg10'?.055:.13;
-    const count=Math.min(a.mode.shots,1+Math.floor((a.t-a.wind)/gap));
-    if(count>a.fired){a.fired=count;audio.play('pistol18')}
+    const count=Math.min(a.mode.shots,1+Math.floor((a.t-a.wind+1e-7)/gap));
+    while(count>a.fired){a.fired++;audio.play('pistol18')}
   }
   if(a.t<a.span)return;
   if(a.kind==='scuttle'){f.cell=a.to;f.phase=((f.phase||0)+4)%8;positionFoe()}
@@ -1940,7 +1919,7 @@ function battleTick(dt){
     if(f.fallT==null){f.fallT=0;audio.play('death');}
     nextAction('fall',Math.max(.18,.75-elapsed),{offset:elapsed});return;
   }
-  if(state.hp<=0){nextAction('down',1.12);audio.play('defeat');return}
+  if(state.hp<=0){c.faceDown=a.reaction==='hit2';nextAction('down',1.12);audio.play('defeat');return}
   c.action=null;
   if(c.turn==='enemy')enemyAction();
   else if(!c.ap)endTurn();
@@ -2051,6 +2030,8 @@ function unit(p,n){
   const x=p.x-(inDuel?facing()*duelOffset():0), y=p.y;
   if(n)return drawCast(npc.skin||'Enclave',player.y>y+86?(player.x<x?3:2):toward(player.x-x,player.y-y),0,x,y,h,false,'keeper');
   const skin=playerSkin();
+  const lab=maleMotion.sample();
+  if(lab)return maleMotion.stage(lab,x,y,h);
   const pose=pose18(p,c,p.moving&&skin!=='T51b'?1+Math.min(15,Math.floor(p.phase*16)):playerCell(skin,index));
   const [px,py]=footing20(x,y);
   const atDrums=motion20?.id==='cache';
@@ -2061,7 +2042,6 @@ function unit(p,n){
    ctx.lineTo(1368,878);ctx.closePath();ctx.clip('evenodd');
   }
   drawCast(skin,row,pose,px,py,h*(skin==='T51b'?1:.94),true);
-  if(handAction(state)==='spear')drawSpear(px,py,h,row,c.action);
   if(atDrums)ctx.restore();
 
 
@@ -2208,6 +2188,7 @@ function scorpion(){
 const radShadows=new Map();
 function paintCombat(){
   flash18(state.combat.action);
+  maleMotion.flight(state.combat.action);
   const c=state.combat;
 
   paintFloats16();
@@ -2262,6 +2243,7 @@ function paintRoute(){
 
 // Shared camera pivot. Keep the root fixed through toe-off and heel strike.
 function castFrame(g,skin,row,pose,x,y,h){
+  if(typeof pose==='string')return maleMotion.draw(g,skin,row,pose,x,y,h);
   if(pose>=400)return drawHands20(g,skin,row,pose,x,y,h);
   if(pose>=300)return gunDraw18(g,skin,row,pose,x,y,h);
   if(skin==='Vault'&&pose>=109){
@@ -2311,15 +2293,18 @@ function drawCast(skin,row,pose,x,y,h,hero=false,actorId=''){
   const key=skin+':'+row+':'+pose;
   let shade=shiftShadows.get(key);
   if(!shade){
-    shade=document.createElement('canvas');shade.width=192;shade.height=180;
+    shade=document.createElement('canvas');const large=typeof pose==='string';
+    shade.width=large?432:192;shade.height=large?336:180;
+    shade.ox=large?216:96;shade.oy=large?210:141.75;
     const g=shade.getContext('2d');
-    castFrame(g,skin,row,pose,96,141.75,116.25);
-    g.globalCompositeOperation='source-in';g.fillStyle='#170f09';g.fillRect(0,0,192,180);
+    castFrame(g,skin,row,pose,shade.ox,shade.oy,116.25);
+    g.globalCompositeOperation='source-in';g.fillStyle='#170f09';g.fillRect(0,0,shade.width,shade.height);
+    if(shiftShadows.size>=192)shiftShadows.delete(shiftShadows.keys().next().value);
     shiftShadows.set(key,shade);
   }
   ctx.save();ctx.translate(Math.round(x),Math.round(y));
   ctx.save();ctx.globalAlpha=.44;ctx.transform(.97,-.055,-.57,.225,0,-.016*h);
-  ctx.drawImage(shade,-256*h/310,-378*h/310,512*h/310,480*h/310);
+  const z=h/116.25;ctx.drawImage(shade,-shade.ox*z,-shade.oy*z,shade.width*z,shade.height*z);
   ctx.restore();
   ctx.save();ctx.scale(1,.37);glow(0,0,h*.34,'#100902',.77);ctx.restore();
   
@@ -2820,6 +2805,10 @@ function frame(ms){
  if(pack18&&modal.open)pack18.spin?.(ms);
  if(gate18){previous=ms;roll18(ms);requestAnimationFrame(frame);return}
  if(document.hidden||$('#modal').open){previous=ms;requestAnimationFrame(frame);return}
+ if(maleMotion.demo){
+  maleMotion.tick(limit((ms-previous)/1000,0,.075));previous=ms;
+  renderScene16();requestAnimationFrame(frame);return;
+ }
  if(!motion20&&!player.moving&&!state.combat.action&&!state.combat.foe.kb&&!floats16.length&&!crew.some(t=>t.pose)&&!walker19.pose&&ms-previous<38){requestAnimationFrame(frame);return}
  now=ms*.001;const dt=Math.min(.075,Math.max(0,(ms-previous)/1000));previous=ms;
  if(motion20)step20(dt);else advance(dt);
@@ -2936,6 +2925,7 @@ async function boot(){
   art.strikes=bank(0);art.kicks=bank(1);art.reactions=bank(2);
   art.guns=bank(3);art.interactions=bank(4);
   art.creature=splitFrames(creature,4,3);
+  await maleMotion.load();
 
   restart();
   previous=performance.now()-42;
@@ -2999,7 +2989,7 @@ function renderSlot(){
 }
 function cycleItem(){
  if(!ready||modal.open||!canManage())return;
- startAudio();const was=firearm18();cycle(state);
+ startAudio();const was=maleMotion.held();cycle(state);
  transition18(state.ac+(state.combat.guard||0),was,false);audio.play('tick');
 }
 function useActive(){
@@ -3174,8 +3164,8 @@ function inventory(selection){
  function paint(){
   const cv=portrait.firstChild,g=cv.getContext('2d');
   g.clearRect(0,0,440,680);g.imageSmoothingQuality='high';
-  const gun=firearm18();
-  castFrame(g,playerSkin(),angle,gun?gunPose18('Idle',0):0,220,605,gun?495:516);
+  const gun=maleMotion.held();
+  castFrame(g,playerSkin(),angle,gun?maleMotion.idle(gun,0):0,220,605,maleMotion.authored(gun)?414:gun?495:516);
   cv.dataset.armed=String(gun);
 
   cv.dataset.skin=playerSkin();cv.dataset.row=angle;
@@ -4317,7 +4307,10 @@ function styleView(back,d){
     if(i!==frame||sheet!==playerSkin()){
       frame=i;sheet=playerSkin();
       g.clearRect(0,0,448,336);
-      drawSuit(g,row,i,224,300,227);
+      const held=maleMotion.held();
+      if(held&&(action==='idle'||action==='walk')){
+        castFrame(g,sheet,row,i?maleMotion.walk(held,i-1):maleMotion.idle(held,0),224,300,198);
+      }else drawSuit(g,row,i,224,300,227);
     }
     requestAnimationFrame(draw);
   }

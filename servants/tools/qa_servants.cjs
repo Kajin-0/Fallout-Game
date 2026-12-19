@@ -2,11 +2,11 @@
 // End-to-end offline Chromium QA + visual proof capture for Servants of the Gate (Act I Vertical Slice)
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 process.chdir(__dirname);
-const proofDir = path.resolve(__dirname, '../proof');
+const proofDir = process.env.GATE_PROOF || path.resolve(__dirname, '../proof');
 fs.mkdirSync(proofDir, { recursive: true });
 const start = require('../../build22/browser.cjs');
 
-start('../index.html', proofDir, async ({ p, ev, key, snap, errors }) => {
+start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, async ({ p, ev, key, snap, errors }) => {
   const ok = (v, m) => { assert.ok(v, m); console.log('PASS', m); };
 
   await p.setViewportSize({ width: 1600, height: 900 });
@@ -18,7 +18,7 @@ start('../index.html', proofDir, async ({ p, ev, key, snap, errors }) => {
     const plate = $('#plate');
     return {
       skin: playerSkin(),
-      plateSrc: plate.getAttribute('src'),
+      plateSrc: plate.getAttribute('src').slice(0,64),
       plateW: plate.naturalWidth,
       plateH: plate.naturalHeight,
       hasBond: !!state.bag.bondReceipt,
@@ -93,7 +93,12 @@ start('../index.html', proofDir, async ({ p, ev, key, snap, errors }) => {
     plateSrc: $('#plate').getAttribute('src'),
     inHexes: house.length
   }));
-  ok(annexState.room && annexState.plateSrc.includes('vc_processing_annex.webp'),
+  const embedded = annexState.plateSrc.startsWith('data:');
+  const annexArt = embedded
+    ? Buffer.from(annexState.plateSrc.split(',')[1], 'base64').equals(fs.readFileSync(path.resolve(__dirname, '../art/vc_processing_annex.webp')))
+    : annexState.plateSrc.includes('vc_processing_annex.webp');
+  if (embedded) annexState.plateSrc = 'embedded Annex WebP';
+  ok(annexState.room && annexArt,
     'Transitions cleanly into Servant Processing Annex indoor plate: ' + JSON.stringify(annexState));
   await snap('04_processing_annex');
 

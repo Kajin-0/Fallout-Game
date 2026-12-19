@@ -1086,6 +1086,7 @@ function tickPoison16(inCombatTurn = true) {
   }
   renderVitals();
   if (inCombatTurn && state.hp <= 0 && inBattle()) {
+    state.combat.faceDown = true;
     nextAction('down', .67);
     audio.play('defeat');
   }
@@ -2322,10 +2323,10 @@ function pickupDrop21(index) {
       const tempCell = cell;
       player.dir = Math.sign(dr.x - player.x) || 1;
       player.row = Math.sign(dr.y - player.y) || 0;
-      const armed = firearm18();
+      const armed = maleMotion.held();
       motion20 = {
         id: 'drop21', owner: state, commit: collect, contact: false, clock: 0,
-        dx: 0, dy: 0, step: 0, frames: 9, first: 400, at: 4, lead: armed ? .48 : 0, pose: armed ? 305 : 400
+        dx: 0, dy: 0, step: 0, frames: 9, first: 400, at: 4, weapon: armed, lead: maleMotion.duration(armed)/1000, pose: armed ? 305 : 400
       };
       previous = performance.now();
       step20(0);

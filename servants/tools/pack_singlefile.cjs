@@ -14,7 +14,7 @@ const dataDir = path.join(root, 'data');
 
 const outPublic = process.argv[2] || '/home/User/LastDraw-Local/Servants_Of_The_Gate_Slice01.html';
 const privateSfxDir = '/home/User/LastDraw-Local/private-sfx/sfx-20261217';
-const outPrivate = '/home/User/LastDraw-Local/private-sfx/Servants_Of_The_Gate_Slice01_Private_SFX.html';
+const outPrivate = process.argv[3] || '/home/User/LastDraw-Local/private-sfx/Servants_Of_The_Gate_Slice01_Private_SFX.html';
 
 const mimeOf = f => {
   if (f.endsWith('.webp')) return 'image/webp';
@@ -39,6 +39,7 @@ shell = shell.replace('src="art/vc_processing_gate.webp"', 'src="' + toDataUrl(p
 
 const css = fs.readFileSync(path.join(engineDir, 'hud.css'), 'utf8');
 const musicJs = fs.readFileSync(path.join(engineDir, 'music.js'), 'utf8');
+const maleJs = fs.readFileSync(path.join(engineDir, 'male.js'), 'utf8');
 const modulesJs = fs.readFileSync(path.join(engineDir, 'modules.js'), 'utf8');
 const scrollJs = fs.readFileSync(path.join(engineDir, 'world_scroll.js'), 'utf8');
 const itemsJs = fs.readFileSync(path.join(dataDir, 'items.js'), 'utf8')
@@ -67,6 +68,9 @@ ${musicJs}
 </script>
 <script>
 ${modulesJs}
+</script>
+<script>
+${maleJs}
 </script>
 <script>
 ${scrollJs}
