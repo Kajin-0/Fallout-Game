@@ -1,6 +1,16 @@
 # Last Draw · Pump Station 07
 
-## Latest playable build · Build 36
+## Latest playable build · Build 37
+
+[Last_Draw_37.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_37.html) adds 6 classic Fallout 2 animation and interface refinements on top of Build 36 (zero copyrighted audio in Git):
+
+- **Zero Red Hex Under Player & Persistent Cursor**: Never draws a red hexagon underneath `player.cell` while keeping the cursor alive across movement, looting, and closing modals.
+- **3D Corpse Pickup & Stimpak Use Animations**: Looting the dead Radscorpion or picking up ground drops plays the 9-frame 3D crouch-pickup animation (`400–408`); using a Stimpak outside Inventory plays the 11-frame 3D Use animation (`409–419`, in or out of combat) with `+HP` on contact.
+- **Enemy-Turn Wait Watch Cursor & Toggle Hotkeys**: Shows Fallout 2's brass watch Wait cursor during the enemy turn, and `I` / `C` / `P` / `L` / `S` now toggle their respective screens open and closed.
+
+[Build 37 report & checks](build37/REPORT.md)
+
+## Build 36
 
 [Last_Draw_36.html](https://github.com/Kajin-0/Fallout-Game/raw/main/Last_Draw_36.html) brings movement, the red hex cursor, and combat AP draining directly in line with classic Fallout 2 (`fallout2-ce`, zero copyrighted audio in Git):
 
