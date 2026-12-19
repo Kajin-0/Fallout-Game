@@ -150,3 +150,41 @@ window.SERVANTS_START_LOADOUT = {
     foeProvoked: false
   }
 };
+
+// Act I caches are granted once, including in saves made before the armory update.
+window.SERVANTS_STORES = {
+  stacks: { spear:1, smg10:1, huntingRifle:1, fmj223:50, ammoAP:24 },
+  annex: { pistol223:1, combatShotgun:1, plasmaPistol:1, laserRifle:1,
+           shells12:20, smallCell:40, fusionCell:50 }
+};
+
+// Fallout 2 item prototypes, cross-checked against the Fallout 2 Guide object database.
+// Inventory and reloads count individual rounds. Mass and price are specified per box.
+function ammunition(name, art, box, weight, price, acMod, drMod, description) {
+  return {name, art, kind:'Ammo', equippable:false, box, weight, value:price/box,
+    modifiers:{short:name, acMod, drMod, dmgMult:1, dtDelta:0}, description};
+}
+function weapon(name, art, weight, value, minST, min, max, range, capacity, ammo, options={}) {
+  const energy = !!options.energy;
+  const kind = !capacity ? 'Melee Weapons' : energy ? 'Energy Weapons' : 'Small Guns';
+  const skill = !capacity ? 'meleeWeapons' : energy ? 'energyWeapons' : 'smallGuns';
+  const spec = {min, max, range, capacity, ammo, skill, ...options};
+  const action = options.burst ? ' Burst '+options.burst+' / '+options.burstRange+' hex / 6 AP.' :
+    !capacity ? ' Throw 8 hex / 6 AP.' : '';
+  return {name, art, weight, value, minST, kind, weapon:spec, verb:capacity?'SHOOT':'THRUST',
+    description:'Dmg '+min+'–'+max+' '+(options.energy||'normal')+'. Rng '+range+' / '+(capacity?5:4)+' AP.'+action+
+      (options.perk?' '+options.perk+'.':'')};
+}
+Object.assign(window.SERVANTS_ITEMS, {
+  spear: weapon('Spear','art/items/Spear.webp',4,80,4,3,10,2,0,[]),
+  smg10: weapon('10mm SMG','art/items/10mm_SMG.webp',5,1000,4,5,12,25,30,['ammo','ammoAP'],{burst:10,burstRange:20}),
+  huntingRifle: weapon('Hunting rifle','art/items/Hunting_Rifle.webp',9,1000,5,8,20,40,10,['fmj223'],{twoHanded:true,perk:'Long Range'}),
+  fmj223: ammunition('.223 FMJ','art/items/223_FMJ.webp',50,2,200,-20,-20,'Hunting rifle and .223 pistol. Target AC −20, DR −20%.'),
+  pistol223: weapon('.223 pistol','art/items/223_Pistol.webp',5,3500,5,20,30,30,5,['fmj223'],{perk:'Penetrate'}),
+  combatShotgun: weapon('Combat shotgun','art/items/Combat_Shotgun.webp',10,2750,5,15,25,22,12,['shells12'],{twoHanded:true,burst:3,burstRange:18,perk:'Accurate'}),
+  shells12: ammunition('12 ga. shells','art/items/12_Gauge.webp',20,1,225,-10,0,'Combat shotgun. Target AC −10.'),
+  plasmaPistol: weapon('Plasma pistol','art/items/Plasma_Pistol.webp',4,2750,4,15,35,20,16,['smallCell'],{energy:'plasma'}),
+  smallCell: ammunition('Small energy cell','art/items/Small_Energy_Cell.webp',40,3,400,0,0,'Type C power for the plasma pistol.'),
+  laserRifle: weapon('Laser rifle','art/items/Laser_Rifle.webp',12,5000,6,25,50,45,12,['fusionCell'],{twoHanded:true,energy:'laser',perk:'Long Range'}),
+  fusionCell: ammunition('Micro fusion cell','art/items/Micro_Fusion_Cell.webp',50,5,1000,0,0,'Type D power for the laser rifle.')
+});

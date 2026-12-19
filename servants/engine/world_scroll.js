@@ -163,7 +163,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
 
   const origFire18 = fire18;
   fire18 = function (forceAim) {
-    if (player && state?.combat?.foe && state.rounds > 0 && state.gunMode !== 2) {
+    if (player && state?.combat?.foe && armed18() && (forceAim || weaponState().gunMode !== 2)) {
       const blocker = window.isLosBlocked(player.x, player.y - 40, state.combat.foe.x, state.combat.foe.y - 30);
       if (blocker) {
         audio.play('denied');

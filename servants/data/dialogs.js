@@ -12,10 +12,17 @@ window.initServantsModule = function initServantsModule() {
 
   // 1. Register new Papers & Access items into `goods` and `weights16` + enhance icon() for custom SVG documents
   Object.assign(goods, ITEMS);
-  for (const [k, v] of Object.entries(ITEMS)) weights16[k] = v.weight ?? 0;
+  for (const [k, v] of Object.entries(ITEMS)) {
+    weights16[k] = v.weight ?? 0;
+    if (v.modifiers) AMMO21[k] = {id:k, ...v.modifiers};
+    if (v.art) document.documentElement.style.setProperty('--item-' + k, 'url("' + v.art + '")');
+  }
 
+  goods.spear.sprite = new Image();
+  goods.spear.sprite.src = goods.spear.art;
   const origIcon = icon;
   icon = function (id) {
+    if (goods[id]?.art) return '<span class="lootArt gearArt" aria-hidden="true" style="--art:var(--item-'+id+')"></span>';
     if (goods[id]?.iconSvg) {
       return '<span class="lootArt paper37" aria-hidden="true">' + goods[id].iconSvg + '</span>';
     }
@@ -24,7 +31,12 @@ window.initServantsModule = function initServantsModule() {
 
   // Inject minimal CSS strictly inside Inventory / Loot item wells for crisp paper icons (ZERO HUD changes)
   const paperStyle = document.createElement('style');
-  paperStyle.textContent = `.lootArt.paper37{display:grid;place-items:center;background:none!important}.lootArt.paper37 svg{width:82%;height:82%;filter:drop-shadow(1px 2px 2px #000b)}`;
+  paperStyle.textContent = `
+  .lootArt.gearArt{display:block;aspect-ratio:1.62;background:var(--art) center/contain no-repeat!important}
+  #deck.hud16 #slot.pistol18 #slotart .lootArt.gearArt{width:100%;height:100%;max-height:100%;aspect-ratio:auto}
+  #deck.hud16 #slot.spear #ammoBar32{display:none}
+  #deck.hud16 #slot.pistol18.newGear #itemname{font-size:1.18cqw}
+  .lootArt.paper37{display:grid;place-items:center;background:none!important}.lootArt.paper37 svg{width:82%;height:82%;filter:drop-shadow(1px 2px 2px #000b)}`;
   document.head.appendChild(paperStyle);
 
   // 2. Helper: point-in-polygon for clean multi-zone hex grids
@@ -339,6 +351,12 @@ window.initServantsModule = function initServantsModule() {
     state.searched = true;
     // Reuse classic Build 28 instant-Take-All loot container UI for Connar's Locker!
     if (!state.cacheBag) state.cacheBag = structuredClone(window.SERVANTS_START_LOADOUT.cacheBag);
+    if (!st().stacksStocked) {
+      for (const [id,n] of Object.entries(window.SERVANTS_STORES.stacks)) {
+        state.cacheBag[id] = (state.cacheBag[id] || 0) + n;
+      }
+      st().stacksStocked = true;
+    }
     loot22('cache', "Connar's Locker", state.cacheBag);
   }
 
@@ -592,10 +610,15 @@ window.initServantsModule = function initServantsModule() {
     if (id === 'hatch') return crossDoor(false);
 
     if (id === 'console') {
+      const arms = ['Search the confiscated weapons locker.', () => {
+        hide();
+        state.annexStock ??= {...window.SERVANTS_STORES.annex};
+        loot22('armory', 'Confiscated weapons', state.annexStock);
+      }];
       if (s.raidLedgerCopied) {
         return show('Acquisition Intake Terminal', 'Raid Ledger Copied',
           'You already extracted the Acquisition Office raid schedules. Bring the Acquisition Raid Ledger to Marta Voss in the Stacks.',
-          [['Disconnect.', hide]]);
+          [arms, ['Disconnect.', hide]]);
       }
       return show('Processing Annex   /   Acquisition Office', 'Acquisition Intake Terminal', '',
         [
@@ -627,7 +650,7 @@ window.initServantsModule = function initServantsModule() {
               update('Lockpick (' + r.val + '%): Cabinet lock jammed.');
             }
           }],
-          ['Disconnect.', hide]
+          arms, ['Disconnect.', hide]
         ],
         '<div class="tube">ACQUISITION OFFICE &nbsp; / &nbsp; RESTRICTED LEDGER<br>' +
         'RECENT ENTRIES: MODOC OUTSKIRTS (+4), KLAMATH TRAIL (+2)<br>' +

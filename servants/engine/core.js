@@ -1140,14 +1140,14 @@ function formatCombatLog16(mine, a, hit, effect, extra = '') {
   const partText = a.part && a.part !== 'body' ? ' in the ' + a.part : '';
   if (mine) {
     const gun = a.kind === 'pistol';
-    const weaponName = gun ? '10mm pistol' : a.mode.name;
+    const weaponName = goods[a.mode.weapon]?.name || a.mode.name;
     if (!hit.hit) {
-      if (hit.fumble === 'jam') return 'Your 10mm pistol jams and dumps the remaining rounds from the magazine!';
-      if (hit.fumble === 'misfire') return 'Your 10mm pistol misfires and you lose the rest of your turn.';
+      if (hit.fumble === 'jam') return 'Your ' + weaponName + ' jams and dumps the remaining rounds from the magazine!';
+      if (hit.fumble === 'misfire') return 'Your ' + weaponName + ' misfires and you lose the rest of your turn.';
       if (hit.fumble === 'self') return 'You critically missed and hurt yourself for ' + hit.selfDamage + ' hit point' + (hit.selfDamage === 1 ? '' : 's') + '.';
       if (hit.fumble === 'turn') return 'You critically missed with ' + weaponName + ' and lost the rest of your turn.';
       if (hit.fumble === 'slip') return 'You critically missed with ' + weaponName + ' and stumbled (-2 AP).';
-      return 'You missed Radscorpion with ' + (gun ? 'the 10mm pistol.' : a.mode.name + '.');
+      return 'You missed Radscorpion with ' + (gun ? 'the ' : '') + weaponName + '.';
     }
     if (!hit.damage) return (gun ? 'You shoot Radscorpion' : 'You hit Radscorpion') + partText + ' for no damage.';
     return (hit.critical ? (gun ? 'You critically shoot Radscorpion' : 'You critically hit Radscorpion') : (gun ? 'You shoot Radscorpion' : 'You hit Radscorpion')) +
@@ -1302,8 +1302,8 @@ function openYardMenu16(id, clientX, clientY) {
   acts.push({ icon: 'look', label: 'Look', fn: () => examineTarget16(id) });
   if (isEnemy) {
     if (state.combat.foe.hp > 0) {
-      acts.push({ icon: 'attack', label: armed18() ? 'Shoot' : 'Attack', fn: () => attackTarget(false) });
-      acts.push({ icon: 'attack', label: armed18() ? 'Aimed Shot' : 'Aimed Attack', fn: () => attackTarget(true) });
+      acts.push({ icon: 'attack', label: armed18() ? mode18().name : 'Attack', fn: () => attackTarget(false) });
+      acts.push({ icon: 'attack', label: firearm18() ? 'Aimed Shot' : 'Aimed Attack', fn: () => attackTarget(true) });
     } else {
       acts.push({ icon: 'use', label: 'Loot', fn: () => go('enemy') });
     }
@@ -1372,7 +1372,7 @@ function updateCursorVisual16(e, hit) {
           previewAP16(m.ap);
           out.textContent = m.ap <= c.ap ? 'RLD' : '×';
         } else {
-          const ok = m.range <= 25 && m.ap <= c.ap && state.rounds > 0;
+          const ok = m.range <= m.maxRange && m.ap <= c.ap && weaponState().rounds >= m.shots;
           previewAP16(m.ap);
           out.textContent = ok ? (m.aimed ? 'AIM ' : '') + aimChance('body') + '%' : '×';
         }
@@ -1803,9 +1803,12 @@ function hasTrait21(id, profile = state?.profile) {
   return !!(state?.traits?.includes(id) || profile?.[id]);
 }
 
+function stackWeight(id, count) {
+  return Math.ceil(count / (goods[id]?.box || 1)) * (weights16[id] ?? goods[id]?.weight ?? 0);
+}
 function totalWeight21(s = state) {
   if (!s?.bag) return 0;
-  return order(s).reduce((n, k) => n + (s.bag[k] || 0) * (weights16[k] ?? goods[k]?.weight ?? 0), 0);
+  return order(s).reduce((n, k) => n + stackWeight(k, s.bag[k] || 0), 0);
 }
 
 function carryWeight21(s = state) {
@@ -1839,7 +1842,11 @@ function syncTraitsToProfile21() {
   const def = protection(state);
   state.ac = def.ac;
   if (state.combat) {
-    if (t.has('fastShot') && state.gunMode === 1) state.gunMode = 0;
+    if (t.has('fastShot')) {
+      for (const mag of [state, ...Object.values(state.weapons || {})]) {
+        if (mag.gunMode === 1 || mag.gunMode === 4) mag.gunMode = 0;
+      }
+    }
     state.combat.modes = [0, 0];
   }
   renderSlot();
@@ -1905,25 +1912,27 @@ function crittersInLineOfFire21() {
 }
 
 function rangedChance21(mode, part, profile, penaltyMap) {
-  const skill = profile.skills?.smallGuns ?? (5 + 4 * (profile.agility ?? 10));
+  const item = goods[mode.weapon], spec = item.weapon;
+  const skill = profile.skills?.[mode.skill] ?? skillVal16(mode.skill);
   const pe = profile.perception ?? 5;
   const st = profile.strength ?? 5;
   const range = Number.isFinite(mode.range) ? mode.range : 6;
   // fallout2-ce combat.cc attackDetermineToHit (lines 4330-4445)
-  const perceptionBonus = 2 * (pe - 2);
+  const perceptionBonus = (spec.perk === 'Long Range' ? 4 : 2) * (pe - 2);
   let distMod = range - perceptionBonus;
   if (distMod < -2 * pe) distMod = -2 * pe;
   distMod *= -4;
-  let toHit = skill + distMod;
-  toHit -= 10 * crittersInLineOfFire21();
-  if (hasTrait21('oneHander', profile)) toHit += 20;
-  if (3 > st) toHit -= 20 * (3 - st);
+  let toHit = skill + (mode.thrust ? 0 : distMod);
+  if (!mode.thrust) toHit -= 10 * crittersInLineOfFire21();
+  if (spec.perk === 'Accurate') toHit += 20;
+  if (hasTrait21('oneHander', profile)) toHit += spec.twoHanded ? -40 : 20;
+  toHit -= 20 * Math.max(0,item.minST - st);
   if (state?.crippled === 'arm') toHit -= 20;
-  const ammoInfo = AMMO21[state?.ammoType || 'ammo'] || AMMO21.ammo;
+  const ammoInfo = AMMO21[mode.ammoType] || {acMod:0};
   const foeAC = Math.max(0, 8 + ammoInfo.acMod);
   toHit -= foeAC;
   // Full location penalty for ranged weapons in Fallout 2!
-  toHit -= (penaltyMap[part] || 0);
+  toHit -= (penaltyMap[part] || 0) * (mode.thrust ? 0.5 : 1);
   // Multi-hex critter size bonus (+15)
   toHit += 15;
   return Math.max(0, Math.min(95, Math.floor(toHit)));
@@ -1931,13 +1940,13 @@ function rangedChance21(mode, part, profile, penaltyMap) {
 
 function applyAmmoAndTraitsDamage21(mode, rawDamage, baseDT, bypass, profile) {
   let raw = rawDamage;
-  if (mode.id !== 'pistol' && hasTrait21('heavyHanded', profile)) raw += 4;
+  if (mode.id !== 'pistol' && !mode.throwing && hasTrait21('heavyHanded', profile)) raw += 4;
   const baseDR = 20; // Classic Fallout 2 Adult Radscorpion Normal DR (20%)
   const finesseDR = hasTrait21('finesse', profile) ? 30 : 0;
   if (mode.id === 'pistol') {
-    const ammo = AMMO21[state?.ammoType || 'ammo'] || AMMO21.ammo;
+    const ammo = AMMO21[mode.ammoType || 'ammo'];
     raw = Math.max(1, Math.round(raw * ammo.dmgMult));
-    const effDT = bypass ? Math.floor(baseDT / 5) : Math.max(0, baseDT + ammo.dtDelta);
+    const effDT = bypass || mode.penetrating ? Math.floor(baseDT / 5) : Math.max(0, baseDT + ammo.dtDelta);
     const rawDR = Math.max(0, Math.min(90, baseDR + ammo.drMod + finesseDR));
     const effDR = bypass ? Math.min(20, rawDR) : rawDR;
     const afterDT = Math.max(0, raw - effDT);
@@ -2132,7 +2141,7 @@ function merchantBuyPrice21(itemId, merchantBarter) {
 }
 
 function playerSellPrice21(itemId) {
-  return Math.max(1, goods[itemId]?.value ?? ITEM_VALUES21[itemId] ?? 10);
+  return Math.max(1, Math.round(goods[itemId]?.value ?? ITEM_VALUES21[itemId] ?? 10));
 }
 
 function openBarter21(merchantId = 'keeper', backFn = hide) {
@@ -2313,7 +2322,7 @@ function pickupDrop21(index) {
       const tempCell = cell;
       player.dir = Math.sign(dr.x - player.x) || 1;
       player.row = Math.sign(dr.y - player.y) || 0;
-      const armed = armed18();
+      const armed = firearm18();
       motion20 = {
         id: 'drop21', owner: state, commit: collect, contact: false, clock: 0,
         dx: 0, dy: 0, step: 0, frames: 9, first: 400, at: 4, lead: armed ? .48 : 0, pose: armed ? 305 : 400
@@ -2559,11 +2568,11 @@ function toggleHelp21(force) {
           </dl>
         </div>
         <div>
-          <h3>Combat &amp; 10mm Pistol</h3>
+          <h3>Combat &amp; Weapons</h3>
           <dl>
             <dt>A / Click Foe</dt><dd>Start combat / Attack</dd>
-            <dt>N / D / Right-Click</dt><dd>Cycle Shoot / Aim / Reload / Melee</dd>
-            <dt>R</dt><dd>Reload 10mm pistol (2 AP)</dd>
+            <dt>N / D / Right-Click</dt><dd>Cycle attacks, burst, aim or reload</dd>
+            <dt>R</dt><dd>Reload active firearm (2 AP)</dd>
             <dt>B / Q</dt><dd>Swap Item 1 ↔ Item 2 (free)</dd>
             <dt>1–8</dt><dd>Pick body part in Aimed Shot</dd>
             <dt>Space / Enter</dt><dd>End Turn (+AC guard) / End Combat</dd>
@@ -3741,7 +3750,8 @@ async function expandAudioInputs22(fileList) {
       bar.innerHTML = '<i></i>'.repeat(12);
       slot.append(bar);
     }
-    const rounds = armed18() ? Math.max(0, Math.min(12, state?.rounds ?? 0)) : 0;
+    const capacity = goods[id]?.weapon?.capacity;
+    const rounds = capacity ? Math.ceil(12 * weaponState(id).rounds / capacity) : 0;
     bar.classList.toggle('low', rounds > 0 && rounds <= 4);
     bar.classList.toggle('crit', rounds > 0 && rounds <= 2);
     const pips = bar.children;

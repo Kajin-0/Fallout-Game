@@ -1,0 +1,135 @@
+'use strict';
+// NODE_PATH=<playwright modules> CHROME_BIN=<chromium> node servants/tools/qa_items.cjs [single-file html]
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const browser = require('../../build22/browser.cjs');
+const file = process.argv[2] || path.resolve(__dirname, '../index.html');
+browser(file, '.', async ({ p, ev, drag, key }) => {
+  const take = async () => {
+    await p.locator('.loot22 .take').click();
+    await p.waitForFunction(() => !modal.open);
+  };
+  await ev(() => {
+    restart();
+    if (state.hands.some(Boolean) || state.bag.spear) throw Error('Loadout changed');
+    state.bag.connarKey = 1;
+    inspectCache();
+  });
+  await take();
+  await ev(() => {
+    inspectCache();
+    if (Object.values(state.cacheBag).some(Boolean)) throw Error('Restocked Stacks');
+    leave();
+    state.story.annexAccess = true;
+    crossDoor(true);
+    houseAction('console');
+  });
+  const arms = p.getByRole('button', {name:/Search the confiscated/});
+  await arms.click();
+  await take();
+  await ev(() => { state.story.raidLedgerCopied=true; houseAction('console'); });
+  await arms.click();
+  assert.ok(await ev(() => !Object.values(state.annexStock).some(Boolean)));
+  await p.locator('.loot22 .done').click();
+  await ev(() => { crossDoor(false); });
+  await key('i');
+  await p.waitForFunction(() => modal.open && modal.classList.contains('inventory'));
+  const art = await ev(async () => {
+    const entries = [...document.querySelectorAll('.inv-pack .gearArt')];
+    return Promise.all(entries.map(async el => {
+      const img = new Image();
+      img.src = getComputedStyle(el).backgroundImage.slice(5,-2);
+      await img.decode();
+      if (!el.offsetWidth || !el.offsetHeight) throw Error('Invisible '+el.parentElement.dataset.loot);
+      return el.parentElement.dataset.loot;
+    }));
+  });
+  assert.equal(new Set(art).size, 11);
+  console.log('PASS both lockers, Take All, no restock, all 11 inventory images decoded');
+  await drag('.inv-pack [data-loot="smg10"]','[data-hand="0"]');
+  await drag('.inv-pack [data-loot="ammoAP"]','[data-hand="0"]');
+  assert.deepEqual(await ev(() => [handAction(state),weaponState().rounds,weaponState().ammoType,state.bag.ammo]),['smg10',24,'ammoAP',42]);
+  await key('i');
+  await p.waitForFunction(() => !modal.open && !gate18);
+  await key('d'); await key('d');
+  assert.equal(await ev(() => mode18().shots),10);
+  console.log('PASS drag equip, switch to AP, return JHP, cycle to Burst');
+  const results=await ev(() => {
+    const check=(x,m)=>{if(!x)throw Error(m)};
+    const report=[];
+    equip(state,'pistol223',1);
+    check(!load18('shells12','pistol223'),'cross caliber');
+    check(unload18('pistol223') && state.bag.fmj223===55,'unload');
+    check(load18(null,'pistol223') && state.bag.fmj223===50,'reload');
+    check(weaponState('smg10').rounds===24 && state.rounds===8,'shared clips');
+    check(saveSlot21(9),'save');
+    weaponState('smg10').rounds=1;
+    check(loadSlot21(9)&&weaponState('smg10').rounds===24&&mode18().shots===10,'save/load');
+    check(state.annexStock.laserRifle===0&&state.story.stacksStocked,'store persistence');
+    const foe=state.combat.foe;
+    const putAt=n=>{
+      const cell=cells.find(t=>findPath(player.cell,t).length===n && !isLosBlocked(player.x,player.y-40,t.x,t.y-30));
+      check(cell,'no test cell');
+      Object.assign(foe,{cell,x:cell.x,y:cell.y,hp:2000});
+    };
+    putAt(2);
+    check(startCombat(),'combat');
+    const c=state.combat;
+    for(const [id,selector,ap,shots,rng] of [
+      ['smg10',3,6,10,20],['combatShotgun',3,6,3,18],['combatShotgun',0,5,1,22],
+      ['huntingRifle',0,5,1,40],['pistol223',0,5,1,30],['plasmaPistol',0,5,1,20],
+      ['laserRifle',0,5,1,45],['pistol',0,5,1,25],['spear',0,4,0,2],['spear',3,6,0,8]
+    ]){
+      c.ap=10;c.action=null;
+      check(equip(state,id,0),'equip '+id);
+      const mag=weaponState();
+      mag.gunMode=selector;
+      const before=mag.rounds;
+      renderSlot();
+      const m=mode18();
+      check(m.ap===ap&&m.maxRange===rng&&m.shots===shots,'stats '+id);
+      check(aimChance('body')>0,'hit chance '+id);
+      const hit=weaponStrike(m,'body',state.profile,()=>.05);
+      check(hit.hit && hit.damage>0 && (!m.burst||hit.hits===shots),'damage '+id);
+      attackTarget();
+      const a=c.action;
+      check(a && c.ap===10-ap,'AP '+id);
+      a.t=a.wind;
+      const random=Math.random;
+      try{ Math.random=()=>.05; makeImpact(a); renderScene16(0); }
+      finally{ Math.random=random; }
+      check(mag.rounds===before-shots,'consumption '+id);
+      report.push(id+' '+m.name);
+    }
+    check(!state.hands[0]&&!state.bag.spear&&state.drops.some(d=>d.id==='spear'),'spear not recoverable');
+    c.action=null;c.ap=10;
+    equip(state,'smg10',0);
+    const smg=weaponState();
+    smg.rounds=3;
+    check(mode18().shots===3,'partial burst');
+    const reserve=state.bag.ammo;
+    reload18();
+    check(c.ap===8&&smg.rounds===30&&state.bag.ammo===reserve-30&&state.bag.ammoAP===3,'2 AP reload');
+    c.action=null;
+    restoreDuel();
+    check(!state.drops.length&&state.bag.spear===1&&weaponState('smg10').rounds===24,'retry');
+    return report;
+  });
+  await ev(() => {
+    equip(state,'spear',0);
+    weaponState().gunMode=3;
+    renderSlot();
+    attackTarget();
+  });
+  await p.waitForFunction(() => !state.combat.action && !state.bag.spear);
+  await ev(() => {
+    state.combat.foe.hp=0;
+    endCombat();
+    const d=state.drops[0],cell=cells[d.cellIdx];
+    Object.assign(player,{cell,x:cell.x,y:cell.y});
+    pickupDrop21(0);
+  });
+  await p.waitForFunction(() => !motion20 && state.bag.spear===1 && !state.drops.length);
+  console.log('PASS timed spear throw and post-combat recovery');
+  console.log('PASS save, reload, retry, throw drop and '+results.join(', '));
+}).catch(e=>{ console.error(e.stack.slice(0,1000)); process.exitCode=1; });
