@@ -19,12 +19,12 @@ def boards():
   board.save(F/(s+'-inspection.jpg'),quality=96)
 def native():
  cases=list(range(114,121))+list(range(132,139))+list(range(150,157))+list(range(166,180))+list(range(193,200))+list(range(380,387))
- src=ff.read_frames(str(F/'game.mp4'));size=next(src)['size'];w,h=420,362
+ src=ff.read_frames(str(F/'game.mp4'));size=next(src)['size'];w,h=616,562
  board=Image.new('RGB',(7*w,7*h),'#1b1a17')
  for i,p in enumerate(src):
   if i not in cases:continue
   im=Image.frombytes('RGB',size,p)
-  a=im.crop((525,289,735,456)).resize((420,334),Image.Resampling.LANCZOS)
+  a=im.crop((461,258,769,524)).resize((616,532),Image.Resampling.LANCZOS)
   n=cases.index(i);x=n%7*w;y=n//7*h
   board.paste(a,(x,y));text(ImageDraw.Draw(board),(x+10,y+h-24),f'game   n{i}    /    2×',16)
  board.save(F/'game-detail.jpg',quality=96)
