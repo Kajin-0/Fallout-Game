@@ -2437,7 +2437,7 @@ function workShift(dt){
 }
 const npc={x:1036,y:540};
 let lastWidth=0,lastHeight=0;
-let now=0,sceneScale=1,offsetX=0,offsetY=0,armorSize=214,pan=0,gridOn=false,hintTimer,tracked='',pointer,swipe,ready=false,player,plan,route,particles,previous=0;
+let now=0,sceneScale=1,offsetX=0,offsetY=0,armorSize=148,pan=0,gridOn=false,hintTimer,tracked='',pointer,swipe,ready=false,player,plan,route,particles,previous=0;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const limit=(x,low,high)=>Math.max(low,Math.min(high,x));
 // Authentic Fallout 2 trimetric projection (yaw 30 deg, pitch 25.66 deg, sin(phi) = sqrt(3)/4 = 0.433):
@@ -2783,9 +2783,10 @@ function advance(dt){
 }
 const hexRed='#ff2118',hexEdge='#230605';
 function drawHex(p,style='active'){
+  const hs=Math.min(1,armorSize/148);
   ctx.save();
   ctx.beginPath();
-  for(let i=0;i<6;i++){const a=Math.PI*(.5+i/3);ctx.lineTo(p.x+HEX_RX*Math.cos(a),p.y+HEX_RY*Math.sin(a))}
+  for(let i=0;i<6;i++){const a=Math.PI*(.5+i/3);ctx.lineTo(p.x+HEX_RX*hs*Math.cos(a),p.y+HEX_RY*hs*Math.sin(a))}
   ctx.closePath();ctx.lineJoin='round';
   if(style==='grid'){
     ctx.lineWidth=1.8;ctx.strokeStyle='#ffffff42';ctx.stroke();
@@ -4398,7 +4399,7 @@ function styleView(back,d){
     playback.hidden=!clips[id][1];playback.textContent='Pause';
     display.setAttribute('aria-label','Armor preview · '+clips[id][0]);
   });
-  buttons('#scale',[[96,'Small'],[148,'Standard'],[214,'Large']],armorSize,setSize);
+  buttons('#scale',[[96,'Small'],[148,'Standard'],[214,'Large']],armorSize,v=>{window._userScaleOverride=v;setSize(v)});
 }
 
 

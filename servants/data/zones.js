@@ -9,6 +9,7 @@ window.SERVANTS_ZONES = {
     plate: 'art/vc_processing_gate.webp',
     width: 1672,
     height: 941,
+    actorSize: 148,
     gridYStart: 320,
     start: [740, 625],
     portraitStart: [780, 600],
@@ -104,6 +105,7 @@ window.SERVANTS_ZONES = {
     plate: 'art/vc_processing_annex.webp',
     width: 1672,
     height: 941,
+    actorSize: 152,
     gridYStart: 270,
     start: [675, 455],
     walkPoly: [
@@ -145,6 +147,7 @@ window.SERVANTS_ZONES = {
     plate: 'art/vc_outer_courtyard.webp',
     width: 2600,
     height: 1480,
+    actorSize: 148,
     gridYStart: 50,
     start: [1480, 840],
     walkPoly: [
@@ -175,13 +178,14 @@ window.SERVANTS_ZONES = {
       { x1: 20, y1: 1390, x2: 1685, y2: 1025, name: 'Courtyard Security Fence' },
       { x1: 1900, y1: 968, x2: 2580, y2: 775, name: 'Courtyard Security Fence' }
     ],
-    // Authentic Fallout 2 trimetric enclosed building shells (dissolve smoothly when walking through doorway!)
+    // Photorealistic Fallout 2 roof overlays (dissolve smoothly when walking through doorway!)
     buildings: [
       {
         id: 'barracks',
         name: 'Servant Barracks',
         style: 'stacks',
-        roofLabel: 'STACKS BARRACKS',
+        roofImg: 'art/roof_barracks.webp',
+        roofRect: [32, 175, 914, 729],
         doorSpan: [0.66, 0.85],
         roofPoly: [[52, 310], [535, 195], [872, 460], [380, 585]],
         interiorPoly: [[52, 420], [535, 305], [872, 570], [380, 695]]
@@ -190,7 +194,8 @@ window.SERVANTS_ZONES = {
         id: 'fieldPost',
         name: 'Acquisition Field Post',
         style: 'vault',
-        roofLabel: 'VC ACQUISITION POST',
+        roofImg: 'art/roof_fieldpost.webp',
+        roofRect: [1285, 72, 2212, 612],
         doorSpan: [0.21, 0.40],
         roofPoly: [[1305, 237], [1875, 92], [2170, 317], [1585, 470]],
         interiorPoly: [[1305, 345], [1875, 200], [2170, 425], [1585, 578]]
@@ -282,6 +287,7 @@ window.SERVANTS_ZONES = {
     plate: 'art/vc_stacks_tenements.webp',
     width: 1672,
     height: 941,
+    actorSize: 148,
     gridYStart: 255,
     start: [1320, 680],
     walkPoly: [
@@ -297,31 +303,41 @@ window.SERVANTS_ZONES = {
     ],
     zoneActors: [
       {
-        id: 'martaStacks',
-        name: 'Marta Voss (The Ledger)',
+        id: 'tessaStacks',
+        name: 'Tessa (Ledger Scribe)',
         skin: 'Skirt',
         x: 525, y: 425, dir: 2, scale: 0.88,
-        label: 'Talk to Marta Voss by the cookfire table',
-        examine: 'Marta Voss spreads folded servant petitions beside the glowing cookfire barrel. She is uninjured.',
+        label: 'Talk to Tessa by the cookfire table',
+        examine: 'One of Marta Voss’s scribes, copying servant petition sheets by lantern light beside the cookfire. She is uninjured.',
         anchor: [480, 470]
       },
       {
-        id: 'pellStacks',
-        name: 'Old Pell (The Gate)',
+        id: 'ricoStacks',
+        name: 'Rico (Gate Lookout)',
         skin: 'Vest',
         x: 1185, y: 565, dir: 3, scale: 0.90,
-        label: 'Talk to Old Pell beside the cellar hatch',
-        examine: 'Old Pell leans casually near the rain barrel, keeping quiet watch over the hidden cellar trapdoor. He is uninjured.',
+        label: 'Talk to Rico beside the cellar hatch',
+        examine: 'One of Old Pell’s young tunnel lookouts leaning casually near the rain barrel over the hidden cellar trapdoor. He is uninjured.',
         anchor: [1120, 605]
       },
       {
-        id: 'kessStacks',
-        name: 'Kess (The Bell)',
+        id: 'vexStacks',
+        name: 'Vex (Bell Runner)',
         skin: 'Jacket',
         x: 365, y: 555, dir: 1, scale: 0.91,
-        label: 'Talk to Kess near the salvage shack',
-        examine: 'Kess checks the straps on a heavy crowbar outside the corrugated tool shed. She is uninjured.',
+        label: 'Talk to Vex near the salvage shack',
+        examine: 'One of Kess’s loyal Bell runners checking a crate of salvaged conduit fuses outside the tool shed. He is uninjured.',
         anchor: [440, 585]
+      },
+      {
+        id: 'joraStacks',
+        name: 'Jora (Modoc Farmhand)',
+        skin: 'Skirt',
+        showWhen: () => !!state?.story?.joraFreed,
+        x: 780, y: 485, dir: 3, scale: 0.86,
+        label: 'Talk to Jora warming by the cookfire',
+        examine: 'Jora from Modoc, breathing free air beside the Stacks cookfire after escaping the Corrections Center. She is uninjured.',
+        anchor: [835, 520]
       }
     ],
     zoneProps: {
@@ -367,6 +383,7 @@ window.SERVANTS_ZONES = {
     plate: 'art/vc_maintenance_tunnels.webp',
     width: 1672,
     height: 941,
+    actorSize: 148,
     gridYStart: 240,
     start: [640, 490],
     walkPoly: [
@@ -427,6 +444,7 @@ window.SERVANTS_ZONES = {
     plate: 'art/vc_downtown.webp',
     width: 2600,
     height: 1480,
+    actorSize: 138,
     gridYStart: 50,
     start: [420, 1190],
     walkPoly: [
@@ -456,7 +474,8 @@ window.SERVANTS_ZONES = {
         id: 'corrections',
         name: 'Vault City Corrections Center',
         style: 'vault',
-        roofLabel: 'CORRECTIONS CENTER',
+        roofImg: 'art/roof_corrections.webp',
+        roofRect: [550, 76, 1707, 679],
         doorSpan: [0.21, 0.35],
         roofPoly: [[570, 191], [925, 96], [1145, 256], [1405, 191], [1665, 381], [1030, 541]],
         interiorPoly: [[570, 295], [925, 200], [1145, 360], [1405, 295], [1665, 485], [1030, 645]]
@@ -487,6 +506,7 @@ window.SERVANTS_ZONES = {
         name: 'Jora (Detained Modoc Servant)',
         skin: 'Skirt',
         buildingId: 'corrections',
+        hiddenWhen: () => !!state?.story?.joraFreed,
         x: 1365, y: 455, dir: 3, scale: 0.87,
         label: 'Talk to Jora inside the detention wing',
         examine: 'A bruised Modoc farmhand held behind a humming yellow Vault City energy barrier — the missing woman from the Stacks Notice Board. She is uninjured.',
@@ -546,6 +566,7 @@ window.SERVANTS_ZONES = {
     plate: 'art/vc_council_plaza.webp',
     width: 1672,
     height: 941,
+    actorSize: 114,
     gridYStart: 250,
     start: [760, 760],
     walkPoly: [

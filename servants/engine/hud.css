@@ -52,11 +52,11 @@ h2{font:normal clamp(28px,4vw,41px)/1.08 Panel;text-transform:uppercase;letter-s
 .choices button,.sizes button,.valves button{background:#21241f;border:1px solid #151711;border-radius:4px;box-shadow:inset 0 1px #ffffff10,0 1px #ffffff36;display:flex;text-align:left;align-items:baseline;gap:12px;padding:10px 14px;line-height:1.4;font-size:16px}
 .valves button:hover,.sizes button:hover{background:#35352a;border-color:#968155;color:#ffe192}
 .choices button:focus:not(:focus-visible){outline:0}
-.choices button{color:var(--green);background:#0e1d0e;text-shadow:var(--phosphor);font:inherit;box-shadow:inset 0 1px 3px #020802,0 1px #ffffff30}
-.choices button.gold{background:#1a3316;color:var(--green-hi);border-color:#6ba64b}
-.choices button:hover,.choices button:focus-visible{background:#214019;border-color:var(--green-hi);color:#e2ffbd;filter:none}
-.number{color:var(--green-low);font:inherit}
-.gold .number,.choices button:hover .number{color:var(--green-hi)}
+.choices button{color:#7af261;background:#0a170a;border:1.5px solid #2b4a24;text-shadow:var(--phosphor);font:inherit;box-shadow:inset 0 1px 4px #020802,0 1px #ffffff24}
+.choices button.gold{background:#0a170a;color:#7af261;border-color:#2b4a24}
+.choices button:hover,.choices button:focus-visible{background:#163314;border-color:#8cff6a;color:#e5ffaa;filter:none}
+.number{color:#4eb842;font:inherit}
+.gold .number,.choices button:hover .number,.choices button:focus-visible .number{color:#c9ff8a}
 .valves button[aria-pressed=true],.sizes button[aria-pressed=true]{color:#211e15;background:linear-gradient(#ffce78,#dda649);text-shadow:0 1px #fff3;box-shadow:inset 0 2px #ffdf9f,inset 0 -2px #87581a,0 1px 2px #1115}
 .tube,.radio,.suits{border-radius:6px;background:#101d14;color:var(--green);padding:16px;position:relative;border:2px solid #161711;box-shadow:0 1px #ffffff40,inset 0 2px 9px #020a03;font-family:var(--terminal);text-shadow:var(--phosphor)}
 .keys,.outcome,.body p.sub{color:var(--green);margin-top:14px;text-shadow:var(--phosphor)}
@@ -155,8 +155,9 @@ background:linear-gradient(150deg,#31250d24,#1f150d96),var(--skin) 33% 100%/auto
 #ac{color:#f6e3a8}
 .pilot{background:linear-gradient(#1e1a104a,#0b09065c),var(--skin) 80% 50%/auto 300%}
 /* Worn plates on the conversation and inventory windows. */
-dialog.metal{background:linear-gradient(135deg,#221e19a8,#120f0caa),var(--skin) 0 0/auto 300%;box-shadow:inset 0 0 0 2px #978269,inset 0 0 0 6px #1b1813aa,inset 0 0 26px #000c,0 10px 46px #000b}
-dialog.metal .choices button.gold{background:linear-gradient(145deg,#ffdc96ba,#d8982f8c),var(--skin) 28% 100%/auto 300%;color:#180e04}
+dialog.metal{background:linear-gradient(135deg,#24201af0,#14110df2),var(--skin) 0 0/auto 300%;box-shadow:inset 0 0 0 2px #978269,inset 0 0 0 6px #1b1813cc,inset 0 0 26px #000c,0 10px 46px #000b}
+dialog.metal .choices button,dialog.metal .choices button.gold{background:#0a170a;color:#7af261;border:1.5px solid #2b4a24;text-shadow:var(--phosphor)}
+dialog.metal .choices button:hover,dialog.metal .choices button:focus-visible{background:#173415;color:#e6ffad;border-color:#8cff6a}
 .inventory{width:min(695px,95vw)}
 .bag{display:grid;grid-template-columns:1.1fr 1fr;gap:18px}
 .lootList{display:flex;flex-direction:column;gap:5px;max-height:46dvh;overflow:auto;scrollbar-width:thin}
@@ -1433,7 +1434,7 @@ dialog.pip21{max-width:min(94vw,760px);width:min(94vw,760px)}
 .pip21-tabs{display:flex;flex-direction:column;gap:4px}
 .pip21-tabs button{
   display:flex;align-items:center;justify-content:space-between;
-  padding:7px 9px;background:linear-gradient(180deg,#2c2a21,#191812);
+  padding:7px 9px;background-color:#1e1c16;background-image:linear-gradient(180deg,#2c2a21,#191812);
   border:1.5px solid #5c513b;border-radius:3px;color:#d8c896;
   font:normal 14px/1.1 Panel,sans-serif;letter-spacing:.07em;text-transform:uppercase;
   cursor:pointer;text-align:left
