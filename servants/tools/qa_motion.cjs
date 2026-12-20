@@ -82,9 +82,9 @@ fs.mkdirSync(out,{recursive:true});
    const originalDraw=ctx.drawImage.bind(ctx);
    let flightDraws=0,groundDraws=0;
    ctx.drawImage=(image,...params)=>{
-    if(image.naturalWidth===2304&&image.naturalHeight===2418&&sameImage(image,humanSheets.length-2)){
+    if(image.naturalWidth===2640&&image.naturalHeight===3536&&sameImage(image,humanSheets.length-2)){
      const [x,y,w,h]=params;
-     check(params.every(Number.isFinite)&&x>=0&&y>=0&&x+w<=2304&&y+h<=2418,'floor crop');
+     check(params.every(Number.isFinite)&&x>=0&&y>=0&&x+w<=2640&&y+h<=3536,'floor crop');
      groundDraws++;
     }
     if(image.naturalWidth===1800&&image.naturalHeight===270&&sameImage(image,humanSheets.length-1)){

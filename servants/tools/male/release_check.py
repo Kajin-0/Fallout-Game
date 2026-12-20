@@ -18,11 +18,11 @@ def bundle(path,files):
  return dict(name=path.name,bytes=len(data),sha256=expected,pages=len(files))
 def compare():
  data=list(csv.DictReader(open(F/'frames.csv')))
- assert len(data)==473 and data==list(csv.DictReader(open(Path(os.environ['R4'])/'proof/frames.csv')))
+ assert len(data)==473 and data==list(csv.DictReader(open(Path(os.environ['R5'])/'proof/frames.csv')))
  info={}
  for target in [5,49,126,149,150,248,315,368]:
   row=data[target];take=row['clip'];key=int(row['key']);info[target]=dict(row)
-  for label,path in [('R1',Path(os.environ['B'])/'work'),('R4',O/'prev'),('R5',O)]:
+  for label,path in [('R1',Path(os.environ['B'])/'work'),('R5',O/'prev'),('R6',O)]:
    m=np.load(path/'Vault-keys.npz')[take][key].astype(float)
    p=m[:,:3,3];zero=np.load(O/'Vault.npz')['zero']
    d=m[:,:3,:3]@zero[:,:3,:3].transpose(0,2,1)
@@ -54,7 +54,12 @@ def main():
   assert len(run['results'])==35 and not run['errors']
   build=Path('index.html') if ed=='modular' else R/'builds'/(name+('_Private' if ed=='private' else '')+'.html')
   assert run['file']==build.name
-  for artifact in ('combat.json','progression.json','act.log','items.log','motion.log'):
+  rifle=json.load(open(p/'rifle.json'))
+  assert rifle['file']==build.name and not rifle['errors'] and len(rifle['cases'])==12
+  assert {(r['id'],r['reduced'],r['battle']) for r in rifle['cases']}=={(i,a,b) for i in ['huntingRifle','laserRifle','combatShotgun'] for a in (True,False) for b in (True,False)}
+  for r in rifle['cases']:
+   assert r['idle']==['huntingRifle/Idle:'+str(i) for i in ([0] if r['reduced'] else [*range(15),0])]
+  for artifact in ('rifle.json','combat.json','progression.json','act.log','items.log','motion.log'):
    assert (p/artifact).stat().st_mtime>=build.stat().st_mtime,(ed,artifact)
   for fps in (15,30,60):
    group=[r for r in run['results'] if r['fps']==fps and not r.get('reduced')]
@@ -73,12 +78,16 @@ def main():
   old,new=[np.load(path/(skin+'-keys.npz')) for path in (O/'prev',O)]
   unchanged=0
   for key in old:
-   if key in ('smg100','smg101','smg102') or key.startswith(('body/Forward','body/Back','body/Prone','body/Supine','body/Pool','body/Rise','body/Chest','body/Chunk','smg10/Fire','smg10/Raise')):continue
+   if key.startswith(('body/Forward','body/Back','body/Prone','body/Supine','body/Pool','body/Rise','body/Chest','body/Chunk','huntingRifle/Idle')):continue
    assert np.array_equal(old[key],new[key]),(skin,key)
    if '/' in key:unchanged+=len(new[key])
   out.setdefault('lockedPoses',{})[skin]=unchanged
   assert np.array_equal(new['body/Back'][-1],new['body/Supine'][0])
   assert np.array_equal(new['body/Forward'][-1],new['body/Prone'][0])
+  for u,v in [('Pool','Prone'),('Prone','RiseChest'),('Supine','RiseBack')]:
+   assert np.array_equal(new['body/'+u][0],new['body/'+v][0])
+  assert np.array_equal(new['huntingRifle/Idle'][0],new['huntingRifle/Idle'][-1])
+  assert np.array_equal(old['huntingRifle/Idle'][0],new['huntingRifle/Idle'][0])
   d=check[skin]
   assert d['joinMm']<.1 and max(d['climbDriftMm'].values())<1
   assert d['decoded']==3432 and d['alphaEdges']==0 and d['shadowEdges']==0
@@ -103,7 +112,7 @@ def main():
   assert len(json.load(open(F/'transitions.json'))['rows'][skin])==48
   assert ('Reopened '+skin+' 96 actions 572 samples') in (F/'reopen.txt').read_text()
   assert (R/'actors'/(skin+'.blend')).is_file()
-  a=anatomy[skin]['R5All']['summary']
+  a=anatomy[skin]['R6All']['summary']
   for key in ('kneeSide','ankle','wristExcess','kneeFlex','elbowFlex','localStep'):assert a[key]['above']==0,(skin,key,a[key])
  assert len(json.load(open(F/'silhouettes.json'))['rows'])==771
  assert len(list(csv.DictReader(open(F/'distances.csv'))))==564
@@ -113,8 +122,8 @@ def main():
  assert len(list(F.glob('n*-six.jpg')))==44
  assert min(r['minPixels'] for s in json.load(open(F/'contact-summary.json')).values() for r in s['exposure'].values())>0
  assert len(json.load(open(F/'game.json')))==321
- assert json.load(open(F/'comparison.json'))['shipped']['R5']['all']['n']==564
- assert len(json.load(open(F/'player.json')))==2
+ assert json.load(open(F/'comparison.json'))['shipped']['R6']['all']['n']==564
+ assert len(json.load(open(F/'player.json')))==4
  assert (F/'game-detail.jpg').is_file()
  assert all((F/(skin+'-inspection.jpg')).is_file() for skin in skins)
  assert len(json.load(open(F/'terminal.json'))['rows'])==41
@@ -134,7 +143,21 @@ def main():
  variants=json.load(open(F/'variants.json'))
  assert set(variants)==set(skins)
  assert all(len(rows)==6 and max(r['mmMax'] for r in rows)<.05 for rows in variants.values())
- for film,n in [('game-indexed',321),('game',321),('compare',473),('quarter',473),('motion',473)]:
+ assert len(json.load(open(F/'idle.json'))['rows'])==90
+ assert len(list(csv.DictReader(open(F/'trigger.csv'))))==15
+ assert all(s['full']['n']==564 for s in json.load(open(F/'rigid-trigger.json')).values())
+ assert len(json.load(open(F/'standard/rifle-game.json')))==190
+ assert len(json.load(open(F/'deposits.json'))['rows'])==72
+ assert all((F/('idle-'+d+'.jpg')).is_file() for d in ('NE','E','SE','SW','W','NW'))
+ for name in ['floor-detail.jpg','landings-close.jpg','stain-edges.png','support-mm.csv','leg-angles.csv','by-heading.csv','idle-marks.csv']:
+  assert (F/name).stat().st_size>0
+ assert len(list(csv.DictReader(open(F/'support-mm.csv'))))==7*47
+ for key,n in [('distances',564),('dense',1002)]:assert json.load(open(F/'frozen.json'))[key]['identicalR5']==n
+ import tarfile
+ with tarfile.open(F/'poses.tar.gz') as archive:
+  assert len(archive.getnames())==35
+  for f in archive.getmembers():assert archive.extractfile(f).read()==(O/f.name).read_bytes() and not f.uname and not f.gname
+ for film,n in [('idle-six',24),('standard/rifle-game',190),('game-indexed',321),('game',321),('compare',473),('quarter',473),('motion',473)]:
   length,seconds=ff.count_frames_and_secs(str(F/(film+'.mp4')))
   assert length==n
   out['movies'][film]=[length,seconds]

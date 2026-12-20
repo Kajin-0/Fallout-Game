@@ -27,38 +27,104 @@ def isolate(k,i,d):
  elif k=='Chunk_Death':anchor=[41,174]
  else:anchor=[[178,110],[163,137],[168,111],[177,109],[177,140],[171,115]][d]
  return m,filled,A(anchor,float)
-W,H=384,186
+W,H=440,272
 axis=A([W//2,H//2])
 def map_to_floor(mask,k,src,d,origin):
  yy,xx=np.indices((H,W))
  transform=project[src,:,:2]@np.linalg.inv(project[d,:,:2])
  uv=np.stack((xx-axis[0],yy-axis[1]),-1)@transform.T*(scale[k]/127.5)+origin
  return nd.map_coordinates(mask.astype(float),uv[:,:,::-1].transpose(2,0,1),order=1)> .45
+def registered(k,mask):
+ # R5 used an independent origin for stains. Restore the frozen body
+ # origin once per strip, in the projected 127.5 px/m floor grid.
+ delta={'Chest_Burst':(4,-38),'Chunk_Death':(-6,-32)}.get(k,(0,0))
+ return np.roll(mask,delta[::-1],axis=(0,1))
+def actor(k,i,d):
+ r=table[mapping[k]][i][d]
+ plate=Image.new('RGBA',(W,H))
+ plate.alpha_composite(tile(r),tuple(axis-r[5:7]))
+ return A(plate)[:,:,3]>104
+def deposit(k,src):
+ # Work entirely on one ground plane. Enforce monotone deposition.
+ # Early splatter, later lobes and the narrow forearm gaps need
+ # independent boundaries. Additional area goes under the actor first.
+ keys=layout[k]
+ prior=np.zeros((H,W),bool)
+ final,_,p0=isolate(k,keys[-1],src)
+ footprint=registered(k,map_to_floor(final,k,src,src,p0))
+ permanent=actor(k,keys[-1],src)
+
+ for i in keys:
+  m,full,p=isolate(k,i,src)
+  cover=actor(k,i,src)
+  desired=registered(k,map_to_floor(m,k,src,src,p))
+  hidden=registered(k,map_to_floor(full,k,src,src,p))&cover
+  # Continue the contour into occluded space. Avoid exposing the other
+  # costume's outline in uncovered areas. Reconstruct a thin inner rim.
+  depth=nd.distance_transform_edt(~desired)
+  reach=7 if k in single else 9
+  under=cover&((depth<=reach)|(hidden&(depth<20)))
+  if k=='Chunk_Death':
+   # The three last cuts have a small trim discrepancy. A deposit may
+   # become hidden, but it cannot slide sideways to chase each contour.
+   safe=nd.binary_dilation(footprint,iterations=1)|permanent
+   under &= (footprint|permanent)
+   if i<21:desired &= (footprint|permanent) if i>=19 else safe if i==18 else nd.binary_dilation(safe,iterations=2)
+  layer=desired|under
+  if k=='Chest_Burst' and i>=15:
+   # The rolling cheek is closer to the ground than the drawn silhouette.
+   # Thread the small lobe around the ear, keeping the wrist clear.
+   y,x=np.indices(desired.shape)
+   layer|=np.roll(desired&(x>axis[0]+10),6,axis=0)
+  if k=='Chunk_Death' and i>=19:
+   # The left and right lobes meet below the rib cage.
+   layer|=nd.binary_closing(desired,iterations=24)&cover
+  # Fill the hidden fraction around the nearest visible edge.
+  # The narrow outward band grows with surface occlusion.
+  remaining=int((.88 if k not in single else .94)*map_to_floor(m,k,src,src,p).sum())-int(((prior|layer)&~cover).sum())
+  if remaining>0:
+   near=nd.distance_transform_edt(~(desired&~cover))
+   cost=depth+.58*near
+   y,x=np.indices(layer.shape)
+   # Recover the cheek lobe before adding volume to a remote edge.
+   if k=='Chest_Burst':
+    cost+=8*(x<axis[0]+9)
+   if k.startswith('LavStill') and src==1:cost+=4*(x<axis[0]+32)
+   valid=(~cover)&(~layer)&(~prior)&(depth<5.2)&(near<7.5)
+   if k=='Chunk_Death' and i!=21:valid&=footprint
+   if k=='Chest_Burst':valid=(~cover)&(~layer)&(~prior)&(depth<9)&(near<14)
+   if valid.any():
+    threshold=np.partition(cost[valid],min(remaining,valid.sum()-1))[min(remaining,valid.sum()-1)]
+    layer|=valid&(cost<=threshold)
+  if k=='Chunk_Death':
+   if i in (16,17):layer&=~cover|permanent
+   if i>=18:
+    # Complete the channel in the shadow of the rolling torso.
+    layer|=nd.binary_closing(layer,iterations=28)&cover&permanent
+   if i>16:layer|=nd.binary_dilation(layer,iterations=3)&cover&permanent
+  prior|=layer
+  yield prior.copy(),np.median(A(cell(k,i,src))[m],axis=0)
+def turn(mask,src,d):
+ if src==d:return mask
+ y,x=np.indices((H,W))
+ uv=np.stack((x-axis[0],y-axis[1]),-1)@(project[src,:,:2]@np.linalg.inv(project[d,:,:2])).T+axis
+ return nd.map_coordinates(mask.astype(float),uv[:,:,::-1].transpose(2,0,1),order=1)>.45
 def build():
  atlas=Image.new('RGBA',(6*W,13*H));rows={};samples=0
+ yy,xx=np.indices((H,W))
  for k,keys in layout.items():
-  cum=[np.zeros((H,W),bool) for _ in range(6)]
-  for i in keys:
+  data={d:list(deposit(k,d)) for d in ([single[k]] if k in single else range(6))}
+  for j,i in enumerate(keys):
    top=len(rows)*H
    rect=rows[mapping[k]+':'+str(i)]=[]
    for d in range(6):
     src=single.get(k,d)
-    m,full,p=isolate(k,i,src)
-    # Bridge occluded gaps only below the source torso.
-    if k=='Chunk_Death' and i>=17:
-     y,x=np.indices(m.shape)
-     fill=nd.binary_dilation(full,iterations=4)
-     full|=fill&(A(cell(k,i,d))[:,:,3]>186)&(x>22)&(x<54)&(y>139)&(y<167)
-    mask=map_to_floor(full,k,src,d,p)
-    # A small grounded fragment precedes the larger stain by one key.
-    mask=nd.binary_closing(mask,iterations=1)|cum[d]
-    cum[d]=mask
+    layer,color=data[src][j];mask=turn(layer,src,d)
     assert not (mask[:2].any() or mask[-2:].any() or mask[:,:2].any() or mask[:,-2:].any()),(k,i,d)
     depth=nd.distance_transform_edt(mask)
-    yy,xx=np.indices(mask.shape)
-    tint=np.clip(depth*.81+np.sin(xx*.23+yy*.11)*2,0,18)
-    a=np.stack((67+tint,7+tint*.34,6+tint*.18,232*nd.gaussian_filter(mask.astype(float),.63)),2)
-    if k=='Chunk_Death' and i==16:a[:,:,0]+=27
+    tint=np.clip(depth*.72+np.sin(xx*.23+yy*.11)*2-4,-6,13)
+    r,g,b,alpha=color
+    a=np.stack((r+tint,g+tint*.29,b+tint*.17,alpha*nd.gaussian_filter(mask.astype(float),.61)),2)
     plate=Image.fromarray(a.astype('uint8'))
     left=d*W;atlas.paste(plate,(left,top))
     x,y,r,b=plate.getchannel('A').getbbox()
@@ -101,7 +167,7 @@ def visible():
     row=dict(clip=k,key=i,heading=names[d],ground=int(floor.sum()),visible=int(vis.sum()))
     if d==single.get(k,d):
      source,_,p=isolate(k,i,d)
-     m=map_to_floor(source,k,d,d,p)
+     m=registered(k,map_to_floor(source,k,d,d,p))
      row['source']=int(m.sum())
      row['iou']=round(float((m&vis).sum()/(m|vis).sum()),4)
      def centroid(u):return [round(float(np.mean(x[u])-xx),2),round(float(np.mean(y[u])-yy),2)]
@@ -111,7 +177,7 @@ def visible():
     base=Image.new('RGBA',(W,H),'#6b6358');base.alpha_composite(a);base.alpha_composite(b)
     g=ImageDraw.Draw(base)
     text(g,(15,9),f"{names[d]}   {mapping[k]} {i}   /   {row['visible']} px",16)
-    board.paste(base.resize((292,164)),(d*294,len(out)//6*188))
+    board.paste(base.resize((292,181)),(d*294,len(out)//6*188))
     out.append(row)
  board.save(F/'pools.jpg',quality=95)
  (F/'pool-masks.json').write_text(json.dumps(out,indent=1))

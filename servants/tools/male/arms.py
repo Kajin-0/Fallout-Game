@@ -176,13 +176,13 @@ def rifle(q,w,stage,i,high=False):
  # lead foot rolls flat. The belly and shoulder turn clear of the stock.
  s=q.scale
  if stage=='Idle':
+  if i not in (0,14):
+   from inspect_rifle import idle
+   return idle(q,w,i)
+  # Key 0 is also the incoming stop, equip and Raise rest transform.
   f=0
-  yaw=[71,57,36,32,41,50,52,39,38,49,41,29,34,54,71][i]
-  pitch=[-3,23,38,26,16,10,6,10,11,6,20,34,30,17,-3][i]
-  nod=[0,3,14,24,30,34,34,31,29,29,24,19,15,7,0][i]
-  gy=[.205,.195,.184,.194,.214,.307,.348,.255,.263,.349,.223,.128,.166,.184,.205][i]
-  gz=[1.037,1.042,1.009,.993,1.029,1.095,1.158,1.082,1.10,1.159,1.,.961,.957,.986,1.037][i]
-  q.body(0,0,.031,4+nod*.19,-28+nod*.18,-1,-nod,-9)
+  yaw,pitch,gy,gz=71,-3,.205,1.037
+  q.body(0,0,.031,4,-28,-1,0,-9)
   q.foot(12,.257,-.098);q.foot(16,-.247,.095)
  elif stage=='Raise':
   f=i/4

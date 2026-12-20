@@ -13,19 +13,19 @@ export PY="$A/lastdraw-15-build/env/bin/python"
 export PYTHONPATH="$(cat "$A/lastdraw-16/.deps16")"
 export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
 export B="$HOME/LastDraw-Local/animation-refs-20261219"
-export R4="$HOME/LastDraw-Local/gate-motion-r4.57e5Ubdw"
-export W4="$HOME/worktrees/Fallout-Game/gate-motion-r4/servants"
+export R5="$HOME/LastDraw-Local/gate-motion-r5.880MHgb2"
+export W5="$HOME/worktrees/Fallout-Game/gate-motion-r5/servants"
 export O="$R/work"
 export PYTHONPATH="$PYTHONPATH:$PWD/tools/male"
 export F="$R/proof"
 mkdir -p "$O" "$F"
 mkdir -p "$O/prev" "$R/builds"
-tar -xzf "$R4/proof/poses.tar.gz" -C "$O/prev"
+tar -xzf "$R5/proof/poses.tar.gz" -C "$O/prev"
 cp "$O"/prev/* "$O"/
 bash tools/male/extract.sh
 g++ -std=c++17 -O3 -fPIC -shared tools/male/plates.cpp -o "$O/plates.so"
 "$PY" tools/male/study5.py
-export REFRESH="smg10 body"
+export REFRESH="huntingRifle body"
 for skin in Vault Jacket Leather Metal Combat Peasant T51b
 do
   "$PY" tools/male/atlas.py "$skin"
@@ -47,11 +47,11 @@ The editable Blender files contain the registered twenty-bone skin, six equipmen
 
 The rig is in metres. Positive X is anatomical right, Y forward and Z up. The camera projects six views in NE, E, SE, SW, W, NW order. Every rectangle carries the displacement from a common origin. The last coordinates measure the projected bore or spear tip and, for the spear, the butt. The runtime uses the same pose to place the effect and the visible weapon. A timed attack commits its rules once at contact. Counts of flashes and rounds are independent.
 
-## Revision 5 evidence
+## Revision 6 evidence
 
 The three long-gun item IDs share a carried mesh, grip and crop table through `maleMotion.family`. The short automatic has its own mesh. Equipped movement stores the most recent displayed stride sample. Arrival places the swinging foot, transfers support and returns to ready over four interruptible 60 ms samples. It leaves the combat clock, movement and inventory rules alone. The non-player civilian has a walk sheet and the full generated takes. Original punch, kick, reaction, gun and interaction banks are available on the six player skins.
 
-Keep the clean R4 worktree at `W4`. The former R1 data remains in `B`. The shipped `axial.json` supplies roll adjustments. To solve them again after posing changes, run `"$PY" tools/male/rollfit.py` after extraction before baking. Blender runs `contact_keys.py` to refine interpolated support between the four-frame samples. Only the original sample times enter the WebP pages. The additional Blender keys are editable.
+Keep the clean R5 worktree at `W5`. The former R1 data remains in `B`. The shipped `axial.json` supplies roll adjustments. To solve them again after posing changes, run `"$PY" tools/male/rollfit.py` after extraction before baking. Blender runs `contact_keys.py` to refine interpolated support between the four-frame samples. Only the original sample times enter the WebP pages. The additional Blender keys are editable.
 
 ```bash
 skins="Vault Jacket Leather Metal Combat Peasant T51b"
@@ -73,6 +73,8 @@ skins="Vault Jacket Leather Metal Combat Peasant T51b"
 "$PY" tools/male/contacts.py $skins
 "$BL" -b -t 4 --factory-startup --disable-autoexec --python-exit-code 1 -P tools/male/interkeys.py
 "$PY" tools/male/tally.py
+"$PY" tools/male/evidence6.py
+(cd "$O" && tar --owner=0 --group=0 --numeric-owner -czf "$F/poses.tar.gz" *-keys.npz *-motion.json *-table.json *-metrics.json *-layers.json)
 ```
 
 The surface comparison takes all body and visible equipment vertices on 30 selected poses per rig. Run it first with the bake interpreter to make the reference arrays and then with Blender to check the packed files. The dual quaternion skin uses a running weighted rotation for vertices where twists put two influencing bones in opposite quaternion hemispheres.
@@ -86,7 +88,7 @@ The penetration check casts three independent near-axis rays. It counts a sample
 Use fresh output filenames under `$R/builds`, named `$edition.html` and `${edition}_Private.html`. The packer accepts a standard path followed by a private path. The private build requires the existing local sound bank.
 
 ```bash
-edition=Gate_Motion_R5_20261220_01
+edition=Gate_Motion_R6_20261220_01
 standard="$R/builds/$edition.html"
 private="$R/builds/${edition}_Private.html"
 node --max-old-space-size=10000 tools/pack_singlefile.cjs "$standard" "$private"
@@ -105,9 +107,11 @@ do
   node tools/qa_motion.cjs "$html" "$dir" > "$dir/motion.log"
   flags=()
   if [[ "$html" != "$PWD/index.html" ]]; then flags+=(--pixels); fi
+  if [[ "$html" != "$standard" ]]; then node tools/qa_rifle6.cjs "$html" "$dir"; fi
   node tools/qa_combat5.cjs "$html" "$dir" "${flags[@]}"
 done
 export FFMPEG=$("$PY" -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')
+node tools/qa_rifle6.cjs "$standard" "$F/standard" --film
 node tools/qa_combat5.cjs "$standard" "$F" --film --pixels
 node tools/qa_combat5.cjs "$standard" "$F" --resets
 "$PY" tools/male/proof4.py dashboard
@@ -118,10 +122,20 @@ node tools/qa_review.cjs "$R/proof"
 
 Open `proof/Review.html` from disk. The gameplay tab shows the ordinary standalone with deterministic encounters. The motion suite separately uses the optional lab for exhaustive plate checks.
 
+To replay the two normal-game tests without rebaking, point R at the delivered directory. Extract the pose archive into an empty O for the pixel probes. Give the tests an empty evidence directory. The combat harness scripts the encounter, attack selection, clock and rolls. The rifle harness equips a gun and walks one hex or fires at a durable opponent. Both record normal game draws with the lab disabled. A 16 fps capture includes walk and stop, all 15 idle samples and the return to the sustained key. Reduced motion is exercised in a new browser context.
+
 ## Projection and registration
 
-R5 retains the 22.5° standing camera. Each heading uses the same smooth elevation transition to 28° on the ground. Action metadata and the Blender elevation channel store the projection. The body and attached equipment share one origin. Depth tests in `plates.cpp` build local discharge overlays and projected floor shadows. The shadow, stain, body and lighting all use the same scale. The time of the first confirmed impact starts the irreversible portion of the death, with the earlier intact keys taken from the pending attack wind-up. No additional combat rolls are required.
+R6 retains the 22.5° standing camera. Each heading uses the same smooth elevation transition to 28° on the ground. Action metadata and the Blender elevation channel store the projection. The body and attached equipment share one origin. Depth tests in `plates.cpp` build local discharge overlays and projected floor shadows. The shadow, stain, body and lighting all use the same scale. The time of the first confirmed impact starts the irreversible portion of the death, with the earlier intact keys taken from the pending attack wind-up. No additional combat rolls are required.
 
-`study5.py` uses the supplied JSON block in the local brief to reproduce the fixed camera trial. `validation5.py` tests the two stills, west receiver profiles, floor visibility and terminal strips independently of the historical scores. The manual NW picks in `terminal5.txt` omit obscured limbs. Head and belt come from the frozen marks. Estimated hidden heads are excluded from errors. The legacy 564 and 1,002 distances retain their original origins and side labels. For intermediate pose inspection use `pilot5.py floor Chest Chunk check`.
+`study5.py` uses the supplied JSON block in the R5 brief to reproduce the fixed camera trial. `validation5.py` tests the two stills, west receiver profiles, floor visibility and terminal strips independently of the historical scores. The manual NW picks in `terminal5.txt` omit obscured limbs. Head and belt come from the frozen marks. Estimated hidden heads are excluded from errors. The legacy 564 and 1,002 distances retain their original origins and side labels. For intermediate pose inspection use `pilot5.py floor Chest Chunk check`.
 
-Retain the supplied references, the calibration files, the R4 archive and the private audio bank outside Git. Use the inherited R4 pages and pose archive for selective refresh. For a full rebake omit REFRESH. The local QA scripts use separate Chromium processes for each edition.
+Retain the supplied references, the calibration files, the R5 archive and the private audio bank outside Git. Use the inherited R5 pages and pose archive for selective refresh. For a full rebake omit REFRESH. The local QA scripts use separate Chromium processes for each edition.
+
+## Reading the measurements
+
+The first and last idle samples retain the ready and equip pose. In between, the left glove carries the fore-end and the right glove follows a separate receiver path. The hand and elbow readings in `idle6.txt` use source-cell pixels. Omitted joints are hidden or ambiguous. `idle-marks.csv` compares the same palm centres and elbow pivots for both versions. The original head-relative grip tracks follow the named grip target. Since the right hand releases, `trigger.csv` and `rigid-trigger.json` also use the rigid gun pivot on every idle key. Identity and view are held fixed.
+
+All distance tables use percent of 1.72 m standing height unless stated otherwise. Floor spans use projected centimetres. `leg-angles.csv` uses directed screen angles with positive Y down, skips projections shorter than 4 cm and reports absolute errors wrapped to 180°. Foreshortening and ambiguous heel and toe labels can cause large errors. `support-mm.csv` uses minimum evaluated vertex height grouped by dominant influence, a 16 cm neighbourhood at knees and the complete corrective hand at each palm. Distances to the weapon in `clearance.json` are sampled penetration estimates.
+
+The terminal strip has two historical registrations. The old pool grid used a floor origin independent of the actor. On the 127.5 px/m comparison grid the fixed translation from that origin to the frozen actor origin is (+4, −38) for Chest and (−6, −32) for Chunk. `deposits.json` evaluates both revisions on both grids and records visible regions with alpha above 104 after removing opaque actor pixels. Component counts exclude islands below five pixels. Centroids and bounds use the actor pivot. `stain-edges.png` shows supplied pixels in orange, model in cyan and overlap in ivory. All six ordinary prone views are observed. The terminal camera is NW only. The other five views use the same 3D action and deposited floor mask. The lethal back stain is inferred.

@@ -20,17 +20,17 @@ def analyze(name):
    m=np.stack([b,*new[w+'/Stop'+str(i)],new[idle][0]]).astype(float)
    j=14 if i in (2,3,4,5) else 18
    def drift(p):return rnd(1000*np.linalg.norm(np.ptp(p,axis=0)))
-   rows.append(dict(item=w,phase=i,R4=measure(np.stack([a,*old[w+'/Stop'+str(i)],old[idle][0]]).astype(float)),R5=measure(m),
+   rows.append(dict(item=w,phase=i,R5=measure(np.stack([a,*old[w+'/Stop'+str(i)],old[idle][0]]).astype(float)),R6=measure(m),
      firstSupportMm=drift(m[:3,j,:3,3]),secondSupportMm=drift(m[2:,32-j,:3,3]),
      horizontalMm=max(drift(m[:3,j,:2,3]),drift(m[2:,32-j,:2,3]))))
  return rows
 rows={s:analyze(s) for s in skins}
 allrows=[r for data in rows.values() for r in data]
-summary={version:{f:profile([r[version][f] for r in allrows]) for f in allrows[0][version]} for version in ['R4','R5']}
+summary={version:{f:profile([r[version][f] for r in allrows]) for f in allrows[0][version]} for version in ['R5','R6']}
 for key in ['firstSupportMm','secondSupportMm','horizontalMm']:summary[key]=profile([r[key] for r in allrows])
 for h in ['96','148','214']:
  summary[h]={}
- for version,src in [('R4',Path(os.environ['R4'])/'proof'),('R5',F)]:
+ for version,src in [('R5',Path(os.environ['R5'])/'proof'),('R6',F)]:
   metrics=json.load(open(src/'anatomy.json'))
   summary[h][version]=max(data['stance'][h]['driftPx']['max'] for data in metrics.values())
 (F/'transitions.json').write_text(json.dumps(dict(summary=summary,rows=rows),indent=1))

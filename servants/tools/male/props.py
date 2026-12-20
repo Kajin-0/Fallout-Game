@@ -242,7 +242,9 @@ def equipment(q):
   # The last two small pieces leave the torn side at release.
   age=min(2,t-15)
   for sign in (-1,1):
-   edge=A([sign*(.385+.043*age),.511-sign*.106,.035+.154*(1-age/2)])*q.scale
+   # Debris separates at the rolling shoulder and keeps its world
+   # position once it lands, independent of subsequent hip motion.
+   edge=A([.295+sign*(.366+.041*age),.832+age*.047-sign*.16,.043+.158*(1-age/2)])*q.scale
    for j in range(6):
     g.tube(edge+[.021*(j%3-1),.024*(j//3),.008*sin(j)],.024,.05,(108+j*6,17,13,7),6,.014,rot(15*j,22,39*sign))
  for j in range(56 if chunk else 42):

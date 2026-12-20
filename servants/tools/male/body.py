@@ -86,7 +86,11 @@ def floor(q,front,progress=0):
   angles=[(71,66),(73,38),(73,15),(73,7),(73,3),(73,3),(73,3),(60,0),(39,0),(17,0),(0,0),(-16,0),(-24,0),(-18,0),(-11,0),(-4,0)]
   wrists=[(.603,-.247,.043,-.125,.047),(.544,-.244,.045,-.171,.069),(.582,-.287,.052,-.242,.274),(.512,-.256,.05,-.085,.392),(.476,-.238,.05,.037,.446),(.442,-.217,.05,.122,.462),(.423,-.176,.05,.188,.461),(.421,-.13,.059,.261,.467),(.408,.215,.143,.123,.395),(.389,.458,.211,-.087,.358),(.336,.601,.376,-.258,.372),(.311,.644,.502,-.331,.397),(.281,.673,.714,-.317,.444),(.311,.618,.761,-.152,.51),(.357,.252,.617,.267,.637),(.349,.05,.737,.112,.756)]
  z,y,lean,yaw,roll=seq[i]
- if not front and i<=5:yaw=[0,-1,-4,-6,-9,-9][i]
+ if i==0:
+  if front:y,lean,yaw,roll=-0.0343,90.7128,3.4068,-0.0809
+  else:y,lean,yaw,roll=0.0588,-91.7786,-1.0,-0.24
+  z+=-.0058 if front else 0.0129
+ if not front and i<=5:yaw=[-1,-1,-4,-6,-9,-9][i]
  if q.power:z+=.043*(1-progress)
  # Account for the shell and pack using the lowest evaluated surface of
  # each outfit. The second key releases the shoulder before the push.
@@ -103,7 +107,10 @@ def floor(q,front,progress=0):
  if front and i<=2:
   # Rest the cheek on the turned side. Rotate about the long axis of
   # the neck after inclination, preserving the original attachment.
-  q.d[3]=q.d[3]@rot(z=[-51,-33,-12][i])
+  q.d[3]=q.d[3]@rot(z=[-36,-31,-12][i])
+ if i==0:
+  if front:q.d[3]=rot(-117,1,5)@rot(z=-34)
+  else:q.d[3]=rot(117.9816,0.0,1.0)@rot(z=9.12)
  if load:
   # Roll the load-bearing shoulder toward the floor. Fit by shoulder reach.
   for j,side in [(5,1),(9,-1)]:
@@ -123,28 +130,21 @@ def floor(q,front,progress=0):
   turn=rot(angles[i][m],side*7*u,-side*(8 if front else 14))
   width=.209+.144*u if front else .249+.087*u
   dest=A([side*width*s,feet[i][m]*s,surface(q,j,turn)])
-  if i==0 or (i==1 and front):
-   # Use the mesh sole in the rotated foot basis. Settle just short of full
-   # extension, with the shin continuous through the instep.
-   a=.443 if front else .399
-   if m:a+=.041 if front else -.025
-   a=([.222,.586] if front else [.458,.316])[m]
-   if i:a=.64*a+.36*.35
-   turn=rot(([-130,-132] if front else [70,57])[m],
-            ([18,-8] if front else [13,-18])[m], ([11,-36] if front else [-24,12])[m])
-   x=a*side*s;h=surface(q,j,turn)
-   length=sum(q.L[j:j+2])-(.006 if i else .0027)
+  resting=i==0 or front and i==1
+  if resting:
+   # Left thigh opens away from the midline. The foot rolls back in
+   # under the shin as the knee settles. Preserve separate sole contacts.
+   x,rx,ry,rz,short=([(.286,-136,23,-3,.005),(.625,-120,-20,-38,.028)] if front else
+                      [(.4695,60.54,14.32,-27.8,.0095),(.3177,62.14,-7.73,-10.12,.014)])[m]
+   if i:
+    x=blend(x,.35,.29)
+    short*=.75
+   x*=side*s
+   turn=rot(rx,ry,rz)
+   length=sum(q.L[j:j+2])-short*s
+   h=surface(q,j,turn)
    reach=np.sqrt(max(.04,length**2-(x-q.p[j,0])**2-(h-q.p[j,2])**2))
    dest=A([x,q.p[j,1]+reach*(-1 if front else 1),h])
-   if front and i==0:
-    # Anticipate the ankle roll limiter on the toe-down boot.
-    for _ in range(3):
-     q.limb(j,dest,q.p[j]+[side*.42,.12,-.84],turn)
-     tilt=align(q.home[j+2]-q.home[j+1],q.p[j+2]-q.p[j+1])
-     rel=Rot.from_matrix(turn@tilt.T).as_rotvec()
-     if np.linalg.norm(rel)>1.185:turn=Rot.from_rotvec(1.185*unit(rel)).as_matrix()@tilt
-     dest[2]=surface(q,j,turn)
-     dest[1]=q.p[j,1]-np.sqrt(max(.04,length**2-(x-q.p[j,0])**2-(dest[2]-q.p[j,2])**2))
   if front and m and i in (5,6):dest[2]+=.041*s
   # A prone knee points toward the floor, a supine knee toward the sky.
   pole=q.p[j]+A([side*(.23+.23*u),.87*(1-u),(-.5 if front else .9)*u])
@@ -153,6 +153,17 @@ def floor(q,front,progress=0):
   if front and 2<=i<=5:pole=q.p[j]+A([side*.61,.43,-.18])
   if front and i in (6,7,8) and not m:pole=q.p[j]+[.16,.59,-.66]
   if front and i in (5,6) and m:pole=q.p[j]+([-.67,.95,-.034] if q.power else [-.96,.68,-.13])
+  if resting and front:
+   pole=q.p[j]+([-.76,.12,-.78] if m else [.09,.02,-.8])
+   # Evaluate sole support in the same ankle frame used by settle().
+   for _ in range(4):
+    q.limb(j,dest,pole,turn)
+    tilt=align(q.home[j+2]-q.home[j+1],q.p[j+2]-q.p[j+1])
+    r=Rot.from_matrix(turn@tilt.T).as_rotvec()
+    if np.linalg.norm(r)<1.185:break
+    turn=Rot.from_rotvec(1.184*unit(r)).as_matrix()@tilt
+    dest[2]=surface(q,j,turn)
+    dest[1]=q.p[j,1]-np.sqrt(max(.04,length**2-(x-q.p[j,0])**2-(dest[2]-q.p[j,2])**2))
   q.limb(j,dest,pole,turn)
   if load and (front or not m):
    brace(q,arm,side,base[m],(.08,1) if front else (.71 if q.power else .39,1))
@@ -163,20 +174,24 @@ def floor(q,front,progress=0):
    if i<2:
     if i==0:
      # Visible shoulder girdle and asymmetry recovered from all six views.
-     target=([[.531,.766,.04],[-.227,.952,.04]] if front else [[.709,-.196,.04],[-.622,-.071,.04]])[m]
+     target=([[0.5297,0.7449,.04],[-0.2226,0.9325,.04]] if front else [[0.7499,-0.1256,.04],[-0.6166,-0.044,.04]])[m]
      end=A(target)*s
-     q.d[arm-1]=rot(0,side*(8 if front else 4),side*(5 if front else 12))@q.d[arm-1]
+     q.d[arm-1]=rot(0,side*(9 if front else 4),side*((-31 if m else -2) if front else 8.0))@q.d[arm-1]
      q.chain(arm-1,arm)
-    elif front:end[0]=[.467,-.343][m]*s
+    elif front and not q.power:
+     end[0]=[.468,-.305][m]*s
+     if m:end[1]=.772*s
+     q.d[arm-1]=rot(0,side*4,-side*13)@q.d[arm-1]
+     q.chain(arm-1,arm)
     pole=q.p[arm]+([side*.76,-.54,-.21] if not front else [side*.56,-.55,-.32])
     end[0]+=.072*side if q.power else 0
-    end[2]=(.038 if front or i else (.062 if m else .036))*hands.size(q.name)
-    if not i:
+    end[2]=(.038 if front or i else .036)*hands.size(q.name)
+    if not i or front and not q.power:
      # Choose the elbow circle point at the height of the sleeve radius.
      u0=unit(end-q.p[arm]);a0,b0=q.L[arm:arm+2];d0=min(a0+b0-.0005,np.linalg.norm(end-q.p[arm]))
      ab=(a0*a0-b0*b0+d0*d0)/(2*d0)
      h0=np.sqrt(max(.0001,a0*a0-ab*ab))
-     z0=(.09 if q.power else .073)-q.p[arm,2]-u0[2]*ab
+     z0=(.09 if q.power else (.094 if front and not m else .073))-q.p[arm,2]-u0[2]*ab
      up=hands.plane(A([0.,0.,1.]),u0);ac=np.clip(z0/h0/up[2],-.999,.999)
      pole=q.p[arm]+up*ac+np.cross(u0,up)*side*np.sqrt(1-ac*ac)
    q.limb(arm,end,pole,np.eye(3))
@@ -186,7 +201,12 @@ def floor(q,front,progress=0):
     u0=q.p[arm+2]-q.p[arm+1]
     normal=[.23,-.12,side] if front else [.25,-.18,-side]
     if not front and i:normal=[.89,-.44,-side*.24]
-    F=hands.frame([u0[0],u0[1],u0[2]*.06],normal)
+    aim=A([u0[0],u0[1],u0[2]*.06])
+    if not i:
+     tilt=([-7,9] if front else [-4,-7])[m]
+     aim=rot(z=tilt)@aim
+     if not front:normal=[.26,-.27,1.] if m else [.6,-.48,-.74]
+    F=hands.frame(aim,normal)
     q.mount(arm,F,'open')
 
 
@@ -230,7 +250,7 @@ def fall(q,front,i):
   if i==3:
    # Chest hits. The knees are the hinges, the shins continue over them.
    for j,sign in [(13,1),(17,-1)]:
-    q.pivot(j,rot(-84 if j==13 else -77,sign*25,sign*6),[j,j+1,j+2])
+    q.pivot(j,rot(-77,sign*6,sign*6),[j,j+1,j+2])
    if q.name=='Metal':
     # Limit the boot counter-rotation at impact on the deeper plated sole.
     q.d[14]=q.d[15]=q.d[14]@rot(9)
@@ -242,7 +262,7 @@ def fall(q,front,i):
    bend(q,84,1,-3,69)
    for j,sign in [(12,1),(16,-1)]:
     q.limb(j,A([sign*.507,-.778,.132])*s,q.p[j]+[sign*.46,.36,-.35],rot(-105,sign*11))
-   q.hand(9,A([-.666,.753,.25])*s,57,19);q.hand(5,A([.747,.504,.099])*s,63,-19)
+   q.hand(9,A([-.484,.824,.204])*s,57,19);q.hand(5,A([.747,.504,.099])*s,63,-19)
   return
  if i>=9:return
  # The second recoil key is already past horizontal. The pelvis is still
@@ -261,10 +281,15 @@ def fall(q,front,i):
    q.mount(arm,hands.frame(hand-q.p[arm+1],[side*.3,0,side]),'open')
  for j,side in [(12,1),(16,-1)]:
   # Asymmetric heel arc, then a much smaller second bounce.
+  if i>=7:
+   ankle=q.p[j+2].copy()
+   ankle[2]+=(.022 if i==7 else .005)*s
+   q.limb(j,ankle,q.p[j+1],q.d[j+2].copy())
+   continue
   a=([.195,.587,.849,.249,.154,.131,.111],[.136,.454,.453,.218,.174,.144,.135])[0 if j==12 else 1][i-2]
   y=([.631,.519,.312,.781,.816,.83,.828],[.65,.599,.74,.763,.788,.805,.811])[0 if j==12 else 1][i-2]
   x=[.45,.418,.381,.402,.402,.399,.397][i-2]
-  if j==12 and i==4:x,y,a=.382,.194,.964
+  if j==12 and i==4:x,y,a=.382,.257,.942
   pitch=([64,93,134,83,74,71,71] if j==12 else [55,73,72,63,58,57,56])[i-2]
   q.limb(j,A([side*x,y,a])*s,q.p[j]+[side*(.24 if j==12 else .43),.18,.81],rot(pitch,side*4,-side*16))
 from terminal5 import play_terminal as terminal

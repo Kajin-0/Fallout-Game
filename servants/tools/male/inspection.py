@@ -6,7 +6,7 @@ def boards():
   db=json.load(open(O/(s+'-table.json')))
   bank=json.load(open(O/(s+'-layers.json')))
   sets=[('body/Chest',3),('body/Chest',7),('body/Chest',10),('body/Chest',18),('body/Chunk',1),('body/Chunk',13),('body/Chunk',16),('body/Chunk',21),('body/Pool',0),('body/Supine',0),
-        ('huntingRifle/Raise',1),('huntingRifle/Fire',1),('smg10/Fire',3),('smg10/Fire',5),('pistol/High',3),('pistol/Low',2)]
+        ('huntingRifle/Idle',2),('huntingRifle/Idle',4),('huntingRifle/Idle',6),('huntingRifle/Idle',11),('huntingRifle/Raise',1),('huntingRifle/Fire',1),('smg10/Fire',3),('smg10/Fire',5),('pistol/High',3),('pistol/Low',2)]
   w,h=376,362
   board=Image.new('RGB',(6*w,len(sets)*h),'#282722')
   for j,(k,i) in enumerate(sets):
@@ -49,4 +49,18 @@ def native():
    board.paste(a,(x,y));text(ImageDraw.Draw(board),(x+10,y+h-24),f'n{i}   /   {label}   /   {detail}',14)
  film.close()
  board.save(F/'game-detail.jpg',quality=96)
-if __name__=='__main__':boards();native()
+def stills():
+ # Preserve the actual registration and framing of the indexed comparison.
+ sets={'floor-detail':(list(range(425,473,4)),255),'landings-close':([391,392,394,396,398,414,416,417,418,419,421,424],145)}
+ rd=ff.read_frames(str(F/'quarter.mp4'));size=next(rd)['size']
+ w=size[0];boards={k:Image.new('RGB',(w,(564-y)*len(indices)),'#1b1a17') for k,(indices,y) in sets.items()}
+ manifest=list(__import__('csv').DictReader(open(F/'frames.csv')))
+ for n,data in enumerate(rd):
+  for label,(indices,y) in sets.items():
+   if n not in indices:continue
+   base=boards[label];a=manifest[n];z=indices.index(n)*(564-y)
+   base.paste(Image.frombytes('RGB',size,data).crop((0,y,w,530)),(0,z+32))
+   for j,tag in enumerate(['Supplied','R5','R6']):
+    text(ImageDraw.Draw(base),(w*j//3+12,z+4),f"n{n}    {tag}    /    {a['heading']}    {a['clip'][5:]} {a['key']}",16)
+ for label,b in boards.items():b.save(F/(label+'.jpg'),quality=96)
+if __name__=='__main__':boards();native();stills()

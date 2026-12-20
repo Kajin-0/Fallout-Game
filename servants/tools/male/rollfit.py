@@ -6,8 +6,8 @@ from scipy.optimize import least_squares
 import sys
 def fit(s):
  q=Rig(s);out={}
- for w in weapons+['body']:
-  if w=='spear':continue
+ for w in ['body']:
+
   cache={}
   for c,n in (clips if w=='body' else weapon_clips(w)).items():
    rows=[]
@@ -44,7 +44,7 @@ def fit(s):
  print(s,len(out),flush=True)
  return out
 if __name__=='__main__':
- fixed={k:{t:a for t,a in v.items() if t.startswith('spear/')} for k,v in axial.items()}
+ fixed={k:{t:a for t,a in v.items() if not t.startswith('body/')} for k,v in axial.items()}
  axial.clear()
  # The standard body, short gloves and power shell use three hand scales.
  from concurrent.futures import ProcessPoolExecutor

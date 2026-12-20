@@ -10,7 +10,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path');
   p.on('pageerror',e=>errors.push(e.message));
   p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
   await p.goto(pathToFileURL(path.join(out,'Review.html')).href);
-  for(const [id,count,rate,seek] of [['compare',473,11,47],['native',321,16,248]]){
+  for(const [id,count,rate,seek] of [['compare',473,11,47],['native',321,16,248],['rifle',190,16,59],['angles',24,4,9]]){
    await p.click('#'+id);
    await p.waitForFunction(()=>movie.readyState>=2);
    const info=await p.evaluate(([count,rate,n])=>{
@@ -19,8 +19,11 @@ const {pathToFileURL}=require('node:url'),path=require('node:path');
     return [movie.videoWidth,movie.videoHeight,movie.duration];
    },[count,rate,seek]);
    await p.waitForFunction(n=>!movie.seeking&&current()===n,seek);
-   await p.waitForFunction(()=>movie.readyState>=3);await p.waitForTimeout(400);
+   await p.waitForFunction(()=>movie.readyState>=3);await p.waitForTimeout(1000);
+   // Record the selected frame without browser overlays obscuring the lower views.
+   await p.evaluate(()=>{movie.controls=false});
    await p.screenshot({path:path.join(out,id+'-review.jpg'),quality:94});
+   await p.evaluate(()=>{movie.controls=true});
    await p.click('#next');await p.waitForFunction(n=>!movie.seeking&&current()===n+1,seek);
    await p.click('#prior');await p.waitForFunction(n=>!movie.seeking&&current()===n,seek);
    await p.click('#slow');await p.evaluate(()=>movie.play());

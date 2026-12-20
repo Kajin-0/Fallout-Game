@@ -1,11 +1,11 @@
-"""Camera calibration using locked R4 skin, fixed scale and a pelvis pivot."""
+"""Camera calibration using locked R5 skin, fixed scale and a pelvis pivot."""
 from dense import *
 from camera5 import *
 from bake import Baker
 import pools
 from scipy import ndimage as nd
 back='LavStill_On_Back';chest='LavStill_On_Chest_Bloodpool'
-obs=dict(zip((back,chest),json.loads((R/'BRIEF.md').read_text().split('```json')[1].split('```')[0]).values()))
+obs=dict(zip((back,chest),json.loads((Path(os.environ['R5'])/'BRIEF.md').read_text().split('```json')[1].split('```')[0]).values()))
 picks={(k,d):m for k,d,i,m in examples() if k in obs}
 def fixed(k,d):
  m=picks[k,d]
