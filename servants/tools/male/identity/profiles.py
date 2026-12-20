@@ -23,7 +23,7 @@ if __name__=='__main__':
  old=np.load(sys.argv[1])
  new=[make(i)[0] for i in range(4)]
  data={'indices':landmarks,'units':'Distances divided by the span of the two lateral malar vertices in fitted bind space. Midface and face use vertical distances from the average orbital landmark to base of nose and chin. Tip uses anterior offset from the mouth. Widths are transverse.'}
- for tag,heads in [('R11',old),('R12',new)]:
+ for tag,heads in [('R12',old),('R13',new)]:
   data[tag]={k:proportions(v) for k,v in zip('ABCD',heads)}
   for k,v in data[tag].items():print(tag,k,v)
  for i,v in enumerate(new):

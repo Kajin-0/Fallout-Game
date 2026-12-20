@@ -13,6 +13,14 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   let exitCooldown = 0;
   let pendingZoneAction = null;
   const zoneMarkers = [];
+  function sizeZoneActor(btn,item) {
+    const h = castHeight(item.skin, armorSize * (item.scale || 0.90));
+    btn.style.height = (h + 10) + 'px';
+    btn.style.marginTop = -h + 'px';
+  }
+  window.resizeZoneActors = () => {
+    for (const item of zoneMarkers) if (item.kind === 'actor') sizeZoneActor(item.el,item);
+  };
 
   // Segment intersection for solid wall Line-of-Sight (LOS) blocking & hex pathing
   function segCross(ax, ay, bx, by, cx, cy, dx, dy) {
@@ -153,10 +161,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       btn.className = 'mark';
       // The yard hit tester only knows the Gate. Give these markers their own hit areas.
       btn.style.pointerEvents = 'auto';
-      if (kind === 'actor') {
-        btn.style.height = '140px';
-        btn.style.marginTop = '-130px';
-      }
+      if (kind === 'actor') sizeZoneActor(btn,item);
       btn.dataset.zoneProp = id;
       btn.setAttribute('aria-label', item.label || item.name);
       btn.style.left = item.x + 'px';
@@ -672,7 +677,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
             const h = armorSize * sc;
             ctx.save();
             ctx.translate(a.x, a.y);
-            ctx.save(); ctx.scale(1, 0.34); glow(0, -4, h * 0.28, '#140b03', 0.68); ctx.restore();
+            ctx.save(); ctx.scale(1, 0.34); glow(0, -4, castHeight(a.skin, h) * 0.28, '#140b03', 0.68); ctx.restore();
             ctx.restore();
             const id = Appearance.clean(a.appearance);
             const skin = a.skin || 'Peasant';

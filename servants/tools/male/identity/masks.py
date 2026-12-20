@@ -27,9 +27,23 @@ def material(q):
  if q.name=='Metal':
   h&=((x<.102)|(z>1.634))&(y<.17)
   neck&=(z>1.515)&(abs(x)<.104)
+  # The wide stance puts both trouser legs inside the arm envelope.
+  # Use triangle ownership in bind space, then the unlit material to
+  # distinguish bracers, pauldrons and the collar from exposed skin.
+  owner=w.argmax(1)
+  tex=np.asarray(Image.open(O/'Metal.image').convert('RGB'))
+  u,v=q.uv.mean(1).T
+  r,g,b=tex[((1-v)*(len(tex)-1)).astype(int),(u*(tex.shape[1]-1)).astype(int)].astype('i').T
+  bare=(r-g>30)&(g-b>15)&(r>110)
+  arm&=np.isin(owner,[4,5,6,8,9,10])&bare
+  neck&=np.isin(owner,[2,3])&bare
  if q.name=='Leather':neck&=(z>1.535)&(abs(x)<.091)&(y>-.071)
  if q.name=='Jacket':h&=(z>1.588)|(y>.058)
  flags=np.where(h,1,np.where(neck,2,np.where(arm,3+((x<0)*1),0))).astype('i')
+ if q.name=='Metal':
+  # Retain visible hips, legs and boots when a folded pose brings them
+  # inside the antialiased perimeter of the replacement head.
+  flags[(owner==0)|(owner>=12)]=8
  if q.name=='Vault':
   # The original chin continues below the head weight cutoff. Distinguish
   # its underside from the throat, which must still overlap the collar.
@@ -81,6 +95,7 @@ def project(q,key,m,meta,ppm,rows,flags):
   # In-front hand, shoulder or stock, plus the outer edge of the collar.
   other=(part>=0)&~old
   front=other&(z>center[2]-.012)&(part!=2)
+  if q.name=='Metal':front|=part==8
   cover=front if q.name!='Combat' else np.zeros_like(front)
   exposed=(red>green+7)&(green>=blue+1)&(red>blue*1.13)&(red>34)&(alpha>25)
   skin=exposed&((part==2)|(part==5))
@@ -95,7 +110,11 @@ def project(q,key,m,meta,ppm,rows,flags):
   edge=maximum_filter(old,size=3)
   remove=(edge&~other)|(old&~front)
   if q.name=='Combat':remove[:]=False
-  skin=maximum_filter(skin,size=3)&exposed&~remove
+  if q.name=='Metal':
+   # Never grow the mask over adjacent fabric or prop pixels. Keep
+   # foreground occlusion independent of the tint classification.
+   skin&=~remove
+  else:skin=maximum_filter(skin,size=3)&exposed&~remove
   if q.name=='Vault':skin&=(blue>.49*green)&((part!=0)|(blue>.64*green))
   yield a,center,(remove,cover,skin),part
 def encode(masks,center,ppm):

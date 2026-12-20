@@ -36,7 +36,8 @@ function setup(){
   last=null;previous=clock;clock+=62.5;frame(clock);
   if(!last)renderScene16();
   const box=field.getBoundingClientRect();
-  return {...last,run:player.running,moving:player.moving,armed:maleMotion.held(),pending:!!gate18,
+  const c=state.combat;
+  return {...last,enemy:c.action?.kind||c.turn,hp:c.foe.hp,plate:adultPose31(c).name,run:player.running,moving:player.moving,armed:maleMotion.held(),pending:!!gate18,
    px:box.left+offsetX+player.x*sceneScale,py:box.top+offsetY+player.y*sceneScale};
  };
 }
@@ -73,7 +74,7 @@ start(process.argv[2],out,async({p,ev,key,drag,errors})=>{
   assert.equal(data.at(-1).x,x);
  }
  try{
-  for(const [i,id] of Array.from('ABCD').entries()){
+  if(!process.argv.includes('--encounter'))for(const [i,id] of Array.from('ABCD').entries()){
    await ev(()=>scene11());await p.locator('#suit').click();
    await p.locator('.cr-style').click();
    await p.locator('#appearance button').nth(i+1).click();
@@ -96,6 +97,37 @@ start(process.argv[2],out,async({p,ev,key,drag,errors})=>{
    assert(fire.some(r=>/pistol\/(High|Low)|huntingRifle\/(Fire|Raise)/.test(String(r.pose))),'firing poses');
    console.log('PASS gameplay',id,rows.length);
   }
+  // Close on a controlled encounter. Keep the normal AI, input, damage,
+  // movement and loot handlers, with a wounded opponent two hexes away.
+  await ev(()=>{
+   scene11();Appearance.apply('D');setSize(148);
+   equip(state,'pistol',0);renderSlot();
+  });
+  await advance(18);
+  await ev(()=>{
+   const cell=cells.find(t=>t.x===player.x+2*HEX_DX&&t.y===player.y);
+   if(!cell)throw Error('encounter spawn');
+   Object.assign(state.combat.foe,{cell,x:cell.x,y:cell.y,hp:1});
+   if(!startCombat())throw Error('encounter');
+   gridOn=true;endTurn();
+  });
+  const enemy=await advance(49);
+  const actions=[...new Set(enemy.map(a=>a.enemy))];
+  console.log('Opponent',actions);
+  for(const k of ['scuttle','claw','sting','player'])assert(actions.includes(k),k);
+  const target=p.locator('#enemy');
+  await target.hover();
+  await advance(6);
+  assert.equal(await ev(()=>tracked),'enemy');
+  await target.click();
+  const hit=await advance(39);
+  console.log('Fight',Array.from(new Set(hit.map(a=>a.plate))),hit.at(-1).hp);
+  assert.equal(hit.at(-1).hp,0);
+  assert.equal(hit.at(-1).plate,'pool');
+  await target.click();
+  for(let i=0;i<42&&!await ev(()=>modal.open);i++)await advance(1);
+  assert(await ev(()=>modal.open&&searchableCorpse(state)?.loot?.tail===1),'loot');
+  await grab(12);
   fs.writeFileSync(path.join(out,'game.json'),JSON.stringify(rows));
   assert.deepEqual(errors,[]);
  }finally{video.stdin.end();assert.equal((await done)[0],0)}

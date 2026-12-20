@@ -19,46 +19,52 @@ def groom(i,face=False,fine=False):
  if face:
   # Taper from the helix to the jaw and around the mouth. The philtrum
   # contributes fewer roots and the outer guard hairs turn down at the lip.
-  cheek=-.263+.355*ease((u-.135)/.32)+choose(0,-.025,-.14,.041)
+  cheek=-.263+.355*ease((u-.135)/.32)+choose(-.023,-.022,-.087,.020)
   beard=ease((cheek-z+jitter+.033)/.095)*ease((z+.491-.202*ease((u-.06)/.35))/.058)
   beard*=ease((y-.078)/.078)*ease((.466-u)/.048)
   beard*=ease((-.181+.271*ease((u-.127)/.247)-z)/.046)
   side=ease((y-.115)/.052)*ease((.353-y+.12*(.074-z)+jitter)/.093)
   side*=ease((u-.3)/.081)*ease((.473-u)/.034)*ease((.347-z)/.103)*ease((z+.209)/.13)
-  chin=ease((.21-u)/.073)*ease((-.233-z+.008*np.sin(x*73))/.063)*ease((z+.472)/.066)*ease((y-.274)/.15)
+  chin=ease((.21-u)/.085)*ease((-.233-z+.008*np.sin(x*73))/.063)*ease((z+.472)/.066)*ease((y-.274)/.15)
+  if i==1:
+   side*=ease((y-.127+.009*np.sin(z*77))/.083)
+   beard*=ease((y-.101+jitter)/.081)
   beard=np.maximum.reduce([side,beard,chin])
   turn=ease((u-.04)/.15)
   top=-.048-.054*turn-.012*bell(u/.021)+.003*np.sin(43*x)
   bottom=-.145-.056*turn+.006*bell(u/.025)
-  lip=ease((top-z+.006)/.032)*ease((z-bottom)/.021)*ease((choose(.15,.196,.182,.21)-u)/.046)*ease((y-.405)/.04)
-  lip*=1-choose(0,.055,.18,.015)*bell(u/.012)
+  lip=ease((top-z+.006)/.032)*ease((z-bottom)/.021)*ease((choose(.15,.196,.187,.21)-u)/.046)*ease((y-.405)/.04)
+  lip*=1-choose(0,.055,.134,.015)*bell(u/.012)
   patch=ease((.099-.056*ease((z+.348)/.103)-u+jitter)/.032)*ease((-.217-z)/.027)
   patch*=ease((z+.391)/.055)*ease((y-.388)/.057)
   if i==2:
    patch*=.65+.35*ease((-.236-z)/.053)
-   beard=.070*beard*ease((.338-u)/.21)
+   beard=.158*beard*ease((.428-u)/.14)
+   patch*=.87+.13*np.sin(71*x+23*z)
   density=np.maximum.reduce([patch,lip,beard])
-  if i==0:density*=0
+  if i==0:density*=.39
+  if i==1:density*=.92+.08*np.cos(x*27+z*36)
   use=rng.random(count)<np.sqrt(density)
   lip=lip>0
  else:
   # Place short transition hairs below the fuller quiff, with a higher
   # recession on one temple and uneven thinning along the crown.
-  line=choose(.628,.606,.635,.798)+choose(.052,.008,.058,.17)*ease((u-.138)/.196)
+  line=choose(.623,.605,.635,.733)+choose(.063,.026,.058,.129)*ease((u-.138)/.196)
   line+=.018*np.cos(13*x+2*i)+.009*np.sin(54*x)+.008*s*np.sin(24*x+5*i)+jitter
+  if i==0:line+=.024*np.sin(23*x+12*y)-.03*bell((x-.052)/.072)
   if i==2:line+=.057*bell((x+.178)/.092)-.024*bell((x-.216)/.091)
   line-=choose(.228,.217,.211,.242)*ease((.408-y)/.229)
   line=np.where(y<.304,.321+.068*ease((y-.154)/.13)+.008*np.sin(37*y)+(line-.389)*ease((y-.222)/.082),line)
   line-=.474*ease((-.085-y)/.323)
   line=np.where(y<-.328,-.10-.104*ease((-y-.33)/.15),line)
-  margin=choose(.078,.072,.074,.108)
+  margin=choose(.102,.121,.074,.108)
   density=ease((z-line+.51*margin)/margin)*ease((.494-u)/.025+.98*ease((z-.302)/.031))
   # Avoid putting roots inside the ear itself.
-  jaw=choose(.146,.080,.119,.127)+.43*(.242-y)+.012*s
+  jaw=choose(.138,.044,.119,.127)+.43*(.242-y)+.012*s
   sd=ease((u-.358)/.053)*ease((.47-u)/.023)*ease((y-.165)/.057)
   sd*=ease((.277+.092*ease((z-.15)/.264)-y+jitter)/.055)*ease((z-jaw)/.095)*ease((.51-z)/.08)
   density=np.maximum(density,sd)
-  if i==1:density=np.minimum(1,density*1.4)
+  if i==1:density=np.minimum(1,density*1.18)
   use=rng.random(count)<np.sqrt(density)
   lip=np.zeros_like(use)
  root,N,x,y,z,u,s,lip,density=[a[use] for a in (root,N,x,y,z,u,s,lip,density)]
@@ -75,26 +81,31 @@ def groom(i,face=False,fine=False):
  if face:
   flow=vec(-s*.15+lip*s*(.17+.62*ease(u/.089)-.47*ease((u-.097)/.078))+.116*rnd,
            -.19-.09*rnd+.27*lip,-1+lip*.40+.14*cluster)
-  length=choose(.092,.034,.049,.123)*(1+.224*rnd+.089*cluster)
+  length=choose(.016,.036,.053,.087)*(1+.224*rnd+.089*cluster)
+  if i==3:length*=1-.32*ease((u-.08)/.245)
   length*=1-.56*ease((z+.146)/.36)
-  length=np.where(lip,choose(.032,.033,.038,.068)*(1+.17*rnd+.12*cluster),length)
-  rise=choose(.03,.012,.009,.042)*(1-.64*lip)
-  radius=choose(.015,.0078,.0056,.0105)
-  wave=choose(.005,.006,.002,.009)
-  silver=.23+.35*ease((.275-u)/.26)+.05*lip+.15*cluster
+  length=np.where(lip,choose(.014,.032,.035,.052)*(1+.17*rnd+.12*cluster),length)
+  rise=choose(.008,.013,.01,.03)*(1-.64*lip)
+  radius=choose(.0065,.0073,.0058,.009)
+  wave=choose(.003,.005,.003,.008)
+  silver=.059+.047*ease((.275-u)/.26)+.035*cluster
  else:
   crown=ease((z-.35)/.34);top=ease((z-.61)/.30)
   part=ease((x+choose(.186,.10,.18,.08)+y*.036+.01*cluster)/.041)*2-1
-  pull=choose(1.42,.10,.76,.60)*part
+  pull=choose(.98,.10,.76,.60)*part
   flow=vec((pull+.15*cluster)*crown+.068*rnd,-.88-.3*top+.095*cluster,
            -.85+crown*1.04+.225*ease((y-.12)/.39)+.151*cluster+.035*rnd)
+  if i==0:
+   # Disrupt the part with loose, forward turning clumps.
+   tuft=bell((x-.064)/.178)*ease((y-.22)/.18)*crown
+   flow+=vec(.56*cluster*crown+.205*rnd,.32*cluster+1.52*tuft,-.85*tuft+.15*rnd)
   if i==1:flow=vec(.19*np.cos(phase),-.32,-.65+top)
-  length=choose(.091+.307*crown,.022+.013*crown,.155+.315*crown,.106+.173*crown)*(1+.137*rnd+.108*cluster)
-  rise=choose(.016+.082*crown,.004+.051*crown,.021+.056*crown,.024+.036*crown)
-  rise*=1+.18*cluster
+  length=choose(.096+.232*crown,.022+.013*crown,.155+.315*crown,.106+.173*crown)*(1+.137*rnd+.108*cluster)
+  rise=choose(.019+.061*crown,.004+.051*crown,.021+.056*crown,.024+.036*crown)
+  rise*=1+(.29 if i==0 else .18)*cluster
   radius=choose(.016,.027,.018,.015)
-  wave=choose(.009,.012,.004,.017)
-  silver=.23+.42*(1-top)+.175*cluster
+  wave=choose(.014,.012,.004,.014)
+  silver=.034+.27*ease((u-.3)/.147)*ease((.6-z)/.26)+.05*cluster
   if i==1:
    fade=.42+.58*ease((z-.237)/.409)
    length*=fade;rise*=fade
@@ -128,7 +139,7 @@ def groom(i,face=False,fine=False):
  # A buried root and an arcing crest, with splitting tips.
  rootshape=np.sin(np.pi*t*.91)**.74-.18*(1-t)**4
  p+=knorm*(rise*(1+.133*rnd))[:,None,None]*rootshape
- if face:p+=N[:,None,:]*.024*t*t*(i==3)*density[:,None,None]
+ if face:p+=N[:,None,:]*.017*t*t*(i==3)*density[:,None,None]
  phase=phase[:,None,None]+t*np.pi*((3.6 if i==1 else 1.66)+.422*cluster[:,None,None])
  p+=wave*np.sin(phase)*cross[:,None,:]*ease(t*4)
  p+=wave*.56*np.cos(phase)*knorm*ease(t*4)
@@ -136,7 +147,7 @@ def groom(i,face=False,fine=False):
  if i==0:col+=np.array([17,20,21])
  if i==2:col+=np.array([8,5,3])
  if i==3:
-  col[~grey]+=[27,30,29]
+  col[~grey]+=[8,9,8]
   col+=np.clip(12*cluster[:,None],-18,17)
   if face:col-=8
  if i==1:col+=np.array([4,4,5])

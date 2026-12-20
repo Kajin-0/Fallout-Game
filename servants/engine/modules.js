@@ -1135,7 +1135,7 @@ function flash18(a){
    const plasma=w.energy==='plasma',life=plasma?.145:.105;
    if(age>=life)return;
    const f=state.combat.foe;
-   const tx=f.x+facing()*duelOffset(),ty=f.y-armorSize*(a.high?.55:.23)-(a.result.hit?0:armorSize*.44);
+   const [tx,targetY]=adultAim31(f,a.high),ty=targetY-(a.result.hit?0:armorSize*.44);
    ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=(1-age/life)*(reduced?.4:.85);
    ctx.lineCap='round';ctx.shadowColor=plasma?'#55ff27':'#ff2312';ctx.shadowBlur=r*.7;
    const start=plasma?Math.min(1,age/life*1.4):0;
@@ -1844,8 +1844,9 @@ function makeImpact(a){
     const dir=facing(),h=armorSize;
     const [reach,height]=a.kind==='kick'?kickContacts[playerSkin()][strikeView()].slice(2):(playerSkin()==='Vault'?vaultFists18:fists)[strikeView()];
     const sting31=a.mode?.thrust&&a.motion?maleMotion.point(a):a.kind==='sting'?stingPoint31(c):null;
-    const px=sting31?sting31[0]:mine&&a.kind==='kick'?f.x+dir*(duelOffset()-.105*h):a.mode?.weapon?f.x+dir*duelOffset():mine?player.x+dir*(h*reach-duelOffset()):target.x+dir*(h*.16-duelOffset());
-    const py=sting31?sting31[1]:mine&&a.kind==='kick'?f.y-h*.36:a.mode?.weapon?f.y-h*.23:mine?player.y-h*height:target.y-h*.36;
+    const [aimX,aimY]=adultAim31(f,a.high);
+    const px=sting31?sting31[0]:mine&&a.kind==='kick'?f.x+dir*(duelOffset()-.105*h):a.mode?.weapon?aimX:mine?player.x+dir*(h*reach-duelOffset()):target.x+dir*(h*.16-duelOffset());
+    const py=sting31?sting31[1]:mine&&a.kind==='kick'?f.y-adultGround31*adultScale31():a.mode?.weapon?aimY:mine?player.y-h*height:target.y-h*.36;
     for(let i=0;i<(hit.critical?15:8);i++){
       const t=i*2.4,v=70+(i*137%170);
       c.bursts.push({x:px,y:py,
@@ -1939,6 +1940,7 @@ function battleTick(dt){
   }
   c.action=null;
   if(c.turn==='enemy')enemyAction();
+  if(a.kind==='scuttle')positionFoe();
   else if(!c.ap)endTurn();
   else renderSlot();
 }
@@ -2077,11 +2079,27 @@ function unit(p,n){
 // Immutable atlas metadata. Frame coordinates are measured from the ground pivot.
 // Side view ~200 art pixels across vs 247.2 art pixels of standing actor height.
 const adultFrames31={"walk":[[[3,3,161,139,82,78],[170,3,161,138,82,78],[337,3,158,134,78,76],[501,3,162,132,80,76],[669,3,165,137,82,76],[840,3,163,142,80,74],[1009,3,159,139,77,74],[1174,3,160,139,80,76]],[[1340,3,201,153,100,95],[1547,3,198,151,98,94],[1751,3,195,148,97,91],[1952,3,196,146,97,89],[2154,3,198,145,98,88],[3,162,198,146,99,88],[207,162,198,145,100,88],[411,162,200,148,100,91]],[[617,162,166,166,82,110],[789,162,164,168,80,109],[959,162,160,167,77,106],[1125,162,161,164,80,105],[1292,162,161,163,82,106],[1459,162,161,161,82,105],[1626,162,159,161,79,106],[1791,162,162,164,80,109]],[[1959,162,161,162,78,107],[2126,162,161,152,78,105],[2293,162,158,149,79,103],[3,336,161,150,80,105],[170,336,165,155,82,108],[341,336,163,157,82,109],[510,336,159,158,81,108],[675,336,160,161,79,108]],[[841,336,201,145,101,87],[1048,336,198,142,100,85],[1252,336,195,143,98,85],[1453,336,197,145,100,88],[1656,336,198,149,100,92],[1860,336,199,150,100,92],[2065,336,198,147,98,90],[2269,336,200,147,100,89]],[[3,503,165,135,82,74],[174,503,164,140,83,73],[344,503,160,138,82,73],[510,503,161,138,80,75],[677,503,161,137,78,77],[844,503,161,136,78,76],[1011,503,159,132,79,74],[1176,503,162,129,81,74]]],"strike":[[[1344,503,172,114,94,50],[1522,503,204,117,122,53],[1732,503,153,212,76,148],[1891,503,159,127,76,64],[2056,503,159,141,76,77],[2221,503,159,162,76,98],[2386,503,159,165,76,101],[3,721,158,169,76,105],[167,721,158,209,76,145],[331,721,157,146,76,82],[494,721,157,136,76,73]],[[657,721,275,153,179,96],[938,721,281,93,186,36],[1225,721,189,218,88,161],[1420,721,194,102,74,45],[1620,721,191,120,77,63],[1817,721,185,150,83,93],[2008,721,186,157,84,100],[2200,721,187,162,86,105],[3,945,188,207,88,150],[197,945,198,162,99,105],[401,945,196,149,98,92]],[[603,945,165,201,86,142],[774,945,190,190,109,134],[970,945,153,220,75,171],[1129,945,159,122,75,48],[1294,945,159,123,75,59],[1459,945,159,148,75,89],[1624,945,158,160,75,101],[1788,945,158,168,75,110],[1952,945,157,212,75,154],[2115,945,157,181,75,124],[2278,945,157,167,75,110]],[[3,1171,172,188,77,138],[181,1171,204,183,81,133],[391,1171,153,220,77,170],[550,1171,158,110,82,48],[714,1171,158,112,82,59],[878,1171,158,139,82,89],[1042,1171,158,150,82,100],[1206,1171,157,158,81,108],[1369,1171,157,202,81,152],[1532,1171,156,171,80,121],[1694,1171,156,157,80,107]],[[1856,1171,275,147,96,89],[2137,1171,282,84,96,26],[3,1397,191,215,102,157],[200,1397,193,103,120,45],[399,1397,191,119,114,61],[596,1397,186,147,103,89],[788,1397,186,154,101,96],[980,1397,187,158,101,100],[1173,1397,188,205,100,147],[1367,1397,198,155,99,97],[1571,1397,196,147,98,89]],[[1773,1397,166,111,78,48],[1945,1397,191,103,81,40],[2142,1397,153,210,77,147],[2301,1397,159,124,83,62],[3,1618,158,137,82,74],[167,1618,159,157,83,94],[332,1618,158,160,82,97],[496,1618,158,164,82,101],[660,1618,158,206,82,143],[824,1618,157,143,81,80],[987,1618,157,134,81,72]]],"hit":[[[1150,1618,156,172,77,108],[1312,1618,160,179,82,116],[1478,1618,156,161,76,97],[1640,1618,157,142,76,78],[1803,1618,157,137,76,74],[1966,1618,157,140,76,76]],[[2129,1618,194,161,131,104],[2329,1618,209,172,154,116],[3,1830,191,150,119,93],[200,1830,197,149,111,92],[403,1830,197,148,103,91],[606,1830,196,147,98,90]],[[808,1830,154,162,77,127],[968,1830,155,167,79,133],[1129,1830,154,160,75,122],[1289,1830,156,157,75,113],[1451,1830,157,158,75,109],[1614,1830,157,164,75,107]],[[1777,1830,156,160,78,125],[1939,1830,159,162,77,129],[2104,1830,156,158,79,120],[2266,1830,156,157,80,113],[3,2003,156,157,80,109],[165,2003,156,157,80,107]],[[327,2003,194,147,63,90],[527,2003,209,159,55,102],[742,2003,190,146,73,89],[938,2003,197,145,86,88],[1141,2003,198,145,95,88],[1345,2003,196,147,98,89]],[[1547,2003,155,159,77,95],[1708,2003,155,167,75,103],[1869,2003,154,147,78,83],[2029,2003,156,129,80,67],[2191,2003,157,134,81,72],[2354,2003,157,137,81,74]]],"dodge":[[[3,2176,157,140,76,76],[166,2176,167,136,76,74],[339,2176,175,136,78,73],[520,2176,174,158,79,94],[700,2176,166,173,80,110]],[[872,2176,196,147,98,90],[1074,2176,199,146,97,88],[1279,2176,209,145,97,86],[1494,2176,220,169,98,110],[1720,2176,227,178,101,119]],[[1953,2176,157,164,75,107],[2116,2176,167,158,76,104],[2289,2176,175,155,78,99],[3,2360,175,187,79,124],[184,2360,166,195,80,126]],[[356,2360,156,157,80,107],[518,2360,167,153,90,103],[691,2360,175,151,97,100],[872,2360,174,173,95,122],[1052,2360,165,184,84,124]],[[1223,2360,196,147,98,89],[1425,2360,199,144,102,86],[1630,2360,209,142,112,83],[1845,2360,220,166,122,107],[2071,2360,227,174,126,116]],[[2304,2360,157,137,81,74],[3,2561,168,135,91,72],[177,2561,175,133,97,70],[358,2561,175,157,96,93],[539,2561,166,172,85,108]]],"back":[[[711,2561,112,117,52,66]],[[829,2561,193,93,102,56]],[[1028,2561,128,82,74,53]],[[1162,2561,111,86,59,63]],[[1279,2561,193,75,91,47]],[[1478,2561,128,105,55,62]]],"pool":[[[1612,2561,178,127,86,66]],[[1796,2561,193,122,102,56]],[[1995,2561,146,117,77,53]],[[2147,2561,179,121,93,63]],[[2332,2561,193,103,91,47]],[[3,2739,145,132,69,62]]],"fall":[[[154,2739,160,130,84,69],[320,2739,155,156,80,95],[481,2739,150,180,73,117],[637,2739,150,188,72,124],[793,2739,134,172,46,110],[933,2739,139,122,23,65],[1078,2739,148,88,61,27],[1232,2739,128,101,59,39]]],"bleed":[[[1366,2739,128,108,55,62],[1500,2739,128,117,55,62],[1634,2739,131,125,58,62],[1771,2739,145,132,69,62]]]};
-const adultScale31=()=>armorSize*.94/(310*.8);
+// This atlas registers the thorax. Leg contacts and the pool center lie
+// about 37 source pixels lower. Keep that plane on the world ground pivot.
+const adultGround31=37;
+const adultScale31=()=>armorSize*.94*1.50/(310*.8);
+function adultAim31(f,high=false){
+  const z=adultScale31();
+  // The raised tail curls behind the thorax. Aim high along that arc.
+  const row=adultRow31(f),rear=high&&!f.prone;
+  const dx=rear?[-40,-86,-46,45,85,39][row]:0;
+  const dy=rear?[42,57,70,71,57,42][row]:-10;
+  return [f.x+facing()*duelOffset()+dx*z,f.y-(adultGround31+dy)*z];
+}
 function adultRow31(f){
+  const a=state.combat.action;
+  if(f.hp&&a?.kind==='scuttle')return heading(Math.sign(a.to.x-a.from.x),Math.sign(a.to.y-a.from.y));
   if(!f.hp)return f.deathRow??=toward(player.x-f.x,player.y-f.y);
   return f.prone&&f.downRow31!=null?f.downRow31:toward(player.x-f.x,player.y-f.y);
 }
+// Outside combat the creature turns as the player passes it, sometimes
+// without a camera or combat event to refresh the pointer bounds.
+let targetRow31=-1;
 function positionFoe(){
   if(!state.combat)return;
   const el=$('#enemy'),f=state.combat.foe;
@@ -2090,17 +2108,18 @@ function positionFoe(){
   el.style.cursor='';
   // Stable idle bounds, never a hit box following a whipping tail.
   const row=adultRow31(f),scale=adultScale31();
+  targetRow31=row;
   const [,,w,h,px,py]=adultFrames31[!f.hp?'pool':f.prone?'back':'hit'][row][f.hp&&!f.prone?5:0];
   el.style.transform='none';
-  el.style.left=(f.x+facing()*duelOffset()-px*scale-3)+'px';
-  el.style.top=(f.y-py*scale-3)+'px';
+  el.style.left=(f.x+(f.hp?facing()*duelOffset():0)-px*scale-3)+'px';
+  el.style.top=(f.y-(py+adultGround31)*scale-3)+'px';
   el.style.width=(w*scale+6)+'px';
   el.style.height=(h*scale+6)+'px';
 }
 function adultPose31(c){
   const f=c.foe,a=c.action,row=adultRow31(f),dir=facing(),h=armorSize;
   const clamp=n=>Math.max(0,Math.min(1,n));
-  const x=f.x+dir*duelOffset(),y=f.y;
+  const x=f.x+dir*duelOffset(),y=f.y-adultGround31*adultScale31();
   const pose=(name,i,r=row,mirror=false,dx=0,dy=0)=>({
     name,i,row,frame:adultFrames31[name][r][i],mirror,x:x+dx,y:y+dy
   });
@@ -2132,8 +2151,7 @@ function adultPose31(c){
   }
   if(!a)return idle();
   if(a.kind==='scuttle'){
-    const r=heading(Math.sign(a.to.x-a.from.x),Math.sign(a.to.y-a.from.y));
-    return pose('walk',((f.phase||0)+Math.min(3,Math.floor(4*a.t/a.span)))%8,r);
+    return pose('walk',((f.phase||0)+Math.min(3,Math.floor(4*a.t/a.span)))%8);
   }
   const age=a.t-a.wind;
   if(a.kind==='sting'||a.kind==='claw'){
@@ -2143,8 +2161,13 @@ function adultPose31(c){
     const i=age<0?Math.min(2,Math.floor(u*3)):age<.075?3:Math.min(10,4+Math.floor((age-.075)*7/(a.span-a.wind-.075)));
     const drive=reduced?0:age<0?u*u:Math.max(0,1-v*1.65)**2;
     const step=sting?0:age<0?Math.floor(3*u):Math.max(0,4-Math.floor(v*7));
+    // The larger claw and stinger now span most of the gap themselves.
+    // Drive only the remaining distance without changing combat reach.
+    const side=row===1||row===4;
+    const reach=adultScale31()*(side?(sting?114:120):(sting?57:64));
+    const gap=Math.abs(f.x-player.x)+2*duelOffset();
     return pose(sting?'strike':'dodge',sting?i:step,row,false,
-                -dir*h*(sting?.24:.26)*drive,(player.y-f.y)*drive*.68);
+                -dir*Math.max(0,gap-reach)*drive,(player.y-f.y)*drive*.68);
   }
   if(!unarmed(a.kind)&&a.kind!=='pistol')return idle();
   const outcome=a.result||a.pending;
@@ -2172,9 +2195,10 @@ function adultPortrait31(g,f){
 function scorpion(){
   const c=state.combat,f=c.foe,p=adultPose31(c),z=adultScale31();
   const [sx,sy,w,h,px,py]=p.frame;
+  if(p.row!==targetRow31)positionFoe();
+  if(f.hp&&gridOn)drawHex(f);
   ctx.save();ctx.translate(p.x,p.y);
-  ctx.save();ctx.scale(1,.32);glow(0,-8,armorSize*.37,'#140b03',.78);ctx.restore();
-  if(f.hp&&gridOn)drawHex({x:0,y:0});
+  ctx.save();ctx.translate(0,adultGround31*z);ctx.scale(1,.32);glow(0,-8,96*z,'#140b03',.78);ctx.restore();
   ctx.scale(p.mirror?-z:z,z);
   // Cache one shadow per source cell. No duplicate sprites or independent timers.
   if(!radShadows.has(p.frame)){
@@ -2184,7 +2208,7 @@ function scorpion(){
     g.globalCompositeOperation='source-in';g.fillStyle='#140b03';g.fillRect(0,0,w,h);
     radShadows.set(p.frame,shade);
   }
-  ctx.save();ctx.transform(1,.015,p.mirror?.53:-.53,.24,0,-4);ctx.globalAlpha=.46;
+  ctx.save();ctx.transform(1,.015,p.mirror?.53:-.53,.24,0,adultGround31*.76);ctx.globalAlpha=.46;
   ctx.drawImage(radShadows.get(p.frame),-px,-py);ctx.restore();
   const draw=()=>ctx.drawImage(art.rad,sx,sy,w,h,-px,-py,w,h);
   if(p.spread&&p.spread<1){
@@ -2259,7 +2283,13 @@ function paintRoute(){
 }
 
 // Shared camera pivot. Keep the root fixed through toe-off and heel strike.
+// Fit the two civilian sheets once, after applying the actor's individual
+// size. Cached silhouettes pass through castFrame at their own density.
+function castHeight(skin,h){
+  return h*(skin==='Skirt' ? .955 : skin==='Vest' ? .94 : 1);
+}
 function castFrame(g,skin,row,pose,x,y,h,identity=''){
+  h=castHeight(skin,h);
   if(identity)g=Appearance.target(g,identity,skin,row,pose);
   if(typeof pose==='string')return maleMotion.draw(g,skin,row,pose,x,y,h);
   if(pose>=400)return drawHands20(g,skin,row,pose,x,y,h);
@@ -2339,7 +2369,7 @@ function drawCast(skin,row,pose,x,y,h,hero=false,actorId='',npcIdentity=''){
     ctx.save();ctx.globalAlpha=.44;ctx.transform(.97,-.055,-.57,.225,0,-.016*h);
     const z=h/116.25;ctx.drawImage(shade,-shade.ox*z,-shade.oy*z,shade.width*z,shade.height*z);
     ctx.restore();
-    ctx.save();ctx.scale(1,.37);glow(0,0,h*.34,'#100902',.77);ctx.restore();
+    ctx.save();ctx.scale(1,.37);glow(0,0,castHeight(skin,h)*.34,'#100902',.77);ctx.restore();
   }
   
   if(!hero&&actorId&&!inBattle()&&(tracked===actorId&&yardMode16==='command'||shiftPeek16)){
@@ -2381,7 +2411,7 @@ function resetWorker(t){
   t.stride=0;t.pose=0;t.row=t.dir>0?2:3;t.y=t.feet-230;t.box=[t.x-42,t.feet-190,t.x+42,t.feet+8];
 }
 function placeWorker(t){
-  const h=armorSize*t.scale,half=Math.max(29,h*.21);
+  const h=castHeight(t.skin,armorSize*t.scale),half=Math.max(29,h*.21);
   t.y=t.feet-h-30;t.box=[t.x-half,t.feet-h,t.x+half,t.feet+10];
   t.marker.style.left=t.x+'px';t.marker.style.top=(gridOn?t.y:t.feet-h*.5)+'px';
 }
@@ -2631,7 +2661,7 @@ function setSize(n){
   targets.keeper.y=npc.y-n-34;
   targets.keeper.box=[npc.x-.31*n,npc.y-n,npc.x+.31*n,npc.y+12];
   placeTargets();
-  fit();positionFoe();if(ready)renderScene16();
+  fit();window.resizeZoneActors?.();positionFoe();if(ready)renderScene16();
 }
 function hint(id,instant=false){
   if(id&&tracked===id&&!instant)return;

@@ -204,7 +204,7 @@ const maleMotion = (() => {
  // target remain unchanged. Account for projected depth and adjacent duel spacing.
  function thrustClip(high){
   const f=state.combat.foe;
-  const x=f.x+facing()*duelOffset(),y=f.y-armorSize*(high?.54:.23);
+  const [x,y]=adultAim31(f,high);
   const distance=k=>{
    const [u,v]=point(null,frame('spear',k,3));
    return Math.hypot(x-u,y-v);
@@ -225,7 +225,7 @@ const maleMotion = (() => {
   if(!a?.mode?.throwing||!a.motion||a.t<a.motion.release||a.contact)return;
   const z=frame('spear','Throw',4),tip=point(a,z);
   const f=state.combat.foe,t=(a.t-a.motion.release)/(a.wind-a.motion.release);
-  const tx=f.x+facing()*duelOffset(),ty=f.y-armorSize*(a.high?.54:.23);
+  const [tx,ty]=adultAim31(f,a.high);
   const row=heading(player.dir,player.row);
   const [u,v,w,h,px,py]=spearFlight[row];
   const s=armorSize*(playerSkin()==='T51b'?164/170:.94)/232.5;

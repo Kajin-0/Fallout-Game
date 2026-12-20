@@ -47,9 +47,9 @@ node tools/identity_film.cjs "$PWD/index.html" "$F"
 With the above dependencies set and the same source extraction, load the previous sculpt from Git into the private scratch directory. Use the comparison script to measure both sets at the same indexed vertices.
 
 ```bash
-git show 6d52979:servants/tools/male/identity/sculpts.py > "$O/previous.py"
-PYTHONPATH="$O:$PYTHONPATH" "$PY" -c 'from previous import make, O, np; np.save(O/"r11.npy",[make(i)[0] for i in range(4)])'
-"$PY" "$I/profiles.py" "$O/r11.npy"
+git show 8f153cf:servants/tools/male/identity/sculpts.py > "$O/previous.py"
+PYTHONPATH="$O:$PYTHONPATH" "$PY" -c 'from previous import make, O, np; np.save(O/"r12.npy",[make(i)[0] for i in range(4)])'
+"$PY" "$I/profiles.py" "$O/r12.npy"
 ```
 
 The clay sheet uses A–D from left to right. The comparison sheet uses previous A, previous C, current A and current C. Each row shares its camera, scale, lighting and neutral surface. Distances in `proportions.json` use cheek width as the denominator. Midface height runs from the orbital midpoint to the base of the nose. These mesh landmarks describe proportional changes within the same topology.
@@ -59,3 +59,19 @@ The clay sheet uses A–D from left to right. The comparison sheet uses previous
 Set `CHROME_BIN` and `FFMPEG` when using non-default local binaries. For an offline review, supply both absolute private output paths to `tools/pack_singlefile.cjs`, then pass each output and a separate results directory to `qa_identity.cjs` with `--quick`. Keep all review output outside Git.
 
 In the packed file, Scene → Custom Properties → Identity selects 0 for the original or 1–4 for A–D. Groom and Beard control separate geometry. The editable neck uses transferred weights. The game composites head-bone views over the posed body neckline. Editing a Blender object alone does not regenerate the banks. Update the corresponding sculpt, material or groom generator before rebaking.
+
+## Scale and material regressions
+
+Skirt and Vest sheet calibration is applied once in `castFrame`, after the individual station or zone multiplier. The adult uses a thorax registration in its source rectangles. The world anchor stays on the projected leg plane, 37 source pixels below that registration. Rendering, the idle pointer bounds, the blood pool and the strike point all use the same conversion. Hex occupancy and the attack rules stay in world coordinates.
+
+Metal arms and exposed throat use bind-space triangle ownership and the unlit UV material before any lit pixel test. Hips and legs also contribute to the foreground mask. This prevents a replacement head fringe from painting over visible lower-body triangles in folded poses.
+
+For a matched comparison, set `BASE` to a private copy of the R12 game directory including assets, made from the integrated seven-zone baseline. Run the following after generating the rig and span intermediates. The browser checks use local files only.
+
+```bash
+"$PY" "$I/metal_check.py" "$BASE/engine/identity-data.js"
+node tools/qa_metal.cjs "$BASE/index.html" "$PWD/index.html" "$O/lower.json" "$O"
+node tools/qa_scale.cjs "$PWD/index.html" "$F"
+node tools/scale_plate.cjs "$BASE/index.html" "$O" R12
+node tools/scale_plate.cjs "$PWD/index.html" "$O" R13
+```
