@@ -46,6 +46,13 @@ def text(draw,xy,t,size=17,col='#efe6cd'):
 def place(im,x,y,tile,ratio):
  v=tile.resize(tuple(max(1,round(a*ratio)) for a in tile.size),Image.Resampling.LANCZOS)
  im.alpha_composite(v,(round(x),round(y)))
+@lru_cache(None)
+def ground():return json.load(open(O/'ground.json'))
+def stain(out,key,i,d,x,y,v):
+ row=ground().get(key+':'+str(i))
+ if row:
+  u,t,w,h,dx,dy=row[d]
+  place(out,x-dx*v,y-dy*v,page('ground.webp').crop((u,t,u+w,t+h)),v)
 def pair(k,im,d,i,w,h):
  b=ref[k];src=i if b['facingAxis']!='column' else d
  row=d if b['facingAxis']=='row' else 0
@@ -67,7 +74,7 @@ def pair(k,im,d,i,w,h):
  if k=='Spear_Equip':top=cy-u*b['height']/b['rows']*.95
  if k in ('Chest_Burst','Chunk_Death'):top=cy-u*(190 if k=='Chest_Burst' else 204)
  draw.line([w,cy,w*2,cy],fill='#696659')
- if k.endswith('Bloodpool'):draw.ellipse([dx-s*.65,dy-s*.24,dx+s*.65,dy+s*.24],fill='#510c0b')
+ stain(out,mapping[k],i,d,dx,dy,v)
  place(out,left,top,a,u)
  place(out,dx-r[5]*v,dy-r[6]*v,art,v)
  text(draw,(9,h-21),names[d]+'    %02d'%i,13)

@@ -3,9 +3,9 @@ Reconstruct out-of-plane turns with the front and rear views, constrain in 3D.""
 from rig import *
 pistols=['pistol','pistol223','plasmaPistol']
 weapons=pistols+['huntingRifle','smg10','spear']
-length={'huntingRifle':.803,'smg10':.391,'spear':1.014}
+length={'huntingRifle':.803,'smg10':.357,'spear':1.014}
 back={'huntingRifle':.273,'smg10':.087,'spear':1.076}
-bore={'huntingRifle':.126,'smg10':.146,'spear':0}
+bore={'huntingRifle':.126,'smg10':.137,'spear':0}
 length.update(pistol=.311,pistol223=.352,plasmaPistol=.377)
 back.update(pistol=.06,pistol223=.07,plasmaPistol=.058)
 bore.update(pistol=.116,pistol223=.121,plasmaPistol=.13)
@@ -114,7 +114,7 @@ def attach(q,w,goal,pitch,yaw,off=False,fore=.39,side=None):
    # Right forearm follows the line of the weapon, while the left hand
    # cups the fore-end from below with the thumb forward.
    supportF=F@A([[0,1,0],[0,0,1],[1,0,0]])
-   mount=v*fore+up*(bore[w]-.012)
+   mount=v*fore+up*(bore[w]-(.012 if q.power else .031))
    constraints=[(5,A([0,0,0]),gripF,'trigger'),(9,mount,supportF,'under')]
    # Solve both reach spheres in the same prop coordinates. The adjustable
    # variables are shoulder protraction and stock position, never bone length.
@@ -186,35 +186,74 @@ def rifle(q,w,stage,i,high=False):
   q.foot(12,.257,-.098);q.foot(16,-.247,.095)
  elif stage=='Raise':
   f=i/4
-  yaw=[71,52,32,17,7][i];pitch=[-3,9,8,2,-2][i]
-  gy=[.205,.158,.097,.079,.076][i];gz=[1.037,1.013,.97,.957,.996][i]
-  q.body(.013*f,.024*f,.031+.055*f,4+4*f,-28-20*f,-1,-2*f,-9-14*f)
-  q.foot(12,.257-.035*f,-.098-.134*f,.035*sin(np.pi*f),-12*sin(np.pi*f),-14*f)
+  yaw=[71,41,27,14,6][i];pitch=[-3,-4,-3,-3,-5][i]
+  gy=[.205,.112,.079,.063,.072][i];gz=[1.037,.914,.942,.953,.991][i]
+  q.body(.013*f,.024*f,.031+.055*f,4+5*f,-28-21*f,-1,-6*f,-9-14*f)
+  q.foot(12,.257-.035*f,-.098-.162*f,.035*sin(np.pi*f),-12*sin(np.pi*f),-14*f)
   q.foot(16,-.247+.077*f,.095+.343*f,.072*sin(np.pi*f),-9*sin(np.pi*f),7*f)
  else:
   r=[0,1,0,.98,0,1,.52,.19][i];f=1
-  yaw=9+5*r;pitch=[1,7,1,7,1,7,-5,-4][i]
-  gy=.053-.024*r+(.089 if i==6 else .04 if i==7 else 0)
-  gz=1.069+.032*r-(.086 if i>=6 else 0)
-  q.body(.014,.034-.038*r,.08-.027*r,8-9*r,-46-6*r,2*r,2,-23)
-  q.foot(12,.222,-.232,0,0,-14);q.foot(16,-.17,.438,0,0,7)
+  yaw=8+1*r;pitch=[-2,2,-2,2,-2,2,-7,-5][i]
+  gy=.063+.004*r+(.089 if i==6 else .04 if i==7 else 0)
+  gz=1.018+.013*r-(.086 if i>=6 else 0)
+  q.body(.014,.034-.038*r,.08-.027*r,8-3*r,-49-3*r,2*r,-4,-23)
+  q.foot(12,.222,-.260,0,0,-14);q.foot(16,-.17,.438,0,0,7)
  x=.252+.051*f
  if q.power:
+  if stage=='Raise':
+   yaw=[71,52,32,17,7][i];pitch=[-3,9,8,2,-2][i]
+   gz=[1.037,1.013,.97,.957,.996][i]
+  if stage=='Fire':
+   yaw=9+5*r;pitch=[1,7,1,7,1,7,-5,-4][i]
+   gz=1.069+.032*r-(.086 if i>=6 else 0)
   x+=.057;gy=max(gy+.054,.389+.003*f);yaw=min(yaw,53);pitch=pitch*.84+3
   gz+=.066*f
  if high:
   gy+=f*(.055 if q.power else .24);gz+=.227*f;pitch+=19*f
   x-=.038*f
+  if q.power:
+   # Raise through the central gap between the two pauldrons. Keep
+   # the support hand on the rear portion of the fore-end.
+   x-=.136*f;yaw-=14*f;gy+=.075*f
+ if not q.power and not high and stage!='Idle':
+  q.d[8]=rot(-8, -6,0)@q.d[8];q.chain(8,9)
  # A slim stock may lie beside the arm, with the left hand under the wood.
- attach(q,w,A([x,gy,gz])*s,pitch,yaw,True,(.295 if high else .375) if q.power else .403)
+ attach(q,w,A([x,gy,gz])*s,pitch,yaw,True,(.245 if high else .375) if q.power else .403)
 
+def counter(q,travel,bend,drop,flare,swing,automatic=False):
+ # The scapula swings with the ribcage. The elbow travels behind the wrist
+ # on the loaded phase, then opens as the hand sweeps back.
+ q.d[8]=rot(x=drop,z=travel)@q.d[1]
+ q.chain(8,9)
+ relative=A([-flare,-swing,-bend])
+ target=q.p[9]+relative*q.scale
+ pole=q.p[9]+([-.217,-.59,-.81] if automatic and not q.power else [-.59,-.63,-.63])
+ q.limb(9,target,pole,np.eye(3))
+ fore=unit(q.p[11]-q.p[10])
+ # Carry a little of the elbow's roll into a gravity-relaxed hand.
+ down=unit(.78*fore+.22*A([0,0,-1]))
+ radial=q.d[1]@A([.87,-.37,.16])
+ q.mount(9,hands.frame(down,radial),'rest')
 def gun(q,w,stage,i):
  s=q.scale
  if stage=='Idle':
-  a=np.sin(i*np.pi/10) if w in pistols else 0
-  q.body(lean=2*a,look=-9*a)
-  q.hand(9,q.p[9]+[-.096,.023,-.635])
-  return attach(q,w,A([.36,-.053+.142*a,.843+.054*a])*s,-59+15*a,0)
+  # Nine observed keys, then the quiet tail of the original idle loop.
+  u=min(8,i)
+  nod=[0,6,14,19,21,20,15,6,0][u]
+  q.body(lean=nod*.23,look=-nod,yaw=-nod*.52)
+  if u in (0,8):q.hand(9,q.p[9]+[-.096,.023,-.635])
+  else:
+   # Lead with the elbow, brush the brow, turn the wrist and lower.
+   v=A([[-.32,.02,.88],[-.292,.451,1.268],[-.211,.282,1.63],[-.115,.228,1.679],
+        [-.033,.23,1.677],[.048,.231,1.657],[-.118,.355,1.605],[-.243,.424,1.271]][u])*s
+   if q.power:v+=A([-.06,.136,.035])
+   q.d[8]=rot(x=nod*.58,z=-nod*1.53)@q.d[8];q.chain(8,9)
+   q.limb(9,v,q.p[9]+[-.59,.47,-.47+.026*nod],np.eye(3))
+   # Transport the radial axis across the brow. A constant pole here
+   # becomes parallel to the forearm and reverses the palm on release.
+   radial=blend([.95,-.23,.28],[.18,-.91,-.12],min(1,nod/12))
+   q.mount(9,hands.frame(unit(q.p[11]-q.p[10]),radial),'open')
+  return attach(q,w,A([.36,-.053,.843])*s,-59,0)
  if w in pistols:
   high=stage=='High'
   # Preserve the existing high and low shot times and the single contact.
@@ -223,37 +262,55 @@ def gun(q,w,stage,i):
   if not u:return gun(q,w,'Idle',0)
   g=blend([.36,-.053,.843],[.174,.716,1.376] if high else [.221,.583,1.13],u)
   g+=A([.017,-.041,.062])*r
+  if not q.power:
+   g[1]-=(.052 if high else .065)*u
+   g[2]-=(.034 if high else .047)*u
   if not high and i==5:g[0]+=.19 if q.power else .127
   pitch=-59+(60 if high else 33)*u+11*r
+  if not q.power:
+   if high and i in (2,6):pitch+=15
+   if u==1:g[1]+=(.046 if high else .04)-.028*r
   yaw=38*u-4*r
  else:
   high='High' in stage;raising='Raise' in stage
   u=(i+1)/4 if raising else 1
   r=0 if raising else [0,1,.23,1,.21,.94,.17,.08,0][i]
   yaw=35*u-36*r
-  g=blend([.36,-.053,.843],[.186,.761-.117*r,1.366+.019*r+.155*high],u)
+  g=blend([.36,-.053,.843],[.186,.761-.164*r,1.366+.019*r+.155*high],u)
   pitch=-59*(1-u)+u*(-2+10*r+19*high)
   if raising:g[0]+=(.337 if q.power else .319)*sin(u*np.pi)
   if not raising:g,pitch=fit(q,'SMG_Burst',i,g,pitch,2,.21)
  if w=='smg10':
   # Sink into the shot and pull the free elbow back. Keep the open hand
   # below the elbow even on the last two recovery keys.
-  yaw=32*u-36*r
-  q.body(0,.017*u-.071*r,.058*u,6*u-15*r,yaw,-3*u,5*u,12*u)
-  q.foot(12,.196,.075*u,0,0,-6*u)
-  q.foot(16,-.209,-.147*u,0,0,11*u)
-  free=q.p[9]+blend([-.096,.023,-.635],[-.215,-.228-.068*(1-r),-.389-.05*(1-r)],u)*s
-  q.limb(9,free,q.p[9]+[-.19,-.71,.22],np.eye(3))
-  q.shapes[9]='rest'
+  yaw=45*u-34*r
+  q.body(0,-.018*u-.032*r,.069*u+.029*r,5*u-8*r,yaw,-2*u,4*u,15*u)
+  q.foot(12,.189,.044*u,0,0,-6*u)
+  q.foot(16,-.201,-.118*u,0,0,11*u)
+  # Each flash has a distinct return. After the first kick the elbow
+  # continues behind the hand while the wrist comes closer to the ribs.
+  recover=0 if raising else [0,.047,.108,.102,.104,.091,.085,.084,.079][i]
+  counter(q,9*u-8*r,.615-.143*u-.208*recover,3*u+3*r,.112+.028*u,.35*u-.116*r-.013-recover,True)
+  if not raising:
+   pitch=([-1,3,-2,3,-2,3,-2,-1,0][i]+19*high)
+   g[2]=1.29-.017*r+.156*high
  else:
-  q.body(0,-.037*r,.026*u,4*u-4*r,yaw,-2*u,5*u,10*u)
-  q.foot(12,.273,-.024*u);q.foot(16,-.269,-.077*u)
-  q.hand(9,q.p[9]+blend([-.094,.023,-.635],[-.147,-.391+.021*r,-.459],u)*s,
-        -41*u,pole=q.p[9]+[-.29,-.16,-.88])
- q.d[4]=rot(z=6*u)@q.d[4];q.chain(4,5)
+  # Shot1 reaches straight out. Shot2 starts depressed, with the
+  # returning elbow moving close to the side before the hand comes down.
+  yaw=42*u-6*r if high else 34*u-4*r
+  q.body(0,-.049*u-.021*r,.043*u,4*u-5*r,yaw,-2*u,4*u,10*u)
+  q.foot(12,.247,-.020*u);q.foot(16,-.222,-.066*u)
+  if high:
+   swing=[0,.061,.198,.245,.211,.23,.14,.044,0][i]
+   arc=[0,.019,.092,.098,.081,.098,.087,.017,0][i]
+  else:
+   swing=[0,.049,.196,.173,.163,.076,0][i]
+   arc=[0,.018,.083,.076,.071,.019,0][i]
+  counter(q,6*u, .591-arc,8*u,.102+.032*u,swing)
+ q.d[4]=rot(z=(1 if w in pistols and not q.power else 6)*u)@q.d[4];q.chain(4,5)
  if w=='smg10' and u==1:
   d=axis(pitch-17,2)@hands.spec(q.name,1,'trigger')[1]
-  g=(q.p[5]+d+unit(g*s-q.p[5]-d)*(q.L[5]+q.L[6]-.008-.035*r))/s
+  g=(q.p[5]+d+unit(g*s-q.p[5]-d)*(q.L[5]+q.L[6]-.007-.088*r))/s
  attach(q,w,g*s,pitch,2,side=q.p[5]+[.311,-.36,-.78])
 def ready(q):
  q.body(lean=2,yaw=-9)

@@ -4,7 +4,7 @@ Run tools from `servants/`. Game integration uses `engine/modules.js`, `engine/m
 
 ## Baking
 
-Use Blender 4.4.3, a C++17 compiler and Python with NumPy, SciPy, Pillow and imageio-ffmpeg. The paths below are the environment used for the private pass. For a fresh bake set R to a fresh output tree with local access to the three reference inputs (source directory, reference_map.json and profile_targets.json). O contains the intermediate data. Scripts do not modify the registered actor files.
+Use Blender 4.4.3, a C++17 compiler and Python with NumPy, SciPy, Pillow and imageio-ffmpeg. The paths below are the environment used for the private pass. For a fresh bake set R to a fresh output tree with local access to the reference inputs (source and pistol directories, reference_map.json and profile_targets.json). O contains the intermediate data. Scripts do not modify the registered actor files.
 
 ```bash
 export A=$HOME/LastDraw-Local/archive/build-sandboxes
@@ -13,12 +13,13 @@ export PY="$A/lastdraw-15-build/env/bin/python"
 export PYTHONPATH="$(cat "$A/lastdraw-16/.deps16")"
 export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
 export B="$HOME/LastDraw-Local/animation-refs-20261219"
-export R2="$HOME/LastDraw-Local/gate-anatomy-r2.hIQwvM"
-export W2="$HOME/worktrees/Fallout-Game/gate-anatomy-r2/servants"
+export R3="$HOME/LastDraw-Local/gate-motion-r3.qpQrJkfF"
+export W3="$HOME/worktrees/Fallout-Game/gate-motion-r3/servants"
 export O="$R/work"
+export PYTHONPATH="$PYTHONPATH:$PWD/tools/male"
 mkdir -p "$O" "$R/proof"
 mkdir -p "$O/prev" "$R/builds"
-tar -xzf "$R2/proof/poses.tar.gz" -C "$O/prev"
+tar -xzf "$R3/proof/poses.tar.gz" -C "$O/prev"
 bash tools/male/extract.sh
 g++ -std=c++17 -O3 -fPIC -shared tools/male/plates.cpp -o "$O/plates.so"
 for skin in Vault Jacket Leather Metal Combat Peasant T51b
@@ -27,6 +28,8 @@ do
   "$BL" -b -t 2 --factory-startup --disable-autoexec --python-exit-code 1 -P tools/male/editable.py -- "$skin" > "$O/blend-$skin.log"
 done
 grep -hE "Hand vertex error|Reopened" "$O"/blend-*.log > "$R/proof/reopen.txt"
+"$PY" tools/male/sources4.py
+"$PY" tools/male/pools.py
 "$PY" tools/male/index.py
 node tools/build_index.cjs
 "$PY" tools/male/review.py
@@ -35,20 +38,26 @@ node tools/build_index.cjs
 "$PY" tools/male/gallery.py
 ```
 
-The editable Blender files contain the registered twenty-bone skin, six equipment controls, two corrective hand meshes and 96 actions. Each wrist uses a keyed `curl` value to select one of 19 surface shapes. Sample keys start at frame 1 with a stride of four. The runtime sets cadence and world displacement. The baker applies the terminal sleeve mask, debris and lighting separately. Reload verification checks every bone matrix and the deformed vertices of both hands at the sampled keys. The original gameplay actions still use their own registered sheets.
+The editable Blender files contain the registered twenty-bone skin, six equipment controls, two corrective hand meshes and 96 actions. Each wrist uses a keyed `curl` value to select one of 19 surface shapes. Sample keys start at frame 1 with a stride of four. The runtime sets cadence and world displacement. Each file includes initially hidden skinned alternatives. Hide the intact costume and show Variant · Entry for Chest keys 3–6, Variant · Chest from key 7, or Variant · Chunk from key 1. Also hide the right hand for Chunk. Debris and lighting are applied in the baker. The floor layer is independent of the actor and cached shadow. Reload verification checks every bone matrix and the deformed vertices of both hands at the sampled keys. The original gameplay actions still use their own registered sheets.
 
 The rig is in metres. Positive X is anatomical right, Y forward and Z up. The camera projects six views in NE, E, SE, SW, W, NW order. Every rectangle carries the displacement from a common origin. The last coordinates measure the projected bore or spear tip and, for the spear, the butt. The runtime uses the same pose to place the effect and the visible weapon. A timed attack commits its rules once at contact. Counts of flashes and rounds are independent.
 
-## Revision 3 evidence
+## Revision 4 evidence
 
 The three long-gun item IDs share a carried mesh, grip and crop table through `maleMotion.family`. The short automatic has its own mesh. Equipped movement stores the most recent displayed stride sample. Arrival places the swinging foot, transfers support and returns to ready over four interruptible 60 ms samples. It leaves the combat clock, movement and inventory rules alone. The non-player civilian has a walk sheet and the full generated takes. Original punch, kick, reaction, gun and interaction banks are available on the six player skins.
 
-Keep the clean R2 worktree at `W2`. The former R1 data remains in `B`. The shipped `axial.json` supplies roll adjustments. To solve them again after posing changes, run `"$PY" tools/male/rollfit.py` after extraction before baking. Blender runs `contact_keys.py` to refine interpolated support between the four-frame samples. Only the original sample times enter the WebP pages. The additional Blender keys are editable.
+Keep the clean R3 worktree at `W3`. The former R1 data remains in `B`. The shipped `axial.json` supplies roll adjustments. To solve them again after posing changes, run `"$PY" tools/male/rollfit.py` after extraction before baking. Blender runs `contact_keys.py` to refine interpolated support between the four-frame samples. Only the original sample times enter the WebP pages. The additional Blender keys are editable.
 
 ```bash
 skins="Vault Jacket Leather Metal Combat Peasant T51b"
 "$PY" tools/male/compare2.py
 "$PY" tools/male/overlays.py
+"$PY" tools/male/pistol.py
+"$PY" tools/male/dense.py
+"$PY" tools/male/mattes.py
+"$PY" tools/male/proof4.py locked spear
+"$PY" tools/male/variant_check.py
+"$BL" -b -t 2 --factory-startup --disable-autoexec --python-exit-code 1 -P tools/male/variant_check.py
 "$PY" tools/male/audit.py $skins
 "$PY" tools/male/audit.py
 "$PY" tools/male/diagnostics.py
@@ -89,7 +98,19 @@ do
 done
 export FFMPEG=$("$PY" -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')
 node tools/qa_playback.cjs "$PWD/index.html" "$R/proof"
+node tools/qa_terminal.cjs "$standard" "$R/proof"
+"$PY" tools/male/proof4.py dashboard
+"$PY" tools/male/inspection.py
+node tools/qa_review.cjs "$R/proof"
 "$PY" tools/male/release_check.py "$edition"
 ```
 
 For the gated review scene, open the local file with `?motionLab=1` appended. From the idle outdoor scene, run `GateMotionLab.play('Climb','Vault',0)` in the developer console. Row zero is NE and row one is E. `Forward` and `Back` run their complete recoveries. `Chest`, `Chunk` and `Pool` hold their terminal poses until `GateMotionLab.stop()`. Use `GateMotionLab.sample()` to inspect the live key. The Annex has no traversed ladder, and the current human combatant has no recoverable knockdown or special death event. These sequences remain opt-in. Poison and ordinary defeat use the existing combat logic.
+
+## Registration and interpretation
+
+The original 473 review frames use the same order and timing. The separate pistol comparison covers all 180 observed cells. Shot1 maps to High 0–3 and Shot2 to Low 2, 5 and 6. Idle keys 9 and 10 and all unobserved shot samples are inferred. See pistol-map.json for cuts and runtime indices.
+
+The frozen track uses the original anchor and label conventions. The additional marks in landmarks4.txt have anatomical labels. Obscured estimates carry greater uncertainty. Each take and heading has a single shared registration for the new comparison. The two silhouette reports use paired registration and the prior locked origin respectively. The separate gun masks compare twelve manually traced profiles to rendered depth IDs, including hand occlusion. Floor masks compare projected visible area and centroid after actor occlusion. Only NW was supplied for either terminal strip.
+
+A clean R4 checkout already has the final WebP set. When replaying the bake from the prior revision, the former second body pages for Vault and Jacket become unreferenced. Check the generated manifest before retiring any old pages. The optional REFRESH environment variable accepts space-separated weapon families only after a complete bake.

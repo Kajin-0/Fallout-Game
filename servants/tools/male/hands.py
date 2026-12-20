@@ -75,7 +75,8 @@ def geometry(skin,side,kind):
   thick=(.0107-.00048*f)*s
   if closed:
    a=np.deg2rad([0,20,45,71,92,116,139,153] if f<3 else [0,19,37,59,77,97,118,130])
-   if kind in ('under','over'):a*=.53
+   if kind=='over':a*=.53
+   if kind=='under':a*=.69
    if kind=='trigger' and f==0:a*=.74
    if kind=='rail':a*=.75+.031*f
    R=r+thick+.0012

@@ -156,3 +156,14 @@ extern "C" void inside(V *v,int n,T *fs,int total,V *samples,int m,float *out) {
   for(int i=0;i<m;i++)out[i*3+d]=(hits[i]&1)?depth[i]:0;
  }
 }
+
+// Registered review plane for visible equipment and human masks.
+extern "C" void matte(V *v,int n,T *faces,int gear,int total,V *views,int d,uint8_t *out){
+ Basis cam(views[d]);vector<V> p(n);
+ for(int i=0;i<n;i++)p[i]=cam.map(v[i],127.5f,256,366);
+ Surface depth(512,512);
+ for(int i=0;i<total;i++){
+  auto t=faces[i];
+  depth.tri(p[t.a],p[t.b],p[t.c],[&](int j,float,float,float){out[j]=i<gear?1:2;});
+ }
+}

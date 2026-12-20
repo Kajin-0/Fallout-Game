@@ -1,4 +1,5 @@
 from rig import *
+import damage
 from PIL import Image
 import ctypes as C,sys,time
 lib=C.CDLL(str(O/'plates.so'))
@@ -11,33 +12,30 @@ class Baker:
   im=Image.open(O/(rig.name+'.image')).convert('RGBA');im.thumbnail((1280,1280),Image.Resampling.LANCZOS);self.tex=np.array(im)
   self.space=np.empty((6,1250,1250,4),'uint8')
   self.ppm=rig.ppm*.75
-  # Separate render-only damage mask. Never alter the original skin or apply
-  # it to a survivable action. Keep UV triangles paired with their mesh faces.
-  elbow=np.linalg.inv(rig.bind)[6,:3,3]
-  arm=rig.w[:,5:8].sum(axis=1)>.57
-  keep=~(arm & (rig.v[:,2]<elbow[2]+.042))
-  self.trim=keep[rig.faces].all(1)
-  self.sleeve=rig.faces[self.trim],rig.uv[self.trim]
+  self.variants={}
 
  def render(self):
-  q=self.r;q.settle();v=q.deform();fs=q.faces
-  uv=q.uv
-  if q.blood and q.blood[0]=='Chunk':
-   fs,uv=self.sleeve
-   hidden=np.ones(len(v),bool);hidden[fs.ravel()]=False
-   v[hidden]=q.p[5]
-  skin_faces=len(fs)
+  q=self.r;q.settle()
+  fs,uv=q.faces,q.uv
+  if q.blood:
+   kind,t=q.blood
+   mode='Entry' if kind=='Chest' and t<4 else kind
+   if mode not in self.variants:self.variants[mode]=damage.make(q,mode)
+   piece=self.variants[mode];v=damage.apply(q,piece)
+   fs,uv=piece['f'],piece['uv']
+  else:v=q.deform()
+  skin_faces=len(uv)
   # Fixed world registration: move only to establish the sole / ground constraint.
   hand,ht,hc=hands.combine(q)
   floor=0 if q.climbing else float(min(v[:,2].min(),hand[:,2].min()))
   fs=np.vstack([fs,ht+len(v)]);v=np.vstack([v,hand])
   shift=A([0,0,-floor])
   marks=q.landmarks()
-  colors=hc
+  colors=np.vstack([piece["c"],hc]) if q.blood else hc
   if q.prop is not None or q.blood:
    from props import equipment
-   m,t,c=equipment(q);colors=np.vstack([hc,c])
-   fs=np.vstack([fs,t+len(v)]);v=np.vstack([v,m])
+   m,t,c=equipment(q);colors=np.vstack([colors,c])
+   if len(t):fs=np.vstack([fs,t+len(v)]);v=np.vstack([v,m])
   v=np.ascontiguousarray(v+shift,'f')
   dim=np.zeros((6,4),'i')
   tex=self.tex

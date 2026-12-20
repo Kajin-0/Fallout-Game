@@ -26,7 +26,15 @@ def bake(name):
  start=time.time();q=Rig(name);b=Baker(q)
  table={};motion={};raw={};metrics={'keys':0,'cells':0,'edges':0,'maxGrip':0,'minSole':1,'maxSole':-1};allparts={}
  from props import model
- for w in weapons+['body']:
+ # Optional selective refresh after fitting. Keep every other bank and
+ # its sampled matrices untouched and recount the complete result.
+ refresh=os.getenv('REFRESH','').split()
+ if refresh:
+  assert set(refresh)<=set(weapons)
+  table=json.load(open(O/(name+'-table.json')))
+  motion=json.load(open(O/(name+'-motion.json')))
+  raw=dict(np.load(O/(name+'-keys.npz')))
+ for w in refresh or weapons+['body']:
   bank=clips if w=='body' else weapon_clips(w)
   records=[];dups={}
   for k,n in bank.items():
@@ -68,6 +76,12 @@ def bake(name):
   print(name,w,len(records),round(time.time()-start,2),flush=True)
  for w in allparts:
   for j,m in enumerate(model(w)):raw[w+str(j)]=m
+ for kind,part in b.variants.items():np.savez(O/(name+'-'+kind+'.npz'),**part)
+ if refresh:
+  allframes=[p for take in motion.values() for p in take]
+  metrics['keys']=len(allframes);metrics['cells']=6*len(allframes)
+  metrics['maxGrip']=round(float(max(np.linalg.norm(A(p['points']['mount'])-p['points']['support']) for p in allframes if 'support' in p['points'])),8)
+  for k,op in [('minSole',min),('maxSole',max)]:metrics[k]=op(p['ground'] for p in allframes)
  original=np.load(O/(name+'.npz'))
  np.savez(O/(name+'-skin.npz'),v=q.v,weights=q.w,faces=q.faces,uv=q.uv,bind=original['bind'],names=original['names'],zero=q.zero)
  np.savez(O/(name+'-keys.npz'),**raw)

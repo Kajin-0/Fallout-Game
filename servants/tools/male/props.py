@@ -103,8 +103,8 @@ def model(w):
  if w=='huntingRifle':
   # One low comb, straight walnut fore-end and a slim blued action.
   maple=(205,150,89,16);grain=(159,101,53,12)
-  panel([(-b,z-.173),(-b+.006,z-.021),(-.169,z+.004),(-.057,z+.003),(-.054,z-.019),(-.19,z-.058)],.056,maple)
-  box([0,-b,z-.097],[.065,.012,.16],grain,rot(-3))
+  panel([(-b,z-.18),(-b+.006,z-.023),(-.169,z+.004),(-.057,z+.003),(-.054,z-.019),(-.19,z-.097)],.056,maple)
+  box([0,-b,z-.101],[.065,.012,.161],grain,rot(-3))
   cable([[0,-.023,-.078],[0,0,0],[0,.028,z]],.023,grain)
   for side in (-1,1):
    cable([[side*.028,-b+.018,z-.088],[side*.028,-.157,z-.053],[side*.028,-.071,z-.039]],.0025,grain)
@@ -114,25 +114,39 @@ def model(w):
    pin(.03*side,.046,z-.013,.008,coal)
    box([side*.029,.158,z],[.005,.098,.018],blue)
   panel([(.198,z+.024),(.491,z+.022),(.521,z-.022),(.46,z-.047),(.206,z-.046)],.071,maple)
-  box([0,.345,z-.018],[.08,.255,.059],maple)
+  box([0,.345,z-.018],[.073,.255,.055],maple)
   rod(.47,l,.0155,steel);rod(.48,l-.008,.012,nickel,dz=.008)
   box([0,l-.036,z+.025],[.011,.015,.025],dark);muzzle(.019)
   return g.mesh()
  if w=='smg10':
-  handle(iron)
-  # Compact stamped receiver, arced box and short exposed nose.
-  panel([(-.027,z-.039),(-.047,z+.047),(.232,z+.052),(.29,z+.019),(.281,z-.043),(.02,z-.056)],.08,(138,148,147,55))
-  box([0,.112,z+.046],[.074,.307,.02],steel)
-  for j in range(6):
-   box([0,-.02+.038*j,z+.013],[.084,.009,.064],iron)
-  box([0,.179,z-.036],[.084,.108,.036],blue)
-  for h in range(5):
-   a=h/4
-   box([0,.182+.077*a*a,z-.072-.16*a],[.057,.078,.053],steel,rot(6+34*a))
-   for sign in (-1,1):
-    box([sign*.03,.182+.077*a*a,z-.072-.16*a],[.004,.015,.053],iron,rot(6+34*a))
-  rod(.259,l,.03,iron,dz=.032);rod(l-.039,l-.018,.039,steel,dz=.032)
-  tube([0,l,z],.019,.002,dark,12)
+  gunmetal=(69,85,79,49);edge=(108,128,117,45);relief=(51,62,58,37)
+  handle(relief)
+  # Stepped cover, a recessed bolt and paired sights. The barrel remains
+  # on the projected muzzle axis and the guard is open behind the well.
+  panel([(-.052,z-.046),(-.054,z+.026),(-.017,z+.056),(.218,z+.056),(.263,z+.015),(.265,z-.041),(.164,z-.054)],.074,gunmetal)
+  box([0,.066,z+.054],[.077,.207,.014],edge)
+  box([0,.175,z-.043],[.082,.115,.032],relief)
+  box([0,.156,z+.078],[.025,.037,.034],iron)
+  for h in [-.022,.22]:box([0,h,z+.064],[.033,.026,.03],edge)
+  for side in [-1,1]:
+   box([side*.038,.078,z+.012],[.006,.154,.032],relief)
+   box([side*.043,.046,z+.014],[.01,.042,.02],edge)
+   pin(.047*side,.059,z+.015,.014,steel,.015)
+   for j in range(3):box([side*.038,.171+j*.028,z+.004],[.01,.011,.049],dark,rot(-11))
+  # The lower third of the box curves forward, with narrow pressed ribs.
+  def arc(t):return .166+.096*t**2,z-.051-.25*t+.036*t**3
+  for j in range(8):
+   a=j/8;b=(j+1)/8
+   y0,z0=arc(a);y1,z1=arc(b)
+   panel([(y0-.037,z0),(y0+.038,z0),(y1+.038,z1),(y1-.037,z1)],.056,gunmetal,.001)
+   for side in [-1,1]:
+    for offset in [-.02,.012]:
+     cable([[side*.028,y0+offset,z0],[side*.028,y1+offset,z1]],.004,edge,6)
+  box([0,.262,z-.265],[.062,.082,.018],relief,rot(35))
+  tube([0,.281,z],.021,.103,relief,12)
+  tube([0,l-.029,z],.032,.049,edge,16)
+  tube([0,l-.006,z],.024,.012,gunmetal,12)
+  tube([0,l,z],.015,.002,dark,12)
   return g.mesh()
  handle(walnut if w=='pistol223' else coal)
  if w=='pistol223':
@@ -221,34 +235,14 @@ def equipment(q):
  typ,t=q.blood
  g=Geometry();rng=np.random.default_rng(483)
  chunk=typ=='Chunk'
- # Two chest shocks versus a single, much broader shoulder hit. Debris flies
- # independently in world space. Contact stains follow the torso, not the camera.
- center=q.p[1]+q.d[1]@A([.13 if chunk else 0,0,.25])
- for j in range(52 if chunk else 29):
-  delay=rng.uniform(-.12,.08)+(0 if chunk or j<15 else .38)
+ # Short airborne transients only. The persistent wound belongs to the skin.
+ for j in range(34 if chunk else 27):
+  delay=rng.uniform(-.073,.026)+(0 if chunk or j<14 else .38)
   age=t*.095-delay
-  sp=rng.uniform([-1.24,-1.76,.65],[1.58,1.68,3.3])*(1 if chunk else .75)
-  loc=A([.085,-.054,1.26])*q.scale+sp*age;loc[2]-=5*age**2
-  size=rng.uniform(.012,.054 if chunk else .033)*max(.17,1-age*.62)
-  color=(int(rng.integers(104,193)),13,8,15)
-  if age<0 or age>.87:continue
-  if loc[2]<0:loc[2]=.012;size*=.56
-  g.box(loc,[size*.73,size*1.8,size],color,rot(*sp*angle(t)))
- for j in range(18 if chunk else 10):
-  off=rng.uniform([-.084,-.194,-.126],[.084,.19,.12])
-  c=center+q.d[1]@off
-  g.tube(c,.034,.108,(123 if j%3 else 65,10,7,8),7,.019,q.d[1])
- if chunk:
-  rim=q.p[5]+.83*(q.p[6]-q.p[5])
-  for i in range(16):
-   off=rng.uniform(-.052,.052,3)
-   g.tube(rim+off,.046,.085,(138 if i%3 else 68,16,11,10),6,.027,rot(39*i,26*i))
- land=16 if chunk else 9
- if t>=land:
-  # Flattened droplets grow into the terminal pool, restricted to death clips.
-  r=min(.55,.173*(t-land+1))
-  for j in range(23):
-   a=j*2.394;u=r*(j/23)**.5
-   g.tube([u*cos(a),(.32 if chunk else -.37)+u*sin(a),.009],r*(.39 if j<12 else .22),.013,(83+j%4*4,9,5,13),10,turn=rot(90))
+  sp=rng.uniform([-.76,-1.25,.2],[1.32,.87,2.24])*(1 if chunk else .71)
+  loc=A([.126,-.176,1.274])*q.scale+sp*age;loc[2]-=5*age**2
+  size=rng.uniform(.013,.042 if chunk else .027)*max(.21,1-age*.73)
+  if age<0 or age>.71 or loc[2]<.053:continue
+  g.box(loc,[size*.73,size*1.7,size],(117+j%5*8,13,8,10),rot(*sp*(t*26)))
+ if not g.t:return np.empty((0,3),'f'),np.empty((0,3),'i'),np.empty((0,4),'uint8')
  return g.mesh()
-def angle(t):return t*26

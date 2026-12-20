@@ -50,6 +50,28 @@ w=src['weights']
 for j,n in enumerate(names):
  group=model.vertex_groups.new(name=n)
  for i in np.flatnonzero(w[:,j]):group.add([int(i)],float(w[i,j]),'REPLACE')
+# Editable, initially hidden alternatives. Use the same modifiers, bones
+# and albedo as the undamaged mesh. Activate only for the indicated keys.
+for kind in ('Entry','Chest','Chunk'):
+ part=np.load(O/(key+'-'+kind+'.npz'))
+ obj=mesh('Variant · '+kind,part['v'],part['f'])
+ obj.modifiers[0].use_deform_preserve_volume=model.modifiers[0].use_deform_preserve_volume
+ geom=obj.data;geom.materials.append(mat)
+ uv=np.zeros((len(geom.polygons),3,2),'f');uv[:len(part['uv'])]=part['uv']
+ geom.uv_layers.new().data.foreach_set('uv',uv.ravel())
+ colors,idx=np.unique(part['c'],axis=0,return_inverse=True)
+ for r,g,b,_ in colors:
+  finish=bpy.data.materials.new(kind+' lining')
+  finish.diffuse_color=(*(np.array([r,g,b])/255)**2.2,1)
+  geom.materials.append(finish)
+ indices=np.zeros(len(geom.polygons),'i');indices[-len(idx):]=idx.ravel()+1
+ geom.polygons.foreach_set('material_index',indices)
+ geom.polygons.foreach_set('use_smooth',indices==0)
+ weight=part['w']
+ for j,n in enumerate(names):
+  group=obj.vertex_groups.new(name=n)
+  for i in np.flatnonzero(weight[:,j]):group.add([int(i)],float(weight[i,j]),'REPLACE')
+ obj.hide_render=True;obj.hide_set(True)
 for id,control in zip(ids,controls):
  o=mesh(id,takes[id+'0'],takes[id+'1'])
  o.vertex_groups.new(name=control).add(list(range(len(o.data.vertices))),1,'REPLACE')
@@ -133,7 +155,7 @@ from contact_keys import refine
 refine(actor,scene,key,names,bind,takes,table)
 actor.animation_data.action=bpy.data.actions['smg10/Fire']
 scene.frame_end=33;scene.frame_set(5)
-actor['notes']='Select the rig in the Action Editor. Every fourth frame is a baked key. Rung travel, damage masks, blood, light and muzzle effects are separate in the baker and runtime.'
+actor['notes']='Select the rig in the Action Editor. Every fourth frame is a baked key. Solo Entry on Chest keys 3–6, Chest from 7 or Chunk from 1 without the right hand. Floor, light, debris and muzzle effects are separate.'
 for area in bpy.context.screen.areas:
  if area.type=='VIEW_3D':
   space=area.spaces.active;space.shading.color_type='TEXTURE';space.region_3d.view_distance=3.65;space.region_3d.view_location=(0,0,.96)

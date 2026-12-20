@@ -7,6 +7,7 @@ import sys
 def fit(s):
  q=Rig(s);out={}
  for w in weapons+['body']:
+  if w=='spear':continue
   cache={}
   for c,n in (clips if w=='body' else weapon_clips(w)).items():
    rows=[]
@@ -43,10 +44,12 @@ def fit(s):
  print(s,len(out),flush=True)
  return out
 if __name__=='__main__':
+ fixed={k:{t:a for t,a in v.items() if t.startswith('spear/')} for k,v in axial.items()}
  axial.clear()
  # The standard body, short gloves and power shell use three hand scales.
  from concurrent.futures import ProcessPoolExecutor
  bases=['Vault','Leather','T51b']
  with ProcessPoolExecutor(3) as pool:
   data=dict(zip(bases,pool.map(fit,bases)))
+ for k in bases:data[k].update(fixed[k])
  rollfile.write_text(json.dumps(data,indent=1)+'\n')
