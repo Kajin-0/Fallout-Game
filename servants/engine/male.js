@@ -57,18 +57,15 @@ const maleMotion = (() => {
   const f=Math.min(1,h*.043/Math.max(.001,Math.hypot(x,y)));
   return [x*f,y*f];
  }
+ // Stains live on the floor and stay out of the cast-shadow cache.
+ function ground(g,skin,row,pose,x,y,h){
+  const cells=humanGround[pose];
+  if(!cells)return;
+  const [u,v,w,a,ox,oy]=cells[row],s=h/232.5*(skin==='T51b'?164/170*1.09:1);
+  g.drawImage(sheets.at(-2),u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
+ }
  function draw(g,skin,row,pose,x,y,h){
   const [page,u,v,w,a,ox,oy]=rect(skin,row,pose),s=h/232.5;
-  if(pose==='body/Pool:0'){
-   g.save();g.translate(x,y);
-   const angle=[-1.05,0,1.05,2.09,Math.PI,4.19][row];
-   g.scale(1,.383);g.rotate(angle);g.fillStyle='#490809db';
-   g.beginPath();g.ellipse(42*s,0,115*s,74*s,0,0,Math.PI*2);g.fill();
-   for(let j=0;j<19;j++){
-    const t=j*2.39;g.beginPath();g.ellipse((41+100*Math.cos(t))*s,63*Math.sin(t)*s,(7+j%6*4)*s,(5+j%5*3)*s,t,0,Math.PI*2);g.fill();
-   }
-   g.restore();
-  }
   g.drawImage(sheets[page],u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
  }
  const duration=id=>id?(id==='spear'?800:480):0;
@@ -238,5 +235,5 @@ const maleMotion = (() => {
    sample,stop:reset
   };
  }
- return {load,draw,stance,family,carry,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ return {load,draw,ground,stance,family,carry,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
 })();

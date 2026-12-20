@@ -30,6 +30,16 @@ fs.mkdirSync(out,{recursive:true});
    const canv=document.createElement('canvas');canv.width=736;canv.height=576;
    const g=canv.getContext('2d');
    let cellsSeen=0,takes=0;const pages=new Set(),callsByPage=[];
+   // Validate each actual loaded source, then compare object identity on
+   // every draw. Avoid repeated copies of multi-megabyte embedded URLs.
+   const images=new Map();
+   function sameImage(img,page){
+    if(!images.has(page)){
+     check(img.complete&&img.src.includes(humanSheets[page]),'source page '+page);
+     images.set(page,img);
+    }
+    return images.get(page)===img;
+   }
    const paint=g.drawImage.bind(g);
    g.drawImage=(img,x,y,w,h,l,t,a,b)=>{
     check(img.complete&&img.naturalWidth>=x+w&&img.naturalHeight>=y+h&&x>=0&&y>=0,'crop');
@@ -48,13 +58,23 @@ fs.mkdirSync(out,{recursive:true});
      });
     }
    }
-   for(const list of callsByPage)for(const args of list)castFrame(g,...args,368,382,232.5);
-   check(cellsSeen===24024&&pages.size+1===humanSheets.length,'coverage');
+   for(const [index,list] of callsByPage.entries()){
+    const crop=g.drawImage;
+    g.drawImage=(img,...args)=>{check(sameImage(img,index),'actor page');crop(img,...args)};
+    for(const args of list)castFrame(g,...args,368,382,232.5);
+    g.drawImage=crop;
+   }
+   check(cellsSeen===24024&&pages.size+2===humanSheets.length,'coverage');
    check((humanSheets.at(-1).endsWith('/flight.webp')||humanSheets.at(-1).startsWith('data:image/webp;base64,'))&&spearFlight.length===6,'rigid projectile');
    const originalDraw=ctx.drawImage.bind(ctx);
-   let flightDraws=0;
+   let flightDraws=0,groundDraws=0;
    ctx.drawImage=(image,...params)=>{
-    if(image.naturalWidth===1800&&image.naturalHeight===270&&image.src.includes(humanSheets.at(-1))){
+    if(image.naturalWidth===2304&&image.naturalHeight===2232&&sameImage(image,humanSheets.length-2)){
+     const [x,y,w,h]=params;
+     check(params.every(Number.isFinite)&&x>=0&&y>=0&&x+w<=2304&&y+h<=2232,'floor crop');
+     groundDraws++;
+    }
+    if(image.naturalWidth===1800&&image.naturalHeight===270&&sameImage(image,humanSheets.length-1)){
      flightDraws++;check(params.every(Number.isFinite),'flight transform');
     }
     return originalDraw(image,...params);
@@ -93,7 +113,7 @@ fs.mkdirSync(out,{recursive:true});
        const pose=maleMotion.frame(id,action,i);
        check(pose===k+':'+i,'family pose');
        const r=frames[i][d];let paints=0;
-       castFrame({drawImage(img,x,y,w,h){check(img.src.includes(humanSheets[r[0]])&&[x,y,w,h].every((v,k)=>v===r[k+1]),'same loaded crop');paints++}},skin,d,pose,368,382,232.5);
+       castFrame({drawImage(img,x,y,w,h){check(sameImage(img,r[0])&&[x,y,w,h].every((v,k)=>v===r[k+1]),'same loaded crop');paints++}},skin,d,pose,368,382,232.5);
        check(paints===1,'single image');reused++;
       }
      }
@@ -300,6 +320,11 @@ fs.mkdirSync(out,{recursive:true});
     const seq=[];
     for(let i=0;i<68;i++){
      const lab=GateMotionLab.sample();if(!lab)break;
+     if(seq.at(-1)!==lab.pose){
+      const before=groundDraws,stain=lab.pose==='body/Pool:0'||(k==='Chest'&&+lab.pose.split(':')[1]>=14)||(k==='Chunk'&&+lab.pose.split(':')[1]>=16);
+      drawCast(skin,d,lab.pose,400,300,148,true);
+      check(groundDraws===before+Number(stain),'floor state '+lab.pose);
+     }
      seq.push(lab.pose);
      maleMotion.tick(.05);
     }
@@ -308,11 +333,13 @@ fs.mkdirSync(out,{recursive:true});
     if(k==='Climb')check(new Set(seq.filter(k=>k.startsWith('body/Climb:'))).size===8,'rungs');
     GateMotionLab.stop();
    }
+   check(images.size===humanSheets.length,'loaded pages');
+   check(groundDraws===504,'all stains '+groundDraws);
    ctx.drawImage=originalDraw;
    check(flightDraws>0,'projectile page used in flight');
    const request=window.requestAnimationFrame.bind(window);
    window.requestAnimationFrame=cb=>request(ms=>{if(cb===frame&&window.freeze)window.resume=()=>request(cb);else cb(ms)});
-   return {cellsSeen,takes,reused,stopChecks,legacy,origins,pages:pages.size+1,strideChecks,flightDraws,swaps,bearings,attacks,labRuns:252};
+   return {cellsSeen,takes,reused,stopChecks,legacy,origins,pages:pages.size+2,strideChecks,groundDraws,flightDraws,swaps,bearings,attacks,labRuns:252};
   });
   console.log('PASS',report.cellsSeen,'draws,',report.swaps,'transitions,',report.attacks.length,'timed attacks');
   await ev(()=>{restart();state.bag.spear=1;equip(state,'spear');renderSlot()});

@@ -2311,6 +2311,7 @@ function drawCast(skin,row,pose,x,y,h,hero=false,actorId=''){
     shiftShadows.set(key,shade);
   }
   ctx.save();ctx.translate(Math.round(x),Math.round(y));
+  if(typeof pose==='string')maleMotion.ground(ctx,skin,row,pose,0,0,h);
   ctx.save();ctx.globalAlpha=.44;ctx.transform(.97,-.055,-.57,.225,0,-.016*h);
   const z=h/116.25;ctx.drawImage(shade,-shade.ox*z,-shade.oy*z,shade.width*z,shade.height*z);
   ctx.restore();
