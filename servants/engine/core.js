@@ -1543,6 +1543,18 @@ function useSpeechKeeper16() {
 }
 
 // === 9. Unified Fallout 2 Yard Input Controller ===
+function wantsRun16(explicitRun) {
+  const rawRun = state.sneak ? explicitRun : !!(explicitRun || alwaysRun16);
+  if (explicitRun && isOverloaded21()) update('You are overloaded.');
+  const wantRun = rawRun && !isOverloaded21() && state.crippled !== 'leg';
+  if (wantRun && state.sneak) {
+    state.sneak = false;
+    renderStatus16();
+    update('Running broke your Sneak.');
+  }
+  return wantRun;
+}
+
 function wireYardControls16() {
   ensureYardUI16();
   setYardMode16('move', true);
@@ -1612,14 +1624,7 @@ function wireYardControls16() {
     const dbl = (nowMs - lastClick16.t < 360) && Math.hypot(e.clientX - lastClick16.x, e.clientY - lastClick16.y) < 34;
     lastClick16 = { t: nowMs, x: e.clientX, y: e.clientY };
     const explicitRun = !!(dbl || e.shiftKey || down.shift);
-    const rawRun = state.sneak ? explicitRun : !!(explicitRun || alwaysRun16);
-    if (explicitRun && isOverloaded21()) update('You are overloaded.');
-    const wantRun = rawRun && !isOverloaded21() && state.crippled !== 'leg';
-    if (wantRun && state.sneak) {
-      state.sneak = false;
-      renderStatus16();
-      update('Running broke your Sneak.');
-    }
+    const wantRun = wantsRun16(explicitRun);
     if (hit.id) {
       if (hit.id === 'enemy') { suppressEnemyClick16 = true; setTimeout(() => { suppressEnemyClick16 = false; }, 0); }
       player.running = wantRun;
@@ -2269,11 +2274,15 @@ function ensureDropsLayer21() {
   return el;
 }
 
+function localDrop21(drop) {
+  return (drop.zoneId || 'processingGate') === window.ACTIVE_ZONE_ID;
+}
+
 function renderDrops21() {
   const host = ensureDropsLayer21();
   if (!host) return;
   if (state?.room || !(state?.drops?.length)) { host.replaceChildren(); return; }
-  host.innerHTML = state.drops.map((dr, i) =>
+  host.innerHTML = state.drops.map((dr, i) => !localDrop21(dr) ? '' :
     `<div class="drop21" data-drop="${i}" style="left:${dr.x}px;top:${dr.y}px">${icon(dr.id)}${dr.qty > 1 ? '<em>×' + dr.qty + '</em>' : ''}</div>`
   ).join('');
 }
@@ -2288,7 +2297,7 @@ function dropItem21(id, qty = 1, fromSlot = -1) {
   state.bag[id] = Math.max(0, (state.bag[id] || 0) - qty);
   if (!state.drops) state.drops = [];
   const off = (state.drops.length % 4) * 14 - 18;
-  state.drops.push({ id, qty, x: Math.round(player.x + off), y: Math.round(player.y + 8), cellIdx: cells.indexOf(player.cell) });
+  state.drops.push({ id, qty, zoneId: window.ACTIVE_ZONE_ID, x: Math.round(player.x + off), y: Math.round(player.y + 8), cellIdx: cells.indexOf(player.cell) });
   renderDrops21();
   update('Dropped ' + goods[id].name + (qty > 1 ? ' ×' + qty : '') + ' on the ground.');
   return true;
@@ -2298,7 +2307,7 @@ function hitDrop21(wx, wy) {
   if (state?.room || !state?.drops?.length) return -1;
   for (let i = state.drops.length - 1; i >= 0; i--) {
     const dr = state.drops[i];
-    if (Math.hypot(wx - dr.x, wy - dr.y) < 34) return i;
+    if (localDrop21(dr) && Math.hypot(wx - dr.x, wy - dr.y) < 34) return i;
   }
   return -1;
 }
@@ -2306,6 +2315,7 @@ function hitDrop21(wx, wy) {
 function pickupDrop21(index) {
   if (!state?.drops?.[index] || motion20 || gate18 || inBattle()) return;
   const dr = state.drops[index];
+  if (!localDrop21(dr)) return;
   const cell = cells[dr.cellIdx] || nearest(dr.x, dr.y);
   const collect = () => {
     const cur = state.drops.indexOf(dr);
@@ -2388,7 +2398,7 @@ function captureThumb21() {
     const cv = document.createElement('canvas');
     cv.width = 160; cv.height = 90;
     const g = cv.getContext('2d');
-    const bg = state.room ? art.room : $('#plate');
+    const bg = $('#plate');
     if (bg) g.drawImage(bg, 0, 0, 160, 90);
     if (canvas) g.drawImage(canvas, 0, 0, 160, 90);
     return cv.toDataURL('image/jpeg', 0.62);
@@ -2398,11 +2408,11 @@ function captureThumb21() {
 function serializeGame21(label = '') {
   const clk = formatClock21();
   return {
-    v: 21,
+    v: 21, zoneId: window.ACTIVE_ZONE_ID,
     savedAt: new Date().toLocaleString(),
     label: label || (state.room ? 'Pump House' : 'Station Yard'),
     dateStr: clk.date + ' ' + clk.time,
-    area: state.room ? 'Pump House' : 'Station Yard',
+    area: window.SERVANTS_ZONES[window.ACTIVE_ZONE_ID].title,
     hp: state.hp, maxHP: state.maxHP, level: state.profile?.level || 5,
     thumb: captureThumb21(),
     state: {
@@ -2426,7 +2436,7 @@ function serializeGame21(label = '') {
     },
     player: {
       x: player.x, y: player.y, dir: player.dir, row: player.row,
-      cellIdx: cells.indexOf(player.cell)
+      cellIdx: (state.room ? house : cells).indexOf(player.cell)
     }
   };
 }
@@ -2462,8 +2472,8 @@ function loadSlot21(slotIdx = 0) {
   }
   cancel18(); motion20 = null; closeYardMenu16(); hide();
   const s = data.state;
-  const fCell = cells[s.combat?.foe?.cellIdx] || cells[0];
-  const pCell = cells[data.player?.cellIdx] || nearest(data.player.x, data.player.y);
+  const zoneId = Object.hasOwn(window.SERVANTS_ZONES, data.zoneId) ? data.zoneId :
+    (s.room ? 'processingAnnex' : 'processingGate');
   state = {
     ...newLoadout(),
     ...s,
@@ -2476,17 +2486,15 @@ function loadSlot21(slotIdx = 0) {
     combat: {
       ...s.combat, death: null, faceDown: false,
       action: null, queue: null, checkpoint: null, bursts: [], notice: null,
-      foe: { ...s.combat.foe, cell: fCell, x: fCell.x, y: fCell.y, kb: null, loot: { ...(s.combat.foe.loot || {}) } }
+      foe: { ...s.combat.foe, cell: null, kb: null, loot: { ...(s.combat.foe.loot || {}) } }
     }
   };
-  player = {
-    x: data.player.x, y: data.player.y, cell: pCell,
-    dir: data.player.dir, row: data.player.row,
-    moving: false, running: false, phase: 0, step: -1
-  };
-  setArea(!!state.room);
-  stopPan26();cameraY22=player.y-armorSize*.49;pan=(836-player.x)*sceneScale;fit();
-  route = []; plan = null; pointer = null;
+  // Rebuild the saved zone before looking up a cell. Old saves predate the trimetric grid.
+  window.travelToZone(zoneId, [data.player.x, data.player.y], true);
+  const cell = data.zoneId && (state.room ? house : cells)[data.player.cellIdx];
+  if (cell) Object.assign(player, {cell, x: data.player.x, y: data.player.y});
+  player.dir = data.player.dir; player.row = data.player.row;
+  stopPan26();cameraY22=player.y-armorSize*.49;pan=(window.WORLD_W/2-player.x)*sceneScale;fit();
   positionFoe(); syncDose20(); renderDrops21(); syncSky21(); syncMusicZone16();
   renderSlot(); renderVitals(); renderScene16(0);
   audio.play('skillOk');

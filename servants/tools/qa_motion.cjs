@@ -219,7 +219,7 @@ fs.mkdirSync(out,{recursive:true});
    for(const h of [96,148,214]){
     setSize(h);
     const steps=h===96?8:4;
-    for(const [d,[dx,dy]] of [[42,-40],[84,0],[42,40],[-42,40],[-84,0],[-42,-40]].entries()){
+    for(const [d,[dx,dy]] of [[42,-32],[84,0],[42,32],[-42,32],[-84,0],[-42,-32]].entries()){
      for(const skin of Object.keys(humanFrames))for(let i=0;i<8;i++){
       const pose=pose18({moving:true,phase:i/(steps*2)},state.combat,1);
       check(pose===maleMotion.walk('huntingRifle',i),'scaled stride');

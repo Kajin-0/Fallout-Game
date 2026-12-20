@@ -164,61 +164,63 @@ async function main(){
    done=once(pipe,'close');
   }
   await runFrames(12,'start',true);
-  await ride(369,670,'click','walk',false);
-  await ride(1041,670,'shift','east');
-  await ride(537,670,'double','west');
-  await ride(705,510,'shift','northeast');
-  await ride(999,790,'shift','southeast');
-  await ride(789,590,'shift','northwest');
-  await ride(621,750,'shift','southwest');
+  // Gate spawn is (747,640) on the 84 × 32 map. Keep targets clear of the roaming actors.
+  await ride(327,640,'click','walk',false);
+  await ride(1083,640,'shift','east');
+  await ride(663,640,'double','west');
+  await ride(831,512,'shift','northeast');
+  await ride(1083,704,'shift','southeast');
+  await ride(873,544,'shift','northwest');
+  await ride(621,736,'shift','southwest');
   await drop('.inv-pack [data-loot="pistol"]','[data-hand="0"]');
   assert.equal((await look()).hand,'pistol');
-  await ride(1125,750,'shift','pistol');
+  await ride(1125,736,'shift','pistol');
   await drop('.inv-pack [data-loot="jacket"]','.inv-armor');
   assert.equal((await look()).skin,'Jacket');
-  await ride(537,670,'shift','jacket');
+  await ride(663,640,'shift','jacket');
   await runFrames(18,'finish',true);
   if(pipe){pipe.stdin.end();assert.equal((await done)[0],0);pipe=null}
   assert.equal(new Set(rows.filter(r=>r.run).map(r=>r.last[1])).size,6);
   assert(rows.some(r=>r.skin==='Jacket'&&String(r.last[2]).startsWith('pistol/Run:')));
   evlog.routes=await ev(()=>audioRun().cues);
-  await key('F6');await press(873,670);await runFrames(3);await key('F7');
+  await key('F6');await press(915,640);await runFrames(3);await key('F7');
   const after=await look();
-  assert.deepEqual([after.move,after.run,after.x,after.skin,after.hand],[false,false,537,'Jacket','pistol']);
+  assert.deepEqual([after.move,after.run,after.x,after.skin,after.hand],[false,false,663,'Jacket','pistol']);
   tests.reload=true;
   await ev(()=>fresh());await key('o');await p.getByText('Always Run · Off',{exact:true}).click();await p.getByText('Resume.',{exact:true}).click();
-  await ride(789,670,'click','one');
-  await key('x');await ride(705,670,'click','sneak',false);
-  await ride(873,670,'shift','breakSneak');assert.equal((await look()).sneak,false);
+  await ride(831,640,'click','one');
+  await key('x');await ride(747,640,'click','sneak',false);
+  await ride(915,640,'shift','breakSneak');assert.equal((await look()).sneak,false);
   await p.locator('[data-status="run"]').click();
   await ev(()=>{state.crippled='leg'});
-  await ride(705,670,'shift','leg',false);
+  await ride(747,640,'shift','leg',false);
   await ev(()=>{state.crippled=null;state.bag.power=80});
   assert((await look()).over);
-  await ride(873,670,'shift','weight',false);
+  await ride(915,640,'shift','weight',false);
   await ev(()=>fresh());
-  await press(1041,670,'click');await runFrames(3);
-  await press(957,590);const fast=await runFrames(7);
-  await press(537,670,'click');const slow=await runFrames(4);
+  await press(1083,640,'click');await runFrames(3);
+  await press(999,576);const fast=await runFrames(7);
+  await press(663,640,'click');const slow=await runFrames(4);
   assert(fast.every(r=>String(r.last[2]).includes('/Run:'))&&slow.every(r=>typeof r.last[2]==='number'));
   tests.redirect=true;
   await ev(()=>{fresh();startCombat();state.combat.ap=3;setYardMode16('move',true)});
-  const battle=await press(1041,670);assert.equal(battle.n,3);
+  const battle=await press(1083,640);assert.equal(battle.n,3);
   await runFrames(18);
-  tests.battle=await look();assert.equal(tests.battle.ap,0);assert.equal(tests.battle.x,957);
+  tests.battle=await look();assert.equal(tests.battle.ap,0);assert.equal(tests.battle.x,999);
   tests.route=await ev(()=>{
    const verify=(ok,m)=>{if(!ok)throw Error(m)};
    const stats=[];
    for(const size of [214,96])for(const d of [0,1,2,3,4,5]){
     fresh();setSize(size);state.combat.foe.hp=0;
-    const dx=[42,84,42,-42,-84,-42][d],dy=[-40,0,40,40,0,-40][d];
+    const dx=[42,84,42,-42,-84,-42][d],dy=[-32,0,32,32,0,-32][d];
     let lane;
     for(const c of cells){
-     if(c.y>800)continue;
+     // The new western exit transfers a route to the Stacks mid-stride.
+     if(c.y>800||c.x<260)continue;
      const row=[c];
      for(let i=0;i<12;i++){
       const z=row.at(-1),n=z.near.find(a=>a.x===z.x+dx&&a.y===z.y+dy);
-      if(!n||n.y>800)break;
+      if(!n||n.y>800||n.x<260)break;
       row.push(n);
      }
      if(!lane||row.length>lane.length)lane=row;
@@ -234,7 +236,7 @@ async function main(){
     while(player.moving&&t<5){
      const dt=1/120;t+=dt;advance(dt);
      if(!player.moving)break;
-     const distance=Math.hypot(player.x-c.x,(player.y-c.y)*1.82);
+     const distance=Math.hypot(player.x-c.x,(player.y-c.y)*2.31);
      const phase=1+distance/interval;
      const k=Math.round(phase*2)/2,pose=pose18(player,state.combat,1);
      verify(pose==='free/Run:'+k*2%20,'phase '+phase+' '+pose);
@@ -248,7 +250,7 @@ async function main(){
      const [x,y]=patches.get(anchor);max=Math.max(max,Math.hypot(point[0]-x,point[1]-y));
     }
     verify(max<.001&&Math.abs(t-n*.18)<.009,'anchor '+[max,n,t,size,d,player.x,player.y,route.length,player.running]);
-    const count=1+Math.floor((2+n*Math.hypot(dx,dy*1.82)/interval)/5);
+    const count=1+Math.floor((2+n*Math.hypot(dx,dy*2.31)/interval)/5);
     verify(audioRun().cues.length===count,'contact count');
     stats.push({size,d,n,indices:indices.size,drift:max,cues:count});
    }
@@ -260,7 +262,7 @@ async function main(){
     fresh();
     if(armor){state.bag[armor]=1;if(!wear(state,armor))throw Error(armor)}
     if(id){state.bag[id]=1;if(!equip(state,id,0))throw Error(id)}
-    player.running=true;navigate(cells.find(t=>t.x===1041&&t.y===670));
+    player.running=true;navigate(cells.find(t=>t.x===1083&&t.y===640));
     let distance=0;
     for(const dt of [.016,.046,.211,.035,.34]){
      const before=player.x;advance(dt);distance+=player.x-before;unit(player,false);
@@ -275,13 +277,13 @@ async function main(){
    }
    return paths;
   });
-  await ev(()=>{fresh();player.running=true;navigate(cells.find(t=>t.x===957&&t.y===670));advance(.04);crossDoor(true)});
+  await ev(()=>{fresh();player.running=true;navigate(cells.find(t=>t.x===999&&t.y===640));advance(.04);crossDoor(true)});
   const reset=await look();assert(!reset.run&&!reset.move);tests.door=true;
   assert.deepEqual(tests.bank=await ev(atlas),[50,6048]);
   for(const power of [false,true]){
    await ev(heavy=>{fresh();if(heavy){state.bag.power=1;wear(state,'power')}},power);
    await p.waitForTimeout(380);
-   await press(1125,670);
+   await press(327,640);
    const sample=await ev(async()=>{
     let last=performance.now();
     while(player.moving){
@@ -306,7 +308,7 @@ async function main(){
   if(minimal)assert.equal(tests.one[3],0);
   tests.exit=await ev(()=>{
    fresh();player.running=true;
-   navigate(nearest(865,885));
+   navigate(nearest(820,865));
    for(let i=0;i<60&&player.moving;i++)advance(.05);
    return [window.ACTIVE_ZONE_ID,player.moving,player.running,route.length,maleMotion.runPose(null)];
   });

@@ -25,7 +25,7 @@ const maleMotion = (() => {
  let stride=null,gather=null;
  function runStep(dx,dy){
   if(!player.running){stride=gather=null;return}
-  const distance=Math.hypot(dx,dy*1.82);
+  const distance=dist(dx,dy);
   if(!distance)return;
   const skin=playerSkin(),power=skin==='T51b';
   const interval=armorSize*(power?123:.94*127.5)/232.5*runPace[skin];
@@ -119,7 +119,7 @@ const maleMotion = (() => {
   const [step,dx,dy]=humanPlants[skin][row][+pose.split(':')[1]];
   const travel=armorSize===96?step/8:step/4;
   const x=dx*h/232.5-travel*[42,84,42,-42,-84,-42][row];
-  const y=dy*h/232.5-travel*[-40,0,40,40,0,-40][row];
+  const y=dy*h/232.5-travel*HEX_DY*[-1,0,1,1,0,-1][row];
   const f=Math.min(1,h*.043/Math.max(.001,Math.hypot(x,y)));
   return [x*f,y*f];
  }

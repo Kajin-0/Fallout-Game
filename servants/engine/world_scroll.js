@@ -1,16 +1,20 @@
 'use strict';
-// === Servants of the Gate — Large Scrolling Map, Building Roof Cutaway, Exit Grid & Wall LOS Engine ===
-// Upgrades Build 37 seamlessly for arbitrary multi-screen Fallout 2 zones (e.g. 2600x1480+) with ZERO HUD additions.
+// === Servants of the Gate — Large Scrolling Map, Trimetric Roof Cutaway, Multi-Zone Actor/Prop, Exit Grid & Wall LOS Engine ===
+// Authentic Fallout 2 trimetric projection (yaw 30 deg, pitch 25.66 deg, wall axes +14.04 deg / -36.87 deg, hex step 84x32).
+// Preserves Build 37 HUD with ZERO HUD additions.
 
 window.installWorldScrollEngine = function installWorldScrollEngine() {
   window.WORLD_W = 1672;
   window.WORLD_H = 941;
   window.ACTIVE_ZONE_ID = 'processingGate';
 
+  const HEX_W = HEX_DX, HEX_H = HEX_DY;
   const roofAlpha = new Map();
   let exitCooldown = 0;
+  let pendingZoneAction = null;
+  const zoneMarkers = [];
 
-  // Segment intersection for solid wall Line-of-Sight (LOS) blocking
+  // Segment intersection for solid wall Line-of-Sight (LOS) blocking & hex pathing
   function segCross(ax, ay, bx, by, cx, cy, dx, dy) {
     const ccw = (p1x, p1y, p2x, p2y, p3x, p3y) => (p3y - p1y) * (p2x - p1x) > (p2y - p1y) * (p3x - p1x);
     return (ccw(ax, ay, cx, cy, dx, dy) !== ccw(bx, by, cx, cy, dx, dy)) &&
@@ -30,6 +34,10 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     return window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID] || window.SERVANTS_ZONES?.processingGate;
   }
 
+  function isCustomZone() {
+    return window.ACTIVE_ZONE_ID !== 'processingGate' && window.ACTIVE_ZONE_ID !== 'processingAnnex';
+  }
+
   // Check if any solid wall in the current zone blocks ranged line of sight
   window.isLosBlocked = function isLosBlocked(ax, ay, bx, by) {
     const z = currentZone();
@@ -40,7 +48,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     return false;
   };
 
-  // Resize world container & canvas dynamically for any map dimensions (1672x941, 2600x1480, 3600x2000...)
+  // Resize world container & canvas dynamically for any map dimensions (1672x941, 2600x1480, etc.)
   window.setWorldSize = function setWorldSize(w, h) {
     window.WORLD_W = w || 1672;
     window.WORLD_H = h || 941;
@@ -62,7 +70,6 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   fit = function () {
     const w = field.clientWidth, h = field.clientHeight;
     const W = window.WORLD_W || 1672, H = window.WORLD_H || 941;
-    // Keep classic Fallout 2 human-scale zoom based on the 1672x941 viewport reference
     sceneScale = Math.max(h / 941, w / 1672);
     offsetX = (w - sceneScale * W) / 2;
     const visible = h / sceneScale;
@@ -87,6 +94,10 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       const m = t.marker.style;
       m.left = t.x + 'px'; m.top = t.y + 'px';
     }
+    for (const zm of zoneMarkers) {
+      zm.el.style.left = zm.x + 'px';
+      zm.el.style.top = zm.y + 'px';
+    }
     positionFoe();
   };
 
@@ -101,7 +112,84 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     clearSight(); hint(''); previewAP16(0);
   };
 
-  // Smooth camera follow on large scrolling maps + Exit Grid collision trigger during movement
+  // Interactive zone marker builder for custom zones (outerCourtyard, stacksTenements, maintenanceTunnels, etc.)
+  function clearZoneMarkers() {
+    while (zoneMarkers.length) {
+      const zm = zoneMarkers.pop();
+      zm.el.remove();
+    }
+    pendingZoneAction = null;
+  }
+
+  function faceAndUse(item) {
+    const view = toward(item.x - player.x, item.y - player.y);
+    player.dir = view < 3 ? 1 : -1;
+    player.row = view < 3 ? view - 1 : 4 - view;
+    window.runZoneAction(item.zoneId, item.id, item);
+  }
+
+  function triggerZoneInteraction(item, event) {
+    if (!ready || modal.open || gate18 || motion20 || !player || state.hp <= 0 || state.ending) return;
+    if (inBattle()) return warn('Finish combat first.');
+    const dest = nearest(...(item.anchor || [item.x, item.y + 36]));
+    const origin = route[0] || player.cell;
+    if (origin !== dest && !accessiblePath(origin, dest).length) return warn('No path to that spot.');
+    pendingZoneAction = null;
+    if (!player.moving && dest === player.cell) return faceAndUse(item);
+    player.running = wantsRun16(event.shiftKey || event.detail > 1);
+    navigate(dest);
+    if (player.moving) pendingZoneAction = { item, dest, path: route };
+    audio.play('tick');
+  }
+
+  function rebuildZoneMarkers(z) {
+    clearZoneMarkers();
+    if (!isCustomZone() || !z) return;
+    const host = $('#markers');
+    if (!host) return;
+    const addEntry = (id, item, kind) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mark';
+      // The yard hit tester only knows the Gate. Give these markers their own hit areas.
+      btn.style.pointerEvents = 'auto';
+      if (kind === 'actor') {
+        btn.style.height = '140px';
+        btn.style.marginTop = '-130px';
+      }
+      btn.dataset.zoneProp = id;
+      btn.setAttribute('aria-label', item.label || item.name);
+      btn.style.left = item.x + 'px';
+      btn.style.top = item.y + 'px';
+      const entry = { ...item, id, kind, zoneId: z.id, el: btn };
+      btn.onclick = e => {
+        e.stopPropagation();
+        if (yardMode16 === 'command') {
+          audio.play('tick');
+          update(item.examine || ('You see ' + item.name + '.'));
+        } else {
+          triggerZoneInteraction(entry, e);
+        }
+      };
+      btn.onmouseenter = () => {
+        if (!modal.open) $('#hint').textContent = item.label || item.name;
+      };
+      btn.onmouseleave = () => {
+        if ($('#hint').textContent === (item.label || item.name)) $('#hint').textContent = '';
+      };
+      if (item.buildingId) btn.hidden = true;
+      host.appendChild(btn);
+      zoneMarkers.push(entry);
+    };
+    if (z.zoneActors) {
+      for (const a of z.zoneActors) addEntry(a.id, a, 'actor');
+    }
+    if (z.zoneProps) {
+      for (const [pid, p] of Object.entries(z.zoneProps)) addEntry(pid, p, 'prop');
+    }
+  }
+
+  // Smooth camera follow on large scrolling maps + Exit Grid trigger + Pending Zone Action resolution
   const origAdvance = advance;
   advance = function (dt) {
     if (exitCooldown > 0) exitCooldown = Math.max(0, exitCooldown - dt);
@@ -124,6 +212,12 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         dirty = true;
       }
       if (dirty) fit();
+    }
+    // Resolve pending zone prop/NPC action upon arrival
+    if (pendingZoneAction && (!player.moving || pendingZoneAction.path !== route)) {
+      const { item, dest, path } = pendingZoneAction;
+      pendingZoneAction = null;
+      if (route === path && !route.length && player.cell === dest) faceAndUse(item);
     }
     // Check Fallout 2 Exit Grids (when not in combat)
     if (player && !inBattle() && !modal.open && exitCooldown <= 0) {
@@ -173,18 +267,18 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     return origFire18(forceAim);
   };
 
-  // 3. Draw Classic Fallout 2 Exit Grids + Seamless Building Roof Cutaways right inside renderScene16()
+  // 3. Draw Classic Fallout 2 Trimetric Exit Grids (authentic 48.5 x 21.33 hexes)
   function drawExitGrids(z) {
     if (!z?.exits?.length || inBattle()) return;
     ctx.save();
     for (const ex of z.exits) {
       const pulse = 0.58 + 0.16 * Math.sin(now * 3.4);
-      const pts = ex.hexes || [[ex.x - 42, ex.y], [ex.x, ex.y - 20], [ex.x + 42, ex.y], [ex.x, ex.y + 20]];
+      const pts = ex.hexes || [[ex.x - 42, ex.y], [ex.x, ex.y - 16], [ex.x + 42, ex.y], [ex.x, ex.y + 16]];
       for (const [hx, hy] of pts) {
         ctx.beginPath();
         for (let i = 0; i < 6; i++) {
           const a = Math.PI * (0.5 + i / 3);
-          ctx.lineTo(hx + 44 * Math.cos(a), hy + 23.5 * Math.sin(a));
+          ctx.lineTo(hx + HEX_RX * Math.cos(a), hy + HEX_RY * Math.sin(a));
         }
         ctx.closePath();
         ctx.fillStyle = `rgba(186, 62, 24, ${(pulse * 0.34).toFixed(3)})`;
@@ -204,6 +298,180 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     ctx.restore();
   }
 
+  // Evaluate south wall Y at player.x for accurate trimetric roof depth sorting
+  function roofSortY(b, px) {
+    if (b.southEdge) {
+      const [[x1, y1], [x2, y2]] = b.southEdge;
+      const t = Math.max(0, Math.min(1, (px - x1) / Math.max(1, x2 - x1)));
+      return y1 + (y2 - y1) * t;
+    }
+    if (b.roofPoly) {
+      // [NW, NE, SE, SW] -> south shallow edge is SW (idx 3) to SE (idx 2)
+      const [sw, se] = [b.roofPoly[3], b.roofPoly[2]];
+      const t = Math.max(0, Math.min(1, (px - sw[0]) / Math.max(1, se[0] - sw[0])));
+      return sw[1] + (se[1] - sw[1]) * t;
+    }
+    return b.roofRect ? b.roofRect[3] : 0;
+  }
+
+  // Draw an authentic enclosed Fallout 2 trimetric building shell (exterior front walls + doorway + roof deck)
+  // that dissolves smoothly when the player enters interiorPoly!
+  function drawRoofShape(b) {
+    if (b.roofPoly && b.roofPoly.length === 4) {
+      const [nw, ne, se, sw] = b.roofPoly;
+      const lerp2 = (a, c, t) => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t];
+      const tracePoly = (pts, dx = 0, dy = 0) => {
+        ctx.beginPath();
+        pts.forEach(([x, y], i) => (i ? ctx.lineTo(x + dx, y + dy) : ctx.moveTo(x + dx, y + dy)));
+        ctx.closePath();
+      };
+
+      // If interiorPoly is provided, close the two front-facing exterior walls (SW->SE shallow & SE->NE steep)
+      // down to the exact ground footprint so zero peek-under gap shows while outside!
+      if (b.interiorPoly && b.interiorPoly.length === 4) {
+        const [, gNE, gSE, gSW] = b.interiorPoly;
+        // Soft ground shadow cast down-right
+        tracePoly([gSW, gSE, gNE, [gNE[0] + 22, gNE[1] + 18], [gSE[0] + 22, gSE[1] + 18], [gSW[0] + 14, gSW[1] + 14]]);
+        ctx.fillStyle = 'rgba(10, 8, 5, 0.34)';
+        ctx.fill();
+
+        // Front SW shallow exterior facade (with dark framed doorway cutout!)
+        const wallGradSW = ctx.createLinearGradient(sw[0], sw[1], gSE[0], gSE[1]);
+        if (b.style === 'vault') {
+          wallGradSW.addColorStop(0, '#c6c2b4');
+          wallGradSW.addColorStop(1, '#989486');
+        } else {
+          wallGradSW.addColorStop(0, '#8b7764');
+          wallGradSW.addColorStop(1, '#665647');
+        }
+        tracePoly([sw, se, gSE, gSW]);
+        ctx.fillStyle = wallGradSW;
+        ctx.fill();
+        ctx.strokeStyle = '#241f18';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Vertical wall ribs / panel seams along SW facade
+        const panels = b.style === 'vault' ? 6 : 12;
+        ctx.strokeStyle = b.style === 'vault' ? 'rgba(35,34,30,0.34)' : 'rgba(26,18,12,0.36)';
+        ctx.lineWidth = b.style === 'vault' ? 2 : 1.5;
+        for (let i = 1; i < panels; i++) {
+          const t = i / panels;
+          const topP = lerp2(sw, se, t), botP = lerp2(gSW, gSE, t);
+          ctx.beginPath(); ctx.moveTo(topP[0], topP[1]); ctx.lineTo(botP[0], botP[1]); ctx.stroke();
+        }
+
+        // Framed Fallout 2 doorway opening centered on the SW wall
+        const [d0, d1] = b.doorSpan || [0.42, 0.58];
+        const dBotL = lerp2(gSW, gSE, d0), dBotR = lerp2(gSW, gSE, d1);
+        const dTopL = lerp2(lerp2(sw, se, d0), dBotL, 0.24);
+        const dTopR = lerp2(lerp2(sw, se, d1), dBotR, 0.24);
+        tracePoly([dTopL, dTopR, dBotR, dBotL]);
+        ctx.fillStyle = '#1d1915';
+        ctx.fill();
+        ctx.strokeStyle = b.style === 'vault' ? '#58554c' : '#3a2d22';
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+
+        // Right SE steep exterior wall (in clean shadow)
+        const wallGradSE = ctx.createLinearGradient(se[0], se[1], gNE[0], gNE[1]);
+        if (b.style === 'vault') {
+          wallGradSE.addColorStop(0, '#8d897c');
+          wallGradSE.addColorStop(1, '#716e63');
+        } else {
+          wallGradSE.addColorStop(0, '#5a4a3c');
+          wallGradSE.addColorStop(1, '#43372c');
+        }
+        tracePoly([se, ne, gNE, gSE]);
+        ctx.fillStyle = wallGradSE;
+        ctx.fill();
+        ctx.strokeStyle = '#241f18';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+
+      // Main roof deck seated flush on top of exterior walls
+      const grad = ctx.createLinearGradient(nw[0], nw[1], se[0], se[1]);
+      if (b.style === 'vault') {
+        grad.addColorStop(0, '#cfcab8');
+        grad.addColorStop(0.55, '#aba593');
+        grad.addColorStop(1, '#858070');
+      } else {
+        grad.addColorStop(0, '#977251');
+        grad.addColorStop(0.5, '#71553d');
+        grad.addColorStop(1, '#513c2b');
+      }
+      tracePoly(b.roofPoly);
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Panel / corrugated seams aligned strictly to the trimetric axes!
+      ctx.strokeStyle = b.style === 'vault' ? 'rgba(38,36,30,0.34)' : 'rgba(28,18,10,0.42)';
+      ctx.lineWidth = b.style === 'vault' ? 2.2 : 1.7;
+      const strips = b.style === 'vault' ? 6 : 16;
+      for (let i = 1; i < strips; i++) {
+        const t = i / strips;
+        const p1 = lerp2(nw, ne, t), p2 = lerp2(sw, se, t);
+        ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke();
+      }
+      if (b.style === 'vault') {
+        for (let j = 1; j < 4; j++) {
+          const t = j / 4;
+          const p1 = lerp2(nw, sw, t), p2 = lerp2(ne, se, t);
+          ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke();
+        }
+      }
+
+      // Crisp bevel border
+      tracePoly(b.roofPoly);
+      ctx.strokeStyle = '#201b14';
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+
+      // Trimetric rooftop vent/duct unit positioned cleanly in roof coordinates
+      const u0 = 0.62, u1 = 0.80, v0 = 0.22, v1 = 0.44;
+      const bi = (u, v) => {
+        const top = lerp2(nw, ne, u), bot = lerp2(sw, se, u);
+        return lerp2(top, bot, v);
+      };
+      const vNW = bi(u0, v0), vNE = bi(u1, v0), vSE = bi(u1, v1), vSW = bi(u0, v1);
+      const vh = 14;
+      const tNW = [vNW[0], vNW[1] - vh], tNE = [vNE[0], vNE[1] - vh], tSE = [vSE[0], vSE[1] - vh], tSW = [vSW[0], vSW[1] - vh];
+      tracePoly([vSW, vSE, tSE, tSW]); ctx.fillStyle = '#48453e'; ctx.fill(); ctx.strokeStyle = '#191712'; ctx.lineWidth = 2; ctx.stroke();
+      tracePoly([vSE, vNE, tNE, tSE]); ctx.fillStyle = '#36342e'; ctx.fill(); ctx.stroke();
+      tracePoly([tNW, tNE, tSE, tSW]); ctx.fillStyle = '#625f56'; ctx.fill(); ctx.stroke();
+
+      if (b.roofLabel) {
+        const lp = bi(0.10, 0.24);
+        ctx.save();
+        ctx.translate(lp[0], lp[1]);
+        ctx.rotate(Math.atan2(ne[1] - nw[1], ne[0] - nw[0]));
+        ctx.font = 'bold 19px Panel, sans-serif';
+        ctx.fillStyle = b.style === 'vault' ? 'rgba(34, 30, 22, 0.56)' : 'rgba(235, 212, 175, 0.48)';
+        ctx.textAlign = 'left';
+        ctx.fillText(b.roofLabel, 0, 0);
+        ctx.restore();
+      }
+      return;
+    }
+
+    // Legacy rectangular fallback
+    const [x1, y1, x2, y2] = b.roofRect;
+    ctx.fillStyle = 'rgba(12, 9, 6, 0.42)';
+    ctx.fillRect(x1 + 10, y1 + 10, x2 - x1, y2 - y1);
+    const grad = ctx.createLinearGradient(x1, y1, x2, y2);
+    if (b.style === 'vault') {
+      grad.addColorStop(0, '#c8c3b2'); grad.addColorStop(0.55, '#a8a290'); grad.addColorStop(1, '#7c7768');
+    } else {
+      grad.addColorStop(0, '#8d6c4e'); grad.addColorStop(0.5, '#6a533e'); grad.addColorStop(1, '#4c3c2e');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+    ctx.strokeStyle = '#201b14';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+  }
+
   function updateAndDrawRoofs(z, dt, pass = 'all') {
     if (!z?.buildings?.length || !player) return;
     for (const b of z.buildings) {
@@ -217,67 +485,59 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         roofAlpha.set(b.id, clamped);
         b.isCutaway = inside;
         b.roofAlpha = clamped;
+        for (const marker of zoneMarkers) {
+          if (marker.buildingId === b.id) marker.el.hidden = clamped > 0.85;
+        }
       }
       const clamped = roofAlpha.get(b.id) ?? 1;
       if (clamped <= 0.01) continue;
-      // Isometric depth sort: player south of building bottom edge stands IN FRONT of roof!
-      const playerInFront = player.y > b.roofRect[3];
+      const playerInFront = player.y > roofSortY(b, player.x);
       if (pass === 'behind' && !playerInFront) continue;
       if (pass === 'front' && playerInFront) continue;
 
       ctx.save();
       ctx.globalAlpha = clamped;
-      const [x1, y1, x2, y2] = b.roofRect;
-      if (b._roofImgObj && b._roofImgObj.complete && b._roofImgObj.naturalWidth > 0) {
-        ctx.drawImage(b._roofImgObj, x1, y1, x2 - x1, y2 - y1);
-        ctx.restore();
-        continue;
-      }
-      if (b.roofImg && !b._roofImgObj) {
-        const im = new Image(); im.src = b.roofImg; b._roofImgObj = im;
-      }
-      // Subtle cast roof lip shadow
-      ctx.fillStyle = 'rgba(12, 9, 6, 0.42)';
-      ctx.fillRect(x1 + 10, y1 + 10, x2 - x1, y2 - y1);
-      // Roof plate (Vault City composite or corrugated Stacks tin placeholder)
-      const grad = ctx.createLinearGradient(x1, y1, x2, y2);
-      if (b.style === 'vault') {
-        grad.addColorStop(0, '#c8c3b2');
-        grad.addColorStop(0.55, '#a8a290');
-        grad.addColorStop(1, '#7c7768');
-      } else {
-        grad.addColorStop(0, '#8d6c4e');
-        grad.addColorStop(0.5, '#6a533e');
-        grad.addColorStop(1, '#4c3c2e');
-      }
-      ctx.fillStyle = grad;
-      ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
-      ctx.strokeStyle = b.style === 'vault' ? 'rgba(42,40,34,0.38)' : 'rgba(28,18,10,0.42)';
-      ctx.lineWidth = b.style === 'vault' ? 2.5 : 2;
-      const spacing = b.style === 'vault' ? 88 : 26;
-      for (let rx = x1 + spacing; rx < x2; rx += spacing) {
-        ctx.beginPath(); ctx.moveTo(rx, y1 + 4); ctx.lineTo(rx, y2 - 4); ctx.stroke();
-      }
-      ctx.strokeStyle = '#201b14';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
-      ctx.strokeStyle = 'rgba(255, 245, 215, 0.25)';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x1 + 3, y1 + 3, x2 - x1 - 6, y2 - y1 - 6);
-      const vx = x1 + (x2 - x1) * 0.68, vy = y1 + (y2 - y1) * 0.28;
-      ctx.fillStyle = '#4a4740';
-      ctx.fillRect(vx, vy, 74, 52);
-      ctx.strokeStyle = '#1b1812';
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(vx, vy, 74, 52);
-      if (b.roofLabel) {
-        ctx.font = 'bold 20px Panel, sans-serif';
-        ctx.fillStyle = 'rgba(34, 28, 20, 0.55)';
-        ctx.textAlign = 'left';
-        ctx.fillText(b.roofLabel, x1 + 22, y1 + 34);
-      }
+      drawRoofShape(b);
       ctx.restore();
     }
+  }
+
+  // Draw Y-sorted zone NPCs alongside the player on custom zones
+  function drawCustomZoneScene(z, dt) {
+    ctx.clearRect(0, 0, window.WORLD_W, window.WORLD_H);
+    ctx.imageSmoothingQuality = 'high';
+    drawExitGrids(z);
+    paintRoute();
+    updateAndDrawRoofs(z, dt, 'behind');
+
+    // Collect player + zoneActors and sort by feet Y for authentic Fallout 2 depth sorting
+    const drawables = [{ y: player.y, draw: () => unit(player, 0) }];
+    if (z.zoneActors?.length) {
+      for (const a of z.zoneActors) {
+        // Hide interior NPCs if their building's roof is currently opaque
+        if (a.buildingId) {
+          const bld = z.buildings?.find(bb => bb.id === a.buildingId);
+          if (bld && (roofAlpha.get(bld.id) ?? 1) > 0.85) continue;
+        }
+        drawables.push({
+          y: a.y,
+          draw: () => {
+            const sc = a.scale || 0.90;
+            const h = armorSize * sc;
+            ctx.save();
+            ctx.translate(a.x, a.y);
+            ctx.save(); ctx.scale(1, 0.34); glow(0, -4, h * 0.28, '#140b03', 0.68); ctx.restore();
+            ctx.restore();
+            castFrame(ctx, residentSkin(a.skin || 'Peasant'), a.dir ?? 2, 0, a.x, a.y, h);
+          }
+        });
+      }
+    }
+    drawables.sort((a, b) => a.y - b.y);
+    for (const d of drawables) d.draw();
+
+    updateAndDrawRoofs(z, dt, 'front');
+    paintFloats16();
   }
 
   const origRenderScene16 = renderScene16;
@@ -285,16 +545,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if (pack18 && modal.open) return;
     if (!art.cast || !state.combat || !player) return;
     const z = currentZone();
-    if (window.ACTIVE_ZONE_ID === 'outerCourtyard') {
-      // Dedicated multi-building large scrolling zone renderer with isometric roof depth sorting!
-      ctx.clearRect(0, 0, window.WORLD_W, window.WORLD_H);
-      ctx.imageSmoothingQuality = 'high';
-      drawExitGrids(z);
-      paintRoute();
-      updateAndDrawRoofs(z, dt, 'behind');
-      unit(player, 0);
-      updateAndDrawRoofs(z, dt, 'front');
-      paintFloats16();
+    if (isCustomZone()) {
+      drawCustomZoneScene(z, dt);
       return;
     }
     origRenderScene16(dt);
@@ -302,49 +554,52 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     updateAndDrawRoofs(z, dt, 'all');
   };
 
-  // 4. Unlimited Multi-Zone Travel Router (`processingGate`, `processingAnnex`, `outerCourtyard`, and future zones!)
-  window.travelToZone = function travelToZone(zoneId, spawnXY) {
-    const z = window.SERVANTS_ZONES?.[zoneId];
-    if (!z || !player) return false;
-    window.ACTIVE_ZONE_ID = zoneId;
+  // 4. Unlimited Multi-Zone Travel Router (`processingGate`, `processingAnnex`, `outerCourtyard`, `stacksTenements`, `maintenanceTunnels`)
+  window.resetZoneMarkers = function () {
+    clearZoneMarkers();
+    roofAlpha.clear();
+    exitCooldown = 0;
+  };
+
+  window.rebuildZoneGrid = function (zoneId) {
+    const z = window.SERVANTS_ZONES[zoneId];
     const isAnnex = zoneId === 'processingAnnex';
-    state.room = isAnnex;
-    window.setWorldSize(z.width || 1672, z.height || 941);
-
-    const plate = $('#plate');
-    if (plate) {
-      plate.src = z.plate;
-      plate.alt = z.title;
-    }
-    field.setAttribute('aria-label', z.title);
-
-    // Rebuild walkable hex grid for this zone
+    // Rebuild authentic Fallout 2 trimetric walkable hex grid (84 x 32) for this zone
     const targetList = isAnnex ? house : cells;
     targetList.length = 0;
-    const W = window.WORLD_W, H = window.WORLD_H;
-    const maxCols = Math.ceil(W / 84) + 1;
-    const maxRows = Math.ceil(H / 40) + 1;
+    const W = z.width, H = z.height;
+    const yStart = z.gridYStart ?? 240;
+    const maxCols = Math.ceil(W / HEX_W) + 1;
+    const maxRows = Math.ceil((H - yStart) / HEX_H) + 1;
     for (let row = 0; row <= maxRows; row++) {
       for (let col = 0; col <= maxCols; col++) {
-        const x = 75 + col * 84 + (row % 2) * 42;
-        const y = 240 + row * 40;
-        if (y > H - 40) continue;
+        const x = 75 + col * HEX_W + (row % 2) * (HEX_W / 2);
+        const y = yStart + row * HEX_H;
+        if (y > H - 36) continue;
         if (!ptInPoly(x, y, z.walkPoly)) continue;
         if (zoneId === 'processingGate' && dist(x - npc.x, y - npc.y) <= 85) continue;
-        // Exclude solid wall footprints (except open doorway cutouts!)
-        let blockedByWall = false;
+        let blocked = false;
         if (z.wallBoxes) {
           for (const [bx1, by1, bx2, by2] of z.wallBoxes) {
-            if (x >= bx1 && x <= bx2 && y >= by1 && y <= by2) { blockedByWall = true; break; }
+            if (x >= bx1 && x <= bx2 && y >= by1 && y <= by2) { blocked = true; break; }
           }
         }
-        if (!blockedByWall) targetList.push({ x, y, col, row });
+        if (!blocked && z.blockedPolys) {
+          for (const bp of z.blockedPolys) {
+            if (ptInPoly(x, y, bp)) { blocked = true; break; }
+          }
+        }
+        if (!blocked && z.zoneActors) {
+          for (const a of z.zoneActors) {
+            if (dist(x - a.x, y - a.y) < 58) { blocked = true; break; }
+          }
+        }
+        if (!blocked) targetList.push({ x, y, col, row });
       }
     }
     targetList.forEach(c => {
       c.near = targetList.filter(b => {
-        if (b === c || Math.abs(b.y - c.y) > 42 || Math.abs(b.x - c.x) > 86) return false;
-        // Never allow hex pathing to jump directly across a solid wall!
+        if (b === c || Math.abs(b.y - c.y) > HEX_H + 2 || Math.abs(b.x - c.x) > HEX_W + 2) return false;
         if (z.walls?.length) {
           for (const w of z.walls) {
             if (segCross(c.x, c.y, b.x, b.y, w.x1, w.y1, w.x2, w.y2)) return false;
@@ -353,8 +608,35 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         return true;
       });
     });
+  };
 
-    // Show/hide yard-only markers & enemy cleanly when on outerCourtyard or annex
+  window.travelToZone = function travelToZone(zoneId, spawnXY, restoring = false) {
+    const z = window.SERVANTS_ZONES?.[zoneId];
+    if (!z || !player) return false;
+    window.ACTIVE_ZONE_ID = zoneId;
+    const isAnnex = zoneId === 'processingAnnex';
+    if (restoring) exitCooldown = 0;
+    window.setWorldSize(z.width || 1672, z.height || 941);
+
+    window.rebuildZoneGrid(zoneId);
+    if (zoneId === 'processingGate') {
+      const foe = state.combat?.foe;
+      if (foe) {
+        foe.cell = nearest(foe.x, foe.y);
+        foe.x = foe.cell.x; foe.y = foe.cell.y;
+      }
+      window.syncGateZoneTargets();
+    }
+    if (isAnnex) {
+      for (const t of Object.values(fittings)) t.cell = indoors(...t.anchor);
+    }
+    setArea(isAnnex);
+    const plate = $('#plate');
+    plate.src = z.plate;
+    plate.alt = z.title;
+    field.setAttribute('aria-label', z.title);
+
+    // Show/hide yard-only markers & enemy cleanly when switching zones
     const showGateActors = zoneId === 'processingGate';
     const enemyEl = $('#enemy');
     if (enemyEl) enemyEl.hidden = !showGateActors || !state.combat?.foe?.hp;
@@ -362,24 +644,23 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if (doseEl) doseEl.hidden = !showGateActors || !!state.tookDose;
     for (const [id, t] of Object.entries(targets)) {
       if (t.marker) {
-        const visible = showGateActors && !(id === 'dose' && state.tookDose);
+        const visible = (showGateActors && !(id === 'dose' && state.tookDose)) || (isAnnex && !!fittings[id]);
         t.marker.hidden = !visible;
         t.marker.style.display = visible ? '' : 'none';
       }
     }
-    if (zoneId === 'processingGate' && typeof window.syncGateZoneTargets === 'function') {
-      window.syncGateZoneTargets();
-    }
+    rebuildZoneMarkers(z);
 
     const sp = spawnXY || z.start;
     const cell = isAnnex ? indoors(sp[0], sp[1]) : nearest(sp[0], sp[1]);
     maleMotion.cancelRoute();
     Object.assign(player, { cell, x: cell.x, y: cell.y, phase: 0, step: -1, moving: false, dir: 1, row: 1 });
-    route = []; particles = []; plan = null;
+    route = []; particles = []; plan = null; pointer = swipe = null;
+    hint('');
     cameraY22 = player.y - armorSize * 0.42;
     pan = (window.WORLD_W / 2 - player.x) * sceneScale;
     fit();
-    if (ready) {
+    if (ready && !restoring) {
       audio.play('door');
       syncMusicZone16();
       update('Entered ' + z.title + '.');
