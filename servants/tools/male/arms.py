@@ -2,15 +2,14 @@
 Reconstruct out-of-plane turns with the front and rear views, constrain in 3D."""
 from rig import *
 pistols=['pistol','pistol223','plasmaPistol']
-weapons=pistols+['huntingRifle','combatShotgun','laserRifle','smg10','spear']
-length={'huntingRifle':.864,'combatShotgun':.789,'laserRifle':.897,'smg10':.37,'spear':1.014}
-back={'huntingRifle':.265,'combatShotgun':.287,'laserRifle':.274,'smg10':.113,'spear':1.076}
-bore={'huntingRifle':.074,'combatShotgun':.082,'laserRifle':.095,'smg10':.141,'spear':0}
+weapons=pistols+['huntingRifle','smg10','spear']
+length={'huntingRifle':.803,'smg10':.391,'spear':1.014}
+back={'huntingRifle':.273,'smg10':.087,'spear':1.076}
+bore={'huntingRifle':.126,'smg10':.146,'spear':0}
 length.update(pistol=.311,pistol223=.352,plasmaPistol=.377)
 back.update(pistol=.06,pistol223=.07,plasmaPistol=.058)
 bore.update(pistol=.116,pistol223=.121,plasmaPistol=.13)
-for w in bore:
- if w!='spear':bore[w]+=.032 if w in pistols+['smg10'] else .068
+for w in pistols:bore[w]+=.032
 ppm={'Rifle_Shot1':167,'Rifle_Burst':157,'Rifle_Idle':105,'Rifle_Walk':161,'SMG_Burst':129,'SMG_Walk':165,'Spear_Ref':146,'Spear_Equip':91,'Spear_Thrust':85,'Spear_Walk':111,'Climb_Up':161}
 def axis(pitch,yaw=0):
  return rot(pitch,0,yaw)
@@ -80,6 +79,11 @@ def hold(q,j,goal,base,kind,pole):
   armDir=normal(wrist-elbows)
   cost=cost-2.6*(1-direction)-.65*(z*ca-y*sa)**2
   cost=cost+5.9*(1-(armDir*handDir).sum(-1))+.17*angles[:,None,None]**2
+  if q.power:
+   # Keep the gauntlet under the elbow plate instead of alternating
+   # between the two sides of the butt at the end of recoil.
+   cost+=2.8*np.maximum(0,elbows[...,2]-root[2]+.24)+.46*(.46-A(bias)[None,:,None])**2
+  cost+=70*np.maximum(0,.60-(armDir*handDir).sum(-1))**2
   cost+=7*np.maximum(0,root[0]-elbows[...,0])**2+3*np.maximum(0,elbows[...,2]-root[2])**2
   for Y,Z,radius in [(-.25,-.029,.058),(-.158,-.014,.074),(-.086,-.016,.052)]:
    point=goal+F@A([0,Y,bore[w]+Z])
@@ -110,7 +114,7 @@ def attach(q,w,goal,pitch,yaw,off=False,fore=.39,side=None):
    # Right forearm follows the line of the weapon, while the left hand
    # cups the fore-end from below with the thumb forward.
    supportF=F@A([[0,1,0],[0,0,1],[1,0,0]])
-   mount=v*fore+up*(bore[w]-(.009 if w=='combatShotgun' else 0.))
+   mount=v*fore+up*(bore[w]-.012)
    constraints=[(5,A([0,0,0]),gripF,'trigger'),(9,mount,supportF,'under')]
    # Solve both reach spheres in the same prop coordinates. The adjustable
    # variables are shoulder protraction and stock position, never bone length.
@@ -124,7 +128,7 @@ def attach(q,w,goal,pitch,yaw,off=False,fore=.39,side=None):
    for _ in range(10):
     for j,rel,d,k in constraints:
      delta=goal+rel-d@hands.spec(q.name,1 if j==5 else -1,k)[1]-q.p[j]
-     goal=goal-unit(delta)*max(0,np.linalg.norm(delta)-q.L[j]-q.L[j+1]+.006)
+     goal=goal-unit(delta)*max(0,np.linalg.norm(delta)-q.L[j]-q.L[j+1]+(.02 if q.power else .006))
    grip=hold(q,5,goal,gripF,'trigger',q.p[5]+A([.93,-.39,-1.12]))
    left=hold(q,9,grip+mount,supportF,'under',q.p[9]+[-.27,.10,-.89])
    q.notes.update(support=left,mount=grip+mount)
@@ -138,10 +142,20 @@ def walk(q,w,i):
  q.gait(i)
  spear=w=='spear';sidearm=w in pistols or w=='smg10'
  k='Spear_Walk' if spear else 'SMG_Walk' if sidearm else 'Rifle_Walk'
- pitch=([-2,-1,0,1,2,1,0,-2] if spear else [-35,-44,-55,-61,-55,-42,-32,-30] if sidearm else [-9,-23,-36,-39,-30,-18,-4,-7])[i]
+ pitch=([-2,-1,0,1,2,1,0,-2] if spear else [-38,-58,-66,-66,-58,-42,-28,-36] if sidearm else [-11,-28,-42,-38,-34,-17,0,-6])[i]
  g=q.p[7]+A([.067,.046,-.068])
  g[0]=max((.51 if q.power else .408),g[0])
  g,pitch=fit(q,k,i,g,pitch,0,.46)
+ if w not in pistols:
+  # Profile swing. The far arm swings opposite the grip.
+  track=[.032,-.114,-.308,-.218,-.148,.014,.179,.096]
+  g[1]=(track[i]+(.005 if spear else 0))*q.scale
+  g[2]=([.837,.784,.748,.832,.841,.789,.784,.836][i]+(.041 if w=='smg10' else -.041 if spear else 0))*q.scale
+  g[0]=(.492 if q.power else .359)*q.scale
+  if w=='smg10':
+   pitch=[-39,-58,-78,-75,-64,-45,-31,-42][i]
+  if w=='huntingRifle':
+   pitch=[-9,-30,-45,-39,-32,-16,1,-6][i]
  if spear:
   q.shaft='wrap'
   attach(q,w,g,pitch,0)
@@ -153,46 +167,47 @@ def walk(q,w,i):
   # make a right angle to the pistol grip.
   F=axis(pitch,0);axisF=F@rot(-90)
   grip=hold(q,5,g,axisF,'over',q.p[5]+[.29,-.47,-.76])
-  balance=.316 if w!='huntingRifle' else .282
-  pivot=grip-balance*F[:,1]-(bore[w]-(.009 if w=='combatShotgun' else 0.))*F[:,2]
+  balance=.13
+  pivot=grip-balance*F[:,1]-(bore[w]-.012)*F[:,2]
   q.prop=(w,pivot,F);q.notes.update(grip=grip,muzzle=pivot+length[w]*F[:,1]+bore[w]*F[:,2],butt=pivot-back[w]*F[:,1]+bore[w]*F[:,2])
 
 def rifle(q,w,stage,i,high=False):
- s=q.scale;f=0;turn=44 if q.power or high else 33
+ # Fixed weapon length and hand spacing. Brace on the rear foot before the
+ # lead foot rolls flat. The belly and shoulder turn clear of the stock.
+ s=q.scale
  if stage=='Idle':
-  k='Rifle_Idle'
-  yaw=[62,51,39,32,39,53,56,43,42,52,40,25,33,48,62][i]
-  pitch=[6,24,37,29,24,24,21,19,16,18,28,37,34,22,6][i]
-  head=[0,-5,-8,-11,-18,-20,-23,-23,-18,-14,-11,-7,-5,-2,0][i]
-  g=A([.235,.217,.985])+A([0,.05,.115])*sin(i*np.pi/14)
-  q.body(0,0,.014,3,2,0,head)
-  q.foot(12,.282,-.076);q.foot(16,-.265,.065)
+  f=0
+  yaw=[71,57,36,32,41,50,52,39,38,49,41,29,34,54,71][i]
+  pitch=[-3,23,38,26,16,10,6,10,11,6,20,34,30,17,-3][i]
+  nod=[0,3,14,24,30,34,34,31,29,29,24,19,15,7,0][i]
+  gy=[.205,.195,.184,.194,.214,.307,.348,.255,.263,.349,.223,.128,.166,.184,.205][i]
+  gz=[1.037,1.042,1.009,.993,1.029,1.095,1.158,1.082,1.10,1.159,1.,.961,.957,.986,1.037][i]
+  q.body(0,0,.031,4+nod*.19,-28+nod*.18,-1,-nod,-9)
+  q.foot(12,.257,-.098);q.foot(16,-.247,.095)
  elif stage=='Raise':
-  k='Rifle_Shot1';f=i/4
-  yaw=[62,45,26,14,7][i];pitch=[6,13,11,6,1][i]
-  g=blend([.235,.217,.985],[.205,.131,1.01],f)
-  q.body(0,.035*f,.014+.077*f,3+6*f,2-turn*f,0,4*f,-12*f)
-  q.foot(12,.282-.09*f,-.076-.13*f,.052*sin(np.pi*f));q.foot(16,-.265+.085*f,.065+.315*f,.13*sin(np.pi*f))
+  f=i/4
+  yaw=[71,52,32,17,7][i];pitch=[-3,9,8,2,-2][i]
+  gy=[.205,.158,.097,.079,.076][i];gz=[1.037,1.013,.97,.957,.996][i]
+  q.body(.013*f,.024*f,.031+.055*f,4+4*f,-28-20*f,-1,-2*f,-9-14*f)
+  q.foot(12,.257-.035*f,-.098-.134*f,.035*sin(np.pi*f),-12*sin(np.pi*f),-14*f)
+  q.foot(16,-.247+.077*f,.095+.343*f,.072*sin(np.pi*f),-9*sin(np.pi*f),7*f)
  else:
-  k='Rifle_Burst';r=[0,1,0,.93,0,1,.5,0][i];f=1
-  yaw=6+r*2;pitch=2+5*r-(4 if i>=6 else 0)
-  g=A([.196,.119-.054*r,1.03+.018*r-(.109 if i>=6 else 0)])
-  q.body(.012*r,.035-.051*r,.091-.017*r,8-8*r,2-turn-5*r,2*r,4,-12)
-  q.foot(12,.192,-.206);q.foot(16,-.18,.38)
- # Keep the rear stock beside the ribs, and the trigger clear of the bindings.
- g,pitch=fit(q,k,i,g*s,pitch,yaw,.30 if stage=='Fire' else .41)
- g[0]=max(g[0],(.228 if not q.power else .278)-.048*min(1,yaw/35))
- # The shell needs more standoff. Keep the lighter actions tucked in.
- safe=(.498-.079*min(1,yaw/42)) if q.power else (.241-.026*min(1,yaw/42))
- # The raised stock travels back toward the arm. Extend the hold
- # progressively as the barrel comes up, preserving the initial idle grip.
- if high and not q.power:safe+=f*(.171-.053*min(1,yaw/42))
- g[1]=max(g[1],safe)
- if stage=='Fire':g[1]+=.036*(1-r)
- g[2]+=(.137 if q.power or high else .009)*f
- if high:g[2]+=.11*f;pitch+=19*f
- elif stage!='Idle':pitch-=5*f
- attach(q,w,g,pitch,yaw,True,.283 if w=='combatShotgun' else .271)
+  r=[0,1,0,.98,0,1,.52,.19][i];f=1
+  yaw=9+5*r;pitch=[1,7,1,7,1,7,-5,-4][i]
+  gy=.053-.024*r+(.089 if i==6 else .04 if i==7 else 0)
+  gz=1.069+.032*r-(.086 if i>=6 else 0)
+  q.body(.014,.034-.038*r,.08-.027*r,8-9*r,-46-6*r,2*r,2,-23)
+  q.foot(12,.222,-.232,0,0,-14);q.foot(16,-.17,.438,0,0,7)
+ x=.252+.051*f
+ if q.power:
+  x+=.057;gy=max(gy+.054,.389+.003*f);yaw=min(yaw,53);pitch=pitch*.84+3
+  gz+=.066*f
+ if high:
+  gy+=f*(.055 if q.power else .24);gz+=.227*f;pitch+=19*f
+  x-=.038*f
+ # A slim stock may lie beside the arm, with the left hand under the wood.
+ attach(q,w,A([x,gy,gz])*s,pitch,yaw,True,(.295 if high else .375) if q.power else .403)
+
 def gun(q,w,stage,i):
  s=q.scale
  if stage=='Idle':
@@ -218,16 +233,27 @@ def gun(q,w,stage,i):
   yaw=35*u-36*r
   g=blend([.36,-.053,.843],[.186,.761-.117*r,1.366+.019*r+.155*high],u)
   pitch=-59*(1-u)+u*(-2+10*r+19*high)
-  if raising:g[0]+=(.258 if q.power else .221)*sin(u*np.pi)
+  if raising:g[0]+=(.337 if q.power else .319)*sin(u*np.pi)
   if not raising:g,pitch=fit(q,'SMG_Burst',i,g,pitch,2,.21)
- q.body(0,-.037*r,.026*u,4*u-4*r,yaw,-2*u,5*u,10*u)
- q.foot(12,.273,-.024*u);q.foot(16,-.269,-.077*u)
- q.hand(9,q.p[9]+blend([-.094,.023,-.635],[-.147,-.391+.021*r,-.459],u)*s,
+ if w=='smg10':
+  # Sink into the shot and pull the free elbow back. Keep the open hand
+  # below the elbow even on the last two recovery keys.
+  yaw=32*u-36*r
+  q.body(0,.017*u-.071*r,.058*u,6*u-15*r,yaw,-3*u,5*u,12*u)
+  q.foot(12,.196,.075*u,0,0,-6*u)
+  q.foot(16,-.209,-.147*u,0,0,11*u)
+  free=q.p[9]+blend([-.096,.023,-.635],[-.215,-.228-.068*(1-r),-.389-.05*(1-r)],u)*s
+  q.limb(9,free,q.p[9]+[-.19,-.71,.22],np.eye(3))
+  q.shapes[9]='rest'
+ else:
+  q.body(0,-.037*r,.026*u,4*u-4*r,yaw,-2*u,5*u,10*u)
+  q.foot(12,.273,-.024*u);q.foot(16,-.269,-.077*u)
+  q.hand(9,q.p[9]+blend([-.094,.023,-.635],[-.147,-.391+.021*r,-.459],u)*s,
         -41*u,pole=q.p[9]+[-.29,-.16,-.88])
  q.d[4]=rot(z=6*u)@q.d[4];q.chain(4,5)
  if w=='smg10' and u==1:
   d=axis(pitch-17,2)@hands.spec(q.name,1,'trigger')[1]
-  g=(q.p[5]+d+unit(g*s-q.p[5]-d)*(q.L[5]+q.L[6]-.005-.014*r))/s
+  g=(q.p[5]+d+unit(g*s-q.p[5]-d)*(q.L[5]+q.L[6]-.008-.035*r))/s
  attach(q,w,g*s,pitch,2,side=q.p[5]+[.311,-.36,-.78])
 def ready(q):
  q.body(lean=2,yaw=-9)
@@ -235,7 +261,7 @@ def ready(q):
  q.hanging(9);q.shaft='lift'
  # Low hand occupies a point visibly below shaft centre. Butt meets floor.
  q.choke=-.082
- attach(q,'spear',A([.551 if q.power else .399,-.18,.997])*q.scale,92,0,side=q.p[5]+[.38,-.52,-.73])
+ attach(q,'spear',A([.551 if q.power else .399,-.18,.923 if q.power else .997])*q.scale,92,0,side=q.p[5]+[.38,-.52,-.73])
 
 def spear(q,stage,i):
  q.shaft='wrap';q.choke=0
@@ -246,19 +272,22 @@ def spear(q,stage,i):
    return
   g=keys([[.33,-.10,.84],[.24,-.29,1.49],[.29,-.26,1.76],[.40,.12,1.805],[.52,.14,1.59],[.395,-.075,1.33],[.365,-.32,.984]],10)[i]*q.scale
   q.body(lean=6*sin(i*.32),yaw=-13*sin(i*.51))
-  q.foot(12,.29,-.045);q.foot(16,-.27,.05)
+  q.foot(12,.28,-.067);q.foot(16,-.258,.067)
   q.hand(9,q.p[9]+[-.16,.075,-.61])
-  a=[0,-50,-76,-91,-120,-163,-207,-238,-253,-267][i]
+  a=[0,-50,-76,-91,-120,-171,-202,-238,-253,-267][i]
   if i==1:g=A([.384,.351,1.517])*q.scale
-  if i==2:g=A([.418,-.086,1.698])*q.scale
+  if i==2:g=A([.426,-.096,1.72])*q.scale
+  if i in (3,4,5,6):
+   g=A([[.415,-.232,1.768],[.413,-.106,1.914],[.424,.083,2.011],[.439,.199,1.948]][i-3])*q.scale
+   q.d[4]=rot(0,-22,10)@q.d[4];q.chain(4,5)
   if i==7:g=A([.484,.171,1.216])*q.scale
   if i==8:g=A([.458,.015,1.036])*q.scale
-  if i<3:q.shapes[5]='open';q.hand(5,g,155,0,-16,pole=q.p[5]+[.61,.51,-.36]);return
-  g,a=fit(q,'Spear_Equip',i,g,a,0,.29)
-  g[0]=max(g[0],.398*q.scale)
+  if i<3:q.shapes[5]='open';q.hand(5,g,155,0,-16,pole=q.p[5]+[.61,.35,-.36]);return
+  g,a=fit(q,'Spear_Equip',i,g,a,0,.08)
+  g[0]=max(g[0],(.507 if q.power else .398)*q.scale)
   q.shaft=['wrap','wrap','wrap','reverse','lift','wrap','fore','wrap','lift'][i]
   q.choke=-.082
-  attach(q,'spear',g,a,0,side=q.p[5]+[.49,.05 if i<=6 else -.58,-.48])
+  attach(q,'spear',g,a,[0,0,0,0,17,33,27,10,0][i],side=q.p[5]+[.49,.05 if i<=6 else -.58,-.48])
   return
  if stage=='Throw':
   if i==8:return
@@ -282,23 +311,30 @@ def spear(q,stage,i):
  if i==8:return ready(q)
  # A lifted lead knee opens into a planted reach. Hip and shoulder rotate in sequence.
  f=[0,.16,.46,1,.92,.55,.25,.09,0][i]
- shift=[0,0,.075,.387,.345,.179,.04,0,0][i]
+ shift=[-.032,-.061,-.066,.356,.326,.123,.025,0,0][i]
  yaw=[-29,-42,-47,34,26,-12,-38,-25,-6][i]
- q.body(0,shift,.045+f*.286,6+f*42,yaw,-6*f,15*f,yaw*.43)
+ q.body(0,shift,.045+f*.261-(.029 if i==4 else 0),6+f*39,yaw,-6*f,15*f,yaw*.43)
  # Extend the trailing knee while loading the front sole. Recover over
  # the planted toe instead of winding the hip around a dropped knee.
- q.foot(12,.227,[-.057,-.069,-.147,-.393,-.377,-.291,-.195,-.107][i],.067*f,-24*f,-12*f,out=.16)
- q.foot(16,-.215,[.08,.19,.45,.604,.604,.499,.237,.101,0][i],[0,.157,.147,0,0,.075,.10,.04,0][i],0)
- q.hand(9,q.p[9]+A([-.305,.315-.69*f,-.391+.185*f]),69-137*f)
+ from body import surface
+ heel=rot(-27*f,0,-12*f)
+ behind=[-.057,-.069,-.138,-.321 if q.power else -.351,-.321 if q.power else -.351,-.274,-.195,-.107][i]
+ q.limb(12,[.196*q.scale,behind*q.scale,surface(q,12,heel)],q.p[12]+[.16,.9,.04],heel)
+ q.foot(16,-.215,[.08,.19,.388,.604,.604,.474,.237,.101,0][i],[0,.126,.113,0,0,.052,.10,.04,0][i],0)
+ q.limb(9,q.p[9]+A([-.224,.285-.824*f,-.385+.208*f])*q.scale,q.p[9]+[-.474,-.798,.085],np.eye(3))
  g=A([[.36,-.34,1.05],[.407,-.33,1.17],[.424,-.05,1.21],[.347,1.131,.879],[.343,.958,.824],[.36,.202,.844],[.425,-.19,1.01],[.397,-.314,1.05]][i])*q.scale
  a=[65,36,12,-3,-4,-8,14,59][i]
- g,a=fit(q,'Spear_Thrust',i,g,a,0,.47)
+ g,a=fit(q,'Spear_Thrust',i,g,a,0,.55)
+ if i in (1,2,3,4,5):
+  g[1]=[-.39,-.039,1.015,.797,.175][i-1]*q.scale
+  g[2]=[1.187,1.194,.939,.944,1.082][i-1]*q.scale
+ q.choke=.065*f
  if stage=='Near':
   a-=23*f;g[1]-=.107*f;g[2]-=.181*f
  elif stage=='Low':
   a-=22*f;g[2]-=.064*f
  q.shaft=['lift','wrap','wrap','haft','fore','wrap','wrap','lift'][i]
- g[0]=max(g[0],(.388 if not q.power else .486))
+ g[0]=max(g[0],(.388 if not q.power else .559))
  if stage in ('Near','Low'):q.choke=(.333 if stage=='Near' else .194)*f
  attach(q,'spear',g,a,0,side=q.p[5]+[.46,-.74,-.398])
 def equip(q,w,i):
@@ -320,14 +356,80 @@ def equip(q,w,i):
   g[0]=max(g[0],(.469 if not short else .393)*q.scale)
   attach(q,w,g,([-54,-63,-66,-49,-43,0] if short else [0,0,-47,-34,-11,0])[i],0 if short else 18*(i-2),side=q.p[5]+([.31,-.88,-.61] if short else [.82,-.25,-1.4]))
 def weapon(q,w,clip,i):
- q.rest();q.take=clip+str(i);q.stock=None;q.toss=i if clip=='Throw' and i<=4 else 0;q.shaft='wrap';q.choke=0
+ q.rest();q.tag=w+'/'+clip+str(i);q.take=clip+str(i);q.stock=None;q.toss=i if clip=='Throw' and i<=4 else 0;q.shaft='wrap';q.choke=0
+ if clip.startswith('Stop'):return stop(q,w,int(clip[4:]),i)
  if clip=='Walk':walk(q,w,i)
  elif w=='spear':spear(q,clip,i)
  elif clip=='Equip':equip(q,w,i)
  elif w in pistols or w=='smg10':gun(q,w,clip,i)
  else:rifle(q,w,clip.replace('High',''),i,'High' in clip)
-def weapon_clips(w):
+def basic_clips(w):
  if w in pistols:return dict(Equip=6,Idle=11,Walk=8,High=9,Low=7)
  if w=='spear':return dict(Equip=10,Ready=1,Walk=8,Thrust=9,Near=9,Low=9,Throw=9)
  sm=w=='smg10'
  return dict(Equip=6,Idle=1 if sm else 15,Walk=8,Raise=4 if sm else 5,Fire=9 if sm else 8,RaiseHigh=4 if sm else 5,FireHigh=9 if sm else 8)
+
+def weapon_clips(w):
+ return {**basic_clips(w),**{'Stop'+str(i):4 for i in range(8)}}
+def between(a,b,t):
+ return Rot.from_rotvec(Rot.from_matrix(b@a.T).as_rotvec()*t).as_matrix()@a
+def stop(q,w,phase,i):
+ # An interruptible finish in four samples. Land the swinging sole, then
+ # replace the trailing foot while the first one bears the body weight.
+ from body import surface
+ u=(i+1)/5
+ def read(action,t):
+  weapon(q,w,action,t);q.settle()
+  return q.p.copy(),q.d.copy(),q.prop,q.notes['grip'].copy()
+ a,ad,(_,pos,F),hand=read('Walk',phase)
+ b,bd,(_,dst,G),end=read('Ready' if w=='spear' else 'Idle',0)
+ q.rest();q.tag=w+'/Stop'+str(phase)+str(i);q.stock=None;q.shaft='wrap';q.choke=0;q.take='Stop'+str(phase)+'_'+str(i)
+ s=q.scale
+ q.p[0]=blend(a[0],b[0],u)
+ q.p[0,2]-=.025*sin(np.pi*u)
+ for j in (0,1,2,3,4,8):q.d[j]=between(ad[j],bd[j],u)
+ for j,k in [(0,1),(1,2),(2,3),(1,4),(4,5),(1,8),(8,9),(0,12),(0,16)]:q.chain(j,k)
+ loaded=12 if phase in (2,3,4,5) else 16
+ for j in (12,16):
+  t=max(0,(i-1)/3) if j==loaded else min(1,(i+1)/2)
+  foot=between(ad[j+2],bd[j+2],t)
+  goal=blend(a[j+2],b[j+2],t)
+  goal[2]=surface(q,j,foot)+(.039*s*sin(np.pi*t) if t<1 else 0)
+  q.limb(j,goal,blend(a[j+1],b[j+1],t)+[0,.27,0],foot)
+ # Maintain the bore and stock as one rigid object. The free hand takes
+ # the fore-end as the carrying hand slides back onto the trigger grip.
+ T=between(F,G,u)
+ grip=blend(hand,end,u)
+ grip[1]+=(.046 if w=='huntingRifle' else .094)*sin(np.pi*u)
+ grip[0]+=(.014 if w=="huntingRifle" else .043)*s*sin(np.pi*u)
+ if w=='huntingRifle':
+  if i>=2:
+   # Let both clavicles advance as the second hand finds the wood.
+   pitch,_,yaw=Rot.from_matrix(T).as_euler('xyz',degrees=True)
+   return attach(q,w,grip,pitch,yaw,True,.375 if q.power else .403)
+  if i==0:
+   grip=hold(q,5,grip,T@rot(-90),'over',q.p[5]+[.29,-.47,-.76])
+   pivot=grip-T@A([0,.112,bore[w]-.012])
+  else:
+   q.stock=(T,w)
+   grip=hold(q,5,grip,T@rot(-17),'trigger',q.p[5]+[.93,-.39,-1.12])
+   pivot=grip
+  mount=pivot+T@A([0,.375 if q.power else .403,bore[w]-.012])
+  q.hand(9,blend(a[11],mount-[0,0,.075],(i+1)/3))
+  q.shapes[9]='open'
+ else:
+  q.limb(9,blend(a[11],b[11],u),blend(a[10],b[10],u)+[-.11,-.19,0],np.eye(3))
+  if w=='spear':
+   grip[2]+=.066*sin(np.pi*u)
+   grip=hold(q,5,grip,T@rot(-90),'wrap',q.p[5]+[.38,-.52,-.73])
+   pivot=grip+.082*u*T[:,1]
+  else:
+   # Bring the muzzle past the far thigh as the rear foot swings through.
+   if phase in (1,2,3,4):
+    lift=sin(np.pi*u)
+    grip[1]+=((.278 if w=='smg10' else .222) if q.power else .081)*lift
+    T=T@rot((21 if q.power else 12)*lift)
+   grip=hold(q,5,grip,T@rot(-17),'trigger',None);pivot=grip
+ q.prop=(w,pivot,T);q.notes['grip']=grip
+ q.notes['tip' if w=='spear' else 'muzzle']=pivot+T@A([0,length[w],bore[w]])
+ q.notes['butt']=pivot+T@A([0,-back[w],bore[w]])

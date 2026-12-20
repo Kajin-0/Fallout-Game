@@ -8,7 +8,7 @@ sys.path.insert(0,str(Path(__file__).parent))
 src=np.load(O/(key+'-skin.npz'));takes=np.load(O/(key+'-keys.npz'))
 table=json.load(open(O/(key+'-motion.json')))
 names=src['names'].tolist()
-ids=['pistol','pistol223','plasmaPistol','huntingRifle','combatShotgun','laserRifle','smg10','spear']
+ids=['pistol','pistol223','plasmaPistol','huntingRifle','smg10','spear']
 controls=['socket.'+x for x in ids]
 parent=[-1,0,1,2,1,4,5,6,1,8,9,10,0,12,13,14,0,16,17,18]
 scene=bpy.context.scene
@@ -129,6 +129,8 @@ for take,track in table.items():
    kf.co=(1+i*4,hands.kinds.index(track[i]['hands'][m]))
    kf.interpolation='CONSTANT'
   fc.update()
+from contact_keys import refine
+refine(actor,scene,key,names,bind,takes,table)
 actor.animation_data.action=bpy.data.actions['smg10/Fire']
 scene.frame_end=33;scene.frame_set(5)
 actor['notes']='Select the rig in the Action Editor. Every fourth frame is a baked key. Rung travel, damage masks, blood, light and muzzle effects are separate in the baker and runtime.'

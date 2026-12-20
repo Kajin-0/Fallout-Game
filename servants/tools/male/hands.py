@@ -23,7 +23,7 @@ def spec(skin,side,kind):
  # Grip centre from the wrist. Bias along the shaft distinguishes an
  # overhand thrust from a crosswise handhold without shearing the gun.
  suffix=kind[-1];kind=kind.rstrip('+-')
- r={'trigger':.0255,'rail':.020,'under':.055,'over':.055}.get(kind,.0185)
+ r={'trigger':.0255,'rail':.020,'under':.046,'over':.044}.get(kind,.0185)
  a={'fore':.62,'haft':1.15,'reverse':-1.15,'lift':-.63,'under':.64,'over':-.36}.get(kind,0)
  if suffix in '-+':a+=(-1 if suffix=='-' else 1)*(.46 if kind!='under' else .39)
  off=A([-side*(r+.020*s),s*.081*np.cos(a),s*.081*np.sin(a)])
@@ -77,6 +77,7 @@ def geometry(skin,side,kind):
    a=np.deg2rad([0,20,45,71,92,116,139,153] if f<3 else [0,19,37,59,77,97,118,130])
    if kind in ('under','over'):a*=.53
    if kind=='trigger' and f==0:a*=.74
+   if kind=='rail':a*=.75+.031*f
    R=r+thick+.0012
    path=c+np.stack([side*R*np.cos(a),R*np.sin(a),z-.002*s*np.sin(a)],1)
   else:

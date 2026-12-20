@@ -18,4 +18,4 @@ def study(q,takes,f):
  canvas.convert('RGB').save(O/(f+q.name+'.jpg'),quality=94)
 if __name__=='__main__':
  for skin in sys.argv[1:]:
-  study(Rig(skin),[('huntingRifle','Idle',0),('huntingRifle','Fire',0),('laserRifle','FireHigh',1),('smg10','Fire',1),('spear','Thrust',3),('spear','Ready',0)],'arms')
+  study(Rig(skin),[('huntingRifle','Idle',0),('huntingRifle','Fire',0),('huntingRifle','FireHigh',1),('smg10','Fire',1),('spear','Thrust',3),('spear','Ready',0)],'arms')

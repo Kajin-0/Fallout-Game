@@ -100,36 +100,49 @@ def model(w):
     a=A([.005,.016,.009])*(1-.19*j)
     g.face([p[j]-a,p[j]+a,p[j+1]+a,p[j+1]-a],(155,151,128,10) if j%2 else (116,110,90,12))
   return g.mesh()
+ if w=='huntingRifle':
+  # One low comb, straight walnut fore-end and a slim blued action.
+  maple=(205,150,89,16);grain=(159,101,53,12)
+  panel([(-b,z-.173),(-b+.006,z-.021),(-.169,z+.004),(-.057,z+.003),(-.054,z-.019),(-.19,z-.058)],.056,maple)
+  box([0,-b,z-.097],[.065,.012,.16],grain,rot(-3))
+  cable([[0,-.023,-.078],[0,0,0],[0,.028,z]],.023,grain)
+  for side in (-1,1):
+   cable([[side*.028,-b+.018,z-.088],[side*.028,-.157,z-.053],[side*.028,-.071,z-.039]],.0025,grain)
+  panel([(-.068,z-.02),(-.021,z+.03),(.226,z+.031),(.251,z-.041),(.012,z-.044)],.055,(123,131,133,58))
+  box([0,.075,z+.024],[.061,.164,.018],nickel)
+  for side in (-1,1):
+   pin(.03*side,.046,z-.013,.008,coal)
+   box([side*.029,.158,z],[.005,.098,.018],blue)
+  panel([(.198,z+.024),(.491,z+.022),(.521,z-.022),(.46,z-.047),(.206,z-.046)],.071,maple)
+  box([0,.345,z-.018],[.08,.255,.059],maple)
+  rod(.47,l,.0155,steel);rod(.48,l-.008,.012,nickel,dz=.008)
+  box([0,l-.036,z+.025],[.011,.015,.025],dark);muzzle(.019)
+  return g.mesh()
+ if w=='smg10':
+  handle(iron)
+  # Compact stamped receiver, arced box and short exposed nose.
+  panel([(-.027,z-.039),(-.047,z+.047),(.232,z+.052),(.29,z+.019),(.281,z-.043),(.02,z-.056)],.08,(138,148,147,55))
+  box([0,.112,z+.046],[.074,.307,.02],steel)
+  for j in range(6):
+   box([0,-.02+.038*j,z+.013],[.084,.009,.064],iron)
+  box([0,.179,z-.036],[.084,.108,.036],blue)
+  for h in range(5):
+   a=h/4
+   box([0,.182+.077*a*a,z-.072-.16*a],[.057,.078,.053],steel,rot(6+34*a))
+   for sign in (-1,1):
+    box([sign*.03,.182+.077*a*a,z-.072-.16*a],[.004,.015,.053],iron,rot(6+34*a))
+  rod(.259,l,.03,iron,dz=.032);rod(l-.039,l-.018,.039,steel,dz=.032)
+  tube([0,l,z],.019,.002,dark,12)
+  return g.mesh()
  handle(walnut if w=='pistol223' else coal)
  if w=='pistol223':
-  panel([(-.022,-.03),(.019,-.041),(-.006,-.116),(-.026,-.132),(-.077,-.127),(-.074,-.082)],.06,walnut,.008)
+  panel([(-.022,-.059),(.002,-.057),(-.006,-.116),(-.026,-.132),(-.067,-.127),(-.053,-.082)],.039,walnut,.008)
   for j in range(3):
-   cable([[-.03,-.053,-.091+j*.014],[-.031,-.026,-.096+j*.014]],.0027,oak)
+   cable([[-.02,-.053,-.107+j*.014],[-.021,-.026,-.112+j*.014]],.0027,oak)
   for side in (-1,1):pin(side*.031,-.041,-.105,.008,brass)
 
  start=len(g.v)
- if w=='smg10':
-  # Broad stepped receiver, characteristic cooling ribs, exposed fasteners,
-  # side return pipe, bright circular rear assembly, bowed box magazine.
-  green=(92,99,87,41)
-  panel([(-.113,.061),(-.098,.205),(.213,.221),(.314,.185),(.326,.061),(.283,.035),(.007,.045)],.106,green,.012)
-  box([0,.225,.147],[.133,.145,.119],iron)
-  for j in range(4):box([0,.17+.043*j,.155],[.137,.016,.13],steel if j<3 else green,rot(-4))
-  for side in [1,-1]:
-   pin(side*.061,-.057,.139,.057,dark,.031);pin(side*.082,-.057,.139,.043,steel,.016);pin(side*.092,-.057,.139,.021,iron)
-   cable([[side*.069,-.039,.138],[side*.069,.074,.138],[side*.069,.091,.149],[side*.069,.092,.207],[side*.043,.094,.219]],.012,nickel)
-   box([side*.059,.178,.079],[.016,.207,.022],dark)
-   for j in range(3):pin(side*.071,.103+j*.044,.074,.007,nickel)
-  box([0,.193,.041],[.083,.111,.053],iron)
-  panel([(.143,.037),(.222,.031),(.232,-.057),(.277,-.145),(.258,-.168),(.192,-.166),(.153,-.073)],.067,(86,79,64,34),.007)
-  for side in [-1,1]:
-   for j in range(3):
-    o=.163+.019*j
-    cable([[side*.034,o,.012],[side*.034,o+.006,-.066],[side*.034,o+.041,-.148]],.005,dark)
-  rod(.298,.357,.065,blue,.053);rod(.35,l,.038,iron);muzzle(.037)
-  box([0,.322,.224],[.023,.025,.075],dark,rot(-10))
-  box([0,-.069,.211],[.093,.054,.019],iron)
- elif w in ('pistol','pistol223','plasmaPistol'):
+ if w in ('pistol','pistol223','plasmaPistol'):
   if w=='pistol':
    panel([(-.055,.05),(-.036,.155),(.265,.154),(.306,.119),(.272,.06),(.06,.054)],.071,blue,.008)
    rod(-.06,l,.039,iron);muzzle(.04)
@@ -159,51 +172,6 @@ def model(w):
     for j in range(3):box([side*.072,.265+j*.022,.104],[.025,.012,.065],brass,rot(-21))
    box([0,.18,.195],[.044,.11,.045],coal)
    rod(.093,.281,.035,steel,dz=.12);rod(.242,.293,.042,dark,dz=.12);rod(.29,.295,.025,(193,121,247,42),dz=.12)
- else:
-  laser=w=='laserRifle';shot=w=='combatShotgun'
-  tint=dark if shot or laser else walnut
-  panel([(-b,z-.080),(-b+.008,z+.016),(-.155,z+.039),(-.062,z+.039),(-.036,z-.006),(-.102,z-.031),(-.168,z-.075)],.075,tint,.011)
-  box([0,-b,z-.034],[.077,.021,.101],dark,rot(-4))
-  panel([(-.132,z-.015),(-.084,z+.062),(.144,z+.063),(.233,z+.03),(.186,z-.029),(-.014,z-.034)],.09,blue,.009)
-  if laser:
-   rod(.09,l,.052,(152,147,106,62));rod(l-.057,l,.058,iron);rod(l-.014,l+.001,.032,(243,60,31,15))
-   box([0,.069,z+.014],[.131,.216,.122],(223,162,46,37))
-   for j in range(3):box([0,-.024+.089*j,z+.017],[.145,.016,.139],dark)
-   for j in range(6):port(.051,.296+j*.096,z,.034,.027)
-   rod(-.158,.058,.039,steel,dz=.121)
-   for side in [-1,1]:
-    x=.071*side
-    pin(x*.82,.045,z+.025,.029,iron,.037)
-    # Return loop on the inboard side. The charging handle sits outside.
-    if side==1:
-     cable([[x,.039,z+.069],[x,-.054,z+.108],[.032,-.12,z+.119]],.011,nickel)
-     continue
-    cable([[x,-.04,z+.128],[x,-.127,z+.128],[x,-.231,z+.05],[x,-.215,z-.027],[x,-.166,z-.066],[x,-.055,z-.056],[x,.047,z-.041]],.013,dark)
-    for j in range(6):box([x,-.148+j*.035,z+.122],[.012,.009,.055],brass)
-   box([0,.354,z-.01],[.076,.145,.071],iron)
-  elif shot:
-   rod(-.26,.277,.043,steel);rod(.17,.646,.048,iron);rod(.65,l,.035,steel);muzzle(.036)
-   for j in range(6):port(.046,.26+j*.069,z+.016,.025,.021)
-   panel([(-.252,z-.025),(-.177,z-.024),(-.18,z-.197),(-.252,z-.197)],.075,dark)
-   box([0,-.216,z-.19],[.083,.085,.025],iron)
-   box([0,.387,z-.038],[.071,.269,.039],dark)
-   for j in range(10):box([0,.28+.024*j,z-.051],[.079,.012,.021],blue)
-   tube([0,.549,z-.048],.022,.219,steel)
-   for j in range(3):box([0,.031+.045*j,z+.006],[.098,.025,.015],dark)
-  else:
-   rod(.128,l,.024,(56,61,64,64),.021);muzzle(.033)
-   rod(.142,.502,.054,shade,.045)
-   for j in range(13):rod(.165+.023*j,.176+.023*j,.056-j*.00068,walnut if j%4 else oak)
-   for side in [-1,1]:
-    for j in range(4):
-     cable([[.037*side,-.256,z-.066+j*.019],[.038*side,-.175,z-.037+j*.018],[.037*side,-.14,z-.022+j*.009]],.003,(124,69,43,17))
-    pin(side*.034,.445,z+.093,.034,blue,.017)
-   for j in range(3):
-    y=-.182+j*.038
-    tube([0,y,z+.011],.054,.014,tan if j!=1 else wrap,10,turn=rot(12 if j==2 else -14))
-   box([0,.447,z+.057],[.031,.023,.072],iron)
-   box([0,.449,z+.113],[.074,.021,.014],steel)
-   box([0,l-.065,z+.027],[.02,.023,.038],dark)
  # Separate rails, retaining screws and worn paint strips remain legible
  # under isometric downsampling. Their locations stay in the prop frame.
  if w in ('pistol','pistol223','plasmaPistol','smg10'):
@@ -238,44 +206,6 @@ def model(w):
      box([side*.042,.08+j*.043,.027],[.014,.009,.035],iron,rot(-16))
    for j in range(3):rod(.106+j*.081,.111+j*.081,.08,iron)
    rod(.318,.356,.086,iron);rod(.342,.351,.087,steel)
-  else:
-   for side in (-1,1):
-    box([side*.057,.037,.086],[.011,.183,.012],coal)
-    pin(side*.076,-.054,.139,.049,iron,.026)
-    pin(side*.096,-.054,.139,.026,dark,.02)
-    pin(side*.11,-.054,.139,.014,steel,.011)
-    for j in range(3):
-     pin(side*.062,.008+j*.04,.102,.009,nickel)
-     box([side*.044,.161+j*.022,-.039],[.011,.012,.108],coal,rot(9))
-   rod(.28,.342,.06,iron)
-   rod(.311,.319,.063,steel)
- else:
-  for side in (-1,1):
-   x=side*.049
-   for j in range(3):
-    pin(x,.006+j*.055,z+.022,.011,coal)
-    pin(x*1.09,.006+j*.055,z+.022,.005,steel)
-   box([x,.057,z+.044],[.008,.156,.006],steel)
-   box([x,.072,z-.002],[.008,.136,.008],dark)
-   if laser:
-    # Brass spare lead above the wrist channel.
-    cable([[side*.058,.089,z+.063],[side*.06,.066,z+.101],[side*.047,-.032,z+.129],[side*.04,-.119,z+.081]],.011,coal)
-    pin(side*.083,.068,z+.018,.027,iron,.018)
-    pin(side*.093,.068,z+.018,.015,steel,.01)
-    for m in range(4):box([side*.076,.105+m*.015,z+.034],[.012,.007,.032],walnut,rot(-18))
-   elif shot:
-    for m in range(3):box([side*.041,-.239+.021*m,z-.113],[.011,.009,.117],iron)
-    for m in range(4):pin(side*.047,.18+.098*m,z-.033,.006,nickel)
-    box([side*.043,-.184,z+.028],[.01,.128,.007],steel)
-   else:
-    box([side*.05,.054,z+.024],[.011,.085,.02],iron)
-    pin(.06*side,.069,z+.025,.012,nickel)
-    for m in range(3):
-     box([side*.047,-.072+.027*m,z+.026],[.006,.012,.043],coal,rot(11))
-    cable([[side*.04,-.264,z-.05],[side*.04,-.208,z+.006],[side*.037,-.142,z+.017]],.003,tan)
-    for m in range(5):
-     box([side*.04,-.237+m*.033,z-.025+m*.009],[.007,.018,.005],shade,rot(22))
-
  v,t,c=g.mesh()
  if w in ('smg10','pistol','pistol223','plasmaPistol'):
   # Profiles indexed from the top of the tang. Raise non-bore fittings too.

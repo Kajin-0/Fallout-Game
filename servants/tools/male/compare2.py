@@ -3,10 +3,10 @@ import review as rv
 from review import *
 import csv
 B=Path(os.environ['B'])
-old=json.load(open(B/'work/Vault-table.json'))
-oldmotion=json.load(open(B/'work/Vault-motion.json'))
+old=json.load(open(O/'prev/Vault-table.json'))
+oldmotion=json.load(open(O/'prev/Vault-motion.json'))
 @lru_cache(3)
-def prior(name):return Image.open(O/'old'/name).convert('RGBA')
+def prior(name):return Image.open(Path(os.environ['W2'])/'art/human'/name).convert('RGBA')
 def previous(k,i,d,w,h):
  name,x,y,c,r,dx,dy,*_=old[mapping[k]][i][d]
  a=prior(name).crop((x,y,x+c,y+r))
@@ -22,7 +22,7 @@ def scene(k,im,i,d):
  out=Image.new('RGB',(3*w,820),'#1e211f');draw=ImageDraw.Draw(out)
  point='grip' if k.startswith(('SMG','Rifle','Spear')) else 'handA'
  b=ref[k];u=min(w/3.4,(h-16)/2.72)
- for col,(art,title) in enumerate(zip(tiles,['SUPPLIED','R1    /    da086fa','R2    /    anatomical pass'])):
+ for col,(art,title) in enumerate(zip(tiles,['SUPPLIED','R2    /    bc12f06','R3    /    shared motion'])):
   text(draw,(col*w+12,12),title,19)
   out.paste(art,(col*w,46))
   if col:
@@ -49,7 +49,7 @@ def scene(k,im,i,d):
   draw.line([col*w,0,col*w,770],fill='#161814',width=3)
  return out
 def film():
- index=[];seeks=[5,49,126,149,150,248,315,368]
+ index=[];seeks=[5,49,96,97,98,99,126,149,150,155,248,288,289,315,318,322,357,368,371,387]
  proc=subprocess.Popen([ff.get_ffmpeg_exe(),'-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s','1524x820','-r','11','-i','-','-vcodec','libx264','-threads','3','-crf','16','-pix_fmt','yuv420p','-movflags','+faststart',str(F/'compare.mp4')],stdin=subprocess.PIPE)
  for k in marks:
   b=ref[k];im=Image.open(R/'source'/b['file']).convert('RGBA')
@@ -81,8 +81,8 @@ def film():
     ox=w/2-(.26*s*np.sin(angles[d]) if 'Thrust' in k else 0)
     place(new,ox-r[5]*v,h*.81-r[6]*v,tile(r),v)
     for l,a in enumerate(tiles+[new]):
-     text(ImageDraw.Draw(a),(8,8),'n%d   %s    %s   %s   %d'%(j+m,names[d],['R1','R2'][l],key,i),14)
+     text(ImageDraw.Draw(a),(8,8),'n%d   %s    %s   %s   %d'%(j+m,names[d],['R2','R3'][l],key,i),14)
      panel.paste(a,(w*d,40+((m+1)*2+l)*h))
-  text(ImageDraw.Draw(panel),(8,8),'Adjacent frames    /    R1 above R2    /    all six cameras',18)
+  text(ImageDraw.Draw(panel),(8,8),'Adjacent frames    /    R2 above R3    /    all six cameras',18)
   panel.save(F/('n%03d-six.jpg'%j),quality=94)
 if __name__=='__main__':film()

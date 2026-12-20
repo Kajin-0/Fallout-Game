@@ -28,9 +28,11 @@ project=A([[[-cos(u),sin(u),0],[sin(e)*sin(u),sin(e)*cos(u),-cos(e)]] for u in a
 # at both neighbours without moving elbow, wrist or any contact.
 follow=[{'Throw2': [4, 12, 0, 0], 'Throw3': [18, -28, 0, 0], 'Throw4': [-10, 20, 0, 0], 'Throw5': [-5, 10, 0, 0], 'Throw6': [-7, 8, 0, 0], 'Forward1': [0, -6, 9, -21], 'Forward2': [0, -1, -7, -17], 'Forward3': [0, 0, -1, 31], 'Forward4': [0, 0, 0, 7], 'Chest7': [0, 0, -1, 4], 'Chest8': [0, 0, -3, 20], 'Chest9': [-2, 0, 3, -20], 'Chest10': [2, 0, 1, -4]},
 {'Throw4': [-10, 1, 0, 0], 'Throw5': [10, -1, 0, 0], 'Throw6': [2, 0, 0, 0], 'Forward1': [-1, -14, -7, -19], 'Forward2': [0, -3, -37, 18], 'Forward3': [0, 0, 37, 0], 'Forward4': [0, 0, 8, 0], 'Chest7': [-1, 0, 6, -2], 'Chest8': [-3, -1, 28, -9], 'Chest9': [-15, -4, -28, 8], 'Chest10': [15, 4, -5, 2], 'Chest11': [3, 1, -1, 0]}]
+rollfile=Path(__file__).with_name('axial.json')
+axial=json.loads(rollfile.read_text()) if rollfile.exists() else {}
 class Rig:
  def __init__(self,name):
-  self.name=name;self.power=name=='T51b'
+  self.tag='';self.name=name;self.power=name=='T51b'
   self.scale=1.09 if self.power else 1
   self.ppm=164 if self.power else 170
   s=np.load(O/(name+'.npz'))
@@ -120,6 +122,8 @@ class Rig:
    for j,twist in zip((5,6,9,10),follow[self.power][self.take]):
     turn=Rot.from_rotvec(unit(self.p[j+1]-self.p[j])*radians(twist))
     self.d[j]=turn.as_matrix()@self.d[j]
+  for j,twist in zip((5,6,9,10),axial.get('T51b' if self.power else 'Leather' if self.name in ('Combat','Leather') else 'Vault',{}).get(self.tag,[])):
+   if twist:self.d[j]=Rot.from_rotvec(unit(self.p[j+1]-self.p[j])*radians(twist)).as_matrix()@self.d[j]
  def skin(self):
   t=self.matrices()@self.bind
   if not self.dq:
@@ -191,6 +195,10 @@ class Rig:
   self.p=take[:,:3,3].copy();self.d=take[:,:3,:3]@self.zero[:,:3,:3].transpose(0,2,1)
   # Correct support travel for the game’s 84x40 hex projection. Only adjust
   # loaded ankles, retaining the registered swing, boot pitch and knee poles.
+  # Weight shift into the stance. The free ankle passes below the shin.
+  swing=12 if i<4 else 16
+  if i%4==0:
+   self.limb(swing,self.p[swing+2]+[0,.035,-.038],self.p[swing+1],self.d[swing+2].copy())
   for j,phase in [(12,(i-4)%8),(16,i%8)]:
    if phase not in [1,7]:continue
    mid=self.walk[4 if j==12 else 0,j+2,:3,3]

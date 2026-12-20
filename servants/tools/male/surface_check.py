@@ -4,7 +4,7 @@ from pathlib import Path
 O=Path(os.environ['O'])
 R=Path(os.environ['R'])
 actors='Vault Jacket Leather Metal Combat Peasant T51b'.split()
-cases=[('huntingRifle/Raise',3),('huntingRifle/Idle',4),('huntingRifle/FireHigh',1),('laserRifle/Idle',13),('laserRifle/FireHigh',0),('combatShotgun/Walk',3),('smg10/Fire',1),('smg10/Fire',5),('smg10/Walk',0),('spear/Thrust',4),('spear/Equip',5),('spear/Throw',4),('pistol/High',3),('pistol223/Low',2),('plasmaPistol/Walk',4),('body/Climb',1),('body/Climb',7),('body/Back',4),('body/Forward',3),('body/RiseBack',3),('body/RiseBack',6),('body/RiseBack',10),('body/RiseChest',6)]
+cases=[('huntingRifle/Raise',3),('huntingRifle/Idle',4),('huntingRifle/FireHigh',1),('huntingRifle/Idle',13),('huntingRifle/FireHigh',0),('huntingRifle/Stop2',2),('spear/Stop6',1),('smg10/Stop0',1),('huntingRifle/Walk',3),('smg10/Fire',1),('smg10/Fire',5),('smg10/Walk',0),('spear/Thrust',4),('spear/Equip',5),('spear/Throw',4),('pistol/High',3),('pistol223/Low',2),('plasmaPistol/Walk',4),('body/Climb',1),('body/Climb',7),('body/Back',4),('body/Forward',3),('body/RiseBack',3),('body/RiseBack',6),('body/RiseBack',10),('body/RiseChest',6)]
 cases.extend([('spear/Equip',2),('spear/Equip',4),('body/Climb',5),('body/Chunk',17)])
 try:
  import bpy

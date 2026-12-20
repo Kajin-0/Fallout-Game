@@ -108,7 +108,7 @@ def gait(name,offsets):
      p=A(m[i]['points'][foot]);offset=offsets[d][i]
      point=t*step+project[d]@p*ppm*scale
      adjust=A(offset[1:])*scale-offset[0]*step
-     adjust*=min(1,scale*232.5*.028/max(.001,np.linalg.norm(adjust)))
+     adjust*=min(1,scale*232.5*.043/max(.001,np.linalg.norm(adjust)))
      path.append(point+adjust);raw.append(point);delta.append(np.linalg.norm(adjust))
     drift.append(np.linalg.norm(np.ptp(path,axis=0)))
     uncorrected.append(np.linalg.norm(np.ptp(raw,axis=0)))
@@ -144,13 +144,13 @@ def ground(name):
 def main():
  report={};plants=json.loads(Path('engine/frames.js').read_text().split('const humanPlants=')[1].split(';')[0])
  for name in skins:
-  same=list(json.load(open(B/'work'/(name+'-motion.json'))))
+  same=[k for k in json.load(open(O/'prev'/(name+'-motion.json'))) if k.split('/')[0] in weapons+['body']]
   full=list(json.load(open(O/(name+'-motion.json'))))
-  report[name]={'R1':analyze(name,B/'work',same),'R2Shared':analyze(name,O,same),'R2All':analyze(name,O,full),'joins':transitions(name),'stance':gait(name,plants[name]),'ground':ground(name)}
-  a=report[name]['R2All']['summary']
+  report[name]={'R2':analyze(name,O/'prev',same),'R3Shared':analyze(name,O,same),'R3All':analyze(name,O,full),'joins':transitions(name),'stance':gait(name,plants[name]),'ground':ground(name)}
+  a=report[name]['R3All']['summary']
   # The registered Metal walk carries up to 1.89e-5 rounding and scale
   # error in its toe basis. Preserve the measured source tolerance.
-  inherited=report[name]['R1']['summary']['determinantError']['max']
+  inherited=report[name]['R2']['summary']['determinantError']['max']
   assert a['lengthErrorMm']['max']<.01 and a['determinantError']['max']<=max(.00001,inherited+.000001)
   print(name,'max wrist, local step, limb error',*[a[k]['max'] for k in ('wrist','localStep','lengthErrorMm')],flush=True)
  (F/'anatomy.json').write_text(json.dumps(report,indent=1))

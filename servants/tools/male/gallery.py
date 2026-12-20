@@ -17,7 +17,7 @@ def board(title,entries,columns,name,w=322,h=284,scale=.94,base=232):
   canvas.paste(a,(j%columns*w,48+j//columns*h))
  canvas.convert('RGB').save(F/(name+'.jpg'),quality=96)
 skins='Vault Jacket Leather Metal Combat Peasant T51b'.split()
-board('Seven rigs   /   Shared phase and registered equipment',[(s,k,i,d) for s in skins for k,i,d in [('huntingRifle/Fire',0,2),('combatShotgun/Fire',0,1),('laserRifle/FireHigh',1,4),('smg10/Fire',1,0),('spear/Thrust',3,1),('body/Climb',4,5)]],6,'roster',350,286,.87,225)
+board('Seven rigs   /   Shared phase and registered equipment',[(s,k,i,d) for s in skins for k,i,d in [('huntingRifle/Fire',0,2),('huntingRifle/Fire',0,1),('huntingRifle/FireHigh',1,4),('smg10/Fire',1,0),('spear/Thrust',3,1),('body/Climb',4,5)]],6,'roster',350,286,.87,225)
 board('Vault 13    /    Grip, thigh and boot contacts', [('Vault',k,i,d) for k,i in [('smg10/Fire',1),('spear/Thrust',0),('spear/Thrust',3),('body/Climb',0),('body/Climb',4)] for d in range(6)],6,'obliques',372,318,.97,243)
 board('Vault 13    /    Falls and delayed palm press',[('Vault','body/'+k,i,d) for k,d,l in [('Forward',5,range(6)),('Back',5,[0,1,2,3,4,9]),('RiseChest',1,[1,2,3,4,5,6]),('Chunk',5,[0,2,9,16,17,21]),('Chest',5,[0,3,7,10,12,18])] for i in l],6,'landings',310,336,.97,230)
 # Every source clip in one index, including the two strips of static facings.

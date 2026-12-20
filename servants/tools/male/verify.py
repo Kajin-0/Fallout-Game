@@ -85,7 +85,7 @@ def compare():
  values={}
  for screen in ['original','anatomical','shipped']:
   values[screen]={}
-  for label,data in [('before',baseline),('after',new)]:
+  for label,data in [('R1',baseline),('R2',json.load(open(O/'prev/Vault-motion.json'))),('R3',new)]:
    rv.motion=data;scores=[];clips={}
    for k in marks:
     errors=[]
@@ -99,6 +99,10 @@ def compare():
     clips[k]=stats(errors);scores.extend(errors)
    values[screen][label]=dict(all=stats(scores),clips=clips)
  rv.motion=new
+ locked=json.load(open(Path(os.environ['R2'])/'proof/comparison.json'))
+ for label,prior in [('R1','before'),('R2','after')]:
+  assert values['shipped'][label]==locked['shipped'][prior]
+ assert values['shipped']['R3']['all']['n']==564
  (F/'comparison.json').write_text(json.dumps(values,indent=2))
 if __name__=='__main__':
  compare()

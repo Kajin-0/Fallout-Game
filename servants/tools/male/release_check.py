@@ -18,11 +18,11 @@ def bundle(path,files):
  return dict(name=path.name,bytes=len(data),sha256=expected,pages=len(files))
 def compare():
  data=list(csv.DictReader(open(F/'frames.csv')))
- assert len(data)==473
+ assert len(data)==473 and data==list(csv.DictReader(open(Path(os.environ['R2'])/'proof/frames.csv')))
  info={}
  for target in [5,49,126,149,150,248,315,368]:
   row=data[target];take=row['clip'];key=int(row['key']);info[target]=dict(row)
-  for label,path in [('R1',Path(os.environ['B'])/'work'),('R2',O)]:
+  for label,path in [('R1',Path(os.environ['B'])/'work'),('R2',O/'prev'),('R3',O)]:
    m=np.load(path/'Vault-keys.npz')[take][key].astype(float)
    p=m[:,:3,3];zero=np.load(O/'Vault.npz')['zero']
    d=m[:,:3,:3]@zero[:,:3,:3].transpose(0,2,1)
@@ -35,7 +35,8 @@ def main():
  name=sys.argv[1]
  files=json.loads(Path('engine/frames.js').read_text().split('const humanSheets=')[1].split(';')[0])
  assert set(files)==set(str(f) for f in Path('art/human').glob('*.webp'))
- assert len(files)==71
+ assert len(files)==65
+ assert not any('-laserRifle-' in f or '-combatShotgun-' in f for f in files)
  out={'issues':compare(),'editions':{},'movies':{}}
  for ed in ('standard','private','modular'):
   p=F/ed;log=(p/'motion.log').read_text()
@@ -43,7 +44,7 @@ def main():
   assert 'ALL SERVANTS OF THE GATE ACT I QA CHECKS PASSED' in (p/'act.log').read_text()
   report=json.load(open(p/'progression.json'))
   assert not report['errors'] and report['audioStats']==([47,47] if ed=='private' else [0,0])
-  for key,n in dict(cellsSeen=20580,takes=434,pages=71,strideChecks=1008,swaps=81,bearings=48,labRuns=252).items():assert report[key]==n
+  for key,n in dict(cellsSeen=24024,takes=672,pages=65,origins=792,legacy=600,reused=7308,stopChecks=256,strideChecks=1008,swaps=81,bearings=48,labRuns=252).items():assert report[key]==n
   assert len(report['attacks'])==46 and report['flightDraws']>0
   if ed=='modular':out['editions'][ed]={'name':'index.html','pages':len(files)}
   else:
@@ -55,13 +56,33 @@ def main():
  for skin in skins:
   d=check[skin]
   assert d['joinMm']<.1 and max(d['climbDriftMm'].values())<1
-  assert d['decoded']==2940 and d['alphaEdges']==0 and d['shadowEdges']==0
-  assert d['maxGrip']<.001
-  assert ('Reopened '+skin+' 62 actions 490 samples') in (F/'reopen.txt').read_text()
+  assert d['decoded']==3432 and d['alphaEdges']==0 and d['shadowEdges']==0
+  assert d['maxGrip']<.001 and max(d['thrustPlantMm'])<.5
+  assert d['armLegMixedAfter']==0
+  surfaces=json.load(open(F/'surfaces.json'))[skin]
+  assert len(surfaces)==30
+  assert max(r['bodyMmMedianP99Max'][-1] for r in surfaces)<.05
+  assert max(r.get('propMmMedianP99Max',[0])[-1] for r in surfaces)<.01
+  steps=json.load(open(F/'interkeys.json'))[skin]
+  assert len(steps)==214 and min(r['lowestMm'] for r in steps)>-.01
+  audit=json.load(open(F/(skin+'-audit.json')))
+  assert audit['matrices']==572 and audit['maxError']<.000002
+  assert audit['endpoints']==3174 and audit['maxPixelError']<.008
+  assert len(json.load(open(F/'transitions.json'))['rows'][skin])==48
+  assert ('Reopened '+skin+' 96 actions 572 samples') in (F/'reopen.txt').read_text()
   assert (R/'actors'/(skin+'.blend')).is_file()
-  a=anatomy[skin]['R2All']['summary']
-  for key in ('kneeSide','ankle','wristExcess','kneeFlex','elbowFlex'):assert a[key]['above']==0,(skin,key,a[key])
- for film,n in [('game',404),('compare',473),('quarter',473),('motion',473)]:
+  a=anatomy[skin]['R3All']['summary']
+  for key in ('kneeSide','ankle','wristExcess','kneeFlex','elbowFlex','localStep'):assert a[key]['above']==0,(skin,key,a[key])
+ assert len(json.load(open(F/'silhouettes.json'))['rows'])==771
+ assert len(list(csv.DictReader(open(F/'distances.csv'))))==564
+ assert len(list(csv.DictReader(open(F/'worst.csv'))))==19
+ assert len(list((F/'overlays').glob('*.jpg')))==19
+ assert len(list((F/'comparisons').glob('*.jpg')))==19
+ assert len(list(F.glob('n*-six.jpg')))==20
+ assert min(r['minPixels'] for s in json.load(open(F/'contact-summary.json')).values() for r in s['exposure'].values())>0
+ assert len(json.load(open(F/'game.json')))==516
+ assert json.load(open(F/'comparison.json'))['shipped']['R3']['all']['n']==564
+ for film,n in [('game',516),('compare',473),('quarter',473),('motion',473)]:
   length,seconds=ff.count_frames_and_secs(str(F/(film+'.mp4')))
   assert length==n
   out['movies'][film]=[length,seconds]

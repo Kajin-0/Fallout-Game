@@ -13,8 +13,12 @@ export PY="$A/lastdraw-15-build/env/bin/python"
 export PYTHONPATH="$(cat "$A/lastdraw-16/.deps16")"
 export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
 export B="$HOME/LastDraw-Local/animation-refs-20261219"
+export R2="$HOME/LastDraw-Local/gate-anatomy-r2.hIQwvM"
+export W2="$HOME/worktrees/Fallout-Game/gate-anatomy-r2/servants"
 export O="$R/work"
 mkdir -p "$O" "$R/proof"
+mkdir -p "$O/prev" "$R/builds"
+tar -xzf "$R2/proof/poses.tar.gz" -C "$O/prev"
 bash tools/male/extract.sh
 g++ -std=c++17 -O3 -fPIC -shared tools/male/plates.cpp -o "$O/plates.so"
 for skin in Vault Jacket Leather Metal Combat Peasant T51b
@@ -31,32 +35,37 @@ node tools/build_index.cjs
 "$PY" tools/male/gallery.py
 ```
 
-The editable Blender files contain the registered twenty-bone skin, eight equipment controls, two corrective hand meshes and 62 actions. Each wrist uses a keyed `curl` value to select one of 19 surface shapes. Sample keys start at frame 1 with a stride of four. The runtime sets cadence and world displacement. The baker applies the terminal sleeve mask, debris and lighting separately. Reload verification checks every bone matrix and the deformed vertices of both hands at the sampled keys. The original gameplay actions still use their own registered sheets.
+The editable Blender files contain the registered twenty-bone skin, six equipment controls, two corrective hand meshes and 96 actions. Each wrist uses a keyed `curl` value to select one of 19 surface shapes. Sample keys start at frame 1 with a stride of four. The runtime sets cadence and world displacement. The baker applies the terminal sleeve mask, debris and lighting separately. Reload verification checks every bone matrix and the deformed vertices of both hands at the sampled keys. The original gameplay actions still use their own registered sheets.
 
 The rig is in metres. Positive X is anatomical right, Y forward and Z up. The camera projects six views in NE, E, SE, SW, W, NW order. Every rectangle carries the displacement from a common origin. The last coordinates measure the projected bore or spear tip and, for the spear, the butt. The runtime uses the same pose to place the effect and the visible weapon. A timed attack commits its rules once at contact. Counts of flashes and rounds are independent.
 
-## Revision 2 evidence
+## Revision 3 evidence
 
-For the comparison pass, put the baseline `art/human/*.webp` under `$O/old` and its `tools/male` under `$O/r1` before baking. The R1 editable matrices and source sheets remain in `$B`. All film and comparison outputs go to `$R/proof`. Use a fresh directory for each revision.
+The three long-gun item IDs share a carried mesh, grip and crop table through `maleMotion.family`. The short automatic has its own mesh. Equipped movement stores the most recent displayed stride sample. Arrival places the swinging foot, transfers support and returns to ready over four interruptible 60 ms samples. It leaves the combat clock, movement and inventory rules alone. The non-player civilian has a walk sheet and the full generated takes. Original punch, kick, reaction, gun and interaction banks are available on the six player skins.
+
+Keep the clean R2 worktree at `W2`. The former R1 data remains in `B`. The shipped `axial.json` supplies roll adjustments. To solve them again after posing changes, run `"$PY" tools/male/rollfit.py` after extraction before baking. Blender runs `contact_keys.py` to refine interpolated support between the four-frame samples. Only the original sample times enter the WebP pages. The additional Blender keys are editable.
 
 ```bash
 skins="Vault Jacket Leather Metal Combat Peasant T51b"
 "$PY" tools/male/compare2.py
+"$PY" tools/male/overlays.py
+"$PY" tools/male/audit.py $skins
+"$PY" tools/male/audit.py
 "$PY" tools/male/diagnostics.py
 "$PY" tools/male/anatomy.py
 "$PY" tools/male/transitions.py
 "$PY" tools/male/surface_check.py
 "$BL" -b -t 4 --factory-startup --disable-autoexec --python-exit-code 1 -P tools/male/surface_check.py
 "$PY" tools/male/contacts.py $skins
-"$PY" tools/male/legacy_check.py $skins
+"$BL" -b -t 4 --factory-startup --disable-autoexec --python-exit-code 1 -P tools/male/interkeys.py
 "$PY" tools/male/tally.py
 ```
 
-The surface comparison takes all body and visible equipment vertices on 27 selected poses per rig. Run it first with the bake interpreter to make the reference arrays and then with Blender to check the packed files. The dual quaternion skin uses a running weighted rotation for vertices where twists put two influencing bones in opposite quaternion hemispheres.
+The surface comparison takes all body and visible equipment vertices on 30 selected poses per rig. Run it first with the bake interpreter to make the reference arrays and then with Blender to check the packed files. The dual quaternion skin uses a running weighted rotation for vertices where twists put two influencing bones in opposite quaternion hemispheres.
 
 The joint diagnostics use the registered wrist's distal axis and adjacent forearm vector. The palm faces inward on each side in the neutral pose. The finger mesh uses local +Y toward the knuckles, +Z toward the index finger and thumb, and opposite palm normals along X. The knee check compares the anterior thigh axis with the measured bend. Throw and fall rolls turn about the solved segment, leaving contacts and lengths unchanged.
 
-The penetration check casts three independent near-axis rays. It counts a sample only when all three have odd parity and records the shortest axial exit. Open surfaces, thin fittings, nested shells and sparse samples limit accuracy. The equipment coverage check uses orthographic depth IDs at 100 pixels per metre. The stance check samples the loaded ankle at the three key times surrounding midstance. In the small presentation the visual gait cycles twice per two hexes, keeping movement speed and logical phase unchanged. The runtime caps the correction at 2.8% of actor height.
+The penetration check casts three independent near-axis rays. It counts a sample only when all three have odd parity and records the shortest axial exit. Open surfaces, thin fittings, nested shells and sparse samples limit accuracy. The equipment coverage check uses orthographic depth IDs at 100 pixels per metre. The stance check samples the loaded ankle at the three key times surrounding midstance. In the small presentation the visual gait cycles twice per two hexes, keeping movement speed and logical phase unchanged. The runtime caps the correction at 4.3% of actor height.
 
 ## Local verification
 

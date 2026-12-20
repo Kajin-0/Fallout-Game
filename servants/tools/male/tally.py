@@ -11,9 +11,9 @@ def deployed():
  result={}
  for name in skins:
   records=json.load(open(F/(name+'-contacts.json')))
-  old=json.load(open(F/(name+'-legacy.json')))
+  old=json.load(open(Path(os.environ['R2'])/'proof'/(name+'-contacts.json')))
   cases=[(k,a) for k,l in records.items() for a in l]
-  original=[(k,a) for k,l in old.items() for a in l]
+  original=[(k,a) for k,l in old.items() if k in records for a in l]
   shared=[p for p in cases if p[0] in old]
   assert [(k,a['key']) for k,a in shared]==[(k,a['key']) for k,a in original]
   exposure={}

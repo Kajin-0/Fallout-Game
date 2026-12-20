@@ -9,12 +9,12 @@ def center(canvas,im,x,y,w,h,scale=1):
  a=min(w/im.width,h/im.height,scale)
  place(canvas,x+(w-a*im.width)/2,y+(h-a*im.height)/2,im,a)
 def board():
- old=np.load(B/'work/Vault-keys.npz')
+ old=np.load(O/'prev/Vault-keys.npz')
  refs={'pistol':Aroot/'lastdraw-18/refs/10mm_Pistol.webp'}
- for w,file in zip(weapons[1:],['223_Pistol','Plasma_Pistol','Hunting_Rifle','Combat_Shotgun','Laser_Rifle','10mm_SMG','Spear']):
+ for w,file in zip(weapons[1:],['223_Pistol','Plasma_Pistol','Hunting_Rifle','10mm_SMG','Spear']):
   refs[w]=Path('art/items')/(file+'.webp')
- out=Image.new('RGBA',(2304,8*264+68),'#26251f');draw=ImageDraw.Draw(out)
- for x,t in [(12,'Supplied'),(349,'R1'),(638,'R2    ·    orthographic'),(1030,'NE             E               SE              SW             W               NW')]:text(draw,(x,17),t,22)
+ out=Image.new('RGBA',(2304,6*264+68),'#26251f');draw=ImageDraw.Draw(out)
+ for x,t in [(12,'Supplied'),(349,'R2'),(638,'R3    ·    orthographic'),(1030,'NE             E               SE              SW             W               NW')]:text(draw,(x,17),t,22)
  gun=Image.open('art/gun-Vault.webp').convert('RGBA')
  for j,w in enumerate(weapons):
   y=60+j*264
@@ -38,7 +38,7 @@ def diagnostics(name):
  q=Rig(name);b=Baker(q);b.ppm=183
  views=A([[1,0,.02],[-1,0,.02],[0,1,.04],[0,-1,.04],[0,.02,1],[1,-1,.61]],'f')
  old=cams.copy();cams[:]=views
- keys=[('huntingRifle','Raise',3),('huntingRifle','Idle',4),('smg10','Fire',5),('smg10','Walk',2),('spear','Thrust',4),('spear','Equip',5),('spear','Ready',0),('spear','Throw',4),('Climb',1),('Climb',2),('Climb',7),('Back',4),('RiseBack',3),('RiseBack',6),('RiseBack',10),('RiseChest',6),('RiseChest',7),('Forward',3),('laserRifle','Idle',3),('combatShotgun','Walk',3)]
+ keys=[('huntingRifle','Raise',3),('huntingRifle','Idle',4),('smg10','Fire',5),('smg10','Walk',2),('spear','Thrust',4),('spear','Equip',5),('spear','Ready',0),('spear','Throw',4),('Climb',1),('Climb',2),('Climb',7),('Back',4),('RiseBack',3),('RiseBack',6),('RiseBack',10),('RiseChest',6),('RiseChest',7),('Forward',3),('huntingRifle','Idle',3),('huntingRifle','Walk',3)]
  for part in [0,1]:
   sheet=Image.new('RGBA',(6*485,10*446+75),'#25221e');draw=ImageDraw.Draw(sheet)
   text(draw,(10,7),name+'     /     cyan palm normals     ·     red thumb     ·     gold knuckles 1 to 4     ·     green elbow and knee poles     ·     white toe',22)
@@ -75,7 +75,7 @@ def diagnostics(name):
  cams[:]=old
 def close():
  q=Rig('Vault');b=Baker(q);b.ppm=247
- keys=[('pistol','High',3),('pistol223','Low',2),('plasmaPistol','High',3),('huntingRifle','Raise',3),('huntingRifle','Idle',4),('laserRifle','FireHigh',2),('combatShotgun','Fire',0),('smg10','Fire',5),('spear','Thrust',4),('spear','Throw',4),('Climb',1),('RiseBack',3)]
+ keys=[('pistol','High',3),('pistol223','Low',2),('plasmaPistol','High',3),('huntingRifle','Raise',3),('huntingRifle','Idle',4),('huntingRifle','FireHigh',2),('huntingRifle','Fire',0),('smg10','Fire',5),('spear','Thrust',4),('spear','Throw',4),('Climb',1),('RiseBack',3)]
  board=Image.new('RGBA',(6*354,len(keys)*241),'#5b544c')
  for row,take in enumerate(keys):
   if len(take)==3:weapon(q,*take)
