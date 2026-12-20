@@ -1096,6 +1096,10 @@ function pose18(p,c,plain){
  const a=c.action,special=maleMotion.actionPose(a);
  if(special!==null)return special;
  const id=maleMotion.held();
+ if(p===player&&!a){
+  const fast=maleMotion.runPose(id);
+  if(fast)return fast;
+ }
  if(!id)return plain;
  if(a?.kind==='pistol')return shotPose26(a);
  // A small actor takes two short strides across the same world distance.
@@ -1494,7 +1498,8 @@ function checkHostileRange(){
   const path=findPath(player.cell,state.combat.foe.cell);
   if(!path.length||path.length>sneakRange16())return false;
   route=[];plan=null;swipe=null;
-  player.moving=false;player.running=false;player.step=-1;player.phase=0;
+  maleMotion.cancelRoute();
+  player.moving=false;player.step=-1;player.phase=0;
   return startCombat(true);
 }
 function startCombat(detected=false){
@@ -1547,6 +1552,7 @@ function restoreDuel(){
   const k=state.combat.checkpoint;
   cancel18();state.ammoType=k.ammoType;state.weapons=k.weapons;state.drops=k.drops;renderDrops21();
   state.rounds=k.rounds;state.gunMode=k.gunMode;state.hp=k.hp;state.poison=k.poison||0;state.firstAidUses=k.firstAidUses??3;state.doctorUses=k.doctorUses??2;state.sneak=false;state.bag=k.bag;state.hands=k.hands;state.reserved=k.reserved.slice();state.active=k.active;state.history.length=k.history;
+  maleMotion.cancelRoute();
   Object.assign(player,{cell:k.here,x:k.here.x,y:k.here.y,row:k.row,dir:k.dir,step:-1,moving:false});
   route=[];plan=null;hide();state.combat.active=false;wear(state,k.armor);initCombat();
   Object.assign(state.combat.foe,k.foe);state.combat.modes=k.modes;
@@ -2307,7 +2313,12 @@ function drawCast(skin,row,pose,x,y,h,hero=false,actorId=''){
     const [dx,dy]=maleMotion.stance(skin,row,pose,h);
     x+=dx;y+=dy;
   }
-  ctx.save();ctx.translate(Math.round(x),Math.round(y));
+  const fast=hero&&typeof pose==='string'&&pose.includes('/Run:');
+  if(fast){
+    const [dx,dy]=maleMotion.runShift(row);
+    x+=dx;y+=dy;
+  }
+  ctx.save();ctx.translate(fast?x:Math.round(x),fast?y:Math.round(y));
   if(typeof pose==='string')maleMotion.ground(ctx,skin,row,pose,0,0,h);
   if(typeof pose!=='string'||!maleMotion.shade(ctx,skin,row,pose,h)){
     const key=skin+':'+row+':'+pose;
@@ -2501,6 +2512,7 @@ function crossDoor(room){
   if(room)state.outside=player.cell;
   const cell=room?indoors(845,465):state.outside;
   setArea(room);
+  maleMotion.cancelRoute();
   Object.assign(player,{cell,x:cell.x,y:cell.y,phase:0,step:-1,moving:false,dir:1,row:1});
   route=[];particles=[];pointer=null;plan=null;pan=(836-cell.x)*sceneScale;fit();
   audio.play('door');syncMusicZone16();
@@ -2736,6 +2748,7 @@ function advance(dt){
      player.dir=Math.sign(dy?lateral:dx)||Math.sign(dx)||player.dir;
    player.row=Math.sign(dy);
    player.x+=dx*f;player.y+=dy*f;
+   maleMotion.runStep(dx*f,dy*f);
    // Carry the fractional stride across tile edges, even on a change of view.
    const foot=Math.floor(player.phase*2+.5),end=player.phase+Math.min(budget,d)*.5;
    player.phase=end%1;

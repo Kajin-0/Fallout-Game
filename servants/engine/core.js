@@ -849,7 +849,7 @@ function hasWeaponOrFist20() {
       if (!this.enabled || !this.ctx || document.hidden) return;
       const t = this.ctx.currentTime;
       const hasBootWav = !!this.bank?.clips.has('bootStep');
-      const gap = hasBootWav ? (player?.running ? .38 : .62) : (player?.running ? .095 : .14);
+      const gap = player?.running ? .095 : (hasBootWav ? .62 : .14);
       if (t - (this.last.step || 0) < gap) return;
       this.last.step = t;
       const right = action === 'R' || (action !== 'L' && this.otherFoot);

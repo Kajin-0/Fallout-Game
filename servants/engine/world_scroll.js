@@ -373,6 +373,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
 
     const sp = spawnXY || z.start;
     const cell = isAnnex ? indoors(sp[0], sp[1]) : nearest(sp[0], sp[1]);
+    maleMotion.cancelRoute();
     Object.assign(player, { cell, x: cell.x, y: cell.y, phase: 0, step: -1, moving: false, dir: 1, row: 1 });
     route = []; particles = []; plan = null;
     cameraY22 = player.y - armorSize * 0.42;

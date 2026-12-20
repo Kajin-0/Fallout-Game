@@ -2,7 +2,7 @@
 // Standard Human Male. Each sprite stores its own offset from one world-space
 // origin. The marker after the rectangle is either a muzzle or the spear tip.
 const maleMotion = (() => {
- const sheets=[], rifles=new Set(['huntingRifle','combatShotgun','laserRifle']);
+ const sheets=[],runPages=[], rifles=new Set(['huntingRifle','combatShotgun','laserRifle']);
  const sidearms=new Set(['pistol','pistol223','plasmaPistol']);
  const pistol=id=>sidearms.has(id);
  const authored=id=>pistol(id)||rifles.has(id)||id==='smg10'||id==='spear';
@@ -19,7 +19,71 @@ const maleMotion = (() => {
   }
   return walk(id,i);
  }
+ // Route distance is in isometric world units. One source interval spans
+ // the distance swept by the ball of the boot in the registered support arc.
+ // Keep this cache transient. Saves, AP and the legacy walk clock are separate.
+ let stride=null,gather=null;
+ function runStep(dx,dy){
+  if(!player.running){stride=gather=null;return}
+  const distance=Math.hypot(dx,dy*1.82);
+  if(!distance)return;
+  const skin=playerSkin(),power=skin==='T51b';
+  const interval=armorSize*(power?123:.94*127.5)/232.5*runPace[skin];
+  if(!stride||stride.actor!==player){
+   stride={actor:player,phase:1,next:0};
+   carryKey=landing=gather=null;
+  }
+  stride.phase+=distance/interval;
+  stride.x=dx/distance;stride.y=dy/distance;stride.interval=interval;
+  // Land at 4 and 9. Crossing tests survive skipped plates and split hexes.
+  while(stride.phase>=stride.next*5-1){
+   const right=stride.next++%2===0;
+   audio.play('step',right?'R':'L');
+  }
+ }
+ function runPose(id){
+  if(player.moving){
+   if(!player.running)return null;
+   const phase=stride?.actor===player?stride.phase:1;
+   return frame(authored(id)?id:'free','Run',Math.round(phase*2)%20);
+  }
+  if(!gather||gather.actor!==player||gather.id!==id)return null;
+  const age=now-gather.at;
+  if(age<0||age>=gather.lead+(id?0:.12)){gather=null;return null}
+  if(age<gather.lead)return frame(id||'free','Run',gather.left?8:18);
+  return frame('free','Run',(gather.left?22:20)+Math.floor((age-gather.lead)/.06));
+ }
+ function runShift(row){
+  if(!stride||stride.actor!==player||!player.moving)return [0,0];
+  const {phase,interval,x,y}=stride;
+  const fx=[.5,1,.5,-.5,-1,-.5][row],fy=[-.33141357,0,.33141357,.33141357,0,-.33141357][row];
+  // Hold a common world patch between sampled poses, including the
+  // diagonal foreshortening difference between the rig and the hex map.
+  // Unwind the offset during flight. On alternating half-hexes preserve
+  // the game's held facing without throwing the body across the route.
+  const k=Math.round(phase*2)/2,u=(k+2)%5-2.5;
+  const weight=Math.min(1,2.5-Math.abs(u));
+  const delta=(k-phase)*interval;
+  const a=Math.sign(fx)===Math.sign(x)?interval*u*weight:0;
+  return [x*delta+a*(fx-x),y*delta+a*(fy-y)];
+ }
+ function cancelRoute(){
+  interrupt();
+  player.running=false;
+  if(typeof stopFootstep29==='function')stopFootstep29();
+ }
  function finishStep(){
+  if(player.running&&stride?.actor===player){
+   const id=held(),phase=stride.phase;
+   const left=Math.floor((phase+2.8)/5)%2===1;
+   const lead=phase%5>=2.2&&phase%5<4.4?.05:0;
+   stride=carryKey=landing=null;
+   if(!reduced&&(!id||authored(id))){
+    gather={actor:player,id,left,lead,at:now};
+    if(id)landing={actor:player,id,i:left?0:4,at:now+lead};
+   }
+   return;
+  }
   const id=held();
   if(player.moving&&authored(id)){
    const count=armorSize===96?16:8;
@@ -38,13 +102,15 @@ const maleMotion = (() => {
   if(age<.24+15*.115)return idle(id,0);
   landing=null;return idle(id);
  }
- function interrupt(){landing=carryKey=null}
+ function interrupt(){stride=gather=landing=carryKey=null}
  const body=(k,i)=>frame('body',k,i);
  function rect(skin,row,pose){
   const [k,i]=pose.split(':');
+  if(k.endsWith('/Run'))return runCells[skin][k.slice(0,-4)][i][row];
   return humanFrames[skin][k][i][row];
  }
  async function load(){
+  await Promise.all(runSheets.map(async(src,i)=>{runPages[i]=await loadImage('Run '+i,src,45000)}));
   await Promise.all(humanSheets.map(async(src,i)=>{sheets[i]=await loadImage('Human motion '+i,src,45000)}));
  }
  // Apply the same stance correction to the actor and its cached shadow.
@@ -67,7 +133,7 @@ const maleMotion = (() => {
  }
  function draw(g,skin,row,pose,x,y,h){
   const [page,u,v,w,a,ox,oy]=rect(skin,row,pose),s=h/232.5/(skin==='Vault'?1.5:1);
-  g.drawImage(sheets[page],u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
+  g.drawImage((pose.includes('/Run:')?runPages:sheets)[page],u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
  }
  const duration=id=>id?(id==='spear'?800:480):0;
  const equip=(id,i)=>authored(id)?frame(id,'Equip',i):gunPose18('Equip',i);
@@ -292,5 +358,5 @@ const maleMotion = (() => {
    sample,stop:reset
   };
  }
- return {load,draw,ground,lethal,shade,discharge,stance,family,carry,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ return {load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shade,discharge,stance,family,carry,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
 })();
