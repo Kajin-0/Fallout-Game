@@ -292,8 +292,8 @@ def gun(q,w,stage,i):
   recover=0 if raising else [0,.047,.108,.102,.104,.091,.085,.084,.079][i]
   counter(q,9*u-8*r,.615-.143*u-.208*recover,3*u+3*r,.112+.028*u,.35*u-.116*r-.013-recover,True)
   if not raising:
-   pitch=([-1,3,-2,3,-2,3,-2,-1,0][i]+19*high)
-   g[2]=1.29-.017*r+.156*high
+   pitch=([-1,1,-2,1,-2,2,-2,-1,0][i]+19*high)
+   g[2]=1.29-.049*r+.156*high
  else:
   # Shot1 reaches straight out. Shot2 starts depressed, with the
   # returning elbow moving close to the side before the hand comes down.
@@ -309,8 +309,10 @@ def gun(q,w,stage,i):
   counter(q,6*u, .591-arc,8*u,.102+.032*u,swing)
  q.d[4]=rot(z=(1 if w in pistols and not q.power else 6)*u)@q.d[4];q.chain(4,5)
  if w=='smg10' and u==1:
+  if not raising:
+   q.d[4]=rot(z=-15*r-6*(i in (2,4)))@q.d[4];q.chain(4,5)
   d=axis(pitch-17,2)@hands.spec(q.name,1,'trigger')[1]
-  g=(q.p[5]+d+unit(g*s-q.p[5]-d)*(q.L[5]+q.L[6]-.007-.088*r))/s
+  g=(q.p[5]+d+unit(g*s-q.p[5]-d)*(q.L[5]+q.L[6]-.006-.021*r))/s
  attach(q,w,g*s,pitch,2,side=q.p[5]+[.311,-.36,-.78])
 def ready(q):
  q.body(lean=2,yaw=-9)

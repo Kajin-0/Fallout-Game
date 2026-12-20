@@ -30,7 +30,7 @@ def bake(name):
  # its sampled matrices untouched and recount the complete result.
  refresh=os.getenv('REFRESH','').split()
  if refresh:
-  assert set(refresh)<=set(weapons)
+  assert set(refresh)<=set(weapons+['body'])
   table=json.load(open(O/(name+'-table.json')))
   motion=json.load(open(O/(name+'-motion.json')))
   raw=dict(np.load(O/(name+'-keys.npz')))
@@ -52,7 +52,7 @@ def bake(name):
      props=[*np.round(pos-[0,0,ground],7),*np.round(F.flatten(),7)]
      allparts[w]=True
     coords={p:np.round(v-[0,0,ground],6).tolist() for p,v in marks.items()}
-    poses.append(dict(points=coords,prop=props,ground=round(ground,6),hands=[q.shapes[5],q.shapes[9]]))
+    poses.append(dict(elevation=elevation(q),points=coords,prop=props,ground=round(ground,6),hands=[q.shapes[5],q.shapes[9]]))
     if 'support' in marks:metrics['maxGrip']=max(metrics['maxGrip'],round(float(np.linalg.norm(marks['mount']-marks['support'])),8))
     if not q.climbing:
      metrics['minSole']=min(metrics['minSole'],round(ground,6));metrics['maxSole']=max(metrics['maxSole'],round(ground,6))

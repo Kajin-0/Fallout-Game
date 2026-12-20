@@ -151,6 +151,12 @@ for take,track in table.items():
    kf.co=(1+i*4,hands.kinds.index(track[i]['hands'][m]))
    kf.interpolation='CONSTANT'
   fc.update()
+ # Bake the shared elevation channel on the action for orthographic review.
+ actor['elevation']=22.5
+ curve=act.fcurves.new(data_path='["elevation"]',action_group='Projection')
+ for j,row in enumerate(track):
+  point=curve.keyframe_points.insert(1+4*j,row.get('elevation',22.5))
+  point.interpolation='LINEAR'
 from contact_keys import refine
 refine(actor,scene,key,names,bind,takes,table)
 actor.animation_data.action=bpy.data.actions['smg10/Fire']
@@ -170,6 +176,7 @@ for take,track in table.items():
  raw=takes[take]
  for i in range(len(track)):
   scene.frame_set(1+4*i)
+  assert abs(actor['elevation']-track[i].get('elevation',22.5))<.00001
   actual=np.array([actor.pose.bones[n].matrix for n in names])
   err=max(err,float(abs(actual-raw[i]).max()))
   deps=bpy.context.evaluated_depsgraph_get()

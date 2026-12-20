@@ -59,7 +59,8 @@ const maleMotion = (() => {
  }
  // Stains live on the floor and stay out of the cast-shadow cache.
  function ground(g,skin,row,pose,x,y,h){
-  const cells=humanGround[pose];
+  const stain=pose==='body/Supine:0'&&state.combat.death?.clip==='Back'?'wound':pose;
+  const cells=humanGround[stain];
   if(!cells)return;
   const [u,v,w,a,ox,oy]=cells[row],s=h/232.5*(skin==='T51b'?164/170*1.09:1);
   g.drawImage(sheets.at(-2),u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
@@ -127,6 +128,7 @@ const maleMotion = (() => {
   return frame(id,up,Math.max(0,m.raise-1-Math.floor((post-recovery)/.068)));
  }
  function emit(a){
+  if(a.result?.fumble)return Infinity;
   if(!a.motion?.pulses)return a.t-a.wind;
   if(a.result?.fumble||a.t-a.wind>=a.motion.tail)return Infinity;
   const [,age,width]=segment(a);
@@ -166,15 +168,70 @@ const maleMotion = (() => {
   ctx.drawImage(sheets.at(-1),u,v,w,h,-px*s,-py*s,w*s,h*s);
   ctx.restore();
  }
+ // Capture only confirmed lethal crossings. Wind-up uses the already rolled
+ // outcome for intact anticipation. Health, effects and cues stay at contact.
+ const step=.095;
+ function outcome(a,hit,hp,trait){
+  if(!hit?.hit||hp<=0||hit.damage<hp||!['claw','sting'].includes(a?.kind))return null;
+  if(hit.critical||trait)return a.kind==='claw'?'Chunk':'Chest';
+  return a.reaction==='hit2'?'Forward':'Back';
+ }
+ function lethal(a,hp){
+  const trait=hasTrait21('bloodyMess'),hit=a.result;
+  const clip=outcome(a,hit,hp,trait);
+  if(!clip||state.hp!==0||state.combat.death)return;
+  const skin=playerSkin(),headingAtImpact=heading(player.dir,player.row);
+  const first=clip==='Chest'?3:clip==='Chunk'?1:0;
+  const count=humanFrames[skin]['body/'+clip].length;
+  state.combat.death=Object.freeze({
+   hp,damage:hit.damage,kind:a.kind,hit:hit.hit,critical:!!hit.critical,
+   reaction:a.reaction,heading:headingAtImpact,skin,trait,clip,first,count,
+   duration:step*(count-first)+.665
+  });
+ }
  function actionPose(a){
-  if(a?.kind==='down'||state.combat.turn==='down'){
-   const front=state.combat.faceDown;
+  const c=state.combat,d=c.death;
+  if(d){
+   const age=a?.kind==='down'?a.t:a?Math.max(0,a.t-a.wind):d.duration;
+   const i=d.first+Math.floor((age+1e-7)/step);
+   if(i>=d.count){
+    if(d.clip==='Forward')return body('Pool',0);
+    if(d.clip==='Back')return body('Supine',0);
+   }
+   return body(d.clip,Math.min(i,d.count-1));
+  }
+  if(a?.pending&&!a.contact&&['claw','sting'].includes(a.kind)){
+   const clip=outcome(a,a.pending,state.hp,hasTrait21('bloodyMess'));
+   // The sting wind is 250 ms. Its first undamaged key has 60 ms
+   // before the two full samples leading to the opening at contact.
+   const lead=clip==='Chest'?3:clip==='Chunk'?1:0;
+   const i=lead+Math.floor((a.t-a.wind+1e-7)/step);
+   if(i>=0&&i<lead)return body(clip,i);
+  }
+  if(a?.kind==='down'||c.turn==='down'){
+   const front=c.faceDown;
    if(!a)return body(front?'Prone':'Supine',0);
    const count=front?6:10;
    return body(front?'Forward':'Back',Math.min(count-1,Math.floor(count*a.t/a.span)));
   }
   if(a?.motion)return attack(a);
   return null;
+ }
+ function overlay(g,skin,layer,h,alpha=1){
+  const [page,u,v,w,a,ox,oy,scale]=layer,s=h/232.5*scale;
+  g.save();g.globalAlpha*=alpha;
+  g.drawImage(sheets[page],u,v,w,a,-ox*s,-oy*s,w*s,a*s);
+  g.restore();
+ }
+ function shade(g,skin,row,pose,h){
+  const cell=humanLayers[skin]?.shadows[pose]?.[row];
+  if(!cell)return false;
+  overlay(g,skin,cell,h);return true;
+ }
+ function discharge(g,skin,row,pose,h,a){
+  if(!a?.contact||a.kind!=='pistol'||a.result?.fumble||goods[a.mode.weapon].weapon.energy)return;
+  const cell=humanLayers[skin]?.lights[pose]?.[row];
+  if(cell&&emit(a)<.08)overlay(g,skin,cell,h,reduced?.28:1);
  }
  function stage(lab,x,y,height){
   const heavy=lab.skin==='T51b',scale=heavy?1.09:1;
@@ -235,5 +292,5 @@ const maleMotion = (() => {
    sample,stop:reset
   };
  }
- return {load,draw,ground,stance,family,carry,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ return {load,draw,ground,lethal,shade,discharge,stance,family,carry,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
 })();

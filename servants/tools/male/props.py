@@ -119,34 +119,36 @@ def model(w):
   box([0,l-.036,z+.025],[.011,.015,.025],dark);muzzle(.019)
   return g.mesh()
  if w=='smg10':
-  gunmetal=(69,85,79,49);edge=(108,128,117,45);relief=(51,62,58,37)
+  gunmetal=(102,119,110,43);edge=(153,166,153,49);relief=(50,62,58,31)
   handle(relief)
   # Stepped cover, a recessed bolt and paired sights. The barrel remains
   # on the projected muzzle axis and the guard is open behind the well.
-  panel([(-.052,z-.046),(-.054,z+.026),(-.017,z+.056),(.218,z+.056),(.263,z+.015),(.265,z-.041),(.164,z-.054)],.074,gunmetal)
-  box([0,.066,z+.054],[.077,.207,.014],edge)
-  box([0,.175,z-.043],[.082,.115,.032],relief)
-  box([0,.156,z+.078],[.025,.037,.034],iron)
-  for h in [-.022,.22]:box([0,h,z+.064],[.033,.026,.03],edge)
+  panel([(-.054,z-.057),(-.054,z+.053),(-.028,z+.076),(.335,z+.076),(.353,z+.063),(.353,z-.07),(.166,z-.079)],.091,gunmetal)
+  box([0,.146,z+.076],[.093,.357,.012],edge)
+  box([0,.186,z-.072],[.094,.125,.046],relief)
+  box([0,.316,z+.093],[.049,.074,.022],gunmetal)
+  box([0,.323,z+.111],[.037,.035,.022],edge)
+  box([0,-.008,z+.09],[.069,.041,.022],relief)
   for side in [-1,1]:
-   box([side*.038,.078,z+.012],[.006,.154,.032],relief)
-   box([side*.043,.046,z+.014],[.01,.042,.02],edge)
-   pin(.047*side,.059,z+.015,.014,steel,.015)
-   for j in range(3):box([side*.038,.171+j*.028,z+.004],[.01,.011,.049],dark,rot(-11))
+   box([side*.046,.138,z+.027],[.005,.308,.022],dark)
+   box([side*.047,.139,z+.045],[.006,.31,.009],edge)
+   box([side*.049,.04,z+.029],[.012,.065,.025],steel)
+   box([side*.045,.213,z-.036],[.008,.238,.011],edge)
+   pin(.047*side,.065,z-.019,.012,relief,.014)
+   for j in range(4):box([side*.047,.202+j*.023,z-.008],[.008,.009,.024],relief,rot(-11))
+   box([side*.046,.327,z-.005],[.005,.013,.12],relief)
   # The lower third of the box curves forward, with narrow pressed ribs.
-  def arc(t):return .166+.096*t**2,z-.051-.25*t+.036*t**3
+  def arc(t):return .184+.10*t**2,z-.086-.266*t+.038*t**3
   for j in range(8):
    a=j/8;b=(j+1)/8
    y0,z0=arc(a);y1,z1=arc(b)
-   panel([(y0-.037,z0),(y0+.038,z0),(y1+.038,z1),(y1-.037,z1)],.056,gunmetal,.001)
+   panel([(y0-.037,z0),(y0+.038,z0),(y1+.038,z1),(y1-.037,z1)],.061,relief,.001)
    for side in [-1,1]:
-    for offset in [-.02,.012]:
-     cable([[side*.028,y0+offset,z0],[side*.028,y1+offset,z1]],.004,edge,6)
-  box([0,.262,z-.265],[.062,.082,.018],relief,rot(35))
-  tube([0,.281,z],.021,.103,relief,12)
-  tube([0,l-.029,z],.032,.049,edge,16)
-  tube([0,l-.006,z],.024,.012,gunmetal,12)
-  tube([0,l,z],.015,.002,dark,12)
+    for offset in [-.021,.009]:
+     cable([[side*.031,y0+offset,z0],[side*.031,y1+offset,z1]],.006,edge,6)
+  box([0,.284,z-.314],[.062,.082,.018],relief,rot(35))
+  tube([0,l-.003,z],.03,.005,relief,14)
+  tube([0,l-.001,z],.022,.002,(10,12,12,2),14)
   return g.mesh()
  handle(walnut if w=='pistol223' else coal)
  if w=='pistol223':
@@ -236,12 +238,21 @@ def equipment(q):
  g=Geometry();rng=np.random.default_rng(483)
  chunk=typ=='Chunk'
  # Short airborne transients only. The persistent wound belongs to the skin.
- for j in range(34 if chunk else 27):
-  delay=rng.uniform(-.073,.026)+(0 if chunk or j<14 else .38)
+ if chunk and 15<=t<=19:
+  # The last two small pieces leave the torn side at release.
+  age=min(2,t-15)
+  for sign in (-1,1):
+   edge=A([sign*(.385+.043*age),.511-sign*.106,.035+.154*(1-age/2)])*q.scale
+   for j in range(6):
+    g.tube(edge+[.021*(j%3-1),.024*(j//3),.008*sin(j)],.024,.05,(108+j*6,17,13,7),6,.014,rot(15*j,22,39*sign))
+ for j in range(56 if chunk else 42):
+  delay=rng.uniform(-.142,.065)+(0 if chunk or j<21 else .38)
   age=t*.095-delay
   sp=rng.uniform([-.76,-1.25,.2],[1.32,.87,2.24])*(1 if chunk else .71)
-  loc=A([.126,-.176,1.274])*q.scale+sp*age;loc[2]-=5*age**2
-  size=rng.uniform(.013,.042 if chunk else .027)*max(.21,1-age*.73)
+  origin=A([.161,-.233,1.265]) if chunk else A([-.021,-.303,1.285])
+  loc=origin*q.scale+sp*age;loc[2]-=5*age**2
+  if not chunk and age<.18:loc[0]+=(1 if j%2 else -1)*(.154+age*.79)
+  size=rng.uniform(.013,.052 if chunk else .032)*max(.21,1-age*.73)
   if age<0 or age>.71 or loc[2]<.053:continue
   g.box(loc,[size*.73,size*1.7,size],(117+j%5*8,13,8,10),rot(*sp*(t*26)))
  if not g.t:return np.empty((0,3),'f'),np.empty((0,3),'i'),np.empty((0,4),'uint8')

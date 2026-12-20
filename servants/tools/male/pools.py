@@ -1,5 +1,7 @@
 """Recover visible stains, then complete the occluded parts on a fixed floor."""
 from sources4 import *
+from camera5 import basis
+project=basis(28)[1]
 from scipy import ndimage as nd
 layout={'LavStill_On_Chest_Bloodpool':[0],'Chest_Burst':range(14,19),'Chunk_Death':range(16,22)}
 def isolate(k,i,d):
@@ -19,11 +21,12 @@ def isolate(k,i,d):
  opaque=(h>184)&~m
  a=nd.binary_closing(m,iterations=2)
  filled=a|(opaque & nd.binary_closing(a,iterations=int(.29*scale[k])))
- belt=A(marks[k]['frames'][d if k.startswith('Lav') else i]['belt'],float)
- # The supplied strips have uneven crops. Register the landed belt once.
- if k=='Chest_Burst':belt=A([58,144 if i!=18 else 140])
- if k=='Chunk_Death':belt=A([43,150])
- return m,filled,belt+[0,scale[k]*.182]
+ # One origin per facing of the still and a fixed world registration for
+ # each terminal sequence. The last chest source cell has a 4 px trim.
+ if k=='Chest_Burst':anchor=[53,157 if i!=18 else 153]
+ elif k=='Chunk_Death':anchor=[41,174]
+ else:anchor=[[178,110],[163,137],[168,111],[177,109],[177,140],[171,115]][d]
+ return m,filled,A(anchor,float)
 W,H=384,186
 axis=A([W//2,H//2])
 def map_to_floor(mask,k,src,d,origin):
@@ -32,7 +35,7 @@ def map_to_floor(mask,k,src,d,origin):
  uv=np.stack((xx-axis[0],yy-axis[1]),-1)@transform.T*(scale[k]/127.5)+origin
  return nd.map_coordinates(mask.astype(float),uv[:,:,::-1].transpose(2,0,1),order=1)> .45
 def build():
- atlas=Image.new('RGBA',(6*W,12*H));rows={};samples=0
+ atlas=Image.new('RGBA',(6*W,13*H));rows={};samples=0
  for k,keys in layout.items():
   cum=[np.zeros((H,W),bool) for _ in range(6)]
   for i in keys:
@@ -41,20 +44,20 @@ def build():
    for d in range(6):
     src=single.get(k,d)
     m,full,p=isolate(k,i,src)
-    # Fixed profile depth adjustment for the wider settled mesh. Expand
-    # the first chest drop past the sleeve before the second lobe appears.
-    if k.startswith('Lav') and d in (1,4):p=p-[0,9]
-    if k=='Chest_Burst' and i==14:full=nd.binary_dilation(full,iterations=2);p=p+[3,-6]
-    if k=='Chunk_Death' and i>=19:full=nd.binary_erosion(full,iterations=1)
+    # Bridge occluded gaps only below the source torso.
+    if k=='Chunk_Death' and i>=17:
+     y,x=np.indices(m.shape)
+     fill=nd.binary_dilation(full,iterations=4)
+     full|=fill&(A(cell(k,i,d))[:,:,3]>186)&(x>22)&(x<54)&(y>139)&(y<167)
     mask=map_to_floor(full,k,src,d,p)
     # A small grounded fragment precedes the larger stain by one key.
-    mask=nd.binary_closing(mask,iterations=2)|cum[d]
+    mask=nd.binary_closing(mask,iterations=1)|cum[d]
     cum[d]=mask
     assert not (mask[:2].any() or mask[-2:].any() or mask[:,:2].any() or mask[:,-2:].any()),(k,i,d)
     depth=nd.distance_transform_edt(mask)
     yy,xx=np.indices(mask.shape)
     tint=np.clip(depth*.81+np.sin(xx*.23+yy*.11)*2,0,18)
-    a=np.stack((61+tint,5+tint*.34,5+tint*.18,225*nd.gaussian_filter(mask.astype(float),.63)),2)
+    a=np.stack((67+tint,7+tint*.34,6+tint*.18,232*nd.gaussian_filter(mask.astype(float),.63)),2)
     if k=='Chunk_Death' and i==16:a[:,:,0]+=27
     plate=Image.fromarray(a.astype('uint8'))
     left=d*W;atlas.paste(plate,(left,top))
@@ -62,6 +65,21 @@ def build():
     x-=2;y-=2;r+=2;b+=2
     rect.append([x+left,y+top,r-x,b-y,W//2-x,H//2-y])
     samples+=1
+ # The plain face-up defeat uses a smaller irregular lobe below the
+ # shoulder, separate from both the clean hold and the catastrophic stain.
+ rect=rows['wound']=[]
+ yy,xx=np.indices((H,W))
+ for d in range(6):
+  v=np.stack((xx-axis[0],yy-axis[1]),-1)@np.linalg.inv(project[d,:,:2]).T/127.5
+  x,y=v[:,:,0]+.077,v[:,:,1]+.475
+  a=np.arctan2(y,x)
+  edge=1+.083*np.sin(a*5+.8)+.068*np.sin(a*9-.4)+.038*np.sin(a*17)
+  depth=np.maximum(0,edge-np.hypot(x/.354,y/.314))
+  alpha=nd.gaussian_filter((depth>0).astype(float),.62)
+  art=Image.fromarray(A(np.stack((67+depth*21,6+depth*8,6+depth*6,229*alpha),2),'uint8'))
+  atlas.paste(art,(d*W,12*H))
+  x,y,r,b=art.getchannel('A').getbbox()
+  rect.append([d*W+x,12*H+y,r-x,b-y,W//2-x,H//2-y])
  atlas.save('art/human/ground.webp',lossless=True,method=5)
  for dest in [O,F]:(dest/'ground.json').write_text(json.dumps(rows,separators=(',',':')))
  print(samples,'floor plates',atlas.size)

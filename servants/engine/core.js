@@ -1690,7 +1690,7 @@ const TRAITS21 = [
   { id: 'smallFrame',  name: 'Small Frame',  desc: '+1 Agility, but Carry Weight is reduced to 25 + 15 × ST.' },
   { id: 'finesse',     name: 'Finesse',      desc: '+10% Critical Chance, but targets gain +30% DR (bypassed on armor-piercing crits).' },
   { id: 'oneHander',   name: 'One Hander',   desc: '+20% to hit with one-handed weapons like the 10mm pistol.' },
-  { id: 'bloodyMess',  name: 'Bloody Mess',  desc: 'Extra graphic Fallout 2 critical and death descriptions in the combat log.' }
+  { id: 'bloodyMess',  name: 'Bloody Mess',  desc: 'Grisly combat descriptions. A fatal claw or sting always causes a graphic death.' }
 ];
 
 const ITEM_VALUES21 = {
@@ -2474,7 +2474,7 @@ function loadSlot21(slotIdx = 0) {
     drops: (s.drops || []).map(d => ({ ...d })),
     history: (s.history || []).slice(),
     combat: {
-      ...s.combat,
+      ...s.combat, death: null, faceDown: false,
       action: null, queue: null, checkpoint: null, bursts: [], notice: null,
       foe: { ...s.combat.foe, cell: fCell, x: fCell.x, y: fCell.y, kb: null, loot: { ...(s.combat.foe.loot || {}) } }
     }

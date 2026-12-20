@@ -1,3 +1,4 @@
+from camera5 import basis,elevation,flight
 from rig import *
 import damage
 from PIL import Image
@@ -14,7 +15,7 @@ class Baker:
   self.ppm=rig.ppm*.75
   self.variants={}
 
- def render(self):
+ def render(self,layer=None):
   q=self.r;q.settle()
   fs,uv=q.faces,q.uv
   if q.blood:
@@ -28,15 +29,19 @@ class Baker:
   # Fixed world registration: move only to establish the sole / ground constraint.
   hand,ht,hc=hands.combine(q)
   floor=0 if q.climbing else float(min(v[:,2].min(),hand[:,2].min()))
+  floor-=flight(q)
   fs=np.vstack([fs,ht+len(v)]);v=np.vstack([v,hand])
   shift=A([0,0,-floor])
   marks=q.landmarks()
   colors=np.vstack([piece["c"],hc]) if q.blood else hc
+  propStart=len(fs)
   if q.prop is not None or q.blood:
    from props import equipment
    m,t,c=equipment(q);colors=np.vstack([colors,c])
    if len(t):fs=np.vstack([fs,t+len(v)]);v=np.vstack([v,m])
   v=np.ascontiguousarray(v+shift,'f')
+  cams,project=basis(elevation(q))
+  if layer:return layer(q,v,fs,propStart,cams,shift)
   dim=np.zeros((6,4),'i')
   tex=self.tex
   lib.render(ptr(v),len(v),ptr(fs),len(fs),ptr(uv),skin_faces,ptr(colors),ptr(tex),tex.shape[1],tex.shape[0],ptr(cams),C.c_float(self.ppm*2),1250,0,ptr(dim),ptr(self.space),int(q.name in ('T51b','Metal')),C.c_float(.801 if q.power else 1.))

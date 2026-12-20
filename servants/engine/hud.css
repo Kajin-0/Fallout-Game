@@ -1780,3 +1780,7 @@ body:has(#modal[open]) #cursor16,body:has(#modal[open]) #reticle,
 }
 #field.enemy-turn37 #cursor16,
 #field.enemy-turn37 #reticle{display:none!important}
+
+/* Keep the last exposure readable while the retry choices are open. */
+#modal.defeatPanel{margin:2.5dvh auto auto 2.5vw;width:min(380px,94vw);padding:16px}
+#modal.defeatPanel::backdrop{background:#100e0a38;backdrop-filter:none}

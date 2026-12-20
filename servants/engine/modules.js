@@ -1140,14 +1140,6 @@ function flash18(a){
    ctx.strokeStyle='#fffedb';ctx.lineWidth=Math.max(1,ctx.lineWidth*.36);ctx.stroke();
    ctx.restore();return;
  }
- if(age>=.08)return;
- ctx.save();ctx.globalCompositeOperation='lighter';
- const gradient=ctx.createRadialGradient(x,y,0,x,y,r);
- gradient.addColorStop(0,'#fffad6');gradient.addColorStop(.23,'#ffa443cd');gradient.addColorStop(1,'#ff5d0400');
- ctx.fillStyle=gradient;ctx.fillRect(x-r,y-r,2*r,2*r);
- ctx.translate(x,y);ctx.rotate(.25);ctx.beginPath();ctx.fillStyle='#fff9da';
- for(let i=0;i<12;i++){const v=i%2?r*.115:r*(i%3?.56:.84);ctx.lineTo(Math.cos(i*Math.PI/6)*v,Math.sin(i*Math.PI/6)*v)}
- ctx.fill();ctx.restore();
 }
 
 const goods = {
@@ -1545,6 +1537,7 @@ function leaveBattle(line){
   const c=state.combat;
   const wasActive=c.active;
   if(c.foe)delete c.foe.fallT;
+  delete c.death;delete c.faceDown;
   Object.assign(c,{active:false,action:null,queue:null,turn:'free',ap:0,guard:0,checkpoint:null,attackMode:false});
   setYardMode16('move',true);previewAP16(0);
   if(wasActive){audio.play('shutterClose');syncMusicZone16();}
@@ -1740,7 +1733,9 @@ function makeImpact(a){
   a.contact=true;a.result=hit;
   const target=mine?f:player;
   const hp=mine?f:state;
+  const previousHP=hp.hp;
   hp.hp=Math.max(0,hp.hp-hit.damage);
+  if(!mine&&previousHP>0&&hp.hp===0)maleMotion.lethal(a,previousHP);
   const effect=mine&&hit.effect&&!f[hit.effect]?hit.effect:'';
   if(effect)f[effect]=true;
   if(a.kind==='pistol'){
@@ -1873,7 +1868,13 @@ function battleTick(dt){
     const marks=a.motion.pulses?.map(v=>a.wind+v)??[a.motion.release,a.wind];
     a.t=marks.find(t=>t>a.t+1e-7&&t<=desired)??desired;
     a.carry=desired-a.t;
-  }else a.t+=dt;
+  }else if((a.kind==='claw'||a.kind==='sting')&&a.pending?.hit&&!a.contact&&
+           a.pending.damage>=state.hp&&a.t<a.wind&&a.t+dt>=a.wind){
+    a.carry=a.t+dt-a.wind;a.t=a.wind;
+  }else{
+    a.t+=dt;
+    if(a.carry){a.t+=a.carry;a.carry=0}
+  }
   if(a.kind==='scuttle'){
     const u=Math.min(a.t/a.span,1);
     f.x=a.from.x*(1-u)+a.to.x*u;f.y=a.from.y*(1-u)+a.to.y*u;
@@ -1916,14 +1917,19 @@ function battleTick(dt){
   if(a.kind==='down'){
     c.turn='down';c.action=null;
     show('Courier   /   Defeated','You fell in the yard','Try the fight again with the supplies you carried into it.',
-      [['Retry fight.',restoreDuel,'gold'],['Restart shift.',restart]],'','',restoreDuel);return;
+      [['Retry fight.',restoreDuel,'gold'],['Restart shift.',restart]],'','defeatPanel',restoreDuel);return;
   }
   if(f.hp<=0){
     const elapsed=f.fallT??0;
     if(f.fallT==null){f.fallT=0;audio.play('death');}
     nextAction('fall',Math.max(.18,.75-elapsed),{offset:elapsed});return;
   }
-  if(state.hp<=0){c.faceDown=a.reaction==='hit2';nextAction('down',1.12);audio.play('defeat');return}
+  if(state.hp<=0){
+    const death=c.death;
+    c.faceDown=death?.clip==='Forward';
+    nextAction('down',death?.duration??.67,{t:death?Math.max(0,a.t-a.wind):0});
+    audio.play('defeat');return;
+  }
   c.action=null;
   if(c.turn==='enemy')enemyAction();
   else if(!c.ap)endTurn();
@@ -2029,11 +2035,11 @@ function unit(p,n){
   const c=state.combat,h=armorSize*(n?1.025:1);
   const inDuel=!n&&c.active&&!p.moving;
   const dir=n?(player.x<npc.x?-1:1):p.dir;
-  const row=!n&&c.action?.kind==='kick'?strikeView():heading(dir,p.row);
+  const row=!n&&c.death?c.death.heading:!n&&c.action?.kind==='kick'?strikeView():heading(dir,p.row);
   const index=n?0:poseFor(p,c);
   const x=p.x-(inDuel?facing()*duelOffset():0), y=p.y;
   if(n)return drawCast(npc.skin||'Enclave',player.y>y+86?(player.x<x?3:2):toward(player.x-x,player.y-y),0,x,y,h,false,'keeper');
-  const skin=playerSkin();
+  const skin=c.death?.skin??playerSkin();
   const lab=maleMotion.sample();
   if(lab)return maleMotion.stage(lab,x,y,h);
   const pose=pose18(p,c,p.moving&&skin!=='T51b'?1+Math.min(15,Math.floor(p.phase*16)):playerCell(skin,index));
@@ -2298,30 +2304,34 @@ function drawCast(skin,row,pose,x,y,h,hero=false,actorId=''){
     const [dx,dy]=maleMotion.stance(skin,row,pose,h);
     x+=dx;y+=dy;
   }
-  const key=skin+':'+row+':'+pose;
-  let shade=shiftShadows.get(key);
-  if(!shade){
-    shade=document.createElement('canvas');const large=typeof pose==='string';
-    shade.width=large?432:192;shade.height=large?336:180;
-    shade.ox=large?216:96;shade.oy=large?210:141.75;
-    const g=shade.getContext('2d');
-    castFrame(g,skin,row,pose,shade.ox,shade.oy,116.25);
-    g.globalCompositeOperation='source-in';g.fillStyle='#170f09';g.fillRect(0,0,shade.width,shade.height);
-    if(shiftShadows.size>=192)shiftShadows.delete(shiftShadows.keys().next().value);
-    shiftShadows.set(key,shade);
-  }
   ctx.save();ctx.translate(Math.round(x),Math.round(y));
   if(typeof pose==='string')maleMotion.ground(ctx,skin,row,pose,0,0,h);
-  ctx.save();ctx.globalAlpha=.44;ctx.transform(.97,-.055,-.57,.225,0,-.016*h);
-  const z=h/116.25;ctx.drawImage(shade,-shade.ox*z,-shade.oy*z,shade.width*z,shade.height*z);
-  ctx.restore();
-  ctx.save();ctx.scale(1,.37);glow(0,0,h*.34,'#100902',.77);ctx.restore();
+  if(typeof pose!=='string'||!maleMotion.shade(ctx,skin,row,pose,h)){
+    const key=skin+':'+row+':'+pose;
+    let shade=shiftShadows.get(key);
+    if(!shade){
+      shade=document.createElement('canvas');const large=typeof pose==='string';
+      shade.width=large?432:192;shade.height=large?336:180;
+      shade.ox=large?216:96;shade.oy=large?210:141.75;
+      const g=shade.getContext('2d');
+      castFrame(g,skin,row,pose,shade.ox,shade.oy,116.25);
+      g.globalCompositeOperation='source-in';g.fillStyle='#170f09';g.fillRect(0,0,shade.width,shade.height);
+      if(shiftShadows.size>=192)shiftShadows.delete(shiftShadows.keys().next().value);
+      shiftShadows.set(key,shade);
+    }
+    ctx.save();ctx.globalAlpha=.44;ctx.transform(.97,-.055,-.57,.225,0,-.016*h);
+    const z=h/116.25;ctx.drawImage(shade,-shade.ox*z,-shade.oy*z,shade.width*z,shade.height*z);
+    ctx.restore();
+    ctx.save();ctx.scale(1,.37);glow(0,0,h*.34,'#100902',.77);ctx.restore();
+  }
   
   if(!hero&&actorId&&!inBattle()&&(tracked===actorId&&yardMode16==='command'||shiftPeek16)){
     ctx.save();ctx.shadowColor=shiftPeek16?'#ffd557':'#86f552';ctx.shadowBlur=3;
     for(const [dx,dy] of [[-1.6,0],[1.6,0],[0,-1.6],[0,1.6]]){ctx.shadowOffsetX=dx;ctx.shadowOffsetY=dy;castFrame(ctx,skin,row,pose,0,0,h);}
     ctx.restore();
-  }else{if(hero&&state?.sneak)ctx.globalAlpha=.62;castFrame(ctx,skin,row,pose,0,0,h);}ctx.restore();
+  }else{if(hero&&state?.sneak)ctx.globalAlpha=.62;castFrame(ctx,skin,row,pose,0,0,h);}
+  if(hero&&typeof pose==='string')maleMotion.discharge(ctx,skin,row,pose,h,state.combat.action);
+  ctx.restore();
 }
 
 
@@ -2464,6 +2474,10 @@ const fittings={
 const yardProps=Object.fromEntries(Object.keys(fittings).map(id=>[id,Object.fromEntries(Object.keys(fittings[id]).map(k=>[k,targets[id][k]]))]));
 function setArea(room){
   cameraY22=null;
+  if(state.room!==room&&state.combat?.death){
+    delete state.combat.death;delete state.combat.faceDown;
+    state.combat.action=null;state.combat.turn='free';
+  }
   state.room=room;
   field.setAttribute('aria-label',room?'Rain tank pump house':'Pump station yard');
   if(art.yard){

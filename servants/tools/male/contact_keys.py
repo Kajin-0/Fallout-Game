@@ -63,8 +63,22 @@ def refine(actor,scene,skin,names,bind,takes,table):
   changes=[]
   for i,t,frame in steps:
    scene.frame_set(frame)
-   z=min(floor(skin),floor('Palm.R'),floor('Palm.L'))
-   if clip in ('body/Forward','body/Back','body/Chunk','body/Chest'):z=min(0,z)
+   # Contact uses the actual skin visible on this sample. Do not let the
+   # absent hand or an intact flank push the damaged mesh off the ground.
+   surface=skin
+   if clip=='body/Chest' and i>=3:surface='Variant · '+('Entry' if i<7 else 'Chest')
+   if clip=='body/Chunk' and i>=1:surface='Variant · Chunk'
+   if surface!=skin:
+    bpy.data.objects[surface].hide_set(False)
+    bpy.context.view_layer.update()
+   z=min(floor(surface),floor('Palm.L'))
+   if surface!='Variant · Chunk':z=min(z,floor('Palm.R'))
+   if surface!=skin:bpy.data.objects[surface].hide_set(True)
+   if clip=='body/Chest' and 9<=i<=11:
+    arc=[0,.364,.165,0]
+    z-=((1-t)*arc[i-9]+t*arc[i-8])*(1.09 if skin=='T51b' else 1)
+   elif (clip=='body/Forward' and i==2) or (clip=='body/Back' and i==1):
+    z=min(0,z)
    correction=Vector((0,0,-z))
    changes.append((pb(0),'location',frame,pb(0).location+offset@correction))
    if frames[i]['prop'] and frames[i+1]['prop']:

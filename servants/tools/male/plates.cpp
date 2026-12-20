@@ -167,3 +167,57 @@ extern "C" void matte(V *v,int n,T *faces,int gear,int total,V *views,int d,uint
   depth.tri(p[t.a],p[t.b],p[t.c],[&](int j,float,float,float){out[j]=i<gear?1:2;});
  }
 }
+
+// Additional transparent layers. The emitter, grip, cheek and elbow share
+// the actor's posed coordinate system. Depth rejects hidden muzzle pixels.
+extern "C" void layer(V *v,int n,T *fs,int nt,int prop,V *views,float ppm,int N,RGBA* dst,V *emit,float len){
+ for(int d=0;d<6;d++){
+  Basis cam(views[d]); vector<V> p(n); Surface z(N,N);
+  RGBA* pix=dst+d*N*N;
+  for(int i=0;i<n;i++){
+   V a=v[i];
+   if(!emit){
+    float h=a.z;
+    a=a-cam.X*(.38f*h)-V{cam.Z.x,cam.Z.y,0}*(.27f*h);
+    a.z=0;
+   }
+   p[i]=cam.map(a,ppm,N/2,N/2);
+   p[i].x-=.5f;p[i].y-=.5f;
+  }
+  for(int i=0;i<nt;i++){
+   T t=fs[i];
+   z.tri(p[t.a],p[t.b],p[t.c],[&](int j,float a,float b,float c){
+    if(!emit){pix[j]={23,15,9,113};return;}
+    V f=v[t.a]*a+v[t.b]*b+v[t.c]*c;
+    V N=(v[t.b]-v[t.a]).cross(v[t.c]-v[t.a]).unit();
+    if(N.dot(cam.Z)<0)N=N*(-1);
+    V r=emit[0]-f;
+    float power=.71f+.29f*max(0.f,N.dot(r.unit()));
+    auto spot=[&](int k,float s){V a=emit[k]-f;return max(0.f,1-a.dot(a)/(s*s));};
+    float mask=i>=prop?.57f+.52f*spot(0,.63f):.99f*spot(2,.245f)+.69f*spot(3,.225f)+.32f*spot(4,.238f);
+    float value=min(1.f,mask*power);
+    pix[j]={255,pixelByte(148+100*value),pixelByte(113+125*value),pixelByte(value*255)};
+   });
+  }
+  if(!emit)continue;
+  V a=cam.map(emit[0],ppm,N/2,N/2);
+  V u=cam.map(emit[1],1,0,0);
+  float mag=max(.15f,hypotf(u.x,u.y)),L=len*ppm*mag;
+  float radius=.052f*ppm;
+  int bound=int(L+radius*2+3);
+  for(int y=max(0,int(a.y)-bound);y<min(N,int(a.y)+bound+1);y++)
+   for(int x=max(0,int(a.x)-bound);x<min(N,int(a.x)+bound+1);x++){
+    int j=y*N+x;
+    float dx=x+.5f-a.x,dy=y+.5f-a.y;
+    float t=(dx*u.x+dy*u.y)/(mag*L);
+    if(t<-.06f||t>1.03f||a.z+u.z*len*t+.016f<z.z[j])continue;
+    float offset=(dy*u.x-dx*u.y)/mag;
+    float f=offset/radius+.13f*sinf(7*t)+.15f*t;
+    float w=max(.06f,1-t)*(.35f+.66f*expf(-40*(t-.16f)*(t-.16f)))+.07f;
+    float b=abs(f)/(w+.04f*sinf(31*t));
+    float hot=expf(-1.3f*b*b)*min(1.f,1.43f-t);
+    float alpha=clamp(1.65f*expf(-b*b)+.26f*expf(-.22f*b*b),0.f,1.f)*min(1.f,(1.04f-t)*6);
+    if(alpha*255>pix[j].a)pix[j]={255,pixelByte(138+145*hot),pixelByte(62+203*hot),pixelByte(alpha*255)};
+   }
+ }
+}
