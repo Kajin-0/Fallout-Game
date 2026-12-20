@@ -231,10 +231,21 @@ window.SERVANTS_ZONES = {
         name: 'Clerk Taggart',
         skin: 'Resident',
         buildingId: 'fieldPost',
+        hiddenWhen: () => typeof window.isNight2274 === 'function' && window.isNight2274(),
         x: 1585, y: 310, dir: 3, scale: 0.91,
         label: 'Talk to Clerk Taggart inside the Field Post',
-        examine: 'A crisp Vault City bureaucrat tallying NCR caravan levies behind the Field Post counter. He is uninjured.',
+        examine: 'A crisp Vault City bureaucrat tallying NCR caravan levies behind the Field Post counter. He goes off-duty after 20:00. He is uninjured.',
         anchor: [1510, 340]
+      },
+      {
+        id: 'inspectorKrell',
+        name: 'Acquisition Inspector Krell',
+        skin: 'Combat',
+        showWhen: () => (state?.story?.heat ?? 0) >= 4 && !state?.story?.loyaltyTestDone,
+        x: 1215, y: 545, dir: 3, scale: 0.93,
+        label: 'Confront Acquisition Inspector Krell',
+        examine: 'An Acquisition Security inspector waving an emergency "Enclave Salvage Search" warrant outside the Field Post. He is uninjured.',
+        anchor: [1135, 560]
       },
       {
         id: 'innerGateGuard',
@@ -398,6 +409,7 @@ window.SERVANTS_ZONES = {
   // Brand-new Act I location: Vault 8 Maintenance Tunnels & Sealed Gecko Conduit (exact Fallout 2 trimetric!)
   maintenanceTunnels: {
     id: 'maintenanceTunnels',
+    indoor: true,
     title: 'Vault 8 Maintenance Tunnels — Sealed Gecko Conduit',
     plate: 'art/vc_maintenance_tunnels.webp',
     width: 1672,
@@ -539,6 +551,15 @@ window.SERVANTS_ZONES = {
         label: 'Talk to the Vault 8 Gate Guard',
         examine: 'Elite Vault City Citizen Guard stationed before the Art-Deco mountainside doors of Vault 8. He is uninjured.',
         anchor: [1855, 625]
+      },
+      {
+        id: 'permitClerk',
+        name: 'Permit Clerk Phyllis',
+        skin: 'Skirt',
+        x: 1935, y: 1075, dir: 3, scale: 0.89,
+        label: 'Talk to Permit Clerk Phyllis (Municipal Permits)',
+        examine: 'A brisk Vault City administrative clerk clutching a stack of Form 14-A and Form 14-B permit vouchers outside the Municipal Annex. She is uninjured.',
+        anchor: [1865, 1110]
       }
     ],
     zoneProps: {
@@ -556,6 +577,13 @@ window.SERVANTS_ZONES = {
         examine: 'The massive circular pre-war Vault 8 blast portal cut directly into the cliffside — birthplace of Vault City.',
         x: 2145, y: 465,
         anchor: [1935, 655]
+      },
+      patronRegistry: {
+        name: 'Vault 8 Estate Registry Kiosk',
+        label: 'Inspect Estate Registry Kiosk (Citizen Arden File)',
+        examine: 'A recessed brass-and-steel Vault City probate terminal set beside the Vault 8 avenue. Your late patron Citizen Arden’s estate seal is etched on Drawer 09.',
+        x: 1755, y: 575,
+        anchor: [1735, 635]
       }
     },
     exits: [
@@ -644,5 +672,94 @@ window.SERVANTS_ZONES = {
         spawn: [465, 200]
       }
     ]
+  },
+
+  // Playable Central Council Auction Chamber Interior (1672x941 cutaway — Live Lot #09 Second Auction!)
+  vcCouncilChamber: {
+    id: 'vcCouncilChamber',
+    indoor: true,
+    title: 'Vault City — Central Council Chamber & Auction Hall (2274)',
+    plate: 'art/vc_council_chamber.webp',
+    width: 1672,
+    height: 941,
+    actorSize: 136,
+    gridYStart: 270,
+    start: [940, 530],
+    walkPoly: [
+      [375, 415], [525, 375], [585, 440], [925, 365],
+      [965, 290], [1055, 315], [1330, 535], [775, 685]
+    ],
+    blockedPolys: [
+      [[758, 375], [848, 375], [848, 455], [758, 455]] // Brass auction gavel lectern
+    ],
+    zoneActors: [
+      {
+        id: 'auctionClerk',
+        name: 'Senior Auction Clerk Parris',
+        skin: 'Resident',
+        x: 730, y: 405, dir: 2, scale: 0.90,
+        label: 'Step before Auction Clerk Parris (Begin Lot #09)',
+        examine: 'Vault City’s senior probate auctioneer standing beside the brass gavel lectern for Lot #09 — your UNVERIFIED Vault 13 bond. He is uninjured.',
+        anchor: [835, 485]
+      },
+      {
+        id: 'chamberMarsh',
+        name: 'Councilor Adeline Marsh (Reformist)',
+        skin: 'Resident',
+        x: 562, y: 345, dir: 2, scale: 0.89,
+        label: 'Speak with Councilor Adeline Marsh at the dais',
+        examine: 'Reformist Councilwoman holding Citizen Arden’s estate docket beside the left council dais. She watches the gavel intently. She is uninjured.',
+        anchor: [635, 455]
+      },
+      {
+        id: 'chamberCorvus',
+        name: 'Councilor Corvus (First-Citizen Bloc)',
+        skin: 'Resident',
+        x: 925, y: 325, dir: 3, scale: 0.90,
+        label: 'Speak with Hardliner Councilor Corvus',
+        examine: 'A stern Lynette-school Councilor wearing pristine Vault City blue beside the council dais, ready to liquidate your bond into permanent outer-wall labor. He is uninjured.',
+        anchor: [905, 415]
+      },
+      {
+        id: 'chamberRook',
+        name: 'Deputy Commissioner Elias Rook (NCR)',
+        skin: 'Leather',
+        x: 1135, y: 452, dir: 4, scale: 0.90,
+        label: 'Speak with NCR Observer Deputy Commissioner Rook',
+        examine: 'NCR Annexation Commissioner observing Lot #09 from behind the velvet stanchion rail with a diplomatic pouch. He is uninjured.',
+        anchor: [1035, 475]
+      }
+    ],
+    zoneProps: {
+      auctionLectern: {
+        name: 'Lot #09 Auction Floor — Golden Skylight',
+        label: 'Step onto the Auction Floor for Lot #09',
+        examine: 'Warm sunlight streams through the golden geodesic skylight onto the central slate floor. Stepping forward convenes the Second Auction.',
+        x: 805, y: 425,
+        anchor: [835, 485]
+      },
+      chamberHatch: {
+        name: 'Service Maintenance Escape Hatch',
+        label: 'Inspect rear Maintenance Escape Hatch',
+        examine: 'A heavy hazard-striped service floor hatch connecting directly to Vault 8’s Maintenance Tunnels beneath the Council dome.',
+        x: 535, y: 475,
+        anchor: [585, 485]
+      },
+      chamberRelay: {
+        name: 'Council Floodlight & Shutter Relay Console',
+        label: 'Inspect Council Floodlight Relay Console',
+        examine: 'Emerald-screen Vault City power panel tied straight to Gecko’s incoming grid line and the Courtyard security floodlights.',
+        x: 1015, y: 245,
+        anchor: [1015, 345]
+      },
+      chamberExitDoor: {
+        name: 'Central Council Ribbed Silver Airlock',
+        label: 'Exit back to Central Council Plaza',
+        examine: 'Brushed-silver double airlock leading back out onto Central Council Plaza.',
+        x: 1085, y: 585,
+        anchor: [990, 555]
+      }
+    },
+    exits: []
   }
 };

@@ -27,7 +27,7 @@ function checkAssets(root) {
   const read = name => fs.readFileSync(path.join(root, name));
   const zones = read('data/zones.js').toString();
   const frames = read('engine/frames.js').toString();
-  for (const plate of ['processing_gate', 'processing_annex', 'outer_courtyard', 'stacks_tenements', 'maintenance_tunnels', 'downtown', 'council_plaza']) {
+  for (const plate of ['processing_gate', 'processing_annex', 'outer_courtyard', 'stacks_tenements', 'maintenance_tunnels', 'downtown', 'council_plaza', 'council_chamber']) {
     const file = 'art/vc_' + plate + '.webp';
     assert(zones.includes("'" + file + "'") && fs.existsSync(path.join(root, file)), 'Missing Act I plate ' + file);
   }

@@ -152,6 +152,11 @@ window.SERVANTS_START_LOADOUT = {
     joraFreed: false,
     metRook: false,
     metMarsh: false,
+    patronCharterFound: false,
+    permitStage: 0, // 0 = none, 1 = Phyllis asked for Form 14-B, 2 = Taggart stamped 14-B, 3 = Form 14-A issued
+    loyaltyTestDone: false,
+    enclaveFragmentFound: false,
+    docketRead: false,
     act1Outcome: null,
     heat: 1, // Starts at 1 because exposed Vault 13 blue draws attention in Vault City
     solidarity: { stacks: 0, ledger: 0, gate: 0, bell: 0 },
@@ -222,5 +227,32 @@ Object.assign(window.SERVANTS_ITEMS, {
     equippable: false,
     description: 'Stiff ivory Vault City pass stamped with a blue Day-Pass seal. Authorizes escorted entry past the Inner Gate into Downtown and the Central Council Plaza.',
     iconSvg: '<svg viewBox="0 0 64 64"><rect x="11" y="10" width="42" height="44" rx="3" fill="#e6dfd0" stroke="#302a22" stroke-width="2.5"/><rect x="11" y="10" width="42" height="11" rx="2" fill="#2c5a8a"/><text x="32" y="19" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#f4e7a1">VC DAY PASS</text><path d="M18 30h28M18 37h20" stroke="#454038" stroke-width="2.2"/><circle cx="43" cy="43" r="6" fill="none" stroke="#2c5a8a" stroke-width="2.2"/></svg>'
+  },
+  patronCharter: {
+    name: "Citizen Arden's Estate Charter",
+    kind: 'Papers',
+    weight: 0,
+    value: 0,
+    equippable: false,
+    description: 'Your late reformist patron’s sealed legal brief citing Vault City Charter Art. IV: an UNVERIFIED acquisition lacking a notarized Vault 8 intake witness cannot legally be re-auctioned under Section 9.',
+    iconSvg: '<svg viewBox="0 0 64 64"><rect x="12" y="8" width="40" height="48" rx="2" fill="#ded3b5" stroke="#2a2010" stroke-width="3"/><path d="M19 18h26M19 25h22M19 32h26M19 39h16" stroke="#3d3019" stroke-width="2.2" stroke-linecap="round"/><circle cx="42" cy="43" r="7" fill="#9c2920" stroke="#2a0a07" stroke-width="2"/><path d="M39 49l-2 7 5-3 5 3-2-7" fill="#b3342a" stroke="#2a0a07" stroke-width="1.5"/></svg>'
+  },
+  courierPermit: {
+    name: 'Municipal Courier Permit (Form 14-A)',
+    kind: 'Papers',
+    weight: 0,
+    value: 50,
+    equippable: false,
+    description: 'Triple-stamped Vault City Form 14-A counter-signed by Permit Clerk Phyllis. Grants recognized municipal errand clearance and lowers patrol scrutiny across Vault City.',
+    iconSvg: '<svg viewBox="0 0 64 64"><rect x="10" y="12" width="44" height="40" rx="2" fill="#cdd9be" stroke="#1e2918" stroke-width="3"/><rect x="15" y="17" width="34" height="8" fill="#355a30"/><text x="32" y="23.5" text-anchor="middle" font-size="6.8" font-weight="bold" fill="#e9f4d4">FORM 14-A</text><path d="M16 33h24M16 40h18" stroke="#2b3823" stroke-width="2.2"/><circle cx="44" cy="40" r="6" fill="none" stroke="#275c24" stroke-width="2.3"/></svg>'
+  },
+  enclaveFragment: {
+    name: 'Cracked Enclave Relay Fragment',
+    kind: 'Papers',
+    weight: 1,
+    value: 95,
+    equippable: false,
+    description: 'A charred black pre-war power-armor comm module confiscated during an Acquisition sweep. Its tiny amber diode still blinks on a dead West Coast military carrier band — someone is maintaining a transmitter out in the wastes.',
+    iconSvg: '<svg viewBox="0 0 64 64"><rect x="14" y="14" width="36" height="36" rx="4" fill="#2d3136" stroke="#0c0e10" stroke-width="3"/><rect x="20" y="20" width="24" height="14" rx="2" fill="#181c20" stroke="#5a636d" stroke-width="2"/><circle cx="27" cy="27" r="3" fill="#e89a2c"/><path d="M34 25h7M34 29h5M20 42h24" stroke="#7d8a96" stroke-width="2.4" stroke-linecap="round"/><path d="M40 14l6-6" stroke="#9aa4ad" stroke-width="2.5" stroke-linecap="round"/></svg>'
   }
 });

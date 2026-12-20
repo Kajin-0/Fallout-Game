@@ -2002,7 +2002,7 @@ function syncSky21() {
     $('#world').append(el);
   }
   if (!el) return;
-  if (state?.room) { el.className = ''; return; }
+  if (state?.room || window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.indoor) { el.className = ''; return; }
   const h = formatClock21().hour;
   el.className = (h >= 21 || h < 5) ? 'night21' : (h >= 18 && h < 21) ? 'dusk21' : (h === 5) ? 'dawn21' : '';
 }
