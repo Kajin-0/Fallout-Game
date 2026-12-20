@@ -52,7 +52,10 @@ class Rig:
    from sculpt8 import shape
    from wipe9 import weights
    self.w=weights(self.v,self.w,self.faces)
-   self.basis=self.v;self.v=shape(self.v,self.faces,s["bind"].copy())
+   from r14.lower import fit
+   self.basis=self.v;self.r9=shape(self.v,self.faces,s["bind"].copy())
+   self.r9_weights=self.w
+   self.v,self.w=fit(self.r9,self.w,self.faces)
   if self.dq:self.shared=np.triu(self.w.T@self.w>0,1)
   self.rest()
   self.palm={j:A([0.,0.,-.078])*hands.size(name) for j in [5,9]}

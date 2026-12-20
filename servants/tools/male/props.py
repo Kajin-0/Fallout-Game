@@ -74,6 +74,9 @@ def model(w,skin=None):
   tube([0,-.034,-.109],.03,.014,iron,12,turn=rot(72))
   cable([[0,.004,-.03],[0,.067,-.029],[0,.088,-.008],[0,.089,cap]],.006,iron)
   cable([[0,.046,.048],[0,.048,.018],[0,.061,.009]],.005,nickel)
+ if skin=='Vault' and w in ('pistol','huntingRifle'):
+  from r14.profiles14 import design
+  return design(g,w,l,z,b,cable)
  if w=='spear':
   rod(-b,.686,.018,walnut,.0185)
   for i in [-1,1]:
@@ -157,44 +160,6 @@ def model(w,skin=None):
    cable([[-.02,-.053,-.107+j*.014],[-.021,-.026,-.112+j*.014]],.0027,oak)
   for side in (-1,1):pin(side*.031,-.041,-.105,.008,brass)
 
- if w=='pistol' and skin=='Vault':
-  # Bevelled blued slide, recessed ejection port, checkered fore-end,
-  # silver sights and a dark top plane. Bore and grip are registered.
-  # The original butt extended well behind a bare hand.
-  g.v=[A([x,y,z+.74*max(0,-z-.044)+.023*max(0,1-(z+.03)/.111)*min(1,max(0,(y-.026)*35))])
-       for x,y,z in g.v]
-  gun=(46,47,46,27);slide=(56,58,59,40);edge=(117,123,120,48)
-  panel([(-.054,.091),(-.042,.157),(-.023,.173),(.281,.172),(.30,.146),(.29,.093)],.064,slide,.009)
-  panel([(-.029,.055),(-.047,.115),(.277,.115),(.296,.077),(.26,.051),(.077,.044)],.067,gun,.009)
-  tube([0,.286,z],.027,.05,gun,14)
-  tube([0,l-.002,z],.019,.004,(12,14,14,5),14)
-  box([0,.118,.174],[.041,.293,.005],coal)
-  box([0,.277,.179],[.011,.017,.012],edge)
-  for s in (-1,1):
-   box([s*.019,-.033,.179],[.015,.019,.016],iron)
-   box([s*.031,.114,.158],[.004,.31,.004],edge)
-   box([s*.033,.161,.108],[.004,.246,.004],iron)
-   box([s*.034,.213,.071],[.004,.132,.028],coal)
-   for j in range(5):box([s*.032,-.031+.01*j,.136],[.005,.004,.038],dark,rot(-12))
-   pin(s*.034,.044,.085,.013,edge)
-   pin(s*.037,.044,.085,.008,gun)
-   pin(s*.034,.259,.129,.006,edge)
-   box([s*.029,.134,.169],[.006,.286,.007],edge)
-   box([s*.033,.03,.124],[.006,.008,.082],iron)
-   box([s*.034,.181,.086],[.006,.18,.006],iron)
-   pin(s*.036,.079,.066,.024,edge)
-   pin(s*.039,.079,.066,.019,gun)
-   box([s*.032,.243,.127],[.005,.003,.069],edge,rot(-11))
-   box([s*.034,.10,.116],[.002,.076,.004],dark)
-   box([s*.034,.158,.097],[.002,.018,.005],edge)
-   for j in range(4):box([s*.033,.214+j*.006,.144],[.004,.003,.017],iron,rot(-14))
-   box([s*.023,.008,.173],[.004,.082,.006],steel)
-  port(.035,.089,.136,.027,.012)
-  tube([0,.19,.047],.026,.18,gun)
-  for j in range(12):
-   tube([0,.122+.012*j,.035],.028,.012,(144+9*(j%2),97+4*(j%2),38,19))
-  for y in (.111,.266):tube([0,y,.045],.028,.012,iron)
-  return g.mesh()
  start=len(g.v)
  if w in ('pistol','pistol223','plasmaPistol'):
   if w=='pistol':

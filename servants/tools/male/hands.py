@@ -63,6 +63,7 @@ def geometry(skin,side,kind):
    face([0,i,i-1],.89);face([z,z+i-1,z+i],1.)
  r,c,bias=spec(skin,side,kind)
  kind=kind.rstrip('+-')
+ if skin=='Vault' and kind=='under':r=.0385
  closed=kind not in ('rest','open','spread','brace','wipe','loose') and kind not in inspection
  # A continuous thenar pad flares from the cuff into the knuckle row.
  if closed:
@@ -133,6 +134,8 @@ def geometry(skin,side,kind):
   path=s*np.stack([-side*A([0,.005,.013,.022,.032,.042,.05])*u,tip,A([.014,.028,.043,.053,.058,.058,.055])],1)
  elif closed:
   angle=np.deg2rad([-29,-48,-69,-92,-113,-128,-138])
+  if skin=='Vault' and kind=='under':
+   angle=np.deg2rad([-29,-47,-65,-81,-96,-107,-115])
   radius=r+.0185*s
   path=c+np.stack([side*radius*np.cos(angle),radius*np.sin(angle),s*A([.022,.033,.039,.036,.028,.021,.016])],1)
   path[0]=c+[side*(r+.021*s),-.016*s,.017*s]

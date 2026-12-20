@@ -46,7 +46,7 @@ def paint(p,source,smooth):
  u=a-seam
  for h,k,width in [(192,-.34,6),(223,.19,9),(499,.35,8),(535,-.34,7),(577,.39,9),(901,-.32,8),(956,.13,8)]:
   t=z-h-u*k+np.sin(.031*y)*7
-  folds+=(.61*B((t+12)/width)-B(t/width))*(.45+.49*E(-y/30))*B((u+13)/89)
+  folds+=(.35 if h in (901,956) else 1)*(.61*B((t+12)/width)-B(t/width))*(.45+.49*E(-y/30))*B((u+13)/89)
  seamMask=E((z-205)/24)*E((1078-z)/17)*E((y-13)/41)*E((242-a+.17*(800-z))/35)
  welt=(B(u/3.1)-B((u+4)/2)*.53)*seamMask
  folds+=.7*welt
