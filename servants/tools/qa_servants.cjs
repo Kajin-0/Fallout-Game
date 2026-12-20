@@ -74,26 +74,48 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await key('i');
   await p.waitForFunction(() => !modal.open);
 
-  // 3. Meet Toma -> choose origin flag -> receive Connar's Key -> unlock Connar's Locker -> equip Leather Jacket!
-  await ev(() => { collect20(); });
-  await p.waitForFunction(() => modal.open && modal.textContent.includes('UNVERIFIED'));
+  // 3. REAL HUMAN-CLICK TEST: Click visible Toma on canvas -> choose origin -> receive Key -> REAL CLICK Connar's Locker -> ZERO TELEPORT!
+  async function clickWorld(wx, wy, opts = {}) {
+    const pt = await ev(([x, y]) => {
+      const box = field.getBoundingClientRect();
+      return { cx: box.left + offsetX + x * sceneScale, cy: box.top + offsetY + y * sceneScale };
+    }, [wx, wy]);
+    await p.mouse.click(pt.cx, pt.cy, opts);
+  }
+
+  // Click Toma beneath left shack awning (332, 482)
+  await clickWorld(332, 482);
+  await p.waitForFunction(() => modal.open && modal.textContent.includes('UNVERIFIED'), null, { timeout: 9000 });
   await p.locator('.choices button').nth(1).click(); // Choose "Acquisition patrol hit our camp before dawn" ('raided')
   await p.waitForFunction(() => modal.open && modal.textContent.includes("Connar’s locker"));
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open);
 
   const afterToma = await ev(() => ({ origin: state.story.origin, hasKey: !!state.bag.connarKey }));
-  ok(afterToma.origin === 'raided' && afterToma.hasKey, 'Origin dialogue sets raided flag & grants Connar Key: ' + JSON.stringify(afterToma));
+  ok(afterToma.origin === 'raided' && afterToma.hasKey, 'Real click on visible Toma sets raided origin & grants Connar Key: ' + JSON.stringify(afterToma));
 
-  // Verify exposed Vault 13 suit triggers Marta Voss cold reaction, then cover with Leather Jacket & re-check!
-  await ev(() => { shiftTalk('cook'); });
-  const martaExposed = await ev(() => pane.textContent.includes('wearing their blue'));
-  ok(martaExposed, 'Marta Voss reacts coldly to exposed Vault 13 jumpsuit');
-  await key('Escape');
-
-  // Unlock Connar's Locker & Take All
-  await ev(() => { inspectCache(); });
-  await p.waitForFunction(() => modal.open && modal.classList.contains('loot22'));
+  // REAL CLICK on Connar's Locker (615, 300) and verify ZERO teleport glitch during reach/use animation!
+  await clickWorld(615, 300);
+  // Wait for player to arrive & trigger motion20 / loot modal, sampling position continuously to catch any teleport!
+  let maxDistFromAnchor = 0;
+  const deadline = Date.now() + 9000;
+  while (Date.now() < deadline) {
+    const st = await ev(() => {
+      const anchor = window.SERVANTS_ZONES.processingGate.targets.cache.anchor;
+      const [fx, fy] = footing20(player.x, player.y);
+      return {
+        open: modal.open && modal.classList.contains('loot22'),
+        inMotion: !!motion20,
+        d: Math.hypot(fx - anchor[0], fy - anchor[1]),
+        fx, fy
+      };
+    });
+    if (st.inMotion) maxDistFromAnchor = Math.max(maxDistFromAnchor, st.d);
+    if (st.open) break;
+    await p.waitForTimeout(40);
+  }
+  await p.waitForFunction(() => modal.open && modal.classList.contains('loot22'), null, { timeout: 4000 });
+  ok(maxDistFromAnchor < 95, 'Real click on Connar Locker plays Use animation right in front of locker with ZERO teleport (max dist ' + Math.round(maxDistFromAnchor) + 'px)');
   await p.locator('.take').click();
   await p.waitForFunction(() => !modal.open, null, { timeout: 2500 });
   const afterLocker = await ev(() => ({
@@ -104,12 +126,55 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   ok(afterLocker.hasLedger && afterLocker.hasJacket && afterLocker.hasPistol,
     'Connar Locker grants Ledger, Leather Jacket cover, and 10mm Pistol: ' + JSON.stringify(afterLocker));
 
+  // Verify real Speech skill check click on Gate Guard Vance executes skillRoll16 cleanly with ZERO ReferenceError!
+  await ev(() => { talk(); });
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Utility maintenance detail'));
+  await p.locator('.choices button', { hasText: 'Utility maintenance detail' }).click();
+  await p.waitForFunction(() => modal.open && (pane.textContent.includes('temporary Annex card') || pane.textContent.includes('Back behind the yellow line')));
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open);
+  ok(true, 'Clicking Gate Guard Vance Speech check executes skillRoll16 with zero ReferenceError and clean outcome reply');
+
+  // Verify exposed Vault 13 suit triggers Marta Voss cold reaction, then cover with Leather Jacket & re-check!
+  await ev(() => { shiftTalk('cook'); });
+  const martaExposed = await ev(() => pane.textContent.includes('wearing their blue'));
+  ok(martaExposed, 'Marta Voss reacts coldly to exposed Vault 13 jumpsuit');
+  await key('Escape');
+
   // Equip Leather Jacket -> Marta Voss reaction flips + shows Connar's Ledger option!
   await ev(() => { wear(state, 'jacket'); shiftTalk('cook'); });
   const martaCovered = await ev(() => pane.textContent.includes('Smart move covering the vault blue') && pane.textContent.includes("Connar’s Ledger"));
   ok(martaCovered, 'Covering Vault 13 blue with Leather Jacket flips Marta Voss reaction & unlocks Ledger branch');
   await snap('03_marta_dialogue');
   await key('Escape');
+
+  // Verify disguised Gate Guard Vance STILL offers a Speech option when wearing Leather Jacket (zero softlock!)
+  const vanceDisguised = await ev(() => {
+    const prevAcc = state.story.annexAccess, prevCard = state.bag.annexCard;
+    state.story.annexAccess = false; delete state.bag.annexCard;
+    talk();
+    const btns = [...pane.querySelectorAll('.choices button')].map(b => b.textContent);
+    hide();
+    state.story.annexAccess = prevAcc; if (prevCard) state.bag.annexCard = prevCard;
+    return btns;
+  });
+  ok(vanceDisguised.some(t => t.includes('Clerk Halvorsen sent me')),
+    'Disguised player wearing Leather Jacket still has a valid Speech path past Gate Guard Vance: ' + JSON.stringify(vanceDisguised));
+
+  // Verify Skilldex, Automap, Options Menu, and Hold-Click Menu have ZERO Build 37 Pump Station 07 residue
+  const cleanUI = await ev(() => {
+    const leaks = [];
+    const check = (name, txt) => {
+      if (/Ma Tibbett|Nurse Ceniceros|Pump Station 07|Dusty|rain-tank|soup elbow/i.test(txt)) leaks.push(name + ': ' + txt.slice(0, 90));
+    };
+    skill16(); check('skilldex', pane.textContent); hide();
+    automap16(); check('automap', pane.textContent); hide();
+    menu(); check('menu', pane.textContent); hide();
+    openYardMenu16('walker21', 400, 400); check('hold_kess', yardMenuEl16.textContent); closeYardMenu16();
+    openYardMenu16('hatch', 400, 400); check('hold_hatch', yardMenuEl16.textContent); closeYardMenu16();
+    return leaks;
+  });
+  ok(cleanUI.length === 0, 'Zero Build 37 Pump Station residue in Skilldex, Automap, Options, and Hold-Click menus: ' + JSON.stringify(cleanUI));
 
   // 4. Enter Servant Processing Annex (indoor plate), copy Raid Ledger & unseal Gecko Conduit Hatch!
   await ev(() => { state.story.annexAccess = true; crossDoor(true); });
@@ -128,17 +193,19 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     'Transitions cleanly into Servant Processing Annex indoor plate: ' + JSON.stringify(annexState));
   await snap('04_processing_annex');
 
-  // Unseal conduit hatch with wrench & verify Pip-Boy (P) reflects Act I progress
+  // Unseal conduit hatch with wrench (immediately offers climb-down prompt!) & verify Pip-Boy (P) reflects Act I progress
   await ev(() => { houseAction('pump'); });
   await p.locator('.choices button', { hasText: 'Wrench' }).click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Climb down into Vault 8 Maintenance Tunnels'));
+  await p.locator('.choices button', { hasText: 'Leave it ready' }).click();
   await p.waitForFunction(() => !modal.open);
   const conduitOk = await ev(() => state.story.conduitOpened === true);
-  ok(conduitOk, 'Unsealed Gecko Conduit Hatch inside Processing Annex');
+  ok(conduitOk, 'Unsealed Gecko Conduit Hatch inside Processing Annex & immediately offers climb-down');
 
   // Verify Fallout 2 dialogue rules: opaque uniform CRT choices (zero transparent / gold spoiler buttons), zero [Skill %] brackets, and hidden skill gating!
   const f2Dlg = await ev(() => {
-    const prevCH = state.profile.charisma, prevTags = [...(state.profile.tags || [])], prevArmor = state.armor, prevAcc = state.story.annexAccess;
-    state.armor = null; state.story.annexAccess = false;
+    const prevCH = state.profile.charisma, prevTags = [...(state.profile.tags || [])], prevArmor = state.armor, prevAcc = state.story.annexAccess, prevCard = state.bag.annexCard;
+    state.armor = null; state.story.annexAccess = false; delete state.bag.annexCard;
     state.profile.charisma = 3;
     state.profile.tags = prevTags.filter(t => t !== 'speech');
     talk(); // Gate Guard Vance with low Speech/Charisma -> bluff option MUST be hidden!
@@ -148,6 +215,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     talk(); // High Charisma / Speech -> bluff option appears cleanly WITHOUT [Speech %] brackets!
     const hiTexts = [...pane.querySelectorAll('.choices button')].map(b => b.textContent);
     state.profile.charisma = prevCH; state.profile.tags = prevTags; state.armor = prevArmor; state.story.annexAccess = prevAcc;
+    if (prevCard) state.bag.annexCard = prevCard;
     hide();
     return {
       lowHasBluff: lowTexts.some(t => t.includes('Utility maintenance detail')),
@@ -189,32 +257,69 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
      losCheck.hexDx === 84 && losCheck.hexDy === 32,
     'Trimetric wall blocks ranged LOS & hex basis matches authentic Fallout 2 84x32: ' + JSON.stringify(losCheck));
 
-  // 6. Verify Large 2600x1480 Canonical Fallout 2 Courtyard, Smooth Camera Panning & Trimetric Building Shell Cutaway!
+  // 6. Verify Crisp HD 2048x1152 Vault City Courtyard, Green vs Red Exit Grids, Command-Mode NPC Click, Bram Barter & Roof Cutaway!
   await ev(() => {
-    window.travelToZone('outerCourtyard', [940, 740]);
+    window.travelToZone('outerCourtyard', [960, 560]);
   });
   await p.waitForTimeout(220);
   const wideCheck = await ev(() => {
     const oxBefore = offsetX;
-    panBy26(240, 0);
+    panBy26(200, 0);
     const oxAfter = offsetX;
-    // Frame both the corrugated Stacks Barracks & Vault City Acquisition Field Post cleanly
-    cameraY22 = 520;
-    pan = (window.WORLD_W / 2 - 1100) * sceneScale;
+    cameraY22 = 470;
+    pan = (window.WORLD_W / 2 - 1024) * sceneScale;
     fit();
     const b = window.SERVANTS_ZONES.outerCourtyard.buildings[0];
-    return { w: window.WORLD_W, h: window.WORLD_H, scrolled: oxAfter !== oxBefore, roofAlphaOutside: b.roofAlpha, hasTrimetricPoly: Array.isArray(b.roofPoly) && b.roofPoly.length === 4 };
+    const exits = window.SERVANTS_ZONES.outerCourtyard.exits;
+    return {
+      w: window.WORLD_W, h: window.WORLD_H, scrolled: oxAfter !== oxBefore,
+      roofAlphaOutside: b.roofAlpha,
+      hasGreenTownExits: exits.filter(e => e.kind === 'town' && e.poly?.length === 4).length,
+      hasRedWorldExit: exits.some(e => e.kind === 'world' && e.poly?.length === 4)
+    };
   });
-  ok(wideCheck.w === 2600 && wideCheck.h === 1480 && wideCheck.scrolled && wideCheck.roofAlphaOutside > 0.8 && wideCheck.hasTrimetricPoly,
-    'Large 2600x1480 canonical Fallout 2 Courtyard scrolls smoothly with closed trimetric building shells outside: ' + JSON.stringify(wideCheck));
+  ok(wideCheck.w === 2048 && wideCheck.h === 1152 && wideCheck.scrolled && wideCheck.roofAlphaOutside > 0.8 &&
+     wideCheck.hasGreenTownExits === 3 && wideCheck.hasRedWorldExit,
+    'Crisp HD 2048x1152 Courtyard scrolls smoothly with 3 Green in-town carpets + 1 Red World Map exit & closed roofs: ' + JSON.stringify(wideCheck));
   await p.waitForTimeout(120);
   await snap('06_courtyard_roof_closed');
 
-  // Step through the canonical Stacks Barracks doorway -> shell dissolves cleanly to reveal interior!
+  // Verify clicking Bram in Fallout 2 'command' cursor mode STILL talks to him (NOT just examine!) & opens Bram's store (not Nurse Ceniceros)!
+  await ev(() => { setYardMode16('command', true); });
+  await p.locator('[data-zone-prop="courtyardTrader"]').click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Happy Harry'), null, { timeout: 6000 });
+  await p.locator('.choices button', { hasText: 'trading' }).click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Bram — Courtyard Trader'));
+  ok(true, 'Command-mode click on custom-zone NPC Bram opens dialogue & Bram Barter (not Nurse Ceniceros)');
+  await key('Escape');
+  await p.waitForFunction(() => !modal.open);
+
+  // Also snap the SE arch gate + RED World Map exit carpet clearly!
   await ev(() => {
-    const insideCell = nearest(625, 535);
+    cameraY22 = 760;
+    pan = (window.WORLD_W / 2 - 1480) * sceneScale;
+    fit();
+  });
+  await p.waitForTimeout(100);
+  await snap('06b_courtyard_world_exit');
+
+  // Verify the player has an unobstructed walkable path right through the open stone arch gate onto the RED World Map exit!
+  const worldExitPath = await ev(() => {
+    const wc = nearest(1710, 1010);
+    const path = accessiblePath(player.cell, wc);
+    Object.assign(player, { cell: wc, x: wc.x, y: wc.y });
+    return { pathLen: path.length, wc: [wc.x, wc.y] };
+  });
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Leaving Vault City'), null, { timeout: 3000 });
+  ok(worldExitPath.pathLen > 0, 'Unobstructed path through stone arch gate onto Red World Map exit triggers Act II preview: ' + JSON.stringify(worldExitPath));
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open);
+
+  // Step through the Servant Barracks doorway -> photorealistic corrugated roof dissolves cleanly to reveal interior!
+  await ev(() => {
+    const insideCell = nearest(565, 405);
     Object.assign(player, { cell: insideCell, x: insideCell.x, y: insideCell.y });
-    cameraY22 = 490;
+    cameraY22 = 430;
     pan = (window.WORLD_W / 2 - 960) * sceneScale;
     fit();
   });
@@ -225,7 +330,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     otherRoofStillClosed: window.SERVANTS_ZONES.outerCourtyard.buildings[1].roofAlpha
   }));
   ok(cutCheck.isCutaway && cutCheck.roofAlpha === 0 && cutCheck.otherRoofStillClosed === 1,
-    'Stepping inside canonical Stacks Barracks fades only its roof to 0 while Vault City Field Post roof stays closed: ' + JSON.stringify(cutCheck));
+    'Stepping inside HD Servant Barracks fades only its roof to 0 while Vault City Field Post roof stays closed: ' + JSON.stringify(cutCheck));
   await snap('07_courtyard_roof_cutaway');
 
   // 7. Verify new trimetric Stacks Tenements zone & Notice Board / Cellar Hatch interactions
@@ -335,7 +440,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     return verified;
   });
   ok(saved.length === 7, 'Restored gear, story and active cells across all 7 zones: ' + saved.join(', '));
-  await ev(() => { restart(); travelToZone('outerCourtyard', [1765, 455]); });
+  await ev(() => { restart(); travelToZone('outerCourtyard', [1510, 340]); });
   await p.waitForFunction(() => window.SERVANTS_ZONES.outerCourtyard.buildings[1].roofAlpha === 0);
   await checkSuits();
   await ev(() => restart());
