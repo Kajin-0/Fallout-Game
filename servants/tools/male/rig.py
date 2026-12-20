@@ -46,6 +46,7 @@ class Rig:
    self.w[leg,4:12]=0
    self.w/=self.w.sum(1,keepdims=True)
   self.v,self.w,self.faces,self.uv=hands.prepare(name,self.v,self.w,self.faces,self.uv,s['bind'],self.zero)
+  if self.dq:self.shared=np.triu(self.w.T@self.w>0,1)
   self.rest()
   self.palm={j:A([0.,0.,-.078])*hands.size(name) for j in [5,9]}
  def rest(self):
@@ -128,7 +129,20 @@ class Rig:
   # keep adjacent quaternion signs coherent for twists exceeding 180 degrees
   for j,par in enumerate([0,0,1,2,1,4,5,6,1,8,9,10,0,12,13,14,0,16,17,18]):
    if q[j]@q[par]<0:q[j]*=-1
-  z=self.w@np.c_[q,.5*hmul(np.c_[t[:,:3,3],np.zeros(20)],q)].astype('f')
+  dual=np.c_[q,.5*hmul(np.c_[t[:,:3,3],np.zeros(20)],q)].astype('f')
+  z=self.w@dual
+  # For a few shoulder vertices a non-adjacent pair can span opposite
+  # hemispheres. Blender picks the sign against the running local blend
+  # in vertex group order. A parent-only pass can fold the sleeve here.
+  conflicts=np.argwhere(self.shared & (q@q.T<0))
+  if len(conflicts):
+   active=np.logical_or.reduce([(self.w[:,a]>0)&(self.w[:,b]>0) for a,b in conflicts])
+   weights=self.w[active]
+   local=np.zeros((len(weights),8),'f')
+   for j in np.flatnonzero(weights.any(0)):
+    sign=np.where(local[:,:4]@dual[j,:4]<0,-1.,1.)
+    local+=(weights[:,j]*sign)[:,None]*dual[j]
+   z[active]=local
   z/=np.maximum(np.linalg.norm(z[:,:4],axis=1)[:,None],.0001)
   r=z[:,:3];s=z[:,3:4];u=z[:,4:7];v=z[:,7:]
   return self.v+2*(np.cross(r,np.cross(r,self.v)+s*self.v+u)+u*s-r*v)

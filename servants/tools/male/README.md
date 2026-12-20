@@ -44,10 +44,15 @@ skins="Vault Jacket Leather Metal Combat Peasant T51b"
 "$PY" tools/male/compare2.py
 "$PY" tools/male/diagnostics.py
 "$PY" tools/male/anatomy.py
+"$PY" tools/male/transitions.py
+"$PY" tools/male/surface_check.py
+"$BL" -b -t 4 --factory-startup --disable-autoexec --python-exit-code 1 -P tools/male/surface_check.py
 "$PY" tools/male/contacts.py $skins
 "$PY" tools/male/legacy_check.py $skins
 "$PY" tools/male/tally.py
 ```
+
+The surface comparison takes all body and visible equipment vertices on 27 selected poses per rig. Run it first with the bake interpreter to make the reference arrays and then with Blender to check the packed files. The dual quaternion skin uses a running weighted rotation for vertices where twists put two influencing bones in opposite quaternion hemispheres.
 
 The joint diagnostics use the registered wrist's distal axis and adjacent forearm vector. The palm faces inward on each side in the neutral pose. The finger mesh uses local +Y toward the knuckles, +Z toward the index finger and thumb, and opposite palm normals along X. The knee check compares the anterior thigh axis with the measured bend. Throw and fall rolls turn about the solved segment, leaving contacts and lengths unchanged.
 
