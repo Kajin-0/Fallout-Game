@@ -148,6 +148,11 @@ window.SERVANTS_START_LOADOUT = {
     tunnelCacheLooted: false,
     manifoldStatus: null,
     noticeRead: false,
+    downtownCleared: false,
+    joraFreed: false,
+    metRook: false,
+    metMarsh: false,
+    act1Outcome: null,
     heat: 1, // Starts at 1 because exposed Vault 13 blue draws attention in Vault City
     solidarity: { stacks: 0, ledger: 0, gate: 0, bell: 0 },
     cellChosen: null,
@@ -208,5 +213,14 @@ Object.assign(window.SERVANTS_ITEMS, {
     equippable: false,
     description: 'Folded canvas blueprint sketched in white tunnel chalk. Traces the Vault 8 service risers from the Stacks cellar to the Gecko power conduit and North Wall culvert.',
     iconSvg: '<svg viewBox="0 0 64 64"><rect x="10" y="12" width="44" height="40" rx="2" fill="#4e5952" stroke="#18201b" stroke-width="2.5"/><path d="M16 26h28M30 26v18M44 26l4 6" stroke="#d9e8cf" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="44" cy="26" r="3" fill="#e6c44c"/><circle cx="30" cy="44" r="3" fill="#e6c44c"/></svg>'
+  },
+  downtownPass: {
+    name: 'Vault City Inner Day Pass',
+    kind: 'Papers',
+    weight: 0,
+    value: 80,
+    equippable: false,
+    description: 'Stiff ivory Vault City pass stamped with a blue Day-Pass seal. Authorizes escorted entry past the Inner Gate into Downtown and the Central Council Plaza.',
+    iconSvg: '<svg viewBox="0 0 64 64"><rect x="11" y="10" width="42" height="44" rx="3" fill="#e6dfd0" stroke="#302a22" stroke-width="2.5"/><rect x="11" y="10" width="42" height="11" rx="2" fill="#2c5a8a"/><text x="32" y="19" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#f4e7a1">VC DAY PASS</text><path d="M18 30h28M18 37h20" stroke="#454038" stroke-width="2.2"/><circle cx="43" cy="43" r="6" fill="none" stroke="#2c5a8a" stroke-width="2.2"/></svg>'
   }
 });

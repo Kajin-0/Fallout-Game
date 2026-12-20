@@ -34,7 +34,7 @@ window.SERVANTS_ZONES = {
         x: 820, y: 865, radius: 56,
         hexes: [[778, 865], [820, 849], [862, 865]],
         to: 'outerCourtyard',
-        spawn: [1240, 1185]
+        spawn: [1520, 910]
       },
       {
         id: 'toStacks',
@@ -138,61 +138,62 @@ window.SERVANTS_ZONES = {
     }
   },
 
-  // Large 2600x1480 trimetric scrolling Fallout 2 zone with two true trimetric roof-cutaway walk-in buildings!
+  // Large 2600x1480 canonical Fallout 2 Vault City Outer Courtyard (+48,-12 SW->NE / +32,+24 NW->SE trimetric!)
   outerCourtyard: {
     id: 'outerCourtyard',
     title: 'Vault City — Outer Courtyard (2274)',
     plate: 'art/vc_outer_courtyard.webp',
     width: 2600,
     height: 1480,
-    gridYStart: 190,
-    start: [1240, 1160],
+    gridYStart: 50,
+    start: [1480, 840],
     walkPoly: [
-      [140, 290], [625, 162], [1220, 305], [2480, 575],
-      [2480, 1390], [130, 1390]
+      [80, 45], [2480, 45], [2480, 760], [1900, 955],
+      [1895, 1150], [1695, 1175], [1685, 1020], [105, 1370], [60, 420]
     ],
-    // Keep walkable hexes off the caravan trade stall crates & interior furniture rows
+    // Keep walkable hexes off the caravan trade stall, interior cots, and Field Post counter/rack
     blockedPolys: [
-      [[0, 530], [450, 530], [450, 910], [0, 910]],          // Far-left caravan trade stall & crates
-      [[560, 170], [1205, 315], [1085, 415], [475, 260]],    // Barracks north bunks & footlockers
-      [[1545, 405], [2160, 550], [2025, 655], [1425, 515]]   // Field Post clerk desk, cabinets & rifle rack
+      [[500, 775], [1135, 705], [1165, 1045], [500, 1065]],  // Caravan trade stall, crates & hitching rail
+      [[80, 395], [535, 290], [685, 405], [220, 510]],       // Barracks north metal cots & barrels
+      [[1415, 295], [1880, 195], [2020, 325], [1565, 425]]   // Field Post steel counter, CRT, cabinets & rifle rack
     ],
-    // Solid walls aligned strictly to trimetric +14 / -37 deg building outlines (south doorways left open!)
+    // Solid walls aligned strictly to canonical Fallout 2 (+48,-12 / +32,+24) building outlines & perimeter fence
     walls: [
-      // Servant Barracks walls (open doorway gap at [555,468]..[665,496])
-      { x1: 625, y1: 165, x2: 1205, y2: 312, name: 'Servant Barracks North Wall' },
-      { x1: 625, y1: 165, x2: 312, y2: 405, name: 'Servant Barracks West Wall' },
-      { x1: 1205, y1: 312, x2: 878, y2: 558, name: 'Servant Barracks East Wall' },
-      { x1: 312, y1: 405, x2: 555, y2: 468, name: 'Servant Barracks South Wall' },
-      { x1: 665, y1: 496, x2: 878, y2: 558, name: 'Servant Barracks South Wall' },
-      // Acquisition Field Post walls (open doorway gap at [1470,702]..[1610,738])
-      { x1: 1585, y1: 405, x2: 2160, y2: 548, name: 'Field Post North Wall' },
-      { x1: 1585, y1: 405, x2: 1262, y2: 652, name: 'Field Post West Wall' },
-      { x1: 2160, y1: 548, x2: 1840, y2: 798, name: 'Field Post East Wall' },
-      { x1: 1262, y1: 652, x2: 1470, y2: 702, name: 'Field Post South Wall' },
-      { x1: 1610, y1: 738, x2: 1840, y2: 798, name: 'Field Post South Wall' }
+      // Servant Barracks walls (open doorway gap along SW->SE at [700,614]..[808,586])
+      { x1: 52, y1: 420, x2: 535, y2: 305, name: 'Servant Barracks North Wall' },
+      { x1: 535, y1: 305, x2: 872, y2: 570, name: 'Servant Barracks East Wall' },
+      { x1: 52, y1: 420, x2: 380, y2: 695, name: 'Servant Barracks West Wall' },
+      { x1: 380, y1: 695, x2: 698, y2: 615, name: 'Servant Barracks South Wall' },
+      { x1: 810, y1: 585, x2: 872, y2: 570, name: 'Servant Barracks South Wall' },
+      // Vault City Acquisition Field Post / Customs walls (open doorway gap along SW->SE at [1705,547]..[1825,517])
+      { x1: 1305, y1: 345, x2: 1875, y2: 200, name: 'Field Post North Wall' },
+      { x1: 1875, y1: 200, x2: 2170, y2: 425, name: 'Field Post East Wall' },
+      { x1: 1305, y1: 345, x2: 1585, y2: 578, name: 'Field Post West Wall' },
+      { x1: 1585, y1: 578, x2: 1702, y2: 548, name: 'Field Post South Wall' },
+      { x1: 1828, y1: 516, x2: 2170, y2: 425, name: 'Field Post South Wall' },
+      // South perimeter turret fence (stone arched gate open at [1690,1025]..[1895,970])
+      { x1: 20, y1: 1390, x2: 1685, y2: 1025, name: 'Courtyard Security Fence' },
+      { x1: 1900, y1: 968, x2: 2580, y2: 775, name: 'Courtyard Security Fence' }
     ],
-    // Authentic Fallout 2 trimetric polygon roof cutaways (walk inside doorway -> roof fades smoothly to 0!)
+    // Authentic Fallout 2 trimetric enclosed building shells (dissolve smoothly when walking through doorway!)
     buildings: [
       {
         id: 'barracks',
         name: 'Servant Barracks',
         style: 'stacks',
         roofLabel: 'STACKS BARRACKS',
-        doorSpan: [0.43, 0.59],
-        roofPoly: [[625, 43], [1205, 190], [878, 436], [312, 283]],
-        southEdge: [[312, 405], [878, 558]],
-        interiorPoly: [[625, 165], [1205, 312], [878, 558], [312, 405]]
+        doorSpan: [0.66, 0.85],
+        roofPoly: [[52, 310], [535, 195], [872, 460], [380, 585]],
+        interiorPoly: [[52, 420], [535, 305], [872, 570], [380, 695]]
       },
       {
         id: 'fieldPost',
         name: 'Acquisition Field Post',
         style: 'vault',
         roofLabel: 'VC ACQUISITION POST',
-        doorSpan: [0.37, 0.55],
-        roofPoly: [[1585, 283], [2160, 426], [1840, 676], [1262, 530]],
-        southEdge: [[1262, 652], [1840, 798]],
-        interiorPoly: [[1585, 405], [2160, 548], [1840, 798], [1262, 652]]
+        doorSpan: [0.21, 0.40],
+        roofPoly: [[1305, 237], [1875, 92], [2170, 317], [1585, 470]],
+        interiorPoly: [[1305, 345], [1875, 200], [2170, 425], [1585, 578]]
       }
     ],
     zoneActors: [
@@ -200,30 +201,39 @@ window.SERVANTS_ZONES = {
         id: 'courtyardTrader', appearance: 'D',
         name: 'Bram (Courtyard Trader)',
         skin: 'Peasant',
-        x: 475, y: 815, dir: 2, scale: 0.90,
+        x: 1185, y: 945, dir: 2, scale: 0.90,
         label: 'Talk to Bram at the trade stall',
         examine: 'A weathered caravan outfitter tending a dusty canvas stall reminiscent of old Happy Harry’s yard. He is uninjured.',
-        anchor: [555, 845]
+        anchor: [1255, 975]
       },
       {
         id: 'barracksServant',
         name: 'Nadia (Barracks Servant)',
         skin: 'Skirt',
         buildingId: 'barracks',
-        x: 745, y: 425, dir: 3, scale: 0.88,
+        x: 525, y: 535, dir: 2, scale: 0.88,
         label: 'Talk to Nadia inside the Barracks',
         examine: 'A tired Stacks laundress sitting beside the metal cots, mending a torn work tunic. She is uninjured.',
-        anchor: [665, 445]
+        anchor: [615, 555]
       },
       {
         id: 'fieldClerk',
         name: 'Clerk Taggart',
-        skin: 'Vault',
+        skin: 'Resident',
         buildingId: 'fieldPost',
-        x: 1665, y: 615, dir: 3, scale: 0.91,
+        x: 1855, y: 415, dir: 3, scale: 0.91,
         label: 'Talk to Clerk Taggart inside the Field Post',
-        examine: 'A junior Acquisition Office clerk tallying NCR caravan levies behind the Field Post counter. He is uninjured.',
-        anchor: [1585, 655]
+        examine: 'A crisp Vault City bureaucrat tallying NCR caravan levies behind the Field Post counter. He is uninjured.',
+        anchor: [1780, 465]
+      },
+      {
+        id: 'innerGateGuard',
+        name: 'Sergeant Stark (Inner Gate)',
+        skin: 'Combat',
+        x: 515, y: 175, dir: 2, scale: 0.93,
+        label: 'Talk to Sergeant Stark at the Inner City checkpoint',
+        examine: 'Vault City Inner Gate Sergeant in polished Combat Armor. He inspects Day Passes and collar plates before allowing anyone into Downtown. He is uninjured.',
+        anchor: [595, 225]
       }
     ],
     zoneProps: {
@@ -232,26 +242,35 @@ window.SERVANTS_ZONES = {
         name: 'Official Stamp Press & Bond Desk',
         label: 'Inspect Acquisition Stamp Press',
         examine: 'A heavy brass Vault City notary press sitting beside blank travel passes and an active green CRT terminal.',
-        x: 1515, y: 555,
-        anchor: [1525, 645]
+        x: 1735, y: 345,
+        anchor: [1685, 455]
       }
     },
     exits: [
       {
         id: 'toProcessingGate',
         label: 'STACKS GATE',
-        x: 1240, y: 1315, radius: 64,
-        hexes: [[1198, 1315], [1240, 1299], [1282, 1315]],
+        x: 1795, y: 1095, radius: 64,
+        hexes: [[1753, 1095], [1795, 1079], [1837, 1095]],
         to: 'processingGate',
         spawn: [820, 780]
       },
       {
         id: 'toStacksFromYard',
         label: 'THE STACKS',
-        x: 240, y: 1185, radius: 64,
-        hexes: [[198, 1185], [240, 1169], [282, 1185]],
+        x: 245, y: 1085, radius: 64,
+        hexes: [[203, 1085], [245, 1069], [287, 1085]],
         to: 'stacksTenements',
         spawn: [1285, 795]
+      },
+      {
+        id: 'toDowntown',
+        label: 'INNER CITY',
+        requireAccess: 'downtown',
+        x: 345, y: 95, radius: 64,
+        hexes: [[303, 95], [345, 79], [387, 95]],
+        to: 'vcDowntown',
+        spawn: [320, 1295]
       }
     ]
   },
@@ -336,7 +355,7 @@ window.SERVANTS_ZONES = {
         x: 1295, y: 868, radius: 56,
         hexes: [[1253, 868], [1295, 852], [1337, 868]],
         to: 'outerCourtyard',
-        spawn: [345, 1145]
+        spawn: [345, 1085]
       }
     ]
   },
@@ -399,5 +418,188 @@ window.SERVANTS_ZONES = {
       }
     },
     exits: []
+  },
+
+  // Canonical Vault City Inner Downtown, L-Shaped Corrections Center & Vault 8 Mountain Entry (2600x1480 scrolling!)
+  vcDowntown: {
+    id: 'vcDowntown',
+    title: 'Vault City — Inner Downtown, Corrections Center & Vault 8 Entry',
+    plate: 'art/vc_downtown.webp',
+    width: 2600,
+    height: 1480,
+    gridYStart: 50,
+    start: [420, 1190],
+    walkPoly: [
+      [60, 45], [1380, 45], [2340, 800], [2520, 960],
+      [2520, 1410], [60, 1410]
+    ],
+    blockedPolys: [
+      [[0, 220], [365, 195], [605, 525], [105, 695]],          // West manicured park lawn
+      [[185, 650], [685, 535], [955, 765], [445, 985]],        // West-South rounded civic building
+      [[755, 1165], [1395, 1005], [1705, 1265], [1035, 1455]], // Bottom center hedged park lawn
+      [[1500, 810], [2035, 680], [2255, 915], [1705, 1095]],   // South-East rounded civic building
+      [[575, 290], [925, 200], [1135, 365], [885, 445]],       // Corrections west holding cells behind yellow fields
+      [[1285, 315], [1405, 295], [1660, 480], [1495, 520]]     // Corrections east steel bunks
+    ],
+    walls: [
+      // L-shaped Corrections Center solid walls (south doorway open at [1162,612]..[1255,588])
+      { x1: 570, y1: 295, x2: 925, y2: 200, name: 'Corrections North Wall' },
+      { x1: 925, y1: 200, x2: 1145, y2: 360, name: 'Corrections Inner Notch Wall' },
+      { x1: 1145, y1: 360, x2: 1405, y2: 295, name: 'Corrections Wing Wall' },
+      { x1: 1405, y1: 295, x2: 1665, y2: 485, name: 'Corrections East Wall' },
+      { x1: 570, y1: 295, x2: 1030, y2: 645, name: 'Corrections West Wall' },
+      { x1: 1030, y1: 645, x2: 1160, y2: 612, name: 'Corrections South Wall' },
+      { x1: 1258, y1: 587, x2: 1665, y2: 485, name: 'Corrections South Wall' }
+    ],
+    buildings: [
+      {
+        id: 'corrections',
+        name: 'Vault City Corrections Center',
+        style: 'vault',
+        roofLabel: 'CORRECTIONS CENTER',
+        doorSpan: [0.21, 0.35],
+        roofPoly: [[570, 191], [925, 96], [1145, 256], [1405, 191], [1665, 381], [1030, 541]],
+        interiorPoly: [[570, 295], [925, 200], [1145, 360], [1405, 295], [1665, 485], [1030, 645]]
+      }
+    ],
+    zoneActors: [
+      {
+        id: 'deputyRook',
+        name: 'Deputy Commissioner Elias Rook (NCR)',
+        skin: 'Leather',
+        x: 1195, y: 815, dir: 3, scale: 0.92,
+        label: 'Talk to Deputy Commissioner Elias Rook (NCR)',
+        examine: 'An NCR annexation commissioner in travel-worn gear clutching a thick brass clipboard of census tallies. He is uninjured.',
+        anchor: [1105, 845]
+      },
+      {
+        id: 'correctionsGuard',
+        name: 'Corrections Officer Barkus',
+        skin: 'Combat',
+        buildingId: 'corrections',
+        x: 1125, y: 495, dir: 2, scale: 0.92,
+        label: 'Talk to Corrections Officer Barkus',
+        examine: 'Vault City detention officer standing beside the booking desk and glowing yellow cell force-fields. He is uninjured.',
+        anchor: [1185, 535]
+      },
+      {
+        id: 'prisonerJora',
+        name: 'Jora (Detained Modoc Servant)',
+        skin: 'Skirt',
+        buildingId: 'corrections',
+        x: 1365, y: 455, dir: 3, scale: 0.87,
+        label: 'Talk to Jora inside the detention wing',
+        examine: 'A bruised Modoc farmhand held behind a humming yellow Vault City energy barrier — the missing woman from the Stacks Notice Board. She is uninjured.',
+        anchor: [1290, 505]
+      },
+      {
+        id: 'vault8Guard',
+        name: 'Vault 8 Gate Guard',
+        skin: 'Combat',
+        x: 1945, y: 595, dir: 3, scale: 0.93,
+        label: 'Talk to the Vault 8 Gate Guard',
+        examine: 'Elite Vault City Citizen Guard stationed before the Art-Deco mountainside doors of Vault 8. He is uninjured.',
+        anchor: [1855, 625]
+      }
+    ],
+    zoneProps: {
+      forceFieldEmitter: {
+        buildingId: 'corrections',
+        name: 'Yellow Force-Field Relay Console',
+        label: 'Access Force-Field Control Console',
+        examine: 'Wall-mounted Vault City detention console powering the translucent yellow energy barriers sealing the holding cells.',
+        x: 1085, y: 435,
+        anchor: [1155, 495]
+      },
+      vault8Gate: {
+        name: 'Vault 8 Mountain Entrance',
+        label: 'Inspect Vault 8 Mountain Entrance',
+        examine: 'The massive circular pre-war Vault 8 blast portal cut directly into the cliffside — birthplace of Vault City.',
+        x: 2145, y: 465,
+        anchor: [1935, 655]
+      }
+    },
+    exits: [
+      {
+        id: 'toCourtyardFromDowntown',
+        label: 'COURTYARD',
+        x: 285, y: 1335, radius: 64,
+        hexes: [[243, 1335], [285, 1319], [327, 1335]],
+        to: 'outerCourtyard',
+        spawn: [455, 175]
+      },
+      {
+        id: 'toCouncilPlaza',
+        label: 'CENTRAL COUNCIL',
+        x: 365, y: 105, radius: 64,
+        hexes: [[323, 105], [365, 89], [407, 105]],
+        to: 'vcCouncil',
+        spawn: [765, 795]
+      }
+    ]
+  },
+
+  // Canonical Vault City Central Council Plaza & Act I Second Auction Hall (1672x941!)
+  vcCouncil: {
+    id: 'vcCouncil',
+    title: 'Vault City — Central Council Plaza & Auction Hall (2274)',
+    plate: 'art/vc_council_plaza.webp',
+    width: 1672,
+    height: 941,
+    gridYStart: 250,
+    start: [760, 760],
+    walkPoly: [
+      [85, 290], [450, 445], [960, 325], [1585, 215],
+      [1590, 895], [85, 895]
+    ],
+    blockedPolys: [
+      [[0, 295], [160, 285], [630, 745], [315, 845], [0, 560]],    // West manicured Council park lawn
+      [[905, 465], [1235, 385], [1405, 530], [1075, 665]],         // Lower-right rounded Council Annex building
+      [[1350, 530], [1670, 430], [1670, 760], [1470, 760]]         // Far-right manicured lawn
+    ],
+    walls: [
+      { x1: 425, y1: 445, x2: 955, y2: 325, name: 'Central Council Facade' },
+      { x1: 905, y1: 525, x2: 1085, y2: 655, name: 'Council Annex West Wall' },
+      { x1: 1085, y1: 655, x2: 1405, y2: 565, name: 'Council Annex South Wall' }
+    ],
+    zoneActors: [
+      {
+        id: 'councilorMarsh',
+        name: 'Councilor Adeline Marsh (Reformist)',
+        skin: 'Resident',
+        x: 565, y: 455, dir: 2, scale: 0.90,
+        label: 'Talk to Councilor Adeline Marsh',
+        examine: 'A composed Vault City Councilwoman in a pressed Citizen jumpsuit, holding a copy of your UNVERIFIED bond estate file. She is uninjured.',
+        anchor: [545, 520]
+      },
+      {
+        id: 'councilGuard',
+        name: 'Council Honor Guard',
+        skin: 'Combat',
+        x: 755, y: 415, dir: 3, scale: 0.93,
+        label: 'Talk to the Council Honor Guard',
+        examine: 'Immaculately armored Vault City guard watching the ribbed silver doors of the Central Council hall. He is uninjured.',
+        anchor: [740, 485]
+      }
+    ],
+    zoneProps: {
+      auctionPodium: {
+        name: 'Central Council Entrance — Second Auction Registry',
+        label: 'Enter Central Council for the Second Auction (Act I Climax)',
+        examine: 'The ribbed silver airlock beneath the CENTRAL COUNCIL girder sign. Inside, Lot #09 — your Vault 13 bond — is slated for re-auction.',
+        x: 642, y: 365,
+        anchor: [650, 465]
+      }
+    },
+    exits: [
+      {
+        id: 'toDowntownFromCouncil',
+        label: 'DOWNTOWN',
+        x: 815, y: 865, radius: 58,
+        hexes: [[773, 865], [815, 849], [857, 865]],
+        to: 'vcDowntown',
+        spawn: [445, 195]
+      }
+    ]
   }
 };
