@@ -746,6 +746,52 @@ window.initServantsModule = function initServantsModule() {
             ['Leave the desk alone.', hide]
           ]);
       }
+      if (id === 'innerGateGuard') {
+        const cleared = !!(s.downtownCleared || state.bag.downtownPass);
+        return show('Outer Courtyard   /   Inner City Checkpoint', 'Sergeant Stark',
+          cleared
+            ? 'Sergeant Stark scans your Day Pass and steps aside along the glowing bollards. “Clearance verified. Stay on the brick avenues in Downtown, and don’t loiter near Vault 8.”'
+            : (suitExposed()
+                ? 'Sergeant Stark eyes your Vault 13 jumpsuit with tight irritation. “Halt. Unclassified Vault-born bondservants do not cross into Inner Downtown without a stamped Day Pass, Annex clearance, or a Council summons.”'
+                : 'Sergeant Stark blocks the brick avenue toward Inner Downtown. “Citizens and Day-Pass holders only past the turrets, servant. State your authorization.”'),
+          [
+            ...(!cleared && state.bag.notarySeal ? [['Stamp a blank Courtyard Work Pass with the Vault City Notary Seal.', () => {
+              s.downtownCleared = true;
+              state.bag.downtownPass = 1;
+              audio.play('skillOk');
+              awardXP21(70, 'forging a Vault City Inner Day Pass');
+              hide();
+              update('Forged an authentic Vault City Inner Day Pass! Inner Downtown is now open.');
+            }, 'gold']] : []),
+            ...(!cleared && (state.bag.annexCard || s.annexAccess) ? [['Show your Servant Processing Annex Clearance Card.', () => {
+              s.downtownCleared = true;
+              state.bag.downtownPass = 1;
+              audio.play('skillOk');
+              awardXP21(55, 'clearing the Inner City checkpoint with Annex credentials');
+              hide();
+              update('Sergeant Stark logs your Annex Clearance and issues a Vault City Inner Day Pass.');
+            }, 'gold']] : []),
+            ...(!cleared ? [['[Speech ' + skillVal16('speech') + '%] “Lot #09 estate summons — Councilor Adeline Marsh ordered me inspected at Central Council.”', () => {
+              const r = rollSkill16('speech', 15);
+              if (r.ok) {
+                s.downtownCleared = true;
+                state.bag.downtownPass = 1;
+                audio.play('skillOk');
+                awardXP21(65, 'talking past Sergeant Stark into Vault City Downtown');
+                hide();
+                update('Sergeant Stark grumbles and stamps an escorted Day Pass for Inner Downtown.');
+              } else {
+                addHeat(1, 'Speech (' + r.val + '%): Stark doesn’t buy it. “Get a stamped Day Pass or Annex clearance.”');
+                audio.play('denied');
+              }
+            }]] : []),
+            ...(cleared ? [['Proceed north into Vault City Inner Downtown.', () => {
+              hide();
+              window.travelToZone('vcDowntown', [340, 1275]);
+            }, 'gold']] : []),
+            ['Step back.', hide]
+          ]);
+      }
     }
 
     if (zoneId === 'stacksTenements') {
@@ -908,6 +954,183 @@ window.initServantsModule = function initServantsModule() {
         return window.travelToZone('processingAnnex', [925, 455]);
       }
     }
+
+    if (zoneId === 'vcDowntown') {
+      if (id === 'deputyRook') {
+        s.metRook = true;
+        const suitNote = suitExposed()
+          ? 'Rook blinks at the yellow 13 on your back and flips open his census ledger. “A Vault 13-born bondservant? NCR bureaucracy has thirty forms for you and not one of them agrees with the others.”'
+          : 'Deputy Commissioner Elias Rook checks his pocket watch. “Sixty days until the annexation vote. Vault City wants to keep calling bonded labor ‘municipal assets,’ and my Republic wants their medical autodocs without a siege.”';
+        return show('Vault City Downtown   /   NCR Annexation Commission', 'Deputy Commissioner Elias Rook',
+          suitNote + (s.raidLedgerCopied
+            ? ' “Wait — you copied the Acquisition Office’s actual village raid schedules? Bring that ledger to the Central Council auction. I’ll bid on your bond myself and put you under NCR witness protection — though understand, you’ll be leverage in our treaty.”'
+            : ' “If you can prove the Acquisition Office is raiding Modoc and Klamath farms instead of processing ‘voluntary debtors,’ bring me hard documentation before your Day 3 auction.”'),
+          [
+            ...(s.raidLedgerCopied && !s.rookBriefed ? [['Show Deputy Commissioner Rook your copy of the Acquisition Raid Ledger.', () => {
+              s.rookBriefed = true;
+              s.solidarity.ledger += 1;
+              audio.play('skillOk');
+              awardXP21(95, 'briefing NCR Deputy Commissioner Rook on Acquisition raids');
+              hide();
+              update('Deputy Commissioner Rook copies the Raid Ledger! NCR Witness bid unlocked for the Second Auction.');
+            }, 'gold']] : []),
+            ['“What’s the word from the Mojave and Redding?”', () => show('Vault City Downtown   /   NCR Annexation Commission', 'Deputy Commissioner Elias Rook',
+              '“Our troopers are stretched thin east of New Vegas watching Caesar’s scouts consolidate Arizona, while Western Brotherhood chapters pull back toward Hidden Valley. That’s why the Republic wants Vault City annexed by pen, not by rifle.”',
+              [['Back.', () => runZoneAction('vcDowntown', 'deputyRook')]])],
+            ['Leave.', hide]
+          ]);
+      }
+      if (id === 'correctionsGuard') {
+        return show('Vault City Corrections Center', 'Corrections Officer Barkus',
+          '“This is the Vault City Corrections & Allocation wing. Keep clear of the yellow detention barriers — the Modoc farmhand in Cell B is awaiting Council reallocation.”',
+          [
+            ...(!s.joraFreed ? [['[Speech ' + skillVal16('speech') + '%] “Intake audit order — Clerk Halvorsen flagged Cell B for immediate medical transfer.”', () => {
+              const r = rollSkill16('speech', 15);
+              if (r.ok) {
+                s.joraFreed = true;
+                s.solidarity.gate += 2;
+                audio.play('skillOk');
+                awardXP21(85, 'talking Corrections Officer Barkus into releasing Jora');
+                hide();
+                update('Barkus cycles the yellow force-field! Jora slips out toward The Stacks.');
+              } else {
+                addHeat(1, 'Speech (' + r.val + '%): Barkus checks his slate. “No transfer order logged. Step back.”');
+                audio.play('denied');
+              }
+            }, 'gold']] : []),
+            ['Step back.', hide]
+          ]);
+      }
+      if (id === 'prisonerJora') {
+        if (s.joraFreed) {
+          return show('Vault City Corrections Center', 'Jora (Modoc Detainee)',
+            '“The field is down! Thank you — tell Marta and Old Pell that Acquisition patrols are hitting Modoc’s north well at sundown. I’m heading straight for the Stacks cellar!”',
+            [['Stay low, Jora.', hide]]);
+        }
+        return show('Vault City Corrections Center', 'Jora (Behind Yellow Force-Field)',
+          'Through the humming yellow energy field, a bruised Modoc woman whispers: “You’re the Vault 13 servant from the Stacks! They grabbed me off the Modoc road and stamped my bond ‘voluntary.’ If you can trip that yellow relay console behind Barkus, I can make it back to Old Pell’s tunnels.”',
+          [['“Hang tight — I’ll check the relay console.”', hide]]);
+      }
+      if (id === 'forceFieldEmitter') {
+        if (s.joraFreed) {
+          return show('Vault City Corrections Center', 'Force-Field Relay Console',
+            'The yellow emitter LEDs blink standby amber. Cell B is open.',
+            [['Close.', hide]]);
+        }
+        return show('Vault City Corrections Center', 'Yellow Force-Field Relay Console',
+          'A Vault-Tec detention panel humming with high-voltage current feeding the yellow cell barriers.',
+          [
+            ['[Science ' + skillVal16('science') + '%] Cycle Cell B emitter into a 30-second diagnostic drop.', () => {
+              const r = rollSkill16('science', 15);
+              if (r.ok) {
+                s.joraFreed = true;
+                s.solidarity.gate += 2;
+                addHeat(1, 'Yellow force-field dropped cleanly — Jora escapes into the Stacks! (+1 Heat)');
+                audio.play('skillOk');
+                awardXP21(90, 'cycling the Corrections Center yellow force-field');
+                hide();
+              } else { audio.play('denied'); update('Science (' + r.val + '%): Circuit lock held.'); }
+            }, 'gold'],
+            ['[Repair ' + skillVal16('repair') + '%] Short the secondary capacitor to brown out the barrier.', () => {
+              const r = rollSkill16('repair', 15);
+              if (r.ok) {
+                s.joraFreed = true;
+                s.solidarity.bell += 2;
+                addHeat(2, 'Sparks pop as the yellow barrier dies! Jora bolts for the door. (+2 Heat)');
+                audio.play('skillOk');
+                awardXP21(90, 'shorting the Corrections Center force-field');
+                hide();
+              } else { audio.play('denied'); update('Repair (' + r.val + '%): Relay shielding resisted.'); }
+            }],
+            ['Leave it alone.', hide]
+          ]);
+      }
+      if (id === 'vault8Guard') {
+        return show('Vault 8 Mountain Entrance', 'Vault 8 Gate Guard',
+          suitExposed()
+            ? 'The guard stares hard at the yellow 13 on your jumpsuit. “Vault 8 is restricted to First-Tier Citizens and medical staff. And that number on your back isn’t Vault 8 — move along.”'
+            : '“Vault 8 archives and autodoc bays are strictly Citizen-only. Thirty-two years since the Chosen One walked through this door, and the regulations haven’t loosened a millimeter.”',
+          [['Move along.', hide]]);
+      }
+      if (id === 'vault8Gate') {
+        return show('Vault 8 Mountain Entrance', 'Vault 8 Blast Portal',
+          'Fluted Art-Deco concrete pillars and pre-war bas-relief panels frame the massive circular Vault 8 doorway cut directly into the mountain rock. The hum of Vault City’s central air scrubbers vibrates through the cobblestones.',
+          [['Step back.', hide]]);
+      }
+    }
+
+    if (zoneId === 'vcCouncil') {
+      if (id === 'councilorMarsh') {
+        s.metMarsh = true;
+        return show('Central Council Plaza', 'Councilor Adeline Marsh (Reformist)',
+          'Councilor Marsh regards you evenly — neither cruel nor sentimental. “Your late patron was a colleague of mine. They bought your Vault 13 bond to prove Section 9’s ‘UNVERIFIED’ loophole was unconstitutional. Now the estate is liquidated, and First Citizen’s bloc wants you auctioned to a hardliner before the NCR commission finishes its census.”\n\n' +
+          '“When you step through the Central Council doors for Lot #09, I am prepared to bid on your bond myself — clean travel papers across Northern California, legitimate access, though legally you would remain my ward until the Council reforms. Or, if you’ve built another way out with Rook, Marta, Old Pell, or Kess… the floor opens when you’re ready.”',
+          [
+            ['“Enter the Central Council Hall now for the Second Auction.”', () => runZoneAction('vcCouncil', 'auctionPodium'), 'gold'],
+            ['“Why did Vault City never fear Vault 13?”', () => show('Central Council Plaza', 'Councilor Adeline Marsh',
+              '“Because Vault City’s myth requires being the ONLY true vault civilization. Vault 13 is a distant rumor to the Council — no army, no treaty, nobody coming over the hills to claim an unclassified vault-born.”',
+              [['Understood.', () => runZoneAction('vcCouncil', 'councilorMarsh')]])],
+            ['I need more time to prepare.', hide]
+          ]);
+      }
+      if (id === 'councilGuard') {
+        return show('Central Council Plaza', 'Council Honor Guard',
+          '“Central Council is in pre-annexation session. Re-auction Lot #09 may step inside the silver airlock when called.”',
+          [['Step back.', hide]]);
+      }
+      if (id === 'auctionPodium') {
+        const resolveAuction = (outcomeId, title, summary) => {
+          s.act1Outcome = outcomeId;
+          s.day = 3;
+          audio.play('skillOk');
+          awardXP21(250, 'completing Act I: The Auction (' + title + ')');
+          show('Act I Complete   /   The Three Roads (Act II Preview)', title, summary +
+            '\n\n[Act I Complete — You may keep exploring all 7 Vault City zones, test equipment/combat, or save your Act I outcome for Act II.]',
+            [['Continue exploring Vault City.', hide, 'gold']]);
+          update('ACT I COMPLETE: ' + title + '.');
+        };
+        const canNCR = !!(s.raidLedgerCopied || s.rookBriefed);
+        const canGate = !!(s.conduitOpened || state.bag.tunnelMap || s.manifoldStatus === 'mapped');
+        const canForge = !!(state.bag.notarySeal || s.stampLifted);
+        const canBell = !!(s.manifoldStatus === 'sabotaged' || s.solidarity.bell >= 2);
+        return show('Central Council Hall   /   Act I Climax', 'The Second Auction — Lot #09',
+          'The clerk bangs the gavel beneath the golden geodesic skylight: “Lot #09 — Vault 13-born, Manner of Acquisition: UNVERIFIED.”\n\nChoose how your Act I ends and how Act II (Northern California, 60-day NCR Annexation Clock) begins:',
+          [
+            ['1. Accept Councilor Adeline Marsh’s Reformist Bid (Legitimate Vault City travel papers, legally bonded).', () =>
+              resolveAuction('reformist', 'Councilor Marsh’s Reformist Bond',
+                'Councilor Marsh outbids the Acquisition Office hardliners. Your collar plate is stamped with an official Reformist travel authorization — opening Gecko, Modoc, and Redding legally, even while Vault City still owns your name on paper.'), 'gold'],
+            ...(canNCR ? [['2. Present Raid Ledger & Accept Deputy Commissioner Rook’s NCR Bid (NCR Census Credential).', () =>
+              resolveAuction('ncr', 'NCR Annexation Witness (Deputy Commissioner Rook)',
+                'Rook slams your copied Acquisition Raid Ledger onto the Council table. Outmaneuvered, the Council yields Lot #09 to the NCR Commission. You leave with an NCR census badge, a paycheck — and the uneasy certainty that you are now evidence in someone else’s treaty.'), 'gold']] : []),
+            ...(canGate ? [['3. Bolt into Old Pell’s Unsealed Gecko Conduit (The Gate — Fugitive Freedom).', () => {
+              addHeat(4, 'Alarm klaxons wail across Downtown!');
+              resolveAuction('gate', 'Old Pell’s Midnight Exodus (The Gate)',
+                'Before the gavel drops, you slip the side corridor and drop down the unbolted Vault 8 conduit shaft into Bex and Old Pell’s waiting arms. Total freedom under the stars — and Vault City bounties posted on every caravan road from Modoc to The Den.');
+            }]] : []),
+            ...(canForge ? [['4. Present Forged Manumission Papers (Notary Seal — Fragile Free Identity).', () =>
+              resolveAuction('forged', 'Forged Manumission (Free Wastelander)',
+                'Using the brass Notary Seal lifted from the Field Post, you file a backdated estate manumission bearing your late patron’s cadence. The clerk squints, stamps FREE WASTELANDER, and waves you past the gate — valid everywhere until someone checks the inner Vault 8 archive.')]] : []),
+            ...(canBell ? [['5. Trigger Kess’s Gecko Floodlight Blackout (The Bell Uprising).', () => {
+              addHeat(6, 'Downtown plunges into darkness as the Gecko relay blows!');
+              resolveAuction('bell', 'The Bell’s Blackout Breakout (Kess)',
+                'At your signal, the rigged Gecko relay trips. Vault City’s floodlights die, turrets drop offline, and Kess’s cell storms the Courtyard gate in the dark. You walk out free with gunpowder on your sleeves and the city locked down behind you.');
+            }]] : []),
+            ['Step back — gather more leverage first.', hide]
+          ]);
+      }
+    }
+  };
+
+  // 13c. Vault City Caste Access Matrix guard for gated Exit Grids
+  window.checkZoneExitAccess = function checkZoneExitAccess(ex) {
+    const s = st();
+    if (ex.requireAccess === 'downtown' && !s.downtownCleared && !state.bag.downtownPass) {
+      audio.play('denied');
+      update('Sergeant Stark blocks the Inner City avenue: “Day Pass or Annex clearance required for Downtown.”');
+      window.runZoneAction('outerCourtyard', 'innerGateGuard');
+      return false;
+    }
+    return true;
   };
 
   // 14. Update Steal target names & Gate Guard Vance's pocket (carries Annex Clearance Card!)
@@ -945,9 +1168,10 @@ window.initServantsModule = function initServantsModule() {
       { title: 'Three Days — Intake Roll Call', done: s.audited, note: 'Speak with Clerk Halvorsen at the Checkpoint Terminal.' },
       { title: "Connar's Ledger", done: !!state.bag.connarLedger, note: 'Find Toma by the shacks, get the brass key, and unlock Connar’s Locker.' },
       { title: 'The Ledger — Raid Schedules & Notary Seal (Marta Voss)', done: !!(s.raidLedgerCopied && s.stampLifted), note: 'Copy the Raid Ledger in the Processing Annex and acquire the Vault City Notary Seal from the Outer Courtyard Field Post.' },
-      { title: 'The Gate — Gecko Conduit & Tunnel Route (Old Pell)', done: !!(s.conduitOpened && s.manifoldStatus), note: 'Unseal the Annex floor hatch or climb down Old Pell’s cellar in The Stacks to inspect the Gecko Power Conduit.' }
+      { title: 'The Gate — Gecko Conduit & Tunnel Route (Old Pell)', done: !!(s.conduitOpened && s.manifoldStatus), note: 'Unseal the Annex floor hatch or climb down Old Pell’s cellar in The Stacks to inspect the Gecko Power Conduit.' },
+      { title: 'Inner City — Corrections & Second Auction (Central Council)', done: !!s.act1Outcome, note: 'Clear Sergeant Stark into Vault City Downtown, speak with Deputy Commissioner Rook or Councilor Marsh, and decide your fate at Central Council.' }
     ];
-    const papers = ['bondReceipt', 'workPass', 'connarKey', 'connarLedger', 'raidLedger', 'annexCard', 'notarySeal', 'tunnelMap']
+    const papers = ['bondReceipt', 'workPass', 'connarKey', 'connarLedger', 'raidLedger', 'annexCard', 'notarySeal', 'tunnelMap', 'downtownPass']
       .filter(k => state.bag[k]).map(k => goods[k].name);
     let body = '';
     if (tab === 'status') {
@@ -965,16 +1189,19 @@ window.initServantsModule = function initServantsModule() {
       body = '<div class="pip21-map"><p><b>Vault City — Act I Active Zones (2274)</b></p>' +
         '<div class="pip21-btns" style="margin-bottom:10px">' +
         '<button type="button" data-travel="processingGate">' + (zNow === 'processingGate' ? '▶ ' : '') + 'Servant Processing &amp; Stacks Gate</button>' +
-        '<button type="button" data-travel="outerCourtyard">' + (zNow === 'outerCourtyard' ? '▶ ' : '') + 'Outer Courtyard (2600×1480 Trimetric)</button>' +
+        '<button type="button" data-travel="outerCourtyard">' + (zNow === 'outerCourtyard' ? '▶ ' : '') + 'Outer Courtyard (2600×1480 Fallout 2 Canon)</button>' +
         '<button type="button" data-travel="stacksTenements">' + (zNow === 'stacksTenements' ? '▶ ' : '') + 'The Stacks Tenements</button>' +
         '<button type="button" data-travel="maintenanceTunnels">' + (zNow === 'maintenanceTunnels' ? '▶ ' : '') + 'Vault 8 Maintenance Tunnels</button>' +
         (s.annexAccess || state.bag.annexCard ? '<button type="button" data-travel="processingAnnex">' + (zNow === 'processingAnnex' ? '▶ ' : '') + 'Servant Processing Annex</button>' : '') +
+        (s.downtownCleared || state.bag.downtownPass ? '<button type="button" data-travel="vcDowntown">' + (zNow === 'vcDowntown' ? '▶ ' : '') + 'Vault City Inner Downtown &amp; Corrections</button>' : '') +
+        (s.downtownCleared || state.bag.downtownPass ? '<button type="button" data-travel="vcCouncil">' + (zNow === 'vcCouncil' ? '▶ ' : '') + 'Central Council Plaza (Second Auction)</button>' : '') +
         '</div>' +
         '<ul><li><b>Servant Processing &amp; The Stacks Gate</b> — VC 08 gate checkpoint, Connar’s Locker, Clerk Halvorsen, Gate Guard Vance.</li>' +
-        '<li><b>Outer Courtyard (2600×1480)</b> — Scrolling trimetric map with walk-in <b>Stacks Barracks</b> &amp; <b>Acquisition Field Post</b> roof cutaways, Bram’s trade stall, and Notary Seal quest.</li>' +
+        '<li><b>Outer Courtyard (2600×1480)</b> — Brick avenues, bollards, turrets, walk-in <b>Stacks Barracks</b> &amp; <b>Acquisition Field Post</b>, Sergeant Stark’s Inner City Gate.</li>' +
         '<li><b>The Stacks Tenements</b> — Servant quarters, Community Notice Board, Marta Voss, Old Pell, Kess, and hidden cellar trapdoor.</li>' +
         '<li><b>Vault 8 Maintenance Tunnels</b> — Connar’s supply cache, Bex, and the pressurized Gecko Power Conduit Manifold.</li>' +
-        '<li><b>Servant Processing Annex</b> — Acquisition Intake Terminal, Bond Cabinets, and Sealed Gecko Conduit Hatch.</li></ul></div>';
+        '<li><b>Vault City Inner Downtown (2600×1480)</b> — Deputy Commissioner Rook (NCR), walk-in L-shaped <b>Corrections Center</b> (yellow force-field cell &amp; Jora), and the <b>Vault 8 Mountain Entrance</b>.</li>' +
+        '<li><b>Central Council Plaza</b> — Domed Central Council Hall, Councilor Adeline Marsh, and the 5-path <b>Second Auction</b> Act I climax.</li></ul></div>';
     } else if (tab === 'rest') {
       body = '<div class="pip21-rest"><p>Rest in the Stacks alcove (advances clock toward the Day 3 auction and heals HP).</p>' +
         '<div class="pip21-btns">' +
@@ -1009,6 +1236,48 @@ window.initServantsModule = function initServantsModule() {
       update('Rested ' + hrs + 'h. Clock: ' + (clkNow.time || clkNow) + ' (Day ' + st().day + ' of 3).');
       openPipBoy21('rest');
     });
+  };
+
+  // 15b. Zone-aware Servants of the Gate ambient barks (replaces legacy Pump Station barks across all 7 zones!)
+  tickFloats16 = function (dt) {
+    if (!dt) return;
+    floats16 = floats16.filter(fl => (fl.age += dt) < fl.span);
+    if (!ready || state.room || inBattle() || modal.open || state.ending || reduced || gate18) return;
+    nextBark16 -= dt;
+    if (nextBark16 > 0) return;
+    nextBark16 = 11 + Math.random() * 7;
+    const zId = window.ACTIVE_ZONE_ID || 'processingGate';
+    let pool = [];
+    if (zId === 'processingGate') {
+      pool = [
+        [crew[0], 'Keep the petitions off the curb.'],
+        [crew[1], 'Watch the grate at nightfall.'],
+        [crew[2], 'Lot #09: UNVERIFIED…'],
+        [npc, 'Keep your collar plate visible.'],
+        ...(typeof walker19 === 'object' ? [[walker19, 'Guards double-shifted the gate.']] : []),
+        ...(hasHostile() ? [[state.combat.foe, '*Hiss*']] : [])
+      ];
+    } else {
+      const actors = window.SERVANTS_ZONES?.[zId]?.zoneActors || [];
+      const linesById = {
+        courtyardTrader: 'Fresh gecko steaks and brass wire!',
+        innerGateGuard: 'Day Passes ready for inspection.',
+        martaStacks: 'Names on paper beat clubs in the dark.',
+        pellStacks: 'Chalk marks stay dry under the barrel.',
+        kessStacks: 'Three days till the auction gavel.',
+        tunnelRunner: 'Gecko conduit pressure holding steady.',
+        deputyRook: 'Sixty days to the annexation vote…',
+        vault8Guard: 'Citizens only past the Vault 8 seal.',
+        councilorMarsh: 'Orderly reform, or none at all.',
+        councilGuard: 'Central Council is in session.'
+      };
+      for (const a of actors) {
+        if (!a.buildingId && linesById[a.id]) pool.push([a, linesById[a.id]]);
+      }
+    }
+    if (!pool.length) return;
+    const [who, line] = pool[Math.floor(Math.random() * pool.length)];
+    if (who) spawnFloat16(who, line, 'bark');
   };
 
   // 16. Custom Opening Log Message on restart() & initial boot state

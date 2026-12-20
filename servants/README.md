@@ -6,7 +6,7 @@ Open [index.html](index.html) in a browser. Click to walk, Shift-click or double
 
 Use `main` as the common base for story, map and character work. Fetch `origin` before starting a separate worktree and again before integrating. Preserve any uncommitted changes in other checkouts. Merge the work into one candidate and test that exact revision before publishing it.
 
-The default packer checks ancestry against local main and the last fetched origin/main. It does not contact the remote. The asset checks cover five zone plates, distinct player and resident sheets, and seven running variants. Keep the playable HTML and private audio outside Git.
+The default packer checks ancestry against local main and the last fetched origin/main. It does not contact the remote. The asset checks cover all seven Act I zone plates, distinct player and resident sheets, and seven running variants. Keep the playable HTML and private audio outside Git.
 
 For an isolated preview, run these commands from the repository root with Node, Playwright and Chromium available. Set CHROME_BIN to the Chromium executable if needed.
 
@@ -49,9 +49,11 @@ servants/
 - **5 Active Vault City Zones**:
   - **Servant Processing & The Stacks Gate** (`1672 × 941`, `art/vc_processing_gate.webp`)
   - **Servant Processing Annex & Maintenance Corridor** (`1672 × 941`, `art/vc_processing_annex.webp`)
-  - **Vault City Outer Courtyard** (`2600 × 1480` scrolling multi-building zone, `art/vc_outer_courtyard.webp`, with walk-in **Stacks Barracks** & **VC Acquisition Post** roof cutaways)
+  - **Vault City Outer Courtyard** (`2600 × 1480` canonical *Fallout 2* scrolling multi-building zone, `art/vc_outer_courtyard.webp`, brick avenues, glowing bollards, turrets, walk-in **Stacks Barracks** & **VC Acquisition Post** trimetric roof cutaways, Sergeant Stark Inner Gate checkpoint)
   - [Stacks Tenements](proof/08_stacks_tenements.png)
   - [Vault 8 Maintenance Tunnels](proof/09_maintenance_tunnels.png)
+  - [Vault City Inner Downtown, Corrections Center & Vault 8 Entry](proof/10_vc_downtown_corrections.png) (`2600 × 1480` canonical *Fallout 2* scrolling zone with L-shaped **Corrections Center** cutaway, yellow energy force-fields, Deputy Commissioner Rook, Jora, and Vault 8 Mountain Entry)
+  - [Central Council Plaza & Second Auction Climax](proof/11_vc_central_council.png) (domed Central Council Hall, Councilor Adeline Marsh, and all 5 Act I *Second Auction* endings)
 - **Single-File GoFile Packager (`tools/pack_singlefile.cjs`)**: Packs `servants/` into a standalone public HTML (`0` private audio) outside Git for 1-click GoFile sharing, plus optional local private-SFX baking.
 
 ## Verification

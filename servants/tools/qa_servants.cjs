@@ -157,31 +157,34 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
      losCheck.hexDx === 84 && losCheck.hexDy === 32,
     'Trimetric wall blocks ranged LOS & hex basis matches authentic Fallout 2 84x32: ' + JSON.stringify(losCheck));
 
-  // 6. Verify Large 2600x1480 Trimetric Scrolling Zone, Smooth Camera Panning & Trimetric Polygon Roof Cutaway!
+  // 6. Verify Large 2600x1480 Canonical Fallout 2 Courtyard, Smooth Camera Panning & Trimetric Building Shell Cutaway!
   await ev(() => {
-    window.travelToZone('outerCourtyard', [610, 625]);
+    window.travelToZone('outerCourtyard', [940, 740]);
   });
   await p.waitForTimeout(220);
   const wideCheck = await ev(() => {
     const oxBefore = offsetX;
     panBy26(240, 0);
     const oxAfter = offsetX;
-    // Recenter on west Stacks Barracks before screenshot
-    cameraY22 = 470;
-    pan = (window.WORLD_W / 2 - 780) * sceneScale;
+    // Frame both the corrugated Stacks Barracks & Vault City Acquisition Field Post cleanly
+    cameraY22 = 520;
+    pan = (window.WORLD_W / 2 - 1100) * sceneScale;
     fit();
     const b = window.SERVANTS_ZONES.outerCourtyard.buildings[0];
     return { w: window.WORLD_W, h: window.WORLD_H, scrolled: oxAfter !== oxBefore, roofAlphaOutside: b.roofAlpha, hasTrimetricPoly: Array.isArray(b.roofPoly) && b.roofPoly.length === 4 };
   });
   ok(wideCheck.w === 2600 && wideCheck.h === 1480 && wideCheck.scrolled && wideCheck.roofAlphaOutside > 0.8 && wideCheck.hasTrimetricPoly,
-    'Large 2600x1480 trimetric map scrolls smoothly with closed trimetric polygon roofs outside: ' + JSON.stringify(wideCheck));
+    'Large 2600x1480 canonical Fallout 2 Courtyard scrolls smoothly with closed trimetric building shells outside: ' + JSON.stringify(wideCheck));
   await p.waitForTimeout(120);
   await snap('06_courtyard_roof_closed');
 
-  // Step through the trimetric Stacks Barracks south doorway -> roof smoothly fades away to reveal interior!
+  // Step through the canonical Stacks Barracks doorway -> shell dissolves cleanly to reveal interior!
   await ev(() => {
-    const insideCell = nearest(685, 425);
+    const insideCell = nearest(625, 535);
     Object.assign(player, { cell: insideCell, x: insideCell.x, y: insideCell.y });
+    cameraY22 = 490;
+    pan = (window.WORLD_W / 2 - 960) * sceneScale;
+    fit();
   });
   await p.waitForFunction(() => window.SERVANTS_ZONES.outerCourtyard.buildings[0].roofAlpha === 0, null, { timeout: 2000 });
   const cutCheck = await ev(() => ({
@@ -190,7 +193,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     otherRoofStillClosed: window.SERVANTS_ZONES.outerCourtyard.buildings[1].roofAlpha
   }));
   ok(cutCheck.isCutaway && cutCheck.roofAlpha === 0 && cutCheck.otherRoofStillClosed === 1,
-    'Stepping inside trimetric Stacks Barracks fades only its roof to 0 while Field Post roof stays closed: ' + JSON.stringify(cutCheck));
+    'Stepping inside canonical Stacks Barracks fades only its roof to 0 while Vault City Field Post roof stays closed: ' + JSON.stringify(cutCheck));
   await snap('07_courtyard_roof_cutaway');
 
   // 7. Verify new trimetric Stacks Tenements zone & Notice Board / Cellar Hatch interactions
@@ -236,7 +239,48 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     'Maintenance Tunnels trimetric zone loads cleanly & grants Connar Tunnel Chalk Map: ' + JSON.stringify(tunnelCheck));
   await snap('09_maintenance_tunnels');
 
-  // Round-trip with armor, weapon, quest flags and loot. Cells must belong to the rebuilt graph.
+  // 9. Verify new Canonical Vault City Inner Downtown (2600x1480), L-Shaped Corrections Center Cutaway & Vault 8 Entry
+  await ev(() => {
+    state.story.downtownCleared = true;
+    state.bag.downtownPass = 1;
+    window.travelToZone('vcDowntown', [1205, 680]);
+    cameraY22 = 540;
+    pan = (window.WORLD_W / 2 - 1420) * sceneScale;
+    fit();
+  });
+  await p.waitForTimeout(180);
+  const dtOutside = await ev(() => ({
+    zone: window.ACTIVE_ZONE_ID,
+    w: window.WORLD_W,
+    h: window.WORLD_H,
+    roofAlpha: window.SERVANTS_ZONES.vcDowntown.buildings[0].roofAlpha,
+    lVerts: window.SERVANTS_ZONES.vcDowntown.buildings[0].roofPoly.length
+  }));
+  ok(dtOutside.zone === 'vcDowntown' && dtOutside.w === 2600 && dtOutside.h === 1480 && dtOutside.roofAlpha > 0.8 && dtOutside.lVerts === 6,
+    'Vault City Inner Downtown loads with enclosed 6-vertex L-shaped Corrections Center roof: ' + JSON.stringify(dtOutside));
+  await ev(() => {
+    const insideCorr = nearest(1205, 515);
+    Object.assign(player, { cell: insideCorr, x: insideCorr.x, y: insideCorr.y });
+  });
+  await p.waitForFunction(() => window.SERVANTS_ZONES.vcDowntown.buildings[0].roofAlpha === 0, null, { timeout: 2000 });
+  ok(await ev(() => window.SERVANTS_ZONES.vcDowntown.buildings[0].isCutaway), 'Stepping inside L-shaped Corrections Center dissolves its roof cleanly');
+  await snap('10_vc_downtown_corrections');
+
+  // 10. Verify Canonical Central Council Plaza & 5-path Act I Second Auction Climax
+  await ev(() => {
+    window.travelToZone('vcCouncil', [650, 560]);
+    window.runZoneAction('vcCouncil', 'auctionPodium');
+  });
+  await p.waitForFunction(() => modal.open && modal.textContent.includes('The Second Auction'));
+  const auctionChoices = await ev(() => pane.querySelectorAll('.choices button').length);
+  ok(auctionChoices >= 3, 'Central Council Second Auction presents multiple unlocked Act I climax routes: ' + auctionChoices);
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => state.story.act1Outcome === 'reformist');
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open);
+  await snap('11_vc_central_council');
+
+  // Round-trip with armor, weapon, quest flags and loot across ALL 7 zones. Cells must belong to the rebuilt graph.
   const saved = await ev(() => {
     const verified = [];
     for (const id of Object.keys(window.SERVANTS_ZONES)) {
@@ -257,8 +301,8 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     }
     return verified;
   });
-  ok(saved.length === 5, 'Restored gear, story and active cells in ' + saved.join(', '));
-  await ev(() => { restart(); travelToZone('outerCourtyard', [1585, 655]); });
+  ok(saved.length === 7, 'Restored gear, story and active cells across all 7 zones: ' + saved.join(', '));
+  await ev(() => { restart(); travelToZone('outerCourtyard', [1765, 455]); });
   await p.waitForFunction(() => window.SERVANTS_ZONES.outerCourtyard.buildings[1].roofAlpha === 0);
   await checkSuits();
   await ev(() => restart());

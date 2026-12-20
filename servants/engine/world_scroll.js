@@ -225,6 +225,11 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       if (z?.exits?.length) {
         for (const ex of z.exits) {
           if (Math.hypot(player.x - ex.x, player.y - ex.y) <= (ex.radius || 58)) {
+            if (ex.requireAccess && typeof window.checkZoneExitAccess === 'function' && !window.checkZoneExitAccess(ex)) {
+              exitCooldown = 1.6;
+              route = []; player.moving = false;
+              break;
+            }
             exitCooldown = 1.2;
             window.travelToZone(ex.to, ex.spawn);
             break;
@@ -305,8 +310,23 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       const t = Math.max(0, Math.min(1, (px - x1) / Math.max(1, x2 - x1)));
       return y1 + (y2 - y1) * t;
     }
+    if (b.interiorPoly && b.interiorPoly.length >= 4) {
+      // [NW, ..., SE, SW]: pick the two front-most bottom edges depending on trimetric orientation
+      const n = b.interiorPoly.length;
+      const gNW = b.interiorPoly[0], gSE = b.interiorPoly[n - 2], gSW = b.interiorPoly[n - 1];
+      if (gSW[0] > gNW[0]) {
+        // Canonical un-mirrored Fallout 2 (+48,-12 / +32,+24): front edges are NW->SW (left) and SW->SE (right)
+        if (px <= gSW[0]) {
+          const t = Math.max(0, Math.min(1, (px - gNW[0]) / Math.max(1, gSW[0] - gNW[0])));
+          return gNW[1] + (gSW[1] - gNW[1]) * t;
+        }
+        const t = Math.max(0, Math.min(1, (px - gSW[0]) / Math.max(1, gSE[0] - gSW[0])));
+        return gSW[1] + (gSE[1] - gSW[1]) * t;
+      }
+      const t = Math.max(0, Math.min(1, (px - gSW[0]) / Math.max(1, gSE[0] - gSW[0])));
+      return gSW[1] + (gSE[1] - gSW[1]) * t;
+    }
     if (b.roofPoly) {
-      // [NW, NE, SE, SW] -> south shallow edge is SW (idx 3) to SE (idx 2)
       const [sw, se] = [b.roofPoly[3], b.roofPoly[2]];
       const t = Math.max(0, Math.min(1, (px - sw[0]) / Math.max(1, se[0] - sw[0])));
       return sw[1] + (se[1] - sw[1]) * t;
@@ -314,107 +334,212 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     return b.roofRect ? b.roofRect[3] : 0;
   }
 
-  // Draw an authentic enclosed Fallout 2 trimetric building shell (exterior front walls + doorway + roof deck)
-  // that dissolves smoothly when the player enters interiorPoly!
+  // Draw an authentic enclosed Fallout 2 trimetric building shell (4-vertex rectangle OR 6+ vertex L-shaped Vault City building!)
+  // Supports both canonical un-mirrored Fallout 2 (+48,-12 / +32,+24) and mirrored trimetric footprints!
   function drawRoofShape(b) {
-    if (b.roofPoly && b.roofPoly.length === 4) {
-      const [nw, ne, se, sw] = b.roofPoly;
+    if (b.roofPoly && b.roofPoly.length >= 4) {
       const lerp2 = (a, c, t) => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t];
       const tracePoly = (pts, dx = 0, dy = 0) => {
         ctx.beginPath();
         pts.forEach(([x, y], i) => (i ? ctx.lineTo(x + dx, y + dy) : ctx.moveTo(x + dx, y + dy)));
         ctx.closePath();
       };
+      const isVault = b.style === 'vault';
+      const drawPorthole = (topA, topB, botA, botB, t) => {
+        const tp = lerp2(topA, topB, t), bp = lerp2(botA, botB, t);
+        const cx = (tp[0] + bp[0]) * 0.5, cy = tp[1] + (bp[1] - tp[1]) * 0.52;
+        const ang = Math.atan2(botB[1] - botA[1], botB[0] - botA[0]);
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 15, 11, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#2b3944';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#5a504b';
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(-2, -1, 10, 7, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#4f7f9e';
+        ctx.fill();
+        ctx.restore();
+      };
 
-      // If interiorPoly is provided, close the two front-facing exterior walls (SW->SE shallow & SE->NE steep)
-      // down to the exact ground footprint so zero peek-under gap shows while outside!
+      // Support L-shaped / multi-vertex Vault City buildings (e.g., Corrections Center: 6 vertices [NW, N-mid, Notch, NE, SE, SW])
+      if (b.roofPoly.length > 4 && b.interiorPoly && b.interiorPoly.length === b.roofPoly.length) {
+        const n = b.roofPoly.length;
+        const nw = b.roofPoly[0], se = b.roofPoly[n - 2], sw = b.roofPoly[n - 1];
+        const gNW = b.interiorPoly[0], gSE = b.interiorPoly[n - 2], gSW = b.interiorPoly[n - 1];
+        tracePoly(b.interiorPoly, 18, 15);
+        ctx.fillStyle = 'rgba(10, 8, 5, 0.34)';
+        ctx.fill();
+        // Steep left front wall (NW -> SW)
+        const gSide = ctx.createLinearGradient(nw[0], nw[1], gSW[0], gSW[1]);
+        gSide.addColorStop(0, '#bea495'); gSide.addColorStop(1, '#988074');
+        tracePoly([nw, sw, gSW, gNW]); ctx.fillStyle = gSide; ctx.fill();
+        ctx.strokeStyle = '#594840'; ctx.lineWidth = 2.5; ctx.stroke();
+        drawPorthole(nw, sw, gNW, gSW, 0.25); drawPorthole(nw, sw, gNW, gSW, 0.65);
+        // Shallow bottom front wall (SW -> SE) with ribbed silver doorway & portholes
+        const gFront = ctx.createLinearGradient(sw[0], sw[1], gSE[0], gSE[1]);
+        gFront.addColorStop(0, '#cfb6a6'); gFront.addColorStop(0.55, '#b69c8e'); gFront.addColorStop(1, '#947c70');
+        tracePoly([sw, se, gSE, gSW]); ctx.fillStyle = gFront; ctx.fill();
+        ctx.strokeStyle = '#594840'; ctx.lineWidth = 2.5; ctx.stroke();
+        const [d0, d1] = b.doorSpan || [0.22, 0.34];
+        const fBotL = lerp2(gSW, gSE, Math.max(0.05, d0 - 0.03)), fBotR = lerp2(gSW, gSE, Math.min(0.95, d1 + 0.03));
+        const fTopL = lerp2(lerp2(sw, se, Math.max(0.05, d0 - 0.03)), fBotL, 0.16);
+        const fTopR = lerp2(lerp2(sw, se, Math.min(0.95, d1 + 0.03)), fBotR, 0.16);
+        tracePoly([fTopL, fTopR, fBotR, fBotL]); ctx.fillStyle = '#aeb3b8'; ctx.fill(); ctx.strokeStyle = '#3f4246'; ctx.lineWidth = 2.5; ctx.stroke();
+        const dBotL = lerp2(gSW, gSE, d0), dBotR = lerp2(gSW, gSE, d1);
+        const dTopL = lerp2(lerp2(sw, se, d0), dBotL, 0.24), dTopR = lerp2(lerp2(sw, se, d1), dBotR, 0.24);
+        tracePoly([dTopL, dTopR, dBotR, dBotL]); ctx.fillStyle = '#5a5f64'; ctx.fill(); ctx.strokeStyle = '#2e3134'; ctx.lineWidth = 3; ctx.stroke();
+        drawPorthole(sw, se, gSW, gSE, 0.72);
+        // Mottled Vault City pinkish-tan L-roof deck
+        const gradL = ctx.createLinearGradient(nw[0], nw[1], se[0], se[1]);
+        gradL.addColorStop(0, '#dfc7b8'); gradL.addColorStop(0.55, '#c6ae9f'); gradL.addColorStop(1, '#a99184');
+        tracePoly(b.roofPoly); ctx.fillStyle = gradL; ctx.fill();
+        ctx.strokeStyle = '#665249'; ctx.lineWidth = 3.5; ctx.stroke();
+        if (b.roofLabel) {
+          ctx.save();
+          ctx.translate(nw[0] + 150, nw[1] + 95);
+          ctx.rotate(-0.245);
+          ctx.font = 'bold 19px Panel, sans-serif';
+          ctx.fillStyle = 'rgba(66, 48, 40, 0.62)';
+          ctx.fillText(b.roofLabel, 0, 0);
+          ctx.restore();
+        }
+        return;
+      }
+
+      const [nw, ne, se, sw] = b.roofPoly;
+      const isFo2Canon = sw[0] > nw[0]; // True for canonical un-mirrored Fallout 2 (+48,-12 / +32,+24)
+
       if (b.interiorPoly && b.interiorPoly.length === 4) {
-        const [, gNE, gSE, gSW] = b.interiorPoly;
-        // Soft ground shadow cast down-right
-        tracePoly([gSW, gSE, gNE, [gNE[0] + 22, gNE[1] + 18], [gSE[0] + 22, gSE[1] + 18], [gSW[0] + 14, gSW[1] + 14]]);
+        const [gNW, gNE, gSE, gSW] = b.interiorPoly;
+
+        // Soft directional shadow cast down-right
+        if (isFo2Canon) {
+          tracePoly([gNW, gSW, gSE, gNE, [gNE[0] + 20, gNE[1] + 16], [gSE[0] + 20, gSE[1] + 16], [gSW[0] + 16, gSW[1] + 14]]);
+        } else {
+          tracePoly([gSW, gSE, gNE, [gNE[0] + 22, gNE[1] + 18], [gSE[0] + 22, gSE[1] + 18], [gSW[0] + 14, gSW[1] + 14]]);
+        }
         ctx.fillStyle = 'rgba(10, 8, 5, 0.34)';
         ctx.fill();
 
-        // Front SW shallow exterior facade (with dark framed doorway cutout!)
-        const wallGradSW = ctx.createLinearGradient(sw[0], sw[1], gSE[0], gSE[1]);
-        if (b.style === 'vault') {
-          wallGradSW.addColorStop(0, '#c6c2b4');
-          wallGradSW.addColorStop(1, '#989486');
+        // Front shallow facade (SW->SE) — carries the entrance doorway!
+        const wallGradFront = ctx.createLinearGradient(sw[0], sw[1], gSE[0], gSE[1]);
+        if (isVault) {
+          wallGradFront.addColorStop(0, '#cfb6a6');
+          wallGradFront.addColorStop(0.55, '#b69c8e');
+          wallGradFront.addColorStop(1, '#947c70');
         } else {
-          wallGradSW.addColorStop(0, '#8b7764');
-          wallGradSW.addColorStop(1, '#665647');
+          wallGradFront.addColorStop(0, '#8d7560');
+          wallGradFront.addColorStop(1, '#635142');
         }
         tracePoly([sw, se, gSE, gSW]);
-        ctx.fillStyle = wallGradSW;
+        ctx.fillStyle = wallGradFront;
         ctx.fill();
-        ctx.strokeStyle = '#241f18';
+        ctx.strokeStyle = isVault ? '#594840' : '#241f18';
         ctx.lineWidth = 2.5;
         ctx.stroke();
 
-        // Vertical wall ribs / panel seams along SW facade
-        const panels = b.style === 'vault' ? 6 : 12;
-        ctx.strokeStyle = b.style === 'vault' ? 'rgba(35,34,30,0.34)' : 'rgba(26,18,12,0.36)';
-        ctx.lineWidth = b.style === 'vault' ? 2 : 1.5;
+        // Subtle panel/corrugated seams on front facade
+        const panels = isVault ? 5 : 14;
+        ctx.strokeStyle = isVault ? 'rgba(72,56,48,0.22)' : 'rgba(26,18,12,0.38)';
+        ctx.lineWidth = isVault ? 1.6 : 1.5;
         for (let i = 1; i < panels; i++) {
           const t = i / panels;
           const topP = lerp2(sw, se, t), botP = lerp2(gSW, gSE, t);
           ctx.beginPath(); ctx.moveTo(topP[0], topP[1]); ctx.lineTo(botP[0], botP[1]); ctx.stroke();
         }
 
-        // Framed Fallout 2 doorway opening centered on the SW wall
+        // Entrance doorway centered along SW->SE front wall (ribbed silver Vault City frame for style==='vault')
         const [d0, d1] = b.doorSpan || [0.42, 0.58];
         const dBotL = lerp2(gSW, gSE, d0), dBotR = lerp2(gSW, gSE, d1);
-        const dTopL = lerp2(lerp2(sw, se, d0), dBotL, 0.24);
-        const dTopR = lerp2(lerp2(sw, se, d1), dBotR, 0.24);
+        const dTopL = lerp2(lerp2(sw, se, d0), dBotL, 0.26);
+        const dTopR = lerp2(lerp2(sw, se, d1), dBotR, 0.26);
+        if (isVault) {
+          // Outer brushed silver Vault City rounded airlock surround
+          const fBotL = lerp2(gSW, gSE, Math.max(0.05, d0 - 0.03)), fBotR = lerp2(gSW, gSE, Math.min(0.95, d1 + 0.03));
+          const fTopL = lerp2(lerp2(sw, se, Math.max(0.05, d0 - 0.03)), fBotL, 0.17);
+          const fTopR = lerp2(lerp2(sw, se, Math.min(0.95, d1 + 0.03)), fBotR, 0.17);
+          tracePoly([fTopL, fTopR, fBotR, fBotL]);
+          ctx.fillStyle = '#aeb3b8';
+          ctx.fill();
+          ctx.strokeStyle = '#3f4246';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
         tracePoly([dTopL, dTopR, dBotR, dBotL]);
-        ctx.fillStyle = '#1d1915';
+        ctx.fillStyle = isVault ? '#5a5f64' : '#1d1915';
         ctx.fill();
-        ctx.strokeStyle = b.style === 'vault' ? '#58554c' : '#3a2d22';
-        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = isVault ? '#2e3134' : '#3a2d22';
+        ctx.lineWidth = 3;
         ctx.stroke();
 
-        // Right SE steep exterior wall (in clean shadow)
-        const wallGradSE = ctx.createLinearGradient(se[0], se[1], gNE[0], gNE[1]);
-        if (b.style === 'vault') {
-          wallGradSE.addColorStop(0, '#8d897c');
-          wallGradSE.addColorStop(1, '#716e63');
-        } else {
-          wallGradSE.addColorStop(0, '#5a4a3c');
-          wallGradSE.addColorStop(1, '#43372c');
+        // Vault City blue porthole windows flanking front doorway
+        if (isVault) {
+          if (d0 > 0.22) drawPorthole(sw, se, gSW, gSE, d0 * 0.45);
+          if (d1 < 0.78) drawPorthole(sw, se, gSW, gSE, d1 + (1 - d1) * 0.55);
         }
-        tracePoly([se, ne, gNE, gSE]);
-        ctx.fillStyle = wallGradSE;
+
+        // Second front-visible steep side wall (NW->SW in canonical Fallout 2, SE->NE in mirrored)
+        const [sTopA, sTopB, sBotB, sBotA] = isFo2Canon ? [nw, sw, gSW, gNW] : [se, ne, gNE, gSE];
+        const wallGradSide = ctx.createLinearGradient(sTopA[0], sTopA[1], sBotB[0], sBotB[1]);
+        if (isVault) {
+          wallGradSide.addColorStop(0, isFo2Canon ? '#bea495' : '#9c8376');
+          wallGradSide.addColorStop(1, isFo2Canon ? '#988074' : '#7c665c');
+        } else {
+          wallGradSide.addColorStop(0, isFo2Canon ? '#76614f' : '#5a4a3c');
+          wallGradSide.addColorStop(1, isFo2Canon ? '#564638' : '#43372c');
+        }
+        tracePoly([sTopA, sTopB, sBotB, sBotA]);
+        ctx.fillStyle = wallGradSide;
         ctx.fill();
-        ctx.strokeStyle = '#241f18';
+        ctx.strokeStyle = isVault ? '#594840' : '#241f18';
         ctx.lineWidth = 2.5;
         ctx.stroke();
+
+        if (isVault) {
+          drawPorthole(sTopA, sTopB, sBotA, sBotB, 0.30);
+          drawPorthole(sTopA, sTopB, sBotA, sBotB, 0.70);
+        } else {
+          ctx.strokeStyle = 'rgba(24,16,10,0.34)';
+          ctx.lineWidth = 1.4;
+          for (let i = 1; i < 10; i++) {
+            const t = i / 10;
+            const p1 = lerp2(sTopA, sTopB, t), p2 = lerp2(sBotA, sBotB, t);
+            ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke();
+          }
+        }
       }
 
       // Main roof deck seated flush on top of exterior walls
       const grad = ctx.createLinearGradient(nw[0], nw[1], se[0], se[1]);
-      if (b.style === 'vault') {
-        grad.addColorStop(0, '#cfcab8');
-        grad.addColorStop(0.55, '#aba593');
-        grad.addColorStop(1, '#858070');
+      if (isVault) {
+        // Authentic Fallout 2 Vault City mottled pinkish-tan molded composite roof!
+        grad.addColorStop(0, '#dfc7b8');
+        grad.addColorStop(0.55, '#c6ae9f');
+        grad.addColorStop(1, '#a99184');
       } else {
-        grad.addColorStop(0, '#977251');
-        grad.addColorStop(0.5, '#71553d');
-        grad.addColorStop(1, '#513c2b');
+        grad.addColorStop(0, '#96765b');
+        grad.addColorStop(0.5, '#725944');
+        grad.addColorStop(1, '#523f30');
       }
       tracePoly(b.roofPoly);
       ctx.fillStyle = grad;
       ctx.fill();
 
       // Panel / corrugated seams aligned strictly to the trimetric axes!
-      ctx.strokeStyle = b.style === 'vault' ? 'rgba(38,36,30,0.34)' : 'rgba(28,18,10,0.42)';
-      ctx.lineWidth = b.style === 'vault' ? 2.2 : 1.7;
-      const strips = b.style === 'vault' ? 6 : 16;
+      ctx.strokeStyle = isVault ? 'rgba(84,66,58,0.20)' : 'rgba(28,18,10,0.42)';
+      ctx.lineWidth = isVault ? 1.8 : 1.7;
+      const strips = isVault ? 5 : 16;
       for (let i = 1; i < strips; i++) {
         const t = i / strips;
         const p1 = lerp2(nw, ne, t), p2 = lerp2(sw, se, t);
         ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke();
       }
-      if (b.style === 'vault') {
+      if (isVault) {
         for (let j = 1; j < 4; j++) {
           const t = j / 4;
           const p1 = lerp2(nw, sw, t), p2 = lerp2(ne, se, t);
@@ -422,9 +547,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         }
       }
 
-      // Crisp bevel border
+      // Rounded-feel inner bevel highlight for Vault City molded composite roofs
       tracePoly(b.roofPoly);
-      ctx.strokeStyle = '#201b14';
+      ctx.strokeStyle = isVault ? '#665249' : '#201b14';
       ctx.lineWidth = 3.5;
       ctx.stroke();
 
@@ -437,9 +562,13 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       const vNW = bi(u0, v0), vNE = bi(u1, v0), vSE = bi(u1, v1), vSW = bi(u0, v1);
       const vh = 14;
       const tNW = [vNW[0], vNW[1] - vh], tNE = [vNE[0], vNE[1] - vh], tSE = [vSE[0], vSE[1] - vh], tSW = [vSW[0], vSW[1] - vh];
-      tracePoly([vSW, vSE, tSE, tSW]); ctx.fillStyle = '#48453e'; ctx.fill(); ctx.strokeStyle = '#191712'; ctx.lineWidth = 2; ctx.stroke();
-      tracePoly([vSE, vNE, tNE, tSE]); ctx.fillStyle = '#36342e'; ctx.fill(); ctx.stroke();
-      tracePoly([tNW, tNE, tSE, tSW]); ctx.fillStyle = '#625f56'; ctx.fill(); ctx.stroke();
+      tracePoly([vSW, vSE, tSE, tSW]); ctx.fillStyle = isVault ? '#8a7a70' : '#48453e'; ctx.fill(); ctx.strokeStyle = '#2b241f'; ctx.lineWidth = 2; ctx.stroke();
+      if (isFo2Canon) {
+        tracePoly([vNW, vSW, tSW, tNW]); ctx.fillStyle = isVault ? '#75665d' : '#36342e'; ctx.fill(); ctx.stroke();
+      } else {
+        tracePoly([vSE, vNE, tNE, tSE]); ctx.fillStyle = isVault ? '#75665d' : '#36342e'; ctx.fill(); ctx.stroke();
+      }
+      tracePoly([tNW, tNE, tSE, tSW]); ctx.fillStyle = isVault ? '#a59489' : '#625f56'; ctx.fill(); ctx.stroke();
 
       if (b.roofLabel) {
         const lp = bi(0.10, 0.24);
@@ -447,7 +576,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         ctx.translate(lp[0], lp[1]);
         ctx.rotate(Math.atan2(ne[1] - nw[1], ne[0] - nw[0]));
         ctx.font = 'bold 19px Panel, sans-serif';
-        ctx.fillStyle = b.style === 'vault' ? 'rgba(34, 30, 22, 0.56)' : 'rgba(235, 212, 175, 0.48)';
+        ctx.fillStyle = isVault ? 'rgba(66, 48, 40, 0.62)' : 'rgba(235, 212, 175, 0.50)';
         ctx.textAlign = 'left';
         ctx.fillText(b.roofLabel, 0, 0);
         ctx.restore();
@@ -655,7 +784,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     const cell = isAnnex ? indoors(sp[0], sp[1]) : nearest(sp[0], sp[1]);
     maleMotion.cancelRoute();
     Object.assign(player, { cell, x: cell.x, y: cell.y, phase: 0, step: -1, moving: false, dir: 1, row: 1 });
-    route = []; particles = []; plan = null; pointer = swipe = null;
+    route = []; particles = []; floats16 = []; plan = null; pointer = swipe = null;
     hint('');
     cameraY22 = player.y - armorSize * 0.42;
     pan = (window.WORLD_W / 2 - player.x) * sceneScale;
