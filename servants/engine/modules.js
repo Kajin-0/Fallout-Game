@@ -1084,7 +1084,7 @@ function shotPose26(a){
  const s=a.high?shot26.high:shot26.low;
  let i=0;
  while(i+1<s.ms.length&&s.ms[i+1]<=a.t*1000+1e-6)i++;
- return s.poses[i];
+ return maleMotion.pistol(a.mode.weapon)?maleMotion.frame(a.mode.weapon,a.high?'High':'Low',i):s.poses[i];
 }
 function gunPose18(name,i){
  return (name==='Idle'?306:name==='Walk'?317:300)+i;
@@ -1097,7 +1097,9 @@ function pose18(p,c,plain){
  const id=maleMotion.held();
  if(!id)return plain;
  if(a?.kind==='pistol')return shotPose26(a);
- if(p.moving)return maleMotion.walk(id,Math.min(7,Math.floor(p.phase*8)));
+ // A small actor takes two short strides across the same world distance.
+ // Advance, AP consumption, footsteps and the logical phase stay unchanged.
+ if(p.moving)return maleMotion.walk(id,Math.floor(p.phase*(armorSize===96?16:8))%8);
  if(plain)return plain;
  if(maleMotion.authored(id))return maleMotion.idle(id);
  const phase=Math.floor(now/.105)%69;
@@ -1111,6 +1113,7 @@ function gunDraw18(g,skin,row,pose,x,y,h){
  g.drawImage(art.guns[skin],col*300,row*294,300,294,x-200*s,y-348*s,400*s,392*s);
 }
 function flashPoint18(a){
+ if(maleMotion.pistol(a.mode.weapon))return maleMotion.point(a,shotPose26(a));
  if(a.motion?.pulses)return maleMotion.point(a);
  const d=heading(player.dir,player.row),skin=playerSkin(),m=muzzle18[skin];
  const [x,y]=(a.high?m.High[3]:m.Low[2])[d];
@@ -2290,6 +2293,10 @@ function toward(dx,dy){
 }
 const shiftShadows=new Map();
 function drawCast(skin,row,pose,x,y,h,hero=false,actorId=''){
+  if(hero&&player.moving&&typeof pose==='string'&&pose.includes('/Walk:')){
+    const [dx,dy]=maleMotion.stance(skin,row,pose,h);
+    x+=dx;y+=dy;
+  }
   const key=skin+':'+row+':'+pose;
   let shade=shiftShadows.get(key);
   if(!shade){

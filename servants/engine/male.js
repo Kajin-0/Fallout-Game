@@ -3,7 +3,9 @@
 // origin. The marker after the rectangle is either a muzzle or the spear tip.
 const maleMotion = (() => {
  const sheets=[], rifles=new Set(['huntingRifle','combatShotgun','laserRifle']);
- const authored=id=>rifles.has(id)||id==='smg10'||id==='spear';
+ const sidearms=new Set(['pistol','pistol223','plasmaPistol']);
+ const pistol=id=>sidearms.has(id);
+ const authored=id=>pistol(id)||rifles.has(id)||id==='smg10'||id==='spear';
  const held=()=>armed18()?handAction(state):null;
  const frame=(id,k,i)=>id+'/'+k+':'+i;
  const body=(k,i)=>frame('body',k,i);
@@ -13,6 +15,16 @@ const maleMotion = (() => {
  }
  async function load(){
   await Promise.all(humanSheets.map(async(src,i)=>{sheets[i]=await loadImage('Human motion '+i,src,45000)}));
+ }
+ // Apply the same stance correction to the actor and its cached shadow.
+ // Bound small-scale offsets when a full hex exceeds the displayed stride.
+ function stance(skin,row,pose,h){
+  const [step,dx,dy]=humanPlants[skin][row][+pose.split(':')[1]];
+  const travel=armorSize===96?step/8:step/4;
+  const x=dx*h/232.5-travel*[42,84,42,-42,-84,-42][row];
+  const y=dy*h/232.5-travel*[-40,0,40,40,0,-40][row];
+  const f=Math.min(1,h*.028/Math.max(.001,Math.hypot(x,y)));
+  return [x*f,y*f];
  }
  function draw(g,skin,row,pose,x,y,h){
   const [page,u,v,w,a,ox,oy]=rect(skin,row,pose),s=h/232.5;
@@ -34,6 +46,10 @@ const maleMotion = (() => {
  function idle(id,clock=now){
   if(!authored(id))return gunPose18('Idle',0);
   if(id==='spear')return frame(id,'Ready',0);
+  if(pistol(id)){
+   const key=Math.floor(clock/.105)%69;
+   return frame(id,'Idle',reduced||key>10?0:key);
+  }
   const f=Math.floor(clock/.115)%98;
   return frame(id,'Idle',!reduced&&rifles.has(id)&&f<15?f:0);
  }
@@ -45,7 +61,7 @@ const maleMotion = (() => {
  // A group can cover several timed projectiles. Damage is resolved only by makeImpact.
  function timing(mode,high){
   const id=mode.weapon;
-  if(!authored(id))return null;
+  if(!authored(id)||pistol(id))return null;
   if(id==='spear')return mode.throwing?{wind:.68,span:1.055,release:.45}:{wind:.3,span:.9};
   const sm=id==='smg10',raise=sm?4:5,step=high?.085:.076;
   const gap=sm?.055:.13,shots=mode.shots,groups=Math.min(3,shots);
@@ -111,16 +127,16 @@ const maleMotion = (() => {
  // projectile drawn here, anchored to both measured endpoints of the last grip.
  function flight(a){
   if(!a?.mode?.throwing||!a.motion||a.t<a.motion.release||a.contact)return;
-  const z=frame('spear','Throw',4),tip=point(a,z),end=point(a,z,9);
+  const z=frame('spear','Throw',4),tip=point(a,z);
   const f=state.combat.foe,t=(a.t-a.motion.release)/(a.wind-a.motion.release);
   const tx=f.x+facing()*duelOffset(),ty=f.y-armorSize*(a.high?.54:.23);
-  const dir=Math.atan2(tip[1]-end[1],tip[0]-end[0]),len=Math.hypot(tip[0]-end[0],tip[1]-end[1]);
+  const row=heading(player.dir,player.row);
+  const [u,v,w,h,px,py]=spearFlight[row];
+  const s=armorSize*(playerSkin()==='T51b'?164/170:.94)/232.5;
   ctx.save();ctx.translate(tip[0]+(tx-tip[0])*t,tip[1]+(ty-tip[1])*t-armorSize*.18*Math.sin(t*Math.PI));
-  ctx.rotate(dir+facing()*(t-.5)*.32);ctx.scale(len/210,armorSize/214);
-  ctx.strokeStyle='#3c2418';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-210,0);ctx.lineTo(-13,0);ctx.stroke();
-  ctx.strokeStyle='#b17b49';ctx.lineWidth=2;ctx.stroke();
-  ctx.fillStyle='#dec09a';for(let i=0;i<10;i++)ctx.fillRect(-67+i*4,-3,1.8,6);
-  ctx.fillStyle='#c4c7c7';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-31,-6);ctx.lineTo(-25,0);ctx.lineTo(-31,6);ctx.fill();ctx.restore();
+  ctx.rotate(facing()*t*.21);
+  ctx.drawImage(sheets.at(-1),u,v,w,h,-px*s,-py*s,w*s,h*s);
+  ctx.restore();
  }
  function actionPose(a){
   if(a?.kind==='down'||state.combat.turn==='down'){
@@ -191,5 +207,5 @@ const maleMotion = (() => {
    sample,stop:reset
   };
  }
- return {load,draw,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ return {load,draw,stance,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
 })();
