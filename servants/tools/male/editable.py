@@ -46,9 +46,24 @@ if key=='Vault':
  base=np.load(O/'basis.npy')
  model.data.vertices.foreach_set('co',base.ravel())
  model.shape_key_add(name='R7 basis')
- fit=model.shape_key_add(name='R8 sculpt')
+ fit=model.shape_key_add(name='R9 sculpt')
  fit.data.foreach_set('co',src['v'].astype('f').ravel())
  fit.value=1
+ # Corrective vectors were inverted through the same weighted bind
+ # matrices as the real-time bake. Animate absolute influence per key.
+ repair=np.load(O/'sleeve.npz')
+ indices=repair['ids'];deltas=repair['offset']
+ for k,delta in enumerate(deltas,1):
+  name='Sleeve %02d'%k
+  block=model.shape_key_add(name=name,from_mix=False)
+  block.relative_key=fit
+  co=src['v'].copy();co[indices]+=delta
+  block.data.foreach_set('co',co.ravel())
+  actor[name]=0.
+  d=block.driver_add('value').driver
+  var=d.variables.new();var.type='SINGLE_PROP';var.name='amount'
+  var.targets[0].id=actor;var.targets[0].data_path='["'+name+'"]'
+  d.expression='amount'
 m.uv_layers.new().data.foreach_set('uv',src['uv'].astype('f').ravel())
 m.polygons.foreach_set('use_smooth',np.ones(len(m.polygons),bool))
 mat=bpy.data.materials.new(key+' original albedo');mat.use_nodes=True
@@ -145,6 +160,13 @@ for j,side in [(7,1),(11,-1)]:
   var=d.variables.new();var.type='SINGLE_PROP';var.name='curl'
   var.targets[0].id=actor;var.targets[0].data_path='pose.bones["'+n+'"]["curl"]'
   d.expression='max(0,1-abs(curl-%d))'%h
+  if j==11 and key=='Vault' and kind in ('wipe','loose'):
+   actor.pose.bones[n]['sweep']=0.
+   actor.pose.bones[n]['pistolIdle']=0.
+   for k in ['sweep','pistolIdle']:
+    var=d.variables.new();var.type='SINGLE_PROP';var.name=k
+    var.targets[0].id=actor;var.targets[0].data_path='pose.bones["'+n+'"]["'+k+'"]'
+   d.expression='('+d.expression+')*(1-pistolIdle)+pistolIdle*'+('sweep' if kind=='wipe' else '(1-sweep)')
   if j==7 and kind in mixes:
    actor.pose.bones[n]['flex_'+kind]=0.
    var=d.variables.new();var.type='SINGLE_PROP';var.name='poseWeight'
@@ -201,6 +223,22 @@ for take,track in table.items():
    kf.co=(1+i*4,0 if j==7 and take==idle else hands.kinds.index(track[i]['hands'][m]))
    kf.interpolation='CONSTANT'
   fc.update()
+ if key=='Vault':
+  for field in ['sweep','pistolIdle']:
+   fc=act.fcurves.new(data_path='pose.bones["'+names[11]+'"]["'+field+'"]',action_group=names[11])
+   fc.keyframe_points.add(len(track) if take=='pistol/Idle' else 1)
+   for i,kf in enumerate(fc.keyframe_points):
+    kf.co=(1+4*i,float(take=='pistol/Idle' and (field=='pistolIdle' or track[i]['hands'][1]=='wipe')))
+    kf.interpolation='LINEAR'
+   fc.update()
+  for k in range(1,10):
+   name='Sleeve %02d'%k
+   fc=act.fcurves.new(data_path='["'+name+'"]',action_group='Left sleeve')
+   fc.keyframe_points.add(len(track) if take=='pistol/Idle' else 1)
+   for i,kf in enumerate(fc.keyframe_points):
+    kf.co=(1+4*i,float(i==k))
+    kf.interpolation='LINEAR'
+   fc.update()
  # Bake the shared elevation channel on the action for orthographic review.
  actor['elevation']=22.5
  curve=act.fcurves.new(data_path='["elevation"]',action_group='Projection')
@@ -225,10 +263,20 @@ actor=bpy.data.objects['Gate · '+key]
 scene=bpy.context.scene
 if key=='Vault':
  assert all(i.packed_file for i in bpy.data.images if i.source=='FILE' and i.users)
- fit=bpy.data.objects['Vault'].data.shape_keys.key_blocks['R8 sculpt']
+ fit=bpy.data.objects['Vault'].data.shape_keys.key_blocks['R9 sculpt']
  values=np.empty_like(src['v']);fit.data.foreach_get('co',values.ravel())
  assert fit.value==1 and np.max(abs(values-src['v']))<.000001
  print('Sculpt and packed maps verified',len(values),flush=True)
+if key=='Vault':
+ expected=np.load(O/'wipe.npy')
+ mismatch=0.
+ for i in range(11):
+  scene.frame_set(1+4*i)
+  obj=bpy.data.objects['Vault'].evaluated_get(bpy.context.evaluated_depsgraph_get())
+  obj.data.vertices.foreach_get('co',values.ravel())
+  mismatch=max(mismatch,np.abs(values-expected[i]).max())
+ print('Wipe surface error',float(mismatch),flush=True)
+ assert mismatch<.00003
 err=0;handErr=0
 for take,track in table.items():
  actor.animation_data.action=bpy.data.actions[take];actor.update_tag()

@@ -1,5 +1,5 @@
 """Pre-bake light and movement checks on supplied frames."""
-from fit8 import *
+from fit9 import *
 from io import BytesIO
 def webp(im,quality):
  dst=BytesIO()

@@ -127,8 +127,8 @@ extern "C" void render(V *pts,int n,T *fs,int nt,UV *uv,int body,RGBA *mat,RGBA 
      float hot=max(0.f,N.dot(half));
      float br=.354f+.12f*N.z+.72f*a+.258f*b+.159f*front;
      float shine=0;
-     if(id==10) shine=20*powf(hot,8)*contact+9*b;
-     if(id==40) shine=16*powf(hot,7)*contact+5*b;
+     if(id==10){shine=23*powf(hot,9)*contact+9*b;br+=.080f*a-.019f;}
+     if(id==40) shine=23*powf(hot,9)*contact+4*b;
      if(id==70){shine=17*powf(hot,18)*contact;br+=.03f+.142f*b;}
      if(id==100){shine=32*powf(hot,14)*contact+23*powf(b,8);br+=.048f;}
      if(id==130)shine=23*powf(hot,11)*contact+7*b;

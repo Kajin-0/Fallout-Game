@@ -98,8 +98,8 @@ def hold(q,j,goal,base,kind,pole):
  else:m,n=np.unravel_index(np.argmin(cost),cost.shape)
  return post(q,j,goal,frames[n],kinds[m],pole)
 
-def attach(q,w,goal,pitch,yaw,off=False,fore=.39,side=None):
- F=axis(pitch,yaw);v=F[:,1];up=F[:,2]
+def attach(q,w,goal,pitch,yaw,off=False,fore=.39,side=None,bank=0):
+ F=rot(0,bank)@axis(pitch,yaw);v=F[:,1];up=F[:,2]
  if w=='spear':
   # At thrust the shaft passes the outside of the wrist. Roll the heel of
   # the hand down over the shaft, with the thumb extending toward the point.
@@ -243,24 +243,10 @@ def gun(q,w,stage,i):
   # Nine observed keys, then the quiet tail of the original idle loop.
   u=min(8,i)
   nod=[0,6,14,19,21,20,15,6,0][u]
-  vaultPistol=w=='pistol' and q.name=='Vault'
-  q.body(lean=nod*.19+2.25 if vaultPistol else nod*.23,
-         look=-nod+(.5 if vaultPistol else 0),yaw=-nod*.52)
-  if vaultPistol and 0<i<10:
-   # Lift the elbow alongside the brow. The open hand follows a shorter
-   # arc, leading with the knuckles and relaxing down on the last sample.
-   goal=A([[-.34,-.05,.93],[-.247,.486,1.27],[.096,.266,1.632],[.110,.27,1.654],
-           [.115,.283,1.661],[.098,.288,1.675],[.054,.295,1.656],[-.081,.471,1.405],[-.318,.319,1.071],[-.338,.144,.961]][i])
-   amount=[0,6,24,27,29,27,23,10,2][u]
-   q.d[8]=rot(x=-.34*amount,z=-amount)@q.d[8];q.chain(8,9)
-   pole=[0,[-.8,.44,-.34],*([[-.52,.39,.57]]*5),[-.61,.42,.23],[-.56,.22,-.61]][u]
-   q.limb(9,goal,q.p[9]+pole,np.eye(3))
-   fore=unit(q.p[11]-q.p[10])
-   fingers=unit(fore+[0,.055,-.12])
-   transverse=[1,-.18,-.55] if u in (1,8) else [.04,0,-1]
-   q.mount(9,hands.frame(fingers,transverse),'open')
-   pitch=[-87,-85,-82,-79,-78,-79,-82,-85,-87][u]
-   return attach(q,w,A([.319,-.112,.851]),pitch,0,side=q.p[5]+[.58,-.69,-.84])
+  if w=='pistol' and q.name=='Vault':
+   from wipe9 import pose
+   return pose(q,i)
+  q.body(lean=nod*.23,look=-nod,yaw=-nod*.52)
   if u in (0,8):q.hand(9,q.p[9]+[-.096,.023,-.635])
   else:
    # Lead with the elbow, brush the brow, turn the wrist and lower.
@@ -273,11 +259,6 @@ def gun(q,w,stage,i):
    # becomes parallel to the forearm and reverses the palm on release.
    radial=blend([.95,-.23,.28],[.18,-.91,-.12],min(1,nod/12))
    q.mount(9,hands.frame(unit(q.p[11]-q.p[10]),radial),'open')
-  if w=='pistol' and q.name=='Vault':
-   if u in (0,8):
-    q.hand(9,[-.339,-.079,.843],pole=q.p[9]+[-.51,-.55,-.72])
-    q.mount(9,hands.frame(unit(q.p[11]-q.p[10]) + [.09,-.092,0],[1.,-.15,0]),'rest')
-   return attach(q,w,A([.319,-.112,.851]),-87,0,side=q.p[5]+[.58,-.69,-.84])
   return attach(q,w,A([.36,-.053,.843])*s,-59,0)
  if w in pistols:
   high=stage=='High'

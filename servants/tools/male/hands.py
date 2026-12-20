@@ -8,7 +8,7 @@ kinds=['rest','open','spread','brace','trigger','rail','under','over','wrap','fo
 kinds += [k+suffix for k in ('under','over','trigger') for suffix in ['-','+']]
 # Degrees of closure along the four finger arcs and opposition of the thumb.
 inspection={'part':(.27,.25),'comb':(.87,.76),'lifted':(.51,.48),'action':(.97,.94),'slide':(.74,.82),'returning':(.63,.54)}
-kinds+=list(inspection)
+kinds+=list(inspection)+['wipe','loose','sidearm','sidearm+','sidearm-']
 def size(skin):return 1.28 if skin=='T51b' else 1.05 if skin in ['Combat','Leather'] else 1.
 def axis(a):
  return a/max(1e-9,np.linalg.norm(a))
@@ -22,6 +22,7 @@ def frame(y,x):
 def roll(v,axis,a):
  return v*np.cos(a)+np.cross(axis,v)*np.sin(a)+axis*(v@axis)*(1-np.cos(a))
 def spec(skin,side,kind):
+ kind=kind.replace('sidearm','trigger')
  s=size(skin)
  # Grip centre from the wrist. Bias along the shaft distinguishes an
  # overhand thrust from a crosswise handhold without shearing the gun.
@@ -33,11 +34,14 @@ def spec(skin,side,kind):
  return r,off,a
 @lru_cache(None)
 def geometry(skin,side,kind):
+ pistol=kind.startswith('sidearm')
+ loose=kind=='loose'
+ kind=kind.replace('sidearm','trigger')
  v=[];tri=[];cols=[];groups=[]
  s=size(skin);heavy=skin=='T51b'
  leather=skin in ('Leather','Combat','Jacket')
  base=A([123,127,121] if heavy else [62,53,45] if leather else [194,143,107] if skin!='Peasant' else [172,119,85])
- if skin=='Vault':base=A([190,128,90])
+ if skin=='Vault':base=A([168,112,79] if (loose or pistol or kind=='wipe') else [190,128,90])
  def tube(points,widths,depths,up,group,n=10,tint=1):
   P=A(points);off=len(v)
   # Parallel transport a section vector along each phalanx.
@@ -59,7 +63,7 @@ def geometry(skin,side,kind):
    face([0,i,i-1],.89);face([z,z+i-1,z+i],1.)
  r,c,bias=spec(skin,side,kind)
  kind=kind.rstrip('+-')
- closed=kind not in ('rest','open','spread','brace') and kind not in inspection
+ closed=kind not in ('rest','open','spread','brace','wipe','loose') and kind not in inspection
  # A continuous thenar pad flares from the cuff into the knuckle row.
  if closed:
   x=side*(r+.019*s)
@@ -74,6 +78,10 @@ def geometry(skin,side,kind):
  # before turning the fingertips. Keep a round wrist in every shape.
 
  tube(P,A([.032,.033,.039,.047,.048,.041])*s,A([.028,.029,.025,.021,.017,.012])*s,A([0.,0,1]),0,16)
+ if loose or kind=='wipe':
+  for a in v:
+   a[2]*=.90 if loose else .94
+   a[0]*=.91
  if closed:
   for a in v:a[0]=side*max(side*a[0],side*c[0]+r+.0002)
  for f in range(4):
@@ -100,15 +108,25 @@ def geometry(skin,side,kind):
   else:
    part=[.074,.083,.078,.065][f]*s
    t=A([0,.16,.34,.49,.62,.78,.93,1])
-   flex={'rest':1.23,'open':.43,'spread':.17,'brace':.08}[kind]*(.89+f*.09)
-   spread={'rest':.05,'open':.14,'spread':.25,'brace':.17}[kind]
+   flex={'loose':1.01,'wipe':.42,'rest':1.23,'open':.43,'spread':.17,'brace':.08}[kind]*(.89+f*.09)
+   spread={'loose':.043,'wipe':.041,'rest':.05,'open':.14,'spread':.25,'brace':.17}[kind]
    if skin=="Vault" and kind=="rest":flex*=.66
    path=np.stack([-side*part*(1-np.cos(t*flex))/flex,.078*s+part*np.sin(t*flex)/flex,z+part*t*spread*(1.5-f)],1)
+  if skin=='Vault' and kind=='wipe':
+   path[:,1]+=np.linspace(0,[.014,.018,.017,.012][f],8)
+   path[:,2]+=np.linspace(0,.003*(1.5-f),8)
+   path[:,2]*=.89
   if skin=='Vault' and kind=='trigger':
    path[:3,0]+=side*A([.010,.007,.004])
    if f==0:path[:,1]+=.019*np.sin(np.linspace(0,2.37,8))
+  if loose or kind=='wipe':
+   path[:,2]*=.9 if loose else 1.03
+   path[:,1]+=np.linspace(0,[.004,.009,.004,-.002][f],8)
+   path[:,0]+=-side*np.array([0,0,-.002,-.003,-.003,.000,.003,.004])*(1 if loose else .6)
   radii=thick*A([1.12,1.08,.99,1.03,.935,.96,.82,.49])
-  tube(path,radii,radii*.98,A([0.,0,1]),1+f,9,1.04 if f<2 else 1.)
+  if loose or kind=='wipe' or pistol:
+   radii*=A([1.1,1.08,.96,1.,.95,.93,.84,.75])
+  tube(path,radii,radii*.89 if loose or kind=='wipe' else radii*.98,A([0.,0,1]),1+f,9,1.04 if f<2 else 1.)
  if kind in inspection:
   u=inspection[kind][1]
   tip=A([.021,.029,.035,.045,.054,.061,.065])*(1-u)+A([.021,.027,.031,.032,.035,.04,.045])*u
@@ -121,6 +139,13 @@ def geometry(skin,side,kind):
  else:
   spread=.039 if kind in ('spread','brace') else .024
   path=A([[0,.02,.014],[-side*.012,.032,.031],[-side*.018,.045,.04],[-side*.019,.058,.032+spread*.54],[-side*.021,.07,.036+spread*.81],[-side*.02,.079,.035+spread],[-side*.019,.084,.035+spread]])*s
+ if pistol:
+  # Sweep the thumb behind the tang and meet the grip below the slide.
+  path[:,2]-=A([.001,.008,.013,.013,.008,.004,.001])
+  path[:,1]+=A([0,-.001,-.002,-.002,-.001,0,0])
+ if loose:
+  path[:,0]*=1.55;path[:,1]+=np.linspace(0,.009,len(path))
+ if kind=='wipe':path[:,2]*=.88
  radii=s*A([.021,.019,.015,.014,.013,.012,.007])
  tube(path,radii,radii,A([0.,0,1]),5,10)
  return A(v,'f'),A(tri,'i'),A(cols,'uint8'),A(groups)

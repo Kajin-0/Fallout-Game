@@ -35,7 +35,7 @@ def bake(name):
   table=json.load(open(O/(name+'-table.json')))
   motion=json.load(open(O/(name+'-motion.json')))
   raw=dict(np.load(O/(name+'-keys.npz')))
- for w in refresh or weapons+['body']:
+ for w in refresh or (weapons+(['body'] if clips else [])):
   bank=clips if w=='body' else weapon_clips(w)
   records=[];dups={}
   for k,n in bank.items():
@@ -87,7 +87,10 @@ def bake(name):
   metrics['maxGrip']=round(float(max(np.linalg.norm(A(p['points']['mount'])-p['points']['support']) for p in allframes if 'support' in p['points'])),8)
   for k,op in [('minSole',min),('maxSole',max)]:metrics[k]=op(p['ground'] for p in allframes)
  original=np.load(O/(name+'.npz'))
- if name=='Vault':np.save(O/'basis.npy',q.basis)
+ if name=='Vault' and clips:
+  from bind9 import shapes
+  shapes()
+  np.save(O/'basis.npy',q.basis)
  np.savez(O/(name+'-skin.npz'),v=q.v,weights=q.w,faces=q.faces,uv=q.uv,bind=original['bind'],names=original['names'],zero=q.zero)
  np.savez(O/(name+'-keys.npz'),**raw)
  (O/(name+'-motion.json')).write_text(json.dumps(motion))

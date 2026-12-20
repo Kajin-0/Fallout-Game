@@ -50,6 +50,8 @@ class Rig:
   self.v,self.w,self.faces,self.uv=hands.prepare(name,self.v,self.w,self.faces,self.uv,s['bind'],self.zero)
   if name=="Vault":
    from sculpt8 import shape
+   from wipe9 import weights
+   self.w=weights(self.v,self.w,self.faces)
    self.basis=self.v;self.v=shape(self.v,self.faces,s["bind"].copy())
   if self.dq:self.shared=np.triu(self.w.T@self.w>0,1)
   self.rest()
@@ -78,6 +80,8 @@ class Rig:
  def settle(self):
   if self.done:return
   self.done=True
+  if self.name=='Vault' and self.prop and self.prop[0]=='pistol':
+   self.shapes[5]=self.shapes[5].replace('trigger','sidearm')
   # The anterior knee direction is the pole projected perpendicular to the
   # thigh. Use pelvic roll as the fallback near extension, avoiding pole flips.
   for j,side in [(12,1),(16,-1)]:
@@ -127,11 +131,18 @@ class Rig:
     self.d[j]=turn.as_matrix()@self.d[j]
   for j,twist in zip((5,6,9,10),axial.get('T51b' if self.power else 'Leather' if self.name in ('Combat','Leather') else 'Vault',{}).get(self.tag,[])):
    if twist:self.d[j]=Rot.from_rotvec(unit(self.p[j+1]-self.p[j])*radians(twist)).as_matrix()@self.d[j]
+  if self.name=='Vault' and self.tag.startswith('pistol/Idle') and self.tag[11:] not in ('0','10'):
+   from wipe9 import roll_arm
+   roll_arm(self,int(self.tag[11:]))
  def skin(self):
   t=self.matrices()@self.bind
   if not self.dq:
    X=(self.w@t[:,:3].reshape(20,-1).astype('f')).reshape(-1,3,4)
-   return np.einsum('ijk,ik->ij',X[:,:,:3],self.v)+X[:,:,3]
+   pos=np.einsum('ijk,ik->ij',X[:,:,:3],self.v)+X[:,:,3]
+   if self.name=='Vault' and self.tag.startswith('pistol/Idle') and self.tag[11:] not in ('0','10'):
+    from wipe9 import deform
+    return deform(self,pos,t)
+   return pos
   q=Rot.from_matrix(t[:,:3,:3]).as_quat()
   # keep adjacent quaternion signs coherent for twists exceeding 180 degrees
   for j,par in enumerate([0,0,1,2,1,4,5,6,1,8,9,10,0,12,13,14,0,16,17,18]):

@@ -11,8 +11,8 @@ def shape(v,faces,bind):
  a=abs(x);s=np.sign(x)
  def field(X,Y,Z,w,d,h):return bump((a-X)/w)*bump((y-Y)/d)*bump((z-Z)/h)
 
- # Broader squared mandible, cheek plane and socket shelf below brow.
- dx=7*field(65,73,1590,41,54,27)+3*field(59,82,1649,32,52,24)
+ # Leaner mandible, cheek plane and socket shelf below brow.
+ dx=-1*field(65,73,1590,41,54,27)+3*field(59,82,1649,32,52,24)
  dy=4*field(42,94,1647,24,30,17)-4*field(35,105,1668,24,30,8)
  dy+=5*field(37,103,1683,28,26,10)+4*field(3,126,1638,12,27,17)
  dy+=3*field(10,105,1580,40,30,15)-3*field(30,112,1605,25,27,9)
@@ -20,16 +20,22 @@ def shape(v,faces,bind):
  # Comb the front ridge across the crown. Flatter at the part, full at
  # the opposite temple. Draw out the lock over the right eyebrow.
  crown=ease((z-1700)/45)
- lock=bump((x-36)/12)*field(36,100,1731,22,20,14)
+ lock=bump((x-36)/12)*field(36,100,1731,22,25,19)
  dx+=crown*(2.5+3*bump((y-58)/48))
  dy+=11*field(22,96,1756,51,32,29)-5*field(27,-88,1724,61,54,47)+5*lock
- dz+=7*field(22,80,1764,56,39,30)-8*lock-2*crown
+ dz+=10*field(22,80,1764,56,39,30)-12*lock-2*crown
+ dx-=5*field(46,94,1580,43,69,29)
+ dx-=2.6*field(72,32,1613,27,43,35)
+ dy-=3.5*field(24,116,1590,46,20,34)
+ dy-=3.6*field(38,109,1681,33,20,8)
+ dz+=4.5*field(26,117,1605,12,13,10)
+ dz-=5.7*field(64,41,1754,38,77,27)
  dx-=5*field(73,-5,1552,41,69,42)
  # Deltoid caps, triceps and neck-to-shoulder slope.
- dz-=18*field(226,-13,1520,68,121,64)
+ dz-=14*field(226,-13,1520,68,121,64)
  dz+=3*field(109,-29,1543,55,67,34)
- dx+=6*field(289,-61,1425,42,111,118)
- dx-=5*field(261,-63,1270,34,94,84)
+ dx+=2*field(289,-61,1425,42,111,118)
+ dx-=9*field(261,-63,1270,34,94,84)
  dy+=np.tanh((y+77)/41)*6*field(285,-67,1310,57,138,147)
  dx-=8*field(361,-80,970,28,75,115)
  # Pectorals, rib cage, and abdominal tension carried down to belt.
@@ -49,8 +55,9 @@ def shape(v,faces,bind):
  # More clearance at inner thighs, less cylindrical calf and ankle.
  centre=np.interp(z,[0,150,500,810,1010],[302,286,210,125,94])
  leg=ease((1000-z)/160)*ease((z-135)/88)
- dx-=leg*((a-centre)*(.055+.043*bump((z-421)/147))-4*bump((z-720)/121))
- dy-=leg*(y-15)*(.055+.062*bump((z-390)/178))
+ dx-=leg*((a-centre)*(.031+.019*bump((z-421)/147))-5*bump((z-720)/121))
+ dx+=leg*4*bump((z-395)/220)
+ dy-=leg*(y-15)*(.031+.039*bump((z-390)/178))
  # Build up the leather toe box, keep tread and contact patch.
  toe=field(341,149,51,75,62,32)*ease((z-18)/23)
  dz+=10*toe
