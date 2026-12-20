@@ -1090,6 +1090,7 @@ function gunPose18(name,i){
  return (name==='Idle'?306:name==='Walk'?317:300)+i;
 }
 function pose18(p,c,plain){
+ if(p===player&&(motion20||gate18?.gear||c.action||plain&&!p.moving))maleMotion.interrupt();
  if(motion20)return motion20.pose;
  if(gate18?.gear)return maleMotion.swap(gate18);
  const a=c.action,special=maleMotion.actionPose(a);
@@ -1099,9 +1100,9 @@ function pose18(p,c,plain){
  if(a?.kind==='pistol')return shotPose26(a);
  // A small actor takes two short strides across the same world distance.
  // Advance, AP consumption, footsteps and the logical phase stay unchanged.
- if(p.moving)return maleMotion.walk(id,Math.floor(p.phase*(armorSize===96?16:8))%8);
+ if(p.moving)return maleMotion.carry(p,id);
  if(plain)return plain;
- if(maleMotion.authored(id))return maleMotion.idle(id);
+ if(maleMotion.authored(id))return maleMotion.restPose(id);
  const phase=Math.floor(now/.105)%69;
  return gunPose18('Idle',reduced||phase>10?0:phase);
 }
@@ -2642,6 +2643,7 @@ function navigate(cell,id=''){
   player.moving=true;
 }
 function arrive(){
+  maleMotion.finishStep();
   player.moving=false;player.running=false;player.step=-1;if(typeof stopFootstep29==='function')stopFootstep29();
   if(inBattle()){frameDuel();positionFoe();syncAttackMode();return}
   if(typeof plan==='string'&&plan.startsWith('steal:')){

@@ -7,7 +7,38 @@ const maleMotion = (() => {
  const pistol=id=>sidearms.has(id);
  const authored=id=>pistol(id)||rifles.has(id)||id==='smg10'||id==='spear';
  const held=()=>armed18()?handAction(state):null;
- const frame=(id,k,i)=>id+'/'+k+':'+i;
+ // Only the carried silhouette is shared. Combat continues to use the item ID.
+ const family=id=>rifles.has(id)?'huntingRifle':id;
+ const frame=(id,k,i)=>family(id)+'/'+k+':'+i;
+ let landing=null,carryKey=null;
+ function carry(p,id){
+  const i=Math.floor(p.phase*(armorSize===96?16:8))%8;
+  if(p===player){
+   carryKey={actor:p,id,i,at:now};
+   landing=null;
+  }
+  return walk(id,i);
+ }
+ function finishStep(){
+  const id=held();
+  if(player.moving&&authored(id)){
+   const count=armorSize===96?16:8;
+   const prior=(Math.ceil(player.phase*count-1e-6)+7)%8;
+   const i=carryKey?.actor===player&&carryKey.id===id&&now-carryKey.at<.1?carryKey.i:prior;
+   landing={actor:player,id,i,at:now};
+  }
+  carryKey=null;
+ }
+ function restPose(id){
+  if(!landing)return idle(id);
+  if(landing.actor!==player||id!==landing.id){landing=null;return idle(id)}
+  const age=now-landing.at;
+  if(age>=0&&age<.24)return frame(id,'Stop'+landing.i,Math.floor(age/.06));
+  // Return to key zero before the next complete idle cycle.
+  if(age<.24+15*.115)return idle(id,0);
+  landing=null;return idle(id);
+ }
+ function interrupt(){landing=carryKey=null}
  const body=(k,i)=>frame('body',k,i);
  function rect(skin,row,pose){
   const [k,i]=pose.split(':');
@@ -23,7 +54,7 @@ const maleMotion = (() => {
   const travel=armorSize===96?step/8:step/4;
   const x=dx*h/232.5-travel*[42,84,42,-42,-84,-42][row];
   const y=dy*h/232.5-travel*[-40,0,40,40,0,-40][row];
-  const f=Math.min(1,h*.028/Math.max(.001,Math.hypot(x,y)));
+  const f=Math.min(1,h*.043/Math.max(.001,Math.hypot(x,y)));
   return [x*f,y*f];
  }
  function draw(g,skin,row,pose,x,y,h){
@@ -153,9 +184,9 @@ const maleMotion = (() => {
   const h=height*(heavy?1:.94),ppm=h*(heavy?164:170)/310;
   if(lab.ladder){
    const a=(150-60*lab.row)*Math.PI/180;
-   const step=.425,top=heavy?1.70:1.801;
-   const p=(l,z)=>[x+ppm*scale*(-Math.cos(a)*l+Math.sin(a)*.283),
-    y+ppm*scale*(.382683*(Math.sin(a)*l+Math.cos(a)*.283)-.92388*(z-lab.offset))];
+   const step=.425,top=heavy?1.681:1.775;
+   const p=(l,z)=>[x+ppm*scale*(-Math.cos(a)*l+Math.sin(a)*.289),
+    y+ppm*scale*(.382683*(Math.sin(a)*l+Math.cos(a)*.289)-.92388*(z-lab.offset))];
    const bar=(a,b)=>{
     ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);
     ctx.lineWidth=ppm*.061;ctx.strokeStyle='#322820';ctx.stroke();
@@ -170,7 +201,7 @@ const maleMotion = (() => {
   drawCast(lab.skin,lab.row,lab.pose,x,y,h,true);
  }
  let demo=null;
- function reset(){demo=null}
+ function reset(){demo=null;interrupt()}
  function tick(dt){
   if(!demo)return;
   demo.t+=dt;
@@ -207,5 +238,5 @@ const maleMotion = (() => {
    sample,stop:reset
   };
  }
- return {load,draw,stance,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ return {load,draw,stance,family,carry,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
 })();

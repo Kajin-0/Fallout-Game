@@ -21,9 +21,24 @@ const {once}=require('node:events');
   await page.waitForTimeout(250);
   const pipe=spawn(process.env.FFMPEG,['-y','-loglevel','error','-f','image2pipe','-r','16','-vcodec','mjpeg','-i','-','-vcodec','libx264','-threads','2','-crf','17','-pix_fmt','yuv420p','-movflags','+faststart',path.join(out,'game.mp4')],{stdio:['pipe','ignore','inherit']});
   const close=once(pipe,'close');
-  for(const [id,mode] of [['pickup'],['use'],['punch'],['kick'],['hit1'],['hit2'],['dodge'],['pistol'],['pistol223'],['plasmaPistol'],['smg10',3],['huntingRifle'],['laserRifle'],['combatShotgun',3],['spear'],['spear',3],['Climb'],['Back'],['Forward']]){
+  for(const [id,mode] of [['pickup'],['use'],['punch'],['kick'],['hit1'],['hit2'],['dodge'],['pistol'],['pistol223'],['plasmaPistol'],['smg10',3],['huntingRifle'],['laserRifle'],['combatShotgun',3],['spear'],['spear',3],['Climb'],['Back'],['Forward'],['carryRifle'],['carrySMG'],['carrySpear'],['sharedSwap'],['laserSwap']]){
    const [route,len]=await page.evaluate(([id,mode])=>{
     restart();window.touches=0;
+    if(id.startsWith('carry')){
+     const item={carryRifle:'huntingRifle',carrySpear:'spear',carrySMG:'smg10'}[id];
+     state.bag[item]=1;equip(state,item);renderSlot();setSize(214);
+     const a=player.cell.near.find(t=>t.x>player.x&&t.y===player.y);
+     const b=a.near.find(t=>t.x>a.x&&t.y>a.y);
+     const c=b.near.find(t=>t.x>b.x&&t.y===b.y);
+     route=[a,b,c];player.moving=true;player.phase=0;plan=null;
+     return ['walk',24];
+    }
+    if(id.endsWith('Swap')){
+     const items=id==='sharedSwap'?['huntingRifle','combatShotgun']:['combatShotgun','laserRifle'];
+     state.bag[items[0]]=1;state.bag[items[1]]=1;equip(state,items[0]);renderSlot();
+     const pack=startPack18();equip(state,items[1]);pack18=null;transition18(pack.ac,pack.armed,false);renderSlot();
+     if(!gate18)throw Error('swap');return ['swap',20];
+    }
     if(['pickup','use'].includes(id)){
      if(!playMotion37(id,()=>window.touches++))throw Error('interaction');
      return ['interaction',19];
@@ -58,6 +73,8 @@ const {once}=require('node:events');
       const dt=1/64;
       now+=dt;
       if(route==='interaction'&&motion20)step20(dt);
+      if(route==='walk')advance(dt);
+      if(route==='swap'&&gate18)roll18(gate18.last+dt*1000);
       if(route==='lab')maleMotion.tick(dt);
       if(route==='reaction')state.combat.action.t+=dt;
       if(route==='attack'&&state.combat.action)battleTick(dt);
@@ -72,6 +89,11 @@ const {once}=require('node:events');
    if(route==='interaction')assert.equal(await page.evaluate(()=>window.touches),1);
   }
   pipe.stdin.end();assert.equal((await close)[0],0);assert.deepEqual(errors,[]);
+  for(const label of ['carryRifle','carrySMG','carrySpear']){
+   const poses=steps.filter(r=>r[1]===label).map(r=>r[4]?.[2]);
+   assert.ok(poses.some(k=>String(k).includes('/Stop'))&&poses.some(k=>String(k).includes('/Walk')));
+  }
+  for(const label of ['sharedSwap','laserSwap'])assert.ok(steps.some(r=>r[1]===label&&r[4]?.[2]==='huntingRifle/Equip:3'));
   assert.ok(steps.every(row=>Array.isArray(row[4])));
   fs.writeFileSync(path.join(out,'game.json'),JSON.stringify(steps));
   console.log('PASS native playback',steps.length,'frames');
