@@ -73,7 +73,7 @@ function harness({pixels,reference}){
     if(pixels&&mode.pixel&&pose.includes('/Fire')&&!stamps.some(v=>v.pose===pose&&v.row===row)){
      const [key,i]=pose.split(':'),r=reference.table[key][i][row];
      check(skin==='Vault'&&coords(a,r),'film plate');
-     const t=ctx.getTransform(),s=h/232.5;
+     const t=ctx.getTransform(),s=h/232.5*2/3;
      buffer.width=ctx.canvas.width;buffer.height=ctx.canvas.height;
      g.drawImage(ctx.canvas,0,0);g.setTransform(t);
      active.compare={s,t,r,lit:reference.lights[pose]?.[row]};

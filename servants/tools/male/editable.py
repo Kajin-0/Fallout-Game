@@ -7,6 +7,9 @@ key=sys.argv[-1]
 sys.path.insert(0,str(Path(__file__).parent))
 src=np.load(O/(key+'-skin.npz'));takes=np.load(O/(key+'-keys.npz'))
 table=json.load(open(O/(key+'-motion.json')))
+if key=='Vault':
+ takes={**dict(takes),**dict(np.load(O/'classic-poses.npz'))}
+ table.update(json.load(open(O/'classic.json')))
 names=src['names'].tolist()
 ids=['pistol','pistol223','plasmaPistol','huntingRifle','smg10','spear']
 controls=['socket.'+x for x in ids]
@@ -39,12 +42,42 @@ def mesh(name,v,t):
  mod.use_deform_preserve_volume=name==key and key not in ('Vault','T51b')
  return o
 model=mesh(key,src['v'],src['faces']);m=model.data
+if key=='Vault':
+ base=np.load(O/'basis.npy')
+ model.data.vertices.foreach_set('co',base.ravel())
+ model.shape_key_add(name='R7 basis')
+ fit=model.shape_key_add(name='R8 sculpt')
+ fit.data.foreach_set('co',src['v'].astype('f').ravel())
+ fit.value=1
 m.uv_layers.new().data.foreach_set('uv',src['uv'].astype('f').ravel())
 m.polygons.foreach_set('use_smooth',np.ones(len(m.polygons),bool))
 mat=bpy.data.materials.new(key+' original albedo');mat.use_nodes=True
 nodes=mat.node_tree.nodes
 tex=nodes.new('ShaderNodeTexImage')
-tex.image=bpy.data.images.load(str(O/(key+'.image')));tex.image.pack();tex.image.filepath='//'+key+'.image'
+if key=='Vault':
+ mat.name='Indigo and brass'
+ def image_node(node,id,x,y,raw=True):
+  node.location=(x,y)
+  node.image=bpy.data.images.load(str(out.parent/'surfaces'/(id+'.png')))
+  node.image.pack();node.image.filepath='//../surfaces/'+id+'.png'
+  if raw:node.image.colorspace_settings.name='Non-Color'
+  return node
+ image_node(tex,'albedo',-590,420,False)
+ height=image_node(nodes.new('ShaderNodeTexImage'),'relief',-903,60)
+ material=image_node(nodes.new('ShaderNodeTexImage'),'material',-903,-322)
+ bump=nodes.new('ShaderNodeBump');bump.location=(-316,0)
+ bump.inputs['Strength'].default_value=.56;bump.inputs['Distance'].default_value=.0015
+ bsdf=nodes.get('Principled BSDF');links=mat.node_tree.links
+ links.new(height.outputs[0],bump.inputs['Height']);links.new(bump.outputs[0],bsdf.inputs['Normal'])
+ levels=nodes.new('ShaderNodeValToRGB');levels.location=(-413,-354)
+ ramp=levels.color_ramp;ramp.interpolation='CONSTANT'
+ ramp.elements[0].color=(.64,.64,.64,1)
+ for code,rough in [(40,.44),(70,.51),(100,.39),(130,.47)]:
+  ramp.elements.new((code-15)/255).color=(rough,rough,rough,1)
+ links.new(material.outputs[0],levels.inputs[0]);links.new(levels.outputs[0],bsdf.inputs['Roughness'])
+ nodes.active=tex
+else:
+ tex.image=bpy.data.images.load(str(O/(key+'.image')));tex.image.pack();tex.image.filepath='//'+key+'.image'
 mat.node_tree.links.new(tex.outputs[0],nodes.get('Principled BSDF').inputs[0]);m.materials.append(mat)
 w=src['weights']
 for j,n in enumerate(names):
@@ -178,6 +211,9 @@ from contact_keys import refine
 refine(actor,scene,key,names,bind,takes,table)
 actor.animation_data.action=bpy.data.actions['smg10/Fire']
 scene.frame_end=33;scene.frame_set(5)
+if key=='Vault':
+ actor.animation_data.action=bpy.data.actions['pistol/Idle']
+ scene.frame_end=41;scene.frame_set(1)
 actor['notes']='Select the rig in the Action Editor. Every fourth frame is a baked key. Solo Entry on Chest keys 3–6, Chest from 7 or Chunk from 1 without the right hand. Floor, light, debris and muzzle effects are separate.'
 for area in bpy.context.screen.areas:
  if area.type=='VIEW_3D':
@@ -187,6 +223,12 @@ bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True)
 bpy.ops.wm.open_mainfile(filepath=str(path))
 actor=bpy.data.objects['Gate · '+key]
 scene=bpy.context.scene
+if key=='Vault':
+ assert all(i.packed_file for i in bpy.data.images if i.source=='FILE' and i.users)
+ fit=bpy.data.objects['Vault'].data.shape_keys.key_blocks['R8 sculpt']
+ values=np.empty_like(src['v']);fit.data.foreach_get('co',values.ravel())
+ assert fit.value==1 and np.max(abs(values-src['v']))<.000001
+ print('Sculpt and packed maps verified',len(values),flush=True)
 err=0;handErr=0
 for take,track in table.items():
  actor.animation_data.action=bpy.data.actions[take];actor.update_tag()

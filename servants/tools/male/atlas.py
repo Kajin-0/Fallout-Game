@@ -21,7 +21,8 @@ def pack(q,label,records):
   sheet=Image.new('RGBA',(width,max(y+r[1].height for x,y,r in page)+4))
   for x,y,(row,im,left,top,uv) in page:
    sheet.paste(im,(x,y));row[:]=[path,x,y,*im.size,left,top]+uv
-  sheet.save(dest/path,quality=87,method=3,alpha_quality=96)
+  if q.name=='Vault':sheet.save(dest/path,quality=96 if label=='pistol' else 93,method=4,alpha_quality=100)
+  else:sheet.save(dest/path,quality=87,method=3,alpha_quality=96)
 def bake(name):
  start=time.time();q=Rig(name);b=Baker(q)
  table={};motion={};raw={};metrics={'keys':0,'cells':0,'edges':0,'maxGrip':0,'minSole':1,'maxSole':-1};allparts={}
@@ -65,17 +66,20 @@ def bake(name):
      marks2=p.get('muzzle',p.get('tip',[]))
      if 'tip' in p:marks2=marks2+p['butt']
      metrics['cells']+=1
+     # World-space sockets keep their original unit. Only the crop and
+     # pivot are measured at the Vault atlas sampling density.
+     if name=='Vault':marks2=[round(u/1.5,3) for u in marks2]
      token=(left,top,tuple(marks2),hashlib.sha1(im.tobytes()).digest())
      if token in dups:row.append(dups[token]);continue
      rect=[];row.append(rect);dups[token]=rect
      # Fractional texel filter on the supersampled plate; preserve alpha.
-     im=im.filter(ImageFilter.GaussianBlur(.39))
+     if name!='Vault':im=im.filter(ImageFilter.GaussianBlur(.39))
      records.append((rect,im,left,top,marks2))
    raw[key]=np.asarray(track,dtype='f')
   pack(q,w,records)
   print(name,w,len(records),round(time.time()-start,2),flush=True)
  for w in allparts:
-  for j,m in enumerate(model(w)):raw[w+str(j)]=m
+  for j,m in enumerate(model(w,name)):raw[w+str(j)]=m
  for kind,part in b.variants.items():np.savez(O/(name+'-'+kind+'.npz'),**part)
  if refresh:
   allframes=[p for take in motion.values() for p in take]
@@ -83,6 +87,7 @@ def bake(name):
   metrics['maxGrip']=round(float(max(np.linalg.norm(A(p['points']['mount'])-p['points']['support']) for p in allframes if 'support' in p['points'])),8)
   for k,op in [('minSole',min),('maxSole',max)]:metrics[k]=op(p['ground'] for p in allframes)
  original=np.load(O/(name+'.npz'))
+ if name=='Vault':np.save(O/'basis.npy',q.basis)
  np.savez(O/(name+'-skin.npz'),v=q.v,weights=q.w,faces=q.faces,uv=q.uv,bind=original['bind'],names=original['names'],zero=q.zero)
  np.savez(O/(name+'-keys.npz'),**raw)
  (O/(name+'-motion.json')).write_text(json.dumps(motion))

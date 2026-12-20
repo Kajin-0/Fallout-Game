@@ -302,4 +302,8 @@ def play(q,k,i):
  elif k in ['Prone','Pool','Supine']:floor(q,k!='Supine')
  elif k in ['RiseChest','RiseBack']:floor(q,k=='RiseChest',i/(clips[k]-1))
  else:terminal(q,k,i)
+ # Restore sole support with the swept hair resting on the floor.
+ # This contact is shared by the fall, corpse, pool and first rise key.
+ if q.name=='Vault' and (k in ('Prone','Pool') or (k,i) in [('Forward',5),('RiseChest',0)]):
+  q.d[3]=rot(5.5)@q.d[3]
 clips.update(LadderIn=5,LadderOut=5)

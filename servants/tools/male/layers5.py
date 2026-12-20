@@ -3,10 +3,11 @@ from atlas import *
 from camera5 import elevation
 def bake_layers(name):
  q=Rig(name);b=Baker(q)
+ # Shadows keep the ground plate scale. Emission follows the high-density crop.
  records=[];rows={};shadows={}
  def draw(q,v,fs,first,view,shift):
   lit=q.prop is not None
-  N=1424 if lit else 336
+  N=(2136 if q.name=='Vault' else 1424) if lit else 336
   dest=np.zeros((6,N,N,4),'uint8')
   stride=2 if lit else .58
   emit=None;length=0
@@ -16,7 +17,7 @@ def bake_layers(name):
    axis=q.prop[2][:,1]
    data=np.ascontiguousarray(A([pos,axis,q.notes['grip'],head+axis*.064,q.p[6]])+[shift,[0,0,0],shift,shift,shift],'f')
    emit=ptr(data);length=reach
-  lib.layer(ptr(v),len(v),ptr(fs),len(fs),first,ptr(view),C.c_float(b.ppm*stride),N,ptr(dest),emit,C.c_float(length))
+  lib.layer(ptr(v),len(v),ptr(fs),len(fs),first,ptr(view),C.c_float((b.ppm if lit else q.ppm*.75)*stride),N,ptr(dest),emit,C.c_float(length))
   cells=[]
   for d,a in enumerate(dest):
    im=Image.fromarray(a)
@@ -30,7 +31,7 @@ def bake_layers(name):
     im=im.crop((x,y,r,t)).filter(ImageFilter.GaussianBlur(.83))
    rect=[];cells.append(rect)
    factor=2 if lit else 1
-   records.append((rect,im,(N//2-x)//factor,(N//2-y)//factor,[1 if lit else round(1/stride,6)]))
+   records.append((rect,im,(N//2-x)//factor,(N//2-y)//factor,[(2/3 if q.name=="Vault" else 1) if lit else round(1/stride,6)]))
   return cells
  for k in ('Prone','Supine','Pool','Forward','Back','RiseChest','RiseBack','Chest','Chunk'):
   for i in range(clips[k]):

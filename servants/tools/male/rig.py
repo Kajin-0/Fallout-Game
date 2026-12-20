@@ -48,6 +48,9 @@ class Rig:
    self.w[leg,4:12]=0
    self.w/=self.w.sum(1,keepdims=True)
   self.v,self.w,self.faces,self.uv=hands.prepare(name,self.v,self.w,self.faces,self.uv,s['bind'],self.zero)
+  if name=="Vault":
+   from sculpt8 import shape
+   self.basis=self.v;self.v=shape(self.v,self.faces,s["bind"].copy())
   if self.dq:self.shared=np.triu(self.w.T@self.w>0,1)
   self.rest()
   self.palm={j:A([0.,0.,-.078])*hands.size(name) for j in [5,9]}

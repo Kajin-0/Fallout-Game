@@ -37,6 +37,7 @@ def geometry(skin,side,kind):
  s=size(skin);heavy=skin=='T51b'
  leather=skin in ('Leather','Combat','Jacket')
  base=A([123,127,121] if heavy else [62,53,45] if leather else [194,143,107] if skin!='Peasant' else [172,119,85])
+ if skin=='Vault':base=A([190,128,90])
  def tube(points,widths,depths,up,group,n=10,tint=1):
   P=A(points);off=len(v)
   # Parallel transport a section vector along each phalanx.
@@ -65,6 +66,8 @@ def geometry(skin,side,kind):
   kn=c+[x,.008*s,0]
   P=[A([0,-.023*s,0]),A([0.,0,0]),.42*kn,.77*kn,kn,kn+[0,.012*s,0]]
   if abs(bias)>.46:P[0]=-.32*kn
+  if skin=='Vault' and kind=='trigger':
+   P[-2]=kn-[0,.012,0];P[-1]=kn-[0,.004,0]
  else:
   P=[A([0,y,0])*s for y in [-.027,-.005,.016,.048,.074,.091]]
  # For a longitudinal hold, stack the cross sections along the handle
@@ -76,6 +79,7 @@ def geometry(skin,side,kind):
  for f in range(4):
   z=(.0325-.0217*f)*s
   thick=(.0107-.00048*f)*s
+  if kind=='trigger' and skin=='Vault':thick*=1.08
   if kind in inspection:
    # Pad across the upper bevel. Flex the distal two joints around
    # the outer edge, index less than the remaining three digits.
@@ -98,7 +102,11 @@ def geometry(skin,side,kind):
    t=A([0,.16,.34,.49,.62,.78,.93,1])
    flex={'rest':1.23,'open':.43,'spread':.17,'brace':.08}[kind]*(.89+f*.09)
    spread={'rest':.05,'open':.14,'spread':.25,'brace':.17}[kind]
+   if skin=="Vault" and kind=="rest":flex*=.66
    path=np.stack([-side*part*(1-np.cos(t*flex))/flex,.078*s+part*np.sin(t*flex)/flex,z+part*t*spread*(1.5-f)],1)
+  if skin=='Vault' and kind=='trigger':
+   path[:3,0]+=side*A([.010,.007,.004])
+   if f==0:path[:,1]+=.019*np.sin(np.linspace(0,2.37,8))
   radii=thick*A([1.12,1.08,.99,1.03,.935,.96,.82,.49])
   tube(path,radii,radii*.98,A([0.,0,1]),1+f,9,1.04 if f<2 else 1.)
  if kind in inspection:

@@ -10,9 +10,20 @@ def ptr(x):
 class Baker:
  def __init__(self,rig):
   self.r=rig
-  im=Image.open(O/(rig.name+'.image')).convert('RGBA');im.thumbnail((1280,1280),Image.Resampling.LANCZOS);self.tex=np.array(im)
+  if rig.name!='Vault':
+   im=Image.open(O/(rig.name+'.image')).convert('RGBA');im.thumbnail((1280,1280),Image.Resampling.LANCZOS);self.tex=np.array(im)
   self.space=np.empty((6,1250,1250,4),'uint8')
   self.ppm=rig.ppm*.75
+  if rig.name=='Vault':
+   folder=R/'surfaces'
+   pigment=np.array(Image.open(folder/'albedo.png').convert('RGBA'))
+   pigment[:,:,3]=np.asarray(Image.open(folder/'material.png'))
+   relief=np.array(Image.open(folder/'relief.png'),'f')
+   gradient=np.zeros_like(pigment)
+   for i in range(2):
+    gradient[:,:,i]=(128+(np.roll(relief,-1,1-i)-np.roll(relief,1,1-i))*.66).clip(0,255)
+   self.tex=np.concatenate([pigment,gradient])
+   self.ppm=191.25
   self.variants={}
 
  def render(self,layer=None):
@@ -44,7 +55,7 @@ class Baker:
   if layer:return layer(q,v,fs,propStart,cams,shift)
   dim=np.zeros((6,4),'i')
   tex=self.tex
-  lib.render(ptr(v),len(v),ptr(fs),len(fs),ptr(uv),skin_faces,ptr(colors),ptr(tex),tex.shape[1],tex.shape[0],ptr(cams),C.c_float(self.ppm*2),1250,0,ptr(dim),ptr(self.space),int(q.name in ('T51b','Metal')),C.c_float(.801 if q.power else 1.))
+  lib.render(ptr(v),len(v),ptr(fs),len(fs),ptr(uv),skin_faces,ptr(colors),ptr(tex),tex.shape[1],tex.shape[1] if q.name=="Vault" else tex.shape[0],ptr(cams),C.c_float(self.ppm*2),1250,0,ptr(dim),ptr(self.space),8 if q.name=='Vault' else int(q.name in ('T51b','Metal')),C.c_float(.801 if q.power else 1.))
   views=[]
   for d,(w,h,x,y) in enumerate(dim.tolist()):
    assert 1<w<1250 and 1<h<1250,(q.name,w,h)

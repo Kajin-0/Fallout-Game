@@ -63,3 +63,8 @@ if key=='T51b':
   influences.append(w);offset+=len(a)
  np.savez(out/(key+'.npz'),v=np.vstack(vertices),faces=np.vstack(triangles),uv=np.vstack(texcoords),weights=np.vstack(influences),zero=zero,bind=bind,walk=walk,names=names)
  print('Rigid shell',offset)
+
+if key=='Vault':
+ banks={a:np.stack([pose(a,i) for i in frames]) for a,frames in [
+  ('01',[1]),('11',range(1,33,2)),('34',[1]),('51',range(1,34,4)),('52',range(1,42,4))]}
+ np.savez(out/'classic.npz',**banks)

@@ -25,7 +25,7 @@ class Geometry:
   for f in [[0,1,2,3],[4,5,6,7],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]]:self.face(v[f]+pos,col)
  def mesh(self):return A(self.v,'f'),A(self.t,'i'),A(self.c,'uint8')
 @lru_cache(None)
-def model(w):
+def model(w,skin=None):
  g=Geometry();tube=g.tube;box=g.box;l=length[w];b=back[w];z=bore[w]
  brass=(170,109,61,39);nickel=(161,166,161,65);coal=(37,38,38,29);blue=(53,61,69,59)
  tan=(177,134,91,11);walnut=(95,46,28,30);shade=(58,32,26,20)
@@ -157,6 +157,39 @@ def model(w):
    cable([[-.02,-.053,-.107+j*.014],[-.021,-.026,-.112+j*.014]],.0027,oak)
   for side in (-1,1):pin(side*.031,-.041,-.105,.008,brass)
 
+ if w=='pistol' and skin=='Vault':
+  # Bevelled blued slide, recessed ejection port, checkered fore-end,
+  # silver sights and a dark top plane. Bore and grip are registered.
+  # The original butt extended well behind a bare hand.
+  g.v=[A([x,y,z+.74*max(0,-z-.044)+.023*max(0,1-(z+.03)/.111)*min(1,max(0,(y-.026)*35))])
+       for x,y,z in g.v]
+  gun=(40,45,48,28);slide=(53,58,61,42);edge=(133,139,137,56)
+  panel([(-.054,.091),(-.042,.157),(-.023,.173),(.281,.172),(.30,.146),(.29,.093)],.064,slide,.009)
+  panel([(-.029,.055),(-.047,.115),(.277,.115),(.296,.077),(.26,.051),(.077,.044)],.067,gun,.009)
+  tube([0,.286,z],.027,.05,gun,14)
+  tube([0,l-.002,z],.019,.004,(12,14,14,5),14)
+  box([0,.118,.174],[.041,.293,.005],coal)
+  box([0,.277,.179],[.011,.017,.012],edge)
+  for s in (-1,1):
+   box([s*.019,-.033,.179],[.015,.019,.016],iron)
+   box([s*.031,.114,.158],[.004,.31,.004],edge)
+   box([s*.033,.161,.108],[.004,.246,.004],iron)
+   box([s*.034,.213,.071],[.004,.132,.028],coal)
+   for j in range(5):box([s*.032,-.031+.01*j,.136],[.005,.004,.038],dark,rot(-12))
+   pin(s*.034,.044,.085,.013,edge)
+   pin(s*.037,.044,.085,.008,gun)
+   pin(s*.034,.259,.129,.006,edge)
+   box([s*.029,.134,.169],[.006,.286,.007],edge)
+   box([s*.033,.03,.124],[.006,.008,.082],iron)
+   box([s*.034,.181,.086],[.006,.18,.006],iron)
+   pin(s*.036,.079,.066,.024,edge)
+   pin(s*.039,.079,.066,.019,gun)
+  port(.035,.089,.136,.027,.012)
+  tube([0,.19,.047],.026,.18,gun)
+  for j in range(12):
+   tube([0,.122+.012*j,.035],.028,.012,(179+7*(j%2),112+4*(j%2),33,20))
+  for y in (.111,.266):tube([0,y,.045],.028,.012,iron)
+  return g.mesh()
  start=len(g.v)
  if w in ('pistol','pistol223','plasmaPistol'):
   if w=='pistol':
@@ -232,7 +265,7 @@ def model(w):
 
 def equipment(q):
  if q.prop is not None:
-  w,p,F=q.prop;v,t,c=model(w)
+  w,p,F=q.prop;v,t,c=model(w,q.name)
   return v@F.T+p,t,c
  typ,t=q.blood
  g=Geometry();rng=np.random.default_rng(483)

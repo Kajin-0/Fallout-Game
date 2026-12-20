@@ -146,6 +146,9 @@ def walk(q,w,i):
  g=q.p[7]+A([.067,.046,-.068])
  g[0]=max((.51 if q.power else .408),g[0])
  g,pitch=fit(q,k,i,g,pitch,0,.46)
+ if w=='pistol' and q.name=='Vault':
+  g[0]=.354
+  pitch=[-50,-77,-96,-91,-78,-63,-54,-53][i]
  if w not in pistols:
   # Profile swing. The far arm swings opposite the grip.
   track=[.032,-.114,-.308,-.218,-.148,.014,.179,.096]
@@ -240,7 +243,24 @@ def gun(q,w,stage,i):
   # Nine observed keys, then the quiet tail of the original idle loop.
   u=min(8,i)
   nod=[0,6,14,19,21,20,15,6,0][u]
-  q.body(lean=nod*.23,look=-nod,yaw=-nod*.52)
+  vaultPistol=w=='pistol' and q.name=='Vault'
+  q.body(lean=nod*.19+2.25 if vaultPistol else nod*.23,
+         look=-nod+(.5 if vaultPistol else 0),yaw=-nod*.52)
+  if vaultPistol and 0<i<10:
+   # Lift the elbow alongside the brow. The open hand follows a shorter
+   # arc, leading with the knuckles and relaxing down on the last sample.
+   goal=A([[-.34,-.05,.93],[-.247,.486,1.27],[.096,.266,1.632],[.110,.27,1.654],
+           [.115,.283,1.661],[.098,.288,1.675],[.054,.295,1.656],[-.081,.471,1.405],[-.318,.319,1.071],[-.338,.144,.961]][i])
+   amount=[0,6,24,27,29,27,23,10,2][u]
+   q.d[8]=rot(x=-.34*amount,z=-amount)@q.d[8];q.chain(8,9)
+   pole=[0,[-.8,.44,-.34],*([[-.52,.39,.57]]*5),[-.61,.42,.23],[-.56,.22,-.61]][u]
+   q.limb(9,goal,q.p[9]+pole,np.eye(3))
+   fore=unit(q.p[11]-q.p[10])
+   fingers=unit(fore+[0,.055,-.12])
+   transverse=[1,-.18,-.55] if u in (1,8) else [.04,0,-1]
+   q.mount(9,hands.frame(fingers,transverse),'open')
+   pitch=[-87,-85,-82,-79,-78,-79,-82,-85,-87][u]
+   return attach(q,w,A([.319,-.112,.851]),pitch,0,side=q.p[5]+[.58,-.69,-.84])
   if u in (0,8):q.hand(9,q.p[9]+[-.096,.023,-.635])
   else:
    # Lead with the elbow, brush the brow, turn the wrist and lower.
@@ -253,6 +273,11 @@ def gun(q,w,stage,i):
    # becomes parallel to the forearm and reverses the palm on release.
    radial=blend([.95,-.23,.28],[.18,-.91,-.12],min(1,nod/12))
    q.mount(9,hands.frame(unit(q.p[11]-q.p[10]),radial),'open')
+  if w=='pistol' and q.name=='Vault':
+   if u in (0,8):
+    q.hand(9,[-.339,-.079,.843],pole=q.p[9]+[-.51,-.55,-.72])
+    q.mount(9,hands.frame(unit(q.p[11]-q.p[10]) + [.09,-.092,0],[1.,-.15,0]),'rest')
+   return attach(q,w,A([.319,-.112,.851]),-87,0,side=q.p[5]+[.58,-.69,-.84])
   return attach(q,w,A([.36,-.053,.843])*s,-59,0)
  if w in pistols:
   high=stage=='High'
@@ -267,6 +292,9 @@ def gun(q,w,stage,i):
    g[2]-=(.034 if high else .047)*u
   if not high and i==5:g[0]+=.19 if q.power else .127
   pitch=-59+(60 if high else 33)*u+11*r
+  if w=='pistol' and q.name=='Vault':
+   pitch-=28*(1-u)**4
+   g+=A([-.041,-.059,.008])*(1-u)
   if not q.power:
    if high and i in (2,6):pitch+=15
    if u==1:g[1]+=(.046 if high else .04)-.028*r
@@ -405,6 +433,13 @@ def equip(q,w,i):
  q.body(lean=5*sin(np.pi*u),yaw=-18*sin(np.pi*u))
  q.foot(12,.29,-.04);q.foot(16,-.27,.04)
  q.hand(9,q.p[9]+A([-.12,.31*u,-.593+.12*u]),23*u)
+ if w=='pistol' and q.name=='Vault':
+  q.hand(9,[-.335,.011,.856],pole=q.p[9]+[-.4,-.33,-.84])
+  if i==1:
+   q.hand(5,[.334,-.19,.984],pole=q.p[5]+[.32,-.74,-.4])
+   return
+  g=A([[.373,-.137,1.042],[.368,-.094,1.064],[.351,-.046,.953]][i-2])
+  return attach(q,w,g,[-63,-56,-70][i-2],0,side=q.p[5]+[.49,-.83,-.38])
  g=keys([[.33,-.10,.84],[.27,-.32,1.12],[.462,-.174,1.053],[.46,.009,1.066],[.41,.103,.985],[.27,.22,1.01]],6)[i]*q.scale
  if i<2:
   q.shapes[5]='open'

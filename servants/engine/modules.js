@@ -2299,7 +2299,10 @@ function toward(dx,dy){
   return (Math.round(Math.atan2(dy*1.82,dx)*3/Math.PI)+7)%6;
 }
 const shiftShadows=new Map();
+// The yard crew and dialogue actors retain their original cast sheet.
+function residentSkin(skin){return skin==='Vault'?'Resident':skin}
 function drawCast(skin,row,pose,x,y,h,hero=false,actorId=''){
+  if(!hero&&typeof pose==='number'&&pose<100)skin=residentSkin(skin);
   if(hero&&player.moving&&typeof pose==='string'&&pose.includes('/Walk:')){
     const [dx,dy]=maleMotion.stance(skin,row,pose,h);
     x+=dx;y+=dy;
@@ -2920,13 +2923,13 @@ async function boot(){
   };
   skin();fit();
   let n=0;
-  const done=img=>{startupProgress(++n,45);return img};
-  startupProgress(0,45);
+  const done=img=>{startupProgress(++n,46);return img};
+  startupProgress(0,46);
   // Use a detached image for a bounded load with retries. Reuse the element
   // already on screen if the browser's preload scanner has finished.
   const background=plate.complete&&plate.naturalWidth?Promise.resolve(plate):
     loadImage('Station background',plate.src);
-  const skins=['T51b','Enclave','Vest','Vault','Skirt','Leather','Jacket','Combat','Metal','Peasant'];
+  const skins=['T51b','Enclave','Vest','Vault','Skirt','Leather','Jacket','Combat','Metal','Peasant','Resident'];
   const players=['T51b','Vault','Leather','Jacket','Combat','Metal'];
   const [yard,faces,creature,room,rad,...cast]=await Promise.all([
     background,asset('shift-faces.webp'),asset('scorpion.png'),asset('cistern.webp'),asset('rad-adult.webp'),
@@ -3774,7 +3777,7 @@ function loot22(id,name,stock,steal=false,wallet=stock){
  if(id==='enemy')adultPortrait31(g,state.combat.foe);
  else if(id==='armory')g.drawImage($('#plate'),392,208,220,300,0,20,240,328);
  else if(id==='cache')g.drawImage($('#plate'),1380,660,258,233,0,77,240,217);
- else castFrame(g,id==='keeper'?'Enclave':person22(id).skin,3,0,120,326,279);
+ else castFrame(g,id==='keeper'?'Enclave':residentSkin(person22(id).skin),3,0,120,326,279);
  function tell(text){
   notice.replaceChildren();
   const line=document.createElement('strong');

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <vector>
 #include <cmath>
+#include <memory>
 #include <cstdint>
 using namespace std;
 struct V {
@@ -69,6 +70,12 @@ extern "C" void render(V *pts,int n,T *fs,int nt,UV *uv,int body,RGBA *mat,RGBA 
  V fill=V{-3,1,2}.unit();
  for(int d=0;d<6;d++){
   auto s=views+d*3;Basis cam({s[0],s[1],s[2]});
+  // R8 directional softbox fixed to the view rig. The occluders
+  // rotate with the actor, including the weapon and individual digits.
+  bool art=armor==8;
+  unique_ptr<Panel> main;
+  V bounce=cam.X*.73f-cam.Y*.43f+cam.Z*.32f;
+  if(art) main=make_unique<Panel>(cam.Z*.62f-cam.X*.54f-cam.Y*.6f,pts,n,fs,nt);
   V h0=(cam.Z+key.b.Z).unit(),h1=(cam.Z+rim.b.Z).unit(),h2=(cam.Z+fill).unit();
   float x0=1e6,y0=1e6,x1=-1e6,y1=-1e6;
   for(int i=0;i<n;i++){V a=p[i]=cam.map(pts[i],ppm,0,0);x0=min(x0,a.x);y0=min(y0,a.y);x1=max(x1,a.x);y1=max(y1,a.y);}
@@ -83,11 +90,53 @@ extern "C" void render(V *pts,int n,T *fs,int nt,UV *uv,int body,RGBA *mat,RGBA 
   for(int i=0;i<nt;i++){
    T t=fs[i];
    V a=p[t.a],b=p[t.b],c=p[t.c];
+   V tangent{},bi{};
+   if(art&&i<body){
+    UV *u=uv+i*3;
+    float dx=u[1].u-u[0].u,dy=u[0].v-u[1].v,ex=u[2].u-u[0].u,ey=u[0].v-u[2].v;
+    V edge=pts[t.b]-pts[t.a],other=pts[t.c]-pts[t.a];
+    float sign=dx*ey>dy*ex?1:-1;
+    tangent=((edge*ey-other*dy)*sign).unit();bi=((other*dx-edge*ex)*sign).unit();
+   }
    z.tri(a,b,c,[&](int j,float l,float m,float r){
     V N=(norm[t.a]*l+norm[t.b]*m+norm[t.c]*r).unit();
     V pos=pts[t.a]*l+pts[t.b]*m+pts[t.c]*r;
     if(N.dot(cam.Z)<0)N=N*(-1.f);
     RGBA col;
+    if(art){
+     int id=0;
+     if(i<body){
+      UV* u=uv+i*3;
+      float x=clamp(tw*(u[0].u*l+u[1].u*m+u[2].u*r)-.5f,0.f,tw-1.001f);
+      float y=clamp(th*(1-u[0].v*l-u[1].v*m-u[2].v*r)-.5f,0.f,th-1.001f);
+      int a=int(x),b=int(y),k=b*tw+a;
+      id=tex[int(y+.5f)*tw+int(x+.5f)].a;
+      float fx=x-a,fy=y-b;
+      auto sample=[&](int n,uint8_t RGBA::*channel){
+        auto p=tex+k+n;
+        return (p[0].*channel*(1-fx)+p[1].*channel*fx)*(1-fy)+(p[tw].*channel*(1-fx)+p[tw+1].*channel*fx)*fy;
+      };
+      col={pixelByte(sample(0,&RGBA::r)),pixelByte(sample(0,&RGBA::g)),pixelByte(sample(0,&RGBA::b)),0};
+      V relief=tangent*(sample(tw*th,&RGBA::r)-128)+bi*(sample(tw*th,&RGBA::g)-128);
+      N=(N-relief*.0048f).unit();
+     }else {col=mat[i-body];id=(col.r>119&&col.r>col.b*1.55f&&col.g>72&&col.a==15)?70:160;}
+     float contact=main->vis(pos);
+     V key=main->b.Z,half=(cam.Z+key).unit();
+     float a=clamp(.07f+.93f*N.dot(key),0.f,1.f)*contact;
+     float b=max(0.f,bounce.dot(N)),front=max(0.f,cam.Z.dot(N));
+     float hot=max(0.f,N.dot(half));
+     float br=.354f+.12f*N.z+.72f*a+.258f*b+.159f*front;
+     float shine=0;
+     if(id==10) shine=20*powf(hot,8)*contact+9*b;
+     if(id==40) shine=16*powf(hot,7)*contact+5*b;
+     if(id==70){shine=17*powf(hot,18)*contact;br+=.03f+.142f*b;}
+     if(id==100){shine=32*powf(hot,14)*contact+23*powf(b,8);br+=.048f;}
+     if(id==130)shine=23*powf(hot,11)*contact+7*b;
+     if(id==160){br+=.17f;shine=col.a*(powf(hot,18)*contact+.57f*powf(b,9));}
+     auto tone=[&](uint8_t v){float u=v*max(.19f,br)+shine;return pixelByte(u<194?u:194+61*(1-expf((194-u)/65)));};
+     pix[j]={tone(col.r),tone(col.g),tone(col.b),255};
+     return;
+    }
     if(i<body){
      UV* u=uv+i*3;
      int tx=clamp(int(tw*(u[0].u*l+u[1].u*m+u[2].u*r)),0,tw-1);
@@ -105,6 +154,22 @@ extern "C" void render(V *pts,int n,T *fs,int nt,UV *uv,int body,RGBA *mat,RGBA 
     };
     pix[j]={tone(col.r),tone(col.g),tone(col.b),255};
    });
+  }
+  if(art){
+   // Short-range cavity pass, computed from actual depths at two radii.
+   for(int i=0;i<w*h;i++){
+    if(!pix[i].a)continue;
+    float occ=0;
+    for(int r:{int(ppm*.012f),int(ppm*.033f)}){
+     for(int offset:{r,-r,r*w,-r*w,r*w+r,-r*w+r,r*w-r,-r*w-r}){
+      int t=i+offset;if(t<0||t>=w*h)continue;
+      float dz=z.z[t]-z.z[i];
+      if(dz>0)occ+=clamp((dz*ppm/r-.8f)*.68f,0.f,1.f)*max(0.f,1-dz*5);
+     }
+    }
+    float scale=1-occ*.034f;
+    pix[i].r*=scale;pix[i].g*=scale;pix[i].b*=scale;
+   }
   }
  }
 }
@@ -219,5 +284,19 @@ extern "C" void layer(V *v,int n,T *fs,int nt,int prop,V *views,float ppm,int N,
     float alpha=clamp(1.65f*expf(-b*b)+.26f*expf(-.22f*b*b),0.f,1.f)*min(1.f,(1.04f-t)*6);
     if(alpha*255>pix[j].a)pix[j]={255,pixelByte(138+145*hot),pixelByte(62+203*hot),pixelByte(alpha*255)};
    }
+ }
+}
+
+// UV -> rest coordinates, sampled at texel centres before sculpting.
+// Triangle identity and weights stay fixed across every take.
+extern "C" void unwrap(V *v,T *fs,UV *uv,int body,int N,V *out){
+ Surface map(N,N);
+ for(int i=0;i<body;i++){
+  T t=fs[i];
+  auto p=[&](UV a)->V{return {a.u*N-.5f,(1-a.v)*N-.5f,0};};
+  UV *u=uv+3*i;
+  map.tri(p(u[0]),p(u[1]),p(u[2]),[&](int j,float a,float b,float c){
+    out[j]=v[t.a]*a+v[t.b]*b+v[t.c]*c;
+  });
  }
 }

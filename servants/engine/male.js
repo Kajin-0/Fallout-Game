@@ -66,7 +66,7 @@ const maleMotion = (() => {
   g.drawImage(sheets.at(-2),u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
  }
  function draw(g,skin,row,pose,x,y,h){
-  const [page,u,v,w,a,ox,oy]=rect(skin,row,pose),s=h/232.5;
+  const [page,u,v,w,a,ox,oy]=rect(skin,row,pose),s=h/232.5/(skin==='Vault'?1.5:1);
   g.drawImage(sheets[page],u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
  }
  const duration=id=>id?(id==='spear'?800:480):0;
