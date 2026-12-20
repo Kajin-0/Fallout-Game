@@ -26,13 +26,15 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
       keeperSkin: npc.skin,
       cellsCount: cells.length,
       houseCount: house.length,
+      armorSize,
       hudExtraMeters: document.querySelectorAll('#deck [data-servants-hud]').length
     };
   });
   ok(bootState.skin === 'Vault' && bootState.plateW === 1672 && bootState.plateH === 941 &&
      bootState.hasBond && bootState.hasPass && bootState.keeperSkin === 'Combat' &&
-     bootState.cellsCount > 25 && bootState.houseCount > 20 && bootState.hudExtraMeters === 0,
-     'Boots cleanly in Vault 13 jumpsuit on 1672x941 Vault City plate with zero HUD additions: ' + JSON.stringify(bootState));
+     bootState.cellsCount > 25 && bootState.houseCount > 20 && bootState.hudExtraMeters === 0 &&
+     bootState.armorSize === 148,
+     'Boots cleanly at Yard Scale Standard (148) in Vault 13 jumpsuit on 1672x941 Vault City plate with zero HUD additions: ' + JSON.stringify(bootState));
   await p.waitForTimeout(160);
   await snap('01_vault_city_gate');
 
@@ -133,10 +135,40 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   const conduitOk = await ev(() => state.story.conduitOpened === true);
   ok(conduitOk, 'Unsealed Gecko Conduit Hatch inside Processing Annex');
 
+  // Verify Fallout 2 dialogue rules: opaque uniform CRT choices (zero transparent / gold spoiler buttons), zero [Skill %] brackets, and hidden skill gating!
+  const f2Dlg = await ev(() => {
+    const prevCH = state.profile.charisma, prevTags = [...(state.profile.tags || [])], prevArmor = state.armor, prevAcc = state.story.annexAccess;
+    state.armor = null; state.story.annexAccess = false;
+    state.profile.charisma = 3;
+    state.profile.tags = prevTags.filter(t => t !== 'speech');
+    talk(); // Gate Guard Vance with low Speech/Charisma -> bluff option MUST be hidden!
+    const lowTexts = [...pane.querySelectorAll('.choices button')].map(b => b.textContent);
+    const bg = getComputedStyle(pane.querySelector('.choices button')).backgroundColor;
+    state.profile.charisma = 7;
+    talk(); // High Charisma / Speech -> bluff option appears cleanly WITHOUT [Speech %] brackets!
+    const hiTexts = [...pane.querySelectorAll('.choices button')].map(b => b.textContent);
+    state.profile.charisma = prevCH; state.profile.tags = prevTags; state.armor = prevArmor; state.story.annexAccess = prevAcc;
+    hide();
+    return {
+      lowHasBluff: lowTexts.some(t => t.includes('Utility maintenance detail')),
+      hiHasBluff: hiTexts.some(t => t.includes('Utility maintenance detail')),
+      anyBrackets: hiTexts.some(t => /\[\w+.*%\]/.test(t)),
+      bgOpaque: bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent'
+    };
+  });
+  ok(!f2Dlg.lowHasBluff && f2Dlg.hiHasBluff && !f2Dlg.anyBrackets && f2Dlg.bgOpaque,
+    'Authentic Fallout 2 hidden skill gating, zero [Skill %] brackets, opaque CRT dialogue buttons: ' + JSON.stringify(f2Dlg));
+
   await key('p');
   await p.waitForFunction(() => modal.open && /Servants of the Gate/i.test(pane.textContent));
-  const pipOk = await ev(() => pane.textContent.includes('acquisition raid') && pane.textContent.includes("Connar's Ledger"));
-  ok(pipOk, 'Pip-Boy 2000 displays origin, Papers, Heat, Solidarity, and Act I quests cleanly');
+  const pipOk = await ev(() => {
+    const tabBtn = pane.querySelector('.pip21-tabs button');
+    const cs = tabBtn ? getComputedStyle(tabBtn) : null;
+    const hasFill = cs && (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || cs.backgroundImage.includes('gradient'));
+    return pane.textContent.includes('acquisition raid') && pane.textContent.includes("Connar's Ledger") &&
+           !!pane.querySelector('.pip21-crt') && hasFill;
+  });
+  ok(pipOk, 'Pip-Boy 2000 renders opaque green-CRT shell with origin, Papers, Heat, Solidarity, and Act I quests cleanly');
   await snap('05_pipboy_act1');
   await key('p');
   await p.waitForFunction(() => !modal.open);
@@ -207,8 +239,8 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     hexCount: cells.length,
     actors: window.SERVANTS_ZONES.stacksTenements.zoneActors.length
   }));
-  ok(stacksCheck.zone === 'stacksTenements' && stacksCheck.plateW === 1672 && stacksCheck.hexCount > 40 && stacksCheck.actors === 3,
-    'Stacks Tenements trimetric zone loads cleanly with 3 faction NPCs and full hex grid: ' + JSON.stringify(stacksCheck));
+  ok(stacksCheck.zone === 'stacksTenements' && stacksCheck.plateW === 1672 && stacksCheck.hexCount > 40 && stacksCheck.actors >= 3,
+    'Stacks Tenements trimetric zone loads cleanly with distinct cell contacts and full hex grid: ' + JSON.stringify(stacksCheck));
   await snap('08_stacks_tenements');
   await p.locator('[data-zone-prop="noticeBoard"]').click();
   await p.waitForFunction(() => modal.open && state.story.noticeRead);
@@ -266,14 +298,15 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   ok(await ev(() => window.SERVANTS_ZONES.vcDowntown.buildings[0].isCutaway), 'Stepping inside L-shaped Corrections Center dissolves its roof cleanly');
   await snap('10_vc_downtown_corrections');
 
-  // 10. Verify Canonical Central Council Plaza & 5-path Act I Second Auction Climax
+  // 10. Verify Canonical Central Council Plaza (scaled to 114 for architectural fit) & 5-path Act I Second Auction Climax
   await ev(() => {
     window.travelToZone('vcCouncil', [650, 560]);
     window.runZoneAction('vcCouncil', 'auctionPodium');
   });
   await p.waitForFunction(() => modal.open && modal.textContent.includes('The Second Auction'));
-  const auctionChoices = await ev(() => pane.querySelectorAll('.choices button').length);
-  ok(auctionChoices >= 3, 'Central Council Second Auction presents multiple unlocked Act I climax routes: ' + auctionChoices);
+  const auctionInfo = await ev(() => ({ choices: pane.querySelectorAll('.choices button').length, councilScale: armorSize }));
+  ok(auctionInfo.choices >= 3 && auctionInfo.councilScale === 114,
+    'Central Council scales to architectural fit (114) & Second Auction presents unlocked Act I routes: ' + JSON.stringify(auctionInfo));
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => state.story.act1Outcome === 'reformist');
   await p.locator('.choices button').first().click();

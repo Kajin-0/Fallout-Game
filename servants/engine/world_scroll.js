@@ -182,7 +182,11 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       zoneMarkers.push(entry);
     };
     if (z.zoneActors) {
-      for (const a of z.zoneActors) addEntry(a.id, a, 'actor');
+      for (const a of z.zoneActors) {
+        if (a.hiddenWhen && a.hiddenWhen()) continue;
+        if (a.showWhen && !a.showWhen()) continue;
+        addEntry(a.id, a, 'actor');
+      }
     }
     if (z.zoneProps) {
       for (const [pid, p] of Object.entries(z.zoneProps)) addEntry(pid, p, 'prop');
@@ -334,9 +338,20 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     return b.roofRect ? b.roofRect[3] : 0;
   }
 
-  // Draw an authentic enclosed Fallout 2 trimetric building shell (4-vertex rectangle OR 6+ vertex L-shaped Vault City building!)
-  // Supports both canonical un-mirrored Fallout 2 (+48,-12 / +32,+24) and mirrored trimetric footprints!
+  // Draw photorealistic textured building overlay (`roofImg` + `roofRect`) when supplied, falling back cleanly if omitted
   function drawRoofShape(b) {
+    if (b.roofImg && b.roofRect) {
+      if (!b._roofImgObj) {
+        const im = new Image();
+        im.src = b.roofImg;
+        b._roofImgObj = im;
+      }
+      if (b._roofImgObj.complete && b._roofImgObj.naturalWidth > 0) {
+        const [x1, y1, x2, y2] = b.roofRect;
+        ctx.drawImage(b._roofImgObj, x1, y1, x2 - x1, y2 - y1);
+        return;
+      }
+    }
     if (b.roofPoly && b.roofPoly.length >= 4) {
       const lerp2 = (a, c, t) => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t];
       const tracePoly = (pts, dx = 0, dy = 0) => {
@@ -643,6 +658,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     const drawables = [{ y: player.y, draw: () => unit(player, 0) }];
     if (z.zoneActors?.length) {
       for (const a of z.zoneActors) {
+        if (a.hiddenWhen && a.hiddenWhen()) continue;
+        if (a.showWhen && !a.showWhen()) continue;
         // Hide interior NPCs if their building's roof is currently opaque
         if (a.buildingId) {
           const bld = z.buildings?.find(bb => bb.id === a.buildingId);
@@ -690,6 +707,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     clearZoneMarkers();
     roofAlpha.clear();
     exitCooldown = 0;
+  };
+  window.refreshZoneMarkers = function () {
+    rebuildZoneMarkers(currentZone());
   };
 
   window.rebuildZoneGrid = function (zoneId) {
@@ -748,6 +768,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     const isAnnex = zoneId === 'processingAnnex';
     if (restoring) exitCooldown = 0;
     window.setWorldSize(z.width || 1672, z.height || 941);
+    if (!window._userScaleOverride && typeof setSize === 'function') {
+      setSize(z.actorSize || 148);
+    }
 
     window.rebuildZoneGrid(zoneId);
     if (zoneId === 'processingGate') {

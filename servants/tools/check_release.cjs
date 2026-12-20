@@ -31,6 +31,10 @@ function checkAssets(root) {
     const file = 'art/vc_' + plate + '.webp';
     assert(zones.includes("'" + file + "'") && fs.existsSync(path.join(root, file)), 'Missing Act I plate ' + file);
   }
+  for (const roof of ['barracks', 'fieldpost', 'corrections']) {
+    const file = 'art/roof_' + roof + '.webp';
+    assert(zones.includes("'" + file + "'") && fs.existsSync(path.join(root, file)), 'Missing roof overlay ' + file);
+  }
   const hero = read('art/shift-Vault.webp');
   const resident = read('art/shift-Resident.webp');
   assert(!hero.equals(resident), 'Player and resident use identical legacy sprites');
