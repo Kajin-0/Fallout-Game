@@ -108,3 +108,51 @@ extern "C" void render(V *pts,int n,T *fs,int nt,UV *uv,int body,RGBA *mat,RGBA 
   }
  }
 }
+
+// Review only. Rasterize silhouettes independently of albedo and lighting.
+// Compare the nearest prop, hand and costume fragments in all six cameras.
+extern "C" void exposure(V *v,int n,T *fs,int body,int gear,int total,V *views,int *out) {
+ for(int d=0;d<6;d++){
+  Basis cam(views[d]);vector<V> p(n);
+  constexpr int N=512;
+  for(int i=0;i<n;i++)p[i]=cam.map(v[i]-V{0,0,.9},100,N/2,N/2);
+  Surface z(N,N);vector<int> ids(N*N);
+  for(int i=total-1;i>=0;--i){
+   if(i==gear-1)out[3*d]=count(ids.begin(),ids.end(),2);
+   auto t=fs[i];z.tri(p[t.a],p[t.b],p[t.c],[&](int j,float,float,float){ids[j]=i>=gear?2:i>=body?1:0;});
+  }
+  out[3*d+1]=count(ids.begin(),ids.end(),2);out[3*d+2]=count(ids.begin(),ids.end(),1);
+ }
+}
+// Estimate interior distances at mesh samples using three orthogonal parity
+// tests. Report the median distance to the first exit in either direction.
+// For open cuffs or nested shells these are diagnostic flags, not exact SDFs.
+extern "C" void inside(V *v,int n,T *fs,int total,V *samples,int m,float *out) {
+ V axes[3]={{1,.022f,.007f},{.017f,1,.011f},{.015f,.027f,1}};
+ constexpr int N=80;
+ for(int d=0;d<3;d++) {
+  Basis cam(axes[d]);vector<V> p(n),q(m);
+  vector<vector<int>> bin(N*N);
+  for(int i=0;i<n;i++)p[i]=cam.map(v[i]-V{0,0,.9},13,N/2,N/2);
+  for(int i=0;i<m;i++){
+   V a=q[i]=cam.map(samples[i]-V{0,0,.9},13,N/2,N/2);
+   if(a.x>=0&&a.x<N&&a.y>=0&&a.y<N)bin[(int)a.x+N*(int)a.y].push_back(i);
+  }
+  vector<int> hits(m);
+  vector<float> depth(m,100);
+  for(int i=0;i<total;i++){
+   auto t=fs[i];V a=p[t.a],b=p[t.b],c=p[t.c];
+   int x0=max(0,(int)min({a.x,b.x,c.x})),x1=min(N-1,(int)max({a.x,b.x,c.x}));
+   int y0=max(0,(int)min({a.y,b.y,c.y})),y1=min(N-1,(int)max({a.y,b.y,c.y}));
+   V r=b-a,s=c-a;float det=r.x*s.y-r.y*s.x;if(abs(det)<1.e-10f)continue;
+   for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++)for(int k:bin[x+y*N]){
+    V u=q[k]-a;
+    float l=(u.x*s.y-u.y*s.x)/det,h=(-u.x*r.y+u.y*r.x)/det;
+    if(l<0||h<0||l+h>1)continue;
+    float delta=r.z*l+s.z*h-u.z;
+    hits[k]+=delta>0;depth[k]=min(depth[k],abs(delta));
+   }
+  }
+  for(int i=0;i<m;i++)out[i*3+d]=(hits[i]&1)?depth[i]:0;
+ }
+}

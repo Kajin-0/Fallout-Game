@@ -3,6 +3,7 @@ import os,json,numpy as np
 from pathlib import Path
 from scipy.spatial.transform import Rotation as Rot
 from scipy.interpolate import PchipInterpolator
+import hands
 from math import sin,cos,radians
 O=Path(os.environ['O']);R=Path(os.environ['R'])
 marks=json.load(open(R/'profile_targets.json'))['tracks']
@@ -22,6 +23,11 @@ angles=np.deg2rad([150,90,30,-30,-90,-150])
 e=radians(22.5)
 cams=A([[sin(u)*cos(e),cos(u)*cos(e),sin(e)] for u in angles],'f')
 project=A([[[-cos(u),sin(u),0],[sin(e)*sin(u),sin(e)*cos(u),-cos(e)]] for u in angles])
+# Axial follow-through at the fastest keys. Degrees about the upper arm,
+# forearm, opposite upper arm and forearm. Fitted against relative rotation
+# at both neighbours without moving elbow, wrist or any contact.
+follow=[{'Throw2': [4, 12, 0, 0], 'Throw3': [18, -28, 0, 0], 'Throw4': [-10, 20, 0, 0], 'Throw5': [-5, 10, 0, 0], 'Throw6': [-7, 8, 0, 0], 'Forward1': [0, -6, 9, -21], 'Forward2': [0, -1, -7, -17], 'Forward3': [0, 0, -1, 31], 'Forward4': [0, 0, 0, 7], 'Chest7': [0, 0, -1, 4], 'Chest8': [0, 0, -3, 20], 'Chest9': [-2, 0, 3, -20], 'Chest10': [2, 0, 1, -4]},
+{'Throw4': [-10, 1, 0, 0], 'Throw5': [10, -1, 0, 0], 'Throw6': [2, 0, 0, 0], 'Forward1': [-1, -14, -7, -19], 'Forward2': [0, -3, -37, 18], 'Forward3': [0, 0, 37, 0], 'Forward4': [0, 0, 8, 0], 'Chest7': [-1, 0, 6, -2], 'Chest8': [-3, -1, 28, -9], 'Chest9': [-15, -4, -28, 8], 'Chest10': [15, 4, -5, 2], 'Chest11': [3, 1, -1, 0]}]
 class Rig:
  def __init__(self,name):
   self.name=name;self.power=name=='T51b'
@@ -39,29 +45,80 @@ class Rig:
    leg=(np.abs(self.v[:,0])<.27)&(self.v[:,2]<1.01)
    self.w[leg,4:12]=0
    self.w/=self.w.sum(1,keepdims=True)
+  self.v,self.w,self.faces,self.uv=hands.prepare(name,self.v,self.w,self.faces,self.uv,s['bind'],self.zero)
   self.rest()
-  rest=self.skin()
-  self.palm={j:np.median(rest[self.w[:,j+2]>.65],axis=0)-self.home[j+2] for j in (5,9)}
+  self.palm={j:A([0.,0.,-.078])*hands.size(name) for j in [5,9]}
  def rest(self):
   self.p=self.home.copy();self.d=np.tile(np.eye(3),(20,1,1));self.notes={};self.sockets={}
+  self.take='';self.frames={};self.shapes={5:'rest',9:'rest'};self.done=False
   self.prop=None;self.blood=None;self.climbing=False
  def matrices(self):
   m=self.zero.copy();m[:,:3,3]=self.p;m[:,:3,:3]=self.d@self.zero[:,:3,:3]
   return m
- def deform(self):
-  v=self.skin()
-  if self.power:return v
-  # The registered meshes have no finger bones. Curl only the distal pads,
-  # in hand space and only while a shaft, rung or grip is present.
-  for j,c in self.sockets.items():
-   if not (self.climbing or self.prop and (j==5 or 'support' in self.notes)):continue
-   m=self.w[:,j+2]>.5
-   u=(v[m]-c)@self.d[j+2]
-   t=np.clip((-u[:,2]+.009)/.059,0,1)**2
-   u[:,0]+=(-.019 if j==5 else .019)*t
-   u[:,2]+=.021*t
-   v[m]=u@self.d[j+2].T+c
-  return v
+ def deform(self):return self.skin()
+ def mount(self,j,frame,kind):
+  self.frames[j]=frame;self.shapes[j]=kind
+  # Map the registered hanging hand basis to the actual anatomical frame.
+  # Roll is defined by the thumb side, not by an Euler pitch in screen space.
+  a=hands.spec(self.name,1 if j==5 else -1,kind)[2]
+  self.d[j+2]=frame@rot(a*180/np.pi)@rot(90)
+ def grasp(self,j,point,frame,kind,pole):
+  side=1 if j==5 else -1
+  off=frame@hands.spec(self.name,side,kind)[1]
+  self.limb(j,A(point)-off,pole,np.eye(3))
+  self.mount(j,frame,kind)
+  self.sockets[j]=self.p[j+2]+off
+  return self.sockets[j]
+ def settle(self):
+  if self.done:return
+  self.done=True
+  # The anterior knee direction is the pole projected perpendicular to the
+  # thigh. Use pelvic roll as the fallback near extension, avoiding pole flips.
+  for j,side in [(12,1),(16,-1)]:
+   a,b,c=self.p[j:j+3]
+   u=unit(b-a);v=unit(c-b)
+   lateral=align(-self.d[0][:,2],u)@self.d[0][:,0]
+   normal=unit(np.cross(v,u))
+   if normal@lateral<0:normal=-normal
+   lateral=unit(lateral+.46*(normal@lateral)*normal)
+   original=hands.frame(self.home[j+1]-self.home[j],[1,0,0])
+   self.d[j]=hands.frame(u,lateral)@original.T
+   ref=hands.frame(self.home[j+2]-self.home[j+1],[1,0,0])
+   boot=self.d[j+2][:,0]
+   self.d[j+1]=hands.frame(v,lateral+.6*boot)@ref.T
+   # Control foot roll around the shank, especially at the two ground poses.
+   tilt=align(self.home[j+2]-self.home[j+1],v)
+   rel=Rot.from_matrix(self.d[j+2]@tilt.T).as_rotvec()
+   if np.linalg.norm(rel)>1.185:
+    self.d[j+2]=self.d[j+3]=Rot.from_rotvec(1.185*unit(rel)).as_matrix()@tilt
+    self.chain(j+2,j+3)
+  for j,side in [(5,1),(9,-1)]:
+   a,b,c=self.p[j:j+3];fore=unit(c-b)
+   upper=unit(b-a)
+   neutral=align(unit(A([side*.47,.14,-1.])),fore)@unit(A([1.,0,side*.47]))
+   if j not in self.frames:
+    # Free hands continue the forearm. The old world-space pose is used
+    # only as a mild gesture hint, never as an unconstrained wrist rotation.
+    hint=self.d[j+2]@A([0.,0.,-1])
+    palm=hands.frame(fore+.17*hint,neutral+.18*self.d[1][:,0])
+    self.mount(j,palm,self.shapes[j])
+   f=self.frames[j]
+   # Transport bind roll, then share pronation between forearm and wrist.
+   ref=hands.frame(self.home[j+2]-self.home[j+1],[1,0,0])
+   radial=align(-self.d[j+2][:,2],fore)@f[:,0]
+   angle=np.arctan2(fore@np.cross(neutral,radial),neutral@radial)
+   roll=hands.roll(neutral,fore,angle*.78)
+   self.d[j+1]=hands.frame(fore,roll)@ref.T
+   ref=hands.frame(self.home[j+1]-self.home[j],[1,0,0])
+   transport=align(unit(A([side*.51,0.,-1.])),upper)@unit(A([1.,0.,side*.51]))
+   self.d[j]=hands.frame(upper,transport+.36*roll+.27*self.d[1][:,0])@ref.T
+   self.notes['palm'+str(j)]=c-side*f[:,0]*.046
+   self.notes['thumb'+str(j)]=c+f[:,2]*.055
+   self.notes['elbow'+str(j)]=b
+  if self.take in follow[self.power]:
+   for j,twist in zip((5,6,9,10),follow[self.power][self.take]):
+    turn=Rot.from_rotvec(unit(self.p[j+1]-self.p[j])*radians(twist))
+    self.d[j]=turn.as_matrix()@self.d[j]
  def skin(self):
   t=self.matrices()@self.bind
   if not self.dq:
@@ -81,9 +138,10 @@ class Rig:
   c=self.p[idx];self.p[group]=(self.p[group]-c)@Q.T+c;self.d[group]=Q@self.d[group]
  def limb(self,j,end,pole,turn):
   start=self.p[j];u=unit(end-start);a,b=self.L[j:j+2]
-  dist=max(abs(a-b)+.00001,min(a+b-.00005,np.linalg.norm(end-start)))
+  bend=2.54 if j<12 else 2.53
+  dist=np.clip(np.linalg.norm(end-start),np.sqrt(a*a+b*b+2*a*b*cos(bend)),np.sqrt(a*a+b*b+2*a*b*cos(.073)))
   along=(a*a-b*b+dist*dist)/(2*dist)
-  side=unit(pole-start-u*((pole-start)@u))
+  side=hands.plane(pole-start,u)
   joint=start+along*u+np.sqrt(max(0,a*a-along*along))*side
   self.p[j+1]=joint;self.p[j+2]=start+u*dist
   for i in (j,j+1):
@@ -110,6 +168,7 @@ class Rig:
   turn=rot(pitch,flare,twist)
   off=turn@self.palm[j]
   if pole is None:pole=self.p[j]+A([sign*.36,-.62,-.7])
+  self.frames.pop(j,None)
   self.limb(j,A(target)-off,pole,turn)
   self.sockets[j]=self.p[j+2]+off
   return self.sockets[j]

@@ -2,122 +2,138 @@
 from rig import *
 clips=dict(Climb=8,Forward=6,Back=10,Prone=1,Supine=1,Pool=1,RiseChest=11,RiseBack=17,Chest=19,Chunk=22)
 def climb(q,i):
- # 425 mm rungs. Subtract root travel from locked world contacts for the atlas.
+ # Offsets in actor space. One hand releases only after the opposite hand closes.
  s=q.scale;r=i*.10625
  q.climbing=True
- q.body(.036*sin(i*np.pi/4),-.094 if q.power else -.127,.112-.025*cos(i*np.pi/2),-7,9*sin(i*np.pi/4),0,16)
- for j,phase in [(5,0),(9,4)]:
-  u=(i+phase)%8;hand=u*.10625
-  # reaching hand releases after load transfer to its counterpart
-  lift=[0,0,0,0,0,.17,.505,.757][u]
-  sy=.283-[0,0,0,0,0,.052,.113,.072][u]
-  q.d[j-1]=rot(z=(1 if j==5 else -1)*(39 if q.power else 24))@q.d[j-1];q.chain(j-1,j)
-  pos=A([(.245 if j==5 else -.245),sy,(1.70 if q.power else 1.801)-hand+lift])*s
-  q.hand(j,pos,134,0,0,q.p[j]+A([.27 if j==5 else -.27,-.26,-.63]))
-  q.notes['rungR' if j==5 else 'rungL']=q.sockets[j]+[0,0,r*s]
- for j,phase in [(12,4),(16,0)]:
+ q.body(.024*sin(i*np.pi/4),-.084 if q.power else -.127,.101-.018*cos(i*np.pi/2),-6,7*sin(i*np.pi/4),0,16)
+ for j,side,phase in [(5,1,0),(9,-1,4)]:
   u=(i+phase)%8
-  z=.450-u*.10625+[0,0,0,0,0,.116,.411,.72][u]
-  y=.107-[0,0,0,0,0,.08,.19,.08][u]
-  q.foot(j,.169 if j==12 else -.169,y,z,0,0,.44)
+  lift=[0,0,0,0,0,.224,.437,.731][u]
+  y=.283-[0,0,0,0,0,.115,.14,.068][u]
+  q.d[j-1]=rot(z=side*(33 if q.power else 23))@q.d[j-1];q.chain(j-1,j)
+  pos=A([side*(.251+.031*sin(max(0,u-4)*np.pi/4)),y,(1.70 if q.power else 1.801)-u*.10625+lift])*s
+  # Rung runs across X. Radial edge points medially. The wrist moves behind
+  # the bar as the fingers uncurl and reach above it.
+  angle=[49,62,71,77,80,72,74,58][u]
+  # local +Y points forward and up, palm towards +Y and down
+  F=hands.frame([0,cos(radians(angle)),sin(radians(angle))],[0,-side*sin(radians(angle)),side*cos(radians(angle))])
+  pole=q.p[j]+A([side*.39,-.12,-.88])
+  if u<5:
+   q.grasp(j,pos,F,'rail',pole)
+  else:
+   q.limb(j,pos-F[:,1]*.10,pole,np.eye(3))
+   q.mount(j,F,'open' if u!=6 else 'spread')
+   q.sockets[j]=q.p[j+2]+F[:,1]*.10
+  q.notes['rungR' if j==5 else 'rungL']=q.sockets[j]+[0,0,r*s]
+ for j,side,phase in [(12,1,4),(16,-1,0)]:
+  u=(i+phase)%8
+  z=.450-u*.10625+[0,0,0,0,0,.135,.406,.72][u]
+  y=.137-[0,0,0,0,0,.102,.257,.102][u]
+  q.foot(j,side*.194,y,z,-[0,0,0,0,0,16,23,13][u],-side*8,.85)
   q.notes['stepR' if j==12 else 'stepL']=q.p[j+2]+[0,0,r*s]
 def entry(q,i,exit=False):
- # Contact in the first and last pose is identical to the cycle boundary.
  if exit:i=4-i
+ if i==0:return
  climb(q,0)
+ if i==4:return
  u=[0,.18,.54,.86,1][i]
- t=Rot.from_rotvec(Rot.from_matrix(q.d).as_rotvec()*u).as_matrix()
- q.p[0]=blend(q.home[0],q.p[0],u);q.d=t
- for j,k in [(0,1),(1,2),(2,3),(1,4),(4,5),(5,6),(6,7),(1,8),(8,9),(9,10),(10,11),(0,12),(12,13),(13,14),(14,15),(0,16),(16,17),(17,18),(18,19)]:q.chain(j,k)
+ # Keep wrist and knee targets on the same branch as the loaded endpoint.
+ target=q.p.copy();d=q.d.copy()
+ q.rest();q.climbing=True
+ q.p[0]=blend(q.home[0],target[0],u)
+ q.d=Rot.from_rotvec(Rot.from_matrix(d).as_rotvec()*u).as_matrix()
+ for j,k in [(0,1),(1,2),(2,3),(1,4),(4,5),(1,8),(8,9),(0,12),(0,16)]:q.chain(j,k)
+ for j,side in [(5,1),(9,-1),(12,1),(16,-1)]:
+  end=blend(q.home[j+2],target[j+2],u)
+  pole=q.p[j]+([side*.34,-.32,-.74] if j<12 else [side*.67,.83,0])
+  if j<12:end[1]+=.24*sin(np.pi*u);q.shapes[j]='open'
+  q.limb(j,end,pole,q.d[j+2].copy())
+ if i>=2:
+  for arm,side in [(5,1),(9,-1)]:
+   dst=q.p[arm+2]-q.p[arm+1]
+   q.mount(arm,hands.frame(dst,[.44 if i==2 else .12,-side,side*.25]),'open')
  q.notes={}
+
+def surface(q,j,turn):
+ if not hasattr(q,'soles'):
+  q0=q.d.copy();p=q.p.copy()
+  q.d[:]=np.eye(3);q.p[:]=q.home;v=q.skin()
+  q.d=q0;q.p=p
+  q.soles={k:v[q.w[:,k+2:k+4].sum(1)>.65]-q.home[k+2] for k in (12,16)}
+ return -float((q.soles[j]@turn[2]).min())
+def brace(q,j,side,base,direction):
+ # Finger pads face the ground. Extend in plane away from the elbow.
+ X=A([0.,0.,side]);Y=unit(A([side*direction[0],direction[1],0.]))
+ F=hands.frame(Y,X)
+ v=hands.geometry(q.name,side,'brace')[0]
+ base[2]=-min(v@F[2])
+ q.limb(j,base,q.p[j]+[side*.51,-.72,.06],np.eye(3))
+ q.mount(j,F,'brace')
+ q.notes['loadR' if j==5 else 'loadL']=q.p[j+2].copy()
 def floor(q,front,progress=0):
- # p=0 is the shared static contact. Roll onto one elbow, tuck, plant, drive up.
  if progress>=1:return
- s=q.scale
+ i=round(progress*(10 if front else 16));s=q.scale
+ # Pelvis height, fore-aft, spine inclination, yaw, roll. The second foot
+ # gathers while the loaded palm stays down, then the heel takes the weight.
  if front:
-  params=[[.16,0,92,1,-3,-.845,.134,-.82,.134,.57,.047,.69,.056],
-          [.158,.003,89,3,-2,-.85,.132,-.84,.146,.46,.05,.59,.054],
-          [.166,.009,81,4,0,-.855,.13,-.826,.145,.303,.044,.43,.052],
-          [.18,.016,61,6,2,-.85,.131,-.82,.126,.247,.048,.39,.05],
-          [.23,.016,57,7,3,-.85,.131,-.78,.17,.339,.048,.405,.052],
-          [.32,.012,53,13,4,-.85,.131,-.63,.145,.339,.048,.405,.053],
-          [.437,-.026,43,17,7,-.78,.133,-.03,.103,.37,.082,.44,.236],
-          [.545,-.036,36,13,4,-.667,.14,.301,.09,.424,.247,.473,.451],
-          [.628,-.019,29,5,0,-.478,.105,.302,.09,.341,.43,.449,.563],
-          [.802,.002,9,0,0,-.35,.096,.20,.09,-.04,.656,.14,.702],
-          [.945,0,0,0,0,-.02,.09,-.026,.09,-.11,.85,-.10,.85]]
+  seq=[(.177,0,90,1,-2),(.163,0,87,2,-3),(.174,.015,78,4,1),(.18,.016,61,6,2),(.224,.016,56,6,2),(.303,.012,52,9,3),(.444,-.041,49,12,5),(.512,-.048,43,15,5),(.634,-.011,32,6,0),(.803,.002,13,0,0)]
+  feet=[(-.834,-.81),(-.834,-.81),(-.834,-.81),(-.834,-.81),(-.834,-.772),(-.793,-.491),(-.612,.047),(-.449,.262),(-.371,.262),(-.26,.204)]
+  angles=[(-109,-109),(-109,-109),(-109,-109),(-109,-109),(-109,-99),(-98,-70),(-81,-26),(-69,0),(-49,0),(-24,0)]
+  wrists=[(.718,.575,.094,.688,.064),(.593,.498,.079,.555,.081),None,None,None,None,(.357,.373,.121,.329,.247),(.315,.366,.285,.42,.448),(.329,.309,.431,.41,.574),(.35,.017,.675,.131,.695)]
  else:
-  params=[[.158,0,-91,0,0,.84,.134,.818,.136,-.438,.066,-.331,.055],
-          [.157,0,-82,-4,-5,.83,.135,.8,.137,-.58,.053,-.42,.09],
-          [.16,.005,-63,-12,-10,.801,.14,.692,.122,-.552,.054,-.31,.39],
-          [.157,0,-39,-19,-11,.722,.117,.531,.101,-.459,.055,-.138,.54],
-          [.16,-.055,-20,-22,-8,.69,.134,.353,.093,-.398,.052,.122,.57],
-          [.191,-.125,-7,-17,-5,.608,.114,.282,.09,-.307,.054,.442,.549],
-          [.237,-.163,10,-11,0,.581,.101,.228,.09,-.264,.063,.61,.524],
-          [.285,-.18,19,0,0,.517,.093,.191,.09,-.118,.11,.55,.467],
-          [.344,-.154,23,10,0,.469,.09,.135,.09,.163,.2,.567,.56],
-          [.414,-.11,32,14,0,.403,.09,-.165,.091,.493,.33,.578,.571],
-          [.477,-.05,35,13,0,.395,.09,-.44,.123,.667,.54,.545,.59],
-          [.52,0,32,6,-3,.359,.09,-.484,.129,.584,.603,.46,.506],
-          [.639,.01,28,0,-1,.328,.09,-.367,.11,.426,.594,.399,.57],
-          [.74,.015,19,-3,0,.312,.09,-.281,.093,.276,.621,.33,.58],
-          [.812,.008,11,0,0,.216,.09,-.228,.093,.125,.64,.19,.705],
-          [.912,0,5,0,0,.103,.09,-.127,.09,-.01,.745,.019,.812],
-          [.945,0,0,0,0,-.02,.09,-.026,.09,-.11,.85,-.10,.85]]
- a=PchipInterpolator(np.linspace(0,1,len(params)),params)(progress)
- z,y,lean,yaw,roll,Ry,Rz,Ly,Lz,ry,rz,ly,lz=a
- q.body(0,y,(q.home[0,2]-z*s)/s,lean,yaw,roll,-.64*lean)
- # pelvis and neck align with the spine while on the ground
- rootPitch=lean*max(0,1-progress*2.1)
- q.pivot(0,rot(-rootPitch),[1,12,16])
- q.d[1]=rot(-lean,roll,yaw)
- q.chain(1,2);q.d[2]=rot(-lean*.89,roll,yaw*.4);q.chain(2,3);q.d[3]=rot(-lean*.86,roll,yaw*.2)
- for k in (4,8):q.chain(1,k);q.chain(k,k+1)
- for side,j,fy,fz,hy,hz in [(1,12,Ry,Rz,ry,rz),(-1,16,Ly,Lz,ly,lz)]:
-  u=min(1,progress*4)
-  pos=A([side*(.355-.13*u),fy,fz])*s
-  if front and 0<progress<=.6:
-   # Toe support through the press. Keep the trailing ankle on its original spot.
-   pos[0]=side*(.355-.12*max(0,(progress-.5)*5))*s
-  # drive knees away from the floor during initial roll
-  pole=q.p[j]+A([side*(.3+.38*(1-u)),.41+.36*u,(.6 if not front else -.066)*(1-u)])
-  q.limb(j,pos,pole,rot((-112 if front else 73)*(1-u),side*14*(1-u),side*6))
-  if front and 0<progress<.6:
-   q.d[j+2]=q.d[j+3]=rot(-110+55*progress,side*11,side*6);q.chain(j+2,j+3)
-  arm=5 if j==12 else 9
-  x=side*(.79-min(progress*3,1)*.425)
-  if front and .15<progress<.56:
-   x=side*.358
-   q.hand(arm,A([x,hy,hz])*s,77,side*-12,0,q.p[arm]+[side*.35,-.64,-.19])
-   continue
-  pitch=(72 if front else -75)*(1-u)+12*u
-  q.hand(arm,A([x,hy,hz])*s,pitch,side*-25*(1-u),0,q.p[arm]+A([side*.56,-.57,.07]))
- if front and .19<=progress<=.51:press(q,progress)
-def press(q,progress):
- # Fit the actual soles and heel of each palm to one plane. Preserve the
- # reach and shoulder width of short-armed shells and the long civilian boots.
- s=q.scale;owner=q.w.argmax(1)
- for k,side in [(4,1),(8,-1)]:
-  q.pivot(k,rot(0,side*(18 if q.power else 7),0),[k+1])
- if q.name in ('Leather','Peasant'):
-  q.p[:,2]+=max(0,.05-(progress-.3)*.32)
- wrists={j:A([side*(.309 if not q.power else .352),.367 if not q.power else .301,.074])*s for j,side in [(5,1),(9,-1)]}
- toes={j:q.p[j+2].copy() for j in (12,16)}
- for _ in range(10):
+  seq=[(.176,0,-90,0,0),(.171,0,-88,-3,-3),(.162,0,-78,-6,-6),(.166,-.008,-66,-10,-10),(.169,-.019,-51,-16,-12),(.17,-.023,-38,-18,-12),(.171,-.023,-28,-19,-10),(.177,-.023,-19,-18,-8),(.195,-.021,-15,-13,-4),(.214,-.012,-3,-6,0),(.288,.004,22,5,2),(.37,.022,37,12,4),(.462,.01,34,10,2),(.557,0,26,6,0),(.718,0,18,4,0),(.87,0,8,0,0)]
+  feet=[(.83,.671),(.83,.507),(.83,.453),(.83,.424),(.83,.412),(.83,.392),(.829,.372),(.725,.362),(.592,.319),(.404,.274),(.239,.247),(.105,.247),(-.065,.247),(-.157,.231),(-.157,.203),(-.117,.127)]
+  angles=[(73,36),(73,11),(73,6),(73,4),(73,3),(73,3),(73,3),(60,0),(39,0),(17,0),(0,0),(-16,0),(-24,0),(-18,0),(-11,0),(-4,0)]
+  wrists=[(.724,-.353,.074,-.352,.074),(.677,-.32,.066,-.325,.095),(.582,-.287,.052,-.242,.274),(.512,-.256,.05,-.085,.392),(.476,-.238,.05,.037,.446),(.442,-.217,.05,.122,.462),(.423,-.176,.05,.188,.461),(.421,-.13,.059,.261,.467),(.395,-.037,.093,.344,.463),(.383,.125,.122,.421,.462),(.361,.321,.193,.504,.506),(.363,.468,.295,.557,.546),(.361,.526,.479,.531,.557),(.359,.458,.542,.383,.558),(.357,.252,.617,.267,.637),(.349,.05,.737,.112,.756)]
+ z,y,lean,yaw,roll=seq[i]
+ if q.power:z+=.043*(1-progress)
+ load=front and 2<=i<=5 or not front and 2<=i<=7
+ q.body(0,y,(q.home[0,2]-z*s)/s,lean,yaw,roll)
+ u=max(0,1-progress*1.85)
+ q.d[0]=rot(-lean*u,0,yaw*.32)
+ for j in (1,12,16):q.chain(0,j)
+ bend(q,lean,roll,yaw,lean*(.95 if i==0 else .68 if front else .78))
+ if load:
+  # Roll the load-bearing shoulder toward the floor. Fit by shoulder reach.
   for j,side in [(5,1),(9,-1)]:
-   q.limb(j,wrists[j],q.p[j]+[side*.28,-.66,-.15],rot(76,-side*13,0))
-  for j,side in [(12,1),(16,-1)]:
-   q.limb(j,toes[j],q.p[j]+[side*.46,.65,-.11],rot(-108,side*8,side*6))
-  v=q.deform()
-  for j in [12,16]:
-   toes[j][2]-=v[(owner==j+2)|(owner==j+3),2].min()
-  for j in [5,9]:
-   wrists[j][2]-=v[(owner==j+2)|(owner==j+1),2].min()+wrists[j][2]-q.p[j+2,2]
-  # Lower the shoulders via spinal flexion if the locked wrist is out of reach.
-  extra=max(np.linalg.norm(wrists[j]-q.p[j])-q.L[j]-q.L[j+1] for j in wrists)
-  if extra>.002:
-   q.pivot(1,rot(-min(12,140*extra)),[2,3,4,5,8,9])
- q.notes.update(loadR=q.p[7],loadL=q.p[11])
+   if not front and j==9:continue
+   q.d[j-1]=rot(0,side*(17 if q.power else 5),0)@q.d[j-1];q.chain(j-1,j)
+  for _ in range(9):
+   if front:
+    x=(.341 if q.power else .308)
+    base=[A([side*x,.316 if q.power else .392,.032])*s for side in [1,-1]]
+    gap=max(np.linalg.norm(q.p[k]-b)-sum(q.L[k:k+2]) for k,b in zip([5,9],base))
+   else:
+    base=[A([.416 if q.power else .398,-.213,.032])*s]
+    gap=np.linalg.norm(q.p[5]-base[0])-sum(q.L[5:7])
+   if gap<0:break
+   q.pivot(1,rot(-min(7,145*gap) if front else 0,min(8,185*gap) if not front else 0),[2,3,4,5,8,9])
+ for m,(side,j,arm) in enumerate([(1,12,5),(-1,16,9)]):
+  turn=rot(angles[i][m],side*7*u,-side*(8 if front else 14))
+  width=.209+.144*u if front else .249+.087*u
+  dest=A([side*width*s,feet[i][m]*s,surface(q,j,turn)])
+  if front and m and i in (5,6):dest[2]+=.041*s
+  # A prone knee points toward the floor, a supine knee toward the sky.
+  pole=q.p[j]+A([side*(.23+.23*u),.87*(1-u),(-.5 if front else .9)*u])
+  if not front and i in (7,8,9):pole+=A([0,0,.28])
+  if front and i<=5:pole=q.p[j]+A([side*.61,.43,-.18])
+  if front and i in (6,7,8) and not m:pole=q.p[j]+[.16,.59,-.66]
+  if front and i in (5,6) and m:pole=q.p[j]+[-.96,.68,-.13]
+  q.limb(j,dest,pole,turn)
+  if load and (front or not m):
+   brace(q,arm,side,base[m],(.08,1) if front else (.64,1))
+  else:
+   x,ry,rz,ly,lz=wrists[i]
+   end=A([side*x,ly if m else ry,lz if m else rz])*s
+   q.limb(arm,end,q.p[arm]+[side*.63,-.48,.36 if i<=2 else -.34],np.eye(3))
+   q.shapes[arm]='open' if progress<.8 else 'rest'
+   if i<2:
+    # Settle the outstretched palms beside the body. No fingertip below ground.
+    u0=q.p[arm+2]-q.p[arm+1]
+    F=hands.frame([u0[0],u0[1],0],[0,0,side])
+    q.mount(arm,F,'open')
+
+
 def bend(q,lean,roll=0,yaw=0,neck=None):
  # Repose the spine without rotating the feet or double-transforming the pelvis.
  q.d[1]=rot(-lean,roll,yaw);q.d[2]=rot(-lean*.94,roll,yaw*.8)
@@ -129,7 +145,7 @@ def lead(q,front,i):
  if front:
   drop,lean,roll,yaw,fy=[(.04,9,-3,13,.035),(.151,23,9,-9,.068),(.292,57,6,6,.149)][i]
   left=[[-.75,.115,1.49],[-.543,.06,1.77],[-.526,.322,1.079]][i]
-  right=[[.514,.149,1.022],[.27,.246,1.31],[.531,.51,1.12]][i]
+  right=[[.514,.149,1.022],[.492,.361,1.183],[.556,.61,.906]][i]
  else:
   drop,lean,roll,yaw,fy=[(.046,-14,9,-17,-.03),(.039,-55,16,-10,-.044)][i]
   left=[[-.681,-.112,1.414],[-.434,-.341,1.964]][i]
@@ -138,7 +154,10 @@ def lead(q,front,i):
  bend(q,lean,roll,yaw,lean+(8 if front else -16))
  for j,side in [(5,1),(9,-1)]:
   u=right if j==5 else left
-  q.hand(j,A(u)*s,38 if j==5 else [89,143,75][i],-side*32,0,q.p[j]+[side*.48,-.41,-.04])
+  pole=q.p[j]+[side*.48,-.41,-.04]
+  if front and j==5:pole=q.p[j]+[.53,-.21,-.88]
+  if front and j==9 and i==2:pole=q.p[j]+[-.76,-.66,-.02]
+  q.hand(j,A(u)*s,38 if j==5 else [89,143,75][i],-side*32,0,pole)
  for j,side in [(12,1),(16,-1)]:
   spread=([.268,.359,.555][i] if front else [.332,.411][i])
   q.foot(j,side*spread,(-.13*i if front else -.038*i)+side*(.049 if front else -.071),.018*i if front else 0,-14*i if front else 0,side*-14,.52)
@@ -148,6 +167,7 @@ def fall(q,front,i):
  floor(q,front)
  if front:
   if i>=5:return
+  q.frames.clear()
   if i==3:
    # Chest hits. The knees are the hinges, the shins continue over them.
    for j,sign in [(13,1),(17,-1)]:
@@ -158,24 +178,32 @@ def fall(q,front,i):
    # Short recoil of the rib cage. The heels land before the head settles.
    bend(q,84,1,-3,69)
    for j,sign in [(12,1),(16,-1)]:
-    q.limb(j,A([sign*.507,-.778,.132])*s,q.p[j]+[sign*.64,-.26,.02],rot(-105,sign*11))
+    q.limb(j,A([sign*.507,-.778,.132])*s,q.p[j]+[sign*.46,.36,-.35],rot(-105,sign*11))
    q.hand(9,A([-.666,.753,.25])*s,57,19);q.hand(5,A([.747,.504,.099])*s,63,-19)
   return
  if i>=9:return
  # The second recoil key is already past horizontal. The pelvis is still
  # airborne as the head arcs down. Heel apex lags the back landing by a key.
  if i<=4:
+  q.frames.clear()
   lean=[-113,-108,-96][i-2]
   bend(q,lean,[-5,-3,-1][i-2],[-10,-6,-2][i-2],lean-3)
   for arm,side in [(5,1),(9,-1)]:
    target=([.646,-.546,.366],[.442,-.664,.202],[.598,-.598,.089]) if arm==5 else ([-.752,-.322,.829],[-.794,-.296,.485],[-.814,-.21,.239])
-   q.hand(arm,A(target[i-2])*s,-53,-side*23,0,q.p[arm]+[side*.5,.04,-.23])
+   hand=A(target[i-2])*s
+   if arm==5:
+    hand[0]=[.648,.683,.699][i-2]*s
+    hand[2]+=[0,.018,.116][i-2]*s
+   q.limb(arm,hand,q.p[arm]+[side*.42,-.44,.18],np.eye(3))
+   q.mount(arm,hands.frame(hand-q.p[arm+1],[side*.3,0,side]),'open')
  for j,side in [(12,1),(16,-1)]:
   # Asymmetric heel arc, then a much smaller second bounce.
-  a=([.111,.602,.849,.201,.136,.164,.132],[.10,.532,.464,.15,.134,.142,.133])[0 if j==12 else 1][i-2]
-  y=([.631,.519,.312,.811,.84,.835,.84],[.65,.599,.74,.808,.818,.817,.818])[0 if j==12 else 1][i-2]
-  x=[.45,.42,.369,.39,.36,.36,.355][i-2]
-  q.limb(j,A([side*x,y,a])*s,q.p[j]+[side*.46,.18,.81],rot(65-53*a,side*13,side*8))
+  a=([.111,.602,.849,.201,.136,.164,.132],[.10,.532,.464,.181,.147,.164,.141])[0 if j==12 else 1][i-2]
+  y=([.631,.519,.312,.783,.83,.831,.83],[.65,.599,.74,.743,.695,.692,.671])[0 if j==12 else 1][i-2]
+  x=[.45,.418,.381,.39,.36,.36,.355][i-2]
+  if j==12 and i==4:x,y,a=.408,.191,.967
+  pitch=([64,93,134,83,74,71,71] if j==12 else [55,73,72,51,44,39,38])[i-2]
+  q.limb(j,A([side*x,y,a])*s,q.p[j]+[side*(.24 if j==12 else .43),.18,.81],rot(pitch,side*4,-side*16))
 def terminal(q,name,i):
  chunk=name=='Chunk';impact=1 if chunk else 3;collapse=16 if chunk else 10
  s=q.scale
@@ -187,12 +215,13 @@ def terminal(q,name,i):
    q.foot(12,.234,-.375,.18,-39);q.foot(16,-.257,-.221,.04,-24)
    q.hand(9,q.p[9]+[-.484,.312,.247],117)
   else:
-   floor(q,True)
+   floor(q,True);q.frames.clear()
    bend(q,[73,79,87,91,91][i-17],-12,-18,76 if i<=18 else 93)
    q.hand(9,q.p[9]+[-.465,.22,.13 if i==17 else -.026],107)
    for j,side in [(12,1),(16,-1)]:
-    q.limb(j,A([side*.255,-.832,.215 if i==17 else .143])*s,q.p[j]+[side*.46,.46,.07],rot(-95))
+    q.limb(j,A([side*.255,-.832,.215 if i==17 else .143])*s,q.p[j]+[side*.46,.46,-.31],rot(-95))
   q.hand(5,q.p[5]+[.48,-.267,.165],51)
+ elif not chunk and i==9:lead(q,False,1)
  elif not chunk and i>=collapse:
   fall(q,False,[2,3,4,5,6,7,8,9,9][i-collapse])
  elif chunk:
@@ -217,7 +246,7 @@ def terminal(q,name,i):
   q.hand(9,q.p[9]+[-.137-.217*f,-.024,-.601+.258*f],-24*f)
  if i>=impact:q.blood=(name,i-impact)
 def play(q,k,i):
- q.rest()
+ q.rest();q.take=k+str(i)
  if k=='Climb':climb(q,i)
  elif k in ['LadderIn','LadderOut']:entry(q,i,k=='LadderOut')
  elif k in ['Back','Forward']:fall(q,k=='Forward',i)

@@ -44,7 +44,7 @@ def bake(name):
      props=[*np.round(pos-[0,0,ground],7),*np.round(F.flatten(),7)]
      allparts[w]=True
     coords={p:np.round(v-[0,0,ground],6).tolist() for p,v in marks.items()}
-    poses.append(dict(points=coords,prop=props,ground=round(ground,6)))
+    poses.append(dict(points=coords,prop=props,ground=round(ground,6),hands=[q.shapes[5],q.shapes[9]]))
     if 'support' in marks:metrics['maxGrip']=max(metrics['maxGrip'],round(float(np.linalg.norm(marks['mount']-marks['support'])),8))
     if not q.climbing:
      metrics['minSole']=min(metrics['minSole'],round(ground,6));metrics['maxSole']=max(metrics['maxSole'],round(ground,6))
@@ -68,6 +68,8 @@ def bake(name):
   print(name,w,len(records),round(time.time()-start,2),flush=True)
  for w in allparts:
   for j,m in enumerate(model(w)):raw[w+str(j)]=m
+ original=np.load(O/(name+'.npz'))
+ np.savez(O/(name+'-skin.npz'),v=q.v,weights=q.w,faces=q.faces,uv=q.uv,bind=original['bind'],names=original['names'],zero=q.zero)
  np.savez(O/(name+'-keys.npz'),**raw)
  (O/(name+'-motion.json')).write_text(json.dumps(motion))
  (O/(name+'-table.json')).write_text(json.dumps(table,separators=(',',':')))

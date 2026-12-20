@@ -4,10 +4,11 @@ from mathutils import Matrix,Vector
 from pathlib import Path
 O=Path(os.environ['O']);out=Path(os.environ['R'])/'actors';out.mkdir(exist_ok=True)
 key=sys.argv[-1]
-src=np.load(O/(key+'.npz'));takes=np.load(O/(key+'-keys.npz'))
+sys.path.insert(0,str(Path(__file__).parent))
+src=np.load(O/(key+'-skin.npz'));takes=np.load(O/(key+'-keys.npz'))
 table=json.load(open(O/(key+'-motion.json')))
 names=src['names'].tolist()
-ids=['huntingRifle','combatShotgun','laserRifle','smg10','spear']
+ids=['pistol','pistol223','plasmaPistol','huntingRifle','combatShotgun','laserRifle','smg10','spear']
 controls=['socket.'+x for x in ids]
 parent=[-1,0,1,2,1,4,5,6,1,8,9,10,0,12,13,14,0,16,17,18]
 scene=bpy.context.scene
@@ -43,12 +44,9 @@ m.polygons.foreach_set('use_smooth',np.ones(len(m.polygons),bool))
 mat=bpy.data.materials.new(key+' original albedo');mat.use_nodes=True
 nodes=mat.node_tree.nodes
 tex=nodes.new('ShaderNodeTexImage')
-tex.image=bpy.data.images.load(str(O/(key+'.image')));tex.image.pack()
+tex.image=bpy.data.images.load(str(O/(key+'.image')));tex.image.pack();tex.image.filepath='//'+key+'.image'
 mat.node_tree.links.new(tex.outputs[0],nodes.get('Principled BSDF').inputs[0]);m.materials.append(mat)
 w=src['weights']
-if key=='Vault':
- v=src['v'];w[(abs(v[:,0])<.27)&(v[:,2]<1.01),4:12]=0
- w/=w.sum(axis=1,keepdims=True)
 for j,n in enumerate(names):
  group=model.vertex_groups.new(name=n)
  for i in np.flatnonzero(w[:,j]):group.add([int(i)],float(w[i,j]),'REPLACE')
@@ -61,6 +59,35 @@ for id,control in zip(ids,controls):
   a.diffuse_color=(*(np.array([r,g,b])/255)**2.2,1)
   a.metallic=float(s)/100;o.data.materials.append(a)
  o.data.polygons.foreach_set('material_index',idx.astype('i').ravel())
+# Corrective geometry is built in the actual bind system. Every surface uses
+# the same wrist pivot and the same quaternion as the CPU bake.
+import hands
+handObjects=[]
+for j,side in [(7,1),(11,-1)]:
+ n=names[j];actor.pose.bones[n]['curl']=0.0
+ def shape(kind):
+  a=hands.spec(key,side,kind)[2]+np.pi/2
+  cs,sn=np.cos(a),np.sin(a)
+  turn=np.array([[1,0,0],[0,cs,-sn],[0,sn,cs]])
+  v,t,c,_=hands.geometry(key,side,kind)
+  return v@turn@src['zero'][j,:3,:3]@src['bind'][j,:3,:3].T+src['bind'][j,:3,3],t,c
+ v,t,c=shape('rest')
+ o=mesh('Palm.'+('R' if side>0 else 'L'),v,t)
+ handObjects.append(o.name)
+ o.vertex_groups.new(name=n).add(list(range(len(v))),1,'REPLACE')
+ o.data.polygons.foreach_set('use_smooth',np.ones(len(t),bool))
+ mat=bpy.data.materials.new('Hand finish')
+ mat.diffuse_color=(*(np.median(c[:,:3],axis=0)/255)**2.2,1);o.data.materials.append(mat)
+ o.shape_key_add(name='Rest',from_mix=False)
+ for h,kind in enumerate(hands.kinds[1:],1):
+  block=o.shape_key_add(name=kind,from_mix=False)
+  block.data.foreach_set('co',shape(kind)[0].astype('f').ravel())
+  curve=block.driver_add('value');d=curve.driver
+  var=d.variables.new();var.type='SINGLE_PROP';var.name='curl'
+  var.targets[0].id=actor;var.targets[0].data_path='pose.bones["'+n+'"]["curl"]'
+  d.expression='max(0,1-abs(curl-%d))'%h
+
+
 actor.animation_data_create()
 bind=[arm.bones[n].matrix_local.copy() for n in names]
 def channels(act,name,values):
@@ -95,6 +122,13 @@ for take,track in table.items():
    if seq:rot.make_compatible(seq[-1][1])
    seq.append((pos,rot,scale))
   channels(act,n,seq)
+ for m,j in enumerate([7,11]):
+  fc=act.fcurves.new(data_path='pose.bones["'+names[j]+'"]["curl"]',action_group=names[j])
+  fc.keyframe_points.add(len(track))
+  for i,kf in enumerate(fc.keyframe_points):
+   kf.co=(1+i*4,hands.kinds.index(track[i]['hands'][m]))
+   kf.interpolation='CONSTANT'
+  fc.update()
 actor.animation_data.action=bpy.data.actions['smg10/Fire']
 scene.frame_end=33;scene.frame_set(5)
 actor['notes']='Select the rig in the Action Editor. Every fourth frame is a baked key. Rung travel, damage masks, blood, light and muzzle effects are separate in the baker and runtime.'
@@ -106,7 +140,7 @@ bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True)
 bpy.ops.wm.open_mainfile(filepath=str(path))
 actor=bpy.data.objects['Gate · '+key]
 scene=bpy.context.scene
-err=0
+err=0;handErr=0
 for take,track in table.items():
  actor.animation_data.action=bpy.data.actions[take];actor.update_tag()
  raw=takes[take]
@@ -114,5 +148,17 @@ for take,track in table.items():
   scene.frame_set(1+4*i)
   actual=np.array([actor.pose.bones[n].matrix for n in names])
   err=max(err,float(abs(actual-raw[i]).max()))
+  deps=bpy.context.evaluated_depsgraph_get()
+  for m,j in enumerate([7,11]):
+   sign=1 if j==7 else -1
+   obj=bpy.data.objects[handObjects[m]].evaluated_get(deps)
+   kind=track[i]['hands'][m]
+   a=hands.spec(key,sign,kind)[2]+np.pi/2
+   cs,sn=np.cos(a),np.sin(a)
+   rot=np.array([[1,0,0],[0,cs,-sn],[0,sn,cs]])
+   expect=hands.geometry(key,sign,kind)[0]@rot@src['zero'][j,:3,:3]@raw[i,j,:3,:3].T+raw[i,j,:3,3]
+   pts=np.empty(expect.shape,'f');obj.data.vertices.foreach_get('co',pts.ravel())
+   handErr=max(handErr,float(abs(expect-pts).max()))
+print('Hand vertex error',key,handErr,flush=True)
 print('Reopened',key,len(table),'actions',sum(map(len,table.values())),'samples, maximum matrix error',err,flush=True)
-assert err<.001
+assert err<.001 and handErr<.001

@@ -49,8 +49,37 @@ fs.mkdirSync(out,{recursive:true});
     }
    }
    for(const list of callsByPage)for(const args of list)castFrame(g,...args,368,382,232.5);
-   check(cellsSeen===15414&&pages.size===humanSheets.length,'coverage');
-   const ids=['smg10','combatShotgun','huntingRifle','laserRifle','spear','pistol',null];
+   check(cellsSeen===20580&&pages.size+1===humanSheets.length,'coverage');
+   check((humanSheets.at(-1).endsWith('/flight.webp')||humanSheets.at(-1).startsWith('data:image/webp;base64,'))&&spearFlight.length===6,'rigid projectile');
+   const originalDraw=ctx.drawImage.bind(ctx);
+   let flightDraws=0;
+   ctx.drawImage=(image,...params)=>{
+    if(image.naturalWidth===1800&&image.naturalHeight===270&&image.src.includes(humanSheets.at(-1))){
+     flightDraws++;check(params.every(Number.isFinite),'flight transform');
+    }
+    return originalDraw(image,...params);
+   };
+   for(const [skin,table] of Object.entries(humanFrames)){
+    check(Object.keys(table).length===62,'actions');
+    for(let d=0;d<6;d++){
+     const pageSet=new Set();
+     for(const id of ['pistol','pistol223','plasmaPistol']){
+      for(const [clip,length] of [['High',9],['Low',7],['Idle',11],['Walk',8],['Equip',6]]){
+       check(table[id+'/'+clip].length===length,'pistol length');
+       for(const row of table[id+'/'+clip].slice(clip==='Equip'?2:0)){
+        check(row[d].slice(7).length===2&&row[d].slice(7).every(Number.isFinite),'muzzle data');
+       }
+      }
+      pageSet.add(table[id+'/High'][3][d][0]);
+     }
+     check(pageSet.size===3,'unique sidearms');
+     check(humanPlants[skin][d].length===8,'stance samples');
+     for(const [clip,i] of [['huntingRifle/Raise',3],['huntingRifle/Idle',4],['smg10/Fire',5],['spear/Thrust',4],['body/Climb',0],['body/Climb',1],['body/RiseBack',3],['body/Back',4]]){
+      check(table[clip][i][d][3]>35,'regression view '+clip);
+     }
+    }
+   }
+   const ids=['smg10','combatShotgun','huntingRifle','laserRifle','spear','pistol','pistol223','plasmaPistol',null];
    let swaps=0;
    for(const from of ids)for(const to of ids){
     restart();if(from){state.bag[from]=1;equip(state,from)}
@@ -83,6 +112,23 @@ fs.mkdirSync(out,{recursive:true});
        check(pose===maleMotion.walk(id,i),'carry');
        castFrame(g,item.skin,row,pose,368,382,232.5);
       }
+     }
+    }
+   }
+   state.bag.huntingRifle=1;equip(state,'huntingRifle');
+   let strideChecks=0;
+   for(const h of [96,148,214]){
+    setSize(h);
+    const steps=h===96?8:4;
+    for(const [d,[dx,dy]] of [[42,-40],[84,0],[42,40],[-42,40],[-84,0],[-42,-40]].entries()){
+     for(const skin of Object.keys(humanFrames))for(let i=0;i<8;i++){
+      const pose=pose18({moving:true,phase:i/(steps*2)},state.combat,1);
+      check(pose===maleMotion.walk('huntingRifle',i),'scaled stride');
+      const height=h*(skin==='T51b'?1:.94);
+      const [x,y]=maleMotion.stance(skin,d,pose,height);
+      const [phase,u,v]=humanPlants[skin][d][i];
+      check(Math.hypot(x-u*height/232.5+phase*dx/steps,y-v*height/232.5+phase*dy/steps)<2.1,'plant');
+      strideChecks++;
      }
     }
    }
@@ -119,7 +165,7 @@ fs.mkdirSync(out,{recursive:true});
      ['smg10',3,10],['smg10',3,4],['smg10',3,2],['smg10',3,1],['smg10',0],['smg10',1],
      ['combatShotgun',3,3],['combatShotgun',3,2],['combatShotgun',0],['combatShotgun',1],
      ['huntingRifle',0],['huntingRifle',1],['laserRifle',0],['laserRifle',1],
-     ['pistol',0],['pistol223',1],['plasmaPistol',0],['spear',0],['spear',0,null,1],['spear',3]
+     ['pistol',0],['pistol',1],['pistol223',1],['pistol223',0],['plasmaPistol',0],['plasmaPistol',1],['spear',0],['spear',0,null,1],['spear',3]
     ]){
      prepare(id,selector,n,rounds);
      let calls=0,sound=0;
@@ -137,6 +183,13 @@ fs.mkdirSync(out,{recursive:true});
       const pose=pose18(player,c,0);
       if(!phases.has(pose))renderScene16();
       phases.add(pose);
+      if(maleMotion.pistol(id)&&c.action===a){
+       const target=a.high?shot26.high:shot26.low;
+       const key=target.ms.filter(ms=>ms<=a.t*1000+1e-6).length-1;
+       check(pose===id+'/'+(a.high?'High':'Low')+':'+key,'key '+id);
+       check(flashPoint18(a).every(Number.isFinite),'pistol muzzle');
+       if(a.contact&&a.t<a.wind+.077)flashes.add(pose);
+      }
       if(a.motion?.pulses&&a.contact&&Number.isFinite(maleMotion.emit(a))){
        check(flashPoint18(a).every(Number.isFinite),'muzzle');flashes.add(pose);
       }
@@ -146,6 +199,7 @@ fs.mkdirSync(out,{recursive:true});
      check(mag.rounds===before-a.mode.shots&&sound===a.mode.shots,'sound / ammo '+id+' '+sound);
      const expected=Array.from({length:Math.min(3,a.mode.shots)},(_,i)=>(id==='smg10'?1:0)+2*i);
      if(a.motion?.pulses)check(JSON.stringify([...flashes].map(p=>+p.split(':')[1]))===JSON.stringify(expected),'flash '+id+' '+[...flashes]);
+     if(maleMotion.pistol(id))check(flashes.has(id+'/'+(a.high?'High:3':'Low:2')),'shot contact');
      if(a.mode.throwing)check(!maleMotion.held()&&state.drops.length===1&&!state.bag.spear,'release');
      if(a.mode.thrust)check(phases.has('spear/'+a.thrustClip+':3'),'reach');
      attacks.push({dt,id,selector,shots:a.mode.shots,calls,sound,flashes:[...flashes],phases:phases.size,wind:a.wind,elapsed:a.t});
@@ -180,9 +234,11 @@ fs.mkdirSync(out,{recursive:true});
     if(k==='Climb')check(new Set(seq.filter(k=>k.startsWith('body/Climb:'))).size===8,'rungs');
     GateMotionLab.stop();
    }
+   ctx.drawImage=originalDraw;
+   check(flightDraws>0,'projectile page used in flight');
    const request=window.requestAnimationFrame.bind(window);
    window.requestAnimationFrame=cb=>request(ms=>{if(cb===frame&&window.freeze)window.resume=()=>request(cb);else cb(ms)});
-   return {cellsSeen,takes,pages:pages.size,swaps,bearings,attacks,labRuns:252};
+   return {cellsSeen,takes,pages:pages.size+1,strideChecks,flightDraws,swaps,bearings,attacks,labRuns:252};
   });
   console.log('PASS',report.cellsSeen,'draws,',report.swaps,'transitions,',report.attacks.length,'timed attacks');
   await ev(()=>{restart();state.bag.spear=1;equip(state,'spear');renderSlot()});
@@ -193,7 +249,7 @@ fs.mkdirSync(out,{recursive:true});
   await p.waitForFunction(()=>!state.combat.action,null,{timeout:6000});
   assert.equal(await ev(()=>weaponState().rounds),0);
   await ev(()=>{window.freeze=true});await p.waitForTimeout(180);
-  for(const [id,mode,delta] of [['smg10',3,0],['laserRifle',0,0],['combatShotgun',3,.26],['spear',0,0],['spear',3,-.117]]){
+  for(const [id,mode,delta] of [['pistol',0,0],['pistol223',0,0],['plasmaPistol',0,0],['huntingRifle',0,0],['smg10',3,0],['laserRifle',0,0],['combatShotgun',3,.26],['spear',0,0],['spear',3,-.117]]){
    await ev(([id,mode,delta])=>{
     prepare(id,mode);
     const range=id==='spear'&&!mode?2:4;

@@ -1,0 +1,149 @@
+"""Corrective hand surfaces. Coordinates in metres. +Y distal, +Z radial
+(index side), -side*X volar. Both wrists retain positive-determinant frames."""
+from functools import lru_cache
+import numpy as np
+from math import pi
+A=np.array
+kinds=['rest','open','spread','brace','trigger','rail','under','over','wrap','fore','haft','reverse','lift']
+kinds += [k+suffix for k in ('under','over','trigger') for suffix in ['-','+']]
+def size(skin):return 1.28 if skin=='T51b' else 1.05 if skin in ['Combat','Leather'] else 1.
+def axis(a):
+ return a/max(1e-9,np.linalg.norm(a))
+def plane(v,h):
+ d=v-h*(v@h)
+ if np.linalg.norm(d)<1e-5:d=np.cross(h,np.eye(3)[np.argmin(abs(h))])
+ return axis(d)
+def frame(y,x):
+ y=axis(y);x=plane(x,y)
+ return np.array([x,y,np.cross(x,y)]).T
+def roll(v,axis,a):
+ return v*np.cos(a)+np.cross(axis,v)*np.sin(a)+axis*(v@axis)*(1-np.cos(a))
+def spec(skin,side,kind):
+ s=size(skin)
+ # Grip centre from the wrist. Bias along the shaft distinguishes an
+ # overhand thrust from a crosswise handhold without shearing the gun.
+ suffix=kind[-1];kind=kind.rstrip('+-')
+ r={'trigger':.0255,'rail':.020,'under':.055,'over':.055}.get(kind,.0185)
+ a={'fore':.62,'haft':1.15,'reverse':-1.15,'lift':-.63,'under':.64,'over':-.36}.get(kind,0)
+ if suffix in '-+':a+=(-1 if suffix=='-' else 1)*(.46 if kind!='under' else .39)
+ off=A([-side*(r+.020*s),s*.081*np.cos(a),s*.081*np.sin(a)])
+ return r,off,a
+@lru_cache(None)
+def geometry(skin,side,kind):
+ v=[];tri=[];cols=[];groups=[]
+ s=size(skin);heavy=skin=='T51b'
+ leather=skin in ('Leather','Combat','Jacket')
+ base=A([123,127,121] if heavy else [62,53,45] if leather else [194,143,107] if skin!='Peasant' else [172,119,85])
+ def tube(points,widths,depths,up,group,n=10,tint=1):
+  P=A(points);off=len(v)
+  # Parallel transport a section vector along each phalanx.
+  d=np.gradient(P,axis=0)
+  angles=np.arange(n)*(2*pi/n)
+  for l,(c,normal) in enumerate(zip(P,d)):
+   normal=axis(normal);up=plane(up,normal);other=np.cross(up,normal)
+   ring=c+np.cos(angles)[:,None]*up*widths[l]+np.sin(angles)[:,None]*other*depths[l]
+   v.extend(ring);groups.extend([group]*n)
+  def face(ids,m):
+   tri.append([off+i for i in ids]);cols.append([*(base*m*tint).clip(0,250).astype(int),48 if heavy else 15])
+  for l in range(len(P)-1):
+   for i in range(n):
+    a=l*n+i;b=l*n+(i+1)%n
+    m=(.78 if l in (1,3) else 1) if group>0 else (.89 if l==0 else 1)
+    face([a,b,b+n],m);face([a,b+n,a+n],m)
+  z=n*(len(P)-1)
+  for i in range(2,n):
+   face([0,i,i-1],.89);face([z,z+i-1,z+i],1.)
+ r,c,bias=spec(skin,side,kind)
+ kind=kind.rstrip('+-')
+ closed=kind not in ('rest','open','spread','brace')
+ # A continuous thenar pad flares from the cuff into the knuckle row.
+ if closed:
+  x=side*(r+.019*s)
+  kn=c+[x,.008*s,0]
+  P=[A([0,-.023*s,0]),A([0.,0,0]),.42*kn,.77*kn,kn,kn+[0,.012*s,0]]
+  if abs(bias)>.46:P[0]=-.32*kn
+ else:
+  P=[A([0,y,0])*s for y in [-.027,-.005,.016,.048,.074,.091]]
+ # For a longitudinal hold, stack the cross sections along the handle
+ # before turning the fingertips. Keep a round wrist in every shape.
+
+ tube(P,A([.032,.033,.039,.047,.048,.041])*s,A([.028,.029,.025,.021,.017,.012])*s,A([0.,0,1]),0,16)
+ if closed:
+  for a in v:a[0]=side*max(side*a[0],side*c[0]+r+.0002)
+ for f in range(4):
+  z=(.0325-.0217*f)*s
+  thick=(.0107-.00048*f)*s
+  if closed:
+   a=np.deg2rad([0,20,45,71,92,116,139,153] if f<3 else [0,19,37,59,77,97,118,130])
+   if kind in ('under','over'):a*=.53
+   if kind=='trigger' and f==0:a*=.74
+   R=r+thick+.0012
+   path=c+np.stack([side*R*np.cos(a),R*np.sin(a),z-.002*s*np.sin(a)],1)
+  else:
+   part=[.074,.083,.078,.065][f]*s
+   t=A([0,.16,.34,.49,.62,.78,.93,1])
+   flex={'rest':1.23,'open':.43,'spread':.17,'brace':.08}[kind]*(.89+f*.09)
+   spread={'rest':.05,'open':.14,'spread':.25,'brace':.17}[kind]
+   path=np.stack([-side*part*(1-np.cos(t*flex))/flex,.078*s+part*np.sin(t*flex)/flex,z+part*t*spread*(1.5-f)],1)
+  radii=thick*A([1.12,1.08,.99,1.03,.935,.96,.82,.49])
+  tube(path,radii,radii*.98,A([0.,0,1]),1+f,9,1.04 if f<2 else 1.)
+ if closed:
+  angle=np.deg2rad([-29,-48,-69,-92,-113,-128,-138])
+  radius=r+.0185*s
+  path=c+np.stack([side*radius*np.cos(angle),radius*np.sin(angle),s*A([.022,.033,.039,.036,.028,.021,.016])],1)
+  path[0]=c+[side*(r+.021*s),-.016*s,.017*s]
+ else:
+  spread=.039 if kind in ('spread','brace') else .024
+  path=A([[0,.02,.014],[-side*.012,.032,.031],[-side*.018,.045,.04],[-side*.019,.058,.032+spread*.54],[-side*.021,.07,.036+spread*.81],[-side*.02,.079,.035+spread],[-side*.019,.084,.035+spread]])*s
+ radii=s*A([.021,.019,.015,.014,.013,.012,.007])
+ tube(path,radii,radii,A([0.,0,1]),5,10)
+ return A(v,'f'),A(tri,'i'),A(cols,'uint8'),A(groups)
+def posed(q,j):
+ s=1 if j==5 else -1
+ v,t,c,groups=geometry(q.name,s,q.shapes[j])
+ return v@q.frames[j].T+q.p[j+2],t,c,groups
+def combine(q):
+ verts=[];indices=[];colors=[]
+ for j in (5,9):
+  if j==5 and q.blood and q.blood[0]=='Chunk':continue
+  v,f,c,_=posed(q,j)
+  indices.append(f+sum(map(len,verts)));colors.append(c);verts.append(v)
+ return np.vstack(verts),np.vstack(indices),np.vstack(colors)
+def prepare(skin,v,w,tri,uv,bind,zero):
+ # Rest-space alignment of the original distal sleeves to their registered
+ # joint. The combat left cuff is especially far in front of the wrist.
+ v=v.copy();w=w.copy();keep=np.ones(len(v),bool);ends=[]
+ for j in (5,9):
+  hand=j+2;fore=j+1
+  wrist=zero[hand,:3,3];u=axis(wrist-zero[fore,:3,3])
+  # Measured neutral centres, excluding the hand mesh.
+  x=(v-bind[hand,:3,3])@(zero[fore,:3,:3]@bind[fore,:3,:3].T).T
+  dist=x@u
+  mask=w[:,fore]+w[:,hand]>.45
+  band=mask&(abs(dist+.012)<.018)
+  center=np.median(x[band],axis=0)
+  lateral=center-u*(u@center)
+  blend=np.clip((dist+.21)/.19,0,1)
+  v-=np.outer((w[:,fore]+w[:,hand])*blend,lateral@zero[fore,:3,:3]@bind[fore,:3,:3].T)
+  # Feather into the generated hand and keep the proximal cuff.
+  cut=mask & (dist>.005)
+  keep &= ~cut
+  ends.append((fore,cut,bind[hand,:3,3]))
+  w[:,fore]+=w[:,hand];w[:,hand]=0
+  radial=x-np.outer(dist,u)-lateral
+  shrink=1-np.minimum(1,(.044*size(skin))/np.maximum(.001,np.linalg.norm(radial,axis=1)))
+  v-=(radial@zero[fore,:3,:3]@bind[fore,:3,:3].T)*(mask*shrink*np.clip((dist+.057)/.050,0,1))[:,None]
+ valid=keep[tri].all(1)
+ # Seal each actual cut with a weighted fan, using the incident face UVs.
+ faces=[tri[valid]];tex=[uv[valid]]
+ for fore,cut,pos in ends:
+  edge=cut[tri].sum(1)==1
+  idx=np.flatnonzero(edge)
+  if not len(idx):continue
+  col=np.argmax(cut[tri[idx]],axis=1)
+  t=tri[idx].copy();t[np.arange(len(t)),col]=len(v)
+  v=np.vstack([v,pos.astype('f')]);w=np.vstack([w,np.eye(20,dtype=w.dtype)[fore]])
+  faces.append(t);tex.append(uv[idx])
+ tri=np.vstack(faces);uv=np.vstack(tex)
+ remap=np.full(len(v),-1,'i');used=np.unique(tri);remap[used]=np.arange(len(used))
+ return v[used],w[used],remap[tri],uv

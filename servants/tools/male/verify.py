@@ -28,8 +28,10 @@ def measure(name):
  a=weights.argmax(1)
  pressure=[]
  for i in (3,4,5):
-  play(q,'RiseChest',i);v=q.deform()[:,2];v-=v.min()
-  pressure.append([round(1000*float(v[(a==j)|(a==j-1)].min()),2) for j in [7,11,15,19]])
+  play(q,'RiseChest',i);q.settle()
+  palms=[float(hands.posed(q,j)[0][:,2].min()) for j in (5,9)]
+  v=q.deform()[:,2];ground=min(*palms,v.min());v-=ground
+  pressure.append([round(1000*float(val-ground),2) for val in palms]+[round(1000*float(v[(a==j)|(a==j-1)].min()),2) for j in [15,19]])
  metrics['pressSurfaceGapMm']=pressure
  def same(k,i,k2,j):
   left=data['body/'+k][i]['points'];right=data['body/'+k2][j]['points']
@@ -76,12 +78,12 @@ def measure(name):
  assert cells==metrics['cells'] and edges==0
  return metrics
 def compare():
- old=O/'before'/'Vault-motion.json'
- if not old.exists():return
+ old=Path(os.environ['B'])/'work'/'Vault-motion.json'
+ assert old.exists()
  new=rv.motion
  baseline=json.loads(old.read_text())
  values={}
- for screen in ['original','anatomical']:
+ for screen in ['original','anatomical','shipped']:
   values[screen]={}
   for label,data in [('before',baseline),('after',new)]:
    rv.motion=data;scores=[];clips={}

@@ -20,7 +20,7 @@ class Baker:
   self.sleeve=rig.faces[self.trim],rig.uv[self.trim]
 
  def render(self):
-  q=self.r;v=q.deform();fs=q.faces
+  q=self.r;q.settle();v=q.deform();fs=q.faces
   uv=q.uv
   if q.blood and q.blood[0]=='Chunk':
    fs,uv=self.sleeve
@@ -28,13 +28,15 @@ class Baker:
    v[hidden]=q.p[5]
   skin_faces=len(fs)
   # Fixed world registration: move only to establish the sole / ground constraint.
-  floor=0 if q.climbing else float(v[:,2].min())
+  hand,ht,hc=hands.combine(q)
+  floor=0 if q.climbing else float(min(v[:,2].min(),hand[:,2].min()))
+  fs=np.vstack([fs,ht+len(v)]);v=np.vstack([v,hand])
   shift=A([0,0,-floor])
   marks=q.landmarks()
-  colors=np.zeros((1,4),'uint8')
+  colors=hc
   if q.prop is not None or q.blood:
    from props import equipment
-   m,t,colors=equipment(q)
+   m,t,c=equipment(q);colors=np.vstack([hc,c])
    fs=np.vstack([fs,t+len(v)]);v=np.vstack([v,m])
   v=np.ascontiguousarray(v+shift,'f')
   dim=np.zeros((6,4),'i')
