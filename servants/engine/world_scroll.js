@@ -114,6 +114,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
 
   // Interactive zone marker builder for custom zones (outerCourtyard, stacksTenements, maintenanceTunnels, etc.)
   function clearZoneMarkers() {
+    window._hoverZoneBadge = '';
     while (zoneMarkers.length) {
       const zm = zoneMarkers.pop();
       zm.el.remove();
@@ -133,11 +134,15 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if (inBattle()) return warn('Finish combat first.');
     const dest = nearest(...(item.anchor || [item.x, item.y + 36]));
     const origin = route[0] || player.cell;
+    if (dest === player.cell) {
+      route = []; player.moving = false; player.running = false; pendingZoneAction = null;
+      return faceAndUse(item);
+    }
     if (origin !== dest && !accessiblePath(origin, dest).length) return warn('No path to that spot.');
     pendingZoneAction = null;
-    if (!player.moving && dest === player.cell) return faceAndUse(item);
     player.running = wantsRun16(event.shiftKey || event.detail > 1);
     navigate(dest);
+    if (!player.moving && player.cell === dest) return faceAndUse(item);
     if (player.moving) pendingZoneAction = { item, dest, path: route };
     audio.play('tick');
   }
@@ -192,6 +197,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         triggerZoneInteraction(entry, e);
       };
       btn.onmouseenter = () => {
+        window._hoverZoneBadge = kind === 'actor' ? 'TALK' : 'USE';
         if (!modal.open) {
           const line = $('#hint');
           if (line) { line.textContent = item.label || item.name; line.hidden = false; }
@@ -200,6 +206,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         }
       };
       btn.onmouseleave = () => {
+        window._hoverZoneBadge = '';
         const line = $('#hint');
         if (line && line.textContent === (item.label || item.name)) {
           line.textContent = ''; line.hidden = true;
@@ -723,7 +730,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         b.isCutaway = inside;
         b.roofAlpha = clamped;
         for (const marker of zoneMarkers) {
-          if (marker.buildingId === b.id) marker.el.hidden = clamped > 0.85;
+          if (marker.buildingId === b.id) marker.el.hidden = !inside && clamped > 0.85;
         }
       }
       const clamped = roofAlpha.get(b.id) ?? 1;

@@ -207,7 +207,7 @@ function syncTrack(){
   if(line)line.textContent=!wantSound?'Sound off':(musicBank16.activeLabel(audio)||audio.trackReady)?(musicBank16.activeLabel(audio)||'Playing · Gold Slouch (Redding)'):audio.music?'Tuning receiver…':'Station ambience';
 }
 function menu(){
-  show('Last Draw   /   Pump Station 07','Field menu','',[
+  show('Servants of the Gate   /   Vault City (2274)','Field menu','',[
     ['Resume.',hide,'gold'],
     [document.fullscreenElement?'Exit fullscreen (F)':'Fullscreen (F)',()=>{hide();fullscreen22()}],
     ['Save game.',()=>openSaveLoad21('save',menu)],
@@ -219,9 +219,9 @@ function menu(){
     ['Music tracks.',()=>musicBank16.openMusic(audio,menu)],
     ['Sound effects.',()=>audio.openEffects(menu)],
     ['Controls help (F1).',()=>{hide();toggleHelp21(true)}],
-    ['Restart shift.',()=>show('Last Draw','Restart shift?','This clears the current trip. Discovered endings stay on this device.',[['Restart.',restart,'gold'],['Cancel.',menu]],'','',menu)]],
-  '<p>Right-click yard to cycle Move / Command / Attack cursors. Hold on targets for the Action Bar. Double-click or Shift to run (blocked if Overloaded). Drag in INV to equip or swap 10mm JHP / AP rounds. Barter with Ma Tibbett or Nurse Ceniceros.</p>'+
-  '<div class="keys">B · Swap &nbsp; A · Combat &nbsp; U · Use<br>Space · End turn &nbsp; D · Cycle attack &nbsp; R · Reload<br>I · Inventory &nbsp; C · Character<br>G · Grid &nbsp; S · Skilldex &nbsp; X · Sneak &nbsp; Home · Center<br>Enter · End combat<br>L · Pip-Boy &nbsp; F6/F7 · Save/Load &nbsp; F1 · Help &nbsp; M · Sound</div><p class="sub" id="track" role="status"></p>');
+    ['Restart Act I.',()=>show('Servants of the Gate','Restart Act I?','This resets your Vault City Act I session. Saved slots stay on this device.',[['Restart.',restart,'gold'],['Cancel.',menu]],'','',menu)]],
+  '<p>Right-click to cycle Move / Command / Attack cursors. Hold on targets for the Fallout 2 Action Menu. Double-click or Shift to run (blocked if Overloaded). Drag in INV to equip or swap ammo. Trade with Bram in the Outer Courtyard.</p>'+
+  '<div class="keys">B · Swap &nbsp; A · Combat &nbsp; U · Use<br>Space · End turn &nbsp; D · Cycle attack &nbsp; R · Reload<br>I · Inventory &nbsp; C · Character<br>G · Grid &nbsp; S · Skilldex &nbsp; X · Sneak &nbsp; Home · Center<br>Enter · End combat<br>P / L · Pip-Boy &nbsp; F6/F7 · Save/Load &nbsp; F1 · Help &nbsp; M · Sound</div><p class="sub" id="track" role="status"></p>');
   syncTrack();
 }
 modal.addEventListener('cancel',e=>{e.preventDefault();leave()});
@@ -258,12 +258,29 @@ window.addEventListener('keydown',e=>{
  }
  if(k==='escape'||k==='o'){e.preventDefault();menu();return}
  if(k==='1'&&!inBattle()){toggleSneak16();return}
- if(k==='2'&&!inBattle()&&!state.room){useLockpick16('hatch');return}
+ if(k==='2'&&!inBattle()){
+   if(window.ACTIVE_ZONE_ID==='processingGate')go(!state.story?.lockerUnlocked?'cache':'hatch');
+   else if(window.ACTIVE_ZONE_ID==='processingAnnex')go('console');
+   else update('No lock within reach here.');
+   return;
+ }
  if(k==='3'){pick22();return}
  if(k==='5'){useFirstAid16();return}
  if(k==='6'){useDoctor16();return}
- if(k==='7'&&!inBattle()){useScienceOnConsole16();return}
- if(k==='8'&&!inBattle()){useRepairOnPump16();return}
+ if(k==='7'&&!inBattle()){
+   if(window.ACTIVE_ZONE_ID==='processingGate'||window.ACTIVE_ZONE_ID==='processingAnnex')go('console');
+   else if(window.ACTIVE_ZONE_ID==='maintenanceTunnels')window.runZoneAction('maintenanceTunnels','geckoManifold');
+   else if(window.ACTIVE_ZONE_ID==='vcDowntown')window.runZoneAction('vcDowntown','forceFieldEmitter');
+   else update('No terminal or relay console in this zone.');
+   return;
+ }
+ if(k==='8'&&!inBattle()){
+   if(window.ACTIVE_ZONE_ID==='processingAnnex')go('pump');
+   else if(window.ACTIVE_ZONE_ID==='maintenanceTunnels')window.runZoneAction('maintenanceTunnels','geckoManifold');
+   else if(window.ACTIVE_ZONE_ID==='vcDowntown')window.runZoneAction('vcDowntown','forceFieldEmitter');
+   else update('Nothing to repair here.');
+   return;
+ }
  if(k==='g')toggleGrid(); if(k==='s')skill16();
  if(k==='a'){startCombat();return}
  if(k==='r'&&armed18()){reload18();return}
@@ -1246,7 +1263,7 @@ function examineTarget16(id) {
     return;
   }
   if (id === 'walker21') {
-    update('You see: Dusty, a wasteland drifter from Redding. He is uninjured.');
+    update('You see: Kess. ' + (window.SERVANTS_NPCS?.walker?.examine || 'Hard-jawed Bell organizer pacing outside the Stacks. She is uninjured.'));
     return;
   }
   if (id.startsWith('__drop:')) {
@@ -1255,25 +1272,24 @@ function examineTarget16(id) {
     return;
   }
   const text = state.room ? targets[id].examine :
-    id === 'cache' && state.searched ? 'Only an old bottle cap remains.' :
-    id === 'pump' && state.primed ? 'The main pressure gauge is steady.' : targets[id].examine;
-  const npcCond35 = { keeper: ' She is uninjured.', cook: ' He is uninjured.', fitter: ' He is uninjured.', clerk: ' She is uninjured.' }[id] || '';
-  update('You see: ' + (NAMES16[id] || targets[id]?.name || id) + '. ' + text + npcCond35);
+    id === 'cache' && state.searched ? 'Connar’s steel locker stands open and empty.' : targets[id].examine;
+  update('You see: ' + (NAMES16[id] || targets[id]?.name || id) + '. ' + text);
 }
 
 function targetSkillAction16(id) {
-  if (id === 'pump') return { label: 'Repair (' + skillVal16('repair') + '%)', fn: () => useRepairOnPump16() };
-  if (id === 'console') return { label: 'Science (' + skillVal16('science') + '%)', fn: () => useScienceOnConsole16() };
-  if (id === 'hatch' && !state.key && !state.picked) return { label: 'Lockpick (' + skillVal16('lockpick') + '%)', fn: () => useLockpick16('hatch') };
-  if (id === 'keeper' && !state.persuaded) return { label: 'Speech (' + skillVal16('speech') + '%)', fn: () => { go('keeper'); } };
-  if (id === 'enemy') return { label: 'Outdoorsman', fn: () => { examineTarget16('enemy'); } };
+  if (id === 'cache' && !state.story?.lockerUnlocked) return { label: 'Lockpick', fn: () => go('cache') };
+  if (id === 'hatch' && !state.story?.annexAccess && !state.bag.annexCard) return { label: 'Lockpick', fn: () => go('hatch') };
+  if (id === 'pump' && state.room && !state.story?.conduitOpened) return { label: 'Repair', fn: () => go('pump') };
+  if (id === 'console') return { label: 'Science', fn: () => go('console') };
+  if (id === 'keeper') return { label: 'Speech', fn: () => go('keeper') };
+  if (id === 'enemy') return { label: 'Outdoorsman', fn: () => examineTarget16('enemy') };
   return null;
 }
 
 function targetItemAction16(id) {
-  if (id === 'pump' && state.bag.wrench && !state.primed && (state.key || state.picked)) return { label: 'Use Wrench', fn: () => go('pump') };
-  if (id === 'cook' && !state.fed && state.bag.soda) return { label: 'Give Nuka-Cola', fn: () => go('cook') };
-  if (id === 'clerk' && !state.antidote && state.bag.tail) return { label: 'Give Tail', fn: () => go('clerk') };
+  if (id === 'cache' && !state.story?.lockerUnlocked && state.bag.connarKey) return { label: "Use Connar's Key", fn: () => go('cache') };
+  if (id === 'hatch' && !state.room && state.bag.annexCard) return { label: 'Use Annex Card', fn: () => go('hatch') };
+  if (id === 'pump' && state.room && !state.story?.conduitOpened && state.bag.wrench) return { label: 'Use Wrench', fn: () => go('pump') };
   return null;
 }
 
@@ -1286,9 +1302,9 @@ function pushWorker16(id) {
   t.wait = 2.4;
   placeWorker(t);
   const barks = {
-    cook: 'Watch the soup elbow!',
-    fitter: 'Easy there, courier.',
-    clerk: 'Careful—glass jar.'
+    cook: 'Watch the petitions!',
+    fitter: 'Easy there, Thirteen.',
+    clerk: 'Mind your distance, servant!'
   };
   spawnFloat16(t, barks[id] || 'Excuse me!', 'bark');
   update(t.name + ' steps aside.');
@@ -1298,7 +1314,7 @@ function openYardMenu16(id, clientX, clientY) {
   ensureYardUI16();
   const isNPC = ['keeper', 'cook', 'fitter', 'clerk', 'walker21'].includes(id);
   const isEnemy = id === 'enemy';
-  const title = id === 'walker21' ? 'Dusty' : id.startsWith('__drop:') ? (goods[state.drops?.[Number(id.slice(7))]?.id]?.name || 'Dropped item') : (NAMES16[id] || targets[id]?.name || targets[id]?.label || id);
+  const title = id === 'walker21' ? 'Kess' : id.startsWith('__drop:') ? (goods[state.drops?.[Number(id.slice(7))]?.id]?.name || 'Dropped item') : (NAMES16[id] || targets[id]?.name || targets[id]?.label || id);
   const acts = [];
   acts.push({ icon: 'look', label: 'Look', fn: () => examineTarget16(id) });
   if (isEnemy) {
@@ -1312,7 +1328,7 @@ function openYardMenu16(id, clientX, clientY) {
     acts.push({ icon: 'talk', label: 'Talk', fn: () => go(id) });
     if(!inBattle()&&!state.room)acts.push({icon:'skill',label:'Steal',fn:()=>approach22(id)});
   } else {
-    acts.push({ icon: 'use', label: (id === 'dose' || id.startsWith('__drop:')) ? 'Pick up' : id === 'hatch' ? 'Open' : 'Use', fn: () => go(id) });
+    acts.push({ icon: 'use', label: id === 'dose' ? 'Check' : id.startsWith('__drop:') ? 'Pick up' : (id === 'hatch' || id === 'cache') ? 'Open' : 'Use', fn: () => go(id) });
   }
   const itemAct = targetItemAction16(id);
   if (itemAct && !inBattle()) acts.push({ icon: 'item', label: itemAct.label, fn: itemAct.fn });
@@ -1354,12 +1370,14 @@ function updateCursorVisual16(e, hit) {
   field.classList.add('pointing');
 
   const badge = cursorEl16.querySelector('.badge16');
-  field.classList.toggle('target-hover', yardMode16 === 'move' && !!hit.id);
-  if (yardMode16 === 'command' || (yardMode16 === 'move' && hit.id)) {
+  const zoneHover = window._hoverZoneBadge || '';
+  field.classList.toggle('target-hover', yardMode16 === 'move' && !!(hit.id || zoneHover));
+  if (yardMode16 === 'command' || (yardMode16 === 'move' && (hit.id || zoneHover))) {
     if (hit.id) {
       badge.textContent = hit.id === 'enemy' ? (hasHostile() ? (yardMode16 === 'command' ? 'EXAMINE' : 'ATTACK') : 'LOOT') :
-        ['keeper', 'cook', 'fitter', 'clerk', 'walker21'].includes(hit.id) ? 'TALK' : (hit.id.startsWith('__drop:') || hit.id === 'dose') ? 'PICK UP' : 'USE';
-    } else badge.textContent = '';
+        ['keeper', 'cook', 'fitter', 'clerk', 'walker21'].includes(hit.id) ? 'TALK' :
+        hit.id === 'dose' ? 'CHECK' : hit.id.startsWith('__drop:') ? 'PICK UP' : 'USE';
+    } else badge.textContent = zoneHover;
   } else {
     badge.textContent = '';
   }
@@ -2385,8 +2403,8 @@ function pushWalker21() {
   walker19.x = limit(walker19.x + shift, walker19.lo, walker19.hi);
   walker19.pause = 2.1;
   walker19.pose = 0;
-  spawnFloat16(walker19, 'Whoa—easy, courier!', 'bark');
-  update('Dusty steps out of your way.');
+  spawnFloat16(walker19, 'Watch where you shove, Thirteen.', 'bark');
+  update('Kess steps out of your way.');
 }
 
 // === 9. Classic Fallout 2 Save / Load Slots + F6 Quick Save / F7 Quick Load ===
@@ -2562,7 +2580,7 @@ function toggleHelp21(force) {
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', 'Fallout 2 Control Reference');
     el.innerHTML = `<div class="help21-sheet">
-      <h2><span>Last Draw · Fallout 2 Control Reference (F1)</span><span>Pump Station 07</span></h2>
+      <h2><span>Servants of the Gate · Fallout 2 Controls (F1)</span><span>Vault City (2274)</span></h2>
       <div class="help21-cols">
         <div>
           <h3>Yard &amp; Cursors</h3>
@@ -2600,7 +2618,7 @@ function toggleHelp21(force) {
         </div>
       </div>
       <div class="help21-foot">
-        <span>Tip: Barter with Ma Tibbett or Nurse Ceniceros to buy 10mm AP rounds &amp; sell extra armor. Drop heavy gear via Inventory hold-menu.</span>
+        <span>Tip: Trade with Bram in the Outer Courtyard to buy 10mm AP rounds &amp; gear. Green exit grids travel within Vault City; Red exit grids leave to the World Map.</span>
         <button type="button" id="help21-close">Close (Esc / F1)</button>
       </div>
     </div>`;

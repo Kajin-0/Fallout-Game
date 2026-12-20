@@ -148,6 +148,34 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await snap('03_marta_dialogue');
   await key('Escape');
 
+  // Verify disguised Gate Guard Vance STILL offers a Speech option when wearing Leather Jacket (zero softlock!)
+  const vanceDisguised = await ev(() => {
+    const prevAcc = state.story.annexAccess, prevCard = state.bag.annexCard;
+    state.story.annexAccess = false; delete state.bag.annexCard;
+    talk();
+    const btns = [...pane.querySelectorAll('.choices button')].map(b => b.textContent);
+    hide();
+    state.story.annexAccess = prevAcc; if (prevCard) state.bag.annexCard = prevCard;
+    return btns;
+  });
+  ok(vanceDisguised.some(t => t.includes('Clerk Halvorsen sent me')),
+    'Disguised player wearing Leather Jacket still has a valid Speech path past Gate Guard Vance: ' + JSON.stringify(vanceDisguised));
+
+  // Verify Skilldex, Automap, Options Menu, and Hold-Click Menu have ZERO Build 37 Pump Station 07 residue
+  const cleanUI = await ev(() => {
+    const leaks = [];
+    const check = (name, txt) => {
+      if (/Ma Tibbett|Nurse Ceniceros|Pump Station 07|Dusty|rain-tank|soup elbow/i.test(txt)) leaks.push(name + ': ' + txt.slice(0, 90));
+    };
+    skill16(); check('skilldex', pane.textContent); hide();
+    automap16(); check('automap', pane.textContent); hide();
+    menu(); check('menu', pane.textContent); hide();
+    openYardMenu16('walker21', 400, 400); check('hold_kess', yardMenuEl16.textContent); closeYardMenu16();
+    openYardMenu16('hatch', 400, 400); check('hold_hatch', yardMenuEl16.textContent); closeYardMenu16();
+    return leaks;
+  });
+  ok(cleanUI.length === 0, 'Zero Build 37 Pump Station residue in Skilldex, Automap, Options, and Hold-Click menus: ' + JSON.stringify(cleanUI));
+
   // 4. Enter Servant Processing Annex (indoor plate), copy Raid Ledger & unseal Gecko Conduit Hatch!
   await ev(() => { state.story.annexAccess = true; crossDoor(true); });
   await p.waitForTimeout(180);
@@ -165,12 +193,14 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     'Transitions cleanly into Servant Processing Annex indoor plate: ' + JSON.stringify(annexState));
   await snap('04_processing_annex');
 
-  // Unseal conduit hatch with wrench & verify Pip-Boy (P) reflects Act I progress
+  // Unseal conduit hatch with wrench (immediately offers climb-down prompt!) & verify Pip-Boy (P) reflects Act I progress
   await ev(() => { houseAction('pump'); });
   await p.locator('.choices button', { hasText: 'Wrench' }).click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Climb down into Vault 8 Maintenance Tunnels'));
+  await p.locator('.choices button', { hasText: 'Leave it ready' }).click();
   await p.waitForFunction(() => !modal.open);
   const conduitOk = await ev(() => state.story.conduitOpened === true);
-  ok(conduitOk, 'Unsealed Gecko Conduit Hatch inside Processing Annex');
+  ok(conduitOk, 'Unsealed Gecko Conduit Hatch inside Processing Annex & immediately offers climb-down');
 
   // Verify Fallout 2 dialogue rules: opaque uniform CRT choices (zero transparent / gold spoiler buttons), zero [Skill %] brackets, and hidden skill gating!
   const f2Dlg = await ev(() => {
