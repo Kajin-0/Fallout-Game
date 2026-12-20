@@ -1,6 +1,6 @@
 'use strict';
-// === Servants of the Gate — Multi-Zone Map, Building Roof Cutaway, Exit Grid & Wall LOS Registry ===
-// Supports arbitrary large scrolling Fallout 2 maps (e.g. 2600x1480+) with walk-in roof cutaways and wall LOS!
+// === Servants of the Gate — Authentic Fallout 2 Trimetric Multi-Zone Registry ===
+// All 5 Act I plates aligned to Fallout 2's exact trimetric eigenbasis (+14.04 deg NW-SE, -36.87 deg NE-SW, 84x32 hexes).
 
 window.SERVANTS_ZONES = {
   processingGate: {
@@ -9,184 +9,394 @@ window.SERVANTS_ZONES = {
     plate: 'art/vc_processing_gate.webp',
     width: 1672,
     height: 941,
-    start: [690, 665],
-    portraitStart: [760, 630],
+    gridYStart: 320,
+    start: [740, 625],
+    portraitStart: [780, 600],
     walkPoly: [
-      [355, 445], [565, 405], [965, 525], [1085, 585],
-      [1135, 650], [1285, 710], [1485, 815], [1495, 895],
-      [1180, 915], [760, 915], [540, 815], [465, 715],
-      [255, 625], [275, 515]
+      [255, 420], [545, 345], [935, 445], [1075, 328],
+      [1235, 365], [1135, 475], [1165, 588], [1390, 650],
+      [1555, 578], [1615, 645], [1610, 902], [105, 902],
+      [85, 620], [260, 560]
     ],
-    // Solid LOS-blocking walls (Concrete Guard Booth blocks shooting straight through it!)
+    // Solid LOS-blocking walls aligned strictly to trimetric guard booth & perimeter fence
     walls: [
-      { x1: 1150, y1: 455, x2: 1320, y2: 530, name: 'Concrete Guard Booth' },
-      { x1: 1150, y1: 455, x2: 1150, y2: 615, name: 'Concrete Guard Booth' },
-      { x1: 1150, y1: 615, x2: 1320, y2: 655, name: 'Concrete Guard Booth' }
+      { x1: 1195, y1: 425, x2: 1355, y2: 465, name: 'Concrete Guard Booth' },
+      { x1: 1195, y1: 425, x2: 1195, y2: 565, name: 'Concrete Guard Booth' },
+      { x1: 1195, y1: 565, x2: 1355, y2: 605, name: 'Concrete Guard Booth' },
+      { x1: 1355, y1: 465, x2: 1430, y2: 545, name: 'Concrete Guard Booth' },
+      { x1: 540, y1: 318, x2: 955, y2: 420, name: 'Perimeter Razor-Wire Fence' }
     ],
-    // Classic Fallout 2 glowing red-brown Exit Grid to the large scrolling Outer Courtyard!
+    // Classic Fallout 2 glowing red-brown Exit Grids (authentic 84x32 trimetric hexes)
     exits: [
       {
         id: 'toCourtyard',
         label: 'COURTYARD',
-        x: 865, y: 885, radius: 56,
-        hexes: [[823, 885], [865, 865], [907, 885]],
+        x: 820, y: 865, radius: 56,
+        hexes: [[778, 865], [820, 849], [862, 865]],
         to: 'outerCourtyard',
-        spawn: [1280, 1220]
+        spawn: [1240, 1185]
+      },
+      {
+        id: 'toStacks',
+        label: 'THE STACKS',
+        x: 185, y: 705, radius: 54,
+        hexes: [[143, 689], [185, 705], [185, 673]],
+        to: 'stacksTenements',
+        spawn: [1420, 685]
       }
     ],
-    foePos: [1435, 845],
+    foePos: [1480, 785],
     targets: {
       dose: {
         name: 'Toma (Dying Servant)',
-        label: 'Check dying servant in alcove',
-        examine: 'A battered servant slumps against the corrugated wall near the lockers, clutching something brass.',
-        x: 345, y: 465,
-        box: [285, 395, 395, 515],
+        label: 'Check dying servant by the shacks',
+        examine: 'A battered servant slumps beneath the corrugated shack awning, clutching a tarnished brass key.',
+        x: 315, y: 445,
+        box: [255, 375, 375, 505],
         anchor: [385, 495]
       },
       cache: {
         name: "Connar's Locker",
         label: "Open Connar's Locker",
-        examine: 'A dented grey double-door locker tucked behind the Stacks tarps. A fresh scratch marks the brass keyhole.',
-        x: 422, y: 342,
-        box: [378, 272, 468, 412],
-        anchor: [465, 455]
+        examine: 'A dented grey steel double-door locker chained beside the razor-wire fence. Fresh scratches mark the brass keyhole.',
+        x: 615, y: 300,
+        box: [565, 225, 665, 360],
+        anchor: [615, 405]
       },
       pump: {
         name: 'Stacks Storm Grate',
         label: 'Inspect storm grate',
-        examine: 'A rusted iron drainage grate sunk into the courtyard concrete. Cold air drifts up from the Vault 8 maintenance tunnels below.',
-        x: 585, y: 525,
-        box: [540, 492, 632, 562],
-        anchor: [615, 565]
+        examine: 'A rusted iron drainage grate sunk into the cracked checkpoint road. Cold air drifts up from the Vault 8 service tunnels below.',
+        x: 938, y: 785,
+        box: [890, 755, 986, 818],
+        anchor: [938, 738]
       },
       keeper: {
         name: 'Gate Guard Vance',
         label: 'Talk to Gate Guard Vance',
-        examine: 'A Vault City guard in brushed Combat Armor. His hand rests near his scanner and baton.',
-        x: 1125, y: 585,
-        box: [1065, 390, 1185, 600],
-        anchor: [1035, 610]
+        examine: 'A Vault City guard in brushed Combat Armor standing watch by the open iron gate. His hand rests near his scanner.',
+        x: 1140, y: 510,
+        box: [1085, 345, 1195, 540],
+        anchor: [1055, 555]
       },
       hatch: {
         name: 'Servant Processing Gate',
         label: 'Enter Servant Processing Annex',
-        examine: 'Heavy riveted iron gate leading to the Vault 08 Servant Processing doors. Requires clearance or a convincing pretext.',
-        x: 1035, y: 450,
-        box: [935, 345, 1145, 520],
-        anchor: [975, 548]
+        examine: 'Heavy riveted green blast doors stamped VC 08. Leads straight into the Servant Processing Annex.',
+        x: 1265, y: 278,
+        box: [1140, 180, 1390, 355],
+        anchor: [1120, 385]
       },
       console: {
         name: 'Checkpoint ID Terminal',
         label: 'Inspect Checkpoint Terminal',
-        examine: 'A green-phosphor Vault City registry terminal beside a collar-plate ID scanner.',
-        x: 1335, y: 635,
-        box: [1285, 565, 1435, 720],
-        anchor: [1255, 718]
+        examine: 'A green-phosphor Vault City registry terminal bolted outside the concrete guard booth.',
+        x: 1400, y: 545,
+        box: [1360, 490, 1445, 610],
+        anchor: [1375, 650]
       }
     }
   },
 
   processingAnnex: {
     id: 'processingAnnex',
-    title: 'Vault City — Servant Processing Annex & Maintenance Corridor',
+    title: 'Vault City — Servant Processing Annex & Intake Desk',
     plate: 'art/vc_processing_annex.webp',
     width: 1672,
     height: 941,
-    start: [675, 610],
+    gridYStart: 270,
+    start: [675, 455],
     walkPoly: [
-      [530, 455], [755, 345], [1045, 435], [1165, 385],
-      [1365, 475], [1235, 585], [1345, 650], [955, 815],
-      [455, 595]
+      [420, 360], [560, 305], [885, 372], [935, 310],
+      [1305, 385], [990, 588], [325, 445]
     ],
     fittings: {
       hatch: {
         name: 'Armored Exit Door',
         label: 'Return to Courtyard & Stacks Gate',
         examine: 'Heavy hazard-striped armored door opening back onto the Servant Processing yard.',
-        x: 435, y: 695,
-        box: [305, 560, 565, 845],
-        anchor: [545, 595]
+        x: 482, y: 425,
+        box: [392, 340, 575, 518],
+        anchor: [565, 465]
       },
       console: {
         name: 'Acquisition Intake Terminal',
         label: 'Access Acquisition Intake Terminal',
-        examine: 'Green CRT terminal beside olive-drab bond filing cabinets. Active raid schedules and bond ledgers sit open on the counter.',
-        x: 475, y: 350,
-        box: [300, 215, 685, 485],
-        anchor: [625, 485]
+        examine: 'Green CRT terminal on the curved steel counter beside olive-drab bond filing cabinets. Active raid schedules sit open.',
+        x: 660, y: 248,
+        box: [545, 165, 885, 345],
+        anchor: [740, 395]
       },
       pump: {
         name: 'Sealed Gecko Conduit Grate',
         label: 'Inspect Sealed Conduit Hatch',
-        examine: 'Recessed heavy floor grate bordered in yellow-and-black hazard paint. Connects directly to the old Gecko power & water service tunnels.',
-        x: 1190, y: 420,
-        box: [1045, 295, 1345, 515],
-        anchor: [1065, 495]
+        examine: 'Recessed heavy iron floor grate bordered in yellow-and-black hazard paint. Drops directly into the Vault 8 Maintenance Tunnels.',
+        x: 1052, y: 422,
+        box: [905, 345, 1195, 495],
+        anchor: [925, 455]
       }
     }
   },
 
-  // Large 2600x1480 multi-screen scrolling Fallout 2 zone with 2 walk-in roof-cutaway buildings & wall LOS!
+  // Large 2600x1480 trimetric scrolling Fallout 2 zone with two true trimetric roof-cutaway walk-in buildings!
   outerCourtyard: {
     id: 'outerCourtyard',
-    title: 'Vault City — Outer Courtyard (Scrolling Multi-Building Zone)',
+    title: 'Vault City — Outer Courtyard (2274)',
     plate: 'art/vc_outer_courtyard.webp',
     width: 2600,
     height: 1480,
-    start: [1280, 1140],
+    gridYStart: 190,
+    start: [1240, 1160],
     walkPoly: [
-      [180, 240], [2420, 240], [2420, 1350], [180, 1350]
+      [140, 290], [625, 162], [1220, 305], [2480, 575],
+      [2480, 1390], [130, 1390]
     ],
-    // Solid walls around both walk-in buildings (leaving south doorways open at x=608..736 and x=1828..1962!)
+    // Keep walkable hexes off the caravan trade stall crates & interior furniture rows
+    blockedPolys: [
+      [[0, 530], [450, 530], [450, 910], [0, 910]],          // Far-left caravan trade stall & crates
+      [[560, 170], [1205, 315], [1085, 415], [475, 260]],    // Barracks north bunks & footlockers
+      [[1545, 405], [2160, 550], [2025, 655], [1425, 515]]   // Field Post clerk desk, cabinets & rifle rack
+    ],
+    // Solid walls aligned strictly to trimetric +14 / -37 deg building outlines (south doorways left open!)
     walls: [
-      // Servant Barracks walls
-      { x1: 318, y1: 306, x2: 972, y2: 306, name: 'Servant Barracks North Wall' },
-      { x1: 326, y1: 306, x2: 326, y2: 676, name: 'Servant Barracks West Wall' },
-      { x1: 964, y1: 306, x2: 964, y2: 676, name: 'Servant Barracks East Wall' },
-      { x1: 318, y1: 674, x2: 608, y2: 674, name: 'Servant Barracks South Wall' },
-      { x1: 736, y1: 674, x2: 972, y2: 674, name: 'Servant Barracks South Wall' },
-      // Acquisition Field Post walls
-      { x1: 1548, y1: 336, x2: 2272, y2: 336, name: 'Field Post North Wall' },
-      { x1: 1556, y1: 336, x2: 1556, y2: 706, name: 'Field Post West Wall' },
-      { x1: 2264, y1: 336, x2: 2264, y2: 706, name: 'Field Post East Wall' },
-      { x1: 1548, y1: 704, x2: 1828, y2: 704, name: 'Field Post South Wall' },
-      { x1: 1962, y1: 704, x2: 2272, y2: 704, name: 'Field Post South Wall' }
+      // Servant Barracks walls (open doorway gap at [555,468]..[665,496])
+      { x1: 625, y1: 165, x2: 1205, y2: 312, name: 'Servant Barracks North Wall' },
+      { x1: 625, y1: 165, x2: 312, y2: 405, name: 'Servant Barracks West Wall' },
+      { x1: 1205, y1: 312, x2: 878, y2: 558, name: 'Servant Barracks East Wall' },
+      { x1: 312, y1: 405, x2: 555, y2: 468, name: 'Servant Barracks South Wall' },
+      { x1: 665, y1: 496, x2: 878, y2: 558, name: 'Servant Barracks South Wall' },
+      // Acquisition Field Post walls (open doorway gap at [1470,702]..[1610,738])
+      { x1: 1585, y1: 405, x2: 2160, y2: 548, name: 'Field Post North Wall' },
+      { x1: 1585, y1: 405, x2: 1262, y2: 652, name: 'Field Post West Wall' },
+      { x1: 2160, y1: 548, x2: 1840, y2: 798, name: 'Field Post East Wall' },
+      { x1: 1262, y1: 652, x2: 1470, y2: 702, name: 'Field Post South Wall' },
+      { x1: 1610, y1: 738, x2: 1840, y2: 798, name: 'Field Post South Wall' }
     ],
-    // Keep walkable hexes off top of solid walls & furniture rows
-    wallBoxes: [
-      [300, 285, 985, 425],   // Barracks north wall + bunks
-      [1530, 315, 2285, 455]  // Field Post north wall + desk/cabinets
-    ],
-    // Seamless Fallout 2 building roof cutaways (walk through doorway -> roof smoothly fades away!)
+    // Authentic Fallout 2 trimetric polygon roof cutaways (walk inside doorway -> roof fades smoothly to 0!)
     buildings: [
       {
         id: 'barracks',
         name: 'Servant Barracks',
         style: 'stacks',
         roofLabel: 'STACKS BARRACKS',
-        roofRect: [314, 292, 976, 686],
-        interiorPoly: [[332, 312], [958, 312], [958, 676], [332, 676]]
+        doorSpan: [0.43, 0.59],
+        roofPoly: [[625, 43], [1205, 190], [878, 436], [312, 283]],
+        southEdge: [[312, 405], [878, 558]],
+        interiorPoly: [[625, 165], [1205, 312], [878, 558], [312, 405]]
       },
       {
         id: 'fieldPost',
         name: 'Acquisition Field Post',
         style: 'vault',
         roofLabel: 'VC ACQUISITION POST',
-        roofRect: [1544, 322, 2276, 716],
-        interiorPoly: [[1562, 342], [2258, 342], [2258, 706], [1562, 706]]
+        doorSpan: [0.37, 0.55],
+        roofPoly: [[1585, 283], [2160, 426], [1840, 676], [1262, 530]],
+        southEdge: [[1262, 652], [1840, 798]],
+        interiorPoly: [[1585, 405], [2160, 548], [1840, 798], [1262, 652]]
       }
     ],
-    // Classic Exit Grid back to Servant Processing & The Stacks Gate
+    zoneActors: [
+      {
+        id: 'courtyardTrader',
+        name: 'Bram (Courtyard Trader)',
+        skin: 'Peasant',
+        x: 475, y: 815, dir: 2, scale: 0.90,
+        label: 'Talk to Bram at the trade stall',
+        examine: 'A weathered caravan outfitter tending a dusty canvas stall reminiscent of old Happy Harry’s yard. He is uninjured.',
+        anchor: [555, 845]
+      },
+      {
+        id: 'barracksServant',
+        name: 'Nadia (Barracks Servant)',
+        skin: 'Skirt',
+        buildingId: 'barracks',
+        x: 745, y: 425, dir: 3, scale: 0.88,
+        label: 'Talk to Nadia inside the Barracks',
+        examine: 'A tired Stacks laundress sitting beside the metal cots, mending a torn work tunic. She is uninjured.',
+        anchor: [665, 445]
+      },
+      {
+        id: 'fieldClerk',
+        name: 'Clerk Taggart',
+        skin: 'Vault',
+        buildingId: 'fieldPost',
+        x: 1665, y: 615, dir: 3, scale: 0.91,
+        label: 'Talk to Clerk Taggart inside the Field Post',
+        examine: 'A junior Acquisition Office clerk tallying NCR caravan levies behind the Field Post counter. He is uninjured.',
+        anchor: [1585, 655]
+      }
+    ],
+    zoneProps: {
+      stampPress: {
+        name: 'Official Stamp Press & Bond Desk',
+        label: 'Inspect Acquisition Stamp Press',
+        examine: 'A heavy brass Vault City notary press sitting beside blank travel passes and an active green CRT terminal.',
+        x: 1515, y: 555,
+        anchor: [1525, 645]
+      }
+    },
     exits: [
       {
         id: 'toProcessingGate',
         label: 'STACKS GATE',
-        x: 1280, y: 1315, radius: 64,
-        hexes: [[1238, 1315], [1280, 1295], [1322, 1315]],
+        x: 1240, y: 1315, radius: 64,
+        hexes: [[1198, 1315], [1240, 1299], [1282, 1315]],
         to: 'processingGate',
-        spawn: [865, 805]
+        spawn: [820, 780]
+      },
+      {
+        id: 'toStacksFromYard',
+        label: 'THE STACKS',
+        x: 240, y: 1185, radius: 64,
+        hexes: [[198, 1185], [240, 1169], [282, 1185]],
+        to: 'stacksTenements',
+        spawn: [1285, 795]
       }
     ]
+  },
+
+  // Brand-new Act I location: The Stacks Servant Tenements (exact Fallout 2 trimetric!)
+  stacksTenements: {
+    id: 'stacksTenements',
+    title: 'Vault City — The Stacks Servant Tenements',
+    plate: 'art/vc_stacks_tenements.webp',
+    width: 1672,
+    height: 941,
+    gridYStart: 255,
+    start: [1320, 680],
+    walkPoly: [
+      [285, 485], [450, 260], [685, 255], [870, 320],
+      [1135, 365], [1485, 515], [1595, 625], [1590, 895],
+      [115, 895], [125, 595]
+    ],
+    blockedPolys: [
+      [[555, 290], [835, 290], [835, 455], [555, 455]] // Communal picnic table & cookfire barrel
+    ],
+    walls: [
+      { x1: 875, y1: 185, x2: 1265, y2: 395, name: 'Tenement Cinderblock Wall' }
+    ],
+    zoneActors: [
+      {
+        id: 'martaStacks',
+        name: 'Marta Voss (The Ledger)',
+        skin: 'Skirt',
+        x: 525, y: 425, dir: 2, scale: 0.88,
+        label: 'Talk to Marta Voss by the cookfire table',
+        examine: 'Marta Voss spreads folded servant petitions beside the glowing cookfire barrel. She is uninjured.',
+        anchor: [480, 470]
+      },
+      {
+        id: 'pellStacks',
+        name: 'Old Pell (The Gate)',
+        skin: 'Vest',
+        x: 1185, y: 565, dir: 3, scale: 0.90,
+        label: 'Talk to Old Pell beside the cellar hatch',
+        examine: 'Old Pell leans casually near the rain barrel, keeping quiet watch over the hidden cellar trapdoor. He is uninjured.',
+        anchor: [1120, 605]
+      },
+      {
+        id: 'kessStacks',
+        name: 'Kess (The Bell)',
+        skin: 'Jacket',
+        x: 365, y: 555, dir: 1, scale: 0.91,
+        label: 'Talk to Kess near the salvage shack',
+        examine: 'Kess checks the straps on a heavy crowbar outside the corrugated tool shed. She is uninjured.',
+        anchor: [440, 585]
+      }
+    ],
+    zoneProps: {
+      noticeBoard: {
+        name: 'Stacks Community Notice Board',
+        label: 'Read Community Notice Board',
+        examine: 'Sun-faded flyers nailed to cinderblock: missing servant notices, black-market rations, and an NCR annexation rumor sheet.',
+        x: 1155, y: 315,
+        anchor: [1110, 410]
+      },
+      cellarHatch: {
+        name: 'Hidden Cellar Trapdoor',
+        label: 'Open Cellar Trapdoor to Maintenance Tunnels',
+        examine: 'A weathered timber-and-iron trapdoor tucked beside a tarp-covered rain barrel. Chalk marks rim the iron handle.',
+        x: 1015, y: 495,
+        anchor: [955, 555]
+      }
+    },
+    exits: [
+      {
+        id: 'toGateFromStacks',
+        label: 'STACKS GATE',
+        x: 1515, y: 695, radius: 56,
+        hexes: [[1473, 695], [1515, 679], [1557, 695]],
+        to: 'processingGate',
+        spawn: [295, 690]
+      },
+      {
+        id: 'toCourtyardFromStacks',
+        label: 'COURTYARD',
+        x: 1295, y: 868, radius: 56,
+        hexes: [[1253, 868], [1295, 852], [1337, 868]],
+        to: 'outerCourtyard',
+        spawn: [345, 1145]
+      }
+    ]
+  },
+
+  // Brand-new Act I location: Vault 8 Maintenance Tunnels & Sealed Gecko Conduit (exact Fallout 2 trimetric!)
+  maintenanceTunnels: {
+    id: 'maintenanceTunnels',
+    title: 'Vault 8 Maintenance Tunnels — Sealed Gecko Conduit',
+    plate: 'art/vc_maintenance_tunnels.webp',
+    width: 1672,
+    height: 941,
+    gridYStart: 240,
+    start: [640, 490],
+    walkPoly: [
+      [355, 315], [535, 255], [1085, 375], [1005, 480],
+      [835, 445], [615, 628], [410, 578], [585, 430], [540, 355]
+    ],
+    walls: [
+      { x1: 555, y1: 295, x2: 335, y2: 475, name: 'Tunnel Corner Bulkhead' }
+    ],
+    zoneActors: [
+      {
+        id: 'tunnelRunner',
+        name: 'Bex (Gate Tunnel Runner)',
+        skin: 'Jacket',
+        x: 610, y: 295, dir: 2, scale: 0.89,
+        label: 'Talk to Bex by the supply cache',
+        examine: 'A chalk-dusted runner keeping lookout beside Connar’s old tunnel crates. He is uninjured.',
+        anchor: [665, 345]
+      }
+    ],
+    zoneProps: {
+      tunnelCache: {
+        name: "Connar's Tunnel Supply Cache",
+        label: "Search Connar's Tunnel Cache",
+        examine: 'Olive-drab military crates and a canvas tool roll tucked beneath chalk-marked concrete tally lines.',
+        x: 455, y: 235,
+        anchor: [535, 295]
+      },
+      geckoManifold: {
+        name: 'Gecko Power Conduit Manifold',
+        label: 'Inspect Gecko Power Conduit Manifold',
+        examine: 'Pressurized iron junction piping drawing power directly from Gecko’s reactor into Vault City. A hazard-striped relay box hums loudly.',
+        x: 1135, y: 405,
+        anchor: [995, 425]
+      },
+      stacksLadder: {
+        name: 'Stacks Cellar Ladder Grate',
+        label: 'Climb ladder up to The Stacks Tenements',
+        examine: 'Heavy recessed iron grate with a steel maintenance ladder rising straight into Old Pell’s cellar trapdoor.',
+        x: 545, y: 558,
+        anchor: [615, 535]
+      },
+      annexLadder: {
+        name: 'Processing Annex Conduit Shaft',
+        label: 'Climb shaft into Servant Processing Annex',
+        examine: 'A vertical service riser leading directly beneath the Servant Processing Annex floor grate.',
+        x: 925, y: 348,
+        anchor: [895, 390]
+      }
+    },
+    exits: []
   }
 };

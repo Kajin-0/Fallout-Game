@@ -58,34 +58,38 @@ window.initServantsModule = function initServantsModule() {
     npc.y = N.keeper.y;
     npc.skin = N.keeper.skin;
 
-    // Rebuild outdoor walkable hexes for vc_processing_gate.webp
+    // Rebuild outdoor walkable hexes for trimetric vc_processing_gate.webp (authentic Fallout 2 84x32 step)
     cells.length = 0;
-    for (let row = 0; row <= 14; row++) {
+    const outY0 = outZ.gridYStart ?? 320;
+    for (let row = 0; row <= 19; row++) {
       for (let col = 0; col <= 19; col++) {
         const x = 75 + col * 84 + (row % 2) * 42;
-        const y = 390 + row * 40;
+        const y = outY0 + row * 32;
+        if (y > 905) continue;
         if (inPoly(x, y, outZ.walkPoly) && dist(x - npc.x, y - npc.y) > 85) {
           cells.push({ x, y, col, row });
         }
       }
     }
     cells.forEach(c => {
-      c.near = cells.filter(b => b !== c && Math.abs(b.y - c.y) <= 42 && Math.abs(b.x - c.x) <= 86);
+      c.near = cells.filter(b => b !== c && Math.abs(b.y - c.y) <= 34 && Math.abs(b.x - c.x) <= 86);
     });
 
-    // Rebuild indoor walkable hexes for vc_processing_annex.webp
+    // Rebuild indoor walkable hexes for trimetric vc_processing_annex.webp (authentic Fallout 2 84x32 step)
     house.length = 0;
-    for (let row = 0; row <= 13; row++) {
+    const inY0 = inZ.gridYStart ?? 270;
+    for (let row = 0; row <= 16; row++) {
       for (let col = 0; col <= 19; col++) {
         const x = 75 + col * 84 + (row % 2) * 42;
-        const y = 330 + row * 40;
+        const y = inY0 + row * 32;
+        if (y > 600) continue;
         if (inPoly(x, y, inZ.walkPoly)) {
           house.push({ x, y, col, row });
         }
       }
     }
     house.forEach(c => {
-      c.near = house.filter(b => b !== c && Math.abs(b.y - c.y) <= 42 && Math.abs(b.x - c.x) <= 86);
+      c.near = house.filter(b => b !== c && Math.abs(b.y - c.y) <= 34 && Math.abs(b.x - c.x) <= 86);
     });
 
     // Update outdoor targets & indoor fittings
@@ -661,8 +665,14 @@ window.initServantsModule = function initServantsModule() {
     if (id === 'pump') {
       if (s.conduitOpened) {
         return show('Maintenance Corridor', 'Gecko Conduit Hatch (Unsealed)',
-          'The hazard-striped floor grate is unbolted and swings freely onto the dark maintenance ladder below. Report back to Old Pell.',
-          [['Close hatch quietly.', hide]]);
+          'The hazard-striped floor grate is unbolted and swings open onto an iron maintenance ladder dropping into the Vault 8 service tunnels below.',
+          [
+            ['Climb down into Vault 8 Maintenance Tunnels.', () => {
+              hide();
+              window.travelToZone('maintenanceTunnels', [895, 395]);
+            }, 'gold'],
+            ['Close hatch quietly.', hide]
+          ]);
       }
       return show('Maintenance Corridor', 'Sealed Gecko Conduit Grate',
         'Four heavy hex bolts lock the recessed floor grate leading down into the Gecko service conduit.',
@@ -672,7 +682,7 @@ window.initServantsModule = function initServantsModule() {
             audio.play('skillOk');
             awardXP21(60, 'unsealing the Gecko maintenance conduit');
             hide();
-            update('The wrench breaks the four bolts quietly! Report the open conduit to Old Pell.');
+            update('The wrench breaks the four bolts quietly! Climb down into the Maintenance Tunnels or report to Old Pell.');
           }, 'gold']] : []),
           ['[Repair ' + skillVal16('repair') + '%] Work the rusted conduit bolts loose.', () => {
             const r = rollSkill16('repair', 15);
@@ -681,7 +691,7 @@ window.initServantsModule = function initServantsModule() {
               audio.play('skillOk');
               awardXP21(60, 'unsealing the Gecko maintenance conduit');
               hide();
-              update('Conduit hatch unbolted! Report the open escape tunnel to Old Pell.');
+              update('Conduit hatch unbolted! You can now descend into the Vault 8 Maintenance Tunnels.');
             } else {
               audio.play('denied');
               update('Repair (' + r.val + '%): Bolts won’t budge. A wrench from Connar’s Locker would make short work of them.');
@@ -689,6 +699,252 @@ window.initServantsModule = function initServantsModule() {
           }, state.bag.wrench ? undefined : 'gold'],
           ['Leave it sealed.', hide]
         ]);
+    }
+  };
+
+  // 13b. Multi-Zone Interactive NPC & Prop Dialog Dispatcher (Outer Courtyard, Stacks Tenements, Maintenance Tunnels)
+  window.runZoneAction = function runZoneAction(zoneId, id) {
+    const s = st();
+    startAudio();
+    if (zoneId === 'outerCourtyard') {
+      if (id === 'courtyardTrader') {
+        const suitLine = suitExposed()
+          ? '“Whoa — a blue Thirteen right out in the Courtyard? Keep your collar down, friend. Half the NCR clerks want to catalogue you and the other half think you’re a ghost from the old stories.”'
+          : '“Welcome to the Outer Courtyard, traveler. Thirty-two years since Happy Harry ran this corner, and the Citizens still won’t let a merchant breathe past the inner wall.”';
+        return show('Outer Courtyard   /   Trade Stall', 'Bram (Courtyard Trader)',
+          suitLine + ' “Word off the Redding caravans is the NCR annexation vote hits the Council in sixty days. Legion scouts are pressing them east, so they want Vault City’s medicine and Gecko’s power grid without a siege.”',
+          [
+            ['Barter for courtyard supplies.', () => openBarter21('clerk', () => runZoneAction('outerCourtyard', 'courtyardTrader')), 'gold'],
+            ['“Heard any talk about Enclave patrols out west?”', () => show('Outer Courtyard   /   Trade Stall', 'Bram (Courtyard Trader)',
+              '“Shh — keep your voice down. Acquisition guards love blaming ‘Enclave infiltrators’ whenever they want to toss a servant bunk. Still… a Redding driver swore he saw four figures in black horned-bug power armor watching a brahmin road at dusk.”',
+              [['Thanks for the warning.', hide]])],
+            ['Leave.', hide]
+          ]);
+      }
+      if (id === 'barracksServant') {
+        const react = suitExposed()
+          ? 'Nadia pulls her knees back from the cot edge, staring at the yellow 13. “You’re wearing Citizen blue inside our barracks. If you’re not a council spy, find a jacket before Kess sees you.”'
+          : 'Nadia exhales slowly as she looks at your covered shoulders. “You’re the Vault 13 bond due up for second auction. Listen — Clerk Taggart across the yard keeps the brass Notary Seal right on his desk. Marta needs that seal if her petition is ever going to look legal.”';
+        return show('Servant Barracks   /   Outer Courtyard', 'Nadia', react, [
+          ['“How do I get past Clerk Taggart?”', () => show('Servant Barracks   /   Outer Courtyard', 'Nadia',
+            '“Taggart’s terrified of paperwork errors. Flash an official Bond Receipt or talk Bureaucracy — or wait till he turns toward the rifle rack and lift the brass embosser quick.”',
+            [['I’ll keep that in mind.', hide]])],
+          ['Leave her to rest.', hide]
+        ]);
+      }
+      if (id === 'fieldClerk') {
+        return show('VC Acquisition Field Post', 'Clerk Taggart',
+          '“This is an Acquisition Office sub-station, servant. Unless you’re delivering census tallies from the Inner Gate or filing a Day-3 auction transfer, step back behind the counter line.”',
+          [
+            ...(!s.stampLifted ? [
+              ['[Speech ' + skillVal16('speech') + '%] “Section 9 audit — Councilor Marsh requested an immediate seal verification.”', () => {
+                const r = rollSkill16('speech', 10);
+                if (r.ok) {
+                  s.stampLifted = true;
+                  state.bag.notarySeal = 1;
+                  audio.play('skillOk');
+                  awardXP21(75, 'bluffing Clerk Taggart for the Vault City Notary Seal');
+                  hide();
+                  update('Clerk Taggart nervously hands over the spare Vault City Notary Seal!');
+                } else {
+                  addHeat(1, 'Speech (' + r.val + '%): Taggart narrows his eyes and logs your collar plate. Heat increased.');
+                  audio.play('denied');
+                }
+              }, 'gold']
+            ] : []),
+            ['“What’s the word on the NCR annexation vote?”', () => show('VC Acquisition Field Post', 'Clerk Taggart',
+              '“Deputy Commissioner Rook’s clerks have been counting every bondservant in the Courtyard. First Citizen’s faction insists bonded labor is ‘municipal property,’ not slavery. Frankly, I just stamp what hits my desk.”',
+              [['Step back.', hide]])],
+            ['Leave.', hide]
+          ]);
+      }
+      if (id === 'stampPress') {
+        if (s.stampLifted) {
+          return show('VC Acquisition Field Post', 'Official Stamp Press',
+            'You already hold the Vault City Notary Seal. Blank travel passes and census tallies clutter the counter.',
+            [['Close.', hide]]);
+        }
+        return show('VC Acquisition Field Post', 'Official Stamp Press & Bond Desk',
+          'A heavy brass Vault City notary embosser sits beside blank work-pass sheets and a humming green CRT.',
+          [
+            ['[Steal / Sneak ' + skillVal16('sneak') + '%] Palming the brass Notary Seal while Taggart checks the filing cabinets.', () => {
+              const r = rollSkill16('sneak', 15);
+              if (r.ok) {
+                s.stampLifted = true;
+                state.bag.notarySeal = 1;
+                audio.play('pickup');
+                awardXP21(75, 'lifting the Vault City Notary Seal');
+                hide();
+                update('Slipped the brass Vault City Notary Seal into your pack! Marta Voss will want to see this.');
+              } else {
+                addHeat(1, 'Sneak (' + r.val + '%): Brass clinks against the steel counter — Heat increased!');
+                audio.play('denied');
+              }
+            }, 'gold'],
+            ['Leave the desk alone.', hide]
+          ]);
+      }
+    }
+
+    if (zoneId === 'stacksTenements') {
+      if (id === 'martaStacks') {
+        const hasSeal = !!state.bag.notarySeal;
+        const hasRaid = !!s.raidLedgerCopied;
+        return show('The Stacks   /   The Ledger Cell', 'Marta Voss',
+          (suitExposed()
+            ? 'Marta lowers her voice beside the fire barrel. “Wearing Vault blue deep in the Stacks makes neighbors shut their doors. Cover it when you can.” '
+            : 'Marta nods warmly across the lantern-lit table. ') +
+          (hasSeal && hasRaid
+            ? '“You actually brought both the Raid Ledger AND an Acquisition Notary Seal? With this, Deputy Commissioner Rook can’t bury our petition before the NCR vote. You’ve given The Ledger a real fighting chance.”'
+            : '“Three days until your second auction. If we’re going to force servant personhood before annexation, I need two things: the Acquisition Raid Ledger from the Processing Annex, and an authentic Notary Seal from the Courtyard Field Post.”'),
+          [
+            ...(hasSeal && !s.sealDelivered ? [['Hand over the Vault City Notary Seal for The Ledger’s petition.', () => {
+              s.sealDelivered = true;
+              s.solidarity.ledger += 2;
+              audio.play('skillOk');
+              awardXP21(100, 'delivering the Vault City Notary Seal to Marta Voss');
+              hide();
+              update('Marta Voss stamps the master servant petition! Ledger Solidarity increased.');
+            }, 'gold']] : []),
+            ['“Tell me about Connar’s rebellion.”', () => show('The Stacks   /   The Ledger Cell', 'Marta Voss',
+              '“Connar was strong, stubborn, and tried to hold three movements in one fist — petitioners, tunnel runners, and arsonists. When the Guard hit the north fence, each cell blamed the others. That’s why his ledger is still the sharpest map we have.”',
+              [['Back.', () => runZoneAction('stacksTenements', 'martaStacks')]])],
+            ['Leave.', hide]
+          ]);
+      }
+      if (id === 'pellStacks') {
+        return show('The Stacks   /   The Gate Cell', 'Old Pell',
+          'Old Pell taps the chalk marks beside the rain barrel. “This cellar hatch drops right into the old Vault 8 service corridor. Bex is keeping watch below. If you unbolted the Processing Annex grate too, we’ve got a clean underground spine straight toward the Gecko power conduit.”',
+          [
+            ['Descend through the cellar trapdoor into the Maintenance Tunnels.', () => {
+              hide();
+              window.travelToZone('maintenanceTunnels', [615, 535]);
+            }, 'gold'],
+            ['“How far does the Gecko conduit reach?”', () => show('The Stacks   /   The Gate Cell', 'Old Pell',
+              '“Past the outer wall, under the dry wash, clear out toward Gecko’s cooling towers. Sparks — Harold’s apprentice over in Gecko — keeps the far valve oiled. Get down there and check the manifold pressure for me.”',
+              [['Got it.', hide]])],
+            ['Stay topside.', hide]
+          ]);
+      }
+      if (id === 'kessStacks') {
+        return show('The Stacks   /   The Bell Cell', 'Kess',
+          'Kess eyes your hands. “Marta writes petitions. Pell digs holes. Meanwhile the Acquisition Office is raiding Modoc farms to replace every servant who dies in the Courtyard. If you get down to the Gecko power conduit, one blown pressure relay drops Vault City’s floodlights in three seconds flat.”',
+          [
+            ...(s.manifoldStatus === 'sabotaged' ? [['“The Gecko relay is rigged to trip whenever you give the signal.”', () => {
+              s.solidarity.bell += 2;
+              audio.play('skillOk');
+              awardXP21(100, 'rigging the Gecko conduit for Kess and The Bell');
+              hide();
+              update('Kess grins darkly: “When the lights die, the North Gate belongs to us.” Bell Solidarity increased.');
+            }, 'gold']] : []),
+            ['Leave.', hide]
+          ]);
+      }
+      if (id === 'noticeBoard') {
+        s.noticeRead = true;
+        return show('The Stacks   /   Community Board', 'Missing Persons & Courtyard Notices',
+          'Torn slips of paper flutter on rusted nails:\n• MISSING: Jora & two Modoc cousins — last seen near Acquisition intake.\n• NCR CENSUS NOTICE: All free residents of Courtyard may register with Deputy Commissioner Rook.\n• WARNING: Vault City curfew sweeps doubled after rumor of stolen pre-war salvage.',
+          [['Step away.', hide]]);
+      }
+      if (id === 'cellarHatch') {
+        return show('The Stacks Tenements', 'Hidden Cellar Trapdoor',
+          'Heavy timber planks conceal an iron maintenance shaft smelling of damp concrete and ozone.',
+          [
+            ['Climb down into Vault 8 Maintenance Tunnels.', () => {
+              hide();
+              window.travelToZone('maintenanceTunnels', [615, 535]);
+            }, 'gold'],
+            ['Leave it closed.', hide]
+          ]);
+      }
+    }
+
+    if (zoneId === 'maintenanceTunnels') {
+      if (id === 'tunnelRunner') {
+        return show('Vault 8 Maintenance Tunnels', 'Bex (Gate Runner)',
+          'Bex lowers a wrench as you step into the green bulkhead glow. “Pell’s chalk marks brought you down? Good. Connar’s old supply crates are right behind me — grab his chalk map if you want to see how the riser connects to the Gecko power manifold on the east end.”',
+          [['Thanks, Bex.', hide]]);
+      }
+      if (id === 'tunnelCache') {
+        if (s.tunnelCacheLooted) {
+          return show('Vault 8 Maintenance Tunnels', "Connar's Tunnel Cache",
+            'Only empty ration tins and chalk stubs remain in the crates.',
+            [['Close.', hide]]);
+        }
+        return show('Vault 8 Maintenance Tunnels', "Connar's Tunnel Supply Cache",
+          'Inside the olive-drab crates: Connar’s folded Chalk Tunnel Map, 16 rounds of 10mm JHP, and a Stimpak wrapped in oilcloth.',
+          [
+            ['Take Tunnel Chalk Map and emergency supplies.', () => {
+              s.tunnelCacheLooted = true;
+              state.bag.tunnelMap = 1;
+              state.bag.ammo = (state.bag.ammo || 0) + 16;
+              state.bag.shot = (state.bag.shot || 0) + 1;
+              audio.play('pickup');
+              awardXP21(65, "recovering Connar's Tunnel Chalk Map");
+              hide();
+              update("Recovered Connar's Tunnel Chalk Map, 16× 10mm JHP, and a Stimpak!");
+            }, 'gold'],
+            ['Leave it.', hide]
+          ]);
+      }
+      if (id === 'geckoManifold') {
+        return show('Vault 8 Maintenance Tunnels', 'Gecko Power Conduit Manifold',
+          'Massive riveted piping throbs with power from Gecko’s reactor. Current status: ' +
+          (s.manifoldStatus === 'mapped' ? 'Bypass tunnel route charted for The Gate.'
+            : s.manifoldStatus === 'sabotaged' ? 'Pressure relay rigged to cut Courtyard floodlights (The Bell).'
+            : s.manifoldStatus === 'tapped' ? 'Power telemetry logged for Marta Voss & Gecko negotiations (The Ledger).'
+            : 'Active — pressurized at 4.2 bar.'),
+          [
+            ['[Repair ' + skillVal16('repair') + '%] Chart and oil the bypass culvert valve (The Gate exodus route).', () => {
+              const r = rollSkill16('repair', 15);
+              if (r.ok) {
+                s.manifoldStatus = 'mapped';
+                s.solidarity.gate += 2;
+                audio.play('skillOk');
+                awardXP21(90, 'clearing the Gecko bypass culvert for Old Pell');
+                hide();
+                update('Bypass culvert cleared! Old Pell’s exodus tunnel route is viable.');
+              } else { audio.play('denied'); update('Repair (' + r.val + '%): Valve wheel seized.'); }
+            }, 'gold'],
+            ['[Science ' + skillVal16('science') + '%] Pull Gecko power-dependency telemetry (leverage for Marta Voss).', () => {
+              const r = rollSkill16('science', 15);
+              if (r.ok) {
+                s.manifoldStatus = 'tapped';
+                s.solidarity.ledger += 2;
+                audio.play('skillOk');
+                awardXP21(90, 'logging Vault City power-dependency telemetry');
+                hide();
+                update('Telemetry logged! Vault City depends on Gecko for 78% of its grid.');
+              } else { audio.play('denied'); update('Science (' + r.val + '%): Relay readout scrambled.'); }
+            }],
+            ['[Repair ' + skillVal16('repair') + '%] Rig the junction relay to kill Courtyard floodlights on cue (The Bell).', () => {
+              const r = rollSkill16('repair', 10);
+              if (r.ok) {
+                s.manifoldStatus = 'sabotaged';
+                s.solidarity.bell += 1;
+                audio.play('skillOk');
+                awardXP21(90, 'rigging the Gecko conduit relay for The Bell');
+                hide();
+                update('Floodlight relay rigged! Report back to Kess in The Stacks.');
+              } else { audio.play('denied'); update('Repair (' + r.val + '%): Sparks jump — try again carefully.'); }
+            }],
+            ['Step back.', hide]
+          ]);
+      }
+      if (id === 'stacksLadder') {
+        hide();
+        return window.travelToZone('stacksTenements', [955, 565]);
+      }
+      if (id === 'annexLadder') {
+        if (!s.conduitOpened) {
+          audio.play('denied');
+          return show('Vault 8 Maintenance Tunnels', 'Processing Annex Shaft (Bolted Above)',
+            'The heavy hazard grate directly overhead is bolted shut from inside the Servant Processing Annex.',
+            [['Step back.', hide]]);
+        }
+        hide();
+        return window.travelToZone('processingAnnex', [925, 455]);
+      }
     }
   };
 
@@ -725,11 +981,11 @@ window.initServantsModule = function initServantsModule() {
     const clkStr = typeof clk === 'object' ? (clk.time + ' · DAY ' + s.day + ' · 2274') : String(clk);
     const quests = [
       { title: 'Three Days — Intake Roll Call', done: s.audited, note: 'Speak with Clerk Halvorsen at the Checkpoint Terminal.' },
-      { title: "Connar's Ledger", done: !!state.bag.connarLedger, note: 'Find Toma in the Stacks alcove, get the brass key, and unlock Connar’s Locker.' },
-      { title: 'The Ledger — Copy Raid Schedules (Marta Voss)', done: s.raidLedgerCopied, note: 'Enter the Servant Processing Annex and extract the Acquisition Raid Ledger.' },
-      { title: 'The Gate — Unseal Gecko Conduit (Old Pell)', done: s.conduitOpened, note: 'Unbolt the recessed hazard floor hatch inside the Servant Processing Annex.' }
+      { title: "Connar's Ledger", done: !!state.bag.connarLedger, note: 'Find Toma by the shacks, get the brass key, and unlock Connar’s Locker.' },
+      { title: 'The Ledger — Raid Schedules & Notary Seal (Marta Voss)', done: !!(s.raidLedgerCopied && s.stampLifted), note: 'Copy the Raid Ledger in the Processing Annex and acquire the Vault City Notary Seal from the Outer Courtyard Field Post.' },
+      { title: 'The Gate — Gecko Conduit & Tunnel Route (Old Pell)', done: !!(s.conduitOpened && s.manifoldStatus), note: 'Unseal the Annex floor hatch or climb down Old Pell’s cellar in The Stacks to inspect the Gecko Power Conduit.' }
     ];
-    const papers = ['bondReceipt', 'workPass', 'connarKey', 'connarLedger', 'raidLedger', 'annexCard']
+    const papers = ['bondReceipt', 'workPass', 'connarKey', 'connarLedger', 'raidLedger', 'annexCard', 'notarySeal', 'tunnelMap']
       .filter(k => state.bag[k]).map(k => goods[k].name);
     let body = '';
     if (tab === 'status') {
@@ -747,12 +1003,16 @@ window.initServantsModule = function initServantsModule() {
       body = '<div class="pip21-map"><p><b>Vault City — Act I Active Zones (2274)</b></p>' +
         '<div class="pip21-btns" style="margin-bottom:10px">' +
         '<button type="button" data-travel="processingGate">' + (zNow === 'processingGate' ? '▶ ' : '') + 'Servant Processing &amp; Stacks Gate</button>' +
-        '<button type="button" data-travel="outerCourtyard">' + (zNow === 'outerCourtyard' ? '▶ ' : '') + 'Outer Courtyard (2600×1480 Scrolling + Roof Cutaways)</button>' +
+        '<button type="button" data-travel="outerCourtyard">' + (zNow === 'outerCourtyard' ? '▶ ' : '') + 'Outer Courtyard (2600×1480 Trimetric)</button>' +
+        '<button type="button" data-travel="stacksTenements">' + (zNow === 'stacksTenements' ? '▶ ' : '') + 'The Stacks Tenements</button>' +
+        '<button type="button" data-travel="maintenanceTunnels">' + (zNow === 'maintenanceTunnels' ? '▶ ' : '') + 'Vault 8 Maintenance Tunnels</button>' +
         (s.annexAccess || state.bag.annexCard ? '<button type="button" data-travel="processingAnnex">' + (zNow === 'processingAnnex' ? '▶ ' : '') + 'Servant Processing Annex</button>' : '') +
         '</div>' +
-        '<ul><li><b>Servant Processing &amp; The Stacks Gate</b> — Checkpoint, Connar’s Locker, Marta Voss, Old Pell, Kess, Clerk Halvorsen, Gate Guard Vance. Walk onto the south red Exit Grid for the Outer Courtyard.</li>' +
-        '<li><b>Outer Courtyard (2600×1480)</b> — Multi-screen scrolling Fallout 2 map with walk-in <b>Stacks Barracks</b> &amp; <b>VC Acquisition Post</b> roof cutaways and wall LOS blocking.</li>' +
-        '<li><b>Servant Processing Annex</b> — Acquisition Intake Terminal, Bond Cabinets, Sealed Gecko Maintenance Conduit.</li></ul></div>';
+        '<ul><li><b>Servant Processing &amp; The Stacks Gate</b> — VC 08 gate checkpoint, Connar’s Locker, Clerk Halvorsen, Gate Guard Vance.</li>' +
+        '<li><b>Outer Courtyard (2600×1480)</b> — Scrolling trimetric map with walk-in <b>Stacks Barracks</b> &amp; <b>Acquisition Field Post</b> roof cutaways, Bram’s trade stall, and Notary Seal quest.</li>' +
+        '<li><b>The Stacks Tenements</b> — Servant quarters, Community Notice Board, Marta Voss, Old Pell, Kess, and hidden cellar trapdoor.</li>' +
+        '<li><b>Vault 8 Maintenance Tunnels</b> — Connar’s supply cache, Bex, and the pressurized Gecko Power Conduit Manifold.</li>' +
+        '<li><b>Servant Processing Annex</b> — Acquisition Intake Terminal, Bond Cabinets, and Sealed Gecko Conduit Hatch.</li></ul></div>';
     } else if (tab === 'rest') {
       body = '<div class="pip21-rest"><p>Rest in the Stacks alcove (advances clock toward the Day 3 auction and heals HP).</p>' +
         '<div class="pip21-btns">' +

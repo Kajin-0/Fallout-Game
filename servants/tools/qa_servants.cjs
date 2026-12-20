@@ -117,24 +117,25 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await key('p');
   await p.waitForFunction(() => !modal.open);
 
-  // 5. Verify Solid Wall Line-of-Sight Blocking behind Concrete Guard Booth on processingGate
+  // 5. Verify Solid Wall Line-of-Sight Blocking behind Concrete Guard Booth on trimetric processingGate
   const losCheck = await ev(() => {
-    window.travelToZone('processingGate', [1035, 560]);
+    window.travelToZone('processingGate', [1080, 520]);
     equip(state, 'pistol', 0); state.active = 0; state.rounds = 10; renderSlot();
-    // Place foe on opposite side of Guard Booth wall
-    state.combat.foe.x = 1350; state.combat.foe.y = 580;
+    // Place foe on opposite side of trimetric Concrete Guard Booth wall (x=1195..1430, y=425..605)
+    state.combat.foe.x = 1480; state.combat.foe.y = 540;
     const blocked = !!window.isLosBlocked(player.x, player.y - 40, state.combat.foe.x, state.combat.foe.y - 30);
     const chance = aimChance('body');
     fire18(false);
     const msg = $('#event').textContent;
-    return { blocked, chance, msg };
+    return { blocked, chance, msg, hexDx: HEX_DX, hexDy: HEX_DY };
   });
-  ok(losCheck.blocked && losCheck.chance === 0 && losCheck.msg.includes('Line of sight is blocked'),
-    'Solid wall blocks ranged Line of Sight & logs classic message: ' + JSON.stringify(losCheck));
+  ok(losCheck.blocked && losCheck.chance === 0 && losCheck.msg.includes('Line of sight is blocked') &&
+     losCheck.hexDx === 84 && losCheck.hexDy === 32,
+    'Trimetric wall blocks ranged LOS & hex basis matches authentic Fallout 2 84x32: ' + JSON.stringify(losCheck));
 
-  // 6. Verify Large 2600x1480 Scrolling Zone, Smooth Camera Panning & Seamless Building Roof Cutaway!
+  // 6. Verify Large 2600x1480 Trimetric Scrolling Zone, Smooth Camera Panning & Trimetric Polygon Roof Cutaway!
   await ev(() => {
-    window.travelToZone('outerCourtyard', [672, 820]);
+    window.travelToZone('outerCourtyard', [610, 625]);
   });
   await p.waitForTimeout(220);
   const wideCheck = await ev(() => {
@@ -142,20 +143,20 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     panBy26(240, 0);
     const oxAfter = offsetX;
     // Recenter on west Stacks Barracks before screenshot
-    cameraY22 = 620;
-    pan = (window.WORLD_W / 2 - 740) * sceneScale;
+    cameraY22 = 470;
+    pan = (window.WORLD_W / 2 - 780) * sceneScale;
     fit();
     const b = window.SERVANTS_ZONES.outerCourtyard.buildings[0];
-    return { w: window.WORLD_W, h: window.WORLD_H, scrolled: oxAfter !== oxBefore, roofAlphaOutside: b.roofAlpha };
+    return { w: window.WORLD_W, h: window.WORLD_H, scrolled: oxAfter !== oxBefore, roofAlphaOutside: b.roofAlpha, hasTrimetricPoly: Array.isArray(b.roofPoly) && b.roofPoly.length === 4 };
   });
-  ok(wideCheck.w === 2600 && wideCheck.h === 1480 && wideCheck.scrolled && wideCheck.roofAlphaOutside > 0.8,
-    'Large 2600x1480 map scrolls smoothly with closed building roofs outside: ' + JSON.stringify(wideCheck));
+  ok(wideCheck.w === 2600 && wideCheck.h === 1480 && wideCheck.scrolled && wideCheck.roofAlphaOutside > 0.8 && wideCheck.hasTrimetricPoly,
+    'Large 2600x1480 trimetric map scrolls smoothly with closed trimetric polygon roofs outside: ' + JSON.stringify(wideCheck));
   await p.waitForTimeout(120);
   await snap('06_courtyard_roof_closed');
 
-  // Step through the Stacks Barracks south doorway -> roof smoothly fades away to reveal interior!
+  // Step through the trimetric Stacks Barracks south doorway -> roof smoothly fades away to reveal interior!
   await ev(() => {
-    const insideCell = nearest(672, 540);
+    const insideCell = nearest(685, 425);
     Object.assign(player, { cell: insideCell, x: insideCell.x, y: insideCell.y });
   });
   await p.waitForFunction(() => window.SERVANTS_ZONES.outerCourtyard.buildings[0].roofAlpha === 0, null, { timeout: 2000 });
@@ -165,8 +166,41 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     otherRoofStillClosed: window.SERVANTS_ZONES.outerCourtyard.buildings[1].roofAlpha
   }));
   ok(cutCheck.isCutaway && cutCheck.roofAlpha === 0 && cutCheck.otherRoofStillClosed === 1,
-    'Stepping inside Stacks Barracks fades only its roof to 0 while neighboring building roof stays closed: ' + JSON.stringify(cutCheck));
+    'Stepping inside trimetric Stacks Barracks fades only its roof to 0 while Field Post roof stays closed: ' + JSON.stringify(cutCheck));
   await snap('07_courtyard_roof_cutaway');
+
+  // 7. Verify new trimetric Stacks Tenements zone & Notice Board / Cellar Hatch interactions
+  await ev(() => {
+    window.travelToZone('stacksTenements', [940, 565]);
+  });
+  await p.waitForTimeout(200);
+  const stacksCheck = await ev(() => ({
+    zone: window.ACTIVE_ZONE_ID,
+    plateW: $('#plate').naturalWidth,
+    hexCount: cells.length,
+    actors: window.SERVANTS_ZONES.stacksTenements.zoneActors.length
+  }));
+  ok(stacksCheck.zone === 'stacksTenements' && stacksCheck.plateW === 1672 && stacksCheck.hexCount > 40 && stacksCheck.actors === 3,
+    'Stacks Tenements trimetric zone loads cleanly with 3 faction NPCs and full hex grid: ' + JSON.stringify(stacksCheck));
+  await snap('08_stacks_tenements');
+
+  // 8. Verify new trimetric Vault 8 Maintenance Tunnels zone, Connar Tunnel Cache & Gecko Conduit Manifold
+  await ev(() => {
+    window.travelToZone('maintenanceTunnels', [660, 460]);
+    window.runZoneAction('maintenanceTunnels', 'tunnelCache');
+  });
+  await p.waitForFunction(() => modal.open && modal.textContent.includes("Connar's Tunnel Supply Cache"));
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open);
+  const tunnelCheck = await ev(() => ({
+    zone: window.ACTIVE_ZONE_ID,
+    plateW: $('#plate').naturalWidth,
+    hexCount: cells.length,
+    hasTunnelMap: !!state.bag.tunnelMap
+  }));
+  ok(tunnelCheck.zone === 'maintenanceTunnels' && tunnelCheck.plateW === 1672 && tunnelCheck.hexCount > 20 && tunnelCheck.hasTunnelMap,
+    'Maintenance Tunnels trimetric zone loads cleanly & grants Connar Tunnel Chalk Map: ' + JSON.stringify(tunnelCheck));
+  await snap('09_maintenance_tunnels');
 
   assert.deepEqual(errors, [], 'Zero console/page/network errors');
   console.log('ALL SERVANTS OF THE GATE ACT I QA CHECKS PASSED');

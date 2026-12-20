@@ -144,6 +144,10 @@ window.SERVANTS_START_LOADOUT = {
     raidLedgerCopied: false,
     conduitChecked: false,
     conduitOpened: false,
+    stampLifted: false,
+    tunnelCacheLooted: false,
+    manifoldStatus: null,
+    noticeRead: false,
     heat: 1, // Starts at 1 because exposed Vault 13 blue draws attention in Vault City
     solidarity: { stacks: 0, ledger: 0, gate: 0, bell: 0 },
     cellChosen: null,
@@ -186,5 +190,23 @@ Object.assign(window.SERVANTS_ITEMS, {
   plasmaPistol: weapon('Plasma pistol','art/items/Plasma_Pistol.webp',4,2750,4,15,35,20,16,['smallCell'],{energy:'plasma'}),
   smallCell: ammunition('Small energy cell','art/items/Small_Energy_Cell.webp',40,3,400,0,0,'Type C power for the plasma pistol.'),
   laserRifle: weapon('Laser rifle','art/items/Laser_Rifle.webp',12,5000,6,25,50,45,12,['fusionCell'],{twoHanded:true,energy:'laser',perk:'Long Range'}),
-  fusionCell: ammunition('Micro fusion cell','art/items/Micro_Fusion_Cell.webp',50,5,1000,0,0,'Type D power for the laser rifle.')
+  fusionCell: ammunition('Micro fusion cell','art/items/Micro_Fusion_Cell.webp',50,5,1000,0,0,'Type D power for the laser rifle.'),
+  notarySeal: {
+    name: 'Vault City Notary Seal',
+    kind: 'Papers',
+    weight: 1,
+    value: 120,
+    equippable: false,
+    description: 'Heavy brass Acquisition Office embosser lifted from the Outer Courtyard Field Post. Stamps official Vault City pass and manumission seals.',
+    iconSvg: '<svg viewBox="0 0 64 64"><circle cx="32" cy="30" r="18" fill="#c79e4a" stroke="#3a280a" stroke-width="3"/><circle cx="32" cy="30" r="12" fill="none" stroke="#5b3f10" stroke-width="2" stroke-dasharray="3 2"/><text x="32" y="34" text-anchor="middle" font-size="11" font-weight="bold" fill="#2d1d06">VC</text><rect x="26" y="46" width="12" height="10" rx="2" fill="#5b4322" stroke="#241808" stroke-width="2"/></svg>'
+  },
+  tunnelMap: {
+    name: "Connar's Tunnel Chalk Map",
+    kind: 'Papers',
+    weight: 0,
+    value: 45,
+    equippable: false,
+    description: 'Folded canvas blueprint sketched in white tunnel chalk. Traces the Vault 8 service risers from the Stacks cellar to the Gecko power conduit and North Wall culvert.',
+    iconSvg: '<svg viewBox="0 0 64 64"><rect x="10" y="12" width="44" height="40" rx="2" fill="#4e5952" stroke="#18201b" stroke-width="2.5"/><path d="M16 26h28M30 26v18M44 26l4 6" stroke="#d9e8cf" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="44" cy="26" r="3" fill="#e6c44c"/><circle cx="30" cy="44" r="3" fill="#e6c44c"/></svg>'
+  }
 });

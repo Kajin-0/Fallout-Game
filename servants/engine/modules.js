@@ -2406,7 +2406,10 @@ let lastWidth=0,lastHeight=0;
 let now=0,sceneScale=1,offsetX=0,offsetY=0,armorSize=214,pan=0,gridOn=false,hintTimer,tracked='',pointer,swipe,ready=false,player,plan,route,particles,previous=0;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const limit=(x,low,high)=>Math.max(low,Math.min(high,x));
-const dist=(x,y)=>Math.hypot(x,y*1.9);
+// Authentic Fallout 2 trimetric projection (yaw 30 deg, pitch 25.66 deg, sin(phi) = sqrt(3)/4 = 0.433):
+// 1 / sin(25.66 deg) = 2.3094; at 84px horizontal hex step, vertical row step is (3/8)*84 = 31.5 -> 32px.
+const HEX_DX=84,HEX_DY=32,HEX_RX=48.5,HEX_RY=21.33;
+const dist=(x,y)=>Math.hypot(x,y*2.31);
 const inside=(x,y)=>{
   const border=[[81,620],[292,562],[460,489],[477,355],[598,366],[681,411],[888,386],[1112,417],[1290,481],[1364,520],[1364,615],[1535,660],[1340,754],[1230,824],[311,824],[181,705],[78,664]];
   let hit=false;
@@ -2416,13 +2419,13 @@ const inside=(x,y)=>{
   }
   return hit && dist(x-npc.x,y-npc.y)>123;
 };
-// Pointy-top hexes in projected world coordinates. Odd rows move half a tile.
+// Pointy-top hexes in authentic Fallout 2 trimetric coordinates (84x32 step, 32:12 ratio). Odd rows move half a tile.
 const cells=[];
-for(let row=0;row<=12;row++) for(let col=0;col<19;col++){
-  const x=75+col*84+(row%2)*42,y=351+row*40;
+for(let row=0;row<=16;row++) for(let col=0;col<19;col++){
+  const x=75+col*HEX_DX+(row%2)*(HEX_DX/2),y=351+row*HEX_DY;
   if(inside(x,y))cells.push({x,y,col,row});
 }
-cells.forEach(c=>c.near=cells.filter(b=>b!==c&&Math.abs(c.y-b.y)<=40&&Math.abs(c.x-b.x)<=84));
+cells.forEach(c=>c.near=cells.filter(b=>b!==c&&Math.abs(c.y-b.y)<=HEX_DY+2&&Math.abs(c.x-b.x)<=HEX_DX+2));
 const nearest=(x,y)=>cells.reduce((a,b)=>dist(b.x-x,b.y-y)<dist(a.x-x,a.y-y)?b:a);
 for(const [id,t] of Object.entries(targets)){
   t.cell=nearest(...t.anchor);
@@ -2441,11 +2444,11 @@ for(const [id,t] of Object.entries(targets)){
 }
 // Doorway transition. Keep the outdoor graph, actors and loot intact.
 const house=[];
-for(let row=0;row<12;row++)for(let col=0;col<19;col++){
-  const x=75+col*84+(row%2)*42,y=391+row*40;
+for(let row=0;row<16;row++)for(let col=0;col<19;col++){
+  const x=75+col*HEX_DX+(row%2)*(HEX_DX/2),y=391+row*HEX_DY;
   if(y>=380+Math.max(0,745-x,x-965)*.46&&y<=831&&x>153&&x<1530)house.push({x,y,row,col});
 }
-for(const c of house)c.near=house.filter(b=>b!==c&&Math.abs(c.y-b.y)<=40&&Math.abs(c.x-b.x)<=84);
+for(const c of house)c.near=house.filter(b=>b!==c&&Math.abs(c.y-b.y)<=HEX_DY+2&&Math.abs(c.x-b.x)<=HEX_DX+2);
 const indoors=(x,y)=>house.reduce((a,b)=>dist(b.x-x,b.y-y)<dist(a.x-x,a.y-y)?b:a);
 const fittings={
  hatch:{x:866,y:187,box:[719,56,1020,368],cell:indoors(845,420),label:'Return to the yard',examine:'Sunlight slips under the doors.'},
@@ -2737,7 +2740,7 @@ const hexRed='#ff2118',hexEdge='#230605';
 function drawHex(p,style='active'){
   ctx.save();
   ctx.beginPath();
-  for(let i=0;i<6;i++){const a=Math.PI*(.5+i/3);ctx.lineTo(p.x+47*Math.cos(a),p.y+25.5*Math.sin(a))}
+  for(let i=0;i<6;i++){const a=Math.PI*(.5+i/3);ctx.lineTo(p.x+HEX_RX*Math.cos(a),p.y+HEX_RY*Math.sin(a))}
   ctx.closePath();ctx.lineJoin='round';
   if(style==='grid'){
     ctx.lineWidth=1.8;ctx.strokeStyle='#ffffff42';ctx.stroke();
