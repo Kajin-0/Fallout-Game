@@ -2015,8 +2015,8 @@ function humanCell(index){
 function playerCell(skin,index){
  if(skin==='Vault'&&index>=37)return index===37?220:index<46?212+index-38:200+index-46;
  return skin==='T51b'&&index<=8?index:humanCell(index)}
-function drawSuit(g,row,index,x,y,h){
- const skin=playerSkin();return castFrame(g,skin,row,playerCell(skin,index),x,y,h);
+function drawSuit(g,row,index,x,y,h,identity=state.appearance){
+ const skin=playerSkin();return castFrame(g,skin,row,playerCell(skin,index),x,y,h,identity);
 }
 
 
@@ -2045,7 +2045,7 @@ function unit(p,n){
   const row=!n&&c.death?c.death.heading:!n&&c.action?.kind==='kick'?strikeView():heading(dir,p.row);
   const index=n?0:poseFor(p,c);
   const x=p.x-(inDuel?facing()*duelOffset():0), y=p.y;
-  if(n)return drawCast(npc.skin||'Enclave',player.y>y+86?(player.x<x?3:2):toward(player.x-x,player.y-y),0,x,y,h,false,'keeper');
+  if(n)return drawCast(npc.skin||'Enclave',player.y>y+86?(player.x<x?3:2):toward(player.x-x,player.y-y),0,x,y,h,false,'keeper',window.SERVANTS_NPCS.keeper.appearance);
   const skin=c.death?.skin??playerSkin();
   const lab=maleMotion.sample();
   if(lab)return maleMotion.stage(lab,x,y,h);
@@ -2259,7 +2259,8 @@ function paintRoute(){
 }
 
 // Shared camera pivot. Keep the root fixed through toe-off and heel strike.
-function castFrame(g,skin,row,pose,x,y,h){
+function castFrame(g,skin,row,pose,x,y,h,identity=''){
+  if(identity)g=Appearance.target(g,identity,skin,row,pose);
   if(typeof pose==='string')return maleMotion.draw(g,skin,row,pose,x,y,h);
   if(pose>=400)return drawHands20(g,skin,row,pose,x,y,h);
   if(pose>=300)return gunDraw18(g,skin,row,pose,x,y,h);
@@ -2308,8 +2309,9 @@ function toward(dx,dy){
 const shiftShadows=new Map();
 // The yard crew and dialogue actors retain their original cast sheet.
 function residentSkin(skin){return skin==='Vault'?'Resident':skin}
-function drawCast(skin,row,pose,x,y,h,hero=false,actorId=''){
-  if(!hero&&typeof pose==='number'&&pose<100)skin=residentSkin(skin);
+function drawCast(skin,row,pose,x,y,h,hero=false,actorId='',npcIdentity=''){
+  const identity=hero?state.appearance:Appearance.clean(npcIdentity);
+  if(!hero&&!identity&&typeof pose==='number'&&pose<100)skin=residentSkin(skin);
   if(hero&&player.moving&&typeof pose==='string'&&pose.includes('/Walk:')){
     const [dx,dy]=maleMotion.stance(skin,row,pose,h);
     x+=dx;y+=dy;
@@ -2322,14 +2324,14 @@ function drawCast(skin,row,pose,x,y,h,hero=false,actorId=''){
   ctx.save();ctx.translate(fast?x:Math.round(x),fast?y:Math.round(y));
   if(typeof pose==='string')maleMotion.ground(ctx,skin,row,pose,0,0,h);
   if(typeof pose!=='string'||!maleMotion.shade(ctx,skin,row,pose,h)){
-    const key=skin+':'+row+':'+pose;
+    const key=(identity||'')+':'+skin+':'+row+':'+pose;
     let shade=shiftShadows.get(key);
     if(!shade){
       shade=document.createElement('canvas');const large=typeof pose==='string';
       shade.width=large?432:192;shade.height=large?336:180;
       shade.ox=large?216:96;shade.oy=large?210:141.75;
       const g=shade.getContext('2d');
-      castFrame(g,skin,row,pose,shade.ox,shade.oy,116.25);
+      castFrame(g,skin,row,pose,shade.ox,shade.oy,116.25,identity);
       g.globalCompositeOperation='source-in';g.fillStyle='#170f09';g.fillRect(0,0,shade.width,shade.height);
       if(shiftShadows.size>=192)shiftShadows.delete(shiftShadows.keys().next().value);
       shiftShadows.set(key,shade);
@@ -2342,9 +2344,9 @@ function drawCast(skin,row,pose,x,y,h,hero=false,actorId=''){
   
   if(!hero&&actorId&&!inBattle()&&(tracked===actorId&&yardMode16==='command'||shiftPeek16)){
     ctx.save();ctx.shadowColor=shiftPeek16?'#ffd557':'#86f552';ctx.shadowBlur=3;
-    for(const [dx,dy] of [[-1.6,0],[1.6,0],[0,-1.6],[0,1.6]]){ctx.shadowOffsetX=dx;ctx.shadowOffsetY=dy;castFrame(ctx,skin,row,pose,0,0,h);}
+    for(const [dx,dy] of [[-1.6,0],[1.6,0],[0,-1.6],[0,1.6]]){ctx.shadowOffsetX=dx;ctx.shadowOffsetY=dy;castFrame(ctx,skin,row,pose,0,0,h,identity);}
     ctx.restore();
-  }else{if(hero&&state?.sneak)ctx.globalAlpha=.62;castFrame(ctx,skin,row,pose,0,0,h);}
+  }else{if(hero&&state?.sneak)ctx.globalAlpha=.62;castFrame(ctx,skin,row,pose,0,0,h,identity);}
   if(hero&&typeof pose==='string')maleMotion.discharge(ctx,skin,row,pose,h,state.combat.action);
   ctx.restore();
 }
@@ -2409,7 +2411,7 @@ function walkYard19(dt){
 }
 function paintWalker19(){
  const t=walker19;
- drawCast(t.skin,t.row,t.pose,t.x,t.feet,armorSize*t.scale,false,'walker21');
+ drawCast(t.skin,t.row,t.pose,t.x,t.feet,armorSize*t.scale,false,'walker21',window.SERVANTS_NPCS.walker.appearance);
 }
 
 function workShift(dt){
@@ -2843,7 +2845,7 @@ function renderScene16(dt=0){
  }
  paintRoute();
  const f=state.combat.foe;
- const actors=[{y:walker19.feet,draw:paintWalker19},...crew.map(t=>({y:t.feet,draw:()=>drawCast(t.skin,t.row,t.pose,t.x,t.feet,armorSize*t.scale,false,t.id)})),{y:npc.y,draw:()=>unit(npc,1)},{y:player.y,draw:()=>unit(player,0)},
+ const actors=[{y:walker19.feet,draw:paintWalker19},...crew.map(t=>({y:t.feet,draw:()=>drawCast(t.skin,t.row,t.pose,t.x,t.feet,armorSize*t.scale,false,t.id,t.appearance)})),{y:npc.y,draw:()=>unit(npc,1)},{y:player.y,draw:()=>unit(player,0)},
    {y:!f.hp&&!inBattle()?-1:f.y-2,draw:scorpion}];
  actors.sort((a,b)=>a.y-b.y).forEach(actor=>actor.draw());
  paintCombat();
@@ -2973,7 +2975,7 @@ async function boot(){
   art.strikes=bank(0);art.kicks=bank(1);art.reactions=bank(2);
   art.guns=bank(3);art.interactions=bank(4);
   art.creature=splitFrames(creature,4,3);
-  await maleMotion.load();
+  await Promise.all([maleMotion.load(),Appearance.load()]);
 
   restart();
   previous=performance.now()-42;
@@ -3213,7 +3215,7 @@ function inventory(selection){
   const cv=portrait.firstChild,g=cv.getContext('2d');
   g.clearRect(0,0,440,680);g.imageSmoothingQuality='high';
   const gun=maleMotion.held();
-  castFrame(g,playerSkin(),angle,gun?maleMotion.idle(gun,0):0,220,605,maleMotion.authored(gun)?414:gun?495:516);
+  castFrame(g,playerSkin(),angle,gun?maleMotion.idle(gun,0):0,220,605,maleMotion.authored(gun)?414:gun?495:516,state.appearance);
   cv.dataset.armed=String(gun);
 
   cv.dataset.skin=playerSkin();cv.dataset.row=angle;
@@ -3793,7 +3795,7 @@ function loot22(id,name,stock,steal=false,wallet=stock){
  const base=pane.firstChild,panels=[...base.querySelectorAll('.well')],done=base.querySelector('.done'),take=base.querySelector('.take'),notice=base.querySelector('.notice');
  base.querySelector('.stamp').textContent=name;
  const faces=base.querySelectorAll('canvas');
- castFrame(faces[0].getContext('2d'),playerSkin(),2,0,120,326,279);
+ castFrame(faces[0].getContext('2d'),playerSkin(),2,0,120,326,279,state.appearance);
  const g=faces[1].getContext('2d');
  if(id==='enemy')adultPortrait31(g,state.combat.foe);
  else if(id==='armory')g.drawImage($('#plate'),392,208,220,300,0,20,240,328);
@@ -4296,10 +4298,10 @@ const CharacterStats = (() => {
 
 
 // === Build 37 Module 16 ===
-function styleView(back,d){
+function styleView(back,d,look){
   const fighting=d.locked;
   show('Character   /   Style',outfit(),'',[
-    ['View outfits.',()=>wardrobe(()=>styleView(back,d))],['Return to character.',back,'gold']],
+    ['View outfits.',()=>wardrobe(()=>styleView(back,d,look),0,0,look.id)],['Return to character.',back,'gold']],
     `<div class="spec">
       <div class="spec-left">
         <div class="suits">
@@ -4309,6 +4311,8 @@ function styleView(back,d){
           <b id="bearing" aria-live="polite"></b>
           <button class="playback" hidden>Pause</button>
         </div>
+        <div class="scale-title" id="appearance-title">Appearance</div>
+        <div class="sizes" id="appearance" role="group" aria-labelledby="appearance-title"></div>
         <div class="sizes" id="motion" role="group" aria-label="Preview animation"></div>
       </div>
       <div class="spec-right">
@@ -4357,8 +4361,8 @@ function styleView(back,d){
       g.clearRect(0,0,448,336);
       const held=maleMotion.held();
       if(held&&(action==='idle'||action==='walk')){
-        castFrame(g,sheet,row,i?maleMotion.walk(held,i-1):maleMotion.idle(held,0),224,300,198);
-      }else drawSuit(g,row,i,224,300,227);
+        castFrame(g,sheet,row,i?maleMotion.walk(held,i-1):maleMotion.idle(held,0),224,300,198,look.id);
+      }else drawSuit(g,row,i,224,300,227,look.id);
     }
     requestAnimationFrame(draw);
   }
@@ -4393,6 +4397,9 @@ function styleView(back,d){
       area.append(b);
     }
   }
+  buttons('#appearance',[['','Original'],...['A','B','C','D'].map(id=>[id,id])],look.id,id=>{
+    look.id=id;frame=-1;
+  });
   buttons('#motion',Object.keys(clips).map(id=>[id,clips[id][0]]),action,id=>{
     action=id;begin=performance.now();pausedAt=null;frame=-1;
     playback.hidden=!clips[id][1];playback.textContent='Pause';
@@ -4407,7 +4414,7 @@ function styleView(back,d){
 // The yard and STYLE both use the same draft. The only write to the character
 // happens on Done. A fresh record starts with the courier's live vitals.
 function character(back=null){
-  const d=CharacterStats.open(state);
+  const d=CharacterStats.open(state),look={id:Appearance.clean(state.appearance)};
   const count=n=>n.toLocaleString('en-US');
   const moves=()=>['punch','kick'].flatMap(id=>Unarmed.modes(id,d.profile).filter(m=>!m.aimed));
   const kills=Number(state.combat.foe.hp<=0);
@@ -4529,7 +4536,7 @@ function character(back=null){
     function portrait(){
       const g=$('.cr-view canvas').getContext('2d');
       g.clearRect(0,0,170,274);g.imageSmoothingQuality='high';
-      drawSuit(g,heading,0,85,248,224);
+      drawSuit(g,heading,0,85,248,224,look.id);
     }
     portrait();drawTab();select(chosen);
     function page(t){
@@ -4546,12 +4553,13 @@ function character(back=null){
       if(a.tab){audio.play('tick');tab=Number(a.tab);drawTab();select(b.textContent.toLowerCase());return}
       audio.play('ui');
       if(b.matches('.cr-view')){heading=(heading+1)%6;portrait();return}
-      if(b.matches('.cr-style'))return styleView(record,d);
+      if(b.matches('.cr-style'))return styleView(record,d,look);
       if(a.verb==='Traits')return openTraits21(record);
       if(a.verb==='Print')return print();
       if(a.verb==='Cancel')return leave();
       if(a.verb==='Done'){
         if(!d.commit()){audio.play('denied');return}
+        Appearance.apply(look.id);
         renderVitals();renderSlot();hide();
       }
     };
@@ -4582,23 +4590,23 @@ function clearSight(){field.classList.remove('pointing','target-hover','menu-hov
 
 
 // === Build 37 Module 19 ===
-function wardrobe(back,style=0,side=0){
+function wardrobe(back,style=0,side=0,identity=state.appearance){
   const names=['Combat armor','Vault 13 suit','Leather jacket','Metal armor','Leather armor'];
   const reverse=style<=3;
   const caption=side?'Rear view':reverse?'Front view':'Front view only';
   show('Character   /   Outfit studies',names[style],'',[
-    ...(reverse?[[side?'Show front.':'Show back.',()=>wardrobe(back,style,1-side)]]:[]),
+    ...(reverse?[[side?'Show front.':'Show back.',()=>wardrobe(back,style,1-side,identity)]]:[]),
     ['Return to Style.',back,'gold']],
     '<div class="fitting"><div class="lookPlate"><div role="img" class="look" aria-label="'+names[style]+' · '+caption+'" style="background-position:'+25*style+'% '+100*side+'%"></div><small>'+caption+'</small></div>'+
     '<div class="rack" role="group" aria-label="Outfits">'+names.map((name,i)=>'<button aria-pressed="'+(i===style)+'">'+name+'</button>').join('')+'</div></div>',
     'wardrobe',back);
-  if(style===3){
+  if(style===3||identity){
     const node=$('.look'),v=document.createElement('canvas');
     node.style.backgroundImage='none';node.append(v);v.width=270;v.height=480;
-    castFrame(v.getContext('2d'),'Metal',side?5:2,0,135,429,401);
+    castFrame(v.getContext('2d'),['Combat','Vault','Jacket','Metal','Leather'][style],side?5:2,0,135,429,401,identity);
   }
   [...$('.rack').children].forEach((button,i)=>button.onclick=()=>{
-    audio.play('tick');wardrobe(back,i,i<=3?side:0);$('.rack').children[i].focus({preventScroll:true});
+    audio.play('tick');wardrobe(back,i,i<=3?side:0,identity);$('.rack').children[i].focus({preventScroll:true});
   });
 }
 

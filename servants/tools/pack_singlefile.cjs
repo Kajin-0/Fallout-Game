@@ -48,6 +48,9 @@ shell = shell.replace('src="art/vc_processing_gate.webp"', 'src="' + toDataUrl(p
 const css = fs.readFileSync(path.join(engineDir, 'hud.css'), 'utf8');
 const musicJs = fs.readFileSync(path.join(engineDir, 'music.js'), 'utf8');
 const maleJs = fs.readFileSync(path.join(engineDir, 'male.js'), 'utf8');
+const identityData = fs.readFileSync(path.join(engineDir, 'identity-data.js'), 'utf8')
+  .replace(/"art\/([^"]+)"/g, (_, name) => JSON.stringify(toDataUrl(path.join(artDir, name))));
+const identityJs = fs.readFileSync(path.join(engineDir, 'identity.js'), 'utf8');
 const modulesJs = fs.readFileSync(path.join(engineDir, 'modules.js'), 'utf8');
 const scrollJs = fs.readFileSync(path.join(engineDir, 'world_scroll.js'), 'utf8');
 const itemsJs = fs.readFileSync(path.join(dataDir, 'items.js'), 'utf8')
@@ -79,6 +82,12 @@ ${modulesJs}
 </script>
 <script>
 ${maleJs}
+</script>
+<script>
+${identityData}
+</script>
+<script>
+${identityJs}
 </script>
 <script>
 ${scrollJs}

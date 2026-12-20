@@ -18,7 +18,7 @@ function restart(){
   meterArmed16=false;meterPrev16={hp:'',ac:''};wasCombat16=false;clearTimeout(shutterTimer16);shutterTimer16=null;
   floats16=[];poisonClock16=0;closeYardMenu16();
   gridOn=false;field.classList.remove('mapping','shift-peek');$('#grid').setAttribute('aria-pressed',false);
-  state={...newLoadout(),key:false,tag:false,primed:false,reserve:false,bars:0,history:[],ending:''};
+  state={...newLoadout(),appearance:Appearance.preference(),key:false,tag:false,primed:false,reserve:false,bars:0,history:[],ending:''};
   hide();resetField();initCombat();setYardMode16('move',true);syncMusicZone16();
   update('Dry Lake and Mercy need water. One tank left.');update('Talk to Ma Tibbett by the doors.');
   meterArmed16=true;
@@ -2477,6 +2477,7 @@ function loadSlot21(slotIdx = 0) {
   state = {
     ...newLoadout(),
     ...s,
+    appearance: Appearance.clean(s.appearance),
     bag: { ...s.bag },
     hands: (s.hands || [null, null]).slice(),
     reserved: (s.reserved || [0, 0]).slice(),
@@ -2489,6 +2490,7 @@ function loadSlot21(slotIdx = 0) {
       foe: { ...s.combat.foe, cell: null, kb: null, loot: { ...(s.combat.foe.loot || {}) } }
     }
   };
+  Appearance.apply(state.appearance);
   // Rebuild the saved zone before looking up a cell. Old saves predate the trimetric grid.
   window.travelToZone(zoneId, [data.player.x, data.player.y], true);
   const cell = data.zoneId && (state.room ? house : cells)[data.player.cellIdx];

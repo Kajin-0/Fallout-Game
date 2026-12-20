@@ -197,7 +197,7 @@ window.SERVANTS_ZONES = {
     ],
     zoneActors: [
       {
-        id: 'courtyardTrader',
+        id: 'courtyardTrader', appearance: 'D',
         name: 'Bram (Courtyard Trader)',
         skin: 'Peasant',
         x: 475, y: 815, dir: 2, scale: 0.90,
@@ -359,7 +359,7 @@ window.SERVANTS_ZONES = {
     ],
     zoneActors: [
       {
-        id: 'tunnelRunner',
+        id: 'tunnelRunner', appearance: 'B',
         name: 'Bex (Gate Tunnel Runner)',
         skin: 'Jacket',
         x: 610, y: 295, dir: 2, scale: 0.89,

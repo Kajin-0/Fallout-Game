@@ -763,6 +763,7 @@ dialog.compare{width:min(815px,95vw);zoom:1}
 .compare .suits .playback{top:7px;right:7px;width:65px;height:33px;font:16px Panel;text-transform:uppercase;letter-spacing:.04em}
 #bearing{position:absolute;left:14px;top:12px;font:19px Panel;letter-spacing:.08em;color:#ffdfa7;text-shadow:0 1px 3px #080700}
 .compare .sizes{display:grid;gap:6px}
+.compare #appearance{grid-template-columns:1.65fr repeat(4,1fr);margin:4px 0 10px}
 .compare #motion{grid-template-columns:repeat(4,minmax(0,1fr))}
 .compare #scale{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:4px}
 .compare .sizes button{padding:8px 2px;align-items:center;min-height:38px;font-size:clamp(13px,1.45vw,15px)}

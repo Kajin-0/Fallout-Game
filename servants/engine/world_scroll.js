@@ -528,7 +528,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
             ctx.translate(a.x, a.y);
             ctx.save(); ctx.scale(1, 0.34); glow(0, -4, h * 0.28, '#140b03', 0.68); ctx.restore();
             ctx.restore();
-            castFrame(ctx, residentSkin(a.skin || 'Peasant'), a.dir ?? 2, 0, a.x, a.y, h);
+            const id = Appearance.clean(a.appearance);
+            const skin = a.skin || 'Peasant';
+            castFrame(ctx, id ? skin : residentSkin(skin), a.dir ?? 2, 0, a.x, a.y, h, id);
           }
         });
       }
