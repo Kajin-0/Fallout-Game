@@ -55,7 +55,9 @@ class Rig:
    from r14.lower import fit
    self.basis=self.v;self.r9=shape(self.v,self.faces,s["bind"].copy())
    self.r9_weights=self.w
-   self.v,self.w=fit(self.r9,self.w,self.faces)
+   self.r14,self.w14=fit(self.r9,self.w,self.faces)
+   from r15.form import refine
+   self.v,self.w=refine(self.r14,self.w14,self.faces)
   if self.dq:self.shared=np.triu(self.w.T@self.w>0,1)
   self.rest()
   self.palm={j:A([0.,0.,-.078])*hands.size(name) for j in [5,9]}

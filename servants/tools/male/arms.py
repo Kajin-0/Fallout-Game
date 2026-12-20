@@ -40,6 +40,8 @@ def hold(q,j,goal,base,kind,pole):
  kinds=['reverse','lift','wrap','fore','haft'] if shaft else [kind+'-',kind,kind+'+']
  limit=87 if shaft and not q.toss else 175 if shaft else 95 if kind=='over' else 65 if kind=='under' else 44
  theta=np.deg2rad(np.arange(-limit,limit+1,5))
+ if kind=='over' and q.name=='Vault':
+  theta=np.deg2rad(np.arange(-12,-3,4))
  if kind=='trigger':
   theta=np.deg2rad(np.arange(-32,50,4))
  if q.toss:
@@ -166,6 +168,9 @@ def walk(q,w,i):
   if q.power and i in (0,1,2):g[1]+=[.031,.111,.041][i]
   attach(q,w,g,pitch,0)
  else:
+  if q.name=='Vault' and w=='huntingRifle':
+   from r15.carry import carry
+   return carry(q,i)
   # Carry on the fore-end at the balance point. A low hanging wrist cannot
   # make a right angle to the pistol grip.
   F=axis(pitch,0);axisF=F@rot(-90)
@@ -484,7 +489,7 @@ def stop(q,w,phase,i):
    return attach(q,w,grip,pitch,yaw,True,.375 if q.power else .403)
   if i==0:
    grip=hold(q,5,grip,T@rot(-90),'over',q.p[5]+[.29,-.47,-.76])
-   pivot=grip-T@A([0,.112,bore[w]-.012])
+   pivot=grip-T@A([0,.052 if q.name=='Vault' else .112,.105 if q.name=='Vault' else bore[w]-.012])
   else:
    q.stock=(T,w)
    grip=hold(q,5,grip,T@rot(-17),'trigger',q.p[5]+[.93,-.39,-1.12])

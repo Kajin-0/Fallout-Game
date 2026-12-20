@@ -55,6 +55,11 @@ def paint(p,source,smooth):
  folds-=.8*B((z-951-4*np.sign(x))/6)*cuff
  change(cloth,1+.31*folds)
  height[cloth]=(.48*folds+.21*welt+.0028*(b-smooth[:,2]))[cloth]
+ # Separate the softer double-cloth rise from side folds and piping.
+ from r15.form import cloth as panel
+ fade=panel(x,y,z)*cloth
+ height*=1-.77*fade
+ albedo+=fade[:,None]*(.58*(smooth-albedo)+np.array([1.,2.,3.]))
  # Stitched bands, centre closure, fine highlight on woven border.
  stripe=band&(z>1141)&(y>60)&(a<36)&(z<1492)
  belt=band&(z<1144)

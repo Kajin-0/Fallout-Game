@@ -61,13 +61,6 @@ def design(g,kind,tip,axis,back,cable):
   loft([(.105,.047,.061,.089),(.12,.051,.048,.089),(.243,.048,.054,.089),(.254,.046,.069,.089)],wood)
   spout(.019)
   loft([(.25,.008,.167,.168),(.266,.008,.165,.18),(.276,.008,.165,.18)],steel)
-  for side in (-1,1):
-   g.box([side*.013,-.022,.173],[.011,.014,.011],steel)
-   g.box([side*.025,.115,.152],[.002,.25,.0035],edge)
-   g.box([side*.024,.13,.108],[.003,.236,.004],steel)
-   for j in range(5):
-    g.box([side*.025,-.023+j*.01,.133],[.003,.004,.033],dark)
-   for j in range(5):
-    g.box([side*.025,.13+j*.025,.072],[.0028,.003,.019],end)
-   g.box([side*.024,.086,.13],[.003,.054,.02],dark)
+  from r15.finish import detail
+  detail(g)
  return g.mesh()

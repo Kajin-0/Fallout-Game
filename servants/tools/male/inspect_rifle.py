@@ -75,7 +75,7 @@ def idle(q,w,i):
  pivot=A([x,y,z])*s
  # Cup an invariant grip just forward of the receiver. Bind the barrel
  # to the actual support socket, independently of the working hand.
- mount=F@A([0,.408,.104 if not heavy else .114])
+ mount=F@A([0,.408,.095 if q.name=='Vault' else .104 if not heavy else .114])
  fore=F@A([[0,1,0],[0,0,1],[1,0,0]])
  q.d[4]=rot(z=-7 if not heavy else 0)@q.d[4];q.chain(4,5)
  q.d[8]=rot(z=-8 if heavy else 6)@q.d[8];q.chain(8,9)
@@ -89,6 +89,12 @@ def idle(q,w,i):
  kind=cycle[i-1]
  normal=rot(y=-roll)[:,0]
  if 2<=i<=10:dx-=.008;up-=.005
+ # Follow the chamfered comb and the bolt with the pads. Release
+ # intervals on either side of each sweep remain clear of the stock.
+ if q.name=='Vault':
+  travel_mm={2:(-8,-9),3:(-4,-5),5:(-6,-7),7:(-6,-7),8:(4,-4)}
+  dx0,dz0=travel_mm.get(i,(0,0))
+  dx+=.001*dx0;up+=.001*dz0
  target=pivot+F@A([dx,along,up+.026*(sf-1)])
  pole=q.p[5]+[.41 if heavy else -.02,-.83,-1.06]
  if i in (1,13) and sf>1:pole[0]+=1.8

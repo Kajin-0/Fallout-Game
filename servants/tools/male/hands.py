@@ -119,7 +119,7 @@ def geometry(skin,side,kind):
    path[:,2]*=.89
   if skin=='Vault' and kind=='trigger':
    path[:3,0]+=side*A([.010,.007,.004])
-   if f==0:path[:,1]+=.019*np.sin(np.linspace(0,2.37,8))
+   if f==0:path[:,1]+=(.016 if pistol else .019)*np.sin(np.linspace(0,2.37,8))
   if loose or kind=='wipe':
    path[:,2]*=.9 if loose else 1.03
    path[:,1]+=np.linspace(0,[.004,.009,.004,-.002][f],8)
@@ -145,7 +145,8 @@ def geometry(skin,side,kind):
  if pistol:
   # Sweep the thumb behind the tang and meet the grip below the slide.
   path[:,2]-=A([.001,.008,.013,.013,.008,.004,.001])
-  path[:,1]+=A([0,-.001,-.002,-.002,-.001,0,0])
+  path[:,1]+=A([0,-.001,-.002,-.001,.001,.002,.002])
+  path[:,0]+=side*A([0,-.001,-.002,-.002,-.001,0,.001])
  if loose:
   path[:,0]*=1.55;path[:,1]+=np.linspace(0,.009,len(path))
  if kind=='wipe':path[:,2]*=.88
