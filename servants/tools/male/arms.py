@@ -169,7 +169,7 @@ def walk(q,w,i):
   attach(q,w,g,pitch,0)
  else:
   if q.name=='Vault' and w=='huntingRifle':
-   from r15.carry import carry
+   from r16.handoff import carry
    return carry(q,i)
   # Carry on the fore-end at the balance point. A low hanging wrist cannot
   # make a right angle to the pistol grip.
@@ -435,6 +435,15 @@ def equip(q,w,i):
   if short:g=A([[0,0,0],[0,0,0],[.424,-.163,.954],[.436,-.016,1.018],[.376,.106,1.019]][i])*q.scale
   g[0]=max(g[0],(.469 if not short else .393)*q.scale)
   attach(q,w,g,([-54,-63,-66,-49,-43,0] if short else [0,0,-47,-34,-11,0])[i],0 if short else 18*(i-2),side=q.p[5]+([.31,-.88,-.61] if short else [.82,-.25,-1.4]))
+  if q.name=='Vault' and w=='huntingRifle' and i>=3:
+   # Open the palm under the arriving fore-end before taking its weight.
+   reach=(i-2)/3
+   dst=axis(-3,71)@rot(-90)@rot(z=-70)
+   hand=between(q.d[11]@rot(-90),dst,reach)
+   wrist=blend(q.p[11],A([-.144,.239,1.077]),reach)
+   wrist[1]+=.041;wrist[2]-=.044
+   q.limb(9,wrist,q.p[9]+[-.41,-.13,-.72],np.eye(3))
+   q.mount(9,hand,'scoop')
 def weapon(q,w,clip,i):
  q.rest();q.tag=w+'/'+clip+str(i);q.take=clip+str(i);q.stock=None;q.toss=i if clip=='Throw' and i<=4 else 0;q.shaft='wrap';q.choke=0
  if clip.startswith('Stop'):return stop(q,w,int(clip[4:]),i)
@@ -483,6 +492,9 @@ def stop(q,w,phase,i):
  grip[1]+=(.046 if w=='huntingRifle' else .094)*sin(np.pi*u)
  grip[0]+=(.014 if w=="huntingRifle" else .043)*s*sin(np.pi*u)
  if w=='huntingRifle':
+  if q.name=='Vault':
+   from r16.handoff import handoff
+   return handoff(q,i,phase,a,ad,b,bd,pos,F,dst,G)
   if i>=2:
    # Let both clavicles advance as the second hand finds the wood.
    pitch,_,yaw=Rot.from_matrix(T).as_euler('xyz',degrees=True)

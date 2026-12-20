@@ -9,6 +9,7 @@ kinds += [k+suffix for k in ('under','over','trigger') for suffix in ['-','+']]
 # Degrees of closure along the four finger arcs and opposition of the thumb.
 inspection={'part':(.27,.25),'comb':(.87,.76),'lifted':(.51,.48),'action':(.97,.94),'slide':(.74,.82),'returning':(.63,.54)}
 kinds+=list(inspection)+['wipe','loose','sidearm','sidearm+','sidearm-']
+kinds+=['stock','stock-','stock+','catch','transfer','scoop']
 def size(skin):return 1.28 if skin=='T51b' else 1.05 if skin in ['Combat','Leather'] else 1.
 def axis(a):
  return a/max(1e-9,np.linalg.norm(a))
@@ -22,7 +23,8 @@ def frame(y,x):
 def roll(v,axis,a):
  return v*np.cos(a)+np.cross(axis,v)*np.sin(a)+axis*(v@axis)*(1-np.cos(a))
 def spec(skin,side,kind):
- kind=kind.replace('sidearm','trigger')
+ catch=kind=='catch'
+ kind=kind.replace('sidearm','trigger').replace('stock','trigger').replace('catch','over+').replace('transfer','over+').replace('scoop','under-')
  s=size(skin)
  # Grip centre from the wrist. Bias along the shaft distinguishes an
  # overhand thrust from a crosswise handhold without shearing the gun.
@@ -30,13 +32,18 @@ def spec(skin,side,kind):
  r={'trigger':.0255,'rail':.020,'under':.046,'over':.044}.get(kind,.0185)
  a={'fore':.62,'haft':1.15,'reverse':-1.15,'lift':-.63,'under':.64,'over':-.36}.get(kind,0)
  if suffix in '-+':a+=(-1 if suffix=='-' else 1)*(.46 if kind!='under' else .39)
+ if catch:a=.56
  off=A([-side*(r+.020*s),s*.081*np.cos(a),s*.081*np.sin(a)])
  return r,off,a
 @lru_cache(None)
 def geometry(skin,side,kind):
  pistol=kind.startswith('sidearm')
+ rifle=kind.startswith('stock')
+ catch=kind=='catch'
+ release=kind in ('transfer','scoop')
+ contour=skin=='Vault' and (pistol or rifle or kind.rstrip('+-') in ('over','under') or release or catch)
  loose=kind=='loose'
- kind=kind.replace('sidearm','trigger')
+ kind=kind.replace('sidearm','trigger').replace('stock','trigger').replace('catch','over+').replace('transfer','over+').replace('scoop','under-')
  v=[];tri=[];cols=[];groups=[]
  s=size(skin);heavy=skin=='T51b'
  leather=skin in ('Leather','Combat','Jacket')
@@ -61,7 +68,7 @@ def geometry(skin,side,kind):
   z=n*(len(P)-1)
   for i in range(2,n):
    face([0,i,i-1],.89);face([z,z+i-1,z+i],1.)
- r,c,bias=spec(skin,side,kind)
+ r,c,bias=spec(skin,side,'catch' if catch else kind)
  kind=kind.rstrip('+-')
  if skin=='Vault' and kind=='under':r=.0385
  closed=kind not in ('rest','open','spread','brace','wipe','loose') and kind not in inspection
@@ -85,6 +92,13 @@ def geometry(skin,side,kind):
    a[0]*=.91
  if closed:
   for a in v:a[0]=side*max(side*a[0],side*c[0]+r+.0002)
+ if contour:
+  for a in v:
+   # Thenar pad flattens against the outside face, rounding toward the cuff.
+   sidewall=.028 if kind=='over' else .023
+   falloff=np.exp(-((a[1]-c[1])/.044)**2)
+   if kind!='under':
+    a[0]-=side*(r-sidewall)*falloff
  for f in range(4):
   z=(.0325-.0217*f)*s
   thick=(.0107-.00048*f)*s
@@ -120,6 +134,25 @@ def geometry(skin,side,kind):
   if skin=='Vault' and kind=='trigger':
    path[:3,0]+=side*A([.010,.007,.004])
    if f==0:path[:,1]+=(.016 if pistol else .019)*np.sin(np.linspace(0,2.37,8))
+  if contour:
+   t=np.linspace(0,1,8)
+   path[:,2]+=s*np.array([.0025,.0003,-.0002,-.001])[f]*np.sin(2.8*t)
+   if kind=='over':
+    # Stagger distal joints and wrap beneath the lower chamfer.
+    path[:,1]+=np.array([.0008,.001,.003,.0025])[f]*t**2
+    path[:4,0]-=side*np.array([.012,.009,.005,.002])
+    if not (catch or release) and f>=2:path[:,0]+=side*.00145*t
+   if kind=='trigger':
+    if rifle and f==2:path[:,2]-=.00155*np.sin(2.6*t)
+    if f==0:
+     path[:,2]+=.002*t
+     path[:,1]+=np.array([0,0,.001,.002,.002,.001,0,-.001])
+    else:
+     path[:,0]+=side*np.array([0,0,.001,-.001])[f]*np.sin(t*np.pi)
+     if f==3:path[:,1]-=.002*t
+   if release:
+    path[:,0]+=side*(.004+.029*t*t)
+    path[:,1]+=.008*t
   if loose or kind=='wipe':
    path[:,2]*=.9 if loose else 1.03
    path[:,1]+=np.linspace(0,[.004,.009,.004,-.002][f],8)
@@ -147,6 +180,11 @@ def geometry(skin,side,kind):
   path[:,2]-=A([.001,.008,.013,.013,.008,.004,.001])
   path[:,1]+=A([0,-.001,-.002,-.001,.001,.002,.002])
   path[:,0]+=side*A([0,-.001,-.002,-.002,-.001,0,.001])
+ if rifle:
+  path[:,2]-=A([0,.005,.009,.008,.004,.002,0])
+  path[:,1]-=A([0,.001,.002,.002,.001,0,0])
+ if release:
+  path[:,0]+=side*np.linspace(0,.024,len(path))
  if loose:
   path[:,0]*=1.55;path[:,1]+=np.linspace(0,.009,len(path))
  if kind=='wipe':path[:,2]*=.88

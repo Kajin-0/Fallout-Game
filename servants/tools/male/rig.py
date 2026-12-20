@@ -57,7 +57,9 @@ class Rig:
    self.r9_weights=self.w
    self.r14,self.w14=fit(self.r9,self.w,self.faces)
    from r15.form import refine
-   self.v,self.w=refine(self.r14,self.w14,self.faces)
+   self.r15,self.w15=refine(self.r14,self.w14,self.faces)
+   from r16.saddle import fit as saddle
+   self.v,self.w=saddle(self.r15,self.w15,self.faces)
   if self.dq:self.shared=np.triu(self.w.T@self.w>0,1)
   self.rest()
   self.palm={j:A([0.,0.,-.078])*hands.size(name) for j in [5,9]}
@@ -87,6 +89,8 @@ class Rig:
   self.done=True
   if self.name=='Vault' and self.prop and self.prop[0]=='pistol':
    self.shapes[5]=self.shapes[5].replace('trigger','sidearm')
+  if self.name=='Vault' and self.prop and self.prop[0]=='huntingRifle':
+   self.shapes[5]=self.shapes[5].replace('trigger','stock')
   # The anterior knee direction is the pole projected perpendicular to the
   # thigh. Use pelvic roll as the fallback near extension, avoiding pole flips.
   for j,side in [(12,1),(16,-1)]:

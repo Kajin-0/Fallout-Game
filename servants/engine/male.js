@@ -10,12 +10,39 @@ const maleMotion = (() => {
  // Only the carried silhouette is shared. Combat continues to use the item ID.
  const family=id=>rifles.has(id)?'huntingRifle':id;
  const frame=(id,k,i)=>family(id)+'/'+k+':'+i;
- let landing=null,carryKey=null;
+ let landing=null,carryKey=null,departure=null;
+ // The two hands exchange the load in reverse on departure. Measure the
+ // handoff in route progress, so a stalled tab cannot skip the entire roll.
+ // A second click during landing unwinds only the poses already displayed.
+ function beginStep(){
+  const id=held();
+  departure=null;
+  if(reduced||playerSkin()!=='Vault'||family(id)!=='huntingRifle')return;
+  const count=armorSize===96?16:8;
+  const age=landing?.actor===player&&landing.id===id?now-landing.at:Infinity;
+  const resume=age>=0&&age<.24;
+  const key=resume?Math.floor(age/.06):3;
+  const phase=Math.floor(((key+1)*.06+.012)*count/.64);
+  const i=resume?landing.i:phase;
+  departure={actor:player,id,i,key,offset:(i-phase+8)%8};
+ }
  function carry(p,id){
-  const i=Math.floor(p.phase*(armorSize===96?16:8))%8;
+  let i=Math.floor(p.phase*(armorSize===96?16:8))%8;
   if(p===player){
-   carryKey={actor:p,id,i,at:now};
    landing=null;
+   if(departure&&(departure.actor!==p||departure.id!==id||p.running))departure=null;
+   if(departure){
+    if(departure.key>=0){
+     const reverse=departure.key-Math.floor(Math.max(0,p.phase*.64-.012)/.06);
+     if(reverse>=0){
+      carryKey={actor:p,id,i:departure.i,at:now};
+      return frame(id,'Stop'+departure.i,reverse);
+     }
+     departure.key=-1;
+    }
+    i=(i+departure.offset)%8;
+   }
+   carryKey={actor:p,id,i,at:now};
   }
   return walk(id,i);
  }
@@ -31,7 +58,7 @@ const maleMotion = (() => {
   const interval=armorSize*(power?123:.94*127.5)/232.5*runPace[skin];
   if(!stride||stride.actor!==player){
    stride={actor:player,phase:1,next:0};
-   carryKey=landing=gather=null;
+   departure=carryKey=landing=gather=null;
   }
   stride.phase+=distance/interval;
   stride.x=dx/distance;stride.y=dy/distance;stride.interval=interval;
@@ -73,6 +100,7 @@ const maleMotion = (() => {
   if(typeof stopFootstep29==='function')stopFootstep29();
  }
  function finishStep(){
+  departure=null;
   if(player.running&&stride?.actor===player){
    const id=held(),phase=stride.phase;
    const left=Math.floor((phase+2.8)/5)%2===1;
@@ -102,7 +130,7 @@ const maleMotion = (() => {
   if(age<.24+15*.115)return idle(id,0);
   landing=null;return idle(id);
  }
- function interrupt(){stride=gather=landing=carryKey=null}
+ function interrupt(){departure=stride=gather=landing=carryKey=null}
  const body=(k,i)=>frame('body',k,i);
  function rect(skin,row,pose){
   const [k,i]=pose.split(':');
@@ -358,5 +386,5 @@ const maleMotion = (() => {
    sample,stop:reset
   };
  }
- return {load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shade,discharge,stance,family,carry,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ return {load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
 })();

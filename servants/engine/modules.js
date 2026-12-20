@@ -1625,7 +1625,7 @@ function moveCombat(path,allowPartial=false){
   if(!allowPartial&&path.length*stepCost>state.combat.ap)return spend(path.length*stepCost);
   const walk=allowPartial&&path.length>maxSteps?path.slice(0,maxSteps):path.slice();
   if(!walk.length)return;
-  plan=null;hint('');route=walk;player.moving=true;player.phase=0;
+  plan=null;hint('');route=walk;maleMotion.beginStep();player.moving=true;player.phase=0;
   positionFoe();
   previous=performance.now();renderSlot();
 }
@@ -2705,7 +2705,7 @@ function navigate(cell,id=''){
   plan=corpse?{corpse}:id;
   route=origin===player.cell?rest:[origin,...rest];
   if(!route.length){arrive();return}
-  if(!player.moving){previous=performance.now();player.phase=0}
+  if(!player.moving){previous=performance.now();player.phase=0;maleMotion.beginStep()}
   player.moving=true;
 }
 function arrive(){
