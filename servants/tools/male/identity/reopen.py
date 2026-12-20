@@ -22,6 +22,7 @@ for i in range(5):
    g=bpy.context.evaluated_depsgraph_get()
    mesh=face.evaluated_get(g).data
    assert len(mesh.vertices)==9500 and len(mesh.polygons)==9498
+   assert all(p.loop_total==4 for p in mesh.polygons)
    v=np.empty((9500,3),'f');mesh.vertices.foreach_get('co',v.ravel())
    data=np.load(O/f'shape{i-1}.npz')
    transforms=np.array([rig.pose.bones[n].matrix@rig.data.bones[n].matrix_local.inverted() for n in ['pelvis','torso','neck','head']])
@@ -31,7 +32,7 @@ for i in range(5):
   if k=='classic/shift' and i and 'render' in __import__('sys').argv:
    scene.camera.location=(1.7,3.2,2.22);scene.camera.rotation_euler=(Vector((0,0,1.635))-scene.camera.location).to_track_quat('-Z','Y').to_euler()
    scene.camera.data.ortho_scale=.413
-   scene.render.resolution_x=360;scene.render.resolution_y=400;scene.cycles.samples=4
+   scene.render.resolution_x=540;scene.render.resolution_y=600;scene.cycles.samples=12
    scene.render.image_settings.file_format='PNG';scene.render.filepath=str(O/f'blend{i}.png');scene.render.film_transparent=True
    bpy.ops.render.render(write_still=True)
 scene['Groom']=False;scene['Beard']=False;scene.update_tag();scene.frame_set(1);bpy.context.view_layer.update()

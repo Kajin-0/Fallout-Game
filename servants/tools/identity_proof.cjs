@@ -9,18 +9,42 @@ start(process.argv[2],out,async({p,ev})=>{
   const cv=document.createElement('canvas');cv.id='lineup';
   cv.style='position:fixed;left:0;top:0;z-index:2147483647;background:#292929';document.body.append(cv);
   const g=cv.getContext('2d'),names=['NE','E','SE','SW','W','NW'];
-  window.proof11=(kind)=>{
-   const large=kind==='detail',action=kind==='motion',gear=kind==='armor',native=kind==='lineup';
+  function contacts(kind){
+   const helmet=kind==='helmets',label={wipe:'BROW WIPE',stock:'RIFLE STOCK',helmets:'HELMETS'}[kind];
+   const w=247,h=helmet?223:278,cols=6,rows=helmet?8:4;
+   cv.width=82+cols*w;cv.height=108+rows*h;
+   g.fillStyle='#1f2423';g.fillRect(0,0,cv.width,cv.height);
+   g.fillStyle='#e6d2a3';g.font='bold 18px monospace';g.fillText('R12   /   '+label,28,36);
+   g.font='bold 15px monospace';g.textAlign='center';
+   for(let d=0;d<cols;d++)g.fillText(names[d],65+(d+.5)*w,73);
+   for(let r=0;r<rows;r++){
+    const id='ABCD'[r%4],skin=helmet?(r<4?'Combat':'T51b'):'Vault';
+    const pose=helmet?0:kind==='wipe'?'pistol/Idle:4':'huntingRifle/FireHigh:1';
+    const y=88+r*h,scale=helmet?409:483;
+    g.fillStyle='#e6d2a3';g.fillText(id,32,y+h*.5);
+    if(helmet)g.fillText(r<4?'CA':'T-51b',32,y+h*.5+22);
+    for(let d=0;d<cols;d++){
+     g.save();g.translate(65+d*w,y);g.beginPath();g.rect(0,0,w-2,h-2);g.clip();
+     const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#675e52');bg.addColorStop(1,'#413f3a');
+     g.fillStyle=bg;g.fillRect(0,0,w,h);g.imageSmoothingQuality='high';
+     castFrame(g,skin,d,pose,w/2,scale*.978,scale,id);
+     g.restore();
+    }
+   }
+  }
+  window.proof12=(kind)=>{
+   if(['wipe','stock','helmets'].includes(kind))return contacts(kind);
+   const large=kind==='detail',action=kind==='motion',gear=kind==='armor';
    const w=large?348:action?378:244,h=large?251:action?218:243;
    const left=action?140:gear?112:81,top=118,rows=action?9:6;
    cv.width=4*w+left+30;cv.height=top+rows*h+28;
    const caption={detail:'VAULT 13   /   ENLARGED',motion:'MOTION   /   CONTACTS',armor:'EQUIPMENT   /   COVERAGE',lineup:'VAULT 13   /   NATIVE'}[kind];
    g.fillStyle='#1f2423';g.fillRect(0,0,cv.width,cv.height);
    g.textBaseline='middle';g.font='bold 18px monospace';g.fillStyle='#e6d2a3';g.fillText(caption,32,37);
-   g.textAlign='right';g.font='14px monospace';g.fillStyle='#a8aa9f';g.fillText('R11   /   GAME RENDERER',cv.width-32,37);
+   g.textAlign='right';g.font='14px monospace';g.fillStyle='#a8aa9f';g.fillText('R12   /   GAME RENDERER',cv.width-32,37);
    g.fillStyle='#706851';g.fillRect(32,64,cv.width-64,1);g.textAlign='center';
    const equipment=['Vault','Jacket','Leather','Metal','Combat','T51b'];
-   const tests=[['WALK',7,1],['RUN','free/Run:8',2],['WIPE','pistol/Idle:4',2],['FIRE','pistol/High:4',1],['STOCK','huntingRifle/Fire:1',3],['MELEE',125,2],['DOWN','body/Prone:0',1],['RISE','body/RiseChest:5',3],['IMPACT','body/Chest:10',1]];
+   const tests=[['WALK',7,1],['RUN','free/Run:8',2],['WIPE','pistol/Idle:4',2],['FIRE','pistol/High:4',1],['STOCK','huntingRifle/FireHigh:1',3],['MELEE',125,2],['DOWN','body/Prone:0',1],['RISE','body/RiseChest:5',3],['IMPACT','body/Chest:10',1]];
    for(let i=0;i<4;i++){
     const id='ABCD'[i],mid=left+w*(i+.5);
     g.font='bold 20px monospace';g.fillStyle='#ecc277';g.fillText(id,mid,92);
@@ -42,8 +66,8 @@ start(process.argv[2],out,async({p,ev})=>{
    }
   };
  });
- for(const kind of ['lineup','detail','motion','armor']){
-  await ev(k=>proof11(k),kind);
+ for(const kind of ['lineup','detail','motion','armor','wipe','stock','helmets']){
+  await ev(k=>proof12(k),kind);
   await p.locator('#lineup').screenshot({path:path.join(out,kind+'.png')});
   console.log('Captured',kind);
  }

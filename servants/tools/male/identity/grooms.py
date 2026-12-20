@@ -8,37 +8,60 @@ def groom(i,face=False,fine=False):
  a,b,c=xyz[faces].transpose(1,0,2)
  area=np.linalg.norm(np.cross(b-a,c-a),axis=1)
  # Stratify on polygon area with low discrepancy barycentric locations.
- count=(63500 if face else 19000)*(2 if fine else 1)
+ count=(88500 if face else (29200 if i==1 else 23700))*(2 if fine else 1)
  ix=np.searchsorted(np.cumsum(area)/area.sum(),(np.arange(count)+rng.random(count))/count)
  w=rng.exponential(size=(count,3));w/=w.sum(1,keepdims=True)
  def sample(field):return np.einsum('ij,ijk->ik',w,field[faces[ix]])
  x,y,z=sample(xyz).T;u=abs(x);s=np.sign(x)
  root=sample(v);N=unit(sample(n))
+ # Fractional density at every boundary produces short, scattered edge growth.
+ jitter=.005*np.sin(78*x+24*y)+.006*np.sin(55*z+26*x)+.003*np.sin(115*y+35*z)
  if face:
-  # Progress from sideburn to the jawline. Leave the mouth and the philtrum open.
-  cheek=-.25+.30*ease((u-.10)/.3)
-  edge=(-.17-.051*ease((u-.1)/.10))
-  base=((z<cheek+choose(0,-.031,-.10,.065))&(z>-.45+.20*ease((u-.04)/.37))&(z<edge+.37*ease((u-.145)/.28))&(y>.098)&(u<.433))
-  base|=((y>.125)&(y<.30)&(u>.322)&(z<.294)&(z>-.154)&(u<.46))
-  base|=((u<.162)&(z<-.26)&(z>-.48)&(y>.33))
-  lip=(z<-.064-.047*ease((u-.056)/.089))&(z>-.128-.045*ease((u-.070)/.072))&(u<choose(.14,.157,.149,.18))&(y>.428)
-  lip &= ((u>.004)|(i!=2))
-  dot=(u<.078-.046*ease((z+.31)/.095))&(z<-.235)&(z>-.381)&(y>.39)
-  use=(lip|dot) if i==2 else (base|lip|dot)
-  if i==0:use&=False
+  # Taper from the helix to the jaw and around the mouth. The philtrum
+  # contributes fewer roots and the outer guard hairs turn down at the lip.
+  cheek=-.263+.355*ease((u-.135)/.32)+choose(0,-.025,-.14,.041)
+  beard=ease((cheek-z+jitter+.033)/.095)*ease((z+.491-.202*ease((u-.06)/.35))/.058)
+  beard*=ease((y-.078)/.078)*ease((.466-u)/.048)
+  beard*=ease((-.181+.271*ease((u-.127)/.247)-z)/.046)
+  side=ease((y-.115)/.052)*ease((.353-y+.12*(.074-z)+jitter)/.093)
+  side*=ease((u-.3)/.081)*ease((.473-u)/.034)*ease((.347-z)/.103)*ease((z+.209)/.13)
+  chin=ease((.21-u)/.073)*ease((-.233-z+.008*np.sin(x*73))/.063)*ease((z+.472)/.066)*ease((y-.274)/.15)
+  beard=np.maximum.reduce([side,beard,chin])
+  turn=ease((u-.04)/.15)
+  top=-.048-.054*turn-.012*bell(u/.021)+.003*np.sin(43*x)
+  bottom=-.145-.056*turn+.006*bell(u/.025)
+  lip=ease((top-z+.006)/.032)*ease((z-bottom)/.021)*ease((choose(.15,.196,.182,.21)-u)/.046)*ease((y-.405)/.04)
+  lip*=1-choose(0,.055,.18,.015)*bell(u/.012)
+  patch=ease((.099-.056*ease((z+.348)/.103)-u+jitter)/.032)*ease((-.217-z)/.027)
+  patch*=ease((z+.391)/.055)*ease((y-.388)/.057)
+  if i==2:
+   patch*=.65+.35*ease((-.236-z)/.053)
+   beard=.070*beard*ease((.338-u)/.21)
+  density=np.maximum.reduce([patch,lip,beard])
+  if i==0:density*=0
+  use=rng.random(count)<np.sqrt(density)
+  lip=lip>0
  else:
-  # Front line, recessed temples, ear clearance and tapered nape.
-  line=choose(.618,.595,.675,.86)+choose(.053,.009,.024,.172)*ease((u-.14)/.20)
-  line+=.015*np.cos(14*x+2*i)+.006*np.sin(68*x)+.006*rng.normal(size=count)
-  line-=.222*ease((.405-y)/.225)
-  line=np.where(y<.24,.32+.067*ease((y-.14)/.10),line)
+  # Place short transition hairs below the fuller quiff, with a higher
+  # recession on one temple and uneven thinning along the crown.
+  line=choose(.628,.606,.635,.798)+choose(.052,.008,.058,.17)*ease((u-.138)/.196)
+  line+=.018*np.cos(13*x+2*i)+.009*np.sin(54*x)+.008*s*np.sin(24*x+5*i)+jitter
+  if i==2:line+=.057*bell((x+.178)/.092)-.024*bell((x-.216)/.091)
+  line-=choose(.228,.217,.211,.242)*ease((.408-y)/.229)
+  line=np.where(y<.304,.321+.068*ease((y-.154)/.13)+.008*np.sin(37*y)+(line-.389)*ease((y-.222)/.082),line)
   line-=.474*ease((-.085-y)/.323)
-  line=np.where(y<-.328,-.100-.104*ease((-y-.33)/.15),line)
-  use=(z>line)&((z>.32)|(u<.472))
-  side=(u>.383)&(u<.462)&(y>.172)&(y<.247)&(z<.493)&(z>choose(.184,.084,.168,.145))
-  use|=side
+  line=np.where(y<-.328,-.10-.104*ease((-y-.33)/.15),line)
+  margin=choose(.078,.072,.074,.108)
+  density=ease((z-line+.51*margin)/margin)*ease((.494-u)/.025+.98*ease((z-.302)/.031))
+  # Avoid putting roots inside the ear itself.
+  jaw=choose(.146,.080,.119,.127)+.43*(.242-y)+.012*s
+  sd=ease((u-.358)/.053)*ease((.47-u)/.023)*ease((y-.165)/.057)
+  sd*=ease((.277+.092*ease((z-.15)/.264)-y+jitter)/.055)*ease((z-jaw)/.095)*ease((.51-z)/.08)
+  density=np.maximum(density,sd)
+  if i==1:density=np.minimum(1,density*1.4)
+  use=rng.random(count)<np.sqrt(density)
   lip=np.zeros_like(use)
- root,N,x,y,z,u,s,lip=[a[use] for a in (root,N,x,y,z,u,s,lip)]
+ root,N,x,y,z,u,s,lip,density=[a[use] for a in (root,N,x,y,z,u,s,lip,density)]
  count=len(x)
  if not count:return np.empty((0,3)),np.empty((0,3),'i'),np.empty((0,3))
  def vec(x,y,z):return np.stack(np.broadcast_arrays(x,y,z),1)
@@ -47,29 +70,47 @@ def groom(i,face=False,fine=False):
  phase=rng.uniform(0,2*np.pi,count);lit=rng.uniform(.72,1.21,count)
  steps=5 if not fine else 8
  t=np.linspace(0,1,steps+1)[None,:,None]
+ # Related direction, length and value over a patch. Avoid one curl frequency.
+ cluster=np.sin(24*x+18*y+15*z+.71*np.sin(33*y))+np.cos(37*x-25*y+28*z)
  if face:
-  flow=vec(s*(.64*lip-.13),-.29-.1*rnd,-1+lip*.5)
-  length=choose(.092,.037,.055,.138)*(1-.35*lip)*(1+.16*rnd)
-  length*=1-.42*ease((z+.16)/.32)
-  rise=choose(.03,.016,.012,.047)*(1-.49*lip)
-  radius=choose(.015,.012,.007,.015)
-  wave=[0,.007,.002,.011][i]
-  grey=(i==3)&(rng.random(count)<(.18+.41*ease((.28-u)/.23)+.09*lip))
+  flow=vec(-s*.15+lip*s*(.17+.62*ease(u/.089)-.47*ease((u-.097)/.078))+.116*rnd,
+           -.19-.09*rnd+.27*lip,-1+lip*.40+.14*cluster)
+  length=choose(.092,.034,.049,.123)*(1+.224*rnd+.089*cluster)
+  length*=1-.56*ease((z+.146)/.36)
+  length=np.where(lip,choose(.032,.033,.038,.068)*(1+.17*rnd+.12*cluster),length)
+  rise=choose(.03,.012,.009,.042)*(1-.64*lip)
+  radius=choose(.015,.0078,.0056,.0105)
+  wave=choose(.005,.006,.002,.009)
+  silver=.23+.35*ease((.275-u)/.26)+.05*lip+.15*cluster
  else:
   crown=ease((z-.35)/.34);top=ease((z-.61)/.30)
-  part=ease((x+choose(.20,.10,.238,.08)+y*.036)/.034)*2-1
-  pull=choose(1.65,.10,.42,.58)*part
-  flow=vec(pull*crown+.035*rnd,-.86-.34*top,-.88+crown*1.04+.26*ease((y-.12)/.39))
+  part=ease((x+choose(.186,.10,.18,.08)+y*.036+.01*cluster)/.041)*2-1
+  pull=choose(1.42,.10,.76,.60)*part
+  flow=vec((pull+.15*cluster)*crown+.068*rnd,-.88-.3*top+.095*cluster,
+           -.85+crown*1.04+.225*ease((y-.12)/.39)+.151*cluster+.035*rnd)
   if i==1:flow=vec(.19*np.cos(phase),-.32,-.65+top)
-  # Separate the two comb directions. Fold long locks onto a sampled scalp shell.
-  length=choose(.093+.318*crown,.021+.01*crown,.16+.314*crown,.101+.125*crown)*(1+.122*rnd)
-  rise=choose(.018+.091*crown,.004+.050*crown,.028+.065*crown,.027+.049*crown)
-  radius=choose(.023,.029,.026,.024)
-  wave=choose(.005,.013,.002,.025)
-  grey=(i==3)&(rng.random(count)<(.16+.46*(1-top)))
+  length=choose(.091+.307*crown,.022+.013*crown,.155+.315*crown,.106+.173*crown)*(1+.137*rnd+.108*cluster)
+  rise=choose(.016+.082*crown,.004+.051*crown,.021+.056*crown,.024+.036*crown)
+  rise*=1+.18*cluster
+  radius=choose(.016,.027,.018,.015)
+  wave=choose(.009,.012,.004,.017)
+  silver=.23+.42*(1-top)+.175*cluster
   if i==1:
-   fade=.18+.82*ease((z-.265)/.39)
+   fade=.42+.58*ease((z-.237)/.409)
    length*=fade;rise*=fade
+  if i==3:rise*=.67+.25*ease((.38-y)/.51)
+ # Narrow tapered ends and occasional longer guard hairs.
+ fringe=rng.random(count)<(.136 if face else .134)
+ length*=np.where(fringe,1.19,1)*(.21+.79*density)
+ if not face:
+  # Leave space around the helix and keep long swept locks on the cranium.
+  length=np.minimum(length,.155+.406*ease((z-.42)/.36))
+  length*=1-.54*bell((z-.32)/.102)*bell((y-.112)/.164)
+ rise*=np.where(fringe,1.26,1)*(.13+.87*density)
+ radius*=np.where(fringe,.39,1)*(.15+.85*density)
+ radius*=np.clip(1+.12*cluster,.75,1.25)
+ wave=(wave*(.88+.24*cluster)*(.14+.86*density))[:,None,None]
+ grey=(i==3)&(rng.random(count)<silver)
  tangent=unit(flow-vecmul(N,np.sum(N*flow,1)))
  cross=unit(np.cross(N,tangent))
  p=root[:,None,:]+vecmul(tangent,length)[:,None,:]*t
@@ -81,24 +122,36 @@ def groom(i,face=False,fine=False):
   knorm=unit(kn[j].mean(2))
   ref=cloud[j].mean(2)
   p-=np.sum((p-ref)*knorm,2,keepdims=True)*knorm*ease(t*4)
+  off=p-ref
+  p-=off*ease((np.linalg.norm(off,axis=2,keepdims=True)-.057)/.102)*ease(t*3)
  else:knorm=N[:,None,:]
  # A buried root and an arcing crest, with splitting tips.
  rootshape=np.sin(np.pi*t*.91)**.74-.18*(1-t)**4
  p+=knorm*(rise*(1+.133*rnd))[:,None,None]*rootshape
- if face:p+=N[:,None,:]*.031*t*t*(i==3)
- phase=phase[:,None,None]+t*np.pi*(3.55 if i==1 else 2.0)
+ if face:p+=N[:,None,:]*.024*t*t*(i==3)*density[:,None,None]
+ phase=phase[:,None,None]+t*np.pi*((3.6 if i==1 else 1.66)+.422*cluster[:,None,None])
  p+=wave*np.sin(phase)*cross[:,None,:]*ease(t*4)
  p+=wave*.56*np.cos(phase)*knorm*ease(t*4)
- col=np.tile(hair[i],(count,1));col[grey]=[133,122,107]
- if i==0:col+=np.array([12,13,12])
- if i==2:col+=np.array([6,4,3])
- if i==3:col[~grey]+=[14,13,11]
+ col=np.tile(hair[i],(count,1));col[grey]=[137,130,122]+np.clip(rng.normal(0,20,(grey.sum(),1)),-35,50)
+ if i==0:col+=np.array([17,20,21])
+ if i==2:col+=np.array([8,5,3])
+ if i==3:
+  col[~grey]+=[27,30,29]
+  col+=np.clip(12*cluster[:,None],-18,17)
+  if face:col-=8
  if i==1:col+=np.array([4,4,5])
- if face:col*=.91
- if i==1 and not face:lit*=.92+.18*ease((z-.2)/.23)
- if fine:radius*=.68
+ if face:
+  col*=.91
+  col+=np.maximum(0,(.88-density))[:,None]*skin[i]*.36
+  if i==2:col+=np.array([8,7,6])
+ col*=1+.04*cluster[:,None]
+ if face and i==2:col+=np.array([6,4,3])
+ if i==1 and not face:
+  lit*=.95+.18*ease((z-.2)/.23)
+  radius*=1.14-.14*ease((z-.27)/.15)
+ if fine:radius*=.66
  width=radius*np.clip(1+.14*rnd,.71,1.48)
- width=width[:,None,None]*(1.05-.44*t+.23*np.sin(np.pi*t))*(1-.987*t**2)
+ width=width[:,None,None]*((.28+.81*ease(6*t))-.47*t+.19*np.sin(np.pi*t))*(1-.987*t**2)
  # Oval faceted sections rather than alpha cards.
  sections=4 if fine else 3
  ring=np.arange(sections)*np.pi*2/sections
@@ -112,7 +165,7 @@ def groom(i,face=False,fine=False):
  pp=path.reshape(-1,3);test=pp[triangles[:1]][0]
  if np.cross(test[1]-test[0],test[2]-test[0])@(test.mean(0)-p[0,:2].mean(0))<0:triangles=triangles[:,::-1]
  color=col*lit[:,None]
- shades=np.tile(1.0-.23*(np.arange(steps)==0)+.10*(np.arange(steps)==steps-1),count)
+ shades=np.tile(1.0-.18*(np.arange(steps)<2)+.051*(np.arange(steps)==steps-1),count)
  color=np.repeat(np.repeat(color,steps,axis=0)*shades[:,None],sections*2,axis=0)
  return fit(pp),triangles.astype('i'),color
 def build(i,fine=False):
@@ -132,8 +185,10 @@ if __name__=='__main__':
   mesh=build(i,fine)
   print(i,len(mesh[0]),len(mesh[2]),flush=True)
   for d in [0,43,90,146,-34]:
-   a,_=draw(mesh,cam(d,22 if d==-34 else 0),2590,680,780,[330 if d not in [43,90] else 314,425,0])
-   tiles.append(Image.fromarray(a))
+   scale=2 if fine else 1
+   center=330 if d not in [43,90] else 314
+   a,_=draw(mesh,cam(d,22 if d==-34 else 0),2590*scale,680*scale,780*scale,[center*scale,425*scale,0])
+   tiles.append(Image.fromarray(a).resize((680,780),Image.Resampling.LANCZOS))
   if fine:board(tiles[-5:-2],3).save(F/('ABCD'[i]+'.jpg'),quality=96)
  tiles=[tiles[j*5+k] for k in range(5) for j in range(4)]
  board(tiles,4).save(O/('fine.jpg' if fine else 'hair.jpg'),quality=95)

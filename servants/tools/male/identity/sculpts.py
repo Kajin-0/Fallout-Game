@@ -14,7 +14,7 @@ def sculpt(i,v=xyz):
  dz=k(.015,-.047,.04,-.014)*ease((z-.15)/.62)
  # Ear height, flare and free lobe.
  ear=ease((u-.415)/.068)*bell((z-.11)/.26)
- dx+=s*ear*k(-.034,.013,-.009,.023)
+ dx+=s*ear*k(-.026,.013,-.009,.023)
  dy+=ear*k(.021,.01,-.034,-.017)
  dz+=ear*(k(.024,-.02,.016,-.029)+k(-.07,-.12,.02,.115)*(z-.12))
  # Zygoma and buccal fat are separate controls.
@@ -47,6 +47,73 @@ def sculpt(i,v=xyz):
  dy+=g(.055,-.36,.155,.118)*k(.035,-.013,.009,-.032)
  dx+=bell((z+.11)/.38)*k(-.004,.007,-.001,.007)
  dz+=s*bell((z+.06)/.225)*k(.003,.001,-.003,-.006)
+ # Redistribute volume around the mandibular angle without widening the throat.
+ side=ease((y+.12)/.245)*ease((u-.18)/.164)
+ angle=side*bell((z+.197)/.191)
+ dx+=s*angle*k(.035,-.014,-.024,.006)
+ dx+=x*g(.165,-.312,.19,.115)*k(.125,-.034,-.051,.039)
+ dy+=g(.097,-.34,.183,.105)*k(-.020,.009,.023,.02)
+ dz+=g(.025,-.37,.195,.101)*k(.01,-.011,-.013,.003)
+ # A has a padded malar transition. C has high lateral prominence, with
+ # more buccal hollow below than behind it. D carries lower cheek volume.
+ pad=g(.29,-.031,.168,.18)
+ crest=g(.325,.109,.117,.100)
+ dx+=s*(pad*k(.012,.001,-.017,.005)+crest*k(-.009,0,.013,-.007))
+ dy+=pad*k(.038,.003,-.017,.019)+crest*k(-.014,-.006,.002,-.017)
+ dz+=crest*k(-.016,0,.012,-.019)+pad*k(.008,0,-.014,-.027)
+ jowl=g(.282,-.185,.123,.119)
+ dx+=s*jowl*k(.006,.002,-.008,.017)
+ dz-=jowl*k(0,.004,.003,.031)*(1+.16*s)
+ # Change vertical proportions between the orbital rim and lip line.
+ mid=bell((z+.052)/.277)*ease((y-.058)/.31)
+ dz+=mid*k(.018,-.006,-.039,-.001)
+ dz+=eye*k(-.008,.006,.017,.006)
+ # Tip, columella, bridge arch and alar furrow.
+ cap=g(.012,.033,.075,.068)
+ dy+=cap*k(-.021,.009,.044,-.013)+bridge*k(-.012,.012,.081,-.016)
+ dz+=cap*k(.002,-.006,-.018,.011)
+ dx+=x*bridge*k(.103,-.045,-.106,-.025)+cap*k(.003,-.005,.012,-.002)
+ nares=g(.064,-.004,.026,.015)
+ dy-=nares*.007+g(.103,.005,.017,.043)*.006
+ dz+=nares*.007-g(.023,-.022,.02,.024)*.0035
+ # Lift or hood the outer corners and contour both margins of the eyelid.
+ t=(u-.192)/.096
+ top=.239+.031*(1-t*t)-.003*t
+ bottom=.239-.012*(1-t*t)-.002*t
+ border=ease((1.2-abs(t))/.33)*f
+ dz+=eye*((z-.249)*k(.115,.095,.075,-.014)+(u-.19)*k(-.03,.046,-.033,.032))
+ dx+=eye*s*k(.009,-.009,-.013,.007)
+ dy+=border*(.006*bell((z-top)/.014)+.004*bell((z-bottom)/.012)
+             -.005*bell((z-top-.024)/.013)+.007*bell((z-.247)/.023)*bell(t/.64))
+ dy+=eye*k(.012,.012,.004,.008)
+ brow=g(.182,.325,.137,.077)
+ dy+=brow*k(-.033,-.023,-.012,-.023)
+ dz+=brow*(k(.003,-.004,.009,.006)+k(.015,.01,-.021,-.009)*(u-.18)/.16)
+ dy+=g(.196,.189,.117,.042)*k(.006,.011,.009,.029)
+ dy-=g(.177,.152,.097,.024)*k(.001,.003,.006,.014)
+ dz-=g(.204,.207,.115,.054)*k(.001,.006,.007,.012)
+ # Mouth corners, lip roll and asymmetric alar to cheek folds.
+ dx+=x*lip*k(.143,-.041,.115,-.033)
+ dy+=g(.06,-.161,.136,.038)*k(.008,.012,.016,.012)
+ dy+=g(.052,-.195,.098,.022)*k(.005,.009,.006,.011)
+ dz+=lip*(z+.17)*k(.14,.035,.106,.14)
+ corner=g(.151,-.177,.038,.058)
+ dy-=.010*corner
+ dz+=corner*(k(.005,.007,.006,.009)+s*k(.002,-.004,.010,-.002))
+ furrow=bell((u-.119+.38*z)/.021)*g(.161,-.106,.119,.109)
+ dy-=furrow*k(.001,.004,.008,.012)*(1+.21*s)
+ dx+=g(.032,-.337,.205,.126)*k(.004,0,-.011,-.005)
+ dz+=brow*s*k(.003,-.005,.009,.002)+crest*s*k(-.003,0,.006,-.007)
+ # Ease the working planes into the maxilla, round the nasal root.
+ dy+=g(.088,-.093,.18,.132)*k(.002,.006,.014,.013)
+ dy+=g(.041,.102,.075,.083)*k(.002,.004,.012,.002)
+ dz+=g(.044,-.023,.067,.036)*k(-.005,-.003,-.006,0)
+ dy+=g(.195,.113,.13,.102)*k(.006,.013,.008,.012)
+ dx+=s*bell((u-.378)/.084)*bell((z+.03)/.14)*ease((y+.09)/.25)*k(.011,.005,-.004,.006)
+ # Ear bowl, antihelix and lobe.
+ pinna=bell((y+.004)/.137)*ease((u-.438)/.036)
+ dx+=s*pinna*(.008*bell((z-.228)/.037)-.008*bell((z-.136)/.049)+.004*bell((z-.006)/.039))
+ dz+=pinna*(k(.003,.002,-.009,-.018)+s*.004)
  return v+np.stack([dx,dy,dz],1)
 def fit(a):
  x,y,z=a.T
@@ -74,55 +141,79 @@ def pigment(i,xyz,base,noise):
  x,y,z=xyz.transpose(2,0,1);u=abs(x);s=np.sign(x);f=ease((y-.13)/.24)
  def g(a,b,c,d):return bell((u-a)/c)*bell((z-b)/d)*f
  def mix(a,b,w):return a+(b-a)*np.clip(w,0,1)[...,None]
- # Separate pigment from the acquired highlights. Keep pore-scale variation.
- eye=g(.19,.248,.102,.038);l=base.mean(2)
- factor=np.clip(l/162,.58,1.11)
- old=base*np.array([1,1.04,1.06],'f')
- freckle=noise
- m=skin[i]*factor[...,None]+(old-old.mean(2,keepdims=True)-[35,-5,-27])*k(.51,.31,.33,.47)
- lip=g(.054,-.169,.115,.048)
- m=mix(m,skin[i]*[.94,.713,.82],.57*lip)
- m+=noise[...,None]*k(2.2,2.9,1.6,3.3)
- m+=g(.31,.093,.171,.14)[...,None]*np.array(k([10,-4,-6],[7,3,-1],[8,2,-1],[14,-1,-4]))
- m-=g(0,0,.059,.031)[...,None]*[7,10,8]
- # Eye aperture follows the UV eyelid loop. Separate cosmetics from lid shading.
- lid=.244-.065*(u-.19)
- t=(u-.19)/.091
- r=(z-lid)/.024
- a=ease((1.04-(t*t+r*r*.92))/ .3)*f
- m=mix(m,base*[.947,.921,.91],a)
- # Preserve anatomically occluded edge of the iris at the upper lid.
- iris=np.hypot(u-.19,z-.251)
- ring=ease((.036-iris)/.006)*a
- pigment=np.array(k([60,90,94],[72,46,29],[49,33,25],[102,68,36]))
- m=mix(m,pigment*(.52+.65*bell((iris-.023)/.009))[...,None],ring)
- m=mix(m,np.array([22,17,16]),a*ease((.017-iris)/.004))
- m=mix(m,np.array([240,233,205]),.74*g(.18,.261,.005,.004))
- line=.24+.031*(1-t*t)
- m*=1-(.37*f*ease((.11-abs(u-.19))/.02)*bell((z-line)/.006))[...,None]
- # Clean acquired brow pigment and replace with individual growth lines.
- browline=k(.321,.312,.319,.317)+k(.017,.012,.008,.024)*bell((u-k(.242,.201,.211,.177))/.084)-k(.029,.021,.014,.036)*ease((u-.28)/.081)
- browline+=s*k(-.004,.009,.002,.006)
- m=mix(m,skin[i]*.945,g(.19,.324,.181,.036)*.94)
- b=bell((z-browline)/(k(.019,.024,.015,.028)*(.83+.28*np.sin(u*11))))*ease((u-k(.064,.046,.063,.038))/.05)*ease((k(.37,.347,.374,.34)-u)/.067)*f
- scar=bell((x-.245+.37*(z-.326))/.007)*bell((z-.323)/.066)*f
- if i==2:b*=1-scar
- m=mix(m,hair[i]*k(.65,.78,.70,1.07),b*(1.14+.128*np.sin(457*u-312*z)+.14*noise))
- if i==2:m+=scar[...,None]*[30,28,19]
+ # Retain the fine acquired surface without baking its orbital shadows into every face.
+ l=base.mean(2)
+ factor=np.clip(.983+(l-166)/310,.77,1.065)
+ m=skin[i]*factor[...,None]+(base-l[...,None]-[33,-5,-28])*k(.44,.31,.34,.38)
+ fleck=np.sin(x*81-y*47+z*88+i)+np.sin(x*49+y*73-z*54)+np.sin(x*31-y*43+z*42)
+ m+=noise[...,None]*k(3.4,3.8,2.9,4.4)+fleck[...,None]*[1.1,.72,.47]
+ m+=g(.31,.093,.173,.149)[...,None]*np.array(k([13,-3,-4],[10,4,1],[9,0,-2],[12,-1,-4]))
+ m+=g(.006,.034,.096,.078)[...,None]*[8,-3,-3]
+ m+=(ease((u-.423)/.07)*bell((z-.105)/.179)*bell((y+.02)/.125))[...,None]*[12,-4,-1]
+ m-=g(.059,-.005,.023,.014)[...,None]*[59,43,33]
+ # Vermilion edges, philtrum and lip contact with a soft broken highlight.
+ edge=ease((.166-u)/.047)*f
+ contact=-.169-.011*ease((u-.07)/.08)+.003*np.cos(x*49)
+ width=.038-.01*bell(x/.028)-.021*ease((u-.066)/.09)
+ red=ease((width+.009-abs(z-contact))/.018)*edge
+ lip=skin[i]*np.array(k([.91,.72,.81],[1.12,.94,1.15],[.89,.714,.77],[.99,.78,.96]))
+ m=mix(m,lip+noise[...,None]*3,red*.78)
+ m+=g(.042,-.192,.092,.012)[...,None]*[18,14,13]
+ m+=g(.05,-.122,.06,.014)[...,None]*[5,3,2]
+ m*=1-(.34*edge*bell((z-contact)/.006)+.23*g(.148,-.177,.019,.014))[...,None]
+ # The two margins share the orbital surface. The upper margin occludes the iris.
+ t=(u-.191)/.094
+ span=ease((1.10-abs(t))/.18)*f
+ mask=ease((.154-abs(u-.19))/.055)*ease((.085-abs(z-.249))/.035)*f
+ m=mix(m,skin[i]*[.951,.893,.873]+noise[...,None]*2,mask)
+ canthus=.239+t*k(-.002,-.003,.001,-.003)+.0013*s
+ arc=np.maximum(0,1-t*t)
+ upper=canthus+arc*k(.030,.030,.026,.028)*(1-.165*t)
+ lower=canthus-arc*k(.012,.013,.012,.014)
+ crease=upper+k(.017,.017,.016,.013)+.005*t
+ m*=1-((.14*bell((z-crease)/.005)+.09*bell((z-lower+.021)/.005))*span)[...,None]
+ m+=(span*bell((z-lower+.008)/.006))[...,None]*[17,12,10]
+ a=span*ease((z-lower+.002)/.005)*ease((upper-z+.002)/.005)
+ sclera=np.array([193,177,157])*(.54+.35*arc-.13*bell((z-upper)/.014))[...,None]
+ m=mix(m,sclera,a)
+ du=u-.191+.0015*s;dv=z-.249
+ iris=np.hypot(du,dv)
+ spoke=np.arctan2(dv,du)
+ fiber=.088*np.sin(27*spoke+2*np.sin(9*spoke)+174*iris)+.095*noise
+ rim=ease((.037-iris)/.005)
+ iriscolor=np.array(k([58,87,94],[85,53,34],[69,47,33],[95,63,39]))
+ m=mix(m,iriscolor*(.35+(.77+fiber)*bell((iris-.023)/.0087)-.13*dv/.03)[...,None],a*rim)
+ m=mix(m,[20,16,16],a*ease((.018-iris)/.005))
+ m=mix(m,[49,30,24],span*bell((z-upper-.001)/.0048)*.92)
+ m=mix(m,[89,50,40],span*bell((z-lower)/.0036)*.55)
+ glint=bell((du-.009*s)/.0048)*bell((dv-.008)/.0045)
+ m=mix(m,[255,250,233],np.minimum(1,glint*1.3)*a)
+ # The hair grain turns with the brow arch. A small healed break belongs to C.
+ browline=k(.319,.316,.322,.321)+k(.018,.015,.011,.021)*bell((u-k(.233,.202,.211,.174))/.089)-k(.029,.027,.020,.036)*ease((u-.269)/.096)
+ browline+=s*k(-.002,.007,.003,.005)
+ m=mix(m,skin[i]*.95,ease((.063-abs(z-.334))/.03)*ease((.204-abs(u-.202))/.062)*f*.92)
+ grain=np.sin(370*u-250*z-360*(u-.143)**2+1.25*np.sin(121*u+32*z))
+ thick=k(.019,.023,.019,.025)*(1-.46*ease((u-.18)/.15))
+ b=bell((z-browline-.00125*grain)/thick)*ease((u-k(.047,.039,.057,.04))/.049)*ease((k(.37,.357,.366,.355)-u)/.057)*f
+ scar=bell((x-.245+.37*(z-.326))/.006)*bell((z-.323)/.052)*f
+ if i==2:b*=1-.84*scar
+ m=mix(m,hair[i]*k(.49,.85,1.18,1.03),b*(1.13+.12*grain+.174*noise))
+ if i==2:m+=scar[...,None]*[17,14,9]
  # Local weathering and scar tissue. Fixed, continuous position field at UV islands.
  if i in (0,3):
   rng=np.random.default_rng(247+i)
   for _ in range(3):
    h=np.sin((x*121+y*73+z*34)*rng.uniform(.85,1.8))+np.sin((x*125-y*67-z*158)*rng.uniform(.76,1.35))+np.sin((z*137+y*158)*rng.uniform(.7,2))
    m-=(ease((h-2.35)/.62)*g(.26,.124,.31,.103))[...,None]*[46,39,32]
- if i==3:
+ if i in (2,3):
+  age=k(0,0,.38,.95)
   for j in range(3):
-   path=.452+j*.064+.013*np.sin(13*x+j)+.017*x*x
-   m-=(bell((z-path)/.004)*g(.108,.50,.25,.23))[...,None]*[27,20,17]
+   path=.431+j*.054+.009*np.sin(13*x+j)+.006*np.sin(31*x+3*j)+.084*x*x+.002*fleck
+   m-=(bell((z-path)/.004)*g(.088,.50,.229,.23)*age)[...,None]*[19,15,11]
   for j in range(3):
-   m-=(bell((z-.221+j*.025+(u-.31)*(.05+j*.43))/.005)*g(.329,.211,.049,.102))[...,None]*[29,21,19]
-  m-=(bell((u-(.119-.41*z))/.009)*g(.184,-.119,.156,.133))[...,None]*[20,14,11]
- m*=1-(k(.054,.094,.065,.125)*g(.21,.186,.139,.046))[...,None]
+   m-=(bell((z-.221+j*.025+(u-.31)*(.05+j*.43))/.005)*g(.329,.211,.059,.086)*age)[...,None]*[24,17,16]
+  m-=(bell((u-(.119-.41*z))/.009)*g(.184,-.119,.156,.133)*age)[...,None]*[20,14,11]
+ m*=1-(k(.073,.086,.098,.13)*g(.21,.186,.139,.046))[...,None]
  return np.clip(m,0,255).astype('uint8')
 def skins(n=2048):
  pos=raster_uv(n);src=np.array(Image.open(O/'texture_0.png').convert('RGB').resize((n,n)),'f')

@@ -29,7 +29,12 @@ def material(q):
   neck&=(z>1.515)&(abs(x)<.104)
  if q.name=='Leather':neck&=(z>1.535)&(abs(x)<.091)&(y>-.071)
  if q.name=='Jacket':h&=(z>1.588)|(y>.058)
- return np.where(h,1,np.where(neck,2,np.where(arm,3+((x<0)*1),0))).astype('i')
+ flags=np.where(h,1,np.where(neck,2,np.where(arm,3+((x<0)*1),0))).astype('i')
+ if q.name=='Vault':
+  # The original chin continues below the head weight cutoff. Distinguish
+  # its underside from the throat, which must still overlap the collar.
+  flags[(flags==2)&(y>.070)&(z>1.549)&(w[:,3]>.48)]=7
+ return flags
 def geometry(q,key,m,meta,flags):
  q.rest();q.tag=key.replace(':','')
  q.d=m[:,:3,:3]@q.zero[:,:3,:3].transpose(0,2,1);q.p=m[:,:3,3].copy()
@@ -63,6 +68,15 @@ def project(q,key,m,meta,ppm,rows,flags):
   z,idx,_=surface(p,f,w,h)
   part=parts[idx]
   red,green,blue,alpha=a.astype('i').transpose(2,0,1)
+  if q.name=='Vault':
+   jaw=part==7
+   # Remove the extra chin only along the outer silhouette. Where the
+   # torso sits behind it, retain the shaded base so no gap opens.
+   if jaw.any():
+    radius=max(2,round(ppm*.022))
+    free=minimum_filter(a[:,:,3],size=2*radius+1)<92
+    part[jaw&free]=1
+    part[jaw&~free]=2
   old=part==1
   # In-front hand, shoulder or stock, plus the outer edge of the collar.
   other=(part>=0)&~old

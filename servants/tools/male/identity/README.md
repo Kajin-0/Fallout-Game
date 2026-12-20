@@ -42,6 +42,20 @@ node tools/identity_proof.cjs "$PWD/index.html" "$F"
 node tools/identity_film.cjs "$PWD/index.html" "$F"
 ```
 
+## Comparing the fitted geometry
+
+With the above dependencies set and the same source extraction, load the previous sculpt from Git into the private scratch directory. Use the comparison script to measure both sets at the same indexed vertices.
+
+```bash
+git show 6d52979:servants/tools/male/identity/sculpts.py > "$O/previous.py"
+PYTHONPATH="$O:$PYTHONPATH" "$PY" -c 'from previous import make, O, np; np.save(O/"r11.npy",[make(i)[0] for i in range(4)])'
+"$PY" "$I/profiles.py" "$O/r11.npy"
+```
+
+The clay sheet uses A–D from left to right. The comparison sheet uses previous A, previous C, current A and current C. Each row shares its camera, scale, lighting and neutral surface. Distances in `proportions.json` use cheek width as the denominator. Midface height runs from the orbital midpoint to the base of the nose. These mesh landmarks describe proportional changes within the same topology.
+
+## Review tools
+
 Set `CHROME_BIN` and `FFMPEG` when using non-default local binaries. For an offline review, supply both absolute private output paths to `tools/pack_singlefile.cjs`, then pass each output and a separate results directory to `qa_identity.cjs` with `--quick`. Keep all review output outside Git.
 
 In the packed file, Scene → Custom Properties → Identity selects 0 for the original or 1–4 for A–D. Groom and Beard control separate geometry. The editable neck uses transferred weights. The game composites head-bone views over the posed body neckline. Editing a Blender object alone does not regenerate the banks. Update the corresponding sculpt, material or groom generator before rebaking.

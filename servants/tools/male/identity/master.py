@@ -92,13 +92,15 @@ for i,key in enumerate('ABCD'):
   for a in np.flatnonzero(w):group.add([int(a)],float(w[a]),'REPLACE')
  attach(obj,i)
  mat,n,b,link=material('Complexion '+key);m.materials.append(mat)
+ # Keep the broad area light from washing out the irises on the fitted lid surface.
+ b.inputs['Specular IOR Level'].default_value=.205
  for k,(img,slot) in enumerate([(packed(f'skin{i}.png'),'Base Color'),(normal,'Normal'),(rough,'Roughness')]):
   tex=n.new('ShaderNodeTexImage');tex.image=img;tex.location=(-700,360-320*k)
   port=tex.outputs[0]
   if k==1:
-   bump=n.new('ShaderNodeNormalMap');bump.inputs['Strength'].default_value=.25;bump.location=(-350,-60);link(port,bump.inputs['Color']);port=bump.outputs[0]
+   bump=n.new('ShaderNodeNormalMap');bump.inputs['Strength'].default_value=.16;bump.location=(-350,-60);link(port,bump.inputs['Color']);port=bump.outputs[0]
   if k==2:
-   ramp=n.new('ShaderNodeMapRange');ramp.inputs[3].default_value=.40;ramp.inputs[4].default_value=.68;ramp.location=(-350,-360);link(port,ramp.inputs[0]);port=ramp.outputs[0]
+   ramp=n.new('ShaderNodeMapRange');ramp.inputs[3].default_value=.53;ramp.inputs[4].default_value=.73;ramp.location=(-350,-360);link(port,ramp.inputs[0]);port=ramp.outputs[0]
   link(port,b.inputs[slot])
  for j,part in enumerate(['Groom','Beard']):
   a=np.load(O/f'groom{i}-{j}.npz')
@@ -109,7 +111,7 @@ for i,key in enumerate('ABCD'):
   attr.data.foreach_set('vector',np.ascontiguousarray(np.clip(a['c']/255,0,1)**2.2,'f').ravel())
   mat,n,b,link=material(part+' fiber '+key);m.materials.append(mat)
   paint=n.new('ShaderNodeAttribute');paint.attribute_name='Pigment';paint.location=(-390,250)
-  link(paint.outputs['Vector'],b.inputs[0]);b.inputs['Roughness'].default_value=.53
+  link(paint.outputs['Vector'],b.inputs[0]);b.inputs['Roughness'].default_value=.61
  print('Prepared',key,flush=True)
 if not scene.camera:
  def place(name,p,location,target):
@@ -121,7 +123,7 @@ if not scene.camera:
  for j,(pos,power) in enumerate([((3.2,2.5,4.5),380),((-2,2.6,2.7),150),((-.8,-3,3.3),270)]):
   light=bpy.data.lights.new('Softbox','AREA');light.energy=power;light.size=2.6
   place('Area '+str(j),light,pos,(0,0,1.22))
-scene.render.engine='CYCLES';scene.cycles.samples=4
+scene.render.engine='CYCLES';scene.cycles.samples=16
 scene.render.resolution_x=640;scene.render.resolution_y=720;scene.render.resolution_percentage=100
 rig.animation_data.action=bpy.data.actions['classic/shift'];rig.update_tag()
 scene.frame_start=1;scene.frame_end=65;scene.frame_set(1);bpy.context.view_layer.update()

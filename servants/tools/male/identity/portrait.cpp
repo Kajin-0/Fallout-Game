@@ -55,7 +55,8 @@ extern "C" void portrait(V* v,V* normals,int n,T* f,int nt,UV* uv,int skin,V* ti
    float d=max(0.f,n.dot(key))*vis,fr=max(0.f,n.dot(Z)),b=max(0.f,n.dot(bounce));
    float r=max(0.f,n.dot(rim));
    float br=.312f+.13f*n.z+.67f*d+.23f*b+.125f*fr+.22f*r;
-   float shine=powf(max(0.f,n.dot(half)),i<skin?18:10)*(i<skin?17:24)*vis+28*r*r*r;
+   if(i<skin && style==0)br+=.09f*(1.f-d)+.047f*fr*(1.f-vis);
+   float shine=powf(max(0.f,n.dot(half)),i<skin?26:18)*(i<skin?16:15)*vis+28*r*r*r;
    if(i>=skin)br=.35f+.62f*d+.2f*fr+.38f*r+.14f*b;
    if(style==2){br=1;shine=0;}
    auto tone=[&](float t,float k){float v=t*max(.18f,br)+shine*k;return pixelByte(v<207?v:207+48*(1-expf((207-v)/48)));};

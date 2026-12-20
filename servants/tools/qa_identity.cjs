@@ -41,12 +41,12 @@ function validate(){
  };
  try{
   const keys=[0,1,12,111,125,201,404,'pistol/Equip:3','pistol/Idle:0','pistol/Idle:4','pistol/Idle:6','pistol/Walk:3',
-   'free/Run:5','pistol/Run:13','pistol/High:4','pistol/Low:3','huntingRifle/Fire:1','smg10/Fire:1','spear/Thrust:3',
+   'free/Run:5','pistol/Run:13','pistol/High:4','pistol/Low:3','huntingRifle/Fire:1','huntingRifle/FireHigh:1','smg10/Fire:1','spear/Thrust:3',
    'body/Climb:1','body/Back:2','body/Forward:3','body/Prone:0','body/Supine:0','body/RiseChest:4','body/RiseBack:4',
    'body/Chest:10','body/Chunk:14'];
   // Keep adjacent samples on one decoded source page for bounded Chromium memory.
   for(const h of report.sizes)for(const skin of roles){
-   for(const pose of skin==='Vault'?keys:[0,1,111,125,201,404,'pistol/Idle:4','free/Run:5','huntingRifle/Fire:1','body/Prone:0','body/Chunk:14'])for(let id=0;id<4;id++)for(let d=0;d<6;d++){
+   for(const pose of skin==='Vault'?keys:[0,1,111,125,201,404,'pistol/Idle:4','free/Run:5','huntingRifle/Fire:1','huntingRifle/FireHigh:1','body/Prone:0','body/Chunk:14'])for(let id=0;id<4;id++)for(let d=0;d<6;d++){
     seen={skin,pose,id,d,hit:false};
     castFrame(g,skin,d,pose,380,530,h,'ABCD'[id]);
     if(skin==='Combat'){ok(!seen.hit,'Helmet breach');report.helmets++}
@@ -93,11 +93,14 @@ async function main(){
   assert.equal(await value(),'');
   if(!short){report.draws=await ev(validate);console.log('Draws',report.draws)}
   await choose(1,false);assert.equal(await value(),'');
+  report.zones=await ev(()=>Object.keys(SERVANTS_ZONES).sort());
+  assert.deepEqual(report.zones,['maintenanceTunnels','outerCourtyard','processingAnnex','processingGate','stacksTenements','vcCouncil','vcDowntown']);
   for(const id of 'ABCD'){
    await choose('ABCD'.indexOf(id)+1);assert.equal(await value(),id);
    const result=await ev(id=>{
     const ok=(v,m)=>{if(!v)throw Error(m)};
     const count={armor:0,weapons:0,zones:0};
+    shiftTalk('cook');renderScene16();ok(modal.open&&state.appearance===id,'dialogue');hide();
     for(const k of ['jacket','metal','leather','combat','power',null]){
      if(k)state.bag[k]=1;
      ok(wear(state,k)&&state.appearance===id,'wear '+k);
@@ -117,22 +120,52 @@ async function main(){
     return count;
    },id);
    report[id]=result;
-   assert.deepEqual(result,{armor:6,weapons:4,zones:5});
+   assert.deepEqual(result,{armor:6,weapons:4,zones:7});
    if(!short)await screen('gate-'+id);
   }
   await boot();assert.equal(await value(),'D');
   report.npc=await ev(()=>{
-   // Style assignments are per actor. Exercise two unrelated male NPCs in the same depth pass.
-   const z=SERVANTS_ZONES.outerCourtyard,clerk=z.zoneActors.find(a=>a.id==='fieldClerk');
-   const ids=new Set(),fn=castFrame;
-   castFrame=(...args)=>{if(args[1]==='Resident')ids.add('Resident');if(args[7])ids.add(args[7]);return fn(...args)};
-   try{
-    renderScene16();travelToZone(z.id,[1585,655]);clerk.appearance='C';
+   // Start with the resident behind the Field Post roof. Render from the
+   // actual interaction anchor, then exercise a temporary second assignment.
+   const court=SERVANTS_ZONES.outerCourtyard,tunnel=SERVANTS_ZONES.maintenanceTunnels;
+   const clerk=court.zoneActors.find(a=>a.id==='fieldClerk');
+   const trader=court.zoneActors.find(a=>a.id==='courtyardTrader');
+   const runner=tunnel.zoneActors.find(a=>a.id==='tunnelRunner');
+   if(clerk.skin!=='Resident'||clerk.appearance)throw Error('Expected original Resident clerk');
+   const original=castFrame,blit=ctx.drawImage;
+   const frames=[];
+   let active,visible,resident;
+   const read=()=>{
     for(let i=0;i<20;i++)renderScene16(.07);
-   }finally{delete clerk.appearance;castFrame=fn}
-   restart();return [...ids].sort();
+    visible=new Set();resident=false;
+    renderScene16(.07);frames.push({actors:[...visible].sort(),resident});visible=null;
+   };
+   castFrame=(...args)=>{
+    const [,skin,,,x,y,,id]=args;
+    active=[clerk,trader,runner].find(a=>a.x===x&&a.y===y);
+    if(visible&&(active||id))visible.add([active?.id||'player',skin,id||''].join('/'));
+    try{return original(...args)}finally{active=null}
+   };
+   ctx.drawImage=function(img,...args){
+    if(active===clerk&&img===art.cast.Resident)resident=true;
+    return blit.call(this,img,...args);
+   };
+   try{
+    Appearance.apply('A');
+    travelToZone(court.id,clerk.anchor);read();
+    clerk.skin='Vault';clerk.appearance='C';read();
+    clerk.skin='Resident';delete clerk.appearance;read();
+    travelToZone(tunnel.id,runner.anchor);read();
+   }finally{
+    clerk.skin='Resident';delete clerk.appearance;castFrame=original;ctx.drawImage=blit;
+    Appearance.apply('D');restart();
+   }
+   return {anchor:clerk.anchor,frames};
   });
-  assert.deepEqual(report.npc,['C','D','Resident']);
+  const native={actors:['courtyardTrader/Peasant/D','fieldClerk/Resident/','player/Vault/A'],resident:true};
+  assert.deepEqual(report.npc.frames,[native,
+   {actors:['courtyardTrader/Peasant/D','fieldClerk/Vault/C','player/Vault/A'],resident:false},
+   native,{actors:['player/Vault/A','tunnelRunner/Jacket/B'],resident:false}]);
   const old=await ev(()=>{
    const data=serializeGame21('Legacy');delete data.state.appearance;delete data.zoneId;
    localStorage.setItem(SAVE_PREFIX21+2,JSON.stringify(data));
@@ -140,10 +173,11 @@ async function main(){
    return [state.appearance,playerSkin(),ACTIVE_ZONE_ID,Appearance.preference()];
   });
   assert.deepEqual(old,['','Vault','processingGate','']);
+  await choose(2);await choose(0);assert.equal(await value(),'');
   report.audio=await ev(()=>audio.bank.clips.size);
   report.errors=errors;assert.deepEqual(errors,[]);
   fs.writeFileSync(path.join(out,'identity.json'),JSON.stringify(report,null,2));
-  console.log('PASS selections, Cancel, equipment, five zones, reload, legacy, NPC separation',report.audio);
+  console.log('PASS selections, Cancel, equipment, seven zones, reload, legacy, NPC separation',report.audio);
  }finally{await b.close()}
 }
 main().catch(e=>{console.error(String(e.stack).slice(0,1350));process.exitCode=1});
