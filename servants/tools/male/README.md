@@ -13,18 +13,23 @@ export PY="$A/lastdraw-15-build/env/bin/python"
 export PYTHONPATH="$(cat "$A/lastdraw-16/.deps16")"
 export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
 export B="$HOME/LastDraw-Local/animation-refs-20261219"
-export R3="$HOME/LastDraw-Local/gate-motion-r3.qpQrJkfF"
-export W3="$HOME/worktrees/Fallout-Game/gate-motion-r3/servants"
+export R4="$HOME/LastDraw-Local/gate-motion-r4.57e5Ubdw"
+export W4="$HOME/worktrees/Fallout-Game/gate-motion-r4/servants"
 export O="$R/work"
 export PYTHONPATH="$PYTHONPATH:$PWD/tools/male"
-mkdir -p "$O" "$R/proof"
+export F="$R/proof"
+mkdir -p "$O" "$F"
 mkdir -p "$O/prev" "$R/builds"
-tar -xzf "$R3/proof/poses.tar.gz" -C "$O/prev"
+tar -xzf "$R4/proof/poses.tar.gz" -C "$O/prev"
+cp "$O"/prev/* "$O"/
 bash tools/male/extract.sh
 g++ -std=c++17 -O3 -fPIC -shared tools/male/plates.cpp -o "$O/plates.so"
+"$PY" tools/male/study5.py
+export REFRESH="smg10 body"
 for skin in Vault Jacket Leather Metal Combat Peasant T51b
 do
   "$PY" tools/male/atlas.py "$skin"
+  "$PY" tools/male/layers5.py "$skin"
   "$BL" -b -t 2 --factory-startup --disable-autoexec --python-exit-code 1 -P tools/male/editable.py -- "$skin" > "$O/blend-$skin.log"
 done
 grep -hE "Hand vertex error|Reopened" "$O"/blend-*.log > "$R/proof/reopen.txt"
@@ -42,19 +47,19 @@ The editable Blender files contain the registered twenty-bone skin, six equipmen
 
 The rig is in metres. Positive X is anatomical right, Y forward and Z up. The camera projects six views in NE, E, SE, SW, W, NW order. Every rectangle carries the displacement from a common origin. The last coordinates measure the projected bore or spear tip and, for the spear, the butt. The runtime uses the same pose to place the effect and the visible weapon. A timed attack commits its rules once at contact. Counts of flashes and rounds are independent.
 
-## Revision 4 evidence
+## Revision 5 evidence
 
 The three long-gun item IDs share a carried mesh, grip and crop table through `maleMotion.family`. The short automatic has its own mesh. Equipped movement stores the most recent displayed stride sample. Arrival places the swinging foot, transfers support and returns to ready over four interruptible 60 ms samples. It leaves the combat clock, movement and inventory rules alone. The non-player civilian has a walk sheet and the full generated takes. Original punch, kick, reaction, gun and interaction banks are available on the six player skins.
 
-Keep the clean R3 worktree at `W3`. The former R1 data remains in `B`. The shipped `axial.json` supplies roll adjustments. To solve them again after posing changes, run `"$PY" tools/male/rollfit.py` after extraction before baking. Blender runs `contact_keys.py` to refine interpolated support between the four-frame samples. Only the original sample times enter the WebP pages. The additional Blender keys are editable.
+Keep the clean R4 worktree at `W4`. The former R1 data remains in `B`. The shipped `axial.json` supplies roll adjustments. To solve them again after posing changes, run `"$PY" tools/male/rollfit.py` after extraction before baking. Blender runs `contact_keys.py` to refine interpolated support between the four-frame samples. Only the original sample times enter the WebP pages. The additional Blender keys are editable.
 
 ```bash
 skins="Vault Jacket Leather Metal Combat Peasant T51b"
 "$PY" tools/male/compare2.py
 "$PY" tools/male/overlays.py
-"$PY" tools/male/pistol.py
 "$PY" tools/male/dense.py
 "$PY" tools/male/mattes.py
+"$PY" tools/male/validation5.py
 "$PY" tools/male/proof4.py locked spear
 "$PY" tools/male/variant_check.py
 "$BL" -b -t 2 --factory-startup --disable-autoexec --python-exit-code 1 -P tools/male/variant_check.py
@@ -81,6 +86,9 @@ The penetration check casts three independent near-axis rays. It counts a sample
 Use fresh output filenames under `$R/builds`, named `$edition.html` and `${edition}_Private.html`. The packer accepts a standard path followed by a private path. The private build requires the existing local sound bank.
 
 ```bash
+edition=Gate_Motion_R5_20261220_01
+standard="$R/builds/$edition.html"
+private="$R/builds/${edition}_Private.html"
 node --max-old-space-size=10000 tools/pack_singlefile.cjs "$standard" "$private"
 export NODE_PATH="$HOME/repos/foundry/node_modules"
 export CHROME_BIN="$HOME/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell"
@@ -95,22 +103,25 @@ do
   GATE_PROOF="$dir/act" node tools/qa_servants.cjs "$html" > "$dir/act.log"
   node tools/qa_items.cjs "$html" > "$dir/items.log"
   node tools/qa_motion.cjs "$html" "$dir" > "$dir/motion.log"
+  flags=()
+  if [[ "$html" != "$PWD/index.html" ]]; then flags+=(--pixels); fi
+  node tools/qa_combat5.cjs "$html" "$dir" "${flags[@]}"
 done
 export FFMPEG=$("$PY" -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')
-node tools/qa_playback.cjs "$PWD/index.html" "$R/proof"
-node tools/qa_terminal.cjs "$standard" "$R/proof"
+node tools/qa_combat5.cjs "$standard" "$F" --film --pixels
+node tools/qa_combat5.cjs "$standard" "$F" --resets
 "$PY" tools/male/proof4.py dashboard
 "$PY" tools/male/inspection.py
 node tools/qa_review.cjs "$R/proof"
 "$PY" tools/male/release_check.py "$edition"
 ```
 
-For the gated review scene, open the local file with `?motionLab=1` appended. From the idle outdoor scene, run `GateMotionLab.play('Climb','Vault',0)` in the developer console. Row zero is NE and row one is E. `Forward` and `Back` run their complete recoveries. `Chest`, `Chunk` and `Pool` hold their terminal poses until `GateMotionLab.stop()`. Use `GateMotionLab.sample()` to inspect the live key. The Annex has no traversed ladder, and the current human combatant has no recoverable knockdown or special death event. These sequences remain opt-in. Poison and ordinary defeat use the existing combat logic.
+Open `proof/Review.html` from disk. The gameplay tab shows the ordinary standalone with deterministic encounters. The motion suite separately uses the optional lab for exhaustive plate checks.
 
-## Registration and interpretation
+## Projection and registration
 
-The original 473 review frames use the same order and timing. The separate pistol comparison covers all 180 observed cells. Shot1 maps to High 0–3 and Shot2 to Low 2, 5 and 6. Idle keys 9 and 10 and all unobserved shot samples are inferred. See pistol-map.json for cuts and runtime indices.
+R5 retains the 22.5° standing camera. Each heading uses the same smooth elevation transition to 28° on the ground. Action metadata and the Blender elevation channel store the projection. The body and attached equipment share one origin. Depth tests in `plates.cpp` build local discharge overlays and projected floor shadows. The shadow, stain, body and lighting all use the same scale. The time of the first confirmed impact starts the irreversible portion of the death, with the earlier intact keys taken from the pending attack wind-up. No additional combat rolls are required.
 
-The frozen track uses the original anchor and label conventions. The additional marks in landmarks4.txt have anatomical labels. Obscured estimates carry greater uncertainty. Each take and heading has a single shared registration for the new comparison. The two silhouette reports use paired registration and the prior locked origin respectively. The separate gun masks compare twelve manually traced profiles to rendered depth IDs, including hand occlusion. Floor masks compare projected visible area and centroid after actor occlusion. Only NW was supplied for either terminal strip.
+`study5.py` uses the supplied JSON block in the local brief to reproduce the fixed camera trial. `validation5.py` tests the two stills, west receiver profiles, floor visibility and terminal strips independently of the historical scores. The manual NW picks in `terminal5.txt` omit obscured limbs. Head and belt come from the frozen marks. Estimated hidden heads are excluded from errors. The legacy 564 and 1,002 distances retain their original origins and side labels. For intermediate pose inspection use `pilot5.py floor Chest Chunk check`.
 
-A clean R4 checkout already has the final WebP set. When replaying the bake from the prior revision, the former second body pages for Vault and Jacket become unreferenced. Check the generated manifest before retiring any old pages. The optional REFRESH environment variable accepts space-separated weapon families only after a complete bake.
+Retain the supplied references, the calibration files, the R4 archive and the private audio bank outside Git. Use the inherited R4 pages and pose archive for selective refresh. For a full rebake omit REFRESH. The local QA scripts use separate Chromium processes for each edition.

@@ -3,17 +3,21 @@ import review as rv
 from review import *
 import csv
 B=Path(os.environ['B'])
+oldGround=json.load(open(Path(os.environ['R4'])/'proof/ground.json'))
 old=json.load(open(O/'prev/Vault-table.json'))
 oldmotion=json.load(open(O/'prev/Vault-motion.json'))
 @lru_cache(3)
-def prior(name):return Image.open(Path(os.environ['W3'])/'art/human'/name).convert('RGBA')
+def prior(name):return Image.open(Path(os.environ['W4'])/'art/human'/name).convert('RGBA')
 def previous(k,i,d,w,h):
  name,x,y,c,r,dx,dy,*_=old[mapping[k]][i][d]
  a=prior(name).crop((x,y,x+c,y+r))
  s=min(w/3.4,(h-16)/2.72);v=s/127.5
  out=Image.new('RGBA',(w,h),'#494744')
  ox=w/2-(.26*s*np.sin(angles[d]) if 'Thrust' in k else 0)
- if k.endswith('Bloodpool'):ImageDraw.Draw(out).ellipse([ox-s*.65,h*.81-s*.24,ox+s*.65,h*.81+s*.24],fill='#510c0b')
+ pool=oldGround.get(mapping[k]+':'+str(i))
+ if pool:
+  u,t,w0,h0,ox0,oy0=pool[d]
+  place(out,ox-ox0*v,h*.81-oy0*v,prior('ground.webp').crop((u,t,u+w0,t+h0)),v)
  place(out,ox-dx*v,h*.81-dy*v,a,v)
  return out
 def scene(k,im,i,d):
@@ -21,20 +25,24 @@ def scene(k,im,i,d):
  new=pair(k,im,d,i,w,h)
  tiles=[new.crop((0,0,w,h)),previous(k,i,d,w,h),new.crop((w,0,2*w,h))]
  out=Image.new('RGB',(3*w,820),'#1e211f');draw=ImageDraw.Draw(out)
+ terminal=k in ('Chunk_Death','Chest_Burst')
  point='grip' if k.startswith(('SMG','Rifle','Spear')) else 'handA'
  b=ref[k];u=min(w/3.4,(h-16)/2.72)
- for col,(art,title) in enumerate(zip(tiles,['SUPPLIED','R3    /    d30f341','R4    /    shared motion'])):
+ for col,(art,title) in enumerate(zip(tiles,['SUPPLIED','R4    /    c57bf1a','R5    /    shared motion'])):
   text(draw,(col*w+12,12),title,19)
   out.paste(art,(col*w,46))
   if col:
    p=(oldmotion if col==1 else motion)[mapping[k]][i]['points']
-   pt=project[d]@A(p.get(point,p['handA']))
+   focus=(A(p['belt'])*.48+A(p['head'])*.52) if terminal else A(p.get(point,p['handA']))
+   pt=projection((oldmotion if col==1 else motion)[mapping[k]][i])[d]@focus
    x=w/2+u*(pt[0]-(.26*np.sin(angles[d]) if 'Thrust' in k else 0))
    y=h*.81+pt[1]*u
   else:
    f=marks[k]['frames'][d if b['facingAxis']=='column' else i]
    if d==single.get(k,1) or b['facingAxis']=='column':
     x,y=f.get(point,f.get('handB',f.get('head',[0,0])))
+    if terminal:
+     x,y=A(f['belt'])*.48+A(f.get('head',[f['belt'][0]-10,f['belt'][1]-14]))*.52
     x=w/2+(x-b['width']/b['cols']/2)*u/scale[k]
     y0=b['height']/b['rows']*(.91 if k=='Climb_Up' else .95 if k=='Spear_Equip' else .94)
     if k.startswith('LavStill'):y0=b['height']*.46
@@ -42,7 +50,7 @@ def scene(k,im,i,d):
     y=h*.81+(y-y0)*u/scale[k]
    else:
     p=motion[mapping[k]][i]['points']
-    pt=project[d]@A(p.get(point,p['handA']))
+    pt=projection(motion[mapping[k]][i])[d]@A(p.get(point,p['handA']))
     x=w/2+pt[0]*u;y=h*.81+pt[1]*u
   x=round(np.clip(x,127,w-127));y=round(np.clip(y,58,h-58))
   a=art.crop((x-127,y-58,x+127,y+58)).resize((w,232),Image.Resampling.LANCZOS)
@@ -50,7 +58,7 @@ def scene(k,im,i,d):
   draw.line([col*w,0,col*w,770],fill='#161814',width=3)
  return out
 def film():
- index=[];seeks=[2,5,6,*range(21,27),*range(44,53),96,97,98,99,126,149,150,155,248,288,289,315,318,322,357,368,371,387]
+ index=[];seeks=[2,5,6,*range(21,27),*range(44,53),96,97,98,99,126,149,150,155,248,288,289,315,318,322,357,368,371,387,389,392,414,416,418,421,434,454]
  proc=subprocess.Popen([ff.get_ffmpeg_exe(),'-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s','1524x820','-r','11','-i','-','-vcodec','libx264','-threads','3','-crf','16','-pix_fmt','yuv420p','-movflags','+faststart',str(F/'compare.mp4')],stdin=subprocess.PIPE)
  for k in marks:
   b=ref[k];im=Image.open(R/'source'/b['file']).convert('RGBA')
@@ -81,10 +89,12 @@ def film():
     s=min(w/3.4,(h-16)/2.72);v=s/127.5
     ox=w/2-(.26*s*np.sin(angles[d]) if 'Thrust' in k else 0)
     stain(new,key,i,d,ox,h*.81,v)
+    layer(new,'shadows',key,i,d,ox,h*.81,v)
     place(new,ox-r[5]*v,h*.81-r[6]*v,tile(r),v)
+    layer(new,'lights',key,i,d,ox,h*.81,v)
     for l,a in enumerate(tiles+[new]):
-     text(ImageDraw.Draw(a),(8,8),'n%d   %s    %s   %s   %d'%(j+m,names[d],['R3','R4'][l],key,i),14)
+     text(ImageDraw.Draw(a),(8,8),'n%d   %s    %s   %s   %d'%(j+m,names[d],['R4','R5'][l],key,i),14)
      panel.paste(a,(w*d,40+((m+1)*2+l)*h))
-  text(ImageDraw.Draw(panel),(8,8),'Adjacent frames    /    R3 above R4    /    all six cameras',18)
+  text(ImageDraw.Draw(panel),(8,8),'Adjacent frames    /    R4 above R5    /    all six cameras',18)
   panel.save(F/('n%03d-six.jpg'%j),quality=94)
 if __name__=='__main__':film()

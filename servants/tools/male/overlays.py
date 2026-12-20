@@ -3,7 +3,7 @@ from review import *
 from scipy.ndimage import binary_erosion
 prev=json.load(open(O/'prev/Vault-table.json'))
 @lru_cache(2)
-def oldpage(f):return Image.open(Path(os.environ['W3'])/'art/human'/f).convert('RGBA')
+def oldpage(f):return Image.open(Path(os.environ['W4'])/'art/human'/f).convert('RGBA')
 def center(a):
  # Blue fabric is a stable fiducial for the multi-view trunk trajectory.
  m=np.asarray(a).astype(float);r,g,b,h=m.transpose(2,0,1)
@@ -27,6 +27,7 @@ def panel(a,b):
  return Image.fromarray(u.astype('uint8'))
 def run():
  dest=F/'overlays';dest.mkdir(exist_ok=True)
+ frozen=json.load(open(Path(os.environ['R4'])/'proof/silhouettes.json'))['origins']
  refcsv={};data=[];index=[];S=126
  for key,r in [(k,ref[k]) for k in marks]:
   sheet=Image.open(R/'source'/r['file']).convert('RGBA')
@@ -41,11 +42,11 @@ def run():
     b=art(table[mapping[key]][i][d],False)
     for im,o in (a,b):offsets.append(center(source)*z-(center(im)-o)*p)
     pairs[d,i]=source,a,b
-   reg[d]=np.median(offsets,axis=0)
+   reg[d]=A(frozen[key][names[d]])*z
   refcsv[key]={names[d]:(v/z).round(3).tolist() for d,v in reg.items()}
   cols=3 if len(pairs)>3 else len(pairs)
   grid=Image.new('RGB',(cols*781,45+((len(pairs)+cols-1)//cols)*348),'#15191a')
-  text(ImageDraw.Draw(grid),(8,9),key+'     •     supplied in orange     /     model in cyan     /     overlap in ivory     •     each pair R3 then R4',20)
+  text(ImageDraw.Draw(grid),(8,9),key+'     •     supplied in orange     /     model in cyan     /     overlap in ivory     •     each pair R4 then R5',20)
   for j,((d,i),(source,a,b)) in enumerate(pairs.items()):
    origin=A([336,382])
    # Common board framing. Both versions share the same camera, scale and offset.
@@ -57,7 +58,7 @@ def run():
     m=canvas(im,p,origin-o*p)
     assert m.any() and refmask.any()
     val=float((refmask&m).sum()/(refmask|m).sum())
-    label=['R3','R4'][t];row[label]=round(val,6)
+    label=['R4','R5'][t];row[label]=round(val,6)
     board=panel(refmask,m).resize((388,348),Image.Resampling.LANCZOS)
     text(ImageDraw.Draw(board),(7,6),f'{names[d]}   {i}    {label}     {val:.3f}',14)
     grid.paste(board,(j%cols*781+389*t,45+j//cols*348))
@@ -66,7 +67,7 @@ def run():
   index.append(key)
  assert len(data)==771
  def compare(rows):
-  return {l:dict(mean=round(float(np.mean([v[l] for v in rows])),5),median=round(float(np.median([v[l] for v in rows])),5),worst=min(rows,key=lambda v:v[l])) for l in ['R3','R4']}
+  return {l:dict(mean=round(float(np.mean([v[l] for v in rows])),5),median=round(float(np.median([v[l] for v in rows])),5),worst=min(rows,key=lambda v:v[l])) for l in ['R4','R5']}
  out=dict(all=compare(data),byClip={k:compare([r for r in data if r['clip']==k]) for k in index},origins=refcsv,rows=data)
  (F/'silhouettes.json').write_text(json.dumps(out,indent=1))
  print(out['all'])

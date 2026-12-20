@@ -64,14 +64,27 @@ fs.mkdirSync(out,{recursive:true});
     for(const args of list)castFrame(g,...args,368,382,232.5);
     g.drawImage=crop;
    }
-   check(cellsSeen===24024&&pages.size+2===humanSheets.length,'coverage');
+   const aux=new Set();
+   for(const [skin,bank] of Object.entries(humanLayers)){
+    const target={drawImage(img,x,y,w,h){
+     check(sameImage(img,page)&&x>=0&&y>=0&&x+w<=img.naturalWidth&&y+h<=img.naturalHeight,'layer '+skin);
+    },globalAlpha:1,save(){},restore(){}};
+    let page;
+    for(const [pose,list] of Object.entries(bank.shadows))list.forEach(([id],row)=>{
+     page=id;aux.add(id);check(maleMotion.shade(target,skin,row,pose,232.5),'shadow');
+    });
+    for(const list of Object.values(bank.lights))for(const [id,x,y,w,h] of list){
+     const img=images.get(id);check(img&&x+w<=img.naturalWidth&&y+h<=img.naturalHeight,'light bounds');
+    }
+   }
+   check(cellsSeen===24024&&pages.size+aux.size+2===humanSheets.length,'coverage');
    check((humanSheets.at(-1).endsWith('/flight.webp')||humanSheets.at(-1).startsWith('data:image/webp;base64,'))&&spearFlight.length===6,'rigid projectile');
    const originalDraw=ctx.drawImage.bind(ctx);
    let flightDraws=0,groundDraws=0;
    ctx.drawImage=(image,...params)=>{
-    if(image.naturalWidth===2304&&image.naturalHeight===2232&&sameImage(image,humanSheets.length-2)){
+    if(image.naturalWidth===2304&&image.naturalHeight===2418&&sameImage(image,humanSheets.length-2)){
      const [x,y,w,h]=params;
-     check(params.every(Number.isFinite)&&x>=0&&y>=0&&x+w<=2304&&y+h<=2232,'floor crop');
+     check(params.every(Number.isFinite)&&x>=0&&y>=0&&x+w<=2304&&y+h<=2418,'floor crop');
      groundDraws++;
     }
     if(image.naturalWidth===1800&&image.naturalHeight===270&&sameImage(image,humanSheets.length-1)){
@@ -339,7 +352,7 @@ fs.mkdirSync(out,{recursive:true});
    check(flightDraws>0,'projectile page used in flight');
    const request=window.requestAnimationFrame.bind(window);
    window.requestAnimationFrame=cb=>request(ms=>{if(cb===frame&&window.freeze)window.resume=()=>request(cb);else cb(ms)});
-   return {cellsSeen,takes,reused,stopChecks,legacy,origins,pages:pages.size+2,strideChecks,groundDraws,flightDraws,swaps,bearings,attacks,labRuns:252};
+   return {cellsSeen,takes,reused,stopChecks,legacy,origins,pages:humanSheets.length,strideChecks,groundDraws,flightDraws,swaps,bearings,attacks,labRuns:252};
   });
   console.log('PASS',report.cellsSeen,'draws,',report.swaps,'transitions,',report.attacks.length,'timed attacks');
   await ev(()=>{restart();state.bag.spear=1;equip(state,'spear');renderSlot()});

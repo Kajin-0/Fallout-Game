@@ -1,3 +1,4 @@
+from camera5 import projection
 """Private comparison sheets, motion reel and independent reprojection checks."""
 from arms import *
 from PIL import Image,ImageDraw,ImageFont
@@ -21,7 +22,7 @@ def stats(v):
  a=list(v)
  return dict(n=len(a),median=round(float(np.median(a)),3),p90=round(float(np.percentile(a,90)),3),max=round(float(max(a)),3)) if a else {}
 def coord(k,i,d):
- p={name:project[d]@A(v)*scale[k] for name,v in motion[mapping[k]][i]['points'].items()}
+ p={name:projection(motion[mapping[k]][i])[d]@A(v)*scale[k] for name,v in motion[mapping[k]][i]['points'].items()}
  p['frontBoot']=p['rearBoot']=p['bootA'];p['leadBoot']=p['bootB'];p['rearHand']=p['handB']
  if 'grip' not in p:p['grip']=p['handA']
  return p
@@ -53,6 +54,13 @@ def stain(out,key,i,d,x,y,v):
  if row:
   u,t,w,h,dx,dy=row[d]
   place(out,x-dx*v,y-dy*v,page('ground.webp').crop((u,t,u+w,t+h)),v)
+@lru_cache(None)
+def layers():return json.loads((O/'Vault-layers.json').read_text())
+def layer(out,mode,key,i,d,x,y,v):
+ cells=layers()[mode].get(key+':'+str(i))
+ if cells:
+  r=cells[d];u=v*r[7]
+  place(out,x-r[5]*u,y-r[6]*u,tile(r),u)
 def pair(k,im,d,i,w,h):
  b=ref[k];src=i if b['facingAxis']!='column' else d
  row=d if b['facingAxis']=='row' else 0
@@ -75,8 +83,10 @@ def pair(k,im,d,i,w,h):
  if k in ('Chest_Burst','Chunk_Death'):top=cy-u*(190 if k=='Chest_Burst' else 204)
  draw.line([w,cy,w*2,cy],fill='#696659')
  stain(out,mapping[k],i,d,dx,dy,v)
+ layer(out,'shadows',mapping[k],i,d,dx,dy,v)
  place(out,left,top,a,u)
  place(out,dx-r[5]*v,dy-r[6]*v,art,v)
+ layer(out,'lights',mapping[k],i,d,dx,dy,v)
  text(draw,(9,h-21),names[d]+'    %02d'%i,13)
  return out
 def run():

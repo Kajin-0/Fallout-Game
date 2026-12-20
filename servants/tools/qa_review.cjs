@@ -10,7 +10,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path');
   p.on('pageerror',e=>errors.push(e.message));
   p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
   await p.goto(pathToFileURL(path.join(out,'Review.html')).href);
-  for(const [id,count,rate,seek] of [['compare',473,11,47],['sidearm',180,11,24],['lab',378,200/19,90],['native',516,16,116]]){
+  for(const [id,count,rate,seek] of [['compare',473,11,47],['native',321,16,248]]){
    await p.click('#'+id);
    await p.waitForFunction(()=>movie.readyState>=2);
    const info=await p.evaluate(([count,rate,n])=>{
@@ -19,6 +19,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path');
     return [movie.videoWidth,movie.videoHeight,movie.duration];
    },[count,rate,seek]);
    await p.waitForFunction(n=>!movie.seeking&&current()===n,seek);
+   await p.waitForFunction(()=>movie.readyState>=3);await p.waitForTimeout(400);
    await p.screenshot({path:path.join(out,id+'-review.jpg'),quality:94});
    await p.click('#next');await p.waitForFunction(n=>!movie.seeking&&current()===n+1,seek);
    await p.click('#prior');await p.waitForFunction(n=>!movie.seeking&&current()===n,seek);

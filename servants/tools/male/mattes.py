@@ -18,7 +18,7 @@ traces={
  ('Shot1',2):[102,74,139,74,138,81,132,81,132,85,110,85,102,81],
  ('Shot1',3):[116,48,151,48,151,53,148,54,148,60,122,62,115,58],
  ('Shot2',0):[99,70,136,81,131,91,104,83,96,78]}
-def mask(q,db,track,libhand,key,i):
+def mask(q,db,track,libhand,key,i,d=1):
  m=db[key][i].astype(float);q.p=m[:,:3,3];q.d=m[:,:3,:3]@q.zero[:,:3,:3].transpose(0,2,1)
  q.shapes=dict(zip((5,9),track['hands']))
  for j,side in [(5,1),(9,-1)]:
@@ -29,13 +29,13 @@ def mask(q,db,track,libhand,key,i):
  v=np.ascontiguousarray(np.vstack([q.skin(),h,gear]),'f')
  t=np.ascontiguousarray(np.vstack([q.faces,ht+len(q.v),db[w+'1']+len(q.v)+len(h)]),'i')
  out=np.zeros((512,512),'uint8')
- lib.matte(ptr(v),len(v),ptr(t),len(q.faces)+len(ht),len(t),ptr(cams),1,ptr(out))
+ lib.matte(ptr(v),len(v),ptr(t),len(q.faces)+len(ht),len(t),ptr(cams),d,ptr(out))
  return out
 def run():
- spec=importlib.util.spec_from_file_location('oldhands',Path(os.environ['W3'])/'tools/male/hands.py')
+ spec=importlib.util.spec_from_file_location('oldhands',Path(os.environ['W4'])/'tools/male/hands.py')
  before=importlib.util.module_from_spec(spec);spec.loader.exec_module(before)
  q=Rig('Vault');q.rest()
- versions={'R3':(O/'prev',before),'R4':(O,hands)}
+ versions={'R4':(O/'prev',before),'R5':(O,hands)}
  data={v:(np.load(root/'Vault-keys.npz'),json.load(open(root/'Vault-motion.json')),fn) for v,(root,fn) in versions.items()}
  fixed=json.load(open(F/'silhouettes.json'))['origins']
  diag=json.load(open(F/'dense.json'))['origins']

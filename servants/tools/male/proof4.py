@@ -1,9 +1,9 @@
-"""R4 local review, spear identity, locked silhouettes and grounded masks."""
+"""R5 local review, spear identity, locked silhouettes and grounded masks."""
 from sources4 import *
 from overlays import canvas,art,prev
 from anatomy import skins
 import hashlib,csv
-prior=Path(os.environ['R3'])/'proof'
+prior=Path(os.environ['R4'])/'proof'
 def locked():
  baseline=json.load(open(prior/'silhouettes.json'))
  by={}
@@ -17,9 +17,9 @@ def locked():
   src=canvas(cell(k,i,d),z,origin-offset)
   im,o=art(table[mapping[k]][i][d],False)
   m=canvas(im,126/127.5,origin-o*126/127.5)
-  scores.append(dict(clip=k,direction=names[d],key=i,R3=r['R3'],R4=round(float((src&m).sum()/(src|m).sum()),6)))
+  scores.append(dict(clip=k,direction=names[d],key=i,R4=r['R4'],R5=round(float((src&m).sum()/(src|m).sum()),6)))
  def aggregate(rs):
-  return {k:round(float(np.mean([t[k] for t in rs])),6) for k in ['R3','R4']}
+  return {k:round(float(np.mean([t[k] for t in rs])),6) for k in ['R4','R5']}
  for k in mapping:by[k]=aggregate([r for r in scores if r['clip']==k])
  assert len(scores)==771
  print('Locked IoU',aggregate(scores),by['SMG_Burst'])
@@ -39,37 +39,38 @@ def spear():
   report[s]=dict(keys=sum(len(a[k]) for k in keys),cells=6*sum(len(a[k]) for k in keys))
  for path in [*Path('art/human').glob('*-spear-*.webp'),Path('art/human/flight.webp')]:
   raw=path.read_bytes()
-  assert raw==(Path(os.environ['W3'])/path).read_bytes()
+  assert raw==(Path(os.environ['W4'])/path).read_bytes()
   pages[path.name]=hashlib.sha256(raw).hexdigest()
  print('Spear',len(pages),sum(v['cells'] for v in report.values()))
  (F/'spear.json').write_text(json.dumps(dict(actors=report,pages=pages),indent=1))
+
 def dashboard():
- html=(prior/'Review.html').read_text().replace('R3','R4').replace('R2','R3')
- html=html.replace('</header>','<button id="sidearm">Pistol</button><button id="lab">Lab only</button></header>')
- html=html.replace('<footer>','<footer><a href="game-detail.jpg">2× play</a><a href="Vault-inspection.jpg">Six views</a><a href="pools.jpg">Stains</a><a href="gun-masks.jpg">Gun masks</a><a href="dense.csv">Dense audit</a><a href="pistol-map.json">Inferred keys</a>')
- series=[[],[],[],[]]
- for r in csv.DictReader(open(F/'frames.csv')):series[0].append([r['sheet'],r['heading']+' · '+r['key']])
- for j,k,mode,route,pose in json.load(open(F/'game.json')):
-  series[1].append([('Lab · ' if route=='lab' else '')+k,str(pose[2])])
- for j,k,i,d,t,n in json.load(open(F/'pistol.json')):series[2].append([k,d+' · '+str(i)+'  /  '+t+' '+str(n)])
- for j,k,d,i,t in json.load(open(F/'lab.json')):series[3].append(['Lab · '+k+' '+names[d],t])
+ html=(prior/'Review.html').read_text().replace('R4','R5').replace('R3','R4')
+ html=html[:html.index('<button id="sidearm"')]+html[html.index('</header>'):]
+ html=html[:html.index('<footer>')]+'''<footer>
+ <a href="game-detail.jpg">2× gameplay</a><a href="Vault-inspection.jpg">All directions</a>
+ <a href="pools.jpg">Pool growth</a><a href="terminal-tracks.jpg">NW tracks</a>
+ <a href="smg-contours.png">SMG contours</a><a href="n045.jpg">Lit SMG</a>
+ <a href="n044.jpg">Unlit SMG</a><a href="floor.json">Floor fits</a><a href="dense.csv">Dense audit</a>
+ <a href="quarter.mp4">Quarter-speed file</a><a href="game.mp4">Raw capture</a><a href="../REPORT.md">Report</a>
+ </footer><script>'''
+ series=[[[r['sheet'],r['heading']+' · '+r['key']] for r in csv.DictReader(open(F/'frames.csv'))],
+         [[r['event'],r.get('light') or str(r.get('pose',''))] for r in json.load(open(F/'game.json'))]]
  stops=sorted(int(p.name[1:4]) for p in F.glob('n*-six.jpg'))
- def starts(seq):return [j for j,r in enumerate(seq) if not j or r[0]!=seq[j-1][0]]
- startsByMode=[stops,starts(series[1]),[j for j in range(180) if series[2][j][1].split(' · ')[1].startswith('0 ')],starts(series[3])]
- data=f'const lists={json.dumps(series)},stops={stops},bookmarks={startsByMode};'
- html=html[:html.index('const lists=')]+data+'\n'+html[html.index('const el='):]
- html=html[:html.index(' mode=m;')]+""" mode=m;rate=[11,16,11,200/19][m];v.src=['compare','game','pistol','lab'][m]+'.mp4';
- ['compare','native','sidearm','lab'].forEach((id,i)=>mark(id,i===m));mark('slow',false);
+ selections=[[j for j,v in enumerate(seq) if not j or v[0]!=seq[j-1][0]] for seq in series]
+ selections[0]=sorted(set(stops+selections[0]))
+ data=f'const lists={json.dumps(series)},stops={stops},bookmarks={selections};'
+ script=(prior/'Review.html').read_text()
+ html+=data+script[script.index('const el='):script.index(' mode=m;')]
+ html+=''' mode=m;rate=[11,16][m];v.src=['compare','game-indexed'][m]+'.mp4';
+ ['compare','native'].forEach((id,i)=>mark(id,i===m));mark('slow',false);
  v.defaultPlaybackRate=v.playbackRate=1;
  el('hint').textContent=[
- '11 fps · 2× below · overlay pairs use orange for supplied, cyan for model, ivory for overlap.',
- '16 fps · game renderer · silent · lab sequences are labeled.',
- '11 fps · 180 supplied cells. Runtime recoil, recovery and tail keys without observations are listed under Inferred keys.',
- 'Motion lab only · 95 ms per sample · 1× and 2× · NW observed on the death strips, other death views inferred.'
+ '11 fps · 2× detail below · Orange shows the supplied outline, cyan the projection and ivory their overlap.',
+ '16 fps · Standalone gameplay with the motion lab off. Silent capture. The caption sits below the untouched viewport.'
  ][m];
  el('jumps').replaceChildren(...bookmarks[m].map(n=>{
-"""+html[html.index("  const b=document.createElement('button')"):]
- html=html.replace('v.ontimeupdate=',"el('sidearm').onclick=()=>change(2);el('lab').onclick=()=>change(3);\nv.ontimeupdate=")
+ '''+script[script.index("  const b=document.createElement('button')"):script.index("el('sidearm').onclick")]+script[script.index('v.ontimeupdate='):]
  (F/'Review.html').write_text(html)
 if __name__=='__main__':
  for test in __import__('sys').argv[1:]:{'locked':locked,'spear':spear,'dashboard':dashboard}[test]()
