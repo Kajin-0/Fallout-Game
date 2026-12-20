@@ -1,14 +1,10 @@
 # Last Draw · Pump Station 07 & Servants of the Gate
 
-## Modular Story Foundation · Servants of the Gate (Act I Vertical Slice)
+## Servants of the Gate
 
-[`servants/index.html`](servants/index.html) unpacks the complete **Build 37** Fallout 2 engine (identical classic HUD, **zero HUD additions**, all 3D sprites, 47-cue audio loader) into a clean, modular multi-zone structure ready for expanding the full **2274 Vault City** storyline:
+Open [the game](servants/index.html) offline. Act I contains the processing gate, annex, outer courtyard, Stacks tenements and maintenance tunnels. The updated Vault player uses a separate sprite set from the residents. Shift-click or double-click to run.
 
-- **2 Isometric Vault City Plates (`1672 × 941`)**: *Servant Processing & The Stacks Gate* (`vc_processing_gate.webp`) and *Servant Processing Annex & Maintenance Corridor* (`vc_processing_annex.webp`).
-- **Clean Data-Driven Content (`servants/data/`)**: Separate editable modules for `items.js` (Papers & custom SVG icons), `zones.js` (multi-zone hex polygons & doors), `npcs.js` (placeholder 3D cast), and `dialogs.js` (origin choice, Vault 13 suit visibility reactions, Connar's Locker, Annex Raid Ledger & Gecko Conduit quests, and Pip-Boy status).
-- **Pump Station 07 Preserved Untouched**: [`Last_Draw_37.html`](Last_Draw_37.html) and all 144 repo tests remain 100% intact.
-
-[Servants of the Gate guide](servants/README.md) · [Vault City Gate](servants/proof/01_vault_city_gate.png) · [Papers in Inventory](servants/proof/02_inventory_papers.png) · [Processing Annex](servants/proof/04_processing_annex.png) · [Pip-Boy 2000](servants/proof/05_pipboy_act1.png)
+Use [the release workflow](servants/README.md#shared-builds) to keep the world and character changes together on `main`. The numbered Last Draw HTML files below are older Pump Station builds.
 
 ## Latest standalone Pump Station 07 build · Build 37
 

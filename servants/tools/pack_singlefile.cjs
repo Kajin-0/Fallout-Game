@@ -12,9 +12,17 @@ const artDir = path.join(root, 'art');
 const engineDir = path.join(root, 'engine');
 const dataDir = path.join(root, 'data');
 
-const outPublic = process.argv[2] || '/home/User/LastDraw-Local/Servants_Of_The_Gate_Slice01.html';
+const sharedPublic = '/home/User/LastDraw-Local/Servants_Of_The_Gate_Slice01.html';
 const privateSfxDir = '/home/User/LastDraw-Local/private-sfx/sfx-20261217';
-const outPrivate = process.argv[3] || '/home/User/LastDraw-Local/private-sfx/Servants_Of_The_Gate_Slice01_Private_SFX.html';
+const sharedPrivate = '/home/User/LastDraw-Local/private-sfx/Servants_Of_The_Gate_Slice01_Private_SFX.html';
+
+const outPublic = process.argv[2] || sharedPublic;
+const outPrivate = process.argv[3] || sharedPrivate;
+const release = require('./check_release.cjs');
+if ([outPublic, outPrivate].some(f => [sharedPublic, sharedPrivate].includes(path.resolve(f)))) {
+  release.checkBase(root);
+}
+release.checkAssets(root);
 
 const mimeOf = f => {
   if (f.endsWith('.webp')) return 'image/webp';

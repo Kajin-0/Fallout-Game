@@ -1,10 +1,28 @@
 # Servants of the Gate — Modular Act I Vertical Slice (Vault City, 2274)
 
-A clean, modular, data-driven foundation built directly on the **Build 37** Fallout 2 engine — **preserving 100% of the Build 37 mechanics and classic Fallout 2 HUD (zero HUD additions)** while separating maps, NPCs, items, and dialogues into small, editable files so the full story can be expanded zone by zone.
+Open [index.html](index.html) in a browser. Click to walk, Shift-click or double-click to run. Always Run is available in the options menu.
 
-> **Play offline:** Open [`servants/index.html`](index.html) directly in Chrome/Firefox (`file://` works out of the box with zero build step and zero server required). Drag and drop your Fallout 2 `.zip` SFX packs anywhere onto the window (or use `Esc → Sound effects`) to load all 47 official audio cues.
+## Shared builds
 
----
+Use `main` as the common base for story, map and character work. Fetch `origin` before starting a separate worktree and again before integrating. Preserve any uncommitted changes in other checkouts. Merge the work into one candidate and test that exact revision before publishing it.
+
+The default packer checks ancestry against local main and the last fetched origin/main. It does not contact the remote. The asset checks cover five zone plates, distinct player and resident sheets, and seven running variants. Keep the playable HTML and private audio outside Git.
+
+For an isolated preview, run these commands from the repository root with Node, Playwright and Chromium available. Set CHROME_BIN to the Chromium executable if needed.
+
+```sh
+out=$(mktemp -d)
+node --max-old-space-size=10000 servants/tools/pack_singlefile.cjs "$out/Gate.html" "$out/Gate_Private.html"
+for file in "$out/Gate.html" "$out/Gate_Private.html"; do
+  [ -f "$file" ] || continue
+  dest="$out/$(basename "$file" .html)"
+  mkdir -p "$dest"
+  GATE_PROOF="$dest" node servants/tools/qa_servants.cjs "$file" || exit 1
+  node servants/tools/qa_run10.cjs "$file" "$dest" || exit 1
+done
+```
+
+The private edition is created only when the local sound archives are installed. Verify that the standard edition decodes zero private clips and the private edition decodes 47. On the build host, omit both output arguments to update the shared files after integration.
 
 ## Directory Layout (Easy Expansion)
 
@@ -18,7 +36,7 @@ servants/
 │   └── dialogs.js           # Origin dialogue, suit-visibility reactions, quests, Annex interactions & Pip-Boy status
 ├── engine/                  # Unpacked Build 37 runtime (hud.css, frames.js, music.js, modules.js, core.js)
 ├── art/                     # External .webp 3D character sheets, UI plates & Nano Banana Vault City map plates
-├── proof/                   # Verified Chromium QA screenshots (01..05)
+├── proof/                   # Verified Chromium QA screenshots (01..09)
 └── tools/                   # unpack_build37.cjs, build_index.cjs, qa_servants.cjs
 ```
 
@@ -28,12 +46,14 @@ servants/
   - **Seamless Building Roof Cutaways**: Walking through a building doorway smoothly fades that building's roof (`220 ms`) to reveal the interior on the same map, with isometric depth-sorted foreground/background occlusion and `roofImg` hook for custom Blender/Nano Banana roofs.
   - **Classic Fallout 2 Exit Grids & Unlimited Multi-Zone Router**: Walk onto glowing red-brown edge Exit Grids (or click destinations in `Pip-Boy → AUTOMAPS`) to move seamlessly between zones.
   - **Solid Wall Line-of-Sight Blocking**: Ranged shots blocked by solid walls/booths return `0%` hit chance and log `"Line of sight is blocked."`.
-- **3 Active Vault City Zones**:
+- **5 Active Vault City Zones**:
   - **Servant Processing & The Stacks Gate** (`1672 × 941`, `art/vc_processing_gate.webp`)
   - **Servant Processing Annex & Maintenance Corridor** (`1672 × 941`, `art/vc_processing_annex.webp`)
   - **Vault City Outer Courtyard** (`2600 × 1480` scrolling multi-building zone, `art/vc_outer_courtyard.webp`, with walk-in **Stacks Barracks** & **VC Acquisition Post** roof cutaways)
+  - [Stacks Tenements](proof/08_stacks_tenements.png)
+  - [Vault 8 Maintenance Tunnels](proof/09_maintenance_tunnels.png)
 - **Single-File GoFile Packager (`tools/pack_singlefile.cjs`)**: Packs `servants/` into a standalone public HTML (`0` private audio) outside Git for 1-click GoFile sharing, plus optional local private-SFX baking.
 
 ## Verification
-- Offline Chromium QA ([`tools/qa_servants.cjs`](tools/qa_servants.cjs)): All 12 end-to-end checks passed with **0 console/page/network errors** (including solid wall LOS blocking, `2600 × 1480` scrolling, and seamless roof cutaway fade).
+- Offline Chromium QA ([`tools/qa_servants.cjs`](tools/qa_servants.cjs)): End-to-end checks passed with **0 console/page/network errors** (including solid wall LOS blocking, `2600 × 1480` scrolling, and seamless roof cutaway fade).
 - Visual proofs: [Vault City Gate](proof/01_vault_city_gate.png) · [Papers in Inventory](proof/02_inventory_papers.png) · [Marta Voss Suit Reaction](proof/03_marta_dialogue.png) · [Processing Annex](proof/04_processing_annex.png) · [Pip-Boy 2000 Status](proof/05_pipboy_act1.png) · [Courtyard Roof Closed](proof/06_courtyard_roof_closed.png) · [Courtyard Roof Cutaway](proof/07_courtyard_roof_cutaway.png)
