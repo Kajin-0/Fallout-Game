@@ -19,16 +19,16 @@ def frozen():
  for file,size in [('distances',564),('dense',1002)]:
   a,b=[list(csv.DictReader(open(folder/(file+'.csv')))) for folder in (previous,F)]
   assert len(a)==len(b)==size
-  cols=['sheet','direction','key','mark','R5']
+  cols=['sheet','direction','key','mark','R6']
   assert all(x[c]==y[c] for x,y in zip(a,b) for c in cols)
-  worst=sorted(b,key=lambda r:float(r['R5'])-float(r['R6']))
-  summary[file]=dict(**measured(b),identicalR5=len(a),regressions=worst[:12])
+  worst=sorted(b,key=lambda r:float(r['R6'])-float(r['R7']))
+  summary[file]=dict(**measured(b),identicalR6=len(a),regressions=worst[:12])
   for (k,d),group in split(b,'sheet','direction'):
    row=dict(dataset=file,sheet=k,heading=d,n=len(group))
    for tag,m in measured(group).items():
     for stat in ('median','p90','max'):row[tag+stat]=m[stat]
-   w=max(group,key=lambda r:float(r['R6'])-float(r['R5']))
-   row.update(worstDelta=round(float(w['R6'])-float(w['R5']),3),key=w['key'],mark=w['mark'])
+   w=max(group,key=lambda r:float(r['R7'])-float(r['R6']))
+   row.update(worstDelta=round(float(w['R7'])-float(w['R6']),3),key=w['key'],mark=w['mark'])
    rows.append(row)
  export('by-heading',rows)
  dump('frozen',summary)
@@ -67,7 +67,7 @@ def idle():
      row[tag+'xy']=p[field].round(2).tolist()
     trace.append(row)
    for tag,(_,db,_) in methods.items():
-    im,o=art(db[key][i][d],tag=='R5')
+    im,o=art(db[key][i][d],tag=='R6')
     dst=Image.new('RGBA',src.size)
     place(dst,*(origin+offset-o*ppm/127.5),im,ppm/127.5)
     cells.append(dst)
@@ -75,7 +75,7 @@ def idle():
     r[tag]=measure(a,b)
    rows.append(r)
    x,y=d%2*864,d//2*312
-   for j,(label,img) in enumerate(zip(['Sheet','R5','R6'],cells)):
+   for j,(label,img) in enumerate(zip(['Sheet','R6','R7'],cells)):
     base=Image.new('RGBA',src.size,'#696460');base.alpha_composite(img)
     frame.paste(base.crop((18,5,190,169)).resize((286,272),Image.Resampling.LANCZOS),(x+288*j,y+34))
     text(ImageDraw.Draw(frame),(x+288*j+9,y+6),f'{h}    {i:02}     /     {label}',17)
@@ -163,7 +163,7 @@ def floor():
  for (k,),g in split(errors0,'sheet'):data[k]['markPct']=measured(g)
  dump('floor-detail',data)
 def stains():
- layers={t:json.load(open(f/'ground.json')) for t,f in [('R5',previous),('R6',F)]}
+ layers={t:json.load(open(f/'ground.json')) for t,f in [('R6',previous),('R7',F)]}
  rows=[];seen={};board=Image.new('RGB',(3*440,17*272),'#292722')
  def region(m,color):
   if not m.any():return dict(area=0,centroid=None,bounds=None,islands=0,rgba=None)
@@ -189,10 +189,10 @@ def stains():
      x,y,w,b,dx,dy=layers[tag][mapping[k]+':'+str(i)][d]
      plate=Image.new('RGBA',(pools.W,pools.H));body=Image.new('RGBA',plate.size)
      plate.alpha_composite(img('ground.webp').crop((x,y,x+w,y+b)),tuple(pools.axis-[dx,dy]))
-     im,o=art(db[mapping[k]][i][d],tag=='R5')
+     im,o=art(db[mapping[k]][i][d],tag=='R6')
      body.alpha_composite(im,tuple(pools.axis-o))
      ground=A(plate)[:,:,3]>104
-     if tag=='R6':
+     if tag=='R7':
       if (k,d) in seen:assert not (seen[k,d]&~ground).any(),(k,i,d)
       seen[k,d]=ground
      vis=ground&(A(body)[:,:,3]<=104)
@@ -206,7 +206,7 @@ def stains():
  board.save(F/'stain-edges.png')
  summary=defaultdict(dict)
  for (k,h),g in split(rows,'sheet','heading'):
-  summary[k][h]={t:next((r['key'] for r in g if r.get(t,{}).get('area')),None) for t in ('source','R5','R6')}
+  summary[k][h]={t:next((r['key'] for r in g if r.get(t,{}).get('area')),None) for t in ('source','R6','R7')}
  means={}
  for (k,),g in split([r for r in rows if r['matched']],'sheet'):
   means[k]={mode:{t:round(float(np.mean([r[t][mode]['iou'] for r in g])),5) for t in methods} for mode in ['historic','registered']}
@@ -246,7 +246,7 @@ def surfaces():
    arr=np.load(folder/(s+'-keys.npz'))
    mats=arr['body/Chest'][:,[7,11],:3,:3].astype(float)
    out[tag+'wrist9to10Deg']=dif(mats[9],mats[10]).round(2).tolist()
-   if tag=='R6':
+   if tag=='R7':
     idle=arr['huntingRifle/Idle']
     assert np.array_equal(idle[0],idle[14]) and np.array_equal(idle[0],arr['huntingRifle/Equip'][-1])
  export('support-mm',contact);dump('clearance',clearance)

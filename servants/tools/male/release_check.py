@@ -18,11 +18,11 @@ def bundle(path,files):
  return dict(name=path.name,bytes=len(data),sha256=expected,pages=len(files))
 def compare():
  data=list(csv.DictReader(open(F/'frames.csv')))
- assert len(data)==473 and data==list(csv.DictReader(open(Path(os.environ['R5'])/'proof/frames.csv')))
+ assert len(data)==473 and data==list(csv.DictReader(open(Path(os.environ['R6'])/'proof/frames.csv')))
  info={}
  for target in [5,49,126,149,150,248,315,368]:
   row=data[target];take=row['clip'];key=int(row['key']);info[target]=dict(row)
-  for label,path in [('R1',Path(os.environ['B'])/'work'),('R5',O/'prev'),('R6',O)]:
+  for label,path in [('R1',Path(os.environ['B'])/'work'),('R6',O/'prev'),('R7',O)]:
    m=np.load(path/'Vault-keys.npz')[take][key].astype(float)
    p=m[:,:3,3];zero=np.load(O/'Vault.npz')['zero']
    d=m[:,:3,:3]@zero[:,:3,:3].transpose(0,2,1)
@@ -42,6 +42,7 @@ def main():
   p=F/ed;log=(p/'motion.log').read_text()
   assert 'PASS offline' in log and 'PASS save' in (p/'items.log').read_text()
   assert 'ALL SERVANTS OF THE GATE ACT I QA CHECKS PASSED' in (p/'act.log').read_text()
+  assert len(json.load(open(p/'resets.json')))==8
   report=json.load(open(p/'progression.json'))
   assert not report['errors'] and report['audioStats']==([47,47] if ed=='private' else [0,0])
   for key,n in dict(cellsSeen=24024,takes=672,pages=73,groundDraws=504,origins=792,legacy=600,reused=7308,stopChecks=256,strideChecks=1008,swaps=81,bearings=48,labRuns=252).items():assert report[key]==n
@@ -112,7 +113,7 @@ def main():
   assert len(json.load(open(F/'transitions.json'))['rows'][skin])==48
   assert ('Reopened '+skin+' 96 actions 572 samples') in (F/'reopen.txt').read_text()
   assert (R/'actors'/(skin+'.blend')).is_file()
-  a=anatomy[skin]['R6All']['summary']
+  a=anatomy[skin]['R7All']['summary']
   for key in ('kneeSide','ankle','wristExcess','kneeFlex','elbowFlex','localStep'):assert a[key]['above']==0,(skin,key,a[key])
  assert len(json.load(open(F/'silhouettes.json'))['rows'])==771
  assert len(list(csv.DictReader(open(F/'distances.csv'))))==564
@@ -122,8 +123,8 @@ def main():
  assert len(list(F.glob('n*-six.jpg')))==44
  assert min(r['minPixels'] for s in json.load(open(F/'contact-summary.json')).values() for r in s['exposure'].values())>0
  assert len(json.load(open(F/'game.json')))==321
- assert json.load(open(F/'comparison.json'))['shipped']['R6']['all']['n']==564
- assert len(json.load(open(F/'player.json')))==4
+ assert json.load(open(F/'comparison.json'))['shipped']['R7']['all']['n']==564
+ assert len(json.load(open(F/'player.json')))==5
  assert (F/'game-detail.jpg').is_file()
  assert all((F/(skin+'-inspection.jpg')).is_file() for skin in skins)
  assert len(json.load(open(F/'terminal.json'))['rows'])==41
@@ -152,12 +153,26 @@ def main():
  for name in ['floor-detail.jpg','landings-close.jpg','stain-edges.png','support-mm.csv','leg-angles.csv','by-heading.csv','idle-marks.csv']:
   assert (F/name).stat().st_size>0
  assert len(list(csv.DictReader(open(F/'support-mm.csv'))))==7*47
- for key,n in [('distances',564),('dense',1002)]:assert json.load(open(F/'frozen.json'))[key]['identicalR5']==n
+ for key,n in [('distances',564),('dense',1002)]:assert json.load(open(F/'frozen.json'))[key]['identicalR6']==n
+ assert len(list(csv.DictReader(open(F/'idle-interkeys.csv'))))==399
+ assert len(list(csv.DictReader(open(F/'terminal-surface.csv'))))==82
+ assert len(list(csv.DictReader(open(F/'boot-surface.csv'))))==24
+ for s in json.load(open(F/'hands.json'))['clearance'].values():
+  assert max(s['vertex'],s['face'])<.5,s
+ assert (F/'played-idle.jpg').is_file()
+ assert len(json.load(open(F/'validated-legs.json'))['all']['worst']['R7'])==4
+ assert all(abs(row['lowestMm'])<.1 for series in json.load(open(F/'interkeys.json')).values()
+            for row in series if row['clip']=='body/Forward' and row['key']>=4.75)
+ samples=json.load(open(F/'loaded-boots.json'))
+ assert {r['skin'] for r in samples}==set(skins)
+ for r in json.load(open(F/'deposits.json'))['rows']:
+  if r['matched'] and r['sheet']=='Chunk_Death':
+   assert abs(r['source']['area']-r['R7']['area'])<=1
  import tarfile
  with tarfile.open(F/'poses.tar.gz') as archive:
   assert len(archive.getnames())==35
   for f in archive.getmembers():assert archive.extractfile(f).read()==(O/f.name).read_bytes() and not f.uname and not f.gname
- for film,n in [('idle-six',24),('standard/rifle-game',190),('game-indexed',321),('game',321),('compare',473),('quarter',473),('motion',473)]:
+ for film,n in [('idle-six',24),('standard/rifle-game',190),('game-indexed',321),('game',321),('compare',473),('quarter',473),('motion',473),('detail',473)]:
   length,seconds=ff.count_frames_and_secs(str(F/(film+'.mp4')))
   assert length==n
   out['movies'][film]=[length,seconds]

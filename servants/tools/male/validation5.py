@@ -5,8 +5,8 @@ from mattes import mask
 from anatomy import skins
 from scipy import ndimage as nd
 import csv
-previous=Path(os.environ['R5'])/'proof'
-methods={'R5':(O/'prev',prev,oldpage),'R6':(O,table,page)}
+previous=Path(os.environ['R6'])/'proof'
+methods={'R6':(O/'prev',prev,oldpage),'R7':(O,table,page)}
 def measure(a,b):
  if not a.any() or not b.any():return dict(iou=0,contour=None,p90=None)
  return dict(zip(['iou','contour','p90'],np.round(errors(a,b),5)))
@@ -19,7 +19,7 @@ def foot():
   for d in range(6):
    r=dict(sheet=k,view=names[d],held=d in [2,5])
    for tag,(_,db,_) in methods.items():
-    im,o=art(db[mapping[k]][0][d],tag=='R5')
+    im,o=art(db[mapping[k]][0][d],tag=='R6')
     r[tag]=measure(*masks(k,d,im,*o))
    rows.append(r)
   groups[k]=merge(rows[-6:]);groups[k+' held']=merge(rows[-4::3])
@@ -27,7 +27,7 @@ def foot():
  print('Floor',groups)
 def spots():
  rows=[]
- floor={k:json.load(open(p/'ground.json')) for k,p in [('R5',previous),('R6',F)]}
+ floor={k:json.load(open(p/'ground.json')) for k,p in [('R6',previous),('R7',F)]}
  for k,keys in pools.layout.items():
   for i in keys:
    for d in [single[k]] if k in single else range(6):
@@ -39,7 +39,7 @@ def spots():
      x,y,w,h,dx,dy=ground
      a=Image.new('RGBA',(pools.W,pools.H));b=Image.new('RGBA',a.size)
      a.alpha_composite(img('ground.webp').crop((x,y,x+w,y+h)),tuple(pools.axis-[dx,dy]))
-     im,o=art(db[mapping[k]][i][d],tag=='R5')
+     im,o=art(db[mapping[k]][i][d],tag=='R6')
      b.alpha_composite(im,tuple(pools.axis-o))
      v=(A(a)[:,:,3]>104)&(A(b)[:,:,3]<=104)
      r[tag]=measure(target,v)
@@ -84,7 +84,7 @@ def guns():
     muzzle=screen(row['points']['muzzle']);grip=screen(row['points']['grip'])
     mag=screen(A(row['prop'][:3])+prop@A([0,.284,.137-(.314)]))
     axis=project[d]@prop[:,1];side=1 if d==1 else -1
-    im,o=art(methods[tag][1][key][i][d],tag=='R5')
+    im,o=art(methods[tag][1][key][i][d],tag=='R6')
     a0=Image.new('RGBA',a.size);place(a0,*(origin-o*ppm/127.5),im,ppm/127.5)
     luma=(A(a0)[:,:,:3]@A([.299,.587,.114]))[m]
     r[tag].update(muzzle=muzzle.round(2).tolist(),reachPx=round(float(np.linalg.norm(muzzle-grip)),2),magazineTip=mag.round(2).tolist(),
@@ -136,7 +136,7 @@ def terminal():
    screen={field:(pivot+proj@pt*ppm).round(2).tolist() for field,pt in pts.items()}
    source=Image.new('L',(280,330));source.paste(Image.fromarray(main),(90,28))
    model=Image.new('RGBA',source.size)
-   tile0,off=art(methods[tag][1][key][i][5],tag=='R5')
+   tile0,off=art(methods[tag][1][key][i][5],tag=='R6')
    place(model,*(A([90,28])+pivot-off*ppm/127.5),tile0,ppm/127.5)
    unit=mainpart(A(model)[:,:,3]>152)
    measured=measure(A(source)>0,unit)

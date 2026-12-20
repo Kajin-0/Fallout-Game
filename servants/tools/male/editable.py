@@ -85,6 +85,10 @@ for id,control in zip(ids,controls):
 # the same wrist pivot and the same quaternion as the CPU bake.
 import hands
 handObjects=[]
+# Independent weights on the working hand let adjacent shapes blend
+# directly without interpolating through unrelated curl indices.
+idle='huntingRifle/Idle'
+mixes=sorted({f['hands'][0] for f in table[idle]}-{'rest'})
 for j,side in [(7,1),(11,-1)]:
  n=names[j];actor.pose.bones[n]['curl']=0.0
  def shape(kind):
@@ -108,6 +112,11 @@ for j,side in [(7,1),(11,-1)]:
   var=d.variables.new();var.type='SINGLE_PROP';var.name='curl'
   var.targets[0].id=actor;var.targets[0].data_path='pose.bones["'+n+'"]["curl"]'
   d.expression='max(0,1-abs(curl-%d))'%h
+  if j==7 and kind in mixes:
+   actor.pose.bones[n]['flex_'+kind]=0.
+   var=d.variables.new();var.type='SINGLE_PROP';var.name='poseWeight'
+   var.targets[0].id=actor;var.targets[0].data_path='pose.bones["'+n+'"]["flex_'+kind+'"]'
+   d.expression+='+poseWeight'
 
 
 actor.animation_data_create()
@@ -145,10 +154,18 @@ for take,track in table.items():
    seq.append((pos,rot,scale))
   channels(act,n,seq)
  for m,j in enumerate([7,11]):
+  if j==7:
+   for kind in mixes:
+    fc=act.fcurves.new(data_path='pose.bones["'+names[j]+'"]["flex_'+kind+'"]',action_group=names[j])
+    fc.keyframe_points.add(len(track) if take==idle else 1)
+    for i,kf in enumerate(fc.keyframe_points):
+     kf.co=(1+i*4,float(take==idle and track[i]['hands'][m]==kind))
+     kf.interpolation='LINEAR'
+    fc.update()
   fc=act.fcurves.new(data_path='pose.bones["'+names[j]+'"]["curl"]',action_group=names[j])
   fc.keyframe_points.add(len(track))
   for i,kf in enumerate(fc.keyframe_points):
-   kf.co=(1+i*4,hands.kinds.index(track[i]['hands'][m]))
+   kf.co=(1+i*4,0 if j==7 and take==idle else hands.kinds.index(track[i]['hands'][m]))
    kf.interpolation='CONSTANT'
   fc.update()
  # Bake the shared elevation channel on the action for orthographic review.

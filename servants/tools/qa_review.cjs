@@ -10,7 +10,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path');
   p.on('pageerror',e=>errors.push(e.message));
   p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
   await p.goto(pathToFileURL(path.join(out,'Review.html')).href);
-  for(const [id,count,rate,seek] of [['compare',473,11,47],['native',321,16,248],['rifle',190,16,59],['angles',24,4,9]]){
+  for(const [id,count,rate,seek] of [['compare',473,11,47],['native',321,16,248],['rifle',190,16,59],['angles',24,4,9],['detail',473,11,416]]){
    await p.click('#'+id);
    await p.waitForFunction(()=>movie.readyState>=2);
    const info=await p.evaluate(([count,rate,n])=>{
@@ -31,6 +31,11 @@ const {pathToFileURL}=require('node:url'),path=require('node:path');
    await p.click('#slow');await p.waitForFunction(n=>movie.playbackRate===1&&current()>=n+8,seek);
    await p.evaluate(()=>movie.pause());
    report.push({id,info,seek});
+  }
+  const frame=await p.evaluate(()=>current());
+  for(const mode of ['compare','detail']){
+   await p.click('#'+mode);
+   await p.waitForFunction(n=>movie.readyState>=2&&!movie.seeking&&current()===n,frame);
   }
   assert.deepEqual(errors,[]);
   fs.writeFileSync(path.join(out,'player.json'),JSON.stringify(report,null,2));

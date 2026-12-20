@@ -102,6 +102,35 @@ def deposit(k,src):
     # Complete the channel in the shadow of the rolling torso.
     layer|=nd.binary_closing(layer,iterations=28)&cover&permanent
    if i>16:layer|=nd.binary_dilation(layer,iterations=3)&cover&permanent
+   # Spend each growth step at the visible edge of the registered
+   # deposit. Prior pixels are fixed even when the leg uncovers them.
+   ref=registered(k,map_to_floor(m,k,src,src,p))
+   visible=prior&~cover
+   count=max(0,int(ref.sum())-int(visible.sum()))
+   inside=nd.distance_transform_edt(ref)
+   near=nd.distance_transform_edt(~(ref&~cover))
+   limit=nd.binary_dilation(footprint|permanent,iterations=3)
+   valid=(~prior)&(~cover)&(near<=13)&limit
+   cost=nd.distance_transform_edt(~ref)+.32*near-inside
+   cost+=(~(permanent|footprint))*(2.25 if i<21 else 0)
+   # Extend below the shins, storing the unseen core before the release.
+   layer &= cover&permanent
+   slots=np.flatnonzero(valid)
+   rank=slots[np.argsort(cost.ravel()[slots],kind='stable')]
+   # Account for antialiasing on the landed contour. Count the same
+   # visible alpha as the decoded-plate measurement, including prior ink.
+   low,high=0,min(len(rank),count+32)
+   best=(float('inf'),0)
+   alpha=np.median(A(cell(k,i,src))[m],axis=0)[3]
+   while low<=high:
+    n=(low+high)//2
+    test=layer|prior
+    test.ravel()[rank[:n]]=True
+    delta=int(((nd.gaussian_filter(test.astype(float),.61)*alpha>=105)&~cover).sum())-int(ref.sum())
+    best=min(best,(abs(delta),n))
+    if delta<0:low=n+1
+    else:high=n-1
+   layer.ravel()[rank[:best[1]]]=True
   prior|=layer
   yield prior.copy(),np.median(A(cell(k,i,src))[m],axis=0)
 def turn(mask,src,d):

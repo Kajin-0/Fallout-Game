@@ -3,12 +3,12 @@ import review as rv
 from review import *
 import csv
 B=Path(os.environ['B'])
-oldGround=json.load(open(Path(os.environ['R5'])/'proof/ground.json'))
+oldGround=json.load(open(Path(os.environ['R6'])/'proof/ground.json'))
 oldlayers=json.load(open(O/'prev/Vault-layers.json'))
 old=json.load(open(O/'prev/Vault-table.json'))
 oldmotion=json.load(open(O/'prev/Vault-motion.json'))
 @lru_cache(3)
-def prior(name):return Image.open(Path(os.environ['W5'])/'art/human'/name).convert('RGBA')
+def prior(name):return Image.open(Path(os.environ['W6'])/'art/human'/name).convert('RGBA')
 def previous(k,i,d,w,h):
  name,x,y,c,r,dx,dy,*_=old[mapping[k]][i][d]
  a=prior(name).crop((x,y,x+c,y+r))
@@ -34,7 +34,7 @@ def scene(k,im,i,d):
  terminal=k in ('Chunk_Death','Chest_Burst')
  point='grip' if k.startswith(('SMG','Rifle','Spear')) else 'handA'
  b=ref[k];u=min(w/3.4,(h-16)/2.72)
- for col,(art,title) in enumerate(zip(tiles,['SUPPLIED','R5    /    6e6ec6c','R6    /    shared motion'])):
+ for col,(art,title) in enumerate(zip(tiles,['SUPPLIED','R6    /    3edba60','R7    /    shared motion'])):
   text(draw,(col*w+12,12),title,19)
   out.paste(art,(col*w,46))
   if col:
@@ -99,8 +99,8 @@ def film():
     place(new,ox-r[5]*v,h*.81-r[6]*v,tile(r),v)
     layer(new,'lights',key,i,d,ox,h*.81,v)
     for l,a in enumerate(tiles+[new]):
-     text(ImageDraw.Draw(a),(8,8),'n%d   %s    %s   %s   %d'%(j+m,names[d],['R5','R6'][l],key,i),14)
+     text(ImageDraw.Draw(a),(8,8),'n%d   %s    %s   %s   %d'%(j+m,names[d],['R6','R7'][l],key,i),14)
      panel.paste(a,(w*d,40+((m+1)*2+l)*h))
-  text(ImageDraw.Draw(panel),(8,8),'Adjacent frames    /    R5 above R6    /    all six cameras',18)
+  text(ImageDraw.Draw(panel),(8,8),'Adjacent frames    /    R6 above R7    /    all six cameras',18)
   panel.save(F/('n%03d-six.jpg'%j),quality=94)
 if __name__=='__main__':film()

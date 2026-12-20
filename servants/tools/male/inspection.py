@@ -60,7 +60,7 @@ def stills():
    if n not in indices:continue
    base=boards[label];a=manifest[n];z=indices.index(n)*(564-y)
    base.paste(Image.frombytes('RGB',size,data).crop((0,y,w,530)),(0,z+32))
-   for j,tag in enumerate(['Supplied','R5','R6']):
+   for j,tag in enumerate(['Supplied','R6','R7']):
     text(ImageDraw.Draw(base),(w*j//3+12,z+4),f"n{n}    {tag}    /    {a['heading']}    {a['clip'][5:]} {a['key']}",16)
  for label,b in boards.items():b.save(F/(label+'.jpg'),quality=96)
 if __name__=='__main__':boards();native();stills()

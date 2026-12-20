@@ -14,13 +14,14 @@ export PYTHONPATH="$(cat "$A/lastdraw-16/.deps16")"
 export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
 export B="$HOME/LastDraw-Local/animation-refs-20261219"
 export R5="$HOME/LastDraw-Local/gate-motion-r5.880MHgb2"
-export W5="$HOME/worktrees/Fallout-Game/gate-motion-r5/servants"
+export R6="$HOME/LastDraw-Local/gate-motion-r6.Di0Cv1aK"
+export W6="$HOME/worktrees/Fallout-Game/gate-motion-r6/servants"
 export O="$R/work"
 export PYTHONPATH="$PYTHONPATH:$PWD/tools/male"
 export F="$R/proof"
 mkdir -p "$O" "$F"
 mkdir -p "$O/prev" "$R/builds"
-tar -xzf "$R5/proof/poses.tar.gz" -C "$O/prev"
+tar -xzf "$R6/proof/poses.tar.gz" -C "$O/prev"
 cp "$O"/prev/* "$O"/
 bash tools/male/extract.sh
 g++ -std=c++17 -O3 -fPIC -shared tools/male/plates.cpp -o "$O/plates.so"
@@ -43,15 +44,15 @@ node tools/build_index.cjs
 "$PY" tools/male/gallery.py
 ```
 
-The editable Blender files contain the registered twenty-bone skin, six equipment controls, two corrective hand meshes and 96 actions. Each wrist uses a keyed `curl` value to select one of 19 surface shapes. Sample keys start at frame 1 with a stride of four. The runtime sets cadence and world displacement. Each file includes initially hidden skinned alternatives. Hide the intact costume and show Variant · Entry for Chest keys 3–6, Variant · Chest from key 7, or Variant · Chunk from key 1. Also hide the right hand for Chunk. Debris and lighting are applied in the baker. The floor layer is independent of the actor and cached shadow. Reload verification checks every bone matrix and the deformed vertices of both hands at the sampled keys. The original gameplay actions still use their own registered sheets.
+The editable Blender files contain the registered twenty-bone skin, six equipment controls, two corrective hand meshes and 96 actions. Each wrist uses a keyed `curl` value to select one of 25 surface shapes. Rifle idle instead blends the right-hand shapes with individual `flex_` channels. The left wrist anchors the rifle during this action. Sample keys start at frame 1 with a stride of four. The runtime sets cadence and world displacement. Each file includes initially hidden skinned alternatives. Hide the intact costume and show Variant · Entry for Chest keys 3–6, Variant · Chest from key 7, or Variant · Chunk from key 1. Also hide the right hand for Chunk. Debris and lighting are applied in the baker. The floor layer is independent of the actor and cached shadow. Reload verification checks every bone matrix and the deformed vertices of both hands at the sampled keys. The original gameplay actions still use their own registered sheets.
 
 The rig is in metres. Positive X is anatomical right, Y forward and Z up. The camera projects six views in NE, E, SE, SW, W, NW order. Every rectangle carries the displacement from a common origin. The last coordinates measure the projected bore or spear tip and, for the spear, the butt. The runtime uses the same pose to place the effect and the visible weapon. A timed attack commits its rules once at contact. Counts of flashes and rounds are independent.
 
-## Revision 6 evidence
+## Revision 7 evidence
 
 The three long-gun item IDs share a carried mesh, grip and crop table through `maleMotion.family`. The short automatic has its own mesh. Equipped movement stores the most recent displayed stride sample. Arrival places the swinging foot, transfers support and returns to ready over four interruptible 60 ms samples. It leaves the combat clock, movement and inventory rules alone. The non-player civilian has a walk sheet and the full generated takes. Original punch, kick, reaction, gun and interaction banks are available on the six player skins.
 
-Keep the clean R5 worktree at `W5`. The former R1 data remains in `B`. The shipped `axial.json` supplies roll adjustments. To solve them again after posing changes, run `"$PY" tools/male/rollfit.py` after extraction before baking. Blender runs `contact_keys.py` to refine interpolated support between the four-frame samples. Only the original sample times enter the WebP pages. The additional Blender keys are editable.
+Keep the clean R6 worktree at `W6`. The former R1 data remains in `B`. The shipped `axial.json` supplies roll adjustments. To solve them again after posing changes, run `"$PY" tools/male/rollfit.py` after extraction before baking. Blender runs `contact_keys.py` to refine interpolated support between the four-frame samples. Only the original sample times enter the WebP pages. The additional Blender keys are editable.
 
 ```bash
 skins="Vault Jacket Leather Metal Combat Peasant T51b"
@@ -74,6 +75,8 @@ skins="Vault Jacket Leather Metal Combat Peasant T51b"
 "$BL" -b -t 4 --factory-startup --disable-autoexec --python-exit-code 1 -P tools/male/interkeys.py
 "$PY" tools/male/tally.py
 "$PY" tools/male/evidence6.py
+"$PY" tools/male/metrics7.py
+"$PY" tools/male/detail7.py
 (cd "$O" && tar --owner=0 --group=0 --numeric-owner -czf "$F/poses.tar.gz" *-keys.npz *-motion.json *-table.json *-metrics.json *-layers.json)
 ```
 
@@ -88,7 +91,7 @@ The penetration check casts three independent near-axis rays. It counts a sample
 Use fresh output filenames under `$R/builds`, named `$edition.html` and `${edition}_Private.html`. The packer accepts a standard path followed by a private path. The private build requires the existing local sound bank.
 
 ```bash
-edition=Gate_Motion_R6_20261220_01
+edition=Gate_Motion_R7_20261220_01
 standard="$R/builds/$edition.html"
 private="$R/builds/${edition}_Private.html"
 node --max-old-space-size=10000 tools/pack_singlefile.cjs "$standard" "$private"
@@ -109,13 +112,15 @@ do
   if [[ "$html" != "$PWD/index.html" ]]; then flags+=(--pixels); fi
   if [[ "$html" != "$standard" ]]; then node tools/qa_rifle6.cjs "$html" "$dir"; fi
   node tools/qa_combat5.cjs "$html" "$dir" "${flags[@]}"
+  node tools/qa_combat5.cjs "$html" "$dir" --resets
 done
 export FFMPEG=$("$PY" -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')
 node tools/qa_rifle6.cjs "$standard" "$F/standard" --film
 node tools/qa_combat5.cjs "$standard" "$F" --film --pixels
-node tools/qa_combat5.cjs "$standard" "$F" --resets
+cp "$F/standard/resets.json" "$F/resets.json"
 "$PY" tools/male/proof4.py dashboard
 "$PY" tools/male/inspection.py
+"$PY" tools/male/played7.py
 node tools/qa_review.cjs "$R/proof"
 "$PY" tools/male/release_check.py "$edition"
 ```
@@ -126,11 +131,11 @@ To replay the two normal-game tests without rebaking, point R at the delivered d
 
 ## Projection and registration
 
-R6 retains the 22.5° standing camera. Each heading uses the same smooth elevation transition to 28° on the ground. Action metadata and the Blender elevation channel store the projection. The body and attached equipment share one origin. Depth tests in `plates.cpp` build local discharge overlays and projected floor shadows. The shadow, stain, body and lighting all use the same scale. The time of the first confirmed impact starts the irreversible portion of the death, with the earlier intact keys taken from the pending attack wind-up. No additional combat rolls are required.
+R7 retains the 22.5° standing camera. Each heading uses the same smooth elevation transition to 28° on the ground. Action metadata and the Blender elevation channel store the projection. The body and attached equipment share one origin. Depth tests in `plates.cpp` build local discharge overlays and projected floor shadows. The shadow, stain, body and lighting all use the same scale. The time of the first confirmed impact starts the irreversible portion of the death, with the earlier intact keys taken from the pending attack wind-up. No additional combat rolls are required.
 
 `study5.py` uses the supplied JSON block in the R5 brief to reproduce the fixed camera trial. `validation5.py` tests the two stills, west receiver profiles, floor visibility and terminal strips independently of the historical scores. The manual NW picks in `terminal5.txt` omit obscured limbs. Head and belt come from the frozen marks. Estimated hidden heads are excluded from errors. The legacy 564 and 1,002 distances retain their original origins and side labels. For intermediate pose inspection use `pilot5.py floor Chest Chunk check`.
 
-Retain the supplied references, the calibration files, the R5 archive and the private audio bank outside Git. Use the inherited R5 pages and pose archive for selective refresh. For a full rebake omit REFRESH. The local QA scripts use separate Chromium processes for each edition.
+Retain the supplied references, the calibration files, the R6 archive and the private audio bank outside Git. Use the inherited R6 pages and pose archive for selective refresh. For a full rebake omit REFRESH. The local QA scripts use separate Chromium processes for each edition.
 
 ## Reading the measurements
 
@@ -139,3 +144,13 @@ The first and last idle samples retain the ready and equip pose. In between, the
 All distance tables use percent of 1.72 m standing height unless stated otherwise. Floor spans use projected centimetres. `leg-angles.csv` uses directed screen angles with positive Y down, skips projections shorter than 4 cm and reports absolute errors wrapped to 180°. Foreshortening and ambiguous heel and toe labels can cause large errors. `support-mm.csv` uses minimum evaluated vertex height grouped by dominant influence, a 16 cm neighbourhood at knees and the complete corrective hand at each palm. Distances to the weapon in `clearance.json` are sampled penetration estimates.
 
 The terminal strip has two historical registrations. The old pool grid used a floor origin independent of the actor. On the 127.5 px/m comparison grid the fixed translation from that origin to the frozen actor origin is (+4, −38) for Chest and (−6, −32) for Chunk. `deposits.json` evaluates both revisions on both grids and records visible regions with alpha above 104 after removing opaque actor pixels. Component counts exclude islands below five pixels. Centroids and bounds use the actor pivot. `stain-edges.png` shows supplied pixels in orange, model in cyan and overlap in ivory. All six ordinary prone views are observed. The terminal camera is NW only. The other five views use the same 3D action and deposited floor mask. The lethal back stain is inferred.
+
+## R7 validation
+
+`landing7.json` uses metres relative to the moving pelvis for the ankle and knee pole, then XYZ degrees for the shoe. Rows start at Chest 10 and Chunk 12. Both sides use the same joint limits. The strip registration and the pose are independent of heading. Solve the whole limb before adjusting a shoe. The final supine and prone samples are also the common landing and rise boundaries.
+
+`boots7.py` records separate pad, toe box, shaft and estimated sole exposure in the original stills. `boot-picks.png` shows right in gold and left in cyan. White rings indicate shaft and, for models, the ankle and lowest contact. The stills use the same fixed registration as the mask fit. `boot-surface.csv` gives image pixels, heel depth toward the camera in cm, projected sole normal, signed facing cosine, outsole-to-boot hull area ratio and the mean support-line error over 16 directions. The fraction is an estimate that ignores occluding objects. `leg-space.csv` uses projected calf midpoints less a common 21 px width. Neither exposed area nor an occluded toe determines the facing angle.
+
+`leg-signed.csv` and `validated-legs.json` use the evaluated pad and toe clusters for both models. All original measurements remain in `leg-angles.csv`. Exclude short projected shins below 26 still pixels or 16 projected cm in the terminal strips. Exclude directed toes in the prone SE and SW stills, on the initial NW standing beats and on terminal vectors below 13 projected cm. The toe is hidden behind the cuff in early NW. The weighted score reduces short projections further. `loaded-boots.json` tracks horizontal travel of the same three or more boot vertices within 8 mm of the ground on successive Blender samples. It includes intentional slides during a fall and foot repositioning before a rise. The NW trajectories include the shadow centre and projected centre and bounds of the weighted rim vertices. These include occluded geometry. The original edge picks remain separate.
+
+`skin-palm.csv` uses the mean vertices of the distal palm rings. The historic wrist-ray proxy remains separate. `finger-local.csv` records six regions in the rigid rifle frame, with closest distances to a sampled surface, independent of the moving hand label. `idle-interkeys.csv` measures evaluated Blender vertices and face centroids against the gun for all 57 samples on every rig. `detail.mp4` uses the same frame numbers as the comparison, with matched source-centred crops for idle, both terminal strips and both holds. Switch between the comparison and contact detail to retain the current frame.

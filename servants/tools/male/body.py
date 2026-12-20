@@ -110,7 +110,7 @@ def floor(q,front,progress=0):
   q.d[3]=q.d[3]@rot(z=[-36,-31,-12][i])
  if i==0:
   if front:q.d[3]=rot(-117,1,5)@rot(z=-34)
-  else:q.d[3]=rot(117.9816,0.0,1.0)@rot(z=9.12)
+  else:q.d[3]=rot(121.9,0.0,1.0)@rot(z=9.12)
  if load:
   # Roll the load-bearing shoulder toward the floor. Fit by shoulder reach.
   for j,side in [(5,1),(9,-1)]:
@@ -134,8 +134,8 @@ def floor(q,front,progress=0):
   if resting:
    # Left thigh opens away from the midline. The foot rolls back in
    # under the shin as the knee settles. Preserve separate sole contacts.
-   x,rx,ry,rz,short=([(.286,-136,23,-3,.005),(.625,-120,-20,-38,.028)] if front else
-                      [(.4695,60.54,14.32,-27.8,.0095),(.3177,62.14,-7.73,-10.12,.014)])[m]
+   x,rx,ry,rz,short=([(0.2654, -115.3426, 12.2022, -4.6, 0.0084),(0.7018, -140.7854, -24.8714, -22.8644, 0.01)] if front else
+                      [(0.497, 74.25, -18.32, -46.15, 0.00845),(0.3564, 69.18, 19.28, -4.34, 0.0088)])[m]
    if i:
     x=blend(x,.35,.29)
     short*=.75
@@ -153,8 +153,9 @@ def floor(q,front,progress=0):
   if front and 2<=i<=5:pole=q.p[j]+A([side*.61,.43,-.18])
   if front and i in (6,7,8) and not m:pole=q.p[j]+[.16,.59,-.66]
   if front and i in (5,6) and m:pole=q.p[j]+([-.67,.95,-.034] if q.power else [-.96,.68,-.13])
+  if resting and not front:pole=q.p[j]+[(-0.651 if m else -0.105),.08,.9]
   if resting and front:
-   pole=q.p[j]+([-.76,.12,-.78] if m else [.09,.02,-.8])
+   pole=q.p[j]+([-0.2673,.09,-.78] if m else [0.9492,.08,-.78])
    # Evaluate sole support in the same ankle frame used by settle().
    for _ in range(4):
     q.limb(j,dest,pole,turn)
@@ -207,7 +208,7 @@ def floor(q,front,progress=0):
      aim=rot(z=tilt)@aim
      if not front:normal=[.26,-.27,1.] if m else [.6,-.48,-.74]
     F=hands.frame(aim,normal)
-    q.mount(arm,F,'open')
+    q.mount(arm,F,'rest' if not front and not i else 'open')
 
 
 def bend(q,lean,roll=0,yaw=0,neck=None):

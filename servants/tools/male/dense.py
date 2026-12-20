@@ -28,7 +28,7 @@ def near_side(k,d,i):
  return 'ER WR PR EL WL PL'
 def audit():
  q=Rig('Vault');pred={};centers={};rows=[];sets=list(examples())
- for tag,path in [('R5',O/'prev'),('R6',O)]:
+ for tag,path in [('R6',O/'prev'),('R7',O)]:
   poses=np.load(path/'Vault-keys.npz')
   data=json.load(open(path/'Vault-motion.json'))
   for k,d,i,marks in sets:
@@ -40,18 +40,18 @@ def audit():
     pred[tag,k,d,i,mark]=xyz
     if mark in ('head','HR','HL','heelR','heelL','SR','SL'):
      centers.setdefault((k,d),[]).append(target-xyz)
- prior=json.load(open(Path(os.environ['R5'])/'proof/dense.json'))['origins']
+ prior=json.load(open(Path(os.environ['R6'])/'proof/dense.json'))['origins']
  origin={(k,d):A(prior[k+' '+names[d]]) for k,d in centers}
  for k,d,i,marks in sets:
   for key,target in marks.items():
    r=dict(sheet=k,key=i,direction=names[d],mark=key,visibleArm=key in near_side(k,d,i).split(),x=target[0],y=target[1])
-   for tag in ['R5','R6']:
+   for tag in ['R6','R7']:
     pos=pred[tag,k,d,i,key]+origin[k,d]
     r[tag]=round(float(np.linalg.norm(target-pos)/1.72),3)
     r[tag+'xy']=np.round(pos,2).tolist()
    rows.append(r)
  def summarize(rs):
-  return {t:dict(**stats([r[t] for r in rs]),worst=max(rs,key=lambda r:r[t])) for t in ['R5','R6']}
+  return {t:dict(**stats([r[t] for r in rs]),worst=max(rs,key=lambda r:r[t])) for t in ['R6','R7']}
  groups={'all':summarize(rows)}
  for k in dict.fromkeys(r['sheet'] for r in rows):groups[k]=summarize([r for r in rows if r['sheet']==k])
  for key,part in [('arms','SR SL WR WL PR PL ER EL'),('feet','heelR heelL toeR toeL KR KL'),('weapons','muzzle butt')]:

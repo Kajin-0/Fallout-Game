@@ -14,7 +14,7 @@ def board():
  for w,file in zip(weapons[1:],['223_Pistol','Plasma_Pistol','Hunting_Rifle','10mm_SMG','Spear']):
   refs[w]=Path('art/items')/(file+'.webp')
  out=Image.new('RGBA',(2304,6*264+68),'#26251f');draw=ImageDraw.Draw(out)
- for x,t in [(12,'Supplied'),(349,'R5'),(638,'R6    ·    orthographic'),(1030,'NE             E               SE              SW             W               NW')]:text(draw,(x,17),t,22)
+ for x,t in [(12,'Supplied'),(349,'R6'),(638,'R7    ·    orthographic'),(1030,'NE             E               SE              SW             W               NW')]:text(draw,(x,17),t,22)
  gun=Image.open('art/gun-Vault.webp').convert('RGBA')
  for j,w in enumerate(weapons):
   y=60+j*264

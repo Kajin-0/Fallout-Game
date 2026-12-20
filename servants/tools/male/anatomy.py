@@ -146,11 +146,11 @@ def main():
  for name in skins:
   same=[k for k in json.load(open(O/'prev'/(name+'-motion.json'))) if k.split('/')[0] in weapons+['body']]
   full=list(json.load(open(O/(name+'-motion.json'))))
-  report[name]={'R5':analyze(name,O/'prev',same),'R6Shared':analyze(name,O,same),'R6All':analyze(name,O,full),'joins':transitions(name),'stance':gait(name,plants[name]),'ground':ground(name)}
-  a=report[name]['R6All']['summary']
+  report[name]={'R6':analyze(name,O/'prev',same),'R7Shared':analyze(name,O,same),'R7All':analyze(name,O,full),'joins':transitions(name),'stance':gait(name,plants[name]),'ground':ground(name)}
+  a=report[name]['R7All']['summary']
   # The registered Metal walk carries up to 1.89e-5 rounding and scale
   # error in its toe basis. Preserve the measured source tolerance.
-  inherited=report[name]['R5']['summary']['determinantError']['max']
+  inherited=report[name]['R6']['summary']['determinantError']['max']
   assert a['lengthErrorMm']['max']<.01 and a['determinantError']['max']<=max(.00001,inherited+.000001)
   print(name,'max wrist, local step, limb error',*[a[k]['max'] for k in ('wrist','localStep','lengthErrorMm')],flush=True)
  (F/'anatomy.json').write_text(json.dumps(report,indent=1))

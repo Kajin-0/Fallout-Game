@@ -6,6 +6,9 @@ from math import pi
 A=np.array
 kinds=['rest','open','spread','brace','trigger','rail','under','over','wrap','fore','haft','reverse','lift']
 kinds += [k+suffix for k in ('under','over','trigger') for suffix in ['-','+']]
+# Degrees of closure along the four finger arcs and opposition of the thumb.
+inspection={'part':(.27,.25),'comb':(.87,.76),'lifted':(.51,.48),'action':(.97,.94),'slide':(.74,.82),'returning':(.63,.54)}
+kinds+=list(inspection)
 def size(skin):return 1.28 if skin=='T51b' else 1.05 if skin in ['Combat','Leather'] else 1.
 def axis(a):
  return a/max(1e-9,np.linalg.norm(a))
@@ -55,7 +58,7 @@ def geometry(skin,side,kind):
    face([0,i,i-1],.89);face([z,z+i-1,z+i],1.)
  r,c,bias=spec(skin,side,kind)
  kind=kind.rstrip('+-')
- closed=kind not in ('rest','open','spread','brace')
+ closed=kind not in ('rest','open','spread','brace') and kind not in inspection
  # A continuous thenar pad flares from the cuff into the knuckle row.
  if closed:
   x=side*(r+.019*s)
@@ -73,7 +76,16 @@ def geometry(skin,side,kind):
  for f in range(4):
   z=(.0325-.0217*f)*s
   thick=(.0107-.00048*f)*s
-  if closed:
+  if kind in inspection:
+   # Pad across the upper bevel. Flex the distal two joints around
+   # the outer edge, index less than the remaining three digits.
+   u=inspection[kind][0]*(.89+.04*f)
+   lengths=A([.013,.014,.012,.011,.009,.009,.008])*s*[.98,1.1,1,.86][f]
+   angles=np.deg2rad(A([3,9,30,69,101,124,141])*u)
+   px=np.r_[0,np.cumsum(-side*lengths*np.sin(angles))]
+   py=.078*s+np.r_[0,np.cumsum(lengths*np.cos(angles))]
+   path=np.stack([px,py,z+np.linspace(0,.002*(1.5-f)*s,8)],1)
+  elif closed:
    a=np.deg2rad([0,20,45,71,92,116,139,153] if f<3 else [0,19,37,59,77,97,118,130])
    if kind=='over':a*=.53
    if kind=='under':a*=.69
@@ -89,7 +101,11 @@ def geometry(skin,side,kind):
    path=np.stack([-side*part*(1-np.cos(t*flex))/flex,.078*s+part*np.sin(t*flex)/flex,z+part*t*spread*(1.5-f)],1)
   radii=thick*A([1.12,1.08,.99,1.03,.935,.96,.82,.49])
   tube(path,radii,radii*.98,A([0.,0,1]),1+f,9,1.04 if f<2 else 1.)
- if closed:
+ if kind in inspection:
+  u=inspection[kind][1]
+  tip=A([.021,.029,.035,.045,.054,.061,.065])*(1-u)+A([.021,.027,.031,.032,.035,.04,.045])*u
+  path=s*np.stack([-side*A([0,.005,.013,.022,.032,.042,.05])*u,tip,A([.014,.028,.043,.053,.058,.058,.055])],1)
+ elif closed:
   angle=np.deg2rad([-29,-48,-69,-92,-113,-128,-138])
   radius=r+.0185*s
   path=c+np.stack([side*radius*np.cos(angle),radius*np.sin(angle),s*A([.022,.033,.039,.036,.028,.021,.016])],1)

@@ -41,7 +41,7 @@ def labels():
  locked=json.load(open(F/'comparison.json'))['shipped']
  rows={}
  old=rv.motion
- for label,src in [('R1',Path(os.environ['B'])/'work'),('R5',O/'prev'),('R6',O)]:
+ for label,src in [('R1',Path(os.environ['B'])/'work'),('R6',O/'prev'),('R7',O)]:
   rv.motion=json.load(open(src/'Vault-motion.json'))
   for k in marks:
    record=[]
@@ -58,13 +58,13 @@ def labels():
  assert len(rows)==564 and all(len(v)==3 for v in rows.values())
  with open(F/'distances.csv','w') as file:
   wr=csv.writer(file)
-  wr.writerow(['sheet','key','direction','mark','anchor','R1','R5','R6'])
+  wr.writerow(['sheet','key','direction','mark','anchor','R1','R6','R7'])
   for key,v in rows.items():wr.writerow([*key,*v.values()])
  with open(F/'worst.csv','w') as file:
   wr=csv.writer(file)
-  wr.writerow(['sheet','key','direction','mark','anchor','R1','R5','R6'])
+  wr.writerow(['sheet','key','direction','mark','anchor','R1','R6','R7'])
   for k in marks:
-   key=max((t for t in rows if t[0]==k),key=lambda t:rows[t]['R6'])
+   key=max((t for t in rows if t[0]==k),key=lambda t:rows[t]['R7'])
    wr.writerow([*key,*rows[key].values()])
 if __name__=='__main__':
  if len(sys.argv)>1:

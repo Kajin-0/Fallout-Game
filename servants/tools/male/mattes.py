@@ -32,10 +32,10 @@ def mask(q,db,track,libhand,key,i,d=1):
  lib.matte(ptr(v),len(v),ptr(t),len(q.faces)+len(ht),len(t),ptr(cams),d,ptr(out))
  return out
 def run():
- spec=importlib.util.spec_from_file_location('oldhands',Path(os.environ['W5'])/'tools/male/hands.py')
+ spec=importlib.util.spec_from_file_location('oldhands',Path(os.environ['W6'])/'tools/male/hands.py')
  before=importlib.util.module_from_spec(spec);spec.loader.exec_module(before)
  q=Rig('Vault');q.rest()
- versions={'R5':(O/'prev',before),'R6':(O,hands)}
+ versions={'R6':(O/'prev',before),'R7':(O,hands)}
  data={v:(np.load(root/'Vault-keys.npz'),json.load(open(root/'Vault-motion.json')),fn) for v,(root,fn) in versions.items()}
  fixed=json.load(open(F/'silhouettes.json'))['origins']
  diag=json.load(open(F/'dense.json'))['origins']
