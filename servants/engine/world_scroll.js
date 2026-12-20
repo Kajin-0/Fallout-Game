@@ -151,31 +151,61 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'mark';
-      // The yard hit tester only knows the Gate. Give these markers their own hit areas.
+      // Give custom-zone NPCs and props generous, reliable click hitboxes.
       btn.style.pointerEvents = 'auto';
       if (kind === 'actor') {
-        btn.style.height = '140px';
-        btn.style.marginTop = '-130px';
+        btn.style.width = '82px';
+        btn.style.height = '152px';
+        btn.style.marginLeft = '-41px';
+        btn.style.marginTop = '-140px';
+      } else {
+        btn.style.width = '92px';
+        btn.style.height = '92px';
+        btn.style.marginLeft = '-46px';
+        btn.style.marginTop = '-46px';
       }
       btn.dataset.zoneProp = id;
       btn.setAttribute('aria-label', item.label || item.name);
       btn.style.left = item.x + 'px';
       btn.style.top = item.y + 'px';
       const entry = { ...item, id, kind, zoneId: z.id, el: btn };
-      btn.onclick = e => {
+      let holdTimer = null, didHold = false;
+      btn.onpointerdown = e => {
+        if (e.button !== 0) return;
         e.stopPropagation();
-        if (yardMode16 === 'command') {
+        didHold = false;
+        clearTimeout(holdTimer);
+        holdTimer = setTimeout(() => {
+          didHold = true;
           audio.play('tick');
           update(item.examine || ('You see ' + item.name + '.'));
-        } else {
-          triggerZoneInteraction(entry, e);
-        }
+        }, 360);
+      };
+      btn.onpointerup = btn.onpointerleave = btn.onpointercancel = () => {
+        clearTimeout(holdTimer);
+      };
+      btn.onclick = e => {
+        e.stopPropagation();
+        clearTimeout(holdTimer);
+        btn.blur();
+        if (didHold) { didHold = false; return; }
+        triggerZoneInteraction(entry, e);
       };
       btn.onmouseenter = () => {
-        if (!modal.open) $('#hint').textContent = item.label || item.name;
+        if (!modal.open) {
+          const line = $('#hint');
+          if (line) { line.textContent = item.label || item.name; line.hidden = false; }
+          const old = $('#oldline');
+          if (old) old.hidden = true;
+        }
       };
       btn.onmouseleave = () => {
-        if ($('#hint').textContent === (item.label || item.name)) $('#hint').textContent = '';
+        const line = $('#hint');
+        if (line && line.textContent === (item.label || item.name)) {
+          line.textContent = ''; line.hidden = true;
+          const old = $('#oldline');
+          if (old) old.hidden = false;
+        }
       };
       if (item.buildingId) btn.hidden = true;
       host.appendChild(btn);
@@ -223,19 +253,29 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       pendingZoneAction = null;
       if (route === path && !route.length && player.cell === dest) faceAndUse(item);
     }
-    // Check Fallout 2 Exit Grids (when not in combat)
+    // Check Fallout 2 Exit Grids (continuous poly carpets or radius, when not in combat)
     if (player && !inBattle() && !modal.open && exitCooldown <= 0) {
       const z = currentZone();
       if (z?.exits?.length) {
         for (const ex of z.exits) {
-          if (Math.hypot(player.x - ex.x, player.y - ex.y) <= (ex.radius || 58)) {
-            if (ex.requireAccess && typeof window.checkZoneExitAccess === 'function' && !window.checkZoneExitAccess(ex)) {
-              exitCooldown = 1.6;
-              route = []; player.moving = false;
-              break;
+          const hitExit = (ex.poly && ex.poly.length >= 3 && ptInPoly(player.x, player.y, ex.poly)) ||
+            Math.hypot(player.x - ex.x, player.y - ex.y) <= (ex.radius || 58);
+          if (hitExit) {
+            if (ex.kind === 'world' || ex.requireAccess) {
+              if (typeof window.checkZoneExitAccess === 'function' && !window.checkZoneExitAccess(ex)) {
+                exitCooldown = 2.0;
+                route = []; player.moving = false;
+                if (ex.pushBack) {
+                  const back = nearest(ex.pushBack[0], ex.pushBack[1]);
+                  if (back) { player.cell = back; player.x = back.x; player.y = back.y; }
+                }
+                break;
+              }
             }
-            exitCooldown = 1.2;
-            window.travelToZone(ex.to, ex.spawn);
+            if (ex.to) {
+              exitCooldown = 1.2;
+              window.travelToZone(ex.to, ex.spawn);
+            }
             break;
           }
         }
@@ -276,33 +316,86 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     return origFire18(forceAim);
   };
 
-  // 3. Draw Classic Fallout 2 Trimetric Exit Grids (authentic 48.5 x 21.33 hexes)
+  // 3. Draw Authentic Fallout 2 Continuous Exit Grid Carpets
+  // GREEN = in-town zone transition; RED/BROWN = World Map exit (leaving town).
   function drawExitGrids(z) {
     if (!z?.exits?.length || inBattle()) return;
     ctx.save();
     for (const ex of z.exits) {
-      const pulse = 0.58 + 0.16 * Math.sin(now * 3.4);
-      const pts = ex.hexes || [[ex.x - 42, ex.y], [ex.x, ex.y - 16], [ex.x + 42, ex.y], [ex.x, ex.y + 16]];
-      for (const [hx, hy] of pts) {
+      const isWorld = ex.kind === 'world';
+      const pulse = 0.72 + 0.14 * Math.sin(now * 2.8);
+      const fillCol = isWorld
+        ? `rgba(174, 62, 24, ${(0.34 * pulse).toFixed(3)})`
+        : `rgba(42, 178, 66, ${(0.32 * pulse).toFixed(3)})`;
+      const gridCol = isWorld
+        ? `rgba(228, 102, 46, ${(0.52 * pulse).toFixed(3)})`
+        : `rgba(104, 236, 122, ${(0.48 * pulse).toFixed(3)})`;
+      const edgeCol = isWorld
+        ? `rgba(242, 122, 58, ${(0.78 * pulse).toFixed(3)})`
+        : `rgba(128, 252, 144, ${(0.76 * pulse).toFixed(3)})`;
+
+      if (ex.poly && ex.poly.length === 4) {
+        const [p0, p1, p2, p3] = ex.poly;
+        const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
         ctx.beginPath();
-        for (let i = 0; i < 6; i++) {
-          const a = Math.PI * (0.5 + i / 3);
-          ctx.lineTo(hx + HEX_RX * Math.cos(a), hy + HEX_RY * Math.sin(a));
-        }
+        ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]);
+        ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]);
         ctx.closePath();
-        ctx.fillStyle = `rgba(186, 62, 24, ${(pulse * 0.34).toFixed(3)})`;
+        ctx.fillStyle = fillCol;
         ctx.fill();
-        ctx.lineWidth = 2.2;
-        ctx.strokeStyle = `rgba(232, 108, 46, ${pulse.toFixed(3)})`;
+
+        // Crisp internal Fallout 2 grid mesh aligned flush to the exit carpet edges
+        const cols = Math.max(3, Math.round(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 46));
+        const rows = Math.max(2, Math.round(Math.hypot(p3[0] - p0[0], p3[1] - p0[1]) / 36));
+        ctx.beginPath();
+        for (let i = 1; i < cols; i++) {
+          const t = i / cols;
+          const a = lerp(p0, p1, t), b = lerp(p3, p2, t);
+          ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+        }
+        for (let j = 1; j < rows; j++) {
+          const t = j / rows;
+          const a = lerp(p0, p3, t), b = lerp(p1, p2, t);
+          ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+        }
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = gridCol;
         ctx.stroke();
+
+        // Outer beveled border around the continuous exit strip
+        ctx.beginPath();
+        ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]);
+        ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]);
+        ctx.closePath();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = edgeCol;
+        ctx.stroke();
+      } else {
+        const pts = ex.hexes || [[ex.x - 42, ex.y], [ex.x, ex.y - 16], [ex.x + 42, ex.y], [ex.x, ex.y + 16]];
+        for (const [hx, hy] of pts) {
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const a = Math.PI * (0.5 + i / 3);
+            ctx.lineTo(hx + HEX_RX * Math.cos(a), hy + HEX_RY * Math.sin(a));
+          }
+          ctx.closePath();
+          ctx.fillStyle = fillCol;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = edgeCol;
+          ctx.stroke();
+        }
       }
-      ctx.font = 'bold 15px Panel, sans-serif';
+
+      const cx = ex.poly ? (ex.poly[0][0] + ex.poly[1][0] + ex.poly[2][0] + ex.poly[3][0]) / 4 : ex.x;
+      const cy = ex.poly ? (ex.poly[0][1] + ex.poly[1][1] + ex.poly[2][1] + ex.poly[3][1]) / 4 : ex.y;
+      ctx.font = 'bold 14px Panel, sans-serif';
       ctx.textAlign = 'center';
       ctx.lineWidth = 3.5;
-      ctx.strokeStyle = '#160904';
-      ctx.fillStyle = '#ffcf88';
-      ctx.strokeText(ex.label || 'EXIT', ex.x, ex.y + 5);
-      ctx.fillText(ex.label || 'EXIT', ex.x, ex.y + 5);
+      ctx.strokeStyle = isWorld ? '#1a0803' : '#051a08';
+      ctx.fillStyle = isWorld ? '#ffd194' : '#b8ffbc';
+      ctx.strokeText(ex.label || 'EXIT', cx, cy + 5);
+      ctx.fillText(ex.label || 'EXIT', cx, cy + 5);
     }
     ctx.restore();
   }
@@ -686,6 +779,10 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     paintFloats16();
   }
 
+  window.drawZoneExitGrids = function () {
+    drawExitGrids(currentZone());
+  };
+
   const origRenderScene16 = renderScene16;
   renderScene16 = function (dt = 0) {
     if (pack18 && modal.open) return;
@@ -696,7 +793,6 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       return;
     }
     origRenderScene16(dt);
-    drawExitGrids(z);
     updateAndDrawRoofs(z, dt, 'all');
   };
 

@@ -27,23 +27,25 @@ window.SERVANTS_ZONES = {
       { x1: 1355, y1: 465, x2: 1430, y2: 545, name: 'Concrete Guard Booth' },
       { x1: 540, y1: 318, x2: 955, y2: 420, name: 'Perimeter Razor-Wire Fence' }
     ],
-    // Classic Fallout 2 glowing red-brown Exit Grids (authentic 84x32 trimetric hexes)
+    // Authentic Fallout 2 continuous GREEN in-town exit grid carpets (aligned to road edges)
     exits: [
       {
         id: 'toCourtyard',
-        label: 'COURTYARD',
-        x: 820, y: 865, radius: 56,
-        hexes: [[778, 865], [820, 849], [862, 865]],
+        kind: 'town',
+        label: 'OUTER COURTYARD',
+        x: 720, y: 874, radius: 70,
+        poly: [[585, 845], [895, 845], [845, 904], [535, 904]],
         to: 'outerCourtyard',
-        spawn: [1520, 910]
+        spawn: [265, 715]
       },
       {
         id: 'toStacks',
+        kind: 'town',
         label: 'THE STACKS',
-        x: 185, y: 705, radius: 54,
-        hexes: [[143, 689], [185, 705], [185, 673]],
+        x: 195, y: 745, radius: 70,
+        poly: [[84, 715], [190, 689], [306, 775], [200, 801]],
         to: 'stacksTenements',
-        spawn: [1420, 685]
+        spawn: [1370, 740]
       }
     ],
     foePos: [1480, 785],
@@ -52,9 +54,9 @@ window.SERVANTS_ZONES = {
         name: 'Toma (Dying Servant)',
         label: 'Check dying servant by the shacks',
         examine: 'A battered servant slumps beneath the corrugated shack awning, clutching a tarnished brass key.',
-        x: 315, y: 445,
-        box: [255, 375, 375, 505],
-        anchor: [385, 495]
+        x: 332, y: 482,
+        box: [265, 415, 398, 535],
+        anchor: [398, 515]
       },
       cache: {
         name: "Connar's Locker",
@@ -140,65 +142,68 @@ window.SERVANTS_ZONES = {
     }
   },
 
-  // Large 2600x1480 canonical Fallout 2 Vault City Outer Courtyard (+48,-12 SW->NE / +32,+24 NW->SE trimetric!)
+  // Crisp HD 2048x1152 modern remaster of canonical Fallout 2 Vault City Outer Courtyard (2274)
   outerCourtyard: {
     id: 'outerCourtyard',
     title: 'Vault City — Outer Courtyard (2274)',
     plate: 'art/vc_outer_courtyard.webp',
-    width: 2600,
-    height: 1480,
+    width: 2048,
+    height: 1152,
     actorSize: 148,
     gridYStart: 50,
-    start: [1480, 840],
+    start: [960, 560],
     walkPoly: [
-      [80, 45], [2480, 45], [2480, 760], [1900, 955],
-      [1895, 1150], [1695, 1175], [1685, 1020], [105, 1370], [60, 420]
+      [35, 35], [2010, 35], [2010, 545], [1515, 675],
+      [1890, 1095], [1615, 1118], [1225, 795],
+      [35, 1045]
     ],
-    // Keep walkable hexes off the caravan trade stall, interior cots, and Field Post counter/rack
+    // Keep walkable hexes off the trade stall, interior cots/counter, and perimeter turret pedestals
     blockedPolys: [
-      [[500, 775], [1135, 705], [1165, 1045], [500, 1065]],  // Caravan trade stall, crates & hitching rail
-      [[80, 395], [535, 290], [685, 405], [220, 510]],       // Barracks north metal cots & barrels
-      [[1415, 295], [1880, 195], [2020, 325], [1565, 425]]   // Field Post steel counter, CRT, cabinets & rifle rack
+      [[435, 600], [925, 600], [925, 815], [435, 815]],      // Bram's caravan trade stall, crates & hitching posts
+      [[145, 295], [515, 200], [665, 315], [290, 415]],      // Barracks interior metal cots & barrels
+      [[1150, 170], [1565, 85], [1765, 230], [1335, 315]],   // Field Post steel counter, CRT, cabinets & rifle racks
+      [[990, 665], [1125, 665], [1125, 785], [990, 785]],    // West perimeter auto-turret pedestal
+      [[1505, 535], [1625, 535], [1625, 650], [1505, 650]]   // East perimeter auto-turret pedestal
     ],
-    // Solid walls aligned strictly to canonical Fallout 2 (+48,-12 / +32,+24) building outlines & perimeter fence
+    // Solid walls aligned pixel-exact to the HD Courtyard buildings & perimeter fence
     walls: [
-      // Servant Barracks walls (open doorway gap along SW->SE at [700,614]..[808,586])
-      { x1: 52, y1: 420, x2: 535, y2: 305, name: 'Servant Barracks North Wall' },
-      { x1: 535, y1: 305, x2: 872, y2: 570, name: 'Servant Barracks East Wall' },
-      { x1: 52, y1: 420, x2: 380, y2: 695, name: 'Servant Barracks West Wall' },
-      { x1: 380, y1: 695, x2: 698, y2: 615, name: 'Servant Barracks South Wall' },
-      { x1: 810, y1: 585, x2: 872, y2: 570, name: 'Servant Barracks South Wall' },
-      // Vault City Acquisition Field Post / Customs walls (open doorway gap along SW->SE at [1705,547]..[1825,517])
-      { x1: 1305, y1: 345, x2: 1875, y2: 200, name: 'Field Post North Wall' },
-      { x1: 1875, y1: 200, x2: 2170, y2: 425, name: 'Field Post East Wall' },
-      { x1: 1305, y1: 345, x2: 1585, y2: 578, name: 'Field Post West Wall' },
-      { x1: 1585, y1: 578, x2: 1702, y2: 548, name: 'Field Post South Wall' },
-      { x1: 1828, y1: 516, x2: 2170, y2: 425, name: 'Field Post South Wall' },
-      // South perimeter turret fence (stone arched gate open at [1690,1025]..[1895,970])
-      { x1: 20, y1: 1390, x2: 1685, y2: 1025, name: 'Courtyard Security Fence' },
-      { x1: 1900, y1: 968, x2: 2580, y2: 775, name: 'Courtyard Security Fence' }
+      // Servant Barracks walls (open doorway gap along SW->SE at [590,478]..[688,452])
+      { x1: 138, y1: 335, x2: 502, y2: 232, name: 'Servant Barracks North Wall' },
+      { x1: 502, y1: 232, x2: 734, y2: 440, name: 'Servant Barracks East Wall' },
+      { x1: 138, y1: 335, x2: 368, y2: 535, name: 'Servant Barracks West Wall' },
+      { x1: 368, y1: 535, x2: 590, y2: 478, name: 'Servant Barracks South Wall' },
+      { x1: 688, y1: 452, x2: 734, y2: 440, name: 'Servant Barracks South Wall' },
+      // Vault City Acquisition Field Post walls (open doorway gap along SW->SE at [1405,398]..[1518,370])
+      { x1: 1098, y1: 222, x2: 1562, y2: 118, name: 'Field Post North Wall' },
+      { x1: 1562, y1: 118, x2: 1812, y2: 295, name: 'Field Post East Wall' },
+      { x1: 1098, y1: 222, x2: 1340, y2: 415, name: 'Field Post West Wall' },
+      { x1: 1340, y1: 415, x2: 1405, y2: 398, name: 'Field Post South Wall' },
+      { x1: 1518, y1: 370, x2: 1812, y2: 295, name: 'Field Post South Wall' },
+      // South perimeter turret fence (carved concrete arched gate open at [1215,780]..[1520,680])
+      { x1: 15, y1: 1055, x2: 1215, y2: 780, name: 'Courtyard Security Fence' },
+      { x1: 1520, y1: 680, x2: 2035, y2: 545, name: 'Courtyard Security Fence' }
     ],
-    // Photorealistic Fallout 2 roof overlays (dissolve smoothly when walking through doorway!)
+    // Pixel-exact photorealistic HD roof overlays (dissolve smoothly when walking through either doorway!)
     buildings: [
       {
         id: 'barracks',
         name: 'Servant Barracks',
         style: 'stacks',
         roofImg: 'art/roof_barracks.webp',
-        roofRect: [32, 175, 914, 729],
-        doorSpan: [0.66, 0.85],
-        roofPoly: [[52, 310], [535, 195], [872, 460], [380, 585]],
-        interiorPoly: [[52, 420], [535, 305], [872, 570], [380, 695]]
+        roofRect: [112, 130, 764, 548],
+        doorSpan: [0.62, 0.86],
+        roofPoly: [[138, 232], [502, 150], [734, 326], [368, 412]],
+        interiorPoly: [[138, 335], [502, 232], [734, 440], [368, 535]]
       },
       {
         id: 'fieldPost',
         name: 'Acquisition Field Post',
         style: 'vault',
         roofImg: 'art/roof_fieldpost.webp',
-        roofRect: [1285, 72, 2212, 612],
-        doorSpan: [0.21, 0.40],
-        roofPoly: [[1305, 237], [1875, 92], [2170, 317], [1585, 470]],
-        interiorPoly: [[1305, 345], [1875, 200], [2170, 425], [1585, 578]]
+        roofRect: [1078, 16, 1834, 428],
+        doorSpan: [0.15, 0.38],
+        roofPoly: [[1098, 134], [1562, 34], [1812, 192], [1340, 305]],
+        interiorPoly: [[1098, 222], [1562, 118], [1812, 295], [1340, 415]]
       }
     ],
     zoneActors: [
@@ -206,39 +211,39 @@ window.SERVANTS_ZONES = {
         id: 'courtyardTrader',
         name: 'Bram (Courtyard Trader)',
         skin: 'Peasant',
-        x: 1185, y: 945, dir: 2, scale: 0.90,
+        x: 915, y: 695, dir: 2, scale: 0.90,
         label: 'Talk to Bram at the trade stall',
         examine: 'A weathered caravan outfitter tending a dusty canvas stall reminiscent of old Happy Harry’s yard. He is uninjured.',
-        anchor: [1255, 975]
+        anchor: [975, 685]
       },
       {
         id: 'barracksServant',
         name: 'Nadia (Barracks Servant)',
         skin: 'Skirt',
         buildingId: 'barracks',
-        x: 525, y: 535, dir: 2, scale: 0.88,
+        x: 495, y: 390, dir: 2, scale: 0.88,
         label: 'Talk to Nadia inside the Barracks',
         examine: 'A tired Stacks laundress sitting beside the metal cots, mending a torn work tunic. She is uninjured.',
-        anchor: [615, 555]
+        anchor: [565, 405]
       },
       {
         id: 'fieldClerk',
         name: 'Clerk Taggart',
         skin: 'Resident',
         buildingId: 'fieldPost',
-        x: 1855, y: 415, dir: 3, scale: 0.91,
+        x: 1585, y: 310, dir: 3, scale: 0.91,
         label: 'Talk to Clerk Taggart inside the Field Post',
         examine: 'A crisp Vault City bureaucrat tallying NCR caravan levies behind the Field Post counter. He is uninjured.',
-        anchor: [1780, 465]
+        anchor: [1510, 340]
       },
       {
         id: 'innerGateGuard',
         name: 'Sergeant Stark (Inner Gate)',
         skin: 'Combat',
-        x: 515, y: 175, dir: 2, scale: 0.93,
+        x: 615, y: 175, dir: 2, scale: 0.93,
         label: 'Talk to Sergeant Stark at the Inner City checkpoint',
         examine: 'Vault City Inner Gate Sergeant in polished Combat Armor. He inspects Day Passes and collar plates before allowing anyone into Downtown. He is uninjured.',
-        anchor: [595, 225]
+        anchor: [535, 195]
       }
     ],
     zoneProps: {
@@ -247,35 +252,47 @@ window.SERVANTS_ZONES = {
         name: 'Official Stamp Press & Bond Desk',
         label: 'Inspect Acquisition Stamp Press',
         examine: 'A heavy brass Vault City notary press sitting beside blank travel passes and an active green CRT terminal.',
-        x: 1735, y: 345,
-        anchor: [1685, 455]
+        x: 1455, y: 248,
+        anchor: [1455, 345]
       }
     },
     exits: [
       {
+        id: 'toDowntown',
+        kind: 'town',
+        label: 'INNER DOWNTOWN',
+        requireAccess: 'downtown',
+        x: 355, y: 82, radius: 78,
+        poly: [[206, 71], [408, 21], [504, 93], [302, 143]],
+        pushBack: [535, 195],
+        to: 'vcDowntown',
+        spawn: [365, 1215]
+      },
+      {
         id: 'toProcessingGate',
-        label: 'STACKS GATE',
-        x: 1795, y: 1095, radius: 64,
-        hexes: [[1753, 1095], [1795, 1079], [1837, 1095]],
+        kind: 'town',
+        label: 'PROCESSING GATE',
+        x: 145, y: 745, radius: 72,
+        poly: [[30, 726], [164, 692], [260, 764], [126, 798]],
         to: 'processingGate',
-        spawn: [820, 780]
+        spawn: [755, 775]
       },
       {
         id: 'toStacksFromYard',
+        kind: 'town',
         label: 'THE STACKS',
-        x: 245, y: 1085, radius: 64,
-        hexes: [[203, 1085], [245, 1069], [287, 1085]],
+        x: 165, y: 940, radius: 72,
+        poly: [[50, 921], [184, 887], [280, 959], [146, 993]],
         to: 'stacksTenements',
-        spawn: [1285, 795]
+        spawn: [615, 785]
       },
       {
-        id: 'toDowntown',
-        label: 'INNER CITY',
-        requireAccess: 'downtown',
-        x: 345, y: 95, radius: 64,
-        hexes: [[303, 95], [345, 79], [387, 95]],
-        to: 'vcDowntown',
-        spawn: [320, 1295]
+        id: 'toWorldMap',
+        kind: 'world',
+        label: 'WORLD MAP',
+        x: 1715, y: 1015, radius: 85,
+        poly: [[1560, 999], [1762, 949], [1870, 1031], [1668, 1081]],
+        pushBack: [1445, 845]
       }
     ]
   },
@@ -359,19 +376,21 @@ window.SERVANTS_ZONES = {
     exits: [
       {
         id: 'toGateFromStacks',
-        label: 'STACKS GATE',
-        x: 1515, y: 695, radius: 56,
-        hexes: [[1473, 695], [1515, 679], [1557, 695]],
+        kind: 'town',
+        label: 'PROCESSING GATE',
+        x: 1495, y: 745, radius: 70,
+        poly: [[1379, 716], [1495, 688], [1611, 774], [1495, 802]],
         to: 'processingGate',
-        spawn: [295, 690]
+        spawn: [315, 725]
       },
       {
         id: 'toCourtyardFromStacks',
-        label: 'COURTYARD',
-        x: 1295, y: 868, radius: 56,
-        hexes: [[1253, 868], [1295, 852], [1337, 868]],
+        kind: 'town',
+        label: 'OUTER COURTYARD',
+        x: 615, y: 874, radius: 68,
+        poly: [[485, 845], [765, 845], [725, 902], [445, 902]],
         to: 'outerCourtyard',
-        spawn: [345, 1085]
+        spawn: [265, 925]
       }
     ]
   },
@@ -542,19 +561,21 @@ window.SERVANTS_ZONES = {
     exits: [
       {
         id: 'toCourtyardFromDowntown',
-        label: 'COURTYARD',
-        x: 285, y: 1335, radius: 64,
-        hexes: [[243, 1335], [285, 1319], [327, 1335]],
+        kind: 'town',
+        label: 'OUTER COURTYARD',
+        x: 320, y: 1320, radius: 75,
+        poly: [[120, 1310], [430, 1235], [510, 1345], [200, 1410]],
         to: 'outerCourtyard',
-        spawn: [455, 175]
+        spawn: [485, 175]
       },
       {
         id: 'toCouncilPlaza',
+        kind: 'town',
         label: 'CENTRAL COUNCIL',
-        x: 365, y: 105, radius: 64,
-        hexes: [[323, 105], [365, 89], [407, 105]],
+        x: 360, y: 92, radius: 75,
+        poly: [[145, 50], [485, 50], [575, 135], [235, 135]],
         to: 'vcCouncil',
-        spawn: [765, 795]
+        spawn: [790, 765]
       }
     ]
   },
@@ -615,11 +636,12 @@ window.SERVANTS_ZONES = {
     exits: [
       {
         id: 'toDowntownFromCouncil',
-        label: 'DOWNTOWN',
-        x: 815, y: 865, radius: 58,
-        hexes: [[773, 865], [815, 849], [857, 865]],
+        kind: 'town',
+        label: 'INNER DOWNTOWN',
+        x: 895, y: 855, radius: 72,
+        poly: [[715, 828], [1025, 782], [1080, 892], [770, 902]],
         to: 'vcDowntown',
-        spawn: [445, 195]
+        spawn: [465, 200]
       }
     ]
   }

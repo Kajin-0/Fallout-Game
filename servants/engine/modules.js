@@ -814,13 +814,14 @@ function collect20(){
 function interact20(id,commit){
  if(motion20||state.room||inBattle()||state.ending||modal.open||!ready||gate18)return;
  const pickup=id==='dose',t=targets[id];
+ const nearTarget=player.cell===t.cell||t.cell.near.includes(player.cell);
  if(pickup){
-  if(state.tookDose||!t.cell.near.includes(player.cell))return;
-  player.dir=Math.sign(t.cell.x-player.x);player.row=Math.sign(t.cell.y-player.y);
+  if(state.tookDose||!nearTarget)return;
  }else{
-  if(player.cell!==t.cell)return;
-  player.dir=id==='pump'?-1:1;player.row=id==='console'?-1:0;
+  if(!nearTarget)return;
  }
+ const view=toward(t.x-player.x,t.y-player.y);
+ player.dir=view<3?1:-1;player.row=view<3?view-1:4-view;
  closeYardMenu16();clearTimeout(yardHold16);swipe=null;
  field.classList.remove('shift-peek');shiftPeek16=false;clearSight();hint('');
  const armed=maleMotion.held();
@@ -832,7 +833,7 @@ function interact20(id,commit){
 }
 function yardAction20(id){
  if(!state.room){
-  if(id==='dose')return interact20(id,collect20);
+  if(id==='dose')return state.tookDose?collect20():interact20(id,collect20);
   // When a method has to be chosen, play the reach for that choice.
   if(id==='pump'&&state.key&&!state.primed){
    player.dir=-1;player.row=0;
@@ -889,26 +890,9 @@ function step20(dt){
  motion20=null;syncAttackMode();renderScene16();
  if(m.present)m.present();
 }
-// Extend the approach at small display sizes and the recessed keyboard.
-// Finish this walk before the reach so there is no foot slide during Use.
+// Servants of the Gate anchors already stand flush with each prop — never teleport to legacy Pump Station coordinates.
 function reach20(id){
- const p=armorSize/214;
- // Align the outstretched hands with the nearest drum lid on this painted plate.
- if(id==='cache'){
-  const heavy=playerSkin()==='T51b';
-  const dx=1503-player.x-(heavy?79:87)*p,dy=697+(heavy?153:127)*p-player.y;
-  // Keep both the torso and the lid visible on narrow or shallow fields.
-  if(field.clientWidth/sceneScale<1672)pan=(836-1430)*sceneScale;
-  if(field.clientHeight/sceneScale<610)cameraY22=705;
-  fit();
-  const length=dist(dx,dy);
-  return length<10?{dx:0,dy:0,step:0}:{dx,dy,step:limit(length/265,.17,.64)};
- }
- const c=targets.dose.cell;
- const [dx,dy]=id==='dose'?[(c.x-player.x)*(1-p),(c.y-player.y)*(1-.8*p)]:
-  id==='pump'?[-42*(1-p),-103*(1-p)]:[23+43*(1-p),-7-161*(1-p)];
- const length=dist(dx,dy);
- return length<10?{dx:0,dy:0,step:0}:{dx,dy,step:limit(length/265,.17,.64)};
+ return {dx:0,dy:0,step:0};
 }
 function stride20(m,u){
  m.offset=limit(u,0,1);
@@ -1504,7 +1488,7 @@ function checkHostileRange(){
   return startCombat(true);
 }
 function startCombat(detected=false){
-  if(state.room)return warn('No threats in the pump house.');
+  if(state.room)return warn('No threats in here.');
   if(!canManage()||modal.open)return false;
   const c=state.combat;
   if(!hasHostile())return warn('The yard is clear.');
@@ -2051,15 +2035,7 @@ function unit(p,n){
   if(lab)return maleMotion.stage(lab,x,y,h);
   const pose=pose18(p,c,p.moving&&skin!=='T51b'?1+Math.min(15,Math.floor(p.phase*16)):playerCell(skin,index));
   const [px,py]=footing20(x,y);
-  const atDrums=motion20?.id==='cache';
-  if(atDrums){
-   ctx.save();ctx.beginPath();ctx.rect(0,0,1672,941);
-   ctx.moveTo(1366,819);ctx.quadraticCurveTo(1365,786,1384,784);
-   ctx.lineTo(1469,761);ctx.lineTo(1487,765);ctx.lineTo(1487,878);
-   ctx.lineTo(1368,878);ctx.closePath();ctx.clip('evenodd');
-  }
   drawCast(skin,row,pose,px,py,h*(skin==='T51b'?1:.94),true);
-  if(atDrums)ctx.restore();
 
 
 
@@ -2638,12 +2614,12 @@ function hint(id,instant=false){
   if(!id)return;
   const draw=()=>{
     if(tracked!==id||$('#modal').open)return;
-    line.textContent=id==='enemy'?targetStatus():id==='walker21'?'Talk to Dusty':id.startsWith('__drop:')?('Pick up '+(goods[state.drops?.[Number(id.slice(7))]?.id]?.name||'item')):targets[id].label;line.hidden=false;$('#oldline').hidden=true;
+    line.textContent=id==='enemy'?targetStatus():id==='walker21'?'Talk to Kess':id.startsWith('__drop:')?('Pick up '+(goods[state.drops?.[Number(id.slice(7))]?.id]?.name||'item')):targets[id].label;line.hidden=false;$('#oldline').hidden=true;
   };
   if(instant)draw();else hintTimer=setTimeout(draw,215);
 }
 function navigate(cell,id=''){
-  if(motion20||gate18||(id==='dose'&&(state.tookDose||state.room)))return;
+  if(motion20||gate18||(id==='dose'&&state.room))return;
   if(!ready||state.hp<=0||state.ending||$('#modal').open)return;
   startAudio();hint('');
   if(inBattle()){
@@ -2660,8 +2636,8 @@ function navigate(cell,id=''){
   // Stop within reach of remains or a blocked station interaction. A body
   // is walkable, so a courier already standing over it can search in place.
   if(id==='dose'){
-    rest=closePath(origin,cell);
-    if(!rest)return warn('No path to the Stimpak.');
+    rest=origin===cell?[]:(accessiblePath(origin,cell).length?accessiblePath(origin,cell):closePath(origin,cell));
+    if(!rest)return warn('No path to that spot.');
   }else if(corpse||(id&&state.combat.foe.hp&&cell===state.combat.foe.cell)){
     rest=origin===cell?[]:closePath(origin,cell);
     if(!rest)return warn('No path to that spot.');
@@ -2701,13 +2677,14 @@ function arrive(){
     const idx=Number(plan.slice(7));plan=null;pickupDrop21(idx);return;
   }
   if(plan){
-    const t=targets[plan];player.dir=t.x>=player.x?1:-1;
-    player.row=plan==='cache'?1:-1;
+    const t=targets[plan];
+    const view=toward(t.x-player.x,t.y-player.y);
+    player.dir=view<3?1:-1;player.row=view<3?view-1:4-view;
     const id=plan;plan=null;yardAction20(id);
   }else plan=null;
 }
 function go(id){
-  if(motion20||gate18||(id==='dose'&&state.tookDose))return;
+  if(motion20||gate18)return;
   if(id==='walker21')return talkWalker21();
   if(id.startsWith('__drop:'))return pickupDrop21(Number(id.slice(7)));
   if(state.room&&!fittings[id])return warn('Return to the yard first.');
@@ -2727,7 +2704,6 @@ function locate(e){
     return {cell:dist(cell.x-x,cell.y-y)<130?cell:null,closestCell:cell};
   }
   if(!inBattle())for(const id of ['dose','cook','fitter','clerk','keeper','hatch','pump','console','cache']){
-    if(id==='dose'&&state.tookDose)continue;
     if(state.room&&!fittings[id])continue;
     const t=targets[id], [a,b,c,d]=t.box;
     if((x>a&&x<c&&y>b&&y<d)||(gridOn&&Math.hypot(x-t.x,y-t.y)<36))return {id};
@@ -2828,7 +2804,8 @@ function renderScene16(dt=0){
    glow(1301,323,65,'#81fe52',.17+.04*Math.sin(now*9));
    if(state.reserve)glow(312,318,45,'#95ff54',.3);
    ctx.globalCompositeOperation='source-over';
-   paintRoute();unit(player,0);paintFloats16();return;
+   if(typeof window.drawZoneExitGrids==='function')window.drawZoneExitGrids();
+ paintRoute();unit(player,0);paintFloats16();return;
  }
  ctx.globalCompositeOperation='lighter';
  glow(1034,159,58,'#ff910c',.37+.04*Math.cos(now*8));glow(1482,414,76,'#75ff38',.17+.04*Math.sin(now*13));
@@ -2842,9 +2819,24 @@ function renderScene16(dt=0){
   if(dt>0)particles=particles.filter(a=>(a.t+=dt)<.57);
   for(let a of particles){if(dt>0){a.x+=dt*a.vx;a.y+=dt*a.vy}glow(a.x,a.y,12+a.t*28,'#fbd8a6',.26*(1-a.t/.57))}
  }
+ if(typeof window.drawZoneExitGrids==='function')window.drawZoneExitGrids();
  paintRoute();
  const f=state.combat.foe;
- const actors=[{y:walker19.feet,draw:paintWalker19},...crew.map(t=>({y:t.feet,draw:()=>drawCast(t.skin,t.row,t.pose,t.x,t.feet,armorSize*t.scale,false,t.id)})),{y:npc.y,draw:()=>unit(npc,1)},{y:player.y,draw:()=>unit(player,0)},
+ const toma=targets.dose;
+ const actors=[
+   ...(window.ACTIVE_ZONE_ID==='processingGate'&&toma&&art.reactions?.Jacket?[{
+     y:toma.y+12,
+     draw:()=>{
+       drawCast('Jacket',2,204,toma.x,toma.y+12,armorSize*.92,false,'dose');
+       if(!state.story?.metToma&&!state.tookDose){
+         ctx.save();
+         ctx.globalCompositeOperation='lighter';
+         glow(toma.x+14,toma.y+2,16+4*Math.sin(now*4),'#ffda66',.32+.14*Math.sin(now*4));
+         ctx.restore();
+       }
+     }
+   }]:[]),
+   {y:walker19.feet,draw:paintWalker19},...crew.map(t=>({y:t.feet,draw:()=>drawCast(t.skin,t.row,t.pose,t.x,t.feet,armorSize*t.scale,false,t.id)})),{y:npc.y,draw:()=>unit(npc,1)},{y:player.y,draw:()=>unit(player,0)},
    {y:!f.hp&&!inBattle()?-1:f.y-2,draw:scorpion}];
  actors.sort((a,b)=>a.y-b.y).forEach(actor=>actor.draw());
  paintCombat();
