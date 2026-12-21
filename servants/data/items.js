@@ -170,6 +170,19 @@ window.SERVANTS_START_LOADOUT = {
     imprisoned: false,
     loyaltyTestDone: false,
     enclaveFragmentFound: false,
+    cisternCleared: false,
+    connarLastStandLooted: false,
+    bexCisternAlly: false,
+    metHalden: false,
+    haleOutcome: null, // null | 'talked' | 'bosDuel' | 'corvusSold' | 'killed'
+    bosRecognized: false,
+    relaySilenced: false,
+    dornResolved: null, // null | 'duel' | 'tricked' | 'joraHidden' | 'soldJora'
+    murderStage: 0, // 0 = unseen, 1 = investigating, 2 = resolved
+    murderClues: {}, // { autopsy: true, doorLog: true, knife: true }
+    murderOutcome: null, // null | 'exposed' | 'blackmailed' | 'framedHollis'
+    curfewWarned: false,
+    booksRead: {},
     docketRead: false,
     annexArmoryOpen: false,
     correctionsArmoryOpen: false,
@@ -328,5 +341,71 @@ Object.assign(window.SERVANTS_ITEMS, {
     equippable: false,
     description: 'Smooth amber wasteland whiskey poured at The Spittoon. Restores 8 HP and takes the edge off Vault City’s sterile corridors.',
     iconSvg: '<svg viewBox="0 0 64 64"><rect x="20" y="24" width="24" height="30" rx="4" fill="#9e5a1d" stroke="#241406" stroke-width="3"/><rect x="26" y="10" width="12" height="14" rx="2" fill="#7a4414" stroke="#241406" stroke-width="3"/><rect x="24" y="33" width="16" height="12" rx="1" fill="#e5d7b0" stroke="#3b2610" stroke-width="1.8"/><path d="M27 38h10M28 42h8" stroke="#523314" stroke-width="1.8"/></svg>'
+  },
+  bookScience: {
+    name: 'Big Book of Science',
+    kind: 'Book',
+    verb: 'READ',
+    skillBook: { skill: 'science', label: 'Science', bonus: 8 },
+    weight: 2,
+    value: 110,
+    equippable: false,
+    description: 'Dog-eared pre-war engineering compendium issued to Brotherhood scribes. Permanently raises Science by +8% when read.',
+    iconSvg: '<svg viewBox="0 0 64 64"><rect x="12" y="9" width="40" height="46" rx="3" fill="#2b4f6e" stroke="#0d1b26" stroke-width="3"/><rect x="17" y="9" width="4" height="46" fill="#1a344a"/><circle cx="36" cy="28" r="9" fill="none" stroke="#9ad7ff" stroke-width="2.2"/><ellipse cx="36" cy="28" rx="13" ry="5" fill="none" stroke="#9ad7ff" stroke-width="1.8" transform="rotate(35 36 28)"/><circle cx="36" cy="28" r="2.2" fill="#f3d46b"/><path d="M25 45h22" stroke="#dce9f2" stroke-width="2.2" stroke-linecap="round"/></svg>'
+  },
+  bookGuns: {
+    name: 'Guns and Bullets',
+    kind: 'Book',
+    verb: 'READ',
+    skillBook: { skill: 'smallGuns', label: 'Small Guns', bonus: 8 },
+    weight: 1,
+    value: 110,
+    equippable: false,
+    description: 'Pre-war marksmanship & ballistics manual tucked inside Connar’s 2268 footlocker. Permanently raises Small Guns by +8% when read.',
+    iconSvg: '<svg viewBox="0 0 64 64"><rect x="12" y="9" width="40" height="46" rx="3" fill="#7c2b21" stroke="#240b08" stroke-width="3"/><rect x="17" y="9" width="4" height="46" fill="#521912"/><circle cx="36" cy="29" r="10" fill="none" stroke="#f0d38c" stroke-width="2.2"/><path d="M36 16v26M23 29h26" stroke="#f0d38c" stroke-width="2"/><path d="M25 46h22" stroke="#f0d38c" stroke-width="2.2" stroke-linecap="round"/></svg>'
+  },
+  bookFirstAid: {
+    name: 'First Aid Book',
+    kind: 'Book',
+    verb: 'READ',
+    skillBook: { skill: 'firstAid', label: 'First Aid', bonus: 8 },
+    weight: 1,
+    value: 95,
+    equippable: false,
+    description: 'Clean Vault-Tec field triage handbook stamped with Citizen Arden’s probate clerk initials. Permanently raises First Aid by +8% when read.',
+    iconSvg: '<svg viewBox="0 0 64 64"><rect x="12" y="9" width="40" height="46" rx="3" fill="#d9dfd4" stroke="#1e2720" stroke-width="3"/><rect x="17" y="9" width="4" height="46" fill="#aeb8a8"/><rect x="33" y="21" width="6" height="18" rx="1" fill="#b3241c"/><rect x="27" y="27" width="18" height="6" rx="1" fill="#b3241c"/><path d="M25 46h22" stroke="#364238" stroke-width="2.2" stroke-linecap="round"/></svg>'
+  },
+  connarHolotape: {
+    name: "Connar's Final Holodisk (2268)",
+    kind: 'Papers',
+    verb: 'READ',
+    weight: 0,
+    value: 0,
+    equippable: false,
+    description: 'A scorched blue Vault-Tec holodisk recovered beside Connar’s 2268 footlocker in the North Overflow Cistern.',
+    transcript: 'AUDIO TRANSCRIPT — CONNAR (NORTH OVERFLOW CISTERN, 2268)\n“Water’s up to the grates and Security welded the intake hatch behind us. Listen — whoever finds my locker: Vault City didn’t guess our tunnel timetable. Someone inside the Stacks traded our shift schedule for a Courtyard pass.\nMarta, Pell, Kess — stop blaming each other for 2268. The informant wasn’t one of you three. Finish what we started before the NCR buys the whole town out from under your feet.”',
+    iconSvg: '<svg viewBox="0 0 64 64"><rect x="12" y="12" width="40" height="40" rx="4" fill="#2c445c" stroke="#0d161f" stroke-width="3"/><rect x="20" y="12" width="24" height="14" fill="#a8b5bf" stroke="#0d161f" stroke-width="2"/><rect x="26" y="15" width="6" height="8" fill="#2c445c"/><rect x="19" y="32" width="26" height="16" rx="1" fill="#d9cca8" stroke="#1d1810" stroke-width="2"/><path d="M23 38h18M23 43h12" stroke="#45361e" stroke-width="2"/></svg>'
+  },
+  enclaveHolodisk: {
+    name: 'Navarro Relay 04 Patrol Log',
+    kind: 'Papers',
+    verb: 'READ',
+    weight: 0,
+    value: 140,
+    equippable: false,
+    description: 'An encrypted black Enclave military holodisk pulled from Relay 04 on the northern perimeter ridge.',
+    transcript: 'ENCLAVE RELAY 04 — AUTOMATED DISPERSAL LOG (2242–2274)\n• 2242.10: Oil Rig carrier lost. Navarro garrison dispersing north & east.\n• 2269.04: Squad Echo splintered — 4 APA units hired out as unmarked mercenaries along New Reno / Den roads.\n• 2273.11: Coded high-band ping received from Capital Wasteland (“Raven Rock”). Corporal Hale ordered to maintain Relay 04 beacon until recall. Recall never arrived.',
+    iconSvg: '<svg viewBox="0 0 64 64"><rect x="12" y="12" width="40" height="40" rx="4" fill="#23272c" stroke="#090b0d" stroke-width="3"/><rect x="20" y="12" width="24" height="14" fill="#5b646e" stroke="#090b0d" stroke-width="2"/><circle cx="32" cy="40" r="7" fill="none" stroke="#e5a232" stroke-width="2.2"/><text x="32" y="43" text-anchor="middle" font-size="9" font-weight="bold" fill="#e5a232">E</text></svg>'
+  },
+  probateBadge: {
+    name: 'Bloodstained Council Door Key',
+    kind: 'Papers',
+    verb: 'READ',
+    weight: 0,
+    value: 0,
+    equippable: false,
+    description: 'A numbered Vault City Inner Park gate badge found clutched beneath the dead probate clerk Milo’s collar.',
+    transcript: 'PROBATE EVIDENCE TAG — MILO (CITIZEN ARDEN’S CLERK)\n• Brass keycard stamped: COUNCIL AIDE PASS #04 — ACCESS 02:15.\n• A rusted Stacks utility knife was left beside the body, yet the fatal wound is clean and barely bled — check Vault 8 Medical (Dr. Troy), the Maintenance Center logs, and Courtyard gossip at The Spittoon.',
+    iconSvg: '<svg viewBox="0 0 64 64"><rect x="13" y="16" width="38" height="32" rx="3" fill="#cfc7b4" stroke="#221e17" stroke-width="3"/><rect x="13" y="22" width="38" height="6" fill="#2c5a8a"/><circle cx="43" cy="39" r="7" fill="#8f1812" fill-opacity=".85"/><path d="M19 37h14M19 42h10" stroke="#36322b" stroke-width="2.2" stroke-linecap="round"/></svg>'
   }
 });

@@ -1089,7 +1089,7 @@ function fire18(forceAim,explicitTarget){
     span:motion?.span??clip.end/1000,contact:false};
   previous=performance.now();frameDuel();renderSlot();
  }
- if(mode.aimed)showAim(mode,0,commit,f);else commit(f.isNpc?'torso':'body');
+ if(mode.aimed)showAim(mode,0,commit,f);else commit(f.isNpc&&f.skin!=='Radscorpion'?'torso':'body');
 }
 const high18=[325,326,327,328,329,328,327,326,325],low18=[325,326,330,331,330,332,325];
 const shot26={
@@ -1522,7 +1522,15 @@ const NPC_COMBAT_SPECS = {
   auctionClerk:     { hp: 24, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 48, faction: 'vcCitizen',  xp: 55,  caps: 60, flee: true, loot: {} },
   chamberMarsh:     { hp: 26, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 50, faction: 'vcCitizen',  xp: 75,  caps: 75, flee: true, loot: { shot: 1 } },
   chamberCorvus:    { hp: 28, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 52, faction: 'vcCitizen',  xp: 80,  caps: 90, flee: true, loot: { shot: 1 } },
-  chamberRook:      { hp: 40, ac: 15, dt: 2, dr: 25, weapon: 'pistol223',     skill: 78, faction: 'ncr',        xp: 110, caps: 80, loot: { pistol: 1, ammo: 10, shot: 1 } }
+  chamberRook:      { hp: 40, ac: 15, dt: 2, dr: 25, weapon: 'pistol223',     skill: 78, faction: 'ncr',        xp: 110, caps: 80, loot: { pistol: 1, ammo: 10, shot: 1 } },
+  dornBounty:       { hp: 52, ac: 14, dt: 4, dr: 30, weapon: 'combatShotgun', skill: 74, faction: 'slaver',     xp: 135, caps: 95, loot: { metal: 1, shells12: 8, shot: 1 } },
+  cisternScorp1:    { hp: 26, ac: 8,  dt: 1, dr: 15, weapon: null,            skill: 62, faction: 'creature',   xp: 75,  caps: 0,  loot: { tail: 1 } },
+  cisternScorp2:    { hp: 30, ac: 8,  dt: 1, dr: 15, weapon: null,            skill: 65, faction: 'creature',   xp: 85,  caps: 0,  loot: { tail: 1 } },
+  cisternScorp3:    { hp: 38, ac: 10, dt: 2, dr: 20, weapon: null,            skill: 70, faction: 'creature',   xp: 105, caps: 0,  loot: { tail: 1 } },
+  bexCistern:       { hp: 32, ac: 12, dt: 1, dr: 20, weapon: 'pistol',        skill: 68, faction: 'stacks',     xp: 70,  caps: 18, loot: { ammo: 8, shot: 1 } },
+  // Power Armor Teasers / Deterrents — intentionally dangerous & NEVER drop wearable Power Armor (servo locks fuse on power-down)
+  haldenBos:        { hp: 110, ac: 25, dt: 12, dr: 40, weapon: 'laserRifle',  skill: 92, faction: 'bos',        xp: 220, caps: 45, loot: { fusionCell: 6, shot: 2 } },
+  haleEnclave:      { hp: 125, ac: 28, dt: 15, dr: 45, weapon: 'plasmaPistol',skill: 94, faction: 'enclave',    xp: 260, caps: 30, loot: { smallCell: 6 }, questDrop: ['enclaveHolodisk', () => !state.bag.enclaveHolodisk] }
 };
 
 function activeGrid(){return state?.room?house:cells}
@@ -1673,6 +1681,10 @@ function activeTarget(){
 function targetAimPoint(f,high=false){
   const t=f||activeTarget()||state.combat.foe;
   if(!t||t.isFoe)return adultAim31(t||state.combat.foe,high);
+  if(t.skin==='Radscorpion'){
+    const z=adultScale31()*(t.scale||0.90);
+    return [t.x,t.y-(adultGround31+(high?48:8))*z];
+  }
   return [t.x,t.y-armorSize*(high?.76:.54)];
 }
 function resolveTargetById(id){
@@ -1731,10 +1743,22 @@ function provokeNpc(t){
       ncr:'NCR! Drop your weapon!',
       caravan:'You’re robbing the wrong stall!',
       scavenger:'Touch my salvage and you bleed!',
-      followers:'Please — I’m a medic!'
+      followers:'Please — I’m a medic!',
+      creature:'*Hiss!*',
+      bos:'Steel be with you — stand down, outsider!',
+      enclave:'Unregistered subject! Engaging!',
+      slaver:'Contract’s already paid in caps — draw!'
     };
     spawnFloat16(t,barks[t.faction]||'Hey! Back off!','bark');
-    if(t.faction==='vcSecurity'||t.faction==='vcCitizen'){
+    if(t.faction==='creature'){
+      for(const other of getZoneHumanCombatants(t.zoneId)){
+        if(other!==t&&!other.dead&&other.hp>0&&other.faction==='creature'&&!other.hostile){
+          other.hostile=true;
+          other.dir=toward(player.x-other.x,player.y-other.y);
+          syncNpcVisual(other);
+        }
+      }
+    }else if(t.faction==='vcSecurity'||t.faction==='vcCitizen'){
       if(state.story)state.story.heat=Math.min(10,(state.story.heat||0)+2);
       for(const other of getZoneHumanCombatants(t.zoneId)){
         if(other!==t&&!other.dead&&other.hp>0&&other.faction==='vcSecurity'){
@@ -1790,6 +1814,51 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false){
   const row=t.dir??2;
   const gx=useLocalOrigin?0:x,gy=useLocalOrigin?0:y;
   if(cityCast.has(skin))return cityCast.world(t,gx,gy,h,isHovered);
+  if(skin==='Radscorpion'&&typeof adultFrames31==='object'&&art.rad){
+    const sc=t.scale||0.90,z=adultScale31()*sc;
+    const r=((row%6)+6)%6;
+    let frame=adultFrames31.hit[r][5];
+    if(t.dead){
+      const ft=t.fallT??1;
+      frame=ft<.44?adultFrames31.back[r][0]:adultFrames31.pool[r][0];
+    }else if(t.attackPose){
+      frame=adultFrames31.strike[r][3];
+    }else if(t.hitT>0){
+      frame=adultFrames31.hit[r][2];
+    }else if(t.movingPose){
+      frame=adultFrames31.walk[r][(t.movingPose-1)%8];
+    }
+    const [sx,sy,w,fh,px,py]=frame;
+    const hoverAttack=!t.dead&&isHovered&&(yardMode16==='attack'||field.classList.contains('attack-mode')||inBattle());
+    const hoverCmd=!t.dead&&isHovered&&!hoverAttack&&(yardMode16==='command'||shiftPeek16);
+    ctx.save();
+    ctx.translate(Math.round(gx),Math.round(gy-adultGround31*z));
+    if(!t.dead){
+      ctx.save();ctx.translate(0,adultGround31*z);ctx.scale(1,.32);glow(0,-8,88*z,'#140b03',.72);ctx.restore();
+    }
+    ctx.scale(z,z);
+    if(!radShadows.has(frame)){
+      const shade=document.createElement('canvas');shade.width=w;shade.height=fh;
+      const sg=shade.getContext('2d');
+      sg.drawImage(art.rad,sx,sy,w,fh,0,0,w,fh);
+      sg.globalCompositeOperation='source-in';sg.fillStyle='#140b03';sg.fillRect(0,0,w,fh);
+      radShadows.set(frame,shade);
+    }
+    if(!t.dead){
+      ctx.save();ctx.transform(1,.015,-.53,.24,0,adultGround31*.76);ctx.globalAlpha=.44;
+      ctx.drawImage(radShadows.get(frame),-px,-py);ctx.restore();
+    }
+    const drawR=()=>ctx.drawImage(art.rad,sx,sy,w,fh,-px,-py,w,fh);
+    if(hoverAttack){
+      ctx.shadowColor='#ff1c0a';ctx.shadowBlur=4;
+      for(const [dx,dy] of [[-2,0],[2,0],[0,-2],[0,2]]){ctx.shadowOffsetX=dx;ctx.shadowOffsetY=dy;drawR();}
+    }else if(hoverCmd){
+      ctx.shadowColor=shiftPeek16?'#ffd557':'#86f552';ctx.shadowBlur=3;
+      for(const [dx,dy] of [[-1.6,0],[1.6,0],[0,-1.6],[0,1.6]]){ctx.shadowOffsetX=dx;ctx.shadowOffsetY=dy;drawR();}
+    }else drawR();
+    ctx.restore();
+    return;
+  }
   const has3D=typeof humanFrames==='object'&&!!humanFrames[skin];
   if(t.dead){
     if(has3D){
@@ -2049,11 +2118,11 @@ function targetStatus(target=null){
     if(m.reload)return nm+' · Reload · '+m.ap+' AP';
     if(typeof window.isLosBlocked==='function'&&window.isLosBlocked(player.x,player.y-40,f.x,f.y-(f.isNpc?36:30)))return nm+' · Line of sight blocked';
     if(m.range>m.maxRange)return nm+' · Out of range';
-    return nm+' · '+m.name+' '+aimChance(f.isNpc?'torso':'body',f)+'% · '+m.ap+' AP';
+    return nm+' · '+m.name+' '+aimChance(f.isNpc&&f.skin!=='Radscorpion'?'torso':'body',f)+'% · '+m.ap+' AP';
   }
   if(!unarmed(id))return 'Swap items or free a hand in INV.';
   const path=meleePathToTarget(f),m=currentMode(id,f);
-  return nm+' · '+(m.aimed?'Aim '+m.name:m.name+' '+aimChance(f.isNpc?'torso':'body',f)+'%')+' · '+(path?.length??0)+' move + '+m.ap+' AP';
+  return nm+' · '+(m.aimed?'Aim '+m.name:m.name+' '+aimChance(f.isNpc&&f.skin!=='Radscorpion'?'torso':'body',f)+'%')+' · '+(path?.length??0)+' move + '+m.ap+' AP';
 }
 function aimAttack(){
   if(!canManage()||modal.open)return;
@@ -2089,7 +2158,7 @@ function attackTarget(forceAim=false,explicitTarget){
   }
   const mode=currentMode(id,target),steps=meleePathToTarget(target);
   if(steps===null)return warn('No path to target.');
-  if(!mode.aimed)return requestStrike(mode,target.isNpc?'torso':'body',target);
+  if(!mode.aimed)return requestStrike(mode,target.isNpc&&target.skin!=='Radscorpion'?'torso':'body',target);
   showAim(mode,steps.length,part=>requestStrike(mode,part,target),target);
 }
 function requestStrike(mode,part,target=activeTarget()){
@@ -2180,6 +2249,35 @@ function advanceEnemyQueue(){
     nextAction('wait',.22);
     return;
   }
+  // Ally covering fire: Bex supports the player against the Overflow Cistern Radscorpion brood!
+  if(window.ACTIVE_ZONE_ID==='vcOverflowCistern'&&state.story?.bexCisternAlly){
+    const bex=getNpcCombatant('bexCistern','vcOverflowCistern');
+    const scorp=getLivingHostiles('vcOverflowCistern').find(h=>h.skin==='Radscorpion');
+    if(bex&&!bex.dead&&!bex.hostile&&scorp){
+      const dmg=4+Math.floor(Math.random()*6);
+      bex.dir=toward(scorp.x-bex.x,scorp.y-bex.y);
+      syncNpcVisual(bex);
+      scorp.hp=Math.max(0,scorp.hp-dmg);
+      scorp.hitT=.26;
+      audio.play('pistol');
+      spawnFloat16(bex,'Covering you, Thirteen!','bark');
+      spawnFloat16(scorp,'−'+dmg,'info');
+      if(scorp.hp<=0){
+        scorp.dead=true;scorp.hostile=false;scorp.fallT=0;scorp.attackPose=null;
+        audio.play('death');
+        if(!scorp.xpGiven){scorp.xpGiven=true;awardXP21(scorp.xp||75,'clearing '+scorp.name+' with Bex');}
+        syncNpcVisual(scorp);
+        update('Bex fires a covering 10mm round and drops '+scorp.name+' (−'+dmg+')!');
+        if(!hasEngagedHostile()){
+          if(state.story)state.story.cisternCleared=true;
+          leaveBattle('Cistern Radscorpion brood cleared with Bex’s help!');
+          return;
+        }
+      }else{
+        update('Bex fires a covering 10mm shot into '+scorp.name+' for '+dmg+' damage.');
+      }
+    }
+  }
   c.activeEnemy=null;
   nextAction('handoff',.24);
 }
@@ -2216,16 +2314,17 @@ function npcEnemyAction(e){
     nextAction('npcShoot',.62,{attacker:e,weapon:wId,wind:.24,contact:false,pending,reaction});
     return;
   }
-  // Melee unarmed NPCs punch if within reach
+  // Melee unarmed NPCs (and multi-zone Radscorpions) strike if within reach
   if(!w&&isInMeleeReach(e)&&c.enemyAP>=3&&c.attacks<2){
     c.attacks++;c.enemyAP-=3;
     const pending=Rules.npcAttack(e,state.ac+c.guard,state,Math.random);
     const look=player.dir>0?1+player.row:4-player.row;
     const incoming=toward(e.x-player.x,e.y-player.y);
     const reaction=counterReaction(pending.hit,look,incoming);
-    e.attackPose=cityCast.has(e.skin)?'punch':art.strikes?.[e.skin]?113:0;
-    nextAction('npcPunch',.56,{attacker:e,wind:.22,contact:false,pending,reaction});
-    audio.play('punch');return;
+    const isRad=e.skin==='Radscorpion';
+    e.attackPose=isRad?1:cityCast.has(e.skin)?'punch':(art.strikes?.[e.skin]?113:0);
+    nextAction('npcPunch',.56,{attacker:e,wind:.22,contact:false,pending,reaction,radSting:isRad&&Math.random()<.35});
+    audio.play(isRad?'sting':'punch');return;
   }
   // Otherwise move closer along walkable hex grid
   if(e.cell&&c.enemyAP>=(e.slow?2:1)&&c.attacks<2){
@@ -2234,7 +2333,7 @@ function npcEnemyAction(e){
       c.enemyAP-=e.slow?2:1;
       e.moved=true;
       nextAction('npcMove',.28,{attacker:e,from:{x:e.x,y:e.y},to:path[0]});
-      audio.play('bootStep');return;
+      audio.play(e.skin==='Radscorpion'?'scuttle':'bootStep');return;
     }
   }
   advanceEnemyQueue();
@@ -2418,9 +2517,9 @@ function makeImpact(a){
     if(hit.damage===0){
       audio.play('armorClang');
       extra+=' Your armor absorbs the blow.';
-    }else if(a.kind==='claw'||a.kind==='sting'){
-      if(typeof playExtra32==='function')playExtra32(a.kind==='sting'?'stingHit':'clawHit');
-      if(a.kind==='sting'&&applyPoison16(hit.critical?4:2))extra+=' You feel poison coursing through your veins.';
+    }else if(a.kind==='claw'||a.kind==='sting'||a.radSting){
+      if(typeof playExtra32==='function')playExtra32((a.kind==='sting'||a.radSting)?'stingHit':'clawHit');
+      if((a.kind==='sting'||a.radSting)&&applyPoison16(hit.critical?4:2))extra+=' You feel poison coursing through your veins.';
       if(hit.critical&&hit.damage>=6&&!state.crippled&&Math.random()<.5){
         state.crippled=Math.random()<.5?'arm':'leg';
         spawnFloat16(player,'CRIPPLED!','fumble');
@@ -2431,7 +2530,7 @@ function makeImpact(a){
   }
   if(mine&&hit.hit&&hit.damage>0&&f.hp>0){
     const hurtDelay=15;
-    setTimeout(()=>{if(state===owner&&audio.enabled)audio.play(f.isNpc?'recoil':'foeHit',hit.critical?'heavy':'normal')},hurtDelay);
+    setTimeout(()=>{if(state===owner&&audio.enabled)audio.play((f.isNpc&&f.skin!=='Radscorpion')?'recoil':'foeHit',hit.critical?'heavy':'normal')},hurtDelay);
   }
   if(mine&&hit.hit&&f.hp===0){
     if(f.isFoe){
@@ -2445,8 +2544,17 @@ function makeImpact(a){
       f.dead=true;f.hostile=false;f.fallT=0;f.attackPose=null;
       const death=maleMotion.shotDeath(a,previousHP,f.skin,f.dir);
       if(death)f.death=death;
-      audio.play('defeat');
+      audio.play(f.skin==='Radscorpion'?'death':'defeat');
       extra+=' '+f.name+' was killed.';
+      if(f.id==='haldenBos'||f.id==='haleEnclave'){
+        extra+=' The power armor’s servo-locks fuse solid on power-down — the suit cannot be stripped.';
+        if(f.id==='haleEnclave'&&state.story&&!state.story.haleOutcome)state.story.haleOutcome='killed';
+      }
+      if(f.id==='dornBounty'&&state.story&&!state.story.dornResolved)state.story.dornResolved='duel';
+      if(f.zoneId==='vcOverflowCistern'&&f.skin==='Radscorpion'&&state.story){
+        const anyLeft=['cisternScorp1','cisternScorp2','cisternScorp3'].some(sid=>!isNpcDead(sid,'vcOverflowCistern'));
+        if(!anyLeft)state.story.cisternCleared=true;
+      }
       if(f.faction==='vcSecurity'||f.faction==='vcCitizen'){
         if(state.story)state.story.heat=Math.min(10,(state.story.heat||0)+2);
       }
@@ -4918,7 +5026,7 @@ function drawHumanAimCanvas(t){
 
 function showAim(mode,moveAP,select,explicitTarget=null){
   const target=explicitTarget||activeTarget()||state.combat.foe;
-  const isHuman=!!target?.isNpc;
+  const isHuman=!!target?.isNpc&&target?.skin!=='Radscorpion';
   const locs=isHuman?humanAimLocations:aimLocations;
   const {ap}=state.combat,total=moveAP+mode.ap,short=total>ap;
   const options=locs.map(([id,,,customLabel],i)=>{

@@ -658,7 +658,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     }
     return verified;
   });
-  ok(saved.length === 11, 'Restored gear, new Act I papers, story and active cells across all 11 zones: ' + saved.join(', '));
+  ok(saved.length === 13, 'Restored gear, new Act I papers, story and active cells across all 13 zones: ' + saved.join(', '));
   await ev(() => { restart(); travelToZone('outerCourtyard', [1510, 340]); });
   await p.waitForFunction(() => window.SERVANTS_ZONES.outerCourtyard.buildings[1].roofAlpha === 0);
   await checkSuits();
@@ -1136,6 +1136,170 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   ok(canonSlide4, 'Ghost in the Mainframe ending & 2274 Fallout 3-aligned Harold/Gecko canon slide verified cleanly');
   await p.locator('.choices button', { hasText: 'Return to Vault City' }).click();
   await p.waitForFunction(() => !modal.open);
+
+  // 14. Milestone B: North Overflow Cistern (3-Radscorpion Brood + Bex Backup + Skill Book), Perimeter Ridge & Relay 04 (T-51b Halden + Enclave APA Hale Teasers — ZERO free PA!), Jora Bounty (Dorn Metal Armor), 3-Clue Probate Murder Mystery & Inner Downtown Night Curfew!
+  // 14a. Recruit Bex in Maintenance Tunnels -> enter Overflow Cistern -> snap 19_vc_overflow_cistern -> verify 3-Radscorpion brood + Bex ally + Connar's 2268 Footlocker & Guns and Bullets (+8% Small Guns)!
+  await ev(() => {
+    restart();
+    state.story.conduitOpened = true;
+    state.bag.connarLedger = 1;
+    travelToZone('maintenanceTunnels', [665, 345], true); // Start inside the tunnels for the Bex recruitment fixture.
+    runZoneAction('maintenanceTunnels', 'tunnelRunner');
+  });
+  await p.locator('.choices button', { hasText: 'North Overflow Cistern' }).click();
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open && state.story.bexCisternAlly === true);
+
+  await ev(() => { runZoneAction('maintenanceTunnels', 'cisternDoor'); });
+  await p.locator('.choices button', { hasText: 'enter the North Overflow Cistern' }).click();
+  await p.waitForTimeout(220);
+  const cisternInfo = await ev(() => ({
+    zone: window.ACTIVE_ZONE_ID,
+    w: $('#plate').naturalWidth,
+    cells: cells.length,
+    bexPresent: !!document.querySelector('[data-zone-prop="bexCistern"]'),
+    scorps: ['cisternScorp1', 'cisternScorp2', 'cisternScorp3'].filter(id => !!document.querySelector('[data-zone-prop="' + id + '"]')).length
+  }));
+  ok(cisternInfo.zone === 'vcOverflowCistern' && cisternInfo.w === 1672 && cisternInfo.cells > 35 && cisternInfo.bexPresent && cisternInfo.scorps === 3,
+    'North Overflow Cistern loads cleanly with 3 Radscorpions & Bex backup: ' + JSON.stringify(cisternInfo));
+  await snap('19_vc_overflow_cistern');
+
+  // Verify clicking a Cistern scorpion triggers live brood combat, then clear & loot Connar's 2268 Footlocker + read Guns and Bullets Skill Book!
+  await ev(() => { runZoneAction('vcOverflowCistern', 'cisternScorp1'); });
+  await p.waitForFunction(() => inBattle() && getLivingHostiles('vcOverflowCistern').length === 3);
+  ok(true, 'Engaging a Cistern Radscorpion provokes the 3-scorpion brood into live combat');
+
+  const gunsBefore = await ev(() => {
+    for (const sid of ['cisternScorp1', 'cisternScorp2', 'cisternScorp3']) {
+      const sc = getNpcCombatant(sid, 'vcOverflowCistern');
+      sc.hp = 0; sc.dead = true; sc.hostile = false; sc.fallT = 1;
+    }
+    leaveBattle('Cistern cleared for QA.');
+    return skillVal16('smallGuns');
+  });
+  await ev(() => { runZoneAction('vcOverflowCistern', 'connarFootlocker'); });
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Connar’s Final Holodisk'));
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open && !!state.bag.connarHolotape && !!state.bag.bookGuns);
+  const gunsAfter = await ev(() => { useItem('bookGuns'); return skillVal16('smallGuns'); });
+  ok(gunsAfter === gunsBefore + 8, 'Reading Guns and Bullets Skill Book permanently raises Small Guns by +8%: ' + gunsBefore + ' -> ' + gunsAfter);
+
+  // 14b. Northern Perimeter Ridge & Relay 04: T-51b Halden + Enclave APA Hale (Vault 13 suit play extracts holodisk, turn in for Big Book of Science +8%, ZERO wearable Power Armor dropped!)
+  await ev(() => {
+    travelToZone('outerCourtyard', [1855, 265]);
+    runZoneAction('outerCourtyard', 'ridgeTrailProp');
+  });
+  await p.locator('.choices button', { hasText: 'Relay 04' }).click();
+  await p.waitForTimeout(220);
+  const ridgeInfo = await ev(() => ({
+    zone: window.ACTIVE_ZONE_ID,
+    w: $('#plate').naturalWidth,
+    cells: cells.length,
+    halden: !!document.querySelector('[data-zone-prop="haldenBos"]'),
+    hale: !!document.querySelector('[data-zone-prop="haleEnclave"]'),
+    haldenNoPADrop: !getNpcCombatant('haldenBos', 'vcPerimeterRidge').loot.t51b && !getNpcCombatant('haldenBos', 'vcPerimeterRidge').loot.enclave,
+    haleNoPADrop: !getNpcCombatant('haleEnclave', 'vcPerimeterRidge').loot.enclave && !getNpcCombatant('haleEnclave', 'vcPerimeterRidge').loot.t51b
+  }));
+  ok(ridgeInfo.zone === 'vcPerimeterRidge' && ridgeInfo.w === 1672 && ridgeInfo.cells > 35 &&
+     ridgeInfo.halden && ridgeInfo.hale && ridgeInfo.haldenNoPADrop && ridgeInfo.haleNoPADrop,
+    'Perimeter Ridge & Relay 04 loads with T-51b Halden & Enclave APA Hale teasers (ZERO wearable PA drops): ' + JSON.stringify(ridgeInfo));
+  await snap('20_vc_perimeter_ridge');
+
+  // Vault 13 blue exposed suit rattles Corporal Hale peacefully -> Navarro Patrol Log -> turn in to Halden -> Big Book of Science (+8% Science)!
+  await ev(() => {
+    state.armor = null; // exposed Vault 13 blue!
+    state.profile.intelligence = 7;
+    runZoneAction('vcPerimeterRidge', 'haleEnclave');
+  });
+  await p.locator('.choices button', { hasText: 'yellow 13 on Vault blue' }).click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Vault 13 specimen'));
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open && !!state.bag.enclaveHolodisk && state.story.haleOutcome === 'talked');
+
+  const sciBefore = await ev(() => skillVal16('science'));
+  await ev(() => { runZoneAction('vcPerimeterRidge', 'haldenBos'); });
+  await p.locator('.choices button', { hasText: 'Navarro Relay 04 Patrol Log' }).click();
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open && state.story.bosRecognized && !!state.bag.bookScience);
+  const sciAfter = await ev(() => { useItem('bookScience'); return skillVal16('science'); });
+  ok(sciAfter === sciBefore + 8, 'Halden awards Big Book of Science (+8% Science) for Relay 04 Patrol Log: ' + sciBefore + ' -> ' + sciAfter);
+
+  // 14c. The Bounty on Jora: Dorn (Metal Armor) spawns in The Spittoon once Jora is freed; verify Metal Armor loot spec & Cistern trick resolution!
+  await ev(() => {
+    state.story.joraFreed = true;
+    state.profile.intelligence = 7;
+    travelToZone('vcSpittoon', [705, 695]);
+  });
+  await p.waitForTimeout(150);
+  const dornInfo = await ev(() => ({
+    present: !!document.querySelector('[data-zone-prop="dornBounty"]'),
+    dropsMetal: getNpcCombatant('dornBounty', 'vcSpittoon')?.loot?.metal === 1
+  }));
+  ok(dornInfo.present && dornInfo.dropsMetal, 'Dorn (Den Bounty Hunter in Metal Armor) spawns in The Spittoon after Jora is freed and drops Metal Armor on duel: ' + JSON.stringify(dornInfo));
+  await ev(() => { runZoneAction('vcSpittoon', 'dornBounty'); });
+  await p.locator('.choices button', { hasText: 'Overflow Cistern bulkhead' }).click();
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open && state.story.dornResolved === 'tricked');
+  ok(true, 'Tricking Dorn into the Overflow Cistern resolves The Bounty on Jora peacefully');
+
+  // 14d. Inner Downtown Night Curfew (20:00–06:00) enforcement at Sergeant Stark's exit!
+  await ev(() => {
+    state.story.downtownCleared = true;
+    state.bag.downtownPass = 1;
+    delete state.bag.vault8Pass;
+    state.story.curfewWarned = false;
+    state.clockMin = 21 * 60 + 15; // 21:15 Night shift
+    travelToZone('outerCourtyard', [535, 195]);
+    const ex = window.SERVANTS_ZONES.outerCourtyard.exits.find(e => e.requireAccess === 'downtown');
+    window.checkZoneExitAccess(ex);
+  });
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Night Curfew') && pane.textContent.includes('Ordinance 12'));
+  await p.locator('.choices button', { hasText: 'Wait by the gate until morning' }).click();
+  await p.waitForFunction(() => !modal.open && window.ACTIVE_ZONE_ID === 'vcDowntown' && !window.isNight2274());
+  ok(true, 'Inner Downtown Night Curfew (20:00-06:00) halts bondservants at dusk and advances cleanly to 07:00 dawn');
+
+  // 14e. Murder on Citizen's Walk (3-clue noir mystery across Downtown -> Vault 8 Dr. Troy -> Maintenance Console -> Spittoon Curtis -> Council Scandal Auction Victory!)
+  await ev(() => {
+    state.story.day = 2;
+    state.story.vault8Access = true;
+    travelToZone('vcDowntown', [685, 815]);
+    runZoneAction('vcDowntown', 'probateCrimeScene');
+  });
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Probate Clerk Milo'));
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open && state.story.murderStage === 1 && !!state.bag.probateBadge && !!state.bag.bookFirstAid);
+
+  // Clue 1: Dr. Troy inside Vault 8
+  await ev(() => { travelToZone('vcVault8', [615, 445]); runZoneAction('vcVault8', 'drTroy'); });
+  await p.locator('.choices button', { hasText: 'probate clerk Milo' }).click();
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open && state.story.murderClues.autopsy === true);
+
+  // Clue 2: Maintenance Diagnostic Console (Aide Pass #04 at 02:15)
+  await ev(() => { travelToZone('vcMaintenance', [850, 405]); runZoneAction('vcMaintenance', 'maintTerminal'); });
+  await p.locator('.choices button', { hasText: 'AIDE PASS #04' }).click();
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open && state.story.murderClues.doorLog === true);
+
+  // Clue 3: Curtis in The Spittoon (planted Stacks knife)
+  await ev(() => { travelToZone('vcSpittoon', [665, 495]); runZoneAction('vcSpittoon', 'curtisBar'); });
+  await p.locator('.choices button', { hasText: 'rusted Stacks knife' }).click();
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open && state.story.murderClues.knife === true);
+
+  // Expose Councilor Corvus to Marsh -> Council Scandal Second Auction Victory!
+  await ev(() => { travelToZone('vcCouncil', [715, 690]); runZoneAction('vcCouncil', 'councilorMarsh'); });
+  await p.locator('.choices button', { hasText: 'probate clerk Milo murdered' }).click();
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open && state.story.murderOutcome === 'exposed');
+
+  await ev(() => { travelToZone('vcCouncilChamber', [940, 530]); runZoneAction('vcCouncilChamber', 'auctionClerk'); });
+  await p.locator('.choices button', { hasText: 'Step forward' }).click();
+  await p.locator('.choices button', { hasText: 'indict Councilor Corvus' }).click();
+  await p.waitForFunction(() => state.story.act1Outcome === 'scandal' && pane.textContent.includes('Council Scandal'));
+  await p.locator('.choices button', { hasText: 'Skip Epilogue Slides' }).click();
+  await p.waitForFunction(() => !modal.open);
+  ok(true, '3-clue Probate Murder mystery (Dr. Troy + Maintenance Console + Curtis) exposes Corvus and unlocks Council Scandal Auction victory');
 
   await ev(() => restart());
   ok(await ev(() => !document.querySelector('[data-zone-prop]')), 'Restart clears other zones’ markers');

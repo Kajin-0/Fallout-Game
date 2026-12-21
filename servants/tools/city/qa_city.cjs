@@ -408,18 +408,18 @@ async function routes({p,ev,snap,tests}){
     runZoneAction('outerCourtyard','innerGateGuard');pressCity(/Old Skeev/);pressCity(/Submit to arrest/);
     return state.story.imprisoned&&!state.bag.skeevBadPass;
   });
-  await check('All 11 default and 10 walk arrivals remain stable past cooldown',()=>{
+  await check('All 13 default and 10 walk arrivals remain stable past cooldown',()=>{
     const arrivals=[];
     for(const [z,data] of Object.entries(SERVANTS_ZONES)){
       for(const ex of [{to:z},...(data.exits||[]).filter(e=>e.to)]){
-        fresh();Object.assign(state.story,{downtownCleared:true,tunnelsDiscovered:true,annexAccess:true,vault8Access:true});
+        fresh();Object.assign(state.story,{downtownCleared:true,tunnelsDiscovered:true,cisternDiscovered:true,ridgeDiscovered:true,annexAccess:true,vault8Access:true});
         expectCity(travelToZone(ex.to,ex.spawn),'arrival '+ex.to);
         for(let i=0;i<50;i++)advance(.05);
         expectCity(ACTIVE_ZONE_ID===ex.to&&!modal.open,'unstable arrival '+z+' to '+ex.to);
         arrivals.push([z,ex.to,player.x,player.y]);
       }
     }
-    return arrivals.length===21&&arrivals;
+    return arrivals.length===23&&arrivals;
   });
   await check('Old Downtown exit save stays put, then can walk out again',()=>{
     fresh();state.story.downtownCleared=true;
@@ -431,6 +431,52 @@ async function routes({p,ev,snap,tests}){
     for(let i=0;i<80&&player.moving;i++)advance(.05);
     walkCity('outerCourtyard');
     return ACTIVE_ZONE_ID==='outerCourtyard';
+  });
+  await check('Ridge and Cistern require actual discovery, then persist on the map',()=>{
+    fresh();
+    expectCity(!travelToZone('vcPerimeterRidge')&&!travelToZone('vcOverflowCistern'),'uncharted landmarks');
+    goCity('outerCourtyard');runZoneAction(ACTIVE_ZONE_ID,'ridgeTrailProp');pressCity(/Follow the ridge/);
+    expectCity(ACTIVE_ZONE_ID==='vcPerimeterRidge','ridge trail');
+    runZoneAction(ACTIVE_ZONE_ID,'ridgeExitTrail');
+    goCity('stacksTenements');runZoneAction(ACTIVE_ZONE_ID,'cellarHatch');pressCity(/Climb down/);
+    expectCity(!mapCity().includes('vcOverflowCistern'),'bulkhead not visited');hide();
+    runZoneAction(ACTIVE_ZONE_ID,'cisternDoor');pressCity(/Unlatch/);
+    expectCity(ACTIVE_ZONE_ID==='vcOverflowCistern'&&saveSlot21(2)&&loadSlot21(2),'cistern');
+    runZoneAction(ACTIVE_ZONE_ID,'cisternExitDoor');
+    return ACTIVE_ZONE_ID==='maintenanceTunnels'&&goCity('vcPerimeterRidge')==='vcPerimeterRidge'&&goCity('vcOverflowCistern')==='vcOverflowCistern';
+  });
+  await check('Cistern scuttle, hover outline, strike and venom use the creature route',async()=>{
+    fresh();await scene('vcOverflowCistern',[465,755]);
+    const e=getNpcCombatant('cisternScorp1'), c=state.combat;
+    const play=audio.play, random=Math.random, blit=ctx.drawImage, sounds=[];
+    let outlines=0;
+    try{
+      audio.play=id=>sounds.push(id);
+      ctx.drawImage=function(img,...args){
+        if(img===art.rad&&ctx.shadowBlur>0)outlines++;
+        return blit.call(this,img,...args);
+      };
+      e.hostile=true;startCombat(false,e);
+      Object.assign(c,{attacks:0,enemyAP:8,turn:'enemy',enemyQueue:[e],activeEnemy:e});
+      npcEnemyAction(e);
+      expectCity(c.action?.kind==='npcMove'&&sounds.includes('scuttle'),'scuttle');
+      battleTick(.12);
+      drawHumanCombatant(e,e.x,e.y,armorSize,true);
+      expectCity(e.movingPose>0&&outlines===4,'moving hover');
+      const goal=c.action.to;
+      Object.assign(player,{cell:goal.near[0],x:goal.near[0].x,y:goal.near[0].y});
+      Math.random=()=>.12;battleTick(.17);
+      expectCity(!e.movingPose&&e.attackPose&&c.action?.radSting&&sounds.includes('sting'),'strike');
+      c.action.pending={hit:true,damage:2};Math.random=()=>.98;
+      battleTick(.24);
+      return state.poison===2&&sounds.includes('poison');
+    }finally{audio.play=play;Math.random=random;ctx.drawImage=blit}
+  });
+  await check('Night map travel stops at Stark, with an exemption for Citizens',()=>{
+    fresh();state.bag.downtownPass=1;state.clockMin=21*60;
+    goCity('vcCouncil');expectCity(ACTIVE_ZONE_ID==='outerCourtyard'&&modal.open&&/Ordinance 12/.test(modal.innerText),'curfew');
+    pressCity(/Stay in the Outer/);state.story.vault8ComputerHacked=true;
+    return goCity('vcCouncil')==='vcCouncil';
   });
   await check('Guard outcomes are independent',()=>{
     fresh();getNpcCombatant('innerGateGuard','outerCourtyard').dead=true;
@@ -452,8 +498,8 @@ async function routes({p,ev,snap,tests}){
     fresh();state.story.vault8ComputerHacked=true;
     return goCity('vcVault8')==='vcVault8'&&goCity('vcCouncil')==='vcCouncil';
   });
-  await check('Eleven zone round trips without replaying admission on load',()=>{
-    fresh();state.bag.downtownPass=state.bag.vault8Pass=state.bag.annexCard=1;state.story.tunnelsDiscovered=true;
+  await check('Thirteen zone round trips without replaying admission on load',()=>{
+    fresh();state.bag.downtownPass=state.bag.vault8Pass=state.bag.annexCard=1;state.story.tunnelsDiscovered=state.story.ridgeDiscovered=state.story.cisternDiscovered=true;
     const passed=[];
     for(const id of Object.keys(SERVANTS_ZONES)){
       if(id!==ACTIVE_ZONE_ID)expectCity(goCity(id)===id,'zone '+id);
@@ -461,7 +507,7 @@ async function routes({p,ev,snap,tests}){
       expectCity(saveSlot21(1)&&loadSlot21(1)&&ACTIVE_ZONE_ID===id&&!modal.open&&activeGrid().includes(player.cell),'restore '+id);
       state.story.heat=1;passed.push(id);
     }
-    return passed.length===11 && passed;
+    return passed.length===13 && passed;
   });
 }
 async function footage({p,ev},roles){

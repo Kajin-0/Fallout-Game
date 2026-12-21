@@ -297,6 +297,13 @@ window.SERVANTS_ZONES = {
         examine: 'A dusty wooden sign nailed to a rusted timber post pointing east down the alley to The Spittoon — John Cassidy’s old Courtyard watering hole, still pouring thirty-three years later.',
         x: 1765, y: 435,
         anchor: [1695, 465]
+      },
+      ridgeTrailProp: {
+        name: 'Northern Perimeter Ridge Trail (Relay 04)',
+        label: 'Follow Northern Ridge Trail toward Relay 04',
+        examine: 'A rutted canyon track winding north-east past the Courtyard fence toward the high red-rock ridge where a faint pre-war military radio signal loops on the wind.',
+        x: 1925, y: 220,
+        anchor: [1855, 265]
       }
     },
     exits: [
@@ -503,6 +510,13 @@ window.SERVANTS_ZONES = {
         examine: 'A vertical service riser leading directly beneath the Servant Processing Annex floor grate.',
         x: 925, y: 348,
         anchor: [895, 390]
+      },
+      cisternDoor: {
+        name: 'Vault 8 North Overflow Cistern Bulkhead',
+        label: 'Enter Vault 8 North Overflow Cistern (Radscorpion Den)',
+        examine: 'A scarred oval steel bulkhead scratched with Connar’s 2268 chalk tally marks. Wet clicking echoes beyond the iron grates.',
+        x: 435, y: 585,
+        anchor: [495, 575]
       }
     },
     exits: []
@@ -640,6 +654,14 @@ window.SERVANTS_ZONES = {
         examine: 'A brushed-silver ribbed Vault City doorway marked MAINTENANCE & REPAIR. Sounds of a bench vise and muffled swearing drift from inside.',
         x: 1500, y: 895,
         anchor: [1455, 950]
+      },
+      probateCrimeScene: {
+        name: "Probate Clerk Milo's Body — Citizen's Walk",
+        label: "Inspect Probate Clerk Milo's Crime Scene",
+        examine: 'A chalk-marked Vault City Inner Park hedge where Citizen Arden’s former probate clerk Milo was found dead at dawn — a rusted Stacks knife sits suspiciously beside his neatly folded lapel.',
+        showWhen: () => (state?.story?.day >= 2 || !!state?.story?.metMarsh || !!state?.story?.chemDilemma || !!state?.story?.patronCharterFound),
+        x: 615, y: 815,
+        anchor: [685, 815]
       }
     },
     exits: [
@@ -879,6 +901,16 @@ window.SERVANTS_ZONES = {
         label: 'Talk to Old Skeev in the corner booth',
         examine: 'A grey-haired, shifty-eyed ex-Vault City Customs clerk hunched in the dim timber booth with ink-stained fingers and a half-empty mug. He is uninjured.',
         anchor: [1175, 575]
+      },
+      {
+        id: 'dornBounty',
+        name: 'Dorn (Den Bounty Hunter)',
+        skin: 'Metal',
+        showWhen: () => !!state?.story?.joraFreed && !state?.story?.dornResolved,
+        x: 765, y: 695, dir: 1, scale: 0.92,
+        label: 'Confront Dorn (Den Bounty Hunter)',
+        examine: 'A broad-shouldered bounty hunter from The Den in riveted pre-war Metal Armor, resting one gauntleted palm on a Combat Shotgun while scanning the taproom for Jora. He is uninjured.',
+        anchor: [705, 695]
       }
     ],
     zoneProps: {
@@ -1033,6 +1065,144 @@ window.SERVANTS_ZONES = {
         examine: 'Towering banks of phosphor-green Vault-Tec mainframes housing Vault City’s entire citizen registry, G.E.C.K. historical logs, and Citizen Arden’s sealed archives.',
         x: 1225, y: 365,
         anchor: [1155, 430]
+      }
+    },
+    exits: []
+  },
+
+  // NEW Act I Location #12: Vault 8 North Overflow Cistern — 3-Radscorpion Brood & Connar's 2268 Last Stand!
+  vcOverflowCistern: {
+    id: 'vcOverflowCistern',
+    indoor: true,
+    title: 'Vault 8 — North Overflow Cistern (Connar’s 2268 Last Stand)',
+    plate: 'art/vc_overflow_cistern.webp',
+    width: 1672,
+    height: 941,
+    actorSize: 136,
+    gridYStart: 270,
+    start: [465, 755],
+    walkPoly: [
+      [330, 760], [475, 835], [585, 740], [575, 635],
+      [985, 745], [1330, 535], [1225, 425], [1105, 330],
+      [925, 295], [880, 365], [715, 290], [405, 495],
+      [510, 595], [380, 695]
+    ],
+    blockedPolys: [],
+    walls: [],
+    zoneActors: [
+      {
+        id: 'cisternScorp1',
+        name: 'Cistern Radscorpion',
+        skin: 'Radscorpion',
+        x: 735, y: 495, dir: 3, scale: 0.88,
+        label: 'Attack Cistern Radscorpion',
+        examine: 'A glistening black Radscorpion nested along the flooded Vault 8 iron drainage grates. Its venomous tail twitches hungrily.',
+        anchor: [655, 535]
+      },
+      {
+        id: 'cisternScorp2',
+        name: 'Cistern Radscorpion',
+        skin: 'Radscorpion',
+        x: 945, y: 595, dir: 3, scale: 0.90,
+        label: 'Attack Cistern Radscorpion',
+        examine: 'A scarred adult Radscorpion prowling the cracked concrete basin beside the drainage trench.',
+        anchor: [865, 615]
+      },
+      {
+        id: 'cisternScorp3',
+        name: 'Cistern Brood Bull',
+        skin: 'Radscorpion',
+        x: 1035, y: 455, dir: 3, scale: 0.96,
+        label: 'Attack Cistern Brood Bull',
+        examine: 'A massive scarred bull Radscorpion guarding the iron bridge leading up to Connar’s 2268 last-stand alcove.',
+        anchor: [955, 495]
+      },
+      {
+        id: 'bexCistern',
+        name: 'Bex (Gate Tunnel Backup)',
+        skin: 'Jacket', appearance: 'B',
+        showWhen: () => !!state?.story?.bexCisternAlly,
+        x: 590, y: 520, dir: 1, scale: 0.89,
+        label: 'Talk to Bex covering the cistern entrance',
+        examine: 'Old Pell’s tunnel runner Bex, gripping a battered 10mm pistol to cover your flank inside the flooded overflow basin. He is uninjured.',
+        anchor: [535, 555]
+      }
+    ],
+    zoneProps: {
+      cisternExitDoor: {
+        name: 'Maintenance Tunnel Bulkhead Door',
+        label: 'Return to Vault 8 Maintenance Tunnels',
+        examine: 'Heavy riveted oval bulkhead leading back to the Gecko Conduit Maintenance Tunnels.',
+        x: 335, y: 675,
+        anchor: [435, 745]
+      },
+      connarFootlocker: {
+        name: "Connar's 2268 Last Stand — Footlocker & Skeleton",
+        label: "Search Connar's 2268 Footlocker",
+        examine: 'Beneath chalk tally marks and spent brass casings rests a dented olive-drab military footlocker beside a sunless skeleton — where Connar’s 2268 uprising ended.',
+        x: 1005, y: 275,
+        anchor: [995, 345]
+      }
+    },
+    exits: []
+  },
+
+  // NEW Act I Location #13: Vault City Northern Perimeter Ridge — Relay 04 (T-51b & Enclave APA Teasers!)
+  vcPerimeterRidge: {
+    id: 'vcPerimeterRidge',
+    title: 'Vault City — Northern Perimeter Ridge & Relay 04 (2274)',
+    plate: 'art/vc_perimeter_ridge.webp',
+    width: 1672,
+    height: 941,
+    actorSize: 148,
+    gridYStart: 280,
+    start: [425, 795],
+    walkPoly: [
+      [105, 895], [545, 905], [1185, 765], [1425, 655],
+      [1245, 575], [1065, 515], [865, 485], [775, 365],
+      [665, 335], [545, 465], [475, 545], [395, 565],
+      [445, 385], [435, 325], [210, 325], [195, 465],
+      [275, 605]
+    ],
+    blockedPolys: [
+      [[220, 295], [305, 295], [305, 355], [220, 355]] // Overlook campfire ring
+    ],
+    walls: [],
+    zoneActors: [
+      {
+        id: 'haldenBos',
+        name: 'Scribe-Knight Halden (Brotherhood of Steel)',
+        skin: 'T51b',
+        x: 345, y: 368, dir: 2, scale: 0.96,
+        label: 'Speak to Scribe-Knight Halden in T-51b Power Armor',
+        examine: 'A Western Brotherhood scout in weathered olive-and-steel T-51b Power Armor watching Relay 04 through the sandbagged overlook — one of the last knights still sweeping northern California before the retreat to Hidden Valley. He is uninjured.',
+        anchor: [305, 410]
+      },
+      {
+        id: 'haleEnclave',
+        name: 'Corporal Hale (Enclave Remnant)',
+        skin: 'Enclave',
+        hiddenWhen: () => state?.story?.haleOutcome === 'bosDuel' || state?.story?.haleOutcome === 'corvusSold',
+        x: 1095, y: 525, dir: 3, scale: 0.98,
+        label: 'Approach Corporal Hale in Enclave Advanced Power Armor',
+        examine: 'A towering, battered silhouette in scarred black Enclave Advanced Power Armor standing guard before Relay 04. Static crackles through his cracked insectoid visor as “America the Beautiful” loops faintly from the bunker speaker. He is uninjured.',
+        anchor: [995, 560]
+      }
+    ],
+    zoneProps: {
+      ridgeExitTrail: {
+        name: 'Vault City Perimeter Trail Sign',
+        label: 'Return south to Vault City Outer Courtyard',
+        examine: 'A crooked rust-streaked sign stenciled RESTRICTED — RELAY 04 marking the desert track back toward Vault City’s Outer Courtyard.',
+        x: 685, y: 805,
+        anchor: [565, 810]
+      },
+      relayBeacon: {
+        name: 'Relay 04 Pre-War Broadcast Beacon & Bunker Shutter',
+        label: 'Inspect Relay 04 Broadcast Beacon',
+        examine: 'Half-buried concrete pre-war bunker stenciled RELAY 04. An amber wall beacon pulses slowly while a dead Navarro-band transmitter loops “America the Beautiful” across the canyon.',
+        x: 1275, y: 435,
+        anchor: [1155, 565]
       }
     },
     exits: []

@@ -119,7 +119,11 @@ window.initServantsModule = function initServantsModule() {
     // A v21 save may predate the first-descent flag. Only accept evidence
     // of a visit underground, never the mere possession of a wrench.
     const s = state.story;
-    s.tunnelsDiscovered ??= !!(state.bag.tunnelMap || s.tunnelCacheLooted ||
+    s.cisternDiscovered ??= !!(s.cisternCleared || s.connarLastStandLooted);
+    s.ridgeDiscovered ??= !!(s.metHalden || s.haleOutcome || s.relaySilenced);
+    s.murderClues ||= {};
+    s.booksRead ||= {};
+    s.tunnelsDiscovered ??= !!(s.cisternDiscovered || state.bag.tunnelMap || s.tunnelCacheLooted ||
       s.tunnelTrapDisarmed || s.griggsPacified || s.manifoldStatus);
     return state.story;
   }
@@ -342,7 +346,7 @@ window.initServantsModule = function initServantsModule() {
   function speakAs(eyebrow, name, portraitSkin, lines, choices) {
     show(eyebrow, name, '', choices,
       '<div class="talkrow"><div class="radio"><canvas id="speaker" width="400" height="440"></canvas></div><p>“' + lines + '”</p></div>', 'dialogue');
-    const pSkin = cityCast.has(portraitSkin) || ['Vault', 'Vest', 'Skirt'].includes(portraitSkin) ? portraitSkin : 'Vest';
+    const pSkin = cityCast.has(portraitSkin) || ['Enclave', 'Vault', 'Vest', 'Skirt'].includes(portraitSkin) ? portraitSkin : 'Vest';
     const actor = pSkin === 'Vault' && (N.stations.find(a => a.name === name) ||
       window.SERVANTS_ZONES[ACTIVE_ZONE_ID]?.zoneActors?.find(a => (a.dialogueName || a.name) === name) ||
       window.SERVANTS_ZONES.outerCourtyard.zoneActors.find(a => a.name === name));
@@ -432,6 +436,23 @@ window.initServantsModule = function initServantsModule() {
 
   const origUseItem = useItem;
   useItem = function (id) {
+    if (goods[id]?.skillBook) {
+      if ((state.bag[id] || 0) <= 0) return;
+      const { skill, label, bonus } = goods[id].skillBook;
+      const cur = skillVal16(skill);
+      const nextVal = Math.min(200, cur + bonus);
+      state.profile ||= { level: 5, strength: 5, agility: 10, unarmed: 75 };
+      state.profile.skills = { ...(state.profile.skills || {}), [skill]: nextVal };
+      state.bag[id] -= 1;
+      if (!state.bag[id]) delete state.bag[id];
+      const s = st();
+      s.booksRead ||= {};
+      s.booksRead[id] = (s.booksRead[id] || 0) + 1;
+      audio.play('skillOk');
+      awardXP21(25, 'studying ' + goods[id].name);
+      hide();
+      return update('Read ' + goods[id].name + ': ' + label + ' permanently raised +' + bonus + '% (' + cur + '% → ' + nextVal + '%).');
+    }
     if (goods[id]?.transcript) {
       startAudio(); audio.play('ui');
       return show('Document   /   Vault City', goods[id].name, '', [['Put away.', hide]],
@@ -900,6 +921,17 @@ window.initServantsModule = function initServantsModule() {
       choices.push(['“Tell me about Old Pell and Kess.”', () => speakAs('The Ledger   /   Marta Voss', 'Marta Voss', 'Skirt',
         'Old Pell wants to smuggle families out through the old Gecko service tunnels. Kess wants to cut Vault City’s power and burn the guard barracks. Both have nerve — neither thinks about what happens the morning after.',
         [['“Back.”', () => shiftTalk('cook')], ['“Understood.”', hide]])]);
+      if (state.bag.connarHolotape && !s.martaHeardTape) {
+        choices.push(['Play Connar’s Final Holodisk (2268) from the Overflow Cistern.', () => {
+          s.martaHeardTape = true;
+          addSolidarity('ledger', 2);
+          audio.play('skillOk');
+          awardXP21(40, 'sharing Connar’s Final Holodisk with Marta Voss');
+          speakAs('The Ledger   /   Marta Voss', 'Marta Voss', 'Skirt',
+            'That’s… Connar’s voice. Six years I wondered if Pell’s tunnel boys tipped Security off to save their own skins — and it was an outside Courtyard informant the whole time. Thank you, Thirteen. We needed to hear that.',
+            [['“Keep the Stacks together.”', hide]]);
+        }]);
+      }
       choices.push(['“Just passing through.”', hide]);
       return speakAs('The Ledger   /   The Stacks', 'Marta Voss', 'Skirt', greeting, choices);
     }
@@ -969,6 +1001,17 @@ window.initServantsModule = function initServantsModule() {
           'Lazy, proud, and hates filing paperwork. Halvorsen runs his Intake desk until twenty hundred sharp — know the routine if you try talking past him, because Vance only falls for a bluff once.',
           [['“Thanks, Pell.”', hide]]);
       }]);
+      if (state.bag.connarHolotape && !s.pellHeardTape) {
+        choices.push(['Play Connar’s Final Holodisk (2268) from the Overflow Cistern.', () => {
+          s.pellHeardTape = true;
+          addSolidarity('gate', 2);
+          audio.play('skillOk');
+          awardXP21(40, 'sharing Connar’s Final Holodisk with Old Pell');
+          speakAs('The Gate   /   Old Pell', 'Old Pell', 'Vest',
+            'Old Connar… died down in the overflow basin holding off Security so the rest of us could bolt. I blamed Kess’s loud mouth for six straight years. Appreciate you bringing his voice back up to the light, kid.',
+            [['“Rest easy, Pell.”', hide]]);
+        }]);
+      }
       choices.push(['“Stay low.”', hide]);
       return speakAs('The Gate   /   The Stacks', 'Old Pell', 'Vest', deathNote + originHook + suitNote, choices);
     }
@@ -1049,6 +1092,17 @@ window.initServantsModule = function initServantsModule() {
       choices.push(['“Where do I find your people in The Stacks?”', () => speakAs('The Bell   /   Kess', 'Kess', 'Skirt',
         'Walk west through the green exit into The Stacks Tenements. Vex is staging conduit fuses beside the left salvage shed — and Rico’s cellar trapdoor drops straight down to the Gecko power pipes.',
         [['“Got it.”', hide]])]);
+    }
+    if (state.bag.connarHolotape && !s.kessHeardTape) {
+      choices.push(['Play Connar’s Final Holodisk (2268) from the Overflow Cistern.', () => {
+        s.kessHeardTape = true;
+        addSolidarity('bell', 2);
+        audio.play('skillOk');
+        awardXP21(40, 'sharing Connar’s Final Holodisk with Kess');
+        speakAs('The Bell   /   Kess', 'Kess', 'Skirt',
+          '…Huh. Six years Marta looked at me like I got Connar killed — and it was some Courtyard rat trading schedules for a day pass. You actually crawled through the Cistern brood for this? Respect, Thirteen.',
+          [['“Connar didn’t want you three tearing each other apart.”', hide]]);
+      }]);
     }
     choices.push(['“Easy, Kess. I’m just looking around.”', hide]);
     speakAs('The Bell   /   The Stacks', 'Kess', 'Skirt', line, choices);
@@ -1744,6 +1798,17 @@ window.initServantsModule = function initServantsModule() {
         hide();
         return window.travelToZone('vcSpittoon', [655, 670]);
       }
+      if (id === 'ridgeTrailProp') {
+        return show('Outer Courtyard   /   Northern Canyon Track', 'Northern Perimeter Ridge Trail (Relay 04)',
+          'Beyond the rusted Courtyard fence, boot tracks and heavy armored footprints wind north-east up into the red-rock bluffs. Faint, warbling static carries down the canyon: “…from sea to shining sea…”',
+          [
+            ['Follow the ridge trail north toward Relay 04.', () => {
+              hide();
+              window.travelToZone('vcPerimeterRidge', [425, 795], false, trail);
+            }],
+            ['Stay inside the Outer Courtyard.', hide]
+          ]);
+      }
     }
 
     if (zoneId === 'stacksTenements') {
@@ -1839,11 +1904,29 @@ window.initServantsModule = function initServantsModule() {
 
     if (zoneId === 'maintenanceTunnels') {
       if (id === 'tunnelRunner') {
-        return barkNpc('maintenanceTunnels', 'tunnelRunner', [
-          'Gecko pipe’s running hot today.',
-          'Watch that scavenger Griggs by the north crates — he rigged a wire.',
-          'Once you set the Gecko manifold, the pressure lock won’t reset.'
-        ]);
+        const bOpts = [];
+        if (!s.bexCisternAlly && !s.cisternCleared && (s.conduitOpened || state.bag.connarLedger || s.pellLedgerShown || s.solidarity.gate >= 1)) {
+          bOpts.push(['“Connar’s 2268 last-stand locker is inside the North Overflow Cistern — come back me up against those Radscorpions.”', () => {
+            s.bexCisternAlly = true;
+            addSolidarity('gate', 1);
+            audio.play('skillOk');
+            awardXP21(25, 'recruiting Bex as tactical backup for the Overflow Cistern');
+            speakAs('Maintenance Tunnels   /   Bex', 'Bex', 'Jacket',
+              'Old Pell told me you’re alright, Thirteen. Let me check my 10mm mag — I’ll meet you right inside the Overflow Cistern bulkhead and lay down covering shots while you drop those scorpions!',
+              [['“See you through the bulkhead, Bex.”', () => { hide(); update('Bex joined you as tactical backup inside the North Overflow Cistern!'); }]]);
+          }]);
+        }
+        bOpts.push(['“What’s behind that scarred oval bulkhead to the southwest?”', () => speakAs('Maintenance Tunnels   /   Bex', 'Bex', 'Jacket',
+          'Vault 8’s North Overflow Cistern. Back in 2268 Security welded the intake behind Connar and flooded the basin. Now a brood of three giant Radscorpions nests over the grates — nobody’s dared cross the bridge to Connar’s old footlocker.',
+          [['“Good to know.”', hide]])]);
+        bOpts.push(['“Keep watching the pipe, Bex.”', hide]);
+        return speakAs('Maintenance Tunnels   /   Gate Tunnel Runner', 'Bex', 'Jacket',
+          s.cisternCleared
+            ? 'Heard the gunfire echo all the way up the shaft — you actually cleared the Overflow Cistern brood! Old Pell’s going to buy you a drink.'
+            : s.bexCisternAlly
+              ? 'I’ve got spare 10mm loaded — step through the southwest Cistern bulkhead whenever you’re ready and I’ll cover your flank!'
+              : 'Gecko pipe’s running hot today. Watch that scavenger Griggs by the north crates — he rigged a shotgun wire. And stay clear of the southwest Overflow Cistern bulkhead unless you’re loaded for Radscorpions.',
+          bOpts);
       }
       if (id === 'tunnelLurker') {
         if (s.griggsPacified) {
@@ -2029,6 +2112,18 @@ window.initServantsModule = function initServantsModule() {
         hide();
         return window.travelToZone('processingAnnex', [925, 455], false, shaft);
       }
+      if (id === 'cisternDoor') {
+        return show('Vault 8 Maintenance Tunnels', 'North Overflow Cistern Bulkhead',
+          'Heavy riveted steel stamped OVERFLOW BASIN 08-N. White chalk tally marks from Connar’s 2268 raid frame the latch, and hollow chitinous clicking echoes from the flooded grates beyond.' +
+          (s.bexCisternAlly ? '\n\nBex is armed and ready to cover your flank inside.' : ''),
+          [
+            ['Unlatch the bulkhead and enter the North Overflow Cistern.', () => {
+              hide();
+              window.travelToZone('vcOverflowCistern', [465, 755], false, bulkhead);
+            }],
+            ['Leave it sealed.', hide]
+          ]);
+      }
     }
 
     if (zoneId === 'vcDowntown') {
@@ -2080,6 +2175,18 @@ window.initServantsModule = function initServantsModule() {
             speakAs('Vault City Downtown   /   NCR Commission', 'Deputy Commissioner Rook', 'Vest',
               'Navarro-series composite… Thirty-two years after the oil rig went up and those ghosts still won’t stay buried. Our northern scouts logged a looping pre-war broadcast on that same frequency out past Redding. Keep that shard safe — it’ll open doors once you leave Vault City.',
               [['“I’ll hold onto it.”', hide]]);
+          }]);
+        }
+        if (state.bag.enclaveHolodisk && !s.rookGotEnclaveDisk) {
+          opts.push(['Hand Deputy Commissioner Rook a copy of the Navarro Relay 04 Patrol Log.', () => {
+            s.rookGotEnclaveDisk = true;
+            s.rookBriefed = true;
+            state.caps += 90;
+            audio.play('capClink');
+            awardXP21(90, 'delivering Navarro Relay 04 Enclave intelligence to the NCR');
+            speakAs('Vault City Downtown   /   NCR Commission', 'Deputy Commissioner Rook', 'Vest',
+              'Unmarked APA mercenaries along the New Reno road AND a coded call from the Capital Wasteland? NCR Intelligence will pay ninety caps out of my discretionary pouch right now — and consider your NCR Witness bid locked in for Lot #09 inside Central Council.',
+              [['Pocket 90 caps.', () => { hide(); update('Shared Relay 04 Enclave Patrol Log with NCR (+90 caps, NCR Witness bid unlocked!).'); }]]);
           }]);
         }
         opts.push(['“What’s the word from the Mojave and Redding?”', () => speakAs('Vault City Downtown   /   NCR Commission', 'Deputy Commissioner Rook', 'Vest',
@@ -2379,6 +2486,35 @@ window.initServantsModule = function initServantsModule() {
         hide();
         return window.travelToZone('vcMaintenance', [565, 590]);
       }
+      // Murder on Citizen's Walk — 3-Clue Noir Detective Mystery!
+      if (id === 'probateCrimeScene') {
+        s.murderClues ||= {};
+        const clueCount = Object.values(s.murderClues).filter(Boolean).length;
+        if (s.murderStage === 0) {
+          s.murderStage = 1;
+          state.bag.probateBadge = 1;
+          state.bag.bookFirstAid = (state.bag.bookFirstAid || 0) + 1;
+          audio.play('pickup');
+          awardXP21(40, 'examining Probate Clerk Milo’s crime scene on Citizen’s Walk');
+          return show('Inner Downtown   /   Murder on Citizen’s Walk', 'Probate Clerk Milo — Staged Murder?',
+            'Citizen Arden’s former probate clerk Milo lies cold beside the clipped park hedge. A rusted Stacks kitchen knife sits conspicuously next to his ribs — yet the puncture barely bled, as if his heart stopped before the blade went in.\n\n' +
+            'Tucked beneath his collar, your fingers pull free a Bloodstained Council Door Key stamped AIDE PASS #04 — 02:15, plus Milo’s clean First Aid Book.\n\n' +
+            'Three leads stand out immediately:\n' +
+            '• Have Dr. Troy inside Vault 8 Medical inspect the strange bloodless wound / badge residue.\n' +
+            '• Check Council Aide Pass #04 against the Downtown Maintenance Diagnostic Console.\n' +
+            '• Ask Curtis or Old Skeev in The Spittoon who bought a rusted Stacks knife last night.',
+            [['Pocket Bloodstained Council Door Key & First Aid Book.', () => { hide(); update('Started investigation: Murder on Citizen’s Walk (+Bloodstained Council Door Key, +First Aid Book).'); }]]);
+        }
+        return show('Inner Downtown   /   Murder on Citizen’s Walk', 'Probate Clerk Milo’s Crime Scene (' + clueCount + '/3 Clues)',
+          (s.murderOutcome
+            ? 'Investigation closed (' + (s.murderOutcome === 'exposed' ? 'Councilor Corvus exposed to Marsh' : s.murderOutcome === 'blackmailed' ? 'Councilor Corvus blackmailed privately' : 'Dr. Hollis framed') + ').'
+            : 'Clues gathered so far (' + clueCount + '/3):\n' +
+              '• ' + (s.murderClues.autopsy ? '✓ Dr. Troy confirmed Vault 8 surgical sedative killed Milo before the knife cut.' : '○ Unchecked: Ask Dr. Troy inside Vault 8 Medical about the bloodless wound.') + '\n' +
+              '• ' + (s.murderClues.doorLog ? '✓ Maintenance logs prove Corvus’s personal aide used Pass #04 at 02:15.' : '○ Unchecked: Query the Maintenance Center Diagnostic Console for Aide Pass #04.') + '\n' +
+              '• ' + (s.murderClues.knife ? '✓ Courtyard witness confirmed a nervous Vault-blue aide bought the rusted Stacks knife.' : '○ Unchecked: Ask Curtis or Old Skeev in The Spittoon about the planted Stacks knife.') +
+              (clueCount >= 2 ? '\n\nYou have enough hard proof to expose Councilor Corvus to Councilor Marsh — or blackmail Corvus directly inside Central Council Chamber.' : '')),
+          [['Step back.', hide]]);
+      }
       // Dr. Hollis (Medical Supply Officer — also rewards a Vault 8 Medical Escort Badge once meds reach Dr. Lin!)
       if (id === 'permitClerk') {
         if (s.chemDilemma === 'delivered') {
@@ -2548,8 +2684,21 @@ window.initServantsModule = function initServantsModule() {
         if (s.vault8ComputerHacked) lines.push('Deep beneath the mountain rock, Vault 8’s Central Computer quietly kept Lot #09 indexed as Citizen-Exempt — a ghost edit neither Corvus nor his clerks ever tracked down.');
         if (s.vault8ImplantDone) lines.push('In Vault 8’s quiet Medical Bay, aging Dr. Troy closed the Auto-Doc lid with a faint smile — reminded of another Vault 13 traveler who bent Vault City’s rules thirty-three years before.');
         if (s.metCass) lines.push('Down at The Spittoon, Rose of Sharon Cassidy finished her whiskey under Curtis’s watchful eye and headed south with Cassidy Caravans — bound eventually for Redding and the Mojave roads.');
-        if (s.enclaveFragmentFound) lines.push('In your pack, the Cracked Enclave Relay Fragment still blinked softly on a dead West Coast military band — answering a lone, looping broadcast of “America the Beautiful” somewhere north of Redding.');
-        else lines.push('Across the Courtyard, Acquisition guards still whispered “Enclave infiltrators” whenever Heat climbed — unaware that real ghosts in black power armor were already walking the northern roads.');
+        if (s.connarLastStandLooted) lines.push('Beneath the flooded grates of the Overflow Cistern, Connar’s 2268 final holodisk laid six years of Stacks distrust to rest — proving the informant had never been Marta, Old Pell, or Kess.');
+        if (s.dornResolved === 'duel') lines.push('Den bounty hunter Dorn never walked back out of The Spittoon; his riveted Metal Armor changed hands, and The Den learned that hunting Modoc escapees in Vault City carried teeth.');
+        else if (s.dornResolved === 'tricked') lines.push('Sent chasing phantom tracks into the flooded Overflow Cistern, bounty hunter Dorn left Vault City empty-handed while Jora breathed free air.');
+        else if (s.dornResolved === 'soldJora') lines.push('Sold back to Den bounty hunter Dorn for silver and quiet, Jora disappeared down the eastern slaver road while the Stacks cookfire went cold.');
+        if (s.murderOutcome === 'exposed') lines.push('Probate clerk Milo’s staged murder tore Councilor Corvus’s hardliner bloc apart in open session — shaking Vault City’s myth of stainless Citizens.');
+        else if (s.murderOutcome === 'blackmailed') lines.push('Councilor Corvus quietly buried probate clerk Milo’s autopsy file — and never forgot the Vault 13 servant who knew what happened at 02:15.');
+        if (s.haleOutcome === 'talked' || s.haleOutcome === 'bosDuel' || s.bosRecognized) {
+          lines.push('Up on the northern red-rock ridge, Relay 04 finally fell quiet. Scribe-Knight Halden carried your Navarro patrol log south toward Hidden Valley — remembering a Vault 13 survivor who faced down Enclave Advanced Power Armor and walked away.');
+        } else if (s.haleOutcome === 'corvusSold') {
+          lines.push('Tipped off by your deal with Councilor Corvus, Vault City patrols swept Relay 04 — finding only scorched basalt and an empty bunker where Corporal Hale had already vanished north.');
+        } else if (s.enclaveFragmentFound) {
+          lines.push('In your pack, the Cracked Enclave Relay Fragment still blinked softly on a dead West Coast military band — answering a lone, looping broadcast of “America the Beautiful” somewhere north of Redding.');
+        } else {
+          lines.push('Across the Courtyard, Acquisition guards still whispered “Enclave infiltrators” whenever Heat climbed — unaware that real ghosts in black power armor were already walking the northern roads.');
+        }
         return lines.join('\n\n');
       })();
 
@@ -2581,7 +2730,7 @@ window.initServantsModule = function initServantsModule() {
           title: 'The Sixty-Day Annexation Clock',
           body: 'Beyond Vault City’s southern arch gate, the NCR annexation vote sits sixty days away.\n\n' +
                 'Gecko’s ghouls hold the power conduit under Gordon, Skeeter, Lenny, and Harold’s old apprentice Sparks (Harold himself wandered east decades ago). Modoc counts its missing. Redding argues over gold and Mojave drafts. Sheriff Marcus keeps an uneasy peace in Broken Hills. And somewhere past the western hills, thirty-two years after the oil rig burned, remnants in Advanced Power Armor are making their own decisions.\n\n' +
-                'You may keep exploring all 11 Vault City locations, upgrade weapons with Valerie, or save your Act I state for Act II.',
+                'You may keep exploring all 13 Vault City locations, upgrade weapons with Valerie, or save your Act I state for Act II.',
           foot: 'END OF ACT I — SERVANTS OF THE GATE'
         }
       ];
@@ -2645,6 +2794,7 @@ window.initServantsModule = function initServantsModule() {
       const canForge = !!(state.bag.notarySeal || s.stampLifted);
       const canBell = !kessDead && !s.chiefServant && s.manifoldStatus !== 'mapped' && s.manifoldStatus !== 'tapped' && !!(s.manifoldStatus === 'sabotaged' || s.bellRelayReported || s.solidarity.bell >= 2);
       const canMainframe = !!s.vault8ComputerHacked;
+      const canScandal = s.murderOutcome === 'exposed';
       const canChief = !!s.chiefServant;
 
       const openFloorChoices = () => {
@@ -2679,6 +2829,11 @@ window.initServantsModule = function initServantsModule() {
           floorBtns.push(['Tell Clerk Parris to query the Vault 8 Central Mainframe — Lot #09 is already indexed Citizen-Exempt.', () =>
             resolveAct1Auction('mainframe', 'Ghost in the Mainframe (Vault 8 Override)',
               'Clerk Parris taps your collar code into the live Vault 8 mainframe uplink and freezes. Green phosphor text blinks VAULT-CITIZEN EXEMPT — PRE-EXISTING VAULT 13 CHARTER. Councilor Corvus splutters in rage, powerless against Vault 8’s own sacred computer. You walk out through the golden doors as a ghost inside Vault City’s own bureaucracy.')]);
+        }
+        if (canScandal) {
+          floorBtns.push(['Place Probate Clerk Milo’s murder evidence under the skylight — indict Councilor Corvus on the floor!', () =>
+            resolveAct1Auction('scandal', 'Council Scandal — Milo’s Murder Indictment',
+              'Councilor Marsh holds up Aide Pass #04, Dr. Troy’s sedative report, and the 02:15 Maintenance log before the entire gallery. Councilor Corvus goes ash-white as Council Honor Guards step forward to place him under house arrest. With Lot #09’s sole hardliner bidder disgraced, Clerk Parris slams the gavel: estate liquidation dismissed, Subject 13 declared free.')]);
         }
         if (canNCR) {
           floorBtns.push([ncrReason, () =>
@@ -2748,15 +2903,29 @@ window.initServantsModule = function initServantsModule() {
         const charterNote = s.patronCharterFound
           ? ' Wait — you actually recovered Citizen Arden’s signed Estate Charter from Drawer 09? Bring that straight inside the Chamber! With Arden’s brief in your hands, you can challenge Section 9 directly on the floor.'
           : ' If you haven’t checked the Vault 8 Estate Registry Kiosk back in Inner Downtown yet, Arden left a probate brief in Drawer 09 that could turn this whole hearing upside down.';
+        const mClues = Object.values(s.murderClues || {}).filter(Boolean).length;
+        const mPlazaOpts = [
+          ['“Enter Central Council Chamber now for the Second Auction.”', () => { hide(); window.travelToZone('vcCouncilChamber', [940, 530]); }]
+        ];
+        if (s.murderStage === 1 && mClues >= 2 && !s.murderOutcome) {
+          mPlazaOpts.unshift(['“Councilor Corvus had Citizen Arden’s probate clerk Milo murdered on Citizen’s Walk — here is the proof.”', () => {
+            s.murderStage = 2;
+            s.murderOutcome = 'exposed';
+            addSolidarity('ledger', 2);
+            audio.play('skillOk');
+            awardXP21(110, 'exposing Councilor Corvus’s murder of Probate Clerk Milo');
+            speakAs('Central Council Plaza   /   Council Scandal!', 'Councilor Adeline Marsh', 'Skirt',
+              'Surgical sedative, Aide Pass #04 at 02:15, and a planted Stacks knife… Corvus murdered poor Milo to bury Arden’s probate appeal! Bring this straight inside Central Council Chamber — when Clerk Parris calls Lot #09, we will blow Corvus’s hardliner bloc straight off the dais!',
+              [['“Let’s step inside.”', () => { hide(); update('Exposed Councilor Corvus’s murder of Milo to Councilor Marsh! Council Scandal victory unlocked at the Second Auction.'); }]]);
+          }]);
+        }
+        mPlazaOpts.push(['“Why did Vault City never fear Vault 13?”', () => speakAs('Central Council Plaza', 'Councilor Adeline Marsh', 'Skirt',
+          'Because Vault City’s myth requires being the ONLY true vault civilization. Vault 13 is a distant rumor to the Council — no army, no treaty, nobody coming over the hills to claim an unclassified vault-born.',
+          [['“Understood.”', () => runZoneAction('vcCouncil', 'councilorMarsh')]])]);
+        mPlazaOpts.push(['“I need more time to prepare.”', hide]);
         return speakAs('Central Council Plaza', 'Councilor Adeline Marsh', 'Skirt',
           'Your late patron Citizen Arden was a colleague of mine. They bought your Vault 13 bond to prove Section 9’s “UNVERIFIED” loophole was unconstitutional. Now hardliner Councilor Corvus wants you auctioned to outer maintenance before the NCR finishes its census.' + charterNote,
-          [
-            ['“Enter Central Council Chamber now for the Second Auction.”', () => { hide(); window.travelToZone('vcCouncilChamber', [940, 530]); }],
-            ['“Why did Vault City never fear Vault 13?”', () => speakAs('Central Council Plaza', 'Councilor Adeline Marsh', 'Skirt',
-              'Because Vault City’s myth requires being the ONLY true vault civilization. Vault 13 is a distant rumor to the Council — no army, no treaty, nobody coming over the hills to claim an unclassified vault-born.',
-              [['“Understood.”', () => runZoneAction('vcCouncil', 'councilorMarsh')]])],
-            ['“I need more time to prepare.”', hide]
-          ]);
+          mPlazaOpts);
       }
       if (id === 'councilGuard') {
         return barkNpc('vcCouncil', 'councilGuard', [
@@ -2785,42 +2954,101 @@ window.initServantsModule = function initServantsModule() {
             'I told you on the steps, Lot #09 — the Reformist Caucus has withdrawn its bid. Unless you brought Citizen Arden’s Charter or another play of your own, Corvus takes this floor.',
             [['“We’ll see.”', hide]]);
         }
+        const mCluesCh = Object.values(s.murderClues || {}).filter(Boolean).length;
         const marshOrigin = s.origin === 'voluntary'
           ? 'Leaving Vault 13 voluntarily makes Corvus’s “salvage” claim even thinner. '
           : s.origin === 'raided'
             ? 'If Acquisition took you in an unlogged raid, Rook’s Republic will have a field day with Corvus. '
             : '';
+        const chMarshBtns = [];
+        if (s.murderStage === 1 && mCluesCh >= 2 && !s.murderOutcome) {
+          chMarshBtns.push(['Show Councilor Marsh your proof that Corvus murdered Probate Clerk Milo.', () => {
+            s.murderStage = 2;
+            s.murderOutcome = 'exposed';
+            addSolidarity('ledger', 2);
+            audio.play('skillOk');
+            awardXP21(110, 'exposing Councilor Corvus’s murder of Probate Clerk Milo');
+            speakAs('Central Council Chamber   /   Council Scandal!', 'Councilor Adeline Marsh', 'Skirt',
+              'Dear God — Corvus killed Citizen Arden’s clerk at 02:15 and planted a Stacks knife! Step up to Auction Clerk Parris right now — we will indict Corvus under the skylight!',
+              [['“Let’s begin Lot #09 now.”', runLiveSecondAuction]]);
+          }]);
+        }
+        chMarshBtns.push(['“Let’s begin Lot #09 now.”', runLiveSecondAuction]);
+        chMarshBtns.push(['“Give me a moment to look around the Chamber.”', hide]);
         return speakAs('Central Council Chamber   /   Dais', 'Councilor Adeline Marsh', 'Skirt',
-          marshOrigin + (s.patronCharterFound
-            ? 'You brought Citizen Arden’s Estate Charter! Step up to Auction Clerk Parris whenever you’re ready — lay that charter across the lectern and I will second your Article IV challenge myself.'
-            : 'Corvus is opening at four hundred caps for outer-wall maintenance. I will counter at six hundred with regional travel papers — or if you’ve uncovered another lever, step up to Auction Clerk Parris when you’re ready.'),
-          [
-            ['“Let’s begin Lot #09 now.”', runLiveSecondAuction],
-            ['“Give me a moment to look around the Chamber.”', hide]
-          ]);
+          marshOrigin + (s.murderOutcome === 'exposed'
+            ? 'We have Corvus dead to rights over Milo’s murder! Step up to Auction Clerk Parris and lay the indictment on the floor.'
+            : s.patronCharterFound
+              ? 'You brought Citizen Arden’s Estate Charter! Step up to Auction Clerk Parris whenever you’re ready — lay that charter across the lectern and I will second your Article IV challenge myself.'
+              : 'Corvus is opening at four hundred caps for outer-wall maintenance. I will counter at six hundred with regional travel papers — or if you’ve uncovered another lever, step up to Auction Clerk Parris when you’re ready.'),
+          chMarshBtns);
       }
       if (id === 'chamberCorvus') {
+        const corvusClues = Object.values(s.murderClues || {}).filter(Boolean).length;
+        const corvusOpts = [];
+        if (s.murderStage === 1 && corvusClues >= 2 && !s.murderOutcome) {
+          corvusOpts.push(['“I know your aide opened Citizen’s Walk with Pass #04 at 02:15 to silence Milo. 200 caps and zero Heat keeps my mouth shut.”', () => {
+            s.murderStage = 2;
+            s.murderOutcome = 'blackmailed';
+            state.caps += 200;
+            s.heat = 0;
+            audio.play('capClink');
+            awardXP21(85, 'blackmailing Councilor Corvus over Milo’s murder');
+            speakAs('Central Council Chamber   /   Quiet Arrangement', 'Councilor Corvus', 'Vault',
+              '…Lower your voice, Thirteen. Two hundred caps from my private stipend and your Heat file goes straight into the incinerator. Speak one word about Milo on the floor and neither of us walks out clean.',
+              [['Pocket 200 caps.', () => { hide(); update('Blackmailed Councilor Corvus (+200 caps, Heat cleared to 0).'); }]]);
+          }]);
+        }
+        if (s.murderStage === 1 && !s.murderOutcome && s.chemDilemma !== 'exposed') {
+          corvusOpts.push(['“Dr. Hollis was skimming Vault 8 medical vials — pin Milo’s murder on him and reward me.”', () => {
+            s.murderStage = 2;
+            s.murderOutcome = 'framedHollis';
+            s.chemDilemma = 'exposed';
+            state.caps += 100;
+            addHeat(-3, 'You frame Dr. Hollis for Milo’s murder (+100 caps, -3 Heat).');
+            addSolidarity('ledger', -2);
+            audio.play('capClink');
+            awardXP21(60, 'framing Dr. Hollis to please Councilor Corvus');
+            speakAs('Central Council Chamber   /   Dark Bargain', 'Councilor Corvus', 'Vault',
+              'A rogue Vault 8 supply officer using clinical sedatives? Tidy… remarkably tidy, Thirteen. Take a hundred caps — Security will arrest Hollis within the hour.',
+              [['Pocket 100 caps.', hide]]);
+          }]);
+        }
+        if (!s.haleOutcome && (state.bag.enclaveHolodisk || state.bag.enclaveFragment || s.metHalden)) {
+          corvusOpts.push(['“There’s a lone Enclave soldier in Advanced Power Armor holding Relay 04 on the northern ridge. 140 caps buys his coordinates.”', () => {
+            s.haleOutcome = 'corvusSold';
+            state.caps += 140;
+            s.heat = 0;
+            audio.play('capClink');
+            awardXP21(70, 'selling Relay 04’s coordinates to Councilor Corvus');
+            window.refreshZoneMarkers?.();
+            speakAs('Central Council Chamber   /   Security Intelligence', 'Councilor Corvus', 'Vault',
+              'Active Enclave power armor right above our perimeter wall?! Security heavy patrols move at dusk — take one hundred forty caps and a clean Heat slate, Thirteen.',
+              [['Pocket 140 caps.', () => { hide(); update('Sold Relay 04 coordinates to Councilor Corvus (+140 caps, Heat 0). Corporal Hale flees the ridge.'); }]]);
+          }]);
+        }
+        if (s.patronCharterFound) {
+          corvusOpts.push(['“Wait until you see Citizen Arden’s Estate Charter under Article IV, Councilor.”', () => speakAs('Central Council Chamber   /   First-Citizen Bloc', 'Councilor Corvus', 'Vault',
+            'Arden’s drawer was supposed to be sealed pending probate! Step up to the lectern if you dare — the Council won’t let a dead reformist’s parchment upend Section 9!',
+            [['“We’ll see on the floor.”', hide]])]);
+        }
+        corvusOpts.push(['“Section 9 is legalized slavery, Corvus — and you’re a petty tyrant.”', () => {
+          s.passRevoked = true;
+          delete state.bag.downtownPass;
+          addHeat(2, 'Councilor Corvus revokes your Inner City Pass on the spot (+2 Heat)!');
+          audio.play('denied');
+          speakAs('Central Council Chamber   /   First-Citizen Bloc', 'Councilor Corvus', 'Vault',
+            'Insolent piece of salvage! Clerk Parris — revoke Lot #09’s Inner City Pass immediately! Step out that airlock and Sergeant Stark won’t let you back past the wall!',
+            [['“Try me.”', hide]]);
+        }]);
+        corvusOpts.push(['“Save your speech for the gavel.”', hide]);
         return speakAs('Central Council Chamber   /   First-Citizen Bloc', 'Councilor Corvus', 'Vault',
           s.chiefServant
             ? 'Halvorsen speaks highly of your pragmatism, Thirteen. Step up to the lectern — Vault City rewards servants who understand order.'
             : suitExposed()
               ? 'Wearing Vault 13 colors inside First Citizen Lynette’s own Council Chamber… outrageous. Four hundred caps puts you back behind the outer perimeter fence where unclassified salvage belongs, before the NCR ruins this city.'
               : 'Covering your issue jumpsuit won’t change your file, Lot #09. Vault City survived thirty-two years by keeping strict registry lines, not handing citizenship to every wasteland stray the NCR wants to count.',
-          [
-            ...(s.patronCharterFound ? [['“Wait until you see Citizen Arden’s Estate Charter under Article IV, Councilor.”', () => speakAs('Central Council Chamber   /   First-Citizen Bloc', 'Councilor Corvus', 'Vault',
-              'Arden’s drawer was supposed to be sealed pending probate! Step up to the lectern if you dare — the Council won’t let a dead reformist’s parchment upend Section 9!',
-              [['“We’ll see on the floor.”', hide]])]] : []),
-            ['“Section 9 is legalized slavery, Corvus — and you’re a petty tyrant.”', () => {
-              s.passRevoked = true;
-              delete state.bag.downtownPass;
-              addHeat(2, 'Councilor Corvus revokes your Inner City Pass on the spot (+2 Heat)!');
-              audio.play('denied');
-              speakAs('Central Council Chamber   /   First-Citizen Bloc', 'Councilor Corvus', 'Vault',
-                'Insolent piece of salvage! Clerk Parris — revoke Lot #09’s Inner City Pass immediately! Step out that airlock and Sergeant Stark won’t let you back past the wall!',
-                [['“Try me.”', hide]]);
-            }],
-            ['“Save your speech for the gavel.”', hide]
-          ]);
+          corvusOpts);
       }
       if (id === 'chamberRook') {
         const readyNCR = !s.chiefServant && !!(s.raidLedgerCopied || s.rookBriefed || s.joraFreed);
@@ -2912,6 +3140,17 @@ window.initServantsModule = function initServantsModule() {
         cOpts.push(['“Who’s the woman nursing whiskey by the counter?”', () => speakAs('The Spittoon   /   Curtis', 'Curtis', 'Vest',
           'That’s Rose — Cass to her drivers. John Cassidy’s daughter. Runs Cassidy Caravans between Redding and NCR now; drops into her dad’s old watering hole whenever she’s hauling past Vault City. Don’t cross her — she shoots faster than John ever did.',
           [['“Back.”', () => runZoneAction('vcSpittoon', 'curtisBar')]])]);
+        if (s.murderStage === 1 && !(s.murderClues || {}).knife) {
+          cOpts.push(['“Did a Vault City Citizen come through here buying a rusted Stacks knife last night?”', () => {
+            s.murderClues ||= {};
+            s.murderClues.knife = true;
+            audio.play('skillOk');
+            awardXP21(45, 'tracing the planted Stacks knife at The Spittoon');
+            speakAs('The Spittoon   /   Curtis', 'Curtis', 'Vest',
+              'Now that you mention it — yeah! Sweaty little clerk wearing a Vault blue jumpsuit came in right before midnight, paid twenty caps straight to Old Skeev for the rustiest kitchen knife in the Courtyard, and didn’t even drink his water. Looked like a servant’s blade planted for show.',
+              [['“That’s Clue #3 — appreciate it, Curtis.”', () => { hide(); update('Murder Clue Found: Curtis saw a nervous Vault-blue aide buy the planted Stacks knife!'); }]]);
+          }]);
+        }
         cOpts.push(['“See you around, Curtis.”', hide]);
         return speakAs('The Spittoon   /   Courtyard Tavern', 'Curtis', 'Vest', suitBeat, cOpts);
       }
@@ -3039,6 +3278,56 @@ window.initServantsModule = function initServantsModule() {
         return speakAs('The Spittoon   /   Gambling Table', 'Red', 'Leather',
           'Pull up a crate, Thirteen. High-Low bone dice — fifteen or thirty-five caps a throw. Unless Vault City already took every cap in your pocket.', rOpts);
       }
+      if (id === 'dornBounty') {
+        const dOpts = [];
+        if (hasSkill('speech', 45) || hasStat('IN', 7) || hasSkill('barter', 45)) {
+          dOpts.push(['“You’re wasting time in the taproom — Old Pell’s runners hid Jora past the southwest Overflow Cistern bulkhead below the tunnels.”', () => {
+            s.dornResolved = 'tricked';
+            addSolidarity('gate', 1);
+            audio.play('skillOk');
+            awardXP21(85, 'sending Den bounty hunter Dorn into the Radscorpion-infested Overflow Cistern');
+            window.refreshZoneMarkers?.();
+            if (typeof renderScene16 === 'function') renderScene16();
+            speakAs('The Spittoon   /   Dorn', 'Dorn', 'Metal',
+              'Tunnels under the Stacks, huh? Smart — I hate waiting around dusty bars anyway. If you’re lying to me, Thirteen, I’ll wear your blue collar back to The Den.',
+              [['Watch Dorn stomp out toward the Cistern.', () => { hide(); update('Tricked Dorn into hunting through the Radscorpion-infested Overflow Cistern! Jora stays safe.'); }]]);
+          }]);
+        }
+        if (s.conduitOpened || state.bag.tunnelMap || s.pellLedgerShown) {
+          dOpts.push(['Slip word to Old Pell to hide Jora deep in the Gecko tunnel shaft until Dorn leaves town.', () => {
+            s.dornResolved = 'joraHidden';
+            addSolidarity('gate', 1);
+            audio.play('skillOk');
+            awardXP21(75, 'hiding Jora underground from Den bounty hunter Dorn');
+            window.refreshZoneMarkers?.();
+            if (typeof renderScene16 === 'function') renderScene16();
+            speakAs('The Spittoon   /   Dorn', 'Dorn', 'Metal',
+              'Wait — where’d the Stacks kid run off to? Damn it… trail’s gone cold underground. Fine, Thirteen — tell your Modoc stray The Den has a long memory.',
+              [['Watch Dorn pack up his shotgun.', () => { hide(); update('Old Pell hid Jora underground until Dorn gave up the hunt!'); }]]);
+          }]);
+        }
+        dOpts.push(['“She’s sitting right beside the cookfire in The Stacks. Pay me 180 caps and she’s yours.”', () => {
+          s.dornResolved = 'soldJora';
+          s.joraFreed = false;
+          state.caps += 180;
+          addHeat(-2, 'You sell Jora out to Den bounty hunter Dorn (+180 caps, -2 Heat).');
+          addSolidarity('stacks', -2);
+          addSolidarity('gate', -2);
+          audio.play('capClink');
+          awardXP21(50, 'selling Jora out to Dorn of The Den');
+          window.refreshZoneMarkers?.();
+          if (typeof renderScene16 === 'function') renderScene16();
+          speakAs('The Spittoon   /   Cold Silver', 'Dorn', 'Metal',
+            'Heh — knew a vault-born understood simple math. Hundred eighty caps on the wood. Keep your head down when my boys walk past the cookfire tonight.',
+            [['Pocket 180 caps.', () => { hide(); update('Sold Jora out to Dorn (+180 caps, -2 Heat). The Stacks won’t forget this.'); }]]);
+        }]);
+        dOpts.push(['“Jora’s free, Dorn. You want her, step past my barrel first.”', () => {
+          window.startHostileEncounter('vcSpittoon', 'dornBounty', 'Contract’s already paid in caps — draw!');
+        }]);
+        dOpts.push(['“Not my business.”', hide]);
+        return speakAs('The Spittoon   /   The Bounty on Jora', 'Dorn', 'Metal',
+          'Easy there, Vault 13. Name’s Dorn — rode up from The Den on a two-hundred-cap recovery slip. Seems a Modoc farmhand named Jora walked right out of Vault City Corrections Cell B, and everybody in the Courtyard says you dropped the barrier. Tell me where she’s sleeping, or test your luck against riveted steel and twelve-gauge buckshot.', dOpts);
+      }
     }
 
     // === NEW ACT I ZONE #10: VAULT CITY MAINTENANCE CENTER (Valerie + Weapon Upgrades!) ===
@@ -3048,11 +3337,28 @@ window.initServantsModule = function initServantsModule() {
         return window.travelToZone('vcDowntown', [1455, 950]);
       }
       if (id === 'maintTerminal') {
-        return show('Vault City Maintenance Center', 'Engineering Diagnostic Console', '', [['Disconnect.', hide]],
+        const mTermOpts = [];
+        if (s.murderStage === 1 && !(s.murderClues || {}).doorLog) {
+          mTermOpts.push(['Cross-reference Bloodstained Council Door Key (AIDE PASS #04 — 02:15).', () => {
+            s.murderClues ||= {};
+            s.murderClues.doorLog = true;
+            audio.play('skillOk');
+            awardXP21(45, 'tracing Council Aide Pass #04 on the Maintenance Diagnostic Console');
+            show('Vault City Maintenance Center   /   Door Access Log', 'AIDE PASS #04 MATCHED', '',
+              [['Log evidence.', () => { hide(); update('Murder Clue Found: Maintenance console proves Corvus’s personal aide used Pass #04 at 02:15!'); }]],
+              '<div class="tube">VAULT CITY SECURITY GATE AUDIT &nbsp; / &nbsp; CITIZEN’S WALK<br>' +
+              'CARD ID: COUNCIL AIDE PASS #04 — ASSIGNED TO: OFFICE OF COUNCILOR CORVUS<br>' +
+              'TIMESTAMP: 02:15 AM (NIGHT CURFEW LOCKDOWN)<br>' +
+              'NOTE: MANUAL OVERRIDE CLEARED BY COUNCILOR CORVUS AT 02:38 AM</div>');
+          }]);
+        }
+        mTermOpts.push(['Disconnect.', hide]);
+        return show('Vault City Maintenance Center', 'Engineering Diagnostic Console', '', mTermOpts,
           '<div class="tube">VAULT CITY MAINTENANCE &amp; REPAIR &nbsp; / &nbsp; CHIEF: VALERIE<br>' +
           'GECKO CONDUIT DRAW: 78.4% OF CITY GRID<br>' +
           'REQUISITION BACKLOG: HEAVY WRENCHES (CRITICAL), PRECISION OPTICS KIT<br>' +
-          'NOTE: SURPLUS PRE-WAR OPTICS HELD IN VAULT 8 LEVEL 1 MEDICAL LOCKER</div>');
+          'NOTE: SURPLUS PRE-WAR OPTICS HELD IN VAULT 8 LEVEL 1 MEDICAL LOCKER' +
+          (s.murderStage === 1 ? '<br>SECURITY AUDIT SUB-MENU: ONLINE (INNER PARK GATE LOGS AVAILABLE)' : '') + '</div>');
       }
       if (id === 'valerieMech' || id === 'weaponBench') {
         if (isNpcDead('valerieMech', 'vcMaintenance')) {
@@ -3193,6 +3499,17 @@ window.initServantsModule = function initServantsModule() {
         tOpts.push(['“What do you know about Citizen Arden and the Vault 8 Central Computer?”', () => speakAs('Vault 8   /   Medical Center', 'Dr. Troy', 'Vault',
           'Citizen Arden was a decent soul who tried fighting Section 9 through the archives. Vault 8’s Central Computer holds every single bond record — if someone with sharp Science skills knew Phyllis’s old archive override code, they could rewrite Lot #09 straight inside the mainframe.',
           [['“Thanks, Dr. Troy.”', hide]])]);
+        if (s.murderStage === 1 && !(s.murderClues || {}).autopsy) {
+          tOpts.push(['“Citizen Arden’s probate clerk Milo was found dead on Citizen’s Walk with a bloodless knife wound — examine this smear on his badge.”', () => {
+            s.murderClues ||= {};
+            s.murderClues.autopsy = true;
+            audio.play('skillOk');
+            awardXP21(45, 'getting Dr. Troy’s autopsy confirmation on Milo’s murder');
+            speakAs('Vault 8   /   Forensic Analysis', 'Dr. Troy', 'Vault',
+              'Good heavens… let me run that swab through the spectrometer. Yes — potassium-sedative overdose! Pure Vault 8 surgical stock, injected straight into the carotid before anyone ever touched him with a rusted knife. Only a First-Tier Councilor can sign out that vial without my counter-signature.',
+              [['“Thank you, Doctor — that proves it wasn’t a Stacks mugging.”', () => { hide(); update('Murder Clue Found: Dr. Troy confirmed Vault 8 surgical sedative killed Milo before the staged knife cut!'); }]]);
+          }]);
+        }
         tOpts.push(['“Take care, Doctor.”', hide]);
         return speakAs('Vault 8   /   Senior Physician', 'Dr. Troy', 'Vault', troyIntro, tOpts);
       }
@@ -3355,12 +3672,208 @@ window.initServantsModule = function initServantsModule() {
           (isJammed('vault8Comp') ? 'REGISTRY PARTITION: LOCKED OUT' : 'MAINFRAME STATUS: NOMINAL') + '</div>');
       }
     }
+
+    // === NEW ACT I ZONE #12: VAULT 8 NORTH OVERFLOW CISTERN (3-Radscorpion Brood & Connar's 2268 Last Stand!) ===
+    if (zoneId === 'vcOverflowCistern') {
+      if (id === 'cisternExitDoor') {
+        hide();
+        return window.travelToZone('maintenanceTunnels', [495, 575]);
+      }
+      if (id === 'cisternScorp1' || id === 'cisternScorp2' || id === 'cisternScorp3') {
+        const livingScorps = ['cisternScorp1', 'cisternScorp2', 'cisternScorp3'].filter(sid => !isNpcDead(sid, 'vcOverflowCistern'));
+        if (livingScorps.length) {
+          return window.startHostileEncounter('vcOverflowCistern', livingScorps, '*Hiss!*');
+        }
+        return;
+      }
+      if (id === 'bexCistern') {
+        const livingScorps = ['cisternScorp1', 'cisternScorp2', 'cisternScorp3'].filter(sid => !isNpcDead(sid, 'vcOverflowCistern'));
+        return speakAs('North Overflow Cistern   /   Bex', 'Bex', 'Jacket',
+          livingScorps.length
+            ? 'Three giant Radscorpions squatting right between us and Connar’s 2268 footlocker! Draw on ’em whenever you’re ready — I’ll drop covering 10mm shots every round!'
+            : 'Damn, Thirteen — we actually cleared the Cistern brood in one piece! Grab whatever Connar left inside that footlocker by the chalk marks.',
+          [['“Stay sharp, Bex.”', hide]]);
+      }
+      if (id === 'connarFootlocker') {
+        if (s.connarLastStandLooted) {
+          return show('North Overflow Cistern', "Connar's 2268 Footlocker (Empty)",
+            'Only rusted clips and damp oilcloth remain beside Connar’s chalk tally marks and the sunless skeleton.',
+            [['Step back.', hide]]);
+        }
+        const livingScorps = ['cisternScorp1', 'cisternScorp2', 'cisternScorp3'].filter(sid => !isNpcDead(sid, 'vcOverflowCistern'));
+        const lootConnarLocker = (how) => {
+          s.connarLastStandLooted = true;
+          if (!livingScorps.length) s.cisternCleared = true;
+          state.bag.connarHolotape = 1;
+          state.bag.bookGuns = (state.bag.bookGuns || 0) + 1;
+          state.bag.ammo = (state.bag.ammo || 0) + 14;
+          state.bag.shot = (state.bag.shot || 0) + 1;
+          state.caps += 35;
+          audio.play('pickup');
+          awardXP21(90, how);
+          show('North Overflow Cistern   /   2268 Last Stand', "Recovered Connar's Final Holodisk & Supply Footlocker!",
+            'Resting beside spent 10mm brass and white chalk marks etched into the damp wall:\n\n' +
+            '• Connar’s Final Holodisk (2268) — proves neither Marta, Old Pell, nor Kess betrayed the 2268 raid! Play it for all three cell leaders.\n' +
+            '• Guns and Bullets (Skill Book — read in Inventory for permanent +8% Small Guns!)\n' +
+            '• 14× 10mm JHP rounds, 1× Stimpak, and 35 bottle caps.',
+            [['Pocket everything.', () => { hide(); update('Looted Connar’s 2268 Footlocker: Final Holodisk, Guns and Bullets (+8% Small Guns), 14× 10mm, Stimpak, 35 caps!'); }]]);
+        };
+        if (livingScorps.length) {
+          const opts = [];
+          if (hasSkill('sneak', 50)) {
+            opts.push(['Slip silently across the flooded grate bridge and unlatch the footlocker without waking the brood.', () => {
+              const r = skillRoll16('sneak', 0);
+              if (r.ok) {
+                lootConnarLocker('sneaking past the Cistern Radscorpion brood to loot Connar’s 2268 footlocker');
+              } else {
+                window.startHostileEncounter('vcOverflowCistern', livingScorps, '*Hiss!*');
+              }
+            }]);
+          }
+          opts.push(['Engage the Cistern Radscorpion brood!', () => {
+            window.startHostileEncounter('vcOverflowCistern', livingScorps, '*Hiss!*');
+          }]);
+          opts.push(['Back away carefully.', hide]);
+          return show('North Overflow Cistern', "Connar's 2268 Footlocker (Guarded)",
+            'The Cistern Brood Bull and its nest-mates are still alive across the iron drainage bridge! Clear the brood first — or try slipping past them quietly.', opts);
+        }
+        return lootConnarLocker('clearing the Overflow Cistern and recovering Connar’s 2268 last-stand footlocker');
+      }
+    }
+
+    // === NEW ACT I ZONE #13: VAULT CITY NORTHERN PERIMETER RIDGE — RELAY 04 (T-51b & ENCLAVE APA TEASERS!) ===
+    if (zoneId === 'vcPerimeterRidge') {
+      if (id === 'ridgeExitTrail') {
+        hide();
+        return window.travelToZone('outerCourtyard', [1855, 265]);
+      }
+      if (id === 'haldenBos') {
+        s.metHalden = true;
+        const hOpts = [];
+        if (state.bag.enclaveHolodisk && !s.bosRecognized) {
+          hOpts.push(['Hand Scribe-Knight Halden a copy of the Navarro Relay 04 Patrol Log.', () => {
+            s.bosRecognized = true;
+            state.bag.bookScience = (state.bag.bookScience || 0) + 1;
+            state.caps += 75;
+            audio.play('skillOk');
+            awardXP21(100, 'delivering Navarro Relay 04 Enclave intelligence to the Brotherhood of Steel');
+            speakAs('Northern Perimeter Ridge   /   Brotherhood Recon', 'Scribe-Knight Halden', 'Vault',
+              'Dispersion logs from Navarro… unmarked mercenaries around New Reno AND a coded ping out of the Capital Wasteland. This justifies three months in the dust. Take my field copy of the Big Book of Science and seventy-five caps — and remember my name if you ever cross paths with Hidden Valley patrols south of here. Steel be with you, Thirteen.',
+              [['Take Big Book of Science (+8% Science) & 75 caps.', () => { hide(); update('Brotherhood Recon Complete: received Big Book of Science (+8% Science) and 75 caps from Scribe-Knight Halden!'); }]]);
+          }]);
+        }
+        if (state.bag.enclaveFragment && !s.haldenSawFrag) {
+          hOpts.push(['Show Halden the Cracked Enclave Relay Fragment from Vault City.', () => {
+            s.haldenSawFrag = true;
+            audio.play('skillOk');
+            awardXP21(35, 'decoding the Cracked Enclave Relay Fragment with Scribe-Knight Halden');
+            speakAs('Northern Perimeter Ridge   /   Brotherhood Recon', 'Scribe-Knight Halden', 'Vault',
+              'Mark II Navarro comm board — that’s the exact dead carrier Relay 04 is looping over there. Our eastbound listening posts picked up the same encrypted handshake heading clear across the Rockies. Whatever’s left of the Enclave isn’t rebuilding California — they’re running east, or selling their guns to the highest bidder.',
+              [['“Useful to know.”', () => runZoneAction('vcPerimeterRidge', 'haldenBos')]]);
+          }]);
+        }
+        if (!s.haleOutcome && !isNpcDead('haleEnclave', 'vcPerimeterRidge')) {
+          hOpts.push(['“I’ll draw Corporal Hale’s visor on the concrete pad — hit Relay 04 with your laser rifle from this overlook!”', () => {
+            s.haleOutcome = 'bosDuel';
+            state.bag.enclaveHolodisk = 1;
+            addHeat(2, 'Laser and green plasma fire light up the ridge — Vault City perimeter alarms flare (+2 Heat)!');
+            audio.play('laserFire');
+            awardXP21(105, 'coordinating Scribe-Knight Halden’s ridge ambush against Relay 04');
+            window.refreshZoneMarkers?.();
+            if (typeof renderScene16 === 'function') renderScene16();
+            speakAs('Northern Perimeter Ridge   /   Power Armor Skirmish!', 'Scribe-Knight Halden', 'Vault',
+              'Two clean laser bursts cracked his degraded chest regulator! He threw a plasma blind-shot and broke north down the gulch — smart enough to know thirty-year-old APA hydraulics won’t survive a sustained duel. Grab that black patrol holodisk he dropped on the apron — and keep your head down from Vault City patrols!',
+              [['Recover Navarro Relay 04 Patrol Log.', () => { hide(); update('Halden drove Corporal Hale off Relay 04! Recovered Navarro Relay 04 Patrol Log.'); }]]);
+          }]);
+        }
+        hOpts.push(['“Why is a Brotherhood knight hiding up on a Vault City bluff in 2274?”', () => speakAs('Northern Perimeter Ridge   /   Brotherhood Recon', 'Scribe-Knight Halden', 'Vault',
+          'Because the Elders ordered Western chapters to seal up Hidden Valley while the NCR stretches east toward the Mojave. Half of us think locking ourselves underground while Enclave remnants and wastelanders pick over pre-war tech is slow suicide. Until they recall me, I watch Relay 04 — and no, before you even ask, T-51b suits fuse shut on biometrics. Earn your own steel down the road, kid.',
+          [['“Fair enough.”', () => runZoneAction('vcPerimeterRidge', 'haldenBos')]])]);
+        hOpts.push(['“Stay sharp up here, Knight.”', hide]);
+        const hIntro = (suitExposed()
+          ? 'Easy there — Vault 13 blue? Hold your hands where my optical sensors can read them. Didn’t expect a Vault-born bondservant hiking up past Vault City’s perimeter fence.'
+          : 'Hold it, wastelander — keep your head below the sandbags unless you want to catch plasma fire from that bunker.') +
+          (s.haleOutcome === 'talked'
+            ? ' Wait… you actually walked up to an Enclave trooper in Advanced Power Armor and talked him out of his patrol log without firing a shot? That takes guts.'
+            : s.haleOutcome === 'bosDuel'
+              ? ' Relay 04’s quiet now that Hale pulled back north. Bring me that Navarro Patrol Log whenever you’re ready.'
+              : ' Across the gully stands Corporal Hale — one of the Enclave’s scattered Navarro remnants, still wearing black Mark II Advanced Power Armor thirty-two years after the oil rig burned. Don’t try rushing him in cloth and a ten-millimeter; even with a cracked visor, his plasma pistol will turn you into green ash.');
+        return speakAs('Northern Perimeter Ridge   /   Western Brotherhood', 'Scribe-Knight Halden', 'Vault', hIntro, hOpts);
+      }
+      if (id === 'haleEnclave') {
+        const eOpts = [];
+        if (suitExposed() && !s.haleOutcome && (hasSkill('speech', 40) || hasStat('IN', 6) || hasStat('CH', 6))) {
+          eOpts.push(['Step straight into the sunlight showing your yellow 13 on Vault blue. “Stand down, Corporal — the oil rig’s been gone thirty-two years.”', () => {
+            s.haleOutcome = 'talked';
+            state.bag.enclaveHolodisk = 1;
+            audio.play('skillOk');
+            awardXP21(115, 'talking down Enclave Corporal Hale using your exposed Vault 13 jumpsuit');
+            speakAs('Relay 04   /   Corporal Hale (Enclave Remnant)', 'Corporal Hale', 'Enclave',
+              '*KZZT—* Vault 13 specimen?! Navarro, come in— Navarro! …Wait. No carrier. No oil rig. Thirty-two years of dead tape looping in this rusted skull… *heavy servo exhale.* Take the Navarro patrol disk off my belt, Vault 13. Tell whoever’s left down south that Relay 04 isn’t answering the Eastern call. Just leave an old ghost to his bunker.',
+              [['Take Navarro Relay 04 Patrol Log quietly.', () => { hide(); update('Your exposed Vault 13 suit rattled Corporal Hale — recovered Navarro Relay 04 Patrol Log peacefully!'); }]]);
+          }]);
+        } else if (!s.haleOutcome && (hasSkill('science', 45) || hasSkill('speech', 55))) {
+          eOpts.push(['“Your APA backplate regulator is leaking coolant and the Navarro carrier’s been dead since 2242. Hand over the patrol log before the Brotherhood cuts you down.”', () => {
+            const sk = hasSkill('science', 45) ? 'science' : 'speech';
+            const r = skillRoll16(sk, 0);
+            if (r.ok) {
+              s.haleOutcome = 'talked';
+              state.bag.enclaveHolodisk = 1;
+              audio.play('skillOk');
+              awardXP21(105, 'de-escalating Enclave Corporal Hale at Relay 04');
+              speakAs('Relay 04   /   Corporal Hale (Enclave Remnant)', 'Corporal Hale', 'Enclave',
+                '*Static hiss* …Sharp eyes, mutie. Hydraulic seals died four winters ago, and nobody answered from Raven Rock anyway. Take the patrol holodisk off the crate and clear my perimeter before my trigger finger remembers Navarro.',
+                [['Take Navarro Relay 04 Patrol Log.', () => { hide(); update('De-escalated Corporal Hale peacefully — recovered Navarro Relay 04 Patrol Log!'); }]]);
+            } else {
+              window.startHostileEncounter('vcPerimeterRidge', 'haleEnclave', 'Brotherhood spy at Relay 04! Engaging!');
+            }
+          }]);
+        }
+        if (s.haleOutcome === 'talked') {
+          return speakAs('Relay 04   /   Corporal Hale', 'Corporal Hale', 'Enclave',
+            '*Low static hum.* You’ve got the patrol disk, Vault 13. Let an old soldier sit in the shade until the fusion cell dies.',
+            [['Step away quietly.', hide]]);
+        }
+        eOpts.push(['“Step away from that bunker, tin-can.” (WARNING: Lethal APA Boss)', () => {
+          window.startHostileEncounter('vcPerimeterRidge', 'haleEnclave', 'Unregistered wasteland hostile! Engaging!');
+        }]);
+        eOpts.push(['Back away slowly from the black power armor.', hide]);
+        return speakAs('Relay 04   /   Enclave Remnant', 'Corporal Hale', 'Enclave',
+          '*Warbling loudspeaker static: “…America, America, God shed His grace on thee…”* HALT! State your Navarro authorization code immediately, civilian! Relay 04 remains active under Continuity Directive— ' +
+          (suitExposed() ? '*visor optics click sharply* —wait. Blue weave… yellow numeral thirteen?! Hold your ground!' : 'One more step toward that blast shutter and my plasma emitter vaporizes you where you stand!'),
+          eOpts);
+      }
+      if (id === 'relayBeacon') {
+        const halePresent = !isNpcDead('haleEnclave', 'vcPerimeterRidge') && s.haleOutcome !== 'bosDuel' && s.haleOutcome !== 'corvusSold';
+        if (s.relaySilenced) {
+          return show('Relay 04 Bunker', 'Broadcast Beacon (Silenced)',
+            'The amber wall beacon is dark, and the looping pre-war broadcast of “America the Beautiful” has finally fallen silent across the canyon.',
+            [['Step back.', hide]]);
+        }
+        const bOpts = [];
+        if ((!halePresent || s.haleOutcome === 'talked' || hasSkill('sneak', 50)) && (hasSkill('science', 40) || hasSkill('repair', 40) || state.bag.wrench)) {
+          bOpts.push(['Shut down the looping Navarro broadcast transmitter and eject its tape spool.', () => {
+            s.relaySilenced = true;
+            if (!state.bag.enclaveHolodisk) state.bag.enclaveHolodisk = 1;
+            audio.play('skillOk');
+            awardXP21(60, 'silencing Relay 04’s 32-year Enclave emergency broadcast');
+            hide();
+            update('Silenced Relay 04’s looping broadcast and secured the Navarro Patrol Log.');
+          }]);
+        }
+        bOpts.push(['Leave the transmitter looping.', hide]);
+        return show('Relay 04 Bunker', 'Relay 04 Pre-War Broadcast Beacon',
+          'A weathered Enclave transmitter pulsing amber beside the propped concrete blast shutter, looping a scratched 2242 tape of “America the Beautiful” to nobody.' +
+          (halePresent && s.haleOutcome !== 'talked' ? '\n\nCorporal Hale stands two paces away with his plasma pistol leveled at your chest.' : ''), bOpts);
+      }
+    }
   };
 
   // 13c. Vault City Caste Access Matrix guard, High-Heat Checkpoint Search/Detention & World Map exit handler
   // The map is a shortcut along known routes. Only a physical interaction
   // can establish the first descent or carry a prisoner through the gate.
   const escort = Symbol('Corrections'), cellar = Symbol('cellar'), shaft = Symbol('shaft');
+  const trail = Symbol('ridge trail'), bulkhead = Symbol('cistern bulkhead');
   const inner = new Set(['vcDowntown','vcMaintenance','vcCouncil','vcCouncilChamber','vcVault8']);
   const citizen = s => s.vault8ComputerHacked || s.act1Outcome === 'mainframe';
   const innerPapers = s => citizen(s) || (!s.passRevoked && (s.downtownCleared || state.bag.downtownPass));
@@ -3372,6 +3885,10 @@ window.initServantsModule = function initServantsModule() {
     const s = st(), from = window.ACTIVE_ZONE_ID;
     if (s.imprisoned) return 'Cell B is sealed. Talk to Barkus or inspect the force-field relay.';
     if (to === from) return '';
+    if (to === 'vcPerimeterRidge' && !s.ridgeDiscovered &&
+        !(via === trail && from === 'outerCourtyard')) return 'Find the ridge trail in the Outer Courtyard first.';
+    if (to === 'vcOverflowCistern' && !s.cisternDiscovered &&
+        !(via === bulkhead && from === 'maintenanceTunnels')) return 'Enter the cistern through the tunnel bulkhead first.';
     if (to === 'maintenanceTunnels') {
       if (via === cellar && from === 'stacksTenements') return '';
       if (via === shaft && from === 'processingAnnex' && s.conduitOpened) return '';
@@ -3415,9 +3932,10 @@ window.initServantsModule = function initServantsModule() {
     if (crossingGate(ex.to)) {
       const contraband = state.bag.raidLedger || state.bag.notarySeal || state.bag.autoDocMeds;
       const search = s.heat >= 6 && contraband && !isBurned('starkSearchCleared');
+      const curfew = window.isNight2274() && !citizen(s) && !state.bag.vault8Pass && !s.chiefServant && !s.curfewWarned;
       // A remote map challenge takes place at Stark's actual checkpoint.
       // This keeps resisting arrest in the correct combat zone.
-      if ((s.heat >= 8 || search) && window.ACTIVE_ZONE_ID !== 'outerCourtyard')
+      if ((s.heat >= 8 || search || curfew) && window.ACTIVE_ZONE_ID !== 'outerCourtyard')
         window.travelToZone('outerCourtyard', [535,195]);
       // Heat >= 8: Detention Warrant at the Inner City gate!
       if (s.heat >= 8 && !s.imprisoned) {
@@ -3481,6 +3999,59 @@ window.initServantsModule = function initServantsModule() {
           'Hold it, Thirteen! With Heat this high, every bondservant crossing my gate opens their pack for contraband inspection. Step up to the table.', sOpts);
         return false;
       }
+      // Inner Downtown Night Curfew (20:00–06:00) — authentic Vault City Citizen-only evening lockdown!
+      if (curfew) {
+        audio.play('denied');
+        const cOpts = [];
+        if (hasSkill('sneak', 40) || hasSkill('speech', 45)) {
+          cOpts.push(['“Emergency Vault 8 medical courier — Councilor Marsh signed off on night transit.”', () => {
+            const sk = hasSkill('speech', 45) ? 'speech' : 'sneak';
+            const r = skillRoll16(sk, 5);
+            if (r.ok) {
+              s.curfewWarned = true;
+              audio.play('skillOk');
+              awardXP21(35, 'clearing Sergeant Stark’s Inner Downtown night curfew');
+              hide();
+              update('Sergeant Stark waves you past the Inner City night curfew barrier.');
+              window.travelToZone(ex.to, ex.spawn);
+            } else {
+              addHeat(1, 'Sergeant Stark isn’t buying your night-curfew excuse (+1 Heat).');
+              hide();
+            }
+          }]);
+        }
+        if (state.caps >= 30) {
+          cOpts.push(['Slip Sergeant Stark 30 caps for a quiet after-hours pass.', () => {
+            state.caps -= 30;
+            s.curfewWarned = true;
+            audio.play('capClink');
+            hide();
+            update('Paid Sergeant Stark 30 caps to walk Inner Downtown after curfew.');
+            window.travelToZone(ex.to, ex.spawn);
+          }]);
+        }
+        cOpts.push(['Wait by the gate until morning (07:00) and enter legally at dawn.', () => {
+          const curMin = state.clockMin % 1440;
+          const target = 7 * 60;
+          const deltaMin = target > curMin ? target - curMin : (1440 - curMin) + target;
+          const prevDay = Math.floor(state.clockMin / 1440);
+          state.clockMin += deltaMin;
+          if (Math.floor(state.clockMin / 1440) > prevDay) s.day = Math.min(3, s.day + 1);
+          renderVitals(); syncSky21();
+          window.refreshZoneMarkers?.();
+          audio.play('skillOk');
+          hide();
+          update('Waited until 07:00 dawn — Inner City curfew lifts and Stark waves you into Downtown.');
+          window.travelToZone(ex.to, ex.spawn);
+        }]);
+        cOpts.push(['Draw your weapon and rush the gate!', () => {
+          window.startHostileEncounter('outerCourtyard', 'innerGateGuard', 'Curfew violation AND drawn steel?! Open fire!');
+        }]);
+        cOpts.push(['Stay in the Outer Courtyard for now.', hide]);
+        speakAs('Inner City Checkpoint   /   Night Curfew (20:00–06:00)', 'Sergeant Stark', 'Vault',
+          'Hold it, Thirteen! Vault City Ordinance 12: bondservants and Day-Pass holders stay outside the Inner Gate after twenty hundred. Wait until dawn, show a Vault 8 Escort Badge, or turn back to the Courtyard.', cOpts);
+        return false;
+      }
     }
     return true;
   };
@@ -3534,10 +4105,14 @@ window.initServantsModule = function initServantsModule() {
       ...(s.patronCharterFound || s.metMarsh ? [{ title: "The Late Patron's Papers", done: !!s.patronCharterFound, note: 'Citizen Arden left probate paperwork in Vault City’s Estate Registry.' }] : []),
       ...(s.vault8Access || s.vault8ComputerHacked || s.vault8ImplantDone ? [{ title: 'Vault 8 — Medical & Central Mainframe', done: !!(s.vault8ComputerHacked || s.vault8ImplantDone), note: s.vault8ComputerHacked ? 'Rewrote Lot #09 directly inside Vault 8’s Central Computer!' : 'Inside Vault 8: visit Dr. Troy’s Auto-Doc or slice into the Central Mainframe.' }] : []),
       ...(s.metValerie ? [{ title: "Valerie's Maintenance Center", done: Object.values(s.weaponMods || {}).some(Boolean), note: 'Vic’s daughter Valerie tunes 10mm Pistols, Hunting Rifles, and Combat Shotguns.' }] : []),
+      ...(s.connarLastStandLooted || s.cisternCleared || s.bexCisternAlly ? [{ title: "Connar's 2268 Last Stand (Overflow Cistern)", done: !!s.connarLastStandLooted, note: s.connarLastStandLooted ? 'Recovered Connar’s Final Holodisk & Guns and Bullets from the Cistern.' : 'Clear the 3-Radscorpion brood past the southwest Maintenance Tunnel bulkhead.' }] : []),
+      ...(s.metHalden || s.haleOutcome || state.bag.enclaveHolodisk ? [{ title: 'Relay 04 — Ghosts of Navarro', done: !!(s.bosRecognized || s.rookGotEnclaveDisk || s.haleOutcome === 'corvusSold'), note: s.bosRecognized ? 'Delivered Relay 04 Patrol Log to Scribe-Knight Halden (Brotherhood).' : 'Scribe-Knight Halden (T-51b) & Corporal Hale (Enclave APA) hold a tense standoff on the Northern Perimeter Ridge.' }] : []),
+      ...(s.joraFreed || s.dornResolved ? [{ title: 'The Bounty on Jora (The Spittoon)', done: !!s.dornResolved, failed: s.dornResolved === 'soldJora', note: s.dornResolved === 'duel' ? 'Defeated Den bounty hunter Dorn in The Spittoon.' : s.dornResolved === 'tricked' ? 'Sent Dorn hunting into the flooded Overflow Cistern.' : s.dornResolved === 'joraHidden' ? 'Hid Jora underground via Old Pell’s tunnel.' : s.dornResolved === 'soldJora' ? 'Sold Jora back to The Den.' : 'Den bounty hunter Dorn (Metal Armor) is asking after Jora inside The Spittoon.' }] : []),
+      ...(s.murderStage > 0 ? [{ title: "Murder on Citizen's Walk (Probate Clerk Milo)", done: s.murderStage >= 2, note: s.murderOutcome === 'exposed' ? 'Exposed Councilor Corvus’s murder of Milo to Councilor Marsh!' : s.murderOutcome === 'blackmailed' ? 'Blackmailed Councilor Corvus over Aide Pass #04.' : s.murderOutcome === 'framedHollis' ? 'Framed Dr. Hollis for Milo’s murder.' : 'Clues found: ' + Object.values(s.murderClues || {}).filter(Boolean).length + '/3 (Vault 8 Medical, Maintenance Terminal, The Spittoon).' }] : []),
       ...(s.heat >= 4 || s.loyaltyTestDone ? [{ title: 'The Loyalty Test', done: !!s.loyaltyTestDone, note: 'Acquisition Inspector Krell is sweeping the Outer Courtyard.' }] : []),
       { title: 'Lot #09 — The Second Auction', done: !!s.act1Outcome, failed: s.act1Outcome === 'indentured', note: 'Central Council convenes ' + daysLeftText() + '.' }
     ];
-    const papers = ['bondReceipt', 'connarKey', 'connarLedger', 'raidLedger', 'annexCard', 'notarySeal', 'tunnelMap', 'downtownPass', 'skeevBadPass', 'patronCharter', 'autoDocMeds', 'cellKey', 'vault8Pass', 'enclaveFragment']
+    const papers = ['bondReceipt', 'connarKey', 'connarLedger', 'connarHolotape', 'raidLedger', 'annexCard', 'notarySeal', 'tunnelMap', 'downtownPass', 'skeevBadPass', 'patronCharter', 'autoDocMeds', 'cellKey', 'vault8Pass', 'enclaveFragment', 'enclaveHolodisk', 'probateBadge']
       .filter(k => state.bag[k]).map(k => goods[k].name);
     let crtHtml = '';
     if (tab === 'status') {
@@ -3560,14 +4135,16 @@ window.initServantsModule = function initServantsModule() {
         ['processingGate', 'Processing & Stacks Gate'],
         ['outerCourtyard', 'Outer Courtyard'],
         ['vcSpittoon', 'The Spittoon (Courtyard Bar)'],
+        ['vcPerimeterRidge', 'Perimeter Ridge & Relay 04'],
         ['stacksTenements', 'The Stacks Tenements'],
         ['maintenanceTunnels', 'Vault 8 Maintenance Tunnels'],
+        ['vcOverflowCistern', 'North Overflow Cistern'],
         ['processingAnnex', 'Servant Processing Annex'],
         ['vcDowntown', 'Inner Downtown & Corrections'],
         ['vcMaintenance', 'Maintenance Center (Valerie)'],
         ['vcVault8', 'Vault 8 — Level 1 Medical'],
         ['vcCouncil', 'Central Council Plaza'],
-        ['vcCouncilChamber', 'Central Council Chamber'],
+        ['vcCouncilChamber', 'Central Council Chamber']
       ];
       crtHtml = '<h4>Vault City — Automaps (2274)</h4>' +
         '<div class="pip21-restgrid">' +
@@ -3593,7 +4170,7 @@ window.initServantsModule = function initServantsModule() {
         '<button type="button" data-rest="0">Rest until healed</button>' +
         '</div>';
     } else {
-      const readableDocs = ['bondReceipt', 'connarLedger', 'raidLedger', 'patronCharter', 'enclaveFragment']
+      const readableDocs = ['bondReceipt', 'connarLedger', 'connarHolotape', 'raidLedger', 'patronCharter', 'enclaveFragment', 'enclaveHolodisk', 'probateBadge']
         .filter(k => state.bag[k] && goods[k]?.transcript)
         .map(k => '<div class="pip21-archive"><b>' + goods[k].name + '</b><span style="white-space:pre-line;display:block;margin-top:4px">' + goods[k].transcript + '</span></div>')
         .join('');
@@ -3701,7 +4278,11 @@ window.initServantsModule = function initServantsModule() {
         oldSkeev: 'Psst… need a quiet pass, friend?',
         valerieMech: 'Don’t touch my calibrated wrenches!',
         drTroy: 'Auto-Doc vitals nominal…',
-        citizenPhyllis: 'So tidy down here in Vault 8.'
+        citizenPhyllis: 'So tidy down here in Vault 8.',
+        dornBounty: 'Two hundred caps from The Den says Jora’s still close…',
+        bexCistern: 'Watch those iron grates — scorpions strike fast.',
+        haldenBos: 'Relay 04 carrier still pulsing… stay behind the sandbags.',
+        haleEnclave: '*KZZT* …Navarro, come in… awaiting recall…'
       };
       for (const a of actors) {
         if (a.hiddenWhen && a.hiddenWhen()) continue;

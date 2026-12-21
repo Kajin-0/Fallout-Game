@@ -21,6 +21,13 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   function sizeZoneActor(btn,item) {
     const actor = state?.npcCombat?.[npcKey(window.ACTIVE_ZONE_ID,item.id)];
     if (actor?.dead && cityCast.has(actor.skin)) return cityCast.corpseBox(btn,actor);
+    if (item.skin === 'Radscorpion') {
+      btn.style.width = '116px';
+      btn.style.height = '86px';
+      btn.style.marginLeft = '-58px';
+      btn.style.marginTop = '-78px';
+      return;
+    }
     // Keep a fixed interaction height where a cast change would alter a saved target.
     const base = armorSize * (item.scale || 0.90);
     const h = item.fixedTargetHeight ? base : castHeight(item.skin, base);
@@ -254,7 +261,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         window._hoverZoneBadge = kind !== 'actor' ? 'USE'
           : cur?.dead ? 'LOOT'
           : atkCursor ? ''
-          : cur?.hostile ? 'ATTACK'
+          : (cur?.hostile || item.skin === 'Radscorpion') ? 'ATTACK'
           : 'TALK';
         if (!modal.open) {
           const line = $('#hint');
@@ -288,7 +295,11 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       }
     }
     if (z.zoneProps) {
-      for (const [pid, p] of Object.entries(z.zoneProps)) addEntry(pid, p, 'prop');
+      for (const [pid, p] of Object.entries(z.zoneProps)) {
+        if (p.hiddenWhen && p.hiddenWhen()) continue;
+        if (p.showWhen && !p.showWhen()) continue;
+        addEntry(pid, p, 'prop');
+      }
     }
   }
 
@@ -833,21 +844,23 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         const isDead = !!ct?.dead;
         const isHov = tracked === 'zactor:' + a.id;
         const atkHover = isHov && (yardMode16 === 'attack' || field.classList.contains('attack-mode'));
+        const rad = a.skin === 'Radscorpion';
         const registered = cityCast.has(ct?.skin);
-        const needsCombatDraw = ct && (registered || isDead || ct.attackPose || ct.hitT > 0 || ct.movingPose || atkHover);
+        const needsCombatDraw = rad || ct && (registered || isDead || ct.attackPose || ct.hitT > 0 || ct.movingPose || atkHover);
         drawables.push({
           y: registered && isDead && cityCast.sample(ct)[1] < 9 ? ay : maleMotion.corpseDepth(ct, ay),
           draw: () => {
             const sc = a.scale || 0.90;
             const h = armorSize * sc;
             if (needsCombatDraw) {
-              if (!isDead && !registered) {
+              const targetRec = ct || { id: a.id, skin: a.skin, appearance: a.appearance || '', dir: aDir, dead: false, x: ax, y: ay, scale: sc };
+              if (!isDead && !registered && !rad) {
                 ctx.save();
                 ctx.translate(ax, ay);
                 ctx.save(); ctx.scale(1, 0.34); glow(0, -4, castHeight(a.skin, h) * 0.28, '#140b03', 0.68); ctx.restore();
                 ctx.restore();
               }
-              drawHumanCombatant(ct, ax, ay, h, isHov, false);
+              drawHumanCombatant(targetRec, ax, ay, h, isHov, false);
               return;
             }
             ctx.save();
@@ -954,7 +967,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     const z = window.SERVANTS_ZONES?.[zoneId];
     if (!z || !player) return false;
     if (!restoring && !window.checkZoneExitAccess({to:zoneId, spawn:spawnXY, via})) return false;
-    if (zoneId === 'maintenanceTunnels') state.story.tunnelsDiscovered = true;
+    if (zoneId === 'maintenanceTunnels' || zoneId === 'vcOverflowCistern') state.story.tunnelsDiscovered = true;
+    if (zoneId === 'vcOverflowCistern') state.story.cisternDiscovered = true;
+    if (zoneId === 'vcPerimeterRidge') state.story.ridgeDiscovered = true;
     pendingZoneAction = null;
     const from = window.ACTIVE_ZONE_ID;
     window.ACTIVE_ZONE_ID = zoneId;
