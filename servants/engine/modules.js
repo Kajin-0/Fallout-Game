@@ -1053,11 +1053,13 @@ function mode18(id=handAction(state),target=activeTarget()){
  const name=reload?'Reload':burst?'Burst':throwing?'Throw':thrust?'Thrust':aimed?'Aim':'Shoot';
  const ap=reload?2:(thrust?4:throwing||burst?6:5)+Number(aimed)-Number(fast&&!thrust);
  const bonus=thrust?(state.profile.meleeDamage??Math.max(1,state.profile.strength-5)):0;
- const maxRange=throwing?Math.min(8,3*state.profile.strength):burst?w.burstRange:w.range;
+ const mod=!!state?.story?.weaponMods?.[id];
+ const modMin=mod?(id==='pistol'?3:4):0,modMax=mod?(id==='pistol'?4:5):0,modCrit=mod&&id==='huntingRifle'?8:0;
+ const maxRange=throwing?Math.min(8,3*state.profile.strength):burst?w.burstRange:w.range+(mod&&id==='huntingRifle'?6:0);
  return {id:w.capacity?'pistol':'spear',weapon:id,name,ap,aimed,reload,throwing,thrust,burst,
   skill:throwing?'throwing':w.skill,ammoType:mag.ammoType,penetrating:w.perk==='Penetrate',
   shots:burst?Math.min(mag.rounds,w.burst):w.capacity?1:0,
-  minDamage:w.min,maxDamage:w.max+bonus,critical:0,range:range18(target),maxRange};
+  minDamage:w.min+modMin,maxDamage:w.max+bonus+modMax,critical:modCrit,range:range18(target),maxRange};
 }
 function fire18(forceAim,explicitTarget){
  const id=handAction(state),mag=weaponState(id);
@@ -1505,8 +1507,15 @@ const NPC_COMBAT_SPECS = {
   deputyRook:       { hp: 40, ac: 15, dt: 2, dr: 25, weapon: 'pistol223',     skill: 78, faction: 'ncr',        xp: 110, caps: 80, loot: { pistol: 1, ammo: 10, shot: 1 } },
   correctionsGuard: { hp: 46, ac: 20, dt: 5, dr: 40, weapon: 'pistol',        skill: 76, faction: 'vcSecurity', xp: 105, caps: 40, loot: { pistol: 1, ammo: 12, shot: 1 }, questDrop: ['cellKey', () => !state.bag.cellKey] },
   prisonerJora:     { hp: 22, ac: 6,  dt: 0, dr: 5,  weapon: null,            skill: 45, faction: 'stacks',     xp: 40,  caps: 5,  flee: true, loot: {} },
-  vault8Guard:      { hp: 56, ac: 22, dt: 5, dr: 40, weapon: 'laserRifle',    skill: 84, faction: 'vcSecurity', xp: 140, caps: 60, loot: { smg10: 1, ammo: 16, combat: 1 } },
+  vault8Guard:      { hp: 56, ac: 22, dt: 5, dr: 40, weapon: 'laserRifle',    skill: 84, faction: 'vcSecurity', xp: 140, caps: 60, loot: { smg10: 1, ammo: 16, combat: 1 }, questDrop: ['vault8Pass', () => !state.bag.vault8Pass] },
   permitClerk:      { hp: 24, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 46, faction: 'vcCitizen',  xp: 50,  caps: 55, flee: true, loot: { shot: 1 }, questDrop: ['autoDocMeds', () => state.story?.chemDilemma !== 'delivered' && !state.bag.autoDocMeds] },
+  curtisBar:        { hp: 38, ac: 10, dt: 1, dr: 15, weapon: 'pistol',        skill: 68, faction: 'caravan',    xp: 75,  caps: 55, loot: { whiskey: 2, ammo: 10 } },
+  cassVisitor:      { hp: 52, ac: 15, dt: 2, dr: 25, weapon: 'combatShotgun', skill: 84, faction: 'caravan',    xp: 120, caps: 95, loot: { whiskey: 2, shells12: 8, jacket: 1 } },
+  oldSkeev:         { hp: 26, ac: 6,  dt: 0, dr: 5,  weapon: 'pistol',        skill: 52, faction: 'scavenger',  xp: 50,  caps: 65, flee: true, loot: { pistol: 1 }, questDrop: ['notarySeal', () => !state.bag.notarySeal] },
+  redGambler:       { hp: 40, ac: 12, dt: 2, dr: 20, weapon: 'pistol',        skill: 72, faction: 'scavenger',  xp: 85,  caps: 80, loot: { pistol: 1, ammo: 12, leather: 1 } },
+  valerieMech:      { hp: 36, ac: 10, dt: 1, dr: 15, weapon: 'pistol',        skill: 68, faction: 'vcCitizen',  xp: 75,  caps: 70, loot: { wrench: 1, shot: 1 }, questDrop: ['opticKit', () => !state.bag.opticKit] },
+  drTroy:           { hp: 30, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 50, faction: 'vcCitizen',  xp: 65,  caps: 85, flee: true, loot: { shot: 3 } },
+  citizenPhyllis:   { hp: 24, ac: 6,  dt: 0, dr: 5,  weapon: null,            skill: 42, faction: 'vcCitizen',  xp: 45,  caps: 45, flee: true, loot: { soda: 1 } },
   councilorMarsh:   { hp: 26, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 50, faction: 'vcCitizen',  xp: 75,  caps: 75, flee: true, loot: { shot: 1 }, questDrop: ['patronCharter', () => !state.bag.patronCharter] },
   councilGuard:     { hp: 54, ac: 22, dt: 5, dr: 40, weapon: 'smg10',         skill: 82, faction: 'vcSecurity', xp: 135, caps: 55, loot: { smg10: 1, ammo: 16, combat: 1 } },
   auctionClerk:     { hp: 24, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 48, faction: 'vcCitizen',  xp: 55,  caps: 60, flee: true, loot: {} },
@@ -1884,7 +1893,10 @@ function currentMode(id=handAction(state),target=activeTarget()){
   return list[state.combat.modes[id==='kick'?1:0]]||list[0];
 }
 function labelOf(id){return unarmed(id)?currentMode(id).name:goods[id].name}
-function aimChance(part,target=activeTarget()){return Rules.chance(currentMode(handAction(state),target),part,state.profile,target)}
+function aimChance(part,target=activeTarget()){
+  const id=handAction(state),b=Rules.chance(currentMode(id,target),part,state.profile,target);
+  return b>0&&state?.story?.weaponMods?.[id]&&id==='huntingRifle'?Math.min(95,b+12):b;
+}
 function accessiblePath(from,to){
   const foe=state.combat?.foe;
   return findPath(from,to,foeAlive()?foe.cell:null);

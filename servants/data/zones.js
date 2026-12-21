@@ -274,6 +274,20 @@ window.SERVANTS_ZONES = {
         examine: 'A heavy brass Vault City notary press sitting beside blank travel passes and an active green CRT terminal.',
         x: 1455, y: 248,
         anchor: [1455, 345]
+      },
+      courtyardAutoDoc: {
+        name: "Dr. Andrew's Old Auto-Doc",
+        label: 'Inspect Courtyard Field Auto-Doc',
+        examine: 'A scuffed, jury-rigged pre-war Auto-Doc tucked beneath the Barracks eaves — originally Dr. Andrew’s Courtyard clinic machine from decades ago.',
+        x: 685, y: 475,
+        anchor: [740, 520]
+      },
+      spittoonDoor: {
+        name: 'The Spittoon — Courtyard Tavern Lane',
+        label: 'Enter The Spittoon (Courtyard Bar)',
+        examine: 'A dusty wooden sign nailed to a rusted timber post pointing east down the alley to The Spittoon — John Cassidy’s old Courtyard watering hole, still pouring thirty-three years later.',
+        x: 1765, y: 435,
+        anchor: [1695, 465]
       }
     },
     exits: [
@@ -503,20 +517,20 @@ window.SERVANTS_ZONES = {
     blockedPolys: [
       [[0, 445], [565, 810], [320, 910], [0, 1040]],          // West hedged park lawn
       [[495, 1150], [920, 895], [1285, 1150]],                // Bottom center hedged park lawn
-      [[1345, 725], [1625, 615], [1955, 820], [1665, 1055], [1345, 865]], // Lower-right Municipal Permit Office
-      [[310, 235], [620, 115], [825, 255], [545, 395]],       // Corrections holding cells behind yellow fields
-      [[675, 405], [855, 375], [875, 455], [705, 495]],       // Corrections booking desk & CRT console
-      [[815, 315], [1005, 225], [1235, 375], [965, 485]]      // Corrections lockers, cabinets & steel bunks
+      [[1360, 725], [1630, 625], [1950, 825], [1660, 1055], [1360, 885]], // Lower-right Vault City Maintenance Center
+      [[305, 225], [596, 115], [820, 255], [540, 390]],       // Corrections holding cells behind yellow fields
+      [[665, 400], [845, 370], [870, 450], [695, 490]],       // Corrections booking desk & CRT console
+      [[810, 310], [995, 220], [1230, 370], [960, 480]]       // Corrections lockers, cabinets & steel bunks
     ],
     walls: [
-      // L-shaped Corrections Center solid walls (open south doorway gap at [895,616]..[994,576])
-      { x1: 305, y1: 252, x2: 615, y2: 128, name: 'Corrections North Wall' },
-      { x1: 615, y1: 128, x2: 835, y2: 272, name: 'Corrections Inner Notch Wall' },
-      { x1: 835, y1: 272, x2: 1005, y2: 206, name: 'Corrections Wing Wall' },
-      { x1: 1005, y1: 206, x2: 1270, y2: 378, name: 'Corrections East Wall' },
-      { x1: 305, y1: 252, x2: 795, y2: 596, name: 'Corrections West Wall' },
-      { x1: 795, y1: 596, x2: 895, y2: 616, name: 'Corrections South Wall' },
-      { x1: 994, y1: 576, x2: 1270, y2: 448, name: 'Corrections South Wall' }
+      // L-shaped Corrections Center solid walls (open south doorway gap at [880,610]..[985,565])
+      { x1: 300, y1: 246, x2: 596, y2: 124, name: 'Corrections North Wall' },
+      { x1: 596, y1: 124, x2: 838, y2: 266, name: 'Corrections Inner Notch Wall' },
+      { x1: 838, y1: 266, x2: 990, y2: 200, name: 'Corrections Wing Wall' },
+      { x1: 990, y1: 200, x2: 1272, y2: 372, name: 'Corrections East Wall' },
+      { x1: 300, y1: 246, x2: 790, y2: 596, name: 'Corrections West Wall' },
+      { x1: 790, y1: 596, x2: 880, y2: 610, name: 'Corrections South Wall' },
+      { x1: 985, y1: 565, x2: 1272, y2: 438, name: 'Corrections South Wall' }
     ],
     buildings: [
       {
@@ -524,10 +538,10 @@ window.SERVANTS_ZONES = {
         name: 'Vault City Corrections Center',
         style: 'vault',
         roofImg: 'art/roof_corrections.webp',
-        roofRect: [284, 104, 1287, 643],
+        roofRect: [284, 98, 1292, 652],
         doorSpan: [0.21, 0.35],
-        roofPoly: [[305, 210], [615, 106], [835, 248], [1005, 194], [1270, 355], [795, 588]],
-        interiorPoly: [[305, 252], [615, 128], [835, 272], [1005, 206], [1270, 448], [795, 626]]
+        roofPoly: [[296, 224], [596, 108], [840, 256], [990, 192], [1280, 362], [790, 628]],
+        interiorPoly: [[300, 246], [596, 124], [838, 266], [990, 200], [1272, 438], [790, 636]]
       }
     ],
     zoneActors: [
@@ -545,10 +559,10 @@ window.SERVANTS_ZONES = {
         name: 'Corrections Officer Barkus',
         skin: 'Combat',
         buildingId: 'corrections',
-        x: 665, y: 405, dir: 2, scale: 0.92,
+        x: 655, y: 405, dir: 2, scale: 0.92,
         label: 'Talk to Corrections Officer Barkus',
         examine: 'Vault City detention officer standing beside the booking desk and glowing yellow cell force-fields. He is uninjured.',
-        anchor: [765, 520]
+        anchor: [765, 515]
       },
       {
         id: 'prisonerJora',
@@ -556,29 +570,29 @@ window.SERVANTS_ZONES = {
         skin: 'Skirt',
         buildingId: 'corrections',
         hiddenWhen: () => !!state?.story?.joraFreed,
-        x: 642, y: 254, dir: 2, scale: 0.87,
+        x: 635, y: 254, dir: 2, scale: 0.87,
         label: 'Talk to Jora inside the detention wing',
         examine: 'A bruised Modoc farmhand held behind a humming yellow Vault City energy barrier — the missing woman from the Stacks Notice Board. She is uninjured.',
-        anchor: [745, 360]
+        anchor: [735, 360]
       },
       {
         id: 'vault8Guard',
         name: 'Vault 8 Gate Guard',
         skin: 'Combat',
-        x: 1550, y: 495, dir: 3, scale: 0.93,
+        x: 1575, y: 495, dir: 3, scale: 0.93,
         label: 'Speak to the Vault 8 Gate Guard',
-        examine: 'Elite Vault City Citizen Guard stationed before the Art-Deco mountainside doors of Vault 8. He is uninjured.',
-        anchor: [1485, 525]
+        examine: 'Elite Vault City Citizen Guard stationed before the monumental Art-Deco mountainside doors of Vault 8. He is uninjured.',
+        anchor: [1500, 535]
       },
       {
         id: 'permitClerk',
         name: 'Dr. Hollis (Medical Supply Officer)',
         skin: 'Vault', appearance: 'A', dialogueName: 'Dr. Hollis',
         hiddenWhen: () => state?.story?.chemDilemma === 'exposed',
-        x: 1415, y: 925, dir: 3, scale: 0.90,
-        label: 'Talk to Dr. Hollis beside the medical depot',
+        x: 1295, y: 895, dir: 3, scale: 0.90,
+        label: 'Talk to Dr. Hollis beside the Maintenance Center',
         examine: 'A nervous Vault City medical supply officer glancing up and down the brick avenue while clutching a sealed Auto-Doc cooler stamped VAULT 8 ONLY. He is uninjured.',
-        anchor: [1345, 955]
+        anchor: [1245, 935]
       }
     ],
     zoneProps: {
@@ -587,8 +601,8 @@ window.SERVANTS_ZONES = {
         name: 'Yellow Force-Field Relay Console',
         label: 'Access Force-Field Control Console',
         examine: 'Desk-mounted Vault City detention console powering the translucent yellow energy barriers sealing the holding cells.',
-        x: 775, y: 435,
-        anchor: [850, 505]
+        x: 765, y: 435,
+        anchor: [845, 510]
       },
       correctionsArmory: {
         buildingId: 'corrections',
@@ -600,10 +614,10 @@ window.SERVANTS_ZONES = {
       },
       vault8Gate: {
         name: 'Vault 8 Mountain Entrance',
-        label: 'Inspect Vault 8 Mountain Entrance',
-        examine: 'The massive circular pre-war Vault 8 blast portal cut directly into the cliffside — birthplace of Vault City.',
-        x: 1695, y: 395,
-        anchor: [1585, 525]
+        label: 'Enter Vault 8 (Medical Center & Central Computer)',
+        examine: 'The monumental circular pre-war Vault 8 blast portal cut directly into the cliffside — towering three times higher than a standing guard.',
+        x: 1690, y: 375,
+        anchor: [1585, 535]
       },
       patronRegistry: {
         name: 'Vault 8 Estate Registry Kiosk',
@@ -611,6 +625,13 @@ window.SERVANTS_ZONES = {
         examine: 'A recessed brass-and-steel Vault City probate terminal set into the retaining wall beside the Vault 8 portal. Citizen Arden’s estate seal is etched on Drawer 09.',
         x: 1445, y: 345,
         anchor: [1435, 435]
+      },
+      maintenanceDoor: {
+        name: 'Vault City Maintenance Center',
+        label: "Enter Maintenance Center (Valerie's Workshop)",
+        examine: 'A brushed-silver ribbed Vault City doorway marked MAINTENANCE & REPAIR. Sounds of a bench vise and muffled swearing drift from inside.',
+        x: 1500, y: 895,
+        anchor: [1455, 950]
       }
     },
     exits: [
@@ -784,6 +805,226 @@ window.SERVANTS_ZONES = {
         examine: 'Brushed-silver double airlock leading back out onto Central Council Plaza.',
         x: 1085, y: 585,
         anchor: [990, 555]
+      }
+    },
+    exits: []
+  },
+
+  // NEW Act I Location #9: The Spittoon — John Cassidy's old Courtyard Bar (2274)
+  vcSpittoon: {
+    id: 'vcSpittoon',
+    indoor: true,
+    title: 'Vault City Outer Courtyard — The Spittoon Tavern (2274)',
+    plate: 'art/vc_spittoon.webp',
+    width: 1672,
+    height: 941,
+    actorSize: 136,
+    gridYStart: 350,
+    start: [655, 670],
+    walkPoly: [
+      [325, 580], [460, 565], [610, 520], [775, 360],
+      [885, 370], [1085, 455], [1165, 515], [1310, 560],
+      [1345, 610], [1005, 865], [610, 765], [325, 650]
+    ],
+    blockedPolys: [
+      [[700, 525], [855, 525], [855, 630], [700, 630]],
+      [[900, 395], [1060, 395], [1060, 510], [900, 510]],
+      [[1005, 570], [1215, 570], [1215, 690], [1005, 690]],
+      [[840, 700], [1050, 700], [1050, 820], [840, 820]]
+    ],
+    walls: [
+      { x1: 1140, y1: 315, x2: 1140, y2: 530, name: 'Corner Booth Timber Partition' }
+    ],
+    zoneActors: [
+      {
+        id: 'curtisBar',
+        name: 'Curtis (Spittoon Bartender)',
+        skin: 'Peasant', appearance: 'C',
+        x: 525, y: 388, dir: 2, scale: 0.89,
+        label: 'Talk to Curtis behind the bar',
+        examine: 'A weathered forty-something Courtyard native wiping glasses behind John Cassidy’s old bar. A stitched rag doll sits proudly on the top liquor shelf behind him. He is uninjured.',
+        anchor: [665, 495]
+      },
+      {
+        id: 'cassVisitor',
+        name: 'Cass (Cassidy Caravans)',
+        skin: 'Vest',
+        x: 755, y: 465, dir: 2, scale: 0.89,
+        label: 'Talk to Cass (Cassidy Caravans)',
+        examine: 'A sharp-eyed thirty-year-old caravan boss nursing a glass of whiskey near the bar — Rose of Sharon Cassidy, stopping through her father’s old Courtyard haunt between Redding runs. She is uninjured.',
+        anchor: [790, 505]
+      },
+      {
+        id: 'redGambler',
+        name: 'Red (Den Caravaneer)',
+        skin: 'Leather',
+        x: 1020, y: 568, dir: 2, scale: 0.91,
+        label: 'Talk to Red at the gambling table',
+        examine: 'A scarred Den caravan guard rattling bone dice over a scattering of bottle caps and worn playing cards. He is uninjured.',
+        anchor: [975, 585]
+      },
+      {
+        id: 'oldSkeev',
+        name: 'Old Skeev (Ex-Customs Forger)',
+        skin: 'Peasant', appearance: 'D',
+        x: 1215, y: 552, dir: 3, scale: 0.88,
+        label: 'Talk to Old Skeev in the corner booth',
+        examine: 'A grey-haired, shifty-eyed ex-Vault City Customs clerk hunched in the dim timber booth with ink-stained fingers and a half-empty mug. He is uninjured.',
+        anchor: [1175, 575]
+      }
+    ],
+    zoneProps: {
+      spittoonExitDoor: {
+        name: 'The Spittoon Front Door',
+        label: 'Exit back to Vault City Outer Courtyard',
+        examine: 'Weathered timber tavern door opening back into the sunlit Outer Courtyard.',
+        x: 505, y: 675,
+        anchor: [655, 670]
+      },
+      nixonDollShelf: {
+        name: 'Battered Mr. Nixon Doll',
+        label: 'Inspect the stitched doll on the top bar shelf',
+        examine: 'A faded, lovingly stitched pre-war “Mr. Nixon” doll perched safely above the whiskey bottles — a relic from Curtis’s childhood outside the wall.',
+        x: 495, y: 225,
+        anchor: [645, 510]
+      },
+      gamblingTable: {
+        name: 'Courtyard Dice & Cards Table',
+        label: 'Play High-Low Dice at the gambling table',
+        examine: 'A scarred timber table strewn with bone dice, worn playing cards, and bottle caps.',
+        x: 1105, y: 625,
+        anchor: [1045, 575]
+      }
+    },
+    exits: []
+  },
+
+  // NEW Act I Location #10: Vault City Maintenance & Repair Center (Valerie's Workshop, 2274)
+  vcMaintenance: {
+    id: 'vcMaintenance',
+    indoor: true,
+    title: 'Vault City Downtown — Maintenance & Repair Center (Valerie)',
+    plate: 'art/vc_maintenance.webp',
+    width: 1672,
+    height: 941,
+    actorSize: 136,
+    gridYStart: 350,
+    start: [565, 590],
+    walkPoly: [
+      [490, 555], [895, 365], [1070, 480],
+      [1285, 605], [860, 745], [520, 645]
+    ],
+    blockedPolys: [],
+    walls: [],
+    zoneActors: [
+      {
+        id: 'valerieMech',
+        name: 'Valerie (Master Mechanic)',
+        skin: 'Vest', dialogueName: 'Valerie',
+        x: 680, y: 445, dir: 2, scale: 0.90,
+        label: 'Talk to Valerie at the weapon workbench',
+        examine: 'A flinty, grease-stained Vault City Master Mechanic in her late fifties — Vic’s estranged daughter, still running the Maintenance Center thirty-three years on. She is uninjured.',
+        anchor: [720, 485]
+      }
+    ],
+    zoneProps: {
+      maintExitDoor: {
+        name: 'Maintenance Center Airlock',
+        label: 'Exit back to Vault City Inner Downtown',
+        examine: 'The brushed-silver ribbed doorway leading back out onto Inner Downtown’s brick avenue.',
+        x: 430, y: 615,
+        anchor: [555, 590]
+      },
+      weaponBench: {
+        name: 'Precision Weapon Modification Bench',
+        label: 'Inspect Weapon Modification Bench',
+        examine: 'Heavy machined steel vises, barrel-choking dies, recoil springs, and gunsmithing gauges laid out with surgical precision.',
+        x: 550, y: 370,
+        anchor: [640, 465]
+      },
+      maintTerminal: {
+        name: 'Maintenance Diagnostic Console',
+        label: 'Query Maintenance Diagnostic Console',
+        examine: 'A humming green-CRT Vault City engineering terminal logging Gecko power-grid draw and Downtown tool requisitions.',
+        x: 825, y: 315,
+        anchor: [850, 405]
+      }
+    },
+    exits: []
+  },
+
+  // NEW Act I Location #11: Vault 8 Level 1 — Medical Center, Pristine Auto-Doc & Central Computer
+  vcVault8: {
+    id: 'vcVault8',
+    indoor: true,
+    title: 'Vault 8 — Level 1: Medical Center & Central Computer',
+    plate: 'art/vc_vault8_interior.webp',
+    width: 1672,
+    height: 941,
+    actorSize: 136,
+    gridYStart: 245,
+    start: [575, 705],
+    walkPoly: [
+      [270, 410], [600, 260], [870, 355], [1080, 330],
+      [1395, 520], [1080, 710], [835, 620], [880, 670],
+      [625, 815], [475, 735], [500, 600], [360, 500]
+    ],
+    blockedPolys: [
+      [[390, 250], [535, 250], [535, 385], [390, 385]],     // Pristine Vault-Tec Auto-Doc pod
+      [[1040, 425], [1235, 425], [1235, 555], [1040, 555]]  // Central Computer curved terminal desk
+    ],
+    walls: [
+      { x1: 590, y1: 525, x2: 755, y2: 430, name: 'Medical Bay Partition Wall' },
+      { x1: 680, y1: 420, x2: 765, y2: 550, name: 'Vestibule Bulkhead Wall' }
+    ],
+    zoneActors: [
+      {
+        id: 'drTroy',
+        name: 'Dr. Troy (Senior Physician)',
+        skin: 'Vault', appearance: 'C', dialogueName: 'Dr. Troy',
+        x: 565, y: 410, dir: 2, scale: 0.90,
+        label: 'Talk to Dr. Troy in the Medical Bay',
+        examine: 'Vault 8’s silver-haired Senior Physician — still quietly tending the Auto-Doc thirty-three years after researching Jet cures for the Chosen One. He is uninjured.',
+        anchor: [615, 445]
+      },
+      {
+        id: 'citizenPhyllis',
+        name: 'Phyllis (Vault 8 Citizen)',
+        skin: 'Skirt', dialogueName: 'Phyllis',
+        x: 1055, y: 585, dir: 3, scale: 0.88,
+        label: 'Talk to Phyllis near the Central Computer',
+        examine: 'A tidy, pale Vault City Citizen in her fifties who has never once stepped outside Vault City’s walls. She is uninjured.',
+        anchor: [995, 610]
+      }
+    ],
+    zoneProps: {
+      vault8ExitDoor: {
+        name: 'Vault 8 Gear Blast Door',
+        label: 'Exit Vault 8 back to Inner Downtown',
+        examine: 'The massive interior face of Vault 8’s circular gear-toothed blast door.',
+        x: 455, y: 745,
+        anchor: [565, 710]
+      },
+      vault8AutoDoc: {
+        name: 'Pristine Vault-Tec Auto-Doc Pod',
+        label: 'Inspect Vault 8 Auto-Doc Surgical Pod',
+        examine: 'A gleaming stainless-steel and curved-glass Vault-Tec surgical pod capable of full trauma recovery and sub-dermal medical conditioning.',
+        x: 465, y: 315,
+        anchor: [525, 405]
+      },
+      vault8MedLocker: {
+        name: 'Vault 8 Clinical Supply Cabinet',
+        label: 'Inspect Vault 8 Clinical Supply Cabinet',
+        examine: 'Tall brushed-steel medical storage lockers holding clean surgical optics, Stimpaks, and Vault 8 diagnostic parts.',
+        x: 785, y: 265,
+        anchor: [735, 355]
+      },
+      vault8Computer: {
+        name: 'Vault 8 Central Computer Mainframe',
+        label: 'Access Vault 8 Central Computer Mainframe',
+        examine: 'Towering banks of phosphor-green Vault-Tec mainframes housing Vault City’s entire citizen registry, G.E.C.K. historical logs, and Citizen Arden’s sealed archives.',
+        x: 1225, y: 365,
+        anchor: [1155, 430]
       }
     },
     exits: []

@@ -152,6 +152,19 @@ window.SERVANTS_START_LOADOUT = {
     patronCharterFound: false,
     chemDilemma: null, // null | 'smuggled' | 'delivered' | 'blackmailed' | 'exposed'
     tailOutcome: null, // null | 'followers' | 'bram' | 'security'
+    vault8Access: false,
+    vault8ComputerHacked: false,
+    vault8ImplantDone: false,
+    vault8MedLooted: false,
+    courtyardAutoDocFixed: false,
+    metCurtis: false,
+    metCass: false,
+    skeevDeal: null, // null | 'badPass' | 'cleanPass' | 'exposed'
+    metValerie: false,
+    valerieTrust: false,
+    metDrTroy: false,
+    metPhyllis: false,
+    weaponMods: {},
     chiefServant: false,
     imprisoned: false,
     loyaltyTestDone: false,
@@ -273,5 +286,46 @@ Object.assign(window.SERVANTS_ITEMS, {
     description: 'A charred black pre-war power-armor comm module confiscated during an Acquisition sweep. Its amber diode still blinks on a dead West Coast military band.',
     transcript: 'DECODED CARRIER FRAGMENT — NAVARRO BAND\n“…[static]… Relay 04 nominal… America the Beautiful loop active… squads north of Redding hold position… awaiting recall from East…”',
     iconSvg: '<svg viewBox="0 0 64 64"><rect x="14" y="14" width="36" height="36" rx="4" fill="#2d3136" stroke="#0c0e10" stroke-width="3"/><rect x="20" y="20" width="24" height="14" rx="2" fill="#181c20" stroke="#5a636d" stroke-width="2"/><circle cx="27" cy="27" r="3" fill="#e89a2c"/><path d="M34 25h7M34 29h5M20 42h24" stroke="#7d8a96" stroke-width="2.4" stroke-linecap="round"/><path d="M40 14l6-6" stroke="#9aa4ad" stroke-width="2.5" stroke-linecap="round"/></svg>'
+  },
+  vault8Pass: {
+    name: 'Vault 8 Medical Escort Badge',
+    kind: 'Access',
+    verb: 'USE',
+    weight: 0,
+    value: 90,
+    equippable: false,
+    description: 'A blue-and-gold Vault 8 biometric badge granting escorted entry past the Vault 8 Gate Guard into Level 1 Medical & Central Computer.',
+    iconSvg: '<svg viewBox="0 0 64 64"><rect x="12" y="14" width="40" height="36" rx="4" fill="#1f4270" stroke="#0c1a2e" stroke-width="3"/><circle cx="32" cy="30" r="10" fill="none" stroke="#e5c158" stroke-width="3"/><text x="32" y="34" text-anchor="middle" font-size="11" font-weight="bold" fill="#e5c158">8</text><path d="M20 44h24" stroke="#9ac4f8" stroke-width="2.2" stroke-linecap="round"/></svg>'
+  },
+  skeevBadPass: {
+    name: 'Smudged Courtyard Day Pass',
+    kind: 'Papers',
+    verb: 'READ',
+    weight: 0,
+    value: 15,
+    equippable: false,
+    description: 'A cheap black-market Inner Day Pass forged by Old Skeev in The Spittoon. Look closely at the blue crest before flashing it at Sergeant Stark.',
+    transcript: 'VAULT CITY PROVISIONAL DAY PASS (COUNTERFEIT)\nBearer: Unverified Courier\nNotice: The blue Vault 8 crest along the corner is slightly smeared and misspelled “VAULT CTIY” — Sergeant Stark will spot this fake in two seconds if you hand it over.',
+    iconSvg: '<svg viewBox="0 0 64 64"><rect x="11" y="10" width="42" height="44" rx="3" fill="#dfd5be" stroke="#302a22" stroke-width="2.5"/><rect x="11" y="10" width="42" height="11" rx="2" fill="#4f6c8a"/><path d="M18 30h28M18 37h20" stroke="#454038" stroke-width="2.2"/><circle cx="42" cy="42" r="7" fill="#4f6c8a" fill-opacity=".45" stroke="#2c445c" stroke-width="2" stroke-dasharray="3 2"/></svg>'
+  },
+  opticKit: {
+    name: 'Pre-War Rifle Optics & Bore Kit',
+    kind: 'Tool',
+    verb: 'INSPECT',
+    weight: 2,
+    value: 180,
+    equippable: false,
+    description: 'Precision brass scope lenses, machined bore choke, and hardened recoil springs. Valerie at Vault City’s Maintenance Center can use these to permanently upgrade firearms.',
+    iconSvg: '<svg viewBox="0 0 64 64"><rect x="10" y="24" width="44" height="16" rx="4" fill="#3a423e" stroke="#111614" stroke-width="3"/><circle cx="20" cy="32" r="6" fill="#5da68a" stroke="#111614" stroke-width="2.2"/><circle cx="44" cy="32" r="6" fill="#5da68a" stroke="#111614" stroke-width="2.2"/><path d="M26 32h12" stroke="#c8b068" stroke-width="3"/></svg>'
+  },
+  whiskey: {
+    name: "Cassidy's Brahmin Whiskey",
+    kind: 'Chem',
+    verb: 'DRINK',
+    weight: 1,
+    value: 25,
+    equippable: false,
+    description: 'Smooth amber wasteland whiskey poured at The Spittoon. Restores 8 HP and takes the edge off Vault City’s sterile corridors.',
+    iconSvg: '<svg viewBox="0 0 64 64"><rect x="20" y="24" width="24" height="30" rx="4" fill="#9e5a1d" stroke="#241406" stroke-width="3"/><rect x="26" y="10" width="12" height="14" rx="2" fill="#7a4414" stroke="#241406" stroke-width="3"/><rect x="24" y="33" width="16" height="12" rx="1" fill="#e5d7b0" stroke="#3b2610" stroke-width="1.8"/><path d="M27 38h10M28 42h8" stroke="#523314" stroke-width="1.8"/></svg>'
   }
 });
