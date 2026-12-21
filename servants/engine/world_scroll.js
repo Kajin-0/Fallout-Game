@@ -301,6 +301,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         addEntry(pid, p, 'prop');
       }
     }
+    if (typeof syncCompanionMarker2274 === 'function') syncCompanionMarker2274();
   }
 
   // Smooth camera follow on large scrolling maps + Exit Grid trigger + Pending Zone Action resolution
@@ -310,6 +311,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     const wasMoving = player?.moving;
     origAdvance(dt);
     yardDog.tick(dt);
+    if (typeof tickCompanionFollow2274 === 'function') tickCompanionFollow2274(dt);
     const W = window.WORLD_W || 1672, H = window.WORLD_H || 941;
     if (player && (wasMoving || player.moving) && (W > 1672 || H > 941)) {
       const fw = field.clientWidth, fh = field.clientHeight;
@@ -829,9 +831,23 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     paintRoute();
     updateAndDrawRoofs(z, dt, 'behind');
 
-    // Collect player + zoneActors and sort by feet Y for authentic Fallout 2 depth sorting
+    // Collect player + companion + zoneActors and sort by feet Y for authentic Fallout 2 depth sorting
     const drawables = [{ y: player.y, draw: () => unit(player, 0) }];
     yardDog.enqueue(drawables);
+    const activeComp = typeof companionPresentHere === 'function' ? companionPresentHere() : null;
+    if (activeComp) {
+      drawables.push({
+        y: activeComp.y,
+        draw: () => {
+          const ch = armorSize * (activeComp.scale || 0.90);
+          ctx.save();
+          ctx.translate(activeComp.x, activeComp.y);
+          ctx.save(); ctx.scale(1, 0.34); glow(0, -4, castHeight(activeComp.skin, ch) * 0.28, '#140b03', 0.68); ctx.restore();
+          ctx.restore();
+          drawHumanCombatant(activeComp, activeComp.x, activeComp.y, ch, false, false);
+        }
+      });
+    }
     if (z.zoneActors?.length) {
       for (const a of z.zoneActors) {
         if (a.hiddenWhen && a.hiddenWhen()) continue;
@@ -882,6 +898,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     updateAndDrawRoofs(z, dt, 'front');
     if (typeof flash18 === 'function') flash18(state.combat?.action);
     if (typeof maleMotion === 'object' && typeof maleMotion.flight === 'function') maleMotion.flight(state.combat?.action);
+    if (typeof drawBlasts2274 === 'function') drawBlasts2274();
     paintFloats16();
   }
 
@@ -1023,6 +1040,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     // Old Downtown saves may sit on the south grid. Keep their coordinates
     // and arm that exit only after the player steps clear.
     restoredExit = restoring ? z.exits?.find(onExit) : null;
+    if (typeof placeCompanionNearPlayer === 'function') placeCompanionNearPlayer(state?.companion, false);
+    if (typeof syncCompanionMarker2274 === 'function') syncCompanionMarker2274();
     route = []; particles = []; floats16 = []; plan = null; pointer = swipe = null;
     yardDog.enter();
     hint('');
