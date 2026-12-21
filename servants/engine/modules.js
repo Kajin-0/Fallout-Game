@@ -3895,7 +3895,7 @@ async function boot(){
   art.strikes=bank(0);art.kicks=bank(1);art.reactions=bank(2);
   art.guns=bank(3);art.interactions=bank(4);
   art.creature=splitFrames(creature,4,3);
-  await Promise.all([maleMotion.load(),Appearance.load(),cityCast.load()]);
+  await Promise.all([maleMotion.load(),Appearance.load(),cityCast.load(),yardDog.load()]);
 
   restart();
   previous=performance.now()-42;

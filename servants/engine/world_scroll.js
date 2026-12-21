@@ -309,6 +309,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if (exitCooldown > 0) exitCooldown = Math.max(0, exitCooldown - dt);
     const wasMoving = player?.moving;
     origAdvance(dt);
+    yardDog.tick(dt);
     const W = window.WORLD_W || 1672, H = window.WORLD_H || 941;
     if (player && (wasMoving || player.moving) && (W > 1672 || H > 941)) {
       const fw = field.clientWidth, fh = field.clientHeight;
@@ -830,6 +831,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
 
     // Collect player + zoneActors and sort by feet Y for authentic Fallout 2 depth sorting
     const drawables = [{ y: player.y, draw: () => unit(player, 0) }];
+    yardDog.enqueue(drawables);
     if (z.zoneActors?.length) {
       for (const a of z.zoneActors) {
         if (a.hiddenWhen && a.hiddenWhen()) continue;
@@ -1022,6 +1024,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     // and arm that exit only after the player steps clear.
     restoredExit = restoring ? z.exits?.find(onExit) : null;
     route = []; particles = []; floats16 = []; plan = null; pointer = swipe = null;
+    yardDog.enter();
     hint('');
     cameraY22 = player.y - armorSize * 0.42;
     pan = (window.WORLD_W / 2 - player.x) * sceneScale;

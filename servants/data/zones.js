@@ -152,6 +152,10 @@ window.SERVANTS_ZONES = {
     actorSize: 148,
     gridYStart: 50,
     start: [960, 560],
+    // Freight lane, with a faster stretch across the open plaza.
+    // Each stop gives world X, Y, seconds to look around and optional running.
+    dogStops: [[873,530,2.2], [999,434,1.1], [1503,434,1.9,true],
+      [1587,498,.8], [1461,594,1.4], [1293,466,1.1], [957,466,2.6]],
     walkPoly: [
       [35, 35], [2010, 35], [2010, 545], [1515, 675],
       [1890, 1095], [1615, 1118], [1225, 795],

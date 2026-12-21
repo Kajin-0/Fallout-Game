@@ -59,6 +59,10 @@ function cityScript(name) {
 }
 const cityData = cityScript('city-data.js');
 const cityJs = cityScript('city.js');
+const dogData = fs.readFileSync(path.join(engineDir, 'dog-data.js'), 'utf8');
+const dogJs = fs.readFileSync(path.join(engineDir, 'dog.js'), 'utf8')
+  .replace("'art/dog.webp'", JSON.stringify(toDataUrl(path.join(artDir, 'dog.webp'))));
+assert(dogJs.includes('data:image/webp;base64,'), 'Dog atlas missing');
 assert(cityData.includes('data:image/webp;base64,') && cityJs.includes('data:image/webp;base64,'),
   'City atlas or portraits missing');
 const modulesJs = fs.readFileSync(path.join(engineDir, 'modules.js'), 'utf8');
@@ -114,6 +118,12 @@ ${cityData}
 </script>
 <script>
 ${cityJs}
+</script>
+<script>
+${dogData}
+</script>
+<script>
+${dogJs}
 </script>
 <script>
 ${scrollJs}

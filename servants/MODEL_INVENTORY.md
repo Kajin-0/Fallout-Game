@@ -1,14 +1,14 @@
 # Fallout model inventory
 
-21 December 2026 · Vault City gameplay snapshot `5d141c2`
+21 December 2026 · Vault City sync `ae1a6ac` and courtyard dog
 
 ## Casting and source status
 
 All 24 Meshy Blender uploads opened with scripts disabled. SHA-256 identified 23 distinct sources. All have packed images and none have an armature in the source scene. Runtime animation uses separate rigs and baked art. Preserve the originals and their textures.
 
-The four new cast entries have direct source mappings. Older role names identify related art in the game. They do not establish the exact mesh revision used for a bake. The two female peasant sources still need to be matched to the Skirt and Vest sheets. Keep the deprecated male player artwork out of new NPC assignments.
+The five new cast entries have direct source mappings. Older role names identify related art in the game. They do not establish the exact mesh revision used for a bake. The two female peasant sources still need to be matched to the Skirt and Vest sheets. Keep the deprecated male player artwork out of new NPC assignments.
 
-The six unused creature and character uploads were checked in Blender. Keep both Enclave originals as well. The existing Enclave sheet has no confirmed live spawn. A source in this list does not imply a permanent VPS copy.
+The five unused creatures were checked in Blender. Keep both Enclave originals as well. The Perimeter Ridge uses the existing Enclave sheet. Its exact source revision is unconfirmed. A source in this list does not imply a permanent VPS copy.
 
 ### New city cast
 
@@ -18,6 +18,9 @@ The six unused creature and character uploads were checked in Blender. Keep both
 | Primitive female | Nadia, barracks | 767,942 | 3 | `Meshy_AI_Fallout_2_Human_Female_Primitive_20261221_image-to-3d-texture.blend` |
 | Long-haired jacket | Vex, runner | 1,314,928 | 3 | `Meshy_AI_male_long_hair_leather_jacket_model_20261218_image-to-3d-texture.blend` |
 | Vault 13 female | Mira, caravan hand | 798,454 | 3 | `Meshy_AI_female_vault_13_dweller_character_20261218_image-to-3d-texture.blend` |
+| Dog | Outer Courtyard freight lane | 1,292,999 | 3 | `Meshy_AI_fallout2_dog_creature_20261218_image-to-3d-texture.blend` |
+
+The dog uses a 27-bone rig on the complete mesh. Its 144 orthographic views cover idle, walk and run. See [the bake notes](tools/dog/README.md) for the private master workflow and packed runtime assets.
 
 ### Available for future roles
 
@@ -27,10 +30,9 @@ The six unused creature and character uploads were checked in Blender. Keep both
 | Super mutant | No current spawn | 1,372,245 | 3 | `Meshy_AI_fallout2_super_mutant_creature_20261218_image-to-3d-texture.blend` |
 | Gecko | No current spawn | 617,950 | 3 | `Meshy_AI_Fallout_2_Gecko_Creature_20261221_image-to-3d-texture.blend` |
 | Ghoul | No current spawn | 601,508 | 3 | `Meshy_AI_fallout2_ghoul_character_20261218_image-to-3d-texture.blend` |
-| Dog | No current spawn | 1,292,999 | 3 | `Meshy_AI_fallout2_dog_creature_20261218_image-to-3d-texture.blend` |
 | Adult deathclaw | No current spawn | 610,325 | 3 | `Meshy_AI_fallout2_adult_deathclaw_creature_20261218_image-to-3d-texture.blend` |
-| Enclave A | No current spawn | 1,373,243 | 3 | `Meshy_AI_enclave_advanced_power_armor_soldier_20261217_image-to-3d-texture (1).blend` |
-| Enclave B | Distinct source, no current spawn | 1,472,464 | 3 | `Meshy_AI_Enclave_Advanced_Power_Armor_Soldier_20261217_image-to-3d-texture.blend` |
+| Enclave A | Ridge sheet source unverified | 1,373,243 | 3 | `Meshy_AI_enclave_advanced_power_armor_soldier_20261217_image-to-3d-texture (1).blend` |
+| Enclave B | Distinct source, Ridge sheet source unverified | 1,472,464 | 3 | `Meshy_AI_Enclave_Advanced_Power_Armor_Soldier_20261217_image-to-3d-texture.blend` |
 
 ### Existing character and equipment families
 
