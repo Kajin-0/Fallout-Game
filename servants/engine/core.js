@@ -1020,7 +1020,7 @@ function renderVitalsCE16() {
   $('#turn').textContent = c.turn === 'player' ? 'Your turn' : 'Enemy';
   $('#enemyHP').textContent = 'Round ' + c.round;
   $('#next').disabled = c.turn !== 'player';
-  const engaged = hasEngagedHostile();
+  const engaged = hasAwakeHostile() && !canBreakContact();
   $('#peace').disabled = c.turn !== 'player' || engaged;
   $('#peace').title = engaged ? 'Still in combat · Hostiles engaged' : 'End combat (Enter)';
   if (hoverAP16) previewAP16(hoverAP16);
@@ -1783,14 +1783,47 @@ const ITEM_VALUES21 = {
 };
 
 function defaultMerchants21() {
-  return {
-    keeper: { name: 'Ma Tibbett', barter: 35, caps: 500, bag: { ammo: 24, ammoAP: 24, shot: 3, soda: 2, wrench: 1 } },
-    clerk:  { name: 'Nurse Ceniceros', barter: 40, caps: 300, bag: { shot: 4, super: 2, soda: 1 } }
-  };
+  // Only real shops own trade stock. Pickpocketing uses the NPC record.
+  return {};
 }
 
-function defaultCache21() {
-  return { wrench: 1, soda: 1, super: 1, ammoAP: 12 };
+function boundItem(id) {
+  return ['Papers','Access'].includes(goods[id]?.kind) || id==='wrench' || id==='tail';
+}
+
+function migrateYard21(s) {
+  if (s.yardRevision) return;
+  s.yardRevision = 1;
+  const story = s.story || {};
+  if (story.raidLedgerCopied || story.raidLedgerDelivered) story.raidLedgerRewarded = true;
+  // Only remove the exact, unopened seed. Already searched containers
+  // can include deposits. Do not touch their contents or owned rounds.
+  const seed = {connarLedger:1,jacket:1,pistol:1,ammo:8,wrench:1,caps:15};
+  if (!story.lockerUnlocked && !story.stacksStocked && !s.searched &&
+      Object.keys(s.cacheBag || {}).length===6 && Object.keys(seed).every(k=>s.cacheBag[k]===seed[k])) {
+    s.cacheBag = {connarLedger:1};
+  }
+  if (!s.cacheBag) s.cacheBag = s.searched || story.lockerUnlocked || story.stacksStocked || s.bag.connarLedger ? {} : {connarLedger:1};
+  if (!s.bag.pistol && s.rounds===6 && !story.lockerUnlocked && !s.searched &&
+      !s.drops?.some(d=>d.id==='pistol') && !s.correctionsStock?.pistol && !s.annexStock?.pistol) s.rounds=0;
+  // Legacy stowed weapons had implicit full magazines before first use.
+  s.weapons ||= {};
+  for (const [id,n] of Object.entries(s.bag)) {
+    const w=goods[id]?.weapon;
+    if (n>0 && id!=='pistol' && w?.capacity && !s.weapons[id])
+      s.weapons[id]={rounds:w.capacity,ammoType:w.ammo[0],gunMode:0};
+  }
+  for (const t of Object.values(s.npcCombat || {})) {
+    if (t.dead || t.faction!=='vcSecurity') continue;
+    const spec=NPC_COMBAT_SPECS[t.id];
+    if (!spec) continue;
+    t.ac=spec.ac; t.skill=spec.skill; t.apMax=10;
+    delete t.loot.combat;
+    if (t.id==='keeper') {
+      t.loot.ammo=Math.min(3,t.loot.ammo||0);
+      if (t.hp===t.maxHP) t.loot.shot ??= 1;
+    }
+  }
 }
 
 // === 2. Authentic Fallout 2 Procedural Audio Additions (Dry-fire click, level-up, ambient wind/hum) ===
@@ -2247,18 +2280,21 @@ function merchantRepScore2274(merchantId) {
   return rep.vaultCity || 0;
 }
 
+const USED_PRICES21 = {pistol:39,jacket:28,wrench:9,spear:20,leather:95,smg10:145,combat:365,plasmaPistol:440,laserRifle:620};
 function merchantBuyPrice21(itemId, merchantBarter, merchantId = 'keeper') {
-  const base = goods[itemId]?.value ?? ITEM_VALUES21[itemId] ?? 10;
+  const base = (merchantId==='bram' ? USED_PRICES21[itemId] : null) ?? goods[itemId]?.value ?? ITEM_VALUES21[itemId] ?? 10;
   const pBarter = skillVal16('barter');
   const rep = merchantRepScore2274(merchantId);
   const repAdj = rep >= 0 ? -Math.min(0.20, rep * 0.04) : Math.min(0.25, Math.abs(rep) * 0.05);
   // Fallout 2 barter ratio: higher player Barter & Faction Reputation lower merchant asking price.
-  const mult = Math.max(0.92, Math.min(2.35, ((160 + merchantBarter - pBarter) / 100) * (1 + repAdj)));
+  const mult = Math.max(1, Math.min(2.35, ((160 + merchantBarter - pBarter) / 100) * (1 + repAdj)));
   return Math.max(1, Math.round(base * mult));
 }
 
 function playerSellPrice21(itemId) {
-  return Math.max(1, Math.round(goods[itemId]?.value ?? ITEM_VALUES21[itemId] ?? 10));
+  // A pawn offer for used goods, never a profitable buy-back loop.
+  const value = USED_PRICES21[itemId] ?? goods[itemId]?.value ?? ITEM_VALUES21[itemId] ?? 10;
+  return Math.max(1, Math.floor(value * .35));
 }
 
 function openBarter21(merchantId = 'keeper', backFn = hide) {
@@ -2284,7 +2320,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide) {
     const pAvail = id => loose16(state, id) - (pOffer[id] || 0);
     const mAvail = id => (merch.bag[id] || 0) - (mOffer[id] || 0);
 
-    const pRows = order(state).filter(id => id !== 'key' && id !== 'tag' && pAvail(id) > 0).map(id =>
+    const pRows = order(state).filter(id => id !== 'key' && id !== 'tag' && !boundItem(id) && pAvail(id) > 0).map(id =>
       `<button type="button" class="barter21-row" data-padd="${id}">${icon(id)}<span>${goods[id].name}</span><small>×${pAvail(id)}</small><span class="price21">$${playerSellPrice21(id)}</span></button>`
     ).join('');
     const mRows = Object.keys(merch.bag).filter(id => goods[id] && mAvail(id) > 0).map(id =>
@@ -2400,7 +2436,7 @@ function renderDrops21() {
 
 function dropItem21(id, qty = 1, fromSlot = -1) {
   if (!state || state.room || !goods[id] || qty < 1) return false;
-  if (id === 'key' || id === 'tag') { audio.play('denied'); return false; }
+  if (boundItem(id) || id === 'key' || id === 'tag') { audio.play('denied'); return false; }
   if (fromSlot >= 0 && state.hands[fromSlot] === id) {
     state.reserved[fromSlot] = Math.max(0, (state.reserved[fromSlot] || 1) - qty);
     if (state.reserved[fromSlot] <= 0) { state.hands[fromSlot] = null; state.reserved[fromSlot] = 0; }
@@ -2534,6 +2570,7 @@ function serializeGame21(label = '') {
         round: state.combat?.round || 0,
         turn: state.combat?.turn || 'free',
         ap: state.combat?.ap || 0,
+        freeMoveAP: state.combat?.freeMoveAP || 0,
         guard: state.combat?.guard || 0,
         enemyAP: state.combat?.enemyAP || 0,
         attacks: state.combat?.attacks || 0,
@@ -2555,6 +2592,9 @@ function serializeGame21(label = '') {
 
 function saveSlot21(slotIdx = 0, label = '') {
   if (!ready || !state || gate18 || motion20) return false;
+  if (inBattle() && (state.combat.action || state.combat.queue || player.moving || state.combat.turn!=='player')) {
+    warn('Finish the exchange before saving.'); return false;
+  }
   try {
     const data = serializeGame21(label || (slotIdx === 0 ? 'Quick Save' : 'Slot ' + slotIdx));
     localStorage.setItem(SAVE_PREFIX21 + slotIdx, JSON.stringify(data));
@@ -2584,6 +2624,7 @@ function loadSlot21(slotIdx = 0) {
   }
   cancel18(); motion20 = null; closeYardMenu16(); hide();
   const s = data.state;
+  migrateYard21(s);
   const savedZone = Object.hasOwn(window.SERVANTS_ZONES, data.zoneId) ? data.zoneId :
     (s.room ? 'processingAnnex' : 'processingGate');
   // Older automaps could save a detained player outside the reachable wing.
@@ -2628,6 +2669,14 @@ function loadSlot21(slotIdx = 0) {
   const cell = !stranded && data.zoneId && (state.room ? house : cells)[data.player.cellIdx];
   if (cell) Object.assign(player, {cell, x: data.player.x, y: data.player.y});
   player.dir = data.player.dir; player.row = data.player.row;
+  floats16 = [];
+  const c = state.combat;
+  if (c.active) {
+    // Older saves could land in the middle of a discarded enemy action.
+    if (c.turn !== 'player') Object.assign(c,{turn:'player',ap:Rules.maxAP,guard:0});
+    c.checkpoint = duelSnapshot();
+    c.checkpoint.savedTurn = {ap:c.ap,round:c.round,guard:c.guard,freeMoveAP:c.freeMoveAP||0};
+  }
   stopPan26();cameraY22=player.y-armorSize*.49;pan=(window.WORLD_W/2-player.x)*sceneScale;fit();
   positionFoe(); syncDose20(); renderDrops21(); syncSky21(); syncMusicZone16();
   renderSlot(); renderVitals(); renderScene16(0);

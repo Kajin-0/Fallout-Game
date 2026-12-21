@@ -979,11 +979,11 @@ function weaponState(id=handAction(state)){
  const w=goods[id]?.weapon;
  if(!w)return null;
  state.weapons??={};
- return state.weapons[id]??={rounds:w.capacity,ammoType:w.ammo[0],gunMode:0};
+ return state.weapons[id]??={rounds:0,ammoType:w.ammo[0],gunMode:0};
 }
 function unload18(id){
  const mag=weaponState(id);
- if(!mag?.rounds)return false;
+ if(!state.bag[id]||!mag?.rounds)return false;
  state.bag[mag.ammoType]=(state.bag[mag.ammoType]||0)+mag.rounds;
  mag.rounds=0;
  return true;
@@ -994,7 +994,7 @@ function reserve18(id){
 }
 function load18(prefer,id=handAction(state)){
  const w=goods[id]?.weapon;
- if(!w?.capacity)return false;
+ if(!state.bag[id]||!w?.capacity)return false;
  const want=prefer||reserve18(id);
  if(!w.ammo.includes(want)||!(state.bag[want]>0))return false;
  const mag=weaponState(id);
@@ -1195,7 +1195,7 @@ const goods = {
   shot: {name:'Stimpak', cell:0, verb:'USE', heal:25, kind:'Medical', description:'Restores up to 25 HP. The needle is clean and the seal is intact.'},
   super: {name:'Super Stimpak', cell:4, verb:'USE', heal:60, kind:'Medical', description:'Restores up to 60 HP. A scuffed leather cuff holds the injector in place.'},
   soda: {name:'Nuka-Cola', cell:1, verb:'DRINK', heal:5, kind:'Drink', description:'Still fizzy after all these years. Restores up to 5 HP.'},
-  wrench: {name:'Wrench', cell:2, verb:'USE', kind:'Tool', description:'Use it to turn the leaking handwheel without losing 10 HP.'},
+  wrench: {name:'Wrench', cell:2, verb:'USE', kind:'Tool', description:'Heavy water-detail wrench. Fits the Annex bolts and the Gecko manifold.'},
   radio: {name:'Field radio', cell:5, verb:'TUNE', kind:'Electronics', description:'The speaker crackles on the station frequency. Tune in for news and clues.'},
   key: {name:'Station key', cell:3, verb:'USE', kind:'Access', description:'Unlock the handwheel or access the terminal once the main pump is primed.'},
   tag: {name:'Service tag', verb:'READ', kind:'Maintenance', description:'A drop of water marks the reserve line. The reverse is stamped 6 BAR.'},
@@ -1498,28 +1498,28 @@ const Rules = (() => {
 // One time source drives movement, contact, recovery and counterattacks.
 // Authentic Fallout 2 multi-target NPC combat + free combat start/end when no hostiles are engaged.
 const NPC_COMBAT_SPECS = {
-  keeper:           { hp: 42, ac: 20, dt: 5, dr: 40, weapon: 'pistol',        skill: 74, faction: 'vcSecurity', xp: 95,  caps: 35, loot: { pistol: 1, ammo: 12, combat: 1 }, questDrop: ['annexCard', () => !state.bag.annexCard] },
+  keeper:           { hp: 42, ac: 28, dt: 5, dr: 40, weapon: 'pistol',        skill: 94, faction: 'vcSecurity', xp: 95,  caps: 12, loot: { pistol: 1, ammo: 3, shot: 1 }, questDrop: ['annexCard', () => !state.bag.annexCard] },
   cook:             { hp: 26, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 55, faction: 'stacks',     xp: 55,  caps: 18, loot: { shot: 1 } },
-  fitter:           { hp: 28, ac: 9,  dt: 0, dr: 10, weapon: null,            skill: 58, faction: 'stacks',     xp: 60,  caps: 15, loot: { soda: 1 }, questDrop: ['wrench', () => !state.bag.wrench] },
+  fitter:           { hp: 28, ac: 9,  dt: 0, dr: 10, weapon: null,            skill: 58, faction: 'stacks',     xp: 60,  caps: 15, loot: { soda: 1 }, questDrop: ['wrench', () => !state.bag.wrench && !state.story?.toolIssued] },
   clerk:            { hp: 24, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 48, faction: 'vcCitizen',  xp: 50,  caps: 40, flee: true, loot: { shot: 1 } },
-  walker21:         { hp: 34, ac: 12, dt: 1, dr: 20, weapon: 'pistol',        skill: 70, faction: 'stacksBell', xp: 80,  caps: 25, loot: { pistol: 1, ammo: 8, jacket: 1 } },
-  courtyardTrader:  { hp: 34, ac: 10, dt: 1, dr: 15, weapon: 'huntingRifle',  skill: 72, faction: 'caravan',    xp: 80,  caps: 65, loot: { pistol: 1, ammo: 10, shot: 1 } },
+  walker21:         { hp: 34, ac: 12, dt: 1, dr: 20, weapon: 'pistol',        skill: 70, faction: 'stacksBell', xp: 80,  caps: 9,  loot: { pistol: 1, ammo: 2 } },
+  courtyardTrader:  { hp: 34, ac: 10, dt: 1, dr: 15, weapon: 'huntingRifle',  skill: 72, faction: 'caravan',    xp: 80,  caps: 18, loot: { fmj223: 2, shot: 1 } },
   caravanMira:      { hp: 24, ac: 7,  dt: 0, dr: 5,  weapon: null,            skill: 45, faction: 'neutral',    xp: 40,  caps: 9,  flee: true, loot: { soda: 1 } },
   barracksServant:  { hp: 22, ac: 6,  dt: 0, dr: 5,  weapon: null,            skill: 45, faction: 'stacks',     xp: 40,  caps: 8,  flee: true, loot: { soda: 1 } },
   fieldClerk:       { hp: 24, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 48, faction: 'vcCitizen',  xp: 50,  caps: 35, flee: true, loot: { shot: 1 }, questDrop: ['notarySeal', () => !state.bag.notarySeal] },
-  inspectorKrell:   { hp: 48, ac: 20, dt: 5, dr: 40, weapon: 'smg10',         skill: 78, faction: 'vcSecurity', xp: 120, caps: 45, loot: { smg10: 1, ammo: 15, combat: 1 }, questDrop: ['enclaveFragment', () => !state.bag.enclaveFragment] },
+  inspectorKrell:   { hp: 48, ac: 28, dt: 5, dr: 40, weapon: 'smg10',         skill: 78, faction: 'vcSecurity', xp: 120, caps: 45, loot: { ammo: 4, shot: 1 }, questDrop: ['enclaveFragment', () => !state.bag.enclaveFragment] },
   followersMedic:   { hp: 24, ac: 7,  dt: 0, dr: 5,  weapon: null,            skill: 48, faction: 'followers',  xp: 45,  caps: 20, flee: true, loot: { shot: 2 } },
-  innerGateGuard:   { hp: 52, ac: 20, dt: 5, dr: 40, weapon: 'combatShotgun', skill: 80, faction: 'vcSecurity', xp: 125, caps: 50, loot: { pistol: 1, ammo: 12, combat: 1 }, questDrop: ['downtownPass', () => !state.bag.downtownPass] },
+  innerGateGuard:   { hp: 52, ac: 28, dt: 5, dr: 40, weapon: 'combatShotgun', skill: 80, faction: 'vcSecurity', xp: 125, caps: 50, loot: { shells12: 3, shot: 1 }, questDrop: ['downtownPass', () => !state.bag.downtownPass] },
   tessaStacks:      { hp: 22, ac: 7,  dt: 0, dr: 5,  weapon: null,            skill: 46, faction: 'stacks',     xp: 45,  caps: 12, flee: true, loot: {} },
   ricoStacks:       { hp: 26, ac: 9,  dt: 0, dr: 10, weapon: null,            skill: 56, faction: 'stacks',     xp: 50,  caps: 14, loot: { soda: 1 } },
-  vexStacks:        { hp: 32, ac: 12, dt: 1, dr: 20, weapon: 'pistol',        skill: 68, faction: 'stacksBell', xp: 75,  caps: 22, loot: { pistol: 1, ammo: 8 } },
+  vexStacks:        { hp: 32, ac: 12, dt: 1, dr: 20, weapon: 'pistol',        skill: 68, faction: 'stacksBell', xp: 75,  caps: 8,  loot: { ammo: 3 } },
   joraStacks:       { hp: 22, ac: 6,  dt: 0, dr: 5,  weapon: null,            skill: 45, faction: 'stacks',     xp: 40,  caps: 10, flee: true, loot: {} },
   tunnelRunner:     { hp: 30, ac: 12, dt: 1, dr: 20, weapon: 'pistol',        skill: 66, faction: 'stacks',     xp: 70,  caps: 18, loot: { ammo: 8, shot: 1 } },
-  tunnelLurker:     { hp: 36, ac: 14, dt: 2, dr: 25, weapon: 'pistol',        skill: 70, faction: 'scavenger',  xp: 90,  caps: 35, loot: { pistol: 1, ammo: 10, leather: 1 } },
+  tunnelLurker:     { hp: 36, ac: 14, dt: 2, dr: 25, weapon: 'pistol',        skill: 70, faction: 'scavenger',  xp: 90,  caps: 15, loot: { pistol: 1, ammo: 2 } },
   deputyRook:       { hp: 40, ac: 15, dt: 2, dr: 25, weapon: 'pistol223',     skill: 78, faction: 'ncr',        xp: 110, caps: 80, loot: { pistol: 1, ammo: 10, shot: 1 } },
-  correctionsGuard: { hp: 46, ac: 20, dt: 5, dr: 40, weapon: 'pistol',        skill: 76, faction: 'vcSecurity', xp: 105, caps: 40, loot: { pistol: 1, ammo: 12, shot: 1 }, questDrop: ['cellKey', () => !state.bag.cellKey] },
+  correctionsGuard: { hp: 46, ac: 28, dt: 5, dr: 40, weapon: 'pistol',        skill: 76, faction: 'vcSecurity', xp: 105, caps: 40, loot: { ammo: 3, shot: 1 }, questDrop: ['cellKey', () => !state.bag.cellKey] },
   prisonerJora:     { hp: 22, ac: 6,  dt: 0, dr: 5,  weapon: null,            skill: 45, faction: 'stacks',     xp: 40,  caps: 5,  flee: true, loot: {} },
-  vault8Guard:      { hp: 56, ac: 22, dt: 5, dr: 40, weapon: 'laserRifle',    skill: 84, faction: 'vcSecurity', xp: 140, caps: 60, loot: { smg10: 1, ammo: 16, combat: 1 }, questDrop: ['vault8Pass', () => !state.bag.vault8Pass] },
+  vault8Guard:      { hp: 56, ac: 28, dt: 5, dr: 40, weapon: 'laserRifle',    skill: 84, faction: 'vcSecurity', xp: 140, caps: 60, loot: { fusionCell: 4, shot: 1 }, questDrop: ['vault8Pass', () => !state.bag.vault8Pass] },
   permitClerk:      { hp: 24, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 46, faction: 'vcCitizen',  xp: 50,  caps: 55, flee: true, loot: { shot: 1 }, questDrop: ['autoDocMeds', () => state.story?.chemDilemma !== 'delivered' && !state.bag.autoDocMeds] },
   curtisBar:        { hp: 38, ac: 10, dt: 1, dr: 15, weapon: 'pistol',        skill: 68, faction: 'caravan',    xp: 75,  caps: 55, loot: { whiskey: 2, ammo: 10 } },
   cassVisitor:      { hp: 52, ac: 15, dt: 2, dr: 25, weapon: 'combatShotgun', skill: 84, faction: 'caravan',    xp: 120, caps: 95, loot: { whiskey: 2, shells12: 8, jacket: 1 } },
@@ -1529,7 +1529,7 @@ const NPC_COMBAT_SPECS = {
   drTroy:           { hp: 30, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 50, faction: 'vcCitizen',  xp: 65,  caps: 85, flee: true, loot: { shot: 3 } },
   citizenPhyllis:   { hp: 24, ac: 6,  dt: 0, dr: 5,  weapon: null,            skill: 42, faction: 'vcCitizen',  xp: 45,  caps: 45, flee: true, loot: { soda: 1 } },
   councilorMarsh:   { hp: 26, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 50, faction: 'vcCitizen',  xp: 75,  caps: 75, flee: true, loot: { shot: 1 }, questDrop: ['patronCharter', () => !state.bag.patronCharter] },
-  councilGuard:     { hp: 54, ac: 22, dt: 5, dr: 40, weapon: 'smg10',         skill: 82, faction: 'vcSecurity', xp: 135, caps: 55, loot: { smg10: 1, ammo: 16, combat: 1 } },
+  councilGuard:     { hp: 54, ac: 28, dt: 5, dr: 40, weapon: 'smg10',         skill: 82, faction: 'vcSecurity', xp: 135, caps: 55, loot: { ammo: 5, shot: 1 } },
   auctionClerk:     { hp: 24, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 48, faction: 'vcCitizen',  xp: 55,  caps: 60, flee: true, loot: {} },
   chamberMarsh:     { hp: 26, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 50, faction: 'vcCitizen',  xp: 75,  caps: 75, flee: true, loot: { shot: 1 } },
   chamberCorvus:    { hp: 28, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 52, faction: 'vcCitizen',  xp: 80,  caps: 90, flee: true, loot: { shot: 1 } },
@@ -1598,7 +1598,7 @@ function getNpcCombatant(id,zoneId=window.ACTIVE_ZONE_ID){
       key,zoneId,id,isNpc:true,kind:'human',
       name:src.name,skin:src.skin,appearance:src.appearance||'',
       faction:sp.faction||'neutral',weapon:sp.weapon||null,skill:sp.skill||55,flee:!!sp.flee,
-      hp:sp.hp,maxHP:sp.hp,ac:sp.ac,dt:sp.dt,dr:sp.dr,sizeBonus:0,endurance:5,agility:6,apMax:8,
+      hp:sp.hp,maxHP:sp.hp,ac:sp.ac,dt:sp.dt,dr:sp.dr,sizeBonus:0,endurance:5,agility:6,apMax:sp.faction==='vcSecurity'?10:8,
       hostile:false,dead:false,stun:false,blind:false,slow:false,arms:false,
       x:src.x,y:src.y,dir:src.dir??2,scale:src.scale||.90,buildingId:src.buildingId||null,
       xp:sp.xp||50,xpGiven:false,fallT:null,hitT:0,attackPose:null,
@@ -1612,6 +1612,8 @@ function getNpcCombatant(id,zoneId=window.ACTIVE_ZONE_ID){
       rec.x=src.x;rec.y=src.y;rec.dir=src.dir??rec.dir;
     }
   }
+  if(id==='keeper'&&state.bag.annexCard)delete rec.loot.annexCard;
+  if(id==='fitter'&&state.story?.toolIssued)delete rec.loot.wrench;
   if(zoneId===window.ACTIVE_ZONE_ID)rec.cell=activeNearest(rec.x,rec.y);
   return rec;
 }
@@ -1652,6 +1654,7 @@ function getZoneHumanCombatants(zoneId=window.ACTIVE_ZONE_ID){
   const list=[];
   if(zoneId==='processingGate'&&!state?.room){
     for(const id of ['keeper','cook','fitter','clerk','walker21']){
+      if(id==='walker21'&&state.companion?.id==='kess')continue;
       const t=getNpcCombatant(id,zoneId);
       if(t)list.push(t);
     }
@@ -1674,7 +1677,7 @@ function getLivingHostiles(zoneId=window.ACTIVE_ZONE_ID){
     out.push(state.combat.foe);
   }
   for(const t of getZoneHumanCombatants(zoneId)){
-    if(!t.dead&&t.hp>0&&t.hostile)out.push(t);
+    if(!t.dead&&t.hp>0&&t.hostile&&!t.watch)out.push(t);
   }
   return out;
 }
@@ -1732,6 +1735,8 @@ function isInMeleeReach(t){
   if(t.isFoe)return player.cell.near.includes(t.cell);
   return dist(player.x-t.x,player.y-t.y)<=148||player.cell===t.cell||!!t.cell?.near?.includes(player.cell);
 }
+// Player-initiated violence and scripted hostility are distinct. Resolve
+// witnesses after the whole impact so casualties cannot report a blast.
 function engageTarget(t){
   if(!t)return;
   if(t.isFoe){
@@ -1739,63 +1744,161 @@ function engageTarget(t){
     if(state.story)state.story.foeProvoked=true;
     return;
   }
-  if(t.isNpc)provokeNpc(t);
+  if(!t.isNpc||t.dead)return;
+  if(!t.hostile&&t.faction!=='creature')t.assaulted=true;
+  provokeNpc(t);
 }
 function provokeNpc(t){
   if(!t?.isNpc||t.dead)return;
-  const wasHostile=t.hostile;
+  t.watch=false;
+  if(t.hostile)return;
   t.hostile=true;
-  if(!wasHostile){
-    t.dir=toward(player.x-t.x,player.y-t.y);
-    syncNpcVisual(t);
-    const barks={
-      vcSecurity:'Security! Hostile servant!',
-      vcCitizen:'Guards! Help!',
-      stacksBell:'Bad mistake, Thirteen!',
-      ncr:'NCR! Drop your weapon!',
-      caravan:'You’re robbing the wrong stall!',
-      scavenger:'Touch my salvage and you bleed!',
-      followers:'Please — I’m a medic!',
-      creature:'*Hiss!*',
-      bos:'Steel be with you — stand down, outsider!',
-      enclave:'Unregistered subject! Engaging!',
-      slaver:'Contract’s already paid in caps — draw!'
-    };
-    spawnFloat16(t,barks[t.faction]||'Hey! Back off!','bark');
-    if(t.faction==='creature'){
-      for(const other of getZoneHumanCombatants(t.zoneId)){
-        if(other!==t&&!other.dead&&other.hp>0&&other.faction==='creature'&&!other.hostile){
-          other.hostile=true;
-          other.dir=toward(player.x-other.x,player.y-other.y);
-          syncNpcVisual(other);
-        }
-      }
-    }else if(t.faction==='vcSecurity'||t.faction==='vcCitizen'){
-      if(state.story)state.story.heat=Math.min(10,(state.story.heat||0)+2);
-      for(const other of getZoneHumanCombatants(t.zoneId)){
-        if(other!==t&&!other.dead&&other.hp>0&&other.faction==='vcSecurity'){
-          if(!other.hostile){
-            other.hostile=true;
-            other.dir=toward(player.x-other.x,player.y-other.y);
-            syncNpcVisual(other);
-            spawnFloat16(other,'Security alert!','bark');
-          }
-        }
-      }
-    }else if(t.faction==='stacks'||t.faction==='stacksBell'){
-      for(const other of getZoneHumanCombatants(t.zoneId)){
-        if(other!==t&&!other.dead&&other.hp>0&&other.faction==='stacksBell'){
-          if(!other.hostile){
-            other.hostile=true;
-            other.dir=toward(player.x-other.x,player.y-other.y);
-            syncNpcVisual(other);
-            spawnFloat16(other,'Touch one of us, you get the Bell!','bark');
-          }
-        }
-      }
+  t.dir=toward(player.x-t.x,player.y-t.y);
+  syncNpcVisual(t);
+  if(t.faction==='creature'){
+    spawnFloat16(t,'*Hiss!*','bark');
+    for(const other of getZoneHumanCombatants(t.zoneId)){
+      if(other===t||other.dead||other.hp<=0||other.faction!=='creature')continue;
+      other.hostile=true;
+      other.dir=toward(player.x-other.x,player.y-other.y);
+      syncNpcVisual(other);
     }
+  }else if(!t.assaulted){
+    spawnFloat16(t,'Back off!','bark');
   }
 }
+function localRange(a,b){
+  return Math.hypot(a.x-b.x,(a.y-b.y)*1.32)/HEX_DX;
+}
+function seesIncident(who,where,range){
+  return !who.blind && localRange(who,where)<=range &&
+    !window.isLosBlocked?.(who.x,who.y-36,where.x,where.y-36);
+}
+function localSide(t){
+  if(t.faction==='stacksBell')return 'stacks';
+  if(t.faction==='vcSecurity'||t.faction==='vcCitizen')return 'vaultCity';
+  return t.faction;
+}
+function seekCover(t,threat,people){
+  if(t.escape||t.dead||t.hp<=0||t.ko||t.stun)return;
+  const here=activeNearest(t.x,t.y);
+  if(!here)return;
+  const score=p=>localRange(p,threat)+(window.isLosBlocked?.(p.x,p.y-36,threat.x,threat.y-36)?3:0);
+  const next=here.near.filter(p=>p!==player.cell&&localRange(p,player)>.65&&
+    !window.isLosBlocked?.(t.x,t.y-4,p.x,p.y-4)&&
+    !people.some(v=>v!==t&&!v.dead&&localRange(v.escape?.to||v,p)<.65))
+    .sort((a,b)=>score(b)-score(a))[0];
+  if(!next||score(next)<=score(t))return;
+  t.moved=true;
+  t.escape={from:{x:t.x,y:t.y},to:{x:next.x,y:next.y},time:0};
+  t.dir=toward(next.x-t.x,next.y-t.y);
+  t.movingPose=1;
+  syncNpcVisual(t);
+}
+function moveToCover(t,dt){
+  const a=t.escape;
+  if(!a)return;
+  if(t.dead||t.ko||t.hp<=0){delete t.escape;t.movingPose=0;return;}
+  const u=Math.min(1,(a.time+=dt)/.34);
+  t.x=a.from.x+(a.to.x-a.from.x)*u;
+  t.y=a.from.y+(a.to.y-a.from.y)*u;
+  t.movingPose=1+Math.min(7,Math.floor(u*8));
+  if(u===1){
+    t.movingPose=0;t.cell=activeNearest(t.x,t.y);
+    delete t.escape;
+  }
+  syncNpcVisual(t);
+}
+function defeatReward(t,helper=''){
+  if(t.xpGiven)return;
+  t.xpGiven=true;
+  if(t.assaulted&&!t.weapon)return; // Shooting a noncombatant is not a combat achievement.
+  awardXP21(t.xp||50,'defeating '+t.name+(helper?' with '+helper:''));
+}
+function witnessImpact(targets,source,loud){
+  const victims=targets.filter(t=>t?.isNpc&&t.assaulted&&t.zoneId===window.ACTIVE_ZONE_ID);
+  if(!victims.length)return;
+  const people=getZoneHumanCombatants().filter(w=>w.faction!=='creature'&&!w.dead&&w.hp>0&&!w.ko&&!w.stun);
+  for(const t of victims)if(!t.weapon)t.hostile=false;
+  const reports=new Set();
+  for(const w of people){
+    const guard=w.faction==='vcSecurity';
+    const range=guard?9:6;
+    const seen=victims.filter(v=>v!==w&&seesIncident(w,v,range)&&seesIncident(w,source,range+1));
+    for(const victim of seen)reports.add(victim);
+    const direct=victims.includes(w);
+    const heard=victims.some(v=>localRange(w,v)<=(loud?7:2))||loud&&localRange(w,source)<=6;
+    if(!direct&&!seen.length&&!heard)continue;
+    const murder=seen.some(v=>v.dead);
+    const alarm=direct||seen.length;
+    const stage=murder?2:alarm?1:0;
+    // One bark and at most one step per witness and severity, even on a burst.
+    const key=(seen.find(v=>v.dead)||seen[0]||victims[0]).key;
+    w.alerts??={};
+    if((w.alerts[key]??-1)>=stage)continue;
+    w.alerts[key]=stage;
+    const ally=seen.some(v=>localSide(v)===localSide(w)||
+      (w.faction==='caravan'&&v.id==='caravanMira'));
+    if(!direct&&seen.length&&(guard||w.weapon&&ally)){
+      w.hostile=true;w.watch=false;
+      w.dir=toward(source.x-w.x,source.y-w.y);
+      syncNpcVisual(w);
+      const order=w.id==='innerGateGuard'?'Seal the gate!':'Security! Stand down!';
+      spawnFloat16(w,guard?(murder?'Murder! Drop it!':order):'Get behind me!','bark');
+    }else if(!w.weapon){
+      // A scared bystander is never a required enemy turn.
+      const call=w.faction==='followers'?'Get inside!':direct?'Help! Get away!':'Help! Guards!';
+      spawnFloat16(w,murder?'Murder! Guards!':alarm?call:loud?'Shots! Get down!':'What was that?','bark');
+      seekCover(w,alarm?source:victims[0],people);
+    }else{
+      const challenge=w.faction==='caravan'?'Get away from my stall!':guard?'Drop your weapon!':'Back off!';
+      spawnFloat16(w,direct?challenge:murder?'Murder!':alarm?'Guards!':loud?'Shots nearby!':'Who’s there?','bark');
+    }
+  }
+  // A surviving on-duty officer can call in their own assault. A lone
+  // corpse cannot report a killer. A later murder pays only the difference.
+  for(const t of victims)if(t.faction==='vcSecurity'&&people.includes(t))reports.add(t);
+  const s=state.story;
+  if(!s||!reports.size)return;
+  let heat=0,karma=0;
+  const factions=new Map();
+  for(const t of reports){
+    const prev=t.reported||0,level=t.dead?2:1;
+    if(prev>=level)continue;
+    t.reported=level;
+    heat=Math.max(heat,(level===2?5:2)-(prev?2:0));
+    karma=Math.max(karma,(level===2?25:5)-(prev?5:0));
+    const side=localSide(t);
+    const faction=['stacks','followers','ncr','bos'].includes(side)?side:'vaultCity';
+    factions.set(faction,Math.max(factions.get(faction)||0,(level===2?3:1)-(prev?1:0)));
+  }
+  if(!heat)return;
+  const old=s.heat||0;
+  s.heat=Math.min(10,old+heat);
+  addKarma2274(-karma);
+  for(const [f,n] of factions)addRep2274(f,-n);
+  if(old<4&&s.heat>=4)window.refreshZoneMarkers?.();
+  const names={vaultCity:'Vault City',stacks:'the Stacks',followers:'the Followers',ncr:'the NCR',bos:'the Brotherhood'};
+  update((karma>5?'Murder witnessed.':'Assault reported.')+' Heat '+s.heat+'/10. Standing fell with '+[...factions.keys()].map(f=>names[f]).join(', ')+'.');
+}
+function canBreakContact(){
+  const awake=getLivingHostiles().filter(t=>!t.ko);
+  return awake.length>0&&awake.every(t=>t.isNpc&&t.faction!=='creature'&&
+    (localRange(t,player)>10||localRange(t,player)>3&&!seesIncident(t,player,10)));
+}
+function resumeWatch(){
+  if(inBattle()||modal.open||state.hp<=0)return false;
+  if(!Object.values(state.npcCombat||{}).some(t=>t.watch&&t.zoneId===window.ACTIVE_ZONE_ID))return false;
+  const patrol=getZoneHumanCombatants().filter(t=>t.watch&&t.hostile&&!t.dead&&!t.ko&&seesIncident(t,player,7));
+  if(!patrol.length)return false;
+  const watch=patrol[0];
+  for(const t of patrol)t.watch=false;
+  route=[];plan=null;swipe=null;maleMotion.cancelRoute();
+  player.moving=false;player.step=-1;player.phase=0;
+  spawnFloat16(watch,'There!','bark');
+  return startCombat(false,watch);
+}
+
 window.startHostileEncounter=function startHostileEncounter(zoneId,actorIds,barkLine=''){
   const ids=Array.isArray(actorIds)?actorIds:[actorIds];
   let primary=null;
@@ -1817,6 +1920,8 @@ window.startHostileEncounter=function startHostileEncounter(zoneId,actorIds,bark
 function openNpcCorpseLoot(t){
   if(!t?.isNpc||!t.dead)return;
   if(inBattle())return warn('Finish combat to loot.');
+  if(t.id==='keeper'&&state.bag.annexCard)delete t.loot.annexCard;
+  if(t.id==='fitter'&&state.story?.toolIssued)delete t.loot.wrench;
   const open=()=>loot22('npc:'+t.key,t.name,t.loot,false,t);
   if(!reduced&&playMotion37('pickup',()=>{},()=>{if(!$('#modal').open&&t.dead)open()}))return;
   open();
@@ -2046,25 +2151,33 @@ function checkHostileRange(){
   player.moving=false;player.step=-1;player.phase=0;
   return startCombat(true,state.combat.foe);
 }
+function duelSnapshot(){
+  const c=state.combat;
+  const npcSnap={};
+  for(const [k,v] of Object.entries(state.npcCombat||{})){
+    npcSnap[k]=structuredClone({...v,cell:undefined,attackPose:null});
+  }
+  return {story:structuredClone(state.story),profile:structuredClone(state.profile),
+    xpEarned:state.xpEarned,levelUps:state.levelUps,maxHP:state.maxHP,foeXP:state.foeXP,zoneId:window.ACTIVE_ZONE_ID,ammoType:state.ammoType,weapons:structuredClone(state.weapons||{}),drops:structuredClone(state.drops||[]),
+    rounds:state.rounds,gunMode:state.gunMode,armor:state.armor,hp:state.hp,poison:state.poison||0,
+    firstAidUses:state.firstAidUses??3,doctorUses:state.doctorUses??2,
+    bag:{...state.bag},hands:state.hands.slice(),reserved:state.reserved.slice(),active:state.active,
+    here:player.cell,dir:player.dir,row:player.row,foe:{...c.foe,loot:{...c.foe.loot}},npcCombat:npcSnap,modes:c.modes.slice(),history:state.history.length};
+}
 function startCombat(detected=false,initialTarget=null){
   if(state?.story?.imprisoned)return warn('Cell B is sealed. Speak to Barkus or inspect the force-field relay.');
   if(!canManage()||modal.open)return false;
   const c=state.combat;
-  if(initialTarget)c.target=initialTarget;
+  if(initialTarget){
+    c.target=initialTarget;
+    if(initialTarget.watch&&seesIncident(initialTarget,player,10))initialTarget.watch=false;
+  }
   if(detected===true&&foeAlive()){c.foe.engaged=true;c.target=c.foe;}
   if(c.active)return true;
   startAudio();hint('');closeYardMenu16();
   const wasSneak=!!state.sneak;
   state.sneak=false;
-  const npcSnap={};
-  for(const [k,v] of Object.entries(state.npcCombat||{})){
-    npcSnap[k]={...v,cell:undefined,loot:{...(v.loot||{})}};
-  }
-  c.checkpoint={zoneId:window.ACTIVE_ZONE_ID,ammoType:state.ammoType,weapons:structuredClone(state.weapons||{}),drops:structuredClone(state.drops||[]),
-    rounds:state.rounds,gunMode:state.gunMode,armor:state.armor,hp:state.hp,poison:state.poison||0,
-    firstAidUses:state.firstAidUses??3,doctorUses:state.doctorUses??2,
-    bag:{...state.bag},hands:state.hands.slice(),reserved:state.reserved.slice(),active:state.active,
-    here:player.cell,dir:player.dir,row:player.row,foe:{...c.foe,loot:{...c.foe.loot}},npcCombat:npcSnap,modes:c.modes.slice(),history:state.history.length};
+  c.checkpoint=duelSnapshot();
   const pSeq=playerSequence16(),fSeq=4;
   const ambushed=detected===true&&foeAlive()&&(fSeq+6+die16(10)>pSeq+(wasSneak?6:0)+die16(10));
   if(ambushed){
@@ -2090,6 +2203,11 @@ function startCombat(detected=false,initialTarget=null){
 }
 function endCombat(){
   if(!inBattle()||!canManage()||modal.open)return false;
+  if(canBreakContact()){
+    for(const t of getLivingHostiles())if(t.isNpc)t.watch=true;
+    leaveBattle('You broke contact. Stay out of their sight.');
+    return true;
+  }
   if(hasAwakeHostile())return warn('Cannot end combat while hostiles are engaged.');
   const knocked=getLivingHostiles().filter(h=>h.ko>0);
   if(knocked.length){
@@ -2112,6 +2230,9 @@ function leaveBattle(line){
 }
 function restoreDuel(){
   const k=state.combat.checkpoint;
+  if(!k)return restart();
+  if(k.story)Object.assign(state,{story:k.story,profile:k.profile,xpEarned:k.xpEarned,
+    levelUps:k.levelUps,maxHP:k.maxHP,foeXP:k.foeXP});
   cancel18();state.ammoType=k.ammoType;state.weapons=k.weapons;state.drops=k.drops;renderDrops21();
   state.rounds=k.rounds;state.gunMode=k.gunMode;state.hp=k.hp;state.poison=k.poison||0;state.firstAidUses=k.firstAidUses??3;state.doctorUses=k.doctorUses??2;state.sneak=false;state.bag=k.bag;state.hands=k.hands;state.reserved=k.reserved.slice();state.active=k.active;state.history.length=k.history;
   maleMotion.cancelRoute();
@@ -2125,7 +2246,13 @@ function restoreDuel(){
       syncNpcVisual(state.npcCombat[nk]);
     }
   }
+  window.refreshZoneMarkers?.();
   positionFoe();startCombat();
+  if(k.savedTurn){
+    Object.assign(state.combat,k.savedTurn);
+    state.combat.checkpoint.savedTurn=k.savedTurn;
+    renderVitals();renderSlot();
+  }
 }
 function openInventory(){
   if(!canManage()||modal.open||!spend(Rules.price('inventory')))return;
@@ -2495,6 +2622,7 @@ function runCompanionCombatTurn2274(){
   if(w&&!losBlocked&&hexDist<=w.range){
     cp.dir=toward(target.x-cp.x,target.y-cp.y);
     const res=Rules.npcAttack(cp,target.ac??8,target,Math.random);
+    if(!res.hit||res.damage<target.hp)witnessImpact([target],cp,true);
     const sfx=weaponSfx2274(cp.weapon);
     audio.play(sfx.fire);
     spawnFloat16(cp,cp.bark,'bark');
@@ -2510,7 +2638,8 @@ function runCompanionCombatTurn2274(){
         }else if(target.isNpc&&!target.dead){
           target.dead=true;target.hostile=false;target.fallT=0;target.attackPose=null;
           audio.play(target.skin==='Radscorpion'?'death':'defeat');
-          if(!target.xpGiven){target.xpGiven=true;awardXP21(target.xp||50,'defeating '+target.name+' with '+cp.name);}
+          witnessImpact([target],cp,true);
+          defeatReward(target,cp.name);
           syncNpcVisual(target);
         }
         if(!hasEngagedHostile()){
@@ -2718,6 +2847,7 @@ function makeImpact(a){
   a.contact=true;a.result=hit;
   const target=mine?f:player;
   const hp=mine?f:state;
+  const victims=mine?[f]:[];
   const previousHP=hp.hp;
   hp.hp=Math.max(0,hp.hp-hit.damage);
   if(!mine&&previousHP>0&&hp.hp===0)maleMotion.lethal(a,previousHP);
@@ -2785,7 +2915,7 @@ function makeImpact(a){
       let splashCount=0;
       for(const stgt of splashTargets){
         if(dist(stgt.x-blastX,stgt.y-blastY)<=rad){
-          engageTarget(stgt);
+          engageTarget(stgt);victims.push(stgt);
           const rawS=wObj.min+Math.floor(Math.random()*(wObj.max-wObj.min+1));
           const sdmg=Rules.normalDamage(Math.round(rawS*.8),stgt);
           stgt.hp=Math.max(0,stgt.hp-sdmg);
@@ -2795,7 +2925,7 @@ function makeImpact(a){
           if(stgt.hp<=0&&stgt.isNpc&&!stgt.dead){
             stgt.dead=true;stgt.hostile=false;stgt.fallT=0;stgt.attackPose=null;
             audio.play(stgt.skin==='Radscorpion'?'death':'defeat');
-            if(!stgt.xpGiven){stgt.xpGiven=true;awardXP21(stgt.xp||50,'defeating '+stgt.name);}
+            defeatReward(stgt);
             syncNpcVisual(stgt);
           }
         }
@@ -2891,16 +3021,14 @@ function makeImpact(a){
         const anyLeft=['cisternScorp1','cisternScorp2','cisternScorp3'].some(sid=>!isNpcDead(sid,'vcOverflowCistern'));
         if(!anyLeft)state.story.cisternCleared=true;
       }
-      if(f.faction==='vcSecurity'||f.faction==='vcCitizen'){
-        if(state.story)state.story.heat=Math.min(10,(state.story.heat||0)+2);
-      }
-      if(!f.xpGiven){f.xpGiven=true;awardXP21(f.xp||50,'defeating '+f.name);}
+      defeatReward(f);
       syncNpcVisual(f);
     }
   }else if(mine&&hit.critical&&hit.damage>0&&hasTrait21('bloodyMess')){
     extra+=f.isNpc?' The blow tears brutally through them!':' The blow tears cleanly through its carapace!';
   }
 
+  if(mine)witnessImpact(victims,player,a.kind==='pistol'||!!a.mode?.aoe);
   update(formatCombatLog16(mine,a,hit,effect,extra));
   const label=hit.hit?(hit.damage?'−'+hit.damage:'BLOCK'):'MISS';
   c.notice={text:label,age:0,who:target,critical:hit.critical};
@@ -2927,6 +3055,7 @@ function battleTick(dt){
   if(c.blasts?.length)c.blasts=c.blasts.filter(b=>(b.t+=dt)<b.span);
   for(const nt of Object.values(state.npcCombat||{})){
     if(nt.zoneId!==window.ACTIVE_ZONE_ID)continue;
+    if(nt.escape)moveToCover(nt,dt);
     if(nt.hitT>0)nt.hitT=Math.max(0,nt.hitT-dt);
     const end=nt.death?.duration??1;
     if(nt.dead&&nt.fallT!=null&&nt.fallT<end)nt.fallT=Math.min(end,nt.fallT+dt);
@@ -3933,7 +4062,10 @@ function go(id){
   }
   if(id.startsWith('__drop:'))return pickupDrop21(Number(id.slice(7)));
   if(state.room&&!fittings[id])return warn('Return to the yard first.');
-  if(id!=='enemy')return navigate(targets[id].cell,id);
+  if(id!=='enemy'){
+    const moved=state.npcCombat?.[npcKey('processingGate',id)];
+    return navigate(moved?.moved?nearest(moved.x,moved.y+24):targets[id].cell,id);
+  }
 }
 function locate(e){
   const box=field.getBoundingClientRect();
@@ -5063,7 +5195,7 @@ function openLoot(){
  if(f)loot22('enemy','Radscorpion',f.loot ||= {});
 }
 function openCacheLoot21(){
- loot22('cache','Supply drums',state.cacheBag ||= state.searched?{}:defaultCache21());
+ inspectCache();
 }
 const people22=['keeper','cook','clerk','fitter','walker21'];
 function person22(id){return id==='walker21'?walker19:targets[id]}
@@ -5090,17 +5222,19 @@ function pockets22(id){
  if(!people22.includes(id)||inBattle()||state.room||!canManage())return;
  const t=person22(id),q=id==='keeper'?npc:t;
  if(dist(player.x-q.x,player.y-(q.feet||q.y))>190)return warn('Move closer to '+name22(id)+'.');
- const merchant=(state.merchants ||= defaultMerchants21())[id];
- const bags=state.pockets22 ||= {cook:{soda:1},fitter:{ammo:6},walker21:{shot:1}};
- loot22(id,name22(id),merchant?merchant.bag:bags[id],true,merchant||bags[id]);
+ const actor=getNpcCombatant(id,'processingGate');
+ if(actor?.dead||actor?.hostile||window.ACTIVE_ZONE_ID!=='processingGate'||(id==='walker21'&&state.companion?.id==='kess'))return;
+ // Pockets and the corpse share a single wallet. Holstered weapons stay put.
+ loot22(id,name22(id),actor.loot,true,actor);
 }
 function loot22(id,name,stock,steal=false,wallet=stock){
  if(!ready||inBattle()||state.ending||(state.room&&id!=='armory'&&!id.startsWith('npc:'))||!stock)return;
  const catalog={caps:{name:'NCR dollars',description:'Gold coins issued by the New California Republic. Each coin is worth one NCR dollar.'},...goods};
- const eligible=k=>Object.hasOwn(catalog,k)&&k!=='key'&&k!=='tag';
+ const eligible=k=>Object.hasOwn(catalog,k)&&k!=='key'&&k!=='tag'&&
+   (!steal||(!goods[k]?.weapon&&k!=='shot'&&!(k==='annexCard'&&state.bag.annexCard)));
  const count=(side,k)=>k==='caps'?((side?wallet:state).caps||0):side?(stock[k]||0):loose16(state,k);
  let receipt=null;
- const list=side=>receipt?receipt[side]:Object.keys(catalog).filter(k=>eligible(k)&&count(side,k)>0);
+ const list=side=>receipt?receipt[side]:Object.keys(catalog).filter(k=>eligible(k)&&(side||!boundItem(k))&&count(side,k)>0);
  let page=[0,0],focus=1,tries=0,qty=null,closed=false;
  hint('');startAudio();audio.play('lootOpen');
  modal.className='loot22';modal.setAttribute('aria-label',(steal?'Steal from ':'Search ')+name);
@@ -5169,11 +5303,13 @@ function loot22(id,name,stock,steal=false,wallet=stock){
  }
  function scroll(s,n){if(qty||receipt)return;focus=s;page[s]+=n;redraw()}
  function valid(s,k,n){
-  return !receipt&&!closed&&modal.open&&base.isConnected&&eligible(k)&&Number.isInteger(n)&&n>=1&&n<=count(s,k);
+  return !receipt&&!closed&&modal.open&&base.isConnected&&eligible(k)&&(s||!boundItem(k))&&Number.isInteger(n)&&n>=1&&n<=count(s,k);
  }
  function move(s,k,n){
   const [from,to]=k==='caps'?(s?[wallet,state]:[state,wallet]):s?[stock,state.bag]:[state.bag,stock];
   from[k]-=n;to[k]=(to[k]||0)+n;
+  if(s&&k==='wrench')state.story.toolIssued=true;
+  if(s&&k==='connarLedger')update('Inside the cover, fresh pencil. “Two ticks on the yard grate. Tell Pell what the needle says.”');
   if(id==='cache')state.searched=list(1).length===0;
  }
  function transfer(s,k,n){
@@ -5184,7 +5320,12 @@ function loot22(id,name,stock,steal=false,wallet=stock){
    if(!r.ok){
     state.sneak=false;audio.play('denied');close();
     spawnFloat16(id==='keeper'?npc:person22(id),'Hands off!','bark');
-    update(name+' caught you. Nothing changed hands.');return;
+    update(name+' caught you. Nothing changed hands.');
+    if(id==='keeper'){
+      state.story.heat=Math.min(10,(state.story.heat||0)+2);
+      startHostileEncounter('processingGate',id,'Hands where I can see them!');
+    }else state.story.heat=Math.min(10,(state.story.heat||0)+1);
+    return;
    }
   }
   move(s,k,n);audio.play('pickup');

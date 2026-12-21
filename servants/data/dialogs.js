@@ -154,8 +154,7 @@ window.initServantsModule = function initServantsModule() {
     if (newDay >= 2 && !s.bramRestockedDay2) {
       s.bramRestockedDay2 = true;
       if (state.merchants?.bram?.bag) {
-        state.merchants.bram.bag.molotov = (state.merchants.bram.bag.molotov || 0) + 2;
-        state.merchants.bram.bag.ammo = (state.merchants.bram.bag.ammo || 0) + 12;
+        state.merchants.bram.bag.ammo = Math.max(6, state.merchants.bram.bag.ammo || 0);
         state.merchants.bram.bag.shot = (state.merchants.bram.bag.shot || 0) + 1;
       }
       update('Day 2 dawns over Vault City: NCR census flyers line the Courtyard, Bram restocks fresh gear, and grim whispers spread about Citizen Arden’s probate clerk on Citizen’s Walk.');
@@ -211,7 +210,8 @@ window.initServantsModule = function initServantsModule() {
     s.downtownCleared = false;
     delete state.bag.annexCard;
     delete state.bag.downtownPass;
-    state.correctionsStock ??= { ...window.SERVANTS_STORES.corrections };
+    // Property receipt on arrest, not a free issue of armory weapons.
+    state.correctionsStock ??= {};
     for (const k of ['raidLedger', 'notarySeal', 'autoDocMeds', 'pistol', 'smg10', 'huntingRifle', 'combatShotgun', 'pistol223', 'plasmaPistol', 'laserRifle', 'spear']) {
       if (state.bag[k]) {
         state.correctionsStock[k] = (state.correctionsStock[k] || 0) + state.bag[k];
@@ -306,6 +306,7 @@ window.initServantsModule = function initServantsModule() {
   // Perimeter Radscorpion stays passive while you explore Vault City unless provoked or approached closely
   const origCheckHostile = checkHostileRange;
   checkHostileRange = function () {
+    if (resumeWatch()) return true;
     if (window.ACTIVE_ZONE_ID !== 'processingGate' || inBattle() || !foeAlive() || state.hp <= 0 || state.ending || modal.open) return false;
     const path = findPath(player.cell, state.combat.foe.cell);
     if (!path.length || path.length > (st().foeProvoked ? sneakRange16() : 2)) return false;
@@ -422,6 +423,7 @@ window.initServantsModule = function initServantsModule() {
   function talkToma() {
     const s = st();
     const rescueToma = (usedStim) => {
+      if (s.tomaSaved || s.tomaDead || s.day > 1) return hide();
       if (usedStim) {
         if ((state.bag.shot || 0) <= 0) return warn('You do not have a Stimpak.');
         state.bag.shot -= 1;
@@ -438,9 +440,10 @@ window.initServantsModule = function initServantsModule() {
       awardXP21(75, 'saving Toma’s life on Day 1');
       speakAs('The Stacks   /   Toma Stabilized!', 'Toma', 'Vest',
         '…*gasp*… You actually patched me up instead of stripping my boots? Thank you, Thirteen! I can make it through the alley to the Stacks cookfire once Vance turns his back — come find me by the fire, I owe you what I know about 2268.',
-        [['“Get to the cookfire safely, Toma.”', () => { hide(); update('Saved Toma on Day 1! (+75 XP, +25 Karma, +Stacks Rep). Find him alive by The Stacks cookfire.'); }]]);
+        [['“Get to the cookfire safely, Toma.”', () => { hide(); update('Toma made it. “Tell Pell you’re on my shift. He owes me a coat.” (+75 XP)'); }]]);
     };
     if (s.metToma) {
+      if (!s.tomaSaved && s.day > 1) s.tomaDead = true;
       if (s.tomaSaved) {
         return show('Stacks Alcove', 'Empty Shack Awning',
           'Only a folded canvas tarp remains where Toma slumped — he made it safely back to The Stacks cookfire after you stabilized him.',
@@ -582,7 +585,7 @@ window.initServantsModule = function initServantsModule() {
       hide();
       if (window.ACTIVE_ZONE_ID === 'processingAnnex') return go('pump');
       if (window.ACTIVE_ZONE_ID === 'maintenanceTunnels') return window.runZoneAction('maintenanceTunnels', 'geckoManifold');
-      return show('Tool   /   Wrench', 'Heavy Wrench', 'A heavy steel spanner from Connar’s Locker. Ideal for unbolting the Gecko Conduit floor grate inside the Processing Annex or working valves in the Maintenance Tunnels.', [['Put away.', hide]]);
+      return show('Tool   /   Wrench', 'Heavy Wrench', 'A heavy steel spanner with a square jaw. Ideal for unbolting the Gecko Conduit floor grate inside the Processing Annex or working valves in the Maintenance Tunnels.', [['Put away.', hide]]);
     }
     return origUseItem(id);
   };
@@ -591,7 +594,7 @@ window.initServantsModule = function initServantsModule() {
   inspectCache = function () {
     const s = st();
     if (!s.lockerUnlocked) {
-      if (state.bag.connarKey) {
+      if (state.bag.connarKey || s.metToma) {
         s.lockerUnlocked = true;
         audio.play('skillOk');
         awardXP21(25, "unlocking Connar's locker");
@@ -638,14 +641,11 @@ window.initServantsModule = function initServantsModule() {
   };
 
   function openCacheLoot() {
+    // A searched legacy locker can contain player deposits. Never refill it.
+    state.cacheBag ??= state.searched ? {} : { ...window.SERVANTS_START_LOADOUT.cacheBag };
     state.searched = true;
-    if (!state.cacheBag) state.cacheBag = structuredClone(window.SERVANTS_START_LOADOUT.cacheBag);
-    if (!st().stacksStocked) {
-      for (const [id, n] of Object.entries(window.SERVANTS_STORES.stacks)) {
-        state.cacheBag[id] = (state.cacheBag[id] || 0) + n;
-      }
-      st().stacksStocked = true;
-    }
+    st().stacksStocked = true;
+    if (state.cacheBag.connarLedger) update('A new slip in the ledger bears two chalk marks. “Check the yard grate.”');
     loot22('cache', "Connar's Locker", state.cacheBag);
   }
 
@@ -671,7 +671,32 @@ window.initServantsModule = function initServantsModule() {
         [['“Uh… okay.”', hide]])]);
     }
     if (!s.annexAccess && !state.bag.annexCard) {
-      if (foeDead) {
+      if (s.returnGauge && s.maintenanceAdmitted) {
+        choices.push(['“Put me on an extra hour cleaning filters. I need to finish that inspection.”', () => {
+          s.annexAccess = true;
+          hide();
+          const before = Math.floor(state.clockMin / 1440);
+          advanceClock21(60);
+          if (Math.floor(state.clockMin / 1440) > before) {
+            const oldDay = s.day;
+            s.day = Math.min(3, oldDay + 1);
+            onDayAdvance2274(oldDay, s.day);
+          }
+          window.refreshZoneMarkers?.();
+          checkDay3Summons2274();
+          update('After an hour on the filters, Vance buzzes you through on work detail. Your clearance card stays revoked.');
+        }]);
+      } else if (s.returnGauge) {
+        choices.push(['“The return gauge reads zero. Check the red work tag.”', () => {
+          if (s.maintenanceAdmitted) return hide();
+          s.maintenanceAdmitted = s.annexAccess = true;
+          awardXP21(25, 'reporting a stalled return line');
+          speakAs('Processing Gate   /   Work detail', 'Gate Guard Vance', 'Vault',
+            'Zero again? Last time the clinic had to boil dressings in a soup pot. I’ll buzz you into the Annex. Clear the grate and check the intake console for your release. This is a work order. It won’t get you past Stark.',
+            [['Head for the Annex.', hide]]);
+        }]);
+      }
+      if (foeDead && !s.vanceScorpReward) {
         choices.push([
           '“Took care of that Radscorpion by the east fence. How about Annex clearance for the trouble?”',
           () => {
@@ -1065,12 +1090,24 @@ window.initServantsModule = function initServantsModule() {
           ? 'That blue 13 sticks out like a flare, though — guards love scanning it.'
           : 'Good thinking hiding the blue under wasteland leather.') + pellNight;
       const choices = [];
+      if (!s.coatClaim && !state.bag.jacket && (s.returnGauge || s.tomaSaved)) {
+        const favor = s.tomaSaved;
+        choices.push([favor ? '“Toma sent me for his spare coat.”' : 'Buy a patched shift coat for $12.', () => {
+          if (s.coatClaim || state.bag.jacket) return hide();
+          if (!favor && state.caps < 12) return warn('The shift coat costs $12.');
+          if (!favor) state.caps -= 12;
+          s.coatClaim = favor ? 'rescue' : 'paid';
+          state.bag.jacket = 1;
+          hide(); audio.play('pickup');
+          update('Pell hands over a patched leather jacket. “Better than a yellow target on your back.”');
+        }]);
+      }
       if (state.bag.connarLedger && !s.pellLedgerShown) {
         choices.push(['“Connar’s Ledger shows a tunnel under the Annex grate.”', () => {
           s.pellLedgerShown = true; addSolidarity('gate', 1);
           audio.play('skillOk');
           speakAs('The Gate   /   Old Pell', 'Old Pell', 'Vest',
-            'You found Connar’s map. That street grate outside is welded shut, but inside the Processing Annex sits an unguarded maintenance floor hatch tied to the Gecko pipe — and there’s an older cellar drop inside The Stacks. Careful down below; a tunnel rat named Griggs has been robbing runners near Connar’s crates.',
+            'Check the needle under the two chalk ticks on the yard grate. There’s a wrench tethered under its lip. The grate itself is welded shut, but inside the Processing Annex sits an unguarded maintenance floor hatch tied to the Gecko pipe — and there’s an older cellar drop inside The Stacks. Careful down below; a tunnel rat named Griggs has been robbing runners near Connar’s crates.',
             [['“I’ll look into it.”', () => { hide(); update('Old Pell confirmed the Gecko conduit runs beneath the Processing Annex and The Stacks.'); }]]);
         }]);
       }
@@ -1163,7 +1200,7 @@ window.initServantsModule = function initServantsModule() {
       choices.push(['“You’re Kess — The Bell. What’s your play?”', () => {
         s.kessIntroDone = true; addSolidarity('bell', 1);
         speakAs('The Bell   /   Kess', 'Kess', 'Skirt',
-          'Crack Connar’s locker for the 10mm pistol, then get down into the Vault 8 Maintenance Tunnels beneath The Stacks or the Annex. Rig the Gecko power relay so we can kill Vault City’s floodlights on cue. Fair warning: once you wire that relay for us, Pell’s tunnel route is toast.',
+          'Security took our courier’s pistol. Check the evidence locker in the Annex. If you want to help us, get down into the Vault 8 Maintenance Tunnels beneath The Stacks or the Annex. Rig the Gecko power relay so we can kill Vault City’s floodlights on cue. Fair warning: once you wire that relay for us, Pell’s tunnel route is toast.',
           [['“I’ll keep that in mind.”', hide]]);
       }]);
     } else {
@@ -1239,11 +1276,29 @@ window.initServantsModule = function initServantsModule() {
   inspectPump = function () {
     const s = st();
     s.conduitChecked = true;
+    const opts = [];
+    if (!s.returnGauge && (state.bag.connarLedger || s.pellLedgerShown || s.docketRead || s.lockerUnlocked)) {
+      opts.push(['Lift the cover under the two chalk ticks.', () => {
+        if (s.returnGauge) return hide();
+        s.returnGauge = true;
+        awardXP21(20, 'tracing the dry return line');
+        const take = !state.bag.wrench && !s.toolIssued;
+        if (take) state.bag.wrench = 1;
+        s.toolIssued = true;
+        audio.play('pickup');
+        show('Water detail', 'Red work tag',
+          'The supply needle is steady. The return sits on zero. A red maintenance tag is caught in the hinge.' +
+          (take ? ' You unhook the heavy wrench from its chain.' : '') +
+          ' Someone wrote on the back, “Show the booth a dead return and they’ll let you clear the Annex grate.”',
+          [['Keep the tag.', () => { hide(); update('Dead return line. Vance holds the door. Pell outfits the water detail.'); }]]);
+      }]);
+    }
+    opts.push(['Step away.', hide]);
     show('Stacks Courtyard', 'Stacks Storm Grate',
-      s.conduitOpened
-        ? 'Heavy iron bars are spot-welded to the curb, but cool air flows strongly up from the unsealed Gecko conduit shaft you opened inside the Processing Annex.'
-        : 'Heavy iron bars are spot-welded to the concrete curb. Cold air rises from the Vault 8 / Gecko maintenance pipes below — impassable from outside, but connected directly to the indoor Annex floor grate and The Stacks cellar.',
-      [['Step away.', hide]]);
+      s.conduitOpened ? 'Cool air flows through the bars from the open shaft in the Annex.'
+        : s.returnGauge ? 'Zero return pressure. The red tag names the Annex grate.'
+        : 'A gauge cover rattles against the welded bars. Two white strokes, just like the mark on the locker. The public docket lists the shift.',
+      opts);
   };
 
   terminal = function () {
@@ -1259,7 +1314,8 @@ window.initServantsModule = function initServantsModule() {
           'FORMER PATRON: CITIZEN ARDEN (DECEASED)<br>' +
           'PRE-REGISTERED BIDDERS: COUNCILOR ADELINE MARSH (REFORMIST)<br>' +
           'OBSERVING COMMISSION: DEPUTY COMMISSIONER E. ROOK (NCR)<br>' +
-          'VENUE: CENTRAL COUNCIL HALL — INNER CITY</div>');
+          'VENUE: CENTRAL COUNCIL HALL — INNER CITY<br>' +
+          'WORK DETAIL: CHECK RETURN GAUGE / YARD GRATE / TWO CHALK TICKS</div>');
       }]);
     }
     opts.push(['Disconnect.', hide]);
@@ -1280,12 +1336,37 @@ window.initServantsModule = function initServantsModule() {
     if (id === 'hatch') return crossDoor(false);
 
     if (id === 'console') {
+      const recordLedger = (xp, reason) => {
+        if (!s.raidLedgerRewarded) awardXP21(xp, reason);
+        s.raidLedgerRewarded = s.raidLedgerCopied = true;
+        state.bag.raidLedger = 1;
+      };
       const openArmory = () => {
         hide();
         state.annexStock ??= {...window.SERVANTS_STORES.annex};
         loot22('armory', 'Confiscated Security Locker', state.annexStock);
       };
-      const arms = s.annexArmoryOpen
+      // One physical stock, including any player deposits. Picking or
+      // forcing the lock spends the same opportunity as a signed release.
+      const settlement = s.conduitOpened && !s.annexArmoryOpen && !s.returnPaid && !state.annexStock;
+      const arms = settlement
+        ? ['File the completed water detail at the intake console.', () => {
+            const file = giveBack => {
+              if (s.returnPaid || s.annexArmoryOpen || state.annexStock) return hide();
+              s.returnPaid = giveBack ? 'clinic' : 'claim';
+              s.annexArmoryOpen = true;
+              state.annexStock = giveBack ? {} : {...window.SERVANTS_STORES.annex};
+              if (!giveBack) return openArmory();
+              state.caps += 25;
+              addRep2274('followers', 2); addRep2274('stacks', 1); addKarma2274(5);
+              hide(); update('The courier gets her pistol back. The clinic pays $25. She adds your number to the Inner Gate delivery book.');
+            };
+            show('Intake console', 'Unclaimed property',
+              'The drain runs clear. Your work tag releases one impounded parcel. It’s a clinic courier’s unloaded 10mm and four loose rounds. A handwritten note promises a finder’s fee and a place on the next clinic delivery.',
+              [['Sign for the parcel yourself.', () => file(false)],
+               ['Return it to the clinic courier for $25.', () => file(true)], ['Decide later.', hide]]);
+          }]
+        : s.annexArmoryOpen
         ? ['Search the confiscated weapons locker.', openArmory]
         : ['Inspect the locked Security evidence locker.', () => {
             const lopts = [];
@@ -1318,7 +1399,7 @@ window.initServantsModule = function initServantsModule() {
             show('Processing Annex', 'Locked Security Evidence Locker',
               isJammed('annexLocker')
                 ? 'A heavy Vault City Security locker bolted beside the terminal. The electronic tumbler blinks red in lockout — only a heavy wrench will pry it open now.'
-                : 'A heavy Vault City Security locker bolted beside the terminal holds confiscated firearms. A digital tumbler seals the door.', lopts);
+                : 'A heavy Vault City Security locker bolted beside the terminal holds a courier’s sidearm. A work release bypasses the lock once the conduit is clear.', lopts);
           }];
       if (s.raidLedgerCopied) {
         return show('Acquisition Intake Terminal', 'Raid Ledger Copied',
@@ -1330,10 +1411,8 @@ window.initServantsModule = function initServantsModule() {
         opts.push(['Bypass the prompt and print a copy of the Acquisition Raid Ledger.', () => {
           const r = skillRoll16('science', 0);
           if (r.ok) {
-            s.raidLedgerCopied = true;
-            state.bag.raidLedger = 1;
             audio.play('skillOk');
-            awardXP21(65, 'copying the Acquisition Raid Ledger');
+            recordLedger(65, 'copying the Acquisition Raid Ledger');
             hide();
             update('You extract and print the Acquisition Raid Ledger.');
           } else {
@@ -1350,10 +1429,8 @@ window.initServantsModule = function initServantsModule() {
         opts.push(['Pick the lock on the olive bond filing cabinet beside the terminal.', () => {
           const r = skillRoll16('lockpick', 0);
           if (r.ok) {
-            s.raidLedgerCopied = true;
-            state.bag.raidLedger = 1;
             audio.play('pickup');
-            awardXP21(65, 'lifting the Acquisition Raid Ledger from the cabinet');
+            recordLedger(65, 'lifting the Acquisition Raid Ledger from the cabinet');
             hide();
             update('You pick open the filing cabinet and lift the Acquisition Raid Ledger.');
           } else {
@@ -1368,12 +1445,10 @@ window.initServantsModule = function initServantsModule() {
       }
       if (state.bag.wrench) {
         opts.push(['Force the olive filing cabinet latch open with your Wrench.', () => {
-          s.raidLedgerCopied = true;
           s.annexLoudBreak = true;
-          state.bag.raidLedger = 1;
           addHeat(2, 'The cabinet latch pops with a sharp metallic crack — Vance will hear that outside!');
           audio.play('pickup');
-          awardXP21(50, 'forcing the filing cabinet for the Acquisition Raid Ledger');
+          recordLedger(50, 'forcing the filing cabinet for the Acquisition Raid Ledger');
           hide();
           update('You force open the filing cabinet and grab the Acquisition Raid Ledger.');
         }]);
@@ -1405,7 +1480,7 @@ window.initServantsModule = function initServantsModule() {
           s.conduitOpened = true;
           audio.play('skillOk');
           awardXP21(60, 'unsealing the Gecko maintenance conduit');
-          update('The wrench breaks the four bolts quietly! The shaft into the Maintenance Tunnels is open.');
+          update('The wrench breaks the four bolts quietly! The shaft is open. Check the intake console for a work release.');
           show('Maintenance Corridor', 'Gecko Conduit Hatch (Unsealed)',
             'The heavy wrench breaks all four bolts without a sound. The grate swings open onto an iron maintenance ladder descending into the Vault 8 service tunnels.',
             [
@@ -1432,7 +1507,7 @@ window.initServantsModule = function initServantsModule() {
             jam('conduitHand');
             harmPlayer(4, 'The rusted hex bolt slips and tears your knuckles (-4 HP). You need a real wrench.');
             show('Maintenance Corridor', 'Seized Conduit Bolts',
-              'The corroded hex bolt bites back and rips your knuckles raw (-4 HP). You won’t budge it bare-handed — bring the heavy wrench from Connar’s Locker.',
+              'The corroded hex bolt bites back and rips your knuckles raw (-4 HP). You won’t budge it bare-handed — check the tool chain at the yard grate.',
               [['Step back.', hide]]);
           }
         }]);
@@ -1465,7 +1540,16 @@ window.initServantsModule = function initServantsModule() {
         const bramChoices = [
           ['“Let’s see what supplies you’re trading.”', () => {
             state.merchants ??= defaultMerchants21();
-            state.merchants.bram ??= { name: 'Bram — Courtyard Trader', barter: 40, caps: 550, bag: { ammo: 20, ammoAP: 12, fmj223: 15, shells12: 12, molotov: 2, fragGrenade: 1, shot: 3, soda: 2, whiskey: 2, opticKit: 1, jacket: 1, leather: 1, huntingRifle: 1, combatShotgun: 1, pistol223: 1 } };
+            state.merchants.bram ??= { name: 'Bram — Courtyard Trader', barter: 40, caps: 550, bag: { ammo: s.bramRestockedDay2 ? 6 : 5, pistol: 1, wrench: 1, shot: s.bramRestockedDay2 ? 3 : 2, soda: 2, whiskey: 2, jacket: 1, spear: 1, opticKit: 1, huntingRifle: 1, fmj223: 3 } };
+            // Finite consignments behind real clearances. Never refill on reopening trade.
+            const stall = state.merchants.bram;
+            const consign = (flag, stock) => {
+              if (stall[flag]) return;
+              stall[flag] = true;
+              for (const [id,n] of Object.entries(stock)) stall.bag[id] = (stall.bag[id] || 0) + n;
+            };
+            if (s.downtownCleared) consign('cityLot', {leather:1,smg10:1,ammoAP:6});
+            if (s.vault8Access) consign('vaultLot', {combat:1,plasmaPistol:1,smallCell:6,laserRifle:1,fusionCell:5});
             openBarter21('bram', () => runZoneAction('outerCourtyard', 'courtyardTrader'));
           }]
         ];
@@ -1511,12 +1595,12 @@ window.initServantsModule = function initServantsModule() {
             delete state.bag.tail;
             s.tailOutcome = 'bram';
             state.caps += 85;
-            state.bag.ammo = (state.bag.ammo || 0) + 12;
+            state.bag.ammo = (state.bag.ammo || 0) + 4;
             audio.play('capClink');
             awardXP21(50, 'selling the Radscorpion venom tail to Bram');
             speakAs('Outer Courtyard   /   Trade Stall', 'Bram', 'Vest',
-              'Intact venom gland?! Caravans heading to New Reno pay double for this. Eighty-five caps and a dozen 10mm JHP rounds — deal of the day. (Dr. Lin over by the Followers tent will be sore she missed it, though.)',
-              [['Pocket 85 caps and 12× 10mm JHP.', () => { hide(); update('Sold the Radscorpion Tail to Bram for 85 caps and 12× 10mm JHP.'); }]]);
+              'Intact venom gland?! Caravans heading to New Reno pay double for this. Eighty-five caps and four 10mm JHP rounds — deal of the day. (Dr. Lin over by the Followers tent will be sore she missed it, though.)',
+              [['Pocket 85 caps and 4× 10mm JHP.', () => { hide(); update('Sold the Radscorpion Tail to Bram for 85 caps and 4× 10mm JHP.'); }]]);
           }]);
         }
         if (state.bag.enclaveFragment) {
@@ -1764,7 +1848,17 @@ window.initServantsModule = function initServantsModule() {
             update('Sergeant Stark inspects the fresh embossment and issues your Inner Day Pass.');
           }]);
         }
-        if (!cleared && !s.passRevoked && (state.bag.annexCard || s.annexAccess)) {
+        if (!cleared && !s.passRevoked && s.returnPaid === 'clinic') {
+          opts.push(['“Check the clinic courier’s delivery book. I’m on the return run.”', () => {
+            s.downtownCleared = true;
+            state.bag.downtownPass = 1;
+            audio.play('skillOk');
+            awardXP21(55, 'clearing the Inner Gate on the clinic delivery list');
+            hide();
+            update('Stark checks the courier’s signature and stamps your Inner Day Pass.');
+          }]);
+        }
+        if (!cleared && !s.passRevoked && state.bag.annexCard) {
           opts.push(['Show your Servant Processing Annex Clearance Card.', () => {
             s.downtownCleared = true;
             state.bag.downtownPass = 1;
@@ -2059,7 +2153,7 @@ window.initServantsModule = function initServantsModule() {
             audio.play('skillOk');
             awardXP21(50, 'backing down Griggs with Connar’s tunnel chalk code');
             speakAs('Maintenance Tunnels   /   Griggs', 'Griggs', 'Vest',
-              'Tch… you’re with Old Pell? Fine — keep your damn rifle crates. Watch the copper tripwire I clipped to the lid before you snatch ’em.',
+              'Tch… you’re with Old Pell? Fine — keep your damn supply crates. Watch the copper tripwire I clipped to the lid before you snatch ’em.',
               [['“Smart move.”', () => { hide(); update('Griggs backs off and warns you about his shotgun-shell tripwire on Connar’s crates!'); }]]);
           }]);
         }
@@ -2104,11 +2198,10 @@ window.initServantsModule = function initServantsModule() {
         }
         const armed = !s.tunnelTrapDisarmed;
         const cOpts = [
-          ['Take Tunnel Chalk Map, Hunting Rifle, and .223 ammo.', () => {
+          ['Take the Tunnel Chalk Map and the runner’s spear.', () => {
             s.tunnelCacheLooted = true;
             state.bag.tunnelMap = 1;
-            state.bag.huntingRifle = (state.bag.huntingRifle || 0) + 1;
-            state.bag.fmj223 = (state.bag.fmj223 || 0) + 8;
+            state.bag.spear = (state.bag.spear || 0) + 1;
             if (armed) {
               s.tunnelTrapDisarmed = true;
               harmPlayer(14, 'BOOM! A rigged shotgun-shell tripwire snaps off the crate lid (-14 HP)! You grab the cache anyway.');
@@ -2116,7 +2209,7 @@ window.initServantsModule = function initServantsModule() {
             } else {
               audio.play('pickup');
               awardXP21(65, "recovering Connar's Tunnel Supply Cache");
-              update("Recovered Connar's Tunnel Chalk Map, Hunting Rifle, and 8× .223 FMJ cleanly.");
+              update("Recovered Connar's Tunnel Chalk Map and a runner’s spear.");
             }
             hide();
           }]
@@ -2140,8 +2233,8 @@ window.initServantsModule = function initServantsModule() {
         cOpts.push(['Leave it.', hide]);
         return show('Vault 8 Maintenance Tunnels', "Connar's Tunnel Supply Cache",
           (armed
-            ? 'Wrapped in oilcloth inside the olive-drab crates: Connar’s Chalk Tunnel Map, a worn Colt Hunting Rifle, and 8 rounds of .223 FMJ. A taut copper tripwire runs from the latch straight to a rigged 12-gauge shotgun shell!'
-            : 'The shotgun-shell tripwire hangs harmlessly cut. Inside the oilcloth-wrapped crates sit Connar’s Chalk Tunnel Map, a worn Colt Hunting Rifle, and 8 rounds of .223 FMJ.'),
+            ? 'Wrapped in oilcloth inside the olive-drab crates: Connar’s Chalk Tunnel Map, a runner’s spear and an empty cartridge box. A taut copper tripwire runs from the latch straight to a rigged 12-gauge shotgun shell!'
+            : 'The shotgun-shell tripwire hangs harmlessly cut. Inside the oilcloth-wrapped crates sit Connar’s Chalk Tunnel Map, a runner’s spear and an empty cartridge box.'),
           cOpts);
       }
       if (id === 'geckoManifold') {
@@ -4196,15 +4289,6 @@ window.initServantsModule = function initServantsModule() {
   name22 = function (id) {
     return id === 'walker21' ? 'Kess' : id === 'keeper' ? N.keeper.name : (targets[id]?.name || id);
   };
-  const origPockets22 = pockets22;
-  pockets22 = function (id) {
-    if (id === 'keeper' && !state.bag.annexCard) {
-      state.merchants ??= {};
-      state.merchants.keeper ??= { annexCard: 1, caps: 30 };
-    }
-    return origPockets22(id);
-  };
-
   // 15. Objective & Real Pip-Boy 2000 Green-CRT Modal (ZERO transparent buttons, ZERO HUD additions!)
   objective = function () {
     const s = st();
@@ -4214,7 +4298,10 @@ window.initServantsModule = function initServantsModule() {
     if (!s.metToma) return ['Yard detail — check on Toma under the awning', 'dose'];
     if (s.chiefServant) return ['Take your pass to the Second Auction at Central Council', ''];
     if (!state.bag.connarLedger) return ["Unlock Connar's Locker beside the fence", 'cache'];
+    if (!s.returnGauge && !s.conduitOpened && !state.bag.wrench) return ['Trace the two chalk marks at the storm grate', 'pump'];
     if (!s.annexAccess && !state.bag.annexCard && !isNpcDead('keeper','processingGate')) return ['Gain access to Servant Processing Annex', 'keeper'];
+    if (s.conduitOpened && !s.annexArmoryOpen && !s.returnPaid && !state.annexStock && state.room)
+      return ['Check the intake console for a work release', 'console'];
     if (!s.raidLedgerCopied && !s.conduitOpened) return ['Copy Raid Ledger or unseal Conduit in Annex', 'hatch'];
     return ['Clear the Inner City Gate & face the Second Auction at Central Council', 'cook'];
   };
@@ -4232,6 +4319,11 @@ window.initServantsModule = function initServantsModule() {
     const kessDead = isNpcDead('walker21', 'processingGate');
     const quests = [
       { title: 'Three Days — Intake Roll Call', done: s.audited, note: 'Report to Clerk Halvorsen at Servant Processing.' },
+      ...(state.bag.connarLedger || s.returnGauge ? [{ title: 'The dry return', done: !!(s.returnPaid || s.annexArmoryOpen),
+        note: s.returnPaid === 'clinic' ? 'The clinic courier listed you for a delivery at the Inner Gate.' : s.annexArmoryOpen ? 'The evidence locker is open.'
+          : s.conduitOpened ? 'File the water detail at the Annex console.'
+          : s.returnGauge ? 'The work tag names the Annex grate. Pell outfits the shift.'
+          : 'A fresh slip in the ledger mentions chalk marks at the yard grate.' }] : []),
       { title: "Connar's Ledger", done: !!state.bag.connarLedger || !!s.chiefServant, failed: !!s.chiefServant, note: s.chiefServant ? 'Sold Connar’s Ledger to Clerk Halvorsen.' : 'Toma spoke of a locker near the fence.' },
       { title: 'The Ledger — Raid Schedules & Notary Seal', done: !!(s.raidLedgerCopied && s.stampLifted), failed: !!(martaDead || s.chiefServant), note: martaDead ? 'Marta Voss is dead.' : s.chiefServant ? 'Burned after informing on the Stacks.' : 'Marta Voss wants proof of Acquisition raids and a Vault City Notary Seal.' },
       { title: 'The Gate — Gecko Conduit', done: !!(s.conduitOpened && s.manifoldStatus === 'mapped'), failed: !!(pellDead || s.chiefServant || s.manifoldStatus === 'sabotaged'), note: s.manifoldStatus === 'sabotaged' ? 'Blown after rigging the Gecko manifold for Kess.' : pellDead ? 'Old Pell is dead.' : 'Old Pell mentioned a service conduit running toward Gecko.' },
@@ -4378,7 +4470,8 @@ window.initServantsModule = function initServantsModule() {
   // 15b. Zone-aware Servants of the Gate ambient barks (zero leftover Pump Station lines!)
   tickFloats16 = function (dt) {
     if (!dt) return;
-    floats16 = floats16.filter(fl => (fl.age += dt) < fl.span);
+    floats16 = floats16.filter(fl => (fl.age += dt) < fl.span &&
+      (fl.kind !== 'bark' || (!fl.who.dead && (!fl.who.zoneId || fl.who.zoneId === window.ACTIVE_ZONE_ID))));
     if (!ready || state.room || inBattle() || modal.open || state.ending || reduced || gate18) return;
     nextBark16 -= dt;
     if (nextBark16 > 0) return;
@@ -4392,7 +4485,7 @@ window.initServantsModule = function initServantsModule() {
         ...(aliveGate('fitter') ? [[crew[1], 'Watch the grate at nightfall.']] : []),
         ...(aliveGate('clerk') ? [[crew[2], 'Lot #09: UNVERIFIED…']] : []),
         ...(aliveGate('keeper') ? [[npc, 'Keep your collar plate visible.']] : []),
-        ...(typeof walker19 === 'object' && aliveGate('walker21') ? [[walker19, 'Guards double-shifted the gate.']] : []),
+        ...(typeof walker19 === 'object' && state.companion?.id !== 'kess' && aliveGate('walker21') ? [[walker19, 'Guards double-shifted the gate.']] : []),
         ...(foeAlive() ? [[state.combat.foe, '*Hiss*']] : [])
       ];
     } else {

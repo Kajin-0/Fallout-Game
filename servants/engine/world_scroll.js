@@ -182,7 +182,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     } else if (inBattle()) {
       return warn('Finish combat first.');
     }
-    const dest = nearest(...(item.anchor || [item.x, item.y + 36]));
+    const moved = item.kind === 'actor' && state.npcCombat?.[npcKey(item.zoneId, item.id)];
+    const dest = moved?.moved ? nearest(moved.x, moved.y + 36) : nearest(...(item.anchor || [item.x, item.y + 36]));
     const origin = route[0] || player.cell;
     if (dest === player.cell) {
       route = []; player.moving = false; player.running = false; pendingZoneAction = null;

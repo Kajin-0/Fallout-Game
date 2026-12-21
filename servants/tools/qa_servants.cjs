@@ -142,10 +142,18 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     hasJacket: !!state.bag.jacket,
     hasPistol: !!state.bag.pistol,
     hasSpear: !!state.bag.spear,
+    noStock: !state.rounds&&!state.bag.ammo&&!state.bag.ammoAP&&!state.bag.wrench&&state.caps===15,
     noEarlyEndgame: !state.bag.smg10 && !state.bag.huntingRifle && !state.bag.plasmaPistol && !state.bag.laserRifle
   }));
-  ok(afterLocker.hasLedger && afterLocker.hasJacket && afterLocker.hasPistol && afterLocker.hasSpear && afterLocker.noEarlyEndgame,
-    'Connar Locker grants balanced early gear only (Ledger, Jacket, 10mm Pistol, Spear — zero premature endgame guns): ' + JSON.stringify(afterLocker));
+  ok(afterLocker.hasLedger && !afterLocker.hasJacket && !afterLocker.hasPistol && !afterLocker.hasSpear &&
+     afterLocker.noStock && afterLocker.noEarlyEndgame, 'Ledger clue without an opening arsenal');
+  await ev(()=>inspectPump());
+  await p.getByRole('button',{name:/two chalk ticks/i}).click();
+  await p.getByRole('button',{name:/Keep the tag/i}).click();
+  await ev(()=>shiftTalk('fitter'));
+  await p.getByRole('button',{name:/patched shift coat/i}).click();
+  ok(await ev(()=>state.story.returnGauge && state.bag.wrench===1 && state.bag.jacket===1 && state.caps===3),
+    'Inspect the dead return line and pay Pell for a coat');
 
   // Verify unified pistol 3D sprite model (plasmaPistol & pistol223 share standard 'pistol' model) & authentic Fallout 2 weapon sounds!
   const modelAndAudio = await ev(() => {
@@ -268,6 +276,12 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.waitForFunction(() => !modal.open);
   const conduitOk = await ev(() => state.story.conduitOpened === true);
   ok(conduitOk, 'Unsealed Gecko Conduit Hatch inside Processing Annex & immediately offers climb-down');
+  await ev(()=>houseAction('console'));
+  await p.getByRole('button',{name:/File the completed/i}).click();
+  await p.getByRole('button',{name:/Sign for the parcel/i}).click();
+  await p.locator('.loot22 .take').click();
+  await p.waitForFunction(()=>!modal.open);
+  ok(await ev(()=>state.bag.pistol===1&&!state.rounds&&state.bag.ammo===4),'Claim empty pistol and four rounds after work');
 
   // Verify Fallout 2 dialogue rules: opaque uniform CRT choices (zero transparent / gold spoiler buttons), zero [Skill %] brackets, and hidden skill gating!
   const f2Dlg = await ev(() => {
@@ -801,8 +815,8 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.waitForFunction(() => modal.open && modal.classList.contains('loot22'), null, { timeout: 5000 });
   await p.locator('.loot22 .take').click();
   await p.waitForFunction(() => !modal.open, null, { timeout: 4000 });
-  ok(await ev(() => !!state.bag.annexCard && !!state.bag.combat),
-    'Looting defeated Gate Guard Vance grants his Annex Clearance Card and Combat Armor');
+  ok(await ev(() => !!state.bag.annexCard && !state.bag.combat && !getNpcCombatant('keeper').loot.combat),
+    'Looting defeated Gate Guard Vance grants his Annex Clearance Card without pristine armor');
 
   // 11c. Real-click Attacking a Custom-Zone NPC (Bram in Outer Courtyard) + Save/Load Dead Persistence!
   await ev(() => {
@@ -826,19 +840,23 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   ok(afterHitBram.targetId === 'courtyardTrader' && afterHitBram.hp < afterHitBram.maxHP && afterHitBram.hostile && afterHitBram.peaceDisabled,
     'Clicking custom-zone NPC Bram with Attack crosshair targets & damages Bram specifically and engages combat: ' + JSON.stringify(afterHitBram));
 
-  // Defeat Bram, verify combat ends & dead state survives Save/Load across zones!
+  // Defeat Bram. Vance’s murder brought Krell to the courtyard. Keep the surviving guard active.
   await ev(() => {
     const bt = getNpcCombatant('courtyardTrader', 'outerCourtyard');
     bt.hp = 1; state.combat.ap = 10;
   });
   await p.locator('[data-zone-prop="courtyardTrader"]').click();
-  await p.waitForFunction(() => !inBattle() && isNpcDead('courtyardTrader', 'outerCourtyard'), null, { timeout: 6000 });
+  await p.waitForFunction(() => !state.combat.action && isNpcDead('courtyardTrader', 'outerCourtyard'), null, { timeout: 6000 });
   const persistDead = await ev(() => {
     if (window._origRand2) { Math.random = window._origRand2; delete window._origRand2; }
+    const response = getLivingHostiles().map(t=>t.id);
+    if(!inBattle()||!response.includes('inspectorKrell')||!$('#peace').disabled||endCombat())
+      throw Error('Expected local security after murder '+JSON.stringify(response));
     if (!saveSlot21(4)) return false;
-    travelToZone('stacksTenements');
+    // Change scenes solely to verify the save restores ongoing combat.
+    restart();travelToZone('stacksTenements');
     if (!loadSlot21(4)) return false;
-    return window.ACTIVE_ZONE_ID === 'outerCourtyard' && isNpcDead('courtyardTrader', 'outerCourtyard');
+    return window.ACTIVE_ZONE_ID === 'outerCourtyard' && isNpcDead('courtyardTrader', 'outerCourtyard') && inBattle() && getLivingHostiles().some(t=>t.id==='inspectorKrell');
   });
   ok(persistDead, 'Defeated custom-zone NPC Bram stays dead across Save/Load and zone transitions');
 
@@ -892,7 +910,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await ev(() => { runZoneAction('maintenanceTunnels', 'tunnelCache'); });
   await p.locator('.choices button').first().click(); // Blindly grab without disarming -> -14 HP!
   await p.waitForFunction(() => !modal.open);
-  ok(await ev(b => state.hp === b - 14 && state.story.tunnelTrapDisarmed && !!state.bag.huntingRifle, hpBeforeTrap),
+  ok(await ev(b => state.hp === b - 14 && state.story.tunnelTrapDisarmed && !!state.bag.spear && !state.bag.huntingRifle, hpBeforeTrap),
     'Blindly snatching Connar Tunnel Cache springs Griggs’s shotgun-shell tripwire for -14 HP');
 
   await ev(() => { runZoneAction('maintenanceTunnels', 'geckoManifold'); });
