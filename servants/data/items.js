@@ -109,10 +109,10 @@ window.SERVANTS_START_LOADOUT = {
   picked: false,
   persuaded: false,
   active: 0,
-  rounds: 8,
+  rounds: 6,
   ammoType: 'ammo',
   gunMode: 0,
-  caps: 35,
+  caps: 15,
   crippled: null,
   clockMin: 510, // 08:30 — Morning Processing Roll Call
   xpEarned: 0,
@@ -120,9 +120,9 @@ window.SERVANTS_START_LOADOUT = {
   foeXP: false,
   traits: [],
   drops: [],
-  cacheBag: { connarLedger: 1, jacket: 1, pistol: 1, ammo: 12, wrench: 1, caps: 40 },
+  cacheBag: { connarLedger: 1, jacket: 1, pistol: 1, ammo: 8, wrench: 1, caps: 15 },
   merchants: null,
-  bag: { bondReceipt: 1, workPass: 1, shot: 1 },
+  bag: { bondReceipt: 1, workPass: 1 },
   searched: false,
   key: false,
   primed: false,
@@ -157,6 +157,8 @@ window.SERVANTS_START_LOADOUT = {
     loyaltyTestDone: false,
     enclaveFragmentFound: false,
     docketRead: false,
+    annexArmoryOpen: false,
+    correctionsArmoryOpen: false,
     act1Outcome: null,
     heat: 1, // Starts at 1 because exposed Vault 13 blue draws attention in Vault City
     solidarity: { stacks: 0, ledger: 0, gate: 0, bell: 0 },
@@ -165,11 +167,11 @@ window.SERVANTS_START_LOADOUT = {
   }
 };
 
-// Act I caches are granted once, including in saves made before the armory update.
+// Balanced Act I Fallout 2 gear progression (scrappy early survival -> earned mid-tier -> high-security Inner City armory).
 window.SERVANTS_STORES = {
-  stacks: { spear:1, smg10:1, huntingRifle:1, fmj223:50, ammoAP:24 },
-  annex: { pistol223:1, combatShotgun:1, plasmaPistol:1, laserRifle:1,
-           shells12:20, smallCell:40, fusionCell:50 }
+  stacks: { spear:1, ammoAP:8 },
+  annex: { smg10:1, ammo:15, combatShotgun:1, shells12:8 },
+  corrections: { pistol223:1, fmj223:10, plasmaPistol:1, smallCell:16, laserRifle:1, fusionCell:12 }
 };
 
 // Fallout 2 item prototypes, cross-checked against the Fallout 2 Guide object database.

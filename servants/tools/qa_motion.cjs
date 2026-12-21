@@ -270,7 +270,8 @@ fs.mkdirSync(out,{recursive:true});
     ]){
      prepare(id,selector,n,rounds);
      let calls=0,sound=0;
-     audio.play=(cue,...args)=>{if(cue==='pistol18')sound++};
+     const wantSfx=weaponSfx2274(id);
+     audio.play=(cue,...args)=>{if(cue===wantSfx.fire||(wantSfx.burst&&cue===wantSfx.burst))sound++};
      makeImpact=a=>{calls++;return impact(a)};
      const mag=weaponState(),before=mag.rounds,c=state.combat;
      attackTarget();
@@ -287,7 +288,7 @@ fs.mkdirSync(out,{recursive:true});
       if(maleMotion.pistol(id)&&c.action===a){
        const target=a.high?shot26.high:shot26.low;
        const key=target.ms.filter(ms=>ms<=a.t*1000+1e-6).length-1;
-       check(pose===id+'/'+(a.high?'High':'Low')+':'+key,'key '+id);
+       check(pose===maleMotion.family(id)+'/'+(a.high?'High':'Low')+':'+key,'key '+id);
        check(flashPoint18(a).every(Number.isFinite),'pistol muzzle');
        if(a.contact&&a.t<a.wind+.077)flashes.add(pose);
       }
@@ -303,10 +304,11 @@ fs.mkdirSync(out,{recursive:true});
       check(a.t<3,'stalled action');
      }
      check(calls===1&&a.contact&&c.foe.hp===2000-a.result.damage,'impact '+id);
-     check(mag.rounds===before-a.mode.shots&&sound===a.mode.shots,'sound / ammo '+id+' '+sound);
+     if(id!=='spear')check(mag.rounds===before-a.mode.shots&&sound===a.mode.shots,'sound / ammo '+id+' '+sound);
+     else check(sound===1,'spear swing sound '+sound);
      const expected=Array.from({length:Math.min(3,a.mode.shots)},(_,i)=>(id==='smg10'?1:0)+2*i);
      if(a.motion?.pulses)check(JSON.stringify([...flashes].map(p=>+p.split(':')[1]))===JSON.stringify(expected),'flash '+id+' '+[...flashes]);
-     if(maleMotion.pistol(id))check(flashes.has(id+'/'+(a.high?'High:3':'Low:2')),'shot contact');
+     if(maleMotion.pistol(id))check(flashes.has(maleMotion.family(id)+'/'+(a.high?'High:3':'Low:2')),'shot contact');
      if(a.mode.throwing)check(!maleMotion.held()&&state.drops.length===1&&!state.bag.spear,'release');
      if(a.mode.thrust)check(phases.has('spear/'+a.thrustClip+':3'),'reach');
      attacks.push({dt,id,selector,shots:a.mode.shots,calls,sound,flashes:[...flashes],phases:phases.size,wind:a.wind,elapsed:a.t});

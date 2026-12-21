@@ -706,7 +706,7 @@ class Soundscape {
   play(id, action) {
     if (!this.enabled || !this.ctx || document.hidden) return;
     const now = this.ctx.currentTime;
-    if (now - this.last[id] < (id === 'scuttle' ? .58 : id === 'step' ? .14 : id === 'tick' ? .055 : .075)) return;
+    if (now - this.last[id] < (id === 'scuttle' ? .58 : id === 'step' ? .14 : id === 'tick' ? .055 : id === 'pistol18' || id === 'shotgunFire' ? .042 : .075)) return;
     this.last[id] = now;
     // Apply debounce before alternating sides. A suppressed step never
     // advances the cadence, and every combat result still plays just once.
@@ -1004,6 +1004,20 @@ function load18(prefer,id=handAction(state)){
  mag.ammoType=want;
  mag.rounds+=n;state.bag[want]-=n;return true;
 }
+// Authentic Fallout 2 per-weapon sound profile (matches official Weapons.zip sound IDs + public synth cues).
+function weaponSfx2274(id) {
+  return {
+    pistol:        { fire: 'pistol18',      burst: null,           reload: 'reload18',        dry: 'dryFire',      hit: 'bulletHit' },
+    smg10:         { fire: 'pistol18',      burst: 'smgBurst',     reload: 'reload18',        dry: 'dryFire',      hit: 'bulletHit' },
+    pistol223:     { fire: 'pistol223Fire', burst: null,           reload: 'pistol223Reload', dry: 'pistol223Dry', hit: 'pistol223Hit' },
+    huntingRifle:  { fire: 'rifleFire',     burst: null,           reload: 'rifleReload',     dry: 'rifleDry',     hit: 'rifleHit' },
+    combatShotgun: { fire: 'shotgunFire',   burst: 'shotgunBurst', reload: 'shotgunReload',   dry: 'shotgunDry',   hit: 'shotgunHit' },
+    plasmaPistol:  { fire: 'plasmaFire',    burst: null,           reload: 'plasmaReload',    dry: 'plasmaDry',    hit: 'plasmaHit', energy: true },
+    laserRifle:    { fire: 'laserFire',     burst: null,           reload: 'laserReload',     dry: 'laserDry',     hit: 'laserHit',  energy: true },
+    laserPistol:   { fire: 'laserPistolFire', burst: null,         reload: 'laserPistolReload', dry: 'laserPistolDry', hit: 'laserHit', energy: true },
+    spear:         { fire: 'spearThrust',   burst: 'spearThrow',   reload: 'reload18',        dry: 'dryFire',      hit: 'spearHit' }
+  }[id] || { fire: 'pistol18', burst: null, reload: 'reload18', dry: 'dryFire', hit: 'bulletHit' };
+}
 function reload18(){
  const id=handAction(state),w=goods[id]?.weapon;
  if(!w?.capacity||!canManage()||modal.open)return;
@@ -1011,7 +1025,7 @@ function reload18(){
  if(mag.rounds===w.capacity)return warn('Magazine full.');
  if(!reserve18(id))return warn('No '+w.ammo.map(k=>AMMO21[k].short).join(' or ')+' left.');
  if(!spend(2))return;
- startAudio();load18();audio.play('reload18');mag.gunMode=0;if(inBattle())nextAction('reload',.52);
+ startAudio();load18();audio.play(weaponSfx2274(id).reload);mag.gunMode=0;if(inBattle())nextAction('reload',.52);
  update(AMMO21[mag.ammoType].short+' loaded. '+state.bag[mag.ammoType]+' rounds in reserve.');
 }
 function range18(){
@@ -1042,7 +1056,7 @@ function mode18(id=handAction(state)){
 function fire18(forceAim){
  const id=handAction(state),mag=weaponState(id);
  if(mag.gunMode===2&&!forceAim)return reload18();
- if(goods[id].weapon.capacity&&!mag.rounds){audio.play('dryFire');return warn('Out of ammo.');}
+ if(goods[id].weapon.capacity&&!mag.rounds){audio.play(weaponSfx2274(id).dry);return warn('Out of ammo.');}
  if(!startCombat())return;
  if(forceAim&&!hasTrait21('fastShot')){mag.gunMode=mode18().throwing?4:1;renderSlot()}
  const owner=state,c=state.combat,f=c.foe,mode=mode18();
@@ -1733,17 +1747,21 @@ function makeImpact(a){
   if(effect)f[effect]=true;
   if(a.kind==='pistol'){
     weaponState(a.mode.weapon).rounds-=a.mode.shots;
-    audio.play('pistol18');
+    const sfx=weaponSfx2274(a.mode.weapon);
+    const useBurstWav=!!(a.mode.burst&&sfx.burst&&audio.bank?.clips.has(sfx.burst));
+    audio.play(useBurstWav?sfx.burst:sfx.fire);
+    a.burstClipPlayed=useBurstWav;
     a.fired=1;
     if(hit.hit){
       if(hit.damage===0){
         setTimeout(()=>{if(state===owner&&audio.enabled)audio.play('armorClang')},36);
-      }else if(f.hp>0&&!(audio.bank?.clips.has('pistol18')&&audio.bank?.clips.has('foeHit'))){
-        setTimeout(()=>{if(state===owner&&audio.enabled)audio.play(hit.critical?'critical':'bulletHit','pistol')},42);
+      }else if(f.hp>0&&(sfx.energy||!(audio.bank?.clips.has(sfx.fire)&&audio.bank?.clips.has('foeHit')))){
+        setTimeout(()=>{if(state===owner&&audio.enabled)audio.play(hit.critical&&!sfx.energy?'critical':sfx.hit,'pistol')},42);
       }
     }
   }else{
-    const cue=mine?(!hit.hit?'miss':hit.critical?'critical':'impact'):
+    const isSpear=a.mode?.weapon==='spear';
+    const cue=mine?(!hit.hit?'miss':isSpear?'spearHit':hit.critical?'critical':'impact'):
       !hit.hit?'dodge':a.reaction==='hit1'?'recoil':'brace';
     if((cue!=='dodge'||!a.dodgeSfx)&&(cue!=='miss'||!a.foeDodgeSfx)){const skipSynthMiss=cue==='miss'&&!audio.bank?.clips.has('miss')&&!!audio.bank?.clips.has(a.kind);if(!skipSynthMiss)audio.play(cue,a.kind);}
   }
@@ -1881,6 +1899,9 @@ function battleTick(dt){
     a.pending=Rules.strike(a.mode,a.part,state.profile);
     a.foley=true;audio.play(a.kind);
   }
+  if(a.mode?.weapon==='spear'&&!a.foley&&a.t>=Math.max(0,(a.motion?.release??a.wind)-.14)){
+    a.foley=true;audio.play(a.mode.throwing?'spearThrow':'spearThrust');
+  }
   if(unarmed(a.kind)&&a.pending&&!a.pending.hit&&!a.foeDodgeSfx&&a.t>=a.wind-.145){
     a.foeDodgeSfx=true;
     if(audio.bank?.clips.has('miss'))audio.play('miss',a.kind);
@@ -1890,10 +1911,11 @@ function battleTick(dt){
     if(a.kind==='pistol'||a.kind==='punch')a.t=a.wind;
     makeImpact(a);
   }
-  if(a.mode?.burst&&a.contact&&!a.result.fumble){
+  if(a.mode?.burst&&a.contact&&!a.result.fumble&&!a.burstClipPlayed){
     const gap=a.mode.weapon==='smg10'?.055:.13;
     const count=Math.min(a.mode.shots,1+Math.floor((a.t-a.wind+1e-7)/gap));
-    while(count>a.fired){a.fired++;audio.play('pistol18')}
+    const sfx=weaponSfx2274(a.mode.weapon);
+    while(count>a.fired){a.fired++;audio.play(sfx.fire)}
   }
   if(a.t<a.span)return;
   if(a.kind==='scuttle'){f.cell=a.to;f.phase=((f.phase||0)+4)%8;positionFoe()}

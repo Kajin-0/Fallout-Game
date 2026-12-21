@@ -20,18 +20,32 @@ browser(file, '.', async ({ p, ev, drag, key }) => {
     inspectCache();
     if (Object.values(state.cacheBag).some(Boolean)) throw Error('Restocked Stacks');
     leave();
+    // Balanced Act I progression: Tunnel Cache -> Hunting Rifle, Locked Annex Locker -> SMG + Combat Shotgun, Corrections High-Security Armory -> .223/Plasma/Laser
+    window.travelToZone('maintenanceTunnels');
+    window.runZoneAction('maintenanceTunnels', 'tunnelCache');
+  });
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open);
+  await ev(() => {
     state.story.annexAccess = true;
-    crossDoor(true);
+    window.travelToZone('processingAnnex');
     houseAction('console');
   });
-  const arms = p.getByRole('button', {name:/Search the confiscated/});
-  await arms.click();
+  await p.getByRole('button', { name: /locked Security evidence locker/i }).click();
+  await p.getByRole('button', { name: /Pry the steel evidence locker/i }).click();
   await take();
-  await ev(() => { state.story.raidLedgerCopied=true; houseAction('console'); });
-  await arms.click();
+  await ev(() => { state.story.raidLedgerCopied = true; houseAction('console'); });
+  await p.getByRole('button', { name: /Search the confiscated/i }).click();
   assert.ok(await ev(() => !Object.values(state.annexStock).some(Boolean)));
   await p.locator('.loot22 .done').click();
-  await ev(() => { crossDoor(false); });
+  await ev(() => {
+    state.story.downtownCleared = true;
+    state.story.correctionsArmoryOpen = true;
+    window.travelToZone('vcDowntown');
+    window.runZoneAction('vcDowntown', 'correctionsArmory');
+  });
+  await take();
+  await ev(() => { window.travelToZone('processingGate'); });
   await key('i');
   await p.waitForFunction(() => modal.open && modal.classList.contains('inventory'));
   const art = await ev(async () => {
@@ -45,27 +59,27 @@ browser(file, '.', async ({ p, ev, drag, key }) => {
     }));
   });
   assert.equal(new Set(art).size, 11);
-  console.log('PASS both lockers, Take All, no restock, all 11 inventory images decoded');
+  console.log('PASS all 4 balanced progression caches, Take All, no restock, all 11 inventory images decoded');
   await drag('.inv-pack [data-loot="smg10"]','[data-hand="0"]');
   await drag('.inv-pack [data-loot="ammoAP"]','[data-hand="0"]');
-  assert.deepEqual(await ev(() => [handAction(state),weaponState().rounds,weaponState().ammoType,state.bag.ammo]),['smg10',24,'ammoAP',42]);
+  assert.deepEqual(await ev(() => [handAction(state),weaponState().rounds,weaponState().ammoType,state.bag.ammo]),['smg10',8,'ammoAP',53]);
   await key('i');
   await p.waitForFunction(() => !modal.open && !gate18);
   await key('d'); await key('d');
-  assert.equal(await ev(() => mode18().shots),10);
+  assert.equal(await ev(() => mode18().shots),8);
   console.log('PASS drag equip, switch to AP, return JHP, cycle to Burst');
   const results=await ev(() => {
     const check=(x,m)=>{if(!x)throw Error(m)};
     const report=[];
     equip(state,'pistol223',1);
     check(!load18('shells12','pistol223'),'cross caliber');
-    check(unload18('pistol223') && state.bag.fmj223===55,'unload');
-    check(load18(null,'pistol223') && state.bag.fmj223===50,'reload');
-    check(weaponState('smg10').rounds===24 && state.rounds===8,'shared clips');
+    check(unload18('pistol223') && state.bag.fmj223===23,'unload');
+    check(load18(null,'pistol223') && state.bag.fmj223===18,'reload');
+    check(weaponState('smg10').rounds===8 && state.rounds===6,'shared clips');
     check(saveSlot21(9),'save');
     weaponState('smg10').rounds=1;
-    check(loadSlot21(9)&&weaponState('smg10').rounds===24&&mode18().shots===10,'save/load');
-    check(state.annexStock.laserRifle===0&&state.story.stacksStocked,'store persistence');
+    check(loadSlot21(9)&&weaponState('smg10').rounds===8&&mode18().shots===8,'save/load');
+    check(state.correctionsStock.laserRifle===0&&state.annexStock.smg10===0&&state.story.stacksStocked,'store persistence');
     const foe=state.combat.foe;
     const putAt=n=>{
       const cell=cells.find(t=>findPath(player.cell,t).length===n && !isLosBlocked(player.x,player.y-40,t.x,t.y-30));
@@ -76,7 +90,7 @@ browser(file, '.', async ({ p, ev, drag, key }) => {
     check(startCombat(),'combat');
     const c=state.combat;
     for(const [id,selector,ap,shots,rng] of [
-      ['smg10',3,6,10,20],['combatShotgun',3,6,3,18],['combatShotgun',0,5,1,22],
+      ['smg10',3,6,8,20],['combatShotgun',3,6,3,18],['combatShotgun',0,5,1,22],
       ['huntingRifle',0,5,1,40],['pistol223',0,5,1,30],['plasmaPistol',0,5,1,20],
       ['laserRifle',0,5,1,45],['pistol',0,5,1,25],['spear',0,4,0,2],['spear',3,6,0,8]
     ]){
@@ -112,7 +126,7 @@ browser(file, '.', async ({ p, ev, drag, key }) => {
     check(c.ap===8&&smg.rounds===30&&state.bag.ammo===reserve-30&&state.bag.ammoAP===3,'2 AP reload');
     c.action=null;
     restoreDuel();
-    check(!state.drops.length&&state.bag.spear===1&&weaponState('smg10').rounds===24,'retry');
+    check(!state.drops.length&&state.bag.spear===1&&weaponState('smg10').rounds===8,'retry');
     return report;
   });
   await ev(() => {

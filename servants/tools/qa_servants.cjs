@@ -121,13 +121,48 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   const afterLocker = await ev(() => ({
     hasLedger: !!state.bag.connarLedger,
     hasJacket: !!state.bag.jacket,
-    hasPistol: !!state.bag.pistol
+    hasPistol: !!state.bag.pistol,
+    hasSpear: !!state.bag.spear,
+    noEarlyEndgame: !state.bag.smg10 && !state.bag.huntingRifle && !state.bag.plasmaPistol && !state.bag.laserRifle
   }));
-  ok(afterLocker.hasLedger && afterLocker.hasJacket && afterLocker.hasPistol,
-    'Connar Locker grants Ledger, Leather Jacket cover, and 10mm Pistol: ' + JSON.stringify(afterLocker));
+  ok(afterLocker.hasLedger && afterLocker.hasJacket && afterLocker.hasPistol && afterLocker.hasSpear && afterLocker.noEarlyEndgame,
+    'Connar Locker grants balanced early gear only (Ledger, Jacket, 10mm Pistol, Spear — zero premature endgame guns): ' + JSON.stringify(afterLocker));
+
+  // Verify unified pistol 3D sprite model (plasmaPistol & pistol223 share standard 'pistol' model) & authentic Fallout 2 weapon sounds!
+  const modelAndAudio = await ev(() => {
+    const plasmaFam = maleMotion.family('plasmaPistol');
+    const p223Fam = maleMotion.family('pistol223');
+    const cues = {
+      plasma: weaponSfx2274('plasmaPistol'),
+      laser: weaponSfx2274('laserRifle'),
+      shotgun: weaponSfx2274('combatShotgun'),
+      rifle: weaponSfx2274('huntingRifle'),
+      p223: weaponSfx2274('pistol223'),
+      smg: weaponSfx2274('smg10'),
+      spear: weaponSfx2274('spear')
+    };
+    const allInBank = ['plasmaFire','plasmaReload','plasmaHit','laserFire','laserReload','laserHit','shotgunFire','shotgunBurst','shotgunReload','shotgunHit','rifleFire','rifleReload','pistol223Fire','pistol223Reload','smgBurst','spearThrust','spearThrow','spearHit']
+      .every(k => Object.hasOwn(EffectBank.events, k));
+    const allInSynth = ['plasmaFire','plasmaReload','plasmaHit','laserFire','laserReload','laserHit','shotgunFire','shotgunReload','rifleFire','rifleReload','pistol223Fire','pistol223Reload','spearThrust','spearThrow','spearHit']
+      .every(k => Object.hasOwn(Soundscape.cues, k));
+    return {
+      plasmaFam, p223Fam,
+      plasmaFire: cues.plasma.fire, laserFire: cues.laser.fire,
+      shotgunFire: cues.shotgun.fire, shotgunBurst: cues.shotgun.burst,
+      rifleFire: cues.rifle.fire, p223Fire: cues.p223.fire, smgBurst: cues.smg.burst,
+      spearFire: cues.spear.fire, allInBank, allInSynth
+    };
+  });
+  ok(modelAndAudio.plasmaFam === 'pistol' && modelAndAudio.p223Fam === 'pistol' &&
+     modelAndAudio.plasmaFire === 'plasmaFire' && modelAndAudio.laserFire === 'laserFire' &&
+     modelAndAudio.shotgunFire === 'shotgunFire' && modelAndAudio.shotgunBurst === 'shotgunBurst' &&
+     modelAndAudio.rifleFire === 'rifleFire' && modelAndAudio.p223Fire === 'pistol223Fire' &&
+     modelAndAudio.smgBurst === 'smgBurst' && modelAndAudio.spearFire === 'spearThrust' &&
+     modelAndAudio.allInBank && modelAndAudio.allInSynth,
+    'All pistols share standard 3D pistol model & every weapon has authentic Fallout 2 sound cues + fallbacks: ' + JSON.stringify(modelAndAudio));
 
   // Verify real Speech skill check click on Gate Guard Vance executes skillRoll16 cleanly with ZERO ReferenceError!
-  await ev(() => { talk(); });
+  await ev(() => { state.profile.charisma = 7; talk(); });
   await p.waitForFunction(() => modal.open && pane.textContent.includes('Utility maintenance detail'));
   await p.locator('.choices button', { hasText: 'Utility maintenance detail' }).click();
   await p.waitForFunction(() => modal.open && (pane.textContent.includes('temporary Annex card') || pane.textContent.includes('Back behind the yellow line')));
@@ -368,9 +403,19 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   const morningClerkBack = await ev(() => !!document.querySelector('[data-zone-prop="fieldClerk"]'));
   ok(morningClerkBack, 'Resting until morning (07:00) restores Clerk Taggart on shift');
 
-  // Trigger Heat >= 4 -> Acquisition Inspector Krell appears immediately -> expose unsealed warrant -> Enclave Relay Fragment!
+  // Verify minor Courtyard NPC (barracksServant) uses authentic Fallout 2 overhead floating bark (NO dialogue modal!)
+  const barkTest = await ev(() => {
+    floats16 = [];
+    window.runZoneAction('outerCourtyard', 'barracksServant');
+    return { modalOpen: modal.open, floats: floats16.length, text: floats16[0]?.text || '' };
+  });
+  ok(!barkTest.modalOpen && barkTest.floats > 0 && barkTest.text.length > 5,
+    'Minor NPC (Nadia) uses authentic Fallout 2 floating overhead bark instead of tutorial modal: ' + JSON.stringify(barkTest));
+
+  // Trigger Heat >= 4 -> Acquisition Inspector Krell appears immediately -> resolve Loyalty Test -> Enclave Relay Fragment!
   await ev(() => {
     state.story.heat = 4;
+    state.bag.annexCard = 1;
     window.refreshZoneMarkers?.();
     renderScene16();
   });
@@ -434,13 +479,13 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     'Maintenance Tunnels trimetric zone loads cleanly & grants Connar Tunnel Chalk Map: ' + JSON.stringify(tunnelCheck));
   await snap('09_maintenance_tunnels');
 
-  // 9. Verify new Canonical Vault City Inner Downtown (2600x1480), L-Shaped Corrections Center Cutaway & Vault 8 Entry
+  // 9. Verify Remastered HD Vault City Inner Downtown (2048x1152 at Yard Scale 148), L-Shaped Corrections Cutaway & Vault 8 Entry
   await ev(() => {
     state.story.downtownCleared = true;
     state.bag.downtownPass = 1;
-    window.travelToZone('vcDowntown', [1205, 680]);
-    cameraY22 = 540;
-    pan = (window.WORLD_W / 2 - 1420) * sceneScale;
+    window.travelToZone('vcDowntown', [840, 680]);
+    cameraY22 = 490;
+    pan = (window.WORLD_W / 2 - 960) * sceneScale;
     fit();
   });
   await p.waitForTimeout(180);
@@ -448,18 +493,28 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     zone: window.ACTIVE_ZONE_ID,
     w: window.WORLD_W,
     h: window.WORLD_H,
+    scale: armorSize,
     roofAlpha: window.SERVANTS_ZONES.vcDowntown.buildings[0].roofAlpha,
     lVerts: window.SERVANTS_ZONES.vcDowntown.buildings[0].roofPoly.length
   }));
-  ok(dtOutside.zone === 'vcDowntown' && dtOutside.w === 2600 && dtOutside.h === 1480 && dtOutside.roofAlpha > 0.8 && dtOutside.lVerts === 6,
-    'Vault City Inner Downtown loads with enclosed 6-vertex L-shaped Corrections Center roof: ' + JSON.stringify(dtOutside));
+  ok(dtOutside.zone === 'vcDowntown' && dtOutside.w === 2048 && dtOutside.h === 1152 && dtOutside.scale === 148 && dtOutside.roofAlpha > 0.8 && dtOutside.lVerts === 6,
+    'Remastered HD Vault City Inner Downtown (2048x1152) loads at Yard Scale 148 with solid L-shaped Corrections roof: ' + JSON.stringify(dtOutside));
+  await snap('10_vc_downtown_closed');
   await ev(() => {
-    const insideCorr = nearest(1205, 515);
+    const insideCorr = nearest(880, 520);
     Object.assign(player, { cell: insideCorr, x: insideCorr.x, y: insideCorr.y });
   });
   await p.waitForFunction(() => window.SERVANTS_ZONES.vcDowntown.buildings[0].roofAlpha === 0, null, { timeout: 2000 });
-  ok(await ev(() => window.SERVANTS_ZONES.vcDowntown.buildings[0].isCutaway), 'Stepping inside L-shaped Corrections Center dissolves its roof cleanly');
+  ok(await ev(() => window.SERVANTS_ZONES.vcDowntown.buildings[0].isCutaway), 'Stepping inside HD L-shaped Corrections Center dissolves its roof cleanly');
   await snap('10_vc_downtown_corrections');
+
+  // Verify Vault 8 Gate Guard uses authentic floating bark (no modal)
+  const v8Bark = await ev(() => {
+    floats16 = [];
+    window.runZoneAction('vcDowntown', 'vault8Guard');
+    return { modalOpen: modal.open, floats: floats16.length };
+  });
+  ok(!v8Bark.modalOpen && v8Bark.floats > 0, 'Vault 8 Gate Guard barks overhead cleanly without opening a modal');
 
   // 9b. Verify Two Classic Act I Side Quests in Inner Downtown: Late Patron's Papers (Drawer 09) & The Permit Loop (Form 14-A)!
   await ev(() => { window.runZoneAction('vcDowntown', 'patronRegistry'); });
@@ -480,12 +535,12 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   ok(await ev(() => state.story.permitStage === 3 && !!state.bag.courierPermit),
     'Permit Clerk Phyllis Form 14-B/14-A Permit Loop resolves cleanly and grants Municipal Courier Permit (Form 14-A)');
 
-  // 10. Verify Canonical Central Council Plaza (scale 114) -> Playable Central Council Chamber Interior (plate #8) -> Live Second Auction (6th Charter Path!) & 4-Slide Epilogue!
+  // 10. Verify Remastered HD Central Council Plaza (full Yard Scale 148!) -> Playable Central Council Chamber Interior (plate #8) -> Live Second Auction (6th Charter Path!) & 4-Slide Epilogue!
   await ev(() => {
-    window.travelToZone('vcCouncil', [650, 560]);
+    window.travelToZone('vcCouncil', [790, 740]);
   });
   await p.waitForTimeout(160);
-  ok(await ev(() => armorSize === 114), 'Central Council Plaza scales cleanly to architectural fit (114)');
+  ok(await ev(() => armorSize === 148), 'Remastered HD Central Council Plaza matches full Yard Scale Standard (148)');
   await snap('11_vc_central_council');
 
   // Step through Central Council silver airlock into Playable Central Council Chamber (vcCouncilChamber)

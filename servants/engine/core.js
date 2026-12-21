@@ -3033,20 +3033,141 @@ async function expandAudioInputs22(fileList) {
       [68, 120, 1480, 620, .20, 8, .38],
       [155, 85, 740, 420, .14, 6, .55]
     ];
+    // Distinct authentic Fallout 2 procedural fallback cues for every weapon class (public no-WAV builds)
+    Object.assign(Soundscape.cues, {
+      pistol223Fire: [
+        [0, 95, 4800, 420, .62, .25, .96], [0, 240, 215, 42, .56, .3],
+        [8, 175, 1320, 165, .34, 2, .92], [85, 390, 740, 180, .15, 8, .98]
+      ],
+      pistol223Reload: [
+        [0, 45, 2240, 1180, .20, .6, .72], [65, 55, 1820, 940, .18, .6, .7],
+        [145, 85, 1160, 520, .22, 1, .65], [225, 75, 2780, 1040, .24, .6, .82]
+      ],
+      pistol223Dry: [[0, 32, 3100, 1420, .22, .4, .75], [14, 48, 860, 410, .14, .8]],
+      pistol223Hit: [[0, 65, 2850, 760, .28, .5, .82], [2, 195, 210, 52, .38, 1]],
+      rifleFire: [
+        [0, 90, 5400, 580, .64, .2, .98], [0, 250, 245, 46, .54, .3],
+        [10, 210, 1540, 190, .36, 2, .94], [110, 440, 690, 160, .16, 10, .99]
+      ],
+      rifleReload: [
+        [0, 75, 2480, 980, .22, 1, .75], [95, 90, 1120, 460, .20, 1, .6],
+        [205, 85, 2860, 1180, .24, .8, .85], [295, 75, 720, 340, .22, 1]
+      ],
+      rifleDry: [[0, 34, 2860, 1280, .22, .4, .78], [16, 54, 780, 380, .15, .8]],
+      rifleHit: [[0, 72, 2950, 680, .30, .5, .84], [2, 220, 195, 48, .40, 1]],
+      shotgunFire: [
+        [0, 130, 3100, 195, .68, .3, .99], [0, 320, 172, 36, .66, .4],
+        [12, 260, 920, 125, .42, 3, .96], [130, 420, 540, 140, .18, 12, .98],
+        [285, 65, 2180, 960, .18, 1, .76], [355, 72, 1620, 740, .17, 1, .72]
+      ],
+      shotgunReload: [
+        [0, 62, 1520, 640, .24, 1, .74], [95, 68, 1840, 780, .24, 1, .72],
+        [195, 92, 2380, 860, .28, .8, .84], [275, 82, 1180, 480, .26, 1, .68]
+      ],
+      shotgunDry: [[0, 38, 2240, 920, .24, .5, .74], [18, 58, 620, 290, .18, 1]],
+      shotgunHit: [
+        [0, 95, 2640, 520, .34, .6, .9], [2, 240, 168, 44, .44, 1],
+        [24, 110, 1480, 390, .22, 2, .85]
+      ],
+      plasmaFire: [
+        [0, 260, 780, 118, .44, 4, 'motor'], [0, 210, 1540, 235, .32, 3, 'motor'],
+        [4, 240, 3420, 760, .34, 4, .78], [16, 290, 210, 56, .42, 6],
+        [55, 260, 1120, 290, .22, 12, .62]
+      ],
+      plasmaReload: [
+        [0, 58, 1860, 940, .18, 1, .68], [75, 195, 340, 1640, .22, 24, 'motor'],
+        [110, 160, 680, 2240, .14, 18, 'motor'], [245, 64, 2640, 1520, .18, 1, .7]
+      ],
+      plasmaDry: [[0, 65, 920, 540, .18, 2, 'motor'], [75, 65, 640, 420, .14, 2, 'motor']],
+      plasmaHit: [
+        [0, 290, 4200, 1280, .32, 6, .92], [12, 240, 690, 210, .26, 8, 'motor'],
+        [45, 220, 2480, 920, .22, 14, .88]
+      ],
+      laserFire: [
+        [0, 165, 3980, 540, .42, .5, 'motor'], [0, 145, 1990, 285, .30, .5, 'motor'],
+        [0, 95, 5200, 1840, .26, .4, .68], [32, 155, 2460, 420, .18, 2, 'motor']
+      ],
+      laserReload: [
+        [0, 52, 2280, 1340, .18, .8, .66], [70, 135, 880, 1840, .20, 12, 'motor'],
+        [185, 58, 2820, 1760, .16, .8, .72]
+      ],
+      laserDry: [[0, 52, 1420, 960, .18, 1, 'motor'], [60, 48, 1120, 820, .14, 1, 'motor']],
+      laserHit: [
+        [0, 195, 4850, 1620, .30, 2, .86], [4, 140, 2140, 680, .22, 2, 'motor']
+      ],
+      laserPistolFire: [
+        [0, 125, 4350, 680, .38, .4, 'motor'], [0, 110, 2180, 340, .26, .4, 'motor'],
+        [0, 72, 5400, 2100, .22, .4, .65]
+      ],
+      laserPistolReload: [
+        [0, 46, 2420, 1480, .16, .8, .64], [62, 110, 960, 1920, .18, 10, 'motor']
+      ],
+      laserPistolDry: [[0, 48, 1520, 1040, .16, 1, 'motor']],
+      spearThrust: [
+        [0, 155, 580, 1680, .24, 38, .62], [35, 130, 1420, 480, .22, 14, .74]
+      ],
+      spearThrow: [
+        [0, 185, 720, 1940, .26, 42, .58], [55, 165, 1840, 520, .24, 18, .72]
+      ],
+      spearHit: [
+        [0, 68, 2740, 820, .28, .6, .78], [2, 165, 245, 76, .34, 1],
+        [18, 95, 1260, 440, .22, 2, .72]
+      ]
+    });
   }
 
   if (typeof EffectBank === 'function' && EffectBank.events) {
     // Ear-verified against official Fallout 2 WAVs & alexbatalov/fallout2-ce (art.cc, game_sound.cc).
     // Format: [Display label, Primary Fallout 2 stem, ...priority-ordered fallback aliases]
     Object.assign(EffectBank.events, {
-      // Colt 6520 10mm Pistol ('H' = authentic Fallout 2 10mm pistol/SMG family!)
-      pistol18:   ['10mm pistol fire',       'WAH1XXX1', 'WAA1XXX1', 'PISTOL', 'WAG1XXX1'],
-      reload18:   ['10mm pistol reload',     'WRH1XXX1', 'WRA1XXX1', 'WRG1XXX1', 'reload'],
-      dryFire:    ['10mm empty click',       'WOH1XXX1', 'WOG1XXX1', 'emptyClick'],
-      bulletHit:  ['10mm bullet hit',        'WH41FXX1', 'WHA1FXX1', 'WHC1FXX1', 'gunHit'],
-      draw18:     ['10mm pistol draw',       'HMXXXXHC', 'HMXXXXAD', 'HAPOWRAD', 'draw'],
-      holster18:  ['10mm pistol holster',    'HMXXXXHD', 'HMXXXXAC', 'HAPOWRAC', 'holster'],
-      jam:        ['Weapon jam / misfire',   'WOA1XXX1', 'WAG1XXXJ', 'misfire'],
+      // Colt 6520 10mm Pistol & H&K MP9 10mm SMG ('H' = authentic Fallout 2 10mm family)
+      pistol18:        ['10mm pistol / SMG single', 'WAH1XXX1', 'WAH1XXX2', 'PISTOL'],
+      smgBurst:        ['10mm SMG burst',           'WAH2XXX1', 'WAH2XXX2', 'UZI'],
+      reload18:        ['10mm reload',              'WRH1XXX1', 'reload'],
+      dryFire:         ['10mm empty click',         'WOH1XXX1', 'emptyClick'],
+      bulletHit:       ['10mm bullet hit',          'WH41FXX1', 'WH41FXX2', 'gunHit'],
+      draw18:          ['Pistol draw',              'HMXXXXHC', 'HMXXXXAD', 'HAPOWRAD', 'draw'],
+      holster18:       ['Pistol holster',           'HMXXXXHD', 'HMXXXXAC', 'HAPOWRAC', 'holster'],
+      jam:             ['Weapon jam / misfire',     'WOA1XXX1', 'misfire'],
+
+      // .223 Pistol ('D' = heavy handgun / cylinder reload)
+      pistol223Fire:   ['.223 pistol fire',         'WAD1XXX1', 'WAD1XXX2', 'WAC1XXX1'],
+      pistol223Reload: ['.223 pistol reload',       'WRD1XXX1', 'WRC1XXX1'],
+      pistol223Dry:    ['.223 pistol empty',        'WOD1XXX1', 'WOC1XXX1'],
+      pistol223Hit:    ['.223 pistol hit',          'WHD1FXX1', 'WHD1FXX2'],
+
+      // Colt Rangemaster Hunting Rifle ('A' = bolt-action rifle)
+      rifleFire:       ['Hunting rifle fire',       'WAA1XXX1', 'WAA1XXX2', 'RIFLE'],
+      rifleReload:     ['Hunting rifle reload',     'WRA1XXX1'],
+      rifleDry:        ['Hunting rifle empty',      'WOA1XXX1'],
+      rifleHit:        ['Hunting rifle hit',        'WHA1FXX1', 'WHA1FXX2'],
+
+      // Winchester City-Killer Combat Shotgun ('@' single/burst/reload + 'S' buckshot impact)
+      shotgunFire:     ['Combat shotgun single',    'WA@1XXX1', 'WAS1XXX1', 'WA@1XXX2'],
+      shotgunBurst:    ['Combat shotgun burst',     'WA@2XXX1', 'WA@2XXX2'],
+      shotgunReload:   ['Combat shotgun reload',    'WR@1XXX1', 'WRS1XXX1'],
+      shotgunDry:      ['Combat shotgun empty',     'WO@1XXX1', 'WOS1XXX1'],
+      shotgunHit:      ['Shotgun buckshot hit',     'WHS1FXX1', 'WHS1FXX2'],
+
+      // Glock 86 Plasma Pistol ('X' = authentic Fallout 2 Plasma Pistol)
+      plasmaFire:      ['Plasma pistol fire',       'WAX1XXX1', 'WAX1XXX2'],
+      plasmaReload:    ['Plasma pistol reload',     'WRX1XXX1'],
+      plasmaDry:       ['Plasma pistol empty',      'WOX1XXX1'],
+      plasmaHit:       ['Plasma burn hit',          'WHX1FXX1', 'WHX1FXX2'],
+
+      // Wattz 2000 Laser Rifle ('K') & Wattz 1000 Laser Pistol ('J')
+      laserFire:       ['Laser rifle fire',         'WAK1XXX1', 'WAK1XXX2'],
+      laserReload:     ['Laser rifle reload',       'WRK1XXX1'],
+      laserDry:        ['Laser rifle empty',        'WOK1XXX1'],
+      laserHit:        ['Laser burn hit',           'WHZ1FXX1', 'WHZ1FXX2', 'WHY1FXX1'],
+      laserPistolFire:   ['Laser pistol fire',      'WAJ1XXX1', 'WAJ1XXX2'],
+      laserPistolReload: ['Laser pistol reload',    'WRJ1XXX1'],
+      laserPistolDry:    ['Laser pistol empty',     'WOJ1XXX1'],
+
+      // Spear ('8' = authentic Fallout 2 polearm thrust/throw/pierce)
+      spearThrust:     ['Spear thrust',             'WA81XXX1', 'SPEAR'],
+      spearThrow:      ['Spear throw',              'WA82XXX1', 'WA72XXX1'],
+      spearHit:        ['Spear pierce hit',         'WH81FXX1', 'WH81FXX2'],
 
       // Radscorpion (all 7 cues verified in Radscorpion.zip)
       scuttle:    ['Scorpion scuttle',       'MASCRPAA', 'MASCP2AA', 'MASCRPAB', 'radscorpion-walk'],

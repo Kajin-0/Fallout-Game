@@ -277,7 +277,7 @@ window.SERVANTS_ZONES = {
         poly: [[206, 71], [408, 21], [504, 93], [302, 143]],
         pushBack: [535, 195],
         to: 'vcDowntown',
-        spawn: [365, 1215]
+        spawn: [380, 965]
       },
       {
         id: 'toProcessingGate',
@@ -468,37 +468,37 @@ window.SERVANTS_ZONES = {
     exits: []
   },
 
-  // Canonical Vault City Inner Downtown, L-Shaped Corrections Center & Vault 8 Mountain Entry (2600x1480 scrolling!)
+  // Modern HD 2048x1152 Vault City Inner Downtown, L-Shaped Corrections Center & Vault 8 Entry (Yard Scale Standard 148)
   vcDowntown: {
     id: 'vcDowntown',
     title: 'Vault City — Inner Downtown, Corrections Center & Vault 8 Entry',
     plate: 'art/vc_downtown.webp',
-    width: 2600,
-    height: 1480,
-    actorSize: 138,
+    width: 2048,
+    height: 1152,
+    actorSize: 148,
     gridYStart: 50,
-    start: [420, 1190],
+    start: [380, 965],
     walkPoly: [
-      [60, 45], [1380, 45], [2340, 800], [2520, 960],
-      [2520, 1410], [60, 1410]
+      [35, 35], [820, 35], [1345, 365], [1600, 365],
+      [1865, 540], [1865, 650], [2015, 760], [2015, 1115], [35, 1115]
     ],
     blockedPolys: [
-      [[0, 220], [365, 195], [605, 525], [105, 695]],          // West manicured park lawn
-      [[185, 650], [685, 535], [955, 765], [445, 985]],        // West-South rounded civic building
-      [[755, 1165], [1395, 1005], [1705, 1265], [1035, 1455]], // Bottom center hedged park lawn
-      [[1500, 810], [2035, 680], [2255, 915], [1705, 1095]],   // South-East rounded civic building
-      [[575, 290], [925, 200], [1135, 365], [885, 445]],       // Corrections west holding cells behind yellow fields
-      [[1285, 315], [1405, 295], [1660, 480], [1495, 520]]     // Corrections east steel bunks
+      [[0, 445], [565, 810], [320, 910], [0, 1040]],          // West hedged park lawn
+      [[495, 1150], [920, 895], [1285, 1150]],                // Bottom center hedged park lawn
+      [[1345, 725], [1625, 615], [1955, 820], [1665, 1055], [1345, 865]], // Lower-right Municipal Permit Office
+      [[310, 235], [620, 115], [825, 255], [545, 395]],       // Corrections holding cells behind yellow fields
+      [[675, 405], [855, 375], [875, 455], [705, 495]],       // Corrections booking desk & CRT console
+      [[815, 315], [1005, 225], [1235, 375], [965, 485]]      // Corrections lockers, cabinets & steel bunks
     ],
     walls: [
-      // L-shaped Corrections Center solid walls (south doorway open at [1162,612]..[1255,588])
-      { x1: 570, y1: 295, x2: 925, y2: 200, name: 'Corrections North Wall' },
-      { x1: 925, y1: 200, x2: 1145, y2: 360, name: 'Corrections Inner Notch Wall' },
-      { x1: 1145, y1: 360, x2: 1405, y2: 295, name: 'Corrections Wing Wall' },
-      { x1: 1405, y1: 295, x2: 1665, y2: 485, name: 'Corrections East Wall' },
-      { x1: 570, y1: 295, x2: 1030, y2: 645, name: 'Corrections West Wall' },
-      { x1: 1030, y1: 645, x2: 1160, y2: 612, name: 'Corrections South Wall' },
-      { x1: 1258, y1: 587, x2: 1665, y2: 485, name: 'Corrections South Wall' }
+      // L-shaped Corrections Center solid walls (open south doorway gap at [895,616]..[994,576])
+      { x1: 305, y1: 252, x2: 615, y2: 128, name: 'Corrections North Wall' },
+      { x1: 615, y1: 128, x2: 835, y2: 272, name: 'Corrections Inner Notch Wall' },
+      { x1: 835, y1: 272, x2: 1005, y2: 206, name: 'Corrections Wing Wall' },
+      { x1: 1005, y1: 206, x2: 1270, y2: 378, name: 'Corrections East Wall' },
+      { x1: 305, y1: 252, x2: 795, y2: 596, name: 'Corrections West Wall' },
+      { x1: 795, y1: 596, x2: 895, y2: 616, name: 'Corrections South Wall' },
+      { x1: 994, y1: 576, x2: 1270, y2: 448, name: 'Corrections South Wall' }
     ],
     buildings: [
       {
@@ -506,10 +506,10 @@ window.SERVANTS_ZONES = {
         name: 'Vault City Corrections Center',
         style: 'vault',
         roofImg: 'art/roof_corrections.webp',
-        roofRect: [550, 76, 1707, 679],
+        roofRect: [284, 104, 1287, 643],
         doorSpan: [0.21, 0.35],
-        roofPoly: [[570, 191], [925, 96], [1145, 256], [1405, 191], [1665, 381], [1030, 541]],
-        interiorPoly: [[570, 295], [925, 200], [1145, 360], [1405, 295], [1665, 485], [1030, 645]]
+        roofPoly: [[305, 210], [615, 106], [835, 248], [1005, 194], [1270, 355], [795, 588]],
+        interiorPoly: [[305, 252], [615, 128], [835, 272], [1005, 206], [1270, 448], [795, 626]]
       }
     ],
     zoneActors: [
@@ -517,20 +517,20 @@ window.SERVANTS_ZONES = {
         id: 'deputyRook',
         name: 'Deputy Commissioner Elias Rook (NCR)',
         skin: 'Leather',
-        x: 1195, y: 815, dir: 3, scale: 0.92,
+        x: 845, y: 765, dir: 3, scale: 0.92,
         label: 'Talk to Deputy Commissioner Elias Rook (NCR)',
         examine: 'An NCR annexation commissioner in travel-worn gear clutching a thick brass clipboard of census tallies. He is uninjured.',
-        anchor: [1105, 845]
+        anchor: [770, 790]
       },
       {
         id: 'correctionsGuard',
         name: 'Corrections Officer Barkus',
         skin: 'Combat',
         buildingId: 'corrections',
-        x: 1125, y: 495, dir: 2, scale: 0.92,
+        x: 665, y: 405, dir: 2, scale: 0.92,
         label: 'Talk to Corrections Officer Barkus',
         examine: 'Vault City detention officer standing beside the booking desk and glowing yellow cell force-fields. He is uninjured.',
-        anchor: [1185, 535]
+        anchor: [765, 520]
       },
       {
         id: 'prisonerJora',
@@ -538,28 +538,28 @@ window.SERVANTS_ZONES = {
         skin: 'Skirt',
         buildingId: 'corrections',
         hiddenWhen: () => !!state?.story?.joraFreed,
-        x: 1365, y: 455, dir: 3, scale: 0.87,
+        x: 642, y: 254, dir: 2, scale: 0.87,
         label: 'Talk to Jora inside the detention wing',
         examine: 'A bruised Modoc farmhand held behind a humming yellow Vault City energy barrier — the missing woman from the Stacks Notice Board. She is uninjured.',
-        anchor: [1290, 505]
+        anchor: [745, 360]
       },
       {
         id: 'vault8Guard',
         name: 'Vault 8 Gate Guard',
         skin: 'Combat',
-        x: 1945, y: 595, dir: 3, scale: 0.93,
-        label: 'Talk to the Vault 8 Gate Guard',
+        x: 1550, y: 495, dir: 3, scale: 0.93,
+        label: 'Speak to the Vault 8 Gate Guard',
         examine: 'Elite Vault City Citizen Guard stationed before the Art-Deco mountainside doors of Vault 8. He is uninjured.',
-        anchor: [1855, 625]
+        anchor: [1485, 525]
       },
       {
         id: 'permitClerk',
         name: 'Permit Clerk Phyllis',
         skin: 'Skirt',
-        x: 1935, y: 1075, dir: 3, scale: 0.89,
+        x: 1415, y: 925, dir: 3, scale: 0.89,
         label: 'Talk to Permit Clerk Phyllis (Municipal Permits)',
-        examine: 'A brisk Vault City administrative clerk clutching a stack of Form 14-A and Form 14-B permit vouchers outside the Municipal Annex. She is uninjured.',
-        anchor: [1865, 1110]
+        examine: 'A brisk Vault City administrative clerk clutching a stack of Form 14-A and Form 14-B permit vouchers outside the Municipal Permit Office. She is uninjured.',
+        anchor: [1345, 955]
       }
     ],
     zoneProps: {
@@ -567,23 +567,31 @@ window.SERVANTS_ZONES = {
         buildingId: 'corrections',
         name: 'Yellow Force-Field Relay Console',
         label: 'Access Force-Field Control Console',
-        examine: 'Wall-mounted Vault City detention console powering the translucent yellow energy barriers sealing the holding cells.',
-        x: 1085, y: 435,
-        anchor: [1155, 495]
+        examine: 'Desk-mounted Vault City detention console powering the translucent yellow energy barriers sealing the holding cells.',
+        x: 775, y: 435,
+        anchor: [850, 505]
+      },
+      correctionsArmory: {
+        buildingId: 'corrections',
+        name: 'High-Security Contraband Armory Locker',
+        label: 'Inspect Corrections Contraband Armory Locker',
+        examine: 'A reinforced olive-drab Vault City Security locker bolted inside the detention wing, sealed with a biometric/electronic lock.',
+        x: 915, y: 390,
+        anchor: [895, 485]
       },
       vault8Gate: {
         name: 'Vault 8 Mountain Entrance',
         label: 'Inspect Vault 8 Mountain Entrance',
         examine: 'The massive circular pre-war Vault 8 blast portal cut directly into the cliffside — birthplace of Vault City.',
-        x: 2145, y: 465,
-        anchor: [1935, 655]
+        x: 1695, y: 395,
+        anchor: [1585, 525]
       },
       patronRegistry: {
         name: 'Vault 8 Estate Registry Kiosk',
         label: 'Inspect Estate Registry Kiosk (Citizen Arden File)',
-        examine: 'A recessed brass-and-steel Vault City probate terminal set beside the Vault 8 avenue. Your late patron Citizen Arden’s estate seal is etched on Drawer 09.',
-        x: 1755, y: 575,
-        anchor: [1735, 635]
+        examine: 'A recessed brass-and-steel Vault City probate terminal set into the retaining wall beside the Vault 8 portal. Citizen Arden’s estate seal is etched on Drawer 09.',
+        x: 1445, y: 345,
+        anchor: [1435, 435]
       }
     },
     exits: [
@@ -591,8 +599,8 @@ window.SERVANTS_ZONES = {
         id: 'toCourtyardFromDowntown',
         kind: 'town',
         label: 'OUTER COURTYARD',
-        x: 320, y: 1320, radius: 75,
-        poly: [[120, 1310], [430, 1235], [510, 1345], [200, 1410]],
+        x: 250, y: 1005, radius: 75,
+        poly: [[85, 1015], [325, 915], [415, 995], [175, 1095]],
         to: 'outerCourtyard',
         spawn: [485, 175]
       },
@@ -600,65 +608,64 @@ window.SERVANTS_ZONES = {
         id: 'toCouncilPlaza',
         kind: 'town',
         label: 'CENTRAL COUNCIL',
-        x: 360, y: 92, radius: 75,
-        poly: [[145, 50], [485, 50], [575, 135], [235, 135]],
+        x: 575, y: 78, radius: 75,
+        poly: [[420, 72], [655, 18], [735, 82], [500, 136]],
         to: 'vcCouncil',
-        spawn: [790, 765]
+        spawn: [790, 785]
       }
     ]
   },
 
-  // Canonical Vault City Central Council Plaza & Act I Second Auction Hall (1672x941!)
+  // Modern HD 1672x941 Vault City Central Council Plaza at full Yard Scale Standard (148)
   vcCouncil: {
     id: 'vcCouncil',
     title: 'Vault City — Central Council Plaza & Auction Hall (2274)',
     plate: 'art/vc_council_plaza.webp',
     width: 1672,
     height: 941,
-    actorSize: 114,
-    gridYStart: 250,
-    start: [760, 760],
+    actorSize: 148,
+    gridYStart: 280,
+    start: [790, 765],
     walkPoly: [
-      [85, 290], [450, 445], [960, 325], [1585, 215],
-      [1590, 895], [85, 895]
+      [35, 250], [320, 485], [685, 625], [840, 550],
+      [835, 425], [1075, 405], [1165, 515], [1565, 325],
+      [1635, 455], [1635, 905], [35, 905]
     ],
     blockedPolys: [
-      [[0, 295], [160, 285], [630, 745], [315, 845], [0, 560]],    // West manicured Council park lawn
-      [[905, 465], [1235, 385], [1405, 530], [1075, 665]],         // Lower-right rounded Council Annex building
-      [[1350, 530], [1670, 430], [1670, 760], [1470, 760]]         // Far-right manicured lawn
+      [[0, 445], [475, 725], [165, 855], [0, 880]],      // West manicured Council park lawn
+      [[1215, 655], [1670, 465], [1670, 900], [1545, 900]] // East manicured Council park lawn
     ],
     walls: [
-      { x1: 425, y1: 445, x2: 955, y2: 325, name: 'Central Council Facade' },
-      { x1: 905, y1: 525, x2: 1085, y2: 655, name: 'Council Annex West Wall' },
-      { x1: 1085, y1: 655, x2: 1405, y2: 565, name: 'Council Annex South Wall' }
+      { x1: 685, y1: 625, x2: 845, y2: 555, name: 'Central Council Portico West' },
+      { x1: 1145, y1: 495, x2: 1535, y2: 320, name: 'Central Council Facade East' }
     ],
     zoneActors: [
       {
         id: 'councilorMarsh',
         name: 'Councilor Adeline Marsh (Reformist)',
         skin: 'Resident',
-        x: 565, y: 455, dir: 2, scale: 0.90,
+        x: 745, y: 632, dir: 2, scale: 0.90,
         label: 'Talk to Councilor Adeline Marsh',
         examine: 'A composed Vault City Councilwoman in a pressed Citizen jumpsuit, holding a copy of your UNVERIFIED bond estate file. She is uninjured.',
-        anchor: [545, 520]
+        anchor: [715, 690]
       },
       {
         id: 'councilGuard',
         name: 'Council Honor Guard',
         skin: 'Combat',
-        x: 755, y: 415, dir: 3, scale: 0.93,
-        label: 'Talk to the Council Honor Guard',
-        examine: 'Immaculately armored Vault City guard watching the ribbed silver doors of the Central Council hall. He is uninjured.',
-        anchor: [740, 485]
+        x: 1180, y: 542, dir: 3, scale: 0.93,
+        label: 'Speak to the Council Honor Guard',
+        examine: 'Immaculately armored Vault City guard watching the brushed-silver airlock of Central Council Hall. He is uninjured.',
+        anchor: [1135, 605]
       }
     ],
     zoneProps: {
       auctionPodium: {
         name: 'Central Council Entrance — Second Auction Registry',
-        label: 'Enter Central Council for the Second Auction (Act I Climax)',
-        examine: 'The ribbed silver airlock beneath the CENTRAL COUNCIL girder sign. Inside, Lot #09 — your Vault 13 bond — is slated for re-auction.',
-        x: 642, y: 365,
-        anchor: [650, 465]
+        label: 'Enter Central Council Chamber for the Second Auction (Act I Climax)',
+        examine: 'The brushed-silver ribbed double airlock beneath the steel portico archway. Inside, Lot #09 — your Vault 13 bond — is slated for re-auction.',
+        x: 945, y: 385,
+        anchor: [945, 475]
       }
     },
     exits: [
@@ -666,10 +673,10 @@ window.SERVANTS_ZONES = {
         id: 'toDowntownFromCouncil',
         kind: 'town',
         label: 'INNER DOWNTOWN',
-        x: 895, y: 855, radius: 72,
-        poly: [[715, 828], [1025, 782], [1080, 892], [770, 902]],
+        x: 775, y: 878, radius: 72,
+        poly: [[555, 845], [965, 845], [995, 912], [585, 912]],
         to: 'vcDowntown',
-        spawn: [465, 200]
+        spawn: [545, 165]
       }
     ]
   },
