@@ -72,6 +72,10 @@ female_blender_stage animate
 "$PY" tools/city/female_review.py
 ```
 
+For a punch-only update, export `FEMALE_PUNCH_BASE` pointing to the previous private folder containing `Original.webp` and `Original.json` before running the bake commands. The blue and workwear stages reuse their respective walk cells and shadows. Leave the variable unset for a full bake.
+
+The punch uses a constant-length clavicle arc and separate rib and pelvic rotations. The upper arm carries part of the roll. Each thumb and the distal finger group have separate controls. Two sleeve helpers follow the upper arms during Punch and the chest during Walk to preserve the relaxed bind.
+
 The editable master has separate Walk and Punch actions. Walk keys 1–8 form the loop, with an identical first key at frame 9. Punch keys 1–9 include right-hand contact at frame 4. The live motion uses the actual integer poses evaluated by Blender. Select an action in the Action Editor to inspect it. The private original-color WebP and JSON store the six headings NE, E, SE, SW, W and NW with separate shadow rectangles. Each rectangle gives x, y, width, height and the two ground-origin offsets.
 
 The workwear stage updates the single character's atlas and its registration. It reuses the existing idle, hit and fall pixels. These remain required inputs from the checkout. The guide images are read only during comparison. The preview option `female_motion.py --study` accepts an optional reduced fitting copy from `extract_city.py -- Female`. The full-resolution bake always uses the checked source.

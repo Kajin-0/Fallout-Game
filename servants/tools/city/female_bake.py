@@ -17,13 +17,15 @@ SHEET=ROOT/'art/city/Vault13Female.webp'
 WALK_TILT=np.degrees(np.arcsin(32/(84*np.sin(np.pi/3))))
 
 
-def render(blue):
+def render(blue,only_punch):
     cam=Camera('Source',210 if blue else 153)
     if not blue:
         canvas(cam,lib,ptr)
     rows=[]
     clips={}
     for clip,n in CLIPS.items():
+        if only_punch and clip!='punch':
+            continue
         frames=clips[clip]=[]
         for i in range(n):
             v=np.load(O/f'{clip}{i}.npy')
@@ -86,21 +88,10 @@ def study(page,clips,clip,n,output=F):
     shot.save(output/(clip+'-sheet.jpg'),quality=96)
 
 
-def run(blue):
-    rows,clips=render(blue)
-    if blue:
-        page=pack(rows,F/'Original.webp')
-        (F/'Original.json').write_text(json.dumps(dict(ppm=210,stride=STRIDE,clips=clips)))
-        for clip,n in CLIPS.items():
-            study(page,clips,clip,n)
-        return
-    source=CITY.read_text()
-    header,data=source.split('const cityFrames=')
-    bank=json.loads(data.strip()[:-1])
-    original=Image.open(SHEET).convert('RGBA')
+def reuse(rows,clips,prior,original):
     # Preserve the earlier idle, flinch and fall pixels exactly. Remove any
     # transparent padding before packing so repeated bakes cannot grow cells.
-    for clip,frames in bank[NAME].items():
+    for clip,frames in prior.items():
         if clip in clips:
             continue
         for frame in frames:
@@ -111,6 +102,27 @@ def run(blue):
                     box=pic.getbbox()
                     cell[:]=[px-box[0],py-box[1]]
                     rows.append((pic.crop(box),cell))
+        clips[clip]=frames
+
+
+def run(blue):
+    baseline=os.environ.get('FEMALE_PUNCH_BASE')
+    rows,clips=render(blue,bool(baseline))
+    if blue:
+        if baseline:
+            old=json.loads((Path(baseline)/'Original.json').read_text())
+            assert old['ppm']==210 and old['stride']==STRIDE
+            reuse(rows,clips,old['clips'],Image.open(Path(baseline)/'Original.webp').convert('RGBA'))
+        page=pack(rows,F/'Original.webp')
+        (F/'Original.json').write_text(json.dumps(dict(ppm=210,stride=STRIDE,clips=clips)))
+        for clip,n in CLIPS.items():
+            study(page,clips,clip,n)
+        return
+    source=CITY.read_text()
+    header,data=source.split('const cityFrames=')
+    bank=json.loads(data.strip()[:-1])
+    original=Image.open(SHEET).convert('RGBA')
+    reuse(rows,clips,bank[NAME],original)
     bank[NAME].update(clips)
     pack(rows,SHEET)
     compact=lambda v: json.dumps(v,separators=(',',':'))

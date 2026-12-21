@@ -32,6 +32,10 @@ def limbs():
         yield s,'L' if s<0 else 'R',hip,knee,ankle,shoulder,elbow,wrist,palm,tip
 
 
+def thumb_base(s):
+    return A([-.16,.118,.981] if s<0 else [.245,.044,.981])
+
+
 def bones():
     yield 'pelvis','',ROOT,WAIST
     yield 'chest','pelvis',WAIST,NECK
@@ -45,6 +49,17 @@ def bones():
         yield 'forearm.'+id,'upper.'+id,e,w
         yield 'palm.'+id,'forearm.'+id,w,p
         yield 'fingers.'+id,'palm.'+id,p,t
+    # Add the small joints after the existing channels. These deform the
+    # connected finger mass and the free edge of each thumb independently.
+    for s,id,h,k,a,b,e,w,p,t in limbs():
+        thumb=thumb_base(s)
+        yield 'thumb.'+id,'palm.'+id,thumb,thumb+[-s*.016,.009,-.063]
+        yield 'tips.'+id,'fingers.'+id,p+.53*(t-p),t
+    for s,id,h,k,a,b,e,w,p,t in limbs():
+        yield 'sleeve.'+id,'chest',b,(b+e)*.5
+    for s,id,*_ in limbs():
+        end=thumb_base(s)+[-s*.016,.009,-.063]
+        yield 'thumb_tip.'+id,'thumb.'+id,end,end+[0,0,-.016]
 
 
 def weights(v,f):
@@ -80,7 +95,38 @@ def weights(v,f):
     W=np.clip(W,0,1)
     W/=W.sum(1)[:,None]
     assert np.isfinite(W).all()
-    return W
+    # Divide the already quantized parent influence so the relaxed hand
+    # retains the same total weight, even at the little finger and cuff.
+    Q=np.zeros((len(v),27),'f')
+    Q[:,:19]=np.rint(1023*W)
+    for n,s in enumerate((-1,1)):
+        j,k=9+8*n,19+2*n
+        outside=.15 if s<0 else .25
+        forward=.106 if s<0 else .031
+        thumb=(ramp(s*x,outside+.017,outside-.009)*ramp(y,forward-.015,forward+.006)
+               *ramp(z,.997,.95)*ramp(z,.901,.922))
+        tips=ramp(z,.918 if s<0 else .92,.879 if s<0 else .887)
+        # Keep the two original influences separate. At rest the distal
+        # thumb shared the finger group, including its small walking curl.
+        for parent,target in ((j,k),(j+1,25+n)):
+            share=np.rint(Q[:,parent]*thumb)
+            Q[:,parent]-=share
+            Q[:,target]=share
+        Q[:,k+1]=np.rint(Q[:,j+1]*tips)
+        Q[:,j+1]-=Q[:,k+1]
+    # The inner sleeves nearly touch the ribs in the relaxed mesh. Identify
+    # them by connectivity up to the axilla, tapering above the last split.
+    # This helper follows the chest on Walk to retain its accepted bind.
+    sleeves=groups(edges,v,1.35)
+    for n,s in enumerate((-1,1)):
+        back=-.008 if s>0 else .028
+        cap=ramp(s*x,.119,.154)*ramp(y,back+.014,back-.031)*ramp(z,1.463,1.369)
+        blend=np.where(z<1.35,sleeves[n],cap)*ramp(z,1.282,1.323)
+        for _ in range(8):
+            blend=.32*blend+.68*(graph@blend)
+        Q[:,23+n]=np.rint(Q[:,1]*blend)
+        Q[:,1]-=Q[:,23+n]
+    return Q/1023
 
 
 def transform(p,q,r):
@@ -98,14 +144,44 @@ def axis(d,degrees):
     return Rotation.from_rotvec(unit(d)*radians(degrees)).as_matrix()
 
 
-# Right arm and trailing left. Upper and lower elevation from vertical,
-# lateral flare, then pronation. The third key coils before the fourth reaches.
-RIGHT=[(-89,49,75,18,12),(-91,36,108,41,9),(-80,45,86,44,19),
-       (79,-27,87,-29,65),(2,-61,22,-62,65),(35,-37,47,-18,45),
-       (26,4,35,-4,17),(9,10,23,2,5),(-5,13,11,5,0)]
-LEFT=[(-16,22,83,-37,12),(-21,24,104,-40,17),(-63,47,54,-39,5),
-      (-105,23,14,-4,0),(-108,17,6,-6,0),(-79,18,4,5,5),
-      (-34,14,1,7,7),(-15,13,2,6,2),(-12,13,5,5,0)]
+# Root, pelvic pitch/yaw, rib pitch/side/yaw, then independent gaze.
+# The load shifts onto the lead boot before the ribs drive the strike.
+DRIVE=[
+    (-.042,.012,.930, -5,-17, -12, 1,-24,  0,-7),
+    (-.068,.012,.923,  1,-28,   4,-4,-46,  5,-6),
+    (-.081,.054,.925,-10, -5, -30, 6, -9, -9, 0),
+    (-.115,.116,.916,-18, 24, -60,-22,54, -8, 2),
+    (-.127,.094,.897,-20, 31, -67,-25,73,-30,12),
+    (-.095,.085,.917,-14, 24, -43,-17,48,-16,13),
+    (-.069,.047,.921, -6, 14, -19, -6,29, -6, 7),
+    (-.033,-.024,.970,-3,  5,  -9, -2,13, -3, 2),
+    ( .010,-.013,.993,-1,  0,  -3,  0, 4, -3, 0),
+]
+
+# Protraction and lift about the sternum, upper elevation/flare,
+# forearm elevation/flare, pronation, then MCP, distal and thumb flexion.
+RIGHT=[
+    (-5, 4, -91, 57, 81, 20, 18,  0,  1, 1),
+    (-9, 1, -87, 34,105, 37, 23,-10, -4,-3),
+    (-4, 5, -84, 39, 95, 31, 42,  6,  4, 3),
+    (15, 8,  74,-30, 88,-43, 96,  9,  7,-4),
+    (12, 6, -12,-52,-13,-69, 83,  7,  8, 3),
+    ( 9, 3,  23,-27, 41,-42, 47, 18, 17, 7),
+    ( 3, 0,  19,  4, 33, -3, 16,  6,  5, 2),
+    ( 1, 0,   7, 11, 22,  4,  6,  4,  3, 1),
+    ( 0, 0,  -5, 13, 11,  5,  0,  4,  0, 0),
+]
+LEFT=[
+    ( 4, 3,   4, 27, 94,-41, 12, 15,12, 6),
+    ( 9, 3, -10, 26,104,-34, 16, 18,14, 7),
+    ( 4, 5, -63, 41, 52,-25,  7, 12, 9, 4),
+    (-8, 3,-104, 14,  1,  2,  0,  7, 5, 2),
+    (-8, 3,-100, 14,-10,  9,  0,  5, 4, 1),
+    (-4, 3, -68, 21, 16,  3,  4,  6, 4, 1),
+    ( 0, 2, -32, 21, 19,  4,  6,  5, 4, 1),
+    ( 0, 2, -14, 17, 13,  7,  2,  4, 2, 0),
+    ( 0, 0, -12, 13,  5,  5,  0,  4, 0, 0),
+]
 
 
 def solve(clip,i,v,W):
@@ -121,14 +197,11 @@ def solve(clip,i,v,W):
         chest=rot(-4-1.8*sin(t)**2,-side*.6,-13*sin(t-.12))
         head=rot(-1+.9*cos(2*t),-side*.22,-2*sin(t))
     else:
-        yaw=[-15,-26,-8,20,29,23,13,5,0][i]
-        pitch=[-6,-3,-19,-39,-44,-28,-12,-5,-2][i]
-        root=A([[-.012,.017,-.019,-.047,-.049,-.042,-.026,-.006,.014][i],
-                [-.012,-.004,.04,.118,.128,.081,.044,-.033,-.013][i],
-                [.966,.948,.956,.961,.963,.961,.966,.98,.993][i]])
-        pelvis=rot(pitch*.44,0,yaw)
-        chest=rot(pitch*1.44,[2,10,9,-8,-11,-7,-3,1,2][i])@rot(z=[-25,-41,-8,48,70,48,30,14,5][i])
-        head=rot([0,3,-6,-9,-33,-14,-7,-2,-3][i],0,[-7,-9,1,11,22,13,7,2,0][i])
+        x,y,z,lean,yaw,bend,side,twist,nod,look=DRIVE[i]
+        root=A([x,y,z])
+        pelvis=rot(lean,0,yaw)
+        chest=rot(bend,side)@rot(z=twist)
+        head=rot(nod,0,look)
     legs={}
     for s,id,h,k,a,*_ in limbs():
         if walk:
@@ -183,13 +256,16 @@ def solve(clip,i,v,W):
             out=3
             roll=3
             curl=4
-            slide=A([0,0,0])
+            clavicle=chest
+            S=waist+chest@(b-WAIST)
+            distal=thumb=0
         else:
-            flex,flare,lower,out,roll=(RIGHT if s>0 else LEFT)[i]
-            curl=([10,16,26,66,43,21,8,5,4] if s>0 else [25,29,19,14,10,10,8,5,4])[i]
-            load=[0,0,.2,1,1,.55,.16,0,0][i]
-            slide=A([0,.057*s*load,.025*s*load])
-        S=waist+chest@(b-WAIST)+slide
+            reach,lift,flex,flare,lower,out,roll,curl,distal,thumb=(RIGHT if s>0 else LEFT)[i]
+            # The glenoid travels on a constant-radius arc. Translation of
+            # the arm comes from this arc and the trunk, never bone scaling.
+            collar=NECK-[0,0,.105]
+            clavicle=chest@rot(0,-s*lift,s*reach)
+            S=waist+chest@(collar-WAIST)+clavicle@(b-collar)
         U=direction(s,flex,flare)
         D=direction(s,lower,out)
         E=S+length(e-b)*U
@@ -197,11 +273,24 @@ def solve(clip,i,v,W):
         elbow=axis(D,-s*roll*.59)@turn(w-e,D)
         fingerDir=unit(D+([0,.11,-.045] if walk else [0,0,0]))
         hand=axis(fingerDir,-s*roll)@turn(p-w,fingerDir)
-        m['clavicle.'+id]=transform(b,S,chest)
-        m['upper.'+id]=transform(b,S,turn(e-b,U))
+        m['clavicle.'+id]=transform(b,S,clavicle)
+        upper=turn(e-b,U)
+        if not walk:
+            # Axial humeral rotation carries the elbow crease around as the
+            # bent arm swings across. Keep the remaining twist in the radius.
+            twist=([19,46,30,-49,-56,-44,-25,-12,0] if s>0 else
+                   [15,13,12,-4,-8,-7,-6,-3,0])[i]
+            upper=axis(U,twist)@upper
+        m['upper.'+id]=transform(b,S,upper)
+        m['sleeve.'+id]=m['chest'] if walk else m['upper.'+id]
         m['forearm.'+id]=transform(e,E,elbow)
         m['palm.'+id]=transform(w,P,hand)
         m['fingers.'+id]=transform(p,P+hand@(p-w),hand@rot(y=s*curl))
+        for name,parent,angle in [('tips','fingers',distal),('thumb','palm',thumb)]:
+            pivot=thumb_base(s) if name=='thumb' else p+.53*(tip-p)
+            delta=rot(-angle*.6,y=s*angle) if name=='thumb' else rot(y=s*angle)
+            m[name+'.'+id]=m[parent+'.'+id]@transform(pivot,pivot,delta)
+        m['thumb_tip.'+id]=m[('fingers.' if walk else 'thumb.')+id]
     return A([m[name] for name,*_ in bones()])
 
 

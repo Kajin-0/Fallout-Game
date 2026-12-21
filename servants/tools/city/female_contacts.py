@@ -38,4 +38,28 @@ for clip in ('walk','punch'):
     peak=max(a['driftPx'] for a in out[clip])
     print(clip,len(out[clip]),peak)
     assert peak<.1
+# Check the actual rest-to-pose matrices. A wrist should continue the
+# forearm through the knuckles. Flipped bend normals indicate a pole swap.
+out['arms']={}
+for side in 'RL':
+    def track(name):
+        j=list(rig['names']).index(name+'.'+side)
+        return (rig['punch'][:,j]@np.r_[rig['heads'][j],1])[:,:3]
+    shoulder,elbow,wrist,knuckles=map(track,('upper','forearm','palm','fingers'))
+    def normalize(v):
+        return v/np.linalg.norm(v,axis=1,keepdims=True)
+    def angle(a,b):
+        return np.degrees(np.arccos(np.clip((a*b).sum(1),-1,1)))
+    segments=[elbow-shoulder,wrist-elbow,knuckles-wrist]
+    for segment in segments:
+        assert np.ptp(np.linalg.norm(segment,axis=1))<1e-6
+    upper,fore,hand=map(normalize,segments)
+    bend=angle(upper,fore)
+    assert bend.min()>10 and bend.max()<145
+    normal=normalize(np.cross(upper,fore))
+    turn=angle(normal[:-1],normal[1:])
+    assert turn.max()<90 and angle(fore,hand).max()<1e-3
+    out['arms'][side]=dict(bendDegrees=bend.tolist(),planeTurnDegrees=turn.tolist(),
+                           reach=np.linalg.norm(knuckles-shoulder,axis=1).tolist())
+
 (F/'contacts.json').write_text(json.dumps(out,indent=2))
