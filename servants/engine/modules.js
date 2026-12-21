@@ -1951,6 +1951,7 @@ function checkHostileRange(){
   return startCombat(true,state.combat.foe);
 }
 function startCombat(detected=false,initialTarget=null){
+  if(state?.story?.imprisoned)return warn('Cell B is sealed. Speak to Barkus or inspect the force-field relay.');
   if(!canManage()||modal.open)return false;
   const c=state.combat;
   if(initialTarget)c.target=initialTarget;
@@ -3339,6 +3340,7 @@ function hint(id,instant=false){
   if(instant)draw();else hintTimer=setTimeout(draw,215);
 }
 function navigate(cell,id=''){
+  if(state?.story?.imprisoned)return warn('Cell B is sealed. Speak to Barkus or inspect the force-field relay.');
   if(motion20||gate18||(id==='dose'&&state.room))return;
   if(!ready||state.hp<=0||state.ending||$('#modal').open)return;
   startAudio();hint('');

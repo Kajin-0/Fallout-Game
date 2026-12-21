@@ -148,6 +148,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
 
   function triggerZoneInteraction(item, event) {
     if (!ready || modal.open || gate18 || motion20 || !player || state.hp <= 0 || state.ending) return;
+    // The desk and emitter can be reached through the Cell B barrier.
+    if (state.story?.imprisoned) return faceAndUse(item);
     if (item.kind === 'actor') {
       const ct = typeof getNpcCombatant === 'function' ? getNpcCombatant(item.id, item.zoneId) : null;
       const atkCursor = yardMode16 === 'attack' || field.classList.contains('attack-mode');
@@ -323,20 +325,17 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
           const hitExit = (ex.poly && ex.poly.length >= 3 && ptInPoly(player.x, player.y, ex.poly)) ||
             Math.hypot(player.x - ex.x, player.y - ex.y) <= (ex.radius || 58);
           if (hitExit) {
-            if (ex.kind === 'world' || ex.requireAccess) {
-              if (typeof window.checkZoneExitAccess === 'function' && !window.checkZoneExitAccess(ex)) {
-                exitCooldown = 2.0;
-                route = []; player.moving = false;
-                if (ex.pushBack) {
-                  const back = nearest(ex.pushBack[0], ex.pushBack[1]);
-                  if (back) { player.cell = back; player.x = back.x; player.y = back.y; }
-                }
-                break;
+            // Travel owns district entry. Avoid challenging a crossing twice.
+            const allowed = ex.kind === 'world'
+              ? window.checkZoneExitAccess(ex)
+              : ex.to && window.travelToZone(ex.to, ex.spawn);
+            exitCooldown = allowed ? 1.2 : 2;
+            if (!allowed) {
+              route = []; player.moving = false;
+              if (ex.pushBack) {
+                const back = nearest(...ex.pushBack);
+                if (back) Object.assign(player, {cell:back, x:back.x, y:back.y});
               }
-            }
-            if (ex.to) {
-              exitCooldown = 1.2;
-              window.travelToZone(ex.to, ex.spawn);
             }
             break;
           }
@@ -943,9 +942,13 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     });
   };
 
-  window.travelToZone = function travelToZone(zoneId, spawnXY, restoring = false) {
+  window.travelToZone = function travelToZone(zoneId, spawnXY, restoring = false, via) {
     const z = window.SERVANTS_ZONES?.[zoneId];
     if (!z || !player) return false;
+    if (!restoring && !window.checkZoneExitAccess({to:zoneId, spawn:spawnXY, via})) return false;
+    if (zoneId === 'maintenanceTunnels') state.story.tunnelsDiscovered = true;
+    pendingZoneAction = null;
+    const from = window.ACTIVE_ZONE_ID;
     window.ACTIVE_ZONE_ID = zoneId;
     const isAnnex = zoneId === 'processingAnnex';
     if (restoring) exitCooldown = 0;
@@ -1001,6 +1004,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       audio.play('door');
       syncMusicZone16();
       update('Entered ' + z.title + '.');
+      if (showGateActors && ['outerCourtyard','stacksTenements'].includes(from) &&
+          !state.story.act1Outcome && !state.story.chiefServant && !isNpcDead('keeper','processingGate'))
+        update('Vance checks your tag against the laundry roll. “Nine accounted for. Back to your detail.”');
       renderVitals(); renderSlot(); renderScene16();
     }
     return true;

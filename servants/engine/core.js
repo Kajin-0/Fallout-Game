@@ -2554,8 +2554,13 @@ function loadSlot21(slotIdx = 0) {
   }
   cancel18(); motion20 = null; closeYardMenu16(); hide();
   const s = data.state;
-  const zoneId = Object.hasOwn(window.SERVANTS_ZONES, data.zoneId) ? data.zoneId :
+  const savedZone = Object.hasOwn(window.SERVANTS_ZONES, data.zoneId) ? data.zoneId :
     (s.room ? 'processingAnnex' : 'processingGate');
+  // Older automaps could save a detained player outside the reachable wing.
+  // Preserve the sentence and locker, but make the officer and relay reachable.
+  const stranded = s.story?.imprisoned && (savedZone !== 'vcDowntown' ||
+    Math.hypot(data.player.x-745,data.player.y-420)>160);
+  const zoneId = stranded ? 'vcDowntown' : savedZone;
   state = {
     ...newLoadout(),
     ...s,
@@ -2579,11 +2584,16 @@ function loadSlot21(slotIdx = 0) {
   for (const nt of Object.values(state.npcCombat || {})) {
     const z = window.SERVANTS_ZONES?.[nt.zoneId];
     const a = z?.zoneActors?.find(v => v.id === nt.id);
+    if (a && cityCast.has(a.skin)) {
+      if (!nt.dead && !nt.hostile && !nt.moved && a.skin !== nt.skin)
+        Object.assign(nt,{x:a.x, y:a.y, dir:a.dir});
+      nt.skin = a.skin;
+    }
     if (a) { a.x = nt.x; a.y = nt.y; a.dir = nt.dir; }
   }
-  window.travelToZone(zoneId, [data.player.x, data.player.y], true);
+  window.travelToZone(zoneId, stranded ? [745,420] : [data.player.x, data.player.y], true);
   for (const nt of Object.values(state.npcCombat || {})) syncNpcVisual(nt);
-  const cell = data.zoneId && (state.room ? house : cells)[data.player.cellIdx];
+  const cell = !stranded && data.zoneId && (state.room ? house : cells)[data.player.cellIdx];
   if (cell) Object.assign(player, {cell, x: data.player.x, y: data.player.y});
   player.dir = data.player.dir; player.row = data.player.row;
   stopPan26();cameraY22=player.y-armorSize*.49;pan=(window.WORLD_W/2-player.x)*sceneScale;fit();

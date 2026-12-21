@@ -116,6 +116,11 @@ window.initServantsModule = function initServantsModule() {
     if (!state.story) state.story = structuredClone(window.SERVANTS_START_LOADOUT.story);
     state.story.jammed ||= {};
     state.story.burned ||= {};
+    // A v21 save may predate the first-descent flag. Only accept evidence
+    // of a visit underground, never the mere possession of a wrench.
+    const s = state.story;
+    s.tunnelsDiscovered ??= !!(state.bag.tunnelMap || s.tunnelCacheLooted ||
+      s.tunnelTrapDisarmed || s.griggsPacified || s.manifoldStatus);
     return state.story;
   }
   function suitExposed() {
@@ -176,7 +181,7 @@ window.initServantsModule = function initServantsModule() {
     state.hands = [null, null];
     if (typeof renderSlot === 'function') renderSlot();
     hide();
-    if (typeof window.travelToZone === 'function') window.travelToZone('vcDowntown', [745, 420]);
+    if (typeof window.travelToZone === 'function') window.travelToZone('vcDowntown', [745, 420], false, escort);
     if (reason) update(reason);
     audio.play('denied');
     show('Vault City Corrections Center   /   Cell B', 'Detained by Vault City Security',
@@ -278,8 +283,8 @@ window.initServantsModule = function initServantsModule() {
   crossDoor = function (room) {
     if (typeof window.travelToZone === 'function') {
       const s = st();
-      window.travelToZone(room ? 'processingAnnex' : 'processingGate',
-        room ? Z.processingAnnex.start : Z.processingGate.targets.hatch.anchor);
+      if (!window.travelToZone(room ? 'processingAnnex' : 'processingGate',
+        room ? Z.processingAnnex.start : Z.processingGate.targets.hatch.anchor)) return;
       update(room
         ? 'You slip inside the Servant Processing Annex. The Intake Terminal hums on the left; a hazard floor grate marks the sealed conduit on the right.'
         : 'Back in the Servant Processing yard. The Stacks tarps snap in the dry wind.');
@@ -558,7 +563,9 @@ window.initServantsModule = function initServantsModule() {
         : exposed
           ? 'Hold it, 13. Your collar plate says UNVERIFIED — auction pending ' + daysLeftText() + '. Wearing vault blue near the Annex gate makes the Council nervous. State your business.'
           : 'Stop at the yellow line. Collar plate — let’s see it. Covering your issue suit doesn’t erase your file.';
-    const choices = [];
+    const choices = [['“What does this shift slip cover?”', () => speakAs('Processing Gate', 'Gate Guard Vance', 'Vault',
+      'Halvorsen needs laundry counts from the Stacks and Courtyard barracks. Show that bond on the way back. I check off your tag. Miss count and I send Corrections. The Annex, pipes and Inner Gate are off your slip.',
+      [['“Got it.”', hide]])]];
     if (isLowInt()) {
       choices.push(['“Me shiny blue! Door open?”', () => speakAs('Vault City Patrol   /   Checkpoint', 'Gate Guard Vance', 'Vault',
         'Great… another wasteland half-wit in a vault suit. Walk back toward the tarps before I write a report.',
@@ -748,6 +755,7 @@ window.initServantsModule = function initServantsModule() {
             [
               ['Hand over Connar’s Ledger and name Marta Voss, Old Pell, and Kess.', () => {
                 s.chiefServant = true;
+                s.passRevoked = false;
                 s.marshAlienated = true;
                 delete state.bag.connarLedger;
                 s.heat = 0;
@@ -1117,7 +1125,9 @@ window.initServantsModule = function initServantsModule() {
     opts.push(['Disconnect.', hide]);
     show('Checkpoint ID Terminal', 'Vault City Registry — Read Only', '', opts,
       '<div class="tube">VAULT CITY SERVANT PROCESSING &nbsp; / &nbsp; DAY ' + s.day + ' OF 3<br>' +
-      'SUBJECT: VAULT 13-BORN &nbsp; | &nbsp; STATUS: AUCTION PENDING<br>' +
+      'SUBJECT: VAULT 13-BORN &nbsp; | &nbsp; STATUS: ' + (s.act1Outcome ? 'DECIDED' : 'AUCTION PENDING') + '<br>' +
+      'LOT 09 • LAUNDRY TALLIES / STACKS — YARD — BARRACKS<br>' +
+      'ISSUED: HALVORSEN • RETURN TAG TO VANCE FOR COUNT<br>' +
       'ACQUISITION: ' + originLabel(s.origin).toUpperCase() + '<br>' +
       'GARMENT: ' + (suitExposed() ? 'EXPOSED VAULT-13 BLUE (ELEVATED SCRUTINY)' : 'COVERED (' + outfit().toUpperCase() + ')') + '<br>' +
       (s.patronCharterFound ? 'ESTATE BRIEF: CITIZEN ARDEN CONSTITUTIONAL CHALLENGE ON FILE<br>' : '') +
@@ -1244,7 +1254,7 @@ window.initServantsModule = function initServantsModule() {
           [
             ['Climb down into Vault 8 Maintenance Tunnels.', () => {
               hide();
-              window.travelToZone('maintenanceTunnels', [895, 395]);
+              window.travelToZone('maintenanceTunnels', [895, 395], false, shaft);
             }],
             ['Close hatch quietly.', hide]
           ]);
@@ -1259,7 +1269,7 @@ window.initServantsModule = function initServantsModule() {
           show('Maintenance Corridor', 'Gecko Conduit Hatch (Unsealed)',
             'The heavy wrench breaks all four bolts without a sound. The grate swings open onto an iron maintenance ladder descending into the Vault 8 service tunnels.',
             [
-              ['Climb down into Vault 8 Maintenance Tunnels.', () => { hide(); window.travelToZone('maintenanceTunnels', [895, 395]); }],
+              ['Climb down into Vault 8 Maintenance Tunnels.', () => { hide(); window.travelToZone('maintenanceTunnels', [895, 395], false, shaft); }],
               ['Leave it ready for now.', hide]
             ]);
         }]);
@@ -1275,7 +1285,7 @@ window.initServantsModule = function initServantsModule() {
             show('Maintenance Corridor', 'Gecko Conduit Hatch (Unsealed)',
               'The rusted hex bolts give way and the floor grate lifts clear.',
               [
-                ['Climb down into Vault 8 Maintenance Tunnels.', () => { hide(); window.travelToZone('maintenanceTunnels', [895, 395]); }],
+                ['Climb down into Vault 8 Maintenance Tunnels.', () => { hide(); window.travelToZone('maintenanceTunnels', [895, 395], false, shaft); }],
                 ['Leave it ready for now.', hide]
               ]);
           } else {
@@ -1296,6 +1306,10 @@ window.initServantsModule = function initServantsModule() {
   // 13b. Multi-Zone Interactive NPC & Prop Dialog Dispatcher (all custom zones — authentic Fallout 2 prose & hidden skill gating!)
   window.runZoneAction = function runZoneAction(zoneId, id) {
     const s = st();
+    if (s.imprisoned && !(zoneId === 'vcDowntown' &&
+        ['forceFieldEmitter','correctionsGuard','prisonerJora'].includes(id))) {
+      return warn('Cell B is sealed. Talk to Barkus or inspect the force-field relay.');
+    }
     startAudio();
     if (typeof isNpcDead === 'function' && isNpcDead(id, zoneId)) {
       const deadT = getNpcCombatant(id, zoneId);
@@ -1595,7 +1609,7 @@ window.initServantsModule = function initServantsModule() {
               : 'A heavy brass Vault City notary embosser sits beside blank work-pass sheets and a humming green CRT. Clerk Taggart watches the counter closely.', opts);
       }
       if (id === 'innerGateGuard') {
-        const cleared = !!(s.downtownCleared || state.bag.downtownPass) && !s.passRevoked;
+        const cleared = innerPapers(s);
         const opts = [];
         if (!cleared && state.bag.notarySeal) {
           opts.push(['Present a Courtyard pass stamped with the Vault City Notary Seal.', () => {
@@ -1760,7 +1774,7 @@ window.initServantsModule = function initServantsModule() {
       }
       if (id === 'ricoStacks') {
         return speakAs('The Stacks   /   Water detail', 'Rico', 'PrimitiveMale',
-          s.chiefServant ? 'Sellout. Pell locked the cellar after you ran to Halvorsen.' :
+          s.chiefServant ? 'Sellout. Carry your own water. You won’t hear a word about the cellar from me.' :
           pellDead ? 'Pell’s dead. Griggs is getting bold down in the pipes. Watch your back.' :
           'My slip says to fill this barrel. Pell pays me to watch who walks past it. Mind the chalk under the rim and keep an eye out for Griggs below.',
           [['“Understood.”', hide]]);
@@ -1813,7 +1827,7 @@ window.initServantsModule = function initServantsModule() {
           [
             ['Climb down into Vault 8 Maintenance Tunnels.', () => {
               hide();
-              window.travelToZone('maintenanceTunnels', [615, 535]);
+              window.travelToZone('maintenanceTunnels', [615, 535], false, cellar);
             }],
             ['Leave it closed.', hide]
           ]);
@@ -2010,7 +2024,7 @@ window.initServantsModule = function initServantsModule() {
             [['Step back.', hide]]);
         }
         hide();
-        return window.travelToZone('processingAnnex', [925, 455]);
+        return window.travelToZone('processingAnnex', [925, 455], false, shaft);
       }
     }
 
@@ -2080,18 +2094,19 @@ window.initServantsModule = function initServantsModule() {
       if (id === 'correctionsGuard') {
         if (s.imprisoned) {
           return speakAs('Vault City Corrections Center', 'Officer Barkus', 'Vault',
-            'Sit tight behind the yellow barrier, Lot #09. Your confiscated gear’s locked inside the armory cabinet, and Councilor Corvus already filed your detention docket.',
+            'Allocation handles sales. This is Corrections, Lot #09. You’re here on a security docket. Your gear stays in the armory until that barrier drops.',
             [
               ...(state.caps >= 100 ? [['“A hundred caps says you drop Cell B’s barrier and look the other way.”', () => {
                 state.caps -= 100;
                 s.imprisoned = false;
                 s.joraFreed = true;
+                s.correctionsArmoryOpen = true;
                 s.barkusDistracted = true;
                 audio.play('capClink');
                 window.refreshZoneMarkers?.();
                 speakAs('Vault City Corrections Center', 'Officer Barkus', 'Vault',
                   'Hmph… hundred caps buys thirty seconds of blind eyes. Grab your gear out of the armory and get out of my wing.',
-                  [['Step out of Cell B.', () => { hide(); s.correctionsArmoryOpen = true; update('Bribed Officer Barkus! Cell B barrier dropped and armory unlocked.'); }]]);
+                  [['Step out of Cell B.', () => { hide(); update('Bribed Officer Barkus! Cell B barrier dropped and armory unlocked.'); }]]);
               }]] : []),
               ['“We’re not done, Barkus.”', hide]
             ]);
@@ -2145,7 +2160,7 @@ window.initServantsModule = function initServantsModule() {
             ? 'Cell B’s empty — medical transfer logged. Move along before the shift sergeant asks questions.'
             : s.barkusDistracted
               ? 'Not now, Thirteen — I’m scanning Stark’s Courtyard feeds.'
-              : 'This is the Vault City Corrections & Allocation wing. Keep clear of the yellow detention barriers and the armory cabinet — I shoot first inside this room.',
+              : 'Allocation handles sales. We hold people on security orders here. That includes the Modoc woman until her transfer clears. Keep away from the armory.',
           opts);
       }
       if (id === 'prisonerJora') {
@@ -2165,7 +2180,7 @@ window.initServantsModule = function initServantsModule() {
         const barkusWatching = barkusAlive && !s.barkusDistracted && !hasSkill('sneak', 55);
         if (s.imprisoned) {
           const jbOpts = [];
-          jbOpts.push(['Jam Jora’s bent wire into the Cell B emitter shunt and trigger a jailbreak!', () => {
+          jbOpts.push(['Jam a bent wire into the Cell B emitter shunt and trigger a jailbreak!', () => {
             const clean = hasSkill('repair', 25) || hasSkill('science', 25) || hasSkill('lockpick', 25);
             if (!clean) harmPlayer(8, 'The emitter arcs across your palm (-8 HP), blowing Cell B’s barrier open!');
             else audio.play('skillOk');
@@ -2184,7 +2199,7 @@ window.initServantsModule = function initServantsModule() {
           }]);
           jbOpts.push(['Wait a moment.', hide]);
           return show('Vault City Corrections Center   /   Jailbreak', 'Cell B Force-Field Relay',
-            'Jora points at a cracked maintenance seam on the yellow emitter box right inside reach of Cell B. Shorting it will drop the barrier — and bring Officer Barkus running with his sidearm drawn.', jbOpts);
+            'A cracked maintenance seam on the yellow emitter box is just within reach of Cell B. Shorting it will drop the barrier — and bring Officer Barkus running with his sidearm drawn.', jbOpts);
         }
         if (s.joraFreed) {
           return show('Vault City Corrections Center', 'Force-Field Relay Console',
@@ -2299,7 +2314,7 @@ window.initServantsModule = function initServantsModule() {
           (barkusWatching ? ' Officer Barkus has a clear line of sight on the lock.' : ''), opts);
       }
       if (id === 'vault8Guard') {
-        return barkNpc('vcDowntown', 'vault8Guard', (s.vault8Access || state.bag.vault8Pass)
+        return barkNpc('vcDowntown', 'vault8Guard', medicalEntry(s)
           ? ['Medical escort badge logged. Proceed inside Vault 8.', 'Stay inside Level 1 Medical and Archives, courier.']
           : suitExposed()
             ? ['That yellow 13 isn’t Vault 8. Move along.', 'First-Tier Citizens and medical staff only.', 'Step clear of the Vault 8 blast portal.']
@@ -2307,7 +2322,7 @@ window.initServantsModule = function initServantsModule() {
       }
       if (id === 'vault8Gate') {
         const guardDead = isNpcDead('vault8Guard', 'vcDowntown');
-        if (s.vault8Access || state.bag.vault8Pass || guardDead) {
+        if (medicalEntry(s) || guardDead) {
           hide();
           return window.travelToZone('vcVault8', [575, 705]);
         }
@@ -3340,8 +3355,48 @@ window.initServantsModule = function initServantsModule() {
   };
 
   // 13c. Vault City Caste Access Matrix guard, High-Heat Checkpoint Search/Detention & World Map exit handler
+  // The map is a shortcut along known routes. Only a physical interaction
+  // can establish the first descent or carry a prisoner through the gate.
+  const escort = Symbol('Corrections'), cellar = Symbol('cellar'), shaft = Symbol('shaft');
+  const inner = new Set(['vcDowntown','vcMaintenance','vcCouncil','vcCouncilChamber','vcVault8']);
+  const citizen = s => s.vault8ComputerHacked || s.act1Outcome === 'mainframe';
+  const innerPapers = s => citizen(s) || (!s.passRevoked && (s.downtownCleared || state.bag.downtownPass));
+  const medicalEntry = s => citizen(s) || s.vault8Access || state.bag.vault8Pass;
+  const crossingGate = to => inner.has(to) && !inner.has(window.ACTIVE_ZONE_ID) &&
+    !isNpcDead('innerGateGuard','outerCourtyard');
+
+  function barrier(to, via) {
+    const s = st(), from = window.ACTIVE_ZONE_ID;
+    if (s.imprisoned) return 'Cell B is sealed. Talk to Barkus or inspect the force-field relay.';
+    if (to === from) return '';
+    if (to === 'maintenanceTunnels') {
+      if (via === cellar && from === 'stacksTenements') return '';
+      if (via === shaft && from === 'processingAnnex' && s.conduitOpened) return '';
+      if (!s.tunnelsDiscovered) return 'Find a way down through the Stacks or the Annex first.';
+    }
+    if (to === 'processingAnnex' && !s.annexAccess && !state.bag.annexCard && !isNpcDead('keeper','processingGate') &&
+        !(via === shaft && from === 'maintenanceTunnels' && s.conduitOpened)) {
+      return 'The Annex gate is locked. Speak to Vance in the Processing yard.';
+    }
+    if (crossingGate(to) && !innerPapers(s)) return s.passRevoked
+      ? 'Your pass was revoked. Speak to Stark at the Inner Gate.'
+      : 'Show Stark a valid pass or Annex papers at the Inner Gate.';
+    if (to === 'vcVault8' && !medicalEntry(s) && !isNpcDead('vault8Guard','vcDowntown'))
+      return 'Vault 8 requires separate medical clearance. Ask at the blast door.';
+    return '';
+  }
+
   window.checkZoneExitAccess = function checkZoneExitAccess(ex) {
     const s = st();
+    if (ex.via === escort && ex.to === 'vcDowntown' && s.imprisoned) return true;
+    const blocked = barrier(ex.to, ex.via);
+    if (blocked) {
+      audio.play('denied');
+      update(blocked);
+      if (!s.imprisoned && window.ACTIVE_ZONE_ID === 'outerCourtyard' && crossingGate(ex.to) && !innerPapers(s))
+        window.runZoneAction('outerCourtyard', 'innerGateGuard');
+      return false;
+    }
     if (ex.kind === 'world') {
       audio.play('ui');
       show('World Map   /   Northern California (2274)', 'Leaving Vault City — Act II Preview',
@@ -3354,14 +3409,13 @@ window.initServantsModule = function initServantsModule() {
         [['Return inside Vault City.', hide]]);
       return false;
     }
-    const starkAlive = !isNpcDead('innerGateGuard', 'outerCourtyard');
-    if (ex.requireAccess === 'downtown' && starkAlive) {
-      if (s.passRevoked || (!s.downtownCleared && !state.bag.downtownPass)) {
-        audio.play('denied');
-        update('Sergeant Stark blocks the Inner City avenue: “Valid Day Pass or Annex clearance required for Downtown.”');
-        window.runZoneAction('outerCourtyard', 'innerGateGuard');
-        return false;
-      }
+    if (crossingGate(ex.to)) {
+      const contraband = state.bag.raidLedger || state.bag.notarySeal || state.bag.autoDocMeds;
+      const search = s.heat >= 6 && contraband && !isBurned('starkSearchCleared');
+      // A remote map challenge takes place at Stark's actual checkpoint.
+      // This keeps resisting arrest in the correct combat zone.
+      if ((s.heat >= 8 || search) && window.ACTIVE_ZONE_ID !== 'outerCourtyard')
+        window.travelToZone('outerCourtyard', [535,195]);
       // Heat >= 8: Detention Warrant at the Inner City gate!
       if (s.heat >= 8 && !s.imprisoned) {
         audio.play('denied');
@@ -3385,8 +3439,7 @@ window.initServantsModule = function initServantsModule() {
         return false;
       }
       // Heat >= 6: Contraband Search at the Inner City gate if carrying stolen items!
-      const hasContraband = !!(state.bag.raidLedger || state.bag.notarySeal || state.bag.autoDocMeds);
-      if (s.heat >= 6 && hasContraband && !isBurned('starkSearchCleared')) {
+      if (search) {
         audio.play('denied');
         const sOpts = [];
         if (hasSkill('sneak', 45) || hasSkill('speech', 50)) {
@@ -3446,12 +3499,14 @@ window.initServantsModule = function initServantsModule() {
   objective = function () {
     const s = st();
     if (state.combat?.active) return ['Survive combat.', ''];
-    if (!s.metToma) return ['Check on Toma beneath the shack awning', 'dose'];
+    if (s.imprisoned) return ['Cell B — speak to Barkus or inspect the relay', ''];
+    if (s.act1Outcome) return ['Act I complete — explore Vault City', ''];
+    if (!s.metToma) return ['Yard detail — check on Toma under the awning', 'dose'];
+    if (s.chiefServant) return ['Take your pass to the Second Auction at Central Council', ''];
     if (!state.bag.connarLedger) return ["Unlock Connar's Locker beside the fence", 'cache'];
-    if (!s.annexAccess && !state.bag.annexCard) return ['Gain access to Servant Processing Annex', 'keeper'];
+    if (!s.annexAccess && !state.bag.annexCard && !isNpcDead('keeper','processingGate')) return ['Gain access to Servant Processing Annex', 'keeper'];
     if (!s.raidLedgerCopied && !s.conduitOpened) return ['Copy Raid Ledger or unseal Conduit in Annex', 'hatch'];
-    if (!s.act1Outcome) return ['Clear the Inner City Gate & face the Second Auction at Central Council', 'cook'];
-    return ['Act I complete — explore Vault City freely', ''];
+    return ['Clear the Inner City Gate & face the Second Auction at Central Council', 'cook'];
   };
 
   openPipBoy21 = function (tab = pipTab21) {
@@ -3499,28 +3554,30 @@ window.initServantsModule = function initServantsModule() {
     } else if (tab === 'map') {
       const zNow = window.ACTIVE_ZONE_ID || 'processingGate';
       const zones = [
-        ['processingGate', 'Processing & Stacks Gate', true],
-        ['outerCourtyard', 'Outer Courtyard', true],
-        ['vcSpittoon', 'The Spittoon (Courtyard Bar)', true],
-        ['stacksTenements', 'The Stacks Tenements', true],
-        ['maintenanceTunnels', 'Vault 8 Maintenance Tunnels', true],
-        ['processingAnnex', 'Servant Processing Annex', !!(s.annexAccess || state.bag.annexCard)],
-        ['vcDowntown', 'Inner Downtown & Corrections', !!(s.downtownCleared || state.bag.downtownPass)],
-        ['vcMaintenance', 'Maintenance Center (Valerie)', !!(s.downtownCleared || state.bag.downtownPass)],
-        ['vcVault8', 'Vault 8 — Level 1 Medical', !!(s.vault8Access || state.bag.vault8Pass)],
-        ['vcCouncil', 'Central Council Plaza', !!(s.downtownCleared || state.bag.downtownPass)],
-        ['vcCouncilChamber', 'Central Council Chamber', !!(s.downtownCleared || state.bag.downtownPass)]
+        ['processingGate', 'Processing & Stacks Gate'],
+        ['outerCourtyard', 'Outer Courtyard'],
+        ['vcSpittoon', 'The Spittoon (Courtyard Bar)'],
+        ['stacksTenements', 'The Stacks Tenements'],
+        ['maintenanceTunnels', 'Vault 8 Maintenance Tunnels'],
+        ['processingAnnex', 'Servant Processing Annex'],
+        ['vcDowntown', 'Inner Downtown & Corrections'],
+        ['vcMaintenance', 'Maintenance Center (Valerie)'],
+        ['vcVault8', 'Vault 8 — Level 1 Medical'],
+        ['vcCouncil', 'Central Council Plaza'],
+        ['vcCouncilChamber', 'Central Council Chamber'],
       ];
       crtHtml = '<h4>Vault City — Automaps (2274)</h4>' +
         '<div class="pip21-restgrid">' +
-        zones.filter(([, , open]) => open).map(([id, lbl]) =>
+        zones.filter(([id]) => !barrier(id)).map(([id, lbl]) =>
           '<button type="button" data-travel="' + id + '">' + (zNow === id ? '▶ ' : '') + lbl + '</button>'
         ).join('') +
         '</div>' +
         '<div class="pip21-archive" style="margin-top:10px"><b>Regional Travel Notes</b>' +
         '• Green Exit Grids connect Vault City districts on foot.<br>' +
         '• Red/Brown Exit Grids at the outer arch gate lead to the Northern California World Map.<br>' +
-        '• Inner City requires a Day Pass, Notary Seal, or Annex clearance from Sergeant Stark in the Outer Courtyard.' +
+        (s.imprisoned ? '• Cell B is sealed. Speak to Barkus or inspect the force-field relay.' :
+          '• Stark checks passes at the Inner Gate. Bring Annex papers or a stamped pass. Vault 8 requires separate clearance.<br>' +
+          (!s.tunnelsDiscovered ? '• Uncharted service shafts are off detail. Look for a way down on foot.' : '• Your tunnel route is off the books.')) +
         '</div>';
     } else if (tab === 'rest') {
       crtHtml = '<h4>Alarm Clock &amp; Rest</h4>' +
@@ -3557,7 +3614,10 @@ window.initServantsModule = function initServantsModule() {
       if (inBattle()) return warn('Finish combat before traveling.');
       const dest = b.dataset.travel;
       hide();
-      if (typeof window.travelToZone === 'function') window.travelToZone(dest);
+      if (!Object.hasOwn(Z,dest) || dest === window.ACTIVE_ZONE_ID) return;
+      if (window.ACTIVE_ZONE_ID === 'processingAnnex' && s.annexLoudBreak && !s.vanceConfrontedLoud &&
+          !isNpcDead('keeper','processingGate') && dest !== 'maintenanceTunnels') return crossDoor(false);
+      window.travelToZone(dest);
     });
     pane.querySelectorAll('[data-rest]').forEach(b => b.onclick = () => {
       if (inBattle()) return warn('Cannot rest in combat.');
@@ -3658,7 +3718,8 @@ window.initServantsModule = function initServantsModule() {
     origRestart();
     state.history = [];
     update('2274 — Vault City, Servant Processing. Three days until your second auction.');
-    update('Your file reads: Vault 13-born. Manner of Acquisition: UNVERIFIED.');
+    update('Lot #09 • Halvorsen signed you out to carry laundry tallies between the yard, barracks and Stacks.');
+    update('Report back for count or face Corrections. Read your bond for the limits of your detail.');
     update('Check on Toma beneath the shack awning, or speak with Clerk Halvorsen by the terminal.');
   };
 
