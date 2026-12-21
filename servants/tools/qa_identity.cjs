@@ -28,6 +28,8 @@ function validate(){
  const before=CanvasRenderingContext2D.prototype.drawImage;
  let seen=null;
  const g=document.createElement('canvas').getContext('2d');g.canvas.width=g.canvas.height=760;
+ // Evict the gate clerk's cached C portrait before tracing head-source blits.
+ for(let i=2;i<10;i++)for(let d=0;d<6;d++)castFrame(g,'Vault',d,i,380,530,148,'A');
  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
   if(seen&&image instanceof HTMLImageElement){
    const k=identitySources.indexOf(image.getAttribute('src'));
@@ -131,7 +133,7 @@ async function main(){
    const clerk=court.zoneActors.find(a=>a.id==='fieldClerk');
    const trader=court.zoneActors.find(a=>a.id==='courtyardTrader');
    const runner=tunnel.zoneActors.find(a=>a.id==='tunnelRunner');
-   if(clerk.skin!=='Resident'||clerk.appearance)throw Error('Expected original Resident clerk');
+   if(clerk.skin!=='Vault'||clerk.appearance!=='B')throw Error('Expected fixed Field Post identity');
    const original=castFrame,blit=ctx.drawImage;
    const frames=[];
    let active,visible,resident;
@@ -147,24 +149,27 @@ async function main(){
     try{return original(...args)}finally{active=null}
    };
    ctx.drawImage=function(img,...args){
-    if(active===clerk&&img===art.cast.Resident)resident=true;
+    if(active===clerk){
+     if(!(img instanceof HTMLCanvasElement)||img.width!==344||img.height!==392)throw Error('Wrong clerk composite');
+     resident=true;
+    }
     return blit.call(this,img,...args);
    };
    try{
     Appearance.apply('A');
     travelToZone(court.id,clerk.anchor);read();
     clerk.skin='Vault';clerk.appearance='C';read();
-    clerk.skin='Resident';delete clerk.appearance;read();
+    clerk.skin='Vault';clerk.appearance='B';read();
     travelToZone(tunnel.id,runner.anchor);read();
    }finally{
-    clerk.skin='Resident';delete clerk.appearance;castFrame=original;ctx.drawImage=blit;
+    clerk.skin='Vault';clerk.appearance='B';castFrame=original;ctx.drawImage=blit;
     Appearance.apply('D');restart();
    }
    return {anchor:clerk.anchor,frames};
   });
-  const native={actors:['courtyardTrader/Peasant/D','fieldClerk/Resident/','player/Vault/A'],resident:true};
+  const native={actors:['courtyardTrader/Peasant/D','fieldClerk/Vault/B','player/Vault/A'],resident:true};
   assert.deepEqual(report.npc.frames,[native,
-   {actors:['courtyardTrader/Peasant/D','fieldClerk/Vault/C','player/Vault/A'],resident:false},
+   {actors:['courtyardTrader/Peasant/D','fieldClerk/Vault/C','player/Vault/A'],resident:true},
    native,{actors:['player/Vault/A','tunnelRunner/Jacket/B'],resident:false}]);
   const old=await ev(()=>{
    const data=serializeGame21('Legacy');delete data.state.appearance;delete data.zoneId;

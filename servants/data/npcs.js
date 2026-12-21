@@ -25,7 +25,7 @@ window.SERVANTS_NPCS = {
     },
     {
       id: 'fitter',
-      skin: 'Vest', // Existing 3D placeholder -> Old Pell (The Gate)
+      appearance: '', skin: 'Vest', // Existing 3D placeholder -> Old Pell (The Gate)
       name: 'Old Pell',
       role: 'The Gate',
       examine: 'Weathered tunnel runner with chalk dust on his sleeves and calm, watchful eyes. He is uninjured.',
@@ -35,7 +35,7 @@ window.SERVANTS_NPCS = {
     },
     {
       id: 'clerk',
-      skin: 'Vault', // Existing 3D Vault City jumpsuit placeholder -> Clerk Halvorsen
+      skin: 'Vault', appearance: 'C',
       name: 'Clerk Halvorsen',
       role: 'Acquisition Office',
       examine: 'A crisp Vault City bureaucrat in a pressed jumpsuit clutching an UNVERIFIED bond dossier. He is uninjured.',

@@ -229,7 +229,7 @@ window.SERVANTS_ZONES = {
       {
         id: 'fieldClerk',
         name: 'Clerk Taggart',
-        skin: 'Resident',
+        skin: 'Vault', appearance: 'B',
         buildingId: 'fieldPost',
         x: 1585, y: 310, dir: 3, scale: 0.91,
         label: 'Talk to Clerk Taggart inside the Field Post',
@@ -608,7 +608,7 @@ window.SERVANTS_ZONES = {
       {
         id: 'councilorMarsh',
         name: 'Councilor Adeline Marsh (Reformist)',
-        skin: 'Resident',
+        skin: 'Skirt', fixedTargetHeight: true,
         x: 565, y: 455, dir: 2, scale: 0.90,
         label: 'Talk to Councilor Adeline Marsh',
         examine: 'A composed Vault City Councilwoman in a pressed Citizen jumpsuit, holding a copy of your UNVERIFIED bond estate file. She is uninjured.',

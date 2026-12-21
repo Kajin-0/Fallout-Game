@@ -226,7 +226,9 @@ window.initServantsModule = function initServantsModule() {
     show(eyebrow, name, '', choices,
       '<div class="talkrow"><div class="radio"><canvas id="speaker" width="400" height="440"></canvas></div><p>“' + lines + '”</p></div>', 'dialogue');
     const pSkin = ['Vault', 'Vest', 'Skirt'].includes(portraitSkin) ? portraitSkin : 'Vest';
-    speakerPortrait(pSkin);
+    const actor = pSkin === 'Vault' && (N.stations.find(a => a.name === name) ||
+      window.SERVANTS_ZONES.outerCourtyard.zoneActors.find(a => a.name === name));
+    speakerPortrait(pSkin, actor?.appearance);
   }
 
   // 6. Origin Question Sub-Dialog (sets hidden `origin` flag cleanly)

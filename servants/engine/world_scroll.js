@@ -14,7 +14,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   let pendingZoneAction = null;
   const zoneMarkers = [];
   function sizeZoneActor(btn,item) {
-    const h = castHeight(item.skin, armorSize * (item.scale || 0.90));
+    // Keep a fixed interaction height where a cast change would alter a saved target.
+    const base = armorSize * (item.scale || 0.90);
+    const h = item.fixedTargetHeight ? base : castHeight(item.skin, base);
     const top = Math.max(140, h);
     btn.style.width = '82px';
     btn.style.height = (top + 12) + 'px';
@@ -784,7 +786,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
             ctx.restore();
             const id = Appearance.clean(a.appearance);
             const skin = a.skin || 'Peasant';
-            castFrame(ctx, id ? skin : residentSkin(skin), a.dir ?? 2, 0, a.x, a.y, h, id);
+            castFrame(ctx, skin, a.dir ?? 2, 0, a.x, a.y, h, id);
           }
         });
       }

@@ -23,6 +23,45 @@ function checkBase(root) {
   }
 }
 
+// Check bytes independently of file names and MIME types. The header and length
+// only locate candidates. SHA-256 makes the rejection decision.
+const retired = [
+  [741706, '30b9f8194ee1151beff2599fe325a86fdc687ceb90cbea4c8f813b22da3474ce'],
+  [207072, '4f0c4952bbd9425a80fcc62d5f67566f86540050bf973f406d80fac8c2c8dbfc'],
+  [243566, 'd6c885d9037220b1cfab1affc933d49d87a9e7304686f364b4bf481cece4521d']
+];
+function checkPayload(data, source = 'standalone') {
+  for (const [length, digest] of retired) {
+    const header = Buffer.from('RIFF....WEBP');
+    header.writeUInt32LE(length - 8, 4);
+    const reject = bytes => assert(createHash('sha256').update(bytes).digest('hex') !== digest,
+      'Retired Vault artwork in ' + source + ' (' + digest + ')');
+    if (Buffer.isBuffer(data)) {
+      for (let i = data.indexOf(header); i >= 0; i = data.indexOf(header, i + 1))
+        reject(data.subarray(i, i + length));
+    }
+    const prefix = header.toString('base64');
+    for (let i = data.indexOf(prefix); i >= 0; i = data.indexOf(prefix, i + 1)) {
+      const payload = data.slice(i, i + Math.ceil(length * 4 / 3));
+      reject(Buffer.from(payload.toString(), 'base64'));
+    }
+  }
+  assert(!data.includes('shift-Resident') && !data.includes('residentSkin') &&
+    !data.includes('ui_bundled-image-7.webp'), 'Retired sprite binding in ' + source);
+}
+function checkInputs(root) {
+  const seen = new Set();
+  function scan(file) {
+    if (fs.statSync(file).isDirectory()) {
+      const real = fs.realpathSync(file);
+      if (seen.has(real)) return;
+      seen.add(real);
+      for (const name of fs.readdirSync(file)) scan(path.join(file, name));
+    } else checkPayload(fs.readFileSync(file), path.relative(root, file));
+  }
+  for (const name of ['art', 'engine', 'data', 'index.html']) scan(path.join(root, name));
+}
+
 function checkAssets(root) {
   const read = name => fs.readFileSync(path.join(root, name));
   const zones = read('data/zones.js').toString();
@@ -35,21 +74,15 @@ function checkAssets(root) {
     const file = 'art/roof_' + roof + '.webp';
     assert(zones.includes("'" + file + "'") && fs.existsSync(path.join(root, file)), 'Missing roof overlay ' + file);
   }
-  const hero = read('art/shift-Vault.webp');
-  const resident = read('art/shift-Resident.webp');
-  assert(!hero.equals(resident), 'Player and resident use identical legacy sprites');
-  // The pre-R9 hero was later retained as a resident. Reject that exact asset
-  // even when the resident sheet itself gets replaced in a future art pass.
-  const legacy = '30b9f8194ee1151beff2599fe325a86fdc687ceb90cbea4c8f813b22da3474ce';
-  assert(createHash('sha256').update(hero).digest('hex') !== legacy, 'Legacy player sheet');
+  checkInputs(root);
   const registry = JSON.parse(frames.match(/const lastDrawFrames\s*=\s*(\{[\s\S]*?\});/)[1]);
-  for (const skin of ['Vault', 'Resident']) {
-    const name = 'shift-' + skin + '.webp';
-    assert(registry[name] === 'art/' + name, 'Incorrect sprite binding for ' + skin);
+  for (const file of ['shift-Vault.webp', 'shift-faces.webp']) {
+    assert(registry[file] === 'art/' + file && read(registry[file]).length, 'Missing ' + file);
   }
+  assert(!Object.keys(registry).includes('shift-Resident.webp'));
   for (const family of ['free', 'pistol', 'pistol223', 'plasmaPistol', 'smg10', 'huntingRifle', 'spear']) {
     const file = 'art/run/Vault-' + family + '-0.webp';
     assert(frames.includes('"' + file + '"') && fs.existsSync(path.join(root, file)), 'Missing run bank ' + file);
   }
 }
-module.exports = { checkBase, checkAssets };
+module.exports = { checkBase, checkAssets, checkPayload, checkInputs };

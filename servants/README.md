@@ -6,7 +6,7 @@ Open [index.html](index.html) in a browser. Click to walk, Shift-click or double
 
 Use `main` as the common base for story, map and character work. Fetch `origin` before starting a separate worktree and again before integrating. Preserve any uncommitted changes in other checkouts. Merge the work into one candidate and test that exact revision before publishing it.
 
-The default packer checks ancestry against local main and the last fetched origin/main. It does not contact the remote. The asset checks cover all seven Act I zone plates, distinct player and resident sheets, and seven running variants. Keep the playable HTML and private audio outside Git.
+The default packer checks ancestry against local main and the last fetched origin/main. It does not contact the remote. The asset checks cover all seven Act I zone plates, the current Vault bank and fixed NPC identities, and seven running variants. Keep the playable HTML and private audio outside Git.
 
 For an isolated preview, run these commands from the repository root with Node, Playwright and Chromium available. Set CHROME_BIN to the Chromium executable if needed.
 

@@ -30,7 +30,8 @@ def verify(name):
   if ed!='modular':
    out['builds'][ed]=bundle(path,files)
    source=path.read_bytes()
-   for bank in [*Path('art').glob('*-Vault.webp'),Path('art/shift-Resident.webp')]:
+   assert b'shift-Resident' not in source
+   for bank in Path('art').glob('*-Vault.webp'):
     assert base64.b64encode(bank.read_bytes()) in source,bank
    assert (b'LAST_DRAW_BAKED_SFX =' in source)==(ed=='private')
    if ed=='standard':assert b'data:audio/wav;base64,' not in source

@@ -95,11 +95,12 @@ function shiftTalk(id){
  }
  show(title,t.name,'',[...opts,['Leave.',hide]],
    '<div class="talkrow"><div class="radio"><canvas id="speaker" width="400" height="440"></canvas></div><p>“'+line+'”</p></div>','dialogue');
- speakerPortrait(t.skin);
+ speakerPortrait(t.skin,t.appearance);
 }
-function speakerPortrait(skin){
+function speakerPortrait(skin,identity=''){
  const g=$('#speaker').getContext('2d');g.imageSmoothingQuality='high';
- const col=['Enclave','Vault','Vest','Skirt'].indexOf(skin);
+ const alt=skin==='Vault'?['A','B','C'].indexOf(identity):-1;
+ const col=alt>=0?4+alt:['Enclave','Vault','Vest','Skirt'].indexOf(skin);
  g.drawImage(art.faces,col*480,0,480,528,0,0,400,440);
 }
 function interact(id){
@@ -2432,7 +2433,7 @@ function serializeGame21(label = '') {
     dateStr: clk.date + ' ' + clk.time,
     area: window.SERVANTS_ZONES[window.ACTIVE_ZONE_ID].title,
     hp: state.hp, maxHP: state.maxHP, level: state.profile?.level || 5,
-    thumb: captureThumb21(),
+    thumb: captureThumb21(), currentCast: true,
     state: {
       ...state,
       combat: {
@@ -2529,7 +2530,7 @@ function openSaveLoad21(mode = 'save', backFn = menu) {
   for (let i = 0; i < SAVE_SLOTS21; i++) {
     const rec = readSlot21(i);
     const title = i === 0 ? 'Slot 0 · Quick Save (F6 / F7)' : 'Slot ' + i;
-    const thumb = rec?.thumb ? `<img class="save21-thumb" src="${rec.thumb}" alt="${title}">` : `<div class="save21-thumb">EMPTY</div>`;
+    const thumb = rec?.currentCast && rec.thumb ? `<img class="save21-thumb" src="${rec.thumb}" alt="${title}">` : `<div class="save21-thumb">${rec ? 'SAVED' : 'EMPTY'}</div>`;
     const meta = rec
       ? `<strong>${title} — ${rec.area}</strong><small>${rec.dateStr} · Lvl ${rec.level} · HP ${rec.hp}/${rec.maxHP}</small><small>${rec.savedAt}</small>`
       : `<strong>${title}</strong><small>Empty slot</small>`;

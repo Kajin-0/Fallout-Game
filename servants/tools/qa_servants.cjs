@@ -41,24 +41,36 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   // Check the images actually blitted to the scene, including custom-zone NPCs.
   const checkSuits = async () => {
     const counts = await ev(() => {
-      const image = ctx.drawImage, draw = drawCast;
-      let hero = false, vault = 0, residents = 0, swapped = 0;
-      drawCast = (...args) => {
-        hero = !!args[6];
-        try { return draw(...args); } finally { hero = false; }
+      const image = ctx.drawImage, cast = castFrame;
+      const gate = ACTIVE_ZONE_ID === 'processingGate';
+      const npc = gate ? crew.find(a => a.id === 'clerk') :
+        SERVANTS_ZONES.outerCourtyard.zoneActors.find(a => a.id === 'fieldClerk');
+      const id = gate ? 'C' : 'B';
+      let active, vault = 0, clerks = 0, swapped = 0;
+      castFrame = (...args) => {
+        if (args[0] === ctx && args[1] === 'Vault') active = args;
+        try { return cast(...args); } finally { active = null; }
       };
       ctx.drawImage = function (img, ...args) {
-        if (img === art.cast.Vault) hero ? vault++ : swapped++;
-        if (img === art.cast.Resident) hero ? swapped++ : residents++;
+        if (active) {
+          const [, , row, pose, x, y, h, identity] = active;
+          if (!identity && img === art.cast.Vault && !pose &&
+              args[1] === row * 368 && args[2] === 320 && args[3] === 368) vault++;
+          else if (identity === id && npc.appearance === id &&
+                   img instanceof HTMLCanvasElement && img.width === 344 && img.height === 392 &&
+                   row === (gate ? npc.row : npc.dir) && pose === (gate ? npc.pose : 0) &&
+                   x === (gate ? 0 : npc.x) && y === (gate ? 0 : npc.y) &&
+                   Math.abs(h - armorSize * npc.scale) < .01) clerks++;
+          else swapped++;
+        }
         return image.call(this, img, ...args);
       };
-      try { renderScene16(); } finally { ctx.drawImage = image; drawCast = draw; }
-      return { zone: window.ACTIVE_ZONE_ID, vault, residents, swapped,
-        playerWidth: art.cast.Vault.naturalWidth, npcWidth: art.cast.Resident.naturalWidth };
+      try { renderScene16(); } finally { ctx.drawImage = image; castFrame = cast; }
+      return { zone: ACTIVE_ZONE_ID, vault, clerks, swapped, id,
+        current: art.cast.Vault.naturalWidth === 5440 && !art.cast.Resident };
     });
-    ok(counts.vault === 1 && counts.residents > 0 && !counts.swapped &&
-       counts.playerWidth === 5440 && counts.npcWidth === 3400,
-       'Separate Vault player and Resident cast draws ' + JSON.stringify(counts));
+    ok(counts.vault === 1 && counts.clerks > 0 && !counts.swapped && counts.current,
+       'Current player and fixed clerk composite ' + JSON.stringify(counts));
   };
   await checkSuits();
 

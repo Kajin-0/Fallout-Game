@@ -6,7 +6,6 @@ from anatomy import ground
 import hashlib
 def cost(base):
  paths=list((base/'art/human').glob('Vault-*.webp'))+list((base/'art').glob('*-Vault.webp'))
- if (base/'art/shift-Resident.webp').exists():paths.append(base/'art/shift-Resident.webp')
  return dict(sheets=len(paths),bytes=sum(p.stat().st_size for p in paths),
              rgbaBytes=sum(int(np.prod(Image.open(p).size))*4 for p in paths))
 def run():
@@ -14,10 +13,11 @@ def run():
  assert hashlib.sha256((R/'pistol/Idle.webp').read_bytes()).hexdigest()=='5b233b89a7bc0502dfb375b2876c7925f499949125d14c371383791dac8f2a73'
  assert sheet('Idle').size==(1453,2048)
  assert cuts('Idle')==([0,165,331,485,646,813,972,1134,1292,1453],[0,348,690,1029,1373,1713,2048])
- assert (root/'art/shift-Resident.webp').read_bytes()==Path('art/shift-Resident.webp').read_bytes()
+ assert not Path('art/shift-Resident.webp').exists()
+ assert hashlib.sha256(Path('art/shift-Vault.webp').read_bytes()).hexdigest()!='30b9f8194ee1151beff2599fe325a86fdc687ceb90cbea4c8f813b22da3474ce'
  locked=0
  for p in (root/'art').rglob('*'):
-  if p.is_file() and not (p.name.startswith('Vault-') or p.name.endswith('-Vault.webp')):
+  if p.is_file() and p.name not in ('shift-Resident.webp','shift-faces.webp','ui_bundled-image-7.webp') and not (p.name.startswith('Vault-') or p.name.endswith('-Vault.webp')):
    assert (p.relative_to(root)).read_bytes()==p.read_bytes(),p
    locked+=1
  checks={'R8':cost(root),'R9':cost(Path('.')),'unchangedArt':locked}

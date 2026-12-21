@@ -2315,11 +2315,8 @@ function toward(dx,dy){
   return (Math.round(Math.atan2(dy*2.31,dx)*3/Math.PI)+7)%6;
 }
 const shiftShadows=new Map();
-// The yard crew and dialogue actors retain their original cast sheet.
-function residentSkin(skin){return skin==='Vault'?'Resident':skin}
 function drawCast(skin,row,pose,x,y,h,hero=false,actorId='',npcIdentity=''){
   const identity=hero?state.appearance:Appearance.clean(npcIdentity);
-  if(!hero&&!identity&&typeof pose==='number'&&pose<100)skin=residentSkin(skin);
   if(hero&&player.moving&&typeof pose==='string'&&pose.includes('/Walk:')){
     const [dx,dy]=maleMotion.stance(skin,row,pose,h);
     x+=dx;y+=dy;
@@ -2381,7 +2378,7 @@ const stations=[
  ['clerk','Skirt','Nurse Ceniceros','She carries an empty specimen jar marked VENOM.',1178,1310,476,[1167,551],6.8,.86]
 ];
 const crew=stations.map(([id,skin,name,examine,lo,hi,feet,anchor,delay,scale])=>{
-  const t=targets[id]={id,skin,name,examine,lo,hi,feet,anchor,delay,scale,label:'Talk to '+name};
+  const t=targets[id]={id,skin,appearance:skin==='Vault'?'A':'',name,examine,lo,hi,feet,anchor,delay,scale,label:'Talk to '+name};
   resetWorker(t);return t;
 });
 function resetWorker(t){
@@ -2987,13 +2984,13 @@ async function boot(){
   };
   skin();fit();
   let n=0;
-  const done=img=>{startupProgress(++n,46);return img};
-  startupProgress(0,46);
+  const done=img=>{startupProgress(++n,45);return img};
+  startupProgress(0,45);
   // Use a detached image for a bounded load with retries. Reuse the element
   // already on screen if the browser's preload scanner has finished.
   const background=plate.complete&&plate.naturalWidth?Promise.resolve(plate):
     loadImage('Station background',plate.src);
-  const skins=['T51b','Enclave','Vest','Vault','Skirt','Leather','Jacket','Combat','Metal','Peasant','Resident'];
+  const skins=['T51b','Enclave','Vest','Vault','Skirt','Leather','Jacket','Combat','Metal','Peasant'];
   const players=['T51b','Vault','Leather','Jacket','Combat','Metal'];
   const [yard,faces,creature,room,rad,...cast]=await Promise.all([
     background,asset('shift-faces.webp'),asset('scorpion.png'),asset('cistern.webp'),asset('rad-adult.webp'),
@@ -3859,7 +3856,10 @@ function loot22(id,name,stock,steal=false,wallet=stock){
  if(id==='enemy')adultPortrait31(g,state.combat.foe);
  else if(id==='armory')g.drawImage($('#plate'),625,110,165,160,12,42,216,210);
  else if(id==='cache')g.drawImage($('#plate'),555,210,130,175,10,18,220,296);
- else castFrame(g,id==='keeper'?(npc.skin||'Combat'):residentSkin(person22(id).skin),3,0,120,326,279);
+ else {
+  const actor=id==='keeper'?window.SERVANTS_NPCS.keeper:person22(id);
+  castFrame(g,id==='keeper'?(npc.skin||'Combat'):actor.skin,3,0,120,326,279,Appearance.clean(actor.appearance));
+ }
  function tell(text){
   notice.replaceChildren();
   const line=document.createElement('strong');
@@ -4656,12 +4656,12 @@ function wardrobe(back,style=0,side=0,identity=state.appearance){
   show('Character   /   Outfit studies',names[style],'',[
     ...(reverse?[[side?'Show front.':'Show back.',()=>wardrobe(back,style,1-side,identity)]]:[]),
     ['Return to Style.',back,'gold']],
-    '<div class="fitting"><div class="lookPlate"><div role="img" class="look" aria-label="'+names[style]+' · '+caption+'" style="background-position:'+25*style+'% '+100*side+'%"></div><small>'+caption+'</small></div>'+
+    '<div class="fitting"><div class="lookPlate"><div role="img" class="look" aria-label="'+names[style]+' · '+caption+'"></div><small>'+caption+'</small></div>'+
     '<div class="rack" role="group" aria-label="Outfits">'+names.map((name,i)=>'<button aria-pressed="'+(i===style)+'">'+name+'</button>').join('')+'</div></div>',
     'wardrobe',back);
-  if(style===3||identity){
+  {
     const node=$('.look'),v=document.createElement('canvas');
-    node.style.backgroundImage='none';node.append(v);v.width=270;v.height=480;
+    node.append(v);v.width=270;v.height=480;
     castFrame(v.getContext('2d'),['Combat','Vault','Jacket','Metal','Leather'][style],side?5:2,0,135,429,401,identity);
   }
   [...$('.rack').children].forEach((button,i)=>button.onclick=()=>{

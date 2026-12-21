@@ -44,22 +44,30 @@ function audit(){
     ctx._start=ctx.getTransform();
     try{renderScene16(.07)}finally{ctx.drawImage=blit;delete ctx._start}
     ok(seen,'missing '+a.id+' '+z.id+' '+size);
-    if(gate)near(a.box[1],a.feet-h,'station '+a.id);
+    if(gate){
+     // b80bd3a sizes the interaction rectangle independently of the cast.
+     const half=Math.max(44,h*.34);
+     [a.x-half,a.feet-h-18,a.x+half,a.feet+16].forEach((v,k)=>near(a.box[k],v,'station '+a.id+' edge '+k));
+     near(a.y,a.feet-h-30,'worker label '+a.id);
+    }
     else{
      const marker=document.querySelector('[data-zone-prop="'+a.id+'"]');
      ok(marker&&!marker.hidden,'marker '+a.id);
-     near(parseFloat(marker.style.height),h+10,'zone '+a.id);
-     near(parseFloat(marker.style.marginTop),-h,'zone placement '+a.id);
+     const top=Math.max(140,a.id==='councilorMarsh'?size*a.scale:h);
+     near(parseFloat(marker.style.height),top+12,'zone '+a.id);
+     near(parseFloat(marker.style.marginTop),-top,'zone placement '+a.id);
+     near(parseFloat(marker.style.width),82,'zone width '+a.id);
+     near(parseFloat(marker.style.marginLeft),-41,'zone horizontal placement '+a.id);
     }
     report.casts.push([z.id,a.id,a.skin,size,a.scale,h]);
    }
   }
  }
- ok(report.casts.length===28,'cast coverage '+report.casts.length);
+ ok(report.casts.length===32,'cast coverage '+report.casts.length);
  window._userScaleOverride=null;travelToZone('processingGate');restart();
  const src=document.createElement('canvas');src.width=src.height=400;
  const s=src.getContext('2d',{willReadFrequently:true});
- for(const [skin,mult] of Object.entries({...women,Vault:1,Resident:1,Peasant:1,Metal:1})){
+ for(const [skin,mult] of Object.entries({...women,Vault:1,Peasant:1,Metal:1})){
   for(let d=0;d<6;d++)for(let pose=0;pose<(skin in women?17:1);pose++){
    castFrame({drawImage(img,sx,sy,w,h,x,y,dw,dh){
     near(x+dw/2,160,'horizontal registration');

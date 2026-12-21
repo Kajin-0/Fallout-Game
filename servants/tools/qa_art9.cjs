@@ -35,12 +35,20 @@ function setup(){
  };
  Math.random=()=>.21;restart();setSize(214);wear(state,null);
  Object.assign(state.bag,{pistol:1,jacket:1});state.rounds=12;state.active=0;player.dir=1;player.row=1;renderSlot();renderScene16();
- // Check the shared R7 jumpsuit remains on the NPC draw path.
+ // Verify the actual C composite, including its world registration.
  let npc=0;
- const track=ctx.drawImage;
- ctx.drawImage=(img,...a)=>{if(img===art.cast.Resident)npc++;return track(img,...a)};
- renderScene16();ctx.drawImage=track;
- if(!npc||art.cast.Resident.naturalWidth!==3400||art.cast.Vault.naturalWidth!==5440)throw Error('resident sheet');
+ const cast=castFrame,track=ctx.drawImage;
+ let checking=false;
+ castFrame=(g,skin,row,pose,x,y,h,id)=>{
+  checking=g===ctx&&skin==='Vault'&&id==='C';
+  try{return cast(g,skin,row,pose,x,y,h,id)}finally{checking=false}
+ };
+ ctx.drawImage=(img,...a)=>{
+  if(checking&&img instanceof HTMLCanvasElement&&img.width===344&&img.height===392)npc++;
+  return track(img,...a);
+ };
+ try{renderScene16()}finally{ctx.drawImage=track;castFrame=cast}
+ if(!npc||art.cast.Resident||art.cast.Vault.naturalWidth!==5440)throw Error('current clerk composite');
  const zero=7245*Math.ceil((performance.now()+5000)/7245)-2010;
  const east=n=>cells.find(t=>t.y===player.y&&t.x===player.x+84*n);
  previous=zero-62.5;

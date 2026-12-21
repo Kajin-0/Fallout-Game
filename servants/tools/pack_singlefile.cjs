@@ -114,6 +114,7 @@ ${coreJs}
 const publicHtml = buildHtml('');
 assert(!publicHtml.includes('LAST_DRAW_BAKED_SFX ='), 'Public GoFile HTML must contain ZERO private audio');
 fs.mkdirSync(path.dirname(outPublic), { recursive: true });
+release.checkPayload(publicHtml);
 fs.writeFileSync(outPublic, publicHtml);
 const pubSha = crypto.createHash('sha256').update(publicHtml).digest('hex');
 fs.writeFileSync(outPublic + '.sha256', pubSha + '  ' + path.basename(outPublic) + '\n');
@@ -165,6 +166,7 @@ if (fs.existsSync(path.join(privateSfxDir, 'Weapons.zip'))) {
     'window.LAST_DRAW_BAKED_SFX = ' + JSON.stringify(baked) + ';\n' +
     'window.LAST_DRAW_BAKED_EXTRAS32 = ' + JSON.stringify(bakedExtras) + ';'
   );
+  release.checkPayload(privHtml);
   fs.writeFileSync(outPrivate, privHtml);
   const privSha = crypto.createHash('sha256').update(privHtml).digest('hex');
   fs.writeFileSync(outPrivate + '.sha256', privSha + '  ' + path.basename(outPrivate) + '\n');
