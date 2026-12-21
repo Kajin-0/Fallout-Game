@@ -144,7 +144,26 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
 
   function triggerZoneInteraction(item, event) {
     if (!ready || modal.open || gate18 || motion20 || !player || state.hp <= 0 || state.ending) return;
-    if (inBattle()) return warn('Finish combat first.');
+    if (item.kind === 'actor') {
+      const ct = typeof getNpcCombatant === 'function' ? getNpcCombatant(item.id, item.zoneId) : null;
+      const atkCursor = yardMode16 === 'attack' || field.classList.contains('attack-mode');
+      if (ct?.dead) {
+        if (inBattle()) return warn('Finish combat to loot.');
+        if (dist(player.x - ct.x, player.y - ct.y) <= 148) return openNpcCorpseLoot(ct);
+        const dest = nearest(ct.x, ct.y);
+        if (!dest) return;
+        player.running = wantsRun16(event.shiftKey || event.detail > 1);
+        return navigate(dest, 'npcloot:' + ct.key);
+      }
+      if (atkCursor && ct) return attackTarget(false, ct);
+      if (ct?.hostile) {
+        if (inBattle()) return warn('Switch to Attack cursor (Right-click or weapon slot) to target ' + ct.name + '.');
+        return startCombat(false, ct);
+      }
+      if (inBattle()) return warn('Switch to Attack cursor (Right-click or weapon slot) to target ' + (ct?.name || item.name) + ', or press Enter to end combat.');
+    } else if (inBattle()) {
+      return warn('Finish combat first.');
+    }
     const dest = nearest(...(item.anchor || [item.x, item.y + 36]));
     const origin = route[0] || player.cell;
     if (dest === player.cell) {
@@ -159,6 +178,10 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if (player.moving) pendingZoneAction = { item, dest, path: route };
     audio.play('tick');
   }
+  window.triggerZoneActorClick = function triggerZoneActorClick(id) {
+    const zm = zoneMarkers.find(m => m.kind === 'actor' && m.id === id);
+    if (zm) triggerZoneInteraction(zm, { shiftKey: false, detail: 1 });
+  };
 
   function rebuildZoneMarkers(z) {
     clearZoneMarkers();
@@ -171,8 +194,11 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       btn.className = 'mark';
       // Give custom-zone NPCs and props generous, reliable click hitboxes.
       btn.style.pointerEvents = 'auto';
+      const ct = kind === 'actor' && typeof getNpcCombatant === 'function' ? getNpcCombatant(id, z.id) : null;
+      const ax = ct ? ct.x : item.x, ay = ct ? ct.y : item.y;
       if (kind === 'actor') {
-        sizeZoneActor(btn,item);
+        btn.dataset.zoneActor = '1';
+        sizeZoneActor(btn, item);
       } else {
         btn.style.width = '92px';
         btn.style.height = '92px';
@@ -181,9 +207,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       }
       btn.dataset.zoneProp = id;
       btn.setAttribute('aria-label', item.label || item.name);
-      btn.style.left = item.x + 'px';
-      btn.style.top = item.y + 'px';
-      const entry = { ...item, id, kind, zoneId: z.id, el: btn };
+      btn.style.left = ax + 'px';
+      btn.style.top = ay + 'px';
+      const entry = { ...item, x: ax, y: ay, id, kind, zoneId: z.id, el: btn };
       let holdTimer = null, didHold = false;
       btn.onpointerdown = e => {
         if (e.button !== 0) return;
@@ -192,8 +218,12 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         clearTimeout(holdTimer);
         holdTimer = setTimeout(() => {
           didHold = true;
-          audio.play('tick');
-          update(item.examine || ('You see ' + item.name + '.'));
+          if (kind === 'actor' && typeof openYardMenu16 === 'function') {
+            openYardMenu16('zactor:' + id, e.clientX, e.clientY);
+          } else {
+            audio.play('tick');
+            update(item.examine || ('You see ' + item.name + '.'));
+          }
         }, 360);
       };
       btn.onpointerup = btn.onpointerleave = btn.onpointercancel = () => {
@@ -207,18 +237,29 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         triggerZoneInteraction(entry, e);
       };
       btn.onmouseenter = () => {
-        window._hoverZoneBadge = kind === 'actor' ? 'TALK' : 'USE';
+        const cur = kind === 'actor' && typeof getNpcCombatant === 'function' ? getNpcCombatant(id, z.id) : null;
+        if (kind === 'actor') tracked = 'zactor:' + id;
+        const atkCursor = yardMode16 === 'attack' || field.classList.contains('attack-mode');
+        window._hoverZoneBadge = kind !== 'actor' ? 'USE'
+          : cur?.dead ? 'LOOT'
+          : atkCursor ? ''
+          : cur?.hostile ? 'ATTACK'
+          : 'TALK';
         if (!modal.open) {
           const line = $('#hint');
-          if (line) { line.textContent = item.label || item.name; line.hidden = false; }
+          const txt = (kind === 'actor' && cur && (cur.dead || cur.hostile || atkCursor))
+            ? targetStatus(cur)
+            : (item.label || item.name);
+          if (line) { line.textContent = txt; line.hidden = false; }
           const old = $('#oldline');
           if (old) old.hidden = true;
         }
       };
       btn.onmouseleave = () => {
+        if (kind === 'actor' && tracked === 'zactor:' + id) tracked = '';
         window._hoverZoneBadge = '';
         const line = $('#hint');
-        if (line && line.textContent === (item.label || item.name)) {
+        if (line) {
           line.textContent = ''; line.hidden = true;
           const old = $('#oldline');
           if (old) old.hidden = false;
@@ -312,25 +353,27 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     }
   }, true);
 
-  // 2. Wire Solid Wall Line-of-Sight Blocking into aimChance() & fire18()
+  // 2. Wire Solid Wall Line-of-Sight Blocking into aimChance() & fire18() for ANY target
   const origAimChance = aimChance;
-  aimChance = function (part) {
-    if (armed18() && player && state?.combat?.foe && window.isLosBlocked(player.x, player.y - 40, state.combat.foe.x, state.combat.foe.y - 30)) {
+  aimChance = function (part, target) {
+    const t = target || (typeof activeTarget === 'function' ? activeTarget() : state?.combat?.foe);
+    if (armed18() && player && t && window.isLosBlocked(player.x, player.y - 40, t.x, t.y - (t.isNpc ? 36 : 30))) {
       return 0;
     }
-    return origAimChance(part);
+    return origAimChance(part, target);
   };
 
   const origFire18 = fire18;
-  fire18 = function (forceAim) {
-    if (player && state?.combat?.foe && armed18() && (forceAim || weaponState().gunMode !== 2)) {
-      const blocker = window.isLosBlocked(player.x, player.y - 40, state.combat.foe.x, state.combat.foe.y - 30);
+  fire18 = function (forceAim, explicitTarget) {
+    const t = explicitTarget !== undefined ? explicitTarget : (typeof activeTarget === 'function' ? activeTarget() : state?.combat?.foe);
+    if (player && t && armed18() && (forceAim || weaponState().gunMode !== 2)) {
+      const blocker = window.isLosBlocked(player.x, player.y - 40, t.x, t.y - (t.isNpc ? 36 : 30));
       if (blocker) {
         audio.play('denied');
         return warn('Line of sight is blocked.');
       }
     }
-    return origFire18(forceAim);
+    return origFire18(forceAim, explicitTarget);
   };
 
   // 3. Draw Authentic Fallout 2 Continuous Exit Grid Carpets
@@ -775,18 +818,34 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
           const bld = z.buildings?.find(bb => bb.id === a.buildingId);
           if (bld && (roofAlpha.get(bld.id) ?? 1) > 0.85) continue;
         }
+        const ct = typeof getNpcCombatant === 'function' ? getNpcCombatant(a.id, z.id) : null;
+        const ax = ct ? ct.x : a.x, ay = ct ? ct.y : a.y, aDir = ct ? ct.dir : (a.dir ?? 2);
+        const isDead = !!ct?.dead;
+        const isHov = tracked === 'zactor:' + a.id;
+        const atkHover = isHov && (yardMode16 === 'attack' || field.classList.contains('attack-mode'));
+        const needsCombatDraw = ct && (isDead || ct.attackPose || ct.hitT > 0 || ct.movingPose || atkHover);
         drawables.push({
-          y: a.y,
+          y: isDead ? -1 : ay,
           draw: () => {
             const sc = a.scale || 0.90;
             const h = armorSize * sc;
+            if (needsCombatDraw) {
+              if (!isDead) {
+                ctx.save();
+                ctx.translate(ax, ay);
+                ctx.save(); ctx.scale(1, 0.34); glow(0, -4, castHeight(a.skin, h) * 0.28, '#140b03', 0.68); ctx.restore();
+                ctx.restore();
+              }
+              drawHumanCombatant(ct, ax, ay, h, isHov, false);
+              return;
+            }
             ctx.save();
-            ctx.translate(a.x, a.y);
+            ctx.translate(ax, ay);
             ctx.save(); ctx.scale(1, 0.34); glow(0, -4, castHeight(a.skin, h) * 0.28, '#140b03', 0.68); ctx.restore();
             ctx.restore();
             const id = Appearance.clean(a.appearance);
             const skin = a.skin || 'Peasant';
-            castFrame(ctx, skin, a.dir ?? 2, 0, a.x, a.y, h, id);
+            castFrame(ctx, skin, aDir, 0, ax, ay, h, id);
           }
         });
       }
@@ -795,6 +854,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     for (const d of drawables) d.draw();
 
     updateAndDrawRoofs(z, dt, 'front');
+    if (typeof flash18 === 'function') flash18(state.combat?.action);
+    if (typeof maleMotion === 'object' && typeof maleMotion.flight === 'function') maleMotion.flight(state.combat?.action);
     paintFloats16();
   }
 
@@ -857,6 +918,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
           for (const a of z.zoneActors) {
             if (a.hiddenWhen && a.hiddenWhen()) continue;
             if (a.showWhen && !a.showWhen()) continue;
+            if (typeof isNpcDead === 'function' && isNpcDead(a.id, zoneId)) continue;
             if (dist(x - a.x, y - a.y) < 58) { blocked = true; break; }
           }
         }

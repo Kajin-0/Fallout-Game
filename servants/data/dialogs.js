@@ -210,7 +210,7 @@ window.initServantsModule = function initServantsModule() {
   // Perimeter Radscorpion stays passive while you explore Vault City unless provoked or approached closely
   const origCheckHostile = checkHostileRange;
   checkHostileRange = function () {
-    if (window.ACTIVE_ZONE_ID !== 'processingGate' || inBattle() || !hasHostile() || state.hp <= 0 || state.ending || modal.open) return false;
+    if (window.ACTIVE_ZONE_ID !== 'processingGate' || inBattle() || !foeAlive() || state.hp <= 0 || state.ending || modal.open) return false;
     const path = findPath(player.cell, state.combat.foe.cell);
     if (!path.length || path.length > (st().foeProvoked ? sneakRange16() : 2)) return false;
     return origCheckHostile();
@@ -998,6 +998,10 @@ window.initServantsModule = function initServantsModule() {
   window.runZoneAction = function runZoneAction(zoneId, id) {
     const s = st();
     startAudio();
+    if (typeof isNpcDead === 'function' && isNpcDead(id, zoneId)) {
+      const deadT = getNpcCombatant(id, zoneId);
+      if (deadT) return openNpcCorpseLoot(deadT);
+    }
 
     if (zoneId === 'outerCourtyard') {
       if (id === 'courtyardTrader') {
@@ -1974,7 +1978,7 @@ window.initServantsModule = function initServantsModule() {
         [['Return inside Vault City.', hide]]);
       return false;
     }
-    if (ex.requireAccess === 'downtown' && !s.downtownCleared && !state.bag.downtownPass) {
+    if (ex.requireAccess === 'downtown' && !s.downtownCleared && !state.bag.downtownPass && !isNpcDead('innerGateGuard', 'outerCourtyard')) {
       audio.play('denied');
       update('Sergeant Stark blocks the Inner City avenue: “Day Pass or Annex clearance required for Downtown.”');
       window.runZoneAction('outerCourtyard', 'innerGateGuard');
@@ -2138,13 +2142,14 @@ window.initServantsModule = function initServantsModule() {
     const zId = window.ACTIVE_ZONE_ID || 'processingGate';
     let pool = [];
     if (zId === 'processingGate') {
+      const aliveGate = id => !isNpcDead(id, 'processingGate') && !state.npcCombat?.[npcKey('processingGate', id)]?.hostile;
       pool = [
-        [crew[0], 'Keep the petitions off the curb.'],
-        [crew[1], 'Watch the grate at nightfall.'],
-        [crew[2], 'Lot #09: UNVERIFIED…'],
-        [npc, 'Keep your collar plate visible.'],
-        ...(typeof walker19 === 'object' ? [[walker19, 'Guards double-shifted the gate.']] : []),
-        ...(hasHostile() ? [[state.combat.foe, '*Hiss*']] : [])
+        ...(aliveGate('cook') ? [[crew[0], 'Keep the petitions off the curb.']] : []),
+        ...(aliveGate('fitter') ? [[crew[1], 'Watch the grate at nightfall.']] : []),
+        ...(aliveGate('clerk') ? [[crew[2], 'Lot #09: UNVERIFIED…']] : []),
+        ...(aliveGate('keeper') ? [[npc, 'Keep your collar plate visible.']] : []),
+        ...(typeof walker19 === 'object' && aliveGate('walker21') ? [[walker19, 'Guards double-shifted the gate.']] : []),
+        ...(foeAlive() ? [[state.combat.foe, '*Hiss*']] : [])
       ];
     } else {
       const actors = window.SERVANTS_ZONES?.[zId]?.zoneActors || [];
@@ -2170,6 +2175,7 @@ window.initServantsModule = function initServantsModule() {
       for (const a of actors) {
         if (a.hiddenWhen && a.hiddenWhen()) continue;
         if (a.showWhen && !a.showWhen()) continue;
+        if (isNpcDead(a.id, zId) || state.npcCombat?.[npcKey(zId, a.id)]?.hostile) continue;
         if (!a.buildingId && linesById[a.id]) pool.push([a, linesById[a.id]]);
       }
     }

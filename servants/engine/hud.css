@@ -550,7 +550,7 @@ dialog.loot{width:min(680px,95vw)}
 /* The hit area is invisible. The sprite and its contact ring live on the canvas. */
 #enemy{position:absolute;transform:translate(-50%,-89%);background:transparent;outline-offset:6px;cursor:crosshair;touch-action:manipulation}
 #enemy:focus-visible{outline:1px dashed #f5d483;border-radius:45%}
-#field.fighting .mark{display:none}
+#field.fighting .mark:not([data-zone-actor]){display:none}
 #slot .verb{right:5.5%;left:auto;top:10%;font-size:1.04em}
 #slotart{inset:4% 18% 4% 11%}
 #slot.aimed{box-shadow:inset 0 0 0 3px #e29937,0 0 0 3px #140f09,0 0 14px #f8a633}

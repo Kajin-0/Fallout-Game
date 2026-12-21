@@ -988,7 +988,9 @@ function renderVitalsCE16() {
   $('#field').classList.toggle('fighting', active);
   $('#field').classList.toggle('enemy-turn37', active && c.turn !== 'player');
   $('#pack').title = active ? 'Inventory (I) · 4 AP' : 'Inventory (I)';
-  $('#markers').inert = active;
+  for (const m of document.querySelectorAll('#markers .mark')) {
+    m.inert = active && !m.dataset.zoneActor;
+  }
   $('#actionbar').hidden = !active;
 
   if (active) {
@@ -1011,8 +1013,9 @@ function renderVitalsCE16() {
   $('#turn').textContent = c.turn === 'player' ? 'Your turn' : 'Enemy';
   $('#enemyHP').textContent = 'Round ' + c.round;
   $('#next').disabled = c.turn !== 'player';
-  $('#peace').disabled = c.turn !== 'player' || hasHostile();
-  $('#peace').title = hasHostile() ? 'Still in combat · Hostile radscorpion' : 'End combat (Enter)';
+  const engaged = hasEngagedHostile();
+  $('#peace').disabled = c.turn !== 'player' || engaged;
+  $('#peace').title = engaged ? 'Still in combat · Hostiles engaged' : 'End combat (Enter)';
   if (hoverAP16) previewAP16(hoverAP16);
 }
 
@@ -1149,14 +1152,19 @@ function pushCell16(from, to, maxSteps = 1) {
 }
 
 function formatCombatLog16(mine, a, hit, effect, extra = '') {
+  const tgt = a.target || state.combat?.foe;
+  const tgtName = tgt?.name || 'Radscorpion';
+  const isNpc = !!tgt?.isNpc;
   const injury = {
     tail: ' The blow cripples its venom tail!',
     claws: ' Its claws are crippled!',
-    slow: ' Its legs are crippled!',
-    blind: ' The blinding flash leaves it unable to see!',
-    stun: ' The blow knocks it senseless!'
+    arms: ' Their arm is crippled!',
+    slow: isNpc ? ' Their leg is crippled!' : ' Its legs are crippled!',
+    blind: isNpc ? ' The strike leaves them blinded!' : ' The blinding flash leaves it unable to see!',
+    stun: isNpc ? ' The blow stuns them!' : ' The blow knocks it senseless!'
   };
-  const partText = a.part && a.part !== 'body' ? ' in the ' + a.part : '';
+  const partLabel = { leftArm: 'left arm', rightArm: 'right arm', leftLeg: 'left leg', rightLeg: 'right leg' }[a.part] || a.part;
+  const partText = a.part && a.part !== 'body' && a.part !== 'torso' ? ' in the ' + partLabel : '';
   if (mine) {
     const gun = a.kind === 'pistol';
     const weaponName = goods[a.mode.weapon]?.name || a.mode.name;
@@ -1166,17 +1174,31 @@ function formatCombatLog16(mine, a, hit, effect, extra = '') {
       if (hit.fumble === 'self') return 'You critically missed and hurt yourself for ' + hit.selfDamage + ' hit point' + (hit.selfDamage === 1 ? '' : 's') + '.';
       if (hit.fumble === 'turn') return 'You critically missed with ' + weaponName + ' and lost the rest of your turn.';
       if (hit.fumble === 'slip') return 'You critically missed with ' + weaponName + ' and stumbled (-2 AP).';
-      return 'You missed Radscorpion with ' + (gun ? 'the ' : '') + weaponName + '.';
+      return 'You missed ' + tgtName + ' with ' + (gun ? 'the ' : '') + weaponName + '.';
     }
-    if (!hit.damage) return (gun ? 'You shoot Radscorpion' : 'You hit Radscorpion') + partText + ' for no damage.';
-    return (hit.critical ? (gun ? 'You critically shoot Radscorpion' : 'You critically hit Radscorpion') : (gun ? 'You shoot Radscorpion' : 'You hit Radscorpion')) +
+    if (!hit.damage) return (gun ? 'You shoot ' : 'You hit ') + tgtName + partText + ' for no damage.';
+    return (hit.critical ? (gun ? 'You critically shoot ' : 'You critically hit ') : (gun ? 'You shoot ' : 'You hit ')) + tgtName +
       partText + ' for ' + hit.damage + ' hit point' + (hit.damage === 1 ? '' : 's') + '.' +
-      (hit.bypass ? ' The strike bypassed its armor!' : '') + (effect ? injury[effect] : '') + extra;
+      (hit.bypass ? (isNpc ? ' The strike bypassed their armor!' : ' The strike bypassed its armor!') : '') + (effect && injury[effect] ? injury[effect] : '') + extra;
+  }
+  const attName = a.attacker?.name || 'Radscorpion';
+  if (a.kind === 'npcShoot') {
+    const wName = goods[a.weapon]?.name || 'weapon';
+    if (!hit.hit) return attName + ' misses you with the ' + wName + '.';
+    if (!hit.damage) return attName + ' shoots you with the ' + wName + ' for no damage.' + extra;
+    return (hit.critical ? attName + ' critically shoots you' : attName + ' shoots you') +
+      ' with the ' + wName + ' for ' + hit.damage + ' hit point' + (hit.damage === 1 ? '' : 's') + '.' + extra;
+  }
+  if (a.kind === 'npcPunch') {
+    if (!hit.hit) return attName + ' swings at you and misses.';
+    if (!hit.damage) return attName + ' punches you for no damage.' + extra;
+    return (hit.critical ? attName + ' critically punches you' : attName + ' punches you') +
+      ' for ' + hit.damage + ' hit point' + (hit.damage === 1 ? '' : 's') + '.' + extra;
   }
   const verb = a.kind === 'sting' ? 'stings' : 'claws';
-  if (!hit.hit) return 'Radscorpion misses.';
-  if (!hit.damage) return 'Radscorpion ' + verb + ' you for no damage.' + extra;
-  return (hit.critical ? 'Radscorpion critically ' + verb + ' you' : 'Radscorpion ' + verb + ' you') +
+  if (!hit.hit) return attName + ' misses.';
+  if (!hit.damage) return attName + ' ' + verb + ' you for no damage.' + extra;
+  return (hit.critical ? attName + ' critically ' + verb + ' you' : attName + ' ' + verb + ' you') +
     ' for ' + hit.damage + ' hit point' + (hit.damage === 1 ? '' : 's') + '.' + extra;
 }
 
@@ -1228,7 +1250,7 @@ function closeYardMenu16() {
 }
 
 function setYardMode16(mode, silent = false) {
-  const canAttack = inBattle() && hasHostile() && hasWeaponOrFist20();
+  const canAttack = hasWeaponOrFist20();
   if (mode === 'attack' && !canAttack) mode = 'move';
   yardMode16 = mode;
   if (state.combat) state.combat.attackMode = (mode === 'attack');
@@ -1243,11 +1265,13 @@ function cycleYardMode16() {
   if (!ready || modal.open || gate18) return;
   startAudio();
   closeYardMenu16();
+  const canAttack = hasWeaponOrFist20();
   if (inBattle()) {
-    const canAttack = hasHostile() && hasWeaponOrFist20();
     const order = canAttack ? ['attack', 'move', 'command'] : ['move', 'command'];
     const next = order[(order.indexOf(yardMode16) + 1) % order.length];
     setYardMode16(next);
+  } else if (yardMode16 === 'attack') {
+    setYardMode16('move');
   } else {
     setYardMode16(yardMode16 === 'move' ? 'command' : 'move');
   }
@@ -1263,8 +1287,15 @@ function examineTarget16(id) {
     update('You see: Adult Radscorpion. ' + cond + (inj.length ? ' Status: ' + inj.join(', ') + '.' : ''));
     return;
   }
-  if (id === 'walker21') {
-    update('You see: Kess. ' + (window.SERVANTS_NPCS?.walker?.examine || 'Hard-jawed Bell organizer pacing outside the Stacks. She is uninjured.'));
+  const ct = typeof resolveTargetById === 'function' ? resolveTargetById(id) : null;
+  if (ct && ct.isNpc) {
+    const cond = examineCondition21(ct.hp, ct.maxHP).replace(/^It /, 'They ').replace(/^They is /, 'They are ');
+    if (ct.dead) { update('You see: Dead ' + ct.name + '.'); return; }
+    const baseDesc = id.startsWith('zactor:')
+      ? (window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.zoneActors?.find(a => a.id === id.slice(7))?.examine || '')
+      : id === 'walker21' ? (window.SERVANTS_NPCS?.walker?.examine || '') : (targets[id]?.examine || '');
+    const stripped = baseDesc.replace(/\s*(He|She|They) (is|are) uninjured\.\s*$/i, '').trim();
+    update('You see: ' + ct.name + '. ' + (stripped ? stripped + ' ' : '') + cond);
     return;
   }
   if (id.startsWith('__drop:')) {
@@ -1313,31 +1344,41 @@ function pushWorker16(id) {
 
 function openYardMenu16(id, clientX, clientY) {
   ensureYardUI16();
-  const isNPC = ['keeper', 'cook', 'fitter', 'clerk', 'walker21'].includes(id);
+  const ct = typeof resolveTargetById === 'function' ? resolveTargetById(id) : null;
+  const isZoneNpc = id.startsWith('zactor:');
+  const isNPC = isZoneNpc || ['keeper', 'cook', 'fitter', 'clerk', 'walker21'].includes(id);
   const isEnemy = id === 'enemy';
-  const title = id === 'walker21' ? 'Kess' : id.startsWith('__drop:') ? (goods[state.drops?.[Number(id.slice(7))]?.id]?.name || 'Dropped item') : (NAMES16[id] || targets[id]?.name || targets[id]?.label || id);
+  const title = ct?.name || (id === 'walker21' ? 'Kess' : id.startsWith('__drop:') ? (goods[state.drops?.[Number(id.slice(7))]?.id]?.name || 'Dropped item') : (NAMES16[id] || targets[id]?.name || targets[id]?.label || id));
   const acts = [];
   acts.push({ icon: 'look', label: 'Look', fn: () => examineTarget16(id) });
   if (isEnemy) {
     if (state.combat.foe.hp > 0) {
-      acts.push({ icon: 'attack', label: armed18() ? mode18().name : 'Attack', fn: () => attackTarget(false) });
-      acts.push({ icon: 'attack', label: firearm18() ? 'Aimed Shot' : 'Aimed Attack', fn: () => attackTarget(true) });
+      acts.push({ icon: 'attack', label: armed18() ? mode18(handAction(state), state.combat.foe).name : 'Attack', fn: () => attackTarget(false, state.combat.foe) });
+      if (!hasTrait21('fastShot')) acts.push({ icon: 'attack', label: firearm18() ? 'Aimed Shot' : 'Aimed Attack', fn: () => attackTarget(true, state.combat.foe) });
     } else {
       acts.push({ icon: 'use', label: 'Loot', fn: () => go('enemy') });
     }
-  } else if (isNPC) {
-    acts.push({ icon: 'talk', label: 'Talk', fn: () => go(id) });
-    if(!inBattle()&&!state.room)acts.push({icon:'skill',label:'Steal',fn:()=>approach22(id)});
+  } else if (isNPC && ct) {
+    if (ct.dead) {
+      acts.push({ icon: 'use', label: 'Loot', fn: () => go(id) });
+    } else {
+      if (!inBattle() && !ct.hostile) acts.push({ icon: 'talk', label: 'Talk', fn: () => { if (yardMode16 === 'attack') setYardMode16('move', true); go(id); } });
+      if (hasWeaponOrFist20()) {
+        acts.push({ icon: 'attack', label: armed18() ? mode18(handAction(state), ct).name : 'Attack', fn: () => attackTarget(false, ct) });
+        if (!hasTrait21('fastShot')) acts.push({ icon: 'attack', label: firearm18() ? 'Aimed Shot' : 'Aimed Attack', fn: () => attackTarget(true, ct) });
+      }
+      if (!isZoneNpc && !inBattle() && !state.room && !ct.hostile) acts.push({ icon: 'skill', label: 'Steal', fn: () => approach22(id) });
+    }
   } else {
     acts.push({ icon: 'use', label: id === 'dose' ? 'Check' : id.startsWith('__drop:') ? 'Pick up' : (id === 'hatch' || id === 'cache') ? 'Open' : 'Use', fn: () => go(id) });
   }
   const itemAct = targetItemAction16(id);
-  if (itemAct && !inBattle()) acts.push({ icon: 'item', label: itemAct.label, fn: itemAct.fn });
+  if (itemAct && !inBattle() && !ct?.dead) acts.push({ icon: 'item', label: itemAct.label, fn: itemAct.fn });
   const skillAct = targetSkillAction16(id);
-  if (skillAct && (!inBattle() || id === 'enemy')) acts.push({ icon: 'skill', label: skillAct.label, fn: skillAct.fn });
-  if (['cook', 'fitter', 'clerk'].includes(id) && !inBattle()) {
+  if (skillAct && (!inBattle() || id === 'enemy') && !ct?.dead) acts.push({ icon: 'skill', label: skillAct.label, fn: skillAct.fn });
+  if (['cook', 'fitter', 'clerk'].includes(id) && !inBattle() && !ct?.dead && !ct?.hostile) {
     acts.push({ icon: 'push', label: 'Push', fn: () => pushWorker16(id) });
-  } else if (id === 'walker21' && !inBattle()) {
+  } else if (id === 'walker21' && !inBattle() && !ct?.dead && !ct?.hostile) {
     acts.push({ icon: 'push', label: 'Push', fn: () => pushWalker21() });
   }
   acts.push({ icon: 'cancel', label: 'Cancel', cls: 'cancel16', fn: () => {} });
@@ -1372,44 +1413,48 @@ function updateCursorVisual16(e, hit) {
 
   const badge = cursorEl16.querySelector('.badge16');
   const zoneHover = window._hoverZoneBadge || '';
+  const tgt = hit.id && typeof resolveTargetById === 'function' ? resolveTargetById(hit.id) : null;
   field.classList.toggle('target-hover', yardMode16 === 'move' && !!(hit.id || zoneHover));
   if (yardMode16 === 'command' || (yardMode16 === 'move' && (hit.id || zoneHover))) {
     if (hit.id) {
-      badge.textContent = hit.id === 'enemy' ? (hasHostile() ? (yardMode16 === 'command' ? 'EXAMINE' : 'ATTACK') : 'LOOT') :
-        ['keeper', 'cook', 'fitter', 'clerk', 'walker21'].includes(hit.id) ? 'TALK' :
-        hit.id === 'dose' ? 'CHECK' : hit.id.startsWith('__drop:') ? 'PICK UP' : 'USE';
+      if (tgt) {
+        badge.textContent = (tgt.hp <= 0 || tgt.dead) ? 'LOOT' :
+          tgt.isFoe ? (yardMode16 === 'command' ? 'EXAMINE' : 'ATTACK') :
+          tgt.hostile ? 'ATTACK' : 'TALK';
+      } else {
+        badge.textContent = hit.id === 'dose' ? 'CHECK' : hit.id.startsWith('__drop:') ? 'PICK UP' : 'USE';
+      }
     } else badge.textContent = zoneHover;
   } else {
     badge.textContent = '';
   }
 
   const out = reticle.lastElementChild;
-  if (inBattle() && state.combat.turn === 'player' && !state.combat.action && !player.moving) {
-    if (hit.id === 'enemy' && hasHostile() && field.classList.contains('attack-mode')) {
-      const c = state.combat, m = currentMode();
-      if (armed18()) {
-        if (m.reload) {
-          previewAP16(m.ap);
-          out.textContent = m.ap <= c.ap ? 'RLD' : '×';
-        } else {
-          const ok = m.range <= m.maxRange && m.ap <= c.ap && weaponState().rounds >= m.shots;
-          previewAP16(m.ap);
-          out.textContent = ok ? (m.aimed ? 'AIM ' : '') + aimChance('body') + '%' : '×';
-        }
+  const canPreviewAttack = field.classList.contains('attack-mode') && canManage() && !modal.open;
+  if (canPreviewAttack && tgt && tgt.hp > 0 && !tgt.dead) {
+    const c = state.combat, m = currentMode(handAction(state), tgt);
+    const bodyPart = tgt.isNpc ? 'torso' : 'body';
+    if (armed18()) {
+      if (m.reload) {
+        if (inBattle()) previewAP16(m.ap);
+        out.textContent = (!inBattle() || m.ap <= c.ap) ? 'RLD' : '×';
       } else {
-        const path = closePath(player.cell, c.foe.cell);
-        const total = (path ? path.length : 99) + m.ap;
-        previewAP16(path ? total : 99);
-        out.textContent = path && total <= c.ap ? (m.aimed ? 'AIM ' : '') + aimChance('body') + '%' : '×';
+        const losBlocked = typeof window.isLosBlocked === 'function' && window.isLosBlocked(player.x, player.y - 40, tgt.x, tgt.y - (tgt.isNpc ? 36 : 30));
+        const ok = !losBlocked && m.range <= m.maxRange && (!inBattle() || m.ap <= c.ap) && weaponState().rounds >= m.shots;
+        if (inBattle()) previewAP16(m.ap);
+        out.textContent = ok ? (m.aimed ? 'AIM ' : '') + aimChance(bodyPart, tgt) + '%' : '×';
       }
-    } else if (yardMode16 === 'move' && hit.cell && !hit.id) {
-      const path = accessiblePath(player.cell, hit.cell);
-      previewAP16(path.length);
-      out.textContent = '';
     } else {
-      previewAP16(0);
-      out.textContent = '';
+      const path = meleePathToTarget(tgt);
+      const stepCost = state.crippled === 'leg' ? 2 : 1;
+      const total = (path ? path.length * stepCost : 99) + m.ap;
+      if (inBattle()) previewAP16(path ? total : 99);
+      out.textContent = path && (!inBattle() || total <= c.ap) ? (m.aimed ? 'AIM ' : '') + aimChance(bodyPart, tgt) + '%' : '×';
     }
+  } else if (inBattle() && state.combat.turn === 'player' && !state.combat.action && !player.moving && yardMode16 === 'move' && hit.cell && !hit.id) {
+    const path = accessiblePath(player.cell, hit.cell);
+    previewAP16(path.length);
+    out.textContent = '';
   } else {
     previewAP16(0);
     out.textContent = '';
@@ -1647,13 +1692,20 @@ function wireYardControls16() {
     if (hit.id) {
       if (hit.id === 'enemy') { suppressEnemyClick16 = true; setTimeout(() => { suppressEnemyClick16 = false; }, 0); }
       player.running = wantRun;
-      if (yardMode16 === 'command') {
-        if (hit.id === 'enemy' && hasHostile() && !inBattle()) examineTarget16('enemy');
+      if (yardMode16 === 'attack') {
+        const tgt = resolveTargetById(hit.id);
+        if (tgt && tgt.hp > 0 && !tgt.dead) attackTarget(false, tgt);
+        else warn('Choose a living target to attack.');
+      } else if (yardMode16 === 'command') {
+        if (hit.id === 'enemy' && foeAlive() && !inBattle()) examineTarget16('enemy');
         else go(hit.id);
       } else {
         go(hit.id);
       }
       return;
+    }
+    if (yardMode16 === 'attack') {
+      return; // Authentic Fallout 2: clicking empty ground with Attack crosshair does not walk or auto-attack.
     }
     const targetCell = hit.cell || hit.closestCell;
     if (targetCell) {
@@ -1919,15 +1971,21 @@ function examineCondition21(hp, maxHP) {
   return 'It is almost dead.';
 }
 
-function crittersInLineOfFire21() {
-  if (!player || !state?.combat?.foe || state.room) return 0;
-  const ax = player.x, ay = player.y, bx = state.combat.foe.x, by = state.combat.foe.y;
+function crittersInLineOfFire21(target = null) {
+  const tgt = target || (typeof activeTarget === 'function' ? activeTarget() : state?.combat?.foe);
+  if (!player || !tgt || state.room) return 0;
+  const ax = player.x, ay = player.y, bx = tgt.x, by = tgt.y;
   const abx = bx - ax, aby = by - ay, len2 = abx * abx + aby * aby;
   if (len2 < 1) return 0;
   let blockers = 0;
-  const actors = [...crew, npc, walker19];
+  const actors = window.ACTIVE_ZONE_ID === 'processingGate'
+    ? [...crew, npc, walker19]
+    : (window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.zoneActors || []);
   for (const a of actors) {
     if (!a) continue;
+    const aid = a === npc ? 'keeper' : a === walker19 ? 'walker21' : a.id;
+    if (tgt.isNpc && aid === tgt.id) continue;
+    if (aid && typeof isNpcDead === 'function' && isNpcDead(aid, window.ACTIVE_ZONE_ID)) continue;
     const px = a.x, py = (a.feet ?? a.y) - 48;
     const t = Math.max(0.08, Math.min(0.92, ((px - ax) * abx + (py - ay) * aby) / len2));
     const cx = ax + abx * t, cy = ay + aby * t;
@@ -1936,7 +1994,8 @@ function crittersInLineOfFire21() {
   return blockers;
 }
 
-function rangedChance21(mode, part, profile, penaltyMap) {
+function rangedChance21(mode, part, profile, penaltyMap, target = null) {
+  const tgt = target || (typeof activeTarget === 'function' ? activeTarget() : null);
   const item = goods[mode.weapon], spec = item.weapon;
   const skill = profile.skills?.[mode.skill] ?? skillVal16(mode.skill);
   const pe = profile.perception ?? 5;
@@ -1948,25 +2007,26 @@ function rangedChance21(mode, part, profile, penaltyMap) {
   if (distMod < -2 * pe) distMod = -2 * pe;
   distMod *= -4;
   let toHit = skill + (mode.thrust ? 0 : distMod);
-  if (!mode.thrust) toHit -= 10 * crittersInLineOfFire21();
+  if (!mode.thrust) toHit -= 10 * crittersInLineOfFire21(tgt);
   if (spec.perk === 'Accurate') toHit += 20;
   if (hasTrait21('oneHander', profile)) toHit += spec.twoHanded ? -40 : 20;
   toHit -= 20 * Math.max(0,item.minST - st);
   if (state?.crippled === 'arm') toHit -= 20;
   const ammoInfo = AMMO21[mode.ammoType] || {acMod:0};
-  const foeAC = Math.max(0, 8 + ammoInfo.acMod);
+  const baseAC = tgt?.isNpc ? (tgt.ac ?? 8) : 8;
+  const foeAC = Math.max(0, baseAC + ammoInfo.acMod);
   toHit -= foeAC;
   // Full location penalty for ranged weapons in Fallout 2!
   toHit -= (penaltyMap[part] || 0) * (mode.thrust ? 0.5 : 1);
-  // Multi-hex critter size bonus (+15)
-  toHit += 15;
+  // Multi-hex critter size bonus (+15 for Radscorpion, 0 for human NPC)
+  toHit += tgt?.isNpc ? (tgt.sizeBonus ?? 0) : 15;
   return Math.max(0, Math.min(95, Math.floor(toHit)));
 }
 
-function applyAmmoAndTraitsDamage21(mode, rawDamage, baseDT, bypass, profile) {
+function applyAmmoAndTraitsDamage21(mode, rawDamage, baseDT, bypass, profile, target = null) {
   let raw = rawDamage;
   if (mode.id !== 'pistol' && !mode.throwing && hasTrait21('heavyHanded', profile)) raw += 4;
-  const baseDR = 20; // Classic Fallout 2 Adult Radscorpion Normal DR (20%)
+  const baseDR = target?.isNpc ? (target.dr ?? 10) : 20; // Classic Fallout 2 Adult Radscorpion Normal DR (20%)
   const finesseDR = hasTrait21('finesse', profile) ? 30 : 0;
   if (mode.id === 'pistol') {
     const ammo = AMMO21[mode.ammoType || 'ammo'];
@@ -2018,7 +2078,8 @@ let pipTab21 = 'status';
 
 function canRest21() {
   if (inBattle()) return { ok: false, why: 'You cannot rest during combat.' };
-  if (!state.room && hasHostile()) {
+  if (hasEngagedHostile()) return { ok: false, why: 'You cannot rest while hostiles are nearby.' };
+  if (!state.room && foeAlive()) {
     const path = findPath(player.cell, state.combat.foe.cell);
     if (path.length && path.length <= 5) return { ok: false, why: 'You cannot rest with a hostile radscorpion nearby.' };
   }
@@ -2436,6 +2497,7 @@ function serializeGame21(label = '') {
     thumb: captureThumb21(), currentCast: true,
     state: {
       ...state,
+      npcCombat: Object.fromEntries(Object.entries(state.npcCombat || {}).map(([k, v]) => [k, { ...v, cell: undefined, attackPose: null, movingPose: 0, hitT: 0, loot: { ...(v.loot || {}) } }])),
       combat: {
         active: !!state.combat?.active,
         round: state.combat?.round || 0,
@@ -2502,16 +2564,24 @@ function loadSlot21(slotIdx = 0) {
     reserved: (s.reserved || [0, 0]).slice(),
     traits: (s.traits || []).slice(),
     drops: (s.drops || []).map(d => ({ ...d })),
+    npcCombat: Object.fromEntries(Object.entries(s.npcCombat || {}).map(([k, v]) => [k, { ...v, cell: null, attackPose: null, movingPose: 0, hitT: 0, loot: { ...(v.loot || {}) } }])),
     history: (s.history || []).slice(),
     combat: {
       ...s.combat, death: null, faceDown: false,
-      action: null, queue: null, checkpoint: null, bursts: [], notice: null,
-      foe: { ...s.combat.foe, cell: null, kb: null, loot: { ...(s.combat.foe.loot || {}) } }
+      action: null, queue: null, target: null, enemyQueue: [], activeEnemy: null, checkpoint: null, bursts: [], notice: null,
+      foe: { isFoe: true, kind: 'radscorpion', id: 'enemy', name: 'Radscorpion', maxHP: Rules.foeHP, ac: 8, dt: 1, dr: 20, sizeBonus: 15, ...s.combat.foe, cell: null, kb: null, loot: { ...(s.combat.foe.loot || {}) } }
     }
   };
   Appearance.apply(state.appearance);
   // Rebuild the saved zone before looking up a cell. Old saves predate the trimetric grid.
+  if (typeof resetZoneActorHomes === 'function') resetZoneActorHomes();
+  for (const nt of Object.values(state.npcCombat || {})) {
+    const z = window.SERVANTS_ZONES?.[nt.zoneId];
+    const a = z?.zoneActors?.find(v => v.id === nt.id);
+    if (a) { a.x = nt.x; a.y = nt.y; a.dir = nt.dir; }
+  }
   window.travelToZone(zoneId, [data.player.x, data.player.y], true);
+  for (const nt of Object.values(state.npcCombat || {})) syncNpcVisual(nt);
   const cell = data.zoneId && (state.room ? house : cells)[data.player.cellIdx];
   if (cell) Object.assign(player, {cell, x: data.player.x, y: data.player.y});
   player.dir = data.player.dir; player.row = data.player.row;

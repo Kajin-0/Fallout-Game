@@ -231,9 +231,9 @@ const maleMotion = (() => {
  }
  // Select a real, rigid grip and lunge at commit. Hex range, hit rolls and
  // target remain unchanged. Account for projected depth and adjacent duel spacing.
- function thrustClip(high){
-  const f=state.combat.foe;
-  const [x,y]=adultAim31(f,high);
+ function thrustClip(high, target){
+  const f=target||activeTarget()||state.combat.foe;
+  const [x,y]=targetAimPoint(f,high);
   const distance=k=>{
    const [u,v]=point(null,frame('spear',k,3));
    return Math.hypot(x-u,y-v);
@@ -253,8 +253,8 @@ const maleMotion = (() => {
  function flight(a){
   if(!a?.mode?.throwing||!a.motion||a.t<a.motion.release||a.contact)return;
   const z=frame('spear','Throw',4),tip=point(a,z);
-  const f=state.combat.foe,t=(a.t-a.motion.release)/(a.wind-a.motion.release);
-  const [tx,ty]=adultAim31(f,a.high);
+  const f=a.target||activeTarget()||state.combat.foe,t=(a.t-a.motion.release)/(a.wind-a.motion.release);
+  const [tx,ty]=targetAimPoint(f,a.high);
   const row=heading(player.dir,player.row);
   const [u,v,w,h,px,py]=spearFlight[row];
   const s=armorSize*(playerSkin()==='T51b'?164/170:.94)/232.5;

@@ -1028,8 +1028,14 @@ function reload18(){
  startAudio();load18();audio.play(weaponSfx2274(id).reload);mag.gunMode=0;if(inBattle())nextAction('reload',.52);
  update(AMMO21[mag.ammoType].short+' loaded. '+state.bag[mag.ammoType]+' rounds in reserve.');
 }
-function range18(){
- const f=state.combat.foe;
+function range18(target=activeTarget()){
+ const f=target||state.combat.foe;
+ if(!f)return Infinity;
+ if(f.isNpc){
+  const d=dist(f.x-player.x,f.y-player.y);
+  if(d<=135)return 1;
+  return Math.max(1,Math.round(d/HEX_DX));
+ }
  if(window.ACTIVE_ZONE_ID!=='processingGate'||!f.cell)return Infinity;
  return findPath(player.cell,f.cell).length||Infinity;
 }
@@ -1039,7 +1045,7 @@ function modes18(id){
  if(!w.capacity)return fast?[0,3]:[0,1,3,4];
  return [0,...(fast?[]:[1]),...(w.burst?[3]:[]),2];
 }
-function mode18(id=handAction(state)){
+function mode18(id=handAction(state),target=activeTarget()){
  const w=goods[id].weapon,mag=weaponState(id),fast=hasTrait21('fastShot');
  const sel=modes18(id).includes(mag.gunMode)?mag.gunMode:0;
  const aimed=sel===1||sel===4,reload=sel===2,throwing=!w.capacity&&sel>=3;
@@ -1051,30 +1057,37 @@ function mode18(id=handAction(state)){
  return {id:w.capacity?'pistol':'spear',weapon:id,name,ap,aimed,reload,throwing,thrust,burst,
   skill:throwing?'throwing':w.skill,ammoType:mag.ammoType,penetrating:w.perk==='Penetrate',
   shots:burst?Math.min(mag.rounds,w.burst):w.capacity?1:0,
-  minDamage:w.min,maxDamage:w.max+bonus,critical:0,range:range18(),maxRange};
+  minDamage:w.min,maxDamage:w.max+bonus,critical:0,range:range18(target),maxRange};
 }
-function fire18(forceAim){
+function fire18(forceAim,explicitTarget){
  const id=handAction(state),mag=weaponState(id);
  if(mag.gunMode===2&&!forceAim)return reload18();
  if(goods[id].weapon.capacity&&!mag.rounds){audio.play(weaponSfx2274(id).dry);return warn('Out of ammo.');}
- if(!startCombat())return;
- if(forceAim&&!hasTrait21('fastShot')){mag.gunMode=mode18().throwing?4:1;renderSlot()}
- const owner=state,c=state.combat,f=c.foe,mode=mode18();
+ const f=explicitTarget!==undefined?explicitTarget:(state.combat.target||(foeAlive()?state.combat.foe:null));
+ if(!f||f.hp<=0||f.dead)return warn('Select a living target to attack.');
+ if(typeof window.isLosBlocked==='function'&&window.isLosBlocked(player.x,player.y-40,f.x,f.y-(f.isNpc?36:30))){
+  return warn('Line of sight is blocked.');
+ }
+ if(!startCombat(false,f))return;
+ state.combat.target=f;
+ if(forceAim&&!hasTrait21('fastShot')){mag.gunMode=mode18(id,f).throwing?4:1;renderSlot()}
+ const owner=state,c=state.combat,mode=mode18(id,f);
  if(mode.range>mode.maxRange)return warn('Out of range. Move closer.');
  if(c.ap<mode.ap)return warn('Need '+mode.ap+' AP to attack.');
  function commit(part){
-  if(owner!==state||!canManage()||modal.open||!c.active||handAction(state)!==id||mag.rounds<mode.shots||!f.hp||!spend(mode.ap))return;
+  if(owner!==state||!canManage()||modal.open||!c.active||handAction(state)!==id||mag.rounds<mode.shots||f.hp<=0||f.dead||!spend(mode.ap))return;
   hint('');
+  engageTarget(f);
   const d=toward(f.x-player.x,f.y-player.y);
   player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;
-  const high=part==='tail',clip=high?shot26.high:shot26.low;
+  const high=part==='tail'||part==='head'||part==='eyes',clip=high?shot26.high:shot26.low;
   const spear=id==='spear',motion=maleMotion.timing(mode,high);
-  c.action={kind:spear?'punch':'pistol',part,mode,high,t:0,
-    motion,thrustClip:mode.thrust?maleMotion.thrustClip(high):null,wind:motion?.wind??clip.ms[clip.contact]/1000,
+  c.action={kind:spear?'punch':'pistol',part,mode,target:f,high,t:0,
+    motion,thrustClip:mode.thrust?maleMotion.thrustClip(high,f):null,wind:motion?.wind??clip.ms[clip.contact]/1000,
     span:motion?.span??clip.end/1000,contact:false};
   previous=performance.now();frameDuel();renderSlot();
  }
- if(mode.aimed)showAim(mode,0,commit);else commit('body');
+ if(mode.aimed)showAim(mode,0,commit,f);else commit(f.isNpc?'torso':'body');
 }
 const high18=[325,326,327,328,329,328,327,326,325],low18=[325,326,330,331,330,332,325];
 const shot26={
@@ -1127,15 +1140,31 @@ function flashPoint18(a){
  return [Math.round(player.x-facing()*duelOffset())+(x-200)*s,Math.round(player.y)+(y-348)*s];
 }
 function flash18(a){
- if(a?.kind!=='pistol'||!a.contact)return;
+ if(!a||!a.contact)return;
+ if(a.kind==='npcShoot'){
+  const w=goods[a.weapon]?.weapon;
+  if(!w?.energy)return;
+  const age=a.t-a.wind,plasma=w.energy==='plasma',life=plasma?.145:.105;
+  if(age<0||age>=life)return;
+  const att=a.attacker,r=armorSize*(reduced?.039:.094);
+  const sx=att.x,sy=att.y-armorSize*.62,tx=player.x,ty=player.y-armorSize*(a.result?.hit?.56:.92);
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=(1-age/life)*(reduced?.4:.85);
+  ctx.lineCap='round';ctx.shadowColor=plasma?'#55ff27':'#ff2312';ctx.shadowBlur=r*.7;
+  const start=plasma?Math.min(1,age/life*1.4):0,end=plasma?Math.min(1,start+.34):1;
+  ctx.beginPath();ctx.moveTo(sx+(tx-sx)*start,sy+(ty-sy)*start);ctx.lineTo(sx+(tx-sx)*end,sy+(ty-sy)*end);
+  ctx.strokeStyle=ctx.shadowColor;ctx.lineWidth=r*(plasma?.44:.14);ctx.stroke();
+  ctx.strokeStyle='#fffedb';ctx.lineWidth=Math.max(1,ctx.lineWidth*.36);ctx.stroke();
+  ctx.restore();return;
+ }
+ if(a.kind!=='pistol')return;
  const age=maleMotion.emit(a),w=goods[a.mode.weapon].weapon;
  if(!Number.isFinite(age))return;
  const [x,y]=flashPoint18(a),r=armorSize*(reduced?.039:.094);
  if(w.energy){
    const plasma=w.energy==='plasma',life=plasma?.145:.105;
    if(age>=life)return;
-   const f=state.combat.foe;
-   const [tx,targetY]=adultAim31(f,a.high),ty=targetY-(a.result.hit?0:armorSize*.44);
+   const f=a.target||activeTarget()||state.combat.foe;
+   const [tx,targetY]=targetAimPoint(f,a.high),ty=targetY-(a.result.hit?0:armorSize*.44);
    ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=(1-age/life)*(reduced?.4:.85);
    ctx.lineCap='round';ctx.shadowColor=plasma?'#55ff27':'#ff2312';ctx.shadowBlur=r*.7;
    const start=plasma?Math.min(1,age/life*1.4):0;
@@ -1303,7 +1332,8 @@ const Rules = (() => {
   const costs = { move: 1, inventory: 4, heal: 2, shot: 2, super: 2, soda: 2, swap: 0 };
   const penalty = {
     head: 40, tail: 30, claw: 30, carapace: 0, forelegs: 20,
-    hindlegs: 20, eyes: 60, brain: 30, body: 0
+    hindlegs: 20, eyes: 60, brain: 30, body: 0,
+    torso: 0, leftArm: 30, rightArm: 30, leftLeg: 20, rightLeg: 20, groin: 30
   };
   const counters = {
     claw:  { accuracy: 100, low: 9, high: 16 },
@@ -1319,14 +1349,17 @@ const Rules = (() => {
     return Object.hasOwn(costs, id) ? costs[id] : 0;
   }
 
-  function chance(mode, part = 'body', profile = {}) {
+  function chance(mode, part = 'body', profile = {}, target = null) {
+    const tgt = target || (typeof activeTarget === 'function' ? activeTarget() : null);
     if (mode?.weapon && Object.hasOwn(penalty, part)) {
-      return rangedChance21(mode, part, profile, penalty);
+      return rangedChance21(mode, part, profile, penalty, tgt);
     }
     if (!['punch', 'kick'].includes(mode?.id) || !Object.hasOwn(penalty, part)) return 0;
     const armMod = state?.crippled === 'arm' ? -20 : 0;
+    const ac = tgt?.isNpc ? (tgt.ac ?? 8) : foe.ac;
+    const sizeBonus = tgt?.isNpc ? (tgt.sizeBonus ?? 0) : foe.sizeBonus;
     // The full location adjustment matters for criticals, only half for melee/unarmed contact.
-    return clamp((profile.unarmed ?? 74) + foe.sizeBonus - foe.ac + armMod - penalty[part] / 2);
+    return clamp((profile.unarmed ?? 74) + sizeBonus - ac + armMod - penalty[part] / 2);
   }
 
   function severity(rng, better) {
@@ -1334,33 +1367,41 @@ const Rules = (() => {
     return score <= 20 ? 1 : score <= 45 ? 2 : score <= 70 ? 3 : score <= 90 ? 4 : 5;
   }
 
-  function trauma(part, tier, rng) {
+  function trauma(part, tier, rng, target = null) {
     // Keep five severity bands. Convert knockdown and unconsciousness to one
     // status and report at most one injury. A successful save prevents injury.
+    const en = target?.endurance ?? foe.endurance;
+    const ag = target?.agility ?? foe.agility;
     const failed = (stat, modifier = 0) => die(rng, 10) > stat + modifier;
     if (tier < 2) return '';
     switch (part) {
       case 'tail':
-        return tier === 5 || (tier === 4 && failed(foe.endurance)) ? 'tail' : '';
+        return tier === 5 || (tier === 4 && failed(en)) ? 'tail' : '';
       case 'claw':
-        return tier >= 4 && failed(foe.endurance, tier === 4 ? 2 : 0) ? 'claws' : '';
+      case 'leftArm':
+      case 'rightArm':
+        return tier >= 4 && failed(en, tier === 4 ? 2 : 0) ? (target?.isNpc ? 'arms' : 'claws') : '';
       case 'forelegs':
       case 'hindlegs':
-        if (tier >= 4 || (tier === 3 && failed(foe.endurance))) return 'slow';
-        return tier === 3 || failed(foe.agility, 2) ? 'stun' : '';
+      case 'leftLeg':
+      case 'rightLeg':
+        if (tier >= 4 || (tier === 3 && failed(en))) return 'slow';
+        return tier === 3 || failed(ag, 2) ? 'stun' : '';
       case 'head':
-        return tier === 5 || failed(foe.endurance, 3 * (3 - tier)) ? 'stun' : '';
+      case 'groin':
+        return tier === 5 || failed(en, 3 * (3 - tier)) ? 'stun' : '';
       case 'eyes':
-        return failed(foe.agility, Math.max(-3, 3 * (3 - tier))) ? 'blind' : '';
+        return failed(ag, Math.max(-3, 3 * (3 - tier))) ? 'blind' : '';
       case 'brain':
         return tier >= 4 ? 'stun' : '';
       default:
-        return tier === 5 && failed(foe.agility) ? 'stun' : '';
+        return tier === 5 && failed(ag) ? 'stun' : '';
     }
   }
 
-  function strike(mode, part = 'body', profile = {}, rng = Math.random) {
-    const accuracy = chance(mode, part, profile);
+  function strike(mode, part = 'body', profile = {}, rng = Math.random, target = null) {
+    const tgt = target || (typeof activeTarget === 'function' ? activeTarget() : null);
+    const accuracy = chance(mode, part, profile, tgt);
     if (!accuracy) return miss();
     const roll = die(rng);
     const margin = accuracy - roll;
@@ -1382,18 +1423,19 @@ const Rules = (() => {
     const crit = (profile.criticalChance ?? profile.luck ?? 5) + penalty[part] + Math.floor(margin / 10);
     const critical = die(rng) <= crit || (mode.critical > 0 && die(rng) <= mode.critical);
     const tier = critical ? severity(rng, profile.betterCriticals) : 0;
-    const effect = critical ? trauma(part, tier, rng) : '';
-    const bypass = ((part === 'body' || part === 'carapace') && (tier === 2 || tier >= 4))
-      || ((part === 'forelegs' || part === 'hindlegs') && tier >= 4);
+    const effect = critical ? trauma(part, tier, rng, tgt) : '';
+    const bypass = ((part === 'body' || part === 'carapace' || part === 'torso') && (tier === 2 || tier >= 4))
+      || ((part === 'forelegs' || part === 'hindlegs' || part === 'leftLeg' || part === 'rightLeg') && tier >= 4);
     let multiplier = 1;
     if (critical) {
       if (part === 'eyes') multiplier = tier <= 2 ? 2 : tier === 5 ? 4 : 3;
-      else if (part === 'head') multiplier = tier <= 2 ? 2 : tier === 5 ? 3 : 2.5;
+      else if (part === 'head' || part === 'groin') multiplier = tier <= 2 ? 2 : tier === 5 ? 3 : 2.5;
       else multiplier = tier <= 2 ? 1.5 : 2;
     }
     // Bounds already include the technique and strength bonuses.
     const raw = mode.minDamage - 1 + die(rng, mode.maxDamage - mode.minDamage + 1);
-    const damage = applyAmmoAndTraitsDamage21(mode, Math.floor(raw * multiplier), foe.threshold, bypass, profile);
+    const baseDT = tgt?.isNpc ? (tgt.dt ?? 0) : foe.threshold;
+    const damage = applyAmmoAndTraitsDamage21(mode, Math.floor(raw * multiplier), baseDT, bypass, profile, tgt);
     return { hit: true, damage, critical, ...(effect ? { effect } : {}), ...(critical && bypass ? { bypass: true } : {}) };
   }
 
@@ -1413,37 +1455,396 @@ const Rules = (() => {
     const damage = normalDamage(Math.round(raw * (crippled ? 0.6 : critical ? 1.5 : 1)),defense);
     return { hit: true, damage, critical };
   }
-  return Object.freeze({ maxAP: 10, foeHP: foe.hp, price, chance, strike, counter, normalDamage });
+
+  function npcAttack(attacker, armorClass = 25, defense = {}, rng = Math.random) {
+    const wId = attacker?.weapon;
+    const w = wId && goods[wId]?.weapon;
+    const skill = w ? (attacker.skill ?? 72) : (attacker.skill ?? 58);
+    const blindPen = attacker?.blind ? 25 : 0;
+    const armPen = attacker?.arms ? 20 : 0;
+    const odds = clamp(skill - armorClass - blindPen - armPen);
+    if (!odds || die(rng) > odds) return miss();
+    const critical = die(rng) <= 5;
+    const low = w ? w.min : 3, high = w ? w.max : 7;
+    const shots = (wId === 'smg10' && w?.burst) ? 3 : 1;
+    let total = 0, hits = 0;
+    for (let i = 0; i < shots; i++) {
+      if (i > 0 && die(rng) > Math.max(15, odds - 10)) continue;
+      hits++;
+      const raw = low - 1 + die(rng, Math.max(1, high - low + 1));
+      total += normalDamage(Math.round(raw * (critical && i === 0 ? 1.5 : 1)), defense);
+    }
+    return { hit: true, damage: total, critical, hits };
+  }
+  return Object.freeze({ maxAP: 10, foeHP: foe.hp, price, chance, strike, counter, npcAttack, normalDamage });
 })();
 
 
 
 // === Build 37 Module 8 ===
 // One time source drives movement, contact, recovery and counterattacks.
-// No pending timers survive a restart, modal pause, or tab switch.
+// Authentic Fallout 2 multi-target NPC combat + free combat start/end when no hostiles are engaged.
+const NPC_COMBAT_SPECS = {
+  keeper:           { hp: 42, ac: 20, dt: 5, dr: 40, weapon: 'pistol',        skill: 74, faction: 'vcSecurity', xp: 95,  caps: 35, loot: { pistol: 1, ammo: 12, combat: 1 }, questDrop: ['annexCard', () => !state.bag.annexCard] },
+  cook:             { hp: 26, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 55, faction: 'stacks',     xp: 55,  caps: 18, loot: { shot: 1 } },
+  fitter:           { hp: 28, ac: 9,  dt: 0, dr: 10, weapon: null,            skill: 58, faction: 'stacks',     xp: 60,  caps: 15, loot: { soda: 1 }, questDrop: ['wrench', () => !state.bag.wrench] },
+  clerk:            { hp: 24, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 48, faction: 'vcCitizen',  xp: 50,  caps: 40, flee: true, loot: { shot: 1 } },
+  walker21:         { hp: 34, ac: 12, dt: 1, dr: 20, weapon: 'pistol',        skill: 70, faction: 'stacksBell', xp: 80,  caps: 25, loot: { pistol: 1, ammo: 8, jacket: 1 } },
+  courtyardTrader:  { hp: 34, ac: 10, dt: 1, dr: 15, weapon: 'huntingRifle',  skill: 72, faction: 'caravan',    xp: 80,  caps: 65, loot: { pistol: 1, ammo: 10, shot: 1 } },
+  barracksServant:  { hp: 22, ac: 6,  dt: 0, dr: 5,  weapon: null,            skill: 45, faction: 'stacks',     xp: 40,  caps: 8,  flee: true, loot: { soda: 1 } },
+  fieldClerk:       { hp: 24, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 48, faction: 'vcCitizen',  xp: 50,  caps: 35, flee: true, loot: { shot: 1 }, questDrop: ['notarySeal', () => !state.bag.notarySeal] },
+  inspectorKrell:   { hp: 48, ac: 20, dt: 5, dr: 40, weapon: 'smg10',         skill: 78, faction: 'vcSecurity', xp: 120, caps: 45, loot: { smg10: 1, ammo: 15, combat: 1 }, questDrop: ['enclaveFragment', () => !state.bag.enclaveFragment] },
+  innerGateGuard:   { hp: 52, ac: 20, dt: 5, dr: 40, weapon: 'combatShotgun', skill: 80, faction: 'vcSecurity', xp: 125, caps: 50, loot: { pistol: 1, ammo: 12, combat: 1 }, questDrop: ['downtownPass', () => !state.bag.downtownPass] },
+  tessaStacks:      { hp: 22, ac: 7,  dt: 0, dr: 5,  weapon: null,            skill: 46, faction: 'stacks',     xp: 45,  caps: 12, flee: true, loot: {} },
+  ricoStacks:       { hp: 26, ac: 9,  dt: 0, dr: 10, weapon: null,            skill: 56, faction: 'stacks',     xp: 50,  caps: 14, loot: { soda: 1 } },
+  vexStacks:        { hp: 32, ac: 12, dt: 1, dr: 20, weapon: 'pistol',        skill: 68, faction: 'stacksBell', xp: 75,  caps: 22, loot: { pistol: 1, ammo: 8 } },
+  joraStacks:       { hp: 22, ac: 6,  dt: 0, dr: 5,  weapon: null,            skill: 45, faction: 'stacks',     xp: 40,  caps: 10, flee: true, loot: {} },
+  tunnelRunner:     { hp: 30, ac: 12, dt: 1, dr: 20, weapon: 'pistol',        skill: 66, faction: 'stacks',     xp: 70,  caps: 18, loot: { ammo: 8, shot: 1 } },
+  deputyRook:       { hp: 40, ac: 15, dt: 2, dr: 25, weapon: 'pistol223',     skill: 78, faction: 'ncr',        xp: 110, caps: 80, loot: { pistol: 1, ammo: 10, shot: 1 } },
+  correctionsGuard: { hp: 46, ac: 20, dt: 5, dr: 40, weapon: 'pistol',        skill: 76, faction: 'vcSecurity', xp: 105, caps: 40, loot: { pistol: 1, ammo: 12, shot: 1 } },
+  prisonerJora:     { hp: 22, ac: 6,  dt: 0, dr: 5,  weapon: null,            skill: 45, faction: 'stacks',     xp: 40,  caps: 5,  flee: true, loot: {} },
+  vault8Guard:      { hp: 56, ac: 22, dt: 5, dr: 40, weapon: 'laserRifle',    skill: 84, faction: 'vcSecurity', xp: 140, caps: 60, loot: { smg10: 1, ammo: 16, combat: 1 } },
+  permitClerk:      { hp: 22, ac: 7,  dt: 0, dr: 5,  weapon: null,            skill: 45, faction: 'vcCitizen',  xp: 45,  caps: 30, flee: true, loot: {}, questDrop: ['courierPermit', () => !state.bag.courierPermit] },
+  councilorMarsh:   { hp: 26, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 50, faction: 'vcCitizen',  xp: 75,  caps: 75, flee: true, loot: { shot: 1 }, questDrop: ['patronCharter', () => !state.bag.patronCharter] },
+  councilGuard:     { hp: 54, ac: 22, dt: 5, dr: 40, weapon: 'smg10',         skill: 82, faction: 'vcSecurity', xp: 135, caps: 55, loot: { smg10: 1, ammo: 16, combat: 1 } },
+  auctionClerk:     { hp: 24, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 48, faction: 'vcCitizen',  xp: 55,  caps: 60, flee: true, loot: {} },
+  chamberMarsh:     { hp: 26, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 50, faction: 'vcCitizen',  xp: 75,  caps: 75, flee: true, loot: { shot: 1 } },
+  chamberCorvus:    { hp: 28, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 52, faction: 'vcCitizen',  xp: 80,  caps: 90, flee: true, loot: { shot: 1 } },
+  chamberRook:      { hp: 40, ac: 15, dt: 2, dr: 25, weapon: 'pistol223',     skill: 78, faction: 'ncr',        xp: 110, caps: 80, loot: { pistol: 1, ammo: 10, shot: 1 } }
+};
+
+function activeGrid(){return state?.room?house:cells}
+function activeNearest(x,y){
+  const g=activeGrid();
+  if(!g?.length)return null;
+  return g.reduce((a,b)=>dist(b.x-x,b.y-y)<dist(a.x-x,a.y-y)?b:a);
+}
+function npcKey(zoneId,id){return (zoneId||window.ACTIVE_ZONE_ID||'processingGate')+':'+id}
+function isNpcDead(id,zoneId=window.ACTIVE_ZONE_ID){
+  return !!state?.npcCombat?.[npcKey(zoneId,id)]?.dead;
+}
+function foeAlive(){
+  return window.ACTIVE_ZONE_ID==='processingGate'&&!state?.room&&state?.combat?.foe?.hp>0;
+}
+function getNpcSource(id,zoneId=window.ACTIVE_ZONE_ID){
+  if(zoneId==='processingGate'){
+    if(id==='keeper')return {
+      id:'keeper',name:window.SERVANTS_NPCS?.keeper?.name||'Gate Guard Vance',
+      skin:npc.skin||'Combat',appearance:window.SERVANTS_NPCS?.keeper?.appearance||'',
+      x:npc.x,y:npc.y,dir:toward(player.x-npc.x,player.y-npc.y),scale:1.025,buildingId:null
+    };
+    const cw=crew.find(w=>w.id===id);
+    if(cw)return {id:cw.id,name:cw.name,skin:cw.skin,appearance:cw.appearance||'',x:cw.x,y:cw.feet,dir:cw.row,scale:cw.scale||.9,buildingId:null};
+    if(id==='walker21')return {
+      id:'walker21',name:window.SERVANTS_NPCS?.walker?.name||'Kess',
+      skin:walker19.skin||'Jacket',appearance:window.SERVANTS_NPCS?.walker?.appearance||'',
+      x:walker19.x,y:walker19.feet,dir:walker19.row,scale:walker19.scale||.91,buildingId:null
+    };
+    return null;
+  }
+  const z=window.SERVANTS_ZONES?.[zoneId];
+  const a=z?.zoneActors?.find(v=>v.id===id);
+  if(!a)return null;
+  if(a.hiddenWhen&&a.hiddenWhen())return null;
+  if(a.showWhen&&!a.showWhen())return null;
+  return {
+    id:a.id,name:a.name,skin:a.skin||'Peasant',appearance:a.appearance||'',
+    x:a.x,y:a.y,dir:a.dir??2,scale:a.scale||.90,buildingId:a.buildingId||null,actorRef:a
+  };
+}
+function getNpcCombatant(id,zoneId=window.ACTIVE_ZONE_ID){
+  if(!state)return null;
+  state.npcCombat??={};
+  const key=npcKey(zoneId,id);
+  const src=getNpcSource(id,zoneId);
+  let rec=state.npcCombat[key];
+  if(!rec){
+    if(!src)return null;
+    const sp=NPC_COMBAT_SPECS[id]||{hp:28,ac:8,dt:0,dr:10,weapon:null,skill:55,faction:'neutral',xp:50,caps:15,loot:{}};
+    const loot={...(sp.loot||{})};
+    if(sp.questDrop&&sp.questDrop[1]())loot[sp.questDrop[0]]=1;
+    rec={
+      key,zoneId,id,isNpc:true,kind:'human',
+      name:src.name,skin:src.skin,appearance:src.appearance||'',
+      faction:sp.faction||'neutral',weapon:sp.weapon||null,skill:sp.skill||55,flee:!!sp.flee,
+      hp:sp.hp,maxHP:sp.hp,ac:sp.ac,dt:sp.dt,dr:sp.dr,sizeBonus:0,endurance:5,agility:6,apMax:8,
+      hostile:false,dead:false,stun:false,blind:false,slow:false,arms:false,
+      x:src.x,y:src.y,dir:src.dir??2,scale:src.scale||.90,buildingId:src.buildingId||null,
+      xp:sp.xp||50,xpGiven:false,fallT:null,hitT:0,attackPose:null,
+      loot,caps:sp.caps||0,moved:false
+    };
+    state.npcCombat[key]=rec;
+  }else if(src){
+    rec.name=src.name;rec.skin=src.skin;rec.appearance=src.appearance||'';
+    rec.scale=src.scale||rec.scale||.90;rec.buildingId=src.buildingId||null;
+    if(!rec.dead&&!rec.hostile&&!rec.moved&&!inBattle()){
+      rec.x=src.x;rec.y=src.y;rec.dir=src.dir??rec.dir;
+    }
+  }
+  if(zoneId===window.ACTIVE_ZONE_ID)rec.cell=activeNearest(rec.x,rec.y);
+  return rec;
+}
+function resetZoneActorHomes(){
+  if(!window.SERVANTS_ZONES)return;
+  for(const z of Object.values(window.SERVANTS_ZONES)){
+    for(const a of (z.zoneActors||[])){
+      if(a._homeX==null){a._homeX=a.x;a._homeY=a.y;a._homeDir=a.dir;}
+      else{a.x=a._homeX;a.y=a._homeY;a.dir=a._homeDir;}
+    }
+  }
+}
+function syncNpcVisual(t){
+  if(!t?.isNpc||t.zoneId!==window.ACTIVE_ZONE_ID)return;
+  if(t.zoneId==='processingGate'){
+    if(t.id==='keeper'){npc.x=t.x;npc.y=t.y;if(typeof setSize==='function'&&targets.keeper){targets.keeper.box=[npc.x-.31*armorSize,npc.y-armorSize,npc.x+.31*armorSize,npc.y+12];}}
+    else if(t.id==='walker21'){walker19.x=t.x;walker19.feet=t.y;walker19.row=t.dir;}
+    else{
+      const cw=crew.find(w=>w.id===t.id);
+      if(cw){cw.x=t.x;cw.feet=t.y;cw.row=t.dir;placeWorker(cw);}
+    }
+  }else{
+    const z=window.SERVANTS_ZONES?.[t.zoneId];
+    const a=z?.zoneActors?.find(v=>v.id===t.id);
+    if(a){
+      if(a._homeX==null){a._homeX=a.x;a._homeY=a.y;a._homeDir=a.dir;}
+      a.x=t.x;a.y=t.y;a.dir=t.dir;
+    }
+    const btn=document.querySelector('[data-zone-prop="'+t.id+'"]');
+    if(btn){
+      btn.style.left=t.x+'px';btn.style.top=t.y+'px';
+      if(t.dead){btn.style.width='124px';btn.style.height='72px';btn.style.marginLeft='-62px';btn.style.marginTop='-36px';}
+    }
+  }
+}
+function getZoneHumanCombatants(zoneId=window.ACTIVE_ZONE_ID){
+  const list=[];
+  if(zoneId==='processingGate'&&!state?.room){
+    for(const id of ['keeper','cook','fitter','clerk','walker21']){
+      const t=getNpcCombatant(id,zoneId);
+      if(t)list.push(t);
+    }
+  }else if(zoneId!=='processingAnnex'){
+    const z=window.SERVANTS_ZONES?.[zoneId];
+    if(z?.zoneActors){
+      for(const a of z.zoneActors){
+        if(a.hiddenWhen&&a.hiddenWhen())continue;
+        if(a.showWhen&&!a.showWhen())continue;
+        const t=getNpcCombatant(a.id,zoneId);
+        if(t)list.push(t);
+      }
+    }
+  }
+  return list;
+}
+function getLivingHostiles(zoneId=window.ACTIVE_ZONE_ID){
+  const out=[];
+  if(zoneId==='processingGate'&&!state?.room&&state?.combat?.foe?.hp>0&&state.combat.foe.engaged){
+    out.push(state.combat.foe);
+  }
+  for(const t of getZoneHumanCombatants(zoneId)){
+    if(!t.dead&&t.hp>0&&t.hostile)out.push(t);
+  }
+  return out;
+}
+function hasEngagedHostile(){return getLivingHostiles().length>0}
+function hasHostile(){return hasEngagedHostile()}
+function activeTarget(){
+  const c=state?.combat;
+  if(!c)return null;
+  if(c.target){
+    if(c.target.isFoe)return window.ACTIVE_ZONE_ID==='processingGate'&&!state.room?c.target:null;
+    if(c.target.isNpc&&c.target.zoneId===window.ACTIVE_ZONE_ID)return c.target;
+  }
+  return foeAlive()?c.foe:null;
+}
+function targetAimPoint(f,high=false){
+  const t=f||activeTarget()||state.combat.foe;
+  if(!t||t.isFoe)return adultAim31(t||state.combat.foe,high);
+  return [t.x,t.y-armorSize*(high?.76:.54)];
+}
+function resolveTargetById(id){
+  if(!id)return null;
+  if(id==='enemy')return window.ACTIVE_ZONE_ID==='processingGate'&&!state.room?state.combat.foe:null;
+  if(id.startsWith('zactor:'))return getNpcCombatant(id.slice(7),window.ACTIVE_ZONE_ID);
+  if(window.ACTIVE_ZONE_ID==='processingGate'&&!state.room&&['keeper','cook','fitter','clerk','walker21'].includes(id)){
+    return getNpcCombatant(id,'processingGate');
+  }
+  return null;
+}
+function meleePathToTarget(t){
+  if(!t)return null;
+  if(t.isFoe)return closePath(player.cell,t.cell);
+  if(dist(player.x-t.x,player.y-t.y)<=138)return [];
+  const g=activeGrid();
+  const nearCells=g.filter(c=>dist(c.x-t.x,c.y-t.y)<=138).sort((a,b)=>dist(a.x-player.x,a.y-player.y)-dist(b.x-player.x,b.y-player.y));
+  let best=null,bestLen=Infinity;
+  for(const cell of nearCells.slice(0,8)){
+    if(cell===player.cell)return [];
+    const p=findPath(player.cell,cell);
+    if(p.length&&p.length<bestLen){best=p;bestLen=p.length;}
+  }
+  if(best)return best;
+  const fallback=activeNearest(t.x,t.y);
+  if(!fallback)return null;
+  if(fallback===player.cell)return [];
+  const p=findPath(player.cell,fallback);
+  return p.length?p:null;
+}
+function isInMeleeReach(t){
+  if(!t)return false;
+  if(t.isFoe)return player.cell.near.includes(t.cell);
+  return dist(player.x-t.x,player.y-t.y)<=148||player.cell===t.cell||!!t.cell?.near?.includes(player.cell);
+}
+function engageTarget(t){
+  if(!t)return;
+  if(t.isFoe){
+    t.engaged=true;
+    if(state.story)state.story.foeProvoked=true;
+    return;
+  }
+  if(t.isNpc)provokeNpc(t);
+}
+function provokeNpc(t){
+  if(!t?.isNpc||t.dead)return;
+  const wasHostile=t.hostile;
+  t.hostile=true;
+  if(!wasHostile){
+    t.dir=toward(player.x-t.x,player.y-t.y);
+    syncNpcVisual(t);
+    const barks={
+      vcSecurity:'Security! Hostile servant!',
+      vcCitizen:'Guards! Help!',
+      stacksBell:'Bad mistake, Thirteen!',
+      ncr:'NCR! Drop your weapon!',
+      caravan:'You’re robbing the wrong stall!'
+    };
+    spawnFloat16(t,barks[t.faction]||'Hey! Back off!','bark');
+    if(t.faction==='vcSecurity'||t.faction==='vcCitizen'){
+      if(state.story)state.story.heat=Math.min(10,(state.story.heat||0)+2);
+      for(const other of getZoneHumanCombatants(t.zoneId)){
+        if(other!==t&&!other.dead&&other.hp>0&&other.faction==='vcSecurity'){
+          if(!other.hostile){
+            other.hostile=true;
+            other.dir=toward(player.x-other.x,player.y-other.y);
+            syncNpcVisual(other);
+            spawnFloat16(other,'Security alert!','bark');
+          }
+        }
+      }
+    }else if(t.faction==='stacks'||t.faction==='stacksBell'){
+      for(const other of getZoneHumanCombatants(t.zoneId)){
+        if(other!==t&&!other.dead&&other.hp>0&&other.faction==='stacksBell'){
+          if(!other.hostile){
+            other.hostile=true;
+            other.dir=toward(player.x-other.x,player.y-other.y);
+            syncNpcVisual(other);
+            spawnFloat16(other,'Touch one of us, you get the Bell!','bark');
+          }
+        }
+      }
+    }
+  }
+}
+function openNpcCorpseLoot(t){
+  if(!t?.isNpc||!t.dead)return;
+  if(inBattle())return warn('Finish combat to loot.');
+  const open=()=>loot22('npc:'+t.key,t.name,t.loot,false,t);
+  if(!reduced&&playMotion37('pickup',()=>{},()=>{if(!$('#modal').open&&t.dead)open()}))return;
+  open();
+}
+function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false){
+  const skin=t.skin||'Peasant',id=Appearance.clean(t.appearance);
+  const row=t.dir??2;
+  const gx=useLocalOrigin?0:x,gy=useLocalOrigin?0:y;
+  const has3D=typeof humanFrames==='object'&&!!humanFrames[skin];
+  if(t.dead){
+    if(has3D){
+      const ft=t.fallT??1;
+      const pose=ft<.68?'body/Back:'+Math.min(9,Math.floor(ft/.68*10)):'body/Supine:0';
+      ctx.save();
+      if(!useLocalOrigin)ctx.translate(Math.round(x),Math.round(y));
+      if(pose==='body/Supine:0'){
+        const stain=typeof humanGround==='object'&&humanGround.wound;
+        if(stain){
+          const [u,v,w,a,ox,oy]=stain[row],s=h/232.5*(skin==='T51b'?164/170*1.09:1);
+          maleMotion.ground(ctx,skin,row,'body/Pool:0',0,0,h);
+        }
+      }
+      castFrame(ctx,skin,row,pose,0,0,h,id);
+      ctx.restore();
+      return;
+    }
+    // Clean fallen corpse for Skirt / Vest civilian sheets
+    ctx.save();
+    if(!useLocalOrigin)ctx.translate(Math.round(x),Math.round(y));
+    ctx.save();ctx.scale(1,.36);glow(0,4,h*.36,'#3d0606',.82);ctx.restore();
+    ctx.rotate(row<3?1.48:-1.48);
+    ctx.scale(1,.72);
+    castFrame(ctx,skin,row,0,0,h*.30,h,id);
+    ctx.restore();
+    return;
+  }
+  let pose=0;
+  if(t.attackPose){
+    if(has3D&&typeof t.attackPose==='string')pose=t.attackPose;
+    else if(typeof t.attackPose==='number'&&art.strikes?.[skin])pose=t.attackPose;
+  }else if(t.hitT>0&&art.reactions?.[skin]){
+    pose=201;
+  }else if(t.movingPose){
+    pose=t.movingPose;
+  }
+  const jitter=t.hitT>0&&!art.reactions?.[skin]?(Math.sin(t.hitT*55)*4):0;
+  const hoverAttack=isHovered&&(yardMode16==='attack'||field.classList.contains('attack-mode'));
+  const hoverCmd=isHovered&&!hoverAttack&&(yardMode16==='command'||shiftPeek16);
+  if(hoverAttack){
+    ctx.save();
+    ctx.shadowColor='#ff1c0a';ctx.shadowBlur=4;
+    for(const [dx,dy] of [[-2,0],[2,0],[0,-2],[0,2]]){
+      ctx.shadowOffsetX=dx;ctx.shadowOffsetY=dy;
+      castFrame(ctx,skin,row,pose,gx+jitter,gy,h,id);
+    }
+    ctx.restore();
+    return;
+  }
+  if(hoverCmd&&!inBattle()){
+    ctx.save();
+    ctx.shadowColor=shiftPeek16?'#ffd557':'#86f552';ctx.shadowBlur=3;
+    for(const [dx,dy] of [[-1.6,0],[1.6,0],[0,-1.6],[0,1.6]]){
+      ctx.shadowOffsetX=dx;ctx.shadowOffsetY=dy;
+      castFrame(ctx,skin,row,pose,gx+jitter,gy,h,id);
+    }
+    ctx.restore();
+    return;
+  }
+  castFrame(ctx,skin,row,pose,gx+jitter,gy,h,id);
+}
+
 function initCombat(){
   const cell=nearest(998,748);
   state.profile??={level:5,strength:protection(state).strength,agility:10,unarmed:75};
+  state.npcCombat={};
+  resetZoneActorHomes();
   state.combat={active:false,round:0,turn:'free',ap:0,guard:0,action:null,queue:null,attackMode:false,
-    modes:[0,0],notice:null,bursts:[],foe:{x:cell.x,y:cell.y,cell,hp:Rules.foeHP,tail:false,claws:false,slow:false,stun:false,blind:false,loot:{tail:1}}};
+    target:null,enemyQueue:[],activeEnemy:null,
+    modes:[0,0],notice:null,bursts:[],foe:{isFoe:true,kind:'radscorpion',id:'enemy',name:'Radscorpion',x:cell.x,y:cell.y,cell,hp:Rules.foeHP,maxHP:Rules.foeHP,ac:8,dt:1,dr:20,sizeBonus:15,engaged:false,tail:false,claws:false,slow:false,stun:false,blind:false,loot:{tail:1}}};
   positionFoe();
 }
 function inBattle(){return !!state.combat?.active}
-function hasHostile(){return window.ACTIVE_ZONE_ID==='processingGate'&&state.combat?.foe?.hp>0}
 function canManage(){
   const c=state.combat;
   return !!(!motion20&&!gate18&&!maleMotion.demo&&ready&&state.hp>0&&!state.ending&&!player.moving&&(!c?.active||c.turn==='player'&&!c.action));
 }
 function syncAttackMode(){
-  const enabled=inBattle()&&state.combat.attackMode&&hasHostile()&&canManage()&&hasWeaponOrFist20();
+  const enabled=(yardMode16==='attack'||(inBattle()&&state.combat.attackMode))&&canManage()&&hasWeaponOrFist20();
   field.classList.toggle('attack-mode',enabled);
-  if(inBattle()&&!enabled&&yardMode16==='attack')yardMode16='move';
+  if(!enabled&&yardMode16==='attack'&&!canManage()){}
+  else if(!hasWeaponOrFist20()&&yardMode16==='attack'){yardMode16='move';if(state.combat)state.combat.attackMode=false;}
   field.classList.toggle('hex-mode',yardMode16==='move');
   field.classList.toggle('cmd-mode',yardMode16==='command');
   if(inBattle())field.style.cursor='';
 }
 function toggleAttackMode(){
-  if(!inBattle()||!canManage()||modal.open||!hasHostile()||!hasWeaponOrFist20())return;
+  if(!canManage()||modal.open||!hasWeaponOrFist20())return;
   cycleYardMode16();
 }
 function warn(line){update(line);audio.play('denied');return false}
@@ -1455,16 +1856,16 @@ function spend(cost){
   c.ap-=cost;renderVitals();return true;
 }
 function unarmed(id){return id==='punch'||id==='kick'}
-function currentMode(id=handAction(state)){
-  if(goods[id]?.weapon)return mode18(id);
+function currentMode(id=handAction(state),target=activeTarget()){
+  if(goods[id]?.weapon)return mode18(id,target);
   const list=Unarmed.modes(id,state.profile);
   return list[state.combat.modes[id==='kick'?1:0]]||list[0];
 }
 function labelOf(id){return unarmed(id)?currentMode(id).name:goods[id].name}
-function aimChance(part){return Rules.chance(currentMode(),part,state.profile)}
+function aimChance(part,target=activeTarget()){return Rules.chance(currentMode(handAction(state),target),part,state.profile,target)}
 function accessiblePath(from,to){
   const foe=state.combat?.foe;
-  return findPath(from,to,hasHostile()?foe.cell:null);
+  return findPath(from,to,foeAlive()?foe.cell:null);
 }
 function closePath(from,to){
   // A short route to contact, biased toward a side view for readability.
@@ -1478,48 +1879,60 @@ function closePath(from,to){
   return best;
 }
 function frameDuel(){
-  const f=state.combat.foe;
+  const f=activeTarget();
+  if(!f||(f.isFoe&&window.ACTIVE_ZONE_ID!=='processingGate'))return;
+  const W=window.WORLD_W||1672;
   if(field.clientHeight/sceneScale<685){cameraY22=(player.y+f.y)/2-armorSize*.4;fit()}
-  if(field.clientWidth>=1672*sceneScale)return;
+  if(field.clientWidth>=W*sceneScale)return;
   const dx=limit((f.x-player.x)/2,-field.clientWidth*.31/sceneScale,field.clientWidth*.31/sceneScale);
-  pan=(836-player.x-dx)*sceneScale;fit();
+  pan=(W/2-player.x-dx)*sceneScale;fit();
 }
 // Keep the two silhouettes legible on one projected hex. Small figures can
 // stand a little closer together so that the strikes still make contact.
 function duelOffset(){
-  const c=state.combat;
-  if(!c.active||!c.foe.cell.near.includes(player.cell)||player.moving)return 0;
-  return (armorSize*(c.foe.cell.y===player.cell.y?.63:.35)-Math.abs(c.foe.x-player.x))*.5;
+  const c=state.combat,f=activeTarget();
+  if(!c?.active||!f||f.isNpc||f.hp<=0||player.moving)return 0;
+  if(window.ACTIVE_ZONE_ID!=='processingGate'||!f.cell?.near?.includes(player.cell))return 0;
+  return (armorSize*(f.cell.y===player.cell.y?.63:.35)-Math.abs(f.x-player.x))*.5;
 }
-function facing(){return state.combat.foe.x>player.x?1:-1}
+function facing(){
+  const f=activeTarget();
+  if(!f)return player?.dir||1;
+  return f.x>=player.x?1:-1;
+}
 // Check completed hexes, including the last one on a queued interaction.
 // findPath() returns [] for an unreachable cell as well as for distance zero.
 function checkHostileRange(){
-  if(state.room||inBattle()||!hasHostile()||state.hp<=0||state.ending||modal.open)return false;
+  if(state.room||inBattle()||!foeAlive()||state.hp<=0||state.ending||modal.open)return false;
   const path=findPath(player.cell,state.combat.foe.cell);
   if(!path.length||path.length>sneakRange16())return false;
   route=[];plan=null;swipe=null;
   maleMotion.cancelRoute();
   player.moving=false;player.step=-1;player.phase=0;
-  return startCombat(true);
+  return startCombat(true,state.combat.foe);
 }
-function startCombat(detected=false){
-  if(state.room)return warn('No threats in here.');
+function startCombat(detected=false,initialTarget=null){
   if(!canManage()||modal.open)return false;
   const c=state.combat;
-  if(!hasHostile())return warn('The yard is clear.');
+  if(initialTarget)c.target=initialTarget;
+  if(detected===true&&foeAlive()){c.foe.engaged=true;c.target=c.foe;}
   if(c.active)return true;
   startAudio();hint('');closeYardMenu16();
   const wasSneak=!!state.sneak;
   state.sneak=false;
-  c.checkpoint={ammoType:state.ammoType,weapons:structuredClone(state.weapons||{}),drops:structuredClone(state.drops||[]),
+  const npcSnap={};
+  for(const [k,v] of Object.entries(state.npcCombat||{})){
+    npcSnap[k]={...v,cell:undefined,loot:{...(v.loot||{})}};
+  }
+  c.checkpoint={zoneId:window.ACTIVE_ZONE_ID,ammoType:state.ammoType,weapons:structuredClone(state.weapons||{}),drops:structuredClone(state.drops||[]),
     rounds:state.rounds,gunMode:state.gunMode,armor:state.armor,hp:state.hp,poison:state.poison||0,
     firstAidUses:state.firstAidUses??3,doctorUses:state.doctorUses??2,
     bag:{...state.bag},hands:state.hands.slice(),reserved:state.reserved.slice(),active:state.active,
-    here:player.cell,dir:player.dir,row:player.row,foe:{...c.foe,loot:{...c.foe.loot}},modes:c.modes.slice(),history:state.history.length};
+    here:player.cell,dir:player.dir,row:player.row,foe:{...c.foe,loot:{...c.foe.loot}},npcCombat:npcSnap,modes:c.modes.slice(),history:state.history.length};
   const pSeq=playerSequence16(),fSeq=4;
-  const ambushed=detected===true&&(fSeq+6+die16(10)>pSeq+(wasSneak?6:0)+die16(10));
+  const ambushed=detected===true&&foeAlive()&&(fSeq+6+die16(10)>pSeq+(wasSneak?6:0)+die16(10));
   if(ambushed){
+    c.foe.engaged=true;c.target=c.foe;c.enemyQueue=[c.foe];c.activeEnemy=c.foe;
     Object.assign(c,{active:true,round:1,turn:'enemy',guard:0,ap:0,enemyAP:8,attacks:0,attackMode:false});
     setYardMode16('move',true);
     frameDuel();positionFoe();audio.play('engage');syncMusicZone16();
@@ -1527,16 +1940,22 @@ function startCombat(detected=false){
     update('Radscorpion ambushes you! (Sequence '+fSeq+' vs '+pSeq+').');
     return true;
   }
-  Object.assign(c,{active:true,round:1,turn:'player',guard:0,ap:Rules.maxAP,attackMode:hasWeaponOrFist20()});
+  Object.assign(c,{active:true,round:1,turn:'player',guard:0,ap:Rules.maxAP,enemyQueue:[],activeEnemy:null,attackMode:hasWeaponOrFist20()});
   setYardMode16(c.attackMode?'attack':'move',true);
   frameDuel();positionFoe();audio.play('engage');syncMusicZone16();
-  update(detected===true?'Radscorpion spots you, but you beat it to the draw (Sequence '+pSeq+' vs '+fSeq+'). Your turn.':'Combat started (Sequence '+pSeq+' vs '+fSeq+'). Your turn.');
+  if(detected===true){
+    update('Radscorpion spots you, but you beat it to the draw (Sequence '+pSeq+' vs '+fSeq+'). Your turn.');
+  }else if(hasEngagedHostile()){
+    update('Combat started (Sequence '+pSeq+' vs '+fSeq+'). Your turn.');
+  }else{
+    update('Combat started. Select a target to attack, or press Enter to end combat.');
+  }
   return true;
 }
 function endCombat(){
   if(!inBattle()||!canManage()||modal.open)return false;
-  if(hasHostile())return warn('The radscorpion is still hostile.');
-  leaveBattle('The yard falls quiet.');
+  if(hasEngagedHostile())return warn('Cannot end combat while hostiles are engaged.');
+  leaveBattle('Combat ended.');
   return true;
 }
 function leaveBattle(line){
@@ -1544,7 +1963,7 @@ function leaveBattle(line){
   const wasActive=c.active;
   if(c.foe)delete c.foe.fallT;
   delete c.death;delete c.faceDown;
-  Object.assign(c,{active:false,action:null,queue:null,turn:'free',ap:0,guard:0,checkpoint:null,attackMode:false});
+  Object.assign(c,{active:false,action:null,queue:null,target:null,enemyQueue:[],activeEnemy:null,turn:'free',ap:0,guard:0,checkpoint:null,attackMode:false});
   setYardMode16('move',true);previewAP16(0);
   if(wasActive){audio.play('shutterClose');syncMusicZone16();}
   hint('');positionFoe();update(line);
@@ -1557,21 +1976,44 @@ function restoreDuel(){
   Object.assign(player,{cell:k.here,x:k.here.x,y:k.here.y,row:k.row,dir:k.dir,step:-1,moving:false});
   route=[];plan=null;hide();state.combat.active=false;wear(state,k.armor);initCombat();
   Object.assign(state.combat.foe,k.foe);state.combat.modes=k.modes;
+  if(k.npcCombat){
+    state.npcCombat={};
+    for(const [nk,nv] of Object.entries(k.npcCombat)){
+      state.npcCombat[nk]={...nv,loot:{...(nv.loot||{})}};
+      syncNpcVisual(state.npcCombat[nk]);
+    }
+  }
   positionFoe();startCombat();
 }
 function openInventory(){
   if(!canManage()||modal.open||!spend(Rules.price('inventory')))return;
   audio.play('ui');renderSlot();inventory();
 }
-function targetStatus(){
-  const c=state.combat,f=c.foe,id=handAction(state);
-  if(!f.hp)return f.loot.tail?'Search radscorpion.':'Radscorpion · Empty.';
-  if(!inBattle())return 'Radscorpion · Click to attack.';
-  if(c.turn!=='player')return 'Radscorpion · '+f.hp+' HP';
-  if(armed18()){const m=mode18();return m.name+(m.reload?'':' · '+aimChance('body')+'%')+' · '+m.ap+' AP'}
+function targetStatus(target=null){
+  const c=state.combat,f=target||c.foe,id=handAction(state);
+  if(!f)return '';
+  const nm=f.name||'Radscorpion';
+  if(f.hp<=0||f.dead){
+    if(f.isFoe)return f.loot.tail?'Search radscorpion.':'Radscorpion · Empty.';
+    const hasLoot=f.caps>0||Object.values(f.loot||{}).some(v=>v>0);
+    return hasLoot?'Loot '+nm+'.':nm+' · Dead.';
+  }
+  const atkCursor=yardMode16==='attack'||field.classList.contains('attack-mode');
+  if(!inBattle()&&!atkCursor){
+    if(f.isFoe)return 'Radscorpion · Click to attack.';
+    return f.hostile?(nm+' · Hostile'):('Talk to '+nm);
+  }
+  if(inBattle()&&c.turn!=='player')return nm+' · '+f.hp+' HP';
+  if(armed18()){
+    const m=mode18(id,f);
+    if(m.reload)return nm+' · Reload · '+m.ap+' AP';
+    if(typeof window.isLosBlocked==='function'&&window.isLosBlocked(player.x,player.y-40,f.x,f.y-(f.isNpc?36:30)))return nm+' · Line of sight blocked';
+    if(m.range>m.maxRange)return nm+' · Out of range';
+    return nm+' · '+m.name+' '+aimChance(f.isNpc?'torso':'body',f)+'% · '+m.ap+' AP';
+  }
   if(!unarmed(id))return 'Swap items or free a hand in INV.';
-  const path=closePath(player.cell,f.cell),m=currentMode();
-  return (m.aimed?'Aim '+m.name:m.name+' '+aimChance('body')+'%')+' · '+(path?.length??0)+' move + '+m.ap+' AP';
+  const path=meleePathToTarget(f),m=currentMode(id,f);
+  return nm+' · '+(m.aimed?'Aim '+m.name:m.name+' '+aimChance(f.isNpc?'torso':'body',f)+'%')+' · '+(path?.length??0)+' move + '+m.ap+' AP';
 }
 function aimAttack(){
   if(!canManage()||modal.open)return;
@@ -1580,40 +2022,46 @@ function aimAttack(){
     const mag=weaponState(id),modes=modes18(id);
     mag.gunMode=modes[(modes.indexOf(mag.gunMode)+1)%modes.length];
     startAudio();audio.play('tick');renderSlot();
-    if(tracked==='enemy')hint('enemy',true);
+    if(tracked)hint(tracked,true);
     return;
   }
   if(!unarmed(id))return warn('Free an item slot in INV first.');
   const c=state.combat,i=state.active,list=Unarmed.modes(id,state.profile);
   c.modes[i]=(c.modes[i]+1)%list.length;
   startAudio();audio.play('tick');renderSlot();
-  if(tracked==='enemy')hint('enemy',true);
+  if(tracked)hint(tracked,true);
 }
-function attackTarget(forceAim=false){
+function attackTarget(forceAim=false,explicitTarget){
   if(!canManage()||modal.open)return;
   const c=state.combat;
-  if(!c.foe.hp)return;
+  const target=explicitTarget!==undefined?explicitTarget:(c.target||(foeAlive()?c.foe:null));
+  if(!target||target.hp<=0||target.dead)return warn('Choose a living target to attack.');
+  c.target=target;
   const id=handAction(state);
-  if(armed18())return fire18(forceAim);
+  if(armed18())return fire18(forceAim,target);
   if(!unarmed(id))return warn('Use B to swap or free a hand in INV.');
-  if(!startCombat())return;
+  if(!startCombat(false,target))return;
   hint('');
-  if(forceAim===true&&!currentMode().aimed){
+  if(forceAim===true&&!currentMode(id,target).aimed){
     const list=Unarmed.modes(id,state.profile),i=c.modes[state.active]+1;
     if(!list[i]?.aimed)return warn('Aimed attacks unavailable.');
     c.modes[state.active]=i;renderSlot();
   }
-  const mode=currentMode(),steps=closePath(player.cell,c.foe.cell);
+  const mode=currentMode(id,target),steps=meleePathToTarget(target);
   if(steps===null)return warn('No path to target.');
-  if(!mode.aimed)return requestStrike(mode,'body');
-  showAim(mode,steps.length,part=>requestStrike(mode,part));
+  if(!mode.aimed)return requestStrike(mode,target.isNpc?'torso':'body',target);
+  showAim(mode,steps.length,part=>requestStrike(mode,part,target),target);
 }
-function requestStrike(mode,part){
-  const c=state.combat,steps=closePath(player.cell,c.foe.cell);
-  if(!canManage()||!c.active||steps===null||handAction(state)!==mode.id||!Rules.chance(mode,part,state.profile))return;
+function requestStrike(mode,part,target=activeTarget()){
+  const c=state.combat;
+  const f=target||activeTarget();
+  if(!f||f.hp<=0||f.dead)return;
+  const steps=meleePathToTarget(f);
+  if(!canManage()||!c.active||steps===null||handAction(state)!==mode.id||!Rules.chance(mode,part,state.profile,f))return;
   const moveCost=state.crippled==='leg'?steps.length*2:steps.length;
   if(moveCost+mode.ap>c.ap)return warn(steps.length?'Need '+moveCost+' AP to close, '+mode.ap+' to strike.':'Need '+mode.ap+' AP for '+mode.name+'.');
-  c.queue={mode,part};
+  c.target=f;
+  c.queue={mode,part,target:f};
   if(steps.length)moveCombat(steps,false);
   else beginStrike();
 }
@@ -1633,18 +2081,24 @@ function moveCombat(path,allowPartial=false){
 const vaultFists18=[[-0.02479,0.58743],[0.3412,0.51752],[0.36599,0.36128],[-0.02479,0.27493],[0.3412,0.34484],[0.36599,0.50109]];
 const kickContacts={"T51b":[[6,0,0.67883,0.97668],[6,0,0.61139,0.69162],[6,0,0.06744,0.57144],[6,0,0.67883,0.73632],[6,0,0.61139,1.02138],[6,0,0.06744,1.14156]],"Vault":[[6,0.6664,0.51831,0.8014],[6,0.42311,0.46966,0.58311],[6,0.31009,-0.04865,0.49009],[6,0.43536,0.51831,0.61536],[6,0.67364,0.46966,0.83364],[6,0.79166,-0.04865,0.92666]],"Leather":[[6,0,0.60893,0.82652],[6,0,0.53795,0.57312],[6,0,0.07097,0.46995],[6,0,0.60893,0.62017],[6,0,0.53795,0.87356],[6,0,0.07097,0.97674]],"Jacket":[[6,0,0.60893,0.82652],[6,0,0.53795,0.57312],[6,0,0.07097,0.46995],[6,0,0.60893,0.62017],[6,0,0.53795,0.87356],[6,0,0.07097,0.97674]],"Combat":[[6,0,0.60893,0.82652],[6,0,0.53795,0.57312],[6,0,0.07097,0.46995],[6,0,0.60893,0.62017],[6,0,0.53795,0.87356],[6,0,0.07097,0.97674]],"Metal":[[6,0,0.60893,0.82652],[6,0,0.53795,0.57312],[6,0,0.07097,0.46995],[6,0,0.60893,0.62017],[6,0,0.53796,0.87356],[6,0,0.07097,0.97674]]};
 const fists=[[.27,.67],[.53,.46],[.25,.32],[.28,.32],[.52,.5],[.25,.69]];
-function strikeView(){
-  const side=Math.sign(state.combat.foe.y-player.y);
-  return facing()===1?1+side:4-side;
+function strikeView(target=activeTarget()){
+  const f=target||state.combat.foe;
+  const side=Math.sign(f.y-player.y);
+  const dir=f.x>=player.x?1:-1;
+  return dir===1?1+side:4-side;
 }
 function beginStrike(){
-  const c=state.combat,{mode,part}=c.queue;
+  const c=state.combat,{mode,part,target}=c.queue;
+  const f=target||activeTarget();
   c.queue=null;
-  if(!player.cell.near.includes(c.foe.cell)||!spend(mode.ap))return;
-  player.dir=facing();player.row=Math.sign(c.foe.y-player.y);frameDuel();
+  if(!f||f.hp<=0||f.dead||!isInMeleeReach(f)||!spend(mode.ap))return;
+  c.target=f;
+  engageTarget(f);
+  const d=toward(f.x-player.x,f.y-player.y);
+  player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;frameDuel();
   const kick=mode.id==='kick';
   // Contact is in the center of the selected exposure.
-  c.action={kind:mode.id,mode,part,t:0,wind:kick?(kickContacts[playerSkin()][strikeView()][0]+.5)/16:4.5/15,span:kick?1:10/15,contact:false}; if(kick)previous=performance.now();
+  c.action={kind:mode.id,mode,part,target:f,t:0,wind:kick?(kickContacts[playerSkin()][strikeView(f)][0]+.5)/16:4.5/15,span:kick?1:10/15,contact:false}; if(kick)previous=performance.now();
   renderSlot();
 }
 function nextAction(kind,span,extra={}){
@@ -1654,8 +2108,20 @@ function endTurn(){
   if(!canManage()||!inBattle()||modal.open)return;
   const c=state.combat;
   c.guard=c.ap;c.ap=0;c.turn='enemy';hint('');
-  c.enemyAP=8;c.attacks=0;
-  renderVitals();nextAction('wait',.50);audio.play('turn');update('Radscorpion’s turn.'+(c.guard?' +'+c.guard+' AC.':''));
+  const hostiles=getLivingHostiles();
+  c.enemyQueue=hostiles.slice();
+  c.activeEnemy=c.enemyQueue[0]||null;
+  c.enemyAP=c.activeEnemy?.apMax||8;c.attacks=0;
+  renderVitals();
+  audio.play('turn');
+  if(!hostiles.length){
+    nextAction('handoff',.22);
+    update('No hostiles engaged.'+(c.guard?' +'+c.guard+' AC.':''));
+    return;
+  }
+  const whoName=hostiles.length===1?(hostiles[0].name||'Radscorpion'):'Enemies';
+  nextAction('wait',.42);
+  update(whoName+'’s turn.'+(c.guard?' +'+c.guard+' AC.':''));
 }
 // Six facings. Only the three sectors behind the courier use the rear hit.
 function counterReaction(hit,look,incoming){
@@ -1663,8 +2129,90 @@ function counterReaction(hit,look,incoming){
   const delta=Math.abs(incoming-look);
   return delta>=2&&delta<=4?'hit2':'hit1';
 }
+function advanceEnemyQueue(){
+  const c=state.combat;
+  if(c.enemyQueue?.length)c.enemyQueue.shift();
+  while(c.enemyQueue?.length&&(c.enemyQueue[0].hp<=0||c.enemyQueue[0].dead))c.enemyQueue.shift();
+  if(c.enemyQueue?.length){
+    c.activeEnemy=c.enemyQueue[0];
+    c.enemyAP=c.activeEnemy.apMax||8;
+    c.attacks=0;
+    nextAction('wait',.22);
+    return;
+  }
+  c.activeEnemy=null;
+  nextAction('handoff',.24);
+}
+function npcEnemyAction(e){
+  const c=state.combat;
+  e.cell=activeNearest(e.x,e.y);
+  e.dir=toward(player.x-e.x,player.y-e.y);
+  syncNpcVisual(e);
+  if(e.stun){e.stun=false;c.enemyAP=0;update(e.name+' is stunned and cannot act.');return advanceEnemyQueue();}
+  const wId=e.weapon,w=wId&&goods[wId]?.weapon;
+  const losBlocked=typeof window.isLosBlocked==='function'&&window.isLosBlocked(e.x,e.y-36,player.x,player.y-40);
+  const hexDist=Math.max(1,Math.round(dist(e.x-player.x,e.y-player.y)/HEX_DX));
+  // Panicked unarmed civilians try to back away when wounded
+  if(!w&&e.flee&&e.hp<=e.maxHP*.6&&c.enemyAP>=2&&e.cell){
+    const away=pushCell16(player.cell,e.cell,1);
+    if(away.moved&&away.cell!==e.cell){
+      c.enemyAP-=e.slow?2:1;
+      e.moved=true;
+      if(c.attacks===0)spawnFloat16(e,'Help! Guards!','bark');
+      nextAction('npcMove',.28,{attacker:e,from:{x:e.x,y:e.y},to:away.cell});
+      audio.play('bootStep');return;
+    }
+  }
+  // Ranged armed NPCs shoot if in range & clear LOS
+  if(w&&!losBlocked&&hexDist<=w.range&&c.enemyAP>=5&&c.attacks<2){
+    c.attacks++;c.enemyAP-=5;
+    const pending=Rules.npcAttack(e,state.ac+c.guard,state,Math.random);
+    const look=player.dir>0?1+player.row:4-player.row;
+    const incoming=toward(e.x-player.x,e.y-player.y);
+    const reaction=counterReaction(pending.hit,look,incoming);
+    const fam=typeof maleMotion==='object'?maleMotion.family(wId):'pistol';
+    const has3D=typeof humanFrames==='object'&&!!humanFrames[e.skin];
+    e.attackPose=has3D?(fam==='smg10'?'smg10/Fire:1':fam==='huntingRifle'?'huntingRifle/Fire:1':'pistol/High:3'):0;
+    nextAction('npcShoot',.62,{attacker:e,weapon:wId,wind:.24,contact:false,pending,reaction});
+    return;
+  }
+  // Melee unarmed NPCs punch if within reach
+  if(!w&&isInMeleeReach(e)&&c.enemyAP>=3&&c.attacks<2){
+    c.attacks++;c.enemyAP-=3;
+    const pending=Rules.npcAttack(e,state.ac+c.guard,state,Math.random);
+    const look=player.dir>0?1+player.row:4-player.row;
+    const incoming=toward(e.x-player.x,e.y-player.y);
+    const reaction=counterReaction(pending.hit,look,incoming);
+    e.attackPose=art.strikes?.[e.skin]?113:0;
+    nextAction('npcPunch',.56,{attacker:e,wind:.22,contact:false,pending,reaction});
+    audio.play('punch');return;
+  }
+  // Otherwise move closer along walkable hex grid
+  if(e.cell&&c.enemyAP>=(e.slow?2:1)&&c.attacks<2){
+    const path=closePath(e.cell,player.cell);
+    if(path?.length&&path[0]!==player.cell){
+      c.enemyAP-=e.slow?2:1;
+      e.moved=true;
+      nextAction('npcMove',.28,{attacker:e,from:{x:e.x,y:e.y},to:path[0]});
+      audio.play('bootStep');return;
+    }
+  }
+  advanceEnemyQueue();
+}
 function enemyAction(){
-  const c=state.combat,f=c.foe;
+  const c=state.combat;
+  if(!c.enemyQueue?.length){
+    c.action=null;c.guard=0;c.ap=Rules.maxAP;c.turn='player';c.round++;
+    renderVitals();audio.play('ready');update('Your turn. Round '+c.round+'.');
+    if(state.poison>0)tickPoison16(true);
+    return;
+  }
+  const active=c.enemyQueue[0];
+  c.activeEnemy=active;
+  if(!active||active.hp<=0||active.dead)return advanceEnemyQueue();
+  if(active.isNpc)return npcEnemyAction(active);
+
+  const f=c.foe;
   if(f.stun){f.stun=false;c.enemyAP=0;update('Radscorpion is stunned and cannot act.')}
   if(f.prone&&c.enemyAP>=2){
     c.enemyAP-=2;
@@ -1696,14 +2244,11 @@ function enemyAction(){
     c.attacks++;c.enemyAP-=kind==='claw'?3:4;
     const pending=rollCounter(kind),wind=kind==='claw'?.16:.25;
     const look=player.dir>0?1+player.row:4-player.row;
-    const reaction=counterReaction(pending.hit,look,strikeView());
-    nextAction(kind,wind+.46,{wind,contact:false,pending,reaction});
+    const reaction=counterReaction(pending.hit,look,strikeView(f));
+    nextAction(kind,wind+.46,{attacker:f,wind,contact:false,pending,reaction});
     audio.play(kind);return;
   }
-  if(c.attacks>0||c.enemyAP<8){nextAction('handoff',.24);return;}
-  c.action=null;c.guard=0;c.ap=Rules.maxAP;c.turn='player';c.round++;
-  renderVitals();audio.play('ready');update('Your turn. Round '+c.round+'.');
-  if(state.poison>0)tickPoison16(true);
+  advanceEnemyQueue();
 }
 // Choose the defensive pose in advance, but commit health and sound at contact.
 function rollCounter(kind){
@@ -1712,12 +2257,12 @@ function rollCounter(kind){
 }
 // Each projectile gets a separate hit, critical and armor roll. Only the
 // opening roll can jam the weapon. Resolve one reaction for the whole burst.
-function weaponStrike(mode,part,profile,rng=Math.random){
-  const result=Rules.strike(mode,part,profile,rng);
+function weaponStrike(mode,part,profile,rng=Math.random,target=activeTarget()){
+  const result=Rules.strike(mode,part,profile,rng,target);
   if(!mode.burst||result.fumble)return result;
   result.hits=Number(result.hit);
   for(let i=1;i<mode.shots;i++){
-    const shot=Rules.strike(mode,part,profile,rng);
+    const shot=Rules.strike(mode,part,profile,rng,target);
     if(!shot.hit)continue;
     result.hit=true;result.hits++;result.damage+=shot.damage;
     result.critical||=shot.critical;
@@ -1728,13 +2273,15 @@ function weaponStrike(mode,part,profile,rng=Math.random){
 }
 function makeImpact(a){
   if(a.contact)return;
-  const owner=state,c=state.combat,f=c.foe,mine=unarmed(a.kind)||a.kind==='pistol';
-  const hit=a.pending||(mine?weaponStrike(a.mode,a.part,state.profile):rollCounter(a.kind));
-  if(a.mode?.throwing){
+  const owner=state,c=state.combat,mine=unarmed(a.kind)||a.kind==='pistol';
+  const f=mine?(a.target||activeTarget()||c.foe):c.foe;
+  const hit=a.pending||(mine?weaponStrike(a.mode,a.part,state.profile,Math.random,f):rollCounter(a.kind));
+  if(mine&&a.mode?.throwing){
     deduct16(state,'spear',state.active);
     state.bag.spear--;
-    const cell=f.cell.near.find(v=>v!==player.cell)||f.cell;
-    state.drops.push({id:'spear',qty:1,x:cell.x,y:cell.y,cellIdx:cells.indexOf(cell)});
+    const dropAnchor=f.cell||activeNearest(f.x,f.y);
+    const cell=dropAnchor?.near?.find(v=>v!==player.cell)||dropAnchor||player.cell;
+    state.drops.push({id:'spear',qty:1,zoneId:window.ACTIVE_ZONE_ID,x:cell.x,y:cell.y,cellIdx:activeGrid().indexOf(cell)});
     renderDrops21();
   }
   a.contact=true;a.result=hit;
@@ -1745,6 +2292,8 @@ function makeImpact(a){
   if(!mine&&previousHP>0&&hp.hp===0)maleMotion.lethal(a,previousHP);
   const effect=mine&&hit.effect&&!f[hit.effect]?hit.effect:'';
   if(effect)f[effect]=true;
+  if(mine&&f.isNpc&&hit.hit&&f.hp>0)f.hitT=.28;
+
   if(a.kind==='pistol'){
     weaponState(a.mode.weapon).rounds-=a.mode.shots;
     const sfx=weaponSfx2274(a.mode.weapon);
@@ -1755,10 +2304,26 @@ function makeImpact(a){
     if(hit.hit){
       if(hit.damage===0){
         setTimeout(()=>{if(state===owner&&audio.enabled)audio.play('armorClang')},36);
-      }else if(f.hp>0&&(sfx.energy||!(audio.bank?.clips.has(sfx.fire)&&audio.bank?.clips.has('foeHit')))){
+      }else if(f.hp>0&&(f.isNpc||sfx.energy||!(audio.bank?.clips.has(sfx.fire)&&audio.bank?.clips.has('foeHit')))){
         setTimeout(()=>{if(state===owner&&audio.enabled)audio.play(hit.critical&&!sfx.energy?'critical':sfx.hit,'pistol')},42);
       }
     }
+  }else if(a.kind==='npcShoot'){
+    const sfx=weaponSfx2274(a.weapon);
+    const useBurstWav=!!(a.weapon==='smg10'&&sfx.burst&&audio.bank?.clips.has(sfx.burst));
+    audio.play(useBurstWav?sfx.burst:sfx.fire);
+    if(hit.hit){
+      if(hit.damage===0){
+        setTimeout(()=>{if(state===owner&&audio.enabled)audio.play('armorClang')},36);
+      }else{
+        setTimeout(()=>{if(state===owner&&audio.enabled)audio.play(a.reaction==='hit1'?'recoil':'brace')},40);
+      }
+    }else if(!a.dodgeSfx){
+      audio.play('dodge');
+    }
+  }else if(a.kind==='npcPunch'){
+    const cue=!hit.hit?'dodge':hit.damage===0?'armorClang':a.reaction==='hit1'?'recoil':'brace';
+    if(cue!=='dodge'||!a.dodgeSfx)audio.play(cue,'punch');
   }else{
     const isSpear=a.mode?.weapon==='spear';
     const cue=mine?(!hit.hit?'miss':isSpear?'spearHit':hit.critical?'critical':'impact'):
@@ -1768,7 +2333,7 @@ function makeImpact(a){
 
   let extra='';
   if(a.mode?.burst&&hit.hits)extra+=' '+hit.hits+'/'+a.mode.shots+' hit.';
-  if(unarmed(a.kind)&&!a.mode?.weapon&&hit.hit&&f.hp>0){
+  if(unarmed(a.kind)&&!a.mode?.weapon&&hit.hit&&f.hp>0&&f.isFoe){
     const heavy=HEAVY_MODES16.has(a.mode.name);
     if(heavy||hit.critical||hit.damage>=10){
       const push=pushCell16(player.cell,f.cell,hit.critical&&heavy?2:1);
@@ -1813,7 +2378,7 @@ function makeImpact(a){
     if(hit.damage===0){
       audio.play('armorClang');
       extra+=' Your armor absorbs the blow.';
-    }else{
+    }else if(a.kind==='claw'||a.kind==='sting'){
       if(typeof playExtra32==='function')playExtra32(a.kind==='sting'?'stingHit':'clawHit');
       if(a.kind==='sting'&&applyPoison16(hit.critical?4:2))extra+=' You feel poison coursing through your veins.';
       if(hit.critical&&hit.damage>=6&&!state.crippled&&Math.random()<.5){
@@ -1826,17 +2391,28 @@ function makeImpact(a){
   }
   if(mine&&hit.hit&&hit.damage>0&&f.hp>0){
     const hurtDelay=15;
-    setTimeout(()=>{if(state===owner&&audio.enabled)audio.play('foeHit',hit.critical?'heavy':'normal')},hurtDelay);
+    setTimeout(()=>{if(state===owner&&audio.enabled)audio.play(f.isNpc?'recoil':'foeHit',hit.critical?'heavy':'normal')},hurtDelay);
   }
   if(mine&&hit.hit&&f.hp===0){
-    f.downAtDeath31=!!f.prone;f.deathRow=f.downRow31??toward(player.x-f.x,player.y-f.y);
-    f.fallT=0;
-    audio.play('death');
-    extra+=' Radscorpion was killed.';
-    if(hasTrait21('bloodyMess'))extra+=' Chitin and ichor burst across the cracked concrete!';
-    if(!state.foeXP){state.foeXP=true;awardXP21(110,'defeating the radscorpion');}
+    if(f.isFoe){
+      f.downAtDeath31=!!f.prone;f.deathRow=f.downRow31??toward(player.x-f.x,player.y-f.y);
+      f.fallT=0;f.engaged=false;
+      audio.play('death');
+      extra+=' Radscorpion was killed.';
+      if(hasTrait21('bloodyMess'))extra+=' Chitin and ichor burst across the cracked concrete!';
+      if(!state.foeXP){state.foeXP=true;awardXP21(110,'defeating the radscorpion');}
+    }else if(f.isNpc&&!f.dead){
+      f.dead=true;f.hostile=false;f.fallT=0;f.attackPose=null;
+      audio.play('defeat');
+      extra+=' '+f.name+' was killed.';
+      if(f.faction==='vcSecurity'||f.faction==='vcCitizen'){
+        if(state.story)state.story.heat=Math.min(10,(state.story.heat||0)+2);
+      }
+      if(!f.xpGiven){f.xpGiven=true;awardXP21(f.xp||50,'defeating '+f.name);}
+      syncNpcVisual(f);
+    }
   }else if(mine&&hit.critical&&hit.damage>0&&hasTrait21('bloodyMess')){
-    extra+=' The blow tears cleanly through its carapace!';
+    extra+=f.isNpc?' The blow tears brutally through them!':' The blow tears cleanly through its carapace!';
   }
 
   update(formatCombatLog16(mine,a,hit,effect,extra));
@@ -1846,11 +2422,11 @@ function makeImpact(a){
 
   if(hit.hit&&!reduced){
     const dir=facing(),h=armorSize;
-    const [reach,height]=a.kind==='kick'?kickContacts[playerSkin()][strikeView()].slice(2):(playerSkin()==='Vault'?vaultFists18:fists)[strikeView()];
+    const [reach,height]=a.kind==='kick'?kickContacts[playerSkin()][strikeView(f)].slice(2):(playerSkin()==='Vault'?vaultFists18:fists)[strikeView(f)];
     const sting31=a.mode?.thrust&&a.motion?maleMotion.point(a):a.kind==='sting'?stingPoint31(c):null;
-    const [aimX,aimY]=adultAim31(f,a.high);
+    const [aimX,aimY]=targetAimPoint(f,a.high);
     const px=sting31?sting31[0]:mine&&a.kind==='kick'?f.x+dir*(duelOffset()-.105*h):a.mode?.weapon?aimX:mine?player.x+dir*(h*reach-duelOffset()):target.x+dir*(h*.16-duelOffset());
-    const py=sting31?sting31[1]:mine&&a.kind==='kick'?f.y-adultGround31*adultScale31():a.mode?.weapon?aimY:mine?player.y-h*height:target.y-h*.36;
+    const py=sting31?sting31[1]:mine&&a.kind==='kick'?f.y-(f.isFoe?adultGround31*adultScale31():h*.45):a.mode?.weapon?aimY:mine?player.y-h*height:target.y-h*.36;
     for(let i=0;i<(hit.critical?15:8);i++){
       const t=i*2.4,v=70+(i*137%170);
       c.bursts.push({x:px,y:py,
@@ -1862,6 +2438,11 @@ function battleTick(dt){
   const c=state.combat,f=c.foe;
   if(c.notice&&(c.notice.age+=dt)>.72)c.notice=null;
   c.bursts=c.bursts.filter(b=>(b.t+=dt)<.33);
+  for(const nt of Object.values(state.npcCombat||{})){
+    if(nt.zoneId!==window.ACTIVE_ZONE_ID)continue;
+    if(nt.hitT>0)nt.hitT=Math.max(0,nt.hitT-dt);
+    if(nt.dead&&nt.fallT!=null&&nt.fallT<1)nt.fallT=Math.min(1,nt.fallT+dt);
+  }
   if(f.kb){
     f.kb.t+=dt;
     const u=Math.min(1,f.kb.t/f.kb.span),e=1-(1-u)*(1-u);
@@ -1880,7 +2461,7 @@ function battleTick(dt){
     const marks=a.motion.pulses?.map(v=>a.wind+v)??[a.motion.release,a.wind];
     a.t=marks.find(t=>t>a.t+1e-7&&t<=desired)??desired;
     a.carry=desired-a.t;
-  }else if((a.kind==='claw'||a.kind==='sting')&&a.pending?.hit&&!a.contact&&
+  }else if((a.kind==='claw'||a.kind==='sting'||a.kind==='npcShoot'||a.kind==='npcPunch')&&a.pending?.hit&&!a.contact&&
            a.pending.damage>=state.hp&&a.t<a.wind&&a.t+dt>=a.wind){
     a.carry=a.t+dt-a.wind;a.t=a.wind;
   }else{
@@ -1892,12 +2473,19 @@ function battleTick(dt){
     f.x=a.from.x*(1-u)+a.to.x*u;f.y=a.from.y*(1-u)+a.to.y*u;
     positionFoe();frameDuel();
   }
+  if(a.kind==='npcMove'&&a.attacker){
+    const u=Math.min(a.t/a.span,1),att=a.attacker;
+    att.x=a.from.x*(1-u)+a.to.x*u;att.y=a.from.y*(1-u)+a.to.y*u;
+    att.dir=toward(a.to.x-a.from.x,a.to.y-a.from.y);
+    att.movingPose=1+Math.min(7,Math.floor(u*8));
+    syncNpcVisual(att);
+  }
   if(f.hp<=0&&f.fallT!=null&&a.kind!=='fall')f.fallT+=dt;
   if(a.reaction==='dodge'&&!a.dodgeSfx&&a.t>=a.wind-.125){
     a.dodgeSfx=true;audio.play('dodge',a.kind);
   }
   if(unarmed(a.kind)&&!a.mode?.weapon&&!a.foley&&(a.kind==='kick'||a.t>=a.wind-.145)){
-    a.pending=Rules.strike(a.mode,a.part,state.profile);
+    a.pending=Rules.strike(a.mode,a.part,state.profile,Math.random,a.target||activeTarget());
     a.foley=true;audio.play(a.kind);
   }
   if(a.mode?.weapon==='spear'&&!a.foley&&a.t>=Math.max(0,(a.motion?.release??a.wind)-.14)){
@@ -1920,6 +2508,10 @@ function battleTick(dt){
   }
   if(a.t<a.span)return;
   if(a.kind==='scuttle'){f.cell=a.to;f.phase=((f.phase||0)+4)%8;positionFoe()}
+  if(a.kind==='npcMove'&&a.attacker){
+    const att=a.attacker;att.x=a.to.x;att.y=a.to.y;att.cell=a.to;att.movingPose=0;syncNpcVisual(att);
+  }
+  if((a.kind==='npcShoot'||a.kind==='npcPunch')&&a.attacker){a.attacker.attackPose=null;}
   if(a.kind==='stand'){f.prone=false;delete f.downRow31;positionFoe()}
   if(a.kind==='handoff'){
     c.action=null;c.guard=0;c.ap=Rules.maxAP;c.turn='player';c.round++;
@@ -1928,14 +2520,28 @@ function battleTick(dt){
     renderSlot();return;
   }
   if(a.kind==='fall'){
-    leaveBattle('Radscorpion down. Search the remains.');return;
+    f.fallenDone=true;
+    if(!hasEngagedHostile()){leaveBattle('Radscorpion down. Search the remains.');return;}
+    c.action=null;
+    if(c.turn==='enemy')enemyAction();else if(!c.ap)endTurn();else renderSlot();
+    return;
+  }
+  if(a.kind==='npcFall'){
+    if(!hasEngagedHostile()){leaveBattle((a.target?.name||'Target')+' defeated.');return;}
+    c.action=null;
+    if(c.turn==='enemy')enemyAction();else if(!c.ap)endTurn();else renderSlot();
+    return;
   }
   if(a.kind==='down'){
     c.turn='down';c.action=null;
-    show('Courier   /   Defeated','You fell in the yard','Try the fight again with the supplies you carried into it.',
-      [['Retry fight.',restoreDuel,'gold'],['Restart shift.',restart]],'','defeatPanel',restoreDuel);return;
+    show('Servants of the Gate   /   Defeated','You fell in Vault City','Try the fight again with the supplies you carried into it.',
+      [['Retry fight.',restoreDuel,'gold'],['Restart Act I.',restart]],'','defeatPanel',restoreDuel);return;
   }
-  if(f.hp<=0){
+  if(a.target?.isNpc&&a.target.dead&&!a.target.fallDone){
+    a.target.fallDone=true;
+    nextAction('npcFall',.52,{target:a.target});return;
+  }
+  if(window.ACTIVE_ZONE_ID==='processingGate'&&!state.room&&f.hp<=0&&!f.fallenDone){
     const elapsed=f.fallT??0;
     if(f.fallT==null){f.fallT=0;audio.play('death');}
     nextAction('fall',Math.max(.18,.75-elapsed),{offset:elapsed});return;
@@ -1948,7 +2554,7 @@ function battleTick(dt){
   }
   c.action=null;
   if(c.turn==='enemy')enemyAction();
-  if(a.kind==='scuttle')positionFoe();
+  else if(a.kind==='scuttle')positionFoe();
   else if(!c.ap)endTurn();
   else renderSlot();
 }
@@ -2052,29 +2658,23 @@ function unit(p,n){
   const c=state.combat,h=armorSize*(n?1.025:1);
   const inDuel=!n&&c.active&&!p.moving;
   const dir=n?(player.x<npc.x?-1:1):p.dir;
-  const row=!n&&c.death?c.death.heading:!n&&c.action?.kind==='kick'?strikeView():heading(dir,p.row);
+  const row=!n&&c.death?c.death.heading:!n&&c.action?.kind==='kick'?strikeView(c.action.target):heading(dir,p.row);
   const index=n?0:poseFor(p,c);
   const x=p.x-(inDuel?facing()*duelOffset():0), y=p.y;
-  if(n)return drawCast(npc.skin||'Enclave',player.y>y+86?(player.x<x?3:2):toward(player.x-x,player.y-y),0,x,y,h,false,'keeper',window.SERVANTS_NPCS.keeper.appearance);
+  if(n){
+    const kt=getNpcCombatant('keeper','processingGate');
+    if(kt&&(kt.dead||kt.attackPose||kt.hitT>0||kt.movingPose||(tracked==='keeper'&&(yardMode16==='attack'||field.classList.contains('attack-mode'))))){
+      return drawHumanCombatant(kt,kt.x,kt.y,h,tracked==='keeper',false);
+    }
+    const kRow=player.y>y+86?(player.x<x?3:2):toward(player.x-x,player.y-y);
+    return drawCast(npc.skin||'Enclave',kRow,0,x,y,h,false,'keeper',window.SERVANTS_NPCS.keeper.appearance);
+  }
   const skin=c.death?.skin??playerSkin();
   const lab=maleMotion.sample();
   if(lab)return maleMotion.stage(lab,x,y,h);
   const pose=pose18(p,c,p.moving&&skin!=='T51b'?1+Math.min(15,Math.floor(p.phase*16)):playerCell(skin,index));
   const [px,py]=footing20(x,y);
   drawCast(skin,row,pose,px,py,h*(skin==='T51b'?1:.94),true);
-
-
-
-
-
-
-
-
-
-
-
-
-
 }
 // Immutable atlas metadata. Frame coordinates are measured from the ground pivot.
 // Side view ~200 art pixels across vs 247.2 art pixels of standing actor height.
@@ -2170,6 +2770,7 @@ function adultPose31(c){
                 -dir*Math.max(0,gap-reach)*drive,(player.y-f.y)*drive*.68);
   }
   if(!unarmed(a.kind)&&a.kind!=='pistol')return idle();
+  if(a.target&&!a.target.isFoe)return idle();
   const outcome=a.result||a.pending;
   if(!outcome)return idle();
   if(!outcome.hit){
@@ -2218,7 +2819,7 @@ function scorpion(){
     ctx.drawImage(art.rad,u,v,bw,bh,-bx,-by,bw,bh);
     ctx.beginPath();ctx.ellipse(0,0,w*.87*p.spread,h*.95*p.spread,0,0,2*Math.PI);ctx.clip();
   }
-  if(f.hp&&tracked==='enemy'&&c.active){
+  if(f.hp&&tracked==='enemy'&&(c.active||yardMode16==='attack'||field.classList.contains('attack-mode'))){
     ctx.shadowColor='#ff1c0a';ctx.shadowBlur=3;
     for(const [dx,dy] of [[-2,0],[2,0],[0,-2],[0,2]]){
       ctx.shadowOffsetX=dx;ctx.shadowOffsetY=dy;draw();
@@ -2235,14 +2836,17 @@ function paintCombat(){
   paintFloats16();
 }
 function paintRoute(){
-  const c=state.combat,f=c.foe;
+  const c=state.combat;
   if(gridOn)(state.room?house:cells).forEach(cell=>drawHex(cell,'grid'));
   const active=c.active&&c.turn==='player'&&!c.action&&!player.moving;
   let path=route;
-  if(!path.length&&active&&c.attackMode&&hasWeaponOrFist20())return;
-  if(!path.length&&active&&tracked==='enemy')path=armed18()?[]:(closePath(player.cell,f.cell)||[]);
+  if(!path.length&&(yardMode16==='attack'||field.classList.contains('attack-mode'))&&hasWeaponOrFist20())return;
+  if(!path.length&&active&&tracked){
+    const ht=resolveTargetById(tracked);
+    if(ht&&ht.hp>0&&!ht.dead)path=armed18()?[]:(meleePathToTarget(ht)||[]);
+  }
   else if(!path.length&&pointer&&!motion20&&!gate18&&(!c.active||active)&&yardMode16!=='command')path=(gridOn||active)?accessiblePath(player.cell,pointer):[pointer];
-  const showLiveHex=yardMode16==='move'&&!tracked&&!modal.open&&!motion20&&!gate18&&!(c.active&&c.attackMode&&hasWeaponOrFist20())&&(!c.active||c.turn==='player');
+  const showLiveHex=yardMode16==='move'&&!tracked&&!modal.open&&!motion20&&!gate18&&!field.classList.contains('attack-mode')&&(!c.active||c.turn==='player');
   if(!path.length){
     const live=pointer||worldMouse16;
     if(showLiveHex&&live&&live!==player.cell&&field.classList.contains('pointing')){
@@ -2422,6 +3026,8 @@ function resetWalker19(){
 }
 function walkYard19(dt){
  const t=walker19;
+ const wt=state?.npcCombat?.[npcKey('processingGate','walker21')];
+ if(wt&&(wt.dead||wt.hostile||wt.moved))return;
  if(plan==="steal:walker21"||inBattle()||modal.open||gate18||state.room||reduced||gridOn)return;
  if(t.pause>0){
   t.pause=Math.max(0,t.pause-dt);
@@ -2440,12 +3046,18 @@ function walkYard19(dt){
 }
 function paintWalker19(){
  const t=walker19;
+ const wt=getNpcCombatant('walker21','processingGate');
+ if(wt&&(wt.dead||wt.attackPose||wt.hitT>0||wt.movingPose||(tracked==='walker21'&&(yardMode16==='attack'||field.classList.contains('attack-mode'))))){
+  return drawHumanCombatant(wt,wt.x,wt.y,armorSize*t.scale,tracked==='walker21',false);
+ }
  drawCast(t.skin,t.row,t.pose,t.x,t.feet,armorSize*t.scale,false,'walker21',window.SERVANTS_NPCS.walker.appearance);
 }
 
 function workShift(dt){
   walkYard19(dt);
   for(const t of crew){
+    const ct=state?.npcCombat?.[npcKey('processingGate',t.id)];
+    if(ct&&(ct.dead||ct.hostile||ct.moved)){t.lesson=null;t.pose=0;continue;}
     if(t.lesson&&!inBattle()){
       const a=t.lesson;a.age+=dt;
       t.row=t.x>620?4:1;t.pose=100+clipFrame(a.kind,a.age/a.span);
@@ -2669,7 +3281,16 @@ function hint(id,instant=false){
   if(!id)return;
   const draw=()=>{
     if(tracked!==id||$('#modal').open)return;
-    line.textContent=id==='enemy'?targetStatus():id==='walker21'?'Talk to Kess':id.startsWith('__drop:')?('Pick up '+(goods[state.drops?.[Number(id.slice(7))]?.id]?.name||'item')):targets[id].label;line.hidden=false;$('#oldline').hidden=true;
+    const combatant=resolveTargetById(id);
+    if(combatant&&(combatant.isFoe||combatant.dead||combatant.hostile||yardMode16==='attack'||field.classList.contains('attack-mode'))){
+      line.textContent=targetStatus(combatant);
+    }else if(id.startsWith('zactor:')){
+      const a=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.zoneActors?.find(v=>v.id===id.slice(7));
+      line.textContent=a?.label||a?.name||id.slice(7);
+    }else{
+      line.textContent=id==='enemy'?targetStatus():id==='walker21'?'Talk to Kess':id.startsWith('__drop:')?('Pick up '+(goods[state.drops?.[Number(id.slice(7))]?.id]?.name||'item')):targets[id]?.label||id;
+    }
+    line.hidden=false;$('#oldline').hidden=true;
   };
   if(instant)draw();else hintTimer=setTimeout(draw,215);
 }
@@ -2690,10 +3311,10 @@ function navigate(cell,id=''){
   let rest;
   // Stop within reach of remains or a blocked station interaction. A body
   // is walkable, so a courier already standing over it can search in place.
-  if(id==='dose'){
+  if(id==='dose'||(typeof id==='string'&&id.startsWith('npcloot:'))){
     rest=origin===cell?[]:(accessiblePath(origin,cell).length?accessiblePath(origin,cell):closePath(origin,cell));
     if(!rest)return warn('No path to that spot.');
-  }else if(corpse||(id&&state.combat.foe.hp&&cell===state.combat.foe.cell)){
+  }else if(corpse||(id&&foeAlive()&&cell===state.combat.foe.cell)){
     rest=origin===cell?[]:closePath(origin,cell);
     if(!rest)return warn('No path to that spot.');
   }else{
@@ -2717,6 +3338,16 @@ function arrive(){
     player.dir=view<3?1:-1;player.row=view<3?view-1:4-view;
     return pockets22(id);
   }
+  if(typeof plan==='string'&&plan.startsWith('npcloot:')){
+    const key=plan.slice(8);plan=null;
+    const t=state.npcCombat?.[key];
+    if(t&&t.dead){
+      const view=toward(t.x-player.x,t.y-player.y);
+      player.dir=view<3?1:-1;player.row=view<3?view-1:4-view;
+      openNpcCorpseLoot(t);
+    }
+    return;
+  }
   if(plan?.corpse){
     const f=plan.corpse;plan=null;
     if($('#modal').open||f!==searchableCorpse(state))return;
@@ -2733,6 +3364,8 @@ function arrive(){
   }
   if(plan==='walker21'){
     plan=null;
+    const wt=getNpcCombatant('walker21','processingGate');
+    if(wt?.dead)return openNpcCorpseLoot(wt);
     const view=toward(walker19.x-player.x,walker19.feet-player.y);
     player.dir=view<3?1:-1;player.row=view<3?view-1:4-view;
     talkWalker21();return;
@@ -2746,6 +3379,34 @@ function arrive(){
 }
 function go(id){
   if(motion20||gate18)return;
+  const atkCursor=yardMode16==='attack'||field.classList.contains('attack-mode');
+  const combatant=resolveTargetById(id);
+  if(combatant){
+    if(combatant.isFoe){
+      if(!ready||$('#modal').open)return;
+      if(combatant.hp>0)return attackTarget(false,combatant);
+      if(!inBattle())navigate(combatant.cell,'enemy');
+      return;
+    }
+    if(combatant.dead){
+      if(inBattle())return warn('Finish combat to loot.');
+      const dest=activeNearest(combatant.x,combatant.y);
+      if(!dest)return;
+      if(dist(player.x-combatant.x,player.y-combatant.y)<=145)return openNpcCorpseLoot(combatant);
+      return navigate(dest,'npcloot:'+combatant.key);
+    }
+    if(atkCursor)return attackTarget(false,combatant);
+    if(combatant.hostile){
+      if(inBattle())return warn('Switch to Attack cursor (Right-click or weapon slot) to target '+combatant.name+'.');
+      return startCombat(false,combatant);
+    }
+    if(inBattle())return warn('Switch to Attack cursor (Right-click or weapon slot) to target '+combatant.name+', or press Enter to end combat.');
+    if(id.startsWith('zactor:')){
+      const a=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.zoneActors?.find(v=>v.id===id.slice(7));
+      if(a&&typeof window.triggerZoneActorClick==='function')return window.triggerZoneActorClick(a.id);
+      return;
+    }
+  }
   if(id==='walker21'){
     if(state.room)return warn('Return to the yard first.');
     if(dist(player.x-walker19.x,player.y-walker19.feet)<=150){
@@ -2758,26 +3419,57 @@ function go(id){
   if(id.startsWith('__drop:'))return pickupDrop21(Number(id.slice(7)));
   if(state.room&&!fittings[id])return warn('Return to the yard first.');
   if(id!=='enemy')return navigate(targets[id].cell,id);
-  if(!ready||$('#modal').open)return;
-  const f=state.combat.foe;
-  if(f.hp>0)return attackTarget();
-  if(!inBattle())navigate(f.cell,id);
 }
 function locate(e){
   const box=field.getBoundingClientRect();
   const x=(e.clientX-box.left-offsetX)/sceneScale,y=(e.clientY-box.top-offsetY)/sceneScale;
-  if(!state.room&&e.target.closest('#enemy'))return {id:'enemy'};
+  if(!state.room&&window.ACTIVE_ZONE_ID==='processingGate'&&e.target.closest('#enemy'))return {id:'enemy'};
   if(!inBattle()&&!state.room){const _di=hitDrop21(x,y);if(_di>=0)return {id:'__drop:'+_di};}
   if(!state.room&&window.ACTIVE_ZONE_ID!=='processingGate'){
+    const z=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID];
+    if(z?.zoneActors?.length){
+      // Hit-test visible custom-zone NPCs (front-to-back by Y) both in AND out of combat!
+      const sorted=z.zoneActors.slice().sort((a,b)=>b.y-a.y);
+      for(const a of sorted){
+        if(a.hiddenWhen&&a.hiddenWhen())continue;
+        if(a.showWhen&&!a.showWhen())continue;
+        if(a.buildingId){
+          const bld=z.buildings?.find(bb=>bb.id===a.buildingId);
+          if(bld&&(bld.roofAlpha??1)>0.85)continue;
+        }
+        const ct=getNpcCombatant(a.id,z.id);
+        const ax=ct?ct.x:a.x,ay=ct?ct.y:a.y;
+        const h=castHeight(a.skin||'Peasant',armorSize*(a.scale||.90));
+        const dead=!!ct?.dead;
+        const hitX=dead?Math.abs(x-ax)<=72:Math.abs(x-ax)<=46;
+        const hitY=dead?(y>=ay-42&&y<=ay+32):(y>=ay-Math.max(132,h)-10&&y<=ay+16);
+        if(hitX&&hitY)return {id:'zactor:'+a.id,actor:a};
+      }
+    }
     const cell=nearest(x,y);
     return {cell:dist(cell.x-x,cell.y-y)<130?cell:null,closestCell:cell};
   }
-  if(!inBattle())for(const id of ['dose','cook','fitter','clerk','keeper','hatch','pump','console','cache']){
+  if(!state.room){
+    // Hit-test ALL processingGate human NPCs both inside AND outside combat (front-to-back)
+    for(const id of ['walker21','clerk','keeper','cook','fitter']){
+      const ct=getNpcCombatant(id,'processingGate');
+      if(!ct)continue;
+      if(ct.dead){
+        if(Math.abs(x-ct.x)<=72&&y>=ct.y-42&&y<=ct.y+32)return {id};
+      }else if(id==='walker21'){
+        if(hitWalker21(x,y))return {id:'walker21'};
+      }else{
+        const t=targets[id];
+        const [a,b,c,d]=t.box;
+        if((x>a&&x<c&&y>b&&y<d)||(gridOn&&Math.hypot(x-t.x,y-t.y)<36))return {id};
+      }
+    }
+  }
+  if(!inBattle())for(const id of ['dose','hatch','pump','console','cache']){
     if(state.room&&!fittings[id])continue;
     const t=targets[id], [a,b,c,d]=t.box;
     if((x>a&&x<c&&y>b&&y<d)||(gridOn&&Math.hypot(x-t.x,y-t.y)<36))return {id};
   }
-  if(!inBattle()&&!state.room&&hitWalker21(x,y))return {id:'walker21'};
   const cell=state.room?indoors(x,y):nearest(x,y);
   return {cell:dist(cell.x-x,cell.y-y)<130?cell:null,closestCell:cell};
 }
@@ -2874,7 +3566,7 @@ function renderScene16(dt=0){
    if(state.reserve)glow(312,318,45,'#95ff54',.3);
    ctx.globalCompositeOperation='source-over';
    if(typeof window.drawZoneExitGrids==='function')window.drawZoneExitGrids();
- paintRoute();unit(player,0);paintFloats16();return;
+ paintRoute();unit(player,0);paintCombat();return;
  }
  ctx.globalCompositeOperation='lighter';
  glow(1034,159,58,'#ff910c',.37+.04*Math.cos(now*8));glow(1482,414,76,'#75ff38',.17+.04*Math.sin(now*13));
@@ -2905,7 +3597,19 @@ function renderScene16(dt=0){
        }
      }
    }]:[]),
-   {y:walker19.feet,draw:paintWalker19},...crew.map(t=>({y:t.feet,draw:()=>drawCast(t.skin,t.row,t.pose,t.x,t.feet,armorSize*t.scale,false,t.id,t.appearance)})),{y:npc.y,draw:()=>unit(npc,1)},{y:player.y,draw:()=>unit(player,0)},
+   {y:isNpcDead('walker21','processingGate')?-1:walker19.feet,draw:paintWalker19},
+   ...crew.map(t=>{
+     const ct=getNpcCombatant(t.id,'processingGate');
+     const dead=!!ct?.dead;
+     const customDraw=ct&&(dead||ct.attackPose||ct.hitT>0||ct.movingPose||(tracked===t.id&&(yardMode16==='attack'||field.classList.contains('attack-mode'))));
+     return {
+       y:dead?-1:t.feet,
+       draw:()=>customDraw
+         ?drawHumanCombatant(ct,ct.x,ct.y,armorSize*t.scale,tracked===t.id,false)
+         :drawCast(t.skin,t.row,t.pose,t.x,t.feet,armorSize*t.scale,false,t.id,t.appearance)
+     };
+   }),
+   {y:isNpcDead('keeper','processingGate')?-1:npc.y,draw:()=>unit(npc,1)},{y:player.y,draw:()=>unit(player,0)},
    {y:!f.hp&&!inBattle()?-1:f.y-2,draw:scorpion}];
  actors.sort((a,b)=>a.y-b.y).forEach(actor=>actor.draw());
  paintCombat();
@@ -2919,10 +3623,12 @@ function frame(ms){
   maleMotion.tick(limit((ms-previous)/1000,0,.075));previous=ms;
   renderScene16();requestAnimationFrame(frame);return;
  }
- if(!motion20&&!player.moving&&!state.combat.action&&!state.combat.foe.kb&&!floats16.length&&!crew.some(t=>t.pose)&&!walker19.pose&&ms-previous<38){requestAnimationFrame(frame);return}
+ const npcAnim=Object.values(state.npcCombat||{}).some(nt=>nt.zoneId===window.ACTIVE_ZONE_ID&&(nt.hitT>0||(nt.dead&&nt.fallT!=null&&nt.fallT<1)));
+ if(!motion20&&!player.moving&&!state.combat.action&&!state.combat.foe.kb&&!npcAnim&&!floats16.length&&!crew.some(t=>t.pose)&&!walker19.pose&&ms-previous<38){requestAnimationFrame(frame);return}
  now=ms*.001;const dt=Math.min(.075,Math.max(0,(ms-previous)/1000));previous=ms;
  if(motion20)step20(dt);else advance(dt);
- if(!state.room){battleTick((state.combat.action?.kind==='kick'||state.combat.action?.reaction==='dodge')?Math.min(dt,1/16):dt);workShift(dt)}
+ battleTick((state.combat.action?.kind==='kick'||state.combat.action?.reaction==='dodge')?Math.min(dt,1/16):dt);
+ if(!state.room&&window.ACTIVE_ZONE_ID==='processingGate')workShift(dt);
  tickFloats16(dt);
  if(typeof tickIdleFidget32==='function')tickIdleFidget32(dt);
  if(!inBattle()&&state.poison>0){poisonClock16+=dt;if(poisonClock16>=14){poisonClock16=0;tickPoison16(false)}}else poisonClock16=0;
@@ -3107,7 +3813,12 @@ function useActive(){
  const id=handAction(state);
  if(armed18()&&weaponState().gunMode===2)return reload18();
  if(!unarmed(id)&&!armed18())return useItem(id);
- if(inBattle())attackTarget();else startCombat();
+ // Authentic Fallout 2: clicking the weapon slot activates the Attack targeting crosshair
+ // so the player explicitly chooses which NPC or creature to attack.
+ startAudio();
+ const wasAtk=yardMode16==='attack';
+ setYardMode16('attack',false);
+ if(!wasAtk)update('Select a target to attack.');
 }
 function useItem(id){
  if(!ready||!state.bag[id]||state.ending||!canManage())return;
@@ -3195,7 +3906,8 @@ function automap16(){
   for(const [id,name] of Object.entries({dose:'Toma',cache:'Locker',hatch:'Annex Gate',console:'Terminal',keeper:'Vance'})){
    const t=targets[id];if(t)mark(t.x,t.y,'#98ef6a',name);
   }
-  if(hasHostile())mark(state.combat.foe.x,state.combat.foe.y,'#ff6145','Scorpion');
+  if(foeAlive())mark(state.combat.foe.x,state.combat.foe.y,'#ff6145','Scorpion');
+  for(const nt of getLivingHostiles(window.ACTIVE_ZONE_ID))if(nt.isNpc)mark(nt.x,nt.y,'#ff6145',nt.name.split(' ')[0]);
  }else if(window.ACTIVE_ZONE_ID==='processingAnnex'){
   for(const [id,name] of Object.entries({hatch:'Exit',console:'Intake',pump:'Conduit'})){
    const t=fittings[id];if(t)mark(t.x,t.y,'#98ef6a',name);
@@ -3234,7 +3946,7 @@ function skill16(){
  }
  ops.push(['outdoorsman','Survey Vault City district',()=>{
   hide();
-  if(zId==='processingGate'&&hasHostile())examineTarget16('enemy');
+  if(zId==='processingGate'&&foeAlive())examineTarget16('enemy');
   automap16();
  }]);
  const extra=inBattle()?[['Open medical supplies (INV)'+apTag,()=>{hide();openInventory()}]]:[];
@@ -3849,7 +4561,7 @@ function pockets22(id){
  loot22(id,name22(id),merchant?merchant.bag:bags[id],true,merchant||bags[id]);
 }
 function loot22(id,name,stock,steal=false,wallet=stock){
- if(!ready||inBattle()||state.ending||(state.room&&id!=='armory')||!stock)return;
+ if(!ready||inBattle()||state.ending||(state.room&&id!=='armory'&&!id.startsWith('npc:'))||!stock)return;
  const catalog={caps:{name:'NCR dollars',description:'Gold coins issued by the New California Republic. Each coin is worth one NCR dollar.'},...goods};
  const eligible=k=>Object.hasOwn(catalog,k)&&k!=='key'&&k!=='tag';
  const count=(side,k)=>k==='caps'?((side?wallet:state).caps||0):side?(stock[k]||0):loose16(state,k);
@@ -3878,6 +4590,10 @@ function loot22(id,name,stock,steal=false,wallet=stock){
  if(id==='enemy')adultPortrait31(g,state.combat.foe);
  else if(id==='armory')g.drawImage($('#plate'),625,110,165,160,12,42,216,210);
  else if(id==='cache')g.drawImage($('#plate'),555,210,130,175,10,18,220,296);
+ else if(id.startsWith('npc:')){
+  const nt=state.npcCombat?.[id.slice(4)];
+  if(nt)castFrame(g,nt.skin||'Peasant',3,0,120,326,279,Appearance.clean(nt.appearance));
+ }
  else {
   const actor=id==='keeper'?window.SERVANTS_NPCS.keeper:person22(id);
   castFrame(g,id==='keeper'?(npc.skin||'Combat'):actor.skin,3,0,120,326,279,Appearance.clean(actor.appearance));
@@ -4115,23 +4831,52 @@ const aimLocations = [
 function drawAimScan(canvas,frame){
   const g=canvas.getContext('2d'),n=canvas.width;
   g.drawImage(frame,Math.round((n-frame.width)/2),Math.round((n-frame.height)/2));
-  const scan=g.getImageData(0,0,n,n),d=scan.data,v=new Uint8Array(n*n);
-  for(let i=0;i<v.length;i++)v[i]=(d[4*i]+2*d[4*i+1]+d[4*i+2])>>2;
-  for(let i=n;i<v.length-n;i++){
-    const j=4*i;
-    if(!d[j+3])continue;
-    const rim=!(d[j-1]&&d[j+7]&&d[j-4*n+3]&&d[j+4*n+3]);
-    const edge=Math.abs(v[i-1]-v[i+1])+Math.abs(v[i-n]-v[i+n]);
-    const light=rim?213:Math.min(233,.59*v[i]+edge*1.52);
-    d[j]=10+light*.67;d[j+1]=36+light;d[j+2]=19+light*.51;
+  try{
+    const scan=g.getImageData(0,0,n,n),d=scan.data,v=new Uint8Array(n*n);
+    for(let i=0;i<v.length;i++)v[i]=(d[4*i]+2*d[4*i+1]+d[4*i+2])>>2;
+    for(let i=n;i<v.length-n;i++){
+      const j=4*i;
+      if(!d[j+3])continue;
+      const rim=!(d[j-1]&&d[j+7]&&d[j-4*n+3]&&d[j+4*n+3]);
+      const edge=Math.abs(v[i-1]-v[i+1])+Math.abs(v[i-n]-v[i+n]);
+      const light=rim?213:Math.min(233,.59*v[i]+edge*1.52);
+      d[j]=10+light*.67;d[j+1]=36+light;d[j+2]=19+light*.51;
+    }
+    g.putImageData(scan,0,0);
+  }catch{
+    g.save();
+    g.globalCompositeOperation='source-atop';
+    g.fillStyle='rgba(76, 232, 96, 0.56)';
+    g.fillRect(0,0,n,n);
+    g.restore();
   }
-  g.putImageData(scan,0,0);
 }
 
-function showAim(mode,moveAP,select){
-  const {foe,ap}=state.combat,total=moveAP+mode.ap,short=total>ap;
-  const options=aimLocations.map(([id],i)=>{
-    const chance=aimChance(id),label=id[0].toUpperCase()+id.slice(1);
+const humanAimLocations = [
+  ['eyes',     200,  72, 'Eyes'],
+  ['head',     200,  96, 'Head'],
+  ['leftArm',  248, 178, 'Left Arm'],
+  ['leftLeg',  222, 294, 'Left Leg'],
+  ['torso',    200, 176, 'Torso'],
+  ['groin',    200, 224, 'Groin'],
+  ['rightArm', 152, 178, 'Right Arm'],
+  ['rightLeg', 178, 294, 'Right Leg']
+];
+
+function drawHumanAimCanvas(t){
+  const c=document.createElement('canvas');c.width=400;c.height=400;
+  const g=c.getContext('2d');g.imageSmoothingQuality='high';
+  castFrame(g,t.skin||'Peasant',2,0,200,356,286,Appearance.clean(t.appearance));
+  return c;
+}
+
+function showAim(mode,moveAP,select,explicitTarget=null){
+  const target=explicitTarget||activeTarget()||state.combat.foe;
+  const isHuman=!!target?.isNpc;
+  const locs=isHuman?humanAimLocations:aimLocations;
+  const {ap}=state.combat,total=moveAP+mode.ap,short=total>ap;
+  const options=locs.map(([id,,,customLabel],i)=>{
+    const chance=aimChance(id,target),label=customLabel||(id[0].toUpperCase()+id.slice(1));
     const rate=chance>0?chance+'%':'--';
     return `<button type="button" data-part="${id}" aria-label="${label} ${rate}"
       aria-keyshortcuts="${i+1}" ${chance>0&&!short?'':'disabled'}>
@@ -4157,13 +4902,13 @@ function showAim(mode,moveAP,select){
       <span>${moveAP?'Move '+moveAP+' + ':''}${mode.name} ${mode.ap}</span>
       <strong>${total} / ${ap} AP</strong>
     </div>`;
-  show('Targeted attack · '+foe.hp+' HP','Radscorpion','',[],panel,'targeting');
+  show('Targeted attack · '+target.hp+' HP',target.name||'Radscorpion','',[],panel,'targeting');
   const cancel=$('.targeting .close'),scan=$('.aim-scan'),screen=$('.aim-screen');
   cancel.innerHTML='<i></i>Cancel';
   cancel.setAttribute('aria-label','Cancel');
   const buttons=[...screen.querySelectorAll('[data-part]')];
   const wire=$('.aim-wire'),focus=$('.aim-focus');
-  drawAimScan(scan.querySelector('canvas'),art.creature[0]);
+  drawAimScan(scan.querySelector('canvas'),isHuman?drawHumanAimCanvas(target):art.creature[0]);
 
   let active=-1,committed=false;
   function highlight(i){
@@ -4171,7 +4916,7 @@ function showAim(mode,moveAP,select){
     buttons[active]?.classList.remove('lit');
     buttons[i].classList.add('lit');
     active=i;
-    const [,x,y]=aimLocations[i],left=i<4,sign=left?1:-1;
+    const [,x,y]=locs[i],left=i<4,sign=left?1:-1;
     const start=left?0:400,level=(i%4)*100+50;
     wire.setAttribute('d',`M${start} ${level}h${sign*25}L${x-sign*35} ${y}h${sign*18}`);
     focus.setAttribute('transform',`translate(${x} ${y})`);
@@ -4185,7 +4930,7 @@ function showAim(mode,moveAP,select){
       select(b.dataset.part);
     };
   });
-  highlight(1);
+  highlight(isHuman?4:1);
   // The picture is a safe preview surface on touch screens. Only a named
   // control or its shortcut commits an action and returns to the combat clock.
   scan.onpointermove=scan.onpointerdown=e=>{
@@ -4193,7 +4938,7 @@ function showAim(mode,moveAP,select){
     const r=scan.getBoundingClientRect();
     const x=400*(e.clientX-r.left)/r.width,y=400*(e.clientY-r.top)/r.height;
     let best=Infinity,nearest=0;
-    for(const [i,[,px,py]] of aimLocations.entries()){
+    for(const [i,[,px,py]] of locs.entries()){
       const dist=(px-x)**2+(py-y)**2;
       if(dist<best){best=dist;nearest=i}
     }
@@ -4499,11 +5244,12 @@ function character(back=null){
   const count=n=>n.toLocaleString('en-US');
   const moves=()=>['punch','kick'].flatMap(id=>Unarmed.modes(id,d.profile).filter(m=>!m.aimed));
   const kills=Number(state.combat.foe.hp<=0);
+  const humanKills=Object.values(state.npcCombat||{}).filter(v=>v.dead).length;
   const journal=()=>{
     return [
       [['Traits',...(state.traits?.length?state.traits.map(id=>TRAITS21.find(t=>t.id===id)?.name||id):['None'])],['Perks','None'],['Techniques',...moves().map(m=>m.name+' · '+m.ap+' AP')]],
-      [['Reputation','Neutral'],['Station 07',state.key?'Trusted with the station key':'New arrival',...(state.primed?['Main pump restored']:[]),...(state.reserve?['Reserve tank online']:[])]],
-      [['Kills this shift','Radscorpions   '+kills]]
+      [['Reputation','Neutral'],['Vault City',state.story?.annexAccess?'Annex cleared':'Unverified servant']],
+      [['Kills','Radscorpions   '+kills,'Humans   '+humanKills]]
     ];
   };
   let tab=0,chosen=matchMedia("(max-width:660px)").matches?"courier":"traps",heading=2,training=false,lastSkill="traps";

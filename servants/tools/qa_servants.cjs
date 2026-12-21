@@ -619,6 +619,183 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await ev(() => { restart(); travelToZone('outerCourtyard', [1510, 340]); });
   await p.waitForFunction(() => window.SERVANTS_ZONES.outerCourtyard.buildings[1].roofAlpha === 0);
   await checkSuits();
+
+  // 11. Authentic Fallout 2 Multi-Target NPC Combat, Explicit Target Selection & Free End Combat (when no hostiles engaged)
+  // 11a. Clicking HUD #slot enters Attack crosshair mode WITHOUT auto-attacking; pressing A starts combat & Enter ends it anytime when no hostiles engaged!
+  await ev(() => {
+    restart();
+    state.bag.pistol = 1; state.bag.ammo = 36;
+    equip(state, 'pistol', 0); state.active = 0; load18(null, 'pistol');
+    renderSlot();
+  });
+  await p.locator('#slot').click();
+  const afterSlotClick = await ev(() => ({
+    yardMode: yardMode16,
+    attackClass: field.classList.contains('attack-mode'),
+    inBattle: inBattle(),
+    foeHP: state.combat.foe.hp,
+    foeMax: Rules.foeHP,
+    rounds: weaponState('pistol').rounds
+  }));
+  ok(afterSlotClick.yardMode === 'attack' && afterSlotClick.attackClass && !afterSlotClick.inBattle &&
+     afterSlotClick.foeHP === afterSlotClick.foeMax && afterSlotClick.rounds === 12,
+    'Clicking HUD #slot activates Attack crosshair without auto-attacking Radscorpion: ' + JSON.stringify(afterSlotClick));
+
+  // Press A in processingGate (Radscorpion alive but unengaged!) -> #peace enabled -> Enter ends combat immediately!
+  await key('a');
+  const gateFreeCombat = await ev(() => ({
+    inBattle: inBattle(),
+    engaged: hasEngagedHostile(),
+    peaceDisabled: $('#peace').disabled
+  }));
+  ok(gateFreeCombat.inBattle && !gateFreeCombat.engaged && !gateFreeCombat.peaceDisabled,
+    'Pressing A in Processing Gate starts combat with End Combat ENABLED while Radscorpion is unengaged: ' + JSON.stringify(gateFreeCombat));
+  await key('Enter');
+  ok(await ev(() => !inBattle()), 'Pressing Enter immediately ends combat when no hostiles are engaged (Processing Gate)');
+
+  // Verify A + Enter also works cleanly in Processing Annex (indoor), Outer Courtyard, and Central Council Chamber!
+  for (const zId of ['processingAnnex', 'outerCourtyard', 'vcCouncilChamber']) {
+    await ev(id => { travelToZone(id); }, zId);
+    await key('a');
+    ok(await ev(() => inBattle() && !$('#peace').disabled), 'Combat starts & End Combat is enabled with zero hostiles in ' + zId);
+    await key('Enter');
+    ok(await ev(() => !inBattle()), 'Enter ends combat cleanly in ' + zId);
+  }
+
+  // 11b. Real-click Human Aimed-Shot Targeting Computer, Combat, Retaliation, Kill & Corpse Loot on Gate Guard Vance!
+  await ev(() => {
+    restart();
+    state.bag.pistol = 1; state.bag.ammo = 48; state.profile.skills = { ...(state.profile.skills || {}), smallGuns: 120 };
+    equip(state, 'pistol', 0); state.active = 0; load18(null, 'pistol');
+    const spot = nearest(1020, 560);
+    Object.assign(player, { cell: spot, x: spot.x, y: spot.y });
+    weaponState('pistol').gunMode = 1; // Aimed Shot mode
+    renderSlot();
+  });
+  await p.locator('#slot').click(); // Enter Attack crosshair
+  // Hover over Gate Guard Vance to verify red crosshair live Hit %
+  const vancePt = await ev(() => {
+    const box = field.getBoundingClientRect();
+    return { cx: box.left + offsetX + npc.x * sceneScale, cy: box.top + offsetY + (npc.y - 70) * sceneScale };
+  });
+  await p.mouse.move(vancePt.cx, vancePt.cy);
+  const vanceHover = await ev(() => ({
+    reticleText: $('#reticle span').textContent,
+    tracked
+  }));
+  ok(/AIM \d+%/.test(vanceHover.reticleText) && vanceHover.tracked === 'keeper',
+    'Hovering Gate Guard Vance in Attack mode displays live Aimed Hit % on red crosshair: ' + JSON.stringify(vanceHover));
+
+  // Click Gate Guard Vance -> opens Human Aimed-Shot Targeting Computer (Eyes/Head/Torso/Arms/Legs/Groin)!
+  await p.mouse.click(vancePt.cx, vancePt.cy);
+  await p.waitForFunction(() => modal.open && modal.classList.contains('targeting') && pane.textContent.includes('Gate Guard Vance'));
+  const aimCheck = await ev(() => ({
+    title: pane.querySelector('h2')?.textContent,
+    parts: [...pane.querySelectorAll('[data-part]')].map(b => b.dataset.part)
+  }));
+  ok(aimCheck.title === 'Gate Guard Vance' && aimCheck.parts.includes('torso') && aimCheck.parts.includes('groin') && !aimCheck.parts.includes('carapace'),
+    'Aimed Shot modal opens Human targeting computer for Gate Guard Vance: ' + JSON.stringify(aimCheck));
+  await snap('14_npc_aimed_shot');
+
+  // Fire at Torso -> damages Vance ONLY (Radscorpion stays full HP!), turns Vance hostile, blocks End Combat!
+  await ev(() => { window._origRand = Math.random; Math.random = () => 0.1; });
+  await p.locator('[data-part="torso"]').click();
+  await p.waitForFunction(() => !modal.open && !state.combat.action, null, { timeout: 5000 });
+  const afterHitVance = await ev(() => {
+    const vt = getNpcCombatant('keeper', 'processingGate');
+    return {
+      inBattle: inBattle(),
+      vanceHP: vt.hp,
+      vanceMax: vt.maxHP,
+      vanceHostile: vt.hostile,
+      foeHP: state.combat.foe.hp,
+      foeMax: Rules.foeHP,
+      foeEngaged: !!state.combat.foe.engaged,
+      peaceDisabled: $('#peace').disabled,
+      endBlocked: !endCombat(),
+      heat: state.story.heat
+    };
+  });
+  ok(afterHitVance.inBattle && afterHitVance.vanceHP < afterHitVance.vanceMax && afterHitVance.vanceHostile &&
+     afterHitVance.foeHP === afterHitVance.foeMax && !afterHitVance.foeEngaged && afterHitVance.peaceDisabled && afterHitVance.endBlocked && afterHitVance.heat >= 2,
+    'Attacking Gate Guard Vance hits ONLY Vance (Radscorpion untouched), marks him hostile, raises Heat, and blocks End Combat: ' + JSON.stringify(afterHitVance));
+
+  // End Turn (Space) -> Vance takes enemy turn and shoots back -> returns to player Round 2!
+  await key(' ');
+  await p.waitForFunction(() => state.combat.turn === 'player' && state.combat.round === 2 && !state.combat.action, null, { timeout: 8000 });
+  const afterEnemyTurn = await ev(() => ({
+    round: state.combat.round,
+    vanceLogged: state.history.some(h => h.includes('Gate Guard Vance'))
+  }));
+  ok(afterEnemyTurn.round === 2 && afterEnemyTurn.vanceLogged,
+    'Hostile Gate Guard Vance takes his enemy turn, retaliates, and returns control on Round 2: ' + JSON.stringify(afterEnemyTurn));
+
+  // Finish off Gate Guard Vance -> combat ends cleanly when zero engaged hostiles remain -> snap fallen corpse & loot Annex Card!
+  const vancePt2 = await ev(() => {
+    const vt = getNpcCombatant('keeper', 'processingGate');
+    vt.hp = 1;
+    weaponState('pistol').gunMode = 0;
+    state.combat.ap = 10;
+    renderSlot();
+    const box = field.getBoundingClientRect();
+    return { cx: box.left + offsetX + vt.x * sceneScale, cy: box.top + offsetY + (vt.y - 70) * sceneScale };
+  });
+  await p.mouse.click(vancePt2.cx, vancePt2.cy);
+  await p.waitForFunction(() => !inBattle() && isNpcDead('keeper', 'processingGate'), null, { timeout: 6000 });
+  await ev(() => { if (window._origRand) { Math.random = window._origRand; delete window._origRand; } });
+  await p.waitForTimeout(180);
+  await snap('15_npc_combat_corpse');
+
+  // Loot Vance's corpse -> verify Annex Clearance Card is lootable from his body!
+  await ev(() => {
+    setYardMode16('move', true);
+    const vt = getNpcCombatant('keeper', 'processingGate');
+    openNpcCorpseLoot(vt);
+  });
+  await p.waitForFunction(() => modal.open && modal.classList.contains('loot22'), null, { timeout: 5000 });
+  await p.locator('.loot22 .take').click();
+  await p.waitForFunction(() => !modal.open, null, { timeout: 4000 });
+  ok(await ev(() => !!state.bag.annexCard && !!state.bag.combat),
+    'Looting defeated Gate Guard Vance grants his Annex Clearance Card and Combat Armor');
+
+  // 11c. Real-click Attacking a Custom-Zone NPC (Bram in Outer Courtyard) + Save/Load Dead Persistence!
+  await ev(() => {
+    travelToZone('outerCourtyard', [975, 685]);
+    weaponState('pistol').gunMode = 0; load18(null, 'pistol'); renderSlot();
+    window._origRand2 = Math.random; Math.random = () => 0.1;
+  });
+  await p.locator('#slot').click(); // Enter Attack crosshair
+  await p.locator('[data-zone-prop="courtyardTrader"]').click();
+  await p.waitForFunction(() => inBattle() && !state.combat.action, null, { timeout: 5000 });
+  const afterHitBram = await ev(() => {
+    const bt = getNpcCombatant('courtyardTrader', 'outerCourtyard');
+    return {
+      targetId: state.combat.target?.id,
+      hp: bt.hp,
+      maxHP: bt.maxHP,
+      hostile: bt.hostile,
+      peaceDisabled: $('#peace').disabled
+    };
+  });
+  ok(afterHitBram.targetId === 'courtyardTrader' && afterHitBram.hp < afterHitBram.maxHP && afterHitBram.hostile && afterHitBram.peaceDisabled,
+    'Clicking custom-zone NPC Bram with Attack crosshair targets & damages Bram specifically and engages combat: ' + JSON.stringify(afterHitBram));
+
+  // Defeat Bram, verify combat ends & dead state survives Save/Load across zones!
+  await ev(() => {
+    const bt = getNpcCombatant('courtyardTrader', 'outerCourtyard');
+    bt.hp = 1; state.combat.ap = 10;
+  });
+  await p.locator('[data-zone-prop="courtyardTrader"]').click();
+  await p.waitForFunction(() => !inBattle() && isNpcDead('courtyardTrader', 'outerCourtyard'), null, { timeout: 6000 });
+  const persistDead = await ev(() => {
+    if (window._origRand2) { Math.random = window._origRand2; delete window._origRand2; }
+    if (!saveSlot21(4)) return false;
+    travelToZone('stacksTenements');
+    if (!loadSlot21(4)) return false;
+    return window.ACTIVE_ZONE_ID === 'outerCourtyard' && isNpcDead('courtyardTrader', 'outerCourtyard');
+  });
+  ok(persistDead, 'Defeated custom-zone NPC Bram stays dead across Save/Load and zone transitions');
+
   await ev(() => restart());
   ok(await ev(() => !document.querySelector('[data-zone-prop]')), 'Restart clears other zones’ markers');
   assert.deepEqual(errors, [], 'Zero console/page/network errors');
