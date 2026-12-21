@@ -51,6 +51,16 @@ const maleJs = fs.readFileSync(path.join(engineDir, 'male.js'), 'utf8');
 const identityData = fs.readFileSync(path.join(engineDir, 'identity-data.js'), 'utf8')
   .replace(/"art\/([^"]+)"/g, (_, name) => JSON.stringify(toDataUrl(path.join(artDir, name))));
 const identityJs = fs.readFileSync(path.join(engineDir, 'identity.js'), 'utf8');
+// The generated actor table and its portrait loader use different quote styles.
+function cityScript(name) {
+  const script = fs.readFileSync(path.join(engineDir, name), 'utf8');
+  return script.replace(/(['"])art\/(city\/[^'"]+)\1/g,
+    (_, quote, file) => JSON.stringify(toDataUrl(path.join(artDir, file))));
+}
+const cityData = cityScript('city-data.js');
+const cityJs = cityScript('city.js');
+assert(cityData.includes('data:image/webp;base64,') && cityJs.includes('data:image/webp;base64,'),
+  'City atlas or portraits missing');
 const modulesJs = fs.readFileSync(path.join(engineDir, 'modules.js'), 'utf8');
 const scrollJs = fs.readFileSync(path.join(engineDir, 'world_scroll.js'), 'utf8');
 const itemsJs = fs.readFileSync(path.join(dataDir, 'items.js'), 'utf8')
@@ -59,7 +69,17 @@ const npcsJs = fs.readFileSync(path.join(dataDir, 'npcs.js'), 'utf8');
 const dialogsJs = fs.readFileSync(path.join(dataDir, 'dialogs.js'), 'utf8');
 const coreJs = fs.readFileSync(path.join(engineDir, 'core.js'), 'utf8');
 
-const buildHtml = extraScript => `<!doctype html>
+// The complete file now exceeds V8's maximum string length. Encode each
+// interpolation independently, keeping script boundaries in index.html order.
+function htmlBytes(parts, ...values) {
+  const blocks = [];
+  for (const [i, part] of parts.entries()) {
+    blocks.push(Buffer.from(part));
+    if (i < values.length) blocks.push(Buffer.from(values[i]));
+  }
+  return Buffer.concat(blocks);
+}
+const buildHtml = extraScript => htmlBytes`<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -88,6 +108,12 @@ ${identityData}
 </script>
 <script>
 ${identityJs}
+</script>
+<script>
+${cityData}
+</script>
+<script>
+${cityJs}
 </script>
 <script>
 ${scrollJs}
