@@ -13,9 +13,9 @@ The Stacks, Second Auction, medical escort exception and these shift orders belo
 | PrimitiveFemale | Nadia | Courtyard barracks, laundry | Unarmed, flees when wounded |
 | PrimitiveMale | Rico | Stacks, water carrier and lookout | Unarmed |
 | LongHairJacket | Vex | Stacks, Bell runner at the shed | Shared pistol |
-| Vault13Female | Mira | Courtyard freight lane, displaced adult from Vault 13 on a free caravan | Unarmed, flees when wounded |
+| Vault13Female | Mira | Courtyard freight lane, free caravan hand hauling Redding freight | Unarmed, flees when wounded |
 
-The four source keys are technical identifiers. The game displays individual names. Mira's visible 13 belongs to her original suit. She gives an optional hint and carries no required item. The two reference WebPs are for visual comparison only.
+The four source keys are technical identifiers. The game displays individual names. Only the player has a Vault 13 connection in this cast. Mira's source key remains stable for saved games. The bake applies olive workwear with an unmarked back in rest space, leaving the supplied mesh and material intact. She gives an optional pass hint and carries no required item. Routine interactions with these four use overhead lines. Vex opens dialogue for the choice to report the sabotaged relay. The two reference WebPs are for visual comparison only.
 
 The 11-zone roster and gate bindings are recorded by `qa_city.cjs`. The shipped Enclave sheet has no current world NPC assignment. Metal and T51b have no standing NPC assignment here but remain player equipment. Vest, Skirt and the other original actor sheets still have assignments. No additional Resident skin is registered in this snapshot. The audit covers the game's loaded banks and these four supplied models, without inferring what else may exist in a private library.
 
@@ -41,7 +41,7 @@ done
 "$PY" tools/city/atlas_city.py portraits
 ```
 
-Blender evaluates an unsaved decimated copy. The original UV coordinates and packed color map feed the shared CPU renderer. The bake uses geometric normals and the game lights, with no source normal or roughness map pass. The Python rig solves legs against the ground, fits the upper limbs by connected sections and blends bone transforms with dual quaternions. Each sheet has 29 poses in six directions with separate half-resolution shadows at a common pivot. Portraits use a second high-density render with the full albedo. These are NPC sequences. They have no player equipment or identity swaps.
+Blender evaluates an unsaved decimated copy. The original UV coordinates and packed color map feed the shared CPU renderer. The caravan material is applied to the render copy before posing. The bake uses geometric normals and the game lights, with no source normal or roughness map pass. The Python rig solves legs against the ground, fits the upper limbs by connected sections and blends bone transforms with dual quaternions. Each sheet has 29 poses in six directions with separate half-resolution shadows at a common pivot. Portraits use a second high-density render with the full albedo. These are NPC sequences. They have no player equipment or identity swaps.
 
 ## Tests
 

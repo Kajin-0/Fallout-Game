@@ -1457,16 +1457,18 @@ window.initServantsModule = function initServantsModule() {
         return speakAs('Outer Courtyard   /   Followers of the Apocalypse', 'Dr. Lin', 'Skirt', intro, fOpts);
       }
       if (id === 'caravanMira') {
-        return speakAs('Outer Courtyard   /   Freight lane', 'Mira', 'Vault13Female',
-          'Thirteen was home until we scattered. I haul freight out of Redding now. I can leave with the wagons. See that number on your bond? They’ll count you back in. If you need a day pass, ask Stark at the northwest gate. Blue cloth won’t get you through.',
-          [['“Thanks, Mira.”', hide]]);
+        return barkNpc('outerCourtyard', id, [
+          isNpcDead('innerGateGuard', 'outerCourtyard') ? 'Nobody’s checking passes up north.' : 'Day passes? Stark, northwest gate.',
+          'Redding freight goes on my wagon.',
+          'My token gets me out with the wagons.'
+        ]);
       }
       if (id === 'barracksServant') {
-        return speakAs('Servant Barracks   /   Laundry', 'Nadia', 'PrimitiveFemale',
-          s.chiefServant ? 'You sold Connar’s book for a pass. Stay away from our bunks.' :
-          'I wash sheets here. That tag gets me from the Stacks to these cots and back. People still waiting on Allocation don’t even get that walk. ' +
-          (suitExposed() ? 'Cover that thirteen before Taggart sees it.' : 'Taggart locks the Field Post at twenty hundred.'),
-          [['“I’ll leave you to it.”', hide]]);
+        return barkNpc('outerCourtyard', id, s.chiefServant
+          ? ['You sold us out. Stay off my bunk.', 'Wash your own sheets.']
+          : ['Laundry tag. Here and back, that’s it.',
+             'No detail? Allocation keeps you locked up.',
+             suitExposed() ? 'I’d cover that blue if I were you.' : 'Field Post shuts at twenty hundred.']);
       }
       if (id === 'fieldClerk') {
         const opts = [];
@@ -1773,11 +1775,13 @@ window.initServantsModule = function initServantsModule() {
             : ['Keep your voice low near the cookfire.', 'Names on paper outlast clubs in the dark.', 'Marta still needs a real seal for the petition.']);
       }
       if (id === 'ricoStacks') {
-        return speakAs('The Stacks   /   Water detail', 'Rico', 'PrimitiveMale',
-          s.chiefServant ? 'Sellout. Carry your own water. You won’t hear a word about the cellar from me.' :
-          pellDead ? 'Pell’s dead. Griggs is getting bold down in the pipes. Watch your back.' :
-          'My slip says to fill this barrel. Pell pays me to watch who walks past it. Mind the chalk under the rim and keep an eye out for Griggs below.',
-          [['“Understood.”', hide]]);
+        if (s.chiefServant) return barkNpc('stacksTenements', id, 'Sellout. Carry your own water.');
+        if (pellDead) return barkNpc('stacksTenements', id, ['Pell’s dead. Watch your back.', 'Griggs owns the pipes now.']);
+        return barkNpc('stacksTenements', id, [
+          'I’m just filling the barrel. Keep walking.',
+          'Pell pays me to watch this alley.',
+          'Check under the rim for chalk.'
+        ]);
       }
       if (id === 'vexStacks') {
         if (s.chiefServant) return barkNpc('stacksTenements', 'vexStacks', ['Kess is hunting you, traitor.', 'Halvorsen’s little lapdog.']);
@@ -1797,10 +1801,9 @@ window.initServantsModule = function initServantsModule() {
               ['“Forget I mentioned it.”', hide]
             ]);
         }
-        return speakAs('The Stacks   /   The Bell Cell', 'Vex', 'LongHairJacket',
-          s.bellRelayReported ? 'Fuses are boxed. Waiting on your signal.' :
-          'I run fuses from this shed. Kess gets the good ones. Auction’s ' + daysLeftText() + '. Talk is cheap.',
-          [['“Keep moving, Vex.”', hide]]);
+        return barkNpc('stacksTenements', id, s.bellRelayReported
+          ? ['Fuses are boxed. Waiting on your signal.', 'Kess got the word.']
+          : ['Kess gets the good fuses.', 'Keep clear of the shed.']);
       }
       if (id === 'joraStacks') {
         return barkNpc('stacksTenements', 'joraStacks', [
@@ -3678,8 +3681,8 @@ window.initServantsModule = function initServantsModule() {
         inspectorKrell: 'Enclave salvage sweep — collar plates ready!',
         innerGateGuard: 'Day Passes ready for inspection.',
         tessaStacks: 'Names on paper beat clubs in the dark.',
-        ricoStacks: 'Chalk marks stay dry under the barrel.',
-        vexStacks: 'Auction’s ' + daysLeftText() + ' — talk is cheap.',
+        ricoStacks: 'Water detail. Watch your step.',
+        vexStacks: 'Keep clear of the shed.',
         joraStacks: 'Good to breathe free air again.',
         tunnelRunner: 'Gecko conduit pressure holding steady.',
         tunnelLurker: 'My alcove, my salvage. Keep walking.',

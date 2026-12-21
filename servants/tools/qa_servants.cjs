@@ -435,15 +435,15 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   const morningClerkBack = await ev(() => !!document.querySelector('[data-zone-prop="fieldClerk"]'));
   ok(morningClerkBack, 'Resting until morning (07:00) restores Clerk Taggart on shift');
 
-  // Laundry detail now has a named portrait. Other bystanders still bark.
+  // A short response should leave movement and the world available.
   const laundry = await ev(() => {
+    floats16 = [];
     window.runZoneAction('outerCourtyard', 'barracksServant');
-    const result = modal.open && !!$('#speaker') && /Nadia/i.test(modal.innerText) &&
-      /Allocation/.test(pane.textContent) && getNpcCombatant('barracksServant').skin === 'PrimitiveFemale';
-    hide();
-    return result;
+    const reply = floats16.at(-1);
+    return !modal.open && reply?.kind === 'bark' && reply.who.id === 'barracksServant' &&
+      reply.text.length > 5 && getNpcCombatant('barracksServant').skin === 'PrimitiveFemale';
   });
-  ok(laundry, 'Nadia explains her laundry assignment with the registered portrait');
+  ok(laundry, 'Nadia responds overhead without a dialogue menu');
 
   // Trigger Heat >= 4 -> Acquisition Inspector Krell appears immediately -> resolve Loyalty Test -> Enclave Relay Fragment!
   await ev(() => {

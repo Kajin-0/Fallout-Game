@@ -222,7 +222,7 @@ window.SERVANTS_ZONES = {
         skin: 'Vault13Female',
         x: 1045, y: 519, dir: 3, scale: 0.90,
         label: 'Talk to Mira by the freight lane',
-        examine: 'A faded thirteen on a blue suit. A caravan token hangs from her belt in place of a numbered bond.',
+        examine: 'A freight hand in olive coveralls. Her brass token bears the stamp of a Redding caravan.',
         anchor: [980, 536]
       },
       {

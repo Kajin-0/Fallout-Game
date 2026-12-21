@@ -22,6 +22,9 @@ class Camera:
         im=Image.open(O/(name+'.image')).convert('RGBA')
         if ppm<=400:im.thumbnail((2048,2048),Image.Resampling.LANCZOS)
         self.tex=np.array(im)
+        if name=="Vault13Female":
+            from workwear import canvas
+            canvas(self,lib,ptr)
         self.n=3072 if ppm>400 else 1752 if ppm>200 else 1056
         self.space=np.empty((6,self.n,self.n,4),'uint8')
 

@@ -113,13 +113,50 @@ async function main(){
         },role);
         console.log(JSON.stringify(view));
         await snap(id+'-world');
-        const face=await ev(([zone,id,skin,name])=>{
+        const response=await ev(([zone,id,skin,name])=>{
+          floats16=[];
           triggerZoneActorClick(id);
-          expectCity(modal.open && modal.innerText.toLowerCase().includes(name.toLowerCase()) && $('#speaker'),'speaker '+id);
-          return $('#speaker').toDataURL();
+          const first=floats16.at(-1);
+          expectCity(!modal.open && first?.kind==='bark' && first.who.id===id,'overhead '+id);
+          expectCity(state.history.at(-1).startsWith(name+':'),'named reply '+id);
+          tickFloats16(.16);renderScene16(.05);
+          return first.text;
         },role);
-        write(id+'-portrait.png',Buffer.from(face.split(',')[1],'base64'));
         await snap(id+'-talk');
+        if(id==='caravanMira'){
+          const lines=await ev(id=>{
+            const actor=SERVANTS_ZONES.outerCourtyard.zoneActors.find(a=>a.id===id);
+            const lines=[actor.examine];
+            for(let k=0;k<3;k++){
+              triggerZoneActorClick(id);
+              expectCity(!modal.open,'caravan reply');
+              lines.push(floats16.at(-1).text);
+            }
+            expectCity(!lines.some(t=>/thirteen|\b13\b|vault/i.test(t)),'second Vault origin');
+            expectCity(lines.some(t=>/Redding/.test(t)),'freight role');
+            return lines;
+          },id);
+          tests.push({id,lines});
+        }
+        if(id==='vexStacks'){
+          await ev(id=>{
+            state.story.manifoldStatus='sabotaged';
+            triggerZoneActorClick(id);
+            expectCity(modal.open && $('#speaker') && pane.querySelectorAll('.choices button').length===2,'Vex relay choice');
+          },id);
+          await snap('vex-relay');
+          const relay=await ev(id=>{
+            const s=state.story,prior=s.solidarity.bell;
+            pressCity(/Forget I mentioned/);
+            expectCity(!s.bellRelayReported && s.solidarity.bell===prior,'decline report');
+            triggerZoneActorClick(id);pressCity(/Tell Kess/);
+            expectCity(s.bellRelayReported && s.solidarity.bell===prior+2,'report once');
+            triggerZoneActorClick(id);
+            expectCity(!modal.open&&s.solidarity.bell===prior+2&&floats16.at(-1).kind==='bark','no repeat reward');
+            return s.bellRelayReported;
+          },id);
+          tests.push({id,relay});
+        }
         const result=await ev(([zone,id,skin])=>{
           hide();const t=getNpcCombatant(id);
           expectCity(saveSlot21(1),'save');
@@ -171,7 +208,7 @@ async function main(){
           hide();
           return {strike,dead:dead.dead,loot:dead.loot};
         },role);
-        tests.push({id,view,result});console.log('PASS',id);
+        tests.push({id,view,response,result});console.log('PASS',id);
       }
     }
     if(!process.argv.includes('cast')&&!process.argv.includes('clip'))await routes({p,ev,snap,tests});
@@ -471,9 +508,17 @@ async function footage({p,ev},roles){
       await mark.hover({timeout:3500});
       await ev(()=>renderScene16(.05));await capture(8);
       await mark.click({timeout:3500});
-      await ev(name=>expectCity(modal.open&&modal.innerText.toLowerCase().includes(name.toLowerCase()),'talk '+name),name);
-      await p.waitForTimeout(160);await capture(40);
-      await ev(()=>hide());
+      await ev(id=>{
+        expectCity(!modal.open && floats16.some(f=>f.kind==='bark' && f.who.id===id),'reply '+id);
+        tickFloats16(.1);renderScene16(.05);
+      },id);
+      await capture(35);
+      if(id==='vexStacks'){
+        await ev(()=>{state.story.manifoldStatus='sabotaged'});
+        await mark.click({timeout:3500});
+        await ev(()=>expectCity(modal.open&&$('#speaker'),'relay'));
+        await p.waitForTimeout(140);await capture(37);
+      }
     }
   } finally {
     ff.stdin.end();
