@@ -14,7 +14,8 @@ const Appearance=(()=>{
   const bytes=Uint8Array.from(atob(identitySpans),c=>c.charCodeAt(0));
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
   const [raw,...loaded]=await Promise.all([new Response(stream).arrayBuffer(),
-   ...identitySources.map((url,i)=>loadImage('Appearance '+ids[i+1],url,45000))]);
+   ...identitySources.map((url,i)=>loadImage('Appearance '+ids[i+1],url,45000)),
+   loadImage('Vault terminal views',terminalHeadPage,45000)]);
   spans=new DataView(raw);pages.push(...loaded);
  }
  const make=()=>document.createElement('canvas').getContext('2d');
@@ -51,12 +52,13 @@ const Appearance=(()=>{
   }
   g.save();g.clip(exposed);g.globalCompositeOperation='source-atop';
   g.drawImage(tint.canvas,0,0,w,h,0,0,w,h);g.restore();
-  if(skin!=='Combat'){
+  // A null terminal angle retains hand tint but has no surviving head.
+  if(skin!=='Combat'&&angle!==terminalHeadStart){
    g.globalCompositeOperation='destination-out';g.fill(erase);
    const [u,v,a,b,ax,ay]=identityRects[i][angle];
    clear(layer,cv.width,cv.height);
    layer.save();layer.translate(pad,pad);
-   layer.drawImage(pages[i],u,v,a,b,x-ax*size,y-ay*size,a*size,b*size);
+   layer.drawImage(pages[angle>terminalHeadStart?identitySources.length:i],u,v,a,b,x-ax*size,y-ay*size,a*size,b*size);
    layer.globalCompositeOperation='destination-out';layer.fill(near);layer.restore();
    g.globalCompositeOperation='source-over';
    g.drawImage(layer.canvas,0,0,cv.width,cv.height,-pad,-pad,cv.width,cv.height);

@@ -271,11 +271,40 @@ const maleMotion = (() => {
   if(hit.critical||trait)return a.kind==='claw'?'Chunk':'Chest';
   return a.reaction==='hit2'?'Forward':'Back';
  }
+ // Never infer hits from the magazine or from a pending roll. Both combat
+ // directions use the settled result, the pre-contact health and the same clock.
+ function shotDeath(a,hp,skin,row){
+  const hit=a.result;
+  if(skin!=='Vault'||!a.contact||!hit?.hit||hit.fumble||!(hp>0&&hit.damage>=hp))return null;
+  if(a.kind!=='pistol'&&a.kind!=='npcShoot')return null;
+  const weapon=a.kind==='pistol'?a.mode?.weapon:a.weapon;
+  const burst=weapon==='smg10'||weapon==='combatShotgun';
+  const heavy=hit.critical&&(weapon==='huntingRifle'||weapon==='combatShotgun');
+  const trait=hasTrait21('bloodyMess'),hits=hit.hits??1;
+  const blast=hit.damageType==='explosive'||(trait&&hit.damage-hp>=10&&(heavy||burst&&hits>=3));
+  if(!blast&&!heavy&&!(burst&&hits>=2))return null;
+  const clip=blast?'Explode':'Ripped',count=humanFrames.Vault['body/'+clip].length;
+  return Object.freeze({skin,heading:row,clip,first:0,count,duration:step*count+.665,
+   hp,damage:hit.damage,kind:a.kind,hit:true,hits,weapon,critical:!!hit.critical,trait});
+ }
+ function shotPose(d,age){
+  return body(d.clip,reduced?d.count-1:Math.min(d.count-1,Math.floor((age+1e-7)/step)));
+ }
+ // A falling figure still occludes actors behind it. Lower its draw order
+ // only when the last frame becomes a persistent ground object.
+ function corpseDepth(t,y){
+  if(!t?.dead)return y;
+  const d=t.death;
+  return d&&!reduced&&(t.fallT??d.duration)+1e-7<step*(d.count-1)?y:-1;
+ }
  function lethal(a,hp){
   const trait=hasTrait21('bloodyMess'),hit=a.result;
-  const clip=outcome(a,hit,hp,trait);
-  if(!clip||state.hp!==0||state.combat.death)return;
+  if(state.hp!==0||state.combat.death)return;
   const skin=playerSkin(),headingAtImpact=heading(player.dir,player.row);
+  const shot=shotDeath(a,hp,skin,headingAtImpact);
+  if(shot){state.combat.death=shot;return}
+  const clip=outcome(a,hit,hp,trait);
+  if(!clip)return;
   const first=clip==='Chest'?3:clip==='Chunk'?1:0;
   const count=humanFrames[skin]['body/'+clip].length;
   state.combat.death=Object.freeze({
@@ -288,6 +317,7 @@ const maleMotion = (() => {
   const c=state.combat,d=c.death;
   if(d){
    const age=a?.kind==='down'?a.t:a?Math.max(0,a.t-a.wind):d.duration;
+   if(d.clip==='Ripped'||d.clip==='Explode')return shotPose(d,age);
    const i=d.first+Math.floor((age+1e-7)/step);
    if(i>=d.count){
     if(d.clip==='Forward')return body('Pool',0);
@@ -387,5 +417,5 @@ const maleMotion = (() => {
    sample,stop:reset
   };
  }
- return {load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ return {load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shotDeath,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
 })();

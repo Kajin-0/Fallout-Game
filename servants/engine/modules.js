@@ -1790,8 +1790,9 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false){
   const has3D=typeof humanFrames==='object'&&!!humanFrames[skin];
   if(t.dead){
     if(has3D){
-      const ft=t.fallT??1;
-      const pose=ft<.68?'body/Back:'+Math.min(9,Math.floor(ft/.68*10)):'body/Supine:0';
+      const death=skin==='Vault'&&t.death;
+      const ft=t.fallT??(death?.duration??1);
+      const pose=death?maleMotion.shotPose(death,ft):ft<.68?'body/Back:'+Math.min(9,Math.floor(ft/.68*10)):'body/Supine:0';
       ctx.save();
       if(!useLocalOrigin)ctx.translate(Math.round(x),Math.round(y));
       if(pose==='body/Supine:0'){
@@ -1801,7 +1802,8 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false){
           maleMotion.ground(ctx,skin,row,'body/Pool:0',0,0,h);
         }
       }
-      castFrame(ctx,skin,row,pose,0,0,h,id);
+      if(death)maleMotion.shade(ctx,skin,death.heading,pose,h);
+      castFrame(ctx,skin,death?death.heading:row,pose,0,0,h,id);
       ctx.restore();
       return;
     }
@@ -2437,6 +2439,8 @@ function makeImpact(a){
       if(!state.foeXP){state.foeXP=true;awardXP21(110,'defeating the radscorpion');}
     }else if(f.isNpc&&!f.dead){
       f.dead=true;f.hostile=false;f.fallT=0;f.attackPose=null;
+      const death=maleMotion.shotDeath(a,previousHP,f.skin,f.dir);
+      if(death)f.death=death;
       audio.play('defeat');
       extra+=' '+f.name+' was killed.';
       if(f.faction==='vcSecurity'||f.faction==='vcCitizen'){
@@ -2475,7 +2479,8 @@ function battleTick(dt){
   for(const nt of Object.values(state.npcCombat||{})){
     if(nt.zoneId!==window.ACTIVE_ZONE_ID)continue;
     if(nt.hitT>0)nt.hitT=Math.max(0,nt.hitT-dt);
-    if(nt.dead&&nt.fallT!=null&&nt.fallT<1)nt.fallT=Math.min(1,nt.fallT+dt);
+    const end=nt.death?.duration??1;
+    if(nt.dead&&nt.fallT!=null&&nt.fallT<end)nt.fallT=Math.min(end,nt.fallT+dt);
   }
   if(f.kb){
     f.kb.t+=dt;
@@ -2573,7 +2578,8 @@ function battleTick(dt){
   }
   if(a.target?.isNpc&&a.target.dead&&!a.target.fallDone){
     a.target.fallDone=true;
-    nextAction('npcFall',.52,{target:a.target});return;
+    const remaining=(a.target.death?.duration??0)-(a.target.fallT??0);
+    nextAction('npcFall',Math.max(.52,remaining),{target:a.target});return;
   }
   if(window.ACTIVE_ZONE_ID==='processingGate'&&!state.room&&f.hp<=0&&!f.fallenDone){
     const elapsed=f.fallT??0;
@@ -3631,19 +3637,19 @@ function renderScene16(dt=0){
        }
      }
    }]:[]),
-   {y:isNpcDead('walker21','processingGate')?-1:walker19.feet,draw:paintWalker19},
+   {y:maleMotion.corpseDepth(state.npcCombat?.[npcKey('processingGate','walker21')],walker19.feet),draw:paintWalker19},
    ...crew.map(t=>{
      const ct=getNpcCombatant(t.id,'processingGate');
      const dead=!!ct?.dead;
      const customDraw=ct&&(dead||ct.attackPose||ct.hitT>0||ct.movingPose||(tracked===t.id&&(yardMode16==='attack'||field.classList.contains('attack-mode'))));
      return {
-       y:dead?-1:t.feet,
+       y:maleMotion.corpseDepth(ct,t.feet),
        draw:()=>customDraw
          ?drawHumanCombatant(ct,ct.x,ct.y,armorSize*t.scale,tracked===t.id,false)
          :drawCast(t.skin,t.row,t.pose,t.x,t.feet,armorSize*t.scale,false,t.id,t.appearance)
      };
    }),
-   {y:isNpcDead('keeper','processingGate')?-1:npc.y,draw:()=>unit(npc,1)},{y:player.y,draw:()=>unit(player,0)},
+   {y:maleMotion.corpseDepth(state.npcCombat?.[npcKey('processingGate','keeper')],npc.y),draw:()=>unit(npc,1)},{y:player.y,draw:()=>unit(player,0)},
    {y:!f.hp&&!inBattle()?-1:f.y-2,draw:scorpion}];
  actors.sort((a,b)=>a.y-b.y).forEach(actor=>actor.draw());
  paintCombat();
@@ -3657,7 +3663,7 @@ function frame(ms){
   maleMotion.tick(limit((ms-previous)/1000,0,.075));previous=ms;
   renderScene16();requestAnimationFrame(frame);return;
  }
- const npcAnim=Object.values(state.npcCombat||{}).some(nt=>nt.zoneId===window.ACTIVE_ZONE_ID&&(nt.hitT>0||(nt.dead&&nt.fallT!=null&&nt.fallT<1)));
+ const npcAnim=Object.values(state.npcCombat||{}).some(nt=>nt.zoneId===window.ACTIVE_ZONE_ID&&(nt.hitT>0||(nt.dead&&nt.fallT!=null&&nt.fallT<(nt.death?.duration??1))));
  if(!motion20&&!player.moving&&!state.combat.action&&!state.combat.foe.kb&&!npcAnim&&!floats16.length&&!crew.some(t=>t.pose)&&!walker19.pose&&ms-previous<38){requestAnimationFrame(frame);return}
  now=ms*.001;const dt=Math.min(.075,Math.max(0,(ms-previous)/1000));previous=ms;
  if(motion20)step20(dt);else advance(dt);

@@ -825,7 +825,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         const atkHover = isHov && (yardMode16 === 'attack' || field.classList.contains('attack-mode'));
         const needsCombatDraw = ct && (isDead || ct.attackPose || ct.hitT > 0 || ct.movingPose || atkHover);
         drawables.push({
-          y: isDead ? -1 : ay,
+          y: maleMotion.corpseDepth(ct, ay),
           draw: () => {
             const sc = a.scale || 0.90;
             const h = armorSize * sc;
