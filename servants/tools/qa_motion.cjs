@@ -270,7 +270,9 @@ fs.mkdirSync(out,{recursive:true});
     ]){
      prepare(id,selector,n,rounds);
      let calls=0,sound=0;
-     audio.play=(cue,...args)=>{if(cue==='pistol18')sound++};
+     const sounds=[];
+     const wantSfx=weaponSfx2274(id);
+     audio.play=(cue,...args)=>{if(cue===wantSfx.fire||(wantSfx.burst&&cue===wantSfx.burst)){sound++;sounds.push(cue)}};
      makeImpact=a=>{calls++;return impact(a)};
      const mag=weaponState(),before=mag.rounds,c=state.combat;
      attackTarget();
@@ -287,7 +289,7 @@ fs.mkdirSync(out,{recursive:true});
       if(maleMotion.pistol(id)&&c.action===a){
        const target=a.high?shot26.high:shot26.low;
        const key=target.ms.filter(ms=>ms<=a.t*1000+1e-6).length-1;
-       check(pose===id+'/'+(a.high?'High':'Low')+':'+key,'key '+id);
+       check(pose===maleMotion.family(id)+'/'+(a.high?'High':'Low')+':'+key,'key '+id);
        check(flashPoint18(a).every(Number.isFinite),'pistol muzzle');
        if(a.contact&&a.t<a.wind+.077)flashes.add(pose);
       }
@@ -303,10 +305,17 @@ fs.mkdirSync(out,{recursive:true});
       check(a.t<3,'stalled action');
      }
      check(calls===1&&a.contact&&c.foe.hp===2000-a.result.damage,'impact '+id);
-     check(mag.rounds===before-a.mode.shots&&sound===a.mode.shots,'sound / ammo '+id+' '+sound);
+     if(id!=='spear'){
+      // A recorded burst covers every round. Synthesized shots play individually.
+      const recorded=a.mode.burst&&wantSfx.burst&&audio.bank.clips.has(wantSfx.burst);
+      const expectedSounds=recorded?[wantSfx.burst]:Array(a.mode.shots).fill(wantSfx.fire);
+      check(mag.rounds===before-a.mode.shots,'ammo '+id);
+      check(JSON.stringify(sounds)===JSON.stringify(expectedSounds),'sound '+id+' '+sounds);
+     }
+     else check(sound===1,'spear swing sound '+sound);
      const expected=Array.from({length:Math.min(3,a.mode.shots)},(_,i)=>(id==='smg10'?1:0)+2*i);
      if(a.motion?.pulses)check(JSON.stringify([...flashes].map(p=>+p.split(':')[1]))===JSON.stringify(expected),'flash '+id+' '+[...flashes]);
-     if(maleMotion.pistol(id))check(flashes.has(id+'/'+(a.high?'High:3':'Low:2')),'shot contact');
+     if(maleMotion.pistol(id))check(flashes.has(maleMotion.family(id)+'/'+(a.high?'High:3':'Low:2')),'shot contact');
      if(a.mode.throwing)check(!maleMotion.held()&&state.drops.length===1&&!state.bag.spear,'release');
      if(a.mode.thrust)check(phases.has('spear/'+a.thrustClip+':3'),'reach');
      attacks.push({dt,id,selector,shots:a.mode.shots,calls,sound,flashes:[...flashes],phases:phases.size,wind:a.wind,elapsed:a.t});
@@ -388,7 +397,7 @@ fs.mkdirSync(out,{recursive:true});
   await p.waitForFunction(()=>!GateMotionLab.sample()&&canManage(),null,{timeout:6000});
   const audioStats=await ev(()=>[Object.keys(window.LAST_DRAW_BAKED_SFX||{}).length+Object.keys(window.LAST_DRAW_BAKED_EXTRAS32||{}).length,audio.bank.clips.size+(audio.bank.extras32?.size||0)]);
   const privateSFX=/private/i.test(path.basename(file));
-  assert.deepEqual(audioStats,privateSFX?[47,47]:[0,0]);assert.deepEqual(errors,[]);
+  assert.deepEqual(audioStats,privateSFX?[75,75]:[0,0]);assert.deepEqual(errors,[]);
   fs.writeFileSync(path.join(out,'progression.json'),JSON.stringify({...report,audioStats,errors},null,2));
   console.log('PASS offline',path.basename(file),'audio',audioStats,'errors',errors);
  }finally{await browser.close()}

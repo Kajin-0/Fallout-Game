@@ -48,7 +48,7 @@ function install(previous){
   Appearance.apply(appearance);
   const zone=SERVANTS_ZONES[ACTIVE_ZONE_ID],gate=id==='clerk';
   const target=gate?crew.find(t=>t.id===id):zone.zoneActors.find(t=>t.id===id);
-  const person=gate?'C':id==='fieldClerk'?'B':'';
+  const person=gate?'C':id==='fieldClerk'||id==='chamberCorvus'?'B':id==='auctionClerk'?'A':'';
   const skin=previous?'Resident':person?'Vault':'Skirt';
   if(move){target.wait=0;workShift(.04)}
   seen=[];renderScene16();
@@ -72,7 +72,7 @@ function install(previous){
   if(cmd==='start'){
    if(modal.open)hide();
    restart();wear(state,null);tracked='';gridOn=false;
-   const zone=who==='clerk'?'processingGate':who==='fieldClerk'?'outerCourtyard':'vcCouncil';
+   const zone=who==='clerk'?'processingGate':who==='fieldClerk'?'outerCourtyard':who==='councilorMarsh'?'vcCouncil':'vcCouncilChamber';
    if(zone!=='processingGate'){
     const dest=SERVANTS_ZONES[zone].zoneActors.find(t=>t.id===who);
     travelToZone(zone,dest.anchor);
@@ -86,7 +86,7 @@ function install(previous){
   if(cmd==='talk'){
    portrait=null;
    if(who==='clerk')shiftTalk(who);else runZoneAction(ACTIVE_ZONE_ID,who);
-   check(modal.open&&portrait===(who==='councilorMarsh'?3:previous?1:who==='clerk'?6:5),'portrait '+portrait);
+   check(modal.open&&portrait===(['councilorMarsh','chamberMarsh'].includes(who)?3:previous?1:who==='clerk'?6:who==='auctionClerk'?4:5),'portrait '+portrait);
    return portrait;
   }
   if(cmd==='swap'){
@@ -132,7 +132,9 @@ async function run(){
    await p.waitForFunction(()=>typeof ready!=='undefined'&&ready,null,{timeout:90000});
    await p.evaluate(install,previous);
    const results=report[label]={};
-   for(const id of ['clerk','fieldClerk','councilorMarsh']){
+   const actors=['clerk','fieldClerk','councilorMarsh'];
+   if(!previous)actors.push('auctionClerk','chamberMarsh','chamberCorvus');
+   for(const id of actors){
     const cmd=k=>p.evaluate(([id,k])=>auditCast(id,k),[id,k]);
     const read=(appearance,move=false)=>p.evaluate(a=>readCast(...a),[id,appearance,move]);
     const snap=key=>p.screenshot({path:path.join(dir,label+'-'+id+'-'+key+'.jpg'),quality:96});

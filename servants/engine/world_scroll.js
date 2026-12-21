@@ -855,6 +855,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         }
         if (!blocked && z.zoneActors) {
           for (const a of z.zoneActors) {
+            if (a.hiddenWhen && a.hiddenWhen()) continue;
+            if (a.showWhen && !a.showWhen()) continue;
             if (dist(x - a.x, y - a.y) < 58) { blocked = true; break; }
           }
         }
@@ -898,6 +900,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       for (const t of Object.values(fittings)) t.cell = indoors(...t.anchor);
     }
     setArea(isAnnex);
+    if (typeof syncSky21 === 'function') syncSky21();
     const plate = $('#plate');
     plate.src = z.plate;
     plate.alt = z.title;

@@ -8,7 +8,8 @@ const maleMotion = (() => {
  const authored=id=>pistol(id)||rifles.has(id)||id==='smg10'||id==='spear';
  const held=()=>armed18()?handAction(state):null;
  // Only the carried silhouette is shared. Combat continues to use the item ID.
- const family=id=>rifles.has(id)?'huntingRifle':id;
+ // All pistols (10mm, .223, Plasma Pistol) share the standard pistol 3D sprite bank, just like Fallout 2.
+ const family=id=>rifles.has(id)?'huntingRifle':pistol(id)?'pistol':id;
  const frame=(id,k,i)=>family(id)+'/'+k+':'+i;
  let landing=null,carryKey=null,departure=null;
  // The two hands exchange the load in reverse on departure. Measure the

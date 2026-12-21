@@ -133,13 +133,48 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   const afterLocker = await ev(() => ({
     hasLedger: !!state.bag.connarLedger,
     hasJacket: !!state.bag.jacket,
-    hasPistol: !!state.bag.pistol
+    hasPistol: !!state.bag.pistol,
+    hasSpear: !!state.bag.spear,
+    noEarlyEndgame: !state.bag.smg10 && !state.bag.huntingRifle && !state.bag.plasmaPistol && !state.bag.laserRifle
   }));
-  ok(afterLocker.hasLedger && afterLocker.hasJacket && afterLocker.hasPistol,
-    'Connar Locker grants Ledger, Leather Jacket cover, and 10mm Pistol: ' + JSON.stringify(afterLocker));
+  ok(afterLocker.hasLedger && afterLocker.hasJacket && afterLocker.hasPistol && afterLocker.hasSpear && afterLocker.noEarlyEndgame,
+    'Connar Locker grants balanced early gear only (Ledger, Jacket, 10mm Pistol, Spear — zero premature endgame guns): ' + JSON.stringify(afterLocker));
+
+  // Verify unified pistol 3D sprite model (plasmaPistol & pistol223 share standard 'pistol' model) & authentic Fallout 2 weapon sounds!
+  const modelAndAudio = await ev(() => {
+    const plasmaFam = maleMotion.family('plasmaPistol');
+    const p223Fam = maleMotion.family('pistol223');
+    const cues = {
+      plasma: weaponSfx2274('plasmaPistol'),
+      laser: weaponSfx2274('laserRifle'),
+      shotgun: weaponSfx2274('combatShotgun'),
+      rifle: weaponSfx2274('huntingRifle'),
+      p223: weaponSfx2274('pistol223'),
+      smg: weaponSfx2274('smg10'),
+      spear: weaponSfx2274('spear')
+    };
+    const allInBank = ['plasmaFire','plasmaReload','plasmaHit','laserFire','laserReload','laserHit','shotgunFire','shotgunBurst','shotgunReload','shotgunHit','rifleFire','rifleReload','pistol223Fire','pistol223Reload','smgBurst','spearThrust','spearThrow','spearHit']
+      .every(k => Object.hasOwn(EffectBank.events, k));
+    const allInSynth = ['plasmaFire','plasmaReload','plasmaHit','laserFire','laserReload','laserHit','shotgunFire','shotgunReload','rifleFire','rifleReload','pistol223Fire','pistol223Reload','spearThrust','spearThrow','spearHit']
+      .every(k => Object.hasOwn(Soundscape.cues, k));
+    return {
+      plasmaFam, p223Fam,
+      plasmaFire: cues.plasma.fire, laserFire: cues.laser.fire,
+      shotgunFire: cues.shotgun.fire, shotgunBurst: cues.shotgun.burst,
+      rifleFire: cues.rifle.fire, p223Fire: cues.p223.fire, smgBurst: cues.smg.burst,
+      spearFire: cues.spear.fire, allInBank, allInSynth
+    };
+  });
+  ok(modelAndAudio.plasmaFam === 'pistol' && modelAndAudio.p223Fam === 'pistol' &&
+     modelAndAudio.plasmaFire === 'plasmaFire' && modelAndAudio.laserFire === 'laserFire' &&
+     modelAndAudio.shotgunFire === 'shotgunFire' && modelAndAudio.shotgunBurst === 'shotgunBurst' &&
+     modelAndAudio.rifleFire === 'rifleFire' && modelAndAudio.p223Fire === 'pistol223Fire' &&
+     modelAndAudio.smgBurst === 'smgBurst' && modelAndAudio.spearFire === 'spearThrust' &&
+     modelAndAudio.allInBank && modelAndAudio.allInSynth,
+    'All pistols share standard 3D pistol model & every weapon has authentic Fallout 2 sound cues + fallbacks: ' + JSON.stringify(modelAndAudio));
 
   // Verify real Speech skill check click on Gate Guard Vance executes skillRoll16 cleanly with ZERO ReferenceError!
-  await ev(() => { talk(); });
+  await ev(() => { state.profile.charisma = 7; talk(); });
   await p.waitForFunction(() => modal.open && pane.textContent.includes('Utility maintenance detail'));
   await p.locator('.choices button', { hasText: 'Utility maintenance detail' }).click();
   await p.waitForFunction(() => modal.open && (pane.textContent.includes('temporary Annex card') || pane.textContent.includes('Back behind the yellow line')));
@@ -345,6 +380,74 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     'Stepping inside HD Servant Barracks fades only its roof to 0 while Vault City Field Post roof stays closed: ' + JSON.stringify(cutCheck));
   await snap('07_courtyard_roof_cutaway');
 
+  // 6b. Verify Day/Night Cycle (Clerk Taggart off-duty after 20:00 -> silent zero-Heat Notary Seal heist!) & High-Heat Loyalty Test (Inspector Krell)
+  const dayClerkPresent = await ev(() => !!document.querySelector('[data-zone-prop="fieldClerk"]') && !window.isNight2274());
+  ok(dayClerkPresent, 'Clerk Taggart is on duty inside Courtyard Field Post during daytime');
+  await key('p');
+  await p.waitForFunction(() => modal.open && !!pane.querySelector('[data-ptab="rest"]'));
+  await p.locator('[data-ptab="rest"]').click();
+  await p.waitForFunction(() => !!pane.querySelector('[data-rest="night"]'));
+  await p.locator('[data-rest="night"]').click();
+  await p.waitForFunction(() => window.isNight2274() === true);
+  await key('Escape');
+  await p.waitForFunction(() => !modal.open);
+  const nightClerkGone = await ev(() => !document.querySelector('[data-zone-prop="fieldClerk"]'));
+  ok(nightClerkGone, 'Resting until nightfall (21:00) via Pip-Boy sends Clerk Taggart off-duty cleanly');
+
+  const heatBeforeHeist = await ev(() => state.story.heat);
+  await ev(() => { window.runZoneAction('outerCourtyard', 'stampPress'); });
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('empty night-shift desk'));
+  await p.locator('.choices button', { hasText: 'empty night-shift desk' }).click();
+  await p.waitForFunction(() => !modal.open);
+  const afterHeist = await ev(() => ({ hasSeal: !!state.bag.notarySeal, heat: state.story.heat }));
+  ok(afterHeist.hasSeal && afterHeist.heat === heatBeforeHeist,
+    'Nighttime Field Post heist lifts Vault City Notary Seal cleanly with ZERO Heat: ' + JSON.stringify(afterHeist));
+
+  // Wait until morning (07:00) so daytime lighting & Clerk Taggart return, then trigger Heat >= 4 Loyalty Test!
+  await key('p');
+  await p.waitForFunction(() => modal.open && !!pane.querySelector('[data-ptab="rest"]'));
+  await p.locator('[data-ptab="rest"]').click();
+  await p.waitForFunction(() => !!pane.querySelector('[data-rest="morning"]'));
+  await p.locator('[data-rest="morning"]').click();
+  await p.waitForFunction(() => window.isNight2274() === false);
+  await key('Escape');
+  await p.waitForFunction(() => !modal.open);
+  const morningClerkBack = await ev(() => !!document.querySelector('[data-zone-prop="fieldClerk"]'));
+  ok(morningClerkBack, 'Resting until morning (07:00) restores Clerk Taggart on shift');
+
+  // Verify minor Courtyard NPC (barracksServant) uses authentic Fallout 2 overhead floating bark (NO dialogue modal!)
+  const barkTest = await ev(() => {
+    floats16 = [];
+    window.runZoneAction('outerCourtyard', 'barracksServant');
+    return { modalOpen: modal.open, floats: floats16.length, text: floats16[0]?.text || '' };
+  });
+  ok(!barkTest.modalOpen && barkTest.floats > 0 && barkTest.text.length > 5,
+    'Minor NPC (Nadia) uses authentic Fallout 2 floating overhead bark instead of tutorial modal: ' + JSON.stringify(barkTest));
+
+  // Trigger Heat >= 4 -> Acquisition Inspector Krell appears immediately -> resolve Loyalty Test -> Enclave Relay Fragment!
+  await ev(() => {
+    state.story.heat = 4;
+    state.bag.annexCard = 1;
+    window.refreshZoneMarkers?.();
+    renderScene16();
+  });
+  const krellHere = await ev(() => !!document.querySelector('[data-zone-prop="inspectorKrell"]'));
+  ok(krellHere, 'High Heat (>= 4) spawns Acquisition Inspector Krell in Outer Courtyard');
+  await ev(() => { window.runZoneAction('outerCourtyard', 'inspectorKrell'); });
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Enclave'));
+  await p.locator('.choices button', { hasText: /Annex Clearance|Municipal Courier|warrant/i }).first().click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Enclave Relay Fragment'));
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open);
+  const afterKrell = await ev(() => ({
+    done: state.story.loyaltyTestDone,
+    hasFrag: !!state.bag.enclaveFragment,
+    heat: state.story.heat,
+    krellGone: !document.querySelector('[data-zone-prop="inspectorKrell"]')
+  }));
+  ok(afterKrell.done && afterKrell.hasFrag && afterKrell.heat <= 2 && afterKrell.krellGone,
+    'Resolving Inspector Krell Loyalty Test grants Cracked Enclave Relay Fragment and drops Heat by 2: ' + JSON.stringify(afterKrell));
+
   // 7. Verify new trimetric Stacks Tenements zone & Notice Board / Cellar Hatch interactions
   await ev(() => {
     window.travelToZone('stacksTenements', [940, 565]);
@@ -388,13 +491,13 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     'Maintenance Tunnels trimetric zone loads cleanly & grants Connar Tunnel Chalk Map: ' + JSON.stringify(tunnelCheck));
   await snap('09_maintenance_tunnels');
 
-  // 9. Verify new Canonical Vault City Inner Downtown (2600x1480), L-Shaped Corrections Center Cutaway & Vault 8 Entry
+  // 9. Verify Remastered HD Vault City Inner Downtown (2048x1152 at Yard Scale 148), L-Shaped Corrections Cutaway & Vault 8 Entry
   await ev(() => {
     state.story.downtownCleared = true;
     state.bag.downtownPass = 1;
-    window.travelToZone('vcDowntown', [1205, 680]);
-    cameraY22 = 540;
-    pan = (window.WORLD_W / 2 - 1420) * sceneScale;
+    window.travelToZone('vcDowntown', [840, 680]);
+    cameraY22 = 490;
+    pan = (window.WORLD_W / 2 - 960) * sceneScale;
     fit();
   });
   await p.waitForTimeout(180);
@@ -402,35 +505,95 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     zone: window.ACTIVE_ZONE_ID,
     w: window.WORLD_W,
     h: window.WORLD_H,
+    scale: armorSize,
     roofAlpha: window.SERVANTS_ZONES.vcDowntown.buildings[0].roofAlpha,
     lVerts: window.SERVANTS_ZONES.vcDowntown.buildings[0].roofPoly.length
   }));
-  ok(dtOutside.zone === 'vcDowntown' && dtOutside.w === 2600 && dtOutside.h === 1480 && dtOutside.roofAlpha > 0.8 && dtOutside.lVerts === 6,
-    'Vault City Inner Downtown loads with enclosed 6-vertex L-shaped Corrections Center roof: ' + JSON.stringify(dtOutside));
+  ok(dtOutside.zone === 'vcDowntown' && dtOutside.w === 2048 && dtOutside.h === 1152 && dtOutside.scale === 148 && dtOutside.roofAlpha > 0.8 && dtOutside.lVerts === 6,
+    'Remastered HD Vault City Inner Downtown (2048x1152) loads at Yard Scale 148 with solid L-shaped Corrections roof: ' + JSON.stringify(dtOutside));
+  await snap('10_vc_downtown_closed');
   await ev(() => {
-    const insideCorr = nearest(1205, 515);
+    const insideCorr = nearest(880, 520);
     Object.assign(player, { cell: insideCorr, x: insideCorr.x, y: insideCorr.y });
   });
   await p.waitForFunction(() => window.SERVANTS_ZONES.vcDowntown.buildings[0].roofAlpha === 0, null, { timeout: 2000 });
-  ok(await ev(() => window.SERVANTS_ZONES.vcDowntown.buildings[0].isCutaway), 'Stepping inside L-shaped Corrections Center dissolves its roof cleanly');
+  ok(await ev(() => window.SERVANTS_ZONES.vcDowntown.buildings[0].isCutaway), 'Stepping inside HD L-shaped Corrections Center dissolves its roof cleanly');
   await snap('10_vc_downtown_corrections');
 
-  // 10. Verify Canonical Central Council Plaza (scaled to 114 for architectural fit) & 5-path Act I Second Auction Climax
-  await ev(() => {
-    window.travelToZone('vcCouncil', [650, 560]);
-    window.runZoneAction('vcCouncil', 'auctionPodium');
+  // Verify Vault 8 Gate Guard uses authentic floating bark (no modal)
+  const v8Bark = await ev(() => {
+    floats16 = [];
+    window.runZoneAction('vcDowntown', 'vault8Guard');
+    return { modalOpen: modal.open, floats: floats16.length };
   });
-  await p.waitForFunction(() => modal.open && modal.textContent.includes('The Second Auction'));
-  const auctionInfo = await ev(() => ({ choices: pane.querySelectorAll('.choices button').length, councilScale: armorSize }));
-  ok(auctionInfo.choices >= 3 && auctionInfo.councilScale === 114,
-    'Central Council scales to architectural fit (114) & Second Auction presents unlocked Act I routes: ' + JSON.stringify(auctionInfo));
-  await p.locator('.choices button').first().click();
-  await p.waitForFunction(() => state.story.act1Outcome === 'reformist');
+  ok(!v8Bark.modalOpen && v8Bark.floats > 0, 'Vault 8 Gate Guard barks overhead cleanly without opening a modal');
+
+  // 9b. Verify Two Classic Act I Side Quests in Inner Downtown: Late Patron's Papers (Drawer 09) & The Permit Loop (Form 14-A)!
+  await ev(() => { window.runZoneAction('vcDowntown', 'patronRegistry'); });
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('CITIZEN ARDEN'));
+  await p.locator('.choices button', { hasText: /Annex Clearance|Bypass|Vault 13/i }).first().click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Estate Charter Recovered'));
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open);
+  ok(await ev(() => state.story.patronCharterFound && !!state.bag.patronCharter),
+    'Vault 8 Estate Registry Drawer 09 grants Citizen Arden Estate Charter (unlocks 6th Section 9 Legal Challenge path)');
+
+  await ev(() => { window.runZoneAction('vcDowntown', 'permitClerk'); });
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Form 14-B'));
+  await p.locator('.choices button', { hasText: 'Notary Seal' }).click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Form 14-A'));
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open);
+  ok(await ev(() => state.story.permitStage === 3 && !!state.bag.courierPermit),
+    'Permit Clerk Phyllis Form 14-B/14-A Permit Loop resolves cleanly and grants Municipal Courier Permit (Form 14-A)');
+
+  // 10. Verify Remastered HD Central Council Plaza (full Yard Scale 148!) -> Playable Central Council Chamber Interior (plate #8) -> Live Second Auction (6th Charter Path!) & 4-Slide Epilogue!
+  await ev(() => {
+    window.travelToZone('vcCouncil', [790, 740]);
+  });
+  await p.waitForTimeout(160);
+  ok(await ev(() => armorSize === 148), 'Remastered HD Central Council Plaza matches full Yard Scale Standard (148)');
   await snap('11_vc_central_council');
 
-  // Round-trip with armor, weapon, quest flags and loot across ALL 7 zones. Cells must belong to the rebuilt graph.
+  // Step through Central Council silver airlock into Playable Central Council Chamber (vcCouncilChamber)
+  await ev(() => { window.runZoneAction('vcCouncil', 'auctionPodium'); });
+  await p.waitForTimeout(180);
+  const chamberCheck = await ev(() => ({
+    zone: window.ACTIVE_ZONE_ID,
+    plateW: $('#plate').naturalWidth,
+    plateH: $('#plate').naturalHeight,
+    indoor: !!window.SERVANTS_ZONES.vcCouncilChamber.indoor,
+    scale: armorSize,
+    hexCount: cells.length,
+    actors: document.querySelectorAll('[data-zone-prop]').length
+  }));
+  ok(chamberCheck.zone === 'vcCouncilChamber' && chamberCheck.plateW === 1672 && chamberCheck.plateH === 941 &&
+     chamberCheck.indoor && chamberCheck.scale === 136 && chamberCheck.hexCount > 25 && chamberCheck.actors === 8,
+    'Playable Central Council Chamber interior loads cleanly with all 4 Council NPCs + 4 props: ' + JSON.stringify(chamberCheck));
+  await snap('12_vc_council_chamber');
+
+  // Trigger Live Second Auction at Auction Clerk Parris -> Beat 1 (convene) -> Beat 2 (bids + 6th Charter path!) -> 4-Slide Epilogue!
+  await ev(() => { window.runZoneAction('vcCouncilChamber', 'auctionClerk'); });
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Estate Liquidation Lot #09'));
+  await p.locator('.choices button', { hasText: 'Step forward under the golden skylight' }).click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Citizen Arden’s Estate Charter'));
+  const auctionChoices = await ev(() => pane.querySelectorAll('.choices button').length);
+  ok(auctionChoices >= 5, 'Live Second Auction inside Chamber offers Reformist, Section 9 Charter, Forged, Gate + Step back (' + auctionChoices + ' choices)');
+  await p.locator('.choices button', { hasText: 'Article IV Constitutional Manumission' }).click();
+  await p.waitForFunction(() => state.story.act1Outcome === 'charter' && pane.textContent.includes('SLIDE 1 OF 4'));
+  await snap('13_act1_slides');
+  // Step cleanly through Slides 1 -> 4 and close
+  await p.locator('.choices button', { hasText: 'Next Slide' }).click();
+  await p.waitForFunction(() => pane.textContent.includes('SLIDE 2 OF 4'));
+  await p.locator('.choices button', { hasText: 'Next Slide' }).click();
+  await p.waitForFunction(() => pane.textContent.includes('SLIDE 3 OF 4') && pane.textContent.includes('Enclave Relay Fragment'));
+  await p.locator('.choices button', { hasText: 'Next Slide' }).click();
+  await p.waitForFunction(() => pane.textContent.includes('SLIDE 4 OF 4'));
+  await p.locator('.choices button', { hasText: 'Return to Vault City' }).click();
+  await p.waitForFunction(() => !modal.open);
+  ok(true, 'Narrated 4-Slide Fallout 2 Act I Epilogue steps cleanly through Slides 1-4 reflecting actual choices & Enclave relic');
+
+  // Round-trip with armor, weapon, quest flags and loot across ALL 8 zones. Cells must belong to the rebuilt graph.
   const saved = await ev(() => {
     const verified = [];
     for (const id of Object.keys(window.SERVANTS_ZONES)) {
@@ -446,12 +609,13 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
           player.moving || player.running || !ids.every(k => grid.includes(targets[k].cell)) ||
           (gate ? !cells.includes(state.combat.foe.cell) : !$('#enemy').hidden) ||
           playerSkin() !== 'Jacket' || handAction(state) !== 'pistol' || !state.story.conduitOpened ||
-          !state.bag.tunnelMap || !state.story.noticeRead) throw Error('Invalid restore in ' + id);
+          !state.bag.tunnelMap || !state.story.noticeRead || !state.bag.patronCharter ||
+          !state.bag.courierPermit || !state.bag.enclaveFragment) throw Error('Invalid restore in ' + id);
       verified.push(id);
     }
     return verified;
   });
-  ok(saved.length === 7, 'Restored gear, story and active cells across all 7 zones: ' + saved.join(', '));
+  ok(saved.length === 8, 'Restored gear, new Act I papers, story and active cells across all 8 zones: ' + saved.join(', '));
   await ev(() => { restart(); travelToZone('outerCourtyard', [1510, 340]); });
   await p.waitForFunction(() => window.SERVANTS_ZONES.outerCourtyard.buildings[1].roofAlpha === 0);
   await checkSuits();
