@@ -451,6 +451,25 @@ window.initServantsModule = function initServantsModule() {
       if (window.ACTIVE_ZONE_ID === 'vcDowntown') return window.runZoneAction('vcDowntown', 'forceFieldEmitter');
       return show('Access   /   Corrections', goods[id].name, goods[id].description, [['Put away.', hide]]);
     }
+    if (id === 'vault8Pass') {
+      hide();
+      if (window.ACTIVE_ZONE_ID === 'vcDowntown') return window.runZoneAction('vcDowntown', 'vault8Gate');
+      return show('Access   /   Vault 8', goods[id].name, goods[id].description, [['Put away.', hide]]);
+    }
+    if (id === 'whiskey') {
+      if ((state.bag.whiskey || 0) <= 0) return;
+      state.bag.whiskey -= 1;
+      if (!state.bag.whiskey) delete state.bag.whiskey;
+      state.hp = Math.min(state.maxHP, state.hp + 8);
+      renderVitals();
+      audio.play('skillOk');
+      hide();
+      return update('You knock back a glass of Cassidy’s Brahmin Whiskey (+8 HP).');
+    }
+    if (id === 'opticKit') {
+      startAudio(); audio.play('ui');
+      return show('Parts   /   Gunsmithing', goods[id].name, goods[id].description, [['Put away.', hide]]);
+    }
     if (id === 'autoDocMeds') {
       startAudio(); audio.play('ui');
       return show('Medical Supply   /   Contraband', goods[id].name, goods[id].description, [['Put away.', hide]]);
@@ -1292,7 +1311,7 @@ window.initServantsModule = function initServantsModule() {
         const bramChoices = [
           ['“Let’s see what supplies you’re trading.”', () => {
             state.merchants ??= defaultMerchants21();
-            state.merchants.bram ??= { name: 'Bram — Courtyard Trader', barter: 40, caps: 550, bag: { ammo: 20, ammoAP: 12, fmj223: 15, shells12: 12, shot: 3, soda: 2, jacket: 1, leather: 1, huntingRifle: 1, combatShotgun: 1, pistol223: 1 } };
+            state.merchants.bram ??= { name: 'Bram — Courtyard Trader', barter: 40, caps: 550, bag: { ammo: 20, ammoAP: 12, fmj223: 15, shells12: 12, shot: 3, soda: 2, whiskey: 2, opticKit: 1, jacket: 1, leather: 1, huntingRifle: 1, combatShotgun: 1, pistol223: 1 } };
             openBarter21('bram', () => runZoneAction('outerCourtyard', 'courtyardTrader'));
           }]
         ];
@@ -1626,6 +1645,26 @@ window.initServantsModule = function initServantsModule() {
             update('Sergeant Stark pockets 100 caps and restores your Inner City clearance.');
           }]);
         }
+        if (!cleared && state.bag.skeevBadPass) {
+          opts.push(['Present Old Skeev’s Courtyard Day Pass.', () => {
+            delete state.bag.skeevBadPass;
+            audio.play('denied');
+            speakAs('Outer Courtyard   /   Counterfeit Pass Detected!', 'Sergeant Stark', 'Vault',
+              'Hold it right there! “VAULT CTIY”?! Smeared blue ink across the corner — that’s Old Skeev’s cheap bootleg press from The Spittoon! Presenting counterfeit municipal papers is a Detention offense, Thirteen!',
+              [
+                ...(state.caps >= 80 ? [['“Eighty caps says you tear that slip up and forget you saw it.”', () => {
+                  state.caps -= 80;
+                  addHeat(1, 'Stark pockets 80 caps and shreds Old Skeev’s sloppy fake (+1 Heat).');
+                  audio.play('capClink');
+                  hide();
+                }]] : []),
+                ['Submit to arrest — let Stark march you to Corrections Cell B.', () =>
+                  jailPlayerInCorrections('Sergeant Stark arrests you for presenting Old Skeev’s sloppy counterfeit Day Pass!')],
+                ['Draw your weapon!', () =>
+                  window.startHostileEncounter('outerCourtyard', 'innerGateGuard', 'Counterfeit papers AND resisting arrest?! Open fire!')]
+              ]);
+          }]);
+        }
         if (cleared) {
           opts.push(['Proceed north into Vault City Inner Downtown.', () => {
             hide();
@@ -1642,6 +1681,47 @@ window.initServantsModule = function initServantsModule() {
                   ? 'Halt. Unclassified Vault-born bondservants do not cross into Inner Downtown without a stamped Day Pass, Annex clearance, or a Council summons.'
                   : 'Citizens and Day-Pass holders only past the turrets, servant. State your authorization.'),
           opts);
+      }
+      if (id === 'courtyardAutoDoc') {
+        if (s.courtyardAutoDocFixed) {
+          return show('Outer Courtyard   /   Followers Clinic', "Dr. Andrew's Repaired Auto-Doc",
+            'The scuffed pre-war Auto-Doc hums steadily now, green surgical LEDs blinking cleanly beneath the Barracks awning.',
+            [
+              ...(state.hp < state.maxHP ? [['Climb inside for an automated medical patch (Full HP — Free).', () => {
+                state.hp = state.maxHP;
+                renderVitals();
+                audio.play('skillOk');
+                hide();
+                update('The repaired Courtyard Auto-Doc sutures your wounds cleanly (Full HP).');
+              }]] : []),
+              ['Step back.', hide]
+            ]);
+        }
+        const aOpts = [];
+        if ((!isJammed('courtyardDoc') || state.bag.wrench) && (hasSkill('repair', 35) || hasSkill('science', 35) || state.bag.wrench)) {
+          aOpts.push([state.bag.wrench ? 'Recalibrate the cracked manifold and bypass relay with your Heavy Wrench.' : 'Diagnose and repair the stalled Auto-Doc surgical servo.', () => {
+            const ok = state.bag.wrench ? true : skillRoll16(hasSkill('repair', 35) ? 'repair' : 'science', 5).ok;
+            if (ok) {
+              s.courtyardAutoDocFixed = true;
+              addSolidarity('ledger', 1);
+              audio.play('skillOk');
+              awardXP21(80, "repairing Dr. Andrew's old Courtyard Auto-Doc");
+              hide();
+              update('The old Courtyard Auto-Doc whirs back to life! Free automated medical care is now online.');
+            } else {
+              jam('courtyardDoc');
+              harmPlayer(8, 'A cracked capacitor arcs across your knuckles (-8 HP)! You’ll need a Heavy Wrench to seat the housing.');
+              show('Outer Courtyard', 'Auto-Doc Shorted', 'A dry capacitor snaps across your wrist (-8 HP). Bring a Heavy Wrench to brace the servo housing properly.', [['Step back.', hide]]);
+            }
+          }]);
+        }
+        aOpts.push(['Leave it alone.', hide]);
+        return show('Outer Courtyard   /   Followers Clinic', "Dr. Andrew's Old Auto-Doc (Stalled)",
+          'A weathered pre-war Auto-Doc left over from Dr. Andrew’s old Courtyard clinic thirty-three years ago. Its surgical servo clicks weakly and stalls on startup.', aOpts);
+      }
+      if (id === 'spittoonDoor') {
+        hide();
+        return window.travelToZone('vcSpittoon', [655, 670]);
       }
     }
 
@@ -2215,20 +2295,82 @@ window.initServantsModule = function initServantsModule() {
           (barkusWatching ? ' Officer Barkus has a clear line of sight on the lock.' : ''), opts);
       }
       if (id === 'vault8Guard') {
-        return barkNpc('vcDowntown', 'vault8Guard', suitExposed()
-          ? ['That yellow 13 isn’t Vault 8. Move along.', 'First-Tier Citizens and medical staff only.', 'Step clear of the Vault 8 blast portal.']
-          : ['Vault 8 archives are strictly Citizen-only.', 'Thirty-two years since the Chosen One, and regulations haven’t budged.', 'Keep moving, outsider.']);
+        return barkNpc('vcDowntown', 'vault8Guard', (s.vault8Access || state.bag.vault8Pass)
+          ? ['Medical escort badge logged. Proceed inside Vault 8.', 'Stay inside Level 1 Medical and Archives, courier.']
+          : suitExposed()
+            ? ['That yellow 13 isn’t Vault 8. Move along.', 'First-Tier Citizens and medical staff only.', 'Step clear of the Vault 8 blast portal.']
+            : ['Vault 8 archives are strictly Citizen-only.', 'Thirty-three years since the Chosen One, and regulations haven’t budged.', 'Keep moving, outsider.']);
       }
       if (id === 'vault8Gate') {
-        return show('Vault 8 Mountain Entrance', 'Vault 8 Blast Portal',
-          'Fluted Art-Deco concrete pillars and pre-war bas-relief panels frame the massive circular Vault 8 doorway cut directly into the mountain rock. The hum of Vault City’s central air scrubbers vibrates through the cobblestones.',
-          [['Step back.', hide]]);
+        const guardDead = isNpcDead('vault8Guard', 'vcDowntown');
+        if (s.vault8Access || state.bag.vault8Pass || guardDead) {
+          hide();
+          return window.travelToZone('vcVault8', [575, 705]);
+        }
+        const v8Opts = [];
+        if (!isBurned('vault8Guard') && (hasSkill('doctor', 45) || hasSkill('speech', 55) || hasStat('IN', 8))) {
+          v8Opts.push(['“Dr. Troy paged for an Auto-Doc calibration courier — check Level 1 Medical log.”', () => {
+            const sk = hasSkill('doctor', 45) ? 'doctor' : 'speech';
+            const r = hasStat('IN', 8) ? { ok: true } : skillRoll16(sk, -5);
+            if (r.ok) {
+              s.vault8Access = true;
+              audio.play('skillOk');
+              awardXP21(75, 'talking past the Vault 8 Gate Guard into Vault 8');
+              speakAs('Vault 8 Mountain Entrance', 'Vault 8 Gate Guard', 'Vault',
+                'Dr. Troy’s always bringing odd help down to Level 1… fine. You’re logged on the medical slate. Don’t wander past the Central Computer.',
+                [['Step through the Vault 8 Blast Door.', () => { hide(); window.travelToZone('vcVault8', [575, 705]); }]]);
+            } else {
+              burn('vault8Guard');
+              addHeat(2, 'The Vault 8 Gate Guard rejects your story and flags your collar (+2 Heat)!');
+              audio.play('denied');
+              speakAs('Vault 8 Mountain Entrance', 'Vault 8 Gate Guard', 'Vault',
+                'My log shows zero medical dispatches, servant. Bring an official Vault 8 Medical Escort Badge — and don’t try spinning me again.',
+                [['Step back.', hide]]);
+            }
+          }]);
+        }
+        if (hasSkill('sneak', 55) || (window.isNight2274() && hasSkill('sneak', 35))) {
+          v8Opts.push([window.isNight2274() ? 'Wait for the night-shift guard rotation and slip through the auxiliary Vault 8 personnel hatch.' : 'Slip through the auxiliary service hatch while the guard scans the boulevard.', () => {
+            const r = skillRoll16('sneak', window.isNight2274() ? 10 : -5);
+            if (r.ok) {
+              s.vault8Access = true;
+              audio.play('skillOk');
+              awardXP21(80, 'sneaking past the Vault 8 Gate Guard');
+              hide();
+              update('You slip cleanly past the monumental Vault 8 blast arch into Level 1!');
+              window.travelToZone('vcVault8', [575, 705]);
+            } else {
+              addHeat(2, 'The Vault 8 Gate Guard spots you near the hatch and draws his laser rifle!');
+              window.startHostileEncounter('vcDowntown', 'vault8Guard', 'Unauthorized breach at Vault 8! Lethal force authorized!');
+            }
+          }]);
+        }
+        v8Opts.push(['“Step aside — I’m going inside Vault 8.”', () => {
+          addHeat(3, 'You challenge the Vault 8 Gate Guard!');
+          window.startHostileEncounter('vcDowntown', 'vault8Guard', 'Breach attempt on Vault 8! Open fire!');
+        }]);
+        v8Opts.push(['Step back.', hide]);
+        return speakAs('Vault 8 Mountain Entrance', 'Vault 8 Gate Guard', 'Vault',
+          'Halt, Thirteen. Behind this circular blast portal lies Vault 8 — First-Tier Citizens and Vault 8 Medical Escort Badge holders only. State your authorization or back off the threshold.', v8Opts);
       }
-      // Dr. Hollis (Medical Supply Officer — replaces Permit Clerk Phyllis & the Form 14-A/14-B busywork!)
+      if (id === 'maintenanceDoor') {
+        hide();
+        return window.travelToZone('vcMaintenance', [565, 590]);
+      }
+      // Dr. Hollis (Medical Supply Officer — also rewards a Vault 8 Medical Escort Badge once meds reach Dr. Lin!)
       if (id === 'permitClerk') {
         if (s.chemDilemma === 'delivered') {
+          if (!state.bag.vault8Pass && !s.vault8Access) {
+            state.bag.vault8Pass = 1;
+            s.vault8Access = true;
+            audio.play('pickup');
+            awardXP21(40, 'receiving a Vault 8 Medical Escort Badge from Dr. Hollis');
+            return speakAs('Vault 8 Medical Supply   /   Dr. Hollis', 'Dr. Hollis', 'Vault',
+              'Dr. Lin got word through the courier grapevine — the antibiotic cartridges held cold all the way to the Stacks! Listen: my mentor Dr. Troy inside Vault 8 quietly signed off on those crates. Take my spare Vault 8 Medical Escort Badge — walk right past the Gate Guard and go see Dr. Troy inside Level 1.',
+              [['Take Vault 8 Medical Escort Badge.', () => { hide(); update('Dr. Hollis gave you a Vault 8 Medical Escort Badge! You can now enter Vault 8.'); }]]);
+          }
           return speakAs('Vault 8 Medical Supply   /   Dr. Hollis', 'Dr. Hollis', 'Vault',
-            'Dr. Lin got word through the courier grapevine — the antibiotic cartridges held cold all the way to the Stacks! You saved lives out there, Thirteen. Keep my name off any Council reports.',
+            'Dr. Lin’s fever ward is stocked and my Vault 8 Medical Escort Badge is yours. Go talk to Dr. Troy down inside Vault 8 Level 1 whenever you get a chance.',
             [['“Your secret’s safe.”', hide]]);
         }
         if (s.chemDilemma === 'smuggled') {
@@ -2381,6 +2523,9 @@ window.initServantsModule = function initServantsModule() {
         else if (s.chemDilemma === 'exposed') lines.push('Stripped of Citizenship after your report, Dr. Hollis disappeared into Corrections while Courtyard fever wards ran dry of clean medicine.');
         else if (s.chemDilemma === 'blackmailed') lines.push('Bled dry by your blackmail, Dr. Hollis locked the Auto-Doc cooler back inside Vault 8 storage — leaving the Followers tent empty-handed.');
         if (s.tailOutcome === 'followers') lines.push('Dr. Lin’s Radscorpion antivenom vials saved three fence sweepers before the week was out.');
+        if (s.vault8ComputerHacked) lines.push('Deep beneath the mountain rock, Vault 8’s Central Computer quietly kept Lot #09 indexed as Citizen-Exempt — a ghost edit neither Corvus nor his clerks ever tracked down.');
+        if (s.vault8ImplantDone) lines.push('In Vault 8’s quiet Medical Bay, aging Dr. Troy closed the Auto-Doc lid with a faint smile — reminded of another Vault 13 traveler who bent Vault City’s rules thirty-three years before.');
+        if (s.metCass) lines.push('Down at The Spittoon, Rose of Sharon Cassidy finished her whiskey under Curtis’s watchful eye and headed south with Cassidy Caravans — bound eventually for Redding and the Mojave roads.');
         if (s.enclaveFragmentFound) lines.push('In your pack, the Cracked Enclave Relay Fragment still blinked softly on a dead West Coast military band — answering a lone, looping broadcast of “America the Beautiful” somewhere north of Redding.');
         else lines.push('Across the Courtyard, Acquisition guards still whispered “Enclave infiltrators” whenever Heat climbed — unaware that real ghosts in black power armor were already walking the northern roads.');
         return lines.join('\n\n');
@@ -2413,8 +2558,8 @@ window.initServantsModule = function initServantsModule() {
           kicker: 'ACT II PREVIEW   ·   NORTHERN CALIFORNIA (2274)',
           title: 'The Sixty-Day Annexation Clock',
           body: 'Beyond Vault City’s southern arch gate, the NCR annexation vote sits sixty days away.\n\n' +
-                'Gecko’s ghouls hold the power conduit under Harold and his apprentice Sparks. Modoc counts its missing. Redding argues over gold and Mojave drafts. Sheriff Marcus keeps an uneasy peace in Broken Hills. And somewhere past the western hills, thirty-two years after the oil rig burned, remnants in Advanced Power Armor are making their own decisions.\n\n' +
-                'You may keep exploring all 8 Vault City locations, test weapons and combat, or save your Act I state for Act II.',
+                'Gecko’s ghouls hold the power conduit under Gordon, Skeeter, Lenny, and Harold’s old apprentice Sparks (Harold himself wandered east decades ago). Modoc counts its missing. Redding argues over gold and Mojave drafts. Sheriff Marcus keeps an uneasy peace in Broken Hills. And somewhere past the western hills, thirty-two years after the oil rig burned, remnants in Advanced Power Armor are making their own decisions.\n\n' +
+                'You may keep exploring all 11 Vault City locations, upgrade weapons with Valerie, or save your Act I state for Act II.',
           foot: 'END OF ACT I — SERVANTS OF THE GATE'
         }
       ];
@@ -2477,6 +2622,7 @@ window.initServantsModule = function initServantsModule() {
       const canGate = !pellDead && !s.chiefServant && s.manifoldStatus !== 'sabotaged' && !!(s.conduitOpened || state.bag.tunnelMap || s.manifoldStatus === 'mapped');
       const canForge = !!(state.bag.notarySeal || s.stampLifted);
       const canBell = !kessDead && !s.chiefServant && s.manifoldStatus !== 'mapped' && s.manifoldStatus !== 'tapped' && !!(s.manifoldStatus === 'sabotaged' || s.bellRelayReported || s.solidarity.bell >= 2);
+      const canMainframe = !!s.vault8ComputerHacked;
       const canChief = !!s.chiefServant;
 
       const openFloorChoices = () => {
@@ -2506,6 +2652,11 @@ window.initServantsModule = function initServantsModule() {
           floorBtns.push(['Lay Citizen Arden’s Estate Charter on the lectern — invoke Article IV Constitutional Manumission.', () =>
             resolveAct1Auction('charter', 'Section 9 Legal Challenge (Citizen Arden’s Charter)',
               'You lay Citizen Arden’s ribbon-sealed Estate Charter squarely under Clerk Parris’s gavel. Councilor Corvus goes white as Article IV is read into the record. Under Vault City’s own Charter, Lot #09 is declared void — you walk out owning your own papers, bound to neither Council nor Republic.')]);
+        }
+        if (canMainframe) {
+          floorBtns.push(['Tell Clerk Parris to query the Vault 8 Central Mainframe — Lot #09 is already indexed Citizen-Exempt.', () =>
+            resolveAct1Auction('mainframe', 'Ghost in the Mainframe (Vault 8 Override)',
+              'Clerk Parris taps your collar code into the live Vault 8 mainframe uplink and freezes. Green phosphor text blinks VAULT-CITIZEN EXEMPT — PRE-EXISTING VAULT 13 CHARTER. Councilor Corvus splutters in rage, powerless against Vault 8’s own sacred computer. You walk out through the golden doors as a ghost inside Vault City’s own bureaucracy.')]);
         }
         if (canNCR) {
           floorBtns.push([ncrReason, () =>
@@ -2702,6 +2853,486 @@ window.initServantsModule = function initServantsModule() {
           [['Step back.', hide]]);
       }
     }
+
+    // === NEW ACT I ZONE #9: THE SPITTOON COURTYARD TAVERN (Curtis, Cass, Old Skeev, Red) ===
+    if (zoneId === 'vcSpittoon') {
+      if (id === 'spittoonExitDoor') {
+        hide();
+        return window.travelToZone('outerCourtyard', [1695, 465]);
+      }
+      if (id === 'nixonDollShelf') {
+        if (!s.nixonInspected) {
+          s.nixonInspected = true;
+          awardXP21(15, 'spotting Curtis’s childhood Mr. Nixon doll');
+        }
+        return show('The Spittoon   /   Top Bar Shelf', 'Battered Mr. Nixon Doll',
+          'Perched dry and clean above rows of amber rotgut sits a tiny, faded pre-war “Mr. Nixon” cloth doll. One arm has been stitched back on neatly with waxed caravan twine. Thirty-three years ago, a Courtyard kid named Curtis lost this behind the rocks — and a stranger in a Vault 13 jumpsuit brought it back.',
+          [['Step back.', hide]]);
+      }
+      if (id === 'curtisBar') {
+        s.metCurtis = true;
+        const suitBeat = suitExposed()
+          ? 'Whoa — yellow thirteen on blue? Hold still a second… thirty-three years ago, when I was just a kid digging my dad’s wrench out behind the Courtyard rocks, a stranger wearing that exact suit found my Mr. Nixon doll and brought it back. Still keep him on the top shelf.'
+          : 'Welcome to The Spittoon, friend. John Cassidy left me the keys decades back before he headed east — cheap whiskey, warm beer, and fewer Citizens staring down their noses.';
+        const cOpts = [];
+        if (state.caps >= 20) {
+          cOpts.push(['Buy a bottle of Cassidy’s Brahmin Whiskey (20 caps).', () => {
+            state.caps -= 20;
+            state.bag.whiskey = (state.bag.whiskey || 0) + 1;
+            audio.play('capClink');
+            hide();
+            update('Curtis slides a bottle of Cassidy’s Brahmin Whiskey across the bar (20 caps).');
+          }]);
+        }
+        cOpts.push(['“Who’s worth knowing in Vault City right now?”', () => speakAs('The Spittoon   /   Curtis', 'Curtis', 'Vest',
+          'Two warnings, free of charge: First, don’t buy Old Skeev’s cheap sixty-cap Day Pass in that corner booth without checking the spelling — Stark’s locked up three drifters over his smeared ink. Second, if you make it into Downtown, Vic’s daughter Valerie still runs the Maintenance Center; bring her a real wrench or optics kit and she’ll tune your iron better than anyone north of New Reno.',
+          [['“Good to know, Curtis.”', () => runZoneAction('vcSpittoon', 'curtisBar')]])]);
+        cOpts.push(['“Who’s the woman nursing whiskey by the counter?”', () => speakAs('The Spittoon   /   Curtis', 'Curtis', 'Vest',
+          'That’s Rose — Cass to her drivers. John Cassidy’s daughter. Runs Cassidy Caravans between Redding and NCR now; drops into her dad’s old watering hole whenever she’s hauling past Vault City. Don’t cross her — she shoots faster than John ever did.',
+          [['“Back.”', () => runZoneAction('vcSpittoon', 'curtisBar')]])]);
+        cOpts.push(['“See you around, Curtis.”', hide]);
+        return speakAs('The Spittoon   /   Courtyard Tavern', 'Curtis', 'Vest', suitBeat, cOpts);
+      }
+      if (id === 'cassVisitor') {
+        s.metCass = true;
+        const intro = suitExposed()
+          ? 'Well, hell — Vault 13 blue walking right into my dad’s old bar. John used to tell campfire stories about a lunatic in that suit who blew up an oil rig. Never figured I’d drink next to another one.'
+          : 'Long road up from Redding. My old man used to pour behind this counter before he packed his shotgun and headed east — still smells like bad whiskey and dust in here.';
+        const kOpts = [];
+        if (state.bag.whiskey && !s.cassDrinkShared) {
+          kOpts.push(['Slide Cass a bottle of Cassidy’s Brahmin Whiskey.', () => {
+            s.cassDrinkShared = true;
+            state.bag.whiskey -= 1;
+            if (!state.bag.whiskey) delete state.bag.whiskey;
+            audio.play('skillOk');
+            awardXP21(45, 'sharing a whiskey with Rose of Sharon Cassidy');
+            speakAs('The Spittoon   /   Cass', 'Cass', 'Jacket',
+              'Now you’re speaking my language. *Clink.* Listen — free caravan intel since you’re stuck under Lot #09: NCR’s stretching thin out toward the Mojave, so they want Vault City’s autodocs by treaty before next season. Give the Republic ten years and half these Citizens will pretend they were pacifists all along. Oh — and watch the western ridge past Redding if you ever get out of here; two of my drivers swore they saw black Enclave armor watching the brahmin trail.',
+              [['“Safe roads south, Cass.”', () => { hide(); update('Shared whiskey with Cass! Learned NCR annexation and northern Enclave caravan intel.'); }]]);
+          }]);
+        }
+        kOpts.push(['“How’s Cassidy Caravans holding up?”', () => speakAs('The Spittoon   /   Cass', 'Cass', 'Jacket',
+          'Water and trade north-to-south, keeping ahead of Crimson Caravan’s lawyers and Redding mine taxes. Thinking about pushing a route down toward the Mojave in a few years once NCR locks down the Colorado. Right now I’m just letting my brahmin rest before heading out.',
+          [['“Back.”', () => runZoneAction('vcSpittoon', 'cassVisitor')]])]);
+        kOpts.push(['“Drink slow, Cass.”', hide]);
+        return speakAs('The Spittoon   /   Cassidy Caravans', 'Cass', 'Jacket', intro, kOpts);
+      }
+      if (id === 'oldSkeev') {
+        if (s.skeevDeal === 'cleanPass') {
+          return speakAs('The Spittoon   /   Corner Booth', 'Old Skeev', 'Vest',
+            'Keep your voice down! You got my prime Vault-stock pass — don’t tell Sergeant Stark where you bought it.',
+            [['“Relax, Skeev.”', hide]]);
+        }
+        const sOpts = [];
+        if (state.caps >= 60 && !s.skeevDeal) {
+          sOpts.push(['Pay 60 caps for Old Skeev’s quick Courtyard Day Pass.', () => {
+            state.caps -= 60;
+            s.skeevDeal = 'badPass';
+            state.bag.skeevBadPass = 1;
+            audio.play('capClink');
+            speakAs('The Spittoon   /   Corner Booth', 'Old Skeev', 'Vest',
+              'Heh — pleasure doing business! Fold it tight before you step out; ink’s still barely dry.',
+              [['Pocket the Day Pass.', () => { hide(); update('Bought a 60-cap Day Pass from Old Skeev. Inspect it in your Inventory before showing Stark!'); }]]);
+          }]);
+        }
+        if ((hasStat('PE', 7) || hasStat('IN', 6) || hasSkill('barter', 40) || state.bag.skeevBadPass) && state.caps >= 95) {
+          sOpts.push(['“Cut the junk, Skeev — that sixty-cap pass spells it ‘VAULT CTIY.’ Print a clean Vault-stock pass for 95 caps.”', () => {
+            state.caps -= 95;
+            delete state.bag.skeevBadPass;
+            s.skeevDeal = 'cleanPass';
+            s.passRevoked = false;
+            s.downtownCleared = true;
+            state.bag.downtownPass = 1;
+            audio.play('skillOk');
+            awardXP21(60, 'catching Old Skeev’s fake and buying a clean Vault-stock Day Pass');
+            speakAs('The Spittoon   /   Corner Booth', 'Old Skeev', 'Vest',
+              'Gah — sharp eyes! Alright, alright, keep your voice down! Here’s real pre-ban Vault Customs parchment with the clean blue crest. Sergeant Stark himself couldn’t tell it from Wallace’s desk.',
+              [['Take the Clean Vault City Inner Day Pass.', () => { hide(); update('Outsmarted Old Skeev and secured a clean Vault City Inner Day Pass!'); }]]);
+          }]);
+        } else if (state.caps >= 110) {
+          sOpts.push(['Pay 110 caps for Old Skeev’s guaranteed clean Vault-stock Day Pass.', () => {
+            state.caps -= 110;
+            delete state.bag.skeevBadPass;
+            s.skeevDeal = 'cleanPass';
+            s.passRevoked = false;
+            s.downtownCleared = true;
+            state.bag.downtownPass = 1;
+            audio.play('capClink');
+            awardXP21(45, 'buying a clean forged Day Pass from Old Skeev');
+            speakAs('The Spittoon   /   Corner Booth', 'Old Skeev', 'Vest',
+              'Smart shopper — genuine Customs stock, crisp blue seal. Walk straight past Sergeant Stark.',
+              [['Pocket the Vault City Inner Day Pass.', () => { hide(); update('Bought a clean Vault City Inner Day Pass from Old Skeev (110 caps).'); }]]);
+          }]);
+        }
+        sOpts.push(['“Keep your ink, Skeev.”', hide]);
+        return speakAs('The Spittoon   /   Corner Booth', 'Old Skeev', 'Vest',
+          'Psst — Vault 13! Burned your chances with Sergeant Stark or Clerk Taggart? Thirty-three years ago I ran the whole Vault City Customs desk before those prigs booted me outside the wall. Sixty caps buys my quick Courtyard Day Pass — or a hundred ten gets the prime Vault-stock seal.', sOpts);
+      }
+      if (id === 'redGambler' || id === 'gamblingTable') {
+        if (isNpcDead('redGambler', 'vcSpittoon')) {
+          return show('The Spittoon', 'Courtyard Dice Table', 'Empty mugs and Red’s weighted bone dice lie scattered across the scarred timber table.', [['Step back.', hide]]);
+        }
+        const rollDice = (stake) => {
+          if (state.caps < stake) return warn('Need ' + stake + ' caps to wager.');
+          const luckBonus = ((state.profile?.luck ?? 5) - 5) * 0.04 + Math.min(0.18, skillVal16('gambling') / 350);
+          const winChance = s.redCaught ? 0.56 + luckBonus : 0.36 + luckBonus; // Red's dice are weighted until caught!
+          const won = Math.random() < Math.max(0.12, Math.min(0.85, winChance));
+          if (won) {
+            state.caps += stake;
+            audio.play('capClink');
+            speakAs('The Spittoon   /   High-Low Dice', 'Red', 'Leather',
+              'Hah! Lucky throw, Thirteen — take your ' + stake + ' caps before my luck turns back.',
+              [['Play again.', () => runZoneAction('vcSpittoon', 'redGambler')], ['Walk away.', hide]]);
+          } else {
+            state.caps -= stake;
+            audio.play('denied');
+            speakAs('The Spittoon   /   High-Low Dice', 'Red', 'Leather',
+              'Snake eyes! Hand over those ' + stake + ' caps, vault-kid. Care to double down?',
+              [['Play again.', () => runZoneAction('vcSpittoon', 'redGambler')], ['Walk away.', hide]]);
+          }
+        };
+        const rOpts = [];
+        if (state.caps >= 15) rOpts.push(['Wager 15 caps on High-Low Dice.', () => rollDice(15)]);
+        if (state.caps >= 35) rOpts.push(['Wager 35 caps on High-Low Dice.', () => rollDice(35)]);
+        if (!s.redCaught && (hasStat('PE', 7) || hasSkill('gambling', 45))) {
+          rOpts.push(['“Hold it — those bone dice have lead shot waxed into the ones, Red.”', () => {
+            s.redCaught = true;
+            speakAs('The Spittoon   /   Loaded Dice!', 'Red', 'Leather',
+              'Shut your mouth, Thirteen! Call me a cheat in front of the whole taproom and we settle it right on these planks — or take seventy caps hush money and walk.',
+              [
+                ['Take 70 caps hush money and make him switch to fair dice.', () => {
+                  state.caps += 70;
+                  audio.play('capClink');
+                  awardXP21(50, 'catching Red’s loaded dice in The Spittoon');
+                  hide();
+                  update('Caught Red using weighted dice! Collected 70 caps hush money.');
+                }],
+                ['“Keep your caps — stand up, Red.”', () => {
+                  window.startHostileEncounter('vcSpittoon', 'redGambler', 'Nobody calls me a cheat in The Spittoon!');
+                }]
+              ]);
+          }]);
+        }
+        rOpts.push(['“Not feeling lucky.”', hide]);
+        return speakAs('The Spittoon   /   Gambling Table', 'Red', 'Leather',
+          'Pull up a crate, Thirteen. High-Low bone dice — fifteen or thirty-five caps a throw. Unless Vault City already took every cap in your pocket.', rOpts);
+      }
+    }
+
+    // === NEW ACT I ZONE #10: VAULT CITY MAINTENANCE CENTER (Valerie + Weapon Upgrades!) ===
+    if (zoneId === 'vcMaintenance') {
+      if (id === 'maintExitDoor') {
+        hide();
+        return window.travelToZone('vcDowntown', [1455, 950]);
+      }
+      if (id === 'maintTerminal') {
+        return show('Vault City Maintenance Center', 'Engineering Diagnostic Console', '', [['Disconnect.', hide]],
+          '<div class="tube">VAULT CITY MAINTENANCE &amp; REPAIR &nbsp; / &nbsp; CHIEF: VALERIE<br>' +
+          'GECKO CONDUIT DRAW: 78.4% OF CITY GRID<br>' +
+          'REQUISITION BACKLOG: HEAVY WRENCHES (CRITICAL), PRECISION OPTICS KIT<br>' +
+          'NOTE: SURPLUS PRE-WAR OPTICS HELD IN VAULT 8 LEVEL 1 MEDICAL LOCKER</div>');
+      }
+      if (id === 'valerieMech' || id === 'weaponBench') {
+        if (isNpcDead('valerieMech', 'vcMaintenance')) {
+          return show('Maintenance Center', 'Weapon Modification Bench', 'Valerie’s calipers and gunsmithing dies sit silent across the steel workbench.', [['Step back.', hide]]);
+        }
+        s.metValerie = true;
+        s.weaponMods ||= {};
+        if (!s.valerieTrust) {
+          const tOpts = [];
+          if (state.bag.wrench) {
+            tOpts.push(['Set your Heavy Wrench cleanly on her workbench. “Figured a real mechanic could use decent steel.”', () => {
+              s.valerieTrust = true;
+              audio.play('skillOk');
+              awardXP21(55, 'earning Valerie’s respect at the Maintenance Center');
+              speakAs('Vault City Maintenance Center', 'Valerie', 'Vault',
+                'Well I’ll be damned — a pre-war hex spanner without stripped jaws. Keep it, you’ll need it more than me, but at least you know what a real tool looks like. Alright, Thirteen — put your iron on my vise and let’s see what I can tune.',
+                [['Inspect weapon upgrades.', () => runZoneAction('vcMaintenance', 'valerieMech')]]);
+            }]);
+          }
+          if (hasSkill('repair', 40) || hasStat('IN', 7)) {
+            tOpts.push(['“Your milling lathe’s arbor has a two-millimeter shim wobble — tighten the bronze collar before it shears.”', () => {
+              s.valerieTrust = true;
+              audio.play('skillOk');
+              awardXP21(55, 'proving your Repair skill to Valerie');
+              speakAs('Vault City Maintenance Center', 'Valerie', 'Vault',
+                '…Huh. Caught that just by listening to the spindle? Half the “educated” Citizens in Vault 8 couldn’t tell a lathe from a toaster. Alright, Thirteen — put a firearm on my bench and I’ll tune it right.',
+                [['Inspect weapon upgrades.', () => runZoneAction('vcMaintenance', 'valerieMech')]]);
+            }]);
+          }
+          tOpts.push(['“Heard your dad Vic traveled with the Chosen One thirty-three years ago.”', () => {
+            s.valerieTrust = true;
+            audio.play('skillOk');
+            awardXP21(40, 'getting past Valerie’s sharp shell');
+            speakAs('Vault City Maintenance Center', 'Valerie', 'Vault',
+              'Don’t bring up my stubborn old man unless you want a wrench thrown at your head… *sigh.* Still, he taught me how to fix a jammed radio before he wandered off with a Vault 13 tribal. Fine — lay your piece on the vise, let’s see if it’s worth tuning.',
+              [['Inspect weapon upgrades.', () => runZoneAction('vcMaintenance', 'valerieMech')]]);
+          }]);
+          tOpts.push(['“Sorry to bother you.”', hide]);
+          return speakAs('Vault City Maintenance Center', 'Valerie', 'Vault',
+            'Great — another vault-blue errand runner tracking Courtyard dust across my concrete. Unless you know which end of a wrench turns clockwise or actually respect good iron, get out of my workshop.', tOpts);
+        }
+
+        const modOpts = [];
+        const hasOptic = !!state.bag.opticKit;
+        if ((state.bag.pistol || state.hands.includes('pistol')) && !s.weaponMods.pistol) {
+          const cost = hasOptic ? 75 : 120;
+          if (state.caps >= cost) {
+            modOpts.push(['Tune 10mm Pistol (+3–4 Dmg — ' + cost + ' caps' + (hasOptic ? ' with Optics Kit' : '') + ').', () => {
+              state.caps -= cost;
+              s.weaponMods.pistol = true;
+              audio.play('skillOk');
+              awardXP21(50, 'upgrading your 10mm Pistol with Valerie');
+              renderSlot();
+              speakAs('Vault City Maintenance Center', 'Valerie', 'Vault',
+                'Polished feed ramp, tightened barrel bushing, crisp trigger break. Your 10mm hits noticeably harder now.',
+                [['“Nice work, Valerie.”', hide]]);
+            }]);
+          }
+        }
+        if ((state.bag.huntingRifle || state.hands.includes('huntingRifle')) && !s.weaponMods.huntingRifle) {
+          const cost = hasOptic ? 140 : 220;
+          if (state.caps >= cost) {
+            modOpts.push(['Mount Scoped Optics on Hunting Rifle (+4–5 Dmg, +12% Aim, +8% Crit, +6 Range — ' + cost + ' caps' + (hasOptic ? ' + consumes Optics Kit' : '') + ').', () => {
+              state.caps -= cost;
+              if (hasOptic) { state.bag.opticKit -= 1; if (!state.bag.opticKit) delete state.bag.opticKit; }
+              s.weaponMods.huntingRifle = true;
+              audio.play('skillOk');
+              awardXP21(75, 'building a Scoped Hunting Rifle with Valerie');
+              renderSlot();
+              speakAs('Vault City Maintenance Center', 'Valerie', 'Vault',
+                'Zeroed at forty hexes with hand-lapped rings. That Hunting Rifle will thread a Radscorpion’s eye from across the Courtyard.',
+                [['“Worth every cap.”', hide]]);
+            }]);
+          }
+        }
+        if ((state.bag.combatShotgun || state.hands.includes('combatShotgun')) && !s.weaponMods.combatShotgun) {
+          const cost = hasOptic ? 110 : 180;
+          if (state.caps >= cost) {
+            modOpts.push(['Choke & Port Combat Shotgun (+4–5 Dmg — ' + cost + ' caps).', () => {
+              state.caps -= cost;
+              s.weaponMods.combatShotgun = true;
+              audio.play('skillOk');
+              awardXP21(65, 'upgrading your Combat Shotgun with Valerie');
+              renderSlot();
+              speakAs('Vault City Maintenance Center', 'Valerie', 'Vault',
+                'Tightened the choke and ported the muzzle brake — kicks less and shreds Combat Armor twice as clean.',
+                [['“Appreciate it, Valerie.”', hide]]);
+            }]);
+          }
+        }
+        modOpts.push(['“What upgrades can you do?”', () => speakAs('Vault City Maintenance Center', 'Valerie', 'Vault',
+          'Bring me a 10mm Pistol (120 caps), Hunting Rifle (220 caps — or 140 with a Pre-War Rifle Optics Kit from Bram or Vault 8 Medical), or a Combat Shotgun (180 caps). Real gunsmithing, not Courtyard junk.',
+          [['“Back.”', () => runZoneAction('vcMaintenance', 'valerieMech')]])]);
+        modOpts.push(['“Keep the bench warm.”', hide]);
+        const activeMods = Object.keys(s.weaponMods).filter(k => s.weaponMods[k]);
+        return speakAs('Vault City Maintenance Center', 'Valerie', 'Vault',
+          'Workbench is hot, Thirteen. ' + (activeMods.length ? 'Upgraded so far: ' + activeMods.join(', ') + '. ' : '') +
+          'Put a 10mm Pistol, Hunting Rifle, or Combat Shotgun on the steel vise if you’ve got the caps.', modOpts);
+      }
+    }
+
+    // === NEW ACT I ZONE #11: VAULT 8 LEVEL 1 — MEDICAL CENTER, AUTO-DOC & CENTRAL COMPUTER ===
+    if (zoneId === 'vcVault8') {
+      if (id === 'vault8ExitDoor') {
+        hide();
+        return window.travelToZone('vcDowntown', [1560, 540]);
+      }
+      if (id === 'drTroy') {
+        s.metDrTroy = true;
+        if (s.chemDilemma === 'exposed' || s.chemDilemma === 'blackmailed') {
+          return speakAs('Vault 8   /   Medical Center', 'Dr. Troy', 'Vault',
+            s.chemDilemma === 'exposed'
+              ? 'You turned Dr. Hollis over to Vault City Security for ninety caps while families outside burned with rad-fever. Get out of my Medical Bay — my Auto-Doc is closed to you.'
+              : 'Hollis told me you extorted him for caps and left the Courtyard clinic empty-handed. Take your business elsewhere, Thirteen.',
+            [['Leave.', hide]]);
+        }
+        const troyIntro = (s.chemDilemma === 'delivered'
+          ? 'Hollis sent word you smuggled the Auto-Doc cooler cleanly past Sergeant Stark to Dr. Lin. Don’t look surprised — who do you think signed off on those “expired” cartridges? Thirty-three years ago, another traveler in a Vault 13 jumpsuit bent First Citizen Lynette’s rules to help me synthesize a Jet cure. Funny how history echoes.'
+          : 'A Vault 13 jumpsuit inside Vault 8 Medical… thirty-three years ago another traveler wearing that exact yellow thirteen walked down this ramp and helped me research a cure for Jet behind Lynette’s back. Keep your voice low near the Central Computer.');
+        const tOpts = [];
+        if (state.hp < state.maxHP) {
+          tOpts.push(['“Could you patch me up on the Vault 8 Auto-Doc?”', () => {
+            state.hp = state.maxHP;
+            renderVitals();
+            audio.play('skillOk');
+            speakAs('Vault 8   /   Medical Center', 'Dr. Troy', 'Vault',
+              'Clean suture, full sterilization, zero scars. Better than anything outside the mountain.', [['“Thank you, Doctor.”', hide]]);
+          }]);
+        }
+        if (!s.vault8ImplantDone) {
+          tOpts.push(['“What else can that pristine Vault-Tec Auto-Doc do?”', () => speakAs('Vault 8   /   Medical Center', 'Dr. Troy', 'Vault',
+            'Vault 8’s surgical pod still runs pre-war enhancement modules — either Sub-Dermal Conditioning (+10 Max HP & +1 Endurance) or Optical Retinal Calibration (+1 Perception). ' +
+            (s.chemDilemma === 'delivered'
+              ? 'After what you risked for Dr. Lin’s fever ward, I’ll run one procedure for you free of charge. Step right up to the Auto-Doc pod.'
+              : 'Normal clinical fee is 150 caps for reagents. Inspect the Auto-Doc pod beside me when you’re ready.'),
+            [['“Good to know.”', hide]])]);
+        }
+        tOpts.push(['“What do you know about Citizen Arden and the Vault 8 Central Computer?”', () => speakAs('Vault 8   /   Medical Center', 'Dr. Troy', 'Vault',
+          'Citizen Arden was a decent soul who tried fighting Section 9 through the archives. Vault 8’s Central Computer holds every single bond record — if someone with sharp Science skills knew Phyllis’s old archive override code, they could rewrite Lot #09 straight inside the mainframe.',
+          [['“Thanks, Dr. Troy.”', hide]])]);
+        tOpts.push(['“Take care, Doctor.”', hide]);
+        return speakAs('Vault 8   /   Senior Physician', 'Dr. Troy', 'Vault', troyIntro, tOpts);
+      }
+      if (id === 'vault8AutoDoc') {
+        const troyDead = isNpcDead('drTroy', 'vcVault8');
+        const troyFriendly = !troyDead && s.chemDilemma !== 'exposed' && s.chemDilemma !== 'blackmailed';
+        const freeProc = troyFriendly && s.chemDilemma === 'delivered';
+        const cost = freeProc ? 0 : 150;
+        const aOpts = [];
+        if (state.hp < state.maxHP) {
+          aOpts.push(['Run sterile diagnostic recovery (Full HP).', () => {
+            state.hp = state.maxHP;
+            renderVitals();
+            audio.play('skillOk');
+            hide();
+            update('Vault 8 Auto-Doc completes full cellular recovery (Full HP).');
+          }]);
+        }
+        if (!s.vault8ImplantDone && (troyFriendly || hasSkill('doctor', 55) || hasSkill('science', 55))) {
+          if (state.caps >= cost) {
+            aOpts.push(['Run Sub-Dermal Conditioning (+10 Max HP, +1 Endurance — ' + (cost ? cost + ' caps' : 'Free via Dr. Troy') + ').', () => {
+              if (!troyFriendly && !skillRoll16(hasSkill('doctor', 55) ? 'doctor' : 'science', -5).ok) {
+                harmPlayer(15, 'Unsupervised Auto-Doc incision misfires (-15 HP)!');
+                return hide();
+              }
+              state.caps -= cost;
+              s.vault8ImplantDone = true;
+              state.maxHP += 10;
+              state.hp = Math.min(state.maxHP, state.hp + 10);
+              if (state.profile) state.profile.endurance = Math.min(10, (state.profile.endurance || 5) + 1);
+              renderVitals();
+              audio.play('skillOk');
+              awardXP21(100, 'completing Vault 8 Sub-Dermal Conditioning');
+              hide();
+              update('Vault 8 Auto-Doc complete! Permanently gained +10 Max HP and +1 Endurance.');
+            }]);
+            aOpts.push(['Run Optical Retinal Calibration (+1 Perception — ' + (cost ? cost + ' caps' : 'Free via Dr. Troy') + ').', () => {
+              if (!troyFriendly && !skillRoll16(hasSkill('doctor', 55) ? 'doctor' : 'science', -5).ok) {
+                harmPlayer(15, 'Unsupervised Auto-Doc laser misfires (-15 HP)!');
+                return hide();
+              }
+              state.caps -= cost;
+              s.vault8ImplantDone = true;
+              if (state.profile) state.profile.perception = Math.min(10, (state.profile.perception || 5) + 1);
+              audio.play('skillOk');
+              awardXP21(100, 'completing Vault 8 Optical Retinal Calibration');
+              hide();
+              update('Vault 8 Auto-Doc complete! Permanently gained +1 Perception.');
+            }]);
+          }
+        }
+        aOpts.push(['Step back.', hide]);
+        return show('Vault 8   /   Medical Center', 'Pristine Vault-Tec Auto-Doc Surgical Pod',
+          s.vault8ImplantDone
+            ? 'The curved glass canopy gleams softly. Your Vault 8 enhancement procedure is already logged in your medical chart.'
+            : 'Gleaming stainless steel and articulated chrome surgical arms hum silently inside the sterile glass pod. ' +
+              (freeProc ? 'Dr. Troy has waived reagent fees after you rescued the Courtyard fever ward.' : troyFriendly ? 'Dr. Troy can supervise a permanent enhancement procedure for 150 caps.' : 'Operating the surgical suite without Dr. Troy requires high Doctor or Science skill.'),
+          aOpts);
+      }
+      if (id === 'vault8MedLocker') {
+        if (s.vault8MedLooted) {
+          return show('Vault 8 Medical Bay', 'Clinical Supply Cabinet (Empty)', 'Only sterile bandages and empty trays remain on the steel shelves.', [['Close.', hide]]);
+        }
+        const openAllowed = s.chemDilemma === 'delivered' || isNpcDead('drTroy', 'vcVault8');
+        const mOpts = [];
+        if (openAllowed) {
+          mOpts.push(['Take the surplus Pre-War Rifle Optics Kit and 2 Stimpaks.', () => {
+            s.vault8MedLooted = true;
+            state.bag.opticKit = (state.bag.opticKit || 0) + 1;
+            state.bag.shot = (state.bag.shot || 0) + 2;
+            audio.play('pickup');
+            awardXP21(45, 'recovering Vault 8 surplus optics and Stimpaks');
+            hide();
+            update('Took Pre-War Rifle Optics & Bore Kit and 2 Stimpaks from Vault 8 Medical.');
+          }]);
+        } else if (!isJammed('v8Locker') && (hasSkill('lockpick', 45) || hasSkill('steal', 45))) {
+          mOpts.push(['Pick the sterile medical cabinet quietly while Dr. Troy checks vitals.', () => {
+            const r = skillRoll16(hasSkill('steal', 45) ? 'steal' : 'lockpick', -5);
+            if (r.ok) {
+              s.vault8MedLooted = true;
+              state.bag.opticKit = (state.bag.opticKit || 0) + 1;
+              state.bag.shot = (state.bag.shot || 0) + 2;
+              audio.play('pickup');
+              awardXP21(55, 'lifting surplus optics from Vault 8 Medical');
+              hide();
+              update('Lifted Pre-War Rifle Optics Kit and 2 Stimpaks cleanly!');
+            } else {
+              jam('v8Locker');
+              addHeat(2, 'The stainless cabinet latch clicks loud — Dr. Troy snaps the deadbolt (+2 Heat)!');
+              audio.play('denied');
+              show('Vault 8 Medical Bay', 'Cabinet Locked', 'Dr. Troy catches the metallic click and locks the supply cabinet down.', [['Step back.', hide]]);
+            }
+          }]);
+        }
+        mOpts.push(['Leave it alone.', hide]);
+        return show('Vault 8 Medical Bay', 'Vault 8 Clinical Supply Cabinet',
+          openAllowed
+            ? 'Dr. Troy left the surplus tray unlocked for you: a Pre-War Rifle Optics & Bore Kit (just what Valerie needs) and 2 Stimpaks.'
+            : 'Brushed-steel clinical lockers holding surplus precision optical lenses and Stimpaks behind a medical tumbler lock.', mOpts);
+      }
+      if (id === 'citizenPhyllis') {
+        s.metPhyllis = true;
+        const pOpts = [];
+        if (!s.phyllisCode && (hasSkill('speech', 40) || hasStat('CH', 6) || hasStat('IN', 7))) {
+          pOpts.push(['“Thirty-three years inside Vault 8 — you must know the Central Computer archive prompts by heart.”', () => {
+            s.phyllisCode = true;
+            audio.play('skillOk');
+            awardXP21(40, 'getting the Vault 8 Archive maintenance code from Phyllis');
+            speakAs('Vault 8   /   Central Archives', 'Phyllis', 'Skirt',
+              'Oh, heavens, yes — nobody ever changes them! Even after Citizen Arden passed, the probate partition still opens under ARCHIVE-08-ARDEN. Honestly, it’s shocking how lax record security gets when everyone’s obsessed with the NCR vote.',
+              [['“Fascinating, Phyllis.”', () => { hide(); update('Phyllis let slip the Vault 8 Central Computer override code: ARCHIVE-08-ARDEN!'); }]]);
+          }]);
+        }
+        pOpts.push(['“Have you ever stepped outside the Vault City walls?”', () => speakAs('Vault 8   /   Central Archives', 'Phyllis', 'Vault',
+          'Goodness, no! Not once in fifty-four years — why on earth would anyone go out where the dirt isn’t graded? Though… between us, only two babies have been born in Vault City all decade. Sometimes I wonder if First Citizen Lynette’s perfection was just a very clean museum.',
+          [['“Food for thought, Phyllis.”', hide]])]);
+        pOpts.push(['“Good day, Phyllis.”', hide]);
+        return speakAs('Vault 8   /   Archives Citizen', 'Phyllis', 'Skirt',
+          suitExposed()
+            ? 'Oh! A genuine Vault 13 jumpsuit — just like the traveler who visited when I was a young girl! Are you really here for the archives? Please make sure your boots are spotless.'
+            : 'Hello there — you’re not one of Dr. Troy’s usual orderlies, are you? Vault 8 has been terribly quiet since the NCR census began.', pOpts);
+      }
+      if (id === 'vault8Computer') {
+        const readLog = (title, body) => show('Vault 8 Central Computer', title, '', [['Back to Mainframe.', () => runZoneAction('vcVault8', 'vault8Computer')], ['Disconnect.', hide]],
+          '<div class="tube" style="white-space:pre-line;line-height:1.55">' + body + '</div>');
+        const compOpts = [
+          ['Query Archive 2241: G.E.C.K. & Vault 13 Visitor Log.', () => readLog('ARCHIVE 2241 — CHOSEN ONE & G.E.C.K.',
+            'VAULT 8 MAINFRAME RECORD 2241.06\n• Vault 8 G.E.C.K. deployed successfully (2091) to found Vault City.\n• Unscheduled visitor bearing Vault 13 jumpsuit accessed Central Computer (2241); supplied coordinates for Vault 13 and assisted Dr. Troy with Jet research.\n• Subsequent oil rig detonation (2242) collapsed West Coast Enclave command.')],
+          ['Query Archive 2274: Enclave Long-Range Signal Intercept.', () => readLog('ARCHIVE 2274 — ENCLAVE CARRIER',
+            'AUTOMATED RADIO LOG — NORTHERN RIDGE\n• Unidentified Navarro-band carrier still looping “America the Beautiful” on encrypted burst north of Redding.\n• Status of surviving pre-war Enclave bunkers: UNKNOWN.\n• Council Directive: Suppress public mention; label unauthorized tech “infiltrator salvage.”')]
+        ];
+        const minSci = (s.phyllisCode || s.chemDilemma === 'delivered') ? 40 : 55;
+        if (!s.vault8ComputerHacked && !isJammed('vault8Comp') && (hasSkill('science', minSci) || hasStat('IN', 8))) {
+          compOpts.push([s.phyllisCode ? 'Enter Phyllis’s code (ARCHIVE-08-ARDEN) and rewrite Lot #09 as Citizen-Exempt.' : 'Slice into Vault 8’s live Citizen Registry and rewrite Lot #09 as Citizen-Exempt.', () => {
+            const bonus = (s.phyllisCode ? 20 : 0) + (s.chemDilemma === 'delivered' ? 10 : 0);
+            const r = (hasStat('IN', 9) || (s.phyllisCode && hasSkill('science', 45))) ? { ok: true } : skillRoll16('science', bonus - 10);
+            if (r.ok) {
+              s.vault8ComputerHacked = true;
+              audio.play('skillOk');
+              awardXP21(125, 'rewriting Lot #09 directly in the Vault 8 Central Computer');
+              show('Vault 8 Central Computer', 'MAINFRAME OVERRIDE ACCEPTED', '',
+                [['Disconnect quietly.', () => { hide(); update('MAINFRAME HACKED: Lot #09 is now indexed VAULT-CITIZEN EXEMPT inside Vault 8’s Central Computer!'); }]],
+                '<div class="tube">PARTITION: CITIZEN REGISTRY &nbsp; / &nbsp; LIVE WRITE<br>' +
+                'SUBJECT: LOT #09 (VAULT 13-BORN)<br>' +
+                'NEW STATUS: VAULT-CITIZEN EXEMPT (PRE-EXISTING VAULT 13 CHARTER)<br>' +
+                'CHECKSUM: VALIDATED — PROPAGATED TO CENTRAL COUNCIL LECTERN</div>');
+            } else {
+              jam('vault8Comp');
+              harmPlayer(10, 'Vault 8 mainframe security feedback shocks you (-10 HP) and locks the terminal (+2 Heat)!');
+              addHeat(2);
+              show('Vault 8 Central Computer', 'SECURITY LOCKOUT', 'A defensive voltage surge jolts your hands (-10 HP) and seals the registry partition permanently.', [['Step back.', hide]]);
+            }
+          }]);
+        }
+        compOpts.push(['Disconnect.', hide]);
+        return show('Vault 8   /   Central Computer Mainframe', 'Vault 8 Central Mainframe (2274)', '', compOpts,
+          '<div class="tube">VAULT-TEC CENTRAL COMPUTER &nbsp; / &nbsp; VAULT 08<br>' +
+          'LOT #09 REGISTRY STATUS: ' + (s.vault8ComputerHacked ? 'VAULT-CITIZEN EXEMPT (OVERRIDE ACTIVE)' : 'BONDED — AUCTION PENDING ' + daysLeftText().toUpperCase()) + '<br>' +
+          (s.phyllisCode ? 'ARCHIVE CREDENTIAL READY: ARCHIVE-08-ARDEN<br>' : '') +
+          (isJammed('vault8Comp') ? 'REGISTRY PARTITION: LOCKED OUT' : 'MAINFRAME STATUS: NOMINAL') + '</div>');
+      }
+    }
   };
 
   // 13c. Vault City Caste Access Matrix guard, High-Heat Checkpoint Search/Detention & World Map exit handler
@@ -2839,10 +3470,12 @@ window.initServantsModule = function initServantsModule() {
       ...(s.chemDilemma && s.chemDilemma !== 'none' ? [{ title: 'Diverted Auto-Doc Meds (Dr. Hollis)', done: s.chemDilemma === 'delivered', failed: s.chemDilemma === 'exposed' || s.chemDilemma === 'blackmailed', note: s.chemDilemma === 'delivered' ? 'Smuggled Vault 8 antibiotics safely to Dr. Lin.' : s.chemDilemma === 'smuggled' ? 'Deliver Dr. Hollis’s Auto-Doc Medpack past Stark to Dr. Lin in the Outer Courtyard.' : s.chemDilemma === 'exposed' ? 'Turned Dr. Hollis in to Vault City Security.' : 'Extorted Dr. Hollis — clinic left empty-handed.' }] : []),
       ...(s.tailOutcome ? [{ title: 'Perimeter Radscorpion Venom Tail', done: true, note: s.tailOutcome === 'followers' ? 'Given to Dr. Lin for Stacks antivenom.' : s.tailOutcome === 'bram' ? 'Sold to Bram for caps and ammo.' : 'Turned in to Vault City Security.' }] : []),
       ...(s.patronCharterFound || s.metMarsh ? [{ title: "The Late Patron's Papers", done: !!s.patronCharterFound, note: 'Citizen Arden left probate paperwork in Vault City’s Estate Registry.' }] : []),
+      ...(s.vault8Access || s.vault8ComputerHacked || s.vault8ImplantDone ? [{ title: 'Vault 8 — Medical & Central Mainframe', done: !!(s.vault8ComputerHacked || s.vault8ImplantDone), note: s.vault8ComputerHacked ? 'Rewrote Lot #09 directly inside Vault 8’s Central Computer!' : 'Inside Vault 8: visit Dr. Troy’s Auto-Doc or slice into the Central Mainframe.' }] : []),
+      ...(s.metValerie ? [{ title: "Valerie's Maintenance Center", done: Object.values(s.weaponMods || {}).some(Boolean), note: 'Vic’s daughter Valerie tunes 10mm Pistols, Hunting Rifles, and Combat Shotguns.' }] : []),
       ...(s.heat >= 4 || s.loyaltyTestDone ? [{ title: 'The Loyalty Test', done: !!s.loyaltyTestDone, note: 'Acquisition Inspector Krell is sweeping the Outer Courtyard.' }] : []),
       { title: 'Lot #09 — The Second Auction', done: !!s.act1Outcome, failed: s.act1Outcome === 'indentured', note: 'Central Council convenes ' + daysLeftText() + '.' }
     ];
-    const papers = ['bondReceipt', 'connarKey', 'connarLedger', 'raidLedger', 'annexCard', 'notarySeal', 'tunnelMap', 'downtownPass', 'patronCharter', 'autoDocMeds', 'cellKey', 'enclaveFragment']
+    const papers = ['bondReceipt', 'connarKey', 'connarLedger', 'raidLedger', 'annexCard', 'notarySeal', 'tunnelMap', 'downtownPass', 'skeevBadPass', 'patronCharter', 'autoDocMeds', 'cellKey', 'vault8Pass', 'enclaveFragment']
       .filter(k => state.bag[k]).map(k => goods[k].name);
     let crtHtml = '';
     if (tab === 'status') {
@@ -2864,10 +3497,13 @@ window.initServantsModule = function initServantsModule() {
       const zones = [
         ['processingGate', 'Processing & Stacks Gate', true],
         ['outerCourtyard', 'Outer Courtyard', true],
+        ['vcSpittoon', 'The Spittoon (Courtyard Bar)', true],
         ['stacksTenements', 'The Stacks Tenements', true],
         ['maintenanceTunnels', 'Vault 8 Maintenance Tunnels', true],
         ['processingAnnex', 'Servant Processing Annex', !!(s.annexAccess || state.bag.annexCard)],
         ['vcDowntown', 'Inner Downtown & Corrections', !!(s.downtownCleared || state.bag.downtownPass)],
+        ['vcMaintenance', 'Maintenance Center (Valerie)', !!(s.downtownCleared || state.bag.downtownPass)],
+        ['vcVault8', 'Vault 8 — Level 1 Medical', !!(s.vault8Access || state.bag.vault8Pass)],
         ['vcCouncil', 'Central Council Plaza', !!(s.downtownCleared || state.bag.downtownPass)],
         ['vcCouncilChamber', 'Central Council Chamber', !!(s.downtownCleared || state.bag.downtownPass)]
       ];
@@ -2991,7 +3627,14 @@ window.initServantsModule = function initServantsModule() {
         auctionClerk: 'Lot #09 — please approach the lectern.',
         chamberMarsh: 'Stand steady under the skylight.',
         chamberCorvus: 'Section 9 shall not be diluted.',
-        chamberRook: 'NCR Commission is recording every word.'
+        chamberRook: 'NCR Commission is recording every word.',
+        curtisBar: 'Same old Spittoon — cheap whiskey, sharp eyes.',
+        cassVisitor: 'Long road south to Redding…',
+        redGambler: 'Bone dice roll hot tonight!',
+        oldSkeev: 'Psst… need a quiet pass, friend?',
+        valerieMech: 'Don’t touch my calibrated wrenches!',
+        drTroy: 'Auto-Doc vitals nominal…',
+        citizenPhyllis: 'So tidy down here in Vault 8.'
       };
       for (const a of actors) {
         if (a.hiddenWhen && a.hiddenWhen()) continue;

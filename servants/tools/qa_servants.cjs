@@ -654,7 +654,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     }
     return verified;
   });
-  ok(saved.length === 8, 'Restored gear, new Act I papers, story and active cells across all 8 zones: ' + saved.join(', '));
+  ok(saved.length === 11, 'Restored gear, new Act I papers, story and active cells across all 11 zones: ' + saved.join(', '));
   await ev(() => { restart(); travelToZone('outerCourtyard', [1510, 340]); });
   await p.waitForFunction(() => window.SERVANTS_ZONES.outerCourtyard.buildings[1].roofAlpha === 0);
   await checkSuits();
@@ -994,6 +994,141 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.locator('.choices button', { hasText: 'Skip Epilogue Slides' }).click();
   await p.waitForFunction(() => !modal.open);
   ok(true, 'Corvus wins Lot #09 and triggers bleak Act I Defeat (The Ledger Burns — Outer-Wall Indenture) epilogue');
+
+  // 13. NEW Act I Expansion: The Spittoon (Curtis/Cass/Skeev/Red), Valerie's Maintenance Center (Weapon Upgrades), Monumental Vault 8 Interior (Dr. Troy/Phyllis/Auto-Doc Implant/Central Computer Mainframe Hack) & Courtyard Auto-Doc!
+  await ev(() => {
+    restart();
+    state.caps = 400;
+    state.bag.wrench = 1;
+    state.bag.huntingRifle = 1; state.bag.fmj223 = 20;
+    travelToZone('outerCourtyard', [740, 520]);
+    runZoneAction('outerCourtyard', 'courtyardAutoDoc');
+  });
+  await p.locator('.choices button', { hasText: 'Heavy Wrench' }).click();
+  await p.waitForFunction(() => !modal.open);
+  ok(await ev(() => state.story.courtyardAutoDocFixed === true), 'Dr. Andrew’s old Courtyard Auto-Doc repairs cleanly with Heavy Wrench');
+
+  // 13a. Enter The Spittoon -> Curtis + Mr. Nixon doll + Cass + Old Skeev counterfeit trap + Red loaded dice!
+  await ev(() => { runZoneAction('outerCourtyard', 'spittoonDoor'); });
+  await p.waitForTimeout(180);
+  ok(await ev(() => window.ACTIVE_ZONE_ID === 'vcSpittoon' && $('#plate').naturalWidth === 1672 && cells.length > 25),
+    'The Spittoon Courtyard tavern loads cleanly with walkable hex grid');
+  await snap('16_vc_spittoon');
+
+  await ev(() => { runZoneAction('vcSpittoon', 'nixonDollShelf'); });
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Mr. Nixon'));
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open);
+
+  await ev(() => { runZoneAction('vcSpittoon', 'curtisBar'); });
+  await p.locator('.choices button', { hasText: 'Brahmin Whiskey' }).click();
+  await p.waitForFunction(() => !modal.open && state.bag.whiskey >= 1);
+
+  await ev(() => { runZoneAction('vcSpittoon', 'cassVisitor'); });
+  await p.locator('.choices button', { hasText: 'Slide Cass a bottle' }).click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('pacifists'));
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open);
+  ok(await ev(() => state.story.metCurtis && state.story.metCass && state.story.cassDrinkShared && state.story.nixonInspected),
+    'The Spittoon: Curtis, Mr. Nixon doll, and 30-year-old Rose of Sharon Cassidy cameo all resolve cleanly');
+
+  // Old Skeev cheap trap -> VAULT CTIY -> call out for clean Vault-stock pass!
+  await ev(() => { runZoneAction('vcSpittoon', 'oldSkeev'); });
+  await p.locator('.choices button', { hasText: '60 caps' }).click();
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open && !!state.bag.skeevBadPass);
+  const badPassRead = await ev(() => { useItem('skeevBadPass'); const t = pane.textContent; hide(); return t.includes('VAULT CTIY'); });
+  ok(badPassRead, 'Old Skeev’s cheap 60-cap Day Pass reveals misspelled VAULT CTIY trap when inspected');
+  await ev(() => { runZoneAction('vcSpittoon', 'oldSkeev'); });
+  await p.locator('.choices button', { hasText: 'VAULT CTIY' }).click();
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open && !!state.bag.downtownPass && !state.bag.skeevBadPass);
+  ok(await ev(() => state.story.skeevDeal === 'cleanPass'), 'Calling out Old Skeev’s sloppy fake unlocks a clean Vault-stock Inner Day Pass');
+
+  // Catch Red's loaded dice in The Spittoon
+  await ev(() => { state.profile.perception = 8; runZoneAction('vcSpittoon', 'redGambler'); });
+  await p.locator('.choices button', { hasText: 'lead shot' }).click();
+  await p.locator('.choices button', { hasText: '70 caps hush money' }).click();
+  await p.waitForFunction(() => !modal.open && state.story.redCaught);
+  ok(true, 'Spotting Red’s weighted bone dice in The Spittoon yields 70 caps hush money');
+
+  // 13b. Enter Downtown Maintenance Center -> Valerie -> Upgrade Hunting Rifle to Scoped Hunting Rifle & verify live combat stat boost!
+  await ev(() => {
+    travelToZone('vcDowntown', [1455, 950]);
+    runZoneAction('vcDowntown', 'maintenanceDoor');
+  });
+  await p.waitForTimeout(180);
+  ok(await ev(() => window.ACTIVE_ZONE_ID === 'vcMaintenance' && $('#plate').naturalWidth === 1672 && cells.length > 20),
+    'Vault City Maintenance Center (Valerie’s Workshop) loads cleanly');
+  await snap('17_vc_maintenance');
+
+  const baseRifle = await ev(() => {
+    equip(state, 'huntingRifle', 0); state.active = 0; load18(null, 'huntingRifle');
+    const m = mode18('huntingRifle');
+    return { min: m.minDamage, max: m.maxDamage, rng: m.maxRange, crit: m.critical };
+  });
+  await ev(() => { state.bag.opticKit = 1; runZoneAction('vcMaintenance', 'valerieMech'); });
+  await p.locator('.choices button', { hasText: 'Heavy Wrench' }).click();
+  await p.locator('.choices button', { hasText: 'weapon upgrades' }).click();
+  await p.locator('.choices button', { hasText: 'Mount Scoped Optics' }).click();
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open);
+  const moddedRifle = await ev(() => {
+    const m = mode18('huntingRifle');
+    return { modded: !!state.story.weaponMods.huntingRifle, min: m.minDamage, max: m.maxDamage, rng: m.maxRange, crit: m.critical };
+  });
+  ok(moddedRifle.modded && moddedRifle.min > baseRifle.min && moddedRifle.max > baseRifle.max &&
+     moddedRifle.rng === baseRifle.rng + 6 && moddedRifle.crit === 8,
+    'Valerie permanently upgrades Hunting Rifle with Scoped Optics (+Dmg, +6 Range, +8% Crit): ' + JSON.stringify({ baseRifle, moddedRifle }));
+
+  // 13c. Dr. Hollis awards Vault 8 Pass -> Enter Monumental Vault 8 Interior -> Dr. Troy Auto-Doc Surgical Implant -> Phyllis code -> Central Computer Mainframe Hack -> Ghost in the Mainframe Auction Victory!
+  await ev(() => {
+    state.story.chemDilemma = 'delivered';
+    travelToZone('vcDowntown', [1245, 935]);
+    runZoneAction('vcDowntown', 'permitClerk');
+  });
+  await p.locator('.choices button', { hasText: 'Vault 8 Medical Escort Badge' }).click();
+  await p.waitForFunction(() => !modal.open && !!state.bag.vault8Pass);
+  await ev(() => { runZoneAction('vcDowntown', 'vault8Gate'); });
+  await p.waitForTimeout(180);
+  ok(await ev(() => window.ACTIVE_ZONE_ID === 'vcVault8' && $('#plate').naturalWidth === 1672 && cells.length > 30),
+    'Vault 8 Level 1 Medical Center & Central Computer loads cleanly via Vault 8 Medical Escort Badge');
+  await snap('18_vc_vault8_interior');
+
+  const vitalsBefore = await ev(() => ({ maxHP: state.maxHP, en: state.profile.endurance || 5 }));
+  await ev(() => { runZoneAction('vcVault8', 'vault8AutoDoc'); });
+  await p.locator('.choices button', { hasText: 'Sub-Dermal Conditioning' }).click();
+  await p.waitForFunction(() => !modal.open && state.story.vault8ImplantDone);
+  const vitalsAfter = await ev(() => ({ maxHP: state.maxHP, en: state.profile.endurance }));
+  ok(vitalsAfter.maxHP === vitalsBefore.maxHP + 10 && vitalsAfter.en === Math.min(10, vitalsBefore.en + 1),
+    'Vault 8 Pristine Auto-Doc performs Sub-Dermal Conditioning (+10 Max HP, +1 EN) free via Dr. Troy: ' + JSON.stringify({ vitalsBefore, vitalsAfter }));
+
+  await ev(() => { state.profile.charisma = 7; runZoneAction('vcVault8', 'citizenPhyllis'); });
+  await p.locator('.choices button', { hasText: 'archive prompts' }).click();
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open && state.story.phyllisCode);
+
+  await ev(() => { state.profile.skills = { ...(state.profile.skills || {}), science: 55 }; runZoneAction('vcVault8', 'vault8Computer'); });
+  await p.locator('.choices button', { hasText: 'ARCHIVE-08-ARDEN' }).click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('MAINFRAME OVERRIDE ACCEPTED'));
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open && state.story.vault8ComputerHacked);
+
+  // Verify Ghost in the Mainframe victory at Second Auction + 2274 Harold/Gecko canon slide!
+  await ev(() => {
+    travelToZone('vcCouncilChamber', [940, 530]);
+    runZoneAction('vcCouncilChamber', 'auctionClerk');
+  });
+  await p.locator('.choices button', { hasText: 'Step forward' }).click();
+  await p.locator('.choices button', { hasText: 'Vault 8 Central Mainframe' }).click();
+  await p.waitForFunction(() => state.story.act1Outcome === 'mainframe' && pane.textContent.includes('Ghost in the Mainframe'));
+  await p.locator('.choices button', { hasText: 'Next Slide' }).click();
+  await p.locator('.choices button', { hasText: 'Next Slide' }).click();
+  await p.locator('.choices button', { hasText: 'Next Slide' }).click();
+  const canonSlide4 = await ev(() => pane.textContent.includes('Harold’s old apprentice Sparks') && pane.textContent.includes('wandered east'));
+  ok(canonSlide4, 'Ghost in the Mainframe ending & 2274 Fallout 3-aligned Harold/Gecko canon slide verified cleanly');
+  await p.locator('.choices button', { hasText: 'Return to Vault City' }).click();
+  await p.waitForFunction(() => !modal.open);
 
   await ev(() => restart());
   ok(await ev(() => !document.querySelector('[data-zone-prop]')), 'Restart clears other zones’ markers');
