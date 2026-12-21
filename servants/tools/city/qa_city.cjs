@@ -67,7 +67,10 @@ async function main(){
                 now=(k+.1)/1.55;
                 if(clip==='shoot'||clip==='punch'){
                   t.attackPose=clip;
-                  state.combat.action={attacker:t,kind:clip==='punch'?'npcPunch':'npcShoot',wind:.24,t:[0,.15,.25,.47][k]};
+                  const extended=skin==='Vault13Female'&&clip==='punch';
+                  if(extended)expectCity(keys.length===9,'nine punch keys');
+                  const times=extended?[0,.09,.17,.22,.31,.36,.42,.48,.54]:[0,.15,.25,.47];
+                  state.combat.action={attacker:t,kind:clip==='punch'?'npcPunch':'npcShoot',wind:extended ? .22 : .24,span:.56,t:times[k]};
                 }
                 calls=[];
                 drawHumanCombatant(t,620,350,146);

@@ -2628,7 +2628,7 @@ function battleTick(dt){
     const u=Math.min(a.t/a.span,1),att=a.attacker;
     att.x=a.from.x*(1-u)+a.to.x*u;att.y=a.from.y*(1-u)+a.to.y*u;
     att.dir=toward(a.to.x-a.from.x,a.to.y-a.from.y);
-    att.movingPose=1+Math.min(7,Math.floor(u*8));
+    att.movingPose=att.skin==='Vault13Female' ? cityCast.walkPose(att,a,u) : 1+Math.min(7,Math.floor(u*8));
     syncNpcVisual(att);
   }
   if(f.hp<=0&&f.fallT!=null&&a.kind!=='fall')f.fallT+=dt;

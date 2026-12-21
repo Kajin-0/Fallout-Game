@@ -6,9 +6,16 @@ from PIL import Image, ImageDraw
 import json,sys,numpy as np
 
 def sequence(name):
-    return {'idle':4,'walk':8,'hit':3,'shoot' if name=='LongHairJacket' else 'punch':4,'fall':10}
+    return {'idle':4,'walk':8,'hit':3,'shoot' if name=='LongHairJacket' else 'punch':9 if name=='Vault13Female' else 4,'fall':10}
 
 def proof(name):
+    if name=='Vault13Female':
+        from female_bake import CITY,SHEET,study
+        clips=json.loads(CITY.read_text().split('const cityFrames=')[1].strip()[:-1])[name]
+        page=Image.open(SHEET).convert('RGBA')
+        for clip in ('walk','punch'):
+            study(page,clips,clip,sequence(name)[clip],O)
+        return
     q=Actor(name,121)
     out=Image.new('RGB',(6*264,5*270),'#615950')
     poses=[('idle',0),('walk',0),('hit',1),('shoot' if name=='LongHairJacket' else 'punch',2),('fall',9)]
@@ -25,6 +32,11 @@ def proof(name):
     out.save(O/(name+'-test.jpg'),quality=93)
 
 def bake(name):
+    if name=='Vault13Female':
+        # The original idle, hit and fall cells are retained by the incremental
+        # full-mesh bake. Never replace the nine-key sequence with the generic jab.
+        from female_bake import run
+        return run(False)
     q=Actor(name)
     clips={};rows=[];metrics=[]
     for clip,n in sequence(name).items():
