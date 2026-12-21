@@ -1687,7 +1687,7 @@ window.initServantsModule = function initServantsModule() {
         if (cleared) {
           opts.push(['Proceed north into Vault City Inner Downtown.', () => {
             hide();
-            window.travelToZone('vcDowntown', [380, 965]);
+            window.travelToZone('vcDowntown');
           }]);
         }
         opts.push(['“Step back.”', hide]);

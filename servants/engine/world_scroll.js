@@ -11,6 +11,11 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   const HEX_W = HEX_DX, HEX_H = HEX_DY;
   const roofAlpha = new Map();
   let exitCooldown = 0;
+  let restoredExit = null;
+  function onExit(ex) {
+    return (ex.poly?.length >= 3 && ptInPoly(player.x, player.y, ex.poly)) ||
+      Math.hypot(player.x - ex.x, player.y - ex.y) <= (ex.radius || 58);
+  }
   let pendingZoneAction = null;
   const zoneMarkers = [];
   function sizeZoneActor(btn,item) {
@@ -322,9 +327,11 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       const z = currentZone();
       if (z?.exits?.length) {
         for (const ex of z.exits) {
-          const hitExit = (ex.poly && ex.poly.length >= 3 && ptInPoly(player.x, player.y, ex.poly)) ||
-            Math.hypot(player.x - ex.x, player.y - ex.y) <= (ex.radius || 58);
-          if (hitExit) {
+          if (ex === restoredExit) {
+            if (!onExit(ex)) restoredExit = null;
+            continue;
+          }
+          if (onExit(ex)) {
             // Travel owns district entry. Avoid challenging a crossing twice.
             const allowed = ex.kind === 'world'
               ? window.checkZoneExitAccess(ex)
@@ -885,6 +892,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     clearZoneMarkers();
     roofAlpha.clear();
     exitCooldown = 0;
+    restoredExit = null;
   };
   window.refreshZoneMarkers = function () {
     rebuildZoneMarkers(currentZone());
@@ -995,6 +1003,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     const cell = isAnnex ? indoors(sp[0], sp[1]) : nearest(sp[0], sp[1]);
     maleMotion.cancelRoute();
     Object.assign(player, { cell, x: cell.x, y: cell.y, phase: 0, step: -1, moving: false, dir: 1, row: 1 });
+    // Old Downtown saves may sit on the south grid. Keep their coordinates
+    // and arm that exit only after the player steps clear.
+    restoredExit = restoring ? z.exits?.find(onExit) : null;
     route = []; particles = []; floats16 = []; plan = null; pointer = swipe = null;
     hint('');
     cameraY22 = player.y - armorSize * 0.42;

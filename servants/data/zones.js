@@ -308,8 +308,7 @@ window.SERVANTS_ZONES = {
         x: 355, y: 82, radius: 78,
         poly: [[206, 71], [408, 21], [504, 93], [302, 143]],
         pushBack: [535, 195],
-        to: 'vcDowntown',
-        spawn: [380, 965]
+        to: 'vcDowntown' // Use the district start, clear of the south exit carpet.
       },
       {
         id: 'toProcessingGate',
@@ -518,7 +517,7 @@ window.SERVANTS_ZONES = {
     height: 1152,
     actorSize: 148,
     gridYStart: 50,
-    start: [380, 965],
+    start: [453, 914],
     walkPoly: [
       [35, 35], [820, 35], [1345, 365], [1600, 365],
       [1865, 540], [1865, 650], [2015, 760], [2015, 1115], [35, 1115]
