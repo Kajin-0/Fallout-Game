@@ -217,13 +217,22 @@ window.SERVANTS_ZONES = {
         anchor: [975, 685]
       },
       {
+        id: 'caravanMira',
+        name: 'Mira (Caravan Hand)',
+        skin: 'Vault13Female',
+        x: 1045, y: 519, dir: 3, scale: 0.90,
+        label: 'Talk to Mira by the freight lane',
+        examine: 'A faded thirteen on a blue suit. A caravan token hangs from her belt in place of a numbered bond.',
+        anchor: [980, 536]
+      },
+      {
         id: 'barracksServant',
         name: 'Nadia (Barracks Servant)',
-        skin: 'Skirt',
+        skin: 'PrimitiveFemale',
         buildingId: 'barracks',
-        x: 495, y: 390, dir: 2, scale: 0.88,
+        x: 503, y: 364, dir: 2, scale: 0.88,
         label: 'Talk to Nadia inside the Barracks',
-        examine: 'A tired Stacks laundress sitting beside the metal cots, mending a torn work tunic. She is uninjured.',
+        examine: 'A laundress sorts numbered bundles beside the cots. A brass tag at her wrist reads “Barracks laundry • return at count.” She is uninjured.',
         anchor: [565, 405]
       },
       {
@@ -365,16 +374,16 @@ window.SERVANTS_ZONES = {
       {
         id: 'ricoStacks',
         name: 'Rico (Gate Lookout)',
-        skin: 'Vest',
+        skin: 'PrimitiveMale',
         x: 1185, y: 565, dir: 3, scale: 0.90,
         label: 'Talk to Rico beside the cellar hatch',
-        examine: 'One of Old Pell’s young tunnel lookouts leaning casually near the rain barrel over the hidden cellar trapdoor. He is uninjured.',
+        examine: 'A broad-shouldered water carrier. His shift tally is full but he still watches the street beside the rain barrel. He is uninjured.',
         anchor: [1120, 605]
       },
       {
         id: 'vexStacks',
         name: 'Vex (Bell Runner)',
-        skin: 'Jacket',
+        skin: 'LongHairJacket',
         x: 365, y: 555, dir: 1, scale: 0.91,
         label: 'Talk to Vex near the salvage shack',
         examine: 'One of Kess’s loyal Bell runners checking a crate of salvaged conduit fuses outside the tool shed. He is uninjured.',

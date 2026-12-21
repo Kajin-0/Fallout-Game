@@ -337,7 +337,7 @@ window.initServantsModule = function initServantsModule() {
   function speakAs(eyebrow, name, portraitSkin, lines, choices) {
     show(eyebrow, name, '', choices,
       '<div class="talkrow"><div class="radio"><canvas id="speaker" width="400" height="440"></canvas></div><p>“' + lines + '”</p></div>', 'dialogue');
-    const pSkin = ['Vault', 'Vest', 'Skirt'].includes(portraitSkin) ? portraitSkin : 'Vest';
+    const pSkin = cityCast.has(portraitSkin) || ['Vault', 'Vest', 'Skirt'].includes(portraitSkin) ? portraitSkin : 'Vest';
     const actor = pSkin === 'Vault' && (N.stations.find(a => a.name === name) ||
       window.SERVANTS_ZONES[ACTIVE_ZONE_ID]?.zoneActors?.find(a => (a.dialogueName || a.name) === name) ||
       window.SERVANTS_ZONES.outerCourtyard.zoneActors.find(a => a.name === name));
@@ -1442,12 +1442,17 @@ window.initServantsModule = function initServantsModule() {
         fOpts.push(['“Stay safe, Doctor.”', hide]);
         return speakAs('Outer Courtyard   /   Followers of the Apocalypse', 'Dr. Lin', 'Skirt', intro, fOpts);
       }
+      if (id === 'caravanMira') {
+        return speakAs('Outer Courtyard   /   Freight lane', 'Mira', 'Vault13Female',
+          'Thirteen was home until we scattered. I haul freight out of Redding now. I can leave with the wagons. See that number on your bond? They’ll count you back in. If you need a day pass, ask Stark at the northwest gate. Blue cloth won’t get you through.',
+          [['“Thanks, Mira.”', hide]]);
+      }
       if (id === 'barracksServant') {
-        return barkNpc('outerCourtyard', 'barracksServant', s.chiefServant
-          ? ['Halvorsen’s snitch! Keep walking.', 'You sold Connar’s book for an Inner Pass.', 'Stay away from our bunks.']
-          : suitExposed()
-            ? ['Keep that Citizen blue out of our bunks.', 'Second auction’s ' + daysLeftText() + '. Keep your head down.', 'You’re not from Vault 8 — what’s with the thirteen?']
-            : ['Taggart locks the Field Post at twenty hundred.', 'Another caravan from Redding just rolled in.', 'Quiet shift in the Courtyard, for once.']);
+        return speakAs('Servant Barracks   /   Laundry', 'Nadia', 'PrimitiveFemale',
+          s.chiefServant ? 'You sold Connar’s book for a pass. Stay away from our bunks.' :
+          'I wash sheets here. That tag gets me from the Stacks to these cots and back. People still waiting on Allocation don’t even get that walk. ' +
+          (suitExposed() ? 'Cover that thirteen before Taggart sees it.' : 'Taggart locks the Field Post at twenty hundred.'),
+          [['“I’ll leave you to it.”', hide]]);
       }
       if (id === 'fieldClerk') {
         const opts = [];
@@ -1754,19 +1759,17 @@ window.initServantsModule = function initServantsModule() {
             : ['Keep your voice low near the cookfire.', 'Names on paper outlast clubs in the dark.', 'Marta still needs a real seal for the petition.']);
       }
       if (id === 'ricoStacks') {
-        if (s.chiefServant) return barkNpc('stacksTenements', 'ricoStacks', ['Sellout. Keep off my planks.', 'Old Pell locked the cellar after you ran to Halvorsen.']);
-        if (pellDead) return barkNpc('stacksTenements', 'ricoStacks', ['Old Pell is dead… watch your back down in the pipes.', 'Griggs is getting bold in the tunnels without Pell.']);
-        return barkNpc('stacksTenements', 'ricoStacks', [
-          'Rain barrel’s dry. Move along.',
-          'Watch out for Griggs if you drop down to Connar’s crates.',
-          'Chalk marks wash off if you don’t watch your step.'
-        ]);
+        return speakAs('The Stacks   /   Water detail', 'Rico', 'PrimitiveMale',
+          s.chiefServant ? 'Sellout. Pell locked the cellar after you ran to Halvorsen.' :
+          pellDead ? 'Pell’s dead. Griggs is getting bold down in the pipes. Watch your back.' :
+          'My slip says to fill this barrel. Pell pays me to watch who walks past it. Mind the chalk under the rim and keep an eye out for Griggs below.',
+          [['“Understood.”', hide]]);
       }
       if (id === 'vexStacks') {
         if (s.chiefServant) return barkNpc('stacksTenements', 'vexStacks', ['Kess is hunting you, traitor.', 'Halvorsen’s little lapdog.']);
         if (kessDead) return barkNpc('stacksTenements', 'vexStacks', ['Kess is gone. The Bell is scatter-shot.', 'Somebody’s going to pay for Kess.']);
         if (s.manifoldStatus === 'sabotaged' && !s.bellRelayReported) {
-          return speakAs('The Stacks   /   The Bell Cell', 'Vex', 'Vest',
+          return speakAs('The Stacks   /   The Bell Cell', 'Vex', 'LongHairJacket',
             'Word travels fast — you rigged the Gecko conduit relay?',
             [
               ['“Tell Kess the floodlights drop on my signal.”', () => {
@@ -1780,9 +1783,10 @@ window.initServantsModule = function initServantsModule() {
               ['“Forget I mentioned it.”', hide]
             ]);
         }
-        return barkNpc('stacksTenements', 'vexStacks', s.bellRelayReported
-          ? ['Fuses are boxed. Waiting on your signal.', 'Kess has the whole cell ready.']
-          : ['Petitions don’t stop Acquisition patrols.', 'Auction’s ' + daysLeftText() + ' — talk is cheap.', 'Keep moving, Thirteen.']);
+        return speakAs('The Stacks   /   The Bell Cell', 'Vex', 'LongHairJacket',
+          s.bellRelayReported ? 'Fuses are boxed. Waiting on your signal.' :
+          'I run fuses from this shed. Kess gets the good ones. Auction’s ' + daysLeftText() + '. Talk is cheap.',
+          [['“Keep moving, Vex.”', hide]]);
       }
       if (id === 'joraStacks') {
         return barkNpc('stacksTenements', 'joraStacks', [

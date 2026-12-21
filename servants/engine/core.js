@@ -99,6 +99,7 @@ function shiftTalk(id){
 }
 function speakerPortrait(skin,identity=''){
  const g=$('#speaker').getContext('2d');g.imageSmoothingQuality='high';
+ if(cityCast.has(skin))return cityCast.portrait(g,skin);
  const alt=skin==='Vault'?['A','B','C'].indexOf(identity):-1;
  const col=alt>=0?4+alt:['Enclave','Vault','Vest','Skirt'].indexOf(skin);
  g.drawImage(art.faces,col*480,0,480,528,0,0,400,440);

@@ -1,0 +1,63 @@
+'use strict';
+// Registered NPCs. Loot and aimed shots use the world plates. Dialogue uses a closer camera.
+const cityCast = (() => {
+  const sheets = {};
+  let portraits;
+  const has = skin => Object.hasOwn(cityFrames, skin);
+  async function load() {
+    portraits = await loadImage('City portraits', 'art/city/portraits.webp');
+    await Promise.all(Object.entries(cityPages).map(async ([skin, url]) => {
+      sheets[skin] = await loadImage(skin, url);
+    }));
+  }
+  function paint(g, skin, rect, x, y, scale) {
+    const [u,v,w,h,ox,oy] = rect;
+    g.drawImage(sheets[skin],u,v,w,h,x-ox*scale,y-oy*scale,w*scale,h*scale);
+  }
+  function sample(t) {
+    if (t.dead) return ['fall', reduced ? 9 : Math.min(9, Math.floor((t.fallT ?? 1)/.068))];
+    const a = state.combat.action;
+    if (t.attackPose && a?.attacker === t) {
+      const shoot = a.kind === 'npcShoot';
+      const k = a.t < a.wind*.46 ? 0 : a.t < a.wind-(shoot ? 0 : .04) ? 1 :
+        a.t < a.wind+.13 ? 2 : 3;
+      return [shoot ? 'shoot' : 'punch', k];
+    }
+    if (t.hitT > 0) return ['hit', t.hitT > .208 ? 0 : t.hitT > .095 ? 1 : 2];
+    if (t.movingPose) return ['walk',t.movingPose-1];
+    return ['idle',reduced ? 0 : Math.floor(now*1.55+t.x*.03)%4];
+  }
+  function world(t,x,y,h,hovered) {
+    const [clip,key] = sample(t);
+    const [image,shadow] = cityFrames[t.skin][clip][key][t.dir ?? 2];
+    const scale = castHeight(t.skin,h)/284;
+    paint(ctx,t.skin,shadow,x,y,scale*2);
+    ctx.save();
+    if (hovered) {
+      const attack = !t.dead && (yardMode16 === 'attack' || field.classList.contains('attack-mode'));
+      ctx.shadowColor = attack ? '#ff1c0a' : shiftPeek16 ? '#ffd557' : '#86f552';
+      ctx.shadowBlur = 3;
+      for (const [dx,dy] of [[-1.6,0],[1.6,0],[0,-1.6],[0,1.6]]) {
+        ctx.shadowOffsetX=dx;ctx.shadowOffsetY=dy;
+        paint(ctx,t.skin,image,x,y,scale);
+      }
+    } else paint(ctx,t.skin,image,x,y,scale);
+    ctx.restore();
+  }
+  function frame(g,skin,row,pose,x,y,h) {
+    const bank = cityFrames[skin];
+    const poses = pose >= 1 && pose <= 8 ? bank.walk[pose-1] : bank.idle[0];
+    paint(g,skin,poses[row][0],x,y,h/284);
+  }
+  function portrait(g,skin) {
+    const col = Object.keys(cityPages).indexOf(skin);
+    g.drawImage(portraits,col*400,0,400,440,0,0,400,440);
+  }
+  function corpseBox(btn,t) {
+    const [, ,w,h,ox,oy] = cityFrames[t.skin].fall[9][t.dir ?? 2][0];
+    const scale = castHeight(t.skin,armorSize*t.scale)/284;
+    Object.assign(btn.style,{width:(w*scale+14)+'px',height:(h*scale+14)+'px',
+      marginLeft:(-ox*scale-7)+'px',marginTop:(-oy*scale-7)+'px'});
+  }
+  return {has, load, frame, world, portrait, sample, corpseBox};
+})();

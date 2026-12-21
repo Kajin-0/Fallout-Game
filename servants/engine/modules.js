@@ -1493,6 +1493,7 @@ const NPC_COMBAT_SPECS = {
   clerk:            { hp: 24, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 48, faction: 'vcCitizen',  xp: 50,  caps: 40, flee: true, loot: { shot: 1 } },
   walker21:         { hp: 34, ac: 12, dt: 1, dr: 20, weapon: 'pistol',        skill: 70, faction: 'stacksBell', xp: 80,  caps: 25, loot: { pistol: 1, ammo: 8, jacket: 1 } },
   courtyardTrader:  { hp: 34, ac: 10, dt: 1, dr: 15, weapon: 'huntingRifle',  skill: 72, faction: 'caravan',    xp: 80,  caps: 65, loot: { pistol: 1, ammo: 10, shot: 1 } },
+  caravanMira:      { hp: 24, ac: 7,  dt: 0, dr: 5,  weapon: null,            skill: 45, faction: 'neutral',    xp: 40,  caps: 9,  flee: true, loot: { soda: 1 } },
   barracksServant:  { hp: 22, ac: 6,  dt: 0, dr: 5,  weapon: null,            skill: 45, faction: 'stacks',     xp: 40,  caps: 8,  flee: true, loot: { soda: 1 } },
   fieldClerk:       { hp: 24, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 48, faction: 'vcCitizen',  xp: 50,  caps: 35, flee: true, loot: { shot: 1 }, questDrop: ['notarySeal', () => !state.bag.notarySeal] },
   inspectorKrell:   { hp: 48, ac: 20, dt: 5, dr: 40, weapon: 'smg10',         skill: 78, faction: 'vcSecurity', xp: 120, caps: 45, loot: { smg10: 1, ammo: 15, combat: 1 }, questDrop: ['enclaveFragment', () => !state.bag.enclaveFragment] },
@@ -1623,6 +1624,7 @@ function syncNpcVisual(t){
     const btn=document.querySelector('[data-zone-prop="'+t.id+'"]');
     if(btn){
       btn.style.left=t.x+'px';btn.style.top=t.y+'px';
+      if(t.dead&&cityCast.has(t.skin))return cityCast.corpseBox(btn,t);
       if(t.dead){btn.style.width='124px';btn.style.height='72px';btn.style.marginLeft='-62px';btn.style.marginTop='-36px';}
     }
   }
@@ -1787,6 +1789,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false){
   const skin=t.skin||'Peasant',id=Appearance.clean(t.appearance);
   const row=t.dir??2;
   const gx=useLocalOrigin?0:x,gy=useLocalOrigin?0:y;
+  if(cityCast.has(skin))return cityCast.world(t,gx,gy,h,isHovered);
   const has3D=typeof humanFrames==='object'&&!!humanFrames[skin];
   if(t.dead){
     if(has3D){
@@ -2208,7 +2211,7 @@ function npcEnemyAction(e){
     const reaction=counterReaction(pending.hit,look,incoming);
     const fam=typeof maleMotion==='object'?maleMotion.family(wId):'pistol';
     const has3D=typeof humanFrames==='object'&&!!humanFrames[e.skin];
-    e.attackPose=has3D?(fam==='smg10'?'smg10/Fire:1':fam==='huntingRifle'?'huntingRifle/Fire:1':'pistol/High:3'):0;
+    e.attackPose=cityCast.has(e.skin)?'shoot':has3D?(fam==='smg10'?'smg10/Fire:1':fam==='huntingRifle'?'huntingRifle/Fire:1':'pistol/High:3'):0;
     nextAction('npcShoot',.62,{attacker:e,weapon:wId,wind:.24,contact:false,pending,reaction});
     return;
   }
@@ -2219,7 +2222,7 @@ function npcEnemyAction(e){
     const look=player.dir>0?1+player.row:4-player.row;
     const incoming=toward(e.x-player.x,e.y-player.y);
     const reaction=counterReaction(pending.hit,look,incoming);
-    e.attackPose=art.strikes?.[e.skin]?113:0;
+    e.attackPose=cityCast.has(e.skin)?'punch':art.strikes?.[e.skin]?113:0;
     nextAction('npcPunch',.56,{attacker:e,wind:.22,contact:false,pending,reaction});
     audio.play('punch');return;
   }
@@ -2930,10 +2933,11 @@ function paintRoute(){
 // Fit the two civilian sheets once, after applying the actor's individual
 // size. Cached silhouettes pass through castFrame at their own density.
 function castHeight(skin,h){
-  return h*(skin==='Skirt' ? .955 : skin==='Vest' ? .94 : 1);
+  return h*(skin==='PrimitiveFemale'||skin==='Vault13Female' ? .94 : skin==='Skirt' ? .955 : skin==='Vest' ? .94 : 1);
 }
 function castFrame(g,skin,row,pose,x,y,h,identity=''){
   h=castHeight(skin,h);
+  if(cityCast.has(skin))return cityCast.frame(g,skin,row,pose,x,y,h);
   if(identity)g=Appearance.target(g,identity,skin,row,pose);
   if(typeof pose==='string')return maleMotion.draw(g,skin,row,pose,x,y,h);
   if(pose>=400)return drawHands20(g,skin,row,pose,x,y,h);
@@ -3781,7 +3785,7 @@ async function boot(){
   art.strikes=bank(0);art.kicks=bank(1);art.reactions=bank(2);
   art.guns=bank(3);art.interactions=bank(4);
   art.creature=splitFrames(creature,4,3);
-  await Promise.all([maleMotion.load(),Appearance.load()]);
+  await Promise.all([maleMotion.load(),Appearance.load(),cityCast.load()]);
 
   restart();
   previous=performance.now()-42;

@@ -14,6 +14,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   let pendingZoneAction = null;
   const zoneMarkers = [];
   function sizeZoneActor(btn,item) {
+    const actor = state?.npcCombat?.[npcKey(window.ACTIVE_ZONE_ID,item.id)];
+    if (actor?.dead && cityCast.has(actor.skin)) return cityCast.corpseBox(btn,actor);
     // Keep a fixed interaction height where a cast change would alter a saved target.
     const base = armorSize * (item.scale || 0.90);
     const h = item.fixedTargetHeight ? base : castHeight(item.skin, base);
@@ -108,6 +110,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       m.left = t.x + 'px'; m.top = t.y + 'px';
     }
     for (const zm of zoneMarkers) {
+      const actor = zm.kind === 'actor' && state?.npcCombat?.[npcKey(zm.zoneId,zm.id)];
+      if (actor) { zm.x = actor.x; zm.y = actor.y; }
       zm.el.style.left = zm.x + 'px';
       zm.el.style.top = zm.y + 'px';
     }
@@ -823,14 +827,15 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         const isDead = !!ct?.dead;
         const isHov = tracked === 'zactor:' + a.id;
         const atkHover = isHov && (yardMode16 === 'attack' || field.classList.contains('attack-mode'));
-        const needsCombatDraw = ct && (isDead || ct.attackPose || ct.hitT > 0 || ct.movingPose || atkHover);
+        const registered = cityCast.has(ct?.skin);
+        const needsCombatDraw = ct && (registered || isDead || ct.attackPose || ct.hitT > 0 || ct.movingPose || atkHover);
         drawables.push({
-          y: maleMotion.corpseDepth(ct, ay),
+          y: registered && isDead && cityCast.sample(ct)[1] < 9 ? ay : maleMotion.corpseDepth(ct, ay),
           draw: () => {
             const sc = a.scale || 0.90;
             const h = armorSize * sc;
             if (needsCombatDraw) {
-              if (!isDead) {
+              if (!isDead && !registered) {
                 ctx.save();
                 ctx.translate(ax, ay);
                 ctx.save(); ctx.scale(1, 0.34); glow(0, -4, castHeight(a.skin, h) * 0.28, '#140b03', 0.68); ctx.restore();
