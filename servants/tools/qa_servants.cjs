@@ -435,14 +435,15 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   const morningClerkBack = await ev(() => !!document.querySelector('[data-zone-prop="fieldClerk"]'));
   ok(morningClerkBack, 'Resting until morning (07:00) restores Clerk Taggart on shift');
 
-  // Verify minor Courtyard NPC (barracksServant) uses authentic Fallout 2 overhead floating bark (NO dialogue modal!)
-  const barkTest = await ev(() => {
-    floats16 = [];
+  // Laundry detail now has a named portrait. Other bystanders still bark.
+  const laundry = await ev(() => {
     window.runZoneAction('outerCourtyard', 'barracksServant');
-    return { modalOpen: modal.open, floats: floats16.length, text: floats16[0]?.text || '' };
+    const result = modal.open && !!$('#speaker') && /Nadia/i.test(modal.innerText) &&
+      /Allocation/.test(pane.textContent) && getNpcCombatant('barracksServant').skin === 'PrimitiveFemale';
+    hide();
+    return result;
   });
-  ok(!barkTest.modalOpen && barkTest.floats > 0 && barkTest.text.length > 5,
-    'Minor NPC (Nadia) uses authentic Fallout 2 floating overhead bark instead of tutorial modal: ' + JSON.stringify(barkTest));
+  ok(laundry, 'Nadia explains her laundry assignment with the registered portrait');
 
   // Trigger Heat >= 4 -> Acquisition Inspector Krell appears immediately -> resolve Loyalty Test -> Enclave Relay Fragment!
   await ev(() => {
@@ -491,7 +492,9 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
 
   // 8. Verify new trimetric Vault 8 Maintenance Tunnels zone, Connar Tunnel Cache & Gecko Conduit Manifold
   await ev(() => {
-    window.travelToZone('maintenanceTunnels', [660, 460]);
+    window.runZoneAction('stacksTenements', 'cellarHatch');
+    pane.querySelector('.choices button').click();
+    if (ACTIVE_ZONE_ID !== 'maintenanceTunnels') throw Error('Cellar descent failed');
   });
   await p.locator('[data-zone-prop="tunnelCache"]').click({ modifiers: ['Shift'] });
   await p.waitForFunction(() => player.running && player.moving);
@@ -632,11 +635,12 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.waitForFunction(() => !modal.open);
   ok(true, 'Narrated 4-Slide Fallout 2 Act I Epilogue steps cleanly through Slides 1-4 reflecting actual choices & Enclave relic');
 
-  // Round-trip with armor, weapon, quest flags and loot across ALL 8 zones. Cells must belong to the rebuilt graph.
+  // Round-trip with armor, weapon, quest flags and loot across all zones. Cells must belong to the rebuilt graph.
   const saved = await ev(() => {
     const verified = [];
     for (const id of Object.keys(window.SERVANTS_ZONES)) {
-      travelToZone(id);
+      // Isolate serialization from admission. Some zones require separate permits.
+      travelToZone(id, undefined, true);
       const {x, y} = player;
       if (!saveSlot21(5)) throw Error('Save failed ' + id);
       travelToZone(id === 'processingGate' ? 'outerCourtyard' : 'processingGate');
@@ -694,7 +698,10 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
 
   // Verify A + Enter also works cleanly in Processing Annex (indoor), Outer Courtyard, and Central Council Chamber!
   for (const zId of ['processingAnnex', 'outerCourtyard', 'vcCouncilChamber']) {
-    await ev(id => { travelToZone(id); }, zId);
+    await ev(id => {
+      travelToZone(id, undefined, true);
+      if (ACTIVE_ZONE_ID !== id) throw Error(id);
+    }, zId);
     await key('a');
     ok(await ev(() => inBattle() && !$('#peace').disabled), 'Combat starts & End Combat is enabled with zero hostiles in ' + zId);
     await key('Enter');
@@ -873,7 +880,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     state.hp = state.maxHP;
     state.bag.connarLedger = 1;
     state.bag.wrench = 1;
-    travelToZone('maintenanceTunnels', [660, 460]);
+    travelToZone('maintenanceTunnels', [660, 460], true); // Underground combat fixture
     runZoneAction('maintenanceTunnels', 'tunnelLurker');
   });
   await p.locator('.choices button', { hasText: 'Two chalk ticks' }).click();
@@ -974,7 +981,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     restart();
     state.story.downtownCleared = true; state.bag.downtownPass = 1;
     state.story.heat = 8; // Marsh withdraws her bid!
-    travelToZone('vcCouncilChamber', [940, 530]);
+    travelToZone('vcCouncilChamber', [940, 530], true); // Already inside when Heat rises
     runZoneAction('vcCouncilChamber', 'auctionClerk');
   });
   await p.locator('.choices button', { hasText: 'Step forward' }).click();
