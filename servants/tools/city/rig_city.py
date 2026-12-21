@@ -23,8 +23,8 @@ def quat(a,b):
 # Shoulder, hip and rest spacing of the feet. Additional joints are fitted
 # inside separate connected limbs, so a hand beside a hip never moves with it.
 specs={
- 'PrimitiveMale':(.219,.118,.211),
- 'PrimitiveFemale':(.174,.109,.151),
+ 'PrimitiveMale':(.219,.118,.245),
+ 'PrimitiveFemale':(.174,.109,.112),
  'Vault13Female':(.175,.106,.137),
  'LongHairJacket':(.211,.110,.190),
 }
@@ -127,7 +127,7 @@ class Actor(Camera):
         side=2.1+breath*.5+impulse*6
         # A standing root follows the shorter fully planted leg. The
         # jacket was sculpted with an unusually wide stance.
-        rise={'PrimitiveMale':.001,'PrimitiveFemale':-.009,
+        rise={'PrimitiveMale':-.006,'PrimitiveFemale':-.016,
               'Vault13Female':-.007,'LongHairJacket':.024}[self.name]
         root=self.bind[0]+[.017+.004*breath,0.,rise-.033*abs(stride)-.035*impulse+.003*breath]
         pelvis=rot(0,-2,3*stride)
@@ -179,6 +179,16 @@ class Actor(Camera):
                 lower=7+s*3+impulse*32+breath*2
             out=14 if not female else 13
             bend=5
+            # Different weight shifts and relaxed elbows on the two details.
+            if idle and self.name=='PrimitiveFemale':
+                upper=-3+s*7+breath
+                lower=25+s*7+2*breath
+                bend=-5 if s>0 else 3
+            if idle and self.name=='PrimitiveMale':
+                upper=-8+s*6+breath
+                lower=13+s*9+2*breath
+                out=17
+                bend=1
             if fall:
                 upper=[0,14,25,35,30,34,57,84,90,89][key]
                 lower=[25,41,58,72,55,57,76,90,90,89][key]

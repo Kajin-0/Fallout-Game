@@ -233,7 +233,7 @@ window.SERVANTS_ZONES = {
         x: 503, y: 364, dir: 2, scale: 0.88,
         label: 'Talk to Nadia inside the Barracks',
         examine: 'A laundress sorts numbered bundles beside the cots. A brass tag at her wrist reads “Barracks laundry • return at count.” She is uninjured.',
-        anchor: [565, 405]
+        anchor: [621, 402]
       },
       {
         id: 'fieldClerk',
