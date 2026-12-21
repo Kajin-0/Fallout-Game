@@ -4,7 +4,7 @@
 
 window.SERVANTS_ITEMS = {
   bondReceipt: {
-    name: 'Bond Receipt (UNVERIFIED)',
+    name: 'Bond Plate & File (UNVERIFIED)',
     kind: 'Papers',
     verb: 'READ',
     weight: 0,
@@ -16,21 +16,8 @@ window.SERVANTS_ITEMS = {
       <rect x="19" y="42" width="26" height="9" rx="1" fill="none" stroke="#9b2218" stroke-width="2.2" transform="rotate(-7 32 46)"/>
       <path d="M23 46.5h18" stroke="#9b2218" stroke-width="2.2" transform="rotate(-7 32 46)"/>
     </svg>`,
-    description: 'Vault City Emergency Labor Statute, Section 9. Subject: Vault 13-born. Manner of Acquisition: UNVERIFIED. Re-auction pending in 3 days.'
-  },
-  workPass: {
-    name: 'Day-Labor Work Pass',
-    kind: 'Papers',
-    verb: 'READ',
-    weight: 0,
-    value: 15,
-    equippable: false,
-    iconSvg: `<svg viewBox="0 0 64 64" aria-hidden="true">
-      <rect x="10" y="16" width="44" height="32" rx="3" fill="#c7d0b8" stroke="#1e2418" stroke-width="3"/>
-      <rect x="15" y="21" width="12" height="14" fill="#3a4c32" stroke="#1e2418" stroke-width="2"/>
-      <path d="M31 24h18M31 30h15M15 41h34" stroke="#2a3524" stroke-width="2.4" stroke-linecap="round"/>
-    </svg>`,
-    description: 'Stamped Vault City Courtyard permit. Grants daylight access between the Stacks and Servant Processing — never Inner City.'
+    description: 'Vault City Emergency Labor Statute, Section 9. Subject: Vault 13-born. Manner of Acquisition: UNVERIFIED. Re-auction Lot #09.',
+    transcript: 'VAULT CITY ACQUISITION FILE — LOT #09\nSubject: Vault 13-born. No Vault 8 citizenship. No NCR registry.\nFormer Patron: Citizen Arden (deceased — estate liquidated).\nManner of Acquisition: UNVERIFIED.\nNote: Garment classified as Vault-Precedence Salvage; alteration prohibited.'
   },
   connarKey: {
     name: "Connar's Locker Key",
@@ -59,7 +46,8 @@ window.SERVANTS_ITEMS = {
       <rect x="26" y="18" width="18" height="10" rx="1" fill="#d9cca8" stroke="#2b190b" stroke-width="1.8"/>
       <path d="M29 22h12M29 25h9" stroke="#3a2815" stroke-width="1.8"/>
     </svg>`,
-    description: 'Leather-bound notebook from Connar’s collapsed rebellion: guard schedules, Stacks debts, a conduit map, and three cell names — Marta Voss, Old Pell, and Kess.'
+    description: 'Leather-bound notebook from Connar’s 2268 rebellion: guard shift change at 20:00, Stacks tunnel chalk marks, and three cells — Marta Voss, Old Pell, and Kess.',
+    transcript: 'CONNAR’S LEDGER (2268 — SCORCHED PAGES)\n• Shift Note: Field Post clerks knock off at 20:00. Night guard runs thin.\n• Tunnel Code: Two chalk ticks on the pipe — Rico watches the Stacks cellar trapdoor. Old Pell knows the Gecko bypass valve. Watch out for scavengers squatting near the north cache.\n• Last Entry: We broke before the Guard ever hit us. Marta wants signatures, Pell wants tunnels, Kess wants fire. Pick one — try to serve all three and you burn alone.'
   },
   raidLedger: {
     name: 'Acquisition Raid Ledger',
@@ -73,7 +61,8 @@ window.SERVANTS_ITEMS = {
       <path d="M18 20h28M18 27h24M18 34h28M18 41h20" stroke="#2c3525" stroke-width="2.3" stroke-linecap="round"/>
       <circle cx="42" cy="40" r="8" fill="#8f1e15" fill-opacity=".85" stroke="#2c0906" stroke-width="2"/>
     </svg>`,
-    description: 'Copied Vault City Acquisition Office schedules proving systematic raids on outside villages to replenish bonded labor.'
+    description: 'Stolen Vault City Acquisition schedules proving patrols raid outside villages and stamp captives “voluntary.”',
+    transcript: 'ACQUISITION OFFICE — OFF-BOOK INTAKE LOG\n• Modoc Outskirts Sweep: 3 laborers seized before dawn (incl. Jora — stamped VOLUNTARY, held Corrections Cell B).\n• Klamath Trail Patrol: 2 drifters detained, collar-tagged Section 9.\n• Directive (C. Corvus): Maintain labor headcount prior to NCR Annexation Census.'
   },
   annexCard: {
     name: 'Annex Clearance Card',
@@ -122,7 +111,7 @@ window.SERVANTS_START_LOADOUT = {
   drops: [],
   cacheBag: { connarLedger: 1, jacket: 1, pistol: 1, ammo: 8, wrench: 1, caps: 15 },
   merchants: null,
-  bag: { bondReceipt: 1, workPass: 1 },
+  bag: { bondReceipt: 1 },
   searched: false,
   key: false,
   primed: false,
@@ -133,32 +122,45 @@ window.SERVANTS_START_LOADOUT = {
   room: false,
   ending: null,
   history: [],
-  // Servants of the Gate story flags (zero HUD additions — drives dialogue, Pip-Boy & world state)
+  // Servants of the Gate story flags (zero HUD additions — drives dialogue, consequences, Pip-Boy & world state)
   story: {
     day: 1,
     origin: 'unverified', // 'voluntary' | 'raided' | 'slaver' | 'outsideBorn' | 'expelled' | 'dontRemember'
     audited: false,
     metToma: false,
+    tomaDead: false,
     lockerUnlocked: false,
     annexAccess: false,
+    annexLoudBreak: false,
+    vanceConfrontedLoud: false,
     raidLedgerCopied: false,
     conduitChecked: false,
     conduitOpened: false,
     stampLifted: false,
     tunnelCacheLooted: false,
+    tunnelTrapDisarmed: false,
+    griggsPacified: false,
     manifoldStatus: null,
     noticeRead: false,
     downtownCleared: false,
+    passRevoked: false,
     joraFreed: false,
+    barkusDistracted: false,
     metRook: false,
     metMarsh: false,
+    marshAlienated: false,
     patronCharterFound: false,
-    permitStage: 0, // 0 = none, 1 = Phyllis asked for Form 14-B, 2 = Taggart stamped 14-B, 3 = Form 14-A issued
+    chemDilemma: null, // null | 'smuggled' | 'delivered' | 'blackmailed' | 'exposed'
+    tailOutcome: null, // null | 'followers' | 'bram' | 'security'
+    chiefServant: false,
+    imprisoned: false,
     loyaltyTestDone: false,
     enclaveFragmentFound: false,
     docketRead: false,
     annexArmoryOpen: false,
     correctionsArmoryOpen: false,
+    jammed: {},
+    burned: {},
     act1Outcome: null,
     heat: 1, // Starts at 1 because exposed Vault 13 blue draws attention in Vault City
     solidarity: { stacks: 0, ledger: 0, gate: 0, bell: 0 },
@@ -233,28 +235,43 @@ Object.assign(window.SERVANTS_ITEMS, {
   patronCharter: {
     name: "Citizen Arden's Estate Charter",
     kind: 'Papers',
+    verb: 'READ',
     weight: 0,
     value: 0,
     equippable: false,
-    description: 'Your late reformist patron’s sealed legal brief citing Vault City Charter Art. IV: an UNVERIFIED acquisition lacking a notarized Vault 8 intake witness cannot legally be re-auctioned under Section 9.',
+    description: 'Your late patron’s sealed legal brief invoking Charter Art. IV to void Lot #09.',
+    transcript: 'ESTATE OF CITIZEN ARDEN — ARTICLE IV BRIEF\n“Vault City Charter Article IV bars re-auctioning any Vault-born subject whose Acquisition Intake lacks a notarized Vault 8 witness. Should my estate be liquidated prior to appeal, Lot #09 is legally entitled to immediate Constitutional Manumission.”',
     iconSvg: '<svg viewBox="0 0 64 64"><rect x="12" y="8" width="40" height="48" rx="2" fill="#ded3b5" stroke="#2a2010" stroke-width="3"/><path d="M19 18h26M19 25h22M19 32h26M19 39h16" stroke="#3d3019" stroke-width="2.2" stroke-linecap="round"/><circle cx="42" cy="43" r="7" fill="#9c2920" stroke="#2a0a07" stroke-width="2"/><path d="M39 49l-2 7 5-3 5 3-2-7" fill="#b3342a" stroke="#2a0a07" stroke-width="1.5"/></svg>'
   },
-  courierPermit: {
-    name: 'Municipal Courier Permit (Form 14-A)',
-    kind: 'Papers',
-    weight: 0,
-    value: 50,
+  autoDocMeds: {
+    name: 'Diverted Auto-Doc Medpack',
+    kind: 'Medical',
+    verb: 'INSPECT',
+    weight: 3,
+    value: 160,
     equippable: false,
-    description: 'Triple-stamped Vault City Form 14-A counter-signed by Permit Clerk Phyllis. Grants recognized municipal errand clearance and lowers patrol scrutiny across Vault City.',
-    iconSvg: '<svg viewBox="0 0 64 64"><rect x="10" y="12" width="44" height="40" rx="2" fill="#cdd9be" stroke="#1e2918" stroke-width="3"/><rect x="15" y="17" width="34" height="8" fill="#355a30"/><text x="32" y="23.5" text-anchor="middle" font-size="6.8" font-weight="bold" fill="#e9f4d4">FORM 14-A</text><path d="M16 33h24M16 40h18" stroke="#2b3823" stroke-width="2.2"/><circle cx="44" cy="40" r="6" fill="none" stroke="#275c24" stroke-width="2.3"/></svg>'
+    description: 'A sealed Vault City clinical cooler stamped VAULT 8 — INTERNAL USE ONLY, packed with antibiotics and antivenom vials skimmed by Dr. Hollis.',
+    iconSvg: '<svg viewBox="0 0 64 64"><rect x="10" y="16" width="44" height="34" rx="4" fill="#d8dfd5" stroke="#1c2720" stroke-width="3"/><path d="M24 16v-4a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v4" fill="none" stroke="#1c2720" stroke-width="3"/><rect x="28" y="23" width="8" height="20" rx="1" fill="#b3241c"/><rect x="22" y="29" width="20" height="8" rx="1" fill="#b3241c"/></svg>'
+  },
+  cellKey: {
+    name: 'Corrections Emitter Keycard',
+    kind: 'Access',
+    verb: 'USE',
+    weight: 0,
+    value: 45,
+    equippable: false,
+    description: 'Officer Barkus’s yellow-striped Vault City detention keycard. Drops the Corrections Center cell force-fields cleanly without triggering an alarm.',
+    iconSvg: '<svg viewBox="0 0 64 64"><rect x="12" y="16" width="40" height="32" rx="3" fill="#474128" stroke="#16140c" stroke-width="3"/><rect x="12" y="23" width="40" height="7" fill="#e6c440"/><path d="M18 39h14M38 39h8" stroke="#ffe57f" stroke-width="2.6" stroke-linecap="round"/></svg>'
   },
   enclaveFragment: {
     name: 'Cracked Enclave Relay Fragment',
     kind: 'Papers',
+    verb: 'READ',
     weight: 1,
     value: 95,
     equippable: false,
-    description: 'A charred black pre-war power-armor comm module confiscated during an Acquisition sweep. Its tiny amber diode still blinks on a dead West Coast military carrier band — someone is maintaining a transmitter out in the wastes.',
+    description: 'A charred black pre-war power-armor comm module confiscated during an Acquisition sweep. Its amber diode still blinks on a dead West Coast military band.',
+    transcript: 'DECODED CARRIER FRAGMENT — NAVARRO BAND\n“…[static]… Relay 04 nominal… America the Beautiful loop active… squads north of Redding hold position… awaiting recall from East…”',
     iconSvg: '<svg viewBox="0 0 64 64"><rect x="14" y="14" width="36" height="36" rx="4" fill="#2d3136" stroke="#0c0e10" stroke-width="3"/><rect x="20" y="20" width="24" height="14" rx="2" fill="#181c20" stroke="#5a636d" stroke-width="2"/><circle cx="27" cy="27" r="3" fill="#e89a2c"/><path d="M34 25h7M34 29h5M20 42h24" stroke="#7d8a96" stroke-width="2.4" stroke-linecap="round"/><path d="M40 14l6-6" stroke="#9aa4ad" stroke-width="2.5" stroke-linecap="round"/></svg>'
   }
 });

@@ -22,7 +22,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
       plateW: plate.naturalWidth,
       plateH: plate.naturalHeight,
       hasBond: !!state.bag.bondReceipt,
-      hasPass: !!state.bag.workPass,
+      noWorkPassClutter: !state.bag.workPass,
       keeperSkin: npc.skin,
       cellsCount: cells.length,
       houseCount: house.length,
@@ -31,10 +31,10 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     };
   });
   ok(bootState.skin === 'Vault' && bootState.plateW === 1672 && bootState.plateH === 941 &&
-     bootState.hasBond && bootState.hasPass && bootState.keeperSkin === 'Combat' &&
+     bootState.hasBond && bootState.noWorkPassClutter && bootState.keeperSkin === 'Combat' &&
      bootState.cellsCount > 25 && bootState.houseCount > 20 && bootState.hudExtraMeters === 0 &&
      bootState.armorSize === 148,
-     'Boots cleanly at Yard Scale Standard (148) in Vault 13 jumpsuit on 1672x941 Vault City plate with zero HUD additions: ' + JSON.stringify(bootState));
+     'Boots cleanly at Yard Scale Standard (148) in Vault 13 jumpsuit on 1672x941 Vault City plate with Bond Receipt only (zero work-pass bloat / zero HUD additions): ' + JSON.stringify(bootState));
   await p.waitForTimeout(160);
   await snap('01_vault_city_gate');
 
@@ -74,17 +74,24 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   };
   await checkSuits();
 
-  // 2. Open Inventory (I) to verify Papers icons (Bond Receipt, Work Pass) & toggle close with I
+  // 2. Open Inventory (I) to verify Papers icon (Bond Receipt) & readable transcript, then close
   await key('i');
   await p.waitForFunction(() => modal.open && modal.classList.contains('inventory'));
   const invCheck = await ev(() => ({
     papersRendered: document.querySelectorAll('.lootArt.paper37 svg').length,
     vaultArmorEmpty: state.armor === null
   }));
-  ok(invCheck.papersRendered >= 2 && invCheck.vaultArmorEmpty, 'Inventory renders custom Papers SVG icons cleanly: ' + JSON.stringify(invCheck));
+  ok(invCheck.papersRendered >= 1 && invCheck.vaultArmorEmpty, 'Inventory renders custom Papers SVG icon cleanly: ' + JSON.stringify(invCheck));
   await snap('02_inventory_papers');
   await key('i');
   await p.waitForFunction(() => !modal.open);
+  const transcriptOk = await ev(() => {
+    useItem('bondReceipt');
+    const txt = pane.textContent;
+    hide();
+    return txt.includes('VAULT CITY ACQUISITION FILE') && txt.includes('UNVERIFIED');
+  });
+  ok(transcriptOk, 'Using Bond Receipt renders concise readable Vault City transcript');
 
   // 3. REAL HUMAN-CLICK TEST: Click visible Toma on canvas -> choose origin -> receive Key -> REAL CLICK Connar's Locker -> ZERO TELEPORT!
   async function clickWorld(wx, wy, opts = {}) {
@@ -173,14 +180,27 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
      modelAndAudio.allInBank && modelAndAudio.allInSynth,
     'All pistols share standard 3D pistol model & every weapon has authentic Fallout 2 sound cues + fallbacks: ' + JSON.stringify(modelAndAudio));
 
-  // Verify real Speech skill check click on Gate Guard Vance executes skillRoll16 cleanly with ZERO ReferenceError!
+  // Verify Gate Guard Vance 2-step deduction bluff: wrong trap burns Vance & raises Heat, correct detail executes skillRoll16!
   await ev(() => { state.profile.charisma = 7; talk(); });
   await p.waitForFunction(() => modal.open && pane.textContent.includes('Utility maintenance detail'));
   await p.locator('.choices button', { hasText: 'Utility maintenance detail' }).click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('who signed the shift slip'));
+  await p.locator('.choices button', { hasText: 'Sergeant Stark' }).click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('twenty hundred'));
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open);
+  const vanceTrap = await ev(() => ({ burned: !!state.story.burned?.vance, heat: state.story.heat }));
+  ok(vanceTrap.burned && vanceTrap.heat >= 2, 'Wrong deduction answer on Gate Guard Vance burns his bluff and raises Heat: ' + JSON.stringify(vanceTrap));
+  // Reset Vance burn to verify correct deduction answer (`Clerk Halvorsen — shift locks at twenty hundred`)!
+  await ev(() => { delete state.story.burned.vance; state.story.heat = 0; talk(); });
+  await p.locator('.choices button', { hasText: 'Utility maintenance detail' }).click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('who signed the shift slip'));
+  await p.locator('.choices button', { hasText: 'Clerk Halvorsen' }).click();
   await p.waitForFunction(() => modal.open && (pane.textContent.includes('temporary Annex card') || pane.textContent.includes('Back behind the yellow line')));
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open);
-  ok(true, 'Clicking Gate Guard Vance Speech check executes skillRoll16 with zero ReferenceError and clean outcome reply');
+  await ev(() => { delete state.story.burned.vance; });
+  ok(true, 'Correct deduction answer on Gate Guard Vance executes skillRoll16 cleanly with zero ReferenceError');
 
   // Verify exposed Vault 13 suit triggers Marta Voss cold reaction, then cover with Leather Jacket & re-check!
   await ev(() => { shiftTalk('cook'); });
@@ -435,7 +455,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   ok(krellHere, 'High Heat (>= 4) spawns Acquisition Inspector Krell in Outer Courtyard');
   await ev(() => { window.runZoneAction('outerCourtyard', 'inspectorKrell'); });
   await p.waitForFunction(() => modal.open && pane.textContent.includes('Enclave'));
-  await p.locator('.choices button', { hasText: /Annex Clearance|Municipal Courier|warrant/i }).first().click();
+  await p.locator('.choices button', { hasText: /Vault City Clearance|Annex Clearance|warrant/i }).first().click();
   await p.waitForFunction(() => modal.open && pane.textContent.includes('Enclave Relay Fragment'));
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open);
@@ -528,7 +548,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   });
   ok(!v8Bark.modalOpen && v8Bark.floats > 0, 'Vault 8 Gate Guard barks overhead cleanly without opening a modal');
 
-  // 9b. Verify Two Classic Act I Side Quests in Inner Downtown: Late Patron's Papers (Drawer 09) & The Permit Loop (Form 14-A)!
+  // 9b. Verify Two Deep Act I Side Quests in Inner Downtown: Late Patron's Papers (Drawer 09) & Dr. Hollis's Diverted Auto-Doc Meds Dilemma!
   await ev(() => { window.runZoneAction('vcDowntown', 'patronRegistry'); });
   await p.waitForFunction(() => modal.open && pane.textContent.includes('CITIZEN ARDEN'));
   await p.locator('.choices button', { hasText: /Annex Clearance|Bypass|Vault 13/i }).first().click();
@@ -536,16 +556,35 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open);
   ok(await ev(() => state.story.patronCharterFound && !!state.bag.patronCharter),
-    'Vault 8 Estate Registry Drawer 09 grants Citizen Arden Estate Charter (unlocks 6th Section 9 Legal Challenge path)');
+    'Vault 8 Estate Registry Drawer 09 grants Citizen Arden Estate Charter (unlocks Section 9 Legal Challenge path)');
 
   await ev(() => { window.runZoneAction('vcDowntown', 'permitClerk'); });
-  await p.waitForFunction(() => modal.open && pane.textContent.includes('Form 14-B'));
-  await p.locator('.choices button', { hasText: 'Notary Seal' }).click();
-  await p.waitForFunction(() => modal.open && pane.textContent.includes('Form 14-A'));
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Auto-Doc'));
+  await p.locator('.choices button', { hasText: 'Dr. Lin' }).click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Diverted Auto-Doc Medpack'));
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open);
-  ok(await ev(() => state.story.permitStage === 3 && !!state.bag.courierPermit),
-    'Permit Clerk Phyllis Form 14-B/14-A Permit Loop resolves cleanly and grants Municipal Courier Permit (Form 14-A)');
+  ok(await ev(() => state.story.chemDilemma === 'smuggled' && !!state.bag.autoDocMeds),
+    'Dr. Hollis Medical Supply Dilemma replaces Form 14-A/14-B and hands over Diverted Auto-Doc Medpack');
+  // Deliver Auto-Doc Medpack & Radscorpion Tail to Dr. Lin (Followers Medic) in Outer Courtyard!
+  await ev(() => {
+    window.travelToZone('outerCourtyard', [815, 540]);
+    state.bag.tail = 1;
+    window.runZoneAction('outerCourtyard', 'followersMedic');
+  });
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Followers'));
+  await p.locator('.choices button', { hasText: 'Auto-Doc Medpack' }).click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('antibiotic cartridges'));
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open);
+  await ev(() => { window.runZoneAction('outerCourtyard', 'followersMedic'); });
+  await p.locator('.choices button', { hasText: 'Radscorpion Tail' }).click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('antivenom'));
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open);
+  ok(await ev(() => state.story.chemDilemma === 'delivered' && state.story.tailOutcome === 'followers' && !state.bag.autoDocMeds && !state.bag.tail),
+    'Dr. Lin receives smuggled Auto-Doc Medpack and brews Stacks antivenom from Radscorpion Tail cleanly');
+  await ev(() => { window.travelToZone('vcDowntown', [840, 680]); });
 
   // 10. Verify Remastered HD Central Council Plaza (full Yard Scale 148!) -> Playable Central Council Chamber Interior (plate #8) -> Live Second Auction (6th Charter Path!) & 4-Slide Epilogue!
   await ev(() => {
@@ -610,7 +649,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
           (gate ? !cells.includes(state.combat.foe.cell) : !$('#enemy').hidden) ||
           playerSkin() !== 'Jacket' || handAction(state) !== 'pistol' || !state.story.conduitOpened ||
           !state.bag.tunnelMap || !state.story.noticeRead || !state.bag.patronCharter ||
-          !state.bag.courierPermit || !state.bag.enclaveFragment) throw Error('Invalid restore in ' + id);
+          state.story.chemDilemma !== 'delivered' || !state.bag.enclaveFragment) throw Error('Invalid restore in ' + id);
       verified.push(id);
     }
     return verified;
@@ -795,6 +834,166 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     return window.ACTIVE_ZONE_ID === 'outerCourtyard' && isNpcDead('courtyardTrader', 'outerCourtyard');
   });
   ok(persistDead, 'Defeated custom-zone NPC Bram stays dead across Save/Load and zone transitions');
+
+  // 12. Real Fallout 2 Stakes, Traps, Permanent Faction Locks, Live Crime Retaliation, Jailbreak, Chief Servant Betrayal & Auction Loss State!
+  // 12a. Jammed Lock (no infinite Lockpick retry) + Bram Scam Trap (45 caps lost if gullible)
+  await ev(() => {
+    restart();
+    state.profile.skills = { ...(state.profile.skills || {}), lockpick: 25 };
+    window._origRand3 = Math.random; Math.random = () => 0.99; // force fail roll
+    inspectCache();
+  });
+  await p.locator('.choices button', { hasText: 'picking the rusted brass padlock' }).click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Lock Jammed'));
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open);
+  const jamCheck = await ev(() => {
+    if (window._origRand3) { Math.random = window._origRand3; delete window._origRand3; }
+    inspectCache();
+    const btns = [...pane.querySelectorAll('.choices button')].map(b => b.textContent);
+    hide();
+    return { jammed: !!state.story.jammed.locker, hasRetry: btns.some(b => /picking/i.test(b)) };
+  });
+  ok(jamCheck.jammed && !jamCheck.hasRetry, 'Failed Lockpick jams Connar Locker padlock cleanly with zero infinite retry: ' + JSON.stringify(jamCheck));
+
+  await ev(() => {
+    state.caps = 60;
+    travelToZone('outerCourtyard', [975, 685]);
+    runZoneAction('outerCourtyard', 'courtyardTrader');
+  });
+  await p.locator('.choices button', { hasText: 'quiet shortcut' }).click();
+  await p.locator('.choices button', { hasText: '45 caps' }).click();
+  await p.locator('.choices button', { hasText: 'Unfold the map' }).click();
+  await p.waitForFunction(() => !modal.open);
+  ok(await ev(() => state.caps === 15 && !!state.story.burned.bramScam),
+    'Bram Courtyard scam hustles gullible buyer out of 45 caps cleanly');
+
+  // 12b. Maintenance Tunnels: Tripwire damage (-14 HP) + Griggs chalk-code pacification + Permanent One-Way Gecko Manifold Lock!
+  await ev(() => {
+    state.hp = state.maxHP;
+    state.bag.connarLedger = 1;
+    state.bag.wrench = 1;
+    travelToZone('maintenanceTunnels', [660, 460]);
+    runZoneAction('maintenanceTunnels', 'tunnelLurker');
+  });
+  await p.locator('.choices button', { hasText: 'Two chalk ticks' }).click();
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open);
+  ok(await ev(() => state.story.griggsPacified === true), 'Griggs backs down via Connar Ledger chalk-tick deduction');
+
+  const hpBeforeTrap = await ev(() => state.hp);
+  await ev(() => { runZoneAction('maintenanceTunnels', 'tunnelCache'); });
+  await p.locator('.choices button').first().click(); // Blindly grab without disarming -> -14 HP!
+  await p.waitForFunction(() => !modal.open);
+  ok(await ev(b => state.hp === b - 14 && state.story.tunnelTrapDisarmed && !!state.bag.huntingRifle, hpBeforeTrap),
+    'Blindly snatching Connar Tunnel Cache springs Griggs’s shotgun-shell tripwire for -14 HP');
+
+  await ev(() => { runZoneAction('maintenanceTunnels', 'geckoManifold'); });
+  await p.locator('.choices button', { hasText: 'Lock open the bypass' }).click();
+  await p.waitForFunction(() => !modal.open);
+  const manifoldLocked = await ev(() => {
+    runZoneAction('maintenanceTunnels', 'geckoManifold');
+    const txt = pane.textContent;
+    const btns = [...pane.querySelectorAll('.choices button')].map(b => b.textContent);
+    hide();
+    return { status: state.story.manifoldStatus, bellSol: state.story.solidarity.bell, lockedTxt: txt.includes('cannot be undone'), btnCount: btns.length };
+  });
+  ok(manifoldLocked.status === 'mapped' && manifoldLocked.bellSol < 0 && manifoldLocked.lockedTxt && manifoldLocked.btnCount === 1,
+    'Gecko Manifold permanently locks for ONE faction with negative rival solidarity: ' + JSON.stringify(manifoldLocked));
+
+  // 12c. Officer Barkus Live Crime Retaliation on Emitter Tampering + High-Heat Detention Warrant Jailbreak!
+  await ev(() => {
+    state.story.downtownCleared = true; state.bag.downtownPass = 1;
+    state.profile.skills = { ...(state.profile.skills || {}), science: 50, sneak: 10 };
+    travelToZone('vcDowntown', [880, 520]);
+    runZoneAction('vcDowntown', 'forceFieldEmitter');
+  });
+  await p.locator('.choices button', { hasText: 'diagnostic drop' }).click();
+  await p.waitForFunction(() => !modal.open && inBattle());
+  const barkusRetal = await ev(() => ({
+    inBattle: inBattle(),
+    barkusHostile: !!getNpcCombatant('correctionsGuard', 'vcDowntown')?.hostile
+  }));
+  ok(barkusRetal.inBattle && barkusRetal.barkusHostile,
+    'Tampering with Corrections Force-Field Emitter in front of Officer Barkus immediately triggers live combat: ' + JSON.stringify(barkusRetal));
+
+  // Test High-Heat Detention Warrant -> Imprisoned in Cell B -> Playable Jailbreak!
+  await ev(() => {
+    restart();
+    state.bag.pistol = 1; equip(state, 'pistol', 0);
+    state.story.downtownCleared = true; state.bag.downtownPass = 1; state.story.heat = 9;
+    travelToZone('outerCourtyard', [535, 195]);
+    const ex = window.SERVANTS_ZONES.outerCourtyard.exits.find(e => e.requireAccess === 'downtown');
+    window.checkZoneExitAccess(ex);
+  });
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Detention Warrant'));
+  await p.locator('.choices button', { hasText: 'Submit to arrest' }).click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Detained by Vault City Security'));
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open);
+  const jailed = await ev(() => ({
+    zone: window.ACTIVE_ZONE_ID,
+    imprisoned: !!state.story.imprisoned,
+    passRevoked: !!state.story.passRevoked,
+    pistolConfiscated: !state.bag.pistol && (state.correctionsStock?.pistol || 0) >= 1
+  }));
+  ok(jailed.zone === 'vcDowntown' && jailed.imprisoned && jailed.passRevoked && jailed.pistolConfiscated,
+    'Heat >= 8 Detention Warrant arrests player into Corrections Cell B and confiscates weapons into Armory: ' + JSON.stringify(jailed));
+  await ev(() => { runZoneAction('vcDowntown', 'forceFieldEmitter'); });
+  await p.locator('.choices button', { hasText: 'jailbreak' }).click();
+  await p.waitForFunction(() => !modal.open && inBattle() && !state.story.imprisoned && state.story.joraFreed);
+  ok(true, 'Shorting Cell B relay launches playable Jailbreak, frees Jora, unlocks Armory, and triggers Barkus combat');
+
+  // 12d. Dark Chief Servant Betrayal Path (Halvorsen wipes Heat & pays 150 caps -> Kess attacks traitor on sight!)
+  await ev(() => {
+    restart();
+    state.bag.connarLedger = 1; state.story.heat = 5;
+    shiftTalk('clerk');
+  });
+  await p.locator('.choices button', { hasText: 'Connar’s Ledger and the names' }).click();
+  await p.locator('.choices button', { hasText: 'Hand over Connar’s Ledger' }).click();
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open);
+  const traitor = await ev(() => ({
+    chief: !!state.story.chiefServant,
+    heat: state.story.heat,
+    caps: state.caps,
+    hasPass: !!state.bag.downtownPass,
+    noLedger: !state.bag.connarLedger
+  }));
+  ok(traitor.chief && traitor.heat === 0 && traitor.caps >= 150 && traitor.hasPass && traitor.noLedger,
+    'Chief Servant betrayal swaps Connar Ledger for 150 caps, 0 Heat, and Inner Pass: ' + JSON.stringify(traitor));
+  await ev(() => { talkWalker21(); });
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Halvorsen’s shiny new pet'));
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open && inBattle() && !!getNpcCombatant('walker21', 'processingGate')?.hostile);
+  ok(true, 'Kess immediately ambushes Chief Servant traitor in live combat');
+
+  // 12e. Unforgiving Second Auction: Marsh Dead/Alienated + Zero Earned Leverage -> Real Corvus Indenture Loss State!
+  await ev(() => {
+    restart();
+    state.story.downtownCleared = true; state.bag.downtownPass = 1;
+    state.story.heat = 8; // Marsh withdraws her bid!
+    travelToZone('vcCouncilChamber', [940, 530]);
+    runZoneAction('vcCouncilChamber', 'auctionClerk');
+  });
+  await p.locator('.choices button', { hasText: 'Step forward' }).click();
+  const lossFloor = await ev(() => {
+    const txt = pane.textContent;
+    const btns = [...pane.querySelectorAll('.choices button')].map(b => b.textContent);
+    return {
+      marshWithdrew: txt.includes('withdraws its bid') && !btns.some(b => /Accept Councilor Adeline Marsh/i.test(b)),
+      hasCorvusLoss: btns.some(b => /Yield to Councilor Corvus/i.test(b)),
+      hasDrawWeapon: btns.some(b => /Draw your weapon/i.test(b))
+    };
+  });
+  ok(lossFloor.marshWithdrew && lossFloor.hasCorvusLoss && lossFloor.hasDrawWeapon,
+    'Alienating Marsh removes her safety-net bid, leaving Corvus Indenture loss state or armed breakout: ' + JSON.stringify(lossFloor));
+  await p.locator('.choices button', { hasText: 'Yield to Councilor Corvus' }).click();
+  await p.waitForFunction(() => state.story.act1Outcome === 'indentured' && pane.textContent.includes('ACT I DEFEAT'));
+  await p.locator('.choices button', { hasText: 'Skip Epilogue Slides' }).click();
+  await p.waitForFunction(() => !modal.open);
+  ok(true, 'Corvus wins Lot #09 and triggers bleak Act I Defeat (The Ledger Burns — Outer-Wall Indenture) epilogue');
 
   await ev(() => restart());
   ok(await ev(() => !document.querySelector('[data-zone-prop]')), 'Restart clears other zones’ markers');

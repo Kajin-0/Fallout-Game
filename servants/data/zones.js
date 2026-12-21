@@ -248,6 +248,15 @@ window.SERVANTS_ZONES = {
         anchor: [1135, 560]
       },
       {
+        id: 'followersMedic',
+        name: 'Dr. Lin (Followers Medic)',
+        skin: 'Skirt',
+        x: 755, y: 525, dir: 2, scale: 0.89,
+        label: 'Talk to Dr. Lin (Followers of the Apocalypse)',
+        examine: 'An exhausted Followers of the Apocalypse medic tending an improvised field kit outside the Servant Barracks. She looks past your blue suit straight at your face. She is uninjured.',
+        anchor: [815, 540]
+      },
+      {
         id: 'innerGateGuard',
         name: 'Sergeant Stark (Inner Gate)',
         skin: 'Combat',
@@ -430,9 +439,18 @@ window.SERVANTS_ZONES = {
         name: 'Bex (Gate Tunnel Runner)',
         skin: 'Jacket',
         x: 610, y: 295, dir: 2, scale: 0.89,
-        label: 'Talk to Bex by the supply cache',
-        examine: 'A chalk-dusted runner keeping lookout beside Connar’s old tunnel crates. He is uninjured.',
+        label: 'Talk to Bex by the tunnel bulkhead',
+        examine: 'A chalk-dusted runner keeping lookout beside Connar’s tunnel markers. He is uninjured.',
         anchor: [665, 345]
+      },
+      {
+        id: 'tunnelLurker',
+        name: 'Griggs (Tunnel Scavenger)',
+        skin: 'Leather',
+        x: 745, y: 365, dir: 3, scale: 0.91,
+        label: 'Confront Griggs in the tunnel corridor',
+        examine: 'A scarred wasteland scavenger in patched leather armor with a 10mm pistol resting across his knee, eyeing Connar’s old crates like they belong to him. He is uninjured.',
+        anchor: [690, 395]
       }
     ],
     zoneProps: {
@@ -554,11 +572,12 @@ window.SERVANTS_ZONES = {
       },
       {
         id: 'permitClerk',
-        name: 'Permit Clerk Phyllis',
-        skin: 'Skirt',
-        x: 1415, y: 925, dir: 3, scale: 0.89,
-        label: 'Talk to Permit Clerk Phyllis (Municipal Permits)',
-        examine: 'A brisk Vault City administrative clerk clutching a stack of Form 14-A and Form 14-B permit vouchers outside the Municipal Permit Office. She is uninjured.',
+        name: 'Dr. Hollis (Medical Supply Officer)',
+        skin: 'Vault', appearance: 'A', dialogueName: 'Dr. Hollis',
+        hiddenWhen: () => state?.story?.chemDilemma === 'exposed',
+        x: 1415, y: 925, dir: 3, scale: 0.90,
+        label: 'Talk to Dr. Hollis beside the medical depot',
+        examine: 'A nervous Vault City medical supply officer glancing up and down the brick avenue while clutching a sealed Auto-Doc cooler stamped VAULT 8 ONLY. He is uninjured.',
         anchor: [1345, 955]
       }
     ],
@@ -662,7 +681,7 @@ window.SERVANTS_ZONES = {
     zoneProps: {
       auctionPodium: {
         name: 'Central Council Entrance — Second Auction Registry',
-        label: 'Enter Central Council Chamber for the Second Auction (Act I Climax)',
+        label: 'Enter Central Council Chamber for the Second Auction',
         examine: 'The brushed-silver ribbed double airlock beneath the steel portico archway. Inside, Lot #09 — your Vault 13 bond — is slated for re-auction.',
         x: 945, y: 385,
         anchor: [945, 475]

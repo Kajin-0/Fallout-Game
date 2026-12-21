@@ -1494,17 +1494,19 @@ const NPC_COMBAT_SPECS = {
   barracksServant:  { hp: 22, ac: 6,  dt: 0, dr: 5,  weapon: null,            skill: 45, faction: 'stacks',     xp: 40,  caps: 8,  flee: true, loot: { soda: 1 } },
   fieldClerk:       { hp: 24, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 48, faction: 'vcCitizen',  xp: 50,  caps: 35, flee: true, loot: { shot: 1 }, questDrop: ['notarySeal', () => !state.bag.notarySeal] },
   inspectorKrell:   { hp: 48, ac: 20, dt: 5, dr: 40, weapon: 'smg10',         skill: 78, faction: 'vcSecurity', xp: 120, caps: 45, loot: { smg10: 1, ammo: 15, combat: 1 }, questDrop: ['enclaveFragment', () => !state.bag.enclaveFragment] },
+  followersMedic:   { hp: 24, ac: 7,  dt: 0, dr: 5,  weapon: null,            skill: 48, faction: 'followers',  xp: 45,  caps: 20, flee: true, loot: { shot: 2 } },
   innerGateGuard:   { hp: 52, ac: 20, dt: 5, dr: 40, weapon: 'combatShotgun', skill: 80, faction: 'vcSecurity', xp: 125, caps: 50, loot: { pistol: 1, ammo: 12, combat: 1 }, questDrop: ['downtownPass', () => !state.bag.downtownPass] },
   tessaStacks:      { hp: 22, ac: 7,  dt: 0, dr: 5,  weapon: null,            skill: 46, faction: 'stacks',     xp: 45,  caps: 12, flee: true, loot: {} },
   ricoStacks:       { hp: 26, ac: 9,  dt: 0, dr: 10, weapon: null,            skill: 56, faction: 'stacks',     xp: 50,  caps: 14, loot: { soda: 1 } },
   vexStacks:        { hp: 32, ac: 12, dt: 1, dr: 20, weapon: 'pistol',        skill: 68, faction: 'stacksBell', xp: 75,  caps: 22, loot: { pistol: 1, ammo: 8 } },
   joraStacks:       { hp: 22, ac: 6,  dt: 0, dr: 5,  weapon: null,            skill: 45, faction: 'stacks',     xp: 40,  caps: 10, flee: true, loot: {} },
   tunnelRunner:     { hp: 30, ac: 12, dt: 1, dr: 20, weapon: 'pistol',        skill: 66, faction: 'stacks',     xp: 70,  caps: 18, loot: { ammo: 8, shot: 1 } },
+  tunnelLurker:     { hp: 36, ac: 14, dt: 2, dr: 25, weapon: 'pistol',        skill: 70, faction: 'scavenger',  xp: 90,  caps: 35, loot: { pistol: 1, ammo: 10, leather: 1 } },
   deputyRook:       { hp: 40, ac: 15, dt: 2, dr: 25, weapon: 'pistol223',     skill: 78, faction: 'ncr',        xp: 110, caps: 80, loot: { pistol: 1, ammo: 10, shot: 1 } },
-  correctionsGuard: { hp: 46, ac: 20, dt: 5, dr: 40, weapon: 'pistol',        skill: 76, faction: 'vcSecurity', xp: 105, caps: 40, loot: { pistol: 1, ammo: 12, shot: 1 } },
+  correctionsGuard: { hp: 46, ac: 20, dt: 5, dr: 40, weapon: 'pistol',        skill: 76, faction: 'vcSecurity', xp: 105, caps: 40, loot: { pistol: 1, ammo: 12, shot: 1 }, questDrop: ['cellKey', () => !state.bag.cellKey] },
   prisonerJora:     { hp: 22, ac: 6,  dt: 0, dr: 5,  weapon: null,            skill: 45, faction: 'stacks',     xp: 40,  caps: 5,  flee: true, loot: {} },
   vault8Guard:      { hp: 56, ac: 22, dt: 5, dr: 40, weapon: 'laserRifle',    skill: 84, faction: 'vcSecurity', xp: 140, caps: 60, loot: { smg10: 1, ammo: 16, combat: 1 } },
-  permitClerk:      { hp: 22, ac: 7,  dt: 0, dr: 5,  weapon: null,            skill: 45, faction: 'vcCitizen',  xp: 45,  caps: 30, flee: true, loot: {}, questDrop: ['courierPermit', () => !state.bag.courierPermit] },
+  permitClerk:      { hp: 24, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 46, faction: 'vcCitizen',  xp: 50,  caps: 55, flee: true, loot: { shot: 1 }, questDrop: ['autoDocMeds', () => state.story?.chemDilemma !== 'delivered' && !state.bag.autoDocMeds] },
   councilorMarsh:   { hp: 26, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 50, faction: 'vcCitizen',  xp: 75,  caps: 75, flee: true, loot: { shot: 1 }, questDrop: ['patronCharter', () => !state.bag.patronCharter] },
   councilGuard:     { hp: 54, ac: 22, dt: 5, dr: 40, weapon: 'smg10',         skill: 82, faction: 'vcSecurity', xp: 135, caps: 55, loot: { smg10: 1, ammo: 16, combat: 1 } },
   auctionClerk:     { hp: 24, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 48, faction: 'vcCitizen',  xp: 55,  caps: 60, flee: true, loot: {} },
@@ -1716,7 +1718,9 @@ function provokeNpc(t){
       vcCitizen:'Guards! Help!',
       stacksBell:'Bad mistake, Thirteen!',
       ncr:'NCR! Drop your weapon!',
-      caravan:'You’re robbing the wrong stall!'
+      caravan:'You’re robbing the wrong stall!',
+      scavenger:'Touch my salvage and you bleed!',
+      followers:'Please — I’m a medic!'
     };
     spawnFloat16(t,barks[t.faction]||'Hey! Back off!','bark');
     if(t.faction==='vcSecurity'||t.faction==='vcCitizen'){
@@ -1745,6 +1749,24 @@ function provokeNpc(t){
     }
   }
 }
+window.startHostileEncounter=function startHostileEncounter(zoneId,actorIds,barkLine=''){
+  const ids=Array.isArray(actorIds)?actorIds:[actorIds];
+  let primary=null;
+  for(const aid of ids){
+    const t=getNpcCombatant(aid,zoneId||window.ACTIVE_ZONE_ID);
+    if(t&&!t.dead&&t.hp>0){
+      if(!primary)primary=t;
+      provokeNpc(t);
+      if(barkLine&&t===primary)spawnFloat16(t,barkLine,'bark');
+    }
+  }
+  hide();
+  if(primary){
+    startCombat(false,primary);
+    renderVitals();renderSlot();renderScene16();
+  }
+  return !!primary;
+};
 function openNpcCorpseLoot(t){
   if(!t?.isNpc||!t.dead)return;
   if(inBattle())return warn('Finish combat to loot.');
