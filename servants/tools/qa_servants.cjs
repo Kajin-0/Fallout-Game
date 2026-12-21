@@ -1294,6 +1294,185 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.waitForFunction(() => !modal.open);
   ok(true, '3-clue Probate Murder mystery (Dr. Troy + Maintenance Console + Curtis) exposes Corvus and unlocks Council Scandal Auction victory');
 
+  // 15. Track 2 & Track 3: Fallout 2 Perks, Faction Reputation & Karma + Barter Scaling, Human Crippling & Non-Lethal KOs, Smart Stimpak AI, Thrown Molotov 2-Hex AOE, Day 1 Toma Rescue & Day 3 Summons, and Cross-Zone Companion Party (Bex/Jora/Kess)!
+  // 15a. Perks UI inside Character Sheet (Awareness, Toughness, Bonus Move, Quick Pockets, Strong Back, Ghost, Smooth Talker)
+  await ev(() => {
+    restart();
+    state.profile.level = 6; // 2 perks available!
+    state.profile.endurance = 6; state.profile.luck = 6; state.profile.strength = 6;
+    character();
+  });
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Perks (2)'));
+  await p.locator('[data-verb="Perks"]').click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Choose a Perk'));
+  const drBefore = await ev(() => state.dr);
+  await p.locator('[data-pk="toughness"]').click();
+  await p.locator('[data-pk="awareness"]').click();
+  await p.locator('.choices button', { hasText: 'Done' }).click();
+  await p.locator('[data-verb="Done"]').click();
+  await p.waitForFunction(() => !modal.open);
+  const perkCheck = await ev(() => ({
+    perks: state.perks,
+    drNow: state.dr,
+    awareHint: targetStatus(getNpcCombatant('keeper', 'processingGate')),
+    quickInvCost: (() => { state.perks.push('quickPockets'); return Rules.price('inventory'); })(),
+    strongCarry: (() => { const b = carryWeight21(); state.perks.push('strongBack'); return carryWeight21() - b; })(),
+    ghostNightBonus: (() => {
+      state.clockMin = 21 * 60;
+      const b = skillVal16('sneak');
+      state.perks.push('ghost');
+      return skillVal16('sneak') - b;
+    })()
+  }));
+  ok(perkCheck.perks.includes('toughness') && perkCheck.drNow === drBefore + 10 &&
+     perkCheck.awareHint.includes('10mm pistol') && perkCheck.awareHint.includes('AC ') &&
+     perkCheck.quickInvCost === 2 && perkCheck.strongCarry === 50 && perkCheck.ghostNightBonus === 20,
+    'Fallout 2 Perks work mechanically across Toughness, Awareness, Quick Pockets, Strong Back & Ghost: ' + JSON.stringify(perkCheck));
+
+  // 15b. Day 1 Toma Rescue + Faction Reputation/Karma + Barter Pricing Modifier + Day 3 18:00 Summons!
+  await ev(() => {
+    restart();
+    state.profile.skills = { ...(state.profile.skills || {}), firstAid: 45 };
+    collect20();
+  });
+  await p.locator('.choices button', { hasText: 'Acquisition patrol' }).click();
+  await p.locator('.choices button', { hasText: 'bind your ribs' }).click();
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open && state.story.tomaSaved === true);
+  const repBarterCheck = await ev(() => {
+    const neutralPrice = (() => {
+      const old = state.story.rep.stacks;
+      state.story.rep.stacks = 0; state.story.rep.vaultCity = 0;
+      const p0 = merchantBuyPrice21('shot', 40, 'bram');
+      state.story.rep.stacks = old;
+      return p0;
+    })();
+    addRep2274('stacks', 4); addRep2274('vaultCity', 4);
+    const likedPrice = merchantBuyPrice21('shot', 40, 'bram');
+    travelToZone('stacksTenements', [665, 535]);
+    const tomaAlive = !!document.querySelector('[data-zone-prop="tomaStacks"]');
+    return { neutralPrice, likedPrice, tomaAlive, karma: state.story.karma, tier: repTier2274(state.story.rep.stacks) };
+  });
+  ok(repBarterCheck.tomaAlive && repBarterCheck.karma >= 25 && repBarterCheck.likedPrice < repBarterCheck.neutralPrice,
+    'Day 1 Toma Rescue moves Toma alive into The Stacks and Faction Reputation lowers Barter prices: ' + JSON.stringify(repBarterCheck));
+
+  // Verify Day 3 18:00 Auction Eve Summons triggers cleanly when resting into Day 3 evening
+  await ev(() => {
+    state.story.day = 3;
+    state.clockMin = 2 * 1440 + 17 * 60; // Day 3 17:00
+    state.story.day3Summoned = false;
+    openPipBoy21('rest');
+  });
+  await p.locator('[data-rest="1"]').click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Central Council Bell Tolls'));
+  await p.locator('.choices button', { hasText: 'Finish my last errand' }).click();
+  await p.waitForFunction(() => !modal.open && state.story.day3Summoned === true);
+  ok(true, 'Living 3-Day Clock triggers Day 3 18:00 Central Council Auction Summons cleanly');
+
+  // 15c. Tactical Combat Polish: Non-Lethal KO lets player endCombat() without killing + Enemy Stimpak Self-Heal AI + Thrown Molotov 2-Hex AOE Splash!
+  const combatPolish = await ev(() => {
+    restart();
+    travelToZone('vcSpittoon', [705, 695]);
+    const red = getNpcCombatant('redGambler', 'vcSpittoon');
+    red.loot.shot = 1;
+    red.hp = Math.floor(red.maxHP * 0.35);
+    startHostileEncounter('vcSpittoon', 'redGambler');
+    state.combat.enemyQueue = [red];
+    state.combat.activeEnemy = red;
+    state.combat.enemyAP = 8;
+    state.combat.attacks = 0;
+    npcEnemyAction(red);
+    const healedHp = red.hp;
+    const stimConsumed = !red.loot.shot;
+    // Now KO Red non-lethally and verify endCombat() succeeds cleanly without killing!
+    red.ko = 2;
+    state.combat.turn = 'player';
+    state.combat.action = null;
+    const endedNonLethal = endCombat();
+    const stillAlive = !red.dead && red.hp > 0;
+    return { healedHp, maxHP: red.maxHP, stimConsumed, endedNonLethal, stillAlive };
+  });
+  ok(combatPolish.healedHp > Math.floor(combatPolish.maxHP * 0.35) && combatPolish.stimConsumed &&
+     combatPolish.endedNonLethal && combatPolish.stillAlive,
+    'Wounded human NPC injects Stimpak from loot, and non-lethal KO lets player endCombat() without killing: ' + JSON.stringify(combatPolish));
+
+  // Verify Thrown Molotov Cocktail 2-hex AOE splashes clustered Cistern Radscorpions & consumes 1 bottle!
+  const molotovCheck = await ev(() => {
+    restart();
+    state.bag.molotov = 2;
+    equip(state, 'molotov', 0); state.active = 0;
+    travelToZone('vcOverflowCistern', [655, 535]);
+    const s1 = getNpcCombatant('cisternScorp1', 'vcOverflowCistern');
+    const s2 = getNpcCombatant('cisternScorp2', 'vcOverflowCistern');
+    // Place s2 within 2 hexes of s1 so AOE blast tests real multi-target splash!
+    s2.x = s1.x + 90; s2.y = s1.y + 10;
+    const s2Before = s2.hp;
+    startCombat(false, s1);
+    const m = mode18('molotov', s1);
+    state.combat.action = { kind: 'punch', part: 'body', mode: m, target: s1, t: 0.35, wind: 0.32, span: 0.58, contact: false, pending: { hit: true, damage: 12, critical: false } };
+    makeImpact(state.combat.action);
+    const res = {
+      molotovLeft: state.bag.molotov,
+      s1Hp: s1.hp,
+      s2Damaged: s2.hp < s2Before,
+      blastsActive: (state.combat.blasts || []).length > 0
+    };
+    leaveBattle('QA Molotov test done.');
+    return res;
+  });
+  ok(molotovCheck.molotovLeft === 1 && molotovCheck.s2Damaged && molotovCheck.blastsActive,
+    'Molotov Cocktail consumes bottle, creates blast shockwave, and splashes nearby Cistern Radscorpions in 2-hex AOE: ' + JSON.stringify(molotovCheck));
+
+  // 15d. True Cross-Zone Companion Party System (Recruit Bex -> follows across zones -> Combat Control modal -> fires real combat support -> persists across Save/Load!)
+  await ev(() => {
+    restart();
+    state.story.conduitOpened = true;
+    travelToZone('maintenanceTunnels', [665, 345]);
+    runZoneAction('maintenanceTunnels', 'tunnelRunner');
+  });
+  await p.locator('.choices button', { hasText: 'join my party' }).click();
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open && state.companion?.id === 'bex');
+
+  // Verify Bex physically travels with player to Outer Courtyard & opens Combat Control dialog!
+  await ev(() => { travelToZone('outerCourtyard', [960, 560]); });
+  await p.waitForTimeout(180);
+  const compFollow = await ev(() => ({
+    inCourtyard: companionPresentHere()?.id === 'bex' && state.companion.zoneId === 'outerCourtyard',
+    markerExists: !!document.querySelector('[data-companion-mark="1"]'),
+    distToPlayer: Math.round(Math.hypot(state.companion.x - player.x, state.companion.y - player.y))
+  }));
+  ok(compFollow.inCourtyard && compFollow.markerExists && compFollow.distToPlayer < 240,
+    'Recruited companion Bex physically travels across zones with player: ' + JSON.stringify(compFollow));
+  await snap('21_companion_party');
+
+  await ev(() => { openCompanionControl2274(); });
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Companion Combat Control'));
+  await p.locator('.choices button', { hasText: 'Follow Distance' }).click();
+  await p.locator('.choices button', { hasText: 'Combat Tactics' }).click();
+  await p.locator('.choices button', { hasText: 'Stay ready' }).click();
+  await p.waitForFunction(() => !modal.open && state.companion.distance === 'far' && state.companion.tactic === 'aggressive');
+
+  // Verify Bex takes a real turn in combat and persists cleanly across Save/Load!
+  const compSaveCombat = await ev(() => {
+    saveSlot21(0, 'Companion QA');
+    travelToZone('vcOverflowCistern', [565, 575]);
+    const s1 = getNpcCombatant('cisternScorp1', 'vcOverflowCistern');
+    const hp0 = s1.hp;
+    startHostileEncounter('vcOverflowCistern', 'cisternScorp1');
+    // Force guaranteed hit for deterministic QA verification of companion combat turn
+    const origRand = Math.random;
+    Math.random = () => 0.1;
+    runCompanionCombatTurn2274();
+    Math.random = origRand;
+    const shotHit = s1.hp < hp0;
+    leaveBattle('Done.');
+    loadSlot21(0);
+    return { shotHit, restoredComp: state.companion?.id, restoredDist: state.companion?.distance, restoredTac: state.companion?.tactic };
+  });
+  ok(compSaveCombat.shotHit && compSaveCombat.restoredComp === 'bex' && compSaveCombat.restoredDist === 'far' && compSaveCombat.restoredTac === 'aggressive',
+    'Companion Bex fires in real turn-based combat and persists distance/tactics across Save/Load: ' + JSON.stringify(compSaveCombat));
+
   await ev(() => restart());
   ok(await ev(() => !document.querySelector('[data-zone-prop]')), 'Restart clears other zones’ markers');
   assert.deepEqual(errors, [], 'Zero console/page/network errors');

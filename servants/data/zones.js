@@ -391,11 +391,21 @@ window.SERVANTS_ZONES = {
         id: 'joraStacks',
         name: 'Jora (Modoc Farmhand)',
         skin: 'Skirt',
-        showWhen: () => !!state?.story?.joraFreed,
+        showWhen: () => !!state?.story?.joraFreed && state?.companion?.id !== 'jora',
         x: 780, y: 485, dir: 3, scale: 0.86,
         label: 'Talk to Jora warming by the cookfire',
         examine: 'Jora from Modoc, breathing free air beside the Stacks cookfire after escaping the Corrections Center. She is uninjured.',
         anchor: [835, 520]
+      },
+      {
+        id: 'tomaStacks',
+        name: 'Toma (Recovered Stacks Servant)',
+        skin: 'Peasant', appearance: 'B',
+        showWhen: () => !!state?.story?.tomaSaved,
+        x: 615, y: 505, dir: 1, scale: 0.88,
+        label: 'Talk to Toma resting by the Stacks cookfire',
+        examine: 'Toma — stabilized and patched up after you saved his life on Day 1 beneath the shack awning. He owes you everything. He is uninjured.',
+        anchor: [665, 535]
       }
     ],
     zoneProps: {
@@ -459,6 +469,7 @@ window.SERVANTS_ZONES = {
         id: 'tunnelRunner', appearance: 'B',
         name: 'Bex (Gate Tunnel Runner)',
         skin: 'Jacket',
+        hiddenWhen: () => state?.companion?.id === 'bex',
         x: 610, y: 295, dir: 2, scale: 0.89,
         label: 'Talk to Bex by the tunnel bulkhead',
         examine: 'A chalk-dusted runner keeping lookout beside Connar’s tunnel markers. He is uninjured.',
@@ -1113,7 +1124,7 @@ window.SERVANTS_ZONES = {
         id: 'bexCistern',
         name: 'Bex (Gate Tunnel Backup)',
         skin: 'Jacket', appearance: 'B',
-        showWhen: () => !!state?.story?.bexCisternAlly,
+        showWhen: () => !!state?.story?.bexCisternAlly && state?.companion?.id !== 'bex',
         x: 590, y: 520, dir: 1, scale: 0.89,
         label: 'Talk to Bex covering the cistern entrance',
         examine: 'Old Pell’s tunnel runner Bex, gripping a battered 10mm pistol to cover your flank inside the flooded overflow basin. He is uninjured.',

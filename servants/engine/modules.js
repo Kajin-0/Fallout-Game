@@ -1042,21 +1042,23 @@ function range18(target=activeTarget()){
 // Preserve the old selector numbers (0 single, 1 aimed, 2 reload).
 function modes18(id){
  const w=goods[id].weapon,fast=hasTrait21('fastShot');
+ if(w.throwOnly)return [3];
  if(!w.capacity)return fast?[0,3]:[0,1,3,4];
  return [0,...(fast?[]:[1]),...(w.burst?[3]:[]),2];
 }
 function mode18(id=handAction(state),target=activeTarget()){
  const w=goods[id].weapon,mag=weaponState(id),fast=hasTrait21('fastShot');
  const sel=modes18(id).includes(mag.gunMode)?mag.gunMode:0;
- const aimed=sel===1||sel===4,reload=sel===2,throwing=!w.capacity&&sel>=3;
+ const aimed=sel===1||sel===4,reload=sel===2,throwing=!!w.throwOnly||(!w.capacity&&sel>=3);
  const thrust=!w.capacity&&!throwing,burst=!!w.burst&&sel===3;
  const name=reload?'Reload':burst?'Burst':throwing?'Throw':thrust?'Thrust':aimed?'Aim':'Shoot';
- const ap=reload?2:(thrust?4:throwing||burst?6:5)+Number(aimed)-Number(fast&&!thrust);
+ const ap=reload?2:w.throwOnly?(5-Number(fast)):(thrust?4:throwing||burst?6:5)+Number(aimed)-Number(fast&&!thrust);
  const bonus=thrust?(state.profile.meleeDamage??Math.max(1,state.profile.strength-5)):0;
  const mod=!!state?.story?.weaponMods?.[id];
  const modMin=mod?(id==='pistol'?3:4):0,modMax=mod?(id==='pistol'?4:5):0,modCrit=mod&&id==='huntingRifle'?8:0;
- const maxRange=throwing?Math.min(8,3*state.profile.strength):burst?w.burstRange:w.range+(mod&&id==='huntingRifle'?6:0);
+ const maxRange=w.throwOnly?Math.min(w.range,4+state.profile.strength):throwing?Math.min(8,3*state.profile.strength):burst?w.burstRange:w.range+(mod&&id==='huntingRifle'?6:0);
  return {id:w.capacity?'pistol':'spear',weapon:id,name,ap,aimed,reload,throwing,thrust,burst,
+  aoe:w.aoe||0,energy:w.energy||null,
   skill:throwing?'throwing':w.skill,ammoType:mag.ammoType,penetrating:w.perk==='Penetrate',
   shots:burst?Math.min(mag.rounds,w.burst):w.capacity?1:0,
   minDamage:w.min+modMin,maxDamage:w.max+bonus+modMax,critical:modCrit,range:range18(target),maxRange};
@@ -1083,10 +1085,11 @@ function fire18(forceAim,explicitTarget){
   const d=toward(f.x-player.x,f.y-player.y);
   player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;
   const high=part==='tail'||part==='head'||part==='eyes',clip=high?shot26.high:shot26.low;
-  const spear=id==='spear',motion=maleMotion.timing(mode,high);
+  const throwOnly=!!goods[id]?.weapon?.throwOnly;
+  const spear=id==='spear'||throwOnly,motion=throwOnly?null:maleMotion.timing(mode,high);
   c.action={kind:spear?'punch':'pistol',part,mode,target:f,high,t:0,
-    motion,thrustClip:mode.thrust?maleMotion.thrustClip(high,f):null,wind:motion?.wind??clip.ms[clip.contact]/1000,
-    span:motion?.span??clip.end/1000,contact:false};
+    motion,thrustClip:mode.thrust?maleMotion.thrustClip(high,f):null,wind:throwOnly?.32:(motion?.wind??clip.ms[clip.contact]/1000),
+    span:throwOnly?.58:(motion?.span??clip.end/1000),contact:false};
   previous=performance.now();frameDuel();renderSlot();
  }
  if(mode.aimed)showAim(mode,0,commit,f);else commit(f.isNpc&&f.skin!=='Radscorpion'?'torso':'body');
@@ -1204,7 +1207,8 @@ function newLoadout(){
 }
 function protection(s,id=s.armor){
   const a=goods[id];
-  return {ac:(s.profile?.agility??10)+(a?.ac??0),dt:a?.dt??0,dr:a?.dr??0,
+  const tough=(typeof hasPerk2274==='function'&&hasPerk2274('toughness',s))?10:0;
+  return {ac:(s.profile?.agility??10)+(a?.ac??0),dt:a?.dt??0,dr:Math.min(90,(a?.dr??0)+tough),
     strength:Math.min(10,(s.baseStrength??5)+(a?.st??0))};
 }
 function playerSkin(){return goods[state.armor]?.skin || 'Vault'}
@@ -1348,6 +1352,7 @@ const Rules = (() => {
   function price(id, aimed = false) {
     // Untrained fallback. Trained techniques carry their own final AP cost.
     if (id === 'punch' || id === 'kick') return aimed ? 4 : 3;
+    if (id === 'inventory' && typeof hasPerk2274 === 'function' && hasPerk2274('quickPockets')) return 2;
     return Object.hasOwn(costs, id) ? costs[id] : 0;
   }
 
@@ -1382,6 +1387,9 @@ const Rules = (() => {
       case 'claw':
       case 'leftArm':
       case 'rightArm':
+        if (target?.isNpc && target?.skin !== 'Radscorpion') {
+          return tier >= 3 && failed(en, tier === 3 ? 2 : 0) ? 'arms' : '';
+        }
         return tier >= 4 && failed(en, tier === 4 ? 2 : 0) ? (target?.isNpc ? 'arms' : 'claws') : '';
       case 'forelegs':
       case 'hindlegs':
@@ -1391,6 +1399,9 @@ const Rules = (() => {
         return tier === 3 || failed(ag, 2) ? 'stun' : '';
       case 'head':
       case 'groin':
+        if (target?.isNpc && target?.skin !== 'Radscorpion') {
+          if (tier >= 3 && (tier === 5 || failed(en, 3 * (3 - tier)))) return 'ko';
+        }
         return tier === 5 || failed(en, 3 * (3 - tier)) ? 'stun' : '';
       case 'eyes':
         return failed(ag, Math.max(-3, 3 * (3 - tier))) ? 'blind' : '';
@@ -1462,8 +1473,8 @@ const Rules = (() => {
     const wId = attacker?.weapon;
     const w = wId && goods[wId]?.weapon;
     const skill = w ? (attacker.skill ?? 72) : (attacker.skill ?? 58);
-    const blindPen = attacker?.blind ? 25 : 0;
-    const armPen = attacker?.arms ? 20 : 0;
+    const blindPen = attacker?.blind ? 35 : 0;
+    const armPen = attacker?.arms ? 25 : 0;
     const odds = clamp(skill - armorClass - blindPen - armPen);
     if (!odds || die(rng) > odds) return miss();
     const critical = die(rng) <= 5;
@@ -1666,6 +1677,7 @@ function getLivingHostiles(zoneId=window.ACTIVE_ZONE_ID){
   return out;
 }
 function hasEngagedHostile(){return getLivingHostiles().length>0}
+function hasAwakeHostile(){return getLivingHostiles().some(h=>!(h.ko>0))}
 function hasHostile(){return hasEngagedHostile()}
 function activeTarget(){
   const c=state?.combat;
@@ -1857,6 +1869,21 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false){
     return;
   }
   const has3D=typeof humanFrames==='object'&&!!humanFrames[skin];
+  if(!t.dead&&t.ko>0){
+    if(has3D){
+      ctx.save();
+      if(!useLocalOrigin)ctx.translate(Math.round(x),Math.round(y));
+      castFrame(ctx,skin,row,'body/Supine:0',0,0,h,id);
+      ctx.restore();
+      return;
+    }
+    ctx.save();
+    if(!useLocalOrigin)ctx.translate(Math.round(x),Math.round(y));
+    ctx.rotate(row<3?1.48:-1.48);ctx.scale(1,.72);
+    castFrame(ctx,skin,row,0,0,h*.30,h,id);
+    ctx.restore();
+    return;
+  }
   if(t.dead){
     if(has3D){
       const ft=t.fallT??1;
@@ -2043,7 +2070,7 @@ function startCombat(detected=false,initialTarget=null){
     update('Radscorpion ambushes you! (Sequence '+fSeq+' vs '+pSeq+').');
     return true;
   }
-  Object.assign(c,{active:true,round:1,turn:'player',guard:0,ap:Rules.maxAP,enemyQueue:[],activeEnemy:null,attackMode:hasWeaponOrFist20()});
+  Object.assign(c,{active:true,round:1,turn:'player',guard:0,ap:Rules.maxAP,freeMoveAP:(typeof hasPerk2274==='function'&&hasPerk2274('bonusMove'))?2:0,enemyQueue:[],activeEnemy:null,blasts:[],attackMode:hasWeaponOrFist20()});
   setYardMode16(c.attackMode?'attack':'move',true);
   frameDuel();positionFoe();audio.play('engage');syncMusicZone16();
   if(detected===true){
@@ -2057,7 +2084,13 @@ function startCombat(detected=false,initialTarget=null){
 }
 function endCombat(){
   if(!inBattle()||!canManage()||modal.open)return false;
-  if(hasEngagedHostile())return warn('Cannot end combat while hostiles are engaged.');
+  if(hasAwakeHostile())return warn('Cannot end combat while hostiles are engaged.');
+  const knocked=getLivingHostiles().filter(h=>h.ko>0);
+  if(knocked.length){
+    for(const k of knocked){k.hostile=false;}
+    leaveBattle('Hostiles knocked unconscious — slipped away without killing.');
+    return true;
+  }
   leaveBattle('Combat ended.');
   return true;
 }
@@ -2102,21 +2135,23 @@ function targetStatus(target=null){
     return hasLoot?'Loot '+nm+'.':nm+' · Dead.';
   }
   const atkCursor=yardMode16==='attack'||field.classList.contains('attack-mode');
+  const aware=(typeof hasPerk2274==='function'&&hasPerk2274('awareness'));
+  const awareTag=aware?(' · '+f.hp+'/'+(f.maxHP||f.hp)+' HP'+(f.weapon&&goods[f.weapon]?' · '+goods[f.weapon].name:'')+' · AC '+(f.ac??8)+(f.ko>0?' · KO':'')):'';
   if(!inBattle()&&!atkCursor){
-    if(f.isFoe)return 'Radscorpion · Click to attack.';
-    return f.hostile?(nm+' · Hostile'):('Talk to '+nm);
+    if(f.isFoe)return 'Radscorpion'+awareTag+' · Click to attack.';
+    return f.hostile?(nm+awareTag+' · Hostile'):('Talk to '+nm+awareTag);
   }
   if(inBattle()&&c.turn!=='player')return nm+' · '+f.hp+' HP';
   if(armed18()){
     const m=mode18(id,f);
-    if(m.reload)return nm+' · Reload · '+m.ap+' AP';
-    if(typeof window.isLosBlocked==='function'&&window.isLosBlocked(player.x,player.y-40,f.x,f.y-(f.isNpc?36:30)))return nm+' · Line of sight blocked';
-    if(m.range>m.maxRange)return nm+' · Out of range';
-    return nm+' · '+m.name+' '+aimChance(f.isNpc&&f.skin!=='Radscorpion'?'torso':'body',f)+'% · '+m.ap+' AP';
+    if(m.reload)return nm+awareTag+' · Reload · '+m.ap+' AP';
+    if(typeof window.isLosBlocked==='function'&&window.isLosBlocked(player.x,player.y-40,f.x,f.y-(f.isNpc?36:30)))return nm+awareTag+' · Line of sight blocked';
+    if(m.range>m.maxRange)return nm+awareTag+' · Out of range';
+    return nm+awareTag+' · '+m.name+' '+aimChance(f.isNpc&&f.skin!=='Radscorpion'?'torso':'body',f)+'% · '+m.ap+' AP';
   }
   if(!unarmed(id))return 'Swap items or free a hand in INV.';
   const path=meleePathToTarget(f),m=currentMode(id,f);
-  return nm+' · '+(m.aimed?'Aim '+m.name:m.name+' '+aimChance(f.isNpc&&f.skin!=='Radscorpion'?'torso':'body',f)+'%')+' · '+(path?.length??0)+' move + '+m.ap+' AP';
+  return nm+awareTag+' · '+(m.aimed?'Aim '+m.name:m.name+' '+aimChance(f.isNpc&&f.skin!=='Radscorpion'?'torso':'body',f)+'%')+' · '+(path?.length??0)+' move + '+m.ap+' AP';
 }
 function aimAttack(){
   if(!canManage()||modal.open)return;
@@ -2162,7 +2197,8 @@ function requestStrike(mode,part,target=activeTarget()){
   const steps=meleePathToTarget(f);
   if(!canManage()||!c.active||steps===null||handAction(state)!==mode.id||!Rules.chance(mode,part,state.profile,f))return;
   const moveCost=state.crippled==='leg'?steps.length*2:steps.length;
-  if(moveCost+mode.ap>c.ap)return warn(steps.length?'Need '+moveCost+' AP to close, '+mode.ap+' to strike.':'Need '+mode.ap+' AP for '+mode.name+'.');
+  const netMoveCost=Math.max(0,moveCost-(c.freeMoveAP||0));
+  if(netMoveCost+mode.ap>c.ap)return warn(steps.length?'Need '+netMoveCost+' AP to close, '+mode.ap+' to strike.':'Need '+mode.ap+' AP for '+mode.name+'.');
   c.target=f;
   c.queue={mode,part,target:f};
   if(steps.length)moveCombat(steps,false);
@@ -2171,9 +2207,10 @@ function requestStrike(mode,part,target=activeTarget()){
 function moveCombat(path,allowPartial=false){
   if(!inBattle()||!canManage()||!path.length)return;
   const stepCost=state.crippled==='leg'?2:1;
-  const maxSteps=Math.floor(state.combat.ap/stepCost);
+  const totalMovePool=state.combat.ap+(state.combat.freeMoveAP||0);
+  const maxSteps=Math.floor(totalMovePool/stepCost);
   if(!maxSteps)return spend(stepCost);
-  if(!allowPartial&&path.length*stepCost>state.combat.ap)return spend(path.length*stepCost);
+  if(!allowPartial&&path.length*stepCost>totalMovePool)return spend(path.length*stepCost-(state.combat.freeMoveAP||0));
   const walk=allowPartial&&path.length>maxSteps?path.slice(0,maxSteps):path.slice();
   if(!walk.length)return;
   plan=null;hint('');route=walk;maleMotion.beginStep();player.moving=true;player.phase=0;
@@ -2243,8 +2280,10 @@ function advanceEnemyQueue(){
     nextAction('wait',.22);
     return;
   }
-  // Ally covering fire: Bex supports the player against the Overflow Cistern Radscorpion brood!
-  if(window.ACTIVE_ZONE_ID==='vcOverflowCistern'&&state.story?.bexCisternAlly){
+  // Active cross-zone Companion Party Turn (Bex, Jora, Kess — authentic Fallout 2 party combat!)
+  if(typeof runCompanionCombatTurn2274==='function'&&runCompanionCombatTurn2274())return;
+  // Fallback Cistern-only Bex covering fire if player recruited Bex just for the Cistern without full party slot
+  if(window.ACTIVE_ZONE_ID==='vcOverflowCistern'&&state.story?.bexCisternAlly&&state.companion?.id!=='bex'){
     const bex=getNpcCombatant('bexCistern','vcOverflowCistern');
     const scorp=getLivingHostiles('vcOverflowCistern').find(h=>h.skin==='Radscorpion');
     if(bex&&!bex.dead&&!bex.hostile&&scorp){
@@ -2275,15 +2314,260 @@ function advanceEnemyQueue(){
   c.activeEnemy=null;
   nextAction('handoff',.24);
 }
+
+// === Authentic Fallout 2 Cross-Zone Companion Party Engine (Bex, Jora, Kess) ===
+const COMPANION_ROSTER_2274={
+  bex:  {id:'bex',  name:'Bex (Gate Runner)',     skin:'Jacket',appearance:'B',portrait:'Vest', maxHP:42,ac:12,dt:1,dr:20,weapon:'pistol',       skill:72,scale:.89,bark:'Covering your flank, Thirteen!'},
+  jora: {id:'jora', name:'Jora (Modoc Survivor)', skin:'Skirt', appearance:'', portrait:'Skirt',maxHP:38,ac:10,dt:0,dr:10,weapon:'huntingRifle', skill:68,scale:.87,bark:'Nobody collars us again!'},
+  kess: {id:'kess', name:'Kess (The Bell)',       skin:'Jacket',appearance:'', portrait:'Skirt',maxHP:48,ac:14,dt:2,dr:25,weapon:'smg10',        skill:76,scale:.91,bark:'Burn ’em down, Thirteen!'}
+};
+window.COMPANION_ROSTER_2274=COMPANION_ROSTER_2274;
+
+function companionPresentHere(){
+  const cp=state?.companion;
+  if(!cp||cp.dead)return null;
+  if(cp.waitingZone&&cp.waitingZone!==window.ACTIVE_ZONE_ID)return null;
+  return cp;
+}
+window.companionPresentHere=companionPresentHere;
+
+function placeCompanionNearPlayer(cp=state?.companion,force=false){
+  if(!cp||cp.dead||!player)return;
+  if(cp.waitingZone&&cp.waitingZone!==window.ACTIVE_ZONE_ID)return;
+  if(!force&&cp.waitingZone===window.ACTIVE_ZONE_ID&&cp.zoneId===window.ACTIVE_ZONE_ID&&cp.x>0)return;
+  const g=activeGrid();
+  if(!g?.length)return;
+  const occupied=(cell)=>cell===player.cell||(foeAlive()&&cell===state.combat?.foe?.cell);
+  const cands=g.filter(c=>!occupied(c)&&dist(c.x-player.x,c.y-player.y)>=72&&dist(c.x-player.x,c.y-player.y)<=220)
+    .sort((a,b)=>Math.abs(dist(a.x-player.x,a.y-player.y)-115)-Math.abs(dist(b.x-player.x,b.y-player.y)-115));
+  const pick=cands[0]||g.find(c=>!occupied(c))||player.cell;
+  cp.cell=pick;cp.x=pick.x;cp.y=pick.y;cp.zoneId=window.ACTIVE_ZONE_ID;
+  cp.dir=toward(player.x-cp.x,player.y-cp.y);
+  cp.movingPose=0;
+}
+window.placeCompanionNearPlayer=placeCompanionNearPlayer;
+
+function syncCompanionMarker2274(){
+  const host=$('#markers');
+  if(!host)return;
+  let btn=host.querySelector('[data-companion-mark="1"]');
+  const cp=companionPresentHere();
+  if(!cp){if(btn)btn.remove();return;}
+  if(!btn){
+    btn=document.createElement('button');
+    btn.type='button';btn.className='mark';
+    btn.dataset.companionMark='1';
+    btn.style.pointerEvents='auto';
+    btn.style.width='82px';btn.style.height='152px';
+    btn.style.marginLeft='-41px';btn.style.marginTop='-140px';
+    btn.onclick=e=>{e.stopPropagation();btn.blur();if(!inBattle()&&!modal.open)openCompanionControl2274();};
+    btn.onmouseenter=()=>{
+      window._hoverZoneBadge='TALK';
+      const line=$('#hint');
+      if(line&&!modal.open){
+        const cur=state.companion;
+        line.textContent=(cur?.name||'Companion')+' · '+(cur?.hp||0)+'/'+(cur?.maxHP||0)+' HP · Click for Combat Control';
+        line.hidden=false;const old=$('#oldline');if(old)old.hidden=true;
+      }
+    };
+    btn.onmouseleave=()=>{
+      window._hoverZoneBadge='';
+      const line=$('#hint');
+      if(line){line.textContent='';line.hidden=true;const old=$('#oldline');if(old)old.hidden=false;}
+    };
+    host.appendChild(btn);
+  }
+  btn.setAttribute('aria-label','Companion: '+cp.name);
+  btn.style.left=Math.round(cp.x)+'px';
+  btn.style.top=Math.round(cp.y)+'px';
+}
+window.syncCompanionMarker2274=syncCompanionMarker2274;
+
+function tickCompanionFollow2274(dt){
+  const cp=companionPresentHere();
+  if(!cp||cp.waitingZone||inBattle()||modal.open||!player||!dt)return;
+  const maxD=cp.distance==='close'?105:cp.distance==='far'?250:170;
+  const d=dist(cp.x-player.x,cp.y-player.y);
+  if(d>maxD){
+    const step=Math.min(d-maxD*.68,195*dt);
+    const ux=(player.x-cp.x)/d,uy=(player.y-cp.y)/d;
+    const nx=cp.x+ux*step,ny=cp.y+uy*step;
+    cp.x=nx;cp.y=ny;cp.dir=toward(ux,uy);
+    cp._phase=((cp._phase||0)+dt*10)%8;
+    cp.movingPose=1+Math.floor(cp._phase);
+    cp.cell=activeNearest(cp.x,cp.y);
+  }else if(cp.movingPose){
+    cp.movingPose=0;
+  }
+  const btn=document.querySelector('[data-companion-mark="1"]');
+  if(btn){btn.style.left=Math.round(cp.x)+'px';btn.style.top=Math.round(cp.y)+'px';}
+}
+window.tickCompanionFollow2274=tickCompanionFollow2274;
+
+function recruitCompanion2274(id){
+  const spec=COMPANION_ROSTER_2274[id];
+  if(!spec)return false;
+  state.companion={...spec,hp:spec.maxHP,distance:'medium',tactic:'defensive',waitingZone:null,dead:false,x:0,y:0,dir:2,zoneId:window.ACTIVE_ZONE_ID,movingPose:0,hitT:0};
+  placeCompanionNearPlayer(state.companion,true);
+  window.refreshZoneMarkers?.();
+  syncCompanionMarker2274();
+  if(typeof renderScene16==='function')renderScene16();
+  audio.play('skillOk');
+  update(spec.name+' joined your party! Click them anytime for Fallout 2 Combat Control.');
+  return true;
+}
+window.recruitCompanion2274=recruitCompanion2274;
+
+function dismissCompanion2274(){
+  if(!state?.companion)return;
+  const nm=state.companion.name;
+  state.companion=null;
+  window.refreshZoneMarkers?.();
+  syncCompanionMarker2274();
+  if(typeof renderScene16==='function')renderScene16();
+  update(nm+' left your party and returned to their post.');
+}
+window.dismissCompanion2274=dismissCompanion2274;
+
+function openCompanionControl2274(backFn=hide){
+  const cp=state?.companion;
+  if(!cp||cp.dead)return;
+  const distLabels={close:'Stay Close (1 hex)',medium:'Medium Range (2 hexes)',far:'Keep Back (4 hexes)'};
+  const tacLabels={defensive:'Defensive (support)',aggressive:'Aggressive (push forward)',passive:'Hold Fire (passive)'};
+  const wName=goods[cp.weapon]?.name||'10mm pistol';
+  const opts=[];
+  if(cp.hp<cp.maxHP&&(state.bag.shot||0)>0){
+    opts.push(['Use 1 Stimpak on '+cp.name.split(' (')[0]+' (+25 HP).',()=>{
+      state.bag.shot--;if(!state.bag.shot)delete state.bag.shot;
+      const g=Math.min(cp.maxHP-cp.hp,25);
+      cp.hp+=g;audio.play('stimpak');
+      spawnFloat16(cp,'+'+g+' HP','heal');
+      update('Healed '+cp.name+' (+'+g+' HP).');
+      openCompanionControl2274(backFn);
+    }]);
+  }
+  opts.push(['Follow Distance: '+distLabels[cp.distance]+' (click to cycle)',()=>{
+    const order=['close','medium','far'];
+    cp.distance=order[(order.indexOf(cp.distance)+1)%order.length];
+    audio.play('tick');openCompanionControl2274(backFn);
+  }]);
+  opts.push(['Combat Tactics: '+tacLabels[cp.tactic]+' (click to cycle)',()=>{
+    const order=['defensive','aggressive','passive'];
+    cp.tactic=order[(order.indexOf(cp.tactic)+1)%order.length];
+    audio.play('tick');openCompanionControl2274(backFn);
+  }]);
+  if(cp.waitingZone){
+    opts.push(['“Let’s move — follow me again.”',()=>{
+      cp.waitingZone=null;placeCompanionNearPlayer(cp,true);syncCompanionMarker2274();
+      audio.play('skillOk');update(cp.name+' is following you again.');backFn();
+    }]);
+  }else{
+    opts.push(['“Wait right here until I come back for you.”',()=>{
+      cp.waitingZone=window.ACTIVE_ZONE_ID;cp.movingPose=0;
+      audio.play('tick');update(cp.name+' will wait for you here.');backFn();
+    }]);
+  }
+  opts.push(['“Let’s part ways for now — head back to your post.”',()=>{dismissCompanion2274();backFn();}]);
+  opts.push(['“Stay ready.”',backFn]);
+  show('Party   /   Companion Combat Control',cp.name,
+    'HP: '+cp.hp+'/'+cp.maxHP+'   ·   Weapon: '+wName+'   ·   Status: '+(cp.waitingZone?'Waiting Here':'Following You')+
+    '\nDistance: '+distLabels[cp.distance]+'   ·   Tactics: '+tacLabels[cp.tactic],opts);
+}
+window.openCompanionControl2274=openCompanionControl2274;
+
+function runCompanionCombatTurn2274(){
+  const cp=companionPresentHere();
+  if(!cp||cp.dead||cp.tactic==='passive')return false;
+  const hostiles=getLivingHostiles();
+  if(!hostiles.length)return false;
+  const target=hostiles.slice().sort((a,b)=>dist(a.x-cp.x,a.y-cp.y)-dist(b.x-cp.x,b.y-cp.y))[0];
+  if(!target)return false;
+  cp.cell=activeNearest(cp.x,cp.y);
+  const w=goods[cp.weapon]?.weapon;
+  const hexDist=Math.max(1,Math.round(dist(cp.x-target.x,cp.y-target.y)/HEX_DX));
+  const losBlocked=typeof window.isLosBlocked==='function'&&window.isLosBlocked(cp.x,cp.y-36,target.x,target.y-36);
+  if(w&&!losBlocked&&hexDist<=w.range){
+    cp.dir=toward(target.x-cp.x,target.y-cp.y);
+    const res=Rules.npcAttack(cp,target.ac??8,target,Math.random);
+    const sfx=weaponSfx2274(cp.weapon);
+    audio.play(sfx.fire);
+    spawnFloat16(cp,cp.bark,'bark');
+    if(res.hit&&res.damage>0){
+      target.hp=Math.max(0,target.hp-res.damage);
+      if(target.isNpc)target.hitT=.28;
+      spawnFloat16(target,'−'+res.damage,'info');
+      update(cp.name+' fires '+goods[cp.weapon].name+' into '+(target.name||'Radscorpion')+' for '+res.damage+' damage!');
+      if(target.hp<=0){
+        if(target.isFoe){
+          target.fallT=0;target.engaged=false;audio.play('death');
+          if(!state.foeXP){state.foeXP=true;awardXP21(110,'defeating the radscorpion with '+cp.name);}
+        }else if(target.isNpc&&!target.dead){
+          target.dead=true;target.hostile=false;target.fallT=0;target.attackPose=null;
+          audio.play(target.skin==='Radscorpion'?'death':'defeat');
+          if(!target.xpGiven){target.xpGiven=true;awardXP21(target.xp||50,'defeating '+target.name+' with '+cp.name);}
+          syncNpcVisual(target);
+        }
+        if(!hasEngagedHostile()){
+          if(window.ACTIVE_ZONE_ID==='vcOverflowCistern'&&state.story)state.story.cisternCleared=true;
+          leaveBattle('Hostiles cleared with '+cp.name+'!');
+          return true;
+        }
+      }
+    }else{
+      spawnFloat16(target,'MISS','miss');
+      update(cp.name+' fires at '+(target.name||'Radscorpion')+' and misses.');
+    }
+    return false;
+  }
+  if(cp.cell&&target.cell){
+    const p=closePath(cp.cell,target.cell);
+    if(p?.length){
+      const next=p[Math.min(1,p.length-1)];
+      if(next&&next!==player.cell){
+        cp.dir=toward(next.x-cp.x,next.y-cp.y);
+        cp.x=next.x;cp.y=next.y;cp.cell=next;
+        syncCompanionMarker2274();
+        audio.play('bootStep');
+      }
+    }
+  }
+  return false;
+}
 function npcEnemyAction(e){
   const c=state.combat;
   e.cell=activeNearest(e.x,e.y);
   e.dir=toward(player.x-e.x,player.y-e.y);
   syncNpcVisual(e);
+  if(e.ko>0){
+    e.ko--;c.enemyAP=0;
+    update(e.ko>0?(e.name+' lies unconscious.'):(e.name+' groans and struggles back up!'));
+    if(e.ko===0)spawnFloat16(e,'RECOVERED','bark');
+    return advanceEnemyQueue();
+  }
   if(e.stun){e.stun=false;c.enemyAP=0;update(e.name+' is stunned and cannot act.');return advanceEnemyQueue();}
+  // Smart Fallout 2 AI: wounded human fighters carrying a Stimpak inject one below 42% HP (consumes it from loot!)
+  if(!e.flee&&e.skin!=='Radscorpion'&&e.hp<=e.maxHP*.42&&(e.loot?.shot||0)>0&&c.enemyAP>=2){
+    e.loot.shot--;
+    if(!e.loot.shot)delete e.loot.shot;
+    const healed=Math.min(e.maxHP-e.hp,18);
+    e.hp+=healed;c.enemyAP-=2;
+    audio.play('stimpak');
+    spawnFloat16(e,'+'+healed+' HP','heal');
+    update(e.name+' injects a Stimpak (+'+healed+' HP)!');
+    nextAction('wait',.38);return;
+  }
   const wId=e.weapon,w=wId&&goods[wId]?.weapon;
   const losBlocked=typeof window.isLosBlocked==='function'&&window.isLosBlocked(e.x,e.y-36,player.x,player.y-40);
   const hexDist=Math.max(1,Math.round(dist(e.x-player.x,e.y-player.y)/HEX_DX));
+  // Smart wall-avoidance: if a ranged shooter's LOS is blocked, step laterally to an open firing lane!
+  if(w&&losBlocked&&e.cell?.near?.length&&c.enemyAP>=(e.slow?2:1)&&c.attacks<2){
+    const clearCell=e.cell.near.find(nc=>nc!==player.cell&&!window.isLosBlocked(nc.x,nc.y-36,player.x,player.y-40));
+    if(clearCell){
+      c.enemyAP-=e.slow?2:1;e.moved=true;
+      nextAction('npcMove',.28,{attacker:e,from:{x:e.x,y:e.y},to:clearCell});
+      audio.play('bootStep');return;
+    }
+  }
   // Panicked unarmed civilians try to back away when wounded
   if(!w&&e.flee&&e.hp<=e.maxHP*.6&&c.enemyAP>=2&&e.cell){
     const away=pushCell16(player.cell,e.cell,1);
@@ -2335,7 +2619,7 @@ function npcEnemyAction(e){
 function enemyAction(){
   const c=state.combat;
   if(!c.enemyQueue?.length){
-    c.action=null;c.guard=0;c.ap=Rules.maxAP;c.turn='player';c.round++;
+    c.action=null;c.guard=0;c.ap=Rules.maxAP;c.freeMoveAP=(typeof hasPerk2274==='function'&&hasPerk2274('bonusMove'))?2:0;c.turn='player';c.round++;
     renderVitals();audio.play('ready');update('Your turn. Round '+c.round+'.');
     if(state.poison>0)tickPoison16(true);
     return;
@@ -2410,12 +2694,20 @@ function makeImpact(a){
   const f=mine?(a.target||activeTarget()||c.foe):c.foe;
   const hit=a.pending||(mine?weaponStrike(a.mode,a.part,state.profile,Math.random,f):rollCounter(a.kind));
   if(mine&&a.mode?.throwing){
-    deduct16(state,'spear',state.active);
-    state.bag.spear--;
-    const dropAnchor=f.cell||activeNearest(f.x,f.y);
-    const cell=dropAnchor?.near?.find(v=>v!==player.cell)||dropAnchor||player.cell;
-    state.drops.push({id:'spear',qty:1,zoneId:window.ACTIVE_ZONE_ID,x:cell.x,y:cell.y,cellIdx:activeGrid().indexOf(cell)});
-    renderDrops21();
+    const wId=a.mode.weapon||'spear',wObj=goods[wId]?.weapon;
+    if(wObj?.aoe){
+      deduct16(state,wId,state.active);
+      state.bag[wId]=(state.bag[wId]||1)-1;
+      if(state.bag[wId]<=0)delete state.bag[wId];
+      renderSlot();
+    }else{
+      deduct16(state,'spear',state.active);
+      state.bag.spear--;
+      const dropAnchor=f.cell||activeNearest(f.x,f.y);
+      const cell=dropAnchor?.near?.find(v=>v!==player.cell)||dropAnchor||player.cell;
+      state.drops.push({id:'spear',qty:1,zoneId:window.ACTIVE_ZONE_ID,x:cell.x,y:cell.y,cellIdx:activeGrid().indexOf(cell)});
+      renderDrops21();
+    }
   }
   a.contact=true;a.result=hit;
   const target=mine?f:player;
@@ -2423,8 +2715,9 @@ function makeImpact(a){
   const previousHP=hp.hp;
   hp.hp=Math.max(0,hp.hp-hit.damage);
   if(!mine&&previousHP>0&&hp.hp===0)maleMotion.lethal(a,previousHP);
-  const effect=mine&&hit.effect&&!f[hit.effect]?hit.effect:'';
-  if(effect)f[effect]=true;
+  const effect=mine&&hit.effect&&(hit.effect==='ko'||!f[hit.effect])?hit.effect:'';
+  if(effect==='ko'){f.ko=2;f.stun=true;}
+  else if(effect)f[effect]=true;
   if(mine&&f.isNpc&&hit.hit&&f.hp>0)f.hitT=.28;
 
   if(a.kind==='pistol'){
@@ -2465,6 +2758,49 @@ function makeImpact(a){
   }
 
   let extra='';
+  if(mine&&a.mode?.throwing&&goods[a.mode.weapon]?.weapon?.aoe){
+    const wObj=goods[a.mode.weapon].weapon;
+    const blastX=hit.fumble?player.x:f.x,blastY=hit.fumble?player.y:f.y;
+    const rad=wObj.aoe*HEX_DX;
+    c.blasts||=[];
+    c.blasts.push({x:blastX,y:blastY,r:rad,t:0,span:.52,fire:wObj.energy==='fire'});
+    audio.play('explosion');
+    if(hit.fumble){
+      const selfD=Math.min(Math.max(1,state.hp-1),Math.round((wObj.min+wObj.max)*.35));
+      state.hp=Math.max(1,state.hp-selfD);
+      spawnFloat16(player,'−'+selfD,'fumble');
+      extra+=' Fumble! The '+goods[a.mode.weapon].name+' explodes at your feet (−'+selfD+' HP)!';
+    }else{
+      const splashTargets=[];
+      if(foeAlive()&&c.foe!==f)splashTargets.push(c.foe);
+      for(const nt of getZoneHumanCombatants(window.ACTIVE_ZONE_ID)){
+        if(nt!==f&&!nt.dead&&nt.hp>0)splashTargets.push(nt);
+      }
+      let splashCount=0;
+      for(const stgt of splashTargets){
+        if(dist(stgt.x-blastX,stgt.y-blastY)<=rad){
+          engageTarget(stgt);
+          const rawS=wObj.min+Math.floor(Math.random()*(wObj.max-wObj.min+1));
+          const sdmg=Rules.normalDamage(Math.round(rawS*.8),stgt);
+          stgt.hp=Math.max(0,stgt.hp-sdmg);
+          stgt.hitT=.28;
+          spawnFloat16(stgt,sdmg?'−'+sdmg:'BLOCK','info');
+          splashCount++;
+          if(stgt.hp<=0&&stgt.isNpc&&!stgt.dead){
+            stgt.dead=true;stgt.hostile=false;stgt.fallT=0;stgt.attackPose=null;
+            audio.play(stgt.skin==='Radscorpion'?'death':'defeat');
+            if(!stgt.xpGiven){stgt.xpGiven=true;awardXP21(stgt.xp||50,'defeating '+stgt.name);}
+            syncNpcVisual(stgt);
+          }
+        }
+      }
+      if(splashCount)extra+=' Blast catches '+splashCount+' nearby target'+(splashCount>1?'s':'')+'!';
+    }
+  }
+  if(mine&&effect==='ko'){spawnFloat16(f,'KNOCKED OUT!','crit');extra+=' '+f.name+' is knocked unconscious!';}
+  else if(mine&&effect==='arms'){spawnFloat16(f,'ARM CRIPPLED!','crit');extra+=' Their weapon arm is crippled!';}
+  else if(mine&&effect==='blind'){spawnFloat16(f,'BLINDED!','crit');extra+=' They are blinded!';}
+  else if(mine&&effect==='slow'){spawnFloat16(f,'LEG CRIPPLED!','crit');extra+=' Their leg is crippled!';}
   if(a.mode?.burst&&hit.hits)extra+=' '+hit.hits+'/'+a.mode.shots+' hit.';
   if(unarmed(a.kind)&&!a.mode?.weapon&&hit.hit&&f.hp>0&&f.isFoe){
     const heavy=HEAVY_MODES16.has(a.mode.name);
@@ -2580,6 +2916,7 @@ function battleTick(dt){
   const c=state.combat,f=c.foe;
   if(c.notice&&(c.notice.age+=dt)>.72)c.notice=null;
   c.bursts=c.bursts.filter(b=>(b.t+=dt)<.33);
+  if(c.blasts?.length)c.blasts=c.blasts.filter(b=>(b.t+=dt)<b.span);
   for(const nt of Object.values(state.npcCombat||{})){
     if(nt.zoneId!==window.ACTIVE_ZONE_ID)continue;
     if(nt.hitT>0)nt.hitT=Math.max(0,nt.hitT-dt);
@@ -2656,7 +2993,7 @@ function battleTick(dt){
   if((a.kind==='npcShoot'||a.kind==='npcPunch')&&a.attacker){a.attacker.attackPose=null;}
   if(a.kind==='stand'){f.prone=false;delete f.downRow31;positionFoe()}
   if(a.kind==='handoff'){
-    c.action=null;c.guard=0;c.ap=Rules.maxAP;c.turn='player';c.round++;
+    c.action=null;c.guard=0;c.ap=Rules.maxAP;c.freeMoveAP=(typeof hasPerk2274==='function'&&hasPerk2274('bonusMove'))?2:0;c.turn='player';c.round++;
     audio.play('ready');update('Your turn. Round '+c.round+'.');
     if(state.poison>0)tickPoison16(true);
     renderSlot();return;
@@ -2970,9 +3307,33 @@ function scorpion(){
   ctx.restore();
 }
 const radShadows=new Map();
+function drawBlasts2274(){
+  const blasts=state?.combat?.blasts;
+  if(!blasts?.length)return;
+  for(const b of blasts){
+    const u=Math.min(1,b.t/b.span);
+    const rad=Math.max(18,b.r*(0.28+0.78*u));
+    ctx.save();
+    ctx.globalCompositeOperation='lighter';
+    ctx.globalAlpha=(1-u)*0.82;
+    const g=ctx.createRadialGradient(b.x,b.y-16,rad*0.1,b.x,b.y-16,rad);
+    if(b.fire){
+      g.addColorStop(0,'#fff5a8');g.addColorStop(0.45,'#ff7714');g.addColorStop(1,'rgba(180,25,0,0)');
+    }else{
+      g.addColorStop(0,'#ffffff');g.addColorStop(0.38,'#ffbc42');g.addColorStop(0.72,'#d94b16');g.addColorStop(1,'rgba(80,20,0,0)');
+    }
+    ctx.fillStyle=g;
+    ctx.beginPath();ctx.ellipse(b.x,b.y-14,rad,rad*0.48,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=b.fire?'#ffcc44':'#ffe49e';ctx.lineWidth=3*(1-u);
+    ctx.beginPath();ctx.ellipse(b.x,b.y-14,rad*0.92,rad*0.44,0,0,Math.PI*2);ctx.stroke();
+    ctx.restore();
+  }
+}
+window.drawBlasts2274=drawBlasts2274;
 function paintCombat(){
   flash18(state.combat.action);
   maleMotion.flight(state.combat.action);
+  drawBlasts2274();
   const c=state.combat;
 
   paintFloats16();
@@ -3645,7 +4006,16 @@ function advance(dt){
    }
    budget-=d;if(f<1)break;
    player.cell=route.shift();player.x=dest.x;player.y=dest.y;
-   if(inBattle()){state.combat.ap=Math.max(0,state.combat.ap-(state.crippled==='leg'?2:1));renderVitals();}
+   if(inBattle()){
+     let stepCost=state.crippled==='leg'?2:1;
+     if(state.combat.freeMoveAP>0){
+       const usedFree=Math.min(state.combat.freeMoveAP,stepCost);
+       state.combat.freeMoveAP-=usedFree;
+       stepCost-=usedFree;
+     }
+     if(stepCost>0)state.combat.ap=Math.max(0,state.combat.ap-stepCost);
+     renderVitals();
+   }
    if(checkHostileRange())break;
    if(!route.length){arrive();break}
  }
@@ -3708,7 +4078,12 @@ function renderScene16(dt=0){
    if(state.reserve)glow(312,318,45,'#95ff54',.3);
    ctx.globalCompositeOperation='source-over';
    if(typeof window.drawZoneExitGrids==='function')window.drawZoneExitGrids();
- paintRoute();unit(player,0);paintCombat();return;
+ paintRoute();
+ const cpAnnex=typeof companionPresentHere==='function'?companionPresentHere():null;
+ const annexList=[{y:player.y,draw:()=>unit(player,0)}];
+ if(cpAnnex)annexList.push({y:cpAnnex.y,draw:()=>drawHumanCombatant(cpAnnex,cpAnnex.x,cpAnnex.y,armorSize*(cpAnnex.scale||.9),false,false)});
+ annexList.sort((a,b)=>a.y-b.y).forEach(v=>v.draw());
+ paintCombat();return;
  }
  ctx.globalCompositeOperation='lighter';
  glow(1034,159,58,'#ff910c',.37+.04*Math.cos(now*8));glow(1482,414,76,'#75ff38',.17+.04*Math.sin(now*13));
@@ -3726,8 +4101,9 @@ function renderScene16(dt=0){
  paintRoute();
  const f=state.combat.foe;
  const toma=targets.dose;
+ const cpGate=typeof companionPresentHere==='function'?companionPresentHere():null;
  const actors=[
-   ...(window.ACTIVE_ZONE_ID==='processingGate'&&toma&&art.reactions?.Jacket?[{
+   ...(window.ACTIVE_ZONE_ID==='processingGate'&&toma&&art.reactions?.Jacket&&!state.story?.tomaSaved?[{
      y:toma.y+12,
      draw:()=>{
        drawCast('Jacket',2,204,toma.x,toma.y+12,armorSize*.92,false,'dose');
@@ -3739,7 +4115,11 @@ function renderScene16(dt=0){
        }
      }
    }]:[]),
-   {y:isNpcDead('walker21','processingGate')?-1:walker19.feet,draw:paintWalker19},
+   ...(state.companion?.id==='kess'?[]:[{y:isNpcDead('walker21','processingGate')?-1:walker19.feet,draw:paintWalker19}]),
+   ...(cpGate?[{y:cpGate.y,draw:()=>{
+     ctx.save();ctx.translate(cpGate.x,cpGate.y);ctx.save();ctx.scale(1,.34);glow(0,-4,castHeight(cpGate.skin,armorSize*(cpGate.scale||.9))*.28,'#140b03',.68);ctx.restore();ctx.restore();
+     drawHumanCombatant(cpGate,cpGate.x,cpGate.y,armorSize*(cpGate.scale||.9),false,false);
+   }}]:[]),
    ...crew.map(t=>{
      const ct=getNpcCombatant(t.id,'processingGate');
      const dead=!!ct?.dead;
@@ -5388,9 +5768,22 @@ function character(back=null){
   const kills=Number(state.combat.foe.hp<=0);
   const humanKills=Object.values(state.npcCombat||{}).filter(v=>v.dead).length;
   const journal=()=>{
+    const activePerks=(state.perks||[]).map(id=>window.PERKS2274?.find(p=>p.id===id)?.name||id);
+    const availPk=typeof availablePerks2274==='function'?availablePerks2274():0;
+    const sRep=state.story?.rep||{vaultCity:0,stacks:0,ncr:0,followers:0,bos:0};
+    const kScore=state.story?.karma||0;
+    const kTitle=typeof karmaTitle2274==='function'?karmaTitle2274(kScore):'Wanderer';
+    const rTier=typeof repTier2274==='function'?repTier2274:()=>'Neutral';
     return [
-      [['Traits',...(state.traits?.length?state.traits.map(id=>TRAITS21.find(t=>t.id===id)?.name||id):['None'])],['Perks','None'],['Techniques',...moves().map(m=>m.name+' · '+m.ap+' AP')]],
-      [['Reputation','Neutral'],['Vault City',state.story?.annexAccess?'Annex cleared':'Unverified servant']],
+      [['Traits',...(state.traits?.length?state.traits.map(id=>TRAITS21.find(t=>t.id===id)?.name||id):['None'])],
+       ['Perks'+(availPk?' ('+availPk+' ready)':''),...(activePerks.length?activePerks:['None — press Perks below'])],
+       ['Techniques',...moves().map(m=>m.name+' · '+m.ap+' AP')]],
+      [['Karma',kTitle+' ('+(kScore>=0?'+':'')+kScore+')'],
+       ['Vault City',rTier(sRep.vaultCity)],
+       ['The Stacks',rTier(sRep.stacks)],
+       ['NCR',rTier(sRep.ncr)],
+       ['Followers',rTier(sRep.followers)],
+       ['Brotherhood',rTier(sRep.bos)]],
       [['Kills','Radscorpions   '+kills,'Humans   '+humanKills]]
     ];
   };
@@ -5497,7 +5890,10 @@ function character(back=null){
         <div class="cr-skills cr-screen"><div class="cr-list">${skills}<div class="cr-rocker"><button data-change="1">+</button><button data-change="-1">−</button></div></div></div>
         ${button('points','Skill Points <span class="cr-count" aria-live="polite">'+digits(d.points)+'</span>','cr-points ingot')}
         <article class="cr-paper" aria-live="polite"></article>
-        <div class="cr-footer">${['Traits','Print','Done','Cancel'].map(t=>`<button class="ingot" data-verb="${t}">${t}</button>`).join('')}</div>
+        <div class="cr-footer">${['Perks','Traits','Print','Done','Cancel'].map(t=>{
+          const availPk=t==='Perks'&&typeof availablePerks2274==='function'?availablePerks2274():0;
+          return `<button class="ingot" data-verb="${t}">${t}${availPk?' ('+availPk+')':''}</button>`;
+        }).join('')}</div>
       </div>
     </div>`;
     show('Courier','Character','',[],data,'record',back);
@@ -5523,6 +5919,7 @@ function character(back=null){
       audio.play('ui');
       if(b.matches('.cr-view')){heading=(heading+1)%6;portrait();return}
       if(b.matches('.cr-style'))return styleView(record,d,look);
+      if(a.verb==='Perks')return openPerks2274(record);
       if(a.verb==='Traits')return openTraits21(record);
       if(a.verb==='Print')return print();
       if(a.verb==='Cancel')return leave();

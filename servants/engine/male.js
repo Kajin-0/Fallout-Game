@@ -6,7 +6,7 @@ const maleMotion = (() => {
  const sidearms=new Set(['pistol','pistol223','plasmaPistol']);
  const pistol=id=>sidearms.has(id);
  const authored=id=>pistol(id)||rifles.has(id)||id==='smg10'||id==='spear';
- const held=()=>armed18()?handAction(state):null;
+ const held=()=>{const id=armed18()?handAction(state):null;return id&&!goods[id]?.weapon?.throwOnly?id:null;};
  // Only the carried silhouette is shared. Combat continues to use the item ID.
  // All pistols (10mm, .223, Plasma Pistol) share the standard pistol 3D sprite bank, just like Fallout 2.
  const family=id=>rifles.has(id)?'huntingRifle':pistol(id)?'pistol':id;

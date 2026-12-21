@@ -127,18 +127,54 @@ window.initServantsModule = function initServantsModule() {
   function hasStat(code, minVal) {
     const map = { ST: 'strength', PE: 'perception', EN: 'endurance', CH: 'charisma', IN: 'intelligence', AG: 'agility', LK: 'luck' };
     const key = map[code] || code.toLowerCase();
+    const bonus = (code === 'IN' && typeof hasPerk2274 === 'function' && hasPerk2274('smoothTalker')) ? 2 : 0;
     try {
       const sp = CharacterStats.open(state).special;
       if (Array.isArray(sp)) {
         const row = sp.find(s => s.code === code || s.id === key);
-        if (row && typeof row.value === 'number') return row.value >= minVal;
+        if (row && typeof row.value === 'number') return (row.value + bonus) >= minVal;
       } else if (sp && typeof sp[key] === 'number') {
-        return sp[key] >= minVal;
+        return (sp[key] + bonus) >= minVal;
       }
     } catch {}
-    return (state?.profile?.[key] ?? 5) >= minVal;
+    return ((state?.profile?.[key] ?? 5) + bonus) >= minVal;
   }
   function isLowInt() { return !hasStat('IN', 4); }
+  function onDayAdvance2274(prevDay, newDay) {
+    const s = st();
+    if (newDay >= 2 && !s.bramRestockedDay2) {
+      s.bramRestockedDay2 = true;
+      if (state.merchants?.bram?.bag) {
+        state.merchants.bram.bag.molotov = (state.merchants.bram.bag.molotov || 0) + 2;
+        state.merchants.bram.bag.ammo = (state.merchants.bram.bag.ammo || 0) + 12;
+        state.merchants.bram.bag.shot = (state.merchants.bram.bag.shot || 0) + 1;
+      }
+      update('Day 2 dawns over Vault City: NCR census flyers line the Courtyard, Bram restocks fresh gear, and grim whispers spread about Citizen Arden’s probate clerk on Citizen’s Walk.');
+    }
+    if (newDay >= 3 && prevDay < 3) {
+      update('Day 3 — Auction Day! Central Council’s bell echoes across Vault City as Lot #09 nears the docket.');
+    }
+  }
+  function checkDay3Summons2274() {
+    const s = st();
+    if (s.day < 3 || s.act1Outcome || s.day3Summoned) return false;
+    if ((state.clockMin % 1440) < 18 * 60) return false;
+    s.day3Summoned = true;
+    show('Day 3   /   18:00 — Auction Eve Summons', 'The Central Council Bell Tolls for Lot #09',
+      'Bronze chimes carry across every courtyard and alley in Vault City. A Council messenger flags your Vault 13 collar plate: Senior Auction Clerk Parris is convening Estate Liquidation Lot #09 inside Central Council Chamber right now.',
+      [
+        ['Report immediately to Central Council Chamber for the Second Auction.', () => {
+          s.downtownCleared = true;
+          hide();
+          window.travelToZone('vcCouncilChamber', [940, 530]);
+        }],
+        ['Finish my last errand first (+1 Heat for keeping the Council waiting).', () => {
+          addHeat(1, 'You keep the Central Council waiting (+1 Heat).');
+          hide();
+        }]
+      ]);
+    return true;
+  }
   function daysLeftText() {
     const d = st().day || 1;
     return d >= 3 ? 'today' : d === 2 ? 'tomorrow' : 'in three days';
@@ -205,6 +241,7 @@ window.initServantsModule = function initServantsModule() {
   function addSolidarity(group, n) {
     const s = st();
     s.solidarity[group] = (s.solidarity[group] || 0) + n;
+    if (typeof addRep2274 === 'function' && n) addRep2274('stacks', Math.sign(n));
   }
   function originLabel(code) {
     return {
@@ -375,12 +412,46 @@ window.initServantsModule = function initServantsModule() {
   // 7. Dying Servant Toma (Stacks Alcove — `dose` hotspot; Day 2+ consequence if ignored!)
   function talkToma() {
     const s = st();
+    const rescueToma = (usedStim) => {
+      if (usedStim) {
+        if ((state.bag.shot || 0) <= 0) return warn('You do not have a Stimpak.');
+        state.bag.shot -= 1;
+        if (!state.bag.shot) delete state.bag.shot;
+      }
+      s.tomaSaved = true;
+      s.tomaDead = false;
+      addSolidarity('ledger', 1);
+      addSolidarity('gate', 1);
+      addRep2274('stacks', 2);
+      addRep2274('followers', 1);
+      addKarma2274(25);
+      audio.play('stimpak');
+      awardXP21(75, 'saving Toma’s life on Day 1');
+      speakAs('The Stacks   /   Toma Stabilized!', 'Toma', 'Vest',
+        '…*gasp*… You actually patched me up instead of stripping my boots? Thank you, Thirteen! I can make it through the alley to the Stacks cookfire once Vance turns his back — come find me by the fire, I owe you what I know about 2268.',
+        [['“Get to the cookfire safely, Toma.”', () => { hide(); update('Saved Toma on Day 1! (+75 XP, +25 Karma, +Stacks Rep). Find him alive by The Stacks cookfire.'); }]]);
+    };
     if (s.metToma) {
+      if (s.tomaSaved) {
+        return show('Stacks Alcove', 'Empty Shack Awning',
+          'Only a folded canvas tarp remains where Toma slumped — he made it safely back to The Stacks cookfire after you stabilized him.',
+          [['Step back.', hide]]);
+      }
+      const retOpts = [];
+      if (!s.tomaDead && s.day <= 1) {
+        if (hasSkill('doctor', 35) || hasSkill('firstAid', 35)) {
+          retOpts.push(['Stabilize Toma’s bruised ribs and help him slip to The Stacks (First Aid / Doctor).', () => rescueToma(false)]);
+        }
+        if ((state.bag.shot || 0) > 0) {
+          retOpts.push(['Use 1 Stimpak to save Toma’s life before Security sweeps the awning.', () => rescueToma(true)]);
+        }
+      }
+      retOpts.push(['Step back.', hide]);
       return show('Stacks Alcove', 'Toma',
         s.tomaDead
           ? 'Toma’s body lies cold beneath the canvas awning. You already pried the brass key and Stimpak from his stiff hand.'
-          : 'Toma lies still beneath the canvas awning. You already took Connar’s brass key and his spare Stimpak.',
-        [['Step back.', hide]]);
+          : 'Toma’s breathing is dangerously shallow beneath the canvas awning. You already took Connar’s brass key and his Stimpak — if you act fast on Day 1, you can still save him.',
+        retOpts);
     }
     if (s.day >= 2) {
       s.metToma = true;
@@ -403,9 +474,16 @@ window.initServantsModule = function initServantsModule() {
       syncDose20();
       audio.play('pickup');
       awardXP21(35, "receiving Connar's key from Toma");
+      const tChoices = [
+        ['“I won’t waste it.”', () => { hide(); update('Received Connar’s Locker Key and a Stimpak. Unlock Connar’s Locker beside the fence.'); }]
+      ];
+      if (hasSkill('doctor', 35) || hasSkill('firstAid', 35)) {
+        tChoices.push(['“Hold still — I can bind your ribs and get you to The Stacks cookfire.” (First Aid / Doctor)', () => rescueToma(false)]);
+      }
+      tChoices.push(['Inject Toma with the Stimpak instead to save his life.', () => rescueToma(true)]);
       speakAs('The Stacks   /   Dying Servant', 'Toma', 'Vest',
         (extraLine ? extraLine + ' ' : '') + 'Take this brass key… Connar’s locker, right beside the fence. His ledger’s still inside — Marta Voss, Old Pell, Kess. Three cells pretending to be one. And take my Stimpak. Don’t let the auction clerk finish what the patrol started.',
-        [['“I won’t waste it.”', () => { hide(); update('Received Connar’s Locker Key and a Stimpak. Unlock Connar’s Locker beside the fence.'); }]]
+        tChoices
       );
     };
     if (s.origin === 'unverified') {
@@ -1092,6 +1170,14 @@ window.initServantsModule = function initServantsModule() {
           [['“Connar didn’t want you three tearing each other apart.”', hide]]);
       }]);
     }
+    if ((s.bellRelayReported || s.manifoldStatus === 'sabotaged') && state.companion?.id !== 'kess') {
+      choices.push(['“Watch my back through Vault City — join my party, Kess.” (Companion)', () => {
+        recruitCompanion2274('kess');
+        speakAs('The Bell   /   Kess (Companion)', 'Kess', 'Skirt',
+          'About time someone around here showed real spine. Loaded 10mm SMG ready — lead the way to Central Council, Thirteen!',
+          [['“Stay sharp.”', hide]]);
+      }]);
+    }
     choices.push(['“Easy, Kess. I’m just looking around.”', hide]);
     speakAs('The Bell   /   The Stacks', 'Kess', 'Skirt', line, choices);
   };
@@ -1361,7 +1447,7 @@ window.initServantsModule = function initServantsModule() {
         const bramChoices = [
           ['“Let’s see what supplies you’re trading.”', () => {
             state.merchants ??= defaultMerchants21();
-            state.merchants.bram ??= { name: 'Bram — Courtyard Trader', barter: 40, caps: 550, bag: { ammo: 20, ammoAP: 12, fmj223: 15, shells12: 12, shot: 3, soda: 2, whiskey: 2, opticKit: 1, jacket: 1, leather: 1, huntingRifle: 1, combatShotgun: 1, pistol223: 1 } };
+            state.merchants.bram ??= { name: 'Bram — Courtyard Trader', barter: 40, caps: 550, bag: { ammo: 20, ammoAP: 12, fmj223: 15, shells12: 12, molotov: 2, fragGrenade: 1, shot: 3, soda: 2, whiskey: 2, opticKit: 1, jacket: 1, leather: 1, huntingRifle: 1, combatShotgun: 1, pistol223: 1 } };
             openBarter21('bram', () => runZoneAction('outerCourtyard', 'courtyardTrader'));
           }]
         ];
@@ -1846,11 +1932,34 @@ window.initServantsModule = function initServantsModule() {
           : ['Petitions don’t stop Acquisition patrols.', 'Auction’s ' + daysLeftText() + ' — talk is cheap.', 'Keep moving, Thirteen.']);
       }
       if (id === 'joraStacks') {
+        if (s.dornResolved && s.dornResolved !== 'soldJora' && state.companion?.id !== 'jora') {
+          return speakAs('The Stacks   /   Jora', 'Jora', 'Skirt',
+            'You pulled me out of Corrections Cell B AND kept that Den bounty hunter Dorn off my throat! I grew up hunting radscorpions outside Modoc with a rifle — if you need another gun watching your back until the Auction, say the word.',
+            [
+              ['“Grab a rifle and travel with me, Jora.” (Join Party)', () => {
+                recruitCompanion2274('jora');
+                speakAs('The Stacks   /   Jora (Companion)', 'Jora', 'Skirt',
+                  'Gladly! Just tell me when to hang back or push up — nobody’s slapping a Vault City collar on either of us again.',
+                  [['“Let’s move.”', hide]]);
+              }],
+              ['“Stay safe by the cookfire for now, Jora.”', hide]
+            ]);
+        }
         return barkNpc('stacksTenements', 'joraStacks', [
           'Never thought I’d breathe free air outside Cell B.',
           'Tell Rook I remember every patrol guard’s face.',
           'Thank you — I owe you my life.'
         ]);
+      }
+      if (id === 'tomaStacks') {
+        if (!s.tomaSpokeStacks) {
+          s.tomaSpokeStacks = true;
+          addSolidarity('stacks', 1);
+          awardXP21(35, 'checking on Toma safely in The Stacks');
+        }
+        return speakAs('The Stacks   /   Toma (Alive)', 'Toma', 'Vest',
+          'You saved my skin under that awning, Thirteen — half the Stacks already heard a Vault 13 servant gave up their own Stimpak for one of us. Listen: back in 2268 I saw a greasy Courtyard courier hand Clerk Halvorsen’s predecessor Connar’s tunnel timetable in exchange for a brass pass. Neither Marta, Old Pell, nor Kess ever betrayed Connar — make sure they hear that if you ever reach Connar’s old Cistern locker!',
+          [['“Stay safe by the fire, Toma.”', hide]]);
       }
       if (id === 'noticeBoard') {
         s.noticeRead = true;
@@ -1889,6 +1998,15 @@ window.initServantsModule = function initServantsModule() {
             speakAs('Maintenance Tunnels   /   Bex', 'Bex', 'Jacket',
               'Old Pell told me you’re alright, Thirteen. Let me check my 10mm mag — I’ll meet you right inside the Overflow Cistern bulkhead and lay down covering shots while you drop those scorpions!',
               [['“See you through the bulkhead, Bex.”', () => { hide(); update('Bex joined you as tactical backup inside the North Overflow Cistern!'); }]]);
+          }]);
+        }
+        if ((s.conduitOpened || s.cisternCleared || s.bexCisternAlly || s.pellLedgerShown) && state.companion?.id !== 'bex') {
+          bOpts.push(['“Don’t stop at the Cistern — join my party and watch my back across Vault City, Bex.” (Companion)', () => {
+            s.bexCisternAlly = true;
+            recruitCompanion2274('bex');
+            speakAs('Maintenance Tunnels   /   Bex (Companion)', 'Bex', 'Jacket',
+              'Count me in, Thirteen! Got a full 10mm mag and spare boots — click me anytime if you want me staying close, holding back, or waiting by a door.',
+              [['“Let’s move, Bex.”', hide]]);
           }]);
         }
         bOpts.push(['“What’s behind that scarred oval bulkhead to the southwest?”', () => speakAs('Maintenance Tunnels   /   Bex', 'Bex', 'Jacket',
@@ -2156,6 +2274,8 @@ window.initServantsModule = function initServantsModule() {
           opts.push(['Hand Deputy Commissioner Rook a copy of the Navarro Relay 04 Patrol Log.', () => {
             s.rookGotEnclaveDisk = true;
             s.rookBriefed = true;
+            addRep2274('ncr', 3);
+            addKarma2274(15);
             state.caps += 90;
             audio.play('capClink');
             awardXP21(90, 'delivering Navarro Relay 04 Enclave intelligence to the NCR');
@@ -2886,6 +3006,9 @@ window.initServantsModule = function initServantsModule() {
             s.murderStage = 2;
             s.murderOutcome = 'exposed';
             addSolidarity('ledger', 2);
+            addRep2274('vaultCity', 2);
+            addRep2274('stacks', 2);
+            addKarma2274(30);
             audio.play('skillOk');
             awardXP21(110, 'exposing Councilor Corvus’s murder of Probate Clerk Milo');
             speakAs('Central Council Plaza   /   Council Scandal!', 'Councilor Adeline Marsh', 'Skirt',
@@ -2940,6 +3063,9 @@ window.initServantsModule = function initServantsModule() {
             s.murderStage = 2;
             s.murderOutcome = 'exposed';
             addSolidarity('ledger', 2);
+            addRep2274('vaultCity', 2);
+            addRep2274('stacks', 2);
+            addKarma2274(30);
             audio.play('skillOk');
             awardXP21(110, 'exposing Councilor Corvus’s murder of Probate Clerk Milo');
             speakAs('Central Council Chamber   /   Council Scandal!', 'Councilor Adeline Marsh', 'Skirt',
@@ -2964,6 +3090,7 @@ window.initServantsModule = function initServantsModule() {
           corvusOpts.push(['“I know your aide opened Citizen’s Walk with Pass #04 at 02:15 to silence Milo. 200 caps and zero Heat keeps my mouth shut.”', () => {
             s.murderStage = 2;
             s.murderOutcome = 'blackmailed';
+            addKarma2274(-25);
             state.caps += 200;
             s.heat = 0;
             audio.play('capClink');
@@ -3283,6 +3410,8 @@ window.initServantsModule = function initServantsModule() {
         dOpts.push(['“She’s sitting right beside the cookfire in The Stacks. Pay me 180 caps and she’s yours.”', () => {
           s.dornResolved = 'soldJora';
           s.joraFreed = false;
+          addRep2274('stacks', -3);
+          addKarma2274(-45);
           state.caps += 180;
           addHeat(-2, 'You sell Jora out to Den bounty hunter Dorn (+180 caps, -2 Heat).');
           addSolidarity('stacks', -2);
@@ -3680,6 +3809,7 @@ window.initServantsModule = function initServantsModule() {
           if (!livingScorps.length) s.cisternCleared = true;
           state.bag.connarHolotape = 1;
           state.bag.bookGuns = (state.bag.bookGuns || 0) + 1;
+          state.bag.molotov = (state.bag.molotov || 0) + 1;
           state.bag.ammo = (state.bag.ammo || 0) + 14;
           state.bag.shot = (state.bag.shot || 0) + 1;
           state.caps += 35;
@@ -3727,6 +3857,8 @@ window.initServantsModule = function initServantsModule() {
         if (state.bag.enclaveHolodisk && !s.bosRecognized) {
           hOpts.push(['Hand Scribe-Knight Halden a copy of the Navarro Relay 04 Patrol Log.', () => {
             s.bosRecognized = true;
+            addRep2274('bos', 4);
+            addKarma2274(15);
             state.bag.bookScience = (state.bag.bookScience || 0) + 1;
             state.caps += 75;
             audio.play('skillOk');
@@ -3966,8 +4098,12 @@ window.initServantsModule = function initServantsModule() {
           const target = 7 * 60;
           const deltaMin = target > curMin ? target - curMin : (1440 - curMin) + target;
           const prevDay = Math.floor(state.clockMin / 1440);
+          const oldStoryDay = s.day;
           state.clockMin += deltaMin;
-          if (Math.floor(state.clockMin / 1440) > prevDay) s.day = Math.min(3, s.day + 1);
+          if (Math.floor(state.clockMin / 1440) > prevDay) {
+            s.day = Math.min(3, s.day + 1);
+            onDayAdvance2274(oldStoryDay, s.day);
+          }
           renderVitals(); syncSky21();
           window.refreshZoneMarkers?.();
           audio.play('skillOk');
@@ -4053,7 +4189,10 @@ window.initServantsModule = function initServantsModule() {
         'Origin: ' + originLabel(s.origin) + '<br>' +
         'Garment: ' + (suitExposed() ? 'Exposed Vault 13 Jumpsuit (high Citizen scrutiny, low Stacks trust)' : 'Covered (' + outfit() + ')') + '<br>' +
         'Papers &amp; Keys: ' + (papers.length ? papers.join(' · ') : 'None') + '<br>' +
-        'Vault City Heat: ' + s.heat + '/10 · Ledger: ' + s.solidarity.ledger + ' · Gate: ' + s.solidarity.gate + ' · Bell: ' + s.solidarity.bell +
+        'Vault City Heat: ' + s.heat + '/10 · Ledger: ' + s.solidarity.ledger + ' · Gate: ' + s.solidarity.gate + ' · Bell: ' + s.solidarity.bell + '<br>' +
+        'Karma: ' + (typeof karmaTitle2274 === 'function' ? karmaTitle2274(s.karma || 0) : 'Wanderer') + ' (' + ((s.karma || 0) >= 0 ? '+' : '') + (s.karma || 0) + ') · Perks: ' + ((state.perks || []).length ? (state.perks || []).map(pid => window.PERKS2274?.find(x => x.id === pid)?.name || pid).join(', ') : 'None') + '<br>' +
+        'Standing — VC: ' + repTier2274(s.rep?.vaultCity) + ' · Stacks: ' + repTier2274(s.rep?.stacks) + ' · NCR: ' + repTier2274(s.rep?.ncr) + ' · Followers: ' + repTier2274(s.rep?.followers) + ' · BoS: ' + repTier2274(s.rep?.bos) +
+        (state.companion && !state.companion.dead ? '<br>Active Companion: ' + state.companion.name + ' (' + state.companion.hp + '/' + state.companion.maxHP + ' HP) <button type="button" data-compctl="1" style="margin-left:6px;padding:2px 8px">Combat Control</button>' : '') +
         (s.chiefServant ? '<br>Standing: CHIEF SERVANT INFORMANT' : '') +
         (s.passRevoked ? '<br>Alert: INNER CITY PASS REVOKED' : '') +
         (s.act1Outcome ? '<br>Act I Outcome: ' + s.act1Outcome.toUpperCase() : '') +
@@ -4117,6 +4256,7 @@ window.initServantsModule = function initServantsModule() {
       '</div>';
     show('Pip-Boy 2000   /   ' + timeStr + ' · ' + dateStr, 'Servants of the Gate', '', [['Close.', hide]], shellHtml, 'pip21');
     pane.querySelectorAll('[data-ptab]').forEach(b => b.onclick = () => openPipBoy21(b.dataset.ptab));
+    pane.querySelectorAll('[data-compctl]').forEach(b => b.onclick = () => openCompanionControl2274(() => openPipBoy21('status')));
     pane.querySelectorAll('[data-travel]').forEach(b => b.onclick = () => {
       if (inBattle()) return warn('Finish combat before traveling.');
       const dest = b.dataset.travel;
@@ -4141,8 +4281,12 @@ window.initServantsModule = function initServantsModule() {
       }
       const hrs = Math.max(1, Math.round(deltaMin / 60));
       const prevDay = Math.floor(state.clockMin / 1440);
+      const oldStoryDay = st().day;
       state.clockMin += deltaMin;
-      if (Math.floor(state.clockMin / 1440) > prevDay) st().day = Math.min(3, st().day + 1);
+      if (Math.floor(state.clockMin / 1440) > prevDay) {
+        st().day = Math.min(3, st().day + 1);
+        onDayAdvance2274(oldStoryDay, st().day);
+      }
       state.hp = Math.min(state.maxHP, state.hp + hrs * 6);
       renderVitals(); syncSky21();
       window.refreshZoneMarkers?.();
@@ -4150,6 +4294,7 @@ window.initServantsModule = function initServantsModule() {
       audio.play('skillOk');
       const clkNow = formatClock21();
       update('Rested ' + hrs + 'h. Clock: ' + (clkNow.time || clkNow) + ' (' + (window.isNight2274() ? 'Night shift' : 'Day shift') + ', Day ' + st().day + ' of 3).');
+      if (checkDay3Summons2274()) return;
       openPipBoy21('rest');
     });
   };
@@ -4185,6 +4330,7 @@ window.initServantsModule = function initServantsModule() {
         ricoStacks: 'Chalk marks stay dry under the barrel.',
         vexStacks: 'Auction’s ' + daysLeftText() + ' — talk is cheap.',
         joraStacks: 'Good to breathe free air again.',
+        tomaStacks: 'You pulled me back from the grave, Thirteen.',
         tunnelRunner: 'Gecko conduit pressure holding steady.',
         tunnelLurker: 'My alcove, my salvage. Keep walking.',
         deputyRook: 'Sixty days to the annexation vote…',
@@ -4224,6 +4370,7 @@ window.initServantsModule = function initServantsModule() {
   const origRestart = restart;
   restart = function () {
     origRestart();
+    if (typeof syncCompanionMarker2274 === 'function') syncCompanionMarker2274();
     state.history = [];
     update('2274 — Vault City, Servant Processing. Three days until your second auction.');
     update('Your file reads: Vault 13-born. Manner of Acquisition: UNVERIFIED.');

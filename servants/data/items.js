@@ -108,6 +108,8 @@ window.SERVANTS_START_LOADOUT = {
   levelUps: 0,
   foeXP: false,
   traits: [],
+  perks: [],
+  companion: null,
   drops: [],
   cacheBag: { connarLedger: 1, jacket: 1, pistol: 1, ammo: 8, wrench: 1, caps: 15 },
   merchants: null,
@@ -182,6 +184,11 @@ window.SERVANTS_START_LOADOUT = {
     murderOutcome: null, // null | 'exposed' | 'blackmailed' | 'framedHollis'
     curfewWarned: false,
     booksRead: {},
+    karma: 0,
+    rep: { vaultCity: 0, stacks: 0, ncr: 0, followers: 0, bos: 0 },
+    tomaSaved: false,
+    day3Summoned: false,
+    bramRestockedDay2: false,
     docketRead: false,
     annexArmoryOpen: false,
     correctionsArmoryOpen: false,
@@ -406,5 +413,27 @@ Object.assign(window.SERVANTS_ITEMS, {
     description: 'A numbered Vault City Inner Park gate badge found clutched beneath the dead probate clerk Milo’s collar.',
     transcript: 'PROBATE EVIDENCE TAG — MILO (CITIZEN ARDEN’S CLERK)\n• Brass keycard stamped: COUNCIL AIDE PASS #04 — ACCESS 02:15.\n• A rusted Stacks utility knife was left beside the body, yet the fatal wound is clean and barely bled — check Vault 8 Medical (Dr. Troy), the Maintenance Center logs, and Courtyard gossip at The Spittoon.',
     iconSvg: '<svg viewBox="0 0 64 64"><rect x="13" y="16" width="38" height="32" rx="3" fill="#cfc7b4" stroke="#221e17" stroke-width="3"/><rect x="13" y="22" width="38" height="6" fill="#2c5a8a"/><circle cx="43" cy="39" r="7" fill="#8f1812" fill-opacity=".85"/><path d="M19 37h14M19 42h10" stroke="#36322b" stroke-width="2.2" stroke-linecap="round"/></svg>'
+  },
+  molotov: {
+    name: 'Molotov Cocktail',
+    kind: 'Throwing',
+    verb: 'THROW',
+    weight: 1,
+    value: 45,
+    minST: 3,
+    weapon: { min: 8, max: 16, range: 10, capacity: 0, ammo: [], skill: 'throwing', throwOnly: true, aoe: 2, energy: 'fire' },
+    description: 'Dmg 8–16 fire (2-hex splash). Rng 10 / 5 AP. Crude wasteland incendiary bottle; shreds clustered Radscorpions.',
+    iconSvg: '<svg viewBox="0 0 64 64"><path d="M26 22h12l4 10v20a4 4 0 0 1-4 4H26a4 4 0 0 1-4-4V32z" fill="#7a4e26" stroke="#1e1207" stroke-width="3"/><rect x="27" y="14" width="10" height="8" rx="1" fill="#5e3a1b" stroke="#1e1207" stroke-width="2.5"/><path d="M32 14c0-5 5-8 8-7-1 4 1 6 1 9" fill="none" stroke="#e8dfd0" stroke-width="3.2" stroke-linecap="round"/><path d="M40 6c3 0 6 3 4 7-2 2-5 1-6-1 0-3 1-5 2-6z" fill="#ff7a18"/><circle cx="40" cy="10" r="2.2" fill="#ffe45c"/></svg>'
+  },
+  fragGrenade: {
+    name: 'Frag Grenade',
+    kind: 'Throwing',
+    verb: 'THROW',
+    weight: 1,
+    value: 140,
+    minST: 3,
+    weapon: { min: 18, max: 32, range: 12, capacity: 0, ammo: [], skill: 'throwing', throwOnly: true, aoe: 2, energy: 'explode' },
+    description: 'Dmg 18–32 explosive (2-hex splash). Rng 12 / 5 AP. Pre-war fragmentation grenade with lethal shrapnel radius.',
+    iconSvg: '<svg viewBox="0 0 64 64"><ellipse cx="32" cy="38" rx="14" ry="17" fill="#46573b" stroke="#141a10" stroke-width="3"/><path d="M22 31h20M20 38h24M22 45h20M28 22v32M36 22v32" stroke="#263020" stroke-width="2"/><rect x="27" y="14" width="10" height="8" rx="2" fill="#7f857a" stroke="#141a10" stroke-width="2.5"/><path d="M37 16h8l4 10" fill="none" stroke="#9aa096" stroke-width="3" stroke-linecap="round"/><circle cx="23" cy="18" r="4" fill="none" stroke="#d8b959" stroke-width="2.5"/></svg>'
   }
 });

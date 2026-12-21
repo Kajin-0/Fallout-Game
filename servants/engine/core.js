@@ -891,7 +891,12 @@ function hasWeaponOrFist20() {
 function skillVal16(id) {
   try {
     const row = CharacterStats.open(state).skills.find(s => s.id === id);
-    return row ? row.value : 0;
+    let val = row ? row.value : 0;
+    if (id === 'sneak' && typeof hasPerk2274 === 'function' && hasPerk2274('ghost') &&
+        typeof window.isNight2274 === 'function' && window.isNight2274()) {
+      val = Math.min(200, val + 20);
+    }
+    return val;
   } catch { return 0; }
 }
 function die16(faces = 100, rng = Math.random) {
@@ -987,7 +992,8 @@ function renderVitalsCE16() {
   $('#deck').classList.toggle('fighting', active);
   $('#field').classList.toggle('fighting', active);
   $('#field').classList.toggle('enemy-turn37', active && c.turn !== 'player');
-  $('#pack').title = active ? 'Inventory (I) · 4 AP' : 'Inventory (I)';
+  const invAp = (typeof hasPerk2274 === 'function' && hasPerk2274('quickPockets')) ? 2 : 4;
+  $('#pack').title = active ? 'Inventory (I) · ' + invAp + ' AP' : 'Inventory (I)';
   for (const m of document.querySelectorAll('#markers .mark')) {
     m.inert = active && !m.dataset.zoneActor;
   }
@@ -1812,6 +1818,15 @@ function defaultCache21() {
     capClink: [
       [0, 32, 3420, 2760, .065, .3, .55],
       [34, 38, 4120, 3280, .058, .3, .52]
+    ],
+    explosion: [
+      [0, 360, 145, 34, .34, 3, 'noise'],
+      [12, 260, 420, 95, .24, 2, 'noise'],
+      [35, 190, 920, 180, .14, 1.5, 'noise']
+    ],
+    stimpak: [
+      [0, 65, 2200, 1400, .09, 1, 'noise'],
+      [55, 85, 920, 1340, .08, 1]
     ]
   });
   if (typeof EffectBank === 'object' && EffectBank.events) {
@@ -1820,6 +1835,8 @@ function defaultCache21() {
     EffectBank.events.levelUp = ['LEVELUP', 'levelUp', 'level'];
     EffectBank.events.armorClang = ['HMXXXXAP2', 'armorClang', 'ricochet'];
     EffectBank.events.capClink = ['IBARTR1', 'capClink', 'barter'];
+    EffectBank.events.explosion = ['WHK1XXX1', 'WHG1XXX1', 'explosion', 'boom'];
+    EffectBank.events.stimpak = ['ISTIMPK', 'stimpak', 'skillOk'];
     EffectBank.events.windAmb = ['WIND1', 'WIND2', 'AMBDESRT', 'windAmb'];
     EffectBank.events.pumpAmb = ['AMBPUMP', 'AMBMACH', 'pumpAmb'];
   }
@@ -1890,7 +1907,8 @@ function totalWeight21(s = state) {
 
 function carryWeight21(s = state) {
   const st = s?.profile?.strength ?? s?.baseStrength ?? 5;
-  return 25 + (hasTrait21('smallFrame', s?.profile) ? 15 : 25) * st;
+  const perkBonus = (typeof hasPerk2274 === 'function' && hasPerk2274('strongBack', s)) ? 50 : 0;
+  return 25 + (hasTrait21('smallFrame', s?.profile) ? 15 : 25) * st + perkBonus;
 }
 
 function isOverloaded21(s = state) {
@@ -1941,7 +1959,8 @@ function awardXP21(amount, reason = '') {
   if (reason) update('You gain ' + amount + ' experience points' + (reason ? ' for ' + reason : '') + '.');
   if (totalXP >= nextNeed && !(state.levelUps >= 5)) {
     const newLevel = curLevel + 1;
-    const gainPts = 5 + 2 * (state.profile?.intelligence ?? 5);
+    const eduBonus = (typeof hasPerk2274 === 'function' && hasPerk2274('educated')) ? 2 : 0;
+    const gainPts = 5 + 2 * (state.profile?.intelligence ?? 5) + eduBonus;
     state.levelUps = (state.levelUps || 0) + 1;
     state.xpEarned = totalXP - CharacterStats.xpForLevel(newLevel);
     state.profile = {
@@ -1955,7 +1974,8 @@ function awardXP21(amount, reason = '') {
     state.hp = Math.min(state.maxHP, state.hp + hpBonus);
     audio.play('levelUp');
     spawnFloat16(player, 'LEVEL ' + newLevel + '!', 'crit');
-    update('You have gained a level! Level ' + newLevel + ' (+' + gainPts + ' skill points, +' + hpBonus + ' max HP). Press C to train.');
+    const perkNote = (typeof availablePerks2274 === 'function' && availablePerks2274() > 0) ? ' New Perk ready!' : '';
+    update('You have gained a level! Level ' + newLevel + ' (+' + gainPts + ' skill points, +' + hpBonus + ' max HP).' + perkNote + ' Press C to train.');
     renderVitals();
   }
 }
@@ -2009,6 +2029,7 @@ function rangedChance21(mode, part, profile, penaltyMap, target = null) {
   let toHit = skill + (mode.thrust ? 0 : distMod);
   if (!mode.thrust) toHit -= 10 * crittersInLineOfFire21(tgt);
   if (spec.perk === 'Accurate') toHit += 20;
+  if (spec.aoe) toHit += 15;
   if (hasTrait21('oneHander', profile)) toHit += spec.twoHanded ? -40 : 20;
   toHit -= 20 * Math.max(0,item.minST - st);
   if (state?.crippled === 'arm') toHit -= 20;
@@ -2217,12 +2238,21 @@ function openPipBoy21(tab = pipTab21) {
   }
 }
 
-// === 6. Classic Fallout 2 Barter System (inventory.cc barter formula) ===
-function merchantBuyPrice21(itemId, merchantBarter) {
+// === 6. Classic Fallout 2 Barter System (inventory.cc barter formula + Faction Reputation modifier) ===
+function merchantRepScore2274(merchantId) {
+  const rep = state?.story?.rep;
+  if (!rep) return 0;
+  if (merchantId === 'bram') return Math.round(((rep.stacks || 0) + (rep.vaultCity || 0)) / 2);
+  return rep.vaultCity || 0;
+}
+
+function merchantBuyPrice21(itemId, merchantBarter, merchantId = 'keeper') {
   const base = goods[itemId]?.value ?? ITEM_VALUES21[itemId] ?? 10;
   const pBarter = skillVal16('barter');
-  // Fallout 2 barter ratio: higher player Barter lowers merchant asking price.
-  const mult = Math.max(1.05, Math.min(2.1, (160 + merchantBarter - pBarter) / 100));
+  const rep = merchantRepScore2274(merchantId);
+  const repAdj = rep >= 0 ? -Math.min(0.20, rep * 0.04) : Math.min(0.25, Math.abs(rep) * 0.05);
+  // Fallout 2 barter ratio: higher player Barter & Faction Reputation lower merchant asking price.
+  const mult = Math.max(0.92, Math.min(2.35, ((160 + merchantBarter - pBarter) / 100) * (1 + repAdj)));
   return Math.max(1, Math.round(base * mult));
 }
 
@@ -2242,7 +2272,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide) {
   function calcTotals() {
     let pVal = pCaps, mVal = mCaps;
     for (const [k, n] of Object.entries(pOffer)) pVal += n * playerSellPrice21(k);
-    for (const [k, n] of Object.entries(mOffer)) mVal += n * merchantBuyPrice21(k, merch.barter);
+    for (const [k, n] of Object.entries(mOffer)) mVal += n * merchantBuyPrice21(k, merch.barter, merchantId);
     return { pVal, mVal };
   }
 
@@ -2257,7 +2287,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide) {
       `<button type="button" class="barter21-row" data-padd="${id}">${icon(id)}<span>${goods[id].name}</span><small>×${pAvail(id)}</small><span class="price21">$${playerSellPrice21(id)}</span></button>`
     ).join('');
     const mRows = Object.keys(merch.bag).filter(id => goods[id] && mAvail(id) > 0).map(id =>
-      `<button type="button" class="barter21-row" data-madd="${id}">${icon(id)}<span>${goods[id].name}</span><small>×${mAvail(id)}</small><span class="price21">$${merchantBuyPrice21(id, merch.barter)}</span></button>`
+      `<button type="button" class="barter21-row" data-madd="${id}">${icon(id)}<span>${goods[id].name}</span><small>×${mAvail(id)}</small><span class="price21">$${merchantBuyPrice21(id, merch.barter, merchantId)}</span></button>`
     ).join('');
 
     const pChips = (pCaps ? `<span class="offer-chip" data-pcaps="1"><span class="money24" aria-hidden="true"></span>NCR $${pCaps} ✕</span>` : '') +
@@ -2563,6 +2593,8 @@ function loadSlot21(slotIdx = 0) {
     hands: (s.hands || [null, null]).slice(),
     reserved: (s.reserved || [0, 0]).slice(),
     traits: (s.traits || []).slice(),
+    perks: (s.perks || []).slice(),
+    companion: s.companion ? { ...s.companion } : null,
     drops: (s.drops || []).map(d => ({ ...d })),
     npcCombat: Object.fromEntries(Object.entries(s.npcCombat || {}).map(([k, v]) => [k, { ...v, cell: null, attackPose: null, movingPose: 0, hitT: 0, loot: { ...(v.loot || {}) } }])),
     history: (s.history || []).slice(),
@@ -2637,6 +2669,102 @@ function openTraits21(backFn = () => character()) {
       else { audio.play('denied'); return; }
       syncTraitsToProfile21();
       audio.play('tick');
+      render();
+    });
+  }
+  render();
+}
+
+// === 10b. Authentic Fallout 2 Perks, Faction Reputation & Karma Engine ===
+const PERKS2274 = [
+  { id: 'awareness',    name: 'Awareness',     minLevel: 3, reqText: 'PE 5',         req: s => (s.profile?.perception ?? 5) >= 5,
+    desc: 'Hovering any enemy reveals exact HP, equipped weapon, and Armor Class.' },
+  { id: 'bonusMove',    name: 'Bonus Move',    minLevel: 3, reqText: 'AG 5',         req: s => (s.profile?.agility ?? 10) >= 5,
+    desc: 'Gain +2 free movement-only AP at the start of every combat round.' },
+  { id: 'toughness',    name: 'Toughness',     minLevel: 3, reqText: 'EN 5, LK 5',   req: s => (s.profile?.endurance ?? 5) >= 5 && (s.profile?.luck ?? 5) >= 5,
+    desc: 'Permanently adds +10% Normal Damage Resistance.' },
+  { id: 'quickPockets', name: 'Quick Pockets', minLevel: 3, reqText: 'AG 5',         req: s => (s.profile?.agility ?? 10) >= 5,
+    desc: 'Opening Inventory during combat costs 2 AP instead of 4 AP.' },
+  { id: 'ghost',        name: 'Ghost',         minLevel: 3, reqText: 'Sneak 30%',    req: () => skillVal16('sneak') >= 30,
+    desc: '+20% Sneak bonus during night hours (20:00–06:00).' },
+  { id: 'smoothTalker', name: 'Smooth Talker', minLevel: 3, reqText: 'IN 4',         req: s => (s.profile?.intelligence ?? 5) >= 4,
+    desc: 'Counts as +2 Intelligence for dialogue and deduction options.' },
+  { id: 'educated',     name: 'Educated',      minLevel: 3, reqText: 'IN 5',         req: s => (s.profile?.intelligence ?? 5) >= 5,
+    desc: 'Gain +2 extra Skill Points on every future level-up.' },
+  { id: 'strongBack',   name: 'Strong Back',   minLevel: 3, reqText: 'ST 5, EN 5',   req: s => (s.profile?.strength ?? 5) >= 5 && (s.profile?.endurance ?? 5) >= 5,
+    desc: 'Permanently increases Carry Weight by +50 lbs.' }
+];
+window.PERKS2274 = PERKS2274;
+
+function hasPerk2274(id, s = state) {
+  return !!(s?.perks && s.perks.includes(id));
+}
+function availablePerks2274(s = state) {
+  const lv = s?.profile?.level || 1;
+  return Math.max(0, Math.floor(lv / 3) - (s?.perks?.length || 0));
+}
+function repTier2274(score = 0) {
+  if (score >= 6) return 'Idolized';
+  if (score >= 3) return 'Liked';
+  if (score >= 1) return 'Accepted';
+  if (score <= -6) return 'Vilified';
+  if (score <= -3) return 'Hated';
+  if (score <= -1) return 'Antipathy';
+  return 'Neutral';
+}
+function karmaTitle2274(k = 0) {
+  if (k >= 120) return 'Savior of the Stacks';
+  if (k >= 50) return 'Defender';
+  if (k >= 15) return 'Good Samaritan';
+  if (k <= -120) return 'Scourge of Vault City';
+  if (k <= -50) return 'Betrayer';
+  if (k <= -15) return 'Opportunist';
+  return 'Wanderer';
+}
+function addRep2274(faction, delta) {
+  if (!state?.story || !delta) return;
+  state.story.rep ??= { vaultCity: 0, stacks: 0, ncr: 0, followers: 0, bos: 0 };
+  state.story.rep[faction] = Math.max(-10, Math.min(10, (state.story.rep[faction] || 0) + delta));
+}
+function addKarma2274(delta) {
+  if (!state?.story || !delta) return;
+  state.story.karma = (state.story.karma || 0) + delta;
+}
+window.hasPerk2274 = hasPerk2274;
+window.availablePerks2274 = availablePerks2274;
+window.repTier2274 = repTier2274;
+window.karmaTitle2274 = karmaTitle2274;
+window.addRep2274 = addRep2274;
+window.addKarma2274 = addKarma2274;
+
+function openPerks2274(backFn = () => character()) {
+  if (!ready || inBattle()) return warn('Perks cannot be chosen during combat.');
+  startAudio(); audio.play('ui');
+  if (!state.perks) state.perks = [];
+  function render() {
+    const avail = availablePerks2274();
+    const lv = state.profile?.level || 5;
+    const html = '<p class="sub">Classic Fallout 2 Perks unlock every 3 levels (Level ' + lv + ' · <strong>' + avail + ' available</strong> · ' + state.perks.length + ' active).</p>' +
+      '<div class="traits21-grid">' +
+      PERKS2274.map(pk => {
+        const owned = state.perks.includes(pk.id);
+        const meets = lv >= pk.minLevel && pk.req(state);
+        const canPick = !owned && avail > 0 && meets;
+        return `<button type="button" class="trait21-card ${owned ? 'on' : ''}" data-pk="${pk.id}" ${owned || canPick ? '' : 'disabled'}><strong>${pk.name} ${owned ? '✓' : '(' + pk.reqText + ')'}</strong><span>${pk.desc}</span></button>`;
+      }).join('') +
+      '</div>';
+    show('Character   /   Perks', 'Choose a Perk', '', [['Done.', () => backFn ? backFn() : hide(), 'gold']], html);
+    pane.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => {
+      const id = b.dataset.pk;
+      if (state.perks.includes(id) || availablePerks2274() <= 0) return;
+      const pk = PERKS2274.find(x => x.id === id);
+      if (!pk || !pk.req(state)) { audio.play('denied'); return; }
+      state.perks.push(id);
+      const def = protection(state);
+      Object.assign(state, { ac: def.ac, dt: def.dt, dr: def.dr });
+      audio.play('skillOk');
+      update('Perk gained: ' + pk.name + '!');
+      renderVitals();
       render();
     });
   }
