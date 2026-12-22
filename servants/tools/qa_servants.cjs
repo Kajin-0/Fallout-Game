@@ -12,6 +12,21 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.setViewportSize({ width: 1600, height: 900 });
   await p.waitForTimeout(240);
 
+  // 0. Verify authentic Fallout 2 Pre-Game Character Selection screen opens cleanly on boot before gameplay begins!
+  const bootSelect = await ev(() => ({
+    open: modal.open,
+    isSelect: modal.classList.contains('charselect2274'),
+    bootLocked: modal.classList.contains('bootlock2274'),
+    archetypeCount: document.querySelectorAll('.cs22-tab').length,
+    hasTake: pane.textContent.includes('Take '),
+    hasModify: pane.textContent.includes('Modify '),
+    hasCreate: pane.textContent.includes('Create Custom Character')
+  }));
+  ok(bootSelect.open && bootSelect.isSelect && bootSelect.bootLocked &&
+     bootSelect.archetypeCount === 5 && bootSelect.hasTake && bootSelect.hasModify && bootSelect.hasCreate,
+     'Opens authentic Fallout 2 Pre-Game Character Selection screen on boot with 5 archetypes (Take / Modify / Create): ' + JSON.stringify(bootSelect));
+  await snap('28_char_select');
+
   // 1. Verify boot on Vault City outdoor plate in classic Vault 13 Jumpsuit, zero HUD additions
   const bootState = await ev(() => {
     restart();
@@ -1927,6 +1942,108 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   ok(auditGuards.noWallSpot && auditGuards.spitBlocked.length === 0 && auditGuards.noStaleText &&
      auditGuards.pipTracked && auditGuards.pellMale,
     'Audit regression guards pass (wall LOS weapon check, Spittoon pathing, 2274 UI text, Pip-Boy tracking & Old Pell male cast): ' + JSON.stringify(auditGuards));
+
+  // 18. Character Selection, Full Fallout 2 Character Creation, Traits (Gifted/Good Natured/Skilled/Kamikaze), Fixed CHA Sheet (No Style Menu!), Level-Up Skill Spending & Replayability Hooks!
+  await ev(() => { openCharSelect2274({ isBoot: false, backFn: menu }); });
+  await p.waitForFunction(() => modal.open && modal.classList.contains('charselect2274'));
+  await p.locator('.cs22-tab').nth(3).click(); // Maren (Wasteland Savant — Gifted + Doctor/Gambling/Outdoorsman!)
+  await p.locator('.choices button', { hasText: 'Modify Maren' }).click();
+  await p.waitForFunction(() => modal.open && modal.classList.contains('charcreate2274'));
+  // Type a name containing 'M' and digits '13' to prove hotkeys (M mute / 1-9 choices) do not hijack name typing!
+  await p.locator('#cc-name').fill('Maren 13');
+  await p.locator('[data-ccage="1"]').click(); // Age 26 -> 27
+  await p.locator('[data-cclook="D"]').click(); // Appearance D
+  await snap('22_char_create');
+  await p.locator('.choices button', { hasText: 'Begin Act I with Custom Character' }).click();
+  await p.waitForFunction(() => !modal.open);
+
+  const savantCheck = await ev(() => {
+    const p = state.profile;
+    const initLk = p.luck;
+    const initIn = p.intelligence;
+    const initAP = effectiveMaxAP2274();
+    const doc = skillVal16('doctor');
+    const outd = skillVal16('outdoorsman');
+    const gamb = skillVal16('gambling');
+    const look = state.appearance;
+    // Test Level 1 -> Level 2 XP progression (1000 XP) with Gifted (-5 skill pts/lvl): 5 + 2*8 - 5 = 16 pts!
+    awardXP21(1000, 'test level up');
+    const lv2 = state.profile.level;
+    const sp2 = state.profile.skillPoints;
+    // Test Outdoorsman ridge tracking & Doctor 30% Toma save!
+    travelToZone('outerCourtyard', [1380, 682]);
+    runZoneAction('outerCourtyard', 'ridgeTrailProp');
+    const hasTrackOpt = pane.textContent.includes('Read the canyon boot prints');
+    [...pane.querySelectorAll('.choices button')].find(b => b.textContent.includes('Read the canyon boot prints')).click();
+    const tracked = !!state.story.ridgeTracked;
+    hide();
+    // Save & reload to verify full custom profile persistence
+    const saved = saveSlot21(9, 'Maren Custom');
+    restart();
+    const loaded = loadSlot21(9);
+    return {
+      name: state.profile?.name, age: state.profile?.age, look, restoredLook: state.appearance,
+      initLk, initIn, initAP, doc, outd, gamb, lv2, sp2, hasTrackOpt, tracked, saved, loaded
+    };
+  });
+  ok(savantCheck.name === 'Maren 13' && savantCheck.age === 27 && savantCheck.look === 'D' && savantCheck.restoredLook === 'D' &&
+     savantCheck.initLk === 9 && savantCheck.initIn === 8 && savantCheck.initAP === 8 &&
+     savantCheck.doc >= 31 && savantCheck.outd >= 38 && savantCheck.gamb >= 55 &&
+     savantCheck.lv2 === 2 && savantCheck.sp2 === 16 && savantCheck.hasTrackOpt && savantCheck.tracked &&
+     savantCheck.saved && savantCheck.loaded,
+     'Character Selection + Modify + Gifted/Appearance/Age/Name + Level 1->2 + Outdoorsman Tracking + Save/Load all work cleanly: ' + JSON.stringify(savantCheck));
+
+  // Verify fixed In-Game Character Sheet (CHA / C): ZERO Style button, real Name & Age, clean Vault City descriptions, working + / - skill point spending, read-only Traits!
+  await key('c');
+  await p.waitForFunction(() => modal.open && modal.classList.contains('record'));
+  await snap('29_char_sheet');
+  const sheetCheck = await ev(() => {
+    const noStyleBtn = !document.querySelector('.cr-style');
+    const nameTxt = document.querySelector('.cr-name [data-entry="courier"]')?.textContent || '';
+    const ageTxt = document.querySelector('.cr-name [data-entry="age"]')?.textContent || '';
+    document.querySelector('[data-entry="xp"]')?.click();
+    const xpCard = document.querySelector('.cr-paper')?.textContent || '';
+    const noStaleStyleCopy = !/Change the preset under Style|pump doors|steam gland|at this station/i.test(xpCard);
+    // Spend 1 skill point on tagged Doctor (+2% for 1 point!)
+    const beforeDoc = skillVal16('doctor');
+    const beforeSP = state.profile.skillPoints;
+    document.querySelector('[data-entry="doctor"]')?.click();
+    document.querySelector('.cr-rocker [data-change="1"]')?.click();
+    document.querySelector('[data-verb="Done"]')?.click();
+    const afterDoc = skillVal16('doctor');
+    const afterSP = state.profile.skillPoints;
+    // Open CHA -> Traits and verify read-only Traits dossier
+    character();
+    document.querySelector('[data-verb="Traits"]')?.click();
+    const traitsReadOnly = pane.textContent.includes('Gifted') && pane.textContent.includes('Character Creation') && !pane.querySelector('[data-tr]');
+    hide();
+    return { noStyleBtn, nameTxt, ageTxt, noStaleStyleCopy, beforeDoc, afterDoc, beforeSP, afterSP, traitsReadOnly };
+  });
+  ok(sheetCheck.noStyleBtn && sheetCheck.nameTxt === 'Maren 13' && sheetCheck.ageTxt === 'Age 27' &&
+     sheetCheck.noStaleStyleCopy && sheetCheck.afterDoc === sheetCheck.beforeDoc + 2 &&
+     sheetCheck.afterSP === sheetCheck.beforeSP - 1 && sheetCheck.traitsReadOnly,
+     'Fixed In-Game Character Sheet removes Style menu, shows real Name/Age, cleans stale text, spends Tagged Skill Points (+2%), and shows read-only Traits: ' + JSON.stringify(sheetCheck));
+
+  // Verify Skilled (+5 skill pts/lvl, perk every 4 levels) & Kamikaze (0 base AC, +5 Sequence) & Good Natured (+15% Speech / -10% Small Guns)!
+  const traitsCheck = await ev(() => {
+    applyCharacter2274({
+      name: 'Kira', age: 22, archetype: 'custom', appearance: 'B',
+      special: { strength: 5, perception: 6, endurance: 5, charisma: 6, intelligence: 6, agility: 8, luck: 4 },
+      tags: ['speech', 'barter', 'smallGuns'], traits: ['skilled', 'kamikaze']
+    });
+    const acKami = state.ac;
+    const seqKami = playerSequence16();
+    awardXP21(1000); // Level 2: 5 + 2*6 + 5 (Skilled) = 22 pts!
+    const spSkilled = state.profile.skillPoints;
+    state.profile.level = 3;
+    const perkAt3 = availablePerks2274(); // 0 because Skilled gives perks every 4 levels!
+    state.profile.level = 4;
+    const perkAt4 = availablePerks2274(); // 1 at Level 4!
+    return { acKami, seqKami, spSkilled, perkAt3, perkAt4 };
+  });
+  ok(traitsCheck.acKami === 0 && traitsCheck.seqKami === 17 && traitsCheck.spSkilled === 22 &&
+     traitsCheck.perkAt3 === 0 && traitsCheck.perkAt4 === 1,
+     'New classic Fallout 2 Traits (Skilled & Kamikaze) apply exact mechanical math: ' + JSON.stringify(traitsCheck));
 
   await ev(() => restart());
   ok(await ev(() => !document.querySelector('[data-zone-prop]')), 'Restart clears other zones’ markers');

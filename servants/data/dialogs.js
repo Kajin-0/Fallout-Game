@@ -475,7 +475,7 @@ window.initServantsModule = function initServantsModule() {
       }
       const retOpts = [];
       if (!s.tomaDead && s.day <= 1) {
-        if (hasSkill('doctor', 35) || hasSkill('firstAid', 35)) {
+        if (hasSkill('doctor', 30) || hasSkill('firstAid', 35)) {
           retOpts.push(['Stabilize Toma’s bruised ribs and help him slip to The Stacks (First Aid / Doctor).', () => rescueToma(false)]);
         }
         if ((state.bag.shot || 0) > 0) {
@@ -513,7 +513,7 @@ window.initServantsModule = function initServantsModule() {
       const tChoices = [
         ['“I won’t waste it.”', () => { hide(); update('Received Connar’s Locker Key and a Stimpak. Unlock Connar’s Locker beside the fence.'); }]
       ];
-      if (hasSkill('doctor', 35) || hasSkill('firstAid', 35)) {
+      if (hasSkill('doctor', 30) || hasSkill('firstAid', 35)) {
         tChoices.push(['“Hold still — I can bind your ribs and get you to The Stacks cookfire.” (First Aid / Doctor)', () => rescueToma(false)]);
       }
       tChoices.push(['Inject Toma with the Stimpak instead to save his life.', () => rescueToma(true)]);
@@ -1488,9 +1488,11 @@ window.initServantsModule = function initServantsModule() {
       }]);
     }
     opts.push(['Disconnect.', hide]);
+    const heroName = (state.profile?.name || 'Thirteen').trim().toUpperCase();
+    const heroAge = Number.isInteger(state.profile?.age) ? state.profile.age : 25;
     show('Checkpoint ID Terminal', 'Vault City Registry — Read Only', '', opts,
       '<div class="tube">VAULT CITY SERVANT PROCESSING &nbsp; / &nbsp; DAY ' + s.day + ' OF 3<br>' +
-      'SUBJECT: VAULT 13-BORN &nbsp; | &nbsp; STATUS: ' + (s.act1Outcome ? 'DECIDED' : 'AUCTION PENDING') + '<br>' +
+      'SUBJECT: ' + heroName + ' (AGE ' + heroAge + ' · VAULT 13-BORN) &nbsp; | &nbsp; STATUS: ' + (s.act1Outcome ? 'DECIDED' : 'AUCTION PENDING') + '<br>' +
       'LOT 09 • LAUNDRY TALLIES / STACKS — YARD — BARRACKS<br>' +
       'ISSUED: HALVORSEN • RETURN TAG TO VANCE FOR COUNT<br>' +
       'ACQUISITION: ' + originLabel(s.origin).toUpperCase() + '<br>' +
@@ -2412,15 +2414,33 @@ window.initServantsModule = function initServantsModule() {
           bOpts);
       }
       if (id === 'ridgeTrailProp') {
+        const rtOpts = [];
+        if (!s.ridgeTracked && hasSkill('outdoorsman', 35)) {
+          rtOpts.push(['Read the canyon boot prints, scorched gravel, and windward scrub before climbing.', () => {
+            s.ridgeTracked = true;
+            s.ridgeDiscovered = true;
+            audio.play('skillOk');
+            awardXP21(30, 'reading Northern Perimeter Ridge tracks and flanking routes (Outdoorsman)');
+            show('Outer Courtyard   /   Tracker’s Read', 'Two Heavy Power-Armor Prints & a Windward Gully',
+              'Your wasteland instincts pay off immediately: two distinct pairs of half-ton powered-armor boot tracks split up the red rock — one dug in behind a west sandbag overlook, the other pacing a concrete bunker to the east. A narrow windward gulch lets a sharp tracker flank the bunker beacon unseen, and a dropped leather caravan waybill lies wedged behind the north boulders.',
+              [
+                ['Climb the Northern Perimeter Ridge armed with the windward flank.', () => {
+                  hide();
+                  window.travelToZone('vcPerimeterRidge', [425, 795], false, trail);
+                }],
+                ['Stay inside the Outer Courtyard for now.', hide]
+              ]);
+          }]);
+        }
+        rtOpts.push(['Follow the ridge trail north toward Relay 04.', () => {
+          hide();
+          window.travelToZone('vcPerimeterRidge', [425, 795], false, trail);
+        }]);
+        rtOpts.push(['Stay inside the Outer Courtyard.', hide]);
         return show('Outer Courtyard   /   Northern Canyon Track', 'Northern Perimeter Ridge Trail (Relay 04)',
-          'Beyond the rusted Courtyard fence, boot tracks and heavy armored footprints wind north-east up into the red-rock bluffs. Faint, warbling static carries down the canyon: “…from sea to shining sea…”',
-          [
-            ['Follow the ridge trail north toward Relay 04.', () => {
-              hide();
-              window.travelToZone('vcPerimeterRidge', [425, 795], false, trail);
-            }],
-            ['Stay inside the Outer Courtyard.', hide]
-          ]);
+          'Beyond the rusted Courtyard fence, boot tracks and heavy armored footprints wind north-east up into the red-rock bluffs. Faint, warbling static carries down the canyon: “…from sea to shining sea…”' +
+          (s.ridgeTracked ? '\n\nYou already mapped the windward gulch around the east bunker.' : ''),
+          rtOpts);
       }
     }
 
@@ -4101,6 +4121,26 @@ window.initServantsModule = function initServantsModule() {
         const rOpts = [];
         if (state.caps >= 15) rOpts.push(['Wager 15 caps on High-Low Dice.', () => rollDice(15)]);
         if (state.caps >= 35) rOpts.push(['Wager 35 caps on High-Low Dice.', () => rollDice(35)]);
+        if (!s.redHighStakes && state.caps >= 50 && hasSkill('gambling', 50)) {
+          rOpts.push(['“Enough nickel-and-dime throws, Red. Fifty caps on the wood — clean cup, high-roller odds.”', () => {
+            s.redHighStakes = true;
+            const odd = Math.min(0.88, 0.55 + ((state.profile?.luck ?? 5) - 5) * 0.04 + Math.min(0.22, (skillVal16('gambling') - 40) / 220));
+            if (Math.random() < odd) {
+              state.caps += 75;
+              audio.play('capClink');
+              awardXP21(35, 'clearing Red’s high-stakes table in The Spittoon (Gambling)');
+              speakAs('The Spittoon   /   High-Roller Win!', 'Red', 'LongHairJacket',
+                'Boxcars on a cold cup?! Damn, Vault 13 — you read my wrist like a New Reno pit boss! Take seventy-five caps and go buy yourself a drink before you clean me out.',
+                [['Pocket 75 caps.', () => { hide(); update('Cleaned out Red’s high-roller pot (+75 caps, +35 XP)!'); }]]);
+            } else {
+              state.caps -= 50;
+              audio.play('denied');
+              speakAs('The Spittoon   /   House Takes the Pot', 'Red', 'LongHairJacket',
+                'Cold rattle, high roller! Fifty caps into the house pouch — care to stick to fifteen-cap throws?',
+                [['Step back.', () => { hide(); update('Lost 50 caps on Red’s high-roller throw.'); }]]);
+            }
+          }]);
+        }
         if (!s.redCaught && (hasStat('PE', 7) || hasSkill('gambling', 45))) {
           rOpts.push(['“Hold it — those bone dice have lead shot waxed into the ones, Red.”', () => {
             s.redCaught = true;
@@ -4313,6 +4353,19 @@ window.initServantsModule = function initServantsModule() {
         };
         const pOpts = [];
         const nextBout = bouts[rank];
+        const brawlerBonus = !s.pitCrowdHyped && (hasSkill('meleeWeapons', 55) || hasStat('ST', 8));
+        if (brawlerBonus && nextBout) {
+          pOpts.push(['Crack your knuckles and stare down the back-alley crowd to goose the side-bet purse (+25 caps).', () => {
+            s.pitCrowdHyped = true;
+            state.caps += 25;
+            addRep2274('stacks', 1);
+            audio.play('capClink');
+            awardXP21(25, 'working the back-alley pit crowd for a side-bet bonus');
+            speakAs('The Spittoon   /   Crowd Fired Up!', 'Knuckles', 'LongHairJacket',
+              'Ha! Look at those drifters throwing fresh caps into the tin bucket! Here’s twenty-five caps up front for drawing a crowd — now get in the sawdust!',
+              [['Pocket 25 caps and look at the bout card.', () => runZoneAction('vcSpittoon', 'pitPromoter')]]);
+          }]);
+        }
         if (nextBout) {
           pOpts.push(['Enter Tier ' + nextBout.rank + ' Bout vs. ' + nextBout.foe + ' (Wager ' + nextBout.wager + ' caps -> Win ' + nextBout.prize + ' caps)', () => runPitBout(nextBout)]);
         } else {
@@ -4810,6 +4863,16 @@ window.initServantsModule = function initServantsModule() {
               }
             }]);
           }
+          if (hasSkill('outdoorsman', 35)) {
+            opts.push(['Read the damp stone vibration patterns and skirt the dry drainage ledge to reach Connar’s locker unseen.', () => {
+              const r = skillRoll16('outdoorsman', 10);
+              if (r.ok) {
+                lootConnarLocker('skirting the Cistern Radscorpion brood along the dry drainage ledge (Outdoorsman)');
+              } else {
+                window.startHostileEncounter('vcOverflowCistern', livingScorps, '*Hiss!*');
+              }
+            }]);
+          }
           opts.push(['Engage the Cistern Radscorpion brood!', () => {
             window.startHostileEncounter('vcOverflowCistern', livingScorps, '*Hiss!*');
           }]);
@@ -4938,8 +5001,10 @@ window.initServantsModule = function initServantsModule() {
             [['Step back.', hide]]);
         }
         const bOpts = [];
-        if ((!halePresent || s.haleOutcome === 'talked' || hasSkill('sneak', 50)) && (hasSkill('science', 40) || hasSkill('repair', 40) || state.bag.wrench)) {
-          bOpts.push(['Shut down the looping Navarro broadcast transmitter and eject its tape spool.', () => {
+        if ((!halePresent || s.haleOutcome === 'talked' || s.ridgeTracked || hasSkill('sneak', 50) || hasSkill('outdoorsman', 35)) && (hasSkill('science', 40) || hasSkill('repair', 40) || state.bag.wrench || s.ridgeTracked || hasSkill('outdoorsman', 35))) {
+          bOpts.push([halePresent && s.haleOutcome !== 'talked' && (s.ridgeTracked || hasSkill('outdoorsman', 35))
+            ? 'Slip through the windward gulch behind Hale’s blind spot and shut down the Relay 04 transmitter.'
+            : 'Shut down the looping Navarro broadcast transmitter and eject its tape spool.', () => {
             s.relaySilenced = true;
             if (!state.bag.enclaveHolodisk) state.bag.enclaveHolodisk = 1;
             audio.play('skillOk');
@@ -5275,11 +5340,16 @@ window.initServantsModule = function initServantsModule() {
       .filter(k => state.bag[k]).map(k => goods[k].name);
     let crtHtml = '';
     if (tab === 'status') {
+      const pName = (state.profile?.name || 'Thirteen').trim();
+      const pAge = Number.isInteger(state.profile?.age) ? state.profile.age : 25;
+      const pLv = state.profile?.level || 1;
+      const pTraits = (state.traits || []).map(id => TRAITS21.find(t => t.id === id)?.name || id);
       crtHtml = '<h4>Act I — Vault City Status</h4>' +
         quests.map(q =>
           '<div class="pip21-quest ' + (q.done ? 'done21' : '') + '"><strong>' + (q.failed ? '✗ ' : q.done ? '✓ ' : '• ') + q.title + '</strong><span>' + q.note + '</span></div>'
         ).join('') +
         '<div class="pip21-archive"><b>File &amp; Standing (' + dateStr + ' · ' + (window.isNight2274() ? 'NIGHT SHIFT' : 'DAY SHIFT') + ')</b>' +
+        'Subject: ' + pName + ' (Age ' + pAge + ' · Level ' + pLv + (pTraits.length ? ' · ' + pTraits.join(', ') : '') + ')<br>' +
         'Origin: ' + originLabel(s.origin) + '<br>' +
         'Garment: ' + (suitExposed() ? 'Exposed Vault 13 Jumpsuit (high Citizen scrutiny, low Stacks trust)' : 'Covered (' + outfit() + ')') + '<br>' +
         'Papers &amp; Keys: ' + (papers.length ? papers.join(' · ') : 'None') + '<br>' +

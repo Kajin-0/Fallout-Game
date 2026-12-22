@@ -215,7 +215,7 @@ function menu(){
     ['Save game.',()=>openSaveLoad21('save',menu)],
     ['Load game.',()=>openSaveLoad21('load',menu)],
     ['Character sheet.',()=>character(menu)],
-    ['Create New Character (SPECIAL / Tags / Traits).',()=>openCharCreate2274(menu)],
+    ['New Character / Character Selection.',()=>openCharSelect2274({isBoot:false,backFn:menu})],
     [alwaysRun16?'Always Run · On':'Always Run · Off',()=>{alwaysRun16=!alwaysRun16;renderStatus16();menu()}],
     [window.classicHUD32?'Floating damage · Off (Classic)':'Floating damage · On',()=>{window.classicHUD32=!window.classicHUD32;floats16=[];menu()}],
     [wantSound?'Mute audio.':'Enable audio.',()=>{toggleSound();menu()}],
@@ -227,8 +227,8 @@ function menu(){
   '<div class="keys">B · Swap &nbsp; A · Combat &nbsp; U · Use<br>Space · End turn &nbsp; D · Cycle attack &nbsp; R · Reload<br>I · Inventory &nbsp; C · Character<br>G · Grid &nbsp; S · Skilldex &nbsp; X · Sneak &nbsp; Home · Center<br>Enter · End combat<br>P / L · Pip-Boy &nbsp; F6/F7 · Save/Load &nbsp; F1 · Help &nbsp; M · Sound</div><p class="sub" id="track" role="status"></p>');
   syncTrack();
 }
-modal.addEventListener('cancel',e=>{e.preventDefault();leave()});
-modal.onclick=e=>{if(e.target===modal&&!state.ending){const b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom){if(modal.classList.contains('inventory'))$('.bag16')?.dismissPopup16?.();else leave()}}};
+modal.addEventListener('cancel',e=>{e.preventDefault();if(!modal.classList.contains('bootlock2274'))leave()});
+modal.onclick=e=>{if(e.target===modal&&!state.ending&&!modal.classList.contains('bootlock2274')){const b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom){if(modal.classList.contains('inventory'))$('.bag16')?.dismissPopup16?.();else leave()}}};
 $('#grid').onclick=automap16;$('#sound').onclick=toggleSound;
 for(const [id,fn] of Object.entries({pack:openInventory,log,menu,suit:()=>character()})){
   $('#'+id).onclick=()=>{if(ready&&(id==='menu'||canManage())){startAudio();if(id!=='pack')audio.play('ui');fn()}};
@@ -239,6 +239,8 @@ let tabFocus=false;
 window.addEventListener('pointerdown',()=>{tabFocus=false},true);
 window.addEventListener('keydown',e=>{
  if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||!ready)return;
+ const typing=e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.isContentEditable);
+ if(typing)return;
  const k=e.key.toLowerCase();
  if(k==='f'&&!e.repeat&&!modal.open){e.preventDefault();fullscreen22();return}
  if(k==='tab'){tabFocus=true;return}
@@ -889,7 +891,7 @@ function die16(faces = 100, rng = Math.random) {
   return 1 + Math.floor(rng() * faces);
 }
 function playerSequence16() {
-  return (state.profile?.perception ?? 5) * 2;
+  return (state.profile?.perception ?? 5) * 2 + (typeof hasTrait21 === 'function' && hasTrait21('kamikaze') ? 5 : 0);
 }
 function sneakRange16() {
   if (!state.sneak) return 5;
@@ -1782,12 +1784,16 @@ const AMMO21 = {
 };
 
 const TRAITS21 = [
+  { id: 'gifted',      name: 'Gifted',       desc: '+1 to all seven S.P.E.C.I.A.L. stats (max 10), but −10% to all starting skills and −5 Skill Points per level.' },
+  { id: 'goodNatured', name: 'Good Natured', desc: '+15% to First Aid, Doctor, Speech, and Barter; −10% to all six combat skills.' },
+  { id: 'smallFrame',  name: 'Small Frame',  desc: '+1 Agility (max 10), but Carry Weight is reduced to 25 + 15 × ST.' },
+  { id: 'skilled',     name: 'Skilled',      desc: '+5 extra Skill Points on every level-up, but you gain a Perk every 4 levels instead of every 3.' },
   { id: 'fastShot',    name: 'Fast Shot',    desc: 'Ranged attacks cost 1 less AP, but you cannot make aimed ranged shots.' },
-  { id: 'heavyHanded', name: 'Heavy Handed', desc: '+4 melee/unarmed damage, but −30 penalty to critical hit severity.' },
-  { id: 'smallFrame',  name: 'Small Frame',  desc: '+1 Agility, but Carry Weight is reduced to 25 + 15 × ST.' },
+  { id: 'heavyHanded', name: 'Heavy Handed', desc: '+4 melee & unarmed damage, but −30 penalty to critical hit severity.' },
   { id: 'finesse',     name: 'Finesse',      desc: '+10% Critical Chance, but targets gain +30% DR (bypassed on armor-piercing crits).' },
-  { id: 'oneHander',   name: 'One Hander',   desc: '+20% to hit with one-handed weapons like the 10mm pistol.' },
-  { id: 'bloodyMess',  name: 'Bloody Mess',  desc: 'Grisly combat descriptions. A fatal claw or sting always causes a graphic death.' }
+  { id: 'oneHander',   name: 'One Hander',   desc: '+20% to hit with one-handed weapons (10mm pistol, spears), −40% with two-handed weapons.' },
+  { id: 'kamikaze',    name: 'Kamikaze',     desc: '+5 Sequence for faster combat initiative, but your base Armor Class from Agility is 0 (armor AC still applies).' },
+  { id: 'bloodyMess',  name: 'Bloody Mess',  desc: 'Grisly Fallout 2 combat descriptions and graphic death animations on lethal blows.' }
 ];
 
 const ITEM_VALUES21 = {
@@ -1975,6 +1981,10 @@ function syncTraitsToProfile21() {
   state.profile = {
     ...state.profile,
     agility: ag,
+    gifted: t.has('gifted'),
+    goodNatured: t.has('goodNatured'),
+    skilled: t.has('skilled'),
+    kamikaze: t.has('kamikaze'),
     fastShot: t.has('fastShot'),
     heavyHanded: t.has('heavyHanded'),
     smallFrame: nowSF,
@@ -2006,17 +2016,18 @@ function awardXP21(amount, reason = '') {
   const nextNeed = CharacterStats.xpForLevel(curLevel + 1);
   spawnFloat16(player, '+' + amount + ' XP', 'heal');
   if (reason) update('You gain ' + amount + ' experience points' + (reason ? ' for ' + reason : '') + '.');
-  if (totalXP >= nextNeed && !(state.levelUps >= 5)) {
+  if (totalXP >= nextNeed && !(state.levelUps >= 10)) {
     const newLevel = curLevel + 1;
     const eduBonus = (typeof hasPerk2274 === 'function' && hasPerk2274('educated')) ? 2 : 0;
-    const gainPts = 5 + 2 * (state.profile?.intelligence ?? 5) + eduBonus;
+    const traitSkillMod = (hasTrait21('skilled') ? 5 : 0) - (hasTrait21('gifted') ? 5 : 0);
+    const gainPts = Math.max(5, 5 + 2 * (state.profile?.intelligence ?? 5) + eduBonus + traitSkillMod);
     state.levelUps = (state.levelUps || 0) + 1;
     state.xpEarned = totalXP - CharacterStats.xpForLevel(newLevel);
     state.profile = {
       ...state.profile,
       level: newLevel,
       xp: CharacterStats.xpForLevel(newLevel),
-      skillPoints: (state.profile?.skillPoints ?? 15) + gainPts
+      skillPoints: (state.profile?.skillPoints ?? 0) + gainPts
     };
     const hpBonus = Math.floor((state.profile?.endurance ?? 5) / 2) + 2;
     state.maxHP += hpBonus;
@@ -2729,7 +2740,7 @@ function loadSlot21(slotIdx = 0) {
   const c = state.combat;
   if (c.active) {
     // Older saves could land in the middle of a discarded enemy action.
-    if (c.turn !== 'player') Object.assign(c,{turn:'player',ap:Rules.maxAP,guard:0});
+    if (c.turn !== 'player') Object.assign(c,{turn:'player',ap:effectiveMaxAP2274(),guard:0});
     c.checkpoint = duelSnapshot();
     c.checkpoint.savedTurn = {ap:c.ap,round:c.round,guard:c.guard,freeMoveAP:c.freeMoveAP||0};
   }
@@ -2766,29 +2777,18 @@ function openSaveLoad21(mode = 'save', backFn = menu) {
   pane.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { localStorage.removeItem(SAVE_PREFIX21 + b.dataset.del); audio.play('tick'); openSaveLoad21(mode, backFn); });
 }
 
-// === 10. Character Sheet Traits Modal ===
+// === 10. Character Sheet Traits Inspection (Authentic Fallout 2: traits are locked after Character Creation) ===
 function openTraits21(backFn = () => character()) {
-  if (!ready || inBattle()) return warn('Traits cannot be changed during combat.');
+  if (!ready) return;
   startAudio(); audio.play('ui');
-  if (!state.traits) state.traits = [];
-  function render() {
-    const html = '<p class="sub">Choose up to two classic Fallout 2 traits (selected: ' + state.traits.length + '/2).</p>' +
-      '<div class="traits21-grid">' +
-      TRAITS21.map(t => `<button type="button" class="trait21-card ${state.traits.includes(t.id) ? 'on' : ''}" data-tr="${t.id}"><strong>${t.name}</strong><span>${t.desc}</span></button>`).join('') +
-      '</div>';
-    show('Character   /   Traits', 'Optional Traits', '', [['Done.', () => backFn ? backFn() : hide(), 'gold']], html);
-    pane.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => {
-      const id = b.dataset.tr;
-      const idx = state.traits.indexOf(id);
-      if (idx >= 0) state.traits.splice(idx, 1);
-      else if (state.traits.length < 2) state.traits.push(id);
-      else { audio.play('denied'); return; }
-      syncTraitsToProfile21();
-      audio.play('tick');
-      render();
-    });
-  }
-  render();
+  const chosen = (state.traits || []).map(id => TRAITS21.find(t => t.id === id)).filter(Boolean);
+  const body = chosen.length
+    ? '<div class="traits21-grid">' + chosen.map(t => `<div class="trait21-card on"><strong>✓ ${t.name}</strong><span>${t.desc}</span></div>`).join('') + '</div>'
+    : '<p class="sub">No optional Traits were selected for this character.</p>';
+  const html = '<p class="sub">In Fallout 2, Optional Traits (up to 2) are chosen permanently during Character Creation. Start a New Character from Options to build a different trait combination.</p>' + body;
+  show('Character   /   Traits', 'Active Traits (' + chosen.length + '/2)', '', [
+    ['Return to Character.', () => backFn ? backFn() : hide(), 'gold']
+  ], html, '', () => backFn ? backFn() : hide());
 }
 
 // === 10b. Authentic Fallout 2 Perks, Faction Reputation & Karma Engine ===
@@ -2817,7 +2817,8 @@ function hasPerk2274(id, s = state) {
 }
 function availablePerks2274(s = state) {
   const lv = s?.profile?.level || 1;
-  return Math.max(0, Math.floor(lv / 3) - (s?.perks?.length || 0));
+  const step = hasTrait21('skilled', s?.profile) ? 4 : 3;
+  return Math.max(0, Math.floor(lv / step) - (s?.perks?.length || 0));
 }
 function repTier2274(score = 0) {
   if (score >= 6) return 'Idolized';
@@ -2859,8 +2860,9 @@ function openPerks2274(backFn = () => character()) {
   if (!state.perks) state.perks = [];
   function render() {
     const avail = availablePerks2274();
-    const lv = state.profile?.level || 5;
-    const html = '<p class="sub">Classic Fallout 2 Perks unlock every 3 levels (Level ' + lv + ' · <strong>' + avail + ' available</strong> · ' + state.perks.length + ' active).</p>' +
+    const lv = state.profile?.level || 1;
+    const step = hasTrait21('skilled') ? 4 : 3;
+    const html = '<p class="sub">Classic Fallout 2 Perks unlock every ' + step + ' levels' + (step === 4 ? ' (Skilled)' : '') + ' (Level ' + lv + ' · <strong>' + avail + ' available</strong> · ' + state.perks.length + ' active).</p>' +
       '<div class="traits21-grid">' +
       PERKS2274.map(pk => {
         const owned = state.perks.includes(pk.id);
@@ -2903,7 +2905,8 @@ function chemMod2274(stat, s = state) {
   return total;
 }
 function effectiveMaxAP2274(s = state) {
-  const base = typeof Rules === 'object' ? Rules.maxAP : 10;
+  const ag = s?.profile?.agility;
+  const base = Number.isFinite(ag) ? (5 + Math.floor(ag / 2)) : (typeof Rules === 'object' ? Rules.maxAP : 10);
   return Math.max(4, Math.min(12, base + chemMod2274('ap', s)));
 }
 function tickChems2274() {
@@ -2981,161 +2984,569 @@ window.activeChemSummary2274 = activeChemSummary2274;
 window.useChem2274 = useChem2274;
 window.cureAddiction2274 = cureAddiction2274;
 
-// === 10d. Classic Fallout 2 Character Creation Screen (40-Point SPECIAL, 3 Tag Skills, Traits & Archetypes) ===
+// === 10d. Authentic Fallout 2 Pre-Game Character Selection & Character Creation ===
 const CHAR_ARCHETYPES_2274 = [
-  { id: 'diplomat', name: 'Vault-Born Diplomat', desc: 'High IN/CH negotiator & mainframe slicer.',
+  { id: 'diplomat', name: 'Thirteen', title: 'Vault-Born Diplomat', age: 24, appearance: '',
+    desc: 'High IN/CH negotiator, mainframe slicer, and silver-tongued organizer.',
+    playstyle: 'Talk past Vault City security, slice Vault 8’s mainframe, win Marta Voss’s Ledger petition, or broker an NCR treaty without firing a shot.',
     special: { strength: 4, perception: 6, endurance: 5, charisma: 8, intelligence: 8, agility: 6, luck: 3 },
-    tags: ['speech', 'science', 'barter'], traits: ['smallFrame'] },
-  { id: 'brawler', name: 'Stacks Brawler', desc: 'Heavy-hitting melee/unarmed bruiser who survives dirty fights.',
+    tags: ['speech', 'science', 'barter'], traits: ['smallFrame', 'goodNatured'] },
+  { id: 'saboteur', name: 'Vex', title: 'Tunnel Saboteur', age: 23, appearance: 'B',
+    desc: 'Stealthy marksman, lockpicker, and trap specialist.',
+    playstyle: 'Slip through Maintenance Tunnels after curfew, crack security evidence lockers, lift the Notary Seal, and run Old Pell’s Gate underground.',
+    special: { strength: 5, perception: 7, endurance: 5, charisma: 5, intelligence: 6, agility: 8, luck: 4 },
+    tags: ['sneak', 'lockpick', 'smallGuns'], traits: ['finesse'] },
+  { id: 'brawler', name: 'Tark', title: 'Stacks Brawler', age: 27, appearance: 'A',
+    desc: 'Heavy-hitting melee and unarmed bruiser built for dirty fights.',
+    playstyle: 'Dominate The Spittoon’s nighttime fighting pit, smash Cistern radscorpions with fists or spears, and spearhead Kess’s Bell uprising.',
     special: { strength: 8, perception: 5, endurance: 7, charisma: 4, intelligence: 5, agility: 7, luck: 4 },
     tags: ['unarmed', 'meleeWeapons', 'firstAid'], traits: ['heavyHanded'] },
-  { id: 'saboteur', name: 'Tunnel Saboteur', desc: 'Stealthy marksman, lockpicker, and trap-layer.',
-    special: { strength: 5, perception: 7, endurance: 5, charisma: 5, intelligence: 6, agility: 8, luck: 4 },
-    tags: ['sneak', 'lockpick', 'smallGuns'], traits: ['finesse'] }
+  { id: 'savant', name: 'Maren', title: 'Wasteland Savant', age: 26, appearance: 'C',
+    desc: 'Gifted high-Luck field doctor, gambler, and northern ridge tracker.',
+    playstyle: 'Ace Proconsul Mercer’s Vault City Citizenship Exam, expose Red’s weighted dice, flank Perimeter Ridge patrols, and unlock Vault 8 medical secrets.',
+    special: { strength: 4, perception: 7, endurance: 5, charisma: 4, intelligence: 7, agility: 5, luck: 8 },
+    tags: ['doctor', 'gambling', 'outdoorsman'], traits: ['gifted'] },
+  { id: 'brute', name: 'Bramm', title: 'Low-INT Wildcard', age: 25, appearance: 'D',
+    desc: 'Classic Fallout 2 Low-Intelligence (IN 2) powerhouse with dumb luck.',
+    playstyle: 'Experience Vault City through an unforgettable Low-INT comedy run — baffled Citizens, lucky blunders, and bone-shattering brawls.',
+    special: { strength: 9, perception: 4, endurance: 8, charisma: 3, intelligence: 2, agility: 7, luck: 7 },
+    tags: ['unarmed', 'throwing', 'outdoorsman'], traits: ['heavyHanded', 'bloodyMess'] }
 ];
 window.CHAR_ARCHETYPES_2274 = CHAR_ARCHETYPES_2274;
 
-function openCharCreate2274(backFn = menu) {
+const SPECIAL_META_2274 = [
+  ['strength', 'ST', 'Strength', 'Physical power. Raises Carry Weight, Melee Damage, and weapon minimum-Strength handling.'],
+  ['perception', 'PE', 'Perception', 'Awareness and keen senses. Improves Sequence, ranged accuracy at distance, Lockpick, Traps, and medical checks.'],
+  ['endurance', 'EN', 'Endurance', 'Stamina and resilience. Governs starting Hit Points, HP per level, Poison Resistance, Healing Rate, and Outdoorsman.'],
+  ['charisma', 'CH', 'Charisma', 'Presence and persuasion. Drives Speech, Barter, and how Vault City officials react to you.'],
+  ['intelligence', 'IN', 'Intelligence', 'Reasoning and learning. Governs Skill Points earned every level, Science, Repair, and dialogue options (IN ≤ 3 unlocks Low-INT dialogue!).'],
+  ['agility', 'AG', 'Agility', 'Speed and coordination. Sets Action Points (5 + AG/2), base Armor Class, Sneak, Steal, and combat weapon skills.'],
+  ['luck', 'LK', 'Luck', 'Fate and fortune. Sets base Critical Chance, Gambling odds, and rare Citizenship Exam / wild luck breaks.']
+];
+
+const SKILL_META_2274 = [
+  ['smallGuns', 'Small Guns', 5, 4, ['agility'], 'Pistols, SMGs, rifles, and shotguns. Reliable across all of Act I.'],
+  ['bigGuns', 'Big Guns', 0, 2, ['agility'], 'Heavy military ordnance and sustained suppressive fire weapons.'],
+  ['energyWeapons', 'Energy Weapons', 0, 2, ['agility'], 'Pre-war laser and plasma weaponry encountered in high-tech vaults and remnants.'],
+  ['unarmed', 'Unarmed', 30, 2, ['agility', 'strength'], 'Fists, kicks, and Spittoon pit fighting. Unlocks advanced Fallout 2 techniques as you train.'],
+  ['meleeWeapons', 'Melee Weapons', 20, 2, ['agility', 'strength'], 'Spears, knives, and close-quarters weapons with zero ammo reliance.'],
+  ['throwing', 'Throwing', 0, 4, ['agility'], 'Thrown spears, grenades, and Molotov cocktails.'],
+  ['firstAid', 'First Aid', 0, 2, ['perception', 'intelligence'], 'Field bandages for minor wounds and stabilizing injured allies without burning Stimpaks.'],
+  ['doctor', 'Doctor', 5, 1, ['perception', 'intelligence'], 'Treating serious trauma, crippled limbs, poison, and Vault City medical diagnostics.'],
+  ['sneak', 'Sneak', 5, 3, ['agility'], 'Silent movement (X) to slip past curfew patrols, guards, and hostile radscorpions.'],
+  ['lockpick', 'Lockpick', 10, 1, ['perception', 'agility'], 'Opening locked lockers, Annex cabinets, security checkpoints, and pre-war crates.'],
+  ['steal', 'Steal', 0, 3, ['agility'], 'Pickpocketing passes, keys, and gear — or planting live explosives on enemies.'],
+  ['traps', 'Traps', 10, 1, ['perception', 'agility'], 'Spotting and disarming tunnel mines or arming trip-mines cleanly.'],
+  ['science', 'Science', 0, 4, ['intelligence'], 'Slicing computers, Auto-Docs, Vault 8’s Central Mainframe, and Enclave logs.'],
+  ['repair', 'Repair', 0, 3, ['intelligence'], 'Fixing water conduits, Gecko power manifolds, jammed relays, and pre-war machinery.'],
+  ['speech', 'Speech', 0, 5, ['charisma'], 'Persuading guards, Citizens, Councilors, and cell leaders through sharp dialogue.'],
+  ['barter', 'Barter', 0, 4, ['charisma'], 'Securing better trader prices, bribes, and caravan discounts.'],
+  ['gambling', 'Gambling', 0, 5, ['luck'], 'Bone dice odds, spotting Red’s weighted cubes, and high-stakes Courtyard wagers.'],
+  ['outdoorsman', 'Outdoorsman', 0, 2, ['endurance', 'intelligence'], 'Tracking ridge trails, flanking Perimeter patrols, and skirting cavern hazards.']
+];
+
+const STAT_RANKS_2274 = ['Very Bad', 'Bad', 'Poor', 'Fair', 'Average', 'Good', 'Very Good', 'Great', 'Excellent', 'Heroic'];
+
+function effectiveSpecial2274(baseSpecial, traits = []) {
+  const gifted = traits.includes('gifted') ? 1 : 0;
+  const smallFrame = traits.includes('smallFrame') ? 1 : 0;
+  const out = {};
+  for (const [id] of SPECIAL_META_2274) {
+    const raw = (baseSpecial[id] ?? 5) + gifted + (id === 'agility' ? smallFrame : 0);
+    out[id] = Math.max(1, Math.min(10, raw));
+  }
+  return out;
+}
+
+function computeInitialSkills2274(effSpecial, tags = [], traits = []) {
+  const combatSet = new Set(['smallGuns', 'bigGuns', 'energyWeapons', 'unarmed', 'meleeWeapons', 'throwing']);
+  const socialSet = new Set(['firstAid', 'doctor', 'speech', 'barter']);
+  const gifted = traits.includes('gifted');
+  const good = traits.includes('goodNatured');
+  const out = {};
+  for (const [id, , bonus, mult, stats] of SKILL_META_2274) {
+    let v = bonus + mult * stats.reduce((sum, k) => sum + (effSpecial[k] ?? 5), 0);
+    if (tags.includes(id)) v += 20;
+    if (gifted) v -= 10;
+    if (good) v += socialSet.has(id) ? 15 : combatSet.has(id) ? -10 : 0;
+    out[id] = Math.max(0, Math.min(300, v));
+  }
+  return out;
+}
+
+function computeDerivedPreview2274(effSpecial, traits = []) {
+  const hp = 25 + effSpecial.strength + 2 * effSpecial.endurance;
+  const ap = 5 + Math.floor(effSpecial.agility / 2);
+  const ac = traits.includes('kamikaze') ? 0 : effSpecial.agility;
+  const cw = 25 + (traits.includes('smallFrame') ? 15 : 25) * effSpecial.strength;
+  const melee = Math.max(1, effSpecial.strength - 5) + (traits.includes('heavyHanded') ? 4 : 0);
+  const seq = 2 * effSpecial.perception + (traits.includes('kamikaze') ? 5 : 0);
+  const crit = effSpecial.luck + (traits.includes('finesse') ? 10 : 0);
+  const heal = Math.max(1, Math.floor(effSpecial.endurance / 3));
+  const pois = 5 * effSpecial.endurance;
+  const spLvl = Math.max(5, 5 + 2 * effSpecial.intelligence + (traits.includes('skilled') ? 5 : 0) - (traits.includes('gifted') ? 5 : 0));
+  return { hp, ap, ac, cw, melee, seq, crit, heal, pois, spLvl };
+}
+
+function savedSlotCount21() {
+  let n = 0;
+  for (let i = 0; i < SAVE_SLOTS21; i++) {
+    if (readSlot21(i)?.v === 21) n++;
+  }
+  return n;
+}
+
+function applyCharacter2274(draft) {
+  const eff = effectiveSpecial2274(draft.special, draft.traits);
+  const initSkills = computeInitialSkills2274(eff, draft.tags, draft.traits);
+  const cleanName = (draft.name || 'Thirteen').trim().slice(0, 18) || 'Thirteen';
+  const cleanAge = Math.max(16, Math.min(45, Number(draft.age) || 25));
+  const cleanLook = Appearance.clean(draft.appearance);
+  const maxHP = 25 + eff.strength + 2 * eff.endurance;
+  restart();
+  state.appearance = cleanLook;
+  Appearance.apply(cleanLook);
+  state.baseStrength = eff.strength;
+  state.traits = draft.traits.slice();
+  state.perks = [];
+  state.maxHP = maxHP;
+  state.hp = maxHP;
+  state.profile = {
+    name: cleanName,
+    age: cleanAge,
+    archetype: draft.archetype || 'custom',
+    level: 1,
+    xp: 0,
+    ...eff,
+    tags: draft.tags.slice(),
+    skills: initSkills,
+    skillPoints: 0,
+    unarmed: initSkills.unarmed,
+    meleeDamage: Math.max(1, eff.strength - 5),
+    criticalChance: eff.luck + (draft.traits.includes('finesse') ? 10 : 0),
+    gifted: draft.traits.includes('gifted'),
+    goodNatured: draft.traits.includes('goodNatured'),
+    skilled: draft.traits.includes('skilled'),
+    kamikaze: draft.traits.includes('kamikaze'),
+    fastShot: draft.traits.includes('fastShot'),
+    heavyHanded: draft.traits.includes('heavyHanded'),
+    smallFrame: draft.traits.includes('smallFrame'),
+    finesse: draft.traits.includes('finesse'),
+    oneHander: draft.traits.includes('oneHander'),
+    bloodyMess: draft.traits.includes('bloodyMess')
+  };
+  syncTraitsToProfile21();
+  const def = protection(state);
+  Object.assign(state, { ac: def.ac, dt: def.dt, dr: def.dr });
+  hide();
+  renderVitals(); renderSlot(); renderScene16();
+  audio.play('levelUp');
+  const tagNames = draft.tags.map(id => SKILL_META_2274.find(r => r[0] === id)?.[1] || id).join(', ');
+  update('Vault 13 Intake complete: ' + cleanName + ' (Age ' + cleanAge + ' · Level 1 · Tags: ' + tagNames + '). Three days remain until Lot #09 convenes.');
+}
+
+function openCharSelect2274(opts = {}) {
   if (!ready) return;
-  if (inBattle()) return warn('Cannot create a new character during combat.');
+  const isBoot = !!opts.isBoot;
+  const backFn = typeof opts === 'function' ? opts : (opts.backFn || null);
+  if (!isBoot && inBattle()) return warn('Cannot start a new character during combat.');
+  let idx = 0;
+  let heading = 2;
+
+  function render() {
+    const a = CHAR_ARCHETYPES_2274[idx];
+    const eff = effectiveSpecial2274(a.special, a.traits);
+    const skills = computeInitialSkills2274(eff, a.tags, a.traits);
+    const der = computeDerivedPreview2274(eff, a.traits);
+    const saves = savedSlotCount21();
+
+    const tabsHtml = CHAR_ARCHETYPES_2274.map((arch, i) =>
+      `<button type="button" class="cs22-tab" data-csidx="${i}" aria-pressed="${i === idx}"><strong>${arch.name}</strong><span>${arch.title}</span></button>`
+    ).join('');
+
+    const specHtml = SPECIAL_META_2274.map(([id, code, lbl]) => {
+      const baseV = a.special[id], effV = eff[id];
+      const mark = effV !== baseV ? '*' : '';
+      return `<div class="cs22-spec-row"><b>${code}</b><span>${lbl}</span><em>${effV}${mark}</em><small>${STAT_RANKS_2274[effV - 1]}</small></div>`;
+    }).join('');
+
+    const taggedRows = SKILL_META_2274.filter(([id]) => a.tags.includes(id));
+    const notableRows = SKILL_META_2274
+      .filter(([id]) => !a.tags.includes(id))
+      .sort((x, y) => skills[y[0]] - skills[x[0]])
+      .slice(0, 6);
+    const skillListHtml = [
+      ...taggedRows.map(([id, lbl]) => `<div class="cs22-skill-row tagged"><span>★ ${lbl}</span><output>${skills[id]}%</output></div>`),
+      ...notableRows.map(([id, lbl]) => `<div class="cs22-skill-row"><span>${lbl}</span><output>${skills[id]}%</output></div>`)
+    ].join('');
+
+    const traitsHtml = a.traits.length
+      ? a.traits.map(tid => {
+          const t = TRAITS21.find(x => x.id === tid);
+          return t ? `<div class="cs22-trait-item"><strong>${t.name}</strong>${t.desc}</div>` : '';
+        }).join('')
+      : '<div class="cs22-trait-item"><strong>None</strong>Standard Vault 13 baseline.</div>';
+
+    const html = `
+      <div class="cs22-roster" role="tablist" aria-label="Pre-made characters">${tabsHtml}</div>
+      <div class="cs22-grid">
+        <div class="cs22-card cs22-portrait-box">
+          <div class="cs22-portrait-head"><strong>${a.name}</strong><small>Age ${a.age} · Level 1</small></div>
+          <div class="cs22-stage" id="cs22-stage" title="Click to rotate character preview">
+            <canvas id="cs22-canvas" width="160" height="224" aria-label="${a.name} Vault 13 sprite preview"></canvas>
+            <button type="button" class="cs22-turn prev" data-csturn="-1" aria-label="Turn left">◄</button>
+            <button type="button" class="cs22-turn next" data-csturn="1" aria-label="Turn right">►</button>
+          </div>
+          <div class="cs22-dossier"><b>${a.title}</b>${a.playstyle}</div>
+        </div>
+        <div class="cs22-card">
+          <h3>S.P.E.C.I.A.L. &amp; Derived Stats</h3>
+          ${specHtml}
+          <div class="cs22-derived">
+            <div><span>Hit Points</span><strong>${der.hp}/${der.hp}</strong></div>
+            <div><span>Action Points</span><strong>${der.ap}</strong></div>
+            <div><span>Armor Class</span><strong>${der.ac}</strong></div>
+            <div><span>Carry Weight</span><strong>${der.cw} lb</strong></div>
+            <div><span>Melee Dmg</span><strong>+${der.melee}</strong></div>
+            <div><span>Crit Chance</span><strong>${der.crit}%</strong></div>
+            <div><span>Sequence</span><strong>${der.seq}</strong></div>
+            <div><span>Skill Pts/Lvl</span><strong>+${der.spLvl}</strong></div>
+          </div>
+        </div>
+        <div class="cs22-card">
+          <h3>Tag Skills &amp; Notable Ratings</h3>
+          ${skillListHtml}
+          <h3 style="margin-top:8px">Optional Traits</h3>
+          ${traitsHtml}
+        </div>
+      </div>`;
+
+    const choices = [
+      ['Take ' + a.name + ' — Begin Act I.', () => {
+        applyCharacter2274({
+          name: a.name, age: a.age, archetype: a.id, appearance: a.appearance,
+          special: { ...a.special }, tags: a.tags.slice(), traits: a.traits.slice()
+        });
+      }, 'gold'],
+      ['Modify ' + a.name + ' (Edit SPECIAL, Appearance, Skills & Traits).', () => {
+        openCharCreate2274({ archetype: a, isBoot, backFn: () => openCharSelect2274({ isBoot, backFn }) });
+      }],
+      ['Create Custom Character (Build from Scratch).', () => {
+        openCharCreate2274({ scratch: true, isBoot, backFn: () => openCharSelect2274({ isBoot, backFn }) });
+      }],
+      ...(saves > 0 ? [['Load Saved Game (' + saves + ').', () => openSaveLoad21('load', () => openCharSelect2274({ isBoot, backFn }))]] : []),
+      ...(!isBoot ? [['Cancel.', () => backFn ? backFn() : hide()]] : [])
+    ];
+
+    show('SERVANTS OF THE GATE   /   VAULT 13 INTAKE (2274)', 'Select Character',
+      '', choices, html, 'charselect2274' + (isBoot ? ' bootlock2274' : ''), isBoot ? () => {} : (backFn || hide));
+
+    function drawPreview() {
+      const cv = $('#cs22-canvas');
+      if (!cv) return;
+      const g = cv.getContext('2d');
+      g.clearRect(0, 0, cv.width, cv.height);
+      g.imageSmoothingQuality = 'high';
+      if (typeof drawSuit === 'function') drawSuit(g, heading, 0, 80, 206, 190, a.appearance);
+    }
+    drawPreview();
+
+    pane.querySelectorAll('[data-csidx]').forEach(b => b.onclick = () => {
+      startAudio();
+      idx = Number(b.dataset.csidx);
+      audio.play('tick');
+      render();
+    });
+    pane.querySelectorAll('[data-csturn]').forEach(b => b.onclick = e => {
+      e.stopPropagation();
+      startAudio();
+      heading = (heading + Number(b.dataset.csturn) + 6) % 6;
+      audio.play('tick');
+      drawPreview();
+    });
+    const stage = $('#cs22-stage');
+    if (stage) stage.onclick = () => { startAudio(); heading = (heading + 1) % 6; audio.play('tick'); drawPreview(); };
+  }
+  render();
+}
+window.openCharSelect2274 = openCharSelect2274;
+
+function openCharCreate2274(opts = menu) {
+  if (!ready) return;
+  const isFn = typeof opts === 'function';
+  const isBoot = !isFn && !!opts?.isBoot;
+  const backFn = isFn ? opts : (opts?.backFn || null);
+  const seedArch = !isFn ? opts?.archetype : null;
+  const isScratch = !isFn && !!opts?.scratch;
+  if (!isBoot && inBattle()) return warn('Cannot create a new character during combat.');
   startAudio(); audio.play('ui');
-  const STAT_LIST = [
-    ['strength', 'ST', 'Strength'], ['perception', 'PE', 'Perception'],
-    ['endurance', 'EN', 'Endurance'], ['charisma', 'CH', 'Charisma'],
-    ['intelligence', 'IN', 'Intelligence'], ['agility', 'AG', 'Agility'], ['luck', 'LK', 'Luck']
-  ];
-  const SKILL_LIST = [
-    ['smallGuns', 'Small Guns'], ['bigGuns', 'Big Guns'], ['energyWeapons', 'Energy Weapons'],
-    ['unarmed', 'Unarmed'], ['meleeWeapons', 'Melee Weapons'], ['throwing', 'Throwing'],
-    ['firstAid', 'First Aid'], ['doctor', 'Doctor'], ['sneak', 'Sneak'],
-    ['lockpick', 'Lockpick'], ['steal', 'Steal'], ['traps', 'Traps'],
-    ['science', 'Science'], ['repair', 'Repair'], ['speech', 'Speech'],
-    ['barter', 'Barter'], ['gambling', 'Gambling'], ['outdoorsman', 'Outdoorsman']
-  ];
-  const draft = {
+
+  const draft = seedArch ? {
+    name: seedArch.name,
+    age: seedArch.age || 25,
+    archetype: seedArch.id,
+    appearance: Appearance.clean(seedArch.appearance),
+    special: { ...seedArch.special },
+    tags: seedArch.tags.slice(),
+    traits: seedArch.traits.slice()
+  } : isScratch ? {
+    name: 'Thirteen',
+    age: 25,
+    archetype: 'custom',
+    appearance: '',
+    special: { strength: 5, perception: 5, endurance: 5, charisma: 5, intelligence: 5, agility: 5, luck: 5 },
+    tags: [],
+    traits: []
+  } : {
     name: state.profile?.name || 'Thirteen',
+    age: state.profile?.age || 25,
+    archetype: 'custom',
     appearance: Appearance.clean(state.appearance),
     special: { strength: 5, perception: 6, endurance: 6, charisma: 6, intelligence: 6, agility: 6, luck: 5 },
     tags: ['speech', 'lockpick', 'smallGuns'],
     traits: []
   };
+
+  let heading = 2;
+  let focusInfo = {
+    title: 'Vault 13 Character Editor',
+    sub: '40 SPECIAL Pts · 3 Tag Skills · 0–2 Traits',
+    body: 'Spend all 40 S.P.E.C.I.A.L. points, pick 3 Tag Skills (+20% & 2× level-up growth), choose up to 2 optional Traits, and pick your Vault 13 appearance. Hover or click any stat, skill, or trait for details.',
+    note: 'Tip: Intelligence ≤ 3 unlocks classic Fallout 2 Low-INT dialogue across Vault City.'
+  };
+
   const pointsLeft = () => 40 - Object.values(draft.special).reduce((a, b) => a + b, 0);
+
+  function setCard(title, sub, body, note = '') {
+    focusInfo = { title, sub, body, note };
+    const card = $('#cc22-paper');
+    if (card) {
+      card.innerHTML = `<header><strong>${title}</strong><span>${sub}</span></header><div>${body}</div>${note ? '<small>' + note + '</small>' : ''}`;
+    }
+  }
 
   function render() {
     const rem = pointsLeft();
-    const hpEst = Math.max(55, 35 + draft.special.strength + 2 * draft.special.endurance + 4 * (2 + Math.floor(draft.special.endurance / 2)));
-    const apEst = 5 + Math.floor(draft.special.agility / 2);
-    const cwEst = 25 + (draft.traits.includes('smallFrame') ? 15 : 25) * draft.special.strength;
+    const eff = effectiveSpecial2274(draft.special, draft.traits);
+    const skills = computeInitialSkills2274(eff, draft.tags, draft.traits);
+    const der = computeDerivedPreview2274(eff, draft.traits);
     const canBegin = rem === 0 && draft.tags.length === 3;
-    const btnOff = 'background:#152014;color:#9dff70;border:1px solid #496e42;cursor:pointer;font-family:inherit;';
-    const btnOn = 'background:#2f5c28;color:#ebffd6;border:1px solid #a8ff7a;cursor:pointer;font-family:inherit;font-weight:bold;';
+
     const archBtns = CHAR_ARCHETYPES_2274.map(a =>
-      `<button type="button" data-arch="${a.id}" style="${btnOff}padding:4px 8px;font-size:11px" title="${a.desc}">${a.name}</button>`
-    ).join(' ');
-    const specRows = STAT_LIST.map(([id, code, lbl]) => {
-      const v = draft.special[id];
-      return `<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;padding:2px 2px;font-size:12px;border-bottom:1px solid rgba(130,245,82,.15)">
-        <span style="white-space:nowrap"><b>${code}</b> ${lbl}</span>
-        <span style="display:flex;align-items:center;gap:4px">
-          <button type="button" data-sdec="${id}" ${v <= 1 ? 'disabled' : ''} style="${btnOff}min-width:22px;padding:0 5px;font-size:12px;${v <= 1 ? 'opacity:.35;' : ''}">−</button>
-          <strong style="min-width:18px;text-align:center">${v}</strong>
-          <button type="button" data-sinc="${id}" ${v >= 10 || rem <= 0 ? 'disabled' : ''} style="${btnOff}min-width:22px;padding:0 5px;font-size:12px;${v >= 10 || rem <= 0 ? 'opacity:.35;' : ''}">+</button>
+      `<button type="button" class="cc22-mini ${draft.archetype === a.id ? 'on' : ''}" data-arch="${a.id}" title="${a.desc}">${a.title}</button>`
+    ).join('') + `<button type="button" class="cc22-mini" data-ccreset="1" title="Reset to 5 in every SPECIAL with 5 Character Points to spend">Blank (5 pts)</button>`;
+
+    const lookBtns = [['', 'Orig'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D']].map(([id, lbl]) =>
+      `<button type="button" class="cc22-mini" data-cclook="${id}" aria-pressed="${draft.appearance === id}">${lbl}</button>`
+    ).join('');
+
+    const specRows = SPECIAL_META_2274.map(([id, code, lbl]) => {
+      const baseV = draft.special[id], effV = eff[id];
+      const boosted = effV !== baseV;
+      return `<div class="cc22-spec-row" data-ccinfo-spec="${id}">
+        <b>${code}</b><span>${lbl}</span>
+        <span class="cc22-stepper">
+          <button type="button" class="cc22-mini" data-sdec="${id}" ${baseV <= 1 ? 'disabled' : ''}>−</button>
+          <strong class="${boosted ? 'boosted' : ''}" title="${boosted ? 'Base ' + baseV + ' + Trait bonus = ' + effV : 'Base ' + baseV}">${effV}${boosted ? '*' : ''}</strong>
+          <button type="button" class="cc22-mini" data-sinc="${id}" ${baseV >= 10 || rem <= 0 ? 'disabled' : ''}>+</button>
         </span>
       </div>`;
     }).join('');
-    const tagBtns = SKILL_LIST.map(([id, lbl]) => {
+
+    const skillBtns = SKILL_META_2274.map(([id, lbl]) => {
       const on = draft.tags.includes(id);
-      return `<button type="button" data-tag="${id}" style="${on ? btnOn : btnOff}padding:2px 6px;font-size:11px;text-align:left">${on ? '★ ' : ''}${lbl}</button>`;
+      return `<button type="button" class="cc22-skill-btn ${on ? 'tagged' : ''}" data-tag="${id}"><span>${on ? '★ ' : ''}${lbl}</span><output>${skills[id]}%</output></button>`;
     }).join('');
+
     const traitBtns = TRAITS21.map(t => {
       const on = draft.traits.includes(t.id);
-      return `<button type="button" data-ctrait="${t.id}" title="${t.desc}" style="${on ? btnOn : btnOff}padding:3px 7px;font-size:11px">${on ? '✓ ' : ''}${t.name}</button>`;
-    }).join(' ');
+      return `<button type="button" class="cc22-trait-btn ${on ? 'on' : ''}" data-ctrait="${t.id}" title="${t.desc}">${on ? '✓ ' : ''}${t.name}</button>`;
+    }).join('');
+
+    const skillModNote = [
+      draft.traits.includes('gifted') ? 'Gifted: −10% all skills, +1 all SPECIAL' : '',
+      draft.traits.includes('goodNatured') ? 'Good Natured: +15% social/med, −10% combat' : ''
+    ].filter(Boolean).join(' · ');
+
     const html = `
-      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-bottom:6px">
-        <label style="font-size:12px;color:#d6caa0">Name: <input id="cc-name" type="text" maxlength="18" value="${draft.name}" style="width:115px;background:#101a0f;color:#9dff70;border:1px solid #4e7346;padding:3px 6px"></label>
-        <div style="display:flex;gap:4px;flex-wrap:wrap">${archBtns}</div>
+      <div class="cc22-top">
+        <div class="cc22-ident">
+          <label>Name <input id="cc-name" type="text" maxlength="18" value="${draft.name.replace(/"/g, '&quot;')}"></label>
+          <span class="cc22-age">
+            <span style="font-size:12.5px;color:#dfc684">Age</span>
+            <button type="button" class="cc22-mini" data-ccage="-1" ${draft.age <= 16 ? 'disabled' : ''}>−</button>
+            <strong style="min-width:22px;text-align:center;color:#e6ffd8;font-size:13.5px">${draft.age}</strong>
+            <button type="button" class="cc22-mini" data-ccage="1" ${draft.age >= 45 ? 'disabled' : ''}>+</button>
+          </span>
+        </div>
+        <div class="cc22-presets">${archBtns}</div>
       </div>
-      <div style="display:grid;grid-template-columns:1.05fr 1.35fr;gap:8px;margin-bottom:6px">
-        <div class="tube" style="padding:7px">
-          <div style="margin-bottom:4px;font-size:11px"><strong>S.P.E.C.I.A.L.</strong> · Pool: <strong>${rem}</strong> pts</div>
+      <div class="cc22-grid">
+        <div class="cc22-box">
+          <div class="cc22-look-row">
+            <div class="cc22-stage" id="cc22-stage" title="Click to rotate Vault 13 preview"><canvas id="cc22-canvas" width="90" height="122"></canvas></div>
+            <div>
+              <div style="font-size:12px;color:#dfc684;margin-bottom:2px">Vault 13 Appearance</div>
+              <div class="cc22-looks">${lookBtns}</div>
+              <div style="font-size:11px;color:#8bb378;margin-top:4px">Click figure to rotate</div>
+            </div>
+          </div>
+          <div class="cc22-pool ${rem > 0 ? 'need' : ''}"><span>Char Points Left</span><strong>${rem}</strong></div>
           ${specRows}
-          <div style="margin-top:5px;font-size:11px;line-height:1.35">
-            HP: <b>${hpEst}</b> · AP: <b>${apEst}</b> · AC: <b>${draft.special.agility}</b> · Wt: <b>${cwEst} lb</b>
+          <div class="cc22-derived">
+            <div><span>HP</span><strong>${der.hp}</strong></div>
+            <div><span>AP</span><strong>${der.ap}</strong></div>
+            <div><span>AC</span><strong>${der.ac}</strong></div>
+            <div><span>Carry Wt</span><strong>${der.cw} lb</strong></div>
+            <div><span>Melee</span><strong>+${der.melee}</strong></div>
+            <div><span>Crit</span><strong>${der.crit}%</strong></div>
+            <div><span>Seq</span><strong>${der.seq}</strong></div>
+            <div><span>Pts/Lvl</span><strong>+${der.spLvl}</strong></div>
           </div>
         </div>
-        <div class="tube" style="padding:7px">
-          <div style="margin-bottom:4px;font-size:11px"><strong>Tag Skills (${draft.tags.length}/3)</strong> — +20% &amp; 2× growth</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${tagBtns}</div>
+        <div class="cc22-box">
+          <h3>Skills — Choose 3 Tag Skills (${draft.tags.length}/3)</h3>
+          <div class="cc22-skills-list">${skillBtns}</div>
+          <div style="margin-top:6px;font-size:11px;color:#a8db8e">${skillModNote || 'Tagged skills gain +20% immediately and advance twice as fast (+2% per Skill Point) on level-up.'}</div>
         </div>
-      </div>
-      <div class="tube" style="padding:6px">
-        <div style="margin-bottom:3px;font-size:11px"><strong>Traits (${draft.traits.length}/2)</strong></div>
-        <div style="display:flex;flex-wrap:wrap;gap:4px">${traitBtns}</div>
+        <div class="cc22-box">
+          <h3>Optional Traits (${draft.traits.length}/2)</h3>
+          <div class="cc22-traits-grid">${traitBtns}</div>
+          <article class="cc22-paper" id="cc22-paper" aria-live="polite">
+            <header><strong>${focusInfo.title}</strong><span>${focusInfo.sub}</span></header>
+            <div>${focusInfo.body}</div>
+            ${focusInfo.note ? '<small>' + focusInfo.note + '</small>' : ''}
+          </article>
+        </div>
       </div>`;
+
+    const promptNote = canBegin ? '' :
+      (rem > 0 && draft.tags.length < 3 ? 'Allocate ' + rem + ' remaining SPECIAL point' + (rem === 1 ? '' : 's') + ' and select ' + (3 - draft.tags.length) + ' more Tag Skill' + (3 - draft.tags.length === 1 ? '' : 's') + '.'
+        : rem > 0 ? 'Allocate all ' + rem + ' remaining SPECIAL point' + (rem === 1 ? '' : 's') + ' to begin.'
+        : 'Select ' + (3 - draft.tags.length) + ' more Tag Skill' + (3 - draft.tags.length === 1 ? '' : 's') + ' (3 total) to begin.');
+
     const btns = [
-      ...(canBegin ? [['Begin Act I with Custom Character.', applyCharacter, 'gold']] : []),
-      ['Cancel.', () => backFn ? backFn() : hide()]
+      ...(canBegin ? [['Begin Act I with Custom Character.', () => applyCharacter2274(draft), 'gold']] : []),
+      ['Back to Character Selection.', () => openCharSelect2274({ isBoot, backFn: isBoot ? null : menu })],
+      ...(!isBoot ? [['Cancel.', () => backFn ? backFn() : hide()]] : [])
     ];
-    show('Servants of the Gate   /   Vault 13 Intake', 'Character Creation (Fallout 2 SPECIAL)',
-      canBegin ? '' : 'Allocate all 40 SPECIAL points and select exactly 3 Tag Skills to begin.', btns, html);
+
+    show('SERVANTS OF THE GATE   /   VAULT 13 INTAKE', 'Character Creation (Fallout 2 SPECIAL)',
+      promptNote, btns, html, 'charcreate2274' + (isBoot ? ' bootlock2274' : ''),
+      isBoot ? () => openCharSelect2274({ isBoot: true }) : (backFn || hide));
+
+    function drawPreview() {
+      const cv = $('#cc22-canvas');
+      if (!cv) return;
+      const g = cv.getContext('2d');
+      g.clearRect(0, 0, cv.width, cv.height);
+      g.imageSmoothingQuality = 'high';
+      if (typeof drawSuit === 'function') drawSuit(g, heading, 0, 45, 114, 108, draft.appearance);
+    }
+    drawPreview();
+
+    const stage = $('#cc22-stage');
+    if (stage) stage.onclick = () => { heading = (heading + 1) % 6; audio.play('tick'); drawPreview(); };
+
     const nameIn = $('#cc-name');
-    if (nameIn) nameIn.oninput = () => { draft.name = nameIn.value.trim() || 'Thirteen'; };
+    if (nameIn) nameIn.oninput = () => { draft.name = nameIn.value.slice(0, 18) || 'Thirteen'; };
+
+    pane.querySelectorAll('[data-ccage]').forEach(b => b.onclick = () => {
+      draft.age = Math.max(16, Math.min(45, draft.age + Number(b.dataset.ccage)));
+      audio.play('tick'); render();
+    });
+    pane.querySelectorAll('[data-cclook]').forEach(b => b.onclick = () => {
+      draft.appearance = Appearance.clean(b.dataset.cclook);
+      audio.play('tick'); render();
+    });
+    pane.querySelectorAll('[data-ccreset]').forEach(b => b.onclick = () => {
+      draft.archetype = 'custom';
+      draft.special = { strength: 5, perception: 5, endurance: 5, charisma: 5, intelligence: 5, agility: 5, luck: 5 };
+      draft.tags = [];
+      draft.traits = [];
+      setCard('Blank Fallout 2 Sheet', '5 Char Points · 0/3 Tags', 'Every S.P.E.C.I.A.L. attribute starts at 5 with 5 unspent Character Points. Lower stats to raise others, pick 3 Tag Skills, and add up to 2 optional Traits.');
+      audio.play('tick'); render();
+    });
     pane.querySelectorAll('[data-arch]').forEach(b => b.onclick = () => {
       const a = CHAR_ARCHETYPES_2274.find(x => x.id === b.dataset.arch);
       if (!a) return;
+      draft.archetype = a.id;
+      draft.name = a.name;
+      draft.age = a.age;
+      draft.appearance = Appearance.clean(a.appearance);
       draft.special = { ...a.special };
       draft.tags = a.tags.slice();
       draft.traits = a.traits.slice();
+      setCard(a.name + ' · ' + a.title, 'Pre-Made Template', a.playstyle, 'You can customize any SPECIAL stat, Tag Skill, Trait, Name, Age, or Appearance before starting.');
       audio.play('skillOk'); render();
     });
+    pane.querySelectorAll('[data-ccinfo-spec]').forEach(el => {
+      const showSpec = () => {
+        const meta = SPECIAL_META_2274.find(r => r[0] === el.dataset.ccinfoSpec);
+        if (!meta) return;
+        const v = eff[meta[0]];
+        setCard(meta[2], meta[1] + ' ' + v + ' · ' + STAT_RANKS_2274[v - 1], meta[3],
+          eff[meta[0]] !== draft.special[meta[0]] ? 'Base ' + draft.special[meta[0]] + ' boosted by active Trait.' : '');
+      };
+      el.onmouseenter = showSpec;
+      el.onclick = e => { if (!e.target.closest('button')) showSpec(); };
+    });
     pane.querySelectorAll('[data-sdec]').forEach(b => b.onclick = () => {
-      const k = b.dataset.sdec; if (draft.special[k] > 1) { draft.special[k]--; audio.play('tick'); render(); }
+      const k = b.dataset.sdec;
+      if (draft.special[k] > 1) {
+        draft.special[k]--; draft.archetype = 'custom';
+        const meta = SPECIAL_META_2274.find(r => r[0] === k);
+        const nextEff = effectiveSpecial2274(draft.special, draft.traits)[k];
+        if (meta) focusInfo = { title: meta[2], sub: meta[1] + ' ' + nextEff + ' · ' + STAT_RANKS_2274[nextEff - 1], body: meta[3], note: '' };
+        audio.play('tick'); render();
+      }
     });
     pane.querySelectorAll('[data-sinc]').forEach(b => b.onclick = () => {
-      const k = b.dataset.sinc; if (draft.special[k] < 10 && pointsLeft() > 0) { draft.special[k]++; audio.play('tick'); render(); }
+      const k = b.dataset.sinc;
+      if (draft.special[k] < 10 && pointsLeft() > 0) {
+        draft.special[k]++; draft.archetype = 'custom';
+        const meta = SPECIAL_META_2274.find(r => r[0] === k);
+        const nextEff = effectiveSpecial2274(draft.special, draft.traits)[k];
+        if (meta) focusInfo = { title: meta[2], sub: meta[1] + ' ' + nextEff + ' · ' + STAT_RANKS_2274[nextEff - 1], body: meta[3], note: '' };
+        audio.play('tick'); render();
+      }
     });
-    pane.querySelectorAll('[data-tag]').forEach(b => b.onclick = () => {
-      const k = b.dataset.tag, idx = draft.tags.indexOf(k);
-      if (idx >= 0) draft.tags.splice(idx, 1);
-      else if (draft.tags.length < 3) draft.tags.push(k);
-      else { audio.play('denied'); return; }
-      audio.play('tick'); render();
+    pane.querySelectorAll('[data-tag]').forEach(b => {
+      const meta = SKILL_META_2274.find(r => r[0] === b.dataset.tag);
+      b.onmouseenter = () => {
+        if (!meta) return;
+        const codes = meta[4].map(s => SPECIAL_META_2274.find(x => x[0] === s)?.[1] || s).join(' + ');
+        const formula = (meta[2] ? meta[2] + '% + ' : '') + (meta[3] > 1 ? meta[3] + ' × ' : '') + (meta[4].length > 1 && meta[3] > 1 ? '(' + codes + ')' : codes);
+        setCard(meta[1], skills[meta[0]] + '%' + (draft.tags.includes(meta[0]) ? ' · Tagged' : ''), meta[5], 'Base formula: ' + formula);
+      };
+      b.onclick = () => {
+        const k = b.dataset.tag, idx = draft.tags.indexOf(k);
+        if (idx >= 0) draft.tags.splice(idx, 1);
+        else if (draft.tags.length < 3) draft.tags.push(k);
+        else { audio.play('denied'); return; }
+        draft.archetype = 'custom';
+        if (meta) {
+          const nextSkills = computeInitialSkills2274(eff, draft.tags, draft.traits);
+          focusInfo = { title: meta[1], sub: nextSkills[k] + '%' + (draft.tags.includes(k) ? ' · Tagged (+20%)' : ''), body: meta[5], note: 'Click any skill to toggle Tag status (3 required).' };
+        }
+        audio.play('tick'); render();
+      };
     });
-    pane.querySelectorAll('[data-ctrait]').forEach(b => b.onclick = () => {
-      const k = b.dataset.ctrait, idx = draft.traits.indexOf(k);
-      if (idx >= 0) draft.traits.splice(idx, 1);
-      else if (draft.traits.length < 2) draft.traits.push(k);
-      else { audio.play('denied'); return; }
-      audio.play('tick'); render();
+    pane.querySelectorAll('[data-ctrait]').forEach(b => {
+      const t = TRAITS21.find(x => x.id === b.dataset.ctrait);
+      b.onmouseenter = () => {
+        if (t) setCard(t.name, draft.traits.includes(t.id) ? 'Selected Trait' : 'Optional Trait', t.desc, 'Traits are permanent once chosen (0 to 2 max).');
+      };
+      b.onclick = () => {
+        const k = b.dataset.ctrait, idx = draft.traits.indexOf(k);
+        if (idx >= 0) draft.traits.splice(idx, 1);
+        else if (draft.traits.length < 2) draft.traits.push(k);
+        else { audio.play('denied'); return; }
+        draft.archetype = 'custom';
+        if (t) focusInfo = { title: t.name, sub: draft.traits.includes(k) ? 'Trait Selected (' + draft.traits.length + '/2)' : 'Trait Removed', body: t.desc, note: 'All SPECIAL and 18 skill ratings update live.' };
+        audio.play('tick'); render();
+      };
     });
-  }
-
-  function applyCharacter() {
-    if (pointsLeft() !== 0 || draft.tags.length !== 3) return audio.play('denied');
-    restart();
-    state.baseStrength = draft.special.strength;
-    state.traits = draft.traits.slice();
-    const lv = 5;
-    const maxHP = Math.max(55, 35 + draft.special.strength + 2 * draft.special.endurance + (lv - 1) * (2 + Math.floor(draft.special.endurance / 2)));
-    state.maxHP = maxHP;
-    state.hp = maxHP;
-    state.profile = {
-      name: draft.name || 'Thirteen',
-      level: lv,
-      xp: CharacterStats.xpForLevel(lv),
-      ...draft.special,
-      tags: draft.tags.slice(),
-      skillPoints: 5 + 2 * draft.special.intelligence,
-      unarmed: 30 + 2 * (draft.special.agility + draft.special.strength) + (draft.tags.includes('unarmed') ? 20 : 0)
-    };
-    syncTraitsToProfile21();
-    const def = protection(state);
-    Object.assign(state, { ac: def.ac, dt: def.dt, dr: def.dr });
-    hide();
-    renderVitals(); renderSlot();
-    audio.play('levelUp');
-    update('New Character created: ' + state.profile.name + ' (Tags: ' + draft.tags.join(', ') + ').');
   }
   render();
 }

@@ -1225,7 +1225,8 @@ function newLoadout(){
 function protection(s,id=s.armor){
   const a=goods[id];
   const tough=(typeof hasPerk2274==='function'&&hasPerk2274('toughness',s))?10:0;
-  return {ac:(s.profile?.agility??10)+(a?.ac??0),dt:a?.dt??0,dr:Math.min(90,(a?.dr??0)+tough),
+  const baseAC=(typeof hasTrait21==='function'&&hasTrait21('kamikaze',s?.profile))?0:(s.profile?.agility??10);
+  return {ac:baseAC+(a?.ac??0),dt:a?.dt??0,dr:Math.min(90,(a?.dr??0)+tough),
     strength:Math.min(10,(s.baseStrength??5)+(a?.st??0))};
 }
 function playerSkin(){return goods[state.armor]?.skin || 'Vault'}
@@ -4821,6 +4822,9 @@ async function boot(){
   frame(performance.now());
   ready=true;
   loader.hidden=true;
+  if(!new URLSearchParams(location.search).has('motionLab')&&typeof openCharSelect2274==='function'){
+    openCharSelect2274({isBoot:true});
+  }
 
 }
 
@@ -6100,18 +6104,18 @@ const CharacterStats = (() => {
     ['unarmed', 'Unarmed', 30, 2, ['AG','ST'], 'Improves your chance to connect. Level, Strength, Agility and skill determine your available techniques.'],
     ['meleeWeapons', 'Melee Weapons', 20, 2, ['AG','ST'], 'A close combat specialty separate from the Unarmed skill.'],
     ['throwing', 'Throwing', 0, 4, ['AG'], 'Hand coordination when tossing an object at a distant spot.'],
-    ['firstAid', 'First Aid', 0, 2, ['PE','IN'], 'Care for minor injuries. Perception and Intelligence contribute equally.'],
-    ['doctor', 'Doctor', 5, 1, ['PE','IN'], 'Medical expertise for serious injuries and damaged limbs.'],
-    ['sneak', 'Sneak', 5, 3, ['AG'], 'Moving quietly and keeping out of sight. Press X to enter Sneak and shrink radscorpion detection range.'],
-    ['lockpick', 'Lockpick', 10, 1, ['PE','AG'], 'A talent for stubborn locks. Pick the brass lock on the pump doors and handwheel via Skilldex or hold-click.'],
-    ['steal', 'Steal', 0, 3, ['AG'], 'Sleight of hand. A measure of how easily a character can take something unnoticed.'],
-    ['traps', 'Traps', 10, 1, ['PE','AG'], 'Awareness of concealed hazards and the ability to deal with them.'],
-    ['science', 'Science', 0, 4, ['IN'], 'Understanding computers, research and unfamiliar technology.'],
-    ['repair', 'Repair', 0, 3, ['IN'], 'Practical knowledge of broken machinery. Bleed the steam gland and balance the 6-bar reserve regulator via Skilldex.'],
-    ['speech', 'Speech', 0, 5, ['CH'], 'Persuading someone to see your side of a disagreement.'],
-    ['barter', 'Barter', 0, 4, ['CH'], 'Judging a fair exchange and negotiating a better deal.'],
-    ['gambling', 'Gambling', 0, 5, ['LK'], 'Your feel for games of chance. A high rating still leaves room for bad luck.'],
-    ['outdoorsman', 'Outdoorsman', 0, 2, ['EN','IN'], 'Reading terrain, finding resources and surviving long trips through the wastes.']
+    ['firstAid', 'First Aid', 0, 2, ['PE','IN'], 'Field care for minor wounds and bruising. Perception and Intelligence contribute equally.'],
+    ['doctor', 'Doctor', 5, 1, ['PE','IN'], 'Medical expertise for serious injuries, crippled limbs, diagnostics, and Vault City clinics.'],
+    ['sneak', 'Sneak', 5, 3, ['AG'], 'Moving quietly and keeping out of sight. Press X to enter Sneak and slip past guards or hostile creatures.'],
+    ['lockpick', 'Lockpick', 10, 1, ['PE','AG'], 'A talent for stubborn locks, lockers, and security doors. Use Skilldex or hold-click on locked fixtures.'],
+    ['steal', 'Steal', 0, 3, ['AG'], 'Sleight of hand. Lets you lift passes, keys, or gear from pockets — or plant timed traps.'],
+    ['traps', 'Traps', 10, 1, ['PE','AG'], 'Awareness of concealed trip-mines and hazards, plus arming and disarming explosives cleanly.'],
+    ['science', 'Science', 0, 4, ['IN'], 'Understanding terminals, Auto-Docs, Vault 8 mainframes, and pre-war technology.'],
+    ['repair', 'Repair', 0, 3, ['IN'], 'Practical knowledge of broken machinery, water conduits, security relays, and weapons upkeep.'],
+    ['speech', 'Speech', 0, 5, ['CH'], 'Persuading Citizens, guards, councilors, and cell organizers to back your case.'],
+    ['barter', 'Barter', 0, 4, ['CH'], 'Judging fair value, securing trader discounts, and negotiating tough deals.'],
+    ['gambling', 'Gambling', 0, 5, ['LK'], 'Your feel for games of chance — bone dice, spotting loaded weights, and Courtyard wagers.'],
+    ['outdoorsman', 'Outdoorsman', 0, 2, ['EN','IN'], 'Reading wasteland trails, flanking perimeter patrols, and surviving Northern California routes.']
   ];
   const skillIds = new Set(training.map(row => row[0]));
   const limit = 300;
@@ -6124,17 +6128,21 @@ const CharacterStats = (() => {
   }
   function derived(state, p) {
     const ap = typeof effectiveMaxAP2274 === 'function' ? effectiveMaxAP2274(state) : (typeof Rules === 'undefined' ? 5 + Math.floor(p.agility / 2) : Rules.maxAP);
+    const cw = typeof carryWeight21 === 'function' ? carryWeight21(state) : 25 + (hasTrait21('smallFrame', p) ? 15 : 25) * p.strength;
+    const seq = typeof playerSequence16 === 'function' ? playerSequence16() : 2 * p.perception;
+    const heavyBonus = hasTrait21('heavyHanded', p) ? 4 : 0;
+    const baseMelee = p.meleeDamage ?? Math.max(1, p.strength - 5);
     return [
-      ['ac', 'Armor Class', state.ac + (state.combat?.guard || 0), 'Reduces the chance of being hit. Unspent AP add to armor class for the enemy turn.'],
-      ['ap', 'Action Points', ap, 'The full allowance for each combat turn. Walking one hex costs one point.'],
-      ['carryWeight', 'Carry Weight', 25 + (hasTrait21('smallFrame', p) ? 15 : 25) * p.strength, 'Carrying capacity in pounds. Exceeding it marks you Overloaded and prevents running.'],
-      ['meleeDamage', 'Melee Damage', p.meleeDamage ?? Math.max(1, p.strength - 5), 'Added to the upper damage limit of an unarmed attack. Techniques have their own bonuses.'],
+      ['ac', 'Armor Class', state.ac + (state.combat?.guard || 0), 'Reduces the chance of being hit. Unspent AP add to armor class for the enemy turn.' + (hasTrait21('kamikaze', p) ? ' (Kamikaze: 0 base AC from Agility.)' : '')],
+      ['ap', 'Action Points', ap, 'The full allowance for each combat turn (5 + AG / 2, modified by Jet). Walking one hex costs one point.'],
+      ['carryWeight', 'Carry Weight', cw, 'Carrying capacity in pounds. Exceeding it marks you Overloaded and prevents running.'],
+      ['meleeDamage', 'Melee Damage', baseMelee + heavyBonus, 'Added to close-combat damage rolls.' + (heavyBonus ? ' Includes +4 from Heavy Handed.' : '')],
       ['damageResistance', 'Damage Res.', (state.dr??0)+'%', 'Normal hits lose '+(state.dt??0)+' damage first. Resistance absorbs a percentage of the rest.'],
       ['poisonResistance', 'Poison Res.', 5 * p.endurance + '%', 'Natural resistance against radscorpion venom. Cure active poison with Doctor, Radscorpion Antidote, Dr. Lin, or Dr. Troy.'],
-      ['radiationResistance', 'Radiation Res.', 2 * p.endurance + '%', 'Natural resistance to radiation exposure. There is no radiation hazard at this station.'],
-      ['sequence', 'Sequence', 2 * p.perception, 'Initiative rating (2 × PE). Determines who acts first during ambush combat encounters.'],
-      ['healingRate', 'Healing Rate', Math.max(1, Math.floor(p.endurance / 3)), 'Hit points recovered per 3 hours rested via the Pip-Boy 2000 alarm clock (L / PIP).'],
-      ['criticalChance', 'Critical Chance', (p.criticalChance ?? p.luck) + '%', 'Base chance of a critical. Your success margin, technique and chosen location can improve it.']
+      ['radiationResistance', 'Radiation Res.', 2 * p.endurance + '%', 'Natural resistance to radiation exposure. Vault City’s inner walls are clean, though the northern wastes are harsher.'],
+      ['sequence', 'Sequence', seq, 'Initiative rating (2 × PE' + (hasTrait21('kamikaze', p) ? ' + 5 Kamikaze' : '') + '). Determines who acts first during combat encounters.'],
+      ['healingRate', 'Healing Rate', Math.max(1, Math.floor(p.endurance / 3)), 'Hit points recovered per 3 hours rested via the Pip-Boy 2000 alarm clock (P / L).'],
+      ['criticalChance', 'Critical Chance', (p.criticalChance ?? p.luck) + '%', 'Base chance of a critical hit. Aimed shots, skill margin, Finesse, and techniques can improve it.']
     ].map(([id,name,value,description]) => ({id,name,value:String(value),description}));
   }
 
@@ -6354,18 +6362,20 @@ function styleView(back,d,look){
 // happens on Done. A fresh record starts with the courier's live vitals.
 function character(back=null){
   const d=CharacterStats.open(state),look={id:Appearance.clean(state.appearance)};
+  const charName=(state.profile?.name||'Thirteen').trim()||'Thirteen';
+  const charAge=Number.isInteger(state.profile?.age)?state.profile.age:25;
   const count=n=>n.toLocaleString('en-US');
   const moves=()=>['punch','kick'].flatMap(id=>Unarmed.modes(id,d.profile).filter(m=>!m.aimed));
   const kills=Number(state.combat.foe.hp<=0)+Object.values(state.npcCombat||{}).filter(v=>v.dead&&v.skin==='Radscorpion').length;
   const ratKills=Object.values(state.npcCombat||{}).filter(v=>v.dead&&v.isRat).length;
   const humanKills=Object.values(state.npcCombat||{}).filter(v=>v.dead&&!v.isRat&&v.faction!=='creature').length;
+  const sRep=state.story?.rep||{vaultCity:0,stacks:0,ncr:0,followers:0,bos:0};
+  const kScore=state.story?.karma||0;
+  const kTitle=typeof karmaTitle2274==='function'?karmaTitle2274(kScore):'Wanderer';
+  const rTier=typeof repTier2274==='function'?repTier2274:()=>'Neutral';
   const journal=()=>{
     const activePerks=(state.perks||[]).map(id=>window.PERKS2274?.find(p=>p.id===id)?.name||id);
     const availPk=typeof availablePerks2274==='function'?availablePerks2274():0;
-    const sRep=state.story?.rep||{vaultCity:0,stacks:0,ncr:0,followers:0,bos:0};
-    const kScore=state.story?.karma||0;
-    const kTitle=typeof karmaTitle2274==='function'?karmaTitle2274(kScore):'Wanderer';
-    const rTier=typeof repTier2274==='function'?repTier2274:()=>'Neutral';
     return [
       [['Traits',...(state.traits?.length?state.traits.map(id=>TRAITS21.find(t=>t.id===id)?.name||id):['None'])],
        ['Perks'+(availPk?' ('+availPk+' ready)':''),...(activePerks.length?activePerks:['None — press Perks below'])],
@@ -6379,23 +6389,31 @@ function character(back=null){
       [['Kills','Radscorpions   '+kills,'Humans   '+humanKills,'Rats   '+ratKills]]
     ];
   };
-  let tab=0,chosen=matchMedia("(max-width:660px)").matches?"courier":"traps",heading=2,training=false,lastSkill="traps";
+  let tab=0,chosen=matchMedia("(max-width:660px)").matches?"courier":"speech",heading=2,training=false,lastSkill="speech";
   const digits=n=>String(n).padStart(2,'0').split('').map(x=>'<b>'+x+'</b>').join('');
   const button=(id,label,cls='',extra='')=>`<button data-entry="${id}" class="${cls}" ${extra}>${label}</button>`;
   const conditions=['Poisoned','Radiated','Eye Damage','Crippled Right Arm','Crippled Left Arm','Crippled Right Leg','Crippled Left Leg'];
+  const chemStatFor=code=>typeof chemMod2274==='function'?chemMod2274(code.toLowerCase()):0;
+  const condDesc=i=>{
+    if(i===0&&state.poison>0)return 'Active radscorpion venom (severity '+state.poison+'). Cure with Doctor, Radscorpion Antidote, Super Stimpak, Dr. Lin, or Dr. Troy.';
+    if(i===3&&state.crippled==='arm')return 'Crippled Right Arm: −20% accuracy on attacks until treated with Doctor or an Auto-Doc.';
+    if(i===5&&state.crippled==='leg')return 'Crippled Right Leg: running is disabled until treated with Doctor or an Auto-Doc.';
+    return 'No signs of this condition.';
+  };
+  const perkStep=hasTrait21('skilled',d.profile)?4:3;
   const info=[
-    ['courier','Courier',27,'Your blue suit marks you as Vault 13. In Vault City, your bond comes due on auction day.'],
-    ['age','Age',26,'25 years old. A long time to be walking the dry routes.'],
-    ['male','Male',35,'Currently wearing '+outfit()+'. Change armor in Inventory.'],
-    ['race','Human',34,'A human from Vault 13.'],
-    ['hp','Hit Points',29,'Your remaining health. Use supplies from your pack to recover hit points.'],
-    ['xp','Experience',25,'The current preset sets your level and experience. Change the preset under Style.'],
-    ['points','Skill Points',28,'Choose a skill, then use + or − to adjust it. Tagged skills appear in white and improve twice as fast.'],
-    ['skills','Skills',28,'Select a skill to read its card. You can reverse any points spent since opening this record.'],
-    ['perks','Perks',34,'Levels unlock perks. Your Unarmed training opens up new techniques.'],
-    ['karma','Karma',30,'The station knows you by your actions. Your reputation starts at neutral.'],
-    ['kills','Kills',32,'A count of the creatures you have defeated on this shift.'],
-    ...conditions.map((s,i)=>['condition'+i,s,29,'No signs of this condition. The station currently tracks injuries through hit points.'])
+    ['courier',charName,27,'Vault 13-born, Vault City-bonded under Emergency Labor Statute, Section 9. Three days remain until your second auction at Central Council.'],
+    ['age','Age '+charAge,26,charAge+' years old. Bonded to Citizen Arden’s estate until liquidation — Lot #09 on the Vault City docket.'],
+    ['male','Male',35,'Currently wearing '+outfit()+'. Change armor in Inventory (I).'],
+    ['race','Human',34,'Vault 13 baseline human. Your blue weave draws scrutiny from Citizens and suspicion in The Stacks alike.'],
+    ['hp','Hit Points',29,'Your remaining health ('+d.hp+'/'+d.maxHP+'). Recover hit points with Stimpaks, First Aid, Doctor, Auto-Docs, or resting via Pip-Boy.'],
+    ['xp','Experience',25,'Level '+d.level+' ('+count(d.xp)+' XP; '+count(d.nextXP)+' XP for Level '+(d.level+1)+'). Earn XP from quests, skill checks, and combat to gain Skill Points and a Perk every '+perkStep+' levels.'],
+    ['points','Skill Points',28,'Choose a skill, then use + or − to allocate earned Skill Points. Tagged skills appear in white and improve twice as fast (+2% per point).'],
+    ['skills','Skills',28,'Select any of the 18 Fallout 2 skills to inspect its formula and spend Skill Points. Uncommitted changes can be reversed before pressing Done.'],
+    ['perks','Perks',34,'Every '+perkStep+' levels you unlock a permanent Perk. Your Unarmed skill, Strength, Agility, and Level also unlock empty-hand techniques.'],
+    ['karma','Karma & Standing',30,'Current Karma: '+kTitle+' ('+(kScore>=0?'+':'')+kScore+'). View Vault City, Stacks, NCR, Followers, and Brotherhood standings under the Karma tab.'],
+    ['kills','Kills',32,'Hostiles and wasteland creatures defeated during Act I.'],
+    ...conditions.map((s,i)=>['condition'+i,s,29,condDesc(i)])
   ];
   function describe(){
     const i=d.skills.findIndex(s=>s.id===chosen),s=d.skills[i];
@@ -6404,10 +6422,15 @@ function character(back=null){
       return [s.name,i,s.description,'Base  '+s.formula,price+(s.tagged?'  ·  Tagged':'')];
     }
     const a=d.special.findIndex(s=>s.id===chosen),attr=d.special[a];
-    if(attr)return [attr.name,18+a,attr.description,attr.value+'  ·  '+attr.rank];
+    if(attr){
+      const cMod=chemStatFor(attr.code);
+      const eff=Math.max(1,Math.min(10,attr.value+cMod));
+      const note=cMod?('Base '+attr.value+(cMod>0?' + '+cMod:' − '+Math.abs(cMod))+' (Chems)'):'';
+      return [attr.name,18+a,attr.description,eff+'  ·  '+attr.rank,note];
+    }
     const j=d.derived.findIndex(s=>s.id===chosen),stat=d.derived[j];
     if(stat)return [stat.name,[31,35,25,3,31,29,31,26,29,33][j],stat.description,stat.value];
-    const [,name,art,desc]=info.find(s=>s[0]===chosen);
+    const [,name,art,desc]=info.find(s=>s[0]===chosen)||info[0];
     return [name,art,desc,''];
   }
   function select(id){
@@ -6447,21 +6470,23 @@ function character(back=null){
     if(chosen==='unarmed')drawTab();
   }
   function record(){
-    const spec=d.special.map(s=>button(s.id,`<strong>${s.code}</strong><span class="cr-count">${digits(s.value)}</span><span>${s.rank}</span>`,'','title="'+s.name+'"')).join('');
+    const spec=d.special.map(s=>{
+      const eff=Math.max(1,Math.min(10,s.value+chemStatFor(s.code)));
+      return button(s.id,`<strong>${s.code}</strong><span class="cr-count">${digits(eff)}</span><span>${s.rank}</span>`,'','title="'+s.name+'"');
+    }).join('');
     const status=button('hp','Hit Points <output>'+d.hp+'/'+d.maxHP+'</output>')+
       conditions.map((s,i)=>{const active=(i===0&&state.poison>0)||(i===3&&state.crippled==='arm')||(i===5&&state.crippled==='leg');return button('condition'+i,s,active?'cr-cond active21':'dim')}).join('');
     const derived=d.derived.map(s=>button(s.id,s.name+'<output>'+s.value+'</output>')).join('');
     const skills=d.skills.map(s=>button(s.id,s.name+'<output>'+s.value+'%</output>',s.tagged?'tagged':'')).join('');
-    const data=`<div class="cr-panel" role="group" aria-label="Courier character record">
+    const data=`<div class="cr-panel" role="group" aria-label="${charName} character record">
       <div class="cr-jump"><button class="ingot" data-page="0">Character</button><button class="ingot" data-page="1">Skills</button></div>
       <div class="cr-left">
-        <div class="cr-name">${button('courier','Courier','ingot')}${button('age','Age 25','ingot')}${button('male','Male','ingot')}${button('race','Race','ingot','title="Human"')}</div>
+        <div class="cr-name">${button('courier',charName,'ingot','title="Character Name"')}${button('age','Age '+charAge,'ingot')}${button('male','Male','ingot')}${button('race','Human','ingot','title="Vault 13 Human"')}</div>
         <div class="cr-spec">${spec}</div>
         <div class="cr-vitals cr-screen">${status}</div>
         <div class="cr-details cr-screen">${derived}</div>
         ${button('xp','<span>Level '+d.level+'</span><span>Exp. '+count(d.xp)+'</span><span>Next Level '+count(d.nextXP)+'</span>','cr-xp cr-screen')}
-        <button class="cr-view" title="Turn courier" aria-label="Turn courier"><canvas width="170" height="274"></canvas></button>
-        <button class="ingot cr-style" title="Inspect animations, scale and training presets">Style</button>
+        <button class="cr-view" title="Click to rotate character preview" aria-label="Rotate character preview"><canvas width="170" height="274"></canvas></button>
         <div class="cr-tabs">${['Perks','Karma','Kills'].map((s,i)=>`<button class="ingot" data-tab="${i}">${s}</button>`).join('')}</div>
         <div class="cr-notes cr-screen"></div>
       </div>
@@ -6476,7 +6501,7 @@ function character(back=null){
         }).join('')}</div>
       </div>
     </div>`;
-    show('Courier','Character','',[],data,'record',back);
+    show(charName,'Character','',[],data,'record',back);
     const panel=$('.cr-panel');
     function portrait(){
       const g=$('.cr-view canvas').getContext('2d');
@@ -6498,13 +6523,11 @@ function character(back=null){
       if(a.tab){audio.play('tick');tab=Number(a.tab);drawTab();select(b.textContent.toLowerCase());return}
       audio.play('ui');
       if(b.matches('.cr-view')){heading=(heading+1)%6;portrait();return}
-      if(b.matches('.cr-style'))return styleView(record,d,look);
       if(a.verb==='Perks')return openPerks2274(record);
       if(a.verb==='Traits')return openTraits21(record);
       if(a.verb==='Cancel')return leave();
       if(a.verb==='Done'){
         if(!d.commit()){audio.play('denied');return}
-        Appearance.apply(look.id);
         renderVitals();renderSlot();hide();
       }
     };
