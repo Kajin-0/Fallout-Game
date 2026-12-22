@@ -1226,24 +1226,30 @@ function drawEnergyShot2274(sx,sy,tx,ty,age,life,plasma,hitTarget){
   const r=armorSize*(reduced?.045:.105);
   ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
   if(!plasma){
-    // Authentic Fallout 2 coherent crimson laser beam: muzzle aperture flare + 3-layer beam + target sear sparks
-    const fade=Math.max(0,1-age/life),flicker=reduced?1:(0.88+0.12*Math.sin(age*140));
-    const a=Math.min(1,fade*1.15)*flicker;
-    const mg=ctx.createRadialGradient(sx,sy,0,sx,sy,r*1.55);
-    mg.addColorStop(0,'rgba(255,248,236,'+(a*.95)+')');
-    mg.addColorStop(.32,'rgba(255,64,34,'+(a*.72)+')');
-    mg.addColorStop(1,'rgba(220,10,8,0)');
-    ctx.fillStyle=mg;ctx.beginPath();ctx.arc(sx,sy,r*1.55,0,Math.PI*2);ctx.fill();
-    ctx.globalAlpha=a*(reduced?.45:.92);
-    ctx.shadowColor='#ff1a12';ctx.shadowBlur=r*1.25;
-    ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(tx,ty);
-    ctx.strokeStyle='#d60a08';ctx.lineWidth=r*.36;ctx.stroke();
-    ctx.shadowBlur=r*.55;
-    ctx.strokeStyle='#ff4824';ctx.lineWidth=r*.18;ctx.stroke();
-    ctx.shadowBlur=0;
-    ctx.strokeStyle='#fff6eb';ctx.lineWidth=Math.max(1.4,r*.075);ctx.stroke();
-    if(hitTarget){
-      const sr=r*1.9*(0.65+0.55*(age/life));
+    // One short packet per discharge. Retract its tail at impact, including on misses.
+    const flight=life*.68, u=Math.min(1,age/flight);
+    const impact=Math.max(0,(age-flight)/(life-flight));
+    const tail=Math.max(0,u-Math.min(.24,armorSize*.31/distLen)*(1-impact));
+    if(age<life*.24){
+      const flash=1-age/(life*.24);
+      const mg=ctx.createRadialGradient(sx,sy,0,sx,sy,r*1.35);
+      mg.addColorStop(0,'rgba(255,245,214,'+flash+')');
+      mg.addColorStop(.32,'rgba(255,56,24,'+(flash*.72)+')');
+      mg.addColorStop(1,'rgba(220,10,8,0)');
+      ctx.fillStyle=mg;ctx.beginPath();ctx.arc(sx,sy,r*1.35,0,Math.PI*2);ctx.fill();
+    }
+    const a=1-impact;
+    if(u>tail && impact<.35){
+      ctx.globalAlpha=a*(reduced?.55:.98);
+      ctx.beginPath();ctx.moveTo(sx+dx*tail,sy+dy*tail);ctx.lineTo(sx+dx*u,sy+dy*u);
+      ctx.shadowColor='#ff1a12';ctx.shadowBlur=r*.75;
+      ctx.strokeStyle='#d60a08';ctx.lineWidth=r*.43;ctx.stroke();
+      ctx.shadowBlur=0;
+      ctx.strokeStyle='#ff4824';ctx.lineWidth=r*.25;ctx.stroke();
+      ctx.strokeStyle='#fff6eb';ctx.lineWidth=Math.max(1.4,r*.10);ctx.stroke();
+    }
+    if(hitTarget && u===1){
+      const sr=r*(.65+impact*1.65);
       const sg=ctx.createRadialGradient(tx,ty,0,tx,ty,sr);
       sg.addColorStop(0,'rgba(255,252,232,'+(a*.95)+')');
       sg.addColorStop(.3,'rgba(255,112,38,'+(a*.75)+')');
@@ -1255,7 +1261,7 @@ function drawEnergyShot2274(sx,sy,tx,ty,age,life,plasma,hitTarget){
         ctx.strokeStyle='rgba(255,222,150,'+(a*.85)+')';ctx.lineWidth=1.6;
         ctx.beginPath();
         for(let i=0;i<7;i++){
-          const ang=i*0.91+age*6,sp=r*(0.45+age/life*1.7);
+          const ang=i*0.91+age*6,sp=r*(0.45+impact*1.7);
           ctx.moveTo(tx+Math.cos(ang)*sp*.35,ty+Math.sin(ang)*sp*.35);
           ctx.lineTo(tx+Math.cos(ang)*sp,ty+Math.sin(ang)*sp);
         }
@@ -1275,7 +1281,7 @@ function drawEnergyShot2274(sx,sy,tx,ty,age,life,plasma,hitTarget){
       ctx.fillStyle=mg;ctx.beginPath();ctx.arc(sx,sy,r*1.6,0,Math.PI*2);ctx.fill();
     }
     if(u<1||age<life*.88){
-      const trailU=Math.max(0,u-Math.min(.48,140/distLen));
+      const trailU=Math.max(0,u-Math.min(.20,armorSize*.24/distLen));
       const bx=sx+dx*trailU,by=sy+dy*trailU;
       const fade=u<1?1:Math.max(0,1-(age-flightLife)/(life-flightLife));
       const grad=ctx.createLinearGradient(bx,by,hx,hy);
@@ -1306,8 +1312,8 @@ function drawEnergyShot2274(sx,sy,tx,ty,age,life,plasma,hitTarget){
         ctx.stroke();
       }
     }
-    if(hitTarget&&u>=0.85){
-      const imp=Math.min(1,(age-flightLife*0.85)/(life-flightLife*0.85));
+    if(hitTarget&&u===1){
+      const imp=Math.min(1,(age-flightLife)/(life-flightLife));
       const ia=Math.max(0,1-imp);
       const sr=r*(0.85+imp*2.2);
       const sg=ctx.createRadialGradient(tx,ty,0,tx,ty,sr);
@@ -1326,7 +1332,7 @@ function drawEnergyShot2274(sx,sy,tx,ty,age,life,plasma,hitTarget){
 }
 function flash18(a){
  if(!a||!a.contact)return;
- if(a.wall){
+ if(a.wall && !goods[a.kind==='npcShoot'?a.weapon:a.mode?.weapon]?.weapon?.energy){
    const age=a.t-a.wind;
    if(age>=0&&age<.3){
      ctx.save();ctx.translate(a.wall.x,a.wall.y-armorSize*.54);

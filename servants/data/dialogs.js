@@ -5658,8 +5658,8 @@ window.initServantsModule = function initServantsModule() {
 
   // 16. Custom Opening Log Message on restart() & initial boot state
   const origRestart = restart;
-  restart = function () {
-    origRestart();
+  restart = function (options) {
+    origRestart(options);
     if (typeof syncCompanionMarker2274 === 'function') syncCompanionMarker2274();
     state.history = [];
     update('2274 — Vault City, Servant Processing. Three days until your second auction.');

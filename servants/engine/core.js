@@ -17,13 +17,24 @@ function syncAudio(b){
 }
 function toggleSound(){syncAudio(audio.setEnabled(!wantSound));if(wantSound)audio.play('ui')}
 function toggleGrid(){startAudio();gridOn=!gridOn;placeTargets();field.classList.toggle('mapping',gridOn);$('#grid').setAttribute('aria-pressed',gridOn);audio.play('tick');if(ready)renderScene16()}
-function restart(){
+function restart({keepCharacter=true}={}){
+  // Carry only permanent character data. World, equipment, wounds and chem effects start clean.
+  const hero=keepCharacter && state?.profile?.name ? structuredClone({
+    profile:state.profile, appearance:state.appearance, traits:state.traits, perks:state.perks,
+    baseStrength:state.baseStrength, maxHP:state.maxHP, hp:state.maxHP,
+    xpEarned:state.xpEarned, levelUps:state.levelUps
+  }) : null;
  clearFieldSkill();cameraY22=null;
   motion20=null;cancel18();
   meterArmed16=false;meterPrev16={hp:'',ac:''};wasCombat16=false;clearTimeout(shutterTimer16);shutterTimer16=null;
   floats16=[];poisonClock16=0;closeYardMenu16();
   gridOn=false;field.classList.remove('mapping','shift-peek');$('#grid').setAttribute('aria-pressed',false);
   state={...newLoadout(),appearance:Appearance.preference(),key:false,tag:false,primed:false,reserve:false,bars:0,history:[],ending:''};
+  if(hero){
+    Object.assign(state,hero);
+    const {ac,dt,dr}=protection(state);
+    Object.assign(state,{ac,dt,dr});
+  }
   Appearance.apply(state.appearance);
   if(typeof resetZoneActorHomes==='function')resetZoneActorHomes();
   hide();resetField();initCombat();setYardMode16('move',true);syncMusicZone16();
@@ -232,7 +243,7 @@ function menu(){
     ['Music tracks.',()=>musicBank16.openMusic(audio,menu)],
     ['Sound effects.',()=>audio.openEffects(menu)],
     ['Controls help (F1).',()=>{hide();toggleHelp21(true)}],
-    ['Restart Act I.',()=>show('Servants of the Gate','Restart Act I?','This resets your Vault City Act I session. Saved slots stay on this device.',[['Restart.',restart,'gold'],['Cancel.',menu]],'','',menu)]],
+    ['Restart Act I.',()=>show('Servants of the Gate','Restart Act I?','Keep your character, level, skills and perks. Start at full health with the original gear. Quests and the world reset. Saved games stay intact.',[['Restart.',restart,'gold'],['Cancel.',menu]],'','',menu)]],
   '<p>Right-click to cycle Move / Command / Attack cursors. Hold on targets for the Fallout 2 Action Menu. Double-click or Shift to run (blocked if Overloaded). Drag in INV to equip or swap ammo. Trade with Bram in the Outer Courtyard.</p>'+
   '<div class="keys">B · Swap &nbsp; A · Combat &nbsp; U · Use<br>Space · End turn &nbsp; D · Cycle attack &nbsp; R · Reload<br>I · Inventory &nbsp; C · Character<br>G · Grid &nbsp; S · Skilldex &nbsp; X · Sneak &nbsp; Home · Center<br>Enter · End combat<br>P / L · Pip-Boy &nbsp; F6/F7 · Save/Load &nbsp; F1 · Help &nbsp; M · Sound</div><p class="sub" id="track" role="status"></p>');
   syncTrack();
@@ -263,7 +274,7 @@ window.addEventListener('keydown',e=>{
  if(k==='m'){toggleSound();return}
  if(modal.open){
    if(k==='i'&&modal.classList.contains('inventory')){e.preventDefault();modal.querySelector('.done,.close')?.click()||leave();return;}
-   if(k==='c'&&modal.classList.contains('record')){e.preventDefault();leave();return;}
+   if(k==='c'&&modal.classList.contains('record')&&!modal.classList.contains('charcreate2274')){e.preventDefault();leave();return;}
    if((k==='p'||k==='l')&&/Pip-Boy/i.test(pane.textContent)){e.preventDefault();leave();return;}
    if(k==='s'&&/Skilldex/i.test(pane.textContent)){e.preventDefault();leave();return;}
    if(modal.classList.contains('loot22'))return;
@@ -3186,11 +3197,11 @@ function savedSlotCount21() {
 function applyCharacter2274(draft) {
   const eff = effectiveSpecial2274(draft.special, draft.traits);
   const initSkills = computeInitialSkills2274(eff, draft.tags, draft.traits);
-  const cleanName = (draft.name || 'Thirteen').trim().slice(0, 18) || 'Thirteen';
+  const cleanName = (draft.name || 'Thirteen').replace(/[<>]/g, '').trim().slice(0, 18) || 'Thirteen';
   const cleanAge = Math.max(16, Math.min(45, Number(draft.age) || 25));
   const cleanLook = Appearance.clean(draft.appearance);
   const maxHP = 25 + eff.strength + 2 * eff.endurance;
-  restart();
+  restart({keepCharacter:false});
   state.appearance = cleanLook;
   Appearance.apply(cleanLook);
   state.baseStrength = eff.strength;
@@ -3315,11 +3326,11 @@ function openCharSelect2274(opts = {}) {
           special: { ...a.special }, tags: a.tags.slice(), traits: a.traits.slice()
         });
       }, 'gold'],
-      ['Modify ' + a.name + ' (Edit SPECIAL, Appearance, Skills & Traits).', () => {
-        openCharCreate2274({ archetype: a, isBoot, backFn: () => openCharSelect2274({ isBoot, backFn }) });
+      ['Modify ' + a.name, () => {
+        openCharCreate2274({ archetype: a, isBoot, backFn: render, cancelFn: backFn });
       }],
-      ['Create Custom Character (Build from Scratch).', () => {
-        openCharCreate2274({ scratch: true, isBoot, backFn: () => openCharSelect2274({ isBoot, backFn }) });
+      ['Create Custom Character', () => {
+        openCharCreate2274({ scratch: true, isBoot, backFn: render, cancelFn: backFn });
       }],
       ...(saves > 0 ? [['Load Saved Game (' + saves + ').', () => openSaveLoad21('load', () => openCharSelect2274({ isBoot, backFn }))]] : []),
       ...(!isBoot ? [['Cancel.', () => backFn ? backFn() : hide()]] : [])
@@ -3430,16 +3441,21 @@ function openCharCreate2274(opts = menu) {
       heal: ['Healing Rate', 29, 'Hit points recovered per 3 hours rested via Pip-Boy.', String(der.heal), ''],
       crit: ['Critical Chance', 33, 'Base chance for a critical strike (LK' + (draft.traits.includes('finesse') ? ' + 10% Finesse' : '') + ').', der.crit + '%', ''],
       splvl: ['Skill Pts / Lvl', 28, 'Skill Points gained each level (5 + 2 × IN' + (draft.traits.includes('skilled') ? ' + 5 Skilled' : '') + (draft.traits.includes('gifted') ? ' − 5 Gifted' : '') + ').', '+' + der.spLvl, ''],
+      traits: ['Optional Traits', 34, 'Choose up to two traits. Each changes the way your character plays. Select a trait again to remove it.', draft.traits.length + ' / 2', 'You can leave both slots empty.'],
       charpts: ['Character Points', 28, 'Unspent S.P.E.C.I.A.L. points. Spend all points (00 left) before starting Act I.', pointsLeft() + ' left', 'Lower stats to raise others. IN ≤ 3 unlocks classic Low-INT dialogue.'],
       tagpts: ['Tag Skills', 28, 'Pick 3 specialty skills. Tagged skills receive +20% immediately and advance twice as fast (+2% per Skill Point).', (3 - draft.tags.length) + ' left', 'Click any skill in the list to tag or untag it.'],
       sex: ['Sex', 35, 'Vault 13 bondservant dossier sex. Male animations are active now; Female is reserved for a future animation update.', 'Male', 'Female option disabled until female animations are built.'],
       age: ['Age', 26, 'Your character’s age on the Vault City Acquisition Office bond docket (16–45).', 'Age ' + draft.age, ''],
-      name: ['Character Name', 27, 'Type your Vault 13 bondservant’s name directly into the top nameplate.', draft.name, '']
+      name: ['Character Name', 27, 'Enter up to 18 characters on the nameplate.', '', '']
     };
     return derivedMap[chosen] || ['Character Editor', 27, 'Allocate all S.P.E.C.I.A.L. points, choose 3 Tag Skills, and select up to 2 optional Traits.', 'Level 1', ''];
   }
 
   function render() {
+    const prior = document.activeElement;
+    const focusKey = prior?.closest('.cr-editor') && prior.matches('button') ?
+      prior.getAttributeNames().find(k => k.startsWith('data-')) : null;
+    const oldScroll = modal.scrollTop;
     clampDraftForTraits2274(draft);
     const rem = pointsLeft();
     const tagsLeft = 3 - draft.tags.length;
@@ -3487,12 +3503,12 @@ function openCharCreate2274(opts = menu) {
 
     const traitsHtml = TRAITS21.map(t => {
       const on = draft.traits.includes(t.id);
-      return `<button type="button" class="cr-ed-trait ${on ? 'on' : ''} ${chosen === t.id ? 'reading' : ''}" data-ctrait="${t.id}" title="${t.desc}"><i class="cr-pip" aria-hidden="true"></i><span>${t.name}</span></button>`;
+      return `<button type="button" class="cr-ed-trait ${on ? 'on' : ''} ${chosen === t.id ? 'reading' : ''}" data-ctrait="${t.id}" aria-pressed="${on}" title="${t.desc}"><i class="cr-pip" aria-hidden="true"></i><span>${t.name}</span></button>`;
     }).join('');
 
     const skillsHtml = SKILL_META_2274.map(([id, lbl]) => {
       const on = draft.tags.includes(id);
-      return `<button type="button" class="${on ? 'tagged' : ''} ${chosen === id ? 'reading' : ''}" data-tag="${id}"><span><i class="cr-pip" aria-hidden="true"></i>${lbl}</span><output>${skills[id]}%</output></button>`;
+      return `<button type="button" class="${on ? 'tagged' : ''} ${chosen === id ? 'reading' : ''}" data-tag="${id}" aria-pressed="${on}"><span><i class="cr-pip" aria-hidden="true"></i>${lbl}</span><output>${skills[id]}%</output></button>`;
     }).join('');
 
     const [cardTitle, cardPic, cardDesc, cardSub, cardNote] = describeChosen(eff, skills, der);
@@ -3506,7 +3522,7 @@ function openCharCreate2274(opts = menu) {
       <div class="cr-jump"><button type="button" class="ingot" data-ed-page="0" aria-pressed="${!mobileSkills}">Character</button><button type="button" class="ingot" data-ed-page="1" aria-pressed="${mobileSkills}">Skills (${draft.tags.length}/3)</button></div>
       <div class="cr-left">
         <div class="cr-name cr-ed-topbar">
-          <label class="ingot cr-ed-namewrap" title="Click to edit character name"><input id="cc-name" type="text" maxlength="18" value="${draft.name.replace(/"/g, '&quot;')}" aria-label="Character name"></label>
+          <label class="ingot cr-ed-namewrap" title="Click to edit character name"><input id="cc-name" type="text" maxlength="18" placeholder="Thirteen" aria-label="Character name"></label>
           <div class="ingot cr-ed-agewrap" data-ed-entry="age">
             <button type="button" class="cr-arrow" data-ccage="-1" ${draft.age <= 16 ? 'disabled' : ''} aria-label="Decrease age">◄</button>
             <span>AGE ${draft.age}</span>
@@ -3530,7 +3546,7 @@ function openCharCreate2274(opts = menu) {
           </div>
         </div>
         <div class="cr-tabs cr-ed-tabs">
-          <button type="button" class="ingot" aria-pressed="true" data-ed-entry="gifted">Optional Traits (${draft.traits.length}/2)</button>
+          <button type="button" class="ingot" aria-pressed="true" data-ed-entry="traits">Optional Traits (${draft.traits.length}/2)</button>
           <button type="button" class="ingot cr-ed-resetbtn" data-ccreset="1" title="Reset to blank Fallout 2 sheet (all 5s, 5 Char Points)">Blank</button>
         </div>
         <div class="cr-notes cr-screen cr-ed-traits">${traitsHtml}</div>
@@ -3539,7 +3555,7 @@ function openCharCreate2274(opts = menu) {
         <button type="button" class="ingot cr-heading" data-ed-entry="tagpts">Skills</button>
         <div class="cr-skills cr-screen cr-ed-skills"><div class="cr-list">${skillsHtml}</div></div>
         <button type="button" class="cr-points ingot ${tagsLeft > 0 ? 'need' : ''}" data-ed-entry="tagpts">
-          Tag Skills <span class="cr-count" aria-live="polite">${digits(tagsLeft)}</span>
+          Tags Left <span class="cr-count" aria-live="polite">${digits(tagsLeft)}</span>
         </button>
         <article class="cr-paper" id="cc22-paper" aria-live="polite">
           <header><strong>${cardTitle}</strong><span>${cardSub}</span></header>
@@ -3549,14 +3565,14 @@ function openCharCreate2274(opts = menu) {
         </article>
         <div class="cr-footer">
           <button type="button" class="ingot ${canBegin ? '' : 'dim-verb'}" data-ed-verb="Done">Done</button>
-          <button type="button" class="ingot" data-ed-verb="Back">Select</button>
+          <button type="button" class="ingot" data-ed-verb="Back">Back</button>
           ${!isBoot ? '<button type="button" class="ingot" data-ed-verb="Cancel">Cancel</button>' : ''}
         </div>
       </div>
     </div>`;
 
     show('Character Editor', 'Character', '', [], data, 'record charcreate2274' + (isBoot ? ' bootlock2274' : ''),
-      isBoot ? () => openCharSelect2274({ isBoot: true }) : (backFn || hide));
+      backFn || (() => openCharSelect2274({ isBoot })));
 
     function drawPreview() {
       const cv = $('#cc22-canvas');
@@ -3573,12 +3589,25 @@ function openCharCreate2274(opts = menu) {
 
     const nameIn = $('#cc-name');
     if (nameIn) {
-      nameIn.onfocus = () => { chosen = 'name'; errorFlash = ''; };
-      nameIn.oninput = () => { draft.name = nameIn.value.slice(0, 18) || 'Thirteen'; };
+      nameIn.value = draft.name;
+      const sizeName = () => {
+        nameIn.style.fontSize = '';
+        if (nameIn.clientWidth && nameIn.scrollWidth > nameIn.clientWidth)
+          nameIn.style.fontSize = (parseFloat(getComputedStyle(nameIn).fontSize) * nameIn.clientWidth / nameIn.scrollWidth * .97) + 'px';
+      };
+      sizeName();
+      nameIn.onfocus = () => { nameIn.select(); };
+      nameIn.oninput = () => { draft.name = nameIn.value.slice(0, 18); sizeName(); };
     }
 
     const panel = $('.cr-editor');
     if (!panel) return;
+    if (focusKey) {
+      const button = panel.querySelector('button[' + focusKey + '="' + prior.getAttribute(focusKey) + '"]');
+      const target = button?.disabled ? button.closest('.cr-ed-specrow')?.querySelector('.cr-ed-specbtn') : button;
+      target?.focus({preventScroll:true});
+      modal.scrollTop = oldScroll;
+    }
     panel.onclick = e => {
       const b = e.target.closest('button');
       if (!b || b.disabled) return;
@@ -3644,14 +3673,15 @@ function openCharCreate2274(opts = menu) {
             errorFlash = pointsLeft() > 0
               ? 'Spend all ' + pointsLeft() + ' remaining Char Point' + (pointsLeft() === 1 ? '' : 's') + ' before beginning.'
               : 'Select ' + (3 - draft.tags.length) + ' more Tag Skill' + (3 - draft.tags.length === 1 ? '' : 's') + ' (3 total).';
-            chosen = pointsLeft() > 0 ? 'charpts' : 'tagpts';
+            mobileSkills = pointsLeft() === 0;
+            chosen = mobileSkills ? 'tagpts' : 'charpts';
             render(); return;
           }
           applyCharacter2274(draft); return;
         }
         audio.play('ui');
-        if (v === 'Back') return openCharSelect2274({ isBoot, backFn: isBoot ? null : menu });
-        if (v === 'Cancel') return backFn ? backFn() : hide();
+        if (v === 'Back') return backFn ? backFn() : openCharSelect2274({ isBoot });
+        if (v === 'Cancel') return opts?.cancelFn ? opts.cancelFn() : hide();
         return;
       }
       if (b.dataset.edEntry) {

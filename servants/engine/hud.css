@@ -1950,6 +1950,34 @@ dialog.metal.charselect2274 .choices button{flex:1 1 170px;justify-content:cente
 .cr-ed-skills .cr-list button>span{display:inline-flex;align-items:center;min-width:0}
 .cr-editor .cr-paper small.warn-note{color:#7c1406;font-weight:bold}
 .cr-editor .cr-footer .dim-verb{opacity:.68}
+/* Keep record-sheet layout rules from splitting controls in the intake editor. */
+.cr-editor .cr-ed-pm{height:96%}
+.cr-editor .cr-ed-pm button{display:flex;align-items:center;justify-content:center;padding:0;line-height:1}
+.cr-editor .cr-ed-specbtn .cr-ed-rank{padding:.4em .15em;text-align:center}
+.cr-editor .cr-ed-agewrap{font-size:calc(var(--stamp)*.83)}
+.cr-editor .cr-ed-namewrap,.cr-editor #cc-name{min-width:0}
+.cr-editor .cr-ed-traits{grid-template-rows:repeat(5,1fr);align-content:stretch}
+.cr-editor .cr-ed-trait,.cr-editor .cr-list button{border-radius:.15em}
+.cr-editor .cr-ed-trait:hover,.cr-editor .cr-list button:hover{background:#a6e4701a}
+.cr-editor .cr-ed-trait.on,.cr-editor .cr-list button.tagged{background:#c4ff8712;color:#e0ffbf}
+.cr-editor .cr-ed-trait.reading,.cr-editor .cr-list button.reading{box-shadow:inset 2px 0 #ffcd68}
+.cr-editor .cr-paper header{justify-content:space-between}
+.cr-editor .cr-paper small{left:3%;right:3%;bottom:4%;line-height:1.14}
+.cr-editor .cr-ink{width:38%;margin-right:0}
+.cr-editor .cr-paper small.warn-note{background:#ffd37d;border-left:.22em solid;padding:.18em .5em}
+.cr-editor .cr-ed-lookbar .cr-arrow{width:2em;height:1.7em}
+@media(max-width:660px){
+  .cr-editor .cr-vitals,.cr-editor .cr-details{font-size:.88em;white-space:nowrap}
+  .cr-editor .cr-ed-pool{padding:0 2%!important;gap:1%}
+  .cr-editor .cr-ed-pool span:first-child{white-space:nowrap;font-size:.98em}
+  .cr-editor .cr-ed-traits,.cr-editor .cr-ed-tabs{width:113%}
+  .cr-editor .cr-ed-view{left:102%;width:19%}
+  .cr-editor .cr-ed-rank{font-size:.77em}
+  .cr-editor .cr-ed-specrow{grid-template-columns:minmax(0,1fr) 18%}
+  .cr-editor .cr-ink{width:29%}
+  .cr-editor .cr-paper header strong{font-size:1.68em}
+}
+
 
 @media(max-width:960px){
   .cs22-roster{grid-template-columns:1fr}

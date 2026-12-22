@@ -1951,6 +1951,22 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     'Audit regression guards pass (wall LOS weapon check, Spittoon pathing, 2274 UI text, Pip-Boy tracking & Old Pell male cast): ' + JSON.stringify(auditGuards));
 
   // 18. Authentic Fallout 2 Character Selection (3 Templates) + In-Game-Style Character Editor (.cr-panel.cr-editor), Gifted Math, Arrow Appearance, Disabled Female Option & Fixed CHA Sheet!
+  await ev(() => openCharSelect2274({isBoot:true}));
+  await p.locator('[data-csidx="2"]').click();
+  await p.locator('.choices button', {hasText:'Modify '}).click();
+  await p.locator('[data-ed-verb="Back"]').click();
+  ok(await ev(() => document.querySelector('[data-csidx="2"]').getAttribute('aria-pressed') === 'true'),
+     'Back preserves the selected template');
+  await p.locator('.choices button', {hasText:'Create Custom Character'}).click();
+  await p.setViewportSize({width:390,height:844});
+  await p.locator('[data-ed-page="1"]').click();
+  await p.locator('[data-ed-verb="Done"]').click();
+  ok(await p.locator('[data-sinc="strength"]').isVisible(), 'Incomplete points lead back to SPECIAL');
+  await ev(() => { for(let i=0;i<5;i++) document.querySelector('[data-sinc="strength"]').click(); });
+  await p.locator('[data-ed-verb="Done"]').click();
+  ok(await p.locator('[data-tag="doctor"]').isVisible(), 'Missing tags lead to Skills');
+  await p.setViewportSize({width:1600,height:900});
+  await ev(() => hide());
   await ev(() => { openCharSelect2274({ isBoot: false, backFn: menu }); });
   await p.waitForFunction(() => modal.open && modal.classList.contains('charselect2274'));
   await p.locator('.choices button', { hasText: 'Create Custom Character' }).click();
@@ -2074,6 +2090,43 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
      sheetCheck.afterSP === sheetCheck.beforeSP - 1 && sheetCheck.traitsReadOnly,
      'Fixed In-Game Character Sheet removes Style menu, shows real Name/Age, cleans stale text, spends Tagged Skill Points (+2%), and shows read-only Traits: ' + JSON.stringify(sheetCheck));
 
+  const resetCheck = await ev(() => {
+    awardXP21(125, 'progress before restart');
+    state.perks = ['toughness'];
+    state.hp = 0; state.poison = 7; state.armor = 'combat';
+    const hero = () => JSON.stringify([state.profile, state.appearance, state.levelUps,
+      state.traits, state.perks, state.xpEarned, state.maxHP, state.baseStrength]);
+    const before = hero();
+    restart();
+    return before === hero() && state.hp === state.maxHP && !state.poison && !state.armor &&
+      !state.story.ridgeTracked && !state.combat.active && state.dr === protection(state).dr &&
+      window.ACTIVE_ZONE_ID === 'processingGate';
+  });
+  ok(resetCheck, 'Act I restart keeps the trained character and resets the world and damage');
+
+  const packets = await ev(() => {
+    const line = ctx.lineTo, move = ctx.moveTo, arc = ctx.arc;
+    const sample = (plasma, phase, hit = true) => {
+      let start, end, length = 0, impact = false;
+      ctx.moveTo = (x,y) => { start = x; move.call(ctx,x,y); };
+      ctx.lineTo = (x,y) => {
+        length = Math.max(length, Math.abs(x-start)); end = x; line.call(ctx,x,y);
+      };
+      ctx.arc = (x,...args) => { if (x === 900) impact = true; arc.call(ctx,x,...args); };
+      const life = plasma ? .30 : .24;
+      drawEnergyShot2274(100,150,900,150,phase*life,life,plasma,hit);
+      return {end,length,impact};
+    };
+    try {
+      return [false,true].every(plasma => {
+        const a = sample(plasma,.27), b = sample(plasma,.55);
+        return a.end > 100 && b.end > a.end && b.end < 900 && !a.impact && !b.impact &&
+          a.length < 200 && b.length < 200 && sample(plasma,.95).impact && !sample(plasma,.95,false).impact;
+      });
+    } finally { ctx.lineTo = line; ctx.moveTo = move; ctx.arc = arc; }
+  });
+  ok(packets, 'Energy packets advance without a full beam or early impact');
+
   // Verify Skilled (+5 skill pts/lvl, perk every 4 levels) & Kamikaze (0 base AC, +5 Sequence) & Good Natured (+15% Speech / -10% Small Guns)!
   const traitsCheck = await ev(() => {
     applyCharacter2274({
@@ -2081,6 +2134,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
       special: { strength: 5, perception: 6, endurance: 5, charisma: 6, intelligence: 6, agility: 8, luck: 4 },
       tags: ['speech', 'barter', 'smallGuns'], traits: ['skilled', 'kamikaze']
     });
+    if (state.xpEarned || state.levelUps || state.perks.length || state.profile.level !== 1) throw Error('New character inherited progress');
     const acKami = state.ac;
     const seqKami = playerSequence16();
     awardXP21(1000); // Level 2: 5 + 2*6 + 5 (Skilled) = 22 pts!
@@ -2098,7 +2152,8 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   // 19. Authentic Fallout 2 Combat Pass: Ally/Guard Rally, Universal Steal across all zones (Facing + Shady Sands Shuffle + Caught Guards), Universal Skilldex on any target + Hold-Click Menu, Sequence Order, Enemy Reload/Prone/Fumble, Night Darkness & Eye Damage!
   const combatAuthCheck = await ev(() => {
     // 19a. Dialogue-triggered hostility rallies nearby faction guards cleanly (e.g., Sergeant Stark rallies nearby vcSecurity!)
-    restart(); hide();
+    // This fixture requires the default initiative. The preceding Kamikaze build outranks the guards.
+    restart({keepCharacter:false}); hide();
     state.story.heat = 4; // bring Krell out too
     travelToZone('outerCourtyard', [1180, 520]);
     const stark = getNpcCombatant('innerGateGuard', 'outerCourtyard');
