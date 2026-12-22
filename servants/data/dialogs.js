@@ -888,7 +888,7 @@ window.initServantsModule = function initServantsModule() {
           ? 'Hold it, 13. Your collar plate says UNVERIFIED — auction pending ' + daysLeftText() + '. Wearing vault blue near the Annex gate makes the Council nervous. State your business.'
           : 'Stop at the yellow line. Collar plate — let’s see it. Covering your issue suit doesn’t erase your file.';
     const choices = [['“What does this shift slip cover?”', () => speakAs('Processing Gate', 'Gate Guard Vance', 'Vault',
-      'Halvorsen needs laundry counts from the Stacks and Courtyard barracks. Show that bond on the way back. I check off your tag. Miss count and I send Corrections. The Annex, pipes and Inner Gate are off your slip.',
+      'Halvorsen needs laundry counts from the Stacks and Courtyard barracks. Show that bond on the way back. I check off your tag. Miss count and I send Corrections. The Annex, pipes and Inner Gate are off your slip — and under Ordinance 4, keep any steel out of your hands in sight of patrols. What stays buried in a work satchel isn’t my problem unless Stark pulls your pack at the Inner Gate or Heat flags you for a sweep.',
       [['“Got it.”', hide]])]];
     if (isLowInt()) {
       choices.push(['“Me shiny blue! Door open?”', () => speakAs('Vault City Patrol   /   Checkpoint', 'Gate Guard Vance', 'Vault',
@@ -1882,8 +1882,19 @@ window.initServantsModule = function initServantsModule() {
     if (modal.open || inBattle() || !guard) return;
     audio.play('denied');
     const wepName = goods[drawnWep]?.name || 'weapon';
-    speakAs('Vault City Ordinance 4   /   Drawn Weapon', 'Vault City Guard', 'Vault',
-      'Halt, outsider! You were warned — carrying a drawn ' + wepName + ' inside Vault City Inner Downtown is a Class I security offense. Holster it immediately and step clear!',
+    const isOuter = zId === 'processingGate' || zId === 'outerCourtyard';
+    const zoneLabel = zId === 'processingGate' ? 'Processing Gate'
+      : zId === 'outerCourtyard' ? 'Outer Courtyard'
+      : zId === 'vcCouncil' || zId === 'vcCouncilChamber' ? 'Council District'
+      : zId === 'vcVault8Interior' ? 'Vault 8'
+      : 'Vault City Inner Downtown';
+    const speaker = guard.id === 'keeper' ? 'Gate Guard Vance' : 'Vault City Guard';
+    const repeats = st().ordinance4Violations || 0;
+    st().ordinance4Violations = repeats + 1;
+    const body = isOuter
+      ? 'Halt, servant! You were warned — carrying a drawn ' + wepName + ' in ' + zoneLabel + ' violates Vault City Ordinance 4. Bondservants keep tools stowed out of sight until a patrol says otherwise. Put it away now!'
+      : 'Halt, outsider! You were warned — carrying a drawn ' + wepName + ' inside ' + zoneLabel + ' is a Class I security offense. Holster it immediately and step clear!';
+    speakAs('Vault City Ordinance 4   /   Drawn Weapon', speaker, 'Vault', body,
       [
         ['Holster your weapon immediately. “Easy, officer — putting it away.”', () => {
           state.hands[state.active] = null;
@@ -1891,7 +1902,8 @@ window.initServantsModule = function initServantsModule() {
           if (typeof renderScene16 === 'function') renderScene16();
           audio.play('tick');
           hide();
-          update('You holster your ' + wepName + ' cleanly. The Vault City Guard lowers his rifle.');
+          if (repeats >= 1) addHeat(1, speaker + ' logs a repeat Ordinance 4 infraction (+1 Heat).');
+          update('You stow your ' + wepName + ' out of sight. ' + speaker + ' lowers his rifle.');
         }, 'good'],
         ...(state.caps >= 25 ? [['Pay a 25-cap municipal citation and holster your weapon.', () => {
           state.caps -= 25;
@@ -1899,11 +1911,15 @@ window.initServantsModule = function initServantsModule() {
           if (typeof renderSlot === 'function') renderSlot();
           audio.play('capClink');
           hide();
-          update('Paid 25-cap ordinance fine and holstered your ' + wepName + '.');
+          update('Paid 25-cap ordinance fine and stowed your ' + wepName + '.');
         }]] : []),
         ['“Make me holster it.” (Combat)', () => {
-          addHeat(2, 'You refuse to holster your weapon in Inner Downtown (+2 Heat)!');
-          window.startHostileEncounter(zId, guard.id, 'Armed hostile inside Vault City! Weapons free!');
+          addHeat(2, 'You refuse to holster your weapon in ' + zoneLabel + ' (+2 Heat)!');
+          if (guard.id === 'keeper') {
+            startCombat(false, getNpcCombatant('keeper', 'processingGate'));
+          } else {
+            window.startHostileEncounter(zId, guard.id, 'Armed hostile inside Vault City! Weapons free!');
+          }
         }, 'bad']
       ]);
   };
@@ -1936,7 +1952,7 @@ window.initServantsModule = function initServantsModule() {
         const bramChoices = [
           ['“Let’s see what supplies you’re trading.”', () => {
             state.merchants ??= defaultMerchants21();
-            state.merchants.bram ??= { name: 'Bram — Courtyard Trader', barter: 40, caps: 550, bag: { ammo: s.bramRestockedDay2 ? 4 : 3, pistol: 1, wrench: 1, shot: s.bramRestockedDay2 ? 3 : 2, soda: 2, whiskey: 2, jacket: 1, spear: 1 } };
+            state.merchants.bram ??= { name: 'Bram — Courtyard Trader', barter: 40, caps: 550, bag: { ammo: s.bramRestockedDay2 ? 4 : 3, pistol: 1, wrench: 1, shot: s.bramRestockedDay2 ? 3 : 2, soda: 2, jacket: 1, spear: 1 } };
             // Finite consignments behind real clearances. Never refill on reopening trade.
             const stall = state.merchants.bram;
             const consign = (flag, stock) => {
@@ -1945,9 +1961,31 @@ window.initServantsModule = function initServantsModule() {
               for (const [id,n] of Object.entries(stock)) stall.bag[id] = (stall.bag[id] || 0) + n;
             };
             if (s.downtownCleared) consign('cityLot', {leather:1,smg10:1,ammoAP:6,opticKit:1,huntingRifle:1,fmj223:3});
-            if (s.downtownCleared) consign('citySupplies', {mine:2,dynamite:1,mentats:2,buffout:1,antidote:2});
+            if (s.downtownCleared) consign('citySupplies', {mine:2,dynamite:1,antidote:2});
             if (s.vault8Access) consign('vaultLot', {combat:1,plasmaPistol:1,smallCell:6,laserRifle:1,fusionCell:5});
             openBarter21('bram', () => runZoneAction('outerCourtyard', 'courtyardTrader'));
+          }],
+          ['“Quiet word — got anything off the manifest? Chems or real liquor?”', () => {
+            const trusted = s.bramUnderUnlocked || window.isNight2274() || hasSkill('barter', 45) || hasSkill('speech', 45) || hasSkill('steal', 40) || isBurned('bramScam') || (!suitExposed() && s.heat <= 2);
+            if (!trusted) {
+              return speakAs('Outer Courtyard   /   Under the Canvas', 'Bram', 'LongHairJacket',
+                'Keep your voice down! The Courtyard sits outside the blast wall, which is the only reason my wagon still has wheels — but Stark’s patrols still sweep open stalls under Ordinance 11. I’m not lifting false crate slats in broad daylight with an exposed vault collar standing over my counter. Come back after dark, cover that blue, or show me you know how road trade works.',
+                [['“Fair enough.”', () => runZoneAction('outerCourtyard', 'courtyardTrader')]]);
+            }
+            s.bramUnderUnlocked = true;
+            state.merchants ??= defaultMerchants21();
+            state.merchants.bramUnder ??= {
+              name: 'Bram — False-Bottom Feed Crate (Off-Manifest)',
+              barter: 48,
+              caps: 320,
+              bag: { whiskey: 2, mentats: 2, buffout: 1, jet: 1 }
+            };
+            speakAs('Outer Courtyard   /   Under the Canvas', 'Bram', 'LongHairJacket',
+              'Lower your voice and lean by the brahmin-feed barrel. Stark’s patrols only check the open table out here — anything with a chemical kick rides under bolted slats. Keep it buried in your pack before you walk anywhere near the Inner Gate.',
+              [
+                ['Inspect the false-bottom crate quietly.', () => openBarter21('bramUnder', () => runZoneAction('outerCourtyard', 'courtyardTrader')), 'good'],
+                ['“Maybe later.”', () => runZoneAction('outerCourtyard', 'courtyardTrader')]
+              ]);
           }]
         ];
         if (isLowInt()) {
@@ -2452,9 +2490,43 @@ window.initServantsModule = function initServantsModule() {
               name: 'Redding–Mojave Caravan Master',
               barter: 46,
               caps: 680,
-              bag: { mentats: 2, buffout: 2, antidote: 3, shot: 3, ammoAP: 16, fmj223: 16, shells12: 12, fragGrenade: 1, molotov: 2, whiskey: 2, dynamite: 1 }
+              bag: { antidote: 3, shot: 3, ammoAP: 16, fmj223: 16, shells12: 12, fragGrenade: 1, molotov: 2, dynamite: 1 }
             };
             openBarter21('caravanDay2', () => runZoneAction('outerCourtyard', 'caravanScout'));
+          }],
+          ['“Quiet word — Redding wagons usually carry chems under the water barrels.”', () => {
+            const openUnder = () => {
+              s.caravanUnderUnlocked = true;
+              state.merchants ??= defaultMerchants21();
+              state.merchants.caravanUnder ??= {
+                name: 'Redding Caravan — Bolted Barrel Stash (Contraband)',
+                barter: 52,
+                caps: 380,
+                bag: { mentats: 2, buffout: 2, whiskey: 2, jet: 1 }
+              };
+              openBarter21('caravanUnder', () => runZoneAction('outerCourtyard', 'caravanScout'));
+            };
+            const trusted = s.caravanUnderUnlocked || window.isNight2274() || hasSkill('barter', 45) || hasSkill('speech', 45);
+            if (trusted) {
+              return speakAs('Day 2 Caravan   /   On the Down-Low', 'Caravan Master', 'LongHairJacket',
+                'Shh — eyes on the wall, not my axle box. Vault City tolerates our camp outside the Inner Wall because they need Redding ore, but Stark’s sweepers impound any caravan caught displaying chems or booze on the open tables. Keep what you buy buried in your pack — they search at the Inner Gate.',
+                [
+                  ['Check the bolted water-barrel stash.', openUnder, 'good'],
+                  ['“Never mind.”', () => runZoneAction('outerCourtyard', 'caravanScout')]
+                ]);
+            }
+            const uOpts = [];
+            if (state.caps >= 20) {
+              uOpts.push(['Slip 20 caps for a lookout while he cracks the axle stash.', () => {
+                state.caps -= 20;
+                audio.play('capClink');
+                openUnder();
+              }, 'good']);
+            }
+            uOpts.push(['“Forget I asked.”', () => runZoneAction('outerCourtyard', 'caravanScout')]);
+            return speakAs('Day 2 Caravan   /   On the Down-Low', 'Caravan Master', 'LongHairJacket',
+              'Easy, friend — Stark’s gate patrols watch these wagons like hawks. Vault City lets caravans camp outside the Inner Wall, not run an open chem stand. Come back after dark, or slip twenty caps so my driver watches the patrol lane while I unbolt the rear barrel.',
+              uOpts);
           }],
           ['“What’s the word from New Reno, Redding, and the Mojave?”', () => speakAs('Day 2 Caravan   /   Regional Weather (2274)', 'Caravan Master', 'LongHairJacket',
             'World’s getting loud while Vault City polishes its sidewalks. Down in Redding, NCR miners are muttering about troops shipping east to the Mojave — word says a warlord calling himself Caesar is uniting Arizona tribes across the Colorado. New Reno’s families are paying crazy silver for pre-war energy hardware, Sheriff Marcus is still holding Broken Hills together by sheer stubbornness, and a trader out of the east even claimed a Brotherhood chapter back in the Capital Wasteland actually hands out clean water. Hard to believe.',
@@ -2466,8 +2538,8 @@ window.initServantsModule = function initServantsModule() {
         ];
         return speakAs('Outer Courtyard   /   Day 2 Regional Caravan', 'Caravan Master', 'LongHairJacket',
           (suitExposed()
-            ? 'Well I’ll be — genuine Vault 13 blue standing right off the Redding road! Rolled into Vault City at dawn on Day 2 with Mojave news, clean chems, and AP ammo before the NCR annexation tariffs hit.'
-            : 'Just rolled in off the Redding–New Reno loop at sunrise, traveler. Fresh trade stock, desert news, and eighty-five caps posted on the Bounty Board for a courier pouch dropped up on the northern ridge.'),
+            ? 'Well I’ll be — genuine Vault 13 blue standing right off the Redding road! Rolled into the Outer Courtyard at dawn on Day 2 with Mojave news, dry meds, and AP brass before the NCR annexation tariffs hit.'
+            : 'Just rolled in off the Redding–New Reno loop at sunrise, traveler. Fresh above-board trade stock, desert news, and eighty-five caps posted on the Bounty Board for a courier pouch dropped up on the northern ridge.'),
           cvOpts);
       }
       if (id === 'courtyardBountyBoard') {

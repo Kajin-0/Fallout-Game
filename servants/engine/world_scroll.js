@@ -387,12 +387,12 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   // Smooth camera follow on large scrolling maps + Ambient Crowd Patrols + Downtown Weapon Rules + Exit Grid trigger
   let dtWeaponTimer = 0;
   function tickAmbientCrowds2274(dt) {
-    if (!ready || !dt || inBattle() || modal.open || !player || !isCustomZone()) return;
+    if (!ready || !dt || inBattle() || modal.open || !player) return;
     const z = currentZone();
-    if (!z?.zoneActors?.length) return;
+    if (!z) return;
     const zId = z.id;
     let nearGuard = null;
-    for (const a of z.zoneActors) {
+    for (const a of (isCustomZone() && z.zoneActors ? z.zoneActors : [])) {
       if (a.hiddenWhen && a.hiddenWhen()) continue;
       if (a.showWhen && !a.showWhen()) continue;
       const ct = typeof getNpcCombatant === 'function' ? getNpcCombatant(a.id, zId) : null;
@@ -437,8 +437,11 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         }
       }
       const playerIndoors = !!z.buildings?.some(b => ptInPoly(player.x, player.y, b.interiorPoly));
-      if ((zId === 'vcDowntown' || zId === 'vcCouncil') &&
-          (a.ambientRole === 'guard' || a.id === 'vault8Guard' || a.id === 'councilGuard')) {
+      const isGuardZone = zId === 'vcDowntown' || zId === 'vcCouncil' || zId === 'vcCouncilChamber' ||
+        zId === 'vcVault8Interior' || zId === 'outerCourtyard';
+      if (isGuardZone &&
+          (a.ambientRole === 'guard' || a.id === 'vault8Guard' || a.id === 'councilGuard' ||
+           a.id === 'innerGateGuard' || a.id === 'chamberGuard')) {
         if ((!playerIndoors || !!a.buildingId) &&
             Math.hypot(a.x - player.x, a.y - player.y) < 260 &&
             !(typeof window.isLosBlocked === 'function' && window.isLosBlocked(a.x, a.y - 40, player.x, player.y - 40))) {
@@ -446,15 +449,27 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         }
       }
     }
-    // Authentic Fallout 2 Inner Vault City rule: no drawn weapons in Downtown / Council!
+    // Also check Gate Guard Vance in Processing Gate (non-zoneActor core NPC)
+    if (!nearGuard && zId === 'processingGate' && state?.area !== 'room' && typeof npc === 'object' && npc &&
+        typeof isNpcDead === 'function' && !isNpcDead('keeper', 'processingGate') &&
+        Math.hypot(npc.x - player.x, npc.y - player.y) < 260 &&
+        !(typeof window.traceWall === 'function' && window.traceWall(npc, player))) {
+      nearGuard = { id: 'keeper', name: 'Gate Guard Vance', x: npc.x, y: npc.y };
+    }
+    // Authentic Fallout 2 Vault City Ordinance 4: weapons stowed in your satchel stay out of sight,
+    // but walking around any guarded Vault City district with a drawn weapon draws patrol enforcement!
     const drawnWep = typeof handAction === 'function' ? handAction(state) : null;
     if (nearGuard && drawnWep && goods[drawnWep]?.weapon && !state?.story?.chiefServant) {
       dtWeaponTimer += dt;
       if (!state.story.downtownWeaponWarned && dtWeaponTimer >= 0.8) {
         state.story.downtownWeaponWarned = true;
         dtWeaponTimer = 0;
-        spawnFloat16(nearGuard, 'Holster that weapon immediately, outsider!', 'bark');
-        update('Vault City Guard: “No drawn weapons inside Vault City! Holster your ' + goods[drawnWep].name + ' immediately.”');
+        const guardLabel = nearGuard.id === 'keeper' ? 'Gate Guard Vance' : 'Vault City Guard';
+        const barkLine = zId === 'processingGate' || zId === 'outerCourtyard'
+          ? 'Ordinance 4, servant! Put that iron away!'
+          : 'Holster that weapon immediately, outsider!';
+        spawnFloat16(nearGuard, barkLine, 'bark');
+        update(guardLabel + ': “No drawn weapons inside Vault City patrol zones! Stow your ' + goods[drawnWep].name + ' in your pack immediately.”');
       } else if (state.story.downtownWeaponWarned && dtWeaponTimer >= 6.5 && typeof window.confrontDowntownWeapon2274 === 'function') {
         dtWeaponTimer = 0;
         window.confrontDowntownWeapon2274(zId, nearGuard, drawnWep);

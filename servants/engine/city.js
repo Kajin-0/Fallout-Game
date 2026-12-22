@@ -48,8 +48,9 @@ const cityCast = (() => {
         return ['punch',Math.min(8,k)];
       }
       const shoot = t.attackPose === 'shoot';
+      const hold = shoot ? Math.max(.13, a.energyHold || 0) : .13;
       const k = a.t < a.wind*.46 ? 0 : a.t < a.wind-(shoot ? 0 : .04) ? 1 :
-        a.t < a.wind+.13 ? 2 : 3;
+        a.t < a.wind+hold ? 2 : 3;
       return [shoot ? 'shoot' : 'punch', k];
     }
     if (t.hitT > 0) return ['hit', t.hitT > .208 ? 0 : t.hitT > .095 ? 1 : 2];

@@ -166,12 +166,21 @@ const maleMotion = (() => {
   if(firing&&authored(id)&&f!=='spear'){
    // Contact lands at the existing wind time, including after a skipped frame.
    const u=Math.max(0,a.t)/a.wind;
-   const v=Math.max(0,a.t-a.wind)/Math.max(.001,a.span-a.wind);
-   if(f==='pistol')return frame(id,'High',u<1?Math.floor(3*u):3+Math.min(5,Math.floor(6*v)));
+   const hold=a.energyHold||0;
+   const after=Math.max(0,a.t-a.wind);
+   const dropSpan=Math.max(.001,a.span-a.wind-hold);
+   const v=hold?Math.max(0,after-hold)/dropSpan:after/Math.max(.001,a.span-a.wind);
+   if(f==='pistol'){
+    if(u<1)return frame(id,'High',Math.floor(3*u));
+    if(hold&&after<hold)return frame(id,'High',after<.085?3:4);
+    return frame(id,'High',hold?5+Math.min(3,Math.floor(4*v)):3+Math.min(5,Math.floor(6*v)));
+   }
    const sm=f==='smg10',count=sm?4:5;
    if(u<1)return frame(id,'Raise',Math.floor(count*u));
-   if(v<.36)return frame(id,'Fire',(sm?1:0)+Math.floor(v/.12));
-   return frame(id,'Raise',Math.max(0,count-1-Math.floor((v-.36)*count/.64)));
+   if(hold&&after<hold)return frame(id,'Fire',after<.085?0:1);
+   if(!hold&&v<.36)return frame(id,'Fire',(sm?1:0)+Math.floor(v/.12));
+   const lower=hold?v:(v-.36)/.64;
+   return frame(id,'Raise',Math.max(0,count-1-Math.floor(lower*count)));
   }
   if(t.attackPose)return t.attackPose;
   if(equipped(t)){
@@ -258,7 +267,8 @@ const maleMotion = (() => {
   const gap=sm?.055:.13,shots=mode.shots,groups=Math.min(3,shots);
   const wind=raise*step+(sm?.068:0);
   const pulses=Array.from({length:groups},(_,j)=>Math.floor(j*shots/groups)*gap);
-  const tail=Math.max(.136,shots*gap);
+  const energyHold=typeof energyShotLife2274==='function'?energyShotLife2274(id):0;
+  const tail=Math.max(.136,shots*gap,energyHold);
   return {sm,raise,step,wind,gap,pulses,tail,span:wind+tail+(sm?.25:.22)+raise*.068};
  }
  function segment(a){

@@ -1148,6 +1148,10 @@ function armLocked(id,actor=state){
   return !!(actor?.arms||actor?.crippled==='arm')&&
     ['huntingRifle','combatShotgun','laserRifle','smg10'].includes(id);
 }
+function energyShotLife2274(weaponId){
+ const e=goods[weaponId]?.weapon?.energy;
+ return e==='plasma'?.34:e==='laser'?.26:0;
+}
 function fire18(forceAim,explicitTarget){
  const id=handAction(state),mag=weaponState(id);
  if(mag.gunMode===2&&!forceAim)return reload18();
@@ -1173,9 +1177,14 @@ function fire18(forceAim,explicitTarget){
   const clip=high?shot26.high:shot26.low;
   const throwOnly=!!goods[id]?.weapon?.throwOnly;
   const spear=id==='spear'||throwOnly,motion=throwOnly?null:maleMotion.timing(mode,high);
+  const energyHold=!spear&&!motion?energyShotLife2274(id):0;
+  const baseHold=energyHold?((clip.ms[clip.contact+2]??clip.end)-clip.ms[clip.contact])/1000:0;
+  const energyExtra=energyHold?Math.max(0,energyHold-baseHold):0;
   c.action={kind:spear?'punch':'pistol',part,mode,target:f,wall,high,t:0,
-    motion,thrustClip:mode.thrust?maleMotion.thrustClip(high,f):null,wind:throwOnly?.32:(motion?.wind??clip.ms[clip.contact]/1000),
-    span:throwOnly?.58:(motion?.span??clip.end/1000),contact:false};
+    motion,thrustClip:mode.thrust?maleMotion.thrustClip(high,f):null,
+    energyHold,energyExtra,
+    wind:throwOnly?.32:(motion?.wind??clip.ms[clip.contact]/1000),
+    span:throwOnly?.58:(motion?.span??(clip.end/1000+energyExtra)),contact:false};
   previous=performance.now();frameDuel();renderSlot();
  }
  if(mode.aimed)showAim(mode,0,commit,f);else commit(f.isNpc&&!f.isDog&&!f.isRat&&f.skin!=='Radscorpion'?'torso':'body');
@@ -1188,7 +1197,20 @@ const shot26={
 function shotPose26(a){
  const s=a.high?shot26.high:shot26.low;
  let i=0;
- while(i+1<s.ms.length&&s.ms[i+1]<=a.t*1000+1e-6)i++;
+ if(a.energyHold>0&&a.t>=a.wind){
+  const age=a.t-a.wind;
+  if(age<a.energyHold){
+   // Keep weapon pointed squarely on target until the laser/plasma shot lands.
+   const recoilAt=(s.ms[s.contact+1]-s.ms[s.contact])/1000;
+   i=age<recoilAt?s.contact:s.contact+1;
+  }else{
+   const tMs=(a.t-(a.energyExtra||0))*1000+1e-6;
+   while(i+1<s.ms.length&&s.ms[i+1]<=tMs)i++;
+   i=Math.max(i,s.contact+2);
+  }
+ }else{
+  while(i+1<s.ms.length&&s.ms[i+1]<=a.t*1000+1e-6)i++;
+ }
  return maleMotion.pistol(a.mode.weapon)?maleMotion.frame(a.mode.weapon,a.high?'High':'Low',i):s.poses[i];
 }
 function gunPose18(name,i){
@@ -1349,7 +1371,7 @@ function flash18(a){
  if(a.kind==='npcShoot'){
   const w=goods[a.weapon]?.weapon;
   if(!w?.energy)return;
-  const age=a.t-a.wind,plasma=w.energy==='plasma',life=plasma?.30:.24;
+  const age=a.t-a.wind,plasma=w.energy==='plasma',life=energyShotLife2274(a.weapon)||(plasma?.34:.26);
   if(age<0||age>=life)return;
   const att=a.attacker;
   const sx=att.x,sy=att.y-armorSize*.62,tx=(a.wall||player).x,ty=(a.wall||player).y-armorSize*(a.wall||a.result?.hit?.56:.92);
@@ -1360,9 +1382,9 @@ function flash18(a){
  const w=goods[a.mode.weapon].weapon;
  if(w.energy){
    if(a.result?.fumble)return;
-   const age=a.t-a.wind,plasma=w.energy==='plasma',life=plasma?.30:.24;
+   const age=a.t-a.wind,plasma=w.energy==='plasma',life=energyShotLife2274(a.mode.weapon)||(plasma?.34:.26);
    if(age<0||age>=life)return;
-   const [x,y]=flashPoint18(a);
+   const [x,y]=(a.muzzlePt ||= flashPoint18(a));
    const f=a.target||activeTarget()||state.combat.foe;
    const [tx,targetY]=targetAimPoint(a.wall||f,a.high,a.part),ty=targetY-(a.wall||a.result?.hit?0:armorSize*.38);
    drawEnergyShot2274(x,y,tx,ty,age,life,plasma,!!(a.wall||a.result?.hit));
@@ -3319,7 +3341,9 @@ function npcEnemyAction(e){
     const fam=typeof maleMotion==='object'?maleMotion.family(wId):'pistol';
     const has3D=typeof humanFrames==='object'&&!!humanFrames[e.skin];
     e.attackPose=cityCast.has(e.skin)?'shoot':has3D?(fam==='smg10'?'smg10/Fire:1':fam==='huntingRifle'?'huntingRifle/Fire:1':'pistol/High:3'):0;
-    nextAction('npcShoot',.88,{attacker:e,weapon:wId,wind:.32,contact:false,pending,reaction});
+    const eHold=energyShotLife2274(wId);
+    const shootSpan=eHold?Math.max(.88,.32+eHold+.38):.88;
+    nextAction('npcShoot',shootSpan,{attacker:e,weapon:wId,wind:.32,energyHold:eHold,contact:false,pending,reaction});
     return;
   }
   // Melee unarmed NPCs (and multi-zone Radscorpions) strike if within reach
