@@ -181,9 +181,15 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   }
 
   function faceAndUse(item) {
-    const view = toward(item.x - player.x, item.y - player.y);
+    const ct = item.kind === 'actor' && typeof getNpcCombatant === 'function' ? getNpcCombatant(item.id, item.zoneId) : null;
+    const tx = ct ? ct.x : item.x, ty = ct ? ct.y : item.y;
+    const view = toward(tx - player.x, ty - player.y);
     player.dir = view < 3 ? 1 : -1;
     player.row = view < 3 ? view - 1 : 4 - view;
+    if (ct && !ct.dead && !ct.hostile && !ct.isDog && !ct.isRat) {
+      ct.dir = toward(player.x - ct.x, player.y - ct.y);
+      if (typeof syncNpcVisual === 'function') syncNpcVisual(ct);
+    }
     if(tryFieldSkill(item.id, item))return;
     if(item.id==='yardDog')return yardDog.interact();
     window.runZoneAction(item.zoneId, item.id, item);
@@ -237,8 +243,11 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       return warn('Finish combat first.');
     }
     const moved = item.kind === 'actor' && state.npcCombat?.[npcKey(item.zoneId, item.id)];
-    const dest = moved?.moved ? nearest(moved.x, moved.y + 36) : nearest(...(item.anchor || [item.x, item.y + 36]));
     const origin = route[0] || player.cell;
+    const dest = item.kind === 'actor' && typeof window.bestTalkCell2274 === 'function'
+      ? window.bestTalkCell2274(moved?.moved ? { x: moved.x, y: moved.y } : { x: item.x, y: item.y }, moved?.moved ? null : item.anchor, origin)
+      : (moved?.moved ? nearest(moved.x, moved.y + 36) : nearest(...(item.anchor || [item.x, item.y + 36])));
+    if (!dest) return warn('No path to that spot.');
     if (dest === player.cell) {
       route = []; player.moving = false; player.running = false; pendingZoneAction = null;
       return faceAndUse(item);

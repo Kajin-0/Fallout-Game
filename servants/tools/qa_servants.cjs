@@ -12,19 +12,27 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.setViewportSize({ width: 1600, height: 900 });
   await p.waitForTimeout(240);
 
-  // 0. Verify authentic Fallout 2 Pre-Game Character Selection screen opens cleanly on boot before gameplay begins!
-  const bootSelect = await ev(() => ({
-    open: modal.open,
-    isSelect: modal.classList.contains('charselect2274'),
-    bootLocked: modal.classList.contains('bootlock2274'),
-    archetypeCount: document.querySelectorAll('.cs22-tab').length,
-    hasTake: pane.textContent.includes('Take '),
-    hasModify: pane.textContent.includes('Modify '),
-    hasCreate: pane.textContent.includes('Create Custom Character')
-  }));
+  // 0. Verify authentic Fallout 2 Pre-Game Character Selection screen opens cleanly on boot with 3 original templates!
+  const bootSelect = await ev(() => {
+    const npcNames = new Set([
+      ...Object.values(window.SERVANTS_ZONES || {}).flatMap(z => (z.zoneActors || []).map(a => (a.dialogueName || a.name || '').split(/\s+/)[0].toLowerCase())),
+      'vance', 'marta', 'pell', 'halvorsen', 'kess', 'toma', 'bram', 'vex'
+    ]);
+    const tplNames = (window.CHAR_ARCHETYPES_2274 || []).map(a => a.name.toLowerCase());
+    return {
+      open: modal.open,
+      isSelect: modal.classList.contains('charselect2274'),
+      bootLocked: modal.classList.contains('bootlock2274'),
+      archetypeCount: document.querySelectorAll('.cs22-tab').length,
+      zeroNpcCollision: tplNames.every(n => !npcNames.has(n)),
+      hasTake: pane.textContent.includes('Take '),
+      hasModify: pane.textContent.includes('Modify '),
+      hasCreate: pane.textContent.includes('Create Custom Character')
+    };
+  });
   ok(bootSelect.open && bootSelect.isSelect && bootSelect.bootLocked &&
-     bootSelect.archetypeCount === 5 && bootSelect.hasTake && bootSelect.hasModify && bootSelect.hasCreate,
-     'Opens authentic Fallout 2 Pre-Game Character Selection screen on boot with 5 archetypes (Take / Modify / Create): ' + JSON.stringify(bootSelect));
+     bootSelect.archetypeCount === 3 && bootSelect.zeroNpcCollision && bootSelect.hasTake && bootSelect.hasModify && bootSelect.hasCreate,
+     'Opens authentic Fallout 2 Pre-Game Character Selection screen on boot with 3 original templates (zero in-game NPC overlap): ' + JSON.stringify(bootSelect));
   await snap('28_char_select');
 
   // 1. Verify boot on Vault City outdoor plate in classic Vault 13 Jumpsuit, zero HUD additions
@@ -1551,13 +1559,12 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     'Companion Bex fires in real turn-based combat and persists distance/tactics across Save/Load: ' + JSON.stringify(compSaveCombat));
 
   // 16. Direction C: Fallout 2 Character Creation (40-pt SPECIAL/3 Tags/Traits/Archetypes), Companion Gear Swap + Enemy Targeting/Downed/Doctor Revive, Chems/Addiction/Detox (Jet/Mentats/Buffout/Antidote), Live Trip-Mines & Shady Sands Shuffle!
-  // 16a. Character Creation modal via Options -> Vault-Born Diplomat archetype -> custom name -> apply cleanly!
-  await ev(() => { openCharCreate2274(); });
-  await p.waitForFunction(() => modal.open && pane.textContent.includes('Character Creation'));
-  await p.locator('[data-arch="diplomat"]').click();
+  // 16a. Character Editor (.cr-panel.cr-editor) seeded from Vault-Born Diplomat template -> custom name -> apply cleanly!
+  await ev(() => { openCharCreate2274({ archetype: CHAR_ARCHETYPES_2274[0], isBoot: false }); });
+  await p.waitForFunction(() => modal.open && !!document.querySelector('.cr-panel.cr-editor'));
   await p.locator('#cc-name').fill('Ariadne');
   await snap('22_char_create');
-  await p.locator('.choices button', { hasText: 'Begin Act I with Custom Character' }).click();
+  await p.locator('[data-ed-verb="Done"]').click();
   await p.waitForFunction(() => !modal.open);
   const created = await ev(() => ({
     name: state.profile.name,
@@ -1567,7 +1574,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     traits: state.traits
   }));
   ok(created.name === 'Ariadne' && created.inVal === 8 && created.chVal === 8 &&
-     created.tags.includes('speech') && created.tags.includes('science') && created.traits.includes('smallFrame'),
+     created.tags.includes('speech') && created.tags.includes('science') && created.traits.includes('goodNatured'),
     'Fallout 2 Character Creation applies custom Name, 40-pt SPECIAL archetype, 3 Tag Skills & Traits cleanly: ' + JSON.stringify(created));
 
   // 16b. Chems (Jet +2 AP, Mentats +2 IN, Antidote poison purge) + Addiction & Dr. Lin Detox!
@@ -1943,18 +1950,61 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
      auditGuards.pipTracked && auditGuards.pellMale,
     'Audit regression guards pass (wall LOS weapon check, Spittoon pathing, 2274 UI text, Pip-Boy tracking & Old Pell male cast): ' + JSON.stringify(auditGuards));
 
-  // 18. Character Selection, Full Fallout 2 Character Creation, Traits (Gifted/Good Natured/Skilled/Kamikaze), Fixed CHA Sheet (No Style Menu!), Level-Up Skill Spending & Replayability Hooks!
+  // 18. Authentic Fallout 2 Character Selection (3 Templates) + In-Game-Style Character Editor (.cr-panel.cr-editor), Gifted Math, Arrow Appearance, Disabled Female Option & Fixed CHA Sheet!
   await ev(() => { openCharSelect2274({ isBoot: false, backFn: menu }); });
   await p.waitForFunction(() => modal.open && modal.classList.contains('charselect2274'));
-  await p.locator('.cs22-tab').nth(3).click(); // Maren (Wasteland Savant — Gifted + Doctor/Gambling/Outdoorsman!)
-  await p.locator('.choices button', { hasText: 'Modify Maren' }).click();
-  await p.waitForFunction(() => modal.open && modal.classList.contains('charcreate2274'));
-  // Type a name containing 'M' and digits '13' to prove hotkeys (M mute / 1-9 choices) do not hijack name typing!
+  await p.locator('.choices button', { hasText: 'Create Custom Character' }).click();
+  await p.waitForFunction(() => modal.open && modal.classList.contains('record') && modal.classList.contains('charcreate2274'));
+  // Verify Fallout 2 Character Editor matches in-game .cr-panel, has disabled Female option, arrow appearance (no A/B/C/D buttons), and exact Gifted SPECIAL math!
+  const giftedEditorCheck = await ev(() => {
+    const usesCrPanel = !!document.querySelector('.cr-panel.cr-editor');
+    const femaleDisabled = !!document.querySelector('.cr-ed-sex.soon:disabled');
+    const hasLookArrows = document.querySelectorAll('[data-cclook-step]').length === 2;
+    const noLetterLookBtns = !document.querySelector('[data-cclook]');
+    const readCount = sel => Number((document.querySelector(sel)?.textContent || '').replace(/\D+/g, ''));
+    // Raise Luck from 5 -> 10 using the 5 starting Char Points
+    for (let i = 0; i < 5; i++) document.querySelector('[data-sinc="luck"]')?.click();
+    const lkAt10 = readCount('[data-ed-entry="luck"] .cr-count');
+    const ptsAt10 = readCount('.cr-ed-pool .cr-count');
+    // Toggle Gifted ON: Luck stays 10 (clamped base 9 + 1) AND refunds 1 Char Point (pts becomes 1!), + button at 10 disabled!
+    document.querySelector('[data-ctrait="gifted"]')?.click();
+    const lkWithGifted = readCount('[data-ed-entry="luck"] .cr-count');
+    const ptsRefunded = readCount('.cr-ed-pool .cr-count');
+    const incDisabledAt10 = !!document.querySelector('[data-sinc="luck"]')?.disabled;
+    const inWithGifted = readCount('[data-ed-entry="intelligence"] .cr-count');
+    // Decrement Luck by 1 while Gifted is active: Luck drops 10 -> 9 (1:1!) and Char Points increases 1 -> 2!
+    document.querySelector('[data-sdec="luck"]')?.click();
+    const lkAfterDec = readCount('[data-ed-entry="luck"] .cr-count');
+    const ptsAfterDec = readCount('.cr-ed-pool .cr-count');
+    // Spend remaining 2 points into Intelligence (6 -> 8!) so we build our Gifted Doctor/Gambling/Outdoorsman character cleanly
+    document.querySelector('[data-sinc="intelligence"]')?.click();
+    document.querySelector('[data-sinc="intelligence"]')?.click();
+    const inFinal = readCount('[data-ed-entry="intelligence"] .cr-count');
+    const ptsZero = readCount('.cr-ed-pool .cr-count');
+    // Tag 3 skills: Doctor, Gambling, Outdoorsman
+    document.querySelector('[data-tag="doctor"]')?.click();
+    document.querySelector('[data-tag="gambling"]')?.click();
+    document.querySelector('[data-tag="outdoorsman"]')?.click();
+    const tagsLeftZero = readCount('.cr-points .cr-count');
+    return {
+      usesCrPanel, femaleDisabled, hasLookArrows, noLetterLookBtns,
+      lkAt10, ptsAt10, lkWithGifted, ptsRefunded, incDisabledAt10, inWithGifted,
+      lkAfterDec, ptsAfterDec, inFinal, ptsZero, tagsLeftZero
+    };
+  });
+  ok(giftedEditorCheck.usesCrPanel && giftedEditorCheck.femaleDisabled && giftedEditorCheck.hasLookArrows &&
+     giftedEditorCheck.noLetterLookBtns && giftedEditorCheck.lkAt10 === 10 && giftedEditorCheck.ptsAt10 === 0 &&
+     giftedEditorCheck.lkWithGifted === 10 && giftedEditorCheck.ptsRefunded === 1 && giftedEditorCheck.incDisabledAt10 &&
+     giftedEditorCheck.inWithGifted === 6 && giftedEditorCheck.lkAfterDec === 9 && giftedEditorCheck.ptsAfterDec === 2 &&
+     giftedEditorCheck.inFinal === 8 && giftedEditorCheck.ptsZero === 0 && giftedEditorCheck.tagsLeftZero === 0,
+     'Fallout 2 Character Editor (.cr-panel) fixes Gifted overflow math, uses arrow appearance, and disables Female option cleanly: ' + JSON.stringify(giftedEditorCheck));
+  // Type a name containing 'M' and digits '13' to prove hotkeys do not hijack name typing, bump age 25 -> 27, step appearance arrows -> 'D' (4 steps backward = 1 step left!)
   await p.locator('#cc-name').fill('Maren 13');
-  await p.locator('[data-ccage="1"]').click(); // Age 26 -> 27
-  await p.locator('[data-cclook="D"]').click(); // Appearance D
+  await p.locator('[data-ccage="1"]').click(); // 25 -> 26
+  await p.locator('[data-ccage="1"]').click(); // 26 -> 27
+  await p.locator('[data-cclook-step="-1"]').click(); // '' -> 'D' via arrow!
   await snap('22_char_create');
-  await p.locator('.choices button', { hasText: 'Begin Act I with Custom Character' }).click();
+  await p.locator('[data-ed-verb="Done"]').click();
   await p.waitForFunction(() => !modal.open);
 
   const savantCheck = await ev(() => {
@@ -1988,7 +2038,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   });
   ok(savantCheck.name === 'Maren 13' && savantCheck.age === 27 && savantCheck.look === 'D' && savantCheck.restoredLook === 'D' &&
      savantCheck.initLk === 9 && savantCheck.initIn === 8 && savantCheck.initAP === 8 &&
-     savantCheck.doc >= 31 && savantCheck.outd >= 38 && savantCheck.gamb >= 55 &&
+     savantCheck.doc === 29 && savantCheck.outd === 38 && savantCheck.gamb === 55 &&
      savantCheck.lv2 === 2 && savantCheck.sp2 === 16 && savantCheck.hasTrackOpt && savantCheck.tracked &&
      savantCheck.saved && savantCheck.loaded,
      'Character Selection + Modify + Gifted/Appearance/Age/Name + Level 1->2 + Outdoorsman Tracking + Save/Load all work cleanly: ' + JSON.stringify(savantCheck));
@@ -2282,13 +2332,35 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     const musicClean = !/Station yard|Pump house/i.test(MusicBank16.zones.yard.label + ' ' + MusicBank16.zones.room.label) &&
       !/Pump station yard|Rain tank pump house/i.test(field.getAttribute('aria-label') || '');
 
+    // 20f. 360° NPC Talk from behind/side even if front anchor is blocked, plus enemy combat pacing & turn-based fleeing!
+    restart(); hide();
+    travelToZone('outerCourtyard', [975, 685]);
+    const bramRef = SERVANTS_ZONES.outerCourtyard.zoneActors.find(a => a.id === 'courtyardTrader');
+    const backCell = activeGrid().find(c => localRange(c, bramRef) <= 1.55 && localRange(c, bramRef) > 0.45 && c.y < bramRef.y && !window.traceWall(c, bramRef));
+    Object.assign(player, { cell: backCell, x: backCell.x, y: backCell.y });
+    window.triggerZoneActorClick('courtyardTrader');
+    const talkedFromBehind = modal.open && !player.moving && pane.textContent.includes('Bram');
+    hide();
+
+    // Verify fleeing civilian stays completely frozen during player's turn and moves strictly on turn-based enemy turn!
+    const miraFlee = getNpcCombatant('caravanMira', 'outerCourtyard');
+    const mx0 = miraFlee.x, my0 = miraFlee.y;
+    startCombat(false, getNpcCombatant('courtyardTrader', 'outerCourtyard'));
+    seekCover(miraFlee, player, 3);
+    for (let i = 0; i < 15; i++) battleTick(.04);
+    const frozenOnPlayerTurn = Math.hypot(miraFlee.x - mx0, miraFlee.y - my0) === 0 && !!miraFlee.escape;
+    endTurn();
+    for (let i = 0; i < 160 && state.combat.turn === 'enemy'; i++) battleTick(.04);
+    const fledOnOwnTurn = Math.hypot(miraFlee.x - mx0, miraFlee.y - my0) > 60 && state.combat.turn === 'player';
+    leaveBattle('done');
+
     return {
       restoreOk, droppedInCourtyard, pickedInCombat, curtisReached, wallPropReached, maintWallReached,
       restartZoneOk, tomaSpecOk, multiLevelOk, jetHandSyncOk, bookBlockedCombat, summonsDeferredPrison,
-      clearedCursorAfterLoad, musicClean
+      clearedCursorAfterLoad, musicClean, talkedFromBehind, frozenOnPlayerTurn, fledOnOwnTurn
     };
   });
-  ok(Object.values(reg20).every(Boolean), 'Audit regression suite (20a–20e) all green: ' + JSON.stringify(reg20));
+  ok(Object.values(reg20).every(Boolean), 'Audit regression suite (20a–20f) all green: ' + JSON.stringify(reg20));
 
   await ev(() => restart());
   ok(await ev(() => !document.querySelector('[data-zone-prop]')), 'Restart clears other zones’ markers');

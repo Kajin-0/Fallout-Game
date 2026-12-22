@@ -3069,35 +3069,26 @@ window.activeChemSummary2274 = activeChemSummary2274;
 window.useChem2274 = useChem2274;
 window.cureAddiction2274 = cureAddiction2274;
 
-// === 10d. Authentic Fallout 2 Pre-Game Character Selection & Character Creation ===
+// === 10d. Authentic Fallout 2 Pre-Game Character Selection (3 Templates) & Character Editor ===
 const CHAR_ARCHETYPES_2274 = [
-  { id: 'diplomat', name: 'Thirteen', title: 'Vault-Born Diplomat', age: 24, appearance: '',
+  { id: 'diplomat', name: 'Nolan', title: 'Vault-Born Diplomat', age: 24, appearance: '',
     desc: 'High IN/CH negotiator, mainframe slicer, and silver-tongued organizer.',
     playstyle: 'Talk past Vault City security, slice Vault 8’s mainframe, win Marta Voss’s Ledger petition, or broker an NCR treaty without firing a shot.',
     special: { strength: 4, perception: 6, endurance: 5, charisma: 8, intelligence: 8, agility: 6, luck: 3 },
-    tags: ['speech', 'science', 'barter'], traits: ['smallFrame', 'goodNatured'] },
-  { id: 'saboteur', name: 'Vex', title: 'Tunnel Saboteur', age: 23, appearance: 'B',
-    desc: 'Stealthy marksman, lockpicker, and trap specialist.',
+    tags: ['speech', 'science', 'barter'], traits: ['goodNatured'] },
+  { id: 'scout', name: 'Corin', title: 'Tunnel Scout', age: 23, appearance: 'B',
+    desc: 'Stealthy marksman, lockpicker, and tunnel infiltrator.',
     playstyle: 'Slip through Maintenance Tunnels after curfew, crack security evidence lockers, lift the Notary Seal, and run Old Pell’s Gate underground.',
     special: { strength: 5, perception: 7, endurance: 5, charisma: 5, intelligence: 6, agility: 8, luck: 4 },
     tags: ['sneak', 'lockpick', 'smallGuns'], traits: ['finesse'] },
-  { id: 'brawler', name: 'Tark', title: 'Stacks Brawler', age: 27, appearance: 'A',
-    desc: 'Heavy-hitting melee and unarmed bruiser built for dirty fights.',
+  { id: 'brawler', name: 'Harrow', title: 'Stacks Bruiser', age: 27, appearance: 'A',
+    desc: 'Heavy-hitting melee and unarmed fighter built for dirty brawls.',
     playstyle: 'Dominate The Spittoon’s nighttime fighting pit, smash Cistern radscorpions with fists or spears, and spearhead Kess’s Bell uprising.',
     special: { strength: 8, perception: 5, endurance: 7, charisma: 4, intelligence: 5, agility: 7, luck: 4 },
-    tags: ['unarmed', 'meleeWeapons', 'firstAid'], traits: ['heavyHanded'] },
-  { id: 'savant', name: 'Maren', title: 'Wasteland Savant', age: 26, appearance: 'C',
-    desc: 'Gifted high-Luck field doctor, gambler, and northern ridge tracker.',
-    playstyle: 'Ace Proconsul Mercer’s Vault City Citizenship Exam, expose Red’s weighted dice, flank Perimeter Ridge patrols, and unlock Vault 8 medical secrets.',
-    special: { strength: 4, perception: 7, endurance: 5, charisma: 4, intelligence: 7, agility: 5, luck: 8 },
-    tags: ['doctor', 'gambling', 'outdoorsman'], traits: ['gifted'] },
-  { id: 'brute', name: 'Bramm', title: 'Low-INT Wildcard', age: 25, appearance: 'D',
-    desc: 'Classic Fallout 2 Low-Intelligence (IN 2) powerhouse with dumb luck.',
-    playstyle: 'Experience Vault City through an unforgettable Low-INT comedy run — baffled Citizens, lucky blunders, and bone-shattering brawls.',
-    special: { strength: 9, perception: 4, endurance: 8, charisma: 3, intelligence: 2, agility: 7, luck: 7 },
-    tags: ['unarmed', 'throwing', 'outdoorsman'], traits: ['heavyHanded', 'bloodyMess'] }
+    tags: ['unarmed', 'meleeWeapons', 'firstAid'], traits: ['heavyHanded'] }
 ];
 window.CHAR_ARCHETYPES_2274 = CHAR_ARCHETYPES_2274;
+const APPEARANCE_ORDER_2274 = ['', 'A', 'B', 'C', 'D'];
 
 const SPECIAL_META_2274 = [
   ['strength', 'ST', 'Strength', 'Physical power. Raises Carry Weight, Melee Damage, and weapon minimum-Strength handling.'],
@@ -3132,12 +3123,23 @@ const SKILL_META_2274 = [
 
 const STAT_RANKS_2274 = ['Very Bad', 'Bad', 'Poor', 'Fair', 'Average', 'Good', 'Very Good', 'Great', 'Excellent', 'Heroic'];
 
+function traitStatBonus2274(statId, traits = []) {
+  return (traits.includes('gifted') ? 1 : 0) + (statId === 'agility' && traits.includes('smallFrame') ? 1 : 0);
+}
+
+function clampDraftForTraits2274(draft) {
+  if (!draft?.special) return;
+  for (const [id] of SPECIAL_META_2274) {
+    const maxBase = 10 - traitStatBonus2274(id, draft.traits);
+    if (draft.special[id] > maxBase) draft.special[id] = maxBase;
+    if (draft.special[id] < 1) draft.special[id] = 1;
+  }
+}
+
 function effectiveSpecial2274(baseSpecial, traits = []) {
-  const gifted = traits.includes('gifted') ? 1 : 0;
-  const smallFrame = traits.includes('smallFrame') ? 1 : 0;
   const out = {};
   for (const [id] of SPECIAL_META_2274) {
-    const raw = (baseSpecial[id] ?? 5) + gifted + (id === 'agility' ? smallFrame : 0);
+    const raw = (baseSpecial[id] ?? 5) + traitStatBonus2274(id, traits);
     out[id] = Math.max(1, Math.min(10, raw));
   }
   return out;
@@ -3374,150 +3376,186 @@ function openCharCreate2274(opts = menu) {
     special: { ...seedArch.special },
     tags: seedArch.tags.slice(),
     traits: seedArch.traits.slice()
-  } : isScratch ? {
-    name: 'Thirteen',
-    age: 25,
+  } : {
+    name: isScratch ? 'None' : (state.profile?.name || 'Thirteen'),
+    age: isScratch ? 25 : (state.profile?.age || 25),
     archetype: 'custom',
-    appearance: '',
+    appearance: isScratch ? '' : Appearance.clean(state.appearance),
     special: { strength: 5, perception: 5, endurance: 5, charisma: 5, intelligence: 5, agility: 5, luck: 5 },
     tags: [],
     traits: []
-  } : {
-    name: state.profile?.name || 'Thirteen',
-    age: state.profile?.age || 25,
-    archetype: 'custom',
-    appearance: Appearance.clean(state.appearance),
-    special: { strength: 5, perception: 6, endurance: 6, charisma: 6, intelligence: 6, agility: 6, luck: 5 },
-    tags: ['speech', 'lockpick', 'smallGuns'],
-    traits: []
   };
+  if (draft.name === 'None') draft.name = 'Thirteen';
+  clampDraftForTraits2274(draft);
 
   let heading = 2;
-  let focusInfo = {
-    title: 'Vault 13 Character Editor',
-    sub: '40 SPECIAL Pts · 3 Tag Skills · 0–2 Traits',
-    body: 'Spend all 40 S.P.E.C.I.A.L. points, pick 3 Tag Skills (+20% & 2× level-up growth), choose up to 2 optional Traits, and pick your Vault 13 appearance. Hover or click any stat, skill, or trait for details.',
-    note: 'Tip: Intelligence ≤ 3 unlocks classic Fallout 2 Low-INT dialogue across Vault City.'
-  };
+  let chosen = 'strength';
+  let mobileSkills = false;
+  let errorFlash = '';
 
   const pointsLeft = () => 40 - Object.values(draft.special).reduce((a, b) => a + b, 0);
+  const digits = n => String(Math.max(0, Math.min(99, Math.round(n)))).padStart(2, '0').split('').map(x => '<b>' + x + '</b>').join('');
 
-  function setCard(title, sub, body, note = '') {
-    focusInfo = { title, sub, body, note };
-    const card = $('#cc22-paper');
-    if (card) {
-      card.innerHTML = `<header><strong>${title}</strong><span>${sub}</span></header><div>${body}</div>${note ? '<small>' + note + '</small>' : ''}`;
+  function describeChosen(eff, skills, der) {
+    const sIdx = SKILL_META_2274.findIndex(r => r[0] === chosen);
+    if (sIdx >= 0) {
+      const m = SKILL_META_2274[sIdx];
+      const codes = m[4].map(s => SPECIAL_META_2274.find(x => x[0] === s)?.[1] || s).join(' + ');
+      const formula = (m[2] ? m[2] + '% + ' : '') + (m[3] > 1 ? m[3] + ' × ' : '') + (m[4].length > 1 && m[3] > 1 ? '(' + codes + ')' : codes);
+      const tagged = draft.tags.includes(m[0]);
+      return [m[1], sIdx, m[5], skills[m[0]] + '%' + (tagged ? ' · Tagged' : ''), 'Base  ' + formula + (tagged ? '  ·  +20% & 2× growth' : '  ·  Click to Tag')];
     }
+    const aIdx = SPECIAL_META_2274.findIndex(r => r[0] === chosen);
+    if (aIdx >= 0) {
+      const m = SPECIAL_META_2274[aIdx];
+      const bonus = traitStatBonus2274(m[0], draft.traits);
+      const v = eff[m[0]];
+      const note = bonus ? ('Base ' + draft.special[m[0]] + ' + ' + bonus + ' Trait = ' + v + ' (Range ' + (1 + bonus) + '–10)') : ('Base ' + v + ' · Use + or − to adjust');
+      return [m[2], 18 + aIdx, m[3], v + '  ·  ' + STAT_RANKS_2274[v - 1], note];
+    }
+    const tr = TRAITS21.find(t => t.id === chosen);
+    if (tr) {
+      const on = draft.traits.includes(tr.id);
+      return [tr.name, 34, tr.desc, on ? 'Selected (' + draft.traits.length + '/2)' : 'Optional Trait', 'Traits are permanent once you enter Vault City (up to 2).'];
+    }
+    const derivedMap = {
+      hp: ['Hit Points', 29, 'Starting health (25 + ST + 2 × EN). Determines how much damage you can survive.', der.hp + '/' + der.hp, ''],
+      ac: ['Armor Class', 31, 'Reduces enemy hit chance. Base AC equals Agility (0 if Kamikaze).', String(der.ac), ''],
+      ap: ['Action Points', 35, 'Combat points per turn (5 + AG / 2). Walking 1 hex costs 1 AP.', String(der.ap), ''],
+      cw: ['Carry Weight', 25, 'Maximum gear weight in pounds before becoming Overloaded.', der.cw + ' lb', ''],
+      melee: ['Melee Damage', 3, 'Bonus damage added to unarmed and melee strikes.', '+' + der.melee, ''],
+      pois: ['Poison Res.', 29, 'Natural resistance against radscorpion venom (5% × EN).', der.pois + '%', ''],
+      rad: ['Radiation Res.', 31, 'Natural resistance against wasteland radiation (2% × EN).', (2 * eff.endurance) + '%', ''],
+      seq: ['Sequence', 26, 'Initiative order in combat (2 × PE' + (draft.traits.includes('kamikaze') ? ' + 5 Kamikaze' : '') + ').', String(der.seq), ''],
+      heal: ['Healing Rate', 29, 'Hit points recovered per 3 hours rested via Pip-Boy.', String(der.heal), ''],
+      crit: ['Critical Chance', 33, 'Base chance for a critical strike (LK' + (draft.traits.includes('finesse') ? ' + 10% Finesse' : '') + ').', der.crit + '%', ''],
+      splvl: ['Skill Pts / Lvl', 28, 'Skill Points gained each level (5 + 2 × IN' + (draft.traits.includes('skilled') ? ' + 5 Skilled' : '') + (draft.traits.includes('gifted') ? ' − 5 Gifted' : '') + ').', '+' + der.spLvl, ''],
+      charpts: ['Character Points', 28, 'Unspent S.P.E.C.I.A.L. points. Spend all points (00 left) before starting Act I.', pointsLeft() + ' left', 'Lower stats to raise others. IN ≤ 3 unlocks classic Low-INT dialogue.'],
+      tagpts: ['Tag Skills', 28, 'Pick 3 specialty skills. Tagged skills receive +20% immediately and advance twice as fast (+2% per Skill Point).', (3 - draft.tags.length) + ' left', 'Click any skill in the list to tag or untag it.'],
+      sex: ['Sex', 35, 'Vault 13 bondservant dossier sex. Male animations are active now; Female is reserved for a future animation update.', 'Male', 'Female option disabled until female animations are built.'],
+      age: ['Age', 26, 'Your character’s age on the Vault City Acquisition Office bond docket (16–45).', 'Age ' + draft.age, ''],
+      name: ['Character Name', 27, 'Type your Vault 13 bondservant’s name directly into the top nameplate.', draft.name, '']
+    };
+    return derivedMap[chosen] || ['Character Editor', 27, 'Allocate all S.P.E.C.I.A.L. points, choose 3 Tag Skills, and select up to 2 optional Traits.', 'Level 1', ''];
   }
 
   function render() {
+    clampDraftForTraits2274(draft);
     const rem = pointsLeft();
+    const tagsLeft = 3 - draft.tags.length;
     const eff = effectiveSpecial2274(draft.special, draft.traits);
     const skills = computeInitialSkills2274(eff, draft.tags, draft.traits);
     const der = computeDerivedPreview2274(eff, draft.traits);
-    const canBegin = rem === 0 && draft.tags.length === 3;
+    const canBegin = rem === 0 && tagsLeft === 0;
 
-    const archBtns = CHAR_ARCHETYPES_2274.map(a =>
-      `<button type="button" class="cc22-mini ${draft.archetype === a.id ? 'on' : ''}" data-arch="${a.id}" title="${a.desc}">${a.title}</button>`
-    ).join('') + `<button type="button" class="cc22-mini" data-ccreset="1" title="Reset to 5 in every SPECIAL with 5 Character Points to spend">Blank (5 pts)</button>`;
-
-    const lookBtns = [['', 'Orig'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D']].map(([id, lbl]) =>
-      `<button type="button" class="cc22-mini" data-cclook="${id}" aria-pressed="${draft.appearance === id}">${lbl}</button>`
-    ).join('');
-
-    const specRows = SPECIAL_META_2274.map(([id, code, lbl]) => {
-      const baseV = draft.special[id], effV = eff[id];
-      const boosted = effV !== baseV;
-      return `<div class="cc22-spec-row" data-ccinfo-spec="${id}">
-        <b>${code}</b><span>${lbl}</span>
-        <span class="cc22-stepper">
-          <button type="button" class="cc22-mini" data-sdec="${id}" ${baseV <= 1 ? 'disabled' : ''}>−</button>
-          <strong class="${boosted ? 'boosted' : ''}" title="${boosted ? 'Base ' + baseV + ' + Trait bonus = ' + effV : 'Base ' + baseV}">${effV}${boosted ? '*' : ''}</strong>
-          <button type="button" class="cc22-mini" data-sinc="${id}" ${baseV >= 10 || rem <= 0 ? 'disabled' : ''}>+</button>
+    const specHtml = SPECIAL_META_2274.map(([id, code, lbl]) => {
+      const bonus = traitStatBonus2274(id, draft.traits);
+      const baseV = draft.special[id];
+      const effV = eff[id];
+      const maxBase = 10 - bonus;
+      const canDec = baseV > 1;
+      const canInc = baseV < maxBase && rem > 0;
+      return `<div class="cr-ed-specrow ${chosen === id ? 'reading' : ''}" data-ed-entry="${id}">
+        <button type="button" class="cr-ed-specbtn" data-ed-entry="${id}" title="${lbl}">
+          <strong>${code}</strong>
+          <span class="cr-count ${bonus ? 'boosted' : ''}">${digits(effV)}</span>
+          <span class="cr-ed-rank">${STAT_RANKS_2274[effV - 1]}</span>
+        </button>
+        <span class="cr-ed-pm">
+          <button type="button" data-sinc="${id}" ${canInc ? '' : 'disabled'} aria-label="Increase ${lbl}" title="Increase ${lbl} (+)">+</button>
+          <button type="button" data-sdec="${id}" ${canDec ? '' : 'disabled'} aria-label="Decrease ${lbl}" title="Decrease ${lbl} (−)">−</button>
         </span>
       </div>`;
     }).join('');
 
-    const skillBtns = SKILL_META_2274.map(([id, lbl]) => {
-      const on = draft.tags.includes(id);
-      return `<button type="button" class="cc22-skill-btn ${on ? 'tagged' : ''}" data-tag="${id}"><span>${on ? '★ ' : ''}${lbl}</span><output>${skills[id]}%</output></button>`;
-    }).join('');
+    const vitalsRows = [
+      ['hp', 'Hit Points', der.hp + '/' + der.hp],
+      ['ac', 'Armor Class', der.ac],
+      ['ap', 'Action Points', der.ap],
+      ['cw', 'Carry Weight', der.cw + ' lb'],
+      ['melee', 'Melee Damage', '+' + der.melee]
+    ].map(([id, lbl, val]) => `<button type="button" class="${chosen === id ? 'reading' : ''}" data-ed-entry="${id}">${lbl}<output>${val}</output></button>`).join('');
 
-    const traitBtns = TRAITS21.map(t => {
+    const detailsRows = [
+      ['pois', 'Poison Res.', der.pois + '%'],
+      ['rad', 'Radiation Res.', (2 * eff.endurance) + '%'],
+      ['seq', 'Sequence', der.seq],
+      ['heal', 'Healing Rate', der.heal],
+      ['crit', 'Critical Chance', der.crit + '%'],
+      ['splvl', 'Skill Pts / Lvl', '+' + der.spLvl]
+    ].map(([id, lbl, val]) => `<button type="button" class="${chosen === id ? 'reading' : ''}" data-ed-entry="${id}">${lbl}<output>${val}</output></button>`).join('');
+
+    const traitsHtml = TRAITS21.map(t => {
       const on = draft.traits.includes(t.id);
-      return `<button type="button" class="cc22-trait-btn ${on ? 'on' : ''}" data-ctrait="${t.id}" title="${t.desc}">${on ? '✓ ' : ''}${t.name}</button>`;
+      return `<button type="button" class="cr-ed-trait ${on ? 'on' : ''} ${chosen === t.id ? 'reading' : ''}" data-ctrait="${t.id}" title="${t.desc}"><i class="cr-pip" aria-hidden="true"></i><span>${t.name}</span></button>`;
     }).join('');
 
-    const skillModNote = [
-      draft.traits.includes('gifted') ? 'Gifted: −10% all skills, +1 all SPECIAL' : '',
-      draft.traits.includes('goodNatured') ? 'Good Natured: +15% social/med, −10% combat' : ''
-    ].filter(Boolean).join(' · ');
+    const skillsHtml = SKILL_META_2274.map(([id, lbl]) => {
+      const on = draft.tags.includes(id);
+      return `<button type="button" class="${on ? 'tagged' : ''} ${chosen === id ? 'reading' : ''}" data-tag="${id}"><span><i class="cr-pip" aria-hidden="true"></i>${lbl}</span><output>${skills[id]}%</output></button>`;
+    }).join('');
 
-    const html = `
-      <div class="cc22-top">
-        <div class="cc22-ident">
-          <label>Name <input id="cc-name" type="text" maxlength="18" value="${draft.name.replace(/"/g, '&quot;')}"></label>
-          <span class="cc22-age">
-            <span style="font-size:12.5px;color:#dfc684">Age</span>
-            <button type="button" class="cc22-mini" data-ccage="-1" ${draft.age <= 16 ? 'disabled' : ''}>−</button>
-            <strong style="min-width:22px;text-align:center;color:#e6ffd8;font-size:13.5px">${draft.age}</strong>
-            <button type="button" class="cc22-mini" data-ccage="1" ${draft.age >= 45 ? 'disabled' : ''}>+</button>
-          </span>
+    const [cardTitle, cardPic, cardDesc, cardSub, cardNote] = describeChosen(eff, skills, der);
+    const noteLine = errorFlash || cardNote || (!canBegin
+      ? (rem > 0 && tagsLeft > 0 ? 'Spend ' + rem + ' Char Pt' + (rem === 1 ? '' : 's') + ' & pick ' + tagsLeft + ' Tag Skill' + (tagsLeft === 1 ? '' : 's') + '.'
+        : rem > 0 ? 'Spend ' + rem + ' remaining Char Point' + (rem === 1 ? '' : 's') + ' to finish.'
+        : 'Pick ' + tagsLeft + ' more Tag Skill' + (tagsLeft === 1 ? '' : 's') + ' to finish.')
+      : 'Ready to enter Vault City (2274). Press Done to begin.');
+
+    const data = `<div class="cr-panel cr-editor ${mobileSkills ? 'training' : ''}" role="group" aria-label="Fallout 2 Character Editor">
+      <div class="cr-jump"><button type="button" class="ingot" data-ed-page="0" aria-pressed="${!mobileSkills}">Character</button><button type="button" class="ingot" data-ed-page="1" aria-pressed="${mobileSkills}">Skills (${draft.tags.length}/3)</button></div>
+      <div class="cr-left">
+        <div class="cr-name cr-ed-topbar">
+          <label class="ingot cr-ed-namewrap" title="Click to edit character name"><input id="cc-name" type="text" maxlength="18" value="${draft.name.replace(/"/g, '&quot;')}" aria-label="Character name"></label>
+          <div class="ingot cr-ed-agewrap" data-ed-entry="age">
+            <button type="button" class="cr-arrow" data-ccage="-1" ${draft.age <= 16 ? 'disabled' : ''} aria-label="Decrease age">◄</button>
+            <span>AGE ${draft.age}</span>
+            <button type="button" class="cr-arrow" data-ccage="1" ${draft.age >= 45 ? 'disabled' : ''} aria-label="Increase age">►</button>
+          </div>
+          <button type="button" class="ingot cr-ed-sex on" data-ed-entry="sex" aria-pressed="true" title="Male Vault 13 protagonist">Male</button>
+          <button type="button" class="ingot cr-ed-sex soon" disabled aria-disabled="true" title="Female option coming once female animations are built">Female</button>
         </div>
-        <div class="cc22-presets">${archBtns}</div>
+        <div class="cr-spec cr-ed-spec">${specHtml}</div>
+        <div class="cr-vitals cr-screen">${vitalsRows}</div>
+        <div class="cr-details cr-screen">${detailsRows}</div>
+        <button type="button" class="cr-xp cr-screen cr-ed-pool ${rem > 0 ? 'need' : ''}" data-ed-entry="charpts">
+          <span>CHAR POINTS</span>
+          <span class="cr-count">${digits(rem)}</span>
+        </button>
+        <div class="cr-view cr-ed-view" title="Click figure to rotate · Use arrows to change appearance">
+          <canvas id="cc22-canvas" width="170" height="274" aria-label="Vault 13 appearance preview"></canvas>
+          <div class="cr-ed-lookbar">
+            <button type="button" class="cr-arrow" data-cclook-step="-1" aria-label="Previous appearance" title="Previous appearance">◄</button>
+            <button type="button" class="cr-arrow" data-cclook-step="1" aria-label="Next appearance" title="Next appearance">►</button>
+          </div>
+        </div>
+        <div class="cr-tabs cr-ed-tabs">
+          <button type="button" class="ingot" aria-pressed="true" data-ed-entry="gifted">Optional Traits (${draft.traits.length}/2)</button>
+          <button type="button" class="ingot cr-ed-resetbtn" data-ccreset="1" title="Reset to blank Fallout 2 sheet (all 5s, 5 Char Points)">Blank</button>
+        </div>
+        <div class="cr-notes cr-screen cr-ed-traits">${traitsHtml}</div>
       </div>
-      <div class="cc22-grid">
-        <div class="cc22-box">
-          <div class="cc22-look-row">
-            <div class="cc22-stage" id="cc22-stage" title="Click to rotate Vault 13 preview"><canvas id="cc22-canvas" width="90" height="122"></canvas></div>
-            <div>
-              <div style="font-size:12px;color:#dfc684;margin-bottom:2px">Vault 13 Appearance</div>
-              <div class="cc22-looks">${lookBtns}</div>
-              <div style="font-size:11px;color:#8bb378;margin-top:4px">Click figure to rotate</div>
-            </div>
-          </div>
-          <div class="cc22-pool ${rem > 0 ? 'need' : ''}"><span>Char Points Left</span><strong>${rem}</strong></div>
-          ${specRows}
-          <div class="cc22-derived">
-            <div><span>HP</span><strong>${der.hp}</strong></div>
-            <div><span>AP</span><strong>${der.ap}</strong></div>
-            <div><span>AC</span><strong>${der.ac}</strong></div>
-            <div><span>Carry Wt</span><strong>${der.cw} lb</strong></div>
-            <div><span>Melee</span><strong>+${der.melee}</strong></div>
-            <div><span>Crit</span><strong>${der.crit}%</strong></div>
-            <div><span>Seq</span><strong>${der.seq}</strong></div>
-            <div><span>Pts/Lvl</span><strong>+${der.spLvl}</strong></div>
-          </div>
+      <div class="cr-right">
+        <button type="button" class="ingot cr-heading" data-ed-entry="tagpts">Skills</button>
+        <div class="cr-skills cr-screen cr-ed-skills"><div class="cr-list">${skillsHtml}</div></div>
+        <button type="button" class="cr-points ingot ${tagsLeft > 0 ? 'need' : ''}" data-ed-entry="tagpts">
+          Tag Skills <span class="cr-count" aria-live="polite">${digits(tagsLeft)}</span>
+        </button>
+        <article class="cr-paper" id="cc22-paper" aria-live="polite">
+          <header><strong>${cardTitle}</strong><span>${cardSub}</span></header>
+          <div class="cr-ink" aria-hidden="true" style="background-position:${20 * (cardPic % 6)}% ${20 * Math.floor(cardPic / 6)}%"></div>
+          <div>${cardDesc}</div>
+          <small class="${errorFlash ? 'warn-note' : ''}">${noteLine}</small>
+        </article>
+        <div class="cr-footer">
+          <button type="button" class="ingot ${canBegin ? '' : 'dim-verb'}" data-ed-verb="Done">Done</button>
+          <button type="button" class="ingot" data-ed-verb="Back">Select</button>
+          ${!isBoot ? '<button type="button" class="ingot" data-ed-verb="Cancel">Cancel</button>' : ''}
         </div>
-        <div class="cc22-box">
-          <h3>Skills — Choose 3 Tag Skills (${draft.tags.length}/3)</h3>
-          <div class="cc22-skills-list">${skillBtns}</div>
-          <div style="margin-top:6px;font-size:11px;color:#a8db8e">${skillModNote || 'Tagged skills gain +20% immediately and advance twice as fast (+2% per Skill Point) on level-up.'}</div>
-        </div>
-        <div class="cc22-box">
-          <h3>Optional Traits (${draft.traits.length}/2)</h3>
-          <div class="cc22-traits-grid">${traitBtns}</div>
-          <article class="cc22-paper" id="cc22-paper" aria-live="polite">
-            <header><strong>${focusInfo.title}</strong><span>${focusInfo.sub}</span></header>
-            <div>${focusInfo.body}</div>
-            ${focusInfo.note ? '<small>' + focusInfo.note + '</small>' : ''}
-          </article>
-        </div>
-      </div>`;
+      </div>
+    </div>`;
 
-    const promptNote = canBegin ? '' :
-      (rem > 0 && draft.tags.length < 3 ? 'Allocate ' + rem + ' remaining SPECIAL point' + (rem === 1 ? '' : 's') + ' and select ' + (3 - draft.tags.length) + ' more Tag Skill' + (3 - draft.tags.length === 1 ? '' : 's') + '.'
-        : rem > 0 ? 'Allocate all ' + rem + ' remaining SPECIAL point' + (rem === 1 ? '' : 's') + ' to begin.'
-        : 'Select ' + (3 - draft.tags.length) + ' more Tag Skill' + (3 - draft.tags.length === 1 ? '' : 's') + ' (3 total) to begin.');
-
-    const btns = [
-      ...(canBegin ? [['Begin Act I with Custom Character.', () => applyCharacter2274(draft), 'gold']] : []),
-      ['Back to Character Selection.', () => openCharSelect2274({ isBoot, backFn: isBoot ? null : menu })],
-      ...(!isBoot ? [['Cancel.', () => backFn ? backFn() : hide()]] : [])
-    ];
-
-    show('SERVANTS OF THE GATE   /   VAULT 13 INTAKE', 'Character Creation (Fallout 2 SPECIAL)',
-      promptNote, btns, html, 'charcreate2274' + (isBoot ? ' bootlock2274' : ''),
+    show('Character Editor', 'Character', '', [], data, 'record charcreate2274' + (isBoot ? ' bootlock2274' : ''),
       isBoot ? () => openCharSelect2274({ isBoot: true }) : (backFn || hide));
 
     function drawPreview() {
@@ -3526,112 +3564,101 @@ function openCharCreate2274(opts = menu) {
       const g = cv.getContext('2d');
       g.clearRect(0, 0, cv.width, cv.height);
       g.imageSmoothingQuality = 'high';
-      if (typeof drawSuit === 'function') drawSuit(g, heading, 0, 45, 114, 108, draft.appearance);
+      if (typeof drawSuit === 'function') drawSuit(g, heading, 0, 85, 248, 224, draft.appearance);
     }
     drawPreview();
 
-    const stage = $('#cc22-stage');
-    if (stage) stage.onclick = () => { heading = (heading + 1) % 6; audio.play('tick'); drawPreview(); };
+    const cv = $('#cc22-canvas');
+    if (cv) cv.onclick = () => { heading = (heading + 1) % 6; audio.play('tick'); drawPreview(); };
 
     const nameIn = $('#cc-name');
-    if (nameIn) nameIn.oninput = () => { draft.name = nameIn.value.slice(0, 18) || 'Thirteen'; };
+    if (nameIn) {
+      nameIn.onfocus = () => { chosen = 'name'; errorFlash = ''; };
+      nameIn.oninput = () => { draft.name = nameIn.value.slice(0, 18) || 'Thirteen'; };
+    }
 
-    pane.querySelectorAll('[data-ccage]').forEach(b => b.onclick = () => {
-      draft.age = Math.max(16, Math.min(45, draft.age + Number(b.dataset.ccage)));
-      audio.play('tick'); render();
-    });
-    pane.querySelectorAll('[data-cclook]').forEach(b => b.onclick = () => {
-      draft.appearance = Appearance.clean(b.dataset.cclook);
-      audio.play('tick'); render();
-    });
-    pane.querySelectorAll('[data-ccreset]').forEach(b => b.onclick = () => {
-      draft.archetype = 'custom';
-      draft.special = { strength: 5, perception: 5, endurance: 5, charisma: 5, intelligence: 5, agility: 5, luck: 5 };
-      draft.tags = [];
-      draft.traits = [];
-      setCard('Blank Fallout 2 Sheet', '5 Char Points · 0/3 Tags', 'Every S.P.E.C.I.A.L. attribute starts at 5 with 5 unspent Character Points. Lower stats to raise others, pick 3 Tag Skills, and add up to 2 optional Traits.');
-      audio.play('tick'); render();
-    });
-    pane.querySelectorAll('[data-arch]').forEach(b => b.onclick = () => {
-      const a = CHAR_ARCHETYPES_2274.find(x => x.id === b.dataset.arch);
-      if (!a) return;
-      draft.archetype = a.id;
-      draft.name = a.name;
-      draft.age = a.age;
-      draft.appearance = Appearance.clean(a.appearance);
-      draft.special = { ...a.special };
-      draft.tags = a.tags.slice();
-      draft.traits = a.traits.slice();
-      setCard(a.name + ' · ' + a.title, 'Pre-Made Template', a.playstyle, 'You can customize any SPECIAL stat, Tag Skill, Trait, Name, Age, or Appearance before starting.');
-      audio.play('skillOk'); render();
-    });
-    pane.querySelectorAll('[data-ccinfo-spec]').forEach(el => {
-      const showSpec = () => {
-        const meta = SPECIAL_META_2274.find(r => r[0] === el.dataset.ccinfoSpec);
-        if (!meta) return;
-        const v = eff[meta[0]];
-        setCard(meta[2], meta[1] + ' ' + v + ' · ' + STAT_RANKS_2274[v - 1], meta[3],
-          eff[meta[0]] !== draft.special[meta[0]] ? 'Base ' + draft.special[meta[0]] + ' boosted by active Trait.' : '');
-      };
-      el.onmouseenter = showSpec;
-      el.onclick = e => { if (!e.target.closest('button')) showSpec(); };
-    });
-    pane.querySelectorAll('[data-sdec]').forEach(b => b.onclick = () => {
-      const k = b.dataset.sdec;
-      if (draft.special[k] > 1) {
-        draft.special[k]--; draft.archetype = 'custom';
-        const meta = SPECIAL_META_2274.find(r => r[0] === k);
-        const nextEff = effectiveSpecial2274(draft.special, draft.traits)[k];
-        if (meta) focusInfo = { title: meta[2], sub: meta[1] + ' ' + nextEff + ' · ' + STAT_RANKS_2274[nextEff - 1], body: meta[3], note: '' };
-        audio.play('tick'); render();
+    const panel = $('.cr-editor');
+    if (!panel) return;
+    panel.onclick = e => {
+      const b = e.target.closest('button');
+      if (!b || b.disabled) return;
+      errorFlash = '';
+      if (b.dataset.edPage !== undefined) {
+        mobileSkills = b.dataset.edPage === '1';
+        audio.play('tick'); render(); return;
       }
-    });
-    pane.querySelectorAll('[data-sinc]').forEach(b => b.onclick = () => {
-      const k = b.dataset.sinc;
-      if (draft.special[k] < 10 && pointsLeft() > 0) {
-        draft.special[k]++; draft.archetype = 'custom';
-        const meta = SPECIAL_META_2274.find(r => r[0] === k);
-        const nextEff = effectiveSpecial2274(draft.special, draft.traits)[k];
-        if (meta) focusInfo = { title: meta[2], sub: meta[1] + ' ' + nextEff + ' · ' + STAT_RANKS_2274[nextEff - 1], body: meta[3], note: '' };
-        audio.play('tick'); render();
+      if (b.dataset.ccage) {
+        draft.age = Math.max(16, Math.min(45, draft.age + Number(b.dataset.ccage)));
+        chosen = 'age'; audio.play('tick'); render(); return;
       }
-    });
-    pane.querySelectorAll('[data-tag]').forEach(b => {
-      const meta = SKILL_META_2274.find(r => r[0] === b.dataset.tag);
-      b.onmouseenter = () => {
-        if (!meta) return;
-        const codes = meta[4].map(s => SPECIAL_META_2274.find(x => x[0] === s)?.[1] || s).join(' + ');
-        const formula = (meta[2] ? meta[2] + '% + ' : '') + (meta[3] > 1 ? meta[3] + ' × ' : '') + (meta[4].length > 1 && meta[3] > 1 ? '(' + codes + ')' : codes);
-        setCard(meta[1], skills[meta[0]] + '%' + (draft.tags.includes(meta[0]) ? ' · Tagged' : ''), meta[5], 'Base formula: ' + formula);
-      };
-      b.onclick = () => {
+      if (b.dataset.cclookStep) {
+        const cur = Math.max(0, APPEARANCE_ORDER_2274.indexOf(draft.appearance));
+        draft.appearance = APPEARANCE_ORDER_2274[(cur + Number(b.dataset.cclookStep) + APPEARANCE_ORDER_2274.length) % APPEARANCE_ORDER_2274.length];
+        audio.play('tick'); drawPreview(); return;
+      }
+      if (b.dataset.ccreset) {
+        draft.archetype = 'custom';
+        draft.special = { strength: 5, perception: 5, endurance: 5, charisma: 5, intelligence: 5, agility: 5, luck: 5 };
+        draft.tags = []; draft.traits = [];
+        chosen = 'charpts'; audio.play('tick'); render(); return;
+      }
+      if (b.dataset.sdec) {
+        const k = b.dataset.sdec;
+        if (draft.special[k] > 1) {
+          draft.special[k]--; draft.archetype = 'custom'; chosen = k;
+          audio.play('tick'); render();
+        }
+        return;
+      }
+      if (b.dataset.sinc) {
+        const k = b.dataset.sinc;
+        const maxBase = 10 - traitStatBonus2274(k, draft.traits);
+        if (draft.special[k] < maxBase && pointsLeft() > 0) {
+          draft.special[k]++; draft.archetype = 'custom'; chosen = k;
+          audio.play('tick'); render();
+        }
+        return;
+      }
+      if (b.dataset.tag) {
         const k = b.dataset.tag, idx = draft.tags.indexOf(k);
         if (idx >= 0) draft.tags.splice(idx, 1);
         else if (draft.tags.length < 3) draft.tags.push(k);
-        else { audio.play('denied'); return; }
-        draft.archetype = 'custom';
-        if (meta) {
-          const nextSkills = computeInitialSkills2274(eff, draft.tags, draft.traits);
-          focusInfo = { title: meta[1], sub: nextSkills[k] + '%' + (draft.tags.includes(k) ? ' · Tagged (+20%)' : ''), body: meta[5], note: 'Click any skill to toggle Tag status (3 required).' };
-        }
-        audio.play('tick'); render();
-      };
-    });
-    pane.querySelectorAll('[data-ctrait]').forEach(b => {
-      const t = TRAITS21.find(x => x.id === b.dataset.ctrait);
-      b.onmouseenter = () => {
-        if (t) setCard(t.name, draft.traits.includes(t.id) ? 'Selected Trait' : 'Optional Trait', t.desc, 'Traits are permanent once chosen (0 to 2 max).');
-      };
-      b.onclick = () => {
+        else { audio.play('denied'); errorFlash = 'You can only tag 3 skills. Untag one first.'; chosen = k; render(); return; }
+        draft.archetype = 'custom'; chosen = k;
+        audio.play('tick'); render(); return;
+      }
+      if (b.dataset.ctrait) {
         const k = b.dataset.ctrait, idx = draft.traits.indexOf(k);
         if (idx >= 0) draft.traits.splice(idx, 1);
         else if (draft.traits.length < 2) draft.traits.push(k);
-        else { audio.play('denied'); return; }
-        draft.archetype = 'custom';
-        if (t) focusInfo = { title: t.name, sub: draft.traits.includes(k) ? 'Trait Selected (' + draft.traits.length + '/2)' : 'Trait Removed', body: t.desc, note: 'All SPECIAL and 18 skill ratings update live.' };
+        else { audio.play('denied'); errorFlash = 'Maximum 2 Traits allowed. Deselect one first.'; chosen = k; render(); return; }
+        clampDraftForTraits2274(draft);
+        draft.archetype = 'custom'; chosen = k;
+        audio.play('tick'); render(); return;
+      }
+      if (b.dataset.edVerb) {
+        const v = b.dataset.edVerb;
+        if (v === 'Done') {
+          if (pointsLeft() > 0 || draft.tags.length !== 3) {
+            audio.play('denied');
+            errorFlash = pointsLeft() > 0
+              ? 'Spend all ' + pointsLeft() + ' remaining Char Point' + (pointsLeft() === 1 ? '' : 's') + ' before beginning.'
+              : 'Select ' + (3 - draft.tags.length) + ' more Tag Skill' + (3 - draft.tags.length === 1 ? '' : 's') + ' (3 total).';
+            chosen = pointsLeft() > 0 ? 'charpts' : 'tagpts';
+            render(); return;
+          }
+          applyCharacter2274(draft); return;
+        }
+        audio.play('ui');
+        if (v === 'Back') return openCharSelect2274({ isBoot, backFn: isBoot ? null : menu });
+        if (v === 'Cancel') return backFn ? backFn() : hide();
+        return;
+      }
+      if (b.dataset.edEntry) {
+        chosen = b.dataset.edEntry;
         audio.play('tick'); render();
-      };
-    });
+      }
+    };
   }
   render();
 }

@@ -2620,20 +2620,22 @@ function endTurn(){
   const c=state.combat;
   c.guard=c.ap;c.ap=0;c.turn='enemy';hint('');
   const hostiles=orderedHostiles();
+  const fleeing=getZoneHumanCombatants().filter(t=>!t.dead&&t.hp>0&&!t.hostile&&!t.ko&&!t.stun&&t.escape);
+  const queue=[...hostiles,...fleeing].sort((a,b)=>enemySequence(b)-enemySequence(a));
   // Continue below the player in the sequence, then wrap to faster actors.
-  if(c.initiative!=null)hostiles.sort((a,b)=>Number(enemySequence(a)>c.initiative)-Number(enemySequence(b)>c.initiative));
-  c.enemyQueue=hostiles;
+  if(c.initiative!=null)queue.sort((a,b)=>Number(enemySequence(a)>c.initiative)-Number(enemySequence(b)>c.initiative));
+  c.enemyQueue=queue;
   c.activeEnemy=c.enemyQueue[0]||null;
   c.enemyAP=c.activeEnemy?.apMax||8;c.attacks=0;
   renderVitals();
   audio.play('turn');
-  if(!hostiles.length){
+  if(!queue.length){
     nextAction('handoff',.22);
     update('No hostiles engaged.'+(c.guard?' +'+c.guard+' AC.':''));
     return;
   }
-  const whoName=hostiles.length===1?(hostiles[0].name||'Radscorpion'):'Enemies';
-  nextAction('wait',.42);
+  const whoName=hostiles.length===1?(hostiles[0].name||'Radscorpion'):hostiles.length>1?'Enemies':(queue[0].name||'Bystanders');
+  nextAction('wait',.56);
   update(whoName+'’s turn.'+(c.guard?' +'+c.guard+' AC.':''));
 }
 // Six facings. Only the three sectors behind the courier use the rear hit.
@@ -2645,12 +2647,12 @@ function counterReaction(hit,look,incoming){
 function advanceEnemyQueue(){
   const c=state.combat;
   if(c.enemyQueue?.length)c.enemyQueue.shift();
-  while(c.enemyQueue?.length&&(c.enemyQueue[0].hp<=0||c.enemyQueue[0].dead))c.enemyQueue.shift();
+  while(c.enemyQueue?.length&&(c.enemyQueue[0].hp<=0||c.enemyQueue[0].dead||(!c.enemyQueue[0].hostile&&!c.enemyQueue[0].escape)))c.enemyQueue.shift();
   if(c.enemyQueue?.length){
     c.activeEnemy=c.enemyQueue[0];
     c.enemyAP=c.activeEnemy.apMax||8;
     c.attacks=0;
-    nextAction('wait',.22);
+    nextAction('wait',.46);
     return;
   }
   if(c.opening){c.activeEnemy=null;nextAction('handoff',.22);return}
@@ -3044,6 +3046,24 @@ function npcEnemyAction(e){
     c.enemyAP=0;return advanceEnemyQueue();
   }
   if(e.isRat)return rats.turn(e);
+  // Turn-based fleeing for panicked non-hostile bystanders (strictly spends AP on their own turn!)
+  if(!e.hostile){
+    const esc=e.escape;
+    const stepCost=e.slow?2:1;
+    if(esc?.to&&c.enemyAP>=stepCost){
+      const dest=activeNearest(esc.to.x,esc.to.y);
+      if(dest&&dest!==e.cell&&!window.traceWall(e,dest)&&freeGround(dest,e)){
+        c.enemyAP-=stepCost;e.moved=true;
+        const next=esc.path?.shift();
+        if(next){esc.from={x:dest.x,y:dest.y};esc.to=next;esc.time=0;}
+        else delete e.escape;
+        nextAction('npcMove',.26,{attacker:e,from:{x:e.x,y:e.y},to:dest});
+        audio.play('bootStep');return;
+      }
+      delete e.escape;
+    }
+    return advanceEnemyQueue();
+  }
   // Smart Fallout 2 AI: wounded human fighters carrying a Stimpak inject one below 42% HP (consumes it from loot!)
   if(!e.flee&&e.skin!=='Radscorpion'&&e.hp<=e.maxHP*.42&&(e.loot?.shot||0)>0&&c.enemyAP>=2){
     e.loot.shot--;
@@ -3053,21 +3073,24 @@ function npcEnemyAction(e){
     audio.play('stimpak');
     spawnFloat16(e,'+'+healed+' HP','heal');
     update(e.name+' injects a Stimpak (+'+healed+' HP)!');
-    nextAction('wait',.38);return;
+    nextAction('wait',.58);return;
   }
   if(armLocked(e.weapon,e)){
     e.disarmed=true;e.weapon=null;e.attackPose=null;
     spawnFloat16(e,'ARM DISABLED','bark');
   }
   const wId=e.weapon,w=wId&&goods[wId]?.weapon;
-  // Authentic Fallout 2 morale: critically wounded non-fanatic humans without Stimpaks panic and fall back!
+  // Authentic Fallout 2 morale: critically wounded non-fanatic humans without Stimpaks panic and fall back (turn-based AP)!
   if(e.skin!=='Radscorpion'&&!e.flee&&!['vcSecurity','bos','enclave','creature'].includes(e.faction)&&
-     e.hp<=e.maxHP*.22&&!(e.loot?.shot>0)&&c.enemyAP>=2&&e.cell){
+     e.hp<=e.maxHP*.22&&!(e.loot?.shot>0)&&c.enemyAP>=(e.slow?2:1)&&e.cell){
     const away=pushCell16(player.cell,e.cell,1);
-    if(away.moved&&away.cell!==e.cell&&!window.traceWall(e,away.cell)&&freeGround(away.cell,e)){
+    const escapeStep=(away.moved&&away.cell!==e.cell&&!window.traceWall(e,away.cell)&&freeGround(away.cell,e))
+      ? away.cell
+      : (()=>{const gp=groundPaths(e,3,(p,n)=>localRange(p,player)+(window.traceWall(p,player)?2:0)-.15*n);return gp.length?activeNearest(gp[0].x,gp[0].y):null;})();
+    if(escapeStep&&escapeStep!==e.cell){
       c.enemyAP-=e.slow?2:1;e.moved=true;
       if(c.attacks===0)spawnFloat16(e,'I’m out of here!','bark');
-      nextAction('npcMove',.28,{attacker:e,from:{x:e.x,y:e.y},to:away.cell});
+      nextAction('npcMove',.30,{attacker:e,from:{x:e.x,y:e.y},to:escapeStep});
       audio.play('bootStep');return;
     }
   }
@@ -3082,7 +3105,7 @@ function npcEnemyAction(e){
         audio.play('reload18');
         spawnFloat16(e,'RELOAD','bark');
         update(e.name+' reloads their '+goods[wId].name+'.');
-        nextAction('wait',.42);return;
+        nextAction('wait',.58);return;
       }
       return advanceEnemyQueue();
     }
@@ -3092,18 +3115,21 @@ function npcEnemyAction(e){
     const clearCell=e.cell.near.find(nc=>nc!==player.cell&&!window.traceWall(e,nc)&&!window.traceWall(nc,player)&&freeGround(nc,e));
     if(clearCell){
       c.enemyAP-=e.slow?2:1;e.moved=true;
-      nextAction('npcMove',.28,{attacker:e,from:{x:e.x,y:e.y},to:clearCell});
+      nextAction('npcMove',.30,{attacker:e,from:{x:e.x,y:e.y},to:clearCell});
       audio.play('bootStep');return;
     }
   }
-  // Panicked unarmed civilians try to back away when wounded
-  if(!w&&e.flee&&e.hp<=e.maxHP*.6&&c.enemyAP>=2&&e.cell){
+  // Panicked unarmed civilians try to back away when wounded (turn-based AP!)
+  if(!w&&e.flee&&e.hp<=e.maxHP*.6&&c.enemyAP>=(e.slow?2:1)&&e.cell){
     const away=pushCell16(player.cell,e.cell,1);
-    if(away.moved&&away.cell!==e.cell){
+    const escapeStep=(away.moved&&away.cell!==e.cell&&!window.traceWall(e,away.cell)&&freeGround(away.cell,e))
+      ? away.cell
+      : (()=>{const gp=groundPaths(e,3,(p,n)=>localRange(p,player)+(window.traceWall(p,player)?2:0)-.15*n);return gp.length?activeNearest(gp[0].x,gp[0].y):null;})();
+    if(escapeStep&&escapeStep!==e.cell){
       c.enemyAP-=e.slow?2:1;
       e.moved=true;
       if(c.attacks===0)spawnFloat16(e,'Help! Guards!','bark');
-      nextAction('npcMove',.28,{attacker:e,from:{x:e.x,y:e.y},to:away.cell});
+      nextAction('npcMove',.30,{attacker:e,from:{x:e.x,y:e.y},to:escapeStep});
       audio.play('bootStep');return;
     }
   }
@@ -3134,7 +3160,7 @@ function npcEnemyAction(e){
         spawnFloat16(cpTarget,'MISS','miss');
         update(e.name+' attacks '+cpTarget.name+' and misses.');
       }
-      nextAction('wait',.42);return;
+      nextAction('wait',.64);return;
     }
   }
   // Ranged armed NPCs shoot if in range & clear LOS
@@ -3148,7 +3174,7 @@ function npcEnemyAction(e){
     const fam=typeof maleMotion==='object'?maleMotion.family(wId):'pistol';
     const has3D=typeof humanFrames==='object'&&!!humanFrames[e.skin];
     e.attackPose=cityCast.has(e.skin)?'shoot':has3D?(fam==='smg10'?'smg10/Fire:1':fam==='huntingRifle'?'huntingRifle/Fire:1':'pistol/High:3'):0;
-    nextAction('npcShoot',.62,{attacker:e,weapon:wId,wind:.24,contact:false,pending,reaction});
+    nextAction('npcShoot',.88,{attacker:e,weapon:wId,wind:.32,contact:false,pending,reaction});
     return;
   }
   // Melee unarmed NPCs (and multi-zone Radscorpions) strike if within reach
@@ -3160,7 +3186,7 @@ function npcEnemyAction(e){
     const reaction=counterReaction(pending.hit,look,incoming);
     const isRad=e.skin==='Radscorpion';
     e.attackPose=isRad?1:cityCast.has(e.skin)?'punch':(art.strikes?.[e.skin]?113:0);
-    nextAction('npcPunch',.56,{attacker:e,wind:.22,contact:false,pending,reaction,radSting:isRad&&Math.random()<.35});
+    nextAction('npcPunch',.76,{attacker:e,wind:.26,contact:false,pending,reaction,radSting:isRad&&Math.random()<.35});
     audio.play(isRad?'sting':'punch');return;
   }
   // Otherwise move closer along walkable hex grid
@@ -3169,7 +3195,7 @@ function npcEnemyAction(e){
     if(path?.length&&path[0]!==player.cell&&!window.traceWall(e,path[0])&&freeGround(path[0],e)){
       c.enemyAP-=e.slow?2:1;
       e.moved=true;
-      nextAction('npcMove',.28,{attacker:e,from:{x:e.x,y:e.y},to:path[0]});
+      nextAction('npcMove',.30,{attacker:e,from:{x:e.x,y:e.y},to:path[0]});
       audio.play(e.skin==='Radscorpion'?'scuttle':'bootStep');return;
     }
   }
@@ -3603,7 +3629,7 @@ function battleTick(dt){
   if(c.blasts?.length)c.blasts=c.blasts.filter(b=>(b.t+=dt)<b.span);
   for(const nt of Object.values(state.npcCombat||{})){
     if(nt.zoneId!==window.ACTIVE_ZONE_ID)continue;
-    if(nt.escape)moveToCover(nt,dt);
+    if(nt.escape&&!inBattle())moveToCover(nt,dt);
     maleMotion.dress(nt,dt);
     if(nt.hitT>0)nt.hitT=Math.max(0,nt.hitT-dt);
     const end=nt.death?.duration??1;
@@ -3729,7 +3755,12 @@ function battleTick(dt){
     audio.play('defeat');return;
   }
   c.action=null;
-  if(c.turn==='enemy')enemyAction();
+  if(c.turn==='enemy'){
+    if((a.kind==='npcShoot'||a.kind==='npcPunch'||a.kind==='claw'||a.kind==='sting')&&c.enemyAP>=3&&c.attacks<2){
+      nextAction('wait',.38);return;
+    }
+    enemyAction();
+  }
   else if(a.kind==='scuttle')positionFoe();
   else if(!c.ap)endTurn();
   else renderSlot();
@@ -4712,6 +4743,36 @@ function arrive(){
     const id=plan;plan=null;yardAction20(id);
   }else plan=null;
 }
+// Authentic Fallout 2 360° NPC conversation approach: talk from any open adjacent angle (never jammed from the front!),
+// falling back to authored walk-up anchors for counter-blocked NPCs like bartenders and clerks.
+window.bestTalkCell2274=function bestTalkCell2274(actorPos,fallbackAnchor=null,originCell=null){
+  const origin=originCell||player.cell;
+  if(!origin||!actorPos)return fallbackAnchor?activeNearest(...fallbackAnchor):null;
+  const anchorCell=fallbackAnchor?activeNearest(...fallbackAnchor):null;
+  if((localRange(origin,actorPos)<=1.65&&!window.traceWall(origin,actorPos))||
+     (anchorCell&&origin===anchorCell&&dist(origin.x-actorPos.x,origin.y-actorPos.y)<=215)){
+    return origin;
+  }
+  const grid=activeGrid();
+  const around=grid.filter(p=>localRange(p,actorPos)<=1.65&&localRange(p,actorPos)>.35&&!window.traceWall(p,actorPos));
+  const pickBest=list=>{
+    let best=null,bestLen=Infinity,bestDist=Infinity;
+    for(const p of list){
+      const path=p===origin?[]:accessiblePath(origin,p);
+      if(p!==origin&&!path.length)continue;
+      const d=localRange(p,actorPos);
+      if(path.length<bestLen||(path.length===bestLen&&d<bestDist)){
+        best=p;bestLen=path.length;bestDist=d;
+      }
+    }
+    return best;
+  };
+  const freeAround=around.filter(p=>p===origin||freeGround(p,null));
+  const found=pickBest(freeAround)||pickBest(around);
+  if(found)return found;
+  if(anchorCell&&(anchorCell===origin||accessiblePath(origin,anchorCell).length))return anchorCell;
+  return anchorCell||activeNearest(actorPos.x,actorPos.y);
+};
 function go(id){
   if(motion20||gate18||tryFieldSkill(id))return;
   const atkCursor=yardMode16==='attack'||field.classList.contains('attack-mode');
@@ -4745,17 +4806,30 @@ function go(id){
   }
   if(id==='walker21'){
     if(state.room)return warn('Return to the yard first.');
-    if(dist(player.x-walker19.x,player.y-walker19.feet)<=150){
+    const wPos={x:walker19.x,y:walker19.feet};
+    if(localRange(player,wPos)<=1.65&&!window.traceWall(player,wPos)){
       const view=toward(walker19.x-player.x,walker19.feet-player.y);
       player.dir=view<3?1:-1;player.row=view<3?view-1:4-view;
       if(tryFieldSkill('walker21'))return;
       return talkWalker21();
     }
-    return navigate(nearest(walker19.x,walker19.feet+24),'walker21');
+    const wDest=window.bestTalkCell2274(wPos,[walker19.x,walker19.feet+24]);
+    return navigate(wDest||nearest(walker19.x,walker19.feet+24),'walker21');
   }
   if(id.startsWith('__drop:'))return pickupDrop21(Number(id.slice(7)));
   if(state.room&&!fittings[id])return warn('Return to the yard first.');
   if(id!=='enemy'){
+    if(['keeper','cook','fitter','clerk'].includes(id)){
+      const moved=state.npcCombat?.[npcKey('processingGate',id)];
+      const live=moved?.moved?moved:id==='keeper'?npc:crew.find(w=>w.id===id)||targets[id];
+      const dest=window.bestTalkCell2274({x:live.x,y:live.y},moved?.moved?null:targets[id].anchor);
+      if(dest===player.cell){
+        const view=toward(live.x-player.x,live.y-player.y);
+        player.dir=view<3?1:-1;player.row=view<3?view-1:4-view;
+        return yardAction20(id);
+      }
+      if(dest)return navigate(dest,id);
+    }
     const moved=state.npcCombat?.[npcKey('processingGate',id)];
     return navigate(moved?.moved?nearest(moved.x,moved.y+24):targets[id].cell,id);
   }
