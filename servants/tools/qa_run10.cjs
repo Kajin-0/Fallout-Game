@@ -277,8 +277,8 @@ async function main(){
    }
    return paths;
   });
-  await ev(()=>{fresh();player.running=true;navigate(cells.find(t=>t.x===999&&t.y===640));advance(.04);crossDoor(true)});
-  const reset=await look();assert(!reset.run&&!reset.move);tests.door=true;
+  await ev(()=>{fresh();player.running=true;navigate(cells.find(t=>t.x===999&&t.y===640));advance(.04);state.story.annexAccess=true;crossDoor(true)});
+  const reset=await look();assert(!reset.run&&!reset.move);assert.equal(await ev(()=>ACTIVE_ZONE_ID),"processingAnnex");tests.door=true;
   assert.deepEqual(tests.bank=await ev(atlas),[50,6048]);
   for(const power of [false,true]){
    await ev(heavy=>{fresh();if(heavy){state.bag.power=1;wear(state,'power')}},power);
@@ -304,7 +304,7 @@ async function main(){
   }
   const priv=file.includes('Private');
   tests.decoded=await ev(()=>audio.bank.clips.size+(audio.bank.extras32?.size||0));
-  assert.equal(tests.decoded,priv?47:0);
+  assert.equal(tests.decoded,priv?75:0);
   if(minimal)assert.equal(tests.one[3],0);
   tests.exit=await ev(()=>{
    fresh();player.running=true;

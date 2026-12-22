@@ -1,0 +1,91 @@
+'use strict';
+// Registered NPCs. Loot and aimed shots use the world plates. Dialogue uses a closer camera.
+const cityCast = (() => {
+  const sheets = {};
+  let portraits;
+  const has = skin => Object.hasOwn(cityFrames, skin);
+  async function load() {
+    portraits = await loadImage('City portraits', 'art/city/portraits.webp');
+    await Promise.all(Object.entries(cityPages).map(async ([skin, url]) => {
+      sheets[skin] = await loadImage(skin, url);
+    }));
+  }
+  function paint(g, skin, rect, x, y, scale) {
+    const [u,v,w,h,ox,oy] = rect;
+    g.drawImage(sheets[skin],u,v,w,h,x-ox*scale,y-oy*scale,w*scale,h*scale);
+  }
+  // An eight-key stride is longer than a single AI step. Carry phase across
+  // hexes without putting renderer data in saves or changing movement cost.
+  const strides = new WeakMap();
+  function walkPose(t,action,u) {
+    const dx=action.to.x-action.from.x, dy=action.to.y-action.from.y;
+    const length=Math.hypot(dx,dy*HEX_DX*Math.sqrt(.75)/HEX_DY);
+    const cycle=1.76*153*castHeight(t.skin,armorSize*t.scale)/284;
+    const previous=strides.get(t);
+    const delta=u-(previous?.action===action ? previous.u : 0);
+    const phase=((previous?.phase || 0)+delta*length/cycle)%1;
+    const key=Math.round(phase*8);
+    const hold=limit((key/8-phase)*cycle/(length||1),-u,1-u);
+    strides.set(t,{action,u,phase,x:hold*dx,y:hold*dy});
+    return 1+key%8;
+  }
+  function sample(t) {
+    if (t.dead) return ['fall', reduced ? 9 : Math.min(9, Math.floor((t.fallT ?? 1)/.068))];
+    const a = state.combat.action;
+    if (t.attackPose && a?.attacker === t) {
+      if (t.skin==='Vault13Female' && a.kind==='npcPunch') {
+        // Three preparation keys. Contact begins on key 3. Hold through the
+        // impact tick, then follow through and recover before the AI handoff.
+        if (a.t<a.wind) return ['punch',Math.floor(a.t*3/a.wind)];
+        const recovery=a.wind+.076;
+        const k=a.t<recovery ? 3 : 4+Math.floor(5*(a.t-recovery)/(a.span-recovery));
+        return ['punch',Math.min(8,k)];
+      }
+      const shoot = a.kind === 'npcShoot';
+      const k = a.t < a.wind*.46 ? 0 : a.t < a.wind-(shoot ? 0 : .04) ? 1 :
+        a.t < a.wind+.13 ? 2 : 3;
+      return [shoot ? 'shoot' : 'punch', k];
+    }
+    if (t.hitT > 0) return ['hit', t.hitT > .208 ? 0 : t.hitT > .095 ? 1 : 2];
+    if (t.movingPose) return ['walk',t.movingPose-1];
+    return ['idle',reduced ? 0 : Math.floor(now*1.55+t.x*.03)%4];
+  }
+  function world(t,x,y,h,hovered,g=ctx,mask=false) {
+    const [clip,key] = sample(t);
+    const [image,shadow] = cityFrames[t.skin][clip][key][t.dir ?? 2];
+    const scale = castHeight(t.skin,h)/284;
+    const stride=clip==='walk' && strides.get(t);
+    if (stride && stride.action===state.combat.action) {
+      x+=stride.x;
+      y+=stride.y;
+    }
+    if(!mask)paint(g,t.skin,shadow,x,y,scale*2);
+    g.save();
+    if (hovered) {
+      const attack = !t.dead && (yardMode16 === 'attack' || field.classList.contains('attack-mode'));
+      g.shadowColor = attack ? '#ff1c0a' : shiftPeek16 ? '#ffd557' : '#86f552';
+      g.shadowBlur = 3;
+      for (const [dx,dy] of [[-1.6,0],[1.6,0],[0,-1.6],[0,1.6]]) {
+        g.shadowOffsetX=dx;g.shadowOffsetY=dy;
+        paint(g,t.skin,image,x,y,scale);
+      }
+    } else paint(g,t.skin,image,x,y,scale);
+    g.restore();
+  }
+  function frame(g,skin,row,pose,x,y,h) {
+    const bank = cityFrames[skin];
+    const poses = pose >= 1 && pose <= 8 ? bank.walk[pose-1] : bank.idle[0];
+    paint(g,skin,poses[row][0],x,y,h/284);
+  }
+  function portrait(g,skin) {
+    const col = Object.keys(cityPages).indexOf(skin);
+    g.drawImage(portraits,col*400,0,400,440,0,0,400,440);
+  }
+  function corpseBox(btn,t) {
+    const [, ,w,h,ox,oy] = cityFrames[t.skin].fall[9][t.dir ?? 2][0];
+    const scale = castHeight(t.skin,armorSize*t.scale)/284;
+    Object.assign(btn.style,{width:(w*scale+14)+'px',height:(h*scale+14)+'px',
+      marginLeft:(-ox*scale-7)+'px',marginTop:(-oy*scale-7)+'px'});
+  }
+  return {has, load, frame, world, portrait, sample, walkPose, corpseBox};
+})();

@@ -126,10 +126,10 @@ function harness({pixels,reference}){
   const dist=id?4:1;
   const cell=cells.find(t=>t.y===player.y&&t.x===player.x+84*dist);
   check(cell&&!!findPath(player.cell,cell).length,'target');
-  Object.assign(c.foe,{x:cell.x,y:cell.y,cell});
+  Object.assign(c.foe,{engaged:true,x:cell.x,y:cell.y,cell});
   if(id)c.foe.hp=spec.kill?1:1500;
   const d=spec.d??1;player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;
-  renderSlot();check(startCombat()&&c.turn==='player','combat entry');
+  renderSlot();check(startCombat(false,c.foe)&&c.turn==='player','combat entry');
   log={spec,actions:0,impacts:[],rolls:[],sounds:[],sequence:[],lights:[],pools:[],steps:0,armor:state.armor,initial:state.hp,rounds:id?weaponState().rounds:null};
   armed=true;
   if(id){attackTarget();if(spec.selector===1)document.querySelector('[data-part="tail"]').click()}
@@ -199,7 +199,7 @@ function harness({pixels,reference}){
     const mag=goods[mode.id].weapon;
     const shots=mode.selector===3?Math.min(log.rounds,mag.burst):1;
     if(!r.fumble){
-     check(log.endRounds===log.rounds-shots&&log.sounds.filter(x=>x==='pistol18').length===shots,'ammo / cues');
+     check(log.endRounds===log.rounds-shots&&log.sounds.filter(x=>x===weaponSfx2274(mode.id).fire).length===shots,'ammo / cues');
      check(log.ap===10-(mode.selector===3||mode.selector===1?6:5)||mode.kill,'AP');
     }
     const count=r.fumble||mag.energy?0:Math.min(shots,3);

@@ -976,7 +976,7 @@ dialog.metal.record{
 .cr-paper header span{font-size:.89em;letter-spacing:-.06em}
 .cr-ink{float:right;width:45%;aspect-ratio:1;background:var(--bundled-image-6) center /600% 600% no-repeat;mix-blend-mode:multiply;margin:-.45em -.5em 0 .25em}
 .cr-paper small{position:absolute;left:5%;bottom:6%;font-size:.86em}
-.cr-footer{left:1.2%;width:97.9%;top:94%;height:5.15%;display:flex;gap:1.8%}
+.cr-footer{left:4%;width:92%;top:94%;height:5.15%;display:flex;gap:3%}
 .cr-footer .ingot{flex:1;display:flex;align-items:center;justify-content:center;gap:.33em}
 .cr-footer .ingot:before{
  content:"";width:.63em;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 33% 23%,#f14736,#8c0c02 40%,#360506 76%);
@@ -1000,7 +1000,7 @@ dialog.metal.record{
 }
 /* Two pages keep the skill keys and the current illustration within reach. */
 @media(max-width:660px){
- dialog.metal.record{width:min(99vw,505px);max-height:98dvh;overflow:auto}
+ dialog.metal.record{width:min(99vw,505px,max(332px,47.5dvh));max-height:98dvh;overflow:auto}
  #deck #suit{font-size:clamp(12px,3.5vw,16px)}
  .cr-panel{height:201cqw;--f:3.25cqw;--stamp:5.08cqw}
  .cr-jump{position:absolute;top:.66%;left:3%;width:94%;height:4.7%;display:flex;gap:2%}
@@ -1025,7 +1025,9 @@ dialog.metal.record{
  .cr-paper header strong{font-size:1.94em}
  .cr-ink{width:34%}
  .cr-paper small{left:3%;bottom:5%}
- .cr-footer{left:3%;width:94%;top:94%;height:5.1%}
+ .cr-footer{left:3%;width:94%;top:93.7%;height:5.55%;gap:2%}
+ .cr-footer .ingot{font-size:4.65cqw}
+ .cr-footer .ingot:before{display:none}
 }
 
 

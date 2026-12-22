@@ -22,6 +22,7 @@ window.SERVANTS_ZONES = {
     // Solid LOS-blocking walls aligned strictly to trimetric guard booth & perimeter fence
     walls: [
       { x1: 1195, y1: 425, x2: 1355, y2: 465, name: 'Concrete Guard Booth' },
+      { x1: 1355, y1: 605, x2: 1430, y2: 545, name: 'Concrete Guard Booth' },
       { x1: 1195, y1: 425, x2: 1195, y2: 565, name: 'Concrete Guard Booth' },
       { x1: 1195, y1: 565, x2: 1355, y2: 605, name: 'Concrete Guard Booth' },
       { x1: 1355, y1: 465, x2: 1430, y2: 545, name: 'Concrete Guard Booth' },
@@ -152,12 +153,17 @@ window.SERVANTS_ZONES = {
     actorSize: 148,
     gridYStart: 50,
     start: [960, 560],
+    // Freight lane, with a faster stretch across the open plaza.
+    // Each stop gives world X, Y, seconds to look around and optional running.
+    dogStops: [[873,530,2.2], [999,434,1.1], [1503,434,1.9,true],
+      [1587,498,.8], [1461,594,1.4], [1293,466,1.1], [957,466,2.6]],
     walkPoly: [
       [35, 35], [2010, 35], [2010, 545], [1515, 675],
       [1890, 1095], [1615, 1118], [1225, 795],
       [35, 1045]
     ],
     // Keep walkable hexes off the trade stall, interior cots/counter, and perimeter turret pedestals
+    solidPolys: [3, 4], // Full-height obstacles in blockedPolys. Furniture stays low.
     blockedPolys: [
       [[435, 600], [925, 600], [925, 815], [435, 815]],      // Bram's caravan trade stall, crates & hitching posts
       [[145, 295], [515, 200], [665, 315], [290, 415]],      // Barracks interior metal cots & barrels
@@ -217,14 +223,23 @@ window.SERVANTS_ZONES = {
         anchor: [975, 685]
       },
       {
+        id: 'caravanMira',
+        name: 'Mira (Caravan Hand)',
+        skin: 'Vault13Female',
+        x: 1045, y: 519, dir: 3, scale: 0.90,
+        label: 'Talk to Mira by the freight lane',
+        examine: 'A freight hand in olive coveralls. Her brass token bears the stamp of a Redding caravan.',
+        anchor: [980, 536]
+      },
+      {
         id: 'barracksServant',
         name: 'Nadia (Barracks Servant)',
-        skin: 'Skirt',
+        skin: 'PrimitiveFemale',
         buildingId: 'barracks',
-        x: 495, y: 390, dir: 2, scale: 0.88,
+        x: 503, y: 364, dir: 2, scale: 0.88,
         label: 'Talk to Nadia inside the Barracks',
-        examine: 'A tired Stacks laundress sitting beside the metal cots, mending a torn work tunic. She is uninjured.',
-        anchor: [565, 405]
+        examine: 'A laundress sorts numbered bundles beside the cots. A brass tag at her wrist reads “Barracks laundry • return at count.” She is uninjured.',
+        anchor: [621, 402]
       },
       {
         id: 'fieldClerk',
@@ -411,8 +426,7 @@ window.SERVANTS_ZONES = {
         x: 355, y: 82, radius: 78,
         poly: [[206, 71], [408, 21], [504, 93], [302, 143]],
         pushBack: [535, 195],
-        to: 'vcDowntown',
-        spawn: [380, 965]
+        to: 'vcDowntown' // Use the district start, clear of the south exit carpet.
       },
       {
         id: 'toProcessingGate',
@@ -466,6 +480,16 @@ window.SERVANTS_ZONES = {
     ],
     zoneActors: [
       {
+        id: 'scrapRat', skin: 'Rat', name: 'Scrap rat',
+        x: 201, y: 799, dir: 0, label: 'Attack the rat by the discarded tires',
+        examine: 'The nest smells of rancid fat.'
+      },
+      {
+        id: 'ragRat', skin: 'Rat', name: 'Nest rat',
+        x: 327, y: 767, dir: 4, label: 'Attack the rat in the rags',
+        examine: 'Something has shredded the old sacking.'
+      },
+      {
         id: 'tessaStacks',
         name: 'Tessa (Ledger Scribe)',
         skin: 'Skirt',
@@ -477,16 +501,16 @@ window.SERVANTS_ZONES = {
       {
         id: 'ricoStacks',
         name: 'Rico (Gate Lookout)',
-        skin: 'Vest',
+        skin: 'PrimitiveMale',
         x: 1185, y: 565, dir: 3, scale: 0.90,
         label: 'Talk to Rico beside the cellar hatch',
-        examine: 'One of Old Pell’s young tunnel lookouts leaning casually near the rain barrel over the hidden cellar trapdoor. He is uninjured.',
+        examine: 'A broad-shouldered water carrier. His shift tally is full but he still watches the street beside the rain barrel. He is uninjured.',
         anchor: [1120, 605]
       },
       {
         id: 'vexStacks',
         name: 'Vex (Bell Runner)',
-        skin: 'Jacket',
+        skin: 'LongHairJacket',
         x: 365, y: 555, dir: 1, scale: 0.91,
         label: 'Talk to Vex near the salvage shack',
         examine: 'One of Kess’s loyal Bell runners checking a crate of salvaged conduit fuses outside the tool shed. He is uninjured.',
@@ -682,11 +706,12 @@ window.SERVANTS_ZONES = {
     height: 1152,
     actorSize: 148,
     gridYStart: 50,
-    start: [380, 965],
+    start: [453, 914],
     walkPoly: [
       [35, 35], [820, 35], [1345, 365], [1600, 365],
       [1865, 540], [1865, 650], [2015, 760], [2015, 1115], [35, 1115]
     ],
+    solidPolys: [2, 3], // Full-height obstacles in blockedPolys. Furniture stays low.
     blockedPolys: [
       [[0, 445], [565, 810], [320, 910], [0, 1040]],          // West hedged park lawn
       [[495, 1150], [920, 895], [1285, 1150]],                // Bottom center hedged park lawn
@@ -701,6 +726,7 @@ window.SERVANTS_ZONES = {
       { x1: 596, y1: 124, x2: 838, y2: 266, name: 'Corrections Inner Notch Wall' },
       { x1: 838, y1: 266, x2: 990, y2: 200, name: 'Corrections Wing Wall' },
       { x1: 990, y1: 200, x2: 1272, y2: 372, name: 'Corrections East Wall' },
+      { x1: 1272, y1: 372, x2: 1272, y2: 438, name: 'Corrections East Wall' },
       { x1: 300, y1: 246, x2: 790, y2: 596, name: 'Corrections West Wall' },
       { x1: 790, y1: 596, x2: 880, y2: 610, name: 'Corrections South Wall' },
       { x1: 985, y1: 565, x2: 1272, y2: 438, name: 'Corrections South Wall' }
@@ -1332,6 +1358,7 @@ window.SERVANTS_ZONES = {
       [1395, 520], [1080, 710], [835, 620], [880, 670],
       [625, 815], [475, 735], [500, 600], [360, 500]
     ],
+    solidPolys: [0], // Full-height obstacles in blockedPolys. Furniture stays low.
     blockedPolys: [
       [[390, 250], [535, 250], [535, 385], [390, 385]],     // Pristine Vault-Tec Auto-Doc pod
       [[1040, 425], [1235, 425], [1235, 555], [1040, 555]]  // Central Computer curved terminal desk

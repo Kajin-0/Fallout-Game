@@ -1,0 +1,203 @@
+'use strict';
+// One courtyard animal for wandering, interactions and encounters. The save contains only coordinates and cycle state,
+// never a reference into the district's disposable hex graph.
+const yardDog = (() => {
+  let sheet,waitingFor=null;
+  async function load() {
+    sheet = await loadImage('Courtyard dog', 'art/dog.webp');
+  }
+
+  const same = (p,q) => p.x === q.x && p.y === q.y;
+  const distance = (p,q) => dist(p.x-q.x,p.y-q.y);
+  const scale = () => HEX_DX / dogAtlas.stride.walk * armorSize / 148;
+  const home = () => SERVANTS_ZONES[ACTIVE_ZONE_ID]?.dogStops;
+
+  const here=()=>home()&&state?.dog||null;
+  const occupies=c=>{const d=here();return d&&!d.dead&&distance(c,d)<46};
+  function enter() {
+    const stops = home();
+    waitingFor=null;
+    if (!stops) return;
+    const start = activeNearest(...stops[0]);
+    const d = state.dog ??= {
+      x:start.x, y:start.y, dir:0, clip:'idle', phase:0, wait:1.3, stop:1, step:null
+    };
+    if(!d.isDog)Object.assign(d,{id:'yardDog',isDog:true,isNpc:true,skin:'Dog',
+      key:npcKey(ACTIVE_ZONE_ID,'yardDog'),zoneId:ACTIVE_ZONE_ID,name:'Courtyard dog',
+      hp:17,maxHP:17,ac:12,dt:0,dr:0,faction:'caravan',loot:{},dead:false});
+    if(d.dead)return;
+    // A map arrival or legacy save may place the player on a resting spot.
+    if (distance(player,d)<48) {
+      const cell = activeNearest(d.x,d.y).near.find(safe);
+      if (cell) Object.assign(d,{x:cell.x,y:cell.y,step:null,wait:.7,clip:'idle',phase:0});
+    }
+  }
+
+  function safe(cell) {
+    if (companionPresentHere()&&distance(cell,state.companion)<54)return false;
+    if (distance(cell,player)<70 || (player.moving && route.slice(0,3).includes(cell))) return false;
+    return !Object.values(state.npcCombat || {}).some(a =>
+      a.zoneId===ACTIVE_ZONE_ID && !a.dead && distance(cell,a)<58);
+  }
+
+  function begin(d,cell,clip) {
+    const dx = cell.x-d.x, dy = cell.y-d.y;
+    const dir = toward(dx,dy);
+    if (d.clip!==clip || d.dir!==dir) d.phase=0;
+    d.dir=dir;
+    d.clip=clip;
+    d.step={x:cell.x,y:cell.y,dx,dy,t:0};
+  }
+
+  function react(hit){
+    const d=here();
+    waitingFor=null;
+    d.step=null;d.phase=0;d.clip='idle';d.wait=3;
+    d.fleeSteps=d.hp>0?3:0;
+    if(d.hp>0)spawnFloat16(d,hit?'Yelp!':'Ruff!','bark');
+  }
+
+  function stay(seconds){waitingFor={dog:here(),until:now+seconds};}
+  function interact(){
+    waitingFor=null;
+    const d=here();
+    if(!d)return;
+    if(d.dead)return examine();
+    if(distance(player,d)>154||window.traceWall(player,d))return warn('The dog has moved away.');
+    d.dir=toward(player.x-d.x,player.y-d.y);
+    d.wait=2.5;
+    update(d.assaulted?'The dog backs away, ears flat.':'A cold nose brushes your palm. The dog sniffs, then looks up.');
+  }
+  function examine(){
+    const d=here();
+    if(d)update(d.dead?'The courtyard dog lies still. Nothing to take.':
+      'A wiry courtyard dog. '+(d.hp<d.maxHP?'Wounded and skittish.':'Alert, watching the crowd.'));
+  }
+
+  function tick(dt) {
+    const stops=home(), d=state.dog;
+    if (!stops || !d || d.dead || dt<=0) return;
+    if(d.fleeSteps){
+      // One short reaction after impact. No independent hostile queue entry.
+      if(state.combat.action&&!state.combat.action.contact)return;
+      if(d.step&&!safe(d.step))d.step=null;
+      if(!d.step){
+        const [to]=groundPaths(d,d.fleeSteps,(p,n)=>localRange(p,player)-.08*n);
+        if(!to){d.fleeSteps=0;return;}
+        begin(d,to,'run');
+      }
+    }else if(inBattle()||(waitingFor?.dog===d&&waitingFor.until>now))return;
+    const at=activeNearest(d.x,d.y);
+    const yieldPath=player.moving && (route.slice(0,3).includes(at) ||
+      (d.step && route.slice(0,3).some(c=>same(c,d.step))));
+    if (!d.fleeSteps&&(yieldPath || distance(player,d)<53 || (d.step && !safe(d.step)))) {
+      // Yield before the player's next step. The animal never consumes an AP
+      // or reserves an exit or a conversation anchor.
+      const away=at.near.filter(c=>safe(c) && distance(c,d)<112 &&
+        !window.isLosBlocked(d.x,d.y,c.x,c.y)).sort((a,b)=>distance(b,player)-distance(a,player))[0];
+      if (away && (!d.step || !same(away,d.step))) {
+        begin(d,away,'run');
+        d.wait=.8;
+      }
+    }
+    if (!d.step) {
+      const stop=stops[d.stop];
+      const goal=activeNearest(stop[0],stop[1]);
+      if (at===goal) {
+        d.stop=(d.stop+1)%stops.length;
+        d.wait=stop[2];
+      }
+      if (d.wait<=0 && at!==goal) {
+        const path=findPath(at,goal,player.cell);
+        if (path.length && safe(path[0])) {
+          const running=stop[3] && path.length>1 && d.clip!=='idle';
+          begin(d,path[0],running?'run':'walk');
+        } else {
+          d.wait=.9;
+          if (goal===player.cell) d.stop=(d.stop+1)%stops.length;
+        }
+      }
+      if (!d.step) {
+        if (d.clip!=='idle') d.phase=0;
+        d.clip='idle';
+        d.wait=Math.max(0,d.wait-dt);
+        d.phase=(d.phase+dt/2.75)%1;
+        return;
+      }
+    }
+    const s=d.step;
+    // One hex laterally and one diagonal represent the same ground distance.
+    // Key progression follows distance, including through manual scale changes.
+    const length=Math.hypot(s.dx,s.dy*HEX_DX*Math.sqrt(.75)/HEX_DY);
+    const cycle=scale()*dogAtlas.stride[d.clip];
+    const f=Math.min(1-s.t,dt*cycle/length/(d.clip==='walk'?.72:.425));
+    s.t+=f;
+    d.phase=(d.phase+length*f/cycle)%1;
+    d.x+=s.dx*f;d.y+=s.dy*f;
+    if (s.t>=1-1e-8) {
+      d.x=s.x;d.y=s.y;d.step=null;
+      if(d.fleeSteps&&!--d.fleeSteps){d.clip='idle';d.phase=0;}
+    }
+  }
+
+  function sample(d) {
+    if (d.dead || (inBattle()&&!d.fleeSteps) || (reduced && d.clip==='idle')) return ['idle',0,d.x,d.y];
+    const key=Math.round(d.phase*8);
+    let x=d.x,y=d.y;
+    if (d.step) {
+      // Register the body at the sampled instant, so a planted pad is stationary
+      // during the hold between sprite keys. Clamp at either end of the segment.
+      const s=d.step;
+      const length=Math.hypot(s.dx,s.dy*HEX_DX*Math.sqrt(.75)/HEX_DY);
+      const delta=limit((key/8-d.phase)*scale()*dogAtlas.stride[d.clip]/length,-s.t,1-s.t);
+      x+=s.dx*delta;y+=s.dy*delta;
+    }
+    return [d.clip,key%8,x,y];
+  }
+
+  function silhouette(g,ax,ay){
+    const d=here(),[clip,key,x,y]=sample(d), k=scale()/dogAtlas.ppm;
+    const [u,v,w,h,ox,oy]=dogAtlas.frames[clip][key][d.dir][0];
+    g.drawImage(sheet,u,v,w,h,256+x-ax-ox*k,350+y-ay-oy*k,w*k,h*k);
+  }
+  function bounds(){
+    const d=here();
+    if(!d)return;
+    const [clip,key,x,y]=sample(d), k=scale()/dogAtlas.ppm;
+    const [,,w,h,ox,oy]=dogAtlas.frames[clip][key][d.dir][0];
+    return d.dead?[x-w*k/2,y-h*k*.55,w*k,h*k*.8]:[x-ox*k,y-oy*k,w*k,h*k];
+  }
+  function marker(btn){
+    const rect=bounds();
+    if(!rect||!btn)return;
+    const [x,y,w,h]=rect;
+    Object.assign(btn.style,{left:x+'px',top:y+'px',margin:'0',width:w+'px',height:h+'px'});
+  }
+  function aim(){
+    const g=document.createElement('canvas');g.width=g.height=400;
+    const [u,v,w,h]=dogAtlas.frames.idle[0][1][0], k=350/Math.max(w,h);
+    g.getContext('2d').drawImage(sheet,u,v,w,h,200-w*k/2,200-h*k/2,w*k,h*k);
+    return g;
+  }
+  function enqueue(list) {
+    if (!home() || !state.dog || !sheet) return;
+    const d=state.dog, [clip,key,x,y]=sample(d);
+    const [coat,ground]=dogAtlas.frames[clip][key][d.dir];
+    const draw=([u,v,w,h,ox,oy],k)=>ctx.drawImage(sheet,u,v,w,h,x-ox*k,y-oy*k,w*k,h*k);
+    list.push({y,draw:()=>{
+      const k=scale()/dogAtlas.ppm;
+      draw(ground,2*k);
+      ctx.save();
+      if(d.dead){
+        const [u,v,w,h]=coat;
+        ctx.translate(x,y-h*k*.19);ctx.rotate(Math.PI+.16);
+        ctx.drawImage(sheet,u,v,w,h,-w*k/2,-h*k*.41,w*k,h*k);
+      }else{
+        if(tracked==='zactor:yardDog'){ctx.shadowColor=yardMode16==='attack'?'#ff4c1a':'#c8ff74';ctx.shadowBlur=6;}
+        draw(coat,k);
+      }
+      ctx.restore();
+    }});
+  }
+  return {load,enter,tick,enqueue,sample,here,occupies,react,stay,interact,examine,silhouette,marker,bounds,aim};
+})();

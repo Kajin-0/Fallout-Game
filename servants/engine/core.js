@@ -99,6 +99,7 @@ function shiftTalk(id){
 }
 function speakerPortrait(skin,identity=''){
  const g=$('#speaker').getContext('2d');g.imageSmoothingQuality='high';
+ if(cityCast.has(skin))return cityCast.portrait(g,skin);
  const alt=skin==='Vault'?['A','B','C'].indexOf(identity):-1;
  const col=alt>=0?4+alt:['Enclave','Vault','Vest','Skirt'].indexOf(skin);
  g.drawImage(art.faces,col*480,0,480,528,0,0,400,440);
@@ -258,31 +259,15 @@ window.addEventListener('keydown',e=>{
    if(/^[1-9]$/.test(k))$('.choices').children[Number(k)-1]?.click();
    return;
  }
+ if(k==='escape'&&selectedSkill()){fieldSkill=null;update('Cancelled.');return}
  if(k==='escape'||k==='o'){e.preventDefault();menu();return}
  if(k==='1'&&!inBattle()){toggleSneak16();return}
- if(k==='2'&&!inBattle()){
-   if(window.ACTIVE_ZONE_ID==='processingGate')go(!state.story?.lockerUnlocked?'cache':'hatch');
-   else if(window.ACTIVE_ZONE_ID==='processingAnnex')go('console');
-   else update('No lock within reach here.');
-   return;
- }
+ if(k==='2'&&!inBattle())return chooseFieldSkill('lockpick');
  if(k==='3'){pick22();return}
  if(k==='5'){useFirstAid16();return}
  if(k==='6'){useDoctor16();return}
- if(k==='7'&&!inBattle()){
-   if(window.ACTIVE_ZONE_ID==='processingGate'||window.ACTIVE_ZONE_ID==='processingAnnex')go('console');
-   else if(window.ACTIVE_ZONE_ID==='maintenanceTunnels')window.runZoneAction('maintenanceTunnels','geckoManifold');
-   else if(window.ACTIVE_ZONE_ID==='vcDowntown')window.runZoneAction('vcDowntown','forceFieldEmitter');
-   else update('No terminal or relay console in this zone.');
-   return;
- }
- if(k==='8'&&!inBattle()){
-   if(window.ACTIVE_ZONE_ID==='processingAnnex')go('pump');
-   else if(window.ACTIVE_ZONE_ID==='maintenanceTunnels')window.runZoneAction('maintenanceTunnels','geckoManifold');
-   else if(window.ACTIVE_ZONE_ID==='vcDowntown')window.runZoneAction('vcDowntown','forceFieldEmitter');
-   else update('Nothing to repair here.');
-   return;
- }
+ if(k==='7'&&!inBattle())return chooseFieldSkill('science');
+ if(k==='8'&&!inBattle())return chooseFieldSkill('repair');
  if(k==='g')toggleGrid(); if(k==='s')skill16();
  if(k==='a'){startCombat();return}
  if(k==='r'&&armed18()){reload18();return}
@@ -1020,7 +1005,7 @@ function renderVitalsCE16() {
   $('#turn').textContent = c.turn === 'player' ? 'Your turn' : 'Enemy';
   $('#enemyHP').textContent = 'Round ' + c.round;
   $('#next').disabled = c.turn !== 'player';
-  const engaged = hasEngagedHostile();
+  const engaged = hasAwakeHostile() && !canBreakContact();
   $('#peace').disabled = c.turn !== 'player' || engaged;
   $('#peace').title = engaged ? 'Still in combat · Hostiles engaged' : 'End combat (Enter)';
   if (hoverAP16) previewAP16(hoverAP16);
@@ -1063,7 +1048,8 @@ function paintFloats16() {
     const fade = Math.min(1, (fl.span - fl.age) / .3);
     const isPlayer = fl.who === player;
     const isFoe = fl.who === state.combat?.foe;
-    const baseY = (fl.who.feet ?? fl.who.y) - armorSize * (isPlayer ? 1.06 : isFoe ? .86 : .98) - fl.lift;
+    if(fl.who.isNpc && window.unseenActor(fl.who)) continue;
+    const baseY = (fl.who.feet ?? fl.who.y) - armorSize * (fl.who.isRat ? .32 : fl.who.isDog ? .6 : isPlayer ? 1.06 : isFoe ? .86 : .98) - fl.lift;
     const x = fl.who.x + (isPlayer ? -1 : isFoe ? 1 : 0) * (inBattle() ? facing() * duelOffset() : 0);
     const y = baseY - (reduced ? 0 : fl.age * (fl.kind === 'bark' ? 12 : 40));
     ctx.save();
@@ -1197,6 +1183,8 @@ function formatCombatLog16(mine, a, hit, effect, extra = '') {
       ' with the ' + wName + ' for ' + hit.damage + ' hit point' + (hit.damage === 1 ? '' : 's') + '.' + extra;
   }
   if (a.kind === 'npcPunch') {
+    if(a.attacker?.isRat)return !hit.hit ? attName+' snaps at your boots and misses.' :
+      hit.damage ? attName+' bites you for '+hit.damage+' HP.' : attName+' fails to bite through.';
     if (!hit.hit) return attName + ' swings at you and misses.';
     if (!hit.damage) return attName + ' punches you for no damage.' + extra;
     return (hit.critical ? attName + ' critically punches you' : attName + ' punches you') +
@@ -1259,6 +1247,7 @@ function closeYardMenu16() {
 function setYardMode16(mode, silent = false) {
   const canAttack = hasWeaponOrFist20();
   if (mode === 'attack' && !canAttack) mode = 'move';
+  if(mode!=='move')fieldSkill=null;
   yardMode16 = mode;
   if (state.combat) state.combat.attackMode = (mode === 'attack');
   field.classList.toggle('hex-mode', mode === 'move');
@@ -1285,6 +1274,7 @@ function cycleYardMode16() {
 }
 
 function examineTarget16(id) {
+  if(id==='zactor:yardDog')return yardDog.examine();
   startAudio(); hint(''); audio.play('tick');
   if (id === 'enemy') {
     const f = state.combat.foe;
@@ -1295,6 +1285,7 @@ function examineTarget16(id) {
     return;
   }
   const ct = typeof resolveTargetById === 'function' ? resolveTargetById(id) : null;
+  if(ct?.isRat)return rats.examine(ct);
   if (ct && ct.isNpc) {
     const cond = examineCondition21(ct.hp, ct.maxHP).replace(/^It /, 'They ').replace(/^They is /, 'They are ');
     if (ct.dead) { update('You see: Dead ' + ct.name + '.'); return; }
@@ -1316,10 +1307,6 @@ function examineTarget16(id) {
 }
 
 function targetSkillAction16(id) {
-  if (id === 'cache' && !state.story?.lockerUnlocked) return { label: 'Lockpick', fn: () => go('cache') };
-  if (id === 'hatch' && !state.story?.annexAccess && !state.bag.annexCard) return { label: 'Lockpick', fn: () => go('hatch') };
-  if (id === 'pump' && state.room && !state.story?.conduitOpened) return { label: 'Repair', fn: () => go('pump') };
-  if (id === 'console') return { label: 'Science', fn: () => go('console') };
   if (id === 'keeper') return { label: 'Speech', fn: () => go('keeper') };
   if (id === 'enemy') return { label: 'Outdoorsman', fn: () => examineTarget16('enemy') };
   return null;
@@ -1366,10 +1353,11 @@ function openYardMenu16(id, clientX, clientY) {
       acts.push({ icon: 'use', label: 'Loot', fn: () => go('enemy') });
     }
   } else if (isNPC && ct) {
-    if (ct.dead) {
+    if((ct.isDog||ct.isRat)&&ct.dead){ /* Look only. */ }
+    else if (ct.dead) {
       acts.push({ icon: 'use', label: 'Loot', fn: () => go(id) });
     } else {
-      if (!inBattle() && !ct.hostile) acts.push({ icon: 'talk', label: 'Talk', fn: () => { if (yardMode16 === 'attack') setYardMode16('move', true); go(id); } });
+      if (!ct.isRat && !inBattle() && !ct.hostile) acts.push({ icon: ct.isDog?'use':'talk', label: ct.isDog?'Approach':'Talk', fn: () => { if (yardMode16 === 'attack') setYardMode16('move', true); go(id); } });
       if (hasWeaponOrFist20()) {
         acts.push({ icon: 'attack', label: armed18() ? mode18(handAction(state), ct).name : 'Attack', fn: () => attackTarget(false, ct) });
         if (!hasTrait21('fastShot')) acts.push({ icon: 'attack', label: firearm18() ? 'Aimed Shot' : 'Aimed Attack', fn: () => attackTarget(true, ct) });
@@ -1425,7 +1413,7 @@ function updateCursorVisual16(e, hit) {
   if (yardMode16 === 'command' || (yardMode16 === 'move' && (hit.id || zoneHover))) {
     if (hit.id) {
       if (tgt) {
-        badge.textContent = (tgt.hp <= 0 || tgt.dead) ? 'LOOT' :
+        badge.textContent = tgt.isRat?(tgt.dead?'LOOK':'ATTACK'):tgt.isDog?'LOOK':(tgt.hp <= 0 || tgt.dead) ? 'LOOT' :
           tgt.isFoe ? (yardMode16 === 'command' ? 'EXAMINE' : 'ATTACK') :
           tgt.hostile ? 'ATTACK' : 'TALK';
       } else {
@@ -1436,18 +1424,18 @@ function updateCursorVisual16(e, hit) {
     badge.textContent = '';
   }
 
+  if(selectedSkill())badge.textContent=selectedSkill().toUpperCase();
   const out = reticle.lastElementChild;
   const canPreviewAttack = field.classList.contains('attack-mode') && canManage() && !modal.open;
   if (canPreviewAttack && tgt && tgt.hp > 0 && !tgt.dead) {
     const c = state.combat, m = currentMode(handAction(state), tgt);
-    const bodyPart = tgt.isNpc ? 'torso' : 'body';
+    const bodyPart = tgt.isNpc&&!tgt.isDog&&!tgt.isRat ? 'torso' : 'body';
     if (armed18()) {
       if (m.reload) {
         if (inBattle()) previewAP16(m.ap);
         out.textContent = (!inBattle() || m.ap <= c.ap) ? 'RLD' : '×';
       } else {
-        const losBlocked = typeof window.isLosBlocked === 'function' && window.isLosBlocked(player.x, player.y - 40, tgt.x, tgt.y - (tgt.isNpc ? 36 : 30));
-        const ok = !losBlocked && m.range <= m.maxRange && (!inBattle() || m.ap <= c.ap) && weaponState().rounds >= m.shots;
+        const ok = m.range <= m.maxRange && (!inBattle() || m.ap <= c.ap) && weaponState().rounds >= m.shots;
         if (inBattle()) previewAP16(m.ap);
         out.textContent = ok ? (m.aimed ? 'AIM ' : '') + aimChance(bodyPart, tgt) + '%' : '×';
       }
@@ -1809,14 +1797,47 @@ const ITEM_VALUES21 = {
 };
 
 function defaultMerchants21() {
-  return {
-    keeper: { name: 'Ma Tibbett', barter: 35, caps: 500, bag: { ammo: 24, ammoAP: 24, shot: 3, soda: 2, wrench: 1 } },
-    clerk:  { name: 'Nurse Ceniceros', barter: 40, caps: 300, bag: { shot: 4, super: 2, soda: 1 } }
-  };
+  // Only real shops own trade stock. Pickpocketing uses the NPC record.
+  return {};
 }
 
-function defaultCache21() {
-  return { wrench: 1, soda: 1, super: 1, ammoAP: 12 };
+function boundItem(id) {
+  return ['Papers','Access'].includes(goods[id]?.kind) || id==='wrench' || id==='tail';
+}
+
+function migrateYard21(s) {
+  if (s.yardRevision) return;
+  s.yardRevision = 1;
+  const story = s.story || {};
+  if (story.raidLedgerCopied || story.raidLedgerDelivered) story.raidLedgerRewarded = true;
+  // Only remove the exact, unopened seed. Already searched containers
+  // can include deposits. Do not touch their contents or owned rounds.
+  const seed = {connarLedger:1,jacket:1,pistol:1,ammo:8,wrench:1,caps:15};
+  if (!story.lockerUnlocked && !story.stacksStocked && !s.searched &&
+      Object.keys(s.cacheBag || {}).length===6 && Object.keys(seed).every(k=>s.cacheBag[k]===seed[k])) {
+    s.cacheBag = {connarLedger:1};
+  }
+  if (!s.cacheBag) s.cacheBag = s.searched || story.lockerUnlocked || story.stacksStocked || s.bag.connarLedger ? {} : {connarLedger:1};
+  if (!s.bag.pistol && s.rounds===6 && !story.lockerUnlocked && !s.searched &&
+      !s.drops?.some(d=>d.id==='pistol') && !s.correctionsStock?.pistol && !s.annexStock?.pistol) s.rounds=0;
+  // Legacy stowed weapons had implicit full magazines before first use.
+  s.weapons ||= {};
+  for (const [id,n] of Object.entries(s.bag)) {
+    const w=goods[id]?.weapon;
+    if (n>0 && id!=='pistol' && w?.capacity && !s.weapons[id])
+      s.weapons[id]={rounds:w.capacity,ammoType:w.ammo[0],gunMode:0};
+  }
+  for (const t of Object.values(s.npcCombat || {})) {
+    if (t.dead || t.faction!=='vcSecurity') continue;
+    const spec=NPC_COMBAT_SPECS[t.id];
+    if (!spec) continue;
+    t.ac=spec.ac; t.skill=spec.skill; t.apMax=10;
+    delete t.loot.combat;
+    if (t.id==='keeper') {
+      t.loot.ammo=Math.min(3,t.loot.ammo||0);
+      if (t.hp===t.maxHP) t.loot.shot ??= 1;
+    }
+  }
 }
 
 // === 2. Authentic Fallout 2 Procedural Audio Additions (Dry-fire click, level-up, ambient wind/hum) ===
@@ -2032,24 +2053,23 @@ function crittersInLineOfFire21(target = null) {
   const abx = bx - ax, aby = by - ay, len2 = abx * abx + aby * aby;
   if (len2 < 1) return 0;
   let blockers = 0;
-  const actors = window.ACTIVE_ZONE_ID === 'processingGate'
-    ? [...crew, npc, walker19]
-    : (window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.zoneActors || []);
+  const actors = getZoneHumanCombatants();
+  if (yardDog.here()) actors.push(state.dog);
+  if (companionPresentHere()) actors.push(state.companion);
   for (const a of actors) {
-    if (!a) continue;
-    const aid = a === npc ? 'keeper' : a === walker19 ? 'walker21' : a.id;
-    if (tgt.isNpc && aid === tgt.id) continue;
-    if (aid && typeof isNpcDead === 'function' && isNpcDead(aid, window.ACTIVE_ZONE_ID)) continue;
-    const px = a.x, py = (a.feet ?? a.y) - 48;
-    const t = Math.max(0.08, Math.min(0.92, ((px - ax) * abx + (py - ay) * aby) / len2));
+    if (a===tgt || a.dead || window.unseenActor(a)) continue;
+    const px = a.x, py = a.y;
+    const t = ((px - ax) * abx + (py - ay) * aby) / len2;
+    if (t <= .08 || t >= .92) continue;
     const cx = ax + abx * t, cy = ay + aby * t;
-    if (Math.hypot(px - cx, py - cy) < 42) blockers++;
+    if (Math.hypot(px - cx, py - cy) < (a.isDog ? 25 : 42)) blockers++;
   }
   return blockers;
 }
 
 function rangedChance21(mode, part, profile, penaltyMap, target = null) {
   const tgt = target || (typeof activeTarget === 'function' ? activeTarget() : null);
+  if(tgt&&window.traceWall(player,tgt))return 0;
   const item = goods[mode.weapon], spec = item.weapon;
   const skill = profile.skills?.[mode.skill] ?? skillVal16(mode.skill);
   const pe = profile.perception ?? 5;
@@ -2280,18 +2300,21 @@ function merchantRepScore2274(merchantId) {
   return rep.vaultCity || 0;
 }
 
+const USED_PRICES21 = {pistol:39,jacket:28,wrench:9,spear:20,leather:95,smg10:145,combat:365,plasmaPistol:440,laserRifle:620};
 function merchantBuyPrice21(itemId, merchantBarter, merchantId = 'keeper') {
-  const base = goods[itemId]?.value ?? ITEM_VALUES21[itemId] ?? 10;
+  const base = (merchantId==='bram' ? USED_PRICES21[itemId] : null) ?? goods[itemId]?.value ?? ITEM_VALUES21[itemId] ?? 10;
   const pBarter = skillVal16('barter');
   const rep = merchantRepScore2274(merchantId);
   const repAdj = rep >= 0 ? -Math.min(0.20, rep * 0.04) : Math.min(0.25, Math.abs(rep) * 0.05);
   // Fallout 2 barter ratio: higher player Barter & Faction Reputation lower merchant asking price.
-  const mult = Math.max(0.92, Math.min(2.35, ((160 + merchantBarter - pBarter) / 100) * (1 + repAdj)));
+  const mult = Math.max(1, Math.min(2.35, ((160 + merchantBarter - pBarter) / 100) * (1 + repAdj)));
   return Math.max(1, Math.round(base * mult));
 }
 
 function playerSellPrice21(itemId) {
-  return Math.max(1, Math.round(goods[itemId]?.value ?? ITEM_VALUES21[itemId] ?? 10));
+  // A pawn offer for used goods, never a profitable buy-back loop.
+  const value = USED_PRICES21[itemId] ?? goods[itemId]?.value ?? ITEM_VALUES21[itemId] ?? 10;
+  return Math.max(1, Math.floor(value * .35));
 }
 
 function openBarter21(merchantId = 'keeper', backFn = hide) {
@@ -2317,7 +2340,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide) {
     const pAvail = id => loose16(state, id) - (pOffer[id] || 0);
     const mAvail = id => (merch.bag[id] || 0) - (mOffer[id] || 0);
 
-    const pRows = order(state).filter(id => id !== 'key' && id !== 'tag' && pAvail(id) > 0).map(id =>
+    const pRows = order(state).filter(id => id !== 'key' && id !== 'tag' && !boundItem(id) && pAvail(id) > 0).map(id =>
       `<button type="button" class="barter21-row" data-padd="${id}">${icon(id)}<span>${goods[id].name}</span><small>×${pAvail(id)}</small><span class="price21">$${playerSellPrice21(id)}</span></button>`
     ).join('');
     const mRows = Object.keys(merch.bag).filter(id => goods[id] && mAvail(id) > 0).map(id =>
@@ -2433,7 +2456,7 @@ function renderDrops21() {
 
 function dropItem21(id, qty = 1, fromSlot = -1) {
   if (!state || state.room || !goods[id] || qty < 1) return false;
-  if (id === 'key' || id === 'tag') { audio.play('denied'); return false; }
+  if (boundItem(id) || id === 'key' || id === 'tag') { audio.play('denied'); return false; }
   if (fromSlot >= 0 && state.hands[fromSlot] === id) {
     state.reserved[fromSlot] = Math.max(0, (state.reserved[fromSlot] || 1) - qty);
     if (state.reserved[fromSlot] <= 0) { state.hands[fromSlot] = null; state.reserved[fromSlot] = 0; }
@@ -2561,12 +2584,14 @@ function serializeGame21(label = '') {
     thumb: captureThumb21(), currentCast: true,
     state: {
       ...state,
+      companion: state.companion ? {...state.companion,cell:undefined,movingPose:0} : null,
       npcCombat: Object.fromEntries(Object.entries(state.npcCombat || {}).map(([k, v]) => [k, { ...v, cell: undefined, attackPose: null, movingPose: 0, hitT: 0, loot: { ...(v.loot || {}) } }])),
       combat: {
         active: !!state.combat?.active,
         round: state.combat?.round || 0,
         turn: state.combat?.turn || 'free',
         ap: state.combat?.ap || 0,
+        freeMoveAP: state.combat?.freeMoveAP || 0,
         guard: state.combat?.guard || 0,
         enemyAP: state.combat?.enemyAP || 0,
         attacks: state.combat?.attacks || 0,
@@ -2588,6 +2613,9 @@ function serializeGame21(label = '') {
 
 function saveSlot21(slotIdx = 0, label = '') {
   if (!ready || !state || gate18 || motion20) return false;
+  if (inBattle() && (state.combat.action || state.combat.queue || player.moving || state.combat.turn!=='player')) {
+    warn('Finish the exchange before saving.'); return false;
+  }
   try {
     const data = serializeGame21(label || (slotIdx === 0 ? 'Quick Save' : 'Slot ' + slotIdx));
     localStorage.setItem(SAVE_PREFIX21 + slotIdx, JSON.stringify(data));
@@ -2617,8 +2645,14 @@ function loadSlot21(slotIdx = 0) {
   }
   cancel18(); motion20 = null; closeYardMenu16(); hide();
   const s = data.state;
-  const zoneId = Object.hasOwn(window.SERVANTS_ZONES, data.zoneId) ? data.zoneId :
+  migrateYard21(s);
+  const savedZone = Object.hasOwn(window.SERVANTS_ZONES, data.zoneId) ? data.zoneId :
     (s.room ? 'processingAnnex' : 'processingGate');
+  // Older automaps could save a detained player outside the reachable wing.
+  // Preserve the sentence and locker, but make the officer and relay reachable.
+  const stranded = s.story?.imprisoned && (savedZone !== 'vcDowntown' ||
+    Math.hypot(data.player.x-745,data.player.y-420)>160);
+  const zoneId = stranded ? 'vcDowntown' : savedZone;
   state = {
     ...newLoadout(),
     ...s,
@@ -2646,13 +2680,26 @@ function loadSlot21(slotIdx = 0) {
   for (const nt of Object.values(state.npcCombat || {})) {
     const z = window.SERVANTS_ZONES?.[nt.zoneId];
     const a = z?.zoneActors?.find(v => v.id === nt.id);
+    if (a && cityCast.has(a.skin)) {
+      if (!nt.dead && !nt.hostile && !nt.moved && a.skin !== nt.skin)
+        Object.assign(nt,{x:a.x, y:a.y, dir:a.dir});
+      nt.skin = a.skin;
+    }
     if (a) { a.x = nt.x; a.y = nt.y; a.dir = nt.dir; }
   }
-  window.travelToZone(zoneId, [data.player.x, data.player.y], true);
+  window.travelToZone(zoneId, stranded ? [745,420] : [data.player.x, data.player.y], true);
   for (const nt of Object.values(state.npcCombat || {})) syncNpcVisual(nt);
-  const cell = data.zoneId && (state.room ? house : cells)[data.player.cellIdx];
+  const cell = !stranded && data.zoneId && (state.room ? house : cells)[data.player.cellIdx];
   if (cell) Object.assign(player, {cell, x: data.player.x, y: data.player.y});
   player.dir = data.player.dir; player.row = data.player.row;
+  floats16 = [];
+  const c = state.combat;
+  if (c.active) {
+    // Older saves could land in the middle of a discarded enemy action.
+    if (c.turn !== 'player') Object.assign(c,{turn:'player',ap:Rules.maxAP,guard:0});
+    c.checkpoint = duelSnapshot();
+    c.checkpoint.savedTurn = {ap:c.ap,round:c.round,guard:c.guard,freeMoveAP:c.freeMoveAP||0};
+  }
   stopPan26();cameraY22=player.y-armorSize*.49;pan=(window.WORLD_W/2-player.x)*sceneScale;fit();
   positionFoe(); syncDose20(); renderDrops21(); syncSky21(); syncMusicZone16();
   renderSlot(); renderVitals(); renderScene16(0);
@@ -4365,7 +4412,8 @@ async function expandAudioInputs22(fileList) {
     idleTimer32 = 13 + Math.random() * 10;
     const f = state?.combat?.foe;
     const pe = state?.profile?.perception ?? 5;
-    const foeDist = (f && f.hp > 0 && typeof findPath === 'function') ? findPath(player.cell, f.cell).length : 99;
+    // In a non-gate save the gate creature has no cell on this district's graph.
+    const foeDist = foeAlive() && f.cell ? findPath(player.cell, f.cell).length : Infinity;
     if (f && f.hp > 0 && foeDist <= pe * 2 && Math.random() < .5 && audio.bank?.clips.has('scuttle')) {
       audio.play('scuttle');
     } else {

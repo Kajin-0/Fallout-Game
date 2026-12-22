@@ -1,0 +1,67 @@
+{
+  "Vault": {
+    "cells": 558,
+    "crops": "fb6c45c7ee7dbbbd46686e398e5209e219dd616cc372c09c5211b367c69d07ef",
+    "pixels": {
+      "art/human/Vault-pistol-0.webp": "ac17e52c4149b81d3967673e952df96ebb6da9c96061c8536961190a1cba5243",
+      "art/human/Vault-pistol-1.webp": "0973bd438167c007289c004dd95ce6d0b2cd9b04a8aec40227461323a7372159",
+      "art/run/Vault-pistol-0.webp": "4b9ecee83c9b6d1e13f579ff18d5d7ef7b9adb61d01fba1754fa184424af3858"
+    },
+    "flash": "71f84ffc068a6c34d27a3a6962f1a778129210202f4e864fbea4abc9f9bb9e02"
+  },
+  "Leather": {
+    "cells": 558,
+    "crops": "bb9de0b854a35c18d7b538abd7a8070f64197aa8654f51825d51871531b94662",
+    "pixels": {
+      "art/human/Leather-pistol-0.webp": "15282d1d9b6ef390c277f79a9b05a74a5be0633ee34b238346d4cc37c0d6bc04",
+      "art/run/Leather-pistol-0.webp": "0eabaf331a07f05a010b71b79d7804246504dde3956f591bd89ddb58b326482a"
+    },
+    "flash": "7bf7764f7314c6401b7cddb0fac198f7ed72379c879386105026bd1840075207"
+  },
+  "Jacket": {
+    "cells": 558,
+    "crops": "27f56656cb0e2af6176b70c5b554f06ba2a99494012b4bcefb12017804290244",
+    "pixels": {
+      "art/human/Jacket-pistol-0.webp": "bf4421c79e905f559b570b4b60b32c98520be9d3045680a1a827dd91e25c0501",
+      "art/run/Jacket-pistol-0.webp": "ffb020e0b3068fa5aa5be344fcb74a63dd5cabdf48adb9dfe12a29159b3938a4"
+    },
+    "flash": "a2cbff43a317d2789c02ee114cfd153b8782f5453e1282cd31e680cc3e6846b0"
+  },
+  "Metal": {
+    "cells": 558,
+    "crops": "f21fbd8878e78f9ca7a26c90651a2a1d600f7caf7aed5a8b608bbeef7e3d39f3",
+    "pixels": {
+      "art/human/Metal-pistol-0.webp": "b1061b1ee43c8cce56ee10527f558abeeae0b041e6c1e4d8d55f67df1ea9d553",
+      "art/run/Metal-pistol-0.webp": "b3a173e7213fd1be2bce9acd014cc7f27099782290acf8e65f034552aca94713"
+    },
+    "flash": "235b0530f78225b1f2f71076585a9e5cd3c74274c73302aa3dd7ee0edc8e3522"
+  },
+  "Combat": {
+    "cells": 630,
+    "crops": "c486f91c8e135b61d4486449bb75a03f7f1915fbbcf336b4293b3be6083ae5db",
+    "pixels": {
+      "art/human/Combat-pistol-0.webp": "55adb90baf0185f45454f48b4c6b8213a1297e818ba6f363c6c27f06381e6a0d",
+      "art/human/Combat-recovery-0.webp": "235ca3544de769e2596cb2ffb7a5070b28972bf42d359a96dd9b692854e159a6",
+      "art/run/Combat-pistol-0.webp": "d7289e3ba7ed2f591dbf7f21410f9345656dabc0eeca1664f2a56f2c1f5aaa74"
+    },
+    "flash": "bb1d9b0690dc1d9a0d66225fcce58fbcb16833ec84510988d1e75e69b3dc541e"
+  },
+  "Peasant": {
+    "cells": 558,
+    "crops": "36271b67eb605b4909a4d6ddef792ac03c8d0c7721b42fcd547e0a83970de1de",
+    "pixels": {
+      "art/human/Peasant-pistol-0.webp": "d3751717de568fbd60f0ba94283ffe4255536076ed7e384d6f3e30d14e74de41",
+      "art/run/Peasant-pistol-0.webp": "554c258e82228be86cd8e7c0534a35a4b407ebc5bdd35275dda9e26d8b90a0ed"
+    },
+    "flash": "9adf352ae848df353cd5dc5be96c7d8eea3fc6fe1d4846a96bb1fbcd9b822b87"
+  },
+  "T51b": {
+    "cells": 558,
+    "crops": "7e3d538a25ce68c7239c7f72244b4115103a26158b6a216b363d13ae61211599",
+    "pixels": {
+      "art/human/T51b-pistol-0.webp": "3bc1b3fb91c20c0e982e972a790b59798220cf1495e5e6282c769ecac6d6a1a3",
+      "art/run/T51b-pistol-0.webp": "041f2f0d64cfef69d949c00ca0196efc0515104e24c26ac987a2574a021bae64"
+    },
+    "flash": "1b970ace76d3f213deefb15e6eb7ff46becb328a16ba8c7d1e6d3a66d96c444d"
+  }
+}

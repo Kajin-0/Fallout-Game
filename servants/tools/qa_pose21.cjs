@@ -35,10 +35,10 @@ function inspect(skin){
     player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;
     for(let i=-1;i<=11;i++)for(const eps of [.00001,.10499]){
      now=(690+i)*.105+eps;
-     const key=i<0||i>10?0:i,k=id+'/Idle:'+key;
+     const key=i<0||i>10?0:i,k='pistol/Idle:'+key;
      last=raw=hero=null;unit(player,0);
      check(last&&last[0]===skin&&last[1]===d&&last[2]===k&&hero===k&&!look,'live '+[skin,d,k,hero,last]);
-     const [sheet,x,y,w,h]=humanFrames[skin][id+'/Idle'][key][d];
+     const [sheet,x,y,w,h]=humanFrames[skin]['pistol/Idle'][key][d];
      if(!images.has(sheet)&&raw&&raw[0].src===new URL(humanSheets[sheet],location.href).href)images.set(sheet,raw[0]);
      check(raw&&raw[0]===images.get(sheet),'wrong sheet '+k);
      check(raw[1].join() === [x,y,w,h].join(),'wrong crop '+k);

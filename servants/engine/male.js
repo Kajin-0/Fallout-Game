@@ -18,7 +18,7 @@ const maleMotion = (() => {
  function beginStep(){
   const id=held();
   departure=null;
-  if(reduced||playerSkin()!=='Vault'||family(id)!=='huntingRifle')return;
+  if(reduced||!['Combat','Vault'].includes(playerSkin())||family(id)!=='huntingRifle')return;
   const count=armorSize===96?16:8;
   const age=landing?.actor===player&&landing.id===id?now-landing.at:Infinity;
   const resume=age>=0&&age<.24;
@@ -133,6 +133,57 @@ const maleMotion = (() => {
  }
  function interrupt(){departure=stride=gather=landing=carryKey=null}
  const body=(k,i)=>frame('body',k,i);
+ // Legacy save previews and scripted draws still supply Build 18 numbers.
+ // Resolve before appearance and shadow registration, so the old blit path
+ // can never put an incompatible receiver or grip back on an actor.
+ function legacy(key){
+  if(key<306)return frame('pistol','Equip',key-300);
+  if(key<317)return frame('pistol','Idle',key-306);
+  if(key<325)return frame('pistol','Walk',key-317);
+  if(key===325)return frame('pistol','Idle',0);
+  if(key<330)return frame('pistol','High',key-325);
+  return frame('pistol','Low',[2,3,5][key-330]??2);
+ }
+ function recoil(id,key){
+  return frame(id,'React',key<204?key-200:key-201);
+ }
+ // Presentation only. Do not put draw times or pose state into NPC saves.
+ const guards=new WeakMap();
+ function equipped(t){
+  return t.skin==='Combat'&&authored(t.weapon)&&t.weapon!=='spear'&&
+    (t.hostile&&inBattle()||(guards.get(t)?.amount||0)>0);
+ }
+ function dress(t,dt){
+  if(t.skin!=='Combat'||t.dead||!authored(t.weapon)||t.weapon==='spear')return;
+  const ready=inBattle()&&t.hostile;
+  const old=guards.get(t)?.amount||0;
+  const amount=t.attackPose && ready ? .36 : Math.min(.36,Math.max(0,old+(ready?dt:-dt)));
+  if(amount)guards.set(t,{amount});else guards.delete(t);
+ }
+ function guardPose(t,a){
+  const firing=a?.kind==='npcShoot'&&a.attacker===t;
+  const id=firing?a.weapon:t.weapon,f=family(id);
+  if(firing&&authored(id)&&f!=='spear'){
+   // Contact lands at the existing wind time, including after a skipped frame.
+   const u=Math.max(0,a.t)/a.wind;
+   const v=Math.max(0,a.t-a.wind)/Math.max(.001,a.span-a.wind);
+   if(f==='pistol')return frame(id,'High',u<1?Math.floor(3*u):3+Math.min(5,Math.floor(6*v)));
+   const sm=f==='smg10',count=sm?4:5;
+   if(u<1)return frame(id,'Raise',Math.floor(count*u));
+   if(v<.36)return frame(id,'Fire',(sm?1:0)+Math.floor(v/.12));
+   return frame(id,'Raise',Math.max(0,count-1-Math.floor((v-.36)*count/.64)));
+  }
+  if(t.attackPose)return t.attackPose;
+  if(equipped(t)){
+   const amount=guards.get(t)?.amount||0;
+   if(t.hitT>0&&amount>.24)return recoil(id,t.hitT>.21||t.hitT<.07?200:201);
+   if(amount<.36&&!reduced)return equip(id,Math.min(5,Math.floor(amount/.06)));
+   if(t.movingPose)return frame(id,'Walk',(t.movingPose-1)%8);
+   return frame(id,'Idle',0);
+  }
+  if(t.hitT>0)return t.hitT>.21||t.hitT<.07?200:201;
+  return t.movingPose?2*t.movingPose-1:0;
+ }
  function rect(skin,row,pose){
   const [k,i]=pose.split(':');
   if(k.endsWith('/Run'))return runCells[skin][k.slice(0,-4)][i][row];
@@ -254,7 +305,7 @@ const maleMotion = (() => {
   if(!a?.mode?.throwing||!a.motion||a.t<a.motion.release||a.contact)return;
   const z=frame('spear','Throw',4),tip=point(a,z);
   const f=a.target||activeTarget()||state.combat.foe,t=(a.t-a.motion.release)/(a.wind-a.motion.release);
-  const [tx,ty]=targetAimPoint(f,a.high);
+  const [tx,ty]=targetAimPoint(a.wall||window.traceWall(player,f)||f,a.high);
   const row=heading(player.dir,player.row);
   const [u,v,w,h,px,py]=spearFlight[row];
   const s=armorSize*(playerSkin()==='T51b'?164/170:.94)/232.5;
@@ -271,11 +322,40 @@ const maleMotion = (() => {
   if(hit.critical||trait)return a.kind==='claw'?'Chunk':'Chest';
   return a.reaction==='hit2'?'Forward':'Back';
  }
+ // Never infer hits from the magazine or from a pending roll. Both combat
+ // directions use the settled result, the pre-contact health and the same clock.
+ function shotDeath(a,hp,skin,row){
+  const hit=a.result;
+  if(skin!=='Vault'||!a.contact||!hit?.hit||hit.fumble||!(hp>0&&hit.damage>=hp))return null;
+  if(a.kind!=='pistol'&&a.kind!=='npcShoot')return null;
+  const weapon=a.kind==='pistol'?a.mode?.weapon:a.weapon;
+  const burst=weapon==='smg10'||weapon==='combatShotgun';
+  const heavy=hit.critical&&(weapon==='huntingRifle'||weapon==='combatShotgun');
+  const trait=hasTrait21('bloodyMess'),hits=hit.hits??1;
+  const blast=hit.damageType==='explosive'||(trait&&hit.damage-hp>=10&&(heavy||burst&&hits>=3));
+  if(!blast&&!heavy&&!(burst&&hits>=2))return null;
+  const clip=blast?'Explode':'Ripped',count=humanFrames.Vault['body/'+clip].length;
+  return Object.freeze({skin,heading:row,clip,first:0,count,duration:step*count+.665,
+   hp,damage:hit.damage,kind:a.kind,hit:true,hits,weapon,critical:!!hit.critical,trait});
+ }
+ function shotPose(d,age){
+  return body(d.clip,reduced?d.count-1:Math.min(d.count-1,Math.floor((age+1e-7)/step)));
+ }
+ // A falling figure still occludes actors behind it. Lower its draw order
+ // only when the last frame becomes a persistent ground object.
+ function corpseDepth(t,y){
+  if(!t?.dead)return y;
+  const d=t.death;
+  return d&&!reduced&&(t.fallT??d.duration)+1e-7<step*(d.count-1)?y:-1;
+ }
  function lethal(a,hp){
   const trait=hasTrait21('bloodyMess'),hit=a.result;
-  const clip=outcome(a,hit,hp,trait);
-  if(!clip||state.hp!==0||state.combat.death)return;
+  if(state.hp!==0||state.combat.death)return;
   const skin=playerSkin(),headingAtImpact=heading(player.dir,player.row);
+  const shot=shotDeath(a,hp,skin,headingAtImpact);
+  if(shot){state.combat.death=shot;return}
+  const clip=outcome(a,hit,hp,trait);
+  if(!clip)return;
   const first=clip==='Chest'?3:clip==='Chunk'?1:0;
   const count=humanFrames[skin]['body/'+clip].length;
   state.combat.death=Object.freeze({
@@ -288,6 +368,7 @@ const maleMotion = (() => {
   const c=state.combat,d=c.death;
   if(d){
    const age=a?.kind==='down'?a.t:a?Math.max(0,a.t-a.wind):d.duration;
+   if(d.clip==='Ripped'||d.clip==='Explode')return shotPose(d,age);
    const i=d.first+Math.floor((age+1e-7)/step);
    if(i>=d.count){
     if(d.clip==='Forward')return body('Pool',0);
@@ -387,5 +468,5 @@ const maleMotion = (() => {
    sample,stop:reset
   };
  }
- return {load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ return {legacy,recoil,guardPose,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shotDeath,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
 })();

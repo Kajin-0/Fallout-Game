@@ -16,8 +16,8 @@ window.SERVANTS_ITEMS = {
       <rect x="19" y="42" width="26" height="9" rx="1" fill="none" stroke="#9b2218" stroke-width="2.2" transform="rotate(-7 32 46)"/>
       <path d="M23 46.5h18" stroke="#9b2218" stroke-width="2.2" transform="rotate(-7 32 46)"/>
     </svg>`,
-    description: 'Vault City Emergency Labor Statute, Section 9. Subject: Vault 13-born. Manner of Acquisition: UNVERIFIED. Re-auction Lot #09.',
-    transcript: 'VAULT CITY ACQUISITION FILE — LOT #09\nSubject: Vault 13-born. No Vault 8 citizenship. No NCR registry.\nFormer Patron: Citizen Arden (deceased — estate liquidated).\nManner of Acquisition: UNVERIFIED.\nNote: Garment classified as Vault-Precedence Salvage; alteration prohibited.'
+    description: 'Vault City Emergency Labor Statute, Section 9. Subject: Vault 13-born. Manner of Acquisition: UNVERIFIED. Lot #09. Yard detail until re-auction. Read the signed shift order.',
+    transcript: 'VAULT CITY ACQUISITION FILE — LOT #09\nSubject: Vault 13-born. No Vault 8 citizenship. No NCR registry.\nFormer Patron: Citizen Arden (deceased — estate liquidated).\nSHIFT ORDER / Clerk Halvorsen • Lot #09\nCarry laundry tallies between the Stacks, Processing yard and Courtyard barracks. Report back to the gate for count. Missing tags go to Corrections. Allocation holds unassigned lots behind the grille pending sale.\nNo authority for the Annex, service shafts or Inner City.\nManner of Acquisition: UNVERIFIED.\nNote: Garment classified as Vault-Precedence Salvage; alteration prohibited.'
   },
   connarKey: {
     name: "Connar's Locker Key",
@@ -47,7 +47,7 @@ window.SERVANTS_ITEMS = {
       <path d="M29 22h12M29 25h9" stroke="#3a2815" stroke-width="1.8"/>
     </svg>`,
     description: 'Leather-bound notebook from Connar’s 2268 rebellion: guard shift change at 20:00, Stacks tunnel chalk marks, and three cells — Marta Voss, Old Pell, and Kess.',
-    transcript: 'CONNAR’S LEDGER (2268 — SCORCHED PAGES)\n• Shift Note: Field Post clerks knock off at 20:00. Night guard runs thin.\n• Tunnel Code: Two chalk ticks on the pipe — Rico watches the Stacks cellar trapdoor. Old Pell knows the Gecko bypass valve. Watch out for scavengers squatting near the north cache.\n• Last Entry: We broke before the Guard ever hit us. Marta wants signatures, Pell wants tunnels, Kess wants fire. Pick one — try to serve all three and you burn alone.'
+    transcript: 'CONNAR’S LEDGER (2268 — SCORCHED PAGES)\n• Two white ticks on the binding match the yard grate.\n• Shift Note: Field Post clerks knock off at 20:00. Night guard runs thin.\n• Tunnel Code: Two chalk ticks on the pipe — Rico watches the Stacks cellar trapdoor. Old Pell knows the Gecko bypass valve. Watch out for scavengers squatting near the north cache.\n• Last Entry: We broke before the Guard ever hit us. Marta wants signatures, Pell wants tunnels, Kess wants fire. Pick one — try to serve all three and you burn alone.'
   },
   raidLedger: {
     name: 'Acquisition Raid Ledger',
@@ -98,7 +98,8 @@ window.SERVANTS_START_LOADOUT = {
   picked: false,
   persuaded: false,
   active: 0,
-  rounds: 6,
+  yardRevision: 1,
+  rounds: 0,
   ammoType: 'ammo',
   gunMode: 0,
   caps: 15,
@@ -113,7 +114,7 @@ window.SERVANTS_START_LOADOUT = {
   chems: { active: {}, addicted: {} },
   traps: [],
   drops: [],
-  cacheBag: { connarLedger: 1, jacket: 1, pistol: 1, ammo: 8, wrench: 1, caps: 15 },
+  cacheBag: { connarLedger: 1 },
   merchants: null,
   bag: { bondReceipt: 1 },
   searched: false,
@@ -140,6 +141,7 @@ window.SERVANTS_START_LOADOUT = {
     raidLedgerCopied: false,
     conduitChecked: false,
     conduitOpened: false,
+    tunnelsDiscovered: false,
     stampLifted: false,
     tunnelCacheLooted: false,
     tunnelTrapDisarmed: false,
@@ -220,9 +222,8 @@ window.SERVANTS_START_LOADOUT = {
 
 // Balanced Act I Fallout 2 gear progression (scrappy early survival -> earned mid-tier -> high-security Inner City armory).
 window.SERVANTS_STORES = {
-  stacks: { spear:1, ammoAP:8 },
-  annex: { smg10:1, ammo:15, combatShotgun:1, shells12:8 },
-  corrections: { pistol223:1, fmj223:10, plasmaPistol:1, smallCell:16, laserRifle:1, fusionCell:12 }
+  annex: { pistol:1, ammo:2 },
+  corrections: { pistol223:1, fmj223:5, combatShotgun:1, shells12:3 }
 };
 
 // Fallout 2 item prototypes, cross-checked against the Fallout 2 Guide object database.

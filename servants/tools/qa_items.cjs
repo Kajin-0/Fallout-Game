@@ -20,7 +20,13 @@ browser(file, '.', async ({ p, ev, drag, key }) => {
     inspectCache();
     if (Object.values(state.cacheBag).some(Boolean)) throw Error('Restocked Stacks');
     leave();
-    // Balanced Act I progression: Tunnel Cache -> Hunting Rifle, Locked Annex Locker -> SMG + Combat Shotgun, Corrections High-Security Armory -> .223/Plasma/Laser
+    if(!state.bag.connarLedger||state.bag.wrench||state.bag.pistol||state.rounds)throw Error('Locker balance');
+    inspectPump();pane.querySelector('.choices button').click();hide();
+    if(state.bag.wrench||!state.story.gaugeSeen)throw Error('Grate should only give a lead');
+    window.travelToZone('stacksTenements');
+    window.runZoneAction('stacksTenements','cellarHatch');
+    pane.querySelector('.choices button').click();
+    if(state.bag.wrench!==1||!state.story.toolIssued)throw Error('Missing cellar tool');
     window.travelToZone('maintenanceTunnels');
     window.runZoneAction('maintenanceTunnels', 'tunnelCache');
   });
@@ -45,7 +51,20 @@ browser(file, '.', async ({ p, ev, drag, key }) => {
     window.runZoneAction('vcDowntown', 'correctionsArmory');
   });
   await take();
-  await ev(() => { window.travelToZone('processingGate'); });
+  await ev(() => {
+    window.travelToZone('processingGate');
+    if(!state.bag.spear||!state.bag.pistol||state.bag.ammo!==2||state.bag.smg10||
+      !state.bag.pistol223||!state.bag.combatShotgun||state.bag.plasmaPistol)throw Error('Store tiers');
+    // Independent equipment coverage. These reserves belong only to the test range.
+    Object.assign(state.bag,{smg10:1,ammoAP:8,huntingRifle:1,plasmaPistol:1,laserRifle:1,
+      smallCell:16,fusionCell:12,fmj223:18,shells12:8,ammo:53});
+    for(const id of ['smg10','combatShotgun','pistol223','huntingRifle','plasmaPistol','laserRifle','pistol']){
+      const mag=weaponState(id);
+      if(mag.rounds)throw Error('Free magazine '+id);
+      mag.rounds=id==='pistol'?6:goods[id].weapon.capacity;
+    }
+    state.bag.ammo-=30;
+  });
   await key('i');
   await p.waitForFunction(() => modal.open && modal.classList.contains('inventory'));
   const art = await ev(async () => {
@@ -59,7 +78,7 @@ browser(file, '.', async ({ p, ev, drag, key }) => {
     }));
   });
   assert.equal(new Set(art).size, 11);
-  console.log('PASS all 4 balanced progression caches, Take All, no restock, all 11 inventory images decoded');
+  console.log('PASS four progression caches and separate weapon fixture, Take All, no restock, all 11 inventory images decoded');
   await drag('.inv-pack [data-loot="smg10"]','[data-hand="0"]');
   await drag('.inv-pack [data-loot="ammoAP"]','[data-hand="0"]');
   assert.deepEqual(await ev(() => [handAction(state),weaponState().rounds,weaponState().ammoType,state.bag.ammo]),['smg10',8,'ammoAP',53]);
@@ -79,7 +98,7 @@ browser(file, '.', async ({ p, ev, drag, key }) => {
     check(saveSlot21(9),'save');
     weaponState('smg10').rounds=1;
     check(loadSlot21(9)&&weaponState('smg10').rounds===8&&mode18().shots===8,'save/load');
-    check(state.correctionsStock.laserRifle===0&&state.annexStock.smg10===0&&state.story.stacksStocked,'store persistence');
+    check(state.correctionsStock.pistol223===0&&state.annexStock.pistol===0&&state.story.stacksStocked,'store persistence');
     const foe=state.combat.foe;
     const putAt=n=>{
       const cell=cells.find(t=>findPath(player.cell,t).length===n && !isLosBlocked(player.x,player.y-40,t.x,t.y-30));
