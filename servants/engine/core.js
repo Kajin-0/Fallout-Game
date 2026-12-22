@@ -1820,7 +1820,7 @@ function wireYardControls16() {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !ready || modal.open || gate18) return;
     if (e.key === 'Home') {
       e.preventDefault();
-      stopPan26();cameraY22=player.y-armorSize*.49;pan = (836 - player.x) * sceneScale; fit(); audio.play('tick');
+      stopPan26();cameraY22=player.y-armorSize*.42;pan = ((window.WORLD_W || 1672)/2 - player.x) * sceneScale; fit(); audio.play('tick');
     } else if (e.key.toLowerCase() === 'x' && !e.repeat) {
       e.preventDefault();
       toggleSneak16();
@@ -4127,6 +4127,14 @@ async function expandAudioInputs22(fileList) {
       [68, 120, 1480, 620, .20, 8, .38],
       [155, 85, 740, 420, .14, 6, .55]
     ];
+    Soundscape.cues.humanStand = [
+      [0, 110, 180, 260, .06, 1.5, .14],
+      [75, 130, 220, 140, .06, 1.8, .12]
+    ];
+    Soundscape.cues.humanKnockback = [
+      [0, 140, 110, 185, .18, 1.2, .22],
+      [28, 115, 145, 72, .14, 1.1, .18]
+    ];
     // Distinct authentic Fallout 2 procedural fallback cues for every weapon class (public no-WAV builds)
     Object.assign(Soundscape.cues, {
       pistol223Fire: [
@@ -4263,12 +4271,16 @@ async function expandAudioInputs22(fileList) {
       spearThrow:      ['Spear throw',              'WA82XXX1', 'WA72XXX1'],
       spearHit:        ['Spear pierce hit',         'WH81FXX1', 'WH81FXX2'],
 
+      // Human combat physical recovery (strictly separate from Radscorpion cues!)
+      humanKnockback: ['Human knockback slam', 'HMXXXXYA', 'HMXXXXYB'],
+      humanStand:     ['Human stand up',       'HMXXXXCJ', 'HMXXXXCH'],
+
       // Radscorpion (all 7 cues verified in Radscorpion.zip)
       scuttle:    ['Scorpion scuttle',       'MASCRPAA', 'MASCP2AA', 'MASCRPAB', 'radscorpion-walk'],
       claw:       ['Scorpion claw',          'MASCRPAQ', 'MASCRPZQ'],
       sting:      ['Scorpion sting',         'MASCP2AQ', 'MASCP2ZQ', 'MASCRPAR'],
       foeHit:     ['Radscorpion injured',    'MASCRPAO', 'MASCP2AO', 'scorpionHit', 'scorpionPain'],
-      knockback:  ['Knockback slam',         'MASCRPYA', 'HMXXXXYA', 'slam'],
+      knockback:  ['Scorpion knockback',     'MASCRPYA', 'slam'],
       foeStand:   ['Scorpion stand up',      'MASCRPCJ', 'MASCP2CJ'],
       death:      ['Scorpion death',         'MASCRPBA', 'MASCRPBE', 'MASCRPZA'],
 
@@ -4285,6 +4297,8 @@ async function expandAudioInputs22(fileList) {
       if (this.clips.has(id)) return id;
       if (id === 'holster18' && this.clips.has('draw18')) return 'draw18';
       if (id === 'foeStand' && this.clips.has('scuttle')) return 'scuttle';
+      if (id === 'humanStand' && this.clips.has('bootStep')) return 'bootStep';
+      if (id === 'humanKnockback' && this.clips.has('impact')) return 'impact';
       if (id === 'sting' && this.clips.has('claw')) return 'claw';
       return prevResolve.call(this, id, action);
     };
@@ -4969,7 +4983,7 @@ async function expandAudioInputs22(fileList) {
     const f = state?.combat?.foe;
     const pe = state?.profile?.perception ?? 5;
     // In a non-gate save the gate creature has no cell on this district's graph.
-    const foeDist = foeAlive() && f.cell ? findPath(player.cell, f.cell).length : Infinity;
+    const foeDist = window.ACTIVE_ZONE_ID === 'processingGate' && foeAlive() && f.cell ? findPath(player.cell, f.cell).length : Infinity;
     if (f && f.hp > 0 && foeDist <= pe * 2 && Math.random() < .5 && audio.bank?.clips.has('scuttle')) {
       audio.play('scuttle');
     } else {

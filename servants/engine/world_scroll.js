@@ -242,6 +242,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     } else if (inBattle()) {
       return warn('Finish combat first.');
     }
+    if (item.kind === 'actor') {
+      if (typeof window.holdNpcPatrol2274 === 'function') window.holdNpcPatrol2274(item.id, 10);
+    }
     const moved = item.kind === 'actor' && state.npcCombat?.[npcKey(item.zoneId, item.id)];
     const origin = route[0] || player.cell;
     const dest = item.kind === 'actor' && typeof window.bestTalkCell2274 === 'function'
@@ -324,7 +327,10 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       };
       btn.onmouseenter = () => {
         const cur = kind === 'actor' && typeof getNpcCombatant === 'function' ? getNpcCombatant(id, z.id) : null;
-        if (kind === 'actor') tracked = 'zactor:' + id;
+        if (kind === 'actor') {
+          tracked = 'zactor:' + id;
+          if (!inBattle() && !cur?.dead && !cur?.hostile) window.holdNpcPatrol2274?.(id, 2.2);
+        }
         const atkCursor = yardMode16 === 'attack' || field.classList.contains('attack-mode');
         window._hoverZoneBadge = kind !== 'actor' ? 'USE'
           : cur?.isRat ? (cur.dead?'LOOK':atkCursor?'':'ATTACK')
@@ -393,7 +399,14 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       if (ct?.dead || ct?.hostile) { a._movingPose = 0; continue; }
       if (a.patrol?.length >= 2) {
         if (a._patrolIdx == null) { a._patrolIdx = 1; a._pauseT = 1.2 + Math.random() * 2.5; }
-        if (a._pauseT > 0) {
+        const hoveredOrTalking = tracked === 'zactor:' + a.id || pendingZoneAction?.item?.id === a.id || now < (a._holdUntil || 0);
+        if (hoveredOrTalking) {
+          a._movingPose = 0;
+          if (pendingZoneAction?.item?.id === a.id || Math.hypot(a.x - player.x, a.y - player.y) < 140) {
+            a.dir = toward(player.x - a.x, player.y - a.y);
+            if (ct && !ct.moved) ct.dir = a.dir;
+          }
+        } else if (a._pauseT > 0) {
           a._pauseT -= dt;
           a._movingPose = 0;
         } else {
@@ -460,24 +473,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if(yardDog.here())yardDog.marker(zoneMarkers.find(m=>m.id==='yardDog')?.el);
     if (typeof tickCompanionFollow2274 === 'function') tickCompanionFollow2274(dt);
     tickAmbientCrowds2274(dt);
-    const W = window.WORLD_W || 1672, H = window.WORLD_H || 941;
-    if (player && (wasMoving || player.moving) && (W > 1672 || H > 941)) {
-      const fw = field.clientWidth, fh = field.clientHeight;
-      const px = player.x * sceneScale + offsetX;
-      const py = player.y * sceneScale + offsetY;
-      let dirty = false;
-      if (fw < W * sceneScale && (px < fw * 0.24 || px > fw * 0.76)) {
-        const edge = (W * sceneScale - fw) / 2;
-        pan = limit(pan + limit(px, fw * 0.24, fw * 0.76) - px, -edge, edge);
-        dirty = true;
-      }
-      if (fh < H * sceneScale && (py < fh * 0.24 || py > fh * 0.76)) {
-        const vis = fh / sceneScale;
-        cameraY22 = limit(cameraY22 + (py - limit(py, fh * 0.24, fh * 0.76)) / sceneScale, vis / 2, H - vis / 2);
-        dirty = true;
-      }
-      if (dirty) fit();
-    }
+    // Authentic Fallout 2 free camera: viewport stays wherever the player panned it (Home centers on hero).
     // Resolve pending zone prop/NPC action upon arrival
     if (pendingZoneAction && (!player.moving || pendingZoneAction.path !== route)) {
       const { item, dest, path } = pendingZoneAction;

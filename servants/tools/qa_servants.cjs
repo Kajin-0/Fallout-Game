@@ -2354,13 +2354,59 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     const fledOnOwnTurn = Math.hypot(miraFlee.x - mx0, miraFlee.y - my0) > 60 && state.combat.turn === 'player';
     leaveBattle('done');
 
+    // 20g. Free Camera (zero bounce-back), Hero pistol High aim on adult humans vs Low on prone/scorpions, Human-only audio cues, and patrolling NPC hover/talk freeze!
+    restart(); hide();
+    travelToZone('outerCourtyard', [975, 685]);
+    panBy26(220, 110);
+    const oxPanned = offsetX, oyPanned = offsetY;
+    for (let i = 0; i < 6; i++) advance(.05);
+    frameDuel();
+    const freeCamStayed = Math.abs(offsetX - oxPanned) < 1 && Math.abs(offsetY - oyPanned) < 1;
+
+    // Patrolling NPC freezes cleanly when held on hover/talk
+    const patroller = SERVANTS_ZONES.outerCourtyard.zoneActors.find(a => a.patrol?.length >= 2);
+    patroller._pauseT = 0;
+    const px0 = patroller.x, py0 = patroller.y;
+    holdNpcPatrol2274(patroller.id, 3);
+    for (let i = 0; i < 8; i++) advance(.05);
+    const patrolFrozeOnHold = patroller.x === px0 && patroller.y === py0;
+
+    // Adult standing human uses High aim (pistol/High); prone human & Radscorpion body use Low aim (pistol/Low)
+    restart(); hide();
+    state.bag.pistol = 1; equip(state, 'pistol', 0); state.active = 0; state.rounds = 12; weaponState('pistol').gunMode = 0;
+    const vanceAim = getNpcCombatant('keeper', 'processingGate');
+    startCombat(false, vanceAim);
+    fire18(false, vanceAim);
+    const humanStandingHigh = state.combat.action?.high === true;
+    state.combat.action = null; state.combat.ap = 10;
+    vanceAim.prone = true;
+    fire18(false, vanceAim);
+    const humanProneLow = state.combat.action?.high === false;
+    vanceAim.prone = false; state.combat.action = null; state.combat.ap = 10;
+    fire18(false, state.combat.foe);
+    const scorpBodyLow = state.combat.action?.high === false;
+    state.combat.action = null;
+
+    // Human stand-up plays humanStand (NOT Radscorpion foeStand!) & cue maps strictly separate HMXXXX vs MASCRP
+    const playedCues = [];
+    const origPlay = audio.play.bind(audio);
+    audio.play = (cue, ...rest) => { playedCues.push(cue); return origPlay(cue, ...rest); };
+    vanceAim.prone = true; vanceAim.hostile = true; state.combat.enemyAP = 10;
+    npcEnemyAction(vanceAim);
+    audio.play = origPlay;
+    const humanStandAudioOk = playedCues.includes('humanStand') && !playedCues.includes('foeStand') &&
+      EffectBank.events.humanStand.includes('HMXXXXCJ') && EffectBank.events.humanKnockback.includes('HMXXXXYA') &&
+      !EffectBank.events.humanKnockback.some(c => /^MASCRP/i.test(c));
+    leaveBattle('done');
+
     return {
       restoreOk, droppedInCourtyard, pickedInCombat, curtisReached, wallPropReached, maintWallReached,
       restartZoneOk, tomaSpecOk, multiLevelOk, jetHandSyncOk, bookBlockedCombat, summonsDeferredPrison,
-      clearedCursorAfterLoad, musicClean, talkedFromBehind, frozenOnPlayerTurn, fledOnOwnTurn
+      clearedCursorAfterLoad, musicClean, talkedFromBehind, frozenOnPlayerTurn, fledOnOwnTurn,
+      freeCamStayed, patrolFrozeOnHold, humanStandingHigh, humanProneLow, scorpBodyLow, humanStandAudioOk
     };
   });
-  ok(Object.values(reg20).every(Boolean), 'Audit regression suite (20a–20f) all green: ' + JSON.stringify(reg20));
+  ok(Object.values(reg20).every(Boolean), 'Audit regression suite (20a–20g) all green: ' + JSON.stringify(reg20));
 
   await ev(() => restart());
   ok(await ev(() => !document.querySelector('[data-zone-prop]')), 'Restart clears other zones’ markers');

@@ -1118,7 +1118,9 @@ function fire18(forceAim,explicitTarget){
   const wall=window.traceWall(player,f);
   const d=toward(f.x-player.x,f.y-player.y);
   player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;
-  const high=part==='tail'||part==='head'||part==='eyes',clip=high?shot26.high:shot26.low;
+  const isHumanTarget=!!(f?.isNpc&&!f.isRat&&!f.isDog&&f.skin!=='Radscorpion');
+  const high=isHumanTarget?(!f.prone&&part!=='leftLeg'&&part!=='rightLeg'):(part==='tail'||part==='head'||part==='eyes');
+  const clip=high?shot26.high:shot26.low;
   const throwOnly=!!goods[id]?.weapon?.throwOnly;
   const spear=id==='spear'||throwOnly,motion=throwOnly?null:maleMotion.timing(mode,high);
   c.action={kind:spear?'punch':'pistol',part,mode,target:f,wall,high,t:0,
@@ -1169,6 +1171,109 @@ function flashPoint18(a){
  if(a.motion?.pulses)return maleMotion.point(a);
  return maleMotion.point(a,maleMotion.frame('pistol',a.high?'High':'Low',a.high?3:2));
 }
+function drawEnergyShot2274(sx,sy,tx,ty,age,life,plasma,hitTarget){
+  const dx=tx-sx,dy=ty-sy,distLen=Math.hypot(dx,dy)||1;
+  const r=armorSize*(reduced?.045:.105);
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
+  if(!plasma){
+    // Authentic Fallout 2 coherent crimson laser beam: muzzle aperture flare + 3-layer beam + target sear sparks
+    const fade=Math.max(0,1-age/life),flicker=reduced?1:(0.88+0.12*Math.sin(age*140));
+    const a=Math.min(1,fade*1.15)*flicker;
+    const mg=ctx.createRadialGradient(sx,sy,0,sx,sy,r*1.55);
+    mg.addColorStop(0,'rgba(255,248,236,'+(a*.95)+')');
+    mg.addColorStop(.32,'rgba(255,64,34,'+(a*.72)+')');
+    mg.addColorStop(1,'rgba(220,10,8,0)');
+    ctx.fillStyle=mg;ctx.beginPath();ctx.arc(sx,sy,r*1.55,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=a*(reduced?.45:.92);
+    ctx.shadowColor='#ff1a12';ctx.shadowBlur=r*1.25;
+    ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(tx,ty);
+    ctx.strokeStyle='#d60a08';ctx.lineWidth=r*.36;ctx.stroke();
+    ctx.shadowBlur=r*.55;
+    ctx.strokeStyle='#ff4824';ctx.lineWidth=r*.18;ctx.stroke();
+    ctx.shadowBlur=0;
+    ctx.strokeStyle='#fff6eb';ctx.lineWidth=Math.max(1.4,r*.075);ctx.stroke();
+    if(hitTarget){
+      const sr=r*1.9*(0.65+0.55*(age/life));
+      const sg=ctx.createRadialGradient(tx,ty,0,tx,ty,sr);
+      sg.addColorStop(0,'rgba(255,252,232,'+(a*.95)+')');
+      sg.addColorStop(.3,'rgba(255,112,38,'+(a*.75)+')');
+      sg.addColorStop(.7,'rgba(210,16,10,'+(a*.32)+')');
+      sg.addColorStop(1,'rgba(180,0,0,0)');
+      ctx.globalAlpha=1;ctx.fillStyle=sg;
+      ctx.beginPath();ctx.arc(tx,ty,sr,0,Math.PI*2);ctx.fill();
+      if(!reduced){
+        ctx.strokeStyle='rgba(255,222,150,'+(a*.85)+')';ctx.lineWidth=1.6;
+        ctx.beginPath();
+        for(let i=0;i<7;i++){
+          const ang=i*0.91+age*6,sp=r*(0.45+age/life*1.7);
+          ctx.moveTo(tx+Math.cos(ang)*sp*.35,ty+Math.sin(ang)*sp*.35);
+          ctx.lineTo(tx+Math.cos(ang)*sp,ty+Math.sin(ang)*sp);
+        }
+        ctx.stroke();
+      }
+    }
+  }else{
+    // Authentic Fallout 2 ionized emerald plasma bolt: muzzle vent + fast orb with luminous wake + plasma splatter burst
+    const flightLife=life*0.76,u=Math.min(1,age/flightLife);
+    const hx=sx+dx*u,hy=sy+dy*u;
+    if(age<life*.36){
+      const ma=(1-age/(life*.36))*.9;
+      const mg=ctx.createRadialGradient(sx,sy,0,sx,sy,r*1.6);
+      mg.addColorStop(0,'rgba(232,255,215,'+ma+')');
+      mg.addColorStop(.4,'rgba(64,255,72,'+(ma*.65)+')');
+      mg.addColorStop(1,'rgba(20,200,40,0)');
+      ctx.fillStyle=mg;ctx.beginPath();ctx.arc(sx,sy,r*1.6,0,Math.PI*2);ctx.fill();
+    }
+    if(u<1||age<life*.88){
+      const trailU=Math.max(0,u-Math.min(.48,140/distLen));
+      const bx=sx+dx*trailU,by=sy+dy*trailU;
+      const fade=u<1?1:Math.max(0,1-(age-flightLife)/(life-flightLife));
+      const grad=ctx.createLinearGradient(bx,by,hx,hy);
+      grad.addColorStop(0,'rgba(36,230,52,0)');
+      grad.addColorStop(.55,'rgba(74,255,82,'+(fade*.62)+')');
+      grad.addColorStop(1,'rgba(220,255,195,'+(fade*.95)+')');
+      ctx.shadowColor='#38ff46';ctx.shadowBlur=r*1.1;
+      ctx.strokeStyle=grad;ctx.lineWidth=r*.46;
+      ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(hx,hy);ctx.stroke();
+      ctx.strokeStyle='rgba(242,255,226,'+(fade*.85)+')';ctx.lineWidth=Math.max(1.8,r*.14);
+      ctx.beginPath();ctx.moveTo(bx+(hx-bx)*.45,by+(hy-by)*.45);ctx.lineTo(hx,hy);ctx.stroke();
+      const orbR=r*(reduced?.55:.82);
+      const og=ctx.createRadialGradient(hx,hy,0,hx,hy,orbR*1.85);
+      og.addColorStop(0,'rgba(248,255,240,'+fade+')');
+      og.addColorStop(.34,'rgba(116,255,98,'+(fade*.92)+')');
+      og.addColorStop(.68,'rgba(34,218,54,'+(fade*.45)+')');
+      og.addColorStop(1,'rgba(16,160,28,0)');
+      ctx.shadowBlur=0;ctx.fillStyle=og;
+      ctx.beginPath();ctx.arc(hx,hy,orbR*1.85,0,Math.PI*2);ctx.fill();
+      if(!reduced){
+        ctx.strokeStyle='rgba(195,255,168,'+(fade*.8)+')';ctx.lineWidth=1.3;
+        ctx.beginPath();
+        for(let i=0;i<5;i++){
+          const ang=i*1.26+age*26,rr=orbR*(0.9+0.45*Math.sin(age*45+i*2));
+          ctx.moveTo(hx+Math.cos(ang)*orbR*.3,hy+Math.sin(ang)*orbR*.3);
+          ctx.lineTo(hx+Math.cos(ang+.25)*rr,hy+Math.sin(ang+.25)*rr);
+        }
+        ctx.stroke();
+      }
+    }
+    if(hitTarget&&u>=0.85){
+      const imp=Math.min(1,(age-flightLife*0.85)/(life-flightLife*0.85));
+      const ia=Math.max(0,1-imp);
+      const sr=r*(0.85+imp*2.2);
+      const sg=ctx.createRadialGradient(tx,ty,0,tx,ty,sr);
+      sg.addColorStop(0,'rgba(242,255,228,'+(ia*.95)+')');
+      sg.addColorStop(.38,'rgba(82,255,88,'+(ia*.72)+')');
+      sg.addColorStop(.78,'rgba(24,195,40,'+(ia*.28)+')');
+      sg.addColorStop(1,'rgba(10,120,20,0)');
+      ctx.fillStyle=sg;ctx.beginPath();ctx.arc(tx,ty,sr,0,Math.PI*2);ctx.fill();
+      if(!reduced){
+        ctx.strokeStyle='rgba(148,255,124,'+(ia*.85)+')';ctx.lineWidth=2;
+        ctx.beginPath();ctx.arc(tx,ty,sr*.62,0,Math.PI*2);ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
+}
 function flash18(a){
  if(!a||!a.contact)return;
  if(a.wall){
@@ -1188,35 +1293,24 @@ function flash18(a){
  if(a.kind==='npcShoot'){
   const w=goods[a.weapon]?.weapon;
   if(!w?.energy)return;
-  const age=a.t-a.wind,plasma=w.energy==='plasma',life=plasma?.145:.105;
+  const age=a.t-a.wind,plasma=w.energy==='plasma',life=plasma?.30:.24;
   if(age<0||age>=life)return;
-  const att=a.attacker,r=armorSize*(reduced?.039:.094);
+  const att=a.attacker;
   const sx=att.x,sy=att.y-armorSize*.62,tx=(a.wall||player).x,ty=(a.wall||player).y-armorSize*(a.wall||a.result?.hit?.56:.92);
-  ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=(1-age/life)*(reduced?.4:.85);
-  ctx.lineCap='round';ctx.shadowColor=plasma?'#55ff27':'#ff2312';ctx.shadowBlur=r*.7;
-  const start=plasma?Math.min(1,age/life*1.4):0,end=plasma?Math.min(1,start+.34):1;
-  ctx.beginPath();ctx.moveTo(sx+(tx-sx)*start,sy+(ty-sy)*start);ctx.lineTo(sx+(tx-sx)*end,sy+(ty-sy)*end);
-  ctx.strokeStyle=ctx.shadowColor;ctx.lineWidth=r*(plasma?.44:.14);ctx.stroke();
-  ctx.strokeStyle='#fffedb';ctx.lineWidth=Math.max(1,ctx.lineWidth*.36);ctx.stroke();
-  ctx.restore();return;
+  drawEnergyShot2274(sx,sy,tx,ty,age,life,plasma,!!(a.wall||a.result?.hit));
+  return;
  }
  if(a.kind!=='pistol')return;
- const age=maleMotion.emit(a),w=goods[a.mode.weapon].weapon;
- if(!Number.isFinite(age))return;
- const [x,y]=flashPoint18(a),r=armorSize*(reduced?.039:.094);
+ const w=goods[a.mode.weapon].weapon;
  if(w.energy){
-   const plasma=w.energy==='plasma',life=plasma?.145:.105;
-   if(age>=life)return;
+   if(a.result?.fumble)return;
+   const age=a.t-a.wind,plasma=w.energy==='plasma',life=plasma?.30:.24;
+   if(age<0||age>=life)return;
+   const [x,y]=flashPoint18(a);
    const f=a.target||activeTarget()||state.combat.foe;
-   const [tx,targetY]=targetAimPoint(a.wall||f,a.high),ty=targetY-(a.wall||a.result.hit?0:armorSize*.44);
-   ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=(1-age/life)*(reduced?.4:.85);
-   ctx.lineCap='round';ctx.shadowColor=plasma?'#55ff27':'#ff2312';ctx.shadowBlur=r*.7;
-   const start=plasma?Math.min(1,age/life*1.4):0;
-   const end=plasma?Math.min(1,start+.34):1;
-   ctx.beginPath();ctx.moveTo(x+(tx-x)*start,y+(ty-y)*start);ctx.lineTo(x+(tx-x)*end,y+(ty-y)*end);
-   ctx.strokeStyle=ctx.shadowColor;ctx.lineWidth=r*(plasma?.44:.14);ctx.stroke();
-   ctx.strokeStyle='#fffedb';ctx.lineWidth=Math.max(1,ctx.lineWidth*.36);ctx.stroke();
-   ctx.restore();return;
+   const [tx,targetY]=targetAimPoint(a.wall||f,a.high,a.part),ty=targetY-(a.wall||a.result?.hit?0:armorSize*.38);
+   drawEnergyShot2274(x,y,tx,ty,age,life,plasma,!!(a.wall||a.result?.hit));
+   return;
  }
 }
 
@@ -1767,7 +1861,7 @@ function activeTarget(){
   }
   return foeAlive()?c.foe:null;
 }
-function targetAimPoint(f,high=false){
+function targetAimPoint(f,high=false,part=''){
   const t=f||activeTarget()||state.combat.foe;
   if(t?.isRat)return [t.x,t.y-armorSize*.067];
   if(t?.isDog)return [t.x,t.y-armorSize*.25];
@@ -1777,7 +1871,8 @@ function targetAimPoint(f,high=false){
     const z=adultScale31()*(t.scale||0.90);
     return [t.x,t.y-(adultGround31+(high?48:8))*z];
   }
-  return [t.x,t.y-armorSize*(high?.76:.54)];
+  const frac=part==='head'||part==='eyes'?.80:part==='leftLeg'||part==='rightLeg'?.26:part==='groin'?.48:high?.63:.52;
+  return [t.x,t.y-armorSize*frac];
 }
 function resolveTargetById(id){
   if(!id)return null;
@@ -2316,13 +2411,7 @@ function closePath(from,to){
   return best;
 }
 function frameDuel(){
-  const f=activeTarget();
-  if(!f||(f.isFoe&&window.ACTIVE_ZONE_ID!=='processingGate'))return;
-  const W=window.WORLD_W||1672;
-  if(field.clientHeight/sceneScale<685){cameraY22=(player.y+f.y)/2-armorSize*.4;fit()}
-  if(field.clientWidth>=W*sceneScale)return;
-  const dx=limit((f.x-player.x)/2,-field.clientWidth*.31/sceneScale,field.clientWidth*.31/sceneScale);
-  pan=(W/2-player.x-dx)*sceneScale;fit();
+  // Free Fallout 2 camera: never yank or bounce the viewport back to the hero during combat.
 }
 // Keep the two silhouettes legible on one projected hex. Small figures can
 // stand a little closer together so that the strikes still make contact.
@@ -3038,7 +3127,7 @@ function npcEnemyAction(e){
   if(e.prone){
     if(c.enemyAP>=2){
       e.downDir??=e.dir;c.enemyAP-=2;
-      audio.play('foeStand');
+      audio.play(e.skin==='Radscorpion'?'foeStand':'humanStand');
       spawnFloat16(e,'STANDS UP','bark');
       update(e.name+' scrambles back to their feet.');
       nextAction('npcStand',reduced ? .12 : e.faceDown ? .77 : 1.02,{attacker:e});return;
@@ -3389,7 +3478,8 @@ function makeImpact(a){
     if(cue!=='dodge'||!a.dodgeSfx)audio.play(cue,'punch');
   }else{
     const isSpear=a.mode?.weapon==='spear';
-    const cue=mine?(!hit.hit?'miss':isSpear?'spearHit':hit.critical?'critical':'impact'):
+    const isHumanTgt=!!(f?.isNpc&&!f.isDog&&!f.isRat&&f.skin!=='Radscorpion');
+    const cue=mine?(!hit.hit?(isHumanTgt?'dodge':'miss'):isSpear?'spearHit':hit.critical?'critical':'impact'):
       !hit.hit?'dodge':a.reaction==='hit1'?'recoil':'brace';
     if((cue!=='dodge'||!a.dodgeSfx)&&(cue!=='miss'||!a.foeDodgeSfx)){const skipSynthMiss=cue==='miss'&&!audio.bank?.clips.has('miss')&&!!audio.bank?.clips.has(a.kind);if(!skipSynthMiss)audio.play(cue,a.kind);}
   }
@@ -3495,14 +3585,14 @@ function makeImpact(a){
       }else{
         f.cell=push.cell;f.x=push.cell.x;f.y=push.cell.y;f.moved=true;syncNpcVisual(f);
       }
-      audio.play('knockback');
+      audio.play((f.isNpc&&f.skin!=='Radscorpion')?'humanKnockback':'knockback');
       spawnFloat16(f,'KNOCKBACK!','knockback');
       extra+=' '+(f.isFoe?'It is':f.name+' is')+' knocked back '+push.moved+' hex'+(push.moved>1?'es':'')+'!';
     }else if(push.blocked){
       const wall=Math.min(f.hp,3);
       f.hp=Math.max(0,f.hp-wall);
       if(wall>0){
-        audio.play('knockback');
+        audio.play((f.isNpc&&f.skin!=='Radscorpion')?'humanKnockback':'knockback');
         spawnFloat16(f,'WALL −'+wall,'knockback');
         extra+=' '+(f.isFoe?'It slams':f.name+' slams')+' into the wall for '+wall+' extra hit point'+(wall===1?'':'s')+'!';
       }
@@ -3687,7 +3777,9 @@ function battleTick(dt){
   }
   if(unarmed(a.kind)&&a.pending&&!a.pending.hit&&!a.foeDodgeSfx&&a.t>=a.wind-.145){
     a.foeDodgeSfx=true;
-    if(audio.bank?.clips.has('miss'))audio.play('miss',a.kind);
+    const tgt=a.target||activeTarget();
+    const missCue=tgt?.isNpc&&!tgt.isDog&&!tgt.isRat&&tgt.skin!=='Radscorpion'?'dodge':'miss';
+    if(audio.bank?.clips.has(missCue))audio.play(missCue,a.kind);
   }
   if(a.kind==="kick"&&!a.contact&&a.t>=7/16)a.t=a.wind;
   if(a.wind&&!a.contact&&a.t>=a.wind){
@@ -4383,11 +4475,30 @@ function resetWalker19(){
  const t=walker19;
  Object.assign(t,{x:t.lo,dir:1,phase:0,pose:0,row:2,pause:.42});
 }
+window.holdNpcPatrol2274=function holdNpcPatrol2274(id,seconds=2.2){
+  if(!id||inBattle())return;
+  const clean=String(id).replace(/^zactor:/,'');
+  if(clean==='walker21'){
+    walker19.pause=Math.max(walker19.pause||0,seconds);
+    walker19.pose=0;
+    return;
+  }
+  const cw=crew.find(w=>w.id===clean);
+  if(cw){cw.wait=Math.max(cw.wait||0,seconds);cw.pose=0;return;}
+  const za=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.zoneActors?.find(a=>a.id===clean);
+  if(za){
+    za._holdUntil=Math.max(za._holdUntil||0,now+seconds);
+    za._movingPose=0;
+  }
+};
 function walkYard19(dt){
  const t=walker19;
  const wt=state?.npcCombat?.[npcKey('processingGate','walker21')];
  if(wt&&(wt.dead||wt.hostile||wt.moved))return;
- if(plan==="steal:walker21"||inBattle()||modal.open||gate18||state.room||reduced||gridOn)return;
+ if(plan==='walker21'||plan==='steal:walker21'||tracked==='walker21'||dist(player.x-t.x,player.y-t.feet)<130){
+  t.row=toward(player.x-t.x,player.y-t.feet);t.pose=0;return;
+ }
+ if(inBattle()||modal.open||gate18||state.room||reduced||gridOn)return;
  if(t.pause>0){
   t.pause=Math.max(0,t.pause-dt);
   if(t.pause===0)t.row=t.dir>0?1:4;
@@ -4552,7 +4663,7 @@ function setPanEdge27(hx,vy){if(!hx&&!vy){delete field.dataset.panEdge;return}fi
 function stopPan26(){edge26=null;keys26.clear();prevPan26=0;delete field.dataset.panEdge}
 function panAllowed26(){
  return ready&&!document.hidden&&!modal.open&&!gate18&&!motion20&&!yardMenuOpen16&&
-  !swipe&&!player.moving&&!state.ending&&!state.combat.action&&(!inBattle()||state.combat.turn==='player');
+  !swipe&&!state.ending&&(!inBattle()||!state.combat.action||state.combat.turn==='player');
 }
 function panBy26(dx,dy){
  const x=offsetX,y=offsetY;
@@ -4806,6 +4917,7 @@ function go(id){
   }
   if(id==='walker21'){
     if(state.room)return warn('Return to the yard first.');
+    window.holdNpcPatrol2274?.('walker21',10);
     const wPos={x:walker19.x,y:walker19.feet};
     if(localRange(player,wPos)<=1.65&&!window.traceWall(player,wPos)){
       const view=toward(walker19.x-player.x,walker19.feet-player.y);
@@ -4820,6 +4932,7 @@ function go(id){
   if(state.room&&!fittings[id])return warn('Return to the yard first.');
   if(id!=='enemy'){
     if(['keeper','cook','fitter','clerk'].includes(id)){
+      window.holdNpcPatrol2274?.(id,10);
       const moved=state.npcCombat?.[npcKey('processingGate',id)];
       const live=moved?.moved?moved:id==='keeper'?npc:crew.find(w=>w.id===id)||targets[id];
       const dest=window.bestTalkCell2274({x:live.x,y:live.y},moved?.moved?null:targets[id].anchor);
@@ -4934,15 +5047,7 @@ function advance(dt){
    if(!route.length){arrive();break}
  }
  if(inBattle()&&!player.moving)return;
- const w=field.clientWidth,px=player.x*sceneScale+offsetX;
- const half=field.clientHeight/(2*sceneScale);
- if(half<410&&player.moving){
-  const y=limit(cameraY22,player.y+45-half,player.y-Math.min(armorSize+12,half*1.65)+half);
-  if(y!==cameraY22){cameraY22=y;fit()}
- }
- if(w<sceneScale*1520&&(px<w*.2||px>w*.8)){
-   const edge=(sceneScale*1672-w)/2;pan=limit(pan+limit(px,w*.2,w*.8)-px,-edge,edge); fit();
- }
+ // Authentic Fallout 2 free camera: never bounce or snap the viewport back to the hero.
 }
 const hexRed='#ff2118',hexEdge='#230605';
 function drawHex(p,style='active'){
