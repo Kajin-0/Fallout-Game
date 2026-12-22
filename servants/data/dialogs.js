@@ -11,7 +11,7 @@ window.initServantsModule = function initServantsModule() {
   // 0. Install Large Scrolling Map, Building Roof Cutaway, Exit Grid & Wall LOS Engine
   if (typeof window.installWorldScrollEngine === 'function') window.installWorldScrollEngine();
 
-  // 1. Register new Papers & Access items into `goods` and `weights16` + enhance icon() for custom SVG documents
+  // 1. Register new Papers & Access items into `goods` and `weights16` + use inventory sprites with a fallback for remaining vector items
   Object.assign(goods, ITEMS);
   for (const [k, v] of Object.entries(ITEMS)) {
     weights16[k] = v.weight ?? 0;
@@ -23,7 +23,10 @@ window.initServantsModule = function initServantsModule() {
   goods.spear.sprite.src = goods.spear.art;
   const origIcon = icon;
   icon = function (id) {
-    if (goods[id]?.art) return '<span class="lootArt gearArt" aria-hidden="true" style="--art:var(--item-'+id+')"></span>';
+    if (goods[id]?.art) {
+      const cls = goods[id].kind === 'Papers' ? ' gearArt documentArt' : ' gearArt';
+      return '<span class="lootArt' + cls + '" aria-hidden="true" style="--art:var(--item-'+id+')"></span>';
+    }
     if (goods[id]?.iconSvg) {
       return '<span class="lootArt paper37" aria-hidden="true">' + goods[id].iconSvg + '</span>';
     }
@@ -34,6 +37,7 @@ window.initServantsModule = function initServantsModule() {
   const paperStyle = document.createElement('style');
   paperStyle.textContent = `
   .lootArt.gearArt{display:block;aspect-ratio:1.62;background:var(--art) center/contain no-repeat!important}
+  .bag16 .inv-pack .lootArt.documentArt{aspect-ratio:1;width:8.7cqw}
   #deck.hud16 #slot.pistol18 #slotart .lootArt.gearArt{width:100%;height:100%;max-height:100%;aspect-ratio:auto}
   #deck.hud16 #slot.spear #ammoBar32{display:none}
   #deck.hud16 #slot.pistol18.newGear #itemname{font-size:1.18cqw}
@@ -373,7 +377,7 @@ window.initServantsModule = function initServantsModule() {
         }]);
         vChoices.push(['“Touch my pack and see what happens, Vance.”', () => {
           window.startHostileEncounter('processingGate', 'keeper', 'Resisting inspection? Drop him!');
-        }]);
+        }, 'bad']);
         speakAs('Vault City Patrol   /   Annex Door', 'Gate Guard Vance', 'Vault',
           'Hold it right there, Thirteen! I heard steel shearing loud enough to rattle my guard booth. Open that pack — right now.', vChoices);
       }
@@ -384,7 +388,13 @@ window.initServantsModule = function initServantsModule() {
 
   // 5. Classic Fallout 2 Dialogue & Overhead Bark helpers (consistent human portraits only!)
   function speakAs(eyebrow, name, portraitSkin, lines, choices) {
-    show(eyebrow, name, '', choices,
+    // Reactions describe the listener's attitude to this reply, never a roll or its outcome.
+    const empathy = hasPerk2274('empathy');
+    const replies = choices.map(([label, action, reaction]) => {
+      const tone = reaction === 'good' || reaction === 'bad' ? reaction : 'neutral';
+      return [label, action, empathy ? 'empathy-' + tone : ''];
+    });
+    show(eyebrow, name, '', replies,
       '<div class="talkrow"><div class="radio"><canvas id="speaker" width="400" height="440"></canvas></div><p>“' + lines + '”</p></div>', 'dialogue');
     const pSkin = cityCast.has(portraitSkin) || ['Enclave', 'Vault', 'Vest', 'Skirt'].includes(portraitSkin) ? portraitSkin : 'LongHairJacket';
     const actor = pSkin === 'Vault' && (N.stations.find(a => a.name === name) ||
@@ -476,7 +486,7 @@ window.initServantsModule = function initServantsModule() {
       const retOpts = [];
       if (!s.tomaDead && s.day <= 1) {
         if (hasSkill('doctor', 30) || hasSkill('firstAid', 35)) {
-          retOpts.push(['Stabilize Toma’s bruised ribs and help him slip to The Stacks (First Aid / Doctor).', () => rescueToma(false)]);
+          retOpts.push(['Stabilize Toma’s bruised ribs and help him slip to The Stacks (First Aid / Doctor).', () => rescueToma(false), 'good']);
         }
         if ((state.bag.shot || 0) > 0) {
           retOpts.push(['Use 1 Stimpak to save Toma’s life before Security sweeps the awning.', () => rescueToma(true)]);
@@ -511,12 +521,12 @@ window.initServantsModule = function initServantsModule() {
       audio.play('pickup');
       awardXP21(35, "receiving Connar's key from Toma");
       const tChoices = [
-        ['“I won’t waste it.”', () => { hide(); update('Received Connar’s Locker Key and a Stimpak. Unlock Connar’s Locker beside the fence.'); }]
+        ['“I won’t waste it.”', () => { hide(); update('Received Connar’s Locker Key and a Stimpak. Unlock Connar’s Locker beside the fence.'); }, 'good']
       ];
       if (hasSkill('doctor', 30) || hasSkill('firstAid', 35)) {
-        tChoices.push(['“Hold still — I can bind your ribs and get you to The Stacks cookfire.” (First Aid / Doctor)', () => rescueToma(false)]);
+        tChoices.push(['“Hold still — I can bind your ribs and get you to The Stacks cookfire.” (First Aid / Doctor)', () => rescueToma(false), 'good']);
       }
-      tChoices.push(['Inject Toma with the Stimpak instead to save his life.', () => rescueToma(true)]);
+      tChoices.push(['Inject Toma with the Stimpak instead to save his life.', () => rescueToma(true), 'good']);
       speakAs('The Stacks   /   Dying Servant', 'Toma', 'LongHairJacket',
         (extraLine ? extraLine + ' ' : '') + 'Connar’s locker is by the fence. Take the key. His ledger names all three cells. Here, take my last stim too.',
         tChoices
@@ -1021,7 +1031,7 @@ window.initServantsModule = function initServantsModule() {
             speakAs('Vault City Patrol', 'Gate Guard Vance', 'Vault',
               'Good work. Here’s twenty-five caps out of petty hazard funds — saves me the paperwork.',
               [['Pocket 25 caps.', () => { hide(); update('Gate Guard Vance paid you 25 caps for clearing the east fence.'); }]]);
-          }
+          }, 'good'
         ]);
       }
       choices.push(['“Just passing through to the Annex.”', () => { hide(); update('Vance nods toward the VC 08 blast doors.'); }]);
@@ -1037,11 +1047,11 @@ window.initServantsModule = function initServantsModule() {
         speakAs('Vault City Patrol', 'Gate Guard Vance', 'Vault',
           'Smart — Vault 8 labs use that venom for chemical testing. Thirty-five caps and I’ll wipe two incident marks off your collar.',
           [['Take 35 caps.', hide]]);
-      }]);
+      }, 'good']);
     }
     choices.push(['“Step out of my way, tin soldier.”', () => {
       window.startHostileEncounter('processingGate', 'keeper', 'Mouthing off to Vault City Security? Big mistake, Thirteen!');
-    }]);
+    }, 'bad']);
     if (isLowInt() && !s.annexAccess && !state.bag.annexCard) {
       choices.unshift(['“Me fix leaky green box! Pretty shiny door!”', () => {
         if (hasStat('LK', 7) && !isBurned('vanceDumb')) {
@@ -1130,10 +1140,10 @@ window.initServantsModule = function initServantsModule() {
                 speakAs('Acquisition Office   /   Chief Servant Nominee', 'Clerk Halvorsen', 'Vault',
                   'Splendidly pragmatic, 13. Here are your one hundred fifty caps and an Inner Downtown Pass — your Heat stands at zero. Councilor Corvus will be thrilled to appoint you Chief Servant when Lot #09 convenes. I’d steer clear of Kess on your way out.',
                   [['Pocket the 150 caps and Inner Pass.', () => { hide(); update('BETRAYAL: You sold Connar’s Ledger to Halvorsen! Heat reset to 0, Inner Pass granted, Stacks solidarity shattered.'); }]]);
-              }],
+              }, 'good'],
               ['“Forget I mentioned it.”', hide]
             ]);
-        }]);
+        }, 'good']);
       }
       choices.push(['“Who’s bidding on Lot #09 at Central Council?”', () => {
         speakAs('Acquisition Office', 'Clerk Halvorsen', 'Vault',
@@ -1187,7 +1197,7 @@ window.initServantsModule = function initServantsModule() {
         awardXP21(100, 'delivering the Acquisition Raid Ledger to Marta Voss');
         return speakAs('The Ledger   /   Marta Voss', 'Marta Voss', 'Skirt',
           deathNote + 'You actually copied the raid ledgers… dates, village names, bond numbers. If Deputy Commissioner Rook sees this before the annexation vote, the Council can’t hide behind “unverified labor” anymore. Lift the brass Notary Seal from the Courtyard Field Post and our petition will be airtight.',
-          [['“Then let’s make sure the ink holds.”', () => { hide(); update('Delivered the Raid Ledger to Marta Voss! Speak with Deputy Commissioner Rook in Inner Downtown or lift the Notary Seal in the Outer Courtyard.'); }]]);
+          [['“Then let’s make sure the ink holds.”', () => { hide(); update('Delivered the Raid Ledger to Marta Voss! Speak with Deputy Commissioner Rook in Inner Downtown or lift the Notary Seal in the Outer Courtyard.'); }, 'good']]);
       }
       if (s.raidLedgerDelivered) {
         const frictionNote = s.manifoldStatus === 'sabotaged'
@@ -1209,7 +1219,7 @@ window.initServantsModule = function initServantsModule() {
             awardXP21(100, 'delivering the Vault City Notary Seal to Marta Voss');
             hide();
             update('Marta Voss stamps the master servant petition.');
-          }]);
+          }, 'good']);
         }
         followChoices.push(['“How do we beat the Council legally?”', () => speakAs('The Ledger   /   Marta Voss', 'Marta Voss', 'Skirt',
           'Get past Sergeant Stark into Inner Downtown, put the evidence in NCR Deputy Commissioner Rook’s lap, and stand your ground when they call Lot #09.',
@@ -1242,8 +1252,8 @@ window.initServantsModule = function initServantsModule() {
           audio.play('skillOk');
           speakAs('The Ledger   /   Marta Voss', 'Marta Voss', 'Skirt',
             'Connar’s book… I thought the Guard burned it. Listen closely: Connar failed because we fought three different wars. If we want legal personhood before the NCR arrives, we need proof of the village raids. Get inside the Servant Processing Annex and copy the Acquisition Raid Ledger off the Intake Terminal.',
-            [['“I’ll get the raid ledger.”', () => { hide(); update('Quest updated: Copy the Acquisition Raid Ledger inside the Servant Processing Annex.'); }]]);
-        }]);
+            [['“I’ll get the raid ledger.”', () => { hide(); update('Quest updated: Copy the Acquisition Raid Ledger inside the Servant Processing Annex.'); }, 'good']]);
+        }, 'good']);
       } else if (s.martaLedgerShown) {
         choices.push(['“What else can I do for The Ledger right now?”', () => speakAs('The Ledger   /   Marta Voss', 'Marta Voss', 'Skirt',
           'Two things: get into the Servant Processing Annex behind Vance and copy the Acquisition Raid Ledger, and walk south into the Outer Courtyard to lift Vault City’s brass Notary Seal from Clerk Taggart’s Field Post.',
@@ -1254,7 +1264,7 @@ window.initServantsModule = function initServantsModule() {
             s.tomaDead
               ? 'Nobody “runs” the Stacks. Poor Toma died under that awning last night — if you haven’t checked his hand yet, do it before Security sweeps him up.'
               : 'Nobody “runs” the Stacks. If you’re looking for a lifeline, check on poor Toma slumped beneath the shack awning before the heat takes him — and maybe throw a jacket over that blue.',
-            [['“I’ll check on Toma.”', hide]]);
+            [['“I’ll check on Toma.”', hide, 'good']]);
         }]);
       }
       choices.push(['“Tell me about Old Pell and Kess.”', () => speakAs('The Ledger   /   Marta Voss', 'Marta Voss', 'Skirt',
@@ -1268,8 +1278,8 @@ window.initServantsModule = function initServantsModule() {
           awardXP21(40, 'sharing Connar’s Final Holodisk with Marta Voss');
           speakAs('The Ledger   /   Marta Voss', 'Marta Voss', 'Skirt',
             'That’s… Connar’s voice. Six years I wondered if Pell’s tunnel boys tipped Security off to save their own skins — and it was an outside Courtyard informant the whole time. Thank you, Thirteen. We needed to hear that.',
-            [['“Keep the Stacks together.”', hide]]);
-        }]);
+            [['“Keep the Stacks together.”', hide, 'good']]);
+        }, 'good']);
       }
       if (s.origin === 'voluntary' && !(s.originPayoffUsed || {}).martaVoluntary) {
         choices.unshift(['“I walked out of Vault 13 as a free traveler — Section 9 doesn’t even legally cover me, Marta.”', () => {
@@ -1312,7 +1322,7 @@ window.initServantsModule = function initServantsModule() {
         awardXP21(100, 'opening the Gecko maintenance conduit for Old Pell');
         return speakAs('The Gate   /   Old Pell', 'Old Pell', 'LongHairJacket',
           deathNote + 'You broke the seal on the Annex conduit hatch? Bless your steady hands. That shaft joins right up with Rico’s cellar trapdoor inside The Stacks and runs straight toward Gecko’s cooling towers. Watch yourself down there — a mean scavenger named Griggs has been squatting near Connar’s old crates.',
-          [['“I’ll inspect the Gecko conduit below.”', () => { hide(); update('Old Pell’s tunnel route is open! Watch out for Griggs down in the Maintenance Tunnels.'); }]]);
+          [['“I’ll inspect the Gecko conduit below.”', () => { hide(); update('Old Pell’s tunnel route is open! Watch out for Griggs down in the Maintenance Tunnels.'); }, 'good']]);
       }
       const pellNight = window.isNight2274() ? ' Good hour to move — night shift runs lean in Vault City.' : '';
       if (s.conduitReported) {
@@ -1323,7 +1333,7 @@ window.initServantsModule = function initServantsModule() {
           [
             ...(state.bag.tunnelMap ? [['“I found Connar’s Chalk Tunnel Map down below.”', () => speakAs('The Gate   /   Old Pell', 'Old Pell', 'LongHairJacket',
               'Hold onto that canvas. It traces every riser clear past the outer turrets.',
-              [['“Good to know.”', hide]])]] : []),
+              [['“Good to know.”', hide]]), 'good']] : []),
             ['“Keep the line quiet.”', hide]
           ]);
       }
@@ -1359,7 +1369,7 @@ window.initServantsModule = function initServantsModule() {
           audio.play('skillOk');
           speakAs('The Gate   /   Old Pell', 'Old Pell', 'LongHairJacket',
             'Check the grate by the road. The same pipe feeds the Courtyard clinic. I left my wrench under the rain barrel by the Stacks cellar.',
-            [['“I’ll look into it.”', () => { hide(); update('Old Pell confirmed the Gecko conduit runs beneath the Processing Annex and The Stacks.'); }]]);
+            [['“I’ll look into it.”', () => { hide(); update('Old Pell confirmed the Gecko conduit runs beneath the Processing Annex and The Stacks.'); }, 'good']]);
         }]);
       }
       choices.push(['“What do you know about Gate Guard Vance?”', () => {
@@ -1376,7 +1386,7 @@ window.initServantsModule = function initServantsModule() {
           speakAs('The Gate   /   Old Pell', 'Old Pell', 'LongHairJacket',
             'Old Connar… died down in the overflow basin holding off Security so the rest of us could bolt. I blamed Kess’s loud mouth for six straight years. Appreciate you bringing his voice back up to the light, kid.',
             [['“Rest easy, Pell.”', hide]]);
-        }]);
+        }, 'good']);
       }
       if (s.origin === 'raided' && !(s.originPayoffUsed || {}).pellRaided) {
         choices.unshift(['“An Acquisition patrol took me off the flats before dawn, Pell — same way they take your neighbors.”', () => {
@@ -1416,10 +1426,10 @@ window.initServantsModule = function initServantsModule() {
         [
           ['“Back off, Kess — I did what I had to survive.”', () => {
             window.startHostileEncounter('processingGate', 'walker21', 'Survive this, snitch!');
-          }],
+          }, 'bad'],
           ['Draw your weapon first.', () => {
             window.startHostileEncounter('processingGate', 'walker21', 'I knew you wore Citizen blue for a reason!');
-          }]
+          }, 'bad']
         ]);
     }
     if (s.manifoldStatus === 'mapped' || s.manifoldStatus === 'tapped') {
@@ -1435,7 +1445,7 @@ window.initServantsModule = function initServantsModule() {
       awardXP21(100, 'rigging the Gecko floodlight relay for Kess');
       return speakAs('The Bell   /   Kess', 'Kess', 'Skirt',
         'You rigged the Gecko conduit relay? Now we’re talking. The second you throw the breaker inside Central Council, Vault City’s floodlights die, the perimeter turrets go blind, and The Bell tears the gate wide open.',
-        [['“Be ready for the signal.”', () => { hide(); update('The Bell blackout uprising is primed for the Second Auction at Central Council.'); }]]);
+        [['“Be ready for the signal.”', () => { hide(); update('The Bell blackout uprising is primed for the Second Auction at Central Council.'); }, 'good']]);
     }
     const deathNote = (martaDead ? ' Marta Voss got gunned down — guess petitions don’t stop bullets. ' : '') +
       (pellDead ? ' Old Pell’s dead too. Only steel left now. ' : '');
@@ -1461,8 +1471,8 @@ window.initServantsModule = function initServantsModule() {
         awardXP21(30, 'earning Kess’s respect by dropping the Radscorpion');
         speakAs('The Bell   /   Kess', 'Kess', 'Skirt',
           'Saw you drop it myself. Maybe you aren’t soft vault stock after all. Rig the Gecko floodlight relay below — we could use a steady hand when the auction starts.',
-          [['“Count on it.”', hide]]);
-      }]);
+          [['“Count on it.”', hide, 'good']]);
+      }, 'good']);
     }
     if (!s.kessIntroDone) {
       choices.push(['“You’re Kess — The Bell. What’s your play?”', () => {
@@ -1485,7 +1495,7 @@ window.initServantsModule = function initServantsModule() {
         speakAs('The Bell   /   Kess', 'Kess', 'Skirt',
           '…Huh. Six years Marta looked at me like I got Connar killed — and it was some Courtyard rat trading schedules for a day pass. You actually crawled through the Cistern brood for this? Respect, Thirteen.',
           [['“Connar didn’t want you three tearing each other apart.”', hide]]);
-      }]);
+      }, 'good']);
     }
     if ((s.bellRelayReported || s.manifoldStatus === 'sabotaged') && state.companion?.id !== 'kess') {
       choices.push(['“Watch my back through Vault City — join my party, Kess.” (Companion)', () => {
@@ -1883,7 +1893,7 @@ window.initServantsModule = function initServantsModule() {
           audio.play('tick');
           hide();
           update('You holster your ' + wepName + ' cleanly. The Vault City Guard lowers his rifle.');
-        }],
+        }, 'good'],
         ...(state.caps >= 25 ? [['Pay a 25-cap municipal citation and holster your weapon.', () => {
           state.caps -= 25;
           state.hands[state.active] = null;
@@ -1895,7 +1905,7 @@ window.initServantsModule = function initServantsModule() {
         ['“Make me holster it.” (Combat)', () => {
           addHeat(2, 'You refuse to holster your weapon in Inner Downtown (+2 Heat)!');
           window.startHostileEncounter(zId, guard.id, 'Armed hostile inside Vault City! Weapons free!');
-        }]
+        }, 'bad']
       ]);
   };
 
@@ -2057,7 +2067,7 @@ window.initServantsModule = function initServantsModule() {
             speakAs('Outer Courtyard   /   Followers Tent', 'Dr. Lin', 'Skirt',
               'Sealed Vault 8 antibiotic cartridges — still cold! You risked Sergeant Stark’s checkpoint to bring these through the wall? Half the Stacks will remember this. Come to my table anytime you’re bleeding — no charge.',
               [['“Put them to use, Doctor.”', () => { hide(); update('Delivered Dr. Hollis’s Auto-Doc Medpack to Dr. Lin! Stacks solidarity surged and clinic care is now free.'); }]]);
-          }]);
+          }, 'good']);
         }
         if (state.bag.tail && !s.tailOutcome) {
           fOpts.push(['Give Dr. Lin the Perimeter Radscorpion Tail to synthesize Stacks antivenom.', () => {
@@ -2074,7 +2084,7 @@ window.initServantsModule = function initServantsModule() {
             speakAs('Outer Courtyard   /   Followers Tent', 'Dr. Lin', 'Skirt',
               'Fresh venom gland! I can cook six vials of antivenom out of this for the fence sweepers — takes the edge off watching someone walk up in Vault blue. Here, take one of our spare Stimpaks, and my clinic is free for you.',
               [['Take the Stimpak.', () => { hide(); update('Dr. Lin brews Stacks antivenom from the Radscorpion tail! Stacks trust increased.'); }]]);
-          }]);
+          }, 'good']);
         }
         if (state.hp < state.maxHP && s.chemDilemma !== 'exposed') {
           if (helpedHer) {
@@ -2248,7 +2258,7 @@ window.initServantsModule = function initServantsModule() {
         opts.push(['“Search the Stacks yourself if you’ve got the nerve, Inspector.”', () => {
           addHeat(2, 'Inspector Krell draws on you!');
           window.startHostileEncounter('outerCourtyard', ['inspectorKrell', 'innerGateGuard'], 'Resisting an Acquisition warrant! Open fire!');
-        }]);
+        }, 'bad']);
         return speakAs('The Loyalty Test   /   Acquisition Security', 'Inspector Krell', 'Vault',
           'Halt, Vault 13! Your collar plate tripped our Courtyard Heat alert — and patrol just pulled a black pre-war Enclave relay casing out of the Stacks storm drain. Acquisition emergency policy lets me haul any high-Heat bond straight to Corrections unless you clear this warrant right now.',
           opts);
@@ -2381,7 +2391,7 @@ window.initServantsModule = function initServantsModule() {
                 ['Submit to arrest — let Stark march you to Corrections Cell B.', () =>
                   jailPlayerInCorrections('Sergeant Stark arrests you for presenting Old Skeev’s sloppy counterfeit Day Pass!')],
                 ['Draw your weapon!', () =>
-                  window.startHostileEncounter('outerCourtyard', 'innerGateGuard', 'Counterfeit papers AND resisting arrest?! Open fire!')]
+                  window.startHostileEncounter('outerCourtyard', 'innerGateGuard', 'Counterfeit papers AND resisting arrest?! Open fire!'), 'bad']
               ]);
           }]);
         }
@@ -2452,7 +2462,7 @@ window.initServantsModule = function initServantsModule() {
             [['“Good intel.”', () => runZoneAction('outerCourtyard', 'caravanScout')]])],
           ['“Heard anything about black Enclave armor on the northern roads?”', () => speakAs('Day 2 Caravan   /   Road Rumors', 'Caravan Master', 'LongHairJacket',
             'Keep your voice low near Stark’s guards. One of my couriers dropped his Redding freight waybill up on the Northern Perimeter Ridge switchback after hearing pre-war patriotic music looping out of an old bunker — swore he saw a silhouette in horned— no, insect-visored black power armor watching the trail. If you hike up there and bring that waybill to the Courtyard Bounty Board, there’s eighty-five caps waiting.',
-            [['“I’ll watch the northern ridge.”', () => runZoneAction('outerCourtyard', 'caravanScout')]])],
+            [['“I’ll watch the northern ridge.”', () => runZoneAction('outerCourtyard', 'caravanScout'), 'good']])],
           ['“Safe travels.”', hide]
         ];
         return speakAs('Outer Courtyard   /   Day 2 Regional Caravan', 'Caravan Master', 'LongHairJacket',
@@ -2566,7 +2576,7 @@ window.initServantsModule = function initServantsModule() {
                 awardXP21(100, 'delivering the Vault City Notary Seal to The Ledger');
                 hide();
                 update('Tessa embosses the master servant petition.');
-              }],
+              }, 'good'],
               ['Hold onto it for now.', hide]
             ]);
         }
@@ -2599,7 +2609,7 @@ window.initServantsModule = function initServantsModule() {
                 awardXP21(100, 'confirming the Gecko floodlight sabotage for The Bell');
                 hide();
                 update('Vex grins sharply: “I’ll pass the word to Kess.”');
-              }],
+              }, 'good'],
               ['“Forget I mentioned it.”', hide]
             ]);
         }
@@ -2619,7 +2629,7 @@ window.initServantsModule = function initServantsModule() {
                   'Gladly! Just tell me when to hang back or push up — nobody’s slapping a Vault City collar on either of us again.',
                   [['“Let’s move.”', hide]]);
               }],
-              ['“Stay safe by the cookfire for now, Jora.”', hide]
+              ['“Stay safe by the cookfire for now, Jora.”', hide, 'good']
             ]);
         }
         return barkNpc('stacksTenements', 'joraStacks', [
@@ -2638,7 +2648,7 @@ window.initServantsModule = function initServantsModule() {
         return speakAs('The Stacks   /   Toma (Alive)', 'Toma', 'LongHairJacket',
           first?'Pell owes me a coat. Tell him it’s yours. He keeps tools by the cellar barrel. And that courier in ’68? I saw him sell Connar’s timetable. It wasn’t one of us.'
             : s.coatClaim?'Looks better on you. Stay out of sight.':'Tell Pell I sent you. He’ll remember the coat.',
-          [['“Stay safe by the fire, Toma.”', hide]]);
+          [['“Stay safe by the fire, Toma.”', hide, 'good']]);
       }
       if (id === 'noticeBoard') {
         s.noticeRead = true;
@@ -2683,7 +2693,7 @@ window.initServantsModule = function initServantsModule() {
             speakAs('Maintenance Tunnels   /   Bex', 'Bex', 'LongHairJacket',
               'One trip. You take the bridge, I’ll watch the grates. Meet me inside the bulkhead.',
               [['“See you through the bulkhead, Bex.”', () => { hide(); update('Bex joined you as tactical backup inside the North Overflow Cistern!'); }]]);
-          }]);
+          }, 'good']);
         }
         // A promise of cover is a single job. A shared patrol or a proven
         // escape route earns trust. Keep prior hires and completed jobs valid.
@@ -2742,7 +2752,7 @@ window.initServantsModule = function initServantsModule() {
             } else {
               window.startHostileEncounter('maintenanceTunnels', 'tunnelLurker', 'Talk big in my tunnel? Die!');
             }
-          }]);
+          }, 'bad']);
         }
         if (state.caps >= 35) {
           gOpts.push(['Pay Griggs 35 caps to clear the alcove and cut his trap.', () => {
@@ -2757,7 +2767,7 @@ window.initServantsModule = function initServantsModule() {
         }
         gOpts.push(['“Try taking those caps off me.”', () => {
           window.startHostileEncounter('maintenanceTunnels', 'tunnelLurker', 'Wrong pipe to get brave in, vault-boy!');
-        }]);
+        }, 'bad']);
         gOpts.push(['Back away quietly.', hide]);
         return speakAs('Maintenance Tunnels   /   Tunnel Scavenger', 'Griggs', 'LongHairJacket',
           'Hold up, Thirteen! Everything past this bulkhead is salvage rights — my salvage. Drop thirty-five caps on the concrete, or walk back up the ladder before things get loud.', gOpts);
@@ -2950,7 +2960,7 @@ window.initServantsModule = function initServantsModule() {
             speakAs('Vault City Downtown   /   NCR Commission', 'Deputy Commissioner Rook', 'LongHairJacket',
               'Dates, patrol numbers, Modoc and Klamath names… this blows the Council’s “voluntary labor” fiction sky high. Meet me inside Central Council Chamber when Lot #09 is called — the Republic will outbid them.',
               [['“See you on the Council floor.”', () => { hide(); update('Deputy Commissioner Rook copies the Raid Ledger! NCR Witness bid unlocked inside Central Council Chamber.'); }]]);
-          }]);
+          }, 'good']);
         }
         if (s.joraFreed && !s.rookBriefed) {
           opts.push(['“I freed Jora from Corrections — she’s a Modoc farmhand grabbed off the road and stamped ‘voluntary’.”', () => {
@@ -2961,7 +2971,7 @@ window.initServantsModule = function initServantsModule() {
             speakAs('Vault City Downtown   /   NCR Commission', 'Deputy Commissioner Rook', 'LongHairJacket',
               'A live witness from Modoc hiding in The Stacks? That’s even better than paper. Meet me inside Central Council Chamber when Lot #09 comes up — the Republic will put her testimony on the annexation docket.',
               [['“See you at Central Council.”', () => { hide(); update('Deputy Commissioner Rook logs Jora’s Modoc testimony! NCR Witness bid unlocked inside Central Council Chamber.'); }]]);
-          }]);
+          }, 'good']);
         }
         if (state.bag.enclaveFragment && !s.rookSawFragment) {
           opts.push(['“An Acquisition Inspector tried pinning this Cracked Enclave Relay Fragment on me.”', () => {
@@ -2985,7 +2995,7 @@ window.initServantsModule = function initServantsModule() {
             speakAs('Vault City Downtown   /   NCR Commission', 'Deputy Commissioner Rook', 'LongHairJacket',
               'Unmarked APA mercenaries along the New Reno road AND a coded call from the Capital Wasteland? NCR Intelligence will pay ninety caps out of my discretionary pouch right now — and consider your NCR Witness bid locked in for Lot #09 inside Central Council.',
               [['Pocket 90 caps.', () => { hide(); update('Shared Relay 04 Enclave Patrol Log with NCR (+90 caps, NCR Witness bid unlocked!).'); }]]);
-          }]);
+          }, 'good']);
         }
         opts.push(['“What’s the word from the Mojave and Redding?”', () => speakAs('Vault City Downtown   /   NCR Commission', 'Deputy Commissioner Rook', 'LongHairJacket',
           'Our troopers are stretched thin east of New Vegas watching Caesar’s scouts consolidate Arizona, while Western Brotherhood chapters pull back toward Hidden Valley. That’s why the Republic wants Vault City annexed by pen, not by rifle.',
@@ -3016,7 +3026,7 @@ window.initServantsModule = function initServantsModule() {
                   'Hmph… hundred caps buys thirty seconds of blind eyes. Grab your gear out of the armory and get out of my wing.',
                   [['Step out of Cell B.', () => { hide(); update('Bribed Officer Barkus! Cell B barrier dropped and armory unlocked.'); }]]);
               }]] : []),
-              ['“We’re not done, Barkus.”', hide]
+              ['“We’re not done, Barkus.”', hide, 'bad']
             ]);
         }
         const opts = [];
@@ -3288,7 +3298,7 @@ window.initServantsModule = function initServantsModule() {
         v8Opts.push(['“Step aside — I’m going inside Vault 8.”', () => {
           addHeat(3, 'You challenge the Vault 8 Gate Guard!');
           window.startHostileEncounter('vcDowntown', 'vault8Guard', 'Breach attempt on Vault 8! Open fire!');
-        }]);
+        }, 'bad']);
         v8Opts.push(['Step back.', hide]);
         return speakAs('Vault 8 Mountain Entrance', 'Vault 8 Gate Guard', 'Vault',
           'Halt, Thirteen. Your Courtyard Day Pass ends at this threshold. Behind this circular blast door lies Vault 8 — First-Tier Citizens, Council Archive Writ holders, and badged Medical Escorts ONLY.', v8Opts);
@@ -3343,7 +3353,7 @@ window.initServantsModule = function initServantsModule() {
           }
           return speakAs('Vault 8 Medical Supply   /   Dr. Hollis', 'Dr. Hollis', 'Vault',
             'Dr. Lin’s fever ward is stocked and my Vault 8 Medical Escort Badge is yours. Go talk to Dr. Troy down inside Vault 8 Level 1 whenever you get a chance.',
-            [['“Your secret’s safe.”', hide]]);
+            [['“Your secret’s safe.”', hide, 'good']]);
         }
         if (s.chemDilemma === 'smuggled') {
           return speakAs('Vault 8 Medical Supply   /   Dr. Hollis', 'Dr. Hollis', 'Vault',
@@ -3355,7 +3365,7 @@ window.initServantsModule = function initServantsModule() {
             ['“Change of heart, Doctor — fifty more caps or I call the Vault 8 Gate Guard right now.”', () => {
               addHeat(2, 'Dr. Hollis snaps under pressure and screams for the Vault 8 Gate Guard!');
               window.startHostileEncounter('vcDowntown', 'vault8Guard', 'Security! This bondservant is extorting Vault 8 medical staff!');
-            }],
+            }, 'bad'],
             ['“Relax, Hollis. Keep quiet.”', hide]
           ];
           return speakAs('Vault 8 Medical Supply   /   Dr. Hollis', 'Dr. Hollis', 'Vault',
@@ -3383,7 +3393,7 @@ window.initServantsModule = function initServantsModule() {
           speakAs('Vault 8 Medical Supply   /   Dr. Hollis', 'Dr. Hollis', 'Vault',
             'Thank God… here, wrap it tight under your kit. Watch your Heat at Sergeant Stark’s checkpoint — if he runs a contraband sweep, he’ll confiscate the cooler on sight. Get it straight to Dr. Lin.',
             [['Pocket the Diverted Auto-Doc Medpack.', () => { hide(); update('Received Diverted Auto-Doc Medpack. Smuggle it south to Dr. Lin in the Outer Courtyard.'); }]]);
-        }]);
+        }, 'good']);
         hOpts.push(['“Citizenship’s worth more than one cooler, Hollis. Give me 120 caps and two Stimpaks, and I saw nothing.”', () => {
           s.chemDilemma = 'blackmailed';
           state.caps += 120;
@@ -3395,7 +3405,7 @@ window.initServantsModule = function initServantsModule() {
           speakAs('Vault 8 Medical Supply   /   Dr. Hollis', 'Dr. Hollis', 'Vault',
             'You vulture… fine! Take every cap in my coat and two Stimpaks. I’m locking the cooler back in Vault 8 storage — those Courtyard kids can thank you when the fever spikes.',
             [['Pocket 120 caps and 2 Stimpaks.', hide]]);
-        }]);
+        }, 'bad']);
         hOpts.push(['“Diverting Vault 8 medical property is a felony. I’m turning you in to Security right now.”', () => {
           s.chemDilemma = 'exposed';
           state.caps += 90;
@@ -3409,7 +3419,7 @@ window.initServantsModule = function initServantsModule() {
           speakAs('Vault 8 Medical Supply   /   Security Arrest', 'Dr. Hollis', 'Vault',
             'Wait — NO! Those cartridges were headed for the incinerator! People outside the wall are dying—! (Guards haul Hollis away toward Corrections while a sergeant drops 90 caps in your palm.)',
             [['Pocket the 90-cap Security bounty.', hide]]);
-        }]);
+        }, 'bad']);
         hOpts.push(['“Not my problem.”', hide]);
         return speakAs('Vault 8 Medical Supply   /   Dr. Hollis', 'Dr. Hollis', 'Vault',
           'Keep your voice down, Thirteen! Look — Vault 8 incinerates “near-expiry” Auto-Doc antibiotic cartridges while Courtyard servants burn up with rad-fever. I pulled one intact cooler off the manifest for Dr. Lin at the Followers tent, but Sergeant Stark is tossing bags at the Inner Gate. If Security catches me, they strip my Citizenship and throw me outside the wall.',
@@ -3908,7 +3918,7 @@ window.initServantsModule = function initServantsModule() {
             speakAs('Central Council Chamber   /   Council Scandal!', 'Councilor Adeline Marsh', 'Skirt',
               'Dear God — Corvus killed Citizen Arden’s clerk at 02:15 and planted a Stacks knife! Step up to Auction Clerk Parris right now — we will indict Corvus under the skylight!',
               [['“Let’s begin Lot #09 now.”', runLiveSecondAuction]]);
-          }]);
+          }, 'good']);
         }
         chMarshBtns.push(['“Let’s begin Lot #09 now.”', runLiveSecondAuction]);
         chMarshBtns.push(['“Give me a moment to look around the Chamber.”', hide]);
@@ -3935,7 +3945,7 @@ window.initServantsModule = function initServantsModule() {
             speakAs('Central Council Chamber   /   Quiet Arrangement', 'Councilor Corvus', 'Vault',
               '…Lower your voice, Thirteen. Two hundred caps from my private stipend and your Heat file goes straight into the incinerator. Speak one word about Milo on the floor and neither of us walks out clean.',
               [['Pocket 200 caps.', () => { hide(); update('Blackmailed Councilor Corvus (+200 caps, Heat cleared to 0).'); }]]);
-          }]);
+          }, 'bad']);
         }
         if (s.murderStage === 1 && !s.murderOutcome && s.chemDilemma !== 'exposed') {
           corvusOpts.push(['“Dr. Hollis was skimming Vault 8 medical vials — pin Milo’s murder on him and reward me.”', () => {
@@ -3968,7 +3978,7 @@ window.initServantsModule = function initServantsModule() {
         if (s.patronCharterFound) {
           corvusOpts.push(['“Wait until you see Citizen Arden’s Estate Charter under Article IV, Councilor.”', () => speakAs('Central Council Chamber   /   First-Citizen Bloc', 'Councilor Corvus', 'Vault',
             'Arden’s drawer was supposed to be sealed pending probate! Step up to the lectern if you dare — the Council won’t let a dead reformist’s parchment upend Section 9!',
-            [['“We’ll see on the floor.”', hide]])]);
+            [['“We’ll see on the floor.”', hide]]), 'bad']);
         }
         if (s.citizenshipPassed) {
           corvusOpts.push(['“Proconsul Mercer just logged my 100% Citizenship Exam score — try calling me ‘salvage’ under the skylight.”', () => speakAs('Central Council Chamber   /   First-Citizen Bloc', 'Councilor Corvus', 'Vault',
@@ -3978,7 +3988,7 @@ window.initServantsModule = function initServantsModule() {
         if (isLowInt()) {
           corvusOpts.push(['“You look like angry prune man! Why you yell at me blue pants?”', () => speakAs('Central Council Chamber   /   Apoplexy', 'Councilor Corvus', 'Vault',
             '*Turns bright crimson.* “Angry prune”?! Clerk Parris — double the outer-wall maintenance bid immediately! Put this mutant imbecile behind ten feet of concrete!',
-            [['“Hehe, red face!”', hide]])]);
+            [['“Hehe, red face!”', hide]]), 'bad']);
         }
         corvusOpts.push(['“Section 9 is legalized slavery, Corvus — and you’re a petty tyrant.”', () => {
           s.passRevoked = true;
@@ -3988,7 +3998,7 @@ window.initServantsModule = function initServantsModule() {
           speakAs('Central Council Chamber   /   First-Citizen Bloc', 'Councilor Corvus', 'Vault',
             'Insolent piece of salvage! Clerk Parris — revoke Lot #09’s Inner City Pass immediately! Step out that airlock and Sergeant Stark won’t let you back past the wall!',
             [['“Try me.”', hide]]);
-        }]);
+        }, 'bad']);
         corvusOpts.push(['“Save your speech for the gavel.”', hide]);
         return speakAs('Central Council Chamber   /   First-Citizen Bloc', 'Councilor Corvus', 'Vault',
           s.chiefServant
@@ -4117,7 +4127,7 @@ window.initServantsModule = function initServantsModule() {
             awardXP21(45, 'sharing a whiskey with Rose of Sharon Cassidy');
             speakAs('The Spittoon   /   Cass', 'Cass', 'Vest',
               'Now you’re speaking my language. *Clink.* Listen — free caravan intel since you’re stuck under Lot #09: NCR’s stretching thin out toward the Mojave, so they want Vault City’s autodocs by treaty before next season. Give the Republic ten years and half these Citizens will pretend they were pacifists all along. Oh — and watch the western ridge past Redding if you ever get out of here; two of my drivers swore they saw black Enclave armor watching the brahmin trail.',
-              [['“Safe roads south, Cass.”', () => { hide(); update('Shared whiskey with Cass! Learned NCR annexation and northern Enclave caravan intel.'); }]]);
+              [['“Safe roads south, Cass.”', () => { hide(); update('Shared whiskey with Cass! Learned NCR annexation and northern Enclave caravan intel.'); }, 'good']]);
           }]);
         }
         if (s.origin === 'outsideBorn' && !(s.originPayoffUsed || {}).cassOutside) {
@@ -4169,7 +4179,7 @@ window.initServantsModule = function initServantsModule() {
             speakAs('The Spittoon   /   Corner Booth', 'Old Skeev', 'LongHairJacket',
               'Gah — sharp eyes! Alright, alright, keep your voice down! Here’s real pre-ban Vault Customs parchment with the clean blue crest. Sergeant Stark himself couldn’t tell it from Wallace’s desk.',
               [['Take the Clean Vault City Inner Day Pass.', () => { hide(); update('Outsmarted Old Skeev and secured a clean Vault City Inner Day Pass!'); }]]);
-          }]);
+          }, 'bad']);
         } else if (state.caps >= 110) {
           sOpts.push(['Pay 110 caps for Old Skeev’s guaranteed clean Vault-stock Day Pass.', () => {
             state.caps -= 110;
@@ -4260,9 +4270,9 @@ window.initServantsModule = function initServantsModule() {
                 }],
                 ['“Keep your caps — stand up, Red.”', () => {
                   window.startHostileEncounter('vcSpittoon', 'redGambler', 'Nobody calls me a cheat in The Spittoon!');
-                }]
+                }, 'bad']
               ]);
-          }]);
+          }, 'bad']);
         }
         if (s.origin === 'slaver' && !(s.originPayoffUsed || {}).redSlaver) {
           rOpts.unshift(['“Cut the tourist odds, Red — Den slavers hauled me east off Metzger’s old road. I know every house tell in The Den.”', () => {
@@ -4338,10 +4348,10 @@ window.initServantsModule = function initServantsModule() {
           speakAs('The Spittoon   /   Cold Silver', 'Dorn', 'LongHairJacket',
             'Heh — knew a vault-born understood simple math. Hundred eighty caps on the wood. Keep your head down when my boys walk past the cookfire tonight.',
             [['Pocket 180 caps.', () => { hide(); update('Sold Jora out to Dorn (+180 caps, -2 Heat). The Stacks won’t forget this.'); }]]);
-        }]);
+        }, 'good']);
         dOpts.push(['“Jora’s free, Dorn. You want her, step past my barrel first.”', () => {
           window.startHostileEncounter('vcSpittoon', 'dornBounty', 'Contract’s already paid in caps — draw!');
-        }]);
+        }, 'bad']);
         dOpts.push(['“Not my business.”', hide]);
         return speakAs('The Spittoon   /   The Bounty on Jora', 'Dorn', 'LongHairJacket',
           'Easy there, Vault 13. Name’s Dorn — rode up from The Den on a two-hundred-cap recovery slip. Seems a Modoc farmhand named Jora walked right out of Vault City Corrections Cell B, and everybody in the Courtyard says you dropped the barrier. Tell me where she’s sleeping, or test your luck against riveted steel and twelve-gauge buckshot.', dOpts);
@@ -4532,7 +4542,7 @@ window.initServantsModule = function initServantsModule() {
               speakAs('Vault City Maintenance Center', 'Valerie', 'Vest',
                 'Well I’ll be damned — a pre-war hex spanner without stripped jaws. Keep it, you’ll need it more than me, but at least you know what a real tool looks like. Alright, Thirteen — put your iron on my vise and let’s see what I can tune.',
                 [['Inspect weapon upgrades.', () => runZoneAction('vcMaintenance', 'valerieMech')]]);
-            }]);
+            }, 'good']);
           }
           if (hasSkill('repair', 40) || hasStat('IN', 7)) {
             tOpts.push(['“Your milling lathe’s arbor has a two-millimeter shim wobble — tighten the bronze collar before it shears.”', () => {
@@ -4570,7 +4580,7 @@ window.initServantsModule = function initServantsModule() {
               renderSlot();
               speakAs('Vault City Maintenance Center', 'Valerie', 'Vest',
                 'Polished feed ramp, tightened barrel bushing, crisp trigger break. Your 10mm hits noticeably harder now.',
-                [['“Nice work, Valerie.”', hide]]);
+                [['“Nice work, Valerie.”', hide, 'good']]);
             }]);
           }
         }
@@ -4601,7 +4611,7 @@ window.initServantsModule = function initServantsModule() {
               renderSlot();
               speakAs('Vault City Maintenance Center', 'Valerie', 'Vest',
                 'Tightened the choke and ported the muzzle brake — kicks less and shreds Combat Armor twice as clean.',
-                [['“Appreciate it, Valerie.”', hide]]);
+                [['“Appreciate it, Valerie.”', hide, 'good']]);
             }]);
           }
         }
@@ -5009,7 +5019,7 @@ window.initServantsModule = function initServantsModule() {
             speakAs('Northern Perimeter Ridge   /   Brotherhood Recon', 'Scribe-Knight Halden', 'Vault',
               'Dispersion logs from Navarro… unmarked mercenaries around New Reno AND a coded ping out of the Capital Wasteland. This justifies three months in the dust. Take my field copy of the Big Book of Science and seventy-five caps — and remember my name if you ever cross paths with Hidden Valley patrols south of here. Steel be with you, Thirteen.',
               [['Take Big Book of Science (+8% Science) & 75 caps.', () => { hide(); update('Brotherhood Recon Complete: received Big Book of Science (+8% Science) and 75 caps from Scribe-Knight Halden!'); }]]);
-          }]);
+          }, 'good']);
         }
         if (state.bag.enclaveFragment && !s.haldenSawFrag) {
           hOpts.push(['Show Halden the Cracked Enclave Relay Fragment from Vault City.', () => {
@@ -5019,7 +5029,7 @@ window.initServantsModule = function initServantsModule() {
             speakAs('Northern Perimeter Ridge   /   Brotherhood Recon', 'Scribe-Knight Halden', 'Vault',
               'Mark II Navarro comm board — that’s the exact dead carrier Relay 04 is looping over there. Our eastbound listening posts picked up the same encrypted handshake heading clear across the Rockies. Whatever’s left of the Enclave isn’t rebuilding California — they’re running east, or selling their guns to the highest bidder.',
               [['“Useful to know.”', () => runZoneAction('vcPerimeterRidge', 'haldenBos')]]);
-          }]);
+          }, 'good']);
         }
         if (!s.haleOutcome && !isNpcDead('haleEnclave', 'vcPerimeterRidge')) {
           hOpts.push(['“I’ll draw Corporal Hale’s visor on the concrete pad — hit Relay 04 with your laser rifle from this overlook!”', () => {
@@ -5033,7 +5043,7 @@ window.initServantsModule = function initServantsModule() {
             speakAs('Northern Perimeter Ridge   /   Power Armor Skirmish!', 'Scribe-Knight Halden', 'Vault',
               'Two clean laser bursts cracked his degraded chest regulator! He threw a plasma blind-shot and broke north down the gulch — smart enough to know thirty-year-old APA hydraulics won’t survive a sustained duel. Grab that black patrol holodisk he dropped on the apron — and keep your head down from Vault City patrols!',
               [['Recover Navarro Relay 04 Patrol Log.', () => { hide(); update('Halden drove Corporal Hale off Relay 04! Recovered Navarro Relay 04 Patrol Log.'); }]]);
-          }]);
+          }, 'good']);
         }
         hOpts.push(['“Why is a Brotherhood knight hiding up on a Vault City bluff in 2274?”', () => speakAs('Northern Perimeter Ridge   /   Brotherhood Recon', 'Scribe-Knight Halden', 'Vault',
           'Because the Elders ordered Western chapters to seal up Hidden Valley while the NCR stretches east toward the Mojave. Half of us think locking ourselves underground while Enclave remnants and wastelanders pick over pre-war tech is slow suicide. Until they recall me, I watch Relay 04 — and no, before you even ask, T-51b suits fuse shut on biometrics. Earn your own steel down the road, kid.',
@@ -5090,7 +5100,7 @@ window.initServantsModule = function initServantsModule() {
         }
         eOpts.push(['“Step away from that bunker, tin-can.” (WARNING: Lethal APA Boss)', () => {
           window.startHostileEncounter('vcPerimeterRidge', 'haleEnclave', 'Unregistered wasteland hostile! Engaging!');
-        }]);
+        }, 'bad']);
         eOpts.push(['Back away slowly from the black power armor.', hide]);
         return speakAs('Relay 04   /   Enclave Remnant', 'Corporal Hale', 'Enclave',
           '*Warbling loudspeaker static: “…America, America, God shed His grace on thee…”* HALT! State your Navarro authorization code immediately, civilian! Relay 04 remains active under Continuity Directive— ' +

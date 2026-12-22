@@ -68,7 +68,7 @@ browser(file, '.', async ({ p, ev, drag, key }) => {
   await key('i');
   await p.waitForFunction(() => modal.open && modal.classList.contains('inventory'));
   const art = await ev(async () => {
-    const entries = [...document.querySelectorAll('.inv-pack .gearArt')];
+    const entries = [...document.querySelectorAll('.inv-pack .gearArt:not(.documentArt)')];
     return Promise.all(entries.map(async el => {
       const img = new Image();
       img.src = getComputedStyle(el).backgroundImage.slice(5,-2);

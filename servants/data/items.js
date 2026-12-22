@@ -10,12 +10,7 @@ window.SERVANTS_ITEMS = {
     weight: 0,
     value: 0,
     equippable: false,
-    iconSvg: `<svg viewBox="0 0 64 64" aria-hidden="true">
-      <rect x="13" y="8" width="38" height="48" rx="2" fill="#d9cca8" stroke="#241b0e" stroke-width="3"/>
-      <path d="M20 18h24M20 25h18M20 32h22M20 39h14" stroke="#45361e" stroke-width="2.4" stroke-linecap="round"/>
-      <rect x="19" y="42" width="26" height="9" rx="1" fill="none" stroke="#9b2218" stroke-width="2.2" transform="rotate(-7 32 46)"/>
-      <path d="M23 46.5h18" stroke="#9b2218" stroke-width="2.2" transform="rotate(-7 32 46)"/>
-    </svg>`,
+    art: 'art/items/bondReceipt.webp',
     description: 'Vault City Emergency Labor Statute, Section 9. Subject: Vault 13-born. Manner of Acquisition: UNVERIFIED. Lot #09. Yard detail until re-auction. Read the signed shift order.',
     transcript: 'VAULT CITY ACQUISITION FILE — LOT #09\nSubject: Vault 13-born. No Vault 8 citizenship. No NCR registry.\nFormer Patron: Citizen Arden (deceased — estate liquidated).\nSHIFT ORDER / Clerk Halvorsen • Lot #09\nCarry laundry tallies between the Stacks, Processing yard and Courtyard barracks. Report back to the gate for count. Missing tags go to Corrections. Allocation holds unassigned lots behind the grille pending sale.\nNo authority for the Annex, service shafts or Inner City.\nManner of Acquisition: UNVERIFIED.\nNote: Garment classified as Vault-Precedence Salvage; alteration prohibited.'
   },
@@ -40,12 +35,7 @@ window.SERVANTS_ITEMS = {
     weight: 1,
     value: 0,
     equippable: false,
-    iconSvg: `<svg viewBox="0 0 64 64" aria-hidden="true">
-      <rect x="13" y="9" width="38" height="46" rx="3" fill="#6b3e22" stroke="#1d1108" stroke-width="3"/>
-      <rect x="18" y="9" width="4" height="46" fill="#462511"/>
-      <rect x="26" y="18" width="18" height="10" rx="1" fill="#d9cca8" stroke="#2b190b" stroke-width="1.8"/>
-      <path d="M29 22h12M29 25h9" stroke="#3a2815" stroke-width="1.8"/>
-    </svg>`,
+    art: 'art/items/connarLedger.webp',
     description: 'Leather-bound notebook from Connar’s 2268 rebellion: guard shift change at 20:00, Stacks tunnel chalk marks, and three cells — Marta Voss, Old Pell, and Kess.',
     transcript: 'CONNAR’S LEDGER (2268 — SCORCHED PAGES)\n• Two white ticks on the binding match the yard grate.\n• Shift Note: Field Post clerks knock off at 20:00. Night guard runs thin.\n• Tunnel Code: Two chalk ticks on the pipe — Rico watches the Stacks cellar trapdoor. Old Pell knows the Gecko bypass valve. Watch out for scavengers squatting near the north cache.\n• Last Entry: We broke before the Guard ever hit us. Marta wants signatures, Pell wants tunnels, Kess wants fire. Pick one — try to serve all three and you burn alone.'
   },
@@ -56,11 +46,7 @@ window.SERVANTS_ITEMS = {
     weight: 1,
     value: 0,
     equippable: false,
-    iconSvg: `<svg viewBox="0 0 64 64" aria-hidden="true">
-      <rect x="12" y="10" width="40" height="44" rx="2" fill="#bfc8b4" stroke="#1d2217" stroke-width="3"/>
-      <path d="M18 20h28M18 27h24M18 34h28M18 41h20" stroke="#2c3525" stroke-width="2.3" stroke-linecap="round"/>
-      <circle cx="42" cy="40" r="8" fill="#8f1e15" fill-opacity=".85" stroke="#2c0906" stroke-width="2"/>
-    </svg>`,
+    art: 'art/items/raidLedger.webp',
     description: 'Stolen Vault City Acquisition schedules proving patrols raid outside villages and stamp captives “voluntary.”',
     transcript: 'ACQUISITION OFFICE — OFF-BOOK INTAKE LOG\n• Modoc Outskirts Sweep: 3 laborers seized before dawn (incl. Jora — stamped VOLUNTARY, held Corrections Cell B).\n• Klamath Trail Patrol: 2 drifters detained, collar-tagged Section 9.\n• Directive (C. Corvus): Maintain labor headcount prior to NCR Annexation Census.'
   },
@@ -262,7 +248,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     value: 120,
     equippable: false,
     description: 'Heavy brass Acquisition Office embosser lifted from the Outer Courtyard Field Post. Stamps official Vault City pass and manumission seals.',
-    iconSvg: '<svg viewBox="0 0 64 64"><circle cx="32" cy="30" r="18" fill="#c79e4a" stroke="#3a280a" stroke-width="3"/><circle cx="32" cy="30" r="12" fill="none" stroke="#5b3f10" stroke-width="2" stroke-dasharray="3 2"/><text x="32" y="34" text-anchor="middle" font-size="11" font-weight="bold" fill="#2d1d06">VC</text><rect x="26" y="46" width="12" height="10" rx="2" fill="#5b4322" stroke="#241808" stroke-width="2"/></svg>'
+    art: 'art/items/notarySeal.webp'
   },
   tunnelMap: {
     name: "Connar's Tunnel Chalk Map",
@@ -271,7 +257,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     value: 45,
     equippable: false,
     description: 'Folded canvas blueprint sketched in white tunnel chalk. Traces the Vault 8 service risers from the Stacks cellar to the Gecko power conduit and North Wall culvert.',
-    iconSvg: '<svg viewBox="0 0 64 64"><rect x="10" y="12" width="44" height="40" rx="2" fill="#4e5952" stroke="#18201b" stroke-width="2.5"/><path d="M16 26h28M30 26v18M44 26l4 6" stroke="#d9e8cf" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="44" cy="26" r="3" fill="#e6c44c"/><circle cx="30" cy="44" r="3" fill="#e6c44c"/></svg>'
+    art: 'art/items/tunnelMap.webp'
   },
   downtownPass: {
     name: 'Vault City Inner Day Pass',
@@ -280,7 +266,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     value: 80,
     equippable: false,
     description: 'Stiff ivory Vault City pass stamped with a blue Day-Pass seal. Authorizes escorted entry past the Inner Gate into Downtown and the Central Council Plaza.',
-    iconSvg: '<svg viewBox="0 0 64 64"><rect x="11" y="10" width="42" height="44" rx="3" fill="#e6dfd0" stroke="#302a22" stroke-width="2.5"/><rect x="11" y="10" width="42" height="11" rx="2" fill="#2c5a8a"/><text x="32" y="19" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#f4e7a1">VC DAY PASS</text><path d="M18 30h28M18 37h20" stroke="#454038" stroke-width="2.2"/><circle cx="43" cy="43" r="6" fill="none" stroke="#2c5a8a" stroke-width="2.2"/></svg>'
+    art: 'art/items/downtownPass.webp'
   },
   patronCharter: {
     name: "Citizen Arden's Estate Charter",
@@ -291,7 +277,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     equippable: false,
     description: 'Your late patron’s sealed legal brief invoking Charter Art. IV to void Lot #09.',
     transcript: 'ESTATE OF CITIZEN ARDEN — ARTICLE IV BRIEF\n“Vault City Charter Article IV bars re-auctioning any Vault-born subject whose Acquisition Intake lacks a notarized Vault 8 witness. Should my estate be liquidated prior to appeal, Lot #09 is legally entitled to immediate Constitutional Manumission.”',
-    iconSvg: '<svg viewBox="0 0 64 64"><rect x="12" y="8" width="40" height="48" rx="2" fill="#ded3b5" stroke="#2a2010" stroke-width="3"/><path d="M19 18h26M19 25h22M19 32h26M19 39h16" stroke="#3d3019" stroke-width="2.2" stroke-linecap="round"/><circle cx="42" cy="43" r="7" fill="#9c2920" stroke="#2a0a07" stroke-width="2"/><path d="M39 49l-2 7 5-3 5 3-2-7" fill="#b3342a" stroke="#2a0a07" stroke-width="1.5"/></svg>'
+    art: 'art/items/patronCharter.webp'
   },
   autoDocMeds: {
     name: 'Diverted Auto-Doc Medpack',
@@ -343,7 +329,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     equippable: false,
     description: 'A cheap black-market Inner Day Pass forged by Old Skeev in The Spittoon. Look closely at the blue crest before flashing it at Sergeant Stark.',
     transcript: 'VAULT CITY PROVISIONAL DAY PASS (COUNTERFEIT)\nBearer: Unverified Courier\nNotice: The blue Vault 8 crest along the corner is slightly smeared and misspelled “VAULT CTIY” — Sergeant Stark will spot this fake in two seconds if you hand it over.',
-    iconSvg: '<svg viewBox="0 0 64 64"><rect x="11" y="10" width="42" height="44" rx="3" fill="#dfd5be" stroke="#302a22" stroke-width="2.5"/><rect x="11" y="10" width="42" height="11" rx="2" fill="#4f6c8a"/><path d="M18 30h28M18 37h20" stroke="#454038" stroke-width="2.2"/><circle cx="42" cy="42" r="7" fill="#4f6c8a" fill-opacity=".45" stroke="#2c445c" stroke-width="2" stroke-dasharray="3 2"/></svg>'
+    art: 'art/items/skeevBadPass.webp'
   },
   opticKit: {
     name: 'Pre-War Rifle Optics & Bore Kit',
@@ -537,7 +523,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     equippable: false,
     description: 'A dust-caked Crimson/Redding freight waybill recovered off the Northern Perimeter Ridge trail — wanted on the Courtyard Bounty Board.',
     transcript: 'REDDING — VAULT CITY FREIGHT WAYBILL #884\nCARGO: Ore assay samples, NCR Mojave levy manifests, 4 crates dry ration tins.\nCOURIER NOTE (SCRAWLED IN PENCIL): “Saw lights and heard pre-war patriotic music looping up on Relay 04 bluff. Dropped the pouch and ran — somebody in black armor was watching the switchback.”',
-    iconSvg: '<svg viewBox="0 0 64 64"><rect x="13" y="9" width="38" height="46" rx="2" fill="#d8c8a0" stroke="#241a0d" stroke-width="3"/><path d="M20 19h24M20 26h20M20 33h24M20 40h16" stroke="#4a3820" stroke-width="2.2" stroke-linecap="round"/><circle cx="41" cy="43" r="6" fill="none" stroke="#992b1e" stroke-width="2.2"/></svg>'
+    art: 'art/items/reddingWaybill.webp'
   },
   citizenshipHash: {
     name: 'Proconsul Citizenship Exam Hash',

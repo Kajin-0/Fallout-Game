@@ -72,6 +72,9 @@ function show(eyebrow,title,copy,choices=[],extra='',type='',back=null){
   if($('.close'))$('.close').onclick=leave;
   choices.forEach(([label,action,style],i)=>{
     const b=document.createElement('button');b.className=style||'';
+    if(type==='dialogue' && style?.startsWith('empathy-')){
+      b.setAttribute('aria-description',{'empathy-good':'Approval','empathy-bad':'Hostility','empathy-neutral':'Neutral'}[style]);
+    }
     b.innerHTML='<span class="number">'+(i+1)+'</span><span>'+label+'</span>';
     b.onclick=()=>{
       if(modal.classList.contains('bootlock2274'))startAudio();
@@ -2887,6 +2890,9 @@ const PERKS2274 = [
     desc: '+20% Sneak bonus during night hours (20:00–06:00).' },
   { id: 'smoothTalker', name: 'Smooth Talker', minLevel: 3, reqText: 'IN 4',         req: s => (s.profile?.intelligence ?? 5) >= 4,
     desc: 'Counts as +2 Intelligence for dialogue and deduction options.' },
+  { id: 'empathy',      name: 'Empathy',       minLevel: 6, reqText: 'PE 7, IN 5',
+    req: s => (s.profile?.perception ?? 5) >= 7 && (s.profile?.intelligence ?? 5) >= 5,
+    desc: 'Read a listener’s reaction before speaking. Blue signals approval, green is neutral and red warns of anger.' },
   { id: 'educated',     name: 'Educated',      minLevel: 3, reqText: 'IN 5',         req: s => (s.profile?.intelligence ?? 5) >= 5,
     desc: 'Gain +2 extra Skill Points on every future level-up.' },
   { id: 'strongBack',   name: 'Strong Back',   minLevel: 3, reqText: 'ST 5, EN 5',   req: s => (s.profile?.strength ?? 5) >= 5 && (s.profile?.endurance ?? 5) >= 5,
@@ -2958,7 +2964,7 @@ function openPerks2274(backFn = () => character()) {
       const id = b.dataset.pk;
       if (state.perks.includes(id) || availablePerks2274() <= 0) return;
       const pk = PERKS2274.find(x => x.id === id);
-      if (!pk || !pk.req(state)) { audio.play('denied'); return; }
+      if (!pk || (state.profile?.level || 1) < pk.minLevel || !pk.req(state)) { audio.play('denied'); return; }
       state.perks.push(id);
       const def = protection(state);
       Object.assign(state, { ac: def.ac, dt: def.dt, dr: def.dr });
@@ -3320,7 +3326,7 @@ function openCharSelect2274(opts = {}) {
       </div>`;
 
     const choices = [
-      ['Take ' + a.name + ' — Begin Act I.', () => {
+      ['Take ' + a.name, () => {
         applyCharacter2274({
           name: a.name, age: a.age, archetype: a.id, appearance: a.appearance,
           special: { ...a.special }, tags: a.tags.slice(), traits: a.traits.slice()
@@ -3546,8 +3552,7 @@ function openCharCreate2274(opts = menu) {
           </div>
         </div>
         <div class="cr-tabs cr-ed-tabs">
-          <button type="button" class="ingot" aria-pressed="true" data-ed-entry="traits">Optional Traits (${draft.traits.length}/2)</button>
-          <button type="button" class="ingot cr-ed-resetbtn" data-ccreset="1" title="Reset to blank Fallout 2 sheet (all 5s, 5 Char Points)">Blank</button>
+          <button type="button" class="ingot" data-ed-entry="traits">Optional Traits <span>${draft.traits.length} / 2</span></button>
         </div>
         <div class="cr-notes cr-screen cr-ed-traits">${traitsHtml}</div>
       </div>
@@ -3624,12 +3629,6 @@ function openCharCreate2274(opts = menu) {
         const cur = Math.max(0, APPEARANCE_ORDER_2274.indexOf(draft.appearance));
         draft.appearance = APPEARANCE_ORDER_2274[(cur + Number(b.dataset.cclookStep) + APPEARANCE_ORDER_2274.length) % APPEARANCE_ORDER_2274.length];
         audio.play('tick'); drawPreview(); return;
-      }
-      if (b.dataset.ccreset) {
-        draft.archetype = 'custom';
-        draft.special = { strength: 5, perception: 5, endurance: 5, charisma: 5, intelligence: 5, agility: 5, luck: 5 };
-        draft.tags = []; draft.traits = [];
-        chosen = 'charpts'; audio.play('tick'); render(); return;
       }
       if (b.dataset.sdec) {
         const k = b.dataset.sdec;

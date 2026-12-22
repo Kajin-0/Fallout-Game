@@ -108,10 +108,10 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await key('i');
   await p.waitForFunction(() => modal.open && modal.classList.contains('inventory'));
   const invCheck = await ev(() => ({
-    papersRendered: document.querySelectorAll('.lootArt.paper37 svg').length,
+    papersRendered: document.querySelectorAll('.lootArt.gearArt[style*="--item-bondReceipt"]').length,
     vaultArmorEmpty: state.armor === null
   }));
-  ok(invCheck.papersRendered >= 1 && invCheck.vaultArmorEmpty, 'Inventory renders custom Papers SVG icon cleanly: ' + JSON.stringify(invCheck));
+  ok(invCheck.papersRendered >= 1 && invCheck.vaultArmorEmpty, 'Inventory renders bond file sprite cleanly: ' + JSON.stringify(invCheck));
   await snap('02_inventory_papers');
   await key('i');
   await p.waitForFunction(() => !modal.open);

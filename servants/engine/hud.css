@@ -1932,10 +1932,6 @@ dialog.metal.charselect2274 .choices button{flex:1 1 170px;justify-content:cente
 }
 .cr-ed-lookbar .cr-arrow{pointer-events:auto;width:1.7em;height:1.45em;font-size:calc(var(--f)*.86)!important;background:#191611d9;border:1px solid #8a7857}
 
-.cr-ed-tabs .ingot:first-child{width:74%;font-size:calc(var(--stamp)*.82)}
-.cr-ed-tabs .cr-ed-resetbtn{width:26%;font-size:calc(var(--stamp)*.78);filter:brightness(.82)}
-.cr-ed-tabs .cr-ed-resetbtn:hover{filter:brightness(1.06)}
-
 .cr-ed-traits{display:grid;grid-template-columns:1fr 1fr;gap:1.5% 4%;align-content:start;padding:1.4% 3%!important}
 .cr-ed-trait{display:flex!important;align-items:center;justify-content:flex-start!important;gap:.45em;font-size:.94em;line-height:1.15;padding:.15em .2em!important;color:#8ad868}
 .cr-ed-trait.on{color:#f5ffe6;font-weight:bold}
@@ -1970,7 +1966,7 @@ dialog.metal.charselect2274 .choices button{flex:1 1 170px;justify-content:cente
   .cr-editor .cr-vitals,.cr-editor .cr-details{font-size:.88em;white-space:nowrap}
   .cr-editor .cr-ed-pool{padding:0 2%!important;gap:1%}
   .cr-editor .cr-ed-pool span:first-child{white-space:nowrap;font-size:.98em}
-  .cr-editor .cr-ed-traits,.cr-editor .cr-ed-tabs{width:113%}
+  .cr-editor .cr-ed-traits{width:113%}
   .cr-editor .cr-ed-view{left:102%;width:19%}
   .cr-editor .cr-ed-rank{font-size:.77em}
   .cr-editor .cr-ed-specrow{grid-template-columns:minmax(0,1fr) 18%}
@@ -1979,11 +1975,91 @@ dialog.metal.charselect2274 .choices button{flex:1 1 170px;justify-content:cente
 }
 
 
-@media(max-width:960px){
-  .cs22-roster{grid-template-columns:1fr}
-  .cs22-grid{grid-template-columns:1fr}
+/* Keep the chosen template and actions in reach while scrolling a dossier. */
+dialog.metal.charselect2274{zoom:1;max-height:96dvh;overflow:hidden}
+.charselect2274 #window{display:flex;flex-direction:column;max-height:calc(96dvh - 36px)}
+.charselect2274 .body{overflow:auto;overscroll-behavior:contain;scrollbar-color:#9b8549 #211d15;scrollbar-width:thin}
+.charselect2274 .cap,.charselect2274 .choices{flex:none}
+.charselect2274 .cs22-roster{position:sticky;top:0;background:#211a11;z-index:2;padding-bottom:5px;margin-bottom:4px}
+.cs22-tab,.cs22-card,.cs22-spec-row>*{min-width:0}
+.cs22-derived strong{white-space:nowrap}
+dialog.metal.charselect2274 .choices button{font-size:clamp(15px,1.7vw,21px);padding:8px}
+.cr-editor .cr-ed-tabs{left:5.6%;width:92%;display:flex}
+.cr-editor .cr-ed-tabs .ingot{display:flex;align-items:center;justify-content:center;gap:.65em;width:100%;height:100%;filter:none;font-size:calc(var(--stamp)*.82)}
+.cr-ed-tabs .ingot span{color:#f4dda2;letter-spacing:.06em;font-size:.88em}
+.cr-editor .cr-ed-specbtn .cr-count{min-width:0}
+.cr-editor .cr-ed-namewrap input{font-size:calc(var(--stamp)*.86)}
+.cr-editor .cr-ed-specbtn strong{font-size:calc(var(--stamp)*1.10)}
+.cr-editor .cr-ed-specbtn .cr-ed-rank{white-space:nowrap;font-size:.83em}
+.cr-editor .cr-heading{padding:0;text-align:center}
+.cr-editor .cr-points{justify-content:center;padding:0}
+.cr-editor .cr-ed-skills .cr-list button{padding:0 .38em}
+.cr-editor .cr-ed-trait{padding:0 .4em!important}
+.cr-editor .cr-paper header{gap:.35em}
+.cr-editor .cr-paper header strong{font-size:calc(var(--stamp)*1.09)}
+.cr-editor .cr-paper small{padding-top:.38em;border-top:1px solid #5a300855}
+.cr-editor .cr-ed-view canvas{object-position:50% 43%}
+@media(max-width:960px),(max-height:690px){
+  dialog.metal.charselect2274{padding:8px 10px}
+  .charselect2274 #window{max-height:calc(96dvh - 24px)}
+  .charselect2274 .cap small{display:none}
+  dialog.metal.charselect2274 .cap h2{font-size:27px}
+  dialog.metal.charselect2274 .choices{gap:5px;margin-top:6px;padding-top:6px}
+  dialog.metal.charselect2274 .choices button{flex:1 1 27%;padding:6px;min-width:0}
+  .cs22-grid{grid-template-columns:minmax(0,26fr) minmax(0,36fr) minmax(0,38fr);gap:6px}
+  .cs22-card{padding:6px}
+  .cs22-spec-row{grid-template-columns:21px 1fr 24px 59px;gap:3px;font-size:12px;padding:2px 0}
+  .cs22-derived{font-size:11px;gap:4px 8px}
+  .cs22-stage{height:clamp(115px,24dvh,180px)}
+  .cs22-stage canvas{height:clamp(108px,23dvh,171px)}
+  .cs22-dossier{font-size:12px;padding:5px}
+}
+@media(max-width:780px){
+  .cs22-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .cs22-portrait-box{grid-column:1/-1;display:grid;grid-template-columns:36% 1fr}
+  .cs22-portrait-head{grid-column:1/-1}
+  .cs22-dossier{font-size:13px}
+}
+@media(max-width:560px){
+  .cs22-roster{gap:4px}
+  .cs22-tab{padding:7px 3px;text-align:center}
+  .cs22-tab span{display:none}
+  .cs22-grid{grid-template-columns:minmax(0,1fr)}
+  .cs22-stage{height:150px}
+  .cs22-stage canvas{height:135px}
+  .cs22-turn{padding:5px;bottom:2px}
+  .cs22-turn.prev{left:1px}.cs22-turn.next{right:1px}
+  .cs22-dossier{font-size:12px}
+  .cs22-spec-row{grid-template-columns:26px 1fr 34px 74px}
+  dialog.metal.charselect2274 .choices button{flex-basis:42%;font-size:15px}
+}
+@media(min-width:661px) and (max-height:540px){
+  dialog.metal.record.charcreate2274{width:min(98vw,188dvh)}
+  .cr-editor{height:95dvh;--f:1.46cqw;--stamp:2.48cqw}
+  .cr-editor .cr-list{font-size:1.13cqw}
+  .cr-editor .cr-paper{font-size:1.32cqw}
+  .cr-editor .cr-ink{width:23%}
+  .cr-editor .cr-ed-traits{font-size:1.26cqw;gap:1% 2%}
+  .cr-editor .cr-ed-pm button{font-size:1.2cqw}
+}
+@media(max-width:660px){
+  dialog.metal.record.charcreate2274{width:min(99vw,505px,47.5dvh)}
+  .cr-editor .cr-ed-tabs{width:113%}
+  .cr-editor .cr-paper header strong{font-size:1.65em}
+  .cr-editor .cr-ed-specbtn .cr-ed-rank{font-size:.74em}
+  .cr-editor .cr-ed-pool span:first-child{font-size:.91em}
 }
 
+/* Empathy applies only to authored NPC replies. Focus keeps their hue. */
+dialog.metal.dialogue .choices button.empathy-good{--tone:#85beff;--lit:#cce6ff;--edge:#3f739a;--wash:#102941}
+dialog.metal.dialogue .choices button.empathy-bad{--tone:#ff8677;--lit:#ffd0c0;--edge:#a14938;--wash:#371914}
+dialog.metal.dialogue .choices button:is(.empathy-good,.empathy-bad){
+  color:var(--tone);border-color:var(--edge);background:#0c110f;text-shadow:0 0 .25em var(--edge)
+}
+dialog.metal.dialogue .choices button:is(.empathy-good,.empathy-bad):is(:hover,:focus-visible){
+  color:var(--lit);border-color:var(--tone);background:var(--wash)
+}
+dialog.metal.dialogue .choices button:is(.empathy-good,.empathy-bad) .number{color:var(--tone)}
 /* Transient Skilldex cassette, aligned with the existing deck switch. */
 #modal.metal.skilldex{
   position:fixed;inset:auto var(--drawer-right,4vw) var(--drawer-base,18vh) auto;
