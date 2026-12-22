@@ -137,9 +137,7 @@ background:linear-gradient(150deg,#31250d24,#1f150d96),var(--skin) 33% 100%/auto
 .row0{background-image:var(--bundled-image-1)}
 .row1{background-image:var(--bundled-image-2)}
 #slotart .lootArt{position:absolute;height:auto;width:min(89%,calc(var(--hud)*.63))}
-.lootArt.service{display:grid;place-items:center;container-type:inline-size}
-.service>span{display:flex;align-items:center;justify-content:center;gap:.28em;rotate:-24deg;color:#473218;font:20cqw Panel;text-shadow:0 1px #f3ce89;background:linear-gradient(120deg,#896838,#ebc681,#93652d);width:87%;height:52%;border:2px outset #996f39;border-radius:9%;box-shadow:0 2px 2px #0008}
-.service svg{height:1.4em}
+.lootArt.service{display:block;aspect-ratio:1;background:var(--service-tag) center/contain no-repeat}
 #swap:disabled{opacity:.55;filter:saturate(.35);cursor:default}
 #slot .verb,#stack,#itemname{position:absolute;line-height:1}
 #slot .verb{left:6%;top:10%;font-size:1em}

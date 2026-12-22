@@ -30,6 +30,53 @@ start(path.resolve(process.argv[2] || 'index.html'),dir,async({p,ev,snap,key})=>
     await panel.decode();
   });
   await snap('intake_items');
+  const remaining = ["connarKey","annexCard","cellKey","vault8Pass","probateBadge","enclaveFragment","connarHolotape","enclaveHolodisk","waterChipRelic","bookScience","bookGuns","bookFirstAid","citizenshipHash","autoDocMeds","opticKit","whiskey","jet","buffout","mentats","antidote","molotov","fragGrenade","mine","dynamite"];
+  const artCheck = await ev(async ids=>{
+    hide();
+    restart({keepCharacter:false});
+    const list=[...ids,'tag'];
+    const urls=new Set();
+    for(const id of list) {
+      const el=document.createElement('div');
+      el.innerHTML=icon(id);
+      document.body.append(el);
+      const src=getComputedStyle(el.firstElementChild).backgroundImage.slice(5,-2);
+      el.remove();
+      if(!src || (id!=='tag' && new URL(goods[id].art,document.baseURI).href!==src))
+        throw Error('Wrong item art: '+id);
+      const img=new Image();
+      img.src=src;
+      await img.decode();
+      if(img.naturalWidth!==212||img.naturalHeight!==212)throw Error('Icon size: '+id);
+      urls.add(src);
+    }
+    for(const id of ids)state.bag[id]=1;
+    return urls.size;
+  },remaining);
+  check(artCheck===25,'Unique 212px item sprites including the service tag');
+  await key('i');
+  await p.waitForSelector('.inventory .propArt');
+  const fit = await ev(ids=>ids.filter(id=>{
+    const item=pane.querySelector('.inv-pack [data-loot="'+id+'"]');
+    const art=item?.querySelector('.propArt');
+    return !art||!art.offsetWidth||art.offsetHeight>item.offsetHeight+1||art.offsetWidth>item.offsetWidth+1;
+  }),remaining);
+  check(fit.length===0,'Quest items fit inventory slots'+(fit.length?' — '+fit.join(', '):''));
+  await key('i');
+  await p.waitForFunction(()=>!modal.open);
+  const gear = await ev(()=>{
+    for(const id of ['molotov','fragGrenade']){
+      if(!equip(state,id,0))throw Error('Cannot equip '+id);
+      state.active=0;renderSlot();
+      const art=document.querySelector('#slotart .propArt');
+      if(!art || !art.offsetHeight || !art.style.getPropertyValue('--art').includes('--item-'+id))throw Error('Missing HUD sprite for '+id);
+    }
+    restart({keepCharacter:false});
+    loot22('cache','Storage',{connarKey:1,cellKey:1,connarHolotape:1,enclaveHolodisk:1,waterChipRelic:1,vault8Pass:1});
+    return pane.querySelectorAll('.well [data-side="1"] .propArt').length===6;
+  });
+  check(gear,'Equipped icons and six quest items in the loot panel');
+  await snap('intake_loot');
   const test=await ev(()=>{
     hide();restart({keepCharacter:false});
     state.bag.tail=1;

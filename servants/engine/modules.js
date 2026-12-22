@@ -5384,7 +5384,8 @@ function icon(id){
  if(id==='tail')return '<span class="lootArt tail" aria-hidden="true"></span>';
  if(unarmed(id))return '';
  const i=goods[id].cell;
- if(i===undefined)return '<span class="lootArt service" aria-hidden="true"><span><svg><use href="#i-water"/></svg>6 BAR</span></span>';
+ if(id==='tag')return '<span class="lootArt service" aria-hidden="true"></span>';
+ if(i===undefined)return '';
  return '<span class="lootArt row'+Math.floor(i/3)+'" aria-hidden="true" style="background-position:'+((i%3)*50)+'% center"></span>';
 }
 function renderVitals(){renderVitalsCE16()}

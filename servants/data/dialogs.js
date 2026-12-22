@@ -11,7 +11,7 @@ window.initServantsModule = function initServantsModule() {
   // 0. Install Large Scrolling Map, Building Roof Cutaway, Exit Grid & Wall LOS Engine
   if (typeof window.installWorldScrollEngine === 'function') window.installWorldScrollEngine();
 
-  // 1. Register new Papers & Access items into `goods` and `weights16` + use inventory sprites with a fallback for remaining vector items
+  // 1. Register new Papers & Access items into `goods` and `weights16` + register inventory art for equipment and quest items
   Object.assign(goods, ITEMS);
   for (const [k, v] of Object.entries(ITEMS)) {
     weights16[k] = v.weight ?? 0;
@@ -24,11 +24,10 @@ window.initServantsModule = function initServantsModule() {
   const origIcon = icon;
   icon = function (id) {
     if (goods[id]?.art) {
-      const cls = goods[id].kind === 'Papers' ? ' gearArt documentArt' : ' gearArt';
+      const item = goods[id];
+      const wide = item.kind === 'Ammo' || (item.weapon && item.kind !== 'Throwing');
+      const cls = wide ? ' gearArt' : ' gearArt propArt';
       return '<span class="lootArt' + cls + '" aria-hidden="true" style="--art:var(--item-'+id+')"></span>';
-    }
-    if (goods[id]?.iconSvg) {
-      return '<span class="lootArt paper37" aria-hidden="true">' + goods[id].iconSvg + '</span>';
     }
     return origIcon(id);
   };
@@ -37,11 +36,11 @@ window.initServantsModule = function initServantsModule() {
   const paperStyle = document.createElement('style');
   paperStyle.textContent = `
   .lootArt.gearArt{display:block;aspect-ratio:1.62;background:var(--art) center/contain no-repeat!important}
-  .bag16 .inv-pack .lootArt.documentArt{aspect-ratio:1;width:8.7cqw}
+  .lootArt.gearArt.propArt{aspect-ratio:1}
+  .bag16 .inv-pack .lootArt:is(.propArt,.service){width:8.7cqw}
   #deck.hud16 #slot.pistol18 #slotart .lootArt.gearArt{width:100%;height:100%;max-height:100%;aspect-ratio:auto}
   #deck.hud16 #slot.spear #ammoBar32{display:none}
   #deck.hud16 #slot.pistol18.newGear #itemname{font-size:1.18cqw}
-  .lootArt.paper37{display:grid;place-items:center;background:none!important}.lootArt.paper37 svg{width:82%;height:82%;filter:drop-shadow(1px 2px 2px #000b)}
   .slide2274{background:#0b110b;border:2px solid #48633e;border-radius:4px;padding:16px 18px;box-shadow:inset 0 0 28px #000c;color:#c7e8b2;font:15px/1.62 Georgia,serif}
   .slide2274-kicker{font:700 11px/1.2 Panel,monospace;letter-spacing:.14em;text-transform:uppercase;color:#d6b25e;margin-bottom:8px;display:flex;justify-content:space-between;border-bottom:1px solid #2b4024;padding-bottom:6px}
   .slide2274-title{font:700 19px/1.25 Panel,sans-serif;color:#eef7d8;margin:2px 0 10px}
