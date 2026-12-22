@@ -793,7 +793,6 @@ class Soundscape {
 // === Build 37 Module 5 ===
 // 0–2 come from the first row of remasters, 3–5 from the second.
 // The station's own tag is stamped directly in the interface.
-const muzzle18={"Vault":{"High":[[[257.5,269],[202.7,282.3],[145.2,270.8],[142.5,246],[197.3,232.7],[254.8,244.2]],[[280.8,206.1],[258.6,236.9],[177.8,244.9],[119.2,222.1],[141.4,191.3],[222.2,183.3]],[[304.3,121.4],[326.6,172.4],[222.3,205.3],[95.7,187.2],[73.4,136.2],[177.7,103.3]],[[310.7,63.1],[373.4,125.8],[262.7,178],[89.3,167.4],[26.6,104.6],[137.3,52.5]],[[309.1,47.8],[370.4,109.6],[261.2,160.8],[90.9,150.2],[29.6,88.4],[138.8,37.2]],[[310.7,63.1],[373.4,125.8],[262.7,178],[89.3,167.4],[26.6,104.6],[137.3,52.5]],[[304.3,121.4],[326.6,172.4],[222.3,205.3],[95.7,187.2],[73.4,136.2],[177.7,103.3]],[[280.8,206.1],[258.6,236.9],[177.8,244.9],[119.2,222.1],[141.4,191.3],[222.2,183.3]],[[257.5,269],[202.7,282.3],[145.2,270.8],[142.5,246],[197.3,232.7],[254.8,244.2]]],"Low":[[[257.5,269],[202.7,282.3],[145.2,270.8],[142.5,246],[197.3,232.7],[254.8,244.2]],[[280.8,206.1],[258.6,236.9],[177.8,244.9],[119.2,222.1],[141.4,191.3],[222.2,183.3]],[[306.2,138.6],[350.8,195.4],[244.6,238.6],[93.8,225],[49.2,168.2],[155.4,125]],[[308.5,121],[355.5,179.3],[247,224.1],[91.5,210.5],[44.5,152.1],[153,107.4]],[[306.2,138.6],[350.8,195.4],[244.6,238.6],[93.8,225],[49.2,168.2],[155.4,125]],[[291.7,215.2],[283.4,253.9],[191.8,270.6],[108.3,248.5],[116.6,209.8],[208.2,193.2]],[[257.5,269],[202.7,282.3],[145.2,270.8],[142.5,246],[197.3,232.7],[254.8,244.2]]]},"T51b":{"Low":{"2":[[305.87,151.3],[330.96,203.63],[225.09,238.11],[94.13,220.26],[69.04,167.94],[174.91,133.46]],"3":[[307.81,136.04],[334.84,189.65],[227.03,225.42],[92.19,207.57],[65.16,153.96],[172.97,118.19]],"5":[[294.16,214.13],[276.28,251.78],[182.13,264.69],[105.84,239.94],[123.72,202.28],[217.87,189.38]]},"High":{"1":[[287.19,205.43],[258.73,237.67],[171.55,244.36],[112.81,218.81],[141.27,186.57],[228.45,179.88]],"2":[[305.54,130.75],[317.96,180.14],[212.42,208.94],[94.46,188.37],[82.04,138.99],[187.58,110.18]],"3":[[309.76,90.16],[348.75,147.28],[239,188.76],[90.24,173.12],[51.25,116.01],[161,74.52]],"4":[[308.33,77.06],[345.9,133.23],[237.57,173.76],[91.67,158.13],[54.1,101.96],[162.43,61.42]]}},"Jacket":{"Low":{"2":[[300.85,149.12],[343.25,203.05],[242.4,244.07],[99.15,231.15],[56.75,177.22],[157.6,136.2]],"3":[[303.06,132.42],[347.67,187.82],[244.61,230.3],[96.94,217.39],[52.33,161.99],[155.39,119.51]],"5":[[287.06,221.92],[279.25,258.66],[192.19,274.45],[112.94,253.49],[120.75,216.74],[207.81,200.96]]},"High":{"1":[[276.74,213.2],[255.65,242.46],[178.91,250.09],[123.26,228.48],[144.35,199.23],[221.09,191.59]],"2":[[299.05,132.81],[320.22,181.26],[221.17,212.5],[100.95,195.29],[79.78,146.84],[178.83,115.6]],"3":[[305.09,77.38],[364.66,136.98],[259.57,186.52],[94.91,176.46],[35.34,116.86],[140.43,67.32]],"4":[[303.66,62.93],[361.79,121.58],[258.13,170.17],[96.34,160.11],[38.21,101.46],[141.87,52.87]]}},"Leather":{"Low":{"2":[[300.85,149.12],[343.25,203.05],[242.4,244.07],[99.15,231.15],[56.75,177.22],[157.6,136.2]],"3":[[303.06,132.42],[347.67,187.82],[244.61,230.3],[96.94,217.39],[52.33,161.99],[155.39,119.51]],"5":[[287.06,221.92],[279.25,258.66],[192.19,274.45],[112.94,253.49],[120.75,216.74],[207.81,200.96]]},"High":{"1":[[276.74,213.2],[255.65,242.46],[178.91,250.09],[123.26,228.48],[144.35,199.23],[221.09,191.59]],"2":[[299.05,132.81],[320.22,181.26],[221.17,212.5],[100.95,195.29],[79.78,146.84],[178.83,115.6]],"3":[[305.09,77.38],[364.66,136.98],[259.57,186.52],[94.91,176.46],[35.34,116.86],[140.43,67.32]],"4":[[303.66,62.93],[361.79,121.58],[258.13,170.17],[96.34,160.11],[38.21,101.46],[141.87,52.87]]}},"Combat":{"Low":{"2":[[300.85,149.12],[343.25,203.05],[242.4,244.07],[99.15,231.15],[56.75,177.22],[157.6,136.2]],"3":[[303.06,132.42],[347.67,187.82],[244.61,230.3],[96.94,217.39],[52.33,161.99],[155.39,119.51]],"5":[[287.06,221.92],[279.25,258.66],[192.19,274.45],[112.94,253.49],[120.75,216.74],[207.81,200.96]]},"High":{"1":[[276.74,213.2],[255.65,242.46],[178.91,250.09],[123.26,228.48],[144.35,199.23],[221.09,191.59]],"2":[[299.05,132.81],[320.22,181.26],[221.17,212.5],[100.95,195.29],[79.78,146.84],[178.83,115.6]],"3":[[305.09,77.38],[364.66,136.98],[259.57,186.52],[94.91,176.46],[35.34,116.86],[140.43,67.32]],"4":[[303.66,62.93],[361.79,121.58],[258.13,170.17],[96.34,160.11],[38.21,101.46],[141.87,52.87]]}},"Metal":{"Low":{"2":[[300.85,149.12],[343.25,203.05],[242.4,244.07],[99.15,231.15],[56.75,177.22],[157.6,136.2]],"3":[[303.06,132.42],[347.67,187.82],[244.61,230.3],[96.94,217.39],[52.33,161.99],[155.39,119.51]],"5":[[287.06,221.92],[279.25,258.66],[192.19,274.45],[112.94,253.49],[120.75,216.74],[207.81,200.96]]},"High":{"1":[[276.74,213.2],[255.65,242.46],[178.91,250.09],[123.26,228.48],[144.35,199.23],[221.09,191.59]],"2":[[299.05,132.81],[320.22,181.26],[221.17,212.5],[100.95,195.29],[79.78,146.84],[178.83,115.6]],"3":[[305.09,77.38],[364.66,136.98],[259.57,186.52],[94.91,176.46],[35.34,116.86],[140.43,67.32]],"4":[[303.66,62.93],[361.79,121.58],[258.13,170.17],[96.34,160.11],[38.21,101.46],[141.87,52.87]]}}};
 // One owner for the inventory and its exit transition. No delayed combat callbacks.
 // Exploration actions own their clock until the last recovery key.
 // Keep the route, combat checkpoint and equipped hand independent of the prop.
@@ -1124,25 +1123,16 @@ function pose18(p,c,plain){
  // A small actor takes two short strides across the same world distance.
  // Advance, AP consumption, footsteps and the logical phase stay unchanged.
  if(p.moving)return maleMotion.carry(p,id);
+ if(plain>=200&&plain<=212&&plain!==204&&playerSkin()==='Combat'&&maleMotion.authored(id))return maleMotion.recoil(id,plain);
  if(plain)return plain;
  if(maleMotion.authored(id))return maleMotion.restPose(id);
  const phase=Math.floor(now/.105)%69;
  return gunPose18('Idle',reduced||phase>10?0:phase);
 }
-function gunScale18(skin,h){return h/310*(skin==='Vault'?170/179:1)}
-function gunDraw18(g,skin,row,pose,x,y,h){
- let col=pose-300;
- if(skin!=='Vault')col=pose<306?col:pose<317||pose===325?6:pose<325?pose-310:pose-311;
- const s=gunScale18(skin,h);
- g.drawImage(art.guns[skin],col*300,row*294,300,294,x-200*s,y-348*s,400*s,392*s);
-}
 function flashPoint18(a){
  if(maleMotion.pistol(a.mode.weapon))return maleMotion.point(a,shotPose26(a));
  if(a.motion?.pulses)return maleMotion.point(a);
- const d=heading(player.dir,player.row),skin=playerSkin(),m=muzzle18[skin];
- const [x,y]=(a.high?m.High[3]:m.Low[2])[d];
- const s=gunScale18(skin,armorSize*(skin==='T51b'?1:.94));
- return [Math.round(player.x-facing()*duelOffset())+(x-200)*s,Math.round(player.y)+(y-348)*s];
+ return maleMotion.point(a,maleMotion.frame('pistol',a.high?'High':'Low',a.high?3:2));
 }
 function flash18(a){
  if(!a||!a.contact)return;
@@ -2022,7 +2012,8 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false){
     return;
   }
   let pose=0;
-  if(t.attackPose){
+  if(skin==='Combat')pose=maleMotion.guardPose(t,state.combat.action);
+  else if(t.attackPose){
     if(has3D&&typeof t.attackPose==='string')pose=t.attackPose;
     else if(typeof t.attackPose==='number'&&art.strikes?.[skin])pose=t.attackPose;
   }else if(t.hitT>0&&art.reactions?.[skin]){
@@ -3056,6 +3047,7 @@ function battleTick(dt){
   for(const nt of Object.values(state.npcCombat||{})){
     if(nt.zoneId!==window.ACTIVE_ZONE_ID)continue;
     if(nt.escape)moveToCover(nt,dt);
+    maleMotion.dress(nt,dt);
     if(nt.hitT>0)nt.hitT=Math.max(0,nt.hitT-dt);
     const end=nt.death?.duration??1;
     if(nt.dead&&nt.fallT!=null&&nt.fallT<end)nt.fallT=Math.min(end,nt.fallT+dt);
@@ -3281,7 +3273,7 @@ function unit(p,n){
   const x=p.x-(inDuel?facing()*duelOffset():0), y=p.y;
   if(n){
     const kt=getNpcCombatant('keeper','processingGate');
-    if(kt&&(kt.dead||kt.attackPose||kt.hitT>0||kt.movingPose||(tracked==='keeper'&&(yardMode16==='attack'||field.classList.contains('attack-mode'))))){
+    if(kt&&(kt.dead||maleMotion.equipped(kt)||kt.attackPose||kt.hitT>0||kt.movingPose||(tracked==='keeper'&&(yardMode16==='attack'||field.classList.contains('attack-mode'))))){
       return drawHumanCombatant(kt,kt.x,kt.y,h,tracked==='keeper',false);
     }
     const kRow=player.y>y+86?(player.x<x?3:2):toward(player.x-x,player.y-y);
@@ -3537,10 +3529,11 @@ function castHeight(skin,h){
 function castFrame(g,skin,row,pose,x,y,h,identity=''){
   h=castHeight(skin,h);
   if(cityCast.has(skin))return cityCast.frame(g,skin,row,pose,x,y,h);
+  if(pose>=300&&pose<400&&humanFrames[skin])pose=maleMotion.legacy(pose);
   if(identity)g=Appearance.target(g,identity,skin,row,pose);
   if(typeof pose==='string')return maleMotion.draw(g,skin,row,pose,x,y,h);
   if(pose>=400)return drawHands20(g,skin,row,pose,x,y,h);
-  if(pose>=300)return gunDraw18(g,skin,row,pose,x,y,h);
+  if(pose>=300)pose=0;
   if(skin==='Vault'&&pose>=109){
     const z=h/310,bank=pose>=200?art.reactions:pose>=119?art.kicks:art.strikes;
     const i=pose-(pose>=200?200:pose>=119?119:109);
@@ -4267,7 +4260,7 @@ function renderScene16(dt=0){
    ...crew.map(t=>{
      const ct=getNpcCombatant(t.id,'processingGate');
      const dead=!!ct?.dead;
-     const customDraw=ct&&(dead||ct.attackPose||ct.hitT>0||ct.movingPose||(tracked===t.id&&(yardMode16==='attack'||field.classList.contains('attack-mode'))));
+     const customDraw=ct&&(dead||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose||(tracked===t.id&&(yardMode16==='attack'||field.classList.contains('attack-mode'))));
      return {
        y:maleMotion.corpseDepth(ct,t.feet),
        draw:()=>customDraw
@@ -4378,8 +4371,8 @@ async function boot(){
   };
   skin();fit();
   let n=0;
-  const done=img=>{startupProgress(++n,45);return img};
-  startupProgress(0,45);
+  const done=img=>{startupProgress(++n,39);return img};
+  startupProgress(0,39);
   // Use a detached image for a bounded load with retries. Reuse the element
   // already on screen if the browser's preload scanner has finished.
   const background=plate.complete&&plate.naturalWidth?Promise.resolve(plate):
@@ -4390,7 +4383,6 @@ async function boot(){
     background,asset('shift-faces.webp'),asset('scorpion.png'),asset('cistern.webp'),asset('rad-adult.webp'),
     ...skins.map(k=>asset('shift-'+k+'.webp')),
     ...['punch','kick','react'].flatMap(kind=>players.map(k=>asset(kind+'-'+k+'.webp'))),
-    ...players.map(k=>asset('gun-'+k+'.webp')),
     ...players.map(k=>asset('interact-'+k+'.webp'))
   ].map(p=>p.then(done)));
 
@@ -4405,7 +4397,7 @@ async function boot(){
   const bank=i=>Object.fromEntries(players.map((k,j)=>[k,cast[skins.length+i*players.length+j]]));
   art.faces=faces;art.yard={src:yard.src};art.room=room;art.rad=rad;
   art.strikes=bank(0);art.kicks=bank(1);art.reactions=bank(2);
-  art.guns=bank(3);art.interactions=bank(4);
+  art.interactions=bank(3);
   art.creature=splitFrames(creature,4,3);
   await Promise.all([maleMotion.load(),Appearance.load(),cityCast.load(),yardDog.load()]);
 

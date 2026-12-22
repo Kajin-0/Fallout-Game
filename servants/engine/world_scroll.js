@@ -865,7 +865,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         const atkHover = isHov && (yardMode16 === 'attack' || field.classList.contains('attack-mode'));
         const rad = a.skin === 'Radscorpion';
         const registered = cityCast.has(ct?.skin);
-        const needsCombatDraw = rad || ct && (registered || isDead || ct.attackPose || ct.hitT > 0 || ct.movingPose || atkHover);
+        const needsCombatDraw = rad || ct && (registered || isDead || maleMotion.equipped(ct) || ct.attackPose || ct.hitT > 0 || ct.movingPose || atkHover);
         drawables.push({
           y: registered && isDead && cityCast.sample(ct)[1] < 9 ? ay : maleMotion.corpseDepth(ct, ay),
           draw: () => {

@@ -78,7 +78,7 @@ fs.mkdirSync(out,{recursive:true});
      const img=images.get(id);check(img&&x+w<=img.naturalWidth&&y+h<=img.naturalHeight,'light bounds');
     }
    }
-   check(cellsSeen===24024+6*(22+19)&&pages.size+aux.size+2===humanSheets.length,'coverage');
+   check(cellsSeen===24024+6*(22+19+4*12)&&pages.size+aux.size+2===humanSheets.length,'coverage');
    check((humanSheets.at(-1).endsWith('/flight.webp')||humanSheets.at(-1).startsWith('data:image/webp;base64,'))&&spearFlight.length===6,'rigid projectile');
    const originalDraw=ctx.drawImage.bind(ctx);
    let flightDraws=0,groundDraws=0;
@@ -94,7 +94,7 @@ fs.mkdirSync(out,{recursive:true});
     return originalDraw(image,...params);
    };
    for(const [skin,table] of Object.entries(humanFrames)){
-    check(Object.keys(table).length===(skin==='Vault'?98:96),'actions');
+    check(Object.keys(table).length===(skin==='Vault'?98:skin==='Combat'?100:96),'actions');
     if(skin==='Vault')check(table['body/Ripped'].length===22&&table['body/Explode'].length===19,'Vault deaths');
     for(let d=0;d<6;d++){
      const pageSet=new Set();

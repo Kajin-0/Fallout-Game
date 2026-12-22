@@ -18,7 +18,7 @@ const maleMotion = (() => {
  function beginStep(){
   const id=held();
   departure=null;
-  if(reduced||playerSkin()!=='Vault'||family(id)!=='huntingRifle')return;
+  if(reduced||!['Combat','Vault'].includes(playerSkin())||family(id)!=='huntingRifle')return;
   const count=armorSize===96?16:8;
   const age=landing?.actor===player&&landing.id===id?now-landing.at:Infinity;
   const resume=age>=0&&age<.24;
@@ -133,6 +133,57 @@ const maleMotion = (() => {
  }
  function interrupt(){departure=stride=gather=landing=carryKey=null}
  const body=(k,i)=>frame('body',k,i);
+ // Legacy save previews and scripted draws still supply Build 18 numbers.
+ // Resolve before appearance and shadow registration, so the old blit path
+ // can never put an incompatible receiver or grip back on an actor.
+ function legacy(key){
+  if(key<306)return frame('pistol','Equip',key-300);
+  if(key<317)return frame('pistol','Idle',key-306);
+  if(key<325)return frame('pistol','Walk',key-317);
+  if(key===325)return frame('pistol','Idle',0);
+  if(key<330)return frame('pistol','High',key-325);
+  return frame('pistol','Low',[2,3,5][key-330]??2);
+ }
+ function recoil(id,key){
+  return frame(id,'React',key<204?key-200:key-201);
+ }
+ // Presentation only. Do not put draw times or pose state into NPC saves.
+ const guards=new WeakMap();
+ function equipped(t){
+  return t.skin==='Combat'&&authored(t.weapon)&&t.weapon!=='spear'&&
+    (t.hostile&&inBattle()||(guards.get(t)?.amount||0)>0);
+ }
+ function dress(t,dt){
+  if(t.skin!=='Combat'||t.dead||!authored(t.weapon)||t.weapon==='spear')return;
+  const ready=inBattle()&&t.hostile;
+  const old=guards.get(t)?.amount||0;
+  const amount=t.attackPose && ready ? .36 : Math.min(.36,Math.max(0,old+(ready?dt:-dt)));
+  if(amount)guards.set(t,{amount});else guards.delete(t);
+ }
+ function guardPose(t,a){
+  const firing=a?.kind==='npcShoot'&&a.attacker===t;
+  const id=firing?a.weapon:t.weapon,f=family(id);
+  if(firing&&authored(id)&&f!=='spear'){
+   // Contact lands at the existing wind time, including after a skipped frame.
+   const u=Math.max(0,a.t)/a.wind;
+   const v=Math.max(0,a.t-a.wind)/Math.max(.001,a.span-a.wind);
+   if(f==='pistol')return frame(id,'High',u<1?Math.floor(3*u):3+Math.min(5,Math.floor(6*v)));
+   const sm=f==='smg10',count=sm?4:5;
+   if(u<1)return frame(id,'Raise',Math.floor(count*u));
+   if(v<.36)return frame(id,'Fire',(sm?1:0)+Math.floor(v/.12));
+   return frame(id,'Raise',Math.max(0,count-1-Math.floor((v-.36)*count/.64)));
+  }
+  if(t.attackPose)return t.attackPose;
+  if(equipped(t)){
+   const amount=guards.get(t)?.amount||0;
+   if(t.hitT>0&&amount>.24)return recoil(id,t.hitT>.21||t.hitT<.07?200:201);
+   if(amount<.36&&!reduced)return equip(id,Math.min(5,Math.floor(amount/.06)));
+   if(t.movingPose)return frame(id,'Walk',(t.movingPose-1)%8);
+   return frame(id,'Idle',0);
+  }
+  if(t.hitT>0)return t.hitT>.21||t.hitT<.07?200:201;
+  return t.movingPose?2*t.movingPose-1:0;
+ }
  function rect(skin,row,pose){
   const [k,i]=pose.split(':');
   if(k.endsWith('/Run'))return runCells[skin][k.slice(0,-4)][i][row];
@@ -417,5 +468,5 @@ const maleMotion = (() => {
    sample,stop:reset
   };
  }
- return {load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shotDeath,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ return {legacy,recoil,guardPose,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shotDeath,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
 })();

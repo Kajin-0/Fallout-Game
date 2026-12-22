@@ -216,7 +216,7 @@ class Actor(Camera):
             transforms.extend([(Q,H),(T,K),(foot,B),(H1,S),(H2,E)])
             if kind=='shoot' and s>0:
                 from props import model
-                pts,faces,colors=model('pistol','Vault')
+                pts,faces,colors=model('pistol')
                 grip=E+H2@(wrist-elbow)+.085*D+[-.012,0.,.009]
                 prop=(pts@rot([6,0,11,3][key]).T+grip,faces,colors)
         v=self.skin(transforms)
