@@ -653,7 +653,18 @@ window.initServantsModule = function initServantsModule() {
 
   // Field work advances the same auction clock as resting. Failed attempts
   // have a cost but never destroy the physical fallback.
-  function workMinutes(minutes) {
+  // Time advances with travel, never while the player reads, stands
+  // idle, or takes a combat turn. Retain partial minutes over save/load.
+  window.tickDistrictClock = function(dt){
+    const s=st();
+    const elapsed=(s.travelSeconds||0)+Math.min(dt,.1);
+    s.travelSeconds=elapsed;
+    if(elapsed<5)return;
+    s.travelSeconds=elapsed-5;
+    workMinutes(1,true);
+    if(typeof tickChems2274==='function')tickChems2274();
+  };
+  function workMinutes(minutes,walking=false) {
     const s=st(), day=s.day, before=Math.floor(state.clockMin/1440);
     advanceClock21(minutes);
     if(Math.floor(state.clockMin/1440)>before){
@@ -661,7 +672,7 @@ window.initServantsModule = function initServantsModule() {
       if(s.day!==day)onDayAdvance2274(day,s.day);
       if(s.day>1&&!s.tomaSaved)s.tomaDead=true;
     }
-    window.refreshZoneMarkers?.();
+    if(!walking||state.clockMin%60===0)window.refreshZoneMarkers?.();
   }
   function verifyReturn(minutes){
     const s=st();
@@ -5141,7 +5152,7 @@ window.initServantsModule = function initServantsModule() {
           const deltaMin = target > curMin ? target - curMin : (1440 - curMin) + target;
           const prevDay = Math.floor(state.clockMin / 1440);
           const oldStoryDay = s.day;
-          state.clockMin += deltaMin;
+          advanceClock21(deltaMin);
           if (Math.floor(state.clockMin / 1440) > prevDay) {
             s.day = Math.min(3, s.day + 1);
             onDayAdvance2274(oldStoryDay, s.day);
@@ -5340,7 +5351,7 @@ window.initServantsModule = function initServantsModule() {
       const hrs = Math.max(1, Math.round(deltaMin / 60));
       const prevDay = Math.floor(state.clockMin / 1440);
       const oldStoryDay = st().day;
-      state.clockMin += deltaMin;
+      advanceClock21(deltaMin);
       if (Math.floor(state.clockMin / 1440) > prevDay) {
         st().day = Math.min(3, st().day + 1);
         onDayAdvance2274(oldStoryDay, st().day);

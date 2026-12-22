@@ -193,6 +193,20 @@ const maleMotion = (() => {
   await Promise.all(runSheets.map(async(src,i)=>{runPages[i]=await loadImage('Run '+i,src,45000)}));
   await Promise.all(humanSheets.map(async(src,i)=>{sheets[i]=await loadImage('Human motion '+i,src,45000)}));
  }
+ function readyPages(skin,id,enqueue,player){
+  const add=im=>enqueue(im,skin==="Vault" ? .45 : .56);
+  const prefix=family(id)+'/';
+  for(const [key,frames] of Object.entries(humanFrames[skin])){
+   if(!key.startsWith(prefix)||(!player&&key.includes('Hit')))continue;
+   for(const directions of frames)for(const rect of directions)if(rect)add(sheets[rect[0]]);
+  }
+  const layers=humanLayers[skin];
+  if(player&&layers)for(const layer of [layers.lights,layers.shadows]){
+   for(const [key,directions] of Object.entries(layer||{})){
+    if(key.startsWith(prefix))for(const rect of directions)if(rect)add(sheets[rect[0]]);
+   }
+  }
+ }
  // Apply the same stance correction to the actor and its cached shadow.
  // Bound small-scale offsets when a full hex exceeds the displayed stride.
  function stance(skin,row,pose,h){
@@ -213,7 +227,7 @@ const maleMotion = (() => {
  }
  function draw(g,skin,row,pose,x,y,h){
   const [page,u,v,w,a,ox,oy]=rect(skin,row,pose),s=h/232.5/(skin==='Vault'?1.5:1);
-  g.drawImage((pose.includes('/Run:')?runPages:sheets)[page],u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
+  combatPages.blit(g,(pose.includes('/Run:')?runPages:sheets)[page],u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
  }
  const duration=id=>id?(id==='spear'?800:480):0;
  const equip=(id,i)=>authored(id)?frame(id,'Equip',i):gunPose18('Equip',i);
@@ -396,7 +410,7 @@ const maleMotion = (() => {
  function overlay(g,skin,layer,h,alpha=1){
   const [page,u,v,w,a,ox,oy,scale]=layer,s=h/232.5*scale;
   g.save();g.globalAlpha*=alpha;
-  g.drawImage(sheets[page],u,v,w,a,-ox*s,-oy*s,w*s,a*s);
+  combatPages.blit(g,sheets[page],u,v,w,a,-ox*s,-oy*s,w*s,a*s);
   g.restore();
  }
  function shade(g,skin,row,pose,h){
@@ -468,5 +482,74 @@ const maleMotion = (() => {
    sample,stop:reset
   };
  }
- return {legacy,recoil,guardPose,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shotDeath,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ return {readyPages,legacy,recoil,guardPose,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shotDeath,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+})();
+
+// Prepare only pages relevant to this district, off the combat path. Page
+// coordinates, weapon timing, close-ups and source atlases stay unchanged.
+const combatPages=(()=>{
+  const budget=(navigator.deviceMemory&&navigator.deviceMemory<=4?80:176)*1048576;
+  const pages=new Map();
+  let wanted=new Map(),last='',running=false,bytes=0;
+  const wait=()=>new Promise(resolve=>typeof requestIdleCallback==='function'?
+    requestIdleCallback(()=>resolve(),{timeout:350}):setTimeout(resolve,24));
+  async function fill(){
+    if(running)return;
+    running=true;
+    try{
+      while(true){
+        const entry=[...wanted].find(([im])=>!pages.has(im));
+        if(!entry)break;
+        const [im,[w,h]]=entry;
+        await wait();
+        if(!wanted.has(im))continue;
+        try{
+          // Decode data URLs from bytes rather than synchronously rasterizing
+          // the full 4K source image onto the scene's canvas.
+          const src=im.src.startsWith('data:')?await (await fetch(im.src)).blob():im;
+          if(src===im&&im.decode)await im.decode();
+          const bm=await createImageBitmap(src,{resizeWidth:w,resizeHeight:h,resizeQuality:'high'});
+          if(!wanted.has(im)){bm.close();continue}
+          pages.set(im,bm);bytes+=4*w*h;
+        }catch{wanted.delete(im)} // Ordinary drawImage remains the fallback.
+      }
+    }finally{running=false}
+  }
+  function plan(){
+    if(typeof createImageBitmap!=='function'||!ready||!state||!art.cast)return;
+    const zone=window.ACTIVE_ZONE_ID,skin=playerSkin(),item=handAction(state),cp=state.companion;
+    const key=[zone,skin,item,cp?.id,cp?.weapon,state.story?.day].join('/');
+    if(key===last)return;
+    last=key;
+    const next=new Map();let used=0;
+    function add(im,scale=.5){
+      if(!im?.naturalWidth||next.has(im))return;
+      const w=Math.ceil(im.naturalWidth*scale),h=Math.ceil(im.naturalHeight*scale);
+      if(used+4*w*h>budget)return;
+      used+=4*w*h;next.set(im,[w,h]);
+    }
+    function weapon(s,id){
+      if(humanFrames[s]&&maleMotion.authored(id))maleMotion.readyPages(s,id,add,s===skin&&id===item);
+    }
+    weapon(skin,item);
+    add(art.reactions[skin],.44);
+    if(cp)weapon(cp.skin,cp.weapon);
+    const actors=Object.values(state.npcCombat||{}).filter(t=>t.zoneId===zone&&!t.dead);
+    for(const t of actors)if(t.skin==='Combat')weapon(t.skin,t.weapon);
+    for(const t of actors)if(t.appearance)add(Appearance.page(t.appearance),.52);
+    for(const t of actors)if(t.skin!=='Combat')weapon(t.skin,t.weapon);
+    if(!maleMotion.authored(item))add(art.strikes[skin]);
+    for(const t of actors)if(t.appearance)add(art.cast[t.skin],.46);
+    for(const [im,bm] of pages)if(!next.has(im)){
+      bytes-=4*bm.width*bm.height;pages.delete(im);bm.close();
+    }
+    wanted=next;fill();
+  }
+  function blit(g,img,u,v,w,h,x,y,dw,dh){
+    const bm=pages.get(img);
+    if(!bm||!g.canvas||armorSize>164)return g.drawImage(img,u,v,w,h,x,y,dw,dh);
+    const sx=bm.width/img.naturalWidth,sy=bm.height/img.naturalHeight;
+    g.drawImage(bm,u*sx,v*sy,w*sx,h*sy,x,y,dw,dh);
+  }
+  return {plan,blit,stats:()=>({pages:pages.size,planned:wanted.size,bytes,budget,running})};
 })();

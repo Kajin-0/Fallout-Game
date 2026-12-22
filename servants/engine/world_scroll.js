@@ -419,6 +419,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if (exitCooldown > 0) exitCooldown = Math.max(0, exitCooldown - dt);
     const wasMoving = player?.moving;
     origAdvance(dt);
+    if(wasMoving&&dt>0&&!inBattle()&&!modal.open)window.tickDistrictClock?.(dt);
     yardDog.tick(dt);
     if(yardDog.here())yardDog.marker(zoneMarkers.find(m=>m.id==='yardDog')?.el);
     if (typeof tickCompanionFollow2274 === 'function') tickCompanionFollow2274(dt);
@@ -570,37 +571,6 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       ctx.fillText(ex.label || 'EXIT', cx, cy + 5);
     }
     ctx.restore();
-  }
-
-  // Evaluate south wall Y at player.x for accurate trimetric roof depth sorting
-  function roofSortY(b, px) {
-    if (b.southEdge) {
-      const [[x1, y1], [x2, y2]] = b.southEdge;
-      const t = Math.max(0, Math.min(1, (px - x1) / Math.max(1, x2 - x1)));
-      return y1 + (y2 - y1) * t;
-    }
-    if (b.interiorPoly && b.interiorPoly.length >= 4) {
-      // [NW, ..., SE, SW]: pick the two front-most bottom edges depending on trimetric orientation
-      const n = b.interiorPoly.length;
-      const gNW = b.interiorPoly[0], gSE = b.interiorPoly[n - 2], gSW = b.interiorPoly[n - 1];
-      if (gSW[0] > gNW[0]) {
-        // Canonical un-mirrored Fallout 2 (+48,-12 / +32,+24): front edges are NW->SW (left) and SW->SE (right)
-        if (px <= gSW[0]) {
-          const t = Math.max(0, Math.min(1, (px - gNW[0]) / Math.max(1, gSW[0] - gNW[0])));
-          return gNW[1] + (gSW[1] - gNW[1]) * t;
-        }
-        const t = Math.max(0, Math.min(1, (px - gSW[0]) / Math.max(1, gSE[0] - gSW[0])));
-        return gSW[1] + (gSE[1] - gSW[1]) * t;
-      }
-      const t = Math.max(0, Math.min(1, (px - gSW[0]) / Math.max(1, gSE[0] - gSW[0])));
-      return gSW[1] + (gSE[1] - gSW[1]) * t;
-    }
-    if (b.roofPoly) {
-      const [sw, se] = [b.roofPoly[3], b.roofPoly[2]];
-      const t = Math.max(0, Math.min(1, (px - sw[0]) / Math.max(1, se[0] - sw[0])));
-      return sw[1] + (se[1] - sw[1]) * t;
-    }
-    return b.roofRect ? b.roofRect[3] : 0;
   }
 
   // Draw photorealistic textured building overlay (`roofImg` + `roofRect`) when supplied, falling back cleanly if omitted
@@ -894,91 +864,128 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     const z=currentZone(),room=roomOf(t,z);
     return !!room&&(roofAlpha.get(room.id)??1)>.85&&!window.knownRoom(z,room);
   };
-  function updateAndDrawRoofs(z, dt, pass = 'all') {
+  function updateAndDrawRoofs(z, dt) {
     if (!z?.buildings?.length || !player) return;
     for (const b of z.buildings) {
       const inside = ptInPoly(player.x, player.y, b.interiorPoly);
       if(inside&&state.story)(state.story.seenRooms??={})[roomKey(z,b)]=true;
-      if (pass === 'all' || pass === 'behind') {
-        const cur = roofAlpha.has(b.id) ? roofAlpha.get(b.id) : 1;
-        const target = inside ? 0 : 1;
-        const step = Math.min(1, (dt || 0.016) / 0.22);
-        const next = cur + (target - cur) * Math.min(1, step * 2.2);
-        const clamped = Math.abs(next - target) < 0.02 ? target : next;
-        roofAlpha.set(b.id, clamped);
-        b.isCutaway = inside;
-        b.roofAlpha = clamped;
-        for (const marker of zoneMarkers) {
-          if(marker.kind==='actor')marker.el.hidden=window.unseenActor(marker);
-          else if(marker.buildingId===b.id)marker.el.hidden=!inside&&clamped>.85;
-        }
-      }
-      const clamped = roofAlpha.get(b.id) ?? 1;
-      if (clamped <= 0.01) continue;
-      const playerInFront = player.y > roofSortY(b, player.x);
-      if (pass === 'behind' && !playerInFront) continue;
-      if (pass === 'front' && playerInFront) continue;
-
+      const cur=roofAlpha.get(b.id)??1, target=inside?0:1;
+      const next=cur+(target-cur)*Math.min(1,(dt||.016)*10);
+      b.isCutaway=inside;
+      b.roofAlpha=Math.abs(next-target)<.02?target:next;
+      roofAlpha.set(b.id,b.roofAlpha);
+      if(b.roofAlpha<=.01)continue;
       ctx.save();
-      ctx.globalAlpha = clamped;
+      ctx.globalAlpha=b.roofAlpha;
       drawRoofShape(b);
       ctx.restore();
     }
+    for(const m of zoneMarkers){
+      const roof=m.buildingId&&z.buildings.find(b=>b.id===m.buildingId);
+      if(!roof&&m.kind!=='actor')continue;
+      const hidden=m.kind==='actor'?window.unseenActor(m):!roof.isCutaway&&roof.roofAlpha>.85;
+      if(m.el.hidden!==hidden)m.el.hidden=hidden;
+    }
   }
 
-  // Repaint only the external rim of the live pose, after foreground
-  // scenery. No pixel reads (including on file://) or second actor sprite.
-  const mask=document.createElement('canvas'),rim=document.createElement('canvas');
-  mask.width=mask.height=rim.width=rim.height=512;
-  const ink=mask.getContext('2d'),edge=rim.getContext('2d');
-  function outline(t,h,hovered,covered){
+  // Cache only settled silhouettes. Movement, recoil, attacks, the dog's gait
+  // and the rat's action are sampled live, at the same offsets as the body.
+  const mask=document.createElement('canvas');
+  mask.width=mask.height=512;
+  const ink=mask.getContext('2d'), outlines=new WeakMap();
+  function relationColor(t){
+    if(t.hostile||t.isFoe)return '#ff3029';
+    const action=state.combat?.action;
+    const helping=action?.attacker===t&&(action.kind==='ratStep'||action.kind==='ratStrike');
+    if(t===state.companion||t.isAlly||helping)return '#69ff65';
+    return '#ffdc39';
+  }
+  function outline(t,h,hovered,covered,ambient){
+    hovered=hovered||shiftPeek16;
     if(!t||t.dead||t.hp<=0||(!hovered&&!inBattle()&&yardMode16!=='attack'))return;
-    if(!covered&&!hovered&&!window.traceWall(player,t))return;
-    const x=Math.round(t.x),y=Math.round(t.y);
-    ink.clearRect(0,0,512,512);
-    if(t.isFoe){
-      const p=adultPose31(state.combat),[sx,sy,w,h,px,py]=p.frame,z=adultScale31();
-      ink.save();ink.translate(256+p.x-x,350+p.y-y);ink.scale(p.mirror?-z:z,z);
-      ink.drawImage(art.rad,sx,sy,w,h,-px,-py,w,h);ink.restore();
-    }else if(t.isDog)yardDog.silhouette(ink,x,y);
-    else drawHumanCombatant(t,256,350,h,false,false,ink);
-    edge.clearRect(0,0,512,512);
-    const d=limit(1.45/sceneScale,1,3);
-    for(const [dx,dy] of [[d,0],[-d,0],[0,d],[0,-d]])edge.drawImage(mask,dx,dy);
-    edge.globalCompositeOperation='destination-out';
-    edge.drawImage(mask,0,0);
-    edge.globalCompositeOperation='source-in';
-    edge.fillStyle=hovered?'#ffce62':'#ff8953';
-    edge.fillRect(0,0,512,512);
-    edge.globalCompositeOperation='source-over';
+    const color=relationColor(t);
+    if(!hovered&&!covered&&color==='#ffdc39'&&!window.traceWall(player,t))return;
+    const gate=!isCustomZone()&&gatePoses.get(t.id);
+    if(gate)h=gate.h;
+    const x=gate?gate.x:Math.round(t.x),y=gate?gate.y:Math.round(t.y),d=limit(1.55/sceneScale,1,3);
+    let item=outlines.get(t);
+    if(!item){
+      const rim=document.createElement('canvas');
+      rim.width=rim.height=512;
+      item={rim,edge:rim.getContext('2d')};outlines.set(t,item);
+    }
+    const {rim,edge}=item;
+    const live=t.isFoe||t.isDog||t.isRat||t.movingPose||t.hitT>0||t.attackPose||
+      t.downed||t.ko||t===state.combat.action?.attacker||t===state.companion||maleMotion.equipped(t);
+    const stamp=live?null:[color,d,h,t.dir,t.skin,t.weapon,t.appearance,ambient?._movingPose,gate?.pose,gate?.row,gate?.identity,
+      cityCast.has(t.skin)?cityCast.sample(t).join('/'):'',t.x-x,t.y-y].join(':');
+    if(!stamp||item.stamp!==stamp){
+      item.stamp=stamp;
+      ink.clearRect(0,0,512,512);
+      const sx=256+t.x-x,sy=350+t.y-y;
+      if(gate)castFrame(ink,gate.skin,gate.row,gate.pose,256,350,h,gate.identity);
+      else if(t.isFoe){
+        const pose=adultPose31(state.combat),[u,v,w,bh,px,py]=pose.frame,z=adultScale31();
+        ink.save();ink.translate(256+pose.x-x,350+pose.y-y);ink.scale(pose.mirror?-z:z,z);
+        ink.drawImage(art.rad,u,v,w,bh,-px,-py,w,bh);ink.restore();
+      }else if(t.isDog)yardDog.silhouette(ink,x,y);
+      else if(ambient)castFrame(ink,t.skin,t.dir??2,ambient._movingPose||0,sx,sy,h,Appearance.clean(ambient.appearance));
+      else drawHumanCombatant(t,sx,sy,h,false,false,ink);
+      edge.clearRect(0,0,512,512);
+      for(const [dx,dy] of [[d,0],[-d,0],[0,d],[0,-d]])edge.drawImage(mask,dx,dy);
+      edge.globalCompositeOperation='destination-out';
+      edge.drawImage(mask,0,0);
+      edge.globalCompositeOperation='source-in';
+      edge.fillStyle=color;edge.fillRect(0,0,512,512);
+      edge.globalCompositeOperation='source-over';
+    }
     ctx.drawImage(rim,x-256,y-350);
   }
   function drawOutlines(z){
-    const combat=inBattle()||yardMode16==='attack';
-    if(!combat&&!tracked)return;
-    const actors=isCustomZone()?zoneMarkers.filter(m=>m.kind==='actor'&&!m.el.hidden)
+    const cp=companionPresentHere();
+    const onCompanion=cp&&!tracked&&worldMouse16&&field.classList.contains('pointing')&&
+      Math.abs(worldMouse16.x-cp.x)<35&&worldMouse16.y<cp.y+5&&worldMouse16.y>cp.y-armorSize*.9;
+    if(!inBattle()&&yardMode16!=='attack'&&!tracked&&!shiftPeek16&&!onCompanion)return;
+    const custom=isCustomZone();
+    const actors=custom?zoneMarkers.filter(m=>m.kind==='actor'&&!m.el.hidden)
       .map(m=>getNpcCombatant(m.id,z.id)):getZoneHumanCombatants();
-    if(foeAlive())outline(state.combat.foe,armorSize,tracked==='enemy',false);
+    if(!state.room&&foeAlive())outline(state.combat.foe,armorSize,tracked==='enemy',false);
     for(const t of actors){
       if(!t)continue;
-      const hovered=tracked===(isCustomZone()?'zactor:':'')+t.id;
-      const h=armorSize*(t.scale||.90);
-      const covered=z.buildings?.some(b=>{
-        const [l,top,r,bottom]=b.roofRect;
-        return b.roofAlpha>.05&&t.x+45>=l&&t.x-45<=r&&t.y>=top&&t.y-h<=bottom;
-      });
-      outline(t,h,hovered,covered);
+      const hovered=tracked===(custom?'zactor:':'')+t.id;
+      const a=custom&&z.zoneActors?.find(a=>a.id===t.id);
+      const covered=!!(a&&roomOf(a,z)?.roofAlpha>.05);
+      const ambient=a&&!needsPose(t,a)?a:null;
+      outline(t,armorSize*(a?.scale||t.scale||.90),hovered,covered,ambient);
     }
+    if(cp&&!cp.dead)outline(cp,armorSize*(cp.scale||.90),onCompanion||tracked==='companion',false);
+  }
+  function needsPose(ct,a){
+    return a.skin==='Radscorpion'||ct&&(ct.isRat||cityCast.has(ct.skin)||ct.dead||
+      maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose);
+  }
+  function roofCursor(z){
+    if(yardMode16!=='move'||tracked||!worldMouse16||!field.classList.contains('pointing')||
+       field.classList.contains('attack-mode')||modal.open||gate18||motion20||
+       (inBattle()&&state.combat.turn!=='player'))return;
+    const pt=worldMouse16;
+    if(!z.buildings?.some(b=>b.roofAlpha>.01&&b.roofRect&&pt.x>=b.roofRect[0]&&pt.x<=b.roofRect[2]&&
+        pt.y>=b.roofRect[1]&&pt.y<=b.roofRect[3]))return;
+    // Invalid roof positions must not imply that a remote floor hex is under the pointer.
+    if(!pointer||Math.abs(pt.x-pointer.x)>44||Math.abs(pt.y-pointer.y)>32)drawHex(pt,'active');
+    else drawHex(pointer,'active');
   }
 
   // Draw Y-sorted zone NPCs alongside the player on custom zones
   function drawCustomZoneScene(z, dt) {
     ctx.clearRect(0, 0, window.WORLD_W, window.WORLD_H);
-    ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingQuality = 'medium';
     drawExitGrids(z);
-    paintRoute();
     if (typeof drawTraps2274 === 'function') drawTraps2274();
-    updateAndDrawRoofs(z, dt, 'behind');
+    // A pedestrian outside the footprint must not disappear when the
+    // player changes sides. Interiors still require a real cutaway.
+    updateAndDrawRoofs(z, dt);
+    paintRoute();
 
     // Collect player + companion + zoneActors and sort by feet Y for authentic Fallout 2 depth sorting
     const drawables = [{ y: player.y, draw: () => unit(player, 0) }];
@@ -1007,15 +1014,13 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         const ct = typeof getNpcCombatant === 'function' ? getNpcCombatant(a.id, z.id) : null;
         const ax = ct ? ct.x : a.x, ay = ct ? ct.y : a.y, aDir = ct ? ct.dir : (a.dir ?? 2);
         const isDead = !!ct?.dead;
-        const isHov = tracked === 'zactor:' + a.id;
-        const atkHover = isHov && (yardMode16 === 'attack' || field.classList.contains('attack-mode'));
         if(ct?.isRat){
           drawables.push({y:ay,draw:()=>rats.draw(ct,ax,ay,ctx)});
           continue;
         }
         const rad = a.skin === 'Radscorpion';
         const registered = cityCast.has(ct?.skin);
-        const needsCombatDraw = rad || ct && (registered || isDead || maleMotion.equipped(ct) || ct.attackPose || ct.hitT > 0 || ct.movingPose || atkHover);
+        const needsCombatDraw = needsPose(ct,a);
         drawables.push({
           y: registered && isDead && cityCast.sample(ct)[1] < 9 ? ay : maleMotion.corpseDepth(ct, ay),
           draw: () => {
@@ -1029,7 +1034,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
                 ctx.save(); ctx.scale(1, 0.34); glow(0, -4, castHeight(a.skin, h) * 0.28, '#140b03', 0.68); ctx.restore();
                 ctx.restore();
               }
-              drawHumanCombatant(targetRec, ax, ay, h, isHov, false);
+              drawHumanCombatant(targetRec, ax, ay, h, false, false);
               return;
             }
             ctx.save();
@@ -1046,7 +1051,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     drawables.sort((a, b) => a.y - b.y);
     for (const d of drawables) d.draw();
 
-    updateAndDrawRoofs(z, dt, 'front');
+    roofCursor(z);
     drawOutlines(z);
     if (typeof flash18 === 'function') flash18(state.combat?.action);
     if (typeof maleMotion === 'object' && typeof maleMotion.flight === 'function') maleMotion.flight(state.combat?.action);
@@ -1061,6 +1066,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   const origRenderScene16 = renderScene16;
   renderScene16 = function (dt = 0) {
     if (pack18 && modal.open) return;
+    combatPages.plan();
     if (!art.cast || !state.combat || !player) return;
     const z = currentZone();
     if (isCustomZone()) {
@@ -1068,8 +1074,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       return;
     }
     origRenderScene16(dt);
-    updateAndDrawRoofs(z, dt, 'all');
-    if(!state.room)drawOutlines(z);
+    updateAndDrawRoofs(z, dt);
+    if(!state.room)roofCursor(z);
+    drawOutlines(z);
   };
 
   // 4. Unlimited Multi-Zone Travel Router (`processingGate`, `processingAnnex`, `outerCourtyard`, `stacksTenements`, `maintenanceTunnels`)

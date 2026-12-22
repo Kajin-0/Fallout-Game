@@ -1391,13 +1391,15 @@ body #deck.hud16{position:relative;display:flex;flex:none;align-items:center;jus
 .cr-cond.active21{color:#ff785c!important;text-shadow:0 0 6px #ff301877}
 
 /* === 2. Subtle Time-of-Day Wasteland Lighting Tint === */
-#sky21{
-  position:absolute;inset:0;pointer-events:none;z-index:4;
-  transition:background .8s ease,opacity .8s ease;mix-blend-mode:multiply;opacity:0
-}
-#sky21.dusk21{background:linear-gradient(180deg,#52385988,#8a4f2d55);opacity:.48}
-#sky21.night21{background:radial-gradient(circle at 60% 34%,#3a486e55,#0a1228d0 74%);opacity:.72}
-#sky21.dawn21{background:linear-gradient(180deg,#6c4b3466,#33273d44);opacity:.26}
+#sky21{position:absolute;inset:0;pointer-events:none;z-index:4;
+  transition:opacity 1.2s linear;opacity:0}
+#sky21.dusk21{background:linear-gradient(163deg,#9d422518 5%,#6f384a55 52%,#311f4299)}
+#sky21.night21{background:radial-gradient(ellipse at 45% 48%,#09204a70,#040f29cf 90%)}
+#sky21.dawn21{background:linear-gradient(160deg,#ffc17560,#6b588b55 55%,#192a567a)}
+#clockCurtain21{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+  border:0;margin:0;padding:0;background:#000;z-index:2147483646;pointer-events:none;opacity:0}
+#clockCurtain21::backdrop{pointer-events:none;background:transparent}
+@media(prefers-reduced-motion:reduce){#sky21{transition:none}}
 
 /* === 3. Dropped Ground Items Layer === */
 #drops21{position:absolute;inset:0;pointer-events:none;z-index:2}

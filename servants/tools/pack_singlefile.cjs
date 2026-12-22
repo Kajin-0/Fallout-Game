@@ -87,7 +87,7 @@ function htmlBytes(parts, ...values) {
   }
   return Buffer.concat(blocks);
 }
-const buildHtml = extraScript => htmlBytes`<!doctype html>
+const buildHtml = (extraScript, score=musicJs, runtime=coreJs) => htmlBytes`<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -103,7 +103,7 @@ ${shell}
 ${framesJs}
 </script>
 <script>
-${musicJs}
+${score}
 </script>
 <script>
 ${modulesJs}
@@ -149,7 +149,7 @@ ${npcsJs}
 ${dialogsJs}
 </script>
 ${extraScript ? '<script>\n' + extraScript + '\n</script>\n' : ''}<script>
-${coreJs}
+${runtime}
 </script>
 </body>
 </html>
@@ -206,9 +206,24 @@ if (fs.existsSync(path.join(privateSfxDir, 'Weapons.zip'))) {
     bakedExtras[eid] = 'data:audio/wav;base64,' + cache[z].get(w).toString('base64');
   }
 
+  // Optional locally supplied music belongs only in the private release.
+  // Leave the default score and user-assigned track matching intact in public files.
+  const musicFile = process.env.GATE_PRIVATE_MUSIC || path.resolve(privateSfxDir, '../../private-music/All-Clear-Signal.mp3');
+  let privateScore = musicJs, privateCore = coreJs;
+  if (process.env.GATE_PRIVATE_MUSIC || fs.existsSync(musicFile)) {
+    const mp3 = fs.readFileSync(musicFile);
+    assert.strictEqual(crypto.createHash('sha256').update(mp3).digest('hex'),
+      'ad1fac1aefae8190422d07248f2502e4778bce99c600005a07a8d71fdbdd166c', 'Unexpected private All-Clear Signal recording');
+    privateScore = 'window.LAST_DRAW_MUSIC="data:audio/mpeg;base64,' + mp3.toString('base64') + '";';
+    for (const phrase of ['Playing · Gold Slouch (Redding)',"fallback: 'Gold Slouch (Redding)'",
+      'Default Gold Slouch score restored.', 'Restore Gold Slouch.', 'built-in Gold Slouch (Redding)']) {
+      assert(privateCore.includes(phrase), 'Default music label changed: '+phrase);
+      privateCore = privateCore.replace(phrase, phrase.replace('Gold Slouch','All-Clear Signal').replace('Redding','Vault City'));
+    }
+  }
   const privHtml = buildHtml(
     'window.LAST_DRAW_BAKED_SFX = ' + JSON.stringify(baked) + ';\n' +
-    'window.LAST_DRAW_BAKED_EXTRAS32 = ' + JSON.stringify(bakedExtras) + ';'
+    'window.LAST_DRAW_BAKED_EXTRAS32 = ' + JSON.stringify(bakedExtras) + ';', privateScore, privateCore
   );
   release.checkPayload(privHtml);
   fs.writeFileSync(outPrivate, privHtml);

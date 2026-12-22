@@ -3522,8 +3522,8 @@ function unit(p,n){
   const x=p.x-(inDuel?facing()*duelOffset():0), y=p.y;
   if(n){
     const kt=getNpcCombatant('keeper','processingGate');
-    if(kt&&(kt.dead||maleMotion.equipped(kt)||kt.attackPose||kt.hitT>0||kt.movingPose||(tracked==='keeper'&&(yardMode16==='attack'||field.classList.contains('attack-mode'))))){
-      return drawHumanCombatant(kt,kt.x,kt.y,h,tracked==='keeper',false);
+    if(kt&&(kt.dead||maleMotion.equipped(kt)||kt.attackPose||kt.hitT>0||kt.movingPose)){
+      return drawHumanCombatant(kt,kt.x,kt.y,h,false,false);
     }
     const kRow=player.y>y+86?(player.x<x?3:2):toward(player.x-x,player.y-y);
     return drawCast(npc.skin||'Enclave',kRow,0,x,y,h,false,'keeper',window.SERVANTS_NPCS.keeper.appearance);
@@ -3896,11 +3896,11 @@ function castFrame(g,skin,row,pose,x,y,h,identity=''){
   if(skin==='Vault'&&pose>=109){
     const z=h/310,bank=pose>=200?art.reactions:pose>=119?art.kicks:art.strikes;
     const i=pose-(pose>=200?200:pose>=119?119:109);
-    return g.drawImage(bank.Vault,i*384,row*300,384,300,x-307.2*z,y-378*z,614.4*z,480*z);
+    return combatPages.blit(g,bank.Vault,i*384,row*300,384,300,x-307.2*z,y-378*z,614.4*z,480*z);
   }
   if(pose>=200){
     const i=pose-200,z=h/310;
-    return g.drawImage(art.reactions[skin],i*320,row*300,320,300,
+    return combatPages.blit(g,art.reactions[skin],i*320,row*300,320,300,
       x-256*z,y-(i===4?315:378)*z,512*z,480*z);
   }
   if(pose>=119){
@@ -3910,7 +3910,7 @@ function castFrame(g,skin,row,pose,x,y,h,identity=''){
   }
   if(pose>=110&&pose<=117){
     const z=h/310;
-    return g.drawImage(art.strikes[skin],(pose-110)*320,row*260,320,260,
+    return combatPages.blit(g,art.strikes[skin],(pose-110)*320,row*260,320,260,
       x-256*z,y-350*z,512*z,416*z);
   }
   if(pose>=100)pose=0;
@@ -3930,12 +3930,13 @@ function castFrame(g,skin,row,pose,x,y,h,identity=''){
 
   const img=art.cast[skin],cols=skin==='T51b'||skin==='Enclave'||skin==='Peasant'?9:17;
   const w=img.naturalWidth/cols,a=img.naturalHeight/6,z=h/310;
-  g.drawImage(img,w*pose,a*row,w,a,x-z*160,y-z*326,320*z,368*z);
+  combatPages.blit(g,img,w*pose,a*row,w,a,x-z*160,y-z*326,320*z,368*z);
 }
 function toward(dx,dy){
   return (Math.round(Math.atan2(dy*2.31,dx)*3/Math.PI)+7)%6;
 }
 const shiftShadows=new Map();
+const gatePoses=new Map();
 function drawCast(skin,row,pose,x,y,h,hero=false,actorId='',npcIdentity=''){
   const identity=hero?state.appearance:Appearance.clean(npcIdentity);
   if(hero&&player.moving&&typeof pose==='string'&&pose.includes('/Walk:')){
@@ -3968,11 +3969,11 @@ function drawCast(skin,row,pose,x,y,h,hero=false,actorId='',npcIdentity=''){
     ctx.save();ctx.scale(1,.37);glow(0,0,castHeight(skin,h)*.34,'#100902',.77);ctx.restore();
   }
   
-  if(!hero&&actorId&&!inBattle()&&(tracked===actorId&&yardMode16==='command'||shiftPeek16)){
-    ctx.save();ctx.shadowColor=shiftPeek16?'#ffd557':'#86f552';ctx.shadowBlur=3;
-    for(const [dx,dy] of [[-1.6,0],[1.6,0],[0,-1.6],[0,1.6]]){ctx.shadowOffsetX=dx;ctx.shadowOffsetY=dy;castFrame(ctx,skin,row,pose,0,0,h,identity);}
-    ctx.restore();
-  }else{if(hero&&state?.sneak)ctx.globalAlpha=.62;castFrame(ctx,skin,row,pose,0,0,h,identity);}
+  // Keep the exact animation cell used for the person, including unscripted
+  // walks and the keeper facing the player, for the foreground silhouette.
+  if(!hero&&actorId)gatePoses.set(actorId,{skin,row,pose,x:Math.round(x),y:Math.round(y),h,identity});
+  if(hero&&state?.sneak)ctx.globalAlpha=.62;
+  castFrame(ctx,skin,row,pose,0,0,h,identity);
   if(hero&&typeof pose==='string')maleMotion.discharge(ctx,skin,row,pose,h,state.combat.action);
   ctx.restore();
 }
@@ -4042,8 +4043,8 @@ function walkYard19(dt){
 function paintWalker19(){
  const t=walker19;
  const wt=getNpcCombatant('walker21','processingGate');
- if(wt&&(wt.dead||wt.attackPose||wt.hitT>0||wt.movingPose||(tracked==='walker21'&&(yardMode16==='attack'||field.classList.contains('attack-mode'))))){
-  return drawHumanCombatant(wt,wt.x,wt.y,armorSize*t.scale,tracked==='walker21',false);
+ if(wt&&(wt.dead||wt.attackPose||wt.hitT>0||wt.movingPose)){
+  return drawHumanCombatant(wt,wt.x,wt.y,armorSize*t.scale,false,false);
  }
  drawCast(t.skin,t.row,t.pose,t.x,t.feet,armorSize*t.scale,false,'walker21',window.SERVANTS_NPCS.walker.appearance);
 }
@@ -4572,7 +4573,7 @@ function renderScene16(dt=0){
  if(pack18&&modal.open)return;
  if(!art.cast||!state.combat||!player)return;
  ctx.clearRect(0,0,1672,941);
- ctx.imageSmoothingQuality="high";
+ gatePoses.clear();ctx.imageSmoothingQuality="medium";
  if(state.room){
    ctx.globalCompositeOperation='lighter';
    glow(1301,323,65,'#81fe52',.17+.04*Math.sin(now*9));
@@ -4624,11 +4625,11 @@ function renderScene16(dt=0){
    ...crew.map(t=>{
      const ct=getNpcCombatant(t.id,'processingGate');
      const dead=!!ct?.dead;
-     const customDraw=ct&&(dead||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose||(tracked===t.id&&(yardMode16==='attack'||field.classList.contains('attack-mode'))));
+     const customDraw=ct&&(dead||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose);
      return {
        y:maleMotion.corpseDepth(ct,t.feet),
        draw:()=>customDraw
-         ?drawHumanCombatant(ct,ct.x,ct.y,armorSize*t.scale,tracked===t.id,false)
+         ?drawHumanCombatant(ct,ct.x,ct.y,armorSize*t.scale,false,false)
          :drawCast(t.skin,t.row,t.pose,t.x,t.feet,armorSize*t.scale,false,t.id,t.appearance)
      };
    }),

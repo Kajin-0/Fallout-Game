@@ -2126,7 +2126,7 @@ function formatClock21(mins = state?.clockMin ?? 360) {
   const m = ((mins % 1440) + 1440) % 1440;
   const hh = String(Math.floor(m / 60)).padStart(2, '0');
   const mm = String(m % 60).padStart(2, '0');
-  return { date: 'JULY ' + dayOfMonth + ', 2241', time: hh + ':' + mm, hour: Math.floor(m / 60) };
+  return { date: 'JULY ' + dayOfMonth + ', 2274', time: hh + ':' + mm, hour: Math.floor(m / 60) };
 }
 
 function syncSky21() {
@@ -2138,13 +2138,38 @@ function syncSky21() {
     $('#world').append(el);
   }
   if (!el) return;
-  if (state?.room || window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.indoor) { el.className = ''; return; }
-  const h = formatClock21().hour;
-  el.className = (h >= 21 || h < 5) ? 'night21' : (h >= 18 && h < 21) ? 'dusk21' : (h === 5) ? 'dawn21' : '';
+  const inside=state?.room||window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.indoor;
+  const minute=((state.clockMin%1440)+1440)%1440;
+  // Synchronize lighting with guard curfew. Leave interior lamps independent.
+  const period=inside?'':minute<360||minute>=1200?'night21':
+    minute<480?'dawn21':minute>=1050?'dusk21':'';
+  const strength=period==='dawn21'?.48*(480-minute)/120:
+    period==='dusk21'?.17+.46*(minute-1050)/150:period==='night21'?.74:0;
+  if(el.className!==period)el.className=period;
+  el.style.opacity=String(strength);
 }
 
+// A single short, non-interactive transition even when one action advances
+// several clock ticks. A popover keeps it above the native Pip-Boy dialog.
+let clockCurtain21;
+function timePassage21(){
+  if(reduced||!document.body||document.hidden)return;
+  if(!clockCurtain21){
+    const el=clockCurtain21=document.createElement('div');
+    el.id='clockCurtain21';el.setAttribute('aria-hidden','true');
+    if(el.showPopover)el.popover='manual';
+    document.body.append(el);
+  }
+  const el=clockCurtain21;
+  if(el.getAnimations().length)return;
+  if(el.showPopover&&!el.matches(':popover-open'))el.showPopover();
+  const fade=el.animate([{opacity:0},{opacity:.99,offset:.27},{opacity:.99,offset:.5},{opacity:0}],
+    {duration:740,easing:'ease-in-out'});
+  fade.onfinish=fade.oncancel=()=>{if(el.hidePopover&&el.matches(':popover-open'))el.hidePopover()};
+}
 function advanceClock21(minutes) {
   if (!state || !minutes) return;
+  if(minutes>=10)timePassage21();
   state.clockMin = (state.clockMin ?? 360) + minutes;
   syncSky21();
 }
