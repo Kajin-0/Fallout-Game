@@ -59,3 +59,10 @@ servants/
 ## Verification
 - Offline Chromium QA ([`tools/qa_servants.cjs`](tools/qa_servants.cjs)): End-to-end checks passed with **0 console/page/network errors** (including solid wall LOS blocking, `2600 × 1480` scrolling, and seamless roof cutaway fade).
 - Visual proofs: [Vault City Gate](proof/01_vault_city_gate.png) · [Papers in Inventory](proof/02_inventory_papers.png) · [Marta Voss Suit Reaction](proof/03_marta_dialogue.png) · [Processing Annex](proof/04_processing_annex.png) · [Pip-Boy 2000 Status](proof/05_pipboy_act1.png) · [Courtyard Roof Closed](proof/06_courtyard_roof_closed.png) · [Courtyard Roof Cutaway](proof/07_courtyard_roof_cutaway.png)
+
+
+### Standalone image packing
+
+Use Pillow 12.1.0 with WebP 1.6.0 to reproduce the 8ac65ce gameplay pixels. Later Pillow releases can resample partially transparent pixels differently. For each generated sheet the packer keeps the smaller WebP only when all four decoded channels match the baseline encoding. Original artwork and audio stay in their existing formats.
+
+The two largest image banks use 13 bits per pair of printable characters in the HTML. Each WebP is decoded and byte-checked during packing. The browser reconstructs the original data URLs before the game uses them. Run `node tools/qa_page_transport.cjs` from the servants directory to exercise both browser conversion paths. Run `node tools/qa_audio.cjs /absolute/path/to/private.html` to test initial silence, the first interaction and the gesture-only fallback.

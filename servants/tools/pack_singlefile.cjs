@@ -104,8 +104,15 @@ function playPages(){
     return fs.readFileSync(file);
   }finally{fs.rmSync(temp,{recursive:true,force:true})}
 }
-const worldPages = playPages();
-const nativePages = Buffer.from('const gateNativePages='+JSON.stringify(fullPages)+';');
+// Verify the unencoded banks first. The finished HTML still goes through
+// checkPayload, and the transport verifies every WebP before emitting it.
+const {encodePages} = require('./page_transport.cjs');
+function packBank(data, defineDecoder) {
+  release.checkPayload(data);
+  return encodePages(data, defineDecoder);
+}
+const worldPages = packBank(playPages(), false);
+const nativePages = packBank(Buffer.from('const gateNativePages='+JSON.stringify(fullPages)+';'), true);
 fullPages.length=0;
 
 // The complete file now exceeds V8's maximum string length. Encode each
