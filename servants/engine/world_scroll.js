@@ -406,9 +406,14 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
           }
         }
       }
+      const playerIndoors = !!z.buildings?.some(b => ptInPoly(player.x, player.y, b.interiorPoly));
       if ((zId === 'vcDowntown' || zId === 'vcCouncil') &&
           (a.ambientRole === 'guard' || a.id === 'vault8Guard' || a.id === 'councilGuard')) {
-        if (Math.hypot(a.x - player.x, a.y - player.y) < 260) nearGuard = a;
+        if ((!playerIndoors || !!a.buildingId) &&
+            Math.hypot(a.x - player.x, a.y - player.y) < 260 &&
+            !(typeof window.isLosBlocked === 'function' && window.isLosBlocked(a.x, a.y - 40, player.x, player.y - 40))) {
+          nearGuard = a;
+        }
       }
     }
     // Authentic Fallout 2 Inner Vault City rule: no drawn weapons in Downtown / Council!

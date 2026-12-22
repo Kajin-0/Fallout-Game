@@ -25,7 +25,7 @@ window.SERVANTS_NPCS = {
     },
     {
       id: 'fitter',
-      appearance: '', skin: 'Vest', // Existing 3D placeholder -> Old Pell (The Gate)
+      appearance: 'D', skin: 'Peasant', // Weathered male tunnel runner -> Old Pell (The Gate)
       name: 'Old Pell',
       role: 'The Gate',
       examine: 'Weathered tunnel runner with chalk dust on his sleeves and calm, watchful eyes. He is uninjured.',

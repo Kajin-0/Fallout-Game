@@ -939,7 +939,7 @@ function renderStatus16() {
   if (!host || !state) return;
   const pills = [];
   if (state.poison > 0) {
-    pills.push('<button type="button" class="pill16 poison" data-status="poison" title="Radscorpion venom (severity ' + state.poison + '). Cure with Doctor, Super Stimpak, or Nurse Ceniceros."><i></i>POISONED</button>');
+    pills.push('<button type="button" class="pill16 poison" data-status="poison" title="Radscorpion venom (severity ' + state.poison + '). Cure with Doctor, Radscorpion Antidote, Dr. Lin, or Dr. Troy."><i></i>POISONED</button>');
   }
   if (state.sneak) {
     pills.push('<button type="button" class="pill16 sneak" data-status="sneak" title="Sneak active (X) · Detection range ' + sneakRange16() + ' hexes. Click or press X to stand up."><i></i>SNEAK</button>');
@@ -2602,7 +2602,7 @@ function serializeGame21(label = '') {
   return {
     v: 21, zoneId: window.ACTIVE_ZONE_ID,
     savedAt: new Date().toLocaleString(),
-    label: label || (state.room ? 'Pump House' : 'Station Yard'),
+    label: label || (window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.title || 'Vault City'),
     dateStr: clk.date + ' ' + clk.time,
     area: window.SERVANTS_ZONES[window.ACTIVE_ZONE_ID].title,
     hp: state.hp, maxHP: state.maxHP, level: state.profile?.level || 5,

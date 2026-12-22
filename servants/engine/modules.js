@@ -6116,7 +6116,7 @@ const CharacterStats = (() => {
       ['carryWeight', 'Carry Weight', 25 + (hasTrait21('smallFrame', p) ? 15 : 25) * p.strength, 'Carrying capacity in pounds. Exceeding it marks you Overloaded and prevents running.'],
       ['meleeDamage', 'Melee Damage', p.meleeDamage ?? Math.max(1, p.strength - 5), 'Added to the upper damage limit of an unarmed attack. Techniques have their own bonuses.'],
       ['damageResistance', 'Damage Res.', (state.dr??0)+'%', 'Normal hits lose '+(state.dt??0)+' damage first. Resistance absorbs a percentage of the rest.'],
-      ['poisonResistance', 'Poison Res.', 5 * p.endurance + '%', 'Natural resistance against radscorpion venom. Cure active poison with Doctor, Super Stimpak, or Nurse Ceniceros.'],
+      ['poisonResistance', 'Poison Res.', 5 * p.endurance + '%', 'Natural resistance against radscorpion venom. Cure active poison with Doctor, Radscorpion Antidote, Dr. Lin, or Dr. Troy.'],
       ['radiationResistance', 'Radiation Res.', 2 * p.endurance + '%', 'Natural resistance to radiation exposure. There is no radiation hazard at this station.'],
       ['sequence', 'Sequence', 2 * p.perception, 'Initiative rating (2 × PE). Determines who acts first during ambush combat encounters.'],
       ['healingRate', 'Healing Rate', Math.max(1, Math.floor(p.endurance / 3)), 'Hit points recovered per 3 hours rested via the Pip-Boy 2000 alarm clock (L / PIP).'],

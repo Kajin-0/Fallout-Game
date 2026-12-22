@@ -1879,6 +1879,48 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   ok(lowIntPass.vanceCard && lowIntPass.mercerDumb && lowIntPass.haleDumb,
     'Full Low-Intelligence (IN <= 3) Comedy Pass fires across Gate Guard Vance, Proconsul Mercer & Enclave Corporal Hale: ' + JSON.stringify(lowIntPass));
 
+  // 17f. Audit Regression Guards: Guard LOS through solid walls, Spittoon reachability, 2274 UI cleanup, Pip-Boy STATUS tracking & Old Pell male cast!
+  const auditGuards = await ev(() => {
+    // 1. Downtown Guard cannot spot drawn weapon through solid Corrections walls
+    restart();
+    state.story.downtownCleared = true; state.bag.downtownPass = 1;
+    state.bag.pistol = 1; equip(state, 'pistol', 0); state.active = 0;
+    travelToZone('vcDowntown', [880, 520]);
+    advance(1.2);
+    const noWallSpot = !state.story.downtownWeaponWarned;
+    // 2. Spittoon day & night reachability from front door
+    restart(); state.story.joraFreed = true; state.clockMin = 21 * 60 + 15;
+    travelToZone('vcSpittoon');
+    const sc = player.cell;
+    const spitBlocked = [];
+    for (const a of SERVANTS_ZONES.vcSpittoon.zoneActors) {
+      if ((a.showWhen && !a.showWhen()) || (a.hiddenWhen && a.hiddenWhen())) continue;
+      const d = nearest(...(a.anchor || [a.x, a.y + 36]));
+      if (d !== sc && !accessiblePath(sc, d).length) spitBlocked.push(a.id);
+    }
+    // 3. No stale Nurse Ceniceros / Station Yard / 2241 text leaks
+    const serLabel = serializeGame21('').label;
+    const poisonDesc = CharacterStats.open(state).derived?.find(d => d.id === 'poisonResistance')?.description || '';
+    const date2274 = formatClock21().date.includes('2274');
+    const noStaleText = !/Station Yard|Pump House/i.test(serLabel) && !/Nurse Ceniceros/i.test(poisonDesc) && date2274;
+    // 4. Pip-Boy STATUS tracks new Citizenship, Water Chips, Bounty Board & Fighting Pit + new papers
+    state.story.citizenshipPassed = true; state.story.waterChipsFound = true;
+    state.story.bountyWaybill = true; state.story.pitRank = 2;
+    state.bag.citizenshipHash = 1; state.bag.waterChipRelic = 1; state.bag.reddingWaybill = 1;
+    openPipBoy21('status');
+    const pipTxt = pane.textContent;
+    hide();
+    const pipTracked = pipTxt.includes('Citizenship Test') && pipTxt.includes('Crate #409') &&
+      pipTxt.includes('Bounty Board') && pipTxt.includes('Night Fighting Pit') &&
+      pipTxt.includes('Proconsul Citizenship Exam Hash') && pipTxt.includes('Misrouted Vault 13 Water Chip');
+    // 5. Old Pell uses male Peasant sprite
+    const pellMale = SERVANTS_NPCS.stations.find(a => a.id === 'fitter')?.skin === 'Peasant';
+    return { noWallSpot, spitBlocked, noStaleText, pipTracked, pellMale };
+  });
+  ok(auditGuards.noWallSpot && auditGuards.spitBlocked.length === 0 && auditGuards.noStaleText &&
+     auditGuards.pipTracked && auditGuards.pellMale,
+    'Audit regression guards pass (wall LOS weapon check, Spittoon pathing, 2274 UI text, Pip-Boy tracking & Old Pell male cast): ' + JSON.stringify(auditGuards));
+
   await ev(() => restart());
   ok(await ev(() => !document.querySelector('[data-zone-prop]')), 'Restart clears other zones’ markers');
   assert.deepEqual(errors, [], 'Zero console/page/network errors');

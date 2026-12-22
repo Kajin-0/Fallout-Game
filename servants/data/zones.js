@@ -357,7 +357,7 @@ window.SERVANTS_ZONES = {
         x: 345, y: 615, dir: 2, scale: 0.88,
         patrol: [[315, 615], [520, 565]],
         label: 'Servant',
-        examine: 'A bonded Courtyard laborer hauling ration crates between the Servant Barracks and the main lane. He is uninjured.',
+        examine: 'A bonded Courtyard laborer hauling ration crates between the Servant Barracks and the main lane. She is uninjured.',
         anchor: [390, 625]
       },
       {
@@ -602,7 +602,7 @@ window.SERVANTS_ZONES = {
         x: 1095, y: 705, dir: 3, scale: 0.89,
         patrol: [[1055, 705], [1345, 715]],
         label: 'Servant',
-        examine: 'An off-shift servant pacing the east tenement lane, listening for patrol boots. He is uninjured.',
+        examine: 'An off-shift servant pacing the east tenement lane, listening for patrol boots. She is uninjured.',
         anchor: [1125, 745]
       },
       {
@@ -806,7 +806,7 @@ window.SERVANTS_ZONES = {
         skin: 'Skirt',
         buildingId: 'corrections',
         hiddenWhen: () => !!state?.story?.joraFreed,
-        x: 635, y: 254, dir: 2, scale: 0.87,
+        x: 615, y: 274, dir: 2, scale: 0.87,
         label: 'Talk to Jora inside the detention wing',
         examine: 'A bruised Modoc farmhand held behind a humming yellow Vault City energy barrier — the missing woman from the Stacks Notice Board. She is uninjured.',
         anchor: [740, 492]
@@ -882,7 +882,7 @@ window.SERVANTS_ZONES = {
         x: 1295, y: 695, dir: 3, scale: 0.89,
         patrol: [[1310, 695], [1165, 775]],
         label: 'Servant',
-        examine: 'A Downtown maintenance servant ferrying tools along the brick sidewalk. He is uninjured.',
+        examine: 'A Downtown maintenance servant ferrying tools along the brick sidewalk. She is uninjured.',
         anchor: [1255, 735]
       },
       {
@@ -1291,7 +1291,7 @@ window.SERVANTS_ZONES = {
         skin: 'Vest',
         x: 878, y: 691, dir: 3, scale: 0.89,
         label: 'Bar Patron',
-        examine: 'A dust-caked wastelander watching Red’s dice table while complaining about Vault City tariffs. He is uninjured.',
+        examine: 'A dust-caked wastelander watching Red’s dice table while complaining about Vault City tariffs. She is uninjured.',
         anchor: [875, 665]
       },
       {
@@ -1471,7 +1471,7 @@ window.SERVANTS_ZONES = {
         ambientRole: 'citizen',
         skin: 'Vault', appearance: 'A',
         x: 939, y: 507, dir: 1, scale: 0.89,
-        patrol: [[825, 525], [965, 445]],
+        patrol: [[935, 505], [1035, 455], [1120, 610]],
         label: 'Vault City Citizen',
         examine: 'A Vault 8 archive technician quietly pacing the spotless corridor between Medical and the Central Computer. He is uninjured.',
         anchor: [865, 545]
