@@ -158,7 +158,7 @@ const yardDog = (() => {
   function silhouette(g,ax,ay){
     const d=here(),[clip,key,x,y]=sample(d), k=scale()/dogAtlas.ppm;
     const [u,v,w,h,ox,oy]=dogAtlas.frames[clip][key][d.dir][0];
-    g.drawImage(sheet,u,v,w,h,256+x-ax-ox*k,350+y-ay-oy*k,w*k,h*k);
+    combatPages.blit(g,sheet,u,v,w,h,256+x-ax-ox*k,350+y-ay-oy*k,w*k,h*k);
   }
   function bounds(){
     const d=here();
@@ -183,7 +183,7 @@ const yardDog = (() => {
     if (!home() || !state.dog || !sheet) return;
     const d=state.dog, [clip,key,x,y]=sample(d);
     const [coat,ground]=dogAtlas.frames[clip][key][d.dir];
-    const draw=([u,v,w,h,ox,oy],k)=>ctx.drawImage(sheet,u,v,w,h,x-ox*k,y-oy*k,w*k,h*k);
+    const draw=([u,v,w,h,ox,oy],k)=>combatPages.blit(ctx,sheet,u,v,w,h,x-ox*k,y-oy*k,w*k,h*k);
     list.push({y,draw:()=>{
       const k=scale()/dogAtlas.ppm;
       draw(ground,2*k);
@@ -191,7 +191,7 @@ const yardDog = (() => {
       if(d.dead){
         const [u,v,w,h]=coat;
         ctx.translate(x,y-h*k*.19);ctx.rotate(Math.PI+.16);
-        ctx.drawImage(sheet,u,v,w,h,-w*k/2,-h*k*.41,w*k,h*k);
+        combatPages.blit(ctx,sheet,u,v,w,h,-w*k/2,-h*k*.41,w*k,h*k);
       }else{
         if(tracked==='zactor:yardDog'){ctx.shadowColor=yardMode16==='attack'?'#ff4c1a':'#c8ff74';ctx.shadowBlur=6;}
         draw(coat,k);

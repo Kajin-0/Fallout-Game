@@ -34,7 +34,18 @@ const mimeOf = f => {
 const toDataUrl = filePath => 'data:' + mimeOf(filePath) + ';base64,' + fs.readFileSync(filePath).toString('base64');
 
 // 1. Inline all art/* references in frames.js, zones.js, and shell.fragment.html
+// Exact duplicates such as the canonical sidearm aliases share one source.
+const fullPages = [], same = new Map();
 let framesJs = fs.readFileSync(path.join(engineDir, 'frames.js'), 'utf8');
+framesJs = framesJs.replace(/"art\/(human|run)\/([^"]+)"/g, (_, folder, name) => {
+  const data=fs.readFileSync(path.join(artDir,folder,name));
+  const key=crypto.createHash('sha256').update(data).digest('hex');
+  if(!same.has(key)){
+    same.set(key,fullPages.length);
+    fullPages.push('data:image/webp;base64,'+data.toString('base64'));
+  }
+  return 'gateNativePages['+same.get(key)+']';
+});
 framesJs = framesJs.replace(/"art\/([^"]+)"/g, (_, name) => JSON.stringify(toDataUrl(path.join(artDir, name))));
 framesJs = framesJs.replace(/'url\("' \+ new URL\('art\/([^']+)', document\.baseURI\)\.href \+ '"\)'/g,
   (_, name) => JSON.stringify('url("' + toDataUrl(path.join(artDir, name)) + '")'));
@@ -77,13 +88,27 @@ const npcsJs = fs.readFileSync(path.join(dataDir, 'npcs.js'), 'utf8');
 const dialogsJs = fs.readFileSync(path.join(dataDir, 'dialogs.js'), 'utf8');
 const coreJs = fs.readFileSync(path.join(engineDir, 'core.js'), 'utf8');
 
+// Generate once for both editions. Never refer to the staging directory in a pack.
+function playPages(){
+  const os=require('node:os'), {execFileSync}=require('node:child_process');
+  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'gate-cells-'));
+  try{
+    const file=path.join(temp,'world.js');
+    execFileSync(process.env.GATE_PYTHON||'python3',[path.join(__dirname,'combat_pages.py'),file],{stdio:'inherit'});
+    return fs.readFileSync(file);
+  }finally{fs.rmSync(temp,{recursive:true,force:true})}
+}
+const worldPages = playPages();
+const nativePages = Buffer.from('const gateNativePages='+JSON.stringify(fullPages)+';');
+fullPages.length=0;
+
 // The complete file now exceeds V8's maximum string length. Encode each
 // interpolation independently, keeping script boundaries in index.html order.
 function htmlBytes(parts, ...values) {
   const blocks = [];
   for (const [i, part] of parts.entries()) {
     blocks.push(Buffer.from(part));
-    if (i < values.length) blocks.push(Buffer.from(values[i]));
+    if (i < values.length) blocks.push(Buffer.isBuffer(values[i])?values[i]:Buffer.from(values[i]));
   }
   return Buffer.concat(blocks);
 }
@@ -100,7 +125,11 @@ ${css}
 <body>
 ${shell}
 <script>
+${nativePages}
 ${framesJs}
+</script>
+<script>
+${worldPages}
 </script>
 <script>
 ${score}

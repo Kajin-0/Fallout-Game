@@ -3779,7 +3779,7 @@ async function expandAudioInputs22(fileList) {
         if (!Object.hasOwn(EffectBank.events, id) || audio.bank.clips.has(id)) continue;
         try {
           const b64 = dataUrl.includes(',') ? dataUrl.slice(dataUrl.indexOf(',') + 1) : dataUrl;
-          const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+          const bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(b64) : Uint8Array.from(atob(b64), c => c.charCodeAt(0));
           const decoded = await audio.ctx.decodeAudioData(bytes.buffer.slice(0));
           const channels = Array.from({ length: Math.min(2, decoded.numberOfChannels) }, (_, i) => decoded.getChannelData(i).slice());
           let peak = 0;
@@ -4016,7 +4016,7 @@ async function expandAudioInputs22(fileList) {
         if (!Object.hasOwn(EffectBank.events, id) || audio.bank.clips.has(id)) continue;
         try {
           const b64 = dataUrl.includes(',') ? dataUrl.slice(dataUrl.indexOf(',') + 1) : dataUrl;
-          const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+          const bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(b64) : Uint8Array.from(atob(b64), c => c.charCodeAt(0));
           const decoded = await audio.ctx.decodeAudioData(bytes.buffer.slice(0));
           const raw = Array.from({ length: Math.min(2, decoded.numberOfChannels) }, (_, i) => decoded.getChannelData(i));
           const channels = processClip27(id, decoded.sampleRate, raw);
@@ -4159,7 +4159,7 @@ async function expandAudioInputs22(fileList) {
         if (!Object.hasOwn(EffectBank.events, id) || audio.bank.clips.has(id)) return;
         try {
           const b64 = dataUrl.includes(',') ? dataUrl.slice(dataUrl.indexOf(',') + 1) : dataUrl;
-          const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+          const bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(b64) : Uint8Array.from(atob(b64), c => c.charCodeAt(0));
           const decoded = await decoder.decodeAudioData(bytes.buffer.slice(0));
           const raw = Array.from({ length: Math.min(2, decoded.numberOfChannels) }, (_, i) => decoded.getChannelData(i));
           const channels = window.processClip27(id, decoded.sampleRate, raw);
@@ -4390,7 +4390,7 @@ async function expandAudioInputs22(fileList) {
         if (!Object.hasOwn(EXTRA_TIERS32, eid) || extras.has(eid)) return;
         try {
           const b64 = dataUrl.includes(',') ? dataUrl.slice(dataUrl.indexOf(',') + 1) : dataUrl;
-          const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+          const bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(b64) : Uint8Array.from(atob(b64), c => c.charCodeAt(0));
           const decoded = await decoder.decodeAudioData(bytes.buffer.slice(0));
           const raw = Array.from({ length: Math.min(2, decoded.numberOfChannels) }, (_, i) => decoded.getChannelData(i));
           extras.set(eid, { id: eid, rate: decoded.sampleRate, channels: levelExtra32(eid, raw) });

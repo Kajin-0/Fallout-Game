@@ -37,7 +37,7 @@ const rats = (() => {
     }
     const [body,shadow]=ratAtlas.frames[clip][key][d];
     function layer([u,v,w,h,ox,oy],k){
-      g.drawImage(sheet,u,v,w,h,x-ox*k,y-oy*k,w*k,h*k);
+      combatPages.blit(g,sheet,u,v,w,h,x-ox*k,y-oy*k,w*k,h*k);
     }
     const k=scale();
     if(g===ctx){
