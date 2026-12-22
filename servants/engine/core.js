@@ -24,6 +24,8 @@ function restart(){
   floats16=[];poisonClock16=0;closeYardMenu16();
   gridOn=false;field.classList.remove('mapping','shift-peek');$('#grid').setAttribute('aria-pressed',false);
   state={...newLoadout(),appearance:Appearance.preference(),key:false,tag:false,primed:false,reserve:false,bars:0,history:[],ending:''};
+  Appearance.apply(state.appearance);
+  if(typeof resetZoneActorHomes==='function')resetZoneActorHomes();
   hide();resetField();initCombat();setYardMode16('move',true);syncMusicZone16();
   update('Dry Lake and Mercy need water. One tank left.');update('Talk to Ma Tibbett by the doors.');
   meterArmed16=true;
@@ -486,7 +488,7 @@ window.addEventListener('keydown',e=>{
 class MusicBank16 {
   static zones = {
     yard: {
-      label: 'Station yard',
+      label: 'Vault City / Outer Zones',
       fallback: 'Gold Slouch (Redding)',
       aliases: [
         ['24redd', 'Gold Slouch (Redding)'],
@@ -504,12 +506,12 @@ class MusicBank16 {
         ['beyondthecanyon', 'Beyond the Canyon (Arroyo)'],
         ['23world', 'California Revisited'],
         ['21sf', 'Many Contrasts (San Francisco)'],
-        ['yard', 'Station yard']
+        ['yard', 'Vault City / Outer Zones']
       ]
     },
     room: {
-      label: 'Pump house',
-      fallback: 'Uses yard track',
+      label: 'Indoor / Annex',
+      fallback: 'Uses outdoor track',
       aliases: [
         ['12junktn', 'Industrial Junk (Gecko)'],
         ['industrialjunk', 'Industrial Junk (Gecko)'],
@@ -524,8 +526,8 @@ class MusicBank16 {
         ['16follow', 'Followers’ Credo'],
         ['metallicmonks', 'Metallic Monks'],
         ['vaultofthefuture', 'Vault of the Future'],
-        ['room', 'Pump house'],
-        ['pumphouse', 'Pump house']
+        ['room', 'Indoor / Annex'],
+        ['pumphouse', 'Indoor / Annex']
       ]
     },
     combat: {
@@ -1456,7 +1458,7 @@ function updateCursorVisual16(e, hit) {
     badge.textContent = '';
   }
 
-  if(selectedSkill())badge.textContent=selectedSkill().toUpperCase();
+  if(selectedSkill())badge.textContent=selectedSkill().replace('firstAid','First Aid').toUpperCase();
   const out = reticle.lastElementChild;
   const canPreviewAttack = field.classList.contains('attack-mode') && canManage() && !modal.open;
   if (canPreviewAttack && tgt && tgt.hp > 0 && !tgt.dead) {
@@ -1780,7 +1782,7 @@ function wireYardControls16() {
       const box = field.getBoundingClientRect();
       const wx = (e.clientX - box.left - offsetX) / sceneScale;
       const wy = (e.clientY - box.top - offsetY) / sceneScale;
-      if (Math.hypot(wx - player.x, wy - (player.y - armorSize * 0.45)) < 48) {
+      if (Math.abs(wx - player.x) <= 40 && wy >= player.y - armorSize * 1.05 && wy <= player.y + 18) {
         tryFieldSkill('player');
       } else {
         tryFieldSkill('ground');
@@ -2071,13 +2073,14 @@ function syncTraitsToProfile21() {
 function awardXP21(amount, reason = '') {
   if (!state || !amount) return;
   state.xpEarned = (state.xpEarned || 0) + amount;
-  const baseXP = state.profile?.xp ?? CharacterStats.xpForLevel(state.profile?.level || 5);
-  const totalXP = baseXP + state.xpEarned;
-  const curLevel = state.profile?.level || 5;
-  const nextNeed = CharacterStats.xpForLevel(curLevel + 1);
   spawnFloat16(player, '+' + amount + ' XP', 'heal');
   if (reason) update('You gain ' + amount + ' experience points' + (reason ? ' for ' + reason : '') + '.');
-  if (totalXP >= nextNeed && !(state.levelUps >= 10)) {
+  while (!(state.levelUps >= 10)) {
+    const curLevel = state.profile?.level || 5;
+    const baseXP = state.profile?.xp ?? CharacterStats.xpForLevel(curLevel);
+    const totalXP = baseXP + state.xpEarned;
+    const nextNeed = CharacterStats.xpForLevel(curLevel + 1);
+    if (totalXP < nextNeed) break;
     const newLevel = curLevel + 1;
     const eduBonus = (typeof hasPerk2274 === 'function' && hasPerk2274('educated')) ? 2 : 0;
     const traitSkillMod = (hasTrait21('skilled') ? 5 : 0) - (hasTrait21('gifted') ? 5 : 0);
@@ -2554,14 +2557,14 @@ function localDrop21(drop) {
 function renderDrops21() {
   const host = ensureDropsLayer21();
   if (!host) return;
-  if (state?.room || !(state?.drops?.length)) { host.replaceChildren(); return; }
+  if (!(state?.drops?.length)) { host.replaceChildren(); return; }
   host.innerHTML = state.drops.map((dr, i) => !localDrop21(dr) ? '' :
     `<div class="drop21" data-drop="${i}" style="left:${dr.x}px;top:${dr.y}px">${icon(dr.id)}${dr.qty > 1 ? '<em>×' + dr.qty + '</em>' : ''}</div>`
   ).join('');
 }
 
 function dropItem21(id, qty = 1, fromSlot = -1) {
-  if (!state || state.room || !goods[id] || qty < 1) return false;
+  if (!state || !goods[id] || qty < 1) return false;
   if (boundItem(id) || id === 'key' || id === 'tag') { audio.play('denied'); return false; }
   if (fromSlot >= 0 && state.hands[fromSlot] === id) {
     state.reserved[fromSlot] = Math.max(0, (state.reserved[fromSlot] || 1) - qty);
@@ -2570,14 +2573,14 @@ function dropItem21(id, qty = 1, fromSlot = -1) {
   state.bag[id] = Math.max(0, (state.bag[id] || 0) - qty);
   if (!state.drops) state.drops = [];
   const off = (state.drops.length % 4) * 14 - 18;
-  state.drops.push({ id, qty, zoneId: window.ACTIVE_ZONE_ID, x: Math.round(player.x + off), y: Math.round(player.y + 8), cellIdx: cells.indexOf(player.cell) });
+  state.drops.push({ id, qty, zoneId: window.ACTIVE_ZONE_ID, x: Math.round(player.x + off), y: Math.round(player.y + 8), cellIdx: activeGrid().indexOf(player.cell) });
   renderDrops21();
   update('Dropped ' + goods[id].name + (qty > 1 ? ' ×' + qty : '') + ' on the ground.');
   return true;
 }
 
 function hitDrop21(wx, wy) {
-  if (state?.room || !state?.drops?.length) return -1;
+  if (!state?.drops?.length) return -1;
   for (let i = state.drops.length - 1; i >= 0; i--) {
     const dr = state.drops[i];
     if (localDrop21(dr) && Math.hypot(wx - dr.x, wy - dr.y) < 34) return i;
@@ -2586,10 +2589,12 @@ function hitDrop21(wx, wy) {
 }
 
 function pickupDrop21(index) {
-  if (!state?.drops?.[index] || motion20 || gate18 || inBattle()) return;
+  if (!state?.drops?.[index] || motion20 || gate18) return;
+  if (inBattle() && (state.combat.turn !== 'player' || state.combat.action || player.moving)) return;
   const dr = state.drops[index];
   if (!localDrop21(dr)) return;
-  const cell = nearest(dr.x, dr.y);
+  const cell = activeNearest(dr.x, dr.y);
+  if (!cell) return warn('No path to dropped gear.');
   const collect = () => {
     const cur = state.drops.indexOf(dr);
     if (cur < 0) return;
@@ -2598,27 +2603,23 @@ function pickupDrop21(index) {
     renderDrops21();
     audio.play('pickup');
     update('Picked up ' + goods[dr.id].name + (dr.qty > 1 ? ' ×' + dr.qty : '') + '.');
-    renderVitals();
+    renderVitals(); renderSlot();
   };
   const playKneel = () => {
-    if (typeof interact20 === 'function') {
-      const origDose = targets.dose;
-      const tempCell = cell;
-      player.dir = Math.sign(dr.x - player.x) || 1;
-      player.row = Math.sign(dr.y - player.y) || 0;
-      const armed = maleMotion.held();
-      motion20 = {
-        id: 'drop21', owner: state, commit: collect, contact: false, clock: 0,
-        dx: 0, dy: 0, step: 0, frames: 9, first: 400, at: 4, weapon: armed, lead: maleMotion.duration(armed)/1000, pose: armed ? 305 : 400
-      };
-      previous = performance.now();
-      step20(0);
-      syncAttackMode(); renderScene16();
-    } else collect();
+    if (inBattle() && !spend(2)) return;
+    player.dir = Math.sign(dr.x - player.x) || player.dir || 1;
+    player.row = Math.sign(dr.y - player.y) || 0;
+    if (!reduced && typeof playMotion37 === 'function' && playMotion37('pickup', collect, null, { allowBattle: true, allowRoom: true })) return;
+    collect();
   };
   if (player.cell === cell || cell.near.includes(player.cell)) return playKneel();
   const path = closePath(player.cell, cell) || findPath(player.cell, cell);
   if (!path?.length) return warn('No path to dropped gear.');
+  if (inBattle()) {
+    const moveCost = Math.max(0, path.length - (state.combat.freeMoveAP || 0));
+    if (moveCost + 2 > state.combat.ap) return warn('Need ' + (moveCost + 2) + ' AP to reach and pick that up.');
+    return navigate(path[path.length - 1], '__drop:' + index);
+  }
   route = path;
   plan = '__drop:' + index;
   player.moving = true;
@@ -2749,7 +2750,7 @@ function loadSlot21(slotIdx = 0) {
     warn(slotIdx === 0 ? 'No Quick Save found (press F6 to save).' : 'Empty save slot.');
     return false;
   }
-  cancel18(); motion20 = null; closeYardMenu16(); hide();
+  clearFieldSkill(); cancel18(); motion20 = null; closeYardMenu16(); hide();
   const s = data.state;
   migrateYard21(s);
   const savedZone = Object.hasOwn(window.SERVANTS_ZONES, data.zoneId) ? data.zoneId :
@@ -3005,15 +3006,28 @@ function activeChemSummary2274(s = state) {
 }
 function useChem2274(id) {
   if (!state || (state.bag[id] || 0) <= 0) return false;
+  const fromPack = modal.open && modal.classList.contains('inventory');
+  if (inBattle() && !fromPack && !spend(2)) return false;
+  const syncHand = () => {
+    if (!fromPack && state.hands[state.active] === id) deduct16(state, id, state.active);
+    for (let i = 0; i < 2; i++) {
+      if (state.hands[i] === id) {
+        const avail = state.bag[id] || 0;
+        if (avail <= 0) { state.hands[i] = null; if (state.reserved) state.reserved[i] = 0; }
+        else if (state.reserved) state.reserved[i] = Math.min(state.reserved[i] || 1, avail);
+      }
+    }
+  };
   if (goods[id]?.antidoteChem) {
     state.bag[id] -= 1;
     if (!state.bag[id]) delete state.bag[id];
+    syncHand();
     const hadPoison = state.poison > 0;
     state.poison = 0;
     state.hp = Math.min(state.maxHP, state.hp + 5);
     audio.play('stimpak');
     spawnFloat16(player, hadPoison ? 'ANTIDOTE' : '+5 HP', 'heal');
-    renderVitals(); renderStatus16();
+    renderVitals(); renderSlot(); renderStatus16();
     hide();
     update('Used Radscorpion Antidote' + (hadPoison ? ' — all venom purged (+5 HP)!' : ' (+5 HP).'));
     return true;
@@ -3023,6 +3037,7 @@ function useChem2274(id) {
   state.chems ??= { active: {}, addicted: {} };
   state.bag[id] -= 1;
   if (!state.bag[id]) delete state.bag[id];
+  syncHand();
   state.chems.active[id] = (state.clockMin || 0) + spec.duration;
   if (spec.tempHP) state.hp = Math.min(state.maxHP + spec.tempHP, state.hp + spec.tempHP);
   if (id === 'jet' && inBattle() && state.combat?.turn === 'player') {
@@ -3036,7 +3051,7 @@ function useChem2274(id) {
   audio.play('stimpak');
   const tag = id === 'jet' ? 'JET +2 AP!' : id === 'buffout' ? 'BUFFOUT!' : 'MENTATS!';
   spawnFloat16(player, tag, 'heal');
-  renderVitals(); renderStatus16();
+  renderVitals(); renderSlot(); renderStatus16();
   hide();
   update('Used ' + goods[id].name + ' (' + Math.round(spec.duration / 60) + 'h boost).' + (gotHooked ? ' You feel a sharp craving — addicted to ' + goods[id].name + '!' : ''));
   return true;

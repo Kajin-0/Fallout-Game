@@ -2131,7 +2131,10 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     const prevRoll = skillRoll16;
     skillRoll16 = () => ({ ok: true, val: 90, roll: 5 });
     pane.querySelector('[data-side="0"][data-loot="dynamite"]')?.click();
-    const plantedDyn = (state.armedDynamite2274 || []).some(d => d.targetKey === bram.key);
+    const hpBeforeDyn = bram.hp;
+    const plantedDyn = bram.armedDynamite === 1;
+    if (plantedDyn) tickArmedDynamite2274();
+    const dynDetonated = plantedDyn && bram.hp < hpBeforeDyn && bram.armedDynamite === 0;
     // Caught stealing from unarmed civilian alerts nearby Vault City Security!
     const mira = getNpcCombatant('caravanMira', 'outerCourtyard');
     const guard1 = getNpcCombatant('yardGuard1', 'outerCourtyard');
@@ -2178,7 +2181,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     return {
       guardRallied, seqSorted, enemyReloaded, enemyStood, enemyFumble: enemyFumble.fumble,
       brawlerStaysHostile, dayAcc, nightAcc, sneakAcc, proneAcc, eyeAcc,
-      behindMod: behindMod.mod, frontMod: frontMod.mod, stealModalOpen, plantedDyn, guardCaughtThief,
+      behindMod: behindMod.mod, frontMod: frontMod.mod, stealModalOpen, plantedDyn, dynDetonated, guardCaughtThief,
       hasAll8Skills, npcMenuHasStealAndSkill, propMenuHasSkill, dryLock, dryTrap, healedNpc, corpseForensic
     };
   });
@@ -2187,10 +2190,105 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
      combatAuthCheck.nightAcc < combatAuthCheck.dayAcc && combatAuthCheck.sneakAcc > combatAuthCheck.dayAcc &&
      combatAuthCheck.proneAcc > combatAuthCheck.dayAcc && combatAuthCheck.eyeAcc < combatAuthCheck.dayAcc &&
      combatAuthCheck.behindMod === 15 && combatAuthCheck.frontMod === -20 && combatAuthCheck.stealModalOpen &&
-     combatAuthCheck.plantedDyn && combatAuthCheck.guardCaughtThief &&
+     combatAuthCheck.plantedDyn && combatAuthCheck.dynDetonated && combatAuthCheck.guardCaughtThief &&
      combatAuthCheck.hasAll8Skills && combatAuthCheck.npcMenuHasStealAndSkill && combatAuthCheck.propMenuHasSkill &&
      combatAuthCheck.dryLock && combatAuthCheck.dryTrap && combatAuthCheck.healedNpc && combatAuthCheck.corpseForensic,
      'Authentic Fallout 2 Combat, Ally Rally, Universal Steal & Universal Skilldex pass all checks: ' + JSON.stringify(combatAuthCheck));
+
+  // 20. Regression suite: restoreDuel fidelity, cross-zone & combat ground-drop pickup, bar/wall Skilldex approach, multi-level XP, chem AP/hand sync, Toma faction, Day-3 summons guard, and restart zone reset!
+  const reg20 = await ev(() => {
+    // 20a. duelSnapshot + restoreDuel preserves crippled, companion, traits, perks, chems, caps
+    restart(); hide();
+    state.caps = 222;
+    state.traits = ['gifted']; state.perks = ['awareness'];
+    state.crippled = null;
+    state.chems = { active: { jet: state.clockMin + 120 }, addicted: {} };
+    recruitCompanion2274('bex');
+    const compHp0 = state.companion.hp;
+    startCombat(false, state.combat.foe);
+    state.crippled = 'eye'; state.caps = 5; state.traits = []; state.perks = [];
+    state.chems = { active: {}, addicted: { jet: true } };
+    state.companion.hp = 1; state.companion.downed = true;
+    restoreDuel();
+    const restoreOk = state.crippled === null && state.caps === 222 && state.traits.includes('gifted') &&
+      state.perks.includes('awareness') && state.companion?.hp === compHp0 && !state.companion?.downed &&
+      !state.chems?.addicted?.jet && (state.chems?.active?.jet || 0) > state.clockMin;
+    leaveBattle('done');
+
+    // 20b. Ground drop pickup in custom zone (outerCourtyard) + during combat (2 AP)
+    restart(); hide();
+    travelToZone('outerCourtyard', [975, 685]);
+    state.bag.pistol = 1; equip(state, 'pistol', 0); state.active = 0;
+    startCombat(false, getNpcCombatant('courtyardTrader', 'outerCourtyard'));
+    dropCombatWeapon(player, 'pistol');
+    const droppedInCourtyard = !state.bag.pistol && state.drops.some(d => d.id === 'pistol' && d.zoneId === 'outerCourtyard');
+    const dropIdx = state.drops.findIndex(d => d.id === 'pistol' && d.zoneId === 'outerCourtyard');
+    const dropCell = activeNearest(state.drops[dropIdx].x, state.drops[dropIdx].y);
+    Object.assign(player, { cell: dropCell, x: dropCell.x, y: dropCell.y });
+    const apBeforePick = state.combat.ap;
+    pickupDrop21(dropIdx);
+    if (motion20) { motion20.clock = 1.2; step20(0); motion20 = null; }
+    const pickedInCombat = !!state.bag.pistol && state.combat.ap === apBeforePick - 2 && !state.drops.some(d => d.id === 'pistol');
+    leaveBattle('done');
+
+    // 20c. approachSkill reaches bar-counter NPC Curtis & wall scenery in vcSpittoon & vcMaintenance
+    travelToZone('vcSpittoon');
+    state.history = [];
+    approachSkill('steal', 'zactor:curtisBar', { actor: getNpcCombatant('curtisBar', 'vcSpittoon') });
+    const curtisReached = !state.history.some(h => /No clear approach/i.test(h)) && (player.moving || modal.open || !!motion20);
+    player.moving = false; route = []; plan = null; motion20 = null; hide();
+    state.history = [];
+    approachSkill('science', 'zprop:tap', { prop: SERVANTS_ZONES.vcSpittoon.zoneProps.tap });
+    const wallPropReached = !state.history.some(h => /No clear approach/i.test(h)) && (player.moving || !!motion20);
+    player.moving = false; route = []; plan = null; motion20 = null;
+    travelToZone('vcMaintenance');
+    state.history = [];
+    approachSkill('repair', 'zprop:spanners', { prop: SERVANTS_ZONES.vcMaintenance.zoneProps.spanners });
+    const maintWallReached = !state.history.some(h => /No clear approach/i.test(h)) && (player.moving || !!motion20);
+    player.moving = false; route = []; plan = null; motion20 = null;
+
+    // 20d. Restart from vcMaintenance resets ACTIVE_ZONE_ID, WORLD_W, and markers cleanly
+    restart(); hide();
+    const restartZoneOk = window.ACTIVE_ZONE_ID === 'processingGate' && window.WORLD_W === 1672 && !document.querySelector('[data-zone-prop]');
+
+    // 20e. tomaStacks faction, multi-level XP jump, chem combat AP + hand sync, book blocked in combat, Day 3 summons guard, Load clears Skilldex cursor, clean Music labels
+    const tomaSpecOk = NPC_COMBAT_SPECS.tomaStacks?.faction === 'stacks';
+    state.profile = { ...state.profile, level: 1, xp: 0, skillPoints: 0, intelligence: 6, endurance: 6 };
+    state.xpEarned = 0; state.levelUps = 0; state.perks = [];
+    awardXP21(3500, 'multi-level check');
+    const multiLevelOk = state.profile.level === 3 && state.levelUps === 2 && availablePerks2274() === 1;
+
+    state.bag.jet = 1; equip(state, 'jet', 0); state.active = 0;
+    state.bag.bookScience = 1;
+    startCombat(false, state.combat.foe);
+    const apBeforeJet = state.combat.ap;
+    useItem('jet');
+    const jetHandSyncOk = !state.bag.jet && state.hands[0] === null && state.combat.ap === Math.min(effectiveMaxAP2274(), apBeforeJet - 2 + 2);
+    useItem('bookScience');
+    const bookBlockedCombat = state.bag.bookScience === 1;
+    leaveBattle('done');
+
+    state.story.day = 3; state.clockMin = 3 * 1440 + 19 * 60; state.story.imprisoned = true; state.story.day3Summoned = false;
+    window.applyFieldSkill('traps', 'ground');
+    const summonsDeferredPrison = !state.story.day3Summoned && !modal.open;
+    state.story.imprisoned = false;
+
+    saveSlot21(5, 'CursorTest');
+    chooseFieldSkill('firstAid');
+    const armedCursorBeforeLoad = field.classList.contains('skill-target');
+    loadSlot21(5);
+    const clearedCursorAfterLoad = armedCursorBeforeLoad && !field.classList.contains('skill-target');
+
+    const musicClean = !/Station yard|Pump house/i.test(MusicBank16.zones.yard.label + ' ' + MusicBank16.zones.room.label) &&
+      !/Pump station yard|Rain tank pump house/i.test(field.getAttribute('aria-label') || '');
+
+    return {
+      restoreOk, droppedInCourtyard, pickedInCombat, curtisReached, wallPropReached, maintWallReached,
+      restartZoneOk, tomaSpecOk, multiLevelOk, jetHandSyncOk, bookBlockedCombat, summonsDeferredPrison,
+      clearedCursorAfterLoad, musicClean
+    };
+  });
+  ok(Object.values(reg20).every(Boolean), 'Audit regression suite (20a–20e) all green: ' + JSON.stringify(reg20));
 
   await ev(() => restart());
   ok(await ev(() => !document.querySelector('[data-zone-prop]')), 'Restart clears other zones’ markers');

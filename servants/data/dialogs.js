@@ -167,7 +167,7 @@ window.initServantsModule = function initServantsModule() {
   }
   function checkDay3Summons2274() {
     const s = st();
-    if (s.day < 3 || s.act1Outcome || s.day3Summoned) return false;
+    if (s.day < 3 || s.act1Outcome || s.day3Summoned || inBattle() || s.imprisoned) return false;
     if ((state.clockMin % 1440) < 18 * 60) return false;
     s.day3Summoned = true;
     show('Day 3   /   18:00 — Auction Eve Summons', 'The Central Council Bell Tolls for Lot #09',
@@ -548,7 +548,10 @@ window.initServantsModule = function initServantsModule() {
       return plantTrap2274(id);
     }
     if (goods[id]?.skillBook) {
+      if (inBattle()) return warn('Cannot read a skill book during combat.');
       if ((state.bag[id] || 0) <= 0) return;
+      const fromPack = modal.open && modal.classList.contains('inventory');
+      if (!fromPack && state.hands[state.active] === id) deduct16(state, id, state.active);
       const { skill, label, bonus } = goods[id].skillBook;
       const cur = skillVal16(skill);
       const nextVal = Math.min(200, cur + bonus);
@@ -556,12 +559,20 @@ window.initServantsModule = function initServantsModule() {
       state.profile.skills = { ...(state.profile.skills || {}), [skill]: nextVal };
       state.bag[id] -= 1;
       if (!state.bag[id]) delete state.bag[id];
+      for (let i = 0; i < 2; i++) {
+        if (state.hands[i] === id) {
+          const avail = state.bag[id] || 0;
+          if (avail <= 0) { state.hands[i] = null; if (state.reserved) state.reserved[i] = 0; }
+          else if (state.reserved) state.reserved[i] = Math.min(state.reserved[i] || 1, avail);
+        }
+      }
       const s = st();
       s.booksRead ||= {};
       s.booksRead[id] = (s.booksRead[id] || 0) + 1;
       audio.play('skillOk');
       awardXP21(25, 'studying ' + goods[id].name);
       hide();
+      renderSlot();
       return update('Read ' + goods[id].name + ': ' + label + ' permanently raised +' + bonus + '% (' + cur + '% → ' + nextVal + '%).');
     }
     if (goods[id]?.transcript) {
@@ -726,6 +737,7 @@ window.initServantsModule = function initServantsModule() {
     // 2. Universal Steal (any living non-hostile human NPC in any zone!)
     if (skill === 'steal') {
       if (npcTgt && !npcTgt.dead && !npcTgt.hostile && !npcTgt.isDog && !npcTgt.isRat && npcTgt.skin !== 'Radscorpion') {
+        if (dist(player.x - npcTgt.x, player.y - npcTgt.y) <= 210) return pockets22(npcTgt);
         return approach22(npcTgt);
       }
       if (npcTgt?.dead) { audio.play('tick'); return update(npcTgt.name + ' is dead — just search the body directly.'); }

@@ -912,6 +912,7 @@ function step20(dt){
   }
   return;
  }
+ if(!m.contact){m.contact=true;m.commit();}
  const tail=t-m.frames/11;
  if(tail<m.lead&&m.lead){
   if(!m.drawing){m.drawing=true;audio.play('draw18')}
@@ -1564,6 +1565,7 @@ const NPC_COMBAT_SPECS = {
   ricoStacks:       { hp: 26, ac: 9,  dt: 0, dr: 10, weapon: null,            skill: 56, faction: 'stacks',     xp: 50,  caps: 14, loot: { soda: 1 } },
   vexStacks:        { hp: 32, ac: 12, dt: 1, dr: 20, weapon: 'pistol',        skill: 68, faction: 'stacksBell', xp: 75,  caps: 8,  loot: { ammo: 3 } },
   joraStacks:       { hp: 22, ac: 6,  dt: 0, dr: 5,  weapon: null,            skill: 45, faction: 'stacks',     xp: 40,  caps: 10, flee: true, loot: {} },
+  tomaStacks:       { hp: 22, ac: 6,  dt: 0, dr: 5,  weapon: null,            skill: 45, faction: 'stacks',     xp: 40,  caps: 5,  flee: true, loot: {} },
   tunnelRunner:     { hp: 30, ac: 12, dt: 1, dr: 20, weapon: 'pistol',        skill: 66, faction: 'stacks',     xp: 70,  caps: 8,  loot: { ammo: 2, shot: 1 } },
   tunnelLurker:     { hp: 36, ac: 14, dt: 2, dr: 25, weapon: 'pistol',        skill: 70, faction: 'scavenger',  xp: 90,  caps: 15, loot: { pistol: 1, ammo: 2 } },
   deputyRook:       { hp: 40, ac: 15, dt: 2, dr: 25, weapon: 'pistol223',     skill: 78, faction: 'ncr',        xp: 110, caps: 80, loot: { pistol: 1, ammo: 10, shot: 1 } },
@@ -2354,7 +2356,14 @@ function duelSnapshot(){
   }
   return {dog:structuredClone(state.dog),story:structuredClone(state.story),profile:structuredClone(state.profile),
     xpEarned:state.xpEarned,levelUps:state.levelUps,maxHP:state.maxHP,foeXP:state.foeXP,zoneId:window.ACTIVE_ZONE_ID,ammoType:state.ammoType,weapons:structuredClone(state.weapons||{}),drops:structuredClone(state.drops||[]),
-    rounds:state.rounds,gunMode:state.gunMode,armor:state.armor,hp:state.hp,poison:state.poison||0,
+    rounds:state.rounds,gunMode:state.gunMode,armor:state.armor,hp:state.hp,poison:state.poison||0,crippled:state.crippled||null,
+    caps:state.caps??0,karma:state.karma??0,clockMin:state.clockMin??480,
+    traits:(state.traits||[]).slice(),perks:(state.perks||[]).slice(),
+    appearance:structuredClone(state.appearance),
+    companion:state.companion?structuredClone({...state.companion,cell:undefined,movingPose:0}):null,
+    chems:structuredClone(state.chems||{active:{},addicted:{}}),
+    traps:structuredClone(state.traps||[]),
+    merchants:structuredClone(state.merchants||{}),
     firstAidUses:state.firstAidUses??3,doctorUses:state.doctorUses??2,
     bag:{...state.bag},hands:state.hands.slice(),reserved:state.reserved.slice(),active:state.active,
     here:player.cell,dir:player.dir,row:player.row,foe:{...c.foe,loot:{...c.foe.loot}},npcCombat:npcSnap,modes:c.modes.slice(),history:state.history.length};
@@ -2447,28 +2456,38 @@ function leaveBattle(line){
 function restoreDuel(){
   const k=state.combat.checkpoint;
   if(!k)return restart();
-  if(k.story)Object.assign(state,{dog:k.dog,story:k.story,profile:k.profile,xpEarned:k.xpEarned,
+  if(k.story)Object.assign(state,{dog:structuredClone(k.dog),story:structuredClone(k.story),profile:structuredClone(k.profile),xpEarned:k.xpEarned,
     levelUps:k.levelUps,maxHP:k.maxHP,foeXP:k.foeXP});
-  cancel18();state.ammoType=k.ammoType;state.weapons=k.weapons;state.drops=k.drops;renderDrops21();
-  state.rounds=k.rounds;state.gunMode=k.gunMode;state.hp=k.hp;state.poison=k.poison||0;state.firstAidUses=k.firstAidUses??3;state.doctorUses=k.doctorUses??2;state.sneak=false;state.bag=k.bag;state.hands=k.hands;state.reserved=k.reserved.slice();state.active=k.active;state.history.length=k.history;
+  cancel18();state.ammoType=k.ammoType;state.weapons=structuredClone(k.weapons||{});state.drops=structuredClone(k.drops||[]);renderDrops21();
+  state.rounds=k.rounds;state.gunMode=k.gunMode;state.hp=k.hp;state.poison=k.poison||0;state.crippled=k.crippled||null;
+  state.caps=k.caps??state.caps;state.karma=k.karma??state.karma;if(k.clockMin!=null)state.clockMin=k.clockMin;
+  if(k.traits)state.traits=k.traits.slice();
+  if(k.perks)state.perks=k.perks.slice();
+  if(k.appearance!==undefined){state.appearance=structuredClone(k.appearance);Appearance.apply(state.appearance);}
+  state.companion=k.companion?structuredClone(k.companion):null;
+  if(k.chems)state.chems=structuredClone(k.chems);
+  if(k.traps)state.traps=structuredClone(k.traps);
+  if(k.merchants)state.merchants=structuredClone(k.merchants);
+  state.firstAidUses=k.firstAidUses??3;state.doctorUses=k.doctorUses??2;state.sneak=false;state.bag={...k.bag};state.hands=k.hands.slice();state.reserved=k.reserved.slice();state.active=k.active;state.history.length=k.history;
   maleMotion.cancelRoute();
   Object.assign(player,{cell:k.here,x:k.here.x,y:k.here.y,row:k.row,dir:k.dir,step:-1,moving:false});
   route=[];plan=null;hide();state.combat.active=false;wear(state,k.armor);initCombat();
-  Object.assign(state.combat.foe,k.foe);state.combat.modes=k.modes;
+  Object.assign(state.combat.foe,{...k.foe,loot:{...(k.foe.loot||{})}});state.combat.modes=k.modes.slice();
   if(k.npcCombat){
     state.npcCombat={};
     for(const [nk,nv] of Object.entries(k.npcCombat)){
-      state.npcCombat[nk]={...nv,loot:{...(nv.loot||{})}};
+      state.npcCombat[nk]=structuredClone({...nv,loot:{...(nv.loot||{})}});
       syncNpcVisual(state.npcCombat[nk]);
     }
   }
+  if(typeof syncCompanionMarker2274==='function')syncCompanionMarker2274();
   window.refreshZoneMarkers?.();
   positionFoe();startCombat();
   if(k.savedTurn){
     Object.assign(state.combat,k.savedTurn);
     state.combat.checkpoint.savedTurn=k.savedTurn;
-    renderVitals();renderSlot();
   }
+  renderVitals();renderSlot();if(typeof renderStatus16==='function')renderStatus16();
 }
 function openInventory(){
   if(!canManage()||modal.open||!spend(Rules.price('inventory')))return;
@@ -3988,10 +4007,19 @@ const radShadows=new Map();
 // === Live Tactical Traps & Classic Fallout 2 "Shady Sands Shuffle" Timed Dynamite ===
 function plantTrap2274(id='mine'){
   if(!ready||!player||(state.bag[id]||0)<=0)return false;
-  if(inBattle()&&!spend(4))return false;
+  const fromPack=modal.open&&modal.classList.contains('inventory');
+  if(inBattle()&&!fromPack&&!spend(4))return false;
+  if(!fromPack&&state.hands[state.active]===id)deduct16(state,id,state.active);
   state.bag[id]--;if(state.bag[id]<=0)delete state.bag[id];
+  for(let i=0;i<2;i++){
+    if(state.hands[i]===id){
+      const avail=state.bag[id]||0;
+      if(avail<=0){state.hands[i]=null;if(state.reserved)state.reserved[i]=0;}
+      else if(state.reserved)state.reserved[i]=Math.min(state.reserved[i]||1,avail);
+    }
+  }
   state.traps||=[];
-  const isDyn=id==='dynamite';
+  const isDyn=id==='dynamite',owner=state;
   const tr={id,zoneId:window.ACTIVE_ZONE_ID,x:Math.round(player.x),y:Math.round(player.y),armed:true,min:isDyn?35:16,max:isDyn?55:28,fire:false};
   state.traps.push(tr);
   audio.play('skillOk');
@@ -3999,7 +4027,7 @@ function plantTrap2274(id='mine'){
   update(isDyn?'Armed Timed Dynamite on the ground — step clear!':'Planted an Improvised Trip-Mine on your hex (16–28 blast + cripples legs).');
   hide();renderVitals();renderSlot();
   if(isDyn){
-    setTimeout(()=>{if(tr.armed)detonateTrapAt2274(tr);},2600);
+    setTimeout(()=>{if(state===owner&&tr.armed)detonateTrapAt2274(tr);},2600);
   }
   return true;
 }
@@ -4027,7 +4055,13 @@ function detonateTrapAt2274(tr,triggerActor=null){
       else if(v.isNpc&&!v.dead){
         v.dead=true;v.hostile=false;v.fallT=0;v.attackPose=null;
         audio.play(v.isRat?'impact':v.skin==='Radscorpion'?'death':'defeat');
-        if(!v.xpGiven){v.xpGiven=true;awardXP21(v.xp||50,'defeating '+v.name+' with explosives');}
+        if(v.id==='haleEnclave'&&state.story&&!state.story.haleOutcome)state.story.haleOutcome='killed';
+        if(v.id==='dornBounty'&&state.story&&!state.story.dornResolved)state.story.dornResolved='duel';
+        if(v.zoneId==='vcOverflowCistern'&&v.skin==='Radscorpion'&&state.story){
+          const anyLeft=['cisternScorp1','cisternScorp2','cisternScorp3'].some(sid=>!isNpcDead(sid,'vcOverflowCistern'));
+          if(!anyLeft)state.story.cisternCleared=true;
+        }
+        defeatReward(v,'explosives');
         syncNpcVisual(v);
       }
     }
@@ -4434,7 +4468,7 @@ function setArea(room){
     state.combat.action=null;state.combat.turn='free';
   }
   state.room=room;
-  field.setAttribute('aria-label',room?'Rain tank pump house':'Pump station yard');
+  field.setAttribute('aria-label',room?'Servant Processing Annex':'Servant Processing Gate');
   if(art.yard){
     const plate=$('#plate');
     plate.src=(room?art.room:art.yard).src;
@@ -4730,7 +4764,7 @@ function locate(e){
   const box=field.getBoundingClientRect();
   const x=(e.clientX-box.left-offsetX)/sceneScale,y=(e.clientY-box.top-offsetY)/sceneScale;
   if(!state.room&&window.ACTIVE_ZONE_ID==='processingGate'&&e.target.closest('#enemy'))return {id:'enemy'};
-  if(!inBattle()&&!state.room){const _di=hitDrop21(x,y);if(_di>=0)return {id:'__drop:'+_di};}
+  if(yardMode16!=='attack'){const _di=hitDrop21(x,y);if(_di>=0)return {id:'__drop:'+_di};}
   if(!state.room&&window.ACTIVE_ZONE_ID!=='processingGate'){
     const z=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID];
     const dog=yardDog.bounds();
@@ -5315,8 +5349,27 @@ function approachSkill(skill,id,meta){
   const subject=trap||actor||prop;
   if(!subject||subject.zoneId&&subject.zoneId!==zone)return warn('No target in reach.');
   const anchor=prop?.anchor;
+  const actorSpec=actor&&!actor.moved?SERVANTS_ZONES[zone]?.zoneActors?.find(a=>a.id===key):null;
   // Fixtures have authored walk-up points, often outside the solid art.
-  const fixed=!actor&&!trap&&(anchor?activeNearest(...anchor):prop?.cell);
+  let fixed=!actor&&!trap&&(anchor?activeNearest(...anchor):prop?.cell);
+  const nearSpots=()=>activeGrid().filter(p=>localRange(p,subject)<=1.55&&
+    !window.traceWall(p,subject)&&(!trap||dist(p.x-trap.x,p.y-trap.y)>66)&&
+    (!actor||localRange(p,actor)>.48)).sort((a,b)=>localRange(player,a)-localRange(player,b));
+  let reachSpot=null;
+  if(!fixed&&!trap){
+    reachSpot=nearSpots().find(p=>p===player.cell||accessiblePath(player.cell,p).length)||null;
+    // Counter-blocked stationary NPCs (e.g. Curtis behind the bar) use their authored walk-up anchor.
+    if(!reachSpot&&actor&&actorSpec?.anchor){
+      const ac=activeNearest(...actorSpec.anchor);
+      if(ac&&(ac===player.cell||accessiblePath(player.cell,ac).length))fixed=ac;
+    }else if(!reachSpot&&!actor&&prop?.look){
+      // Wall/shelf scenery props hang outside the floor grid; walk to the nearest clear floor cell.
+      const clear=activeGrid().filter(p=>!window.traceWall(p,subject)).sort((a,b)=>localRange(a,subject)-localRange(b,subject));
+      const fallback=(clear.length?clear:activeGrid().slice().sort((a,b)=>localRange(a,subject)-localRange(b,subject)))
+        .find(p=>p===player.cell||accessiblePath(player.cell,p).length);
+      if(fallback)fixed=fallback;
+    }
+  }
   const valid=()=>state===owner&&zone===ACTIVE_ZONE_ID&&room===state.room&&!inBattle()&&
     (!trap||trap.armed&&state.traps.includes(trap))&&(!actor||!actor.zoneId||actor.zoneId===zone)&&
     (fixed?player.cell===fixed:withinReach(subject));
@@ -5331,10 +5384,7 @@ function approachSkill(skill,id,meta){
     },{allowRoom:true});
   };
   if(valid())return perform();
-  const dest=fixed||activeGrid().filter(p=>localRange(p,subject)<=1.55&&
-    !window.traceWall(p,subject)&&(!trap||dist(p.x-trap.x,p.y-trap.y)>66)&&
-    (!actor||localRange(p,actor)>.48)).sort((a,b)=>localRange(player,a)-localRange(player,b))
-    .find(p=>accessiblePath(player.cell,p).length);
+  const dest=fixed||reachSpot||nearSpots().find(p=>accessiblePath(player.cell,p).length);
   if(!dest||!accessiblePath(player.cell,dest).length)return warn('No clear approach.');
   navigate(dest,{skillUse:perform});
 }
@@ -6001,7 +6051,7 @@ function approach22(ref){
   if(!actor||actor.dead||actor.hostile||actor.isDog||actor.isRat||actor.skin==='Radscorpion')return warn('You cannot steal from that target.');
   if(actor.zoneId!==window.ACTIVE_ZONE_ID)return;
   if(actor.id==='walker21'&&state.companion?.id==='kess')return warn('Manage companion gear through Combat Control.');
-  if(dist(player.x-actor.x,player.y-actor.y)<=165){
+  if(dist(player.x-actor.x,player.y-actor.y)<=185){
     const view=toward(actor.x-player.x,actor.y-player.y);
     player.dir=view<3?1:-1;player.row=view<3?view-1:4-view;
     return pockets22(actor);
@@ -6011,9 +6061,17 @@ function approach22(ref){
     .filter(({cell,d})=>d>=64&&d<=175&&(!hasHostile()||cell!==state.combat.foe.cell)&&!window.traceWall(cell,actor))
     .map(({cell,d})=>({cell,score:Math.abs(d-110)+Math.abs(cell.y-actor.y)*1.3+dist(player.x-cell.x,player.y-cell.y)*.3}));
   spots.sort((a,b)=>a.score-b.score);
-  const match=spots.find(({cell})=>player.cell===cell||accessiblePath(player.cell,cell).length);
+  let match=spots.find(({cell})=>player.cell===cell||accessiblePath(player.cell,cell).length)?.cell;
+  if(!match&&!actor.moved){
+    const spec=SERVANTS_ZONES[actor.zoneId]?.zoneActors?.find(a=>a.id===actor.id);
+    if(spec?.anchor){
+      const ac=activeNearest(...spec.anchor);
+      if(ac&&dist(ac.x-actor.x,ac.y-actor.y)<=210&&(player.cell===ac||accessiblePath(player.cell,ac).length))match=ac;
+    }
+  }
   if(!match)return warn('No clear approach to '+actor.name+'.');
-  navigate(match.cell,'steal:'+actor.key);
+  if(player.cell===match)return pockets22(actor);
+  navigate(match,'steal:'+actor.key);
 }
 function pockets22(ref){
   if(inBattle()||!canManage())return;
@@ -6156,13 +6214,21 @@ function loot22(id,name,stock,steal=false,wallet=stock){
    if(s===0&&k==='dynamite'&&stealActor){
     state.bag.dynamite-=1;
     if(state.bag.dynamite<=0)delete state.bag.dynamite;
-    state.armedDynamite2274??=[];
-    state.armedDynamite2274.push({targetKey:stealActor.key,zoneId:stealActor.zoneId,roundsLeft:2});
+    for(let i=0;i<2;i++){
+      if(state.hands[i]==='dynamite'){
+        const avail=state.bag.dynamite||0;
+        if(avail<=0){state.hands[i]=null;if(state.reserved)state.reserved[i]=0;}
+        else if(state.reserved)state.reserved[i]=Math.min(state.reserved[i]||1,avail);
+      }
+    }
+    stealActor.armedDynamite=1;
+    const owner=state;
     audio.play('skillOk');
     close();
     spawnFloat16(stealActor,'TICK…','info');
     update('Shady Sands Shuffle! You slipped lit Timed Dynamite into '+name+'’s pocket! Back away!');
     awardXP21(30,'planting live dynamite on '+name);
+    setTimeout(()=>{if(state===owner&&!inBattle()&&stealActor.armedDynamite>0)tickArmedDynamite2274();},2200);
     return;
    }
   }
