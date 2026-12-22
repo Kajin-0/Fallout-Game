@@ -1512,6 +1512,10 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     const shotHit = s1.hp < hp0;
     leaveBattle('Done.');
     loadSlot21(0);
+    // Exercise the idle timer while the gate creature is off-map after loading.
+    startAudio();
+    if (!audio.enabled || !audio.ctx || state.combat.foe.cell) throw Error('Missing idle sound fixture');
+    tickIdleFidget32(30);
     return { shotHit, restoredComp: state.companion?.id, restoredDist: state.companion?.distance, restoredTac: state.companion?.tactic };
   });
   ok(compSaveCombat.shotHit && compSaveCombat.restoredComp === 'bex' && compSaveCombat.restoredDist === 'far' && compSaveCombat.restoredTac === 'aggressive',

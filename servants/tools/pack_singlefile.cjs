@@ -59,6 +59,10 @@ function cityScript(name) {
 }
 const cityData = cityScript('city-data.js');
 const cityJs = cityScript('city.js');
+const ratData = fs.readFileSync(path.join(engineDir,'rat-data.js'),'utf8');
+const ratJs = fs.readFileSync(path.join(engineDir,'rat.js'),'utf8')
+  .replace("'art/rat.webp'",JSON.stringify(toDataUrl(path.join(artDir,'rat.webp'))));
+assert(ratJs.includes('data:image/webp;base64,'), 'Rat atlas missing');
 const dogData = fs.readFileSync(path.join(engineDir, 'dog-data.js'), 'utf8');
 const dogJs = fs.readFileSync(path.join(engineDir, 'dog.js'), 'utf8')
   .replace("'art/dog.webp'", JSON.stringify(toDataUrl(path.join(artDir, 'dog.webp'))));
@@ -124,6 +128,10 @@ ${dogData}
 </script>
 <script>
 ${dogJs}
+</script>
+<script>
+${ratData}
+${ratJs}
 </script>
 <script>
 ${scrollJs}

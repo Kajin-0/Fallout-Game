@@ -1049,7 +1049,7 @@ function paintFloats16() {
     const isPlayer = fl.who === player;
     const isFoe = fl.who === state.combat?.foe;
     if(fl.who.isNpc && window.unseenActor(fl.who)) continue;
-    const baseY = (fl.who.feet ?? fl.who.y) - armorSize * (fl.who.isDog ? .6 : isPlayer ? 1.06 : isFoe ? .86 : .98) - fl.lift;
+    const baseY = (fl.who.feet ?? fl.who.y) - armorSize * (fl.who.isRat ? .32 : fl.who.isDog ? .6 : isPlayer ? 1.06 : isFoe ? .86 : .98) - fl.lift;
     const x = fl.who.x + (isPlayer ? -1 : isFoe ? 1 : 0) * (inBattle() ? facing() * duelOffset() : 0);
     const y = baseY - (reduced ? 0 : fl.age * (fl.kind === 'bark' ? 12 : 40));
     ctx.save();
@@ -1183,6 +1183,8 @@ function formatCombatLog16(mine, a, hit, effect, extra = '') {
       ' with the ' + wName + ' for ' + hit.damage + ' hit point' + (hit.damage === 1 ? '' : 's') + '.' + extra;
   }
   if (a.kind === 'npcPunch') {
+    if(a.attacker?.isRat)return !hit.hit ? attName+' snaps at your boots and misses.' :
+      hit.damage ? attName+' bites you for '+hit.damage+' HP.' : attName+' fails to bite through.';
     if (!hit.hit) return attName + ' swings at you and misses.';
     if (!hit.damage) return attName + ' punches you for no damage.' + extra;
     return (hit.critical ? attName + ' critically punches you' : attName + ' punches you') +
@@ -1283,6 +1285,7 @@ function examineTarget16(id) {
     return;
   }
   const ct = typeof resolveTargetById === 'function' ? resolveTargetById(id) : null;
+  if(ct?.isRat)return rats.examine(ct);
   if (ct && ct.isNpc) {
     const cond = examineCondition21(ct.hp, ct.maxHP).replace(/^It /, 'They ').replace(/^They is /, 'They are ');
     if (ct.dead) { update('You see: Dead ' + ct.name + '.'); return; }
@@ -1350,11 +1353,11 @@ function openYardMenu16(id, clientX, clientY) {
       acts.push({ icon: 'use', label: 'Loot', fn: () => go('enemy') });
     }
   } else if (isNPC && ct) {
-    if(ct.isDog&&ct.dead){ /* Look only. */ }
+    if((ct.isDog||ct.isRat)&&ct.dead){ /* Look only. */ }
     else if (ct.dead) {
       acts.push({ icon: 'use', label: 'Loot', fn: () => go(id) });
     } else {
-      if (!inBattle() && !ct.hostile) acts.push({ icon: ct.isDog?'use':'talk', label: ct.isDog?'Approach':'Talk', fn: () => { if (yardMode16 === 'attack') setYardMode16('move', true); go(id); } });
+      if (!ct.isRat && !inBattle() && !ct.hostile) acts.push({ icon: ct.isDog?'use':'talk', label: ct.isDog?'Approach':'Talk', fn: () => { if (yardMode16 === 'attack') setYardMode16('move', true); go(id); } });
       if (hasWeaponOrFist20()) {
         acts.push({ icon: 'attack', label: armed18() ? mode18(handAction(state), ct).name : 'Attack', fn: () => attackTarget(false, ct) });
         if (!hasTrait21('fastShot')) acts.push({ icon: 'attack', label: firearm18() ? 'Aimed Shot' : 'Aimed Attack', fn: () => attackTarget(true, ct) });
@@ -1410,7 +1413,7 @@ function updateCursorVisual16(e, hit) {
   if (yardMode16 === 'command' || (yardMode16 === 'move' && (hit.id || zoneHover))) {
     if (hit.id) {
       if (tgt) {
-        badge.textContent = tgt.isDog?'LOOK':(tgt.hp <= 0 || tgt.dead) ? 'LOOT' :
+        badge.textContent = tgt.isRat?(tgt.dead?'LOOK':'ATTACK'):tgt.isDog?'LOOK':(tgt.hp <= 0 || tgt.dead) ? 'LOOT' :
           tgt.isFoe ? (yardMode16 === 'command' ? 'EXAMINE' : 'ATTACK') :
           tgt.hostile ? 'ATTACK' : 'TALK';
       } else {
@@ -1426,7 +1429,7 @@ function updateCursorVisual16(e, hit) {
   const canPreviewAttack = field.classList.contains('attack-mode') && canManage() && !modal.open;
   if (canPreviewAttack && tgt && tgt.hp > 0 && !tgt.dead) {
     const c = state.combat, m = currentMode(handAction(state), tgt);
-    const bodyPart = tgt.isNpc&&!tgt.isDog ? 'torso' : 'body';
+    const bodyPart = tgt.isNpc&&!tgt.isDog&&!tgt.isRat ? 'torso' : 'body';
     if (armed18()) {
       if (m.reload) {
         if (inBattle()) previewAP16(m.ap);
@@ -4409,7 +4412,8 @@ async function expandAudioInputs22(fileList) {
     idleTimer32 = 13 + Math.random() * 10;
     const f = state?.combat?.foe;
     const pe = state?.profile?.perception ?? 5;
-    const foeDist = (f && f.hp > 0 && typeof findPath === 'function') ? findPath(player.cell, f.cell).length : 99;
+    // In a non-gate save the gate creature has no cell on this district's graph.
+    const foeDist = foeAlive() && f.cell ? findPath(player.cell, f.cell).length : Infinity;
     if (f && f.hp > 0 && foeDist <= pe * 2 && Math.random() < .5 && audio.bank?.clips.has('scuttle')) {
       audio.play('scuttle');
     } else {

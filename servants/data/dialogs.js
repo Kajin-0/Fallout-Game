@@ -308,7 +308,7 @@ window.initServantsModule = function initServantsModule() {
   // Perimeter Radscorpion stays passive while you explore Vault City unless provoked or approached closely
   const origCheckHostile = checkHostileRange;
   checkHostileRange = function () {
-    if (resumeWatch()) return true;
+    if (rats.disturb() || resumeWatch()) return true;
     if (window.ACTIVE_ZONE_ID !== 'processingGate' || inBattle() || !foeAlive() || state.hp <= 0 || state.ending || modal.open) return false;
     const path = findPath(player.cell, state.combat.foe.cell);
     if (!path.length || path.length > (st().foeProvoked ? sneakRange16() : 2)) return false;
@@ -2149,7 +2149,8 @@ window.initServantsModule = function initServantsModule() {
         }
         return barkNpc('stacksTenements', id, s.bellRelayReported
           ? ['Fuses are boxed. Waiting on your signal.', 'Kess got the word.']
-          : ['Kess gets the good fuses.', 'Keep clear of the shed.']);
+          : ['Kess gets the good fuses.', isNpcDead('scrapRat',zoneId)&&isNpcDead('ragRat',zoneId)
+              ? 'Glad those rats are gone.' : 'Rats got into the sacks by the tires.']);
       }
       if (id === 'joraStacks') {
         if (s.dornResolved && s.dornResolved !== 'soldJora' && state.companion?.id !== 'jora') {
@@ -4636,7 +4637,8 @@ window.initServantsModule = function initServantsModule() {
         innerGateGuard: 'Day Passes ready for inspection.',
         tessaStacks: 'Names on paper beat clubs in the dark.',
         ricoStacks: 'Water detail. Watch your step.',
-        vexStacks: 'Keep clear of the shed.',
+        vexStacks: isNpcDead('scrapRat',zId)&&isNpcDead('ragRat',zId)
+          ? 'Finally. I can leave a sack out overnight.' : 'Watch your ankles by the old tires.',
         joraStacks: 'Good to breathe free air again.',
         tomaStacks: 'You pulled me back from the grave, Thirteen.',
         tunnelRunner: 'Gecko conduit pressure holding steady.',

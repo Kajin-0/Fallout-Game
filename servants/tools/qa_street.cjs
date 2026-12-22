@@ -132,6 +132,17 @@ if(out)fs.mkdirSync(out,{recursive:true});
     place(cp,540,530);mark.hostile=true;mark.weapon='pistol';
     startCombat(false,mark);cues.length=0;runCompanionCombatTurn2274();
     const held=!cues.includes('pistol18')&&mark.hp===mark.maxHP;
+    // The companion can now attract fire. The guard has a clear lane to the
+    // player, but the barracks wall separates the preferred aggressive ally.
+    const health=cp.hp;cp.tactic='aggressive';
+    place(player,480,430);place(mark,480,480);place(cp,480,530);
+    const turn=state.combat;
+    turn.turn='enemy';turn.attacks=0;turn.enemyAP=5;turn.enemyQueue=[mark];
+    npcEnemyAction(mark);
+    const diverted=turn.action?.kind==='npcShoot'&&cp.hp===health&&!!traceWall(mark,cp);
+    if(!diverted)return {pass:false,held,diverted,kind:turn.action?.kind};
+    // Stage the original late-obstruction test outside companion priority.
+    turn.action=null;cp.tactic='defensive';place(cp,1010,530);place(player,480,531);
     place(mark,565,555);
     const c=state.combat;c.turn='enemy';c.attacks=0;c.enemyAP=5;c.enemyQueue=[mark];
     npcEnemyAction(mark);
@@ -140,7 +151,7 @@ if(out)fs.mkdirSync(out,{recursive:true});
     place(mark,480,450);
     a.pending={hit:true,critical:true,damage:90};
     stepScene(9);
-    return {pass:held&&a.result?.blocked&&state.hp===65,held,hp:state.hp};
+    return {pass:held&&diverted&&a.result?.blocked&&state.hp===65,held,diverted,hp:state.hp};
   });
   await check('Aimed dog attack uses body only',async()=>{
     await setup([980,545]);const d=yardDog.here();place(d,1064,545);

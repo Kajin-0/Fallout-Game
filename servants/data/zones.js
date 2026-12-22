@@ -375,6 +375,16 @@ window.SERVANTS_ZONES = {
     ],
     zoneActors: [
       {
+        id: 'scrapRat', skin: 'Rat', name: 'Scrap rat',
+        x: 201, y: 799, dir: 0, label: 'Attack the rat by the discarded tires',
+        examine: 'The nest smells of rancid fat.'
+      },
+      {
+        id: 'ragRat', skin: 'Rat', name: 'Nest rat',
+        x: 327, y: 767, dir: 4, label: 'Attack the rat in the rags',
+        examine: 'Something has shredded the old sacking.'
+      },
+      {
         id: 'tessaStacks',
         name: 'Tessa (Ledger Scribe)',
         skin: 'Skirt',

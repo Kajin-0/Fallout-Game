@@ -21,6 +21,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   function sizeZoneActor(btn,item) {
     const actor = state?.npcCombat?.[npcKey(window.ACTIVE_ZONE_ID,item.id)];
     if (actor?.dead && cityCast.has(actor.skin)) return cityCast.corpseBox(btn,actor);
+    if (actor?.isRat) return rats.marker(btn,actor);
     if (item.skin === 'Radscorpion') {
       btn.style.width = '116px';
       btn.style.height = '86px';
@@ -183,6 +184,10 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       if(window.unseenActor(item))return;
       const ct = typeof getNpcCombatant === 'function' ? getNpcCombatant(item.id, item.zoneId) : null;
       const atkCursor = yardMode16 === 'attack' || field.classList.contains('attack-mode');
+      if(ct?.isRat){
+        if(tryFieldSkill(ct.id))return;
+        return ct.dead?rats.examine(ct):attackTarget(false,ct);
+      }
       if(ct?.isDog){
         if(ct.dead)return yardDog.examine();
         if(!atkCursor&&!inBattle()){
@@ -291,6 +296,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         if (kind === 'actor') tracked = 'zactor:' + id;
         const atkCursor = yardMode16 === 'attack' || field.classList.contains('attack-mode');
         window._hoverZoneBadge = kind !== 'actor' ? 'USE'
+          : cur?.isRat ? (cur.dead?'LOOK':atkCursor?'':'ATTACK')
           : cur?.isDog && (cur.dead||!atkCursor) ? 'LOOK'
           : cur?.dead ? 'LOOT'
           : atkCursor ? ''
@@ -936,6 +942,10 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         const isDead = !!ct?.dead;
         const isHov = tracked === 'zactor:' + a.id;
         const atkHover = isHov && (yardMode16 === 'attack' || field.classList.contains('attack-mode'));
+        if(ct?.isRat){
+          drawables.push({y:ay,draw:()=>rats.draw(ct,ax,ay,ctx)});
+          continue;
+        }
         const rad = a.skin === 'Radscorpion';
         const registered = cityCast.has(ct?.skin);
         const needsCombatDraw = rad || ct && (registered || isDead || maleMotion.equipped(ct) || ct.attackPose || ct.hitT > 0 || ct.movingPose || atkHover);
@@ -1038,6 +1048,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
           for (const a of z.zoneActors) {
             if (a.hiddenWhen && a.hiddenWhen()) continue;
             if (a.showWhen && !a.showWhen()) continue;
+            if (a.skin==='Rat') continue; // Moving occupancy, preserve saved hex indices.
             if (typeof isNpcDead === 'function' && isNpcDead(a.id, zoneId)) continue;
             if (dist(x - a.x, y - a.y) < 58) { blocked = true; break; }
           }
@@ -1118,7 +1129,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if (typeof placeCompanionNearPlayer === 'function') placeCompanionNearPlayer(state?.companion, false);
     if (typeof syncCompanionMarker2274 === 'function') syncCompanionMarker2274();
     route = []; particles = []; floats16 = []; plan = null; pointer = swipe = null;
-    yardDog.enter();
+    yardDog.enter();rats.enter();
     rebuildZoneMarkers(z);
     hint('');
     cameraY22 = player.y - armorSize * 0.42;

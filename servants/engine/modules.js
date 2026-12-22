@@ -1091,7 +1091,7 @@ function fire18(forceAim,explicitTarget){
     span:throwOnly?.58:(motion?.span??clip.end/1000),contact:false};
   previous=performance.now();frameDuel();renderSlot();
  }
- if(mode.aimed)showAim(mode,0,commit,f);else commit(f.isNpc&&!f.isDog&&f.skin!=='Radscorpion'?'torso':'body');
+ if(mode.aimed)showAim(mode,0,commit,f);else commit(f.isNpc&&!f.isDog&&!f.isRat&&f.skin!=='Radscorpion'?'torso':'body');
 }
 const high18=[325,326,327,328,329,328,327,326,325],low18=[325,326,330,331,330,332,325];
 const shot26={
@@ -1483,7 +1483,7 @@ const Rules = (() => {
     const odds = clamp(skill - armorClass - blindPen - armPen);
     if (!odds || die(rng) > odds) return miss();
     const critical = die(rng) <= 5;
-    const low = w ? w.min : 3, high = w ? w.max : 7;
+    const low = w ? w.min : attacker?.isRat ? 1 : 3, high = w ? w.max : attacker?.isRat ? 3 : 7;
     const shots = (wId === 'smg10' && w?.burst) ? 3 : 1;
     let total = 0, hits = 0;
     for (let i = 0; i < shots; i++) {
@@ -1540,6 +1540,8 @@ const NPC_COMBAT_SPECS = {
   chamberCorvus:    { hp: 28, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 52, faction: 'vcCitizen',  xp: 80,  caps: 90, flee: true, loot: { shot: 1 } },
   chamberRook:      { hp: 40, ac: 15, dt: 2, dr: 25, weapon: 'pistol223',     skill: 78, faction: 'ncr',        xp: 110, caps: 80, loot: { pistol: 1, ammo: 10, shot: 1 } },
   dornBounty:       { hp: 52, ac: 14, dt: 4, dr: 30, weapon: 'combatShotgun', skill: 74, faction: 'slaver',     xp: 135, caps: 95, loot: { metal: 1, shells12: 8, shot: 1 } },
+  scrapRat: {hp:9,ac:4,dt:0,dr:0,skill:54,faction:'creature',xp:15},
+  ragRat:   {hp:8,ac:4,dt:0,dr:0,skill:52,faction:'creature',xp:15},
   cisternScorp1:    { hp: 26, ac: 8,  dt: 1, dr: 15, weapon: null,            skill: 62, faction: 'creature',   xp: 75,  caps: 0,  loot: { tail: 1 } },
   cisternScorp2:    { hp: 30, ac: 8,  dt: 1, dr: 15, weapon: null,            skill: 65, faction: 'creature',   xp: 85,  caps: 0,  loot: { tail: 1 } },
   cisternScorp3:    { hp: 38, ac: 10, dt: 2, dr: 20, weapon: null,            skill: 70, faction: 'creature',   xp: 105, caps: 0,  loot: { tail: 1 } },
@@ -1611,6 +1613,7 @@ function getNpcCombatant(id,zoneId=window.ACTIVE_ZONE_ID){
       xp:sp.xp||50,xpGiven:false,fallT:null,hitT:0,attackPose:null,
       loot,caps:sp.caps||0,moved:false
     };
+    if(src.skin==='Rat')Object.assign(rec,{kind:'rat',isRat:true,apMax:5});
     state.npcCombat[key]=rec;
   }else if(src){
     rec.name=src.name;rec.skin=src.skin;rec.appearance=src.appearance||'';
@@ -1652,6 +1655,7 @@ function syncNpcVisual(t){
     }
     const btn=document.querySelector('[data-zone-prop="'+t.id+'"]');
     if(btn){
+      if(t.isRat)rats.marker(btn,t);
       btn.style.left=t.x+'px';btn.style.top=t.y+'px';
       if(t.dead&&cityCast.has(t.skin))return cityCast.corpseBox(btn,t);
       if(t.dead){btn.style.width='124px';btn.style.height='72px';btn.style.marginLeft='-62px';btn.style.marginTop='-36px';}
@@ -1703,6 +1707,7 @@ function activeTarget(){
 }
 function targetAimPoint(f,high=false){
   const t=f||activeTarget()||state.combat.foe;
+  if(t?.isRat)return [t.x,t.y-armorSize*.067];
   if(t?.isDog)return [t.x,t.y-armorSize*.25];
   if(!t||t.isFoe)return adultAim31(t||state.combat.foe,high);
   if(t.skin==='Radscorpion'){
@@ -1722,7 +1727,7 @@ function resolveTargetById(id){
 }
 function meleePathToTarget(t){
   if(!t)return null;
-  if(t.isFoe)return closePath(player.cell,t.cell);
+  if(t.isFoe||t.isRat)return closePath(player.cell,t.cell);
   if(!window.traceWall(player,t)&&dist(player.x-t.x,player.y-t.y)<=138)return [];
   const g=activeGrid();
   const nearCells=g.filter(c=>dist(c.x-t.x,c.y-t.y)<=138&&!window.traceWall(c,t)).sort((a,b)=>dist(a.x-player.x,a.y-player.y)-dist(b.x-player.x,b.y-player.y));
@@ -1736,7 +1741,7 @@ function meleePathToTarget(t){
 }
 function isInMeleeReach(t){
   if(!t||window.traceWall(player,t))return false;
-  if(t.isFoe)return player.cell.near.includes(t.cell);
+  if(t.isFoe||t.isRat)return player.cell.near.includes(t.cell);
   return dist(player.x-t.x,player.y-t.y)<=148||player.cell===t.cell||!!t.cell?.near?.includes(player.cell);
 }
 // Player-initiated violence and scripted hostility are distinct. Resolve
@@ -1764,7 +1769,7 @@ function provokeNpc(t){
   t.dir=toward(player.x-t.x,player.y-t.y);
   syncNpcVisual(t);
   if(t.faction==='creature'){
-    spawnFloat16(t,'*Hiss!*','bark');
+    spawnFloat16(t,t.isRat?'*Squeak!*':'*Hiss!*','bark');
     for(const other of getZoneHumanCombatants(t.zoneId)){
       if(other===t||other.dead||other.hp<=0||other.faction!=='creature')continue;
       other.hostile=true;
@@ -1969,6 +1974,7 @@ window.startHostileEncounter=function startHostileEncounter(zoneId,actorIds,bark
 };
 function openNpcCorpseLoot(t){
   if(!t?.isNpc||!t.dead)return;
+  if(t.isRat)return rats.examine(t);
   if(t.isDog)return yardDog.examine();
   if(inBattle())return warn('Finish combat to loot.');
   if(t.id==='keeper'&&state.bag.annexCard)delete t.loot.annexCard;
@@ -1981,6 +1987,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
   const skin=t.skin||'Peasant',id=Appearance.clean(t.appearance);
   const row=t.dir??2;
   const gx=useLocalOrigin?0:x,gy=useLocalOrigin?0:y;
+  if(t.isRat)return rats.draw(t,gx,gy,g);
   if(cityCast.has(skin))return cityCast.world(t,gx,gy,h,isHovered,g,g!==ctx);
   if(skin==='Radscorpion'&&typeof adultFrames31==='object'&&art.rad){
     const sc=t.scale||0.90,z=adultScale31()*sc;
@@ -2259,6 +2266,12 @@ function startCombat(detected=false,initialTarget=null){
 }
 function endCombat(){
   if(!inBattle()||!canManage()||modal.open)return false;
+  // The nest is territorial. Withdrawing clears its aggression, not wounds or XP.
+  const enemies=getLivingHostiles();
+  if(enemies.length&&enemies.every(t=>t.isRat&&localRange(t,player)>4)){
+    for(const t of enemies)t.hostile=false;
+    leaveBattle('You shake off the rats.');return true;
+  }
   if(canBreakContact()){
     for(const t of getLivingHostiles())if(t.isNpc)t.watch=true;
     leaveBattle('You broke contact. Stay out of their sight.');
@@ -2331,6 +2344,7 @@ function targetStatus(target=null){
   const aware=(typeof hasPerk2274==='function'&&hasPerk2274('awareness'));
   const awareTag=aware?(' · '+f.hp+'/'+(f.maxHP||f.hp)+' HP'+(f.weapon&&goods[f.weapon]?' · '+goods[f.weapon].name:'')+' · AC '+(f.ac??8)+(f.ko>0?' · KO':'')):'';
   if(!inBattle()&&!atkCursor){
+    if(f.isRat)return nm+awareTag+' · Click to attack.';
     if(f.isFoe)return 'Radscorpion'+awareTag+' · Click to attack.';
     return f.hostile?(nm+awareTag+' · Hostile'):('Talk to '+nm+awareTag);
   }
@@ -2341,11 +2355,11 @@ function targetStatus(target=null){
     if(m.range>m.maxRange)return nm+awareTag+' · Out of range';
     const wall=window.traceWall(player,f);
     if(wall)return nm+awareTag+' · 0% · '+wall.name+' · '+m.ap+' AP';
-    return nm+awareTag+' · '+m.name+' '+aimChance(f.isNpc&&!f.isDog&&f.skin!=='Radscorpion'?'torso':'body',f)+'% · '+m.ap+' AP';
+    return nm+awareTag+' · '+m.name+' '+aimChance(f.isNpc&&!f.isDog&&!f.isRat&&f.skin!=='Radscorpion'?'torso':'body',f)+'% · '+m.ap+' AP';
   }
   if(!unarmed(id))return 'Swap items or free a hand in INV.';
   const path=meleePathToTarget(f),m=currentMode(id,f);
-  return nm+awareTag+' · '+(m.aimed?'Aim '+m.name:m.name+' '+aimChance(f.isNpc&&!f.isDog&&f.skin!=='Radscorpion'?'torso':'body',f)+'%')+' · '+(path?.length??0)+' move + '+m.ap+' AP';
+  return nm+awareTag+' · '+(m.aimed?'Aim '+m.name:m.name+' '+aimChance(f.isNpc&&!f.isDog&&!f.isRat&&f.skin!=='Radscorpion'?'torso':'body',f)+'%')+' · '+(path?.length??0)+' move + '+m.ap+' AP';
 }
 function aimAttack(){
   if(!canManage()||modal.open)return;
@@ -2381,7 +2395,7 @@ function attackTarget(forceAim=false,explicitTarget){
   }
   const mode=currentMode(id,target),steps=meleePathToTarget(target);
   if(steps===null)return warn('No path to target.');
-  if(!mode.aimed)return requestStrike(mode,target.isNpc&&!target.isDog&&target.skin!=='Radscorpion'?'torso':'body',target);
+  if(!mode.aimed)return requestStrike(mode,target.isNpc&&!target.isDog&&!target.isRat&&target.skin!=='Radscorpion'?'torso':'body',target);
   showAim(mode,steps.length,part=>requestStrike(mode,part,target),target);
 }
 function requestStrike(mode,part,target=activeTarget()){
@@ -2583,7 +2597,7 @@ window.syncCompanionMarker2274=syncCompanionMarker2274;
 const followSteps=new WeakMap();
 function tickCompanionFollow2274(dt){
   const cp=companionPresentHere();
-  if(!cp||cp.waitingZone||modal.open||!player||!dt)return;
+  if(!cp||cp.downed||cp.waitingZone||modal.open||!player||!dt)return;
   const gap=cp.distance==='close'?1.1:cp.distance==='far'?2.8:1.9;
   let step=followSteps.get(cp);
   if(inBattle()&&!step?.combat){
@@ -2786,7 +2800,7 @@ function runCompanionCombatTurn2274(){
           if(!state.foeXP){state.foeXP=true;awardXP21(110,'defeating the radscorpion with '+cp.name);}
         }else if(target.isNpc&&!target.dead){
           target.dead=true;target.hostile=false;target.fallT=0;target.attackPose=null;
-          audio.play(target.skin==='Radscorpion'?'death':'defeat');
+          audio.play(target.isRat?'impact':target.skin==='Radscorpion'?'death':'defeat');
           witnessImpact([target],cp,true);
           defeatReward(target,cp.name);
           syncNpcVisual(target);
@@ -2825,6 +2839,7 @@ function npcEnemyAction(e){
     return advanceEnemyQueue();
   }
   if(e.stun){e.stun=false;c.enemyAP=0;update(e.name+' is stunned and cannot act.');return advanceEnemyQueue();}
+  if(e.isRat)return rats.turn(e);
   // Smart Fallout 2 AI: wounded human fighters carrying a Stimpak inject one below 42% HP (consumes it from loot!)
   if(!e.flee&&e.skin!=='Radscorpion'&&e.hp<=e.maxHP*.42&&(e.loot?.shot||0)>0&&c.enemyAP>=2){
     e.loot.shot--;
@@ -2864,9 +2879,9 @@ function npcEnemyAction(e){
   if(cpTarget&&!cpTarget.downed&&!cpTarget.waitingZone&&c.attacks<2){
     const dPlayer=dist(e.x-player.x,e.y-player.y),dComp=dist(e.x-cpTarget.x,e.y-cpTarget.y);
     const wantComp=cpTarget.tactic==='aggressive'||dComp<dPlayer*0.88;
-    const compLos=typeof window.isLosBlocked==='function'&&window.isLosBlocked(e.x,e.y-36,cpTarget.x,cpTarget.y-36);
+    const compLos=window.traceWall(e,cpTarget);
     const compHex=Math.max(1,Math.round(dComp/HEX_DX));
-    if(wantComp&&((w&&!compLos&&compHex<=w.range&&c.enemyAP>=5)||(!w&&dComp<=148&&c.enemyAP>=3))){
+    if(wantComp&&!compLos&&((w&&compHex<=w.range&&c.enemyAP>=5)||(!w&&dComp<=148&&c.enemyAP>=3))){
       c.attacks++;c.enemyAP-=w?5:3;
       e.dir=toward(cpTarget.x-e.x,cpTarget.y-e.y);syncNpcVisual(e);
       const res=Rules.npcAttack(e,cpTarget.ac??10,cpTarget,Math.random);
@@ -3058,7 +3073,7 @@ function makeImpact(a){
   hp.hp=Math.max(0,hp.hp-hit.damage);
   if(!mine&&previousHP>0&&hp.hp===0)maleMotion.lethal(a,previousHP);
   if(mine&&f.isDog)yardDog.react(hit.hit);
-  const effect=mine&&!f.isDog&&hit.effect&&(hit.effect==='ko'||!f[hit.effect])?hit.effect:'';
+  const effect=mine&&!f.isDog&&!f.isRat&&hit.effect&&(hit.effect==='ko'||!f[hit.effect])?hit.effect:'';
   if(effect==='ko'){f.ko=2;f.stun=true;}
   else if(effect)f[effect]=true;
   if(mine&&f.isNpc&&!f.isDog&&hit.hit&&f.hp>0)f.hitT=.28;
@@ -3134,7 +3149,7 @@ function makeImpact(a){
           splashCount++;
           if(stgt.hp<=0&&stgt.isNpc&&!stgt.dead){
             stgt.dead=true;stgt.hostile=false;stgt.fallT=0;stgt.attackPose=null;
-            if(!stgt.isDog)audio.play(stgt.skin==='Radscorpion'?'death':'defeat');
+            if(!stgt.isDog)audio.play(stgt.isRat?'impact':stgt.skin==='Radscorpion'?'death':'defeat');
             defeatReward(stgt);
             syncNpcVisual(stgt);
           }
@@ -3204,7 +3219,7 @@ function makeImpact(a){
       }
     }
   }
-  if(mine&&!f.isDog&&hit.hit&&hit.damage>0&&f.hp>0){
+  if(mine&&!f.isDog&&!f.isRat&&hit.hit&&hit.damage>0&&f.hp>0){
     const hurtDelay=15;
     setTimeout(()=>{if(state===owner&&audio.enabled)audio.play((f.isNpc&&f.skin!=='Radscorpion')?'recoil':'foeHit',hit.critical?'heavy':'normal')},hurtDelay);
   }
@@ -3218,9 +3233,9 @@ function makeImpact(a){
       if(!state.foeXP){state.foeXP=true;awardXP21(110,'defeating the radscorpion');}
     }else if(f.isNpc&&!f.dead){
       f.dead=true;f.hostile=false;f.fallT=0;f.attackPose=null;
-      const death=!f.isDog&&maleMotion.shotDeath(a,previousHP,f.skin,f.dir);
+      const death=!f.isDog&&!f.isRat&&maleMotion.shotDeath(a,previousHP,f.skin,f.dir);
       if(death)f.death=death;
-      if(!f.isDog)audio.play(f.skin==='Radscorpion'?'death':'defeat');
+      if(!f.isDog)audio.play(f.isRat?'impact':f.skin==='Radscorpion'?'death':'defeat');
       extra+=' '+f.name+' was killed.';
       if(f.id==='haldenBos'||f.id==='haleEnclave'){
         extra+=' The power armor’s servo-locks fuse solid on power-down — the suit cannot be stripped.';
@@ -3701,7 +3716,7 @@ function detonateTrapAt2274(tr,triggerActor=null){
       if(v.isFoe){v.fallT=0;v.engaged=false;audio.play('death');if(!state.foeXP){state.foeXP=true;awardXP21(110,'blasting the radscorpion with a trap');}}
       else if(v.isNpc&&!v.dead){
         v.dead=true;v.hostile=false;v.fallT=0;v.attackPose=null;
-        audio.play(v.skin==='Radscorpion'?'death':'defeat');
+        audio.play(v.isRat?'impact':v.skin==='Radscorpion'?'death':'defeat');
         if(!v.xpGiven){v.xpGiven=true;awardXP21(v.xp||50,'defeating '+v.name+' with explosives');}
         syncNpcVisual(v);
       }
@@ -4139,7 +4154,7 @@ function findPath(a,b,blocked=null){
     const u=todo[n];if(u===b)break;
     const next=u.near.slice().sort((p,q)=>dist(p.x-b.x,p.y-b.y)-dist(q.x-b.x,q.y-b.y));
     for(const v of next)if(v!==blocked&&!from.has(v)&&!window.traceWall(u,v)&&
-      !(a===player.cell&&inBattle()&&yardDog.occupies(v))){todo.push(v);from.set(v,u)}
+      !rats.occupies(v)&&!(a===player.cell&&inBattle()&&yardDog.occupies(v))){todo.push(v);from.set(v,u)}
   }
   if(!from.has(b))return [];
   let path=[];for(let v=b;v!==a;v=from.get(v))path.unshift(v);
@@ -4352,7 +4367,7 @@ function go(id){
   const atkCursor=yardMode16==='attack'||field.classList.contains('attack-mode');
   const combatant=resolveTargetById(id);
   if(combatant){
-    if(combatant.isDog)return window.triggerZoneActorClick(combatant.id);
+    if(combatant.isDog||combatant.isRat)return window.triggerZoneActorClick(combatant.id);
     if(combatant.isFoe){
       if(!ready||$('#modal').open)return;
       if(combatant.hp>0)return attackTarget(false,combatant);
@@ -4411,6 +4426,10 @@ function locate(e){
         if(a.showWhen&&!a.showWhen())continue;
         if(window.unseenActor(a))continue;
         const ct=getNpcCombatant(a.id,z.id);
+        if(ct?.isRat){
+          if(rats.contains(ct,x,y))return {id:'zactor:'+a.id,actor:a};
+          continue;
+        }
         const ax=ct?ct.x:a.x,ay=ct?ct.y:a.y;
         const h=castHeight(a.skin||'Peasant',armorSize*(a.scale||.90));
         const dead=!!ct?.dead;
@@ -4732,7 +4751,7 @@ async function boot(){
   art.strikes=bank(0);art.kicks=bank(1);art.reactions=bank(2);
   art.interactions=bank(3);
   art.creature=splitFrames(creature,4,3);
-  await Promise.all([maleMotion.load(),Appearance.load(),cityCast.load(),yardDog.load()]);
+  await Promise.all([maleMotion.load(),Appearance.load(),cityCast.load(),yardDog.load(),rats.load()]);
 
   restart();
   previous=performance.now()-42;
@@ -4949,7 +4968,7 @@ function skill16(){
  if((state.bag.dynamite||0)>0){
   ops.push(['traps','Arm Timed Dynamite on ground ('+state.bag.dynamite+' left)'+apTag,()=>{hide();plantTrap2274('dynamite');}]);
   if(!inBattle()){
-   const targetsHere=getZoneHumanCombatants(zId).filter(t=>!t.dead&&t.hp>0&&t.skin!=='Radscorpion');
+   const targetsHere=getZoneHumanCombatants(zId).filter(t=>!t.dead&&t.hp>0&&!t.isRat&&t.skin!=='Radscorpion');
    if(targetsHere.length){
     ops.push(['steal','Shady Sands Shuffle — Plant lit Dynamite in pocket',()=>{
      show('Skilldex   /   Shady Sands Shuffle','Plant Lit Timed Dynamite','Pick an unsuspecting target to slip a live charge into their coat (Steal check):',
@@ -5902,7 +5921,7 @@ function drawHumanAimCanvas(t){
 function showAim(mode,moveAP,select,explicitTarget=null){
   const target=explicitTarget||activeTarget()||state.combat.foe;
   const isHuman=!!target?.isNpc&&target?.skin!=='Radscorpion';
-  const locs=target.isDog?[['body',200,200,'Body']]:isHuman?humanAimLocations:aimLocations;
+  const locs=target.isRat||target.isDog?[['body',200,200,'Body']]:isHuman?humanAimLocations:aimLocations;
   const {ap}=state.combat,total=moveAP+mode.ap,short=total>ap;
   const options=locs.map(([id,,,customLabel],i)=>{
     const chance=aimChance(id,target),label=customLabel||(id[0].toUpperCase()+id.slice(1));
@@ -5938,7 +5957,7 @@ function showAim(mode,moveAP,select,explicitTarget=null){
   cancel.setAttribute('aria-label','Cancel');
   const buttons=[...screen.querySelectorAll('[data-part]')];
   const wire=$('.aim-wire'),focus=$('.aim-focus');
-  drawAimScan(scan.querySelector('canvas'),target.isDog?yardDog.aim():isHuman?drawHumanAimCanvas(target):art.creature[0]);
+  drawAimScan(scan.querySelector('canvas'),target.isRat?rats.aim():target.isDog?yardDog.aim():isHuman?drawHumanAimCanvas(target):art.creature[0]);
 
   let active=-1,committed=false;
   function highlight(i){
@@ -5960,7 +5979,7 @@ function showAim(mode,moveAP,select,explicitTarget=null){
       select(b.dataset.part);
     };
   });
-  highlight(target.isDog?0:isHuman?4:1);
+  highlight(target.isRat||target.isDog?0:isHuman?4:1);
   // The picture is a safe preview surface on touch screens. Only a named
   // control or its shortcut commits an action and returns to the combat clock.
   scan.onpointermove=scan.onpointerdown=e=>{
@@ -6274,8 +6293,9 @@ function character(back=null){
   const d=CharacterStats.open(state),look={id:Appearance.clean(state.appearance)};
   const count=n=>n.toLocaleString('en-US');
   const moves=()=>['punch','kick'].flatMap(id=>Unarmed.modes(id,d.profile).filter(m=>!m.aimed));
-  const kills=Number(state.combat.foe.hp<=0);
-  const humanKills=Object.values(state.npcCombat||{}).filter(v=>v.dead).length;
+  const kills=Number(state.combat.foe.hp<=0)+Object.values(state.npcCombat||{}).filter(v=>v.dead&&v.skin==='Radscorpion').length;
+  const ratKills=Object.values(state.npcCombat||{}).filter(v=>v.dead&&v.isRat).length;
+  const humanKills=Object.values(state.npcCombat||{}).filter(v=>v.dead&&!v.isRat&&v.faction!=='creature').length;
   const journal=()=>{
     const activePerks=(state.perks||[]).map(id=>window.PERKS2274?.find(p=>p.id===id)?.name||id);
     const availPk=typeof availablePerks2274==='function'?availablePerks2274():0;
@@ -6293,7 +6313,7 @@ function character(back=null){
        ['NCR',rTier(sRep.ncr)],
        ['Followers',rTier(sRep.followers)],
        ['Brotherhood',rTier(sRep.bos)]],
-      [['Kills','Radscorpions   '+kills,'Humans   '+humanKills]]
+      [['Kills','Radscorpions   '+kills,'Humans   '+humanKills,'Rats   '+ratKills]]
     ];
   };
   let tab=0,chosen=matchMedia("(max-width:660px)").matches?"courier":"traps",heading=2,training=false,lastSkill="traps";
