@@ -264,6 +264,104 @@ window.SERVANTS_ZONES = {
         label: 'Talk to Sergeant Stark at the Inner City checkpoint',
         examine: 'Vault City Inner Gate Sergeant in polished Combat Armor. He inspects Day Passes and collar plates before allowing anyone into Downtown. He is uninjured.',
         anchor: [535, 195]
+      },
+      // Day 2 Visiting Regional Caravan (Reno-Mojave weather & special trade stock!)
+      {
+        id: 'caravanScout',
+        name: 'Caravan Master (Redding–Mojave Run)',
+        skin: 'Leather',
+        showWhen: () => (state?.story?.day || 1) >= 2,
+        x: 1385, y: 635, dir: 3, scale: 0.91,
+        label: 'Talk to the Visiting Regional Caravan Master',
+        examine: 'A road-dusted long-haul caravan master freshly arrived on Day 2 from Redding, New Reno, and the Mojave border. He is uninjured.',
+        anchor: [1315, 655]
+      },
+      {
+        id: 'day2Guard',
+        name: 'Caravan Guard',
+        ambientRole: 'caravanGuard',
+        skin: 'Jacket',
+        showWhen: () => (state?.story?.day || 1) >= 2,
+        x: 1465, y: 610, dir: 3, scale: 0.90,
+        label: 'Caravan Guard',
+        examine: 'A dusty hired caravan guard resting beside the newly arrived Redding freight packs. He is uninjured.',
+        anchor: [1395, 650]
+      },
+      // Authentic Fallout 2 unnamed generic Outer Courtyard crowd (NO Vault skins here — Courtyard residents, servants, caravan guards & perimeter guards!)
+      {
+        id: 'yardRes1',
+        name: 'Courtyard Resident',
+        ambientRole: 'resident',
+        skin: 'Peasant', appearance: 'A',
+        x: 910, y: 455, dir: 1, scale: 0.88,
+        patrol: [[845, 460], [1165, 455], [1045, 535]],
+        label: 'Courtyard Resident',
+        examine: 'A sunburned wastelander scraping by outside Vault City’s walls for the promise of turret protection. He is uninjured.',
+        anchor: [910, 500]
+      },
+      {
+        id: 'yardRes2',
+        name: 'Courtyard Resident',
+        ambientRole: 'resident',
+        skin: 'Skirt',
+        x: 560, y: 880, dir: 1, scale: 0.87,
+        patrol: [[485, 880], [835, 865]],
+        label: 'Courtyard Resident',
+        examine: 'A dusty Courtyard settler carrying a patched water jug along the southern wall. She is uninjured.',
+        anchor: [560, 845]
+      },
+      {
+        id: 'yardServ1',
+        name: 'Servant',
+        ambientRole: 'servant',
+        skin: 'Vest',
+        x: 345, y: 615, dir: 2, scale: 0.88,
+        patrol: [[315, 615], [520, 565]],
+        label: 'Servant',
+        examine: 'A bonded Courtyard laborer hauling ration crates between the Servant Barracks and the main lane. He is uninjured.',
+        anchor: [390, 625]
+      },
+      {
+        id: 'yardCaravan1',
+        name: 'Caravan Guard',
+        ambientRole: 'caravanGuard',
+        skin: 'Leather',
+        x: 995, y: 615, dir: 2, scale: 0.90,
+        label: 'Caravan Guard',
+        examine: 'A hired brahmin-trail guard watching the Courtyard trade stalls with a hand near his belt. He is uninjured.',
+        anchor: [955, 635]
+      },
+      {
+        id: 'yardCaravan2',
+        name: 'Caravan Guard',
+        ambientRole: 'caravanGuard',
+        skin: 'Jacket',
+        x: 1245, y: 635, dir: 3, scale: 0.90,
+        patrol: [[1195, 645], [1425, 585]],
+        label: 'Caravan Guard',
+        examine: 'A weathered caravan scout pacing the gravel road north of the southern arch gate. He is uninjured.',
+        anchor: [1225, 665]
+      },
+      {
+        id: 'yardGuard1',
+        name: 'Vault City Guard',
+        ambientRole: 'guard',
+        skin: 'Combat',
+        x: 1685, y: 505, dir: 3, scale: 0.92,
+        patrol: [[1695, 505], [1395, 565]],
+        label: 'Vault City Guard',
+        examine: 'A Vault City patrol guard in clean Combat Armor sweeping the eastern Courtyard perimeter. He is uninjured.',
+        anchor: [1635, 525]
+      },
+      {
+        id: 'yardGuard2',
+        name: 'Vault City Guard',
+        ambientRole: 'guard',
+        skin: 'Combat',
+        x: 785, y: 185, dir: 2, scale: 0.92,
+        label: 'Vault City Guard',
+        examine: 'A disciplined Vault City gate sentry backing up Sergeant Stark along the northern wall. He is uninjured.',
+        anchor: [765, 245]
       }
     ],
     zoneProps: {
@@ -281,6 +379,13 @@ window.SERVANTS_ZONES = {
         examine: 'A scuffed, jury-rigged pre-war Auto-Doc tucked beneath the Barracks eaves — originally Dr. Andrew’s Courtyard clinic machine from decades ago.',
         x: 685, y: 475,
         anchor: [740, 520]
+      },
+      courtyardBountyBoard: {
+        name: 'Courtyard Bounty & Odd-Jobs Post',
+        label: 'Check Courtyard Bounty & Odd-Jobs Board',
+        examine: 'A weathered timber post nailed with caravan odd-jobs, pest bounties, and NCR freight notices just east of Bram’s stall.',
+        x: 1085, y: 575,
+        anchor: [1085, 625]
       },
       spittoonDoor: {
         name: 'The Spittoon — Courtyard Tavern Lane',
@@ -406,6 +511,49 @@ window.SERVANTS_ZONES = {
         label: 'Talk to Toma resting by the Stacks cookfire',
         examine: 'Toma — stabilized and patched up after you saved his life on Day 1 beneath the shack awning. He owes you everything. He is uninjured.',
         anchor: [665, 535]
+      },
+      // Bustling unnamed Stacks Servant community
+      {
+        id: 'stServant1',
+        name: 'Servant',
+        ambientRole: 'servant',
+        skin: 'Peasant', appearance: 'A',
+        x: 495, y: 685, dir: 1, scale: 0.88,
+        patrol: [[455, 685], [825, 665]],
+        label: 'Servant',
+        examine: 'A tired Stacks servant carrying laundry and ration tins across the communal yard. He is uninjured.',
+        anchor: [535, 725]
+      },
+      {
+        id: 'stServant2',
+        name: 'Servant',
+        ambientRole: 'servant',
+        skin: 'Skirt',
+        x: 275, y: 715, dir: 1, scale: 0.87,
+        label: 'Servant',
+        examine: 'A Stacks resident mending burlap tarps outside the tenements. She eyes Vault blue warily. She is uninjured.',
+        anchor: [335, 725]
+      },
+      {
+        id: 'stServant3',
+        name: 'Servant',
+        ambientRole: 'servant',
+        skin: 'Vest',
+        x: 1095, y: 705, dir: 3, scale: 0.89,
+        patrol: [[1055, 705], [1345, 715]],
+        label: 'Servant',
+        examine: 'An off-shift servant pacing the east tenement lane, listening for patrol boots. He is uninjured.',
+        anchor: [1125, 745]
+      },
+      {
+        id: 'stServant4',
+        name: 'Servant',
+        ambientRole: 'servant',
+        skin: 'Peasant', appearance: 'D',
+        x: 945, y: 420, dir: 3, scale: 0.88,
+        label: 'Servant',
+        examine: 'An older bondservant reading the pinned flyers on the Stacks community board. He is uninjured.',
+        anchor: [905, 455]
       }
     ],
     zoneProps: {
@@ -618,6 +766,82 @@ window.SERVANTS_ZONES = {
         label: 'Talk to Dr. Hollis beside the Maintenance Center',
         examine: 'A nervous Vault City medical supply officer glancing up and down the brick avenue while clutching a sealed Auto-Doc cooler stamped VAULT 8 ONLY. He is uninjured.',
         anchor: [1245, 935]
+      },
+      // Authentic Fallout 2 unnamed Inner Downtown crowd (Vault City Citizens, Servants & Patrol Guards!)
+      {
+        id: 'dtCitizen1',
+        name: 'Vault City Citizen',
+        ambientRole: 'citizen',
+        skin: 'Vault', appearance: 'C',
+        x: 565, y: 715, dir: 1, scale: 0.90,
+        patrol: [[515, 725], [945, 655]],
+        label: 'Vault City Citizen',
+        examine: 'A spotless Vault City Citizen strolling the scrubbed brick boulevard with nose held high. He is uninjured.',
+        anchor: [615, 745]
+      },
+      {
+        id: 'dtCitizen2',
+        name: 'Vault City Citizen',
+        ambientRole: 'citizen',
+        skin: 'Skirt',
+        x: 1185, y: 615, dir: 3, scale: 0.88,
+        patrol: [[1135, 625], [1425, 545]],
+        label: 'Vault City Citizen',
+        examine: 'A neatly pressed Citizen inspecting the clean pavement on the approach to Vault 8. She is uninjured.',
+        anchor: [1185, 665]
+      },
+      {
+        id: 'dtCitizen3',
+        name: 'Vault City Citizen',
+        ambientRole: 'citizen',
+        skin: 'Vault', appearance: 'B',
+        x: 1105, y: 845, dir: 2, scale: 0.90,
+        patrol: [[1045, 865], [1285, 735]],
+        label: 'Vault City Citizen',
+        examine: 'A Vault City Citizen murmuring about NCR annexation taxes while pacing the south avenue. He is uninjured.',
+        anchor: [1085, 885]
+      },
+      {
+        id: 'dtServant1',
+        name: 'Servant',
+        ambientRole: 'servant',
+        skin: 'Peasant', appearance: 'B',
+        x: 685, y: 695, dir: 2, scale: 0.88,
+        label: 'Servant',
+        examine: 'A quiet municipal servant sweeping dust off the Downtown curb with practiced invisibility. He is uninjured.',
+        anchor: [735, 715]
+      },
+      {
+        id: 'dtServant2',
+        name: 'Servant',
+        ambientRole: 'servant',
+        skin: 'Vest',
+        x: 1295, y: 695, dir: 3, scale: 0.89,
+        patrol: [[1310, 695], [1165, 775]],
+        label: 'Servant',
+        examine: 'A Downtown maintenance servant ferrying tools along the brick sidewalk. He is uninjured.',
+        anchor: [1255, 735]
+      },
+      {
+        id: 'dtGuard1',
+        name: 'Vault City Guard',
+        ambientRole: 'guard',
+        skin: 'Combat',
+        x: 995, y: 655, dir: 2, scale: 0.92,
+        patrol: [[825, 695], [1235, 615]],
+        label: 'Vault City Guard',
+        examine: 'A Vault City Downtown security trooper watching for drawn weapons, contraband, and curfew violations. He is uninjured.',
+        anchor: [995, 695]
+      },
+      {
+        id: 'dtGuard2',
+        name: 'Vault City Guard',
+        ambientRole: 'guard',
+        skin: 'Combat',
+        x: 420, y: 115, dir: 2, scale: 0.92,
+        label: 'Vault City Guard',
+        examine: 'A Vault City sentry guarding the northern brick approach to Central Council Plaza. He is uninjured.',
+        anchor: [465, 145]
       }
     ],
     zoneProps: {
@@ -730,6 +954,60 @@ window.SERVANTS_ZONES = {
         label: 'Speak to the Council Honor Guard',
         examine: 'Immaculately armored Vault City guard watching the brushed-silver airlock of Central Council Hall. He is uninjured.',
         anchor: [1135, 605]
+      },
+      // Proconsul's Citizenship Examiner (homage to Fallout 2's brutal Proconsul Gregory Citizenship Test!)
+      {
+        id: 'proconsulExam',
+        name: 'Proconsul Mercer (Citizenship Examiner)',
+        skin: 'Vault', appearance: 'B', dialogueName: 'Proconsul Mercer',
+        x: 1035, y: 575, dir: 3, scale: 0.91,
+        label: 'Talk to Proconsul Mercer (Vault City Citizenship Test)',
+        examine: 'Vault City’s immaculate Proconsul holding an electronic Citizenship Aptitude slate — successor to old Proconsul Gregory’s notoriously impossible exam. He is uninjured.',
+        anchor: [985, 625]
+      },
+      // Bustling Central Council Plaza unnamed Citizens, Servant & Patrol Guard
+      {
+        id: 'cnCitizen1',
+        name: 'Vault City Citizen',
+        ambientRole: 'citizen',
+        skin: 'Vault', appearance: 'A',
+        x: 615, y: 675, dir: 1, scale: 0.90,
+        patrol: [[595, 685], [965, 665]],
+        label: 'Vault City Citizen',
+        examine: 'A Vault City Citizen strolling across Central Council Plaza while discussing the NCR census. He is uninjured.',
+        anchor: [665, 705]
+      },
+      {
+        id: 'cnCitizen2',
+        name: 'Vault City Citizen',
+        ambientRole: 'citizen',
+        skin: 'Skirt',
+        x: 1095, y: 695, dir: 3, scale: 0.88,
+        patrol: [[1055, 705], [1235, 615]],
+        label: 'Vault City Citizen',
+        examine: 'A composed Citizen watching the Council airlock steps with faint disdain for outsiders. She is uninjured.',
+        anchor: [1075, 735]
+      },
+      {
+        id: 'cnServant1',
+        name: 'Servant',
+        ambientRole: 'servant',
+        skin: 'Peasant', appearance: 'C',
+        x: 535, y: 745, dir: 1, scale: 0.88,
+        label: 'Servant',
+        examine: 'A municipal servant polishing the bronze Council plaza border markers. He is uninjured.',
+        anchor: [585, 755]
+      },
+      {
+        id: 'cnGuard1',
+        name: 'Vault City Guard',
+        ambientRole: 'guard',
+        skin: 'Combat',
+        x: 785, y: 785, dir: 2, scale: 0.92,
+        patrol: [[595, 785], [985, 785]],
+        label: 'Vault City Guard',
+        examine: 'A Vault City plaza guard patrolling the southern entrance to Central Council. He is uninjured.',
+        anchor: [785, 815]
       }
     ],
     zoneProps: {
@@ -914,6 +1192,48 @@ window.SERVANTS_ZONES = {
         label: 'Confront Dorn (Den Bounty Hunter)',
         examine: 'A broad-shouldered bounty hunter from The Den in riveted pre-war Metal Armor, resting one gauntleted palm on a Combat Shotgun while scanning the taproom for Jora. He is uninjured.',
         anchor: [705, 695]
+      },
+      // Nighttime Underground Fighting Pit Promoter (20:00–06:00 inside The Spittoon!)
+      {
+        id: 'pitPromoter',
+        name: 'Knuckles (Night Pit Promoter)',
+        skin: 'Jacket',
+        showWhen: () => typeof window.isNight2274 === 'function' && window.isNight2274(),
+        x: 1115, y: 745, dir: 3, scale: 0.91,
+        label: 'Talk to Knuckles (Courtyard Underground Fighting Pit)',
+        examine: 'A cauliflower-eared ex-New Reno cornerman taking quiet bare-knuckle wagers behind The Spittoon after dark (20:00–06:00). He is uninjured.',
+        anchor: [1075, 725]
+      },
+      // Unnamed Spittoon tavern crowd
+      {
+        id: 'barPatron1',
+        name: 'Bar Patron',
+        ambientRole: 'patron',
+        skin: 'Peasant', appearance: 'B',
+        x: 585, y: 575, dir: 1, scale: 0.88,
+        label: 'Bar Patron',
+        examine: 'A road-weary Courtyard drinker nursing a warm mug of rotgut near the bar counter. He is uninjured.',
+        anchor: [635, 605]
+      },
+      {
+        id: 'barPatron2',
+        name: 'Bar Patron',
+        ambientRole: 'patron',
+        skin: 'Vest',
+        x: 915, y: 645, dir: 3, scale: 0.89,
+        label: 'Bar Patron',
+        examine: 'A dust-caked wastelander watching Red’s dice table while complaining about Vault City tariffs. He is uninjured.',
+        anchor: [875, 665]
+      },
+      {
+        id: 'barCaravan1',
+        name: 'Caravan Guard',
+        ambientRole: 'caravanGuard',
+        skin: 'Leather',
+        x: 1255, y: 645, dir: 3, scale: 0.90,
+        label: 'Caravan Guard',
+        examine: 'An off-duty caravan guard leaning near the east planks, keeping one eye on Old Skeev’s booth. He is uninjured.',
+        anchor: [1235, 685]
       }
     ],
     zoneProps: {
@@ -1038,6 +1358,17 @@ window.SERVANTS_ZONES = {
         label: 'Talk to Phyllis near the Central Computer',
         examine: 'A tidy, pale Vault City Citizen in her fifties who has never once stepped outside Vault City’s walls. She is uninjured.',
         anchor: [995, 610]
+      },
+      {
+        id: 'v8Citizen1',
+        name: 'Vault City Citizen',
+        ambientRole: 'citizen',
+        skin: 'Vault', appearance: 'A',
+        x: 845, y: 515, dir: 1, scale: 0.89,
+        patrol: [[825, 525], [965, 445]],
+        label: 'Vault City Citizen',
+        examine: 'A Vault 8 archive technician quietly pacing the spotless corridor between Medical and the Central Computer. He is uninjured.',
+        anchor: [865, 545]
       }
     ],
     zoneProps: {
@@ -1068,6 +1399,13 @@ window.SERVANTS_ZONES = {
         examine: 'Towering banks of phosphor-green Vault-Tec mainframes housing Vault City’s entire citizen registry, G.E.C.K. historical logs, and Citizen Arden’s sealed archives.',
         x: 1225, y: 365,
         anchor: [1155, 430]
+      },
+      vault8WaterChips: {
+        name: 'Vault-Tec Storage Crate #409 (Misrouted Shipment)',
+        label: 'Inspect Vault-Tec Storage Crate #409',
+        examine: 'A dusty, steel-banded pre-war Vault-Tec shipping crate stenciled VAULT 13 [REROUTED -> VAULT 08] tucked along the east archive wall.',
+        x: 1275, y: 545,
+        anchor: [1185, 585]
       }
     },
     exits: []
@@ -1206,6 +1544,14 @@ window.SERVANTS_ZONES = {
         examine: 'Half-buried concrete pre-war bunker stenciled RELAY 04. An amber wall beacon pulses slowly while a dead Navarro-band transmitter loops “America the Beautiful” across the canyon.',
         x: 1275, y: 435,
         anchor: [1155, 565]
+      },
+      ridgeWaybill: {
+        name: 'Dropped Redding Courier Satchel',
+        label: 'Search Dropped Redding Courier Satchel',
+        examine: 'A torn leather courier pouch dropped beside the dusty trail switchback — Redding freight stamps peek out from the flap.',
+        hiddenWhen: () => !!state?.story?.waybillFound,
+        x: 765, y: 695,
+        anchor: [725, 725]
       }
     },
     exits: []

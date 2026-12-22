@@ -293,13 +293,80 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if (typeof syncCompanionMarker2274 === 'function') syncCompanionMarker2274();
   }
 
-  // Smooth camera follow on large scrolling maps + Exit Grid trigger + Pending Zone Action resolution
+  // Smooth camera follow on large scrolling maps + Ambient Crowd Patrols + Downtown Weapon Rules + Exit Grid trigger
+  let dtWeaponTimer = 0;
+  function tickAmbientCrowds2274(dt) {
+    if (!ready || !dt || inBattle() || modal.open || !player || !isCustomZone()) return;
+    const z = currentZone();
+    if (!z?.zoneActors?.length) return;
+    const zId = z.id;
+    let nearGuard = null;
+    for (const a of z.zoneActors) {
+      if (a.hiddenWhen && a.hiddenWhen()) continue;
+      if (a.showWhen && !a.showWhen()) continue;
+      const ct = typeof getNpcCombatant === 'function' ? getNpcCombatant(a.id, zId) : null;
+      if (ct?.dead || ct?.hostile) { a._movingPose = 0; continue; }
+      if (a.patrol?.length >= 2) {
+        if (a._patrolIdx == null) { a._patrolIdx = 1; a._pauseT = 1.2 + Math.random() * 2.5; }
+        if (a._pauseT > 0) {
+          a._pauseT -= dt;
+          a._movingPose = 0;
+        } else {
+          const [tx, ty] = a.patrol[a._patrolIdx];
+          const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
+          if (d < 8) {
+            a.x = tx; a.y = ty;
+            a._movingPose = 0;
+            a._patrolIdx = (a._patrolIdx + 1) % a.patrol.length;
+            a._pauseT = 2.6 + Math.random() * 3.4;
+          } else {
+            const spd = a.ambientRole === 'guard' ? 74 : 60;
+            const step = Math.min(d, spd * dt);
+            a.x += (dx / d) * step;
+            a.y += (dy / d) * step;
+            a.dir = toward(dx, dy);
+            a._walkPhase = ((a._walkPhase || 0) + dt * 7.5) % 8;
+            a._movingPose = 1 + Math.floor(a._walkPhase);
+          }
+          if (ct && !ct.moved) { ct.x = a.x; ct.y = a.y; ct.dir = a.dir; }
+          const zm = zoneMarkers.find(m => m.kind === 'actor' && m.id === a.id);
+          if (zm) {
+            zm.x = a.x; zm.y = a.y;
+            zm.anchor = [Math.round(a.x), Math.round(a.y + 38)];
+            zm.el.style.left = Math.round(a.x) + 'px';
+            zm.el.style.top = Math.round(a.y) + 'px';
+          }
+        }
+      }
+      if ((zId === 'vcDowntown' || zId === 'vcCouncil') &&
+          (a.ambientRole === 'guard' || a.id === 'vault8Guard' || a.id === 'councilGuard')) {
+        if (Math.hypot(a.x - player.x, a.y - player.y) < 260) nearGuard = a;
+      }
+    }
+    // Authentic Fallout 2 Inner Vault City rule: no drawn weapons in Downtown / Council!
+    const drawnWep = typeof handAction === 'function' ? handAction(state) : null;
+    if (nearGuard && drawnWep && goods[drawnWep]?.weapon && !state?.story?.chiefServant) {
+      dtWeaponTimer += dt;
+      if (!state.story.downtownWeaponWarned && dtWeaponTimer >= 0.8) {
+        state.story.downtownWeaponWarned = true;
+        dtWeaponTimer = 0;
+        spawnFloat16(nearGuard, 'Holster that weapon immediately, outsider!', 'bark');
+        update('Vault City Guard: “No drawn weapons inside Vault City! Holster your ' + goods[drawnWep].name + ' immediately.”');
+      } else if (state.story.downtownWeaponWarned && dtWeaponTimer >= 6.5 && typeof window.confrontDowntownWeapon2274 === 'function') {
+        dtWeaponTimer = 0;
+        window.confrontDowntownWeapon2274(zId, nearGuard, drawnWep);
+      }
+    } else {
+      dtWeaponTimer = 0;
+    }
+  }
   const origAdvance = advance;
   advance = function (dt) {
     if (exitCooldown > 0) exitCooldown = Math.max(0, exitCooldown - dt);
     const wasMoving = player?.moving;
     origAdvance(dt);
     if (typeof tickCompanionFollow2274 === 'function') tickCompanionFollow2274(dt);
+    tickAmbientCrowds2274(dt);
     const W = window.WORLD_W || 1672, H = window.WORLD_H || 941;
     if (player && (wasMoving || player.moving) && (W > 1672 || H > 941)) {
       const fw = field.clientWidth, fh = field.clientHeight;
@@ -874,7 +941,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
             ctx.restore();
             const id = Appearance.clean(a.appearance);
             const skin = a.skin || 'Peasant';
-            castFrame(ctx, skin, aDir, 0, ax, ay, h, id);
+            castFrame(ctx, skin, aDir, a._movingPose || 0, ax, ay, h, id);
           }
         });
       }
@@ -948,6 +1015,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
           for (const a of z.zoneActors) {
             if (a.hiddenWhen && a.hiddenWhen()) continue;
             if (a.showWhen && !a.showWhen()) continue;
+            if (a.patrol?.length) continue;
             if (typeof isNpcDead === 'function' && isNpcDead(a.id, zoneId)) continue;
             if (dist(x - a.x, y - a.y) < 58) { blocked = true; break; }
           }

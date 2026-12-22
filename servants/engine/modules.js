@@ -1541,7 +1541,18 @@ const NPC_COMBAT_SPECS = {
   bexCistern:       { hp: 32, ac: 12, dt: 1, dr: 20, weapon: 'pistol',        skill: 68, faction: 'stacks',     xp: 70,  caps: 18, loot: { ammo: 8, shot: 1 } },
   // Power Armor Teasers / Deterrents — intentionally dangerous & NEVER drop wearable Power Armor (servo locks fuse on power-down)
   haldenBos:        { hp: 110, ac: 25, dt: 12, dr: 40, weapon: 'laserRifle',  skill: 92, faction: 'bos',        xp: 220, caps: 45, loot: { fusionCell: 6, shot: 2 } },
-  haleEnclave:      { hp: 125, ac: 28, dt: 15, dr: 45, weapon: 'plasmaPistol',skill: 94, faction: 'enclave',    xp: 260, caps: 30, loot: { smallCell: 6 }, questDrop: ['enclaveHolodisk', () => !state.bag.enclaveHolodisk] }
+  haleEnclave:      { hp: 125, ac: 28, dt: 15, dr: 45, weapon: 'plasmaPistol',skill: 94, faction: 'enclave',    xp: 260, caps: 30, loot: { smallCell: 6 }, questDrop: ['enclaveHolodisk', () => !state.bag.enclaveHolodisk] },
+  proconsulExam:    { hp: 26, ac: 8,  dt: 0, dr: 10, weapon: null,            skill: 50, faction: 'vcCitizen',  xp: 65,  caps: 60, flee: true, loot: { shot: 1 } },
+  caravanScout:     { hp: 42, ac: 14, dt: 2, dr: 25, weapon: 'huntingRifle',  skill: 76, faction: 'caravan',    xp: 95,  caps: 90, loot: { huntingRifle: 1, fmj223: 8, shot: 1 } },
+  pitPromoter:      { hp: 44, ac: 12, dt: 1, dr: 20, weapon: null,            skill: 78, faction: 'caravan',    xp: 85,  caps: 80, loot: { buffout: 1, jacket: 1 } }
+};
+const AMBIENT_COMBAT_SPECS = {
+  citizen:      { hp: 24, ac: 8,  dt: 0, dr: 10, weapon: null,     skill: 44, faction: 'vcCitizen',  xp: 45, caps: 32, flee: true, loot: { soda: 1 } },
+  guard:        { hp: 48, ac: 20, dt: 5, dr: 40, weapon: 'pistol', skill: 78, faction: 'vcSecurity', xp: 115, caps: 42, loot: { pistol: 1, ammo: 10, combat: 1 } },
+  servant:      { hp: 20, ac: 6,  dt: 0, dr: 5,  weapon: null,     skill: 42, faction: 'stacks',     xp: 35, caps: 8,  flee: true, loot: {} },
+  resident:     { hp: 24, ac: 7,  dt: 0, dr: 5,  weapon: null,     skill: 48, faction: 'neutral',    xp: 40, caps: 14, flee: true, loot: { soda: 1 } },
+  caravanGuard: { hp: 38, ac: 13, dt: 2, dr: 20, weapon: 'pistol', skill: 72, faction: 'caravan',    xp: 85, caps: 30, loot: { pistol: 1, ammo: 8, leather: 1 } },
+  patron:       { hp: 28, ac: 8,  dt: 0, dr: 10, weapon: null,     skill: 54, faction: 'neutral',    xp: 45, caps: 18, flee: true, loot: { whiskey: 1 } }
 };
 
 function activeGrid(){return state?.room?house:cells}
@@ -1591,7 +1602,7 @@ function getNpcCombatant(id,zoneId=window.ACTIVE_ZONE_ID){
   let rec=state.npcCombat[key];
   if(!rec){
     if(!src)return null;
-    const sp=NPC_COMBAT_SPECS[id]||{hp:28,ac:8,dt:0,dr:10,weapon:null,skill:55,faction:'neutral',xp:50,caps:15,loot:{}};
+    const sp=NPC_COMBAT_SPECS[id]||(src.actorRef?.ambientRole&&AMBIENT_COMBAT_SPECS[src.actorRef.ambientRole])||{hp:28,ac:8,dt:0,dr:10,weapon:null,skill:55,faction:'neutral',xp:50,caps:15,loot:{}};
     const loot={...(sp.loot||{})};
     if(sp.questDrop&&sp.questDrop[1]())loot[sp.questDrop[0]]=1;
     rec={
@@ -1621,6 +1632,7 @@ function resetZoneActorHomes(){
     for(const a of (z.zoneActors||[])){
       if(a._homeX==null){a._homeX=a.x;a._homeY=a.y;a._homeDir=a.dir;}
       else{a.x=a._homeX;a.y=a._homeY;a.dir=a._homeDir;}
+      a._movingPose=0;a._patrolIdx=null;a._pauseT=0;
     }
   }
 }

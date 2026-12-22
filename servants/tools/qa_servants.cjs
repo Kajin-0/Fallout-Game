@@ -1578,6 +1578,252 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   ok(trapAndShuffle.mineTriggered && trapAndShuffle.mineDamaged && trapAndShuffle.planted && trapAndShuffle.redBlasted,
     'Live Trip-Mine blasts & cripples stepping enemies, and Shady Sands Shuffle plants lit Timed Dynamite in NPC pockets: ' + JSON.stringify(trapAndShuffle));
 
+  // 17. Bustling Unnamed Crowds + Patrols + Downtown Rules + Earned Vault 8 + Citizenship Test + Water Chips + 6 Origin Payoffs + Day 2 Caravan / Bounty Board / Night Fighting Pit / Low-INT Pass!
+  // 17a. Verify bustling unnamed crowds, ambient patrols moving cleanly, floating bark (NO modal!), and attackable generic Citizen!
+  await ev(() => {
+    restart();
+    state.story.downtownCleared = true;
+    state.bag.downtownPass = 1;
+    travelToZone('vcDowntown', [840, 680]);
+    cameraY22 = 620;
+    pan = (window.WORLD_W / 2 - 980) * sceneScale;
+    fit();
+  });
+  await p.waitForTimeout(160);
+  await snap('23_vc_downtown_bustling');
+
+  const crowdCheck = await ev(() => {
+    const dtActors = document.querySelectorAll('[data-zone-actor="1"]').length;
+    const c1 = window.SERVANTS_ZONES.vcDowntown.zoneActors.find(a => a.id === 'dtCitizen1');
+    c1._pauseT = 0; // begin patrol step immediately
+    const x0 = c1.x, y0 = c1.y;
+    advance(0.6);
+    const moved = Math.hypot(c1.x - x0, c1.y - y0) > 5;
+    floats16 = [];
+    runZoneAction('vcDowntown', 'dtCitizen1');
+    const barkedNoModal = !modal.open && floats16.length > 0;
+    const combatantOk = !!getNpcCombatant('dtCitizen1', 'vcDowntown') && getNpcCombatant('dtCitizen1', 'vcDowntown').faction === 'vcCitizen';
+    travelToZone('outerCourtyard', [960, 560]);
+    const yardActors = document.querySelectorAll('[data-zone-actor="1"]').length;
+    travelToZone('stacksTenements', [750, 600]);
+    const stacksActors = document.querySelectorAll('[data-zone-actor="1"]').length;
+    return { dtActors, yardActors, stacksActors, moved, barkedNoModal, combatantOk };
+  });
+  ok(crowdCheck.dtActors >= 11 && crowdCheck.yardActors >= 11 && crowdCheck.stacksActors >= 7 &&
+     crowdCheck.moved && crowdCheck.barkedNoModal && crowdCheck.combatantOk,
+    'Bustling unnamed Fallout 2 crowds populate Downtown/Courtyard/Stacks with smooth patrols, overhead barks, and full combatant support: ' + JSON.stringify(crowdCheck));
+
+  // 17b. Inner Gate Contraband Chem Inspection (Jet) + Inner Downtown Drawn-Weapon Enforcement!
+  await ev(() => {
+    restart();
+    state.story.downtownCleared = true;
+    state.bag.downtownPass = 1;
+    state.bag.jet = 1;
+    travelToZone('outerCourtyard', [535, 195]);
+    const ex = window.SERVANTS_ZONES.outerCourtyard.exits.find(e => e.requireAccess === 'downtown');
+    window.checkZoneExitAccess(ex);
+  });
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('New Reno Jet'));
+  await p.locator('.choices button', { hasText: 'Surrender the New Reno Jet' }).click();
+  await p.waitForFunction(() => !modal.open && window.ACTIVE_ZONE_ID === 'vcDowntown' && !state.bag.jet);
+  ok(true, 'Sergeant Stark detects contraband New Reno Jet at Inner Gate and lets player surrender it peacefully');
+
+  await ev(() => {
+    state.bag.pistol = 1; equip(state, 'pistol', 0); state.active = 0; renderSlot();
+    const g = window.SERVANTS_ZONES.vcDowntown.zoneActors.find(a => a.id === 'dtGuard1');
+    window.confrontDowntownWeapon2274('vcDowntown', g, 'pistol');
+  });
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Ordinance 4'));
+  await p.locator('.choices button', { hasText: 'Holster your weapon immediately' }).click();
+  await p.waitForFunction(() => !modal.open && !state.hands[state.active]);
+  ok(true, 'Inner Downtown Vault City Guard enforces Ordinance 4 (no drawn weapons) and holsters active weapon cleanly');
+
+  // 17c. Tightened Vault 8 Gate (no trivial IN 8 bluff!) + Proconsul Mercer Citizenship Test (Mentats synergy!) + Vault 8 Water Chips Crate #409 & Citizen Arden Archive 2272!
+  const v8Tight = await ev(() => {
+    restart();
+    state.profile.intelligence = 8;
+    state.profile.skills = { ...(state.profile.skills || {}), doctor: 20, speech: 30, sneak: 20, lockpick: 20 };
+    travelToZone('vcDowntown', [1500, 535]);
+    runZoneAction('vcDowntown', 'vault8Gate');
+    const btns = [...pane.querySelectorAll('.choices button')].map(b => b.textContent);
+    hide();
+    return { hasEasyBluff: btns.some(b => /Auto-Doc|8-Alpha|calibration/i.test(b)), hasAskHow: btns.some(b => /How does anyone/i.test(b)) };
+  });
+  ok(!v8Tight.hasEasyBluff && v8Tight.hasAskHow,
+    'Vault 8 Gate removes trivial free IN 8 bluff and requires earned credentials or high skills: ' + JSON.stringify(v8Tight));
+
+  // Take Proconsul Mercer's Citizenship Test using Mentats (+2 IN / +2 PE) to hit IN 9 / PE 9 / LK 8 -> 100% Pass -> Vault 8 Clearance!
+  await ev(() => {
+    state.profile.intelligence = 7;
+    state.profile.perception = 7;
+    state.profile.luck = 8;
+    state.bag.mentats = 1;
+    useItem('mentats'); // pushes effective IN -> 9, PE -> 9!
+    travelToZone('vcCouncil', [985, 625]);
+  });
+  await p.waitForTimeout(160);
+  await snap('24_vc_council_citizenship');
+  await ev(() => { runZoneAction('vcCouncil', 'proconsulExam'); });
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Citizenship Examination'));
+  await p.locator('.choices button', { hasText: 'take the Vault City Citizenship Test' }).click();
+  await p.locator('.choices button', { hasText: 'Sub-Clause III' }).click();
+  await p.locator('.choices button', { hasText: 'optical watermark' }).click();
+  await p.locator('.choices button', { hasText: 'Clause 14-B' }).click();
+  await p.waitForFunction(() => modal.open && modal.textContent.includes('100% PASSED'));
+  await p.locator('.choices button', { hasText: 'Proconsul Citizenship Exam Hash' }).click();
+  await p.waitForFunction(() => !modal.open && state.story.citizenshipPassed && !!state.bag.citizenshipHash && state.story.vault8Access);
+  ok(true, 'Proconsul Mercer Citizenship Test rewards Mentats synergy (IN 9 / PE 9 / LK 8) with 100% pass, Exam Hash, and Vault 8 access');
+
+  // Enter Vault 8 using Citizenship pass -> open Crate #409 (420 Misrouted Vault 13 Water Chips) & read Citizen Arden Archive 2272!
+  await ev(() => {
+    travelToZone('vcDowntown', [1585, 535]);
+    runZoneAction('vcDowntown', 'vault8Gate');
+  });
+  await p.waitForFunction(() => window.ACTIVE_ZONE_ID === 'vcVault8');
+  await ev(() => {
+    state.story.phyllisCode = true;
+    runZoneAction('vcVault8', 'vault8WaterChips');
+  });
+  await p.locator('.choices button', { hasText: 'ARCHIVE-08-ARDEN' }).click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('420 Misrouted Vault 13 Water Chips'));
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open && state.story.waterChipsFound && !!state.bag.waterChipRelic);
+
+  await ev(() => { runZoneAction('vcVault8', 'vault8Computer'); });
+  await p.locator('.choices button', { hasText: 'Citizen Arden’s Sealed Personal Log' }).click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('zero live Citizen births') && state.story.ardenVaultLogRead);
+  await p.locator('.choices button', { hasText: 'Disconnect' }).click();
+  await p.waitForFunction(() => !modal.open);
+  ok(true, 'Vault 8 Level 1 delivers Crate #409 (420 Misrouted Vault 13 Water Chips) & Citizen Arden Archive 2272 without needing an extra sub-level map');
+
+  // 17d. Verify 6 Origin Payoffs cleanly (voluntary, raided, slaver, outsideBorn, expelled, dontRemember)!
+  const originPayoffs = await ev(() => {
+    const out = {};
+    // 1. voluntary -> Marta Voss (+5% Speech)
+    restart(); state.story.origin = 'voluntary';
+    const sp0 = skillVal16('speech'); shiftTalk('cook');
+    [...pane.querySelectorAll('.choices button')].find(b => b.textContent.includes('free traveler')).click(); hide();
+    out.voluntary = skillVal16('speech') === sp0 + 5;
+    // 2. raided -> Old Pell (Stimpak + disarms tunnel trap) & Deputy Rook (sworn affidavit)
+    restart(); state.story.origin = 'raided';
+    shiftTalk('fitter');
+    [...pane.querySelectorAll('.choices button')].find(b => b.textContent.includes('off the flats')).click(); hide();
+    travelToZone('vcDowntown', [770, 790]); runZoneAction('vcDowntown', 'deputyRook');
+    [...pane.querySelectorAll('.choices button')].find(b => b.textContent.includes('Put me on the record')).click(); hide();
+    out.raided = !!state.story.tunnelTrapDisarmed && !!state.story.rookBriefed;
+    // 3. slaver -> Dorn Den cant (resolves bounty peacefully!)
+    restart(); state.story.origin = 'slaver'; state.story.joraFreed = true;
+    travelToZone('vcSpittoon', [705, 695]); runZoneAction('vcSpittoon', 'dornBounty');
+    [...pane.querySelectorAll('.choices button')].find(b => b.textContent.includes('Metzger')).click(); hide();
+    out.slaver = state.story.dornResolved === 'tricked';
+    // 4. outsideBorn -> Cass (free Brahmin Whiskey)
+    restart(); state.story.origin = 'outsideBorn';
+    travelToZone('vcSpittoon', [790, 505]); runZoneAction('vcSpittoon', 'cassVisitor');
+    [...pane.querySelectorAll('.choices button')].find(b => b.textContent.includes('hand-me-down blue suit')).click(); hide();
+    out.outsideBorn = (state.bag.whiskey || 0) >= 1;
+    // 5. expelled -> Dr. Troy (2 Stimpaks + free Auto-Doc) & Kess (Molotov)
+    restart(); state.story.origin = 'expelled';
+    talkWalker21();
+    [...pane.querySelectorAll('.choices button')].find(b => b.textContent.includes('threw me out')).click(); hide();
+    travelToZone('vcVault8', [615, 445]); runZoneAction('vcVault8', 'drTroy');
+    [...pane.querySelectorAll('.choices button')].find(b => b.textContent.includes('Overseer locked')).click(); hide();
+    out.expelled = (state.bag.molotov || 0) >= 1 && !!state.story.troyFreeImplant && (state.bag.shot || 0) >= 2;
+    // 6. dontRemember -> Dr. Lin (Mentats) & Vault 8 Auto-Doc memory recovery!
+    restart(); state.story.origin = 'dontRemember';
+    travelToZone('outerCourtyard', [815, 540]); runZoneAction('outerCourtyard', 'followersMedic');
+    [...pane.querySelectorAll('.choices button')].find(b => b.textContent.includes('intake file is blank')).click(); hide();
+    travelToZone('vcVault8', [525, 405]); runZoneAction('vcVault8', 'vault8AutoDoc');
+    [...pane.querySelectorAll('.choices button')].find(b => b.textContent.includes('Neural-Toxicology')).click(); hide();
+    out.dontRemember = (state.bag.mentats || 0) >= 1 && !!state.story.originPayoffUsed?.autoDocMemory;
+    return out;
+  });
+  ok(Object.values(originPayoffs).every(Boolean),
+    'All 6 Origin Payoffs trigger distinct dialogue & tangible Act I rewards: ' + JSON.stringify(originPayoffs));
+
+  // 17e. Day 2 Visiting Caravan, Courtyard Bounty Board + Ridge Waybill, Night Fighting Pit & Low-INT Comedy Pass!
+  await ev(() => {
+    restart();
+    state.story.day = 2;
+    state.caps = 200;
+    travelToZone('vcPerimeterRidge', [725, 725]);
+    runZoneAction('vcPerimeterRidge', 'ridgeWaybill');
+  });
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open && !!state.bag.reddingWaybill);
+
+  await ev(() => { travelToZone('outerCourtyard', [1315, 655]); });
+  const day2Check = await ev(() => ({
+    caravanPresent: !!document.querySelector('[data-zone-prop="caravanScout"]'),
+    bountyPresent: !!document.querySelector('[data-zone-prop="courtyardBountyBoard"]')
+  }));
+  ok(day2Check.caravanPresent && day2Check.bountyPresent,
+    'Day 2 Visiting Regional Caravan & Courtyard Bounty Board present in Outer Courtyard: ' + JSON.stringify(day2Check));
+
+  await ev(() => { runZoneAction('outerCourtyard', 'caravanScout'); });
+  await p.locator('.choices button', { hasText: 'New Reno, Redding, and the Mojave' }).click();
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Caesar') && pane.textContent.includes('Sheriff Marcus'));
+  await p.locator('.choices button').first().click();
+  await p.locator('.choices button', { hasText: 'Safe travels' }).click();
+  await p.waitForFunction(() => !modal.open && state.story.caravanMet);
+
+  const capsBeforeBounty = await ev(() => state.caps);
+  await ev(() => { runZoneAction('outerCourtyard', 'courtyardBountyBoard'); });
+  await p.locator('.choices button', { hasText: 'Contract #2' }).click();
+  await p.waitForFunction(() => !modal.open && state.story.bountyWaybill && !state.bag.reddingWaybill);
+  ok(await ev(b => state.caps === b + 85, capsBeforeBounty),
+    'Courtyard Bounty Board pays 85 caps for the Redding Waybill recovered from Northern Perimeter Ridge');
+
+  // Nighttime Underground Fighting Pit (21:00 behind The Spittoon) -> win Tier 1 bout!
+  await ev(() => {
+    state.clockMin = 21 * 60 + 15;
+    state.profile.strength = 8;
+    state.profile.skills = { ...(state.profile.skills || {}), unarmed: 95 };
+    travelToZone('vcSpittoon', [1075, 725]);
+  });
+  await p.waitForTimeout(160);
+  ok(await ev(() => !!document.querySelector('[data-zone-prop="pitPromoter"]')),
+    'Night Pit Promoter Knuckles spawns inside The Spittoon after 20:00');
+  await snap('25_spittoon_night_pit');
+  await ev(() => {
+    window._origRandPit = Math.random; Math.random = () => 0.1;
+    runZoneAction('vcSpittoon', 'pitPromoter');
+  });
+  await p.locator('.choices button', { hasText: 'Tier 1 Bout' }).click();
+  for (let r = 0; r < 6; r++) {
+    const done = await ev(() => state.story.pitRank >= 1);
+    if (done) break;
+    await p.locator('.choices button', { hasText: 'Heavy Haymaker' }).click();
+  }
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Victory over Scrapper Kid'));
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open);
+  await ev(() => { if (window._origRandPit) { Math.random = window._origRandPit; delete window._origRandPit; } });
+  ok(await ev(() => state.story.pitRank === 1), 'Nighttime Underground Fighting Pit resolves bare-knuckle Tier 1 knockout cleanly');
+
+  // Low-Intelligence (IN 2) Comedy Pass across Gate Guard Vance (LK 8 dumb luck), Proconsul Mercer, and Corporal Hale!
+  const lowIntPass = await ev(() => {
+    restart();
+    state.profile.intelligence = 2;
+    state.profile.luck = 8;
+    talk(); // Gate Guard Vance dumb-luck Annex Card!
+    [...pane.querySelectorAll('.choices button')].find(b => b.textContent.includes('leaky green box')).click();
+    const vanceCard = !!state.bag.annexCard;
+    hide();
+    travelToZone('vcCouncil', [985, 625]);
+    runZoneAction('vcCouncil', 'proconsulExam');
+    [...pane.querySelectorAll('.choices button')].find(b => b.textContent.includes('SHINY SMART-TEST')).click();
+    const mercerDumb = !!state.story.lowIntMercer && pane.textContent.includes('chew the stylus');
+    hide();
+    travelToZone('vcPerimeterRidge', [995, 560]);
+    runZoneAction('vcPerimeterRidge', 'haleEnclave');
+    [...pane.querySelectorAll('.choices button')].find(b => b.textContent.includes('BIG METAL BUG-MAN')).click();
+    const haleDumb = pane.textContent.includes('reboot my visor');
+    hide();
+    return { vanceCard, mercerDumb, haleDumb };
+  });
+  ok(lowIntPass.vanceCard && lowIntPass.mercerDumb && lowIntPass.haleDumb,
+    'Full Low-Intelligence (IN <= 3) Comedy Pass fires across Gate Guard Vance, Proconsul Mercer & Enclave Corporal Hale: ' + JSON.stringify(lowIntPass));
+
   await ev(() => restart());
   ok(await ev(() => !document.querySelector('[data-zone-prop]')), 'Restart clears other zones’ markers');
   assert.deepEqual(errors, [], 'Zero console/page/network errors');
