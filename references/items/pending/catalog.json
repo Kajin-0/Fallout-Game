@@ -1,0 +1,698 @@
+{
+  "status": "pending",
+  "notes": "Original uploads for future inventory art. Preserve existing art until reviewed. Stats are reference values only. Dynamite is a miscellaneous item with no weapon entry.",
+  "source": "RPU v2.4.34",
+  "equipment": "https://jansimek.github.io/fallout2-guide/data/equipment.json",
+  "prototypes": "https://jansimek.github.io/fallout2-guide/data/protos.json",
+  "items": [
+    {
+      "file": "Brass_Knuckles.webp",
+      "sha256": "9f88a8f857f8934a05d1b3f26e136fa253d24cd0607f555ef958ca8b9eb154f9",
+      "pid": 21,
+      "name": "Brass Knuckles",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/Brass_Knuckles/",
+      "stats": {
+        "weight": 1,
+        "cost": 40,
+        "damage": [
+          2,
+          5
+        ],
+        "damageType": "normal",
+        "minStrength": 1,
+        "twoHanded": false,
+        "attacks": [
+          {
+            "mode": "punch",
+            "skill": "unarmed",
+            "ap": 3,
+            "range": 1
+          }
+        ],
+        "caliber": null,
+        "capacity": 0,
+        "defaultAmmo": null,
+        "perk": null
+      }
+    },
+    {
+      "file": "Spiked_Knuckles.webp",
+      "sha256": "cb2170eb3c7f6b80a7de498388af48c85cd86d30b7e3b0e8c88617cdd9cff5a4",
+      "pid": 234,
+      "name": "Spiked Knuckles",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/Spiked_Knuckles/",
+      "stats": {
+        "weight": 1,
+        "cost": 250,
+        "damage": [
+          4,
+          10
+        ],
+        "damageType": "normal",
+        "minStrength": 1,
+        "twoHanded": false,
+        "attacks": [
+          {
+            "mode": "punch",
+            "skill": "unarmed",
+            "ap": 3,
+            "range": 1
+          }
+        ],
+        "caliber": null,
+        "capacity": 0,
+        "defaultAmmo": null,
+        "perk": null
+      }
+    },
+    {
+      "file": "Knife.webp",
+      "sha256": "6e2c1e9917126c4d34f4af6906aa402ac96083f5e6ff548d85e65138d7977e7f",
+      "pid": 4,
+      "name": "Knife",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/Knife/",
+      "stats": {
+        "weight": 1,
+        "cost": 40,
+        "damage": [
+          1,
+          6
+        ],
+        "damageType": "normal",
+        "minStrength": 2,
+        "twoHanded": false,
+        "attacks": [
+          {
+            "mode": "swing",
+            "skill": "melee_weapons",
+            "ap": 3,
+            "range": 1
+          },
+          {
+            "mode": "thrust",
+            "skill": "melee_weapons",
+            "ap": 3,
+            "range": 1
+          }
+        ],
+        "caliber": null,
+        "capacity": 0,
+        "defaultAmmo": null,
+        "perk": null
+      }
+    },
+    {
+      "file": "Sledgehammer.webp",
+      "sha256": "0cbfc4b325a37c4b3433f41a0ba789daba89a8fa2ce9527aa326986b3aca4a8a",
+      "pid": 6,
+      "name": "Sledgehammer",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/Sledgehammer/",
+      "stats": {
+        "weight": 12,
+        "cost": 120,
+        "damage": [
+          4,
+          9
+        ],
+        "damageType": "normal",
+        "minStrength": 6,
+        "twoHanded": true,
+        "attacks": [
+          {
+            "mode": "swing",
+            "skill": "melee_weapons",
+            "ap": 4,
+            "range": 2
+          },
+          {
+            "mode": "thrust",
+            "skill": "melee_weapons",
+            "ap": 5,
+            "range": 2
+          }
+        ],
+        "caliber": null,
+        "capacity": 0,
+        "defaultAmmo": null,
+        "perk": {
+          "id": 61,
+          "name": "Weapon Knockback"
+        }
+      }
+    },
+    {
+      "file": "Desert_Eagle_44.webp",
+      "sha256": "0fe0b0f115be6cf36191b22e269da7ff65b560152720496ac214c76b0c46566c",
+      "pid": 18,
+      "name": "Desert Eagle .44",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/Desert_Eagle_44/",
+      "stats": {
+        "weight": 4,
+        "cost": 800,
+        "damage": [
+          10,
+          16
+        ],
+        "damageType": "normal",
+        "minStrength": 4,
+        "twoHanded": false,
+        "attacks": [
+          {
+            "mode": "single",
+            "skill": "small_guns",
+            "ap": 5,
+            "range": 25
+          }
+        ],
+        "caliber": {
+          "id": 9,
+          "name": ".44 cal"
+        },
+        "capacity": 8,
+        "defaultAmmo": 31,
+        "perk": null
+      }
+    },
+    {
+      "file": "Frag_Grenade.webp",
+      "sha256": "c166fca3be48954b101fbd6d4e03fc1f6f39f4cc2f880a022679729726498b1b",
+      "pid": 25,
+      "name": "Grenade (Frag)",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/Grenade_Frag/",
+      "existingArt": "servants/art/items/fragGrenade.webp",
+      "stats": {
+        "weight": 1,
+        "cost": 150,
+        "damage": [
+          20,
+          35
+        ],
+        "damageType": "explosion",
+        "minStrength": 3,
+        "twoHanded": false,
+        "attacks": [
+          {
+            "mode": "throw",
+            "skill": "throwing",
+            "ap": 4,
+            "range": 15
+          }
+        ],
+        "caliber": null,
+        "capacity": 0,
+        "defaultAmmo": null,
+        "perk": null
+      }
+    },
+    {
+      "file": "Dynamite.webp",
+      "sha256": "06834bf3fc42166c125dc0ec2b6652a14a94aa289e481096fbddff3cd4dee237",
+      "pid": 51,
+      "name": "Dynamite",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/Dynamite/",
+      "existingArt": "servants/art/items/dynamite.webp",
+      "stats": {
+        "weight": 5,
+        "cost": 500,
+        "itemType": "misc"
+      }
+    },
+    {
+      "file": "Pipe_Rifle.webp",
+      "sha256": "a1faf1d539a86df2e0a3976830b69bc2f38e1eedf55fd8f03d748832e1ecbcff",
+      "pid": 299,
+      "name": "Pipe Rifle",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/Pipe_Rifle/",
+      "stats": {
+        "weight": 10,
+        "cost": 200,
+        "damage": [
+          5,
+          12
+        ],
+        "damageType": "normal",
+        "minStrength": 5,
+        "twoHanded": true,
+        "attacks": [
+          {
+            "mode": "single",
+            "skill": "small_guns",
+            "ap": 5,
+            "range": 20
+          }
+        ],
+        "caliber": {
+          "id": 8,
+          "name": "10mm"
+        },
+        "capacity": 1,
+        "defaultAmmo": 29,
+        "perk": null
+      }
+    },
+    {
+      "file": "Shotgun.webp",
+      "sha256": "d666f73a69c1817f934376e8cbb2721b4963637f8f767e7883dfd970c7a5ea12",
+      "pid": 94,
+      "name": "Shotgun",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/Shotgun/",
+      "stats": {
+        "weight": 5,
+        "cost": 800,
+        "damage": [
+          12,
+          22
+        ],
+        "damageType": "normal",
+        "minStrength": 4,
+        "twoHanded": true,
+        "attacks": [
+          {
+            "mode": "single",
+            "skill": "small_guns",
+            "ap": 5,
+            "range": 14
+          }
+        ],
+        "caliber": {
+          "id": 11,
+          "name": "12-gauge"
+        },
+        "capacity": 2,
+        "defaultAmmo": 95,
+        "perk": {
+          "id": 59,
+          "name": "Weapon Accurate"
+        }
+      }
+    },
+    {
+      "file": "Scoped_Hunting_Rifle.webp",
+      "sha256": "4b6af3200b2a283e41006d159aaa98cb4e5c5a0fc711b20f63359ee6daf49ae4",
+      "pid": 287,
+      "name": "Scoped Hunting Rifle",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/Scoped_Hunting_Rifle/",
+      "stats": {
+        "weight": 11,
+        "cost": 1500,
+        "damage": [
+          8,
+          20
+        ],
+        "damageType": "normal",
+        "minStrength": 5,
+        "twoHanded": true,
+        "attacks": [
+          {
+            "mode": "single",
+            "skill": "small_guns",
+            "ap": 5,
+            "range": 40
+          }
+        ],
+        "caliber": {
+          "id": 5,
+          "name": ".223"
+        },
+        "capacity": 10,
+        "defaultAmmo": 34,
+        "perk": {
+          "id": 64,
+          "name": "Weapon Scope Range"
+        }
+      }
+    },
+    {
+      "file": "Crowbar.webp",
+      "sha256": "306f023cd48b4ec5492fc056ba6849ccce1a648991216d3e1d7d6483c3b94141",
+      "pid": 20,
+      "name": "Crowbar",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/Crowbar/",
+      "stats": {
+        "weight": 5,
+        "cost": 65,
+        "damage": [
+          3,
+          10
+        ],
+        "damageType": "normal",
+        "minStrength": 5,
+        "twoHanded": false,
+        "attacks": [
+          {
+            "mode": "swing",
+            "skill": "melee_weapons",
+            "ap": 4,
+            "range": 1
+          }
+        ],
+        "caliber": null,
+        "capacity": 0,
+        "defaultAmmo": null,
+        "perk": null
+      }
+    },
+    {
+      "file": "Power_Fist.webp",
+      "sha256": "32a628e43ceaf5cdca501a84a0b23b3ab51326c26d691cae130b03b67d0ddb3f",
+      "pid": 235,
+      "name": "Power Fist",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/Power_Fist/",
+      "stats": {
+        "weight": 7,
+        "cost": 2200,
+        "damage": [
+          12,
+          24
+        ],
+        "damageType": "normal",
+        "minStrength": 1,
+        "twoHanded": false,
+        "attacks": [
+          {
+            "mode": "punch",
+            "skill": "unarmed",
+            "ap": 3,
+            "range": 1
+          }
+        ],
+        "caliber": {
+          "id": 3,
+          "name": "C Energy Cell"
+        },
+        "capacity": 25,
+        "defaultAmmo": 38,
+        "perk": {
+          "id": 60,
+          "name": "Weapon Penetrate"
+        }
+      }
+    },
+    {
+      "file": "Combat_Knife.webp",
+      "sha256": "5a1fef7f03defd791af79482525af6e51e4588f8b44218553ed90a896f95c8d3",
+      "pid": 236,
+      "name": "Combat Knife",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/Combat_Knife/",
+      "stats": {
+        "weight": 2,
+        "cost": 165,
+        "damage": [
+          3,
+          10
+        ],
+        "damageType": "normal",
+        "minStrength": 2,
+        "twoHanded": false,
+        "attacks": [
+          {
+            "mode": "swing",
+            "skill": "melee_weapons",
+            "ap": 3,
+            "range": 1
+          },
+          {
+            "mode": "thrust",
+            "skill": "melee_weapons",
+            "ap": 3,
+            "range": 1
+          }
+        ],
+        "caliber": null,
+        "capacity": 0,
+        "defaultAmmo": null,
+        "perk": null
+      }
+    },
+    {
+      "file": "Cattle_Prod.webp",
+      "sha256": "00cd40ae9bed95babff1d35dd8436bf1ba5a8091f6d7d2fe0511f9e280565bab",
+      "pid": 160,
+      "name": "Cattle Prod",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/Cattle_Prod/",
+      "stats": {
+        "weight": 3,
+        "cost": 600,
+        "damage": [
+          12,
+          20
+        ],
+        "damageType": "electrical",
+        "minStrength": 4,
+        "twoHanded": false,
+        "attacks": [
+          {
+            "mode": "swing",
+            "skill": "melee_weapons",
+            "ap": 4,
+            "range": 1
+          },
+          {
+            "mode": "thrust",
+            "skill": "melee_weapons",
+            "ap": 4,
+            "range": 1
+          }
+        ],
+        "caliber": {
+          "id": 3,
+          "name": "C Energy Cell"
+        },
+        "capacity": 20,
+        "defaultAmmo": 38,
+        "perk": {
+          "id": 59,
+          "name": "Weapon Accurate"
+        }
+      }
+    },
+    {
+      "file": "Throwing_Knife.webp",
+      "sha256": "c852eb335f38fdc0e1e92e82daf1028a941a7fbf47010c9f472ca030a1ce9d3b",
+      "pid": 45,
+      "name": "Throwing Knife",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/Throwing_Knife/",
+      "stats": {
+        "weight": 1,
+        "cost": 100,
+        "damage": [
+          3,
+          6
+        ],
+        "damageType": "normal",
+        "minStrength": 3,
+        "twoHanded": false,
+        "attacks": [
+          {
+            "mode": "throw",
+            "skill": "throwing",
+            "ap": 5,
+            "range": 16
+          },
+          {
+            "mode": "swing",
+            "skill": "melee_weapons",
+            "ap": 4,
+            "range": 1
+          }
+        ],
+        "caliber": null,
+        "capacity": 0,
+        "defaultAmmo": null,
+        "perk": null
+      }
+    },
+    {
+      "file": "Laser_Pistol.webp",
+      "sha256": "2e457b16d538d3add35566a4268f87634113f9f589c49c0cbc7c412d8ed78474",
+      "pid": 16,
+      "name": "Laser Pistol",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/Laser_Pistol/",
+      "stats": {
+        "weight": 4,
+        "cost": 1400,
+        "damage": [
+          10,
+          22
+        ],
+        "damageType": "laser",
+        "minStrength": 3,
+        "twoHanded": false,
+        "attacks": [
+          {
+            "mode": "single",
+            "skill": "energy_weapons",
+            "ap": 5,
+            "range": 35
+          }
+        ],
+        "caliber": {
+          "id": 3,
+          "name": "C Energy Cell"
+        },
+        "capacity": 12,
+        "defaultAmmo": 38,
+        "perk": null
+      }
+    },
+    {
+      "file": "Super_Sledgehammer.webp",
+      "sha256": "3fe4b5d5aceded6c13c28eb52448a2e201e3f6d517784fcd9659578fb3ebf47a",
+      "pid": 115,
+      "name": "Super Sledge",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/Super_Sledge/",
+      "stats": {
+        "weight": 12,
+        "cost": 3750,
+        "damage": [
+          18,
+          36
+        ],
+        "damageType": "normal",
+        "minStrength": 5,
+        "twoHanded": true,
+        "attacks": [
+          {
+            "mode": "swing",
+            "skill": "melee_weapons",
+            "ap": 3,
+            "range": 2
+          },
+          {
+            "mode": "thrust",
+            "skill": "melee_weapons",
+            "ap": 4,
+            "range": 2
+          }
+        ],
+        "caliber": null,
+        "capacity": 0,
+        "defaultAmmo": null,
+        "perk": {
+          "id": 61,
+          "name": "Weapon Knockback"
+        }
+      }
+    },
+    {
+      "file": "Minigun.webp",
+      "sha256": "617443a495bf9e2e009859537480778166d029e64321451a9376f9834b63af86",
+      "pid": 12,
+      "name": "Minigun",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/Minigun/",
+      "stats": {
+        "weight": 28,
+        "cost": 3800,
+        "damage": [
+          7,
+          11
+        ],
+        "damageType": "normal",
+        "minStrength": 7,
+        "twoHanded": true,
+        "attacks": [
+          {
+            "mode": "burst",
+            "skill": "big_guns",
+            "ap": 6,
+            "range": 35,
+            "rounds": 40
+          }
+        ],
+        "caliber": {
+          "id": 6,
+          "name": "5mm"
+        },
+        "capacity": 120,
+        "defaultAmmo": 35,
+        "perk": {
+          "id": 58,
+          "name": "Weapon Long Range"
+        }
+      }
+    },
+    {
+      "file": "FN_FAL.webp",
+      "sha256": "cb7d8c18d3a3b0c06e0589f168b3bdf475380edf4e5e7ade132cbcb9928025cb",
+      "pid": 351,
+      "name": "FN FAL",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/FN_FAL/",
+      "stats": {
+        "weight": 9,
+        "cost": 1500,
+        "damage": [
+          9,
+          18
+        ],
+        "damageType": "normal",
+        "minStrength": 5,
+        "twoHanded": true,
+        "attacks": [
+          {
+            "mode": "single",
+            "skill": "small_guns",
+            "ap": 5,
+            "range": 35
+          },
+          {
+            "mode": "burst",
+            "skill": "small_guns",
+            "ap": 6,
+            "range": 30,
+            "rounds": 10
+          }
+        ],
+        "caliber": {
+          "id": 18,
+          "name": "7.62mm"
+        },
+        "capacity": 20,
+        "defaultAmmo": 363,
+        "perk": null
+      }
+    },
+    {
+      "file": "HK_CAWS.webp",
+      "sha256": "bd630950af42965db36317ed8f4932245b102b3b2aeaae05e7de6e632d0c8d23",
+      "pid": 268,
+      "name": "H&K CAWS",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/H_K_CAWS/",
+      "stats": {
+        "weight": 5,
+        "cost": 4750,
+        "damage": [
+          15,
+          25
+        ],
+        "damageType": "normal",
+        "minStrength": 6,
+        "twoHanded": true,
+        "attacks": [
+          {
+            "mode": "single",
+            "skill": "small_guns",
+            "ap": 5,
+            "range": 30
+          },
+          {
+            "mode": "burst",
+            "skill": "small_guns",
+            "ap": 6,
+            "range": 20,
+            "rounds": 5
+          }
+        ],
+        "caliber": {
+          "id": 11,
+          "name": "12-gauge"
+        },
+        "capacity": 10,
+        "defaultAmmo": 95,
+        "perk": {
+          "id": 59,
+          "name": "Weapon Accurate"
+        }
+      }
+    }
+  ]
+}
