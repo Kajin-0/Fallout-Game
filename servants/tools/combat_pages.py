@@ -1,6 +1,8 @@
 """Generate lossless play-scale sprite pages from the final, registered art.
 
 Usage: python3 tools/combat_pages.py OUTPUT.js (requires Pillow with WebP).
+For byte comparison with the shipped Skilldex build, use Pillow 12.1.0
+with libwebp 1.6.0. Pillow 13 changes the resampled pixels before encoding.
 No reference imagery or intermediate renders are used. The original sources
 remain available to the full-size viewer and close-up paths.
 """
@@ -112,6 +114,21 @@ def sources():
     return [job for job in jobs.values() if job[3]]
 
 
+def compact_tile(source):
+    # The original encoder can normalize invisible RGB. Use its decoded
+    # pixels as the contract, including every channel under zero alpha.
+    original = io.BytesIO()
+    source.save(original, 'WEBP', lossless=True, method=3, quality=50)
+    rgba = Image.open(original).convert('RGBA')
+    candidate = io.BytesIO()
+    rgba.save(candidate, 'WEBP', lossless=True, exact=True, method=4, quality=75)
+    if candidate.tell() < len(original.getbuffer()):
+        decoded = Image.open(candidate).convert('RGBA')
+        if decoded.size == rgba.size and decoded.tobytes() == rgba.tobytes():
+            return candidate.getvalue()
+    return original.getvalue()
+
+
 def split(job):
     file, labels, factor, rects = job
     im = Image.open(ROOT / file).convert('RGBA')
@@ -119,9 +136,8 @@ def split(job):
     canvas = None
     def flush():
         if canvas is not None:
-            buf = io.BytesIO()
-            canvas.crop((0,0,right,y+row)).save(buf, 'WEBP', lossless=True, method=3, quality=50)
-            pages.append('data:image/webp;base64,' + base64.b64encode(buf.getvalue()).decode())
+            tile = compact_tile(canvas.crop((0,0,right,y+row)))
+            pages.append('data:image/webp;base64,' + base64.b64encode(tile).decode())
     # Resample each cell independently in premultiplied space. Never filter
     # across a neighbour. Keep a transparent gutter on every side.
     for u,v,w,h in rects:

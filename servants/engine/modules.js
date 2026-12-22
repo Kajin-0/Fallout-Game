@@ -324,7 +324,7 @@ class Soundscape {
   setEnabled(on) {
     if (!on && !this.enabled) return false;
     try {
-      if (!this.ctx) this._init();
+      if (!this.ctx || this.ctx.state === 'closed') this._init();
       if (this.enabled !== !!on) {
         this.enabled = !!on;
         document[on ? 'addEventListener' : 'removeEventListener']('visibilitychange', this._visibility);
@@ -338,9 +338,23 @@ class Soundscape {
     }
     return this.enabled;
   }
-  _init() {
+  prepare() {
+    const device = pendingAudioContext;
+    pendingAudioContext = null;
+    if (!device || device.state === 'closed') return;
+    try {
+      this._init(device);
+      const url = window.LAST_DRAW_MUSIC;
+      if (url?.startsWith('data:audio/mpeg;base64,') && Uint8Array.fromBase64) {
+        this.scoreBytes = {url, bytes:Uint8Array.fromBase64(url.slice(url.indexOf(',')+1)).buffer};
+      }
+    } catch {
+      this._close();
+    }
+  }
+  _init(device) {
     const AC = window.AudioContext || window.webkitAudioContext;
-    const c = this.ctx = new AC();
+    const c = this.ctx = device || new AC();
     this.mix = c.createGain();
     this.mix.gain.value = .88;
     this.out = c.createGain();
@@ -369,7 +383,7 @@ class Soundscape {
     if (this.ctx) this.ctx.close().catch(() => {});
     this.ctx = this.noise = this.mix = this.dry = this.out = null;
     this._scuttleSrc = null;
-    this.music = this.trackReady = false;
+    this.music = this.trackReady = this.triedMusic = false;
   }
   async _startMusic(url) {
     // Private builds supply either a local file or an embedded data URI.
@@ -380,7 +394,10 @@ class Soundscape {
       // Parsing a multi-megabyte data URL in fetch can block the first
       // gesture. Decode the exact embedded bytes directly where supported.
       let bytes;
-      if(url.startsWith('data:audio/mpeg;base64,') && Uint8Array.fromBase64){
+      if(this.scoreBytes?.url===url){
+        bytes=this.scoreBytes.bytes;
+        this.scoreBytes=null;
+      }else if(url.startsWith('data:audio/mpeg;base64,') && Uint8Array.fromBase64){
         bytes=Uint8Array.fromBase64(url.slice(url.indexOf(',')+1)).buffer;
       }else{
         const response=await fetch(url);
@@ -427,7 +444,7 @@ class Soundscape {
     clearTimeout(this.off);
     this.out.gain.setTargetAtTime(live ? 1 : 0, c.currentTime, .015);
     if (live) {
-      c.resume().catch(() => {});
+      c.resume?.()?.catch(() => {});
       if (window.LAST_DRAW_MUSIC && !this.triedMusic) {
         this.triedMusic = true;
         this._startMusic(window.LAST_DRAW_MUSIC);
@@ -445,8 +462,7 @@ class Soundscape {
       this.next = null;
       this.off = setTimeout(() => {
         // Suspended audio time preserves the playhead across mute and tab changes.
-        if (!this.enabled && !this.music) this._close();
-        else if (!this.enabled || document.hidden) c.suspend().catch(() => {});
+        if (this.ctx===c && (!this.enabled || document.hidden)) c.suspend?.()?.catch(() => {});
       }, 100);
     }
   }
@@ -5032,6 +5048,7 @@ async function boot(){
     loadImage('Station background',plate.src);
   const skins=['T51b','Enclave','Vest','Vault','Skirt','Leather','Jacket','Combat','Metal','Peasant'];
   const players=['T51b','Vault','Leather','Jacket','Combat','Metal'];
+  audio.prepare();
   const worldTiles=combatPages.load();
   const [yard,faces,creature,room,rad,...cast]=await Promise.all([
     background,asset('shift-faces.webp'),asset('scorpion.png'),asset('cistern.webp'),asset('rad-adult.webp'),

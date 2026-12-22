@@ -4,7 +4,12 @@ const modal=$('#modal'),pane=$('#window');
 let state={},onExit=null,wantSound=true;
 audio.onTrackChange=syncTrack;
 function startAudio(){
-  if(wantSound&&!audio.enabled&&!audio.setEnabled(true))syncAudio(false);
+  if(!wantSound||document.hidden||navigator.userActivation?.hasBeenActive===false)return;
+  if(!audio.enabled){
+    if(!audio.setEnabled(true))syncAudio(false);
+  }else if(audio.ctx?.state==='suspended'||audio.ctx?.state==='interrupted'){
+    audio.ctx.resume?.()?.catch(()=>{});
+  }
 }
 function syncAudio(b){
   wantSound=b;$('#sound').setAttribute('aria-pressed',b);
@@ -55,7 +60,10 @@ function show(eyebrow,title,copy,choices=[],extra='',type='',back=null){
   choices.forEach(([label,action,style],i)=>{
     const b=document.createElement('button');b.className=style||'';
     b.innerHTML='<span class="number">'+(i+1)+'</span><span>'+label+'</span>';
-    b.onclick=()=>{audio.play('ui');action()};$('.choices').append(b);
+    b.onclick=()=>{
+      if(modal.classList.contains('bootlock2274'))startAudio();
+      audio.play('ui');action();
+    };$('.choices').append(b);
   });
   if(motion20?.contact){motion20.present=present20;return}
   present20();
@@ -1959,15 +1967,6 @@ const Ambient21 = (() => {
     stop();
     try {
       const ctxA = audio.ctx;
-      const len = ctxA.sampleRate * 3;
-      const buf = ctxA.createBuffer(1, len, ctxA.sampleRate);
-      const d = buf.getChannelData(0);
-      let last = 0;
-      for (let i = 0; i < len; i++) {
-        const white = Math.random() * 2 - 1;
-        last = (last + 0.025 * white) / 1.025;
-        d[i] = last * 2.4;
-      }
       const wb32 = target === 'yard' && typeof buildWindBuffer32 === 'function' ? buildWindBuffer32(ctxA) : null;
       const src = ctxA.createBufferSource();
       if (wb32) {
@@ -1977,6 +1976,15 @@ const Ambient21 = (() => {
         src.start();
         node = src; filter = null; gain = g; mode = target;
         return;
+      }
+      const len = ctxA.sampleRate * 3;
+      const buf = ctxA.createBuffer(1, len, ctxA.sampleRate);
+      const d = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        last = (last + 0.025 * white) / 1.025;
+        d[i] = last * 2.4;
       }
       src.buffer = buf; src.loop = true;
       const f = ctxA.createBiquadFilter();

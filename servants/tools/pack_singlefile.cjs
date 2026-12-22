@@ -51,7 +51,12 @@ framesJs = framesJs.replace(/'url\("' \+ new URL\('art\/([^']+)', document\.base
   (_, name) => JSON.stringify('url("' + toDataUrl(path.join(artDir, name)) + '")'));
 
 let zonesJs = fs.readFileSync(path.join(dataDir, 'zones.js'), 'utf8');
-zonesJs = zonesJs.replace(/'art\/([^']+)'/g, (_, name) => JSON.stringify(toDataUrl(path.join(artDir, name))));
+// The initial plate and annex already appear in the shell and frame registry.
+zonesJs = zonesJs.replace(/'art\/([^']+)'/g, (_, name) => {
+  if (name === 'vc_processing_gate.webp') return "document.getElementById('plate').getAttribute('src')";
+  if (name === 'vc_processing_annex.webp') return "lastDrawFrames['cistern.webp']";
+  return JSON.stringify(toDataUrl(path.join(artDir, name)));
+});
 
 let shell = fs.readFileSync(path.join(engineDir, 'shell.fragment.html'), 'utf8');
 shell = shell.replace('src="art/vc_processing_gate.webp"', 'src="' + toDataUrl(path.join(artDir, 'vc_processing_gate.webp')) + '"');
@@ -80,6 +85,7 @@ const dogJs = fs.readFileSync(path.join(engineDir, 'dog.js'), 'utf8')
 assert(dogJs.includes('data:image/webp;base64,'), 'Dog atlas missing');
 assert(cityData.includes('data:image/webp;base64,') && cityJs.includes('data:image/webp;base64,'),
   'City atlas or portraits missing');
+const audioStart = fs.readFileSync(path.join(engineDir, 'audio_start.js'), 'utf8');
 const modulesJs = fs.readFileSync(path.join(engineDir, 'modules.js'), 'utf8');
 const scrollJs = fs.readFileSync(path.join(engineDir, 'world_scroll.js'), 'utf8');
 const itemsJs = fs.readFileSync(path.join(dataDir, 'items.js'), 'utf8')
@@ -118,6 +124,7 @@ const buildHtml = (extraScript, score=musicJs, runtime=coreJs) => htmlBytes`<!do
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Servants of the Gate — Act I: Vault City (2274)</title>
+<script>${audioStart}</script>
 <style>
 ${css}
 </style>
