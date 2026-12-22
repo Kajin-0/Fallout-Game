@@ -22,6 +22,7 @@ window.SERVANTS_ZONES = {
     // Solid LOS-blocking walls aligned strictly to trimetric guard booth & perimeter fence
     walls: [
       { x1: 1195, y1: 425, x2: 1355, y2: 465, name: 'Concrete Guard Booth' },
+      { x1: 1355, y1: 605, x2: 1430, y2: 545, name: 'Concrete Guard Booth' },
       { x1: 1195, y1: 425, x2: 1195, y2: 565, name: 'Concrete Guard Booth' },
       { x1: 1195, y1: 565, x2: 1355, y2: 605, name: 'Concrete Guard Booth' },
       { x1: 1355, y1: 465, x2: 1430, y2: 545, name: 'Concrete Guard Booth' },
@@ -162,6 +163,7 @@ window.SERVANTS_ZONES = {
       [35, 1045]
     ],
     // Keep walkable hexes off the trade stall, interior cots/counter, and perimeter turret pedestals
+    solidPolys: [3, 4], // Full-height obstacles in blockedPolys. Furniture stays low.
     blockedPolys: [
       [[435, 600], [925, 600], [925, 815], [435, 815]],      // Bram's caravan trade stall, crates & hitching posts
       [[145, 295], [515, 200], [665, 315], [290, 415]],      // Barracks interior metal cots & barrels
@@ -551,6 +553,7 @@ window.SERVANTS_ZONES = {
       [35, 35], [820, 35], [1345, 365], [1600, 365],
       [1865, 540], [1865, 650], [2015, 760], [2015, 1115], [35, 1115]
     ],
+    solidPolys: [2, 3], // Full-height obstacles in blockedPolys. Furniture stays low.
     blockedPolys: [
       [[0, 445], [565, 810], [320, 910], [0, 1040]],          // West hedged park lawn
       [[495, 1150], [920, 895], [1285, 1150]],                // Bottom center hedged park lawn
@@ -565,6 +568,7 @@ window.SERVANTS_ZONES = {
       { x1: 596, y1: 124, x2: 838, y2: 266, name: 'Corrections Inner Notch Wall' },
       { x1: 838, y1: 266, x2: 990, y2: 200, name: 'Corrections Wing Wall' },
       { x1: 990, y1: 200, x2: 1272, y2: 372, name: 'Corrections East Wall' },
+      { x1: 1272, y1: 372, x2: 1272, y2: 438, name: 'Corrections East Wall' },
       { x1: 300, y1: 246, x2: 790, y2: 596, name: 'Corrections West Wall' },
       { x1: 790, y1: 596, x2: 880, y2: 610, name: 'Corrections South Wall' },
       { x1: 985, y1: 565, x2: 1272, y2: 438, name: 'Corrections South Wall' }
@@ -1024,6 +1028,7 @@ window.SERVANTS_ZONES = {
       [1395, 520], [1080, 710], [835, 620], [880, 670],
       [625, 815], [475, 735], [500, 600], [360, 500]
     ],
+    solidPolys: [0], // Full-height obstacles in blockedPolys. Furniture stays low.
     blockedPolys: [
       [[390, 250], [535, 250], [535, 385], [390, 385]],     // Pristine Vault-Tec Auto-Doc pod
       [[1040, 425], [1235, 425], [1235, 555], [1040, 555]]  // Central Computer curved terminal desk

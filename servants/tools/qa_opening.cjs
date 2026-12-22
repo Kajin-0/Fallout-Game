@@ -15,6 +15,11 @@ const file=resolve(process.argv[2]||'index.html'),video=process.argv[3];
    await choice.waitFor();if(video)await p.waitForTimeout(830);await choice.click();
  };
  const stage=async label=>{
+   if(process.env.OPENING_PROOF){
+     const dir=process.env.OPENING_PROOF;
+     require('node:fs').mkdirSync(dir,{recursive:true});
+     await p.screenshot({path:resolve(dir,label+'.jpg'),quality:84});
+   }
    const data=await ev(()=>({zone:ACTIVE_ZONE_ID,bag:state.bag,xp:state.xpEarned,cash:state.caps,rounds:state.rounds,hp:state.hp,heat:state.story.heat}));
    console.log(label,JSON.stringify(data));return data;
  };
@@ -26,6 +31,20 @@ const file=resolve(process.argv[2]||'index.html'),video=process.argv[3];
      return [box.left+offsetX+x*sceneScale,box.top+offsetY+y*sceneScale];
    },id);
    console.log('interact',id);await p.mouse.click(...xy);
+ };
+ const exit=async(x,y,zone)=>{
+   await wait(()=>!modal.open&&!player.moving&&!motion20&&!gate18);
+   await ev(([x,y])=>{player.running=true;navigate(nearest(x,y))},[x,y]);
+   await p.waitForFunction(zone=>ACTIVE_ZONE_ID===zone&&!player.moving,zone);
+   console.log('exit',zone);
+ };
+ const visit=async id=>{
+   await wait(()=>!modal.open&&!player.moving);
+   await ev(id=>{const el=document.querySelector('[data-zone-prop="'+id+'"]');
+     const dx=parseFloat(el.style.left),dy=parseFloat(el.style.top);
+     pan=(WORLD_W/2-dx)*sceneScale;cameraY22=dy;fit()},id);
+   console.log('visit',id);
+   await p.locator('[data-zone-prop="'+id+'"]').click();
  };
  const take=async()=>{if(video)await p.waitForTimeout(730);await p.locator('.loot22 .take').click();await wait(()=>!modal.open)};
  try{
@@ -41,17 +60,32 @@ const file=resolve(process.argv[2]||'index.html'),video=process.argv[3];
   const ledger=await stage('Locker');
   assert.deepEqual(ledger.bag,{bondReceipt:1,connarKey:1,connarLedger:1});
   assert.equal(ledger.cash,15);
+  await point('pump');await choose(/two chalk ticks/i);await choose(/Follow the pipe/);
+  assert.ok(await ev(()=>state.story.gaugeSeen&&!state.bag.wrench&&!state.story.returnGauge));
+  await exit(195,745,'stacksTenements');
+  await visit('tomaStacks');await choose(/Stay safe/);
+  await visit('cellarHatch');await choose(/Pull the chain/);
+  assert.equal((await stage('Cellar')).bag.wrench,1);
+  await exit(615,874,'outerCourtyard');
+  await visit('followersMedic');await choose(/wash water/);await choose(/take a look/i);
+  await p.keyboard.press('s');await stage('Skilldex');await choose(/Science/);
+  await visit('courtyardAutoDoc');
+  await wait(()=>!player.moving&&!selectedSkill());
+  if(!await ev(()=>state.story.returnGauge)){
+    await visit('courtyardAutoDoc');await choose(/Fill the tank/);
+  }
+  assert.ok(await ev(()=>state.story.returnGauge&&!state.bag.pistol&&!state.bag.jacket&&state.clockMin>=515));
+  await stage('Clinic');
+  await exit(145,745,'processingGate');
   await point('fitter');await choose(/Toma sent me/);
   assert.equal((await stage('Favor')).bag.jacket,1);
-  await point('pump');await choose(/two chalk ticks/i);await choose(/Keep the tag/);
-  assert.equal((await stage('Grate')).bag.wrench,1);
   await point('keeper');await choose(/return gauge/);await choose(/Head for the Annex/);
   await point('hatch');await wait(()=>state.room&&!player.moving);
   await point('pump');await choose(/Use the Wrench/);await choose(/Leave it ready/);
   assert.ok(await ev(()=>saveSlot21(6)));
-  await point('console');await choose(/File the completed/);await choose(/Sign for the parcel/);await take();
+  await point('console');await choose(/File the completed/);await stage('Decision');await choose(/Sign for the parcel/);await take();
   const reward=await stage('Release');
-  assert.ok(reward.bag.ammo===4&&reward.bag.pistol===1&&!reward.rounds&&reward.cash===15&&reward.hp===65);
+  assert.ok(reward.bag.ammo===2&&reward.bag.pistol===1&&!reward.rounds&&reward.cash===15&&reward.hp===65);
   assert.ok(await ev(()=>state.story.conduitOpened&&!state.bag.annexCard&&!state.story.downtownCleared&&
     !checkZoneExitAccess({to:'vcDowntown'})&&!inBattle()));
   if(video)await p.waitForTimeout(750);
@@ -61,7 +95,7 @@ const file=resolve(process.argv[2]||'index.html'),video=process.argv[3];
   await p.locator('.loot22 .done').click();
   assert.ok(await ev(()=>{const xp=state.xpEarned;
     if(!saveSlot21(7)||!loadSlot21(7)||!state.story.returnPaid||state.xpEarned!==xp)return false;
-    return load18(null,'pistol')&&state.rounds===4&&!state.bag.ammo&&unload18('pistol')&&state.bag.ammo===4&&!unload18('pistol')}));
+    return load18(null,'pistol')&&state.rounds===2&&!state.bag.ammo&&unload18('pistol')&&state.bag.ammo===2&&!unload18('pistol')}));
   const checkGate=async()=>{
     await ev(()=>houseAction('hatch'));await wait(()=>ACTIVE_ZONE_ID==='processingGate');
     await ev(()=>{player.running=true;navigate(nearest(720,874))});
@@ -81,21 +115,25 @@ const file=resolve(process.argv[2]||'index.html'),video=process.argv[3];
   await ev(()=>{restart();state.story.day=2;collect20()});await choose(/Take the brass/);
   await ev(()=>{state.story.jammed.locker=true;inspectCache()});await take();
   await ev(()=>{getNpcCombatant('fitter').dead=true;state.story.burned.vance=true;state.story.jammed.gateLatch=true;inspectPump()});
-  await choose(/two chalk ticks/);await choose(/Keep the tag/);
+  await choose(/two chalk ticks/);await choose(/Follow the pipe/);
+  await ev(()=>{travelToZone('stacksTenements');runZoneAction('stacksTenements','cellarHatch')});
+  await choose(/Pull the chain/);
+  await ev(()=>{travelToZone('outerCourtyard');getNpcCombatant('followersMedic').dead=true;runZoneAction('outerCourtyard','courtyardAutoDoc')});
+  await choose(/Fill the tank/);await ev(()=>travelToZone('processingGate'));
   await ev(()=>talk());await choose(/return gauge/);await choose(/Head for the Annex/);
   await ev(()=>inspectHatch());await wait(()=>state.room);
   await ev(()=>houseAction('pump'));await choose(/Use the Wrench/);await choose(/Leave it ready/);
   await ev(()=>houseAction('console'));await choose(/File the completed/);await choose(/Return it to the clinic/);
-  assert.ok(await ev(()=>state.story.tomaDead&&state.story.returnPaid==='clinic'&&state.caps===40&&state.story.rep.followers===2&&!state.bag.pistol));
+  assert.ok(await ev(()=>state.story.tomaDead&&state.story.returnPaid==='clinic'&&state.caps===27&&state.story.rep.followers===2&&!state.bag.pistol));
   await ev(()=>houseAction('console'));await choose(/Search the confiscated/);
-  assert.ok(await ev(()=>Object.keys(state.annexStock).length===0&&state.caps===40));await p.locator('.loot22 .done').click();
+  assert.ok(await ev(()=>Object.keys(state.annexStock).length===0&&state.caps===27));await p.locator('.loot22 .done').click();
   console.log('PASS late fallback, dead Pell, burned bluff, jammed latch, mutually exclusive rewards and reload');
   await ev(()=>{restart();travelToZone('outerCourtyard');runZoneAction('outerCourtyard','courtyardTrader')});
   await choose(/supplies you/);
-  assert.ok(await ev(()=>!pane.querySelector('[data-padd=bondReceipt]')&&state.merchants.bram.bag.ammo===5&&
+  assert.ok(await ev(()=>!pane.querySelector('[data-padd=bondReceipt]')&&state.merchants.bram.bag.ammo===3&&!state.merchants.bram.bag.huntingRifle&&
     Object.keys(state.merchants.bram.bag).every(k=>playerSellPrice21(k)<=merchantBuyPrice21(k,40,'bram'))));
   await p.locator('[data-madd=ammo]').click();await p.locator('#b21-bal').click();await p.locator('#b21-offer').click();
-  assert.ok(await ev(()=>state.caps<15&&state.bag.ammo===1&&state.merchants.bram.bag.ammo===4));
+  assert.ok(await ev(()=>state.caps<15&&state.bag.ammo===1&&state.merchants.bram.bag.ammo===2));
   await ev(()=>{hide();state.story.downtownCleared=true;runZoneAction('outerCourtyard','courtyardTrader')});
   await choose(/supplies you/);
   assert.ok(await ev(()=>state.merchants.bram.bag.ammoAP===6&&!state.merchants.bram.bag.combat));

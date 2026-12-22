@@ -149,11 +149,20 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
      afterLocker.noStock && afterLocker.noEarlyEndgame, 'Ledger clue without an opening arsenal');
   await ev(()=>inspectPump());
   await p.getByRole('button',{name:/two chalk ticks/i}).click();
-  await p.getByRole('button',{name:/Keep the tag/i}).click();
-  await ev(()=>shiftTalk('fitter'));
+  await p.getByRole('button',{name:/Follow the pipe/i}).click();
+  ok(await ev(()=>state.story.gaugeSeen&&!state.story.returnGauge&&!state.bag.wrench&&!state.bag.jacket),
+    'Gauge is only a lead');
+  await ev(()=>{travelToZone('stacksTenements');runZoneAction('stacksTenements','cellarHatch')});
+  await p.getByRole('button',{name:/Pull the chain/i}).click();
+  await ev(()=>{travelToZone('outerCourtyard');runZoneAction('outerCourtyard','followersMedic')});
+  await p.getByRole('button',{name:/wash water/i}).click();
+  await p.locator('.choices button').first().click();
+  await ev(()=>runZoneAction('outerCourtyard','courtyardAutoDoc'));
+  await p.getByRole('button',{name:/Fill the tank/i}).click();
+  await ev(()=>{travelToZone('processingGate');shiftTalk('fitter')});
   await p.getByRole('button',{name:/patched shift coat/i}).click();
   ok(await ev(()=>state.story.returnGauge && state.bag.wrench===1 && state.bag.jacket===1 && state.caps===3),
-    'Inspect the dead return line and pay Pell for a coat');
+    'Verify return in clinic, find Stacks tool and pay Pell for a coat');
 
   // Verify unified pistol 3D sprite model (plasmaPistol & pistol223 share standard 'pistol' model) & authentic Fallout 2 weapon sounds!
   const modelAndAudio = await ev(() => {
@@ -281,7 +290,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.getByRole('button',{name:/Sign for the parcel/i}).click();
   await p.locator('.loot22 .take').click();
   await p.waitForFunction(()=>!modal.open);
-  ok(await ev(()=>state.bag.pistol===1&&!state.rounds&&state.bag.ammo===4),'Claim empty pistol and four rounds after work');
+  ok(await ev(()=>state.bag.pistol===1&&!state.rounds&&state.bag.ammo===2),'Claim empty pistol and two rounds after work');
 
   // Verify Fallout 2 dialogue rules: opaque uniform CRT choices (zero transparent / gold spoiler buttons), zero [Skill %] brackets, and hidden skill gating!
   const f2Dlg = await ev(() => {
@@ -328,13 +337,17 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     equip(state, 'pistol', 0); state.active = 0; state.rounds = 10; renderSlot();
     // Place foe on opposite side of trimetric Concrete Guard Booth wall (x=1195..1430, y=425..605)
     state.combat.foe.x = 1480; state.combat.foe.y = 540;
-    const blocked = !!window.isLosBlocked(player.x, player.y - 40, state.combat.foe.x, state.combat.foe.y - 30);
-    const chance = aimChance('body');
+    const blocked = !!window.traceWall(player,state.combat.foe);
+    const chance = aimChance('body'), hp=state.combat.foe.hp;
     fire18(false);
-    const msg = $('#event').textContent;
-    return { blocked, chance, msg, hexDx: HEX_DX, hexDy: HEX_DY };
+    const a=state.combat.action;
+    for(let i=0;i<80&&state.combat.action;i++)battleTick(.04);
+    const paid=state.rounds===9&&state.combat.ap===Rules.maxAP-a.mode.ap;
+    const safe=a.result.blocked&&!a.result.hit&&hp===state.combat.foe.hp;
+    endCombat();
+    return { blocked, chance, paid, safe, hexDx: HEX_DX, hexDy: HEX_DY };
   });
-  ok(losCheck.blocked && losCheck.chance === 0 && losCheck.msg.includes('Line of sight is blocked') &&
+  ok(losCheck.blocked && losCheck.chance === 0 && losCheck.paid && losCheck.safe &&
      losCheck.hexDx === 84 && losCheck.hexDy === 32,
     'Trimetric wall blocks ranged LOS & hex basis matches authentic Fallout 2 84x32: ' + JSON.stringify(losCheck));
 
@@ -368,7 +381,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   // Verify clicking Bram in Fallout 2 'command' cursor mode STILL talks to him (NOT just examine!) & opens Bram's store (not Nurse Ceniceros)!
   await ev(() => { setYardMode16('command', true); });
   await p.locator('[data-zone-prop="courtyardTrader"]').click();
-  await p.waitForFunction(() => modal.open && pane.textContent.includes('Happy Harry'), null, { timeout: 6000 });
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Bram') && pane.textContent.includes('supplies you’re trading'), null, { timeout: 6000 });
   await p.locator('.choices button', { hasText: 'trading' }).click();
   await p.waitForFunction(() => modal.open && pane.textContent.includes('Bram — Courtyard Trader'));
   ok(true, 'Command-mode click on custom-zone NPC Bram opens dialogue & Bram Barter (not Nurse Ceniceros)');
@@ -866,9 +879,8 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     restart();
     state.profile.skills = { ...(state.profile.skills || {}), lockpick: 25 };
     window._origRand3 = Math.random; Math.random = () => 0.99; // force fail roll
-    inspectCache();
+    hide();chooseFieldSkill('lockpick');go('cache');
   });
-  await p.locator('.choices button', { hasText: 'picking the rusted brass padlock' }).click();
   await p.waitForFunction(() => modal.open && pane.textContent.includes('Lock Jammed'));
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open);
@@ -1027,9 +1039,10 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     state.bag.wrench = 1;
     state.bag.huntingRifle = 1; state.bag.fmj223 = 20;
     travelToZone('outerCourtyard', [740, 520]);
-    runZoneAction('outerCourtyard', 'courtyardAutoDoc');
+    hide();chooseFieldSkill('repair');
   });
-  await p.locator('.choices button', { hasText: 'Heavy Wrench' }).click();
+  await p.locator('[data-zone-prop=courtyardAutoDoc]').click();
+  await p.waitForFunction(()=>state.story.courtyardAutoDocFixed);
   await p.waitForFunction(() => !modal.open);
   ok(await ev(() => state.story.courtyardAutoDocFixed === true), 'Dr. Andrew’s old Courtyard Auto-Doc repairs cleanly with Heavy Wrench');
 

@@ -38,15 +38,24 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     btn.style.marginTop = -top + 'px';
   }
   window.resizeZoneActors = () => {
-    for (const item of zoneMarkers) if (item.kind === 'actor') sizeZoneActor(item.el,item);
+    for (const item of zoneMarkers) if (item.id==='yardDog') yardDog.marker(item.el); else if (item.kind === 'actor') sizeZoneActor(item.el,item);
   };
 
-  // Segment intersection for solid wall Line-of-Sight (LOS) blocking & hex pathing
-  function segCross(ax, ay, bx, by, cx, cy, dx, dy) {
-    const ccw = (p1x, p1y, p2x, p2y, p3x, p3y) => (p3y - p1y) * (p2x - p1x) > (p2y - p1y) * (p3x - p1x);
-    return (ccw(ax, ay, cx, cy, dx, dy) !== ccw(bx, by, cx, cy, dx, dy)) &&
-           (ccw(ax, ay, bx, by, cx, cy) !== ccw(ax, ay, bx, by, dx, dy));
+  // Everything is on the floor plane. A sprite's chest offset has no bearing
+  // on which side of a wall it stands. A grazing corner is solid both ways.
+  function contact(ax, ay, bx, by, cx, cy, dx, dy) {
+    const rx=bx-ax, ry=by-ay, sx=dx-cx, sy=dy-cy, ux=cx-ax, uy=cy-ay;
+    const den=rx*sy-ry*sx, eps=1e-8;
+    if (Math.abs(den)>eps) {
+      const t=(ux*sy-uy*sx)/den, u=(ux*ry-uy*rx)/den;
+      return t>=-eps && t<=1+eps && u>=-eps && u<=1+eps ? limit(t,0,1) : Infinity;
+    }
+    const len=rx*rx+ry*ry;
+    if (!len || Math.abs(ux*ry-uy*rx)>eps) return Infinity;
+    const a=(ux*rx+uy*ry)/len, b=a+(sx*rx+sy*ry)/len;
+    return Math.max(a,b)>=0 && Math.min(a,b)<=1 ? Math.max(0,Math.min(a,b)) : Infinity;
   }
+  const segCross=(...args)=>Number.isFinite(contact(...args));
 
   function ptInPoly(x, y, poly) {
     let hit = false;
@@ -65,15 +74,20 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     return window.ACTIVE_ZONE_ID !== 'processingGate' && window.ACTIVE_ZONE_ID !== 'processingAnnex';
   }
 
-  // Check if any solid wall in the current zone blocks ranged line of sight
-  window.isLosBlocked = function isLosBlocked(ax, ay, bx, by) {
-    const z = currentZone();
-    if (!z?.walls?.length) return false;
-    for (const w of z.walls) {
-      if (segCross(ax, ay, bx, by, w.x1, w.y1, w.x2, w.y2)) return w.name || 'Wall';
+  window.traceWall = function traceWall(a,b,z=currentZone()) {
+    let nearest=null;
+    function test(x,y,u,v,name) {
+      const t=contact(a.x,a.y,b.x,b.y,x,y,u,v);
+      if (t<(nearest?.t??Infinity)) nearest={t,x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,name};
     }
-    return false;
+    for (const w of z?.walls||[]) test(w.x1,w.y1,w.x2,w.y2,w.name||'Wall');
+    for (const i of z?.solidPolys||[]) {
+      const poly=z.blockedPolys[i];
+      for (let j=0;j<poly.length;j++) test(...poly[j],...poly[(j+1)%poly.length],'Solid cover');
+    }
+    return nearest;
   };
+  window.isLosBlocked=(x,y,u,v)=>window.traceWall({x,y},{x:u,y:v})?.name||false;
 
   // Resize world container & canvas dynamically for any map dimensions (1672x941, 2600x1480, etc.)
   window.setWorldSize = function setWorldSize(w, h) {
@@ -122,6 +136,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       m.left = t.x + 'px'; m.top = t.y + 'px';
     }
     for (const zm of zoneMarkers) {
+      if(zm.id==='yardDog'){yardDog.marker(zm.el);continue;}
       const actor = zm.kind === 'actor' && state?.npcCombat?.[npcKey(zm.zoneId,zm.id)];
       if (actor) { zm.x = actor.x; zm.y = actor.y; }
       zm.el.style.left = zm.x + 'px';
@@ -155,6 +170,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     const view = toward(item.x - player.x, item.y - player.y);
     player.dir = view < 3 ? 1 : -1;
     player.row = view < 3 ? view - 1 : 4 - view;
+    if(tryFieldSkill(item.id))return;
+    if(item.id==='yardDog')return yardDog.interact();
     window.runZoneAction(item.zoneId, item.id, item);
   }
 
@@ -163,8 +180,22 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     // The desk and emitter can be reached through the Cell B barrier.
     if (state.story?.imprisoned) return faceAndUse(item);
     if (item.kind === 'actor') {
+      if(window.unseenActor(item))return;
       const ct = typeof getNpcCombatant === 'function' ? getNpcCombatant(item.id, item.zoneId) : null;
       const atkCursor = yardMode16 === 'attack' || field.classList.contains('attack-mode');
+      if(ct?.isDog){
+        if(ct.dead)return yardDog.examine();
+        if(!atkCursor&&!inBattle()){
+          if(isInMeleeReach(ct))return yardDog.interact();
+          const steps=meleePathToTarget(ct);
+          if(!steps?.length)return warn('The dog is out of reach.');
+          yardDog.stay(Math.min(10,steps.length*.7+1));
+          const dest=steps.at(-1);
+          navigate(dest);
+          if(player.moving)pendingZoneAction={item,dest,path:route};
+          return;
+        }
+      }
       if (ct?.dead) {
         if (inBattle()) return warn('Finish combat to loot.');
         if (dist(player.x - ct.x, player.y - ct.y) <= 148) return openNpcCorpseLoot(ct);
@@ -260,6 +291,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         if (kind === 'actor') tracked = 'zactor:' + id;
         const atkCursor = yardMode16 === 'attack' || field.classList.contains('attack-mode');
         window._hoverZoneBadge = kind !== 'actor' ? 'USE'
+          : cur?.isDog && (cur.dead||!atkCursor) ? 'LOOK'
           : cur?.dead ? 'LOOT'
           : atkCursor ? ''
           : (cur?.hostile || item.skin === 'Radscorpion') ? 'ATTACK'
@@ -288,6 +320,10 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       host.appendChild(btn);
       zoneMarkers.push(entry);
     };
+    if(z.dogStops && state.dog){
+      addEntry('yardDog',state.dog,'actor');
+      yardDog.marker(zoneMarkers.at(-1).el);
+    }
     if (z.zoneActors) {
       for (const a of z.zoneActors) {
         if (a.hiddenWhen && a.hiddenWhen()) continue;
@@ -312,6 +348,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     const wasMoving = player?.moving;
     origAdvance(dt);
     yardDog.tick(dt);
+    if(yardDog.here())yardDog.marker(zoneMarkers.find(m=>m.id==='yardDog')?.el);
     if (typeof tickCompanionFollow2274 === 'function') tickCompanionFollow2274(dt);
     const W = window.WORLD_W || 1672, H = window.WORLD_H || 941;
     if (player && (wasMoving || player.moving) && (W > 1672 || H > 941)) {
@@ -377,29 +414,6 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       audio.play('tick');
     }
   }, true);
-
-  // 2. Wire Solid Wall Line-of-Sight Blocking into aimChance() & fire18() for ANY target
-  const origAimChance = aimChance;
-  aimChance = function (part, target) {
-    const t = target || (typeof activeTarget === 'function' ? activeTarget() : state?.combat?.foe);
-    if (armed18() && player && t && window.isLosBlocked(player.x, player.y - 40, t.x, t.y - (t.isNpc ? 36 : 30))) {
-      return 0;
-    }
-    return origAimChance(part, target);
-  };
-
-  const origFire18 = fire18;
-  fire18 = function (forceAim, explicitTarget) {
-    const t = explicitTarget !== undefined ? explicitTarget : (typeof activeTarget === 'function' ? activeTarget() : state?.combat?.foe);
-    if (player && t && armed18() && (forceAim || weaponState().gunMode !== 2)) {
-      const blocker = window.isLosBlocked(player.x, player.y - 40, t.x, t.y - (t.isNpc ? 36 : 30));
-      if (blocker) {
-        audio.play('denied');
-        return warn('Line of sight is blocked.');
-      }
-    }
-    return origFire18(forceAim, explicitTarget);
-  };
 
   // 3. Draw Authentic Fallout 2 Continuous Exit Grid Carpets
   // GREEN = in-town zone transition; RED/BROWN = World Map exit (leaving town).
@@ -794,10 +808,24 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
   }
 
+  // A roof may cover an already discovered person. It is a visual layer,
+  // not a ballistic barrier. Never enumerate unseen interiors for targeting.
+  const roomKey=(z,b)=>z.id+'/'+b.id;
+  window.knownRoom=(z,b)=>!!state.story?.seenRooms?.[roomKey(z,b)];
+  function roomOf(t,z=currentZone()){
+    if(!z?.buildings?.length||!t)return;
+    const live=state.npcCombat?.[npcKey(z.id,t.id)]||t;
+    return z.buildings.find(b=>live.moved?ptInPoly(live.x,live.y,b.interiorPoly):b.id===t.buildingId);
+  }
+  window.unseenActor=t=>{
+    const z=currentZone(),room=roomOf(t,z);
+    return !!room&&(roofAlpha.get(room.id)??1)>.85&&!window.knownRoom(z,room);
+  };
   function updateAndDrawRoofs(z, dt, pass = 'all') {
     if (!z?.buildings?.length || !player) return;
     for (const b of z.buildings) {
       const inside = ptInPoly(player.x, player.y, b.interiorPoly);
+      if(inside&&state.story)(state.story.seenRooms??={})[roomKey(z,b)]=true;
       if (pass === 'all' || pass === 'behind') {
         const cur = roofAlpha.has(b.id) ? roofAlpha.get(b.id) : 1;
         const target = inside ? 0 : 1;
@@ -808,7 +836,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         b.isCutaway = inside;
         b.roofAlpha = clamped;
         for (const marker of zoneMarkers) {
-          if (marker.buildingId === b.id) marker.el.hidden = !inside && clamped > 0.85;
+          if(marker.kind==='actor')marker.el.hidden=window.unseenActor(marker);
+          else if(marker.buildingId===b.id)marker.el.hidden=!inside&&clamped>.85;
         }
       }
       const clamped = roofAlpha.get(b.id) ?? 1;
@@ -821,6 +850,51 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       ctx.globalAlpha = clamped;
       drawRoofShape(b);
       ctx.restore();
+    }
+  }
+
+  // Repaint only the external rim of the live pose, after foreground
+  // scenery. No pixel reads (including on file://) or second actor sprite.
+  const mask=document.createElement('canvas'),rim=document.createElement('canvas');
+  mask.width=mask.height=rim.width=rim.height=512;
+  const ink=mask.getContext('2d'),edge=rim.getContext('2d');
+  function outline(t,h,hovered,covered){
+    if(!t||t.dead||t.hp<=0||(!hovered&&!inBattle()&&yardMode16!=='attack'))return;
+    if(!covered&&!hovered&&!window.traceWall(player,t))return;
+    const x=Math.round(t.x),y=Math.round(t.y);
+    ink.clearRect(0,0,512,512);
+    if(t.isFoe){
+      const p=adultPose31(state.combat),[sx,sy,w,h,px,py]=p.frame,z=adultScale31();
+      ink.save();ink.translate(256+p.x-x,350+p.y-y);ink.scale(p.mirror?-z:z,z);
+      ink.drawImage(art.rad,sx,sy,w,h,-px,-py,w,h);ink.restore();
+    }else if(t.isDog)yardDog.silhouette(ink,x,y);
+    else drawHumanCombatant(t,256,350,h,false,false,ink);
+    edge.clearRect(0,0,512,512);
+    const d=limit(1.45/sceneScale,1,3);
+    for(const [dx,dy] of [[d,0],[-d,0],[0,d],[0,-d]])edge.drawImage(mask,dx,dy);
+    edge.globalCompositeOperation='destination-out';
+    edge.drawImage(mask,0,0);
+    edge.globalCompositeOperation='source-in';
+    edge.fillStyle=hovered?'#ffce62':'#ff8953';
+    edge.fillRect(0,0,512,512);
+    edge.globalCompositeOperation='source-over';
+    ctx.drawImage(rim,x-256,y-350);
+  }
+  function drawOutlines(z){
+    const combat=inBattle()||yardMode16==='attack';
+    if(!combat&&!tracked)return;
+    const actors=isCustomZone()?zoneMarkers.filter(m=>m.kind==='actor'&&!m.el.hidden)
+      .map(m=>getNpcCombatant(m.id,z.id)):getZoneHumanCombatants();
+    if(foeAlive())outline(state.combat.foe,armorSize,tracked==='enemy',false);
+    for(const t of actors){
+      if(!t)continue;
+      const hovered=tracked===(isCustomZone()?'zactor:':'')+t.id;
+      const h=armorSize*(t.scale||.90);
+      const covered=z.buildings?.some(b=>{
+        const [l,top,r,bottom]=b.roofRect;
+        return b.roofAlpha>.05&&t.x+45>=l&&t.x-45<=r&&t.y>=top&&t.y-h<=bottom;
+      });
+      outline(t,h,hovered,covered);
     }
   }
 
@@ -854,10 +928,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         if (a.hiddenWhen && a.hiddenWhen()) continue;
         if (a.showWhen && !a.showWhen()) continue;
         // Hide interior NPCs if their building's roof is currently opaque
-        if (a.buildingId) {
-          const bld = z.buildings?.find(bb => bb.id === a.buildingId);
-          if (bld && (roofAlpha.get(bld.id) ?? 1) > 0.85) continue;
-        }
+        const room=roomOf(a,z);
+        if(room&&(roofAlpha.get(room.id)??1)>.85)continue;
         const ct = typeof getNpcCombatant === 'function' ? getNpcCombatant(a.id, z.id) : null;
         const ax = ct ? ct.x : a.x, ay = ct ? ct.y : a.y, aDir = ct ? ct.dir : (a.dir ?? 2);
         const isDead = !!ct?.dead;
@@ -897,6 +969,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     for (const d of drawables) d.draw();
 
     updateAndDrawRoofs(z, dt, 'front');
+    drawOutlines(z);
     if (typeof flash18 === 'function') flash18(state.combat?.action);
     if (typeof maleMotion === 'object' && typeof maleMotion.flight === 'function') maleMotion.flight(state.combat?.action);
     if (typeof drawBlasts2274 === 'function') drawBlasts2274();
@@ -918,6 +991,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     }
     origRenderScene16(dt);
     updateAndDrawRoofs(z, dt, 'all');
+    if(!state.room)drawOutlines(z);
   };
 
   // 4. Unlimited Multi-Zone Travel Router (`processingGate`, `processingAnnex`, `outerCourtyard`, `stacksTenements`, `maintenanceTunnels`)
@@ -984,6 +1058,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   };
 
   window.travelToZone = function travelToZone(zoneId, spawnXY, restoring = false, via) {
+    fieldSkill=null;
     const z = window.SERVANTS_ZONES?.[zoneId];
     if (!z || !player) return false;
     if (!restoring && !window.checkZoneExitAccess({to:zoneId, spawn:spawnXY, via})) return false;
@@ -1032,8 +1107,6 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         t.marker.style.display = visible ? '' : 'none';
       }
     }
-    rebuildZoneMarkers(z);
-
     const sp = spawnXY || z.start;
     const cell = isAnnex ? indoors(sp[0], sp[1]) : nearest(sp[0], sp[1]);
     maleMotion.cancelRoute();
@@ -1045,6 +1118,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if (typeof syncCompanionMarker2274 === 'function') syncCompanionMarker2274();
     route = []; particles = []; floats16 = []; plan = null; pointer = swipe = null;
     yardDog.enter();
+    rebuildZoneMarkers(z);
     hint('');
     cameraY22 = player.y - armorSize * 0.42;
     pan = (window.WORLD_W / 2 - player.x) * sceneScale;

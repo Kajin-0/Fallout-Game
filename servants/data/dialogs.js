@@ -154,7 +154,7 @@ window.initServantsModule = function initServantsModule() {
     if (newDay >= 2 && !s.bramRestockedDay2) {
       s.bramRestockedDay2 = true;
       if (state.merchants?.bram?.bag) {
-        state.merchants.bram.bag.ammo = Math.max(6, state.merchants.bram.bag.ammo || 0);
+        state.merchants.bram.bag.ammo = Math.max(4, state.merchants.bram.bag.ammo || 0);
         state.merchants.bram.bag.shot = (state.merchants.bram.bag.shot || 0) + 1;
       }
       update('Day 2 dawns over Vault City: NCR census flyers line the Courtyard, Bram restocks fresh gear, and grim whispers spread about Citizen Arden’s probate clerk on Citizen’s Walk.');
@@ -390,12 +390,26 @@ window.initServantsModule = function initServantsModule() {
       window.SERVANTS_ZONES.outerCourtyard.zoneActors.find(a => a.name === name));
     speakerPortrait(pSkin, actor?.appearance);
   }
+  // Only a local witness remembers an incident. Talking spends the immediate
+  // warning, leaving theft, faction standing and quest outcomes intact.
+  function localGreeting(id,usual){
+    const s=st(), actor=state.npcCombat?.[npcKey(ACTIVE_ZONE_ID,id)];
+    if(actor?.shaken){
+      const danger=actor.shaken;
+      delete actor.shaken;
+      return danger==='murder'?'Somebody died out there. Make it quick.':
+        danger==='attack'?'I saw what you did. Keep your hands where I can see them.':
+        'Is it safe to come out? I heard a fight.';
+    }
+    if(s.caughtBy?.[id])return 'Keep those hands out of my pockets. What do you want?';
+    return usual;
+  }
   function barkNpc(zoneId, actorId, lines) {
     const a = window.SERVANTS_ZONES?.[zoneId]?.zoneActors?.find(x => x.id === actorId);
     const list = Array.isArray(lines) ? lines : [lines];
     const idx = (a?._barkIdx ?? 0) % list.length;
     if (a) a._barkIdx = idx + 1;
-    const text = list[idx];
+    const text = localGreeting(actorId,list[idx]);
     audio.play('tick');
     if (a) spawnFloat16(a, text, 'bark');
     update((a?.name?.split(' (')[0] || actorId) + ': “' + text + '”');
@@ -439,8 +453,8 @@ window.initServantsModule = function initServantsModule() {
       audio.play('stimpak');
       awardXP21(75, 'saving Toma’s life on Day 1');
       speakAs('The Stacks   /   Toma Stabilized!', 'Toma', 'Vest',
-        '…*gasp*… You actually patched me up instead of stripping my boots? Thank you, Thirteen! I can make it through the alley to the Stacks cookfire once Vance turns his back — come find me by the fire, I owe you what I know about 2268.',
-        [['“Get to the cookfire safely, Toma.”', () => { hide(); update('Toma made it. “Tell Pell you’re on my shift. He owes me a coat.” (+75 XP)'); }]]);
+        'I can get to the Stacks now. Find me by the fire. I owe you.',
+        [['“Get to the cookfire safely, Toma.”', () => { hide(); update('Look for Toma by the Stacks cookfire.'); }]]);
     };
     if (s.metToma) {
       if (!s.tomaSaved && s.day > 1) s.tomaDead = true;
@@ -494,13 +508,13 @@ window.initServantsModule = function initServantsModule() {
       }
       tChoices.push(['Inject Toma with the Stimpak instead to save his life.', () => rescueToma(true)]);
       speakAs('The Stacks   /   Dying Servant', 'Toma', 'Vest',
-        (extraLine ? extraLine + ' ' : '') + 'Take this brass key… Connar’s locker, right beside the fence. His ledger’s still inside — Marta Voss, Old Pell, Kess. Three cells pretending to be one. And take my Stimpak. Don’t let the auction clerk finish what the patrol started.',
+        (extraLine ? extraLine + ' ' : '') + 'Connar’s locker is by the fence. Take the key. His ledger names all three cells. Here, take my last stim too.',
         tChoices
       );
     };
     if (s.origin === 'unverified') {
       askOriginDialog('Toma', 'Vest',
-        'Hey… Thirteen… crouch down before Vance looks over here. Patrol worked me over near the fence, and I’m not making roll call. Your intake file just says Vault 13 — UNVERIFIED. How does someone in a Vault 13 suit end up tagged for a Vault City auction?',
+        'Keep low. Patrol got me at the fence. How did someone from Vault 13 end up here?',
         (_, reply) => finishToma(reply));
     } else {
       finishToma('Hey… Thirteen… crouch down before Vance looks over here. Patrol worked me over near the fence, and I’m not making roll call.');
@@ -601,25 +615,6 @@ window.initServantsModule = function initServantsModule() {
         update('Connar’s brass key turns smoothly in the rusted lock.');
       } else {
         const opts = [];
-        if (!isJammed('locker') && hasSkill('lockpick', 20)) {
-          opts.push(['Try picking the rusted brass padlock.', () => {
-            const r = skillRoll16('lockpick', 10);
-            if (r.ok) {
-              s.lockerUnlocked = true;
-              audio.play('skillOk');
-              awardXP21(25, "picking Connar's locker");
-              hide();
-              openCacheLoot();
-            } else {
-              jam('locker');
-              audio.play('denied');
-              update('Your pick snaps inside the rusted padlock, jamming the tumblers! Find Connar’s key or force the hasp.');
-              show('Stacks Alcove', "Connar's Locker — Lock Jammed",
-                'Your tension wire snaps off inside the corroded brass cylinder. Picking it is out of the question now — you will need Connar’s brass key from Toma beneath the shack awning, or brute leverage.',
-                [['Step back.', hide]]);
-            }
-          }]);
-        }
         if (state.bag.wrench || hasStat('ST', 8)) {
           opts.push([state.bag.wrench ? 'Shear the rusted padlock hasp with your Heavy Wrench.' : 'Snap the rusted padlock hasp by sheer strength.', () => {
             s.lockerUnlocked = true;
@@ -640,12 +635,102 @@ window.initServantsModule = function initServantsModule() {
     openCacheLoot();
   };
 
+  // Field work advances the same auction clock as resting. Failed attempts
+  // have a cost but never destroy the physical fallback.
+  function workMinutes(minutes) {
+    const s=st(), day=s.day, before=Math.floor(state.clockMin/1440);
+    advanceClock21(minutes);
+    if(Math.floor(state.clockMin/1440)>before){
+      s.day=Math.min(3,day+1);
+      if(s.day!==day)onDayAdvance2274(day,s.day);
+      if(s.day>1&&!s.tomaSaved)s.tomaDead=true;
+    }
+    window.refreshZoneMarkers?.();
+  }
+  function verifyReturn(minutes){
+    const s=st();
+    if(s.returnGauge)return update('You already traced this line.');
+    hide();
+    s.returnGauge=true;
+    workMinutes(minutes);
+    audio.play('skillOk');
+    awardXP21(20,'tracing the dry return line');
+    update('The rinse tank fills but never drains. The line runs back to the Annex. Tell Vance.');
+    checkDay3Summons2274();
+  }
+  window.applyFieldSkill=function(skill,id){
+    try { return applySkill(skill,id); }
+    finally { if(!modal.open)checkDay3Summons2274(); }
+  };
+  function applySkill(skill,id){
+    const s=st(), z=ACTIVE_ZONE_ID;
+    if(inBattle()||modal.open)return;
+    if(z==='processingGate'&&skill==='lockpick'&&id==='cache'){
+      if(s.lockerUnlocked)return openCacheLoot();
+      if(isJammed('locker'))return warn('The broken pick is still in there. Find the key.');
+      workMinutes(10);
+      const r = skillRoll16('lockpick', 10);
+      if (r.ok) {
+        s.lockerUnlocked = true;
+        audio.play('skillOk');
+        awardXP21(25, "picking Connar's locker");
+        hide();
+        openCacheLoot();
+      } else {
+        jam('locker');
+        audio.play('denied');
+        update('Your pick snaps inside the rusted padlock, jamming the tumblers! Find Connar’s key or force the hasp.');
+        show('Stacks Alcove', "Connar's Locker — Lock Jammed",
+          'Your tension wire snaps off inside the corroded brass cylinder. Picking it is out of the question now — you will need Connar’s brass key from Toma beneath the shack awning, or brute leverage.',
+          [['Step back.', hide]]);
+      }
+      return;
+    }
+    if(z==='outerCourtyard'&&id==='courtyardAutoDoc'){
+      if(skill==='science'){
+        if(!s.gaugeSeen&&!s.returnGauge)return update('The rinse display needs a pressure reading from the grate at Processing.');
+        if(s.returnGauge)return update('You know where the blockage is.');
+        if(skillRoll16('science',25).ok)return verifyReturn(5);
+        workMinutes(10);audio.play('denied');s.rinseFault=true;
+        return update('The display goes dark. The manual drain still turns.');
+      }
+      if(skill==='repair'){
+        if(s.courtyardAutoDocFixed)return update('The servo is running smoothly.');
+        if(isJammed('courtyardDoc')&&!state.bag.wrench)return warn('The housing needs a wrench now.');
+        workMinutes(15);
+        if(!state.bag.wrench&&!skillRoll16('repair',5).ok){
+          jam('courtyardDoc');audio.play('denied');
+          return harmPlayer(8,'The relay shorts. Bring a wrench to brace the housing. (−8 HP)');
+        }
+        s.courtyardAutoDocFixed=true;addSolidarity('ledger',1);audio.play('skillOk');
+        awardXP21(80,'repairing the Courtyard Auto-Doc');
+        return update('The surgical arm steadies. The Auto-Doc can treat wounds again.');
+      }
+    }
+    if(z==='processingAnnex'&&skill==='repair'&&id==='pump'){
+      if(s.conduitOpened)return houseAction(id);
+      if(isJammed('conduitHand'))return warn('The bolt is rounded. You need a wrench.');
+      workMinutes(15);
+      if(!skillRoll16('repair',25).ok){
+        jam('conduitHand');audio.play('denied');
+        return update('The bolt rounds off. Look for tools by the Stacks cellar.');
+      }
+      s.conduitOpened=true;awardXP21(60,'unsealing the Gecko maintenance conduit');
+      audio.play('skillOk');return houseAction(id);
+    }
+    if((z==='processingGate'&&((skill==='lockpick'&&id==='hatch')||(skill==='science'&&id==='console')))||
+       (z==='processingAnnex'&&id==='console'&&skill!=='repair'))return interact(id);
+    if((z==='vcDowntown'&&id==='forceFieldEmitter'||z==='maintenanceTunnels'&&id==='geckoManifold')&&skill!=='lockpick')
+      return runZoneAction(z,id);
+    audio.play('denied');update('That won’t work here.');
+  }
+
   function openCacheLoot() {
     // A searched legacy locker can contain player deposits. Never refill it.
     state.cacheBag ??= state.searched ? {} : { ...window.SERVANTS_START_LOADOUT.cacheBag };
     state.searched = true;
     st().stacksStocked = true;
-    if (state.cacheBag.connarLedger) update('A new slip in the ledger bears two chalk marks. “Check the yard grate.”');
+    if (state.cacheBag.connarLedger) update('Two chalk marks on the binding match the yard grate.');
     loot22('cache', "Connar's Locker", state.cacheBag);
   }
 
@@ -687,12 +772,12 @@ window.initServantsModule = function initServantsModule() {
           update('After an hour on the filters, Vance buzzes you through on work detail. Your clearance card stays revoked.');
         }]);
       } else if (s.returnGauge) {
-        choices.push(['“The return gauge reads zero. Check the red work tag.”', () => {
+        choices.push(['“The return gauge reads zero. The clinic drain’s backed up.”', () => {
           if (s.maintenanceAdmitted) return hide();
           s.maintenanceAdmitted = s.annexAccess = true;
           awardXP21(25, 'reporting a stalled return line');
           speakAs('Processing Gate   /   Work detail', 'Gate Guard Vance', 'Vault',
-            'Zero again? Last time the clinic had to boil dressings in a soup pot. I’ll buzz you into the Annex. Clear the grate and check the intake console for your release. This is a work order. It won’t get you past Stark.',
+            'I’ll buzz you in. Clear the grate and claim your pay at Intake. That won’t get you past Stark.',
             [['Head for the Annex.', hide]]);
         }]);
       }
@@ -827,7 +912,7 @@ window.initServantsModule = function initServantsModule() {
       window.startHostileEncounter('processingGate', 'keeper', 'Mouthing off to Vault City Security? Big mistake, Thirteen!');
     }]);
     choices.push(['“Never mind.”', hide]);
-    speakAs('Vault City Patrol   /   Checkpoint', 'Gate Guard Vance', 'Vault', intro, choices);
+    speakAs('Vault City Patrol   /   Checkpoint', 'Gate Guard Vance', 'Vault', localGreeting('keeper',intro), choices);
   };
 
   // 10. Crew Dialogues: Marta Voss (`cook`), Old Pell (`fitter`), Clerk Halvorsen (`clerk`)
@@ -930,7 +1015,7 @@ window.initServantsModule = function initServantsModule() {
         ]);
       }
       choices.push(['“I’ll check back before the auction.”', hide]);
-      return speakAs('Acquisition Office   /   Vault City', 'Clerk Halvorsen', 'Vault', line, choices);
+      return speakAs('Acquisition Office   /   Vault City', 'Clerk Halvorsen', 'Vault', localGreeting(id,line), choices);
     }
 
     if (id === 'cook') {
@@ -1036,7 +1121,7 @@ window.initServantsModule = function initServantsModule() {
         }]);
       }
       choices.push(['“Just passing through.”', hide]);
-      return speakAs('The Ledger   /   The Stacks', 'Marta Voss', 'Skirt', greeting, choices);
+      return speakAs('The Ledger   /   The Stacks', 'Marta Voss', 'Skirt', localGreeting(id,greeting), choices);
     }
 
     if (id === 'fitter') {
@@ -1090,8 +1175,8 @@ window.initServantsModule = function initServantsModule() {
           ? 'That blue 13 sticks out like a flare, though — guards love scanning it.'
           : 'Good thinking hiding the blue under wasteland leather.') + pellNight;
       const choices = [];
-      if (!s.coatClaim && !state.bag.jacket && (s.returnGauge || s.tomaSaved)) {
-        const favor = s.tomaSaved;
+      if (!s.coatClaim && !state.bag.jacket && (s.returnGauge || s.tomaSpokeStacks)) {
+        const favor = s.tomaSaved && s.tomaSpokeStacks && !s.caughtBy?.fitter;
         choices.push([favor ? '“Toma sent me for his spare coat.”' : 'Buy a patched shift coat for $12.', () => {
           if (s.coatClaim || state.bag.jacket) return hide();
           if (!favor && state.caps < 12) return warn('The shift coat costs $12.');
@@ -1107,7 +1192,7 @@ window.initServantsModule = function initServantsModule() {
           s.pellLedgerShown = true; addSolidarity('gate', 1);
           audio.play('skillOk');
           speakAs('The Gate   /   Old Pell', 'Old Pell', 'Vest',
-            'Check the needle under the two chalk ticks on the yard grate. There’s a wrench tethered under its lip. The grate itself is welded shut, but inside the Processing Annex sits an unguarded maintenance floor hatch tied to the Gecko pipe — and there’s an older cellar drop inside The Stacks. Careful down below; a tunnel rat named Griggs has been robbing runners near Connar’s crates.',
+            'Check the grate by the road. The same pipe feeds the Courtyard clinic. I left my wrench under the rain barrel by the Stacks cellar.',
             [['“I’ll look into it.”', () => { hide(); update('Old Pell confirmed the Gecko conduit runs beneath the Processing Annex and The Stacks.'); }]]);
         }]);
       }
@@ -1128,7 +1213,9 @@ window.initServantsModule = function initServantsModule() {
         }]);
       }
       choices.push(['“Stay low.”', hide]);
-      return speakAs('The Gate   /   The Stacks', 'Old Pell', 'Vest', deathNote + originHook + suitNote, choices);
+      return speakAs('The Gate   /   The Stacks', 'Old Pell', 'Vest', localGreeting(id,deathNote + (s.tomaDead?'Toma didn’t make it. I’ll miss him. ':
+        s.tomaSpokeStacks&&!s.coatClaim?'Toma told me what you did for him. ':s.gaugeSeen&&!s.returnGauge?
+          'Don’t trust that needle. Check the wash line under the Barracks eaves. ':originHook) + suitNote), choices);
     }
   };
 
@@ -1277,28 +1364,20 @@ window.initServantsModule = function initServantsModule() {
     const s = st();
     s.conduitChecked = true;
     const opts = [];
-    if (!s.returnGauge && (state.bag.connarLedger || s.pellLedgerShown || s.docketRead || s.lockerUnlocked)) {
+    if (!s.returnGauge && !s.gaugeSeen && (state.bag.connarLedger || s.pellLedgerShown || s.docketRead || s.lockerUnlocked)) {
       opts.push(['Lift the cover under the two chalk ticks.', () => {
-        if (s.returnGauge) return hide();
-        s.returnGauge = true;
-        awardXP21(20, 'tracing the dry return line');
-        const take = !state.bag.wrench && !s.toolIssued;
-        if (take) state.bag.wrench = 1;
-        s.toolIssued = true;
-        audio.play('pickup');
-        show('Water detail', 'Red work tag',
-          'The supply needle is steady. The return sits on zero. A red maintenance tag is caught in the hinge.' +
-          (take ? ' You unhook the heavy wrench from its chain.' : '') +
-          ' Someone wrote on the back, “Show the booth a dead return and they’ll let you clear the Annex grate.”',
-          [['Keep the tag.', () => { hide(); update('Dead return line. Vance holds the door. Pell outfits the water detail.'); }]]);
+        s.gaugeSeen=true;
+        show('Water detail','Return line',
+          'The needle sits at zero. A bent stop could give a false reading. The pipe bears the same green cross as the Courtyard clinic.',
+          [['Follow the pipe.', () => {hide();update('Check the rinse line at the Courtyard clinic.');}]]);
       }]);
     }
     opts.push(['Step away.', hide]);
-    show('Stacks Courtyard', 'Stacks Storm Grate',
-      s.conduitOpened ? 'Cool air flows through the bars from the open shaft in the Annex.'
-        : s.returnGauge ? 'Zero return pressure. The red tag names the Annex grate.'
-        : 'A gauge cover rattles against the welded bars. Two white strokes, just like the mark on the locker. The public docket lists the shift.',
-      opts);
+    show('Processing Gate', 'Storm grate',
+      s.conduitOpened ? 'Air rises from the open shaft.'
+        : s.returnGauge ? 'The clinic drain backs up here. The blockage is in the Annex.'
+        : s.gaugeSeen ? 'The pipe leads to the Courtyard clinic.'
+        : 'Two white strokes on the cover match the locker. The public docket lists the shift.', opts);
   };
 
   terminal = function () {
@@ -1348,7 +1427,7 @@ window.initServantsModule = function initServantsModule() {
       };
       // One physical stock, including any player deposits. Picking or
       // forcing the lock spends the same opportunity as a signed release.
-      const settlement = s.conduitOpened && !s.annexArmoryOpen && !s.returnPaid && !state.annexStock;
+      const settlement = s.conduitOpened && s.returnGauge && !s.annexArmoryOpen && !s.returnPaid && !state.annexStock;
       const arms = settlement
         ? ['File the completed water detail at the intake console.', () => {
             const file = giveBack => {
@@ -1356,15 +1435,15 @@ window.initServantsModule = function initServantsModule() {
               s.returnPaid = giveBack ? 'clinic' : 'claim';
               s.annexArmoryOpen = true;
               state.annexStock = giveBack ? {} : {...window.SERVANTS_STORES.annex};
-              if (!giveBack) return openArmory();
-              state.caps += 25;
+              if (!giveBack) { addRep2274('followers',-1); return openArmory(); }
+              state.caps += 12;
               addRep2274('followers', 2); addRep2274('stacks', 1); addKarma2274(5);
-              hide(); update('The courier gets her pistol back. The clinic pays $25. She adds your number to the Inner Gate delivery book.');
+              hide(); update('The courier gets her pistol back. The clinic pays $12. She adds your number to the Inner Gate delivery book.');
             };
             show('Intake console', 'Unclaimed property',
-              'The drain runs clear. Your work tag releases one impounded parcel. It’s a clinic courier’s unloaded 10mm and four loose rounds. A handwritten note promises a finder’s fee and a place on the next clinic delivery.',
+              'Water runs again. You can claim the courier’s impounded pistol and two rounds or send them back. The clinic needs a runner.',
               [['Sign for the parcel yourself.', () => file(false)],
-               ['Return it to the clinic courier for $25.', () => file(true)], ['Decide later.', hide]]);
+               ['Return it to the clinic courier for $12.', () => file(true)], ['Decide later.', hide]]);
           }]
         : s.annexArmoryOpen
         ? ['Search the confiscated weapons locker.', openArmory]
@@ -1399,7 +1478,7 @@ window.initServantsModule = function initServantsModule() {
             show('Processing Annex', 'Locked Security Evidence Locker',
               isJammed('annexLocker')
                 ? 'A heavy Vault City Security locker bolted beside the terminal. The electronic tumbler blinks red in lockout — only a heavy wrench will pry it open now.'
-                : 'A heavy Vault City Security locker bolted beside the terminal holds a courier’s sidearm. A work release bypasses the lock once the conduit is clear.', lopts);
+                : 'A heavy Vault City Security locker bolted beside the terminal holds a courier’s sidearm. A work release needs a clear shaft and a confirmed fault at the clinic.', lopts);
           }];
       if (s.raidLedgerCopied) {
         return show('Acquisition Intake Terminal', 'Raid Ledger Copied',
@@ -1489,32 +1568,9 @@ window.initServantsModule = function initServantsModule() {
             ]);
         }]);
       }
-      if (!isJammed('conduitHand') && (hasSkill('repair', 25) || hasStat('ST', 7))) {
-        opts.push(['Work the rusted hex bolts loose by hand.', () => {
-          const r = skillRoll16('repair', 25);
-          if (r.ok) {
-            s.conduitOpened = true;
-            audio.play('skillOk');
-            awardXP21(60, 'unsealing the Gecko maintenance conduit');
-            update('You work the rusted bolts free! You can now descend into the Vault 8 Maintenance Tunnels.');
-            show('Maintenance Corridor', 'Gecko Conduit Hatch (Unsealed)',
-              'The rusted hex bolts give way and the floor grate lifts clear.',
-              [
-                ['Climb down into Vault 8 Maintenance Tunnels.', () => { hide(); window.travelToZone('maintenanceTunnels', [895, 395], false, shaft); }],
-                ['Leave it ready for now.', hide]
-              ]);
-          } else {
-            jam('conduitHand');
-            harmPlayer(4, 'The rusted hex bolt slips and tears your knuckles (-4 HP). You need a real wrench.');
-            show('Maintenance Corridor', 'Seized Conduit Bolts',
-              'The corroded hex bolt bites back and rips your knuckles raw (-4 HP). You won’t budge it bare-handed — check the tool chain at the yard grate.',
-              [['Step back.', hide]]);
-          }
-        }]);
-      }
       opts.push(['Leave it sealed.', hide]);
       return show('Maintenance Corridor', 'Sealed Gecko Conduit Grate',
-        'Four heavy hex bolts lock the recessed floor grate leading down into the Gecko service conduit.', opts);
+        'Four rusted bolts. One still has good threads. A heavy wrench would do it.', opts);
     }
   };
 
@@ -1533,14 +1589,16 @@ window.initServantsModule = function initServantsModule() {
 
     if (zoneId === 'outerCourtyard') {
       if (id === 'courtyardTrader') {
+        const returning=s.metBram;
+        s.metBram=true;
         const suitLine = suitExposed()
-          ? 'Whoa — a blue Thirteen right out in the Courtyard? Keep your collar down, friend. Half the NCR clerks want to catalogue you and the other half think you’re a ghost from the old stories.'
-          : 'Welcome to the Outer Courtyard, traveler. Thirty-two years since Happy Harry ran this corner, and the Citizens still won’t let a merchant breathe past the inner wall.';
+          ? 'Thirteen? Keep that collar down. You buying or selling?'
+          : 'Happy Harry used to run this corner. His prices were worse.';
         const nightLine = window.isNight2274() ? ' Quiet shift tonight — Field Post clerks already locked up.' : '';
         const bramChoices = [
           ['“Let’s see what supplies you’re trading.”', () => {
             state.merchants ??= defaultMerchants21();
-            state.merchants.bram ??= { name: 'Bram — Courtyard Trader', barter: 40, caps: 550, bag: { ammo: s.bramRestockedDay2 ? 6 : 5, pistol: 1, wrench: 1, shot: s.bramRestockedDay2 ? 3 : 2, soda: 2, whiskey: 2, jacket: 1, spear: 1, opticKit: 1, huntingRifle: 1, fmj223: 3 } };
+            state.merchants.bram ??= { name: 'Bram — Courtyard Trader', barter: 40, caps: 550, bag: { ammo: s.bramRestockedDay2 ? 4 : 3, pistol: 1, wrench: 1, shot: s.bramRestockedDay2 ? 3 : 2, soda: 2, whiskey: 2, jacket: 1, spear: 1 } };
             // Finite consignments behind real clearances. Never refill on reopening trade.
             const stall = state.merchants.bram;
             const consign = (flag, stock) => {
@@ -1548,7 +1606,7 @@ window.initServantsModule = function initServantsModule() {
               stall[flag] = true;
               for (const [id,n] of Object.entries(stock)) stall.bag[id] = (stall.bag[id] || 0) + n;
             };
-            if (s.downtownCleared) consign('cityLot', {leather:1,smg10:1,ammoAP:6});
+            if (s.downtownCleared) consign('cityLot', {leather:1,smg10:1,ammoAP:6,opticKit:1,huntingRifle:1,fmj223:3});
             if (s.vault8Access) consign('vaultLot', {combat:1,plasmaPistol:1,smallCell:6,laserRifle:1,fusionCell:5});
             openBarter21('bram', () => runZoneAction('outerCourtyard', 'courtyardTrader'));
           }]
@@ -1613,7 +1671,9 @@ window.initServantsModule = function initServantsModule() {
           [['“Thanks for the warning.”', hide]])]);
         bramChoices.push(['“Move along.”', hide]);
         return speakAs('Outer Courtyard   /   Trade Stall', 'Bram', 'Vest',
-          suitLine + nightLine + ' Word off the Redding caravans is the NCR annexation vote hits the Council in sixty days. Legion scouts are pressing them east, so they want Vault City’s medicine and Gecko’s power grid without a siege.',
+          localGreeting(id,isNpcDead('caravanMira',zoneId)?'Mira’s gone. I’m packing up as soon as I can.':
+            s.rep?.vaultCity<0?'Keep the guards away from my wagon.':
+            returning?(window.isNight2274()?'Last sale before I turn in.':'Back again? I can trade.') : suitLine+nightLine),
           bramChoices);
       }
       if (id === 'followersMedic') {
@@ -1627,6 +1687,18 @@ window.initServantsModule = function initServantsModule() {
             ? 'Heard Security hauled Dr. Hollis off in irons inside Downtown. If you turned him in for a bounty, keep walking — we’ve got sick kids running out of time out here.'
             : 'I don’t care whether your jumpsuit says 8 or 13 — I care who’s bleeding. Followers clinic runs on scavenged gauze while Vault City burns expired Auto-Doc medpacks behind the inner wall.');
         const fOpts = [];
+        if(s.gaugeSeen&&!s.returnGauge)fOpts.push([s.linDrain?'“How do I test the drain again?”':'“Is your wash water running?”',()=>{
+          s.linDrain=true;
+          speakAs('Followers Clinic','Dr. Lin','Skirt',
+            'It comes in. Getting rid of it’s the problem. The Auto-Doc under the eaves has a rinse display. Or fill the tank by hand and watch the tube.',
+            [['“I’ll take a look.”',hide]]);
+        }]);
+        if(s.returnGauge&&!s.returnPaid&&!s.annexArmoryOpen)fOpts.push([s.linAsked?'“What did they take from your runner?”':'“The drain backs up under the Annex.”',()=>{
+          s.linAsked=true;
+          speakAs('Followers Clinic','Dr. Lin','Skirt',
+            'Tell Vance. If you clear it, see if they’ll release my runner’s pistol. She won’t go back out unarmed.',
+            [['“I’ll ask.”',hide]]);
+        }]);
         if (state.bag.autoDocMeds && s.chemDilemma === 'smuggled') {
           fOpts.push(['Hand over Dr. Hollis’s Diverted Auto-Doc Medpack.', () => {
             delete state.bag.autoDocMeds;
@@ -1678,9 +1750,16 @@ window.initServantsModule = function initServantsModule() {
           'Two things: Radscorpion venom sacs to synthesize antivenom for the Stacks, and real broad-spectrum antibiotics from Vault 8’s medical depot inside Inner Downtown. One of their supply officers — Dr. Hollis — used to slip us surplus before Security tightened the Inner Gate.',
           [['“I’ll keep my eyes open.”', hide]])]);
         fOpts.push(['“Stay safe, Doctor.”', hide]);
-        return speakAs('Outer Courtyard   /   Followers of the Apocalypse', 'Dr. Lin', 'Skirt', intro, fOpts);
+        return speakAs('Outer Courtyard   /   Followers of the Apocalypse', 'Dr. Lin', 'Skirt', localGreeting(id,
+          s.chemDilemma?intro:s.returnPaid==='clinic'?'She made it back. Stark has your name for the delivery run.':
+          s.returnPaid==='claim'?'My runner’s going out unarmed. I hope that pistol was worth it.':
+          s.linDrain&&!s.returnGauge?'Try the tank under the eaves. Watch the drain tube.':
+          s.tomaSaved?'Toma’s breathing easier. Thanks for stopping.':s.tomaDead?'We lost Toma. Who else needs help?':intro), fOpts);
       }
       if (id === 'caravanMira') {
+        if(isNpcDead('courtyardTrader',zoneId))return barkNpc(zoneId,id,'Bram’s gone. The wagon stays shut.');
+        if(state.dog?.dead&&state.dog.reported&&getNpcCombatant(id)?.alerts?.[state.dog.key]===2)
+          return barkNpc(zoneId,id,'That dog slept under our wagon.');
         return barkNpc('outerCourtyard', id, [
           isNpcDead('innerGateGuard', 'outerCourtyard') ? 'Nobody’s checking passes up north.' : 'Day passes? Stark, northwest gate.',
           'Redding freight goes on my wagon.',
@@ -1938,10 +2017,14 @@ window.initServantsModule = function initServantsModule() {
           opts);
       }
       if (id === 'courtyardAutoDoc') {
+        const rinse=s.gaugeSeen&&!s.returnGauge;
+        const manual=rinse&&(s.linDrain||s.rinseFault||isNpcDead('followersMedic',zoneId))
+          ? [['Fill the tank and watch it drain. (30 min)',()=>verifyReturn(30)]]:[];
+        const symptom=rinse?' The rinse controls still have power. A clear tube runs down to the floor.':'';
         if (s.courtyardAutoDocFixed) {
           return show('Outer Courtyard   /   Followers Clinic', "Dr. Andrew's Repaired Auto-Doc",
-            'The scuffed pre-war Auto-Doc hums steadily now, green surgical LEDs blinking cleanly beneath the Barracks awning.',
-            [
+            'The scuffed pre-war Auto-Doc hums steadily now, green lights under the awning.'+symptom,
+            [...manual,
               ...(state.hp < state.maxHP ? [['Climb inside for an automated medical patch (Full HP — Free).', () => {
                 state.hp = state.maxHP;
                 renderVitals();
@@ -1952,27 +2035,9 @@ window.initServantsModule = function initServantsModule() {
               ['Step back.', hide]
             ]);
         }
-        const aOpts = [];
-        if ((!isJammed('courtyardDoc') || state.bag.wrench) && (hasSkill('repair', 35) || hasSkill('science', 35) || state.bag.wrench)) {
-          aOpts.push([state.bag.wrench ? 'Recalibrate the cracked manifold and bypass relay with your Heavy Wrench.' : 'Diagnose and repair the stalled Auto-Doc surgical servo.', () => {
-            const ok = state.bag.wrench ? true : skillRoll16(hasSkill('repair', 35) ? 'repair' : 'science', 5).ok;
-            if (ok) {
-              s.courtyardAutoDocFixed = true;
-              addSolidarity('ledger', 1);
-              audio.play('skillOk');
-              awardXP21(80, "repairing Dr. Andrew's old Courtyard Auto-Doc");
-              hide();
-              update('The old Courtyard Auto-Doc whirs back to life! Free automated medical care is now online.');
-            } else {
-              jam('courtyardDoc');
-              harmPlayer(8, 'A cracked capacitor arcs across your knuckles (-8 HP)! You’ll need a Heavy Wrench to seat the housing.');
-              show('Outer Courtyard', 'Auto-Doc Shorted', 'A dry capacitor snaps across your wrist (-8 HP). Bring a Heavy Wrench to brace the servo housing properly.', [['Step back.', hide]]);
-            }
-          }]);
-        }
-        aOpts.push(['Leave it alone.', hide]);
-        return show('Outer Courtyard   /   Followers Clinic', "Dr. Andrew's Old Auto-Doc (Stalled)",
-          'A weathered pre-war Auto-Doc left over from Dr. Andrew’s old Courtyard clinic thirty-three years ago. Its surgical servo clicks weakly and stalls on startup.', aOpts);
+        return show('Outer Courtyard   /   Followers Clinic', 'Auto-Doc (Stalled)',
+          'The arm sticks on a loose relay. A heavy tool could brace the housing.'+symptom,
+          [...manual,['Leave it alone.',hide]]);
       }
       if (id === 'spittoonDoor') {
         hide();
@@ -2071,13 +2136,15 @@ window.initServantsModule = function initServantsModule() {
         ]);
       }
       if (id === 'tomaStacks') {
-        if (!s.tomaSpokeStacks) {
+        const first=!s.tomaSpokeStacks;
+        if (first) {
           s.tomaSpokeStacks = true;
           addSolidarity('stacks', 1);
           awardXP21(35, 'checking on Toma safely in The Stacks');
         }
         return speakAs('The Stacks   /   Toma (Alive)', 'Toma', 'Vest',
-          'You saved my skin under that awning, Thirteen — half the Stacks already heard a Vault 13 servant gave up their own Stimpak for one of us. Listen: back in 2268 I saw a greasy Courtyard courier hand Clerk Halvorsen’s predecessor Connar’s tunnel timetable in exchange for a brass pass. Neither Marta, Old Pell, nor Kess ever betrayed Connar — make sure they hear that if you ever reach Connar’s old Cistern locker!',
+          first?'Pell owes me a coat. Tell him it’s yours. He keeps tools by the cellar barrel. And that courier in ’68? I saw him sell Connar’s timetable. It wasn’t one of us.'
+            : s.coatClaim?'Looks better on you. Stay out of sight.':'Tell Pell I sent you. He’ll remember the coat.',
           [['“Stay safe by the fire, Toma.”', hide]]);
       }
       if (id === 'noticeBoard') {
@@ -2094,8 +2161,14 @@ window.initServantsModule = function initServantsModule() {
       }
       if (id === 'cellarHatch') {
         return show('The Stacks Tenements', 'Hidden Cellar Trapdoor',
-          'Heavy timber planks conceal an iron maintenance shaft smelling of damp concrete and ozone.',
+          'Cold air rises through the planks.'+(!s.toolIssued?' A chain rattles under the rain barrel.':''),
           [
+            ...(!s.toolIssued&&!state.bag.wrench&&(s.gaugeSeen||s.tomaSpokeStacks||s.pellLedgerShown||s.returnGauge)
+              ? [['Pull the chain out from under the barrel.',()=>{
+                if(s.toolIssued||state.bag.wrench)return hide();
+                s.toolIssued=true;state.bag.wrench=1;
+                hide();audio.play('pickup');update('A heavy wrench. The jaws fit the Annex grate.');
+              }]]:[]),
             ['Climb down into Vault 8 Maintenance Tunnels.', () => {
               hide();
               window.travelToZone('maintenanceTunnels', [615, 535], false, cellar);
@@ -4297,10 +4370,12 @@ window.initServantsModule = function initServantsModule() {
     if (s.act1Outcome) return ['Act I complete — explore Vault City', ''];
     if (!s.metToma) return ['Yard detail — check on Toma under the awning', 'dose'];
     if (s.chiefServant) return ['Take your pass to the Second Auction at Central Council', ''];
-    if (!state.bag.connarLedger) return ["Unlock Connar's Locker beside the fence", 'cache'];
-    if (!s.returnGauge && !s.conduitOpened && !state.bag.wrench) return ['Trace the two chalk marks at the storm grate', 'pump'];
+    if (!state.bag.connarLedger&&!s.pellLedgerShown&&!s.gaugeSeen&&!s.returnGauge&&!s.sealDelivered) return ["Unlock Connar's Locker beside the fence", 'cache'];
+    if (!s.returnGauge && s.gaugeSeen && !s.annexArmoryOpen) return ['Check the rinse line at the Courtyard clinic',''];
+    if (s.returnGauge&&!state.bag.wrench&&!s.conduitOpened&&!s.toolIssued) return ['Search by the Stacks cellar barrel',''];
+    if (!s.returnGauge && !s.annexArmoryOpen && !s.annexAccess && !state.bag.annexCard) return ['Trace the two chalk marks at the storm grate', 'pump'];
     if (!s.annexAccess && !state.bag.annexCard && !isNpcDead('keeper','processingGate')) return ['Gain access to Servant Processing Annex', 'keeper'];
-    if (s.conduitOpened && !s.annexArmoryOpen && !s.returnPaid && !state.annexStock && state.room)
+    if (s.returnGauge && s.conduitOpened && !s.annexArmoryOpen && !s.returnPaid && !state.annexStock && state.room)
       return ['Check the intake console for a work release', 'console'];
     if (!s.raidLedgerCopied && !s.conduitOpened) return ['Copy Raid Ledger or unseal Conduit in Annex', 'hatch'];
     return ['Clear the Inner City Gate & face the Second Auction at Central Council', 'cook'];
@@ -4321,9 +4396,10 @@ window.initServantsModule = function initServantsModule() {
       { title: 'Three Days — Intake Roll Call', done: s.audited, note: 'Report to Clerk Halvorsen at Servant Processing.' },
       ...(state.bag.connarLedger || s.returnGauge ? [{ title: 'The dry return', done: !!(s.returnPaid || s.annexArmoryOpen),
         note: s.returnPaid === 'clinic' ? 'The clinic courier listed you for a delivery at the Inner Gate.' : s.annexArmoryOpen ? 'The evidence locker is open.'
-          : s.conduitOpened ? 'File the water detail at the Annex console.'
-          : s.returnGauge ? 'The work tag names the Annex grate. Pell outfits the shift.'
-          : 'A fresh slip in the ledger mentions chalk marks at the yard grate.' }] : []),
+          : s.conduitOpened&&s.returnGauge ? 'File the water detail at the Annex console.'
+          : s.gaugeSeen&&!s.returnGauge ? 'Trace the rinse line at the Courtyard Auto-Doc.'
+          : s.returnGauge ? 'Tell Vance about the clinic drain. Pell’s wrench is near the Stacks cellar.'
+          : 'The binding bears two marks like those on the yard grate.' }] : []),
       { title: "Connar's Ledger", done: !!state.bag.connarLedger || !!s.chiefServant, failed: !!s.chiefServant, note: s.chiefServant ? 'Sold Connar’s Ledger to Clerk Halvorsen.' : 'Toma spoke of a locker near the fence.' },
       { title: 'The Ledger — Raid Schedules & Notary Seal', done: !!(s.raidLedgerCopied && s.stampLifted), failed: !!(martaDead || s.chiefServant), note: martaDead ? 'Marta Voss is dead.' : s.chiefServant ? 'Burned after informing on the Stacks.' : 'Marta Voss wants proof of Acquisition raids and a Vault City Notary Seal.' },
       { title: 'The Gate — Gecko Conduit', done: !!(s.conduitOpened && s.manifoldStatus === 'mapped'), failed: !!(pellDead || s.chiefServant || s.manifoldStatus === 'sabotaged'), note: s.manifoldStatus === 'sabotaged' ? 'Blown after rigging the Gecko manifold for Kess.' : pellDead ? 'Old Pell is dead.' : 'Old Pell mentioned a service conduit running toward Gecko.' },

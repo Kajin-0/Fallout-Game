@@ -50,7 +50,7 @@ const cityCast = (() => {
     if (t.movingPose) return ['walk',t.movingPose-1];
     return ['idle',reduced ? 0 : Math.floor(now*1.55+t.x*.03)%4];
   }
-  function world(t,x,y,h,hovered) {
+  function world(t,x,y,h,hovered,g=ctx,mask=false) {
     const [clip,key] = sample(t);
     const [image,shadow] = cityFrames[t.skin][clip][key][t.dir ?? 2];
     const scale = castHeight(t.skin,h)/284;
@@ -59,18 +59,18 @@ const cityCast = (() => {
       x+=stride.x;
       y+=stride.y;
     }
-    paint(ctx,t.skin,shadow,x,y,scale*2);
-    ctx.save();
+    if(!mask)paint(g,t.skin,shadow,x,y,scale*2);
+    g.save();
     if (hovered) {
       const attack = !t.dead && (yardMode16 === 'attack' || field.classList.contains('attack-mode'));
-      ctx.shadowColor = attack ? '#ff1c0a' : shiftPeek16 ? '#ffd557' : '#86f552';
-      ctx.shadowBlur = 3;
+      g.shadowColor = attack ? '#ff1c0a' : shiftPeek16 ? '#ffd557' : '#86f552';
+      g.shadowBlur = 3;
       for (const [dx,dy] of [[-1.6,0],[1.6,0],[0,-1.6],[0,1.6]]) {
-        ctx.shadowOffsetX=dx;ctx.shadowOffsetY=dy;
-        paint(ctx,t.skin,image,x,y,scale);
+        g.shadowOffsetX=dx;g.shadowOffsetY=dy;
+        paint(g,t.skin,image,x,y,scale);
       }
-    } else paint(ctx,t.skin,image,x,y,scale);
-    ctx.restore();
+    } else paint(g,t.skin,image,x,y,scale);
+    g.restore();
   }
   function frame(g,skin,row,pose,x,y,h) {
     const bank = cityFrames[skin];

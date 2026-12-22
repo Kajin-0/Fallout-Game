@@ -305,7 +305,7 @@ const maleMotion = (() => {
   if(!a?.mode?.throwing||!a.motion||a.t<a.motion.release||a.contact)return;
   const z=frame('spear','Throw',4),tip=point(a,z);
   const f=a.target||activeTarget()||state.combat.foe,t=(a.t-a.motion.release)/(a.wind-a.motion.release);
-  const [tx,ty]=targetAimPoint(f,a.high);
+  const [tx,ty]=targetAimPoint(a.wall||window.traceWall(player,f)||f,a.high);
   const row=heading(player.dir,player.row);
   const [u,v,w,h,px,py]=spearFlight[row];
   const s=armorSize*(playerSkin()==='T51b'?164/170:.94)/232.5;

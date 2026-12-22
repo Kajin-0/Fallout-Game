@@ -38,8 +38,9 @@ async function test() {
       const step=()=>{now+=1/40;advance(1/40)};
       check(!state.dog&&!list().length,'unexpected spawn at gate');
       await goYard();
-      check(list().length===1 && !state.npcCombat['outerCourtyard:dog'] &&
-        !document.querySelector('[data-zone-prop="dog"]'),'ambient only');
+      check(list().length===1 && !state.npcCombat['outerCourtyard:yardDog'] &&
+        document.querySelectorAll('[data-zone-prop="yardDog"]').length===1 &&
+        resolveTargetById('zactor:yardDog')===state.dog,'one target, same dog');
       const blit=ctx.drawImage, d=state.dog, initial={...d}, order=[], ids=new Set();
       let sheet,draws=0;
       try {

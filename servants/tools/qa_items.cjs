@@ -22,7 +22,11 @@ browser(file, '.', async ({ p, ev, drag, key }) => {
     leave();
     if(!state.bag.connarLedger||state.bag.wrench||state.bag.pistol||state.rounds)throw Error('Locker balance');
     inspectPump();pane.querySelector('.choices button').click();hide();
-    if(!state.bag.wrench)throw Error('Missing water tool');
+    if(state.bag.wrench||!state.story.gaugeSeen)throw Error('Grate should only give a lead');
+    window.travelToZone('stacksTenements');
+    window.runZoneAction('stacksTenements','cellarHatch');
+    pane.querySelector('.choices button').click();
+    if(state.bag.wrench!==1||!state.story.toolIssued)throw Error('Missing cellar tool');
     window.travelToZone('maintenanceTunnels');
     window.runZoneAction('maintenanceTunnels', 'tunnelCache');
   });
@@ -49,7 +53,7 @@ browser(file, '.', async ({ p, ev, drag, key }) => {
   await take();
   await ev(() => {
     window.travelToZone('processingGate');
-    if(!state.bag.spear||!state.bag.pistol||state.bag.ammo!==4||state.bag.smg10||
+    if(!state.bag.spear||!state.bag.pistol||state.bag.ammo!==2||state.bag.smg10||
       !state.bag.pistol223||!state.bag.combatShotgun||state.bag.plasmaPistol)throw Error('Store tiers');
     // Independent equipment coverage. These reserves belong only to the test range.
     Object.assign(state.bag,{smg10:1,ammoAP:8,huntingRifle:1,plasmaPistol:1,laserRifle:1,

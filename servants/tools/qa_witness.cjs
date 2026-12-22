@@ -48,7 +48,7 @@ const file=resolve(process.argv[2]||'index.html'),video=process.argv[3];
     const tr=getNpcCombatant('courtyardTrader'),m=getNpcCombatant('caravanMira'),g=getNpcCombatant('inspectorKrell');
     const x=m.x,y=m.y;shotAt(tr,0);battleTick(.36);
     const panic=floats16.filter(f=>f.kind==='bark').map(f=>f.text),travel=Math.round(Math.hypot(x-m.x,y-m.y));
-    const reacted=tr.hp===34&&g.hostile&&travel>0&&travel<150&&!m.hostile&&panic.some(t=>/Help/.test(t));
+    const reacted=tr.hp===34&&g.hostile&&travel>150&&travel<4*HEX_DX&&m.escape?.path.length<=2&&!m.hostile&&panic.some(t=>/Help/.test(t));
     const before=state.story.heat;
     const rnd=Math.random;Math.random=()=>.91;endTurn();
     const shots=new Set();
@@ -98,7 +98,7 @@ const file=resolve(process.argv[2]||'index.html'),video=process.argv[3];
     scene();isolate('courtyardTrader','inspectorKrell');
     const t=getNpcCombatant('courtyardTrader'),g=getNpcCombatant('inspectorKrell');
     put(t,1060,525);put(g,1300,310);
-    const blocked=isLosBlocked(g.x,g.y-36,t.x,t.y-36);
+    const blocked=isLosBlocked(g.x,g.y,t.x,t.y);
     shotAt(t,99);
     const alerts=g.alerts;
     return {pass:blocked&&alerts?.[t.key]===0&&!g.hostile&&state.story.heat===4&&
@@ -112,7 +112,7 @@ const file=resolve(process.argv[2]||'index.html'),video=process.argv[3];
   await test('scripted hostility and self defense',()=>{
     scene();startHostileEncounter('outerCourtyard','courtyardTrader');
     shotAt(getNpcCombatant('courtyardTrader'),99);
-    return {pass:state.story.heat===4&&!getNpcCombatant('inspectorKrell').hostile&&!getNpcCombatant('caravanMira').moved,heat:state.story.heat};
+    return {pass:state.story.heat===4&&!getNpcCombatant('inspectorKrell').hostile&&getNpcCombatant('caravanMira').moved&&!getNpcCombatant('caravanMira').hostile,heat:state.story.heat};
   });
   await test('splash, one incident',()=>{
     scene();const tr=getNpcCombatant('courtyardTrader'),m=getNpcCombatant('caravanMira');

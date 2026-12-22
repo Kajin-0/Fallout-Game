@@ -258,31 +258,15 @@ window.addEventListener('keydown',e=>{
    if(/^[1-9]$/.test(k))$('.choices').children[Number(k)-1]?.click();
    return;
  }
+ if(k==='escape'&&selectedSkill()){fieldSkill=null;update('Cancelled.');return}
  if(k==='escape'||k==='o'){e.preventDefault();menu();return}
  if(k==='1'&&!inBattle()){toggleSneak16();return}
- if(k==='2'&&!inBattle()){
-   if(window.ACTIVE_ZONE_ID==='processingGate')go(!state.story?.lockerUnlocked?'cache':'hatch');
-   else if(window.ACTIVE_ZONE_ID==='processingAnnex')go('console');
-   else update('No lock within reach here.');
-   return;
- }
+ if(k==='2'&&!inBattle())return chooseFieldSkill('lockpick');
  if(k==='3'){pick22();return}
  if(k==='5'){useFirstAid16();return}
  if(k==='6'){useDoctor16();return}
- if(k==='7'&&!inBattle()){
-   if(window.ACTIVE_ZONE_ID==='processingGate'||window.ACTIVE_ZONE_ID==='processingAnnex')go('console');
-   else if(window.ACTIVE_ZONE_ID==='maintenanceTunnels')window.runZoneAction('maintenanceTunnels','geckoManifold');
-   else if(window.ACTIVE_ZONE_ID==='vcDowntown')window.runZoneAction('vcDowntown','forceFieldEmitter');
-   else update('No terminal or relay console in this zone.');
-   return;
- }
- if(k==='8'&&!inBattle()){
-   if(window.ACTIVE_ZONE_ID==='processingAnnex')go('pump');
-   else if(window.ACTIVE_ZONE_ID==='maintenanceTunnels')window.runZoneAction('maintenanceTunnels','geckoManifold');
-   else if(window.ACTIVE_ZONE_ID==='vcDowntown')window.runZoneAction('vcDowntown','forceFieldEmitter');
-   else update('Nothing to repair here.');
-   return;
- }
+ if(k==='7'&&!inBattle())return chooseFieldSkill('science');
+ if(k==='8'&&!inBattle())return chooseFieldSkill('repair');
  if(k==='g')toggleGrid(); if(k==='s')skill16();
  if(k==='a'){startCombat();return}
  if(k==='r'&&armed18()){reload18();return}
@@ -1063,7 +1047,8 @@ function paintFloats16() {
     const fade = Math.min(1, (fl.span - fl.age) / .3);
     const isPlayer = fl.who === player;
     const isFoe = fl.who === state.combat?.foe;
-    const baseY = (fl.who.feet ?? fl.who.y) - armorSize * (isPlayer ? 1.06 : isFoe ? .86 : .98) - fl.lift;
+    if(fl.who.isNpc && window.unseenActor(fl.who)) continue;
+    const baseY = (fl.who.feet ?? fl.who.y) - armorSize * (fl.who.isDog ? .6 : isPlayer ? 1.06 : isFoe ? .86 : .98) - fl.lift;
     const x = fl.who.x + (isPlayer ? -1 : isFoe ? 1 : 0) * (inBattle() ? facing() * duelOffset() : 0);
     const y = baseY - (reduced ? 0 : fl.age * (fl.kind === 'bark' ? 12 : 40));
     ctx.save();
@@ -1259,6 +1244,7 @@ function closeYardMenu16() {
 function setYardMode16(mode, silent = false) {
   const canAttack = hasWeaponOrFist20();
   if (mode === 'attack' && !canAttack) mode = 'move';
+  if(mode!=='move')fieldSkill=null;
   yardMode16 = mode;
   if (state.combat) state.combat.attackMode = (mode === 'attack');
   field.classList.toggle('hex-mode', mode === 'move');
@@ -1285,6 +1271,7 @@ function cycleYardMode16() {
 }
 
 function examineTarget16(id) {
+  if(id==='zactor:yardDog')return yardDog.examine();
   startAudio(); hint(''); audio.play('tick');
   if (id === 'enemy') {
     const f = state.combat.foe;
@@ -1316,10 +1303,6 @@ function examineTarget16(id) {
 }
 
 function targetSkillAction16(id) {
-  if (id === 'cache' && !state.story?.lockerUnlocked) return { label: 'Lockpick', fn: () => go('cache') };
-  if (id === 'hatch' && !state.story?.annexAccess && !state.bag.annexCard) return { label: 'Lockpick', fn: () => go('hatch') };
-  if (id === 'pump' && state.room && !state.story?.conduitOpened) return { label: 'Repair', fn: () => go('pump') };
-  if (id === 'console') return { label: 'Science', fn: () => go('console') };
   if (id === 'keeper') return { label: 'Speech', fn: () => go('keeper') };
   if (id === 'enemy') return { label: 'Outdoorsman', fn: () => examineTarget16('enemy') };
   return null;
@@ -1366,10 +1349,11 @@ function openYardMenu16(id, clientX, clientY) {
       acts.push({ icon: 'use', label: 'Loot', fn: () => go('enemy') });
     }
   } else if (isNPC && ct) {
-    if (ct.dead) {
+    if(ct.isDog&&ct.dead){ /* Look only. */ }
+    else if (ct.dead) {
       acts.push({ icon: 'use', label: 'Loot', fn: () => go(id) });
     } else {
-      if (!inBattle() && !ct.hostile) acts.push({ icon: 'talk', label: 'Talk', fn: () => { if (yardMode16 === 'attack') setYardMode16('move', true); go(id); } });
+      if (!inBattle() && !ct.hostile) acts.push({ icon: ct.isDog?'use':'talk', label: ct.isDog?'Approach':'Talk', fn: () => { if (yardMode16 === 'attack') setYardMode16('move', true); go(id); } });
       if (hasWeaponOrFist20()) {
         acts.push({ icon: 'attack', label: armed18() ? mode18(handAction(state), ct).name : 'Attack', fn: () => attackTarget(false, ct) });
         if (!hasTrait21('fastShot')) acts.push({ icon: 'attack', label: firearm18() ? 'Aimed Shot' : 'Aimed Attack', fn: () => attackTarget(true, ct) });
@@ -1425,7 +1409,7 @@ function updateCursorVisual16(e, hit) {
   if (yardMode16 === 'command' || (yardMode16 === 'move' && (hit.id || zoneHover))) {
     if (hit.id) {
       if (tgt) {
-        badge.textContent = (tgt.hp <= 0 || tgt.dead) ? 'LOOT' :
+        badge.textContent = tgt.isDog?'LOOK':(tgt.hp <= 0 || tgt.dead) ? 'LOOT' :
           tgt.isFoe ? (yardMode16 === 'command' ? 'EXAMINE' : 'ATTACK') :
           tgt.hostile ? 'ATTACK' : 'TALK';
       } else {
@@ -1436,18 +1420,18 @@ function updateCursorVisual16(e, hit) {
     badge.textContent = '';
   }
 
+  if(selectedSkill())badge.textContent=selectedSkill().toUpperCase();
   const out = reticle.lastElementChild;
   const canPreviewAttack = field.classList.contains('attack-mode') && canManage() && !modal.open;
   if (canPreviewAttack && tgt && tgt.hp > 0 && !tgt.dead) {
     const c = state.combat, m = currentMode(handAction(state), tgt);
-    const bodyPart = tgt.isNpc ? 'torso' : 'body';
+    const bodyPart = tgt.isNpc&&!tgt.isDog ? 'torso' : 'body';
     if (armed18()) {
       if (m.reload) {
         if (inBattle()) previewAP16(m.ap);
         out.textContent = (!inBattle() || m.ap <= c.ap) ? 'RLD' : '×';
       } else {
-        const losBlocked = typeof window.isLosBlocked === 'function' && window.isLosBlocked(player.x, player.y - 40, tgt.x, tgt.y - (tgt.isNpc ? 36 : 30));
-        const ok = !losBlocked && m.range <= m.maxRange && (!inBattle() || m.ap <= c.ap) && weaponState().rounds >= m.shots;
+        const ok = m.range <= m.maxRange && (!inBattle() || m.ap <= c.ap) && weaponState().rounds >= m.shots;
         if (inBattle()) previewAP16(m.ap);
         out.textContent = ok ? (m.aimed ? 'AIM ' : '') + aimChance(bodyPart, tgt) + '%' : '×';
       }
@@ -2032,24 +2016,23 @@ function crittersInLineOfFire21(target = null) {
   const abx = bx - ax, aby = by - ay, len2 = abx * abx + aby * aby;
   if (len2 < 1) return 0;
   let blockers = 0;
-  const actors = window.ACTIVE_ZONE_ID === 'processingGate'
-    ? [...crew, npc, walker19]
-    : (window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.zoneActors || []);
+  const actors = getZoneHumanCombatants();
+  if (yardDog.here()) actors.push(state.dog);
+  if (companionPresentHere()) actors.push(state.companion);
   for (const a of actors) {
-    if (!a) continue;
-    const aid = a === npc ? 'keeper' : a === walker19 ? 'walker21' : a.id;
-    if (tgt.isNpc && aid === tgt.id) continue;
-    if (aid && typeof isNpcDead === 'function' && isNpcDead(aid, window.ACTIVE_ZONE_ID)) continue;
-    const px = a.x, py = (a.feet ?? a.y) - 48;
-    const t = Math.max(0.08, Math.min(0.92, ((px - ax) * abx + (py - ay) * aby) / len2));
+    if (a===tgt || a.dead || window.unseenActor(a)) continue;
+    const px = a.x, py = a.y;
+    const t = ((px - ax) * abx + (py - ay) * aby) / len2;
+    if (t <= .08 || t >= .92) continue;
     const cx = ax + abx * t, cy = ay + aby * t;
-    if (Math.hypot(px - cx, py - cy) < 42) blockers++;
+    if (Math.hypot(px - cx, py - cy) < (a.isDog ? 25 : 42)) blockers++;
   }
   return blockers;
 }
 
 function rangedChance21(mode, part, profile, penaltyMap, target = null) {
   const tgt = target || (typeof activeTarget === 'function' ? activeTarget() : null);
+  if(tgt&&window.traceWall(player,tgt))return 0;
   const item = goods[mode.weapon], spec = item.weapon;
   const skill = profile.skills?.[mode.skill] ?? skillVal16(mode.skill);
   const pe = profile.perception ?? 5;
@@ -2564,6 +2547,7 @@ function serializeGame21(label = '') {
     thumb: captureThumb21(), currentCast: true,
     state: {
       ...state,
+      companion: state.companion ? {...state.companion,cell:undefined,movingPose:0} : null,
       npcCombat: Object.fromEntries(Object.entries(state.npcCombat || {}).map(([k, v]) => [k, { ...v, cell: undefined, attackPose: null, movingPose: 0, hitT: 0, loot: { ...(v.loot || {}) } }])),
       combat: {
         active: !!state.combat?.active,
