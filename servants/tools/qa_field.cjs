@@ -70,7 +70,12 @@ start(file,process.env.TMPDIR||'/tmp',async({p,ev})=>{
     check(state.clockMin===before,'no idle deadline drain');
     advanceClock21(60);
     check(reduced||document.querySelector('#clockCurtain21')?.getAnimations().length===1,'time transition');
-    await new Promise(r=>setTimeout(r,850));
+    // A busy browser may schedule the first animation frame late.
+    const fade=document.querySelector('#clockCurtain21')?.getAnimations()[0];
+    if(fade){
+      check(fade.effect.getTiming().duration===740,'time transition duration');
+      await Promise.race([fade.finished,new Promise(r=>setTimeout(r,5000))]);
+    }
     check(!document.querySelector('#clockCurtain21')?.getAnimations().length,'transition finished');
     travelToZone('vcSpittoon');syncSky21();
     check(ACTIVE_ZONE_ID==='vcSpittoon'&&!$('#sky21').className,'indoor light');
