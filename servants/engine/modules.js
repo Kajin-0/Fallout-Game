@@ -1667,8 +1667,8 @@ function syncNpcVisual(t){
     }
     const btn=document.querySelector('[data-zone-prop="'+t.id+'"]');
     if(btn){
-      if(t.isRat)rats.marker(btn,t);
       btn.style.left=t.x+'px';btn.style.top=t.y+'px';
+      if(t.isRat)return rats.marker(btn,t);
       if(t.dead&&cityCast.has(t.skin))return cityCast.corpseBox(btn,t);
       if(t.dead){btn.style.width='124px';btn.style.height='72px';btn.style.marginLeft='-62px';btn.style.marginTop='-36px';}
     }
@@ -1784,7 +1784,9 @@ function provokeNpc(t){
     spawnFloat16(t,t.isRat?'*Squeak!*':'*Hiss!*','bark');
     for(const other of getZoneHumanCombatants(t.zoneId)){
       if(other===t||other.dead||other.hp<=0||other.faction!=='creature')continue;
+      if(other.isRat!==t.isRat)continue;
       other.hostile=true;
+      if(t.isRat)other.watch=false;
       other.dir=toward(player.x-other.x,player.y-other.y);
       syncNpcVisual(other);
     }
@@ -1831,9 +1833,9 @@ function groundPaths(t,depth,score){
   }
   return best;
 }
-function seekCover(t,threat){
+function seekCover(t,threat,steps=4){
   if(t.escape||t.dead||t.hp<=0||t.ko||t.stun)return;
-  const path=groundPaths(t,4,(p,n)=>localRange(p,threat)+
+  const path=groundPaths(t,steps,(p,n)=>localRange(p,threat)+
     (window.traceWall(p,threat)?3:0)-.14*n);
   if(!path.length)return;
   t.moved=true;
@@ -1867,6 +1869,7 @@ function defeatReward(t,helper=''){
 }
 const recentAlarm=new WeakMap();
 function witnessImpact(targets,source,loud,shielded=null){
+  if(ACTIVE_ZONE_ID==='stacksTenements'&&rats.incident(targets,source))return;
   const party=source===player||source===state.companion;
   const victims=targets.filter(t=>party&&t?.isNpc&&t.assaulted&&t.zoneId===window.ACTIVE_ZONE_ID);
   const people=getZoneHumanCombatants().filter(w=>w.faction!=='creature'&&!w.dead&&w.hp>0&&!w.ko&&!w.stun);
@@ -2092,7 +2095,9 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
     return;
   }
   let pose=0;
-  if(t===state.companion&&has3D&&maleMotion.authored(t.weapon)){
+  if(t===state.companion&&t.id==='bex'&&t.weapon==='pistol'&&has3D){
+    pose=t.attackPose||(t.movingPose?(skin==='Peasant'||skin==='T51b'?t.movingPose:2*t.movingPose-1):0);
+  }else if(t===state.companion&&has3D&&maleMotion.authored(t.weapon)){
     pose=t.movingPose?maleMotion.walk(t.weapon,t.movingPose-1):maleMotion.idle(t.weapon);
   }else if(skin==='Combat')pose=maleMotion.guardPose(t,state.combat.action);
   else if(t.attackPose){
@@ -2302,7 +2307,9 @@ function endCombat(){
 function leaveBattle(line){
   const c=state.combat;
   const wasActive=c.active;
+  c.ratsActed=false;
   if(wasActive)for(const t of [...getZoneHumanCombatants(),yardDog.here()]){
+    if(t?.isRat){t.hostile=false;t.watch=false;}
     if(t?.reported===1&&!t.dead&&!t.hostile)t.escapedIncident=true;
   }
   if(c.foe)delete c.foe.fallT;
@@ -2499,39 +2506,61 @@ function advanceEnemyQueue(){
     nextAction('wait',.22);
     return;
   }
+  if(ACTIVE_ZONE_ID==='stacksTenements'&&rats.support())return;
+  finishAllies();
+}
+function finishAllies(){
+  const c=state.combat;
   // Active cross-zone Companion Party Turn (Bex, Jora, Kess — authentic Fallout 2 party combat!)
   if(typeof runCompanionCombatTurn2274==='function'&&runCompanionCombatTurn2274())return;
-  // Fallback Cistern-only Bex covering fire if player recruited Bex just for the Cistern without full party slot
-  if(window.ACTIVE_ZONE_ID==='vcOverflowCistern'&&state.story?.bexCisternAlly&&state.companion?.id!=='bex'){
-    const bex=getNpcCombatant('bexCistern','vcOverflowCistern');
-    const scorp=getLivingHostiles('vcOverflowCistern').find(h=>h.skin==='Radscorpion');
-    if(bex&&!bex.dead&&!bex.hostile&&scorp&&!window.traceWall(bex,scorp)){
-      const dmg=4+Math.floor(Math.random()*6);
-      bex.dir=toward(scorp.x-bex.x,scorp.y-bex.y);
-      syncNpcVisual(bex);
-      scorp.hp=Math.max(0,scorp.hp-dmg);
-      scorp.hitT=.26;
-      witnessImpact([scorp],bex,true);
-      audio.play(weaponSfx2274(bex.weapon).fire);
-      spawnFloat16(bex,'Covering you, Thirteen!','bark');
-      spawnFloat16(scorp,'−'+dmg,'info');
-      if(scorp.hp<=0){
-        scorp.dead=true;scorp.hostile=false;scorp.fallT=0;scorp.attackPose=null;
-        audio.play('death');
-        if(!scorp.xpGiven){scorp.xpGiven=true;awardXP21(scorp.xp||75,'clearing '+scorp.name+' with Bex');}
-        syncNpcVisual(scorp);
-        update('Bex fires a covering 10mm round and drops '+scorp.name+' (−'+dmg+')!');
-        if(!hasEngagedHostile()){
-          if(state.story)state.story.cisternCleared=true;
-          leaveBattle('Cistern Radscorpion brood cleared with Bex’s help!');
-          return;
-        }
-      }else{
-        update('Bex fires a covering 10mm shot into '+scorp.name+' for '+dmg+' damage.');
-      }
-    }
+  // The backup and party member share a sidearm and a single turn.
+  if(ACTIVE_ZONE_ID==='vcOverflowCistern'&&state.story.bexCisternAlly&&state.companion?.id!=='bex'&&!isNpcDead('tunnelRunner','maintenanceTunnels')){
+    const bex=getNpcCombatant('bexCistern');
+    const scorp=getLivingHostiles().find(h=>h.skin==='Radscorpion'&&bexLane(bex,h));
+    if(scorp)return readyBex(bex,scorp);
   }
   c.activeEnemy=null;
+  nextAction('handoff',.24);
+}
+
+function bexLane(actor,mark){
+  return actor&&!actor.dead&&!actor.downed&&!actor.hostile&&!actor.stun&&!actor.ko&&actor.hp>0&&
+    (mark.hostile||mark.isFoe&&mark.engaged)&&!mark.dead&&mark.hp>0&&!window.traceWall(actor,mark)&&
+    localRange(actor,mark)<=goods.pistol.weapon.range;
+}
+function readyBex(actor,mark){
+  const s=state.story;
+  s.bexRounds??=goods.pistol.weapon.capacity;
+  actor.dir=toward(mark.x-actor.x,mark.y-actor.y);
+  if(actor.isNpc)syncNpcVisual(actor);
+  nextAction('bexFire',1.28,{attacker:actor,mark,wind:.56,reload:s.bexRounds<=0});
+  actor.attackPose=maleMotion.equip('pistol',0);
+  return true;
+}
+function tickBex(a,dt){
+  const {attacker:t,mark}=a;
+  a.t+=dt;
+  // Six equip keys in each direction, surrounding the standard High cycle.
+  if(a.t<.36||a.t>=.92)
+    t.attackPose=maleMotion.equip('pistol',limit(Math.floor(Math.min(a.t,a.span-a.t)/.06),0,5));
+  else if(a.reload)t.attackPose=maleMotion.idle('pistol',0);
+  else t.attackPose=maleMotion.guardPose(t,{kind:'npcShoot',attacker:t,weapon:'pistol',
+    t:a.t-.36,wind:a.wind-.36,span:.56});
+  if(!a.contact&&a.t>=a.wind){
+    a.contact=true;
+    if(a.reload){
+      state.story.bexRounds=goods.pistol.weapon.capacity;
+      audio.play('reload18');spawnFloat16(t,'Reloading!','bark');
+    }else if(bexLane(t,mark)){
+      state.story.bexRounds--;
+      if(t.id==='bexCistern')state.story.bexServed=true;
+      resolveCompanionFire(t,mark,true);
+    }
+  }
+  if(a.t<a.span)return;
+  t.attackPose=null;
+  state.combat.activeEnemy=null;
+  if(!hasEngagedHostile())return leaveBattle('Hostiles cleared with Bex!');
   nextAction('handoff',.24);
 }
 
@@ -2658,6 +2687,7 @@ window.recruitCompanion2274=recruitCompanion2274;
 function dismissCompanion2274(){
   if(!state?.companion)return;
   const cp=state.companion,nm=cp.name;
+  if(cp.id==='bex')state.story.bexServed=true;
   if(cp.customWeapon){state.bag[cp.customWeapon]=(state.bag[cp.customWeapon]||0)+1;}
   if(cp.customArmor){state.bag[cp.customArmor]=(state.bag[cp.customArmor]||0)+1;}
   state.companion=null;
@@ -2783,6 +2813,40 @@ function openCompanionControl2274(backFn=hide){
 }
 window.openCompanionControl2274=openCompanionControl2274;
 
+function resolveCompanionFire(cp,target,recover=false){
+  const res=Rules.npcAttack(cp,target.ac??8,target,Math.random);
+  if(!res.hit||res.damage<target.hp||target.isFoe)witnessImpact([target],cp,true);
+  const sfx=weaponSfx2274(cp.weapon);
+  audio.play(sfx.fire);
+  spawnFloat16(cp,cp.bark||'Covering you!','bark');
+  if(res.hit&&res.damage>0){
+    target.hp=Math.max(0,target.hp-res.damage);
+    if(target.isNpc)target.hitT=.28;
+    spawnFloat16(target,'−'+res.damage,'info');
+    update(cp.name+' fires '+goods[cp.weapon].name+' into '+(target.name||'Radscorpion')+' for '+res.damage+' damage!');
+    if(target.hp<=0){
+      if(target.isFoe){
+        target.fallT=0;target.engaged=false;audio.play('death');
+        if(!state.foeXP){state.foeXP=true;awardXP21(110,'defeating the radscorpion with '+cp.name);}
+      }else if(target.isNpc&&!target.dead){
+        target.dead=true;target.hostile=false;target.fallT=0;target.attackPose=null;
+        audio.play(target.isRat?'impact':target.skin==='Radscorpion'?'death':'defeat');
+        witnessImpact([target],cp,true);
+        defeatReward(target,cp.name);
+        syncNpcVisual(target);
+      }
+      if(!hasEngagedHostile()){
+        if(window.ACTIVE_ZONE_ID==='vcOverflowCistern'&&state.story)state.story.cisternCleared=true;
+        if(!recover)leaveBattle('Hostiles cleared with '+cp.name+'!');
+        return true;
+      }
+    }
+  }else{
+    spawnFloat16(target,'MISS','miss');
+    update(cp.name+' fires at '+(target.name||'Radscorpion')+' and misses.');
+  }
+  return false;
+}
 function runCompanionCombatTurn2274(){
   const cp=companionPresentHere();
   if(!cp||cp.dead||cp.downed||cp.tactic==='passive')return false;
@@ -2796,38 +2860,8 @@ function runCompanionCombatTurn2274(){
   const losBlocked=window.traceWall(cp,target);
   if(w&&!losBlocked&&hexDist<=w.range){
     cp.dir=toward(target.x-cp.x,target.y-cp.y);
-    const res=Rules.npcAttack(cp,target.ac??8,target,Math.random);
-    if(!res.hit||res.damage<target.hp||target.isFoe)witnessImpact([target],cp,true);
-    const sfx=weaponSfx2274(cp.weapon);
-    audio.play(sfx.fire);
-    spawnFloat16(cp,cp.bark,'bark');
-    if(res.hit&&res.damage>0){
-      target.hp=Math.max(0,target.hp-res.damage);
-      if(target.isNpc)target.hitT=.28;
-      spawnFloat16(target,'−'+res.damage,'info');
-      update(cp.name+' fires '+goods[cp.weapon].name+' into '+(target.name||'Radscorpion')+' for '+res.damage+' damage!');
-      if(target.hp<=0){
-        if(target.isFoe){
-          target.fallT=0;target.engaged=false;audio.play('death');
-          if(!state.foeXP){state.foeXP=true;awardXP21(110,'defeating the radscorpion with '+cp.name);}
-        }else if(target.isNpc&&!target.dead){
-          target.dead=true;target.hostile=false;target.fallT=0;target.attackPose=null;
-          audio.play(target.isRat?'impact':target.skin==='Radscorpion'?'death':'defeat');
-          witnessImpact([target],cp,true);
-          defeatReward(target,cp.name);
-          syncNpcVisual(target);
-        }
-        if(!hasEngagedHostile()){
-          if(window.ACTIVE_ZONE_ID==='vcOverflowCistern'&&state.story)state.story.cisternCleared=true;
-          leaveBattle('Hostiles cleared with '+cp.name+'!');
-          return true;
-        }
-      }
-    }else{
-      spawnFloat16(target,'MISS','miss');
-      update(cp.name+' fires at '+(target.name||'Radscorpion')+' and misses.');
-    }
-    return false;
+    if(cp.id==='bex'&&cp.weapon==='pistol')return bexLane(cp,target)&&readyBex(cp,target);
+    return resolveCompanionFire(cp,target);
   }
   if(!cp.waitingZone){
     const [to]=groundPaths(cp,5,(p,n)=>-localRange(p,target)-(window.traceWall(p,target)?4:0)-n*.04);
@@ -3309,6 +3343,8 @@ function battleTick(dt){
   if(c.queue){beginStrike();return}
   const a=c.action;
   if(!a){if(!c.ap&&c.turn==='player')endTurn();return}
+  if(a.kind==='bexFire')return tickBex(a,dt);
+  if(a.kind==='ratStep'||a.kind==='ratStrike')return rats.tickHelp(a,dt);
   if(a.motion){
     // Stop on every discharge or release even on a slow frame, then consume
     // the time left over. Only the first discharge rolls an attack.

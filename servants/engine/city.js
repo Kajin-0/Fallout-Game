@@ -41,7 +41,7 @@ const cityCast = (() => {
         const k=a.t<recovery ? 3 : 4+Math.floor(5*(a.t-recovery)/(a.span-recovery));
         return ['punch',Math.min(8,k)];
       }
-      const shoot = a.kind === 'npcShoot';
+      const shoot = t.attackPose === 'shoot';
       const k = a.t < a.wind*.46 ? 0 : a.t < a.wind-(shoot ? 0 : .04) ? 1 :
         a.t < a.wind+.13 ? 2 : 3;
       return [shoot ? 'shoot' : 'punch', k];

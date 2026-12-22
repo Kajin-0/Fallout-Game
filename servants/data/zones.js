@@ -2,6 +2,11 @@
 // === Servants of the Gate — Authentic Fallout 2 Trimetric Multi-Zone Registry ===
 // All 5 Act I plates aligned to Fallout 2's exact trimetric eigenbasis (+14.04 deg NW-SE, -36.87 deg NE-SW, 84x32 hexes).
 
+// Scene details have a Look surface only. Rectangles are in native plate coordinates.
+function sceneDetail(name,x,y,w,h,examine,extra={}) {
+  return {name,label:'Look at '+name,x,y,hit:[w,h],examine,look:true,...extra};
+}
+
 window.SERVANTS_ZONES = {
   processingGate: {
     id: 'processingGate',
@@ -18,6 +23,11 @@ window.SERVANTS_ZONES = {
       [1235, 365], [1135, 475], [1165, 588], [1390, 650],
       [1555, 578], [1615, 645], [1610, 902], [105, 902],
       [85, 620], [260, 560]
+    ],
+    checkEdges: true,
+    blockedPolys: [
+      [[574,307],[661,320],[661,357],[574,345]], // Connar's steel locker
+      [[249,394],[291,419],[288,484],[245,507]] // Corner of the loading shack
     ],
     // Solid LOS-blocking walls aligned strictly to trimetric guard booth & perimeter fence
     walls: [
@@ -115,6 +125,8 @@ window.SERVANTS_ZONES = {
       [420, 360], [560, 305], [885, 372], [935, 310],
       [1305, 385], [990, 588], [325, 445]
     ],
+    checkEdges: true,
+    blockedPolys: [[[558,245],[898,264],[909,310],[798,357],[563,301]]], // Annex intake desk
     fittings: {
       hatch: {
         name: 'Armored Exit Door',
@@ -163,13 +175,24 @@ window.SERVANTS_ZONES = {
       [35, 1045]
     ],
     // Keep walkable hexes off the trade stall, interior cots/counter, and perimeter turret pedestals
-    solidPolys: [3, 4], // Full-height obstacles in blockedPolys. Furniture stays low.
+    checkEdges: true,
+    solidPolys: [3, 4, 5], // Full-height obstacles in blockedPolys. Furniture stays low.
     blockedPolys: [
       [[435, 600], [925, 600], [925, 815], [435, 815]],      // Bram's caravan trade stall, crates & hitching posts
       [[145, 295], [515, 200], [665, 315], [290, 415]],      // Barracks interior metal cots & barrels
       [[1150, 170], [1565, 85], [1765, 230], [1335, 315]],   // Field Post steel counter, CRT, cabinets & rifle racks
       [[990, 665], [1125, 665], [1125, 785], [990, 785]],    // West perimeter auto-turret pedestal
-      [[1505, 535], [1625, 535], [1625, 650], [1505, 650]]   // East perimeter auto-turret pedestal
+      [[1505, 535], [1625, 535], [1625, 650], [1505, 650]],  // East perimeter auto-turret pedestal
+      [[1840,353],[1887,413],[2048,377],[2048,128],[1840,165]], // Tavern front, including the door jamb
+      [[1035,609],[1244,570],[1249,636],[1045,687]],            // Freight rail and cattle
+      [[88,337],[139,322],[167,375],[95,388]],                 // Oil drums
+      [[218,435],[293,410],[350,499],[287,519]],
+      [[347,485],[427,475],[444,536],[373,551]],
+      // The backs and gables project above the ground wall segments.
+      [[128,222],[508,137],[749,319],[749,447],[502,232],[138,335]],
+      [[110,235],[138,335],[368,535],[295,512],[110,354]],
+      [[1082,145],[1562,29],[1820,200],[1820,303],[1562,118],[1098,222]],
+      [[1082,145],[1098,222],[1340,415],[1264,394],[1082,239]]
     ],
     // Solid walls aligned pixel-exact to the HD Courtyard buildings & perimeter fence
     walls: [
@@ -278,7 +301,7 @@ window.SERVANTS_ZONES = {
         x: 615, y: 175, dir: 2, scale: 0.93,
         label: 'Talk to Sergeant Stark at the Inner City checkpoint',
         examine: 'Vault City Inner Gate Sergeant in polished Combat Armor. He inspects Day Passes and collar plates before allowing anyone into Downtown. He is uninjured.',
-        anchor: [535, 195]
+        anchor: [537, 146]
       },
       // Day 2 Visiting Regional Caravan (Reno-Mojave weather & special trade stock!)
       {
@@ -286,7 +309,7 @@ window.SERVANTS_ZONES = {
         name: 'Caravan Master (Redding–Mojave Run)',
         skin: 'Leather',
         showWhen: () => (state?.story?.day || 1) >= 2,
-        x: 1385, y: 635, dir: 3, scale: 0.91,
+        x: 1335, y: 608, dir: 3, scale: 0.91,
         label: 'Talk to the Visiting Regional Caravan Master',
         examine: 'A road-dusted long-haul caravan master freshly arrived on Day 2 from Redding, New Reno, and the Mojave border. He is uninjured.',
         anchor: [1315, 655]
@@ -342,7 +365,7 @@ window.SERVANTS_ZONES = {
         name: 'Caravan Guard',
         ambientRole: 'caravanGuard',
         skin: 'Leather',
-        x: 995, y: 615, dir: 2, scale: 0.90,
+        x: 1027, y: 580, dir: 2, scale: 0.90,
         label: 'Caravan Guard',
         examine: 'A hired brahmin-trail guard watching the Courtyard trade stalls with a hand near his belt. He is uninjured.',
         anchor: [955, 635]
@@ -352,8 +375,8 @@ window.SERVANTS_ZONES = {
         name: 'Caravan Guard',
         ambientRole: 'caravanGuard',
         skin: 'Jacket',
-        x: 1245, y: 635, dir: 3, scale: 0.90,
-        patrol: [[1195, 645], [1355, 630]],
+        x: 1320, y: 570, dir: 3, scale: 0.90,
+        patrol: [[1270, 566], [1420, 532]],
         label: 'Caravan Guard',
         examine: 'A weathered caravan scout pacing the gravel road north of the southern arch gate. He is uninjured.',
         anchor: [1225, 665]
@@ -401,22 +424,33 @@ window.SERVANTS_ZONES = {
         name: 'Courtyard Bounty & Odd-Jobs Post',
         label: 'Check Courtyard Bounty & Odd-Jobs Board',
         examine: 'A weathered timber post nailed with caravan odd-jobs, pest bounties, and NCR freight notices just east of Bram’s stall.',
-        x: 1085, y: 575,
-        anchor: [1085, 625]
+        x: 964, y: 551,
+        anchor: [915, 562]
       },
+      packRail: sceneDetail('freight crates',1080,631,82,89,
+        'Redding ore stamps under a newer coat of paint. The teamsters have worn the hitching rail smooth.',{
+          scenery:[['art/redding_freight.webp',1007,486,298,216,619]]}),
+      packBrahmin: sceneDetail('pack brahmin',1166,567,155,137,
+        'One head chews while the other keeps an eye on the road. A short lead ties her to the freight rail.',{
+          showWhen:()=>state.story.day>=2,
+          scenery:[['art/hitch_shadow.webp',1007,486,298,216,620],['art/brahmin0.webp',1025,431,256,256,644]]}),
+      canvasStall: sceneDetail('canvas awning',692,638,260,83,'The sun has eaten through two layers of canvas. You can count the patches from here.'),
+      bramBarrels: sceneDetail('trading barrels',570,784,94,72,'One bung smells of lamp oil, the other of vinegar.'),
+      fenceDrums: sceneDetail('rusted drums',259,449,66,82,'Cut open for trash fires. The nearest one still holds a little heat.'),
       spittoonDoor: {
         name: 'The Spittoon — Courtyard Tavern Lane',
         label: 'Enter The Spittoon (Courtyard Bar)',
-        examine: 'A dusty wooden sign nailed to a rusted timber post pointing east down the alley to The Spittoon — John Cassidy’s old Courtyard watering hole, still pouring thirty-three years later.',
-        x: 1765, y: 435,
-        anchor: [1695, 465]
+        examine: 'Light spills past a swinging door. You hear dice rattling in a tin cup.',
+        x: 1969, y: 308, hit:[129,173],
+        scenery:[['art/spittoon_entry.webp',1826,144,222,294,394]],
+        anchor: [1965, 434]
       },
       ridgeTrailProp: {
         name: 'Northern Perimeter Ridge Trail (Relay 04)',
         label: 'Follow Northern Ridge Trail toward Relay 04',
         examine: 'A rutted canyon track winding north-east past the Courtyard fence toward the high red-rock ridge where a faint pre-war military radio signal loops on the wind.',
-        x: 1925, y: 220,
-        anchor: [1855, 265]
+        x: 1028, y: 82,
+        anchor: [1041, 146]
       }
     },
     exits: [
@@ -643,10 +677,10 @@ window.SERVANTS_ZONES = {
         id: 'tunnelRunner', appearance: 'B',
         name: 'Bex (Gate Tunnel Runner)',
         skin: 'Jacket',
-        hiddenWhen: () => state?.companion?.id === 'bex',
+        hiddenWhen: () => state?.companion?.id === 'bex' || isNpcDead('bexCistern','vcOverflowCistern'),
         x: 610, y: 295, dir: 2, scale: 0.89,
         label: 'Talk to Bex by the tunnel bulkhead',
-        examine: 'A chalk-dusted runner keeping lookout beside Connar’s tunnel markers. He is uninjured.',
+        examine: 'A chalk-dusted runner. A holstered 10mm rides high on his belt. He is uninjured.',
         anchor: [665, 345]
       },
       {
@@ -713,14 +747,15 @@ window.SERVANTS_ZONES = {
       [35, 35], [820, 35], [1345, 365], [1600, 365],
       [1865, 540], [1865, 650], [2015, 760], [2015, 1115], [35, 1115]
     ],
+    checkEdges: true,
     solidPolys: [2, 3], // Full-height obstacles in blockedPolys. Furniture stays low.
     blockedPolys: [
       [[0, 445], [565, 810], [320, 910], [0, 1040]],          // West hedged park lawn
       [[495, 1150], [920, 895], [1285, 1150]],                // Bottom center hedged park lawn
-      [[1360, 725], [1630, 625], [1950, 825], [1660, 1055], [1360, 885]], // Lower-right Vault City Maintenance Center
+      [[1355, 713], [1634, 611], [1950, 775], [1950, 951], [1660, 1055], [1355, 885]], // Lower-right Vault City Maintenance Center
       [[305, 225], [596, 115], [820, 255], [540, 390]],       // Corrections holding cells behind yellow fields
       [[665, 400], [845, 370], [870, 450], [695, 490]],       // Corrections booking desk & CRT console
-      [[810, 310], [995, 220], [1230, 370], [960, 480]]       // Corrections lockers, cabinets & steel bunks
+      [[810, 310], [995, 220], [1230, 370], [960, 485], [813,437]]       // Corrections lockers, cabinets & steel bunks
     ],
     walls: [
       // L-shaped Corrections Center solid walls (open south doorway gap at [880,610]..[985,565])
@@ -774,7 +809,7 @@ window.SERVANTS_ZONES = {
         x: 635, y: 254, dir: 2, scale: 0.87,
         label: 'Talk to Jora inside the detention wing',
         examine: 'A bruised Modoc farmhand held behind a humming yellow Vault City energy barrier — the missing woman from the Stacks Notice Board. She is uninjured.',
-        anchor: [735, 360]
+        anchor: [740, 492]
       },
       {
         id: 'vault8Guard',
@@ -914,7 +949,11 @@ window.SERVANTS_ZONES = {
         name: "Probate Clerk Milo's Body — Citizen's Walk",
         label: "Inspect Probate Clerk Milo's Crime Scene",
         examine: 'A chalk-marked Vault City Inner Park hedge where Citizen Arden’s former probate clerk Milo was found dead at dawn — a rusted Stacks knife sits suspiciously beside his neatly folded lapel.',
-        showWhen: () => (state?.story?.day >= 2 || !!state?.story?.metMarsh || !!state?.story?.chemDilemma || !!state?.story?.patronCharterFound),
+        showWhen: () => {
+          const s = state.story;
+          return s.day >= 2 || s.metMarsh || (s.patronCharterFound && s.vault8Access) ||
+            s.murderStage || s.murderOutcome || state.bag.probateBadge || Object.values(s.murderClues || {}).some(Boolean);
+        },
         x: 615, y: 815,
         anchor: [685, 815]
       }
@@ -1159,7 +1198,9 @@ window.SERVANTS_ZONES = {
     height: 941,
     actorSize: 136,
     gridYStart: 350,
-    start: [655, 670],
+    start: [579, 670],
+    actorClearance: 37,
+    checkEdges: true,
     walkPoly: [
       [325, 580], [460, 565], [610, 520], [775, 360],
       [885, 370], [1085, 455], [1165, 515], [1310, 560],
@@ -1167,9 +1208,9 @@ window.SERVANTS_ZONES = {
     ],
     blockedPolys: [
       [[700, 525], [855, 525], [855, 630], [700, 630]],
-      [[900, 395], [1060, 395], [1060, 510], [900, 510]],
-      [[1005, 570], [1215, 570], [1215, 690], [1005, 690]],
-      [[840, 700], [1050, 700], [1050, 820], [840, 820]]
+      [[910, 400], [1060, 395], [1060, 487], [920, 502]],
+      [[1031, 569], [1215, 588], [1215, 668], [1031, 652]],
+      [[846, 703], [1037, 722], [1037, 805], [846, 781]]
     ],
     walls: [
       { x1: 1140, y1: 315, x2: 1140, y2: 530, name: 'Corner Booth Timber Partition' }
@@ -1227,7 +1268,7 @@ window.SERVANTS_ZONES = {
         name: 'Knuckles (Night Pit Promoter)',
         skin: 'Jacket',
         showWhen: () => typeof window.isNight2274 === 'function' && window.isNight2274(),
-        x: 1115, y: 745, dir: 3, scale: 0.91,
+        x: 1136, y: 737, dir: 3, scale: 0.91,
         label: 'Talk to Knuckles (Courtyard Underground Fighting Pit)',
         examine: 'A cauliflower-eared ex-New Reno cornerman taking quiet bare-knuckle wagers behind The Spittoon after dark (20:00–06:00). He is uninjured.',
         anchor: [1075, 725]
@@ -1238,7 +1279,7 @@ window.SERVANTS_ZONES = {
         name: 'Bar Patron',
         ambientRole: 'patron',
         skin: 'Peasant', appearance: 'B',
-        x: 585, y: 575, dir: 1, scale: 0.88,
+        x: 514, y: 564, dir: 1, scale: 0.88,
         label: 'Bar Patron',
         examine: 'A road-weary Courtyard drinker nursing a warm mug of rotgut near the bar counter. He is uninjured.',
         anchor: [635, 605]
@@ -1248,7 +1289,7 @@ window.SERVANTS_ZONES = {
         name: 'Bar Patron',
         ambientRole: 'patron',
         skin: 'Vest',
-        x: 915, y: 645, dir: 3, scale: 0.89,
+        x: 878, y: 691, dir: 3, scale: 0.89,
         label: 'Bar Patron',
         examine: 'A dust-caked wastelander watching Red’s dice table while complaining about Vault City tariffs. He is uninjured.',
         anchor: [875, 665]
@@ -1258,19 +1299,23 @@ window.SERVANTS_ZONES = {
         name: 'Caravan Guard',
         ambientRole: 'caravanGuard',
         skin: 'Leather',
-        x: 1255, y: 645, dir: 3, scale: 0.90,
+        x: 1302, y: 625, dir: 3, scale: 0.90,
         label: 'Caravan Guard',
         examine: 'An off-duty caravan guard leaning near the east planks, keeping one eye on Old Skeev’s booth. He is uninjured.',
         anchor: [1235, 685]
       }
     ],
     zoneProps: {
+      tap: sceneDetail('beer taps',421,388,67,63,'There are three taps. Two have corks hammered into them.'),
+      bottleCrate: sceneDetail('empty bottles',330,635,80,62,'Each bottle has a chalk mark on its neck. Somebody counts the empties.'),
+      casks: sceneDetail('whiskey barrels',1084,363,105,93,'A sweet leak has darkened the boards under the bung.'),
+      booth: sceneDetail('corner booth',1307,441,159,94,'Fresh boot cuts in old leather. A good seat to watch the door.'),
       spittoonExitDoor: {
         name: 'The Spittoon Front Door',
         label: 'Exit back to Vault City Outer Courtyard',
         examine: 'Weathered timber tavern door opening back into the sunlit Outer Courtyard.',
-        x: 505, y: 675,
-        anchor: [655, 670]
+        x: 465, y: 684,
+        anchor: [579, 670]
       },
       nixonDollShelf: {
         name: 'Battered Mr. Nixon Doll',
@@ -1284,7 +1329,7 @@ window.SERVANTS_ZONES = {
         label: 'Play High-Low Dice at the gambling table',
         examine: 'A scarred timber table strewn with bone dice, worn playing cards, and bottle caps.',
         x: 1105, y: 625,
-        anchor: [1045, 575]
+        anchor: [1125, 574]
       }
     },
     exits: []
@@ -1305,7 +1350,16 @@ window.SERVANTS_ZONES = {
       [490, 555], [895, 365], [1070, 480],
       [1285, 605], [860, 745], [520, 645]
     ],
-    blockedPolys: [],
+    checkEdges: true,
+    solidPolys: [1,2],
+    blockedPolys: [
+      [[305,421],[767,304],[785,381],[476,484],[570,563],[511,590]], // Benches
+      [[769,302],[899,275],[910,363],[786,392]], // CRT
+      [[970,235],[1104,299],[1164,452],[1093,488],[1006,431]], // Lockers and parts bins
+      [[1139,460],[1335,452],[1350,582],[1255,566]], // Welder
+      [[1120,620],[1306,542],[1299,665],[1154,667]],
+      [[738,658],[935,647],[953,738],[764,739]]
+    ],
     walls: [],
     zoneActors: [
       {
@@ -1319,6 +1373,22 @@ window.SERVANTS_ZONES = {
       }
     ],
     zoneProps: {
+      spanners: sceneDetail('spanner rack',492,318,133,64,'The half-inch spanner is missing. Its outline is clean against the grease.'),
+      calipers: sceneDetail('gauges',674,268,133,72,'A row of dial gauges, each set to zero before it went back on the hook.'),
+      drill: sceneDetail('drill press',564,275,44,90,'Bright spirals of brass cling to the bit.'),
+      solder: sceneDetail('soldering station',746,349,46,55,'The iron rests in a bent fork. A cooling bead of solder glints beside it.'),
+      copper: sceneDetail('copper reels',951,301,90,86,'Valerie saves wire right down to the last turn on the spool.'),
+      lockers: sceneDetail('steel lockers',1052,288,97,106,'A pair of boots under one door. A welding mask hanging inside the other.'),
+      bins: sceneDetail('parts cases',1078,408,128,113,'Someone scratched PUMPS on the upper case and CANNIBALIZE on the lower one.'),
+      insulators: sceneDetail('ceramic insulators',1129,340,62,63,'Brown ceramic, still ticking as the coils cool.'),
+      oil: sceneDetail('oil drums',1199,442,72,78,'A clean ring around the cap. She wipes it before every pour.'),
+      hose: sceneDetail('hose reel',1267,398,85,80,'Red rubber, patched twice where it drags across the floor.'),
+      welder: sceneDetail('arc welder',1242,502,75,78,'The ground clamp has bitten deep into its steel stand.'),
+      gas: sceneDetail('gas bottles',1315,516,55,73,'Even the empties are chained upright.'),
+      fuses: sceneDetail('breaker boxes',1351,446,49,76,'Two amber lights. Something in here draws power all night.'),
+      boxes: sceneDetail('shipping boxes',1204,595,131,56,'The lid reads RETURN TO GECKO. The wood has gone soft with age.'),
+      toolbox: sceneDetail('toolbox',598,655,55,49,'A dented little tin box with a leather belt for a handle.'),
+      drain: sceneDetail('floor drain',849,543,91,43,'Metal filings have caught in the grate like gray fur.'),
       maintExitDoor: {
         name: 'Maintenance Center Airlock',
         label: 'Exit back to Vault City Inner Downtown',
@@ -1330,7 +1400,7 @@ window.SERVANTS_ZONES = {
         name: 'Precision Weapon Modification Bench',
         label: 'Inspect Weapon Modification Bench',
         examine: 'Heavy machined steel vises, barrel-choking dies, recoil springs, and gunsmithing gauges laid out with surgical precision.',
-        x: 550, y: 370,
+        x: 550, y: 390, hit:[101,66],
         anchor: [640, 465]
       },
       maintTerminal: {
@@ -1360,14 +1430,21 @@ window.SERVANTS_ZONES = {
       [1395, 520], [1080, 710], [835, 620], [880, 670],
       [625, 815], [475, 735], [500, 600], [360, 500]
     ],
-    solidPolys: [0], // Full-height obstacles in blockedPolys. Furniture stays low.
+    checkEdges: true,
+    solidPolys: [0,2,3],
     blockedPolys: [
       [[390, 250], [535, 250], [535, 385], [390, 385]],     // Pristine Vault-Tec Auto-Doc pod
-      [[1040, 425], [1235, 425], [1235, 555], [1040, 555]]  // Central Computer curved terminal desk
+      [[1040, 425], [1235, 425], [1235, 555], [1040, 555]], // Desk
+      [[742,247],[861,301],[831,339],[723,299]], // Clinical supply cabinet
+      [[1155,318],[1398,425],[1382,500],[1151,395]], // Mainframe
+      [[1235,539],[1364,494],[1367,584],[1247,627]]
     ],
     walls: [
-      { x1: 590, y1: 525, x2: 755, y2: 430, name: 'Medical Bay Partition Wall' },
-      { x1: 680, y1: 420, x2: 765, y2: 550, name: 'Vestibule Bulkhead Wall' }
+      { x1: 305, y1: 701, x2: 479, y2: 619, name: 'Medical Bay Partition Wall' },
+      { x1: 594, y1: 566, x2: 811, y2: 457, name: 'Medical Bay Partition Wall' },
+      { x1: 930, y1: 402, x2: 1123, y2: 310, name: 'Records Partition' },
+      { x1: 672, y1: 527, x2: 766, y2: 584, name: 'Vestibule Bulkhead Wall' },
+      { x1: 871, y1: 645, x2: 1060, y2: 755, name: 'Vestibule Bulkhead Wall' }
     ],
     zoneActors: [
       {
@@ -1385,7 +1462,7 @@ window.SERVANTS_ZONES = {
         skin: 'Skirt', dialogueName: 'Phyllis',
         x: 1055, y: 585, dir: 3, scale: 0.88,
         label: 'Talk to Phyllis near the Central Computer',
-        examine: 'A tidy, pale Vault City Citizen in her fifties who has never once stepped outside Vault City’s walls. She is uninjured.',
+        examine: 'A former clinic hand sorting old patient records. Her badge says PHYLLIS in faded block type. She is uninjured.',
         anchor: [995, 610]
       },
       {
@@ -1393,7 +1470,7 @@ window.SERVANTS_ZONES = {
         name: 'Vault City Citizen',
         ambientRole: 'citizen',
         skin: 'Vault', appearance: 'A',
-        x: 845, y: 515, dir: 1, scale: 0.89,
+        x: 939, y: 507, dir: 1, scale: 0.89,
         patrol: [[825, 525], [965, 445]],
         label: 'Vault City Citizen',
         examine: 'A Vault 8 archive technician quietly pacing the spotless corridor between Medical and the Central Computer. He is uninjured.',
@@ -1401,6 +1478,10 @@ window.SERVANTS_ZONES = {
       }
     ],
     zoneProps: {
+      serviceLift: sceneDetail('staff lift control',644,475,54,95,'The red call light stays on. LEVEL 1 • CLINIC AND RECORDS. Lower stops need a staff key.'),
+      intake: sceneDetail('intake console',718,549,46,78,'The patient list is face down. A bell is wired to the desk in Medical.'),
+      bed: sceneDetail('examination table',630,260,91,63,'A paper sheet pulled tight over cracked vinyl.'),
+      files: sceneDetail('archive desk',1138,473,128,77,'Filed by household. The newest stack is hardly a finger thick.'),
       vault8ExitDoor: {
         name: 'Vault 8 Gear Blast Door',
         label: 'Exit Vault 8 back to Inner Downtown',
@@ -1413,7 +1494,7 @@ window.SERVANTS_ZONES = {
         label: 'Inspect Vault 8 Auto-Doc Surgical Pod',
         examine: 'A gleaming stainless-steel and curved-glass Vault-Tec surgical pod capable of full trauma recovery and sub-dermal medical conditioning.',
         x: 465, y: 315,
-        anchor: [525, 405]
+        anchor: [495, 437]
       },
       vault8MedLocker: {
         name: 'Vault 8 Clinical Supply Cabinet',
@@ -1457,7 +1538,8 @@ window.SERVANTS_ZONES = {
       [925, 295], [880, 365], [715, 290], [405, 495],
       [510, 595], [380, 695]
     ],
-    blockedPolys: [],
+    checkEdges: true,
+    blockedPolys: [[[935,243],[1054,213],[1073,272],[969,323]]],
     walls: [],
     zoneActors: [
       {
@@ -1491,10 +1573,10 @@ window.SERVANTS_ZONES = {
         id: 'bexCistern',
         name: 'Bex (Gate Tunnel Backup)',
         skin: 'Jacket', appearance: 'B',
-        showWhen: () => !!state?.story?.bexCisternAlly && state?.companion?.id !== 'bex',
+        showWhen: () => !!state?.story?.bexCisternAlly && state?.companion?.id !== 'bex' && !isNpcDead('tunnelRunner','maintenanceTunnels'),
         x: 590, y: 520, dir: 1, scale: 0.89,
         label: 'Talk to Bex covering the cistern entrance',
-        examine: 'Old Pell’s tunnel runner Bex, gripping a battered 10mm pistol to cover your flank inside the flooded overflow basin. He is uninjured.',
+        examine: 'Old Pell’s tunnel runner Bex, watching the grates with a hand near his holster. He is uninjured.',
         anchor: [535, 555]
       }
     ],

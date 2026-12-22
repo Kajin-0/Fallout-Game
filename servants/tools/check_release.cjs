@@ -70,6 +70,10 @@ function checkAssets(root) {
     const file = 'art/vc_' + plate + '.webp';
     assert(zones.includes("'" + file + "'") && fs.existsSync(path.join(root, file)), 'Missing Act I plate ' + file);
   }
+  for (const prop of ['brahmin0','redding_freight','hitch_shadow','spittoon_entry']) {
+    const file = 'art/' + prop + '.webp';
+    assert(zones.includes("'" + file + "'") && read(file).length, 'Missing courtyard scenery ' + file);
+  }
   for (const roof of ['barracks', 'fieldpost', 'corrections']) {
     const file = 'art/roof_' + roof + '.webp';
     assert(zones.includes("'" + file + "'") && fs.existsSync(path.join(root, file)), 'Missing roof overlay ' + file);

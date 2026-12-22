@@ -2508,7 +2508,7 @@ function pickupDrop21(index) {
   if (!state?.drops?.[index] || motion20 || gate18 || inBattle()) return;
   const dr = state.drops[index];
   if (!localDrop21(dr)) return;
-  const cell = cells[dr.cellIdx] || nearest(dr.x, dr.y);
+  const cell = nearest(dr.x, dr.y);
   const collect = () => {
     const cur = state.drops.indexOf(dr);
     if (cur < 0) return;
@@ -2705,6 +2705,11 @@ function loadSlot21(slotIdx = 0) {
   for (const nt of Object.values(state.npcCombat || {})) {
     const z = window.SERVANTS_ZONES?.[nt.zoneId];
     const a = z?.zoneActors?.find(v => v.id === nt.id);
+    // Resting locals follow revised shop and freight positions. A prior
+    // combat move, wound, death or flight remains part of the save.
+    if (a && !nt.dead && !nt.hostile && !nt.moved &&
+        ['outerCourtyard','vcSpittoon','vcVault8'].includes(nt.zoneId) && !a.patrol)
+      Object.assign(nt,{x:a.x,y:a.y});
     if (a && cityCast.has(a.skin)) {
       if (!nt.dead && !nt.hostile && !nt.moved && a.skin !== nt.skin)
         Object.assign(nt,{x:a.x, y:a.y, dir:a.dir});
@@ -2715,7 +2720,10 @@ function loadSlot21(slotIdx = 0) {
   window.travelToZone(zoneId, stranded ? [745,420] : [data.player.x, data.player.y], true);
   for (const nt of Object.values(state.npcCombat || {})) syncNpcVisual(nt);
   const cell = !stranded && data.zoneId && (state.room ? house : cells)[data.player.cellIdx];
-  if (cell) Object.assign(player, {cell, x: data.player.x, y: data.player.y});
+  // A changed footprint can renumber the grid. Keep travelToZone's legal
+  // nearest cell if this save indexed an older layout.
+  if (cell && cell.x === data.player.x && cell.y === data.player.y)
+    Object.assign(player, {cell, x: data.player.x, y: data.player.y});
   player.dir = data.player.dir; player.row = data.player.row;
   floats16 = [];
   const c = state.combat;
