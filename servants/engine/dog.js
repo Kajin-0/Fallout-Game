@@ -4,7 +4,7 @@
 const yardDog = (() => {
   let sheet,waitingFor=null;
   async function load() {
-    sheet = await loadImage('Courtyard dog', 'art/dog.webp');
+    sheet = await loadImage('Courtyard dog', 'art/dog.webp', 60000);
   }
 
   const same = (p,q) => p.x === q.x && p.y === q.y;

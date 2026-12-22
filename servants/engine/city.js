@@ -5,10 +5,12 @@ const cityCast = (() => {
   let portraits;
   const has = skin => Object.hasOwn(cityFrames, skin);
   async function load() {
-    portraits = await loadImage('City portraits', 'art/city/portraits.webp');
-    await Promise.all(Object.entries(cityPages).map(async ([skin, url]) => {
-      sheets[skin] = await loadImage(skin, url);
-    }));
+    await Promise.all([
+      loadImage('City portraits', 'art/city/portraits.webp', 60000).then(img => { portraits = img; }),
+      ...Object.entries(cityPages).map(async ([skin, url]) => {
+        sheets[skin] = await loadImage(skin, url, 60000);
+      })
+    ]);
   }
   function paint(g, skin, rect, x, y, scale) {
     const [u,v,w,h,ox,oy] = rect;

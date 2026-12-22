@@ -2,7 +2,7 @@
 // A nest is part of the district NPC ledger. Only its two inhabitants can wake each other.
 const rats = (() => {
   let sheet;
-  async function load(){sheet=await loadImage('Stacks rats','art/rat.webp');}
+  async function load(){sheet=await loadImage('Stacks rats','art/rat.webp',60000);}
   const stride=()=>HEX_DX/3*armorSize/148;
   const scale=()=>stride()/ratAtlas.stride.walk/ratAtlas.ppm;
   const stepLength=a=>Math.hypot(a.to.x-a.from.x,(a.to.y-a.from.y)*HEX_DX*Math.sqrt(.75)/HEX_DY);

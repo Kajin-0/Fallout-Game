@@ -14,8 +14,8 @@ const Appearance=(()=>{
   const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(identitySpans):Uint8Array.from(atob(identitySpans),c=>c.charCodeAt(0));
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
   const [raw,...loaded]=await Promise.all([new Response(stream).arrayBuffer(),
-   ...identitySources.map((url,i)=>loadImage('Appearance '+ids[i+1],url,45000)),
-   loadImage('Vault terminal views',terminalHeadPage,45000)]);
+   ...identitySources.map((url,i)=>loadImage('Appearance '+ids[i+1],url,60000)),
+   loadImage('Vault terminal views',terminalHeadPage,60000)]);
   spans=new DataView(raw);pages.push(...loaded);
  }
  const make=()=>document.createElement('canvas').getContext('2d');

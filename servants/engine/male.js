@@ -190,8 +190,10 @@ const maleMotion = (() => {
   return humanFrames[skin][k][i][row];
  }
  async function load(){
-  await Promise.all(runSheets.map(async(src,i)=>{runPages[i]=await loadImage('Run '+i,src,45000)}));
-  await Promise.all(humanSheets.map(async(src,i)=>{sheets[i]=await loadImage('Human motion '+i,src,45000)}));
+  await Promise.all([
+   ...runSheets.map(async(src,i)=>{runPages[i]=await loadImage('Run '+i,src,60000)}),
+   ...humanSheets.map(async(src,i)=>{sheets[i]=await loadImage('Human motion '+i,src,60000)})
+  ]);
  }
  function readyPages(skin,id,enqueue,player){
   const add=im=>enqueue(im,skin==="Vault" ? .45 : .56);
@@ -503,7 +505,7 @@ const combatPages=(()=>{
       for(const url of urls){
         const i=bank.images.length;
         bank.images.push(null);
-        pending.push(loadImage('World tile '+tiles++,url,60000).then(im=>bank.images[i]=im));
+        pending.push(loadImage('World tile '+tiles++,url,60000,{lowPriority:true}).then(im=>bank.images[i]=im));
       }
     }
     packed.length=0;

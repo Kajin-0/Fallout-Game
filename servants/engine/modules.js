@@ -2,11 +2,53 @@
 // === Build 37 Module 1 ===
 // Attach listeners first. The normal load event also works in browsers where
 // decode() rejects during navigation or while the graphics cache is under pressure.
-async function loadImage(name,src,timeout=15000){
+// Keep in-flight decodes bounded so queued atlases never burn their timeout waiting
+// behind thousands of world tiles or spike peak memory on standalone HTML startup.
+const IMAGE_LOAD_CONCURRENCY=160;
+const imageQueueHigh=[], imageQueueLow=[];
+let imageQueueHighHead=0, imageQueueLowHead=0, imageLoadsActive=0, bootProgressHook=null;
+function popImageQueue(){
+  if(imageQueueHighHead<imageQueueHigh.length){
+    const fn=imageQueueHigh[imageQueueHighHead];
+    imageQueueHigh[imageQueueHighHead++]=null;
+    if(imageQueueHighHead===imageQueueHigh.length){imageQueueHigh.length=0;imageQueueHighHead=0;}
+    return fn;
+  }
+  if(imageQueueLowHead<imageQueueLow.length){
+    const fn=imageQueueLow[imageQueueLowHead];
+    imageQueueLow[imageQueueLowHead++]=null;
+    if(imageQueueLowHead===imageQueueLow.length){imageQueueLow.length=0;imageQueueLowHead=0;}
+    return fn;
+  }
+  return null;
+}
+function drainImageQueue(){
+  while(imageLoadsActive<IMAGE_LOAD_CONCURRENCY){
+    const next=popImageQueue();
+    if(!next)break;
+    imageLoadsActive++;
+    next();
+  }
+}
+function enqueueImageLoad(lowPriority,fn){
+  return new Promise((resolve,reject)=>{
+    const q=lowPriority?imageQueueLow:imageQueueHigh;
+    q.push(()=>{
+      fn().then(
+        val=>{imageLoadsActive--;drainImageQueue();resolve(val)},
+        err=>{imageLoadsActive--;drainImageQueue();reject(err)}
+      );
+    });
+    drainImageQueue();
+  });
+}
+async function loadImage(name,src,timeout=60000,opts){
   if(!src)throw new Error(name+' is missing');
   const embedded=src.startsWith('data:');
-  function attempt(url){
-    return new Promise((resolve,reject)=>{
+  const low=!!opts?.lowPriority;
+  const keepSrc=name==='Station background'||name==='cistern.webp';
+  function attempt(url,useBlob){
+    return enqueueImageLoad(low,()=>new Promise((resolve,reject)=>{
       const img=new Image();
       let timer, objectUrl;
       function finish(reason){
@@ -16,22 +58,29 @@ async function loadImage(name,src,timeout=15000){
         if(reason){
           img.removeAttribute?.('src');
           reject(new Error(name+' '+reason));
-        }else {combatPages.bind(name,img);resolve(img);}
+        }else {
+          combatPages.bind(name,img);
+          bootProgressHook?.();
+          resolve(img);
+        }
       }
       img.onload=()=>finish(img.naturalWidth&&img.naturalHeight?'':'has no pixels');
       img.onerror=()=>finish('could not be read');
       timer=setTimeout(()=>finish('timed out'),timeout);
-      if(window.GATE_PLAY_PAGES && name!=='Station background' && Uint8Array.fromBase64 && url.startsWith('data:image/webp;base64,')){
-        const bytes=Uint8Array.fromBase64(url.slice(url.indexOf(',')+1));
-        objectUrl=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));
+      if(useBlob && window.GATE_PLAY_PAGES && !keepSrc && Uint8Array.fromBase64 && url.startsWith('data:image/webp;base64,')){
+        try{
+          const bytes=Uint8Array.fromBase64(url.slice(url.indexOf(',')+1));
+          objectUrl=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));
+        }catch(_){objectUrl=null;}
       }
       img.src=objectUrl||url;
-    });
+    }));
   }
-  try{return await attempt(src)}
+  try{return await attempt(src,true)}
   catch(error){
-    if(embedded || /^(blob:|file:)/i.test(src))throw error;
-    return attempt(src+(src.includes('?')?'&':'?')+'retry='+Date.now());
+    if(embedded)return attempt(src,false);
+    if(/^(blob:|file:)/i.test(src))return attempt(src,false);
+    return attempt(src+(src.includes('?')?'&':'?')+'retry='+Date.now(),false);
   }
 }
 function startupProblem(e){
@@ -43,6 +92,7 @@ function startupProblem(e){
 }
 function startupProgress(n,total){
   const stage=document.querySelector('#loading');
+  if(!stage||stage.hidden||stage.classList.contains('problem'))return;
   stage.querySelector('[role=status]').textContent='Opening the yard  ·  '+n+' / '+total;
   stage.querySelector('progress').value=n/total;
 }
@@ -5219,7 +5269,7 @@ function skin(){
   }g.putImageData(p,0,0);document.documentElement.style.setProperty('--grain','url('+c.toDataURL()+')');
 }
 function asset(name){
-  return loadImage(name,lastDrawFrames[name]);
+  return loadImage(name,lastDrawFrames[name],60000);
 }
 
 
@@ -5252,38 +5302,54 @@ async function boot(){
     location.replace(here);
   };
   skin();fit();
-  let n=0;
-  const done=img=>{startupProgress(++n,39);return img};
-  startupProgress(0,39);
-  // Use a detached image for a bounded load with retries. Reuse the element
-  // already on screen if the browser's preload scanner has finished.
-  const background=plate.complete&&plate.naturalWidth?Promise.resolve(plate):
-    loadImage('Station background',plate.src);
-  const skins=['T51b','Enclave','Vest','Vault','Skirt','Leather','Jacket','Combat','Metal','Peasant'];
-  const players=['T51b','Vault','Leather','Jacket','Combat','Metal'];
-  audio.prepare();
-  const worldTiles=combatPages.load();
-  const [yard,faces,creature,room,rad,...cast]=await Promise.all([
-    background,asset('shift-faces.webp'),asset('scorpion.png'),asset('cistern.webp'),asset('rad-adult.webp'),
-    ...skins.map(k=>asset('shift-'+k+'.webp')),
-    ...['punch','kick','react'].flatMap(kind=>players.map(k=>asset(kind+'-'+k+'.webp'))),
-    ...players.map(k=>asset('interact-'+k+'.webp'))
-  ].map(p=>p.then(done)));
+  const worldTileCount=Array.isArray(window.GATE_PLAY_PAGES)?window.GATE_PLAY_PAGES.reduce((s,p)=>s+(p?.[2]?.length||0),0):0;
+  const extraCount=(typeof runSheets!=='undefined'?runSheets.length:0)+(typeof humanSheets!=='undefined'?humanSheets.length:0)+
+    (typeof identitySources!=='undefined'?identitySources.length+1:0)+(typeof cityPages!=='undefined'?Object.keys(cityPages).length+1:0)+2;
+  const totalAssets=39+extraCount+worldTileCount;
+  let loadedAssets=0, progressScheduled=false;
+  const bumpProgress=()=>{
+    loadedAssets=Math.min(totalAssets,loadedAssets+1);
+    if(!progressScheduled){
+      progressScheduled=true;
+      requestAnimationFrame(()=>{progressScheduled=false;startupProgress(loadedAssets,totalAssets);});
+    }
+  };
+  bootProgressHook=bumpProgress;
+  startupProgress(0,totalAssets);
+  try{
+    // Use a detached image for a bounded load with retries. Reuse the element
+    // already on screen if the browser's preload scanner has finished.
+    const background=plate.complete&&plate.naturalWidth?(bumpProgress(),Promise.resolve(plate)):
+      loadImage('Station background',plate.src,60000);
+    const skins=['T51b','Enclave','Vest','Vault','Skirt','Leather','Jacket','Combat','Metal','Peasant'];
+    const players=['T51b','Vault','Leather','Jacket','Combat','Metal'];
+    audio.prepare();
+    const worldTiles=combatPages.load();
+    const [yard,faces,creature,room,rad,...cast]=await Promise.all([
+      background,asset('shift-faces.webp'),asset('scorpion.png'),asset('cistern.webp'),asset('rad-adult.webp'),
+      ...skins.map(k=>asset('shift-'+k+'.webp')),
+      ...['punch','kick','react'].flatMap(kind=>players.map(k=>asset(kind+'-'+k+'.webp'))),
+      ...players.map(k=>asset('interact-'+k+'.webp'))
+    ]);
 
 
 
 
-  if(yard!==plate){
-    yard.id=plate.id;yard.alt=plate.alt;yard.draggable=false;
-    plate.replaceWith(yard);
+    if(yard!==plate){
+      yard.id=plate.id;yard.alt=plate.alt;yard.draggable=false;
+      plate.replaceWith(yard);
+    }
+    art.cast=Object.fromEntries(skins.map((k,i)=>[k,cast[i]]));
+    const bank=i=>Object.fromEntries(players.map((k,j)=>[k,cast[skins.length+i*players.length+j]]));
+    art.faces=faces;art.yard={src:yard.src};art.room=room;art.rad=rad;
+    art.strikes=bank(0);art.kicks=bank(1);art.reactions=bank(2);
+    art.interactions=bank(3);
+    art.creature=splitFrames(creature,4,3);
+    await Promise.all([worldTiles,maleMotion.load(),Appearance.load(),cityCast.load(),yardDog.load(),rats.load()]);
+    startupProgress(totalAssets,totalAssets);
+  }finally{
+    bootProgressHook=null;
   }
-  art.cast=Object.fromEntries(skins.map((k,i)=>[k,cast[i]]));
-  const bank=i=>Object.fromEntries(players.map((k,j)=>[k,cast[skins.length+i*players.length+j]]));
-  art.faces=faces;art.yard={src:yard.src};art.room=room;art.rad=rad;
-  art.strikes=bank(0);art.kicks=bank(1);art.reactions=bank(2);
-  art.interactions=bank(3);
-  art.creature=splitFrames(creature,4,3);
-  await Promise.all([worldTiles,maleMotion.load(),Appearance.load(),cityCast.load(),yardDog.load(),rats.load()]);
 
   restart();
   previous=performance.now()-42;
