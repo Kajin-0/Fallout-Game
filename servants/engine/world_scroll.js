@@ -191,25 +191,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
 
   function triggerZoneInteraction(item, event) {
     if (!ready || modal.open || gate18 || motion20 || !player || state.hp <= 0 || state.ending) return;
-    const armedSkill = typeof selectedSkill === 'function' ? selectedSkill() : null;
-    if (armedSkill) {
-      if (armedSkill === 'steal') {
-        if (item.kind === 'actor') {
-          const ctSt = typeof getNpcCombatant === 'function' ? getNpcCombatant(item.id, item.zoneId) : null;
-          if (ctSt && !ctSt.dead && !ctSt.hostile && !ctSt.isDog && !ctSt.isRat && ctSt.skin !== 'Radscorpion') {
-            fieldSkill = null;
-            return approach22(ctSt);
-          }
-        }
-        return tryFieldSkill(item.id, item);
-      }
-      if (item.look) return tryFieldSkill(item.id, item);
-      if (item.kind === 'actor') {
-        const ctSk = typeof getNpcCombatant === 'function' ? getNpcCombatant(item.id, item.zoneId) : null;
-        if (ctSk?.dead || ctSk?.isDog || ctSk?.isRat || ctSk?.hostile) {
-          return tryFieldSkill(item.id, item);
-        }
-      }
+    if(selectedSkill()){
+      if(item.kind==='actor'&&window.unseenActor(item))return;
+      return tryFieldSkill(item.id,item);
     }
     if (item.look) return update(item.examine);
     // The desk and emitter can be reached through the Cell B barrier.
@@ -246,7 +230,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       if (atkCursor && ct) return attackTarget(false, ct);
       if (ct?.hostile) {
         if (inBattle()) return warn('Switch to Attack cursor (Right-click or weapon slot) to target ' + ct.name + '.');
-        return startCombat(false, ct);
+        return startCombat(true, ct);
       }
       if (inBattle()) return warn('Switch to Attack cursor (Right-click or weapon slot) to target ' + (ct?.name || item.name) + ', or press Enter to end combat.');
     } else if (inBattle()) {
@@ -959,7 +943,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     }
     const {rim,edge}=item;
     const live=t.isFoe||t.isDog||t.isRat||t.movingPose||t.hitT>0||t.attackPose||
-      t.downed||t.ko||t===state.combat.action?.attacker||t===state.companion||maleMotion.equipped(t);
+      t.downed||t.prone||t.ko||t===state.combat.action?.attacker||t===state.companion||maleMotion.equipped(t);
     const stamp=live?null:[color,d,h,t.dir,t.skin,t.weapon,t.appearance,ambient?._movingPose,gate?.pose,gate?.row,gate?.identity,
       cityCast.has(t.skin)?cityCast.sample(t).join('/'):'',t.x-x,t.y-y].join(':');
     if(!stamp||item.stamp!==stamp){
@@ -1005,7 +989,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   }
   function needsPose(ct,a){
     return a.skin==='Radscorpion'||ct&&(ct.isRat||cityCast.has(ct.skin)||ct.dead||
-      maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose);
+      ct.prone||ct.ko||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose);
   }
   function roofCursor(z){
     if(yardMode16!=='move'||tracked||!worldMouse16||!field.classList.contains('pointing')||
@@ -1201,7 +1185,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   };
 
   window.travelToZone = function travelToZone(zoneId, spawnXY, restoring = false, via) {
-    fieldSkill=null;
+    clearFieldSkill();
     const z = window.SERVANTS_ZONES?.[zoneId];
     if (!z || !player) return false;
     if (!restoring && !window.checkZoneExitAccess({to:zoneId, spawn:spawnXY, via})) return false;

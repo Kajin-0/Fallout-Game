@@ -32,6 +32,10 @@ const cityCast = (() => {
   function sample(t) {
     if (t.dead) return ['fall', reduced ? 9 : Math.min(9, Math.floor((t.fallT ?? 1)/.068))];
     const a = state.combat.action;
+    if(t.prone||t.downed||t.ko){
+      const rising=a?.kind==='npcStand'&&a.attacker===t;
+      return ['fall',rising?Math.max(0,9-Math.floor(10*a.t/a.span)):9];
+    }
     if (t.attackPose && a?.attacker === t) {
       if (t.skin==='Vault13Female' && a.kind==='npcPunch') {
         // Three preparation keys. Contact begins on key 3. Hold through the

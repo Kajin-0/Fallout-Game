@@ -13,7 +13,7 @@ function syncAudio(b){
 function toggleSound(){syncAudio(audio.setEnabled(!wantSound));if(wantSound)audio.play('ui')}
 function toggleGrid(){startAudio();gridOn=!gridOn;placeTargets();field.classList.toggle('mapping',gridOn);$('#grid').setAttribute('aria-pressed',gridOn);audio.play('tick');if(ready)renderScene16()}
 function restart(){
- cameraY22=null;
+ clearFieldSkill();cameraY22=null;
   motion20=null;cancel18();
   meterArmed16=false;meterPrev16={hp:'',ac:''};wasCombat16=false;clearTimeout(shutterTimer16);shutterTimer16=null;
   floats16=[];poisonClock16=0;closeYardMenu16();
@@ -261,14 +261,14 @@ window.addEventListener('keydown',e=>{
    if(/^[1-9]$/.test(k))$('.choices').children[Number(k)-1]?.click();
    return;
  }
- if(k==='escape'&&selectedSkill()){fieldSkill=null;update('Cancelled.');return}
+ if(k==='escape'&&selectedSkill()){clearFieldSkill();update('Cancelled.');return}
  if(k==='escape'||k==='o'){e.preventDefault();menu();return}
  if(k==='1'&&!inBattle()){toggleSneak16();return}
  if(k==='2'&&!inBattle())return chooseFieldSkill('lockpick');
  if(k==='3'&&!inBattle()){pick22();return}
  if(k==='4'&&!inBattle())return chooseFieldSkill('traps');
- if(k==='5'){useFirstAid16();return}
- if(k==='6'){useDoctor16();return}
+ if(k==='5')return inBattle()?useFirstAid16():chooseFieldSkill('firstAid');
+ if(k==='6')return inBattle()?useDoctor16():chooseFieldSkill('doctor');
  if(k==='7'&&!inBattle())return chooseFieldSkill('science');
  if(k==='8'&&!inBattle())return chooseFieldSkill('repair');
  if(k==='g')toggleGrid(); if(k==='s')skill16();
@@ -1165,6 +1165,7 @@ function formatCombatLog16(mine, a, hit, effect, extra = '') {
     const gun = a.kind === 'pistol';
     const weaponName = goods[a.mode.weapon]?.name || a.mode.name;
     if (!hit.hit) {
+      if (hit.fumble === 'drop') return 'You fumble and drop your ' + weaponName + '!';
       if (hit.fumble === 'jam') return 'Your ' + weaponName + ' jams and dumps the remaining rounds from the magazine!';
       if (hit.fumble === 'misfire') return 'Your ' + weaponName + ' misfires and you lose the rest of your turn.';
       if (hit.fumble === 'self') return 'You critically missed and hurt yourself for ' + hit.selfDamage + ' hit point' + (hit.selfDamage === 1 ? '' : 's') + '.';
@@ -1181,6 +1182,7 @@ function formatCombatLog16(mine, a, hit, effect, extra = '') {
   if (a.kind === 'npcShoot') {
     const wName = goods[a.weapon]?.name || 'weapon';
     if (!hit.hit) {
+      if (hit.fumble === 'drop') return attName + ' drops the ' + wName + '!';
       if (hit.fumble === 'jam') return attName + '’s ' + wName + ' jams!' + extra;
       return attName + ' misses you with the ' + wName + '.';
     }
@@ -1256,7 +1258,7 @@ function closeYardMenu16() {
 function setYardMode16(mode, silent = false) {
   const canAttack = hasWeaponOrFist20();
   if (mode === 'attack' && !canAttack) mode = 'move';
-  if(mode!=='move')fieldSkill=null;
+  if(mode!=='move')clearFieldSkill();
   yardMode16 = mode;
   if (state.combat) state.combat.attackMode = (mode === 'attack');
   field.classList.toggle('hex-mode', mode === 'move');
@@ -1381,7 +1383,7 @@ function openYardMenu16(id, clientX, clientY, propMeta = null) {
         if (!hasTrait21('fastShot')) acts.push({ icon: 'attack', label: firearm18() ? 'Aimed Shot' : 'Aimed Attack', fn: () => attackTarget(true, ct) });
       }
       if (!ct.isRat && !ct.isDog && ct.skin !== 'Radscorpion' && !inBattle() && !ct.hostile) {
-        acts.push({ icon: 'skill', label: 'Steal', fn: () => approach22(id) });
+        acts.push({ icon: 'skill', label: 'Steal', fn: () => approachSkill('steal',id,{actor:ct}) });
       }
     }
   } else if (!isZoneProp) {
@@ -1479,10 +1481,15 @@ function updateCursorVisual16(e, hit) {
 }
 
 // === 8. Real Skilldex Skill Actions ===
-function useFirstAid16() {
+function useFirstAid16(target='auto') {
   if (!canManage()) return;
   const cp = typeof companionPresentHere === 'function' ? companionPresentHere() : null;
-  const healComp = cp && (cp.downed || (state.hp >= state.maxHP && cp.hp < cp.maxHP));
+  const healComp = cp && target!=='self' && (cp.downed || (target==='companion'&&cp.hp<cp.maxHP) || target==='auto'&& (state.hp >= state.maxHP && cp.hp < cp.maxHP));
+  if(target==='companion'&&!healComp)return update('No wounds to treat.');
+  if(healComp&&!withinReach(cp)){
+    if(inBattle())return warn('Move closer to your companion.');
+    hide();return approachSkill('firstAid','companion');
+  }
   if (!healComp && state.hp >= state.maxHP) { hide(); return update('You are already at full health.'); }
   if ((state.firstAidUses ?? 3) <= 0) { hide(); return warn('You are too fatigued for more First Aid this shift.'); }
   if (inBattle() && !spend(4)) return;
@@ -1513,10 +1520,15 @@ function useFirstAid16() {
   }
 }
 
-function useDoctor16() {
+function useDoctor16(target='auto') {
   if (!canManage()) return;
   const cp = typeof companionPresentHere === 'function' ? companionPresentHere() : null;
-  const healComp = cp && (cp.downed || (state.hp >= state.maxHP && !state.poison && !state.crippled && cp.hp < cp.maxHP));
+  const healComp = cp && target!=='self' && (cp.downed || (target==='companion'&&cp.hp<cp.maxHP) || target==='auto'&& (state.hp >= state.maxHP && !state.poison && !state.crippled && cp.hp < cp.maxHP));
+  if(target==='companion'&&!healComp)return update('No wounds to treat.');
+  if(healComp&&!withinReach(cp)){
+    if(inBattle())return warn('Move closer to your companion.');
+    hide();return approachSkill('doctor','companion');
+  }
   if (!healComp && state.hp >= state.maxHP && !state.poison && !state.crippled) { hide(); return update('No wounds, venom, or crippled limbs to treat.'); }
   if ((state.doctorUses ?? 2) <= 0) { hide(); return warn('Doctor skill exhausted for this shift.'); }
   if (inBattle() && !spend(4)) return;
@@ -1666,6 +1678,11 @@ function wireYardControls16() {
   ensureYardUI16();
   setYardMode16('move', true);
 
+  field.addEventListener('click',e=>{
+    const mine=skillMineAt(e);
+    if(!mine)return;
+    e.preventDefault();e.stopImmediatePropagation();tryFieldSkill('mine',{trap:mine});
+  },true);
   field.addEventListener('pointerdown', e => {
     if (!ready || modal.open || gate18) return;
     if (e.target.closest('#yardMenu16')) return;
@@ -1732,27 +1749,11 @@ function wireYardControls16() {
     lastClick16 = { t: nowMs, x: e.clientX, y: e.clientY };
     const explicitRun = !!(dbl || e.shiftKey || down.shift);
     const wantRun = wantsRun16(explicitRun);
+    const mine=skillMineAt(e);
+    if(mine)return tryFieldSkill('mine',{trap:mine});
     if (hit.id) {
       if (hit.id === 'enemy') { suppressEnemyClick16 = true; setTimeout(() => { suppressEnemyClick16 = false; }, 0); }
-      const armedSkill = selectedSkill();
-      if (armedSkill) {
-        if (armedSkill === 'steal') {
-          fieldSkill = null;
-          const stTgt = resolveStealTarget22(hit.id);
-          if (stTgt && !stTgt.dead && !stTgt.hostile && !stTgt.isDog && !stTgt.isRat && stTgt.skin !== 'Radscorpion') {
-            return approach22(stTgt);
-          }
-          window.applyFieldSkill?.('steal', hit.id);
-          return;
-        }
-        if (hit.id === 'enemy') {
-          tryFieldSkill('enemy');
-          return;
-        }
-        player.running = wantRun;
-        go(hit.id);
-        return;
-      }
+      if(tryFieldSkill(hit.id))return;
       player.running = wantRun;
       if (yardMode16 === 'attack') {
         const tgt = resolveTargetById(hit.id);
@@ -1792,6 +1793,7 @@ function wireYardControls16() {
     if (!ready || modal.open || gate18) return;
     e.preventDefault();
     clearTimeout(yardHold16); swipe = null;
+    if(selectedSkill()){clearFieldSkill();update('Cancelled.');return}
     if (yardMenuOpen16) { closeYardMenu16(); return; }
     cycleYardMode16();
   });

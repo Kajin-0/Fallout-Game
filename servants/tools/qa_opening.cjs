@@ -68,9 +68,9 @@ const file=resolve(process.argv[2]||'index.html'),video=process.argv[3];
   assert.equal((await stage('Cellar')).bag.wrench,1);
   await exit(615,874,'outerCourtyard');
   await visit('followersMedic');await choose(/wash water/);await choose(/take a look/i);
-  await p.keyboard.press('s');await stage('Skilldex');await choose(/Science/);
+  await p.keyboard.press('s');await ev(()=>Promise.all(modal.getAnimations().map(a=>a.finished)));await stage('Skilldex');await choose(/Science/);
   await visit('courtyardAutoDoc');
-  await wait(()=>!player.moving&&!selectedSkill());
+  await wait(()=>!player.moving&&!motion20&&!selectedSkill());
   if(!await ev(()=>state.story.returnGauge)){
     await visit('courtyardAutoDoc');await choose(/Fill the tank/);
   }

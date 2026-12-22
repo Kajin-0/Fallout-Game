@@ -218,7 +218,7 @@ const rats = (() => {
     route=[];plan=null;swipe=null;maleMotion.cancelRoute();
     player.moving=false;player.step=-1;player.phase=0;
     provokeNpc(t);
-    return startCombat(false,t);
+    return startCombat(true,t);
   }
   return {load,draw,aim,sample,turn,marker,contains,occupies,examine,enter,disturb,incident,support,tickHelp};
 })();

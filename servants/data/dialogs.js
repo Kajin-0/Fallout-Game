@@ -685,17 +685,7 @@ window.initServantsModule = function initServantsModule() {
     update('The rinse tank fills but never drains. The line runs back to the Annex. Tell Vance.');
     checkDay3Summons2274();
   }
-  window.useSkillOnTarget2274 = function (skill, id, meta = null) {
-    if (inBattle() || modal.open) return;
-    if (skill === 'steal') {
-      const stTgt = typeof resolveStealTarget22 === 'function' ? resolveStealTarget22(meta?.actor || id) : null;
-      if (stTgt && !stTgt.dead && !stTgt.hostile && !stTgt.isDog && !stTgt.isRat && stTgt.skin !== 'Radscorpion') {
-        return approach22(stTgt);
-      }
-      return window.applyFieldSkill('steal', id, meta);
-    }
-    return window.applyFieldSkill(skill, id, meta);
-  };
+  window.useSkillOnTarget2274 = (skill,id,meta) => approachSkill(skill,id,meta);
   window.applyFieldSkill=function(skill,id,meta=null){
     try { return applySkill(skill,id,meta); }
     finally { if(!modal.open)checkDay3Summons2274(); }
@@ -710,14 +700,14 @@ window.initServantsModule = function initServantsModule() {
 
     // 1. Self & Companion medical shortcuts
     if (rawId === 'player') {
-      if (skill === 'firstAid') return useFirstAid16();
-      if (skill === 'doctor') return useDoctor16();
+      if (skill === 'firstAid') return useFirstAid16('self');
+      if (skill === 'doctor') return useDoctor16('self');
       audio.play('tick');
       return update('You can’t use ' + skill + ' on yourself.');
     }
     if (rawId === 'companion') {
-      if (skill === 'firstAid') return useFirstAid16();
-      if (skill === 'doctor') return useDoctor16();
+      if (skill === 'firstAid') return useFirstAid16('companion');
+      if (skill === 'doctor') return useDoctor16('companion');
       if (skill === 'steal') { audio.play('tick'); return update('Click ' + (state.companion?.name || 'your companion') + ' directly to manage their gear.'); }
       audio.play('tick');
       return update('That has no effect on ' + (state.companion?.name || 'your companion') + '.');

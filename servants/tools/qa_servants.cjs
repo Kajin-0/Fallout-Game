@@ -2057,19 +2057,30 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     Object.assign(g2, { x: stark.x - 180, y: stark.y + 60, moved: true });
     startHostileEncounter('outerCourtyard', 'innerGateGuard', 'Security! Take them down!');
     const guardRallied = !!g2.hostile;
-    // Verify Sequence-sorted enemy queue (PE 7 guard ahead of PE 5 enemy)
+    // The encounter is an ambush. Guards with higher Sequence get the
+    // opening move. Exercise the normal full queue independently below.
+    const ambush = state.combat.turn==='enemy' && state.combat.enemyQueue.includes(stark) &&
+      state.combat.enemyQueue.every(t=>enemySequence(t)>playerSequence16());
+    leaveBattle('');
+    startCombat(false,stark);
+    const deliberate = state.combat.turn==='player';
+    // Verify Sequence-sorted enemy queue (PE 8 guard ahead of PE 4 enemy)
     const testLowPe = getNpcCombatant('courtyardTrader', 'outerCourtyard');
     testLowPe.hostile = true; testLowPe.perception = 4;
     stark.perception = 8;
     endTurn();
-    const seqSorted = state.combat.enemyQueue.indexOf(stark) < state.combat.enemyQueue.indexOf(testLowPe);
+    const seqSorted = ambush && deliberate && state.combat.enemyQueue.includes(stark) &&
+      state.combat.enemyQueue.indexOf(stark) < state.combat.enemyQueue.indexOf(testLowPe);
     // Verify enemy 2-AP reload when magazine empty & prone 2-AP stand-up!
     stark.rounds = 0; state.combat.enemyAP = 10; state.combat.action = null;
     npcEnemyAction(stark);
     const enemyReloaded = stark.rounds === goods[stark.weapon].weapon.capacity && state.combat.enemyAP === 8;
     stark.prone = true; state.combat.enemyAP = 10; state.combat.action = null;
     npcEnemyAction(stark);
-    const enemyStood = !stark.prone && state.combat.enemyAP === 8;
+    const rising = stark.prone && state.combat.action?.kind==='npcStand' && state.combat.enemyAP===8;
+    state.combat.action.t=state.combat.action.span;
+    battleTick(.01);
+    const enemyStood = rising && !stark.prone;
     // Verify enemy critical miss on roll 98+
     const enemyFumble = Rules.npcAttack(stark, 10, state, () => 0.985);
     leaveBattle('done');

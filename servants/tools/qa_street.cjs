@@ -236,6 +236,8 @@ if(out)fs.mkdirSync(out,{recursive:true});
     try{
       skillRoll16=()=>({ok:false});
       chooseFieldSkill('science');tryFieldSkill('courtyardAutoDoc');
+      if(!motion20||state.story.rinseFault)return {pass:false,reason:'expected reach before diagnosis'};
+      for(let i=0;i<50&&motion20;i++)step20(.06);
       if(!state.story.rinseFault||state.story.returnGauge||state.story.day!==2)return {pass:false,day:state.story.day};
       runZoneAction('outerCourtyard','courtyardAutoDoc');
       pane.querySelector('.choices button').click();
