@@ -47,13 +47,14 @@ start(path.resolve(process.argv[2] || 'index.html'),dir,async({p,ev,snap,key})=>
       const img=new Image();
       img.src=src;
       await img.decode();
-      if(img.naturalWidth!==212||img.naturalHeight!==212)throw Error('Icon size: '+id);
+      const [width,height] = ({fragGrenade:[1712,2048],dynamite:[2048,1437]})[id] || [212,212];
+      if(img.naturalWidth!==width||img.naturalHeight!==height)throw Error('Icon size: '+id);
       urls.add(src);
     }
     for(const id of ids)state.bag[id]=1;
     return urls.size;
   },remaining);
-  check(artCheck===25,'Unique 212px item sprites including the service tag');
+  check(artCheck===25,'Unique item sprites at expected dimensions including the service tag');
   await key('i');
   await p.waitForSelector('.inventory .propArt');
   const fit = await ev(ids=>ids.filter(id=>{

@@ -1,6 +1,6 @@
 {
-  "status": "pending",
-  "notes": "Original uploads for future inventory art. Preserve existing art until reviewed. Stats are reference values only. Dynamite is a miscellaneous item with no weapon entry.",
+  "status": "mixed",
+  "notes": "Original uploads. Only entries with activeArt supply runtime icons. Stats are for reference. Dynamite and Plastic Explosives use miscellaneous item records.",
   "source": "RPU v2.4.34",
   "equipment": "https://jansimek.github.io/fallout2-guide/data/equipment.json",
   "prototypes": "https://jansimek.github.io/fallout2-guide/data/protos.json",
@@ -33,7 +33,8 @@
         "capacity": 0,
         "defaultAmmo": null,
         "perk": null
-      }
+      },
+      "status": "pending"
     },
     {
       "file": "Spiked_Knuckles.webp",
@@ -63,7 +64,8 @@
         "capacity": 0,
         "defaultAmmo": null,
         "perk": null
-      }
+      },
+      "status": "pending"
     },
     {
       "file": "Knife.webp",
@@ -99,7 +101,8 @@
         "capacity": 0,
         "defaultAmmo": null,
         "perk": null
-      }
+      },
+      "status": "pending"
     },
     {
       "file": "Sledgehammer.webp",
@@ -138,7 +141,8 @@
           "id": 61,
           "name": "Weapon Knockback"
         }
-      }
+      },
+      "status": "pending"
     },
     {
       "file": "Desert_Eagle_44.webp",
@@ -171,7 +175,8 @@
         "capacity": 8,
         "defaultAmmo": 31,
         "perk": null
-      }
+      },
+      "status": "pending"
     },
     {
       "file": "Frag_Grenade.webp",
@@ -179,7 +184,6 @@
       "pid": 25,
       "name": "Grenade (Frag)",
       "reference": "https://jansimek.github.io/fallout2-guide/database/Grenade_Frag/",
-      "existingArt": "servants/art/items/fragGrenade.webp",
       "stats": {
         "weight": 1,
         "cost": 150,
@@ -202,7 +206,9 @@
         "capacity": 0,
         "defaultAmmo": null,
         "perk": null
-      }
+      },
+      "status": "art-active",
+      "activeArt": "servants/art/items/fragGrenade.webp"
     },
     {
       "file": "Dynamite.webp",
@@ -210,12 +216,13 @@
       "pid": 51,
       "name": "Dynamite",
       "reference": "https://jansimek.github.io/fallout2-guide/database/Dynamite/",
-      "existingArt": "servants/art/items/dynamite.webp",
       "stats": {
         "weight": 5,
         "cost": 500,
         "itemType": "misc"
-      }
+      },
+      "status": "art-active",
+      "activeArt": "servants/art/items/dynamite.webp"
     },
     {
       "file": "Pipe_Rifle.webp",
@@ -248,7 +255,8 @@
         "capacity": 1,
         "defaultAmmo": 29,
         "perk": null
-      }
+      },
+      "status": "pending"
     },
     {
       "file": "Shotgun.webp",
@@ -284,7 +292,8 @@
           "id": 59,
           "name": "Weapon Accurate"
         }
-      }
+      },
+      "status": "pending"
     },
     {
       "file": "Scoped_Hunting_Rifle.webp",
@@ -320,7 +329,8 @@
           "id": 64,
           "name": "Weapon Scope Range"
         }
-      }
+      },
+      "status": "pending"
     },
     {
       "file": "Crowbar.webp",
@@ -350,7 +360,8 @@
         "capacity": 0,
         "defaultAmmo": null,
         "perk": null
-      }
+      },
+      "status": "pending"
     },
     {
       "file": "Power_Fist.webp",
@@ -386,7 +397,8 @@
           "id": 60,
           "name": "Weapon Penetrate"
         }
-      }
+      },
+      "status": "pending"
     },
     {
       "file": "Combat_Knife.webp",
@@ -422,7 +434,8 @@
         "capacity": 0,
         "defaultAmmo": null,
         "perk": null
-      }
+      },
+      "status": "pending"
     },
     {
       "file": "Cattle_Prod.webp",
@@ -464,7 +477,8 @@
           "id": 59,
           "name": "Weapon Accurate"
         }
-      }
+      },
+      "status": "pending"
     },
     {
       "file": "Throwing_Knife.webp",
@@ -500,7 +514,8 @@
         "capacity": 0,
         "defaultAmmo": null,
         "perk": null
-      }
+      },
+      "status": "pending"
     },
     {
       "file": "Laser_Pistol.webp",
@@ -533,7 +548,8 @@
         "capacity": 12,
         "defaultAmmo": 38,
         "perk": null
-      }
+      },
+      "status": "pending"
     },
     {
       "file": "Super_Sledgehammer.webp",
@@ -572,7 +588,8 @@
           "id": 61,
           "name": "Weapon Knockback"
         }
-      }
+      },
+      "status": "pending"
     },
     {
       "file": "Minigun.webp",
@@ -609,7 +626,8 @@
           "id": 58,
           "name": "Weapon Long Range"
         }
-      }
+      },
+      "status": "pending"
     },
     {
       "file": "FN_FAL.webp",
@@ -649,7 +667,8 @@
         "capacity": 20,
         "defaultAmmo": 363,
         "perk": null
-      }
+      },
+      "status": "pending"
     },
     {
       "file": "HK_CAWS.webp",
@@ -692,7 +711,117 @@
           "id": 59,
           "name": "Weapon Accurate"
         }
-      }
+      },
+      "status": "pending"
+    },
+    {
+      "file": "Robes.png",
+      "sha256": "4284b97a3c4eae1257a2ebc71c830ccb618344e5b68e56e17892e684b57a2177",
+      "pid": 113,
+      "name": "Robes",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/Robes/",
+      "stats": {
+        "weight": 10,
+        "cost": 90,
+        "ac": 5,
+        "dt": {
+          "normal": 0,
+          "laser": 0,
+          "fire": 0,
+          "plasma": 0,
+          "electrical": 0,
+          "emp": 0,
+          "explosion": 0
+        },
+        "dr": {
+          "normal": 20,
+          "laser": 25,
+          "fire": 10,
+          "plasma": 10,
+          "electrical": 40,
+          "emp": 500,
+          "explosion": 20
+        },
+        "perk": null
+      },
+      "status": "pending"
+    },
+    {
+      "file": "Leather_Armor_MK_II.png",
+      "sha256": "f3dbea6fbb853b6c203ee21ceb4a233b9a80355142ce37f70c50038b75721387",
+      "pid": 379,
+      "name": "Leather Armor Mark II",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/Leather_Armor_Mark_II/",
+      "stats": {
+        "weight": 10,
+        "cost": 1000,
+        "ac": 20,
+        "dt": {
+          "normal": 3,
+          "laser": 1,
+          "fire": 1,
+          "plasma": 1,
+          "electrical": 1,
+          "emp": 0,
+          "explosion": 1
+        },
+        "dr": {
+          "normal": 25,
+          "laser": 20,
+          "fire": 25,
+          "plasma": 10,
+          "electrical": 40,
+          "emp": 500,
+          "explosion": 25
+        },
+        "perk": null
+      },
+      "status": "pending"
+    },
+    {
+      "file": "Metal_Armor_MK_II.webp",
+      "sha256": "44c2372f7bfef03217161a5f5efbbdcf0cf10e00852900ec339d0c55cc45b836",
+      "pid": 380,
+      "name": "Metal Armor Mark II",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/Metal_Armor_Mark_II/",
+      "stats": {
+        "weight": 35,
+        "cost": 1900,
+        "ac": 15,
+        "dt": {
+          "normal": 4,
+          "laser": 7,
+          "fire": 4,
+          "plasma": 4,
+          "electrical": 1,
+          "emp": 0,
+          "explosion": 4
+        },
+        "dr": {
+          "normal": 35,
+          "laser": 80,
+          "fire": 15,
+          "plasma": 25,
+          "electrical": 10,
+          "emp": 500,
+          "explosion": 30
+        },
+        "perk": null
+      },
+      "status": "pending"
+    },
+    {
+      "file": "Plastic_Explosives.png",
+      "sha256": "65cf9a2457c3dc3dd08df476950f090e6a0bd23aacab7468aa2340a9e1540bda",
+      "pid": 85,
+      "name": "Plastic Explosives",
+      "reference": "https://jansimek.github.io/fallout2-guide/database/Plastic_Explosives/",
+      "stats": {
+        "weight": 4,
+        "cost": 850,
+        "itemType": "misc"
+      },
+      "status": "pending"
     }
   ]
 }
