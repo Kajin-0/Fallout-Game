@@ -1472,7 +1472,11 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     if (window.ACTIVE_ZONE_ID !== 'maintenanceTunnels') throw Error('Failed to stage maintenanceTunnels encounter');
     runZoneAction('maintenanceTunnels', 'tunnelRunner');
   });
-  await p.locator('.choices button', { hasText: 'join my party' }).click();
+  const joinBex=p.locator('.choices button', { hasText: 'join my party' });
+  ok(await joinBex.count()===0,'Opening a conduit alone does not earn permanent recruitment');
+  await ev(()=>{ hide(); state.story.conduitReported=true; state.story.manifoldStatus='mapped';
+    runZoneAction('maintenanceTunnels','tunnelRunner'); });
+  await joinBex.click();
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open && state.companion?.id === 'bex');
 
@@ -1508,6 +1512,9 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     const origRand = Math.random;
     Math.random = () => 0.1;
     runCompanionCombatTurn2274();
+    const drew=state.combat.action?.kind==='bexFire'&&s1.hp===hp0;
+    for(let i=0;i<40&&state.combat.action?.kind==='bexFire';i++)battleTick(.04);
+    if(!drew||state.companion.attackPose)throw Error('Bex draw/recovery');
     Math.random = origRand;
     const shotHit = s1.hp < hp0;
     leaveBattle('Done.');

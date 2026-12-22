@@ -202,7 +202,8 @@ if(out)fs.mkdirSync(out,{recursive:true});
       const g=strip.getContext('2d');g.fillStyle='#49433f';g.fillRect(0,0,strip.width,strip.height);
       const draw=castFrame;
       castFrame=function(g,skin,row,pose,...rest){
-        if(skin===cp.skin&&String(pose).startsWith(maleMotion.family(cp.weapon)+'/Walk:'))draws++;
+        if(skin===cp.skin&&(id==='bex'?pose===2*cp.movingPose-1:
+          String(pose).startsWith(maleMotion.family(cp.weapon)+'/Walk:')))draws++;
         return draw(g,skin,row,pose,...rest);
       };
       try{

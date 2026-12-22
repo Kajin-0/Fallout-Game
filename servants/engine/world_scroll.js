@@ -18,6 +18,19 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   }
   let pendingZoneAction = null;
   const zoneMarkers = [];
+  const scenePieces = [];
+  const sceneImages = new Map();
+  function stageScenery([src,x,y,width,height,depth]) {
+    let image = sceneImages.get(src);
+    if (!image) {
+      image = new Image();
+      image.src = src;
+      sceneImages.set(src,image);
+    }
+    scenePieces.push({y:depth,draw:()=>{
+      if (image.naturalWidth) ctx.drawImage(image,x,y,width,height);
+    }});
+  }
   function sizeZoneActor(btn,item) {
     const actor = state?.npcCombat?.[npcKey(window.ACTIVE_ZONE_ID,item.id)];
     if (actor?.dead && cityCast.has(actor.skin)) return cityCast.corpseBox(btn,actor);
@@ -178,6 +191,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
 
   function triggerZoneInteraction(item, event) {
     if (!ready || modal.open || gate18 || motion20 || !player || state.hp <= 0 || state.ending) return;
+    if (item.look) return update(item.examine);
     // The desk and emitter can be reached through the Cell B barrier.
     if (state.story?.imprisoned) return faceAndUse(item);
     if (item.kind === 'actor') {
@@ -240,6 +254,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
 
   function rebuildZoneMarkers(z) {
     clearZoneMarkers();
+    scenePieces.length = 0;
     if (!isCustomZone() || !z) return;
     const host = $('#markers');
     if (!host) return;
@@ -255,10 +270,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         btn.dataset.zoneActor = '1';
         sizeZoneActor(btn, item);
       } else {
-        btn.style.width = '92px';
-        btn.style.height = '92px';
-        btn.style.marginLeft = '-46px';
-        btn.style.marginTop = '-46px';
+        const [w,h] = item.hit || [92,92];
+        Object.assign(btn.style, {width:w+'px',height:h+'px',marginLeft:-w/2+'px',marginTop:-h/2+'px'});
+        item.scenery?.forEach(stageScenery);
       }
       btn.dataset.zoneProp = id;
       btn.setAttribute('aria-label', item.label || item.name);
@@ -323,7 +337,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         }
       };
       if (item.buildingId) btn.hidden = true;
-      host.appendChild(btn);
+      if (item.look) host.prepend(btn); else host.appendChild(btn);
       zoneMarkers.push(entry);
     };
     if(z.dogStops && state.dog){
@@ -982,6 +996,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
 
     // Collect player + companion + zoneActors and sort by feet Y for authentic Fallout 2 depth sorting
     const drawables = [{ y: player.y, draw: () => unit(player, 0) }];
+    drawables.push(...scenePieces);
     yardDog.enqueue(drawables);
     const activeComp = typeof companionPresentHere === 'function' ? companionPresentHere() : null;
     if (activeComp) {
@@ -1117,7 +1132,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
             if (a.showWhen && !a.showWhen()) continue;
             if (a.patrol?.length || a.skin === 'Rat') continue; // Moving actors use dynamic occupancy.
             if (typeof isNpcDead === 'function' && isNpcDead(a.id, zoneId)) continue;
-            if (dist(x - a.x, y - a.y) < 58) { blocked = true; break; }
+            if (dist(x - a.x, y - a.y) < (z.actorClearance ?? 58)) { blocked = true; break; }
           }
         }
         if (!blocked) targetList.push({ x, y, col, row });
@@ -1126,6 +1141,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     targetList.forEach(c => {
       c.near = targetList.filter(b => {
         if (b === c || Math.abs(b.y - c.y) > HEX_H + 2 || Math.abs(b.x - c.x) > HEX_W + 2) return false;
+        // Narrow fixtures can fall entirely between two legal foot positions.
+        if (z.checkEdges && z.blockedPolys.some(poly=>poly.some((v,i)=>
+          segCross(c.x,c.y,b.x,b.y,...v,...poly[(i+1)%poly.length])))) return false;
         if (z.walls?.length) {
           for (const w of z.walls) {
             if (segCross(c.x, c.y, b.x, b.y, w.x1, w.y1, w.x2, w.y2)) return false;
@@ -1134,6 +1152,16 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         return true;
       });
     });
+    // Don't snap old saves, approach points or dropped gear into a sliver
+    // between the back of a building and the edge of the plate.
+    if (z.checkEdges && targetList.length) {
+      const [x,y]=z.start;
+      const start=targetList.reduce((a,b)=>dist(a.x-x,a.y-y)<dist(b.x-x,b.y-y)?a:b);
+      const reachable=new Set([start]);
+      for(const c of reachable)for(const n of c.near)reachable.add(n);
+      const connected=targetList.filter(c=>reachable.has(c));
+      targetList.splice(0,targetList.length,...connected);
+    }
   };
 
   window.travelToZone = function travelToZone(zoneId, spawnXY, restoring = false, via) {

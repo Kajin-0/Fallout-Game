@@ -1054,6 +1054,7 @@ window.initServantsModule = function initServantsModule() {
     }
 
     if (id === 'cook') {
+      s.metMarta = true;
       if (s.chiefServant) {
         return speakAs('The Ledger   /   Marta Voss', 'Marta Voss', 'Skirt',
           'You sold Connar’s Ledger straight to Halvorsen for Citizen scraps. Security already grabbed two of Tessa’s runners. Walk away from me before I tell Kess where you sleep.',
@@ -1174,6 +1175,7 @@ window.initServantsModule = function initServantsModule() {
     }
 
     if (id === 'fitter') {
+      s.metPell = true;
       if (s.chiefServant) {
         return speakAs('The Gate   /   Old Pell', 'Old Pell', 'Vest',
           'Security swept two cellar hatches ten minutes after you sold Connar’s book to Halvorsen. Stay away from my runners, Thirteen.',
@@ -1902,6 +1904,7 @@ window.initServantsModule = function initServantsModule() {
           bramChoices);
       }
       if (id === 'followersMedic') {
+        s.metLin = true;
         const helpedHer = s.tailOutcome === 'followers' || s.chemDilemma === 'delivered';
         const originNote = s.origin === 'dontRemember'
           ? ' Blank intake sheet? Head trauma does that — or Vault City’s intake chems. Either way, you’re still a person, not a lot number. '
@@ -2312,7 +2315,7 @@ window.initServantsModule = function initServantsModule() {
       }
       if (id === 'spittoonDoor') {
         hide();
-        return window.travelToZone('vcSpittoon', [655, 670]);
+        return window.travelToZone('vcSpittoon');
       }
       if (id === 'caravanScout') {
         s.caravanMet = true;
@@ -2342,7 +2345,7 @@ window.initServantsModule = function initServantsModule() {
           cvOpts);
       }
       if (id === 'courtyardBountyBoard') {
-        const scorpDone = !foeAlive();
+        const scorpDone = state.foeXP || state.combat.foe.hp <= 0;
         const cisternDone = ['cisternScorp1', 'cisternScorp2', 'cisternScorp3'].every(sid => isNpcDead(sid, 'vcOverflowCistern'));
         const bOpts = [];
         if (scorpDone && !s.bountyScorp) {
@@ -2385,10 +2388,16 @@ window.initServantsModule = function initServantsModule() {
         }
         bOpts.push(['Step back.', hide]);
         return show('Outer Courtyard   /   Bounty & Odd-Jobs Post', 'Vault City Courtyard Contracts (Day ' + s.day + ')',
-          'Sun-bleached contract slips nailed to the trade post:\n\n' +
-          '1. PERIMETER HAZARD (60 caps): Clear the giant Radscorpion prowling the east fence outside Servant Processing. — ' + (s.bountyScorp ? '✓ PAID' : scorpDone ? '★ READY TO CLAIM' : 'OPEN') + '\n\n' +
-          '2. LOST REDDING WAYBILL (85 caps): A caravan runner dropped his stamped freight pouch along the Northern Perimeter Ridge trail (Relay 04 track). Recover it. — ' + (s.bountyWaybill ? '✓ PAID' : state.bag.reddingWaybill ? '★ READY TO CLAIM' : 'OPEN') + '\n\n' +
-          '3. OVERFLOW CISTERN PEST SWEEP (120 caps): Clear the 3-Radscorpion brood nesting inside Vault 8’s North Overflow Cistern (below the Maintenance Tunnels). — ' + (s.bountyCistern ? '✓ PAID' : cisternDone ? '★ READY TO CLAIM' : 'OPEN'),
+          [
+            'PERIMETER HAZARD (60 caps) • Clear the radscorpion outside Servant Processing. ' +
+              (s.bountyScorp ? '✓ PAID' : scorpDone ? '★ READY TO CLAIM' : 'OPEN'),
+            (s.caravanMet || s.day >= 2 || s.ridgeDiscovered || s.bountyWaybill || state.bag.reddingWaybill) &&
+              'LOST REDDING WAYBILL (85 caps) • Check the ridge track to Relay 04. ' +
+              (s.bountyWaybill ? '✓ PAID' : state.bag.reddingWaybill ? '★ READY TO CLAIM' : 'OPEN'),
+            (s.bexCisternAlly || s.cisternDiscovered || s.cisternCleared || s.bountyCistern || cisternDone) &&
+              'OVERFLOW CISTERN (120 caps) • Clear the brood below the Maintenance Tunnels. ' +
+              (s.bountyCistern ? '✓ PAID' : cisternDone ? '★ READY TO CLAIM' : 'OPEN')
+          ].filter(Boolean).join('\n\n'),
           bOpts);
       }
       if (id === 'ridgeTrailProp') {
@@ -2531,22 +2540,27 @@ window.initServantsModule = function initServantsModule() {
       if (id === 'tunnelRunner') {
         const bOpts = [];
         if (!s.bexCisternAlly && !s.cisternCleared && (s.conduitOpened || state.bag.connarLedger || s.pellLedgerShown || s.solidarity.gate >= 1)) {
-          bOpts.push(['“Connar’s 2268 last-stand locker is inside the North Overflow Cistern — come back me up against those Radscorpions.”', () => {
+          bOpts.push(['“Cover me in the North Overflow Cistern.”', () => {
             s.bexCisternAlly = true;
             addSolidarity('gate', 1);
             audio.play('skillOk');
             awardXP21(25, 'recruiting Bex as tactical backup for the Overflow Cistern');
             speakAs('Maintenance Tunnels   /   Bex', 'Bex', 'Jacket',
-              'Old Pell told me you’re alright, Thirteen. Let me check my 10mm mag — I’ll meet you right inside the Overflow Cistern bulkhead and lay down covering shots while you drop those scorpions!',
+              'One trip. You take the bridge, I’ll watch the grates. Meet me inside the bulkhead.',
               [['“See you through the bulkhead, Bex.”', () => { hide(); update('Bex joined you as tactical backup inside the North Overflow Cistern!'); }]]);
           }]);
         }
-        if ((s.conduitOpened || s.cisternCleared || s.bexCisternAlly || s.pellLedgerShown) && state.companion?.id !== 'bex') {
-          bOpts.push(['“Don’t stop at the Cistern — join my party and watch my back across Vault City, Bex.” (Companion)', () => {
+        // A promise of cover is a single job. A shared patrol or a proven
+        // escape route earns trust. Keep prior hires and completed jobs valid.
+        const proven = s.bexServed || s.cisternCleared || s.connarLastStandLooted ||
+          (s.conduitReported && s.manifoldStatus === 'mapped');
+        if (proven && !isNpcDead('bexCistern','vcOverflowCistern') && state.companion?.id !== 'bex') {
+          bOpts.push(['“I need a runner I can trust. Will you join my party?” (Companion)', () => {
             s.bexCisternAlly = true;
+            s.bexServed = true;
             recruitCompanion2274('bex');
             speakAs('Maintenance Tunnels   /   Bex (Companion)', 'Bex', 'Jacket',
-              'Count me in, Thirteen! Got a full 10mm mag and spare boots — click me anytime if you want me staying close, holding back, or waiting by a door.',
+              'You kept your end. I’ll leave word for Pell. Give me a shout if you need me to hold back.',
               [['“Let’s move, Bex.”', hide]]);
           }]);
         }
@@ -2556,10 +2570,11 @@ window.initServantsModule = function initServantsModule() {
         bOpts.push(['“Keep watching the pipe, Bex.”', hide]);
         return speakAs('Maintenance Tunnels   /   Gate Tunnel Runner', 'Bex', 'Jacket',
           s.cisternCleared
-            ? 'Heard the gunfire echo all the way up the shaft — you actually cleared the Overflow Cistern brood! Old Pell’s going to buy you a drink.'
+            ? 'First time in years the crews can cross that bridge. I owe you.'
             : s.bexCisternAlly
-              ? 'I’ve got spare 10mm loaded — step through the southwest Cistern bulkhead whenever you’re ready and I’ll cover your flank!'
-              : 'Gecko pipe’s running hot today. Watch that scavenger Griggs by the north crates — he rigged a shotgun wire. And stay clear of the southwest Overflow Cistern bulkhead unless you’re loaded for Radscorpions.',
+              ? 'We cross together. Get us back in one piece and we can talk about the next run.'
+              : proven ? 'Pell says you know the way out. Need someone to watch your back?'
+              : 'See that wire by the north crates? Griggs likes his privacy. I’m on pipe duty until Pell gets a way out for the crews.',
           bOpts);
       }
       if (id === 'tunnelLurker') {
@@ -3151,7 +3166,10 @@ window.initServantsModule = function initServantsModule() {
       if (id === 'probateCrimeScene') {
         s.murderClues ||= {};
         const clueCount = Object.values(s.murderClues).filter(Boolean).length;
-        if (s.murderStage === 0) {
+        if (!s.murderStage && (clueCount || state.bag.probateBadge)) s.murderStage = s.murderOutcome ? 2 : 1;
+        if (!window.SERVANTS_ZONES.vcDowntown.zoneProps.probateCrimeScene.showWhen())
+          return update('A gardener trims the hedge beside the walk.');
+        if (!s.murderStage && !s.murderOutcome && !state.bag.probateBadge && !clueCount) {
           s.murderStage = 1;
           state.bag.probateBadge = 1;
           state.bag.bookFirstAid = (state.bag.bookFirstAid || 0) + 1;
@@ -3207,6 +3225,15 @@ window.initServantsModule = function initServantsModule() {
           ];
           return speakAs('Vault 8 Medical Supply   /   Dr. Hollis', 'Dr. Hollis', 'Vault',
             'You already bled me for a hundred twenty caps and my last Stimpaks! Leave me alone before Security sees us talking.', pushOpts);
+        }
+        // A courier with a reason to know about the fever can be trusted
+        // early. By the second morning the shortage is common knowledge.
+        if (!s.chemDilemma && !state.bag.autoDocMeds && s.day < 2 &&
+            !(s.metLin || s.linDrain || s.linAsked || s.noticeRead || s.returnPaid === 'clinic' ||
+              s.tailOutcome === 'followers' || s.patronCharterFound || s.vault8Access)) {
+          return speakAs('Medical Supply', 'Dr. Hollis', 'Vault',
+            'They’ll burn this whole batch tomorrow. Have you seen the fever tent outside the gate? Ask Lin what she needs.',
+            [['“I’ll ask.”', hide]]);
         }
         const hOpts = [];
         if (isLowInt()) {
@@ -3894,7 +3921,7 @@ window.initServantsModule = function initServantsModule() {
     if (zoneId === 'vcSpittoon') {
       if (id === 'spittoonExitDoor') {
         hide();
-        return window.travelToZone('outerCourtyard', [1695, 465]);
+        return window.travelToZone('outerCourtyard', window.SERVANTS_ZONES.outerCourtyard.zoneProps.spittoonDoor.anchor);
       }
       if (id === 'nixonDollShelf') {
         if (!s.nixonInspected) {
@@ -4613,23 +4640,23 @@ window.initServantsModule = function initServantsModule() {
         s.metPhyllis = true;
         const pOpts = [];
         if (!s.phyllisCode && (hasSkill('speech', 40) || hasStat('CH', 6) || hasStat('IN', 7))) {
-          pOpts.push(['“Thirty-three years inside Vault 8 — you must know the Central Computer archive prompts by heart.”', () => {
+          pOpts.push(['“Can you help with the archive prompts? I’m tracing Arden’s bond records.”', () => {
             s.phyllisCode = true;
             audio.play('skillOk');
             awardXP21(40, 'getting the Vault 8 Archive maintenance code from Phyllis');
             speakAs('Vault 8   /   Central Archives', 'Phyllis', 'Skirt',
-              'Oh, heavens, yes — nobody ever changes them! Even after Citizen Arden passed, the probate partition still opens under ARCHIVE-08-ARDEN. Honestly, it’s shocking how lax record security gets when everyone’s obsessed with the NCR vote.',
-              [['“Fascinating, Phyllis.”', () => { hide(); update('Phyllis let slip the Vault 8 Central Computer override code: ARCHIVE-08-ARDEN!'); }]]);
+              'Arden’s file was supposed to be public after probate. Try ARCHIVE-08-ARDEN at the mainframe. That opens the index. It won’t get you downstairs.',
+              [['“I’ll try the index.”', () => { hide(); update('Phyllis gave you the archive code ARCHIVE-08-ARDEN.'); }]]);
           }]);
         }
-        pOpts.push(['“Have you ever stepped outside the Vault City walls?”', () => speakAs('Vault 8   /   Central Archives', 'Phyllis', 'Vault',
-          'Goodness, no! Not once in fifty-four years — why on earth would anyone go out where the dirt isn’t graded? Though… between us, only two babies have been born in Vault City all decade. Sometimes I wonder if First Citizen Lynette’s perfection was just a very clean museum.',
-          [['“Food for thought, Phyllis.”', hide]])]);
+        pOpts.push(['“Do you live down here?”', () => speakAs('Vault 8   /   Central Archives', 'Phyllis', 'Skirt',
+          'I sleep above the bakery downtown. I used to work in Medical. Now they need someone who can read the old doctors’ handwriting. I know most of these names.',
+          [['“I’ll let you get back to it.”', hide]])]);
         pOpts.push(['“Good day, Phyllis.”', hide]);
         return speakAs('Vault 8   /   Archives Citizen', 'Phyllis', 'Skirt',
           suitExposed()
-            ? 'Oh! A genuine Vault 13 jumpsuit — just like the traveler who visited when I was a young girl! Are you really here for the archives? Please make sure your boots are spotless.'
-            : 'Hello there — you’re not one of Dr. Troy’s usual orderlies, are you? Vault 8 has been terribly quiet since the NCR census began.', pOpts);
+            ? 'Thirteen? I haven’t seen that number in years. Your pass covers Level One. Medical through the arch, records here. The lift is staff only.'
+            : 'Welcome to Level One. Medical through the arch, records here. The lift takes a staff key.', pOpts);
       }
       if (id === 'vault8Computer') {
         const readLog = (title, body) => show('Vault 8 Central Computer', title, '', [['Back to Mainframe.', () => runZoneAction('vcVault8', 'vault8Computer')], ['Disconnect.', hide]],
@@ -4787,7 +4814,7 @@ window.initServantsModule = function initServantsModule() {
     if (zoneId === 'vcPerimeterRidge') {
       if (id === 'ridgeExitTrail') {
         hide();
-        return window.travelToZone('outerCourtyard', [1855, 265]);
+        return window.travelToZone('outerCourtyard', Z.outerCourtyard.zoneProps.ridgeTrailProp.anchor);
       }
       if (id === 'haldenBos') {
         s.metHalden = true;
@@ -5208,9 +5235,15 @@ window.initServantsModule = function initServantsModule() {
           : s.returnGauge ? 'Tell Vance about the clinic drain. Pell’s wrench is near the Stacks cellar.'
           : 'The binding bears two marks like those on the yard grate.' }] : []),
       { title: "Connar's Ledger", done: !!state.bag.connarLedger || !!s.chiefServant, failed: !!s.chiefServant, note: s.chiefServant ? 'Sold Connar’s Ledger to Clerk Halvorsen.' : 'Toma spoke of a locker near the fence.' },
-      { title: 'The Ledger — Raid Schedules & Notary Seal', done: !!(s.raidLedgerCopied && s.stampLifted), failed: !!(martaDead || s.chiefServant), note: martaDead ? 'Marta Voss is dead.' : s.chiefServant ? 'Burned after informing on the Stacks.' : 'Marta Voss wants proof of Acquisition raids and a Vault City Notary Seal.' },
-      { title: 'The Gate — Gecko Conduit', done: !!(s.conduitOpened && s.manifoldStatus === 'mapped'), failed: !!(pellDead || s.chiefServant || s.manifoldStatus === 'sabotaged'), note: s.manifoldStatus === 'sabotaged' ? 'Blown after rigging the Gecko manifold for Kess.' : pellDead ? 'Old Pell is dead.' : 'Old Pell mentioned a service conduit running toward Gecko.' },
-      { title: 'The Bell — Floodlight Blackout', done: s.manifoldStatus === 'sabotaged', failed: !!(kessDead || s.chiefServant || s.manifoldStatus === 'mapped' || s.manifoldStatus === 'tapped'), note: (s.manifoldStatus === 'mapped' || s.manifoldStatus === 'tapped') ? 'Locked out after configuring the Gecko manifold for another cell.' : kessDead ? 'Kess is dead.' : 'Kess wants the Gecko power relay rigged to kill Vault City’s floodlights.' },
+      ...(s.metMarta || s.martaLedgerShown || s.raidLedgerCopied || s.stampLifted || s.rookBriefed || s.solidarity.ledger ? [
+        { title: 'The Ledger — Raid Schedules & Notary Seal', done: !!(s.raidLedgerCopied && s.stampLifted), failed: !!(martaDead || s.chiefServant), note: martaDead ? 'Marta Voss is dead.' : s.chiefServant ? 'Burned after informing on the Stacks.' : 'Marta Voss wants proof of Acquisition raids and a Vault City Notary Seal.' }
+      ] : []),
+      ...(s.metPell || s.pellLedgerShown || s.conduitOpened || s.toolIssued || s.manifoldStatus || s.solidarity.gate ? [
+        { title: 'The Gate — Gecko Conduit', done: !!(s.conduitOpened && s.manifoldStatus === 'mapped'), failed: !!(pellDead || s.chiefServant || s.manifoldStatus === 'sabotaged'), note: s.manifoldStatus === 'sabotaged' ? 'Blown after rigging the Gecko manifold for Kess.' : pellDead ? 'Old Pell is dead.' : 'Old Pell mentioned a service conduit running toward Gecko.' }
+      ] : []),
+      ...(s.kessIntroDone || s.bellRelayReported || s.manifoldStatus || s.solidarity.bell ? [
+        { title: 'The Bell — Floodlight Blackout', done: s.manifoldStatus === 'sabotaged', failed: !!(kessDead || s.chiefServant || s.manifoldStatus === 'mapped' || s.manifoldStatus === 'tapped'), note: (s.manifoldStatus === 'mapped' || s.manifoldStatus === 'tapped') ? 'Locked out after configuring the Gecko manifold for another cell.' : kessDead ? 'Kess is dead.' : 'Kess wants the Gecko power relay rigged to kill Vault City’s floodlights.' }
+      ] : []),
       ...(s.chemDilemma && s.chemDilemma !== 'none' ? [{ title: 'Diverted Auto-Doc Meds (Dr. Hollis)', done: s.chemDilemma === 'delivered', failed: s.chemDilemma === 'exposed' || s.chemDilemma === 'blackmailed', note: s.chemDilemma === 'delivered' ? 'Smuggled Vault 8 antibiotics safely to Dr. Lin.' : s.chemDilemma === 'smuggled' ? 'Deliver Dr. Hollis’s Auto-Doc Medpack past Stark to Dr. Lin in the Outer Courtyard.' : s.chemDilemma === 'exposed' ? 'Turned Dr. Hollis in to Vault City Security.' : 'Extorted Dr. Hollis — clinic left empty-handed.' }] : []),
       ...(s.tailOutcome ? [{ title: 'Perimeter Radscorpion Venom Tail', done: true, note: s.tailOutcome === 'followers' ? 'Given to Dr. Lin for Stacks antivenom.' : s.tailOutcome === 'bram' ? 'Sold to Bram for caps and ammo.' : 'Turned in to Vault City Security.' }] : []),
       ...(s.patronCharterFound || s.metMarsh ? [{ title: "The Late Patron's Papers", done: !!s.patronCharterFound, note: 'Citizen Arden left probate paperwork in Vault City’s Estate Registry.' }] : []),

@@ -2,6 +2,8 @@
 
 21 December 2026 · Vault City sync `ae1a6ac` and courtyard dog
 
+The visiting caravan uses a static, left-facing Blender render of the supplied two-headed Brahmin in `art/brahmin0.webp`. The source model SHA-256 supplied with the render is `a4fbc3b974b7bc50936569274a2836e95fd054793b80f5ff442cb42a7b5af701`. The freight rail, tether and ground shadow use separate scenery plates.
+
 ## Casting and source status
 
 All 24 Meshy Blender uploads opened with scripts disabled. SHA-256 identified 23 distinct sources. All have packed images and none have an armature in the source scene. Runtime animation uses separate rigs and baked art. Preserve the originals and their textures.

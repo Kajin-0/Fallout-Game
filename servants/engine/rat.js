@@ -67,7 +67,7 @@ const rats = (() => {
   }
   function marker(btn,t){
     const b=box(t);
-    Object.assign(btn.style,{width:b.w+'px',height:b.h+'px',marginLeft:b.left+'px',marginTop:b.top+'px'});
+    Object.assign(btn.style,{zIndex:t.dead?0:1,width:b.w+'px',height:b.h+'px',marginLeft:b.left+'px',marginTop:b.top+'px'});
   }
   function contains(t,x,y){
     const b=box(t),u=x-t.x-b.left,v=y-t.y-b.top;
@@ -79,8 +79,112 @@ const rats = (() => {
       return t&&!t.dead&&localRange(cell,t)<.5;
     });
   }
+  // Nest trouble does not enter the crime ledger. A mixed incident with
+  // human casualties still goes through the ordinary witness path.
+  const noticed=new WeakSet();
+  function incident(targets,source){
+    const rat=source?.isRat ? source : targets[0];
+    if(!rat?.isRat||!targets.every(t=>t.isRat||t===player))return false;
+    const c=state.combat;
+    if(!c.active||noticed.has(c.checkpoint))return true;
+    if(c.checkpoint)noticed.add(c.checkpoint);
+    const timid=getNpcCombatant('stServant2');
+    if(timid&&!timid.dead&&!timid.hostile&&seesIncident(timid,rat,2.3)&&Math.random()<.48)
+      seekCover(timid,rat,1);
+    const runner=getNpcCombatant('vexStacks');
+    if(able(runner)&&seesIncident(runner,rat,4))
+      spawnFloat16(runner,'Out of the sacks!','bark');
+    return true;
+  }
+  const able=t=>t&&!t.dead&&t.hp>0&&!t.ko&&!t.stun&&!t.escape&&!t.hostile&&!t.assaulted&&!t.blind;
+  const engaged=t=>t?.isRat&&t.hostile&&!t.watch&&!t.dead&&t.hp>0;
+  // A Bell runner will risk a cartridge to finish a wounded pest, but
+  // never fires across the courier or another resident to do it.
+  function lane(from,t,v){
+    if(!seesIncident(from,t,Math.min(4,goods.pistol.weapon.range)))return false;
+    const dx=t.x-from.x,dy=t.y-from.y,den=dx*dx+dy*dy;
+    if(den<1)return false;
+    return ![player,companionPresentHere(),...getZoneHumanCombatants()].some(b=>{
+      if(!b||b===v||b===t||b.dead)return false;
+      const u=limit(((b.x-from.x)*dx+(b.y-from.y)*dy)/den,0,1);
+      return localRange(b,{x:from.x+dx*u,y:from.y+dy*u})<.55;
+    });
+  }
+  // One response per enemy round. Reserve five AP for the shot and
+  // spend at most two finding a safe line, even when more AP are available.
+  function support(){
+    const c=state.combat;
+    if(!c.ratsActed||c.turn!=='enemy')return false;
+    c.ratsActed=false;
+    const v=getNpcCombatant('vexStacks'),enemies=getLivingHostiles();
+    if(!able(v)||v.weapon!=='pistol'||v.apMax<5||!v.loot.ammo||enemies.some(t=>!t.isRat))return false;
+    const mark=enemies.filter(t=>engaged(t)&&t.hp<t.maxHP&&seesIncident(v,t,4))
+      .sort((a,b)=>localRange(v,a)-localRange(v,b))[0];
+    if(!mark)return false;
+    const steps=Math.min(2,v.apMax-5);
+    const path=lane(v,mark,v)?[]:groundPaths(v,v.slow?Math.floor(steps/2):steps,
+      (p,n)=>(lane(p,mark,v)?6:0)-localRange(p,mark)-.03*n);
+    // A stationary worker's home may be off-grid. Walk the connecting
+    // segment as a paid step instead of jumping over the nearest hex.
+    if(path.length&&localRange(v,path[0])>1.05){
+      path.pop();
+      path.unshift({x:v.cell.x,y:v.cell.y});
+    }
+    return nextHelp(v,mark,path);
+  }
+  function nextHelp(v,mark,path){
+    if(!able(v)||!engaged(mark))return false;
+    if(lane(v,mark,v)){
+      v.dir=toward(mark.x-v.x,mark.y-v.y);v.attackPose='shoot';
+      nextAction('ratStrike',.62,{attacker:v,mark,wind:.24});
+    }else{
+      const to=path.shift();
+      if(!to||!freeGround(to,v)||localRange(v,to)>1.05||window.traceWall(v,to))return false;
+      v.moved=true;v.movingPose=1;v.dir=toward(to.x-v.x,to.y-v.y);
+      nextAction('ratStep',.37,{attacker:v,mark,from:{x:v.x,y:v.y},to,path});
+    }
+    syncNpcVisual(v);
+    return true;
+  }
+  function tickHelp(a,dt){
+    const {attacker:v,mark:t}=a;
+    a.t+=dt;
+    if(a.kind==='ratStep'){
+      const u=Math.min(1,a.t/a.span);
+      for(const k of ['x','y'])v[k]=a.from[k]+(a.to[k]-a.from[k])*u;
+      v.movingPose=u<1?1+Math.floor(8*u):0;
+      syncNpcVisual(v);
+      if(u<1)return;
+      v.cell=activeNearest(v.x,v.y);
+      if(nextHelp(v,t,a.path))return;
+    }else{
+      if(!a.contact&&a.t>=a.wind){
+        a.contact=true;
+        if(able(v)&&engaged(t)&&v.weapon==='pistol'&&v.loot.ammo&&lane(v,t,v)){
+          v.loot.ammo--;
+          audio.play(weaponSfx2274(v.weapon).fire);
+          const {hit,damage}=Rules.npcAttack(v,t.ac,t,Math.random);
+          spawnFloat16(t,hit?'−'+damage:'MISS',hit?'info':'miss');
+          if(hit){
+            t.hp=Math.max(0,t.hp-damage);t.hitT=.28;
+            if(!t.hp){
+              Object.assign(t,{dead:true,hostile:false,fallT:0,attackPose:null});
+              defeatReward(t,'Vex');
+              syncNpcVisual(t);
+            }
+          }
+          update(hit?'Vex shoots the rat for '+damage+'.':'Vex misses the rat.');
+        }
+      }
+      if(a.t<a.span)return;
+      v.attackPose=null;
+    }
+    if(!hasEngagedHostile())return leaveBattle('The sacks are quiet again.');
+    finishAllies();
+  }
   function turn(t){
     const c=state.combat;
+    c.ratsActed=true;
     if(c.attacks||!c.enemyAP)return advanceEnemyQueue();
     if(isInMeleeReach(t)){
       if(c.enemyAP<3)return advanceEnemyQueue();
@@ -101,6 +205,7 @@ const rats = (() => {
     if(ACTIVE_ZONE_ID!=='stacksTenements')return;
     // A pre-nest save can be standing on either spawn.
     for(const t of getZoneHumanCombatants().filter(t=>t.isRat&&!t.dead)){
+      if(!inBattle()||t.watch){t.hostile=false;t.watch=false;}
       if(localRange(t,player)>.5)continue;
       const free=t.cell.near.find(p=>freeGround(p,t)&&!window.traceWall(t,p));
       if(free){Object.assign(t,{x:free.x,y:free.y,cell:free,moved:true});syncNpcVisual(t);}
@@ -115,5 +220,5 @@ const rats = (() => {
     provokeNpc(t);
     return startCombat(false,t);
   }
-  return {load,draw,aim,sample,turn,marker,contains,occupies,examine,enter,disturb};
+  return {load,draw,aim,sample,turn,marker,contains,occupies,examine,enter,disturb,incident,support,tickHelp};
 })();
