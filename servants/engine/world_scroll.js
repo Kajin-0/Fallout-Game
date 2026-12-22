@@ -184,13 +184,33 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     const view = toward(item.x - player.x, item.y - player.y);
     player.dir = view < 3 ? 1 : -1;
     player.row = view < 3 ? view - 1 : 4 - view;
-    if(tryFieldSkill(item.id))return;
+    if(tryFieldSkill(item.id, item))return;
     if(item.id==='yardDog')return yardDog.interact();
     window.runZoneAction(item.zoneId, item.id, item);
   }
 
   function triggerZoneInteraction(item, event) {
     if (!ready || modal.open || gate18 || motion20 || !player || state.hp <= 0 || state.ending) return;
+    const armedSkill = typeof selectedSkill === 'function' ? selectedSkill() : null;
+    if (armedSkill) {
+      if (armedSkill === 'steal') {
+        if (item.kind === 'actor') {
+          const ctSt = typeof getNpcCombatant === 'function' ? getNpcCombatant(item.id, item.zoneId) : null;
+          if (ctSt && !ctSt.dead && !ctSt.hostile && !ctSt.isDog && !ctSt.isRat && ctSt.skin !== 'Radscorpion') {
+            fieldSkill = null;
+            return approach22(ctSt);
+          }
+        }
+        return tryFieldSkill(item.id, item);
+      }
+      if (item.look) return tryFieldSkill(item.id, item);
+      if (item.kind === 'actor') {
+        const ctSk = typeof getNpcCombatant === 'function' ? getNpcCombatant(item.id, item.zoneId) : null;
+        if (ctSk?.dead || ctSk?.isDog || ctSk?.isRat || ctSk?.hostile) {
+          return tryFieldSkill(item.id, item);
+        }
+      }
+    }
     if (item.look) return update(item.examine);
     // The desk and emitter can be reached through the Cell B barrier.
     if (state.story?.imprisoned) return faceAndUse(item);
@@ -251,6 +271,10 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     const zm = zoneMarkers.find(m => m.kind === 'actor' && m.id === id);
     if (zm) triggerZoneInteraction(zm, { shiftKey: false, detail: 1 });
   };
+  window.triggerZonePropClick = function triggerZonePropClick(id) {
+    const zm = zoneMarkers.find(m => m.kind !== 'actor' && m.id === id);
+    if (zm) triggerZoneInteraction(zm, { shiftKey: false, detail: 1 });
+  };
 
   function rebuildZoneMarkers(z) {
     clearZoneMarkers();
@@ -287,8 +311,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         clearTimeout(holdTimer);
         holdTimer = setTimeout(() => {
           didHold = true;
-          if (kind === 'actor' && typeof openYardMenu16 === 'function') {
-            openYardMenu16('zactor:' + id, e.clientX, e.clientY);
+          if (typeof openYardMenu16 === 'function') {
+            openYardMenu16(kind === 'actor' ? 'zactor:' + id : 'zprop:' + id, e.clientX, e.clientY, kind === 'actor' ? null : entry);
           } else {
             audio.play('tick');
             update(item.examine || ('You see ' + item.name + '.'));

@@ -685,14 +685,100 @@ window.initServantsModule = function initServantsModule() {
     update('The rinse tank fills but never drains. The line runs back to the Annex. Tell Vance.');
     checkDay3Summons2274();
   }
-  window.applyFieldSkill=function(skill,id){
-    try { return applySkill(skill,id); }
+  window.useSkillOnTarget2274 = function (skill, id, meta = null) {
+    if (inBattle() || modal.open) return;
+    if (skill === 'steal') {
+      const stTgt = typeof resolveStealTarget22 === 'function' ? resolveStealTarget22(meta?.actor || id) : null;
+      if (stTgt && !stTgt.dead && !stTgt.hostile && !stTgt.isDog && !stTgt.isRat && stTgt.skin !== 'Radscorpion') {
+        return approach22(stTgt);
+      }
+      return window.applyFieldSkill('steal', id, meta);
+    }
+    return window.applyFieldSkill(skill, id, meta);
+  };
+  window.applyFieldSkill=function(skill,id,meta=null){
+    try { return applySkill(skill,id,meta); }
     finally { if(!modal.open)checkDay3Summons2274(); }
   };
-  function applySkill(skill,id){
+  function applySkill(skill,id,meta=null){
     const s=st(), z=ACTIVE_ZONE_ID;
     if(inBattle()||modal.open)return;
-    if(z==='processingGate'&&skill==='lockpick'&&id==='cache'){
+    const rawId = typeof id === 'string' ? id.replace(/^(zactor:|zprop:)/, '') : id;
+    const npcTgt = meta?.actor || (typeof resolveStealTarget22 === 'function' ? resolveStealTarget22(id) : null);
+    const propInfo = meta?.prop || window.SERVANTS_ZONES?.[z]?.zoneProps?.[rawId] || targets?.[rawId] || null;
+    const targetLabel = meta?.label || npcTgt?.name || propInfo?.name || (rawId === 'enemy' ? 'the radscorpion' : rawId === 'companion' ? (state.companion?.name || 'your companion') : rawId === 'player' ? 'yourself' : rawId === 'ground' ? 'the ground' : rawId);
+
+    // 1. Self & Companion medical shortcuts
+    if (rawId === 'player') {
+      if (skill === 'firstAid') return useFirstAid16();
+      if (skill === 'doctor') return useDoctor16();
+      audio.play('tick');
+      return update('You can’t use ' + skill + ' on yourself.');
+    }
+    if (rawId === 'companion') {
+      if (skill === 'firstAid') return useFirstAid16();
+      if (skill === 'doctor') return useDoctor16();
+      if (skill === 'steal') { audio.play('tick'); return update('Click ' + (state.companion?.name || 'your companion') + ' directly to manage their gear.'); }
+      audio.play('tick');
+      return update('That has no effect on ' + (state.companion?.name || 'your companion') + '.');
+    }
+    if (rawId === 'ground') {
+      if (skill === 'traps') {
+        if ((state.bag.mine || 0) > 0) return plantTrap2274('mine');
+        if ((state.bag.dynamite || 0) > 0) return plantTrap2274('dynamite');
+        audio.play('tick');
+        return update('You scan the ground carefully, but detect no concealed traps.');
+      }
+      audio.play('tick');
+      return update('That does nothing.');
+    }
+
+    // 2. Universal Steal (any living non-hostile human NPC in any zone!)
+    if (skill === 'steal') {
+      if (npcTgt && !npcTgt.dead && !npcTgt.hostile && !npcTgt.isDog && !npcTgt.isRat && npcTgt.skin !== 'Radscorpion') {
+        return approach22(npcTgt);
+      }
+      if (npcTgt?.dead) { audio.play('tick'); return update(npcTgt.name + ' is dead — just search the body directly.'); }
+      if (npcTgt?.hostile) { audio.play('denied'); return update('You can’t pick ' + npcTgt.name + '’s pockets while they’re hostile!'); }
+      audio.play('tick');
+      return update('You can’t steal from ' + targetLabel + '.');
+    }
+
+    // 3. Universal First Aid / Doctor on Toma, wounded NPCs, corpses, or objects
+    if (skill === 'firstAid' || skill === 'doctor') {
+      if (z === 'processingGate' && rawId === 'dose') return talkToma();
+      if (npcTgt) {
+        if (npcTgt.dead) { audio.play('tick'); return update(npcTgt.name + ' is dead — beyond ' + (skill === 'doctor' ? 'Doctor' : 'First Aid') + ' help.'); }
+        if (npcTgt.hp < npcTgt.maxHP && !npcTgt.hostile && !npcTgt.isRat && npcTgt.skin !== 'Radscorpion') {
+          const r = skillRoll16(skill, 10);
+          if (r.ok) {
+            const gain = Math.min(npcTgt.maxHP - npcTgt.hp, skill === 'doctor' ? 14 : 8);
+            npcTgt.hp += gain;
+            audio.play('skillOk');
+            spawnFloat16(npcTgt, '+' + gain + ' HP', 'heal');
+            if (!npcTgt._healedOnce) { npcTgt._healedOnce = true; awardXP21(15, 'treating ' + npcTgt.name + '’s wounds'); addKarma2274(2); }
+            return update((skill === 'doctor' ? 'Doctor' : 'First Aid') + ' (' + r.val + '%): You patch up ' + npcTgt.name + ' (+' + gain + ' HP).');
+          }
+          audio.play('denied');
+          return update((skill === 'doctor' ? 'Doctor' : 'First Aid') + ' (' + r.val + '%): Your treatment fails to help ' + npcTgt.name + '.');
+        }
+        audio.play('tick');
+        return update(npcTgt.name + ' doesn’t appear to need ' + (skill === 'doctor' ? 'Doctor treatment' : 'First Aid') + ' right now.');
+      }
+      audio.play('tick');
+      return update((skill === 'doctor' ? 'Doctor' : 'First Aid') + ' has no effect on ' + targetLabel + '.');
+    }
+
+    // 4. Universal Traps (tunnel mine disarm + checking any door/locker/corpse/object for traps!)
+    if (skill === 'traps') {
+      if (z === 'maintenanceTunnels' && rawId === 'tunnelTrap') return runZoneAction(z, rawId);
+      audio.play('tick');
+      if (npcTgt && !npcTgt.dead) return update('You can’t set a trap on ' + npcTgt.name + ' directly — use Steal to plant Timed Dynamite in their pocket.');
+      return update('You carefully inspect ' + targetLabel + ', but find no traps.');
+    }
+
+    // 5. Existing & expanded scripted Lockpick / Science / Repair interactions
+    if(z==='processingGate'&&skill==='lockpick'&&rawId==='cache'){
       if(s.lockerUnlocked)return openCacheLoot();
       if(isJammed('locker'))return warn('The broken pick is still in there. Find the key.');
       workMinutes(10);
@@ -713,7 +799,7 @@ window.initServantsModule = function initServantsModule() {
       }
       return;
     }
-    if(z==='outerCourtyard'&&id==='courtyardAutoDoc'){
+    if(z==='outerCourtyard'&&rawId==='courtyardAutoDoc'){
       if(skill==='science'){
         if(!s.gaugeSeen&&!s.returnGauge)return update('The rinse display needs a pressure reading from the grate at Processing.');
         if(s.returnGauge)return update('You know where the blockage is.');
@@ -734,8 +820,8 @@ window.initServantsModule = function initServantsModule() {
         return update('The surgical arm steadies. The Auto-Doc can treat wounds again.');
       }
     }
-    if(z==='processingAnnex'&&skill==='repair'&&id==='pump'){
-      if(s.conduitOpened)return houseAction(id);
+    if(z==='processingAnnex'&&skill==='repair'&&rawId==='pump'){
+      if(s.conduitOpened)return houseAction(rawId);
       if(isJammed('conduitHand'))return warn('The bolt is rounded. You need a wrench.');
       workMinutes(15);
       if(!skillRoll16('repair',25).ok){
@@ -743,13 +829,29 @@ window.initServantsModule = function initServantsModule() {
         return update('The bolt rounds off. Look for tools by the Stacks cellar.');
       }
       s.conduitOpened=true;awardXP21(60,'unsealing the Gecko maintenance conduit');
-      audio.play('skillOk');return houseAction(id);
+      audio.play('skillOk');return houseAction(rawId);
     }
-    if((z==='processingGate'&&((skill==='lockpick'&&id==='hatch')||(skill==='science'&&id==='console')))||
-       (z==='processingAnnex'&&id==='console'&&skill!=='repair'))return interact(id);
-    if((z==='vcDowntown'&&id==='forceFieldEmitter'||z==='maintenanceTunnels'&&id==='geckoManifold')&&skill!=='lockpick')
-      return runZoneAction(z,id);
-    audio.play('denied');update('That won’t work here.');
+    if((z==='processingGate'&&((skill==='lockpick'&&rawId==='hatch')||(skill==='science'&&rawId==='console')))||
+       (z==='processingAnnex'&&rawId==='console'&&skill!=='repair'))return interact(rawId);
+    if((z==='vcDowntown'&&rawId==='forceFieldEmitter'||z==='maintenanceTunnels'&&rawId==='geckoManifold')&&skill!=='lockpick')
+      return runZoneAction(z,rawId);
+    if(skill==='lockpick'&&((z==='vcVault8'&&rawId==='vault8WaterChips')||(z==='outerCourtyard'&&rawId==='fieldPostDesk')||(z==='vcDowntown'&&rawId==='correctionsArmory')||(z==='maintenanceTunnels'&&rawId==='tunnelCache')||(z==='stacksTenements'&&rawId==='cellarHatch')))
+      return runZoneAction(z,rawId);
+    if((skill==='science'||skill==='repair')&&((z==='vcVault8'&&(rawId==='vault8Computer'||rawId==='vault8WaterChips'))||(z==='vcMaintenance'&&rawId==='maintTerminal')||(z==='vcPerimeterRidge'&&rawId==='relayBeacon')))
+      return runZoneAction(z,rawId);
+
+    // 6. Authentic Fallout 2 dry feedback when a Skilldex skill doesn't apply to this target!
+    if (skill === 'science' && npcTgt?.dead) {
+      audio.play('tick');
+      return update('Forensic read on ' + npcTgt.name + ': fatal combat trauma. Nothing technical left to salvage.');
+    }
+    audio.play('denied');
+    const dryMsgs = {
+      lockpick: 'You see no lock to pick on ' + targetLabel + '.',
+      science:  'You study ' + targetLabel + ', but learn nothing useful.',
+      repair:   'There is nothing on ' + targetLabel + ' that needs repairing.'
+    };
+    update(dryMsgs[skill] || 'That does nothing.');
   }
 
   function openCacheLoot() {

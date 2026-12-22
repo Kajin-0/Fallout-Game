@@ -2045,6 +2045,142 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
      traitsCheck.perkAt3 === 0 && traitsCheck.perkAt4 === 1,
      'New classic Fallout 2 Traits (Skilled & Kamikaze) apply exact mechanical math: ' + JSON.stringify(traitsCheck));
 
+  // 19. Authentic Fallout 2 Combat Pass: Ally/Guard Rally, Universal Steal across all zones (Facing + Shady Sands Shuffle + Caught Guards), Universal Skilldex on any target + Hold-Click Menu, Sequence Order, Enemy Reload/Prone/Fumble, Night Darkness & Eye Damage!
+  const combatAuthCheck = await ev(() => {
+    // 19a. Dialogue-triggered hostility rallies nearby faction guards cleanly (e.g., Sergeant Stark rallies nearby vcSecurity!)
+    restart(); hide();
+    state.story.heat = 4; // bring Krell out too
+    travelToZone('outerCourtyard', [1180, 520]);
+    const stark = getNpcCombatant('innerGateGuard', 'outerCourtyard');
+    const g2 = getNpcCombatant('yardGuard2', 'outerCourtyard');
+    Object.assign(player, { x: stark.x - 90, y: stark.y + 40, cell: activeNearest(stark.x - 90, stark.y + 40) });
+    Object.assign(g2, { x: stark.x - 180, y: stark.y + 60, moved: true });
+    startHostileEncounter('outerCourtyard', 'innerGateGuard', 'Security! Take them down!');
+    const guardRallied = !!g2.hostile;
+    // Verify Sequence-sorted enemy queue (PE 7 guard ahead of PE 5 enemy)
+    const testLowPe = getNpcCombatant('courtyardTrader', 'outerCourtyard');
+    testLowPe.hostile = true; testLowPe.perception = 4;
+    stark.perception = 8;
+    endTurn();
+    const seqSorted = state.combat.enemyQueue.indexOf(stark) < state.combat.enemyQueue.indexOf(testLowPe);
+    // Verify enemy 2-AP reload when magazine empty & prone 2-AP stand-up!
+    stark.rounds = 0; state.combat.enemyAP = 10; state.combat.action = null;
+    npcEnemyAction(stark);
+    const enemyReloaded = stark.rounds === goods[stark.weapon].weapon.capacity && state.combat.enemyAP === 8;
+    stark.prone = true; state.combat.enemyAP = 10; state.combat.action = null;
+    npcEnemyAction(stark);
+    const enemyStood = !stark.prone && state.combat.enemyAP === 8;
+    // Verify enemy critical miss on roll 98+
+    const enemyFumble = Rules.npcAttack(stark, 10, state, () => 0.985);
+    leaveBattle('done');
+
+    // 19b. Unarmed pit brawler (Knuckles) fights back instead of being forced non-hostile
+    restart(); hide();
+    state.clockMin = 21 * 60 + 15;
+    travelToZone('vcSpittoon');
+    const knuck = getNpcCombatant('pitPromoter', 'vcSpittoon');
+    knuck.assaulted = true; knuck.hostile = true;
+    witnessImpact([knuck], player, false);
+    const brawlerStaysHostile = !!knuck.hostile;
+
+    // 19c. Night darkness penalty, Sneak first-strike bonus, Prone bonus & Eye Damage (-40%)!
+    restart(); hide();
+    state.bag.pistol = 1; equip(state, 'pistol', 0); state.active = 0; state.rounds = 12;
+    const foe = state.combat.foe;
+    const farCell = cells.find(c => findPath(player.cell, c).length >= 6 && !isLosBlocked(player.x, player.y - 40, c.x, c.y - 30));
+    if (farCell) Object.assign(foe, { cell: farCell, x: farCell.x, y: farCell.y });
+    state.clockMin = 12 * 60; // Daytime
+    const dayAcc = aimChance('body', foe);
+    state.clockMin = 22 * 60 + 30; // Nighttime outdoors
+    const nightAcc = aimChance('body', foe);
+    state.clockMin = 12 * 60;
+    state.sneak = true;
+    const sneakAcc = aimChance('body', foe);
+    state.sneak = false;
+    foe.prone = true;
+    const proneAcc = aimChance('body', foe);
+    foe.prone = false;
+    state.crippled = 'eye';
+    const eyeAcc = aimChance('body', foe);
+    state.crippled = null;
+
+    // 19d. Universal Steal across all zones (facing bonus/penalty, custom-zone NPC pockets, Shady Sands Shuffle planting, caught civilian alerts guards!)
+    restart(); hide();
+    travelToZone('outerCourtyard', [975, 685]);
+    const bram = getNpcCombatant('courtyardTrader', 'outerCourtyard');
+    bram.dir = 0; // facing NE
+    Object.assign(player, { x: bram.x - 70, y: bram.y + 45 }); // behind SW (delta === 3!)
+    const behindMod = stealFacingMod22(bram);
+    Object.assign(player, { x: bram.x + 70, y: bram.y - 45 }); // face-to-face NE (delta === 0!)
+    const frontMod = stealFacingMod22(bram);
+    Object.assign(player, { x: bram.x - 70, y: bram.y + 45 });
+    state.bag.dynamite = 1;
+    pockets22(bram);
+    const stealModalOpen = modal.open && modal.classList.contains('loot22') && pane.textContent.includes('Behind target');
+    const prevRoll = skillRoll16;
+    skillRoll16 = () => ({ ok: true, val: 90, roll: 5 });
+    pane.querySelector('[data-side="0"][data-loot="dynamite"]')?.click();
+    const plantedDyn = (state.armedDynamite2274 || []).some(d => d.targetKey === bram.key);
+    // Caught stealing from unarmed civilian alerts nearby Vault City Security!
+    const mira = getNpcCombatant('caravanMira', 'outerCourtyard');
+    const guard1 = getNpcCombatant('yardGuard1', 'outerCourtyard');
+    Object.assign(guard1, { x: 1740, y: 515, moved: true });
+    Object.assign(mira, { x: 1720, y: 575, moved: true });
+    Object.assign(player, { x: 1685, y: 595, cell: activeNearest(1685, 595) });
+    mira.caps = 1;
+    pockets22(mira);
+    skillRoll16 = () => ({ ok: false, val: 20, roll: 95 });
+    pane.querySelector('[data-side="1"][data-loot="caps"]')?.click();
+    skillRoll16 = prevRoll;
+    const guardCaughtThief = !!guard1.hostile && inBattle();
+    leaveBattle('done');
+
+    // 19e. Universal Skilldex on ANY target + Hold-Click Skilldex menu on custom-zone NPCs and props!
+    restart(); hide();
+    travelToZone('outerCourtyard', [975, 685]);
+    skill16();
+    const sdTxt = pane.textContent;
+    const hasAll8Skills = ['Sneak', 'Lockpick', 'Steal', 'Traps', 'First Aid', 'Doctor', 'Science', 'Repair'].every(s => sdTxt.includes(s));
+    hide();
+    openYardMenu16('zactor:courtyardTrader', 400, 300);
+    const npcMenuHasStealAndSkill = yardMenuEl16.textContent.includes('Steal') && yardMenuEl16.textContent.includes('Skilldex');
+    closeYardMenu16();
+    openYardMenu16('zprop:courtyardAutoDoc', 400, 300, { name: 'Auto-Doc', zoneId: 'outerCourtyard' });
+    const propMenuHasSkill = yardMenuEl16.textContent.includes('Skilldex');
+    closeYardMenu16();
+    // Try arbitrary Skilldex skills on NPCs/props & heal a wounded NPC with First Aid!
+    applyFieldSkill('lockpick', 'zactor:courtyardTrader');
+    const dryLock = state.history.at(-1).includes('no lock');
+    applyFieldSkill('traps', 'zprop:courtyardAutoDoc');
+    const dryTrap = state.history.at(-1).includes('no traps');
+    const bram2 = getNpcCombatant('courtyardTrader', 'outerCourtyard');
+    bram2.hp = bram2.maxHP - 10;
+    const origR = skillRoll16;
+    skillRoll16 = () => ({ ok: true, val: 85, roll: 10 });
+    applyFieldSkill('firstAid', 'zactor:courtyardTrader');
+    skillRoll16 = origR;
+    const healedNpc = bram2.hp > bram2.maxHP - 10;
+    bram2.dead = true;
+    applyFieldSkill('science', 'zactor:courtyardTrader');
+    const corpseForensic = state.history.at(-1).includes('Forensic');
+
+    return {
+      guardRallied, seqSorted, enemyReloaded, enemyStood, enemyFumble: enemyFumble.fumble,
+      brawlerStaysHostile, dayAcc, nightAcc, sneakAcc, proneAcc, eyeAcc,
+      behindMod: behindMod.mod, frontMod: frontMod.mod, stealModalOpen, plantedDyn, guardCaughtThief,
+      hasAll8Skills, npcMenuHasStealAndSkill, propMenuHasSkill, dryLock, dryTrap, healedNpc, corpseForensic
+    };
+  });
+  ok(combatAuthCheck.guardRallied && combatAuthCheck.seqSorted && combatAuthCheck.enemyReloaded &&
+     combatAuthCheck.enemyStood && combatAuthCheck.enemyFumble === 'jam' && combatAuthCheck.brawlerStaysHostile &&
+     combatAuthCheck.nightAcc < combatAuthCheck.dayAcc && combatAuthCheck.sneakAcc > combatAuthCheck.dayAcc &&
+     combatAuthCheck.proneAcc > combatAuthCheck.dayAcc && combatAuthCheck.eyeAcc < combatAuthCheck.dayAcc &&
+     combatAuthCheck.behindMod === 15 && combatAuthCheck.frontMod === -20 && combatAuthCheck.stealModalOpen &&
+     combatAuthCheck.plantedDyn && combatAuthCheck.guardCaughtThief &&
+     combatAuthCheck.hasAll8Skills && combatAuthCheck.npcMenuHasStealAndSkill && combatAuthCheck.propMenuHasSkill &&
+     combatAuthCheck.dryLock && combatAuthCheck.dryTrap && combatAuthCheck.healedNpc && combatAuthCheck.corpseForensic,
+     'Authentic Fallout 2 Combat, Ally Rally, Universal Steal & Universal Skilldex pass all checks: ' + JSON.stringify(combatAuthCheck));
+
   await ev(() => restart());
   ok(await ev(() => !document.querySelector('[data-zone-prop]')), 'Restart clears other zones’ markers');
   assert.deepEqual(errors, [], 'Zero console/page/network errors');
