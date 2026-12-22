@@ -214,6 +214,7 @@ function menu(){
     ['Save game.',()=>openSaveLoad21('save',menu)],
     ['Load game.',()=>openSaveLoad21('load',menu)],
     ['Character sheet.',()=>character(menu)],
+    ['Create New Character (SPECIAL / Tags / Traits).',()=>openCharCreate2274(menu)],
     [alwaysRun16?'Always Run · On':'Always Run · Off',()=>{alwaysRun16=!alwaysRun16;renderStatus16();menu()}],
     [window.classicHUD32?'Floating damage · Off (Classic)':'Floating damage · On',()=>{window.classicHUD32=!window.classicHUD32;floats16=[];menu()}],
     [wantSound?'Mute audio.':'Enable audio.',()=>{toggleSound();menu()}],
@@ -1470,13 +1471,26 @@ function updateCursorVisual16(e, hit) {
 // === 8. Real Skilldex Skill Actions ===
 function useFirstAid16() {
   if (!canManage()) return;
-  if (state.hp >= state.maxHP) { hide(); return update('You are already at full health.'); }
+  const cp = typeof companionPresentHere === 'function' ? companionPresentHere() : null;
+  const healComp = cp && (cp.downed || (state.hp >= state.maxHP && cp.hp < cp.maxHP));
+  if (!healComp && state.hp >= state.maxHP) { hide(); return update('You are already at full health.'); }
   if ((state.firstAidUses ?? 3) <= 0) { hide(); return warn('You are too fatigued for more First Aid this shift.'); }
   if (inBattle() && !spend(4)) return;
   state.firstAidUses--;
   const r = skillRoll16('firstAid');
   hide();
   if (r.ok) {
+    if (healComp) {
+      const wasDown = !!cp.downed;
+      cp.downed = false;
+      const gain = Math.min(cp.maxHP - cp.hp, Math.max(8, 5 + Math.floor(r.val / 10)));
+      cp.hp += gain;
+      audio.play('skillOk');
+      spawnFloat16(cp, wasDown ? 'REVIVED!' : '+' + gain + ' HP', 'heal');
+      update('First Aid (' + r.val + '%): ' + (wasDown ? 'Revived ' : 'Treated ') + cp.name + ' (+' + gain + ' HP).');
+      awardXP21(25);
+      return;
+    }
     const gain = Math.min(state.maxHP - state.hp, 4 + Math.floor(r.val / 12));
     state.hp += gain;
     audio.play('skillOk');
@@ -1491,13 +1505,26 @@ function useFirstAid16() {
 
 function useDoctor16() {
   if (!canManage()) return;
-  if (state.hp >= state.maxHP && !state.poison && !state.crippled) { hide(); return update('No wounds, venom, or crippled limbs to treat.'); }
+  const cp = typeof companionPresentHere === 'function' ? companionPresentHere() : null;
+  const healComp = cp && (cp.downed || (state.hp >= state.maxHP && !state.poison && !state.crippled && cp.hp < cp.maxHP));
+  if (!healComp && state.hp >= state.maxHP && !state.poison && !state.crippled) { hide(); return update('No wounds, venom, or crippled limbs to treat.'); }
   if ((state.doctorUses ?? 2) <= 0) { hide(); return warn('Doctor skill exhausted for this shift.'); }
   if (inBattle() && !spend(4)) return;
   state.doctorUses--;
-  const r = skillRoll16('doctor', (state.poison || state.crippled) ? 15 : 0);
+  const r = skillRoll16('doctor', (healComp && cp.downed) || state.poison || state.crippled ? 15 : 0);
   hide();
   if (r.ok) {
+    if (healComp) {
+      const wasDown = !!cp.downed;
+      cp.downed = false;
+      const gain = Math.min(cp.maxHP - cp.hp, Math.max(12, Math.round(cp.maxHP * 0.45)));
+      cp.hp += gain;
+      audio.play('skillOk');
+      spawnFloat16(cp, wasDown ? 'REVIVED!' : '+' + gain + ' HP', 'heal');
+      update('Doctor (' + r.val + '%): ' + (wasDown ? 'Stabilized and revived ' : 'Field surgery on ') + cp.name + ' (+' + gain + ' HP).');
+      awardXP21(30);
+      return;
+    }
     const cured = state.poison > 0, mended = !!state.crippled;
     state.poison = 0; state.crippled = null;
     const gain = Math.min(state.maxHP - state.hp, 6 + Math.floor(r.val / 10));
@@ -1906,7 +1933,8 @@ function totalWeight21(s = state) {
 }
 
 function carryWeight21(s = state) {
-  const st = s?.profile?.strength ?? s?.baseStrength ?? 5;
+  const chemSt = typeof chemMod2274 === 'function' ? chemMod2274('st', s) : 0;
+  const st = Math.max(1, Math.min(10, (s?.profile?.strength ?? s?.baseStrength ?? 5) + chemSt));
   const perkBonus = (typeof hasPerk2274 === 'function' && hasPerk2274('strongBack', s)) ? 50 : 0;
   return 25 + (hasTrait21('smallFrame', s?.profile) ? 15 : 25) * st + perkBonus;
 }
@@ -1972,6 +2000,12 @@ function awardXP21(amount, reason = '') {
     const hpBonus = Math.floor((state.profile?.endurance ?? 5) / 2) + 2;
     state.maxHP += hpBonus;
     state.hp = Math.min(state.maxHP, state.hp + hpBonus);
+    if (state.companion && !state.companion.dead) {
+      state.companion.maxHP += 6;
+      state.companion.hp = Math.min(state.companion.maxHP, state.companion.hp + 6);
+      state.companion.skill = Math.min(95, (state.companion.skill || 70) + 4);
+      spawnFloat16(state.companion, 'LEVEL UP!', 'heal');
+    }
     audio.play('levelUp');
     spawnFloat16(player, 'LEVEL ' + newLevel + '!', 'crit');
     const perkNote = (typeof availablePerks2274 === 'function' && availablePerks2274() > 0) ? ' New Perk ready!' : '';
@@ -2595,6 +2629,8 @@ function loadSlot21(slotIdx = 0) {
     traits: (s.traits || []).slice(),
     perks: (s.perks || []).slice(),
     companion: s.companion ? { ...s.companion } : null,
+    chems: s.chems ? { active: { ...(s.chems.active || {}) }, addicted: { ...(s.chems.addicted || {}) } } : { active: {}, addicted: {} },
+    traps: (s.traps || []).map(tr => ({ ...tr })),
     drops: (s.drops || []).map(d => ({ ...d })),
     npcCombat: Object.fromEntries(Object.entries(s.npcCombat || {}).map(([k, v]) => [k, { ...v, cell: null, attackPose: null, movingPose: 0, hitT: 0, loot: { ...(v.loot || {}) } }])),
     history: (s.history || []).slice(),
@@ -2770,6 +2806,260 @@ function openPerks2274(backFn = () => character()) {
   }
   render();
 }
+
+// === 10c. Classic Fallout 2 Chems, Timed Buffs & Withdrawal Engine ===
+function chemMod2274(stat, s = state) {
+  const ch = s?.chems;
+  if (!ch) return 0;
+  const nowMin = s?.clockMin ?? 0;
+  let total = 0;
+  for (const id of ['jet', 'buffout', 'mentats']) {
+    const spec = goods[id]?.chem;
+    if (!spec) continue;
+    const active = (ch.active?.[id] || 0) > nowMin;
+    if (active && spec[stat]) total += spec[stat];
+    else if (!active && ch.addicted?.[id] && spec.withdraw?.[stat]) total += spec.withdraw[stat];
+  }
+  return total;
+}
+function effectiveMaxAP2274(s = state) {
+  const base = typeof Rules === 'object' ? Rules.maxAP : 10;
+  return Math.max(4, Math.min(12, base + chemMod2274('ap', s)));
+}
+function tickChems2274() {
+  if (!state?.chems?.active) return;
+  const nowMin = state.clockMin || 0;
+  for (const [id, until] of Object.entries(state.chems.active)) {
+    if (until <= nowMin) {
+      delete state.chems.active[id];
+      const lbl = goods[id]?.name || id;
+      const wMsg = state.chems.addicted?.[id] ? ' Withdrawal sets in — see Dr. Lin or Dr. Troy for detox.' : '';
+      update(lbl + ' wears off.' + wMsg);
+    }
+  }
+}
+function activeChemSummary2274(s = state) {
+  const ch = s?.chems;
+  if (!ch) return { active: [], addicted: [] };
+  const nowMin = s?.clockMin ?? 0;
+  const active = [], addicted = [];
+  for (const id of ['jet', 'buffout', 'mentats']) {
+    const rem = Math.max(0, (ch.active?.[id] || 0) - nowMin);
+    if (rem > 0) active.push((goods[id]?.name || id) + ' (' + Math.ceil(rem / 60) + 'h)');
+    if (ch.addicted?.[id]) addicted.push(goods[id]?.name || id);
+  }
+  return { active, addicted };
+}
+function useChem2274(id) {
+  if (!state || (state.bag[id] || 0) <= 0) return false;
+  if (goods[id]?.antidoteChem) {
+    state.bag[id] -= 1;
+    if (!state.bag[id]) delete state.bag[id];
+    const hadPoison = state.poison > 0;
+    state.poison = 0;
+    state.hp = Math.min(state.maxHP, state.hp + 5);
+    audio.play('stimpak');
+    spawnFloat16(player, hadPoison ? 'ANTIDOTE' : '+5 HP', 'heal');
+    renderVitals(); renderStatus16();
+    hide();
+    update('Used Radscorpion Antidote' + (hadPoison ? ' — all venom purged (+5 HP)!' : ' (+5 HP).'));
+    return true;
+  }
+  const spec = goods[id]?.chem;
+  if (!spec) return false;
+  state.chems ??= { active: {}, addicted: {} };
+  state.bag[id] -= 1;
+  if (!state.bag[id]) delete state.bag[id];
+  state.chems.active[id] = (state.clockMin || 0) + spec.duration;
+  if (spec.tempHP) state.hp = Math.min(state.maxHP + spec.tempHP, state.hp + spec.tempHP);
+  if (id === 'jet' && inBattle() && state.combat?.turn === 'player') {
+    state.combat.ap = Math.min(effectiveMaxAP2274(), state.combat.ap + 2);
+  }
+  let gotHooked = false;
+  if (!state.chems.addicted[id] && Math.random() < spec.addictChance) {
+    state.chems.addicted[id] = true;
+    gotHooked = true;
+  }
+  audio.play('stimpak');
+  const tag = id === 'jet' ? 'JET +2 AP!' : id === 'buffout' ? 'BUFFOUT!' : 'MENTATS!';
+  spawnFloat16(player, tag, 'heal');
+  renderVitals(); renderStatus16();
+  hide();
+  update('Used ' + goods[id].name + ' (' + Math.round(spec.duration / 60) + 'h boost).' + (gotHooked ? ' You feel a sharp craving — addicted to ' + goods[id].name + '!' : ''));
+  return true;
+}
+function cureAddiction2274() {
+  if (!state?.chems?.addicted) return 0;
+  const count = Object.keys(state.chems.addicted).length;
+  state.chems.addicted = {};
+  return count;
+}
+window.chemMod2274 = chemMod2274;
+window.effectiveMaxAP2274 = effectiveMaxAP2274;
+window.tickChems2274 = tickChems2274;
+window.activeChemSummary2274 = activeChemSummary2274;
+window.useChem2274 = useChem2274;
+window.cureAddiction2274 = cureAddiction2274;
+
+// === 10d. Classic Fallout 2 Character Creation Screen (40-Point SPECIAL, 3 Tag Skills, Traits & Archetypes) ===
+const CHAR_ARCHETYPES_2274 = [
+  { id: 'diplomat', name: 'Vault-Born Diplomat', desc: 'High IN/CH negotiator & mainframe slicer.',
+    special: { strength: 4, perception: 6, endurance: 5, charisma: 8, intelligence: 8, agility: 6, luck: 3 },
+    tags: ['speech', 'science', 'barter'], traits: ['smallFrame'] },
+  { id: 'brawler', name: 'Stacks Brawler', desc: 'Heavy-hitting melee/unarmed bruiser who survives dirty fights.',
+    special: { strength: 8, perception: 5, endurance: 7, charisma: 4, intelligence: 5, agility: 7, luck: 4 },
+    tags: ['unarmed', 'meleeWeapons', 'firstAid'], traits: ['heavyHanded'] },
+  { id: 'saboteur', name: 'Tunnel Saboteur', desc: 'Stealthy marksman, lockpicker, and trap-layer.',
+    special: { strength: 5, perception: 7, endurance: 5, charisma: 5, intelligence: 6, agility: 8, luck: 4 },
+    tags: ['sneak', 'lockpick', 'smallGuns'], traits: ['finesse'] }
+];
+window.CHAR_ARCHETYPES_2274 = CHAR_ARCHETYPES_2274;
+
+function openCharCreate2274(backFn = menu) {
+  if (!ready) return;
+  if (inBattle()) return warn('Cannot create a new character during combat.');
+  startAudio(); audio.play('ui');
+  const STAT_LIST = [
+    ['strength', 'ST', 'Strength'], ['perception', 'PE', 'Perception'],
+    ['endurance', 'EN', 'Endurance'], ['charisma', 'CH', 'Charisma'],
+    ['intelligence', 'IN', 'Intelligence'], ['agility', 'AG', 'Agility'], ['luck', 'LK', 'Luck']
+  ];
+  const SKILL_LIST = [
+    ['smallGuns', 'Small Guns'], ['bigGuns', 'Big Guns'], ['energyWeapons', 'Energy Weapons'],
+    ['unarmed', 'Unarmed'], ['meleeWeapons', 'Melee Weapons'], ['throwing', 'Throwing'],
+    ['firstAid', 'First Aid'], ['doctor', 'Doctor'], ['sneak', 'Sneak'],
+    ['lockpick', 'Lockpick'], ['steal', 'Steal'], ['traps', 'Traps'],
+    ['science', 'Science'], ['repair', 'Repair'], ['speech', 'Speech'],
+    ['barter', 'Barter'], ['gambling', 'Gambling'], ['outdoorsman', 'Outdoorsman']
+  ];
+  const draft = {
+    name: state.profile?.name || 'Thirteen',
+    appearance: Appearance.clean(state.appearance),
+    special: { strength: 5, perception: 6, endurance: 6, charisma: 6, intelligence: 6, agility: 6, luck: 5 },
+    tags: ['speech', 'lockpick', 'smallGuns'],
+    traits: []
+  };
+  const pointsLeft = () => 40 - Object.values(draft.special).reduce((a, b) => a + b, 0);
+
+  function render() {
+    const rem = pointsLeft();
+    const hpEst = Math.max(55, 35 + draft.special.strength + 2 * draft.special.endurance + 4 * (2 + Math.floor(draft.special.endurance / 2)));
+    const apEst = 5 + Math.floor(draft.special.agility / 2);
+    const cwEst = 25 + (draft.traits.includes('smallFrame') ? 15 : 25) * draft.special.strength;
+    const canBegin = rem === 0 && draft.tags.length === 3;
+    const btnOff = 'background:#152014;color:#9dff70;border:1px solid #496e42;cursor:pointer;font-family:inherit;';
+    const btnOn = 'background:#2f5c28;color:#ebffd6;border:1px solid #a8ff7a;cursor:pointer;font-family:inherit;font-weight:bold;';
+    const archBtns = CHAR_ARCHETYPES_2274.map(a =>
+      `<button type="button" data-arch="${a.id}" style="${btnOff}padding:4px 8px;font-size:11px" title="${a.desc}">${a.name}</button>`
+    ).join(' ');
+    const specRows = STAT_LIST.map(([id, code, lbl]) => {
+      const v = draft.special[id];
+      return `<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;padding:2px 2px;font-size:12px;border-bottom:1px solid rgba(130,245,82,.15)">
+        <span style="white-space:nowrap"><b>${code}</b> ${lbl}</span>
+        <span style="display:flex;align-items:center;gap:4px">
+          <button type="button" data-sdec="${id}" ${v <= 1 ? 'disabled' : ''} style="${btnOff}min-width:22px;padding:0 5px;font-size:12px;${v <= 1 ? 'opacity:.35;' : ''}">−</button>
+          <strong style="min-width:18px;text-align:center">${v}</strong>
+          <button type="button" data-sinc="${id}" ${v >= 10 || rem <= 0 ? 'disabled' : ''} style="${btnOff}min-width:22px;padding:0 5px;font-size:12px;${v >= 10 || rem <= 0 ? 'opacity:.35;' : ''}">+</button>
+        </span>
+      </div>`;
+    }).join('');
+    const tagBtns = SKILL_LIST.map(([id, lbl]) => {
+      const on = draft.tags.includes(id);
+      return `<button type="button" data-tag="${id}" style="${on ? btnOn : btnOff}padding:2px 6px;font-size:11px;text-align:left">${on ? '★ ' : ''}${lbl}</button>`;
+    }).join('');
+    const traitBtns = TRAITS21.map(t => {
+      const on = draft.traits.includes(t.id);
+      return `<button type="button" data-ctrait="${t.id}" title="${t.desc}" style="${on ? btnOn : btnOff}padding:3px 7px;font-size:11px">${on ? '✓ ' : ''}${t.name}</button>`;
+    }).join(' ');
+    const html = `
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-bottom:6px">
+        <label style="font-size:12px;color:#d6caa0">Name: <input id="cc-name" type="text" maxlength="18" value="${draft.name}" style="width:115px;background:#101a0f;color:#9dff70;border:1px solid #4e7346;padding:3px 6px"></label>
+        <div style="display:flex;gap:4px;flex-wrap:wrap">${archBtns}</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1.05fr 1.35fr;gap:8px;margin-bottom:6px">
+        <div class="tube" style="padding:7px">
+          <div style="margin-bottom:4px;font-size:11px"><strong>S.P.E.C.I.A.L.</strong> · Pool: <strong>${rem}</strong> pts</div>
+          ${specRows}
+          <div style="margin-top:5px;font-size:11px;line-height:1.35">
+            HP: <b>${hpEst}</b> · AP: <b>${apEst}</b> · AC: <b>${draft.special.agility}</b> · Wt: <b>${cwEst} lb</b>
+          </div>
+        </div>
+        <div class="tube" style="padding:7px">
+          <div style="margin-bottom:4px;font-size:11px"><strong>Tag Skills (${draft.tags.length}/3)</strong> — +20% &amp; 2× growth</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${tagBtns}</div>
+        </div>
+      </div>
+      <div class="tube" style="padding:6px">
+        <div style="margin-bottom:3px;font-size:11px"><strong>Traits (${draft.traits.length}/2)</strong></div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px">${traitBtns}</div>
+      </div>`;
+    const btns = [
+      ...(canBegin ? [['Begin Act I with Custom Character.', applyCharacter, 'gold']] : []),
+      ['Cancel.', () => backFn ? backFn() : hide()]
+    ];
+    show('Servants of the Gate   /   Vault 13 Intake', 'Character Creation (Fallout 2 SPECIAL)',
+      canBegin ? '' : 'Allocate all 40 SPECIAL points and select exactly 3 Tag Skills to begin.', btns, html);
+    const nameIn = $('#cc-name');
+    if (nameIn) nameIn.oninput = () => { draft.name = nameIn.value.trim() || 'Thirteen'; };
+    pane.querySelectorAll('[data-arch]').forEach(b => b.onclick = () => {
+      const a = CHAR_ARCHETYPES_2274.find(x => x.id === b.dataset.arch);
+      if (!a) return;
+      draft.special = { ...a.special };
+      draft.tags = a.tags.slice();
+      draft.traits = a.traits.slice();
+      audio.play('skillOk'); render();
+    });
+    pane.querySelectorAll('[data-sdec]').forEach(b => b.onclick = () => {
+      const k = b.dataset.sdec; if (draft.special[k] > 1) { draft.special[k]--; audio.play('tick'); render(); }
+    });
+    pane.querySelectorAll('[data-sinc]').forEach(b => b.onclick = () => {
+      const k = b.dataset.sinc; if (draft.special[k] < 10 && pointsLeft() > 0) { draft.special[k]++; audio.play('tick'); render(); }
+    });
+    pane.querySelectorAll('[data-tag]').forEach(b => b.onclick = () => {
+      const k = b.dataset.tag, idx = draft.tags.indexOf(k);
+      if (idx >= 0) draft.tags.splice(idx, 1);
+      else if (draft.tags.length < 3) draft.tags.push(k);
+      else { audio.play('denied'); return; }
+      audio.play('tick'); render();
+    });
+    pane.querySelectorAll('[data-ctrait]').forEach(b => b.onclick = () => {
+      const k = b.dataset.ctrait, idx = draft.traits.indexOf(k);
+      if (idx >= 0) draft.traits.splice(idx, 1);
+      else if (draft.traits.length < 2) draft.traits.push(k);
+      else { audio.play('denied'); return; }
+      audio.play('tick'); render();
+    });
+  }
+
+  function applyCharacter() {
+    if (pointsLeft() !== 0 || draft.tags.length !== 3) return audio.play('denied');
+    restart();
+    state.baseStrength = draft.special.strength;
+    state.traits = draft.traits.slice();
+    const lv = 5;
+    const maxHP = Math.max(55, 35 + draft.special.strength + 2 * draft.special.endurance + (lv - 1) * (2 + Math.floor(draft.special.endurance / 2)));
+    state.maxHP = maxHP;
+    state.hp = maxHP;
+    state.profile = {
+      name: draft.name || 'Thirteen',
+      level: lv,
+      xp: CharacterStats.xpForLevel(lv),
+      ...draft.special,
+      tags: draft.tags.slice(),
+      skillPoints: 5 + 2 * draft.special.intelligence,
+      unarmed: 30 + 2 * (draft.special.agility + draft.special.strength) + (draft.tags.includes('unarmed') ? 20 : 0)
+    };
+    syncTraitsToProfile21();
+    const def = protection(state);
+    Object.assign(state, { ac: def.ac, dt: def.dt, dr: def.dr });
+    hide();
+    renderVitals(); renderSlot();
+    audio.play('levelUp');
+    update('New Character created: ' + state.profile.name + ' (Tags: ' + draft.tags.join(', ') + ').');
+  }
+  render();
+}
+window.openCharCreate2274 = openCharCreate2274;
 
 // === 11. Classic Fallout 2 F1 Help Overlay ===
 function toggleHelp21(force) {

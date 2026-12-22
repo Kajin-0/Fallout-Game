@@ -818,6 +818,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     ctx.imageSmoothingQuality = 'high';
     drawExitGrids(z);
     paintRoute();
+    if (typeof drawTraps2274 === 'function') drawTraps2274();
     updateAndDrawRoofs(z, dt, 'behind');
 
     // Collect player + companion + zoneActors and sort by feet Y for authentic Fallout 2 depth sorting

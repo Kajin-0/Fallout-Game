@@ -1473,6 +1473,111 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   ok(compSaveCombat.shotHit && compSaveCombat.restoredComp === 'bex' && compSaveCombat.restoredDist === 'far' && compSaveCombat.restoredTac === 'aggressive',
     'Companion Bex fires in real turn-based combat and persists distance/tactics across Save/Load: ' + JSON.stringify(compSaveCombat));
 
+  // 16. Direction C: Fallout 2 Character Creation (40-pt SPECIAL/3 Tags/Traits/Archetypes), Companion Gear Swap + Enemy Targeting/Downed/Doctor Revive, Chems/Addiction/Detox (Jet/Mentats/Buffout/Antidote), Live Trip-Mines & Shady Sands Shuffle!
+  // 16a. Character Creation modal via Options -> Vault-Born Diplomat archetype -> custom name -> apply cleanly!
+  await ev(() => { openCharCreate2274(); });
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Character Creation'));
+  await p.locator('[data-arch="diplomat"]').click();
+  await p.locator('#cc-name').fill('Ariadne');
+  await snap('22_char_create');
+  await p.locator('.choices button', { hasText: 'Begin Act I with Custom Character' }).click();
+  await p.waitForFunction(() => !modal.open);
+  const created = await ev(() => ({
+    name: state.profile.name,
+    inVal: state.profile.intelligence,
+    chVal: state.profile.charisma,
+    tags: state.profile.tags,
+    traits: state.traits
+  }));
+  ok(created.name === 'Ariadne' && created.inVal === 8 && created.chVal === 8 &&
+     created.tags.includes('speech') && created.tags.includes('science') && created.traits.includes('smallFrame'),
+    'Fallout 2 Character Creation applies custom Name, 40-pt SPECIAL archetype, 3 Tag Skills & Traits cleanly: ' + JSON.stringify(created));
+
+  // 16b. Chems (Jet +2 AP, Mentats +2 IN, Antidote poison purge) + Addiction & Dr. Lin Detox!
+  const chemCheck = await ev(() => {
+    restart();
+    state.bag.jet = 1; state.bag.mentats = 1; state.bag.antidote = 1;
+    state.poison = 4;
+    const baseAP = effectiveMaxAP2274();
+    useItem('jet');
+    const jetAP = effectiveMaxAP2274();
+    useItem('mentats');
+    const mentatsIn = chemMod2274('in');
+    useItem('antidote');
+    const poisonAfter = state.poison;
+    state.chems.addicted.jet = true;
+    state.chems.active = {}; // expire active high -> withdrawal -1 AP!
+    const withdrawAP = effectiveMaxAP2274();
+    return { baseAP, jetAP, mentatsIn, poisonAfter, withdrawAP };
+  });
+  ok(chemCheck.jetAP === chemCheck.baseAP + 2 && chemCheck.mentatsIn === 2 &&
+     chemCheck.poisonAfter === 0 && chemCheck.withdrawAP === chemCheck.baseAP - 1,
+    'Fallout 2 Chems apply Jet +2 AP, Mentats +2 IN, Antidote poison cure & Jet withdrawal -1 AP: ' + JSON.stringify(chemCheck));
+
+  // Dr. Lin cures Chem Addiction cleanly!
+  await ev(() => {
+    state.caps = 100;
+    travelToZone('outerCourtyard', [815, 540]);
+    runZoneAction('outerCourtyard', 'followersMedic');
+  });
+  await p.locator('.choices button', { hasText: 'detox me' }).click();
+  await p.locator('.choices button').first().click();
+  await p.waitForFunction(() => !modal.open && Object.keys(state.chems.addicted).length === 0);
+  ok(true, 'Dr. Lin cleanly detoxes Chem Addiction at the Followers Courtyard clinic');
+
+  // 16c. Companion Weapon & Armor visual swap + Enemy Targeting -> Companion Downed -> Doctor Skilldex Revive!
+  const compGearAndRevive = await ev(() => {
+    restart();
+    state.bag.huntingRifle = 1; state.bag.metal = 1;
+    travelToZone('outerCourtyard', [960, 560]);
+    recruitCompanion2274('bex');
+    equipCompanionWeapon2274('huntingRifle');
+    equipCompanionArmor2274('metal');
+    const afterEquip = { wep: state.companion.weapon, skin: state.companion.skin, ac: state.companion.ac, dr: state.companion.dr };
+    // Simulate enemy downing companion -> verify Doctor Skilldex revives them cleanly!
+    state.companion.hp = 0; state.companion.downed = true;
+    state.profile.skills = { ...(state.profile.skills || {}), doctor: 95 };
+    const origR = Math.random; Math.random = () => 0.1;
+    useDoctor16();
+    Math.random = origR;
+    const afterRevive = { downed: state.companion.downed, hp: state.companion.hp };
+    // Dismiss returns custom weapon & armor cleanly back to player pack!
+    dismissCompanion2274();
+    const returned = { rifleBack: state.bag.huntingRifle === 1, metalBack: state.bag.metal === 1 };
+    return { afterEquip, afterRevive, returned };
+  });
+  ok(compGearAndRevive.afterEquip.wep === 'huntingRifle' && compGearAndRevive.afterEquip.skin === 'Metal' &&
+     compGearAndRevive.afterRevive.downed === false && compGearAndRevive.afterRevive.hp > 0 &&
+     compGearAndRevive.returned.rifleBack && compGearAndRevive.returned.metalBack,
+    'Companion equips custom Weapon & Metal Armor (visible skin swap), revives via Doctor Skilldex, and returns gear on dismiss: ' + JSON.stringify(compGearAndRevive));
+
+  // 16d. Live Improvised Trip-Mine detonation on enemy movement + Classic Shady Sands Shuffle Timed Dynamite!
+  const trapAndShuffle = await ev(() => {
+    restart();
+    state.bag.mine = 1; state.bag.dynamite = 1;
+    state.profile.skills = { ...(state.profile.skills || {}), steal: 95 };
+    travelToZone('vcOverflowCistern', [655, 535]);
+    plantTrap2274('mine');
+    const sc = getNpcCombatant('cisternScorp1', 'vcOverflowCistern');
+    const hpBeforeMine = sc.hp;
+    sc.x = player.x + 15; sc.y = player.y + 10;
+    const mineTriggered = checkTrapTrigger2274(sc);
+    const mineDamaged = sc.hp < hpBeforeMine && sc.slow === true;
+
+    // Now pull the Shady Sands Shuffle (Steal lit Timed Dynamite into Red's pocket in The Spittoon!)
+    travelToZone('vcSpittoon', [975, 585]);
+    const red = getNpcCombatant('redGambler', 'vcSpittoon');
+    const redHp0 = red.hp;
+    const origRand = Math.random; Math.random = () => 0.1;
+    const planted = plantDynamiteOnNpc2274(red);
+    Math.random = origRand;
+    tickArmedDynamite2274();
+    const redBlasted = red.hp < redHp0;
+    return { mineTriggered, mineDamaged, planted, redBlasted, redDeadOrHurt: red.dead || red.hp < redHp0 };
+  });
+  ok(trapAndShuffle.mineTriggered && trapAndShuffle.mineDamaged && trapAndShuffle.planted && trapAndShuffle.redBlasted,
+    'Live Trip-Mine blasts & cripples stepping enemies, and Shady Sands Shuffle plants lit Timed Dynamite in NPC pockets: ' + JSON.stringify(trapAndShuffle));
+
   await ev(() => restart());
   ok(await ev(() => !document.querySelector('[data-zone-prop]')), 'Restart clears other zones’ markers');
   assert.deepEqual(errors, [], 'Zero console/page/network errors');
