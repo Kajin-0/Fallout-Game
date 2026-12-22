@@ -99,9 +99,17 @@ async function main(){
           await scene(zone,a.anchor);
           const t=getNpcCombatant(id),btn=document.querySelector('[data-zone-prop="'+id+'"]');
           expectCity(t.skin===skin && !btn.hidden && t.weapon===(id==='vexStacks'?'pistol':null),'binding or roof '+id);
+          // The outline is a separate composited rim, one draw per target.
           const images=[],draw=ctx.drawImage;
+          let yellow=0;
           ctx.drawImage=function(img,...args){
             if(img.src?.endsWith(cityPages[skin]))images.push(args);
+            if(img.width===512&&img.height===512&&args[0]===Math.round(t.x)-256&&args[1]===Math.round(t.y)-350){
+              const pixels=img.getContext('2d').getImageData(0,0,512,512).data;
+              for(let i=0;i<pixels.length;i+=4){
+                if(pixels[i]>250&&Math.abs(pixels[i+1]-220)<5&&Math.abs(pixels[i+2]-57)<5&&pixels[i+3]>96)yellow++;
+              }
+            }
             return draw.call(ctx,img,...args);
           };
           renderScene16(.05);
@@ -110,7 +118,7 @@ async function main(){
           const top=images.length;
           tracked='zactor:'+id;setYardMode16('attack',true);tracked='zactor:'+id;
           renderScene16(.05);ctx.drawImage=draw;
-          expectCity(images.length>=top+5,'outline '+id);
+          expectCity(images.length===top+2&&yellow>30,'outline '+id+' '+yellow);
           tracked='';setYardMode16('move',true);renderScene16(.05);
           return {rect,anchor:[player.x,player.y],npc:[t.x,t.y],scale:sceneScale};
         },role);

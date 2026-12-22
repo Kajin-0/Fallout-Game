@@ -73,7 +73,8 @@ async function test() {
       }finally{unit=original;ctx.drawImage=blit;Object.assign(d,initial)}
       const directions=new Set(), modes=[], keys=new Set();
       let stopped, snapshot, min=Infinity, mid, ticks=0;
-      for(let n=0;n<1160;n++){
+      // Allow up to 45 s for the detour around the new freight and moving residents.
+      for(let n=0;n<1800;n++){
         const before={...d};
         step();ticks++;
         check(!window.isLosBlocked(before.x,before.y,d.x,d.y),'crossed wall');
