@@ -41,7 +41,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   // Check the images actually blitted to the scene, including custom-zone NPCs.
   const checkSuits = async () => {
     const counts = await ev(() => {
-      const image = ctx.drawImage, cast = castFrame;
+      const image = ctx.drawImage, cast = castFrame, blit = combatPages.blit;
       const gate = ACTIVE_ZONE_ID === 'processingGate';
       const npc = gate ? crew.find(a => a.id === 'clerk') :
         SERVANTS_ZONES.outerCourtyard.zoneActors.find(a => a.id === 'fieldClerk');
@@ -51,11 +51,18 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
         if (args[0] === ctx && args[1] === 'Vault') active = args;
         try { return cast(...args); } finally { active = null; }
       };
+      // At world scale the final blit can use a packed tile. Check the
+      // original rectangle and require the actual canvas draw inside it.
+      let original = false;
+      combatPages.blit = function (g, img, u, v, w, h, ...dest) {
+        original = g === ctx && img === art.cast.Vault && u === 0 &&
+          v === active?.[2] * 368 && w === 320 && h === 368;
+        try { return blit(g, img, u, v, w, h, ...dest); } finally { original = false; }
+      };
       ctx.drawImage = function (img, ...args) {
         if (active) {
           const [, , row, pose, x, y, h, identity] = active;
-          if (!identity && img === art.cast.Vault && !pose &&
-              args[1] === row * 368 && args[2] === 320 && args[3] === 368) vault++;
+          if (!identity && original && !pose && img.width && img.height) vault++;
           else if (identity === id && npc.appearance === id &&
                    img instanceof HTMLCanvasElement && img.width === 344 && img.height === 392 &&
                    row === (gate ? npc.row : npc.dir) && pose === (gate ? npc.pose : 0) &&
@@ -65,7 +72,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
         }
         return image.call(this, img, ...args);
       };
-      try { renderScene16(); } finally { ctx.drawImage = image; castFrame = cast; }
+      try { renderScene16(); } finally { ctx.drawImage = image; castFrame = cast; combatPages.blit = blit; }
       return { zone: ACTIVE_ZONE_ID, vault, clerks, swapped, id,
         current: art.cast.Vault.naturalWidth === 5440 && !art.cast.Resident };
     });

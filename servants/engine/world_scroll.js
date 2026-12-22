@@ -941,7 +941,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       else if(t.isFoe){
         const pose=adultPose31(state.combat),[u,v,w,bh,px,py]=pose.frame,z=adultScale31();
         ink.save();ink.translate(256+pose.x-x,350+pose.y-y);ink.scale(pose.mirror?-z:z,z);
-        ink.drawImage(art.rad,u,v,w,bh,-px,-py,w,bh);ink.restore();
+        combatPages.blit(ink,art.rad,u,v,w,bh,-px,-py,w,bh);ink.restore();
       }else if(t.isDog)yardDog.silhouette(ink,x,y);
       else if(ambient)castFrame(ink,t.skin,t.dir??2,ambient._movingPose||0,sx,sy,h,Appearance.clean(ambient.appearance));
       else drawHumanCombatant(t,sx,sy,h,false,false,ink);

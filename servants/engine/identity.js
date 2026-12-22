@@ -11,7 +11,7 @@ const Appearance=(()=>{
   try{localStorage.setItem(key,state.appearance)}catch{}
  }
  async function load(){
-  const bytes=Uint8Array.from(atob(identitySpans),c=>c.charCodeAt(0));
+  const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(identitySpans):Uint8Array.from(atob(identitySpans),c=>c.charCodeAt(0));
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
   const [raw,...loaded]=await Promise.all([new Response(stream).arrayBuffer(),
    ...identitySources.map((url,i)=>loadImage('Appearance '+ids[i+1],url,45000)),

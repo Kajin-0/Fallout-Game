@@ -8,19 +8,24 @@ async function loadImage(name,src,timeout=15000){
   function attempt(url){
     return new Promise((resolve,reject)=>{
       const img=new Image();
-      let timer;
+      let timer, objectUrl;
       function finish(reason){
+        if(objectUrl)URL.revokeObjectURL(objectUrl);
         img.onload=img.onerror=null;
         clearTimeout(timer);
         if(reason){
           img.removeAttribute?.('src');
           reject(new Error(name+' '+reason));
-        }else resolve(img);
+        }else {combatPages.bind(name,img);resolve(img);}
       }
       img.onload=()=>finish(img.naturalWidth&&img.naturalHeight?'':'has no pixels');
       img.onerror=()=>finish('could not be read');
       timer=setTimeout(()=>finish('timed out'),timeout);
-      img.src=url;
+      if(window.GATE_PLAY_PAGES && name!=='Station background' && Uint8Array.fromBase64 && url.startsWith('data:image/webp;base64,')){
+        const bytes=Uint8Array.fromBase64(url.slice(url.indexOf(',')+1));
+        objectUrl=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));
+      }
+      img.src=objectUrl||url;
     });
   }
   try{return await attempt(src)}
@@ -372,9 +377,17 @@ class Soundscape {
     const c = this.ctx;
     this.music = true;
     try {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error('Soundtrack unavailable');
-      const buffer = await c.decodeAudioData(await response.arrayBuffer());
+      // Parsing a multi-megabyte data URL in fetch can block the first
+      // gesture. Decode the exact embedded bytes directly where supported.
+      let bytes;
+      if(url.startsWith('data:audio/mpeg;base64,') && Uint8Array.fromBase64){
+        bytes=Uint8Array.fromBase64(url.slice(url.indexOf(',')+1)).buffer;
+      }else{
+        const response=await fetch(url);
+        if(!response.ok)throw new Error('Soundtrack unavailable');
+        bytes=await response.arrayBuffer();
+      }
+      const buffer = await c.decodeAudioData(bytes);
       if (this.ctx !== c) return;
 
       // Skip trailing silence and blend the opening into the tail in memory.
@@ -2030,7 +2043,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
     if(!radShadows.has(frame)){
       const shade=document.createElement('canvas');shade.width=w;shade.height=fh;
       const sg=shade.getContext('2d');
-      sg.drawImage(art.rad,sx,sy,w,fh,0,0,w,fh);
+      combatPages.blit(sg,art.rad,sx,sy,w,fh,0,0,w,fh);
       sg.globalCompositeOperation='source-in';sg.fillStyle='#140b03';sg.fillRect(0,0,w,fh);
       radShadows.set(frame,shade);
     }
@@ -2038,7 +2051,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
       g.save();g.transform(1,.015,-.53,.24,0,adultGround31*.76);g.globalAlpha=.44;
       g.drawImage(radShadows.get(frame),-px,-py);g.restore();
     }
-    const drawR=()=>g.drawImage(art.rad,sx,sy,w,fh,-px,-py,w,fh);
+    const drawR=()=>combatPages.blit(g,art.rad,sx,sy,w,fh,-px,-py,w,fh);
     if(hoverAttack){
       g.shadowColor='#ff1c0a';g.shadowBlur=4;
       for(const [dx,dy] of [[-2,0],[2,0],[0,-2],[0,2]]){g.shadowOffsetX=dx;g.shadowOffsetY=dy;drawR();}
@@ -3700,18 +3713,18 @@ function scorpion(){
   if(!radShadows.has(p.frame)){
     const shade=document.createElement('canvas');shade.width=w;shade.height=h;
     const g=shade.getContext('2d');
-    g.drawImage(art.rad,sx,sy,w,h,0,0,w,h);
+    combatPages.blit(g,art.rad,sx,sy,w,h,0,0,w,h);
     g.globalCompositeOperation='source-in';g.fillStyle='#140b03';g.fillRect(0,0,w,h);
     radShadows.set(p.frame,shade);
   }
   ctx.save();ctx.transform(1,.015,p.mirror?.53:-.53,.24,0,adultGround31*.76);ctx.globalAlpha=.46;
   ctx.drawImage(radShadows.get(p.frame),-px,-py);ctx.restore();
-  const draw=()=>ctx.drawImage(art.rad,sx,sy,w,h,-px,-py,w,h);
+  const draw=()=>combatPages.blit(ctx,art.rad,sx,sy,w,h,-px,-py,w,h);
   if(p.spread&&p.spread<1){
     // The moving blood strip has only one angle. Reveal the appropriate
     // directional pool under the stationary shell in its other four views.
     const [u,v,bw,bh,bx,by]=adultFrames31.back[p.row][0];
-    ctx.drawImage(art.rad,u,v,bw,bh,-bx,-by,bw,bh);
+    combatPages.blit(ctx,art.rad,u,v,bw,bh,-bx,-by,bw,bh);
     ctx.beginPath();ctx.ellipse(0,0,w*.87*p.spread,h*.95*p.spread,0,0,2*Math.PI);ctx.clip();
   }
   if(f.hp&&tracked==='enemy'&&(c.active||yardMode16==='attack'||field.classList.contains('attack-mode'))){
@@ -3941,7 +3954,7 @@ function castFrame(g,skin,row,pose,x,y,h,identity=''){
   }
   if(pose>=119){
     const z=h/310;
-    return g.drawImage(art.kicks[skin],(pose-119)*384,row*320,384,320,
+    return combatPages.blit(g,art.kicks[skin],(pose-119)*384,row*320,384,320,
       x-307.2*z,y-394*z,614.4*z,512*z);
   }
   if(pose>=110&&pose<=117){
@@ -4780,6 +4793,7 @@ async function boot(){
     loadImage('Station background',plate.src);
   const skins=['T51b','Enclave','Vest','Vault','Skirt','Leather','Jacket','Combat','Metal','Peasant'];
   const players=['T51b','Vault','Leather','Jacket','Combat','Metal'];
+  const worldTiles=combatPages.load();
   const [yard,faces,creature,room,rad,...cast]=await Promise.all([
     background,asset('shift-faces.webp'),asset('scorpion.png'),asset('cistern.webp'),asset('rad-adult.webp'),
     ...skins.map(k=>asset('shift-'+k+'.webp')),
@@ -4800,7 +4814,7 @@ async function boot(){
   art.strikes=bank(0);art.kicks=bank(1);art.reactions=bank(2);
   art.interactions=bank(3);
   art.creature=splitFrames(creature,4,3);
-  await Promise.all([maleMotion.load(),Appearance.load(),cityCast.load(),yardDog.load(),rats.load()]);
+  await Promise.all([worldTiles,maleMotion.load(),Appearance.load(),cityCast.load(),yardDog.load(),rats.load()]);
 
   restart();
   previous=performance.now()-42;

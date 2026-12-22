@@ -223,7 +223,7 @@ const maleMotion = (() => {
   const cells=humanGround[stain];
   if(!cells)return;
   const [u,v,w,a,ox,oy]=cells[row],s=h/232.5*(skin==='T51b'?164/170*1.09:1);
-  g.drawImage(sheets.at(-2),u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
+  combatPages.blit(g,sheets.at(-2),u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
  }
  function draw(g,skin,row,pose,x,y,h){
   const [page,u,v,w,a,ox,oy]=rect(skin,row,pose),s=h/232.5/(skin==='Vault'?1.5:1);
@@ -488,6 +488,31 @@ const maleMotion = (() => {
 // Prepare only pages relevant to this district, off the combat path. Page
 // coordinates, weapon timing, close-ups and source atlases stay unchanged.
 const combatPages=(()=>{
+  // Packed pages are already sampled at the world scale. Loading their
+  // headers alongside the art leaves the browser free to evict decoded
+  // pixels. Reconstructing a missing tile only touches a small WebP.
+  const indexed=new WeakMap(), sources=new Map();
+  const packed=window.GATE_PLAY_PAGES;
+  let hits=0,misses=0,tiles=0;
+  async function load(){
+    if(!packed)return;
+    const pending=[];
+    for(const [names,cells,urls] of packed){
+      const bank={cells,images:[]};
+      for(const key of names)sources.set(key,bank);
+      for(const url of urls){
+        const i=bank.images.length;
+        bank.images.push(null);
+        pending.push(loadImage('World tile '+tiles++,url,60000).then(im=>bank.images[i]=im));
+      }
+    }
+    packed.length=0;
+    await Promise.all(pending);
+  }
+  function bind(name,img){
+    const bank=sources.get(name);
+    if(bank)indexed.set(img,bank);
+  }
   const budget=(navigator.deviceMemory&&navigator.deviceMemory<=4?80:176)*1048576;
   const pages=new Map();
   let wanted=new Map(),last='',running=false,bytes=0;
@@ -516,7 +541,7 @@ const combatPages=(()=>{
     }finally{running=false}
   }
   function plan(){
-    if(typeof createImageBitmap!=='function'||!ready||!state||!art.cast)return;
+    if(packed||typeof createImageBitmap!=='function'||!ready||!state||!art.cast)return;
     const zone=window.ACTIVE_ZONE_ID,skin=playerSkin(),item=handAction(state),cp=state.companion;
     const key=[zone,skin,item,cp?.id,cp?.weapon,state.story?.day].join('/');
     if(key===last)return;
@@ -546,10 +571,23 @@ const combatPages=(()=>{
     wanted=next;fill();
   }
   function blit(g,img,u,v,w,h,x,y,dw,dh){
+    // Appearance.target receives the original coordinates. Its donor and
+    // head blits come back through here with a real canvas context.
+    if(!g.canvas)return g.drawImage(img,u,v,w,h,x,y,dw,dh);
+    if(packed && armorSize<=164){
+      const bank=indexed.get(img);
+      const src=bank?.cells[u+','+v+','+w+','+h];
+      if(src){
+        const [i,a,b,c,d]=src;
+        hits++;
+        return g.drawImage(bank.images[i],a,b,c,d,x,y,dw,dh);
+      }
+      misses++;
+    }
     const bm=pages.get(img);
     if(!bm||!g.canvas||armorSize>164)return g.drawImage(img,u,v,w,h,x,y,dw,dh);
     const sx=bm.width/img.naturalWidth,sy=bm.height/img.naturalHeight;
     g.drawImage(bm,u*sx,v*sy,w*sx,h*sy,x,y,dw,dh);
   }
-  return {plan,blit,stats:()=>({pages:pages.size,planned:wanted.size,bytes,budget,running})};
+  return {load,bind,plan,blit,stats:()=>({tiles,hits,misses,pages:pages.size,planned:wanted.size,bytes,budget,running})};
 })();

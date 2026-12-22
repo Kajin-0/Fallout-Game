@@ -8,7 +8,7 @@ Use `main` as the common base for story, map and character work. Fetch `origin` 
 
 The default packer checks ancestry against local main and the last fetched origin/main. It does not contact the remote. The asset checks cover all seven Act I zone plates, the current Vault bank and fixed NPC identities, and seven running variants. Keep the playable HTML and private audio outside Git.
 
-For an isolated preview, run these commands from the repository root with Node, Playwright and Chromium available. Set CHROME_BIN to the Chromium executable if needed.
+For an isolated preview, run these commands from the repository root with Node, Playwright and Chromium available. Set CHROME_BIN to the Chromium executable if needed. Packing also requires Python 3 with Pillow 10+ and WebP support. Set GATE_PYTHON to that interpreter if it is not python3. The packer generates lossless small pages for common world poses from the registered sprites and retains the original sheets for close-ups. Both editions run offline without Python.
 
 ```sh
 out=$(mktemp -d)

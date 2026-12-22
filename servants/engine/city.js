@@ -12,7 +12,7 @@ const cityCast = (() => {
   }
   function paint(g, skin, rect, x, y, scale) {
     const [u,v,w,h,ox,oy] = rect;
-    g.drawImage(sheets[skin],u,v,w,h,x-ox*scale,y-oy*scale,w*scale,h*scale);
+    combatPages.blit(g,sheets[skin],u,v,w,h,x-ox*scale,y-oy*scale,w*scale,h*scale);
   }
   // An eight-key stride is longer than a single AI step. Carry phase across
   // hexes without putting renderer data in saves or changing movement cost.
