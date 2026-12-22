@@ -308,11 +308,12 @@ window.SERVANTS_ZONES = {
         name: 'Courtyard Resident',
         ambientRole: 'resident',
         skin: 'Peasant', appearance: 'A',
-        x: 910, y: 455, dir: 1, scale: 0.88,
-        patrol: [[845, 460], [1165, 455], [1045, 535]],
+        x: 910, y: 340, dir: 1, scale: 0.88,
+        // Keep the dog’s freight lane and the Field Post approach clear.
+        patrol: [[835, 340], [1115, 340], [1015, 275]],
         label: 'Courtyard Resident',
         examine: 'A sunburned wastelander scraping by outside Vault City’s walls for the promise of turret protection. He is uninjured.',
-        anchor: [910, 500]
+        anchor: [910, 378]
       },
       {
         id: 'yardRes2',
@@ -352,7 +353,7 @@ window.SERVANTS_ZONES = {
         ambientRole: 'caravanGuard',
         skin: 'Jacket',
         x: 1245, y: 635, dir: 3, scale: 0.90,
-        patrol: [[1195, 645], [1425, 585]],
+        patrol: [[1195, 645], [1355, 630]],
         label: 'Caravan Guard',
         examine: 'A weathered caravan scout pacing the gravel road north of the southern arch gate. He is uninjured.',
         anchor: [1225, 665]
@@ -363,7 +364,8 @@ window.SERVANTS_ZONES = {
         ambientRole: 'guard',
         skin: 'Combat',
         x: 1685, y: 505, dir: 3, scale: 0.92,
-        patrol: [[1695, 505], [1395, 565]],
+        // Patrol east of the turret pedestal instead of crossing its footprint.
+        patrol: [[1695, 505], [1905, 455]],
         label: 'Vault City Guard',
         examine: 'A Vault City patrol guard in clean Combat Armor sweeping the eastern Courtyard perimeter. He is uninjured.',
         anchor: [1635, 525]
