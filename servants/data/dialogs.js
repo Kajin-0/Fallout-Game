@@ -136,7 +136,9 @@ window.initServantsModule = function initServantsModule() {
   function hasStat(code, minVal) {
     const map = { ST: 'strength', PE: 'perception', EN: 'endurance', CH: 'charisma', IN: 'intelligence', AG: 'agility', LK: 'luck' };
     const key = map[code] || code.toLowerCase();
-    const bonus = (code === 'IN' && typeof hasPerk2274 === 'function' && hasPerk2274('smoothTalker')) ? 2 : 0;
+    const perkBonus = (code === 'IN' && typeof hasPerk2274 === 'function' && hasPerk2274('smoothTalker')) ? 2 : 0;
+    const chemBonus = typeof chemMod2274 === 'function' ? chemMod2274(code.toLowerCase()) : 0;
+    const bonus = perkBonus + chemBonus;
     try {
       const sp = CharacterStats.open(state).special;
       if (Array.isArray(sp)) {
@@ -531,6 +533,12 @@ window.initServantsModule = function initServantsModule() {
 
   const origUseItem = useItem;
   useItem = function (id) {
+    if (goods[id]?.chem || goods[id]?.antidoteChem) {
+      return useChem2274(id);
+    }
+    if (id === 'mine' || id === 'dynamite') {
+      return plantTrap2274(id);
+    }
     if (goods[id]?.skillBook) {
       if ((state.bag[id] || 0) <= 0) return;
       const { skill, label, bonus } = goods[id].skillBook;
@@ -1607,6 +1615,7 @@ window.initServantsModule = function initServantsModule() {
               for (const [id,n] of Object.entries(stock)) stall.bag[id] = (stall.bag[id] || 0) + n;
             };
             if (s.downtownCleared) consign('cityLot', {leather:1,smg10:1,ammoAP:6,opticKit:1,huntingRifle:1,fmj223:3});
+            if (s.downtownCleared) consign('citySupplies', {mine:2,dynamite:1,mentats:2,buffout:1,antidote:2});
             if (s.vault8Access) consign('vaultLot', {combat:1,plasmaPistol:1,smallCell:6,laserRifle:1,fusionCell:5});
             openBarter21('bram', () => runZoneAction('outerCourtyard', 'courtyardTrader'));
           }]
@@ -1705,6 +1714,8 @@ window.initServantsModule = function initServantsModule() {
             s.chemDilemma = 'delivered';
             addSolidarity('ledger', 2);
             addSolidarity('gate', 1);
+            addRep2274('followers', 3);
+            addKarma2274(30);
             audio.play('skillOk');
             awardXP21(110, 'smuggling Vault 8 Auto-Doc meds to Dr. Lin');
             speakAs('Outer Courtyard   /   Followers Tent', 'Dr. Lin', 'Skirt',
@@ -1717,8 +1728,11 @@ window.initServantsModule = function initServantsModule() {
             delete state.bag.tail;
             s.tailOutcome = 'followers';
             state.bag.shot = (state.bag.shot || 0) + 1;
+            state.bag.antidote = (state.bag.antidote || 0) + 1;
             addSolidarity('ledger', 1);
             addSolidarity('gate', 1);
+            addRep2274('followers', 2);
+            addKarma2274(15);
             audio.play('skillOk');
             awardXP21(85, 'giving the Radscorpion tail to Dr. Lin for Stacks antivenom');
             speakAs('Outer Courtyard   /   Followers Tent', 'Dr. Lin', 'Skirt',
@@ -1745,6 +1759,28 @@ window.initServantsModule = function initServantsModule() {
                 'Clean bandages and a proper stitch. Twenty-five caps keeps our gauze stocked another week.', [['“Appreciate it.”', hide]]);
             }]);
           }
+        }
+        if (Object.keys(state.chems?.addicted || {}).length > 0 && s.chemDilemma !== 'exposed') {
+          const dCost = helpedHer ? 0 : 40;
+          if (state.caps >= dCost) {
+            fOpts.push(['“Dr. Lin, I’m hooked on wasteland chems — can you detox me?” (' + (dCost ? dCost + ' caps' : 'Free') + ')', () => {
+              state.caps -= dCost;
+              cureAddiction2274();
+              audio.play('skillOk');
+              speakAs('Outer Courtyard   /   Followers Clinic', 'Dr. Lin', 'Skirt',
+                'Flush it slow with saline and bitterroot tea… there. Your cravings should clear by dusk. Stay off New Reno’s Jet if you want to make it past the Auction.',
+                [['“Appreciate it, Doctor.”', () => { hide(); update('Dr. Lin purged your chem addictions!'); }]]);
+            }]);
+          }
+        }
+        if (state.caps >= 35 && s.chemDilemma !== 'exposed') {
+          fOpts.push(['Buy a vial of Radscorpion Antidote (35 caps).', () => {
+            state.caps -= 35;
+            state.bag.antidote = (state.bag.antidote || 0) + 1;
+            audio.play('capClink');
+            hide();
+            update('Bought Radscorpion Antidote from Dr. Lin (35 caps).');
+          }]);
         }
         fOpts.push(['“What supplies are you shortest on?”', () => speakAs('Outer Courtyard   /   Followers Tent', 'Dr. Lin', 'Skirt',
           'Two things: Radscorpion venom sacs to synthesize antivenom for the Stacks, and real broad-spectrum antibiotics from Vault 8’s medical depot inside Inner Downtown. One of their supply officers — Dr. Hollis — used to slip us surplus before Security tightened the Inner Gate.',
@@ -3518,6 +3554,16 @@ window.initServantsModule = function initServantsModule() {
               [['Pocket the Vault City Inner Day Pass.', () => { hide(); update('Bought a clean Vault City Inner Day Pass from Old Skeev (110 caps).'); }]]);
           }]);
         }
+        if (state.caps >= 65) {
+          sOpts.push(['“Got any contraband New Reno Jet under that booth?” (Buy Jet — 65 caps)', () => {
+            state.caps -= 65;
+            state.bag.jet = (state.bag.jet || 0) + 1;
+            audio.play('capClink');
+            speakAs('The Spittoon   /   Under the Table', 'Old Skeev', 'Vest',
+              'Shh! Keep it out of sight near Sergeant Stark — Vault City shoots Jet smugglers on sight. One genuine New Reno inhaler (+2 AP).',
+              [['Pocket the Jet inhaler.', () => { hide(); update('Bought contraband New Reno Jet from Old Skeev (65 caps).'); }]]);
+          }]);
+        }
         sOpts.push(['“Keep your ink, Skeev.”', hide]);
         return speakAs('The Spittoon   /   Corner Booth', 'Old Skeev', 'Vest',
           'Psst — Vault 13! Burned your chances with Sergeant Stark or Clerk Taggart? Thirty-three years ago I ran the whole Vault City Customs desk before those prigs booted me outside the wall. Sixty caps buys my quick Courtyard Day Pass — or a hundred ten gets the prime Vault-stock seal.', sOpts);
@@ -3781,6 +3827,15 @@ window.initServantsModule = function initServantsModule() {
             audio.play('skillOk');
             speakAs('Vault 8   /   Medical Center', 'Dr. Troy', 'Vault',
               'Clean suture, full sterilization, zero scars. Better than anything outside the mountain.', [['“Thank you, Doctor.”', hide]]);
+          }]);
+        }
+        if (Object.keys(state.chems?.addicted || {}).length > 0) {
+          tOpts.push(['“Doctor, I need chem detox on the Auto-Doc — I’m hooked.” (Free)', () => {
+            cureAddiction2274();
+            audio.play('skillOk');
+            speakAs('Vault 8   /   Medical Detox', 'Dr. Troy', 'Vault',
+              'Hold still — flushing your bloodstream with clean Vault 8 dialysis serum. Thirty-three years ago I synthesized the first Jet antidote right at this console. You’re clean now — stay off that New Reno poison.',
+              [['“Thank you, Dr. Troy.”', () => { hide(); update('Dr. Troy purged all chem addictions cleanly!'); }]]);
           }]);
         }
         if (!s.vault8ImplantDone) {
@@ -4431,6 +4486,13 @@ window.initServantsModule = function initServantsModule() {
         'Vault City Heat: ' + s.heat + '/10 · Ledger: ' + s.solidarity.ledger + ' · Gate: ' + s.solidarity.gate + ' · Bell: ' + s.solidarity.bell + '<br>' +
         'Karma: ' + (typeof karmaTitle2274 === 'function' ? karmaTitle2274(s.karma || 0) : 'Wanderer') + ' (' + ((s.karma || 0) >= 0 ? '+' : '') + (s.karma || 0) + ') · Perks: ' + ((state.perks || []).length ? (state.perks || []).map(pid => window.PERKS2274?.find(x => x.id === pid)?.name || pid).join(', ') : 'None') + '<br>' +
         'Standing — VC: ' + repTier2274(s.rep?.vaultCity) + ' · Stacks: ' + repTier2274(s.rep?.stacks) + ' · NCR: ' + repTier2274(s.rep?.ncr) + ' · Followers: ' + repTier2274(s.rep?.followers) + ' · BoS: ' + repTier2274(s.rep?.bos) +
+        ((() => {
+          const cs = typeof activeChemSummary2274 === 'function' ? activeChemSummary2274() : { active: [], addicted: [] };
+          let out = '';
+          if (cs.active.length) out += '<br>Active Chems: ' + cs.active.join(', ');
+          if (cs.addicted.length) out += '<br>Addicted: ' + cs.addicted.join(', ') + ' (see Dr. Lin or Dr. Troy)';
+          return out;
+        })()) +
         (state.companion && !state.companion.dead ? '<br>Active Companion: ' + state.companion.name + ' (' + state.companion.hp + '/' + state.companion.maxHP + ' HP) <button type="button" data-compctl="1" style="margin-left:6px;padding:2px 8px">Combat Control</button>' : '') +
         (s.chiefServant ? '<br>Standing: CHIEF SERVANT INFORMANT' : '') +
         (s.passRevoked ? '<br>Alert: INNER CITY PASS REVOKED' : '') +
@@ -4531,6 +4593,7 @@ window.initServantsModule = function initServantsModule() {
         st().day = Math.min(3, st().day + 1);
         onDayAdvance2274(oldStoryDay, st().day);
       }
+      if (typeof tickChems2274 === 'function') tickChems2274();
       state.hp = Math.min(state.maxHP, state.hp + hrs * 6);
       renderVitals(); syncSky21();
       window.refreshZoneMarkers?.();

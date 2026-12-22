@@ -111,6 +111,8 @@ window.SERVANTS_START_LOADOUT = {
   traits: [],
   perks: [],
   companion: null,
+  chems: { active: {}, addicted: {} },
+  traps: [],
   drops: [],
   cacheBag: { connarLedger: 1 },
   merchants: null,
@@ -436,5 +438,69 @@ Object.assign(window.SERVANTS_ITEMS, {
     weapon: { min: 18, max: 32, range: 12, capacity: 0, ammo: [], skill: 'throwing', throwOnly: true, aoe: 2, energy: 'explode' },
     description: 'Dmg 18–32 explosive (2-hex splash). Rng 12 / 5 AP. Pre-war fragmentation grenade with lethal shrapnel radius.',
     iconSvg: '<svg viewBox="0 0 64 64"><ellipse cx="32" cy="38" rx="14" ry="17" fill="#46573b" stroke="#141a10" stroke-width="3"/><path d="M22 31h20M20 38h24M22 45h20M28 22v32M36 22v32" stroke="#263020" stroke-width="2"/><rect x="27" y="14" width="10" height="8" rx="2" fill="#7f857a" stroke="#141a10" stroke-width="2.5"/><path d="M37 16h8l4 10" fill="none" stroke="#9aa096" stroke-width="3" stroke-linecap="round"/><circle cx="23" cy="18" r="4" fill="none" stroke="#d8b959" stroke-width="2.5"/></svg>'
+  },
+  jet: {
+    name: 'Jet',
+    kind: 'Chem',
+    verb: 'USE',
+    weight: 0,
+    value: 55,
+    equippable: false,
+    chem: { id: 'jet', label: 'Jet', duration: 180, ap: 2, st: 1, crit: 10, addictChance: 0.35, withdraw: { ap: -1, st: -1 } },
+    description: 'New Reno meta-amphetamine inhaler. +2 Max AP, +1 ST, +10% Crit for 3 hours. Strictly contraband in Vault City; high addiction risk.',
+    iconSvg: '<svg viewBox="0 0 64 64"><path d="M22 14h16v24l10 8v8H22z" fill="#b83227" stroke="#220806" stroke-width="3" stroke-linejoin="round"/><rect x="24" y="10" width="12" height="8" rx="2" fill="#d9d4c7" stroke="#220806" stroke-width="2.5"/><rect x="25" y="22" width="10" height="10" rx="1" fill="#f0e4c8"/><path d="M27 27h6" stroke="#b83227" stroke-width="2.2"/></svg>'
+  },
+  buffout: {
+    name: 'Buffout',
+    kind: 'Chem',
+    verb: 'USE',
+    weight: 0,
+    value: 80,
+    equippable: false,
+    chem: { id: 'buffout', label: 'Buffout', duration: 360, st: 2, en: 2, tempHP: 15, addictChance: 0.20, withdraw: { st: -1, en: -1 } },
+    description: 'Pre-war combat steroids. +2 ST, +2 EN, +15 HP for 6 hours. Moderate addiction risk.',
+    iconSvg: '<svg viewBox="0 0 64 64"><rect x="19" y="18" width="26" height="36" rx="5" fill="#d6d0c0" stroke="#1e1b14" stroke-width="3"/><rect x="22" y="10" width="20" height="10" rx="2" fill="#8f2920" stroke="#1e1b14" stroke-width="2.8"/><rect x="23" y="27" width="18" height="16" rx="1" fill="#2d4c73"/><text x="32" y="38" text-anchor="middle" font-size="9" font-weight="bold" fill="#f2e6b6">BF</text></svg>'
+  },
+  mentats: {
+    name: 'Mentats',
+    kind: 'Chem',
+    verb: 'USE',
+    weight: 0,
+    value: 75,
+    equippable: false,
+    chem: { id: 'mentats', label: 'Mentats', duration: 360, in: 2, pe: 2, ch: 1, addictChance: 0.15, withdraw: { in: -1, pe: -1 } },
+    description: 'Chalky pre-war cognitive enhancers. +2 IN, +2 PE, +1 CH for 6 hours — ideal for tough Vault City deductions, hacking, and Speech checks.',
+    iconSvg: '<svg viewBox="0 0 64 64"><rect x="12" y="18" width="40" height="28" rx="4" fill="#9c2920" stroke="#240806" stroke-width="3"/><rect x="17" y="23" width="30" height="18" rx="2" fill="#e8dcc0" stroke="#240806" stroke-width="2"/><text x="32" y="35" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#9c2920">MENTATS</text></svg>'
+  },
+  antidote: {
+    name: 'Radscorpion Antidote',
+    kind: 'Medical',
+    verb: 'USE',
+    weight: 1,
+    value: 50,
+    equippable: false,
+    antidoteChem: true,
+    description: 'Distilled wasteland antivenom brewed from Radscorpion venom sacs. Instantly purges active poison and restores 5 HP.',
+    iconSvg: '<svg viewBox="0 0 64 64"><path d="M26 14h12v10l8 12v14a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4V36l8-12z" fill="#3a8f4c" stroke="#0d2412" stroke-width="3" stroke-linejoin="round"/><rect x="25" y="10" width="14" height="6" rx="2" fill="#c7b999" stroke="#0d2412" stroke-width="2.5"/><path d="M23 39h18" stroke="#9dff70" stroke-width="2.5"/></svg>'
+  },
+  mine: {
+    name: 'Improvised Trip-Mine',
+    kind: 'Trap',
+    verb: 'SET',
+    weight: 2,
+    value: 95,
+    equippable: false,
+    description: 'Pressure-wired scrap charge. Arm via Inventory or Skilldex (Traps) to plant a live 16–28 damage mine on your current hex that blasts & cripples any hostile who steps near it.',
+    iconSvg: '<svg viewBox="0 0 64 64"><ellipse cx="32" cy="38" rx="20" ry="13" fill="#52594a" stroke="#141812" stroke-width="3"/><ellipse cx="32" cy="34" rx="13" ry="8" fill="#6b7361" stroke="#141812" stroke-width="2.2"/><circle cx="32" cy="32" r="4.5" fill="#e89a2c" stroke="#141812" stroke-width="2"/><path d="M16 44l-6 6M48 44l6 6" stroke="#b89448" stroke-width="2.6" stroke-linecap="round"/></svg>'
+  },
+  dynamite: {
+    name: 'Timed Dynamite',
+    kind: 'Explosive',
+    verb: 'ARM',
+    weight: 2,
+    value: 160,
+    equippable: false,
+    description: 'Bundled blasting sticks with a mechanical timer. Plant live into an unsuspecting target’s pocket via Skilldex (Steal — Shady Sands Shuffle) or drop armed on your hex for 35–55 blast damage.',
+    iconSvg: '<svg viewBox="0 0 64 64"><rect x="18" y="16" width="8" height="36" rx="2" fill="#b32a1d" stroke="#240806" stroke-width="2.5"/><rect x="28" y="14" width="8" height="38" rx="2" fill="#c93424" stroke="#240806" stroke-width="2.5"/><rect x="38" y="16" width="8" height="36" rx="2" fill="#b32a1d" stroke="#240806" stroke-width="2.5"/><rect x="16" y="28" width="32" height="10" rx="2" fill="#3a3d3b" stroke="#101211" stroke-width="2.2"/><circle cx="32" cy="33" r="3" fill="#ffd447"/><path d="M32 14c0-5 7-7 10-4" fill="none" stroke="#e6d3a1" stroke-width="2.5" stroke-linecap="round"/></svg>'
   }
 });
