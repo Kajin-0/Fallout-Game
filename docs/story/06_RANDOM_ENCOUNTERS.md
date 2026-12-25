@@ -1,4 +1,4 @@
-# DYNAMIC RANDOM ENCOUNTER TABLE (REV 12 — 2274)
+# DYNAMIC RANDOM ENCOUNTER TABLE (REV 13 — 2274)
 
 Encounters scale outward by **Geographic Proximity Ring**, **Street Status** (`Clean`, `Flagged`, `Marked Dead`, `Wanted`), and **Active Caravan Wires**—mixing highway violence, famine grit, reclamation-machine dread, and classic *Fallout 2* black comedy.
 
@@ -32,6 +32,7 @@ Encounters scale outward by **Geographic Proximity Ring**, **Street Status** (`C
 9. **The Snake-Oil Jet Cook:** A twitchy New Reno dropout trying to brew "diet Jet" out of brahmin dung and Nuka-Cola in a rusted bathtub; help stabilize his still (Science) for free chems or watch it blow his shack sky-high.
 10. **The Moving Parcel (Fresh Frontier Weirdness):** A stubborn pre-war survey bot dragging a 200-year-old brass boundary stake six feet further west every hour—slowly annexing empty scrub into "Vault City Jurisdiction"—while an exhausted farmer trails behind it with a sledgehammer trying to move his fence back.
 10b. **The Bishop Hit-Squad (Vice Fallout):** Spawns on the highway north of New Reno if you double-crossed **Mr. Bishop** in the Jungle Gym prizefight fix or got caught rigging the **Dead-Pool Pit**.
+10c. **The Notary Ghoul *(Redding–New Reno Road — Weirdness With Weight)*:** Working out of a leaning pre-war tollbooth stamped *WASHOE COUNTY NOTARY — EST. 2071*, an ancient, obsessively ethical ghoul clerk still keeps a working brass embosser and wax seal. For a small fee (or fresh ink), he **validates forged tenancy tags and official signatures**—including notarizing **Barnaby Fitch's signature** or authenticating **Vault 26's Blank Notice to Vacate** for Act IV's Core—**but flatly refuses to certify any death he hasn't personally witnessed** (*"No corpse, no stamp; I still have a license to uphold"*).
 
 ---
 

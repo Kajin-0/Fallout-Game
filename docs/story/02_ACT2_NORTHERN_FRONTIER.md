@@ -1,4 +1,4 @@
-# ACT II: UNVERIFIED — THE NORTHERN FRONTIER (REV 12)
+# ACT II: UNVERIFIED — THE NORTHERN FRONTIER (REV 13)
 
 **Theme:** *You are already dead on paper, winter is already on the road, and Vault City's collar follows you into every town.*  
 **Geography (Faithful to *Fallout 2*):**  
@@ -8,6 +8,7 @@
 * **Classic Frontier Detours:** **The Den** (`1.5d` W/NW of Modoc), **Klamath** (`2d` NW of The Den), and **Broken Hills** (`2d` SE of Vault City / E of New Reno).
 
 **Non-Linear Design & Intentional Clock Tightness:** Hit Gecko, Modoc, Redding—or detour into Klamath, The Den, and Broken Hills—in **any order**. Each main hub costs **4 days** of in-town work; each detour or side quest costs **3 days**; each companion quest costs **1 day**. The **60-day base clock** and **72-day max ceiling** (+12d sabotage cap) are intentionally tight so you cannot casually 100% every frontier stop before Act IV without earning shortcuts and making hard cuts. Early on, a companion (Trix, Della, or Vern) points you toward **Klamath** after hearing Title Guild wagons hauled seized grain north into the canyon.
+* **Recurring Barnaby Fitch & Smuggled Inner-Wall Crates:** If **Barnaby Fitch** survived Day 1, he keeps catching up between hubs (Modoc's trailhead, Redding's depot road) carrying freshly **amended death certificates** revising your cause of death (*"exposure," "reactor inhalation," "grain-riot fatality"*)—collectible as **physical harassment proof** or leverage for Act IV's Council floor. Meanwhile, sterile water filters and mislabeled Vault 8 ration crates turning up in Gecko and Modoc carry a neat junior clerk's cipher from inside **Vault City Proper**—first breadcrumbs to young Citizen smuggler **Clara Penn** before you meet her face-to-face in Act IV.
 
 ---
 

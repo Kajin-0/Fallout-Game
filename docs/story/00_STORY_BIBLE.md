@@ -1,4 +1,4 @@
-# SERVANTS OF THE GATE (2274) — MASTER STORY BIBLE (REV 12)
+# SERVANTS OF THE GATE (2274) — MASTER STORY BIBLE (REV 13)
 
 **Working Title:** *Fallout: Servants of the Gate*  
 **Setting:** Northwestern Nevada & Northern California — **Vault City**, **Gecko**, **Modoc**, **Redding**, **New Reno**, **Vault 26**, plus classic *Fallout 2* frontier stops (**Klamath**, **The Den**, **Broken Hills**, **Sierra Army Depot**, and **Navarro Ruins**)  
@@ -90,6 +90,7 @@ Bailiffs announce before they fire. A notice names a patch of ground, and it bur
   * **Decoy Parcel Beacon:** Tricks Assessors into sealing and barricading a room *against* your own pursuers.
   * **Crier Voice-Box (Acoustic Counter-Play):** Salvaged from a Crier eyebot or `BAILIFF-7`; broadcasts fake 1950s Vault-Tec civic announcements mid-fight—luring Bailiffs into raider camps or playing a *"Mandatory 15-Minute Civic Lunch Break"* that puts standard Assessors in standby for 2 turns while you flank their ceiling relay. **Rule:** Limited to **1 activation per combat encounter (or 4-turn capacitor cooldown; cannot stun the Chief Bailiff chassis)** so Assessors stay tense instead of turn-locked.
   * **Repo Foreclosure Writ:** Hold a debt-flagged outfit's Title Guild chit and trigger foreclosure mid-battle—summoning repo-bots to confiscate their own ammo crates or heavy weapons while you flank them. **Rule:** Valid **only against Title Guild, Sierra Escrow, or debt-flagged mercenary outfits** (never wildlife, Brotherhood knights, or independent raiders), and consumed on use (**1 charge per writ; max 3–4 acquirable across Act III and SAD**).
+  * **Blank Notice to Vacate ("Serve Notice"):** Salvaged from **Vault 26's Quartermaster Bay**. Empty on its own, it becomes a one-shot legal weapon once stamped with a valid official signature (**Lindqvist's war-bond signature**, **Halvorsen's signature** if flipped or arrested, **Proconsul Mercer's restoration writ copy**, or **Barnaby Fitch's validated notary signature**). Served during Act IV's Vault 8 Core battle, it turns **The Chief Bailiff** and its bailiffs directly onto Lindqvist's guards—stacking cleanly with the **Winter Math** intellectual victory for the best Core outcome.
   * **Playing Dead (Identity & Bounty Exploitation):** Because CENSUS-NET lists you as **Marked Dead** on Day 1, you can weaponize your own non-existence: swap dead-folks' brass tags to slip past Crier scans, **collect your own corpse's bounty** from a Den hunter before they realize it's you, or walk into New Reno's **Dead-Pool Pit** and wager caps against towns you intend to sabotage.
 
 * **Escalating Enemy Roster:**
@@ -112,7 +113,7 @@ Bailiffs announce before they fire. A notice names a patch of ground, and it bur
 | :--- | :--- | :--- | :--- | :--- |
 | **Act I: The Second Auction** *(Playable)* | 6–8 hrs | 8 hrs | Ring 0 · Lv 1–4 | Vault City survival, Calloway's murder, Connar's cells, Second Auction climax. |
 | **Act II: Unverified** | 10–12 hrs | 16 hrs | Rings 1–2 · Lv 3–10 | Fitch's Day 1 death table, Gecko manifold, Modoc seed-corn siege, Redding soup line & **The Rehearsal**. |
-| **Act III: The Clearinghouse** | 10–12 hrs | 16 hrs | Rings 3–4 · Lv 10–16 | New Reno street war, vice & Sierra Escrow heist; **Vault 26** deathclaw, Debtors' Stacks & exemption reveal. |
+| **Act III: The Clearinghouse** | 10–12 hrs | 16 hrs | Rings 3–4 · Lv 10–16 | New Reno street war, vice & Sierra Escrow heist; **Vault 26** deathclaw, Debtors' Stacks, **Tenant #04 (Maren Holt)**, Quartermaster Bay blank notices & exemption reveal. |
 | **Act IV: The 2274 Charter** | 6–8 hrs | 10 hrs | Ring 0 (Finale) · Lv 15–18+ | Vault City under siege (or burning if late), Proof of Life, Council floor, **Chief Bailiff** & Lindqvist's math. |
 | **Side Quests & Companion Arcs** | 5–10 hrs | 20 hrs | Rings 1–4 · Lv 4–16 | *The Tenants* (`BAILIFF-7` cult), *The Ghost Payroll*, *Gecko Reactor Pact*, *Last Election*, *Vault 13 Diaspora*, 6 core companions + 1 Broker-exclusive slot. |
 | **Classic *Fallout 2* Detours & Encounters** | 4–8 hrs | 15 hrs | Rings 2–4+ · Lv 5–18 | Klamath (grain + cache), The Den, Broken Hills, Sierra Army Depot, Navarro Ruins, dynamic road encounters. |
@@ -124,7 +125,11 @@ Bailiffs announce before they fire. A notice names a patch of ground, and it bur
 
 There is **no scripted day jump**. The journal shows the days left and the price of a trip before you commit. Travel costs what the map says: **a main hub costs 4 days**, **a side quest or detour costs 3 days**, and **a companion quest costs 1 day**.
 
-**What Happens Past Day 60:** Arrive after Day 60 and the game goes on—the reclamation depots are open, Act IV starts with **the Stacks already burning**, and each day late costs another district. On the `scandal` Act I route, the clock starts at **55 days** (5 days trimmed by Halvorsen's Reno backers, plus heavier hunter squads on the road).
+**Visible Clock Escalation Beats (Days 45 → 60+):** Even with no scripted day jump, the frontier physically tightens as the count runs down:
+* **Day 45:** Vault City slashes Stacks heat and ration chits first; highway Crier sweeps double along Modoc, Gecko, and Highway 95.
+* **Day 50:** Reclamation depot vents begin cycling across the northern frontier, and Title Guild kill-squads post live foreclosure bulletins in Redding and The Den *(5 days from lockdown on the `scandal` route)*.
+* **Day 55:** Vault City's Inner Gate slams into martial siege; on the `scandal` Act I route (5 days trimmed by Halvorsen's Reno backers, plus heavier hunter squads on the road), the probate clock expires here and the depots open.
+* **Day 60+ (Standard Deadline):** Arrive after Day 60 and the game goes on—the reclamation depots are open, Act IV starts with **the Stacks already burning**, and each day late costs another district.
 
 | Ring | Location (Relative to Vault City) | Travel Leg (One-Way) | Rec. Level | Local Feel & Shortage / Combat Hook |
 | :--- | :--- | :--- | :--- | :--- |

@@ -1,4 +1,4 @@
-# MAJOR SIDE QUESTS & COMPANION ARCS (REV 12)
+# MAJOR SIDE QUESTS & COMPANION ARCS (REV 13)
 
 Every side quest costs **3 days** on the real 60-day clock; each companion personal quest costs **1 day**. No quest is won by reading—every lead is a physical thing you can hold, show, trade, or fire, and you always know in one sentence who dies if you fail.
 
@@ -13,6 +13,7 @@ Every side quest costs **3 days** on the real 60-day clock; each companion perso
   * **Scrap Their God:** Fight `BAILIFF-7` and its two escorts in the valley chapel (first live taste of *Notice to Vacate* burn-zones) and salvage its **Crier Voice-Box** (acoustic counter-play: **1 activation per combat / 4-turn cooldown; cannot stun the Chief Bailiff**), shattering the squatters' faith and leaving them to face winter without a wall.
   * **Expose or Deal With the Preacher:** Force the valley to confront the blood price of their prayers—or, on the **Villain Track**, cut a deal with the preacher to feed Den bounties and inconvenient witnesses straight into the canyon.
   * **Lift Its Registry Key:** Steal `BAILIFF-7`'s pre-war **tenancy registry key** (unlocks crafting forged tenancy tags, **`CONDEMNED`** stamps, and eviction chits)—and walk away, leaving the congregation to learn what happens on day fifteen.
+  * **Adopt `BAILIFF-7` (Weirdness With Weight):** Pull its flamer core and clear the preacher's rent-loop (Science/Repair or high Charisma) to re-home the scuffed 1950s frame as a **non-combat pet**—does **not** take a companion slot (preserving the 6 core + 1 Broker roster cap), hums pre-war jingles at camp, and triggers **one quiet recognition beat** with **The Chief Bailiff** inside Act IV's Vault 8 Core.
 
 ### 2. *The Ghost Payroll* (Redding & Highway 95)
 * **Hook (Tied Directly to Your Day 1 Death Certificate):** At **Pump Station 07** on the Redding–Reno spur, you find **the actual body they swore was yours**: a dead relief worker named **Emil Rice**, filed under your lot number (`Lot #09`) through a recycled boot-repair slip (`413`). Proving who he really is weakens your death certificate, and his sister **Ada** wants him buried under his own name.
@@ -37,7 +38,7 @@ Every side quest costs **3 days** on the real 60-day clock; each companion perso
 
 ### 5. *The Vault 13 Diaspora* (Multi-Region — Origin Payoff)
 * **Hook:** Across Gecko, Redding, and the Sierra foothills, you pick up the trail of **scattered Vault 13 families**—descendants of pre-2241 exiles and folks who split off from **New Arroyo** after the 2242 rescue.
-* **Payoff:** Track an aging Vault 13 elder hiding from Vault City trackers in a snowbound cabin. This quest pays off your **Act I Origin** (`voluntary`, `raided`, `expelled`, or `outsideBorn`), forces a choice between protecting their hidden camp or bringing them into the open, and grants a unique **Vault 13 Heritage Perk**.
+* **Payoff:** Track an aging Vault 13 elder hiding from Vault City trackers in a snowbound cabin. This quest pays off your **Act I Origin** (`voluntary`, `raided`, `slaver`, `outsideBorn`, `expelled`, or `dontRemember`), forces a choice between protecting their hidden camp or bringing them into the open, and grants a unique **Vault 13 Heritage Perk**.
 
 ---
 
@@ -67,13 +68,13 @@ All companions use the full **Fallout 2 Companion System** (inventory, carry wei
 | **Vault City Foundations** *(Act I)* | Ring 0 · Lv 1–4 | 3d | `connarLastStandLooted`, `dornResolved`, `autoDocMemory`, `haleOutcome` | Unites Stacks, unlocks Modoc, exposes Halvorsen's stamp, sets **Knight Torrence** / McAllister in Reno. |
 | ***The Half-Life Clause* & *Reactor Pact*** *(Gecko)* | Ring 1 · Lv 3–6 | 1d leg *(0.5d Sneed)* · 4d hub / 3d side | `gecko_reactor_outcome`, `gecko_leased_saved`, `gecko_livestock_flag` | **Winter Math #1 (Vault 8 grow lamps)**; leased hands join Act IV; spoofing tap = **+3d delay & -1 Chief Bailiff relay**. |
 | ***The Boundary Line*** *(Modoc)* | Ring 1 · Lv 4–7 | 1.5d leg · 4d hub | `modoc_seed_corn`, `lupe_witness_ready`, `modoc_leased_freed` | **Winter Math #2 (seed corn south)**; decides **Lupe Ortega's** Proof of Life oath; unlocks **Artie's Wagon Pass**. |
-| ***The Tenants*** *(Sierra Foothills)* | Ring 1 · Lv 4–7 | 3d side | `bailiff7_outcome`, `tenancy_registry_key` | Early Bailiff combat tutorial; registry key lets you craft forged tenancy tags & eviction chits. |
+| ***The Tenants*** *(Sierra Foothills)* | Ring 1 · Lv 4–7 | 3d side | `bailiff7_outcome`, `tenancy_registry_key`, `bailiff7_pet` | Early Bailiff combat tutorial; registry key unlocks forged tags & chits; **Adopt `BAILIFF-7`** (non-combat pet) triggers one Core recognition beat. |
 | **Klamath Toxic Caves & Grain Cache** *(Klamath)* | Ring 2 · Lv 5–8 | 2d leg · 3d detour | `klamath_grain_recovered`, `klamath_cache_blown` | **Winter Math #3 (hoarded Guild grain)**; blowing cache = **+4d delay & -1 Chief Bailiff relay**. |
 | **The Den Scrapyard & Wire** *(The Den)* | Ring 2 · Lv 7–10 | 1.5d leg · 3d detour | `den_kellerman_resolved`, `den_wire_cut` | Frees Trix's hostages; cutting/splicing dispatch wire = **+3d delay & -1 Chief Bailiff relay**. |
 | ***The Weight of Gold*, *Rehearsal* & *Ghost Payroll*** *(Redding)* | Ring 2 · Lv 7–10 | 2d leg · 4d hub / 3d side | `rehearsal_outcome`, `emil_rice_proven`, `ada_witness_ready` | Unlocks **Cass's Transit Pass**; Emil Rice weakens death certificate; decides **Ada's** Act IV witness role. |
 | **Broken Hills Mine Siege** *(Broken Hills)* | Ring 3 · Lv 10–13 | 2d leg · 3d detour | `broken_hills_siege_broken` | Fight beside two of Marcus's mutants to recover his water & brahmin; pulls Sierra Escrow hit orders. |
 | **New Reno, Vice & *Last Election*** *(New Reno)* | Ring 3 · Lv 10–14 | 2.5–3d leg · 4d hub / 3d side | `reno_election_outcome`, `shark_club_leased_freed` | Shifts family muscle for Sierra Escrow heist; frees leased servants at Shark Club; Jet burns 1d drying out. |
 | **Sierra Army Depot Killbox** *(SAD)* | Ring 4 · Lv 14–17 | 1.5d leg · 3d detour | `sad_triage_blackbox` | Physical proof that CENSUS-NET depots are a wartime cull weapon + elite gear & tenancy tags. |
-| **Vault 26 Core** *(Vault 26)* | Ring 4 · Lv 13–16 | 1.5d leg · 4d hub | `v26_halvorsen_page`, `v26_uplink_blown` | Signed `"Stacks: not exempt"` page turns Halvorsen in Act IV; blowing uplink/chute = **+4d delay & -1 Chief Bailiff relay**. |
+| **Vault 26 Core** *(Vault 26)* | Ring 4 · Lv 13–16 | 1.5d leg · 4d hub | `v26_halvorsen_page`, `v26_uplink_blown`, `v26_blank_notice`, `maren_holt_outcome` | Signed `"Stacks: not exempt"` page turns Halvorsen in Act IV; **Blank Notice to Vacate** turns Chief Bailiff on guards; **Tenant #04 Maren Holt** tenancy transfer anchors *The Shadow Charter*; **Satisfaction Survey** tweaks purge buffer; blowing uplink/chute = **+4d delay & -1 Chief Bailiff relay**. |
 | **Navarro Ruins Warzone** *(Navarro)* | Ring 4+ · Lv 15–18 | 2.5d leg *(1.5d Cass)* · 3d detour | `navarro_lindqvist_disk` | Exposes Lindqvist's pre-2246 past, resolves McAllister, opens Vault 26 backdoor + elite loot. |
 | ***The Vault 13 Diaspora*** *(Multi-Region)* | Rings 1–4 | 3d side | `v13_diaspora_resolved` | Pays off Act I origin (`voluntary`, `raided`, `slaver`, `outsideBorn`, `expelled`, `dontRemember`) and grants Heritage Perk. |
