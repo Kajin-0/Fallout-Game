@@ -20,7 +20,8 @@ window.SERVANTS_ITEMS = {
     verb: 'USE',
     weight: 0,
     value: 10,
-    equippable: false,
+    equippable: true,
+    targetUse: true,
     art: 'art/items/connarKey.webp',
     description: 'A worn brass locker key pressed into your palm by a dying servant. Opens Connar’s locker in the Stacks alcove.'
   },
@@ -52,7 +53,8 @@ window.SERVANTS_ITEMS = {
     verb: 'USE',
     weight: 0,
     value: 60,
-    equippable: false,
+    equippable: true,
+    targetUse: true,
     art: 'art/items/annexCard.webp',
     description: 'Magnetic Vault City security pass granting access through the Servant Processing checkpoint door.'
   }
@@ -290,7 +292,8 @@ Object.assign(window.SERVANTS_ITEMS, {
     verb: 'USE',
     weight: 0,
     value: 45,
-    equippable: false,
+    equippable: true,
+    targetUse: true,
     description: 'Officer Barkus’s yellow-striped Vault City detention keycard. Drops the Corrections Center cell force-fields cleanly without triggering an alarm.',
     art: 'art/items/cellKey.webp'
   },
@@ -311,7 +314,8 @@ Object.assign(window.SERVANTS_ITEMS, {
     verb: 'USE',
     weight: 0,
     value: 90,
-    equippable: false,
+    equippable: true,
+    targetUse: true,
     description: 'A blue-and-gold Vault 8 biometric badge granting escorted entry past the Vault 8 Gate Guard into Level 1 Medical & Central Computer.',
     art: 'art/items/vault8Pass.webp'
   },
@@ -787,7 +791,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     verb: 'USE',
     weight: 1,
     value: 150,
-    equippable: false,
+    equippable: true,
+    targetUse: true,
+    lockBonus: 20,
     art: 'art/items/Lockpicks.webp',
     description: 'A standard set of mechanical tension wrenches and picks (+20% Lockpick on regular locks).'
   },
@@ -797,7 +803,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     verb: 'USE',
     weight: 1,
     value: 400,
-    equippable: false,
+    equippable: true,
+    targetUse: true,
+    lockBonus: 40,
     art: 'art/items/Expanded_Lockpick_Set.webp',
     description: 'Precision locksmith kit with hardened rakes and picks (+40% Lockpick on regular locks).'
   },
@@ -807,7 +815,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     verb: 'USE',
     weight: 1,
     value: 200,
-    equippable: false,
+    equippable: true,
+    targetUse: true,
+    repairBonus: 20,
     art: 'art/items/Tool.webp',
     description: 'A utility roll containing pliers, wrenches, and screwdrivers (+20% Repair).'
   },
@@ -817,7 +827,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     verb: 'USE',
     weight: 10,
     value: 1000,
-    equippable: false,
+    equippable: true,
+    targetUse: true,
+    repairBonus: 40,
     art: 'art/items/Super_Tool_Kit.webp',
     description: 'An impressive "Snap-Off" master mechanic chest (+40% Repair).'
   },
@@ -917,7 +929,8 @@ Object.assign(window.SERVANTS_ITEMS, {
     verb: 'USE',
     weight: 1,
     value: 10,
-    equippable: false,
+    equippable: true,
+    targetUse: true,
     art: 'art/items/Blue_Pass_Key.webp',
     description: 'An electronic security key, color-coded blue.'
   },
@@ -927,7 +940,8 @@ Object.assign(window.SERVANTS_ITEMS, {
     verb: 'USE',
     weight: 1,
     value: 10,
-    equippable: false,
+    equippable: true,
+    targetUse: true,
     art: 'art/items/Red_Pass_Key.webp',
     description: 'An electronic security key, color-coded red.'
   },
@@ -937,7 +951,8 @@ Object.assign(window.SERVANTS_ITEMS, {
     verb: 'USE',
     weight: 0,
     value: 40,
-    equippable: false,
+    equippable: true,
+    targetUse: true,
     art: 'art/items/Yellow_Pass_Key.webp',
     description: 'An electronic security key, color-coded yellow.'
   }

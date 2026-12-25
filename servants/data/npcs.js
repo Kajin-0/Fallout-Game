@@ -46,10 +46,10 @@ window.SERVANTS_NPCS = {
   ],
   walker: {
     id: 'walker21',
-    skin: 'Jacket', // Existing 3D Leather Jacket placeholder -> Roxy (The Bell)
+    skin: 'Vest', // Female wasteland vest placeholder -> Roxy (The Bell)
     name: 'Roxy',
     role: 'The Bell',
-    examine: 'Hard-jawed servant in a scuffed leather jacket, pacing the cracked concrete apron outside the Stacks. She is uninjured.',
+    examine: 'Hard-jawed servant in a scuffed wasteland vest, pacing the cracked concrete apron outside the Stacks. She is uninjured.',
     lo: 380, hi: 560, feet: 695,
     scale: 0.91
   }

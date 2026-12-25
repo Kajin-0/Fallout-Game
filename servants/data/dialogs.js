@@ -643,6 +643,10 @@ window.initServantsModule = function initServantsModule() {
       if (window.ACTIVE_ZONE_ID === 'maintenanceTunnels') return window.runZoneAction('maintenanceTunnels', 'geckoManifold');
       return show('Tool   /   Wrench', 'Heavy Wrench', 'A heavy steel spanner with a square jaw. Ideal for unbolting the Gecko Conduit floor grate inside the Processing Annex or working valves in the Maintenance Tunnels.', [['Put away.', hide]]);
     }
+    if (goods[id]?.targetUse) {
+      hide();
+      return window.chooseFieldItem2274?.(id);
+    }
     return origUseItem(id);
   };
 
@@ -652,17 +656,18 @@ window.initServantsModule = function initServantsModule() {
   function unlockCacheWithKey2274() {
     const s = st();
     if (s.lockerUnlocked) {
-      update('Connar’s Locker is already unlocked.');
+      update('It is already unlocked.');
       return openCacheLoot();
     }
     if (!state.bag.connarKey) {
       audio.play('locked');
-      return update('You do not have Connar’s Locker Key.');
+      return update('It is locked.');
     }
     s.lockerUnlocked = true;
+    startAudio();
     audio.play('unlock');
     awardXP21(25, "unlocking Connar's locker");
-    update('Connar’s brass key turns smoothly in the rusted padlock. The locker is now unlocked.');
+    update('You unlock Connar’s Locker with the brass key.');
   }
   window.unlockCacheWithKey2274 = unlockCacheWithKey2274;
 
@@ -711,15 +716,7 @@ window.initServantsModule = function initServantsModule() {
     if (!s.lockerUnlocked) {
       startAudio();
       audio.play('locked');
-      if (isJammed('locker')) {
-        update(state.bag.connarKey
-          ? 'Connar’s Locker is locked (padlock jammed). Use Connar’s Key (hold-click or Inventory) or force the hasp.'
-          : 'Connar’s Locker is locked — a broken pick jams the padlock. Find Connar’s Key or force the hasp.');
-      } else {
-        update(state.bag.connarKey
-          ? 'Connar’s Locker is locked. Use Skilldex → Lockpick (key 2), or use Connar’s Key (hold-click or Inventory).'
-          : 'Connar’s Locker is locked. Use Skilldex → Lockpick (key 2) to pick the padlock, or find Connar’s Key.');
-      }
+      update(isJammed('locker') ? 'It is locked — the lock is jammed.' : 'It is locked.');
       return;
     }
     openCacheLoot();
@@ -764,6 +761,94 @@ window.initServantsModule = function initServantsModule() {
     try { return applySkill(skill,id,meta); }
     finally { if(!modal.open)checkDay3Summons2274(); }
   };
+  window.applyFieldItem2274 = function applyFieldItem2274(itemId, id, meta = null) {
+    try { return applyItemOnTarget(itemId, id, meta); }
+    finally { if (!modal.open) checkDay3Summons2274(); }
+  };
+  function applyItemOnTarget(itemId, id, meta = null) {
+    const s = st(), z = ACTIVE_ZONE_ID;
+    if (inBattle() || modal.open || !(state.bag?.[itemId] > 0)) return;
+    const rawId = typeof id === 'string' ? id.replace(/^(zactor:|zprop:)/, '') : id;
+    const npcTgt = meta?.actor || (typeof resolveStealTarget22 === 'function' ? resolveStealTarget22(id) : null);
+    const item = goods[itemId];
+
+    // 1. Self healing or using medical items on wounded NPCs / companions / Toma (classic Fallout 2!)
+    if (item?.heal) {
+      if (rawId === 'player') return useItem(itemId);
+      if (z === 'processingGate' && rawId === 'dose') return talkToma();
+      if (rawId === 'companion' && state.companion && !state.companion.dead) {
+        const cp = state.companion;
+        if (cp.hp >= cp.maxHP) { audio.play('tick'); return update(cp.name + ' is already at full health.'); }
+        const gain = Math.min(cp.maxHP - cp.hp, item.heal || 15);
+        cp.hp += gain;
+        state.bag[itemId] = Math.max(0, (state.bag[itemId] || 1) - 1);
+        if (!state.bag[itemId]) delete state.bag[itemId];
+        audio.play('pickup');
+        spawnFloat16(cp, '+' + gain + ' HP', 'heal');
+        return update('You use ' + item.name + ' on ' + cp.name + ' (+' + gain + ' HP).');
+      }
+      if (npcTgt && !npcTgt.dead && !npcTgt.hostile && !npcTgt.isRat && npcTgt.skin !== 'Radscorpion') {
+        if (npcTgt.hp >= npcTgt.maxHP) { audio.play('tick'); return update(npcTgt.name + ' does not need healing.'); }
+        const gain = Math.min(npcTgt.maxHP - npcTgt.hp, item.heal || 15);
+        npcTgt.hp += gain;
+        state.bag[itemId] = Math.max(0, (state.bag[itemId] || 1) - 1);
+        if (!state.bag[itemId]) delete state.bag[itemId];
+        audio.play('pickup');
+        spawnFloat16(npcTgt, '+' + gain + ' HP', 'heal');
+        return update('You use ' + item.name + ' on ' + npcTgt.name + ' (+' + gain + ' HP).');
+      }
+      audio.play('tick');
+      return update('That does nothing.');
+    }
+
+    // 2. Keys & Access Cards on matching doors, lockers, emitters & kiosks
+    if (itemId === 'connarKey' && z === 'processingGate' && rawId === 'cache') {
+      return unlockCacheWithKey2274();
+    }
+    if (itemId === 'annexCard' && z === 'processingGate' && rawId === 'hatch') return interact('hatch');
+    if (itemId === 'annexCard' && z === 'vcDowntown' && rawId === 'patronRegistry') return runZoneAction(z, rawId);
+    if (itemId === 'cellKey' && z === 'vcDowntown' && (rawId === 'forceFieldEmitter' || rawId === 'correctionsArmory')) return runZoneAction(z, rawId);
+    if (itemId === 'vault8Pass' && z === 'vcDowntown' && rawId === 'vault8Gate') return runZoneAction(z, rawId);
+
+    // 3. Heavy Wrench & Mechanic Tools (Repair bonus on mechanical targets; brute-force padlock on cache)
+    if (itemId === 'wrench') {
+      if (z === 'processingGate' && rawId === 'cache') {
+        if (s.lockerUnlocked) { update('It is already unlocked.'); return openCacheLoot(); }
+        s.lockerUnlocked = true;
+        addHeat(1, 'You shear the rusted padlock hasp with the wrench.');
+        startAudio();
+        audio.play('unlock');
+        awardXP21(20, "forcing Connar's locker");
+        return;
+      }
+      if (z === 'processingAnnex' && rawId === 'pump') return applySkill('repair', rawId, meta);
+      if (z === 'outerCourtyard' && rawId === 'courtyardAutoDoc') return applySkill('repair', rawId, meta);
+      if (z === 'maintenanceTunnels' && rawId === 'geckoManifold') return runZoneAction(z, rawId);
+    }
+    if (item?.repairBonus) {
+      if ((z === 'processingAnnex' && rawId === 'pump') ||
+          (z === 'outerCourtyard' && rawId === 'courtyardAutoDoc') ||
+          (z === 'maintenanceTunnels' && rawId === 'geckoManifold') ||
+          (z === 'vcPerimeterRidge' && rawId === 'relayBeacon')) {
+        return applySkill('repair', rawId, { ...meta, toolBonus: item.repairBonus });
+      }
+    }
+
+    // 4. Lockpick Sets on locked containers & doors (+20% / +40% Fallout 2 tool bonus!)
+    if (item?.lockBonus) {
+      if ((z === 'processingGate' && (rawId === 'cache' || rawId === 'hatch')) ||
+          (z === 'vcVault8' && rawId === 'vault8WaterChips') ||
+          (z === 'outerCourtyard' && rawId === 'fieldPostDesk') ||
+          (z === 'vcDowntown' && rawId === 'correctionsArmory') ||
+          (z === 'maintenanceTunnels' && rawId === 'tunnelCache') ||
+          (z === 'stacksTenements' && rawId === 'cellarHatch')) {
+        return applySkill('lockpick', rawId, { ...meta, toolBonus: item.lockBonus });
+      }
+    }
+
+    audio.play('tick');
+    return update('That does nothing.');
+  }
   function applySkill(skill,id,meta=null){
     const s=st(), z=ACTIVE_ZONE_ID;
     if(inBattle()||modal.open)return;
@@ -845,24 +930,25 @@ window.initServantsModule = function initServantsModule() {
     // 5. Existing & expanded scripted Lockpick / Science / Repair interactions
     if(z==='processingGate'&&skill==='lockpick'&&rawId==='cache'){
       if(s.lockerUnlocked){
-        update('Connar’s Locker is already unlocked.');
+        update('It is already unlocked.');
         return openCacheLoot();
       }
       if(isJammed('locker')){
         audio.play('locked');
-        return update('The broken pick is still jammed in the padlock. Use Connar’s Key or force the hasp.');
+        return update('The lock is jammed.');
       }
       workMinutes(10);
-      const r = skillRoll16('lockpick', 10);
+      const r = skillRoll16('lockpick', 10 + (meta?.toolBonus || 0));
       if (r.ok) {
         s.lockerUnlocked = true;
+        startAudio();
         audio.play('unlock');
         awardXP21(25, "picking Connar's locker");
-        update('Lockpick (' + r.val + '%): You deftly pick the rusted padlock on Connar’s Locker. The locker is now unlocked.');
+        update('Lockpick (' + r.val + '%): You skillfully pick the lock.');
       } else {
         jam('locker');
         audio.play('locked');
-        update('Lockpick (' + r.val + '%): Your pick snaps inside the rusted padlock, jamming the tumblers! Use Connar’s Key or force the hasp.');
+        update('Lockpick (' + r.val + '%): You fail to pick the lock and jam the mechanism.');
       }
       return;
     }
@@ -1552,7 +1638,7 @@ window.initServantsModule = function initServantsModule() {
     const pellDead = isNpcDead('fitter', 'processingGate');
 
     if (s.chiefServant) {
-      return speakAs('The Bell   /   Roxy', 'Roxy', 'Skirt',
+      return speakAs('The Bell   /   Roxy', 'Roxy', 'Vest',
         'Lindner’s shiny new pet! You sold Connar’s Ledger and gave them our names — think that Inner Pass saves your hide out here?!',
         [
           ['“Back off, Roxy — I did what I had to survive.”', () => {
@@ -1565,7 +1651,7 @@ window.initServantsModule = function initServantsModule() {
     }
     if (s.manifoldStatus === 'mapped' || s.manifoldStatus === 'tapped') {
       burn('kess');
-      return speakAs('The Bell   /   Roxy', 'Roxy', 'Skirt',
+      return speakAs('The Bell   /   Roxy', 'Roxy', 'Vest',
         'Vex checked the conduit pressure — you locked the Gecko manifold for ' + (s.manifoldStatus === 'mapped' ? 'Old Sneed’s tunnel rats' : 'Marta’s lawyers') + '! The floodlight breaker won’t drop the grid now. Don’t come crawling to The Bell when the gavel falls.',
         [['Walk away.', hide]]);
     }
@@ -1574,7 +1660,7 @@ window.initServantsModule = function initServantsModule() {
       addSolidarity('bell', 2);
       s.cellChosen = s.cellChosen || 'bell';
       awardXP21(100, 'rigging the Gecko floodlight relay for Roxy');
-      return speakAs('The Bell   /   Roxy', 'Roxy', 'Skirt',
+      return speakAs('The Bell   /   Roxy', 'Roxy', 'Vest',
         'You rigged the Gecko conduit relay? Now we’re talking. The second you throw the breaker inside Central Council, Vault City’s floodlights die, the perimeter turrets go blind, and The Bell tears the gate wide open.',
         [['“Be ready for the signal.”', () => { hide(); update('The Bell blackout uprising is primed for the Second Auction at Central Council.'); }, 'good']]);
     }
@@ -1600,7 +1686,7 @@ window.initServantsModule = function initServantsModule() {
         addSolidarity('bell', 1);
         audio.play('skillOk');
         awardXP21(30, 'earning Roxy’s respect by dropping the Radscorpion');
-        speakAs('The Bell   /   Roxy', 'Roxy', 'Skirt',
+        speakAs('The Bell   /   Roxy', 'Roxy', 'Vest',
           'Saw you drop it myself. Maybe you aren’t soft vault stock after all. Rig the Gecko floodlight relay below — we could use a steady hand when the auction starts.',
           [['“Count on it.”', hide, 'good']]);
       }, 'good']);
@@ -1608,12 +1694,12 @@ window.initServantsModule = function initServantsModule() {
     if (!s.kessIntroDone) {
       choices.push(['“You’re Roxy — The Bell. What’s your play?”', () => {
         s.kessIntroDone = true; addSolidarity('bell', 1);
-        speakAs('The Bell   /   Roxy', 'Roxy', 'Skirt',
+        speakAs('The Bell   /   Roxy', 'Roxy', 'Vest',
           'Security took our courier’s pistol. Check the evidence locker in the Annex. If you want to help us, get down into the Vault 8 Maintenance Tunnels beneath The Stacks or the Annex. Rig the Gecko power relay so we can kill Vault City’s floodlights on cue. Fair warning: once you wire that relay for us, Sneed’s tunnel route is toast.',
           [['“I’ll keep that in mind.”', hide]]);
       }]);
     } else {
-      choices.push(['“Where do I find your people in The Stacks?”', () => speakAs('The Bell   /   Roxy', 'Roxy', 'Skirt',
+      choices.push(['“Where do I find your people in The Stacks?”', () => speakAs('The Bell   /   Roxy', 'Roxy', 'Vest',
         'Walk west through the green exit into The Stacks Tenements. Vex is staging conduit fuses beside the left salvage shed — and Rico’s cellar trapdoor drops straight down to the Gecko power pipes.',
         [['“Got it.”', hide]])]);
     }
@@ -1623,7 +1709,7 @@ window.initServantsModule = function initServantsModule() {
         addSolidarity('bell', 2);
         audio.play('skillOk');
         awardXP21(40, 'sharing Connar’s Final Holodisk with Roxy');
-        speakAs('The Bell   /   Roxy', 'Roxy', 'Skirt',
+        speakAs('The Bell   /   Roxy', 'Roxy', 'Vest',
           '…Huh. Six years Marta looked at me like I got Connar killed — and it was some Courtyard rat trading schedules for a day pass. You actually crawled through the Cistern brood for this? Respect, Thirteen.',
           [['“Connar didn’t want you three tearing each other apart.”', hide]]);
       }, 'good']);
@@ -1631,7 +1717,7 @@ window.initServantsModule = function initServantsModule() {
     if ((s.bellRelayReported || s.manifoldStatus === 'sabotaged') && state.companion?.id !== 'kess') {
       choices.push(['“Watch my back through Vault City — join my party, Roxy.” (Companion)', () => {
         recruitCompanion2274('kess');
-        speakAs('The Bell   /   Roxy (Companion)', 'Roxy', 'Skirt',
+        speakAs('The Bell   /   Roxy (Companion)', 'Roxy', 'Vest',
           'About time someone around here showed real spine. Loaded 10mm SMG ready — lead the way to Central Council, Thirteen!',
           [['“Stay sharp.”', hide]]);
       }]);
@@ -1644,13 +1730,13 @@ window.initServantsModule = function initServantsModule() {
         state.bag.molotov = (state.bag.molotov || 0) + 1;
         audio.play('skillOk');
         awardXP21(45, 'earning Roxy’s fierce respect as a Vault 13 exile');
-        speakAs('The Bell   /   Roxy', 'Roxy', 'Skirt',
+        speakAs('The Bell   /   Roxy', 'Roxy', 'Vest',
           'Hah! Exiled by your own Overseer, collared by Lynette’s ghosts — now THAT I respect! Take one of my home-brewed Molotovs, Thirteen. Next time a Vault door slams in your face, melt the hinges.',
           [['Pocket the Molotov Cocktail.', () => { hide(); update('Origin Payoff (Expelled from Vault 13): Roxy respects your grit and slips you a Molotov Cocktail (+1 Bell Solidarity)!'); }]]);
       }]);
     }
     choices.push(['“Easy, Roxy. I’m just looking around.”', hide]);
-    speakAs('The Bell   /   The Stacks', 'Roxy', 'Skirt', line, choices);
+    speakAs('The Bell   /   The Stacks', 'Roxy', 'Vest', line, choices);
   };
 
   // 12. Yard Gate (`hatch`), Storm Grate (`pump`), & Checkpoint Terminal (`console`)

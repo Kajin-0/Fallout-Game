@@ -458,7 +458,7 @@ window.addEventListener('keydown',e=>{
    if(/^[1-9]$/.test(k))$('.choices').children[Number(k)-1]?.click();
    return;
  }
- if(k==='escape'&&selectedSkill()){clearFieldSkill();update('Cancelled.');return}
+ if(k==='escape'&&(selectedSkill()||window.selectedFieldItem2274?.())){clearFieldSkill();update('Cancelled.');return}
  if(k==='escape'||k==='o'){e.preventDefault();menu();return}
  if(k==='1'&&!inBattle()){toggleSneak16();return}
  if(k==='2'&&!inBattle())return chooseFieldSkill('lockpick');
@@ -1044,8 +1044,9 @@ function hasWeaponOrFist20() {
       [78, 38, 1740, 620, .15, .5, .86], [82, 92, 265, 112, .15, 1.5, 'plate']
     ],
     unlock: [
-      [0, 28, 2620, 1460, .14, .4, .76], [26, 44, 3380, 1980, .13, .4, .72],
-      [54, 72, 1120, 520, .11, 1.2, 'plate']
+      [0, 22, 1650, 2450, .14, .6],
+      [42, 28, 2250, 3450, .15, .5],
+      [84, 58, 980, 1520, .12, 1.4]
     ]
   });
   const origPlay = Soundscape.prototype.play;
@@ -1599,16 +1600,31 @@ function targetSkillAction16(id) {
   return null;
 }
 
-function targetItemAction16(id) {
-  if (id === 'cache' && !state.story?.lockerUnlocked) {
-    if (state.bag.connarKey) return { label: "Use Connar's Key", fn: () => window.useCacheKey2274 ? window.useCacheKey2274() : go('cache') };
-    if (state.bag.wrench) return { label: 'Force Lock (Wrench)', fn: () => window.forceCacheLock2274 ? window.forceCacheLock2274() : go('cache') };
-    if (effectiveStat2274('strength') >= 8) return { label: 'Force Padlock (ST 8)', fn: () => window.forceCacheLock2274 ? window.forceCacheLock2274() : go('cache') };
+function openUseItemMenu2274(directTarget) {
+  if (!canManage() || inBattle() || modal.open || !directTarget) return;
+  clearFieldSkill();
+  startAudio(); audio.play('ui');
+  const ids = (typeof playerPackList2274 === 'function' ? playerPackList2274(state) : Object.keys(state.bag || {}))
+    .filter(k => k !== 'caps' && goods[k] && (state.bag?.[k] || 0) > 0 && (goods[k].targetUse || goods[k].heal || goods[k].kind === 'Access' || goods[k].kind === 'Tool' || goods[k].kind === 'Medical' || goods[k].kind === 'Papers'));
+  // Also include equipped items held in Active Hand Slots 1 & 2!
+  for (const h of (state.hands || [])) {
+    if (h && goods[h] && (state.bag?.[h] || 0) > 0 && !ids.includes(h) && (goods[h].targetUse || goods[h].heal || goods[h].kind === 'Access' || goods[h].kind === 'Tool' || goods[h].kind === 'Medical')) {
+      ids.unshift(h);
+    }
   }
-  if (id === 'hatch' && !state.room && state.bag.annexCard) return { label: 'Use Annex Card', fn: () => go('hatch') };
-  if (id === 'pump' && state.room && !state.story?.conduitOpened && state.bag.wrench) return { label: 'Use Wrench', fn: () => go('pump') };
-  return null;
+  const btns = ids.map(k => {
+    const qty = state.bag[k] || 0;
+    return [goods[k].name + (qty > 1 ? ' (×' + qty + ')' : ''), () => {
+      hide();
+      window.approachItem2274?.(k, directTarget.id, directTarget);
+    }];
+  });
+  btns.push(['Cancel.', hide]);
+  show('Backpack   /   Use Item', 'Use Item on ' + (directTarget.label || directTarget.id),
+    ids.length ? 'Select an item from your pack to use on ' + (directTarget.label || directTarget.id) + '.' : 'You have no usable items in your pack.',
+    btns);
 }
+window.openUseItemMenu2274 = openUseItemMenu2274;
 
 function pushWorker16(id) {
   const t = crew.find(w => w.id === id);
@@ -1669,11 +1685,11 @@ function openYardMenu16(id, clientX, clientY, propMeta = null) {
   } else if (!isZoneProp) {
     acts.push({ icon: 'use', label: id === 'dose' ? 'Check' : id.startsWith('__drop:') ? 'Pick up' : (id === 'hatch' || id === 'cache') ? 'Open' : 'Use', fn: () => go(id) });
   }
-  const itemAct = targetItemAction16(id);
-  if (itemAct && !inBattle() && !ct?.dead) acts.push({ icon: 'item', label: itemAct.label, fn: itemAct.fn });
-  // Authentic Fallout 2: Hold-Click Action Menu exposes Skilldex on EVERY NPC, prop, container, door, or corpse!
+  // Authentic Fallout 2: Hold-Click Action Menu exposes Backpack (Use Item) and Skilldex on EVERY interactive target!
   if (!inBattle() && !id.startsWith('__drop:')) {
-    acts.push({ icon: 'skill', label: 'Skilldex…', fn: () => skill16({ id: isZoneProp ? cleanPropId : id, label: title, kind: isNPC ? 'actor' : isEnemy ? 'enemy' : 'prop', actor: ct, prop: propMeta }) });
+    const tMeta = { id: isZoneProp ? cleanPropId : id, label: title, kind: isNPC ? 'actor' : isEnemy ? 'enemy' : 'prop', actor: ct, prop: propMeta };
+    if (!ct?.dead) acts.push({ icon: 'item', label: 'Use Item…', fn: () => openUseItemMenu2274(tMeta) });
+    acts.push({ icon: 'skill', label: 'Skilldex…', fn: () => skill16(tMeta) });
   }
   if (['cook', 'fitter', 'clerk'].includes(id) && !inBattle() && !ct?.dead && !ct?.hostile) {
     acts.push({ icon: 'push', label: 'Push', fn: () => pushWorker16(id) });
@@ -1729,6 +1745,10 @@ function updateCursorVisual16(e, hit) {
   }
 
   if(selectedSkill())badge.textContent=selectedSkill().replace('firstAid','First Aid').toUpperCase();
+  else if(window.selectedFieldItem2274?.()){
+    const fi=window.selectedFieldItem2274();
+    badge.textContent='USE '+(goods[fi]?.name||fi).toUpperCase();
+  }
   const out = reticle.lastElementChild;
   const canPreviewAttack = field.classList.contains('attack-mode') && canManage() && !modal.open;
   if (canPreviewAttack && tgt && tgt.hp > 0 && !tgt.dead) {
@@ -2054,7 +2074,7 @@ function wireYardControls16() {
       }
       return;
     }
-    const armedSkillGround = selectedSkill();
+    const armedSkillGround = selectedSkill() || window.selectedFieldItem2274?.();
     if (armedSkillGround) {
       const box = field.getBoundingClientRect();
       const wx = (e.clientX - box.left - offsetX) / sceneScale;
@@ -2071,12 +2091,9 @@ function wireYardControls16() {
     }
     const targetCell = hit.cell || hit.closestCell;
     if (targetCell) {
-      const clickedExit = typeof window.isPointOnExit2274 === 'function' && (window.isPointOnExit2274(targetCell) || window.isPointOnExit2274(worldMouse16));
       player.running = wantRun;
-      pointer = null;
-      worldMouse16 = null;
+      pointer = hit.cell || null;
       navigate(targetCell);
-      if (clickedExit) window.clearHexCursor2274?.();
     }
   });
 
@@ -2084,7 +2101,7 @@ function wireYardControls16() {
     if (!ready || modal.open || gate18) return;
     e.preventDefault();
     clearTimeout(yardHold16); swipe = null;
-    if(selectedSkill()){clearFieldSkill();update('Cancelled.');return}
+    if(selectedSkill()||window.selectedFieldItem2274?.()){clearFieldSkill();update('Cancelled.');return}
     if (yardMenuOpen16) { closeYardMenu16(); return; }
     cycleYardMode16();
   });

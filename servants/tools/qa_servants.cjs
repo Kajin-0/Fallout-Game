@@ -2782,6 +2782,75 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   ok(Object.values(escalation23).every(Boolean),
     'Single-hex cursor + Fallout 2 kin/murder exit-zone hostility & bystander fleeing pass: ' + JSON.stringify(escalation23));
 
+  // 24. Authentic Fallout 2 Fixes: Roxy female Vest sprite + Trix male Jacket portrait, Red Hex stays over Green Exits until Right-Click to Pointer, Equip Connar's Key in Active Slot -> Unlock (unlock audio only!), Backpack Use Item menu, and Non-Spoiler Skilldex/Lock messages!
+  const fo2Polish24 = await ev(() => {
+    restart({ keepCharacter: false }); hide();
+    // 24a. Gender parity: Roxy (walker21 & companion kess) is female Vest; Trix (companion bex) portrait is male Jacket
+    const roxyWorldFemale = walker19.skin === 'Vest' && window.SERVANTS_NPCS.walker.skin === 'Vest';
+    const roxyCompFemale = window.COMPANION_ROSTER_2274.kess.skin === 'Vest' && window.COMPANION_ROSTER_2274.kess.portrait === 'Vest';
+    const trixCompMale = window.COMPANION_ROSTER_2274.bex.skin === 'Jacket' && window.COMPANION_ROSTER_2274.bex.portrait === 'Jacket';
+
+    // 24b. Red hex cursor MUST stay visible over GREEN location transitions in Move mode, and ONLY hide when right-clicked to Pointer (command) mode!
+    const greenExit = window.SERVANTS_ZONES.processingGate.exits.find(e => e.kind !== 'world');
+    const gPt = { x: greenExit.x, y: greenExit.y };
+    const gCell = nearest(gPt.x, gPt.y);
+    setYardMode16('move', true);
+    route = []; player.moving = false;
+    pointer = gCell; worldMouse16 = gPt; field.classList.add('pointing');
+    const origDrawHex = drawHex;
+    const hexOnGreenMove = [];
+    drawHex = (pt, style) => { hexOnGreenMove.push(style); return origDrawHex(pt, style); };
+    try { paintRoute(); } finally { drawHex = origDrawHex; }
+    const redHexVisibleOnGreenExit = hexOnGreenMove.length === 1 && hexOnGreenMove[0] === 'active';
+    setYardMode16('command', true);
+    const hexOnPointerMode = [];
+    drawHex = (pt, style) => { hexOnPointerMode.push(style); return origDrawHex(pt, style); };
+    try { paintRoute(); } finally { drawHex = origDrawHex; }
+    const redHexHiddenOnPointer = hexOnPointerMode.length === 0;
+    setYardMode16('move', true);
+
+    // 24c. Non-spoiler lock & Skilldex messages + Hold-Click authentic Fallout 2 "Use Item…" Backpack menu (no hardcoded "Use Connar's Key"!)
+    state.bag.connarKey = 1;
+    state.story.lockerUnlocked = false;
+    openYardMenu16('cache', 400, 300);
+    const menuLabels = [...document.querySelectorAll('#yardMenu16 button span')].map(s => s.textContent);
+    const menuHasBackpackNotSpoiler = menuLabels.includes('Use Item…') && !menuLabels.some(l => /Connar/i.test(l));
+    closeYardMenu16();
+
+    // Plain click locked message is authentic & non-specific
+    state.history = [];
+    inspectCache();
+    const lockedMsgClean = state.history.at(-1) === 'It is locked.';
+
+    // 24d. Equip Connar's Key in Active Hand Slot 1 -> Click #slot (useActive) -> Target Connar's Locker -> Plays ONLY 'unlock' (NEVER 'locked')!
+    const keyEquippable = goods.connarKey.equippable === true && goods.connarKey.targetUse === true && goods.lockpicks.equippable === true;
+    state.hands[0] = 'connarKey'; state.reserved[0] = 1; state.active = 0;
+    renderSlot();
+    useActive();
+    const itemTargetArmed = window.selectedFieldItem2274() === 'connarKey';
+    // Move hero flush to Connar's Locker so applyFieldItem2274 fires immediately cleanly
+    Object.assign(player, { cell: targets.cache.cell, x: targets.cache.cell.x, y: targets.cache.cell.y });
+    const origPlay = audio.play;
+    const keyCues = [];
+    audio.play = function (id, a) { keyCues.push(id); return origPlay.call(this, id, a); };
+    try {
+      clearFieldSkill();
+      window.applyFieldItem2274('connarKey', 'cache');
+    } finally {
+      audio.play = origPlay;
+    }
+    const unlockedByEquippedKey = !!state.story.lockerUnlocked && keyCues.includes('unlock') && !keyCues.includes('locked');
+
+    return {
+      roxyWorldFemale, roxyCompFemale, trixCompMale,
+      redHexVisibleOnGreenExit, redHexHiddenOnPointer,
+      menuHasBackpackNotSpoiler, lockedMsgClean,
+      keyEquippable, itemTargetArmed, unlockedByEquippedKey
+    };
+  });
+  ok(Object.values(fo2Polish24).every(Boolean),
+    'Authentic Fallout 2 polish (Roxy female sprite, Trix male portrait, red hex over green exits, equipped key unlock without locked audio, backpack Use Item & clean Skilldex) passes: ' + JSON.stringify(fo2Polish24));
+
   await ev(() => restart());
   ok(await ev(() => !document.querySelector('[data-zone-prop]')), 'Restart clears other zones’ markers');
   assert.deepEqual(errors, [], 'Zero console/page/network errors');

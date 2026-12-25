@@ -209,7 +209,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
 
   function triggerZoneInteraction(item, event) {
     if (!ready || modal.open || gate18 || motion20 || !player || state.hp <= 0 || state.ending) return;
-    if(selectedSkill()){
+    if(selectedSkill()||window.selectedFieldItem2274?.()){
       if(item.kind==='actor'&&window.unseenActor(item))return;
       return tryFieldSkill(item.id,item);
     }
@@ -1034,7 +1034,6 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   function roofCursor(z){
     if(yardMode16!=='move'||route.length||player.moving||tracked||!worldMouse16||!field.classList.contains('pointing')||
        field.classList.contains('attack-mode')||modal.open||gate18||motion20||
-       (typeof window.isPointOnExit2274==='function'&&window.isPointOnExit2274(worldMouse16))||
        (inBattle()&&state.combat.turn!=='player'))return;
     const pt=worldMouse16;
     if(!z.buildings?.some(b=>b.roofAlpha>.01&&b.roofRect&&pt.x>=b.roofRect[0]&&pt.x<=b.roofRect[2]&&
