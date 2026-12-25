@@ -2756,10 +2756,27 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     const stacksBystandersFleeing = getZoneHumanCombatants('stacksTenements').some(t => !t.dead && !t.weapon && t.flee && t.shaken === 'murder' && !!t.escape);
     leaveBattle('done');
 
+    // 23d. Spittoon kin-murder profile parity (curtisBar ID), Trix bulkhead text (no stale Bex), and scandal 55-day Act II preview!
+    restart({ keepCharacter: false }); hide();
+    travelToZone('vcSpittoon', [665, 495]);
+    const curt = getNpcCombatant('curtisBar', 'vcSpittoon');
+    curt.hp = 0; curt.dead = true; curt.assaulted = true;
+    witnessImpact([curt], player, true);
+    const curtisRecorded = !!state.story.kinMurders?.curtisBar && !!state.story.factionHostile?.caravan && !!state.story.pendingExitAlarm;
+    state.story.bexCisternAlly = true;
+    runZoneAction('maintenanceTunnels', 'cisternDoor');
+    const cisternSaysTrix = modal.open && pane.textContent.includes('Trix is armed') && !pane.textContent.includes('Bex');
+    hide();
+    state.story.act1Outcome = 'scandal';
+    checkZoneExitAccess({ kind: 'world' });
+    const worldPreviewSynced = modal.open && pane.textContent.includes('55-Day Probate & Annexation Clock') && pane.textContent.includes('Barnaby Fitch') && pane.textContent.includes('Northern Reclamation District');
+    hide();
+
     return {
       singleHexWhileWalking, singleHexWhileIdle,
       valerieRecorded, exitCombatStarted, exitGuardsHostile, exitCitizensFleeing,
-      joraRecorded, joraDeadInStacks, stacksHostileOnExit, stacksExitCombat, stacksBystandersFleeing
+      joraRecorded, joraDeadInStacks, stacksHostileOnExit, stacksExitCombat, stacksBystandersFleeing,
+      curtisRecorded, cisternSaysTrix, worldPreviewSynced
     };
   });
   ok(Object.values(escalation23).every(Boolean),

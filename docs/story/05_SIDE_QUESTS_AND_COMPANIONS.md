@@ -64,7 +64,7 @@ All companions use the full **Fallout 2 Companion System** (inventory, carry wei
 
 | Adventure / Hub | Ring & Level | Time Cost | Key Flags & Physical Proof | Downstream Payoff (Acts III & IV) |
 | :--- | :--- | :--- | :--- | :--- |
-| **Vault City Foundations** *(Act I)* | Ring 0 · Lv 1–4 | 3d | `connar_disk`, `dornResolved`, `troy_autodoc_mem`, `relay04_outcome` | Unites Stacks, unlocks Modoc, exposes Halvorsen's stamp, sets **Knight Torrence** / McAllister in Reno. |
+| **Vault City Foundations** *(Act I)* | Ring 0 · Lv 1–4 | 3d | `connarLastStandLooted`, `dornResolved`, `autoDocMemory`, `haleOutcome` | Unites Stacks, unlocks Modoc, exposes Halvorsen's stamp, sets **Knight Torrence** / McAllister in Reno. |
 | ***The Half-Life Clause* & *Reactor Pact*** *(Gecko)* | Ring 1 · Lv 3–6 | 1d leg *(0.5d Sneed)* · 4d hub / 3d side | `gecko_reactor_outcome`, `gecko_leased_saved`, `gecko_livestock_flag` | **Winter Math #1 (Vault 8 grow lamps)**; leased hands join Act IV; spoofing tap = **+3d delay & -1 Chief Bailiff relay**. |
 | ***The Boundary Line*** *(Modoc)* | Ring 1 · Lv 4–7 | 1.5d leg · 4d hub | `modoc_seed_corn`, `lupe_witness_ready`, `modoc_leased_freed` | **Winter Math #2 (seed corn south)**; decides **Lupe Ortega's** Proof of Life oath; unlocks **Artie's Wagon Pass**. |
 | ***The Tenants*** *(Sierra Foothills)* | Ring 1 · Lv 4–7 | 3d side | `bailiff7_outcome`, `tenancy_registry_key` | Early Bailiff combat tutorial; registry key lets you craft forged tenancy tags & eviction chits. |
@@ -76,4 +76,4 @@ All companions use the full **Fallout 2 Companion System** (inventory, carry wei
 | **Sierra Army Depot Killbox** *(SAD)* | Ring 4 · Lv 14–17 | 1.5d leg · 3d detour | `sad_triage_blackbox` | Physical proof that CENSUS-NET depots are a wartime cull weapon + elite gear & tenancy tags. |
 | **Vault 26 Core** *(Vault 26)* | Ring 4 · Lv 13–16 | 1.5d leg · 4d hub | `v26_halvorsen_page`, `v26_uplink_blown` | Signed `"Stacks: not exempt"` page turns Halvorsen in Act IV; blowing uplink/chute = **+4d delay & -1 Chief Bailiff relay**. |
 | **Navarro Ruins Warzone** *(Navarro)* | Ring 4+ · Lv 15–18 | 2.5d leg *(1.5d Cass)* · 3d detour | `navarro_lindqvist_disk` | Exposes Lindqvist's pre-2246 past, resolves McAllister, opens Vault 26 backdoor + elite loot. |
-| ***The Vault 13 Diaspora*** *(Multi-Region)* | Rings 1–4 | 3d side | `v13_diaspora_resolved` | Pays off Act I origin (`voluntary`, `raided`, `expelled`, `outsideBorn`) and grants Heritage Perk. |
+| ***The Vault 13 Diaspora*** *(Multi-Region)* | Rings 1–4 | 3d side | `v13_diaspora_resolved` | Pays off Act I origin (`voluntary`, `raided`, `slaver`, `outsideBorn`, `expelled`, `dontRemember`) and grants Heritage Perk. |

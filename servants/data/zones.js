@@ -1703,7 +1703,7 @@ window.SERVANTS_ZONES = {
         skin: 'T51b',
         x: 345, y: 368, dir: 2, scale: 0.96,
         label: 'Speak to Knight Torrence in T-51b Power Armor',
-        examine: 'A Western Brotherhood scout in weathered olive-and-steel T-51b Power Armor watching Relay 04 through the sandbagged overlook — one of the last knights still sweeping northern California before the retreat to Hidden Valley. He is uninjured.',
+        examine: 'A Western Brotherhood scout in weathered olive-and-steel T-51b Power Armor watching Relay 04 through the sandbagged overlook — one of the last knights still sweeping the NW Nevada–Northern California border before the retreat to Hidden Valley. He is uninjured.',
         anchor: [305, 410]
       },
       {

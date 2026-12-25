@@ -24,8 +24,11 @@ This document tracks the lore checks performed against *Fallout* (2161), *Fallou
 
 ---
 
-## 2. Act I Code Sync Notes (`servants/data/`)
-* `servants/data/dialogs.js`: Corrected plural `"spare G.E.C.K.s"` to singular `"second G.E.C.K."`, fixed 2274 regional news (removed 2277 Capital Wasteland clean-water anachronism and Broken Hills status), aligned Act II preview slides with Northwestern Nevada & Northern California, and standardized **Scribe-Knight Torrence** → **Knight Torrence** (also updated in `servants/data/zones.js`).
+## 2. Act I Code Sync Notes (`servants/data/` & `servants/engine/`)
+* `servants/data/dialogs.js`: Corrected plural `"spare G.E.C.K.s"` to singular `"second G.E.C.K."`, fixed 2274 regional news (removed 2277 Capital Wasteland clean-water anachronism and Broken Hills status), aligned Act II preview slides & Pip-Boy Automaps with Northwestern Nevada & Northern California, standardized **Scribe-Knight Torrence** → **Knight Torrence**, fixed lingering **`Bex`** → **`Trix`** on the Overflow Cistern bulkhead, separated spared **Corporal McAllister** from **Knight Torrence** in Relay 04 epilogue slides, added Pip-Boy **Street Status** (`Clean` / `Flagged` / `Marked Dead` / `Wanted`), foreshadowed Calloway's **Northern Reclamation District** tenancy in his Vault 8 personal log, and synced Act II preview/epilogue copy to the **60-day clock (55 days on `scandal`)**, **Vault 26**, and Day 1 **Barnaby Fitch** handoff.
+* `servants/data/zones.js`: Standardized **Knight Torrence** and updated his examine text from California-only to the NW Nevada–Northern California border.
+* `servants/engine/modules.js`: Fixed `KIN_MURDER_PROFILES_2274` key mismatches (`curtisBarkeeper` → `curtisBar`, `roseCassidy` → `cassVisitor`) so Spittoon murders trigger immediate exit escalation, and fixed `tessaStacks` murder bark (`Nellie` → `Tessa`).
+* `docs/story/01_ACT1_VAULT_CITY_BRIDGE.md` & `05_SIDE_QUESTS_AND_COMPANIONS.md`: Synced all **6** live Act I origins (`voluntary`, `raided`, `slaver`, `outsideBorn`, `expelled`, `dontRemember`) and exact engine flag names (`connarLastStandLooted`, `murderOutcome`, `haleOutcome`, `bosRecognized`, `dornResolved`, `bexCisternAlly`, `waterChipsFound`, `originPayoffUsed.autoDocMemory`).
 
 ---
 

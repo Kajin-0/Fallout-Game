@@ -3114,7 +3114,7 @@ window.initServantsModule = function initServantsModule() {
       if (id === 'cisternDoor') {
         return show('Vault 8 Maintenance Tunnels', 'North Overflow Cistern Bulkhead',
           'Heavy riveted steel stamped OVERFLOW BASIN 08-N. White chalk tally marks from Connar’s 2268 raid frame the latch, and hollow chitinous clicking echoes from the flooded grates beyond.' +
-          (s.bexCisternAlly ? '\n\nBex is armed and ready to cover your flank inside.' : ''),
+          (s.bexCisternAlly ? '\n\nTrix is armed and ready to cover your flank inside.' : ''),
           [
             ['Unlatch the bulkhead and enter the North Overflow Cistern.', () => {
               hide();
@@ -3733,8 +3733,12 @@ window.initServantsModule = function initServantsModule() {
         else if (s.dornResolved === 'soldJora') lines.push('Sold back to Den bounty hunter Butch for silver and quiet, Della disappeared down the eastern slaver road while the Stacks cookfire went cold.');
         if (s.murderOutcome === 'exposed') lines.push('Probate clerk Guthrie’s staged murder tore Councilor Halvorsen’s hardliner bloc apart in open session — shaking Vault City’s myth of stainless Citizens.');
         else if (s.murderOutcome === 'blackmailed') lines.push('Councilor Halvorsen quietly buried probate clerk Guthrie’s autopsy file — and never forgot the Vault 13 servant who knew what happened at 02:15.');
-        if (s.haleOutcome === 'talked' || s.haleOutcome === 'bosDuel' || s.bosRecognized) {
-          lines.push('Up on the northern red-rock ridge, Relay 04 finally fell quiet. Knight Torrence carried your Navarro patrol log south toward Hidden Valley — remembering a Vault 13 survivor who faced down Enclave Advanced Power Armor and walked away.');
+        if (s.bosRecognized || s.haleOutcome === 'bosDuel') {
+          lines.push('Up on the northern red-rock ridge, Relay 04 finally fell quiet. Knight Torrence carried your Navarro patrol log south toward Hidden Valley — remembering a Vault 13 survivor who faced down Enclave Advanced Power Armor and walked away.' +
+            (s.haleOutcome === 'talked' ? ' Spared on the ridge, Corporal McAllister slipped south without his armor toward New Reno.' : ''));
+        } else if (s.haleOutcome === 'talked') {
+          lines.push('Up on the northern red-rock ridge, Relay 04 finally fell quiet. Shaken by your Vault 13 suit, Corporal McAllister handed over his Navarro patrol log and vanished south toward New Reno' +
+            (s.rookGotEnclaveDisk ? ' while NCR Intelligence quietly archived the disk.' : ' — a ghost waiting on the frontier roads.'));
         } else if (s.haleOutcome === 'corvusSold') {
           lines.push('Tipped off by your deal with Councilor Halvorsen, Vault City patrols swept Relay 04 — finding only scorched basalt and an empty bunker where Corporal McAllister had already vanished north.');
         } else if (s.enclaveFragmentFound) {
@@ -3748,6 +3752,13 @@ window.initServantsModule = function initServantsModule() {
       const suitFooter = suitExposed()
         ? 'You walked through Act I in exposed Vault 13 blue — an unforgotten symbol cutting both ways.'
         : 'You survived Act I with your Vault 13 blue hidden beneath wasteland gear — trading recognition for breathing room.';
+
+      const act2ClockDays = outcomeId === 'scandal' ? 55 : 60;
+      const act2ClockLead = outcomeId === 'scandal'
+        ? 'With Councilor Halvorsen under house arrest, his New Reno backers trim five days off the probate clock — leaving fifty-five days until both your Death Certificate and the NCR annexation vote go final.'
+        : outcomeId === 'indentured'
+          ? 'Your Outer-Wall work-gang breakout on the Gecko pipeline road walks straight into Day 1 — sixty days until both your Death Certificate and the NCR annexation vote go final.'
+          : 'Beyond Vault City’s southern arch gate, the NCR annexation vote — and the pre-war probate deadline on Citizen Calloway’s Northern Reclamation District tenancy — sit sixty days away.';
 
       const slides = [
         {
@@ -3770,11 +3781,12 @@ window.initServantsModule = function initServantsModule() {
         },
         {
           kicker: 'ACT II PREVIEW   ·   NW NEVADA & NORTHERN CALIFORNIA (2274)',
-          title: 'The Sixty-Day Annexation Clock',
-          body: 'Beyond Vault City’s southern arch gate, the NCR annexation vote sits sixty days away.\n\n' +
-                'Gecko’s ghouls hold the power plant under Lenny and Skeeter’s apprentice Dottie (Harold’s old chair sits empty since he wandered east). Modoc’s creek farms brace for night raiders, Redding’s gold mines choke under Kimball’s ranch barons and Brotherhood raids, and New Reno’s families panic as the New Vegas Strip lights up. Out along the roads, Klamath, The Den, Broken Hills’s ruins, Sierra Army Depot, and Navarro’s ghosts all wait — thirty-two years after the oil rig burned.\n\n' +
+          title: act2ClockDays === 55 ? 'The Fifty-Five-Day Probate & Annexation Clock' : 'The Sixty-Day Probate & Annexation Clock',
+          body: act2ClockLead + '\n\n' +
+                'On Day 1 out on the road, Barnaby Fitch waits at a folding table with your name on a pre-dated Death Certificate (Marked Dead) and rifles behind his chair — because while Calloway’s registered tenant lives, the Title Guild’s reclamation depots cannot clear the northern towns.\n\n' +
+                'Gecko’s ghouls hold the power plant under Lenny and Skeeter’s apprentice Dottie (Harold’s old chair sits empty since he wandered east). Modoc’s creek farms brace for night raiders, Redding’s gold mines choke under Kimball’s ranch barons and Brotherhood raids, and New Reno’s families panic as the New Vegas Strip lights up. Out along the roads, Klamath, The Den, Broken Hills’s ruins, Sierra Army Depot, Vault 26, and Navarro’s ghosts all wait — thirty-two years after the oil rig burned.\n\n' +
                 'You may keep exploring all 13 Vault City locations, upgrade weapons with Valerie, or save your Act I state for Act II.',
-          foot: 'END OF ACT I — SERVANTS OF THE GATE'
+          foot: 'END OF ACT I — SERVANTS OF THE GATE   ·   ACT II CLOCK: ' + act2ClockDays + ' DAYS'
         }
       ];
 
@@ -3821,7 +3833,7 @@ window.initServantsModule = function initServantsModule() {
       if (parrisDead || corvusDead) {
         return show('Central Council Chamber   /   Martial Law', 'Blood on the Council Floor',
           'Empty brass casings litter the marble beneath the skylight. With ' + (corvusDead && parrisDead ? 'Councilor Halvorsen and Clerk Swanson' : corvusDead ? 'Councilor Halvorsen' : 'Auction Clerk Swanson') +
-          ' lying dead on the chamber floor, there will be no auction — only Security kill-orders across Northern California.',
+          ' lying dead on the chamber floor, there will be no auction — only Security kill-orders across Northwestern Nevada and Northern California.',
           [
             ['Flee Vault City as a bloodstained fugitive.', () =>
               resolveAct1Auction('outlaw', 'Blood on the Council Floor (Outlaw)',
@@ -5056,7 +5068,7 @@ window.initServantsModule = function initServantsModule() {
               'PERSONAL ENTRY — CITIZEN CALLOWAY (FILED TWO WEEKS BEFORE DEATH)\n' +
               '• Vault 8 Demographic Audit confirms zero live Citizen births across the past 48 months — the radiation-shielded gene pool is stalling.\n' +
               '• Councilor Halvorsen quietly directed Acquisition to flag any unmutated Vault-born subjects as “UNVERIFIED Salvage” so they can never leave Vault City jurisdiction.\n' +
-              '• I bought Lot #09’s Vault 13 contract to keep them out of Halvorsen’s hands until my Article IV Charter challenge reached the floor. If anything happens to me, my Estate Charter is sealed in Downtown Drawer 09 — and tell Thirteen they were never property.');
+              '• I bought Lot #09’s Vault 13 contract to keep them out of Halvorsen’s hands until my Article IV Charter challenge reached the floor — and as a final safeguard, I filed Lot #09 as lawful tenant of the pre-war Northern Reclamation District so no emergency probate sweep can clear the outer buffer while they live. If anything happens to me, my Estate Charter is sealed in Downtown Drawer 09 — and tell Thirteen they were never property.');
           }],
           ['Query Archive 2241: G.E.C.K. & Vault 13 Visitor Log.', () => readLog('ARCHIVE 2241 — CHOSEN ONE & G.E.C.K.',
             'VAULT 8 MAINFRAME RECORD 2241.06\n• Vault 8 G.E.C.K. deployed successfully (2091) to found Vault City.\n• Unscheduled visitor bearing Vault 13 jumpsuit accessed Central Computer (2241); supplied coordinates for Vault 13 and assisted Dr. Troy with Jet research.\n• Subsequent oil rig detonation (2242) collapsed West Coast Enclave command.')],
@@ -5403,14 +5415,18 @@ window.initServantsModule = function initServantsModule() {
     }
     if (ex.kind === 'world') {
       audio.play('ui');
+      const clockDays = s.act1Outcome === 'scandal' ? 55 : 60;
+      const handoffLine = s.act1Outcome
+        ? 'Act I complete (' + s.act1Outcome.toUpperCase() + ') — Day 1 on the road opens with Barnaby Fitch waiting at a folding table carrying your pre-dated Death Certificate (Marked Dead) and a live ' + clockDays + '-day probate & annexation clock.'
+        : 'Resolve your Second Auction inside Vault City first — Act II opens on Day 1 with Barnaby Fitch waiting on the frontier road once Act I is complete.';
       show('World Map   /   NW Nevada & Northern California (2274)', 'Leaving Vault City — Act II Preview',
-        'Beyond Vault City’s southern arch gate lies the Northwestern Nevada and Northern California frontier (Act II — 60-Day Annexation Clock):\n\n' +
+        'Beyond Vault City’s southern arch gate lies the Northwestern Nevada and Northern California frontier (Act II — ' + clockDays + '-Day Probate & Annexation Clock on Calloway’s Northern Reclamation District tenancy):\n\n' +
         '• GECKO — Ghoul reactor town powering Vault City’s grid (Lenny & Dottie; Harold’s old chair sits empty).\n' +
         '• MODOC & KLAMATH — Contested creek farms, Toxic Caves, and trapper trails.\n' +
         '• THE DEN & NEW RENO — Bounty boards, Strip-panic crime families, and Van Graff energy muscle.\n' +
         '• REDDING & BROKEN HILLS — NCR gold-to-ranching squeeze, disbanded mine ruins, and Marcus’s trail east.\n' +
         '• SIERRA ARMY DEPOT, VAULT 26 & NAVARRO RUINS — High-risk pre-war killboxes and covert-war ghosts.\n\n' +
-        'Resolve your Second Auction inside Vault City first — Act II regional travel opens once Act I is complete.',
+        handoffLine,
         [['Return inside Vault City.', hide]]);
       return false;
     }
@@ -5676,6 +5692,13 @@ window.initServantsModule = function initServantsModule() {
       const pAge = Number.isInteger(state.profile?.age) ? state.profile.age : 25;
       const pLv = state.profile?.level || 1;
       const pTraits = (state.traits || []).map(id => TRAITS21.find(t => t.id === id)?.name || id);
+      const streetStatus = (s.vcLockdown || s.vcWantedMurder || s.heat >= 8 || ['outlaw', 'gate', 'bell', 'indentured'].includes(s.act1Outcome))
+        ? 'Wanted'
+        : s.act1Outcome
+          ? 'Marked Dead (Act II Day 1)'
+          : (s.heat >= 4 || s.passRevoked)
+            ? 'Flagged'
+            : 'Clean';
       crtHtml = '<h4>Act I — Vault City Status</h4>' +
         quests.map(q =>
           '<div class="pip21-quest ' + (q.done ? 'done21' : '') + '"><strong>' + (q.failed ? '✗ ' : q.done ? '✓ ' : '• ') + q.title + '</strong><span>' + q.note + '</span></div>'
@@ -5685,7 +5708,7 @@ window.initServantsModule = function initServantsModule() {
         'Origin: ' + originLabel(s.origin) + '<br>' +
         'Garment: ' + (suitExposed() ? 'Exposed Vault 13 Jumpsuit (high Citizen scrutiny, low Stacks trust)' : 'Covered (' + outfit() + ')') + '<br>' +
         'Papers &amp; Keys: ' + (papers.length ? papers.join(' · ') : 'None') + '<br>' +
-        'Vault City Heat: ' + s.heat + '/10 · Ledger: ' + s.solidarity.ledger + ' · Gate: ' + s.solidarity.gate + ' · Bell: ' + s.solidarity.bell + '<br>' +
+        'Street Status: ' + streetStatus + ' · Vault City Heat: ' + s.heat + '/10 · Ledger: ' + s.solidarity.ledger + ' · Gate: ' + s.solidarity.gate + ' · Bell: ' + s.solidarity.bell + '<br>' +
         'Karma: ' + (typeof karmaTitle2274 === 'function' ? karmaTitle2274(s.karma || 0) : 'Wanderer') + ' (' + ((s.karma || 0) >= 0 ? '+' : '') + (s.karma || 0) + ') · Perks: ' + ((() => {
           const list = typeof formatPerksList2274 === 'function' ? formatPerksList2274(state) : (state.perks || []).map(pid => window.PERKS2274?.find(x => x.id === pid)?.name || pid);
           return list.length ? list.join(', ') : 'None';
@@ -5728,7 +5751,7 @@ window.initServantsModule = function initServantsModule() {
         '</div>' +
         '<div class="pip21-archive" style="margin-top:10px"><b>Regional Travel Notes</b>' +
         '• Green Exit Grids connect Vault City districts on foot.<br>' +
-        '• Red/Brown Exit Grids at the outer arch gate lead to the Northern California World Map.<br>' +
+        '• Red/Brown Exit Grids at the outer arch gate lead to the NW Nevada &amp; Northern California World Map.<br>' +
         (s.imprisoned ? '• Cell B is sealed. Speak to Barkus or inspect the force-field relay.' :
           '• Stark checks passes at the Inner Gate. Bring Annex papers or a stamped pass. Vault 8 requires separate clearance.<br>' +
           (!s.tunnelsDiscovered ? '• Uncharted service shafts are off detail. Look for a way down on foot.' : '• Your tunnel route is off the books.')) +

@@ -8,10 +8,11 @@ This document locks the handoff from the playable Act I vertical slice (`/home/U
 
 In *Fallout 2* (2241–2242), the Enclave kidnapped Vault 13's human dwellers, replaced them with intelligent Deathclaws (later wiped out by Frank Horrigan), and the Chosen One rescued the humans from Poseidon Oil Rig to co-found **New Arroyo**.
 
-All four Act I origins (`servants/data/dialogs.js`) fit this history and pay off during **The Vault 13 Diaspora** side quest:
-* **`voluntary` / `raided` (Age ~32–34):** Born inside Vault 13 shortly before the 2241 Enclave raid (or rescued as an infant and raised among Vault 13 elders inside New Arroyo or a northern splinter camp). Your Vault 13 jumpsuit is genuine family stock.
+All six selectable Act I origins (`servants/data/dialogs.js`: `voluntary`, `raided`, `slaver`, `outsideBorn`, `expelled`, `dontRemember`) fit this history and pay off during **The Vault 13 Diaspora** side quest:
+* **`voluntary` / `raided` / `slaver` (Age ~32–34):** Born inside Vault 13 shortly before the 2241 Enclave raid (or rescued as an infant and raised among Vault 13 elders inside New Arroyo or a northern splinter camp), before leaving the road voluntarily, being seized by an Acquisition patrol, or getting bought off a Den slaver chain. Your Vault 13 jumpsuit is genuine family stock.
 * **`outsideBorn`:** Born on the road or in New Arroyo to Vault 13 survivors or descendants of the 2162 Vault 13 schism that followed the Vault Dweller out.
 * **`expelled`:** Expelled by conservative surviving Vault 13 Elders who clung to old Overseer isolationism even after 2242—so Dr. Troy's Act I line (*"Expelled by your own Vault 13 Overseer… just like the original Vault Dweller in 2161"*) holds true.
+* **`dontRemember`:** Woke in Processing with collar-intake sedative amnesia; running the Vault 8 Auto-Doc neural-toxicology scan (`originPayoffUsed.autoDocMemory`) recovers Halvorsen's order to stamp your file `UNVERIFIED` and Calloway's bid to protect you.
 
 ---
 
@@ -27,14 +28,14 @@ All four Act I origins (`servants/data/dialogs.js`) fit this history and pay off
 
 | Act I Flag / Quest | Act II–IV Payoff |
 | :--- | :--- |
-| **Origin (`voluntary`, `raided`, `expelled`, `outsideBorn`)** | Pays off in **The Vault 13 Diaspora** side quest, shaping who recognizes your family and which Heritage Perk you earn. |
-| **Connar's 2268 Final Holodisk** | Recovered from the Overflow Cistern & played for Marta, Old Sneed, and Roxy → unites all three Stacks cells into a **United Stacks Delegation** in Act IV. |
-| **Murder on Citizen's Walk (Probate Clerk Guthrie)** | `exposed`: Halvorsen enters Act II under house arrest (in Act IV he appears only as a witness; show him the Stacks on the exemption list and he testifies against Lindqvist). `blackmailed`: Halvorsen feeds you Title Guild intel in Act III. `framedHollis`: Dr. Troy's clinic is understaffed in Act IV. |
-| **Relay 04 — Ghosts of Navarro (`halden` / `hale`)** | Sided with **Knight Torrence**: Brotherhood scouts grant safe passage in New Reno and help crack CENSUS-NET's signal. Spared **Corporal McAllister**: McAllister surfaces in New Reno as a **non-roster Act III contact** with a Vault 26 backdoor and a lead to **Navarro Ruins** (and only becomes eligible as an alternate recruit for the **Broker-exclusive companion slot** if you burn or leverage his Navarro dossier on the villain track). Sold disk to **Halvorsen**: Vault 26 security is heavier. |
-| **The Bounty on Della (`dornResolved`)** | Freed Della & handled Butch → Della opens doors in **Modoc**, and Butch's old gang boss in **The Den** puts a price on your head. Sold Della to Butch → Modoc homesteaders meet you with shotguns. |
+| **Origin (`voluntary`, `raided`, `slaver`, `outsideBorn`, `expelled`, `dontRemember`)** | Pays off in **The Vault 13 Diaspora** side quest, shaping who recognizes your family and which Heritage Perk you earn. |
+| **Connar's 2268 Final Holodisk (`connarLastStandLooted`)** | Recovered from the Overflow Cistern & played for Marta, Old Sneed, and Roxy → unites all three Stacks cells into a **United Stacks Delegation** in Act IV. |
+| **Murder on Citizen's Walk (`murderOutcome` — Probate Clerk Guthrie)** | `exposed`: Halvorsen enters Act II under house arrest (in Act IV he appears only as a witness; show him the Stacks on the exemption list and he testifies against Lindqvist). `blackmailed`: Halvorsen feeds you Title Guild intel in Act III. `framedHollis`: Dr. Troy's clinic is understaffed in Act IV. |
+| **Relay 04 — Ghosts of Navarro (`haleOutcome` / `bosRecognized`)** | Sided with **Knight Torrence**: Brotherhood scouts grant safe passage in New Reno and help crack CENSUS-NET's signal. Spared **Corporal McAllister** (`talked`): McAllister surfaces in New Reno as a **non-roster Act III contact** with a Vault 26 backdoor and a lead to **Navarro Ruins** (and only becomes eligible as an alternate recruit for the **Broker-exclusive companion slot** if you burn or leverage his Navarro dossier on the villain track). Sold disk to **Halvorsen** (`corvusSold`): Vault 26 security is heavier. |
+| **The Bounty on Della (`dornResolved`)** | Freed Della & handled Butch (`duel`, `tricked`, or `joraHidden`) → Della opens doors in **Modoc**, and Butch's old gang boss in **The Den** puts a price on your head. Sold Della to Butch (`soldJora`) → Modoc homesteaders meet you with shotguns. |
 | **Trix (`bexCisternAlly`)** | Survives Act I → full Act II companion with their raided-caravan revenge arc stretching from **The Den** to **Redding**. |
-| **Vault 8 Water Chip Relic** | Pocketed from Vault 8's shipping-error crate → triggers unique dialogue with **Lenny** in Gecko and **Vault 26's Quartermaster bots**. |
-| **Dr. Troy Auto-Doc Memory** | Proves Halvorsen ordered your `UNVERIFIED` stamp to trap you inside the walls—physical proof you can slam down in Act IV. |
+| **Vault 8 Water Chip Relic (`waterChipsFound`)** | Pocketed from Vault 8's shipping-error crate → triggers unique dialogue with **Lenny** in Gecko and **Vault 26's Quartermaster bots**. |
+| **Dr. Troy Auto-Doc Memory & Autopsy (`originPayoffUsed.autoDocMemory` / `murderClues.autopsy`)** | Proves Halvorsen ordered your `UNVERIFIED` stamp to trap you inside the walls (and confirmed Vault 8 surgical sedative killed Guthrie)—physical proof you can slam down in Act IV. |
 
 ---
 
@@ -55,7 +56,7 @@ No matter which of the 11 Act I endings got you out of Vault City, Act II opens 
 
 However the ambush ends, you are now **Marked Dead**, you hold **Calloway's Brass Cylinder** pointing to the three survey taps (Gecko, Modoc, Redding), and a live **60-day count** appears in your journal (**55 days** on the `scandal` route).
 
-### All 11 Act I Endings — Starting Gear, Sponsors & Pursuers
+### All 11 Act I Endings (+ Indentured Breakout) — Starting Gear, Sponsors & Pursuers
 
 | Act I Outcome (`act1Outcome`) | Starting Street Status | Starting Sponsor / Pursuer | Road Where Fitch Sets His Table |
 | :--- | :--- | :--- | :--- |
