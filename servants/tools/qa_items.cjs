@@ -14,6 +14,9 @@ browser(file, '.', async ({ p, ev, drag, key }) => {
     if (state.hands.some(Boolean) || state.bag.spear) throw Error('Loadout changed');
     state.bag.connarKey = 1;
     inspectCache();
+    if (modal.open || state.story.lockerUnlocked) throw Error('Locked locker should not auto-open');
+    unlockCacheWithKey2274();
+    inspectCache();
   });
   await take();
   await ev(() => {
@@ -57,6 +60,7 @@ browser(file, '.', async ({ p, ev, drag, key }) => {
       !state.bag.pistol223||!state.bag.combatShotgun||state.bag.plasmaPistol)throw Error('Store tiers');
     // Independent equipment coverage. These reserves belong only to the test range.
     Object.assign(state.bag,{smg10:1,ammoAP:8,huntingRifle:1,plasmaPistol:1,laserRifle:1,
+      sharpenedSpear:1,throwingSpear:1,
       smallCell:16,fusionCell:12,fmj223:18,shells12:8,ammo:53});
     for(const id of ['smg10','combatShotgun','pistol223','huntingRifle','plasmaPistol','laserRifle','pistol']){
       const mag=weaponState(id);
@@ -77,8 +81,8 @@ browser(file, '.', async ({ p, ev, drag, key }) => {
       return el.parentElement.dataset.loot;
     }));
   });
-  assert.equal(new Set(art).size, 11);
-  console.log('PASS four progression caches and separate weapon fixture, Take All, no restock, all 11 inventory images decoded');
+  assert.equal(new Set(art).size, 13);
+  console.log('PASS four progression caches and separate weapon fixture, Take All, no restock, all 13 inventory images decoded');
   await drag('.inv-pack [data-loot="smg10"]','[data-hand="0"]');
   await drag('.inv-pack [data-loot="ammoAP"]','[data-hand="0"]');
   assert.deepEqual(await ev(() => [handAction(state),weaponState().rounds,weaponState().ammoType,state.bag.ammo]),['smg10',8,'ammoAP',53]);
@@ -108,10 +112,16 @@ browser(file, '.', async ({ p, ev, drag, key }) => {
     putAt(2);
     check(startCombat(),'combat');
     const c=state.combat;
+    // Verify regular spears (spear, sharpenedSpear) cannot be thrown; only dedicated throwingSpear throws!
+    check(!modes18('spear').includes(3) && !modes18('spear').includes(4), 'regular spear must not have throw mode');
+    check(!modes18('sharpenedSpear').includes(3) && !modes18('sharpenedSpear').includes(4), 'sharpened spear must not have throw mode');
+    check(modes18('throwingSpear').includes(3) && !modes18('throwingSpear').includes(0), 'throwingSpear must be throw-only');
+    equip(state,'spear',0); weaponState('spear').gunMode=3;
+    check(mode18('spear').thrust && !mode18('spear').throwing, 'forcing gunMode=3 on regular spear stays Thrust');
     for(const [id,selector,ap,shots,rng] of [
       ['smg10',3,6,8,20],['combatShotgun',3,6,3,18],['combatShotgun',0,5,1,22],
       ['huntingRifle',0,5,1,40],['pistol223',0,5,1,30],['plasmaPistol',0,5,1,20],
-      ['laserRifle',0,5,1,45],['pistol',0,5,1,25],['spear',0,4,0,2],['spear',3,6,0,8]
+      ['laserRifle',0,5,1,45],['pistol',0,5,1,25],['spear',0,4,0,2],['sharpenedSpear',0,4,0,2],['throwingSpear',3,6,0,8]
     ]){
       c.ap=10;c.action=null;
       check(equip(state,id,0),'equip '+id);
@@ -134,7 +144,8 @@ browser(file, '.', async ({ p, ev, drag, key }) => {
       check(mag.rounds===before-shots,'consumption '+id);
       report.push(id+' '+m.name);
     }
-    check(!state.hands[0]&&!state.bag.spear&&state.drops.some(d=>d.id==='spear'),'spear not recoverable');
+    check(!state.hands[0]&&!state.bag.throwingSpear&&state.drops.some(d=>d.id==='throwingSpear'),'throwingSpear not recoverable');
+    check(state.bag.spear===1&&state.bag.sharpenedSpear===1,'regular spears stayed in inventory');
     c.action=null;c.ap=10;
     equip(state,'smg10',0);
     const smg=weaponState();
@@ -145,16 +156,16 @@ browser(file, '.', async ({ p, ev, drag, key }) => {
     check(c.ap===8&&smg.rounds===30&&state.bag.ammo===reserve-30&&state.bag.ammoAP===3,'2 AP reload');
     c.action=null;
     restoreDuel();
-    check(!state.drops.length&&state.bag.spear===1&&weaponState('smg10').rounds===8,'retry');
+    check(!state.drops.length&&state.bag.throwingSpear===1&&weaponState('smg10').rounds===8,'retry');
     return report;
   });
   await ev(() => {
-    equip(state,'spear',0);
+    equip(state,'throwingSpear',0);
     weaponState().gunMode=3;
     renderSlot();
     attackTarget();
   });
-  await p.waitForFunction(() => !state.combat.action && !state.bag.spear);
+  await p.waitForFunction(() => !state.combat.action && !state.bag.throwingSpear);
   await ev(() => {
     state.combat.foe.hp=0;
     endCombat();
@@ -162,7 +173,7 @@ browser(file, '.', async ({ p, ev, drag, key }) => {
     Object.assign(player,{cell,x:cell.x,y:cell.y});
     pickupDrop21(0);
   });
-  await p.waitForFunction(() => !motion20 && state.bag.spear===1 && !state.drops.length);
-  console.log('PASS timed spear throw and post-combat recovery');
+  await p.waitForFunction(() => !motion20 && state.bag.throwingSpear===1 && !state.drops.length);
+  console.log('PASS timed throwing spear throw and post-combat recovery');
   console.log('PASS save, reload, retry, throw drop and '+results.join(', '));
 }).catch(e=>{ console.error(e.stack.slice(0,1000)); process.exitCode=1; });

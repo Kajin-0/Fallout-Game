@@ -15,8 +15,8 @@ window.SERVANTS_NPCS = {
   stations: [
     {
       id: 'cook',
-      skin: 'Skirt', // Existing 3D placeholder -> Marta Voss (The Ledger)
-      name: 'Marta Voss',
+      skin: 'Skirt', // Existing 3D placeholder -> Marta Kowalski (The Ledger)
+      name: 'Marta Kowalski',
       role: 'The Ledger',
       examine: 'A sharp-eyed Stacks organizer with ink-stained fingers and folded petitions tucked in her pocket. She is uninjured.',
       lo: 445, hi: 555, feet: 505,
@@ -25,8 +25,8 @@ window.SERVANTS_NPCS = {
     },
     {
       id: 'fitter',
-      appearance: 'D', skin: 'Peasant', // Weathered male tunnel runner -> Old Pell (The Gate)
-      name: 'Old Pell',
+      appearance: 'D', skin: 'Peasant', // Weathered male tunnel runner -> Old Sneed (The Gate)
+      name: 'Old Sneed',
       role: 'The Gate',
       examine: 'Weathered tunnel runner with chalk dust on his sleeves and calm, watchful eyes. He is uninjured.',
       lo: 680, hi: 790, feet: 465,
@@ -36,7 +36,7 @@ window.SERVANTS_NPCS = {
     {
       id: 'clerk',
       skin: 'Vault', appearance: 'C',
-      name: 'Clerk Halvorsen',
+      name: 'Clerk Lindner',
       role: 'Acquisition Office',
       examine: 'A crisp Vault City bureaucrat in a pressed jumpsuit clutching an UNVERIFIED bond dossier. He is uninjured.',
       lo: 1185, hi: 1275, feet: 685,
@@ -46,8 +46,8 @@ window.SERVANTS_NPCS = {
   ],
   walker: {
     id: 'walker21',
-    skin: 'Jacket', // Existing 3D Leather Jacket placeholder -> Kess (The Bell)
-    name: 'Kess',
+    skin: 'Jacket', // Existing 3D Leather Jacket placeholder -> Roxy (The Bell)
+    name: 'Roxy',
     role: 'The Bell',
     examine: 'Hard-jawed servant in a scuffed leather jacket, pacing the cracked concrete apron outside the Stacks. She is uninjured.',
     lo: 380, hi: 560, feet: 695,

@@ -126,7 +126,7 @@ const file=resolve(process.argv[2]||'index.html'),video=process.argv[3];
   });
   await test('companion escalation',()=>{
     scene(0);recruitCompanion2274('bex');const tr=getNpcCombatant('courtyardTrader');
-    // The new caravan guards also respond. Place Bex next to the intended target.
+    // The new caravan guards also respond. Place Trix next to the intended target.
     shotAt(tr,1);tr.hp=1;
     Object.assign(state.companion,{x:tr.x-36,y:tr.y+28});
     const rand=Math.random;try{Math.random=()=>.04;runCompanionCombatTurn2274();

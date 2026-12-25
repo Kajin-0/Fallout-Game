@@ -8,9 +8,9 @@ You were hired at six.
 
 ## Play the opening
 
-At Pump Station 07, open **LOG → Read your death notice**. Read the carbon and ask Mara Voss about the body before you leave her window. Find out why she wants you to choose which of her two children gets water. You can also ignore the wire and hear about your death from the man who certified it.
+At Pump Station 07, open **LOG → Read your death notice**. Read the carbon and ask Nora Kowalski about the body before you leave her window. Find out why she wants you to choose which of her two children gets water. You can also ignore the wire and hear about your death from the man who certified it.
 
-At the dispatch terminal, send the water. Choose **Meet the claims rider**. Kit Vale has one thumb pad, a brass punch and a box of sterile filters. He'll tell you exactly what a live courier costs the ward.
+At the dispatch terminal, send the water. Choose **Meet the claims rider**. Artie Delvecchio has one thumb pad, a brass punch and a box of sterile filters. He'll tell you exactly what a live courier costs the ward.
 
 That interview, the receipt and the cobbler's ticket are playable in v0.9.0. The next map, people and resolutions below are proposed. The story is original. Its placement in 2242 on a Nevada freight spur outside New Reno is a working choice. Nobody needs to meet a famous character or decide the outcome of the main games.
 
@@ -26,9 +26,9 @@ The first chapter should answer who he was. The second asks what he was buying. 
 
 ## What actually happened
 
-Three years ago the courier left a worn pair of boots in part exchange at the Voss shop. Old Voss paid four caps for the pair and kept the signed repair slip. The boot trade doubled as the road's only reliable record of names, dates and thumbprints.
+Three years ago the courier left a worn pair of boots in part exchange at the Kowalski shop. Old Kowalski paid four caps for the pair and kept the signed repair slip. The boot trade doubled as the road's only reliable record of names, dates and thumbprints.
 
-Palisade Mutual would insure a settled person with a verifiable local account. It would also accept an old invoice as proof of residence. Voss's daughter **Nell** used the abandoned receipts to enroll seasonal workers who had neither. She gave a size-nine pair to **Emil Rice**. He took your place on paper, drew badge 413, and wore the boots until she had to replace everything except the tongues. The blue stitches are hers. His sister Ada collected part of his wages under the same borrowed family name.
+Sierra-Washoe Mutual would insure a settled person with a verifiable local account. It would also accept an old invoice as proof of residence. Kowalski's daughter **Nellie** used the abandoned receipts to enroll seasonal workers who had neither. She gave a size-nine pair to **Emil Rice**. He took your place on paper, drew badge 413, and wore the boots until she had to replace everything except the tongues. The blue stitches are hers. His sister Ada collected part of his wages under the same borrowed family name.
 
 Last week Emil learned that the night foreman charged Palisade a premium for every relief worker and put two people through each account, day and night. Only the first death ever pays. Emil normally worked days. He volunteered for one last early clinic run, then booked his own replacement. The job offer that brought you here was his. He didn't ask you to volunteer. He meant to meet you at six and ask you to put your name to a complaint. The complaint is still folded inside his meal tin.
 
@@ -40,19 +40,19 @@ At 05:40 a lift cage jammed on the clinic run. Emil died getting the last patien
 
 Start at the kitchen after the water decision. A square of blue thread hangs from a soup ladle. If the kitchen closed, someone has chalked a forwarding address on the empty soup pot. Let the player turn it over.
 
-> **Nell** — You walked all the way here to complain about a three-year-old repair?
+> **Nellie** — You walked all the way here to complain about a three-year-old repair?
 >
 > **Courier** — It outlasted the customer.
 >
-> **Nell** — Well, that's the guarantee.
+> **Nellie** — Well, that's the guarantee.
 
-Nell taps a nail through the ticket and hangs it on the wall. A hundred slips swing together. Give that sound a second before the next line.
+Nellie taps a nail through the ticket and hangs it on the wall. A hundred slips swing together. Give that sound a second before the next line.
 
-> **Nell** — Pick yours out.
+> **Nellie** — Pick yours out.
 >
 > **Courier** — I just gave you mine.
 >
-> **Nell** — Then whose is that one?
+> **Nellie** — Then whose is that one?
 
 The second slip is for a right boot, size eleven. Someone is already walking the night route as 413.
 
@@ -62,15 +62,15 @@ Water determines who is physically present. Filing determines who will open a do
 
 | Water sent | Death stands · 30 days | Claim canceled · 0 days | Bond posted · 7 days |
 | --- | --- | --- | --- |
-| Dry Lake | Ride with the evacuation truck to Nell's working kitchen. The driver will vouch for a dead courier. | Get a name from a patient on the departing truck before claiming the body. | The night foreman has taken a seat on the truck. Trade a place on the kitchen crew for the manifest. |
-| Mercy | The driver takes filters to a working ward. Nell has moved her bench to the ration line. | Show the receipt at the cooler. A nurse asks you to face the ward you just cost a month of supplies. | The foreman is unloading water at Mercy. Offering to carry his shift gets you into the office at dusk. |
-| Both | Nell feeds you under a false name. Your own ration card has a neat hole in it. | The kitchen can feed the ward. It can't sterilize a dressing. Nell will trade her book for a supply lead. | Both crews can testify. They want opposite things done with the book. Your wages are still on the line. |
+| Dry Lake | Ride with the evacuation truck to Nellie's working kitchen. The driver will vouch for a dead courier. | Get a name from a patient on the departing truck before claiming the body. | The night foreman has taken a seat on the truck. Trade a place on the kitchen crew for the manifest. |
+| Mercy | The driver takes filters to a working ward. Nellie has moved her bench to the ration line. | Show the receipt at the cooler. A nurse asks you to face the ward you just cost a month of supplies. | The foreman is unloading water at Mercy. Offering to carry his shift gets you into the office at dusk. |
+| Both | Nellie feeds you under a false name. Your own ration card has a neat hole in it. | The kitchen can feed the ward. It can't sterilize a dressing. Nellie will trade her book for a supply lead. | Both crews can testify. They want opposite things done with the book. Your wages are still on the line. |
 
 Every route reaches the same physical shop and one verifiable fact, Emil's name. Give each route one unique witness, one cost and one way to recover if an NPC refuses. The reserve is a genuine win for patient transport and the kitchen. It has no bearing on the insurance clause.
 
 ### Investigation that survives a failed check
 
-- **Talk** to Nell. Show her the blue seam or bring the kitchen a paying customer. If she trusts you, she volunteers Emil's name and asks you to keep Ada off the form.
+- **Talk** to Nellie. Show her the blue seam or bring the kitchen a paying customer. If she trusts you, she volunteers Emil's name and asks you to keep Ada off the form.
 - **Examine** the heel press. The carbon under its pad reads E. RICE. Compare it with the county receipt or the driver's delivery book. Neither step consumes either clue.
 - **Work** a relief shift. The dispatcher gives you a meal tin with Emil's full name cut into the lid. His sister recognizes the dent. This slower route needs no skill roll, quest token or violence.
 

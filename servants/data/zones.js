@@ -402,6 +402,28 @@ window.SERVANTS_ZONES = {
         label: 'Vault City Guard',
         examine: 'A disciplined Vault City gate sentry backing up Sergeant Stark along the northern wall. He is uninjured.',
         anchor: [765, 245]
+      },
+      {
+        id: 'yardLockdown1',
+        name: 'Vault City Rapid-Response Guard',
+        ambientRole: 'guard',
+        skin: 'Combat',
+        showWhen: () => !!state?.story?.vcLockdown,
+        x: 1055, y: 455, dir: 2, scale: 0.93,
+        label: 'Vault City Rapid-Response Guard',
+        examine: 'Heavily armed Vault City Security trooper deployed under citywide murder lockdown with a combat shotgun raised. He is uninjured.',
+        anchor: [1035, 500]
+      },
+      {
+        id: 'yardLockdown2',
+        name: 'Vault City Rapid-Response Guard',
+        ambientRole: 'guard',
+        skin: 'Combat',
+        showWhen: () => !!state?.story?.vcLockdown,
+        x: 1390, y: 625, dir: 3, scale: 0.93,
+        label: 'Vault City Rapid-Response Guard',
+        examine: 'Vault City Security reinforcement locking down the Courtyard south road with a 10mm SMG. He is uninjured.',
+        anchor: [1345, 655]
       }
     ],
     zoneProps: {
@@ -531,7 +553,7 @@ window.SERVANTS_ZONES = {
         skin: 'Skirt',
         x: 525, y: 425, dir: 2, scale: 0.88,
         label: 'Talk to Tessa by the cookfire table',
-        examine: 'One of Marta Voss’s scribes, copying servant petition sheets by lantern light beside the cookfire. She is uninjured.',
+        examine: 'One of Marta Kowalski’s scribes, copying servant petition sheets by lantern light beside the cookfire. She is uninjured.',
         anchor: [480, 470]
       },
       {
@@ -549,17 +571,17 @@ window.SERVANTS_ZONES = {
         skin: 'LongHairJacket',
         x: 365, y: 555, dir: 1, scale: 0.91,
         label: 'Talk to Vex near the salvage shack',
-        examine: 'One of Kess’s loyal Bell runners checking a crate of salvaged conduit fuses outside the tool shed. He is uninjured.',
+        examine: 'One of Roxy’s loyal Bell runners checking a crate of salvaged conduit fuses outside the tool shed. He is uninjured.',
         anchor: [440, 585]
       },
       {
         id: 'joraStacks',
-        name: 'Jora (Modoc Farmhand)',
+        name: 'Della (Modoc Farmhand)',
         skin: 'Skirt',
         showWhen: () => !!state?.story?.joraFreed && state?.companion?.id !== 'jora',
         x: 780, y: 485, dir: 3, scale: 0.86,
-        label: 'Talk to Jora warming by the cookfire',
-        examine: 'Jora from Modoc, breathing free air beside the Stacks cookfire after escaping the Corrections Center. She is uninjured.',
+        label: 'Talk to Della warming by the cookfire',
+        examine: 'Della from Modoc, breathing free air beside the Stacks cookfire after escaping the Corrections Center. She is uninjured.',
         anchor: [835, 520]
       },
       {
@@ -675,11 +697,11 @@ window.SERVANTS_ZONES = {
     zoneActors: [
       {
         id: 'tunnelRunner', appearance: 'B',
-        name: 'Bex (Gate Tunnel Runner)',
+        name: 'Trix (Gate Tunnel Runner)',
         skin: 'Jacket',
         hiddenWhen: () => state?.companion?.id === 'bex' || isNpcDead('bexCistern','vcOverflowCistern'),
         x: 610, y: 295, dir: 2, scale: 0.89,
-        label: 'Talk to Bex by the tunnel bulkhead',
+        label: 'Talk to Trix by the tunnel bulkhead',
         examine: 'A chalk-dusted runner. A holstered 10mm rides high on his belt. He is uninjured.',
         anchor: [665, 345]
       },
@@ -711,7 +733,7 @@ window.SERVANTS_ZONES = {
       stacksLadder: {
         name: 'Stacks Cellar Ladder Grate',
         label: 'Climb ladder up to The Stacks Tenements',
-        examine: 'Heavy recessed iron grate with a steel maintenance ladder rising straight into Old Pell’s cellar trapdoor.',
+        examine: 'Heavy recessed iron grate with a steel maintenance ladder rising straight into Old Sneed’s cellar trapdoor.',
         x: 545, y: 558,
         anchor: [615, 535]
       },
@@ -783,10 +805,10 @@ window.SERVANTS_ZONES = {
     zoneActors: [
       {
         id: 'deputyRook',
-        name: 'Deputy Commissioner Elias Rook (NCR)',
+        name: 'Deputy Commissioner Frank Castellano (NCR)',
         skin: 'Leather',
         x: 845, y: 765, dir: 3, scale: 0.92,
-        label: 'Talk to Deputy Commissioner Elias Rook (NCR)',
+        label: 'Talk to Deputy Commissioner Frank Castellano (NCR)',
         examine: 'An NCR annexation commissioner in travel-worn gear clutching a thick brass clipboard of census tallies. He is uninjured.',
         anchor: [770, 790]
       },
@@ -802,12 +824,12 @@ window.SERVANTS_ZONES = {
       },
       {
         id: 'prisonerJora',
-        name: 'Jora (Detained Modoc Servant)',
+        name: 'Della (Detained Modoc Servant)',
         skin: 'Skirt',
         buildingId: 'corrections',
         hiddenWhen: () => !!state?.story?.joraFreed,
         x: 615, y: 274, dir: 2, scale: 0.87,
-        label: 'Talk to Jora inside the detention wing',
+        label: 'Talk to Della inside the detention wing',
         examine: 'A bruised Modoc farmhand held behind a humming yellow Vault City energy barrier — the missing woman from the Stacks Notice Board. She is uninjured.',
         anchor: [740, 492]
       },
@@ -905,6 +927,28 @@ window.SERVANTS_ZONES = {
         label: 'Vault City Guard',
         examine: 'A Vault City sentry guarding the northern brick approach to Central Council Plaza. He is uninjured.',
         anchor: [465, 145]
+      },
+      {
+        id: 'dtLockdown1',
+        name: 'Vault City Rapid-Response Guard',
+        ambientRole: 'guard',
+        skin: 'Combat',
+        showWhen: () => !!state?.story?.vcLockdown,
+        x: 790, y: 560, dir: 2, scale: 0.93,
+        label: 'Vault City Rapid-Response Guard',
+        examine: 'Elite Vault City Security responder patrolling Inner Downtown with a laser rifle under full city lockdown. He is uninjured.',
+        anchor: [790, 610]
+      },
+      {
+        id: 'dtLockdown2',
+        name: 'Vault City Rapid-Response Guard',
+        ambientRole: 'guard',
+        skin: 'Combat',
+        showWhen: () => !!state?.story?.vcLockdown,
+        x: 1250, y: 540, dir: 3, scale: 0.93,
+        label: 'Vault City Rapid-Response Guard',
+        examine: 'Vault City Security responder sealing the Vault 8 boulevard with a combat shotgun. He is uninjured.',
+        anchor: [1220, 585]
       }
     ],
     zoneProps: {
@@ -933,8 +977,8 @@ window.SERVANTS_ZONES = {
       },
       patronRegistry: {
         name: 'Vault 8 Estate Registry Kiosk',
-        label: 'Inspect Estate Registry Kiosk (Citizen Arden File)',
-        examine: 'A recessed brass-and-steel Vault City probate terminal set into the retaining wall beside the Vault 8 portal. Citizen Arden’s estate seal is etched on Drawer 09.',
+        label: 'Inspect Estate Registry Kiosk (Citizen Calloway File)',
+        examine: 'A recessed brass-and-steel Vault City probate terminal set into the retaining wall beside the Vault 8 portal. Citizen Calloway’s estate seal is etched on Drawer 09.',
         x: 1445, y: 345,
         anchor: [1435, 435]
       },
@@ -946,9 +990,9 @@ window.SERVANTS_ZONES = {
         anchor: [1455, 950]
       },
       probateCrimeScene: {
-        name: "Probate Clerk Milo's Body — Citizen's Walk",
-        label: "Inspect Probate Clerk Milo's Crime Scene",
-        examine: 'A chalk-marked Vault City Inner Park hedge where Citizen Arden’s former probate clerk Milo was found dead at dawn — a rusted Stacks knife sits suspiciously beside his neatly folded lapel.',
+        name: "Probate Clerk Guthrie's Body — Citizen's Walk",
+        label: "Inspect Probate Clerk Guthrie's Crime Scene",
+        examine: 'A chalk-marked Vault City Inner Park hedge where Citizen Calloway’s former probate clerk Guthrie was found dead at dawn — a rusted Stacks knife sits suspiciously beside his neatly folded lapel.',
         showWhen: () => {
           const s = state.story;
           return s.day >= 2 || s.metMarsh || (s.patronCharterFound && s.vault8Access) ||
@@ -1075,6 +1119,28 @@ window.SERVANTS_ZONES = {
         label: 'Vault City Guard',
         examine: 'A Vault City plaza guard patrolling the southern entrance to Central Council. He is uninjured.',
         anchor: [785, 815]
+      },
+      {
+        id: 'cnLockdown1',
+        name: 'Council Lockdown Guard',
+        ambientRole: 'guard',
+        skin: 'Combat',
+        showWhen: () => !!state?.story?.vcLockdown,
+        x: 620, y: 620, dir: 2, scale: 0.93,
+        label: 'Council Lockdown Guard',
+        examine: 'Heavily armed Vault City Council responder holding the western plaza steps with a laser rifle. He is uninjured.',
+        anchor: [620, 665]
+      },
+      {
+        id: 'cnLockdown2',
+        name: 'Council Lockdown Guard',
+        ambientRole: 'guard',
+        skin: 'Combat',
+        showWhen: () => !!state?.story?.vcLockdown,
+        x: 1040, y: 620, dir: 3, scale: 0.93,
+        label: 'Council Lockdown Guard',
+        examine: 'Vault City Council responder covering the eastern archway with a 10mm SMG. He is uninjured.',
+        anchor: [1040, 665]
       }
     ],
     zoneProps: {
@@ -1120,10 +1186,10 @@ window.SERVANTS_ZONES = {
     zoneActors: [
       {
         id: 'auctionClerk',
-        name: 'Senior Auction Clerk Parris',
-        skin: 'Vault', appearance: 'A', dialogueName: 'Auction Clerk Parris',
+        name: 'Senior Auction Clerk Swanson',
+        skin: 'Vault', appearance: 'A', dialogueName: 'Auction Clerk Swanson',
         x: 730, y: 405, dir: 2, scale: 0.90,
-        label: 'Step before Auction Clerk Parris (Begin Lot #09)',
+        label: 'Step before Auction Clerk Swanson (Begin Lot #09)',
         examine: 'Vault City’s senior probate auctioneer standing beside the brass gavel lectern for Lot #09 — your UNVERIFIED Vault 13 bond. He is uninjured.',
         anchor: [835, 485]
       },
@@ -1133,26 +1199,36 @@ window.SERVANTS_ZONES = {
         skin: 'Skirt', fixedTargetHeight: true,
         x: 562, y: 345, dir: 2, scale: 0.89,
         label: 'Speak with Councilor Adeline Marsh at the dais',
-        examine: 'Reformist Councilwoman holding Citizen Arden’s estate docket beside the left council dais. She watches the gavel intently. She is uninjured.',
+        examine: 'Reformist Councilwoman holding Citizen Calloway’s estate docket beside the left council dais. She watches the gavel intently. She is uninjured.',
         anchor: [635, 455]
       },
       {
         id: 'chamberCorvus',
-        name: 'Councilor Corvus (First-Citizen Bloc)',
-        skin: 'Vault', appearance: 'B', dialogueName: 'Councilor Corvus',
+        name: 'Councilor Halvorsen (First-Citizen Bloc)',
+        skin: 'Vault', appearance: 'B', dialogueName: 'Councilor Halvorsen',
         x: 925, y: 325, dir: 3, scale: 0.90,
-        label: 'Speak with Hardliner Councilor Corvus',
+        label: 'Speak with Hardliner Councilor Halvorsen',
         examine: 'A stern Lynette-school Councilor wearing pristine Vault City blue beside the council dais, ready to liquidate your bond into permanent outer-wall labor. He is uninjured.',
         anchor: [905, 415]
       },
       {
         id: 'chamberRook',
-        name: 'Deputy Commissioner Elias Rook (NCR)',
+        name: 'Deputy Commissioner Frank Castellano (NCR)',
         skin: 'Leather',
         x: 1135, y: 452, dir: 4, scale: 0.90,
-        label: 'Speak with NCR Observer Deputy Commissioner Rook',
+        label: 'Speak with NCR Observer Deputy Commissioner Castellano',
         examine: 'NCR Annexation Commissioner observing Lot #09 from behind the velvet stanchion rail with a diplomatic pouch. He is uninjured.',
         anchor: [1035, 475]
+      },
+      {
+        id: 'chamberGuard',
+        name: 'Council Chamber Honor Guard',
+        ambientRole: 'guard',
+        skin: 'Combat',
+        x: 1055, y: 360, dir: 4, scale: 0.91,
+        label: 'Council Chamber Honor Guard',
+        examine: 'Armed Vault City Council honor guard standing beside the marble dais with a laser rifle slung across his chestplate. He is uninjured.',
+        anchor: [985, 415]
       }
     ],
     zoneProps: {
@@ -1254,12 +1330,12 @@ window.SERVANTS_ZONES = {
       },
       {
         id: 'dornBounty',
-        name: 'Dorn (Den Bounty Hunter)',
+        name: 'Butch (Den Bounty Hunter)',
         skin: 'Metal',
         showWhen: () => !!state?.story?.joraFreed && !state?.story?.dornResolved,
         x: 765, y: 695, dir: 1, scale: 0.92,
-        label: 'Confront Dorn (Den Bounty Hunter)',
-        examine: 'A broad-shouldered bounty hunter from The Den in riveted pre-war Metal Armor, resting one gauntleted palm on a Combat Shotgun while scanning the taproom for Jora. He is uninjured.',
+        label: 'Confront Butch (Den Bounty Hunter)',
+        examine: 'A broad-shouldered bounty hunter from The Den in riveted pre-war Metal Armor, resting one gauntleted palm on a Combat Shotgun while scanning the taproom for Della. He is uninjured.',
         anchor: [705, 695]
       },
       // Nighttime Underground Fighting Pit Promoter (20:00–06:00 inside The Spittoon!)
@@ -1506,7 +1582,7 @@ window.SERVANTS_ZONES = {
       vault8Computer: {
         name: 'Vault 8 Central Computer Mainframe',
         label: 'Access Vault 8 Central Computer Mainframe',
-        examine: 'Towering banks of phosphor-green Vault-Tec mainframes housing Vault City’s entire citizen registry, G.E.C.K. historical logs, and Citizen Arden’s sealed archives.',
+        examine: 'Towering banks of phosphor-green Vault-Tec mainframes housing Vault City’s entire citizen registry, G.E.C.K. historical logs, and Citizen Calloway’s sealed archives.',
         x: 1225, y: 365,
         anchor: [1155, 430]
       },
@@ -1571,12 +1647,12 @@ window.SERVANTS_ZONES = {
       },
       {
         id: 'bexCistern',
-        name: 'Bex (Gate Tunnel Backup)',
+        name: 'Trix (Gate Tunnel Backup)',
         skin: 'Jacket', appearance: 'B',
         showWhen: () => !!state?.story?.bexCisternAlly && state?.companion?.id !== 'bex' && !isNpcDead('tunnelRunner','maintenanceTunnels'),
         x: 590, y: 520, dir: 1, scale: 0.89,
-        label: 'Talk to Bex covering the cistern entrance',
-        examine: 'Old Pell’s tunnel runner Bex, watching the grates with a hand near his holster. He is uninjured.',
+        label: 'Talk to Trix covering the cistern entrance',
+        examine: 'Old Sneed’s tunnel runner Trix, watching the grates with a hand near his holster. He is uninjured.',
         anchor: [535, 555]
       }
     ],
@@ -1623,20 +1699,20 @@ window.SERVANTS_ZONES = {
     zoneActors: [
       {
         id: 'haldenBos',
-        name: 'Scribe-Knight Halden (Brotherhood of Steel)',
+        name: 'Scribe-Knight Torrence (Brotherhood of Steel)',
         skin: 'T51b',
         x: 345, y: 368, dir: 2, scale: 0.96,
-        label: 'Speak to Scribe-Knight Halden in T-51b Power Armor',
+        label: 'Speak to Scribe-Knight Torrence in T-51b Power Armor',
         examine: 'A Western Brotherhood scout in weathered olive-and-steel T-51b Power Armor watching Relay 04 through the sandbagged overlook — one of the last knights still sweeping northern California before the retreat to Hidden Valley. He is uninjured.',
         anchor: [305, 410]
       },
       {
         id: 'haleEnclave',
-        name: 'Corporal Hale (Enclave Remnant)',
+        name: 'Corporal McAllister (Enclave Remnant)',
         skin: 'Enclave',
         hiddenWhen: () => state?.story?.haleOutcome === 'bosDuel' || state?.story?.haleOutcome === 'corvusSold',
         x: 1095, y: 525, dir: 3, scale: 0.98,
-        label: 'Approach Corporal Hale in Enclave Advanced Power Armor',
+        label: 'Approach Corporal McAllister in Enclave Advanced Power Armor',
         examine: 'A towering, battered silhouette in scarred black Enclave Advanced Power Armor standing guard before Relay 04. Static crackles through his cracked insectoid visor as “America the Beautiful” loops faintly from the bunker speaker. He is uninjured.',
         anchor: [995, 560]
       }

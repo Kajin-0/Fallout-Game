@@ -142,7 +142,7 @@ require('../../build22/browser.cjs')(path.resolve(__dirname,'../index.html'),out
     }
     return {pass:steps>0&&steps<=2&&c.action?.kind==='handoff'&&v.loot.ammo===ammo&&r.hp===1,steps};
   }));
-  check('Bex covers a patrol, draws, fires once and reloads',await ev(()=>{
+  check('Trix covers a patrol, draws, fires once and reloads',await ev(()=>{
     restart();hide();state.story.conduitOpened=true;
     travelToZone('maintenanceTunnels',null,true);runZoneAction(ACTIVE_ZONE_ID,'tunnelRunner');
     const backup=[...document.querySelectorAll('.choices button')].find(b=>b.innerText.includes('North Overflow Cistern'));

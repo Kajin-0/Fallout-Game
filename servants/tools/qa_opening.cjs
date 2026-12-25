@@ -56,7 +56,17 @@ const file=resolve(process.argv[2]||'index.html'),video=process.argv[3];
   if(!file.endsWith('index.html'))assert.equal(sounds,75);
   await point('dose');await choose(/patrol hit/i);await choose(/Inject Toma/);await choose(/cookfire safely/);
   assert.ok(await ev(()=>state.story.tomaSaved&&!state.bag.shot));
-  await point('cache');await take();
+  // Plain click on locked Connar's Locker stays locked (plays locked audio, does not auto-open)
+  await point('cache');await wait(()=>!player.moving&&!motion20);
+  assert.ok(await ev(()=>!modal.open&&!state.story.lockerUnlocked));
+  // Unlock manually using Connar's Key, then click locker to open & loot
+  await ev(()=>useItem('connarKey'));await wait(()=>!player.moving&&!motion20&&state.story.lockerUnlocked);
+  await point('cache');await p.waitForFunction(()=>modal.open&&modal.classList.contains('loot22'));
+  assert.ok(await ev(()=>{
+    const left=[...pane.querySelectorAll('.loot22 .well:not(.right) [data-loot]')].map(b=>b.dataset.loot);
+    return left.includes('connarKey')&&left.includes('bondReceipt')&&left.includes('caps');
+  }));
+  await take();
   const ledger=await stage('Locker');
   assert.deepEqual(ledger.bag,{bondReceipt:1,connarKey:1,connarLedger:1});
   assert.equal(ledger.cash,15);
@@ -113,7 +123,9 @@ const file=resolve(process.argv[2]||'index.html'),video=process.argv[3];
   await stage('Clinic clearance');
   console.log('PASS work tag alone cannot get a Day Pass, clinic delivery can, medical clearance still separate');
   await ev(()=>{restart();state.story.day=2;collect20()});await choose(/Take the brass/);
-  await ev(()=>{state.story.jammed.locker=true;inspectCache()});await take();
+  await ev(()=>{state.story.jammed.locker=true;inspectCache()});
+  assert.ok(await ev(()=>!modal.open&&!state.story.lockerUnlocked));
+  await ev(()=>{unlockCacheWithKey2274();inspectCache()});await take();
   await ev(()=>{getNpcCombatant('fitter').dead=true;state.story.burned.vance=true;state.story.jammed.gateLatch=true;inspectPump()});
   await choose(/two chalk ticks/);await choose(/Follow the pipe/);
   await ev(()=>{travelToZone('stacksTenements');runZoneAction('stacksTenements','cellarHatch')});
@@ -127,7 +139,7 @@ const file=resolve(process.argv[2]||'index.html'),video=process.argv[3];
   assert.ok(await ev(()=>state.story.tomaDead&&state.story.returnPaid==='clinic'&&state.caps===27&&state.story.rep.followers===2&&!state.bag.pistol));
   await ev(()=>houseAction('console'));await choose(/Search the confiscated/);
   assert.ok(await ev(()=>Object.keys(state.annexStock).length===0&&state.caps===27));await p.locator('.loot22 .done').click();
-  console.log('PASS late fallback, dead Pell, burned bluff, jammed latch, mutually exclusive rewards and reload');
+  console.log('PASS late fallback, dead Sneed, burned bluff, jammed latch, mutually exclusive rewards and reload');
   await ev(()=>{restart();travelToZone('outerCourtyard');runZoneAction('outerCourtyard','courtyardTrader')});
   await choose(/supplies you/);
   assert.ok(await ev(()=>!pane.querySelector('[data-padd=bondReceipt]')&&state.merchants.bram.bag.ammo===3&&!state.merchants.bram.bag.huntingRifle&&

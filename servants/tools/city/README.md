@@ -4,7 +4,7 @@
 
 The [1998 strategy guide, Vault City map entries 10, 12 and 18–20](https://it.scribd.com/document/775841013/Fallout-2-Official-Strategies-Secrets-1998-text) describes Joshua awaiting sale at Servant Allocation. Corrections is a detention facility. A city day pass and permission to enter the Vault are separate. See also the [Vault City walkthrough](https://jansimek.github.io/fallout2-guide/walkthrough/vault-city/). These sources establish context only. They prescribe no uniform or universal pattern of confinement.
 
-The Stacks, Second Auction, medical escort exception and these shift orders belong to this game's 2274 story. Halvorsen signs Lot 09 out to carry laundry tallies. Vance counts tags on return. The order covers the yard, Stacks and Courtyard barracks. It confers no Annex, underground or Inner City credentials. Other outer errands remain playable. The existing clock governs the story. Jora is a security detainee in Cell B pending transfer. She keeps her original identity in both placements.
+The Stacks, Second Auction, medical escort exception and these shift orders belong to this game's 2274 story. Lindner signs Lot 09 out to carry laundry tallies. Vance counts tags on return. The order covers the yard, Stacks and Courtyard barracks. It confers no Annex, underground or Inner City credentials. Other outer errands remain playable. The existing clock governs the story. Della is a security detainee in Cell B pending transfer. She keeps her original identity in both placements.
 
 ## Bindings
 

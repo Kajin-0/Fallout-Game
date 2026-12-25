@@ -160,7 +160,7 @@ async function main(){
             const s=state.story,prior=s.solidarity.bell;
             pressCity(/Forget I mentioned/);
             expectCity(!s.bellRelayReported && s.solidarity.bell===prior,'decline report');
-            triggerZoneActorClick(id);pressCity(/Tell Kess/);
+            triggerZoneActorClick(id);pressCity(/Tell Roxy/);
             expectCity(s.bellRelayReported && s.solidarity.bell===prior+2,'report once');
             triggerZoneActorClick(id);
             expectCity(!modal.open&&s.solidarity.bell===prior+2&&floats16.at(-1).kind==='bark','no repeat reward');
@@ -410,7 +410,7 @@ async function routes({p,ev,snap,tests}){
     runZoneAction('vcDowntown','forceFieldEmitter');
     return modal.open&&/jailbreak/i.test(modal.innerText);
   });
-  await check('Jailbreak and Jora',()=>{
+  await check('Jailbreak and Della',()=>{
     loadSlot21(3);runZoneAction('vcDowntown','forceFieldEmitter');pressCity(/jailbreak/);
     return inBattle()&&state.story.joraFreed&&!state.story.imprisoned&&state.story.correctionsArmoryOpen;
   });

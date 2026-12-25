@@ -4,12 +4,13 @@
 const maleMotion = (() => {
  const sheets=[],runPages=[], rifles=new Set(['huntingRifle','combatShotgun','laserRifle']);
  const sidearms=new Set(['pistol','pistol223','plasmaPistol']);
+ const spears=new Set(['spear','sharpenedSpear','throwingSpear']);
  const pistol=id=>sidearms.has(id);
- const authored=id=>pistol(id)||rifles.has(id)||id==='smg10'||id==='spear';
- const held=()=>{const id=armed18()?handAction(state):null;return id&&!goods[id]?.weapon?.throwOnly?id:null;};
+ const authored=id=>pistol(id)||rifles.has(id)||id==='smg10'||spears.has(id);
+ const held=()=>{const id=armed18()?handAction(state):null;return id&&(!goods[id]?.weapon?.throwOnly||!!goods[id]?.weapon?.spearFlight)?id:null;};
  // Only the carried silhouette is shared. Combat continues to use the item ID.
  // All pistols (10mm, .223, Plasma Pistol) share the standard pistol 3D sprite bank, just like Fallout 2.
- const family=id=>rifles.has(id)?'huntingRifle':pistol(id)?'pistol':id;
+ const family=id=>rifles.has(id)?'huntingRifle':pistol(id)?'pistol':spears.has(id)?'spear':id;
  const frame=(id,k,i)=>family(id)+'/'+k+':'+i;
  let landing=null,carryKey=null,departure=null;
  // The two hands exchange the load in reverse on departure. Measure the
@@ -150,11 +151,11 @@ const maleMotion = (() => {
  // Presentation only. Do not put draw times or pose state into NPC saves.
  const guards=new WeakMap();
  function equipped(t){
-  return t.skin==='Combat'&&authored(t.weapon)&&t.weapon!=='spear'&&
+  return t.skin==='Combat'&&authored(t.weapon)&&family(t.weapon)!=='spear'&&
     (t.hostile&&inBattle()||(guards.get(t)?.amount||0)>0);
  }
  function dress(t,dt){
-  if(t.skin!=='Combat'||t.dead||!authored(t.weapon)||t.weapon==='spear')return;
+  if(t.skin!=='Combat'||t.dead||!authored(t.weapon)||family(t.weapon)==='spear')return;
   const ready=inBattle()&&t.hostile;
   const old=guards.get(t)?.amount||0;
   const amount=t.attackPose && ready ? .36 : Math.min(.36,Math.max(0,old+(ready?dt:-dt)));
@@ -240,12 +241,12 @@ const maleMotion = (() => {
   const [page,u,v,w,a,ox,oy]=rect(skin,row,pose),s=h/232.5/(skin==='Vault'?1.5:1);
   combatPages.blit(g,(pose.includes('/Run:')?runPages:sheets)[page],u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
  }
- const duration=id=>id?(id==='spear'?800:480):0;
+ const duration=id=>id?(family(id)==='spear'?800:480):0;
  const equip=(id,i)=>authored(id)?frame(id,'Equip',i):gunPose18('Equip',i);
  const walk=(id,i)=>authored(id)?frame(id,'Walk',i):gunPose18('Walk',i);
  function idle(id,clock=now){
   if(!authored(id))return gunPose18('Idle',0);
-  if(id==='spear')return frame(id,'Ready',0);
+  if(family(id)==='spear')return frame(id,'Ready',0);
   if(pistol(id)){
    const key=Math.floor(clock/.105)%69;
    return frame(id,'Idle',reduced||key>10?0:key);
@@ -262,7 +263,7 @@ const maleMotion = (() => {
  function timing(mode,high){
   const id=mode.weapon;
   if(!authored(id)||pistol(id))return null;
-  if(id==='spear')return mode.throwing?{wind:.68,span:1.055,release:.45}:{wind:.3,span:.9};
+  if(family(id)==='spear')return mode.throwing?{wind:.68,span:1.055,release:.45}:{wind:.3,span:.9};
   const sm=id==='smg10',raise=sm?4:5,step=high?.085:.076;
   const gap=sm?.055:.13,shots=mode.shots,groups=Math.min(3,shots);
   const wind=raise*step+(sm?.068:0);
@@ -279,7 +280,7 @@ const maleMotion = (() => {
  }
  function attack(a){
   const id=a.mode.weapon,t=a.t,m=a.motion;
-  if(id==='spear'){
+  if(family(id)==='spear'){
    if(a.mode.throwing){
     const f=t<m.release?Math.min(4,Math.floor(t/.09)):5+Math.min(3,Math.floor((t-m.release)/.15));
     return frame(id,'Throw',f);

@@ -52,13 +52,13 @@ servants/
   - **Vault City Outer Courtyard** (`2600 × 1480` canonical *Fallout 2* scrolling multi-building zone, `art/vc_outer_courtyard.webp`, brick avenues, glowing bollards, turrets, walk-in **Stacks Barracks** & **VC Acquisition Post** trimetric roof cutaways, Sergeant Stark Inner Gate checkpoint)
   - [Stacks Tenements](proof/08_stacks_tenements.png)
   - [Vault 8 Maintenance Tunnels](proof/09_maintenance_tunnels.png)
-  - [Vault City Inner Downtown, Corrections Center & Vault 8 Entry](proof/10_vc_downtown_corrections.png) (`2600 × 1480` canonical *Fallout 2* scrolling zone with L-shaped **Corrections Center** cutaway, yellow energy force-fields, Deputy Commissioner Rook, Jora, and Vault 8 Mountain Entry)
+  - [Vault City Inner Downtown, Corrections Center & Vault 8 Entry](proof/10_vc_downtown_corrections.png) (`2600 × 1480` canonical *Fallout 2* scrolling zone with L-shaped **Corrections Center** cutaway, yellow energy force-fields, Deputy Commissioner Castellano, Della, and Vault 8 Mountain Entry)
   - [Central Council Plaza & Second Auction Climax](proof/11_vc_central_council.png) (domed Central Council Hall, Councilor Adeline Marsh, and all 5 Act I *Second Auction* endings)
 - **Single-File GoFile Packager (`tools/pack_singlefile.cjs`)**: Packs `servants/` into a standalone public HTML (`0` private audio) outside Git for 1-click GoFile sharing, plus optional local private-SFX baking.
 
 ## Verification
 - Offline Chromium QA ([`tools/qa_servants.cjs`](tools/qa_servants.cjs)): End-to-end checks passed with **0 console/page/network errors** (including solid wall LOS blocking, `2600 × 1480` scrolling, and seamless roof cutaway fade).
-- Visual proofs: [Vault City Gate](proof/01_vault_city_gate.png) · [Papers in Inventory](proof/02_inventory_papers.png) · [Marta Voss Suit Reaction](proof/03_marta_dialogue.png) · [Processing Annex](proof/04_processing_annex.png) · [Pip-Boy 2000 Status](proof/05_pipboy_act1.png) · [Courtyard Roof Closed](proof/06_courtyard_roof_closed.png) · [Courtyard Roof Cutaway](proof/07_courtyard_roof_cutaway.png)
+- Visual proofs: [Vault City Gate](proof/01_vault_city_gate.png) · [Papers in Inventory](proof/02_inventory_papers.png) · [Marta Kowalski Suit Reaction](proof/03_marta_dialogue.png) · [Processing Annex](proof/04_processing_annex.png) · [Pip-Boy 2000 Status](proof/05_pipboy_act1.png) · [Courtyard Roof Closed](proof/06_courtyard_roof_closed.png) · [Courtyard Roof Cutaway](proof/07_courtyard_roof_cutaway.png)
 
 
 ### Standalone image packing

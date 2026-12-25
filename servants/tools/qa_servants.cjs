@@ -16,7 +16,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   const bootSelect = await ev(() => {
     const npcNames = new Set([
       ...Object.values(window.SERVANTS_ZONES || {}).flatMap(z => (z.zoneActors || []).map(a => (a.dialogueName || a.name || '').split(/\s+/)[0].toLowerCase())),
-      'vance', 'marta', 'pell', 'halvorsen', 'kess', 'toma', 'bram', 'vex'
+      'vance', 'marta', 'sneed', 'lindner', 'roxy', 'toma', 'bram', 'vex'
     ]);
     const tplNames = (window.CHAR_ARCHETYPES_2274 || []).map(a => a.name.toLowerCase());
     return {
@@ -143,9 +143,19 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   const afterToma = await ev(() => ({ origin: state.story.origin, hasKey: !!state.bag.connarKey }));
   ok(afterToma.origin === 'raided' && afterToma.hasKey, 'Real click on visible Toma sets raided origin & grants Connar Key: ' + JSON.stringify(afterToma));
 
-  // REAL CLICK on Connar's Locker (615, 300) and verify ZERO teleport glitch during reach/use animation!
+  // REAL CLICK on Connar's Locker (615, 300): stays locked with locked audio, ZERO teleport during reach animation!
+  await ev(() => {
+    window._playedCues2274 = [];
+    if (!window._origAudioPlay2274) {
+      window._origAudioPlay2274 = audio.play;
+      audio.play = function (id, ...rest) {
+        window._playedCues2274?.push(id);
+        return window._origAudioPlay2274.call(this, id, ...rest);
+      };
+    }
+  });
   await clickWorld(615, 300);
-  // Wait for player to arrive & trigger motion20 / loot modal, sampling position continuously to catch any teleport!
+  // Wait for player to arrive & finish reach/locked motion, sampling position continuously to catch any teleport!
   let maxDistFromAnchor = 0;
   const deadline = Date.now() + 9000;
   while (Date.now() < deadline) {
@@ -153,19 +163,64 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
       const anchor = window.SERVANTS_ZONES.processingGate.targets.cache.anchor;
       const [fx, fy] = footing20(player.x, player.y);
       return {
-        open: modal.open && modal.classList.contains('loot22'),
+        playedLocked: window._playedCues2274.includes('locked'),
+        moving: !!player.moving,
         inMotion: !!motion20,
         d: Math.hypot(fx - anchor[0], fy - anchor[1]),
         fx, fy
       };
     });
     if (st.inMotion) maxDistFromAnchor = Math.max(maxDistFromAnchor, st.d);
-    if (st.open) break;
+    if (st.playedLocked && !st.inMotion && !st.moving) break;
     await p.waitForTimeout(40);
   }
-  await p.waitForFunction(() => modal.open && modal.classList.contains('loot22'), null, { timeout: 4000 });
-  ok(maxDistFromAnchor < 95, 'Real click on Connar Locker plays Use animation right in front of locker with ZERO teleport (max dist ' + Math.round(maxDistFromAnchor) + 'px)');
-  await p.locator('.take').click();
+  const lockedClick = await ev(() => ({
+    open: modal.open,
+    unlocked: !!state.story.lockerUnlocked,
+    playedLocked: window._playedCues2274.includes('locked'),
+    msg: state.history[state.history.length - 1] || ''
+  }));
+  ok(maxDistFromAnchor < 95 && !lockedClick.open && !lockedClick.unlocked && lockedClick.playedLocked && /locked/i.test(lockedClick.msg),
+    'Real click on locked Connar Locker plays locked audio & reach animation with ZERO teleport and does NOT auto-open (max dist ' + Math.round(maxDistFromAnchor) + 'px): ' + JSON.stringify(lockedClick));
+
+  // Manual Skilldex -> Lockpick on Connar's Locker unlocks it with unlock audio, then clicking opens loot22 with consistent inventory!
+  await ev(() => {
+    window._playedCues2274 = [];
+    window._origRandLock = Math.random; Math.random = () => 0.01;
+    chooseFieldSkill('lockpick');
+    go('cache');
+  });
+  await p.waitForFunction(() => !player.moving && !motion20 && state.story.lockerUnlocked, null, { timeout: 6000 });
+  const unlockCheck = await ev(() => {
+    if (window._origRandLock) { Math.random = window._origRandLock; delete window._origRandLock; }
+    return { unlocked: !!state.story.lockerUnlocked, playedUnlock: window._playedCues2274.includes('unlock'), modalStillClosed: !modal.open };
+  });
+  ok(unlockCheck.unlocked && unlockCheck.playedUnlock && unlockCheck.modalStillClosed,
+    'Skilldex -> Lockpick manually unlocks Connar Locker with unlock audio: ' + JSON.stringify(unlockCheck));
+
+  // Click now-unlocked locker to open loot22 and verify inventory matches INV item-for-item (connarKey, bondReceipt, caps)!
+  await clickWorld(615, 300);
+  await p.waitForFunction(() => modal.open && modal.classList.contains('loot22'), null, { timeout: 5000 });
+  const invParity = await ev(() => {
+    const invExpected = playerPackList2274(state);
+    const lootPack = [...pane.querySelectorAll('.loot22 .well:not(.right) [data-loot]')].map(b => b.dataset.loot);
+    return {
+      invExpected,
+      lootPack,
+      exactMatch: JSON.stringify(invExpected) === JSON.stringify(lootPack),
+      hasAllThree: lootPack.includes('connarKey') && lootPack.includes('bondReceipt') && lootPack.includes('caps')
+    };
+  });
+  ok(invParity.exactMatch && invParity.hasAllThree,
+    'Connar Locker pack column matches INV consistently (connarKey, bondReceipt, caps): ' + JSON.stringify(invParity));
+  // Taking Connar's Ledger moves it visibly into the player's pack column immediately!
+  await p.locator('.loot22 .well.right [data-loot="connarLedger"]').click();
+  const ledgerVisibleInPack = await ev(() => {
+    const lootPack = [...pane.querySelectorAll('.loot22 .well:not(.right) [data-loot]')].map(b => b.dataset.loot);
+    return lootPack.includes('connarLedger') && lootPack.includes('connarKey') && lootPack.includes('bondReceipt') && lootPack.includes('caps');
+  });
+  ok(ledgerVisibleInPack, 'Taken Connar Ledger remains immediately visible in player pack column inside loot modal');
+  await p.locator('.loot22 .done').click();
   await p.waitForFunction(() => !modal.open, null, { timeout: 2500 });
   const afterLocker = await ev(() => ({
     hasLedger: !!state.bag.connarLedger,
@@ -192,7 +247,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await ev(()=>{travelToZone('processingGate');shiftTalk('fitter')});
   await p.getByRole('button',{name:/patched shift coat/i}).click();
   ok(await ev(()=>state.story.returnGauge && state.bag.wrench===1 && state.bag.jacket===1 && state.caps===3),
-    'Verify return in clinic, find Stacks tool and pay Pell for a coat');
+    'Verify return in clinic, find Stacks tool and pay Sneed for a coat');
 
   // Verify unified pistol 3D sprite model (plasmaPistol & pistol223 share standard 'pistol' model) & authentic Fallout 2 weapon sounds!
   const modelAndAudio = await ev(() => {
@@ -238,27 +293,27 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.waitForFunction(() => !modal.open);
   const vanceTrap = await ev(() => ({ burned: !!state.story.burned?.vance, heat: state.story.heat }));
   ok(vanceTrap.burned && vanceTrap.heat >= 2, 'Wrong deduction answer on Gate Guard Vance burns his bluff and raises Heat: ' + JSON.stringify(vanceTrap));
-  // Reset Vance burn to verify correct deduction answer (`Clerk Halvorsen — shift locks at twenty hundred`)!
+  // Reset Vance burn to verify correct deduction answer (`Clerk Lindner — shift locks at twenty hundred`)!
   await ev(() => { delete state.story.burned.vance; state.story.heat = 0; talk(); });
   await p.locator('.choices button', { hasText: 'Utility maintenance detail' }).click();
   await p.waitForFunction(() => modal.open && pane.textContent.includes('who signed the shift slip'));
-  await p.locator('.choices button', { hasText: 'Clerk Halvorsen' }).click();
+  await p.locator('.choices button', { hasText: 'Clerk Lindner' }).click();
   await p.waitForFunction(() => modal.open && (pane.textContent.includes('temporary Annex card') || pane.textContent.includes('Back behind the yellow line')));
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open);
   await ev(() => { delete state.story.burned.vance; });
   ok(true, 'Correct deduction answer on Gate Guard Vance executes skillRoll16 cleanly with zero ReferenceError');
 
-  // Verify exposed Vault 13 suit triggers Marta Voss cold reaction, then cover with Leather Jacket & re-check!
+  // Verify exposed Vault 13 suit triggers Marta Kowalski cold reaction, then cover with Leather Jacket & re-check!
   await ev(() => { shiftTalk('cook'); });
   const martaExposed = await ev(() => pane.textContent.includes('wearing their blue'));
-  ok(martaExposed, 'Marta Voss reacts coldly to exposed Vault 13 jumpsuit');
+  ok(martaExposed, 'Marta Kowalski reacts coldly to exposed Vault 13 jumpsuit');
   await key('Escape');
 
-  // Equip Leather Jacket -> Marta Voss reaction flips + shows Connar's Ledger option!
+  // Equip Leather Jacket -> Marta Kowalski reaction flips + shows Connar's Ledger option!
   await ev(() => { wear(state, 'jacket'); shiftTalk('cook'); });
   const martaCovered = await ev(() => pane.textContent.includes('Smart move covering the vault blue') && pane.textContent.includes("Connar’s Ledger"));
-  ok(martaCovered, 'Covering Vault 13 blue with Leather Jacket flips Marta Voss reaction & unlocks Ledger branch');
+  ok(martaCovered, 'Covering Vault 13 blue with Leather Jacket flips Marta Kowalski reaction & unlocks Ledger branch');
   await snap('03_marta_dialogue');
   await key('Escape');
 
@@ -272,7 +327,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     state.story.annexAccess = prevAcc; if (prevCard) state.bag.annexCard = prevCard;
     return btns;
   });
-  ok(vanceDisguised.some(t => t.includes('Clerk Halvorsen sent me')),
+  ok(vanceDisguised.some(t => t.includes('Clerk Lindner sent me')),
     'Disguised player wearing Leather Jacket still has a valid Speech path past Gate Guard Vance: ' + JSON.stringify(vanceDisguised));
 
   // Verify Skilldex, Automap, Options Menu, and Hold-Click Menu have ZERO Build 37 Pump Station 07 residue
@@ -610,13 +665,13 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
 
   // 9b. Verify Two Deep Act I Side Quests in Inner Downtown: Late Patron's Papers (Drawer 09) & Dr. Hollis's Diverted Auto-Doc Meds Dilemma!
   await ev(() => { window.runZoneAction('vcDowntown', 'patronRegistry'); });
-  await p.waitForFunction(() => modal.open && pane.textContent.includes('CITIZEN ARDEN'));
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('CITIZEN CALLOWAY'));
   await p.locator('.choices button', { hasText: /Annex Clearance|Bypass|Vault 13/i }).first().click();
   await p.waitForFunction(() => modal.open && pane.textContent.includes('Estate Charter Recovered'));
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open);
   ok(await ev(() => state.story.patronCharterFound && !!state.bag.patronCharter),
-    'Vault 8 Estate Registry Drawer 09 grants Citizen Arden Estate Charter (unlocks Section 9 Legal Challenge path)');
+    'Vault 8 Estate Registry Drawer 09 grants Citizen Calloway Estate Charter (unlocks Section 9 Legal Challenge path)');
 
   await ev(() => { window.runZoneAction('vcDowntown', 'permitClerk'); });
   await p.waitForFunction(() => modal.open && pane.textContent.includes('Auto-Doc'));
@@ -667,15 +722,15 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     actors: document.querySelectorAll('[data-zone-prop]').length
   }));
   ok(chamberCheck.zone === 'vcCouncilChamber' && chamberCheck.plateW === 1672 && chamberCheck.plateH === 941 &&
-     chamberCheck.indoor && chamberCheck.scale === 136 && chamberCheck.hexCount > 25 && chamberCheck.actors === 8,
-    'Playable Central Council Chamber interior loads cleanly with all 4 Council NPCs + 4 props: ' + JSON.stringify(chamberCheck));
+     chamberCheck.indoor && chamberCheck.scale === 136 && chamberCheck.hexCount > 25 && chamberCheck.actors === 9,
+    'Playable Central Council Chamber interior loads cleanly with all 5 Council NPCs (incl. Honor Guard) + 4 props: ' + JSON.stringify(chamberCheck));
   await snap('12_vc_council_chamber');
 
-  // Trigger Live Second Auction at Auction Clerk Parris -> Beat 1 (convene) -> Beat 2 (bids + 6th Charter path!) -> 4-Slide Epilogue!
+  // Trigger Live Second Auction at Auction Clerk Swanson -> Beat 1 (convene) -> Beat 2 (bids + 6th Charter path!) -> 4-Slide Epilogue!
   await ev(() => { window.runZoneAction('vcCouncilChamber', 'auctionClerk'); });
   await p.waitForFunction(() => modal.open && pane.textContent.includes('Estate Liquidation Lot #09'));
   await p.locator('.choices button', { hasText: 'Step forward under the golden skylight' }).click();
-  await p.waitForFunction(() => modal.open && pane.textContent.includes('Citizen Arden’s Estate Charter'));
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Citizen Calloway’s Estate Charter'));
   const auctionChoices = await ev(() => pane.querySelectorAll('.choices button').length);
   ok(auctionChoices >= 5, 'Live Second Auction inside Chamber offers Reformist, Section 9 Charter, Forged, Gate + Step back (' + auctionChoices + ' choices)');
   await p.locator('.choices button', { hasText: 'Article IV Constitutional Manumission' }).click();
@@ -721,7 +776,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await checkSuits();
 
   // 11. Authentic Fallout 2 Multi-Target NPC Combat, Explicit Target Selection & Free End Combat (when no hostiles engaged)
-  // 11a. Clicking HUD #slot enters Attack crosshair mode WITHOUT auto-attacking; pressing A starts combat & Enter ends it anytime when no hostiles engaged!
+  // 11a. Clicking HUD #slot opens combat turn-based HUD & Attack crosshair WITHOUT auto-attacking; Enter ends combat anytime when no hostiles engaged!
   await ev(() => {
     restart();
     state.bag.pistol = 1; state.bag.ammo = 36;
@@ -733,13 +788,19 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     yardMode: yardMode16,
     attackClass: field.classList.contains('attack-mode'),
     inBattle: inBattle(),
+    roundVisible: !$('#round').hidden,
+    actionbarVisible: !$('#actionbar').hidden,
+    peaceDisabled: $('#peace').disabled,
     foeHP: state.combat.foe.hp,
     foeMax: Rules.foeHP,
     rounds: weaponState('pistol').rounds
   }));
-  ok(afterSlotClick.yardMode === 'attack' && afterSlotClick.attackClass && !afterSlotClick.inBattle &&
+  ok(afterSlotClick.yardMode === 'attack' && afterSlotClick.attackClass && afterSlotClick.inBattle &&
+     afterSlotClick.roundVisible && afterSlotClick.actionbarVisible && !afterSlotClick.peaceDisabled &&
      afterSlotClick.foeHP === afterSlotClick.foeMax && afterSlotClick.rounds === 12,
-    'Clicking HUD #slot activates Attack crosshair without auto-attacking Radscorpion: ' + JSON.stringify(afterSlotClick));
+    'Clicking HUD #slot opens combat turn-based HUD & Attack crosshair without auto-attacking Radscorpion: ' + JSON.stringify(afterSlotClick));
+  await key('Enter');
+  ok(await ev(() => !inBattle()), 'Pressing Enter immediately ends combat opened by #slot when no hostiles are engaged');
 
   // Press A in processingGate (Radscorpion alive but unengaged!) -> #peace enabled -> Enter ends combat immediately!
   await key('a');
@@ -904,24 +965,30 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   ok(persistDead, 'Defeated custom-zone NPC Bram stays dead across Save/Load and zone transitions');
 
   // 12. Real Fallout 2 Stakes, Traps, Permanent Faction Locks, Live Crime Retaliation, Jailbreak, Chief Servant Betrayal & Auction Loss State!
-  // 12a. Jammed Lock (no infinite Lockpick retry) + Bram Scam Trap (45 caps lost if gullible)
+  // 12a. Jammed Lock (no infinite Lockpick retry + locked audio) + Bram Scam Trap (45 caps lost if gullible)
   await ev(() => {
     restart();
     state.profile.skills = { ...(state.profile.skills || {}), lockpick: 25 };
+    window._playedCues2274 = [];
     window._origRand3 = Math.random; Math.random = () => 0.99; // force fail roll
     hide();chooseFieldSkill('lockpick');go('cache');
   });
-  await p.waitForFunction(() => modal.open && pane.textContent.includes('Lock Jammed'));
-  await p.locator('.choices button').first().click();
-  await p.waitForFunction(() => !modal.open);
+  await p.waitForFunction(() => !player.moving && !motion20 && !!state.story.jammed.locker);
   const jamCheck = await ev(() => {
     if (window._origRand3) { Math.random = window._origRand3; delete window._origRand3; }
+    const jammedBeforeRetry = !!state.story.jammed.locker;
+    const playedLocked = window._playedCues2274.includes('locked');
+    window._playedCues2274 = [];
+    // Retry via Lockpick while jammed must fail immediately without unlocking
+    window.applyFieldSkill('lockpick', 'cache');
+    const retryBlocked = !state.story.lockerUnlocked && window._playedCues2274.includes('locked');
+    // Plain click while jammed plays locked audio and does not open modal
     inspectCache();
-    const btns = [...pane.querySelectorAll('.choices button')].map(b => b.textContent);
-    hide();
-    return { jammed: !!state.story.jammed.locker, hasRetry: btns.some(b => /picking/i.test(b)) };
+    const clickStillLocked = !modal.open && !state.story.lockerUnlocked;
+    return { jammed: jammedBeforeRetry, playedLocked, retryBlocked, clickStillLocked };
   });
-  ok(jamCheck.jammed && !jamCheck.hasRetry, 'Failed Lockpick jams Connar Locker padlock cleanly with zero infinite retry: ' + JSON.stringify(jamCheck));
+  ok(jamCheck.jammed && jamCheck.playedLocked && jamCheck.retryBlocked && jamCheck.clickStillLocked,
+    'Failed Lockpick jams Connar Locker padlock cleanly with locked audio & zero infinite retry: ' + JSON.stringify(jamCheck));
 
   await ev(() => {
     state.caps = 60;
@@ -1009,9 +1076,9 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await ev(() => { runZoneAction('vcDowntown', 'forceFieldEmitter'); });
   await p.locator('.choices button', { hasText: 'jailbreak' }).click();
   await p.waitForFunction(() => !modal.open && inBattle() && !state.story.imprisoned && state.story.joraFreed);
-  ok(true, 'Shorting Cell B relay launches playable Jailbreak, frees Jora, unlocks Armory, and triggers Barkus combat');
+  ok(true, 'Shorting Cell B relay launches playable Jailbreak, frees Della, unlocks Armory, and triggers Barkus combat');
 
-  // 12d. Dark Chief Servant Betrayal Path (Halvorsen wipes Heat & pays 150 caps -> Kess attacks traitor on sight!)
+  // 12d. Dark Chief Servant Betrayal Path (Lindner wipes Heat & pays 150 caps -> Roxy attacks traitor on sight!)
   await ev(() => {
     restart();
     state.bag.connarLedger = 1; state.story.heat = 5;
@@ -1031,12 +1098,12 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   ok(traitor.chief && traitor.heat === 0 && traitor.caps >= 150 && traitor.hasPass && traitor.noLedger,
     'Chief Servant betrayal swaps Connar Ledger for 150 caps, 0 Heat, and Inner Pass: ' + JSON.stringify(traitor));
   await ev(() => { talkWalker21(); });
-  await p.waitForFunction(() => modal.open && pane.textContent.includes('Halvorsen’s shiny new pet'));
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Lindner’s shiny new pet'));
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open && inBattle() && !!getNpcCombatant('walker21', 'processingGate')?.hostile);
-  ok(true, 'Kess immediately ambushes Chief Servant traitor in live combat');
+  ok(true, 'Roxy immediately ambushes Chief Servant traitor in live combat');
 
-  // 12e. Unforgiving Second Auction: Marsh Dead/Alienated + Zero Earned Leverage -> Real Corvus Indenture Loss State!
+  // 12e. Unforgiving Second Auction: Marsh Dead/Alienated + Zero Earned Leverage -> Real Halvorsen Indenture Loss State!
   await ev(() => {
     restart();
     state.story.downtownCleared = true; state.bag.downtownPass = 1;
@@ -1050,17 +1117,17 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     const btns = [...pane.querySelectorAll('.choices button')].map(b => b.textContent);
     return {
       marshWithdrew: txt.includes('withdraws its bid') && !btns.some(b => /Accept Councilor Adeline Marsh/i.test(b)),
-      hasCorvusLoss: btns.some(b => /Yield to Councilor Corvus/i.test(b)),
+      hasCorvusLoss: btns.some(b => /Yield to Councilor Halvorsen/i.test(b)),
       hasDrawWeapon: btns.some(b => /Draw your weapon/i.test(b))
     };
   });
   ok(lossFloor.marshWithdrew && lossFloor.hasCorvusLoss && lossFloor.hasDrawWeapon,
-    'Alienating Marsh removes her safety-net bid, leaving Corvus Indenture loss state or armed breakout: ' + JSON.stringify(lossFloor));
-  await p.locator('.choices button', { hasText: 'Yield to Councilor Corvus' }).click();
+    'Alienating Marsh removes her safety-net bid, leaving Halvorsen Indenture loss state or armed breakout: ' + JSON.stringify(lossFloor));
+  await p.locator('.choices button', { hasText: 'Yield to Councilor Halvorsen' }).click();
   await p.waitForFunction(() => state.story.act1Outcome === 'indentured' && pane.textContent.includes('ACT I DEFEAT'));
   await p.locator('.choices button', { hasText: 'Skip Epilogue Slides' }).click();
   await p.waitForFunction(() => !modal.open);
-  ok(true, 'Corvus wins Lot #09 and triggers bleak Act I Defeat (The Ledger Burns — Outer-Wall Indenture) epilogue');
+  ok(true, 'Halvorsen wins Lot #09 and triggers bleak Act I Defeat (The Ledger Burns — Outer-Wall Indenture) epilogue');
 
   // 13. NEW Act I Expansion: The Spittoon (Curtis/Cass/Skeev/Red), Valerie's Maintenance Center (Weapon Upgrades), Monumental Vault 8 Interior (Dr. Troy/Phyllis/Auto-Doc Implant/Central Computer Mainframe Hack) & Courtyard Auto-Doc!
   await ev(() => {
@@ -1177,7 +1244,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.waitForFunction(() => !modal.open && state.story.phyllisCode);
 
   await ev(() => { state.profile.skills = { ...(state.profile.skills || {}), science: 55 }; runZoneAction('vcVault8', 'vault8Computer'); });
-  await p.locator('.choices button', { hasText: 'ARCHIVE-08-ARDEN' }).click();
+  await p.locator('.choices button', { hasText: 'ARCHIVE-08-CALLOWAY' }).click();
   await p.waitForFunction(() => modal.open && pane.textContent.includes('MAINFRAME OVERRIDE ACCEPTED'));
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open && state.story.vault8ComputerHacked);
@@ -1193,18 +1260,18 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.locator('.choices button', { hasText: 'Next Slide' }).click();
   await p.locator('.choices button', { hasText: 'Next Slide' }).click();
   await p.locator('.choices button', { hasText: 'Next Slide' }).click();
-  const canonSlide4 = await ev(() => pane.textContent.includes('Harold’s old apprentice Sparks') && pane.textContent.includes('wandered east'));
+  const canonSlide4 = await ev(() => pane.textContent.includes('Lenny and Skeeter’s apprentice Dottie') && pane.textContent.includes('wandered east'));
   ok(canonSlide4, 'Ghost in the Mainframe ending & 2274 Fallout 3-aligned Harold/Gecko canon slide verified cleanly');
   await p.locator('.choices button', { hasText: 'Return to Vault City' }).click();
   await p.waitForFunction(() => !modal.open);
 
-  // 14. Milestone B: North Overflow Cistern (3-Radscorpion Brood + Bex Backup + Skill Book), Perimeter Ridge & Relay 04 (T-51b Halden + Enclave APA Hale Teasers — ZERO free PA!), Jora Bounty (Dorn Metal Armor), 3-Clue Probate Murder Mystery & Inner Downtown Night Curfew!
-  // 14a. Recruit Bex in Maintenance Tunnels -> enter Overflow Cistern -> snap 19_vc_overflow_cistern -> verify 3-Radscorpion brood + Bex ally + Connar's 2268 Footlocker & Guns and Bullets (+8% Small Guns)!
+  // 14. Milestone B: North Overflow Cistern (3-Radscorpion Brood + Trix Backup + Skill Book), Perimeter Ridge & Relay 04 (T-51b Torrence + Enclave APA McAllister Teasers — ZERO free PA!), Della Bounty (Butch Metal Armor), 3-Clue Probate Murder Mystery & Inner Downtown Night Curfew!
+  // 14a. Recruit Trix in Maintenance Tunnels -> enter Overflow Cistern -> snap 19_vc_overflow_cistern -> verify 3-Radscorpion brood + Trix ally + Connar's 2268 Footlocker & Guns and Bullets (+8% Small Guns)!
   await ev(() => {
     restart();
     state.story.conduitOpened = true;
     state.bag.connarLedger = 1;
-    travelToZone('maintenanceTunnels', [665, 345], true); // Start inside the tunnels for the Bex recruitment fixture.
+    travelToZone('maintenanceTunnels', [665, 345], true); // Start inside the tunnels for the Trix recruitment fixture.
     runZoneAction('maintenanceTunnels', 'tunnelRunner');
   });
   await p.locator('.choices button', { hasText: 'North Overflow Cistern' }).click();
@@ -1222,7 +1289,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     scorps: ['cisternScorp1', 'cisternScorp2', 'cisternScorp3'].filter(id => !!document.querySelector('[data-zone-prop="' + id + '"]')).length
   }));
   ok(cisternInfo.zone === 'vcOverflowCistern' && cisternInfo.w === 1672 && cisternInfo.cells > 35 && cisternInfo.bexPresent && cisternInfo.scorps === 3,
-    'North Overflow Cistern loads cleanly with 3 Radscorpions & Bex backup: ' + JSON.stringify(cisternInfo));
+    'North Overflow Cistern loads cleanly with 3 Radscorpions & Trix backup: ' + JSON.stringify(cisternInfo));
   await snap('19_vc_overflow_cistern');
 
   // Verify clicking a Cistern scorpion triggers live brood combat, then clear & loot Connar's 2268 Footlocker + read Guns and Bullets Skill Book!
@@ -1245,7 +1312,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   const gunsAfter = await ev(() => { useItem('bookGuns'); return skillVal16('smallGuns'); });
   ok(gunsAfter === gunsBefore + 8, 'Reading Guns and Bullets Skill Book permanently raises Small Guns by +8%: ' + gunsBefore + ' -> ' + gunsAfter);
 
-  // 14b. Northern Perimeter Ridge & Relay 04: T-51b Halden + Enclave APA Hale (Vault 13 suit play extracts holodisk, turn in for Big Book of Science +8%, ZERO wearable Power Armor dropped!)
+  // 14b. Northern Perimeter Ridge & Relay 04: T-51b Torrence + Enclave APA McAllister (Vault 13 suit play extracts holodisk, turn in for Big Book of Science +8%, ZERO wearable Power Armor dropped!)
   await ev(() => {
     travelToZone('outerCourtyard', [1855, 265]);
     runZoneAction('outerCourtyard', 'ridgeTrailProp');
@@ -1263,10 +1330,10 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   }));
   ok(ridgeInfo.zone === 'vcPerimeterRidge' && ridgeInfo.w === 1672 && ridgeInfo.cells > 35 &&
      ridgeInfo.halden && ridgeInfo.hale && ridgeInfo.haldenNoPADrop && ridgeInfo.haleNoPADrop,
-    'Perimeter Ridge & Relay 04 loads with T-51b Halden & Enclave APA Hale teasers (ZERO wearable PA drops): ' + JSON.stringify(ridgeInfo));
+    'Perimeter Ridge & Relay 04 loads with T-51b Torrence & Enclave APA McAllister teasers (ZERO wearable PA drops): ' + JSON.stringify(ridgeInfo));
   await snap('20_vc_perimeter_ridge');
 
-  // Vault 13 blue exposed suit rattles Corporal Hale peacefully -> Navarro Patrol Log -> turn in to Halden -> Big Book of Science (+8% Science)!
+  // Vault 13 blue exposed suit rattles Corporal McAllister peacefully -> Navarro Patrol Log -> turn in to Torrence -> Big Book of Science (+8% Science)!
   await ev(() => {
     state.armor = null; // exposed Vault 13 blue!
     state.profile.intelligence = 7;
@@ -1283,9 +1350,9 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open && state.story.bosRecognized && !!state.bag.bookScience);
   const sciAfter = await ev(() => { useItem('bookScience'); return skillVal16('science'); });
-  ok(sciAfter === sciBefore + 8, 'Halden awards Big Book of Science (+8% Science) for Relay 04 Patrol Log: ' + sciBefore + ' -> ' + sciAfter);
+  ok(sciAfter === sciBefore + 8, 'Torrence awards Big Book of Science (+8% Science) for Relay 04 Patrol Log: ' + sciBefore + ' -> ' + sciAfter);
 
-  // 14c. The Bounty on Jora: Dorn (Metal Armor) spawns in The Spittoon once Jora is freed; verify Metal Armor loot spec & Cistern trick resolution!
+  // 14c. The Bounty on Della: Butch (Metal Armor) spawns in The Spittoon once Della is freed; verify Metal Armor loot spec & Cistern trick resolution!
   await ev(() => {
     state.story.joraFreed = true;
     state.profile.intelligence = 7;
@@ -1296,12 +1363,12 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     present: !!document.querySelector('[data-zone-prop="dornBounty"]'),
     dropsMetal: getNpcCombatant('dornBounty', 'vcSpittoon')?.loot?.metal === 1
   }));
-  ok(dornInfo.present && dornInfo.dropsMetal, 'Dorn (Den Bounty Hunter in Metal Armor) spawns in The Spittoon after Jora is freed and drops Metal Armor on duel: ' + JSON.stringify(dornInfo));
+  ok(dornInfo.present && dornInfo.dropsMetal, 'Butch (Den Bounty Hunter in Metal Armor) spawns in The Spittoon after Della is freed and drops Metal Armor on duel: ' + JSON.stringify(dornInfo));
   await ev(() => { runZoneAction('vcSpittoon', 'dornBounty'); });
   await p.locator('.choices button', { hasText: 'Overflow Cistern bulkhead' }).click();
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open && state.story.dornResolved === 'tricked');
-  ok(true, 'Tricking Dorn into the Overflow Cistern resolves The Bounty on Jora peacefully');
+  ok(true, 'Tricking Butch into the Overflow Cistern resolves The Bounty on Della peacefully');
 
   // 14d. Inner Downtown Night Curfew (20:00–06:00) enforcement at Sergeant Stark's exit!
   await ev(() => {
@@ -1326,13 +1393,13 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     travelToZone('vcDowntown', [685, 815]);
     runZoneAction('vcDowntown', 'probateCrimeScene');
   });
-  await p.waitForFunction(() => modal.open && pane.textContent.includes('Probate Clerk Milo'));
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Probate Clerk Guthrie'));
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open && state.story.murderStage === 1 && !!state.bag.probateBadge && !!state.bag.bookFirstAid);
 
   // Clue 1: Dr. Troy inside Vault 8
   await ev(() => { travelToZone('vcVault8', [615, 445]); runZoneAction('vcVault8', 'drTroy'); });
-  await p.locator('.choices button', { hasText: 'probate clerk Milo' }).click();
+  await p.locator('.choices button', { hasText: 'probate clerk Guthrie' }).click();
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open && state.story.murderClues.autopsy === true);
 
@@ -1348,21 +1415,21 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open && state.story.murderClues.knife === true);
 
-  // Expose Councilor Corvus to Marsh -> Council Scandal Second Auction Victory!
+  // Expose Councilor Halvorsen to Marsh -> Council Scandal Second Auction Victory!
   await ev(() => { travelToZone('vcCouncil', [715, 690]); runZoneAction('vcCouncil', 'councilorMarsh'); });
-  await p.locator('.choices button', { hasText: 'probate clerk Milo murdered' }).click();
+  await p.locator('.choices button', { hasText: 'probate clerk Guthrie murdered' }).click();
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open && state.story.murderOutcome === 'exposed');
 
   await ev(() => { travelToZone('vcCouncilChamber', [940, 530]); runZoneAction('vcCouncilChamber', 'auctionClerk'); });
   await p.locator('.choices button', { hasText: 'Step forward' }).click();
-  await p.locator('.choices button', { hasText: 'indict Councilor Corvus' }).click();
+  await p.locator('.choices button', { hasText: 'indict Councilor Halvorsen' }).click();
   await p.waitForFunction(() => state.story.act1Outcome === 'scandal' && pane.textContent.includes('Council Scandal'));
   await p.locator('.choices button', { hasText: 'Skip Epilogue Slides' }).click();
   await p.waitForFunction(() => !modal.open);
-  ok(true, '3-clue Probate Murder mystery (Dr. Troy + Maintenance Console + Curtis) exposes Corvus and unlocks Council Scandal Auction victory');
+  ok(true, '3-clue Probate Murder mystery (Dr. Troy + Maintenance Console + Curtis) exposes Halvorsen and unlocks Council Scandal Auction victory');
 
-  // 15. Track 2 & Track 3: Fallout 2 Perks, Faction Reputation & Karma + Barter Scaling, Human Crippling & Non-Lethal KOs, Smart Stimpak AI, Thrown Molotov 2-Hex AOE, Day 1 Toma Rescue & Day 3 Summons, and Cross-Zone Companion Party (Bex/Jora/Kess)!
+  // 15. Track 2 & Track 3: Fallout 2 Perks, Faction Reputation & Karma + Barter Scaling, Human Crippling & Non-Lethal KOs, Smart Stimpak AI, Thrown Molotov 2-Hex AOE, Day 1 Toma Rescue & Day 3 Summons, and Cross-Zone Companion Party (Trix/Della/Roxy)!
   // 15a. Perks UI inside Character Sheet (Awareness, Toughness, Bonus Move, Quick Pockets, Strong Back, Ghost, Smooth Talker)
   await ev(() => {
     restart();
@@ -1493,7 +1560,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   ok(molotovCheck.molotovLeft === 1 && molotovCheck.s2Damaged && molotovCheck.blastsActive,
     'Molotov Cocktail consumes bottle, creates blast shockwave, and splashes nearby Cistern Radscorpions in 2-hex AOE: ' + JSON.stringify(molotovCheck));
 
-  // 15d. True Cross-Zone Companion Party System (Recruit Bex -> follows across zones -> Combat Control modal -> fires real combat support -> persists across Save/Load!)
+  // 15d. True Cross-Zone Companion Party System (Recruit Trix -> follows across zones -> Combat Control modal -> fires real combat support -> persists across Save/Load!)
   await ev(() => {
     restart();
     state.story.conduitOpened = true;
@@ -1510,7 +1577,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open && state.companion?.id === 'bex');
 
-  // Verify Bex physically travels with player to Outer Courtyard & opens Combat Control dialog!
+  // Verify Trix physically travels with player to Outer Courtyard & opens Combat Control dialog!
   await ev(() => { travelToZone('outerCourtyard', [960, 560]); });
   await p.waitForTimeout(180);
   const compFollow = await ev(() => ({
@@ -1519,7 +1586,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     distToPlayer: Math.round(Math.hypot(state.companion.x - player.x, state.companion.y - player.y))
   }));
   ok(compFollow.inCourtyard && compFollow.markerExists && compFollow.distToPlayer < 240,
-    'Recruited companion Bex physically travels across zones with player: ' + JSON.stringify(compFollow));
+    'Recruited companion Trix physically travels across zones with player: ' + JSON.stringify(compFollow));
   await snap('21_companion_party');
 
   await ev(() => { openCompanionControl2274(); });
@@ -1529,7 +1596,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.locator('.choices button', { hasText: 'Stay ready' }).click();
   await p.waitForFunction(() => !modal.open && state.companion.distance === 'far' && state.companion.tactic === 'aggressive');
 
-  // Verify Bex takes a real turn in combat and persists cleanly across Save/Load!
+  // Verify Trix takes a real turn in combat and persists cleanly across Save/Load!
   const compSaveCombat = await ev(() => {
     saveSlot21(0, 'Companion QA');
     // Restore the encounter fixture inside the district. Route admission is tested separately.
@@ -1544,7 +1611,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     runCompanionCombatTurn2274();
     const drew=state.combat.action?.kind==='bexFire'&&s1.hp===hp0;
     for(let i=0;i<40&&state.combat.action?.kind==='bexFire';i++)battleTick(.04);
-    if(!drew||state.companion.attackPose)throw Error('Bex draw/recovery');
+    if(!drew||state.companion.attackPose)throw Error('Trix draw/recovery');
     Math.random = origRand;
     const shotHit = s1.hp < hp0;
     leaveBattle('Done.');
@@ -1556,7 +1623,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     return { shotHit, restoredComp: state.companion?.id, restoredDist: state.companion?.distance, restoredTac: state.companion?.tactic };
   });
   ok(compSaveCombat.shotHit && compSaveCombat.restoredComp === 'bex' && compSaveCombat.restoredDist === 'far' && compSaveCombat.restoredTac === 'aggressive',
-    'Companion Bex fires in real turn-based combat and persists distance/tactics across Save/Load: ' + JSON.stringify(compSaveCombat));
+    'Companion Trix fires in real turn-based combat and persists distance/tactics across Save/Load: ' + JSON.stringify(compSaveCombat));
 
   // 16. Direction C: Fallout 2 Character Creation (40-pt SPECIAL/3 Tags/Traits/Archetypes), Companion Gear Swap + Enemy Targeting/Downed/Doctor Revive, Chems/Addiction/Detox (Jet/Mentats/Buffout/Antidote), Live Trip-Mines & Shady Sands Shuffle!
   // 16a. Character Editor (.cr-panel.cr-editor) seeded from Vault-Born Diplomat template -> custom name -> apply cleanly!
@@ -1722,7 +1789,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.waitForFunction(() => !modal.open && !state.hands[state.active]);
   ok(true, 'Inner Downtown Vault City Guard enforces Ordinance 4 (no drawn weapons) and holsters active weapon cleanly');
 
-  // 17c. Tightened Vault 8 Gate (no trivial IN 8 bluff!) + Proconsul Mercer Citizenship Test (Mentats synergy!) + Vault 8 Water Chips Crate #409 & Citizen Arden Archive 2272!
+  // 17c. Tightened Vault 8 Gate (no trivial IN 8 bluff!) + Proconsul Mercer Citizenship Test (Mentats synergy!) + Vault 8 Water Chips Crate #409 & Citizen Calloway Archive 2272!
   const v8Tight = await ev(() => {
     restart();
     state.profile.intelligence = 8;
@@ -1758,7 +1825,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.waitForFunction(() => !modal.open && state.story.citizenshipPassed && !!state.bag.citizenshipHash && state.story.vault8Access);
   ok(true, 'Proconsul Mercer Citizenship Test rewards Mentats synergy (IN 9 / PE 9 / LK 8) with 100% pass, Exam Hash, and Vault 8 access');
 
-  // Enter Vault 8 using Citizenship pass -> open Crate #409 (420 Misrouted Vault 13 Water Chips) & read Citizen Arden Archive 2272!
+  // Enter Vault 8 using Citizenship pass -> open Crate #409 (420 Misrouted Vault 13 Water Chips) & read Citizen Calloway Archive 2272!
   await ev(() => {
     travelToZone('vcDowntown', [1585, 535]);
     runZoneAction('vcDowntown', 'vault8Gate');
@@ -1768,34 +1835,34 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     state.story.phyllisCode = true;
     runZoneAction('vcVault8', 'vault8WaterChips');
   });
-  await p.locator('.choices button', { hasText: 'ARCHIVE-08-ARDEN' }).click();
+  await p.locator('.choices button', { hasText: 'ARCHIVE-08-CALLOWAY' }).click();
   await p.waitForFunction(() => modal.open && pane.textContent.includes('420 Misrouted Vault 13 Water Chips'));
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open && state.story.waterChipsFound && !!state.bag.waterChipRelic);
 
   await ev(() => { runZoneAction('vcVault8', 'vault8Computer'); });
-  await p.locator('.choices button', { hasText: 'Citizen Arden’s Sealed Personal Log' }).click();
+  await p.locator('.choices button', { hasText: 'Citizen Calloway’s Sealed Personal Log' }).click();
   await p.waitForFunction(() => modal.open && pane.textContent.includes('zero live Citizen births') && state.story.ardenVaultLogRead);
   await p.locator('.choices button', { hasText: 'Disconnect' }).click();
   await p.waitForFunction(() => !modal.open);
-  ok(true, 'Vault 8 Level 1 delivers Crate #409 (420 Misrouted Vault 13 Water Chips) & Citizen Arden Archive 2272 without needing an extra sub-level map');
+  ok(true, 'Vault 8 Level 1 delivers Crate #409 (420 Misrouted Vault 13 Water Chips) & Citizen Calloway Archive 2272 without needing an extra sub-level map');
 
   // 17d. Verify 6 Origin Payoffs cleanly (voluntary, raided, slaver, outsideBorn, expelled, dontRemember)!
   const originPayoffs = await ev(() => {
     const out = {};
-    // 1. voluntary -> Marta Voss (+5% Speech)
+    // 1. voluntary -> Marta Kowalski (+5% Speech)
     restart(); state.story.origin = 'voluntary';
     const sp0 = skillVal16('speech'); shiftTalk('cook');
     [...pane.querySelectorAll('.choices button')].find(b => b.textContent.includes('free traveler')).click(); hide();
     out.voluntary = skillVal16('speech') === sp0 + 5;
-    // 2. raided -> Old Pell (Stimpak + disarms tunnel trap) & Deputy Rook (sworn affidavit)
+    // 2. raided -> Old Sneed (Stimpak + disarms tunnel trap) & Deputy Castellano (sworn affidavit)
     restart(); state.story.origin = 'raided';
     shiftTalk('fitter');
     [...pane.querySelectorAll('.choices button')].find(b => b.textContent.includes('off the flats')).click(); hide();
     travelToZone('vcDowntown', [770, 790]); runZoneAction('vcDowntown', 'deputyRook');
     [...pane.querySelectorAll('.choices button')].find(b => b.textContent.includes('Put me on the record')).click(); hide();
     out.raided = !!state.story.tunnelTrapDisarmed && !!state.story.rookBriefed;
-    // 3. slaver -> Dorn Den cant (resolves bounty peacefully!)
+    // 3. slaver -> Butch Den cant (resolves bounty peacefully!)
     restart(); state.story.origin = 'slaver'; state.story.joraFreed = true;
     travelToZone('vcSpittoon', [705, 695]); runZoneAction('vcSpittoon', 'dornBounty');
     [...pane.querySelectorAll('.choices button')].find(b => b.textContent.includes('Metzger')).click(); hide();
@@ -1805,7 +1872,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     travelToZone('vcSpittoon', [790, 505]); runZoneAction('vcSpittoon', 'cassVisitor');
     [...pane.querySelectorAll('.choices button')].find(b => b.textContent.includes('hand-me-down blue suit')).click(); hide();
     out.outsideBorn = (state.bag.whiskey || 0) >= 1;
-    // 5. expelled -> Dr. Troy (2 Stimpaks + free Auto-Doc) & Kess (Molotov)
+    // 5. expelled -> Dr. Troy (2 Stimpaks + free Auto-Doc) & Roxy (Molotov)
     restart(); state.story.origin = 'expelled';
     talkWalker21();
     [...pane.querySelectorAll('.choices button')].find(b => b.textContent.includes('threw me out')).click(); hide();
@@ -1845,7 +1912,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
 
   await ev(() => { runZoneAction('outerCourtyard', 'caravanScout'); });
   await p.locator('.choices button', { hasText: 'New Reno, Redding, and the Mojave' }).click();
-  await p.waitForFunction(() => modal.open && pane.textContent.includes('Caesar') && pane.textContent.includes('Sheriff Marcus'));
+  await p.waitForFunction(() => modal.open && pane.textContent.includes('Hoover Dam') && pane.textContent.includes('Marcus'));
   await p.locator('.choices button').first().click();
   await p.locator('.choices button', { hasText: 'Safe travels' }).click();
   await p.waitForFunction(() => !modal.open && state.story.caravanMet);
@@ -1884,7 +1951,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await ev(() => { if (window._origRandPit) { Math.random = window._origRandPit; delete window._origRandPit; } });
   ok(await ev(() => state.story.pitRank === 1), 'Nighttime Underground Fighting Pit resolves bare-knuckle Tier 1 knockout cleanly');
 
-  // Low-Intelligence (IN 2) Comedy Pass across Gate Guard Vance (LK 8 dumb luck), Proconsul Mercer, and Corporal Hale!
+  // Low-Intelligence (IN 2) Comedy Pass across Gate Guard Vance (LK 8 dumb luck), Proconsul Mercer, and Corporal McAllister!
   const lowIntPass = await ev(() => {
     restart();
     state.profile.intelligence = 2;
@@ -1906,9 +1973,9 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     return { vanceCard, mercerDumb, haleDumb };
   });
   ok(lowIntPass.vanceCard && lowIntPass.mercerDumb && lowIntPass.haleDumb,
-    'Full Low-Intelligence (IN <= 3) Comedy Pass fires across Gate Guard Vance, Proconsul Mercer & Enclave Corporal Hale: ' + JSON.stringify(lowIntPass));
+    'Full Low-Intelligence (IN <= 3) Comedy Pass fires across Gate Guard Vance, Proconsul Mercer & Enclave Corporal McAllister: ' + JSON.stringify(lowIntPass));
 
-  // 17f. Audit Regression Guards: Guard LOS through solid walls, Spittoon reachability, 2274 UI cleanup, Pip-Boy STATUS tracking & Old Pell male cast!
+  // 17f. Audit Regression Guards: Guard LOS through solid walls, Spittoon reachability, 2274 UI cleanup, Pip-Boy STATUS tracking & Old Sneed male cast!
   const auditGuards = await ev(() => {
     // 1. Downtown Guard cannot spot drawn weapon through solid Corrections walls
     restart();
@@ -1942,13 +2009,13 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     const pipTracked = pipTxt.includes('Citizenship Test') && pipTxt.includes('Crate #409') &&
       pipTxt.includes('Bounty Board') && pipTxt.includes('Night Fighting Pit') &&
       pipTxt.includes('Proconsul Citizenship Exam Hash') && pipTxt.includes('Misrouted Vault 13 Water Chip');
-    // 5. Old Pell uses male Peasant sprite
+    // 5. Old Sneed uses male Peasant sprite
     const pellMale = SERVANTS_NPCS.stations.find(a => a.id === 'fitter')?.skin === 'Peasant';
     return { noWallSpot, spitBlocked, noStaleText, pipTracked, pellMale };
   });
   ok(auditGuards.noWallSpot && auditGuards.spitBlocked.length === 0 && auditGuards.noStaleText &&
      auditGuards.pipTracked && auditGuards.pellMale,
-    'Audit regression guards pass (wall LOS weapon check, Spittoon pathing, 2274 UI text, Pip-Boy tracking & Old Pell male cast): ' + JSON.stringify(auditGuards));
+    'Audit regression guards pass (wall LOS weapon check, Spittoon pathing, 2274 UI text, Pip-Boy tracking & Old Sneed male cast): ' + JSON.stringify(auditGuards));
 
   // 18. Authentic Fallout 2 Character Selection (3 Templates) + In-Game-Style Character Editor (.cr-panel.cr-editor), Gifted Math, Arrow Appearance, Disabled Female Option & Fixed CHA Sheet!
   await ev(() => openCharSelect2274({isBoot:true}));
@@ -2462,6 +2529,241 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     };
   });
   ok(Object.values(reg20).every(Boolean), 'Audit regression suite (20a–20g) all green: ' + JSON.stringify(reg20));
+
+  // 21. Spear Throwing Rules, Persistent Cross-Zone & Witness Hostility, Hostile Dialogue Lockout & Vault City Guard Balance!
+  const combatHostilityAudit = await ev(() => {
+    restart({ keepCharacter: false }); hide();
+
+    // 21a. Regular spears (spear, sharpenedSpear) cannot throw; only throwingSpear throws
+    state.bag.spear = 1; state.bag.sharpenedSpear = 1; state.bag.throwingSpear = 1;
+    const spearNoThrow = !modes18('spear').includes(3) && !modes18('spear').includes(4);
+    const sharpNoThrow = !modes18('sharpenedSpear').includes(3) && !modes18('sharpenedSpear').includes(4);
+    const throwSpearOk = modes18('throwingSpear').length === 1 && modes18('throwingSpear')[0] === 3 &&
+      mode18('throwingSpear').throwing && mode18('throwingSpear').ap === 6 && mode18('throwingSpear').maxRange === 8;
+
+    // 21b. Witnessed Stacks murder propagates across zones, keeps Roxy/Vex hostile on zone re-entry, and locks out Marta/Tessa friendly dialogue!
+    const oldSneed = getNpcCombatant('fitter', 'processingGate');
+    const marta = getNpcCombatant('cook', 'processingGate');
+    const roxy = getNpcCombatant('walker21', 'processingGate');
+    oldSneed.hp = 0; oldSneed.dead = true; oldSneed.assaulted = true;
+    witnessImpact([oldSneed], player, true);
+    const roxyTurnedHostile = !!roxy.hostile;
+    const stacksFactionHostile = !!state.story.factionHostile?.stacks;
+    const martaWitnessed = (marta.witnessedCrime || 0) >= 2;
+    // Clicking Marta after murdering Sneed MUST refuse friendly conversation (no normal choices, no quests!)
+    shiftTalk('cook');
+    const martaLockedOut = modal.open && /Hostile Refusal|murdered our own|blood/i.test(pane.textContent) &&
+      pane.querySelectorAll('.choices button').length === 1;
+    hide();
+    // Travel to Stacks Tenements -> Vex (armed Bell) becomes hostile & intercepts immediately (or watches if out of sight); Tessa refuses friendly dialogue!
+    travelToZone('stacksTenements', [940, 565]);
+    const vex = getNpcCombatant('vexStacks', 'stacksTenements');
+    const vexHostileCrossZone = !!vex?.hostile && (!!vex?.watch || inBattle());
+    if (inBattle()) leaveBattle('done');
+    runZoneAction('stacksTenements', 'tessaStacks');
+    const tessaLockedOut = modal.open && /Hostile Refusal|murdered our own|blood/i.test(pane.textContent) &&
+      pane.querySelectorAll('.choices button').length === 1;
+    hide();
+    // Leave Stacks Tenements and re-enter Processing Gate -> Roxy stays hostile & resumes watch cleanly!
+    travelToZone('processingGate', [570, 692]);
+    const roxyPersistedHostile = !!getNpcCombatant('walker21', 'processingGate')?.hostile;
+
+    // 21c. Vault City guard balance (no free Combat Armor on ambient guard) + 2-murder Vault City Lockdown reinforcements + shared persona death sync!
+    restart({ keepCharacter: false }); hide();
+    state.story.downtownCleared = true; state.bag.downtownPass = 1;
+    travelToZone('outerCourtyard', [975, 685]);
+    const g2 = getNpcCombatant('yardGuard2', 'outerCourtyard');
+    const noFreeCombatArmor = !g2.loot.combat && g2.hp >= 60 && g2.weapon === 'combatShotgun';
+    // Shared persona sync: kill Councilor Marsh in Council Plaza -> chamberMarsh is dead in Council Chamber!
+    travelToZone('vcCouncil', [715, 690]);
+    const marshPlaza = getNpcCombatant('councilorMarsh', 'vcCouncil');
+    marshPlaza.hp = 0; marshPlaza.dead = true; marshPlaza.assaulted = true;
+    syncSharedPersona2274(marshPlaza);
+    witnessImpact([marshPlaza], player, true);
+    const lockdownFired = !!state.story.vcLockdown && !!state.story.factionHostile?.vaultCity;
+    const lockdownGuardsInCouncil = document.querySelectorAll('[data-zone-prop="cnLockdown1"],[data-zone-prop="cnLockdown2"]').length === 2;
+    // Enter Council Chamber -> chamberMarsh is dead (shared persona!), chamberGuard is hostile, Auction Clerk refuses friendly chat!
+    travelToZone('vcCouncilChamber', [940, 530]);
+    const chamberMarshDead = isNpcDead('chamberMarsh', 'vcCouncilChamber');
+    const chamberGuardHostile = !!getNpcCombatant('chamberGuard', 'vcCouncilChamber')?.hostile;
+    runZoneAction('vcCouncilChamber', 'auctionClerk');
+    const clerkLockedOut = modal.open && /Hostile Refusal|shoot-on-sight|murderer/i.test(pane.textContent) &&
+      pane.querySelectorAll('.choices button').length === 1;
+    hide();
+
+    return {
+      spearNoThrow, sharpNoThrow, throwSpearOk,
+      roxyTurnedHostile, stacksFactionHostile, martaWitnessed, martaLockedOut,
+      vexHostileCrossZone, tessaLockedOut, roxyPersistedHostile,
+      noFreeCombatArmor, lockdownFired, lockdownGuardsInCouncil,
+      chamberMarshDead, chamberGuardHostile, clerkLockedOut
+    };
+  });
+  ok(Object.values(combatHostilityAudit).every(Boolean),
+    'Spear rules, persistent cross-zone witness hostility, dialogue lockout & Vault City lockdown balance all pass: ' + JSON.stringify(combatHostilityAudit));
+
+  // 22. Six Fallout 2 Combat & HUD Mechanics Nuances (Combat Looting, Gun-Button HUD Entry, FO2 Stats Parity, RTL AP Drain, Walk-in-Range Attack, Zero Ghost Red Hex on Exit Click!)
+  const nuances22 = await ev(() => {
+    restart({ keepCharacter: false }); hide();
+
+    // 22a. Combat stats parity (Level 1 Max HP = 15 + ST + 2*EN, live chem-reactive AC/AP/Sequence/Melee/Healing/Poison Res)
+    const prev = computeDerivedPreview2274({ strength: 6, perception: 7, endurance: 6, charisma: 5, intelligence: 6, agility: 8, luck: 6 }, []);
+    const hpFormulaOk = prev.hp === (15 + 6 + 12) && prev.ap === (5 + 4) && prev.ac === 8 && prev.seq === 14 && prev.melee === 1 && prev.heal === 2 && prev.crit === 6 && prev.cw === (25 + 150);
+    state.profile = { ...state.profile, strength: 6, perception: 6, endurance: 6, agility: 8, luck: 5 };
+    state.chems = { active: { mentats: (state.clockMin || 360) + 120, buffout: (state.clockMin || 360) + 120 }, addicted: {} };
+    const chemStatsOk = playerSequence16() === (6 + 2) * 2 && effectiveMaxAP2274() === (5 + Math.floor(Math.min(10, 8 + 2) / 2)) &&
+      protection(state).ac === 10 && CharacterStats.open(state).derived.find(d => d.id === 'meleeDamage').value === '3';
+    state.chems = { active: {}, addicted: {} };
+
+    // 22b. Gun button opens combat HUD (already verified in 11a) + non-weapon item still works without starting combat
+    state.bag.soda = 1; equip(state, 'soda', 0); state.active = 0; state.hp = Math.max(1, state.maxHP - 5);
+    useActive();
+    const nonWeaponNoCombat = !inBattle();
+    motion20 = null; hide();
+
+    // 22c. Right-to-left AP pip decrementing + RTL hover preview
+    state.bag.pistol = 1; state.bag.ammo = 24; equip(state, 'pistol', 0); state.active = 0; load18(null, 'pistol');
+    startCombat(false, null);
+    state.combat.ap = 8; renderVitals();
+    const litBefore = [...document.querySelectorAll('#points i')].map(el => el.classList.contains('lit'));
+    previewAP16(3);
+    const spendBefore = [...document.querySelectorAll('#points i')].map(el => el.classList.contains('spend'));
+    spend(3); // 8 -> 5: pips 7, 6, 5 extinguish right-to-left!
+    const litAfter = [...document.querySelectorAll('#points i')].map(el => el.classList.contains('lit'));
+    const drainRtlSet = [...document.querySelectorAll('#points i')].map(el => el.classList.contains('drain-rtl'));
+    const rtlDrainOk = $('#points').dataset.drain === 'rtl' &&
+      litBefore.slice(0, 8).every(Boolean) && !litBefore[8] &&
+      spendBefore[5] && spendBefore[6] && spendBefore[7] && !spendBefore[4] &&
+      litAfter.slice(0, 5).every(Boolean) && !litAfter[5] && !litAfter[6] && !litAfter[7] &&
+      drainRtlSet[5] && drainRtlSet[6] && drainRtlSet[7];
+
+    // 22d. Looting corpses & lockers during active combat (respects AP cost, zero soft-lock, stealing still blocked!)
+    state.combat.ap = 10; renderVitals();
+    const deadClerk = getNpcCombatant('clerk', 'processingGate');
+    deadClerk.dead = true; deadClerk.hp = 0; deadClerk.loot = { shot: 1 };
+    Object.assign(player, { cell: activeNearest(deadClerk.x, deadClerk.y), x: deadClerk.x, y: deadClerk.y });
+    openNpcCorpseLoot(deadClerk);
+    const corpseLootInCombat = modal.open && modal.classList.contains('loot22') && state.combat.ap === 10 - Rules.price('inventory');
+    hide();
+    // Locker (Connar's Locker) in combat!
+    state.story.lockerUnlocked = true; state.bag.connarKey = 1; state.cacheBag = { soda: 1 };
+    state.combat.ap = 10; renderVitals();
+    const lockerCell = targets.cache.cell;
+    Object.assign(player, { cell: lockerCell, x: lockerCell.x, y: lockerCell.y });
+    go('cache');
+    const lockerLootInCombat = modal.open && modal.classList.contains('loot22') && state.combat.ap === 10 - Rules.price('inventory');
+    hide();
+    const stillActiveAfterLoot = inBattle() && canManage();
+    // Stealing remains blocked during combat
+    const marta = getNpcCombatant('cook', 'processingGate');
+    loot22('npc:' + marta.key, marta.name, marta.loot, true, marta);
+    const stealBlockedInCombat = !modal.open;
+    leaveBattle('done');
+
+    // 22e. Walk-in-range-then-attack on click (Spear out of 2-hex melee range walks into range & attacks when enough AP; clear feedback when insufficient AP!)
+    restart({ keepCharacter: false }); hide();
+    state.bag.spear = 1; equip(state, 'spear', 0); state.active = 0; renderSlot();
+    const vance = getNpcCombatant('keeper', 'processingGate');
+    const farCell = cells.find(c => cellRangeToTarget2274(c, vance) === 4 && !window.traceWall(c, vance) && accessiblePath(c, activeNearest(vance.x, vance.y)).length >= 2);
+    Object.assign(player, { cell: farCell, x: farCell.x, y: farCell.y });
+    startCombat(false, vance);
+    state.combat.ap = 3; // Insufficient AP (need move + 4 AP)
+    state.history = [];
+    attackTarget(false, vance);
+    const shortApFeedback = !player.moving && state.history.some(h => /Need \d+ AP to move into range \+ 4 AP/i.test(h));
+    state.combat.ap = 10; // Sufficient AP: walks into range & queues spear thrust!
+    attackTarget(false, vance);
+    const walkedToRange = player.moving && !!state.combat.queue?.weaponAttack;
+    for (let i = 0; i < 400 && (player.moving || !state.combat.action); i++) {
+      if (player.moving) advance(0.05);
+      battleTick(0.05);
+    }
+    const attackedAfterWalk = !!state.combat.action && state.combat.action.mode?.weapon === 'spear' && state.combat.ap < 10;
+    leaveBattle('done');
+
+    // 22f. No ghost red hexagon on exit-grid click / transition!
+    restart({ keepCharacter: false }); hide();
+    travelToZone('outerCourtyard', [1500, 880]);
+    const worldExit = window.SERVANTS_ZONES.outerCourtyard.exits.find(e => e.kind === 'world');
+    const exitPt = { x: worldExit.x, y: worldExit.y };
+    const exitDetected = window.isPointOnExit2274(exitPt);
+    worldMouse16 = exitPt; pointer = nearest(exitPt.x, exitPt.y); field.classList.add('pointing');
+    window.clearHexCursor2274();
+    const ghostCleared = pointer === null && worldMouse16 === null && !field.classList.contains('pointing');
+    // Stepping onto an in-town exit clears ghost hex across transition!
+    worldMouse16 = exitPt; pointer = nearest(exitPt.x, exitPt.y); field.classList.add('pointing');
+    travelToZone('processingGate', [740, 625]);
+    const ghostClearedOnTransition = pointer === null && worldMouse16 === null && !field.classList.contains('pointing');
+
+    return {
+      hpFormulaOk, chemStatsOk, nonWeaponNoCombat, rtlDrainOk,
+      corpseLootInCombat, lockerLootInCombat, stillActiveAfterLoot, stealBlockedInCombat,
+      shortApFeedback, walkedToRange, attackedAfterWalk,
+      exitDetected, ghostCleared, ghostClearedOnTransition
+    };
+  });
+  ok(Object.values(nuances22).every(Boolean),
+    'All 6 Fallout 2 combat/HUD nuances pass (combat loot, gun-button HUD, FO2 stats parity, RTL AP drain, walk-in-range attack, zero ghost exit hex): ' + JSON.stringify(nuances22));
+
+  // 23. Single-Hex Cursor + Fallout 2 Kin / Murder Exit-Zone Hostility Escalation & Bystander Fleeing!
+  const escalation23 = await ev(() => {
+    // 23a. Single-hex cursor while walking: paintRoute draws ONLY the destination hex (never a second live hover hex!)
+    restart({ keepCharacter: false }); hide();
+    const walkTarget = cells.find(c => accessiblePath(player.cell, c).length >= 3);
+    const otherCell = cells.find(c => c !== walkTarget && c !== player.cell && dist(c.x - walkTarget.x, c.y - walkTarget.y) > 150);
+    navigate(walkTarget);
+    pointer = otherCell;
+    worldMouse16 = { x: otherCell.x, y: otherCell.y };
+    field.classList.add('pointing');
+    const origDrawHex = drawHex;
+    const drawnWalking = [];
+    drawHex = (pt, style) => { drawnWalking.push(style); return origDrawHex(pt, style); };
+    try { paintRoute(); } finally { drawHex = origDrawHex; }
+    const singleHexWhileWalking = drawnWalking.length === 1 && drawnWalking[0] === 'destination';
+    route = []; player.moving = false;
+    const drawnIdle = [];
+    drawHex = (pt, style) => { drawnIdle.push(style); return origDrawHex(pt, style); };
+    try { paintRoute(); } finally { drawHex = origDrawHex; }
+    const singleHexWhileIdle = drawnIdle.length === 1 && drawnIdle[0] === 'active';
+
+    // 23b. Killing Valerie (Vic's daughter) alone inside vcMaintenance records persistent murder/lockdown & starts combat + citizen flee on exit to vcDowntown!
+    restart({ keepCharacter: false }); hide();
+    state.story.downtownCleared = true; state.bag.downtownPass = 1;
+    travelToZone('vcMaintenance');
+    const val = getNpcCombatant('valerieMech', 'vcMaintenance');
+    val.hp = 0; val.dead = true; val.assaulted = true;
+    witnessImpact([val], player, true);
+    const valerieRecorded = !!state.story.kinMurders?.valerieMech && !!state.story.vcWantedMurder && !!state.story.vcLockdown && (state.story.heat || 0) >= 5;
+    travelToZone('vcDowntown', [1455, 950]);
+    const exitCombatStarted = inBattle() && getLivingHostiles('vcDowntown').some(h => h.faction === 'vcSecurity');
+    const exitGuardsHostile = getZoneHumanCombatants('vcDowntown').filter(t => t.faction === 'vcSecurity' && t.hostile).length >= 3;
+    const exitCitizensFleeing = getZoneHumanCombatants('vcDowntown').some(t => t.faction === 'vcCitizen' && !t.weapon && t.flee && t.shaken === 'murder' && !!t.escape);
+    leaveBattle('done');
+
+    // 23c. Killing Della (prisonerJora) persists death across persona group, escalates Stacks/VC hostility, and panics Stacks bystanders on exit!
+    restart({ keepCharacter: false }); hide();
+    state.story.downtownCleared = true; state.bag.downtownPass = 1;
+    travelToZone('vcDowntown', [655, 360]);
+    const jora = getNpcCombatant('prisonerJora', 'vcDowntown');
+    jora.hp = 0; jora.dead = true; jora.assaulted = true;
+    syncSharedPersona2274(jora);
+    witnessImpact([jora], player, true);
+    const joraRecorded = !!state.story.kinMurders?.prisonerJora && !!state.story.factionHostile?.stacks && !!state.story.vcLockdown && (state.story.heat || 0) >= 5;
+    travelToZone('stacksTenements', [480, 560]);
+    const joraDeadInStacks = isNpcDead('joraStacks', 'stacksTenements');
+    const stacksHostileOnExit = !!getNpcCombatant('vexStacks', 'stacksTenements')?.hostile;
+    const stacksExitCombat = inBattle() && getLivingHostiles('stacksTenements').some(h => h.id === 'vexStacks');
+    const stacksBystandersFleeing = getZoneHumanCombatants('stacksTenements').some(t => !t.dead && !t.weapon && t.flee && t.shaken === 'murder' && !!t.escape);
+    leaveBattle('done');
+
+    return {
+      singleHexWhileWalking, singleHexWhileIdle,
+      valerieRecorded, exitCombatStarted, exitGuardsHostile, exitCitizensFleeing,
+      joraRecorded, joraDeadInStacks, stacksHostileOnExit, stacksExitCombat, stacksBystandersFleeing
+    };
+  });
+  ok(Object.values(escalation23).every(Boolean),
+    'Single-hex cursor + Fallout 2 kin/murder exit-zone hostility & bystander fleeing pass: ' + JSON.stringify(escalation23));
 
   await ev(() => restart());
   ok(await ev(() => !document.querySelector('[data-zone-prop]')), 'Restart clears other zones’ markers');

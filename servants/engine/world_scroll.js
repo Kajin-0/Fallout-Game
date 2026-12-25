@@ -16,6 +16,18 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     return (ex.poly?.length >= 3 && ptInPoly(player.x, player.y, ex.poly)) ||
       Math.hypot(player.x - ex.x, player.y - ex.y) <= (ex.radius || 58);
   }
+  window.isPointOnExit2274 = function isPointOnExit2274(pt) {
+    if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return false;
+    const z = currentZone();
+    if (!z?.exits?.length) return false;
+    for (const ex of z.exits) {
+      if ((ex.poly?.length >= 3 && ptInPoly(pt.x, pt.y, ex.poly)) ||
+          Math.hypot(pt.x - ex.x, pt.y - ex.y) <= (ex.radius || 58)) {
+        return true;
+      }
+    }
+    return false;
+  };
   let pendingZoneAction = null;
   const zoneMarkers = [];
   const scenePieces = [];
@@ -226,9 +238,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         }
       }
       if (ct?.dead) {
-        if (inBattle()) return warn('Finish combat to loot.');
-        if (dist(player.x - ct.x, player.y - ct.y) <= 148) return openNpcCorpseLoot(ct);
         const dest = nearest(ct.x, ct.y);
+        if (inBattle()) return window.queueCombatLoot2274?.(dest, () => openNpcCorpseLoot(ct), 152, true);
+        if (dist(player.x - ct.x, player.y - ct.y) <= 148) return openNpcCorpseLoot(ct);
         if (!dest) return;
         player.running = wantsRun16(event.shiftKey || event.detail > 1);
         return navigate(dest, 'npcloot:' + ct.key);
@@ -240,6 +252,11 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       }
       if (inBattle()) return warn('Switch to Attack cursor (Right-click or weapon slot) to target ' + (ct?.name || item.name) + ', or press Enter to end combat.');
     } else if (inBattle()) {
+      if (window.COMBAT_LOOT_PROPS_2274?.has(item.id)) {
+        const dest = nearest(...(item.anchor || [item.x, item.y + 36]));
+        const opensLoot22 = item.id === 'correctionsArmory' && !!state.story?.correctionsArmoryOpen;
+        return window.queueCombatLoot2274?.(dest, () => faceAndUse(item), 160, opensLoot22);
+      }
       return warn('Finish combat first.');
     }
     if (item.kind === 'actor') {
@@ -505,6 +522,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
             continue;
           }
           if (onExit(ex)) {
+            window.clearHexCursor2274?.();
             // Travel owns district entry. Avoid challenging a crossing twice.
             const allowed = ex.kind === 'world'
               ? window.checkZoneExitAccess(ex)
@@ -516,6 +534,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
                 const back = nearest(...ex.pushBack);
                 if (back) Object.assign(player, {cell:back, x:back.x, y:back.y});
               }
+              window.clearHexCursor2274?.();
+              if (typeof renderScene16 === 'function') renderScene16(0);
             }
             break;
           }
@@ -1012,8 +1032,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       ct.prone||ct.ko||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose);
   }
   function roofCursor(z){
-    if(yardMode16!=='move'||tracked||!worldMouse16||!field.classList.contains('pointing')||
+    if(yardMode16!=='move'||route.length||player.moving||tracked||!worldMouse16||!field.classList.contains('pointing')||
        field.classList.contains('attack-mode')||modal.open||gate18||motion20||
+       (typeof window.isPointOnExit2274==='function'&&window.isPointOnExit2274(worldMouse16))||
        (inBattle()&&state.combat.turn!=='player'))return;
     const pt=worldMouse16;
     if(!z.buildings?.some(b=>b.roofAlpha>.01&&b.roofRect&&pt.x>=b.roofRect[0]&&pt.x<=b.roofRect[2]&&
@@ -1264,18 +1285,21 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if (typeof placeCompanionNearPlayer === 'function') placeCompanionNearPlayer(state?.companion, false);
     if (typeof syncCompanionMarker2274 === 'function') syncCompanionMarker2274();
     route = []; particles = []; floats16 = []; plan = null; pointer = swipe = null;
+    window.clearHexCursor2274?.();
     yardDog.enter();rats.enter();
     rebuildZoneMarkers(z);
     hint('');
     cameraY22 = player.y - armorSize * 0.42;
     pan = (window.WORLD_W / 2 - player.x) * sceneScale;
     fit();
+    if (typeof window.syncZoneHostility2274 === 'function') window.syncZoneHostility2274(zoneId, from, restoring);
     if (ready && !restoring) {
       audio.play('door');
       syncMusicZone16();
       update('Entered ' + z.title + '.');
       if (showGateActors && ['outerCourtyard','stacksTenements'].includes(from) &&
-          !state.story.act1Outcome && !state.story.chiefServant && !isNpcDead('keeper','processingGate'))
+          !state.story.act1Outcome && !state.story.chiefServant && !isNpcDead('keeper','processingGate') &&
+          !getNpcCombatant('keeper','processingGate')?.hostile && !state.story.vcWantedMurder && !state.story.vcLockdown)
         update('Vance checks your tag against the laundry roll. “Nine accounted for. Back to your detail.”');
       renderVitals(); renderSlot(); renderScene16();
     }

@@ -12,7 +12,7 @@ window.SERVANTS_ITEMS = {
     equippable: false,
     art: 'art/items/bondReceipt.webp',
     description: 'Vault City Emergency Labor Statute, Section 9. Subject: Vault 13-born. Manner of Acquisition: UNVERIFIED. Lot #09. Yard detail until re-auction. Read the signed shift order.',
-    transcript: 'VAULT CITY ACQUISITION FILE — LOT #09\nSubject: Vault 13-born. No Vault 8 citizenship. No NCR registry.\nFormer Patron: Citizen Arden (deceased — estate liquidated).\nSHIFT ORDER / Clerk Halvorsen • Lot #09\nCarry laundry tallies between the Stacks, Processing yard and Courtyard barracks. Report back to the gate for count. Missing tags go to Corrections. Allocation holds unassigned lots behind the grille pending sale.\nNo authority for the Annex, service shafts or Inner City.\nManner of Acquisition: UNVERIFIED.\nNote: Garment classified as Vault-Precedence Salvage; alteration prohibited.'
+    transcript: 'VAULT CITY ACQUISITION FILE — LOT #09\nSubject: Vault 13-born. No Vault 8 citizenship. No NCR registry.\nFormer Patron: Citizen Calloway (deceased — estate liquidated).\nSHIFT ORDER / Clerk Lindner • Lot #09\nCarry laundry tallies between the Stacks, Processing yard and Courtyard barracks. Report back to the gate for count. Missing tags go to Corrections. Allocation holds unassigned lots behind the grille pending sale.\nNo authority for the Annex, service shafts or Inner City.\nManner of Acquisition: UNVERIFIED.\nNote: Garment classified as Vault-Precedence Salvage; alteration prohibited.'
   },
   connarKey: {
     name: "Connar's Locker Key",
@@ -32,8 +32,8 @@ window.SERVANTS_ITEMS = {
     value: 0,
     equippable: false,
     art: 'art/items/connarLedger.webp',
-    description: 'Leather-bound notebook from Connar’s 2268 rebellion: guard shift change at 20:00, Stacks tunnel chalk marks, and three cells — Marta Voss, Old Pell, and Kess.',
-    transcript: 'CONNAR’S LEDGER (2268 — SCORCHED PAGES)\n• Two white ticks on the binding match the yard grate.\n• Shift Note: Field Post clerks knock off at 20:00. Night guard runs thin.\n• Tunnel Code: Two chalk ticks on the pipe — Rico watches the Stacks cellar trapdoor. Old Pell knows the Gecko bypass valve. Watch out for scavengers squatting near the north cache.\n• Last Entry: We broke before the Guard ever hit us. Marta wants signatures, Pell wants tunnels, Kess wants fire. Pick one — try to serve all three and you burn alone.'
+    description: 'Leather-bound notebook from Connar’s 2268 rebellion: guard shift change at 20:00, Stacks tunnel chalk marks, and three cells — Marta Kowalski, Old Sneed, and Roxy.',
+    transcript: 'CONNAR’S LEDGER (2268 — SCORCHED PAGES)\n• Two white ticks on the binding match the yard grate.\n• Shift Note: Field Post clerks knock off at 20:00. Night guard runs thin.\n• Tunnel Code: Two chalk ticks on the pipe — Rico watches the Stacks cellar trapdoor. Old Sneed knows the Gecko bypass valve. Watch out for scavengers squatting near the north cache.\n• Last Entry: We broke before the Guard ever hit us. Marta wants signatures, Sneed wants tunnels, Roxy wants fire. Pick one — try to serve all three and you burn alone.'
   },
   raidLedger: {
     name: 'Acquisition Raid Ledger',
@@ -44,7 +44,7 @@ window.SERVANTS_ITEMS = {
     equippable: false,
     art: 'art/items/raidLedger.webp',
     description: 'Stolen Vault City Acquisition schedules proving patrols raid outside villages and stamp captives “voluntary.”',
-    transcript: 'ACQUISITION OFFICE — OFF-BOOK INTAKE LOG\n• Modoc Outskirts Sweep: 3 laborers seized before dawn (incl. Jora — stamped VOLUNTARY, held Corrections Cell B).\n• Klamath Trail Patrol: 2 drifters detained, collar-tagged Section 9.\n• Directive (C. Corvus): Maintain labor headcount prior to NCR Annexation Census.'
+    transcript: 'ACQUISITION OFFICE — OFF-BOOK INTAKE LOG\n• Modoc Outskirts Sweep: 3 laborers seized before dawn (incl. Della — stamped VOLUNTARY, held Corrections Cell B).\n• Klamath Trail Patrol: 2 drifters detained, collar-tagged Section 9.\n• Directive (C. Halvorsen): Maintain labor headcount prior to NCR Annexation Census.'
   },
   annexCard: {
     name: 'Annex Clearance Card',
@@ -206,23 +206,26 @@ window.SERVANTS_STORES = {
 
 // Fallout 2 item prototypes, cross-checked against the Fallout 2 Guide object database.
 // Inventory and reloads count individual rounds. Mass and price are specified per box.
-function ammunition(name, art, box, weight, price, acMod, drMod, description) {
+function ammunition(name, art, box, weight, price, acMod, drMod, description, dmgMult=1, dtDelta=0) {
   return {name, art, kind:'Ammo', equippable:false, box, weight, value:price/box,
-    modifiers:{short:name, acMod, drMod, dmgMult:1, dtDelta:0}, description};
+    modifiers:{short:name, acMod, drMod, dmgMult, dtDelta}, description};
 }
 function weapon(name, art, weight, value, minST, min, max, range, capacity, ammo, options={}) {
   const energy = !!options.energy;
-  const kind = !capacity ? 'Melee Weapons' : energy ? 'Energy Weapons' : 'Small Guns';
-  const skill = !capacity ? 'meleeWeapons' : energy ? 'energyWeapons' : 'smallGuns';
+  const skill = options.skill || (options.throwOnly ? 'throwing' : !capacity ? 'meleeWeapons' : energy ? 'energyWeapons' : 'smallGuns');
+  const kind = options.kind || (options.throwOnly ? 'Throwing' : skill === 'unarmed' ? 'Unarmed' : skill === 'bigGuns' ? 'Big Guns' : !capacity ? 'Melee Weapons' : energy ? 'Energy Weapons' : 'Small Guns');
+  const verb = options.verb || (options.throwOnly ? 'THROW' : skill === 'unarmed' ? 'PUNCH' : !capacity ? 'THRUST' : 'SHOOT');
   const spec = {min, max, range, capacity, ammo, skill, ...options};
-  const action = options.burst ? ' Burst '+options.burst+' / '+options.burstRange+' hex / 6 AP.' :
-    !capacity ? ' Throw 8 hex / 6 AP.' : '';
-  return {name, art, weight, value, minST, kind, weapon:spec, verb:capacity?'SHOOT':'THRUST',
-    description:'Dmg '+min+'–'+max+' '+(options.energy||'normal')+'. Rng '+range+' / '+(capacity?5:4)+' AP.'+action+
-      (options.perk?' '+options.perk+'.':'')};
+  const ap = options.ap ?? (options.throwOnly ? 5 : capacity ? 5 : 4);
+  const action = options.burst ? ' Burst '+options.burst+' / '+options.burstRange+' hex / '+(options.burstAp ?? 6)+' AP.' :
+    (!capacity && !options.throwOnly && options.throwable === true) ? ' Throw '+(options.throwRange ?? 8)+' hex / '+(options.throwAp ?? 6)+' AP.' : '';
+  return {name, art, weight, value, minST, kind, weapon:spec, verb,
+    description:'Dmg '+min+'–'+max+' '+(options.energy||'normal')+'. Rng '+range+' / '+ap+' AP.'+action+
+      (options.perk?' '+options.perk+'.':'')+(options.note?' '+options.note:'')};
 }
 Object.assign(window.SERVANTS_ITEMS, {
-  spear: weapon('Spear','art/items/Spear.webp',4,80,4,3,10,2,0,[]),
+  spear: weapon('Spear','art/items/Spear.webp',4,80,4,3,10,2,0,[],{throwable:false}),
+  throwingSpear: weapon('Throwing spear','art/items/Spear.webp',3,55,4,4,12,8,0,[],{throwOnly:true,ap:6,recoverable:true,spearFlight:true,note:'Balanced weighted throwing spear built for throwing. Recoverable after impact.'}),
   smg10: weapon('10mm SMG','art/items/10mm_SMG.webp',5,1000,4,5,12,25,30,['ammo','ammoAP'],{burst:10,burstRange:20}),
   huntingRifle: weapon('Hunting rifle','art/items/Hunting_Rifle.webp',9,1000,5,8,20,40,10,['fmj223'],{twoHanded:true,perk:'Long Range'}),
   fmj223: ammunition('.223 FMJ','art/items/223_FMJ.webp',50,2,200,-20,-20,'Hunting rifle and .223 pistol. Target AC −20, DR −20%.'),
@@ -261,14 +264,14 @@ Object.assign(window.SERVANTS_ITEMS, {
     art: 'art/items/downtownPass.webp'
   },
   patronCharter: {
-    name: "Citizen Arden's Estate Charter",
+    name: "Citizen Calloway's Estate Charter",
     kind: 'Papers',
     verb: 'READ',
     weight: 0,
     value: 0,
     equippable: false,
     description: 'Your late patron’s sealed legal brief invoking Charter Art. IV to void Lot #09.',
-    transcript: 'ESTATE OF CITIZEN ARDEN — ARTICLE IV BRIEF\n“Vault City Charter Article IV bars re-auctioning any Vault-born subject whose Acquisition Intake lacks a notarized Vault 8 witness. Should my estate be liquidated prior to appeal, Lot #09 is legally entitled to immediate Constitutional Manumission.”',
+    transcript: 'ESTATE OF CITIZEN CALLOWAY — ARTICLE IV BRIEF\n“Vault City Charter Article IV bars re-auctioning any Vault-born subject whose Acquisition Intake lacks a notarized Vault 8 witness. Should my estate be liquidated prior to appeal, Lot #09 is legally entitled to immediate Constitutional Manumission.”',
     art: 'art/items/patronCharter.webp'
   },
   autoDocMeds: {
@@ -373,7 +376,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 1,
     value: 95,
     equippable: false,
-    description: 'Clean Vault-Tec field triage handbook stamped with Citizen Arden’s probate clerk initials. Permanently raises First Aid by +8% when read.',
+    description: 'Clean Vault-Tec field triage handbook stamped with Citizen Calloway’s probate clerk initials. Permanently raises First Aid by +8% when read.',
     art: 'art/items/bookFirstAid.webp'
   },
   connarHolotape: {
@@ -384,7 +387,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     value: 0,
     equippable: false,
     description: 'A scorched blue Vault-Tec holodisk recovered beside Connar’s 2268 footlocker in the North Overflow Cistern.',
-    transcript: 'AUDIO TRANSCRIPT — CONNAR (NORTH OVERFLOW CISTERN, 2268)\n“Water’s up to the grates and Security welded the intake hatch behind us. Listen — whoever finds my locker: Vault City didn’t guess our tunnel timetable. Someone inside the Stacks traded our shift schedule for a Courtyard pass.\nMarta, Pell, Kess — stop blaming each other for 2268. The informant wasn’t one of you three. Finish what we started before the NCR buys the whole town out from under your feet.”',
+    transcript: 'AUDIO TRANSCRIPT — CONNAR (NORTH OVERFLOW CISTERN, 2268)\n“Water’s up to the grates and Security welded the intake hatch behind us. Listen — whoever finds my locker: Vault City didn’t guess our tunnel timetable. Someone inside the Stacks traded our shift schedule for a Courtyard pass.\nMarta, Sneed, Roxy — stop blaming each other for 2268. The informant wasn’t one of you three. Finish what we started before the NCR buys the whole town out from under your feet.”',
     art: 'art/items/connarHolotape.webp'
   },
   enclaveHolodisk: {
@@ -395,7 +398,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     value: 140,
     equippable: false,
     description: 'An encrypted black Enclave military holodisk pulled from Relay 04 on the northern perimeter ridge.',
-    transcript: 'ENCLAVE RELAY 04 — AUTOMATED DISPERSAL LOG (2242–2274)\n• 2242.10: Oil Rig carrier lost. Navarro garrison dispersing north & east.\n• 2269.04: Squad Echo splintered — 4 APA units hired out as unmarked mercenaries along New Reno / Den roads.\n• 2273.11: Coded high-band ping received from Capital Wasteland (“Raven Rock”). Corporal Hale ordered to maintain Relay 04 beacon until recall. Recall never arrived.',
+    transcript: 'ENCLAVE RELAY 04 — AUTOMATED DISPERSAL LOG (2242–2274)\n• 2242.10: Oil Rig carrier lost. Navarro garrison dispersing north & east.\n• 2269.04: Squad Echo splintered — 4 APA units hired out as unmarked mercenaries along New Reno / Den roads.\n• 2273.11: Coded high-band ping received from Capital Wasteland (“Raven Rock”). Corporal McAllister ordered to maintain Relay 04 beacon until recall. Recall never arrived.',
     art: 'art/items/enclaveHolodisk.webp'
   },
   probateBadge: {
@@ -405,8 +408,8 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 0,
     equippable: false,
-    description: 'A numbered Vault City Inner Park gate badge found clutched beneath the dead probate clerk Milo’s collar.',
-    transcript: 'PROBATE EVIDENCE TAG — MILO (CITIZEN ARDEN’S CLERK)\n• Brass keycard stamped: COUNCIL AIDE PASS #04 — ACCESS 02:15.\n• A rusted Stacks utility knife was left beside the body, yet the fatal wound is clean and barely bled — check Vault 8 Medical (Dr. Troy), the Maintenance Center logs, and Courtyard gossip at The Spittoon.',
+    description: 'A numbered Vault City Inner Park gate badge found clutched beneath the dead probate clerk Guthrie’s collar.',
+    transcript: 'PROBATE EVIDENCE TAG — GUTHRIE (CITIZEN CALLOWAY’S CLERK)\n• Brass keycard stamped: COUNCIL AIDE PASS #04 — ACCESS 02:15.\n• A rusted Stacks utility knife was left beside the body, yet the fatal wound is clean and barely bled — check Vault 8 Medical (Dr. Troy), the Maintenance Center logs, and Courtyard gossip at The Spittoon.',
     art: 'art/items/probateBadge.webp'
   },
   molotov: {
@@ -449,8 +452,8 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 80,
     equippable: false,
-    chem: { id: 'buffout', label: 'Buffout', duration: 360, st: 2, en: 2, tempHP: 15, addictChance: 0.20, withdraw: { st: -1, en: -1 } },
-    description: 'Pre-war combat steroids. +2 ST, +2 EN, +15 HP for 6 hours. Moderate addiction risk.',
+    chem: { id: 'buffout', label: 'Buffout', duration: 360, st: 2, ag: 2, en: 3, tempHP: 15, addictChance: 0.20, withdraw: { st: -1, ag: -1, en: -1 } },
+    description: 'Pre-war combat steroids. +2 ST, +2 AG, +3 EN, +15 HP for 6 hours. Moderate addiction risk.',
     art: 'art/items/buffout.webp'
   },
   mentats: {
@@ -525,7 +528,417 @@ Object.assign(window.SERVANTS_ITEMS, {
     value: 0,
     equippable: false,
     description: 'An official Proconsul score slip verifying a flawless 100% pass on Vault City’s notoriously impossible Citizenship Test. Unlocks Vault 8 blast-door biometric clearance and gives rare political leverage at Central Council.',
-    transcript: 'OFFICE OF THE PROCONSUL — CITIZENSHIP APTITUDE EXAM\nEXAMINEE: LOT #09 (VAULT 13-BORN)\nSCORE: 100.0% — ZERO LOGICAL OR PERCEPTUAL DEFECTS\nNOTE (PROCONSUL MERCER): “First clean pass since 2241. Vault 8 Level 1 security recognition granted. Full Citizen status stayed pending Councilor Corvus’s Section 9 floor objection at Lot #09.”',
+    transcript: 'OFFICE OF THE PROCONSUL — CITIZENSHIP APTITUDE EXAM\nEXAMINEE: LOT #09 (VAULT 13-BORN)\nSCORE: 100.0% — ZERO LOGICAL OR PERCEPTUAL DEFECTS\nNOTE (PROCONSUL MERCER): “First clean pass since 2241. Vault 8 Level 1 security recognition granted. Full Citizen status stayed pending Councilor Halvorsen’s Section 9 floor objection at Lot #09.”',
     art: 'art/items/citizenshipHash.webp'
+  },
+
+  // === Canonical Fallout 2 Item Catalog (Batch incoming_20261225 — RPU v2.4.34 reference stats) ===
+  // Ammunition (15)
+  ammo14mmAP: ammunition('14mm AP','art/items/14mm_AP.webp',30,1,150,0,-50,'14mm armor-piercing rounds for the 14mm pistol. Target DR −50%, Dmg ×0.5.',0.5),
+  ammo2mmEC: ammunition('2mm EC','art/items/2mm_EC.webp',50,1,400,-30,-20,'2mm electromagnetic cartridges for Gauss firearms. Target AC −30, DR −20%, Dmg ×1.5.',1.5),
+  ammo44FMJ: ammunition('.44 Magnum FMJ','art/items/44_Magnum_FMJ.webp',20,2,50,0,-20,'Full metal jacket .44 Magnum rounds. Target DR −20%.',1),
+  ammo44JHP: ammunition('.44 Magnum JHP','art/items/44_Magnum_JHP.webp',20,1,50,0,20,'Jacketed hollow-point .44 Magnum rounds. Target DR +20%, Dmg ×2.',2),
+  ammo45: ammunition('.45 Caliber','art/items/45_Caliber.webp',10,1,75,0,0,'Heavy .45 ACP cartridges for the M3A1 Grease Gun and Tommy Gun.',1),
+  ammo47mm: ammunition('4.7mm Caseless','art/items/47mm_Caseless.webp',50,1,600,-5,-10,'4.7mm caseless ammunition for the H&K G11 and Vindicator minigun. Target AC −5, DR −10%, Dmg ×1.5.',1.5),
+  ammo5mmAP: ammunition('5mm AP','art/items/5mm_AP.webp',50,1,120,0,-35,'Armor-piercing 5mm rounds for assault rifles and miniguns. Target DR −35%, Dmg ×0.5.',0.5),
+  ammo5mmJHP: ammunition('5mm JHP','art/items/5mm_JHP.webp',50,1,100,0,35,'Jacketed hollow-point 5mm rounds. Target DR +35%, Dmg ×2.',2),
+  ammo762: ammunition('7.62mm','art/items/762mm.webp',20,1,150,-5,-10,'Military 7.62mm cartridges for the FN FAL and M60. Target AC −5, DR −10%.',1),
+  ammo9mm: ammunition('9mm','art/items/9mm.webp',20,1,100,0,10,'Standard 9mm parabellum cartridges. Target DR +10%, Dmg ×0.5.',0.5),
+  ammo9mmBall: ammunition('9mm ball','art/items/9mm_Ball.webp',20,2,100,0,0,'Antique 9mm ball ammunition.',1),
+  rocketExplosive: ammunition('Explosive Rocket','art/items/Explosive_Rocket.webp',1,3,200,0,-25,'High-explosive warhead for the Rockwell rocket launcher. Target DR −25%.',1),
+  rocketAP: ammunition('Rocket AP','art/items/Explosive_Rocket_AP.webp',1,3,400,-15,-50,'Armor-piercing shaped-charge rocket. Target AC −15, DR −50%.',1),
+  flamerFuel: ammunition('Flamethrower Fuel','art/items/Flamethrower_Fuel.webp',10,10,250,-20,25,'Pressurized incendiary cylinder for the Flambe 450 flamer. Target AC −20, DR +25%.',1),
+  needlerCartridge: ammunition('HN Needler Cartridge','art/items/HN_Needler_Cartridge.webp',30,1,250,-10,0,'Hypodermic dart rounds for the Bringham needler pistol. Target AC −10.',1),
+
+  // Weapons — Small Guns, Big Guns, Energy Weapons, Melee, Unarmed & Throwing (27)
+  pistol14mm: weapon('14mm pistol','art/items/14mm_Pistol.webp',4,1100,4,12,22,24,6,['ammo14mmAP'],{perk:'Accurate'}),
+  greaseGun: weapon('M3A1 "Grease Gun" SMG','art/items/Grease_Gun.webp',7,1750,4,10,20,20,30,['ammo45'],{ap:4,burst:8,burstRange:15,burstAp:5}),
+  tommyGun: weapon('Tommy Gun','art/items/Tommy_Gun.webp',7,1200,6,3,20,32,50,['ammo45'],{twoHanded:true,burst:10,burstRange:16}),
+  hkP90c: weapon('H&K P90c','art/items/HK_P90c.webp',8,2500,4,12,16,30,24,['ammo','ammoAP'],{ap:4,burst:12,burstRange:25,burstAp:5}),
+  hkG11: weapon('H&K G11','art/items/HK_G11.webp',8,6500,5,10,20,35,50,['ammo47mm'],{twoHanded:true,burst:5,burstRange:30}),
+  pancorJackhammer: weapon('Pancor Jackhammer','art/items/Pancor_Jackhammer.webp',12,5500,5,18,29,35,10,['shells12'],{twoHanded:true,burst:5,burstRange:25,perk:'Accurate'}),
+  sniperRifle: weapon('Sniper rifle','art/items/Sniper_Rifle.webp',8,2200,5,14,34,50,6,['fmj223'],{twoHanded:true,ap:6,perk:'Long Range'}),
+  needlerPistol: weapon('Needler pistol','art/items/Needler_Pistol.webp',4,2200,3,12,24,24,10,['needlerCartridge'],{perk:'Penetrate'}),
+  gaussPistol: weapon('PPK12 Gauss pistol','art/items/PPK12_Gauss_Pistol.webp',5,5250,4,22,32,50,12,['ammo2mmEC'],{ap:4,perk:'Accurate'}),
+  gaussRifle: weapon('M72 Gauss rifle','art/items/Gauss_Rifle.webp',9,8250,6,32,43,50,20,['ammo2mmEC'],{twoHanded:true,perk:'Accurate'}),
+  bozar: weapon('Bozar','art/items/Bozar.webp',20,5250,6,25,35,35,30,['fmj223'],{skill:'bigGuns',twoHanded:true,ap:6,burst:15,burstRange:35}),
+  lightSupportWeapon: weapon('Light support weapon','art/items/Light_Support_Weapon.webp',20,4750,6,20,30,40,30,['fmj223'],{skill:'bigGuns',twoHanded:true,ap:6,burst:10,burstRange:40}),
+  m60: weapon('M60','art/items/M60.webp',23,3500,7,18,26,35,50,['ammo762'],{skill:'bigGuns',twoHanded:true,ap:6,burst:10,burstRange:35}),
+  vindicatorMinigun: weapon('Vindicator minigun','art/items/Vindicator_Minigun.webp',28,15250,7,14,19,30,100,['ammo47mm'],{skill:'bigGuns',twoHanded:true,ap:6,burst:25,burstRange:30}),
+  flamer: weapon('Flamer','art/items/Flamer.webp',18,2000,6,45,90,5,5,['flamerFuel'],{skill:'bigGuns',twoHanded:true,ap:6,energy:'fire'}),
+  rocketLauncher: weapon('Rocket launcher','art/items/Rocket_Launcher.webp',15,2300,6,35,100,40,1,['rocketExplosive','rocketAP'],{skill:'bigGuns',twoHanded:true,ap:6,aoe:2,energy:'explode',perk:'Long Range'}),
+  laserRifleExt: weapon('Laser rifle (ext. cap.)','art/items/Laser_Rifle_Ext_Cap.webp',12,5000,6,25,50,45,24,['fusionCell'],{twoHanded:true,energy:'laser',perk:'Long Range'}),
+  plasmaRifle: weapon('Plasma rifle','art/items/Plasma_Rifle.webp',12,4000,6,30,65,25,10,['fusionCell'],{twoHanded:true,energy:'plasma',perk:'Long Range'}),
+  gatlingLaser: weapon('Gatling laser','art/items/Gatling_Laser.webp',24,7500,6,20,40,40,30,['fusionCell'],{twoHanded:true,ap:6,burst:10,burstRange:40,energy:'laser',perk:'Long Range'}),
+  pulsePistol: weapon('YK32 pulse pistol','art/items/YK32_Pulse_Pistol.webp',5,12500,3,32,46,15,5,['smallCell'],{ap:4,energy:'electrical',perk:'Penetrate'}),
+  pulseRifle: weapon('YK42B pulse rifle','art/items/YK42B_Pulse_Rifle.webp',9,17500,6,54,78,30,10,['fusionCell'],{twoHanded:true,energy:'electrical',perk:'Penetrate'}),
+  sharpenedSpear: weapon('Sharpened spear','art/items/Sharpened_Spear.webp',4,100,4,4,12,2,0,[],{throwable:false}),
+  ripper: weapon('Ripper','art/items/Ripper.webp',2,900,4,15,32,1,0,[],{throwable:false,perk:'Penetrate',note:'Motorized vibroblade (canonically draws Small Energy Cells, 30 charges).'}),
+  megaPowerFist: weapon('Mega power fist','art/items/Mega_Power_Fist.webp',7,2200,1,20,40,1,0,[],{skill:'unarmed',ap:3,throwable:false,perk:'Penetrate',note:'BeatCo "Big Frigger" servo-gauntlet (canonically 25 Small Energy Cell charges).'}),
+  plasmaGrenade: weapon('Plasma grenade','art/items/Plasma_Grenade.webp',1,300,4,40,90,15,0,[],{throwOnly:true,ap:4,aoe:2,energy:'plasma'}),
+  pulseGrenade: weapon('Pulse grenade','art/items/Pulse_Grenade.webp',1,250,4,100,150,15,0,[],{throwOnly:true,ap:4,aoe:2,energy:'emp'}),
+  flare: weapon('Flare','art/items/Flare.webp',1,35,0,1,1,15,0,[],{throwOnly:true,ap:1,perk:'Accurate',note:'Chemical flare that illuminates dark areas when lit or thrown.'}),
+
+  // Chems, Medical, Food & Drink (14 — including Beer matched to upgraded beer.webp)
+  beer: {
+    name: 'Beer',
+    kind: 'Chem',
+    verb: 'DRINK',
+    weight: 0,
+    value: 5,
+    equippable: false,
+    art: 'art/items/beer.webp',
+    description: 'Some type of home-brewed beer. Slight −1 PE buzz; banned past Vault City’s Inner Gate.'
+  },
+  gammaGulpBeer: {
+    name: 'Gamma Gulp Beer',
+    kind: 'Chem',
+    verb: 'DRINK',
+    weight: 0,
+    value: 5,
+    equippable: false,
+    art: 'art/items/Gamma_Gulp_Beer.webp',
+    description: 'A bottle of glowing Gamma Gulp Beer brewed in Gecko. −1 PE, mild radiation (+5 rads); contraband in Vault City.'
+  },
+  roentgenRum: {
+    name: 'Roentgen Rum',
+    kind: 'Chem',
+    verb: 'DRINK',
+    weight: 0,
+    value: 10,
+    equippable: false,
+    art: 'art/items/Roentgen_Rum.webp',
+    description: 'Glowing Gecko-distilled rum. −2 PE, +10 rads.'
+  },
+  rotGut: {
+    name: 'Rot Gut',
+    kind: 'Chem',
+    verb: 'DRINK',
+    weight: 0,
+    value: 5,
+    equippable: false,
+    art: 'art/items/Rot_Gut.webp',
+    description: 'Harsh wasteland moonshine strong enough to strip paint. −2 PE.'
+  },
+  psycho: {
+    name: 'Psycho',
+    kind: 'Chem',
+    verb: 'USE',
+    weight: 0,
+    value: 400,
+    equippable: false,
+    art: 'art/items/Psycho.webp',
+    description: 'Pre-war combat stimulant injector. +3 AG, −3 IN, +50% Damage Resistance (20% addiction risk).'
+  },
+  radX: {
+    name: 'Rad-X',
+    kind: 'Medical',
+    verb: 'USE',
+    weight: 0,
+    value: 300,
+    equippable: false,
+    art: 'art/items/Rad_X.webp',
+    description: 'Anti-radiation tablets. Temporarily boosts Radiation Resistance by +50% when taken before exposure.'
+  },
+  radAway: {
+    name: 'RadAway',
+    kind: 'Medical',
+    verb: 'USE',
+    weight: 0,
+    value: 500,
+    equippable: false,
+    art: 'art/items/Rad_Away.webp',
+    description: 'Intravenous chelation pack that flushes accumulated radiation from the body over time.'
+  },
+  jetAntidote: {
+    name: 'Jet Antidote',
+    kind: 'Medical',
+    verb: 'USE',
+    weight: 0,
+    value: 25,
+    equippable: false,
+    art: 'art/items/Jet_Antidote.webp',
+    description: 'Dr. Troy’s endorphin-blocker cure formulated in Vault City to break Jet addiction permanently.'
+  },
+  healingPowder: {
+    name: 'Healing Powder',
+    kind: 'Medical',
+    verb: 'USE',
+    weight: 1,
+    value: 20,
+    equippable: false,
+    heal: 13,
+    art: 'art/items/Healing_Powder.webp',
+    description: 'Tribal poultice of broc flower and xander root. Restores 8–18 HP (avg. 13) with a temporary −1 PE haze.'
+  },
+  iguanaOnAStick: {
+    name: 'Iguana-on-a-stick',
+    kind: 'Food',
+    verb: 'EAT',
+    weight: 1,
+    value: 20,
+    equippable: false,
+    art: 'art/items/Iguana_On_A_Stick.webp',
+    description: 'Charred skewer of wasteland lizard meat.'
+  },
+  mutatedFruit: {
+    name: 'Fruit',
+    kind: 'Food',
+    verb: 'EAT',
+    weight: 1,
+    value: 10,
+    equippable: false,
+    heal: 3,
+    art: 'art/items/Mutated_Fruit.webp',
+    description: 'A strangely mutated wasteland fruit. Restores 1–4 HP.'
+  },
+  meatJerky: {
+    name: 'Meat Jerky',
+    kind: 'Food',
+    verb: 'EAT',
+    weight: 1,
+    value: 5,
+    equippable: false,
+    art: 'art/items/Meat_Jerky.webp',
+    description: 'Tough strips of salted, sun-dried brahmin jerky. Keeps well on caravan trails.'
+  },
+  boxOfNoodles: {
+    name: 'Box Of Noodles',
+    kind: 'Food',
+    verb: 'EAT',
+    weight: 1,
+    value: 35,
+    equippable: false,
+    art: 'art/items/Box_Of_Noodles.webp',
+    description: 'Pre-war boxed pasta. You have no idea what "Instant Spaghetti" means.'
+  },
+  cheezyPoofs: {
+    name: 'Cheezy Poofs',
+    kind: 'Food',
+    verb: 'EAT',
+    weight: 1,
+    value: 5,
+    equippable: false,
+    art: 'art/items/Cheezy_Poofs.webp',
+    description: 'A box of cheese-flavored puffs. They are extremely good.'
+  },
+
+  // Skill Books (2)
+  bookElectronics: {
+    name: "Dean's Electronics",
+    kind: 'Book',
+    verb: 'READ',
+    skillBook: { skill: 'repair', label: 'Repair', bonus: 8 },
+    weight: 2,
+    value: 130,
+    equippable: false,
+    art: 'art/items/Deans_Electronics.webp',
+    description: 'A study manual on electronics and circuit maintenance. Permanently raises Repair by +8% when read.'
+  },
+  bookOutdoorsman: {
+    name: 'Scout Handbook',
+    kind: 'Book',
+    verb: 'READ',
+    skillBook: { skill: 'outdoorsman', label: 'Outdoorsman', bonus: 8 },
+    weight: 3,
+    value: 200,
+    equippable: false,
+    art: 'art/items/Scout_Handbook.webp',
+    description: 'A practical manual on fieldcraft, wilderness navigation, and tracking. Permanently raises Outdoorsman by +8% when read.'
+  },
+
+  // Tools, Medical Kits, Keys & Misc Gear (19)
+  firstAidKit: {
+    name: 'First Aid Kit',
+    kind: 'Medical',
+    verb: 'USE',
+    weight: 2,
+    value: 200,
+    equippable: false,
+    heal: 15,
+    art: 'art/items/First_Aid_Kit.webp',
+    description: 'A small kit containing bandages, wraps, and antiseptic spray (+20% First Aid in Fallout 2).'
+  },
+  fieldMedicKit: {
+    name: 'Field Medic First Aid Kit',
+    kind: 'Medical',
+    verb: 'USE',
+    weight: 2,
+    value: 400,
+    equippable: false,
+    heal: 25,
+    art: 'art/items/Field_Medic_First_Aid_Kit.webp',
+    description: 'Upgraded military triage kit stocked with field dressings and trauma packs (+40% First Aid in Fallout 2).'
+  },
+  doctorsBag: {
+    name: "Doctor's Bag",
+    kind: 'Medical',
+    verb: 'USE',
+    weight: 5,
+    value: 300,
+    equippable: false,
+    heal: 20,
+    art: 'art/items/Doctors_Bag.webp',
+    description: 'Brown leather satchel holding surgical instruments and splints for treating crippled limbs (+20% Doctor in Fallout 2).'
+  },
+  lockpicks: {
+    name: 'Lockpicks',
+    kind: 'Tool',
+    verb: 'USE',
+    weight: 1,
+    value: 150,
+    equippable: false,
+    art: 'art/items/Lockpicks.webp',
+    description: 'A standard set of mechanical tension wrenches and picks (+20% Lockpick on regular locks).'
+  },
+  expandedLockpicks: {
+    name: 'Expanded Lockpick Set',
+    kind: 'Tool',
+    verb: 'USE',
+    weight: 1,
+    value: 400,
+    equippable: false,
+    art: 'art/items/Expanded_Lockpick_Set.webp',
+    description: 'Precision locksmith kit with hardened rakes and picks (+40% Lockpick on regular locks).'
+  },
+  tool: {
+    name: 'Tool',
+    kind: 'Tool',
+    verb: 'USE',
+    weight: 1,
+    value: 200,
+    equippable: false,
+    art: 'art/items/Tool.webp',
+    description: 'A utility roll containing pliers, wrenches, and screwdrivers (+20% Repair).'
+  },
+  superToolKit: {
+    name: 'Super Tool Kit',
+    kind: 'Tool',
+    verb: 'USE',
+    weight: 10,
+    value: 1000,
+    equippable: false,
+    art: 'art/items/Super_Tool_Kit.webp',
+    description: 'An impressive "Snap-Off" master mechanic chest (+40% Repair).'
+  },
+  geigerCounter: {
+    name: 'Geiger Counter',
+    kind: 'Electronics',
+    verb: 'USE',
+    weight: 4,
+    value: 650,
+    equippable: false,
+    art: 'art/items/Geiger_Counter.webp',
+    description: 'A Wattz Electronics Model C-Radz Geiger counter for detecting ambient radiation.'
+  },
+  shovel: {
+    name: 'Shovel',
+    kind: 'Tool',
+    verb: 'USE',
+    weight: 10,
+    value: 15,
+    equippable: false,
+    art: 'art/items/Shovel.webp',
+    description: 'A heavy iron spade for digging ditches, trenches, or wasteland graves.'
+  },
+  rope: {
+    name: 'Rope',
+    kind: 'Tool',
+    verb: 'USE',
+    weight: 10,
+    value: 25,
+    equippable: false,
+    art: 'art/items/Rope.webp',
+    description: 'A strong, thick line about 45 feet in length for descending shafts and ruins.'
+  },
+  lighter: {
+    name: 'Lighter',
+    kind: 'Misc',
+    verb: 'INSPECT',
+    weight: 0,
+    value: 100,
+    equippable: false,
+    art: 'art/items/Lighter.webp',
+    description: 'A classic silver-colored flip-top Zippo lighter that still sparks.'
+  },
+  mirroredShades: {
+    name: 'Mirrored Shades',
+    kind: 'Misc',
+    verb: 'INSPECT',
+    weight: 1,
+    value: 20,
+    equippable: false,
+    art: 'art/items/Mirrored_Shades.webp',
+    description: 'Cool mirrored sunglasses. Keeping these handy projects +1 Charisma energy in classic Fallout 2.'
+  },
+  rubberBoots: {
+    name: 'Rubber Boots',
+    kind: 'Misc',
+    verb: 'INSPECT',
+    weight: 2,
+    value: 0,
+    equippable: false,
+    art: 'art/items/Rubber_Boots.webp',
+    description: 'An old pair of sturdy rubber work boots suited for wading through radioactive or toxic goo.'
+  },
+  deckOfCards: {
+    name: 'Deck of Cards',
+    kind: 'Misc',
+    verb: 'INSPECT',
+    weight: 1,
+    value: 2,
+    equippable: false,
+    art: 'art/items/Deck_Of_Cards.webp',
+    description: 'A standard deck of pre-war playing cards.'
+  },
+  dice: {
+    name: 'Dice',
+    kind: 'Misc',
+    verb: 'INSPECT',
+    weight: 0,
+    value: 5,
+    equippable: false,
+    art: 'art/items/Dice.webp',
+    description: 'A standard pair of gambling dice.'
+  },
+  redCondom: {
+    name: 'Condom (Red Package)',
+    kind: 'Misc',
+    verb: 'INSPECT',
+    weight: 0,
+    value: 2,
+    equippable: false,
+    art: 'art/items/Red_Condom.webp',
+    description: 'A Jimmy Hats brand prophylactic in a red foil wrapper.'
+  },
+  bluePassKey: {
+    name: 'Blue Pass Key',
+    kind: 'Access',
+    verb: 'USE',
+    weight: 1,
+    value: 10,
+    equippable: false,
+    art: 'art/items/Blue_Pass_Key.webp',
+    description: 'An electronic security key, color-coded blue.'
+  },
+  redPassKey: {
+    name: 'Red Pass Key',
+    kind: 'Access',
+    verb: 'USE',
+    weight: 1,
+    value: 10,
+    equippable: false,
+    art: 'art/items/Red_Pass_Key.webp',
+    description: 'An electronic security key, color-coded red.'
+  },
+  yellowPassKey: {
+    name: 'Yellow Pass Key',
+    kind: 'Access',
+    verb: 'USE',
+    weight: 0,
+    value: 40,
+    equippable: false,
+    art: 'art/items/Yellow_Pass_Key.webp',
+    description: 'An electronic security key, color-coded yellow.'
   }
 });
