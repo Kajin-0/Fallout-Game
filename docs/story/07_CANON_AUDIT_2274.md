@@ -1,4 +1,4 @@
-# 2274 CANON AUDIT & LORE CONSISTENCY NOTES (REV 11)
+# 2274 CANON AUDIT & LORE CONSISTENCY NOTES (REV 12)
 
 This document tracks the lore checks performed against *Fallout* (2161), *Fallout 2* (2241–2242), *Fallout 3* (2277), *Fallout: New Vegas* (2281), *Fallout 4* (2287), *Fallout 76*, and the *Fallout* TV series (2296, Seasons 1–2).
 
@@ -29,10 +29,10 @@ This document tracks the lore checks performed against *Fallout* (2161), *Fallou
 
 ---
 
-## 3. REV 11 Editorial & Mechanical Consistency Pass (`docs/story/`)
+## 3. REV 12 Editorial & Mechanical Consistency Pass (`docs/story/`)
 * **Halvorsen's Shock Beat (`04_ACT4_THE_CHARTER.md`):** Added his explicit shock line (*"I drew a line on a map. I didn't think she'd…"*) when confronted with the *Unincorporated Buffer* ruling hitting his Stacks.
-* **Council Floor Hierarchy (`04_ACT4_THE_CHARTER.md`):** Clarified that **physical evidence** unlocks the stronger ending/epilogue slides, while **leverage/testimony** wins the floor vote with a slightly harder/costlier resolution.
-* **Proof of Life Fallback (`04_ACT4_THE_CHARTER.md`):** Preserved Lupe, Ada, and Stark as the three prestige witnesses while adding an always-available grounded fallback (a Stacks elder swearing under her true pre-collar name at personal cost, or a remaining companion stepping up) so the scene can never dead-end.
-* **Broker Companion De-Duplication (`00_STORY_BIBLE.md`, `05_SIDE_QUESTS_AND_COMPANIONS.md`, `04_ACT4_THE_CHARTER.md`):** Merged the duplicate villain-slot rows into **1 Broker-exclusive Villain slot** shared mutually exclusively by **Sal "Ledger" Moretti** (distinct surname from Act I's Gate Guard) or **Corporal McAllister** (if spared in Act I's *Relay 04*).
+* **Prestige vs. Fallback Witness Hierarchy (`04_ACT4_THE_CHARTER.md`):** Preserved **Lupe Ortega**, **Ada**, and **Sergeant Stark** as prestige witnesses—each concretely granting **1 automatic swing vote** in Part 3 (player's choice of swing broker). Added an always-available fallback (player chooses which remaining companion steps up, or a Stacks elder defaults if none remain) that plays shorter and quieter and grants **0 automatic votes** (unique opening dialogue with Mercer only).
+* **Council Floor Hierarchy (`04_ACT4_THE_CHARTER.md`):** Clarified that **physical evidence** permanently binds the Council record and unlocks the stronger ending/epilogue slides, while **leverage/testimony** wins the floor vote with a slightly harder/costlier resolution.
+* **Broker Companion Slot & McAllister Tension (`00_STORY_BIBLE.md`, `01_ACT1_VAULT_CITY_BRIDGE.md`, `03_ACT3_RENO_AND_VAULT26.md`, `05_SIDE_QUESTS_AND_COMPANIONS.md`, `04_ACT4_THE_CHARTER.md`):** Clarified **Sal "Ledger" Moretti** (distinct surname from Act I's Gate Guard) as the primary Broker-exclusive companion, while **Corporal McAllister** stays a non-roster Act III contact on heroic/standard runs and is only eligible as a mutually exclusive alternate in the single Broker slot if his Navarro dossier is burned or leveraged on the villain track.
 * **Tactical Tool Limits (`00_STORY_BIBLE.md`, `03_ACT3_RENO_AND_VAULT26.md`, `05_SIDE_QUESTS_AND_COMPANIONS.md`, `06_RANDOM_ENCOUNTERS.md`):** Locked **Repo Foreclosure Writ** to Title Guild / Sierra Escrow / debt-flagged merc outfits only (consumable, 1 charge per writ, max 3–4 total) and **Crier Voice-Box** to 1 use per combat / 4-turn cooldown (cannot stun the Chief Bailiff chassis).
 * **Low-INT Cost Labels & Clock Discipline (`00`–`06`):** Tagged every Low-INT beat explicitly as **Story/Mechanical Cost**, **Mechanical Risk / Comedy**, or **Pure Comedy**, and kept the intentionally tight **60-day base clock / 72-day sabotage ceiling** intact.

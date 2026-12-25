@@ -1,4 +1,4 @@
-# ACT II: UNVERIFIED — THE NORTHERN FRONTIER (REV 11)
+# ACT II: UNVERIFIED — THE NORTHERN FRONTIER (REV 12)
 
 **Theme:** *You are already dead on paper, winter is already on the road, and Vault City's collar follows you into every town.*  
 **Geography (Faithful to *Fallout 2*):**  

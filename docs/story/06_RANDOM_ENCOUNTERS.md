@@ -1,4 +1,4 @@
-# DYNAMIC RANDOM ENCOUNTER TABLE (REV 11 — 2274)
+# DYNAMIC RANDOM ENCOUNTER TABLE (REV 12 — 2274)
 
 Encounters scale outward by **Geographic Proximity Ring**, **Street Status** (`Clean`, `Flagged`, `Marked Dead`, `Wanted`), and **Active Caravan Wires**—mixing highway violence, famine grit, reclamation-machine dread, and classic *Fallout 2* black comedy.
 

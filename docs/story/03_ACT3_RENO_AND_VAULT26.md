@@ -1,4 +1,4 @@
-# ACT III: THE CLEARINGHOUSE — NEW RENO & VAULT 26 (REV 11)
+# ACT III: THE CLEARINGHOUSE — NEW RENO & VAULT 26 (REV 12)
 
 **Theme:** *Neon hides the blood; concrete hides the bones.*  
 **Main Objective:** Survive New Reno's 2274 Strip-panic street war and vice, crack **Sierra Escrow & Trust**, brave the nesting deathclaw and Debtors' Stacks of **Vault 26**, and—if the clock allows—hit **Sierra Army Depot** or **Navarro Ruins**.
@@ -20,7 +20,7 @@
 * **Beatrice Lindqvist (Primary Antagonist):** Calm, razor-sharp ex-Navarro logistics officer who walked away before NCR stormed the base in 2246. You already stood beside her in Redding's soup line—here you see the machine she built to enforce her winter math. *(She can be robbed, outmaneuvered, or humiliated in Reno and Vault 26, not killed early—her confrontation belongs in Act IV.)*
 * **Chris Wright:** Tired patriarch fighting off both the Van Graffs and Sierra Escrow's debt sharks.
 * **Sylvia Van Graff *(original character)*:** Ice-cold branch lieutenant running Reno's rail-spur depot. Won't let you wipe out the family, but hates Sierra Escrow muscling into Van Graff freight routes.
-* **Corporal McAllister (If spared in Act I's *Relay 04*):** Hiding in a Commercial Row repair shop without his power armor. Knows Lindqvist from Navarro and gives you the **Vault 26 Backdoor Code** if you help him slip past NCR hunters.
+* **Corporal McAllister (If spared in Act I's *Relay 04*):** Hiding in a Commercial Row repair shop without his power armor. On standard/heroic runs he remains a **non-roster conditional contact**—he knows Lindqvist from Navarro and gives you the **Vault 26 Backdoor Code** plus the **Navarro Ruins** lead if you help him slip past NCR hunters. On the **Broker Track** (holding a Broker Writ), burning or leveraging his Navarro dossier forces him into the **Broker-exclusive companion slot** as a mutually exclusive alternate to **Sal "Ledger" Moretti**.
 * **Knight Torrence (If aided in Act I's *Relay 04*):** Running a covert Brotherhood listening post inside a dead Reno radio tower during the active **NCR–Brotherhood War**. Can crack Sierra Escrow's signal, though he demands you **destroy Vault 26**, not use it.
 
 ### New Reno Vice & Hustles That Bite (Burn Days You Don't Have)

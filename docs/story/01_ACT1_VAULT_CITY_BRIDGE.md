@@ -1,4 +1,4 @@
-# ACT I → ACT II CONTINUITY BRIDGE (VAULT CITY, 2274 — REV 11)
+# ACT I → ACT II CONTINUITY BRIDGE (VAULT CITY, 2274 — REV 12)
 
 This document locks the handoff from the playable Act I vertical slice (`/home/User/Fallout-Game/servants/`) into Act II (*Unverified*) while keeping *Fallout 2* (2241–2242) → 2274 continuity intact.
 
@@ -30,7 +30,7 @@ All four Act I origins (`servants/data/dialogs.js`) fit this history and pay off
 | **Origin (`voluntary`, `raided`, `expelled`, `outsideBorn`)** | Pays off in **The Vault 13 Diaspora** side quest, shaping who recognizes your family and which Heritage Perk you earn. |
 | **Connar's 2268 Final Holodisk** | Recovered from the Overflow Cistern & played for Marta, Old Sneed, and Roxy → unites all three Stacks cells into a **United Stacks Delegation** in Act IV. |
 | **Murder on Citizen's Walk (Probate Clerk Guthrie)** | `exposed`: Halvorsen enters Act II under house arrest (in Act IV he appears only as a witness; show him the Stacks on the exemption list and he testifies against Lindqvist). `blackmailed`: Halvorsen feeds you Title Guild intel in Act III. `framedHollis`: Dr. Troy's clinic is understaffed in Act IV. |
-| **Relay 04 — Ghosts of Navarro (`halden` / `hale`)** | Sided with **Knight Torrence**: Brotherhood scouts grant safe passage in New Reno and help crack CENSUS-NET's signal. Spared **Corporal McAllister**: McAllister surfaces in New Reno with a backdoor into Vault 26 and a lead to **Navarro Ruins**. Sold disk to **Halvorsen**: Vault 26 security is heavier. |
+| **Relay 04 — Ghosts of Navarro (`halden` / `hale`)** | Sided with **Knight Torrence**: Brotherhood scouts grant safe passage in New Reno and help crack CENSUS-NET's signal. Spared **Corporal McAllister**: McAllister surfaces in New Reno as a **non-roster Act III contact** with a Vault 26 backdoor and a lead to **Navarro Ruins** (and only becomes eligible as an alternate recruit for the **Broker-exclusive companion slot** if you burn or leverage his Navarro dossier on the villain track). Sold disk to **Halvorsen**: Vault 26 security is heavier. |
 | **The Bounty on Della (`dornResolved`)** | Freed Della & handled Butch → Della opens doors in **Modoc**, and Butch's old gang boss in **The Den** puts a price on your head. Sold Della to Butch → Modoc homesteaders meet you with shotguns. |
 | **Trix (`bexCisternAlly`)** | Survives Act I → full Act II companion with their raided-caravan revenge arc stretching from **The Den** to **Redding**. |
 | **Vault 8 Water Chip Relic** | Pocketed from Vault 8's shipping-error crate → triggers unique dialogue with **Lenny** in Gecko and **Vault 26's Quartermaster bots**. |

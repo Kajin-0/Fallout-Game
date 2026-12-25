@@ -1,4 +1,4 @@
-# ACT IV: THE 2274 CHARTER — VAULT CITY UNDER SIEGE (REV 11)
+# ACT IV: THE 2274 CHARTER — VAULT CITY UNDER SIEGE (REV 12)
 
 **Theme:** *When the gate finally opens, who bleeds for it—and whose math holds until spring?*  
 **Setting:** **Vault City** on your actual arrival day—whether ahead of Day 60 (Courtyard under martial siege, the **Stacks' rations cut before anyone else's**, Inner Downtown locked down) or **past Day 60** (the reclamation depots are already open, **Act IV begins with the Stacks burning**, and each day late costs another district).
@@ -25,7 +25,7 @@ Beatrice Lindqvist (and **Councilor Halvorsen**, if he is free; if Halvorsen is 
 * **Walk In Dirty (Forgery / Insider):** Slip past the wire on borrowed papers—or flash a VIP pass if you co-signed with Lindqvist in Vault 26.
 
 ### Part 2: Proof of Life — The Dead-Silent Room
-After the noise of the Courtyard, the marble chamber goes dead quiet. The registrar holds Fitch's **Death Certificate** up: *Lot #09 is deceased.* Under pre-war probate rules, only a **living witness** swearing under their own true name can overturn it—and anyone hiding under a borrowed name destroys their own life the second they speak. **Lupe Ortega**, **Ada**, and **Sergeant Stark** are the three **prestige witnesses** (carrying the highest legal weight on the Council floor and strongest epilogue recognition):
+After the noise of the Courtyard, the marble chamber goes dead quiet. The registrar holds Fitch's **Death Certificate** up: *Lot #09 is deceased.* Under pre-war probate rules, only a **living witness** swearing under their own true name can overturn it—and anyone hiding under a borrowed name destroys their own life the second they speak. **Lupe Ortega**, **Ada**, and **Sergeant Stark** are the three **prestige witnesses** (each granting **1 automatic swing vote** in Part 3—player's choice of broker—plus the strongest epilogue recognition):
 
 * **Lupe Ortega (Modoc — Prestige Witness):**
   > “State your name for the register.”
@@ -39,7 +39,10 @@ After the noise of the Courtyard, the marble chamber goes dead quiet. The regist
   *No music sting, no companion commentary, and no dialogue choice until the pen stops.* *(Comes willingly if you protected Modoc and respected her vote; hides if you sold Della to Butch.)*
 * **Ada (Redding — *The Ghost Payroll* — Prestige Witness):** If you protected her shadow-clinic cover and proved Emil Rice's identity at Pump Station 07, stepping up to swear you're alive burns her name and her family's clinic access in front of the whole city.
 * **Sergeant Stark (Vault City Security — Prestige Witness):** If he steps up against his own city's registrar, he rips his Vault City insignia off his chest and drops it at the lectern—stripped of command on the spot, leaving Title Guild mercs in charge of Vault 8's Core.
-* **Always-Available Fallback Witness (If Lupe, Ada & Stark Are All Unavailable):** The scene is never a dead-end. Either **an aging Stacks elder** who remembered Calloway's lot steps forward to swear under her real pre-collar name—instantly losing her borrowed ration card and triggering an Acquisition seizure order on her tenement bunk—**or a remaining companion** (**Trix**, **Della**, **Roxy**, **Mort**, or **Vern**) steps to the lectern at steep personal cost (burning their own clean papers, active cover, or NCR standing so the registrar logs them beside you). Mercer accepts the oath begrudgingly: you reclaim your name and strip the Bailiffs' unregistered tag, though a fallback witness yields less political clout in Part 3 than a prestige witness.
+* **Always-Available Fallback Witness (If Lupe, Ada & Stark Are All Unavailable):** The scene is never a dead-end, though the fallback beat is intentionally **shorter, quieter, and less politically consequential** than Lupe's prestige stand:
+  * **Player-Chosen Companion:** If one or more remaining companions (**Trix**, **Della**, **Roxy**, **Mort**, or **Vern**) are still with you, **the player chooses** who steps to the lectern—burning that companion's clean papers, active cover, or NCR standing in three terse lines before stepping back.
+  * **Stacks Elder (Default Fallback):** If no eligible companion is available, an aging Stacks tenement elder who knew Calloway's lot steps forward by default to swear under her true pre-collar name—quietly forfeiting her borrowed ration card and triggering an Acquisition seizure order on her bunk.
+  * **Mechanical Weight:** Mercer logs the oath coldly—you reclaim your name and strip the Bailiffs' unregistered tag, **but a fallback witness grants NO automatic swing vote in Part 3** (only a unique opening dialogue beat with Proconsul Mercer; you must still win **2 of 3** swing votes on the floor).
 * **Lindqvist's Offer (if you co-signed in Vault 26):** She tears up your death certificate herself—you walk in alive as a Title Guild director, and no case is heard.
 * **Low-INT ("I'm Standing Right Here!") *(Pure Comedy + Brief Recess — No Skip)*:** You loudly argue with the registrar about being dead—poking your own chest and asking if ghosts carry shotguns—until Proconsul Mercer calls a bewildered recess, buying you time to pull a witness without bypassing the oath.
 
@@ -48,7 +51,8 @@ After the noise of the Courtyard, the marble chamber goes dead quiet. The regist
 ### Part 3: Standoff on the Council Floor
 Same marble floor where you stood on the auction block in Act I. Three swing votes hold the floor: **Castellano (NCR)**, **Proconsul Mercer (Vault City law)**, and **Councilor Marsh (Reformists)**. Win **two of three** to stop the probate clock—or kick the table over and start shooting.
 
-**Evidence vs. Leverage Hierarchy (Why Physical Proof Still Matters):**
+**Witness Weight & Evidence vs. Leverage Hierarchy:**
+* **Prestige Witness Carry-Over (1 Automatic Vote):** If **Lupe Ortega**, **Ada**, or **Sergeant Stark** swore your Proof of Life in Part 2, their standing counts as **1 automatic swing vote** (player's choice of **Castellano**, **Mercer**, or **Marsh**)—leaving you only **1 more vote** to win on the floor. A **fallback witness** grants **0 automatic votes** (only a unique dialogue opening with Mercer), so you must win **2 of 3** votes outright.
 * **Physical evidence** (the Assay Office convoy-leak ledger / Sierra Escrow orders, Dr. Troy's Auto-Doc memory, SAD's triage black box, Vault 26's pristine exemption page, Connar's 2268 Holodisk) binds the Council record permanently—unlocking the **stronger ending variants and cleaner epilogue slides** (formal Title Guild indictments, durable legal protections, lower postwar backlash).
 * **Leverage & live testimony** (Vern's surveyor testimony, Cass's Transit Pass, an NCR favor from Castellano, Halvorsen's live flip, or the crowd of freed leased servants outside the doors) still **wins the floor vote** and stops the probate clock, **but yields a slightly harder/costlier resolution**—heavier political IOUs, contested Title Guild appeals, and rougher epilogue slides where hardliners keep fighting the ruling.
 
