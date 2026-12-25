@@ -12,21 +12,24 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   const roofAlpha = new Map();
   let exitCooldown = 0;
   let restoredExit = null;
-  function onExit(ex) {
-    return (ex.poly?.length >= 3 && ptInPoly(player.x, player.y, ex.poly)) ||
-      Math.hypot(player.x - ex.x, player.y - ex.y) <= (ex.radius || 58);
+  function onExitPt(ex, x, y) {
+    return (ex.poly?.length >= 3 && ptInPoly(x, y, ex.poly)) ||
+      Math.hypot(x - ex.x, y - ex.y) <= (ex.radius || 58);
   }
-  window.isPointOnExit2274 = function isPointOnExit2274(pt) {
-    if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return false;
+  function onExit(ex) {
+    return onExitPt(ex, player.x, player.y);
+  }
+  window.exitAtPoint2274 = function exitAtPoint2274(pt) {
+    if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return null;
     const z = currentZone();
-    if (!z?.exits?.length) return false;
+    if (!z?.exits?.length) return null;
     for (const ex of z.exits) {
-      if ((ex.poly?.length >= 3 && ptInPoly(pt.x, pt.y, ex.poly)) ||
-          Math.hypot(pt.x - ex.x, pt.y - ex.y) <= (ex.radius || 58)) {
-        return true;
-      }
+      if (onExitPt(ex, pt.x, pt.y)) return ex;
     }
-    return false;
+    return null;
+  };
+  window.isPointOnExit2274 = function isPointOnExit2274(pt) {
+    return !!window.exitAtPoint2274(pt);
   };
   let pendingZoneAction = null;
   const zoneMarkers = [];
@@ -556,60 +559,101 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     }
   }, true);
 
-  // 3. Draw Authentic Fallout 2 Continuous Exit Grid Carpets
-  // GREEN = in-town zone transition; RED/BROWN = World Map exit (leaving town).
+  // 3. Draw Authentic Fallout 2 Ground-Tinted Exit Grids
+  // Muted olive-green semi-transparent floor tiles for in-town exits; warm matte umber-brown
+  // border band for World Map exits. Static (no neon strobe), zero floating text clutter.
+  window.EXIT_GRID_STYLE_2274 = Object.freeze({
+    pulsing: false,
+    permanentText: false,
+    townPalette: 'olive-moss',
+    worldPalette: 'umber-brown'
+  });
   function drawExitGrids(z) {
     if (!z?.exits?.length || inBattle()) return;
+    const hoverPt = field.classList.contains('pointing') && worldMouse16 ? worldMouse16 : null;
     ctx.save();
     for (const ex of z.exits) {
       const isWorld = ex.kind === 'world';
-      const pulse = 0.72 + 0.14 * Math.sin(now * 2.8);
-      const fillCol = isWorld
-        ? `rgba(174, 62, 24, ${(0.34 * pulse).toFixed(3)})`
-        : `rgba(42, 178, 66, ${(0.32 * pulse).toFixed(3)})`;
-      const gridCol = isWorld
-        ? `rgba(228, 102, 46, ${(0.52 * pulse).toFixed(3)})`
-        : `rgba(104, 236, 122, ${(0.48 * pulse).toFixed(3)})`;
-      const edgeCol = isWorld
-        ? `rgba(242, 122, 58, ${(0.78 * pulse).toFixed(3)})`
-        : `rgba(128, 252, 144, ${(0.76 * pulse).toFixed(3)})`;
+      const hovered = !!(hoverPt && onExitPt(ex, hoverPt.x, hoverPt.y));
+      const baseAlpha = isWorld ? (hovered ? 0.50 : 0.41) : (hovered ? 0.42 : 0.33);
+      const washRgb = isWorld ? '114, 62, 28' : '44, 92, 38';
+      const lineLight = isWorld
+        ? `rgba(180, 120, 68, ${hovered ? 0.32 : 0.22})`
+        : `rgba(116, 168, 96, ${hovered ? 0.32 : 0.22})`;
+      const lineDark = isWorld
+        ? `rgba(42, 20, 8, ${hovered ? 0.38 : 0.30})`
+        : `rgba(16, 36, 14, ${hovered ? 0.38 : 0.30})`;
+      const seamCol = isWorld
+        ? `rgba(54, 26, 10, ${hovered ? 0.52 : 0.38})`
+        : `rgba(22, 48, 18, ${hovered ? 0.50 : 0.36})`;
 
       if (ex.poly && ex.poly.length === 4) {
         const [p0, p1, p2, p3] = ex.poly;
         const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+
+        // Feather slightly from the inward edge toward the map border so the exit melts into the road
+        const mid01 = lerp(p0, p1, 0.5), mid23 = lerp(p3, p2, 0.5);
+        const cx = (p0[0] + p1[0] + p2[0] + p3[0]) / 4;
+        const cy = (p0[1] + p1[1] + p2[1] + p3[1]) / 4;
+        const dist01 = Math.hypot(mid01[0] - window.WORLD_W / 2, mid01[1] - window.WORLD_H / 2);
+        const dist23 = Math.hypot(mid23[0] - window.WORLD_W / 2, mid23[1] - window.WORLD_H / 2);
+        const [inPt, outPt] = dist01 < dist23 ? [mid01, mid23] : [mid23, mid01];
+
+        ctx.save();
         ctx.beginPath();
         ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]);
         ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]);
         ctx.closePath();
-        ctx.fillStyle = fillCol;
+        ctx.clip();
+
+        const grad = ctx.createLinearGradient(inPt[0], inPt[1], outPt[0], outPt[1]);
+        grad.addColorStop(0, `rgba(${washRgb}, ${(baseAlpha * 0.28).toFixed(3)})`);
+        grad.addColorStop(0.24, `rgba(${washRgb}, ${(baseAlpha * 0.88).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${washRgb}, ${(baseAlpha * 1.08).toFixed(3)})`);
+        ctx.fillStyle = grad;
         ctx.fill();
 
-        // Crisp internal Fallout 2 grid mesh aligned flush to the exit carpet edges
-        const cols = Math.max(3, Math.round(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 46));
-        const rows = Math.max(2, Math.round(Math.hypot(p3[0] - p0[0], p3[1] - p0[1]) / 36));
-        ctx.beginPath();
-        for (let i = 1; i < cols; i++) {
-          const t = i / cols;
-          const a = lerp(p0, p1, t), b = lerp(p3, p2, t);
-          ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
-        }
-        for (let j = 1; j < rows; j++) {
-          const t = j / rows;
-          const a = lerp(p0, p3, t), b = lerp(p1, p2, t);
-          ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
-        }
-        ctx.lineWidth = 1.4;
-        ctx.strokeStyle = gridCol;
-        ctx.stroke();
+        // Authentic subtle Fallout 2 recessed isometric tile mesh (aligned strictly to Fallout 2 trimetric floor axes!)
+        const minX = Math.min(p0[0], p1[0], p2[0], p3[0]) - 64;
+        const maxX = Math.max(p0[0], p1[0], p2[0], p3[0]) + 64;
+        const minY = Math.min(p0[1], p1[1], p2[1], p3[1]) - 64;
+        const maxY = Math.max(p0[1], p1[1], p2[1], p3[1]) + 64;
+        const drawIsoLines = (dxOff, dyOff) => {
+          ctx.beginPath();
+          // Axis A: NW-SE (+14.04 deg, slope +0.25)
+          const stepA = 30;
+          const aMin = Math.floor((minY - 0.25 * maxX) / stepA) * stepA;
+          const aMax = Math.ceil((maxY - 0.25 * minX) / stepA) * stepA;
+          for (let c0 = aMin; c0 <= aMax; c0 += stepA) {
+            ctx.moveTo(minX + dxOff, 0.25 * minX + c0 + dyOff);
+            ctx.lineTo(maxX + dxOff, 0.25 * maxX + c0 + dyOff);
+          }
+          // Axis B: NE-SW (-36.87 deg, slope -0.75)
+          const stepB = 42;
+          const bMin = Math.floor((minY + 0.75 * minX) / stepB) * stepB;
+          const bMax = Math.ceil((maxY + 0.75 * maxX) / stepB) * stepB;
+          for (let c1 = bMin; c1 <= bMax; c1 += stepB) {
+            ctx.moveTo(minX + dxOff, -0.75 * minX + c1 + dyOff);
+            ctx.lineTo(maxX + dxOff, -0.75 * maxX + c1 + dyOff);
+          }
+          ctx.stroke();
+        };
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = lineDark;
+        drawIsoLines(0, 0);
+        ctx.strokeStyle = lineLight;
+        drawIsoLines(1, 1);
+        ctx.restore();
 
-        // Outer beveled border around the continuous exit strip
+        // Subtle grounded seam (no bright neon frame)
         ctx.beginPath();
         ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]);
         ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]);
         ctx.closePath();
-        ctx.lineWidth = 2.2;
-        ctx.strokeStyle = edgeCol;
+        ctx.lineWidth = hovered ? 1.5 : 1.0;
+        ctx.strokeStyle = seamCol;
         ctx.stroke();
+        void cx; void cy;
       } else {
         const pts = ex.hexes || [[ex.x - 42, ex.y], [ex.x, ex.y - 16], [ex.x + 42, ex.y], [ex.x, ex.y + 16]];
         for (const [hx, hy] of pts) {
@@ -619,23 +663,13 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
             ctx.lineTo(hx + HEX_RX * Math.cos(a), hy + HEX_RY * Math.sin(a));
           }
           ctx.closePath();
-          ctx.fillStyle = fillCol;
+          ctx.fillStyle = `rgba(${washRgb}, ${baseAlpha.toFixed(3)})`;
           ctx.fill();
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = edgeCol;
+          ctx.lineWidth = 1.1;
+          ctx.strokeStyle = seamCol;
           ctx.stroke();
         }
       }
-
-      const cx = ex.poly ? (ex.poly[0][0] + ex.poly[1][0] + ex.poly[2][0] + ex.poly[3][0]) / 4 : ex.x;
-      const cy = ex.poly ? (ex.poly[0][1] + ex.poly[1][1] + ex.poly[2][1] + ex.poly[3][1]) / 4 : ex.y;
-      ctx.font = 'bold 14px Panel, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.lineWidth = 3.5;
-      ctx.strokeStyle = isWorld ? '#1a0803' : '#051a08';
-      ctx.fillStyle = isWorld ? '#ffd194' : '#b8ffbc';
-      ctx.strokeText(ex.label || 'EXIT', cx, cy + 5);
-      ctx.fillText(ex.label || 'EXIT', cx, cy + 5);
     }
     ctx.restore();
   }

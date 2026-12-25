@@ -4744,7 +4744,9 @@ window.initServantsModule = function initServantsModule() {
               let extra = '';
               if (b.rank === 3 && !s.pitChampBonus) {
                 s.pitChampBonus = true;
-                state.profile.skills = { ...(state.profile.skills || {}), unarmed: Math.min(200, skillVal16('unarmed') + 5) };
+                const nextUn = Math.min(200, skillVal16('unarmed') + 5);
+                state.profile.unarmed = nextUn;
+                state.profile.skills = { ...(state.profile.skills || {}), unarmed: nextUn };
                 extra = '\n\nCHAMPION PRIZE: Permanently gained +5% Unarmed and Courtyard Pit Champion street cred (+2 Stacks Rep)!';
               }
               return show('The Spittoon   /   BACK-ALLEY KNOCKOUT!', 'Victory over ' + b.foe + '!',
@@ -4759,6 +4761,7 @@ window.initServantsModule = function initServantsModule() {
               if (Math.random() * 100 < fOdd) {
                 let fd = b.dmg[0] + Math.floor(Math.random() * (b.dmg[1] - b.dmg[0] + 1));
                 if (guarding) fd = Math.max(1, Math.floor(fd * 0.45));
+                audio.play(guarding ? 'brace' : 'recoil');
                 const nextHp = state.hp - fd;
                 if (nextHp <= 3) {
                   state.hp = 4;

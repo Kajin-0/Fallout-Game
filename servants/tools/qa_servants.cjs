@@ -3105,6 +3105,119 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   });
   ok(combatAttackKeyOk, 'Classic Fallout 2 hotkeys Z (Pip-Boy Rest) and A (Combat Attack cursor) work cleanly');
 
+  // 27. Authentic Fallout 2 Ground-Tinted Exit Grids, Adjacent Body/Container/Ground Loot Cycling & Audit Regressions
+  const fo2Audit27 = await ev(() => {
+    restart({ keepCharacter: false }); hide();
+    // 27a. Authentic Fallout 2 exit grids: static muted olive/brown tiles, zero floating text clutter, clean CRT hover hint
+    const exitStyleOk = window.EXIT_GRID_STYLE_2274?.pulsing === false &&
+      window.EXIT_GRID_STYLE_2274?.permanentText === false &&
+      window.EXIT_GRID_STYLE_2274?.townPalette === 'olive-moss' &&
+      window.EXIT_GRID_STYLE_2274?.worldPalette === 'umber-brown';
+    const gExit = window.SERVANTS_ZONES.processingGate.exits[0];
+    const exitHit = window.exitAtPoint2274({ x: gExit.x, y: gExit.y });
+    const origFillText = ctx.fillText.bind(ctx);
+    const drawnTexts = [];
+    ctx.fillText = (txt, ...rest) => { drawnTexts.push(String(txt)); return origFillText(txt, ...rest); };
+    try { renderScene16(0); } finally { ctx.fillText = origFillText; }
+    const noExitGroundText = !drawnTexts.some(t => /OUTER COURTYARD|THE STACKS|WORLD MAP/i.test(t));
+
+    // 27b. Stacked bodies + unlocked locker + ground pile loot cycling (◀ / ▶, zero combat AP charge on cycle, live Ground Pile take, no cycling during Steal)
+    state.story.lockerUnlocked = true;
+    state.cacheBag = { connarLedger: 1, shot: 1 };
+    const lx = targets.cache.x, ly = targets.cache.y + 35;
+    const vance = getNpcCombatant('keeper', 'processingGate');
+    const sneed = getNpcCombatant('fitter', 'processingGate');
+    Object.assign(vance, { dead: true, hp: 0, x: lx, y: ly, loot: { pistol: 1, ammo: 4 }, caps: 12 });
+    Object.assign(sneed, { dead: true, hp: 0, x: lx + 12, y: ly + 6, loot: { wrench: 1 }, caps: 9 });
+    Object.assign(player, { x: lx, y: ly + 40, cell: nearest(lx, ly + 40) });
+    state.drops = [{ id: 'soda', qty: 2, zoneId: 'processingGate', x: lx + 6, y: ly + 10, cellIdx: 0 }];
+    renderDrops21();
+
+    // Hold-Click menu on stacked corpse offers direct loot of overlapping body
+    openYardMenu16('keeper', 300, 300);
+    const stackedMenuLabels = [...document.querySelectorAll('#yardMenu16 button span')].map(s => s.textContent);
+    closeYardMenu16();
+    const stackedHoldMenuOk = stackedMenuLabels.some(l => /Loot .*Sneed/i.test(l));
+
+    // Open Loot modal on first corpse -> cycle through all 4 adjacent lootables (2 corpses + Connar's Locker + Ground Pile)
+    loot22('npc:' + vance.key, vance.name, vance.loot, false, vance);
+    const cycleBar = pane.querySelector('.lootCycle2274');
+    const countText0 = cycleBar?.querySelector('.cycCount')?.textContent || '';
+    const seenStamps = [pane.querySelector('.stamp')?.textContent];
+    for (let i = 0; i < 3; i++) {
+      pane.querySelector('.cycNext')?.click();
+      seenStamps.push(pane.querySelector('.stamp')?.textContent);
+    }
+    const cycledAllFour = !!cycleBar && countText0.endsWith('/ 4') &&
+      seenStamps.some(s => /Vance/i.test(s)) &&
+      seenStamps.some(s => /Sneed/i.test(s)) &&
+      seenStamps.some(s => /Connar/i.test(s)) &&
+      seenStamps.some(s => /Ground Pile/i.test(s));
+
+    // Navigate to Ground Pile and take Nuka-Cola directly from ground drops!
+    let guardSteps = 0;
+    while (pane.querySelector('.stamp')?.textContent !== 'Ground Pile' && guardSteps++ < 6) {
+      pane.querySelector('.cycNext')?.click();
+    }
+    const sodaBefore = state.bag.soda || 0;
+    const groundBtn = pane.querySelector('.well.right [data-loot="soda"]');
+    groundBtn?.click();
+    // Qty prompt opens because qty === 2 -> click All then Done
+    const qtyBtns = pane.querySelectorAll('.amount button');
+    if (qtyBtns.length >= 2) { qtyBtns[0].click(); qtyBtns[1].click(); }
+    const groundLootedOk = (state.bag.soda || 0) === sodaBefore + 2 && state.drops.length === 0;
+    hide();
+
+    // Verify Steal mode never exposes adjacent cycle arrows
+    const marta = getNpcCombatant('cook', 'processingGate');
+    loot22('npc:' + marta.key, marta.name, marta.loot, true, marta);
+    const stealNoCycle = !pane.querySelector('.lootCycle2274');
+    hide();
+
+    // 27c. Melee/Unarmed catalog weapons (megaPowerFist/ripper) use punch action, Fast Shot + Bonus RoF min 2 AP, Unarmed skill sync, indoor companion loot
+    state.bag.megaPowerFist = 1;
+    state.hands[0] = 'megaPowerFist'; state.reserved[0] = 1; state.active = 0;
+    const foe = state.combat.foe;
+    foe.hp = foe.maxHP; foe.dead = false;
+    Object.assign(player, { x: foe.x - 75, y: foe.y, cell: nearest(foe.x - 75, foe.y) });
+    startCombat(false, foe);
+    commitWeaponStrike2274('megaPowerFist', 'body', foe);
+    const powerFistMeleeKind = state.combat.action?.kind === 'punch';
+    state.combat.action = null;
+    endCombat();
+
+    state.traits = ['fastShot'];
+    state.perks = ['bonusRof'];
+    state.bag.gaussPistol = 1; state.bag.ammo2mmEC = 12;
+    const gaussMinAp2 = mode18('gaussPistol').ap === 2;
+    state.bag.flare = 1;
+    const flareMinAp1 = mode18('flare').ap === 1;
+
+    state.profile.unarmed = 30;
+    state.profile.skills = { ...(state.profile.skills || {}), unarmed: 85 };
+    state.profile.level = 6; state.profile.strength = 6; state.profile.agility = 7;
+    const unarmedSynced = Unarmed.modes('punch', state.profile).some(m => m.name === 'Hammer Punch');
+
+    // Fallen companion can be looted inside indoor state.room (processingAnnex)
+    travelToZone('processingAnnex');
+    state.companion = {
+      id: 'bex', name: 'Trix', skin: 'Jacket', dead: true, hp: 0, maxHP: 42,
+      zoneId: 'processingAnnex', x: player.x + 20, y: player.y,
+      bag: { pistol: 1, shot: 1 }, playerGiven: {}
+    };
+    loot22('companion', state.companion.name, state.companion.bag, false, state.companion);
+    const indoorCompLootOk = modal.open && modal.classList.contains('loot22') && /Trix/.test(pane.querySelector('.stamp')?.textContent || '');
+    hide();
+
+    return {
+      exitStyleOk, exitHitOk: exitHit?.id === gExit.id, noExitGroundText,
+      stackedHoldMenuOk, cycledAllFour, groundLootedOk, stealNoCycle,
+      powerFistMeleeKind, gaussMinAp2, flareMinAp1, unarmedSynced, indoorCompLootOk
+    };
+  });
+  ok(Object.values(fo2Audit27).every(Boolean),
+    'Authentic Fallout 2 exit grids, adjacent loot cycling & deep audit regressions pass: ' + JSON.stringify(fo2Audit27));
+
   await ev(() => restart());
   ok(await ev(() => !document.querySelector('[data-zone-prop]')), 'Restart clears other zones’ markers');
   assert.deepEqual(errors, [], 'Zero console/page/network errors');

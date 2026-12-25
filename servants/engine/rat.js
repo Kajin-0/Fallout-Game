@@ -167,6 +167,7 @@ const rats = (() => {
           spawnFloat16(t,hit?'−'+damage:'MISS',hit?'info':'miss');
           if(hit){
             t.hp=Math.max(0,t.hp-damage);t.hitT=.28;
+            audio.play(t.hp>0?'bulletHit':'impact');
             if(!t.hp){
               Object.assign(t,{dead:true,hostile:false,fallT:0,attackPose:null});
               defeatReward(t,'Vex');

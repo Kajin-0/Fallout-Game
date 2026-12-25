@@ -54,7 +54,10 @@ const yardDog = (() => {
     waitingFor=null;
     d.step=null;d.phase=0;d.clip='idle';d.wait=3;
     d.fleeSteps=d.hp>0?3:0;
-    if(d.hp>0)spawnFloat16(d,hit?'Yelp!':'Ruff!','bark');
+    if(d.hp>0){
+      if(hit&&typeof audio==='object')audio.play('recoil');
+      spawnFloat16(d,hit?'Yelp!':'Ruff!','bark');
+    }
   }
 
   function stay(seconds){waitingFor={dog:here(),until:now+seconds};}
@@ -193,7 +196,7 @@ const yardDog = (() => {
         ctx.translate(x,y-h*k*.19);ctx.rotate(Math.PI+.16);
         combatPages.blit(ctx,sheet,u,v,w,h,-w*k/2,-h*k*.41,w*k,h*k);
       }else{
-        if(tracked==='zactor:yardDog'){ctx.shadowColor=yardMode16==='attack'?'#ff4c1a':'#c8ff74';ctx.shadowBlur=6;}
+        if(tracked==='zactor:yardDog'){ctx.shadowColor=yardMode16==='attack'?(d.hostile?'#ff3029':'#ffdc39'):'#c8ff74';ctx.shadowBlur=6;}
         draw(coat,k);
       }
       ctx.restore();

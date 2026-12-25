@@ -44,8 +44,8 @@ window.SERVANTS_ZONES = {
         id: 'toCourtyard',
         kind: 'town',
         label: 'OUTER COURTYARD',
-        x: 720, y: 874, radius: 70,
-        poly: [[585, 845], [895, 845], [845, 904], [535, 904]],
+        x: 660, y: 882, radius: 74,
+        poly: [[568, 822], [856, 894], [768, 960], [480, 888]],
         to: 'outerCourtyard',
         spawn: [265, 715]
       },
@@ -54,7 +54,7 @@ window.SERVANTS_ZONES = {
         kind: 'town',
         label: 'THE STACKS',
         x: 195, y: 745, radius: 70,
-        poly: [[84, 715], [190, 689], [306, 775], [200, 801]],
+        poly: [[60, 721], [190, 689], [306, 775], [176, 807]],
         to: 'stacksTenements',
         spawn: [1370, 740]
       }
@@ -668,8 +668,8 @@ window.SERVANTS_ZONES = {
         id: 'toCourtyardFromStacks',
         kind: 'town',
         label: 'OUTER COURTYARD',
-        x: 615, y: 874, radius: 68,
-        poly: [[485, 845], [765, 845], [725, 902], [445, 902]],
+        x: 560, y: 880, radius: 72,
+        poly: [[464, 830], [720, 894], [632, 960], [376, 896]],
         to: 'outerCourtyard',
         spawn: [265, 925]
       }
@@ -1157,8 +1157,8 @@ window.SERVANTS_ZONES = {
         id: 'toDowntownFromCouncil',
         kind: 'town',
         label: 'INNER DOWNTOWN',
-        x: 775, y: 878, radius: 72,
-        poly: [[555, 845], [965, 845], [995, 912], [585, 912]],
+        x: 775, y: 892, radius: 74,
+        poly: [[540, 872], [990, 872], [1035, 945], [495, 945]],
         to: 'vcDowntown',
         spawn: [545, 165]
       }

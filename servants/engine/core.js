@@ -1693,6 +1693,15 @@ function openYardMenu16(id, clientX, clientY, propMeta = null) {
     if((ct.isDog||ct.isRat)&&ct.dead){ /* Look only. */ }
     else if (ct.dead) {
       acts.push({ icon: 'use', label: 'Loot', fn: () => go(id) });
+      // Fallout 2: if other bodies are stacked right underneath/beside this corpse, offer direct access in the Hold-Click menu too
+      const stacked = Object.values(state.npcCombat || {}).filter(o =>
+        o !== ct && o.dead && !o.isDog && !o.isRat && o.zoneId === window.ACTIVE_ZONE_ID &&
+        Math.hypot(o.x - ct.x, o.y - ct.y) <= 110
+      ).slice(0, 3);
+      for (const o of stacked) {
+        const oid = o.zoneId === 'processingGate' && ['keeper', 'cook', 'fitter', 'clerk', 'walker21'].includes(o.id) ? o.id : ('zactor:' + o.id);
+        acts.push({ icon: 'use', label: 'Loot ' + o.name, fn: () => go(oid) });
+      }
     } else {
       if (!ct.isRat && !inBattle() && !ct.hostile) acts.push({ icon: ct.isDog?'use':'talk', label: ct.isDog?'Approach':'Talk', fn: () => { if (yardMode16 === 'attack') setYardMode16('move', true); go(id); } });
       if (hasWeaponOrFist20()) {
@@ -2078,7 +2087,20 @@ function wireYardControls16() {
     pointer = r.cell;
     updateCursorVisual16(e, r);
     field.style.cursor = '';
-    if ((r.cell !== prevCell || (r.id || '') !== prevHint) && !window._hoverRaf16 && typeof renderScene16 === 'function') {
+    const exitHover = (!r.id && !window._hoverZoneBadge && !inBattle() && worldMouse16 && typeof window.exitAtPoint2274 === 'function')
+      ? window.exitAtPoint2274(worldMouse16) : null;
+    if (exitHover && !modal.open) {
+      const line = $('#hint');
+      if (line) {
+        line.textContent = (exitHover.kind === 'world' ? 'World Map · ' : 'Exit · ') + (exitHover.label || 'Next Area');
+        line.hidden = false;
+        const old = $('#oldline'); if (old) old.hidden = true;
+      }
+    }
+    const hoverExitId = exitHover?.id || '';
+    const prevExitId = field.dataset.hoverExit16 || '';
+    field.dataset.hoverExit16 = hoverExitId;
+    if ((r.cell !== prevCell || (r.id || '') !== prevHint || hoverExitId !== prevExitId) && !window._hoverRaf16 && typeof renderScene16 === 'function') {
       window._hoverRaf16 = requestAnimationFrame(() => {
         window._hoverRaf16 = 0;
         if (ready && !modal.open && !gate18) renderScene16(0);
@@ -3677,7 +3699,8 @@ function pickupDrop21(index) {
   const path = closePath(player.cell, cell) || findPath(player.cell, cell);
   if (!path?.length) return warn('No path to dropped gear.');
   if (inBattle()) {
-    const moveCost = Math.max(0, path.length - (state.combat.freeMoveAP || 0));
+    const stepCost = state.crippled === 'leg' ? 2 : 1;
+    const moveCost = Math.max(0, path.length * stepCost - (state.combat.freeMoveAP || 0));
     if (moveCost + 2 > state.combat.ap) return warn('Need ' + (moveCost + 2) + ' AP to reach and pick that up.');
     return navigate(path[path.length - 1], '__drop:' + index);
   }
