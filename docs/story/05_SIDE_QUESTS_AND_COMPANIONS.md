@@ -1,4 +1,4 @@
-# MAJOR SIDE QUESTS & COMPANION ARCS (REV 10)
+# MAJOR SIDE QUESTS & COMPANION ARCS (REV 11)
 
 Every side quest costs **3 days** on the real 60-day clock; each companion personal quest costs **1 day**. No quest is won by reading—every lead is a physical thing you can hold, show, trade, or fire, and you always know in one sentence who dies if you fail.
 
@@ -8,9 +8,9 @@ Every side quest costs **3 days** on the real 60-day clock; each companion perso
 
 ### 1. *The Tenants* (Early Act II — Modoc Fringe / Sierra Foothills · Religion & Grotesque Horror)
 * **Hook (Introduces a Bailiff Long Before The Rehearsal):** Squatters in a foothill valley have decided **BAILIFF-7**—a stray reclamation unit with a flamer and a warm 1950s voice—is their **landlord and their god**. They wire rusted tin **rent tags** straight through their jackets, pay it in scrap, and sing its *Notice to Vacate* back word for word. At the canyon mouth sits a neat, reverent row of **scorched boots**—every drifter the preacher lured in to buy the flock another fourteen days.
-* **Fresh Twist:** Wear a forged rent tag into camp and the cult treats you as a *"Paid-Up Saint"* bearing tribute—until you catch the preacher quietly trying to slip your tag into the intake slot while you sleep. *(Low-INT: `BAILIFF-7` mistakes you for a defective pre-war appliance and tries to print a shipping label to mail you to a repair depot.)*
+* **Fresh Twist:** Wear a forged rent tag into camp and the cult treats you as a *"Paid-Up Saint"* bearing tribute—until you catch the preacher quietly trying to slip your tag into the intake slot while you sleep. *(Low-INT — **Pure Comedy / Flavor**: `BAILIFF-7` mistakes you for a defective pre-war appliance and tries to print a shipping label to mail you to a repair depot—brief comedic beat with zero quest penalty before you still decide the valley's fate.)*
 * **Resolutions:**
-  * **Scrap Their God:** Fight `BAILIFF-7` and its two escorts in the valley chapel (first live taste of *Notice to Vacate* burn-zones) and salvage its **Crier Voice-Box** (unlocks acoustic counter-play), shattering the squatters' faith and leaving them to face winter without a wall.
+  * **Scrap Their God:** Fight `BAILIFF-7` and its two escorts in the valley chapel (first live taste of *Notice to Vacate* burn-zones) and salvage its **Crier Voice-Box** (acoustic counter-play: **1 activation per combat / 4-turn cooldown; cannot stun the Chief Bailiff**), shattering the squatters' faith and leaving them to face winter without a wall.
   * **Expose or Deal With the Preacher:** Force the valley to confront the blood price of their prayers—or, on the **Villain Track**, cut a deal with the preacher to feed Den bounties and inconvenient witnesses straight into the canyon.
   * **Lift Its Registry Key:** Steal `BAILIFF-7`'s pre-war **tenancy registry key** (unlocks crafting forged tenancy tags, **`CONDEMNED`** stamps, and eviction chits)—and walk away, leaving the congregation to learn what happens on day fifteen.
 
@@ -43,7 +43,7 @@ Every side quest costs **3 days** on the real 60-day clock; each companion perso
 
 ## PART 2: COMPANION ROSTER, OPINIONS & PERSONAL ARCS (1d Each)
 
-All companions use the full **Fallout 2 Companion System** (inventory, carry weight, armor/weapon/ammo/stimpak management, combat tactics, melee fallback, and barter-free ally gear exchange). On the road, they **disagree out loud about Lindqvist's winter math**—and if you pursue the **Broker Track** (selling leased servants or Modoc/Stacks people), **Della** and **Roxy** permanently leave or turn hostile, while **Trix** turns on you if you sell out their crew in The Den:
+All companions use the full **Fallout 2 Companion System** (inventory, carry weight, armor/weapon/ammo/stimpak management, combat tactics, melee fallback, and barter-free ally gear exchange). The roster consists of **6 core companions** plus **1 Broker-exclusive Villain slot** (replacing departed allies once you hold a **Broker Writ**). On the road, companions **disagree out loud about Lindqvist's winter math**—and if you pursue the **Broker Track** (selling leased servants or Modoc/Stacks people), **Della** and **Roxy** permanently leave or turn hostile, while **Trix** turns on you if you sell out their crew in The Den:
 
 | Companion | Joined In | Combat Role | Stance on Lindqvist's Numbers | Personal Quest Arc (1d) |
 | :--- | :--- | :--- | :--- | :--- |
@@ -53,14 +53,13 @@ All companions use the full **Fallout 2 Companion System** (inventory, carry wei
 | **Mortimer "Mort" Klein (Ghoul Archivist)** | Act II (Gecko) | Science, Repair, Speech/Barter, Shotguns. | *“I was a county clerk. I stamped things that ruined people, in very neat handwriting.”* | ***The Unfiled Deed:*** Fight through a flooded Reno courthouse to recover his pre-war ledger and prove his late human wife's farm existed. |
 | **Vernon "Vern" Harlan (Ex-NCR Surveyor)** | Act II (Redding) | Lever-Action Rifles, Traps, Outdoorsman. Sniper. | *“I checked her number twice. It's right. That's what I hate.”* | ***True North:*** Ambush or expose the Kimball-era Brahmin Baron who paid off his commander to fake Redding's water map. |
 | **T-09 "Buzzer" (Automaton — Vault 26)** | Act III (Vault 26) | Courier drone (Eyebot/Mr. Handy hybrid). Carry weight, terminal scanner, stun laser. | *“Recipient not found. Will try again.”* | ***Final Delivery:*** Carry a single 2077 love letter from Vault 26's dead-letter chute through a deathclaw-stalked Sierra overlook to its ruined porch. |
-| **Broker Cleaner (Villain Slot)** | Act II/III (Den / Reno) | Heavy enforcer / fixer (unlocked via **Broker Writ**). | *“The math doesn't care who owns the collar.”* | ***Clean Sweep:*** Collect a Bishop debt-marker and silence a rival witness before Act IV. |
-| **Sal "Ledger" Vance *(Broker Exclusive)*** | Act III (Shark Club / Broker Writ) | Debt-enforcer; combat shotgun, stun baton, intimidation. | *“Numbers don't pray. They collect.”* | ***The Final Garnishment:*** Collect a delinquent Bishop debtor in New Reno—or cut him loose and risk Bishop's wrath. |
+| **Broker-Exclusive Slot (Pick 1 via Broker Writ): Sal "Ledger" Moretti *or* Corporal McAllister** | Act III (Shark Club / Commercial Row) | **Sal "Ledger" Moretti** *(Bishop debt-enforcer)*: combat shotgun, stun baton, intimidation. **Corporal McAllister** *(alternate filler only if spared in Act I's Relay 04)*: ex-Navarro heavy gunman (no PA), energy/heavy rifles. *Mutually exclusive—only one can occupy this slot.* | **Moretti:** *“Numbers don't pray. They collect.”* **McAllister:** *“Orders died at Navarro. Caps didn't.”* | **Moretti — *The Final Garnishment*:** Collect a delinquent Bishop debtor and silence a rival witness before Act IV (or cut him loose and face Bishop's hit-squad). **McAllister — *Ghost Ledger*:** Slip past NCR hunters in Reno to burn his Navarro dossier and hand over his Vault 26 backdoor. |
 
 ---
 
 ## PART 3: DESIGN MATRIX (CLOCK COSTS, SABOTAGE & WINTER MATH HOOKS)
 
-*Travel times below are **one-way legs** between neighboring nodes. Hub work = **4d**, side quest / detour = **3d**, companion quest = **1d**. Shortcuts: **Old Sneed's Tunnels** (VC ↔ Gecko = **0.5d**), **Artie's Wagon Pass** (Modoc, **-35%** northern legs), **Cass's Transit Pass** (Redding, **-50%** southern/western legs). Sabotage delays cap at **+12 days** and each removes one **Chief Bailiff** relay in Act IV.*
+*Travel times below are **one-way legs** between neighboring nodes. Hub work = **4d**, side quest / detour = **3d**, companion quest = **1d**. Shortcuts: **Old Sneed's Tunnels** (VC ↔ Gecko = **0.5d**), **Artie's Wagon Pass** (Modoc, **-35%** northern legs), **Cass's Transit Pass** (Redding, **-50%** southern/western legs). The **60-day base clock** and **72-day hard ceiling** (+12d sabotage cap, where each sabotage site also removes one **Chief Bailiff** relay in Act IV) are intentionally tight so no single run clears everything for free.*
 
 | Adventure / Hub | Ring & Level | Time Cost | Key Flags & Physical Proof | Downstream Payoff (Acts III & IV) |
 | :--- | :--- | :--- | :--- | :--- |

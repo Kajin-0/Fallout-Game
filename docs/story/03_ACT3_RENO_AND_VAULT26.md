@@ -1,4 +1,4 @@
-# ACT III: THE CLEARINGHOUSE — NEW RENO & VAULT 26 (REV 10)
+# ACT III: THE CLEARINGHOUSE — NEW RENO & VAULT 26 (REV 11)
 
 **Theme:** *Neon hides the blood; concrete hides the bones.*  
 **Main Objective:** Survive New Reno's 2274 Strip-panic street war and vice, crack **Sierra Escrow & Trust**, brave the nesting deathclaw and Debtors' Stacks of **Vault 26**, and—if the clock allows—hit **Sierra Army Depot** or **Navarro Ruins**.
@@ -25,7 +25,7 @@
 
 ### New Reno Vice & Hustles That Bite (Burn Days You Don't Have)
 Between the Virgin Street firefight and the bank heist, New Reno offers dirty jobs with real fallout:
-* **The Jungle Gym Fix:** Step into the ring yourself (Unarmed)—or take **Mr. Bishop's** caps to take a dive in round three. **Double-cross him** by betting your own bankroll on yourself and knocking the favorite out anyway: you walk out rich, and a **Bishop hit-squad** hunts you through Virgin Street's alleys and north up the highway. *(Low-INT: accidentally enter the heavyweight bracket by signing a bar tab with an X.)*
+* **The Jungle Gym Fix:** Step into the ring yourself (Unarmed)—or take **Mr. Bishop's** caps to take a dive in round three. **Double-cross him** by betting your own bankroll on yourself and knocking the favorite out anyway: you walk out rich, and a **Bishop hit-squad** hunts you through Virgin Street's alleys and north up the highway. *(Low-INT — **Mechanical Risk / Comedy**: accidentally enter the heavyweight bracket by signing a bar tab with an `X`—funny walk-out, but forces a tougher heavyweight opponent with no throw-fight buyout.)*
 * **The Dead-Pool Pit (Fresh 2274 Reno Vice):** Beneath the Shark Club sits a neon-lit basement betting parlor with a clacking mechanical flip-board listing **Gecko, Modoc, Redding, and Vault City Stacks**—where high rollers wager caps on *which northern town CENSUS-NET will clear first*. Place dirty bets against a town you intend to sabotage, rig the board with fake Crier telemetry to bankrupt a Bishop fixer mid-hand, or get caught cheating with **Loaded Dice** and wake up stripped of your weapons in an alley with a bounty.
 * **Jet & The Van Graff Spur Run:** Jet is cheap on every corner—buys **+2 AP tonight** for brutal fights, **but costs a full day drying out** on the 60-day clock if you hook yourself. You can also run a sealed plasma-and-chem crate between Redding and **Sylvia Van Graff's** rail spur for fat caps—triggering instant **Wright** hostility if spotted.
 
@@ -35,7 +35,7 @@ Between the Virgin Street firefight and the bank heist, New Reno offers dirty jo
    * **The High-Stakes Con (Psychology / Speech / Gambling):** Work the Shark Club table and Lindqvist's **Mojave War-Bond Gala**, read the room, and lift a biometric pass upstairs.
    * **The Flooded Sewer Breach (Stealth / Lockpick / Combat):** Cut a deal with Wright smugglers or Van Graff rail crews to blow through monster-choked pre-war sewers beneath Virgin Street.
    * **Dinner in the Lion's Den (Psychological Duel):** Accept Lindqvist's invitation, walk past armed guards, and debate her face-to-face over soup-line numbers and Navarro while planting a tap or lifting her vault chime code.
-3. **Going Hot:** The second you pull **The Exemption List Copy** and **Vault 26's Access Coordinates**, brass shutters slam down and **Assessor** sentry frames wake up (shielded until you kill their ceiling relay). Fight down marble stairs, blow the skylight onto the rooftops, or bluff the lobby guards into thinking it's a drill.
+3. **Going Hot:** The second you pull **The Exemption List Copy** and **Vault 26's Access Coordinates**, brass shutters slam down and **Assessor** sentry frames wake up (shielded until you kill their ceiling relay; a **Crier Voice-Box** stalls standard Assessors for 2 turns, capped at **1 use per fight / 4-turn cooldown** so they stay dangerous, while a **Repo Foreclosure Writ** spends 1 consumable charge to confiscate Title Guild escorts' ammo crates). Fight down marble stairs, blow the skylight onto the rooftops, or bluff the lobby guards into thinking it's a drill.
 
 ---
 
@@ -68,9 +68,9 @@ Then **Lindqvist's proxy seals the lower deck and triggers the AI's oxygen purge
 2. **Blow the Uplink (Sabotage / Tech / Brotherhood):** Fry the outbound relay to Vault 8—buying **+4 Sabotage Days**, disabling one **Chief Bailiff** relay, and forcing Lindqvist to open the depots by hand.
 3. **Link the Frontier Towns (Speech / Science):** Patch the Stacks, Gecko, and Modoc straight into Lot #09's tenancy record.
 4. **Take Lindqvist's Seat (Ruthless):** Co-sign her roll, stop the purge, and march back to Vault City as a Title Guild director.
-5. **Low-INT ("Jam the Chute"):** Cram a greasy Vault 13 laundry slip into the pneumatic sorter until brass tubes explode, tripping the emergency vents and buying **+4 Sabotage Days**—at the cost of **shredding the pristine Halvorsen exemption page** so you cannot flip him cleanly on the Council floor.
+5. **Low-INT ("Jam the Chute") *(Story/Mechanical Cost)*:** Cram a greasy Vault 13 laundry slip into the pneumatic sorter until brass tubes explode, tripping the emergency vents and buying **+4 Sabotage Days**—**at a concrete Act IV cost:** shredding the pristine Halvorsen exemption page so you lose physical proof to flip Halvorsen cleanly on the Council floor.
 
-**No Scripted Day Jump:** When you walk out of the snow-shed, the clock shows the **actual day** you earned—whether you have a week to spare, two days left, or you're already past Day 60 and racing home toward a burning skyline.
+**No Scripted Day Jump (60-Day Clock / 72-Day Ceiling Preserved):** When you walk out of the snow-shed, the clock shows the **actual day** you earned against the intentionally tight 60-day deadline (72-day max ceiling with all sabotage delays)—whether you have a week to spare, two days left, or you're already past Day 60 and racing home toward a burning skyline.
 
 ---
 
@@ -80,7 +80,7 @@ Then **Lindqvist's proxy seals the lower deck and triggers the AI's oxygen purge
 * **Classic *FO2* Danger:** Lethal automated turrets, shock-mines, and **Assessor** sentry bots guard the outer yard.
 * **Multi-Discipline Approaches:** Heavy-weapons breach; **Science/Repair** (spoof a Defense Logistics inspection code or debate a half-lucid Level 3 military logistics brain-bot); or **Stealth/Outdoorsman** through a collapsed drainage culvert.
 * **Grotesque Set Piece — `TRIAGE-9` (The Polite Surgeon):** Deep in the sub-basement, an intact pre-war automated surgical arm is still cheerfully sorting 200-year-old skeletons into **`"ECONOMICALLY VIABLE"`** and **`"COMPOST"`** bins. Letting it "audit" you—either on a passed Science check or by surviving a botched one—bolts a visibly ugly **Pre-War Reclamation Clamp** onto your limb (unique cyber-perk: **+DT, immune to limb cripple, -1 CHR**, and Bailiffs hesitate for 1 turn because their scanners tag you as *"Partial Municipal Property"*).
-* **Payoff:** Pulls a **Pre-War Triage Black Box** proving CENSUS-NET's reclamation depots were built as a wartime cull engine + top-tier gear, **forged tenancy tags / eviction chits**, a **Decoy Parcel Beacon**, and a **Repo Foreclosure Writ**.
+* **Payoff:** Pulls a **Pre-War Triage Black Box** proving CENSUS-NET's reclamation depots were built as a wartime cull engine + top-tier gear, **forged tenancy tags / eviction chits**, a **Decoy Parcel Beacon**, and a consumable **Repo Foreclosure Writ** (1 charge per writ; works only on Title Guild / Sierra Escrow / debt-flagged merc outfits).
 
 ### 2. Navarro Ruins — Coastal Storm Warzone (Ring 4+ / Lv 15–18 · 2.5d one-way W of Redding; 1.5d w/ Cass)
 * **Classic *FO2* Danger:** Sacked by NCR around 2246; now a rain-lashed firefight between **Brotherhood T-51b salvage knights**, **NCR Ranger recon squads**, and **cornered ex-Enclave stragglers** amid crashed vertibirds. Never restores an intact Enclave army.

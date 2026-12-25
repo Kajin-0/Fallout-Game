@@ -1,4 +1,4 @@
-# ACT IV: THE 2274 CHARTER — VAULT CITY UNDER SIEGE (REV 10)
+# ACT IV: THE 2274 CHARTER — VAULT CITY UNDER SIEGE (REV 11)
 
 **Theme:** *When the gate finally opens, who bleeds for it—and whose math holds until spring?*  
 **Setting:** **Vault City** on your actual arrival day—whether ahead of Day 60 (Courtyard under martial siege, the **Stacks' rations cut before anyone else's**, Inner Downtown locked down) or **past Day 60** (the reclamation depots are already open, **Act IV begins with the Stacks burning**, and each day late costs another district).
@@ -25,9 +25,9 @@ Beatrice Lindqvist (and **Councilor Halvorsen**, if he is free; if Halvorsen is 
 * **Walk In Dirty (Forgery / Insider):** Slip past the wire on borrowed papers—or flash a VIP pass if you co-signed with Lindqvist in Vault 26.
 
 ### Part 2: Proof of Life — The Dead-Silent Room
-After the noise of the Courtyard, the marble chamber goes dead quiet. The registrar holds Fitch's **Death Certificate** up: *Lot #09 is deceased.* Under pre-war probate rules, only a **living witness** swearing under their own true name can overturn it—and anyone hiding under a borrowed name destroys their own life the second they speak:
+After the noise of the Courtyard, the marble chamber goes dead quiet. The registrar holds Fitch's **Death Certificate** up: *Lot #09 is deceased.* Under pre-war probate rules, only a **living witness** swearing under their own true name can overturn it—and anyone hiding under a borrowed name destroys their own life the second they speak. **Lupe Ortega**, **Ada**, and **Sergeant Stark** are the three **prestige witnesses** (carrying the highest legal weight on the Council floor and strongest epilogue recognition):
 
-* **Lupe Ortega (Modoc):**
+* **Lupe Ortega (Modoc — Prestige Witness):**
   > “State your name for the register.”
   >
   > Lupe looks at Ruthie, who shakes her head once. Nine years of answering to Hattie Crane are right there on her tongue.
@@ -37,27 +37,35 @@ After the noise of the Courtyard, the marble chamber goes dead quiet. The regist
   > Before she has sat down, the registrar is drawing a line through the Crane farm.
 
   *No music sting, no companion commentary, and no dialogue choice until the pen stops.* *(Comes willingly if you protected Modoc and respected her vote; hides if you sold Della to Butch.)*
-* **Ada (Redding — *The Ghost Payroll*):** If you protected her shadow-clinic cover and proved Emil Rice's identity at Pump Station 07, stepping up to swear you're alive burns her name and her family's clinic access in front of the whole city.
-* **Sergeant Stark:** If he steps up against his own city's registrar, he rips his Vault City insignia off his chest and drops it at the lectern—stripped of command on the spot, leaving Title Guild mercs in charge of Vault 8's Core.
+* **Ada (Redding — *The Ghost Payroll* — Prestige Witness):** If you protected her shadow-clinic cover and proved Emil Rice's identity at Pump Station 07, stepping up to swear you're alive burns her name and her family's clinic access in front of the whole city.
+* **Sergeant Stark (Vault City Security — Prestige Witness):** If he steps up against his own city's registrar, he rips his Vault City insignia off his chest and drops it at the lectern—stripped of command on the spot, leaving Title Guild mercs in charge of Vault 8's Core.
+* **Always-Available Fallback Witness (If Lupe, Ada & Stark Are All Unavailable):** The scene is never a dead-end. Either **an aging Stacks elder** who remembered Calloway's lot steps forward to swear under her real pre-collar name—instantly losing her borrowed ration card and triggering an Acquisition seizure order on her tenement bunk—**or a remaining companion** (**Trix**, **Della**, **Roxy**, **Mort**, or **Vern**) steps to the lectern at steep personal cost (burning their own clean papers, active cover, or NCR standing so the registrar logs them beside you). Mercer accepts the oath begrudgingly: you reclaim your name and strip the Bailiffs' unregistered tag, though a fallback witness yields less political clout in Part 3 than a prestige witness.
 * **Lindqvist's Offer (if you co-signed in Vault 26):** She tears up your death certificate herself—you walk in alive as a Title Guild director, and no case is heard.
-* **Low-INT ("I'm Standing Right Here!"):** You loudly argue with the registrar about being dead—poking your own chest and asking if ghosts carry shotguns—until Proconsul Mercer calls a bewildered recess, buying you time to grab a witness.
+* **Low-INT ("I'm Standing Right Here!") *(Pure Comedy + Brief Recess — No Skip)*:** You loudly argue with the registrar about being dead—poking your own chest and asking if ghosts carry shotguns—until Proconsul Mercer calls a bewildered recess, buying you time to pull a witness without bypassing the oath.
 
 **Reclaiming Your Name:** Once the oath is sworn, Mercer asks: *"Under what name is the deceased restored?"* Answer **Lot #09**, **Thirteen**, or **any name you choose**. *(Skip a witness, and you stay "dead"—the Bailiffs keep treating you as unregistered and you settle everything in the Core by force.)*
 
 ### Part 3: Standoff on the Council Floor
 Same marble floor where you stood on the auction block in Act I. Three swing votes hold the floor: **Castellano (NCR)**, **Proconsul Mercer (Vault City law)**, and **Councilor Marsh (Reformists)**. Win **two of three** to stop the probate clock—or kick the table over and start shooting.
 
+**Evidence vs. Leverage Hierarchy (Why Physical Proof Still Matters):**
+* **Physical evidence** (the Assay Office convoy-leak ledger / Sierra Escrow orders, Dr. Troy's Auto-Doc memory, SAD's triage black box, Vault 26's pristine exemption page, Connar's 2268 Holodisk) binds the Council record permanently—unlocking the **stronger ending variants and cleaner epilogue slides** (formal Title Guild indictments, durable legal protections, lower postwar backlash).
+* **Leverage & live testimony** (Vern's surveyor testimony, Cass's Transit Pass, an NCR favor from Castellano, Halvorsen's live flip, or the crowd of freed leased servants outside the doors) still **wins the floor vote** and stops the probate clock, **but yields a slightly harder/costlier resolution**—heavier political IOUs, contested Title Guild appeals, and rougher epilogue slides where hardliners keep fighting the ruling.
+
 **Winning Swing Votes — Evidence or Leverage (Never Auto-Recited):**
-* **Move Castellano:** Show the **Assay Office convoy-leak ledger** / **Sierra Escrow orders**—*or* bring **Vern's surveyor testimony** / **Cass's Transit Pass**.
-* **Move Proconsul Mercer:** Show **Dr. Troy's Auto-Doc memory**, **SAD's triage black box**, or **Vault 26's exemption page**—*or* cash in an **NCR favor from Castellano** / **Halvorsen's live flip** *(if under house arrest, showing him the Stacks carve-out makes him testify against Lindqvist on the spot; if the page was shredded by Low-INT "Jam the Chute," you must use another path)*.
-* **Move Councilor Marsh:** Present the **United Stacks Delegation**—*or* let the **visible crowd of freed leased servants** outside the doors sway the floor *(unless Gecko was stuck on the livestock list in Act II)*.
+* **Move Castellano:** *Physical Evidence:* Show the **Assay Office convoy-leak ledger** / **Sierra Escrow orders** — *or Leverage/Testimony:* bring **Vern's surveyor testimony** / **Cass's Transit Pass**.
+* **Move Proconsul Mercer:** *Physical Evidence:* Show **Dr. Troy's Auto-Doc memory**, **SAD's triage black box**, or **Vault 26's exemption page** — *or Leverage/Testimony:* cash in an **NCR favor from Castellano** / **Halvorsen's live flip**. When confronted with his own *Vault City Proper* signature leaving the Stacks inside CENSUS-NET's *Unincorporated Buffer*, **Halvorsen** goes pale over the exemption sheet:
+  > “I drew a line on a map. I didn't think she'd…”
+  
+  *(If under house arrest, the shock flips him into testifying against Lindqvist on the spot; if free, it fractures his hardliner bloc on the floor. If the exemption page was shredded by Low-INT "Jam the Chute," you cannot trigger this flip and must win Mercer another way.)*
+* **Move Councilor Marsh:** *Physical Evidence/Charter:* Present the **United Stacks Delegation** (Connar's 2268 Holodisk) — *or Leverage/Testimony:* let the **visible crowd of freed leased servants** outside the doors sway the floor *(unless Gecko was stuck on the livestock list via Low-INT in Act II)*.
 
 Winning the floor stops the automated probate clock—sending Lindqvist straight down into the **Vault 8 Core** to open the reclamation depots by hand.
 
 ### Part 4: Vault 8 Core — The Chief Bailiff & Lindqvist's Math
 Deep beneath the city, emergency strobes spin and blast doors seal around **The Chief Bailiff**—the Northern Reclamation District's command frame, **as big as a freight wagon, reading foreclosure notices as it fires**.
-* **Four Reinforcement Relays:** Four conduits feed the Chief Bailiff fresh Criers and Bailiffs. **Each sabotage site you hit earlier** removes one relay; even at zero relays, the **Chief Bailiff chassis** retains multi-zone flamer sweeps, foreclosure canisters, and an overdrive phase.
-* **If Halvorsen Is Free:** He is in the Core too, frantically hammering at an auxiliary console trying to strike the Stacks off Lindqvist's exemption list before the frame clears them.
+* **Four Reinforcement Relays:** Four conduits feed the Chief Bailiff fresh Criers and Bailiffs. **Each sabotage site you hit earlier** removes one relay; even at zero relays, the **Chief Bailiff chassis** retains multi-zone flamer sweeps, foreclosure canisters, and an overdrive phase (immune to Crier Voice-Box stuns).
+* **If Halvorsen Is Free:** He is in the Core too, frantically hammering at an auxiliary console trying to strike the Stacks off Lindqvist's exemption list before the frame clears them—repeating under his breath, *“I drew a line on a map. I didn't think she'd…”* if he never saw the *Unincorporated Buffer* ruling upstairs.
 * **Lindqvist's Final Argument (Delivered Live While the Machines Move):**
   > “You've stood in my soup line. You've seen the barn at Modoc. There is food for two mouths in three until the thaw. I didn't write that number. I'm only the one willing to read it. You've met them all, so go on. Pick the third.”
 
@@ -89,12 +97,12 @@ The ending plays **12–16 modular painted slides** reacting to your choices:
 1. **Vault City, The Stacks & The Leased** (5 main endings + whether Connar's Disk united the cells + whether you arrived past Day 60)
 2. **The Winter Tally** (Whether you shrank the famine gap to 9 days—or how many graves the frontier dug before spring)
 3. **The Protagonist** (under the name claimed on the floor, or still listed dead; includes Low-INT variants)
-4. **The Witness** (Lupe Ortega, Ada, or Sergeant Stark, and what stepping up cost them)
+4. **The Witness** (Prestige witness—Lupe Ortega, Ada, or Sergeant Stark—or your fallback witness—Stacks elder or companion—and what stepping up cost them)
 5. **Gecko & Lenny's Clinic** (Sector B leased servants, Reactor Pact, Spangler's fate, and livestock flag)
 6. **Modoc & The Barn** (Seed-corn vote + Della & Butch's fate)
 7. **Redding, The Rehearsal & The Ghost Payroll** (Rail-yard survivors, Emil Rice's name, Mercy clinic water pool)
 8. **The Tenants (`BAILIFF-7`) & Classic Frontier Stops** (Foothill cult's fate, Klamath's grain & trappers, The Den's scrapyard, Broken Hills & Marcus's eastbound trail)
 9. **New Reno** (Wrights, Van Graffs, Bishops—all three surviving to 2281—plus Jungle Gym / Shark Club fallout)
 10. **Vault 26, Sierra Army Depot & Navarro Ruins** (`OVERSEER-AUDIT-1`, SAD's hardware, and Navarro's ghosts)
-11. **Companion Slides:** **Trix**, **Della**, **Roxy**, **Mort**, **Vern**, and **T-09 "Buzzer"**
+11. **Companion Slides:** **Trix**, **Della**, **Roxy**, **Mort**, **Vern**, **T-09 "Buzzer"**, plus your Broker-exclusive partner (**Sal "Ledger" Moretti** or **Corporal McAllister**) if recruited
 12. **Canon Horizon Slide (2274 → 2281):** Looking south down Highway 95 toward the neon glow of the newly opened New Vegas Strip, as NCR supply trucks roll toward Hoover Dam and a lone caravan flying a painted rose-and-skull pennant crests the ridge—closing with *"War. War never changes."*

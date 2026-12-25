@@ -1,4 +1,4 @@
-# ACT I → ACT II CONTINUITY BRIDGE (VAULT CITY, 2274 — REV 10)
+# ACT I → ACT II CONTINUITY BRIDGE (VAULT CITY, 2274 — REV 11)
 
 This document locks the handoff from the playable Act I vertical slice (`/home/User/Fallout-Game/servants/`) into Act II (*Unverified*) while keeping *Fallout 2* (2241–2242) → 2274 continuity intact.
 
@@ -51,7 +51,7 @@ No matter which of the 11 Act I endings got you out of Vault City, Act II opens 
 * **Shoot through the table:** Open fire immediately before the riflemen shoulder their guns.
 * **Snatch the certificate and run** for the pipe gallery (Agility / Stealth).
 * **Talk him into showing you the signature** (Speech / Psychology)—exposing **Beatrice Lindqvist's** name (and on `chiefServant`, **Halvorsen's** countersignature—your own employer).
-* **Low-INT:** *"Is that me? I look tired."*
+* **Low-INT *(Pure Comedy)*:** *"Is that me? I look tired."* *(No mechanical penalty—Fitch still raises his rifles on the next beat.)*
 
 However the ambush ends, you are now **Marked Dead**, you hold **Calloway's Brass Cylinder** pointing to the three survey taps (Gecko, Modoc, Redding), and a live **60-day count** appears in your journal (**55 days** on the `scandal` route).
 

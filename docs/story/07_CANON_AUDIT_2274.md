@@ -1,4 +1,4 @@
-# 2274 CANON AUDIT & LORE CONSISTENCY NOTES (REV 10)
+# 2274 CANON AUDIT & LORE CONSISTENCY NOTES (REV 11)
 
 This document tracks the lore checks performed against *Fallout* (2161), *Fallout 2* (2241–2242), *Fallout 3* (2277), *Fallout: New Vegas* (2281), *Fallout 4* (2287), *Fallout 76*, and the *Fallout* TV series (2296, Seasons 1–2).
 
@@ -26,3 +26,13 @@ This document tracks the lore checks performed against *Fallout* (2161), *Fallou
 
 ## 2. Act I Code Sync Notes (`servants/data/`)
 * `servants/data/dialogs.js`: Corrected plural `"spare G.E.C.K.s"` to singular `"second G.E.C.K."`, fixed 2274 regional news (removed 2277 Capital Wasteland clean-water anachronism and Broken Hills status), aligned Act II preview slides with Northwestern Nevada & Northern California, and standardized **Scribe-Knight Torrence** → **Knight Torrence** (also updated in `servants/data/zones.js`).
+
+---
+
+## 3. REV 11 Editorial & Mechanical Consistency Pass (`docs/story/`)
+* **Halvorsen's Shock Beat (`04_ACT4_THE_CHARTER.md`):** Added his explicit shock line (*"I drew a line on a map. I didn't think she'd…"*) when confronted with the *Unincorporated Buffer* ruling hitting his Stacks.
+* **Council Floor Hierarchy (`04_ACT4_THE_CHARTER.md`):** Clarified that **physical evidence** unlocks the stronger ending/epilogue slides, while **leverage/testimony** wins the floor vote with a slightly harder/costlier resolution.
+* **Proof of Life Fallback (`04_ACT4_THE_CHARTER.md`):** Preserved Lupe, Ada, and Stark as the three prestige witnesses while adding an always-available grounded fallback (a Stacks elder swearing under her true pre-collar name at personal cost, or a remaining companion stepping up) so the scene can never dead-end.
+* **Broker Companion De-Duplication (`00_STORY_BIBLE.md`, `05_SIDE_QUESTS_AND_COMPANIONS.md`, `04_ACT4_THE_CHARTER.md`):** Merged the duplicate villain-slot rows into **1 Broker-exclusive Villain slot** shared mutually exclusively by **Sal "Ledger" Moretti** (distinct surname from Act I's Gate Guard) or **Corporal McAllister** (if spared in Act I's *Relay 04*).
+* **Tactical Tool Limits (`00_STORY_BIBLE.md`, `03_ACT3_RENO_AND_VAULT26.md`, `05_SIDE_QUESTS_AND_COMPANIONS.md`, `06_RANDOM_ENCOUNTERS.md`):** Locked **Repo Foreclosure Writ** to Title Guild / Sierra Escrow / debt-flagged merc outfits only (consumable, 1 charge per writ, max 3–4 total) and **Crier Voice-Box** to 1 use per combat / 4-turn cooldown (cannot stun the Chief Bailiff chassis).
+* **Low-INT Cost Labels & Clock Discipline (`00`–`06`):** Tagged every Low-INT beat explicitly as **Story/Mechanical Cost**, **Mechanical Risk / Comedy**, or **Pure Comedy**, and kept the intentionally tight **60-day base clock / 72-day sabotage ceiling** intact.

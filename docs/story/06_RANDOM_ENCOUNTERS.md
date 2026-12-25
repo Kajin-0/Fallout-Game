@@ -1,4 +1,4 @@
-# DYNAMIC RANDOM ENCOUNTER TABLE (REV 10 — 2274)
+# DYNAMIC RANDOM ENCOUNTER TABLE (REV 11 — 2274)
 
 Encounters scale outward by **Geographic Proximity Ring**, **Street Status** (`Clean`, `Flagged`, `Marked Dead`, `Wanted`), and **Active Caravan Wires**—mixing highway violence, famine grit, reclamation-machine dread, and classic *Fallout 2* black comedy.
 
@@ -49,7 +49,7 @@ Encounters scale outward by **Geographic Proximity Ring**, **Street Status** (`C
 ## TIER 4: ROAD-WAR, DREAD & WINTER SHORTAGE
 
 17. **Acquisition Patrol Ambush:** Vault City security or contracted Den slavers stopping travelers at gunpoint to check collar plates.
-18. **Title Guild Kill-Squad & Bailiff Escort:** Late-Act II/III tactical squad in dark combat armor backed by a **Crier** or **Bailiff** frame carrying a copy of your Death Certificate—slip an **eviction chit** or **`CONDEMNED`** stamp onto their squad leader to turn their own machine on them, or flash a **Broker Writ** on the villain track to buy them off and point them at a rival caravan.
+18. **Title Guild Kill-Squad & Bailiff Escort:** Late-Act II/III tactical squad in dark combat armor backed by a **Crier** or **Bailiff** frame carrying a copy of your Death Certificate—slip an **eviction chit** or **`CONDEMNED`** stamp onto their squad leader to turn their own machine on them, burn a consumable **Repo Foreclosure Writ** (valid only on Title Guild / Sierra Escrow / debt-flagged merc outfits; 1 charge per writ) to summon repo-bots on their ammo crates, or flash a **Broker Writ** on the villain track to buy them off and point them at a rival caravan.
 19. **The Dust-Storm Technical:** Blinding red dust rolls over the highway as a spiked, welded-steel Den raider truck blocks the pass with halogen high-beams and a mounted turret. Shoot the spotlight or fuel tank, snipe the gunner, or drop caltrops.
 20. **The Starving Pass:** Deep in the Sierra approaches, a snowbound family of three is huddled around a dying fire beside a dead brahmin—and a locked NCR grain crate they can't pry open. Crack the crate and give them your own Stimpaks/food, leave them to the cold, or uncover what they buried behind their tent.
 21. **Pre-War Relay Bunker (Rare):** An unmarked hatch in the Sierra foothills holding a dead pre-war courier, an intact **Gauss Pistol** or **Combat Armor Mk II**, and a log on the 2077 Vault 8/13/26 network.
@@ -58,7 +58,7 @@ Encounters scale outward by **Geographic Proximity Ring**, **Street Status** (`C
 
 ## TIER 5: WILD WASTELAND (RARE)
 
-22. **The Chosen One Propaganda Film Crew:** A theatrical ghoul director in New Reno sunglasses shooting a wildly wrong silent holo-reel titled *"THE CHOSEN ONE VS. THE ENCLAVE SPACE-EMPEROR"* using Brahmin actors and cardboard power armor. Audition as an extra (especially funny on Low-INT) for 150 caps and a unique prop jacket.
+22. **The Chosen One Propaganda Film Crew:** A theatrical ghoul director in New Reno sunglasses shooting a wildly wrong silent holo-reel titled *"THE CHOSEN ONE VS. THE ENCLAVE SPACE-EMPEROR"* using Brahmin actors and cardboard power armor. Audition as an extra *(Low-INT — **Pure Comedy**)* for 150 caps and a unique prop jacket.
 23. **The Neon Priest of Virgin Street:** A barefoot preacher in a busted Elvis jumpsuit handing out **Loaded Dice** (+1 Luck while carried) and prophesying that *"a house in the desert will eat Reno whole."*
 
 ---
@@ -68,5 +68,5 @@ Encounters scale outward by **Geographic Proximity Ring**, **Street Status** (`C
 24. **Klamath Trapper Ambush *(Ring 2 — Klamath / Den Road, Lv 5–8)*:** Two Klamath trappers pinned down by Golden Geckos; save them for cured leather, healing powder, and a lead on the **hoarded Guild grain** near the Toxic Caves.
 25. **Den Bounty Pack *(Ring 2 — Modoc / Den / Redding Road, Lv 7–10)*:** A loud crew of **Red Kellerman's** flour-paid mercs tracking your bounty trail south.
 26. **Broken Hills Claim-Jumper Scouts *(Ring 3 — Vault City / Broken Hills / Reno Belt, Lv 10–13)*:** Armed Reno mercenaries herding two stolen brahmin east of the old mines—pointing straight to the **Broken Hills** mine siege.
-27. **Sierra Army Depot Perimeter Sweep *(Ring 4 — Modoc / Reno Rim near SAD, Lv 14–17)*:** A wandering **Assessor** sentry bot and blaring warning beacon patrolling the outer rim of **Sierra Army Depot**.
+27. **Sierra Army Depot Perimeter Sweep *(Ring 4 — Modoc / Reno Rim near SAD, Lv 14–17)*:** A wandering **Assessor** sentry bot and blaring warning beacon patrolling the outer rim of **Sierra Army Depot** (a **Crier Voice-Box** pauses the Assessor for 2 turns while you smash its relay, capped at **1 activation per combat / 4-turn cooldown** so it remains a lethal threat).
 28. **Coastal Firefight & Distant Horizons *(Ring 4+ — Far Western Road toward Navarro, Lv 15–18)*:** Covert Brotherhood knights trading laser fire with an NCR Ranger recon team over a crashed vertibird wing—plus road rumors of **New Arroyo**, **Vault 13**, **Vault 15**, **San Francisco's** tanker docks, and the half-mythical **EPA**.

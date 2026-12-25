@@ -1,4 +1,4 @@
-# ACT II: UNVERIFIED — THE NORTHERN FRONTIER (REV 10)
+# ACT II: UNVERIFIED — THE NORTHERN FRONTIER (REV 11)
 
 **Theme:** *You are already dead on paper, winter is already on the road, and Vault City's collar follows you into every town.*  
 **Geography (Faithful to *Fallout 2*):**  
@@ -7,7 +7,7 @@
 * **Redding:** **West / southwest** of Modoc (`2d` from Modoc or The Den).  
 * **Classic Frontier Detours:** **The Den** (`1.5d` W/NW of Modoc), **Klamath** (`2d` NW of The Den), and **Broken Hills** (`2d` SE of Vault City / E of New Reno).
 
-**Non-Linear Design:** Hit Gecko, Modoc, Redding—or detour into Klamath, The Den, and Broken Hills—in **any order**. Each main hub costs **4 days** of in-town work; each detour or side quest costs **3 days**; each companion quest costs **1 day**. Early on, a companion (Trix, Della, or Vern) points you toward **Klamath** after hearing Title Guild wagons hauled seized grain north into the canyon.
+**Non-Linear Design & Intentional Clock Tightness:** Hit Gecko, Modoc, Redding—or detour into Klamath, The Den, and Broken Hills—in **any order**. Each main hub costs **4 days** of in-town work; each detour or side quest costs **3 days**; each companion quest costs **1 day**. The **60-day base clock** and **72-day max ceiling** (+12d sabotage cap) are intentionally tight so you cannot casually 100% every frontier stop before Act IV without earning shortcuts and making hard cuts. Early on, a companion (Trix, Della, or Vern) points you toward **Klamath** after hearing Title Guild wagons hauled seized grain north into the canyon.
 
 ---
 
@@ -34,7 +34,7 @@ Thirty-three years after the Chosen One fixed Gecko's Poseidon nuclear plant, Ge
    * **Rip Out the Tap & Break Spangler:** Expose his sabotage in town (or drop him on the catwalk); saves Gecko's treaty and wins Mort's loyalty.
    * **Spoof the Tap (Science 70 / Mort):** Feed fake "all clear" readings back to New Reno—buying **+3 Sabotage Days** on the 60-day clock and disabling one **Chief Bailiff** relay in Act IV.
    * **Broker the Sector B Crew (Villain / Broker Track):** Don't just pocket Spangler's 1,200 caps—sign the surviving leased servants' transfer papers straight over to New Reno's Shark Club for an extra 600-cap broker's cut (**Roxy** permanently walks out or draws on you; those exact workers appear in fresh collars at Act IV's gate).
-   * **Low-INT ("Cattle Crossing"):** Jam the transmitter into an old livestock-scale relay, listing Gecko's 147 ghouls as *"Protected Pre-War Brahmin."* Stalls Spangler for a week, but bars Gecko from speaking as legal citizens in Act IV (`gecko_livestock_flag`).
+   * **Low-INT ("Cattle Crossing") *(Story/Mechanical Cost)*:** Jam the transmitter into an old livestock-scale relay, listing Gecko's 147 ghouls as *"Protected Pre-War Brahmin."* Stalls Spangler for a week, **at a real political cost:** it bars Gecko from speaking as legal citizens on the Council floor in Act IV (`gecko_livestock_flag`, costing you a potential Marsh leverage route).
 
 ---
 
