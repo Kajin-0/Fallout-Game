@@ -3734,7 +3734,7 @@ window.initServantsModule = function initServantsModule() {
         if (s.murderOutcome === 'exposed') lines.push('Probate clerk Guthrie’s staged murder tore Councilor Halvorsen’s hardliner bloc apart in open session — shaking Vault City’s myth of stainless Citizens.');
         else if (s.murderOutcome === 'blackmailed') lines.push('Councilor Halvorsen quietly buried probate clerk Guthrie’s autopsy file — and never forgot the Vault 13 servant who knew what happened at 02:15.');
         if (s.haleOutcome === 'talked' || s.haleOutcome === 'bosDuel' || s.bosRecognized) {
-          lines.push('Up on the northern red-rock ridge, Relay 04 finally fell quiet. Scribe-Knight Torrence carried your Navarro patrol log south toward Hidden Valley — remembering a Vault 13 survivor who faced down Enclave Advanced Power Armor and walked away.');
+          lines.push('Up on the northern red-rock ridge, Relay 04 finally fell quiet. Knight Torrence carried your Navarro patrol log south toward Hidden Valley — remembering a Vault 13 survivor who faced down Enclave Advanced Power Armor and walked away.');
         } else if (s.haleOutcome === 'corvusSold') {
           lines.push('Tipped off by your deal with Councilor Halvorsen, Vault City patrols swept Relay 04 — finding only scorched basalt and an empty bunker where Corporal McAllister had already vanished north.');
         } else if (s.enclaveFragmentFound) {
@@ -5216,7 +5216,7 @@ window.initServantsModule = function initServantsModule() {
         s.metHalden = true;
         const hOpts = [];
         if (state.bag.enclaveHolodisk && !s.bosRecognized) {
-          hOpts.push(['Hand Scribe-Knight Torrence a copy of the Navarro Relay 04 Patrol Log.', () => {
+          hOpts.push(['Hand Knight Torrence a copy of the Navarro Relay 04 Patrol Log.', () => {
             s.bosRecognized = true;
             addRep2274('bos', 4);
             addKarma2274(15);
@@ -5224,17 +5224,17 @@ window.initServantsModule = function initServantsModule() {
             state.caps += 75;
             audio.play('skillOk');
             awardXP21(100, 'delivering Navarro Relay 04 Enclave intelligence to the Brotherhood of Steel');
-            speakAs('Northern Perimeter Ridge   /   Brotherhood Recon', 'Scribe-Knight Torrence', 'Vault',
+            speakAs('Northern Perimeter Ridge   /   Brotherhood Recon', 'Knight Torrence', 'Vault',
               'Dispersion logs from Navarro… unmarked mercenaries around New Reno AND a coded ping out of the Capital Wasteland. This justifies three months in the dust. Take my field copy of the Big Book of Science and seventy-five caps — and remember my name if you ever cross paths with Hidden Valley patrols south of here. Steel be with you, Thirteen.',
-              [['Take Big Book of Science (+8% Science) & 75 caps.', () => { hide(); update('Brotherhood Recon Complete: received Big Book of Science (+8% Science) and 75 caps from Scribe-Knight Torrence!'); }]]);
+              [['Take Big Book of Science (+8% Science) & 75 caps.', () => { hide(); update('Brotherhood Recon Complete: received Big Book of Science (+8% Science) and 75 caps from Knight Torrence!'); }]]);
           }, 'good']);
         }
         if (state.bag.enclaveFragment && !s.haldenSawFrag) {
           hOpts.push(['Show Torrence the Cracked Enclave Relay Fragment from Vault City.', () => {
             s.haldenSawFrag = true;
             audio.play('skillOk');
-            awardXP21(35, 'decoding the Cracked Enclave Relay Fragment with Scribe-Knight Torrence');
-            speakAs('Northern Perimeter Ridge   /   Brotherhood Recon', 'Scribe-Knight Torrence', 'Vault',
+            awardXP21(35, 'decoding the Cracked Enclave Relay Fragment with Knight Torrence');
+            speakAs('Northern Perimeter Ridge   /   Brotherhood Recon', 'Knight Torrence', 'Vault',
               'Mark II Navarro comm board — that’s the exact dead carrier Relay 04 is looping over there. Our eastbound listening posts picked up the same encrypted handshake heading clear across the Rockies. Whatever’s left of the Enclave isn’t rebuilding California — they’re running east, or selling their guns to the highest bidder.',
               [['“Useful to know.”', () => runZoneAction('vcPerimeterRidge', 'haldenBos')]]);
           }, 'good']);
@@ -5245,15 +5245,15 @@ window.initServantsModule = function initServantsModule() {
             state.bag.enclaveHolodisk = 1;
             addHeat(2, 'Laser and green plasma fire light up the ridge — Vault City perimeter alarms flare (+2 Heat)!');
             audio.play('laserFire');
-            awardXP21(105, 'coordinating Scribe-Knight Torrence’s ridge ambush against Relay 04');
+            awardXP21(105, 'coordinating Knight Torrence’s ridge ambush against Relay 04');
             window.refreshZoneMarkers?.();
             if (typeof renderScene16 === 'function') renderScene16();
-            speakAs('Northern Perimeter Ridge   /   Power Armor Skirmish!', 'Scribe-Knight Torrence', 'Vault',
+            speakAs('Northern Perimeter Ridge   /   Power Armor Skirmish!', 'Knight Torrence', 'Vault',
               'Two clean laser bursts cracked his degraded chest regulator! He threw a plasma blind-shot and broke north down the gulch — smart enough to know thirty-year-old APA hydraulics won’t survive a sustained duel. Grab that black patrol holodisk he dropped on the apron — and keep your head down from Vault City patrols!',
               [['Recover Navarro Relay 04 Patrol Log.', () => { hide(); update('Torrence drove Corporal McAllister off Relay 04! Recovered Navarro Relay 04 Patrol Log.'); }]]);
           }, 'good']);
         }
-        hOpts.push(['“Why is a Brotherhood knight hiding up on a Vault City bluff in 2274?”', () => speakAs('Northern Perimeter Ridge   /   Brotherhood Recon', 'Scribe-Knight Torrence', 'Vault',
+        hOpts.push(['“Why is a Brotherhood knight hiding up on a Vault City bluff in 2274?”', () => speakAs('Northern Perimeter Ridge   /   Brotherhood Recon', 'Knight Torrence', 'Vault',
           'Because the Elders ordered Western chapters to seal up Hidden Valley while the NCR stretches east toward the Mojave. Half of us think locking ourselves underground while Enclave remnants and wastelanders pick over pre-war tech is slow suicide. Until they recall me, I watch Relay 04 — and no, before you even ask, T-51b suits fuse shut on biometrics. Earn your own steel down the road, kid.',
           [['“Fair enough.”', () => runZoneAction('vcPerimeterRidge', 'haldenBos')]])]);
         hOpts.push(['“Stay sharp up here, Knight.”', hide]);
@@ -5265,7 +5265,7 @@ window.initServantsModule = function initServantsModule() {
             : s.haleOutcome === 'bosDuel'
               ? ' Relay 04’s quiet now that McAllister pulled back north. Bring me that Navarro Patrol Log whenever you’re ready.'
               : ' Across the gully stands Corporal McAllister — one of the Enclave’s scattered Navarro remnants, still wearing black Mark II Advanced Power Armor thirty-two years after the oil rig burned. Don’t try rushing him in cloth and a ten-millimeter; even with a cracked visor, his plasma pistol will turn you into green ash.');
-        return speakAs('Northern Perimeter Ridge   /   Western Brotherhood', 'Scribe-Knight Torrence', 'Vault', hIntro, hOpts);
+        return speakAs('Northern Perimeter Ridge   /   Western Brotherhood', 'Knight Torrence', 'Vault', hIntro, hOpts);
       }
       if (id === 'haleEnclave') {
         const eOpts = [];
@@ -5658,7 +5658,7 @@ window.initServantsModule = function initServantsModule() {
       ...(s.vault8Access || s.vault8ComputerHacked || s.vault8ImplantDone ? [{ title: 'Vault 8 — Medical & Central Mainframe', done: !!(s.vault8ComputerHacked || s.vault8ImplantDone), note: s.vault8ComputerHacked ? 'Rewrote Lot #09 directly inside Vault 8’s Central Computer!' : 'Inside Vault 8: visit Dr. Troy’s Auto-Doc or slice into the Central Mainframe.' }] : []),
       ...(s.metValerie ? [{ title: "Valerie's Maintenance Center", done: Object.values(s.weaponMods || {}).some(Boolean), note: 'Vic’s daughter Valerie tunes 10mm Pistols, Hunting Rifles, and Combat Shotguns.' }] : []),
       ...(s.connarLastStandLooted || s.cisternCleared || s.bexCisternAlly ? [{ title: "Connar's 2268 Last Stand (Overflow Cistern)", done: !!s.connarLastStandLooted, note: s.connarLastStandLooted ? 'Recovered Connar’s Final Holodisk & Guns and Bullets from the Cistern.' : 'Clear the 3-Radscorpion brood past the southwest Maintenance Tunnel bulkhead.' }] : []),
-      ...(s.metHalden || s.haleOutcome || state.bag.enclaveHolodisk ? [{ title: 'Relay 04 — Ghosts of Navarro', done: !!(s.bosRecognized || s.rookGotEnclaveDisk || s.haleOutcome === 'corvusSold'), note: s.bosRecognized ? 'Delivered Relay 04 Patrol Log to Scribe-Knight Torrence (Brotherhood).' : 'Scribe-Knight Torrence (T-51b) & Corporal McAllister (Enclave APA) hold a tense standoff on the Northern Perimeter Ridge.' }] : []),
+      ...(s.metHalden || s.haleOutcome || state.bag.enclaveHolodisk ? [{ title: 'Relay 04 — Ghosts of Navarro', done: !!(s.bosRecognized || s.rookGotEnclaveDisk || s.haleOutcome === 'corvusSold'), note: s.bosRecognized ? 'Delivered Relay 04 Patrol Log to Knight Torrence (Brotherhood).' : 'Knight Torrence (T-51b) & Corporal McAllister (Enclave APA) hold a tense standoff on the Northern Perimeter Ridge.' }] : []),
       ...(s.joraFreed || s.dornResolved ? [{ title: 'The Bounty on Della (The Spittoon)', done: !!s.dornResolved, failed: s.dornResolved === 'soldJora', note: s.dornResolved === 'duel' ? 'Defeated Den bounty hunter Butch in The Spittoon.' : s.dornResolved === 'tricked' ? 'Sent Butch hunting into the flooded Overflow Cistern.' : s.dornResolved === 'joraHidden' ? 'Hid Della underground via Old Sneed’s tunnel.' : s.dornResolved === 'soldJora' ? 'Sold Della back to The Den.' : 'Den bounty hunter Butch (Metal Armor) is asking after Della inside The Spittoon.' }] : []),
       ...(s.murderStage > 0 ? [{ title: "Murder on Citizen's Walk (Probate Clerk Guthrie)", done: s.murderStage >= 2, note: s.murderOutcome === 'exposed' ? 'Exposed Councilor Halvorsen’s murder of Guthrie to Councilor Marsh!' : s.murderOutcome === 'blackmailed' ? 'Blackmailed Councilor Halvorsen over Aide Pass #04.' : s.murderOutcome === 'framedHollis' ? 'Framed Dr. Hollis for Guthrie’s murder.' : 'Clues found: ' + Object.values(s.murderClues || {}).filter(Boolean).length + '/3 (Vault 8 Medical, Maintenance Terminal, The Spittoon).' }] : []),
       ...(s.citizenshipAttempted || s.citizenshipPassed ? [{ title: 'Vault City Citizenship Test (Proconsul Mercer)', done: !!s.citizenshipPassed, failed: !!s.citizenshipAttempted && !s.citizenshipPassed, note: s.citizenshipPassed ? 'Passed Proconsul Mercer’s exam 100%! Vault 8 clearance & Council floor leverage unlocked.' : 'Failed the one-shot Citizenship Exam on Central Council Plaza.' }] : []),

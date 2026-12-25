@@ -1,109 +1,110 @@
-# ACT II: UNVERIFIED — THE NORTHERN FRONTIER (~15–17 Hours — CANON-VERIFIED)
+# ACT II: UNVERIFIED — THE NORTHERN FRONTIER (REV 8)
 
-**Theme:** *Out past the walls, every town survives on a different kind of grit—and a different kind of lie.*  
+**Theme:** *You are already dead on paper, winter is already on the road, and Vault City's collar follows you into every town.*  
 **Geography (Faithful to *Fallout 2*):**  
-* **Gecko:** Directly **northeast** of Vault City (northwestern Nevada).  
-* **Modoc:** **West** of Vault City (northeastern California).  
-* **Redding:** **West / southwest** of Modoc (Northern California gold belt).  
-* **Classic Frontier Detours:** **The Den** (W/NW of Modoc), **Klamath** (NW of The Den), and **Broken Hills** (SE of Vault City / E of New Reno).
+* **Gecko:** Directly **northeast** of Vault City (`1d` road / `0.5d` via Sneed's tunnels).  
+* **Modoc:** **West** of Vault City (`1.5d`).  
+* **Redding:** **West / southwest** of Modoc (`2d` from Modoc or The Den).  
+* **Classic Frontier Detours:** **The Den** (`1.5d` W/NW of Modoc), **Klamath** (`2d` NW of The Den), and **Broken Hills** (`2d` SE of Vault City / E of New Reno).
 
-**Non-Linear Design:** Hit Gecko, Modoc, Redding—or detour into Klamath, The Den, and Broken Hills—in **any order**. Choices ripple down the road via dispatch riders and armed hunter squads.
+**Non-Linear Design:** Hit Gecko, Modoc, Redding—or detour into Klamath, The Den, and Broken Hills—in **any order**. Each main hub costs **4 days** of in-town work; each detour or side quest costs **3 days**; each companion quest costs **1 day**. Early on, a companion (Trix, Della, or Vern) points you toward **Klamath** after hearing Title Guild wagons hauled seized grain north into the canyon.
 
 ---
 
-## HUB 1: GECKO — THE REACTOR & THE GHOUL QUARTER (~5–6 Hours · Ring 1, Lv 3–6)
+## HUB 1: GECKO — THE REACTOR & THE LEASED HANDS (Ring 1 · Lv 3–6 · 4d Hub)
 
-### 2274 State of Gecko
-Thirty-three years after the Chosen One fixed Gecko's Poseidon nuclear plant, Gecko is a proud, creaking ghoul town keeping Vault City's lights on.  
-**The Crisis:** For six months, the reactor has been throwing violent brownouts while groundwater radiation spikes just high enough to give Vault City an excuse to tear up the power treaty. Meanwhile, a slick human "NCR Surveyor" named **Darius Spangler** is circling town with hired muscle and bags of cash, buying out terrified ghouls before the plant blows or shuts down.
+### 2274 State of Gecko & The Shortage
+Thirty-three years after the Chosen One fixed Gecko's Poseidon nuclear plant, Gecko keeps Vault City's lights and **Vault 8's subterranean grow lamps** running—but Vault City has started **paying for power in ration chits it can't fill**. Meanwhile, **leased collared servants** from the Stacks are rented out to scrub Gecko's hot pipes, **Criers** (Vault-Tec surveyor eyebots) drift over the scrapyard marking unregistered targets, and a smooth "NCR Surveyor" named **Darius Spangler** sits at **The Harp** buying out terrified ghouls before the plant fails.
 
 ### Key NPCs
-* **Lenny (Returning from *Fallout 2*):** Pre-war ghoul doctor and former companion of the Chosen One, still running Gecko's clinic. If you carry the **Vault 8 Water Chip Relic**, Lenny laughs bitterly: *"Vault-Tec couldn't mail a crate to the right hole in the ground, and now they want to grade our blood."*
-* **Harold's Empty Chair:** A weathered wooden chair and brass plaque in the manager's office honor **Harold**—who wandered east out of Gecko in the 2250s (and by 2274 has already taken root in the Capital Wasteland's Oasis).
-* **Dottie (Skeeter's Apprentice):** Runs the reactor repair bay; swears someone rigged a foreign box inside the hot cooling pipes.
-* **Darius Spangler (Title Guild Fixer in NCR Clothes):** Smooth, polite, and ruthless. Offers you 1,200 caps and a VIP pass to New Reno to sign off on Gecko's shutdown—and has gunmen waiting in the dark if you dig too deep.
+* **Lenny (Returning from *Fallout 2*):** Pre-war ghoul doctor still running Gecko's clinic. If you carry the **Vault 8 Water Chip Relic**, Lenny laughs bitterly: *"Vault-Tec couldn't mail a crate to the right hole in the ground, and now they want to grade our blood."*
+* **Harold's Empty Chair:** A weathered wooden chair and brass plaque in the manager's office honor **Harold** (who wandered east in the 2250s and has already taken root in the Capital Wasteland's Oasis).
+* **Dottie (Skeeter's Apprentice):** Runs the reactor repair bay; swears someone rigged a foreign survey box inside the hot cooling pipes.
+* **Darius Spangler (Title Guild Fixer in NCR Clothes):** Smooth, disarming, and cold. Offers you 1,200 caps and a VIP pass to New Reno to sign off on Gecko's shutdown—while keeping gunmen posted in the dark.
 * **Companion — Mortimer "Mort" Klein (Ghoul Archivist):** Pre-war Nevada county clerk who survived the bombs in a courthouse vault. Carries an antique brass ledger and a sawed-off shotgun (**Science, Repair, Speech/Barter**).
 
 ### Main Quest: *The Half-Life Clause*
-1. **Cold Investigation → Hot Crisis:** Start with quiet detective work—questioning Lenny, auditing Spangler's crooked land offers at **The Harp**, or tracing power fluctuations with Dottie—before descending into the **Cooling Manifold**. Steam hisses, Geiger counters scream, feral glowing ghouls lunge out of the coolant mist, and Spangler's saboteur trips the containment lock to cook the chamber and bury the evidence.
-2. **The Moral Gut-Punch:** Three trapped ghoul repair hands are banging on the reinforced glass of Sector B while pressure spikes toward a meltdown. Choose: **vent the hot chamber immediately** to save the reactor and town (killing the three ghouls in front of you), **risk a lethal Rad-X / combat sprint** through the glowing tunnel to crank their blast door open, or use **high Science/Repair** at the auxiliary console to reroute the coolant bypass just in time.
-3. **The Discovery & Ambush:** Wired into the manifold is **Signal Tap #1**—a Vault-Tec CENSUS-NET box faking radiation spikes while tagging every ghoul in town as *"Non-Human / Uninhabited (Population: 0)."* Spangler's hired guns ambush you on the catwalk the moment you touch it.
+1. **Cold Sleuthing → Hot Crisis:** Question Lenny, audit Spangler's empty ration chits at **The Harp**, or trace the bypass valves with Dottie before entering the **Cooling Manifold**—where periodic **steam bursts block line of sight for both sides** while Criers mark targets and glowing ferals lunge out of the mist. Spangler's saboteur trips the containment lock to cook the chamber.
+2. **The Moral Gut-Punch (Every Choice Costs):** Three **servants leased from the Stacks, collars still on**, pound on the reinforced glass of Sector B while pressure spikes toward meltdown:
+   * **Vent:** They die. The reactor, the power treaty (keeping Vault 8's grow lamps running), and your evidence survive.
+   * **Open the Door:** They live (and stand with you outside Vault City in Act IV). The reactor scrams and stays down until you finish *The Gecko Reactor Pact*—until then Vault City is dark, and **the Stacks lose heat first**.
+   * **Reroute (High Science, and only if you traced the bypass with Dottie):** Everyone lives and the lights stay on, **but the power surge fries Signal Tap #1 and your proof with it**.
+3. **The Discovery & Catwalk Ambush:** Wired into the manifold is **Signal Tap #1**—a CENSUS-NET survey post telling the nearest reclamation depot that Gecko is *"Empty / Unregistered."* Spangler's gunmen ambush you on the steam-blinded catwalk the moment you touch it.
 4. **Resolutions:**
-   * **Rip Out the Tap & Break Spangler:** Expose his sabotage in front of Lenny and the town (or put him down on the catwalk)—saves Gecko's treaty, wins Mort's loyalty, and triggers an angry Vault City bounty wire.
-   * **Spoof the Tap (Science 70 / Mort):** Feed fake "all clear" readings back to New Reno—buying **+3 Sabotage Days** on the 60-day clock while you trace the signal unseen.
-   * **Take Spangler's Bribe (Ruthless):** Pocket 1,200 caps and a Title Guild Pass; Gecko's plant falls into receivership (opens `Co-Sign the Escrow Roll` later).
-   * **Low-INT ("Cattle Crossing"):** Jam the transmitter into an old livestock-scale relay, accidentally listing Gecko's 147 ghouls as *"Protected Pre-War Brahmin."* Stalls Spangler's eviction for a week, but the insulting clerical mess stops Gecko from speaking as legal citizens in Act IV (`gecko_livestock_flag`).
+   * **Rip Out the Tap & Break Spangler:** Expose his sabotage in town (or drop him on the catwalk); saves Gecko's treaty and wins Mort's loyalty.
+   * **Spoof the Tap (Science 70 / Mort):** Feed fake "all clear" readings back to New Reno—buying **+3 Sabotage Days** on the 60-day clock and disabling one **Chief Bailiff** relay in Act IV.
+   * **Take Spangler's Bribe (Ruthless):** Pocket 1,200 caps and a Title Guild Pass; Gecko falls into receivership.
+   * **Low-INT ("Cattle Crossing"):** Jam the transmitter into an old livestock-scale relay, listing Gecko's 147 ghouls as *"Protected Pre-War Brahmin."* Stalls Spangler for a week, but bars Gecko from speaking as legal citizens in Act IV (`gecko_livestock_flag`).
 
 ---
 
-## HUB 2: MODOC — THE CREEK & THE NIGHT RAID (~4–5 Hours · Ring 1, Lv 4–7)
+## HUB 2: MODOC — THE NIGHT RAID & THE SEED CORN (Ring 1 · Lv 4–7 · 4d Hub)
 
-### 2274 State of Modoc
-Modoc proper is still a stubborn farming town west of Vault City, but out on the **creek fringe** (where Della's family farms), night raiders have started burning barns, poisoning wells, and hammering brass boundary stakes into the dirt at gunpoint.
+### 2274 State of Modoc & The Leased Runaways
+Modoc proper still clings to its stubborn farms west of Vault City, while out on the **creek fringe** (where Della's family farms), **runaway collared servants** hide in the willow breaks beside homesteaders bracing for winter. Night raiders have begun hammering survey stakes into the dirt and trying to burn Ruthie Gentry's barn.
 
 ### Key NPCs
 * **Ruthie Gentry (Della's Aunt):** Tough co-op leader holding twelve creek families together. Warm if you freed Della in Act I; meets you with a double-barreled shotgun if you sold Della to Butch.
-* **Lupe Ortega (Creek Farmer):** Has worked a creek plot for nine years under a dead woman's name (*Hattie Crane*). Fiercely protective of her neighbors—and a crucial potential witness in Act IV.
-* **Artie Delvecchio (Claims Rider):** Exhausted adjuster for **Sierra-Washoe Mutual**, riding the Modoc–Redding–Reno loop with a brass punch and saddlebags of sterile water filters. Helping him earns an early **Artie Wagon Pass** (-35% travel time on northern legs).
-* **Marcus (Pre-Black Mountain):** Camped at a limestone spring south of Modoc with six peaceful super mutants and two brahmin carts—stalled because claim-jumpers out of **Broken Hills** stole half his water barrels and draft beasts. Help him recover his gear, and he moves east toward *"an old radio peak past the dry lakes"* (foreshadowing **Black Mountain** without rigid year claims).
+* **Lupe Ortega (Creek Farmer):** Has farmed a creek plot for nine years under a dead woman's name (*Hattie Crane*). Quiet, stubborn, and your key potential witness in Act IV.
+* **Artie Delvecchio (Claims Rider):** Exhausted adjuster for **Sierra-Washoe Mutual**, riding the Modoc–Redding–Reno loop with a brass punch and sterile water filters. Helping him earns an early **Artie Wagon Pass** (**-35%** travel time on northern legs).
+* **Marcus (Pre-Black Mountain):** Camped at a limestone spring south of Modoc with peaceful super mutants and two brahmin carts—stalled because claim-jumpers out of **Broken Hills** stole half his water barrels and draft beasts. Two of his mutants have already headed back to Broken Hills to reclaim them.
 
 ### Main Quest: *The Boundary Line*
-1. **Night Raid at the Creek:** Red signal flares pop over the dry cornfields as **Den mercenaries** roll up in a welded-steel combat technical (mounted machine gun, halogen headlights blinding the farmyard) to burn the co-op out and plant **Signal Tap #2** inside the ruined Highway Patrol station.
-2. **Tactics or Trickery:** Defend the farmhouse trenches alongside Ruthie and Della, shoot out the technical's spotlight and gunner, sneak into the Patrol Station during the chaos to drop the mercs from behind, or intercept their radio frequency (**Science/Speech**) to call off the raid under a fake Reno stand-down code.
-3. **The Quiet Aftermath (The Ghost Shift Dilemma):** Once the smoke clears, you discover three creek families (including Lupe) are living under **borrowed dead-folks' names**.
-   * **Destroy the Relay & Burn the Stakes:** Keeps undocumented families hidden, leaves the creek legally unmapped.
-   * **File a Co-op Charter (Artie / Marta):** Protects legal farms on paper, forces Lupe and the borrowed-name families into hiding.
-   * **Turn the Mercs (Barter / Speech):** Buy or trick the surviving Den guns into ambushing a Title Guild supply convoy instead.
+1. **Night Raid at the Creek (Set-Piece Twist):** Red flares pop over the dry cornfields as **Den mercenaries** roll up in a welded-steel combat technical (mounted machine gun, halogen spotlight) to seize the barn and plant **Signal Tap #2** inside the ruined Highway Patrol station. **Shoot out the technical's spotlight and the cornfield drops pitch-black**, flipping the fight into close-range ambush and stealth.
+2. **The Barn (Modoc's Own Dilemma):** Once the smoke clears, you learn the raiders weren't after land—**Ruthie Gentry's barn holds the last clean seed corn on the frontier**.
+   * **Keep It in Modoc:** Modoc plants in spring while Redding starves this winter.
+   * **Load It on Artie's Wagons:** Redding eats this winter *(shrinks Lindqvist's winter-famine math in Act IV)* while twelve Modoc families have nothing to plant.
+   * **Split It:** Both towns live thin *(partial credit toward Lindqvist's math)*.
+   * **Lupe Ortega**, who has farmed here nine years under a dead woman's name, votes last—watching how you treat people who aren't on any official list.
 
 ---
 
-## HUB 3: REDDING — GOLD BLOOD & THE CAP CRASH (~6 Hours · Ring 2, Lv 7–10)
+## HUB 3: REDDING — THE SOUP LINE & THE REHEARSAL (Ring 2 · Lv 7–10 · 4d Hub)
 
 ### 2274 State of Redding
-Redding is already NCR territory, caught in a powder keg:
-1. President **Aaron Kimball** just sent troops to Hoover Dam and abolished ranch-size limits—so Brahmin Barons are swallowing small ranches while Redding's gold mines run thin and angry miners pack the saloons.
-2. **Brotherhood of Steel raids** on NCR gold convoys have spooked merchants out of NCR paper bills, bringing **bottle caps** roaring back on the street.
+Redding is already NCR territory, squeezed from every side: President **Aaron Kimball's** 2274 Hoover Dam push and ranch deregulation let Brahmin Barons swallow small ranches while gold veins thin out; **Brotherhood of Steel raids** on NCR gold convoys have merchants refusing paper bills for **bottle caps**; and **leased collared servants** work the night shift in Redding's deepest shaft.
 
 ### Key NPCs
-* **Rose of Sharon Cassidy ("Cass" — Age 30, Born c. 2244):** Sharp-tongued, whiskey-drinking boss of **Cassidy Caravans**, running a busy freight stop on Redding's south road—7 years before the Van Graffs wipe her outfit out in *New Vegas*. Born after her father **John Cassidy** left Vault City's Courtyard bar (*The Spittoon*), she never knew the place herself—but mention Sergeant Stark shaking down her dad's bar and her jaw locks. Help her bust the thugs rigging the freight scales to earn a **Cassidy Transit Pass** (**-50% travel time** on southern and western legs—including Navarro—plus freight-yard entry into New Reno).
-* **Arcade Gannon (Age 28, Born 2246 at Navarro):** Prickly **Followers of the Apocalypse** doctor on a northern clinic rotation before transferring south. He cracks Calloway's brass cylinder and immediately recognizes the pre-war Vault-Tec/federal architecture (a quiet nod to his Navarro upbringing—never breaking his secret): *"Whoever built this network didn't build it to count people. They built it to decide who gets locked outside when winter hits."*
-* **Assay Master Sylvester "Sly" O'Malley:** Crooked boss of Redding's Assay Office, erasing small miners off the books and feeding **Signal Tap #3** to New Reno.
-* **Companion — Vernon "Vern" Harlan (Ex-NCR Surveyor):** Fired for refusing to fake a Redding water map. Wears a battered duster and carries a lever-action repeater (**Small Guns, Outdoorsman, Traps**).
+* **Beatrice Lindqvist (First Meeting — Over Soup):** Before you ever see her behind a bank desk in New Reno, you meet her on a freezing Redding corner:
+  > A gray-haired woman in a canvas apron is ladling soup to a line that runs around the block. “One bowl each. Yes, you too. I assume the dead still get hungry.” She hands you the ladle. “Two hundred bowls. Three hundred people. Stand here and tell me which hundred go home.”
+  
+  You serve the line yourself. Several of those faces turn up again—inside the rail-yard camp during **The Rehearsal**, and outside Vault City's walls in Act IV.
+* **Rose of Sharon Cassidy ("Cass" — Age 30, Born c. 2244):** Boss of **Cassidy Caravans** on Redding's south road. Bust the thugs rigging her freight scales to earn **Cass's Transit Pass** (**-50%** travel time on southern/western legs, cutting Navarro to `1.5d`, plus freight-yard entry into New Reno).
+* **Arcade Gannon (Age 28, Born 2246 at Navarro):** Prickly **Followers** doctor on a northern clinic rotation. He cracks Calloway's brass cylinder and recognizes the pre-war Reclamation District architecture (never blowing his own Navarro secret).
+* **Assay Master Sylvester "Sly" O'Malley:** Crooked boss of Redding's Assay Office feeding **Signal Tap #3** to New Reno and leaking NCR gold-convoy schedules to Brotherhood raiders.
+* **Companion — Vernon "Vern" Harlan (Ex-NCR Surveyor):** Fired for refusing to fake a Redding water map. Carries a lever-action repeater (**Small Guns, Outdoorsman, Traps**).
 
-### Main Quest: *The Weight of Gold*
-1. **The Highway Gold Ambush:** Investigating missing bullion wagons outside Redding, you walk straight into an active **Brotherhood of Steel raid**—two Knights in T-51b Power Armor shredding an NCR gold truck with laser fire while young NCR troopers bleed out behind burning tires. Risk your neck to pull the surviving rookies out, cut a cold-blooded salvage deal with the Brotherhood, or loot the spilled gold while both sides kill each other.
-2. **Crack the Assay Vault (Cold Espionage):** Slip into Sly O'Malley's office—by lockpick, blackmail, or turning his terrified clerk—to pull **Signal Tap #3** and prove **Sierra Escrow & Trust** in New Reno has been **leaking convoy schedules to Brotherhood raiders** to bankrupt local ranchers faster.
-3. **Act II Climax — Fitch's Rail-Yard Trap:** The moment you hold all three leads, Beatrice Lindqvist's cold-blooded fixer (**Mr. Barnaby Fitch**) seals the Redding rail yard in blinding dust with a Title Guild kill-squad, slaps a **Vault City Death Certificate** declaring *you* dead into your chest while freight bells clatter overhead, and gives you five seconds: blow the fuel drums and fight out through the boxcars, bluff him in front of NCR Deputy Castellano, leap onto Cass's departing wagons under fire, or accept his tense VIP ride south to New Reno.
+### Main Quest: *The Weight of Gold* → *The Rehearsal*
+1. **The Highway Gold Ambush:** Investigating missing bullion wagons, you walk into an active **Brotherhood of Steel raid**—two Knights in T-51b shredding an NCR gold truck with laser fire while young troopers bleed out behind burning tires. Rescue the rookies, broker a stand-down (if you helped **Knight Torrence** in Act I), or loot the spilled bullion.
+2. **Crack the Assay Vault:** Break into Sly O'Malley's vault—or turn his terrified clerk—to pull **Signal Tap #3** and prove Sierra Escrow has been leaking convoy schedules to bankrupt local ranchers faster.
+3. **Act II Climax — The Rehearsal:** Once you hold all three taps, **Lindqvist opens one reclamation depot by hand**. The Redding rail yard was condemned before the war, so your tenancy doesn't cover it. **Four Reclamation Bailiffs** walk into the miners' tent camp—where faces from the soup line are huddled around oil drums: *"Good evening! This is your notice to vacate."*
+   * **Set-Piece Twist:** Panicked civilians move every turn while the four Bailiffs announce burn zones and count down.
+   * **Three Ways Through:** Hold the water tower and fight the Bailiffs (using forged tenancy tags or eviction chits) while families reach Cass's wagons; chase the control signal and cut it while the camp burns longer; or accept Barnaby Fitch's ride south to New Reno and watch from the back of the truck.
 
 ---
 
-## CLASSIC *FALLOUT 2* FRONTIER DETOURS (~8–10 Hours Optional · Multi-Discipline & Clock-Costed)
+## CLASSIC *FALLOUT 2* FRONTIER DETOURS (3d Each · Optional & Decisive)
 
-Exploring outward from the Gecko–Modoc–Redding triangle pulls you naturally into three classic *Fallout 2* towns. Each supports **Combat, Science/Tech, Stealth, and Psychology/Speech**—rewarding smart builds and gunfighters alike.
-
-### 1. Klamath — Toxic Caves & The Canyon Cache (Ring 2 / Lv 5–8 · ~2–3 hrs · 2d one-way NW of The Den)
-* **Local Feel:** Furthest northwest stop on the map. Getting past the Den border scrub is rough, but Klamath keeps its classic *Fallout 2* frontier soul—tanneries, Golden Geckos, the flooded **Toxic Caves**, and a bitter feud between **Buckner** and **Dunton** descendants over rustled brahmin.
-* **The Adventure:** Two Klamath trappers vanished near the Toxic Caves, stumbling onto **Title Guild hired guns** stashing heavy weapons and stolen caravan crates in a hidden canyon bunker for the Day 60 lockdown.
+### 1. Klamath — Black Maize, Toxic Caves & The Canyon Grain Cache (Ring 2 / Lv 5–8 · 2d one-way NW of Den)
+* **The Shortage:** Klamath's maize is **black to the root**. Two trappers vanished near the flooded **Toxic Caves**, stumbling onto a sealed canyon bunker where Title Guild hired guns are stashing **seized frontier grain beside heavy weapons** for the Day 60 lockdown.
 * **Multi-Discipline Approaches:**
-  * **Combat / Survival:** Wade through acid-green pools in rubber boots, kill the **Alpha Golden Gecko**, and storm the lower arms bunker.
-  * **Science / Repair:** Reboot the rusted pre-war Mr. Handy and tap the geological pressure monitor to vent toxic gas into the merc bunker—or pull the shipment codes cleanly without firing a shot.
-  * **Psychology / Speech:** Mediate the Buckner/Dunton blood-feud (exposing who actually rustled the herd) to earn local trapper guides and a hidden back-shaft bypassing the worst of the caves.
-* **Payoff:** Sabotage or blow the arms cache to buy **+4 Sabotage Days** on the 60-day clock and weaken Title Guild squads in Act IV, earn unique leather/hunting gear, and win **Klamath Caravan Backing** (auto-bundled **Leverage**).
+  * **Combat / Survival:** Wade acid-green pools in rubber boots, kill the **Alpha Golden Gecko**, and storm the lower bunker.
+  * **Science / Repair:** Reboot the rusted Mr. Handy and tap the pressure monitor to flush the guards with non-lethal steam and copy their shipping manifest cleanly.
+  * **Psychology / Speech:** Mediate the Buckner/Dunton blood-feud to earn trapper guides and a hidden back-shaft bypassing the worst of the caves.
+* **Payoff:** Recovering the **hoarded Guild grain** is one of the **three decisive actions** that breaks Lindqvist's winter-famine math in Act IV. Blowing the arms cache buys **+4 Sabotage Days** and removes one **Chief Bailiff** relay in Act IV.
 
-### 2. The Den — Kellerman's Scrapyard & Bounty Web (Ring 2 / Lv 7–10 · ~3–4 hrs · 1.5d one-way W/NW of Modoc)
-* **Local Feel:** Still the meanest crossroads north of New Reno—corrugated shacks, Jet dens, slaver-era holdouts, and bounty boards nailed to every pole.
-* **The Adventure:** Your face is already pinned to the Den's bounty board. Track down **Vance "Red" Kellerman**—the merc boss who hired **Butch** in Act I and sent the night technical onto Modoc's creek—holed up in a burning-oil-drum scrapyard with caged hostages from **Trix's** raided caravan.
+### 2. The Den — Flour-Paid Mercs & Kellerman's Scrapyard (Ring 2 / Lv 7–10 · 1.5d one-way W/NW of Modoc)
+* **The Shortage:** Bread is sold by the slice on the street, and **Vance "Red" Kellerman's** mercenary crew (who hired Butch in Act I and raided Modoc) is **paid in sacks of flour** out of New Reno. He's holding caged hostages from **Trix's** raided caravan inside a burning-oil-drum scrapyard.
 * **Multi-Discipline Approaches:**
-  * **Combat:** Storm the scrapyard cages under crossfire or snipe his lookouts from the rusted crane.
-  * **Psychology / Barter:** Talk to Kellerman's paranoid lieutenants—prove he's paying them in worthless devalued scrip while hoarding caps from Reno, sparking a mutiny inside his own camp.
-  * **Stealth / Science:** Lace his Jet still with sedative or kill the scrapyard floodlight grid to slip Trix's hostages out in pitch darkness.
-* **Payoff:** Free the hostages, advance **Trix's** companion arc, silence road bounty packs, cut/splice the Reno dispatch wire for **+3 Sabotage Days**, and pull Kellerman's coded Reno payroll ring (opens back-alley entry into New Reno).
+  * **Combat:** Storm the cages under crossfire or snipe lookouts from the rusted crane.
+  * **Psychology / Barter:** Show Kellerman's paranoid lieutenant Sierra Escrow's burn-order (proving Kellerman plans to stiff his own crew), sparking a mutiny inside the yard.
+  * **Stealth / Science:** Lace his private Jet still with sedative or kill the floodlight grid to slip the hostages out in pitch darkness.
+* **Payoff:** Frees Trix's hostages, silences road bounty packs, cuts/splices the Reno dispatch wire for **+3 Sabotage Days** (removing a **Chief Bailiff** relay), and pulls Kellerman's coded Reno payroll ring.
 
-### 3. Broken Hills — The Ghost-Town Mine Siege (Ring 3 / Lv 10–13 · ~3 hrs · 2d one-way SE of Vault City / E of New Reno)
-* **Local Feel:** Years after the uranium veins dried up and **Marcus** led most mutants east, Broken Hills is a dusty, half-abandoned ghost town—a tense bridge into Act III.
-* **The Adventure:** Heavily armed **New Reno claim-jumpers** (backed by Sierra Escrow) have trapped the last ghoul and human holdouts deep inside the collapsing mine shafts—and hijacked **Marcus's** supply brahmin and water barrels to starve them out before dynamiting the refinery for scrap.
+### 3. Broken Hills — The Ghost-Town Mine Siege (Ring 3 / Lv 10–13 · 2d one-way SE of VC / E of Reno)
+* **Local Feel:** Uranium veins dried up and Marcus moved most of the town east. Heavily armed **New Reno claim-jumpers** (backed by Sierra Escrow) have trapped the last ghoul and human holdouts inside the collapsing shafts—and hijacked Marcus's water barrels and draft brahmin.
 * **Multi-Discipline Approaches:**
-  * **Combat:** Fight shoulder-to-shoulder with Marcus's super mutants in a multi-level underground mine shootout.
-  * **Science / Repair:** Reroute the old refinery's methane vents or rewire the claim-jumpers' own dynamite plungers to force them out of the shaft with zero casualties.
-  * **Psychology / Speech:** Confront the merc foreman with proof that Sierra Escrow's "hazard bonus" is a rigged debt chit—breaking his crew's morale so they walk off the job.
-* **Payoff:** Return Marcus's brahmin so his caravan rolls east safely toward Black Mountain, loot heavy mining/combat gear, and pull Sierra Escrow's Reno orders off the job boss.
+  * **Combat:** Fight shoulder-to-shoulder with **two of Marcus's super mutants who came back for the water** in a multi-level mine shootout (while Marcus holds camp south of Modoc).
+  * **Science / Repair:** Reroute the old refinery's methane vents or rewire the claim-jumpers' blasting caps to force a surrender with zero casualties.
+  * **Psychology / Speech:** Confront the merc foreman with pre-war radon-pocket logs or Sierra Escrow's rigged debt chit to break his crew's morale.
+* **Payoff:** Returns Marcus's water and brahmin so his caravan rolls east safely toward Black Mountain, yields heavy mining/combat gear, and pulls Sierra Escrow's Reno orders off the job boss.

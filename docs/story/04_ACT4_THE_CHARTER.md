@@ -1,86 +1,101 @@
-# ACT IV: THE 2274 CHARTER — VAULT CITY UNDER SIEGE (~8–10 Hours)
+# ACT IV: THE 2274 CHARTER — VAULT CITY UNDER SIEGE (REV 8)
 
-**Theme:** *When the gate finally opens, who bleeds for it—and who takes the crown?*  
-**Setting:** **Vault City** on Days 58–60: searchlights sweeping a boiling Outer Courtyard, Gecko petitioners chained outside the wire, Inner Downtown under martial law, armed mercs ringing Central Council Chamber's balconies, and **Vault 8's Core** humming beneath the marble floor.
+**Theme:** *When the gate finally opens, who bleeds for it—and whose math holds until spring?*  
+**Setting:** **Vault City** on your actual arrival day—whether ahead of Day 60 (Courtyard under martial siege, the **Stacks' rations cut before anyone else's**, Inner Downtown locked down) or **past Day 60** (the reclamation depots are already open, **Act IV begins with the Stacks burning**, and each day late costs another district).
 
-**The Hook:** You have the proof, the clock is at Day 58, and Vault City's books still say you're **dead**. Break a city on the brink of civil war, watch a friend risk everything to prove you're alive, face Beatrice Lindqvist in a philosophical and political crucible, and finish it in the Core.
+**The Hook:** Your death certificate becomes final on Day 60 unless a living witness contests it before a registrar. Break the siege, stand through a dead-silent **Proof of Life**, win the Council floor to stop the clock, and descend into the **Vault 8 Core**—where **Beatrice Lindqvist** is trying to open the depots by hand behind **The Chief Bailiff**.
 
 ---
 
 ## 1. Return to Vault City — The Powder Keg
-Walking back up to the gate after 40+ hours across the wasteland feels electric:
-* **Gate Guard Vance** stares at your face, then down at the dead list, his hand hovering over his holster. Both Vance and aging security chief **Sergeant Stark** react to how you escaped in Act I and the bounty wires that beat you home.
-* **The Stacks Barricade:** Oil drums burn in the alleys. If you found **Connar's 2268 Holodisk** in Act I, Marta Kowalski, Old Sneed, and Roxy stand shoulder-to-shoulder as a united front. If not, you have one tense moment to stop Roxy's insurgents from opening fire before the vote even starts.
-* **Your Allies Roll In:** Whoever you backed in Acts II–III—**Gecko (Lenny / Mort)**, **Modoc (Ruthie / Della)**, **Redding (Cassidy Caravans / Vern)**, **Klamath trappers**, **NCR (Deputy Commissioner Frank Castellano)**, or **Brotherhood scouts (Torrence)**—arrives outside the wall, turning the Courtyard into a standoff.
+* **Gate Guard Vance & Sergeant Stark** react to your Act I exit, your `Marked Dead` status, and any bounty wires that beat you home.
+* **The Stacks Ration Cut:** By Act IV, Vault City has slashed the Stacks' food and heat before touching any Citizen's pantry. If you freed or hid **leased collared servants** in Gecko, Modoc, Redding, or the Shark Club, they stand with you outside the wire.
+* **The Stacks Barricade:** If you recovered **Connar's 2268 Holodisk** in Act I, Marta Kowalski, Old Sneed, and Roxy stand together as a united front.
+* **Your Allies Roll In:** Whoever you backed in Acts II–III—**Gecko (Lenny / Mort)**, **Modoc (Ruthie / Della)**, **Redding (Cassidy Caravans / Vern)**, **Klamath trappers**, **NCR (Deputy Commissioner Frank Castellano)**, or **Brotherhood scouts (Knight Torrence)**—arrives outside the wall.
 
 ---
 
 ## 2. The Four-Part Climax
 
 ### Part 1: Break the Siege (Courtyard & Tunnels)
-Councilor Halvorsen (or **Beatrice Lindqvist**, if Halvorsen fell in Act I) slams the Inner Gate shut, jams the telegraph wires, and puts Title Guild mercs on the battlements while techs prep the Day 60 wipe.
-* **Turn Sergeant Stark (Psychology / Intel):** Show **Stark** proof that New Reno mercs are running his walls—the old veteran snaps, arrests Halvorsen's thugs at gunpoint, and cracks the gate himself.
-* **Crawl the Flooded Tunnels (Stealth / Tech):** Lead Old Sneed, Trix, and Gecko engineers through the dark, turret-guarded **Vault 8 Maintenance Tunnels** beneath the blast doors.
-* **Light the Fuse (Combat — The Bell Uprising):** Give Roxy the signal—pipe bombs blow the gate locks and you storm Inner Downtown in a full-blown street battle alongside armed Stacks servants and Redding miners.
-* **Walk In Dirty (Social Engineering):** Slip past the wire on borrowed Ghost Shift papers—or flash a VIP pass if you cut a deal with Lindqvist in Vault 26.
+Beatrice Lindqvist (and **Councilor Halvorsen**, if he is free; if Halvorsen is under house arrest from Act I's `scandal`, he is locked in Council custody and appears only as a witness in Part 3) slams the Inner Gate shut and puts Title Guild mercs and **Bailiffs** on the battlements.
+* **Turn Sergeant Stark (Politics / Psychology):** Show **Stark** proof that New Reno mercs are running his walls—the old veteran arrests the thugs at gunpoint and cracks the gate himself.
+* **Crawl the Flooded Tunnels (Stealth / Science):** Lead Old Sneed, Trix, and Gecko engineers through the turret-guarded **Vault 8 Maintenance Tunnels**.
+* **Light the Fuse (Combat — The Bell Uprising):** Give Roxy the signal—pipe bombs blow the gate locks and you storm Inner Downtown alongside armed Stacks servants and freed leased hands.
+* **Walk In Dirty (Forgery / Insider):** Slip past the wire on borrowed papers—or flash a VIP pass if you co-signed with Lindqvist in Vault 26.
 
-### Part 2: Proof of Life — The Quiet Gut-Punch
-The noise outside drops to dead silence inside the marble hall. Halvorsen/Lindqvist holds Fitch's **Death Certificate** up to the chamber: *Lot #09 died in Redding.* Under Vault City law, only a **living witness** swearing under their own true name can overturn it—and anyone hiding under a borrowed name destroys their own life the second they step forward:
-* **Lupe Ortega (Modoc):** She has farmed the creek for nine years under dead *Hattie Crane's* name. Silence fills the hall as she walks forward, knowing her oath saves you—and hands her family's farm straight to the bailiffs. *(Comes willingly if you protected Modoc's creek or turned the Den mercs; hides if you sold Della to Butch.)*
-* **Ada (Redding — *The Ghost Payroll*):** If you protected her shadow-clinic cover in Redding, stepping up to swear you're alive burns her name and her family's clinic water access in front of the whole city. *(Refuses if you exposed the ledger earlier.)*
-* **Sergeant Stark:** If he steps up against his own city's registrar, he rips his Vault City insignia off his chest and drops it at Halvorsen's feet—stripped of command on the spot, leaving Halvorsen's mercs in charge of Vault 8's Core (a deadlier Part 4 fight).
+### Part 2: Proof of Life — The Dead-Silent Room
+After the noise of the Courtyard, the marble chamber goes dead quiet. The registrar holds Fitch's **Death Certificate** up: *Lot #09 is deceased.* Under pre-war probate rules, only a **living witness** swearing under their own true name can overturn it—and anyone hiding under a borrowed name destroys their own life the second they speak:
+
+* **Lupe Ortega (Modoc):**
+  > “State your name for the register.”
+  >
+  > Lupe looks at Ruthie, who shakes her head once. Nine years of answering to Hattie Crane are right there on her tongue.
+  >
+  > “Lupe Ortega,” she says. “I haven't said that out loud since my mother could hear it.” She points at you. “And that one's alive. Ate two bowls at my table, so I'd know.”
+  >
+  > Before she has sat down, the registrar is drawing a line through the Crane farm.
+
+  *No music sting, no companion commentary, and no dialogue choice until the pen stops.* *(Comes willingly if you protected Modoc and respected her vote; hides if you sold Della to Butch.)*
+* **Ada (Redding — *The Ghost Payroll*):** If you protected her shadow-clinic cover and proved Emil Rice's identity at Pump Station 07, stepping up to swear you're alive burns her name and her family's clinic access in front of the whole city.
+* **Sergeant Stark:** If he steps up against his own city's registrar, he rips his Vault City insignia off his chest and drops it at the lectern—stripped of command on the spot, leaving Title Guild mercs in charge of Vault 8's Core.
 * **Lindqvist's Offer (if you co-signed in Vault 26):** She tears up your death certificate herself—you walk in alive as a Title Guild director, and no case is heard.
-* **Low-INT ("I'm Standing Right Here!"):** You loudly argue with the clerk about being dead—poking your own chest and asking if ghosts carry shotguns—until Proconsul Mercer calls a bewildered recess, buying you time to grab a witness.
+* **Low-INT ("I'm Standing Right Here!"):** You loudly argue with the registrar about being dead—poking your own chest and asking if ghosts carry shotguns—until Proconsul Mercer calls a bewildered recess, buying you time to grab a witness.
 
-**Reclaiming Your Name:** Once the oath is sworn, Mercer asks: *"Under what name is the deceased restored?"* Answer **Lot #09**, **Thirteen**, or **any name you choose**. The rest of the finale and epilogue slides use it. *(Skip a witness, and you stay "dead"—forcing you to settle things by sabotage or gunplay in Part 4.)*
+**Reclaiming Your Name:** Once the oath is sworn, Mercer asks: *"Under what name is the deceased restored?"* Answer **Lot #09**, **Thirteen**, or **any name you choose**. *(Skip a witness, and you stay "dead"—the Bailiffs keep treating you as unregistered and you settle everything in the Core by force.)*
 
-### Part 3: Standoff on the Council Floor (The Philosophical Crucible)
-Same marble floor where you stood on the auction block in Act I. Sirens howl outside, armed mercs line the upper balcony with rifles trained on the crowd, and three power-brokers hold the swing votes. Win **two of three** to kill the wipe—or kick the table over and start shooting:
-* **Deputy Commissioner Castellano (NCR):** Cares about the money trail and whether the frontier actually survives winter (moved by Sierra Escrow's Reno proof + winter supply proof).
-* **Proconsul Mercer (Vault City Law):** Cares about law and intent (moved by **Dr. Troy's Auto-Doc memory**, **Sierra Army Depot's wartime triage black box**, or a sharp Speech/Science argument).
-* **Councilor Marsh (Reformists):** Cares about living people standing up together (moved by the **United Stacks Delegation** and **Gecko's envoys**, unless Gecko was stuck on the livestock list in Act II).
+### Part 3: Standoff on the Council Floor
+Same marble floor where you stood on the auction block in Act I. Three swing votes hold the floor: **Castellano (NCR)**, **Proconsul Mercer (Vault City law)**, and **Councilor Marsh (Reformists)**. Win **two of three** to stop the probate clock—or kick the table over and start shooting.
 
-**Lindqvist's Haunting Argument:**  
-She doesn't rant like a madman. She looks you dead in the eye and asks the question that haunts the whole wasteland: *"Vault 26 was a sealed box. The frontier isn't. When February snow closes the passes, half these towns live on lies and dead men's names. Your mercy will starve them by spring. Tell me—how many graves are you willing to dig just to feel righteous?"*
+**Physical Proof You Hold & Show (Never Auto-Recited):**
+* **Move Castellano:** Present the **Assay Office convoy-leak ledger** (Redding) and **Sierra Escrow's payroll ring / claim-jumper orders** (The Den / Broken Hills), backed by your concrete winter supply wins (Gecko's reactor, Klamath's grain, Modoc's seed corn).
+* **Move Proconsul Mercer:** Slam down **Dr. Troy's Auto-Doc memory**, **Sierra Army Depot's triage black box**, or **Vault 26's signed exemption page** showing **`Vault City, Stacks: not exempt`** above Halvorsen's signature.
+  * *If Halvorsen is under house arrest:* He appears as a witness. Show him that signed page—he goes pale realizing Lindqvist marked Vault City's own Stacks to burn, and **testifies against her on the spot**.
+* **Move Councilor Marsh:** Bring the **United Stacks Delegation**, freed **leased servants**, and **Gecko's envoys** onto the floor *(unless Gecko was stuck on the livestock list in Act II)*.
 
-**Auto-Bundled Leverage (No Homework):** Your companions (**Mort, Vern, Cass, Arcade**) automatically compile everything you earned across Acts I–III into punchy counters—proving the frontier's heat, water, farms, and freight hold through winter, or unmasking CENSUS-NET's Enclave/Vault-Tec cull. *(Using borrowed-name workers without a high Speech bluff exposes their real names right on the floor—forcing you to choose between winning clean and protecting innocent people.)*
+Winning the floor stops the automated probate clock—sending Lindqvist straight down into the **Vault 8 Core** to open the reclamation depots by hand.
 
-* **Win the Floor:** Vault City's own guards lower their rifles and turn on Halvorsen's mercs. The Council kills the Day 60 wipe—and Lindqvist sprints for the **Vault 8 Core** to fire the kill-switch anyway.
-* **Lose or Flip the Table:** The balcony erupts in muzzle flashes—fight your way across the shattered marble floor and chase her straight down into Vault 8.
+### Part 4: Vault 8 Core — The Chief Bailiff & Lindqvist's Math
+Deep beneath the city, emergency strobes spin and blast doors seal around **The Chief Bailiff**—the Northern Reclamation District's command frame, **as big as a freight wagon, reading foreclosure notices as it fires**.
+* **Four Reinforcement Relays:** Four conduits feed the Chief Bailiff fresh Criers and Bailiffs. **Each sabotage site you hit earlier** (Gecko tap spoof, Klamath canyon cache, Den dispatch wire, Vault 26 uplink/chute) **has already removed one relay.**
+* **If Halvorsen Is Free:** He is in the Core too, frantically hammering at an auxiliary console trying to strike the Stacks off Lindqvist's exemption list before the frame clears them.
+* **Lindqvist's Final Argument (Delivered Live While the Machines Move):**
+  > “You've stood in my soup line. You've seen the barn at Modoc. There is food for two mouths in three until the thaw. I didn't write that number. I'm only the one willing to read it. You've met them all, so go on. Pick the third.”
 
-### Part 4: Vault 8 Core — Four Ways to End It
-Deep beneath the city, emergency red strobes spin, blast doors slam shut, and ceiling turrets unfold as Lindqvist (with Halvorsen and elite Title Guild troopers) triggers a 10-minute **Core Overwrite**. *(If you blew the relay in Vault 26, she has to punch entries by hand—no timer.)*
-* **The Psychological Break (Speech / INT + Vault 26 & Navarro Insight):** Corner Lindqvist at the terminal and force her to stare into the mirror—connecting her "rational order" to the claw-marked, suffocated airlocks of Vault 26 and the Enclave machine she walked away from in 2246. Shattered, she aborts the overwrite herself and surrenders (or steps into the Core lockdown with her dying machine).
-* **The Tech Play (Science / Repair):** Slam the Council's stop-order into Vault 8's mainframe so CENSUS-NET locks her out, hack the ceiling turrets onto her squad, or physically rip out the optical cables under fire.
-* **The Tactical Boss Fight (Combat):** Classic turn-based *Fallout 2* showdown across the server vault—use mainframe racks for solid LOS cover, coordinate your companion squad (full *Fallout 2* inventory/ammo/stimpak AI), and put Lindqvist and Halvorsen down for good.
-* **The Ruthless Deal:** Side with Lindqvist and Halvorsen, silence the lone Reformist/NCR witness, and seize Vault 8's master ledger yourself.
-
-Sirens wail over the courtyard, manifests burn in oil drums, and the **2274 Northern Charter** is decided—by gavel, by intellect, by bluff, or by smoking brass.
+* **Answering Her Math (Your Play Answers — Not a Dialogue Roll):**
+  * The winter food gap shrinks to **nine days** **only if you did all three:**
+    1. Recovered the Title Guild's **hoarded grain at Klamath**,
+    2. Sent at least part of **Modoc's seed corn** south to Redding, and
+    3. Kept **Gecko's reactor** feeding **Vault 8's subterranean grow lamps**.
+  * **Do all three:** Lindqvist reads your physical manifests twice. *“Nine days. You'd all go hungry for nine days, on purpose?”* **She shuts the Chief Bailiff down mid-fight and stands down.**
+  * **Do fewer than three:** She is right about the math. You can still tear the Chief Bailiff apart relay by relay (using forged tenancy tags, eviction chits, and heavy fire) and stop her by force—**and the epilogue counts the winter graves.**
+* **The Ruthless Deal:** Side with Lindqvist, silence the floor witnesses, and seize Vault 8's master console yourself.
 
 ---
 
-## 3. The Five Endgame Branches (All 2281 & 2296 Canon-Safe)
+## 3. The Five Endgame Branches (All Fit 2281 & 2296 Continuity)
 
-| Ending Branch | Core Choice | What You Win (2274–2280) | Who Pays | Why It Fits *New Vegas* (2281) |
+| Ending Branch | Core Choice | What You Win (2274–2280) | Who Pays | How It Fits *New Vegas* (2281) |
 | :--- | :--- | :--- | :--- | :--- |
-| **1. The Open Ledger** *(Marta / Marsh / Followers)* — *needs Council win* | Tear open all Title Guild crimes and Vault City's servant books; abolish Section 9 servitude and sign a fair NCR–Northern Charter. | Servitude ends. Gecko and Redding keep their land. Vault City enters the NCR under strict reform oversight. | Every borrowed name goes public. Your witness and **Ada** lose their shadow-clinic cover right before the 2275 NCR–Followers split. | Vault City is part of the NCR sphere, old citizens still grumble, and northern towns survive intact. |
-| **2. The Shadow Charter** *(Old Sneed / Artie / Caravans)* | Wreck CENSUS-NET quietly and broker a frontier caravan-and-town pact without exposing ordinary folks' borrowed names. | Borrowed names stay safe (except anyone sworn on the floor). Real power shifts to Gecko, Redding's ranches, and caravans. | Nothing goes public, so **Section 9 survives** and the Stacks stay collared. | NCR slowly absorbs Vault City economically while trade houses rule the northern roads. |
-| **3. The Broken Bell** *(Roxy / Servant Uprising)* | Seize Vault 8's power and water valves and force abolition at gunpoint. | Violent, cathartic liberation of the Stacks. Halvorsen's faction collapses overnight. Nobody wears a collar again. | **Old Sneed** dies holding the pump gallery, and the riot brings a 3-year NCR peacekeeping garrison. | Vault City is firmly pacified under NCR control after a bloody decade (matching Cass's bitter jabs). |
-| **4. The Quiet Annex** *(Castellano / NCR)* | Burn the messy public scandals, hand Castellano the clean numbers, and let NCR troops lock down the gates before word gets out. | Fast, orderly stability. Vault City becomes an NCR supply hub feeding Hoover Dam; Gecko gets a pragmatic power deal. | **Vern** never clears his name, and **Ruthie Gentry's** creek co-op loses its land. | Directly mirrors the overstretched, bureaucratic NCR machine players meet in *New Vegas*. |
-| **5. The New Director** *(Halvorsen / Lindqvist / Ruthless)* | Take Calloway's seat as Chief Archivist and run Vault 8's master ledger yourself. | You rule Northwestern Nevada from behind a Vault 8 desk, leasing water and deeds to NCR Senators. | **Marta Kowalski** is forced into exile, and **Spangler's** ghoul foreclosures go through. | Outwardly Vault City looks absorbed into the NCR—only top insiders know who really owns the books. |
+| **1. The Open Ledger** *(Marta / Marsh / Followers)* — *needs Council win* | Tear open Title Guild crimes and Vault City's servant books; abolish Section 9 servitude and destroy the depots. | Servitude ends. Gecko and Redding keep their land. Vault City enters the NCR under reform oversight. | Every borrowed name goes public. Your witness and **Ada** lose their shadow-clinic cover right before the 2275 NCR–Followers split. | Vault City is part of the NCR sphere, old citizens still grumble, and northern towns survive intact. |
+| **2. The Shadow Charter** *(Old Sneed / Artie / Caravans)* | Wreck the reclamation depots quietly and broker a frontier caravan-and-town pact without exposing ordinary folks' borrowed names. | Borrowed names stay safe (except anyone sworn on the floor). Real power shifts to Gecko, Redding's ranches, and caravans. | Nothing goes public, so **Section 9 survives** and the Stacks stay collared. | NCR slowly absorbs Vault City economically while trade houses rule the northern roads. |
+| **3. The Broken Bell** *(Roxy / Servant Uprising)* | Seize Vault 8's valves and force abolition at gunpoint while scrapping the Chief Bailiff. | Violent liberation of the Stacks. Halvorsen's bloc collapses overnight. Nobody wears a collar again. | **Old Sneed** dies holding the pump gallery, and the riot brings a 3-year NCR peacekeeping garrison. | Vault City is firmly pacified under NCR control after a bloody decade (matching Cass's bitter jabs). |
+| **4. The Quiet Annex** *(Castellano / NCR)* | Burn the messy public scandals, let the depots' 200-year cells die sealed, and hand Castellano clean numbers for NCR annexation. | Fast, orderly stability. Vault City becomes an NCR supply hub feeding Hoover Dam; Gecko gets a pragmatic power deal. | **Vern** never clears his name, and **Ruthie Gentry's** creek co-op loses its land. | Directly mirrors the overstretched, bureaucratic NCR machine players meet in *New Vegas*. |
+| **5. The New Director** *(Halvorsen / Lindqvist / Ruthless)* | Take the Director's seat and run Vault 8's ledger yourself while letting the depots run down on your terms. | You rule Northwestern Nevada from behind a Vault 8 desk, leasing water and deeds to NCR Senators. | **Marta Kowalski** is forced into exile, and **Spangler's** ghoul foreclosures go through. | Outwardly Vault City looks absorbed into the NCR—only top insiders know who owns the books. |
 
 ---
 
 ## 4. Modular Fallout Epilogue Slides (Ron Perlman-Style Narrator)
 The ending plays **12–16 modular painted slides** reacting to your choices:
-1. **Vault City & The Stacks** (5 main endings + whether Connar's Holodisk united the cells)
-2. **The Protagonist** (under the name you claimed on the Council floor, or still listed dead; includes Act I origin & Low-INT variants)
-3. **The Witness** (Lupe Ortega, Ada, or Sergeant Stark, and what stepping up cost them)
-4. **Gecko & Lenny's Clinic** (Reactor Pact, cooling-manifold rescue, Spangler's fate, and the livestock mix-up)
-5. **Modoc & Della's Family** (Night Raid + Butch's fate)
-6. **Redding & The Ghost Payroll** (Gold convoy ambush + Mercy clinic water pool + ranching shift)
-7. **Classic Frontier Stops** (**Klamath's** trappers & Toxic Caves, **The Den's** scrapyard, **Broken Hills** & Marcus's eastbound trail)
-8. **New Reno** (Wrights vs. Van Graffs vs. Bishops + Sierra Escrow's fall)
-9. **Vault 26, Sierra Army Depot & Navarro Ruins** (`OVERSEER-AUDIT-1`, SAD's hardware, and Navarro's ghosts)
-10. **Companion Slides:** **Trix**, **Della**, **Roxy**, **Mort**, **Vern**, and **T-09 "Buzzer"**
-11. **Canon Horizon Slide (2274 → 2281):** Looking south down Highway 95 toward the distant neon glow of the newly opened New Vegas Strip, as NCR supply trucks roll toward Hoover Dam and a lone caravan flying a painted rose-and-skull pennant crests the ridge—closing with *"War. War never changes."*
+1. **Vault City, The Stacks & The Leased** (5 main endings + whether Connar's Disk united the cells + whether you arrived past Day 60)
+2. **The Winter Tally** (Whether you shrank the famine gap to 9 days—or how many graves the frontier dug before spring)
+3. **The Protagonist** (under the name claimed on the floor, or still listed dead; includes Low-INT variants)
+4. **The Witness** (Lupe Ortega, Ada, or Sergeant Stark, and what stepping up cost them)
+5. **Gecko & Lenny's Clinic** (Sector B leased servants, Reactor Pact, Spangler's fate, and livestock flag)
+6. **Modoc & The Barn** (Seed-corn vote + Della & Butch's fate)
+7. **Redding, The Rehearsal & The Ghost Payroll** (Rail-yard survivors, Emil Rice's name, Mercy clinic water pool)
+8. **The Tenants (`BAILIFF-7`) & Classic Frontier Stops** (Foothill cult's fate, Klamath's grain & trappers, The Den's scrapyard, Broken Hills & Marcus's eastbound trail)
+9. **New Reno** (Wrights, Van Graffs, Bishops—all three surviving to 2281—plus Jungle Gym / Shark Club fallout)
+10. **Vault 26, Sierra Army Depot & Navarro Ruins** (`OVERSEER-AUDIT-1`, SAD's hardware, and Navarro's ghosts)
+11. **Companion Slides:** **Trix**, **Della**, **Roxy**, **Mort**, **Vern**, and **T-09 "Buzzer"**
+12. **Canon Horizon Slide (2274 → 2281):** Looking south down Highway 95 toward the neon glow of the newly opened New Vegas Strip, as NCR supply trucks roll toward Hoover Dam and a lone caravan flying a painted rose-and-skull pennant crests the ridge—closing with *"War. War never changes."*
