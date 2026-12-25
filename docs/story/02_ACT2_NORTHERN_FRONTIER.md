@@ -1,4 +1,4 @@
-# ACT II: UNVERIFIED — THE NORTHERN FRONTIER (REV 8)
+# ACT II: UNVERIFIED — THE NORTHERN FRONTIER (REV 9)
 
 **Theme:** *You are already dead on paper, winter is already on the road, and Vault City's collar follows you into every town.*  
 **Geography (Faithful to *Fallout 2*):**  
@@ -33,7 +33,7 @@ Thirty-three years after the Chosen One fixed Gecko's Poseidon nuclear plant, Ge
 4. **Resolutions:**
    * **Rip Out the Tap & Break Spangler:** Expose his sabotage in town (or drop him on the catwalk); saves Gecko's treaty and wins Mort's loyalty.
    * **Spoof the Tap (Science 70 / Mort):** Feed fake "all clear" readings back to New Reno—buying **+3 Sabotage Days** on the 60-day clock and disabling one **Chief Bailiff** relay in Act IV.
-   * **Take Spangler's Bribe (Ruthless):** Pocket 1,200 caps and a Title Guild Pass; Gecko falls into receivership.
+   * **Broker the Sector B Crew (Villain / Broker Track):** Don't just pocket Spangler's 1,200 caps—sign the surviving leased servants' transfer papers straight over to New Reno's Shark Club for an extra 600-cap broker's cut (**Roxy** permanently walks out or draws on you; those exact workers appear in fresh collars at Act IV's gate).
    * **Low-INT ("Cattle Crossing"):** Jam the transmitter into an old livestock-scale relay, listing Gecko's 147 ghouls as *"Protected Pre-War Brahmin."* Stalls Spangler for a week, but bars Gecko from speaking as legal citizens in Act IV (`gecko_livestock_flag`).
 
 ---
@@ -56,6 +56,7 @@ Modoc proper still clings to its stubborn farms west of Vault City, while out on
    * **Load It on Artie's Wagons:** Redding eats this winter *(shrinks Lindqvist's winter-famine math in Act IV)* while twelve Modoc families have nothing to plant.
    * **Split It:** Both towns live thin *(partial credit toward Lindqvist's math)*.
    * **Lupe Ortega**, who has farmed here nine years under a dead woman's name, votes last—watching how you treat people who aren't on any official list.
+   * **The Broker Option (Villain Track):** Instead of hiding the leased Vault City runaways in the willow breaks, sell their coordinates to **Red Kellerman's** bounty crew for caps and a **Title Guild Broker Writ**. **Della** permanently walks out (or draws her rifle if present), and those runaways are marched back toward Vault City in chains.
 
 ---
 
@@ -76,7 +77,7 @@ Redding is already NCR territory, squeezed from every side: President **Aaron Ki
 
 ### Main Quest: *The Weight of Gold* → *The Rehearsal*
 1. **The Highway Gold Ambush:** Investigating missing bullion wagons, you walk into an active **Brotherhood of Steel raid**—two Knights in T-51b shredding an NCR gold truck with laser fire while young troopers bleed out behind burning tires. Rescue the rookies, broker a stand-down (if you helped **Knight Torrence** in Act I), or loot the spilled bullion.
-2. **Crack the Assay Vault:** Break into Sly O'Malley's vault—or turn his terrified clerk—to pull **Signal Tap #3** and prove Sierra Escrow has been leaking convoy schedules to bankrupt local ranchers faster.
+2. **Crack the Assay Vault:** Break into Sly O'Malley's vault—or turn his terrified clerk—to pull **Signal Tap #3** and decide the fate of the **leased Vault City night-shift servants** chained in the lower shaft: free them, abandon them, or **re-contract them to Mr. Bishop's pit bosses** for a heavy Reno payout (**Cass** refuses you her Transit Pass on sight if word gets out).
 3. **Act II Climax — The Rehearsal:** Once you hold all three taps, **Lindqvist opens one reclamation depot by hand**. The Redding rail yard was condemned before the war, so your tenancy doesn't cover it. **Four Reclamation Bailiffs** walk into the miners' tent camp—where faces from the soup line are huddled around oil drums: *"Good evening! This is your notice to vacate."*
    * **Set-Piece Twist:** Panicked civilians move every turn while the four Bailiffs announce burn zones and count down.
    * **Three Ways Through:** Hold the water tower and fight the Bailiffs (using forged tenancy tags or eviction chits) while families reach Cass's wagons; chase the control signal and cut it while the camp burns longer; or accept Barnaby Fitch's ride south to New Reno and watch from the back of the truck.
@@ -99,7 +100,9 @@ Redding is already NCR territory, squeezed from every side: President **Aaron Ki
   * **Combat:** Storm the cages under crossfire or snipe lookouts from the rusted crane.
   * **Psychology / Barter:** Show Kellerman's paranoid lieutenant Sierra Escrow's burn-order (proving Kellerman plans to stiff his own crew), sparking a mutiny inside the yard.
   * **Stealth / Science:** Lace his private Jet still with sedative or kill the floodlight grid to slip the hostages out in pitch darkness.
-* **Payoff:** Frees Trix's hostages, silences road bounty packs, cuts/splices the Reno dispatch wire for **+3 Sabotage Days** (removing a **Chief Bailiff** relay), and pulls Kellerman's coded Reno payroll ring.
+* **Broker / Bastard Option:** Side with **Red Kellerman** instead of breaking his scrapyard—hand over Modoc's runaway coordinates (or Trix's caged caravan crew) to earn a **Broker Writ**, cheap Den muscle, and an introduction straight into New Reno's Shark Club back room (**Trix** turns hostile permanently).
+* **Playing Dead Hustle:** Because you're legally Marked Dead, you can bluff a Den bounty collector into paying out **your own death bounty** using Emil Rice's recycled slip or a forged tag before skipping town.
+* **Payoff (Standard):** Frees Trix's hostages, silences road bounty packs, cuts/splices the Reno dispatch wire for **+3 Sabotage Days** (removing a **Chief Bailiff** relay), and pulls Kellerman's coded Reno payroll ring.
 
 ### 3. Broken Hills — The Ghost-Town Mine Siege (Ring 3 / Lv 10–13 · 2d one-way SE of VC / E of Reno)
 * **Local Feel:** Uranium veins dried up and Marcus moved most of the town east. Heavily armed **New Reno claim-jumpers** (backed by Sierra Escrow) have trapped the last ghoul and human holdouts inside the collapsing shafts—and hijacked Marcus's water barrels and draft brahmin.

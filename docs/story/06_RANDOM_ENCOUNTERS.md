@@ -1,4 +1,4 @@
-# DYNAMIC RANDOM ENCOUNTER TABLE (REV 8 — 2274)
+# DYNAMIC RANDOM ENCOUNTER TABLE (REV 9 — 2274)
 
 Encounters scale outward by **Geographic Proximity Ring**, **Street Status** (`Clean`, `Flagged`, `Marked Dead`, `Wanted`), and **Active Caravan Wires**—mixing highway violence, famine grit, reclamation-machine dread, and classic *Fallout 2* black comedy.
 
@@ -30,7 +30,8 @@ Encounters scale outward by **Geographic Proximity Ring**, **Street Status** (`C
 7. **The Ghoul Vault-Tec Salesman:** An ancient, polite ghoul in a tattered trenchcoat pitching *"Priority Plots in Vault 26!"* Chatting him up yields a working pre-war elevator passcode.
 8. **The Stray Crier & The Brahmin:** A cracked pre-war **Crier** eyebot circling a stubborn two-headed brahmin, cheerfully chanting *"Unregistered occupant detected!"* while the brahmin headbutts it into a cactus. Salvage its optical lens for a **forged tenancy tag** component.
 9. **The Snake-Oil Jet Cook:** A twitchy New Reno dropout trying to brew "diet Jet" out of brahmin dung and Nuka-Cola in a rusted bathtub; help stabilize his still (Science) for free chems or watch it blow his shack sky-high.
-10. **The Flour Ambush:** Two starving Den bandits trying to rob a brahmin cart—only to discover the merchant is hauling fifty pounds of pre-war baking soda instead of flour, sparking a furious culinary argument you can walk right past or exploit.
+10. **The Moving Parcel (Fresh Frontier Weirdness):** A stubborn pre-war survey bot dragging a 200-year-old brass boundary stake six feet further west every hour—slowly annexing empty scrub into "Vault City Jurisdiction"—while an exhausted farmer trails behind it with a sledgehammer trying to move his fence back.
+10b. **The Bishop Hit-Squad (Vice Fallout):** Spawns on the highway north of New Reno if you double-crossed **Mr. Bishop** in the Jungle Gym prizefight fix or got caught rigging the **Dead-Pool Pit**.
 
 ---
 
@@ -48,7 +49,7 @@ Encounters scale outward by **Geographic Proximity Ring**, **Street Status** (`C
 ## TIER 4: ROAD-WAR, DREAD & WINTER SHORTAGE
 
 17. **Acquisition Patrol Ambush:** Vault City security or contracted Den slavers stopping travelers at gunpoint to check collar plates.
-18. **Title Guild Kill-Squad & Bailiff Escort:** Late-Act II/III tactical squad in dark combat armor backed by a **Crier** or **Bailiff** frame carrying a copy of your Death Certificate—slip an **eviction chit** onto their squad leader to turn their own machine on them.
+18. **Title Guild Kill-Squad & Bailiff Escort:** Late-Act II/III tactical squad in dark combat armor backed by a **Crier** or **Bailiff** frame carrying a copy of your Death Certificate—slip an **eviction chit** or **`CONDEMNED`** stamp onto their squad leader to turn their own machine on them, or flash a **Broker Writ** on the villain track to buy them off and point them at a rival caravan.
 19. **The Dust-Storm Technical:** Blinding red dust rolls over the highway as a spiked, welded-steel Den raider truck blocks the pass with halogen high-beams and a mounted turret. Shoot the spotlight or fuel tank, snipe the gunner, or drop caltrops.
 20. **The Starving Pass:** Deep in the Sierra approaches, a snowbound family of three is huddled around a dying fire beside a dead brahmin—and a locked NCR grain crate they can't pry open. Crack the crate and give them your own Stimpaks/food, leave them to the cold, or uncover what they buried behind their tent.
 21. **Pre-War Relay Bunker (Rare):** An unmarked hatch in the Sierra foothills holding a dead pre-war courier, an intact **Gauss Pistol** or **Combat Armor Mk II**, and a log on the 2077 Vault 8/13/26 network.

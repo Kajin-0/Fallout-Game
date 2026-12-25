@@ -1,4 +1,4 @@
-# ACT III: THE CLEARINGHOUSE — NEW RENO & VAULT 26 (REV 8)
+# ACT III: THE CLEARINGHOUSE — NEW RENO & VAULT 26 (REV 9)
 
 **Theme:** *Neon hides the blood; concrete hides the bones.*  
 **Main Objective:** Survive New Reno's 2274 Strip-panic street war and vice, crack **Sierra Escrow & Trust**, brave the nesting deathclaw and Debtors' Stacks of **Vault 26**, and—if the clock allows—hit **Sierra Army Depot** or **Navarro Ruins**.
@@ -13,7 +13,7 @@
   * **The Wrights (East Side):** Led by weary ~50-year-old **Chris Wright**, trading gunfire with the Van Graffs while trying to keep East Side clean.
   * **The Van Graffs (Expanding from Redding):** Ruthless energy-weapons dealers in black-painted combat armor turning Reno's alleys green with plasma fire (seven years before the Silver Rush in Freeside).
   * **The Bishops (Second Street / Shark Club):** Led by smooth ~32-year-old **Mr. Bishop** (born ~2242—parentage kept playfully ambiguous), cutting quiet deals with NCR Senators and Brahmin Barons.
-* **The Leased in Reno:** Downstairs at the Shark Club's back-room tables, **Vault City servant contracts go under the hammer** alongside Mojave war bonds—you can buy them out, rig the auction, or break the cage door during the chaos.
+* **The Leased in Reno (Broker Track Payoff):** Downstairs at the Shark Club's back-room tables, **Vault City servant contracts go under the hammer** alongside Mojave war bonds. Buy them out, raid the holding pens—or **step up as a licensed Broker for Mr. Bishop**, auctioning leased hands you rounded up across Gecko, Modoc, and Redding for huge caps, a **Bishop Made-Man** cut, cheap energy hardware, and Bishop gunmen on call. (**Della** and **Roxy** permanently leave or turn hostile; the exact people you sold meet your eyes at Vault City's gate in Act IV.)
 * **Sierra Escrow & Trust:** A pre-war marble bank on Virgin Street fitted with Vault City brass grilles, sniper perches, and **Assessor** sentry frames—the clearinghouse of **The Title Guild**.
 
 ### Key NPCs
@@ -23,11 +23,11 @@
 * **Corporal McAllister (If spared in Act I's *Relay 04*):** Hiding in a Commercial Row repair shop without his power armor. Knows Lindqvist from Navarro and gives you the **Vault 26 Backdoor Code** if you help him slip past NCR hunters.
 * **Knight Torrence (If aided in Act I's *Relay 04*):** Running a covert Brotherhood listening post inside a dead Reno radio tower during the active **NCR–Brotherhood War**. Can crack Sierra Escrow's signal, though he demands you **destroy Vault 26**, not use it.
 
-### New Reno Vice — Where You Waste a Week You Don't Have
-Between the Virgin Street firefight and the bank heist, New Reno tempts you to burn precious days on the 60-day clock:
-* **The Jungle Gym Prizefight Card:** Step into the ring yourself (Unarmed), bet caps on fixed bouts, or corner-fix a heavyweight match to win Bishop favor and an invite to the Shark Club high-stakes room.
-* **The Shark Club High-Stakes Table:** Where the gala's real business gets done—gamble for caps, lift a Senator's keycard off the felt, or bid on **leased Vault City servant contracts** being traded under the table.
-* **Jet:** Cheap on every corner. Buys **+2 AP tonight** for brutal fights, **but costs a full day drying out** on the 60-day clock if you hook yourself.
+### New Reno Vice & Hustles That Bite (Burn Days You Don't Have)
+Between the Virgin Street firefight and the bank heist, New Reno offers dirty jobs with real fallout:
+* **The Jungle Gym Fix:** Step into the ring yourself (Unarmed)—or take **Mr. Bishop's** caps to take a dive in round three. **Double-cross him** by betting your own bankroll on yourself and knocking the favorite out anyway: you walk out rich, and a **Bishop hit-squad** hunts you through Virgin Street's alleys and north up the highway. *(Low-INT: accidentally enter the heavyweight bracket by signing a bar tab with an X.)*
+* **The Dead-Pool Pit (Fresh 2274 Reno Vice):** Beneath the Shark Club sits a neon-lit basement betting parlor with a clacking mechanical flip-board listing **Gecko, Modoc, Redding, and Vault City Stacks**—where high rollers wager caps on *which northern town CENSUS-NET will clear first*. Place dirty bets against a town you intend to sabotage, rig the board with fake Crier telemetry to bankrupt a Bishop fixer mid-hand, or get caught cheating with **Loaded Dice** and wake up stripped of your weapons in an alley with a bounty.
+* **Jet & The Van Graff Spur Run:** Jet is cheap on every corner—buys **+2 AP tonight** for brutal fights, **but costs a full day drying out** on the 60-day clock if you hook yourself. You can also run a sealed plasma-and-chem crate between Redding and **Sylvia Van Graff's** rail spur for fat caps—triggering instant **Wright** hostility if spotted.
 
 ### Main Quest: *The Sierra Escrow Heist*
 1. **Midnight on Virgin Street (Set-Piece Twist):** Your first night in Reno erupts into a **three-way plasma ambush** (Van Graffs vs. Wrights vs. Title Guild escorts) outside the Shark Club—choose whom to help, and when, while civilians dive behind rusted Chryslus wrecks.
@@ -51,7 +51,7 @@ Vault-Tec locked 500 dwellers inside a vault where an Overseer AI (`OVERSEER-AUD
 
 ### Exploring Vault 26
 * **Level 1 — The Brass Atrium:** Flickering 1950s kiosks, rusted pay-turnstiles, manic robo-bailiffs demanding overdue "air fees" with buzzsaws and flamers, and Title Guild checkpoints.
-* **Level 2 — The Debtors' Stacks:** Pitch-dark corridors lit by red strobes. Families frozen in claw-marked airlocks, improvised shivs on the floor, and chalk escape marks identical to Old Sneed's tunnel code. Inside the **Quartermaster's Bay**, carrying the **Vault 8 Water Chip Relic** triggers a dark-comedy argument between two Mr. Handys still fighting over the 2077 Vault 8/13 shipping mix-up. Rescue and recruit **T-09 "Buzzer"** here.
+* **Level 2 — The Debtors' Stacks & The Zero-Footprint Rehousing Wing:** Pitch-dark corridors lit by red strobes, families frozen in claw-marked airlocks, and chalk escape marks matching Old Sneed's tunnel code. Behind a sealed freight hatch lies the grotesque **2077 Rehousing Wing**: the vault's original evictees neatly folded into numbered cold-storage lockers—each with a crisp Vault-Tec name tag, a cheerful **`"RELOCATED TO ZERO-FOOTPRINT HOUSING"`** sticker, and a `$0.00` balance sheet stapled to the glass. Inside the **Quartermaster's Bay**, carrying the **Vault 8 Water Chip Relic** triggers a dark-comedy argument between two Mr. Handys still fighting over the 2077 shipping mix-up. Rescue and recruit **T-09 "Buzzer"** here.
 * **Level 3 — The Dark Core (`OVERSEER-AUDIT-1`):** The humming nerve center wired straight into Vault 8—held by **Lindqvist's holo-proxy and her elite guard squad** (with shielded Assessors).
 
 ### The Act III Climax — The Exemption List & Calloway's Sacrifice
@@ -79,7 +79,8 @@ Then **Lindqvist's proxy seals the lower deck and triggers the AI's oxygen purge
 ### 1. Sierra Army Depot (SAD) — The Pre-War Killbox (Ring 4 / Lv 14–17 · 1.5d one-way NW of Reno)
 * **Classic *FO2* Danger:** Lethal automated turrets, shock-mines, and **Assessor** sentry bots guard the outer yard.
 * **Multi-Discipline Approaches:** Heavy-weapons breach; **Science/Repair** (spoof a Defense Logistics inspection code or debate a half-lucid Level 3 military logistics brain-bot); or **Stealth/Outdoorsman** through a collapsed drainage culvert.
-* **Payoff:** Pulls a **Pre-War Triage Black Box** proving CENSUS-NET's reclamation depots were built as a wartime cull engine + top-tier gear and **forged tenancy tags / eviction chits**.
+* **Grotesque Set Piece — `TRIAGE-9` (The Polite Surgeon):** Deep in the sub-basement, an intact pre-war automated surgical arm is still cheerfully sorting 200-year-old skeletons into **`"ECONOMICALLY VIABLE"`** and **`"COMPOST"`** bins. Letting it "audit" you—either on a passed Science check or by surviving a botched one—bolts a visibly ugly **Pre-War Reclamation Clamp** onto your limb (unique cyber-perk: **+DT, immune to limb cripple, -1 CHR**, and Bailiffs hesitate for 1 turn because their scanners tag you as *"Partial Municipal Property"*).
+* **Payoff:** Pulls a **Pre-War Triage Black Box** proving CENSUS-NET's reclamation depots were built as a wartime cull engine + top-tier gear, **forged tenancy tags / eviction chits**, and a **Decoy Parcel Beacon**.
 
 ### 2. Navarro Ruins — Coastal Storm Warzone (Ring 4+ / Lv 15–18 · 2.5d one-way W of Redding; 1.5d w/ Cass)
 * **Classic *FO2* Danger:** Sacked by NCR around 2246; now a rain-lashed firefight between **Brotherhood T-51b salvage knights**, **NCR Ranger recon squads**, and **cornered ex-Enclave stragglers** amid crashed vertibirds. Never restores an intact Enclave army.

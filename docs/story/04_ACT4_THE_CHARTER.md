@@ -1,4 +1,4 @@
-# ACT IV: THE 2274 CHARTER — VAULT CITY UNDER SIEGE (REV 8)
+# ACT IV: THE 2274 CHARTER — VAULT CITY UNDER SIEGE (REV 9)
 
 **Theme:** *When the gate finally opens, who bleeds for it—and whose math holds until spring?*  
 **Setting:** **Vault City** on your actual arrival day—whether ahead of Day 60 (Courtyard under martial siege, the **Stacks' rations cut before anyone else's**, Inner Downtown locked down) or **past Day 60** (the reclamation depots are already open, **Act IV begins with the Stacks burning**, and each day late costs another district).
@@ -9,7 +9,7 @@
 
 ## 1. Return to Vault City — The Powder Keg
 * **Gate Guard Vance & Sergeant Stark** react to your Act I exit, your `Marked Dead` status, and any bounty wires that beat you home.
-* **The Stacks Ration Cut:** By Act IV, Vault City has slashed the Stacks' food and heat before touching any Citizen's pantry. If you freed or hid **leased collared servants** in Gecko, Modoc, Redding, or the Shark Club, they stand with you outside the wire.
+* **The Stacks Ration Cut & Broker Fallout:** By Act IV, Vault City has slashed the Stacks' food and heat before touching any Citizen's pantry. If you freed or hid **leased collared servants** in Gecko, Modoc, Redding, or the Shark Club, they stand with you outside the wire. **If you worked the Broker Track**, the exact people you sold are waiting in the Courtyard holding pens in fresh Reno collars—calling out your name in front of Marta and Sergeant Stark while Bishop's hired guns hold the perimeter for you.
 * **The Stacks Barricade:** If you recovered **Connar's 2268 Holodisk** in Act I, Marta Kowalski, Old Sneed, and Roxy stand together as a united front.
 * **Your Allies Roll In:** Whoever you backed in Acts II–III—**Gecko (Lenny / Mort)**, **Modoc (Ruthie / Della)**, **Redding (Cassidy Caravans / Vern)**, **Klamath trappers**, **NCR (Deputy Commissioner Frank Castellano)**, or **Brotherhood scouts (Knight Torrence)**—arrives outside the wall.
 
@@ -81,7 +81,7 @@ Deep beneath the city, emergency strobes spin and blast doors seal around **The 
 | **2. The Shadow Charter** *(Old Sneed / Artie / Caravans)* | Wreck the reclamation depots quietly and broker a frontier caravan-and-town pact without exposing ordinary folks' borrowed names. | Borrowed names stay safe (except anyone sworn on the floor). Real power shifts to Gecko, Redding's ranches, and caravans. | Nothing goes public, so **Section 9 survives** and the Stacks stay collared. | NCR slowly absorbs Vault City economically while trade houses rule the northern roads. |
 | **3. The Broken Bell** *(Roxy / Servant Uprising)* | Seize Vault 8's valves and force abolition at gunpoint while scrapping the Chief Bailiff. | Violent liberation of the Stacks. Halvorsen's bloc collapses overnight. Nobody wears a collar again. | **Old Sneed** dies holding the pump gallery, and the riot brings a 3-year NCR peacekeeping garrison. | Vault City is firmly pacified under NCR control after a bloody decade (matching Cass's bitter jabs). |
 | **4. The Quiet Annex** *(Castellano / NCR)* | Burn the messy public scandals, let the depots' 200-year cells die sealed, and hand Castellano clean numbers for NCR annexation. | Fast, orderly stability. Vault City becomes an NCR supply hub feeding Hoover Dam; Gecko gets a pragmatic power deal. | **Vern** never clears his name, and **Ruthie Gentry's** creek co-op loses its land. | Directly mirrors the overstretched, bureaucratic NCR machine players meet in *New Vegas*. |
-| **5. The New Director** *(Halvorsen / Lindqvist / Ruthless)* | Take the Director's seat and run Vault 8's ledger yourself while letting the depots run down on your terms. | You rule Northwestern Nevada from behind a Vault 8 desk, leasing water and deeds to NCR Senators. | **Marta Kowalski** is forced into exile, and **Spangler's** ghoul foreclosures go through. | Outwardly Vault City looks absorbed into the NCR—only top insiders know who owns the books. |
+| **5. The New Director / Frontier Broker** *(Lindqvist or Bishop Villain Track)* | Take the Director's seat—or split the northern labor leases with **Mr. Bishop** and Lindqvist while letting the depots run down on your terms. | You rule Northwestern Nevada's water, deeds, and leased-labor contracts from Vault 8 and the Shark Club. | **Marta Kowalski** is forced into exile, **Della** and **Roxy** disown or hunt you, and the collared crews you brokered never go home. | Outwardly Vault City looks absorbed into the NCR—only top insiders know who owns the books and the contracts. |
 
 ---
 

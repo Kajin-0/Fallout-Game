@@ -1,4 +1,4 @@
-# SERVANTS OF THE GATE (2274) — MASTER STORY BIBLE (REV 8)
+# SERVANTS OF THE GATE (2274) — MASTER STORY BIBLE (REV 9)
 
 **Working Title:** *Fallout: Servants of the Gate*  
 **Setting:** Northwestern Nevada & Northern California — **Vault City**, **Gecko**, **Modoc**, **Redding**, **New Reno**, **Vault 26**, plus classic *Fallout 2* frontier stops (**Klamath**, **The Den**, **Broken Hills**, **Sierra Army Depot**, and **Navarro Ruins**)  
@@ -23,6 +23,7 @@ When it goes final, the reclamation depots open, and every town missing from her
 2. **The Winter Math:** *Beatrice Lindqvist says there is food for two mouths in three until the thaw. Is she a tyrant—or the only one reading the ledger straight?*
 3. **Survival vs. Truth:** *Poor towns survive on borrowed names and quiet deals. If swearing you are alive costs a friend her farm, do you let her take the stand?*
 4. **Faith in the Machine:** *In a starving wasteland, what happens when desperate people start praying to the very pre-war robot built to burn them out?*
+5. **The Price of Becoming the Broker:** *Evil here isn't a desk job. If you decide to profit off the collar—brokering leased humans from The Den to New Reno's Shark Club and betting on which town burns first—how many friends will still stand in the same room with you?*
 
 ### Pacing Contrast: Loud Dust vs. Cold Rooms
 Every act alternates high-pressure set-pieces with quiet, tense rooms:
@@ -58,7 +59,7 @@ Every act alternates high-pressure set-pieces with quiet, tense rooms:
    *Canon guard:* The units run on 200-year-old fusion cells that fail within months of waking. Every ending destroys the depots or lets them run down, so nothing needs explaining by 2281.
 2. **The Title Guild:** A shadow alliance of Vault City hardliners (Halvorsen's circle), New Reno financiers (**Sierra Escrow & Trust**), and ex-Navarro officers led by **Beatrice Lindqvist**, who traded power armor for wool coats, grain manifests, and reclamation codes after Navarro fell.
 3. **Halvorsen's Blind Spot:** Councilor Halvorsen signed onto the Title Guild believing the exemption list removes Gecko and hands Vault City control of Modoc's water. **He does not know the Vault City Stacks are marked `not exempt` on a page he never read.**
-4. **The Leased (Carrying the Collar Outward):** Vault City rents out collared servants across the frontier, and you meet them in every hub—repair hands in Gecko's cooling pipes, runaways hiding along Modoc's creek, the night shift in Redding's deepest shaft, and contracts going under the hammer at the Shark Club. Each one you free, hide, or abandon is someone who does or doesn't stand with you outside the wall in Act IV.
+4. **The Leased & The Broker Track (Full Villain Route):** Vault City rents out collared servants across the frontier—repair hands in Gecko's cooling pipes, runaways along Modoc's creek, night-shift miners in Redding's deepest shaft, and contracts going under the hammer at New Reno's Shark Club. You can free them, hide them—or **actively work the trade yourself** for **Red Kellerman** and **Mr. Bishop**: selling Modoc runaways, locking Redding miners into pit contracts, and auctioning leased hands at the Shark Club for top caps, cheap energy hardware, and Bishop gunmen on call. Brokering humans triggers permanent **companion walkouts** (**Della** and **Roxy** quit or draw on you; **Cass** refuses her Transit Pass on sight), and the exact people you sold turn up in fresh collars at Vault City's gate in Act IV.
 5. **The Winter Shortage (Shown Before It's Argued):** Across the northern frontier, the 2274 famine is already biting—black-rooted maize in Klamath beside hoarded Guild grain, bread sold by the slice in The Den, Vault City paying Gecko in ration chits it can't fill, Lindqvist's 200-bowl soup line in Redding, and the Stacks' rations cut first by Act IV.
 
 ---
@@ -81,8 +82,13 @@ Every Act I Second Auction outcome (`reformist`, `charter`, `citizenExam`, `main
 ### 5. Multi-Discipline Problem Solving (Combat · Science · Psychology · Politics · Low-INT)
 Every hub and classic *Fallout 2* detour rewards distinct builds—**Tactical Combat**, **Science & Repair**, **Psychology & Speech**, **Stealth & Theft**, and **Low-INT (INT ≤ 3)**—with real trade-offs instead of free win buttons.
 
-### 6. Notice to Vacate (Signature Combat System)
-Bailiffs announce before they fire. A notice names a patch of ground, and it burns on the unit's next turn, so every fight is about where you'll be when the count ends. Bailiffs clear the unregistered and ignore tenants, and until your death is contested you count as unregistered. A **forged tenancy tag** shields a squadmate for three turns. An **eviction chit** slipped onto a Guild gunman turns the machines on him.
+### 6. Notice to Vacate & Paper-Grenade Warfare (Signature Combat System)
+Bailiffs announce before they fire. A notice names a patch of ground, and it burns on the unit's next turn, so every fight is about where you'll be when the count ends. Bailiffs clear the unregistered and ignore tenants, and until your death is contested you count as unregistered.
+* **Fresh Tactical Toys (Turning the Machine Against the Wasteland):**
+  * **Forged Tenancy Tag:** Shields a squadmate from Bailiffs for three turns.
+  * **Eviction Chit / `CONDEMNED` Stamp:** Slip an eviction chit onto a Guild gunman—or slap a `CONDEMNED` stamp onto a Raider's armor or bunker door—so passing Criers and Bailiffs prioritize them immediately.
+  * **Decoy Parcel Beacon:** Tricks Assessors into sealing and barricading a room *against* your own pursuers.
+  * **Playing Dead (Identity & Bounty Exploitation):** Because CENSUS-NET lists you as **Marked Dead** on Day 1, you can weaponize your own non-existence: swap dead-folks' brass tags to slip past Crier scans, **collect your own corpse's bounty** from a Den hunter before they realize it's you, or walk into New Reno's **Dead-Pool Pit** and wager caps against towns you intend to sabotage.
 
 * **Escalating Enemy Roster:**
   * **Criers (Eyebots, Ring 1):** Weak, fast, and loud—they scan and mark whoever they see for incoming fire.

@@ -1,4 +1,4 @@
-# MAJOR SIDE QUESTS & COMPANION ARCS (REV 8)
+# MAJOR SIDE QUESTS & COMPANION ARCS (REV 9)
 
 Every side quest costs **3 days** on the real 60-day clock; each companion personal quest costs **1 day**. No quest is won by reading—every lead is a physical thing you can hold, show, trade, or fire, and you always know in one sentence who dies if you fail.
 
@@ -6,13 +6,13 @@ Every side quest costs **3 days** on the real 60-day clock; each companion perso
 
 ## PART 1: MAJOR MULTI-STAGE SIDE QUESTS (3d Each)
 
-### 1. *The Tenants* (Early Act II — Modoc Fringe / Sierra Foothills)
-* **Hook (Introduces a Bailiff Long Before The Rehearsal):** Squatters in a foothill valley have decided **BAILIFF-7**—a stray reclamation unit with a flamer and a warm 1950s voice—is their **landlord and their god**. They pay it rent in scrap, and when it reads the *Notice to Vacate*, they sing it back word for word.
-* **The Secret:** Their preacher has kept the machine quiet for years by **feeding it passing strangers' names** so its 14-day grace period resets on fresh outsiders instead of the valley.
+### 1. *The Tenants* (Early Act II — Modoc Fringe / Sierra Foothills · Religion & Grotesque Horror)
+* **Hook (Introduces a Bailiff Long Before The Rehearsal):** Squatters in a foothill valley have decided **BAILIFF-7**—a stray reclamation unit with a flamer and a warm 1950s voice—is their **landlord and their god**. They wire rusted tin **rent tags** straight through their jackets, pay it in scrap, and sing its *Notice to Vacate* back word for word. At the canyon mouth sits a neat, reverent row of **scorched boots**—every drifter the preacher lured in to buy the flock another fourteen days.
+* **Fresh Twist:** Wear a forged rent tag into camp and the cult treats you as a *"Paid-Up Saint"* bearing tribute—until you catch the preacher quietly trying to slip your tag into the intake slot while you sleep. *(Low-INT: `BAILIFF-7` mistakes you for a defective pre-war appliance and tries to print a shipping label to mail you to a repair depot.)*
 * **Resolutions:**
-  * **Scrap Their God:** Fight `BAILIFF-7` and its two escorts in the valley chapel (first live taste of the *Notice to Vacate* burn-zone mechanic), shattering the squatters' faith and leaving them to face winter without a wall.
-  * **Expose the Preacher:** Catch him slipping a drifter's name into the intake slot and force the valley to confront the blood price of their prayers.
-  * **Lift Its Registry Key:** Steal `BAILIFF-7`'s pre-war **tenancy registry key** (letting you forge tenancy tags and eviction chits for the war to come)—and walk away, leaving the congregation to learn what happens on day fifteen.
+  * **Scrap Their God:** Fight `BAILIFF-7` and its two escorts in the valley chapel (first live taste of *Notice to Vacate* burn-zones), shattering the squatters' faith and leaving them to face winter without a wall.
+  * **Expose or Deal With the Preacher:** Force the valley to confront the blood price of their prayers—or, on the **Villain Track**, cut a deal with the preacher to feed Den bounties and inconvenient witnesses straight into the canyon.
+  * **Lift Its Registry Key:** Steal `BAILIFF-7`'s pre-war **tenancy registry key** (unlocks crafting forged tenancy tags, **`CONDEMNED`** stamps, and eviction chits)—and walk away, leaving the congregation to learn what happens on day fifteen.
 
 ### 2. *The Ghost Payroll* (Redding & Highway 95)
 * **Hook (Tied Directly to Your Day 1 Death Certificate):** At **Pump Station 07** on the Redding–Reno spur, you find **the actual body they swore was yours**: a dead relief worker named **Emil Rice**, filed under your lot number (`Lot #09`) through a recycled boot-repair slip (`413`). Proving who he really is weakens your death certificate, and his sister **Ada** wants him buried under his own name.
@@ -43,7 +43,7 @@ Every side quest costs **3 days** on the real 60-day clock; each companion perso
 
 ## PART 2: COMPANION ROSTER, OPINIONS & PERSONAL ARCS (1d Each)
 
-All companions use the full **Fallout 2 Companion System** (inventory, carry weight, armor/weapon/ammo/stimpak management, combat tactics, melee fallback, and barter-free ally gear exchange). On the road, they **disagree out loud about Lindqvist's winter math**:
+All companions use the full **Fallout 2 Companion System** (inventory, carry weight, armor/weapon/ammo/stimpak management, combat tactics, melee fallback, and barter-free ally gear exchange). On the road, they **disagree out loud about Lindqvist's winter math**—and if you pursue the **Broker Track** (selling leased servants or Modoc/Stacks people), **Della** and **Roxy** permanently leave or turn hostile, while **Trix** turns on you if you sell out their crew in The Den:
 
 | Companion | Joined In | Combat Role | Stance on Lindqvist's Numbers | Personal Quest Arc (1d) |
 | :--- | :--- | :--- | :--- | :--- |
