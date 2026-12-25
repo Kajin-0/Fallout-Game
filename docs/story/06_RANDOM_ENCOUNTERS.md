@@ -30,7 +30,7 @@ Encounters scale outward by **Geographic Proximity Ring**, **Street Status** (`C
 7. **The Ghoul Vault-Tec Salesman:** An ancient, polite ghoul in a tattered trenchcoat pitching *"Priority Plots in Vault 26!"* Chatting him up yields a working pre-war elevator passcode.
 8. **The Stray Crier & The Brahmin:** A cracked pre-war **Crier** eyebot circling a stubborn two-headed brahmin, cheerfully chanting *"Unregistered occupant detected!"* while the brahmin headbutts it into a cactus. Salvage its optical lens for a **forged tenancy tag** component.
 9. **The Snake-Oil Jet Cook:** A twitchy New Reno dropout trying to brew "diet Jet" out of brahmin dung and Nuka-Cola in a rusted bathtub; help stabilize his still (Science) for free chems or watch it blow his shack sky-high.
-10. **The Tollbooth That Moved:** Three ragged wastelanders standing beside a hand-painted wooden sawhorse in the middle of empty desert calling themselves *"Customs District 9."* Pay 15 caps, shoot them, or shake *them* down for 40 caps.
+10. **The Flour Ambush:** Two starving Den bandits trying to rob a brahmin cart—only to discover the merchant is hauling fifty pounds of pre-war baking soda instead of flour, sparking a furious culinary argument you can walk right past or exploit.
 
 ---
 
