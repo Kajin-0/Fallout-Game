@@ -1507,17 +1507,19 @@ dialog.barter21 #window,dialog.barter21 .body{width:100%;height:100%;padding:0;m
   background:#171611 var(--barterPlate, url("../art/ui_barter_plate.webp")) center / 100% 100% no-repeat;
   user-select:none
 }
+.b21-shell.b21-plate button:focus-visible{outline:.16cqw solid #d8be74;outline-offset:-.18cqw}
+.b21-shell.b21-plate button:focus:not(:focus-visible){outline:none}
 .b21-zone{position:absolute;box-sizing:border-box;min-width:0;min-height:0}
 
-/* --- ROW 1: Top Telemetry CRTs & Center Talking-Head Portrait --- */
+/* --- ROW 1: Top Telemetry CRTs & Louvered Center Talking-Head Portrait --- */
 .b21-crt-left{
-  left:2.125%;top:3.4%;width:32.625%;height:19.0%;
+  left:2.125%;top:3.0%;width:33.25%;height:19.2%;
   display:flex;flex-direction:column;justify-content:space-between;gap:.45cqw;
   padding:.85cqw 1.15cqw;color:#9cf273;font:1.08cqw/1.2 CRT,monospace;
   text-shadow:0 0 .35cqw #45cc2655
 }
 .b21-crt-right{
-  left:65.25%;top:3.4%;width:32.625%;height:19.0%;
+  left:64.625%;top:3.0%;width:33.25%;height:19.2%;
   display:flex;flex-direction:column;justify-content:space-between;gap:.45cqw;
   padding:.85cqw 1.15cqw;color:#9cf273;font:1.08cqw/1.2 CRT,monospace;
   text-shadow:0 0 .35cqw #45cc2655
@@ -1546,44 +1548,46 @@ dialog.barter21 #window,dialog.barter21 .body{width:100%;height:100%;padding:0;m
 .b21-shell .short21{color:#ff7858;text-shadow:0 0 .45cqw #ff3b1f66}
 
 .b21-portrait-wrap{
-  left:36.5%;top:2.6%;width:27.0%;height:20.6%;
+  left:42.625%;top:2.6%;width:14.75%;height:20.4%;
   display:flex;flex-direction:column;align-items:center;justify-content:space-between;
-  padding:.35cqw .4cqw .28cqw;overflow:hidden;border-radius:.5cqw;
-  background:radial-gradient(ellipse at 50% 44%,#21201b,#10100d 72%,#080806 100%)
+  padding:.26cqw;overflow:hidden;border-radius:.45cqw;
+  background:radial-gradient(ellipse at 50% 44%,#21201b,#10100d 76%,#080806 100%)
 }
 .b21-portrait{
-  display:block;width:auto;max-width:100%;height:calc(100% - 1.95cqw);object-fit:contain;
-  border-radius:.35cqw;box-shadow:0 0 1.1cqw #000c,inset 0 0 .5cqw #000a
+  display:block;width:100%;height:calc(100% - 1.88cqw);border-radius:.28cqw;
+  box-shadow:inset 0 0 .5cqw #000b
 }
+.b21-portrait-head{object-fit:cover;object-position:50% 16%}
+.b21-portrait-full{object-fit:contain;object-position:50% 50%}
 .b21-portrait-name{
-  width:100%;padding:.2cqw .5cqw;text-align:center;
-  background:linear-gradient(180deg,rgba(36,32,23,.92),rgba(18,16,12,.95));
-  border-top:.1cqw solid #6b5a39;border-radius:.2cqw;
-  color:#f0db9d;font:700 1.05cqw/1.15 Panel,sans-serif;letter-spacing:.09em;text-transform:uppercase;
+  width:100%;padding:.18cqw .4cqw;text-align:center;
+  background:linear-gradient(180deg,rgba(36,32,23,.94),rgba(18,16,12,.96));
+  border-top:.1cqw solid #6b5a39;border-radius:.16cqw;
+  color:#f0db9d;font:700 1.0cqw/1.15 Panel,sans-serif;letter-spacing:.09em;text-transform:uppercase;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis
 }
 
-.b21-partner-title{
+.b21-trader-title{
   color:#f2df9e;font:700 1.14cqw/1.1 Panel,sans-serif;letter-spacing:.07em;text-transform:uppercase;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis
 }
-.b21-partner-card,.b21-ally-card{
+.b21-trader-card,.b21-ally-card{
   display:flex;flex-direction:column;justify-content:space-between;gap:.32cqw;flex:1 1 auto;
   padding:.48cqw .7cqw;background:rgba(4,14,4,.50);border:.09cqw solid rgba(82,148,64,.40);border-radius:.25cqw;
   font:1.02cqw/1.28 CRT,monospace;color:#a5f081
 }
-.b21-partner-sub{color:#d5cb98;font-size:.98cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.b21-partner-stats{display:flex;justify-content:space-between;align-items:center;gap:.6cqw;font-size:1.04cqw;color:#8cc877}
-.b21-partner-hint{font-size:.9cqw;color:#73a862;border-top:.08cqw solid rgba(86,144,68,.28);padding-top:.24cqw}
+.b21-trader-sub{color:#d5cb98;font-size:.98cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b21-trader-stats{display:flex;justify-content:space-between;align-items:center;gap:.6cqw;font-size:1.04cqw;color:#8cc877}
+.b21-trader-hint{font-size:.86cqw;color:#73a862;border-top:.08cqw solid rgba(86,144,68,.28);padding-top:.24cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .b21-ally-card strong{color:#f0dd9d;font-weight:700}
 
-/* --- ROW 2 · FAR LEFT & FAR RIGHT RECESSED INVENTORY WELLS --- */
+/* --- ROW 2 · EXPANDED FAR LEFT & FAR RIGHT RECESSED INVENTORY WELLS --- */
 .b21-pane-head{
   display:flex;justify-content:space-between;align-items:center;gap:.4cqw;padding:0 .7cqw;
-  font:700 1.08cqw/1 Panel,sans-serif;letter-spacing:.09em;color:#ebd69e;text-transform:uppercase
+  font:700 1.06cqw/1 Panel,sans-serif;letter-spacing:.09em;color:#ebd69e;text-transform:uppercase
 }
-.b21-head-player{left:2.125%;top:25.4%;width:21.75%;height:4.0%}
-.b21-head-npc{left:76.125%;top:25.4%;width:21.75%;height:4.0%}
+.b21-head-player{left:2.125%;top:25.6%;width:21.75%;height:4.0%}
+.b21-head-npc{left:76.125%;top:25.6%;width:21.75%;height:4.0%}
 
 .b21-cash-led,.b21-led{
   display:inline-flex;align-items:center;justify-content:flex-end;
@@ -1597,30 +1601,35 @@ dialog.barter21 #window,dialog.barter21 .body{width:100%;height:100%;padding:0;m
   padding:.48cqw;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:.42cqw;
   background:transparent
 }
-.b21-well-player{left:2.125%;top:29.8%;width:21.75%;height:38.2%}
-.b21-well-npc{left:76.125%;top:29.8%;width:21.75%;height:38.2%}
+.b21-well-player{left:2.125%;top:30.0%;width:21.75%;height:42.2%}
+.b21-well-npc{left:76.125%;top:30.0%;width:21.75%;height:42.2%}
 
 .b21-pane-foot{
   display:flex;justify-content:space-between;align-items:center;padding:0 .65cqw;
   font:.94cqw/1 CRT,monospace;color:#c9ba8c
 }
-.b21-foot-player{left:2.125%;top:68.4%;width:21.75%;height:3.4%}
-.b21-foot-npc{left:76.125%;top:68.4%;width:21.75%;height:3.4%}
+.b21-foot-player{left:2.125%;top:72.6%;width:21.75%;height:3.4%}
+.b21-foot-npc{left:76.125%;top:72.6%;width:21.75%;height:3.4%}
 .b21-foot-val{color:#8ff266}
 
 /* Mechanical Scroll Arrows in Left & Right Steel Divider Pillars */
 .b21-arr{
   display:grid;place-items:center;padding:0;cursor:var(--cur-arrow);
-  background:linear-gradient(180deg,#524c3b 0%,#2d2a21 55%,#1d1b15 100%);
-  border:.14cqw outset #8b7b56;border-radius:.24cqw;
-  color:#f5d66e;font:700 1.12cqw/1 monospace;text-shadow:0 .08cqw .18cqw #000
+  background:linear-gradient(180deg,#3d392d 0%,#24221b 55%,#171611 100%);
+  border:.14cqw outset #6b5f44;border-radius:.24cqw;
+  color:#7f7354;font:700 1.12cqw/1 monospace;text-shadow:0 .08cqw .16cqw #000;
+  transition:color .12s ease,border-color .12s ease,box-shadow .12s ease
 }
-.b21-arr:hover{background:linear-gradient(180deg,#6b624a,#3c372a);border-color:#c8b074;color:#fff5b8;box-shadow:inset 0 0 .45cqw #ffdf7855}
+.b21-arr.can-scroll{
+  background:linear-gradient(180deg,#59513c 0%,#312d21 55%,#1f1c15 100%);
+  border-color:#a58e5a;color:#ffe074;text-shadow:0 0 .45cqw #ffca4288
+}
+.b21-arr:hover{background:linear-gradient(180deg,#6b624a,#3c372a);border-color:#d4ba77;color:#fff6c0;box-shadow:inset 0 0 .45cqw #ffdf7855}
 .b21-arr:active{border-style:inset;transform:translateY(.08cqw)}
-.b21-arr-pu{left:24.625%;top:30.2%;width:2.5%;height:6.2%}
-.b21-arr-pd{left:24.625%;top:37.2%;width:2.5%;height:6.2%}
-.b21-arr-mu{left:72.875%;top:30.2%;width:2.5%;height:6.2%}
-.b21-arr-md{left:72.875%;top:37.2%;width:2.5%;height:6.2%}
+.b21-arr-pu{left:24.625%;top:30.6%;width:2.5%;height:6.2%}
+.b21-arr-pd{left:24.625%;top:37.6%;width:2.5%;height:6.2%}
+.b21-arr-mu{left:72.875%;top:30.6%;width:2.5%;height:6.2%}
+.b21-arr-md{left:72.875%;top:37.6%;width:2.5%;height:6.2%}
 
 /* --- ROW 2 · CENTER VERTICAL-PLANK WOODEN SLAT OFFER TABLE --- */
 .b21-offer-head{
@@ -1628,8 +1637,8 @@ dialog.barter21 #window,dialog.barter21 .body{width:100%;height:100%;padding:0;m
   font:700 1.06cqw/1 Panel,sans-serif;letter-spacing:.1em;color:#f1da97;text-transform:uppercase;
   text-shadow:0 .1cqw .2cqw #000
 }
-.b21-offer-head-p{left:28.375%;top:25.4%;width:21.0%;height:4.2%}
-.b21-offer-head-m{left:50.625%;top:25.4%;width:21.0%;height:4.2%}
+.b21-offer-head-p{left:28.375%;top:25.6%;width:21.0%;height:4.2%}
+.b21-offer-head-m{left:50.625%;top:25.6%;width:21.0%;height:4.2%}
 .b21-offer-sub{font:.92cqw/1 CRT,monospace;color:#a8c896;letter-spacing:.04em}
 
 .b21-offer-tray{
@@ -1637,8 +1646,8 @@ dialog.barter21 #window,dialog.barter21 .body{width:100%;height:100%;padding:0;m
   padding:.55cqw .6cqw;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:.45cqw;
   background:transparent;border-radius:.25cqw
 }
-.b21-offer-p{left:28.375%;top:30.0%;width:21.0%;height:37.0%}
-.b21-offer-m{left:50.625%;top:30.0%;width:21.0%;height:37.0%}
+.b21-offer-p{left:28.375%;top:30.2%;width:21.0%;height:41.2%}
+.b21-offer-m{left:50.625%;top:30.2%;width:21.0%;height:41.2%}
 .b21-offer-tray.over{
   outline:.18cqw solid #9df26d;outline-offset:-.22cqw;
   background:rgba(130,240,86,.08);box-shadow:inset 0 0 1.4cqw rgba(130,240,86,.22)
@@ -1648,8 +1657,8 @@ dialog.barter21 #window,dialog.barter21 .body{width:100%;height:100%;padding:0;m
   display:flex;justify-content:space-between;align-items:center;padding:0 .7cqw;
   color:#8cff62;font:700 1.1cqw/1 CRT,monospace;text-shadow:0 0 .45cqw #40cc2088
 }
-.b21-offer-led-p{left:28.75%;top:68.1%;width:20.375%;height:3.15%}
-.b21-offer-led-m{left:50.875%;top:68.1%;width:20.375%;height:3.15%}
+.b21-offer-led-p{left:28.75%;top:72.4%;width:20.375%;height:3.2%}
+.b21-offer-led-m{left:50.875%;top:72.4%;width:20.375%;height:3.2%}
 .b21-offer-led .b21-led{background:transparent;border:none;padding:0;min-width:0;font-size:1.25cqw}
 .b21-led-tag{font:700 .92cqw/1 Panel,sans-serif;letter-spacing:.1em;color:#7fd462;opacity:.92}
 
@@ -1669,7 +1678,6 @@ dialog.barter21 #window,dialog.barter21 .body{width:100%;height:100%;padding:0;m
 }
 .b21-slot:active,.b21-offer-slot:active{cursor:var(--cur-grab);transform:scale(.985)}
 
-/* Offer tiles stay translucent so real vertical oak slats show through the counter! */
 .b21-offer-slot{
   min-height:6.1cqw;
   background:linear-gradient(180deg,rgba(24,16,9,.46),rgba(13,9,5,.62));
@@ -1731,17 +1739,17 @@ dialog.barter21 #window,dialog.barter21 .body{width:100%;height:100%;padding:0;m
 .b21-btn:disabled{opacity:.42;cursor:var(--cur-arrow)}
 .b21-btn-dim{color:#d8cba0;border-color:#726447}
 
-.b21-btn-offer{left:2.625%;top:74.8%;width:17.375%;height:6.6%}
-.b21-btn-bal{left:21.125%;top:74.8%;width:15.5%;height:6.6%}
-.b21-btn-clear{left:37.75%;top:74.8%;width:10.875%;height:6.6%}
+.b21-btn-offer{left:2.625%;top:79.0%;width:17.375%;height:6.4%}
+.b21-btn-bal{left:21.125%;top:79.0%;width:15.5%;height:6.4%}
+.b21-btn-clear{left:37.75%;top:79.0%;width:10.875%;height:6.4%}
 .b21-btn-talk{
-  left:51.375%;top:74.8%;width:16.375%;height:6.6%;
+  left:51.375%;top:79.0%;width:16.375%;height:6.4%;
   background:linear-gradient(180deg,#633528 0%,#3c1f16 55%,#24120d 100%);border-color:#a8664e
 }
 .b21-btn-talk:hover:not(:disabled){background:linear-gradient(180deg,#7a4332,#4c271c);border-color:#d48466}
-.b21-btn-mode{left:68.875%;top:74.8%;width:13.375%;height:6.6%}
+.b21-btn-mode{left:68.875%;top:79.0%;width:13.375%;height:6.4%}
 .b21-btn-done{
-  left:83.375%;top:74.8%;width:14.0%;height:6.6%;
+  left:83.375%;top:79.0%;width:14.0%;height:6.4%;
   background:linear-gradient(180deg,#524a36 0%,#302b1f 55%,#1b1812 100%);border-color:#9e8855
 }
 
@@ -1750,55 +1758,85 @@ dialog.barter21 #window,dialog.barter21 .body{width:100%;height:100%;padding:0;m
   background:radial-gradient(circle at 35% 32%,#ff8668,#9d1910 64%,#3e0604);
   border:.12cqw solid #1a0d08;box-shadow:inset 0 .08cqw .12cqw #ffcab4aa,0 0 .3cqw rgba(0,0,0,.85)
 }
-.b21-btn.lit .b21-rivet,.b21-btn-offer.lit .b21-rivet{
+.b21-btn.lit .b21-rivet,.b21-btn-offer.lit .b21-rivet,.b21-qbtn-ok .b21-rivet{
   background:radial-gradient(circle at 35% 32%,#d8ffb3,#3bc41e 62%,#114408);
   box-shadow:0 0 .7cqw #7dff54cc,inset 0 .08cqw .12cqw #e6ffd4aa
 }
-.b21-btn-done .b21-rivet-red,.b21-btn-talk .b21-rivet{
+.b21-btn-done .b21-rivet-red,.b21-btn-talk .b21-rivet,.b21-qbtn .b21-rivet-red{
   background:radial-gradient(circle at 35% 32%,#ff9476,#c41d11 62%,#490805);
   box-shadow:0 0 .55cqw #ff442888,inset 0 .08cqw .12cqw #ffd0bfa0
 }
 
-/* --- ROW 4: BOTTOM FALLOUT 2 CRT MONITOR + INV + HP/AC/AP + MAP/CHA/PIP --- */
+/* --- ROW 4: FULL-WIDTH RECESSED FALLOUT 2 CRT MESSAGE MONITOR --- */
 .b21-log{
-  left:2.625%;top:85.6%;width:49.25%;height:10.8%;
-  display:flex;flex-direction:column;justify-content:center;gap:.35cqw;
-  padding:.6cqw 1.05cqw;overflow:hidden;
-  font:1.08cqw/1.32 CRT,monospace;color:#8eff62;text-shadow:0 0 .4cqw #40cc2066
+  left:2.875%;top:89.2%;width:94.25%;height:7.6%;
+  display:flex;flex-direction:column;justify-content:center;gap:.28cqw;
+  padding:.45cqw 1.15cqw;overflow:hidden;
+  font:1.08cqw/1.28 CRT,monospace;color:#8eff62;text-shadow:0 0 .4cqw #40cc2066
 }
 .b21-log-line{color:#b0ff88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.b21-log-prev{color:#66b24c;font-size:.98cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b21-log-prev{color:#66b24c;font-size:.96cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-.b21-hud-btn{
-  display:grid;place-items:center;padding:0;cursor:var(--cur-arrow);
-  background:linear-gradient(180deg,#524b3c 0%,#2d2920 55%,#1b1913 100%);
-  border:.16cqw outset #8a7b58;border-radius:.28cqw;
-  color:#f2e2b4;font:700 1.24cqw/1 Panel,sans-serif;letter-spacing:.09em;text-transform:uppercase;
-  text-shadow:0 .12cqw .2cqw #000
+/* --- FALLOUT 2 "MOVE ITEMS" QUANTITY PICKER OVERLAY --- */
+.b21-qty-backdrop{
+  position:absolute;inset:0;z-index:12;display:grid;place-items:center;
+  background:rgba(7,8,6,.68);backdrop-filter:blur(1.5px)
 }
-.b21-hud-btn:hover{background:linear-gradient(180deg,#685f4b,#3a3529);border-color:#c9b27a;color:#fff7d6}
-.b21-hud-btn:active{border-style:inset;transform:translateY(.1cqw)}
-.b21-hud-inv{
-  left:53.375%;top:86.6%;width:5.75%;height:8.8%;
-  background:linear-gradient(180deg,#485a38,#26341d);border-color:#78a355;color:#d9ffb5
+.b21-qty-box{
+  width:34cqw;padding:1.15cqw 1.25cqw;display:flex;flex-direction:column;gap:.8cqw;
+  background:linear-gradient(180deg,#3d3a2c 0%,#27251d 55%,#1b1a14 100%);
+  border:.24cqw ridge #9d8655;border-radius:.45cqw;
+  box-shadow:0 1.2cqw 3.2cqw #000e,inset 0 .12cqw 0 rgba(255,244,200,.16)
 }
-.b21-hud-inv:hover{background:linear-gradient(180deg,#587043,#304224);border-color:#9dd96b}
-.b21-hud-map{left:79.625%;top:86.6%;width:5.5%;height:8.8%}
-.b21-hud-cha{left:85.875%;top:86.6%;width:5.5%;height:8.8%}
-.b21-hud-pip{left:92.125%;top:86.6%;width:5.5%;height:8.8%}
+.b21-qty-head{
+  display:flex;justify-content:space-between;align-items:center;padding:.35cqw .6cqw;
+  background:#13120e;border:.1cqw solid #6b5c3e;border-radius:.22cqw;
+  font:700 1.1cqw/1 Panel,sans-serif;letter-spacing:.1em;color:#f3dd9e
+}
+.b21-qty-avail{font:.98cqw/1 CRT,monospace;color:#8eff63}
+.b21-qty-item{
+  display:flex;align-items:center;gap:.95cqw;padding:.6cqw .75cqw;
+  background:rgba(9,16,9,.72);border:.12cqw inset #476838;border-radius:.28cqw
+}
+.b21-qty-art{
+  width:5.4cqw;height:4.2cqw;display:grid;place-items:center;flex:none;
+  background:rgba(24,22,17,.8);border:.1cqw solid #645539;border-radius:.25cqw
+}
+.b21-qty-art .lootArt{width:4.4cqw;height:3.2cqw;object-fit:contain;filter:drop-shadow(0 .16cqw .24cqw #000c)}
+.b21-qty-art .money24{width:4.4cqw!important;height:2.4cqw!important}
+.b21-qty-info{display:flex;flex-direction:column;gap:.24cqw;min-width:0;font:1.02cqw/1.2 CRT,monospace;color:#9cf273}
+.b21-qty-info strong{color:#f5e4b2;font:700 1.18cqw/1.15 Panel,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b21-qty-sub{color:#a8c896;font-size:.94cqw}
+.b21-qty-total{color:#c9e8b2;font-size:1.06cqw}
+.b21-qty-total b{color:#8eff63;text-shadow:0 0 .4cqw #40cc2077}
 
-.b21-vitals{
-  left:60.25%;top:86.0%;width:18.0%;height:10.0%;
-  display:grid;grid-template-columns:repeat(3,1fr);align-items:center;align-content:center;gap:.45cqw;
-  padding:.92cqw .8cqw .5cqw
+.b21-qty-controls{display:grid;grid-template-columns:3.8cqw 3.4cqw 1fr 3.4cqw 3.8cqw;gap:.38cqw;align-items:stretch}
+.b21-qstep,.b21-qpreset{
+  padding:.45cqw .3cqw;cursor:var(--cur-arrow);
+  background:linear-gradient(180deg,#524b3a,#2d2920);border:.14cqw outset #8a7a56;border-radius:.24cqw;
+  color:#f5e5b6;font:700 1.12cqw/1 CRT,monospace;text-shadow:0 .08cqw .16cqw #000
 }
-.b21-meter{display:flex;flex-direction:column;align-items:center;gap:.22cqw}
-.b21-meter small{font:700 .88cqw/1 Panel,sans-serif;letter-spacing:.09em;color:#d6c490}
-.b21-meter output{
-  width:100%;text-align:center;padding:.2cqw .25cqw;
-  background:#051005;border:.09cqw inset #2f5526;border-radius:.2cqw;
-  color:#86ff5c;font:700 1.28cqw/1.05 CRT,monospace;text-shadow:0 0 .45cqw #3cc92288
+.b21-qstep:hover,.b21-qpreset:hover{background:linear-gradient(180deg,#685e47,#3b3528);border-color:#cfb77c;color:#fff7d6}
+.b21-qstep:active,.b21-qpreset:active{border-style:inset;transform:translateY(.06cqw)}
+#b21-qty-input{
+  width:100%;min-width:0;text-align:center;padding:.35cqw .4cqw;
+  background:#051105;border:.14cqw inset #3c6930;border-radius:.22cqw;
+  color:#94ff6b;font:700 1.55cqw/1 CRT,monospace;text-shadow:0 0 .45cqw #40cc2088;
+  appearance:textfield;-moz-appearance:textfield
 }
+#b21-qty-input::-webkit-inner-spin-button,#b21-qty-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+
+.b21-qty-presets{display:grid;grid-template-columns:1fr 1.3fr 1.3fr;gap:.4cqw}
+.b21-qpreset{font-size:.98cqw;letter-spacing:.05em}
+.b21-qty-actions{display:grid;grid-template-columns:1fr 1fr;gap:.65cqw;margin-top:.15cqw}
+.b21-qbtn{
+  display:flex;align-items:center;justify-content:center;gap:.55cqw;padding:.62cqw .7cqw;
+  background:linear-gradient(180deg,#504937 0%,#302c21 55%,#1d1a14 100%);
+  border:.16cqw outset #8e7d58;border-radius:.28cqw;color:#f5e5b6;cursor:var(--cur-arrow);
+  font:700 1.14cqw/1 Panel,sans-serif;letter-spacing:.09em;text-transform:uppercase;text-shadow:0 .1cqw .18cqw #000
+}
+.b21-qbtn:hover{background:linear-gradient(180deg,#665d45,#3d3728);border-color:#d1b97e;color:#fff7d6}
+.b21-qbtn:active{border-style:inset;transform:translateY(.08cqw)}
 
 /* === 6. Save / Load Slots === */
 dialog.save21{max-width:min(94vw,700px);width:min(94vw,700px)}

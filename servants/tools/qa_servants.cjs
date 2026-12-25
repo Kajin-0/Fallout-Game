@@ -2894,6 +2894,20 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
       rWellP.right < rTrayP.left && rTrayP.right < rTrayM.left && rTrayM.right < rWellM.left);
     const hasControls = !!($('#b21-offer') && $('#b21-bal') && $('#b21-clear') && $('#b21-talk') && $('#b21-mode') && $('#b21-done') &&
       shell?.querySelectorAll('[data-bscroll]').length === 4 && shell?.querySelector('.b21-portrait'));
+    const cleanChrome = !!(shell &&
+      !shell.querySelector('#b21-hud-inv') && !shell.querySelector('#b21-hud-map') &&
+      !shell.querySelector('#b21-hud-cha') && !shell.querySelector('#b21-hud-pip') &&
+      !shell.querySelector('.b21-vitals') &&
+      !/partner/i.test(shell.textContent) &&
+      shell.textContent.includes('TRADER STOCK') && shell.textContent.includes('TRADER OFFER'));
+    // Large stack (>=4) opens Fallout 2 Quantity Picker and stages exact selected amount
+    shell?.querySelector('[data-padd="ammo"]')?.click();
+    const pickerOpened = !!document.querySelector('.b21-qty-backdrop #b21-qty-input');
+    document.querySelector('[data-qstep="1"]')?.click();
+    document.querySelector('[data-qstep="1"]')?.click(); // 1 -> 3
+    $('#b21-qty-ok')?.click();
+    const pickerStagedThree = document.querySelector('[data-prem="ammo"] .b21-qty')?.textContent === 'x3';
+    $('#b21-clear')?.click();
     // Execute a balanced purchase via UI buttons
     const ammoBefore = state.bag.ammo || 0;
     const capsBefore = state.caps;
@@ -2912,7 +2926,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     const allyShell = document.querySelector('dialog.barter21[open] .b21-plate.b21-ally');
     const allyReady = !!(allyShell && allyShell.querySelector('.b21-ally-card') && allyShell.querySelector('.b21-eq'));
     hide();
-    return { plateDecoded, colsAligned, hasControls, tradeWorked, allyReady };
+    return { plateDecoded, colsAligned, hasControls, cleanChrome, pickerOpened, pickerStagedThree, tradeWorked, allyReady };
   });
   ok(Object.values(barterPlate25).every(Boolean),
     'Authentic Fallout 2 plate-backed Barter / Ally Trade UI passes: ' + JSON.stringify(barterPlate25));

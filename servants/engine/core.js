@@ -2798,12 +2798,14 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
   const pOffer = {}, mOffer = {};
   let pCaps = 0, mCaps = 0;
   let hoverLog = isAlly
-    ? 'Click items to move to the offer table (Shift-click for whole stack). Ally exchange is free.'
+    ? 'Click items to move to the offer table (large stacks & cash open quantity selector; Shift-click for all).'
     : npcDead
       ? (merch.name + ' is deceased and cannot conduct barter.')
-      : 'Click items to place on the barter table (Shift-click for full stack, right-click to inspect).';
+      : 'Click items to place on the barter table (4+ stacks & NCR $ open quantity selector; Shift-click for all, right-click to inspect).';
   let scrollState = { p: 0, m: 0 };
   let panelMode = 'barter'; // 'barter' | 'inspect'
+  let qtyPrompt = null; // { mode:'add'|'rem', side:0|1, key:string, max:number, value:number }
+  const QTY_PROMPT_THRESHOLD = 4;
 
   function unitPrice(k, side) {
     if (isAlly) return goods[k]?.value ?? ITEM_VALUES21[k] ?? 0;
@@ -2821,9 +2823,6 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
   function fmtDollar(n) {
     return '$' + Math.max(0, Math.round(n || 0));
   }
-  function padLed(n, len = 3) {
-    return String(Math.max(0, Math.round(n || 0))).padStart(len, '0');
-  }
   function renderPortrait(cv) {
     if (!cv) return;
     const isComp = isAlly && merch.companion;
@@ -2838,6 +2837,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
   }
   function addOffer(side, k, qty = 1) {
     if (npcDead) { audio.play('denied'); return; }
+    qty = Math.max(1, Math.floor(qty || 1));
     if (k === 'caps') {
       const avail = side === 0 ? Math.max(0, (state.caps ?? 0) - pCaps) : Math.max(0, (merch.caps ?? 0) - mCaps);
       if (avail <= 0) { audio.play('denied'); return; }
@@ -2857,18 +2857,65 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
     hoverLog = (goods[k]?.name || k) + ' ×' + step + (isAlly ? ' staged for ally transfer.' : ' (' + fmtDollar(unitPrice(k, side) * step) + ').');
     render();
   }
-  function remOffer(side, k, all = false) {
+  function remOffer(side, k, qty = 1) {
     if (k === 'caps') {
-      if (side === 0) pCaps = all ? 0 : Math.max(0, pCaps - Math.min(pCaps, 10));
-      else mCaps = all ? 0 : Math.max(0, mCaps - Math.min(mCaps, 10));
-      audio.play('tick'); render(); return;
+      const cur = side === 0 ? pCaps : mCaps;
+      if (cur <= 0) return;
+      const step = qty === true ? cur : Math.min(cur, Math.max(1, Math.floor(qty || 1)));
+      if (side === 0) pCaps = Math.max(0, pCaps - step);
+      else mCaps = Math.max(0, mCaps - step);
+      audio.play('tick');
+      hoverLog = 'Removed ' + fmtDollar(step) + ' NCR dollars from the counter.';
+      render();
+      return;
     }
     const map = side === 0 ? pOffer : mOffer;
     if (!map[k]) return;
-    if (all || --map[k] <= 0) delete map[k];
-    audio.play('tick'); render();
+    const step = qty === true ? map[k] : Math.min(map[k], Math.max(1, Math.floor(qty || 1)));
+    map[k] -= step;
+    if (map[k] <= 0) delete map[k];
+    audio.play('tick');
+    hoverLog = 'Removed ' + (goods[k]?.name || k) + ' ×' + step + ' from the counter.';
+    render();
+  }
+  function openQtyPicker(mode, side, key, max, initialVal) {
+    if (npcDead) { audio.play('denied'); return; }
+    max = Math.max(1, Math.floor(max || 0));
+    if (max <= 1) {
+      if (mode === 'add') addOffer(side, key, 1);
+      else remOffer(side, key, 1);
+      return;
+    }
+    const val = Math.max(1, Math.min(max, Math.floor(initialVal || 1)));
+    qtyPrompt = { mode, side, key, max, value: val };
+    audio.play('tick');
+    render();
+  }
+  function stageItemAction(side, key, avail, { shiftKey = false, forcePicker = false } = {}) {
+    if (npcDead || avail <= 0) { audio.play('denied'); return; }
+    if (shiftKey || avail === 1) return addOffer(side, key, avail);
+    const shouldPick = forcePicker || key === 'caps' || avail >= QTY_PROMPT_THRESHOLD;
+    if (!shouldPick) return addOffer(side, key, 1);
+    let defVal = 1;
+    if (key === 'caps') {
+      const t = calcTotals();
+      const gap = side === 0 ? (t.mVal - t.pVal) : (t.pVal - t.mVal);
+      defVal = gap > 0 ? Math.min(avail, gap) : Math.min(avail, 10);
+    } else {
+      defVal = Math.min(avail, Math.max(1, Math.min(avail, 1)));
+    }
+    openQtyPicker('add', side, key, avail, defVal);
+  }
+  function unstageItemAction(side, key, stagedQty, { shiftKey = false } = {}) {
+    if (stagedQty <= 0) return;
+    if (shiftKey || stagedQty === 1) return remOffer(side, key, stagedQty);
+    if (key === 'caps' || stagedQty >= QTY_PROMPT_THRESHOLD) {
+      return openQtyPicker('rem', side, key, stagedQty, stagedQty);
+    }
+    remOffer(side, key, 1);
   }
   function clearOffers() {
+    qtyPrompt = null;
     for (const k of Object.keys(pOffer)) delete pOffer[k];
     for (const k of Object.keys(mOffer)) delete mOffer[k];
     pCaps = 0; mCaps = 0;
@@ -2974,13 +3021,13 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
     const mItemKeys = Object.keys(merch.bag).filter(id => goods[id] && mAvail(id) > 0);
 
     const mCashTile = mCapsAvail > 0
-      ? `<button type="button" class="b21-slot b21-cash" data-mcash="1" draggable="true" title="NCR Dollars · Click +10, Shift-click all"><span class="lootArt money24" aria-hidden="true"></span><b class="b21-qty">x${mCapsAvail}</b><span class="b21-label">NCR $</span></button>`
+      ? `<button type="button" class="b21-slot b21-cash" data-mcash="1" draggable="true" title="NCR Dollars · Click to pick amount, Shift-click all"><span class="lootArt money24" aria-hidden="true"></span><b class="b21-qty">x${mCapsAvail}</b><span class="b21-label">NCR $</span></button>`
       : '';
 
     const pTiles = packList.map(id => {
       if (id === 'caps') {
         if (pCapsAvail <= 0) return '';
-        return `<button type="button" class="b21-slot b21-cash" data-pcash="1" draggable="true" title="NCR Dollars · Click +10, Shift-click all"><span class="lootArt money24" aria-hidden="true"></span><b class="b21-qty">x${pCapsAvail}</b><span class="b21-label">NCR $</span></button>`;
+        return `<button type="button" class="b21-slot b21-cash" data-pcash="1" draggable="true" title="NCR Dollars · Click to pick amount, Shift-click all"><span class="lootArt money24" aria-hidden="true"></span><b class="b21-qty">x${pCapsAvail}</b><span class="b21-label">NCR $</span></button>`;
       }
       const qty = pAvail(id);
       if (qty <= 0 || !goods[id]) return '';
@@ -2994,7 +3041,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
           <em class="b21-price b21-nosale">PERSONAL</em>
         </button>`;
       }
-      return `<button type="button" class="b21-slot" data-padd="${id}" draggable="true" title="${goods[id].name} · ${isAlly ? 'Value ' + fmtDollar(price) : 'Offer ' + fmtDollar(price)} · Click +1, Shift+Click All">
+      return `<button type="button" class="b21-slot" data-padd="${id}" draggable="true" title="${goods[id].name} · ${isAlly ? 'Value ' + fmtDollar(price) : 'Offer ' + fmtDollar(price)} · ${qty >= QTY_PROMPT_THRESHOLD ? 'Click to choose quantity' : 'Click +1'}, Shift+Click All">
         ${icon(id)}
         ${qty > 1 ? `<b class="b21-qty">x${qty}</b>` : ''}
         <span class="b21-label">${goods[id].name}</span>
@@ -3008,7 +3055,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
       const isEqWep = isAlly && merch.companion?.weapon === id;
       const isEqArm = isAlly && merch.companion?.armor === id;
       const eqTag = (isEqWep || isEqArm) ? '<i class="b21-eq">EQ</i>' : '';
-      return `<button type="button" class="b21-slot" data-madd="${id}" draggable="true" title="${goods[id].name} · ${isAlly ? 'Ally Gear' : 'Ask ' + fmtDollar(price)} · Click +1, Shift+Click All">
+      return `<button type="button" class="b21-slot" data-madd="${id}" draggable="true" title="${goods[id].name} · ${isAlly ? 'Ally Gear' : 'Ask ' + fmtDollar(price)} · ${qty >= QTY_PROMPT_THRESHOLD ? 'Click to choose quantity' : 'Click +1'}, Shift+Click All">
         ${icon(id)}
         ${qty > 1 ? `<b class="b21-qty">x${qty}</b>` : ''}
         ${eqTag}
@@ -3018,15 +3065,15 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
     }).join('');
 
     const pOfferTiles = (pCaps > 0
-      ? `<button type="button" class="b21-offer-slot offer-chip" data-pcaps="1" title="Click to remove $10 · Right-click to clear"><span class="lootArt money24" aria-hidden="true"></span><b class="b21-qty">x${pCaps}</b><span class="b21-label">${fmtDollar(pCaps)}</span></button>`
+      ? `<button type="button" class="b21-offer-slot offer-chip" data-pcaps="1" title="Click to adjust amount · Shift/Right-click to clear"><span class="lootArt money24" aria-hidden="true"></span><b class="b21-qty">x${pCaps}</b><span class="b21-label">${fmtDollar(pCaps)}</span></button>`
       : '') + Object.entries(pOffer).filter(([, n]) => n > 0).map(([k, n]) =>
-        `<button type="button" class="b21-offer-slot offer-chip" data-prem="${k}" title="${goods[k].name} ×${n} · Click -1, Shift-click clear">${icon(k)}${n > 1 ? `<b class="b21-qty">x${n}</b>` : ''}<span class="b21-label">${goods[k].name}</span></button>`
+        `<button type="button" class="b21-offer-slot offer-chip" data-prem="${k}" title="${goods[k].name} ×${n} · ${n >= QTY_PROMPT_THRESHOLD ? 'Click to pick amount' : 'Click -1'}, Shift/Right-click clear">${icon(k)}${n > 1 ? `<b class="b21-qty">x${n}</b>` : ''}<span class="b21-label">${goods[k].name}</span></button>`
       ).join('');
 
     const mOfferTiles = (mCaps > 0
-      ? `<button type="button" class="b21-offer-slot offer-chip" data-mcaps="1" title="Click to remove $10 · Right-click to clear"><span class="lootArt money24" aria-hidden="true"></span><b class="b21-qty">x${mCaps}</b><span class="b21-label">${fmtDollar(mCaps)}</span></button>`
+      ? `<button type="button" class="b21-offer-slot offer-chip" data-mcaps="1" title="Click to adjust amount · Shift/Right-click to clear"><span class="lootArt money24" aria-hidden="true"></span><b class="b21-qty">x${mCaps}</b><span class="b21-label">${fmtDollar(mCaps)}</span></button>`
       : '') + Object.entries(mOffer).filter(([, n]) => n > 0).map(([k, n]) =>
-        `<button type="button" class="b21-offer-slot offer-chip" data-mrem="${k}" title="${goods[k].name} ×${n} · Click -1, Shift-click clear">${icon(k)}${n > 1 ? `<b class="b21-qty">x${n}</b>` : ''}<span class="b21-label">${goods[k].name}</span></button>`
+        `<button type="button" class="b21-offer-slot offer-chip" data-mrem="${k}" title="${goods[k].name} ×${n} · ${n >= QTY_PROMPT_THRESHOLD ? 'Click to pick amount' : 'Click -1'}, Shift/Right-click clear">${icon(k)}${n > 1 ? `<b class="b21-qty">x${n}</b>` : ''}<span class="b21-label">${goods[k].name}</span></button>`
       ).join('');
 
     const diff = pVal - mVal;
@@ -3047,9 +3094,54 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
         <div><strong>ARM</strong> ${cpSummary.armorName} &nbsp; <strong>WT</strong> ${cpSummary.weight}/${cpSummary.carryMax} LB</div>
       </div>` : '';
 
-    const partnerTitle = merch.name.split(' — ')[0];
-    const partnerSub = merch.name.includes(' — ') ? merch.name.split(' — ').slice(1).join(' — ') : (isAlly ? 'Party Companion' : 'Vault City Trader');
+    const traderTitle = merch.name.split(' — ')[0];
+    const traderSub = merch.name.includes(' — ') ? merch.name.split(' — ').slice(1).join(' — ') : (isAlly ? 'Party Companion' : 'Vault City Trader');
     const heroName = (state.heroName || state.name || 'SERVANT').toUpperCase();
+
+    const qtyModalHtml = qtyPrompt ? (() => {
+      const q = qtyPrompt;
+      const isCash = q.key === 'caps';
+      const itemName = isCash ? 'NCR Dollars' : (goods[q.key]?.name || q.key);
+      const artHtml = isCash ? '<span class="lootArt money24" aria-hidden="true"></span>' : icon(q.key);
+      const uPrice = isCash ? 1 : unitPrice(q.key, q.side);
+      const totalStr = isAlly ? 'FREE TRANSFER' : fmtDollar(uPrice * q.value);
+      const heading = q.mode === 'add'
+        ? (q.side === 0 ? 'OFFER QUANTITY' : (isAlly ? 'TAKE QUANTITY' : 'REQUEST QUANTITY'))
+        : 'REMOVE QUANTITY';
+      return `
+        <div class="b21-qty-backdrop" role="dialog" aria-modal="true" aria-label="Move items quantity selector">
+          <div class="b21-qty-box">
+            <div class="b21-qty-head">
+              <span>${heading}</span>
+              <span class="b21-qty-avail">MAX ${q.max}</span>
+            </div>
+            <div class="b21-qty-item">
+              <div class="b21-qty-art">${artHtml}</div>
+              <div class="b21-qty-info">
+                <strong>${itemName}</strong>
+                <span class="b21-qty-sub">${isAlly ? 'Companion Gear Exchange' : (isCash ? 'Currency · $1 each' : fmtDollar(uPrice) + ' each')}</span>
+                <span class="b21-qty-total">TOTAL: <b id="b21-qty-sum">${totalStr}</b></span>
+              </div>
+            </div>
+            <div class="b21-qty-controls">
+              <button type="button" class="b21-qstep" data-qstep="-10">-10</button>
+              <button type="button" class="b21-qstep" data-qstep="-1">−</button>
+              <input id="b21-qty-input" type="number" min="1" max="${q.max}" value="${q.value}" inputmode="numeric" aria-label="Quantity">
+              <button type="button" class="b21-qstep" data-qstep="1">+</button>
+              <button type="button" class="b21-qstep" data-qstep="10">+10</button>
+            </div>
+            <div class="b21-qty-presets">
+              <button type="button" class="b21-qpreset" data-qset="1">1</button>
+              <button type="button" class="b21-qpreset" data-qset="${Math.max(1, Math.floor(q.max / 2))}">HALF (${Math.max(1, Math.floor(q.max / 2))})</button>
+              <button type="button" class="b21-qpreset" data-qset="${q.max}">ALL (${q.max})</button>
+            </div>
+            <div class="b21-qty-actions">
+              <button type="button" id="b21-qty-ok" class="b21-qbtn b21-qbtn-ok"><i class="b21-rivet" aria-hidden="true"></i><span>CONFIRM</span></button>
+              <button type="button" id="b21-qty-cancel" class="b21-qbtn"><i class="b21-rivet b21-rivet-red" aria-hidden="true"></i><span>CANCEL</span></button>
+            </div>
+          </div>
+        </div>`;
+    })() : '';
 
     const html = `
       <div class="b21-shell b21-plate ${isAlly ? 'b21-ally' : ''} ${npcDead ? 'b21-dead' : ''}" data-plate="ui_barter_plate">
@@ -3074,24 +3166,24 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
 
         <!-- ROW 1: TOP CENTER TALKING-HEAD / PORTRAIT VIEWPORT -->
         <section class="b21-zone b21-portrait-wrap" aria-label="${merch.name} portrait">
-          <canvas class="b21-portrait" width="220" height="240" aria-label="${merch.name} portrait"></canvas>
-          <div class="b21-portrait-name">${partnerTitle}</div>
+          <canvas class="b21-portrait ${isAlly ? 'b21-portrait-full' : 'b21-portrait-head'}" width="220" height="240" aria-label="${merch.name} portrait"></canvas>
+          <div class="b21-portrait-name">${traderTitle}</div>
         </section>
 
-        <!-- ROW 1: TOP RIGHT PARTNER / ALLY TELEMETRY CRT -->
-        <section class="b21-zone b21-crt-right" aria-label="Trading partner details">
+        <!-- ROW 1: TOP RIGHT TRADER / ALLY TELEMETRY CRT -->
+        <section class="b21-zone b21-crt-right" aria-label="${isAlly ? 'Companion details' : 'Trader details'}">
           <div class="b21-crt-row">
-            <span class="b21-partner-title">${partnerTitle}</span>
+            <span class="b21-trader-title">${traderTitle}</span>
             <span class="b21-meta">${isAlly ? 'COMPANION' : ('BARTER ' + merch.barter + '%')}</span>
           </div>
           ${allyStatsHtml || `
-            <div class="b21-partner-card">
-              <div class="b21-partner-sub">${partnerSub}</div>
-              <div class="b21-partner-stats">
+            <div class="b21-trader-card">
+              <div class="b21-trader-sub">${traderSub}</div>
+              <div class="b21-trader-stats">
                 <span>STATUS <strong class="${npcDead ? 'short21' : 'ok21'}">${npcDead ? 'DECEASED' : 'READY TO DEAL'}</strong></span>
                 <span>TILL <strong class="ok21">${fmtDollar(merch.caps ?? 0)}</strong></span>
               </div>
-              <div class="b21-partner-hint">L-Click: +1 · Shift-Click: All · R-Click: Inspect</div>
+              <div class="b21-trader-hint">Click: Add / Pick Qty (4+) · Shift: All · R-Click: Inspect</div>
             </div>
           `}
         </section>
@@ -3126,15 +3218,15 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
           <output class="b21-led">${fmtDollar(pVal)}</output>
         </div>
 
-        <!-- ROW 2 · COL 3: CENTER-RIGHT WOODEN SLAT MERCHANT/ALLY OFFER BAY -->
+        <!-- ROW 2 · COL 3: CENTER-RIGHT WOODEN SLAT TRADER/ALLY OFFER BAY -->
         <div class="b21-zone b21-offer-head b21-offer-head-m">
-          <span>${isAlly ? (panelMode === 'inspect' ? 'ALLY LOADOUT' : 'ALLY OFFER') : 'THEIR OFFER'}</span>
+          <span>${isAlly ? (panelMode === 'inspect' ? 'ALLY LOADOUT' : 'ALLY OFFER') : 'TRADER OFFER'}</span>
           <span class="b21-offer-sub">${(() => { const c = Object.keys(mOffer).length + (mCaps > 0 ? 1 : 0); return c + (c === 1 ? ' SLOT' : ' SLOTS'); })()}</span>
         </div>
-        <div class="b21-zone b21-offer-tray b21-offer-m" data-drop="m-offer" aria-label="Partner offer table">
+        <div class="b21-zone b21-offer-tray b21-offer-m" data-drop="m-offer" aria-label="${isAlly ? 'Ally offer table' : 'Trader offer table'}">
           ${panelMode === 'inspect' && allyStatsHtml
             ? `<div class="b21-ally-inspect">${allyStatsHtml}<div class="b21-ally-note">Equipped items are marked EQ in Ally Pack. Click BARTER to resume staging items.</div></div>`
-            : (mOfferTiles || '<span class="b21-empty">Select items from partner stock</span>')}
+            : (mOfferTiles || `<span class="b21-empty">${isAlly ? 'Select items from ally pack' : 'Select items from trader stock'}</span>`)}
         </div>
         <div class="b21-zone b21-offer-led b21-offer-led-m">
           <span class="b21-led-tag">${isAlly ? 'TAKE' : 'ASK'}</span>
@@ -3142,15 +3234,15 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
         </div>
 
         <!-- ROW 2 · RIGHT SCROLL ARROW SOCKETS -->
-        <button type="button" class="b21-zone b21-arr b21-arr-mu" data-bscroll="m:-1" aria-label="Scroll merchant stock up">▲</button>
-        <button type="button" class="b21-zone b21-arr b21-arr-md" data-bscroll="m:1" aria-label="Scroll merchant stock down">▼</button>
+        <button type="button" class="b21-zone b21-arr b21-arr-mu" data-bscroll="m:-1" aria-label="Scroll trader stock up">▲</button>
+        <button type="button" class="b21-zone b21-arr b21-arr-md" data-bscroll="m:1" aria-label="Scroll trader stock down">▼</button>
 
-        <!-- ROW 2 · COL 4: FAR RIGHT MERCHANT / ALLY INVENTORY WELL -->
+        <!-- ROW 2 · COL 4: FAR RIGHT TRADER / ALLY INVENTORY WELL -->
         <div class="b21-zone b21-pane-head b21-head-npc">
-          <span>${isAlly ? 'ALLY PACK' : 'MERCHANT'}</span>
+          <span>${isAlly ? 'ALLY PACK' : 'TRADER STOCK'}</span>
           <output class="b21-cash-led" data-side="npc-total">${fmtDollar(merch.caps ?? 0)}</output>
         </div>
-        <div class="b21-zone b21-well b21-well-npc" data-drop="m-pack" aria-label="Merchant or ally inventory">
+        <div class="b21-zone b21-well b21-well-npc" data-drop="m-pack" aria-label="${isAlly ? 'Ally pack inventory' : 'Trader stock inventory'}">
           ${mTiles || '<span class="b21-empty">' + (isAlly ? 'Pack empty' : 'Sold out') + '</span>'}
         </div>
         <div class="b21-zone b21-pane-foot b21-foot-npc">
@@ -3178,20 +3270,12 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
           <i class="b21-rivet b21-rivet-red" aria-hidden="true"></i><span>DONE</span>
         </button>
 
-        <!-- ROW 4: BOTTOM FALLOUT 2 CRT MONITOR + INV + HP/AC/AP + MAP/CHA/PIP -->
+        <!-- ROW 4: FULL-WIDTH RECESSED FALLOUT 2 CRT MESSAGE MONITOR -->
         <div class="b21-zone b21-log" aria-live="polite">
           <div class="b21-log-line">${hoverLog}</div>
           <div class="b21-log-prev">${(state.history?.[state.history.length - 1] || 'Servants of the Gate · Vault City Trade Network')}</div>
         </div>
-        <button type="button" id="b21-hud-inv" class="b21-zone b21-hud-btn b21-hud-inv" title="Open Inventory (I)">INV</button>
-        <div class="b21-zone b21-vitals" aria-label="Player vitals">
-          <div class="b21-meter"><small>HP</small><output>${padLed(state.hp)}</output></div>
-          <div class="b21-meter"><small>AC</small><output>${padLed(state.ac)}</output></div>
-          <div class="b21-meter"><small>AP</small><output>${padLed(typeof effectiveMaxAP2274 === 'function' ? effectiveMaxAP2274() : 10, 2)}</output></div>
-        </div>
-        <button type="button" id="b21-hud-map" class="b21-zone b21-hud-btn b21-hud-map" title="Automap (G)">MAP</button>
-        <button type="button" id="b21-hud-cha" class="b21-zone b21-hud-btn b21-hud-cha" title="Character Sheet (C)">CHA</button>
-        <button type="button" id="b21-hud-pip" class="b21-zone b21-hud-btn b21-hud-pip" title="Pip-Boy 2000 (L)">PIP</button>
+        ${qtyModalHtml}
       </div>`;
 
     show((isAlly ? 'Party Trade   /   ' : 'Barter   /   ') + merch.name, isAlly ? 'Ally Gear Exchange' : 'Barter Console', '', [], html, 'barter21');
@@ -3199,11 +3283,27 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
     // Render NPC/Ally Portrait (renders fallen/dead pose if dead or hp <= 0!)
     renderPortrait(pane.querySelector('.b21-portrait'));
 
-    // Restore scroll positions
+    // Restore scroll positions & sync lit gold scroll arrows
     const wellP = pane.querySelector('.b21-well-player');
     const wellM = pane.querySelector('.b21-well-npc');
     if (wellP) wellP.scrollTop = scrollState.p;
     if (wellM) wellM.scrollTop = scrollState.m;
+
+    const syncScrollArrows = () => {
+      const pairs = [['p', wellP], ['m', wellM]];
+      for (const [side, el] of pairs) {
+        const up = pane.querySelector(`[data-bscroll="${side}:-1"]`);
+        const dn = pane.querySelector(`[data-bscroll="${side}:1"]`);
+        if (!el) continue;
+        const canUp = el.scrollTop > 2;
+        const canDn = el.scrollTop + el.clientHeight < el.scrollHeight - 2;
+        if (up) up.classList.toggle('can-scroll', canUp);
+        if (dn) dn.classList.toggle('can-scroll', canDn);
+      }
+    };
+    if (wellP) wellP.onscroll = () => { scrollState.p = wellP.scrollTop; syncScrollArrows(); };
+    if (wellM) wellM.onscroll = () => { scrollState.m = wellM.scrollTop; syncScrollArrows(); };
+    requestAnimationFrame(syncScrollArrows);
 
     const logEl = pane.querySelector('.b21-log-line');
     const setLog = txt => { hoverLog = txt; if (logEl) logEl.textContent = txt; };
@@ -3211,7 +3311,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
     // Wire inventory click / hover / right-click / drag
     pane.querySelectorAll('[data-padd]').forEach(b => {
       const k = b.dataset.padd;
-      b.onclick = e => addOffer(0, k, e.shiftKey ? pAvail(k) : 1);
+      b.onclick = e => stageItemAction(0, k, pAvail(k), { shiftKey: e.shiftKey });
       b.onpointerenter = () => setLog(goods[k].name + ' · Wt ' + (goods[k].weight ?? 0) + ' lb · ' + (goods[k].description || ''));
       b.oncontextmenu = e => { e.preventDefault(); setLog(goods[k].name + ' · ' + (goods[k].description || '')); audio.play('tick'); };
       b.ondragstart = e => { e.dataTransfer?.setData('text/plain', 'p:' + k); };
@@ -3224,43 +3324,97 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
     });
     pane.querySelectorAll('[data-madd]').forEach(b => {
       const k = b.dataset.madd;
-      b.onclick = e => addOffer(1, k, e.shiftKey ? mAvail(k) : 1);
+      b.onclick = e => stageItemAction(1, k, mAvail(k), { shiftKey: e.shiftKey });
       b.onpointerenter = () => setLog(goods[k].name + ' · Wt ' + (goods[k].weight ?? 0) + ' lb · ' + (goods[k].description || ''));
       b.oncontextmenu = e => { e.preventDefault(); setLog(goods[k].name + ' · ' + (goods[k].description || '')); audio.play('tick'); };
       b.ondragstart = e => { e.dataTransfer?.setData('text/plain', 'm:' + k); };
     });
     const pcash = pane.querySelector('[data-pcash]');
     if (pcash) {
-      pcash.onclick = e => addOffer(0, 'caps', e.shiftKey ? pCapsAvail : Math.min(pCapsAvail, 10));
+      pcash.onclick = e => stageItemAction(0, 'caps', pCapsAvail, { shiftKey: e.shiftKey, forcePicker: true });
       pcash.ondragstart = e => { e.dataTransfer?.setData('text/plain', 'p:caps'); };
     }
     const mcash = pane.querySelector('[data-mcash]');
     if (mcash) {
-      mcash.onclick = e => addOffer(1, 'caps', e.shiftKey ? mCapsAvail : Math.min(mCapsAvail, 10));
+      mcash.onclick = e => stageItemAction(1, 'caps', mCapsAvail, { shiftKey: e.shiftKey, forcePicker: true });
       mcash.ondragstart = e => { e.dataTransfer?.setData('text/plain', 'm:caps'); };
     }
     pane.querySelectorAll('[data-prem]').forEach(b => {
       const k = b.dataset.prem;
-      b.onclick = e => remOffer(0, k, e.shiftKey);
+      b.onclick = e => unstageItemAction(0, k, pOffer[k] || 0, { shiftKey: e.shiftKey });
       b.oncontextmenu = e => { e.preventDefault(); remOffer(0, k, true); };
     });
     pane.querySelectorAll('[data-mrem]').forEach(b => {
       const k = b.dataset.mrem;
-      b.onclick = e => remOffer(1, k, e.shiftKey);
+      b.onclick = e => unstageItemAction(1, k, mOffer[k] || 0, { shiftKey: e.shiftKey });
       b.oncontextmenu = e => { e.preventDefault(); remOffer(1, k, true); };
     });
     const pc = pane.querySelector('[data-pcaps]');
     if (pc) {
-      pc.onclick = () => { pCaps = 0; audio.play('tick'); render(); };
-      pc.oncontextmenu = e => { e.preventDefault(); pCaps = 0; audio.play('tick'); render(); };
+      pc.onclick = e => unstageItemAction(0, 'caps', pCaps, { shiftKey: e.shiftKey });
+      pc.oncontextmenu = e => { e.preventDefault(); remOffer(0, 'caps', true); };
     }
     const mc = pane.querySelector('[data-mcaps]');
     if (mc) {
-      mc.onclick = () => { mCaps = 0; audio.play('tick'); render(); };
-      mc.oncontextmenu = e => { e.preventDefault(); mCaps = 0; audio.play('tick'); render(); };
+      mc.onclick = e => unstageItemAction(1, 'caps', mCaps, { shiftKey: e.shiftKey });
+      mc.oncontextmenu = e => { e.preventDefault(); remOffer(1, 'caps', true); };
     }
 
-    // Drag-and-drop onto offer trays
+    // Wire Quantity Picker popup controls when open
+    if (qtyPrompt) {
+      const q = qtyPrompt;
+      const inp = $('#b21-qty-input');
+      const sumEl = $('#b21-qty-sum');
+      const uPrice = q.key === 'caps' ? 1 : unitPrice(q.key, q.side);
+      const setQtyVal = v => {
+        const clamped = Math.max(1, Math.min(q.max, Math.floor(Number(v) || 1)));
+        q.value = clamped;
+        if (inp && Number(inp.value) !== clamped) inp.value = String(clamped);
+        if (sumEl && !isAlly) sumEl.textContent = fmtDollar(uPrice * clamped);
+      };
+      const confirmQty = () => {
+        const chosen = Math.max(1, Math.min(q.max, Math.floor(Number(inp?.value ?? q.value) || 1)));
+        const snap = { ...q };
+        qtyPrompt = null;
+        if (snap.mode === 'add') addOffer(snap.side, snap.key, chosen);
+        else remOffer(snap.side, snap.key, chosen);
+      };
+      const cancelQty = () => { qtyPrompt = null; audio.play('tick'); render(); };
+      if (inp) {
+        inp.focus();
+        inp.select();
+        inp.oninput = () => {
+          const raw = Math.floor(Number(inp.value) || 0);
+          if (raw >= 1) {
+            q.value = Math.min(q.max, raw);
+            if (sumEl && !isAlly) sumEl.textContent = fmtDollar(uPrice * q.value);
+          }
+        };
+        inp.onkeydown = e => {
+          if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); confirmQty(); }
+          else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelQty(); }
+        };
+      }
+      pane.querySelectorAll('[data-qstep]').forEach(btn => {
+        btn.onclick = () => { audio.play('tick'); setQtyVal(q.value + Number(btn.dataset.qstep)); };
+      });
+      pane.querySelectorAll('[data-qset]').forEach(btn => {
+        btn.onclick = () => { audio.play('tick'); setQtyVal(Number(btn.dataset.qset)); };
+      });
+      const okBtn = $('#b21-qty-ok');
+      const cancelBtn = $('#b21-qty-cancel');
+      if (okBtn) okBtn.onclick = confirmQty;
+      if (cancelBtn) cancelBtn.onclick = cancelQty;
+      const backdrop = pane.querySelector('.b21-qty-backdrop');
+      if (backdrop) {
+        backdrop.onclick = e => { if (e.target === backdrop) cancelQty(); };
+        backdrop.onkeydown = e => {
+          if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelQty(); }
+        };
+      }
+    }
+
+    // Drag-and-drop onto offer trays (dragging any stack > 1 opens Quantity Picker!)
     pane.querySelectorAll('[data-drop]').forEach(zone => {
       zone.ondragover = e => { e.preventDefault(); zone.classList.add('over'); };
       zone.ondragleave = () => zone.classList.remove('over');
@@ -3269,8 +3423,13 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
         const payload = e.dataTransfer?.getData('text/plain') || '';
         const [src, key] = payload.split(':');
         if (!key) return;
-        if (zone.dataset.drop === 'p-offer' && src === 'p') addOffer(0, key, 1);
-        else if (zone.dataset.drop === 'm-offer' && src === 'm') addOffer(1, key, 1);
+        if (zone.dataset.drop === 'p-offer' && src === 'p') {
+          const av = key === 'caps' ? pCapsAvail : pAvail(key);
+          stageItemAction(0, key, av, { forcePicker: av > 1 });
+        } else if (zone.dataset.drop === 'm-offer' && src === 'm') {
+          const av = key === 'caps' ? mCapsAvail : mAvail(key);
+          stageItemAction(1, key, av, { forcePicker: av > 1 });
+        }
       };
     });
 
@@ -3282,6 +3441,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
         if (!el) return;
         el.scrollTop = Math.max(0, el.scrollTop + Number(dir) * 140);
         scrollState[side] = el.scrollTop;
+        syncScrollArrows();
         audio.play('tick');
       };
     });
@@ -3323,12 +3483,6 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
       }
     };
     $('#b21-done').onclick = () => { audio.play('ui'); hide(); };
-
-    // Bottom Fallout 2 chrome quick switches (INV / MAP / CHA / PIP)
-    $('#b21-hud-inv').onclick = () => { hide(); if (typeof openInventory === 'function') openInventory(); };
-    $('#b21-hud-map').onclick = () => { hide(); if (typeof automap16 === 'function') automap16(); };
-    $('#b21-hud-cha').onclick = () => { hide(); if (typeof character === 'function') character(); };
-    $('#b21-hud-pip').onclick = () => { hide(); if (typeof log === 'function') log(); };
   }
   render();
 }
