@@ -56,7 +56,7 @@ Winning the floor stops the automated probate clock—sending Lindqvist straight
 
 ### Part 4: Vault 8 Core — The Chief Bailiff & Lindqvist's Math
 Deep beneath the city, emergency strobes spin and blast doors seal around **The Chief Bailiff**—the Northern Reclamation District's command frame, **as big as a freight wagon, reading foreclosure notices as it fires**.
-* **Four Reinforcement Relays:** Four conduits feed the Chief Bailiff fresh Criers and Bailiffs. **Each sabotage site you hit earlier** (Gecko tap spoof, Klamath canyon cache, Den dispatch wire, Vault 26 uplink/chute) **has already removed one relay.** Even if all four relays are gone, the Chief Bailiff retains multi-zone flamer sweeps and enters an enraged overdrive phase so the finale stays tense.
+* **Four Reinforcement Relays:** Four conduits feed the Chief Bailiff fresh Criers and Bailiffs. **Each sabotage site you hit earlier** removes one relay; even at zero relays, the **Chief Bailiff chassis** retains multi-zone flamer sweeps, foreclosure canisters, and an overdrive phase. Even if all four relays are gone, the Chief Bailiff retains multi-zone flamer sweeps and enters an enraged overdrive phase so the finale stays tense.
 * **If Halvorsen Is Free:** He is in the Core too, frantically hammering at an auxiliary console trying to strike the Stacks off Lindqvist's exemption list before the frame clears them.
 * **Lindqvist's Final Argument (Delivered Live While the Machines Move):**
   > “You've stood in my soup line. You've seen the barn at Modoc. There is food for two mouths in three until the thaw. I didn't write that number. I'm only the one willing to read it. You've met them all, so go on. Pick the third.”
