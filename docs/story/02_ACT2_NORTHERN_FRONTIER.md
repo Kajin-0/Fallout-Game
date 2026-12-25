@@ -101,7 +101,7 @@ Redding is already NCR territory, squeezed from every side: President **Aaron Ki
   * **Psychology / Barter:** Show Kellerman's paranoid lieutenant Sierra Escrow's burn-order (proving Kellerman plans to stiff his own crew), sparking a mutiny inside the yard.
   * **Stealth / Science:** Lace his private Jet still with sedative or kill the floodlight grid to slip the hostages out in pitch darkness.
 * **Broker / Bastard Option:** Side with **Red Kellerman** instead of breaking his scrapyard—hand over Modoc's runaway coordinates (or Trix's caged caravan crew) to earn a **Broker Writ**, cheap Den muscle, and an introduction straight into New Reno's Shark Club back room (**Trix** turns hostile permanently).
-* **Playing Dead Hustle:** Because you're legally Marked Dead, you can bluff a Den bounty collector into paying out **your own death bounty** using Emil Rice's recycled slip or a forged tag before skipping town.
+* **Playing Dead Hustle:** Because you're legally Marked Dead, you can bluff a Den bounty collector into paying out **your own death bounty**—or **sell your own forged death twice** to two rival crews so they ambush *each other* on the highway.
 * **Payoff (Standard):** Frees Trix's hostages, silences road bounty packs, cuts/splices the Reno dispatch wire for **+3 Sabotage Days** (removing a **Chief Bailiff** relay), and pulls Kellerman's coded Reno payroll ring.
 
 ### 3. Broken Hills — The Ghost-Town Mine Siege (Ring 3 / Lv 10–13 · 2d one-way SE of VC / E of Reno)

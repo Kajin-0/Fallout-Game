@@ -88,6 +88,8 @@ Bailiffs announce before they fire. A notice names a patch of ground, and it bur
   * **Forged Tenancy Tag:** Shields a squadmate from Bailiffs for three turns.
   * **Eviction Chit / `CONDEMNED` Stamp:** Slip an eviction chit onto a Guild gunman—or slap a `CONDEMNED` stamp onto a Raider's armor or bunker door—so passing Criers and Bailiffs prioritize them immediately.
   * **Decoy Parcel Beacon:** Tricks Assessors into sealing and barricading a room *against* your own pursuers.
+  * **Crier Voice-Box (Acoustic Counter-Play):** Salvaged from a Crier eyebot or `BAILIFF-7`; broadcasts fake 1950s Vault-Tec civic announcements mid-fight—luring Bailiffs into raider camps or playing a *"Mandatory 15-Minute Civic Lunch Break"* that freezes Assessors in standby for 2 turns.
+  * **Repo Foreclosure Writ:** Hold a merc outfit's Title Guild debt chit and trigger foreclosure mid-battle—summoning repo-bots to confiscate their own ammo crates while you flank them.
   * **Playing Dead (Identity & Bounty Exploitation):** Because CENSUS-NET lists you as **Marked Dead** on Day 1, you can weaponize your own non-existence: swap dead-folks' brass tags to slip past Crier scans, **collect your own corpse's bounty** from a Den hunter before they realize it's you, or walk into New Reno's **Dead-Pool Pit** and wager caps against towns you intend to sabotage.
 
 * **Escalating Enemy Roster:**
