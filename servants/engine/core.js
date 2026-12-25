@@ -4164,6 +4164,24 @@ async function expandAudioInputs22(fileList) {
       [0, 140, 110, 185, .18, 1.2, .22],
       [28, 115, 145, 72, .14, 1.1, .18]
     ];
+    Soundscape.cues.deathBurst = [
+      [0, 95, 420, 140, .28, .9, .86], [80, 95, 390, 130, .28, .9, .86],
+      [165, 125, 340, 95, .32, 1.1, .90], [275, 290, 185, 58, .36, 1.4, .74]
+    ];
+    Soundscape.cues.deathExplode = [
+      [0, 180, 260, 44, .44, .7, .94], [40, 240, 620, 110, .30, 1.8, .88],
+      [150, 260, 150, 42, .32, 1.4, .68]
+    ];
+    Soundscape.cues.deathChunk = [
+      [0, 140, 320, 90, .34, 1.2, .88], [95, 210, 240, 68, .32, 1.6, .80],
+      [210, 220, 140, 48, .26, 1.4, .62]
+    ];
+    Soundscape.cues.deathHole = [
+      [0, 130, 360, 110, .34, 1.0, .86], [110, 260, 190, 56, .34, 1.3, .72]
+    ];
+    Soundscape.cues.deathForward = [
+      [0, 120, 210, 86, .26, 1.1, .56], [90, 190, 125, 48, .28, 1.4, .46]
+    ];
     // Distinct authentic Fallout 2 procedural fallback cues for every weapon class (public no-WAV builds)
     Object.assign(Soundscape.cues, {
       pistol223Fire: [
@@ -4190,6 +4208,16 @@ async function expandAudioInputs22(fileList) {
         [0, 130, 3100, 195, .68, .3, .99], [0, 320, 172, 36, .66, .4],
         [12, 260, 920, 125, .42, 3, .96], [130, 420, 540, 140, .18, 12, .98],
         [285, 65, 2180, 960, .18, 1, .76], [355, 72, 1620, 740, .17, 1, .72]
+      ],
+      shotgunBurst: [
+        [0, 120, 3100, 195, .64, .3, .99], [0, 260, 172, 36, .62, .4],
+        [135, 120, 3050, 195, .64, .3, .99], [135, 260, 168, 36, .62, .4],
+        [270, 140, 2980, 185, .68, .3, .99], [270, 320, 165, 36, .66, .4]
+      ],
+      smgBurst: [
+        [0, 68, 4300, 410, .52, .25, .96], [0, 110, 220, 52, .42, .3],
+        [62, 68, 4250, 405, .52, .25, .96], [62, 110, 215, 52, .42, .3],
+        [124, 68, 4200, 395, .54, .25, .96], [124, 130, 210, 50, .44, .3]
       ],
       shotgunReload: [
         [0, 62, 1520, 640, .24, 1, .74], [95, 68, 1840, 780, .24, 1, .72],
@@ -4256,7 +4284,7 @@ async function expandAudioInputs22(fileList) {
       smgBurst:        ['10mm SMG burst',           'WAH2XXX1', 'WAH2XXX2', 'UZI'],
       reload18:        ['10mm reload',              'WRH1XXX1', 'reload'],
       dryFire:         ['10mm empty click',         'WOH1XXX1', 'emptyClick'],
-      bulletHit:       ['10mm bullet hit',          'WH41FXX1', 'WH41FXX2', 'gunHit'],
+      bulletHit:       ['10mm bullet hit',          'WHC1FXX1', 'WHC1FXX2', 'WH41FXX1', 'gunHit'],
       draw18:          ['Pistol draw',              'HMXXXXHC', 'HMXXXXAD', 'HAPOWRAD', 'draw'],
       holster18:       ['Pistol holster',           'HMXXXXHD', 'HMXXXXAC', 'HAPOWRAC', 'holster'],
       jam:             ['Weapon jam / misfire',     'WOA1XXX1', 'misfire'],
@@ -4300,9 +4328,14 @@ async function expandAudioInputs22(fileList) {
       spearThrow:      ['Spear throw',              'WA82XXX1', 'WA72XXX1'],
       spearHit:        ['Spear pierce hit',         'WH81FXX1', 'WH81FXX2'],
 
-      // Human combat physical recovery (strictly separate from Radscorpion cues!)
+      // Human combat physical recovery & violent deaths (strictly separate from Radscorpion cues!)
       humanKnockback: ['Human knockback slam', 'HMXXXXYA', 'HMXXXXYB'],
       humanStand:     ['Human stand up',       'HMXXXXCJ', 'HMXXXXCH'],
+      deathBurst:     ['Human burst death',    'HMXXXXBG'],
+      deathExplode:   ['Human exploded death', 'HMXXXXBL'],
+      deathChunk:     ['Human chunked death',  'HMXXXXBF'],
+      deathHole:      ['Human big-hole death', 'HMXXXXBD'],
+      deathForward:   ['Human fall forward',   'HMXXXXBB'],
 
       // Radscorpion (all 7 cues verified in Radscorpion.zip)
       scuttle:    ['Scorpion scuttle',       'MASCRPAA', 'MASCP2AA', 'MASCRPAB', 'radscorpion-walk'],
@@ -4328,6 +4361,7 @@ async function expandAudioInputs22(fileList) {
       if (id === 'foeStand' && this.clips.has('scuttle')) return 'scuttle';
       if (id === 'humanStand' && this.clips.has('bootStep')) return 'bootStep';
       if (id === 'humanKnockback' && this.clips.has('impact')) return 'impact';
+      if ((id === 'deathBurst' || id === 'deathExplode' || id === 'deathChunk' || id === 'deathHole' || id === 'deathForward') && this.clips.has('defeat')) return 'defeat';
       if (id === 'sting' && this.clips.has('claw')) return 'claw';
       return prevResolve.call(this, id, action);
     };

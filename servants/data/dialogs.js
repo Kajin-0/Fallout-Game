@@ -5346,11 +5346,20 @@ window.initServantsModule = function initServantsModule() {
           'Hold it, Thirteen! With Heat this high, every bondservant crossing my gate opens their pack for contraband inspection. Step up to the table.', sOpts);
         return false;
       }
-      // Authentic Fallout 2 Vault City Inner Gate Contraband Chem/Liquor Inspection (Jet & Brahmin Whiskey!)
-      const hasDrugs = !!(state.bag.jet || state.bag.whiskey);
+      // Authentic Fallout 2 Vault City Inner Gate Contraband Chem & Liquor Inspection
+      const bannedTable = [
+        ['jet', 'New Reno Jet'],
+        ['mentats', 'Mentats'],
+        ['buffout', 'Buffout'],
+        ['whiskey', 'Brahmin Whiskey'],
+        ['beer', 'Gamma Gulp Beer']
+      ];
+      const carriedBanned = bannedTable.filter(([k]) => (state.bag[k] || 0) > 0);
+      const hasDrugs = carriedBanned.length > 0;
       if (hasDrugs && !s.starkChemCleared && !s.chiefServant && !s.citizenshipPassed) {
         audio.play('denied');
-        const chemNames = [state.bag.jet ? 'New Reno Jet' : '', state.bag.whiskey ? 'Brahmin Whiskey' : ''].filter(Boolean).join(' and ');
+        const chemNames = carriedBanned.map(([, label]) => label).join(', ');
+        const stripBanned = () => { for (const [k] of carriedBanned) delete state.bag[k]; };
         const chOpts = [];
         if (hasSkill('sneak', 45) || hasSkill('speech', 50)) {
           chOpts.push(['Conceal the ' + chemNames + ' beneath your pack lining and talk past Stark.', () => {
@@ -5364,14 +5373,14 @@ window.initServantsModule = function initServantsModule() {
               window.travelToZone(ex.to, ex.spawn);
             } else {
               addHeat(2, 'Sergeant Stark catches you hiding ' + chemNames + ' (+2 Heat)!');
-              delete state.bag.jet; delete state.bag.whiskey;
+              stripBanned();
               hide();
               update('Stark confiscates your ' + chemNames + ' and flags your collar (+2 Heat).');
             }
           }]);
         }
         chOpts.push(['Surrender the ' + chemNames + ' to Sergeant Stark and enter Inner Downtown peacefully.', () => {
-          delete state.bag.jet; delete state.bag.whiskey;
+          stripBanned();
           audio.play('tick');
           hide();
           update('Surrendered ' + chemNames + ' at the Inner City gate and entered Downtown peacefully.');

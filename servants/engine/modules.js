@@ -87,13 +87,13 @@ function startupProblem(e){
   const stage=document.querySelector('#loading');
   if(!stage||stage.hidden)return;
   stage.classList.add('problem');
-  stage.querySelector('[role=status]').textContent='Could not open the yard. '+(e?.message||'Check your connection.');
+  stage.querySelector('[role=status]').textContent='Could not enter Vault City. '+(e?.message||'Check your connection.');
   console.error(e);
 }
 function startupProgress(n,total){
   const stage=document.querySelector('#loading');
   if(!stage||stage.hidden||stage.classList.contains('problem'))return;
-  stage.querySelector('[role=status]').textContent='Opening the yard  ·  '+n+' / '+total;
+  stage.querySelector('[role=status]').textContent='Entering Vault City  ·  '+n+' / '+total;
   stage.querySelector('progress').value=n/total;
 }
 
@@ -3462,6 +3462,16 @@ function dropCombatWeapon(actor,id){
   audio.play('fumble');spawnFloat16(actor,'DROPPED!','fumble');
   renderDrops21();renderSlot();
 }
+function humanDeathSfx2274(death,a,hit){
+  const clip=death?.clip;
+  if(clip==='Explode'||hit?.damageType==='explosive')return 'deathExplode';
+  if(clip==='Ripped'||a?.mode?.burst||(a?.kind==='npcShoot'&&(a.weapon==='smg10'||a.weapon==='combatShotgun')&&((hit?.hits??1)>=2||a.weapon==='smg10')))return 'deathBurst';
+  if(clip==='Chunk')return 'deathChunk';
+  if(clip==='Chest')return 'deathHole';
+  if(clip==='Forward')return 'deathForward';
+  if(typeof hasTrait21==='function'&&hasTrait21('bloodyMess')&&hit?.critical)return 'deathChunk';
+  return 'defeat';
+}
 function makeImpact(a){
   if(a.contact)return;
   const owner=state,c=state.combat,mine=unarmed(a.kind)||a.kind==='pistol';
@@ -3542,7 +3552,7 @@ function makeImpact(a){
     }
   }else if(a.kind==='npcShoot'){
     const sfx=weaponSfx2274(a.weapon);
-    const useBurstWav=!!(a.weapon==='smg10'&&sfx.burst&&audio.bank?.clips.has(sfx.burst));
+    const useBurstWav=!!((a.weapon==='smg10'||(a.weapon==='combatShotgun'&&(hit.hits||1)>1))&&sfx.burst&&audio.bank?.clips.has(sfx.burst));
     audio.play(useBurstWav?sfx.burst:sfx.fire);
     if(hit.hit){
       if(hit.damage===0){
@@ -3598,7 +3608,7 @@ function makeImpact(a){
           splashCount++;
           if(stgt.hp<=0&&stgt.isNpc&&!stgt.dead){
             stgt.dead=true;stgt.hostile=false;stgt.fallT=0;stgt.attackPose=null;
-            if(!stgt.isDog)audio.play(stgt.isRat?'impact':stgt.skin==='Radscorpion'?'death':'defeat');
+            if(!stgt.isDog)audio.play(stgt.isRat?'impact':stgt.skin==='Radscorpion'?'death':'deathExplode');
             defeatReward(stgt);
             syncNpcVisual(stgt);
           }
@@ -3639,7 +3649,7 @@ function makeImpact(a){
         spawnFloat16(ct,sdmg?'STRAY −'+sdmg:'STRAY BLOCK','enemy');
         if(ct.hp<=0&&ct.isNpc&&!ct.dead){
           ct.dead=true;ct.hostile=false;ct.fallT=0;ct.attackPose=null;
-          if(!ct.isDog)audio.play(ct.isRat?'impact':ct.skin==='Radscorpion'?'death':'defeat');
+          if(!ct.isDog)audio.play(ct.isRat?'impact':ct.skin==='Radscorpion'?'death':'deathBurst');
           defeatReward(ct);syncNpcVisual(ct);
         }else if(ct.hp<=0&&ct===state.companion){
           ct.downed=true;spawnFloat16(ct,'DOWNED!','fumble');
@@ -3754,7 +3764,7 @@ function makeImpact(a){
       f.dead=true;f.hostile=false;f.fallT=0;f.attackPose=null;
       const death=!f.isDog&&!f.isRat&&maleMotion.shotDeath(a,previousHP,f.skin,f.dir);
       if(death)f.death=death;
-      if(!f.isDog)audio.play(f.isRat?'impact':f.skin==='Radscorpion'?'death':'defeat');
+      if(!f.isDog)audio.play(f.isRat?'impact':f.skin==='Radscorpion'?'death':humanDeathSfx2274(death,a,hit));
       extra+=' '+f.name+' was killed.';
       if(f.id==='haldenBos'||f.id==='haleEnclave'){
         extra+=' The power armor’s servo-locks fuse solid on power-down — the suit cannot be stripped.';
@@ -3924,7 +3934,7 @@ function battleTick(dt){
     const death=c.death;
     c.faceDown=death?.clip==='Forward';
     nextAction('down',death?.duration??.67,{t:death?Math.max(0,a.t-a.wind):0});
-    audio.play('defeat');return;
+    audio.play(humanDeathSfx2274(death,a,a.result));return;
   }
   c.action=null;
   if(c.turn==='enemy'){
@@ -4257,7 +4267,7 @@ function detonateTrapAt2274(tr,triggerActor=null){
       if(v.isFoe){v.fallT=0;v.engaged=false;audio.play('death');if(!state.foeXP){state.foeXP=true;awardXP21(110,'blasting the radscorpion with a trap');}}
       else if(v.isNpc&&!v.dead){
         v.dead=true;v.hostile=false;v.fallT=0;v.attackPose=null;
-        audio.play(v.isRat?'impact':v.skin==='Radscorpion'?'death':'defeat');
+        audio.play(v.isRat?'impact':v.skin==='Radscorpion'?'death':'deathExplode');
         if(v.id==='haleEnclave'&&state.story&&!state.story.haleOutcome)state.story.haleOutcome='killed';
         if(v.id==='dornBounty'&&state.story&&!state.story.dornResolved)state.story.dornResolved='duel';
         if(v.zoneId==='vcOverflowCistern'&&v.skin==='Radscorpion'&&state.story){
