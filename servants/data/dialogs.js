@@ -3870,10 +3870,10 @@ window.initServantsModule = function initServantsModule() {
           kicker: 'ACT II PREVIEW   ·   NW NEVADA & NORTHERN CALIFORNIA (2274)',
           title: act2ClockDays === 55 ? 'The Fifty-Five-Day Probate & Annexation Clock' : 'The Sixty-Day Probate & Annexation Clock',
           body: act2ClockLead + '\n\n' +
-                'On Day 1 out on the road, Barnaby Fitch waits at a folding table with your name on a pre-dated Death Certificate (Marked Dead) and rifles behind his chair — because while Calloway’s registered tenant lives, the Title Guild’s reclamation depots cannot clear the northern towns. If Fitch walks away breathing, he keeps dogging the highways with freshly amended death certificates as the frontier tightens: Day 45 slashes Stacks heat and rations, Day 50 cycles depot vents, and Day 55 locks Vault City’s Inner Gate into martial siege.\n\n' +
-                'Gecko’s ghouls hold the power plant under Lenny and Skeeter’s apprentice Dottie (Harold’s old chair sits empty since he wandered east). Modoc’s creek farms brace for night raiders, Redding’s gold mines choke under Kimball’s ranch barons and Brotherhood raids, and New Reno’s families panic as the New Vegas Strip lights up. Out along the roads, Klamath, The Den, Broken Hills’s ruins, Sierra Army Depot, Vault 26, and Navarro’s ghosts all wait — thirty-two years after the oil rig burned.\n\n' +
+                'On Day 1 out on the road, Barnaby Fitch waits at a folding table with your name on a pre-dated Death Certificate (Marked Dead) and rifles behind his chair — because while Calloway’s sole active tenant of record lives, the Title Guild’s reclamation depots cannot open remotely. No Day 1 or county clerk holds probate jurisdiction to void it: only a living District resident swearing under their birth name before Vault City’s District Registrar of Record can contest the filing (and after Day 60, paperwork cannot recall Bailiffs already burning the Stacks). If Fitch walks away breathing, he keeps dogging the highways with freshly amended death certificates while the clock and NCR annexation tighten together: Day 30 posts NCR customs notices on Highway 95, Day 45 slashes Stacks heat and stages NCR troop trucks at Redding, Day 50 cycles depot vents, and Day 55 slams Vault City’s Inner Gate into martial siege (hard-capped at a 72-day sabotage ceiling).\n\n' +
+                'Gecko’s ghouls hold the power plant under Lenny and Skeeter’s apprentice Dottie (Harold’s old chair sits empty since he wandered east), while Lindqvist’s roll exempts the reactor core and Modoc’s seed barn yet marks the surrounding quarters and Stacks for clearance. Redding’s gold mines choke under Kimball’s ranch barons and Brotherhood raids, and New Reno’s families panic as the New Vegas Strip lights up. Out along the roads, Klamath, The Den, Broken Hills’s ruins, Sierra Army Depot, Vault 26, and Navarro’s ghosts all wait — thirty-two years after the oil rig burned.\n\n' +
                 'You may keep exploring all 13 Vault City locations, upgrade weapons with Valerie, or save your Act I state for Act II.',
-          foot: 'END OF ACT I — SERVANTS OF THE GATE   ·   ACT II CLOCK: ' + act2ClockDays + ' DAYS'
+          foot: 'END OF ACT I — SERVANTS OF THE GATE   ·   ACT II CLOCK: ' + act2ClockDays + ' DAYS (72-DAY CEILING)'
         }
       ];
 
@@ -3970,8 +3970,8 @@ window.initServantsModule = function initServantsModule() {
         }
         if (canCitizenPass) {
           floorBtns.push(['Slam Proconsul Mercer’s 100% Citizenship Exam Hash onto the lectern — demand recognition as a Vault Citizen!', () =>
-            resolveAct1Auction('citizenExam', 'First-Tier Citizen by Merit (Proconsul Exam)',
-              'You drop Proconsul Mercer’s perfect 100% Citizenship Exam score hash squarely under the skylight. Councilor Halvorsen sputters about “Vault 13 technicalities,” but the gallery murmurs in stunned awe — not since the Chosen One in 2241 has an outsider passed Gregory’s rubric clean. Unable to invalidate Vault City’s own exam without triggering an NCR lawsuit, Clerk Swanson slams the gavel: Lot #09 dismissed — provisional Citizenship granted.')]);
+            resolveAct1Auction('citizenExam', 'Provisional Citizen by Merit (Proconsul Exam)',
+              'You drop Proconsul Mercer’s perfect 100% Citizenship Exam score hash squarely under the skylight. Councilor Halvorsen sputters about “Vault 13 technicalities,” but the gallery murmurs in stunned awe — not since the Chosen One in 2241 has an outsider passed Gregory’s rubric clean. Unable to invalidate Vault City’s own exam without triggering an NCR lawsuit, Clerk Swanson slams the gavel: Lot #09 dismissed — Provisional Citizen courtesy granted inside the wall, though it carries no standing over CENSUS-NET’s District probate ledger.')]);
         }
         if (canMainframe) {
           floorBtns.push(['Tell Clerk Swanson to query the Vault 8 Central Mainframe — Lot #09 is already indexed Citizen-Exempt.', () =>
@@ -5155,7 +5155,7 @@ window.initServantsModule = function initServantsModule() {
               'PERSONAL ENTRY — CITIZEN CALLOWAY (FILED TWO WEEKS BEFORE DEATH)\n' +
               '• Vault 8 Demographic Audit confirms zero live Citizen births across the past 48 months — the radiation-shielded gene pool is stalling.\n' +
               '• Councilor Halvorsen quietly directed Acquisition to flag any unmutated Vault-born subjects as “UNVERIFIED Salvage” so they can never leave Vault City jurisdiction.\n' +
-              '• I bought Lot #09’s Vault 13 contract to keep them out of Halvorsen’s hands until my Article IV Charter challenge reached the floor — and as a final safeguard, I filed Lot #09 as lawful tenant of the pre-war Northern Reclamation District so no emergency probate sweep can clear the outer buffer while they live. If anything happens to me, my Estate Charter is sealed in Downtown Drawer 09 — and tell Thirteen they were never property.');
+              '• I bought Lot #09’s Vault 13 contract to keep them out of Halvorsen’s hands until my Article IV Charter challenge reached the floor — and as a final safeguard, I filed Lot #09 as sole active tenant of record for the pre-war Northern Reclamation District so no remote probate sweep can wake the depots while they live. If anything happens to me, my Estate Charter is sealed in Downtown Drawer 09 — and tell Thirteen they were never property.');
           }],
           ['Query Archive 2241: G.E.C.K. & Vault 13 Visitor Log.', () => readLog('ARCHIVE 2241 — CHOSEN ONE & G.E.C.K.',
             'VAULT 8 MAINFRAME RECORD 2241.06\n• Vault 8 G.E.C.K. deployed successfully (2091) to found Vault City.\n• Unscheduled visitor bearing Vault 13 jumpsuit accessed Central Computer (2241); supplied coordinates for Vault 13 and assisted Dr. Troy with Jet research.\n• Subsequent oil rig detonation (2242) collapsed West Coast Enclave command.')],
@@ -5504,14 +5504,14 @@ window.initServantsModule = function initServantsModule() {
       audio.play('ui');
       const clockDays = s.act1Outcome === 'scandal' ? 55 : 60;
       const handoffLine = s.act1Outcome
-        ? 'Act I complete (' + s.act1Outcome.toUpperCase() + ') — Day 1 on the road opens with Barnaby Fitch waiting at a folding table carrying your pre-dated Death Certificate (Marked Dead) and a live ' + clockDays + '-day probate & annexation clock (Day 45 Stacks cuts · Day 50 depot vents · Day 55 Inner Gate siege). Let Fitch live and he returns with amended certificates; inside Vault City Proper, junior clerk Clara Penn’s quiet supply cipher still points home.'
-        : 'Resolve your Second Auction inside Vault City first — Act II opens on Day 1 with Barnaby Fitch waiting on the frontier road once Act I is complete (Day 45 Stacks cuts · Day 50 depot vents · Day 55 Inner Gate siege).';
+        ? 'Act I complete (' + s.act1Outcome.toUpperCase() + ') — Day 1 on the road opens with Barnaby Fitch waiting at a folding table carrying your pre-dated Death Certificate (Marked Dead) and a live ' + clockDays + '-day probate & annexation clock (72-day sabotage ceiling; Day 30 NCR customs · Day 45 Stacks cuts & Redding staging · Day 50 depot vents · Day 55 Inner Gate siege). Only a living District resident swearing under their birth name before Vault City’s District Registrar of Record can contest it. Let Fitch live and he returns with amended certificates; inside Vault City Proper, junior clerk Clara Penn’s quiet supply cipher still points home.'
+        : 'Resolve your Second Auction inside Vault City first — Act II opens on Day 1 with Barnaby Fitch waiting on the frontier road once Act I is complete (72-day sabotage ceiling; Day 30 NCR customs · Day 45 Stacks cuts & Redding staging · Day 50 depot vents · Day 55 Inner Gate siege).';
       show('World Map   /   NW Nevada & Northern California (2274)', 'Leaving Vault City — Act II Preview',
         'Beyond Vault City’s southern arch gate lies the Northwestern Nevada and Northern California frontier (Act II — ' + clockDays + '-Day Probate & Annexation Clock on Calloway’s Northern Reclamation District tenancy):\n\n' +
-        '• GECKO — Ghoul reactor town powering Vault City’s grid (Lenny & Dottie; Harold’s old chair sits empty).\n' +
-        '• MODOC & KLAMATH — Contested creek farms, Toxic Caves, and trapper trails.\n' +
+        '• GECKO — Ghoul reactor town powering Vault City’s grid (reactor core exempt; residential quarters marked for clearance; Lenny & Dottie; Harold’s old chair sits empty).\n' +
+        '• MODOC & KLAMATH — Contested creek farms, Gentry’s exempt seed barn, Toxic Caves, and trapper trails.\n' +
         '• THE DEN & NEW RENO — Bounty boards, Strip-panic crime families, and Van Graff energy muscle.\n' +
-        '• REDDING & BROKEN HILLS — NCR gold-to-ranching squeeze, disbanded mine ruins, and Marcus’s trail east.\n' +
+        '• REDDING & BROKEN HILLS — NCR gold-to-ranching squeeze, annexation staging trucks, disbanded mine ruins, and Marcus’s trail east.\n' +
         '• SIERRA ARMY DEPOT, VAULT 26 & NAVARRO RUINS — High-risk pre-war killboxes and covert-war ghosts.\n\n' +
         handoffLine,
         [['Return inside Vault City.', hide]]);

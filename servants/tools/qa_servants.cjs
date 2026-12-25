@@ -2769,7 +2769,18 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     hide();
     state.story.act1Outcome = 'scandal';
     checkZoneExitAccess({ kind: 'world' });
-    const worldPreviewSynced = modal.open && pane.textContent.includes('55-Day Probate & Annexation Clock') && pane.textContent.includes('Barnaby Fitch') && pane.textContent.includes('Northern Reclamation District') && pane.textContent.includes('Day 45') && pane.textContent.includes('amended certificates') && pane.textContent.includes('Clara Penn') && pane.textContent.includes('VAULT 26');
+    const worldPreviewSynced = modal.open &&
+      pane.textContent.includes('55-Day Probate & Annexation Clock') &&
+      pane.textContent.includes('Barnaby Fitch') &&
+      pane.textContent.includes('Northern Reclamation District') &&
+      pane.textContent.includes('Day 30') &&
+      pane.textContent.includes('Day 45') &&
+      pane.textContent.includes('72-day sabotage ceiling') &&
+      pane.textContent.includes('birth name') &&
+      pane.textContent.includes('District Registrar') &&
+      pane.textContent.includes('amended certificates') &&
+      pane.textContent.includes('Clara Penn') &&
+      pane.textContent.includes('VAULT 26');
     hide();
 
     return {
