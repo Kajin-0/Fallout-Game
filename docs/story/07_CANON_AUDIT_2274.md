@@ -1,4 +1,4 @@
-# 2274 CANON AUDIT & LORE CONSISTENCY NOTES (REV 9)
+# 2274 CANON AUDIT & LORE CONSISTENCY NOTES (REV 10)
 
 This document tracks the lore checks performed against *Fallout* (2161), *Fallout 2* (2241–2242), *Fallout 3* (2277), *Fallout: New Vegas* (2281), *Fallout 4* (2287), *Fallout 76*, and the *Fallout* TV series (2296, Seasons 1–2).
 

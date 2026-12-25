@@ -1,4 +1,4 @@
-# MAJOR SIDE QUESTS & COMPANION ARCS (REV 9)
+# MAJOR SIDE QUESTS & COMPANION ARCS (REV 10)
 
 Every side quest costs **3 days** on the real 60-day clock; each companion personal quest costs **1 day**. No quest is won by reading—every lead is a physical thing you can hold, show, trade, or fire, and you always know in one sentence who dies if you fail.
 
@@ -53,6 +53,7 @@ All companions use the full **Fallout 2 Companion System** (inventory, carry wei
 | **Mortimer "Mort" Klein (Ghoul Archivist)** | Act II (Gecko) | Science, Repair, Speech/Barter, Shotguns. | *“I was a county clerk. I stamped things that ruined people, in very neat handwriting.”* | ***The Unfiled Deed:*** Fight through a flooded Reno courthouse to recover his pre-war ledger and prove his late human wife's farm existed. |
 | **Vernon "Vern" Harlan (Ex-NCR Surveyor)** | Act II (Redding) | Lever-Action Rifles, Traps, Outdoorsman. Sniper. | *“I checked her number twice. It's right. That's what I hate.”* | ***True North:*** Ambush or expose the Kimball-era Brahmin Baron who paid off his commander to fake Redding's water map. |
 | **T-09 "Buzzer" (Automaton — Vault 26)** | Act III (Vault 26) | Courier drone (Eyebot/Mr. Handy hybrid). Carry weight, terminal scanner, stun laser. | *“Recipient not found. Will try again.”* | ***Final Delivery:*** Carry a single 2077 love letter from Vault 26's dead-letter chute through a deathclaw-stalked Sierra overlook to its ruined porch. |
+| **Sal "Ledger" Vance *(Broker Exclusive)*** | Act III (Shark Club / Broker Writ) | Debt-enforcer; combat shotgun, stun baton, intimidation. | *“Numbers don't pray. They collect.”* | ***The Final Garnishment:*** Collect a delinquent Bishop debtor in New Reno—or cut him loose and risk Bishop's wrath. |
 
 ---
 

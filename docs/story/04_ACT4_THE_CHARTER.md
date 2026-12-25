@@ -1,4 +1,4 @@
-# ACT IV: THE 2274 CHARTER — VAULT CITY UNDER SIEGE (REV 9)
+# ACT IV: THE 2274 CHARTER — VAULT CITY UNDER SIEGE (REV 10)
 
 **Theme:** *When the gate finally opens, who bleeds for it—and whose math holds until spring?*  
 **Setting:** **Vault City** on your actual arrival day—whether ahead of Day 60 (Courtyard under martial siege, the **Stacks' rations cut before anyone else's**, Inner Downtown locked down) or **past Day 60** (the reclamation depots are already open, **Act IV begins with the Stacks burning**, and each day late costs another district).
@@ -47,17 +47,16 @@ After the noise of the Courtyard, the marble chamber goes dead quiet. The regist
 ### Part 3: Standoff on the Council Floor
 Same marble floor where you stood on the auction block in Act I. Three swing votes hold the floor: **Castellano (NCR)**, **Proconsul Mercer (Vault City law)**, and **Councilor Marsh (Reformists)**. Win **two of three** to stop the probate clock—or kick the table over and start shooting.
 
-**Physical Proof You Hold & Show (Never Auto-Recited):**
-* **Move Castellano:** Present the **Assay Office convoy-leak ledger** (Redding) and **Sierra Escrow's payroll ring / claim-jumper orders** (The Den / Broken Hills), backed by your concrete winter supply wins (Gecko's reactor, Klamath's grain, Modoc's seed corn).
-* **Move Proconsul Mercer:** Slam down **Dr. Troy's Auto-Doc memory**, **Sierra Army Depot's triage black box**, or **Vault 26's signed exemption page** showing **`Vault City, Stacks: not exempt`** above Halvorsen's signature.
-  * *If Halvorsen is under house arrest:* He appears as a witness. Show him that signed page—he goes pale realizing Lindqvist marked Vault City's own Stacks to burn, and **testifies against her on the spot**.
-* **Move Councilor Marsh:** Bring the **United Stacks Delegation**, freed **leased servants**, and **Gecko's envoys** onto the floor *(unless Gecko was stuck on the livestock list in Act II)*.
+**Winning Swing Votes — Evidence or Leverage (Never Auto-Recited):**
+* **Move Castellano:** Show the **Assay Office convoy-leak ledger** / **Sierra Escrow orders**—*or* bring **Vern's surveyor testimony** / **Cass's Transit Pass**.
+* **Move Proconsul Mercer:** Show **Dr. Troy's Auto-Doc memory**, **SAD's triage black box**, or **Vault 26's exemption page**—*or* cash in an **NCR favor from Castellano** / **Halvorsen's live flip** *(if under house arrest, showing him the Stacks carve-out makes him testify against Lindqvist on the spot; if the page was shredded by Low-INT "Jam the Chute," you must use another path)*.
+* **Move Councilor Marsh:** Present the **United Stacks Delegation**—*or* let the **visible crowd of freed leased servants** outside the doors sway the floor *(unless Gecko was stuck on the livestock list in Act II)*.
 
 Winning the floor stops the automated probate clock—sending Lindqvist straight down into the **Vault 8 Core** to open the reclamation depots by hand.
 
 ### Part 4: Vault 8 Core — The Chief Bailiff & Lindqvist's Math
 Deep beneath the city, emergency strobes spin and blast doors seal around **The Chief Bailiff**—the Northern Reclamation District's command frame, **as big as a freight wagon, reading foreclosure notices as it fires**.
-* **Four Reinforcement Relays:** Four conduits feed the Chief Bailiff fresh Criers and Bailiffs. **Each sabotage site you hit earlier** (Gecko tap spoof, Klamath canyon cache, Den dispatch wire, Vault 26 uplink/chute) **has already removed one relay.**
+* **Four Reinforcement Relays:** Four conduits feed the Chief Bailiff fresh Criers and Bailiffs. **Each sabotage site you hit earlier** (Gecko tap spoof, Klamath canyon cache, Den dispatch wire, Vault 26 uplink/chute) **has already removed one relay.** Even if all four relays are gone, the Chief Bailiff retains multi-zone flamer sweeps and enters an enraged overdrive phase so the finale stays tense.
 * **If Halvorsen Is Free:** He is in the Core too, frantically hammering at an auxiliary console trying to strike the Stacks off Lindqvist's exemption list before the frame clears them.
 * **Lindqvist's Final Argument (Delivered Live While the Machines Move):**
   > “You've stood in my soup line. You've seen the barn at Modoc. There is food for two mouths in three until the thaw. I didn't write that number. I'm only the one willing to read it. You've met them all, so go on. Pick the third.”

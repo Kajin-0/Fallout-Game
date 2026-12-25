@@ -1,4 +1,4 @@
-# ACT III: THE CLEARINGHOUSE — NEW RENO & VAULT 26 (REV 9)
+# ACT III: THE CLEARINGHOUSE — NEW RENO & VAULT 26 (REV 10)
 
 **Theme:** *Neon hides the blood; concrete hides the bones.*  
 **Main Objective:** Survive New Reno's 2274 Strip-panic street war and vice, crack **Sierra Escrow & Trust**, brave the nesting deathclaw and Debtors' Stacks of **Vault 26**, and—if the clock allows—hit **Sierra Army Depot** or **Navarro Ruins**.
@@ -51,14 +51,14 @@ Vault-Tec locked 500 dwellers inside a vault where an Overseer AI (`OVERSEER-AUD
 
 ### Exploring Vault 26
 * **Level 1 — The Brass Atrium:** Flickering 1950s kiosks, rusted pay-turnstiles, manic robo-bailiffs demanding overdue "air fees" with buzzsaws and flamers, and Title Guild checkpoints.
-* **Level 2 — The Debtors' Stacks & The Zero-Footprint Rehousing Wing:** Pitch-dark corridors lit by red strobes, families frozen in claw-marked airlocks, and **Pneumatic Husks**—preserved dwellers whose breathing rigs locked onto Vault-Tec's pay-per-breath loop, still shuffling along chalk lines trying to feed caps into wall slots (**toss a handful of bottle caps across the hall and they swarm the coins instead of you**). Behind a sealed freight hatch lies the grotesque **2077 Rehousing Wing**: the vault's original evictees neatly folded into numbered cold-storage lockers—each with a crisp Vault-Tec name tag, a cheerful **`"RELOCATED TO ZERO-FOOTPRINT HOUSING"`** sticker, and a `$0.00` balance sheet stapled to the glass. Inside the **Quartermaster's Bay**, carrying the **Vault 8 Water Chip Relic** triggers a dark-comedy argument between two Mr. Handys still fighting over the 2077 shipping mix-up. Rescue and recruit **T-09 "Buzzer"** here.
+* **Level 2 — The Debtors' Stacks & The Zero-Footprint Rehousing Wing:** Pitch-dark corridors lit by red strobes, and **Pneumatic Husks**—preserved dwellers whose breathing rigs locked onto Vault-Tec's pay-per-breath loop, still shuffling along chalk lines trying to feed caps into wall slots (**toss a handful of bottle caps across the hall and they swarm the coins instead of you**). Behind a sealed freight hatch lies the grotesque **2077 Rehousing Wing**: the vault's original evictees neatly folded into numbered cold-storage lockers—each with a crisp Vault-Tec name tag, a cheerful **`"RELOCATED TO ZERO-FOOTPRINT HOUSING"`** sticker, and a `$0.00` balance sheet stapled to the glass. Inside the **Quartermaster's Bay**, carrying the **Vault 8 Water Chip Relic** triggers a dark-comedy argument between two Mr. Handys still fighting over the 2077 shipping mix-up. Rescue and recruit **T-09 "Buzzer"** here.
 * **Level 3 — The Dark Core (`OVERSEER-AUDIT-1`):** The humming nerve center wired straight into Vault 8—held by **Lindqvist's holo-proxy and her elite guard squad** (with shielded Assessors).
 
 ### The Act III Climax — The Exemption List & Calloway's Sacrifice
 Inside the Core, `OVERSEER-AUDIT-1` reads the **real exemption list** aloud:
 * **Gecko:** *Not exempt.*
 * **Modoc Creek:** *Not exempt.*
-* **Last line:** **`"Vault City, Stacks: not exempt"`** — right above **Councilor Halvorsen's signature**, on a page he plainly never read.
+* **Last line:** **`"Vault City, Stacks: not exempt"`** — carved out of **"Vault City Proper"** by pre-war parcel boundaries right beneath **Councilor Halvorsen's signature**.
 * Then the terminal shows the tenant entry directly above yours, struck through: **Calloway**. There can be only one tenant of record. **Calloway knew what was coming and signed the Northern Reclamation District over to someone who could still run.**
 
 Then **Lindqvist's proxy seals the lower deck and triggers the AI's oxygen purge**—while `OVERSEER-AUDIT-1` politely reads your *"overdue oxygen balance"* over the intercom. Fight through the red strobes, or **out-think the machine (High INT / Science)**: prove Lindqvist's 2269 forced breach racked up 55 years of unpaid air and trespass fees, triggering an automated *"Insolvency Audit"* that turns the vault's own robo-bailiffs against her guards.
@@ -68,7 +68,7 @@ Then **Lindqvist's proxy seals the lower deck and triggers the AI's oxygen purge
 2. **Blow the Uplink (Sabotage / Tech / Brotherhood):** Fry the outbound relay to Vault 8—buying **+4 Sabotage Days**, disabling one **Chief Bailiff** relay, and forcing Lindqvist to open the depots by hand.
 3. **Link the Frontier Towns (Speech / Science):** Patch the Stacks, Gecko, and Modoc straight into Lot #09's tenancy record.
 4. **Take Lindqvist's Seat (Ruthless):** Co-sign her roll, stop the purge, and march back to Vault City as a Title Guild director.
-5. **Low-INT ("Jam the Chute"):** Cram a greasy Vault 13 laundry slip into the pneumatic sorter until brass tubes explode, tripping the emergency vents and buying **+4 Sabotage Days** in `PENDING REVIEW` confetti.
+5. **Low-INT ("Jam the Chute"):** Cram a greasy Vault 13 laundry slip into the pneumatic sorter until brass tubes explode, tripping the emergency vents and buying **+4 Sabotage Days** in `PENDING REVIEW` confetti—**at a real cost:** the blast shreds the pristine Halvorsen exemption page, locking you out of cleanly flipping Halvorsen on the Council floor.
 
 **No Scripted Day Jump:** When you walk out of the snow-shed, the clock shows the **actual day** you earned—whether you have a week to spare, two days left, or you're already past Day 60 and racing home toward a burning skyline.
 
