@@ -1,4 +1,4 @@
-# ACT II: UNVERIFIED — THE NORTHERN FRONTIER (REV 9)
+# ACT II: UNVERIFIED — THE NORTHERN FRONTIER (REV 10)
 
 **Theme:** *You are already dead on paper, winter is already on the road, and Vault City's collar follows you into every town.*  
 **Geography (Faithful to *Fallout 2*):**  
@@ -73,7 +73,7 @@ Redding is already NCR territory, squeezed from every side: President **Aaron Ki
 * **Rose of Sharon Cassidy ("Cass" — Age 30, Born c. 2244):** Boss of **Cassidy Caravans** on Redding's south road. Bust the thugs rigging her freight scales to earn **Cass's Transit Pass** (**-50%** travel time on southern/western legs, cutting Navarro to `1.5d`, plus freight-yard entry into New Reno).
 * **Arcade Gannon (Age 28, Born 2246 at Navarro):** Prickly **Followers** doctor on a northern clinic rotation. He cracks Calloway's brass cylinder and recognizes the pre-war Reclamation District architecture (never blowing his own Navarro secret).
 * **Assay Master Sylvester "Sly" O'Malley:** Crooked boss of Redding's Assay Office feeding **Signal Tap #3** to New Reno and leaking NCR gold-convoy schedules to Brotherhood raiders.
-* **Companion — Vernon "Vern" Harlan (Ex-NCR Surveyor):** Fired for refusing to fake a Redding water map. Carries a lever-action repeater (**Small Guns, Outdoorsman, Traps**).
+* **Companion — Vernon "Vern" Harlan (Ex-NCR Surveyor):** Fired for refusing to fake a Redding water map; lays out the rough two-in-three winter calorie shortfall on his survey notes early in Act II so the famine math lands intellectually before Lindqvist's climax. Carries a lever-action repeater (**Small Guns, Outdoorsman, Traps**).
 
 ### Main Quest: *The Weight of Gold* → *The Rehearsal*
 1. **The Highway Gold Ambush:** Investigating missing bullion wagons, you walk into an active **Brotherhood of Steel raid**—two Knights in T-51b shredding an NCR gold truck with laser fire while young troopers bleed out behind burning tires. Rescue the rookies, broker a stand-down (if you helped **Knight Torrence** in Act I), or loot the spilled bullion.

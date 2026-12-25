@@ -1,4 +1,4 @@
-# ACT I → ACT II CONTINUITY BRIDGE (VAULT CITY, 2274 — REV 9)
+# ACT I → ACT II CONTINUITY BRIDGE (VAULT CITY, 2274 — REV 10)
 
 This document locks the handoff from the playable Act I vertical slice (`/home/User/Fallout-Game/servants/`) into Act II (*Unverified*) while keeping *Fallout 2* (2241–2242) → 2274 continuity intact.
 
