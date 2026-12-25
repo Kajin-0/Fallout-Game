@@ -3057,7 +3057,33 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     hide();
     const restSyncedOk = state.companion.hp > 10 && !state.chems.active.psycho && state.firstAidUses === 3 && state.doctorUses === 2;
 
-    return { audioMixCovered, yardMenuNoLevelUp, weaponSfxCovered, indoorAmbientOk, powerArmorStClean, typedDefenseOk, itemsAndChemsOk, restSyncedOk };
+    // 9. Authentic Fallout 2 crosshair color tones (Green ally, Yellow neutral & Skilldex, Red hostile)
+    travelToZone('processingGate');
+    const vance = getNpcCombatant('keeper', 'processingGate');
+    const neutralTone = reticleTone2274(vance, false);
+    const hostileFoeTone = reticleTone2274(state.combat.foe, false);
+    const prevVanceHostile = vance.hostile;
+    vance.hostile = true;
+    const hostileNpcTone = reticleTone2274(vance, false);
+    vance.hostile = prevVanceHostile;
+    const allyCompTone = reticleTone2274(null, true);
+    const allyNpcTone = reticleTone2274({ hp: 20, dead: false, isAlly: true }, false);
+    chooseFieldSkill('lockpick');
+    const skillCursorCss = getComputedStyle(field).cursor || '';
+    clearFieldSkill();
+    const skillCursorYellow = /ffdc39/i.test(skillCursorCss) && !/9aff61/i.test(skillCursorCss);
+    reticle.dataset.tone = 'ally';
+    const allyStroke = getComputedStyle(reticle.querySelector('use')).stroke;
+    reticle.dataset.tone = 'neutral';
+    const neutralStroke = getComputedStyle(reticle.querySelector('use')).stroke;
+    reticle.dataset.tone = 'hostile';
+    const hostileStroke = getComputedStyle(reticle.querySelector('use')).stroke;
+    const crosshairColorsOk =
+      neutralTone === 'neutral' && hostileFoeTone === 'hostile' && hostileNpcTone === 'hostile' &&
+      allyCompTone === 'ally' && allyNpcTone === 'ally' && skillCursorYellow &&
+      allyStroke === 'rgb(86, 255, 82)' && neutralStroke === 'rgb(255, 220, 57)' && hostileStroke === 'rgb(255, 33, 24)';
+
+    return { audioMixCovered, yardMenuNoLevelUp, weaponSfxCovered, indoorAmbientOk, powerArmorStClean, typedDefenseOk, itemsAndChemsOk, restSyncedOk, crosshairColorsOk };
   });
   ok(Object.values(fo2Audit26).every(Boolean),
     'Deep Fallout 2 audio, combat, stats, chems & Pip-Boy rest audit passes: ' + JSON.stringify(fo2Audit26));

@@ -1738,6 +1738,19 @@ function openYardMenu16(id, clientX, clientY, propMeta = null) {
   audio.play('tick');
 }
 
+function reticleTone2274(tgt, hoverCompanion = false) {
+  if (hoverCompanion && state?.companion && !state.companion.dead && state.companion.hp > 0) {
+    return state.companion.hostile ? 'hostile' : 'ally';
+  }
+  if (!tgt || tgt.dead || !(tgt.hp > 0)) return 'hostile';
+  if (tgt.hostile || tgt.isFoe) return 'hostile';
+  const act = state?.combat?.action;
+  const helping = act?.attacker === tgt && (act.kind === 'ratStep' || act.kind === 'ratStrike');
+  if (tgt === state?.companion || tgt.isAlly || (tgt.id === 'bexCistern' && !!state?.story?.bexCisternAlly) || helping) return 'ally';
+  return 'neutral';
+}
+window.reticleTone2274 = reticleTone2274;
+
 function updateCursorVisual16(e, hit) {
   ensureYardUI16();
   const rect = field.getBoundingClientRect();
@@ -1750,6 +1763,12 @@ function updateCursorVisual16(e, hit) {
   const badge = cursorEl16.querySelector('.badge16');
   const zoneHover = window._hoverZoneBadge || '';
   const tgt = hit.id && typeof resolveTargetById === 'function' ? resolveTargetById(hit.id) : null;
+  const cpHere = typeof companionPresentHere === 'function' ? companionPresentHere() : null;
+  const hoverCompanion = !!(cpHere && (
+    e.target?.closest?.('[data-companion-mark="1"]') ||
+    (Math.abs(worldMouse16.x - cpHere.x) <= 44 && worldMouse16.y <= cpHere.y + 14 && worldMouse16.y >= cpHere.y - armorSize * 0.95)
+  ));
+  reticle.dataset.tone = reticleTone2274(tgt, hoverCompanion);
   field.classList.toggle('target-hover', yardMode16 === 'move' && !!(hit.id || zoneHover));
   if (yardMode16 === 'command' || (yardMode16 === 'move' && (hit.id || zoneHover))) {
     if (hit.id) {

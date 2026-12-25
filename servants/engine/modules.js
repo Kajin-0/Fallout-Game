@@ -8516,7 +8516,7 @@ function character(back=null){
 // Track the mouse in viewport pixels, separately from the scaled game world.
 // Keep the operating system cursor for touch, keyboard play and modal dialogs.
 const reticle=$('#reticle');
-function clearSight(){field.classList.remove('pointing','target-hover','menu-hover','dragging27')}
+function clearSight(){field.classList.remove('pointing','target-hover','menu-hover','dragging27');if(reticle)reticle.dataset.tone='hostile';}
 
 
 

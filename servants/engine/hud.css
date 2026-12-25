@@ -824,6 +824,12 @@ dialog.compare{width:min(815px,95vw);zoom:1}
 #reticle svg{height:100%;width:100%;stroke-width:4.5;stroke:#230605;fill:none}
 #reticle use{stroke:#ff2118;stroke-width:2.25}
 #reticle span{position:absolute;left:93%;top:54%;color:#ff5634;font:21px/1 Panel;text-shadow:1px 1px 1px black,-1px 1px 1px black,1px -1px black,-1px -1px black}
+#reticle[data-tone="ally"] svg{stroke:#071f08}
+#reticle[data-tone="ally"] use{stroke:#56ff52}
+#reticle[data-tone="ally"] span{color:#69ff65}
+#reticle[data-tone="neutral"] svg{stroke:#241b04}
+#reticle[data-tone="neutral"] use{stroke:#ffdc39}
+#reticle[data-tone="neutral"] span{color:#ffe55c}
 #field.attack-mode.pointing,#field.attack-mode.pointing #enemy,#field.attack-mode.pointing .mark{cursor:none}
 #field.attack-mode.pointing #reticle{display:block}
 dialog.inventory::backdrop,dialog.loot::backdrop{backdrop-filter:none;background:#08050221}
@@ -2415,7 +2421,7 @@ dialog.metal.dialogue .choices button:is(.empathy-good,.empathy-bad) .number{col
 #modal.skilldex .body button{background:#2d2d27;color:#e7d9bc;font:bold 12px/1.5 var(--terminal);padding:2px 6px;border:1px solid #141411;border-radius:3px}
 #modal.skilldex .body button:last-child:before{content:'';display:inline-block;background:radial-gradient(at 35% 25%,#ff8b70,#a0140b 57%,#4c0605);width:11px;height:11px;border:2px solid #151412;border-radius:50%;margin-right:4px;vertical-align:middle}
 #field.skill-target,#field.skill-target *{
-  cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%2311140d' stroke-width='5'%3E%3Ccircle cx='15' cy='15' r='10'/%3E%3Cpath d='M15 1v9m0 10v9M1 15h9m10 0h9'/%3E%3C/g%3E%3Cg fill='none' stroke='%239aff61' stroke-width='2'%3E%3Ccircle cx='15' cy='15' r='10'/%3E%3Cpath d='M15 1v9m0 10v9M1 15h9m10 0h9'/%3E%3C/g%3E%3Cpath d='M21 37l10-10a7 7 0 0 1 7-8l-4 5 4 4 5-4a7 7 0 0 1-8 8L25 42Z' fill='%23f1ce74' stroke='%23151209' stroke-width='2'/%3E%3C/svg%3E") 15 15,crosshair!important
+  cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%231a1405' stroke-width='5'%3E%3Ccircle cx='15' cy='15' r='10'/%3E%3Cpath d='M15 1v9m0 10v9M1 15h9m10 0h9'/%3E%3C/g%3E%3Cg fill='none' stroke='%23ffdc39' stroke-width='2'%3E%3Ccircle cx='15' cy='15' r='10'/%3E%3Cpath d='M15 1v9m0 10v9M1 15h9m10 0h9'/%3E%3C/g%3E%3Cpath d='M21 37l10-10a7 7 0 0 1 7-8l-4 5 4 4 5-4a7 7 0 0 1-8 8L25 42Z' fill='%23f1ce74' stroke='%23151209' stroke-width='2'/%3E%3C/svg%3E") 15 15,crosshair!important
 }
 #field.skill-target #reticle,#field.skill-target #cursor16 svg{display:none!important}
 /* Authentic Fallout 2 Perks Picker & Traits Dossier (slate/metallic/amber-green + Vault Boy parchment) */

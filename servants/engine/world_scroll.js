@@ -971,7 +971,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if(t.hostile||t.isFoe)return '#ff3029';
     const action=state.combat?.action;
     const helping=action?.attacker===t&&(action.kind==='ratStep'||action.kind==='ratStrike');
-    if(t===state.companion||t.isAlly||helping)return '#69ff65';
+    if(t===state.companion||t.isAlly||(t.id==='bexCistern'&&state.story?.bexCisternAlly)||helping)return '#69ff65';
     return '#ffdc39';
   }
   function outline(t,h,hovered,covered,ambient){
