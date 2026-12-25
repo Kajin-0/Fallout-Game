@@ -1,4 +1,4 @@
-# ACT I → ACT II CONTINUITY BRIDGE (VAULT CITY, 2274 — REV 13)
+# ACT I → ACT II CONTINUITY BRIDGE (VAULT CITY, 2274 — REV 14)
 
 This document locks the handoff from the playable Act I vertical slice (`/home/User/Fallout-Game/servants/`) into Act II (*Unverified*) while keeping *Fallout 2* (2241–2242) → 2274 continuity intact.
 
@@ -52,10 +52,16 @@ No matter which of the 11 Act I endings got you out of Vault City, Act II opens 
 * **Shoot through the table:** Open fire immediately before the riflemen shoulder their guns.
 * **Snatch the certificate and run** for the pipe gallery (Agility / Stealth).
 * **Talk him into showing you the signature** (Speech / Psychology)—exposing **Beatrice Lindqvist's** name (and on `chiefServant`, **Halvorsen's** countersignature—your own employer).
-* **Low-INT *(Pure Comedy)*:** *"Is that me? I look tired."* *(No mechanical penalty—Fitch still raises his rifles on the next beat.)*
+* **Low-INT:** *"Is that me? I look tired."* *(Fitch blinks once, then raises his rifles on the next beat.)*
 * **Recurring Fitch Carry-Forward:** If **Barnaby Fitch** survives Day 1 (you fled, talked out the signature, or left him breathing), he returns across Acts II–III with freshly **amended death certificates** re-dating your demise after every hub you survive—collectible as **physical harassment proof** or usable as **leveraged witness testimony** on Act IV's Council floor (and his signature can be notarized for Vault 26's **Blank Notice to Vacate**).
 
-However the ambush ends, you are now **Marked Dead**, you hold **Calloway's Brass Cylinder** pointing to the three survey taps (Gecko, Modoc, Redding), and a live **60-day count** appears in your journal (**55 days** on the `scandal` route).
+However the ambush ends, you are now **Marked Dead**, you hold **Calloway's Brass Cylinder** pointing to the three survey sites (Gecko, Modoc, Redding), and a live **60-day count** starts in your journal (**55 days** on the `scandal` route).
+
+### Why No Day 1 or Local Registrar Can Overturn the Death Certificate
+Players cannot short-circuit the plot by walking straight back to Vault City's gate clerk or a county office on Day 1:
+* **District Jurisdictional Lock:** Fitch filed the estate under **Northern Reclamation District probate**, which CENSUS-NET only lets a **District Registrar of Record** overturn from the Vault 8 Council terminal during a formal hearing. County adjusters (**Artie Delvecchio**), Redding assay clerks, and roadside notaries (**The Notary Ghoul**) have zero probate jurisdiction to void a District death entry.
+* **Compromised Clerks & Pre-Annexation Freeze:** Vault City's outer-gate processing clerks are Halvorsen appointees operating under Lindqvist's pre-annexation probate freeze—turning back any outer-court petition until the full Act IV Charter session convenes.
+* **`citizenExam` Courtesy vs. Probate Standing:** Even if you passed Proconsul Mercer's **`citizenExam`** in Act I, your badge confers **Provisional Citizen access** inside the wall, not CENSUS-NET probate adjudication. Guards may salute you at the gate, but your name still reads *Deceased* on the Vault 8 registry until a living **District resident swears under their birth name** on the Council floor in Act IV.
 
 ### All 11 Act I Endings (+ Indentured Breakout) — Starting Gear, Sponsors & Pursuers
 
@@ -63,7 +69,7 @@ However the ambush ends, you are now **Marked Dead**, you hold **Calloway's Bras
 | :--- | :--- | :--- | :--- |
 | **`reformist`** *(Marsh's Bond)* | Marked Dead (Marsh's Writ) | **Sponsor:** Councilor Marsh. **Pursuer:** Halvorsen's fixers. | Gecko pipeline road, sent north to investigate why Gecko's power treaty is flagged for shutdown. |
 | **`charter`** *(Calloway's Article IV)* | Marked Dead (Free Wastelander) | **Sponsor:** Independent. **Pursuer:** Title Guild bounty crews. | Southern highway past the gate; a courier slipped Calloway's brass cylinder into your pack before Fitch steps out. |
-| **`citizenExam`** *(Proconsul's 100%)* | Marked Dead (Provisional Citizen) | **Sponsor:** Vault City. **Pursuer:** Hardliner resentment + frontier distrust. | Gecko road; guards saluted you at the gate, which makes Fitch's death certificate even colder. |
+| **`citizenExam`** *(Provisional Citizen)* | Marked Dead (Provisional Courtesy) | **Sponsor:** Vault City. **Pursuer:** Hardliner resentment + frontier distrust. | Gecko road; guards saluted your Provisional badge at the gate—courtesy that carries zero weight against CENSUS-NET's probate freeze when Fitch turns the death notice around. |
 | **`mainframe`** *(Vault 8 Override)* | Marked Dead / Flagged (System Ghost) | **Sponsor:** None. **Pursuer:** Title Guild tech-hunters. | Outer scrub trail; your override pinged **Vault 26's** mainframe, and Pip-Boy frequency 88.4 greets you as *"SUB-ADMINISTRATOR 13."* |
 | **`scandal`** *(Guthrie Indictment)* | Marked Dead (Council Witness) | **Sponsor:** Marsh + Dr. Troy. **Pursuer:** Halvorsen's Reno backers. | Gecko pipeline road; Halvorsen is under house arrest, so Reno partners start the count at **55 days** and put heavier hunter squads on the northern roads. |
 | **`ncr`** *(Castellano's Witness)* | Marked Dead (NCR Witness) | **Sponsor:** Deputy Commissioner Frank Castellano. **Pursuer:** Anti-NCR militias & Guild fixers. | West road toward Modoc/Redding; Fitch blocks the trail ahead of Castellano's supply wagon. |

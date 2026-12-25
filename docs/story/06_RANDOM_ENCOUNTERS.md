@@ -1,4 +1,4 @@
-# DYNAMIC RANDOM ENCOUNTER TABLE (REV 13 — 2274)
+# DYNAMIC RANDOM ENCOUNTER TABLE (REV 14 — 2274)
 
 Encounters scale outward by **Geographic Proximity Ring**, **Street Status** (`Clean`, `Flagged`, `Marked Dead`, `Wanted`), and **Active Caravan Wires**—mixing highway violence, famine grit, reclamation-machine dread, and classic *Fallout 2* black comedy.
 
@@ -28,11 +28,11 @@ Encounters scale outward by **Geographic Proximity Ring**, **Street Status** (`C
 
 6. **The Unopened Crate of Spare Water Chips:** A half-buried Vault-Tec freight truck in the Modoc scrub spilling dozens of pristine, completely useless spare Water Chips onto the sand. A lone ghoul sits on a crate selling them as "lucky coasters" for 2 caps each.
 7. **The Ghoul Vault-Tec Salesman:** An ancient, polite ghoul in a tattered trenchcoat pitching *"Priority Plots in Vault 26!"* Chatting him up yields a working pre-war elevator passcode.
-8. **The Choir of the Meter (Fresh Weirdness):** In a dry gulch off the Modoc road, a pre-war Vault-Tec Atmospheric Credit meter still ticks above a working water pipe. Locals discovered singing 1950s jingles into its mic drops the tariff—sparking a dead-serious shotgun turf war between two ranching families over the last intact pre-war songbook. Resolve it, steal the songbook, or hack the meter.
+8. **The Choir of the Meter:** In a dry gulch off the Modoc road, a pre-war Vault-Tec Atmospheric Credit meter still ticks above a working water pipe. Locals discovered singing 1950s jingles into its mic drops the tariff—sparking a dead-serious shotgun turf war between two ranching families over the last intact pre-war songbook. Resolve it, steal the songbook, or hack the meter.
 9. **The Snake-Oil Jet Cook:** A twitchy New Reno dropout trying to brew "diet Jet" out of brahmin dung and Nuka-Cola in a rusted bathtub; help stabilize his still (Science) for free chems or watch it blow his shack sky-high.
-10. **The Moving Parcel (Fresh Frontier Weirdness):** A stubborn pre-war survey bot dragging a 200-year-old brass boundary stake six feet further west every hour—slowly annexing empty scrub into "Vault City Jurisdiction"—while an exhausted farmer trails behind it with a sledgehammer trying to move his fence back.
-10b. **The Bishop Hit-Squad (Vice Fallout):** Spawns on the highway north of New Reno if you double-crossed **Mr. Bishop** in the Jungle Gym prizefight fix or got caught rigging the **Dead-Pool Pit**.
-10c. **The Notary Ghoul *(Redding–New Reno Road — Weirdness With Weight)*:** Working out of a leaning pre-war tollbooth stamped *WASHOE COUNTY NOTARY — EST. 2071*, an ancient, obsessively ethical ghoul clerk still keeps a working brass embosser and wax seal. For a small fee (or fresh ink), he **validates forged tenancy tags and official signatures**—including notarizing **Barnaby Fitch's signature** or authenticating **Vault 26's Blank Notice to Vacate** for Act IV's Core—**but flatly refuses to certify any death he hasn't personally witnessed** (*"No corpse, no stamp; I still have a license to uphold"*).
+10. **The Moving Parcel:** A stubborn pre-war survey bot dragging a 200-year-old brass boundary stake six feet further west every hour—slowly annexing empty scrub into "Vault City Jurisdiction"—while an exhausted farmer trails behind it with a sledgehammer trying to move his fence back.
+10b. **The Bishop Hit-Squad:** Spawns on the highway north of New Reno if you double-crossed **Mr. Bishop** in the Jungle Gym prizefight fix or got caught rigging the **Dead-Pool Pit**.
+10c. **The Notary Ghoul *(Redding–New Reno Road)*:** Working out of a leaning pre-war tollbooth stamped *WASHOE COUNTY NOTARY — EST. 2071*, an ancient, obsessively ethical ghoul clerk still keeps a working brass embosser and wax seal. For a small fee (or fresh ink), he **validates forged tenancy tags and official signatures**—including notarizing **Barnaby Fitch's signature** or authenticating **Vault 26's Blank Notice to Vacate** for Act IV's Core—**but flatly refuses to certify any death he hasn't personally witnessed** (*"No corpse, no stamp; I still have a license to uphold"*), and reminds you his county stamp carries zero Northern Reclamation District probate jurisdiction over Vault City's ledger.
 
 ---
 
@@ -44,6 +44,7 @@ Encounters scale outward by **Geographic Proximity Ring**, **Street Status** (`C
 14. **Van Graff Armed Convoy:** Smooth-talking guards in black-painted combat armor hauling crates of plasma rifles along the Redding–New Reno road—years before Freeside's Silver Rush.
 15. **Followers Mobile Clinic:** Two Followers doctors handing out Rad-Away, venting that *"Kimball's bureaucrats are choking our clinic funding"* (foreshadowing the **2275 NCR–Followers split**) and mentioning *"Dr. Arcade Gannon just wrapped up his Redding rotation and is heading south."*
 16. **Frontier Bank-Run Traders:** Two merchants outside Redding refusing NCR paper bills because *"the Brotherhood hit another NCR gold shipment last month—give me bottle caps or gold dust!"*
+16b. **NCR Annexation Quartermasters *(Days 30–59, Highway 95 & Redding–VC Border)*:** A convoy of NCR supply trucks and uniformed Shady Sands surveyors parked on the county line beside crates stamped `PROVISIONAL NORTHERN ANNEX — HOLD FOR DAY 60 WIRE`, arguing with a Vault City patrol captain over who owns the road shoulder once the ink dries.
 
 ---
 
@@ -59,7 +60,7 @@ Encounters scale outward by **Geographic Proximity Ring**, **Street Status** (`C
 
 ## TIER 5: WILD WASTELAND (RARE)
 
-22. **The Chosen One Propaganda Film Crew:** A theatrical ghoul director in New Reno sunglasses shooting a wildly wrong silent holo-reel titled *"THE CHOSEN ONE VS. THE ENCLAVE SPACE-EMPEROR"* using Brahmin actors and cardboard power armor. Audition as an extra *(Low-INT — **Pure Comedy**)* for 150 caps and a unique prop jacket.
+22. **The Chosen One Propaganda Film Crew:** A theatrical ghoul director in New Reno sunglasses shooting a wildly wrong silent holo-reel titled *"THE CHOSEN ONE VS. THE ENCLAVE SPACE-EMPEROR"* using Brahmin actors and cardboard power armor. Audition as an extra *(Low-INT)* for 150 caps and a unique prop jacket.
 23. **The Neon Priest of Virgin Street:** A barefoot preacher in a busted Elvis jumpsuit handing out **Loaded Dice** (+1 Luck while carried) and prophesying that *"a house in the desert will eat Reno whole."*
 
 ---
