@@ -2082,7 +2082,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
      giftedEditorCheck.inFinal === 8 && giftedEditorCheck.ptsZero === 0 && giftedEditorCheck.tagsLeftZero === 0,
      'Fallout 2 Character Editor (.cr-panel) fixes Gifted overflow math, uses arrow appearance, and disables Female option cleanly: ' + JSON.stringify(giftedEditorCheck));
   // Type a name containing 'M' and digits '13' to prove hotkeys do not hijack name typing, bump age 25 -> 27, step appearance arrows -> 'D' (4 steps backward = 1 step left!)
-  await p.locator('#cc-name').fill('Maren 13');
+  await p.locator('#cc-name').fill('Milo 13');
   await p.locator('[data-ccage="1"]').click(); // 25 -> 26
   await p.locator('[data-ccage="1"]').click(); // 26 -> 27
   await p.locator('[data-cclook-step="-1"]').click(); // '' -> 'D' via arrow!
@@ -2111,7 +2111,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     const tracked = !!state.story.ridgeTracked;
     hide();
     // Save & reload to verify full custom profile persistence
-    const saved = saveSlot21(9, 'Maren Custom');
+    const saved = saveSlot21(9, 'Milo Custom');
     restart();
     const loaded = loadSlot21(9);
     return {
@@ -2119,7 +2119,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
       initLk, initIn, initAP, doc, outd, gamb, lv2, sp2, hasTrackOpt, tracked, saved, loaded
     };
   });
-  ok(savantCheck.name === 'Maren 13' && savantCheck.age === 27 && savantCheck.look === 'D' && savantCheck.restoredLook === 'D' &&
+  ok(savantCheck.name === 'Milo 13' && savantCheck.age === 27 && savantCheck.look === 'D' && savantCheck.restoredLook === 'D' &&
      savantCheck.initLk === 9 && savantCheck.initIn === 8 && savantCheck.initAP === 8 &&
      savantCheck.doc === 29 && savantCheck.outd === 38 && savantCheck.gamb === 55 &&
      savantCheck.lv2 === 2 && savantCheck.sp2 === 16 && savantCheck.hasTrackOpt && savantCheck.tracked &&
@@ -2152,7 +2152,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     hide();
     return { noStyleBtn, nameTxt, ageTxt, noStaleStyleCopy, beforeDoc, afterDoc, beforeSP, afterSP, traitsReadOnly };
   });
-  ok(sheetCheck.noStyleBtn && sheetCheck.nameTxt === 'Maren 13' && sheetCheck.ageTxt === 'Age 27' &&
+  ok(sheetCheck.noStyleBtn && sheetCheck.nameTxt === 'Milo 13' && sheetCheck.ageTxt === 'Age 27' &&
      sheetCheck.noStaleStyleCopy && sheetCheck.afterDoc === sheetCheck.beforeDoc + 2 &&
      sheetCheck.afterSP === sheetCheck.beforeSP - 1 && sheetCheck.traitsReadOnly,
      'Fixed In-Game Character Sheet removes Style menu, shows real Name/Age, cleans stale text, spends Tagged Skill Points (+2%), and shows read-only Traits: ' + JSON.stringify(sheetCheck));
@@ -2769,7 +2769,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     hide();
     state.story.act1Outcome = 'scandal';
     checkZoneExitAccess({ kind: 'world' });
-    const worldPreviewSynced = modal.open && pane.textContent.includes('55-Day Probate & Annexation Clock') && pane.textContent.includes('Barnaby Fitch') && pane.textContent.includes('Northern Reclamation District');
+    const worldPreviewSynced = modal.open && pane.textContent.includes('55-Day Probate & Annexation Clock') && pane.textContent.includes('Barnaby Fitch') && pane.textContent.includes('Northern Reclamation District') && pane.textContent.includes('Day 45') && pane.textContent.includes('amended certificates') && pane.textContent.includes('Clara Penn') && pane.textContent.includes('VAULT 26');
     hide();
 
     return {

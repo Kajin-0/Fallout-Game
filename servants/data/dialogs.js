@@ -3735,10 +3735,10 @@ window.initServantsModule = function initServantsModule() {
         else if (s.murderOutcome === 'blackmailed') lines.push('Councilor Halvorsen quietly buried probate clerk Guthrie’s autopsy file — and never forgot the Vault 13 servant who knew what happened at 02:15.');
         if (s.bosRecognized || s.haleOutcome === 'bosDuel') {
           lines.push('Up on the northern red-rock ridge, Relay 04 finally fell quiet. Knight Torrence carried your Navarro patrol log south toward Hidden Valley — remembering a Vault 13 survivor who faced down Enclave Advanced Power Armor and walked away.' +
-            (s.haleOutcome === 'talked' ? ' Spared on the ridge, Corporal McAllister slipped south without his armor toward New Reno.' : ''));
+            (s.haleOutcome === 'talked' ? ' Spared on the ridge, Corporal McAllister slipped south without his armor toward New Reno — laying low in Commercial Row with his Navarro dossier still buried.' : ''));
         } else if (s.haleOutcome === 'talked') {
-          lines.push('Up on the northern red-rock ridge, Relay 04 finally fell quiet. Shaken by your Vault 13 suit, Corporal McAllister handed over his Navarro patrol log and vanished south toward New Reno' +
-            (s.rookGotEnclaveDisk ? ' while NCR Intelligence quietly archived the disk.' : ' — a ghost waiting on the frontier roads.'));
+          lines.push('Up on the northern red-rock ridge, Relay 04 finally fell quiet. Shaken by your Vault 13 suit, Corporal McAllister handed over his Navarro patrol log and slipped south toward New Reno’s Commercial Row — a wary frontier contact keeping his Navarro dossier buried' +
+            (s.rookGotEnclaveDisk ? ' while NCR Intelligence quietly archived the disk.' : ' until your paths cross again.'));
         } else if (s.haleOutcome === 'corvusSold') {
           lines.push('Tipped off by your deal with Councilor Halvorsen, Vault City patrols swept Relay 04 — finding only scorched basalt and an empty bunker where Corporal McAllister had already vanished north.');
         } else if (s.enclaveFragmentFound) {
@@ -3746,6 +3746,7 @@ window.initServantsModule = function initServantsModule() {
         } else {
           lines.push('Across the Courtyard, Acquisition guards still whispered “Enclave infiltrators” whenever Heat climbed — unaware that real ghosts in black power armor were already walking the northern roads.');
         }
+        lines.push('Beneath the Inner Wall drainage grilles, fresh sterile water filters and mislabeled Vault 8 ration chits kept turning up in the Stacks bearing a neat junior clerk’s cipher — quiet proof that at least one young Citizen inside Vault City Proper, Clara Penn, was risking everything to keep the outer tenements alive.');
         return lines.join('\n\n');
       })();
 
@@ -3783,7 +3784,7 @@ window.initServantsModule = function initServantsModule() {
           kicker: 'ACT II PREVIEW   ·   NW NEVADA & NORTHERN CALIFORNIA (2274)',
           title: act2ClockDays === 55 ? 'The Fifty-Five-Day Probate & Annexation Clock' : 'The Sixty-Day Probate & Annexation Clock',
           body: act2ClockLead + '\n\n' +
-                'On Day 1 out on the road, Barnaby Fitch waits at a folding table with your name on a pre-dated Death Certificate (Marked Dead) and rifles behind his chair — because while Calloway’s registered tenant lives, the Title Guild’s reclamation depots cannot clear the northern towns.\n\n' +
+                'On Day 1 out on the road, Barnaby Fitch waits at a folding table with your name on a pre-dated Death Certificate (Marked Dead) and rifles behind his chair — because while Calloway’s registered tenant lives, the Title Guild’s reclamation depots cannot clear the northern towns. If Fitch walks away breathing, he keeps dogging the highways with freshly amended death certificates as the frontier tightens: Day 45 slashes Stacks heat and rations, Day 50 cycles depot vents, and Day 55 locks Vault City’s Inner Gate into martial siege.\n\n' +
                 'Gecko’s ghouls hold the power plant under Lenny and Skeeter’s apprentice Dottie (Harold’s old chair sits empty since he wandered east). Modoc’s creek farms brace for night raiders, Redding’s gold mines choke under Kimball’s ranch barons and Brotherhood raids, and New Reno’s families panic as the New Vegas Strip lights up. Out along the roads, Klamath, The Den, Broken Hills’s ruins, Sierra Army Depot, Vault 26, and Navarro’s ghosts all wait — thirty-two years after the oil rig burned.\n\n' +
                 'You may keep exploring all 13 Vault City locations, upgrade weapons with Valerie, or save your Act I state for Act II.',
           foot: 'END OF ACT I — SERVANTS OF THE GATE   ·   ACT II CLOCK: ' + act2ClockDays + ' DAYS'
@@ -5417,8 +5418,8 @@ window.initServantsModule = function initServantsModule() {
       audio.play('ui');
       const clockDays = s.act1Outcome === 'scandal' ? 55 : 60;
       const handoffLine = s.act1Outcome
-        ? 'Act I complete (' + s.act1Outcome.toUpperCase() + ') — Day 1 on the road opens with Barnaby Fitch waiting at a folding table carrying your pre-dated Death Certificate (Marked Dead) and a live ' + clockDays + '-day probate & annexation clock.'
-        : 'Resolve your Second Auction inside Vault City first — Act II opens on Day 1 with Barnaby Fitch waiting on the frontier road once Act I is complete.';
+        ? 'Act I complete (' + s.act1Outcome.toUpperCase() + ') — Day 1 on the road opens with Barnaby Fitch waiting at a folding table carrying your pre-dated Death Certificate (Marked Dead) and a live ' + clockDays + '-day probate & annexation clock (Day 45 Stacks cuts · Day 50 depot vents · Day 55 Inner Gate siege). Let Fitch live and he returns with amended certificates; inside Vault City Proper, junior clerk Clara Penn’s quiet supply cipher still points home.'
+        : 'Resolve your Second Auction inside Vault City first — Act II opens on Day 1 with Barnaby Fitch waiting on the frontier road once Act I is complete (Day 45 Stacks cuts · Day 50 depot vents · Day 55 Inner Gate siege).';
       show('World Map   /   NW Nevada & Northern California (2274)', 'Leaving Vault City — Act II Preview',
         'Beyond Vault City’s southern arch gate lies the Northwestern Nevada and Northern California frontier (Act II — ' + clockDays + '-Day Probate & Annexation Clock on Calloway’s Northern Reclamation District tenancy):\n\n' +
         '• GECKO — Ghoul reactor town powering Vault City’s grid (Lenny & Dottie; Harold’s old chair sits empty).\n' +
