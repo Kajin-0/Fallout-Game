@@ -140,22 +140,17 @@ window.initServantsModule = function initServantsModule() {
     const map = { ST: 'strength', PE: 'perception', EN: 'endurance', CH: 'charisma', IN: 'intelligence', AG: 'agility', LK: 'luck' };
     const key = map[code] || code.toLowerCase();
     const perkBonus = (code === 'IN' && typeof perkRank2274 === 'function') ? perkRank2274('smoothTalker') * 2 : 0;
+    if (typeof effectiveStat2274 === 'function') {
+      return (effectiveStat2274(key, state) + perkBonus) >= minVal;
+    }
     const chemBonus = typeof chemMod2274 === 'function' ? chemMod2274(code.toLowerCase()) : 0;
-    const bonus = perkBonus + chemBonus;
-    try {
-      const sp = CharacterStats.open(state).special;
-      if (Array.isArray(sp)) {
-        const row = sp.find(s => s.code === code || s.id === key);
-        if (row && typeof row.value === 'number') return (row.value + bonus) >= minVal;
-      } else if (sp && typeof sp[key] === 'number') {
-        return (sp[key] + bonus) >= minVal;
-      }
-    } catch {}
-    return ((state?.profile?.[key] ?? 5) + bonus) >= minVal;
+    return ((state?.profile?.[key] ?? 5) + perkBonus + chemBonus) >= minVal;
   }
   function isLowInt() { return !hasStat('IN', 4); }
   function onDayAdvance2274(prevDay, newDay) {
     const s = st();
+    state.firstAidUses = 3;
+    state.doctorUses = 2;
     if (newDay >= 2 && !s.bramRestockedDay2) {
       s.bramRestockedDay2 = true;
       if (state.merchants?.bram?.bag) {
@@ -203,7 +198,7 @@ window.initServantsModule = function initServantsModule() {
   function harmPlayer(dmg, msg) {
     const dealt = Math.max(1, dmg | 0);
     state.hp = Math.max(1, state.hp - dealt);
-    try { audio.play('hit'); } catch { try { audio.play('denied'); } catch {} }
+    try { audio.play('recoil'); } catch { try { audio.play('denied'); } catch {} }
     if (typeof spawnFloat16 === 'function') spawnFloat16(player, '−' + dealt + ' HP', 'dmg');
     if (typeof renderVitals === 'function') renderVitals();
     if (msg) update(msg);
@@ -555,8 +550,31 @@ window.initServantsModule = function initServantsModule() {
 
   const origUseItem = useItem;
   useItem = function (id) {
-    if (goods[id]?.chem || goods[id]?.antidoteChem) {
+    if (goods[id]?.chem || goods[id]?.antidoteChem || goods[id]?.jetCure || goods[id]?.radCure) {
       return useChem2274(id);
+    }
+    if (id === 'doctorsBag' && (state.crippled || state.poison > 0) && (state.bag[id] || 0) > 0) {
+      const fromPack = modal.open && modal.classList.contains('inventory');
+      if (inBattle() && !fromPack && !spend(2)) return;
+      state.bag[id] -= 1;
+      if (!state.bag[id]) delete state.bag[id];
+      const curedP = state.poison > 0, curedC = !!state.crippled;
+      state.poison = 0; state.crippled = null;
+      const gain = Math.min(state.maxHP - state.hp, goods[id].heal || 20);
+      state.hp += gain;
+      audio.play('stimpak');
+      spawnFloat16(player, curedC ? 'MENDED' : 'CURED', 'heal');
+      renderVitals(); renderSlot();
+      hide();
+      return update("Used Doctor's Bag — " + [curedC && 'crippled limb splinted', curedP && 'venom purged', gain && ('+' + gain + ' HP')].filter(Boolean).join(', ') + '.');
+    }
+    if (id === 'geigerCounter') {
+      startAudio(); audio.play('tick');
+      const rads = state.rads || 0;
+      const radRes = Math.min(95, 2 * effectiveStat2274('endurance') + (typeof chemMod2274 === 'function' ? chemMod2274('radRes') : 0));
+      return show('Electronics   /   Geiger Counter', 'Wattz C-Radz Geiger Counter',
+        'The Geiger counter ticks quietly in your palm.\n\n• Absorbed Dose: ' + rads + ' rem (' + (rads === 0 ? 'Clean' : rads < 100 ? 'Mild' : 'Elevated') + ')\n• Radiation Resistance: ' + radRes + '%\n• Ambient Reading: Vault City perimeter reads nominal background radiation.',
+        [['Put away.', hide]]);
     }
     if (id === 'mine' || id === 'dynamite') {
       return plantTrap2274(id);
@@ -783,7 +801,7 @@ window.initServantsModule = function initServantsModule() {
         cp.hp += gain;
         state.bag[itemId] = Math.max(0, (state.bag[itemId] || 1) - 1);
         if (!state.bag[itemId]) delete state.bag[itemId];
-        audio.play('pickup');
+        audio.play((itemId === 'shot' || itemId === 'super' || itemId === 'antidote' || itemId === 'doctorsBag' || itemId === 'firstAidKit' || itemId === 'fieldMedicKit') ? 'stimpak' : 'pickup');
         spawnFloat16(cp, '+' + gain + ' HP', 'heal');
         return update('You use ' + item.name + ' on ' + cp.name + ' (+' + gain + ' HP).');
       }
@@ -793,7 +811,7 @@ window.initServantsModule = function initServantsModule() {
         npcTgt.hp += gain;
         state.bag[itemId] = Math.max(0, (state.bag[itemId] || 1) - 1);
         if (!state.bag[itemId]) delete state.bag[itemId];
-        audio.play('pickup');
+        audio.play((itemId === 'shot' || itemId === 'super' || itemId === 'antidote' || itemId === 'doctorsBag' || itemId === 'firstAidKit' || itemId === 'fieldMedicKit') ? 'stimpak' : 'pickup');
         spawnFloat16(npcTgt, '+' + gain + ' HP', 'heal');
         return update('You use ' + item.name + ' on ' + npcTgt.name + ' (+' + gain + ' HP).');
       }
@@ -4692,10 +4710,10 @@ window.initServantsModule = function initServantsModule() {
               if (Math.random() * 100 < odd) {
                 const dmg = Math.max(4, Math.floor(stVal * 1.1 + 3 + Math.random() * 5) + (heavy ? 3 : 0));
                 fHP -= dmg;
-                audio.play('hit');
+                audio.play('impact');
                 lines.push('Your crisp jab snaps ' + b.foe + '’s head back for ' + dmg + ' damage!');
               } else {
-                audio.play('miss');
+                audio.play('dodge');
                 lines.push(b.foe + ' slips your jab.');
               }
             } else if (move === 'haymaker') {
@@ -4704,17 +4722,17 @@ window.initServantsModule = function initServantsModule() {
                 const dmg = Math.max(8, Math.floor(stVal * 1.8 + 6 + Math.random() * 8) + (heavy ? 4 : 0));
                 fHP -= dmg;
                 if (Math.random() < 0.35) fStun = true;
-                audio.play('hit');
+                audio.play(fStun ? 'critical' : 'impact');
                 lines.push('THWACK! Your heavy haymaker rocks ' + b.foe + ' for ' + dmg + ' damage' + (fStun ? ' — STAGGERED!' : '!'));
               } else {
-                audio.play('miss');
+                audio.play('dodge');
                 lines.push('Your wild haymaker whistles past ' + b.foe + '’s chin!');
               }
             } else if (move === 'guard') {
               guarding = true;
               const counterDmg = Math.max(3, Math.floor(stVal * 0.9 + 2 + Math.random() * 4));
               fHP -= counterDmg;
-              audio.play('hit');
+              audio.play('impact');
               lines.push('You tuck your chin, absorb the rush, and clip ' + b.foe + ' with a short counter-hook (' + counterDmg + ' dmg)!');
             }
             if (fHP <= 0) {
@@ -5844,14 +5862,19 @@ window.initServantsModule = function initServantsModule() {
           (!s.tunnelsDiscovered ? '• Uncharted service shafts are off detail. Look for a way down on foot.' : '• Your tunnel route is off the books.')) +
         '</div>';
     } else if (tab === 'rest') {
+      const restGate = typeof canRest21 === 'function' ? canRest21() : { ok: !inBattle(), why: 'Cannot rest in combat.' };
+      const enVal = typeof effectiveStat2274 === 'function' ? effectiveStat2274('endurance') : (state.profile?.endurance ?? 5);
+      const hpPerHr = Math.max(4, Math.floor(enVal / 2) + 3);
       crtHtml = '<h4>Alarm Clock &amp; Rest</h4>' +
-        '<p class="pip21-log">Rest to recover hit points and pass the hours until your Day-3 auction.</p>' +
+        '<p class="pip21-log">Recovery: ' + hpPerHr + ' HP/hr (EN ' + enVal + ').' + (state.poison ? ' Poison severity: ' + state.poison + '.' : '') +
+        (state.companion && !state.companion.dead && !state.companion.downed ? ' Party rests together.' : '') + '</p>' +
+        (!restGate.ok ? '<p class="pip21-log" style="color:#ff7e5e">! ' + restGate.why + '</p>' : '') +
         '<div class="pip21-restgrid">' +
-        '<button type="button" data-rest="1">Rest 1 hour</button>' +
-        '<button type="button" data-rest="4">Rest 4 hours</button>' +
-        '<button type="button" data-rest="night">Wait until nightfall (21:00)</button>' +
-        '<button type="button" data-rest="morning">Wait until morning (07:00)</button>' +
-        '<button type="button" data-rest="0">Rest until healed</button>' +
+        '<button type="button" data-rest="1"' + (restGate.ok ? '' : ' disabled') + '>Rest 1 hour</button>' +
+        '<button type="button" data-rest="4"' + (restGate.ok ? '' : ' disabled') + '>Rest 4 hours</button>' +
+        '<button type="button" data-rest="night"' + (restGate.ok ? '' : ' disabled') + '>Wait until nightfall (21:00)</button>' +
+        '<button type="button" data-rest="morning"' + (restGate.ok ? '' : ' disabled') + '>Wait until morning (07:00)</button>' +
+        '<button type="button" data-rest="0"' + (restGate.ok ? '' : ' disabled') + '>Rest until healed</button>' +
         '</div>';
     } else {
       const readableDocs = ['bondReceipt', 'connarLedger', 'connarHolotape', 'raidLedger', 'patronCharter', 'citizenshipHash', 'waterChipRelic', 'reddingWaybill', 'enclaveFragment', 'enclaveHolodisk', 'probateBadge']
@@ -5886,7 +5909,10 @@ window.initServantsModule = function initServantsModule() {
       window.travelToZone(dest);
     });
     pane.querySelectorAll('[data-rest]').forEach(b => b.onclick = () => {
-      if (inBattle()) return warn('Cannot rest in combat.');
+      const restGate = typeof canRest21 === 'function' ? canRest21() : { ok: !inBattle(), why: 'Cannot rest in combat.' };
+      if (!restGate.ok) { audio.play('denied'); return warn(restGate.why); }
+      const enVal = typeof effectiveStat2274 === 'function' ? effectiveStat2274('endurance') : (state.profile?.endurance ?? 5);
+      const hpPerHr = Math.max(4, Math.floor(enVal / 2) + 3);
       const code = b.dataset.rest;
       const curMin = state.clockMin % 1440;
       let deltaMin = 60;
@@ -5898,25 +5924,44 @@ window.initServantsModule = function initServantsModule() {
         deltaMin = target > curMin ? target - curMin : (1440 - curMin) + target;
       } else {
         const raw = Number(code);
-        const hrs = raw > 0 ? raw : Math.max(1, Math.ceil((state.maxHP - state.hp) / 6));
+        const hrs = raw > 0 ? raw : Math.max(1, Math.ceil((state.maxHP - state.hp) / hpPerHr));
         deltaMin = hrs * 60;
       }
       const hrs = Math.max(1, Math.round(deltaMin / 60));
       const prevDay = Math.floor(state.clockMin / 1440);
       const oldStoryDay = st().day;
       advanceClock21(deltaMin);
-      if (Math.floor(state.clockMin / 1440) > prevDay) {
+      const crossedDay = Math.floor(state.clockMin / 1440) > prevDay;
+      if (crossedDay) {
         st().day = Math.min(3, st().day + 1);
         onDayAdvance2274(oldStoryDay, st().day);
       }
+      if (crossedDay || hrs >= 6) {
+        state.firstAidUses = 3;
+        state.doctorUses = 2;
+      }
+      let poisonDmg = 0;
+      if (state.poison > 0) {
+        const ticks = Math.min(state.poison, Math.max(1, Math.floor(deltaMin / 30)));
+        for (let i = 0; i < ticks; i++) {
+          const dmg = Math.min(Math.max(0, state.hp - 1), Math.max(1, Math.ceil(state.poison / 2)));
+          state.poison = Math.max(0, state.poison - 1);
+          if (dmg > 0) { state.hp -= dmg; poisonDmg += dmg; }
+        }
+      }
       if (typeof tickChems2274 === 'function') tickChems2274();
-      state.hp = Math.min(state.maxHP, state.hp + hrs * 6);
+      const healed = Math.min(state.maxHP - state.hp, hrs * hpPerHr);
+      state.hp += healed;
+      const cp = state.companion;
+      if (cp && !cp.dead && !cp.downed && cp.hp < cp.maxHP) {
+        cp.hp = Math.min(cp.maxHP, cp.hp + hrs * hpPerHr);
+      }
       renderVitals(); syncSky21();
       window.refreshZoneMarkers?.();
       if (typeof renderScene16 === 'function') renderScene16();
       audio.play('skillOk');
       const clkNow = formatClock21();
-      update('Rested ' + hrs + 'h. Clock: ' + (clkNow.time || clkNow) + ' (' + (window.isNight2274() ? 'Night shift' : 'Day shift') + ', Day ' + st().day + ' of 3).');
+      update('Rested ' + hrs + 'h.' + (healed ? ' Recovered ' + healed + ' HP.' : '') + (poisonDmg ? ' Suffered ' + poisonDmg + ' poison dmg.' : '') + ' Clock: ' + (clkNow.time || clkNow) + ' (' + (window.isNight2274() ? 'Night shift' : 'Day shift') + ', Day ' + st().day + ' of 3).');
       if (checkDay3Summons2274()) return;
       openPipBoy21('rest');
     });

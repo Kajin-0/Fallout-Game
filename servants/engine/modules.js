@@ -541,11 +541,15 @@ class Soundscape {
     src.stop(t + len + .01);
   }
   _yard() {
-    // Wind gusts and intermittent resonance in the empty pipes.
+    // Wind gusts and intermittent resonance in the empty pipes (suppressed indoors or when official windAmb loops).
     const v = this._voice.bind(this), r = Math.random();
-    v(225 + 145*r, .077, 11, 0, 515 - 170*r, .66, 3.4);
-    v(1600, .016 + .013*r, 9, .35, 820, .93, 2.6);
-    if (r < .47) v(106, .056, 6.5, 1.1, 94, 4.5, 1.4);
+    const indoor = !!(typeof state === 'object' && (state?.room || window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.indoor));
+    const hasOfficialWind = !!(typeof Ambient21 === 'object' && Ambient21.mode?.() === 'yard' && this.bank?.clips?.has('windAmb'));
+    if (!indoor && !hasOfficialWind) {
+      v(225 + 145*r, .077, 11, 0, 515 - 170*r, .66, 3.4);
+      v(1600, .016 + .013*r, 9, .35, 820, .93, 2.6);
+      if (r < .47) v(106, .056, 6.5, 1.1, 94, 4.5, 1.4);
+    }
     if (!this.music && --this.motif <= 0) {
       this.motif = 4 + Math.floor(Math.random()*4);
       const n = [146.83, 164.81, 174.61, 220, 261.63][Math.floor(Math.random()*5)];
@@ -785,7 +789,10 @@ class Soundscape {
   play(id, action) {
     if (!this.enabled || !this.ctx || document.hidden) return;
     const now = this.ctx.currentTime;
-    if (now - this.last[id] < (id === 'scuttle' ? .58 : id === 'step' ? .14 : id === 'tick' ? .055 : id === 'pistol18' || id === 'shotgunFire' ? .042 : .075)) return;
+    const fastShotCue = id === 'pistol18' || id === 'smgBurst' || id === 'pistol223Fire' || id === 'rifleFire' ||
+      id === 'shotgunFire' || id === 'shotgunBurst' || id === 'plasmaFire' || id === 'laserFire' || id === 'laserPistolFire' ||
+      id === 'bulletHit' || id === 'pistol223Hit' || id === 'rifleHit' || id === 'shotgunHit' || id === 'plasmaHit' || id === 'laserHit';
+    if (now - this.last[id] < (id === 'scuttle' ? .58 : id === 'step' ? .14 : id === 'tick' ? .055 : fastShotCue ? .038 : .075)) return;
     this.last[id] = now;
     // Apply debounce before alternating sides. A suppressed step never
     // advances the cadence, and every combat result still plays just once.
@@ -1042,7 +1049,7 @@ function roll18(ms){
 }
 for(const evt of ['keydown','keyup','pointerdown','pointerup','click','dblclick','contextmenu','wheel']){
  window.addEventListener(evt,e=>{
-  if(!gate18&&!motion20&&!maleMotion.demo)return;
+  if(!gate18&&(!motion20||modal?.open)&&!maleMotion.demo)return;
   if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();
  },{capture:true,passive:false});
 }
@@ -1084,22 +1091,60 @@ function load18(prefer,id=handAction(state)){
  mag.ammoType=want;
  mag.rounds+=n;state.bag[want]-=n;return true;
 }
-// Authentic Fallout 2 per-weapon sound profile (matches official Weapons.zip sound IDs + public synth cues).
+// Authentic Fallout 2 per-weapon sound profile (covers all core + cataloged Fallout 2 weapons cleanly).
 function weaponSfx2274(id) {
-  return {
-    pistol:        { fire: 'pistol18',      burst: null,           reload: 'reload18',        dry: 'dryFire',      hit: 'bulletHit' },
-    smg10:         { fire: 'pistol18',      burst: 'smgBurst',     reload: 'reload18',        dry: 'dryFire',      hit: 'bulletHit' },
-    pistol223:     { fire: 'pistol223Fire', burst: null,           reload: 'pistol223Reload', dry: 'pistol223Dry', hit: 'pistol223Hit' },
-    huntingRifle:  { fire: 'rifleFire',     burst: null,           reload: 'rifleReload',     dry: 'rifleDry',     hit: 'rifleHit' },
-    combatShotgun: { fire: 'shotgunFire',   burst: 'shotgunBurst', reload: 'shotgunReload',   dry: 'shotgunDry',   hit: 'shotgunHit' },
-    plasmaPistol:  { fire: 'plasmaFire',    burst: null,           reload: 'plasmaReload',    dry: 'plasmaDry',    hit: 'plasmaHit', energy: true },
-    laserRifle:    { fire: 'laserFire',     burst: null,           reload: 'laserReload',     dry: 'laserDry',     hit: 'laserHit',  energy: true },
-    laserPistol:   { fire: 'laserPistolFire', burst: null,         reload: 'laserPistolReload', dry: 'laserPistolDry', hit: 'laserHit', energy: true },
-    spear:          { fire: 'spearThrust',   burst: 'spearThrow',   reload: 'reload18',        dry: 'dryFire',      hit: 'spearHit' },
-    sharpenedSpear: { fire: 'spearThrust',   burst: 'spearThrow',   reload: 'reload18',        dry: 'dryFire',      hit: 'spearHit' },
-    throwingSpear:  { fire: 'spearThrow',    burst: 'spearThrow',   reload: 'reload18',        dry: 'dryFire',      hit: 'spearHit' }
-  }[id] || { fire: 'pistol18', burst: null, reload: 'reload18', dry: 'dryFire', hit: 'bulletHit' };
+  const map = {
+    pistol:             { fire: 'pistol18',        burst: null,           reload: 'reload18',          dry: 'dryFire',        hit: 'bulletHit' },
+    smg10:              { fire: 'pistol18',        burst: 'smgBurst',     reload: 'reload18',          dry: 'dryFire',        hit: 'bulletHit' },
+    pistol14mm:         { fire: 'pistol223Fire',   burst: null,           reload: 'pistol223Reload',   dry: 'pistol223Dry',   hit: 'pistol223Hit' },
+    pistol223:          { fire: 'pistol223Fire',   burst: null,           reload: 'pistol223Reload',   dry: 'pistol223Dry',   hit: 'pistol223Hit' },
+    needlerPistol:      { fire: 'pistol18',        burst: null,           reload: 'pistol223Reload',   dry: 'pistol223Dry',   hit: 'bulletHit' },
+    gaussPistol:        { fire: 'pistol223Fire',   burst: null,           reload: 'pistol223Reload',   dry: 'pistol223Dry',   hit: 'pistol223Hit' },
+    greaseGun:          { fire: 'pistol18',        burst: 'smgBurst',     reload: 'reload18',          dry: 'dryFire',        hit: 'bulletHit' },
+    tommyGun:           { fire: 'pistol18',        burst: 'smgBurst',     reload: 'reload18',          dry: 'dryFire',        hit: 'bulletHit' },
+    hkP90c:             { fire: 'pistol18',        burst: 'smgBurst',     reload: 'reload18',          dry: 'dryFire',        hit: 'bulletHit' },
+    hkG11:              { fire: 'rifleFire',       burst: 'smgBurst',     reload: 'rifleReload',       dry: 'rifleDry',       hit: 'rifleHit' },
+    huntingRifle:       { fire: 'rifleFire',       burst: null,           reload: 'rifleReload',       dry: 'rifleDry',       hit: 'rifleHit' },
+    sniperRifle:        { fire: 'rifleFire',       burst: null,           reload: 'rifleReload',       dry: 'rifleDry',       hit: 'rifleHit' },
+    gaussRifle:         { fire: 'rifleFire',       burst: null,           reload: 'rifleReload',       dry: 'rifleDry',       hit: 'rifleHit' },
+    bozar:              { fire: 'rifleFire',       burst: 'smgBurst',     reload: 'rifleReload',       dry: 'rifleDry',       hit: 'rifleHit' },
+    lightSupportWeapon: { fire: 'rifleFire',       burst: 'smgBurst',     reload: 'rifleReload',       dry: 'rifleDry',       hit: 'rifleHit' },
+    m60:                { fire: 'rifleFire',       burst: 'smgBurst',     reload: 'rifleReload',       dry: 'rifleDry',       hit: 'rifleHit' },
+    vindicatorMinigun:  { fire: 'rifleFire',       burst: 'smgBurst',     reload: 'rifleReload',       dry: 'rifleDry',       hit: 'rifleHit' },
+    combatShotgun:      { fire: 'shotgunFire',     burst: 'shotgunBurst', reload: 'shotgunReload',     dry: 'shotgunDry',     hit: 'shotgunHit' },
+    pancorJackhammer:   { fire: 'shotgunFire',     burst: 'shotgunBurst', reload: 'shotgunReload',     dry: 'shotgunDry',     hit: 'shotgunHit' },
+    flamer:             { fire: 'explosion',       burst: null,           reload: 'rifleReload',       dry: 'rifleDry',       hit: 'explosion', energy: true },
+    rocketLauncher:     { fire: 'explosion',       burst: null,           reload: 'shotgunReload',     dry: 'rifleDry',       hit: 'explosion' },
+    plasmaPistol:       { fire: 'plasmaFire',      burst: null,           reload: 'plasmaReload',      dry: 'plasmaDry',      hit: 'plasmaHit', energy: true },
+    plasmaRifle:        { fire: 'plasmaFire',      burst: null,           reload: 'plasmaReload',      dry: 'plasmaDry',      hit: 'plasmaHit', energy: true },
+    laserRifle:         { fire: 'laserFire',       burst: null,           reload: 'laserReload',       dry: 'laserDry',       hit: 'laserHit',  energy: true },
+    laserRifleExt:      { fire: 'laserFire',       burst: null,           reload: 'laserReload',       dry: 'laserDry',       hit: 'laserHit',  energy: true },
+    gatlingLaser:       { fire: 'laserFire',       burst: 'laserFire',    reload: 'laserReload',       dry: 'laserDry',       hit: 'laserHit',  energy: true },
+    laserPistol:        { fire: 'laserPistolFire', burst: null,           reload: 'laserPistolReload', dry: 'laserPistolDry', hit: 'laserHit',  energy: true },
+    pulsePistol:        { fire: 'laserPistolFire', burst: null,           reload: 'laserPistolReload', dry: 'laserPistolDry', hit: 'laserHit',  energy: true },
+    pulseRifle:         { fire: 'laserFire',       burst: null,           reload: 'laserReload',       dry: 'laserDry',       hit: 'laserHit',  energy: true },
+    spear:              { fire: 'spearThrust',     burst: 'spearThrow',   reload: 'reload18',          dry: 'dryFire',        hit: 'spearHit' },
+    sharpenedSpear:     { fire: 'spearThrust',     burst: 'spearThrow',   reload: 'reload18',          dry: 'dryFire',        hit: 'spearHit' },
+    throwingSpear:      { fire: 'spearThrow',      burst: 'spearThrow',   reload: 'reload18',          dry: 'dryFire',        hit: 'spearHit' },
+    ripper:             { fire: 'spearThrust',     burst: null,           reload: 'plasmaReload',      dry: 'dryFire',        hit: 'spearHit' },
+    megaPowerFist:      { fire: 'punch',           burst: null,           reload: 'plasmaReload',      dry: 'dryFire',        hit: 'impact' },
+    molotov:            { fire: 'spearThrow',      burst: 'spearThrow',   reload: 'reload18',          dry: 'dryFire',        hit: 'explosion' },
+    fragGrenade:        { fire: 'spearThrow',      burst: 'spearThrow',   reload: 'reload18',          dry: 'dryFire',        hit: 'explosion' },
+    plasmaGrenade:      { fire: 'spearThrow',      burst: 'spearThrow',   reload: 'reload18',          dry: 'dryFire',        hit: 'plasmaHit', energy: true },
+    pulseGrenade:       { fire: 'spearThrow',      burst: 'spearThrow',   reload: 'reload18',          dry: 'dryFire',        hit: 'laserHit',  energy: true },
+    flare:              { fire: 'spearThrow',      burst: 'spearThrow',   reload: 'reload18',          dry: 'dryFire',        hit: 'tick' }
+  };
+  if (map[id]) return map[id];
+  const w = typeof goods === 'object' ? goods?.[id]?.weapon : null;
+  if (w?.energy === 'plasma') return map.plasmaPistol;
+  if (w?.energy === 'laser' || w?.energy === 'electrical') return w.twoHanded ? map.laserRifle : map.laserPistol;
+  if (w?.energy === 'fire' || w?.energy === 'explode') return map.rocketLauncher;
+  if (w?.throwOnly) return map.throwingSpear;
+  if (w && !w.capacity) return w.skill === 'unarmed' ? map.megaPowerFist : map.spear;
+  if (w?.twoHanded) return w.burst ? map.bozar : map.huntingRifle;
+  return { fire: 'pistol18', burst: w?.burst ? 'smgBurst' : null, reload: 'reload18', dry: 'dryFire', hit: 'bulletHit' };
 }
+window.weaponSfx2274 = weaponSfx2274;
 function reload18(){
  const id=handAction(state),w=goods[id]?.weapon;
  if(!w?.capacity||!canManage()||modal.open)return;
@@ -1150,7 +1195,7 @@ function mode18(id=handAction(state),target=activeTarget()){
  const bonus=thrust?Math.max(1,effSt-5):0;
  const mod=!!state?.story?.weaponMods?.[id];
  const modMin=mod?(id==='pistol'?3:4):0,modMax=mod?(id==='pistol'?4:5):0,modCrit=mod&&id==='huntingRifle'?8:0;
- const maxRange=w.throwOnly?(w.spearFlight?Math.min(w.range,3*state.profile.strength):Math.min(w.range,4+state.profile.strength)):throwing?Math.min(w.throwRange??8,3*state.profile.strength):burst?w.burstRange:w.range+(mod&&id==='huntingRifle'?6:0);
+ const maxRange=w.throwOnly?(w.spearFlight?Math.min(w.range,3*effSt):Math.min(w.range,4+effSt)):throwing?Math.min(w.throwRange??8,3*effSt):burst?w.burstRange:w.range+(mod&&id==='huntingRifle'?6:0);
  return {id:w.capacity?'pistol':'spear',weapon:id,name,ap,aimed,reload,throwing,thrust,burst,
   aoe:w.aoe||0,energy:w.energy||null,
   skill:throwing?'throwing':w.skill,ammoType:mag.ammoType,penetrating:w.perk==='Penetrate',
@@ -1159,7 +1204,7 @@ function mode18(id=handAction(state),target=activeTarget()){
 }
 function armLocked(id,actor=state){
   return !!(actor?.arms||actor?.crippled==='arm')&&
-    ['huntingRifle','combatShotgun','laserRifle','smg10'].includes(id);
+    (['huntingRifle','combatShotgun','laserRifle','smg10'].includes(id)||!!goods[id]?.weapon?.twoHanded);
 }
 function energyShotLife2274(weaponId){
  const e=goods[weaponId]?.weapon?.energy;
@@ -1473,10 +1518,18 @@ const goods = {
   pistol:{weapon:{min:8,max:14,range:25,capacity:12,ammo:['ammo','ammoAP'],skill:'smallGuns'},name:'10mm pistol',kind:'Small Guns',verb:'SHOOT',weight:3,value:250,minST:3,description:'Colt 6520 10mm autoloader. Dmg 8–14, Rng 25, Min ST 3. Press D for aimed fire or reload. R reloads directly.'},
   ammo:{name:'10mm JHP rounds',kind:'Ammo',weight:0,value:3,equippable:false,description:'Jacketed hollow-point 10mm rounds (+25% target DR mod, higher flesh damage). Drag onto pistol or SMG to load.'},
   ammoAP:{name:'10mm AP rounds',kind:'Ammo',weight:0,value:5,equippable:false,description:'Armor-piercing 10mm rounds (−25% target DR mod, −1 DT). Drag onto pistol or SMG to swap ammo.'},
-  power: {name:'T-51b power armor',kind:'Armor',skin:'T51b',weight:85,value:4500,ac:25,dt:12,dr:40,st:3,equippable:false,description:'Powered servos add 3 Strength. The sealed plates absorb heavy blows.'},
-  leather: {name:'Leather armor Mk I',kind:'Armor',skin:'Leather',weight:8,value:700,ac:15,dt:2,dr:25,st:0,equippable:false,description:'A stitched leather vest with reinforced shoulders.'},
-  jacket: {name:'Leather jacket',kind:'Armor',skin:'Jacket',weight:5,value:250,ac:8,dt:0,dr:20,st:0,equippable:false,description:'A tough leather jacket with a worn collar.'},
-  combat: {name:'Combat armor',kind:'Armor',skin:'Combat',weight:20,value:2500,ac:20,dt:5,dr:40,st:0,equippable:false,description:'Interlocking plates over a padded undersuit.'},
+  power: {name:'T-51b power armor',kind:'Armor',skin:'T51b',weight:85,value:4500,ac:25,dt:12,dr:40,st:3,equippable:false,
+    resist:{normal:[12,40],laser:[18,80],fire:[12,60],plasma:[10,40],electrical:[12,40],explosive:[20,50]},
+    description:'Powered servos add 3 Strength. The sealed plates absorb heavy blows.'},
+  leather: {name:'Leather armor Mk I',kind:'Armor',skin:'Leather',weight:8,value:700,ac:15,dt:2,dr:25,st:0,equippable:false,
+    resist:{normal:[2,25],laser:[0,20],fire:[0,20],plasma:[0,10],electrical:[0,30],explosive:[0,20]},
+    description:'A stitched leather vest with reinforced shoulders.'},
+  jacket: {name:'Leather jacket',kind:'Armor',skin:'Jacket',weight:5,value:250,ac:8,dt:0,dr:20,st:0,equippable:false,
+    resist:{normal:[0,20],laser:[0,20],fire:[0,10],plasma:[0,10],electrical:[0,30],explosive:[0,20]},
+    description:'A tough leather jacket with a worn collar.'},
+  combat: {name:'Combat armor',kind:'Armor',skin:'Combat',weight:20,value:2500,ac:20,dt:5,dr:40,st:0,equippable:false,
+    resist:{normal:[5,40],laser:[8,60],fire:[4,30],plasma:[4,50],electrical:[2,50],explosive:[6,40]},
+    description:'Interlocking plates over a padded undersuit.'},
   shot: {name:'Stimpak', cell:0, verb:'USE', heal:25, kind:'Medical', description:'Restores up to 25 HP. The needle is clean and the seal is intact.'},
   super: {name:'Super Stimpak', cell:4, verb:'USE', heal:60, kind:'Medical', description:'Restores up to 60 HP. A scuffed leather cuff holds the injector in place.'},
   soda: {name:'Nuka-Cola', cell:1, verb:'DRINK', heal:5, kind:'Drink', description:'Still fizzy after all these years. Restores up to 5 HP.'},
@@ -1493,19 +1546,23 @@ function newLoadout(){
 function protection(s,id=s.armor){
   const a=goods[id];
   const tough=(typeof perkRank2274==='function'?perkRank2274('toughness',s):0)*10;
+  const psychoDr=typeof chemMod2274==='function'?chemMod2274('dr',s):0;
   const dodge=(typeof hasPerk2274==='function'&&hasPerk2274('dodger',s))?5:0;
   const effAg=typeof effectiveStat2274==='function'?effectiveStat2274('agility',s):(s.profile?.agility??10);
-  const effSt=typeof effectiveStat2274==='function'?effectiveStat2274('strength',s):(s.baseStrength??5);
+  const rawSt=typeof baseStrength2274==='function'?baseStrength2274(s):(s.baseStrength??5);
   const baseAC=(typeof hasTrait21==='function'&&hasTrait21('kamikaze',s?.profile))?0:effAg;
-  return {ac:baseAC+(a?.ac??0)+dodge,dt:a?.dt??0,dr:Math.min(90,(a?.dr??0)+tough),
-    strength:Math.min(10,effSt+(a?.st??0))};
+  return {ac:baseAC+(a?.ac??0)+dodge,dt:a?.dt??0,dr:Math.min(90,(a?.dr??0)+tough+psychoDr),
+    strength:Math.min(10,Math.max(1,rawSt+(a?.st??0)))};
 }
 function playerSkin(){return goods[state.armor]?.skin || 'Vault'}
 function outfit(){return goods[state.armor]?.name || 'Vault 13 suit'}
 function wear(s,id){
   if(id===s.armor || (id!==null && (!Object.hasOwn(goods,id)||goods[id].kind!=='Armor'||!(s.bag[id]>0))))return false;
   if(s.combat?.active&&(s.combat.turn!=='player'||s.combat.action))return false;
+  const rawSt=typeof baseStrength2274==='function'?baseStrength2274(s):(s.baseStrength??5);
   const {ac,dt,dr,strength}=protection(s,id);
+  s.baseStrength=rawSt;
+  s._lastArmorStrength=strength;
   Object.assign(s,{armor:id,ac,dt,dr});
   if(s.profile)s.profile={...s.profile,strength};
   if(s.combat)s.combat.modes=[0,0];
@@ -1788,7 +1845,10 @@ const Rules = (() => {
     const critical = die(rng) <= 5;
     const low = w ? w.min : attacker?.isRat ? 1 : 3, high = w ? w.max : attacker?.isRat ? 3 : 7;
     const shots = opts?.shots > 0 ? opts.shots : ((wId === 'smg10' && w?.burst) ? 3 : 1);
-    const effDef = ammoInfo?.drMod ? { ...defense, dr: Math.max(0, Math.min(90, (defense.dr || 0) + ammoInfo.drMod)) } : defense;
+    const typedDef = (w?.energy && typeof defenseForType2274 === 'function' && (defense === state || defense?.isNpc || defense?.isFoe || defense?.armor || defense?.resist))
+      ? defenseForType2274(defense, w.energy, defense.dt ?? 0, defense.dr ?? 0)
+      : defense;
+    const effDef = ammoInfo?.drMod ? { ...typedDef, dr: Math.max(0, Math.min(90, (typedDef.dr || 0) + ammoInfo.drMod)) } : typedDef;
     const dmgMult = ammoInfo?.dmgMult || 1;
     let total = 0, hits = 0;
     for (let i = 0; i < shots; i++) {
@@ -3856,14 +3916,14 @@ function equipCompanionWeapon2274(wId){
   if(cp.bag[wId]>0&&!(loose16(state,wId)>0&&cp.weapon!==wId)){
     cp.weapon=wId;
     if(goods[wId].weapon.capacity>0&&companionWeaponState2274(cp,wId).rounds<=0)companionReloadWeapon2274(cp,wId);
-    audio.play('reload18');update(cp.name+' equipped '+goods[wId].name+' from their pack.');
+    audio.play(weaponSfx2274(wId).reload);update(cp.name+' equipped '+goods[wId].name+' from their pack.');
     return true;
   }
   if(loose16(state,wId)<1){
     if(cp.bag[wId]>0){
       cp.weapon=wId;
       if(goods[wId].weapon.capacity>0&&companionWeaponState2274(cp,wId).rounds<=0)companionReloadWeapon2274(cp,wId);
-      audio.play('reload18');update(cp.name+' equipped '+goods[wId].name+'.');
+      audio.play(weaponSfx2274(wId).reload);update(cp.name+' equipped '+goods[wId].name+'.');
       return true;
     }
     return false;
@@ -3878,7 +3938,7 @@ function equipCompanionWeapon2274(wId){
   cp.playerGiven[wId]=(cp.playerGiven[wId]||0)+1;
   cp.customWeapon=wId;cp.weapon=wId;
   if(goods[wId].weapon.capacity>0&&companionWeaponState2274(cp,wId).rounds<=0)companionReloadWeapon2274(cp,wId);
-  audio.play('reload18');update('Handed '+goods[wId].name+' to '+cp.name+'.');
+  audio.play(weaponSfx2274(wId).reload);update('Handed '+goods[wId].name+' to '+cp.name+'.');
   return true;
 }
 function equipCompanionArmor2274(aId){
@@ -3948,8 +4008,8 @@ function openCompanionControl2274(backFn=hide){
     else openBarter21('companion',()=>openCompanionControl2274(backFn));
   },'gold']);
   opts.push(['Use Best Weapon & Armor (Auto-Equip)',()=>{
-    companionAutoEquip2274(cp);
-    audio.play('reload18');
+    const eq=companionAutoEquip2274(cp);
+    audio.play(eq?.weapon?weaponSfx2274(eq.weapon).reload:'tick');
     openCompanionControl2274(backFn);
   }]);
   if(cp.downed){
@@ -4101,7 +4161,7 @@ function runCompanionCombatTurn2274(){
           // Let Trix fire/reload cleanly through his authored sidearm sequence
           state.story.bexRounds=mag.rounds;
         }else{
-          audio.play('reload18');
+          audio.play(weaponSfx2274(cp.weapon).reload);
           spawnFloat16(cp,'Reloading!','bark');
           update(cp.name+' reloads '+goods[cp.weapon].name+' ('+mag.rounds+'/'+w.capacity+').');
           return false;
@@ -4232,7 +4292,7 @@ function npcEnemyAction(e){
     if(e.rounds<=0){
       if(c.enemyAP>=2){
         e.rounds=w.capacity;c.enemyAP-=2;
-        audio.play('reload18');
+        audio.play(weaponSfx2274(wId).reload);
         spawnFloat16(e,'RELOAD','bark');
         update(e.name+' reloads their '+goods[wId].name+'.');
         nextAction('wait',.58);return;
@@ -4529,10 +4589,11 @@ function makeImpact(a){
     if(cue!=='dodge'||!a.dodgeSfx)audio.play(cue,'punch');
   }else{
     const isSpear=isSpearWeapon2274(a.mode?.weapon);
+    const isScorpTgt=!!(f?.isFoe||f?.skin==='Radscorpion');
     const isHumanTgt=!!(f?.isNpc&&!f.isDog&&!f.isRat&&f.skin!=='Radscorpion');
-    const cue=mine?(!hit.hit?(isHumanTgt?'dodge':'miss'):isSpear?'spearHit':hit.critical?'critical':'impact'):
+    const cue=mine?(!hit.hit?(isHumanTgt?'dodge':isScorpTgt?'miss':null):isSpear?'spearHit':hit.critical?'critical':'impact'):
       !hit.hit?'dodge':a.reaction==='hit1'?'recoil':'brace';
-    if((cue!=='dodge'||!a.dodgeSfx)&&(cue!=='miss'||!a.foeDodgeSfx)){const skipSynthMiss=cue==='miss'&&!audio.bank?.clips.has('miss')&&!!audio.bank?.clips.has(a.kind);if(!skipSynthMiss)audio.play(cue,a.kind);}
+    if(cue&&(cue!=='dodge'||!a.dodgeSfx)&&(cue!=='miss'||!a.foeDodgeSfx)){const skipSynthMiss=cue==='miss'&&!audio.bank?.clips.has('miss')&&!!audio.bank?.clips.has(a.kind);if(!skipSynthMiss)audio.play(cue,a.kind);}
   }
 
   let extra='';
@@ -4561,7 +4622,8 @@ function makeImpact(a){
         if(dist(stgt.x-blastX,stgt.y-blastY)<=rad&&!window.traceWall(f,stgt)){
           engageTarget(stgt);victims.push(stgt);
           const rawS=wObj.min+Math.floor(Math.random()*(wObj.max-wObj.min+1));
-          const sdmg=Rules.normalDamage(Math.round(rawS*.8),stgt);
+          const splashDef=typeof defenseForType2274==='function'?defenseForType2274(stgt,wObj.energy||'explosive'):stgt;
+          const sdmg=Rules.normalDamage(Math.round(rawS*.8),splashDef);
           stgt.hp=Math.max(0,stgt.hp-sdmg);
           if(stgt.isDog)yardDog.react(true);
           else stgt.hitT=.28;
@@ -4830,8 +4892,8 @@ function battleTick(dt){
   if(unarmed(a.kind)&&a.pending&&!a.pending.hit&&!a.foeDodgeSfx&&a.t>=a.wind-.145){
     a.foeDodgeSfx=true;
     const tgt=a.target||activeTarget();
-    const missCue=tgt?.isNpc&&!tgt.isDog&&!tgt.isRat&&tgt.skin!=='Radscorpion'?'dodge':'miss';
-    if(audio.bank?.clips.has(missCue))audio.play(missCue,a.kind);
+    const missCue=(tgt?.isFoe||tgt?.skin==='Radscorpion')?'miss':(tgt?.isNpc&&!tgt.isDog&&!tgt.isRat?'dodge':null);
+    if(missCue&&audio.bank?.clips.has(missCue))audio.play(missCue,a.kind);
   }
   if(a.kind==="kick"&&!a.contact&&a.t>=7/16)a.t=a.wind;
   if(a.wind&&!a.contact&&a.t>=a.wind){
@@ -5220,7 +5282,8 @@ function detonateTrapAt2274(tr,triggerActor=null){
   if(triggerActor&&!victims.includes(triggerActor)&&!triggerActor.dead&&triggerActor.hp>0)victims.push(triggerActor);
   for(const v of victims){
     const raw=tr.min+Math.floor(Math.random()*(tr.max-tr.min+1));
-    const dmg=Rules.normalDamage(raw,v);
+    const trapDef=typeof defenseForType2274==='function'?defenseForType2274(v,'explosive'):v;
+    const dmg=Rules.normalDamage(raw,trapDef);
     v.hp=Math.max(0,v.hp-dmg);
     if(v.isNpc)v.hitT=.32;
     v.slow=true;
@@ -6229,7 +6292,8 @@ function frame(ms){
   renderScene16();requestAnimationFrame(frame);return;
  }
  const npcAnim=Object.values(state.npcCombat||{}).some(nt=>nt.zoneId===window.ACTIVE_ZONE_ID&&(nt.hitT>0||(nt.dead&&nt.fallT!=null&&nt.fallT<(nt.death?.duration??1))));
- if(!motion20&&!player.moving&&!state.combat.action&&!state.combat.foe.kb&&!npcAnim&&!floats16.length&&!crew.some(t=>t.pose)&&!walker19.pose&&ms-previous<38){requestAnimationFrame(frame);return}
+ const ambientAnim=followSteps.size>0||!!yardDog?.here?.()||!!window._zoneAnimating2274?.();
+ if(!motion20&&!player.moving&&!state.combat.action&&!state.combat.foe.kb&&!npcAnim&&!ambientAnim&&!floats16.length&&!crew.some(t=>t.pose)&&!walker19.pose&&ms-previous<38){requestAnimationFrame(frame);return}
  now=ms*.001;const dt=Math.min(.075,Math.max(0,(ms-previous)/1000));previous=ms;
  if(motion20)step20(dt);else advance(dt);
  battleTick((state.combat.action?.kind==='kick'||state.combat.action?.reaction==='dodge')?Math.min(dt,1/16):dt);
@@ -6460,24 +6524,27 @@ function useItem(id){
  if(inBattle()&&!goods[id].heal)return warn('Use INV to free this hand.');
  const fromPack=modal.open&&modal.classList.contains('inventory');
  if(goods[id].heal){
-   const canHeal=state.hp<state.maxHP||(id==='antidote'&&state.poison>0);
+   const canHeal=state.hp<state.maxHP||((id==='antidote'||id==='super')&&state.poison>0)||(id==='doctorsBag'&&(state.crippled||state.poison>0));
+   const healCue=(id==='shot'||id==='super'||id==='antidote'||id==='doctorsBag'||id==='firstAidKit'||id==='fieldMedicKit')?'stimpak':'pickup';
    if(!fromPack&&canHeal){
      if(!spend(Rules.price(id)))return;
      const applyHeal=()=>{
        const before=state.bag[id],hp0=state.hp,message=consume(state,id,state.active);
        const gained=state.hp-hp0;
+       if(before>(state.bag[id]||0)&&id==='healingPowder'&&state.chems){state.chems.active??={};state.chems.active.healingPowder=(state.clockMin||0)+120;}
        update(message);
-       audio.play(before>state.bag[id]?'pickup':'denied');
+       audio.play(before>(state.bag[id]||0)?healCue:'denied');
        if(gained>0&&typeof spawnFloat16==='function')spawnFloat16(player,'+'+gained+' HP','heal');
      };
      hide();
      if(!reduced&&playMotion37('use',applyHeal,null,{allowBattle:true,allowRoom:true}))return;
      applyHeal();return;
    }
-   if(state.hp<state.maxHP&&!fromPack&&!spend(Rules.price(id)))return;
+   if(canHeal&&!fromPack&&!spend(Rules.price(id)))return;
    const before=state.bag[id],message=consume(state,id,state.active);
+   if(before>(state.bag[id]||0)&&id==='healingPowder'&&state.chems){state.chems.active??={};state.chems.active.healingPowder=(state.clockMin||0)+120;}
    if(fromPack)inventory(id);else hide();
-   update(message);audio.play(before>state.bag[id]?'pickup':'denied');return;
+   update(message);audio.play(before>(state.bag[id]||0)?healCue:'denied');return;
  }
  hide();
  if(id==='key'){if(state.room)return go('hatch');go(state.primed?'console':'pump');return}
@@ -6862,7 +6929,7 @@ function inventory(selection){
   if(item.heal)list.push(action('Use on self',()=>self(src)));
   else if(item.weapon?.capacity)list.push(action(weaponState(id).rounds?'Unload':'Load',()=>{
     if(!unload18(id)&&!load18(null,id))return audio.play('denied');
-    commit('reload18');
+    commit(weaponSfx2274(id).reload);
   }));
   else if(item.verb&&!item.weapon&&id!=='tail'&&!inBattle())list.push(action(item.verb,()=>exitPack(()=>useItem(id))));
   if(!state.room&&src.dataset.bin!=='armor'&&id!=='key'&&id!=='tag'){
@@ -6937,9 +7004,25 @@ function inventory(selection){
   draw();root.focus({preventScroll:true});audio.play(cue);
  }
  function self(src){
-  const id=src.dataset.loot;if(!goods[id]?.heal)return;
-  const hp=state.hp;const msg=consume(state,id,Number(src.dataset.bin));
-  state.history.push(msg);commit(state.hp>hp?'pickup':'denied');
+  const id=src.dataset.loot,item=goods[id];if(!item)return;
+  if(item.chem||item.antidoteChem||item.jetCure||item.radCure){
+   if(typeof useChem2274==='function'&&useChem2274(id))return;
+  }
+  if(!item.heal)return;
+  const before=state.bag[id]||0,hp=state.hp,poison0=state.poison;
+  if(id==='doctorsBag'&&(state.crippled||state.poison>0)){
+   state.crippled=null;state.poison=0;
+   const gain=Math.min(state.maxHP-state.hp,item.heal||20);
+   state.hp+=gain;deduct16(state,id,Number(src.dataset.bin));state.bag[id]--;
+   if(!state.bag[id]){delete state.bag[id];for(let h=0;h<state.hands.length;h++)if(state.hands[h]===id){state.hands[h]=null;if(state.reserved)state.reserved[h]=0}}
+   state.history.push("Used Doctor's Bag — splinted limbs & purged venom" + (gain ? ' (+' + gain + ' HP)' : '') + '.');
+   return commit('stimpak');
+  }
+  const msg=consume(state,id,Number(src.dataset.bin));
+  const used=(state.bag[id]||0)<before||state.hp>hp||state.poison<poison0;
+  if(used&&id==='healingPowder'&&state.chems){state.chems.active??={};state.chems.active.healingPowder=(state.clockMin||0)+120;}
+  const healCue=(id==='shot'||id==='super'||id==='antidote'||id==='doctorsBag'||id==='firstAidKit'||id==='fieldMedicKit')?'stimpak':'pickup';
+  state.history.push(msg);commit(used?healCue:'denied');
  }
  function quantity(id,max,apply){
   if(max<=1){apply(max);return}
@@ -6960,14 +7043,14 @@ function inventory(selection){
   if(!item||!to)return false;
   if(item.kind==='Ammo')return !!goods[tgt.dataset.loot]?.weapon?.ammo.includes(src.dataset.loot);
   if(to==='pack')return from!=='pack';
-  if(to==='self')return !!item.heal;
+  if(to==='self')return !!(item.heal||item.chem||item.antidoteChem||item.jetCure||item.radCure);
   if(to==='armor')return item.kind==='Armor';
   return item.equippable!==false;
  }
  function move(src,tgt){
   if(!legal(src,tgt))return audio.play('denied');
   const id=src.dataset.loot,from=src.dataset.bin,to=tgt.dataset.bin;
-  if(goods[id].kind==='Ammo'){if(load18(id,tgt.dataset.loot))commit('reload18');else audio.play('denied');return}
+  if(goods[id].kind==='Ammo'){if(load18(id,tgt.dataset.loot))commit(weaponSfx2274(tgt.dataset.loot).reload);else audio.play('denied');return}
   if(to==='self')return self(src);
   if(from==='armor'||to==='armor'){
    if(wear(state,to==='armor'?id:null))commit();
@@ -7977,7 +8060,7 @@ const CharacterStats = (() => {
       ['meleeDamage', 'Melee Damage', baseMelee + heavyBonus, 'Added to close-combat damage rolls.' + (heavyBonus ? ' Includes +4 from Heavy Handed.' : '')],
       ['damageResistance', 'Damage Res.', (state.dr??0)+'%', 'Normal hits lose '+(state.dt??0)+' damage first. Resistance absorbs a percentage of the rest.' + (perkTough ? ' Includes +' + perkTough + '% Toughness.' : '')],
       ['poisonResistance', 'Poison Res.', 5 * effEn + '%', 'Natural resistance against radscorpion venom. Cure active poison with Doctor, Radscorpion Antidote, Dr. Lin, or Dr. Troy.'],
-      ['radiationResistance', 'Radiation Res.', 2 * effEn + '%', 'Natural resistance to radiation exposure. Vault City’s inner walls are clean, though the northern wastes are harsher.'],
+      ['radiationResistance', 'Radiation Res.', Math.min(95, 2 * effEn + (typeof chemMod2274 === 'function' ? chemMod2274('radRes', state) : 0)) + '%', 'Natural resistance to radiation exposure (boosted by Rad-X). Vault City’s inner walls are clean, though the northern wastes are harsher.'],
       ['sequence', 'Sequence', seq, 'Initiative rating (2 × PE' + (hasTrait21('kamikaze', p) ? ' + 5 Kamikaze' : '') + (perkSeq ? ' + ' + perkSeq + ' Earlier Sequence' : '') + '). Determines who acts first during combat encounters.'],
       ['healingRate', 'Healing Rate', Math.max(1, Math.floor(effEn / 3)), 'Hit points recovered per 3 hours rested via the Pip-Boy 2000 alarm clock (P / L).'],
       ['criticalChance', 'Critical Chance', critVal + '%', 'Base chance of a critical hit' + (perkCrit ? ' (includes +' + perkCrit + '% More Criticals)' : '') + '. Aimed shots, skill margin, Finesse, and techniques can improve it.']

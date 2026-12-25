@@ -591,6 +591,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 5,
     equippable: false,
+    chem: { id: 'beer', label: 'Beer', tag: 'BEER', duration: 90, pe: -1, addictChance: 0 },
     art: 'art/items/beer.webp',
     description: 'Some type of home-brewed beer. Slight −1 PE buzz; banned past Vault City’s Inner Gate.'
   },
@@ -601,6 +602,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 5,
     equippable: false,
+    chem: { id: 'gammaGulpBeer', label: 'Gamma Gulp', tag: 'GAMMA GULP', duration: 90, pe: -1, rads: 5, addictChance: 0 },
     art: 'art/items/Gamma_Gulp_Beer.webp',
     description: 'A bottle of glowing Gamma Gulp Beer brewed in Gecko. −1 PE, mild radiation (+5 rads); contraband in Vault City.'
   },
@@ -611,6 +613,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 10,
     equippable: false,
+    chem: { id: 'roentgenRum', label: 'Roentgen Rum', tag: 'ROENTGEN RUM', duration: 120, pe: -2, rads: 10, addictChance: 0 },
     art: 'art/items/Roentgen_Rum.webp',
     description: 'Glowing Gecko-distilled rum. −2 PE, +10 rads.'
   },
@@ -621,6 +624,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 5,
     equippable: false,
+    chem: { id: 'rotGut', label: 'Rot Gut', tag: 'ROT GUT', duration: 120, pe: -2, addictChance: 0 },
     art: 'art/items/Rot_Gut.webp',
     description: 'Harsh wasteland moonshine strong enough to strip paint. −2 PE.'
   },
@@ -631,6 +635,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 400,
     equippable: false,
+    chem: { id: 'psycho', label: 'Psycho', tag: 'PSYCHO +50% DR!', duration: 240, ag: 3, in: -3, dr: 50, addictChance: 0.20, withdraw: { in: -2, ag: -1 } },
     art: 'art/items/Psycho.webp',
     description: 'Pre-war combat stimulant injector. +3 AG, −3 IN, +50% Damage Resistance (20% addiction risk).'
   },
@@ -641,6 +646,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 300,
     equippable: false,
+    chem: { id: 'radX', label: 'Rad-X', tag: 'RAD-X +50%', duration: 720, radRes: 50, addictChance: 0 },
     art: 'art/items/Rad_X.webp',
     description: 'Anti-radiation tablets. Temporarily boosts Radiation Resistance by +50% when taken before exposure.'
   },
@@ -651,6 +657,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 500,
     equippable: false,
+    radCure: true,
     art: 'art/items/Rad_Away.webp',
     description: 'Intravenous chelation pack that flushes accumulated radiation from the body over time.'
   },
@@ -661,6 +668,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 25,
     equippable: false,
+    jetCure: true,
     art: 'art/items/Jet_Antidote.webp',
     description: 'Dr. Troy’s endorphin-blocker cure formulated in Vault City to break Jet addiction permanently.'
   },
@@ -672,6 +680,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     value: 20,
     equippable: false,
     heal: 13,
+    haze: { id: 'healingPowder', label: 'Healing Powder Haze', duration: 120, pe: -1 },
     art: 'art/items/Healing_Powder.webp',
     description: 'Tribal poultice of broc flower and xander root. Restores 8–18 HP (avg. 13) with a temporary −1 PE haze.'
   },
@@ -682,8 +691,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 1,
     value: 20,
     equippable: false,
+    heal: 5,
     art: 'art/items/Iguana_On_A_Stick.webp',
-    description: 'Charred skewer of wasteland lizard meat.'
+    description: 'Charred skewer of wasteland lizard meat. Restores 5 HP.'
   },
   mutatedFruit: {
     name: 'Fruit',
@@ -703,8 +713,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 1,
     value: 5,
     equippable: false,
+    heal: 4,
     art: 'art/items/Meat_Jerky.webp',
-    description: 'Tough strips of salted, sun-dried brahmin jerky. Keeps well on caravan trails.'
+    description: 'Tough strips of salted, sun-dried brahmin jerky. Keeps well on caravan trails. Restores 4 HP.'
   },
   boxOfNoodles: {
     name: 'Box Of Noodles',
@@ -713,8 +724,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 1,
     value: 35,
     equippable: false,
+    heal: 4,
     art: 'art/items/Box_Of_Noodles.webp',
-    description: 'Pre-war boxed pasta. You have no idea what "Instant Spaghetti" means.'
+    description: 'Pre-war boxed pasta. You have no idea what "Instant Spaghetti" means. Restores 4 HP.'
   },
   cheezyPoofs: {
     name: 'Cheezy Poofs',
@@ -723,8 +735,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 1,
     value: 5,
     equippable: false,
+    heal: 3,
     art: 'art/items/Cheezy_Poofs.webp',
-    description: 'A box of cheese-flavored puffs. They are extremely good.'
+    description: 'A box of cheese-flavored puffs. They are extremely good. Restores 3 HP.'
   },
 
   // Skill Books (2)
@@ -782,6 +795,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     value: 300,
     equippable: false,
     heal: 20,
+    curesCrippled: true,
     art: 'art/items/Doctors_Bag.webp',
     description: 'Brown leather satchel holding surgical instruments and splints for treating crippled limbs (+20% Doctor in Fallout 2).'
   },

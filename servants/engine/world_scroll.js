@@ -931,6 +931,13 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     const z=currentZone(),room=roomOf(t,z);
     return !!room&&(roofAlpha.get(room.id)??1)>.85&&!window.knownRoom(z,room);
   };
+  window._zoneAnimating2274 = () => {
+    const z = currentZone();
+    if (!z) return false;
+    if (z.buildings?.some(b => b.roofAlpha > 0.01 && b.roofAlpha < 0.99)) return true;
+    if (z.actors?.some(a => a.patrol && !isNpcDead(a.id, z.id))) return true;
+    return false;
+  };
   function updateAndDrawRoofs(z, dt) {
     if (!z?.buildings?.length || !player) return;
     for (const b of z.buildings) {
@@ -1292,6 +1299,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     pan = (window.WORLD_W / 2 - player.x) * sceneScale;
     fit();
     if (typeof window.syncZoneHostility2274 === 'function') window.syncZoneHostility2274(zoneId, from, restoring);
+    if (typeof Ambient21 === 'object') Ambient21.sync();
     if (ready && !restoring) {
       audio.play('door');
       syncMusicZone16();

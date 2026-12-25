@@ -2931,6 +2931,154 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   ok(Object.values(barterPlate25).every(Boolean),
     'Authentic Fallout 2 plate-backed Barter / Ally Trade UI passes: ' + JSON.stringify(barterPlate25));
 
+  // 26. Deep Fallout 2 Mechanics & Sound Authenticity Audit Regressions
+  const fo2Audit26 = await ev(() => {
+    restart({ keepCharacter: false }); hide();
+    // 1. Audio loudness tiers & dry bus cover all Build 25+ weapons, deaths & utility cues
+    const audioMixCovered =
+      window.DRY_CUES27?.has('shotgunFire') && window.DRY_CUES27?.has('plasmaFire') &&
+      window.DRY_CUES27?.has('laserFire') && window.DRY_CUES27?.has('deathExplode') &&
+      window.DRY_CUES27?.has('stimpak') && window.DRY_CUES27?.has('locked') &&
+      window.TIER1_COMBAT27?.has('shotgunFire') && window.TIER1_COMBAT27?.has('rifleFire') &&
+      window.TIER1_COMBAT27?.has('plasmaFire') && window.TIER1_COMBAT27?.has('laserFire') &&
+      window.TIER1_COMBAT27?.has('explosion') && window.TIER1_COMBAT27?.has('deathExplode') &&
+      window.TIER2_MID27?.has('stimpak') && window.TIER2_MID27?.has('shotgunReload') &&
+      window.TIER2_MID27?.has('laserReload');
+
+    // 2. openYardMenu16 never plays levelUp fanfare
+    const played = [];
+    const origPlay = audio.play;
+    audio.play = function (id, a) { played.push(id); return origPlay.call(this, id, a); };
+    let yardMenuNoLevelUp = false;
+    try {
+      openYardMenu16('keeper', 200, 200);
+      closeYardMenu16();
+      yardMenuNoLevelUp = played.includes('tick') && !played.includes('levelUp');
+    } finally {
+      audio.play = origPlay;
+    }
+
+    // 3. Expanded weaponSfx2274 coverage across cataloged Fallout 2 weapons
+    const weaponSfxCovered =
+      weaponSfx2274('sniperRifle').fire === 'rifleFire' &&
+      weaponSfx2274('pancorJackhammer').fire === 'shotgunFire' &&
+      weaponSfx2274('plasmaRifle').fire === 'plasmaFire' &&
+      weaponSfx2274('pulsePistol').fire === 'laserPistolFire' &&
+      weaponSfx2274('rocketLauncher').fire === 'explosion' &&
+      weaponSfx2274('megaPowerFist').fire === 'punch';
+
+    // 4. Indoor Ambient21 zone detection
+    travelToZone('vcSpittoon');
+    const spittoonIndoor = Ambient21.isIndoor() === true;
+    travelToZone('outerCourtyard');
+    const courtyardOutdoor = Ambient21.isIndoor() === false;
+    const indoorAmbientOk = spittoonIndoor && courtyardOutdoor;
+
+    // 5. Power Armor ST equip/unequip round-trip (even while Buffout is active!) NEVER permanently compounds
+    state.bag.power = 1;
+    state.bag.buffout = 1;
+    state.baseStrength = 5;
+    state.profile.strength = 5;
+    delete state._lastArmorStrength;
+    wear(state, 'power');
+    const stPower1 = effectiveStat2274('strength'); // 8
+    const origRand = Math.random;
+    Math.random = () => 0.99; // deterministic non-addiction for clean base ST check
+    try { useChem2274('buffout'); } finally { Math.random = origRand; }
+    const stPowerBuff = effectiveStat2274('strength'); // 10
+    wear(state, null);
+    const stUnarmoredBuff = effectiveStat2274('strength'); // 7 (5 + 2 Buffout)
+    state.clockMin += 400;
+    tickChems2274();
+    const stRestored = effectiveStat2274('strength'); // 5
+    wear(state, 'power');
+    wear(state, null);
+    const stAfterSecondToggle = effectiveStat2274('strength'); // still 5!
+    const powerArmorStClean = stPower1 === 8 && stPowerBuff === 10 && stUnarmoredBuff === 7 && stRestored === 5 && stAfterSecondToggle === 5 && state.profile.strength === 5;
+
+    // 6. Fallout 2 damage-type DT/DR (Laser vs Normal on Metal & Power Armor, plus safe unknown-ammo fallback)
+    state.bag.metal = 1;
+    wear(state, 'metal');
+    const metalNormal = defenseForType2274(state, 'normal');
+    const metalLaser = defenseForType2274(state, 'laser');
+    wear(state, 'power');
+    const powerLaser = defenseForType2274(state, 'laser');
+    const powerExplosive = defenseForType2274(state, 'explosive');
+    const laserVsMetal = applyAmmoAndTraitsDamage21({ id: 'pistol', weapon: 'laserRifle', energy: 'laser', ammoType: 'fusionCell' }, 40, 4, false, state.profile, state);
+    const safeUnknownAmmo = Number.isFinite(applyAmmoAndTraitsDamage21({ id: 'pistol', weapon: 'pistol', ammoType: 'missingAmmo' }, 15, 2, false, state.profile, state));
+    wear(state, null);
+    const typedDefenseOk = metalNormal.dt === 4 && metalNormal.dr === 30 &&
+      metalLaser.dt === 6 && metalLaser.dr === 75 &&
+      powerLaser.dt === 18 && powerLaser.dr === 80 &&
+      powerExplosive.dt === 20 && powerExplosive.dr === 50 &&
+      laserVsMetal < 10 && safeUnknownAmmo;
+
+    // 7. New Fallout 2 chems, Mirrored Shades (+1 CH), Doctor's Bag limb mend, edible food, and 2H armLocked
+    state.profile.charisma = 5;
+    state.profile.agility = 6;
+    const chBefore = effectiveStat2274('charisma');
+    state.bag.mirroredShades = 1;
+    const chWithShades = effectiveStat2274('charisma');
+    delete state.bag.mirroredShades;
+
+    state.bag.psycho = 1;
+    const drBeforePsycho = state.dr;
+    const agBeforePsycho = effectiveStat2274('agility');
+    Math.random = () => 0.99;
+    try { useChem2274('psycho'); } finally { Math.random = origRand; }
+    const psychoApplied = state.dr >= drBeforePsycho + 50 && effectiveStat2274('agility') === agBeforePsycho + 3;
+    state.chems.addicted.jet = true;
+    state.bag.jetAntidote = 1;
+    useChem2274('jetAntidote');
+    const jetAntidoteCured = !state.chems.addicted.jet;
+
+    state.crippled = 'arm';
+    const twoHandedLocked = armLocked('sniperRifle') && armLocked('bozar') && !armLocked('pistol');
+    state.bag.doctorsBag = 1;
+    useItem('doctorsBag');
+    const doctorsBagMended = state.crippled === null;
+
+    state.hp = Math.max(1, state.maxHP - 10);
+    const hpBeforeFood = state.hp;
+    state.bag.iguanaOnAStick = 1;
+    consume(state, 'iguanaOnAStick');
+    const foodHealed = state.hp === hpBeforeFood + 5;
+    const itemsAndChemsOk = chWithShades === chBefore + 1 && psychoApplied && jetAntidoteCured && twoHandedLocked && doctorsBagMended && foodHealed;
+
+    // 8. Pip-Boy Rest sync (heals companion, ticks chems, resets First Aid/Doctor uses on 6h+ rest, never deadlocks even if motion20 active)
+    state.firstAidUses = 0; state.doctorUses = 0;
+    state.companion = {
+      id: 'bex', name: 'Trix', skin: 'Jacket', hp: 10, maxHP: 42, ac: 12,
+      weapon: 'pistol', bag: { pistol: 1, ammo: 12 }, playerGiven: {}
+    };
+    state.chems.active.psycho = state.clockMin + 120;
+    openPipBoy21('rest');
+    pane.querySelector('[data-rest="morning"]')?.click();
+    hide();
+    const restSyncedOk = state.companion.hp > 10 && !state.chems.active.psycho && state.firstAidUses === 3 && state.doctorUses === 2;
+
+    return { audioMixCovered, yardMenuNoLevelUp, weaponSfxCovered, indoorAmbientOk, powerArmorStClean, typedDefenseOk, itemsAndChemsOk, restSyncedOk };
+  });
+  ok(Object.values(fo2Audit26).every(Boolean),
+    'Deep Fallout 2 audio, combat, stats, chems & Pip-Boy rest audit passes: ' + JSON.stringify(fo2Audit26));
+
+  // 26b. Classic Fallout 2 Hotkeys: Z opens Pip-Boy Rest tab directly; A in combat activates Attack crosshair
+  await ev(() => { restart({ keepCharacter: false }); hide(); });
+  await key('z');
+  await p.waitForFunction(() => modal.open && !!pane.querySelector('[data-rest="1"]'));
+  await key('z');
+  await p.waitForFunction(() => !modal.open);
+  await key('a');
+  await p.waitForFunction(() => inBattle() === true);
+  await ev(() => setYardMode16('move'));
+  await key('a');
+  const combatAttackKeyOk = await ev(() => {
+    const okMode = yardMode16 === 'attack';
+    endCombat();
+    return okMode;
+  });
+  ok(combatAttackKeyOk, 'Classic Fallout 2 hotkeys Z (Pip-Boy Rest) and A (Combat Attack cursor) work cleanly');
+
   await ev(() => restart());
   ok(await ev(() => !document.querySelector('[data-zone-prop]')), 'Restart clears other zones’ markers');
   assert.deepEqual(errors, [], 'Zero console/page/network errors');

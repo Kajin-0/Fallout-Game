@@ -451,7 +451,7 @@ window.addEventListener('keydown',e=>{
  if(modal.open){
    if(k==='i'&&modal.classList.contains('inventory')){e.preventDefault();modal.querySelector('.done,.close')?.click()||leave();return;}
    if(k==='c'&&modal.classList.contains('record')&&!modal.classList.contains('charcreate2274')){e.preventDefault();leave();return;}
-   if((k==='p'||k==='l')&&/Pip-Boy/i.test(pane.textContent)){e.preventDefault();leave();return;}
+   if((k==='p'||k==='l'||k==='z')&&/Pip-Boy/i.test(pane.textContent)){e.preventDefault();leave();return;}
    if(k==='s'&&/Skilldex/i.test(pane.textContent)){e.preventDefault();leave();return;}
    if(modal.classList.contains('loot22'))return;
    if(modal.classList.contains('inventory')){const bag=$('.bag16');if(bag&&!bag.contains(e.target))bag.onkeydown(e);return;}
@@ -469,7 +469,8 @@ window.addEventListener('keydown',e=>{
  if(k==='7'&&!inBattle())return chooseFieldSkill('science');
  if(k==='8'&&!inBattle())return chooseFieldSkill('repair');
  if(k==='g')toggleGrid(); if(k==='s')skill16();
- if(k==='a'){startCombat();return}
+ if(k==='a'){if(inBattle()){setYardMode16('attack');update('Attack cursor ready — click a target.');}else startCombat();return}
+ if(k==='z'&&!inBattle()){openPipBoy21('rest');return}
  if(k==='r'&&armed18()){reload18();return}
  if(k==='d'||k==='n'){aimAttack();return}
  const b={l:'log',p:'log',i:'pack',c:'suit',u:'slot',b:'swap',q:'swap'}[k];if(b)$('#'+b).click();
@@ -970,7 +971,8 @@ const musicBank16 = new MusicBank16();
 
 function syncMusicZone16() {
   if (typeof audio === 'undefined') return;
-  const zone = inBattle() ? 'combat' : state.room ? 'room' : 'yard';
+  const indoor = !!(state?.room || window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.indoor);
+  const zone = inBattle() ? 'combat' : indoor ? 'room' : 'yard';
   musicBank16.syncZone(audio, zone);
 }
 
@@ -1099,13 +1101,32 @@ function skillVal16(id) {
 function die16(faces = 100, rng = Math.random) {
   return 1 + Math.floor(rng() * faces);
 }
+function baseStrength2274(s = state) {
+  if (!s) return 5;
+  const p = s.profile;
+  const armorBonus = (typeof goods === 'object' && goods?.[s.armor]?.st) ? goods[s.armor].st : 0;
+  if (p && Number.isFinite(p.strength)) {
+    if (Number.isFinite(s._lastArmorStrength) && p.strength === s._lastArmorStrength && Number.isFinite(s.baseStrength)) {
+      return Math.max(1, Math.min(10, s.baseStrength));
+    }
+    if (armorBonus > 0 && Number.isFinite(s.baseStrength) && p.strength === Math.min(10, s.baseStrength + armorBonus)) {
+      return Math.max(1, Math.min(10, s.baseStrength));
+    }
+    return Math.max(1, Math.min(10, p.strength));
+  }
+  return Math.max(1, Math.min(10, s.baseStrength ?? 5));
+}
+window.baseStrength2274 = baseStrength2274;
+
 function effectiveStat2274(stat, s = state) {
   const p = s?.profile || {};
   const map = { strength: 'st', perception: 'pe', endurance: 'en', charisma: 'ch', intelligence: 'in', agility: 'ag', luck: 'lk' };
   const chemKey = map[stat] || stat;
   const chem = typeof chemMod2274 === 'function' ? chemMod2274(chemKey, s) : 0;
-  const base = stat === 'strength' ? (p.strength ?? s?.baseStrength ?? 5) : (p[stat] ?? 5);
-  return Math.max(1, Math.min(10, base + chem));
+  const armorSt = stat === 'strength' && typeof goods === 'object' ? (goods?.[s?.armor]?.st ?? 0) : 0;
+  const shadesCh = stat === 'charisma' && (s?.bag?.mirroredShades > 0) ? 1 : 0;
+  const base = stat === 'strength' ? (baseStrength2274(s) + armorSt) : (p[stat] ?? 5);
+  return Math.max(1, Math.min(10, base + chem + shadesCh));
 }
 window.effectiveStat2274 = effectiveStat2274;
 
@@ -1714,7 +1735,7 @@ function openYardMenu16(id, clientX, clientY, propMeta = null) {
   const my = Math.max(6, Math.min(rect.height - yardMenuEl16.offsetHeight - 6, clientY - rect.top - 10));
   yardMenuEl16.style.left = mx + 'px';
   yardMenuEl16.style.top = my + 'px';
-  audio.play(audio.bank?.clips.has('levelUp') ? 'levelUp' : 'tick');
+  audio.play('tick');
 }
 
 function updateCursorVisual16(e, hit) {
@@ -1798,7 +1819,8 @@ function useFirstAid16(target='auto') {
   if ((state.firstAidUses ?? 3) <= 0) { hide(); return warn('You are too fatigued for more First Aid this shift.'); }
   if (inBattle() && !spend(4)) return;
   state.firstAidUses--;
-  const r = skillRoll16('firstAid');
+  const faKitBonus = (state.bag?.fieldMedicKit > 0) ? 40 : (state.bag?.firstAidKit > 0) ? 20 : 0;
+  const r = skillRoll16('firstAid', faKitBonus);
   hide();
   if (r.ok) {
     const healerBonus = typeof perkRank2274 === 'function' ? perkRank2274('healer') * 6 : 0;
@@ -1838,7 +1860,8 @@ function useDoctor16(target='auto') {
   if ((state.doctorUses ?? 2) <= 0) { hide(); return warn('Doctor skill exhausted for this shift.'); }
   if (inBattle() && !spend(4)) return;
   state.doctorUses--;
-  const r = skillRoll16('doctor', (healComp && cp.downed) || state.poison || state.crippled ? 15 : 0);
+  const docBagBonus = (state.bag?.doctorsBag > 0) ? 20 : 0;
+  const r = skillRoll16('doctor', ((healComp && cp.downed) || state.poison || state.crippled ? 15 : 0) + docBagBonus);
   hide();
   if (r.ok) {
     const healerBonus = typeof perkRank2274 === 'function' ? perkRank2274('healer') * 6 : 0;
@@ -2028,11 +2051,20 @@ function wireYardControls16() {
       clearTimeout(yardHold16);
     }
     if (e.pointerType === 'touch') { pointer = null; hint(''); return; }
+    const prevCell = pointer;
+    const prevHint = field.dataset.hoverId16 || '';
     const r = locate(e);
     hint(r.id || '');
+    field.dataset.hoverId16 = r.id || '';
     pointer = r.cell;
     updateCursorVisual16(e, r);
     field.style.cursor = '';
+    if ((r.cell !== prevCell || (r.id || '') !== prevHint) && !window._hoverRaf16 && typeof renderScene16 === 'function') {
+      window._hoverRaf16 = requestAnimationFrame(() => {
+        window._hoverRaf16 = 0;
+        if (ready && !modal.open && !gate18) renderScene16(0);
+      });
+    }
   });
 
   field.addEventListener('pointerup', e => {
@@ -2266,9 +2298,12 @@ function migrateYard21(s) {
 // Gentle Fallout 2 wasteland ambient bed (desert wind outdoors, muffled machinery indoors).
 const Ambient21 = (() => {
   let node = null, gain = null, filter = null, mode = '';
+  function isIndoor() {
+    return !!(state?.room || window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.indoor);
+  }
   function ensure() {
     if (!audio?.ctx || !audio.enabled || !wantSound || document.hidden) { stop(); return; }
-    const target = state?.room ? 'room' : 'yard';
+    const target = isIndoor() ? 'room' : 'yard';
     if (node && mode === target) return;
     stop();
     try {
@@ -2299,7 +2334,7 @@ const Ambient21 = (() => {
       f.Q.value = target === 'room' ? 1.8 : 0.85;
       const g = ctxA.createGain();
       g.gain.value = target === 'room' ? 0.042 : 0.026;
-      src.connect(f); f.connect(g); g.connect(ctxA.destination);
+      src.connect(f); f.connect(g); g.connect(audio.out || ctxA.destination);
       src.start();
       node = src; filter = f; gain = g; mode = target;
     } catch { stop(); }
@@ -2310,7 +2345,7 @@ const Ambient21 = (() => {
     if (gain) { try { gain.disconnect(); } catch {} }
     node = filter = gain = null; mode = '';
   }
-  return { sync: ensure, stop };
+  return { sync: ensure, stop, isIndoor, mode: () => mode };
 })();
 
 // === 3. Encumbrance, Traits & XP Helpers ===
@@ -2327,8 +2362,9 @@ function totalWeight21(s = state) {
 }
 
 function carryWeight21(s = state) {
-  const chemSt = typeof chemMod2274 === 'function' ? chemMod2274('st', s) : 0;
-  const st = Math.max(1, Math.min(10, (s?.profile?.strength ?? s?.baseStrength ?? 5) + chemSt));
+  const st = typeof effectiveStat2274 === 'function'
+    ? effectiveStat2274('strength', s)
+    : Math.max(1, Math.min(10, (s?.profile?.strength ?? s?.baseStrength ?? 5) + (typeof chemMod2274 === 'function' ? chemMod2274('st', s) : 0)));
   const perkBonus = (typeof perkRank2274 === 'function' ? perkRank2274('strongBack', s) : 0) * 50;
   return 25 + (hasTrait21('smallFrame', s?.profile) ? 15 : 25) * st + perkBonus;
 }
@@ -2487,21 +2523,62 @@ function rangedChance21(mode, part, profile, penaltyMap, target = null) {
   return Math.max(0, Math.min(95, Math.floor(toHit)));
 }
 
+// Authentic Fallout 2 per-damage-type armor DT/DR resolution (Normal, Laser, Plasma, Fire, Electrical, Explosive).
+const RADSCORPION_RESIST_2274 = {
+  normal: [4, 20], laser: [0, 20], fire: [0, 10], plasma: [0, 10], electrical: [0, 10], explosive: [0, 20]
+};
+function defenseForType2274(target, dmgType = 'normal', fallbackDT = null, fallbackDR = null) {
+  const type = dmgType === 'explode' ? 'explosive' : (dmgType || 'normal');
+  if (target === state) {
+    const a = goods?.[state?.armor];
+    const tough = (typeof perkRank2274 === 'function' ? perkRank2274('toughness', state) : 0) * 10;
+    const psycho = type === 'normal' && typeof chemMod2274 === 'function' ? chemMod2274('dr', state) : 0;
+    const pair = a?.resist?.[type];
+    if (pair) return { dt: pair[0], dr: Math.min(90, Math.max(0, pair[1] + tough + psycho)) };
+    const dt = fallbackDT ?? state?.dt ?? (a?.dt ?? 0);
+    const dr = fallbackDR ?? state?.dr ?? Math.min(90, (a?.dr ?? 0) + tough + psycho);
+    return { dt, dr: Math.min(90, Math.max(0, dr)) };
+  }
+  if (target?.isNpc) {
+    const pair = target.resist?.[type] || goods?.[target.armor]?.resist?.[type];
+    if (pair) return { dt: pair[0], dr: Math.min(90, Math.max(0, pair[1])) };
+    if (target.skin === 'Radscorpion' && RADSCORPION_RESIST_2274[type]) {
+      const [dt, dr] = RADSCORPION_RESIST_2274[type];
+      return { dt: type === 'normal' ? (fallbackDT ?? target.dt ?? dt) : dt, dr: type === 'normal' ? (fallbackDR ?? target.dr ?? dr) : dr };
+    }
+    return { dt: fallbackDT ?? (target.dt ?? 0), dr: fallbackDR ?? (target.dr ?? 10) };
+  }
+  const scorp = RADSCORPION_RESIST_2274[type];
+  if (scorp) {
+    return {
+      dt: type === 'normal' ? (fallbackDT ?? scorp[0]) : scorp[0],
+      dr: type === 'normal' ? (fallbackDR ?? scorp[1]) : scorp[1]
+    };
+  }
+  return { dt: fallbackDT ?? 4, dr: fallbackDR ?? 20 };
+}
+window.defenseForType2274 = defenseForType2274;
+
 function applyAmmoAndTraitsDamage21(mode, rawDamage, baseDT, bypass, profile, target = null) {
   let raw = rawDamage;
   if (mode.id !== 'pistol' && !mode.throwing && hasTrait21('heavyHanded', profile)) raw += 4;
-  const baseDR = target?.isNpc ? (target.dr ?? 10) : 20; // Classic Fallout 2 Adult Radscorpion Normal DR (20%)
+  const dmgType = mode.energy || 'normal';
+  const def = dmgType === 'normal'
+    ? { dt: baseDT, dr: target?.isNpc ? (target.dr ?? 10) : 20 }
+    : defenseForType2274(target, dmgType, baseDT, target?.isNpc ? (target.dr ?? 10) : 20);
+  const typedDT = def.dt;
+  const baseDR = def.dr;
   const finesseDR = hasTrait21('finesse', profile) ? 30 : 0;
   if (mode.id === 'pistol') {
-    const ammo = AMMO21[mode.ammoType || 'ammo'];
-    raw = Math.max(1, Math.round(raw * ammo.dmgMult));
-    const effDT = bypass || mode.penetrating ? Math.floor(baseDT / 5) : Math.max(0, baseDT + ammo.dtDelta);
-    const rawDR = Math.max(0, Math.min(90, baseDR + ammo.drMod + finesseDR));
+    const ammo = AMMO21[mode.ammoType || 'ammo'] || { acMod: 0, drMod: 0, dmgMult: 1, dtDelta: 0 };
+    raw = Math.max(1, Math.round(raw * (ammo.dmgMult ?? 1)));
+    const effDT = bypass || mode.penetrating ? Math.floor(typedDT / 5) : Math.max(0, typedDT + (ammo.dtDelta || 0));
+    const rawDR = Math.max(0, Math.min(90, baseDR + (ammo.drMod || 0) + finesseDR));
     const effDR = bypass ? Math.min(20, rawDR) : rawDR;
     const afterDT = Math.max(0, raw - effDT);
     return Math.max(0, afterDT - Math.floor(afterDT * effDR / 100));
   }
-  const effDT = mode.penetrating || bypass ? Math.floor(baseDT / 5) : baseDT;
+  const effDT = mode.penetrating || bypass ? Math.floor(typedDT / 5) : typedDT;
   const rawDR = Math.max(0, Math.min(90, baseDR + finesseDR));
   const effDR = bypass ? Math.min(20, rawDR) : rawDR;
   const afterDT = Math.max(0, raw - effDT);
@@ -2568,7 +2645,7 @@ let pipTab21 = 'status';
 function canRest21() {
   if (inBattle()) return { ok: false, why: 'You cannot rest during combat.' };
   if (hasEngagedHostile()) return { ok: false, why: 'You cannot rest while hostiles are nearby.' };
-  if (!state.room && foeAlive()) {
+  if (window.ACTIVE_ZONE_ID === 'processingGate' && !state.room && foeAlive()) {
     const path = findPath(player.cell, state.combat.foe.cell);
     if (path.length && path.length <= 5) return { ok: false, why: 'You cannot rest with a hostile radscorpion nearby.' };
   }
@@ -2601,7 +2678,17 @@ function restPipBoy21(minutes, untilHealed = false) {
     }
   }
   if (totalMin > 0) {
+    const prevDay = Math.floor((state.clockMin ?? 360) / 1440);
     advanceClock21(totalMin);
+    if (typeof tickChems2274 === 'function') tickChems2274();
+    const cp = state.companion;
+    if (cp && !cp.dead && !cp.downed && cp.hp < cp.maxHP && totalMin >= 60) {
+      cp.hp = Math.min(cp.maxHP, cp.hp + Math.max(healed, Math.floor(totalMin / 60) * 3));
+    }
+    if (Math.floor(state.clockMin / 1440) > prevDay || totalMin >= 360) {
+      state.firstAidUses = 3;
+      state.doctorUses = 2;
+    }
     audio.play('skillOk');
     const hrs = totalMin >= 60 ? (totalMin / 60).toFixed(totalMin % 60 ? 1 : 0) + ' hr' + (totalMin === 60 ? '' : 's') : totalMin + ' min';
     update('Rested ' + hrs + '.' + (healed ? ' Recovered ' + healed + ' HP.' : '') + (poisonDmg ? ' Suffered ' + poisonDmg + ' poison damage.' : ''));
@@ -2641,7 +2728,7 @@ function openPipBoy21(tab = pipTab21) {
       (state.tag ? '<div class="pip21-archive"><b>HOLODISK · RAIN-TANK TELEMETRY (6 BAR)</b>Recovered setpoint: engage the 2 bar and 4 bar regulator valves simultaneously to equalize reserve flow to 6 bar.</div>' : '');
   } else {
     const restGate = canRest21();
-    const hr = Math.max(1, Math.floor((state.profile?.endurance ?? 5) / 3));
+    const hr = Math.max(1, Math.floor(effectiveStat2274('endurance') / 3));
     body = '<h4>Alarm Clock · Rest</h4>' +
       '<p class="pip21-log">Healing Rate: ' + hr + ' HP per 3 hours rested.' + (state.poison ? ' Poison severity: ' + state.poison + '.' : '') + '</p>' +
       (!restGate.ok ? '<p class="pip21-log" style="color:#ff7e5e">! ' + restGate.why + '</p>' : '') +
@@ -3453,7 +3540,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
       if (isAlly && merch.companion) {
         if (typeof companionAutoEquip2274 === 'function') {
           const eq = companionAutoEquip2274(merch.companion);
-          audio.play('reload18');
+          audio.play(eq?.weapon && typeof weaponSfx2274 === 'function' ? weaponSfx2274(eq.weapon).reload : 'tick');
           hoverLog = merch.companion.name + ' equipped best gear: ' + (eq?.weapon ? goods[eq.weapon]?.name : 'Unarmed') + ' / ' + (eq?.armor ? goods[eq.armor]?.name : 'Default') + '.';
           render();
         }
@@ -4146,13 +4233,24 @@ function openPerks2274(backFn = () => character()) {
 }
 
 // === 10c. Classic Fallout 2 Chems, Timed Buffs & Withdrawal Engine ===
+function chemCatalogIds2274() {
+  if (typeof goods !== 'object' || !goods) return ['jet', 'buffout', 'mentats'];
+  return Object.keys(goods).filter(k => !!(goods[k]?.chem || goods[k]?.haze));
+}
+function syncChemDefense2274() {
+  if (!state || typeof protection !== 'function') return;
+  const def = protection(state);
+  state.ac = def.ac;
+  state.dt = def.dt;
+  state.dr = def.dr;
+}
 function chemMod2274(stat, s = state) {
   const ch = s?.chems;
   if (!ch) return 0;
   const nowMin = s?.clockMin ?? 0;
   let total = 0;
-  for (const id of ['jet', 'buffout', 'mentats']) {
-    const spec = goods[id]?.chem;
+  for (const id of chemCatalogIds2274()) {
+    const spec = goods[id]?.chem || goods[id]?.haze;
     if (!spec) continue;
     const active = (ch.active?.[id] || 0) > nowMin;
     if (active && spec[stat]) total += spec[stat];
@@ -4170,21 +4268,24 @@ function effectiveMaxAP2274(s = state) {
 function tickChems2274() {
   if (!state?.chems?.active) return;
   const nowMin = state.clockMin || 0;
+  let expired = false;
   for (const [id, until] of Object.entries(state.chems.active)) {
     if (until <= nowMin) {
       delete state.chems.active[id];
+      expired = true;
       const lbl = goods[id]?.name || id;
       const wMsg = state.chems.addicted?.[id] ? ' Withdrawal sets in — see Dr. Lin or Dr. Troy for detox.' : '';
       update(lbl + ' wears off.' + wMsg);
     }
   }
+  if (expired) syncChemDefense2274();
 }
 function activeChemSummary2274(s = state) {
   const ch = s?.chems;
   if (!ch) return { active: [], addicted: [] };
   const nowMin = s?.clockMin ?? 0;
   const active = [], addicted = [];
-  for (const id of ['jet', 'buffout', 'mentats']) {
+  for (const id of chemCatalogIds2274()) {
     const rem = Math.max(0, (ch.active?.[id] || 0) - nowMin);
     if (rem > 0) active.push((goods[id]?.name || id) + ' (' + Math.ceil(rem / 60) + 'h)');
     if (ch.addicted?.[id]) addicted.push(goods[id]?.name || id);
@@ -4219,6 +4320,34 @@ function useChem2274(id) {
     update('Used Radscorpion Antidote' + (hadPoison ? ' — all venom purged (+5 HP)!' : ' (+5 HP).'));
     return true;
   }
+  if (goods[id]?.jetCure) {
+    state.bag[id] -= 1;
+    if (!state.bag[id]) delete state.bag[id];
+    syncHand();
+    state.chems ??= { active: {}, addicted: {} };
+    const hadJet = !!state.chems.addicted?.jet;
+    delete state.chems.addicted.jet;
+    syncChemDefense2274();
+    audio.play('stimpak');
+    spawnFloat16(player, hadJet ? 'JET CURED!' : 'ANTIDOTE', 'heal');
+    renderVitals(); renderSlot(); renderStatus16();
+    hide();
+    update(hadJet ? 'Used Dr. Troy’s Jet Antidote — your Jet addiction is permanently cured!' : 'Used Jet Antidote. Your system was already clean of Jet.');
+    return true;
+  }
+  if (goods[id]?.radCure) {
+    state.bag[id] -= 1;
+    if (!state.bag[id]) delete state.bag[id];
+    syncHand();
+    const prevRads = state.rads || 0;
+    state.rads = Math.max(0, prevRads - 50);
+    audio.play('stimpak');
+    spawnFloat16(player, prevRads > 0 ? 'RADS PURGED' : 'RADAWAY', 'heal');
+    renderVitals(); renderSlot(); renderStatus16();
+    hide();
+    update(prevRads > 0 ? 'Used RadAway — flushed ' + (prevRads - state.rads) + ' rem of radiation (' + state.rads + ' rem remaining).' : 'Used RadAway IV pack. Radiation level nominal (0 rem).');
+    return true;
+  }
   const spec = goods[id]?.chem;
   if (!spec) return false;
   state.chems ??= { active: {}, addicted: {} };
@@ -4227,20 +4356,27 @@ function useChem2274(id) {
   syncHand();
   state.chems.active[id] = (state.clockMin || 0) + spec.duration;
   if (spec.tempHP) state.hp = Math.min(state.maxHP + spec.tempHP, state.hp + spec.tempHP);
+  if (spec.rads) {
+    const radRes = Math.min(95, 2 * effectiveStat2274('endurance') + chemMod2274('radRes'));
+    const gained = Math.max(0, Math.round(spec.rads * (1 - radRes / 100)));
+    state.rads = (state.rads || 0) + gained;
+  }
   if (id === 'jet' && inBattle() && state.combat?.turn === 'player') {
     state.combat.ap = Math.min(effectiveMaxAP2274(), state.combat.ap + 2);
   }
   let gotHooked = false;
-  if (!state.chems.addicted[id] && Math.random() < spec.addictChance) {
+  if (spec.addictChance > 0 && !state.chems.addicted[id] && Math.random() < spec.addictChance) {
     state.chems.addicted[id] = true;
     gotHooked = true;
   }
-  audio.play('stimpak');
-  const tag = id === 'jet' ? 'JET +2 AP!' : id === 'buffout' ? 'BUFFOUT!' : 'MENTATS!';
+  syncChemDefense2274();
+  audio.play(goods[id]?.verb === 'DRINK' ? 'pickup' : 'stimpak');
+  const tag = spec.tag || (id === 'jet' ? 'JET +2 AP!' : id === 'buffout' ? 'BUFFOUT!' : id === 'mentats' ? 'MENTATS!' : (spec.label || goods[id].name).toUpperCase() + '!');
   spawnFloat16(player, tag, 'heal');
   renderVitals(); renderSlot(); renderStatus16();
   hide();
-  update('Used ' + goods[id].name + ' (' + Math.round(spec.duration / 60) + 'h boost).' + (gotHooked ? ' You feel a sharp craving — addicted to ' + goods[id].name + '!' : ''));
+  const hrsTxt = spec.duration >= 60 ? (Math.round(spec.duration / 60 * 10) / 10) + 'h' : spec.duration + 'm';
+  update((goods[id]?.verb === 'DRINK' ? 'Drank ' : 'Used ') + goods[id].name + ' (' + hrsTxt + ' effect).' + (gotHooked ? ' You feel a sharp craving — addicted to ' + goods[id].name + '!' : ''));
   return true;
 }
 function cureAddiction2274() {
@@ -5577,17 +5713,38 @@ async function expandAudioInputs22(fileList) {
   const DRY_CUES27 = new Set([
     'ui', 'buttonUp', 'tick', 'select', 'denied', 'skillOk', 'lift', 'pickup', 'drop', 'lootOpen',
     'engage', 'shutterClose', 'victory', 'turn', 'ready', 'reel', 'capClink', 'levelUp',
+    'locked', 'unlock', 'stimpak', 'bootStep', 'bootStepAlt', 'fumble',
     'pistol18', 'reload18', 'dryFire', 'bulletHit', 'draw18', 'holster18', 'jam', 'armorClang',
+    'smgBurst', 'pistol223Fire', 'pistol223Reload', 'pistol223Dry', 'pistol223Hit',
+    'rifleFire', 'rifleReload', 'rifleDry', 'rifleHit',
+    'shotgunFire', 'shotgunBurst', 'shotgunReload', 'shotgunDry', 'shotgunHit',
+    'plasmaFire', 'plasmaReload', 'plasmaDry', 'plasmaHit',
+    'laserFire', 'laserReload', 'laserDry', 'laserHit',
+    'laserPistolFire', 'laserPistolReload', 'laserPistolDry',
+    'spearThrust', 'spearThrow', 'spearHit', 'explosion',
     'punch', 'impact', 'kick', 'kickImpact', 'critical', 'miss', 'dodge', 'recoil', 'brace',
-    'foeHit', 'knockback', 'foeStand', 'death', 'defeat', 'claw', 'sting'
+    'foeHit', 'knockback', 'foeStand', 'humanKnockback', 'humanStand',
+    'death', 'defeat', 'deathBurst', 'deathExplode', 'deathChunk', 'deathHole', 'deathForward',
+    'claw', 'sting'
   ]);
   const TIER1_COMBAT27 = new Set([
-    'pistol18', 'impact', 'kickImpact', 'critical', 'foeHit', 'death', 'defeat', 'knockback', 'armorClang'
+    'pistol18', 'smgBurst', 'pistol223Fire', 'rifleFire', 'shotgunFire', 'shotgunBurst',
+    'plasmaFire', 'laserFire', 'laserPistolFire', 'explosion',
+    'impact', 'kickImpact', 'critical', 'foeHit', 'death', 'defeat',
+    'knockback', 'humanKnockback', 'armorClang',
+    'deathBurst', 'deathExplode', 'deathChunk', 'deathHole', 'deathForward'
   ]);
   const TIER2_MID27 = new Set([
     'punch', 'kick', 'reload18', 'dryFire', 'jam', 'draw18', 'holster18',
-    'claw', 'sting', 'recoil', 'brace', 'engage', 'shutterClose', 'victory',
-    'turn', 'ready', 'door', 'miss', 'fumble', 'bulletHit'
+    'pistol223Reload', 'pistol223Dry', 'pistol223Hit',
+    'rifleReload', 'rifleDry', 'rifleHit',
+    'shotgunReload', 'shotgunDry', 'shotgunHit',
+    'plasmaReload', 'plasmaDry', 'plasmaHit',
+    'laserReload', 'laserDry', 'laserHit',
+    'laserPistolReload', 'laserPistolDry',
+    'spearThrust', 'spearThrow', 'spearHit',
+    'claw', 'sting', 'recoil', 'brace', 'humanStand', 'stimpak', 'locked', 'unlock',
+    'engage', 'shutterClose', 'victory', 'turn', 'ready', 'door', 'miss', 'fumble', 'bulletHit'
   ]);
   const STOP_SCUTTLE27 = new Set([
     'claw', 'sting', 'death', 'foeHit', 'knockback', 'shutterClose', 'victory', 'defeat', 'foeStand'
@@ -5653,6 +5810,8 @@ async function expandAudioInputs22(fileList) {
   }
   window.processClip27 = processClip27;
   window.DRY_CUES27 = DRY_CUES27;
+  window.TIER1_COMBAT27 = TIER1_COMBAT27;
+  window.TIER2_MID27 = TIER2_MID27;
 
   // Route procedural UI/combat one-shots through Soundscape.dry (bypassing concrete slapback echo)
   if (typeof Soundscape === 'function') {
@@ -5713,9 +5872,9 @@ async function expandAudioInputs22(fileList) {
       await prevRestore27.call(this);
       let upgraded = false;
       for (const [id, row] of this.clips.entries()) {
-        if (row && !row.v27 && this.valid(row)) {
+        if (row && row.v27 !== 2 && this.valid(row)) {
           const channels = window.processClip27(id, row.rate, row.channels);
-          this.clips.set(id, { id, rate: row.rate, channels, v27: 1 });
+          this.clips.set(id, { id, rate: row.rate, channels, v27: 2 });
           this.buffers.delete(id);
           upgraded = true;
         }
@@ -5753,7 +5912,7 @@ async function expandAudioInputs22(fileList) {
             if (b.duration > 20 || b.numberOfChannels > 2) continue;
             const raw = Array.from({ length: b.numberOfChannels }, (_, i) => b.getChannelData(i));
             const channels = window.processClip27(id, b.sampleRate, raw);
-            const row = { id, rate: b.sampleRate, channels, v27: 1 };
+            const row = { id, rate: b.sampleRate, channels, v27: 2 };
             if (!this.valid(row)) continue;
             bestRank.set(id, rank);
             loaded.set(id, row);
@@ -5792,7 +5951,7 @@ async function expandAudioInputs22(fileList) {
           const decoded = await audio.ctx.decodeAudioData(bytes.buffer.slice(0));
           const raw = Array.from({ length: Math.min(2, decoded.numberOfChannels) }, (_, i) => decoded.getChannelData(i));
           const channels = processClip27(id, decoded.sampleRate, raw);
-          audio.bank.clips.set(id, { id, rate: decoded.sampleRate, channels, v27: 1 });
+          audio.bank.clips.set(id, { id, rate: decoded.sampleRate, channels, v27: 2 });
           audio.bank.buffers.delete(id);
           added++;
         } catch (_) {}
