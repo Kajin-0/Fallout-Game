@@ -1491,221 +1491,313 @@ dialog.pip21{max-width:min(94vw,760px);width:min(94vw,760px)}
 .pip21-archive b{color:#d5ff9d;display:block;margin-bottom:3px}
 .pip21-log{font-size:12.5px;line-height:1.45;color:#8ee86d;margin:4px 0}
 
-/* === 5. Classic Fallout 2 Barter & Ally Trade Console === */
+/* === 5. Authentic Fallout 2 Plate-Backed Barter & Ally Trade Console (1600x1000 ui_barter_plate.webp) === */
 dialog.barter21{
-  max-width:min(98vw,1080px);width:min(98vw,1080px);max-height:96dvh;padding:0;overflow:hidden;
-  background:linear-gradient(180deg,#3b382f 0%,#26241d 14%,#1d1b16 86%,#2e2b24 100%);
-  border:3px ridge #7c6f52;box-shadow:0 16px 46px #000d,inset 0 0 0 2px #14120e;color:#e8dcb4
+  width:min(96vw,1160px,calc(94dvh * 1.6));
+  max-width:none;max-height:none;height:auto;aspect-ratio:1600/1000;
+  padding:0;margin:auto;overflow:hidden;border:0;border-radius:4px;
+  background:#151410;box-shadow:0 18px 56px #000e,0 0 0 2px #090806;color:#e8dcb4
 }
-dialog.barter21 .cap{
-  padding:8px 14px;background:linear-gradient(180deg,#443e31,#26231b);
-  border-bottom:2px solid #5f533c
+dialog.barter21 .cap,dialog.barter21 .choices{display:none}
+dialog.barter21 #window,dialog.barter21 .body{width:100%;height:100%;padding:0;margin:0;overflow:hidden;display:block}
+
+.b21-shell.b21-plate{
+  position:relative;width:100%;height:100%;isolation:isolate;
+  container-type:inline-size;overflow:hidden;
+  background:#171611 var(--barterPlate, url("../art/ui_barter_plate.webp")) center / 100% 100% no-repeat;
+  user-select:none
 }
-dialog.barter21 .cap h2{font-size:18px;letter-spacing:.08em}
-dialog.barter21 .body{padding:0;overflow:hidden}
-dialog.barter21 .choices{display:none}
-.b21-shell{display:flex;flex-direction:column;gap:8px;padding:8px 10px 10px;background:radial-gradient(circle at 50% 0%,#322f26,#1a1813 78%)}
-.b21-topbar{
-  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;
-  padding:5px 10px;background:linear-gradient(180deg,#1c1a14,#12100c);
-  border:1.5px solid #5e523a;border-radius:3px;box-shadow:inset 0 1px 4px #000;
-  font:normal 12.5px/1.15 CRT,monospace;color:#e5d29c
+.b21-zone{position:absolute;box-sizing:border-box;min-width:0;min-height:0}
+
+/* --- ROW 1: Top Telemetry CRTs & Center Talking-Head Portrait --- */
+.b21-crt-left{
+  left:2.125%;top:3.4%;width:32.625%;height:19.0%;
+  display:flex;flex-direction:column;justify-content:space-between;gap:.45cqw;
+  padding:.85cqw 1.15cqw;color:#9cf273;font:1.08cqw/1.2 CRT,monospace;
+  text-shadow:0 0 .35cqw #45cc2655
 }
+.b21-crt-right{
+  left:65.25%;top:3.4%;width:32.625%;height:19.0%;
+  display:flex;flex-direction:column;justify-content:space-between;gap:.45cqw;
+  padding:.85cqw 1.15cqw;color:#9cf273;font:1.08cqw/1.2 CRT,monospace;
+  text-shadow:0 0 .35cqw #45cc2655
+}
+.b21-crt-row{display:flex;justify-content:space-between;align-items:center;gap:.6cqw}
 .b21-badge{
-  padding:2px 8px;background:#26391d;border:1px solid #599842;border-radius:2px;
-  color:#a8ff79;font:700 11.5px/1.2 Panel,sans-serif;letter-spacing:.1em
+  padding:.22cqw .65cqw;background:#193114;border:.1cqw solid #59a642;border-radius:.2cqw;
+  color:#afff85;font:700 .95cqw/1.15 Panel,sans-serif;letter-spacing:.09em;white-space:nowrap
 }
-.b21-ally .b21-badge{background:#1b333d;border-color:#4c97b3;color:#9de8ff}
-.b21-dead .b21-badge{background:#421614;border-color:#b3473e;color:#ff9e92}
-.b21-meta{color:#d7c694;letter-spacing:.03em}
-
-.b21-deck{
-  display:grid;grid-template-columns:228px minmax(0,1fr) 236px;gap:9px;align-items:stretch;
-  min-height:368px;max-height:calc(96dvh - 208px)
-}
-.b21-col{
-  display:flex;flex-direction:column;gap:7px;padding:8px;min-height:0;
-  background:linear-gradient(180deg,#2d2921,#1d1a14);
-  border:2px groove #695c42;border-radius:4px;box-shadow:inset 0 2px 10px #000a
-}
-.b21-subhead{
-  display:flex;justify-content:space-between;align-items:center;gap:6px;
-  padding:4px 7px;background:#14120d;border:1px solid #544935;border-radius:2px;
-  font:700 12px/1.1 Panel,sans-serif;letter-spacing:.09em;color:#d9c48b;text-transform:uppercase
-}
-.b21-led,.b21-cash-led{
-  display:inline-block;padding:2px 7px;min-width:62px;text-align:right;
-  background:#071407;border:1px inset #385e2d;border-radius:2px;
-  color:#8cff62;font:700 14px/1.1 CRT,monospace;text-shadow:0 0 6px #40cc2066
-}
-.b21-offer-tray{
-  flex:1 1 auto;min-height:112px;max-height:190px;overflow-y:auto;
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:5px;padding:6px;
-  background:repeating-linear-gradient(90deg,#1a140e 0 18px,#211911 18px 36px);
-  border:2px inset #5e4b32;border-radius:3px;box-shadow:inset 0 3px 12px #000c
-}
-.b21-offer-tray.over{outline:2px solid #9df26d;outline-offset:-2px}
-.b21-offer-slot{
-  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-  min-height:66px;padding:5px 4px 4px;cursor:pointer;
-  background:linear-gradient(180deg,#25221a,#16140f);border:1px solid #5b4d34;border-radius:3px;
-  color:#e4d6a8;text-align:center
-}
-.b21-offer-slot:hover{border-color:#a5f06e;background:linear-gradient(180deg,#24381b,#14220f)}
-.b21-offer-slot .lootArt{width:46px;height:36px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 3px #000c)}
-.b21-offer-slot .b21-label{font:10.5px/1.1 CRT,monospace;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c9f79c}
-.b21-empty{
-  grid-column:1 / -1;align-self:center;text-align:center;padding:18px 6px;
-  color:#7e7459;font:italic 12px/1.3 CRT,monospace
-}
-
+.b21-ally .b21-badge{background:#122e3a;border-color:#53a9c9;color:#a5ecff}
+.b21-dead .b21-badge{background:#3e1311;border-color:#c24b42;color:#ffa599}
+.b21-meta{color:#d7cf9e;font-size:.98cqw;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .b21-balance-box{
-  padding:6px 8px;background:#0b130a;border:1.5px solid #355a2c;border-radius:3px;
-  font:12.5px/1.3 CRT,monospace;box-shadow:inset 0 1px 6px #000
+  display:flex;flex-direction:column;gap:.25cqw;padding:.45cqw .7cqw;
+  background:rgba(4,14,4,.52);border:.09cqw solid rgba(82,148,64,.42);border-radius:.25cqw
 }
-.b21-balance-row{display:flex;justify-content:space-between;align-items:center;color:#9cc987}
-.b21-balance-note{margin-top:3px;font-size:12px;letter-spacing:.04em}
-.b21-muted{color:#8fa67e}
-.b21-shell .ok21{color:#88ff5b}
-.b21-shell .short21{color:#ff7252}
+.b21-balance-row{display:flex;justify-content:space-between;align-items:center;font-size:1.12cqw;color:#a8da8f}
+.b21-balance-row strong{font-size:1.28cqw;letter-spacing:.03em}
+.b21-balance-note{font-size:1.02cqw;letter-spacing:.05em}
+.b21-crt-foot{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:.98cqw;color:#82bc6c;border-top:.08cqw solid rgba(86,144,68,.3);padding-top:.32cqw
+}
+.b21-muted{color:#8fb07f}
+.b21-shell .ok21{color:#8eff63;text-shadow:0 0 .45cqw #47d42666}
+.b21-shell .short21{color:#ff7858;text-shadow:0 0 .45cqw #ff3b1f66}
 
-.b21-actions-left,.b21-actions-right{display:flex;flex-direction:column;gap:5px;margin-top:auto}
-.b21-btn{
-  display:flex;align-items:center;justify-content:center;gap:7px;padding:7px 10px;
-  background:linear-gradient(180deg,#4a4434 0%,#2d291f 55%,#1f1c15 100%);
-  border:2px outset #867653;border-radius:3px;color:#f3e3b3;cursor:pointer;
-  font:700 13px/1.1 Panel,sans-serif;letter-spacing:.09em;text-transform:uppercase;
-  box-shadow:0 2px 4px #0008
-}
-.b21-btn:hover:not(:disabled){background:linear-gradient(180deg,#5b533e,#383225);border-color:#bda876;color:#fff4d1}
-.b21-btn:active:not(:disabled){border-style:inset;transform:translateY(1px)}
-.b21-btn:disabled{opacity:.42;cursor:not-allowed}
-.b21-btn-dim{padding:5px 8px;font-size:11.5px;color:#cfc298;border-color:#685b40}
-.b21-rivet{
-  width:10px;height:10px;border-radius:50%;flex:none;
-  background:radial-gradient(circle at 35% 35%,#ff7a60,#96180f 65%,#3e0704);
-  border:1px solid #1a0c08;box-shadow:inset 0 1px 1px #ffbfaa88
-}
-.b21-btn.lit .b21-rivet,.b21-btn-offer.lit .b21-rivet{
-  background:radial-gradient(circle at 35% 35%,#c7ff9c,#3db520 65%,#124609);
-  box-shadow:0 0 7px #7dff54aa
-}
-.b21-btn-talk{background:linear-gradient(180deg,#593226,#331a13);border-color:#9e5f48}
-.b21-btn-talk:hover:not(:disabled){background:linear-gradient(180deg,#6e3e2f,#422219);border-color:#c97b5f}
-
-/* Center Dual Wooden/Metallic Inventory Panes */
-.b21-center{display:flex;flex-direction:column;min-height:0}
-.b21-dual{
-  flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;
-  padding:8px;background:linear-gradient(180deg,#3a2d1d 0%,#261d13 50%,#1d160e 100%);
-  border:2.5px ridge #85704a;border-radius:4px;box-shadow:inset 0 0 22px #000d
-}
-.b21-pane{display:flex;flex-direction:column;gap:5px;min-height:0}
-.b21-pane-head{
-  display:flex;justify-content:space-between;align-items:center;gap:6px;
-  padding:4px 7px;background:linear-gradient(180deg,#2c2922,#1a1813);
-  border:1.5px solid #6b5d42;border-radius:3px;
-  font:700 12px/1.1 Panel,sans-serif;letter-spacing:.08em;color:#ebd69e
-}
-.b21-pane-body{flex:1 1 auto;min-height:0;display:flex;gap:4px;align-items:stretch}
-.b21-arrows{display:flex;flex-direction:column;gap:4px;width:24px;flex:none}
-.b21-arr{
-  flex:1;display:grid;place-items:center;padding:0;cursor:pointer;
-  background:linear-gradient(180deg,#4c473a,#29261f);border:2px outset #7f7254;border-radius:3px;
-  color:#e8d396;font:700 11px/1 monospace
-}
-.b21-arr:hover{background:linear-gradient(180deg,#625b49,#383328);color:#fff2c6}
-.b21-arr:active{border-style:inset}
-.b21-well{
-  flex:1 1 0;min-height:248px;overflow-y:auto;padding:5px;
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:5px;
-  background:radial-gradient(circle at 50% 45%,#28251e,#161511 88%);
-  border:2px inset #5c4d36;border-radius:3px;box-shadow:inset 0 3px 14px #000d
-}
-.b21-slot{
-  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-  min-height:74px;padding:6px 4px 4px;cursor:grab;text-align:center;
-  background:linear-gradient(180deg,#26241d,#171511);border:1px solid #48402f;border-radius:3px;
-  color:#eae0bb
-}
-.b21-slot:hover{background:linear-gradient(180deg,#393323,#231f16);border-color:#bfa66c;filter:brightness(1.08)}
-.b21-slot .lootArt{width:54px;height:40px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 3px #000c)}
-.b21-slot .b21-label{font:10.5px/1.15 CRT,monospace;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e5d8ad}
-.b21-slot .b21-price{font:normal 10.5px/1 CRT,monospace;color:#8ff266;font-style:normal}
-.b21-slot .b21-nosale{color:#b7a26f;font-size:9.5px;letter-spacing:.04em}
-.b21-slot.b21-personal{cursor:var(--cur-arrow);border-color:#3a3428}
-.b21-qty{
-  position:absolute;top:2px;left:4px;font:700 12px/1 CRT,monospace;
-  color:#ffffff;text-shadow:1px 1px 0 #000,-1px 0 0 #000,0 1px 2px #000;pointer-events:none
-}
-.b21-eq{
-  position:absolute;top:2px;right:3px;padding:1px 4px;border-radius:2px;
-  background:#5c4212;border:1px solid #d4a644;color:#ffe694;font:700 9.5px/1 Panel,sans-serif;font-style:normal
-}
-.b21-pane-foot{
-  display:flex;justify-content:space-between;align-items:center;padding:3px 7px;
-  background:#12100c;border:1px solid #4d412d;border-radius:2px;
-  font:11px/1.2 CRT,monospace;color:#c2b285
-}
-.b21-foot-val{color:#8ff266}
-
-/* Right Column Portrait Window + Ally Card */
 .b21-portrait-wrap{
-  position:relative;display:flex;flex-direction:column;align-items:center;
-  padding:4px;background:#11100c;border:2px inset #66583e;border-radius:3px;
-  box-shadow:inset 0 2px 10px #000
+  left:36.5%;top:2.6%;width:27.0%;height:20.6%;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  padding:.35cqw .4cqw .28cqw;overflow:hidden;border-radius:.5cqw;
+  background:radial-gradient(ellipse at 50% 44%,#21201b,#10100d 72%,#080806 100%)
 }
 .b21-portrait{
-  display:block;width:100%;height:142px;object-fit:contain;border-radius:2px;background:#0e0d0a
+  display:block;width:auto;max-width:100%;height:calc(100% - 1.95cqw);object-fit:contain;
+  border-radius:.35cqw;box-shadow:0 0 1.1cqw #000c,inset 0 0 .5cqw #000a
 }
 .b21-portrait-name{
-  width:100%;margin-top:3px;padding:2px 4px;text-align:center;
-  background:#1c1913;border-top:1px solid #473d2c;color:#e8d398;
-  font:700 11.5px/1.2 Panel,sans-serif;letter-spacing:.07em;text-transform:uppercase;
+  width:100%;padding:.2cqw .5cqw;text-align:center;
+  background:linear-gradient(180deg,rgba(36,32,23,.92),rgba(18,16,12,.95));
+  border-top:.1cqw solid #6b5a39;border-radius:.2cqw;
+  color:#f0db9d;font:700 1.05cqw/1.15 Panel,sans-serif;letter-spacing:.09em;text-transform:uppercase;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis
 }
-.b21-ally-card{
-  padding:5px 7px;background:#0b140b;border:1px solid #355e2e;border-radius:3px;
-  font:11.5px/1.38 CRT,monospace;color:#a5f081
-}
-.b21-ally-card strong{color:#e6d598;font-weight:700}
 
-/* Bottom Fallout 2 HUD-Style Barter Chrome */
-.b21-hud{
-  display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;
-  padding:7px 10px;background:linear-gradient(180deg,#3d392f 0%,#26231c 45%,#181612 100%);
-  border:2px ridge #7c6f51;border-radius:4px;box-shadow:inset 0 1px 0 #ffffff1a,0 2px 8px #0009
+.b21-partner-title{
+  color:#f2df9e;font:700 1.14cqw/1.1 Panel,sans-serif;letter-spacing:.07em;text-transform:uppercase;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
 }
+.b21-partner-card,.b21-ally-card{
+  display:flex;flex-direction:column;justify-content:space-between;gap:.32cqw;flex:1 1 auto;
+  padding:.48cqw .7cqw;background:rgba(4,14,4,.50);border:.09cqw solid rgba(82,148,64,.40);border-radius:.25cqw;
+  font:1.02cqw/1.28 CRT,monospace;color:#a5f081
+}
+.b21-partner-sub{color:#d5cb98;font-size:.98cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b21-partner-stats{display:flex;justify-content:space-between;align-items:center;gap:.6cqw;font-size:1.04cqw;color:#8cc877}
+.b21-partner-hint{font-size:.9cqw;color:#73a862;border-top:.08cqw solid rgba(86,144,68,.28);padding-top:.24cqw}
+.b21-ally-card strong{color:#f0dd9d;font-weight:700}
+
+/* --- ROW 2 · FAR LEFT & FAR RIGHT RECESSED INVENTORY WELLS --- */
+.b21-pane-head{
+  display:flex;justify-content:space-between;align-items:center;gap:.4cqw;padding:0 .7cqw;
+  font:700 1.08cqw/1 Panel,sans-serif;letter-spacing:.09em;color:#ebd69e;text-transform:uppercase
+}
+.b21-head-player{left:2.125%;top:25.4%;width:21.75%;height:4.0%}
+.b21-head-npc{left:76.125%;top:25.4%;width:21.75%;height:4.0%}
+
+.b21-cash-led,.b21-led{
+  display:inline-flex;align-items:center;justify-content:flex-end;
+  padding:.14cqw .55cqw;min-width:4.8cqw;
+  background:#051105;border:.09cqw inset #39662d;border-radius:.2cqw;
+  color:#8cff62;font:700 1.18cqw/1.05 CRT,monospace;text-shadow:0 0 .45cqw #40cc2088
+}
+
+.b21-well{
+  overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#685b3f #12120e;
+  padding:.48cqw;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:.42cqw;
+  background:transparent
+}
+.b21-well-player{left:2.125%;top:29.8%;width:21.75%;height:38.2%}
+.b21-well-npc{left:76.125%;top:29.8%;width:21.75%;height:38.2%}
+
+.b21-pane-foot{
+  display:flex;justify-content:space-between;align-items:center;padding:0 .65cqw;
+  font:.94cqw/1 CRT,monospace;color:#c9ba8c
+}
+.b21-foot-player{left:2.125%;top:68.4%;width:21.75%;height:3.4%}
+.b21-foot-npc{left:76.125%;top:68.4%;width:21.75%;height:3.4%}
+.b21-foot-val{color:#8ff266}
+
+/* Mechanical Scroll Arrows in Left & Right Steel Divider Pillars */
+.b21-arr{
+  display:grid;place-items:center;padding:0;cursor:var(--cur-arrow);
+  background:linear-gradient(180deg,#524c3b 0%,#2d2a21 55%,#1d1b15 100%);
+  border:.14cqw outset #8b7b56;border-radius:.24cqw;
+  color:#f5d66e;font:700 1.12cqw/1 monospace;text-shadow:0 .08cqw .18cqw #000
+}
+.b21-arr:hover{background:linear-gradient(180deg,#6b624a,#3c372a);border-color:#c8b074;color:#fff5b8;box-shadow:inset 0 0 .45cqw #ffdf7855}
+.b21-arr:active{border-style:inset;transform:translateY(.08cqw)}
+.b21-arr-pu{left:24.625%;top:30.2%;width:2.5%;height:6.2%}
+.b21-arr-pd{left:24.625%;top:37.2%;width:2.5%;height:6.2%}
+.b21-arr-mu{left:72.875%;top:30.2%;width:2.5%;height:6.2%}
+.b21-arr-md{left:72.875%;top:37.2%;width:2.5%;height:6.2%}
+
+/* --- ROW 2 · CENTER VERTICAL-PLANK WOODEN SLAT OFFER TABLE --- */
+.b21-offer-head{
+  display:flex;justify-content:space-between;align-items:center;padding:0 .75cqw;
+  font:700 1.06cqw/1 Panel,sans-serif;letter-spacing:.1em;color:#f1da97;text-transform:uppercase;
+  text-shadow:0 .1cqw .2cqw #000
+}
+.b21-offer-head-p{left:28.375%;top:25.4%;width:21.0%;height:4.2%}
+.b21-offer-head-m{left:50.625%;top:25.4%;width:21.0%;height:4.2%}
+.b21-offer-sub{font:.92cqw/1 CRT,monospace;color:#a8c896;letter-spacing:.04em}
+
+.b21-offer-tray{
+  overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#8a6a3c transparent;
+  padding:.55cqw .6cqw;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:.45cqw;
+  background:transparent;border-radius:.25cqw
+}
+.b21-offer-p{left:28.375%;top:30.0%;width:21.0%;height:37.0%}
+.b21-offer-m{left:50.625%;top:30.0%;width:21.0%;height:37.0%}
+.b21-offer-tray.over{
+  outline:.18cqw solid #9df26d;outline-offset:-.22cqw;
+  background:rgba(130,240,86,.08);box-shadow:inset 0 0 1.4cqw rgba(130,240,86,.22)
+}
+
+.b21-offer-led{
+  display:flex;justify-content:space-between;align-items:center;padding:0 .7cqw;
+  color:#8cff62;font:700 1.1cqw/1 CRT,monospace;text-shadow:0 0 .45cqw #40cc2088
+}
+.b21-offer-led-p{left:28.75%;top:68.1%;width:20.375%;height:3.15%}
+.b21-offer-led-m{left:50.875%;top:68.1%;width:20.375%;height:3.15%}
+.b21-offer-led .b21-led{background:transparent;border:none;padding:0;min-width:0;font-size:1.25cqw}
+.b21-led-tag{font:700 .92cqw/1 Panel,sans-serif;letter-spacing:.1em;color:#7fd462;opacity:.92}
+
+/* --- ITEM TILES (Pack Wells & Wooden Slat Offer Bays) --- */
+.b21-slot,.b21-offer-slot{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.16cqw;
+  min-height:6.3cqw;padding:.45cqw .32cqw .32cqw;cursor:var(--cur-hand);text-align:center;
+  border-radius:.3cqw;color:#efe3bc;transition:background .1s ease,border-color .1s ease,transform .08s ease
+}
+.b21-slot{
+  background:linear-gradient(180deg,rgba(36,34,27,.72),rgba(17,16,12,.82));
+  border:.1cqw solid rgba(98,87,62,.62);box-shadow:inset 0 .1cqw .4cqw rgba(0,0,0,.55)
+}
+.b21-slot:hover{
+  background:linear-gradient(180deg,rgba(64,57,38,.88),rgba(34,30,20,.92));
+  border-color:#d4ba77;box-shadow:0 0 .55cqw rgba(226,196,110,.28)
+}
+.b21-slot:active,.b21-offer-slot:active{cursor:var(--cur-grab);transform:scale(.985)}
+
+/* Offer tiles stay translucent so real vertical oak slats show through the counter! */
+.b21-offer-slot{
+  min-height:6.1cqw;
+  background:linear-gradient(180deg,rgba(24,16,9,.46),rgba(13,9,5,.62));
+  border:.1cqw solid rgba(214,174,98,.42);
+  box-shadow:0 .18cqw .48cqw rgba(0,0,0,.55),inset 0 .08cqw .22cqw rgba(255,222,150,.08)
+}
+.b21-offer-slot:hover{
+  background:linear-gradient(180deg,rgba(34,54,24,.72),rgba(18,32,12,.82));
+  border-color:#a5f06e;box-shadow:0 0 .6cqw rgba(145,242,96,.3)
+}
+
+.b21-slot .lootArt,.b21-offer-slot .lootArt{
+  width:4.4cqw;height:3.1cqw;object-fit:contain;pointer-events:none;
+  filter:drop-shadow(0 .18cqw .28cqw #000d)
+}
+.b21-slot .money24,.b21-offer-slot .money24{
+  width:4.4cqw!important;height:2.4cqw!important;margin:.35cqw 0
+}
+.b21-slot .b21-label,.b21-offer-slot .b21-label{
+  font:.94cqw/1.12 CRT,monospace;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:#f0e3b8;text-shadow:0 .09cqw .18cqw #000
+}
+.b21-offer-slot .b21-label{color:#d3ffa8}
+.b21-slot .b21-price{font:normal .96cqw/1 CRT,monospace;color:#8ff266;font-style:normal;text-shadow:0 .08cqw .16cqw #000}
+.b21-slot .b21-nosale{color:#c9b27a;font-size:.84cqw;letter-spacing:.05em}
+.b21-slot.b21-personal{cursor:var(--cur-arrow);border-color:rgba(82,73,54,.55);opacity:.84}
+.b21-qty{
+  position:absolute;top:.2cqw;left:.35cqw;font:700 1.08cqw/1 CRT,monospace;
+  color:#ffffff;text-shadow:.1cqw .1cqw 0 #000,-.08cqw 0 0 #000,0 .12cqw .22cqw #000;pointer-events:none
+}
+.b21-eq{
+  position:absolute;top:.2cqw;right:.28cqw;padding:.1cqw .32cqw;border-radius:.16cqw;
+  background:#5c4212;border:.08cqw solid #deb049;color:#ffe99d;font:700 .82cqw/1 Panel,sans-serif;font-style:normal
+}
+.b21-empty{
+  grid-column:1 / -1;align-self:center;text-align:center;padding:2.2cqw .6cqw;
+  color:#d9c89d;opacity:.72;font:italic 1.02cqw/1.35 CRT,monospace;text-shadow:0 .12cqw .25cqw #000
+}
+.b21-ally-inspect{
+  grid-column:1 / -1;display:flex;flex-direction:column;gap:.55cqw;padding:.4cqw
+}
+.b21-ally-note{
+  padding:.5cqw .6cqw;background:rgba(12,18,10,.76);border:.09cqw solid rgba(110,165,86,.45);border-radius:.25cqw;
+  font:.96cqw/1.35 CRT,monospace;color:#c7eba8
+}
+
+/* --- ROW 3: MECHANICAL SWITCH ESCUTCHEONS --- */
+.b21-btn{
+  display:flex;align-items:center;justify-content:center;gap:.65cqw;padding:0 .75cqw;
+  background:linear-gradient(180deg,#504937 0%,#302c21 52%,#1d1a14 100%);
+  border:.16cqw outset #8e7d58;border-radius:.28cqw;color:#f5e5b6;cursor:var(--cur-arrow);
+  font:700 1.24cqw/1 Panel,sans-serif;letter-spacing:.1em;text-transform:uppercase;
+  text-shadow:0 .12cqw .2cqw #000;box-shadow:inset 0 .1cqw 0 rgba(255,244,205,.16),0 .18cqw .35cqw #000a
+}
+.b21-btn:hover:not(:disabled){
+  background:linear-gradient(180deg,#645b44,#3c3627);border-color:#ccb57d;color:#fff7d6
+}
+.b21-btn:active:not(:disabled){border-style:inset;transform:translateY(.1cqw)}
+.b21-btn:disabled{opacity:.42;cursor:var(--cur-arrow)}
+.b21-btn-dim{color:#d8cba0;border-color:#726447}
+
+.b21-btn-offer{left:2.625%;top:74.8%;width:17.375%;height:6.6%}
+.b21-btn-bal{left:21.125%;top:74.8%;width:15.5%;height:6.6%}
+.b21-btn-clear{left:37.75%;top:74.8%;width:10.875%;height:6.6%}
+.b21-btn-talk{
+  left:51.375%;top:74.8%;width:16.375%;height:6.6%;
+  background:linear-gradient(180deg,#633528 0%,#3c1f16 55%,#24120d 100%);border-color:#a8664e
+}
+.b21-btn-talk:hover:not(:disabled){background:linear-gradient(180deg,#7a4332,#4c271c);border-color:#d48466}
+.b21-btn-mode{left:68.875%;top:74.8%;width:13.375%;height:6.6%}
+.b21-btn-done{
+  left:83.375%;top:74.8%;width:14.0%;height:6.6%;
+  background:linear-gradient(180deg,#524a36 0%,#302b1f 55%,#1b1812 100%);border-color:#9e8855
+}
+
+.b21-rivet{
+  width:1.05cqw;height:1.05cqw;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 35% 32%,#ff8668,#9d1910 64%,#3e0604);
+  border:.12cqw solid #1a0d08;box-shadow:inset 0 .08cqw .12cqw #ffcab4aa,0 0 .3cqw rgba(0,0,0,.85)
+}
+.b21-btn.lit .b21-rivet,.b21-btn-offer.lit .b21-rivet{
+  background:radial-gradient(circle at 35% 32%,#d8ffb3,#3bc41e 62%,#114408);
+  box-shadow:0 0 .7cqw #7dff54cc,inset 0 .08cqw .12cqw #e6ffd4aa
+}
+.b21-btn-done .b21-rivet-red,.b21-btn-talk .b21-rivet{
+  background:radial-gradient(circle at 35% 32%,#ff9476,#c41d11 62%,#490805);
+  box-shadow:0 0 .55cqw #ff442888,inset 0 .08cqw .12cqw #ffd0bfa0
+}
+
+/* --- ROW 4: BOTTOM FALLOUT 2 CRT MONITOR + INV + HP/AC/AP + MAP/CHA/PIP --- */
 .b21-log{
-  padding:5px 9px;min-height:42px;background:#071407;border:2px inset #385e2d;border-radius:3px;
-  box-shadow:inset 0 0 12px #000c;font:12px/1.35 CRT,monospace;color:#8eff62;overflow:hidden
+  left:2.625%;top:85.6%;width:49.25%;height:10.8%;
+  display:flex;flex-direction:column;justify-content:center;gap:.35cqw;
+  padding:.6cqw 1.05cqw;overflow:hidden;
+  font:1.08cqw/1.32 CRT,monospace;color:#8eff62;text-shadow:0 0 .4cqw #40cc2066
 }
-.b21-log-line{color:#a8ff80;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.b21-log-prev{color:#5fa846;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-.b21-hud-mid{display:flex;align-items:center;gap:8px}
-.b21-vitals{
-  display:flex;gap:6px;padding:4px 7px;background:#11100c;border:1.5px inset #5c503a;border-radius:3px
-}
-.b21-meter{display:flex;flex-direction:column;align-items:center;min-width:34px}
-.b21-meter small{font:700 9.5px/1 Panel,sans-serif;letter-spacing:.08em;color:#c9b683;margin-bottom:2px}
-.b21-meter output{
-  padding:1px 4px;background:#061206;border:1px solid #2b4a24;border-radius:2px;
-  color:#86ff5c;font:700 13px/1.1 CRT,monospace;text-shadow:0 0 5px #3cc92277
-}
-.b21-hud-nav{display:flex;gap:5px}
-.b21-hud-btn{
-  padding:7px 10px;min-width:44px;cursor:pointer;
-  background:linear-gradient(180deg,#4c4638,#27241c);border:2px outset #837453;border-radius:3px;
-  color:#efe0b2;font:700 12px/1 Panel,sans-serif;letter-spacing:.08em;text-transform:uppercase
-}
-.b21-hud-btn:hover{background:linear-gradient(180deg,#5e5644,#353024);border-color:#baa472;color:#fff6d4}
-.b21-hud-btn:active{border-style:inset}
-.b21-hud-inv{background:linear-gradient(180deg,#445435,#24301b);border-color:#749e52;color:#d6ffb0}
-.b21-hud-inv:hover{background:linear-gradient(180deg,#53693f,#2d3d22);border-color:#98d468}
+.b21-log-line{color:#b0ff88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b21-log-prev{color:#66b24c;font-size:.98cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-@media (max-width:860px){
-  .b21-deck{grid-template-columns:1fr;max-height:none}
-  .b21-hud{grid-template-columns:1fr}
+.b21-hud-btn{
+  display:grid;place-items:center;padding:0;cursor:var(--cur-arrow);
+  background:linear-gradient(180deg,#524b3c 0%,#2d2920 55%,#1b1913 100%);
+  border:.16cqw outset #8a7b58;border-radius:.28cqw;
+  color:#f2e2b4;font:700 1.24cqw/1 Panel,sans-serif;letter-spacing:.09em;text-transform:uppercase;
+  text-shadow:0 .12cqw .2cqw #000
+}
+.b21-hud-btn:hover{background:linear-gradient(180deg,#685f4b,#3a3529);border-color:#c9b27a;color:#fff7d6}
+.b21-hud-btn:active{border-style:inset;transform:translateY(.1cqw)}
+.b21-hud-inv{
+  left:53.375%;top:86.6%;width:5.75%;height:8.8%;
+  background:linear-gradient(180deg,#485a38,#26341d);border-color:#78a355;color:#d9ffb5
+}
+.b21-hud-inv:hover{background:linear-gradient(180deg,#587043,#304224);border-color:#9dd96b}
+.b21-hud-map{left:79.625%;top:86.6%;width:5.5%;height:8.8%}
+.b21-hud-cha{left:85.875%;top:86.6%;width:5.5%;height:8.8%}
+.b21-hud-pip{left:92.125%;top:86.6%;width:5.5%;height:8.8%}
+
+.b21-vitals{
+  left:60.25%;top:86.0%;width:18.0%;height:10.0%;
+  display:grid;grid-template-columns:repeat(3,1fr);align-items:center;align-content:center;gap:.45cqw;
+  padding:.92cqw .8cqw .5cqw
+}
+.b21-meter{display:flex;flex-direction:column;align-items:center;gap:.22cqw}
+.b21-meter small{font:700 .88cqw/1 Panel,sans-serif;letter-spacing:.09em;color:#d6c490}
+.b21-meter output{
+  width:100%;text-align:center;padding:.2cqw .25cqw;
+  background:#051005;border:.09cqw inset #2f5526;border-radius:.2cqw;
+  color:#86ff5c;font:700 1.28cqw/1.05 CRT,monospace;text-shadow:0 0 .45cqw #3cc92288
 }
 
 /* === 6. Save / Load Slots === */

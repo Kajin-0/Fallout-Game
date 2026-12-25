@@ -3044,139 +3044,154 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
       <div class="b21-ally-card">
         <div><strong>HP</strong> ${cpSummary.hp}/${cpSummary.maxHP} &nbsp; <strong>AC</strong> ${cpSummary.ac} (${cpSummary.dt}/${cpSummary.dr}%)</div>
         <div><strong>WEP</strong> ${cpSummary.weaponName}${cpSummary.weapon && goods[cpSummary.weapon]?.weapon?.capacity > 0 ? ' [' + cpSummary.ammoLoaded + '+' + cpSummary.ammoReserve + ']' : ''}</div>
-        <div><strong>ARM</strong> ${cpSummary.armorName} &nbsp; <strong>WT</strong> ${cpSummary.weight}/${cpSummary.carryMax} lb</div>
+        <div><strong>ARM</strong> ${cpSummary.armorName} &nbsp; <strong>WT</strong> ${cpSummary.weight}/${cpSummary.carryMax} LB</div>
       </div>` : '';
 
+    const partnerTitle = merch.name.split(' — ')[0];
+    const partnerSub = merch.name.includes(' — ') ? merch.name.split(' — ').slice(1).join(' — ') : (isAlly ? 'Party Companion' : 'Vault City Trader');
+    const heroName = (state.heroName || state.name || 'SERVANT').toUpperCase();
+
     const html = `
-      <div class="b21-shell ${isAlly ? 'b21-ally' : ''} ${npcDead ? 'b21-dead' : ''}">
-        <div class="b21-topbar">
-          <span class="b21-badge">${isAlly ? 'ALLY INVENTORY & GEAR TRADE' : 'FALLOUT 2 BARTER TABLE'}</span>
-          <span class="b21-meta">YOUR BARTER ${pBar}% · WT ${totalWeight21()}/${carryWeight21()} LB</span>
-          <span class="b21-meta">${merch.name}${isAlly ? '' : ' · BARTER ' + merch.barter + '%'}</span>
+      <div class="b21-shell b21-plate ${isAlly ? 'b21-ally' : ''} ${npcDead ? 'b21-dead' : ''}" data-plate="ui_barter_plate">
+        <!-- ROW 1: TOP LEFT CRT TELEMETRY & BALANCE -->
+        <section class="b21-zone b21-crt-left" aria-label="Trade telemetry and balance">
+          <div class="b21-crt-row">
+            <span class="b21-badge">${isAlly ? 'ALLY GEAR TRADE' : 'FALLOUT 2 BARTER'}</span>
+            <span class="b21-meta">${heroName} · BARTER ${pBar}%</span>
+          </div>
+          <div class="b21-balance-box">
+            <div class="b21-balance-row">
+              <span>VALUE BALANCE</span>
+              <strong class="${diff >= 0 || isAlly ? 'ok21' : 'short21'}">${isAlly ? 'FREE TRANSFER' : (diff >= 0 ? '+' : '−') + fmtDollar(Math.abs(diff))}</strong>
+            </div>
+            <div class="b21-balance-note">${balanceStatus}</div>
+          </div>
+          <div class="b21-crt-foot">
+            <span>CARRY ${totalWeight21()}/${carryWeight21()} LB</span>
+            <span>CASH ${fmtDollar(state.caps ?? 0)}</span>
+          </div>
+        </section>
+
+        <!-- ROW 1: TOP CENTER TALKING-HEAD / PORTRAIT VIEWPORT -->
+        <section class="b21-zone b21-portrait-wrap" aria-label="${merch.name} portrait">
+          <canvas class="b21-portrait" width="220" height="240" aria-label="${merch.name} portrait"></canvas>
+          <div class="b21-portrait-name">${partnerTitle}</div>
+        </section>
+
+        <!-- ROW 1: TOP RIGHT PARTNER / ALLY TELEMETRY CRT -->
+        <section class="b21-zone b21-crt-right" aria-label="Trading partner details">
+          <div class="b21-crt-row">
+            <span class="b21-partner-title">${partnerTitle}</span>
+            <span class="b21-meta">${isAlly ? 'COMPANION' : ('BARTER ' + merch.barter + '%')}</span>
+          </div>
+          ${allyStatsHtml || `
+            <div class="b21-partner-card">
+              <div class="b21-partner-sub">${partnerSub}</div>
+              <div class="b21-partner-stats">
+                <span>STATUS <strong class="${npcDead ? 'short21' : 'ok21'}">${npcDead ? 'DECEASED' : 'READY TO DEAL'}</strong></span>
+                <span>TILL <strong class="ok21">${fmtDollar(merch.caps ?? 0)}</strong></span>
+              </div>
+              <div class="b21-partner-hint">L-Click: +1 · Shift-Click: All · R-Click: Inspect</div>
+            </div>
+          `}
+        </section>
+
+        <!-- ROW 2 · COL 1: FAR LEFT PLAYER INVENTORY WELL -->
+        <div class="b21-zone b21-pane-head b21-head-player">
+          <span>YOUR PACK</span>
+          <output class="b21-cash-led" data-side="player-total">${fmtDollar(state.caps ?? 0)}</output>
+        </div>
+        <div class="b21-zone b21-well b21-well-player" data-drop="p-pack" aria-label="Your pack inventory">
+          ${pTiles || '<span class="b21-empty">No tradeable items</span>'}
+        </div>
+        <div class="b21-zone b21-pane-foot b21-foot-player">
+          <span>WT ${totalWeight21()}/${carryWeight21()} LB</span>
+          <span class="b21-foot-val">STAGED ${fmtDollar(pVal)}</span>
         </div>
 
-        <div class="b21-deck">
-          <!-- LEFT COLUMN: Player Offer Slots + OFFER button + Caps/Value Balance -->
-          <section class="b21-col b21-col-left" aria-label="Your offer">
-            <div class="b21-subhead">
-              <span>YOUR OFFER</span>
-              <output class="b21-led">${fmtDollar(pVal)}</output>
-            </div>
-            <div class="b21-offer-tray" data-drop="p-offer">
-              ${pOfferTiles || '<span class="b21-empty">Offer table empty</span>'}
-            </div>
-            <div class="b21-balance-box">
-              <div class="b21-balance-row"><span>VALUE DIFF</span><strong class="${diff >= 0 || isAlly ? 'ok21' : 'short21'}">${isAlly ? 'FREE' : (diff >= 0 ? '+' : '−') + fmtDollar(Math.abs(diff))}</strong></div>
-              <div class="b21-balance-note">${balanceStatus}</div>
-            </div>
-            <div class="b21-actions-left">
-              <button type="button" id="b21-offer" class="b21-btn b21-btn-offer ${fair ? 'lit' : ''}" ${fair ? '' : 'disabled'}>
-                <i class="b21-rivet" aria-hidden="true"></i><span>${isAlly ? 'OFFER / SWAP' : 'OFFER'}</span>
-              </button>
-              <button type="button" id="b21-bal" class="b21-btn" ${npcDead ? 'disabled' : ''}>
-                <i class="b21-rivet" aria-hidden="true"></i><span>${isAlly ? 'AUTO-EQUIP' : 'BALANCE $'}</span>
-              </button>
-              <button type="button" id="b21-clear" class="b21-btn b21-btn-dim" ${hasAnyOffer() ? '' : 'disabled'}>
-                <span>CLEAR TABLE</span>
-              </button>
-            </div>
-          </section>
+        <!-- ROW 2 · LEFT SCROLL ARROW SOCKETS -->
+        <button type="button" class="b21-zone b21-arr b21-arr-pu" data-bscroll="p:-1" aria-label="Scroll your pack up">▲</button>
+        <button type="button" class="b21-zone b21-arr b21-arr-pd" data-bscroll="p:1" aria-label="Scroll your pack down">▼</button>
 
-          <!-- CENTER: Dual Scrollable Wooden/Metallic Inventory Panes + Up/Down Arrows + $ Totals -->
-          <section class="b21-center" aria-label="Dual barter inventories">
-            <div class="b21-dual">
-              <div class="b21-pane">
-                <div class="b21-pane-head">
-                  <span>YOUR PACK</span>
-                  <output class="b21-cash-led" data-side="player-total">${fmtDollar(state.caps ?? 0)}</output>
-                </div>
-                <div class="b21-pane-body">
-                  <div class="b21-arrows">
-                    <button type="button" class="b21-arr" data-bscroll="p:-1" aria-label="Scroll your pack up">▲</button>
-                    <button type="button" class="b21-arr" data-bscroll="p:1" aria-label="Scroll your pack down">▼</button>
-                  </div>
-                  <div class="b21-well b21-well-player" data-drop="p-pack">
-                    ${pTiles || '<span class="b21-empty">No tradeable items</span>'}
-                  </div>
-                </div>
-                <div class="b21-pane-foot">
-                  <span>CARRY ${totalWeight21()}/${carryWeight21()} LB</span>
-                  <span class="b21-foot-val">OFFER ${fmtDollar(pVal)}</span>
-                </div>
-              </div>
-
-              <div class="b21-pane">
-                <div class="b21-pane-head">
-                  <span>${isAlly ? 'ALLY PACK' : 'MERCHANT STOCK'}</span>
-                  <output class="b21-cash-led" data-side="npc-total">${fmtDollar(merch.caps ?? 0)}</output>
-                </div>
-                <div class="b21-pane-body">
-                  <div class="b21-well b21-well-npc" data-drop="m-pack">
-                    ${mTiles || '<span class="b21-empty">' + (isAlly ? 'Pack empty' : 'Sold out') + '</span>'}
-                  </div>
-                  <div class="b21-arrows">
-                    <button type="button" class="b21-arr" data-bscroll="m:-1" aria-label="Scroll merchant stock up">▲</button>
-                    <button type="button" class="b21-arr" data-bscroll="m:1" aria-label="Scroll merchant stock down">▼</button>
-                  </div>
-                </div>
-                <div class="b21-pane-foot">
-                  <span>${isAlly && cpSummary ? ('WT ' + cpSummary.weight + '/' + cpSummary.carryMax + ' LB') : ('BARTER ' + merch.barter + '%')}</span>
-                  <span class="b21-foot-val">ASK ${fmtDollar(mVal)}</span>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <!-- RIGHT COLUMN: NPC/Ally Portrait Window + Offered Items + TALK/BARTER Controls -->
-          <section class="b21-col b21-col-right" aria-label="Trading partner">
-            <div class="b21-portrait-wrap">
-              <canvas class="b21-portrait" width="240" height="190" aria-label="${merch.name} portrait"></canvas>
-              <div class="b21-portrait-name">${merch.name.split(' — ')[0]}</div>
-            </div>
-            ${panelMode === 'inspect' && allyStatsHtml ? allyStatsHtml : `
-              <div class="b21-subhead">
-                <span>${isAlly ? 'ALLY OFFER' : 'THEIR OFFER'}</span>
-                <output class="b21-led">${fmtDollar(mVal)}</output>
-              </div>
-              <div class="b21-offer-tray" data-drop="m-offer">
-                ${mOfferTiles || '<span class="b21-empty">None requested</span>'}
-              </div>
-              ${allyStatsHtml}
-            `}
-            <div class="b21-actions-right">
-              <button type="button" id="b21-talk" class="b21-btn b21-btn-talk">
-                <i class="b21-rivet" aria-hidden="true"></i><span>TALK</span>
-              </button>
-              <button type="button" id="b21-mode" class="b21-btn ${panelMode === 'barter' ? 'lit' : ''}">
-                <i class="b21-rivet" aria-hidden="true"></i><span>${isAlly ? (panelMode === 'barter' ? 'GEAR' : 'BARTER') : 'BARTER'}</span>
-              </button>
-              <button type="button" id="b21-done" class="b21-btn b21-btn-dim">
-                <span>DONE</span>
-              </button>
-            </div>
-          </section>
+        <!-- ROW 2 · COL 2: CENTER-LEFT WOODEN SLAT PLAYER OFFER BAY -->
+        <div class="b21-zone b21-offer-head b21-offer-head-p">
+          <span>YOUR OFFER</span>
+          <span class="b21-offer-sub">${(() => { const c = Object.keys(pOffer).length + (pCaps > 0 ? 1 : 0); return c + (c === 1 ? ' SLOT' : ' SLOTS'); })()}</span>
+        </div>
+        <div class="b21-zone b21-offer-tray b21-offer-p" data-drop="p-offer" aria-label="Your offer table">
+          ${pOfferTiles || '<span class="b21-empty">Click or drag items onto the counter</span>'}
+        </div>
+        <div class="b21-zone b21-offer-led b21-offer-led-p">
+          <span class="b21-led-tag">OFFER</span>
+          <output class="b21-led">${fmtDollar(pVal)}</output>
         </div>
 
-        <!-- BOTTOM BAR: Fallout 2 Log Readout, INV Toggle, AP/AC/HP LEDs, MAP/CHA/PIP Chrome -->
-        <footer class="b21-hud" aria-label="Barter status and interface controls">
-          <div class="b21-log" aria-live="polite">
-            <div class="b21-log-line">${hoverLog}</div>
-            <div class="b21-log-prev">${(state.history?.[state.history.length - 1] || 'Servants of the Gate · Vault City Trade Network')}</div>
-          </div>
-          <div class="b21-hud-mid">
-            <button type="button" id="b21-hud-inv" class="b21-hud-btn b21-hud-inv" title="Open Inventory (I)">INV</button>
-            <div class="b21-vitals">
-              <div class="b21-meter"><small>HP</small><output>${padLed(state.hp)}</output></div>
-              <div class="b21-meter"><small>AC</small><output>${padLed(state.ac)}</output></div>
-              <div class="b21-meter"><small>AP</small><output>${padLed(typeof effectiveMaxAP2274 === 'function' ? effectiveMaxAP2274() : 10, 2)}</output></div>
-            </div>
-          </div>
-          <div class="b21-hud-nav">
-            <button type="button" id="b21-hud-map" class="b21-hud-btn" title="Automap (G)">MAP</button>
-            <button type="button" id="b21-hud-cha" class="b21-hud-btn" title="Character Sheet (C)">CHA</button>
-            <button type="button" id="b21-hud-pip" class="b21-hud-btn" title="Pip-Boy 2000 (L)">PIP</button>
-          </div>
-        </footer>
+        <!-- ROW 2 · COL 3: CENTER-RIGHT WOODEN SLAT MERCHANT/ALLY OFFER BAY -->
+        <div class="b21-zone b21-offer-head b21-offer-head-m">
+          <span>${isAlly ? (panelMode === 'inspect' ? 'ALLY LOADOUT' : 'ALLY OFFER') : 'THEIR OFFER'}</span>
+          <span class="b21-offer-sub">${(() => { const c = Object.keys(mOffer).length + (mCaps > 0 ? 1 : 0); return c + (c === 1 ? ' SLOT' : ' SLOTS'); })()}</span>
+        </div>
+        <div class="b21-zone b21-offer-tray b21-offer-m" data-drop="m-offer" aria-label="Partner offer table">
+          ${panelMode === 'inspect' && allyStatsHtml
+            ? `<div class="b21-ally-inspect">${allyStatsHtml}<div class="b21-ally-note">Equipped items are marked EQ in Ally Pack. Click BARTER to resume staging items.</div></div>`
+            : (mOfferTiles || '<span class="b21-empty">Select items from partner stock</span>')}
+        </div>
+        <div class="b21-zone b21-offer-led b21-offer-led-m">
+          <span class="b21-led-tag">${isAlly ? 'TAKE' : 'ASK'}</span>
+          <output class="b21-led">${fmtDollar(mVal)}</output>
+        </div>
+
+        <!-- ROW 2 · RIGHT SCROLL ARROW SOCKETS -->
+        <button type="button" class="b21-zone b21-arr b21-arr-mu" data-bscroll="m:-1" aria-label="Scroll merchant stock up">▲</button>
+        <button type="button" class="b21-zone b21-arr b21-arr-md" data-bscroll="m:1" aria-label="Scroll merchant stock down">▼</button>
+
+        <!-- ROW 2 · COL 4: FAR RIGHT MERCHANT / ALLY INVENTORY WELL -->
+        <div class="b21-zone b21-pane-head b21-head-npc">
+          <span>${isAlly ? 'ALLY PACK' : 'MERCHANT'}</span>
+          <output class="b21-cash-led" data-side="npc-total">${fmtDollar(merch.caps ?? 0)}</output>
+        </div>
+        <div class="b21-zone b21-well b21-well-npc" data-drop="m-pack" aria-label="Merchant or ally inventory">
+          ${mTiles || '<span class="b21-empty">' + (isAlly ? 'Pack empty' : 'Sold out') + '</span>'}
+        </div>
+        <div class="b21-zone b21-pane-foot b21-foot-npc">
+          <span>${isAlly && cpSummary ? ('WT ' + cpSummary.weight + '/' + cpSummary.carryMax + ' LB') : ('BARTER ' + merch.barter + '%')}</span>
+          <span class="b21-foot-val">ASK ${fmtDollar(mVal)}</span>
+        </div>
+
+        <!-- ROW 3: MECHANICAL SWITCH ESCUTCHEONS (OFFER / BALANCE / CLEAR | TALK / BARTER / DONE) -->
+        <button type="button" id="b21-offer" class="b21-zone b21-btn b21-btn-offer ${fair ? 'lit' : ''}" ${fair ? '' : 'disabled'}>
+          <i class="b21-rivet" aria-hidden="true"></i><span>${isAlly ? 'OFFER / SWAP' : 'OFFER'}</span>
+        </button>
+        <button type="button" id="b21-bal" class="b21-zone b21-btn b21-btn-bal" ${npcDead ? 'disabled' : ''}>
+          <i class="b21-rivet" aria-hidden="true"></i><span>${isAlly ? 'AUTO-EQUIP' : 'BALANCE $'}</span>
+        </button>
+        <button type="button" id="b21-clear" class="b21-zone b21-btn b21-btn-dim b21-btn-clear" ${hasAnyOffer() ? '' : 'disabled'}>
+          <span>CLEAR</span>
+        </button>
+        <button type="button" id="b21-talk" class="b21-zone b21-btn b21-btn-talk">
+          <i class="b21-rivet" aria-hidden="true"></i><span>TALK</span>
+        </button>
+        <button type="button" id="b21-mode" class="b21-zone b21-btn b21-btn-mode ${panelMode === 'barter' ? 'lit' : ''}">
+          <i class="b21-rivet" aria-hidden="true"></i><span>${isAlly ? (panelMode === 'barter' ? 'GEAR' : 'BARTER') : 'BARTER'}</span>
+        </button>
+        <button type="button" id="b21-done" class="b21-zone b21-btn b21-btn-done">
+          <i class="b21-rivet b21-rivet-red" aria-hidden="true"></i><span>DONE</span>
+        </button>
+
+        <!-- ROW 4: BOTTOM FALLOUT 2 CRT MONITOR + INV + HP/AC/AP + MAP/CHA/PIP -->
+        <div class="b21-zone b21-log" aria-live="polite">
+          <div class="b21-log-line">${hoverLog}</div>
+          <div class="b21-log-prev">${(state.history?.[state.history.length - 1] || 'Servants of the Gate · Vault City Trade Network')}</div>
+        </div>
+        <button type="button" id="b21-hud-inv" class="b21-zone b21-hud-btn b21-hud-inv" title="Open Inventory (I)">INV</button>
+        <div class="b21-zone b21-vitals" aria-label="Player vitals">
+          <div class="b21-meter"><small>HP</small><output>${padLed(state.hp)}</output></div>
+          <div class="b21-meter"><small>AC</small><output>${padLed(state.ac)}</output></div>
+          <div class="b21-meter"><small>AP</small><output>${padLed(typeof effectiveMaxAP2274 === 'function' ? effectiveMaxAP2274() : 10, 2)}</output></div>
+        </div>
+        <button type="button" id="b21-hud-map" class="b21-zone b21-hud-btn b21-hud-map" title="Automap (G)">MAP</button>
+        <button type="button" id="b21-hud-cha" class="b21-zone b21-hud-btn b21-hud-cha" title="Character Sheet (C)">CHA</button>
+        <button type="button" id="b21-hud-pip" class="b21-zone b21-hud-btn b21-hud-pip" title="Pip-Boy 2000 (L)">PIP</button>
       </div>`;
 
     show((isAlly ? 'Party Trade   /   ' : 'Barter   /   ') + merch.name, isAlly ? 'Ally Gear Exchange' : 'Barter Console', '', [], html, 'barter21');

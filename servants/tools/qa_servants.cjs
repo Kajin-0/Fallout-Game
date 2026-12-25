@@ -2851,6 +2851,61 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   ok(Object.values(fo2Polish24).every(Boolean),
     'Authentic Fallout 2 polish (Roxy female sprite, Trix male portrait, red hex over green exits, equipped key unlock without locked audio, backpack Use Item & clean Skilldex) passes: ' + JSON.stringify(fo2Polish24));
 
+  // 25. Authentic Fallout 2 Plate-Backed Barter / Trade Console (ui_barter_plate.webp + calibrated 4-column wood-slat deck)
+  const barterPlate25 = await ev(async () => {
+    restart({ keepCharacter: false }); hide();
+    state.caps = 160;
+    state.bag.wrench = 1;
+    state.bag.ammo = 10;
+    travelToZone('outerCourtyard');
+    runZoneAction('outerCourtyard', 'courtyardTrader');
+    const tradeChoice = [...document.querySelectorAll('.choices button')].find(b => /supplies you/i.test(b.textContent));
+    if (tradeChoice) tradeChoice.click();
+    const dlg = document.querySelector('dialog.barter21[open]');
+    const shell = dlg?.querySelector('.b21-plate');
+    const bg = shell ? getComputedStyle(shell).backgroundImage : '';
+    const urlMatch = bg.match(/url\("([^"]+)"\)/);
+    let plateDecoded = false;
+    if (urlMatch) {
+      plateDecoded = await new Promise(res => {
+        const im = new Image();
+        im.onload = () => res(im.naturalWidth === 1600 && im.naturalHeight === 1000);
+        im.onerror = () => res(false);
+        im.src = urlMatch[1];
+      });
+    }
+    const rWellP = shell?.querySelector('.b21-well-player')?.getBoundingClientRect();
+    const rTrayP = shell?.querySelector('[data-drop="p-offer"]')?.getBoundingClientRect();
+    const rTrayM = shell?.querySelector('[data-drop="m-offer"]')?.getBoundingClientRect();
+    const rWellM = shell?.querySelector('.b21-well-npc')?.getBoundingClientRect();
+    const colsAligned = !!(rWellP && rTrayP && rTrayM && rWellM &&
+      rWellP.width > 120 && rTrayP.width > 120 && rTrayM.width > 120 && rWellM.width > 120 &&
+      rWellP.right < rTrayP.left && rTrayP.right < rTrayM.left && rTrayM.right < rWellM.left);
+    const hasControls = !!($('#b21-offer') && $('#b21-bal') && $('#b21-clear') && $('#b21-talk') && $('#b21-mode') && $('#b21-done') &&
+      shell?.querySelectorAll('[data-bscroll]').length === 4 && shell?.querySelector('.b21-portrait'));
+    // Execute a balanced purchase via UI buttons
+    const ammoBefore = state.bag.ammo || 0;
+    const capsBefore = state.caps;
+    shell?.querySelector('[data-madd="ammo"]')?.click();
+    $('#b21-bal')?.click();
+    $('#b21-offer')?.click();
+    const tradeWorked = (state.bag.ammo || 0) === ammoBefore + 1 && state.caps < capsBefore;
+    // Open Ally Trade mode and verify companion stats card + plate classes
+    hide();
+    state.companion = {
+      id: 'milo', name: 'Milo — Runner', skin: 'Jacket', portrait: 'Jacket',
+      hp: 30, maxHP: 34, ac: 12, caps: 20, weapon: 'pistol', armor: 'jacket',
+      bag: { pistol: 1, ammo: 8, jacket: 1 }, playerGiven: {}
+    };
+    openAllyTrade2274(() => hide());
+    const allyShell = document.querySelector('dialog.barter21[open] .b21-plate.b21-ally');
+    const allyReady = !!(allyShell && allyShell.querySelector('.b21-ally-card') && allyShell.querySelector('.b21-eq'));
+    hide();
+    return { plateDecoded, colsAligned, hasControls, tradeWorked, allyReady };
+  });
+  ok(Object.values(barterPlate25).every(Boolean),
+    'Authentic Fallout 2 plate-backed Barter / Ally Trade UI passes: ' + JSON.stringify(barterPlate25));
+
   await ev(() => restart());
   ok(await ev(() => !document.querySelector('[data-zone-prop]')), 'Restart clears other zones’ markers');
   assert.deepEqual(errors, [], 'Zero console/page/network errors');

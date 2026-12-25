@@ -46,6 +46,7 @@ const lastDrawFrames = {
 // Classic Fallout 2 HUD & Inventory plate art (externalized, zero HUD modifications)
 document.documentElement.style.setProperty("--panel16", 'url("' + new URL('art/ui_panel16.webp', document.baseURI).href + '")');
 document.documentElement.style.setProperty("--console16", 'url("' + new URL('art/ui_console16.webp', document.baseURI).href + '")');
+document.documentElement.style.setProperty("--barterPlate", 'url("' + new URL('art/ui_barter_plate.webp', document.baseURI).href + '")');
 document.documentElement.style.setProperty("--shutter16", 'url("' + new URL('art/ui_shutter16.webp', document.baseURI).href + '")');
 document.documentElement.style.setProperty("--power16", 'url("' + new URL('art/ui_power16.webp', document.baseURI).href + '")');
 document.documentElement.style.setProperty("--jacket-icon", 'url("' + new URL('art/ui_jacket-icon.webp', document.baseURI).href + '")');
