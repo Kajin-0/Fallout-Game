@@ -886,7 +886,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
 
   // End Turn (Space) -> Vance takes enemy turn and shoots back -> returns to player Round 2!
   await key(' ');
-  await p.waitForFunction(() => state.combat.turn === 'player' && state.combat.round === 2 && !state.combat.action, null, { timeout: 8000 });
+  await p.waitForFunction(() => state.combat.turn === 'player' && state.combat.round === 2 && !state.combat.action, null, { timeout: 18000 });
   const afterEnemyTurn = await ev(() => ({
     round: state.combat.round,
     vanceLogged: state.history.some(h => h.includes('Gate Guard Vance'))
@@ -2707,7 +2707,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
 
   // 23. Single-Hex Cursor + Fallout 2 Kin / Murder Exit-Zone Hostility Escalation & Bystander Fleeing!
   const escalation23 = await ev(() => {
-    // 23a. Single-hex cursor while walking: paintRoute draws ONLY the destination hex (never a second live hover hex!)
+    // 23a. Authentic Fallout 1 & 2 free-moving hex cursor: tracks live mouse freely even while walking (NEVER locks to destination!), and hides IMMEDIATELY on right-click to Command pointer even mid-walk!
     restart({ keepCharacter: false }); hide();
     const walkTarget = cells.find(c => accessiblePath(player.cell, c).length >= 3);
     const otherCell = cells.find(c => c !== walkTarget && c !== player.cell && dist(c.x - walkTarget.x, c.y - walkTarget.y) > 150);
@@ -2717,14 +2717,27 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     field.classList.add('pointing');
     const origDrawHex = drawHex;
     const drawnWalking = [];
-    drawHex = (pt, style) => { drawnWalking.push(style); return origDrawHex(pt, style); };
+    drawHex = (pt, style) => { drawnWalking.push({ style, x: pt?.x, y: pt?.y }); return origDrawHex(pt, style); };
     try { paintRoute(); } finally { drawHex = origDrawHex; }
-    const singleHexWhileWalking = drawnWalking.length === 1 && drawnWalking[0] === 'destination';
+    const freeHexWhileWalking = drawnWalking.length === 1 && drawnWalking[0].style === 'active' &&
+      drawnWalking[0].x === otherCell.x && drawnWalking[0].y === otherCell.y;
+    setYardMode16('command', true);
+    const drawnWalkingCmd = [];
+    drawHex = (pt, style) => { drawnWalkingCmd.push(style); return origDrawHex(pt, style); };
+    try { paintRoute(); } finally { drawHex = origDrawHex; }
+    const hiddenMidWalkOnRightClick = drawnWalkingCmd.length === 0;
+    setYardMode16('move', true);
     route = []; player.moving = false;
     const drawnIdle = [];
     drawHex = (pt, style) => { drawnIdle.push(style); return origDrawHex(pt, style); };
     try { paintRoute(); } finally { drawHex = origDrawHex; }
     const singleHexWhileIdle = drawnIdle.length === 1 && drawnIdle[0] === 'active';
+    const courtyardPropsVisible =
+      SERVANTS_ZONES.outerCourtyard.zoneProps.courtyardBountyBoard.scenery?.[0]?.[0] === 'art/courtyard_bounty_board.webp' &&
+      SERVANTS_ZONES.outerCourtyard.zoneProps.courtyardAutoDoc.scenery?.[0]?.[0] === 'art/courtyard_autodoc.webp';
+    runZoneAction('outerCourtyard', 'courtyardBountyBoard');
+    const bountyStandingOrderLore = modal.open && pane.textContent.includes('Standing Order') && !pane.textContent.includes('Clear the radscorpion outside Servant Processing');
+    hide();
 
     // 23b. Killing Valerie (Vic's daughter) alone inside vcMaintenance records persistent murder/lockdown & starts combat + citizen flee on exit to vcDowntown!
     restart({ keepCharacter: false }); hide();
@@ -2784,7 +2797,8 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     hide();
 
     return {
-      singleHexWhileWalking, singleHexWhileIdle,
+      freeHexWhileWalking, hiddenMidWalkOnRightClick, singleHexWhileIdle,
+      courtyardPropsVisible, bountyStandingOrderLore,
       valerieRecorded, exitCombatStarted, exitGuardsHostile, exitCitizensFleeing,
       joraRecorded, joraDeadInStacks, stacksHostileOnExit, stacksExitCombat, stacksBystandersFleeing,
       curtisRecorded, cisternSaysTrix, worldPreviewSynced

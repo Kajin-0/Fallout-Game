@@ -1072,13 +1072,18 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     return a.skin==='Radscorpion'||ct&&(ct.isRat||cityCast.has(ct.skin)||ct.dead||
       ct.prone||ct.ko||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose);
   }
+  function isOverClosedRoof(pt, z = currentZone()) {
+    if (!pt || !z?.buildings?.length || state.room) return false;
+    return z.buildings.some(b => b.roofAlpha > .01 && b.roofRect &&
+      pt.x >= b.roofRect[0] && pt.x <= b.roofRect[2] && pt.y >= b.roofRect[1] && pt.y <= b.roofRect[3]);
+  }
+  window.isOverClosedRoof2274 = isOverClosedRoof;
   function roofCursor(z){
-    if(yardMode16!=='move'||route.length||player.moving||tracked||!worldMouse16||!field.classList.contains('pointing')||
-       field.classList.contains('attack-mode')||modal.open||gate18||motion20||
+    if(yardMode16!=='move'||tracked||!worldMouse16||!field.classList.contains('pointing')||
+       field.classList.contains('attack-mode')||field.classList.contains('skill-target')||modal.open||gate18||motion20||
        (inBattle()&&state.combat.turn!=='player'))return;
     const pt=worldMouse16;
-    if(!z.buildings?.some(b=>b.roofAlpha>.01&&b.roofRect&&pt.x>=b.roofRect[0]&&pt.x<=b.roofRect[2]&&
-        pt.y>=b.roofRect[1]&&pt.y<=b.roofRect[3]))return;
+    if(!isOverClosedRoof(pt,z))return;
     // Invalid roof positions must not imply that a remote floor hex is under the pointer.
     if(!pointer||Math.abs(pt.x-pointer.x)>44||Math.abs(pt.y-pointer.y)>32)drawHex(pt,'active');
     else drawHex(pointer,'active');

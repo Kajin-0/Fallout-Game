@@ -1248,7 +1248,7 @@ window.initServantsModule = function initServantsModule() {
         choices.push([
           '“What’s that scorpion doing by the east fence?”',
           () => speakAs('Vault City Patrol', 'Gate Guard Vance', 'Vault',
-            'Perimeter pest crept under the wire. Unless it crosses the yellow line, it’s servant detail — not mine. Clear it out for me and I might even loosen the gate latch.',
+            'Perimeter pest just crept under the wire. Unless it crosses the yellow line, it’s servant detail — not mine. Security keeps a standing hazard bounty on the Courtyard board if you want the caps, and I might even loosen the gate latch.',
             [['Understood.', hide]])
         ]);
       }
@@ -2786,14 +2786,14 @@ window.initServantsModule = function initServantsModule() {
         const cisternDone = ['cisternScorp1', 'cisternScorp2', 'cisternScorp3'].every(sid => isNpcDead(sid, 'vcOverflowCistern'));
         const bOpts = [];
         if (scorpDone && !s.bountyScorp) {
-          bOpts.push(['Claim Contract #1: Perimeter Radscorpion Bounty (+60 caps, +45 XP).', () => {
+          bOpts.push(['Claim Contract #1: Standing Perimeter Radscorpion Bounty (+60 caps, +45 XP).', () => {
             s.bountyScorp = true;
             state.caps += 60;
             addRep2274('vaultCity', 1);
             audio.play('capClink');
-            awardXP21(45, 'completing Courtyard Contract #1 (Perimeter Radscorpion)');
+            awardXP21(45, 'completing Courtyard Contract #1 (Standing Perimeter Radscorpion Order)');
             hide();
-            update('Bounty Claimed: Perimeter Radscorpion cleared (+60 caps, +45 XP, +Vault City Rep)!');
+            update('Bounty Claimed: Standing Perimeter Radscorpion cleared (+60 caps, +45 XP, +Vault City Rep)!');
           }]);
         }
         if (state.bag.reddingWaybill && !s.bountyWaybill) {
@@ -2826,7 +2826,7 @@ window.initServantsModule = function initServantsModule() {
         bOpts.push(['Step back.', hide]);
         return show('Outer Courtyard   /   Bounty & Odd-Jobs Post', 'Vault City Courtyard Contracts (Day ' + s.day + ')',
           [
-            'PERIMETER HAZARD (60 caps) • Clear the radscorpion outside Servant Processing. ' +
+            'PERIMETER HAZARD (60 caps · Standing Order) • Vault City Security pays a standing bounty for clearing any adult radscorpion encroaching on the outer perimeter fence. ' +
               (s.bountyScorp ? '✓ PAID' : scorpDone ? '★ READY TO CLAIM' : 'OPEN'),
             (s.caravanMet || s.day >= 2 || s.ridgeDiscovered || s.bountyWaybill || state.bag.reddingWaybill) &&
               'LOST REDDING WAYBILL (85 caps) • Check the ridge track to Relay 04. ' +

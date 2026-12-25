@@ -5410,46 +5410,53 @@ function paintCombat(){
 function paintRoute(){
   const c=state.combat;
   if(gridOn)(state.room?house:cells).forEach(cell=>drawHex(cell,'grid'));
+  if(modal.open||motion20||gate18||(c.active&&c.turn!=='player'))return;
+  // Authentic Fallout 1 & 2: red movement hex ONLY renders in Move mode — right-clicking to Pointer or Attack hides it immediately even mid-walk!
+  if(yardMode16!=='move'||field.classList.contains('attack-mode')||field.classList.contains('skill-target'))return;
   const active=c.active&&c.turn==='player'&&!c.action&&!player.moving;
-  let path=route;
-  if(!path.length&&(yardMode16==='attack'||field.classList.contains('attack-mode'))&&hasWeaponOrFist20())return;
-  if(!path.length&&active&&tracked){
+  const onPlayerFoot=pt=>!pt||(!player.moving&&(pt===player.cell||Math.hypot(pt.x-player.x,pt.y-player.y)<28));
+  if(active&&tracked){
     const ht=resolveTargetById(tracked);
-    if(ht&&ht.hp>0&&!ht.dead)path=armed18()?(weaponApproachPath2274(mode18(handAction(state),ht),ht)||[]):(meleePathToTarget(ht)||[]);
-  }
-  else if(!path.length&&pointer&&!motion20&&!gate18&&(!c.active||active)&&yardMode16!=='command')path=(gridOn||active)?accessiblePath(player.cell,pointer):[pointer];
-  const onPlayerFoot=pt=>!pt||pt===player.cell||Math.hypot(pt.x-player.x,pt.y-player.y)<30;
-  const showLiveHex=yardMode16==='move'&&!route.length&&!player.moving&&!tracked&&!modal.open&&!motion20&&!gate18&&!field.classList.contains('attack-mode')&&(!c.active||c.turn==='player');
-  if(!path.length){
-    const live=pointer||worldMouse16;
-    if(showLiveHex&&live&&!onPlayerFoot(live)&&field.classList.contains('pointing')){
-      ctx.save();drawHex(live,'active');
-      if(active){
-        const stepCost=state.crippled==='leg'?2:1;
-        const near=pointer||(state.room?indoors(worldMouse16.x,worldMouse16.y):nearest(worldMouse16.x,worldMouse16.y));
-        const bp=near&&near!==player.cell?accessiblePath(player.cell,near):[];
-        const apNeed=Math.min(bp.length*stepCost,Math.floor(c.ap/stepCost)*stepCost);
-        const label=near===player.cell?'':(bp.length?(apNeed>0?String(apNeed):'×'):'×');
-        if(label){
-          ctx.font='bold 24px CRT';ctx.textAlign='center';ctx.fillStyle=label==='×'?'#ff895c':'#dbffa9';ctx.lineWidth=4;ctx.strokeStyle=hexEdge;
-          ctx.strokeText(label,live.x,live.y+8);ctx.fillText(label,live.x,live.y+8);
-        }
-      }
-      ctx.restore();
-    }
-    return;
-  }
-  ctx.save();ctx.fillStyle=hexRed;ctx.strokeStyle=hexEdge;ctx.lineWidth=1.6;
-  if(gridOn||active)for(const cell of path.slice(0,-1)){ctx.beginPath();ctx.arc(cell.x,cell.y,3.3,0,6.29);ctx.fill();ctx.stroke()}
-  const end=path.at(-1),stepCost=state.crippled==='leg'?2:1,cost=path.length*stepCost,over=active&&cost>c.ap;
-  if(!onPlayerFoot(end))drawHex(end,route.length?'destination':'active');
-  if(active){
+    const tp=ht&&ht.hp>0&&!ht.dead?(armed18()?(weaponApproachPath2274(mode18(handAction(state),ht),ht)||[]):(meleePathToTarget(ht)||[])):[];
+    if(!tp.length)return;
+    ctx.save();ctx.fillStyle=hexRed;ctx.strokeStyle=hexEdge;ctx.lineWidth=1.6;
+    for(const cell of tp.slice(0,-1)){ctx.beginPath();ctx.arc(cell.x,cell.y,3.3,0,6.29);ctx.fill();ctx.stroke()}
+    const end=tp.at(-1),stepCost=state.crippled==='leg'?2:1,cost=tp.length*stepCost,over=cost>c.ap;
+    if(!onPlayerFoot(end))drawHex(end,'active');
     const shown=over?(c.ap>=stepCost?Math.floor(c.ap/stepCost)*stepCost:'×'):cost;
     ctx.font='bold 24px CRT';ctx.textAlign='center';ctx.fillStyle=shown==='×'?'#ff895c':'#dbffa9';ctx.lineWidth=4;
     ctx.strokeText(shown,end.x,end.y+8);ctx.fillText(shown,end.x,end.y+8);
-  }else if(!route.length&&(shiftPeek16||alwaysRun16)){
-    ctx.font='bold 16px Panel';ctx.textAlign='center';ctx.fillStyle='#ffe28a';ctx.lineWidth=3.5;ctx.strokeStyle='#181005';
-    ctx.strokeText('RUN',end.x,end.y+6);ctx.fillText('RUN',end.x,end.y+6);
+    ctx.restore();
+    return;
+  }
+  if(tracked||!field.classList.contains('pointing'))return;
+  // Let roofCursor() draw the single live hex on top of an opaque closed roof so we never double-draw.
+  if(worldMouse16&&typeof window.isOverClosedRoof2274==='function'&&window.isOverClosedRoof2274(worldMouse16))return;
+  // Authentic Fallout 1 & 2: the red hex ALWAYS tracks the live mouse freely (both when idle AND while walking/running) — never locks to a destination!
+  const live=pointer||worldMouse16;
+  if(!live||onPlayerFoot(live))return;
+  ctx.save();ctx.fillStyle=hexRed;ctx.strokeStyle=hexEdge;ctx.lineWidth=1.6;
+  if(active){
+    const near=pointer||(worldMouse16?(state.room?indoors(worldMouse16.x,worldMouse16.y):nearest(worldMouse16.x,worldMouse16.y)):null);
+    const bp=near&&near!==player.cell?accessiblePath(player.cell,near):[];
+    for(const cell of bp.slice(0,-1)){ctx.beginPath();ctx.arc(cell.x,cell.y,3.3,0,6.29);ctx.fill();ctx.stroke()}
+    drawHex(live,'active');
+    const stepCost=state.crippled==='leg'?2:1,cost=bp.length*stepCost,over=cost>c.ap;
+    const label=near===player.cell?'':(bp.length?(over?(c.ap>=stepCost?String(Math.floor(c.ap/stepCost)*stepCost):'×'):String(cost)):'×');
+    if(label){
+      ctx.font='bold 24px CRT';ctx.textAlign='center';ctx.fillStyle=label==='×'?'#ff895c':'#dbffa9';ctx.lineWidth=4;ctx.strokeStyle=hexEdge;
+      ctx.strokeText(label,live.x,live.y+8);ctx.fillText(label,live.x,live.y+8);
+    }
+  }else{
+    if(gridOn&&pointer&&pointer!==player.cell&&!player.moving){
+      const bp=accessiblePath(player.cell,pointer);
+      for(const cell of bp.slice(0,-1)){ctx.beginPath();ctx.arc(cell.x,cell.y,3.3,0,6.29);ctx.fill();ctx.stroke()}
+    }
+    drawHex(live,'active');
+    if(!c.active&&(shiftPeek16||alwaysRun16)){
+      ctx.font='bold 16px Panel';ctx.textAlign='center';ctx.fillStyle='#ffe28a';ctx.lineWidth=3.5;ctx.strokeStyle='#181005';
+      ctx.strokeText('RUN',live.x,live.y+6);ctx.fillText('RUN',live.x,live.y+6);
+    }
   }
   ctx.restore();
 }

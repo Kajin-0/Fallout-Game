@@ -1554,8 +1554,10 @@ function setYardMode16(mode, silent = false) {
   field.classList.toggle('hex-mode', mode === 'move');
   field.classList.toggle('cmd-mode', mode === 'command');
   field.classList.toggle('attack-mode', mode === 'attack' && canAttack && canManage());
+  if (mode !== 'move') field.classList.remove('target-hover');
   if (!silent && typeof audio !== 'undefined') audio.play('tick');
   if (mode !== 'attack') previewAP16(0);
+  if (ready && !modal.open && !gate18 && typeof renderScene16 === 'function') renderScene16(0);
 }
 
 function cycleYardMode16() {
@@ -2100,7 +2102,7 @@ function wireYardControls16() {
     const hoverExitId = exitHover?.id || '';
     const prevExitId = field.dataset.hoverExit16 || '';
     field.dataset.hoverExit16 = hoverExitId;
-    if ((r.cell !== prevCell || (r.id || '') !== prevHint || hoverExitId !== prevExitId) && !window._hoverRaf16 && typeof renderScene16 === 'function') {
+    if ((r.cell !== prevCell || (!r.cell && yardMode16 === 'move') || (r.id || '') !== prevHint || hoverExitId !== prevExitId) && !window._hoverRaf16 && typeof renderScene16 === 'function') {
       window._hoverRaf16 = requestAnimationFrame(() => {
         window._hoverRaf16 = 0;
         if (ready && !modal.open && !gate18) renderScene16(0);
@@ -2140,9 +2142,8 @@ function wireYardControls16() {
         else warn('Choose a living target to attack.');
       } else if (yardMode16 === 'command') {
         if (hit.id === 'enemy' && foeAlive() && !inBattle()) examineTarget16('enemy');
-        else { pointer = null; worldMouse16 = null; go(hit.id); }
+        else go(hit.id);
       } else {
-        pointer = null; worldMouse16 = null;
         go(hit.id);
       }
       return;
@@ -2159,8 +2160,8 @@ function wireYardControls16() {
       }
       return;
     }
-    if (yardMode16 === 'attack') {
-      return; // Authentic Fallout 2: clicking empty ground with Attack crosshair does not walk or auto-attack.
+    if (yardMode16 !== 'move') {
+      return; // Authentic Fallout 1 & 2: clicking empty ground only walks in Move (red hex) mode, not in Command pointer or Attack crosshair mode.
     }
     const targetCell = hit.cell || hit.closestCell;
     if (targetCell) {

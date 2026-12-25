@@ -184,7 +184,7 @@ window.SERVANTS_ZONES = {
       [[990, 665], [1125, 665], [1125, 785], [990, 785]],    // West perimeter auto-turret pedestal
       [[1505, 535], [1625, 535], [1625, 650], [1505, 650]],  // East perimeter auto-turret pedestal
       [[1840,353],[1887,413],[2048,377],[2048,128],[1840,165]], // Tavern front, including the door jamb
-      [[1035,609],[1244,570],[1249,636],[1045,687]],            // Freight rail and cattle
+      [[1666,513],[1875,474],[1880,540],[1676,591]],            // Freight rail and cattle (east sandy yard, clear of turret, fence & intersection)
       [[88,337],[139,322],[167,375],[95,388]],                 // Oil drums
       [[218,435],[293,410],[350,499],[287,519]],
       [[347,485],[427,475],[444,536],[373,551]],
@@ -386,12 +386,12 @@ window.SERVANTS_ZONES = {
         name: 'Vault City Guard',
         ambientRole: 'guard',
         skin: 'Combat',
-        x: 1685, y: 505, dir: 3, scale: 0.92,
-        // Patrol east of the turret pedestal instead of crossing its footprint.
-        patrol: [[1695, 505], [1905, 455]],
+        x: 1650, y: 392, dir: 3, scale: 0.92,
+        // Patrol the paved east lane north of the freight rail & east turret.
+        patrol: [[1635, 396], [1830, 348]],
         label: 'Vault City Guard',
         examine: 'A Vault City patrol guard in clean Combat Armor sweeping the eastern Courtyard perimeter. He is uninjured.',
-        anchor: [1635, 525]
+        anchor: [1610, 420]
       },
       {
         id: 'yardGuard2',
@@ -439,23 +439,25 @@ window.SERVANTS_ZONES = {
         name: "Dr. Andrew's Old Auto-Doc",
         label: 'Inspect Courtyard Field Auto-Doc',
         examine: 'A scuffed, jury-rigged pre-war Auto-Doc tucked beneath the Barracks eaves — originally Dr. Andrew’s Courtyard clinic machine from decades ago.',
-        x: 685, y: 475,
-        anchor: [740, 520]
+        x: 702, y: 448, hit: [64, 78],
+        scenery: [['art/courtyard_autodoc.webp', 654, 396, 96, 102, 480]],
+        anchor: [734, 512]
       },
       courtyardBountyBoard: {
         name: 'Courtyard Bounty & Odd-Jobs Post',
         label: 'Check Courtyard Bounty & Odd-Jobs Board',
-        examine: 'A weathered timber post nailed with caravan odd-jobs, pest bounties, and NCR freight notices just east of Bram’s stall.',
-        x: 964, y: 551,
-        anchor: [915, 562]
+        examine: 'A weathered timber notice board nailed with Vault City standing hazard bounties, caravan odd-jobs, and NCR freight notices right beside Bram’s trade stall.',
+        x: 870, y: 570, hit: [84, 96],
+        scenery: [['art/courtyard_bounty_board.webp', 816, 512, 114, 126, 614]],
+        anchor: [936, 614]
       },
-      packRail: sceneDetail('freight crates',1080,631,82,89,
+      packRail: sceneDetail('freight crates',1711,535,82,89,
         'Redding ore stamps under a newer coat of paint. The teamsters have worn the hitching rail smooth.',{
-          scenery:[['art/redding_freight.webp',1007,486,298,216,619]]}),
-      packBrahmin: sceneDetail('pack brahmin',1166,567,155,137,
+          scenery:[['art/redding_freight.webp',1638,390,298,216,523]]}),
+      packBrahmin: sceneDetail('pack brahmin',1797,471,155,137,
         'One head chews while the other keeps an eye on the road. A short lead ties her to the freight rail.',{
           showWhen:()=>state.story.day>=2,
-          scenery:[['art/hitch_shadow.webp',1007,486,298,216,620],['art/brahmin0.webp',1025,431,256,256,644]]}),
+          scenery:[['art/hitch_shadow.webp',1638,390,298,216,524],['art/brahmin0.webp',1656,335,256,256,548]]}),
       canvasStall: sceneDetail('canvas awning',692,638,260,83,'The sun has eaten through two layers of canvas. You can count the patches from here.'),
       bramBarrels: sceneDetail('trading barrels',570,784,94,72,'One bung smells of lamp oil, the other of vinegar.'),
       fenceDrums: sceneDetail('rusted drums',259,449,66,82,'Cut open for trash fires. The nearest one still holds a little heat.'),

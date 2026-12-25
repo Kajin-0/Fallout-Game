@@ -70,7 +70,7 @@ function checkAssets(root) {
     const file = 'art/vc_' + plate + '.webp';
     assert(zones.includes("'" + file + "'") && fs.existsSync(path.join(root, file)), 'Missing Act I plate ' + file);
   }
-  for (const prop of ['brahmin0','redding_freight','hitch_shadow','spittoon_entry']) {
+  for (const prop of ['brahmin0','redding_freight','hitch_shadow','spittoon_entry','courtyard_bounty_board','courtyard_autodoc']) {
     const file = 'art/' + prop + '.webp';
     assert(zones.includes("'" + file + "'") && read(file).length, 'Missing courtyard scenery ' + file);
   }
