@@ -5237,7 +5237,9 @@ function adultPose31(c){
 // Tip on the actual contact cell, relative to each registered ground pivot.
 function stingPoint31(c){
   const p=adultPose31(c),z=adultScale31();
-  const [x,y]=[[54,-81],[114,-44],[60,-6],[-54,-5],[-114,-41],[-60,-80]][p.row];
+  // Build 33 projects the spur about row 256, packs about row 224 and
+  // scales by .98. Only hit particles consume this six-view socket.
+  const [x,y]=[[54,-50],[114,-13],[60,25],[-54,27],[-114,-10],[-60,-49]][p.row];
   return [p.x+z*x,p.y+z*y];
 }
 function adultPortrait31(g,f){
