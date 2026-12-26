@@ -250,6 +250,22 @@ export function roofAt(scene,actor,altitude=0) {
   return open
 }
 
+// The projection of an eave can cross the shoulder or waist without
+// covering either boot. This set only softens the small patch over the
+// player. Occupancy, routes and interior visibility still use roofAt(feet).
+export function overhead(scene,actor) {
+  if(!scene.map.spatial)return roofAt(scene,actor,ROOF-26)
+  const result=new Set()
+  if(scene.roofCells.size)for(const x of [actor.x,actor.x-13,actor.x+13]){
+    const point={x,y:actor.y}
+    for(let h=4;h<=148;h+=18){
+      const roof=scene.roofCells.get(address(scene.map,point,ROOF-h))
+      if(roof)result.add(roof)
+    }
+  }
+  return result
+}
+
 // A few masonry faces are lower than the sheet-metal standard. The visible
 // eaves bridge that difference without stretching a door or moving its sill.
 export function fascia(scene) {
@@ -375,7 +391,7 @@ export function artwork(scene,art,previous) {
     const open=actor ? roofAt(scene,actor) : null
     // A walker on the far side can project under the roof without entering.
     // Fade only the overhead plane in that case, leaving the walls in place.
-    const covered=actor ? roofAt(scene,actor,ROOF-26) : null
+    const covered=actor ? overhead(scene,actor) : null
     for (const id of roofs.keys()) {
       const shade=covered?.has(id) ? .98 : 0
       const previous=behind.get(id) ?? shade

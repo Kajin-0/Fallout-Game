@@ -111,7 +111,7 @@ export function zoneFor(scene,visual,art) {
       }
       if(m.display)diagnostic(ctx,scene,1,m.display,actor.cell,W.occupancy(scene,m.actors()))
     }
-    m.animating=()=>[...m.reveal.values()].some(v=>v>0&&v<1)
+    m.animating=()=>[...m.reveal.values()].some(v=>v>0&&v<1)||[...visual.behind.values()].some(v=>v>0&&v<.98)
     m.actors=()=>[]
     m.path=(a,b,blocked)=>W.route(a,b,{blocked,occupied:W.occupancy(scene,m.actors())})||[]
     m.talk=(actor,start)=>W.approach(scene,actor,start,W.occupancy(scene,m.actors()))

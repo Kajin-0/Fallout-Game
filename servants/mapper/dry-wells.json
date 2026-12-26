@@ -732,7 +732,7 @@
         {
           "id": "square",
           "label": "Well Square",
-          "cell": [12,8],
+          "cell": [11,5],
           "to": "square",
           "target": "yard",
           "minutes": 4,
@@ -1618,7 +1618,7 @@
         {
           "id": "yard",
           "label": "South Yard",
-          "cell": [9,32],
+          "cell": [10,30],
           "to": "yard",
           "target": "square",
           "minutes": 4,
@@ -1636,7 +1636,7 @@
         {
           "id": "shaft",
           "label": "First well ladder",
-          "cell": [35,19],
+          "cell": [35,20],
           "to": "under",
           "target": "shaft",
           "minutes": 3,
@@ -2891,7 +2891,7 @@
         {
           "id": "shaft",
           "label": "Up to Well Square",
-          "cell": [5,23],
+          "cell": [6,23],
           "to": "square",
           "target": "shaft",
           "minutes": 3,

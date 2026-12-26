@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as W from './world.mjs'
 import * as X from './project.mjs'
-import {fascia,roofAt} from './render.mjs'
+import {fascia,roofAt,overhead} from './render.mjs'
 import {crossesOpening} from './spatial.mjs'
 import {destination} from './zone.mjs'
 import {initialState} from './session.mjs'
@@ -31,6 +31,18 @@ for(const f of r.maps){
   assert.equal(occupied.size,m.actors.length)
   const start=W.paths(s.start,{occupied})
   assert.equal(start.cost.size,s.cells.length-occupied.size,'Disconnected by an initial resident on '+m.id)
+  for(const link of m.exits){
+    const point=W.hex(m,...link.cell)
+    const covers=overhead(s,point)
+    if(m.id==='works'&&link.id==='lift')assert(roofAt(s,point).has('pump'))
+    else assert(!covers.size,'Roof over arrival '+m.id+' / '+link.id)
+  }
+  if(m.id==='square'){
+    const corner=W.hex(m,9,32)
+    assert(!roofAt(s,corner).size&&!roofAt(s,corner,W.ROOF-26).size)
+    assert(overhead(s,corner).has('counter'))
+    pass('Service counter eave clears the torso without revealing its room')
+  }
   const roofs=new Map()
   const routes=[]
   for(const e of s.entries){

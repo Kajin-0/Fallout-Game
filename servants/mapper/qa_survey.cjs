@@ -9,6 +9,7 @@ boot(async({p,engine,snap,pass,assert})=>{
   async function inside(name,col,row){
     await room(name,col,row)
     await wait(key=>[...mapperSession.zone.mapper.reveal].every(([k,v])=>v===Number(key===k)),name)
+    await press('Home');await io.frames()
     rooms.push(name)
     await shot('room-'+name)
   }
