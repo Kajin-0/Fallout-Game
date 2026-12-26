@@ -14,7 +14,8 @@ boot(async({p,engine,snap,pass,assert})=>{
   async function observe(){
     await center()
     return f.evaluate(()=>{
-      const a=ctx.getImageData(player.x-330,player.y-80,660,190).data
+      const {e,f}=ctx.getTransform()
+      const a=ctx.getImageData(player.x+e-330,player.y+f-80,660,190).data
       const sum=[0,0,0,0]
       for(let i=0;i<a.length;i+=4)for(let k=0;k<4;k++)sum[k]+=a[i+k]
       return {time:state.clockMin,color:sum.map(v=>+(v*4/a.length).toFixed(2)),sky:+document.getElementById('sky21').style.opacity}

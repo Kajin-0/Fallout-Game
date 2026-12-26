@@ -134,7 +134,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     window.WORLD_H = h || 941;
     world.style.width = window.WORLD_W + 'px';
     world.style.height = window.WORLD_H + 'px';
-    if (canvas.width !== window.WORLD_W || canvas.height !== window.WORLD_H) {
+    const area = window.mapperViewport?.size(currentZone());
+    if (!area && (canvas.width !== window.WORLD_W || canvas.height !== window.WORLD_H)) {
       canvas.width = window.WORLD_W;
       canvas.height = window.WORLD_H;
     }
@@ -1115,6 +1116,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
 
   // Draw Y-sorted zone NPCs alongside the player on custom zones
   function drawCustomZoneScene(z, dt) {
+    window.mapperViewport?.follow();
     ctx.clearRect(0, 0, window.WORLD_W, window.WORLD_H);
     ctx.imageSmoothingQuality = 'medium';
     drawExitGrids(z);

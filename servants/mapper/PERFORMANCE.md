@@ -15,6 +15,14 @@ For manual input, append `?profile=1&stall=150` instead. This is ordinary play, 
 - The last 8,192 samples per category, 160 slow frames, 64 transfers and 120 memory samples are retained. Cumulative stall counts include older events. Hidden tabs suspend interval sampling. JavaScript heap is optional, browser-specific and distinct from process memory. Resident graphics memory cannot be measured from the Canvas API.
 - Decoded source estimates and current tile estimates overlap. Surface and sprite caches belong to a single play session. CPU masks and fully decoded image sizes are upper estimates. Tiled standing and movement copies are at source resolution. The clock, gait, visibility graph and interaction radii do not depend on load time.
 
+## First room and camera trials
+
+The first map tells the loader which held weapon, standing residents and walkers will be visible. They share image objects with the regular motion loader. The two highest priority held motion sheets for a Vault pistol use the usual bounded combat cache. The full source remains available. Scouting an exit builds an unoccupied ground plate in small batches. Moving a door invalidates that draft. A cancelled approach cannot change any game state.
+
+A local experiment on the Dry Wells launcher accepts `?surface=local&benchmark=3`. The scene canvas follows the camera in integer steps. Collision, input, landmarks, shadows and ground share their original coordinates. The small difference at some antialiased edges is measured in `qa_view.cjs`, which also checks for exposed edges across a range of camera sizes. Remove the switch to return to the full canvas. F5 and the original district renderer keep their full scene.
+
+An initial counterbalanced test used the same three-circuit sign tour, headless Chromium, Linux software rasterization and 1536 × 960 window for all four runs. Warm transfer medians were 41 and 42 ms for full size, 16 and 14 ms for the smaller surface. Movement intervals above 150 ms were 3 per 775 steps and 7 per 776 respectively. The full canvas stays the default. Later first-room and floor scheduling changes warrant fresh measurements on each platform.
+
 ## Regional pages and local installation
 
 The local playtest bootstrap selects the regional motion loader. Ordinary district builds keep the original loader. Always keep bodies, item-independent overlays, sidearms and approved common run frames. Original district rosters are prepared before their synchronous crossings. Connected maps load specialist poses for residents on approach and for the player or their companion when needed. Restores reserve gear before adopting a character. The outgoing gun must still be available for the holster action on a new suit. Changing scene permits stale specialist pages to retire. The current group may exceed its soft limit. Resident page dimensions estimate potential RGBA, not physical residency.

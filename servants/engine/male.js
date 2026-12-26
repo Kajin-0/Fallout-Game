@@ -640,7 +640,7 @@ const combatPages=(()=>{
         const entry=[...wanted].find(([im])=>!pages.has(im));
         if(!entry)break;
         const [im,[w,h]]=entry;
-        await wait();
+        if(ready)await wait();
         if(!wanted.has(im))continue;
         try{
           // Decode data URLs from bytes rather than synchronously rasterizing
@@ -650,7 +650,7 @@ const combatPages=(()=>{
           // in Chromium. A local Blob lets the decoder do that work off-thread.
           let src=im;
           if(im.src.startsWith('data:'))src=await (await fetch(im.src)).blob();
-          else if(window.mapperSession&&im.src.startsWith(location.origin+'/')){
+          else if((window.mapperSession||window.mapperFidelity)&&im.src.startsWith(location.origin+'/')){
             const response=await fetch(im.src,{mode:'same-origin',cache:'force-cache'});
             if(!response.ok)throw Error('Unavailable local combat page');
             src=await response.blob();
@@ -728,5 +728,14 @@ const combatPages=(()=>{
     const sx=bm.width/img.naturalWidth,sy=bm.height/img.naturalHeight;
     g.drawImage(bm,u*sx,v*sy,w*sx,h*sy,x,y,dw,dh);
   }
-  return {load,bind,plan,blit,stats:()=>({tiles,hits,misses,pages:pages.size,planned:wanted.size,bytes,budget,running,created,retired})};
+  // Direct map starts know the held item before the first game frame.
+  // Seed the regular bounded page cache while other character banks load.
+  function prime(im,scale){
+    if(ready||packed||!im?.naturalWidth||typeof createImageBitmap!=='function')return;
+    const w=Math.ceil(im.naturalWidth*scale),h=Math.ceil(im.naturalHeight*scale);
+    let used=4*w*h;
+    for(const [a,b] of wanted.values())used+=4*a*b;
+    if(used<=budget){wanted.set(im,[w,h]);fill()}
+  }
+  return {load,bind,plan,prime,blit,stats:()=>({tiles,hits,misses,pages:pages.size,planned:wanted.size,bytes,budget,running,created,retired})};
 })();

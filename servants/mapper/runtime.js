@@ -8,8 +8,54 @@
   }
   const query=new URL(location.href).searchParams;
   window.combatStats=()=>combatPages.stats();
+  // Only the transient actor/scenery layer moves. Keep map units, the
+  // ground canvas and every pick region in the world coordinate system.
+  // CSS and Canvas2D translate by opposite *integer* amounts. Re-use the
+  // same texture across transfers and an overscan band during small pans.
+  const viewEnabled=new URLSearchParams(parent.location.search).get('surface')==='local';
+  let viewport;
+  window.mapperViewport={
+    size(z,enabled=viewEnabled){
+      const active=enabled&&window.mapperSession?.options.direct&&z?.mapper?.scene?.map?.spatial;
+      if(!active){
+        if(viewport){
+          canvas.style.width=canvas.style.height=canvas.style.transform='';
+          ctx.setTransform(1,0,0,1,0,0);
+          viewport=null;
+        }
+        return false;
+      }
+      // fit() bounds any aspect ratio to 1672 by 941 native units.
+      const w=Math.min(window.WORLD_W,1920),h=Math.min(window.WORLD_H,1152);
+      if(canvas.width!==w)canvas.width=w;
+      if(canvas.height!==h)canvas.height=h;
+      canvas.style.width=w+'px';
+      canvas.style.height=h+'px';
+      viewport={x:-1,y:-1,w,h,updates:0};
+      this.follow();
+      return true;
+    },
+    follow(){
+      if(!viewport)return;
+      const {w,h}=viewport;
+      const place=(span,limit,start,extent,prior)=>{
+        if(limit<=span||!(sceneScale>0)||!extent)return 0;
+        const mid=(extent*.5-start)/sceneScale;
+        const ideal=Math.max(0,Math.min(limit-span,64*Math.round((mid-span/2)/64)));
+        return prior>=0&&Math.abs(mid-(prior+span/2))<88?prior:ideal;
+      };
+      const x=place(w,window.WORLD_W,offsetX,lastWidth,viewport.x);
+      const y=place(h,window.WORLD_H,offsetY,lastHeight,viewport.y);
+      if(x===viewport.x&&y===viewport.y)return;
+      viewport.x=x;viewport.y=y;viewport.updates++;
+      canvas.style.transform='translate3d('+x+'px,'+y+'px,0)';
+      ctx.setTransform(1,0,0,1,-x,-y);
+    },
+    stats:()=>viewport?{...viewport}:null
+  };
   const quality=query.get('quality');
   window.mapperFidelity=quality==='source'||quality==='compact'?quality:'normal';
+  const firstMotion=new Map();
   if(query.get('animation')!=='eager'){
     window.installMapperBanks=async(pages,family)=>{
       const {shelves}=await import('./motion.mjs');
@@ -18,7 +64,11 @@
       const districts=query.has('frontier')?Object.values(SERVANTS_ZONES).flatMap(z=>
         (z.zoneActors||[]).map(a=>({skin:a.skin,weapon:NPC_COMBAT_SPECS[a.id]?.weapon}))):[];
       const low=quality==='compact'||navigator.deviceMemory<=4;
-      const shelf=shelves({pages,human:humanSheets,run:runSheets,loader:loadImage,goods,family,districts,limit:(low?80:192)*1048576});
+      const shelf=shelves({pages,human:humanSheets,run:runSheets,loader:(name,src,timeout)=>{
+        const job=firstMotion.get(src);
+        firstMotion.delete(src);
+        return job||loadImage(name,src,timeout);
+      },goods,family,districts,limit:(low?80:192)*1048576});
       window.mapperBanks=shelf;
       await shelf.initial();
     };
@@ -230,6 +280,33 @@
     $('#grid').title='Area survey (G for grid)';
     objective=()=>[s.zone?.title||s.root.title,''];
   }
+  // The initial room is known before the loader starts. Get a head start
+  // on large resident portraits and motion banks while the base game loads.
+  // A failed speculation just leaves the standard blit fallback in place.
+  window.primeMapperCast=()=>{
+    const first=window.frameElement?.firstRoom;
+    if(!first)return;
+    const hero=first.hero||{};
+    const item=hero.hands?.[hero.active||0]||hero.weapon,skin=goods[hero.armor]?.skin||'Vault';
+    if(window.installMapperBanks&&maleMotion.authored(item)&&quality!=='source'){
+      const poses=humanFrames[skin],family=maleMotion.family(item);
+      const pages=new Set();
+      for(const clip of ['Idle','Ready','Walk']){
+        for(const dir of poses?.[family+'/'+clip]||[])for(const cell of dir)if(cell)pages.add(cell[0]);
+      }
+      for(const i of pages){
+        const src=humanSheets[i];
+        const job=loadImage('Human motion '+i,src,60000);
+        firstMotion.set(src,job);
+        job.then(im=>combatPages.prime(im,skin==='Vault' ? .45 : .56)).catch(()=>{});
+      }
+    }
+    const residents=[...new Set((first.map.actors||[]).map(t=>t.skin).filter(cityCast.has))];
+    if(!residents.length)return;
+    const loaded=cityCast.load();
+    loaded.then(()=>first.bitmaps.warm(residents.map(skin=>[cityCast.page(skin)]))).catch(()=>{});
+    return loaded;
+  };
   function warmMotion(){
     const s=window.mapperSession;
     if(!s||!ready)return;
@@ -237,17 +314,28 @@
     return s.bitmaps.warm([...maleMotion.runningPages(skin,held).map(im=>[im]),
       [Appearance.page(state.appearance)],[!held&&art.cast[skin]]]);
   }
-  function warmCast(map,valid){
+  function castRequests(map){
     const requests=[];
-    const animation=window.mapperBanks?.ensure(state,map.actors);
     for(const t of map.actors||[]){
       const skin=t.skin||'Peasant',img=art.cast[skin];
+      if(!img)continue;
+      const columns=['Peasant','T51b','Enclave'].includes(skin)?9:17;
+      const walking=t.shifts?.length||['patrol','wander','investigate'].includes(t.ai);
+      requests.push([img,img.naturalWidth/columns*(walking?9:1)]);
+    }
+    return requests;
+  }
+  window.primeMapperLocals=()=>{
+    const first=window.frameElement?.firstRoom;
+    if(first)first.bitmaps.warm(castRequests(first.map)).catch(()=>{});
+  };
+  function warmCast(map,valid){
+    const requests=castRequests(map);
+    const animation=window.mapperBanks?.ensure(state,map.actors);
+    for(const t of map.actors||[]){
+      const skin=t.skin||'Peasant';
       if(t.appearance)requests.push([Appearance.page(t.appearance)]);
-      if(img){
-        const columns=['Peasant','T51b','Enclave'].includes(skin)?9:17;
-        const walking=t.shifts?.length||['patrol','wander','investigate'].includes(t.ai);
-        requests.push([img,img.naturalWidth/columns*(walking?9:1)]);
-      }else if(cityCast.has(skin))requests.push([cityCast.page(skin)]);
+      if(cityCast.has(skin))requests.push([cityCast.page(skin)]);
       else if(skin==='Rat')requests.push([rats.page()]);
       else if(skin==='Radscorpion')requests.push([art.rad]);
     }

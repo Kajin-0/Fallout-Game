@@ -6520,6 +6520,7 @@ async function boot(){
     const skins=['T51b','Enclave','Vest','Vault','Skirt','Leather','Jacket','Combat','Metal','Peasant'];
     const players=['T51b','Vault','Leather','Jacket','Combat','Metal'];
     audio.prepare();
+    const cityAssets=window.primeMapperCast?.();
     const worldTiles=combatPages.load();
     const [yard,faces,creature,room,rad,...cast]=await Promise.all([
       background,asset('shift-faces.webp'),asset('scorpion.png'),asset('cistern.webp'),asset('rad-adult.webp'),
@@ -6536,12 +6537,13 @@ async function boot(){
       plate.replaceWith(yard);
     }
     art.cast=Object.fromEntries(skins.map((k,i)=>[k,cast[i]]));
+    window.primeMapperLocals?.();
     const bank=i=>Object.fromEntries(players.map((k,j)=>[k,cast[skins.length+i*players.length+j]]));
     art.faces=faces;art.yard={src:yard.src};art.room=room;art.rad=rad;
     art.strikes=bank(0);art.kicks=bank(1);art.reactions=bank(2);
     art.interactions=bank(3);
     art.creature=splitFrames(creature,4,3);
-    await Promise.all([worldTiles,maleMotion.load(),Appearance.load(),cityCast.load(),yardDog.load(),rats.load()]);
+    await Promise.all([worldTiles,maleMotion.load(),Appearance.load(),cityAssets||cityCast.load(),yardDog.load(),rats.load()]);
     startupProgress(totalAssets,totalAssets);
   }finally{
     bootProgressHook=null;

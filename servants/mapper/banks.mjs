@@ -5,7 +5,7 @@ import {workingSet} from './resources.mjs'
 // No resampling here. The regular draw path supplies any cold or larger crop.
 export function neighborhood({limit=(navigator.deviceMemory<=4?144:400)*1048576}={}){
   const live=new Map(),pending=new Map(),keys=new WeakMap()
-  const crops=workingSet(Math.min(48*1048576,limit/4))
+  const crops=workingSet(Math.min(80*1048576,limit/4))
   let next=0
   let total=0,peak=0,loads=0,hits=0,failed=0,evicted=0
   function lookup(im,w=0,h=0){

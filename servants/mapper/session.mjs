@@ -72,6 +72,7 @@ export function createSession(root,kit,frame,options={}){
   const visit=options.restore?structuredClone(options.restore.visit):initialState(root,options.active)
   const compact=new URLSearchParams(globalThis.location?.search).get('quality')==='compact'
   const bitmaps=neighborhood(options.banks||(compact?{limit:128*1048576}:undefined))
+  if(!options.shared&&frame)frame.firstRoom={map:X.page(root,visit.here),hero:options.restore?.hero||root.hero,bitmaps}
   const plates=workingSet(options.plateBudget??(navigator.deviceMemory<=4?64:144)*1048576)
   const telemetry={trips:[],enters:[],errors:[]}
   let api,zone,busy=false,arrival,armed=false
@@ -130,9 +131,10 @@ export function createSession(root,kit,frame,options={}){
     if(plates.read(key))return
     const pass=floorPass(scene,kit.art)
     let row
-    const yieldTask=()=>globalThis.scheduler?.yield?.()??new Promise(resolve=>setTimeout(resolve,0))
+    // scheduler.yield() can run every continuation before the next
+    // compositor deadline. Budget at most one batch per displayed frame.
     do{
-      await yieldTask()
+      await new Promise(requestAnimationFrame)
       if(!live())return
       const end=performance.now()+4
       do{row=pass.next()}while(!row.done&&performance.now()<end)
