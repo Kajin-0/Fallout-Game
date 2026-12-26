@@ -71,7 +71,7 @@ function shadow(g, e, mask) {
     }
     return
   }
-  if (p.layer!=='props' || p.id==='mat' || p.flat) return
+  if (p.layer!=='props' || p.id==='mat' || p.flat || e.support) return
   const rx=e.foot[0] || r.w*.32, ry=e.foot[1] || rx*.38
   g.save()
   g.translate(a.x,a.y)
@@ -129,6 +129,7 @@ export function floor(scene, art) {
 
 export function depth(e,actor) {
   if (e.p.id==='mat' || e.p.flat) return -1
+  if (e.support) return e.support.anchor.y+.01
   if (!e.dx || !actor) return e.anchor.y
   return e.o.y + e.dy*clamp((actor.x-e.o.x)/e.dx,0,1)
 }
@@ -271,10 +272,10 @@ export function artwork(scene,art) {
     for (const e of scene.groundObjects) {
       const y=depth(e,actor)
       const cut=actor ? reveal.get(e.group)||0 : Number(cutaway)
-      const r=e.rect
-      const cover=actor && actor.y<y && actor.y>r.y && actor.x>r.x-12 && actor.x<r.x+r.w+12
+      const r=(e.support||e).rect
+      const cover=actor && actor.y<(e.support?e.support.anchor.y:y) && actor.y>r.y && actor.x>r.x-12 && actor.x<r.x+r.w+12
       const opacity=cover && actor.y-r.y>12 && !(cut && e.o.cutaway)
-        ? (covered.has(e.group) ? .22 : .49) : 1
+        ? (covered.has((e.support||e).group) ? .22 : .49) : 1
       list.push({y,draw:()=>drawPiece(g,e,art,cut,opacity)})
     }
     for (const [id,roof] of roofs) {

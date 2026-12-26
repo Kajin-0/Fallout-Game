@@ -251,7 +251,16 @@ export function compile(map, reg) {
   for (const c of byHex.values()) (connected.has(c) ? cells : islands).push(c)
   const ids = new Map(entries.map(e => [e.o.id,e]))
   const roofs = entries.filter(e => e.p.layer === 'roof')
-  const groundObjects = entries.filter(e => e.p.layer !== 'roof').sort((a,b) => Number(!!b.p.flat) - Number(!!a.p.flat) || a.anchor.y - b.anchor.y)
+  const groundObjects = entries.filter(e => e.p.layer !== 'roof')
+  // A linked item lifted onto a work surface shares its depth and cover.
+  // An ordinary edit group never makes distant members fade together.
+  for (const e of groundObjects) {
+    if (!e.o.bundle || e.solid || !(e.o.offset?.[1]<0) || e.p.layer!=='props') continue
+    e.support=groundObjects.find(base=>base.o.bundle===e.o.bundle && base.solid &&
+      base.p.layer==='props' && base.shapes.some(poly=>contains(poly,e.o)))
+  }
+  const order=e=>e.p.flat?-1:e.support?e.support.anchor.y+.01:e.anchor.y
+  groundObjects.sort((a,b)=>order(a)-order(b))
   return {map, reg, entries, ids, roofs, groundObjects, solids, sight, start, cells, denied, islands}
 }
 

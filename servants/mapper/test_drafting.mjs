@@ -98,4 +98,16 @@ test('Cell paths use compiled movement and sight stays independent of movement',
   map.objects.push({id:'box',proto:'lamp',x:0,y:0,container:true})
   assert(D.survey(W.compile(map,reg)).warnings.some(w=>w.includes('box')))
 })
+test('Only raised items over a linked surface share its depth',()=>{
+  const map=W.blank(reg)
+  map.objects=[
+    {id:'base',proto:'lamp',x:560,y:424,bundle:'set-1'},
+    {id:'meter',proto:'lamp',x:560,y:420,bundle:'set-1',offset:[0,-28],solid:false},
+    {id:'far',proto:'lamp',x:825,y:440,bundle:'set-1',offset:[0,-28],solid:false}
+  ]
+  const s=W.compile(map,reg)
+  assert.equal(s.ids.get('meter').support,s.ids.get('base'))
+  assert(!s.ids.get('far').support)
+  assert.deepEqual(s.groundObjects.map(e=>e.o.id),['base','meter','far'])
+})
 console.log('PASS',passed,'drafting checks')

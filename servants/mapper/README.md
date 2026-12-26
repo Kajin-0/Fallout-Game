@@ -14,6 +14,16 @@ python3 servants/mapper/serve.py --kit "$REVIEW/kit" --port 8174
 
 The inventory is optional for launch. Import once. On subsequent runs only the last command is needed. Open [World Mapper](http://127.0.0.1:8174/mapper/) locally. The server binds to loopback. It needs no internet connection. For a remote desktop use an SSH tunnel to that port. Stop the server with Ctrl C.
 
+### Portable review
+
+For a portable launch, place the imported `kit/` and the tracked `servants/` tree together. Include the game entry, art, data, engine and mapper. Keep this folder private. Build the optional [standalone loopback server](portable/main.go) at the same level with Go 1.24 or newer. For example, from the source checkout with `REVIEW` set to that folder, run
+
+```sh
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w -buildid=" -o "$REVIEW/WorldMapper.exe" servants/mapper/portable/main.go
+```
+
+On Windows, extract the whole directory and run **WorldMapper.exe**. On Linux, build with `GOOS=linux` and run the resulting binary. Open [the portable editor](http://127.0.0.1:8175/mapper/) if it does not open automatically. This launcher uses port 8175 to keep original browser drafts separate. Export a JSON file to transfer a save between ports. Neither Python nor Go is needed to run the binary.
+
 ## Edit, play, return
 
 1. A fresh install starts in **Pump Works**. Open also offers the unchanged F01 Workshop and **Open Bay**. The [environment standard](ENVIRONMENTS.md) explains both designs and their acceptance walk. **R** switches between the roof and the cutaway. **C** shows collision. The gold hex marks the player start.
@@ -45,12 +55,12 @@ Playtest keeps its campaign storage in memory. Returning discards the play sessi
 
 ## Recheck
 
-The first test runs in Node alone. The other commands require the local kit, and the two browser tools expect the running loopback server, Playwright for Node and Chromium. Set `CHROME_BIN` if needed. Store all proof outside the checkout.
+The first test runs in Node alone. The other commands require the local kit, and the browser tools expect the running loopback server, Playwright for Node and Chromium. Set `CHROME_BIN` if needed. Store all proof outside the checkout.
 
 ```sh
 node servants/mapper/test_world.mjs
 node servants/mapper/test_drafting.mjs
-node servants/mapper/test_world.mjs "$REVIEW/kit" servants/mapper/mile-nine.json
+node servants/mapper/test_world.mjs "$REVIEW/kit" servants/mapper/mile-nine*.json
 node servants/mapper/overview.cjs http://127.0.0.1:8174/mapper/ servants/mapper/mile-nine.json "$REVIEW/overview"
 GATE_PROOF="$REVIEW/mapper" node servants/mapper/qa.cjs http://127.0.0.1:8174/mapper/
 GATE_PROOF="$REVIEW/edits" node servants/mapper/qa_drafting.cjs http://127.0.0.1:8174/mapper/
