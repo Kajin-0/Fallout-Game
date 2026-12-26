@@ -56,6 +56,33 @@ export function extended(reg){
     ['turn-elbow',3.03,.04,low],['hose',.34,1.1,flat]])
   group('soup','Roadside kitchen',[['pot-stove',0,0,low],['sacks',1.03,.01],['prep-table',1.56,1.45,low],['stool',.32,1.37,low]])
   group('stockade','Cattle corner',[['wire-corral',0,0],['wire-corral',1.5,0],['split-corral',0,0],['split-corral',0,1],['team-ox',1.43,1.19]])
+  // Private regional registrations. Earlier catalogs keep the original palette.
+  if(reg.has('tied-track')){
+    group('rail-joint','Through track · six sleepers',[['tied-track',0,0,flat],['tied-track',1,0,flat],['tied-track',2,0,flat]])
+    group('rail-stop','End of track · signal and cargo',[
+      ['switch-cut',0,0,flat],['tied-track',1,0,flat],['tied-track',2,0,flat],
+      ['windlass-signal',.35,-1.23],['depot-crates',1.94,-1.28,low]])
+    group('popcorn','Sweetcorn on the ear',[
+      ['thin-sweetcorn',0,0,flat],['pink-silage-corn',.52,0,flat],['dried-corn',.91,.06,flat],
+      ['pink-silage-corn',1.31,.03,flat],['thin-sweetcorn',1.65,0,flat]])
+    group('carboy','Treatment skid',[
+      ['green-treatment-pump',0,0],['twin-fuel-silos',1.42,0],['feed-pipe',2.75,.04,low],['hand-brake',.76,1.26,low]])
+    group('guest-room','Bunk, desk and icebox',[
+      ['narrow-bed-and-pillow',0,0,low],['old-icebox',1.9,-.63],['old-school-desk',2.06,.94,low],
+      ['canteen-chair-face',1.29,.94,low],['army-strongbox',.1,1.61,empty]])
+    group('open-market','Fruit, jars and a day’s takings',[
+      ['farm-stand',0,0,low],['fruit-and-jars',1.56,-.77,low],['boxes-on-skid',2.51,-.39,low],
+      ['empty-slatted-box',.04,1.04,{...empty,...low}]])
+    built.push(room(reg,{id:'traveller',name:'Roadside surgery',style:'cast',floor:'warm-marble-cloud',roof:'nail-row',
+      openings:[{side:'front',at:1,proto:'desert-clinic-gate',open:true}],
+      items:[['adjustable-theatre-seat',1.1,1.29,low],['iron-examination-lamp',.76,.48],
+        ['locker-with-steel-door',2.93,.76,empty],['round-corner-table',3.08,2.25,low],
+        ['still-and-coil',3.08,2.25,{...flat,offset:[0,-53]}]]}))
+    built.push(room(reg,{id:'toolroom',name:'Machine shop with hoist',width:5,style:'forged',floor:'plates',roof:'corrugated-overlap',
+      openings:[{side:'front',at:1,proto:'yellow-hoist-gate',open:true}],
+      items:[['worn-waste-hopper',.68,1.33],['colour-frequency-console',1.97,.68],['electric-switch-bank',3.75,.98],
+        ['bundle-of-long-rails',4.09,2.73,low]]}))
+  }
   return built
 }
 export const sections={

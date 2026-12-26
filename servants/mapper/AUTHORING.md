@@ -99,6 +99,22 @@ GATE_PROOF="$dir/circuit" node servants/mapper/qa_shift.cjs "$url" --shift
 
 The last command runs a real-time circuit for at least 21 minutes. Skip it for a quick editing check. Retain the three Mile Nine tests from the [mapper reference](README.md#recheck) when changing a shared tool or renderer.
 
+## Asset review
+
+From this directory run `node test_fittings.mjs "$KIT"` to validate the regional panels, views, doors and project-wide counts. With the editor open on a local server and a separate proof path, `node qa_fittings.cjs "$URL"` captures the two assembled rooms and six placement groups. The rail test checks opacity through the joins on a transparent canvas.
+
+Run `node priority.mjs "$KIT" 75` to print a CSV of rebuild priorities for the current, unedited regional project. It counts authored floor cells, placed objects and active or parked door leaves once each. Hidden foundation copies, unused prefabs and legacy exclusions have no weight. Each line reports its normalized inputs. The five fractions are multiplied by their weights and summed.
+
+| Weight | Input | Interpretation |
+|---|---|---|
+| 30% | Usage | log(1 + instances) relative to the most frequent type. Logarithms limit the influence of the common ground. |
+| 25% | Prominence | 78% from the square root of mean projected rectangle area, saturated at 230 logical pixels. The remaining 22% measures the share of lit or landmark uses with half credit for doors and interactions, capped at one. |
+| 20% | Defects | Grade and summed review risks capped at one. Grade B starts at 0.14. Edge cleanup contributes 0.33, a flagged jamb 0.19. See `priority.mjs` for all coefficients. |
+| 15% | Structural need | Wall 1, roof 0.83, floor 0.55. Props range from 0.1 up to 0.72 for consistent physical blockers or 0.92 for mechanisms. |
+| 10% | Reuse | Fraction of distinct project maps that reference the piece. |
+
+A final optional JSON argument maps prototype IDs to observed severity from 0 to 1, overriding the defect estimate and marking those rows. The default estimates use catalog flags. They cannot measure seam quality under every neighboring asset, transparent margins, play frequency, or how long a character will stand in front of a prop. Review these priorities against actual scenes before commissioning work.
+
 ## Regional desk
 
 Open **The Northern Frontier** from Open. Start with the local map filter in World. Pick a map, edit a doorway or a conversation and use **F5** to rehearse the current page. The rehearsal provides starting conditions for local encounters. It never writes to a claimant's campaign. Use **World → Play saved project** to check real travel from character creation with separate local slots. Save the project before doing that. Finish or export active journeys before removing referenced actors, items or roads.

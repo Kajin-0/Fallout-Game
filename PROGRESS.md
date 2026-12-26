@@ -13,7 +13,7 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 | Clock | 2026-12-26 11:00:11 UTC, epoch 1798282811. Freeze 23:30:11 UTC. Candidate 2026-12-27 00:30:11 UTC. Stop 01:00:11 UTC, epoch 1798333211 |
 | Private trial | `F04.HGbVkxKW` · LAUNCH_BRIEF.md, BACKLOG.md, CAMPAIGN_STATE.json, ACCEPTANCE_MATRIX.md, RECOVERY.md, logs and proof |
 | Order | 01 performance, 02 journey, 03 streaming, 04 travel, 05 encounters, 06 Auction, 07 Gecko, 08 Modoc, 09 Mapper, 10 kit, 11 schedules, 12 tactics, 13 optional Gate and Courtyard, 14 Redding |
-| Next | World Mapper 4.0 and the remaining reserve work. Keep the six-leg journey passing on each candidate. |
+| Next | Schedules, tactics, optional district comparison, Redding, integrated verification and delivery. |
 
 ### F04 evidence
 
@@ -36,6 +36,12 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 - 13:22 UTC · +142 min · Gecko checkpoint `3682d38`. Eight linked maps with 15 accessible rooms, 34 people, five traders and 23 interactive dialogue fixtures. The counts include the listening tube and a short table leg. The bath job, pact, surgery and reactor run at the same addresses as the art. All 26 pressure and tap variants passed in the ledger. The frozen browser trace tested reciprocal steam masks, warning, vent, scram, bypass and actual restart from the clinic concession at minute 14,966. Clear and blind numbers are in `gx-gecko.log`. One screenshot caught a jet building up after the clear reading. The new travel movie starts with the prior save and reaches Gecko with the purchased ammunition and a seal. Ghoul jobs reuse approved human sprites.
 
 - 13:56 UTC · +176 min · Modoc checkpoint `3072cac`. Six connected maps, 24 roles, two crews, beam and brake, the patrol die, winter vote, Della and a willing witness. Six deterministic groups plus the active raid and meal route. One run starting from Intake crossed six road legs, recruited in Gecko, voted in Modoc and returned to the same Dry Wells shop after a browser restart. Production URL, 178 seconds, level 2 at 1,027 XP. The 41-map audit found no inaccessible mandatory targets. The crop roads and timber settlements still need visual review.
+
+- 14:26 UTC · +206 min · Mapper checkpoint `019207a`. The F4 desk covers cross-map search, guarded replacement, revision review, travel, encounters, a read-only journey viewer and image export. One operation changed 3,847 floor cells and 33 references below structures, then undo restored the entire document. The edited 18-hour Gecko quote was checked in a local campaign using a tagged starting condition. Validation rejected a tanker on the spawn. A separate production journey at `f98bb20` kept the traveler, companion and Modoc vote through a browser restart and return to Dry Wells.
+
+- 14:28 UTC · +208 min · Seven browser suites on `019207a` passed 34 groups. The three-map agricultural example has 32 residents, seven homes, three shops and five farm buildings. All nine tested seeds retained occupied approaches. Seed 227404 left four isolated unoccupied corners. F5 followed the edited well, merchant and irrigation switch around the farm loop and returned to the same project. [Authoring guide](servants/mapper/AUTHORING.md#regional-desk). Scheduling remains part of the Dry Wells work.
+
+- 14:49 UTC · +229 min · F04.10 imported 632 additional records from supplied sources. 1,441 unique registrations, 1,440 screened. Verified the prior 809 records and image bytes, repeated the import with zero changes, inspected eight assembled groups, measured a minimum 253/255 rail alpha across the joins and replaced the only numbered regional cistern. The weighted priority report covers actual regional placements. Asset approval remains with the User.
 
 ## F03 archive
 

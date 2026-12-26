@@ -92,7 +92,7 @@ export function meter(root,reg){
   const tubs=b.room('bath',-3,5,5,6,{style:'tin',name:'Condensate baths',floor:'pavers',roof:'zinc',
     plan:{back:['scrap','patch','shutter'],front:['tin',door('shutter-door','Baths'),'scrap'],left:['rust','braced','braced','rust']}})
   tubs.list([
-    ['water','cistern',4,1,roof({scale:1.06})],['grip','duct',1.23,1.21,roof()],
+    ['water',reg.has('bound-storage-tank')?'bound-storage-tank':'standpipe',4,1,roof({scale:.74})],['grip','duct',1.23,1.21,roof()],
     ['first','shower',1,.92],['second','shower',2.32,.91],['waste','long-drain',1.5,1.7,flat],
     ['bath','bathtub',3.85,2.1,low],['basin','basin',4.25,3.89,{...narrow,...cool()}],
     ['towels','stool',.81,4.45,{...narrow,...look('Clean linen','Still in neat rolls. No wet towels anywhere.')}],
