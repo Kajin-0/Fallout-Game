@@ -2,7 +2,7 @@
 // Repeatable field → workbench → field loop. Inspect game pixels in floor
 // coordinates so different monitor scales do not affect this comparison.
 const {boot}=require('./checks.cjs')
-const fs=require('node:fs')
+const fs=require('node:fs'),{controls}=require('./field_driver.cjs')
 boot(async({p,url,assert,snap,file,pass,engine})=>{
   const key=k=>p.keyboard.press(k),click=s=>p.locator(s).click()
   const prefix='servants.mapper.v1.project.'
@@ -31,6 +31,17 @@ boot(async({p,url,assert,snap,file,pass,engine})=>{
     assert.deepEqual(data.at,source.maps[0].spawn)
     assert.deepEqual(data.seen,{})
     await snap(label)
+    if(data.blocked){
+      const io=await controls(p,engine,snap)
+      await io.room('bay',11,22)
+      await io.use('dw-socket')
+      assert.equal((await io.read()).seen['dw-socket'],1)
+      await io.pick('Goodbye')
+      await io.idle()
+      await io.exit('square','square')
+      await snap('06-working-link')
+      pass('Walked into the bay, talked and crossed a link in the edited map')
+    }
     await key('F5');await p.locator('#session').waitFor({state:'hidden'})
     return {...data,bitmap:Buffer.from(data.bitmap,'base64')}
   }

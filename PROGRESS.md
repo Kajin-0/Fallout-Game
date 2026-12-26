@@ -12,7 +12,7 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 | Base | Main, origin/main and live GitHub matched `0c1b51d9ec9a53b94357233468573ad0630e7996`. Tested F02 application `fd39173` |
 | Clock | 2026-12-26 UTC · 04:04:58 start, epoch 1798257898 · 16:39:58 feature freeze · 17:34:58 package gate · 18:04:58 hard stop, epoch 1798308298 |
 | Private record | Artifact ID `F03.osOZRRZg` · LAUNCH_BRIEF.md, CLOCK.txt, STATUS.txt, checkpoints, logs and proof |
-| Next | Verify the alternate routes, interiors, combat, lighting and release in the [Dry Wells plan](servants/mapper/DRY_WELLS.md). |
+| Next | Capture the review, verify the extracted builds against the [Dry Wells plan](servants/mapper/DRY_WELLS.md) and retest the integrated tree. |
 
 ### F03 acceptance
 
@@ -59,6 +59,9 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 
 - 06:55 UTC · +170 min · All ten directed links and the old counter corner passed in Chromium. Moved four landings off obstructions. The eave at the old arrival now softens over the walker and both indoor actions stay hidden. All 21 sills crossed both ways on foot. Trial lockpicks recovered from the salt shed opened both harder boxes after a bare attempt failed. Same picks after save and reload. See logs/landing-two.log, elevations.log and picks-qa_tools.log. The two earlier survey interruptions were automation errors, first a marker variable, then trying the obscured lift from outside. The revised shift is still underway.
 - Travel checkpoints `80eca00` and `e288eff` · No changed pixels across 23,823,360 RGBA samples compared with the original PNG path. Same eight directed trips, busy headless host. From the last footstep to scene submission, median / max dropped from 4090.5 / 8080 ms to 994 / 3011 ms with the live canvas, then 528 / 1815 ms with bounded prefetch. A rejected prefetch trial redecoded 104 pieces. Final trial decoded the same 483 as before. These are observed times under load, excluding the walk. See logs/journey-{before,after,scout,limits}.log, pixel-equality.log and bounded-cache.log. Direct and editor entry paths passed six loopback launcher fixture checks. Windows binaries cross-compiled only.
+
+- 07:08 UTC · +183 min · First portable archive from `b602b23`. Verified 2,937 checksums. A restarted disk profile on Linux retained the open cage, absent seal, trade stock, $1, repair and the mechanic’s response. No duplicate XP. The F5 preview now also tests a conversation and a site crossing after the handcart edit. See logs/disc-qa_town.log and editor-plate-qa_settlement.log.
+- First sustained walk on the prefetch trial crossed all 21 thresholds in both directions and made 79 trips in 1,270 s. Of 4,625 adjacent steps, 2,112 were distinct, with no blocked edge. Logged 399 frame intervals over 150 ms on this headless host, including transitions. The browser passed all three checks before an edit to the launcher during the run caused a shell error on exit. No server remained. See logs/shift-three.log and shift3.batch. Recheck the packaged version before sign-off.
 
 ## F02 archive
 

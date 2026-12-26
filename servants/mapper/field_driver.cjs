@@ -73,9 +73,11 @@ async function controls(p,engine,snap,track=console.log){
     await frames()
     await renderPoint(target,true)
     await frames()
+    // The preview places a toolbar above the same game iframe.
+    const box=await p.locator('iframe').boundingBox()
     const at=await renderPoint(target,false)
     if(run)await p.keyboard.down('Shift')
-    try{await p.mouse.click(at.x,at.y)}
+    try{await p.mouse.click(box.x+at.x,box.y+at.y)}
     finally{if(run)await p.keyboard.up('Shift')}
   }
   async function walk(col,row,run=true){
