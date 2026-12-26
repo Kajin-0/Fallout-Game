@@ -12,12 +12,12 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 | Base | Main, origin/main and live GitHub matched `0c1b51d9ec9a53b94357233468573ad0630e7996`. Tested F02 application `fd39173` |
 | Clock | 2026-12-26 UTC · 04:04:58 start, epoch 1798257898 · 16:39:58 feature freeze · 17:34:58 package gate · 18:04:58 hard stop, epoch 1798308298 |
 | Private record | Artifact ID `F03.osOZRRZg` · LAUNCH_BRIEF.md, CLOCK.txt, STATUS.txt, checkpoints, logs and proof |
-| Next | Test shared channel queries, graph updates, roof separation and live combat |
+| Next | Implement linked projects, construction and the mapper workbench. Keep the single-map editor and backups compatible. |
 
 ### F03 acceptance
 
 - [x] 01 · Prior source, mapper, gait, Act I and package baselines preserved
-- [ ] 02 · Shared spatial queries, projection, routing, cover, visibility and room tests
+- [x] 02 · Shared spatial queries, projection, routing, cover, visibility and room tests
 - [ ] 03 · Project authoring, prefabs, exits, content, CLI and undoable edits
 - [ ] 04 · Expanded registered catalog and measured streaming with stress fixtures
 - [ ] 05 · Persistent linked-map game, saves, migration and isolated preview
@@ -30,6 +30,10 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 - 04:07 UTC · +2 min · Isolated from synced F02. Host has eight available CPUs, 31 GiB RAM and 67 GiB free after checkout. Legacy package checks in logs/baseline.log and Act I in logs/act-before.log. Recorded fingerprint of 356 untracked entries in the shared checkout. No edits to the historical map files.
 
 - 04:10 UTC · +5 min · F02 portable ZIP and visual archive hashes verified. Baseline passed 147 Act I checks in 152.29 s, the run regression in 42.65 s, 27 browser groups and 2,328 fixed movement ticks. F01 and both F02 sample JSONs, 238 registrations and existing controls retained. See logs/baseline-*, logs/act-before.log and logs/run-before.log. A fresh editor took 936 ms, Play 4,727 ms and replay 2,232 ms on this host.
+
+- 04:24 UTC · +19 min · Spatial checkpoint `a20c17e`. The eight masks share projected polygons and orthographic tiles with the runtime. Verified 12,500 inverse transforms, 1,324 navigation pairs, 1,792 two-way rays against independent oracles, 12 openings and adjoining room edges. Chromium crossed a working door both ways. All six controlled pistol cases used one cartridge and 5 AP. Solid and shut targets took zero damage. Clear, mesh, glass and low-cover chances were 23, 16, 4 and 9 percent. F7 cycles physical masks in preview. See logs/spatial-3.log and logs/spatial-field.log. Floors are distinct maps. Channel attenuation and cover use authored approximations.
+
+- Supplemental street check fails the same follower assertion on the untouched base and the checkpoint. The test expects a male weapon bank from a Vest actor. A private probe checking numeric Vest poses observed all eight frames and 64 draws without a crossing. Original test preserved. See logs/street-before.log, logs/spatial-street.log, logs/street-vest.diff and logs/street-vest.log.
 
 ## F02 archive
 
