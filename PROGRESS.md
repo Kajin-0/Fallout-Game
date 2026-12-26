@@ -13,7 +13,7 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 | Clock | 2026-12-26 11:00:11 UTC, epoch 1798282811. Freeze 23:30:11 UTC. Candidate 2026-12-27 00:30:11 UTC. Stop 01:00:11 UTC, epoch 1798333211 |
 | Private trial | `F04.HGbVkxKW` · LAUNCH_BRIEF.md, BACKLOG.md, CAMPAIGN_STATE.json, ACCEPTANCE_MATRIX.md, RECOVERY.md, logs and proof |
 | Order | 01 performance, 02 journey, 03 streaming, 04 travel, 05 encounters, 06 Auction, 07 Gecko, 08 Modoc, 09 Mapper, 10 kit, 11 schedules, 12 tactics, 13 optional Gate and Courtyard, 14 Redding |
-| Next | Connect a priced road graph to the district clock. Keep a launchable snapshot. |
+| Next | Design Gecko, complete its arrival and first local job, then cross the plant. |
 
 ### F04 evidence
 
@@ -26,6 +26,10 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 - 11:47 UTC · +47 min · Application `0c1b3d3` measured 44/83/96 ms warm median/p95/max, 33 ms median input and stable warm PSS. Zero loading intervals over 150 ms. Eight movement intervals over 150 ms still require investigation. The tagged integration fixture earned 275 XP and two loaded rounds through Intake and the Annex. It conserved cash and rounds across barter and a real Chromium restart. Two older formats, damaged journal recovery, nine rejected imports, a changed solid, companion handover, injuries, chems and per-area drops passed. See [journey contract](servants/mapper/frontier/README.md). The story crossing requires a separate test.
 
 - 12:07 UTC · +67 min · `0345bb4` passed the five frozen journey checks. `019e8d1` verified 2,857 installed files, 114 aliases, 74,276,408 duplicate bytes removed. A yard edit updated only the map, one regional table and the digest list (606,507 bytes). The verifier caught an extra byte. 49,014 frame references, specialist weapon switching and forced eviction checked. Installed headless trial over the same 40 crossings measured 38/75/79 ms warm median/p95/max. Median input 17 ms, cold worst 195 ms. Two movement intervals exceeded 150 ms vs nine (77.8% fewer, short of 80%). Post-collection browser PSS 2,293 to 2,152 MiB from circuits two to five. Results vary with host load. See `bench-delta`, `delta1.batch`, `pk1-stream` and the [offline recipe](servants/mapper/PERFORMANCE.md#regional-pages-and-local-installation).
+
+- 12:40 UTC · +100 min · `d90aa0a` passed six clock and price groups and a paid journey through a browser restart. `b4f7af9` added 21 one-use stops in 12 terrain families. The navigation test caught an early sight line for a scorpion on the eastern approach. After correction 42 occupied paths, 57 peaceful exchanges with repeat refusal and 1,920 priced decks pass. Sixteen initial hostile sight lines include five blocked shots. Chromium reached all 21 sites and took both discovery and dialogue paths. Street, witness and dog regressions passed. Four frozen suites are in `wildcheck.batch`. These tests condition the road order. The unmodified story crossing has a separate gate.
+
+- 12:46 UTC · +106 min · First unmodified production journey. Modify at Intake, Annex and parcel, jacket, two rounds, 275 XP, Day 3 summons, wait for curfew to lift, reformist bid, scales at minute 4,740, examiner, south sign, dispatch rider, Dry Wells and browser restart at 5,641. The first restart showed an extra district guard warning. The staged city no longer simulates during restore. The same strict story, clock and identity comparison now passes. See `n3.log`, `wire-a.jpg`, `a2.log`, `a3.log` and `bond.log`. All 12 staged rulings and six responses passed. The work-gang has six resolutions. Only one of the Auction routes has been played without staging at this point.
 
 ## F03 archive
 

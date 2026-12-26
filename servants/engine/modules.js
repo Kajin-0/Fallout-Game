@@ -6337,6 +6337,9 @@ function renderScene16(dt=0){
  paintCombat();
 }
 function frame(ms){
+ // A campaign restart prepares the last city cursor before restoring a
+ // different region. Patrols there must never see a player in transit.
+ if(window.frontierExit?.paused()){previous=ms;requestAnimationFrame(frame);return}
  scrollMap26(ms);
  if(pack18&&modal.open)pack18.spin?.(ms);
  if(gate18){previous=ms;roll18(ms);requestAnimationFrame(frame);return}

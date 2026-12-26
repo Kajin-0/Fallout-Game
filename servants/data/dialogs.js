@@ -3895,6 +3895,19 @@ window.initServantsModule = function initServantsModule() {
         }
       ];
 
+      const continuation = window.frontierExit;
+      if (continuation) {
+        // Keep the Archive epilogue in the district slice. A traveller has
+        // no knowledge of the claim, the examiner or the exemption schedule.
+        const {body, who, paper} = continuation.ruling(s);
+        slides[0].body = body + '\n\nOrigin on record: ' + originLabel(s.origin) + '.\n' + suitFooter;
+        slides[2].body = shadowsSummary.split('Beneath the Inner Wall drainage grilles')[0].trim();
+        slides[3] = {
+          kicker: 'DEPARTURES   ·   THE LAST COUNT', title: paper,
+          body: 'Two winters of estate laundry. Someone has folded your things for you. The bag is heavier than you remember.\n\nOutside the gate the pipeline runs north to Gecko. Even the westbound wagons have to weigh in before they turn.',
+          foot: 'Departure register   /   ' + who + '   ·   F2 to leave later'
+        };
+      }
       const renderSlide = (idx) => {
         const sl = slides[idx];
         const html = '<div class="slide2274">' +
@@ -3906,13 +3919,17 @@ window.initServantsModule = function initServantsModule() {
         const btns = [];
         if (idx < slides.length - 1) btns.push(['Next Slide →', () => { audio.play('tick'); renderSlide(idx + 1); }]);
         if (idx > 0) btns.push(['← Previous Slide', () => { audio.play('tick'); renderSlide(idx - 1); }]);
-        btns.push([idx === slides.length - 1 ? 'Return to Vault City.' : 'Skip Epilogue Slides.', hide]);
+        if (continuation) {
+          btns.push([idx === slides.length - 1 ? 'Collect the laundry bag.' : 'Go to the estate cabin.', continuation.offer]);
+          btns.push(['Stay here. Leave later with F2.', hide]);
+        } else btns.push([idx === slides.length - 1 ? 'Return to Vault City.' : 'Skip Epilogue Slides.', hide]);
         show('Act I Complete   /   The Three Roads', title, '', btns, html);
       };
       renderSlide(0);
     }
 
     function resolveAct1Auction(outcomeId, title, summary) {
+      if (s.act1Outcome) return;
       s.act1Outcome = outcomeId;
       s.day = 3;
       audio.play(outcomeId === 'indentured' ? 'denied' : 'skillOk');
@@ -4209,6 +4226,11 @@ window.initServantsModule = function initServantsModule() {
     }
 
     if (zoneId === 'vcCouncilChamber') {
+      if (s.act1Outcome && ['auctionClerk','auctionLectern','chamberHatch','chamberRelay'].includes(id)) {
+        return show('Estate docket   /   Lot #09', 'The ruling stands',
+          'The auctioneer’s book is shut. A clean strip of floorboards marks the place where you stood.',
+          [...(window.frontierExit ? [['Leave with the road detail.', () => { hide(); window.frontierExit.road(); }]] : []), ['Step away.', hide]]);
+      }
       if (id === 'chamberExitDoor') {
         hide();
         return window.travelToZone('vcCouncil', [945, 535]);
@@ -5522,6 +5544,10 @@ window.initServantsModule = function initServantsModule() {
       return false;
     }
     if (ex.kind === 'world') {
+      if (window.frontierExit) {
+        window.frontierExit.road();
+        return false;
+      }
       audio.play('ui');
       const clockDays = s.act1Outcome === 'scandal' ? 55 : 60;
       const handoffLine = s.act1Outcome
@@ -5733,7 +5759,7 @@ window.initServantsModule = function initServantsModule() {
     const s = st();
     if (state.combat?.active) return ['Survive combat.', ''];
     if (s.imprisoned) return ['Cell B — speak to Barkus or inspect the relay', ''];
-    if (s.act1Outcome) return ['Act I complete — explore Vault City', ''];
+    if (s.act1Outcome) return [window.frontierExit ? 'Road detail · F2 at the Gate or Courtyard' : 'Act I complete — explore Vault City', ''];
     if (!s.metToma) return ['Yard detail — check on Toma under the awning', 'dose'];
     if (s.chiefServant) return ['Take your pass to the Second Auction at Central Council', ''];
     if (!state.bag.connarLedger&&!s.pellLedgerShown&&!s.gaugeSeen&&!s.returnGauge&&!s.sealDelivered) return ["Unlock Connar's Locker beside the fence", 'cache'];

@@ -4,6 +4,7 @@ import * as X from '../project.mjs'
 import {$} from '../forms.mjs'
 import {project} from './world.mjs'
 import * as Records from './records.mjs'
+import {createAppeal,leavesCity,appealEffect,ruling} from './bond.mjs'
 import {tripController,roadFacts,consequences} from './stops.mjs'
 import {atlas} from './atlas.mjs'
 import * as A from './almanac.mjs'
@@ -22,7 +23,7 @@ const app={get repo(){return repo},get busy(){return busy},get field(){return fi
   get kit(){return kit},current,title,focus,flash,record,free,write,convert,resume,road,enter,home,checkpoint}
 const panel=loadPanel(app)
 Object.assign(app,{quick,menu:panel.menu,slotsOpen:()=>panel.open,locked,land,advance,orders,bindOrders})
-Object.assign(app,tripController(app,crossOver))
+Object.assign(app,tripController(app,crossOver),createAppeal(app))
 const chart=atlas(app,dev)
 function focus(){if(chart.open)$('road').focus();else frame?.contentWindow?.focus()}
 function flash(text){
@@ -81,7 +82,12 @@ function quick(){
 }
 function road(){
   if(!free())return flash('Finish your current action first.')
-  if(active.road.filed==null)return flash('The north road is watched. Your bond still holds.')
+  if(active.road.filed==null){
+    if(field)return flash(field.map.id==='chain'?'Break the chain and follow the white line east.':'This import is a local visit. Resume a district record to start a journey.')
+    if(!live.state.story?.act1Outcome||live.state.story.imprisoned)return flash('The north road is watched. Your bond still holds.')
+    if(!['vcCouncilChamber','processingGate','outerCourtyard'].includes(live.location))return flash('Reach the Courtyard, gate or chamber first.')
+    return app.offer()
+  }
   chart.show()
 }
 function advance(minutes){
@@ -91,6 +97,7 @@ function advance(minutes){
 function locked(){
   if(!free()||live.engaged())return 'Lose your pursuers first.'
   const r=active.road
+  if(r.events.crossed&&!r.events.fitch&&field?.map.id==='scales')return 'Get past the rifles. Talk to Fitch or take the pipe gallery.'
   if(field&&field.map.elevation<0)return 'Come up to the surface first.'
   if(!field&&!['processingGate','outerCourtyard'].includes(live.location)&&!dev)return 'Return to the gate or the Courtyard to travel.'
   return ''
@@ -157,7 +164,7 @@ function dismissed(cp){
   v.dismissed[cp.id]=Records.formerCompanion(cp)
   checkpoint()
 }
-const hooks={clock,watch:()=>active?.road.filed!=null&&A.watch(active.road,live.state.clockMin),started,menu:panel.menu,quick,road,dismissed,crossed(){if(!busy&&active)checkpoint()}}
+const hooks={paused:()=>busy||panel.open||chart.open||!!field?.busy,offer:app.offer,ruling,clock,watch:()=>active?.road.filed!=null&&A.watch(active.road,live.state.clockMin),started,menu:panel.menu,quick,road,dismissed,crossed(){if(!busy&&active)checkpoint()}}
 
 async function engine(){
   const el=document.createElement('iframe')
@@ -178,10 +185,23 @@ async function engine(){
 }
 async function mountMap(id,restore,reentry=false,entry){
   const options={direct:true,shared:true,active:id,restore,reentry,menu:panel.menu,save:quick,paused:()=>panel.open||chart.open||busy,
-    crossed:checkpoint,setup:s=>{
+    crossed:()=>{
+      // A local exit charges its minutes after the map has been mounted.
+      // The scales witness arrival at the end of that crossing.
+      leavesCity(session,active.road)
+      roadFacts(app,session)
+      checkpoint()
+    },setup:s=>{
       s.openRoad=road
-      s.entered=()=>roadFacts(app,s)
-      s.applied=e=>consequences(app,s,e)
+      s.entered=()=>{
+        if(!s.busy)leavesCity(s,active.road)
+        roadFacts(app,s)
+      }
+      s.applied=e=>{
+        consequences(app,s,e)
+        appealEffect(app,s,e)
+        checkpoint()
+      }
     }}
   const session=createSession(root,kit,frame,options)
   session.visit.minute=live.state.clockMin
@@ -261,9 +281,16 @@ async function enter(id,node='wells',entry){
     throw e
   }finally{busy=false;frame.inert=false;focus()}
 }
-async function home(){
+async function home(district){
   X.ensure(free()&&field,'Finish your current action before returning.')
   const next=record()
+  if(district){
+    const [x,y]=live.rules.districts[district].start
+    next.city={zoneId:district,player:{x,y,dir:1,row:1}}
+    next.state.room=false
+    next.state.story.outsideReturn=true
+    if(next.state.companion&&!next.state.companion.wait&&!next.state.companion.dead)next.state.companion.zoneId=district
+  }
   next.location='city';next.road.at='city'
   await resume(next)
   checkpoint()

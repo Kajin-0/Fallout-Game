@@ -1,3 +1,4 @@
+import {pipeline} from './pipeline.mjs'
 import {wilderness} from './deck.mjs'
 import {geography} from './roads.mjs'
 import * as X from '../project.mjs'
@@ -10,6 +11,7 @@ export function compose(dry,reg){
   root.routes=geography()
   delete root.hero.intro
   wilderness(root,reg)
+  pipeline(root,reg)
   return root
 }
 export async function project(reg,local){

@@ -33,6 +33,7 @@ export async function connect(hooks,tell){
       }
     }finally{localStorage.removeItem(key)}
   }
+  window.frontierExit={paused:hooks.paused,offer:hooks.offer,road:hooks.road,ruling:hooks.ruling}
   const passTime=advanceClock21
   window.advanceClock21=minutes=>{
     passTime(minutes)

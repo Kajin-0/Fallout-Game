@@ -35,3 +35,13 @@ Test `node --test servants/mapper/test_roads.mjs`. `qa_road.cjs` supplies a tagg
 The regional project composes the original Dry Wells maps with independently editable trail maps. A seed, the trip counter and the two endpoints select a consequence and at most one additional opportunity before setting out. Time, current badge, terrain and the freight seat matter. The deal and both entry sides travel with the save. The marker pauses on the road for an approach choice. A stop has a near and far marker. Continue from either using the sign or F2 once clear of pursuit. Calls use part of their quoted leg. A retired stop cannot pay again.
 
 `node servants/mapper/test_trail.mjs "$KIT"` checks the occupied grid and both approaches, real shot blockers, recoverable roads and repeat claims. `qa_stops.cjs` accepts a list of scenario IDs after the server URL. It pins cards only for inspection, clicks the actual stops, negotiates on the map and exits through the marker. The courier test restarts from disk storage. The isolated overland proof uses a closed browser process.
+
+## The last count
+
+Use the existing eligibility rules at the Second Auction. In the campaign each ruling ends at the estate cabin. F2 can reopen it after a ruling at Council, the gate or the Courtyard, including imports. The old district slice keeps its forecast. The live campaign keeps the reactive district history and hides future revelations. An estate hand asks an unanswered origin once more. Silence is still possible.
+
+The indenture track goes through a separate field map. Try the tools north of the cart or talk to the escort. The white line leads east. Only the first arrival at the common scales issues the cylinder, records departure and starts the regional clock. The ledger keeps the ruling, pursuit, standing and surviving help separate. The plate preserves the stamp if the examiner dies. Talk to him or use the gallery call box. Look at the board south of the table for Dry Wells. F2 opens the regional chart. To visit Vault City again, return to the scales and select the Courtyard walk.
+
+- `test_bond.mjs "$KIT"` checks origin, official death, worker, companion and repeat-grant cases.
+- `qa_auction.cjs` stages district prerequisites and uses the chamber, including an attacked floor, chain and a post-verdict revisit. It also checks both riflemen join a fight.
+- `qa_north.cjs` plays a fresh saved profile through the work detail, the summons, the curfew decision, the auction, the common scales and the first road stop. It reopens the browser from disk. This run has no debug hooks.

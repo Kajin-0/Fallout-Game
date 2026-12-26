@@ -1,0 +1,30 @@
+'use strict'
+// Production path. No test query, injected inventory, clock, scripted
+// destination or assumed random seed. Every action goes through the UI.
+const {entry,north}=require('./north_driver.cjs')
+const {boot}=require('./checks.cjs')
+boot(async ctx=>{
+  const {pass,assert}=ctx
+  const n=north(ctx)
+  const d=await n.districtStart()
+  const room=await n.summons(d)
+  const io=await n.hearing(d)
+  const signed=await n.certificate(io)
+  assert.equal(signed.state.xpEarned,room.state.xpEarned+304)
+  await n.travel('wells','yard')
+  const b=await n.quick('tower')
+  assert.equal(b.road.events['passed-courier'],true)
+  await n.show('landing')
+  await n.restart()
+  const saved=await n.quick('returned')
+  for(const k of ['story','xpEarned','appearance','armor','hands','rounds','bag','clockMin','profile','caps'])
+    assert.deepEqual(saved.state[k],b.state[k],k)
+  assert.deepEqual(saved.road,b.road)
+  assert.equal(saved.field.visit.here,'yard')
+  assert.equal(saved.field.visit.tokens.cylinder,1)
+  assert.equal(saved.road.filed,signed.road.filed)
+  assert.equal(saved.state.rounds,2)
+  assert.equal(saved.state.armor,'jacket')
+  pass('Restart retained the same claimant, equipment and appeal',saved.state.clockMin)
+  await n.show('after-restart')
+},entry,true)
