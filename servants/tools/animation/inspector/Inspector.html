@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>A01 · Motion inspector</title>
+<link rel="stylesheet" href="desk.css">
+<body>
+<header>
+  <div class="stamp" aria-hidden="true"><svg viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2.5"><path d="m24 2 19 11v22L24 46 5 35V13Z"/><path d="M12 32 24 13l12 19ZM24 13v19"/><circle cx="24" cy="13" r="4" fill="#1a2423"/></g></svg></div>
+  <div class="brand"><strong>A01</strong><span>Motion inspector</span></div>
+  <div class="headRight"><span class="label" id="edition">Offline</span>
+    <button id="field" title="Open the selected clip in the playable field">Game view ↗</button>
+    <select aria-label="Game edition" id="audio"><option value="A01.html">Standard</option><option value="A01-Private.html">Private SFX</option></select>
+    <button id="help" title="Keyboard controls">?</button></div>
+</header>
+<main>
+  <aside>
+    <label for="actor">Character</label>
+    <select id="actor"></select>
+    <div id="actorInfo"></div>
+    <div class="inline"><label for="search">Actions</label><span class="small" id="count"></span></div>
+    <div id="filter">
+      <input type="search" id="search" placeholder="Filter actions" spellcheck="false">
+      <select id="group" aria-label="Action family"></select>
+    </div>
+    <select id="clip" aria-label="Action"></select>
+    <nav id="list" aria-label="Actions"></nav>
+    <div class="legend"><span><i class="same"></i>Existing</span><span><i class="new"></i>Study</span><span><i class="fixed"></i>Change</span></div>
+  </aside>
+  <section>
+    <div class="toolbar">
+      <div><div class="eyebrow" id="family"></div><h1 id="title">Preparing plates</h1></div>
+      <div id="views" class="seg" aria-label="View mode">
+        <button data-view="after">A01</button><button data-view="before">Pre-A01</button>
+        <button data-view="pair">Compare</button><button data-view="sources">Sources</button>
+        <button data-view="overlay">Overlay</button>
+      </div>
+    </div>
+    <div id="stage">
+      <canvas aria-label="Registered actor plates with a fixed ground pivot"></canvas>
+      <span id="loading" role="status">Loading</span>
+      <div id="scaleNote"></div>
+    </div>
+    <div id="options">
+      <div id="dirs" class="seg" aria-label="Heading"></div>
+      <div id="display">
+        <label><input type="checkbox" checked id="shadows">Shadow</label>
+        <label><input type="checkbox" id="marks">Sockets</label>
+        <label><input type="checkbox" checked id="grid">Floor</label>
+        <select id="zoom" aria-label="Zoom">
+          <option value="0">Fit</option><option value="-1">Game 148</option><option value="1.5">150%</option>
+          <option value="2">200%</option><option value="3">300%</option><option value="4">400%</option>
+        </select>
+      </div>
+    </div>
+    <div id="ruler"><div id="ticks"></div>
+      <input type="range" aria-label="Frame" min="0" max="1" value="0" id="scrub">
+    </div>
+    <div class="transport">
+      <div class="group">
+        <button id="home" title="First key" aria-label="First key">↤</button>
+        <button id="prev" title="Previous key" aria-label="Previous key">‹</button>
+        <button id="play" title="Play or pause">Pause</button>
+        <button id="next" title="Next key" aria-label="Next key">›</button>
+        <button id="loop" title="Loop">↻</button>
+      </div>
+      <span id="frameInfo"></span><span id="event"></span>
+      <div class="seg" id="speeds" aria-label="Playback speed">
+        <button data-speed=".25">¼×</button><button data-speed=".5">½×</button>
+        <button data-speed="1">1×</button><button data-speed="2">2×</button>
+      </div>
+    </div>
+    <footer><span id="tag"></span><div id="notes"></div></footer>
+  </section>
+</main>
+<dialog id="guide"><form method="dialog"><button aria-label="Close" class="close">×</button></form>
+<h2>Reading a take</h2>
+<p>Each panel uses the same world pivot throughout a take. Drag the plate to pan and double-click to fit. Choose <b>All six</b> for a synchronized lineup.</p>
+<p>Sources shows the supplied original, remaster, previous game and review plate when available. A dash means no verified match at this key. A single strip appears only at its inferred heading. An absent weapon family has no previous performance.</p>
+<p>Overlay traces silhouette differences against the previous game or an available reference. The actors stay in their own registration. Socket markers come from the stored rig.</p>
+<p>Movement speed in the game depends on route and stride. Preview exposures are marked separately. The run gather keys follow the 20-key loop and are available by stepping.</p>
+<div class="keys"><kbd>Space</kbd> Play or pause<br><kbd>←</kbd> <kbd>→</kbd> Step one key<br><kbd>1–6</kbd> Heading &nbsp; <kbd>0</kbd> All six<br><kbd>Home</kbd> First key &nbsp; <kbd>F</kbd> Fit</div>
+</dialog>
+<script src="motion.js"></script><script src="references.js"></script><script src="desk.js"></script>
+</body></html>

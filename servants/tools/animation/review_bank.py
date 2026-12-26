@@ -1,0 +1,223 @@
+"""Assemble local five-way inspection data. No shared outputs, no game mutation."""
+from functools import lru_cache
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import time
+from PIL import Image
+
+from banks_io import HEADINGS,Runtime,landing
+from catalog import pairing
+from registered_views import Archive,VaultRegistration
+
+
+ACTORS={
+    'Vault':('Vault 13 Male','Approved R16 body and face. R10 run retained.'),
+    'Combat':('Combat Armor','Later shell and stance corrections retained.'),
+    'Metal':('Metal Armor','Fitted plates and R21 handoff controls.'),
+    'Leather':('Leather Armor','Fitted suit and R21 upper body.'),
+    'Jacket':('Leather Jacket','Registered jacket with its own sleeve offsets.'),
+    'Peasant':('Male Peasant','Separate posture, stride and acting profile.'),
+    'T51b':('T-51b','Heavy rig with rigid plates and a separate stance.'),
+    'Enclave':('Enclave','Original game plates. Editable registration unresolved.')
+}
+GROUPS={'free':'Unarmed','pistol':'Pistol','huntingRifle':'Rifle','smg10':'SMG','spear':'Spear',
+        'knife':'Knife','hammer':'Hammer','body':'Body','turn':'Transitions'}
+TITLES={'High':'High shot','Low':'Low shot','Reload':'Reload','Back':'Knockdown · back',
+        'Forward':'Knockdown · forward','RiseBack':'Rise from back','RiseChest':'Rise from chest',
+        'Pool':'Chest & pool','Supine':'Lie on back','Prone':'Lie on chest','Ripped':'Ripped to pieces',
+        'Chest':'Chest burst','Chunk':'Chunk death','LadderIn':'Approach ladder','LadderOut':'Leave ladder',
+        'Fire':'Burst','FireHigh':'High burst','RaiseHigh':'High raise','Hit1':'Front hit','Hit2':'Rear hit'}
+ORDER='Idle Ready Walk Run Equip Unequip Pickup Use Punch Kick Dodge Hit1 Hit2 Recovery Raise High Low Fire Single RaiseHigh FireHigh Thrust Slash Throw'.split()
+
+
+def title(key):
+    family,k=key.split('/')
+    if family=='pistol' and k=='Idle':return 'Idle & brow wipe'
+    if family=='spear' and k in ('Low','Near'):return k+' thrust'
+    if k.startswith('Stop'):return 'Stop · phase '+k[4:]
+    return TITLES.get(k,k)
+
+
+def sort_key(k):
+    f,a=k.split('/')
+    return (list(GROUPS).index(f) if f in GROUPS else len(GROUPS),
+            ORDER.index(a) if a in ORDER else 100,a)
+
+
+def copy_once(path,dest):
+    if path.is_file() and dest.exists() and dest.stat().st_size==path.stat().st_size:
+        if path.stat().st_mtime_ns==dest.stat().st_mtime_ns:
+            return
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    if dest.is_symlink():
+        raise ValueError('Invalid destination')
+    shutil.copy2(path,dest)
+
+
+def load(p):return json.loads(Path(p).read_text())
+
+
+def source(rect):
+    file,x,y,w,h,ox,oy,ppm,*tail=rect
+    return [file,*[round(float(i),5) for i in [x,y,w,h,ox,oy,ppm]],*tail]
+
+
+def compact(s):
+    return json.dumps(s,ensure_ascii=False,allow_nan=False,separators=(',',':'))
+
+
+def write_js(file,name,data):
+    payload='window.'+name+'='+compact(data)+';\n'
+    p=file.with_suffix('.new')
+    p.write_text(payload)
+    p.replace(file)
+
+
+class Bank:
+    def __init__(self,game,root,dest,versions,playable):
+        self.game=game
+        self.root=root
+        self.stages=versions
+        self.out=dest
+        self.catalog=dict(schema='1.0',headings=HEADINGS,playable=playable,actors=[])
+        self.material={}
+
+    def copy(self,base,prefix,name):
+        path=prefix+'/'+name
+        if path not in self.material:
+            file=base/name
+            copy_once(file,self.out/path)
+            self.material[path]=file.stat().st_size
+        return path
+
+    def native(self,actor,key,i,d,present=False):
+        location=self.game.region(actor,key,i,d,present)
+        page,(x,y,r,b),ox,oy,ppm=location
+        file=self.copy(self.game.root,'plates',page)
+        result=source([file,x,y,r-x,b-y,ox,oy,ppm])
+        k,j=landing(actor,key,i) if present else (key,i)
+        pose=k+':'+str(j)
+        shadows=self.game.humanLayers.get(actor,{}).get('shadows',{}).get(pose)
+        markers=None
+        if k in self.game.humanFrames.get(actor,{}):
+            cell=self.game.humanFrames[actor][k][j][d]
+            if len(cell)>=9 and k.split('/')[0] in ('spear','pistol','smg10','huntingRifle'):
+                # The engine uses h / 232.5 for markers regardless of the
+                # Vault raster supersampling ratio.
+                scale=1.5 if actor=='Vault' else 1.
+                markers={'tip' if k.startswith('spear/') else 'muzzle':[cell[7]*scale,cell[8]*scale]}
+        shade=None
+        if shadows and shadows[d]:
+            p,u,v,w,h,sx,sy,*extra=shadows[d]
+            page=self.copy(self.game.root,'plates',self.game.humanSheets[p])
+            factor=extra[0] if extra else 1
+            shade=source([page,u,v,w,h,sx,sy,(123 if actor=='T51b' else 127.5)/factor])
+        ground=None
+        if pose in self.game.humanGround:
+            u,v,w,h,sx,sy=self.game.humanGround[pose][d]
+            page=self.copy(self.game.root,'plates',self.game.humanSheets[-2])
+            ground=source([page,u,v,w,h,sx,sy,127.5/(164/170*1.09 if actor=='T51b' else 1)])
+        if shade or markers or ground:
+            result.extend([shade,markers,ground])
+        return result
+
+    def baked(self,path,record):
+        page=record['atlas']['file']
+        base=path.parent
+        file=self.copy(base,'studies/'+record['actor'],page)
+        def rpt(c):return source([file,*c['rect'],*c['origin'],c['ppm']])
+        def actor(c):
+            markers={k:v for k,v in c['joints'].items() if k in
+                     ('grip','mount','tip','muzzle','belt','bootA','bootB')}
+            return rpt(c)+[rpt(c['shadow']),markers]
+        return [[actor(c) for c in frame] for frame in record['frames']]
+
+    def build_actor(self,actor,partial=False):
+        title_name,note=ACTORS[actor]
+        tracks={}
+        if actor=='Enclave':
+            for k,n in [('free/Idle',1),('free/Walk',8)]:
+                tracks[k]=dict(mode='inherited',samples=n,
+                        clock=dict(ms=[500 if n==1 else 80]*n,events={},rules={},source='route preview'))
+        for stage in self.stages:
+            folder=self.root/'masters'/stage/actor
+            if (folder/'manifest.json').exists():
+                for k,c in load(folder/'manifest.json')['entries'].items():
+                    tracks[k]=dict(c,stage=stage)
+        entries=[]
+        for k in sorted(tracks,key=sort_key):
+            row=tracks[k]; mode=row['mode']
+            if mode.startswith('withheld'):continue
+            family,act=k.split('/')
+            clock=row['clock']
+            count=row['samples']
+            status='same'
+            original=None
+            annotation='Unchanged game plate'
+            if mode=='new review':
+                path=self.root/'bakes'/row['stage']/actor/(k.replace('/','-')+'.json')
+                if not path.is_file():
+                    if partial:continue
+                    raise FileNotFoundError(path)
+                data=load(path)
+                if data['revision']!=row['revision'] or data['head_local']>1e-11 or data['head_raster']>5e-7:
+                    raise ValueError('Unverified bake '+str(path))
+                frames=self.baked(path,data)
+                status='new'
+                annotation='Review motion only. No game clip to replace.'
+            else:
+                frames=[[self.native(actor,k,i,d,True) for d in range(6)] for i in range(count)]
+                if mode=='reused seated plate':
+                    status='fixed'
+                    original=[[self.native(actor,k,i,d) for d in range(6)] for i in range(count)]
+                    annotation='Final equip frame uses this suit’s seated grip. The existing gear clock is unchanged.'
+            assert len(frames)==len(clock['ms'])==count
+            assert all(len(f)==6 for f in frames)
+            label={'new':'New study','same':'Game bank','fixed':'In game'}[status]
+            cue=dict(id=k,title=title(k),group=GROUPS.get(family,family),status=status,label=label,
+                     note=annotation,clock=clock['source'],ms=clock['ms'],events=clock['events'],
+                     frames=frames,study=status=='new',cycle=clock['rules'].get('cycle',count))
+            if original:cue['pre']=original
+            entries.append(cue)
+        if entries:
+            self.catalog['actors'].append(dict(id=actor,title=title_name,note=note,clips=entries,
+                ppm148=round(148*(164 if actor=='T51b' else 170*.94)/310,4)))
+        return entries
+
+    def finish(self,references):
+        self.out.mkdir(parents=True,exist_ok=True)
+        files=Path(__file__).parent/'inspector'
+        for file in files.iterdir():
+            if file.is_file() and file.suffix in ('.js','.css','.html'):
+                copy_once(file,self.out/file.name)
+        write_js(self.out/'motion.js','A01_BANK',self.catalog)
+        write_js(self.out/'references.js','A01_REFERENCE',references)
+        return dict(actors={a['id']:len(a['clips']) for a in self.catalog['actors']},
+                    bytes=sum(self.material.values()),sheets=len(self.material))
+
+
+def regenerate(servants,root,dest,versions,names,partial,playable,references):
+    init=time.monotonic()
+    catalog=Bank(Runtime(servants),root,dest,versions,playable)
+    for actor in names:
+        rows=catalog.build_actor(actor,partial)
+        print(actor,len(rows),round(time.monotonic()-init,2),flush=True)
+    atlas=load(references) if references else {}
+    report=catalog.finish(atlas)
+    print(report,flush=True)
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    for part in ('servants','root','dest'):
+        p.add_argument(part,type=Path)
+    p.add_argument('--versions',nargs='+',default=['actions-v4'])
+    p.add_argument('--names',nargs='+',default=list(ACTORS))
+    p.add_argument('--partial',action='store_true')
+    p.add_argument('--playable',action='store_true')
+    p.add_argument('--references',type=Path)
+    regenerate(**vars(p.parse_args()))

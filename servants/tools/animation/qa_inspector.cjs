@@ -1,0 +1,103 @@
+'use strict';
+const {chromium}=require('playwright');
+const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const [root,proof,kind]=process.argv.slice(2);
+fs.mkdirSync(proof,{recursive:true});
+async function inspect(browser){
+  const page=await browser.newPage({viewport:{width:1560,height:940},offline:true});
+  const errors=[],checks=[];
+  const record=(ok,k)=>{assert(ok,k);checks.push(k)};
+  page.on('pageerror',e=>errors.push(e.message.slice(0,140)));
+  page.on('requestfailed',r=>errors.push(path.basename(r.url()).slice(0,100)));
+  page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('network')});
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,130))});
+  const base=pathToFileURL(path.resolve(root,'Inspector.html')).href;
+  const loaded=async()=>{
+    await page.waitForFunction(()=>document.getElementById('loading').hidden,null,{timeout:45000});
+    await page.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))));
+  };
+  async function screenshot(name){
+    await loaded();await page.screenshot({path:path.join(proof,name+'.png')});
+  }
+  async function open(hash){
+    await page.goto(base+hash,{timeout:90000});
+    await loaded();
+  }
+  await open('#actor=Vault&clip=knife/Thrust&d=1&i=4');
+  const frame=()=>page.locator('#scrub').inputValue();
+  const click=async id=>page.locator(id).click();
+  record(await frame()==='4','deep link');
+  await screenshot('home');
+  await click('#next');record(await frame()==='5','next');
+  await page.keyboard.press('ArrowLeft');record(await frame()==='4','previous key');
+  await click('#prev');record(await frame()==='3','previous button');
+  await click('#home');record(await frame()==='0','first key');
+  await page.keyboard.press('0');record(await page.locator('[data-dir="-1"]').getAttribute('aria-pressed')==='true','all headings');
+  await click('#marks');await click('#shadows');await click('#grid');
+  await screenshot('six');
+  await click('#grid');await click('#shadows');await click('#marks');
+  await click('[data-speed=".25"]');
+  record(await page.locator('[data-speed=".25"]').getAttribute('aria-pressed')==='true','quarter speed');
+  await page.keyboard.press('Space');
+  await page.waitForFunction(()=>document.getElementById('scrub').value!=='0',null,{timeout:9000});
+  await page.keyboard.press('Space');record(await page.locator('#play').textContent()==='Play','pause');
+  await click('[data-speed="1"]');
+  await page.selectOption('#zoom','2');record(await page.inputValue('#zoom')==='2','zoom');
+  await page.keyboard.press('f');record(await page.inputValue('#zoom')==='0','fit');
+  const meta=await page.evaluate(()=>({
+    total:A01_BANK.actors.length,available:Object.keys(A01_REFERENCE).length>0,
+    keys:A01_BANK.actors.map(a=>[a.id,a.clips.map(c=>c.id)]),
+    bad:A01_BANK.actors.flatMap(a=>a.clips.filter(c=>c.ms.length!==c.frames.length||c.ms.some(t=>!(t>0))||
+      c.frames.some(row=>row.length!==6||row.some(t=>!t||t.length<8||!(t[3]>0&&t[4]>0&&t[7]>0)))).map(c=>a.id+c.id))
+  }));
+  record(!meta.bad.length,'all stored timings and rectangles');
+  if(meta.available){
+    await click('[data-view="sources"]');await loaded();
+    await page.keyboard.press('2');await click('#home');
+    for(let i=0;i<4;i++)await click('#next');
+    await screenshot('source');
+    await click('[data-view="overlay"]');await screenshot('overlay');
+  }
+  await click('[data-view="after"]');
+  await page.selectOption('#actor','Metal');
+  await page.fill('#search','equip');
+  await click('button[data-key="huntingRifle/Equip"]');await loaded();
+  await click('#prev');record(await frame()==='5','wrap back');
+  await click('[data-view="pair"]');await loaded();await screenshot('armor');
+  await click('[data-dir="-1"]');await screenshot('armor-six');
+  await page.selectOption('#actor','Combat');await loaded();
+  await page.selectOption('#group','Pistol');await click('button[data-key="pistol/Idle"]');await loaded();
+  await click('[data-view="after"]');await click('#prev');
+  for(let i=0;i<5;i++)await click('#prev');
+  await screenshot('wipe');
+  await page.fill('#search','impossibleword');
+  record((await page.locator('#list').textContent()).includes('No matching'),'unmatched filter');
+  await page.fill('#search','');
+  await page.setViewportSize({width:390,height:844});
+  await page.selectOption('#actor','Vault');await page.selectOption('#clip','knife/Slash');
+  await page.keyboard.press('2');await loaded();await screenshot('mobile');
+  record(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile width');
+  await page.setViewportSize({width:1366,height:768});
+  await click('#help');record(await page.locator('dialog').isVisible(),'controls dialog');
+  await page.keyboard.press('Escape');
+  for(const [actor,keys] of meta.keys){
+    await page.selectOption('#actor',actor);
+    const select=['hammer/Unequip','free/Walk','walk','Walk'].find(k=>keys.includes(k))||keys[0];
+    await click('button[data-key="'+select+'"]');
+    record(await page.inputValue('#clip')===select,actor+' desktop and mobile selections agree');
+    await loaded();await page.keyboard.press('0');
+    record(await page.locator('[data-dir="-1"]').getAttribute('aria-pressed')==='true',actor+' six headings');
+    record((await page.locator('#title').textContent()).length>0,actor+' loader');
+  }
+  record(errors.length===0,JSON.stringify(errors));
+  fs.writeFileSync(path.join(proof,'inspector.json'),JSON.stringify({checks,errors,meta},null,1));
+  console.log('inspector',checks.length,'checks',meta.total,'characters',errors.length,'errors');
+  await page.close();
+}
+
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,
+      args:['--disable-dev-shm-usage','--allow-file-access-from-files']});
+  try{await inspect(browser)}finally{await browser.close()}
+})().catch(e=>{console.error(e.stack.slice(0,900));process.exitCode=1});
