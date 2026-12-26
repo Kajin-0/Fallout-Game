@@ -50,6 +50,13 @@ boot(async({p,url,engine,snap,file,assert,pass})=>{
     [JSON.stringify({...earlier,state:{...earlier.state,bag:{pistol:-4}}}),'inventory'],
     [JSON.stringify({...earlier,state:{...earlier.state,combat:{active:true}}}),'Finish the fight'],
     [JSON.stringify({...gate,version:42}),'Campaign version'],
+    [JSON.stringify({...gate,state:{...gate.state,traits:{}}}),'Invalid traits list'],
+    [JSON.stringify({...gate,state:{...gate.state,perks:'None'}}),'Invalid perks list'],
+    [JSON.stringify({...gate,state:{...gate.state,history:[{}]}}),'Invalid history list'],
+    [JSON.stringify({...gate,state:{...gate.state,reserved:[]}}),'Invalid reserved pair'],
+    [JSON.stringify({...gate,state:{...gate.state,profile:{...gate.state.profile,skills:{repair:'bad'}}}}),'Invalid skill values'],
+    [JSON.stringify({...gate,state:{...gate.state,profile:{...gate.state.profile,agility:'six'}}}),'Invalid character attribute'],
+    [JSON.stringify({...gate,state:{...gate.state,xpEarned:-5}}),'Invalid experience record'],
     [JSON.stringify({...gate,state:{...gate.state,rads:-1}}),'Invalid exposure'],
     [JSON.stringify({...gate,state:{...gate.state,chems:{active:{jet:'forever'}}}}),'Invalid treatments'],
     [JSON.stringify({...gate,city:{...gate.city,player:{x:0,y:-300}}}),'return address'],
@@ -61,7 +68,7 @@ boot(async({p,url,engine,snap,file,assert,pass})=>{
     assert.deepEqual(r.state.bag,gate.state.bag)
     assert.deepEqual(r.city,gate.city)
   }
-  pass('Eleven malformed versions, active combats, invalid positions, exposures, treatments, items and unsafe inputs rejected in place.')
+  pass('Eighteen inputs with bad versions, active combat, invalid positions, character sheets, exposures, treatments, items and unsafe text rejected in place.')
   await fileIn(JSON.stringify(dry));await ready()
   const saved=await get()
   assert(!saved.field.hero)
@@ -89,4 +96,51 @@ boot(async({p,url,engine,snap,file,assert,pass})=>{
   await open();await fileIn(JSON.stringify(port));await ready()
   assert.deepEqual((await get()).field.at,saved.field.at)
   pass('F03 character adopted once, journal rotated and recovered. Portable reimport, archived damaged bytes and original v21 slot verified.')
+
+  // A damaged but parseable newest sheet used to strand the player
+  // before F7. Preserve the damaged bytes while opening its prior version.
+  const damaged=await p.evaluate(({k,r})=>{
+    const prev={...r,updated:Date.now()+30000}
+    const raw=JSON.stringify({...prev,state:{...r.state,traits:{}},updated:prev.updated+1})
+    localStorage.setItem(k+'prior.quick',JSON.stringify(prev))
+    localStorage.setItem(k+'quick',raw)
+    return raw
+  },{k:oldKey,r:gate})
+  await p.reload()
+  await ready()
+  assert.deepEqual((await get()).state.traits,gate.state.traits)
+  assert.deepEqual((await get()).state.bag,gate.state.bag)
+  assert.equal(await p.evaluate(k=>localStorage.getItem(k+'quick'),oldKey),damaged)
+  await open()
+  await p.locator('[data-load="prior.quick"]').waitFor()
+  await snap('previous')
+  pass('Bad dossier preserved. Automatic recovery opens the prior Intake with unchanged traits and property.')
+
+  // Inject an interruption after validation, only in the temporary frame
+  // store. A fresh frame must make Records accessible without auto-writing.
+  await p.addInitScript(()=>{
+    if(location.pathname!=='/playtest.html')return
+    window.addEventListener('load',()=>{
+      const set=localStorage.setItem
+      localStorage.setItem=(k,v)=>{
+        if(k==='lastdraw21.slot.-1'&&!parent.sessionStorage.getItem('trial-read')){
+          parent.sessionStorage.setItem('trial-read','1')
+          throw Error('Test interruption')
+        }
+        set(k,v)
+      }
+    },{once:true})
+  })
+  const prior=await p.evaluate(k=>Object.fromEntries(Object.entries(localStorage).filter(([id])=>id.startsWith(k))),oldKey)
+  await p.reload()
+  await p.locator('#result').filter({hasText:'Test interruption'}).waitFor({timeout:65000})
+  assert.match(await p.locator('#detail').innerText(),/Automatic saving is paused/)
+  assert.equal(await p.locator('#host iframe').count(),1)
+  await snap('interrupted')
+  await p.locator('[data-load="prior.quick"]').click()
+  await ready()
+  assert.equal((await get()).location,'city')
+  assert.deepEqual((await get()).state.profile,gate.state.profile)
+  assert.deepEqual(await p.evaluate(k=>Object.fromEntries(Object.entries(localStorage).filter(([id])=>id.startsWith(k))),oldKey),prior)
+  pass('One interrupted district restore opens Records for a retry. All current and prior slot bytes kept.')
 },'game.html')

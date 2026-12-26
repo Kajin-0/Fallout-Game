@@ -20,6 +20,7 @@ export function loadPanel(app){
     $('detail').textContent=free?'F6 saves. F7 opens travel records. Automatic entries follow crossings and quiet play.':
       'Finish the current action before saving. You can still return to an earlier entry.'
     $('export').disabled=!free
+    if(app.autoPaused)$('detail').textContent='Automatic saving is paused in this tab. Use a separate journal or export a file.'
     result.textContent=''
     panel.showModal()
     try{

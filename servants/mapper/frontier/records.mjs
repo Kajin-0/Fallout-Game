@@ -40,6 +40,23 @@ export function readCampaign(raw){
   return v
 }
 const within=(v,p)=>v&&Number.isFinite(p?.x)&&Number.isFinite(p.y)&&p.x>=0&&p.y>=0&&p.x<=v.width&&p.y<=v.height
+// The v21 restorer copies ordered lists and the sheet does arithmetic on
+// numeric skills. Reject malformed shapes while the previous slot is still
+// available. Early local journeys have only a partial character sheet.
+function checkDossier(s){
+  const p=s.profile
+  for(const [key,list] of Object.entries({traits:s.traits,perks:s.perks,history:s.history,tags:p.tags})){
+    check(list==null||Array.isArray(list)&&list.every(v=>typeof v==='string'),'Invalid '+key+' list')
+  }
+  for(const [key,list] of Object.entries({reserved:s.reserved,modes:s.combat.modes})){
+    check(list==null||Array.isArray(list)&&list.length===2&&list.every(v=>integer(v)),'Invalid '+key+' pair')
+  }
+  for(const key of ['strength','perception','endurance','charisma','intelligence','agility','luck']){
+    check(p[key]==null||integer(p[key],0,99),'Invalid character attribute '+key)
+  }
+  check([p.xp,p.skillPoints,s.xpEarned,s.levelUps].every(v=>v==null||Number.isSafeInteger(v)&&v>=0),'Invalid experience record')
+  check(p.skills==null||object(p.skills)&&Object.values(p.skills).every(Number.isFinite),'Invalid skill values')
+}
 function validateState(s,rules,root,location){
   const {items,districts,gear}=rules
   const slots=Object.keys(items)
@@ -48,6 +65,7 @@ function validateState(s,rules,root,location){
   check(s&&object(s.profile)&&integer(s.profile.level,1,99)&&integer(s.hp,1,s.maxHP)&&integer(s.maxHP,1,999),
     'Missing character or invalid health')
   check(!s.combat?.active&&object(s.combat?.foe)&&!s.ending,'Only settled games can transfer.')
+  checkDossier(s)
   check(!s.profile.sex||['male','female','M','F'].includes(s.profile.sex),'Invalid intake record')
   check(s.profile.name==null||typeof s.profile.name==='string'&&s.profile.name.length<=64,'Invalid character name')
   check(integer(s.clockMin,0,10000000)&&integer(s.caps,0,1000000)&&bag(s.bag),'Invalid clock, money or inventory')

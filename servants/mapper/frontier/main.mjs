@@ -22,7 +22,7 @@ const storage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.se
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 const host=$('host')
 let timing,alertTimer,root,dry,kit,repo,frame,live,field,active,baseCity,busy=false,queued=false,conflict=false
-const app={get repo(){return repo},get busy(){return busy},get field(){return field},
+const app={get repo(){return repo},get autoPaused(){return conflict},get busy(){return busy},get field(){return field},
   get live(){return live},get active(){return active},get root(){return root},
   get kit(){return kit},current,title,focus,flash,record,free,write,convert,resume,road,enter,home,checkpoint}
 const panel=loadPanel(app)
@@ -276,7 +276,7 @@ async function resume(save){
   const begin=performance.now()
   approach=null
   const old={frame,live,field,active,baseCity}
-  let replacement
+  let replacement,autoload=false,problem
   try{
     const [next,bridge]=await engine()
     timing?.mark('load engine',begin)
@@ -286,7 +286,10 @@ async function resume(save){
     let errors=[]
     if(!repo){
       repo=Records.slotsFor(root,kit.reg,live.rules,storage,pilot?(dev?'trial-apron':'apron'):params.has('local')?'local':dev?'development':'release')
-      try{({record:save,errors}=repo.latest())}
+      try{
+        ;({record:save,errors}=repo.latest())
+        autoload=!!save
+      }
       catch{conflict=true;errors=['storage']}
     }
     if(save){
@@ -309,11 +312,21 @@ async function resume(save){
   }catch(e){
     replacement?.remove()
     ;({frame,live,field,active,baseCity}=old)
-    throw e
+    if(!autoload)throw e
+    problem=e.message||'Restore interrupted'
   }finally{
     busy=false
     if(frame){$('starting').hidden=true;focus()}
     if(active?.road?.trip&&R.currentCall(active.road)?.state!=='at')chart.show()
+  }
+  if(problem){
+    // The slot parsed but its world could not be attached. Keep the files
+    // untouched and open Records over Intake. A second failure (the engine
+    // itself is unavailable) must surface to the launcher, never loop.
+    conflict=true
+    await resume(null)
+    panel.menu()
+    $('result').textContent='Could not reopen the last visit. Try Previous or another slot. '+problem
   }
 }
 // Enter the mapper on the current Servants instance. No district save, loot
