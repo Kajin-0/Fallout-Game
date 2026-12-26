@@ -13,7 +13,7 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 | Clock | 2026-12-26 11:00:11 UTC, epoch 1798282811. Freeze 23:30:11 UTC. Candidate 2026-12-27 00:30:11 UTC. Stop 01:00:11 UTC, epoch 1798333211 |
 | Private trial | `F04.HGbVkxKW` · LAUNCH_BRIEF.md, BACKLOG.md, CAMPAIGN_STATE.json, ACCEPTANCE_MATRIX.md, RECOVERY.md, logs and proof |
 | Order | 01 performance, 02 journey, 03 streaming, 04 travel, 05 encounters, 06 Auction, 07 Gecko, 08 Modoc, 09 Mapper, 10 kit, 11 schedules, 12 tactics, 13 optional Gate and Courtyard, 14 Redding |
-| Next | Revisit measured stalls and remaining gameplay and authoring gaps before final certification. |
+| Next | Review saved state in the mapper, package the integrated build, verify it and compare sustained performance. |
 
 ### F04 evidence
 
@@ -78,6 +78,10 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 - 19:33 UTC · +513 min · Broader Act I tests found two more obsolete assumptions on the F03 base. `a0a3bc1` verifies the preview redraw as well as the manual render and the unarmed attack timing from `2c5d6cf`. All six female walks and nine-key attacks, 13 district returns, the live Cistern sting, courtyard dog and vermin passed. The engine and frame assets stayed unchanged for this correction.
 
 - 19:56 UTC · +536 min · Gecko's drinking line, industrial fittings and habitation passed the stage tests at `981c730`. `25efade` takes up twelve hexes of wagon planking when ordered and leaves four walking cells across Spindle creek. The browser fixture changed the crossing on a warm return, saved on the tie, rejected an invalid old position and crossed both ways after restoring. Existing dawn saves and occupied decks keep their planks. F4 rehearses ground changes without editing the save. `a6d69df` distinguishes six conditional tile references from base placements in the kit ranking. Full unit batch passed at `e424165` after inspecting the kitchen, corn and irrigation at player scale.
+
+- 20:10 UTC · +550 min · Redding and the hearing. `38bc86a` and `461c855` put the cost of restoring heat in the scene. A working watch illuminates 40 of 600 sampled positions in an open building and none with the roof closed or truck missing. `63ea19e` gives one signed carbon on delivery, theft or seizure. The desk impression can come first. Passing by without the paper takes two later originals. Tested 199 ruling cases, 48 approaches and the linked browser route.
+
+- 20:27 UTC · +567 min · One unbroken new character took the Auction, Fitch, a courier, the tower, trade, storage and a return fare to the Gecko taps. After importing that file, the player recruited Mort, entered the manifold and secured the grow-room agreement. Two silent browser takes on `63ea19e`, 415.6 and 353.4 seconds. `b372752` prepares the underground bank during travel. A cold two-circuit pair put the first descent at 223 ms before and 122 ms after. Second descent 65 ms each. See [Field timing](servants/mapper/PERFORMANCE.md) for conditions and limits.
 
 ## F03 archive
 

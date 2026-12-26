@@ -44,6 +44,8 @@ The underground entrance is a short walk. Decoding a pair at a time can leave th
 
 One temporary worker can paint the soft lip of a cave during approach. It receives the boundary and dimensions only. There is no sprite or floor transfer. The output mask is limited to 8,388,608 pixels and closes after use. Very large maps, missing browser support, a busy worker, inline mode and unanticipated crossings use the original fill. Premultiplied RGB can round once in the extra layer. In the Chromium stone test, maximum change was one level, with identical alpha. Asset and actor pixels are unchanged.
 
+The trial records the initial floor under **first**. **warm** still measures trips with a prepared floor, including maps first seen on approach. **returns** measures actual repeat visits, including ones where a changed door or eviction required new work. The summary panel reports return latency and the number of prepared crossings separately.
+
 Two Dry Wells circuits in separate cold profiles on the same software-rendering host put the first square-to-shaft transfer at 223 ms before and 122 ms with preparation. The second transfer took 65 ms in either profile. Both walks had zero moving intervals above 150 ms. The previous run had a 342 ms loading interval, the new one a 164 ms stationary interval in Works. These are observations from one short pair. The compositor and first active lighting pass can still miss a display interval. Use a longer tour for tail behavior.
 
 ## Regional pages and local installation

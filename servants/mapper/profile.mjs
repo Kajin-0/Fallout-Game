@@ -96,6 +96,7 @@ export function recorder(frame,options={}){
       elapsed:round(clock()-origin),map:s.visit.here,threshold:limit,steps,stalls,slow,
       observation:{type:visibility,tasks,t0:Math.round(w.performance.timeOrigin+origin)},
       intervals:summarize(bins),synchronous:summarize(cpu),cache:s.stats(),memory,
+      first:s.telemetry.first,returns:distribution(trips.filter(t=>t.returning).map(t=>t.ms)),
       all:distribution(trips.map(t=>t.ms)),warm:distribution(trips.filter(t=>t.timing?.reuse).map(t=>t.ms)),
       trips,errors:[...s.telemetry.errors]}
   }
@@ -147,7 +148,8 @@ export async function tour(frame,cycles,profile,notify){
   dialog.id='trial'
   const fields=[
     ['Local field trial',r.trips.length+' crossings · '+r.steps+' steps'],
-    ['Returning to a cached map',r.warm.n?r.warm.p50+' ms median · '+r.warm.p95+' ms p95':'No warm transfers'],
+    ['Prepared ground',r.warm.n+' of '+r.trips.length+' crossings'],
+    ['Return visits',r.returns.n?r.returns.p50+' ms median · '+r.returns.p95+' ms p95':'No returns'],
     ['Movement interval',r.intervals.moving.p95+' ms p95 · '+r.stalls.moving+' over '+r.threshold+' ms'],
     ['Loading interval',r.intervals.transfer.p95+' ms p95 · '+r.stalls.transfer+' over '+r.threshold+' ms']]
   for(const [name,value] of fields){

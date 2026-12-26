@@ -154,6 +154,7 @@ export function createSession(root,kit,frame,options={}){
     }:undefined,
     async prepare(){
       const draft=await prepare(regionMap(root,visit,visit.here),kit,plates)
+      telemetry.first={map:visit.here,timing:draft.timing}
       if(options.restore&&!options.reentry){
         const p=W.hex(draft.zone.mapper.scene.map,...options.restore.at.cell)
         draft.zone.start=[p.x,p.y]
@@ -285,6 +286,7 @@ export function createSession(root,kit,frame,options={}){
       destination=null
       if(session.area.lastActive!=null)session.area.lastActive=api.state.clockMin
       snapshotDoors(visit,session.map)
+      const returning=!!visit.regions[dest.map.id]?.visits
       const record=await prepare(regionMap(root,visit,dest.map.id),kit,plates,provisional)
       provisional=null
       if(!frame.isConnected)return false
@@ -303,7 +305,7 @@ export function createSession(root,kit,frame,options={}){
       await api.enter(record.zone,record.blob)
       record.timing.enter=performance.now()-entering
       api.time(exit.minutes??2)
-      telemetry.trips.push({from,to:visit.here,timing:record.timing,ms:Math.round(performance.now()-now)})
+      telemetry.trips.push({from,to:visit.here,returning,timing:record.timing,ms:Math.round(performance.now()-now)})
       if(telemetry.trips.length>64)telemetry.trips.shift()
       options.crossed?.(exit)
       api.note('Entered '+zone.title+'.')
