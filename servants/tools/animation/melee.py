@@ -57,6 +57,9 @@ def loose(q,j,wrist,profile,shape='rest',up=None):
     if getattr(q,'previous_elbow',None) is not None:
         prev=q.previous_elbow[j+1]
         pole+=.54*unit(prev-q.p[j])
+    if j in getattr(q,'elbow_marks',{}):
+        direction,gain=q.elbow_marks[j]
+        pole=q.p[j]+direction
     q.limb(j,wrist,pole,np.eye(3))
     fore=unit(q.p[j+2]-q.p[j+1])
     lateral=align(unit(np.array([sign*.47,.14,-1.])),fore)@unit(np.array([1.,0,sign*.47]))
@@ -130,6 +133,30 @@ def shaft(q,j,base,axis,profile,previous,flip=False,avoid=False):
             score+=6000*np.maximum(0.,radius-distance)**2
         score+=1.9*(3.-np.einsum('rij,ij->r',frames,guide))
         score+=50000.*(n-dist)**2
+    if 'bounds' in profile:
+        # Test the finite handle and the off-hand. A pole on the other
+        # side of the shaft can bend the wrist correctly but cut a cuff.
+        left,right,grip=profile['bounds']
+        for depth,radius in zip((0.,.046,.112,.188,.264),(.076,.093,.104,.109,.11)):
+            point=wrist-depth*fore
+            a=point-base
+            nearest=np.clip(dot(a,axis[:,1]),left,right)
+            normal=a-nearest[...,None]*axis[:,1]
+            distance=np.linalg.norm(normal,axis=-1)
+            score+=9200*np.maximum(0.,radius-distance)**2
+            if grip is not None:
+                other=np.linalg.norm(point-grip,axis=-1)
+                score+=2240*np.maximum(0.,radius+.051-other)**2
+        from torso_guard import penalty
+        gap={'Jacket':.052,'Combat':.036,'Leather':.02,'Vault':.018,'Metal':.016}
+        score+=penalty(q,elbow,wrist,extra=gap[q.name])
+        # Stay on the carrying side of the elbow plane during extension.
+        # Limit a sudden jump over the wrist when a loaded shaft rises.
+        high=elbow[...,2]-.48*root[2]-.52*wrist[...,2]
+        score+=58*np.maximum(0.,high-.016)**2
+        if previous is not None:
+            score+=11*np.sum((elbow-previous[j+1])**2,axis=-1)
+        score+=6*np.maximum(0.,-sign*(elbow[...,0]-root[0])+.021)**2
     # Near neutral hanging, the radial side of the wrist points forward.
     score+=.29*(1-frames[:,0,0])+.12*(1-frames[:,1,2])
     if previous is not None:
@@ -190,6 +217,8 @@ def make_frame(q,weapon,row,i,profile,walk,last):
     q.rest()
     q.previous_elbow=last
     pose_legs(q,row,i,profile,walk)
+    q.elbow_marks={int(j):(np.array(m[:3]),m[3])
+        for j,m in row.get('poles',{}).get(str(i),{}).items()}
     tip=np.array(row['implement'][i],float)
     hammer=weapon=='hammer'
     active=[9,5] if hammer else [5]
@@ -223,9 +252,20 @@ def make_frame(q,weapon,row,i,profile,walk,last):
         offsets=[np.zeros(3),distance*fwd]
         for j,v in zip(active,offsets):
             raise_girdle(q,j,socket+v)
+        def choose(j,v):
+            style=profile
+            if row.get('clearance'):
+                through=float(v@fwd)
+                if 'choke' in row:through+=row['choke'][i]
+                other=socket+offsets[1-active.index(j)] if len(active)==2 else None
+                limits=(-REAR[weapon]-through,LENGTH[weapon]-through,other)
+                style=dict(profile,bounds=limits)
+                if j in q.elbow_marks:
+                    direction_local,gain=q.elbow_marks[j]
+                    style['elbow_target']=(q.p[j]+direction_local,gain)
+            return shaft(q,j,socket+v,direction,style,last,hammer and j==5,row.get('avoid',False))
         for _ in range(2):
-            choices=[shaft(q,j,socket+v,direction,profile,last,hammer and j==5,row.get('avoid',False))
-                     for j,v in zip(active,offsets)]
+            choices=[choose(j,v) for j,v in zip(active,offsets)]
             # Project the same rigid handle onto both annular reach volumes.
             for _ in range(14):
                 for pose,v in zip(choices,offsets):
@@ -240,6 +280,8 @@ def make_frame(q,weapon,row,i,profile,walk,last):
         j=5 if hammer else 9
         if row.get('gait'):
             wrist=q.p[j+2].copy()
+            if row.get('clearance') and q.name=='Jacket':
+                wrist[0]+=.06 if j==5 else -.06
         else:
             wrist=np.array(row['other'][i])+[profile['space']*(1 if hammer else -1),0,0]
         loose(q,j,wrist,profile)
@@ -300,7 +342,8 @@ def generate(q,tracks,key,row,profile):
         pose,info=record(q,row,i,adjust)
         samples.append(pose)
         memo.append(info)
-    take=Take(np.stack(samples),memo,'A01 hammer v7' if row.get('avoid') else 'A01 melee v4')
+    label='A01 hammer v7' if row.get('avoid') else 'A01 melee v4'
+    take=Take(np.stack(samples),memo,'A01 melee v9' if row.get('clearance') else label)
     distribute_twist(q,take)
     if key=='knife/Idle':toss(take)
     return take
