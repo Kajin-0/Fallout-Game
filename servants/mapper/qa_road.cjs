@@ -38,7 +38,32 @@ boot(async({p,open,engine,snap,pass,assert,url})=>{
   const partial=await read()
   assert(partial.road.trip.done<900)
   assert.equal(partial.state.caps,71)
+  // The autosave can survive even when F6 never reached the chart.
+  // Verify the explicit quick entry before reopening this browser profile.
+  const slot=()=>p.evaluate(()=>localStorage.getItem('servants.frontier.development.frontier.r1.quick'))
+  const quick=await slot()
+  assert(quick)
+  assert.deepStrictEqual(JSON.parse(quick).road.trip,partial.road.trip)
+  assert.match(await p.locator('#wireNews').textContent(),/Quick save/)
   await snap('interrupted')
+  await key('F7')
+  await p.locator('#saves [data-load=quick]').waitFor()
+  await click('#close')
+  await p.evaluate(()=>{
+    const put=Storage.prototype.setItem
+    Storage.prototype.setItem=function(k,...args){
+      if(k.endsWith('.r1.quick')){
+        Storage.prototype.setItem=put
+        throw new DOMException('Test storage full','QuotaExceededError')
+      }
+      return put.call(this,k,...args)
+    }
+  })
+  await key('F6')
+  assert.match(await p.locator('#wireNews').textContent(),/Could not save.*Test storage full/)
+  assert.equal(await slot(),quick)
+  await snap('quota')
+  pass('Replaced pause control retains F6 and F7. A rejected write reports failure and leaves the quick entry intact')
   pass('An actual quoted trip spent six caps once, interruptible after confirmation',partial.road.trip)
   p=await open({},true)
   await p.goto(new URL(entry,url).href)

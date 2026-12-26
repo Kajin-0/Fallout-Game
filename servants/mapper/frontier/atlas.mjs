@@ -33,6 +33,7 @@ export function atlas(app,dev){
     pick=id;notes=false;draw()
   }
   function draw(){
+    const focused=dialog.open&&dialog.contains(document.activeElement)?document.activeElement:null
     const r=ledger(),t=r.trip,sites=atlas().sites,s=state()
     const targets=choices()
     if(!targets.includes(pick))pick=targets[0]
@@ -97,6 +98,15 @@ export function atlas(app,dev){
       app.bindTown?.(act)
     }
     head()
+    // Booking, clicking Pause and redrawing an SVG route all replace
+    // their controls. Keep tab order at the same action when possible.
+    if(focused&&!focused.isConnected){
+      const {id,dataset}=focused
+      const next=id&&$(id)||[...dialog.querySelectorAll('button')].find(b=>
+        dataset.post&&b.dataset.post===dataset.post||dataset.mode&&b.dataset.mode===dataset.mode)
+      if(next&&!next.disabled)next.focus({preventScroll:true})
+      else dialog.focus({preventScroll:true})
+    }
   }
   function wait(n){
     app.advance(n)
@@ -109,18 +119,24 @@ export function atlas(app,dev){
     if(key)select(key)
     if(transport){mode=transport;draw()}
   })
-  dialog.onkeydown=e=>{
-    if(e.key==='Enter'&&e.target.dataset.post){e.preventDefault();select(e.target.dataset.post)}
-    if(e.repeat||app.slotsOpen()||loading)return
+  // Some browsers focus the body if a button disappears during a click.
+  // The modal chart still owns the shortcuts until it yields to Records.
+  window.addEventListener('keydown',e=>{
+    if(!dialog.open||e.repeat||app.slotsOpen()||loading||e.defaultPrevented)return
+    if(e.key==='Enter'&&e.target.dataset?.post){e.preventDefault();select(e.target.dataset.post)}
     if(['F2','F6','F7',' '].includes(e.key)){
       if(e.key===' '&&!running)return
       e.preventDefault()
       if(e.key==='F2')close()
-      else if(e.key==='F6'){pause();app.quick();$('wireNews').textContent='Quick save · '+A.watch(ledger(),state().clockMin)}
+      else if(e.key==='F6'){
+        pause()
+        const error=app.quick()
+        $('wireNews').textContent=error||'Quick save · '+A.watch(ledger(),state().clockMin)
+      }
       else if(e.key==='F7')slots()
       else pause()
     }
-  }
+  })
   // One clock increment per tick. Pausing, saving or changing tabs never
   // spends time for a road the player has not travelled.
   let generation=0

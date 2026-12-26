@@ -81,8 +81,12 @@ function auto(){
   try{write('auto')}catch(e){conflict=true;flash('Automatic save paused · '+e.message)}
 }
 function quick(){
-  if(busy||panel.open)return
-  try{write('quick',true)}catch(e){flash(e.message)}
+  if(busy||panel.open)return 'Wait for the crossing or close Records before saving.'
+  try{write('quick',true)}catch(e){
+    const reason='Could not save · '+e.message
+    flash(reason)
+    return reason
+  }
 }
 function road(){
   if(!free())return flash('Finish your current action first.')
