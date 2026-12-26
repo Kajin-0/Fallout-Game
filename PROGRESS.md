@@ -12,7 +12,7 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 | Base | Main, origin/main and live GitHub matched `0c1b51d9ec9a53b94357233468573ad0630e7996`. Tested F02 application `fd39173` |
 | Clock | 2026-12-26 UTC · 04:04:58 start, epoch 1798257898 · 16:39:58 feature freeze · 17:34:58 package gate · 18:04:58 hard stop, epoch 1798308298 |
 | Private record | Artifact ID `F03.osOZRRZg` · LAUNCH_BRIEF.md, CLOCK.txt, STATUS.txt, checkpoints, logs and proof |
-| Next | Implement linked projects, construction and the mapper workbench. Keep the single-map editor and backups compatible. |
+| Next | Register and inspect a settlement kit. Measure loading, draw order, scene selection and travel on the new project runtime. |
 
 ### F03 acceptance
 
@@ -34,6 +34,10 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 - 04:24 UTC · +19 min · Spatial checkpoint `a20c17e`. The eight masks share projected polygons and orthographic tiles with the runtime. Verified 12,500 inverse transforms, 1,324 navigation pairs, 1,792 two-way rays against independent oracles, 12 openings and adjoining room edges. Chromium crossed a working door both ways. All six controlled pistol cases used one cartridge and 5 AP. Solid and shut targets took zero damage. Clear, mesh, glass and low-cover chances were 23, 16, 4 and 9 percent. F7 cycles physical masks in preview. See logs/spatial-3.log and logs/spatial-field.log. Floors are distinct maps. Channel attenuation and cover use authored approximations.
 
 - Supplemental street check fails the same follower assertion on the untouched base and the checkpoint. The test expects a male weapon bank from a Vest actor. A private probe checking numeric Vest poses observed all eight frames and 64 draws without a crossing. Original test preserved. See logs/street-before.log, logs/spatial-street.log, logs/street-vest.diff and logs/street-vest.log.
+
+- 04:44 UTC · +39 min · Project model `7aa41c3` and workbench `d4f5d25` keep v1 standalone maps. Fourteen assemblies, linked levels, project-wide undo, inspector, masks, pinning, floor tools and local CLI in place. Tested save, browser refresh, import/export, F5 real car change, both sides of a working door, plus CLI create, edit, inspect, validate, manifest, render and playcheck. See logs/desk-project3.log, logs/cli.log and the proof/desk-project3 captures. New tests caught and fixed the scatter argument and an unsupported door orientation assumption. Source previews preserve the v1 draft. People panel awaits content authoring.
+
+- Three crossings in logs/cross-first.log held the same live player, health and clock. Round-trip door state stayed open and the original stayed closed. Initial two-level transition times were 236, 221 and 194 ms. Original Act I passed 147 checks again after the spatial change. Supplemental Vest diagnostic passed.
 
 ## F02 archive
 
