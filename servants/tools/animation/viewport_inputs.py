@@ -107,7 +107,10 @@ def make(masters,folder,dest,name):
     for k,i in [('free/Idle',0),('free/Walk',3),('free/Run',8),('free/Kick',5),
                 ('pistol/Idle',5),('pistol/High',4),('huntingRifle/Equip',5),
                 ('spear/Thrust',3),('knife/Thrust',4),('hammer/Thrust',3),
-                ('hammer/Slash',8),('stick/Dodge',3),('stick/Slash',5),('stick/Thrust',4),('body/RiseChest',4)]+[('pistol/Idle',i) for i in range(11) if i!=5]+[('smg10/Inspect',i) for i in range(16)]:
+                ('free/WalkStart',6),('free/WalkStop',9),('free/RunStart',10),('free/RunStop',4),
+                ('free/Guard',9),('free/Prepare',5),('free/LowerGuard',3),('spear/TurnLeft',5),
+                ('spear/TurnRight',5),('free/TurnRight',6),('huntingRifle/Draw',4),('smg10/Snap',2),
+                ('body/BleedBack',3),('body/BleedChest',1),('hammer/Slash',8),('stick/Dodge',3),('stick/Slash',5),('stick/Thrust',4),('body/RiseChest',4)]+[('pistol/Idle',i) for i in range(11) if i!=5]+[('smg10/Inspect',i) for i in range(16)]:
         if k not in db or len(db[k])<=i:continue
         q.restore(k,i,*db[k][i])
         full=q.deform()
