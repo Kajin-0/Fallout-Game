@@ -1,6 +1,6 @@
 // One reduced-resolution mask per live scene, in floor pixels. Only scattered
 // light is low frequency. Actors, plates and roofs retain their original detail.
-import {address,clamp,contains,diamond,ROOF,unproject,U,V} from './world.mjs'
+import {visiblePiece,address,clamp,contains,diamond,ROOF,unproject,U,V} from './world.mjs'
 import {surface,fascia} from './render.mjs'
 
 export const hues={honey:'255,173,71',cool:'96,210,222',soft:'255,226,162',red:'255,65,35'}
@@ -35,7 +35,7 @@ export function emission(scene,e){
     const f=wall?1-wall.opacity*(1-wall.t):1
     skirt.push({x:x+dx*f,y:position.y+dy*f})
   }
-  return {l,x,y,ground:position.y,skirt,room,outer:o.onRoof||o.cutaway?o.group:null}
+  return {o,l,x,y,ground:position.y,skirt,room,outer:o.onRoof||o.cutaway?o.group:null}
 }
 function emitter(scene,e){
   const lamp=emission(scene,e),clip=new Path2D()
@@ -50,8 +50,8 @@ const live=(map,l,f)=>!(l.enable&&!f[l.enable]||map.outage&&f[map.outage]&&!l.ba
 export function nightCover(scene,target,ambient){
   if(!ambient?.flags[scene.map.watch]||grade(ambient.minute,false).dark<.35||!Number.isFinite(target.x+target.y))return 0
   if(!beams.has(scene))beams.set(scene,scene.entries.filter(e=>e.o.lamp?.beam).map(e=>emission(scene,e)))
-  for(const {l,skirt} of beams.get(scene)){
-    if(!live(scene.map,l,ambient.flags))continue
+  for(const {o,l,skirt} of beams.get(scene)){
+    if(!visiblePiece(o,ambient.flags)||!live(scene.map,l,ambient.flags))continue
     for(let i=1;i<skirt.length-1;i++)if(contains([skirt[0],skirt[i],skirt[i+1]],target))return 0
   }
   return 12
@@ -168,8 +168,8 @@ export function illuminate(ctx,scene,reveal,minute,flags={},frame){
   const sky=grade(Math.floor(minute/4)*4,map.indoor)
   if(!sky.dark)return
   const m=mask(scene)
-  const power=m.lights.map(({l,room,outer})=>{
-    if(!live(map,l,flags))return 0
+  const power=m.lights.map(({o,l,room,outer})=>{
+    if(!visiblePiece(o,flags)||!live(map,l,flags))return 0
     const t=room?reveal.get(room)||0:outer?1-(reveal.get(outer)||0):1
     return Math.round(t*5)/5
   })

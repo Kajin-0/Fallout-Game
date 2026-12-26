@@ -1,4 +1,4 @@
-import {door,light,roof,strut,stock,look,flat,low,narrow,use,repeat,weapon} from '../author.mjs'
+import {door,light,lamp,roof,strut,stock,look,flat,low,narrow,use,repeat,weapon} from '../author.mjs'
 import {ward,shop,heavy} from '../settlement.mjs'
 
 export function camp(root,reg){
@@ -31,9 +31,10 @@ export function camp(root,reg){
   ])
   b.wall('dry',-6,16,'u',['wire-corral','wire-corral',2,'wire-corral'])
   b.lay([
-    ['copper','boiler',7.28,8.27,{...heavy,...light(.65),landmark:'Wash copper',
+    ['copper','boiler',7.28,8.27,{...heavy,...lamp(.65,'honey',192,{outage:'r-cold'}),landmark:'Wash copper',
       ...use('Steam valve','A length of wire dips in and out of the soap suds.','r-boiler','Inspect')}],
-    ['cage','pipe',6.65,7.67,narrow],['fire','camp-coals',7.18,8.74,{...flat,...light(.8,118)}],
+    ['cage','pipe',6.65,7.67,narrow],['fire','camp-coals',7.18,8.74,{...flat,...light(.8,118),effectUnless:'r-cold'}],
+    ['cold','blanket',7.18,8.74,{...flat,scale:.72,effectFlag:'r-cold'}],
     ['tap','foot-tap',6.3,8.87,narrow],
     ['tin','tapped-barrel',8.51,10.1,low],
     ['rope','forked-hitch',12.07,10.64,narrow],

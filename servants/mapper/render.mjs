@@ -1,5 +1,5 @@
 import {residency,workingSet} from './resources.mjs'
-import {address, prototypes, project, unproject, diamond, clamp, ROOF, contains} from './world.mjs'
+import {visiblePiece,address, prototypes, project, unproject, diamond, clamp, ROOF, contains} from './world.mjs'
 
 export function surface(w,h) {
   const el = document.createElement('canvas')
@@ -457,6 +457,9 @@ export function artwork(scene,art,previous) {
     temp.restore()
     g.drawImage(patch,left,upper)
   }
+  // A map may exchange two pieces on the same switch. When an author
+  // hasn't picked a state, show the original and suppress its replacement.
+  const counterparts=new Set(scene.groundObjects.filter(e=>e.o.effectUnless).map(e=>e.o.effectUnless))
   function enqueue(list,g,actor,dt=0,cutaway=false,frame=null,flags=null) {
     const open=actor ? roofAt(scene,actor) : null
     // A walker on the far side can project under the roof without entering.
@@ -473,7 +476,7 @@ export function artwork(scene,art,previous) {
     const pending=visible(scene,g,frame)
     if(art.inView)art.inView(pending.map(e=>e.p.id))
     for (const e of pending) {
-      if(e.o.effectFlag&&flags&&!flags[e.o.effectFlag])continue
+      if(flags?!visiblePiece(e.o,flags):e.o.effectFlag&&counterparts.has(e.o.effectFlag))continue
       const y=depth(e,actor)
       const cut=actor ? reveal.get(e.group)||0 : Number(cutaway)
       const r=(e.support||e).rect

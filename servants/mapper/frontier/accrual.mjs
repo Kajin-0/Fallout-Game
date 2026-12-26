@@ -13,7 +13,10 @@ export function settlementFacts(app,session){
     f['r-staged']=!!r.events.rations
     f['r-inbound']=!!r.events.trial&&!r.events.receipt
     f['r-swept']=r.sweeps?.mine?.state==='lost'
-    if(f['r-bell'])s.story.redding_bell=f['r-bell']
+    if(f['r-bell']){
+      s.story.redding_bell=f['r-bell']
+      f['r-cold']=f['r-bell']==='dry'
+    }
   }
   if(v.here!=='sector'&&['free','sold'].includes(f['g-leased']))f['g-departed']=true
   f['g-bedded']=f['g-title']==='empty'&&r.sweeps?.housing?.state!=='evacuated'

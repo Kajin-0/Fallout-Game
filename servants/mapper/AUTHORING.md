@@ -147,6 +147,10 @@ Pre-verge campaign imports first validate on the original road. If a living pers
 
 The browser checks are `qa_switches.cjs` (optional exported watch save after the local URL) and `qa_editlight.cjs`. The second compares the exposed and screened cells in the two fights and checks that the rehearsal wrote no campaign data.
 
+### Swapping a fitting
+
+The Redding boarding camp has two fittings by the wash house. In **F4 → Image** try the `r-cold` switch at night. The fire, reflected boiler light and wet towel should all respond together. To make a new pair, give two passable, non-interactive props the same decoration flag in **Light**. Check **Hide when set** for the original. The other piece appears only when the flag is true. Any hidden lamp loses its glow and beam. For a third lamp that should stay visible while losing power, enter the same key as a local outage.
+
 ### Ground changes on return
 
 Try **Modoc → Spindle creek → F4 → Image**. Clear the switches and tick `m-lifted`. The boards between the banks come up. A single footboard stays in service. Export a PNG or clear the switch to restore the original deck.

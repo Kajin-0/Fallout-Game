@@ -18,6 +18,7 @@ function keys(doc){
   mark(doc.outage,'power cut')
   for(const o of doc.objects){
     mark(o.effectFlag,'piece')
+    mark(o.effectUnless,'remove')
     mark(o.lamp?.enable,'on')
     mark(o.lamp?.outage,'off')
   }
@@ -29,7 +30,7 @@ export function imagePane(api,board,split,save){
   const source=api.display()
   if(!source)throw Error('Wait for artwork to finish loading.')
   const lights=[['','No grade'],['7','07 · Morning'],['12','12 · Day'],['19','19 · Dusk'],['22','22 · Night']]
-  const choices=[['all','Base map · all pieces'],['clear','All flags off']]
+  const choices=[['all','Base map · show fittings'],['clear','All flags off']]
   if(save){
     const day=save.minute%1440
     lights.push(['saved','Saved · '+[Math.floor(day/60),day%60].map(n=>String(n).padStart(2,'0')).join(':')])

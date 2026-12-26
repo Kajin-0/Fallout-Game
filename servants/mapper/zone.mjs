@@ -130,7 +130,7 @@ export function zoneFor(scene,visual,art) {
     m.covered=(a)=>{
       for(const e of scene.view(a.x,a.y-100,a.x,a.y)){
         const r=e.rect
-        if(e.o.effectFlag&&!m.ambient?.().flags[e.o.effectFlag])continue
+        if((e.o.effectFlag||e.o.effectUnless)&&!W.visiblePiece(e.o,m.ambient?.().flags))continue
         if(e.p.flat || e.o.cutaway&&m.reveal.get(e.group)>.85)continue
         if(a.x>=r.x&&a.x<=r.x+r.w&&a.y>=r.y&&a.y-94<=r.y+r.h&&a.y<depth(e,a))return true
       }

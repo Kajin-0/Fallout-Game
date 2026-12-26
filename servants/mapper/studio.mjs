@@ -127,13 +127,15 @@ export function workspace(api){
       row(input('needL','Light on with flag',l.enable),input('fuseL','Local outage flag',l.outage))+
       row(toggle('safeL','Independent of map power',l.backup),toggle('beamL','Directional beam',!!l.beam))+
       row(num('dirL','Direction °',beam[0],-360,360,'any'),num('arcL','Spread °',beam[1],2,180,'any'))+
-      (plain?input('revealL','Show decoration only with flag',o.effectFlag):'')+
+      (plain?row(input('revealL','Decoration flag',o.effectFlag||o.effectUnless),
+        toggle('invertL','Hide when set',!!o.effectUnless)):'')+
       '<p>Bulb from top left. Aim clockwise from east. Radius up to 560, or 1024 for a beam. Preview switches in F4 → Image.</p>',
       'Apply light',()=>edit(m=>{
         const part=m.objects.find(v=>o.id===v.id)
         if(plain){
-          if(value('revealL'))Object.assign(part,{effectFlag:value('revealL'),solid:false,sight:false})
-          else delete part.effectFlag
+          delete part.effectFlag
+          delete part.effectUnless
+          if(value('revealL'))Object.assign(part,{[$('invertL').checked?'effectUnless':'effectFlag']:value('revealL'),solid:false,sight:false})
         }
         if(!$('emitLight').checked){delete part.lamp;return}
         part.lamp={color:value('hueL'),strength:number('powerL')/100,radius:number('rL'),source:[number('uL')/100,number('vL')/100]}

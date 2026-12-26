@@ -15,7 +15,7 @@ export function depot(root,reg){
     if(v>10&&v<15&&u>=-4&&u<13)return u<3?'cement':'plates'
     if(u>=3&&u<7||v===14||v===15)return n>.17?'dust':'beige-rut'
     if(u>=-6&&u<2&&v>=15&&v<21)return n>.13?'tread':'loam'
-    if(v<8&&u>=1&&u<9)return 'cement'
+    if(v>=2&&v<8&&u>=1&&u<9)return 'cement'
     return n>.74?'stamp':'loam'
   })
   spur(b,-10,9.48,34)

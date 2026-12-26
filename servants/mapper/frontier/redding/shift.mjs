@@ -6,7 +6,7 @@ const join=opt('Take the broken end. See who cut it.',{quest:job('shift'),set:{'
 const stitch=claim('r-cable',{set:{'r-cable':true},caps:-12})
 const bought=opt('Buy the spare for $12.',stitch,'sold',all(yes('r-cut'),no('r-cable'),stage('shift')))
 const hit=(ending,minutes,xp,standing,other={})=>claim('r-shift',settled('shift',ending,xp,{
-  minutes,standing:{redding:standing},set:{'r-bell':ending},...other
+  minutes,standing:{redding:standing},set:{'r-bell':ending,'r-cold':ending==='dry'},...other
 }))
 
 export function shift(root){

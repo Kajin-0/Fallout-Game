@@ -158,7 +158,8 @@ export function validate(map, reg) {
     if ('offset' in obj) require(pair(obj.offset) && Math.abs(obj.offset[0])<=128 && obj.offset[1]>=-520 && obj.offset[1]<=128, 'Invalid art offset')
     if(obj.onRoof)require(p.layer==='props' && obj.group && !obj.container && !obj.action && !obj.door && !obj.footprints,
       'Roof fittings need a room and no floor interaction on '+obj.id)
-    if('effectFlag' in obj)require(validId(obj.effectFlag)&&obj.solid===false&&obj.sight===false&&
+    if('effectFlag' in obj||'effectUnless' in obj)require(('effectFlag' in obj)!==('effectUnless' in obj)&&
+      validId(obj.effectFlag||obj.effectUnless)&&obj.solid===false&&obj.sight===false&&
       p.layer==='props'&&!obj.channels&&!obj.footprints&&!obj.onRoof&&!obj.door&&!obj.container&&!obj.action&&!obj.examine,
       'Effects must leave the scene traversable · '+obj.id)
     checkObject(obj,p,reg)
@@ -208,6 +209,11 @@ export function validate(map, reg) {
   }
   // All edits modify complete records. Unknown JSON fields survive a save.
   return map
+}
+
+export function visiblePiece(o,flags){
+  if(o.effectUnless)return !flags?.[o.effectUnless]
+  return !o.effectFlag||!!flags?.[o.effectFlag]
 }
 
 // Resolve one arrival from the immutable page. Changes use local offsets
