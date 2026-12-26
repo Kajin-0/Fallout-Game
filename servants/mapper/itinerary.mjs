@@ -54,7 +54,8 @@ export function summary(data,root){
   add('Local flags',v?.flags)
   add('Faction',v?.standing)
   for(const [id,part] of Object.entries(v?.regions||{}))add(get(root,id)?.title||id,part,id)
-  return {place:r.at,phase:a.location,minute:s.clockMin,sets}
+  return {place:r.at,phase:a.location,minute:s.clockMin,sets,field:a.field,
+    ground:{drops:s.drops,traps:s.traps,companion:s.companion}}
 }
 export function districtDesk(panel,tools){
   const {api,board,jump,split,label,problem,rows,pre,pick}=tools
@@ -70,30 +71,49 @@ export function districtDesk(panel,tools){
       '<p>Read only. Route and time checks run here. Load in the game to verify equipment, districts and actors.</p>'+
       '<div id="record"></div>'+pick('recordQ','Scene, flag, event or item')+
       '<div id="entries" class="scroll"></div>','<div id="showEntry"></div>')
-    $('reader').onchange=async()=>{
-      const file=$('reader').files[0]
-      if(!file)return
+    const {shelf}=tools,reader=$('reader')
+    const clear=()=>{
       $('entries').innerHTML=$('record').innerHTML=$('showEntry').innerHTML=''
       $('recordQ').oninput=null
       tools.preview(null)
+      delete shelf.info
+    }
+    const show=info=>{
+      shelf.info=info
+      const visited=Object.keys(info.field?.visit?.regions||{}).length
+      $('record').innerHTML=label(info.place+' · '+info.phase+' · '+hour(info.minute)+' · '+info.sets.length+' records')+
+        row(btn('showLights','Preview this map with saved flags'),btn('forgetFile','Clear'))+
+        (visited?btn('reviewVisit','Inspect '+visited+' visited '+(visited===1?'map':'maps'),'affirm'):'')+
+        '<div id="inspectProblem"></div>'
+      on('forgetFile',()=>{clear();reader.value='';$('recordQ').value=''})
+      on('showLights',()=>tools.preview(info))
+      on('reviewVisit',async()=>{
+        try{
+          const {visitDesk}=await import('./visit-desk.mjs')
+          if(reader.isConnected&&info===shelf.info)await visitDesk(info,tools)
+        }catch(e){if(reader.isConnected&&shelf.info===info)$('inspectProblem').innerHTML=problem(e)}
+      })
+      function filter(){
+        const q=value('recordQ').toLowerCase()
+        rows(info.sets.filter(x=>[x.group,x.id,x.map,JSON.stringify(x.body)].join(' ').toLowerCase().includes(q)),
+          $('entries'),r=>{
+            $('showEntry').innerHTML=r?label(r.group)+'<h2>'+esc(r.id)+'</h2>'+pre(r.body)+(r.map?btn('seeMap','View source map'):''):'<p>No match.</p>'
+            on('seeMap',()=>jump(r))
+          },r=>'<span>'+esc(r.id)+'<small>'+esc(r.group)+'</small></span>')
+      }
+      $('recordQ').oninput=filter;filter()
+    }
+    if(shelf.info)show(shelf.info)
+    reader.onchange=async()=>{
+      const file=$('reader').files[0]
+      if(!file)return
+      clear()
+      const same=()=>reader.isConnected&&reader.files[0]===file
       try{
         if(file.size>limit*4)throw Error('This file is too large for the game.')
         const info=summary(await file.text(),root)
-        if(!board.querySelector('#reader'))return
-        $('record').innerHTML=label(info.place+' · '+info.phase+' · '+hour(info.minute)+' · '+info.sets.length+' records')+
-          btn('showLights','Preview this map with saved flags','affirm')+
-          '<p>Uses local light and decoration switches at the saved hour. Map, actors and campaign stay untouched.</p>'
-        on('showLights',()=>tools.preview(info))
-        function filter(){
-          const q=value('recordQ').toLowerCase()
-          rows(info.sets.filter(x=>[x.group,x.id,x.map,JSON.stringify(x.body)].join(' ').toLowerCase().includes(q)),
-            $('entries'),r=>{
-              $('showEntry').innerHTML=r?label(r.group)+'<h2>'+esc(r.id)+'</h2>'+pre(r.body)+(r.map?btn('seeMap','View source map'):''):'<p>No match.</p>'
-              on('seeMap',()=>jump(r))
-            },r=>'<span>'+esc(r.id)+'<small>'+esc(r.group)+'</small></span>')
-        }
-        $('recordQ').oninput=filter;filter()
-      }catch(e){if($('record'))$('record').innerHTML=problem(e)}
+        if(same())show(info)
+      }catch(e){if(same())$('record').innerHTML=problem(e)}
     }
     return
   }

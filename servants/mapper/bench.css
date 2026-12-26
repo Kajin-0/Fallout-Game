@@ -50,3 +50,13 @@
 #bench #reader{font-size:12px}
 #bench #estimate p{margin-top:5px}
 #bench #showEntry pre{margin-top:10px}
+#bench #record,#bench #surveyFocus{display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+#bench #record:empty,#bench #inspectProblem:empty{display:none}
+#bench #surveyView{line-height:0;background:#0c1113;border:1px solid #344047;border-radius:5px;overflow:hidden}
+#bench #visitMapImage{width:100%;cursor:crosshair}
+#bench #sampleKey,#bench #surveyTime{line-height:1.45;color:#acc2c4}
+#bench #surveyFocus strong{font-size:17px;line-height:1.25;flex:1;overflow-wrap:anywhere}
+#bench #surveyRows button span{display:block}
+#bench #surveyRows button span i{display:inline;margin-right:4px;font-style:normal}
+#bench #surveyRows button{justify-content:flex-start;text-align:left}
+#bench #surveyRows small{padding-top:3px}

@@ -24,12 +24,21 @@ export function projectBrowser(api,tools,page='uses'){
   const tabs={uses:'Find & replace',changes:'Revisions',audit:'Validation'}
   if(root.routes)Object.assign(tabs,{roads:'Travel',stops:'Encounters',book:'Save viewer'})
   tabs.print='Image'
-  let worker,all
+  const shelf={}
+  let worker,all,snapshot
   const stop=()=>{worker?.terminate();worker=null}
   api.show('Regional desk · '+root.title,'<div id="bench"><div id="tabs">'+
     Object.entries(tabs).map(([k,v])=>'<button data-panel="'+k+'">'+v+'</button>').join('')+'</div><div id="board"></div></div>')
-  $('dialog').addEventListener('close',stop,{once:true})
-  const board=$('board')
+  const board=$('board'),bench=$('bench')
+  $('dialog').addEventListener('close',()=>{
+    stop()
+    // A source jump may already have opened another inspector.
+    if(!$('dialog').open){
+      delete shelf.info
+      snapshot=null
+      bench.remove()
+    }
+  },{once:true})
   function scan(spec){
     stop()
     return new Promise((resolve,reject)=>{
@@ -215,7 +224,6 @@ export function projectBrowser(api,tools,page='uses'){
       if(r)jump(r)
     })
   }
-  let snapshot
   const image=()=>imagePane(api,board,split,snapshot)
   function preview(info){
     snapshot=null
@@ -232,7 +240,7 @@ export function projectBrowser(api,tools,page='uses'){
       const show={uses:find,changes,audit,print:image}[k]
       if(show)return await show()
       const {districtDesk}=await import('./itinerary.mjs')
-      if(open(k))districtDesk(k,{api,board,jump,panel,preview,split,label,problem,rows,pre,pick})
+      if(open(k))districtDesk(k,{api,board,jump,panel,preview,split,label,problem,rows,pre,pick,shelf})
     }catch(e){if(open(k))board.innerHTML=problem(e)}
   }
   focus($('tabs'),'[data-panel]',e=>panel(e.dataset.panel))

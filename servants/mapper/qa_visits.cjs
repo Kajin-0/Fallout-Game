@@ -1,0 +1,93 @@
+'use strict'
+// Pass a campaign file from the Dry Wells yard after taking the seal.
+// A later Gecko import can also test a recruit on another map.
+const fs=require('node:fs')
+const {boot}=require('./checks.cjs')
+boot(async({p,assert,snap,pass})=>{
+  const read=f=>JSON.parse(fs.readFileSync(f))
+  const file=process.argv[3],other=process.argv[4]
+  const trip=read(file)
+  const click=id=>p.locator('#'+id).click()
+  const select=(id,v)=>p.locator('#'+id).selectOption(v)
+  const type=async s=>{
+    await p.locator('#visitFilter').fill(s)
+    await p.locator('#surveyRows button').first().waitFor()
+  }
+  const idle=()=>p.locator('#surveyFocus strong').waitFor()
+  const key=()=>p.locator('#surveyFocus').textContent()
+  const view=()=>p.locator('#visitMapImage').evaluate(c=>c.toDataURL())
+  const initial=()=>p.evaluate(async()=>({
+    draft:(await (await import('./regional-store.mjs')).archive()).get('draft'),
+    local:Object.entries(localStorage)
+  }))
+  const open=async f=>{
+    await p.locator('#reader').setInputFiles(f)
+    await click('reviewVisit')
+    await p.waitForSelector('#surveyFocus strong,#inspectProblem .error,#surveyFocus .error')
+    const problem=p.locator('#inspectProblem .error,#surveyFocus .error')
+    if(await problem.count())throw Error(await problem.first().textContent())
+  }
+  await p.locator('#loading').waitFor({state:'hidden'})
+  await click('save')
+  await p.waitForFunction(()=>document.getElementById('status').textContent==='Saved locally')
+  const before=await initial()
+  assert(before.draft)
+  await p.keyboard.press('F4')
+  await p.locator('[data-panel=book]').click()
+  await open(file)
+  if(trip.field.visit.here!=='yard'){await select('visitMap','yard');await idle()}
+  await type('cage-keybox')
+  assert.match(await key(),/emptied/)
+  await snap('empty')
+  await type('cage-front-2')
+  assert.match(await key(),/open/)
+  await click('visitZoom')
+  await click('visitPins')
+  const after=await view()
+  await snap('unlocked')
+  await select('visitMode','design');await idle()
+  assert.notEqual(await view(),after)
+  await snap('before')
+  await select('visitMode','visit');await idle()
+  assert.equal(await view(),after)
+  await click('visitPins')
+  assert.notEqual(await view(),after)
+  await click('visitZoom')
+  await type('dw-socket')
+  assert.match(await key(),/36 HP/)
+  assert.match(await key(),/conversation/)
+  await snap('fitter')
+  pass('Visit, authored and restored images. Empty case, open cage, fitter memory')
+  await select('visitMap','scales');await idle()
+  assert.match(await p.locator('#surveyRows').innerText(),/Fitch/)
+  await click('bookReturn')
+  await click('forgetFile')
+  const corrupted=structuredClone(trip)
+  corrupted.field.visit.regions.yard.actors['dw-socket'].x=999999
+  await p.locator('#reader').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(corrupted))})
+  await click('reviewVisit')
+  assert.match(await p.locator('#inspectProblem .error').textContent(),/Invalid saved person/)
+  await click('forgetFile')
+  assert.equal(await p.locator('#entries button').count(),0)
+  pass('Out-of-bounds resident refused. Rejected export can be discarded')
+  if(other){
+    await open(other)
+    await type('companion')
+    assert.match(await key(),/g-mort/)
+    await snap('recruited')
+    const total=await p.locator('#visitMap option').count()
+    assert.equal(total,Object.keys(read(other).field.visit.regions).length)
+    for(const id of ['yard','sector','hall']){
+      await select('visitMap',id);await idle()
+      assert(!(await p.locator('#surveyFocus .error').count()))
+    }
+    await type('g-dottie')
+    assert.match(await key(),/g-dottie/)
+    await click('visitJump')
+    await p.locator('#visitMapImage').waitFor({state:'hidden'})
+    await snap('source')
+    pass('Companion, return visits and jump to the authored person',total)
+  }
+  assert.deepEqual(await initial(),before)
+  pass('Local journey slots, settings and regional draft untouched')
+},'?edit=frontier')
