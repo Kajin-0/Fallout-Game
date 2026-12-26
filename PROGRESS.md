@@ -87,6 +87,10 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 
 - 21:06 UTC · +606 min · The 26 offline logic and artwork commands and 23 legacy regression commands passed, including the six original failures. An old editor test waited for retired wording. At `aa732e1` it requires the positive validation message, all four maps and no findings. Reopening its exported revision changed the walkable area and 3,984 rendered pixels. The local field atlas decoded 222 images. The separate 41:06 video collection passed extraction, twelve video checksums and an offline chapter test.
 
+- 21:36 UTC · +636 min · All 33 extracted road and desk runs passed on `6130133`, including both replacement fixtures. The kitchen test checks the actual canvas hit after camera settlement. A Redding roof patch exposed a stale module after an update on the same port. Both launchers now revalidate by content. On `4197b8d`, a 476,324-byte update including inventory changed one module and one dependency manifest with no media payload. Chromium kept the record, displayed the replacement and drew exactly the earlier roof pixels on rollback under both launchers.
+
+- 21:36 UTC · +636 min · A valid JSON record with damaged traits stranded startup before F7. `f0593c4` validates the lists and numeric dossier, offers recovery after an interrupted restore and prevents new automatic writes in that tab. Eighteen invalid imports, an actual v21 slot, a town save, a previous record and an injected failure at the district boundary passed the source checks.
+
 ## F03 archive
 
 **F03 verified locally and ready for manual review.** The mapper and direct game use the same connected settlement. This single assignment combines the former F03 spatial scope with selected F04–F10 foundations and preliminary E01 measurements. It does not authorize a subsequent campaign.
