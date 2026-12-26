@@ -60,7 +60,7 @@ export const plots={
     prop('box','iron-straps',1024,555,{...low,...look('Filter crate','“Burn after opening.” A joke only on the outside.')})
     prop('split','axle',757,455,flat)
     table('Don’t let the filters touch dirt. Got a clean coat? No? Then hold the damn crate.',
-      [['Make a sling out of my jacket.','sling','She promises to leave a crate on the Redding siding. No second wagon pass.',{bag:{jacket:-1},xp:32,set:{'relief-pledge':true}},{bag:{jacket:1}}],
+      [['Make a sling out of my jacket.','sling','“You’re the one with the jacket. I’ll have them put a case by the signal at Redding. Driver’s prices.”',{bag:{jacket:-1},xp:32,set:{'relief-pledge':true}},{bag:{jacket:1}}],
        ['I’ll hold it while you fix the axle.','hold','One of the springs takes a strip of skin. The crate stays clean.',{harm:5,xp:18,standing:{freight:2}}],
        ['I’ll take my cut first.','take','There are two clean shots in the broken crate. The rest has to burn.',{bag:{shot:2},standing:{freight:-5}}]])
     local('lead','Kite','Relief driver','LongHairJacket',735,602)
@@ -113,12 +113,13 @@ export const plots={
     prop('wheel','wheel-set',709,464,rubble())
     prop('chain','hook',1009,600,narrow)
     table('Wheel came off this morning. He’s got us turning the axle so we don’t lose the habit.',
-      [['Leave the picks under your heel.','pick','Both locks spring. The two hands disappear into the sage.',{bag:{lockpicks:-1},xp:34,standing:{crews:4}},{bag:{lockpicks:1}}],
-       ['Pay the balance and burn both leases.','cancel','The older one asks if you want help. The younger one wants his shoes.',{caps:-24,xp:38,standing:{crews:5}}],
+      [['Leave the picks under your heel.','pick','Two locks spring. The third was tied on with string. Three pairs of feet in the sage.',{bag:{lockpicks:-1},xp:34,standing:{crews:4}},{bag:{lockpicks:1}}],
+       ['Pay the balance and burn all three leases.','cancel','The older one asks if you want help. The younger one wants his shoes.',{caps:-24,xp:38,standing:{crews:5}}],
        ['Hold the chain while they run.','run','By the time the drover looks up, the only thing left on the chain is you.',{xp:23,alarm:'lease'}],
-       ['Put both names on your own tally.','bound','“Any pay on yours?”',{caps:-6,standing:{crews:-6}}]])
+       ['Put all three names on your own tally.','bound','“Any pay on yours?”',{caps:-6,standing:{crews:-6}}]])
     local('lead','Vale','Wheel hand','Peasant',832,559,{hp:18,appearance:'D',ai:'flee'})
     local('pair','Nest','Wheel hand','PrimitiveFemale',1072,556,{dir:4,ai:'flee',hp:16})
+    local('third','Patch','Wheel hand','Jacket',961,516,{dir:2,appearance:'B',ai:'flee',hp:19})
     local('holder','Drover','Lease carrier','Metal',1314,509,{dir:4,faction:'lease',...weapon('spear',4,29,48)})
   },
   poster({prop,local,table}){
@@ -139,7 +140,7 @@ export const plots={
     prop('chips','bottles',878,561,{...flat,offset:[0,-38]})
     table('Genuine water chip. Two caps. Watch. See? Not a ring on the table.',
       [['Buy a coaster.','bought','He tips his glass to stamp the guarantee. It runs out immediately.',{caps:-2,tokens:{coaster:1}}],
-       ['Ask about Crate 409.','ask','“That one actually works. What do I want with it?”',{xp:11}],
+       ['Ask about Crate 409.','ask','“If I knew where that crate went I’d sell you the number off the side.”',{xp:11}],
        ['Put the good chip down beside it.','show','“Go easy with that one. I only sell by the dozen.”',{xp:18},{flags:{'road-chip':true}}]])
     local('lead','Pith','Ghoul peddler','Peasant',941,676,{appearance:'D',shop:{caps:41,bag:{beer:4,gammaGulpBeer:2,radAway:1},barter:43}})
   },

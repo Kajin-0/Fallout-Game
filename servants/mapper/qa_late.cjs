@@ -47,8 +47,9 @@ boot(async({p,open,snap,pass,assert,url})=>{
   await proof('laundry')
   pass('Visible workers leave at the sweep. A local 90-minute order finished with a minute left.')
   assert(await travel('outerCourtyard'));await wait()
-  const xp=()=>d.ev(()=>state.xp)
+  const xp=()=>d.ev(()=>state.xpEarned)
   const before=await xp()
+  assert(Number.isInteger(before))
   await shift(61,360)
   const lost=()=>d.ev(()=>['barracksServant','yardServ1','yardRes1'].map(id=>{
     const a=getNpcCombatant(id)

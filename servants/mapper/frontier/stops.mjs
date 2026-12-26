@@ -27,6 +27,23 @@ export function inspectStops(root,record){
     ids.add(c.id);due=c.due
   }
 }
+export function countHands(r,field,now){
+  const v=field.visit
+  const free=['run','pick','cancel'].includes(v.flags['stop-wheel'])
+  const crew=field.map.actors||[]
+  for(const [i,name] of ['lead','pair','third'].entries()){
+    const actor='trail-wheel-'+name
+    if(!crew.some(a=>a.id===actor))continue
+    r.events['hand-'+i]=v.deaths[actor]?'dead':free?'free':v.flags['stop-wheel']==='bound'?'bound':'left'
+  }
+  if(r.events['hand-0']==='free'||r.events['hand-1']==='free')r.events['aid-city']=true
+  if(r.events['hand-2']==='free'){
+    const t=field.api.actor('trail-wheel-third')
+    if(t)r.events.fitterHp=Math.max(1,Math.min(19,t.hp))
+    discover(r,'wells',now,'Patch marks Second Well with a greasy thumb.')
+    announce(r,now,'“I can keep a flange straight. Ask at the pump house in Dry Wells.”')
+  }
+}
 export function tripController(app,crossOver){
   const get=()=>app.active.road
   function fare(t,r,s){return deal(app.root.encounters,t,r,s,app.live.skill('outdoorsman'))}
@@ -59,13 +76,7 @@ export function tripController(app,crossOver){
     const v=app.field?.visit
     if(seen){
       ensure(clear(),'Return to one of the road markers.')
-      if(id==='wheel'){
-        const free=['run','pick','cancel'].includes(v.flags['stop-wheel'])
-        for(const [i,name] of ['lead','pair'].entries()){
-          r.events['hand-'+i]=v.deaths['trail-wheel-'+name]?'dead':free?'free':v.flags['stop-wheel']==='bound'?'bound':'left'
-        }
-        if(r.events['hand-0']==='free'||r.events['hand-1']==='free')r.events['aid-city']=true
-      }
+      if(id==='wheel')countHands(r,app.field,now)
     }
     if(id==='courier'){
       delete r.events.rider
@@ -110,17 +121,28 @@ export function tripController(app,crossOver){
 export function roadFacts(app,session){
   const r=app.active.road,s=session.api.state,t=s.story||{}
   const v=session.visit
+  if(v.here==='works'&&r.events['hand-2']==='free'&&!v.flags['fitter-arrived']){
+    v.flags['wheel-fitter']=true
+    const t=session.api.actor('dw-patch')
+    if(t&&!t.dead){
+      t.hp=Math.min(t.hp,r.events.fitterHp||19)
+      v.flags['fitter-arrived']=true
+      session.api.sync(t)
+    }
+  }
   Object.assign(v.flags,{
     'road-chip':!!t.waterChipsFound,'road-authority':!!(r.events.authority||r.events['road-cleared']),
     'road-wanted':status(s,r)==='Wanted','road-cipher':!!r.events.cipher,
     'road-della':!!(t.joraFreed&&t.dornResolved!=='soldJora'),'road-sold':t.dornResolved==='soldJora',
     'road-origin':t.origin||'unverified','road-bid':t.act1Outcome||'pending',
-    'road-winter':!!r.events.rations
+    'road-winter':!!r.events.rations,'wheel-fitter':r.events['hand-2']==='free'
   })
 }
 export function consequences(app,session,e){
   const r=app.active.road,now=session.api.state.clockMin
   const flags=e.set||{}
+  if(flags['relief-pledge'])announce(r,now,'A case of clean filter wraps reserved at the signal on No. 3 siding in Redding. Six dollars.')
+  if(flags['ncr-tip'])announce(r,now,'The boundary crew has seen the convoy. Ask the Redding post about the empty eastbound cars.')
   if(flags['wells-sign'])discover(r,'wells',now,'A freight hand marks the blue tower at Dry Wells on your chart.')
   if(r.filed!=null&&flags['den-cut'])outage(r,now,'den')
   for(const k of ['road-cleared','tube-lost','relief-pledge','ncr-tip','artie','cass','aid-gecko','aid-modoc','aid-redding']){

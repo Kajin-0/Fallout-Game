@@ -6,6 +6,7 @@ import {survey,plot} from './survey.mjs'
 export function atlas(app,dev){
   const dialog=$('road'),leaf=$('route')
   const ledger=()=>app.active.road
+  const standing=()=>app.field?.visit.standing||app.active.field?.visit.standing
   const state=()=>app.live.state
   const atlas=()=>app.root.routes
   const choices=()=>R.links(atlas(),ledger().at).filter(l=>ledger().known[l.b]&&atlas().sites[l.b]?.map).map(l=>l.b)
@@ -74,7 +75,7 @@ export function atlas(app,dev){
       bind('coverMiles',()=>{running=false;move(t.minutes)})
       if(call&&!loading)app.actions(call,act)
     }else{
-      const q=pick&&R.quote(atlas(),r,s,pick,mode)
+      const q=pick&&R.quote(atlas(),r,s,pick,mode,standing())
       const fare=pick&&R.quote(atlas(),r,s,pick,'freight').fare
       const stop=app.locked(),extra=app.townActions?.()||''
       const leg=k=>'<button class="method" data-mode="'+k+'" aria-pressed="'+(mode===k)+'">'+
@@ -87,11 +88,12 @@ export function atlas(app,dev){
           esc(R.terrain[q.kind].name)+(q.pass?' · '+esc(({artie:'wagon pass',sneed:'tunnel',cass:'dispatch pass',ferry:'ferry'})[q.pass]):'')+
           '<br>'+A.span(q.minutes)+' · arrival '+A.hour(q.arrival)+(q.night?' · night start':'')+
           '<br>Road trouble '+q.risk+'%'+(r.events.scout?' · scouted':'')+
+          (q.credit?' · '+(q.credit>0?'neighbors on watch':'bad blood'):'')+
           (app.outlook()?'<br>'+esc(app.outlook()):'')+
           (q.expires?div('The appeal will expire on this trip.','warning'):'')+'</div>'+
           (stop?div(stop,'warning'):action('go',s.caps<q.fare?'Not enough caps':'Set out for '+place.title,'depart',s.caps<q.fare))
         :div(stop||'Ask around for the next stretch of open road.'))+extra
-      bind('go',()=>{R.book(atlas(),r,s,pick,mode,app.deal);app.live.refresh();app.checkpoint();run()})
+      bind('go',()=>{R.book(atlas(),r,s,pick,mode,app.deal,standing());app.live.refresh();app.checkpoint();run()})
       app.bindTown?.(act)
     }
     head()

@@ -110,6 +110,8 @@ export function siding(root,reg){
     ['half','pale-split-stone',13.37,5.63,heavy],['rise','cobble-bank',14.37,7.8,{...heavy,foot:[97,37]}],
     ['cave','mine-rubble-fan',12.71,3.32,{...heavy,foot:[106,56]}],['duct','silo-wall',3.22,4.46,heavy],
     ['tubes','worn-waste-hopper',3.56,5.01,heavy],['coal','sludge-stones',9.95,3.14,low],
+    ['wraps','iron-straps',2.06,8.2,{...low,landmark:'Filter wraps',
+      ...use('Relief crate','White cotton. Dry. One hem has the red thread the drivers use.','r-relief','Check')}],
     ['train','signal-back',3.15,8,narrow],['chance','beam-stand',13.71,12.19,low],
     ['cart','hopper',-4.14,15.43,{...low,foot:[56,27]}],
     ['stock','bundle-of-long-rails',1.65,17.55,low],

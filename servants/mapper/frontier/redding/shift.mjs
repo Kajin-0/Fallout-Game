@@ -59,10 +59,26 @@ export function shift(root){
     arrived:end('“Two gross tonnes. I stood on the scale with it. I stepped off. It was still two.” A second slip has the receiving kitchen’s mark under the weight.')
   },[open(yes('m-proof'),'arrived'),open(yes('r-inbound'),'coming'),open(yes('m-armed'),'wanted'),
       open(any(yes('m-corn','keep'),yes('m-corn','taken')),'missed')])
+  talk(root,'r-relief','Sterile filter wraps in three sealed tins. Somebody has drawn a jacket in white chalk next to the price.',[
+    opt('Pay the driver’s price. $6 for a dressing and a dose.',
+      claim('r-box',{caps:-6,bag:{healingPowder:1,antidote:1},set:{'r-wraps':'paid'}}),'paid'),
+    opt('Send the case down to the wash house.',claim('r-box',{
+      standing:{redding:5},set:{'r-wraps':'gift','aid-redding':true}}),'gift'),
+    leave()
+  ],{
+    idle:end('A relief crate. A bit of freight wire stops you opening it. The red stripe belongs to the drivers.'),
+    paid:end('One white tin and a brown bottle marked FOR USE AFTER STINGS. No price at all on the bloodstained sling.'),
+    gift:end('For once the towels come up white. The pit boys offer to put a watch on the mine road.'),
+    gone:end('Nothing for you this trip. The driver left the sleeve of your jacket on a nail.')
+  },[open({claimed:'r-box'},'gone'),open(no('relief-pledge'),'idle')])
+  const cars=opt('The boundary crew saw your convoy. Who rides in the empty cars?',
+    claim('r-empty',{set:{'r-cars':true,'aid-redding':true},standing:{republic:2}}),'cars',
+    all(yes('ncr-tip'),no('r-cars')))
   talk(root,'r-post','“There’s a bench for people who want to enlist. That’s the one with the splinters. The other one’s for people who did.”',[
-    opt('Where do the tracks go?',null,'yard'),leave()
+    cars,opt('Where do the tracks go?',null,'yard'),leave()
   ],{yard:end('“Up to No. 3. Beyond there, just condemned cars. You want a bed, turn down at the water tank.”'),
-    convoy:end('“East road. They’ve bought every tire you see here, and two I’d buried. Everybody with a clean shirt drives tonight.”'),
+    cars:end('“Nobody, by order. Let me get a flat tire out front and I’ll see which way the men at the wash house can run.” A train crew offers to clear the mine row.'),
+    convoy:node('“East road. They’ve bought every tire you see here, and two I’d buried. Everybody with a clean shirt drives tonight.”',cars,leave()),
     sweep:end('He won’t take his eyes off the mine road. The chalkboard has run out of room for names.')},
   [open(yes('r-swept'),'sweep'),open(yes('r-staged'),'convoy')])
 }

@@ -36,7 +36,11 @@ The Inner Gate closes to incoming traffic after 55 elapsed days. People already 
 
 Test `node --test servants/mapper/test_roads.mjs`. Run `node servants/mapper/test_clearance.mjs "$KIT"` for boundaries, real resident IDs, the livestock week and remote orders. `qa_late.cjs` covers access in both directions, two evacuations, local loss and a browser restart at controlled dates. `qa_road.cjs` supplies a tagged ruling and quiet road, then uses the ordinary controls to prove confirmation, the moving marker, pause, browser restart, arrival and return. Development parameters use their own isolated slots.
 
+Goodwill at either end and on the road can reduce the posted risk. Local scores come from the places on that edge. A seat uses freight standing. Walking uses the labor crews. Four points of standing in either direction move risk by four percentage points. Ten move it by seven, with the total adjustment limited to twelve. The displayed ticket locks these values at purchase. A warrant already on the road is separate.
+
 ## A stop on the road
+
+Track individual survivors at the wheel. Releasing a fitter can pay off in the pump house at Second Well, even after taking a different road back. Signal from the treatment drum below. The assistant can hold the pipe but cannot waive the price or keep the ward lit. A clean jacket traded to the relief driver reserves one case at the Redding siding. The supply choice and the warning from the survey crew are both usable after the trip. See `test_layover.mjs` and `qa_layover.cjs` alongside the deck tests.
 
 The regional project composes the original Dry Wells maps with independently editable trail maps. A seed, the trip counter and the two endpoints select a consequence and at most one additional opportunity before setting out. Time, current badge, terrain and the freight seat matter. The deal and both entry sides travel with the save. The marker pauses on the road for an approach choice. A stop has a near and far marker. Continue from either using the sign or F2 once clear of pursuit. Calls use part of their quoted leg. A retired stop cannot pay again.
 

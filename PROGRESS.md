@@ -57,6 +57,10 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 - 16:56 UTC · +356 min · `78c74cd` overlapped the first resident and held-weapon pages with loading. The experimental camera saved 63.6% of the moving surface. Of 30,392,532 compared pixels, 664 differed by over three levels after compositing. Four sign tours favored full size for stalls and the smaller layer for transfer time. Full size remains the default. See [Field timing](servants/mapper/PERFORMANCE.md) and the private `sv1-view.log`.
 - 16:56 UTC · `01d7a4e` repaired an order lost at the city line. The hire landed 595 screen pixels away behind an obstruction before the correction. The second fixture used the engine's ground scale and confirmed a separate clear cell 85.02 units away. Tested waiting, corrupt label migration, return, eleven refused imports, 199 ruling cases and 77 local save checks. See `atpost2.log` and `sv1-*`. A sustained replay is underway.
 
+- 17:24 UTC · +384 min · Two 21-minute navigation trials reached all 21 openings both ways. Measured 14 and 34 movement stalls above 150 ms over 5,185 and 5,156 steps respectively. F03 measured 58 over 4,853. A separate 40-transfer run on the original circuit measured 43 ms warm median, 83 ms p95, 18 ms median input. The stall target remains open. `c115d2f` adds anonymous long-frame attribution for the next test.
+
+- 17:24 UTC · `6913dc5` inventoried 67 local maps. The Linux trial verified 4,820 files, reused 174 identical art paths, caught a one-byte fault and passed 14 browser groups. `b2d4547` ties five dispatches to 16 residents and closes the Inner Gate to incoming traffic after 55 elapsed days. Seven calendar groups and a clean browser restart verified the local response window, losses and crew orders.
+
 ## F03 archive
 
 **F03 verified locally and ready for manual review.** The mapper and direct game use the same connected settlement. This single assignment combines the former F03 spatial scope with selected F04–F10 foundations and preliminary E01 measurements. It does not authorize a subsequent campaign.

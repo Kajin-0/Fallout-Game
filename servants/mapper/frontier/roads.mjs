@@ -92,7 +92,18 @@ export function passes(s,r){
       (f.act1Outcome==='gate'||f.manifoldStatus==='mapped'&&f.conduitReported||r.events.sneed)),
     artie:!!r.events.artie,cass:!!r.events.cass}
 }
-export function quote(routes,r,s,destination,mode='foot'){
+// Help with watches follows this particular road. Read the existing
+// settlement ledger at confirmation. A paid ticket keeps the quoted risk.
+const station={wells:'families',gecko:'gecko',modoc:'modoc',redding:'redding'}
+export function watchCredit(from,to,mode,standing={}){
+  const marks=[...new Set([station[from],station[to],mode==='freight'?'freight':'crews'].filter(Boolean))]
+  const value=marks.reduce((n,k)=>{
+    const score=standing[k]||0
+    return n+Math.sign(score)*(Math.abs(score)>=10?7:Math.abs(score)>=4?4:0)
+  },0)
+  return Math.min(12,Math.max(-12,value))
+}
+export function quote(routes,r,s,destination,mode='foot',standing){
   const edge=links(routes,r.at).find(l=>l.b===destination)
   ensure(edge&&['foot','freight'].includes(mode),'No direct road')
   const factor=terrain[edge.kind],minutes=timeFor(edge,passes(s,r)),freight=mode==='freight'
@@ -100,9 +111,10 @@ export function quote(routes,r,s,destination,mode='foot'){
   const fare=freight?Math.ceil(factor.seat*minutes/DAY):0
   const pursued=status(s,r)==='Wanted'
   const local=r.reports?.[destination]||0
+  const credit=watchCredit(r.at,destination,mode,standing)
   const risk=Math.max(9,Math.min(91,factor.risk+Math.min(20,Math.floor(minutes/240)*2)+(night?9:0)+
-    (pursued?17:0)+(r.events.rations?6:0)+(local?10:0)-(freight?17:0)-(r.events.scout?15:0)))
-  return {from:r.at,to:destination,mode,minutes,fare,risk,night,kind:edge.kind,pass:minutes<edge.minutes?edge.pass:'',
+    (pursued?17:0)+(r.events.rations?6:0)+(local?10:0)-(freight?17:0)-(r.events.scout?15:0)-credit))
+  return {from:r.at,to:destination,mode,minutes,fare,risk,credit,night,kind:edge.kind,pass:minutes<edge.minutes?edge.pass:'',
     arrival:s.clockMin+minutes,expires:calendar(r,s.clockMin)?.left<=minutes&&!r.events.dispatch}
 }
 export function discover(r,id,now,line){
@@ -116,11 +128,16 @@ export function inspect(r,record,routes){
     Object.entries(r.visits).every(([k,v])=>routes.sites[k]&&integer(v,1,100000)),'Unknown stop')
   ensure(r.history.length<=100&&r.history.every(h=>text(h?.line,490)&&integer(h.at,0,record.state.clockMin)),'Invalid road notes')
   ensure(Object.values(r.events).every(v=>typeof v==='boolean'||integer(v,-10000000,10000000)||text(v,100)),'Invalid road marker')
+  const hp=r.events.fitterHp
+  ensure((hp==null||integer(hp,1,19)&&r.events['hand-2']==='free')&&
+    [0,1,2].every(i=>r.events['hand-'+i]==null||['free','dead','bound','left'].includes(r.events['hand-'+i])),
+    'Invalid road crew')
   checkCalendar(r,record.state)
   const t=r.trip
   if(!t)return
   const edge=links(routes,r.at).find(l=>l.b===t.to)
   ensure(t.from===r.at&&r.known[t.to]&&routes.sites[t.to]?.map&&edge&&['foot','freight'].includes(t.mode)&&
+    integer(t.risk,9,91)&&(t.credit==null||integer(t.credit,-12,12))&&
     integer(t.minutes,1,edge.minutes)&&integer(t.done,0,t.minutes)&&integer(t.began,r.filed,record.state.clockMin-t.done)&&
     t.id===r.serial&&t.kind===edge.kind&&Array.isArray(t.calls)&&t.calls.length<=2&&
     t.calls.every(c=>integer(c.due,1,t.minutes-1)&&validId(c.id)&&
@@ -128,9 +145,9 @@ export function inspect(r,record,routes){
 }
 // A ticket is debited at confirmation. Calls are dealt just once, even on
 // reload or when the party spends a night off the road.
-export function book(routes,r,s,to,mode,deal=()=>[]){
+export function book(routes,r,s,to,mode,deal=()=>[],standing){
   ensure(r.filed!=null&&!r.trip&&r.known[to]&&routes.sites[to]?.map,'No journey available')
-  const q=quote(routes,r,s,to,mode)
+  const q=quote(routes,r,s,to,mode,standing)
   ensure(s.caps>=q.fare,'Short of caps. Walking is free.')
   const t={...q,id:r.serial+1,began:s.clockMin,done:0}
   t.calls=deal(t,r,s)

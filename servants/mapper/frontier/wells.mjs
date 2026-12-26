@@ -1,6 +1,8 @@
 // The four stand-alone Dry Wells documents keep their original watch.
 // Apply these shifts to the regional copy before validation or editing.
 import {hex} from '../world.mjs'
+import {talk} from './author.mjs'
+import {opt,flag,end,leave,yes,no,all,open} from './lines.mjs'
 const stop=(hour,kind,col,row,line,dir)=>({at:Math.round(hour*60),kind,cell:[col,row],line,dir})
 const round=(hour,line)=>({at:Math.round(hour*60),kind:'patrol',line})
 
@@ -67,7 +69,29 @@ const close=[
   ['flint','rusk'],['pennant','heel'],['cork','knot'],['bobbin','fern'],['tin','blue'],
   ['gauge','salt'],['crimp','fork'],['key','elm'],['crow','glass'],['wheel','reader']
 ]
+function fitter(root,works){
+  const {x,y}=hex(works,11,22)
+  works.actors.push({id:'dw-patch',name:'Patch',role:'Relief fitter',skin:'Jacket',appearance:'B',
+    dir:4,x,y,ai:'idle',faction:'crew',hp:19,dialogue:'pump-hand',when:yes('wheel-fitter'),
+    examine:'A loop of string hangs from one cuff. He keeps touching it.'})
+  talk(root,'pump-hand','“Getting up in the dark takes some getting used to. Getting up when I please takes more.”',[
+    opt('How long have you been a fitter?',null,'work'),
+    opt('Give me a hand with the seal?',flag('flange-help'),'brace',no('flange-help')),leave()
+  ],{
+    work:end('“Seven years. Told them I couldn’t read a dial so I’d get to work outside.”'),
+    brace:end('“Downstairs, tap twice on the riser. I’ll brace the pipe up here. You slip the seal in. Tell the ward what goes off.”'),
+    settled:end('“Paid me at noon. I kept waiting for them to take something out.”')
+  },[open(yes('settled'),'settled')])
+  // Pay exactly the same bill and cut the same circuit as a skilled repair.
+  // The helper replaces the strength to hold the flange, never the parts.
+  const options=root.dialogues.controls.nodes.ask.choices
+  const fit=options.find(c=>c.next==='on')
+  const assist=opt('Tap twice. Have Patch brace the pipe. Pay $16 and cut the ward supply.',
+    structuredClone(fit.apply),'on',all(yes('flange-help'),yes('wheel-fitter'),{not:{dead:'dw-patch'}}))
+  options.splice(1,0,assist)
+}
 export function wells(root){
+  fitter(root,root.maps.find(m=>m.id==='works'))
   for(const m of root.maps){
     const find=id=>m.actors?.find(a=>a.id==='dw-'+id)
     for(const [key,list] of Object.entries(shifts)){
