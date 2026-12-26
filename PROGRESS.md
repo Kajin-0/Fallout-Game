@@ -12,7 +12,7 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 | Base | Main, origin/main and live GitHub matched `0c1b51d9ec9a53b94357233468573ad0630e7996`. Tested F02 application `fd39173` |
 | Clock | 2026-12-26 UTC · 04:04:58 start, epoch 1798257898 · 16:39:58 feature freeze · 17:34:58 package gate · 18:04:58 hard stop, epoch 1798308298 |
 | Private record | Artifact ID `F03.osOZRRZg` · LAUNCH_BRIEF.md, CLOCK.txt, STATUS.txt, checkpoints, logs and proof |
-| Next | Build and traverse the four sites in the [Dry Wells plan](servants/mapper/DRY_WELLS.md). |
+| Next | Verify the alternate routes, interiors, combat, lighting and release in the [Dry Wells plan](servants/mapper/DRY_WELLS.md). |
 
 ### F03 acceptance
 
@@ -21,7 +21,7 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 - [x] 03 · Project authoring, prefabs, exits, content, CLI and undoable edits
 - [x] 04 · Expanded registered catalog and measured streaming with stress fixtures
 - [x] 05 · Persistent linked-map game, saves, migration and isolated preview
-- [ ] 06 · Dry Wells design, residents, trade, investigation and alternative outcomes
+- [x] 06 · Dry Wells design, residents, trade, investigation and alternative outcomes
 - [ ] 07 · Real playthroughs, art and lighting review, soak, regression and negative cases
 - [ ] 08 · Local playable, portable editor and evidence packages, exact-candidate verification and handoff
 
@@ -51,6 +51,9 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 - 05:39 UTC · +94 min · Journey checkpoint `15bce57`. Passed 20 valid states, 44 invalid inputs and 8 recovery cases. Real Chromium fixture accepted mechanic’s job, paid $15 for three rounds, unlocked spares, fitted seal underground, saved, recreated browser with persisted origin, returned to an empty box, open door, same stock and one payment. Imported an exported file after rejecting the wrong format. See logs/saves-reg.log and proof/slots-qa_save. The 30-trip clock assertion initially omitted walking time. Measured 7.358 s of walking in the retest, 150 link minutes plus one movement minute, 2.358 s retained. See proof/travel-clock-qa_regions. Site plan recorded before construction. Direct play currently opens a locally saved project from World. The default location comes with the settlement.
 
 - 05:58 UTC · +113 min · Street plan `bbee79d`. Four linked maps, 14 separate rooms and 21 openings pass the static audit. South Yard and Well Square have furniture. Fitted flues follow their own roofs. Moved spares to the road and corrected three isolated pockets by matching footprints to furniture. Direct launch and editor → Dry Wells → F5 → return passed in Chromium. See logs/fittings-gate.log, logs/survey-blocks.log, proof/blocks and proof/survey-blocks. Interim source launch recorded privately. The inherited cistern has a number printed on it and is excluded from the usable count. Headworks, residents and town travel are still under review.
+
+- 06:24 UTC · +139 min · Settlement checkpoint `e130d42`. Four maps, ten directed links, 14 independent buildings, 21 openings, 28 people, two rats, 26 containers, four shops and three jobs. Field run took 103.46 s from fresh launch through sale ($42 to $17), spares lock, seal, clinic, investigations, repair ($1, +130 XP), fresh Chromium process with saved origin, open door, empty case, retained stock and callback. The immutable door remained locked in the editor source. Alternative run entered by the old well without an informant, resolved five other settlements and one deliberate failure from the in-game quick slot. See logs/town-ledger.log (21 groups), restore-qa_town.log, decisions-qa_outcomes.log and matching proof. Earlier field passes exposed an overlapped tanker tap and an inherited district patrol check that bypassed authored rat range. Both corrected. One interrupted run after the restart was repeated from the beginning. Further roof, combat, companion and side job tests continue.
+
 
 ## F02 archive
 
