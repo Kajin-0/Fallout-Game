@@ -23,6 +23,13 @@ def clock(actor,key,take):
         assert len(values)==n and min(values)>0,(key,values)
         return Clock(list(values),source,events or {},rules,transitions or [])
     idle=carry+('/Ready' if carry=='spear' else '/Idle')
+    if timed and carry=='free' and name in ('Prepare','Guard','LowerGuard','WalkStart','WalkStop','RunStart','RunStop'):
+        following={'Prepare':['free/Guard'],'Guard':['free/Guard','free/LowerGuard'],
+                   'WalkStart':['free/Walk'],'RunStart':['free/Run']}.get(name,['free/Idle'])
+        seam=take.meta[-1].get('source_pose')
+        return sheet([r['ms'] for r in take.meta],'authored preview',timed_rows(),following,
+                     once=name!='Guard',reference_duration=None,end_pose=seam,
+                     baked_travel='travel_m' in take.meta[0])
     if timed and carry=='body':
         return sheet([r['ms'] for r in take.meta],'terminal study',timed_rows(),[],hold_last=True)
     if timed:
