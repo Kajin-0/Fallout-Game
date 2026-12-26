@@ -78,10 +78,16 @@ export function residency(reg,decode,{budget=96*1024*1024,limit=192,lanes=6}={})
       room-=bytesMax
       queue.push(id)
     }
-    for(let i=0;i<queue.length&&live();i+=2){
-      await prepare(queue.slice(i,i+2))
-      if(live())prune()
+    // Replenish each lane at its own rate. A single late image used
+    // to hold back the next pair until another display interval.
+    let cursor=0
+    async function feed(){
+      while(cursor<queue.length&&live()){
+        await need(queue[cursor++])
+        if(live())prune()
+      }
     }
+    await Promise.all(Array.from({length:Math.min(lanes,queue.length)},feed))
   }
   // Visible counts refer to the last submitted object list. Floor and roof
   // tile sources are flattened into their own surfaces at map preparation.

@@ -38,6 +38,14 @@ In the mapper and field, each top-level tab shares a decoder worker. It only rec
 
 `node servants/mapper/qa_decode.cjs "$url"` compares native and resized pixels on worker, direct and unsupported-worker paths. See the project README for local browser dependencies. A clean result tests these images in that browser. Compare frame intervals under matching conditions before adopting changes for another target.
 
+### A short descent
+
+The underground entrance is a short walk. Decoding a pair at a time can leave the next images waiting behind one large machine. Each available lane now continues independently within the existing speculative byte and object limits. Rerouting stops replenishment. A crossing may finish the remaining shadows on the same draft after its terrain has been painted. A moved object or a changed door invalidates the draft. The **resumed** flag distinguishes this case from a completed cache hit.
+
+One temporary worker can paint the soft lip of a cave during approach. It receives the boundary and dimensions only. There is no sprite or floor transfer. The output mask is limited to 8,388,608 pixels and closes after use. Very large maps, missing browser support, a busy worker, inline mode and unanticipated crossings use the original fill. Premultiplied RGB can round once in the extra layer. In the Chromium stone test, maximum change was one level, with identical alpha. Asset and actor pixels are unchanged.
+
+Two Dry Wells circuits in separate cold profiles on the same software-rendering host put the first square-to-shaft transfer at 223 ms before and 122 ms with preparation. The second transfer took 65 ms in either profile. Both walks had zero moving intervals above 150 ms. The previous run had a 342 ms loading interval, the new one a 164 ms stationary interval in Works. These are observations from one short pair. The compositor and first active lighting pass can still miss a display interval. Use a longer tour for tail behavior.
+
 ## Regional pages and local installation
 
 The local playtest bootstrap selects the regional motion loader. Ordinary district builds keep the original loader. Always keep bodies, item-independent overlays, sidearms and approved common run frames. Original district rosters are prepared before their synchronous crossings. Connected maps load specialist poses for residents on approach and for the player or their companion when needed. Restores reserve gear before adopting a character. The outgoing gun must still be available for the holster action on a new suit. Changing scene permits stale specialist pages to retire. The current group may exceed its soft limit. Resident page dimensions estimate potential RGBA, not physical residency.

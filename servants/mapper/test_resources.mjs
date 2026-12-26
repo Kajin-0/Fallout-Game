@@ -39,6 +39,30 @@ assert(actual.every(id=>calls.filter(a=>a===id).length===1))
 assert.equal(cache.stats().pending,0)
 console.log('PASS Arrival racing a warm request shares its decode')
 
+// A slow decode must not hold up the free lane. Resolve a real promise
+// by hand so this checks scheduling without depending on a timer.
+let finish
+const pending=new Promise(ok=>{finish=ok})
+const started=[]
+let active=0,peak=0
+const waves=residency(reg,async p=>{
+  started.push(p.id)
+  peak=Math.max(peak,++active)
+  if(p.id==='p0')await pending
+  active--
+  return {bytes:p.pixels[0]*p.pixels[1]*9}
+},{budget:20000,limit:7,lanes:2})
+const clear=['p0','p1','p2','p3','p4']
+const loading=waves.warm(clear,()=>true)
+await new Promise(setImmediate)
+assert.deepEqual(started,clear)
+assert.equal(peak,2)
+assert.equal(waves.stats().pending,1)
+finish()
+await loading
+assert(waves.ready(clear))
+console.log('PASS Free lane advances around a stalled decode within the concurrency limit')
+
 import {workingSet} from './resources.mjs'
 const surfaces=workingSet(1000)
 surfaces.write('aid',{},300)

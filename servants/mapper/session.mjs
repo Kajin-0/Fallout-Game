@@ -10,7 +10,8 @@ import * as W from './world.mjs'
 import * as X from './project.mjs'
 import {neighborhood} from './banks.mjs'
 import {workingSet} from './resources.mjs'
-import {artwork,floorPass} from './render.mjs'
+import {cutBank} from './excavation.mjs'
+import {artwork,floor,floorPass} from './render.mjs'
 import {zoneFor} from './zone.mjs'
 
 export function initialState(root,entry=root.entry){
@@ -52,7 +53,12 @@ export async function prepare(map,kit,plates,provisional){
   const scene=staged?provisional.scene:W.compile(map,kit.reg)
   X.ensure(scene.start,'Blocked start in '+map.title)
   const built=performance.now()
-  const visual=artwork(scene,kit.art,reused)
+  // A crossing can catch the last few shadows being painted. Take the
+  // generator only after the bank image has been consumed and only on
+  // this exact layout. The outgoing walk is no longer advancing it.
+  const tail=!reused&&staged&&provisional.partial
+  if(tail)delete provisional.partial
+  const visual=artwork(scene,kit.art,tail?{base:floor(scene,kit.art,tail)}:reused)
   if(id&&!reused)remember(plates,id,visual)
   const drawn=performance.now()
   const zone=zoneFor(scene,visual,kit.art)
@@ -61,7 +67,7 @@ export async function prepare(map,kit,plates,provisional){
   // while the outgoing region is still animating. Single maps keep v1 play.
   if(map.spatial){
     zone.mapper.ground=visual.base
-    return {zone,assets,timing:{reuse:!!reused,staged:!!staged,decode:loaded-at,compile:built-loaded,plate:drawn-built,zone:performance.now()-drawn}}
+    return {zone,assets,timing:{reuse:!!reused,resumed:!!tail,staged:!!staged,decode:loaded-at,compile:built-loaded,plate:drawn-built,zone:performance.now()-drawn}}
   }
   const blob=await new Promise(resolve=>visual.base.toBlob(resolve))
   X.ensure(blob,'Unable to produce ground cache')
@@ -80,10 +86,21 @@ function pixels(frame,options){
   if(options.shared&&frame&&!prior)cacheByFrame.set(frame,{bitmaps,plates})
   return {plates,bitmaps}
 }
-async function precompose(plates,kit,draft,live){
+async function prime(plates,kit,pieces,map,key,build,live){
+  const cached=plates.read(key)
+  const edge=!cached&&map.indoor?cutBank(map):null
+  try{
+    await kit.warm(pieces,live)
+    if(!live()||cached||!map.spatial||!kit.ready(pieces))return
+    const image=await edge
+    if(live())await precompose(plates,kit,build(),live,image)
+  }finally{
+    if(edge)(await edge)?.close()
+  }
+}
+async function precompose(plates,kit,draft,live,edge){
   const {key,scene}=draft
-  if(plates.read(key))return
-  const pass=floorPass(scene,kit.art)
+  const pass=floorPass(scene,kit.art,edge,()=>{draft.partial=pass})
   let row
   // scheduler.yield() can run every continuation before the next
   // compositor deadline. Budget at most one batch per displayed frame.
@@ -94,6 +111,7 @@ async function precompose(plates,kit,draft,live){
     do{row=pass.next()}while(!row.done&&performance.now()<end)
   }while(!row.done)
   if(!live())return
+  delete draft.partial
   const surfaces=artwork(scene,kit.art,{base:row.value})
   remember(plates,key,surfaces)
 }
@@ -105,12 +123,7 @@ export async function anticipate(root,kit,frame,bridge,visit,id,live){
   const map=regionMap(root,visit||{regions:{}},id)
   const key=plateKey(map)
   const pieces=X.manifest(map,kit.reg).pieces
-  const floor=async()=>{
-    await kit.warm(pieces,live)
-    if(!live()||!map.spatial||!kit.ready(pieces)||plates.read(key))return
-    await new Promise(requestAnimationFrame)
-    if(live())await precompose(plates,kit,{key,scene:W.compile(map,kit.reg)},live)
-  }
+  const floor=()=>prime(plates,kit,pieces,map,key,()=>({key,scene:W.compile(map,kit.reg)}),live)
   await Promise.all([bridge.preload(map,bitmaps,live),floor()])
   if(live())kit.prune()
 }
@@ -195,8 +208,7 @@ export function createSession(root,kit,frame,options={}){
         if(!live())return
         const map=regionMap(root,visit,next.id)
         const draft=provisional={key:plateKey(map),scene:W.compile(map,kit.reg)}
-        await kit.warm(pieces,live)
-        if(live()&&kit.ready(pieces))await precompose(plates,kit,draft,live)
+        await prime(plates,kit,pieces,map,draft.key,()=>draft,live)
       }
       const start=performance.now()
       await Promise.all([api.warmCast(next,live),scene()])

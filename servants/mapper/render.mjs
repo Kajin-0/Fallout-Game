@@ -1,3 +1,4 @@
+import {bankEdge} from './excavation.mjs'
 import {residency,workingSet} from './resources.mjs'
 import {visiblePiece,address, prototypes, project, unproject, diamond, clamp, ROOF, contains} from './world.mjs'
 
@@ -169,13 +170,12 @@ function bank(brush,map,u,v,band,image){
 
 // Identical command stream for an immediate editor draw and for preparing
 // the next region in small batches during a real walk towards an exit.
-export function floor(scene,art){
-  const rows=floorPass(scene,art)
+export function floor(scene,art,rows=floorPass(scene,art)){
   let next
   do{next=rows.next()}while(!next.done)
   return next.value
 }
-export function* floorPass(scene, art) {
+export function* floorPass(scene, art, edgeMask, onGround) {
   const {map}=scene
   const bg=surface(map.width,map.height), g=bg.getContext('2d')
   g.fillStyle='#46392d'
@@ -197,15 +197,10 @@ export function* floorPass(scene, art) {
   // Subterranean maps expose only the excavated floor. Keep a small,
   // shaded lip beyond its boundary so a bank of rubble can overhang it.
   if(map.indoor&&map.boundary){
-    g.save()
-    path(g,map.boundary.map(([x,y])=>({x,y})))
-    g.rect(-180,-180,bg.width+360,bg.height+360)
-    g.shadowBlur=68
-    g.shadowColor='#040506'
-    g.fillStyle='#09090ce6'
-    g.fill('evenodd')
-    g.restore()
+    if(edgeMask)g.drawImage(edgeMask,0,0)
+    else bankEdge(g,map)
   }
+  onGround?.()
   // Shallow contact shade along each real sill, including both jambs.
   g.save()
   g.lineWidth=7
