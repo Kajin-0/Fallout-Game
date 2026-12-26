@@ -1,114 +1,174 @@
-# ACT II: UNVERIFIED — THE NORTHERN FRONTIER (REV 14)
+# II · Unverified · Revision 15
 
-**Theme:** *You are already dead on paper, winter is already on the road, and Vault City's collar follows you into every town.*  
-**Geography (Faithful to *Fallout 2*):**  
-* **Gecko:** Directly **northeast** of Vault City (`1d` road / `0.5d` via Sneed's tunnels).  
-* **Modoc:** **West** of Vault City (`1.5d`).  
-* **Redding:** **West / southwest** of Modoc (`2d` from Modoc or The Den).  
-* **Classic Frontier Detours:** **The Den** (`1.5d` W/NW of Modoc), **Klamath** (`2d` NW of The Den), and **Broken Hills** (`2d` SE of Vault City / E of New Reno).
+**Campaign design.** Take the three arrows in any order. One points at a pipe you have to learn to listen to. One points at a house you may spend the night defending. One gets you a job serving lunch.
 
-**Non-Linear Design & Clock Pressure:** Hit Gecko, Modoc, Redding—or detour into Klamath, The Den, and Broken Hills—in **any order**. Each main hub costs **4 days** of in-town work; each detour or side quest costs **3 days**; each companion quest costs **1 day**. Because the full frontier takes `84.5 days` without shortcuts (and `72.5–73 days` even with every transit pass against the **72-day** sabotage ceiling), you cannot sweep every node before Day 60 without earning passes and making hard cuts. Early on, a companion (Trix, Della, or Vern) points you toward **Klamath** after hearing Title Guild wagons hauled seized grain north into the canyon.
-* **Recurring Barnaby Fitch, Smuggled Inner-Wall Crates & NCR Staging:** If **Barnaby Fitch** survived Day 1, he keeps catching up between hubs (Modoc's trailhead, Redding's depot road) carrying freshly **amended death certificates** revising your cause of death (*"exposure," "reactor inhalation," "grain-riot fatality"*)—collectible as **physical harassment proof** or leverage for Act IV's Council floor. Meanwhile, sterile water filters and mislabeled Vault 8 ration crates turning up in Gecko and Modoc carry a neat junior clerk's cipher from inside **Vault City Proper**—first breadcrumbs to young Citizen smuggler **Clara Penn** before you meet her face-to-face in Act IV. Along Highway 95 and Redding's south depot, **NCR annexation quartermasters** are already stacking crates marked `PROVISIONAL NORTHERN ANNEX — HOLD FOR DAY 60 WIRE`, waiting for Shady Sands's ratification signature to move north.
+Use the [road book](00_STORY_BIBLE.md). Four days of work at each town. Visiting a friend, scouting the yard or meeting a caravan doesn't commit the four days. Announce the cost at the first intervention. Debit Redding's first 3.5 days now and the last half-day at the yard, even on a return visit. Travel back costs extra. On leaving a site, emboss the cylinder from its survey cradle even if the tap was destroyed. Never make loot, an intact transmitter or a living guide the test for progress.
 
----
+## Gecko · The Half-Life Clause
 
-## HUB 1: GECKO — THE REACTOR & THE LEASED HANDS (Ring 1 · Lv 3–6 · 4d Hub)
+A woman sells hot baths at the fence. She won't take a power chit for one. Down in the plant every cracked meter has a photograph tucked inside the glass so the next shift knows where the needle used to sit.
 
-### 2274 State of Gecko & The Shortage
-Thirty-three years after the Chosen One fixed Gecko's Poseidon nuclear plant, Gecko keeps Vault City's lights and **Vault 8's subterranean grow lamps** running—but Vault City has started **paying for power in ration chits it can't fill**. Lindqvist's exemption list preserves the **reactor core itself**, while scheduling **Gecko's residential ghoul quarters** for Bailiff clearance. Meanwhile, **leased collared servants** from the Stacks—led by former boilermaker **Mina Cho** (*"They charge me rent for the boots, then rent my back to a ghoul reactor. Tell me who owes who."*)—are rented out to scrub Gecko's hot pipes, **Criers** drift over the scrapyard marking unregistered targets, and a smooth "NCR Surveyor" named **Darius Spangler** sits at **The Harp** buying out terrified ghouls before the plant fails.
+Start on the cold side. At the Harp, Darius Spangler, wearing an NCR surveyor's coat, offers **1,200 caps and a Reno VIP pass** for certifying the residential district empty during a protective shutdown. He'll keep the core on standby. You can watch him pay the tab with real water. His employees have been paid in Vault City chits for six weeks.
 
-### Key NPCs
-* **Lenny (Returning from *Fallout 2*):** Pre-war ghoul doctor still running Gecko's clinic. If you carry the **Vault 8 Water Chip Relic**, Lenny laughs bitterly: *"Vault-Tec couldn't mail a crate to the right hole in the ground, and now they want to grade our blood."*
-* **Harold's Empty Chair:** A weathered wooden chair and brass plaque in the manager's office honor **Harold** (who wandered east in the 2250s and has already taken root in the Capital Wasteland's Oasis).
-* **Dottie (Skeeter's Apprentice):** Runs the reactor repair bay; swears someone rigged a foreign survey box inside the hot cooling pipes.
-* **Darius Spangler (Title Guild Fixer in NCR Clothes):** Smooth, disarming, and cold. Offers you 1,200 caps and a VIP pass to New Reno to sign off on Gecko's shutdown—while keeping gunmen posted in the dark.
-* **Companion — Mortimer "Mort" Klein (Ghoul Archivist):** Pre-war Nevada county clerk who survived the bombs in a courthouse vault. Carries an antique brass ledger and a sawed-off shotgun (**Science, Repair, Speech/Barter**).
+* Lenny's clinic keeps an uncashed bundle under a short table leg. Show him the water chip. “Send it back. Tell them we got their damn reactor.” Upstairs, Harold's empty chair holds a stack of things nobody wants to throw away.
+* Dottie, who learned from Skeeter, has given the catwalks colors. Follow the paint until it goes under new insulation. A cold length in a hot pipe hides the foreign lead. In the dark you can follow a loose washer dancing along the rail. Mort Klein will mark the pulses on his county map if you let him cross out a street.
+* At the return valve Mina Cho lifts a boot to the glass. “They charge me rent on these. If you cut us out, cut low. I'd like to keep 'em.” Two leased boilermakers behind her are already unbolting the floor. Give them your wrench now and they'll open a crawlway for the evacuation. You lose it until somebody brings it back.
 
-### Main Quest: *The Half-Life Clause*
-1. **Cold Sleuthing → Hot Crisis:** Question Lenny, audit Spangler's empty ration chits at **The Harp**, or trace the bypass valves with Dottie before entering the **Cooling Manifold**—where periodic **steam bursts block line of sight for both sides** while Criers mark targets and glowing ferals lunge out of the mist. Spangler's saboteur trips the containment lock to cook the chamber.
-2. **Sector B Containment Lock:** **Mina Cho** and two other **servants leased from the Stacks, collars still on**, pound on the reinforced glass of Sector B while pressure spikes toward meltdown:
-   * **Vent:** They die. The reactor, the power treaty (keeping Vault 8's grow lamps running), and Signal Tap #1 survive intact.
-   * **Open the Door:** Mina and her crew live (and stand with you outside Vault City in Act IV). The reactor scrams and stays down until you finish *The Gecko Reactor Pact*—until then Vault City is dark, and **the Stacks lose heat first**.
-   * **Reroute (High Science, and only if you traced the bypass with Dottie):** Mina's crew lives and the lights stay on, **but the back-feed surge fries Signal Tap #1 permanently**—forfeiting Gecko's **+3 Sabotage Days**, leaving that **Chief Bailiff relay active** in Act IV, and destroying Spangler's intact Gecko hardware proof for the Council floor. *(Does **not** soft-lock *The Rehearsal*: the dead-carrier spike itself pings New Reno's telemetry board, and Dottie/Mort pull the charred frequency stub linking directly to Redding.)*
-3. **The Discovery & Catwalk Ambush:** Wired into the manifold is **Signal Tap #1**—a CENSUS-NET survey post telling the nearest reclamation depot that Gecko's residential quarters are *"Empty / Unregistered"* while tagging the reactor bay itself as *"Exempt Infrastructure."* Spangler's gunmen ambush you on the steam-blinded catwalk the moment you reach the console.
-4. **Resolutions:**
-   * **Rip Out the Tap & Break Spangler:** Expose his sabotage in town (or drop him on the catwalk); saves Gecko's treaty and wins Mort's loyalty.
-   * **Spoof the Tap (Science 70 / Mort — Requires Intact Tap #1):** Feed fake occupancy readings back to New Reno—buying **+3 Sabotage Days** on the 60-day clock and disabling one **Chief Bailiff** relay in Act IV.
-   * **Broker Mina Cho's Crew (Villain / Broker Track):** Don't just pocket Spangler's 1,200 caps—sign Mina and the surviving leased servants' transfer papers straight over to New Reno's Shark Club for an extra 600-cap broker's cut (**Roxy** permanently walks out or draws on you; Mina's crew turns up in fresh Reno collars at Act IV's gate).
-   * **Low-INT ("Cattle Crossing"):** Jam the transmitter into an old livestock-scale relay, listing Gecko's 147 ghouls as *"Protected Pre-War Brahmin."* Stalls Spangler for a week, **but locks Gecko out of speaking as legal citizens on the Council floor in Act IV** (`gecko_livestock_flag`, costing you a potential Marsh leverage route).
+Follow three steam cycles from the catwalk before touching anything. White steam interrupts sight both ways. Reach the handwheel under cover, send a Crier blundering into ferals or fight along the handrail. A cut retaining pin drops the Sector B lock. If you dealt with the saboteur early, the pin is still sawn through, but the crew gets a warning and the gunmen have no signal. The next pressure rise will rupture the condenser.
 
----
+| At the glass | Immediate result | After the pressure falls |
+| --- | --- | --- |
+| Vent through B | All three inside die. The turbine holds speed. | Intact tap. Mina's partner leaves her boots at the Harp, if the floor was open. No later rescue or sale. |
+| Wheel the door open | The safety rods fall. Three workers survive. | Intact tap. Stacks heat goes first. Only [The Gecko Reactor Pact](05_SIDE_QUESTS_AND_COMPANIONS.md) restarts the plant. |
+| Back-feed the bypass | Trace it with Dottie first, Science 80. Crew and lights survive. | `tap1_fried`. No intact evidence, spoof, delay or relay kill. The carrier spike on the chart points to Redding even if Dottie and Mort are dead. |
 
-## HUB 2: MODOC — THE NIGHT RAID & THE SEED CORN (Ring 1 · Lv 4–7 · 4d Hub)
+The tap has a brass cutout the exact shape of the turbine room. There are no streets inside it. Spangler's gunmen come across the catwalk if still under orders. Pin the empty chits to his lapel at the Harp, break his ambush, or pocket his offer. Taking it gives him the right to clear the bunkhouses under guard. People sleep at the fence. The local power bargain can survive removing him, but a scram stays a scram.
 
-### 2274 State of Modoc & The Leased Runaways
-Modoc proper still clings to its stubborn farms west of Vault City, while out on the **creek fringe** (where Della's family farms), **runaway collared servants** hide in the willow breaks beside homesteaders bracing for winter—led by nineteen-year-old stable-hand **Oren Pike**, who filed halfway through his collar hinge with a stolen rasp (*"If they haul me back, I don't get the yard. I get the quarry."*). Night raiders have begun hammering survey stakes into the creek plots and trying to drive the families off Ruthie Gentry's seed barn so Title Guild crews can requisition the corn intact while Bailiffs clear the surrounding homesteads.
+With intact Tap #1 choose **one**. Rip it out for physical proof. Spoof occupied readings (Science 70 or willing Mort) for three days and one dead relay. Or put the plug on the livestock scale. A low-IN character can wave the bath line across it, registering 147 ghouls as protected cattle for a week. The town laughs until the Council refuses them human standing (`gecko_livestock_flag`). Keep the insult on the rolls even after the protection ends.
 
-### Key NPCs
-* **Ruthie Gentry (Della's Aunt):** Tough co-op leader holding twelve creek families together. Warm if you freed Della in Act I; meets you with a double-barreled shotgun if you sold Della to Butch.
-* **Lupe Ortega (Creek Farmer):** Has farmed a creek plot for nine years under a dead woman's name (*Hattie Crane*). Quiet, stubborn, and your key potential witness in Act IV.
-* **Artie Delvecchio (Claims Rider):** Exhausted adjuster for **Sierra-Washoe Mutual**, riding the Modoc–Redding–Reno loop with a brass punch and sterile water filters. Helping him earns an early **Artie Wagon Pass** (**-35%** travel time on northern legs).
-* **Marcus (Pre-Black Mountain):** Camped at a limestone spring south of Modoc with peaceful super mutants and two brahmin carts—stalled because claim-jumpers out of **Broken Hills** stole half his water barrels and draft beasts. Two of his mutants have already headed back to Broken Hills to reclaim them.
+Record `gecko_reactor_outcome` separately from `gecko_leased_saved`. Surviving workers can bargain for pay and run the lights, flee or be sold to Reno for **600** on top of Spangler's fee. A rescued Mina who gets her wrench back will stay only if the night shift controls the trip switch. If she's lost, bring the plant committee a shift's worth of protective gear or let Dottie requisition the clean suits off the day crew. The day crew then refuses siege duty.
 
-### Main Quest: *The Boundary Line*
-1. **Night Raid at the Creek (Set-Piece Twist):** Red flares pop over the dry cornfields as **Den mercenaries** roll up in a welded-steel combat technical (mounted machine gun, halogen spotlight) to seize the barn and plant **Signal Tap #2** inside the ruined Highway Patrol station. **Shoot out the technical's spotlight and the cornfield drops pitch-black**, flipping the fight into close-range ambush and stealth.
-2. **The Barn (Modoc's Seed-Corn Vote):** Once the smoke clears, you find the raiders' requisition tags—Lindqvist exempted **Ruthie Gentry's barn** from burning because it holds the **last clean seed corn on the frontier**, while marking the twelve surrounding creek plots for clearance.
-   * **Keep It in Modoc:** Modoc plants in spring while Redding starves this winter (**fails Winter Math #2**).
-   * **Load All of It on Artie's Wagons:** Redding eats this winter (**satisfies Winter Math #2 cleanly**), while twelve Modoc creek families have nothing left to plant in spring.
-   * **Split It (No Free Middle Out):** Both towns live painfully thin—**falling short of full Winter Math #2** (leaving Lindqvist's gap at **18 days**, so she will *not* stand down in Act IV) unless you **bridge the shortfall at a real cost**: either paying **1,500 caps** out of pocket to charter an extra Cassidy Caravans grain haul *or* diverting **Klamath's entire recovered cache** south (leaving Klamath's trappers starving through spring).
-   * **Lupe Ortega**, who has farmed here nine years under a dead woman's name, votes last—watching how you treat people who aren't on any official list.
-   * **The Broker Option (Villain Track):** Instead of hiding **Oren Pike** and the leased Vault City runaways in the willow breaks, sell their coordinates to **Red Kellerman's** bounty crew for caps and a **Title Guild Broker Writ**. **Della** permanently walks out (or draws her rifle if present), and Oren's group is marched back toward Vault City in chains.
+## Modoc · The Boundary Line
 
----
+You come in during a wedding supper without a bride. She and the groom are out waist-deep in the creek setting wire. The children are guarding the cake with a kitchen fork.
 
-## HUB 3: REDDING — THE SOUP LINE & THE REHEARSAL (Ring 2 · Lv 7–10 · 4d Hub)
+There are twelve farms on the fringe and one dry barn in the middle. Ruthie Gentry opens the door with her hip if you saved Della. If you sold her, the barrel of the shotgun comes out first. Talk through the shutters or wait in the creek with Oren Pike. He's nineteen, has filed halfway through his collar and thinks people can't hear him working on it at night.
 
-### 2274 State of Redding
-Redding is already NCR territory, squeezed from every side: President **Aaron Kimball's** 2274 Hoover Dam push and ranch deregulation let Brahmin Barons swallow small ranches while gold veins thin out; **Brotherhood of Steel raids** on NCR gold convoys have merchants refusing paper bills for **bottle caps**; **NCR annexation staging trucks** pack the south freight yard waiting on Shady Sands's Day 60 ratification wire; and **leased collared servants**—among them night-shift driller **Bess Halpern**, working off her dead husband's debt (*"Every shift I pull out twenty caps of ore and they mark two off my slip. Do the math yourself."*)—work Redding's deepest shaft.
+### Give two orders before dark
 
-### Key NPCs
-* **Beatrice Lindqvist (First Meeting — Over Soup):** Before you ever see her behind a bank desk in New Reno, you meet her on a freezing Redding corner:
-  > A gray-haired woman in a canvas apron is ladling soup to a line that runs around the block. “One bowl each. Yes, you too. I assume the dead still get hungry.” She hands you the ladle. “Two hundred bowls. Three hundred people. Stand here and tell me which hundred go home.”
-  
-  You serve the line yourself. Several of those faces turn up again—inside the rail-yard camp during **The Rehearsal**, and outside Vault City's walls in Act IV.
-* **Rose of Sharon Cassidy ("Cass" — Age 30, Born c. 2244):** Boss of **Cassidy Caravans** on Redding's south road. Bust the thugs rigging her freight scales to earn **Cass's Transit Pass** (**-50%** travel time on southern/western legs, cutting Navarro to `1.5d`, plus freight-yard entry into New Reno).
-* **Arcade Gannon (Age 28, Born 2246 at Navarro):** Prickly **Followers** doctor on a northern clinic rotation. He cracks Calloway's brass cylinder and recognizes the pre-war Reclamation District architecture (never blowing his own Navarro secret).
-* **Assay Master Sylvester "Sly" O'Malley:** Crooked boss of Redding's Assay Office feeding **Signal Tap #3** to New Reno and leaking NCR gold-convoy schedules to Brotherhood raiders.
-* **Companion — Vernon "Vern" Harlan (Ex-NCR Surveyor):** Fired for refusing to fake a Redding water map; lays out the rough two-in-three winter calorie shortfall on his survey notes early in Act II so the famine math lands intellectually before Lindqvist's climax. Carries a lever-action repeater (**Small Guns, Outdoorsman, Traps**).
+Put two crews on three jobs. You can do the third yourself at the risk of missing the first rush. Assignments still work if a named leader died. A gun pointed at the household gets one job instead of two.
 
-### Main Quest: *The Weight of Gold* → *The Rehearsal*
-1. **The Highway Gold Ambush:** Investigating missing bullion wagons, you walk into an active **Brotherhood of Steel raid**—two Knights in T-51b shredding an NCR gold truck with laser fire while young troopers bleed out behind burning tires. Rescue the rookies, broker a stand-down (if you helped **Knight Torrence** in Act I), or loot the spilled bullion.
-2. **Crack the Assay Vault:** Break into Sly O'Malley's vault—or turn his terrified clerk—to pull **Signal Tap #3** and decide the fate of **Bess Halpern** and the **leased Vault City night-shift servants** chained in the lower shaft: free them, abandon them, or **re-contract them to Mr. Bishop's pit bosses** for a heavy Reno payout (**Cass** refuses you her Transit Pass on sight if word gets out).
-3. **Act II Climax — The Rehearsal:** Once you have **completed or disrupted all three northern survey sites** (Gecko's manifold—whether Tap #1 was pulled intact, spoofed, *or* fried in the High-Science surge—plus Modoc's Tap #2 and Redding's Tap #3), **Lindqvist opens one local depot by hand**. She cannot wake the main Northern Reclamation District depots remotely while an active tenant holds the ledger, **but the Redding rail yard was condemned before the war**, placing it outside Lot #09's parcel boundary. **Four Reclamation Bailiffs** walk into the miners' tent camp—where faces from the soup line huddle around oil drums: *"Good evening! This is your notice to vacate."*
-   * **Set-Piece Twist:** Panicked civilians move every turn while the four Bailiffs announce burn zones and count down.
-   * **Three Ways Through:** Hold the water tower and fight the Bailiffs (using forged tenancy tags or eviction chits) while families reach Cass's wagons; chase the control signal and cut it while the camp burns longer; or accept Barnaby Fitch's ride south to New Reno and watch from the back of the truck.
+1. Move the children and the lanterns. Left undone, a false light leads families into the technical's lane. You can still drag them through the irrigation ditch, conceding the barn door.
+2. Pull the bridge planks. Left undone, a Den truck arrives with mounted gun and halogen spot. Shoot out the lamp for darkness on both sides, rig the dropped planks under its wheels or have Oren lure it into the soft verge. Sending him risks recapture. Give him the final say. If he refuses, take his place.
+3. Get to the ruined Highway Patrol station. If unattended, raiders plant Tap #2 while you hold the door. If occupied, catch them coming up the stairs with the survey head in a blanket. Steal it, capture them or show them the flour bags are full of bran. Interrupted planting still leaves the press in the wall.
 
----
+Lose the barn and mercenaries tow its sealed bins as far as the cattle scales. Free the scale brake from underneath or forgive their flour debt to get the bins back. Otherwise record requisition, no public corn and a vote over who gets the hidden handfuls. If Ruthie dies, the other adult in her household takes over the cup. If her whole farm falls, remove its keep vote. Artie Delvecchio needs help getting his wagon and sterile filters across the creek. Rescue the team or give him the sound bridge timber and get his northern pass for *future* legs.
 
-## CLASSIC *FALLOUT 2* FRONTIER DETOURS (3d Each · Optional & Decisive)
+### The vote
 
-### 1. Klamath — Black Maize, Toxic Caves & The Canyon Grain Cache (Ring 2 / Lv 5–8 · 2d one-way NW of Den)
-* **The Shortage:** Klamath's maize is **black to the root**. Two trappers vanished near the flooded **Toxic Caves**, stumbling onto a sealed canyon bunker where Title Guild hired guns are stashing **seized frontier grain beside heavy weapons** for the Day 60 lockdown.
-* **Multi-Discipline Approaches:**
-  * **Combat / Survival:** Wade acid-green pools in rubber boots, kill the **Alpha Golden Gecko**, and storm the lower bunker.
-  * **Science / Repair:** Reboot the rusted Mr. Handy and tap the pressure monitor to flush the guards with non-lethal steam and copy their shipping manifest cleanly.
-  * **Psychology / Speech:** Mediate the Buckner/Dunton blood-feud to earn trapper guides and a hidden back-shaft bypassing the worst of the caves.
-* **Payoff:** Recovering the **hoarded Guild grain** is one of the **three decisive actions** that breaks Lindqvist's winter-famine math in Act IV. Blowing the arms cache buys **+4 Sabotage Days** and removes one **Chief Bailiff** relay in Act IV.
+The raiders' fire map has an unburnt rectangle where the barn stands. All twelve hearths are outside it. The co-op carries a bucket of clean kernels in from the barn. Each household drops one into a cup for **keep**, **send** or **split**. Let Oren's household vote and a landowner walks out. Leave the missing family a cup and Lupe notices.
 
-### 2. The Den — Flour-Paid Mercs & Kellerman's Scrapyard (Ring 2 / Lv 7–10 · 1.5d one-way W/NW of Modoc)
-* **The Shortage:** Bread is sold by the slice on the street, and **Vance "Red" Kellerman's** mercenary crew (who hired Butch in Act I and raided Modoc) is **paid in sacks of flour** out of New Reno. He's holding caged hostages from **Trix's** raided caravan inside a burning-oil-drum scrapyard.
-* **Multi-Discipline Approaches:**
-  * **Combat:** Storm the cages under crossfire or snipe lookouts from the rusted crane.
-  * **Psychology / Barter:** Show Kellerman's paranoid lieutenant Sierra Escrow's burn-order (proving Kellerman plans to stiff his own crew), sparking a mutiny inside the yard.
-  * **Stealth / Science:** Lace his private Jet still with sedative or kill the floodlight grid to slip the hostages out in pitch darkness.
-* **Broker / Bastard Option:** Side with **Red Kellerman** instead of breaking his scrapyard—hand over Modoc's runaway coordinates (or Trix's caged caravan crew) to earn a **Broker Writ**, cheap Den muscle, and an introduction straight into New Reno's Shark Club back room (**Trix** turns hostile permanently).
-* **Playing Dead Hustle:** Because you're legally Marked Dead, you can bluff a Den bounty collector into paying out **your own death bounty**—or **sell your own forged death twice** to two rival crews so they ambush *each other* on the highway.
-* **Payoff (Standard):** Frees Trix's hostages, silences road bounty packs, cuts/splices the Reno dispatch wire for **+3 Sabotage Days** (removing a **Chief Bailiff** relay), and pulls Kellerman's coded Reno payroll ring.
+In the intact co-op eleven farms vote before Lupe. Four keep, three send, four split. The camp replaces a departing keep voter if admitted and votes send. Only living households can vote. Set a lost household's kernel aside before any persuasion. For each crew that finished its job, persuade one *different* household to move a kernel by stating who will eat or plant. Lupe votes last for split if both bridge terms have been heard, otherwise for keeping seed. Artie or the driver at the scales can quote both even before you go north. A dead Lupe leaves the twelfth cup empty. On a tie the player carries the deciding cup to the scales. Break the vote with a rifle if you like. That gets the bins, never the farmers' trust.
 
-### 3. Broken Hills — The Ghost-Town Mine Siege (Ring 3 / Lv 10–13 · 2d one-way SE of VC / E of Reno)
-* **Local Feel:** Uranium veins dried up and Marcus moved most of the town east. Heavily armed **New Reno claim-jumpers** (backed by Sierra Escrow) have trapped the last ghoul and human holdouts inside the collapsing shafts—and hijacked Marcus's water barrels and draft brahmin.
-* **Multi-Discipline Approaches:**
-  * **Combat:** Fight shoulder-to-shoulder with **two of Marcus's super mutants who came back for the water** in a multi-level mine shootout (while Marcus holds camp south of Modoc).
-  * **Science / Repair:** Reroute the old refinery's methane vents or rewire the claim-jumpers' blasting caps to force a surrender with zero casualties.
-  * **Psychology / Speech:** Confront the merc foreman with pre-war radon-pocket logs or Sierra Escrow's rigged debt chit to break his crew's morale.
-* **Payoff:** Returns Marcus's water and brahmin so his caravan rolls east safely toward Black Mountain, yields heavy mining/combat gear, and pulls Sierra Escrow's Reno orders off the job boss.
+> **Lupe** — Is that wagon coming back?
+>
+> **Artie** — I'll bring you the sacks.
+>
+> **Lupe** — I meant in April. With seed in it.
+
+Keep it, and Redding must close its miners' kitchen first. Send everything and give up spring planting. Split and **name the replacement freight**, below. Honor even a losing Lupe's turn, protect the creek and eat with her twice, once before and once after the fight. Make time for the first meal during preparations. Give up scouting the truck lane, or share your field ration at her watch post. She offers a bed under the name Hattie Crane. `lupe_witness_ready` needs her alive and willing, no Della sale, no forced vote or runaway betrayal. Otherwise a spare plate goes back in the cupboard.
+
+Record `modoc_seed_corn` and `modoc_leased_freed`. Hide the runaways or sell their coordinates to Red Kellerman for caps and a Broker Writ. If Oren is captured, cut the chain at the Den before promising him a place at the gate. Della can leave you here.
+
+At the limestone spring Marcus is waiting on two scouts and a stolen water train. He doesn't also appear in Broken Hills. Ask why he won't go himself. “Who'd sit with the ones that can't walk?” If you've already sent the train home, find wet wheel marks and a tin cup engraved with directions east.
+
+## Redding · The Weight of Gold
+
+### Meeting one · the line
+
+Two hundred bowls for three hundred people at the south depot. A woman in a canvas apron works the ladle. The skin has split across a knuckle. When she hands it to you she turns the handle so the blood is on her side.
+
+> **Lindqvist** — Yes, you too. I assume the dead still get hungry.
+>
+> **You** — Fitch works for you.
+>
+> **Lindqvist** — I signed the claim. He wanted the fee. I thought you'd be easier to find with your name on every pole.
+>
+> **You** — He tried to kill me.
+>
+> **Lindqvist** — I paid him enough to.
+
+If you never saw the signature, ask her name instead. She gives it and points to the empty bowls. If Fitch died, his unpaid rifleman is waiting in line. If you come in as Chief Servant she offers you the key to the back door. Count the guards eating back there. If you met her on a scouting pass, resume at the next unserved round when you commit to Redding. You can return the ladle without choosing the portions, leaving Fen to shut the hatch.
+
+Serve in three rounds. Scratch a lower fill line on the ladle, shut the hatch after two hundred or tip the guards' thick stew into the thin pot. No option increases the food in the depot. Record three people.
+
+* **Fen**, the one-handed cooper, comes early and takes a second bowl for a feverish man. Let him through and the man can open a wagon latch in the yard. Refuse and Fen will save his good hand for his own children.
+* **Ivy**, last in line, has a little net of spoons she rents out. She'll lead a string of children under the cars if she's eaten. If turned away she climbs the water tower, too weak to descend without help.
+* **Paz**, a sentry, comes off shift too late for the pot. Feed the whole line short and he shows you the unguarded siding. Take his mess and he leaves the water gate chained. Offer your own dinner and he gives you the key anyway.
+
+Attack here and people spill between the tables. Paz tries to pull you off the line, Fen overturns the stove for cover, Ivy goes under the cars early. Stop firing and haul the scalded clear to keep a medical corridor. An observed assault costs the kitchen escort and an NCR interview becomes an arrest attempt. A killing adds a local murder warrant and drives witnesses away. If fired on first, surrender the weapon for inspection or bring a survivor to clear the charge. Blind fire through the queue still has victims. A hidden killing leaves an empty shift, no instant identification. A live Voss can still buy a silent witness, so a survivor you send out of town needs a safe ride.
+
+Lindqvist can die, surrender, flee wounded or fire back. Loot her order key. Voss executes the insured default. No dinner with a corpse and no stand-down in a dead woman's voice.
+
+### Follow a missing meal
+
+Vern Harlan spreads his water survey on a crate. The payroll says three shifts collected lunch. The elevator only ran twice. Weigh one of the missing lunch tins at Cassidy Caravans. It holds an assay weight. A crooked scale has hidden the mass of diverted freight. Expose the shims for Cass's southern pass and Reno freight access unless you've trafficked people. If she remembers you from Curtis's bar, she hands you the pry bar without asking for a deposit. A hostile yard still has a public test weight.
+
+Follow flecks of gold paint back to Sly O'Malley's Assay Office. A clerk will trade the combination for a seat on the night coach. Pick the vault, enlist Vern or crawl under the pan while the clerk weighs you. The leak ledger points to a bullion truck. Go now and find two Brotherhood knights cutting it apart. Pull the rookies free, use Torrence's recognition for a truce, or take the spilled gold. Delay and the empty truck tells you what happened. A gouge on its underside matches an assay hook. No testimony from dead rookies.
+
+Below, Bess Halpern is paying down her husband's debt at two caps a shift for twenty caps of ore. She has wedged a drill steel into the lift. Nobody goes up until the chains come off. Free the shift, leave the mine by the sump or sell its contracts to Bishop's pit bosses. She can flood the machine floor if you try. Cut her off at the pump and later there will be no spare tools at the barricade.
+
+Tap #3 is weighing ore carts as residents. Take an empty cage up. A stripe of lights comes on in the camp. Put the miners back in it and the lights go out. The cylinder fits. Arcade, on a Followers rotation, can show you where to press. A greasy thumbprint on the latch does the same job.
+
+When the last cradle answers, four little bells ring on the rail board. If Redding wasn't last, the board transmits the alarm to your last cradle. The yard shift starts on your return. Take the shortest open road back, with one day's grace for stops. Show the expected toll before accepting a detour. Miss that window or abandon the yard and play the half-day as a loss. The test runs without you. Lose the second meeting and resolve casualties before entering the bank.
+
+### The Rehearsal
+
+Redding's freight yard was condemned before the war. Its four local units are off the District lease. Lindqvist orders the demonstration by hand to frighten the remaining camps into accepting transport. If gone, Voss's paid yardmaster turns the key on the revenue test. If the player took the key or killed him, use the scheduled timer warning to open **two** escape gates before the test. It doesn't open the district depots.
+
+> “Good evening! This is your notice to vacate.”
+>
+> A man stands up to let the machine past him.
+
+Mark moving families every turn. Four Bailiffs announce separate sweeps one turn ahead. Hold the tower and pass tags down the ladder, get Ivy and the children onto the wagons, or race the control lead through two burning cars. Cutting it prevents the last two sweeps, leaving the first casualties where they fell. Paz's key saves a turn. Fen can release one wagon while you carry somebody. Accept Fitch's ride if friendly or steal the mail truck. Pay the road time either way. Record `rehearsal_outcome` and the names aboard, dead or missing. A missing person can be found at the siding before departure, never assumed safe.
+
+### Meeting two · the wash rail
+
+If she is alive but you avoided the line entirely, her first look at you comes here. She knows the lot portrait, not how you'd have served. If you have her in custody, the stretcher comes to the aid car instead. Ask whether she will order the release of a prisoner now that she has worn the cuffs.
+
+A free Lindqvist is rinsing a canvas stretcher in an ore trough at the siding. She kept the evacuation lanes on a map from before the railroad laid a second track. Push a wheelbarrow along her chosen lane. It jams between the rails. If you fled she has already tried it. If hostile, speak through the freight fence with rifles trained both ways or decline contact.
+
+> **Lindqvist** — At Navarro I put the mechanics on the first trucks. If one stalled we could fix it. Sensible.
+>
+> She wrings out a strap. “My sister had a seat on the last one. I took it off the list.”
+>
+> **You** — Did she get out?
+>
+> **Lindqvist** — She sends me a pair of socks every Christmas. No letter.
+
+Give her the injured list. She releases a field truck but learns the camp's new address. Make her ride the route with the workers. They get the truck keys and an independent count, she loses a guard detail. Strike her or walk off and the truck goes to Escrow. At dinner she opens with the name of somebody you failed, or asks if she can have her stretcher back. If you refuse the address bargain, offer to move the injured on foot. Take the slow crew out yourself and lose the first night's gala invitation. Una will remember who carried the other end. See [the third meeting](03_ACT3_RENO_AND_VAULT26.md).
+
+## Winter on the board
+
+**Fictional planning assumptions**, common to every path. Vern draws nine rows of ten squares. Each square is a day for the whole catchment. Move counters at the scale. Keep a second row for spring. “We can eat the blue ones. Only thing is, they were going in the ground.”
+
+The ration pool covers 3,000 dependent people in these settlements and camps, not the population of the whole West. Inner city and Stacks 1,200, Redding relief district 1,000, Modoc and creek 350, Gecko 250, mobile and stranded 200. Klamath's separate spring reserve is outside this roll. Never improve the score by killing, selling or omitting people.
+
+| Item | Physical assumption | Available to the winter pool |
+| --- | --- | ---: |
+| Need | 90 days × 3,000 × 2,000 kcal | 540 million kcal |
+| Routine stores | 150 tonnes of mixed dry food at 3,000 kcal/kg, less 20% for vermin, milling and haul | 120 usable tonnes, 360 million kcal |
+| Klamath recovery | 27.5 t gross, 20% lost. Trappers retain 18 t for their spring, release 4 t under their old emergency agreement | 12 million kcal |
+| Modoc full | 40 t gross clean planting corn at 3,000 edible kcal/kg after grading, less 10% handling and transit | 36 usable tonnes, 108 million kcal |
+| Gecko grow rooms | 10 t fresh tubers, 20% grading and storage loss, 750 kcal/kg | 8 t fresh, 6 million kcal |
+
+The 3,000 kcal/kg figures are campaign estimates for dry rations at the kitchen, weighted for husk and quality, before the separate quantity losses shown above. The seed bins are food-grade, never chemically dressed. Water, cooking fuel, sanitation and dietary variety are independent needs. This is an energy budget, not a guarantee against disease.
+
+One square costs 6 million kcal or **2 dry tonnes**. Ordinary food alone covers 60 days, or 2,000 of 3,000 full rations through all 90. Lindqvist would close the roll at 2,000, keep all the corn for planting, pay escorts out of the four seized Klamath tonnes and hold the grow rooms as insurance. Put those tonnes in the kitchens and the guards must accept wages or leave. They cannot be paid twice. She counts a refugee who leaves the district as a mouth saved, even if the desert takes them. Ask Vern what happens when the people who fix the plant are on the wrong side of her fence. Vendors concealing stock don't make all of it available for the asking.
+
+**Power.** A surviving plant reserves 0.6 MW at the bus after town load. Allow 15% transmission loss, leaving 510 kW. Four staggered rooms total 2,500 m² at 160 W/m² of lamps for 16 hours a day plus 60 kW of continuous pumps and ventilation. Peak 460 kW. Daily use 6.4 + 1.44 = 7.84 MWh, below 12.24 MWh available. Over 90 days that's 705.6 MWh for a modeled 4 kg/m² harvest. The ration gain is about 7 MWh of edible energy. Saved heat goes to housing, never back into calories. Existing staggered beds, clean water and operators must be secured. Lose the power or the shift and remove that square. A late repair can save a room without yielding a whole crop.
+
+**Ownership and delivery.** Voss hides foreclosed grain beside Guild arms at Klamath because the coming price rise covers her defaulted loans. The trappers still have keys to the auger and a claim to most of it. Ruthie's shed holds the district seed service for satellite farms as well as twelve households. Full shipment empties it. Allow a tenth of planting stock for bad germination and dressing losses instead of transit loss when retained. At 20 kg/ha the 36 t plantable could sow 1,800 ha, half could sow 900. With no seed, next spring means debt to the barons or fallow land. Grain in the crib and grain on a wagon cannot both be planted.
+
+**Freight.** Routine stores can carry the first 60 winter days at full issue. Book loads when a town consents, even before the player returns. Winter starts at road elapsed 80. A retained fleet of ten trucks rated at 2 tonnes each with fuel and drivers for four loaded rotations can move up to 80 gross tonnes. Allow ten days per round trip including loading, the long Klamath road and unloading. The heaviest qualifying load is 20 t of corn, 20 t from the backhaul and 27.5 t from Klamath including its spring share, 67.5 t gross. No truck serves two trips in one rotation.
+
+**One real journey.** Book the trial on the first available Modoc or Klamath contract. One truck brings 2 gross tonnes to another town's kitchen in ten road days, with its fuel drawn from the first rotation. Mark the actual receipt and put it in bond there. This is part of the same cargo. Dispatch remaining loads by winter day 10, finish by day 50. Crops in four equal lots by winter days 30, 50, 70 and 85 fit the remaining runway. Hold tubers in the cool rooms, within the stated loss allowance. Under the lean plan routine stores alone cover 66⅔ days, and staggered crop lots need only make up the final 6 million kcal.
+
+**If the road fails.** With stolen fuel, a burnt mill or a late order, count only what actually arrives before a kitchen runs out. For the stand-down require intact bins, staffed beds, reserved trucks and an on-time trial delivery **before winter**. Later play can rescue supplies, never refill yesterday's bowls. Reserve the transport loss once at origin.
+
+**Show the missing squares.** With plant and recovery, routine 60 + 1 + 2 = 63. Keeping seed leaves 27 days short. Splitting adds 9 for 72 days, **18 short**. Sending it all adds 18 for 81 days, **9 short**. A split can reach 81 in either of two ways.
+
+1. Pay **1,500 caps** for a bonded Cassidy backhaul of a separate 20 t surplus from valley exporters, net 18 t. The fee covers freight and releases a prepaid relief purchase. It cannot be bought twice or on a full-shipment route. Cass or her bonded dispatcher must accept you.
+2. Divert **all** of Klamath's usable 22 t. The 4 t already counted stay counted once. The other 18 come off the trappers' spring row. Their smokehouse empties before the first catch. No surplus ever enters the calculation for the protected camp twice.
+
+These are the only three qualifying food actions together — recover Klamath, send the full Modoc share or cover the split, keep Gecko feeding the grow rooms. The two bridges are exclusive. Burning arms is optional.
+
+**The last nine squares are 54 million kcal.** Nobody goes nine days unfed. Protect 600 children, patients and heavy workers at 2,000 each. Ask 2,400 others to take 1,750 from the first day. Daily use is 5.4 million, exactly 486 million in 90 days. Cold and hard work still hurt. No safety margin. Require [real concessions and a witnessed trial](04_ACT4_THE_CHARTER.md), including someone inside the wall accepting a smaller portion. If they refuse, the nine-day deficit remains.
+
+## Three detours · three days each
+
+**Klamath.** Two trappers followed black-rooted maize into the Toxic Caves. Wade in rubber boots past an Alpha Golden Gecko, turn a Handy loose on the pressure line to drive the sentries out, or end the Buckner–Dunton feud long enough to borrow their back shaft. Lower the auger and post the trappers' guards for `klamath_grain_recovered`. Then blow the arms chamber for `klamath_cache_blown`, four days and a dead relay. Blow it first and the grain burns. Leave the weapons and get both trappers out before the fumes rise.
+
+**The Den.** Bread by the slice. Red Kellerman pays Butch's old outfit in flour. Trix's people are caged beside a burning oil drum. Use the crane, cut floodlights, drug the boss's private Jet supply or show his lieutenant Escrow's burn order from the payroll ring. Free the crew to quiet the bounty packs, or deliver them or Oren's location for a Writ, cheap muscle and Shark Club entry. `den_kellerman_resolved` doesn't guarantee `den_wire_cut`. Splice the dispatch line for three days and one relay. Claim your own bounty once or sell the same death twice and watch rival crews ambush each other. One of them saw your face.
+
+**Broken Hills.** When the uranium ran out some people kept living in the shafts. Two of Marcus's scouts have come back for the stolen water. Fight downhill beside them, vent the methane and disarm the blasting caps or make the claim-jumpers see the radon counter climb beside the foreman's bed. Rescue the holdouts for `broken_hills_siege_broken`. Take Escrow's orders and the mining gear. Send the water east with both scouts or split it with the holdouts and ask [one scout to travel with you](05_SIDE_QUESTS_AND_COMPANIONS.md). Half a load costs the caravan its winter camp.

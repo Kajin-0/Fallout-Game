@@ -1,94 +1,161 @@
-# ACT III: THE CLEARINGHOUSE — NEW RENO & VAULT 26 (REV 14)
+# III · The Clearinghouse · Revision 15
 
-**Theme:** *Neon hides the blood; concrete hides the bones.*  
-**Main Objective:** Survive New Reno's 2274 Strip-panic street war and vice, crack **Sierra Escrow & Trust**, brave the nesting deathclaw and Debtors' Stacks of **Vault 26**, and—if the clock allows—hit **Sierra Army Depot** or **Navarro Ruins**.
+**Campaign design.** Four days in New Reno and four at the snow-shed. Pay for [each leg](00_STORY_BIBLE.md). Give the player a city so attractive they might spend somebody else's last day there. Then take away the noise.
 
----
+## New Reno
 
-## HUB 4: NEW RENO — STREET WAR, VICE & SIERRA ESCROW (Ring 3 · Lv 10–14 · 4d Hub)
+The band on Virgin Street is playing too fast. Half the brass section has gone south for better money. A man in a white coat offers to buy your shoes. He is still making his pitch when the first plasma bolt takes the heel off one of them.
 
-### 2274 State of New Reno (Canon-Aligned)
-* **The Strip Just Opened (2274):** Robert House signed the **Treaty of New Vegas** and lit up the Strip. High rollers are bolting south down Highway 95, leaving Reno's families paranoid and trigger-happy—pivoting into **NCR supply contracts, war-bond hustles, and northern land grabs**.
-* **The Families of 2274 (All Three Survive to 2281):**
-  * **The Wrights (East Side):** Led by weary ~50-year-old **Chris Wright**, trading gunfire with the Van Graffs while trying to keep East Side clean.
-  * **The Van Graffs (Expanding from Redding):** Ruthless energy-weapons dealers in black-painted combat armor turning Reno's alleys green with plasma fire (seven years before the Silver Rush in Freeside).
-  * **The Bishops (Second Street / Shark Club):** Led by smooth ~32-year-old **Mr. Bishop** (born ~2242—parentage kept playfully ambiguous), cutting quiet deals with NCR Senators and Brahmin Barons who are already trading **Day 60 Vault City annexation futures** over whiskey upstairs.
-* **The Leased in Reno (Broker Track Payoff):** Downstairs at the Shark Club's back-room tables, **Vault City servant contracts go under the hammer** alongside Mojave war bonds—beginning with former Vault City freight loader **Caleb Greer**, standing barefoot on the mat under neon lights (*"At least Vault City pretended it was a contract. Down here they just bid."*). Buy them out, raid the holding pens—or **step up as a licensed Broker for Mr. Bishop**, auctioning Caleb alongside leased hands you rounded up across Gecko, Modoc, and Redding for huge caps, a **Bishop Made-Man** cut, cheap energy hardware, and Bishop gunmen on call. (**Della** and **Roxy** permanently leave or turn hostile; Mina, Oren, Bess, and Caleb meet your eyes in fresh collars at Vault City's gate in Act IV.)
-* **Sierra Escrow & Trust:** A pre-war marble bank on Virgin Street fitted with Vault City brass grilles, sniper perches, and **Assessor** sentry frames—the clearinghouse of **The Title Guild**.
+### First night
 
-### Key NPCs
-* **Beatrice Lindqvist (Primary Antagonist):** Calm, razor-sharp ex-Navarro logistics officer who walked away before NCR stormed the base in 2246. You already stood beside her in Redding's soup line—here you see the machine she built to enforce her winter math. *(She can be robbed, outmaneuvered, or humiliated in Reno and Vault 26, not killed early—her confrontation belongs in Act IV.)*
-* **Chris Wright:** Tired patriarch fighting off both the Van Graffs and Sierra Escrow's debt sharks.
-* **Sylvia Van Graff *(original character)*:** Ice-cold branch lieutenant running Reno's rail-spur depot. Won't let you wipe out the family, but hates Sierra Escrow muscling into Van Graff freight routes.
-* **Corporal McAllister (If spared in Act I's *Relay 04*):** Hiding in a Commercial Row repair shop without his power armor. On standard/heroic runs he remains a **non-roster conditional contact**—he knows Lindqvist from Navarro and gives you the **Vault 26 Backdoor Code** plus the **Navarro Ruins** lead if you help him slip past NCR hunters. On the **Broker Track** (holding a Broker Writ), burning or leveraging his Navarro dossier forces him into the **Broker-exclusive companion slot** as a mutually exclusive alternate to **Sal "Ledger" Moretti**.
-* **Knight Torrence (If aided in Act I's *Relay 04*):** Running a covert Brotherhood listening post inside a dead Reno radio tower during the active **NCR–Brotherhood War**. Can crack Sierra Escrow's signal, though he demands you **destroy Vault 26**, not use it.
+The Wrights want their stolen printing press back. Sylvia Van Graff wants the transformer strapped beside it. Title Guild escorts want the third load, a barred crate full of people. All three are firing at the same flatbed. A passenger is trying to kick out the tail lamp. Running between the wheels lets you hear him count the gaps between shots.
 
-### New Reno Vice & Hustles That Bite (Burn Days You Don't Have)
-Between the Virgin Street firefight and the bank heist, New Reno offers dirty jobs with real fallout:
-* **The Jungle Gym Fix:** Step into the ring yourself (Unarmed)—or take **Mr. Bishop's** caps to take a dive in round three. **Double-cross him** by betting your own bankroll on yourself and knocking the favorite out anyway: you walk out rich, and a **Bishop hit-squad** hunts you through Virgin Street's alleys and north up the highway. *(Low-INT: sign a bar tab with an `X` and walk into the heavyweight bracket by mistake—forcing a brutal heavyweight match with no throw-fight buyout.)*
-* **The Dead-Pool Pit:** Beneath the Shark Club sits a neon-lit basement betting parlor with a clacking mechanical flip-board listing **Gecko, Modoc, Redding, and Vault City Stacks**—where high rollers wager caps on *which northern town CENSUS-NET will clear first* before the Day 60 NCR ratification vote. Place dirty bets against a town you intend to sabotage, rig the board with fake Crier telemetry to bankrupt a Bishop fixer mid-hand, or get caught cheating with **Loaded Dice** and wake up stripped of your weapons in an alley with a bounty.
-* **Jet & The Van Graff Spur Run:** Jet is cheap on every corner—buys **+2 AP tonight** for brutal fights, **but costs a full day drying out** on the 60-day clock if you hook yourself. You can also run a sealed plasma-and-chem crate between Redding and **Sylvia Van Graff's** rail spur for fat caps—triggering instant **Wright** hostility if spotted.
+* Drop the ramp and let Caleb Greer call the rush. Carry one passenger back behind a wreck and Caleb makes you a copy of the holding-pen key. The press and transformer go through the crossfire. Wright loses his clean election rolls, Sylvia bills the clinic for lost current.
+* Drive for East Side or the rail spur. The side you save gives you sewer access. If the people are still aboard, the driver turns them over to the Shark Club as disputed freight. Caleb breaks a finger trying to stay on the truck.
+* Kill the street lights from the Jungle Gym, slip through, or wait out the battle. The families survive any one convoy. One porter recognizes your coat if you looted the wounded. He charges twice at the gala.
 
-### Main Quest: *The Sierra Escrow Heist*
-1. **Midnight on Virgin Street (Set-Piece Twist):** Your first night in Reno erupts into a **three-way plasma ambush** (Van Graffs vs. Wrights vs. Title Guild escorts) outside the Shark Club—choose whom to help, and when, while civilians dive behind rusted Chryslus wrecks.
-2. **Three Ways Into Sierra Escrow & Trust:**
-   * **The High-Stakes Con (Psychology / Speech / Gambling):** Work the Shark Club table and Lindqvist's **Mojave War-Bond Gala**, read the room, and lift a biometric pass upstairs (plus a copy of **Lindqvist's war-bond signature**—usable on Vault 26's Blank Notice to Vacate). If **Barnaby Fitch** survived Acts I–II, he corners you outside Sierra Escrow with his latest **amended death certificate** before you go in—yielding another piece of physical harassment proof or a notarizable signature.
-   * **The Flooded Sewer Breach (Stealth / Lockpick / Combat):** Cut a deal with Wright smugglers or Van Graff rail crews to blow through monster-choked pre-war sewers beneath Virgin Street.
-   * **Dinner in the Lion's Den (Psychological Duel):** Accept Lindqvist's invitation, walk past armed guards, and debate her face-to-face over soup-line numbers and Navarro while planting a tap or lifting her vault chime code.
-3. **Going Hot:** The second you pull **The Exemption List Copy** and **Vault 26's Access Coordinates**, brass shutters slam down and **Assessor** sentry frames wake up (shielded until you kill their ceiling relay; a **Crier Voice-Box** stalls standard Assessors for 2 turns, capped at **1 use per fight / 4-turn cooldown** so they stay dangerous, while a **Repo Foreclosure Writ** spends 1 consumable charge to confiscate Title Guild escorts' ammo crates). Fight down marble stairs, blow the skylight onto the rooftops, or bluff the lobby guards into thinking it's a drill.
+**Caleb, Shark Club Lot #14.** He's a Vault City loader. In the pens he names every rotten board on the freight dock. If he escaped, he meets you on the outside with a pry bar. Pull the hinge pins during the boxing crowd's exit, buy out the lots with clean money, or take the block for Bishop. Free the captive workers for `shark_club_leased_freed`. Buyers can take them straight back unless you also unlock the street gate. A freed Caleb stays behind to do it himself if you won't.
 
----
+> **Caleb** — When they ask can I lift a piano, tell 'em yes.
+>
+> **You** — Can you?
+>
+> **Caleb** — There's four men here came in together. They don't split a piano crew.
 
-## HUB 5: VAULT 26 ("THE PERPETUAL LEDGER") (Ring 4 · Lv 13–16 · 4d Hub)
+**The Broker's table.** A personal sale of living workers at Gecko, Modoc, the Den or Redding earns a Broker Writ on delivery. A cold start is possible here by delivering the pen keys to Bishop and taking commission on a sale. The Writ opens the back room. Personally auction a second distinct consignment at the Shark Club under that Writ and accept Bishop's Made-Man cut for **full Broker**. On a cold start the club's separate laundry gang is the second lot. Never charge for the same person twice. Cash, discounted energy hardware and one call on Bishop's gunmen follow. A buyer who immediately releases a gang gets neither commission nor Writ.
 
-### Psychological Horror & The Nesting Deathclaw
-Buried inside a collapsed Interstate 80 snow-shed west of New Reno lies **Vault 26**—unallocated across all *Fallout* games and TV Seasons 1–2. Its upper decks saw a bloody riot around 2220; the lower core stayed sealed until Lindqvist's crews cut through the freight shaft in 2269.
+Every human sale has [personal consequences](05_SIDE_QUESTS_AND_COMPANIONS.md), even before the Writ arrives. Only the people actually delivered can be seen in new collars at the gate. The chance to free them then is real. Nobody refunds the lost months.
 
-* **Snow-Shed Entry (Set-Piece Twist):** A **nesting deathclaw** blocks the critical path inside the collapsed I-80 snow-shed. Fight it in tight concrete cover, sneak past its nest, or **lure it straight into the robo-bailiffs** guarding Vault 26's outer atrium.
+### Temptations
 
-**The Vault-Tec Experiment:**  
-Vault-Tec locked 500 dwellers inside a vault where an Overseer AI (`OVERSEER-AUDIT-1`) billed residents for **every breath of filtered air, every liter of water, and every square foot of bunk space**. Over three generations, the AI jacked up prices until 90% of the vault was tagged `UNVERIFIED`—and when they couldn't pay, **it calmly shut off the oxygen to the lower decks**.
+Quote half a day for each bout, betting session or special freight job. The gala, dinner and the heist fit inside the hub. A Redding pickup still costs the actual trip.
 
-### Exploring Vault 26
-* **Level 1 — The Brass Atrium & Quartermaster Bay:** Flickering 1950s kiosks, rusted pay-turnstiles, manic robo-bailiffs demanding overdue "air fees" with buzzsaws and flamers, and Title Guild checkpoints.
-  * **Vault-Tec Satisfaction Survey:** A pristine chrome customer-service kiosk still chirps beside the turnstiles. Submitting a **5-star rating** (*"Exceeded Pre-War Expectations!"*) flags you as a *"Preferred Resident"* and buys a **+30-second oxygen buffer** during Level 3's purge countdown; slamming **1-star** triggers an immediate *"Malicious Compliance Penalty"* that **accelerates the oxygen purge** while spitting out a passive-aggressive 1-cap refund coupon.
-  * **Quartermaster Bay — Blank Notice to Vacate:** Inside the locked Vault 26 Quartermaster Bay sits a stack of watermarked pre-war **Blank Notice to Vacate** forms. Empty on their own, a form stamped with a valid official signature (**Lindqvist's war-bond signature**, **Halvorsen's signature** if flipped/arrested, **Proconsul Mercer's restoration writ copy**, or **Barnaby Fitch's notarized signature**—authenticated by the Redding–Reno **Notary Ghoul**) can be served directly into **The Chief Bailiff's** command slot in Act IV's Vault 8 Core (*"Serve Notice"*).
-* **Level 2 — The Debtors' Stacks & The Zero-Footprint Rehousing Wing:** Dim corridors lit by red strobes and chalk escape marks matching Old Sneed's tunnel code. Behind a sealed freight hatch lies the **2077 Rehousing Wing**: the vault's original evictees neatly folded into numbered cold-storage lockers—each with a crisp Vault-Tec name tag, a cheerful **`"RELOCATED TO ZERO-FOOTPRINT HOUSING"`** sticker, and a `$0.00` balance sheet stapled to the glass.
-  * **Tenant #04 — Maren Holt (`SUSPENDED / IN-ESCROW LEGACY HOLDOVER`):** In the wing's last powered cryo-medical pod lies **Maren Holt**, a catatonic Klamath trapper hauled down in 2269 and kept alive on minimal IV drips because `OVERSEER-AUDIT-1` froze her account at exact **`$0.00`**. Under CENSUS-NET's strict **single Active Primary Tenant of Record** rule, Maren is *not* a competing primary or successor claimant—she is classified as a **suspended, in-escrow legacy holdover**. Because a suspended holdover cannot execute active deeds, Lindqvist ignored her, yet her `$0.00` pod still registers as a residual settlement lien that drags against full automated liquidation:
-    * **Pull the Plug (Physical Disconnect):** Ends her life support and clears her suspended escrow lien—**accelerating depot pressure** while leaving Lot #09 as the sole unencumbered entry on the District ledger.
-    * **Keep Her Alive:** Stabilize or leave her `$0.00` pod running (Medicine/Repair), preserving her suspended escrow drag against instant foreclosure and keeping her alive for epilogue rescue.
-    * **Cede Active Tenancy into Maren's Escrow Pod:** Voluntarily sign Lot #09's **single Active Primary Tenant slot** over into Maren's sealed `$0.00` suspended-escrow record (striking Lot #09 off the active line just as Calloway struck himself off for you). Because `OVERSEER-AUDIT-1` cannot bill or foreclose on a suspended `$0.00` cryo-account, CENSUS-NET locks into an infinite zero-balance probate stall without burning living frontier witnesses on the Council floor—anchoring **Ending #2: *The Shadow Charter***.
-* **Level 3 — The Dark Core (`OVERSEER-AUDIT-1`):** The humming nerve center wired straight into Vault 8—held by **Lindqvist's holo-proxy and her elite guard squad** (with shielded Assessors).
+* **Jungle Gym.** Box clean, take a third-round dive or bet your own money and break the fix. A double-cross buys a [Bishop squad](06_RANDOM_ENCOUNTERS.md). At low IN an X on the bar tab enters you as a heavyweight. Take the fight with no buyout, or make weight by standing off the scale and take your refund in beer.
+* **Dead-Pool Pit.** A board offers Gecko, Modoc, Redding or the Stacks as the first district to burn. The house knows the dispatch order. Redding's condemned yard doesn't qualify. A rigged Crier feed can force early payout on another town. Loaded Dice can get you thrown out naked, armed guards looking for you and your equipment in a reclaimable camera locker. A bet on a prevented fire loses.
+* **Spur run.** Sylvia offers plasma cells and Jet money for a sealed crate from Redding. Open it and the clinic will take the medicine but Sylvia wants her cells back. Keep it sealed and the Wrights turn hostile if they catch you. Jet buys two AP for tonight's fight in this design. Addiction costs a full day to dry out, once per actual detox. The clock shows the cost before dosing.
+* **Commercial Row.** A living McAllister spared at Relay 04 sold his armor in pieces. Help him slip the NCR net for a freight-shaft code and directions to Navarro. He remains a contact unless the [criminal berth](05_SIDE_QUESTS_AND_COMPANIONS.md) is taken. A friendly Torrence at the old radio tower can separate Escrow traffic from the carrier, but expects the vault uplink destroyed. Leave it live and the scouts take back their safe-conduct.
 
-### The Act III Climax — The Exemption List & Calloway's Sacrifice
-Inside the Core, `OVERSEER-AUDIT-1` reads the **real exemption list** aloud:
-* **Gecko — Poseidon Reactor Core:** *Exempt (Essential Power Infrastructure).* **Gecko — Residential Quarters:** *Not exempt.*
-* **Modoc — Gentry Seed Barn:** *Exempt (Requisitionable Agricultural Stock).* **Modoc — Creek Homesteads:** *Not exempt.*
-* **Last line:** **`"Vault City, Stacks: not exempt"`** — filed under *Unincorporated Buffer* beneath **Councilor Halvorsen's** own *Vault City Proper* exemption signature, turning his snobbery against him.
-* Then the terminal shows the Active Primary Tenant line directly above yours, struck through: **Calloway**. The District allows only **one Active Primary Tenant of Record** at a time (Maren Holt's cryo-pod stays parked on the separate suspended-escrow sub-ledger). **Calloway knew what was coming and signed the Northern Reclamation District over to someone who could still run.**
+### Meeting three · dinner over the bank
 
-Then **Lindqvist's proxy seals the lower deck and triggers the AI's oxygen purge**—while `OVERSEER-AUDIT-1` politely reads your *"overdue oxygen balance"* over the intercom. Fight through the red strobes, or **out-think the machine (High INT / Science)**: prove Lindqvist's 2269 forced breach racked up 55 years of unpaid air and trespass fees, triggering an automated *"Insolvency Audit"* that turns the vault's own robo-bailiffs against her guards.
+Lindqvist rents two rooms. She lives in the one without a window and grows onions in the other. Her sister **Una** has come to collect a sack of them. If you released the field truck, Una has driven it back. If you gave up the camp address she asks why there are now men taking measurements at the mess tent.
 
-**Five Ways to Play the Core:**
-1. **Pull the Master Exemption Drive:** Carry the signed Halvorsen page and Calloway's transfer record home to Act IV.
-2. **Blow the Uplink (Sabotage / Tech / Brotherhood):** Fry the outbound relay to Vault 8—buying **+4 Sabotage Days**, disabling one **Chief Bailiff** relay, and forcing Lindqvist to open the depots by hand.
-3. **Link the Frontier Towns (Speech / Science):** Patch the Stacks, Gecko, and Modoc straight into Lot #09's tenancy record.
-4. **Take Lindqvist's Seat (Ruthless):** Co-sign her roll, stop the purge, and march back to Vault City as a Title Guild director.
-5. **Low-INT ("Jam the Chute"):** Cram a greasy Vault 13 laundry slip into the pneumatic sorter until brass tubes explode, tripping the emergency vents and buying **+4 Sabotage Days**—**while shredding the pristine Halvorsen exemption page**, costing you the physical proof needed to flip Halvorsen cleanly on Act IV's Council floor.
+> **Una** — Did she tell you about my seat?
+>
+> **Lindqvist** — Please.
+>
+> **Una** — She puts me in every story. There were eleven people on that truck.
 
-**Real Clock Preserved (60-Day Base / 72-Day Ceiling):** When you walk out of the snow-shed, the journal shows the actual day you earned against the 60-day deadline (72-day hard ceiling with sabotage delays)—whether you have a week to spare, two days left, or you're already past Day 60 and racing home toward a burning skyline.
+Leave them alone a minute. Beatrice takes a darned sock from the stove rail and turns it right side out on her sister's foot. Una lets her. The other sock stays on the rail.
 
----
+If you saw the wheelbarrow jam, put the bent axle pin beside her plate. She admits she used a survey older than most of the men who died. If you took the truck south, she offers you the dead driver's pay. If you served short bowls, she asks how many people followed you home. Present Navarro's recording if obtained. Beatrice delayed a fuel run to save trained mechanics and then concealed the names of the passengers left on the apron. She calls it triage until Una asks who got the spare fuel.
 
-## CLASSIC *FALLOUT 2* ENDGAME DETOURS (3d Each · Ring 4 / 4+)
+**Play the offer.** Sign for a warehouse inspection and she opens the scales to a joint count. She keeps the only duplicate key unless you put it in Una's hand. Give her the trial route, and she will protect one shipment, learning which drivers can be threatened. Refuse, plant a listening coil under the table or take the vault chime pattern off the dumbwaiter. If you fired at the soup line, a hurt Beatrice may insist on a barred service window, two empty hands and compensation to the kitchen. Refuse terms and the meeting is lost. If imprisoned, speak through the infirmary gate. If dead, Una comes to recover her things, not to make her offer.
 
-### 1. Sierra Army Depot (SAD) — The Pre-War Killbox (Ring 4 / Lv 14–17 · 1.5d one-way NW of Reno)
-* **Classic *FO2* Danger:** Lethal automated turrets, shock-mines, and **Assessor** sentry bots guard the outer yard.
-* **Multi-Discipline Approaches:** Heavy-weapons breach; **Science/Repair** (spoof a Defense Logistics inspection code or debate a half-lucid Level 3 military logistics brain-bot); or **Stealth/Outdoorsman** through a collapsed drainage culvert.
-* **Grotesque Set Piece — `TRIAGE-9` (The Polite Surgeon):** Deep in the sub-basement, an intact pre-war automated surgical arm is still cheerfully sorting 200-year-old skeletons into **`"ECONOMICALLY VIABLE"`** and **`"COMPOST"`** bins. Letting it "audit" you—either on a passed Science check or by surviving a botched one—bolts a visibly ugly **Pre-War Reclamation Clamp** onto your limb (unique cyber-perk: **+DT, immune to limb cripple, -1 CHR**, and Bailiffs hesitate for 1 turn because their scanners tag you as *"Partial Municipal Property"*).
-* **Payoff:** Pulls a **Pre-War Triage Black Box** proving CENSUS-NET's reclamation depots were built as a wartime cull engine + top-tier gear, **forged tenancy tags / eviction chits**, a **Decoy Parcel Beacon**, and a consumable **Repo Foreclosure Writ** (1 charge per writ; works only on Title Guild / Sierra Escrow / debt-flagged merc outfits).
+> **You** — You could have called Fitch off.
+>
+> **Lindqvist** — I did. When I found out what a live tenant could sign for me.
+>
+> **You** — When was that?
+>
+> She butters the bread right out to the crust. “Before I paid him.”
 
-### 2. Navarro Ruins — Coastal Storm Warzone (Ring 4+ / Lv 15–18 · 2.5d one-way W of Redding; 1.5d w/ Cass)
-* **Classic *FO2* Danger:** Sacked by NCR around 2246; now a rain-lashed firefight between **Brotherhood T-51b salvage knights**, **NCR Ranger recon squads**, and **cornered ex-Enclave stragglers** amid crashed vertibirds. Never restores an intact Enclave army.
-* **Multi-Discipline Approaches:** Pick a side in the storm; **Psychology/Politics** (use **Knight Torrence's** BoS codes or Castellano's NCR credentials to broker a 20-minute evacuation truce over unstable reactor fuel); or **Stealth/Science** through storm-flooded fuel ducts.
-* **Payoff:** Recovers **Corporal McAllister's** stash and **Lindqvist's** pre-2246 transfer holodisk, unlocking a clean Vault 26 backdoor and elite late-game gear.
+If you didn't meet at the rail, Una brings the missing eleven into the conversation by counting dinner places. If Una is dead or missing, leave the onions in the window. Beatrice cuts one, stops, then cuts another. Don't play the family exchange.
+
+She wanted somebody who could put a frightened town on a wagon voluntarily. She was unwilling to bet her warehouses on finding one. Voss kept the completion bonus alive. Check the two dates on the dumbwaiter cash hook. The recall went by ordinary post. The fee went by wire. A live signature buys her cheaper control than an army. An unopposed death buys Voss a payout. Bring Fitch's amended certificates to the service window and hear her offer him up by name.
+
+### Sierra Escrow & Trust
+
+1. **Pick a way in.** Win a place at the war-bond gala by gambling or bluffing, lift a biometric pass and take a facsimile of Lindqvist's underwriting signature. Use dinner's chime, then operate the lift from inside the serving cage. Or take a smuggler through the flooded sewer. Without a friend, follow the hot discharge, break the grille and face the things nesting there. A VIP pass gets you to the counter, never into the safe. A pre-yard visitor can case the building, play the election and spend money, but the case drum hasn't arrived. Reserve the three-way ambush for its first delivery night.
+2. **Take the risk.** The Exemption List Copy is a tracing without its underlying street map. Boilers, a dry barn, a clean ring around a well. A clipped photographic corner shows the heel marks on the Council rail. Take the case number and Vault 26 coordinates from the same drum. If the bank is burning, rub the duplicate number from the brass fire plate by the street, then set the cylinder to the stamped snow-shed mile. Lose the tracing and the fraud evidence.
+3. **Get out.** Lifting the drum closes the shutters. A shielded Assessor watches the lobby. Drop its ceiling relay with the chandelier, call a drill through the speaker, reclaim the escorts' ammunition with a Repo Writ or get to the roof through the skylight. A Voice-Box buys two turns. If you've auctioned people for Bishop the hired guns will hold one landing. A worker you freed knows a service stair.
+4. **Make a decision in daylight.** Give the buyer list to the kitchens for independent inspections. They strike one profiteer off the haul and need another driver. Give it to Dace for fuel and let him choose the scales. This counts against independent delivery until the drivers seize them back.
+
+## Vault 26 · The Perpetual Ledger
+
+A local designation on a buried I-80 freight spur. [Continuity status](07_CANON_AUDIT_2274.md) is deliberately provisional. Five hundred entrants once paid for water, beds and filtered air. By the third generation nine in ten accounts were unverified. The lower air supply eventually stopped. The upper galleries show a much later fight around 2220. The Guild's 2269 cutting torch left bright metal in an older scar.
+
+### Above the snow line
+
+A nesting deathclaw is dragging a highway sign into the shed, painted face down. Wait and see it lay the sign over a gap that lets snow onto its eggs. Fight under the concrete beams, ease past while it works or ring a quartermaster bell and let the outer Bailiffs come looking. With the Navarro code, reach the freight shaft from the far side of the nest and skip the atrium checkpoint. Selling Relay 04 intelligence adds a Guild sentry and closes the unguarded freight landing, never the service ladder.
+
+### Level 1 · small courtesies
+
+One turnstile has a polished little swing gate for children. It only opens when the adult lets go of the child's hand. Two robots argue in whispers about an overdue family admission. Pay the air fee, show Lenny's ridiculous water chip, use the salesman's elevator code or take the tools off one of them. Keep the fight in this room.
+
+Rate the service. Five stars reserves thirty extra seconds of oxygen. One star returns a single cap on a coupon and vents thirty seconds from the purge reserve. Walk past for the standard limit. Show the actual gauge move. Inside the locked Quartermaster Bay, pick the drawer or wind the stock carousel by hand while a partner holds the gate. Alone, brace it with the turnstile arm. Take a watermarked **Blank Notice to Vacate** (`v26_blank_notice`). Secure a [valid signature](04_ACT4_THE_CHARTER.md) before service.
+
+### Level 2 · leave the sound of your boots in
+
+In the Debtors' Stacks the doors open outwards. In the first rooms furniture is pushed against them from the hall. In the last room the table is set for six. The dining chairs stand on the table with their legs in the air. Someone washed the floor before leaving.
+
+Turn on an air vent. Behind the baseboard, paper birds stand up one after another. The last one stays flat. Follow the dead branch to a child's inhaler spliced into the common pipe. A small brass weight has been taped to the button. No diary explains it.
+
+Old chalk marks resemble Sneed's. Follow them to the dead-letter chute and **T-09**, still waiting at a door with no hinges. Buzzer can carry the counterfoil, never sign the oath. Leave a way back for [Final Delivery](05_SIDE_QUESTS_AND_COMPANIONS.md).
+
+In the 2077 Rehousing Wing open a metal locker. The person inside has been folded at both hips to fit. A comb, carefully cleaned, is tied to their wrist. The little occupancy dial reads zero. Down the row each door says **RELOCATED TO ZERO-FOOTPRINT HOUSING**. One latch is moving. Its bent bar touches a tube that pulses once a second.
+
+### Maren Holt · Tenant #04
+
+The glass reads `SUSPENDED / IN-ESCROW LEGACY HOLDOVER`. Maren was taken from Klamath in 2269 during an earlier Guild trial. Her trapper's mitten has been cut open lengthwise to admit a line. Warm it between your palms and try to put it back. No response. Behind the glass a little triangle of hair is growing back where somebody shaved her head.
+
+Her account reached `$0.00` as medical suspension began. The bank can't collect a balance, discharge a patient or issue a second lease against that collateral. She never occupied Calloway's active line. Her older claim holds back the second wave until the first inspection interval. Killing her would be settlement tampering, visible at the bank. That is why Voss has kept paying for coolant.
+
+* **Keep.** Leave the independent life circuit on. Repair the pump or use Medicine to stabilize her for evacuation. A working pod preserves the interval. Arrange a staffed litter for removal after shutdown. Without care she remains below with a finite supply.
+* **Disconnect.** The heart trace ends. The lien releases. On automatic launch the first two targets dispatch together. If already late advance one outstanding wave now. Never charge it twice. Recover the emergency cell for an air bypass. Taking a life here has witnesses if you brought them.
+* **Cede.** At the core, with the pod alive and the appeal still open, surrender your one title *into* its frozen account. The outgoing tenant can surrender a disputed interest with the original counterfoil. The bank will take a house from anybody. It takes a witness to get anything out. No replacement person is certified.
+
+  The primary line closes into the lien. To liquidate, the bank must settle the lien first. To settle it the machine requires a discharge order from the active tenant. There is no longer one. That circular demand locks automatic probate indefinitely. No personal tag, oath, directorship or new claim. Choose the Shadow Charter. The emergency breaker still needs securing at home. You have made a woman who cannot answer responsible for your safety. If you later take her out, isolate the depots first. After dispatch the display rejects surrender, but physical neutralization can still buy Shadow.
+
+Set `maren_holt_outcome` at departure. A cession requires the actual functioning hold at the moment of the pull. Track care and survival separately. The pod does not draw air through the rooms about to purge.
+
+### Level 3 · register the street you slept on
+
+Slide the bank tracing onto the light table. Without it, turn the vault's parcel drum by hand. A needle follows the boundary of a bedroom, turns at a wall, passes through a second bed. The table has the same height and brass edge as the auction rail.
+
+> **OVERSEER-AUDIT-1** — Gecko. Poseidon reactor core. Exempt.
+>
+> Turn the wheel. Mina's kitchen lights up.
+>
+> **Audit** — Residential quarters. Not exempt.
+>
+> Turn again. The rectangle fits Ruthie's barn down to the width of its loading step.
+>
+> **Audit** — Seed reserve. Exempt. Creek homesteads. Not exempt.
+>
+> Vault City Proper. The Inner Wall and Vault 8 stay white. There is the room Edie wanted. There is the laundry yard. The needle runs back and forth once, counting the beds in the house where you used to sleep.
+>
+> **Audit** — Vault City, Stacks: not exempt.
+
+Let the motor run out. Hold the wheel and feel it tug. Ask for the next page only when ready. The Outer Courtyard and Stacks lie in an unincorporated buffer. Halvorsen signed that boundary. He knew who would go without heat. The little flame punch was added later by the Guild.
+
+Above your own brass strip lies Calloway's, struck through. A reader of Archive 2272 may say **“Show me the refusals.”** Otherwise offer **“Who gave you my name?”** The replay shows the second candidate pulling his hand away and the empty rectangle where your assent should be. Nobody asks you to forgive them.
+
+### The purge
+
+Lindqvist appears by wire if free. If she has seen the independent count, she wants to know who has the second key. Tell her and she calls that person's bluff with a private offer for their household. A driver paid fairly refuses. One compelled by force takes the offer. Without her, Voss calls in the account. Cutting the line or killing both still trips the audit's trespass cycle.
+
+The warning light comes on **after** the player releases the table. Give 180 active seconds, modified by the survey. Pause during choices and menus. In combat spend six seconds per round instead.
+
+Open a refuge by pumping the big red handle, fight through guards and shielded Assessors, or bill the intruders for air. Eleven masked entries on the breach reel have run five years apiece since 2269. **55 person-years**, five calendar years. High Science or a sharp reader can force an insolvency audit and turn the robots on the guards. At zero the sealed rescue sled ejects you injured, losing loose evidence and leaving anyone outside the refuge behind. The outer recorder still punches the fifth return. It records an executed surrender, not a promise to do it. Losing the page or Buzzer never takes the counterfoil with them.
+
+**Give the player two pulls on the work drum before venting.** Explain the exclusivities before the first pull. Return the cylinder automatically. A blank notice already pocketed travels inside it.
+
+| Pull | Cost and combination |
+| --- | --- |
+| Take the master exemption drive | `v26_halvorsen_page` and the transfer record, unless the chute destroys the original. A photograph supports the story but can't authenticate the punch. |
+| Blow the uplink | `v26_uplink_blown`, four days if timely and one fewer relay. Physical fuses go last. The queued town link cannot survive this. The isolated depot timers still run. |
+| Link the frontier | Bind the Stacks, Gecko and Modoc as service addresses under your one line, no extra tenants. Get a live warning channel for the political or technical return. Excludes destruction, cession and command. |
+| Co-sign the roll | Stop the purge as a junior director. Hold the Guild key for the command route or betray them at home. Requires a living signatory, Lindqvist or Voss. Excludes sabotage and cession. |
+| Jam the chute | Low IN can stuff a greasy laundry slip into the pneumatic sorter. Emergency vents open. Same outage as demolition, **shreds the original even if already selected**. No clean Halvorsen flip. |
+
+Cession uses one pull in place of linking. It can combine with demolition or the jam only if you surrender first. It freezes the calendar benefit, never the relay kill. The two destruction methods exclude each other. Confirm both pulls before the last motion and warn if it will invalidate a page or close another route. A late co-signature buys local command only. If both pulls are lost, go home with the recorder. No proof is mandatory for a physical return.
+
+## Outlying jobs · three days each
+
+**Sierra Army Depot, northwest of Reno.** Turrets, mines and an Assessor cover the open yard. Breach with heavy weapons, crawl the drain, spoof a logistics inspection or persuade the damaged Level 3 brain to discharge you. Below, TRIAGE-9 is sorting bones into economically viable and compost. Submit to its examination and get a Reclamation Clamp whether you pass Science or survive a botched fitting. Extra DT, immunity to crippling on that limb, minus one Charisma. Scanners hesitate one turn over partial municipal property.
+
+Salvage `sad_triage_blackbox`, wartime test footage of an occupied clearance, tags, eviction chits, a decoy beacon and one Repo Writ. It shows what the system was built to do, never who signed this year's map.
+
+**Navarro ruins, west of Redding.** In a coastal storm pick a side among Brotherhood salvage, NCR Rangers and holdouts, use Torrence's codes or Castellano's credentials for a twenty-minute fuel truce, or take the flooded ducts.
+
+The last transfer reel plays a truck backing up for a stretcher. A voice counts eleven aboard. Another driver calls for the fuel bowser. It goes past without stopping. The eleven climb down again. In a later frame Una is carrying the stretcher on foot. Compare the revised list with `navarro_lindqvist_disk`. Recover McAllister's stash, heavy gear and a second source of the freight code. After the vault, use the disk for testimony. The code has no value after the last descent.

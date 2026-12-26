@@ -1,81 +1,165 @@
-# ACT I → ACT II CONTINUITY BRIDGE (VAULT CITY, 2274 — REV 14)
+# I · The Second Auction · Revision 15
 
-This document locks the handoff from the playable Act I vertical slice (`/home/User/Fallout-Game/servants/`) into Act II (*Unverified*) while keeping *Fallout 2* (2241–2242) → 2274 continuity intact.
+**Playable today** means the thirteen Vault City maps, including the slides and continued local exploration. Check [dialogue and gates](../../servants/data/dialogs.js), [places](../../servants/data/zones.js), [yard cast](../../servants/data/npcs.js), [inventory transcripts](../../servants/data/items.js) and [party and death handling](../../servants/engine/modules.js). The scenes marked **proposed** and everything after leaving the perimeter belong to the campaign design. No road clock is running behind a player exploring the slice.
 
----
+## Before anybody needs a hero
 
-## 1. Reconciling Lot #09's "Vault 13-Born" Origin (2242 → 2274)
+**Live.** Read the bond receipt. You carry laundry tallies between Processing, the Stacks and Courtyard barracks. The suit can open a conversation or give you away. Armor covers it. Vance guards the Annex. Somebody has beaten Toma almost to death under the yard awning.
 
-In *Fallout 2* (2241–2242), the Enclave kidnapped Vault 13's human dwellers, replaced them with intelligent Deathclaws (later wiped out by Frank Horrigan), and the Chosen One rescued the humans from Poseidon Oil Rig to co-found **New Arroyo**.
+**Proposed opening.** Let the player hear the following while walking to him. No compulsory shift, no conversation that can cost Toma his first day.
 
-All six selectable Act I origins (`servants/data/dialogs.js`: `voluntary`, `raided`, `slaver`, `outsideBorn`, `expelled`, `dontRemember`) fit this history and pay off during **The Vault 13 Diaspora** side quest:
-* **`voluntary` / `raided` / `slaver` (Age ~32–34):** Born inside Vault 13 shortly before the 2241 Enclave raid (or rescued as an infant and raised among Vault 13 elders inside New Arroyo or a northern splinter camp), before leaving the road voluntarily, being seized by an Acquisition patrol, or getting bought off a Den slaver chain. Your Vault 13 jumpsuit is genuine family stock.
-* **`outsideBorn`:** Born on the road or in New Arroyo to Vault 13 survivors or descendants of the 2162 Vault 13 schism that followed the Vault Dweller out.
-* **`expelled`:** Expelled by conservative surviving Vault 13 Elders who clung to old Overseer isolationism even after 2242—so Dr. Troy's Act I line (*"Expelled by your own Vault 13 Overseer… just like the original Vault Dweller in 2161"*) holds true.
-* **`dontRemember`:** Woke in Processing with collar-intake sedative amnesia; running the Vault 8 Auto-Doc neural-toxicology scan (`originPayoffUsed.autoDocMemory`) recovers Halvorsen's order to stamp your file `UNVERIFIED` and Calloway's bid to protect you.
-
----
-
-## 2. Returning *Fallout 2* Vault City Characters in 2274 (+33 Years)
-
-* **Dr. Troy (Chief Medical Officer, Vault 8):** In his late 60s / early 70s—silver-haired, still running Vault 8's medical bay thanks to Auto-Doc care. Remembers when the Chosen One smuggled him Jet to synthesize the Jet Antidote in 2241.
-* **Sergeant Stark (Vault City Security Chief):** In his early-to-mid 60s—a grizzled career officer who served under First Citizen Lynette in 2241 and despises New Reno meddling in Vault City security.
-* **The Spittoon (Outer Courtyard Bar):** Formerly owned in 2241 by **John Cassidy** (companion of the Chosen One and father of **Rose of Sharon Cassidy**). Sergeant Stark still remembers shaking down John Cassidy behind the bar in 2241—a detail you can bring up with Cass in Act II.
-
----
-
-## 3. Act I Choices Carried Forward
-
-| Act I Flag / Quest | Act II–IV Payoff |
-| :--- | :--- |
-| **Origin (`voluntary`, `raided`, `slaver`, `outsideBorn`, `expelled`, `dontRemember`)** | Pays off in **The Vault 13 Diaspora** side quest, shaping who recognizes your family and which Heritage Perk you earn. |
-| **Connar's 2268 Final Holodisk (`connarLastStandLooted`)** | Recovered from the Overflow Cistern & played for Marta, Old Sneed, and Roxy → unites all three Stacks cells into a **United Stacks Delegation** in Act IV. |
-| **Murder on Citizen's Walk (`murderOutcome` — Probate Clerk Guthrie)** | `exposed`: Halvorsen enters Act II under house arrest (in Act IV he appears only as a witness; show him the Stacks on the exemption list and he testifies against Lindqvist). `blackmailed`: Halvorsen feeds you Title Guild intel in Act III. `framedHollis`: Dr. Troy's clinic is understaffed in Act IV. |
-| **Relay 04 — Ghosts of Navarro (`haleOutcome` / `bosRecognized`)** | Sided with **Knight Torrence**: Brotherhood scouts grant safe passage in New Reno and help crack CENSUS-NET's signal. Spared **Corporal McAllister** (`talked`): McAllister surfaces in New Reno as a **non-roster Act III contact** with a Vault 26 backdoor and a lead to **Navarro Ruins** (and only becomes eligible as an alternate recruit for the **Broker-exclusive companion slot** if you burn or leverage his Navarro dossier on the villain track). Sold disk to **Halvorsen** (`corvusSold`): Vault 26 security is heavier. |
-| **The Bounty on Della (`dornResolved`)** | Freed Della & handled Butch (`duel`, `tricked`, or `joraHidden`) → Della opens doors in **Modoc**, and Butch's old gang boss in **The Den** puts a price on your head. Sold Della to Butch (`soldJora`) → Modoc homesteaders meet you with shotguns. |
-| **Trix (`bexCisternAlly`)** | Survives Act I → full Act II companion with their raided-caravan revenge arc stretching from **The Den** to **Redding**. |
-| **Vault 8 Water Chip Relic (`waterChipsFound`)** | Pocketed from Vault 8's shipping-error crate → triggers unique dialogue with **Lenny** in Gecko and **Vault 26's Quartermaster bots**. |
-| **Dr. Troy Auto-Doc Memory & Autopsy (`originPayoffUsed.autoDocMemory` / `murderClues.autopsy`)** | Proves Halvorsen ordered your `UNVERIFIED` stamp to trap you inside the walls (and confirmed Vault 8 surgical sedative killed Guthrie)—physical proof you can slam down in Act IV. |
-
----
-
-## 4. Act II Opening Beat: Your Own Death (Day 1 on the Road)
-
-No matter which of the 11 Act I endings got you out of Vault City, Act II opens on **Day 1** with **Barnaby Fitch** waiting on whichever road your exit takes (the Gecko pipeline road by default):
-
-> Day 1. The Gecko pipeline road. A man in a clean coat sits at a folding table in the middle of the road, two riflemen behind him.
+> **Mira** — You know how to fold a fitted sheet?
 >
-> “Lot Nine? Good. Saves me the ride.” He turns a paper so you can read it. Your name. A cause of death. Tomorrow's date.
+> **You** — Yes.
 >
-> “I do hate to be early,” says Barnaby Fitch. “Would you hold still?”
+> **Mira** — Then get the hell over here. We got a bet on.
 
-* **Shoot through the table:** Open fire immediately before the riflemen shoulder their guns.
-* **Snatch the certificate and run** for the pipe gallery (Agility / Stealth).
-* **Talk him into showing you the signature** (Speech / Psychology)—exposing **Beatrice Lindqvist's** name (and on `chiefServant`, **Halvorsen's** countersignature—your own employer).
-* **Low-INT:** *"Is that me? I look tired."* *(Fitch blinks once, then raises his rifles on the next beat.)*
-* **Recurring Fitch Carry-Forward:** If **Barnaby Fitch** survives Day 1 (you fled, talked out the signature, or left him breathing), he returns across Acts II–III with freshly **amended death certificates** re-dating your demise after every hub you survive—collectible as **physical harassment proof** or usable as **leveraged witness testimony** on Act IV's Council floor (and his signature can be notarized for Vault 26's **Blank Notice to Vacate**).
+Put two corners inside the other two. Mira pays in half an orange. If you bunch the sheet into a loaf and sit on it, she wins a cigarette off the wash crew. If you pass by, hear the whole yard cheer somebody else. Later at the caravan hitch she saves you a seat on an upturned tub. Ask what the orange cost. She looks at the dog. “Well, he wasn't going to eat the peel.”
 
-However the ambush ends, you are now **Marked Dead**, you hold **Calloway's Brass Cylinder** pointing to the three survey sites (Gecko, Modoc, Redding), and a live **60-day count** starts in your journal (**55 days** on the `scandal` route).
+### The second bed · proposed, first two days
 
-### Why No Day 1 or Local Registrar Can Overturn the Death Certificate
-Players cannot short-circuit the plot by walking straight back to Vault City's gate clerk or a county office on Day 1:
-* **District Jurisdictional Lock:** Fitch filed the estate under **Northern Reclamation District probate**, which CENSUS-NET only lets a **District Registrar of Record** overturn from the Vault 8 Council terminal during a formal hearing. County adjusters (**Artie Delvecchio**), Redding assay clerks, and roadside notaries (**The Notary Ghoul**) have zero probate jurisdiction to void a District death entry.
-* **Compromised Clerks & Pre-Annexation Freeze:** Vault City's outer-gate processing clerks are Halvorsen appointees operating under Lindqvist's pre-annexation probate freeze—turning back any outer-court petition until the full Act IV Charter session convenes.
-* **`citizenExam` Courtesy vs. Probate Standing:** Even if you passed Proconsul Mercer's **`citizenExam`** in Act I, your badge confers **Provisional Citizen access** inside the wall, not CENSUS-NET probate adjudication. Guards may salute you at the gate, but your name still reads *Deceased* on the Vault 8 registry until a living **District resident swears under their birth name** on the Council floor in Act IV.
+In the Stacks, Edie Vale has been free for six hours. Citizen Bellis left her freedom and his grown sons want her bunk by dark. She has folded her work dress into a pillowcase so she can tell people she's moving. Her friend Tessa has a second bed. Somebody sleeps in it every night while Tessa works.
 
-### All 11 Act I Endings (+ Indentured Breakout) — Starting Gear, Sponsors & Pursuers
+> **Edie** — They'll hire me at the baths. First pay's in ten days.
+>
+> **You** — Could leave.
+>
+> **Edie** — I did. I got as far as the ditch. Do you know what side you're meant to walk on?
 
-| Act I Outcome (`act1Outcome`) | Starting Street Status | Starting Sponsor / Pursuer | Road Where Fitch Sets His Table |
-| :--- | :--- | :--- | :--- |
-| **`reformist`** *(Marsh's Bond)* | Marked Dead (Marsh's Writ) | **Sponsor:** Councilor Marsh. **Pursuer:** Halvorsen's fixers. | Gecko pipeline road, sent north to investigate why Gecko's power treaty is flagged for shutdown. |
-| **`charter`** *(Calloway's Article IV)* | Marked Dead (Free Wastelander) | **Sponsor:** Independent. **Pursuer:** Title Guild bounty crews. | Southern highway past the gate; a courier slipped Calloway's brass cylinder into your pack before Fitch steps out. |
-| **`citizenExam`** *(Provisional Citizen)* | Marked Dead (Provisional Courtesy) | **Sponsor:** Vault City. **Pursuer:** Hardliner resentment + frontier distrust. | Gecko road; guards saluted your Provisional badge at the gate—courtesy that carries zero weight against CENSUS-NET's probate freeze when Fitch turns the death notice around. |
-| **`mainframe`** *(Vault 8 Override)* | Marked Dead / Flagged (System Ghost) | **Sponsor:** None. **Pursuer:** Title Guild tech-hunters. | Outer scrub trail; your override pinged **Vault 26's** mainframe, and Pip-Boy frequency 88.4 greets you as *"SUB-ADMINISTRATOR 13."* |
-| **`scandal`** *(Guthrie Indictment)* | Marked Dead (Council Witness) | **Sponsor:** Marsh + Dr. Troy. **Pursuer:** Halvorsen's Reno backers. | Gecko pipeline road; Halvorsen is under house arrest, so Reno partners start the count at **55 days** and put heavier hunter squads on the northern roads. |
-| **`ncr`** *(Castellano's Witness)* | Marked Dead (NCR Witness) | **Sponsor:** Deputy Commissioner Frank Castellano. **Pursuer:** Anti-NCR militias & Guild fixers. | West road toward Modoc/Redding; Fitch blocks the trail ahead of Castellano's supply wagon. |
-| **`forged`** *(Notary Seal)* | Marked Dead / Flagged (Forged Papers) | **Sponsor:** Marta's underground. **Pursuer:** Vault City Patrols. | Modoc fringe trail; forged papers pass casual gates, but heavy checkpoints risk spotting the stamp. |
-| **`gate`** *(Old Sneed's Exodus)* | Marked Dead / Wanted (VC Bounty) | **Sponsor:** Old Sneed & Trix. **Pursuer:** Acquisition Rangers. | Mouth of the Gecko maintenance conduit at dawn with Sneed's tunnel map (**0.5d** VC ↔ Gecko) and a 500-cap bounty on the wire. |
-| **`bell`** *(Roxy's Blackout)* | Marked Dead / Wanted (High Heat) | **Sponsor:** Roxy & The Bell. **Pursuer:** Stark's pursuit squad. | Dark pipeline road northeast toward Gecko with Roxy riding shotgun. |
-| **`chiefServant`** *(Collaborator)* | Marked Dead (Burned Agent) | **Sponsor:** Councilor Halvorsen *(betrays you)*. **Pursuer:** Stacks exiles & Fitch's crew. | Gecko pipeline road; Fitch turns the paper around and **Halvorsen's own countersignature** is on your death certificate. Unlocks an immediate **Broker Track** wire to Red Kellerman in The Den. |
-| **`outlaw`** *(Blood on Council Floor)* | Marked Dead / Wanted (Shoot-on-Sight) | **Sponsor:** None. **Pursuer:** Vault City & Den bounty hunters. | Desert bypass south of the wall; only smugglers, Gecko back-alleys, and New Reno's underworld will deal with you. |
-| **`indentured`** *(Failure → Breakout)* | Marked Dead / Wanted (Escaped Laborer) | **Pursuer:** Corrections Escort. | Playable 20-minute **Work-Gang Breakout** on the Gecko pipeline road (aided by Trix, Sneed, or a radscorpion ambush), walking straight into Fitch's table a mile further down. |
+* Trade your dry shift for a night at the wringer. Tessa takes the early watch and Edie gets the bed until payday. Spend two hours, show the time first. On your return the baths have their first elected key keeper. Edie charges Citizens extra for hot towels.
+* Steal a brass vacancy peg from the barracks. See whose wet boots hang beneath it. Edie sleeps indoors, a traveling dresser gets turned away, and Mira won't cover for you if the dresser identifies the peg. Put it back before count and admit it. The dresser offers half the bed in exchange for sewing lessons.
+* Escort Edie back to the widow, Citizen Ione Bellis, who raised her and still owns the other five people at the baths. Ione has a hot brick wrapped for Edie's feet and knows which ankle hurts. She will renew the bond without taking a fee. Ask her to guarantee a room instead.
+
+  > **Ione** — And if she walks out tomorrow?
+  >
+  > **Edie** — I'd come back for supper.
+  >
+  > **Ione** — You always have supper here.
+  >
+  > **Edie** — I'd like to come through the front.
+
+  Ione puts the brick back on the stove. Leave them alone and Edie signs for a winter. Offer to stand surety out of your first free wages and Edie refuses to put *you* in hock. She takes a place washing the dead at the clinic. At the siege she knows the cold-room exit. If you forced her decision by threatening Ione, she bars it.
+
+Day two, ask a rescued Toma why he missed count. He was walking a friend to the ditch. If he died, Edie still goes there at closing time. Leave the player room to sit with her.
+
+### A way through the existing city
+
+**Live.** Toma gives a brass key and his last Stimpak. On day one use it on him or bind him up (Doctor 30 or First Aid 35). `tomaSaved` moves him to the Stacks. Too late, `tomaDead` leaves the items recoverable. Connar's locker holds the ledger. The two chalk ticks take you to the grate. Follow the rinse line to the Courtyard clinic, the Stacks barrel for a tool, the Annex intake for work release. The gauge and conduit are one way to make a living here. The ledger is also something you could sell.
+
+* Processing Gate and Processing Annex are separate. Use Vance's leave, his card, an opened conduit from below or the dead guard route. In the Outer Courtyard try Lin, Bram, the Field Post, the bounty board, the old Auto-Doc or the Spittoon. Bram's day-two stock and a rumor about Guthrie are clock beats. Cass can already have met you at the bar. She remembers an outside-born story. Any memory of shaking down her father here in the old days belongs to Stark.
+* From Stacks Tenements take the cellar into Maintenance Tunnels. Discover the Overflow Cistern through its bulkhead and the Perimeter Ridge up the Courtyard trail. Prison confines you to Corrections in Inner Downtown until Barkus or the relay lets you out. A revoked Downtown pass can turn you away at Stark's crossing. Clearing the inner gate isn't clearance for Vault 8. Its guarded Level 1 needs medical authority, Marsh's writ, citizen access or a bypass of the guard. Phyllis gives an index code, no elevator privileges.
+* Downtown has the hedge, Drawer 09 and access to Valerie in Maintenance. The Council Plaza and Central Council Chamber are separate rooms. The lectern or Swanson can convene proceedings early. Day three at 18:00 brings a summons when free and out of combat. Report directly or incur one Heat to finish business. Resolution sets day three. The game doesn't automatically sell you at six. A player returning to the city after the slides may still change local facts. Snapshot at actual departure, keep the chosen outcome, then reconcile deaths, sold people and broken equipment before issuing invitations.
+
+## Six answers to Toma or Lindner
+
+**Live keys, proposed family readings.** The file says Vault 13-born regardless of age. It is an Acquisition classification. In a 2274 story an adult born just before the evacuation could be about 32–34. For a younger character “Thirteen” can mean the people, a splinter shelter or an inherited suit. Let a player with an older character remember the original vault. Never force a second intact community living there in 2274. Troy's Overseer analogy is his guess. Everyone can find [the hidden camp](05_SIDE_QUESTS_AND_COMPANIONS.md).
+
+| `origin` | A line to keep | Existing one-use conversations under `originPayoffUsed` |
+| --- | --- | --- |
+| `voluntary` | “I put my key on the table. I figured they'd hear me leave.” | `martaVoluntary` |
+| `raided` | “They waited till we had the tent down.” | `pellRaided`, `rookRaided` |
+| `slaver` | “I knew the price of me three towns running.” | `redSlaver` and a way to fool Butch |
+| `outsideBorn` | “My mother took in the sleeves. Twice.” | `bramOutside`, `cassOutside` |
+| `expelled` | “I held the door for the man who shut it on me.” | `kessExpelled`, `troyExpelled` |
+| `dontRemember` | “I remember blue going round in a washer. That's as far as I get.” | `linAmnesia` and `originPayoffUsed.autoDocMemory` at the Vault 8 Auto-Doc |
+
+An unanswered `unverified` stays open. Offer the six replies again at the cabin. The memory scan (`autoDocMemory` inside the payoff record) recalls Halvorsen's instruction to hold the bloodline. In the proposed handoff you can ask the machine for a dated print to take to Mercer, or clear the spool to keep your intake private. It doesn't show a murder. Keep low-IN answers as concrete as the rest. “I shut it soft. Didn't want to wake them” still means voluntary.
+
+## Two deaths
+
+**On the machine today.** Drawer 09 gives `patronCharterFound` and the Article IV challenge. Vault-born status plus no notarized Vault 8 intake witness bars re-auction. The Level 1 mainframe's **Archive 2272** sets `ardenVaultLogRead`. The entry says it was filed two weeks before death. It describes a demographic audit, Halvorsen's order, Calloway buying your contract, their constitutional challenge and the sole active tenant filing. The zero-birth claim concerns the audit's Citizen register. Nothing there establishes how Calloway died. The 2274 receipt is an estate liquidation. Treat the archive date seriously.
+
+**Proposed chronology**
+
+* In 2269 a Guild crew breached Vault 26 but couldn't turn Maren's medical hold into an active lease. They wanted an obedient occupant to order towns out. Instead they spent three years buying supposedly vacant parcels.
+* In 2272, during a municipal salvage settlement, Calloway accepted district liability to stop a test clearance and got the transfer die. They bought your bond at the first sale and made the entry that same season. Until the census unsealed the estate, the bank saw only an occupied district and a sealed successor number. Halvorsen wanted the person on the bond. He didn't know the person's value to the bank. Fourteen days after the entry, Calloway died of a ruptured aneurysm at the washhouse. Read the mortuary plate for the burst vessel. In the washhouse, the woman who held Calloway's head still uses the split enamel basin to catch drips. No assassin. A two-year stay on estate sales bought you two winters on estate work detail.
+* In 2274 the annexation census lifts the stay. Guthrie brought the matching stub out for certification. Halvorsen's aide copied it before destroying the appeal copy. That gave the bank a portrait in time to prepare a body. Only the route and moment of actual discharge go out with the last count. For amnesia, the flash is intake in 2272, with later shifts remembered in pieces. Don't infer a two-day-old capture from an unfamiliar yard.
+
+**Proposed search, inside and behind Drawer 09.** Lift the felt by the green thread. Two rejected impressions and a snapped die sit in the groove. One has the same double nick as Edie's wash peg, already charged against the Bellis household in 2272. The other is a trial bite from a Citizen's ring. Its owner had signed to testify, saw the seizure price for his dependents and took his hand away. Match the nick to Mercer's ring. He'll show you where he broke a tooth on the die trying to get the ring back.
+
+> **Mercer** — Calloway asked me once. I said no. They respected that.
+>
+> **You** — I wonder what I'd have said.
+
+The city had just given a wearer of recognized vault weave a new, apparently local lot number with no prior NCR or Vault 8 family lien. The district machine could charge the lot. The missing intake witness also gave this particular lot a way out of the city. Calloway expected to win, keep the machines shut and walk a free litigant into an annexation hearing. The risk of being shot on the way belonged to somebody with no relations on the books. Others might once have qualified. The broken die rules them out now.
+
+> **Washwoman** — They spent the last week working out how to tell you.
+>
+> **You** — They found time to tell the machine.
+
+Show the snapped die to Marsh. Demand the case carry your name, let her keep calling it Calloway's challenge for a better bid, or drop it in the wash drain. In the first case Edie will use your name at the return. In the second, Marsh's commemorative plaque leaves you out. The drain costs Mercer's admission later. The five sockets still work.
+
+**Guthrie, 2274.** The clerk was preparing to bring that older appeal to the sale. Halvorsen had his aide stop it. The player can find the body before the day-two rumor. The wound scarcely bled. Take the Aide Pass #04 evidence (`probateBadge`) and compare these independent findings.
+
+| Live `murderClues` | What it establishes |
+| --- | --- |
+| `murderClues.autopsy` | Troy identifies surgical sedative before the cut. |
+| `doorLog` | Maintenance puts the aide's pass at the door at 02:15. |
+| `knife` | Curtis at the Spittoon can place the knife purchase. Don't rely on the journal's second suggested witness. |
+
+With `murderStage` open, any two suffice for `murderOutcome` of `exposed` through Marsh or `blackmailed` through Halvorsen (200 caps and Heat cleared). On an open case `framedHollis` pays 100 caps and cuts three Heat if the chem affair hasn't been exposed. Proposed return consequences are a possible indictment, a back channel to Reno or a clinic one pair of hands short. A living, blackmailed Halvorsen can slip the player the bank's shift change at the price of surrendering the blackmail copy. That timing lets a lone player cross the lobby between sentry turns. Exposure alone doesn't arrest Halvorsen. Choose `scandal` on the floor for that. In future staging display only the clues actually obtained, even where the live speech names all three.
+
+## The floor you get back
+
+**Proposed staging.** Swanson runs his thumb along the rail to make sure the varnish is dry. The wash crew left a small clean patch under it. Your fingers fit.
+
+> **You** — Could I sit down?
+>
+> **Swanson** — Are your legs giving you trouble?
+
+Say yes and he sends for a chair. Each bidder reduces the opening offer by fifty until he makes you walk the room. Say no and he asks why you want to sit.
+
+> **You** — Everybody else is sitting.
+
+Either way the bids settle at their regular amounts. Ask once and he remembers on your [return](04_ACT4_THE_CHARTER.md). Refuse to perform and Marsh, if willing, walks the floor instead. Without her, a maintenance buyer recognizes your laundry count. Even an empty chair has a use. You can prop the service hatch with it.
+
+**Live gates** in the middle column. Read `act1Outcome` independently of earlier crimes, favors and deaths. **Proposed departure** at right. Swanson offers Halvorsen's 400 caps for Municipal Maintenance. Marsh can counter at 600. Neither price goes to you.
+
+| Outcome | When available | Who lends you something, and who follows |
+| --- | --- | --- |
+| `reformist` | Marsh alive, no `marshAlienated` or `chiefServant`, Heat below 7 and Field Post clerk, permit clerk and Bram alive | Marsh's travel bond, still collared. Gecko road. Fixers follow. |
+| `charter` | `patronCharterFound` or `patronCharter` in bag | Free under Article IV. A courier on the southern highway, then Guild hunters. |
+| `citizenExam` | `citizenshipPassed` | Provisional courtesy badge and a salute on the Gecko road. The people outside wonder what you promised. |
+| `mainframe` | `vault8ComputerHacked` | Local exemption, scrub trail, 88.4 calls you SUB-ADMINISTRATOR 13. Tech hunters follow. No District credentials. |
+| `scandal` | `murderOutcome` is `exposed` | Free, with a witness escort on the pipeline. House arrest spooks Reno into accelerating both dates by five days. |
+| `ncr` | Castellano alive, no chief deal, one of `raidLedgerCopied`, `rookBriefed` or `joraFreed` | Badge and wages, west road. Militia watches the wagon. `soldJora` clears `joraFreed`. Without another qualifying flag, the bid disappears. |
+| `forged` | `notarySeal` or `stampLifted` | Backdated freedom on the Modoc trail. Patrol audit threatens Marta's underground. |
+| `gate` | Sneed alive, no chief deal or sabotaged manifold, plus `conduitOpened`, tunnel map or mapped manifold | Tunnel map at the pipe mouth, Acquisition Rangers and a 500-cap bounty. |
+| `bell` | Roxy alive, no chief deal, manifold neither mapped nor tapped, plus sabotage, `bellRelayReported` or Bell solidarity at least two | Northeast blackout. Roxy offers cover, Stark sends pursuit. |
+| `chiefServant` | `chiefServant` from selling out the cells to Lindner | Inner pass, pipeline, Halvorsen's countersignature on your death. A direct line to Red Kellerman, no automatic Broker Writ. |
+| `outlaw` | Swanson or Halvorsen dead, superseding the auction. Return to the lectern and flee. | Southern bypass. Smugglers sell directions while city and Den hunters compare prices. |
+| `indentured` | Yield at any normal auction, even with better bids | Tracking collar and Corrections escort. Play the breakout below. |
+
+Drawing a weapon costs four Heat and starts a fight. It doesn't by itself select `outlaw`. The death override belongs to the lectern. The independent `chamberHatch` and `chamberRelay` actions still check their own Gate and Bell conditions (+4 and +6 Heat respectively). If one is used after bloodshed, carry the actual escape result **and** the murders forward.
+
+Preserve deaths across alternate placements, especially Marsh and Castellano. The street display gives `vcLockdown`, `vcWantedMurder`, Heat 8+ and the four fugitive results priority over Marked Dead. Before resolution Heat 4+ or `passRevoked` can show Flagged. A chief deal followed by a different exit doesn't make the betrayed cells forget.
+
+**The exam as implemented.** You need IN 9 for the first answer. For the second, PE 9 or PE 8 and Science 50. At the end, take the IN 9 and PE 9 path with LK 8 or Science 65, or use the LK 9 answer. The live low-IN attempt fails. For a proposed alternative to its humiliation, let the character turn over the slate and draw the pattern of the ceiling. Mercer asks why. “You told me to show what was wrong. There's a leak over your books.” He moves the desk. The test is still lost, but he calls you by name when you return.
+
+### What goes in the caravan · live state to proposed consequence
+
+* `connarLastStandLooted` retrieves the 2268 tape, separate from the locker ledger. Check `martaHeardTape`, `pellHeardTape` and `kessHeardTape` for a United Stacks Delegation, all three alive, willing and unbetrayed. Allow missed playbacks before the hearing. The tape clears the three, alleges a schedule sale and names no seller. The voices blame a Courtyard contact where Connar suspected a Stacks insider. All of them are reasoning from a bad night. Test it in [The Ghost of 2268](05_SIDE_QUESTS_AND_COMPANIONS.md).
+* `dornResolved` of `duel`, `tricked` or `joraHidden` can mean Della is free and Butch's employers angry. Check `joraFreed` and survival. `soldJora` turns Ruthie against you. `bexCisternAlly` promises Trix for one job. For the permanent invitation Trix must survive the Cistern placement and have `bexServed`, `cisternCleared`, `connarLastStandLooted` or both `conduitReported` and a mapped manifold. Della joins from the Stacks after a non-sale resolution. Roxy needs `bellRelayReported` or a sabotaged manifold.
+* Relay 04 carries `haleOutcome` of `talked`, `bosDuel`, `corvusSold` or unset. Only a living, spared McAllister goes to Commercial Row. `bosRecognized` or the Brotherhood duel buys Torrence's passage if he lives. Keep recognition separate from sparing. Selling the intelligence tightens Vault 26. `rookGotEnclaveDisk` gives the Republic the log instead. Killing the corporal independently never spawns a second one.
+* Preserve `raidLedgerDelivered` and `sealDelivered` for the strength of Marta's petition. The chief bargain pays 150 caps, clears Heat and costs three solidarity with each cell at betrayal. Don't issue that reward again on departure. `tailOutcome` distinguishes Bram, Security and the Followers. `chemDilemma` distinguishes smuggling, delivery to Lin, blackmail and exposure. The ward remembers which medicines actually arrived. A living Lin who got them can staff the return clinic. Framing Hollis also sets exposure.
+* The Courtyard adult scorpion bounty is a standing order. The lost waybill leads to the Ridge, and the Cistern job pays for the brood. Keep `bountyScorp`, `waybillFound`, `bountyWaybill` and `bountyCistern` as local history, never a second payout on the road. `relaySilenced` records the transmitter, not who took the disk.
+* Match placements by identity, not spelling. Castellano is `deputyRook` and `chamberRook`, Marsh is `councilorMarsh` and `chamberMarsh`, Halvorsen is `chamberCorvus`. Curtis is `curtisBar`, Cass `cassVisitor`, Tessa `tessaStacks`. Older labels `curtisBarkeeper` and `roseCassidy` don't identify additional witnesses. The dice cheat `redGambler` is a caravaneer, distinct from the Den boss. The gate guard Vance and Vance “Red” Kellerman are also different men. Call the latter Kellerman on the road.
+* `waterChipsFound` means a relic from Crate #409, a joke with Lenny and one free quartermaster inspection. Carry `chemDilemma`, `solidarity`, favors, actual equipment, wounds and true companion state. Clara's cipher appears in the slides even if nobody has met her. See [the cast](05_SIDE_QUESTS_AND_COMPANIONS.md).
+
+## A mile of clean pipe · proposed bridge
+
+**Work-Gang Breakout**, about twenty minutes of play before the wire. The chain runs through the eye of the cart axle. Trix can steal a cotter pin. Sneed knows when the blowoff will blind the guards. Alone, watch the radscorpions come for the warm wheel. Block the axle with a shovel and free everyone while the escort fights, trade the ringleader for your collar key, or drag the cart into the blowoff. The first choice costs the tool and brings workers to the return. The second leaves the ringleader in the pens. The third scalds the rear pair. Even barehanded you can push the cart downhill. Check living allies before offering help.
+
+On every exit, a knurled brass cylinder is inside the estate tally roller. Shake it out of your laundry kit, the courier's bag or the work cart. Five sockets, three painted arrows. The roller imprints its readings inside the retained collar plate as a backup. After the escape or normal exit the common scales ring. Start [the clock](00_STORY_BIBLE.md).
+
+> A man at a folding table holds down a sheet with his coffee cup. Two riflemen sit with their weapons against the chair backs. Under cause of death somebody has written *exposure*. The date is tomorrow.
+>
+> **Fitch** — Lot Nine? Good. Saves me the ride.
+>
+> He looks at the date. “I do hate to be early. Would you hold still?”
+
+Shoot through the table before the rifles come up. Snatch the sheet and run the pipe gallery. Ask who signed and make him turn it around. Or put your thumb on tomorrow and say “Come back then.” He looks down long enough to tip the table over the rifles. Leave his cup upright and he'll remember it.
+
+Challenge Fitch on tomorrow's date. “This bit says I saw you die. That bit on the wire says somebody's told me you're dead. Now I see why you wanted the difference.”
+
+The claim is already filed. The sheet is his prepared confirmation. The substitute body is already in the pump cold room. Only Fitch and the pay clerk know about Emil at this point. Don't put Emil's name in the departure journal. Take the signature, leave him breathing for [amendments](06_RANDOM_ENCOUNTERS.md) or take his boots. Nobody has to survive this scene except you.
