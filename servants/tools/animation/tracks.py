@@ -15,7 +15,7 @@ from dopesheet import clock,paths
 from melee import compose,PROFILES
 from project_rig import LockedRig
 from rigid_source import fingerprint
-from score_v1 import library
+from score_v2 import library
 
 SCHEMA='gate-a01.1'
 

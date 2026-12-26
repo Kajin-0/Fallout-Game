@@ -258,6 +258,7 @@ def generate(q,tracks,key,row,profile):
     last=None
     for i in range(len(row['ms'])):
         weapon=key.split('/')[0]
+        if i in row.get('arrive',[]):last=None
         last,adjust=make_frame(q,weapon,row,i,profile,tracks['free/Walk'],last)
         pose,info=record(q,row,i,adjust)
         samples.append(pose)
