@@ -51,7 +51,11 @@ boot(async({p,url,assert,snap,file,pass,engine})=>{
     await snap('atlas-'+name)
   }
   await click('#checkWorld')
-  await p.getByText(/All mandatory/).waitFor();await snap('01-site-check');await key('Escape')
+  const audit=p.locator('#board')
+  await audit.getByText('All required approaches and links pass.',{exact:true}).waitFor()
+  assert.deepEqual(await audit.locator('[data-open]').evaluateAll(rows=>rows.map(r=>r.dataset.open)),source.maps.map(m=>m.id))
+  assert.equal(await audit.locator('[data-issue]').count(),0)
+  await snap('01-site-check');await key('Escape')
   await p.selectOption('#previewHour','22');await refresh()
   await snap('02-night')
   await p.fill('#findPiece','drive')
