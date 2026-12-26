@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -29,6 +30,7 @@ type site struct {
 	play    []byte
 	entry   string
 	aliases map[string]string
+	tags    map[string]string
 }
 
 var types = map[string]string{
@@ -41,6 +43,9 @@ var types = map[string]string{
 func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Referrer-Policy", "no-referrer")
+	// A different installation can use this same loopback origin tomorrow.
+	// Validate against its content, never a ZIP timestamp or a guessed age.
+	w.Header().Set("Cache-Control", "no-cache")
 	if r.Host != s.host || (r.Method != "GET" && r.Method != "HEAD") {
 		http.Error(w, "Local read-only server", http.StatusForbidden)
 		return
@@ -98,7 +103,10 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", mt)
-	http.ServeContent(w, r, name, stat.ModTime(), f)
+	if tag := s.tags[name]; tag != "" {
+		w.Header().Set("ETag", `"`+tag+`"`)
+	}
+	http.ServeContent(w, r, name, time.Time{}, f)
 }
 
 // Only art files with equal digests and extensions can share storage.
@@ -130,22 +138,33 @@ func aliases(root *os.Root) (map[string]string, error) {
 	return found, nil
 }
 
-func integrity(root *os.Root, links map[string]string) error {
+func readTags(root *os.Root) (map[string]string, error) {
 	inventory, err := root.Open("SHA256SUMS")
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer inventory.Close()
 	table, err := io.ReadAll(inventory)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	checked := map[string]bool{}
+	tags := map[string]string{}
 	for _, line := range strings.Split(strings.TrimSpace(string(table)), "\n") {
 		want, name, ok := strings.Cut(strings.TrimSuffix(line, "\r"), "  ")
 		if !ok || len(want) != 64 || !fs.ValidPath(name) || strings.ContainsAny(name, "\\:") {
-			return errors.New("Invalid installation inventory")
+			return nil, errors.New("Invalid installation inventory")
 		}
+		if _, err := hex.DecodeString(want); err != nil || tags[name] != "" {
+			return nil, errors.New("Invalid or duplicate content tag")
+		}
+		tags[name] = want
+	}
+	return tags, nil
+}
+
+func integrity(root *os.Root, links, tags map[string]string) error {
+	checked := map[string]bool{}
+	for name, want := range tags {
 		file, err := root.Open(filepath.FromSlash(name))
 		if err != nil {
 			return err
@@ -198,8 +217,12 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	tags, err := readTags(root)
+	if err != nil && (*verify || !errors.Is(err, fs.ErrNotExist)) {
+		return err
+	}
 	if *verify {
-		return integrity(root, table)
+		return integrity(root, table, tags)
 	}
 	for _, file := range []string{"kit/catalog.json", "servants/mapper/index.html", "servants/mapper/mile-nine-b.json", "servants/mapper/game.html", "servants/mapper/dry-wells.json", "servants/mapper/frontier.html", "servants/mapper/frontier/main.mjs"} {
 		if _, err := root.Stat(filepath.FromSlash(file)); err != nil {
@@ -248,7 +271,7 @@ func run() error {
 			fmt.Println("Open the address above in a desktop browser.")
 		}
 	}
-	server := http.Server{Handler: &site{root, host, play, entry, table}, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second}
+	server := http.Server{Handler: &site{root, host, play, entry, table, tags}, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second}
 	return server.Serve(listener)
 }
 

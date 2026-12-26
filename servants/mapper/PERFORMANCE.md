@@ -99,3 +99,24 @@ Each map uses five open or screened starting positions, two dice seeds and twelv
 Turn seconds include the game's action timers sampled in 50 ms simulation steps. Loop cost includes decisions and synchronous work without intervening display callbacks. Neither measures desktop rendering. AP observations include reloads and movement. Enemy deductions at handoff are only counted if the same actor retains the turn. Check individual AP with `qa_squad.cjs`. The rig covers a screened line, reply to an ally, short magazine, two-round reload, friendly burst, AP retreat, spear and the driver's own fallback step. The aggregate harness has no companion. Its rifles had no spare ammunition. The revised harness registered 71 screened lines, 400 flanks, 1,299 moves to cover after firing, 122 pressure events, 83 evasive moves and 24 holds. The flour and inspection maps remain dangerous in a frontal exchange. Neither cleared in eight rounds under this policy.
 
 `qa_handover.cjs` lends a rifle, six rounds and armor through the trade window, checks the ally walking with visible frame pixels and restores the loans after travel, restart, dismissal and rehire. `node servants/mapper/test_tactics.mjs` checks conservation with spent ammunition and incompatible reserves.
+
+## Keep the port when changing installations
+
+Close the old tabs and stop the launcher. Extract or apply updates into a
+separate directory and verify the result. Start that installation with the
+same browser profile and port to keep local saves. If an older launcher
+served these URLs without cache controls, hard reload each entry point once
+(Ctrl+Shift+R in Chromium). Clearing site data would also discard local saves.
+
+The portable servers use the SHA-256 inventory as a strong ETag for each
+immutable file, including the target of an art alias. The browser can reuse
+unchanged bytes after validation. Timestamps can go backwards on a rollback,
+so neither server relies on modification time. A generated playtest document
+always comes from the current installation. Use the editor for project changes
+or rebuild the inventory when packaging new files. Editing the contents of an
+installed file in place would make its content tag incorrect.
+
+Run `python3 servants/mapper/portable/test_cache.py --native /path/to/WorldMapper`
+with a compiled launcher. The fixture uses identical timestamps for changed
+content, checks fresh and unchanged responses, then rolls back at the same
+address. Omit the native option to test only Python.

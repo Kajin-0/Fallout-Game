@@ -3,6 +3,7 @@ import argparse
 import http.server
 import io
 import json
+import re
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -45,6 +46,7 @@ class MapperHandler(http.server.SimpleHTTPRequestHandler):
             self.send_error(403, "Local read-only server")
             return None
         path = urlsplit(self.path).path
+        self.tag = None
         if path == "/playtest.html":
             # Use the live entry point and its script order. Only the mapper
             # gets the sandbox bridge, before the first storage access.
@@ -64,9 +66,25 @@ class MapperHandler(http.server.SimpleHTTPRequestHandler):
             self.send_header("Location", self.server.entry if path == "/" else "/mapper/")
             self.end_headers()
             return None
+        # A rollback may restore an older timestamp to this same URL.
+        # The portable inventory identifies the bytes, including art aliases.
+        del self.headers["If-Modified-Since"]
+        if self.server.tags:
+            file = Path(self.translate_path(self.path))
+            if path == "/mapper/":
+                file /= "index.html"
+            if file.is_relative_to(ROOT.parent) and file.is_file():
+                self.tag = self.server.tags.get(file.relative_to(ROOT.parent).as_posix())
+            if self.tag and self.headers.get("If-None-Match") == self.tag:
+                self.send_response(304)
+                self.end_headers()
+                return None
         return super().send_head()
 
     def end_headers(self):
+        self.send_header("Cache-Control", "no-cache")
+        if getattr(self, "tag", None):
+            self.send_header("ETag", self.tag)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         super().end_headers()
@@ -94,6 +112,14 @@ if __name__ == "__main__":
         httpd.kit = args.kit.resolve()
         index = ROOT.parent / "ART-ALIASES.json"
         httpd.aliases = json.loads(index.read_text(encoding="utf8")) if index.is_file() else {}
+        httpd.tags = {}
+        inventory = ROOT.parent / "SHA256SUMS"
+        if index.is_file() and inventory.is_file():
+            for line in inventory.read_text(encoding="utf8").splitlines():
+                value, sep, name = line.partition("  ")
+                if not sep or not re.fullmatch("[0-9a-f]{64}", value) or name in httpd.tags:
+                    parser.error("Invalid installation inventory")
+                httpd.tags[name] = '"' + value + '"'
         httpd.verbose = args.verbose
         httpd.entry = "/mapper/game.html" if args.game else "/mapper/"
         title = "Dry Wells" if args.game else "World Mapper"
