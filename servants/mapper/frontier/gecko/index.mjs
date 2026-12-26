@@ -1,3 +1,4 @@
+import {works} from './fittings.mjs'
 import {school} from './theatre.mjs'
 import {link} from '../author.mjs'
 import {meter} from './meter.mjs'
@@ -12,6 +13,7 @@ export function gecko(root,reg){
   const m=meter(root,reg),h=harp(root,reg),y=yard(root,reg)
   const t=hall(root,reg),w=crossing(root,reg),s=sector(root,reg),f=fringe(root,reg)
   const q=school(root,reg)
+  if(reg.has('tied-track'))works(m,h,y,t,w,s,f,q)
   link(root,h.pin('theatre','School · teaching theatre',14.39,11.68,-.75),q.pin('stairs','Clinic · The Harp',-8.14,11.54,2.73),2)
   pressure(root)
   pact(root)
