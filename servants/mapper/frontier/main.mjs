@@ -1,3 +1,4 @@
+import {savedFrontier} from '../regional-store.mjs'
 import {settlementStatus} from './modoc/harvest.mjs'
 import {settle,settlementFacts} from './accrual.mjs'
 import {loadKit} from '../render.mjs'
@@ -305,7 +306,7 @@ async function home(district){
   checkpoint()
 }
 async function start(){
-  const local=params.has('local')&&localStorage.getItem('servants.mapper.v1.project.saved.frontier')
+  const local=params.has('local')&&await savedFrontier()
   if(params.has('local'))X.ensure(local,'Save the frontier project in World Mapper first.')
   const base=await loadKit({lazy:true,stream:true,limit:256,budget:144*1048576})
   ;({root,dry}=await project(base.reg,local))

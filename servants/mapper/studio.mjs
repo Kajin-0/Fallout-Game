@@ -239,7 +239,7 @@ export function workspace(api){
     on('startProject',startProject);on('addMap',newMap);on('linkMaps',()=>exitDialog());on('checkWorld',report)
     on('visitSaved',()=>{
       if(api.dirty()||!api.read('project.saved.'+root.id))return toast('Save this project first. F5 previews unsaved edits here.')
-      window.open('game.html?local='+root.id,'_blank','noopener')
+      window.open(root.id==='frontier'?'frontier.html?local=1':'game.html?local='+root.id,'_blank','noopener')
     })
     if($('previewHour'))$('previewHour').onchange=()=>{ui.hour=value('previewHour');api.render()}
     on('settings',worldSettings);on('locate',focusPieces)
@@ -529,11 +529,21 @@ export function workspace(api){
     on('startProject',startProject)
   }
   function samples(){
-    return '<h3>Connected maps</h3>'+btn('dry-wells',icon('props')+'Dry Wells<small>Four sites</small>')+
+    return '<h3>Connected maps</h3>'+(state().kit.reg.has('team-ox')?btn('frontier-sample',icon('sets')+'The Northern Frontier<small>Regional campaign</small>'):'')+btn('dry-wells',icon('props')+'Dry Wells<small>Four sites</small>')+
       btn('openProject',icon('sets')+'Start a project')
   }
   function bindSamples(){
     on('openProject',startProject)
+    on('frontier-sample',async()=>{
+      const button=$('frontier-sample')
+      button.disabled=true
+      try{
+        const {project}=await import('./frontier/world.mjs')
+        const {root}=await project(state().base)
+        if(button.isConnected&&$('dialog').open)api.replace(root,JSON.stringify(root),'meter')
+      }catch(e){toast(e.message,true)}
+      finally{button.disabled=false}
+    })
     on('dry-wells',async()=>{
       const button=$('dry-wells')
       button.disabled=true

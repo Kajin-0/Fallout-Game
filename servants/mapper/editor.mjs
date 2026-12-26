@@ -5,6 +5,7 @@ import * as D from './drafting.mjs'
 import {icon} from './icons.mjs'
 import * as X from './project.mjs'
 import * as B from './construction.mjs'
+import {archive,regional} from './regional-store.mjs'
 import {workspace} from './studio.mjs'
 
 const $=id=>document.getElementById(id)
@@ -15,7 +16,7 @@ const ui={grid:false,cut:true,debug:false,mode:'select',selected:null,brush:'oil
 Object.assign(ui,{selection:[],tune:false,paths:false,size:1,room:'',cutWalls:false})
 const locks=new Set(), hidden=new Set(), undo=[], redo=[]
 const unavailable=layer=>locks.has(layer)||hidden.has(layer)
-let root,base,desk
+let root,base,desk,vault
 const project=()=>X.isProject(root)
 const slot=(root,key)=>(X.isProject(root)?'project.':'')+key
 const savedSlot=root=>slot(root,'saved.'+root.id)
@@ -284,6 +285,12 @@ function update() {
 
 function backup() {
   try {
+    if(regional(root)){
+      if(!vault)throw Error('No regional archive.')
+      localStorage.setItem(prefix+'active','@frontier')
+      vault.flush('draft',snapshot(),doc.id).catch(e=>toast(e.message+' Export to keep this draft.',true))
+      return
+    }
     localStorage.setItem(prefix+slot(root,'draft'),snapshot())
     localStorage.setItem(prefix+'active',project()?doc.id:'')
   } catch { toast('Draft unavailable. Export JSON to keep this map.',true) }
@@ -701,10 +708,23 @@ function finish(e) {
   render()
 }
 
-function save() {
+async function save() {
   try {
     const data=snapshot()
     X.validate(root,base)
+    if(regional(root)){
+      if(!vault)throw Error('Local archive unavailable.')
+      const capture=root
+      try{await vault.flush('saved',data,doc.id)}
+      catch(e){toast(e.message,true);return}
+      if(root===capture){
+        saveWhenOpened=saved=data
+        backup()
+        update()
+        toast('Regional project saved. Export for a file copy.')
+      }
+      return
+    }
     const previous=localStorage.getItem(saveKey())
     if (previous && previous!==data) {
       if (previous!==saveWhenOpened && !confirm('Another tab has saved this map. Back it up and replace it?')) return
@@ -732,21 +752,39 @@ function show(title,html) {
   $('dialog').showModal()
 }
 function read(key) {
+  if(key==='project.saved.frontier'&&vault?.get('saved'))return vault.get('saved')
   try {return localStorage.getItem(prefix+key)} catch {return null}
 }
-function replace(next,baseline) {
+function replace(next,baseline,active) {
   if (dirty() && !confirm('Switch maps? Your current draft will be kept in Open → Recovery.')) return
   if (dirty()) {
+    if(regional(root)&&vault){
+      const prior=root,stamp=snapshot()
+      vault.flush('recovery',stamp,doc.id).then(()=>{
+        if(root===prior&&snapshot()===stamp)applyReplacement(next,baseline,active)
+      }).catch(e=>toast(e.message+' Export the project first.',true))
+      return
+    }
     try {localStorage.setItem(prefix+slot(root,'recovery'),snapshot())}
     catch {if (!confirm('Draft storage unavailable. Switch without a recovery copy?')) return}
   }
+  applyReplacement(next,baseline,active)
+}
+function applyReplacement(next,baseline,active){
   $('dialog').close()
-  load(next,baseline)
+  load(next,baseline,active)
   $('toast').hidden=true
   backup()
 }
 function open() {
   const files=[], recovery=[]
+  for(const {key,text,page} of vault?.entries()||[]){
+    if(key==='draft'&&regional(root))continue
+    try{
+      const list=key==='saved'?files:recovery
+      list.push({doc:X.decode(text,base),page,key})
+    }catch{ /* Preserve unreadable archives in place. */ }
+  }
   try {
     for (const k of Object.keys(localStorage).filter(k=>k.startsWith(prefix)).sort()) {
       const key=k.slice(prefix.length)
@@ -757,7 +795,7 @@ function open() {
     }
   } catch { /* Import and samples stay available when storage is disabled. */ }
   const buttons=(arr,attr)=>arr.map(({doc:m,key},i)=>'<button data-'+attr+'="'+i+'">'+icon('save')+escape(m.title)+
-    '<small>'+(attr==='file'?escape(m.id):key==='recovery'?'Draft':'Prior save')+'</small></button>').join('')
+    '<small>'+(attr==='file'?escape(m.id):key.endsWith('draft')||key.endsWith('recovery')?'Draft':'Prior save')+'</small></button>').join('')
   show('Maps and projects','<button id="importBtn">'+icon('open')+'Import a JSON file</button>'+
     desk.samples()+'<h3>Mile Nine</h3>'+[...samples].map(([id,map],i)=>'<button id="'+(i===0?'sampleMap':id)+'">'+icon('props')+
     escape(map.title)+'<small>'+['F01','F02-A','F02-B'][i]+'</small></button>').join('')+
@@ -766,12 +804,12 @@ function open() {
   desk.bindSamples()
   on('importBtn',()=>{$('dialog').close();$('import').click()})
   for (const btn of $('body').querySelectorAll('[data-file]')) btn.onclick=()=>{
-    const file=files[Number(btn.dataset.file)].doc
-    replace(file,JSON.stringify(file))
+    const {doc:file,page}=files[Number(btn.dataset.file)]
+    replace(file,JSON.stringify(file),page)
   }
   for (const btn of $('body').querySelectorAll('[data-restore]')) btn.onclick=()=>{
-    const file=recovery[Number(btn.dataset.restore)].doc
-    replace(file,read(savedSlot(file))||'')
+    const {doc:file,page}=recovery[Number(btn.dataset.restore)]
+    replace(file,read(savedSlot(file))||'',page)
   }
   for (const [id,sample] of samples) on(sample===source?'sampleMap':id,()=>replace(structuredClone(sample),JSON.stringify(sample)))
 }
@@ -820,7 +858,8 @@ async function play() {
     $('starting').hidden=false
     $('playing').textContent=doc.title+'  ·  Playtest'
     const {mount}=await import('./play.mjs')
-    if (!$('session').hidden) await mount($('host'),structuredClone(root),kit,back,doc.id,{
+    const setup=regional(root)?(await import('./frontier/rehearsal.mjs')).rehearsal:undefined
+    if (!$('session').hidden) await mount($('host'),structuredClone(root),kit,back,doc.id,{setup,
       change:(s,z)=>{$('playing').textContent=z.title+'  ·  Playtest'}
     })
     const frame=$('host').querySelector('iframe')
@@ -963,10 +1002,19 @@ async function init() {
   let next=structuredClone(samples.get('mile-nine-b') || source)
   desk=workspace({
     state:()=>({root,base,doc,ui,kit,scene,view,canvas,mouse,hidden,locks,selection:members()}),
-    edit,switchPage,render,toast,update,activate,selectMode,replace,show,list,escape,read,dirty,save
+    edit,switchPage,render,toast,update,activate,selectMode,replace,show,list,escape,read,dirty,save,
+    prior:()=>vault?.get('previous'),original:()=>saved,unlockPage:()=>undo.at(-1),display:()=>visual
   })
-  const active=read('active')
-  const recovery=read(active?'project.draft':'draft')
+  try{vault=await archive()}catch{toast('Regional archive unavailable. Save to a JSON file.',true)}
+  const requested=new URL(location.href).searchParams.get('edit')==='frontier'
+  const large=requested||read('active')==='@frontier'
+  let active=large?vault?.revision('draft')?.page:read('active')
+  let recovery=large?vault?.get('draft'):read(active?'project.draft':'draft')
+  if(large&&!recovery&&kit.reg.has('team-ox')){
+    const {project}=await import('./frontier/world.mjs')
+    next=(await project(base)).root
+    active='meter'
+  }
   if (recovery) {
     try {next=X.decode(recovery,base)}
     catch {
@@ -974,11 +1022,12 @@ async function init() {
       toast('Unreadable draft. Open a local save or import a map.',true)
     }
   }
-  const baseline=read(savedSlot(next)) || (samples.has(next.id)?JSON.stringify(samples.get(next.id)):'')
+  const baseline=read(savedSlot(next)) || (regional(next)&&!recovery?JSON.stringify(next):samples.has(next.id)?JSON.stringify(samples.get(next.id)):'')
   const map=X.page(next,active)||X.page(next)
   await kit.prepare([...X.manifest(map,base).pieces,ui.brush])
   load(next,baseline,active||undefined)
   bind()
+  if(large&&regional(root))desk.tab('project')
   list()
   $('loading').hidden=true
   if (recovery && dirty()) toast('Restored your local draft.')
