@@ -4,16 +4,17 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 
 ## Resume here
 
-**F03 release candidate tested.** The mapper and direct game use the same connected settlement. This single assignment combines the former F03 spatial scope with selected F04–F10 foundations and preliminary E01 measurements. It does not authorize a subsequent campaign.
+**F03 verified locally and ready for manual review.** The mapper and direct game use the same connected settlement. This single assignment combines the former F03 spatial scope with selected F04–F10 foundations and preliminary E01 measurements. It does not authorize a subsequent campaign.
 
 | Field | Active record |
 |---|---|
-| Owner | F03 · `feature/f03-dry-wells` · isolated `gate-f03-dry-wells` |
+| Owner | F03 · developed on `feature/f03-dry-wells` · integrated on main |
 | Base | Main, origin/main and live GitHub matched `0c1b51d9ec9a53b94357233468573ad0630e7996`. Tested F02 application `fd39173` |
 | Clock | 2026-12-26 UTC · 04:04:58 start, epoch 1798257898 · 16:39:58 feature freeze · 17:34:58 package gate · 18:04:58 hard stop, epoch 1798308298 |
 | Private record | Artifact ID `F03.osOZRRZg` · LAUNCH_BRIEF.md, CLOCK.txt, STATUS.txt, checkpoints, logs and proof |
 | Tested application | `c2816d79f6833d97b301f37cadbd33430d1b054b` · tracked package files checked against Git objects |
-| Next | Retest the integrated tree, then manual review. See [launch](servants/mapper/README.md), [site plan](servants/mapper/DRY_WELLS.md) and [authoring](servants/mapper/AUTHORING.md). |
+| Integrated test | `43afc558e4ce17a6ecc24290e48026a9f9087ec7` · same application. Private RESULT.txt records the published documentation revision. |
+| Next | Manual review of the repair, another outcome and a saved editor change. See [launch](servants/mapper/README.md), [site plan](servants/mapper/DRY_WELLS.md) and [authoring](servants/mapper/AUTHORING.md). |
 
 ### F03 acceptance
 
@@ -24,7 +25,7 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 - [x] 05 · Persistent linked-map game, saves, migration and isolated preview
 - [x] 06 · Dry Wells design, residents, trade, investigation and alternative outcomes
 - [x] 07 · Real playthroughs, art and lighting review, soak, regression and negative cases
-- [ ] 08 · Local playable, portable editor and evidence packages, exact-candidate verification and handoff
+- [x] 08 · Local playable, portable editor and evidence packages, exact-candidate verification and handoff
 
 ### F03 milestones
 
@@ -77,6 +78,10 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 - Matched portable launches tested sequentially on Linux. F02 → F03 editor 930 → 759 ms, Play 4,897 → 4,575 ms, F5 replay 2,576 → 1,778 ms. Another run under load took 5,768 ms to replay. The 10,000-object pan median / p95 / p99 changed from 53.6 / 64.3 / 69.6 to 43.9 / 51.4 / 56.3 ms, with unchanged images and graph checksums. Eight settlement transfers had median 504.5 ms and maximum 1,184 ms. See logs/cold-map.batch, rc-pixels and rc-trips. GPU behavior remains unmeasured.
 - The six historical art runners `pose21`, `cast`, `scale`, `motion`, `vault_deaths` and `identity` still fail at the same checks on the untouched base. Causes include file-origin pixel access, locked destinations, a seven-area assumption, plasma pose expectations, the generic death cue and the newer character selection screen. The shipped game and historical assertions were left intact. A private loopback rerun read the full pose set. A deterministic comparison with the optional bitmap cache disabled produced 32 identical clerk frame hashes and anchors. See logs/supplement-rc.batch, inherit-rc.batch, more-old.batch, older-identity.batch, diag-pose21 and native-pair.batch. Do not treat these as six passing scripts.
 - Both private archives are built and verified. Open the extracted Dry Wells launcher directly or start World Mapper. The other ZIP opens at index.html without a server. It contains 171 decoded images and six continuous VP9 films, 23,995 frames in 959.8 s. Chapter playback and 149 annotated pages passed offline. Films show working checkpoints `b602b23` and `ecee415`. Release browser stills and logs cover the tested application. See logs/atlas-pack, atlas-pages, atlas-movies and the private SHA256SUMS.
+
+- 08:23 UTC · +258 min · Main checkout at `43afc55` passed 120 Node checks, the paid repair through a browser restart, editor change and replay, six weapon lanes, F01 and CLI checks. Act I passed 147 checks, run and street. See logs/integrated.batch and logs/merged-act.batch. Rechecked the source archive and all extracted files against their manifests in logs/hand-check.log.
+- Private `Dry-Wells-F03.zip` · SHA256 `3daeaed5ff89c85f049ef13eb358ea24cfe4631d53cc99d83ef808c09de2e4eb` · extract and start DryWells or WorldMapper. Both share a local installation. In the editor use Open → Dry Wells, then F5. F6 saves the direct game at rest. F7 manages journeys.
+- Private `Dry-Wells-Field-Atlas.zip` · SHA256 `3fad872ee3729c049a9a4c39807859f90ee69d5a3e2eb30942495192ef137c8e` · extract and open index.html offline. See LAUNCH.txt, COMMANDS.txt and RESULT.txt in the private run. Art approval, Windows execution and desktop GPU performance remain for manual review. Keep the original packages and source assets.
 
 ## F02 archive
 
