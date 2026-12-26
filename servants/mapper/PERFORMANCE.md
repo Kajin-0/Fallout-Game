@@ -14,6 +14,8 @@ On Windows, extract the whole installation and run **NorthernFrontier.cmd**. On 
 
 The report separates the one-time catalog load, engine load, restoring a district, preparing a room and attaching its inhabitants. A total such as **leave city** includes the child stages. Transitions between two regional maps have their own timings under **trips**. The live sample and up to four previous sessions (ending at a restore or district return), plus the latest 128 boundary measurements, are retained until the tab closes. Read the first paint and final visual latency on the target computer. JavaScript completion cannot distinguish a raster or display delay. The report excludes character data, file paths and dialogue.
 
+A delivered Auction ruling can prepare its disclosed departure during the slides. A later journey from the city can prepare a stop after it appears on the chart. This uses the adjacent-map pixel budgets and never applies a visit. Compare with `?profile=1&prefetch=local`, which retains ordinary between-map warming. With an existing Council export from `qa_north.cjs`, run `node servants/mapper/qa_departure.cjs "$url" "$council"` and repeat with `--local`. Both let 45 presented callbacks pass per slide. The game never waits for a minimum reading time. Immediate departure falls back to the usual required loads.
+
 ## Interpretation
 
 - Intervals are distances between browser animation callbacks. A new input is measured from its event timestamp to the next callback. This excludes display scan-out. The automated sign tour cannot measure physical input.

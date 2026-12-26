@@ -66,6 +66,7 @@ export function createAppeal(app){
     if(app.field||!story().act1Outcome)return false
     const s=story(),ticket=ruling(s)
     if(book().filed!=null){back();app.road();return true}
+    app.prepareRoad(s.act1Outcome==='indentured'?'chain':'scales')
     const carry=()=>{
       if(knownOrigin(s))return leave()
       const opts=Object.keys(lines).map((key,i)=>[

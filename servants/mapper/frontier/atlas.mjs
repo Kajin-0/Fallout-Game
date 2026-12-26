@@ -45,7 +45,7 @@ export function atlas(app,dev){
       // No lookup on hover, no request for a hidden encounter. A pause
       // can finish preparing a disclosed stop without advancing the ledger.
       const known=call?app.root.encounters.find(c=>c.id===call.id):!t.calls.some(c=>c.state==='ahead')&&sites[t.to]
-      if(known?.map)app.field?.scoutRoad(known.map)
+      if(known?.map)app.prepareRoad(known.map)
     }
     $('returnMap').disabled=!!underway||loading
     $('roadLog').textContent=notes?'Itinerary':'Road book'

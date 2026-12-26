@@ -2,7 +2,7 @@ import {savedFrontier} from '../regional-store.mjs'
 import {supplyLines} from './winter.mjs'
 import {settle,settlementFacts} from './accrual.mjs'
 import {loadKit} from '../render.mjs'
-import {createSession} from '../session.mjs'
+import {createSession,anticipate} from '../session.mjs'
 import * as X from '../project.mjs'
 import {$} from '../forms.mjs'
 import {project} from './world.mjs'
@@ -26,7 +26,7 @@ const app={get repo(){return repo},get busy(){return busy},get field(){return fi
   get live(){return live},get active(){return active},get root(){return root},
   get kit(){return kit},current,title,focus,flash,record,free,write,convert,resume,road,enter,home,checkpoint}
 const panel=loadPanel(app)
-Object.assign(app,{quick,menu:panel.menu,slotsOpen:()=>panel.open,locked,land,advance,orders,bindOrders})
+Object.assign(app,{quick,menu:panel.menu,slotsOpen:()=>panel.open,locked,land,advance,orders,bindOrders,prepareRoad})
 Object.assign(app,tripController(app,crossOver),createAppeal(app))
 const chart=atlas(app,dev)
 function focus(){if(chart.open)$('road').focus();else frame?.contentWindow?.focus()}
@@ -171,10 +171,33 @@ function dismissed(cp){
   v.dismissed[cp.id]=Records.formerCompanion(cp)
   checkpoint()
 }
+let approach
+function prepareRoad(id){
+  if(field)return field.scoutRoad(id)
+  if(!id||busy||!live||approach?.id===id||params.get('prefetch')==='local')return
+  const owner=frame,job=approach={id}
+  const valid=()=>approach===job&&!busy&&!field&&frame===owner&&owner.isConnected
+  requestAnimationFrame(async()=>{
+    if(!valid())return
+    const start=performance.now()
+    try{
+      await anticipate(root,kit,owner,live,active?.field?.visit,id,valid)
+      if(valid())timing?.mark('prepare departure',start,id)
+    }catch{
+      // The normal arrival path checks and retries every required asset.
+      if(approach===job)approach=null
+    }
+  })
+}
 const pilot=params.get('pilot')==='1'
 const hooks={gateClosed:()=>C.gateClosed(active?.road),evacuated:(map,key)=>C.evacuated(active?.road,map,key),
   crossed(){if(!busy&&active){C.disposition(app);checkpoint()}},
-  pilot:pilot?()=>({kit}):null,paused:()=>busy||panel.open||chart.open||!!field?.busy,offer:app.offer,ruling,clock,watch:()=>active?.road.filed!=null&&A.watch(active.road,live.state.clockMin),started,menu:panel.menu,quick,road,dismissed,homePost:id=>!field&&!!active?.field?.visit?.away[id]}
+  pilot:pilot?()=>({kit}):null,paused:()=>busy||panel.open||chart.open||!!field?.busy,offer:app.offer,
+  ruling:s=>{
+    const ticket=ruling(s)
+    prepareRoad(s.act1Outcome==='indentured'?'chain':'scales')
+    return ticket
+  },clock,watch:()=>active?.road.filed!=null&&A.watch(active.road,live.state.clockMin),started,menu:panel.menu,quick,road,dismissed,homePost:id=>!field&&!!active?.field?.visit?.away[id]}
 
 async function engine(){
   const el=document.createElement('iframe')
@@ -247,6 +270,7 @@ async function resume(save){
   $('starting').hidden=false
   $('message').textContent='Opening the district…'
   const begin=performance.now()
+  approach=null
   const old={frame,live,field,active,baseCity}
   let replacement
   try{
@@ -293,6 +317,7 @@ async function resume(save){
 async function enter(id,node='wells',entry){
   X.ensure(free()&&!field&&X.page(root,id),'Finish your current action before crossing.')
   const begin=performance.now()
+  approach=null
   const before=repo.unpack(JSON.stringify(record()))
   busy=true
   frame.inert=true

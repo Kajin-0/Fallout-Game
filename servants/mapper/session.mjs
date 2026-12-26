@@ -72,14 +72,53 @@ export async function prepare(map,kit,plates,provisional){
 // different save replaces the frame. Navigation, roofs in use, people,
 // timers and mutable map data are always newly constructed.
 const cacheByFrame=new WeakMap()
-export function createSession(root,kit,frame,options={}){
-  const visit=options.restore?structuredClone(options.restore.visit):initialState(root,options.active)
+function pixels(frame,options){
   const compact=new URLSearchParams(globalThis.location?.search).get('quality')==='compact'
   const prior=options.shared&&frame?cacheByFrame.get(frame):null
   const bitmaps=prior?.bitmaps??neighborhood(options.banks||(compact?{limit:128*1048576}:undefined))
-  if(!options.shared&&frame)frame.firstRoom={map:X.page(root,visit.here),hero:options.restore?.hero||root.hero,bitmaps}
   const plates=prior?.plates??workingSet(options.plateBudget??(navigator.deviceMemory<=4?64:144)*1048576)
   if(options.shared&&frame&&!prior)cacheByFrame.set(frame,{bitmaps,plates})
+  return {plates,bitmaps}
+}
+async function precompose(plates,kit,draft,live){
+  const {key,scene}=draft
+  if(plates.read(key))return
+  const pass=floorPass(scene,kit.art)
+  let row
+  // scheduler.yield() can run every continuation before the next
+  // compositor deadline. Budget at most one batch per displayed frame.
+  do{
+    await new Promise(requestAnimationFrame)
+    if(!live())return
+    const end=performance.now()+4
+    do{row=pass.next()}while(!row.done&&performance.now()<end)
+  }while(!row.done)
+  if(!live())return
+  const surfaces=artwork(scene,kit.art,{base:row.value})
+  remember(plates,key,surfaces)
+}
+
+// Prepare a disclosed crossing during the ruling or itinerary. A changed
+// floor gets a different key. No live actor, inventory or visit is created.
+export async function anticipate(root,kit,frame,bridge,visit,id,live){
+  const {plates,bitmaps}=pixels(frame,{shared:true})
+  const map=regionMap(root,visit||{regions:{}},id)
+  const key=plateKey(map)
+  const pieces=X.manifest(map,kit.reg).pieces
+  const floor=async()=>{
+    await kit.warm(pieces,live)
+    if(!live()||!map.spatial||!kit.ready(pieces)||plates.read(key))return
+    await new Promise(requestAnimationFrame)
+    if(live())await precompose(plates,kit,{key,scene:W.compile(map,kit.reg)},live)
+  }
+  await Promise.all([bridge.preload(map,bitmaps,live),floor()])
+  if(live())kit.prune()
+}
+
+export function createSession(root,kit,frame,options={}){
+  const visit=options.restore?structuredClone(options.restore.visit):initialState(root,options.active)
+  const {plates,bitmaps}=pixels(frame,options)
+  if(!options.shared&&frame)frame.firstRoom={map:X.page(root,visit.here),hero:options.restore?.hero||root.hero,bitmaps}
   const telemetry={trips:[],enters:[],errors:[],prefetch:[]}
   let api,zone,busy=false,arrival,armed=false
   const optionsChanged=()=>options.change?.(visit,zone)
@@ -136,23 +175,6 @@ export function createSession(root,kit,frame,options={}){
   // One speculative route, two requests at a time. Never decode all neighbors
   // on entry. Only the final crossing can change region, time or permissions.
   let destination,scouting=false,provisional
-  async function precompose(draft,live){
-    const {key,scene}=draft
-    if(plates.read(key))return
-    const pass=floorPass(scene,kit.art)
-    let row
-    // scheduler.yield() can run every continuation before the next
-    // compositor deadline. Budget at most one batch per displayed frame.
-    do{
-      await new Promise(requestAnimationFrame)
-      if(!live())return
-      const end=performance.now()+4
-      do{row=pass.next()}while(!row.done&&performance.now()<end)
-    }while(!row.done)
-    if(!live())return
-    const surfaces=artwork(scene,kit.art,{base:row.value})
-    remember(plates,key,surfaces)
-  }
   async function scout(goal){
     if(goal&&destination!==goal)provisional=null
     destination=goal
@@ -174,7 +196,7 @@ export function createSession(root,kit,frame,options={}){
         const map=regionMap(root,visit,next.id)
         const draft=provisional={key:plateKey(map),scene:W.compile(map,kit.reg)}
         await kit.warm(pieces,live)
-        if(live()&&kit.ready(pieces))await precompose(draft,live)
+        if(live()&&kit.ready(pieces))await precompose(plates,kit,draft,live)
       }
       const start=performance.now()
       await Promise.all([api.warmCast(next,live),scene()])
