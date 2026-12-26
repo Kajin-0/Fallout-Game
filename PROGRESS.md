@@ -4,17 +4,18 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 
 ## Resume here
 
-**F04 in progress.** The User authorized a single regional campaign encompassing the fourteen items below. It replaces the older narrow streaming estimate. Legacy demonstrations, Act I, the private kit and earlier saves are compatibility baselines. No F05.
+**F04 frozen for verification.** The User authorized a single regional campaign encompassing the fourteen items below. It replaces the older narrow streaming estimate. Legacy demonstrations, Act I, the private kit and earlier saves are compatibility baselines. No F05.
 
 | Field | Active record |
 |---|---|
 | Owner | F04 · `feature/f04-northern-frontier` in the isolated `gate-f04-frontier` checkout |
-| Source | Main, origin/main and live GitHub confirmed `9afa68ca68ff7970782a691a9afcc63441cd21a4`. F03 application `c2816d7` |
+| Starting revision | Main, origin/main and live GitHub confirmed `9afa68ca68ff7970782a691a9afcc63441cd21a4`. F03 application `c2816d7` |
 | Clock | 2026-12-26 11:00:11 UTC, epoch 1798282811. Freeze 23:30:11 UTC. Candidate 2026-12-27 00:30:11 UTC. Stop 01:00:11 UTC, epoch 1798333211 |
 | Private trial | `F04.HGbVkxKW` · LAUNCH_BRIEF.md, BACKLOG.md, CAMPAIGN_STATE.json, ACCEPTANCE_MATRIX.md, RECOVERY.md, logs and proof |
 | Order | 01 performance, 02 journey, 03 streaming, 04 travel, 05 encounters, 06 Auction, 07 Gecko, 08 Modoc, 09 Mapper, 10 kit, 11 schedules, 12 tactics, 13 optional Gate and Courtyard, 14 Redding |
 | Application | `70d9cf7985f38e1ec100fe2ef17dfc18507343d9` · [campaign and records](servants/mapper/frontier/README.md) · [Mapper](servants/mapper/README.md) · [local measurements](servants/mapper/PERFORMANCE.md) |
-| Next | Finish the extracted regression checks, field atlas and integration review. |
+| Review | One shared offline installation and two review archives. See the private LAUNCH.txt and RESULT.txt. Source requires a separate local kit. |
+| Next | Finish the application checks and final synchronization. |
 
 ### F04 evidence
 
@@ -111,6 +112,12 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 - 23:16 UTC · +736 min · The per-step reduction in moving gaps against the original 58 over 4,853 steps was **13.93%**, short of 80%. The earlier 80.35% reduction was on `f0593c4` at lower host load. The new adjacent five-tour control and release recorded 511/1,145 and 48/135 ms warm median/p95. All 32 repeat crossings were faster in the release, but mean CPU pressure fell from 53.81% to 25.54%. Three pairs at the same circuit index stayed within ten points for CPU busy and pressure across the estimated clock offsets. Deduplicating the shared control circuit gives 25 long moving gaps over 242 control steps and ten over 387 release steps. The small sample also falls short at 74.99%. See the local timing instructions for a desktop comparison.
 
 - 23:19 UTC · +739 min · All 12 rulings in the staged chamber matched the previous test including six memories, sponsors, pursuers and deadlines. The installed combat sweep reproduced the decision digest at `53fd46a` for 600 controlled starts. 149 cleared, 218 player deaths, 233 active at the eight-round cap. Of 2,356 enemy shots, 610 faced cover and none crossed solids. These are fixed policies. Installation review matched all 4,268 kit addresses and the full project census. The five isolated-cell warnings remain visible. With doors open, all 92 starts, exit markers and interaction approaches on those five maps were reachable. Twenty-two of the 29 unused cells lie between the safety rail and pipe bank at White Crossing.
+
+- 23:22 UTC · +742 min · All three archives passed fresh extraction checks. The field atlas contains 45 linked maps, 126 plan plates and 91 photographs. Tested local navigation, timing import, twelve staged rulings, six downloads and decoding of all 244 images. The separate film player opens 13 silent recordings with 121 cues and a total duration of 43:29.36. They identify their capture revisions and forks. The current journey proof uses the later application. No private media is in this repository.
+
+- 23:25 UTC · +745 min · At the User's request, reviewed and pushed a source checkpoint to `feature/f04-northern-frontier`. Confirmed the live branch at `90a1bbe27939fba81e7796d22f4c5801de648c04`. The review covered 71 commits, 230 changed paths and 582 text blobs. The kit registration table contains source coordinates, labels and hashes.
+
+- 23:30 UTC · +750 min · Features frozen. Tested application `70d9cf7`, tree `0c6d5ad871488b745d902f936c44b1005aa9283f` under `servants`. The shared 513,031,384-byte archive installs 529,443,067 file bytes. Linux native and Python launches from a directory with spaces and non-ASCII text each served 4,855 file addresses including 174 aliases. Both matched the digests and returned 179 conditional cache hits. Opening the package's HTML directly bypasses those aliases. Use a launcher. The same three sets of 1,000 guard exchanges then matched the original district and frozen source calculations. The seed 227404 village, edit instructions and changed project from the current application exactly matched the atlas downloads.
 
 ## F03 archive
 

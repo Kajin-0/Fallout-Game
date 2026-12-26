@@ -186,6 +186,12 @@ The authorized F03 trial combines spatial simulation with selected modular loadi
 
 The measured [field trial](servants/mapper/DRY_WELLS.md) now supplies four linked sites, 14 room groups, three local jobs and a playable loop from source through save and return. The [production notes](servants/mapper/AUTHORING.md) explain how to build another project without a new engine branch. The original estimates below overlap this evidence. Count the tested coverage once. Keep desktop performance, long-term compatibility and manual art review open. This trial grants no approval for a campaign conversion or further work.
 
+### Northern Frontier verification · 2026-12-26
+
+The expanded F04 pass uses the existing city game for Intake and the Second Auction. The [regional campaign](servants/mapper/frontier/README.md) carries the same traveler to the scales, Dry Wells, [Gecko](servants/mapper/frontier/gecko/DESIGN.md), [Modoc](servants/mapper/frontier/modoc/DESIGN.md) and the [Redding approach](servants/mapper/frontier/redding/DESIGN.md). Redding covers the freight end of town. The later political scenes remain in the story plan. The original districts are still the default. The [two-floor pilot](servants/mapper/frontier/APRON.md) is a separate comparison.
+
+Use the [regional authoring tools](servants/mapper/AUTHORING.md) for travel, schedules, saved variants and local records. Check the measured limits in [progress](PROGRESS.md) before estimating any work below. The 45-map project and its save tests cover parts of F05–F10 and W01–W05. Do not count those results twice or treat the old hour estimates as authority to start another pass. Remaining review includes the pilot's changed sight lines, the authored layouts, guard and freight choices and [frame times](servants/mapper/PERFORMANCE.md) on an actual desktop. The release missed the sustained movement-stall target on the shared host.
+
 ### Proposed queue
 
 Each row defines one outcome. Budgets are upper estimates in hours when separately authorized. F01–F10 are the initial foundation, provisionally 30–60 effective agent-hours including follow-up work. Re-estimate after three sessions. E and C can branch off after their dependencies. W01–03 here identify campaigns, not the seven world construction passes.
@@ -195,7 +201,7 @@ Each row defines one outcome. Budgets are upper estimates in hours when separate
 | F01 | 3 | Editor-authored playable map, contract below |
 | F02 | 3 | Repeatable extraction, search, placement, assembly and recovery fixtures |
 | F03 | 3 | Projection, collision, roof and occlusion scenario suite |
-| F04 | Expanded | The Northern Frontier. See [active queue](PROGRESS.md) for shared campaign state, measured streaming, world travel, encounters, the Auction handoff, original settlements and six reserve tasks. Includes selected work below. |
+| F04 | Expanded | The Northern Frontier. See [verification record](PROGRESS.md) for shared campaign state, measured streaming, world travel, encounters, the Auction handoff, original settlements and six reserve tasks. Includes selected work below. |
 | F05 | 3 | Dry Wells vertical slice with saved and reloaded gameplay |
 | F06 | 2–3 | CLI creates, validates, renders and tests equivalent maps |
 | F07 | 2–3 | Versioned save, migration, recovery and world delta tests |
