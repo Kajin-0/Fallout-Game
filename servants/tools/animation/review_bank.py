@@ -25,7 +25,7 @@ ACTORS={
     'Enclave':('Enclave','Original game plates. Editable registration unresolved.')
 }
 GROUPS={'free':'Unarmed','pistol':'Pistol','huntingRifle':'Rifle','smg10':'SMG','spear':'Spear',
-        'knife':'Knife','hammer':'Hammer','body':'Body','turn':'Transitions'}
+        'knife':'Knife','hammer':'Hammer','stick':'Short stick','body':'Body','turn':'Transitions'}
 TITLES={'High':'High shot','Low':'Low shot','Reload':'Reload','Back':'Knockdown · back',
         'Forward':'Knockdown · forward','RiseBack':'Rise from back','RiseChest':'Rise from chest',
         'Pool':'Chest & pool','Supine':'Lie on back','Prone':'Lie on chest','Ripped':'Ripped to pieces',
@@ -215,6 +215,8 @@ class Bank:
                 frames=self.baked(path,data)
                 status='new'
                 annotation='Review motion only. No game clip to replace.'
+                if family=='stick':
+                    annotation='Short stick study. The far hand steadies the shaft during guard and block. Timing and length inferred.'
                 if k=='body/Chopped':
                     annotation='One inferred NW view in the sheet. Five additional views and rhythm reconstructed.'
                 if k=='body/PoolBack':

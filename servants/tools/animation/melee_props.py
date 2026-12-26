@@ -3,8 +3,8 @@ from functools import lru_cache
 import numpy as np
 from props import Geometry,rot
 
-LENGTH={'knife':.325,'hammer':.795}
-REAR={'knife':.082,'hammer':.095}
+LENGTH={'knife':.325,'hammer':.795,'stick':.552}
+REAR={'knife':.082,'hammer':.095,'stick':.065}
 STEEL=(113,119,125,74)
 RIM=(194,196,187,88)
 DARK=(52,56,60,39)
@@ -52,6 +52,15 @@ def implement(name):
                     for j,finish in enumerate([RIM,STEEL,(218,214,197,84)]):
                         g.face([last[j],row[j],row[j+1],last[j+1]],finish)
                 last=row
+    elif name=='stick':
+        # Observed narrow dark staff. Keep the grip and cap disjoint
+        # from the core end faces for deterministic depth tests.
+        g.tube([0,.244,0],.016,.606,(105,74,51,24),14,.022)
+        g.tube([0,-.058,0],.021,.014,(58,46,38,28),14,.019)
+        for i in range(8):
+            g.tube([0,-.044+i*.015,0],.018,.013,(62+8*(i%2),46,35,20),14)
+        g.tube([0,.082,0],.018,.011,(138,100,67,33),14)
+        g.tube([0,.544,0],.023,.016,(93,67,48,23),14,.019)
     elif name=='hammer':
         g.tube([0,.35,0],.019,.89,WOOD,14,.021)
         g.tube([0,-.085,0],.025,.02,DARK,14)

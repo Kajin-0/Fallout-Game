@@ -241,6 +241,11 @@ def make_frame(q,weapon,row,i,profile,walk,last):
         distance-=.105*max(0,min(1,(tip[1]-.32)*6))
         distance-=.04*max(0,min(1,(tip[2]-1.15)*5))
         if 'spacing' in row:distance=row['spacing'][i]
+    if 'brace' in row and row['brace'][i]:
+        distance=row['brace'][i]
+        if weapon!='stick' or empty or airborne or not .14<distance<LENGTH[weapon]-.055:
+            raise ValueError('Invalid support socket')
+        active=[5,9]
     if airborne or empty:
         j=active[0]
         wrist=np.array(row['flight'][str(i)]) if airborne else approach

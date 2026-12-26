@@ -53,8 +53,8 @@ def plan(q,t):
     times=[v['ms'] for v in t.meta]
     # The grip is on the other arm. The unarmed hand never changes shape.
     for i,(m,r) in enumerate(t):
-        if 'mount' in r['points']:raise ValueError('Cannot displace an active support')
-        angles=[0.] if i in (0,len(t)-1) else [0.,-5.,5.,-10.,10.,-16.,16.,-22.,22.,-29.,29.,-37.,37.]
+        locked='mount' in r['points'] or i in (0,len(t)-1)
+        angles=[0.] if locked else [0.,-5.,5.,-10.,10.,-16.,16.,-22.,22.,-29.,29.,-37.,37.]
         frames=[m if a==0 else pose(m,a) for a in angles]
         distance=np.linalg.norm(np.stack(frames)[:,10,:3,3]-m[10,:3,3],axis=1)
         options.append(angles)
@@ -111,6 +111,7 @@ def apply(t,cues,rolls=None):
     for i,a in enumerate(cues):
         if not a:continue
         if abs(a)>40:raise ValueError('Unreviewed swivel')
+        if 'mount' in t.meta[i]['points']:raise ValueError('Cannot displace an active support')
         src=t.pose[i].astype('d')
         frame=pose(src,a)
         row=out.meta[i]

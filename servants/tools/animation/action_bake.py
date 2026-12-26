@@ -93,7 +93,7 @@ def bake(q,b,key,take):
     low=[]
     for i,(pose,row) in enumerate(take):
         q.restore(key,i,pose,row)
-        q.accessory=equipment if key.split('/')[0] in ('knife','hammer') else None
+        q.accessory=equipment if key.split('/')[0] in ('knife','hammer','stick') else None
         bind(q,row)
         views,_,floor=b.render()
         if abs(float(floor))>1.e-8:
