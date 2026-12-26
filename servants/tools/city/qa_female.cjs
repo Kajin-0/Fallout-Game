@@ -84,7 +84,8 @@ async function main(){
           for(let i=0;i<140;i++){
             const a=c.action;
             if(a?.kind==='npcPunch'){
-              verifyMotion(a.wind===.22&&a.span===.56,'punch clock');
+              // The shared enemy pacing pass lengthened unarmed turns.
+              verifyMotion(a.wind===.26&&a.span===.76,'punch clock');
             }
             if(a?.kind==='npcPunch'&&!a.contact){
               // Guarantee a non-lethal hit to measure the one damage event.
@@ -112,7 +113,7 @@ async function main(){
           verifyMotion(finished&&order.join()==='0,1,2,3,4,5,6,7,8','punch sequence '+order);
           verifyMotion(seen.walk.size===8,'stride '+[...seen.walk]);
           verifyMotion(contacts.length===1&&contacts[0][1]===3&&state.hp===hp-2&&!t.attackPose&&!t.movingPose,'contact');
-          verifyMotion(contacts[0][0]>=.22&&contacts[0][0]<.22+1/60,'impact tick');
+          verifyMotion(contacts[0][0]>=.26&&contacts[0][0]<.26+1/60,'impact tick');
           return {dir,checks,walk:[...seen.walk],punch:order,contacts,idle:finished};
         }finally{makeImpact=oldImpact;ctx.drawImage=blit}
       },dir);

@@ -117,8 +117,12 @@ async function main(){
           const rect=images[1].slice(-4);
           const top=images.length;
           tracked='zactor:'+id;setYardMode16('attack',true);tracked='zactor:'+id;
+          // Setting the mode redraws immediately. Require the shadow,
+          // figure and separate color rim on both renders.
+          expectCity(images.length===top+2&&yellow>30,'attack preview '+id+' '+images.length+' draws / '+yellow);
+          yellow=0;
           renderScene16(.05);ctx.drawImage=draw;
-          expectCity(images.length===top+2&&yellow>30,'outline '+id+' '+yellow);
+          expectCity(images.length===top+4&&yellow>30,'outline '+id+' '+images.length+' draws / '+yellow);
           tracked='';setYardMode16('move',true);renderScene16(.05);
           return {rect,anchor:[player.x,player.y],npc:[t.x,t.y],scale:sceneScale};
         },role);
@@ -477,9 +481,13 @@ async function routes({p,ev,snap,tests}){
       const goal=c.action.to;
       Object.assign(player,{cell:goal.near[0],x:goal.near[0].x,y:goal.near[0].y});
       Math.random=()=>.12;battleTick(.17);
+      expectCity(e.movingPose&&c.action?.span===.30&&!e.attackPose,'still scuttling');
+      battleTick(.011);
       expectCity(!e.movingPose&&e.attackPose&&c.action?.radSting&&sounds.includes('sting'),'strike');
       c.action.pending={hit:true,damage:2};Math.random=()=>.98;
       battleTick(.24);
+      expectCity(c.action.wind===.26&&!state.poison&&!sounds.includes('poison'),'pre-contact');
+      battleTick(.021);
       return state.poison===2&&sounds.includes('poison');
     }finally{audio.play=play;Math.random=random;ctx.drawImage=blit}
   });

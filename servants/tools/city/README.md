@@ -80,7 +80,7 @@ The editable master has separate Walk and Punch actions. Walk keys 1–8 form th
 
 The workwear stage updates the single character's atlas and its registration. It reuses the existing idle, hit and fall pixels. These remain required inputs from the checkout. The guide images are read only during comparison. The preview option `female_motion.py --study` accepts an optional reduced fitting copy from `extract_city.py -- Female`. The full-resolution bake always uses the checked source.
 
-The static guides provide phase order. Walking advances by distance across consecutive AI steps. A stride is 1.76 source units at 153 pixels per unit before character scale. At standard size, a 0.28-second hex gives a cycle near 0.396 seconds. The punch uses the existing 0.22-second impact and 0.56-second completion. The fourth pose covers the impact tick, with five subsequent follow-through and recovery keys. Damage stays in the combat engine.
+The static guides provide phase order. Walking advances by distance across consecutive AI steps. A stride is 1.76 source units at 153 pixels per unit before character scale. At standard size, a 0.28-second hex gives a cycle near 0.396 seconds. The shared enemy timeline since `2c5d6cf` uses a 0.26-second impact and 0.76-second completion for an unarmed attack. The fourth pose covers the impact tick, with five subsequent follow-through and recovery keys. Damage stays in the combat engine.
 
 For offline verification run `node tools/city/qa_female.cjs index.html` and `node tools/city/qa_female.cjs "$F/Gate-Female-Private.html" "$F/Encounter.mp4"`. The six controlled encounters use the actual AI and force a nonlethal two-point hit to count damage events. The optional capture uses the game's own attack rolls.
 
