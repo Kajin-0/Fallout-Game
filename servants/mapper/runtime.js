@@ -27,14 +27,32 @@
     maleMotion.gait.select(value);
     return true;
   };
-  window.startMapperPlay = async (zone,blob,back) => {
+  window.startMapperPlay = async (zone,blob,back,session) => {
     exit=back;
     const start=performance.now();
     while (!ready) {
       if (performance.now()-start>60000) throw Error('Servants could not finish loading its banks.');
       await new Promise(requestAnimationFrame);
     }
+    window.mapperSession=session||null;
+    session?.attach({
+      enter:enterRegion, note:update, warn, get state(){return state}, get player(){return player},
+      live:()=>!!(ready&&player&&state.hp>0&&!state.ending&&!modal.open),
+      free:()=>!!(player&&!player.moving&&!inBattle()&&!motion20&&!modal.open&&!gate18&&!state.ending&&state.hp>0),
+      residents:z=>z.zoneActors.map(a=>state.npcCombat?.[npcKey(z.id,a.id)]||a),
+      actor:id=>getNpcCombatant(id),
+      draw:()=>renderScene16(), sync:syncNpcVisual,
+      refresh:()=>{window.rebuildZoneGrid(ACTIVE_ZONE_ID);window.refreshZoneMarkers();renderScene16()}
+    });
+    await enterRegion(zone,blob,true);
+  };
+  async function enterRegion(zone,blob,initial=false) {
+    const old=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID];
     zone.plate=URL.createObjectURL(blob);
+    const warm=new Image();
+    warm.src=zone.plate;
+    try{await warm.decode()}catch(e){URL.revokeObjectURL(zone.plate);throw e}
+
     const opened=new Set();
     const m=current=zone.mapper;
     if(m.scene.map.spatial)m.actors=()=>[
@@ -72,9 +90,19 @@
     window.SERVANTS_ZONES[zone.id]=zone;
     hide();
     if (!window.travelToZone(zone.id,zone.start,true)) throw Error('Servants rejected the playtest zone.');
-    state.history=[];
-    update('Workshop playtest. Click the ground to walk.');
-    update('F5 returns to the mapper.');
+    if(old?.mapper&&old!==zone){
+      URL.revokeObjectURL(old.plate);
+      if(old.id!==zone.id){
+        delete window.SERVANTS_ZONES[old.id];
+        for(const a of Object.values(state.npcCombat||{}))if(a.zoneId===old.id)a.cell=null;
+      }
+    }
+    if(initial)state.history=[];
+    window.mapperSession?.arrive(zone);
+    if(initial){
+      update(window.mapperSession?zone.title+'. Click the ground to walk.':'Workshop playtest. Click the ground to walk.');
+      if(!window.mapperSession?.options.direct)update('F5 returns to the mapper.');
+    }
     await document.getElementById('plate').decode();
     renderScene16();
   };

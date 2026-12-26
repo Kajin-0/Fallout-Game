@@ -132,7 +132,7 @@ export function decode(text,base){
 }
 export const encode=(doc,base)=>JSON.stringify(validate(doc,base),null,2)+'\n'
 export function manifest(map,reg){
-  const pieces=new Set(Object.values(map.terrain))
+  const pieces=new Set(['loam',...Object.values(map.terrain)])
   for(const o of map.objects){
     pieces.add(o.proto)
     if(o.door)pieces.add(o.door.leaf||(reg.get(o.proto).axis==='u'?'staff-door-u':'staff-door-v'))

@@ -29,7 +29,29 @@ function props(scene){
       accessible:!!dest,subject:o.id,goal,look:!o.door&&!o.action&&!o.container
     }
   }
+  for(const e of scene.map.exits||[]){
+    const goal=W.hex(scene.map,...e.cell)
+    items['way-'+e.id]={name:e.label,label:'Travel · '+e.label,examine:e.examine||e.label,exit:e,
+      x:goal.x,y:goal.y-5,hit:[78,53],anchor:[goal.x,goal.y],goal,subject:e.id}
+  }
   return items
+}
+
+function crossing(ctx,m,e){
+  const {x,y}=W.hex(m,...e.cell)
+  ctx.save()
+  ctx.translate(x,y);ctx.scale(1,.47)
+  ctx.lineWidth=3;ctx.strokeStyle='#f7d997cf';ctx.fillStyle='#2d352ac0'
+  ctx.beginPath()
+  for(let i=0;i<6;i++)ctx.lineTo(38*Math.sin(i*Math.PI/3),38*Math.cos(i*Math.PI/3))
+  ctx.closePath();ctx.fill();ctx.stroke()
+  ctx.strokeStyle='#ffe3a8';ctx.lineWidth=5;ctx.lineJoin='round'
+  const angle=e.bearing??(x<m.width*.25?Math.PI:y<m.height*.25?-Math.PI/2:y>m.height*.75?Math.PI/2:0)
+  ctx.rotate(angle)
+  for(const start of [-11,2]){
+    ctx.beginPath();ctx.moveTo(start,-14);ctx.lineTo(start+13,0);ctx.lineTo(start,14);ctx.stroke()
+  }
+  ctx.restore()
 }
 
 // A small authored record maps to the same combatant shape as district NPCs.
@@ -57,7 +79,10 @@ export function zoneFor(scene,visual,art) {
     m.cells=map.spatial?scene.allCells:scene.cells
     m.scene=scene
     m.reveal=visual.reveal
-    m.enqueue=visual.enqueue
+    m.enqueue=(list,ctx,hero,dt)=>{
+      visual.enqueue(list,ctx,hero,dt)
+      for(const exit of map.exits||[])list.push({y:-.1,draw:()=>crossing(ctx,map,exit)})
+    }
     m.trace=scene.trace
     m.cellAt=(x,y)=>{
       if(W.blocker(scene.solids,{x,y}))return null
@@ -82,8 +107,8 @@ export function zoneFor(scene,visual,art) {
     m.animating=()=>[...m.reveal.values()].some(v=>v>0&&v<1)
     m.actors=()=>[]
     m.path=(a,b,blocked)=>W.route(a,b,{blocked,occupied:W.occupancy(scene,m.actors())})||[]
-    m.approach=(item,start)=>W.approach(scene,item.goal,start,W.occupancy(scene,m.actors()))
-    m.closeTo=(item,p)=>Math.hypot(p.x-item.goal.x,(p.y-item.goal.y)*1.45)<138&&
+    m.approach=(item,start)=>item.exit?scene.at(item.goal):W.approach(scene,item.goal,start,W.occupancy(scene,m.actors()))
+    m.closeTo=(item,p)=>item.exit?p.cell===scene.at(item.goal):Math.hypot(p.x-item.goal.x,(p.y-item.goal.y)*1.45)<138&&
       !scene.trace(p,item.goal,'interact',item.subject)
     m.hidden=(t)=>{
       if(!t||t.goal&&scene.ids.get(t.subject)?.o.door)return false

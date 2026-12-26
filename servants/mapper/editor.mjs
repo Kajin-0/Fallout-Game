@@ -751,7 +751,9 @@ async function play() {
     $('starting').hidden=false
     $('playing').textContent=doc.title+'  ·  Playtest'
     const {mount}=await import('./play.mjs')
-    if (!$('session').hidden) await mount($('host'),structuredClone(root),kit,back,doc.id)
+    if (!$('session').hidden) await mount($('host'),structuredClone(root),kit,back,doc.id,{
+      change:(s,z)=>{$('playing').textContent=z.title+'  ·  Playtest'}
+    })
     const frame=$('host').querySelector('iframe')
     if (frame) {
       const menu=$('gait')
