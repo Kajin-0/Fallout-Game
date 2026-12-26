@@ -1,8 +1,35 @@
 # Servants of the Gate | Active progress
 
-Updated 2026-12-26 · F02 World Mapper · [Master plan and F01 brief](MASTER_PLAN.md)
+Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+
+**F03 in progress.** Build and verify a connected, playable settlement using the same authoring data in the mapper and game. This single assignment combines the former F03 spatial scope with selected F04–F10 foundations and preliminary E01 measurements. It does not authorize a subsequent campaign.
+
+| Field | Active record |
+|---|---|
+| Owner | F03 · `feature/f03-dry-wells` · isolated `gate-f03-dry-wells` |
+| Base | Main, origin/main and live GitHub matched `0c1b51d9ec9a53b94357233468573ad0630e7996`. Tested F02 application `fd39173` |
+| Clock | 2026-12-26 UTC · 04:04:58 start, epoch 1798257898 · 16:39:58 feature freeze · 17:34:58 package gate · 18:04:58 hard stop, epoch 1798308298 |
+| Private record | Artifact ID `F03.osOZRRZg` · LAUNCH_BRIEF.md, CLOCK.txt, STATUS.txt, checkpoints, logs and proof |
+| Next | Test shared channel queries, graph updates, roof separation and live combat |
+
+### F03 acceptance
+
+- [ ] 01 · Prior source, mapper, gait, Act I and package baselines preserved
+- [ ] 02 · Shared spatial queries, projection, routing, cover, visibility and room tests
+- [ ] 03 · Project authoring, prefabs, exits, content, CLI and undoable edits
+- [ ] 04 · Expanded registered catalog and measured streaming with stress fixtures
+- [ ] 05 · Persistent linked-map game, saves, migration and isolated preview
+- [ ] 06 · Dry Wells design, residents, trade, investigation and alternative outcomes
+- [ ] 07 · Real playthroughs, art and lighting review, soak, regression and negative cases
+- [ ] 08 · Local playable, portable editor and evidence packages, exact-candidate verification and handoff
+
+### F03 milestones
+
+- 04:07 UTC · +2 min · Isolated from synced F02. Host has eight available CPUs, 31 GiB RAM and 67 GiB free after checkout. Legacy package checks in logs/baseline.log and Act I in logs/act-before.log. Recorded fingerprint of 356 untracked entries in the shared checkout. No edits to the historical map files.
+
+## F02 archive
 
 **F02 ready for manual review.** Compare the original roadside shop, Open Bay and Pump Works. Use the playtest Gait control at rest for the movement comparison. This assignment replaces the proposed F02 queue entry. F01 remains the recovery point.
 

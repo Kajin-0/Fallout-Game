@@ -180,6 +180,10 @@ Use one finite mission, explicit base and allowed files, evidence list, tests, e
 
 After two materially similar failures change method or use the defined fallback. Bound each investigation. Never regenerate unchanged outputs, polish unrelated features or burn unused time. Keep recoverable checkpoints. Reserve final time for verification and handoff. Test the integrated candidate before publishing. Store commands, actual counts, revision, environment, artifact paths and limitations in the progress record. Optional machine-readable snapshots may mirror it with campaign, objective, budgetMinutes, phase, completedMilestones, failedChecks, remainingMilestones, lastVerifiedRevision, nextAction and blockers.
 
+### Foundation trial update · 2026-12-26
+
+The authorized F03 trial combines spatial simulation with selected modular loading, connected maps, authoring, saves, travel, quest and measurement work from the queue below. Its acceptance record is in [PROGRESS.md](PROGRESS.md). Dry Wells is an independent production trial. It does not change the narrative or replace an Act I district. Keep original scopes as estimates until measured coverage is available.
+
 ### Proposed queue
 
 Each row defines one outcome. Budgets are upper estimates in hours when separately authorized. F01–F10 are the initial foundation, provisionally 30–60 effective agent-hours including follow-up work. Re-estimate after three sessions. E and C can branch off after their dependencies. W01–03 here identify campaigns, not the seven world construction passes.
