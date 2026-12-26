@@ -244,6 +244,11 @@ def record(q,row,index,correction):
 
 
 def generate(q,tracks,key,row,profile):
+    for field in ('implement','ankles','body','other'):
+        if len(row[field])!=len(row['ms']):
+            raise ValueError(key+' timing does not cover '+field)
+    if any(int(i)>=len(row['ms']) for i in row['events']):
+        raise ValueError(key+' event outside the take')
     if not hasattr(q,'support'):
         q.rest()
         neutral=q.skin()

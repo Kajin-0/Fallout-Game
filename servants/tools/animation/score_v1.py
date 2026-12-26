@@ -266,6 +266,7 @@ def library():
     stow=reverse(h,[122,112,99,102,107,95,100,86,92,111,142],{2:'lift',9:'sling',11:'rest'})
     for key in ('body','implement','ankles','other'):
         stow[key].append(list(stow[key][-1]))
+    stow['ms'].append(154)
     stow['body'][-1]=list(REST)
     stow['implement'][-1]=[-.34,-.067,.905,-130,1,0]
     stow['other'][-1]=[.34,-.068,.907]
