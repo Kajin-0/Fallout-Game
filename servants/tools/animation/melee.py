@@ -74,7 +74,7 @@ class Target:
     shape:str
 
 
-def shaft(q,j,base,axis,profile,previous,flip=False):
+def shaft(q,j,base,axis,profile,previous,flip=False,avoid=False):
     """Choose roll, finger opposition and elbow branch on a cylinder.
 
     All candidates have the exact same shaft and handle radius. A hand can
@@ -101,7 +101,8 @@ def shaft(q,j,base,axis,profile,previous,flip=False):
     y=np.sqrt(np.maximum(0,a*a-x*x))
     d=np.array([sign*profile['elbow'],-.49,-.69])
     h=normalized(d-u*dot(u,d)[...,None])
-    tilt=np.radians(np.arange(-72,73,18))[:,None,None,None]
+    sweep=np.arange(-144,145,12) if avoid else np.arange(-72,73,18)
+    tilt=np.radians(sweep)[:,None,None,None]
     tangent=np.cos(tilt)*h+np.sin(tilt)*np.cross(u,h)
     elbow=root+x[...,None]*u+y[...,None]*tangent
     fore=normalized((dist-x)[...,None]*u-y[...,None]*tangent)
@@ -112,6 +113,9 @@ def shaft(q,j,base,axis,profile,previous,flip=False):
     score+=10*np.maximum(0,-sign*(elbow[...,0]-root[0])-.042)**2
     score+=1.6*np.maximum(0,elbow[...,2]-root[2])**2
     score+=14*np.maximum(0,sign*dot(fore,frames[:,:,0])-.21)**2
+    if avoid:
+        from torso_guard import penalty
+        score+=penalty(q,elbow,wrist)
     # Near neutral hanging, the radial side of the wrist points forward.
     score+=.29*(1-frames[:,0,0])+.12*(1-frames[:,1,2])
     if previous is not None:
@@ -179,6 +183,7 @@ def make_frame(q,weapon,row,i,profile,walk,last):
         # The top hand slides down the haft on the power stroke.
         distance-=.105*max(0,min(1,(tip[1]-.32)*6))
         distance-=.04*max(0,min(1,(tip[2]-1.15)*5))
+        if 'spacing' in row:distance=row['spacing'][i]
     if airborne or empty:
         j=active[0]
         wrist=np.array(row['flight'][str(i)]) if airborne else approach
@@ -191,7 +196,7 @@ def make_frame(q,weapon,row,i,profile,walk,last):
         for j,v in zip(active,offsets):
             raise_girdle(q,j,socket+v)
         for _ in range(2):
-            choices=[shaft(q,j,socket+v,direction,profile,last,hammer and j==5)
+            choices=[shaft(q,j,socket+v,direction,profile,last,hammer and j==5,row.get('avoid',False))
                      for j,v in zip(active,offsets)]
             # Project the same rigid handle onto both annular reach volumes.
             for _ in range(14):
@@ -211,8 +216,12 @@ def make_frame(q,weapon,row,i,profile,walk,last):
             wrist=np.array(row['other'][i])+[profile['space']*(1 if hammer else -1),0,0]
         loose(q,j,wrist,profile)
     if not empty:
-        q.prop=(weapon,socket,direction)
-        q.notes.update(tip=socket+fwd*LENGTH[weapon],butt=socket-fwd*REAR[weapon])
+        anchor=socket
+        if 'choke' in row:
+            if not hammer or row['choke'][i]+distance>.626:raise ValueError('Hand past usable grip')
+            anchor=socket-fwd*row['choke'][i]
+        q.prop=(weapon,anchor,direction)
+        q.notes.update(tip=anchor+fwd*LENGTH[weapon],butt=anchor-fwd*REAR[weapon])
     q.tag=weapon+'-take-'+str(i)
     q.settle()
     # Restore the registered, already grounded walk from the hips down.
@@ -263,7 +272,7 @@ def generate(q,tracks,key,row,profile):
         pose,info=record(q,row,i,adjust)
         samples.append(pose)
         memo.append(info)
-    take=Take(np.stack(samples),memo,'A01 melee v4')
+    take=Take(np.stack(samples),memo,'A01 hammer v7' if row.get('avoid') else 'A01 melee v4')
     distribute_twist(q,take)
     if key=='knife/Idle':toss(take)
     return take
