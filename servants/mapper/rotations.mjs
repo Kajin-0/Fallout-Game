@@ -1,16 +1,25 @@
 // Stops use minutes on the Servants clock. Anchors stay on the immutable
 // document. At rest and on return, only the live actor and visit can change.
 import * as W from './world.mjs'
+import {matches} from './ledger.mjs'
 
 export const stamp=at=>[Math.floor(at/60),at%60].map(n=>String(n).padStart(2,'0')).join(':')
-export function currentShift(a,minute){
-  const rows=a?.shifts
+// Filter before wrapping midnight. With no matching assignment the
+// resident uses ordinary AI. Conditions are data, never a script.
+function onDuty(a,session){
+  const slots=a?.shifts
+  return slots?.some(r=>r.when)?slots.filter(r=>!r.when||session&&matches(session,r.when)):slots
+}
+export function currentShift(a,minute,session){
+  const rows=onDuty(a,session)
   if(!rows?.length)return
   return rows.findLast(r=>r.at<=minute%1440)||rows.at(-1)
 }
-export function tradingHours(a,minute){
-  if(!a?.shop||!a.shifts?.length||currentShift(a,minute).kind==='work')return ''
-  const list=a.shifts.filter(t=>t.kind==='work')
+export function tradingHours(a,minute,session){
+  if(!a?.shop)return ''
+  const active=currentShift(a,minute,session)
+  if(!active||active.kind==='work')return ''
+  const list=onDuty(a,session).filter(t=>t.kind==='work')
   const start=list.find(t=>t.at>minute%1440)||list[0]
   return start?'Counter shut until '+stamp(start.at)+'.':'Off duty.'
 }
@@ -55,7 +64,7 @@ export function catchUp(session,active,restoring){
   if(!elapsed)return
   const s=m.scene
   for(const a of map.actors){
-    const shift=currentShift(a,now)
+    const shift=currentShift(a,now,session)
     if(!shift||!active(a))continue
     const t=api.actor(a.id)
     if(!t||t.dead||t.ko||t.prone||t.escape||t.hostile||t.investigate)continue
@@ -78,8 +87,11 @@ export function catchUp(session,active,restoring){
   }
 }
 export function offDuty(s,a,t,moving){
-  const shift=currentShift(a,s.api.state.clockMin)
-  if(!shift)return
+  const shift=currentShift(a,s.api.state.clockMin,s)
+  if(!shift){
+    if(t.resting){t.resting=false;s.api.sync(t)}
+    return
+  }
   const onSite=!moving&&present(t,shift,s.zone.mapper.scene)
   const rest=onSite&&shift.kind==='sleep'&&!t.hostile&&!s.api.battle()
   if(!!t.resting===rest&&(!onSite||shift.dir==null||t.dir===shift.dir))return

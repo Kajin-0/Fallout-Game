@@ -161,6 +161,8 @@ In **People**, select a resident and open **Day**. Place a stop on reachable gro
 
 Changes to the watch or a person's ties need **Apply ties** before editing destinations. Links are local and one-way. A watch member takes reports. Select the people each resident cares about. Removing a person removes the corresponding links. Quest references still have to be fixed first.
 
+**Only when** takes the same JSON conditions as a dialogue response. For example, `{"flags":{"g-title":"empty"}}` sends a household out to the fence after a sale. The diamond on the clock marks a conditional stop. Leave the field blank for everyday stops. Slots must have distinct times. The clock filters inactive stops before comparing times, including across midnight. With no eligible stop the resident returns to ordinary behavior. Keep the destination open whenever the condition can hold. Check both sides of any conditional door using the player and a resident in F5.
+
 On the active map, a walker reserves both ends of one footstep. A blocked endpoint sends them to a connected neighbor. A closed door can stop a round. When the party returns, the resident can travel one legal edge per minute away up to 90, also capped by time on this shift. This is a coarse catch-up to the current destination, without offscreen combat. Reopening at the same instant gives no extra steps.
 
 ### Local reports

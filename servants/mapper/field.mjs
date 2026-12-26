@@ -18,7 +18,7 @@ export function field(session){
     const line=response(session,d,key)
     const title=source?.name||(source?name(source):session.map.title)
     const options=[]
-    const shut=actor&&(session.closing?.(source)||tradingHours(source,api.state.clockMin))
+    const shut=actor&&(session.closing?.(source)||tradingHours(source,api.state.clockMin,session))
     if(actor){
       if(!node)visit.seen[actor.id]=(visit.seen[actor.id]||0)+1
       session.area.memory[actor.id]=key
@@ -40,12 +40,12 @@ export function field(session){
     if(!options.length)options.push(['Leave.',back])
     const timed=line.choices.some(c=>c.apply?.minutes>=1440&&matches(session,c.when))
     const notice=timed?'Clock before work · '+api.clock()+'\n\n':''
-    const shift=actor&&currentShift(source,api.state.clockMin)
+    const shift=actor&&currentShift(source,api.state.clockMin,session)
     const greeting=!node&&actor&&(session.account?.(source)||(present(actor,shift,session.zone.mapper.scene)?shift?.line:''))
     api.show(actor?session.map.title+'  /  '+(source.role||'Local'):session.map.title,title,text(shut,greeting,notice+line.text),options,'dialogue')
   }
   function trade(a,done=back){
-    const shut=session.closing?.(a)||tradingHours(a,api.state.clockMin)
+    const shut=session.closing?.(a)||tradingHours(a,api.state.clockMin,session)
     if(shut)return api.warn(shut)
     api.barter('stall-'+a.id,api.actor(a.id),done)
   }
@@ -143,7 +143,7 @@ export function field(session){
       else if(a.ai==='companion'&&!api.state.companion)api.show(session.map.title,a.name,a.examine||'Room for one more?',[
         ['Come along.',()=>{back();api.join(api.actor(a.id),a)}],['Stay here.',back]])
       else{
-        const shift=currentShift(a,api.state.clockMin),t=api.actor(a.id)
+        const shift=currentShift(a,api.state.clockMin,session),t=api.actor(a.id)
         const line=session.account?.(a)||t&&present(t,shift,session.zone.mapper.scene)&&shift?.line
         if(line)api.say?.(t,line)
         api.note(line||a.examine||a.name)

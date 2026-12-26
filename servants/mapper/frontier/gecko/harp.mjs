@@ -1,4 +1,4 @@
-import {narrow,low,flat,light,roof,look,door,weapon,use,talk,node,opt,leave,yes,no,flag,strut,stock} from '../author.mjs'
+import {narrow,low,flat,light,lamp,roof,look,door,weapon,use,talk,node,opt,leave,yes,no,flag,strut,stock} from '../author.mjs'
 import {ward,heavy,cool,shop,sale,stage,result,open,all,any,none,claim,end} from '../settlement.mjs'
 
 const bought=yes('g-title','empty'),free=yes('g-title','pinned')
@@ -65,7 +65,9 @@ function payWater(root){
 export function harp(root,reg){
   const b=ward(root,reg,'gecko','harp','Gecko · The Harp and the wash steps',3440,1968)
   payWater(root)
+  b.m.outage='g-out'
   b.wear(227488,(u,v,n)=>{
+    if(u>=12&&u<17&&v>=15&&v<21)return n<.64?'grit':'loam'
     if(v>=12&&v<=14)return v===13?'cement':n<.1?'grit':'pavers'
     if(u>=3&&u<=6&&v>2&&v<25)return n>.2?'cement':'chipped'
     if(u>=-6&&u<13&&v>=4&&v<12)return n<.16?'rough-tiles':'tread'
@@ -118,6 +120,19 @@ export function harp(root,reg){
     ['drum','drum',11.43,17.2,low],['step','right-board',15.46,12.22,narrow],['waste','long-drain',2.29,11.44,flat],
     ['sidings','feed-bank',4.76,2.53,heavy]
   ])
+  // One fence is a drying rack on the first visit. It becomes an
+  // overnight camp on a signed clearance. Keep both service paths open.
+  b.wall('laundry',11.6,20.6,'u',['rail','rail','rail'])
+  const bedding={...flat,effectFlag:'g-bedded'}
+  b.lay([
+    ['drip','shirt-pole',12.02,20.47,narrow],
+    ['cable','drum',15.89,20.31,low],
+    ['soot','camp-coals',14.09,18.69,{...bedding,...lamp(.91,'honey',186,{backup:true,enable:'g-bedded'})}],
+    ['roll','bedroll',12.57,15.89,bedding],
+    ['cot','mattress',12.55,17.77,bedding],
+    ['rag','blanket',13.74,20.05,bedding],
+    ['pan','rush-mat',15.3,19.53,bedding]
+  ])
   b.spawn(-5.2,13)
   b.at('g-lenny','Lenny','Clinic · ghoul','Peasant',9.68,6.27,'g-lenny',
     {...shop(72,41,{healingPowder:3,shot:2,radAway:1}),appearance:'D'})
@@ -130,5 +145,29 @@ export function harp(root,reg){
   b.resident('g-tod','Toddy','Sleeps days','Jacket',-5.45,18.55,'“If you’ve come to read the meter, read it quietly.”',{appearance:'B'})
   b.resident('g-ruby','Ruby','Fitter’s mother','Vest',7.59,14.7,'“My old man cut the red valve with a wood saw. My girl can make a new one. Charge him for it, too.”')
   b.resident('g-poe','Poe','Laundry gang · ghoul','Peasant',5.39,15.97,'“I keep counting shirts, I never get ahead. They put them back on.”',{appearance:'C',dir:4})
+  const displaced=[
+    ['g-tess',12.27,18.42,'I brought the spoon. They can have the bowls.'],
+    ['g-tod',12.78,15.97,'That fence sings in the wind. I thought it was the shift bell.'],
+    ['g-ruby',14.33,19.79,'Brought a little water to bed. Hard to find it again in the morning.'],
+    ['g-poe',15.53,19.34,'My shirts were sleeping out here long before I was.']
+  ]
+  for(const [id,u,v,line] of displaced){
+    const a=b.m.actors.find(t=>t.id===id)
+    const cell=b.cell(u,v)
+    a.shifts=[{kind:'home',cell,at:330,dir:u<14?1:4,when:bought},
+      {kind:'sleep',at:1260,cell,dir:u<14?1:4,when:bought}]
+    if(id!=='g-tess'){
+      const d=root.dialogues[a.dialogue]
+      d.nodes.fence=end(line)
+      d.opening.unshift(open(bought,'fence'))
+    }
+  }
+  talk(root,'g-buckle','He gets paid a spoonful of coffee a day to watch a row of empty hooks. “No stealing the sheets. The landlord counts them.”',
+    [leave()],{post:end('“They got a street address. Doesn’t say they got a roof.”'),
+      off:end('He blinks at his empty mug. “All right. If they’re living here I suppose they can have the washing.”')},
+    [open(bought,'post'),open(free,'off')])
+  b.at('g-buckle','Buckle','Linen watch','Leather',12.39,19.36,'g-buckle',
+    {ai:'guard',faction:'export',appearance:'C',dir:5,...weapon('pistol',1,12),
+      shifts:[{kind:'work',at:350,cell:b.cell(4.9,16.15),dir:4,when:bought}]})
   return b
 }

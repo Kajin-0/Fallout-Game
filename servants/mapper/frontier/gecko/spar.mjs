@@ -15,14 +15,17 @@ function controls(root){
     opt('Split the tape at the washer.',claim('g-wire',{set:{'g-wire':true},xp:25}),'lead',no('g-wire')),leave()],{
     lead:end('A fresh copper wire underneath. Down to the glass in Sector B, back through a cable to the south. Dottie at the gauges will know where to cut.'),
     out:end('A short length of foreign cable. A tiny washer keeps hopping in time with the valve.')},[open(yes('g-wire'),'out')])
-  const release=(label,k,who,extras={})=>opt(label,claim('g-staff',{...extras,
-    set:{'g-staff':true,'g-shift':k,'g-night':k==='night','aid-gecko':true},xp:67}),k,who)
+  const release=(label,k,who,extras={},relief=false)=>opt(label,claim(relief?'g-relief':'g-staff',{...extras,
+    set:{'g-staff':true,'g-shift':k,'g-night':k==='night',...(k==='taken'?{}:{'aid-gecko':true})},xp:relief?0:67}),k,who)
+  const other=retry=>[
+    release('Give up two clean leather suits to outfit relief.','relief',{bag:{leather:2}},{bag:{leather:-2}},retry),
+    release('Dottie can take the suits off the day crew.','taken',{not:{dead:'g-dottie'}},{},retry),
+    release('Buy the bath crew protective gear. $160.','baths',{caps:160},{caps:-160},retry),
+    leave('Keep the light off.')]
   talk(root,'g-shift','One name on the trip switch. Whoever takes it can stop the turbine and kill the lights. Somebody needs the second shift for the grow rooms.',[
-    release('Hand it to Mina’s crew.','night',all(yes('g-leased','paid'),{not:{dead:'g-mina'}})),
-    release('Give up two clean leather suits to outfit relief.','relief',{bag:{leather:2}},{bag:{leather:-2}}),
-    release('Dottie can take the suits off the day crew.','taken',{not:{dead:'g-dottie'}}),
-    release('Buy the bath crew protective gear. $160.','baths',{caps:160},{caps:-160}),
-    leave('Keep the light off.')],{
+    release('Hand it to Mina’s crew.','night',all(yes('g-leased','paid'),none({dead:'g-mina'},{dead:'g-lip'},{dead:'g-vic'}))),
+    ...other(false)],{
+    vacant:node('Someone rubbed one name out of the night shift. The other two have drawn a line across the switch. “It takes three.”',...other(true)),
     first:end('The board is wet. The chalk runs off under your fingers. Wait for somebody in B to lower the pressure.'),
     night:end('“You tell them I’ve got it,” says Mina. Someone in the gallery laughs. “Tell them twice.”'),
     relief:end('They lay the two clean suits on the desk. The short one takes a longer time to fill.'),
@@ -30,7 +33,7 @@ function controls(root){
     taken:end('Dottie has the switch. The day crew go home in their shirts. Don’t count on them when a column comes up the hill.'),
     after:end('The relief have left a bowl of warm potatoes against the glass. The grow lamps are burning.'),
     wait:end('A shift has signed on. Nobody can restart the core without a new gasket. The repair cart is out in the yard.')},
-    [open(no('g-letter'),'first'),open(all(yes('g-staff'),yes('g-out')),'wait'),open(yes('g-staff'),'after')])
+    [open(no('g-letter'),'first'),open(all(yes('g-staff'),yes('g-out')),'wait'),open(yes('g-staff'),'after'),open(yes('g-vacant'),'vacant')])
   talk(root,'g-gauge','A photograph is tucked into each cracked dial. A pair of clean shoes is just visible in the reflection on the only unbroken glass.',[
     opt('Set the limit to the photographed reading. [Repair 45]',claim('g-stop',{xp:18,set:{'g-stop':true}}),'repair',{skills:{repair:45}}),
     opt('Look closer at the shoes.',flag('g-shoes'),'glass'),leave()],{

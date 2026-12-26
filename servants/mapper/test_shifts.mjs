@@ -18,7 +18,7 @@ assert.match(tradingHours(shop,21*60),/06:00/)
 for(const mutate of [
   a=>a.shifts[1].at=a.shifts[0].at,a=>a.shifts[1].kind='war',
   a=>a.shifts[0].cell=[0,0,1],a=>a.friends=['bad-id'],a=>a.friends=[a.id],
-  a=>a.shifts[0].at=1440,a=>a.patrol=[]
+  a=>a.shifts[0].at=1440,a=>a.patrol=[],a=>a.shifts[2].when={invented:true}
 ]){
   const project=structuredClone(root)
   mutate(lookup(X.page(project,'yard'),'grease'))
@@ -39,7 +39,16 @@ function sample(m,minute,s=W.compile(m,reg)){
 const days=new Set(),users=new Set()
 let plans=0,admissions=0,capacity=0,services=0,approaches=0
 for(const m of root.maps.filter(m=>m.actors?.some(a=>a.shifts))){
-  const grid=W.compile(m,reg)
+  // In Sector B no assignment starts until the pressure door opens.
+  // Test both the locked approach and the two ways out of the lock.
+  const grid=W.compile(m.id==='sector'?X.unlocked(m):m,reg)
+  if(m.id==='sector'){
+    const locked=W.compile(m,reg)
+    for(const a of m.actors){
+      assert(!currentShift(a,810,sample(m,810,locked).session))
+      assert(!W.route(locked.at(a),locked.start))
+    }
+  }
   for(const a of m.actors)if(a.shifts){
     users.add(a.id)
     for(const slot of a.shifts){
@@ -49,15 +58,18 @@ for(const m of root.maps.filter(m=>m.actors?.some(a=>a.shifts))){
       plans++
     }
   }
-  for(let minute=0;minute<1440;minute+=30){
+  const states=m.id==='sector'?[{'g-letter':true},{'g-letter':true,'g-leased':'sold'}]:
+    m.id==='harp'?[{},{'g-title':'empty'}]:[{}]
+  for(const flags of states)for(let minute=0;minute<1440;minute+=30){
     const {actors,api,session}=sample(m,1440+minute,grid)
+    Object.assign(session.visit.flags,flags)
     catchUp(session,()=>true,false)
     const all=[...actors.values()],occupied=W.occupancy(grid,all)
     assert.equal(occupied.size,all.length)
     const {cost}=W.paths(grid.start,{occupied})
     for(const a of m.actors){
       const t=api.actor(a.id)
-      const shift=currentShift(a,minute)
+      const shift=currentShift(a,minute,session)
       if(shift?.cell&&minute-shift.at>=30){
         capacity++
         if(grid.at(t)===grid.at(W.hex(m,...shift.cell)))admissions++
@@ -78,7 +90,8 @@ for(const m of root.maps.filter(m=>m.actors?.some(a=>a.shifts))){
     }
   }
 }
-assert.equal(users.size,9);assert.equal(days.size,6)
+assert.equal([...users].filter(id=>id.startsWith('dw-')).length,9)
+assert.equal(users.size,17);assert.equal(days.size,6)
 assert.equal(capacity,admissions)
 console.log('PASS all scheduled arrivals, live shop and story reach, exits and open containers',{plans,admissions,services,approaches})
 {

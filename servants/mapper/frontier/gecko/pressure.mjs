@@ -88,7 +88,7 @@ export function pressure(root){
     [open(yes('tap-fried'),'burned'),open({claimed:'tap-one'},'spent'),open({not:intact},'early')])
   const staff=(how,extra={})=>claim('g-crew',{set:{'g-crew':true,'g-leased':how},xp:how==='sold'?12:65,...extra})
   talk(root,'g-line','The scratchy voice on the green line belongs to the work gang. “Door’s open. Is it safe to come out?”',[
-    opt('Night shift keeps the trip switch. Return the wrench.',staff('paid',{bag:{wrench:1}}),'back',all(yes('g-cut'),{not:lost})),
+    opt('Night shift keeps the trip switch. Return the wrench.',staff('paid',{bag:{wrench:1}}),'back',all(yes('g-cut'),no('g-staff'),{not:lost})),
     opt('Take the road before the paymaster gets here.',staff('free'),'free'),
     opt('Hand over the leases. $600 from the Reno driver.',staff('sold',{caps:600,standing:{gecko:-15}}),'sold',all(yes('g-title','empty'),{not:lost})),
     leave('Give them time.')],{
@@ -98,5 +98,5 @@ export function pressure(root){
     mute:end('Call box for the lower deck. A light comes on when the line is free.'),
     busy:end('The line is busy with personal calls. You hear somebody practicing a name.'),
     empty:end('The little bell tries twice.')},
-    [open(any(noCrew,yes('g-reactor','vent')),'empty'),open(yes('g-crew'),'busy'),open({not:safe},'mute')])
+    [open(any(noCrew,yes('g-reactor','vent'),yes('g-departed')),'empty'),open(yes('g-crew'),'busy'),open({not:safe},'mute')])
 }

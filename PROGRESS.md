@@ -61,6 +61,9 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 
 - 17:24 UTC · `6913dc5` inventoried 67 local maps. The Linux trial verified 4,820 files, reused 174 identical art paths, caught a one-byte fault and passed 14 browser groups. `b2d4547` ties five dispatches to 16 residents and closes the Inner Gate to incoming traffic after 55 elapsed days. Seven calendar groups and a clean browser restart verified the local response window, losses and crew orders.
 
+- 18:01 UTC · +421 min · `bb09c09` passed the complete route, stop and late-order suites. A hired rifleman's missing reaction froze the first combat take. `7c878f4` fixed the lookup, preserved the equipped silhouette, and passed 420 contact/hover draws plus a live kick and recovery. `hiredcrew.batch` reports 36 groups. The replacement freight and vermin films follow one save from 29 HP and three rounds to 8 HP and an empty gun.
+- 18:01 UTC · `78f1448` made the rear pair's burns and the surviving breakout crew matter, added a Sneak route at the table, and assigned the actual ruling's follower to the dispatch stop. A new arrival fixture exposed a visible guard with no click target. Corrected the target list and verified that both prices and the pass survived reload. `b8c7b9e` passed 199 ruling cases, 48 pursuit approaches and the real return from Redding via Modoc. Three originals, one carbon and a living witness survived another reload. See `correct1`, `cart1`, `cervtwo`, `pursuit2` and the [road instructions](servants/mapper/frontier/README.md).
+
 ## F03 archive
 
 **F03 verified locally and ready for manual review.** The mapper and direct game use the same connected settlement. This single assignment combines the former F03 spatial scope with selected F04–F10 foundations and preliminary E01 measurements. It does not authorize a subsequent campaign.

@@ -125,3 +125,39 @@ assert.equal(fee.s.caps,1800)
 assert(!fee.offered('g-line','Hand over the leases'))
 assert(!fee.s.story.gecko_leased_saved&&fee.r.events.trafficker)
 console.log('PASS armed warning, limited reading, exclusive sale and ban on collecting twice')
+for(const id of ['drTroy','councilorMarsh','chamberMarsh','troy','marsh','alive']){
+  const {s,move,select,offered}=fixture(root,{caps:85})
+  s.npcCombat={['district:'+id]:{id,dead:id!=='alive'}}
+  move('return')
+  select('g-cart','Sign on')
+  assert.equal(offered('g-cart','Give Vault'),id==='alive')
+  assert(offered('g-cart','Pay Sylvia'))
+}
+console.log('PASS Living sponsor and both Marsh placements, medical and earlier save identifiers')
+for(const name of ['g-mina','g-vic','g-lip']){
+  const {s,r,v,move,select,offered,people}=fixture(root,{bag:{wrench:1},caps:196})
+  move('sector')
+  select('g-remote','Take the watch')
+  select('g-valve','Wipe')
+  select('g-valve','Pass my wrench')
+  select('g-emergency','Wheel it')
+  select('g-line','Night shift')
+  move('return')
+  select('g-cart','Sign on','Give Vault')
+  move('hall')
+  select('g-shift','Hand it to Mina')
+  select('g-flange','Send it up')
+  assert.equal(s.story.gecko_grow_rooms,true)
+  const xp=s.xp
+  v.deaths[name]=true
+  people.get(name).dead=true
+  move('hall')
+  assert(!s.story.gecko_grow_rooms&&!s.story.gecko_leased_saved&&!r.events['aid-gecko'])
+  assert(!offered('g-shift','Hand it to Mina'))
+  select('g-shift','Buy the bath crew')
+  assert.equal(s.caps,36)
+  assert.equal(s.story.gecko_grow_rooms,true)
+  assert.equal(s.xp,xp)
+  assert(!offered('g-shift','Buy the bath crew'))
+}
+console.log('PASS Each night casualty stops the lamps. Staffed relief restores the crop at cost without XP duplication.')

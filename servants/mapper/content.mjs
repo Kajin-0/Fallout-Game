@@ -140,7 +140,8 @@ export function checkContent(root) {
       if(a.shifts){
         check(list(a.shifts,16),'Too many stops on '+id)
         a.shifts.forEach((stop,i)=>{
-          only(stop,['at','kind','cell','dir','line'],id)
+          only(stop,['at','kind','cell','dir','line','when'],id)
+          cond(stop.when,id)
           check(integer(stop.at,0,1439)&&(!i||stop.at>a.shifts[i-1].at)&&activities.includes(stop.kind)&&
             (stop.kind==='patrol'?a.patrol?.length&&!stop.cell:point(stop.cell))&&
             (stop.dir==null||integer(stop.dir,0,5))&&(!stop.line||text(stop.line,140)),'Check shift time and destination on '+id)

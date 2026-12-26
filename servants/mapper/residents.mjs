@@ -79,7 +79,7 @@ export function residents(session){
     const m=session.zone.mapper,s=m.scene,cell=s.at(t)
     if(!cell)return
     const taken=reservation(session,t)
-    const shift=currentShift(a,api.state.clockMin)
+    const shift=currentShift(a,api.state.clockMin,session)
     const d=session.area.paths[a.id]??={index:0,seed:1+Math.abs(Math.floor(a.x*141+a.y))}
     let target
     if(t.investigate){

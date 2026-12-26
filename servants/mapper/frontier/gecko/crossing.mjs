@@ -108,10 +108,19 @@ export function sector(root,reg){
     ['g-lip','Birdlip','Peasant',8.05,8.1,'“Pulling a bolt won’t mend a pipe. It will make a nice hole for me to crawl through.”'],
     ['g-vic','Vic Two','Jacket',3.69,6.73,'“There was a first Vic. Boilers don’t much care if you know the work.”']
   ]){
-    talk(root,k,text,[leave()],{free:end('“Don’t tell the others about this way out. Let me tell them.”'),
+    talk(root,k,text,[leave()],{lease:end('“They’re taking us to the truck by the wet stairs. We can hear the engine.”'),free:end('“Don’t tell the others about this way out. Let me tell them.”'),
       work:end('“We’ll take the night shift. The switch stays on our side of the door.”')},[
       open(yes('g-leased','paid'),'work'),open(yes('g-letter'),'free')])
-    b.at(k,n,'Leased boilermaker',s,u,v,k,{dir:2,faction:'leases',onDeath:death,ai:'flee'})
+    const i=['g-mina','g-lip','g-vic'].indexOf(k)
+    const muster=b.cell([5.37,7.1,3.69][i],[12.88,12.62,13.75][i])
+    const away=b.cell([.85,1.65,.24][i],[11.37,12.16,12.43][i])
+    const go=any(yes('g-leased','sold'),yes('g-leased','free'))
+    b.at(k,n,'Leased boilermaker',s,u,v,k,{dir:2,faction:'leases',onDeath:death,ai:'flee',
+      when:any({dead:k},no('g-departed')),
+      shifts:[
+        {kind:'work',at:0,cell:muster,dir:0,when:all(yes('g-letter'),{not:go})},
+        {kind:'home',at:1,cell:away,dir:4,when:go}
+      ]})
   }
   return b
 }

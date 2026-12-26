@@ -9,13 +9,13 @@ export function roster(api,a,point){
   const {doc,scene}=api.state()
   const slots=a.shifts||[]
   const links=doc.actors.filter(t=>t!==a)
-  const detail=t=>stamp(t.at)+' · '+t.kind+'   '+(t.cell?'('+t.cell.join(', ')+')':'↻')
+  const detail=t=>stamp(t.at)+' · '+(t.when?'◆ ':'')+t.kind+'   '+(t.cell?'('+t.cell.join(', ')+')':'↻')
   const rows=slots.map((t,i)=>row(btn('shift'+i,detail(t)),btn('moveShift'+i,'Move','',t.cell?'':'disabled'),
     btn('forget'+i,'Remove'))).join('')
   const list=links.map((t,i)=>toggle('friend'+i,esc(t.name),a.friends?.includes(t.id))).join('')
   const body='<div class="wide"><section class="rotations"><h3>Daily round</h3>'+
     rows+row(btn('newStop','+ Place stop','affirm'),a.patrol?.length?btn('onPatrol','+ Resume patrol'):'')+
-    '<p>Each stop lasts until the next, across midnight. Pick the time to edit a stop. Shops only trade on work shifts. Choose Patrol on the map to trace a route.</p></section>'+
+    '<p>Each stop lasts until the next, across midnight. Pick the time to edit a stop. Shops only trade on work shifts. Choose Patrol on the map to trace a route. ◆ marks a conditional stop.</p></section>'+
     '<section><h3>Local ties</h3>'+toggle('onWatch','Takes reports',doc.watchIds?.includes(a.id))+
     '<p>Whose death does this person take to heart? This link works one way.</p>'+list+'</section></div>'
   const back=()=>roster(api,a,point)
@@ -55,9 +55,11 @@ export function roster(api,a,point){
     const fields=row(num('stopH','Hour',Math.floor(at/60),0,23),num('stopM','Minute',at%60,0,59),
       select('activity','Task',kinds,old?.kind||kinds[0]))+
       (cell?select('atPost','Facing at '+cell.join(', '),['NE','E','SE','SW','W','NW'].map((v,i)=>[i,v]),old?.dir??a.dir??2)+
-      area('shiftLine','Greeting on arrival',old?.line,2):'<p>Follow the marked patrol until the next assignment.</p>')
+      area('shiftLine','Greeting on arrival',old?.line,2):'<p>Follow the marked patrol until the next assignment.</p>')+
+      area('shiftWhen','Only when · condition JSON, blank for daily',old?.when?JSON.stringify(old.when):'',2)
     confirmForm(api,a.name+'   /   Assignment',fields,'Save stop',()=>{
       const t={at:60*number('stopH')+number('stopM'),kind:value('activity')}
+      if(value('shiftWhen').trim())t.when=JSON.parse(value('shiftWhen'))
       if(cell)Object.assign(t,{cell,dir:Number(value('atPost')),line:value('shiftLine')})
       return commit(t,i)
     })
