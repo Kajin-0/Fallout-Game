@@ -1,5 +1,6 @@
 // Region changes keep one Servants instance. Only visit state is mutable.
 // The same session controller runs in a disposable F5 preview and in direct play.
+import {hydrate} from './saves.mjs'
 import {field} from './field.mjs'
 import {residents} from './residents.mjs'
 import * as W from './world.mjs'
@@ -37,13 +38,20 @@ export async function prepare(map,kit){
 }
 
 export function createSession(root,kit,frame,options={}){
-  const visit=options.restore||initialState(root,options.active)
+  const visit=options.restore?structuredClone(options.restore.visit):initialState(root,options.active)
   const telemetry={trips:[],enters:[],errors:[]}
   let api,zone,busy=false,arrival,armed=false
   const optionsChanged=()=>options.change?.(visit,zone)
   const session={root,visit,telemetry,options,get api(){return api},get zone(){return zone},
     stats:()=>kit.stats?.(),get busy(){return busy},get area(){return localState(visit)},get map(){return zone.mapper.scene.map},
-    attach,arrive,travel,prepare:()=>prepare(regionMap(root,visit,visit.here),kit)}
+    attach,arrive,travel,async prepare(){
+      const draft=await prepare(regionMap(root,visit,visit.here),kit)
+      if(options.restore){
+        const p=W.hex(draft.zone.mapper.scene.map,...options.restore.at.cell)
+        draft.zone.start=[p.x,p.y]
+      }
+      return draft
+    }}
   function attach(runtime){
     api=runtime
     Object.assign(session,field(session),residents(session),{
@@ -55,6 +63,7 @@ export function createSession(root,kit,frame,options={}){
         api.show(root.title,'You fell in '+session.map.title,'A fight can start differently next time.',choices,'defeatPanel',again)
       }
     })
+    if(options.restore)session.hydrate=()=>hydrate(session,options.restore)
     options.setup?.(session)
   }
   function arrive(z){
@@ -62,7 +71,10 @@ export function createSession(root,kit,frame,options={}){
     const m=z.mapper
     visit.here=m.scene.map.id
     const region=localState(visit)
-    region.visits++
+    if(!telemetry.enters.length&&options.restore){
+      const {dir,row}=options.restore.at
+      Object.assign(api.player,{dir,row})
+    }else region.visits++
     armed=false
     arrival=api.player.cell
     m.interact=(id,item)=>{
@@ -71,8 +83,9 @@ export function createSession(root,kit,frame,options={}){
       return session.use?.(id,item)
     }
     m.tick=dt=>{
-      if(busy||!api.live())return
+      if(busy||options.paused?.()||!api.live())return
       session.advance?.(dt)
+      options.tick?.(dt)
       const hero=api.player
       if(hero.cell!==arrival)armed=true
       if(!armed||hero.moving||!api.free())return
@@ -116,7 +129,7 @@ export function createSession(root,kit,frame,options={}){
       api.time(exit.minutes??2)
       telemetry.trips.push({from,to:visit.here,ms:Math.round(performance.now()-now)})
       if(telemetry.trips.length>64)telemetry.trips.shift()
-      session.crossed?.(exit)
+      options.crossed?.(exit)
       api.note('Entered '+zone.title+'.')
       optionsChanged()
       return true

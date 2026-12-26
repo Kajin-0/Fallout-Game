@@ -1,0 +1,233 @@
+// Closed action, player at rest, current edge graph. Never serialize a live
+// cell, script, canvas, pose, path or project. An invalid save never replaces
+// a running game. A write only rotates a previously readable slot.
+import * as X from './project.mjs'
+import * as W from './world.mjs'
+import {integer,object,counts,validFlags,stages,supplies,suits,weapons} from './content.mjs'
+
+export const format='servants.journey',version=2,limit=2000000
+export const slots=['auto','quick','one','two','three']
+const fields=s=>s.split(' ')
+const playerKeys=fields('bag hands active reserved weapons armor hp maxHP profile baseStrength _lastArmorStrength ac dt dr rounds ammoType gunMode caps traits perks levelUps xpEarned karma appearance sneak crippled poison firstAidUses doctorUses chems traps drops companion')
+const actorKeys=fields('x y dir dead hp hostile watch moved xpGiven prone ko stun slow blind arms crippled disarmed weapon loot caps rounds _roundsFor death faceDown downDir reported witnessedCrime witnessedSides assaulted reportedSides escapedIncident quietAlarm')
+const copy=(o,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(o,k)).map(k=>[k,o[k]]))
+const array=(v,n)=>Array.isArray(v)&&v.length<=n
+const check=X.ensure
+function matchKeys(o,fields){return object(o)&&Object.keys(o).every(k=>fields.includes(k))}
+function serializable(data){
+  const text=JSON.stringify(data)
+  check(text.length<=limit,'Save exceeds the portable limit')
+  return JSON.parse(text)
+}
+export const key=(a,b)=>'mapper-'+a+':'+b
+function actorDelta(t,map){
+  const d=copy(t,actorKeys)
+  // A paused ambient stride resumes on the nearest end of its legal edge.
+  const cell=W.hexAt(map,t)
+  d.x=cell.x;d.y=cell.y
+  d.moved=true
+  return d
+}
+
+export function snapshot(s,now=Date.now()){
+  const {api,root,visit:v,map}=s
+  const {state:p,player}=api
+  check(!s.busy&&api.free(),'Finish moving, trading or fighting before saving.')
+  check(!p.traps?.some(t=>t.armed&&t.id==='dynamite'),'Wait until the fuse burns out.')
+  s.seenDeaths()
+  const visit=structuredClone(v),area=visit.regions[map.id]
+  visit.minute=p.clockMin
+  for(const o of map.objects)if(o.door)area.doors[o.id]={open:o.door.open,locked:!!o.door.locked}
+  const hero=copy(p,playerKeys),shops={}
+  if(p.companion)hero.companion={...p.companion,cell:undefined,attackPose:null,movingPose:0,hitT:0}
+  for(const m of root.maps){
+    const saved=visit.regions[m.id]
+    if(!saved)continue
+    for(const a of m.actors||[]){
+      const t=p.npcCombat[key(m.id,a.id)]
+      if(t&&!v.away[a.id])saved.actors[a.id]=actorDelta(t,m)
+      else if(v.away[a.id])delete saved.actors[a.id]
+      const shop=p.merchants['stall-'+a.id]
+      if(a.shop&&shop)shops[a.id]=copy(shop,['bag','caps'])
+    }
+  }
+  return serializable({format,version,project:root.id,revision:root.revision,updated:now,visit,shops,hero,
+    at:{cell:[player.cell.col,player.cell.row],dir:player.dir,row:player.row}})
+}
+
+export function hydrate(s,save){
+  const {api,visit}=s
+  const hero=structuredClone(save.hero)
+  Object.assign(api.state,hero,{clockMin:visit.minute})
+  for(const a of s.root.maps.flatMap(m=>m.actors||[])){
+    const shop=save.shops[a.id]
+    if(a.shop&&shop)api.state.merchants['stall-'+a.id]={...structuredClone(shop),barter:a.shop.barter??30,name:a.name}
+  }
+  s.restoreResidents=z=>{
+    const id=z.mapper.scene.map.id
+    for(const [k,d] of Object.entries(visit.regions[id]?.actors||{})){
+      if(visit.away[k]||api.state.npcCombat[key(id,k)])continue
+      const t=api.actor(k,z.id)
+      if(t)Object.assign(t,structuredClone(d),t.dead||d.dead?{fallT:10,fallDone:true}:{})
+    }
+  }
+}
+
+// Version one stored a footprint coordinate in world pixels and no patrol
+// counters. It is a journey format only. Old mapper documents keep their IDs.
+export function upgrade(save,root){
+  check(save?.format===format&&save.project===root.id,'This file belongs to a different game or is a map.')
+  check(save.revision===root.revision,'Project revision changed. Keep this file with its matching project.')
+  if(save.version===1){
+    const m=X.page(root,save.visit?.here)
+    check(m&&Number.isFinite(save.at?.x)&&Number.isFinite(save.at?.y),'Missing old player anchor')
+    const c=W.hexAt(m,save.at)
+    save.at={cell:[c.col,c.row],dir:save.at.dir,row:save.at.row}
+    save.version=2
+    save.shops??={}
+    save.visit.dismissed??={}
+    save.visit.walked??=0
+    for(const a of Object.values(save.visit.regions))a.paths??={}
+  }
+  check(save.version===version,'Unsupported save version')
+  return save
+}
+function validateGear(hero,root){
+  check(matchKeys(hero,playerKeys)&&integer(hero.hp,1,hero.maxHP)&&integer(hero.maxHP,1,999)&&
+    integer(hero.caps,0,1000000)&&counts(hero.bag,supplies),'Invalid health or inventory')
+  check(integer(hero.active,0,1)&&array(hero.hands,2)&&hero.hands.length===2&&hero.hands.every(id=>id===null||hero.bag[id]>0)&&
+    array(hero.reserved,2)&&hero.reserved.length===2&&hero.reserved.every(n=>integer(n))&&
+    (hero.armor===null||suits.includes(hero.armor)&&hero.bag[hero.armor]>0),'Hands or armor disagree with stock')
+  check(integer(hero.rounds,0,12)&&['ammo','ammoAP'].includes(hero.ammoType)&&integer(hero.gunMode,0,10),'Invalid pistol')
+  for(const [id,w] of Object.entries(hero.weapons||{})){
+    check(supplies.includes(id)&&integer(w?.rounds,0,120)&&supplies.includes(w.ammoType),'Invalid magazine')
+  }
+  check(object(hero.profile)&&integer(hero.profile.level,1,99)&&array(hero.traits,24)&&array(hero.perks,128)&&
+    integer(hero.baseStrength,1,10)&&['','A','B','C','D'].includes(hero.appearance)&&integer(hero.poison,0,9999),'Invalid character')
+  for(const k of ['ac','dt','dr','levelUps','xpEarned','doctorUses','firstAidUses'])check(integer(hero[k],0,1000000),'Invalid '+k)
+  check(object(hero.chems?.active)&&object(hero.chems?.addicted),'Invalid treatments')
+  for(const k of ['drops','traps']){
+    check(array(hero[k],2000),'Invalid ground records')
+    for(const d of hero[k]){
+      const m=root.maps.find(m=>'mapper-'+m.id===d?.zoneId)
+      check(m&&pointIn(m,d)&&(k==='drops'?supplies.includes(d.id)&&integer(d.qty,1):
+        (d.id==='mine'||d.id==='dynamite'&&!d.armed)&&typeof d.armed==='boolean'),'Invalid '+k)
+    }
+  }
+}
+const pointIn=(m,p)=>Number.isFinite(p?.x)&&Number.isFinite(p.y)&&p.x>=0&&p.y>=0&&p.x<=m.width&&p.y<=m.height
+const values=(d,items,test)=>object(d)&&Object.entries(d).every(([id,v])=>items.includes(id)&&test(v,id))
+function checkedRegion(region,map,tokens,save){
+  const id=map.id,props=new Map(map.objects.map(o=>[o.id,o]))
+  const names=(map.actors||[]).map(a=>a.id)
+  check(integer(region?.visits,1)&&object(region.actors)&&object(region.containers)&&object(region.doors),'Invalid region '+id)
+  const truth=v=>v===true
+  check(values(region.disarmed,map.objects.filter(o=>o.trap).map(o=>o.id),truth)&&
+    values(region.unlocked,map.objects.filter(o=>o.lock).map(o=>o.id),truth)&&
+    values(region.fired,(map.triggers||[]).map(t=>t.id),truth)&&validFlags(region.flags)&&
+    values(region.memory,names,W.validId)&&values(region.paths,names,(r,k)=>{
+      const count=map.actors.find(a=>a.id===k).patrol?.length||1
+      return integer(r?.index,0,count-1)&&integer(r.seed,0,4294967295)
+    }),'Missing or invalid instance on '+id)
+  for(const [k,d] of Object.entries(region.doors))check(props.get(k)?.door&&typeof d?.open==='boolean'&&
+    typeof d.locked==='boolean'&&!(d.open&&d.locked),'Invalid saved door '+k)
+  for(const [k,c] of Object.entries(region.containers))check(props.get(k)?.container&&counts(c?.bag,supplies)&&counts(c.tokens,tokens)&&
+    integer(c.caps)&&typeof c.opened==='boolean','Invalid saved storage '+k)
+  for(const [k,d] of Object.entries(region.actors)){
+    const a=map.actors?.find(a=>a.id===k)
+    check(a&&matchKeys(d,actorKeys)&&pointIn(map,d)&&integer(d.hp,0,999)&&integer(d.dir,0,5)&&
+      typeof d.dead==='boolean'&&d.dead===(d.hp===0)&&typeof d.hostile==='boolean'&&counts(d.loot,supplies)&&integer(d.caps)&&
+      (!d.weapon||weapons.includes(d.weapon))&&(!d.dead||save.visit.deaths[k]),'Invalid saved person '+k)
+  }
+}
+export function validateSave(save,root,reg){
+  X.safeTree(save)
+  check(save.format===format&&save.version===version&&save.project===root.id&&save.revision===root.revision&&
+    Number.isSafeInteger(save.updated)&&save.updated>=0,'Incompatible journey')
+  const {visit:v,hero,at}=save,all=root.maps.flatMap(m=>m.actors||[]),keys=all.map(a=>a.id),tokens=Object.keys(root.tokens||{})
+  const here=X.page(root,v?.here)
+  check(v?.format==='servants.visit'&&v.version===1&&v.project===root.id&&v.revision===root.revision&&
+    here&&here.id===v.here&&v.regions?.[v.here]&&integer(v.minute,0,10000000)&&Number.isFinite(v.walked)&&v.walked>=0&&v.walked<5.1,'Missing current visit or time')
+  check(validFlags(v.flags)&&counts(v.tokens,tokens)&&validFlags(v.rewards)&&Object.values(v.rewards).every(t=>t===true)&&
+    validFlags(v.standing)&&Object.values(v.standing).every(n=>integer(n,-100,100)),'Invalid counters')
+  check(values(v.seen,keys,n=>integer(n,1))&&values(v.deaths,keys,x=>x===true)&&values(v.away,keys,x=>x===true)&&
+    values(v.dismissed,keys,x=>object(x)&&integer(x.hp,1,999)&&counts(x.loot,supplies)&&integer(x.caps)),'Invalid residents')
+  check(values(v.journal,Object.keys(root.quests||{}),(j,k)=>stages.includes(j?.state)&&
+    (!j.ending||j.state!=='open'&&Object.hasOwn(root.quests[k].endings||{},j.ending))&&integer(j.since,0,v.minute)&&
+    integer(j.updated,j.since,v.minute)),'Invalid job log')
+  check(values(save.shops,all.filter(a=>a.shop).map(a=>a.id),s=>integer(s?.caps,0,1000000)&&counts(s.bag,supplies)),'Invalid shop')
+  check(X.coord(at?.cell)&&[-1,1].includes(at.dir)&&integer(at.row,-1,1),'Invalid player facing or address')
+  validateGear(hero,root)
+  if(hero.companion){
+    const c=hero.companion
+    check(v.away[c.id]&&keys.includes(c.id)&&integer(c.hp,0,999)&&counts(c.bag,supplies)&&
+      root.maps.some(m=>c.zoneId==='mapper-'+m.id&&pointIn(m,c)),'Invalid companion')
+  }
+  for(const [id,area] of Object.entries(v.regions)){
+    const map=X.page(root,id)
+    check(map&&map.id===id,'Unknown level '+id)
+    checkedRegion(area,map,tokens,save)
+    if(reg){
+      const changed={...map,objects:map.objects.map(o=>area.doors[o.id]?{...o,door:{...o.door,...area.doors[o.id]}}:o)}
+      const s=W.compile(changed,reg)
+      const playerCell=here===map&&s.at(W.hex(map,...at.cell))
+      check(here!==map||playerCell,'Player in solid ground')
+      const occupied=new Set(playerCell?[playerCell]:[])
+      for(const [key,t] of Object.entries(area.actors)){
+        if(t.dead)continue
+        const c=s.at(t)
+        check(c&&c.x===t.x&&c.y===t.y&&!occupied.has(c),'Invalid or occupied saved position for '+key)
+        occupied.add(c)
+      }
+    }
+  }
+  return save
+}
+
+export function decodeSave(text,root,reg){
+  check(typeof text==='string'&&text.length>0&&text.length<=limit,'Empty or oversized save')
+  const record=JSON.parse(text,(k,v)=>{
+    if(typeof v==='string')check(v.length<=1200&&!/[<>\u0000]/.test(v),'Invalid text in save')
+    return v
+  })
+  return validateSave(upgrade(X.safeTree(record),root),root,reg)
+}
+
+export function repository(root,reg,store,group='local'){
+  const prefix='servants.field.'+group+'.'+root.id+'.r'+root.revision+'.'
+  const key=id=>prefix+id
+  const unpack=raw=>decodeSave(raw,root,reg)
+  const raw=k=>store.getItem(key(k))
+  const seen=new Map()
+  function read(id){
+    const value=raw(id)
+    seen.set(id,value)
+    if(value===null)return {}
+    try{return {record:unpack(value)}}catch(e){return {error:e.message}}
+  }
+  function write(id,record){
+    check(slots.includes(id),'Unknown slot')
+    const value=JSON.stringify(record)
+    // Every public write first passes the same decoder as a file import.
+    unpack(value)
+    const previous=raw(id)
+    check(!seen.has(id)||seen.get(id)===previous,'This slot changed in another window. Reopen the save list.')
+    if(previous!==null&&previous!==value){
+      let bak='prior.'+id
+      try{unpack(previous)}catch{bak='damaged.'+id+'.'+Date.now()}
+      store.setItem(key(bak),previous)
+    }
+    store.setItem(key(id),value)
+    seen.set(id,value)
+  }
+  return {read,write,unpack,prefix,latest(){
+    const valid=[],errors=[]
+    for(const id of slots){
+      let slot=read(id)
+      if(slot.error){errors.push(id);slot=read('prior.'+id)}
+      if(slot.record)valid.push(slot.record)
+    }
+    valid.sort((a,b)=>b.updated-a.updated)
+    return {record:valid[0],errors}
+  }}
+}

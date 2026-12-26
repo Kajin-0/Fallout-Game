@@ -43,6 +43,11 @@ boot(async({p,snap,engine,assert,file,pass})=>{
   const f=await engine()
   const bootMs=Date.now()-bootAt
   const initial=await f.evaluate(()=>{
+    // Journeys now advance during actual foot travel as well as crossings.
+    // Count movement time independently of the persisted minute and remainder.
+    const tick=window.tickDistrictClock
+    window.walkSeconds=0
+    window.tickDistrictClock=dt=>{window.walkSeconds+=Math.min(dt,.1);tick(dt)}
     const rs=performance.getEntriesByType('resource')
     return {engineRequests:rs.length,engineResources:rs.reduce((n,r)=>n+r.encodedBodySize,0),
       minute:mapperSession.visit.minute,stats:mapperSession.stats()}
@@ -79,9 +84,13 @@ boot(async({p,snap,engine,assert,file,pass})=>{
     if(i===1||i===30)await snap('arrival-'+i)
   }
   const end=await f.evaluate(()=>({stats:mapperSession.stats(),log:mapperSession.telemetry,
-    minute:mapperSession.visit.minute,visits:Object.values(mapperSession.visit.regions).map(r=>r.visits)}))
+    walking:walkSeconds,remainder:mapperSession.visit.walked,engineMinute:state.clockMin,minute:mapperSession.visit.minute,visits:Object.values(mapperSession.visit.regions).map(r=>r.visits)}))
   assert.deepEqual(end.log.errors,[]);assert.equal(directed.size,30)
-  assert.equal(end.minute,initial.minute+minutes)
+  assert(end.walking>5)
+  const walked=Math.floor(end.walking/5)
+  assert(Math.abs(end.remainder-(end.walking-5*walked))<1e-6)
+  assert.equal(end.minute,initial.minute+minutes+walked)
+  assert.equal(end.engineMinute,end.minute)
   assert.deepEqual(end.visits.sort(),[5,5,5,5,5,6])
   assert(end.stats.evictions>0&&end.stats.loaded>=264)
   const stats=a=>{

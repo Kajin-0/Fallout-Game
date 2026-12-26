@@ -128,6 +128,10 @@
       if(w.capacity)weaponState(h.weapon).rounds=Math.min(w.capacity,h.rounds||0);
     }
     if(h.armor)wear(state,h.armor);
+    merchantRepScore2274=id=>{
+      const a=s.map?.actors?.find(a=>id==='stall-'+a.id);
+      return s.visit.standing[a?.faction]||0;
+    };
     s.hydrate?.();
     Appearance.apply(state.appearance);
     window.tickDistrictClock=dt=>{
@@ -191,7 +195,7 @@
       live:()=>!!(ready&&player&&state.hp>0&&!state.ending&&!modal.open),
       free:()=>!!(player&&!player.moving&&!inBattle()&&!motion20&&!modal.open&&!gate18&&!state.ending&&state.hp>0),
       residents:z=>z.zoneActors.map(a=>state.npcCombat?.[npcKey(z.id,a.id)]||a),
-      actor:id=>getNpcCombatant(id),
+      actor:(id,z)=>getNpcCombatant(id,z),
       draw:()=>renderScene16(), sync:syncNpcVisual,
       refresh:()=>{window.rebuildZoneGrid(ACTIVE_ZONE_ID);window.refreshZoneMarkers();renderScene16()}
     });
@@ -242,6 +246,7 @@
       ]);
     };
     window.SERVANTS_ZONES[zone.id]=zone;
+    window.mapperSession?.restoreResidents?.(zone);
     hide();
     if (!window.travelToZone(zone.id,zone.start,true)) throw Error('Servants rejected the playtest zone.');
     if(old?.mapper&&old!==zone){
@@ -253,8 +258,10 @@
     }
     if(initial&&!window.mapperSession?.options.restore)state.history=[];
     window.mapperSession?.arrive(zone);
+    if(window.mapperSession)renderDrops21();
     if(initial){
-      update(window.mapperSession?zone.title+'. Click the ground to walk.':'Workshop playtest. Click the ground to walk.');
+      if(window.mapperSession?.options.restore)update('Resumed in '+zone.title+'.');
+      else update(window.mapperSession?zone.title+'. Click the ground to walk.':'Workshop playtest. Click the ground to walk.');
       if(!window.mapperSession?.options.direct)update('F5 returns to the mapper.');
       if(window.mapperSession?.root.hero?.intro&&!mapperSession.options.restore)update(mapperSession.root.hero.intro);
     }

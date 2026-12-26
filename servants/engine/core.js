@@ -3224,7 +3224,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
       </div>` : '';
 
     const traderTitle = merch.name.split(' — ')[0];
-    const traderSub = merch.name.includes(' — ') ? merch.name.split(' — ').slice(1).join(' — ') : (isAlly ? 'Party Companion' : 'Vault City Trader');
+    const traderSub = merch.name.includes(' — ') ? merch.name.split(' — ').slice(1).join(' — ') : (isAlly ? 'Party Companion' : window.mapperSession ? 'Local trader' : 'Vault City Trader');
     const heroName = (state.heroName || state.name || 'SERVANT').toUpperCase();
 
     const qtyModalHtml = qtyPrompt ? (() => {
@@ -3277,7 +3277,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
         <!-- ROW 1: TOP LEFT CRT TELEMETRY & BALANCE -->
         <section class="b21-zone b21-crt-left" aria-label="Trade telemetry and balance">
           <div class="b21-crt-row">
-            <span class="b21-badge">${isAlly ? 'ALLY GEAR TRADE' : 'FALLOUT 2 BARTER'}</span>
+            <span class="b21-badge">${isAlly ? 'ALLY GEAR TRADE' : window.mapperSession ? 'LOCAL TRADE' : 'FALLOUT 2 BARTER'}</span>
             <span class="b21-meta">${heroName} · BARTER ${pBar}%</span>
           </div>
           <div class="b21-balance-box">

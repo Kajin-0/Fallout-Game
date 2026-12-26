@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dry Wells · Servants of the Gate</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./game.css">
+<script type="module" src="./game.mjs"></script>
+</head>
+<body>
+<main id="host"></main>
+<section id="starting" role="status"><div><small>Servants of the Gate &nbsp; / &nbsp; 2274</small><h1 id="title">Opening the road</h1><div id="message">Preparing the local game.</div></div></section>
+<dialog id="saves" aria-labelledby="slotHeading">
+  <header><div><small id="where">Travel records</small><h2 id="slotHeading">Save and load</h2></div><button id="close">Return <kbd>Esc</kbd></button></header>
+  <p id="detail"></p>
+  <section id="list"></section>
+  <div id="result" role="status"></div>
+  <footer>
+    <button id="new">Start fresh</button><button id="import">Import journey</button>
+    <input id="source" type="file" accept=".json,application/json" hidden>
+    <button id="export">Export journey</button>
+  </footer>
+</dialog>
+<div id="notice" hidden role="status"></div>
+</body>
+</html>

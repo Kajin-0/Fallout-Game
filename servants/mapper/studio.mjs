@@ -114,7 +114,7 @@ export function workspace(api){
     confirmForm(api,'World settings',input('projName','Project',root.title)+
       row(select('entryM','Game begins in',root.maps.map(m=>[m.id,m.title]),root.entry),num('revisionM','Revision',root.revision,1,9999))+
       input('currentName','Map',doc.title)+row(num('zM','Map level',doc.elevation||0,-16,16),toggle('noBoundary','Clear boundary',false))+
-      '<p>Revision keeps the save namespace. Preserve stable map and person IDs when editing a running campaign.</p>',
+      '<p>Change the revision to start a separate set of play saves. Preserve stable map and person IDs when editing a running campaign.</p>',
       'Save settings',()=>edit((m,r)=>{
         r.title=value('projName');r.entry=value('entryM');r.revision=number('revisionM')
         m.title=value('currentName');m.elevation=number('zM')
@@ -203,7 +203,7 @@ export function workspace(api){
     const html=local()?'<article><div class="line"><h2>'+esc(root.title)+'</h2>'+btn('settings','Settings','tiny')+'</div>'+
       '<div class="level-list">'+root.maps.map(m=>'<button data-map="'+m.id+'" aria-pressed="'+(m.id===doc.id)+'">'+
         '<span>'+esc(m.title)+'</span><small>'+(m.id===root.entry?'◆ ':'')+'L'+(m.elevation||0)+'</small></button>').join('')+'</div>'+
-      row(btn('addMap','+ Map'),btn('linkMaps','+ Exit'))+'</article><article><div class="line"><h3>Exits</h3>'+btn('checkWorld','Validate','tiny')+'</div>'+
+      row(btn('addMap','+ Map'),btn('linkMaps','+ Exit'))+btn('visitSaved','Play saved project ↗','jump')+'</article><article><div class="line"><h3>Exits</h3>'+btn('checkWorld','Validate','tiny')+'</div>'+
       ((doc.exits||[]).map(e=>el('exit="'+e.id+'"',icon('path')+'<span>'+esc(e.label)+'</span><small>'+e.cell.join(',')+'</small>','jump')).join('')||
       '<p>Link a pair of walkable hexes in two maps.</p>')+'</article>':
       '<article><h2>Connected maps</h2><p>Turn this map into a project to add neighboring districts, levels, residents and travel.</p>'+
@@ -213,6 +213,10 @@ export function workspace(api){
       '<input type="search" id="findPiece" placeholder="ID, group, room or layer" value="'+esc(query)+'" aria-label="Find in scene">'+
       row(btn('locate','Frame selection'),btn('showTags',ui.tags?'Hide pins':'Pins'))+'<div id="tree"></div></article>'
     on('startProject',startProject);on('addMap',newMap);on('linkMaps',()=>exitDialog());on('checkWorld',report)
+    on('visitSaved',()=>{
+      if(api.dirty()||!api.read('project.saved.'+root.id))return toast('Save this project first. F5 previews unsaved edits here.')
+      window.open('game.html?local='+root.id,'_blank','noopener')
+    })
     on('settings',worldSettings);on('locate',focusPieces)
     on('showTags',()=>{ui.tags=!ui.tags;remember();update()})
     buttons('[data-map]',({map})=>api.switchPage(map))
