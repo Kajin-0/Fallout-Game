@@ -49,6 +49,14 @@ SETS={
         ('Vault','body/Climb'),('Vault','body/Chopped')]),
     9:('Shoulder and counter-turn',[(name,action) for action in ('huntingRifle/Draw','smg10/Snap')
                              for name in ('Vault','Combat','Metal','Leather','Jacket')]),
+    11:('Changing heading',[
+        ('Vault','free/TurnLeft'),('Vault','free/TurnRight'),('Vault','pistol/TurnLeft'),
+        ('Metal','huntingRifle/TurnRight'),('Jacket','smg10/TurnLeft'),('Leather','spear/TurnRight'),
+        ('Combat','spear/TurnLeft')]),
+    10:('Short stick',[
+        ('Vault','stick/Idle'),('Vault','stick/Equip'),('Vault','stick/Walk'),('Vault','stick/Dodge'),
+        ('Vault','stick/Thrust'),('Vault','stick/Slash'),('Vault','stick/Unequip'),
+        ('Combat','stick/Equip'),('Metal','stick/Dodge'),('Leather','stick/Slash'),('Jacket','stick/Unequip')]),
     8:('Inherited terminal sequences',[
         ('Vault','body/Chest'),('Vault','body/Chunk'),('Vault','body/Explode'),('Vault','body/Ripped')]),
 }

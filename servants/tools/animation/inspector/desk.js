@@ -177,6 +177,12 @@
   function direction(d){
     dir=d;dirs=dir<0?[0,1,2,3,4,5]:[dir];select('dirs','dir',dir);mark();
   }
+  function advanceHeading(turns){
+    if(!clip.turn||!turns)return;
+    const next=d=>((d+clip.turn*turns)%6+6)%6;
+    if(dir===-1){dirs=dirs.map(next);mark()}
+    else direction(next(dir));
+  }
   function setView(mode){
     view=mode;select('views','view',view);refresh();
   }
@@ -185,6 +191,7 @@
   }
   function choose(id){
     clip=actor.clips.find(c=>c.id===id)||actor.clips[0];
+    if(dir===-1)direction(dir);
     source=ref[actor.id]?.[clip.id];
     $('clip').value=clip.id;
     $('family').textContent=actor.title+'  /  '+clip.group;
@@ -245,6 +252,7 @@
   }
   function step(index){
     playing=false;
+    advanceHeading(Math.floor(index/keys));
     key=(index+keys)%keys;advance=0;transport();
   }
   function tick(t){
@@ -256,7 +264,7 @@
       while(advance>=clip.ms[key]){
         advance-=clip.ms[key];change=true;
         if(key+1>=end){
-          if(loop){key=0;continue}
+          if(loop){advanceHeading(1);key=0;continue}
           playing=false;advance=0;break;
         }
         key++;

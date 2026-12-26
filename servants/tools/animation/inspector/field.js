@@ -46,7 +46,12 @@
     speed.textContent=rate+'×';
     msg.textContent=six[d]+'  '+(1+key)+'/'+clip.ms.length;
   };
-  const step=i=>{active=false;elapsed=0;key=(i+clip.ms.length)%clip.ms.length;update()};
+  const advance=turns=>{d=(d+(clip.turn||0)*turns+6)%6};
+  const step=i=>{
+    active=false;elapsed=0;
+    advance(Math.floor(i/clip.ms.length));key=(i+clip.ms.length)%clip.ms.length;
+    update();
+  };
   prev.onclick=()=>step(key-1);
   next.onclick=()=>step(key+1);
   play.onclick=()=>{active=!active;last=performance.now();update()};
@@ -76,6 +81,7 @@
       elapsed+=dt*rate;
       while(elapsed>=clip.ms[key]){
         elapsed-=clip.ms[key];key=(key+1)%(clip.cycle||clip.ms.length);
+        if(key===0)advance(1);
       }
     }
     update();

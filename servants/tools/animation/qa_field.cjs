@@ -28,6 +28,19 @@ function playChecks(){
   next.click();check(p!==heading.textContent,'advance');
   prev.click();check(p===heading.textContent,'reverse');
   speed.click();check(speed.textContent==='0.5×','change speed');
+  if(clip.turn){
+    const expected=key.endsWith('Left')?-1:1;
+    check(clip.turn===expected,'direction of pivot');
+    for(let n=1;n<=6;n++){
+      for(let i=0;i<clip.frames.length;i++)next.click();
+      check(maleMotion.sample().row===(1+expected*n+6)%6,'adjacent handoff '+n);
+    }
+    check(heading.textContent===p,'complete revolution retains the selected frame');
+    for(let i=0;i<clip.frames.length;i++)prev.click();
+    check(maleMotion.sample().row===(1-expected+6)%6,'reverse handoff');
+    for(let i=0;i<clip.frames.length;i++)next.click();
+    check(stateView()===pre,'turn without mutating the live direction');
+  }
   const old=ctx.drawImage;
   const calls=[];
   const samples=[];

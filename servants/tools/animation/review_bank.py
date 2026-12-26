@@ -39,6 +39,8 @@ def title(key):
     if family=='pistol' and k=='Idle':return 'Idle & brow wipe'
     if family=='pistol' and k=='Fire':return 'Aimed shot study'
     if family=='spear' and k=='Idle':return 'Lookout'
+    if k=='TurnLeft':return 'Turn left · 60°'
+    if k=='TurnRight':return 'Turn right · 60°'
     if k=='PoolBack':return 'Back & pool'
     if k=='Chopped':return 'Chopped'
     if k=='Cast':return 'Long throw'
@@ -259,6 +261,9 @@ class Bank:
             cue=dict(id=k,title=title(k),group=GROUPS.get(family,family),status=status,label=label,
                      note=annotation,clock=clock['source'],ms=clock['ms'],events=clock['events'],
                      frames=frames,study=status=='new',cycle=clock['rules'].get('cycle',count))
+            if act in ('TurnLeft','TurnRight'):
+                cue['turn']=-1 if act=='TurnLeft' else 1
+                cue['note']='Two planted steps. Each loop hands off to the adjacent view. Gameplay heading logic is unchanged.'
             if original:cue['pre']=original
             entries.append(cue)
         if entries:

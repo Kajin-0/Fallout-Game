@@ -193,6 +193,32 @@ async function inspect(browser){
       A01_REFERENCE.Vault['smg10/Snap'].low.length===5),'matching original strip counts');
     await screenshot('draw');
   }
+  if(meta.keys.find(a=>a[0]==='Vault')[1].includes('free/TurnLeft')){
+    await page.selectOption('#actor','Vault');
+    for(const [id,sign] of [['free/TurnLeft',-1],['spear/TurnRight',1]]){
+      await page.selectOption('#clip',id);await loaded();
+      await click('[data-view="after"]');await click('[data-dir="1"]');
+      await click('#home');
+      const at=async d=>await page.locator('[data-dir="'+d+'"]').getAttribute('aria-pressed')==='true';
+      await click('#prev');record(await frame()==='12'&&await at(1-sign),'back one turn '+id);
+      await click('#next');record(await frame()==='0'&&await at(1),'return to start '+id);
+      await page.evaluate(()=>{for(let i=0;i<13;i++)document.getElementById('next').click()});
+      record(await frame()==='0'&&await at(1+sign),'forward handoff '+id);
+      await click('[data-dir="-1"]');
+      await page.evaluate(()=>{for(let i=0;i<7;i++)document.getElementById('next').click()});
+      await screenshot(id.split('/')[1]);
+    }
+    const ok=await page.evaluate(()=>A01_BANK.actors.filter(a=>a.clips.some(v=>v.turn))
+      .map(a=>a.clips.filter(c=>c.turn&&c.frames.length===13&&c.study&&c.turn===(c.id.endsWith('Right')?1:-1)).length));
+    record(ok.length===5&&ok.every(n=>n===10),'ten turns on five independently fitted actors');
+    await page.selectOption('#clip','stick/Dodge');await click('#home');
+    for(let j=0;j<3;j++)await click('#next');
+    await click(meta.available?'[data-view="sources"]':'[data-view="after"]');await loaded();
+    record(await frame()==='3','baton block on the fourth exposure');
+    if(meta.available)record(await page.evaluate(()=>Object.keys(A01_REFERENCE.Vault).filter(k=>k.startsWith('stick/')).length===7),
+                             'original stick references');
+    await screenshot('baton');
+  }
   record(errors.length===0,JSON.stringify(errors));
   fs.writeFileSync(path.join(proof,'inspector.json'),JSON.stringify({checks,errors,meta},null,1));
   console.log('inspector',checks.length,'checks',meta.total,'characters',errors.length,'errors');
