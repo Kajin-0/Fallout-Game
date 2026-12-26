@@ -108,7 +108,7 @@ function sweep({size,packed}){
     const vault=skin==='Vault';
     cell('free/Idle',0);
     for(let i=1;i<=(['T51b','Peasant','Enclave'].includes(skin)?8:16);i++)cell('free/Walk',i);
-    if(!vault&&!['Combat','Leather','Metal','Jacket'].includes(skin))continue;
+    if(!vault&&!['Combat','Leather','Metal','Jacket','T51b'].includes(skin))continue;
     for(let i=vault?109:110;i<=(vault?118:117);i++)cell('free/Punch',i);
     for(let i=119;i<=134;i++)cell('free/Kick',i);
     for(let i=0;i<(vault?21:13);i++)cell(i<(vault?6:4)?'free/Hit1':
@@ -137,6 +137,7 @@ function rasterize(size){
     for(const skin of Object.keys(humanFrames)){
       const poses=[0,1,5,'pistol/Idle:0','pistol/Idle:5','pistol/High:3','pistol/Low:2','free/Run:8',
         'huntingRifle/Equip:5','huntingRifle/Idle:0','spear/Thrust:3','smg10/Fire:2','body/Prone:0'];
+      if(skin==='T51b')poses.push(114,126,404,414,212);
       if(skin==='Vault')poses.push('body/Explode:8','body/Ripped:10','body/Chest:7','body/Pool:0',
           'body/Back:2','body/RiseBack:5','body/RiseChest:3',114,126,404,414,213);
       for(const pose of poses)for(let d=0;d<6;d++){
