@@ -30,9 +30,10 @@ export function priority(root,base,measurements={}){
     if(!['tile','leaf','object'].includes(slot))return
     const p=reg.get(id),o=where.obj
     if(p.legacyIssue)return
-    if(!ledger.has(id))ledger.set(id,{p,uses:0,places:new Set(),extent:0,landmarks:0,mechanical:0,solid:0})
+    if(!ledger.has(id))ledger.set(id,{p,uses:0,alternateTiles:0,places:new Set(),extent:0,landmarks:0,mechanical:0,solid:0})
     const line=ledger.get(id)
     line.uses++;line.places.add(where.map)
+    if(where.flag)line.alternateTiles++
     const w=p.width,h=p.height||p.width*p.pixels[1]/p.pixels[0]
     line.extent+=w*h*(o?.scale??1)**2
     if(o?.landmark||o?.lamp)line.landmarks++
@@ -54,7 +55,7 @@ export function priority(root,base,measurements={}){
       reuse:places.size/maps.length
     }
     const total=Object.entries(weights).reduce((n,[k,w])=>n+w*scores[k],0)
-    rows.push({id:p.id,layer:p.layer,score:fixed(total),uses,maps:places.size,
+    rows.push({id:p.id,layer:p.layer,score:fixed(total),uses,alternateTiles:v.alternateTiles,maps:places.size,
       ...Object.fromEntries(Object.entries(scores).map(([k,v])=>[k,fixed(v)])),
       observed:observed!=null,signals:p.review.filter(t=>t!=='local-only').join('|')})
   }
