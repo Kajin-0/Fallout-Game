@@ -17,10 +17,12 @@ from catalog import VAULT
 
 SHEETS={'Dog':104,'Rat':120,'VaultFemale':133,'Combat':134,'Leather':135,'Jacket':137,
         'Metal':138,'Peasant':139,'Enclave':143,'Primitive':141,'PrimitiveFemale':130,'Gecko':115}
-NATIVE={'VaultFemale':{'free/Walk':(1,17),'free/Punch':(8,15)},
-        'Rat':{'free/Idle':(0,157),'free/Walk':(1,159),'free/Hit':(3,156),
+NATIVE={'VaultFemale':{'free/Walk':(1,17),'free/Punch':(8,15),
+                'free/Dodge':(5,None),'free/Hit':(6,None),'free/Hit2':(7,None)},
+        'Rat':{'free/Dodge':(2,None),'free/Idle':(0,157),'free/Walk':(1,159),'free/Hit':(3,156),
                'free/Bite':(4,155),'body/Pool':(23,158)},
-        'Dog':{'free/Walk':(1,6),'free/Run':(6,5)},
+        'Dog':{'free/Walk':(1,6),'free/Run':(6,5),'free/Dodge':(2,None),
+               'free/Hit':(3,None),'free/Hit2':(4,None),'free/Lunge':(5,None)},
         'Gecko':{'free/Idle':(0,None),'body/Back':(10,None),'body/Prone':(25,None),
                  'free/Walk':(1,28),'free/Run':(9,27),'free/Bite':(8,23),
                  'free/Claw':(7,24),'body/Pool':(33,25)}}

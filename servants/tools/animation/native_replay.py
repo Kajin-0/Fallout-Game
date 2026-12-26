@@ -82,9 +82,9 @@ def replay(root,stage,out,actor,render,edit=None,key=None,index=None):
             row.update(key=i,max_mm=float(residual.max()*1000),head_mm=float(residual[src.head].max()*1000))
             if not edit and row['max_mm']>.05:raise ValueError((k,'Unexpected drift mm',row['max_mm']))
             if row['local']>1e-11 or row['raster']>5e-7:raise ValueError('Head movement')
-            if render and (k in ('Walk','Punch','Plant','Strike','Bite') or key):
+            if render and (k in ('Walk','Punch','Plant','Strike','Bite') or key or stage.startswith('reply-')):
                 angle=22.5
-                if actor in PPM and k!='Punch':angle=TILT
+                if actor in PPM and k!='Punch' and not stage.startswith('reply-'):angle=TILT
                 if actor=='Gecko' and k in ('Back','Pool','Prone'):
                     angle=[22.5,25.25,28.][i] if k=='Back' else 28.
                 if actor in CITY_SCALES:

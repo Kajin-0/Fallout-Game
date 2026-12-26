@@ -135,3 +135,36 @@ def append(bank,stage,city=False,step_stage=None):
                            note='Leg IK at zone scale. Eight original keys held for comparison. Review only.'))
         bank.catalog['actors'].append(dict(id=actor,title=TITLES[actor],note=NOTES[actor],
                                            ppm148=PPM148[actor],clips=entries))
+
+
+def reactions(bank,stage):
+    """Add only cleared independent studies. No substitution in gameplay."""
+    for actor in ('Dog','Rat','VaultFemale'):
+        entry=next(e for e in bank.catalog['actors'] if e['id']==actor)
+        folder=bank.root/'bakes'/stage/actor
+        result=json.loads((folder/'report.json').read_text())
+        output,locations=layout(folder,result)
+        dest=bank.copy(output.parent,'studies/'+actor,output.name)
+        ppm=result['ppm']
+        for k,rows in result['clips'].items():
+            frames=[]
+            spec=result['score']['actions'][k]
+            for r in rows:
+                if r['local']>1e-11 or r['raster']>5e-7 or r['border']>1e-10:
+                    raise ValueError('Unverified head')
+                if (r['floor']<-.005 or sum(r['crossings'].values()) or
+                    max(r['drift_mm'].values())>.1 or len(r['views'])!=6):
+                    raise ValueError('Contact or coverage changed')
+                frames.append([[dest,*locations[b[0]],ppm,[dest,*locations[s[0]],ppm/2],{},None]
+                               for b,s in r['views']])
+            title={'Hit2':'Hit · turn','Lunge':'Forward lunge'}.get(k,k)
+            note='Independent body study. Cue times and contacts are inferred from the static sheet.'
+            if k=='Lunge':
+                note='Forward reach from the strip marked Punch. No bite claim or jaw control.'
+            key='free/'+k
+            if len(frames)!=len(spec['ms']) or any(t['id']==key for t in entry['clips']):
+                raise ValueError('Inspect timing or naming')
+            entry['clips'].append(dict(id=key,title=title,group='Reactions',status='new',
+                                label='Rig study',clock='Inferred timing · sheet '+str(spec['sheet']),
+                                ms=spec['ms'],events=spec['events'],live=False,study=True,
+                                once=True,note=note,frames=frames,cycle=len(rows)))

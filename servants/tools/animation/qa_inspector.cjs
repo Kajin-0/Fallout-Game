@@ -280,6 +280,28 @@ async function inspect(browser){
       await click('[data-view="pair"]');await screenshot(actor+'-'+id.split('/')[1]);
     }
   }
+  if(meta.keys.some(([a,k])=>a==='Dog'&&k.includes('free/Lunge'))){
+    for(const [actor,items] of Object.entries({
+        Dog:{Dodge:6,Hit:6,Hit2:6,Lunge:11},Rat:{Dodge:4},VaultFemale:{Dodge:8,Hit:5,Hit2:6}})){
+      await page.selectOption('#actor',actor);
+      for(const [name,n] of Object.entries(items)){
+        const key='free/'+name;
+        const proof=await page.evaluate(([a,k,n,refs])=>{
+          const c=A01_BANK.actors.find(q=>q.id===a).clips.find(q=>q.id===k);
+          const low=A01_REFERENCE[a]?.[k]?.low;
+          return c.study&&c.once&&!c.live&&!c.pre&&c.frames.length===n&&c.ms.length===n&&
+            c.frames.every(row=>row.length===6&&row.every(v=>v[7]===2*v[8][7]&&v[0]===v[8][0]))&&
+            (!refs||(low?.length===n&&low.every(row=>row?.length===6&&row.every(Boolean))));
+        },[actor,key,n,meta.available]);
+        record(proof,actor+' '+name+' independent keys and shadow registration');
+        await pick(key);await loaded();
+        await click(meta.available?'[data-view="sources"]':'[data-view="after"]');
+        await click('[data-dir="-1"]');await click('#home');await click('#next');await loaded();
+        record(await frame()==='1',actor+' '+name+' first response');
+        if(name==='Dodge'||name==='Lunge')await screenshot(actor+'-'+name);
+      }
+    }
+  }
   record(errors.length===0,JSON.stringify(errors));
   fs.writeFileSync(path.join(proof,'inspector.json'),JSON.stringify({checks,errors,meta},null,1));
   console.log('inspector',checks.length,'checks',meta.total,'characters',errors.length,'errors');

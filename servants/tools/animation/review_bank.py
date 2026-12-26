@@ -341,7 +341,7 @@ class Bank:
                     bytes=sum(self.material.values()),sheets=len(self.material))
 
 
-def regenerate(servants,root,dest,versions,names,partial,playable,references,patches=(),native_stage=None,city_stage=None,step_stage=None,gecko_stage=None,rad=False):
+def regenerate(servants,root,dest,versions,names,partial,playable,references,patches=(),native_stage=None,city_stage=None,step_stage=None,gecko_stage=None,rad=False,reaction_stage=None):
     init=time.monotonic()
     catalog=Bank(Runtime(servants),root,dest,versions,playable,patches)
     for actor in names:
@@ -350,6 +350,9 @@ def regenerate(servants,root,dest,versions,names,partial,playable,references,pat
     if native_stage:
         from native_desk import append
         append(catalog,native_stage)
+    if reaction_stage:
+        from native_desk import reactions
+        reactions(catalog,reaction_stage)
     if city_stage:
         from native_desk import append
         append(catalog,city_stage,True,step_stage)
@@ -371,6 +374,7 @@ if __name__=='__main__':
     p.add_argument('--partial',action='store_true')
     p.add_argument('--playable',action='store_true')
     p.add_argument('--native-stage')
+    p.add_argument('--reaction-stage')
     p.add_argument('--city-stage')
     p.add_argument('--step-stage')
     p.add_argument('--gecko-stage')
