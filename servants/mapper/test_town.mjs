@@ -24,6 +24,20 @@ assert.equal(total('exits'),10)
 assert.equal(total('portals'),21)
 assert.equal(total('containers'),26)
 pass('Resident, room, container, exit and shop audit',report.maps)
+// Exercise the small save-time standing query through both sides of every
+// changed aperture, the cut-down gallery boundary and the outer guard row.
+let confirmed=0,blocked=0
+for(const base of r.maps)for(const open of [false,true]){
+  const m=structuredClone(base)
+  for(const o of m.objects)if(o.door)o.door={...o.door,open,locked:false}
+  const s=W.compile(m,reg),floor=W.survey(m,reg)
+  for(let row=-1;row<=Math.ceil(m.height/W.HEX.dy);row++)for(let col=-1;col<=Math.ceil(m.width/W.HEX.dx);col++){
+    const available=s.byHex.has(col+','+row)
+    assert.equal(floor.admits(W.hex(m,col,row)),available,m.id+' · '+col+','+row)
+    if(available)confirmed++;else blocked++
+  }
+}
+pass('Save-time floor membership agrees with the navigation graph',{confirmed,blocked})
 for(const f of r.maps){
   const m=structuredClone(f)
   for(const o of m.objects)if(o.door)o.door={open:true}

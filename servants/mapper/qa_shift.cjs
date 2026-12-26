@@ -21,11 +21,17 @@ boot(async({p,engine,file,snap,pass,assert})=>{
     const W=await import('./mapper/world.mjs'),{crossesOpening}=await import('./mapper/spatial.mjs')
     const s=mapperSession
     const log={ticks:0,seconds:0,runs:0,walk:0,frames:0,bad:[],unique:new Set(),rooms:new Set(),encounters:0,
+      directed:new Set(),delays:{loading:0,walking:0,atRest:0},
       hitches:0,start:performance.now(),longest:0}
-    let last=performance.now(),prev
+    let last=performance.now(),prev,busy=false,running=false
     const observe=()=>{
       const t=performance.now(),diff=t-last
-      if(diff>150)log.hitches++
+      if(diff>150){
+        log.hitches++
+        log.delays[busy||s.busy?'loading':running||player.moving?'walking':'atRest']++
+      }
+      busy=s.busy
+      running=player.moving
       log.longest=Math.max(log.longest,diff)
       last=t;log.frames++
       const m=s.zone.mapper,c=player.cell
@@ -35,6 +41,7 @@ boot(async({p,engine,file,snap,pass,assert})=>{
           if(wall||!c.near.includes(prev.c)){
             if(log.bad.length<20)log.bad.push({id:s.map.id,from:[prev.c.col,prev.c.row],to:[c.col,c.row],wall:wall?.id})
           }
+          log.directed.add(s.map.id+'/'+[prev.c.col,prev.c.row,c.col,c.row].join())
           log.unique.add(s.map.id+'/'+c.col+','+c.row)
           log[prev.run?'runs':'walk']++
         }
@@ -50,7 +57,7 @@ boot(async({p,engine,file,snap,pass,assert})=>{
     window.shiftProof={
       snapshot:()=>{
         const {loaded,evictions,retained,retainedBytes,limit,budget,peakBytes}=s.stats()
-        return {...log,rooms:[...log.rooms],unique:log.unique.size,minute:state.clockMin,
+        return {...log,rooms:[...log.rooms],unique:log.unique.size,directed:log.directed.size,minute:state.clockMin,
           trips:s.telemetry.trips.length,map:s.map.id,errors:s.telemetry.errors,
           memory:{loaded,evictions,retained,retainedBytes,limit,budget,peakBytes,js:performance.memory?.usedJSHeapSize}}
       },

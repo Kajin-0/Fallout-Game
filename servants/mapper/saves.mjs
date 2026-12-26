@@ -169,15 +169,19 @@ export function validateSave(save,root,reg){
     checkedRegion(area,map,tokens,save)
     if(reg){
       const changed={...map,objects:map.objects.map(o=>area.doors[o.id]?{...o,door:{...o.door,...area.doors[o.id]}}:o)}
-      const s=W.compile(changed,reg)
-      const playerCell=here===map&&s.at(W.hex(map,...at.cell))
-      check(here!==map||playerCell,'Player in solid ground')
-      const occupied=new Set(playerCell?[playerCell]:[])
+      const {admits}=W.survey(changed,reg)
+      const taken=new Set()
+      function reserve(c,reason){
+        const name=c.col+','+c.row
+        check(admits(c)&&!taken.has(name),reason)
+        taken.add(name)
+      }
+      if(here===map)reserve(W.hex(map,...at.cell),'Player in solid ground')
       for(const [key,t] of Object.entries(area.actors)){
         if(t.dead)continue
-        const c=s.at(t)
-        check(c&&c.x===t.x&&c.y===t.y&&!occupied.has(c),'Invalid or occupied saved position for '+key)
-        occupied.add(c)
+        const c=W.hexAt(map,t),reason='Invalid or occupied saved position for '+key
+        check(c.x===t.x&&c.y===t.y,reason)
+        reserve(c,reason)
       }
     }
   }

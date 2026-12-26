@@ -72,6 +72,13 @@ refuse('missing current area',v=>v.visit.here='unknown')
 refuse('foreign level',v=>v.visit.regions.fake={})
 refuse('deleted map delta',v=>delete v.visit.regions.apron)
 refuse('off-grid position',v=>v.at.cell=[98,4])
+refuse('west of first column',v=>v.at.cell=[-1,2])
+refuse('above the first row',v=>v.at.cell=[1,-1])
+refuse('inactive level has an actor inside a solid',v=>{
+  region(v)
+  const {x,y}=W.compile(map,reg).denied[0]
+  Object.assign(t(v),{x,y})
+})
 refuse('actor on player',v=>v.at.cell=[6,14])
 refuse('bad facing',v=>v.at.dir=7)
 refuse('standing above ceiling',v=>v.visit.standing.hill=200)

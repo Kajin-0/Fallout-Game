@@ -273,20 +273,31 @@ export function turn(o,reg) {
   return rotated
 }
 
-// Apply changes on the runtime copy. Keep cells that have not changed so
-// existing player, follower and AI references still refer to the same graph.
-export function compile(map, reg, previous=null) {
+// Build the physical layers once, before expansion to a navigation graph.
+// A save needs only to confirm standing room at a handful of exact hexes.
+// No flood, neighbor lists, depth order or render index for inactive sites.
+export function survey(map, reg) {
   validate(map, reg)
   const entries = map.objects.map(o => describe(o, reg))
   if(map.spatial)for(const entry of entries)entry.physical=true
-  const masks=layers(entries,map), solids=masks.move,sight=masks.sight
+  const masks=layers(entries,map)
   const boundary=map.boundary && polygon(map.boundary)
+  const admits=c=>c.col>=0 && c.row>=0 && c.x<=map.width-42 && c.y<=map.height-36 &&
+    (!boundary || contains(boundary,c)) && !blocker(masks.move,c)
+  return {entries,masks,admits}
+}
+
+// Apply changes on the runtime copy. Keep cells that have not changed so
+// existing player, follower and AI references still refer to the same graph.
+export function compile(map, reg, previous=null) {
+  const {entries,masks,admits}=survey(map,reg)
+  const solids=masks.move,sight=masks.sight
   const byHex = new Map(), denied = []
   for (let r=0; r*HEX.dy + map.hexY <= map.height-36; r++) {
     for (let i=0; ; i++) {
       const c=hex(map,i,r)
       if (c.x > map.width-42) break
-      if ((boundary&&!contains(boundary,c))||blocker(solids,c)) denied.push(c)
+      if (!admits(c)) denied.push(c)
       else byHex.set(key(i,r),previous?.byHex.get(key(i,r))||c)
     }
   }
