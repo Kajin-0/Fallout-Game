@@ -60,7 +60,7 @@ async function controls(p,engine,snap,track=console.log){
           if(element&&(btn?element===btn:field.contains(element)&&!element.closest('button,.mark')&&activeNearest(h.x+(x-t.x)/sceneScale,h.y+(y-t.y)/sceneScale)===h))return {x,y}
           hit.push(element?.dataset.zoneProp||element?.id)
         }
-        const transient=mapperSession.map.actors?.some(a=>hit.includes(a.id)&&(a.ai==='wander'||a.patrol?.length))
+        const transient=mapperSession.map.actors?.some(a=>hit.includes(a.id)&&(a.ai==='wander'||a.patrol?.length||a.shifts?.length&&getNpcCombatant(a.id)?.movingPose))
         if(!transient||performance.now()>=until)
           throw Error('No pointer access to '+target+' · '+JSON.stringify(t)+' covered by '+[...new Set(hit)])
         await new Promise(requestAnimationFrame)

@@ -77,6 +77,12 @@ boot(async ctx=>{
     if(i!==1)await act('part-call','Night shift','Leave')
     const d=await read()
     io=await resume(d)
+    // Their route crosses the wheel. Verify all three physical stopping
+    // points after the reload before clicking through their work area.
+    if(i!==1)await io.wait(()=>mapperSession.map.actors.every(a=>{
+      const t=getNpcCombatant(a.id),[x,y]=a.shifts[0].cell
+      return !t.movingPose&&t.cell.col===x&&t.cell.row===y
+    }),null,24500)
     await act('part-wheel','Leave')
     await act('part-tap','Leave')
     const after=await read()

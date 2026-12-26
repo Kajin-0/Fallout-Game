@@ -27,6 +27,10 @@ export function residents(session){
       for(const {from,to} of steps.values())held.push(from,to)
       return held
     }
+    // A conversation holds the NEXT step, never the middle of this one.
+    // Approach its reserved destination. Both endpoints stay occupied
+    // until the stride finishes, including while the player walks over.
+    m.talk=(actor,start)=>W.approach(m.scene,steps.get(actor.id)?.to||actor,start,W.occupancy(m.scene,m.actors()))
     m.detect=detect
     m.hold=id=>{
       wait.set(id,10)

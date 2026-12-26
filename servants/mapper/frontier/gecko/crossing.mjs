@@ -110,7 +110,7 @@ export function sector(root,reg){
   ]){
     talk(root,k,text,[leave()],{lease:end('“They’re taking us to the truck by the wet stairs. We can hear the engine.”'),free:end('“Don’t tell the others about this way out. Let me tell them.”'),
       work:end('“We’ll take the night shift. The switch stays on our side of the door.”')},[
-      open(yes('g-leased','paid'),'work'),open(yes('g-letter'),'free')])
+      open(yes('g-leased','sold'),'lease'),open(yes('g-leased','paid'),'work'),open(yes('g-letter'),'free')])
     const i=['g-mina','g-lip','g-vic'].indexOf(k)
     const muster=b.cell([5.37,7.1,3.69][i],[12.88,12.62,13.75][i])
     const away=b.cell([.85,1.65,.24][i],[11.37,12.16,12.43][i])
