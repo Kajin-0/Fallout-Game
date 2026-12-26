@@ -73,3 +73,10 @@ The full static sweep counts actor images and explicit shadow lookups separately
 a01pose 150 "$PY" "$X/socket_audit.py" "$W/servants" "$D/masters" "$proof/sockets"
 a01pose 150 "$PY" "$X/idle_height.py" "$review/Inspector" "$proof/idle-height.json"
 ```
+
+For a private offline release with the same baked bank, test decoded PCM identity by stable cue ID. This compares a pre-change private build, the staged private game, its independently extracted copy and the standard game. Store the resulting cue digests in the private proof directory only. Parallel audio decoding can change map insertion order.
+
+```bash
+node "$X/qa_audio_identity.cjs" "$proof/pcm" "$prior" "$play/A01-Private.html" \
+  "$unpacked/A01-Private.html" "$play/A01.html"
+```
