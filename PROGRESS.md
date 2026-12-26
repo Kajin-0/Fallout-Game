@@ -16,7 +16,7 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 
 ### F03 acceptance
 
-- [ ] 01 · Prior source, mapper, gait, Act I and package baselines preserved
+- [x] 01 · Prior source, mapper, gait, Act I and package baselines preserved
 - [ ] 02 · Shared spatial queries, projection, routing, cover, visibility and room tests
 - [ ] 03 · Project authoring, prefabs, exits, content, CLI and undoable edits
 - [ ] 04 · Expanded registered catalog and measured streaming with stress fixtures
@@ -28,6 +28,8 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 ### F03 milestones
 
 - 04:07 UTC · +2 min · Isolated from synced F02. Host has eight available CPUs, 31 GiB RAM and 67 GiB free after checkout. Legacy package checks in logs/baseline.log and Act I in logs/act-before.log. Recorded fingerprint of 356 untracked entries in the shared checkout. No edits to the historical map files.
+
+- 04:10 UTC · +5 min · F02 portable ZIP and visual archive hashes verified. Baseline passed 147 Act I checks in 152.29 s, the run regression in 42.65 s, 27 browser groups and 2,328 fixed movement ticks. F01 and both F02 sample JSONs, 238 registrations and existing controls retained. See logs/baseline-*, logs/act-before.log and logs/run-before.log. A fresh editor took 936 ms, Play 4,727 ms and replay 2,232 ms on this host.
 
 ## F02 archive
 
