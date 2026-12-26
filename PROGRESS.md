@@ -14,7 +14,7 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 | Private trial | `F04.HGbVkxKW` · LAUNCH_BRIEF.md, BACKLOG.md, CAMPAIGN_STATE.json, ACCEPTANCE_MATRIX.md, RECOVERY.md, logs and proof |
 | Order | 01 performance, 02 journey, 03 streaming, 04 travel, 05 encounters, 06 Auction, 07 Gecko, 08 Modoc, 09 Mapper, 10 kit, 11 schedules, 12 tactics, 13 optional Gate and Courtyard, 14 Redding |
 | Application | `70d9cf7985f38e1ec100fe2ef17dfc18507343d9` · [campaign and records](servants/mapper/frontier/README.md) · [Mapper](servants/mapper/README.md) · [local measurements](servants/mapper/PERFORMANCE.md) |
-| Next | Compare the repeat shift with the control under measured load. Finish the extracted regressions and integration review. |
+| Next | Finish the extracted regression checks, field atlas and integration review. |
 
 ### F04 evidence
 
@@ -105,6 +105,12 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 - 22:38 UTC · +698 min · Repeated the complete trip through the installed game, from Modify in Intake with the original receipt to the ten-leg branch and the original Courtyard. A restart kept the district, $19, one spare round, two in the pistol, four documents, Mort and the 3–4–5 result. Seven comparisons over complete records preserved field regions, route history and every previous log entry. A separate test changed nine values one at a time in copies. The comparison caught all nine.
 
 - 22:40 UTC · +700 min · Four fresh launches of the same signed record with district preparation off, on, on and off. Median district restore 821.5 → 97.5 ms. F9 handoff 866 → 150.5 ms. Travel control through district arrival 1,148.5 → 431 ms including driver cost. The last number includes more than the time spent in the engine. Compact, unarmed pilot and early receipt cases passed separate checks. Native source pixels matched across all five prepared runs.
+
+- 23:08 UTC · +728 min · Two more five-circuit launches of the unpacked application surrounded the long shift. On the 64 repeat crossings, median and p95 were 79 and 141 ms. Input to the next callback was 37 and 187 ms. The two launches included 35 moving intervals over 150 ms in 1,303 steps. The separate 1,262-second shift produced one loading, 50 moving and 19 stationary gaps in 4,861 steps. Peak 489.5 ms. Median proportional memory from the two steady windows fell 2.38%. F9 counts map changes separately and measured 69 gaps. Forty-three had no single recorded function or retained browser event covering half the interval.
+
+- 23:16 UTC · +736 min · The per-step reduction in moving gaps against the original 58 over 4,853 steps was **13.93%**, short of 80%. The earlier 80.35% reduction was on `f0593c4` at lower host load. The new adjacent five-tour control and release recorded 511/1,145 and 48/135 ms warm median/p95. All 32 repeat crossings were faster in the release, but mean CPU pressure fell from 53.81% to 25.54%. Three pairs at the same circuit index stayed within ten points for CPU busy and pressure across the estimated clock offsets. Deduplicating the shared control circuit gives 25 long moving gaps over 242 control steps and ten over 387 release steps. The small sample also falls short at 74.99%. See the local timing instructions for a desktop comparison.
+
+- 23:19 UTC · +739 min · All 12 rulings in the staged chamber matched the previous test including six memories, sponsors, pursuers and deadlines. The installed combat sweep reproduced the decision digest at `53fd46a` for 600 controlled starts. 149 cleared, 218 player deaths, 233 active at the eight-round cap. Of 2,356 enemy shots, 610 faced cover and none crossed solids. These are fixed policies. Installation review matched all 4,268 kit addresses and the full project census. The five isolated-cell warnings remain visible. With doors open, all 92 starts, exit markers and interaction approaches on those five maps were reachable. Twenty-two of the 29 unused cells lie between the safety rail and pipe bank at White Crossing.
 
 ## F03 archive
 
