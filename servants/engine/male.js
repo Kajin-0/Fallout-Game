@@ -96,14 +96,28 @@ const maleMotion = (() => {
    [[-.08,.04,0,-.69,-.44,-1.24,-2.8,-1.5,-.4,0],[.25,.15,0,.2,.35,.8,1.2,.6,.1,.15]],
    [[.7,.8,0,.1,-.65,-.6,-2.2,-1.3,0,.4],[.25,0,0,0,-.15,-.35,-.45,-.2,0,.2]]
   ]
+  // Residual shoe roll in a rear diagonal view. One periodic curve per
+  // gait, mirrored half a cycle for the other heading. The mean is zero
+  // before rounding. Pixel offsets at size 148, from animation/sole_roll.py.
+  const rearWalk=[
+   [0.405,0.183,0.011,-0.138,-0.281,-0.324,-0.161,0.123,0.266,0.081,-0.309,-0.548,-0.39,0.06,0.46,0.562],
+   [-1.216,-1.234,-0.622,0.222,1.099,1.482,0.978,0.297,0.381,0.74,0.206,-0.89,-1.073,-0.207,0.248,-0.411]
+  ]
+  const rearRun=[
+   [0.113,-0.04,-0.178,-0.26,-0.282,-0.274,-0.272,-0.283,-0.281,-0.228,-0.111,0.044,0.182,0.262,0.282,0.272,0.268,0.28,0.279,0.228],
+   [-0.556,-0.269,-0.379,-0.257,0.606,1.659,1.77,0.592,-0.982,-1.829,-1.739,-1.299,-0.86,-0.15,0.988,1.928,1.793,0.589,-0.64,-0.963]
+  ]
   function adjust(skin,row,pose){
    if(mode==='original'||skin!=='Vault')return null
    const facing=row<3?1:-1,v=row<3?row:5-row,sign=v-1,scale=armorSize/148
    if(typeof pose==='string'){
     if(!stride||!pose.startsWith('free/Run:')||Math.sign(stride.x)!==facing)return null
-    const j=(+pose.slice(9)+2)%10
+    const k=+pose.slice(9),j=(k+2)%10
     const w=mode==='plant'?1:.58
-    return [pose,w*roll[v][0][j]*facing*scale,w*roll[v][1][j]*scale]
+    const t=(k+(facing<0?10:0))%20,rear=v===0&&mode==='plant'
+    const x=w*roll[v][0][j]+(rear?rearRun[0][t]:0)
+    const y=w*roll[v][1][j]+(rear?rearRun[1][t]:0)
+    return [pose,x*facing*scale,y*scale]
    }
    const a=track
    if(!a||a.actor!==player||pose<1||pose>16||player.running)return null
@@ -122,6 +136,10 @@ const maleMotion = (() => {
    // route. Never compensate a full reversed lateral step.
    const dx=x*sub+(same?limit(tx,-3,3)*lock:0)
    const dy=y*sub+limit(ty,-3.8,3.8)*(.45+.55*lock)
+   if(v===0&&same&&mode==='plant'){
+    const t=(k+(facing<0?8:0))%16,gain=scale*Math.min(1,lock*1.5)
+    return [1+k%16,dx+rearWalk[0][t]*gain*facing,dy+rearWalk[1][t]*gain]
+   }
    return [1+k%16,dx,dy]
   }
   return {select,advance,adjust,clear,get mode(){return mode}}
