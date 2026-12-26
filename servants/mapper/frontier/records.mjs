@@ -104,7 +104,11 @@ export function validate(record,root,reg,rules){
 }
 export function slotsFor(root,reg,rules,store,scope='release'){
   function unpack(raw){
-    return validate(readCampaign(raw),root,reg,rules)
+    const r=validate(readCampaign(raw),root,reg,rules)
+    // A save from before the siding opened may already be in Modoc.
+    // The journey itself, including an interrupted trip, stays intact.
+    if(root.routes?.sites?.redding?.map&&r.road.visits.modoc)r.road.known.redding=true
+    return r
   }
   return slotStore(store,'servants.frontier.'+scope+'.'+root.id+'.r'+root.revision+'.',unpack)
 }

@@ -1,4 +1,5 @@
 import {wells} from './wells.mjs'
+import {redding} from './redding/index.mjs'
 import {modoc} from './modoc/index.mjs'
 import {gecko} from './gecko/index.mjs'
 import {pipeline} from './pipeline.mjs'
@@ -18,6 +19,7 @@ export function compose(dry,reg){
   pipeline(root,reg)
   gecko(root,reg)
   modoc(root,reg)
+  if(reg.has('tied-track'))redding(root,reg)
   return root
 }
 export async function project(reg,local){

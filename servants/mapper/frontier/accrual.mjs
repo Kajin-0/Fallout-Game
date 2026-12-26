@@ -8,6 +8,12 @@ const ports=['gecko','modoc','redding']
 export function settlementFacts(app,session){
   const {api,visit:v}=session,s=api.state,f=v.flags,r=app.active.road
   modocFacts(r,session)
+  if(session.root?.routes?.sites?.redding?.map){
+    f['r-staged']=!!r.events.rations
+    f['r-inbound']=!!r.events.trial&&!r.events.receipt
+    f['r-swept']=r.sweeps?.mine?.state==='lost'
+    if(f['r-bell'])s.story.redding_bell=f['r-bell']
+  }
   f['g-mort-able']=among('g-mort',s)&&f['g-title']!=='empty'&&f['g-leased']!=='sold'
   f['g-medical']=!!(s.story?.act1Outcome==='reformist'||s.story?.tomaSaved)&&
     !Object.values(s.npcCombat||{}).some(a=>['troy','marsh'].includes(a.id)&&a.dead)

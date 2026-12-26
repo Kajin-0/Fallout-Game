@@ -1,0 +1,82 @@
+'use strict'
+// Feed this the sworn Modoc export or the after-vote save from qa_frontier.
+// A clean session, actual road selection, eight local crossings and F7.
+const {north,entry}=require('./north_driver.cjs')
+const {boot}=require('./checks.cjs')
+boot(async ctx=>{
+  const {p,pass,assert}=ctx,n=north(ctx)
+  await p.locator('#starting').waitFor({state:'hidden',timeout:65000})
+  await n.key('F7');await p.locator('#source').setInputFiles(process.argv[3])
+  await p.locator('#saves').waitFor({state:'hidden',timeout:30000})
+  await p.locator('#starting').waitFor({state:'hidden',timeout:65000})
+  let io=await n.field()
+  await io.idle()
+  const before=await n.quick('before')
+  assert(before.road.known.redding&&before.road.at==='modoc')
+  const cross=async(id,to)=>{await io.exit(id,to);await io.idle()}
+  const check=async(tag)=>{await n.key('Home');await io.frames(5);await n.show(tag)}
+  const act=async(id,tag,...answers)=>{
+    await io.use(id)
+    if(tag)await n.show(tag)
+    for(const label of answers)await io.pick(label)
+    await io.idle()
+  }
+  try{
+    io=await n.travel('redding','platform')
+    const arrival=await n.quick('depot')
+    assert.equal(arrival.state.clockMin-before.state.clockMin,before.road.events.artie?1872:2880)
+    assert(!arrival.road.work.redding)
+    await check('01-arrival')
+    await act('r-receiver','02-scale','Leave')
+    await io.inside('depot');await check('03-stores')
+    await io.inside('mess');await check('04-mess')
+    await cross('spur','siding')
+    await act('part-bell','05-bell','broken end','Leave')
+    await check('06-siding')
+    await io.inside('assay');await check('07-assay')
+    await cross('hoof','hoof')
+    await io.inside('lodge');await check('08-club')
+    await cross('beds','beds')
+    await io.inside('wash');await check('09-wash')
+    await act('part-copper','10-copper','Match the cut','Walk away')
+    await io.inside('house');await check('11-house')
+    await cross('south','platform')
+    pass('Clockwise circuit, six accessible rooms and the lift problem')
+    const found=await n.quick('worked')
+    io=await n.restart()
+    const reload=await n.quick()
+    assert.equal(reload.state.clockMin,found.state.clockMin)
+    assert.deepEqual(reload.field.visit.flags,found.field.visit.flags)
+    await cross('beds','beds');await cross('pens','hoof')
+    await act('r-wade','12-rider','Walk away')
+    await cross('spur','siding')
+    await io.use('part-bell');await n.show('13-bell')
+    const start=(await io.read()).minute
+    await io.pick('eight hours')
+    assert.equal((await io.read()).minute,start+480)
+    await io.pick('Leave');await io.idle()
+    await act('part-bell',null,'Leave')
+    await cross('south','platform')
+    const end=await n.quick('end')
+    assert.equal(end.state.story.redding_bell,'hand')
+    assert.equal(end.field.visit.journal.shift.ending,'hand')
+    assert.equal(end.state.xpEarned-found.state.xpEarned,64)
+    assert.equal(end.state.caps,found.state.caps+8)
+    // The district also charges a minute per five seconds on foot.
+    const walking=end.state.clockMin-found.state.clockMin-480-4*4
+    assert(walking>=1&&walking<=10,'Unexpected time on foot '+walking)
+    assert(!end.road.work.redding)
+    pass('Process restart and return circuit, one paid shift, no four-day charge',{walking})
+    io=await n.travel('modoc','supper')
+    const home=await n.quick('home')
+    for(const k of ['profile','appearance','armor','rounds','hands','bag'])assert.deepEqual(home.state[k],end.state[k])
+    assert.equal(home.field.visit.journal.shift.ending,'hand')
+    assert.equal(home.state.story.modoc_seed_corn,before.state.story.modoc_seed_corn)
+    assert.equal(home.state.companion?.id,before.state.companion?.id)
+    assert.equal(home.road.filed,before.road.filed)
+    await check('14-home')
+    pass('Return to Modoc and retain the vote, hired gun, time and gear',home.state.clockMin)
+  }catch(e){
+    console.log(await io.read().catch(()=>null));await n.show('blocked');throw e
+  }
+},entry,true)

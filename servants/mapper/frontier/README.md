@@ -55,3 +55,9 @@ Apply `python3 extend_kit.py KIT Map.zip` to a working copy of a complete F03 ki
 A map may name a night-watch flag. A lamp's optional beam pair is a heading and aperture in degrees on the unforeshortened floor. A live watch adds 12 to ranged defense outside the lit fans after dark. Occluders clip the same radial samples for illumination and exposure. Raised bulbs project from the glass while visibility is evaluated at the feet. Conditional visual props leave solid navigation to permanent scenery. The truck appears behind the cut, where the ramp keeps people clear. Boots, a bed and the second meal carry evidence of consent independently of the corn result.
 
 From this directory run `node test_modoc.mjs KIT`. For an isolated raid or vote run `node qa_raid.cjs URL` or `node qa_modoc.cjs URL` with the same browser environment as the other tests. The raid fixture stages a trained sidearm user, then equips and reloads in play. Only the player rolls are seeded. The road from a fresh unmodified character uses `qa_frontier.cjs`.
+
+## The west road and the intake pilot
+
+[South depot](redding/DESIGN.md) appears on reaching Modoc with the expanded kit. A pre-extension journey with a Modoc visit gains that connection when loaded. Walk west two days or use a previously earned stock road pass. Visit the assay siding, the camp and Split Hoof. Ask at the receiving table and inspect the lift bell. This is the scouting visit before the soup line. The later meeting and freight yard remain off stage. Try `node test_redding.mjs KIT` and `node qa_redding.cjs URL after-vote.frontier.json` with the actual export from the regional driver.
+
+For an optional different intake on the original district scripts open the [apron pilot](APRON.md). Its local saves have a separate prefix and it can also be edited in Mapper.

@@ -13,7 +13,7 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 | Clock | 2026-12-26 11:00:11 UTC, epoch 1798282811. Freeze 23:30:11 UTC. Candidate 2026-12-27 00:30:11 UTC. Stop 01:00:11 UTC, epoch 1798333211 |
 | Private trial | `F04.HGbVkxKW` · LAUNCH_BRIEF.md, BACKLOG.md, CAMPAIGN_STATE.json, ACCEPTANCE_MATRIX.md, RECOVERY.md, logs and proof |
 | Order | 01 performance, 02 journey, 03 streaming, 04 travel, 05 encounters, 06 Auction, 07 Gecko, 08 Modoc, 09 Mapper, 10 kit, 11 schedules, 12 tactics, 13 optional Gate and Courtyard, 14 Redding |
-| Next | Optional district comparison, Redding, integration review, recordings, extracted tests and delivery. |
+| Next | Integrate the western arrival. Revisit measured stalls and remaining gameplay and authoring gaps before final certification. |
 
 ### F04 evidence
 
@@ -49,6 +49,8 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 
 - 15:37 UTC · +277 min · `29f0e3b` travelled for 1,270 seconds through all 21 Dry Wells openings both ways. 2,170 hexes, 5,185 steps, 64 transfers, zero bad edges. 16 frame intervals over 150 ms including 14 in motion (previously 152 including 58 over 1,278 s). Movement remains just under the 80% reduction target. Other verification was running during this test.
 - 15:44 UTC · +284 min · `37471e3` exercised companion gear at the trade table, dismissal, friendly burst, retreat, finite ammo, cover and armed patrols. Compared 600 matched situations with `eef6101` in the turn engine. 149 clears, 217 down and 234 unresolved in the revision. See [Field timing](servants/mapper/PERFORMANCE.md) for loadouts and caveats.
+
+- 16:14 UTC · +314 min · `4d23b75` added a [separate district pilot](servants/mapper/frontier/APRON.md). Five browser runs passed 27 checks. Original and candidate records agree on 18 residents, ten courtyard targets, six exits and the 275 XP work route. Geometry checks covered 5,012 directed crossings and five arrivals. The opt-in claimant continued through Second Auction to Dry Wells. F5 uses a private preview and leaves release saves alone.
 
 ## F03 archive
 
