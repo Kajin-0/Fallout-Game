@@ -7,6 +7,9 @@ export const skins=['Peasant','Jacket','Leather','Metal','Combat','T51b','Skirt'
 export const bodies=['idle','wander','patrol','guard','merchant','flee','investigate','hostile','companion']
 export const special=['strength','perception','endurance','charisma','intelligence','agility','luck']
 export const skills=['smallGuns','bigGuns','energyWeapons','unarmed','meleeWeapons','throwing','firstAid','doctor','sneak','lockpick','steal','traps','science','repair','speech','barter','gambling','outdoorsman']
+// Sneak is a toggle. Only these seven entries arm a targeting cursor.
+// Other skills can still be tested by a condition (e.g. a Speech check).
+export const targetSkills=['lockpick','steal','traps','firstAid','doctor','science','repair']
 export const weapons=['pistol','pistol223','huntingRifle','smg10','spear','combatShotgun','laserRifle','plasmaPistol']
 export const suits=['jacket','leather','metal','combat','power']
 export const supplies=[...weapons,...suits,'ammo','ammoAP','fmj223','shells12','smallCell','fusionCell','throwingSpear','tail',
@@ -139,14 +142,15 @@ export function checkContent(root) {
       if(o.door)check(!(o.door.locked&&o.door.open),'Open and locked at '+o.id)
       if(o.lock)check((o.container||o.door)&&(!o.lock.key||tokens.includes(o.lock.key))&&
         (!o.lock.hint||text(o.lock.hint,200))&&integer(o.lock.level??0,0,300),'Invalid lock '+o.id)
-      if(o.trap)check(integer(o.trap.damage,1,70)&&integer(o.trap.level??25,0,300)&&(!o.trap.hint||text(o.trap.hint,200)),
+      if(o.trap)check((o.action||o.door||o.container)&&integer(o.trap.damage,1,70)&&integer(o.trap.level??25,0,300)&&(!o.trap.hint||text(o.trap.hint,200)),
         'Invalid trap '+o.id)
       if(o.action){
+        check(!o.container&&!o.door,'Use a separate fixture for '+o.id)
         const b=o.action
         only(b,['verb','dialogue','target','apply','test','fail','skill'],o.id)
         line(b.dialogue,o.id)
         if(b.verb)check(text(b.verb,28),'Invalid verb at '+o.id)
-        if(b.skill)check(skills.includes(b.skill),'Invalid skill on '+o.id)
+        if(b.skill)check(targetSkills.includes(b.skill),'Choose a targeted Skilldex skill on '+o.id)
         if(b.target)check(objects.get(b.target)?.door,'Missing switch door at '+o.id)
         cond(b.test,o.id);effect(b.apply,o.id)
         if(b.fail)check(text(b.fail,200),'Invalid feedback on '+o.id)

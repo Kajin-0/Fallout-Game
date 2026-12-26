@@ -1,5 +1,5 @@
 import * as W from './world.mjs'
-import {skins,bodies,special,weapons,skills,supplies} from './content.mjs'
+import {skins,bodies,special,weapons,skills,targetSkills,supplies} from './content.mjs'
 import {$,esc,on,row,btn,input,num,toggle,value,number,select,area,confirmForm} from './forms.mjs'
 
 const json=x=>JSON.stringify(x,null,2)
@@ -172,7 +172,7 @@ export function author(api,{begin,center,refresh}){
       '<p>Example lock {"level":25} and trap {"damage":5,"level":20}. Use {} to remove.</p></section><section>'+
       heading('Terminal or switch')+input('verbT','Action',action.verb?.trim()||'Use')+
       select('lineT','Conversation',linkList(root),action.dialogue)+select('targetT','Door to toggle',[['','None'],...doc.objects.filter(a=>a.door).map(a=>a.id)],action.target)+
-      select('skillUse','Use via Skilldex',[['','None'],...skills],action.skill)+
+      select('skillUse','Use via Skilldex',[['','None'],...targetSkills],action.skill)+
       dictionary('effects','On use',action.apply,4)+dictionary('ruleT','Required conditions',action.test,3)+
       input('failT','Failed check',action.fail||'')+'<p>Doors and storage handle their own click. A switch needs a separate fixture.</p>'+jsonHelp()+'</section></div>'
     confirmForm(api,'Field object · '+o.id,fields,'Apply behavior',()=>edit(m=>{

@@ -53,7 +53,10 @@ for(const corrupt of [
   x=>x.dialogues.shed.nodes.start.choices=[{label:'Repeat',apply:{caps:1}}],
   x=>x.dialogues.shed.nodes.start.choices=[{label:'Flag',apply:{code:'invalid'}}],
   x=>x.maps[0].triggers=[{id:'test',cell:[1,2],when:{invalid:true}}],
-  x=>x.maps[0].objects=[{id:'lever',proto:'lever',x:200,y:250,action:{target:'missing'}}]
+  x=>x.maps[0].objects=[{id:'lever',proto:'switchboard',x:200,y:250,action:{target:'missing'}}],
+  x=>x.maps[0].objects=[{id:'box',proto:'toolchest',x:200,y:250,action:{skill:'sneak'}}],
+  x=>x.maps[0].objects=[{id:'box',proto:'toolchest',x:200,y:250,container:true,action:{skill:'repair'}}],
+  x=>x.maps[0].objects=[{id:'box',proto:'toolchest',x:200,y:250,trap:{damage:4}}]
 ]){
   const copy=structuredClone(r);corrupt(copy);assert.throws(()=>X.validate(copy,reg))
 }
