@@ -108,8 +108,15 @@ export function village(reg,seed=227404){
     const style=home?pick('wall'):farm?'boards':id==='table'?'cast':'shop'
     const floor=home?choose(id+'deck',['turned-plank','boards-floor','damp-plank']):farm?'tread':'terracotta'
     const roof=choose(id+'skin',home?['shingles','long-wood','corrugation']:farm?['zinc','riser']:['crimson','metal-roof'])
+    const fittings=structuredClone(items||choose(id+'inside',homes))
+    // The stock diagonal puts the back corner across a floor hex in
+    // these three cottages. Pull the first unit flush against the wall.
+    if(['smoke','loom','rush'].includes(id)){
+      const snug={'campbed':[.91,.6],'twin-beds-u':[1.01,.56],kitchen:[.76,.61]}
+      for(const part of fittings)if(snug[part[0]])part.splice(1,2,...snug[part[0]])
+    }
     const d=B.room(reg,{id,name:id,width,depth:4,style,roof,floor,
-      openings:[{side:'front',at:1,open:true,label:home?'Front step':id}],items:items||choose(id+'inside',homes)})
+      openings:[{side:'front',at:1,open:true,label:home?'Front step':id}],items:fittings})
     if(home){
       b.wall(id+'-line',u+width+.55,v,'v',['split-corral','split-corral','split-corral'])
       b.on(id+'-plot','planter',u+width-.4,v+4.66,low)
@@ -125,7 +132,10 @@ export function village(reg,seed=227404){
   for(let u=1;u<=4;u++)for(let v=15;v<=17;v++)
     eq.floor(u,v,u===4||v===17?'rough-tiles':'pavers')
   set(eq,'harness','commercial',-3,7,fit('service',5,4,'front'))
-  set(eq,'table','commercial',5,7,fit('meal',5,4,'front'))
+  const scullery=fit('meal',5,4,'front')
+  // Close the gap between the flue and the corner of this shop.
+  scullery[0][1]=.66
+  set(eq,'table','commercial',5,7,scullery)
   set(eq,'seeds','commercial',13,7,fit('market',5,4,'front'))
   set(eq,'spool','home',-8,16)
   set(eq,'mill','home',8,16)

@@ -25,6 +25,7 @@ for(const seed of [227404,0,1,27,90,346,1275,227405,4294967295]){
   const survey=[]
   for(const m of r.maps){
     const s=W.compile(m,reg),occupied=W.occupancy(s,m.actors)
+    assert.equal(s.islands.length,0,seed+' / '+m.id+' has isolated floor hexes')
     const {cost}=W.paths(s.start,{occupied})
     const rooms=new Set([...cost.keys()].map(c=>s.roofCells.get(W.address(m,c))).filter(Boolean))
     const missing=[...new Set(s.roofCells.values())].filter(g=>!rooms.has(g))
