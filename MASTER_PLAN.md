@@ -184,6 +184,8 @@ After two materially similar failures change method or use the defined fallback.
 
 The authorized F03 trial combines spatial simulation with selected modular loading, connected maps, authoring, saves, travel, quest and measurement work from the queue below. Its acceptance record is in [PROGRESS.md](PROGRESS.md). Dry Wells is an independent production trial. It does not change the narrative or replace an Act I district. Keep original scopes as estimates until measured coverage is available.
 
+The measured [field trial](servants/mapper/DRY_WELLS.md) now supplies four linked sites, 14 room groups, three local jobs and a playable loop from source through save and return. The [production notes](servants/mapper/AUTHORING.md) explain how to build another project without a new engine branch. The original estimates below overlap this evidence. Count the tested coverage once. Keep desktop performance, long-term compatibility and manual art review open. This trial grants no approval for a campaign conversion or further work.
+
 ### Proposed queue
 
 Each row defines one outcome. Budgets are upper estimates in hours when separately authorized. F01–F10 are the initial foundation, provisionally 30–60 effective agent-hours including follow-up work. Re-estimate after three sessions. E and C can branch off after their dependencies. W01–03 here identify campaigns, not the seven world construction passes.

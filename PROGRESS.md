@@ -4,7 +4,7 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 
 ## Resume here
 
-**F03 in progress.** Build and verify a connected, playable settlement using the same authoring data in the mapper and game. This single assignment combines the former F03 spatial scope with selected F04–F10 foundations and preliminary E01 measurements. It does not authorize a subsequent campaign.
+**F03 release candidate tested.** The mapper and direct game use the same connected settlement. This single assignment combines the former F03 spatial scope with selected F04–F10 foundations and preliminary E01 measurements. It does not authorize a subsequent campaign.
 
 | Field | Active record |
 |---|---|
@@ -12,7 +12,8 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 | Base | Main, origin/main and live GitHub matched `0c1b51d9ec9a53b94357233468573ad0630e7996`. Tested F02 application `fd39173` |
 | Clock | 2026-12-26 UTC · 04:04:58 start, epoch 1798257898 · 16:39:58 feature freeze · 17:34:58 package gate · 18:04:58 hard stop, epoch 1798308298 |
 | Private record | Artifact ID `F03.osOZRRZg` · LAUNCH_BRIEF.md, CLOCK.txt, STATUS.txt, checkpoints, logs and proof |
-| Next | Prepare the interactive review, verify the extracted builds against the [Dry Wells plan](servants/mapper/DRY_WELLS.md) and retest the integrated tree. |
+| Tested application | `c2816d79f6833d97b301f37cadbd33430d1b054b` · tracked package files checked against Git objects |
+| Next | Retest the integrated tree, then manual review. See [launch](servants/mapper/README.md), [site plan](servants/mapper/DRY_WELLS.md) and [authoring](servants/mapper/AUTHORING.md). |
 
 ### F03 acceptance
 
@@ -22,7 +23,7 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 - [x] 04 · Expanded registered catalog and measured streaming with stress fixtures
 - [x] 05 · Persistent linked-map game, saves, migration and isolated preview
 - [x] 06 · Dry Wells design, residents, trade, investigation and alternative outcomes
-- [ ] 07 · Real playthroughs, art and lighting review, soak, regression and negative cases
+- [x] 07 · Real playthroughs, art and lighting review, soak, regression and negative cases
 - [ ] 08 · Local playable, portable editor and evidence packages, exact-candidate verification and handoff
 
 ### F03 milestones
@@ -71,6 +72,11 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 
 - 08:02 UTC · +237 min · Four-hour recovery point reached ahead of schedule. The private portable ZIP at `F03.osOZRRZg` was built directly from `c2816d79f6833d97b301f37cadbd33430d1b054b` and all 2,939 extracted files verified. Linux launchers and Python fallback passed six modes. Windows x64 cross-compiled only. Both launchers, recovery directions and the first offline atlas are on disk. See [authoring and local CLI](servants/mapper/AUTHORING.md).
 - Act I core passed 147 cases and all 12 accompanying scripts exited cleanly. The legacy mapper passed 27 browser groups and 2,328 matched gait ticks. Six independent Node suites passed 120 groups. The extracted editor passed nine browser suites, including a newly authored job, thirty directed map transfers, reversible construction, versioned game slots and F5 replay. The extracted game completed the paid repair, disk restart, guard test, all 14 room visits and both hard-lock tests. Logs in act-rc, old-rc, cli-rc, desk-rc and visit-rc batches. Complete the active circuit, remaining outcomes and review verification before integration.
+
+- 08:17 UTC · +252 min · Certification on the extracted application. Eleven play suites passed 63 checks. Nine editor and integration suites passed 50 grouped checks. The actual 1,278 s shift crossed 87 links and 3,000 distinct directed edges. It ran 3,540 steps and walked 1,313, reaching 2,063 different cells without an illegal crossing. The 21 openings worked both ways. Timings include contention with other browser suites. Of 152 frame intervals over 150 ms, 88 involved loading, 58 movement and six rest. Maximum 1,768 ms. See proof/release-shift/shift.json, logs/shift-rc.batch and proof/editor-coverage.json.
+- Matched portable launches tested sequentially on Linux. F02 → F03 editor 930 → 759 ms, Play 4,897 → 4,575 ms, F5 replay 2,576 → 1,778 ms. Another run under load took 5,768 ms to replay. The 10,000-object pan median / p95 / p99 changed from 53.6 / 64.3 / 69.6 to 43.9 / 51.4 / 56.3 ms, with unchanged images and graph checksums. Eight settlement transfers had median 504.5 ms and maximum 1,184 ms. See logs/cold-map.batch, rc-pixels and rc-trips. GPU behavior remains unmeasured.
+- The six historical art runners `pose21`, `cast`, `scale`, `motion`, `vault_deaths` and `identity` still fail at the same checks on the untouched base. Causes include file-origin pixel access, locked destinations, a seven-area assumption, plasma pose expectations, the generic death cue and the newer character selection screen. The shipped game and historical assertions were left intact. A private loopback rerun read the full pose set. A deterministic comparison with the optional bitmap cache disabled produced 32 identical clerk frame hashes and anchors. See logs/supplement-rc.batch, inherit-rc.batch, more-old.batch, older-identity.batch, diag-pose21 and native-pair.batch. Do not treat these as six passing scripts.
+- Both private archives are built and verified. Open the extracted Dry Wells launcher directly or start World Mapper. The other ZIP opens at index.html without a server. It contains 171 decoded images and six continuous VP9 films, 23,995 frames in 959.8 s. Chapter playback and 149 annotated pages passed offline. Films show working checkpoints `b602b23` and `ecee415`. Release browser stills and logs cover the tested application. See logs/atlas-pack, atlas-pages, atlas-movies and the private SHA256SUMS.
 
 ## F02 archive
 
@@ -158,9 +164,9 @@ The checked F01 ledger below refers to private artifact ID `F01.i5kuWjl6`. Its c
 |---|---|---|
 | Narrative Rev 15 | Included in synced main | Review against code and route assumptions before implementation |
 | P0–1 · F01 | Functional loop verified | Manual approval of the local workshop and cutouts |
-| P2–4 · F02–F04 | Planned | Repeatable import, spatial tests and streaming benchmark |
-| P5 · F05–F06 | Planned | Dry Wells and CLI proof |
-| P6–8 · F07–F10 | Planned | Save migrations, data-driven content and travel |
+| P2–4 · F02–F04 | F02 and F03 measured | Review the working set, real hardware pacing and manually graded kit |
+| P5 · F05–F06 | First Dry Wells and CLI loop in F03 | Manual design and production review |
+| P6–8 · F07–F10 | First connected project, local journeys and ledger in F03 | Review compatibility limits before campaign adoption |
 | P7 · W01–W05 | Planned | Vault City conversion pilot, expansion and three frontier regions |
 | P9–11 | Planned | Campaign through slides, alternate routes, independent content and persistent NPCs |
 | P12 · E01–E02 | Deferred | Calibrated Blender comparison on identical placements |
