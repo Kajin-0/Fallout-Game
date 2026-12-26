@@ -115,4 +115,14 @@ async function controls(p,engine,snap,track=console.log){
   }
   return {p,f,press,read,shot,pick,wait,frames,idle,walk,room,click,exit,use,door,quick}
 }
-module.exports={controls}
+// Use the existing optional RNG argument. Camera duration, dust and sound
+// vary by host and would consume a different number of draws from Math.random.
+// Only the player's attack dice get this stream. Leave all rules intact.
+async function playerDice(f,seed){
+  await f.evaluate(s=>{
+    const roll=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
+    const original=weaponStrike
+    weaponStrike=(mode,part,profile,random,target)=>original(mode,part,profile,roll,target)
+  },seed)
+}
+module.exports={controls,playerDice}

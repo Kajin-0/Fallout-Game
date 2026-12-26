@@ -1,11 +1,11 @@
 'use strict'
 // Identical controls in a territorial encounter and a deliberate fight.
 // A seed selects a normal series of rolls, never forces a hit or death.
-const {boot}=require('./checks.cjs'),{controls}=require('./field_driver.cjs')
+const {boot}=require('./checks.cjs'),{controls,playerDice}=require('./field_driver.cjs')
 boot(async({p,engine,snap,pass,assert})=>{
   const io=await controls(p,engine,snap)
   const {f,wait,frames,read,room,click,use,exit,press,idle,pick,shot,quick}=io
-  const seed=227419
+  const seed=process.argv[3]==='guard'?227403:227419
   const rat=process.argv[3]==='rat',toll=process.argv[3]==='toll'
   const id=rat?'dw-drain':toll?'dw-tithe':'dw-wheel'
   const info=()=>f.evaluate(id=>{
@@ -41,9 +41,7 @@ boot(async({p,engine,snap,pass,assert})=>{
     await wait(()=>inBattle()&&canManage())
     await press('Home');await frames(3)
     await shot('02-engage')
-    await f.evaluate(s=>{
-      Math.random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
-    },seed)
+    await playerDice(f,seed)
     const turns=[]
     for(let n=0;n<16;n++){
       await wait(()=>canManage()||state.hp<=0)
@@ -57,7 +55,10 @@ boot(async({p,engine,snap,pass,assert})=>{
         await frames(3)
         continue
       }
-      if(!before.cartridges){await press('r');await frames(3);continue}
+      if(!before.cartridges){
+        assert((await read()).bag.ammo>0,'Out of cartridges in the seeded encounter')
+        await press('r');await frames(3);continue
+      }
       if(before.mode!=='attack'){
         await f.locator('#field').click({button:'right',position:{x:260,y:240}})
         await frames()
