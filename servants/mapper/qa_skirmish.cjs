@@ -1,0 +1,198 @@
+'use strict'
+// Controlled encounter matrix in an isolated developer page. Real field,
+// strike, counter, movement, AP, reaction and handoff functions. Consecutive
+// 50 ms simulation steps, without running a display frame between decisions.
+// Use qa_conduct, qa_squad, qa_encounter and the films for wall-clock play.
+const {boot}=require('./checks.cjs')
+const {entry,studio}=require('./settlement_driver.cjs')
+const fs=require('node:fs')
+const places=['ambush','flour','inspection','axle','rats']
+const gears=['pistol','huntingRifle','smg10',null]
+const suits=[null,'jacket','combat']
+const speeds=[4,11]
+// Fix all dice including fumbles and critical hits inside the synchronous
+// fixture only. All RNG hooks and effects stay in this disposable tab.
+async function run({map,gears,suits,seeds,lines}){
+  const S=mapperSession,Z=S.zone.mapper,grid=Z.scene
+  const W=await import('./mapper/world.mjs')
+  const contacts=()=>getZoneHumanCombatants().filter(t=>!t.dead)
+  // Engage both patrol members in the inspection scenario. Leave the
+  // relief driver at the broken axle neutral and count collateral injury.
+  const list=contacts().filter(t=>t.hostile||map==='inspection')
+  for(const t of list){t.hostile=true;t.watch=false}
+  const hours=state.clockMin
+  const basic=duelSnapshot(),spares=structuredClone(S.visit)
+  const validCells=grid.cells.filter(c=>c.near.length>1&&list.every(e=>localRange(c,e)>1.1))
+  const starts=[],indices=new Set()
+  // Keep candidates on connected free cells. Exercise a wall, a clear
+  // close approach and longer approach angles, including low protection.
+  for(let i=0;i<lines;i++){
+    const angle=(i*2.39996+.41),d=[4,2,9,5,7][i%5]
+    const center=list[0],goal={x:center.x+84*Math.cos(angle)*d,y:center.y+62*Math.sin(angle)*d}
+    const score=c=>{
+      const blocked=!!Z.trace(c,center,'shot'),shelter=!!Z.trace(c,center,'cover')
+      return localRange(c,goal)+(i===0?!blocked*14:i===4?(!shelter||blocked)*12:blocked*14)
+    }
+    const cell=validCells.map(c=>[score(c),c]).sort((a,b)=>a[0]-b[0]).find(([,c])=>!indices.has(c)&&W.route(c,player.cell))[1]
+    indices.add(cell);starts.push(cell)
+  }
+  const rows=[],before=Math.random
+  let seed=0
+  const dice=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
+  const test=g=>{if(!g)throw Error('Invalid combat state · '+JSON.stringify(rows.at(-1)))}
+  function ready(){
+    Object.assign(S.visit,structuredClone(spares))
+    state.clockMin=hours
+    state.combat.checkpoint=basic
+    restoreDuel()
+    test(inBattle()&&canManage())
+  }
+  function trial(pos,id,suit,index){
+    const time=performance.now()
+    seed=(227404+index*139+pos*3271+map.length*99991)>>>0
+    const salt=seed
+    ready()
+    const cell=starts[pos]
+    Object.assign(player,{x:cell.x,y:cell.y,cell})
+    const c=state.combat
+    state.hp=state.maxHP=38
+    const spec=id&&goods[id].weapon
+    const loaded=spec?Math.min(spec.capacity,spec.burst?16:7):0
+    const stock=spec?.ammo?.[0],spare=spec?4:0
+    state.bag={}
+    if(suit){state.bag[suit]=1;wear(state,suit)}
+    if(id){
+      state.bag[id]=1
+      state.bag[stock]=spare
+      equip(state,id,0)
+      Object.assign(weaponState(id),{rounds:loaded,ammoType:stock,gunMode:spec.burst?3:0})
+    }
+    state.active=0
+    test(state.armor===suit&&handAction(state)===(id||'punch'))
+    let guards=0,ap=0,enemyShots=0,used=0,moves=0,covered=0,badShots=0,tries=0,hits=0,shots=0
+    let jamLost=0,spent=0,sim=0,ticks=0,action,paid,enemyCost=0,fills=0
+    let last=player.cell
+    const all=contacts(),enemies=all.filter(t=>t.hostile),locals=all.filter(t=>!t.hostile)
+    const startRange=Math.round(10*localRange(player,enemies[0]))/10
+    const openingWall=!!Z.trace(player,enemies[0],'shot')
+    const traced=S.tactics?.summary?.()
+    // Policy: shoot the closest open lane, otherwise seek one on foot.
+    // If dry, reload from pack or punch. Bank unused AP as Guard.
+    function act(){
+      const targets=getLivingHostiles()
+      if(!targets.length){endCombat();return}
+      const cost=t=>localRange(player,t)+(Z.trace(player,t,'shot')?30:0)
+      const near=targets.sort((a,b)=>cost(a)-cost(b))[0]
+      const old=c.ap
+      if(armed18()&&weaponState().rounds<=0&&state.bag[stock]&&c.ap>=2){
+        reload18();fills++
+      }else if(armed18()&&(!weaponState().rounds||armLocked(id))){
+        // Only switch to an empty second hand through the normal swap.
+        cycleItem()
+      }else if(armed18()&&Z.trace(player,near,'shot')){
+        const path=groundPaths(player,Math.min(c.ap,4),(p,n)=>-localRange(p,near)-(Z.trace(p,near,'shot')?21:0)-n*.15)
+        const dest=path.map(pt=>grid.at(pt))
+        if(dest.length)moveCombat(dest)
+      }else if(armed18()){
+        const mode=currentMode(id,near)
+        if(c.ap>=mode.ap&&mode.range<=mode.maxRange)attackTarget(false,near)
+      }else{
+        const path=meleePathToTarget(near)
+        if(path&&path.length+currentMode().ap<=c.ap)attackTarget(false,near)
+        else if(path?.length)moveCombat(path,true)
+      }
+      if(!player.moving&&!c.action&&!gate18&&old===c.ap){guards+=c.ap;endTurn()}
+      else ap+=Math.max(0,old-c.ap)
+    }
+    while(c.active&&state.hp>0&&c.round<=8&&ticks++<4200){
+      if(modal.open)throw Error('Unplanned modal at '+map+' · '+modal.innerText.slice(0,120))
+      if(!c.action&&!player.moving&&!gate18&&c.turn==='player')act()
+      const a=c.action
+      if(a&&action!==a){
+        action=a
+        if(a.kind==='pistol'){shots+=a.mode.shots;tries++}
+        if(a.kind==='kick'||a.kind==='punch')tries++
+        if(a.kind==='npcMove'){
+          moves++
+          const from=grid.at(a.from)
+          test(from&&from.near.includes(a.to))
+          test(!Z.trace(a.from,a.to,'move'))
+        }
+        if(a.kind==='npcShoot'){
+          const ranged=goods[a.weapon]?.weapon?.capacity>0
+          if(ranged){
+            enemyShots++
+            if(Z.trace(a.attacker,player,'shot'))badShots++
+            if(window.coverAC2274(a.attacker,player)>0)covered++
+          }
+        }
+        paid=false
+      }
+      const bullets=id?weaponState(id).rounds:0
+      const prev=c.ap,ea=c.enemyAP,turn=c.turn,who=c.activeEnemy
+      const step=.05
+      if(gate18)roll18(gate18.last+step*1000)
+      if(player.moving)advance(step)
+      battleTick(step)
+      sim+=step
+      if(!paid&&a?.contact){
+        paid=true
+        if(a.result?.hit&&a.target?.isNpc)hits++
+        if(a.kind==='pistol'&&a.result?.fumble==='jam')jamLost+=Math.max(0,bullets-a.mode.shots)
+      }
+      if(player.cell!==last){
+        test(last.near.includes(player.cell))
+        test(!Z.trace(last,player.cell,'move'))
+        last=player.cell
+        spent+=Math.max(0,prev-c.ap)
+      }
+      if(turn==='enemy'&&who===c.activeEnemy&&c.turn==='enemy')enemyCost+=Math.max(0,ea-c.enemyAP)
+      test(c.ap>=0&&(c.enemyAP>=0||c.turn!=='enemy'&&c.enemyAP===undefined))
+      if(id)test(weaponState(id).rounds>=0)
+      if(c.turn==='enemy'&&!c.action&&c.active)throw Error('Stuck enemy queue')
+    }
+    if(ticks>=4200)throw Error('Combat stalled · '+[map,pos,id,suit,salt,c.turn,c.round,!!gate18,c.action?.kind])
+    const dead=enemies.filter(t=>t.dead).length
+    const result=state.hp<=0?'down':dead===enemies.length?'cleared':!c.active?'escaped':'unresolved'
+    const ammoLeft=id?weaponState(id).rounds+(state.bag[stock]||0):0
+    used=loaded+spare-ammoLeft
+    test(used>=0&&used<=loaded+spare)
+    if(used!==shots+jamLost)throw Error('Unaccounted rounds '+[map,pos,id,suit,salt,used,shots,jamLost])
+    const actions=S.tactics?.summary?.()||{}
+    for(const k of Object.keys(actions))actions[k]-=traced[k]||0
+    rows.push({map,pos,from:[cell.col,cell.row],seed:salt,id:id||'punch',suit:suit||'suit',startRange,openingWall,
+      result,hp:state.hp,enemies:enemies.length,dead,civilians:locals.length,collateral:locals.filter(t=>t.hp<t.maxHP).length,bystandersLost:locals.filter(t=>t.dead).length,rounds:Math.min(8,c.round),guard:guards,attackAP:ap,moveAP:spent,
+      enemyAP:enemyCost,used,shots,jamLost,fills,tries,hits,enemyShots,moves,covered,badShots,
+      simulated:+sim.toFixed(2),elapsedMs:+(performance.now()-time).toFixed(2),...actions})
+  }
+  Math.random=dice
+  try{
+    for(let i=0;i<starts.length;i++)for(const id of gears)for(const suit of suits)for(const index of seeds)trial(i,id,suit,index)
+  }finally{Math.random=before}
+  return rows
+}
+boot(async ctx=>{
+  const {site}=await studio(ctx)
+  const {pass,assert,file}=ctx
+  const full=process.argv.includes('--full')
+  const rows=[],data={policy:'8 rounds · 50ms simulated steps · 38 HP · 7 rounds (16 SMG) or capacity plus 4 spare',rows}
+  for(const map of full?places:['ambush','flour']){
+    const io=await site('trail-'+map,'city')
+    await io.f.evaluate(async()=>{
+      Object.assign(state.bag,{pistol:1,huntingRifle:1,jacket:1,combat:1,smg10:1})
+      await mapperBanks.ensure(state,mapperSession.map.actors,false,true)
+    })
+    const series=await io.f.evaluate(run,{map,gears,suits,seeds:full?speeds:[4],lines:full?5:2})
+    rows.push(...series)
+    fs.writeFileSync(file('engagements.json'),JSON.stringify(data))
+    const sum=k=>series.reduce((a,r)=>a+r[k],0)
+    assert(!sum('badShots'))
+    assert.equal(new Set(series.map(r=>[r.from,r.seed,r.id,r.suit].join('/'))).size,series.length)
+    pass('Field · '+map,{trials:series.length,cleared:series.filter(t=>t.result==='cleared').length,
+      down:series.filter(t=>t.result==='down').length,dead:sum('dead'),turns:sum('rounds'),
+      ammo:sum('used'),enemyShots:sum('enemyShots'),batchMs:Math.round(sum('elapsedMs'))})
+  }
+  assert.equal(rows.length,full?600:48)
+  assert(rows.some(r=>r.used&&r.dead)&&rows.some(r=>r.enemyShots)&&rows.some(r=>r.moveAP>0))
+  pass('Controlled encounters',rows.length)
+},entry)
