@@ -46,6 +46,12 @@ def original(archive,id,dest):
 
 
 def indices(action,n_source,n_target):
+    # Contact and recovery inferred by comparing visible silhouettes. An
+    # unmatched settling key stays empty. Never resample the ground truth.
+    lookup={('free/Punch',11,10):([None]+list(range(9)),'inferred windup offset · impact 04 to 05'),
+            ('free/Kick',17,16):(list(range(16)),'inferred · final hold omitted'),
+            ('huntingRifle/Lower',6,5):(list(range(5)),'inferred · final hold omitted')}
+    if (action,n_source,n_target) in lookup:return lookup[action,n_source,n_target]
     picks,rule=pairing(action,n_source,n_target)
     pairs=[None]*n_target
     for i,j in enumerate(picks):

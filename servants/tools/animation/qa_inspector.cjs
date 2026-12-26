@@ -117,6 +117,23 @@ async function inspect(browser){
     record(await page.locator('[data-dir="-1"]').getAttribute('aria-pressed')==='true',actor+' six headings');
     record((await page.locator('#title').textContent()).length>0,actor+' loader');
   }
+  if(meta.keys.some(([a])=>a==='VaultFemale')){
+    for(const [actor,clip,i,contact] of [
+      ['VaultFemale','free/Punch',3,'260 ms'],['Dog','free/Run',1,null],['Rat','free/Bite',2,'250 ms'],
+      ['Rat','body/Pool',0,null]
+    ]){
+      await page.selectOption('#actor',actor);
+      await click('button[data-key="'+clip+'"]');
+      await click('#home');await page.keyboard.press('2');
+      for(let k=0;k<i;k++)await click('#next');
+      await click(meta.available?'[data-view="sources"]':'[data-view="pair"]');
+      await loaded();
+      record(await frame()===String(i),actor+' '+clip+' frame '+i);
+      if(contact)record((await page.textContent('#event')).includes(contact),actor+' native contact time');
+      record(await page.isDisabled('#field'),actor+' isolated native review');
+      await screenshot(actor+'-'+clip.split('/')[1]);
+    }
+  }
   record(errors.length===0,JSON.stringify(errors));
   fs.writeFileSync(path.join(proof,'inspector.json'),JSON.stringify({checks,errors,meta},null,1));
   console.log('inspector',checks.length,'checks',meta.total,'characters',errors.length,'errors');

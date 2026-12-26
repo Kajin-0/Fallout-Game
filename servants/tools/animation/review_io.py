@@ -47,7 +47,10 @@ class Reader:
     def frame(self,c):
         file,x,y,w,h,u,v,ppm=c[:8]
         im=self.page(file)
-        return im.crop((x,y,x+w,y+h)),u,v,ppm
+        image=im.crop((x,y,x+w,y+h))
+        if len(c)>11 and c[11]!=1:
+            image.putalpha(image.getchannel('A').point(lambda a:round(a*c[11])))
+        return image,u,v,ppm
 
     def rows(self,a,k,version):
         track=self.tracks[a,k]

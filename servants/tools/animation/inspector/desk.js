@@ -93,7 +93,7 @@
     const [file,x,y,w,h,u,v,m,shadow,joints,ground]=cell,k=ppm/m;
     if(ground)plate(ground,ox,oy,ppm,alpha,false,false);
     if(shadow&&$('shadows').checked)plate(shadow,ox,oy,ppm,alpha,false,false);
-    g.save();g.globalAlpha=alpha;
+    g.save();g.globalAlpha=alpha*(cell[11]??1);
     g.imageSmoothingEnabled=!nearest;g.imageSmoothingQuality='high';
     g.drawImage(current.images.get(file),x,y,w,h,ox-u*k,oy-v*k,w*k,h*k);
     g.restore();
@@ -108,13 +108,16 @@
     }
   }
   function bounds(){
-    let x=.59,top=1.85,low=.23;
+    let x=.15,top=.15,low=.09;
     for(const entry of current)for(const rows of [entry[1],entry[3]]){
       if(!rows)continue;
       for(const row of rows)if(row)for(const d of dirs){
         const cell=row[d];if(!cell)continue;
-        const [,a,b,w,h,u,v,ppm]=cell;
-        x=Math.max(x,u/ppm,(w-u)/ppm);top=Math.max(top,v/ppm);low=Math.max(low,(h-v)/ppm);
+        for(const layer of [cell,cell[8],cell[10]]){
+          if(!layer)continue;
+          const [,a,b,w,h,u,v,ppm]=layer;
+          x=Math.max(x,u/ppm,(w-u)/ppm);top=Math.max(top,v/ppm);low=Math.max(low,(h-v)/ppm);
+        }
       }
     }
     return {x,top,low};
@@ -140,7 +143,7 @@
     dirs.forEach((d,index)=>current.forEach(([label,data,color,under],p)=>{
       const x=((index%cols)*across+p%across)*w;
       const y=(Math.floor(index/cols)*deep+Math.floor(p/across))*h;
-      const ox=x+w*.5+pan[0],oy=y+ny+(h-ny-8)*B.top/(B.top+B.low)+pan[1];
+      const ox=x+w*.5+pan[0],oy=y+ny+(h-ny-8+Math.min(ppm,fit)*(B.top-B.low))/2+pan[1];
       g.save();g.beginPath();g.rect(x,y,w-1,h-1);g.clip();
       floor(x,y,w,h,ox,oy,ppm);
       const prior=cellsFor(under,key,d),active=cellsFor(data,key,d);
