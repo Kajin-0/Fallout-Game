@@ -268,7 +268,7 @@ fs.mkdirSync(out,{recursive:true});
      ['smg10',3,10],['smg10',3,4],['smg10',3,2],['smg10',3,1],['smg10',0],['smg10',1],
      ['combatShotgun',3,3],['combatShotgun',3,2],['combatShotgun',0],['combatShotgun',1],
      ['huntingRifle',0],['huntingRifle',1],['laserRifle',0],['laserRifle',1],
-     ['pistol',0],['pistol',1],['pistol223',1],['pistol223',0],['plasmaPistol',0],['plasmaPistol',1],['spear',0],['spear',0,null,1],['spear',3]
+     ['pistol',0],['pistol',1],['pistol223',1],['pistol223',0],['plasmaPistol',0],['plasmaPistol',1],['spear',0],['spear',0,null,1],['spear',3],['throwingSpear',3]
     ]){
      prepare(id,selector,n,rounds);
      let calls=0,sound=0;
@@ -290,7 +290,11 @@ fs.mkdirSync(out,{recursive:true});
       phases.add(pose);
       if(maleMotion.pistol(id)&&c.action===a){
        const target=a.high?shot26.high:shot26.low;
-       const key=target.ms.filter(ms=>ms<=a.t*1000+1e-6).length-1;
+       // Plasma keeps the second discharge cell until the projectile lands.
+       // Verify both the independent flight duration and the delayed recovery.
+       const extra=id==='plasmaPistol'?340-(target.ms[target.contact+2]-target.ms[target.contact]):0;
+       check(Math.abs(a.energyExtra*1000-extra)<1e-6&&Math.abs(a.span*1000-target.end-extra)<1e-6,'flight '+id);
+       const key=target.ms.filter((ms,i)=>ms+(i>target.contact+1?extra:0)<=a.t*1000+1e-6).length-1;
        check(pose===maleMotion.family(id)+'/'+(a.high?'High':'Low')+':'+key,'key '+id);
        check(flashPoint18(a).every(Number.isFinite),'pistol muzzle');
        if(a.contact&&a.t<a.wind+.077)flashes.add(pose);
@@ -307,7 +311,9 @@ fs.mkdirSync(out,{recursive:true});
       check(a.t<3,'stalled action');
      }
      check(calls===1&&a.contact&&c.foe.hp===2000-a.result.damage,'impact '+id);
-     if(id!=='spear'){
+     check(a.mode.throwing===(id==='throwingSpear'),'dedicated throwing spear');
+     if(id==='spear')check(a.mode.thrust,'ordinary spear never leaves hand');
+     if(id!=='spear'&&id!=='throwingSpear'){
       // A recorded burst covers every round. Synthesized shots play individually.
       const recorded=a.mode.burst&&wantSfx.burst&&audio.bank.clips.has(wantSfx.burst);
       const expectedSounds=recorded?[wantSfx.burst]:Array(a.mode.shots).fill(wantSfx.fire);
@@ -318,7 +324,7 @@ fs.mkdirSync(out,{recursive:true});
      const expected=Array.from({length:Math.min(3,a.mode.shots)},(_,i)=>(id==='smg10'?1:0)+2*i);
      if(a.motion?.pulses)check(JSON.stringify([...flashes].map(p=>+p.split(':')[1]))===JSON.stringify(expected),'flash '+id+' '+[...flashes]);
      if(maleMotion.pistol(id))check(flashes.has(maleMotion.family(id)+'/'+(a.high?'High:3':'Low:2')),'shot contact');
-     if(a.mode.throwing)check(!maleMotion.held()&&state.drops.length===1&&!state.bag.spear,'release');
+     if(a.mode.throwing)check(!maleMotion.held()&&state.drops.length===1&&state.drops[0].id===id&&!state.bag[id],'release');
      if(a.mode.thrust)check(phases.has('spear/'+a.thrustClip+':3'),'reach');
      attacks.push({dt,id,selector,shots:a.mode.shots,calls,sound,flashes:[...flashes],phases:phases.size,wind:a.wind,elapsed:a.t});
     }
@@ -374,7 +380,7 @@ fs.mkdirSync(out,{recursive:true});
   await p.waitForFunction(()=>!state.combat.action,null,{timeout:6000});
   assert.equal(await ev(()=>weaponState().rounds),0);
   await ev(()=>{window.freeze=true});await p.waitForTimeout(180);
-  for(const [id,mode,delta] of [['pistol',0,0],['pistol223',0,0],['plasmaPistol',0,0],['huntingRifle',0,0],['smg10',3,0],['laserRifle',0,0],['combatShotgun',3,.26],['spear',0,0],['spear',3,-.117]]){
+  for(const [id,mode,delta] of [['pistol',0,0],['pistol223',0,0],['plasmaPistol',0,0],['huntingRifle',0,0],['smg10',3,0],['laserRifle',0,0],['combatShotgun',3,.26],['spear',0,0],['throwingSpear',3,-.117]]){
    await ev(([id,mode,delta])=>{
     prepare(id,mode);
     const range=id==='spear'&&!mode?2:4;

@@ -66,7 +66,7 @@ function inspect(skin){
  return {skin,atlas,loops,stencils,numeric,frames};
 }
 (async()=>{
- const b=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage']});
+ const b=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage','--allow-file-access-from-files']});
  const [file,out]=process.argv.slice(2);
  try{
   const p=await b.newPage({offline:true,viewport:{width:1440,height:900}});
@@ -80,6 +80,7 @@ function inspect(skin){
    console.log(n,r.atlas,r.numeric,r.stencils,r.loops);
   }
   assert.deepEqual(errors,[]);
+  console.log('PASS live hands, numeric poses, source crops and pixels on all five looks');
   fs.mkdirSync(out,{recursive:true});
   fs.writeFileSync(path.join(out,'poses21.json'),JSON.stringify(report));
  } finally {await b.close()}

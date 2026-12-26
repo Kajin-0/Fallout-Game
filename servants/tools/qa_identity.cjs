@@ -77,26 +77,38 @@ async function main(){
    await p.waitForFunction(()=>typeof ready!=='undefined'&&ready,null,{timeout:60000});
   };
   await boot();
+  await p.locator('.choices button span:last-child').filter({hasText:/^Take /}).first().click();
+  await p.waitForFunction(()=>!modal.open);
   const value=()=>ev(()=>state.appearance);
   const stats=()=>ev(()=>[state.hp,state.ac,state.dt,state.dr,state.profile.strength,state.combat.ap,state.story.origin]);
   const screen=name=>p.screenshot({path:path.join(out,name+'.png')});
+  // Appearance moved from the sheet to the pre-game editor. Use the same
+  // archetype throughout so changing a look cannot change starting stats.
+  const preset=await stats();
   const choose=async(i,apply=true)=>{
-   const before=await stats();
-   await p.locator('#suit').click();await p.locator('.cr-style').click();
-   const button=p.locator('#appearance button').nth(i);
-   await button.click();await p.waitForTimeout(110);
-   assert.equal(await button.getAttribute('aria-pressed'),'true');
-   if(i===2&&!short)await screen('choice');
-   await p.getByText('Return to character.',{exact:true}).click();
-   await p.locator('[data-verb="'+(apply?'Done':'Cancel')+'"]').click();
-   await p.waitForFunction(()=>!modal.open);
+   const before=await stats(),old=await value();
+   await p.locator('#menu').click();
+   await p.getByText('New Character / Character Selection.',{exact:true}).click();
+   await p.locator('.choices button span:last-child').filter({hasText:/^Modify /}).first().click();
+   const next=p.locator('[data-cclook-step="1"]');
+   const preview=()=>p.locator('#cc22-canvas').screenshot().then(x=>x.toString("base64"));
+   const original=await preview();
+   for(let n=0;n<i;n++)await next.click();
+   assert.equal((await preview())!==original,i>0);
+   assert.equal(await value(),old);
    assert.deepEqual(await stats(),before);
+   if(i===2&&!short)await screen('choice');
+   await p.locator('[data-ed-verb="'+(apply?'Done':'Cancel')+'"]').click();
+   if(!apply)await p.keyboard.press('Escape');
+   await p.waitForFunction(()=>!modal.open);
+   assert.equal(await value(),apply?['','A','B','C','D'][i]:old);
+   assert.deepEqual(await stats(),apply?preset:before);
   };
   assert.equal(await value(),'');
   if(!short){report.draws=await ev(validate);console.log('Draws',report.draws)}
   await choose(1,false);assert.equal(await value(),'');
   report.zones=await ev(()=>Object.keys(SERVANTS_ZONES).sort());
-  assert.deepEqual(report.zones,['maintenanceTunnels','outerCourtyard','processingAnnex','processingGate','stacksTenements','vcCouncil','vcDowntown']);
+  assert.deepEqual(report.zones,["maintenanceTunnels", "outerCourtyard", "processingAnnex", "processingGate", "stacksTenements", "vcCouncil", "vcCouncilChamber", "vcDowntown", "vcMaintenance", "vcOverflowCistern", "vcPerimeterRidge", "vcSpittoon", "vcVault8"]);
   for(const id of 'ABCD'){
    await choose('ABCD'.indexOf(id)+1);assert.equal(await value(),id);
    const result=await ev(id=>{
@@ -114,7 +126,7 @@ async function main(){
     }
     unequip(state,0);
     for(const z of Object.keys(SERVANTS_ZONES)){
-     travelToZone(z);ok(saveSlot21(3),'save');
+     ok(travelToZone(z,null,true)&&ACTIVE_ZONE_ID===z,'visit '+z);ok(saveSlot21(3),'save');
      state.appearance='';travelToZone(z==='processingGate'?'outerCourtyard':'processingGate');
      ok(loadSlot21(3)&&ACTIVE_ZONE_ID===z&&state.appearance===id,'restore '+z);count.zones++;
     }
@@ -122,15 +134,16 @@ async function main(){
     return count;
    },id);
    report[id]=result;
-   assert.deepEqual(result,{armor:6,weapons:4,zones:7});
+   assert.deepEqual(result,{armor:6,weapons:4,zones:13});
    if(!short)await screen('gate-'+id);
   }
-  await boot();assert.equal(await value(),'D');
+  await boot();assert.equal(await value(),'D');await ev(()=>restart());
   report.npc=await ev(()=>{
    // Start with the resident behind the Field Post roof. Render from the
    // actual interaction anchor, then exercise a temporary second assignment.
    const court=SERVANTS_ZONES.outerCourtyard,tunnel=SERVANTS_ZONES.maintenanceTunnels;
    const clerk=court.zoneActors.find(a=>a.id==='fieldClerk');
+   const neighbor=court.zoneActors.find(a=>a.id==='yardRes1');
    const trader=court.zoneActors.find(a=>a.id==='courtyardTrader');
    const runner=tunnel.zoneActors.find(a=>a.id==='tunnelRunner');
    if(clerk.skin!=='Vault'||clerk.appearance!=='B')throw Error('Expected fixed Field Post identity');
@@ -144,7 +157,7 @@ async function main(){
    };
    castFrame=(...args)=>{
     const [,skin,,,x,y,,id]=args;
-    active=[clerk,trader,runner].find(a=>a.x===x&&a.y===y);
+    active=[clerk,trader,runner,neighbor].find(a=>a.x===x&&a.y===y);
     if(visible&&(active||id))visible.add([active?.id||'player',skin,id||''].join('/'));
     try{return original(...args)}finally{active=null}
    };
@@ -160,17 +173,18 @@ async function main(){
     travelToZone(court.id,clerk.anchor);read();
     clerk.skin='Vault';clerk.appearance='C';read();
     clerk.skin='Vault';clerk.appearance='B';read();
-    travelToZone(tunnel.id,runner.anchor);read();
+    travelToZone(tunnel.id,runner.anchor,true);read();
    }finally{
     clerk.skin='Vault';clerk.appearance='B';castFrame=original;ctx.drawImage=blit;
     Appearance.apply('D');restart();
    }
    return {anchor:clerk.anchor,frames};
   });
-  const native={actors:['courtyardTrader/Peasant/D','fieldClerk/Vault/B','player/Vault/A'],resident:true};
+  const native={actors:['courtyardTrader/Peasant/D','fieldClerk/Vault/B','player/Vault/A','yardRes1/Peasant/A'],resident:true};
   assert.deepEqual(report.npc.frames,[native,
-   {actors:['courtyardTrader/Peasant/D','fieldClerk/Vault/C','player/Vault/A'],resident:true},
+   {actors:['courtyardTrader/Peasant/D','fieldClerk/Vault/C','player/Vault/A','yardRes1/Peasant/A'],resident:true},
    native,{actors:['player/Vault/A','tunnelRunner/Jacket/B'],resident:false}]);
+  const legacyStats=await stats();
   const old=await ev(()=>{
    const data=serializeGame21('Legacy');delete data.state.appearance;delete data.zoneId;
    localStorage.setItem(SAVE_PREFIX21+2,JSON.stringify(data));
@@ -178,11 +192,12 @@ async function main(){
    return [state.appearance,playerSkin(),ACTIVE_ZONE_ID,Appearance.preference()];
   });
   assert.deepEqual(old,['','Vault','processingGate','']);
+  assert.deepEqual(await stats(),legacyStats);
   await choose(2);await choose(0);assert.equal(await value(),'');
   report.audio=await ev(()=>audio.bank.clips.size);
   report.errors=errors;assert.deepEqual(errors,[]);
   fs.writeFileSync(path.join(out,'identity.json'),JSON.stringify(report,null,2));
-  console.log('PASS selections, Cancel, equipment, seven zones, reload, legacy, NPC separation',report.audio);
+  console.log('PASS selections, Cancel, equipment, thirteen zones, reload, legacy, NPC separation',report.audio);
  }finally{await b.close()}
 }
 main().catch(e=>{console.error(String(e.stack).slice(0,1350));process.exitCode=1});

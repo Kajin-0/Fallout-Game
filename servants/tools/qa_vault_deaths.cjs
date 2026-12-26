@@ -18,6 +18,22 @@ function harness(){
  };
  const rawCast=castFrame,rawShadow=maleMotion.shade,play=audio.play.bind(audio);
  let test,observed,shadow,cues=0,emitted=0;
+ // Ending combat can repaint the field when the cursor returns to Move.
+ // Each full scene must contain a single corpse, at the same pose and pivot
+ // on the final repaint, even when a tick presents more than one scene.
+ const scene=renderScene16;
+ let paints;
+ renderScene16=function(...args){
+  if(!paints)return scene(...args);
+  observed=shadow=guardBeforeFall=null;emitted=0;
+  const result=scene(...args);
+  if(observed){
+   check(emitted===1,'double draw in a scene');
+   check(shadow?.pose===observed.pose&&shadow.row===observed.row,'unregistered repaint');
+   paints.push({...observed,guardBeforeFall});
+  }
+  return result;
+ };
  castFrame=function(g,skin,row,pose,x,y,h,id){
   if(g===ctx&&test&&typeof pose==='string'&&/^body\/(Ripped|Explode):/.test(pose)){
    const t=g.getTransform();
@@ -30,7 +46,13 @@ function harness(){
   if(g===ctx&&drawn&&/^body\/(Ripped|Explode):/.test(pose))shadow={row,pose,h};
   return drawn;
  };
- audio.play=function(cue,...rest){if(cue==='defeat')cues++;return play(cue,...rest)};
+ audio.play=function(cue,...rest){
+  if(['defeat','deathBurst','deathExplode'].includes(cue)){
+   cues++;
+   if(test?.spec.clip)check(cue===(test.spec.clip==='Ripped'?'deathBurst':'deathExplode'),'clip sound '+cue);
+  }
+  return play(cue,...rest);
+ };
  const screen=document.createElement('canvas'),screenCtx=screen.getContext('2d');
  screen.width=1024;screen.height=576;
  window.vaultGrab=()=>{
@@ -80,7 +102,10 @@ function harness(){
   const {spec,t,c,a,hp,count,xp,frames,identity}=test;
   const {npc,d,clip,weapon='smg10'}=spec;
   observed=shadow=null;emitted=0;guardBeforeFall=null;
+  paints=[];
   frame(previous+1000/fps);test.ticks++;
+  check(paints.every(p=>JSON.stringify(p)===JSON.stringify(paints[0])),'inconsistent repaint');
+  paints=null;
   const death=npc?t.death:c.death,health=npc?t.hp:state.hp;
   if(!a.contact){
    check(health===hp&&!observed&&!death,'premature');
@@ -99,7 +124,7 @@ function harness(){
    if(npc)check(t.dead&&t.xpGiven&&state.xpEarned===xp+t.xp&&weaponState(weapon).rounds===test.ammo-a.mode.shots,'xp/rounds');
   }
   if(a.contact){
-   check(!health&&test.death===death&&observed&&emitted===1,'lost actor '+test.ticks+' '+c.turn+' '+c.action?.kind);
+   check(!health&&test.death===death&&observed&&emitted===1,'lost actor '+JSON.stringify([test.ticks,c.turn,c.action?.kind,emitted,observed,t.fallT,death?.clip,death===test.death,t.dead,modal.open]));
    const {row,pose,h,skin,id,x,y}=observed;
    check(row===d&&skin==='Vault'&&id===identity&&pose.startsWith('body/'+clip+':'),'actor / identity / direction '+JSON.stringify(observed));
    check(shadow?.pose===pose&&shadow.row===d&&shadow.h===h,'missing registered shadow');

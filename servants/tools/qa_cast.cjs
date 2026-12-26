@@ -30,9 +30,18 @@ function install(previous){
   try{return base(...a)}finally{live=null}
  };
  const source=[];
+ // Record source rectangles before the optional native-page bitmap cache
+ // converts coordinates. Continue checking visible composites below.
+ if(!previous){
+  const drawSource=combatPages.blit;
+  combatPages.blit=function(g,img,...args){
+   if(img===cast.Vault&&g!==ctx&&args[2]===320&&args[3]===368)source.push(args.slice(0,4));
+   return drawSource(g,img,...args);
+  };
+ }
  CanvasRenderingContext2D.prototype.drawImage=function(img,...a){
   if(img===faces)portrait=a[0]/480;
-  if(img===cast.Vault&&this!==ctx&&a[2]===320&&a[3]===368)source.push(a.slice(0,4));
+  if(previous&&img===cast.Vault&&this!==ctx&&a[2]===320&&a[3]===368)source.push(a.slice(0,4));
   if(live&&this===ctx){
    const t=this.getTransform(),[sx,sy,w,h,x,y,dw,dh]=a.length===4?[0,0,img.width,img.height,...a]:a;
    const id=Object.keys(cast).find(k=>cast[k]===img);
@@ -75,7 +84,8 @@ function install(previous){
    const zone=who==='clerk'?'processingGate':who==='fieldClerk'?'outerCourtyard':who==='councilorMarsh'?'vcCouncil':'vcCouncilChamber';
    if(zone!=='processingGate'){
     const dest=SERVANTS_ZONES[zone].zoneActors.find(t=>t.id===who);
-    travelToZone(zone,dest.anchor);
+    // Render from a saved visit. Story clearance is exercised by qa_servants.
+    check(travelToZone(zone,dest.anchor,true)&&ACTIVE_ZONE_ID===zone,'zone '+zone);
    }
    for(let i=0;i<25;i++)renderScene16(.07);
    return ACTIVE_ZONE_ID;

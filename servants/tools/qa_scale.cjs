@@ -12,20 +12,23 @@ function audit(){
  const blit=ctx.drawImage;
  const select=a=>a.skin in women;
  const data=Object.values(SERVANTS_ZONES);
- ok(data.length===7,'areas');
+ ok(JSON.stringify(data.map(x=>x.id).sort())===JSON.stringify(["maintenanceTunnels", "outerCourtyard", "processingAnnex", "processingGate", "stacksTenements", "vcCouncil", "vcCouncilChamber", "vcDowntown", "vcMaintenance", "vcOverflowCistern", "vcPerimeterRidge", "vcSpittoon", "vcVault8"]),'areas');
+ const population=data.flatMap(z=>(z.id==='processingGate'?crew:z.zoneActors||[]).filter(select));
+ ok(population.length>=8,'women in districts');
+ ok(population.filter(a=>a.fixedTargetHeight).map(a=>a.id).sort().join()==='chamberMarsh,councilorMarsh','two fixed targets');
  for(const manual of presets){
   window._userScaleOverride=manual;
   if(manual)setSize(manual);
   for(const z of data){
    state.story.joraFreed=z.id==='stacksTenements';
-   travelToZone(z.id);
+   travelToZone(z.id,null,true); // Restore a legal visit to sample every district.
    const size=manual||z.actorSize;
    ok(ACTIVE_ZONE_ID===z.id&&armorSize===size,'size '+z.id);
    report.zones.push([z.id,manual,size]);
    const gate=z.id==='processingGate';
    const actors=(gate?crew:z.zoneActors||[]).filter(select);
    for(const a of actors){
-    if(!gate)travelToZone(z.id,a.anchor);
+    if(!gate)travelToZone(z.id,a.anchor,true);
     for(let i=0;i<9;i++)renderScene16(.07);
     const h=size*a.scale*women[a.skin];
     const footX=gate?Math.round(a.x):a.x,footY=gate?Math.round(a.feet):a.y;
@@ -53,7 +56,7 @@ function audit(){
     else{
      const marker=document.querySelector('[data-zone-prop="'+a.id+'"]');
      ok(marker&&!marker.hidden,'marker '+a.id);
-     const top=Math.max(140,a.id==='councilorMarsh'?size*a.scale:h);
+     const top=Math.max(140,a.fixedTargetHeight?size*a.scale:h);
      near(parseFloat(marker.style.height),top+12,'zone '+a.id);
      near(parseFloat(marker.style.marginTop),-top,'zone placement '+a.id);
      near(parseFloat(marker.style.width),82,'zone width '+a.id);
@@ -63,7 +66,7 @@ function audit(){
    }
   }
  }
- ok(report.casts.length===32,'cast coverage '+report.casts.length);
+ ok(report.casts.length===presets.length*population.length,'cast coverage '+report.casts.length);
  window._userScaleOverride=null;travelToZone('processingGate');restart();
  const src=document.createElement('canvas');src.width=src.height=400;
  const s=src.getContext('2d',{willReadFrequently:true});
