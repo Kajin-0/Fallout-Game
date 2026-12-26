@@ -454,11 +454,11 @@ export function artwork(scene,art,previous) {
       }})
     }
   }
-  function draw(g,cutaway,underlay) {
+  function draw(g,cutaway,underlay,flags=null) {
     g.drawImage(base,0,0)
     underlay?.(g)
     const list=[]
-    enqueue(list,g,null,0,cutaway)
+    enqueue(list,g,null,0,cutaway,null,flags)
     orderDrawables(list)
     for (const item of list) item.draw()
   }

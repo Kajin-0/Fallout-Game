@@ -75,11 +75,15 @@ export function districtDesk(panel,tools){
       if(!file)return
       $('entries').innerHTML=$('record').innerHTML=$('showEntry').innerHTML=''
       $('recordQ').oninput=null
+      tools.preview(null)
       try{
         if(file.size>limit*4)throw Error('This file is too large for the game.')
         const info=summary(await file.text(),root)
         if(!board.querySelector('#reader'))return
-        $('record').innerHTML=label(info.place+' · '+info.phase+' · '+hour(info.minute)+' · '+info.sets.length+' records')
+        $('record').innerHTML=label(info.place+' · '+info.phase+' · '+hour(info.minute)+' · '+info.sets.length+' records')+
+          btn('showLights','Preview this map with saved flags','affirm')+
+          '<p>Uses local light and decoration switches at the saved hour. Map, actors and campaign stay untouched.</p>'
+        on('showLights',()=>tools.preview(info))
         function filter(){
           const q=value('recordQ').toLowerCase()
           rows(info.sets.filter(x=>[x.group,x.id,x.map,JSON.stringify(x.body)].join(' ').toLowerCase().includes(q)),

@@ -132,6 +132,15 @@ Under **Build**, filter assemblies by name or an included asset. Add a furnished
 
 **Build → + Road** lays cross sections around tile centers. Click turns and press Enter. The longer axis goes first by default. Change the center and shoulders independently. Existing roofed rooms keep their floors. Check uncovered patios by eye. For an ordinary single-material stroke use the terrain shelf.
 
+### Relight the Modoc watch
+
+1. Open the barn in the regional project. Find **bulb** in the object list and open **Light**. Its radius is measured on the floor, the bulb position in percent of the sprite. An angle of zero points east. Positive angles turn clockwise before the vertical floor projection. Ordinary sources reach 32–560 pixels. A directional source reaches up to 1024 and has a spread of 2°–180°.
+2. Two switches have separate jobs. `m-truck` shows the headlamp fitting on an otherwise empty patch of ground. `m-beam` powers the light. A local outage takes precedence. Backup protects against the map outage only. A conditional decoration must have no physical or interaction role. Use an actual door or mechanism to change access.
+3. Open **F4 → Image**, set Night, clear the switches and turn them on one at a time. Inspect at 1:1, drag to the edges and save a PNG. Or load an exported journey in **Save viewer** and click **Preview this map with saved flags**. This applies the recorded time and local switches to the open page. It leaves people, equipment, door deltas and campaign slots alone. Close the desk to discard this preview.
+4. Rehearse with **F5**. At the slate ask the families, move the children, hold the highway and ring the night bell. Return to the editor. Change the beam from 26° to 52°, save and reopen. Repeat the same orders. More ground behind the barricades should now be visible to shooters on both sides. **F4 → Revisions** can show the changed lamp record.
+
+The browser checks are `qa_switches.cjs` (optional exported watch save after the local URL) and `qa_editlight.cjs`. The second compares the exposed and screened cells in the two fights and checks that the rehearsal wrote no campaign data.
+
 ### Reproducible village
 
 From the mapper directory with the Frontier kit installed, select new output paths for each command.

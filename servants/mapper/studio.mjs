@@ -117,17 +117,28 @@ export function workspace(api){
       })
   }
   function lampSettings(entry){
-    const o=entry.o,l=o.lamp||{},source=l.source||[.5,.3]
+    const o=entry.o,l=o.lamp||{},source=l.source||[.5,.3],beam=l.beam||[0,35]
+    const plain=entry.p.layer==='props'&&!entry.solid&&!entry.flags.sight&&!o.channels&&!o.footprints&&
+      !o.onRoof&&!o.door&&!o.container&&!o.action&&!o.examine
     confirmForm(api,'Light · '+(o.label||entry.p.label),
       row(toggle('emitLight','Local light',!!o.lamp),select('hueL','Tint',Object.keys(hues),l.color))+
-      row(num('rL','Radius',l.radius||200,32,560),num('powerL','Strength %',Math.round((l.strength||.8)*100),1,100))+
+      row(num('rL','Radius',l.radius||200,32,1024),num('powerL','Strength %',Math.round((l.strength||.8)*100),1,100))+
       row(num('uL','Bulb X %',100*source[0],0,100,'any'),num('vL','Bulb Y %',100*source[1],0,100,'any'))+
-      input('fuseL','Local outage flag',l.outage)+toggle('safeL','Independent of map power',l.backup)+
-      '<p>Burns after sunset and indoors. Measure the bulb from the top left of its image. World has time previews.</p>',
+      row(input('needL','Light on with flag',l.enable),input('fuseL','Local outage flag',l.outage))+
+      row(toggle('safeL','Independent of map power',l.backup),toggle('beamL','Directional beam',!!l.beam))+
+      row(num('dirL','Direction °',beam[0],-360,360,'any'),num('arcL','Spread °',beam[1],2,180,'any'))+
+      (plain?input('revealL','Show decoration only with flag',o.effectFlag):'')+
+      '<p>Bulb from top left. Aim clockwise from east. Radius up to 560, or 1024 for a beam. Preview switches in F4 → Image.</p>',
       'Apply light',()=>edit(m=>{
         const part=m.objects.find(v=>o.id===v.id)
+        if(plain){
+          if(value('revealL'))Object.assign(part,{effectFlag:value('revealL'),solid:false,sight:false})
+          else delete part.effectFlag
+        }
         if(!$('emitLight').checked){delete part.lamp;return}
         part.lamp={color:value('hueL'),strength:number('powerL')/100,radius:number('rL'),source:[number('uL')/100,number('vL')/100]}
+        if($('beamL').checked)part.lamp.beam=[number('dirL'),number('arcL')]
+        if(value('needL'))part.lamp.enable=value('needL')
         if($('safeL').checked)part.lamp.backup=true
         if(value('fuseL'))part.lamp.outage=value('fuseL')
         m.lighting=true
@@ -139,7 +150,8 @@ export function workspace(api){
       row(select('entryM','Game begins in',root.maps.map(m=>[m.id,m.title]),root.entry),num('revisionM','Revision',root.revision,1,9999))+
       input('currentName','Map',doc.title)+row(num('zM','Map level',doc.elevation||0,-16,16),toggle('noBoundary','Clear boundary',false))+
       row(toggle('indoorM','Indoor light',doc.indoor),toggle('lightingM','Local lighting',doc.lighting??doc.objects.some(o=>o.lamp)))+
-      input('powerM','Map outage flag',doc.outage)+
+      row(input('powerM','Map outage flag',doc.outage),input('watchM','Night cover flag',doc.watch))+
+      '<p>During a night watch, the named flag gives cover in darkness outside active beams. Leave blank for ordinary lighting.</p>'+
       '<p>Change the revision to start a separate set of play saves. Preserve stable map and person IDs when editing a running campaign.</p>',
       'Save settings',()=>edit((m,r)=>{
         r.title=value('projName');r.entry=value('entryM');r.revision=number('revisionM')
@@ -148,6 +160,8 @@ export function workspace(api){
         m.indoor=$('indoorM').checked;m.lighting=$('lightingM').checked
         if(value('powerM'))m.outage=value('powerM')
         else delete m.outage
+        if(value('watchM'))m.watch=value('watchM')
+        else delete m.watch
       }))
   }
   function exitDialog(exit){

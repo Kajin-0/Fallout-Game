@@ -2,7 +2,7 @@ import * as W from './world.mjs'
 import {barred} from './drafting.mjs'
 import * as X from './project.mjs'
 import {index,search,compatible,replaceIn,comparison,locate} from './edit-index.mjs'
-import {illuminate,activeLight} from './lighting.mjs'
+import {imagePane} from './image-pane.mjs'
 import {esc,$,on,row,btn,select,close,value} from './forms.mjs'
 
 const pick=(id,hint)=>'<input type="search" id="'+id+'" placeholder="'+hint+'" aria-label="'+hint+'">'
@@ -215,37 +215,14 @@ export function projectBrowser(api,tools,page='uses'){
       if(r)jump(r)
     })
   }
-  function image(){
-    const {canvas,ui,scene}=state()
-    const source=api.display()
-    if(!source)throw Error('Wait for artwork to finish loading.')
-    board.innerHTML=split(select('frameType','Frame',[['page','Native map · current visible layers'],['view','Editor viewport · include guides']])+
-      select('backdrop','Roof coverage',[['cut','Interior cutaway'],['full','All roofs']],ui.cut?'cut':'full')+
-      select('exposure','Light',[['','No grade'],['7','07 · Morning'],['12','12 · Day'],['19','19 · Dusk'],['22','22 · Night']],ui.hour??'')+
-      '<p id="pixels"></p>'+row(btn('downloadPNG','Save PNG','affirm')),'<canvas id="mapPNG"></canvas>')
-    const c=$('mapPNG')
-    function expose(){
-      const viewport=value('frameType')==='view'
-      $('exposure').disabled=$('backdrop').disabled=viewport
-      c.width=viewport?canvas.width:doc.width;c.height=viewport?canvas.height:doc.height
-      const g=c.getContext('2d')
-      if(viewport)g.drawImage(canvas,0,0)
-      else{
-        source.draw(g,value('backdrop')==='cut')
-        if(value('exposure')&&activeLight(scene))illuminate(g,scene,source.reveal,Number(value('exposure'))*60)
-      }
-      $('pixels').textContent=c.width+' × '+c.height+' · '+doc.title
-    }
-    $('frameType').onchange=$('backdrop').onchange=$('exposure').onchange=expose
-    on('downloadPNG',()=>c.toBlob(blob=>{
-      if(!blob)return toast('This frame exceeds the browser export limit.',true)
-      const a=document.createElement('a')
-      a.href=URL.createObjectURL(blob)
-      a.download=doc.id+'-'+(value('frameType')==='view'?'editor':value('backdrop'))+'.png'
-      a.click()
-      setTimeout(()=>URL.revokeObjectURL(a.href),1500)
-    }))
-    expose()
+  let snapshot
+  const image=()=>imagePane(api,board,split,snapshot)
+  function preview(info){
+    snapshot=null
+    if(!info)return
+    const flags=Object.fromEntries(info.sets.filter(t=>t.group==='Local flags').map(t=>[t.id,!!t.body]))
+    snapshot={minute:info.minute,flags}
+    panel('print')
   }
   async function panel(k){
     stop()
@@ -255,7 +232,7 @@ export function projectBrowser(api,tools,page='uses'){
       const show={uses:find,changes,audit,print:image}[k]
       if(show)return await show()
       const {districtDesk}=await import('./itinerary.mjs')
-      if(open(k))districtDesk(k,{api,board,jump,panel,split,label,problem,rows,pre,pick})
+      if(open(k))districtDesk(k,{api,board,jump,panel,preview,split,label,problem,rows,pre,pick})
     }catch(e){if(open(k))board.innerHTML=problem(e)}
   }
   focus($('tabs'),'[data-panel]',e=>panel(e.dataset.panel))
