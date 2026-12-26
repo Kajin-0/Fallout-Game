@@ -31,7 +31,7 @@ async function controls(p,engine,snap,track=console.log){
     await frames()
   }
   const renderPoint=async (target,pan)=>{
-    return f.evaluate(({target,pan})=>{
+    return f.evaluate(async({target,pan})=>{
       const rect=field.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2
       const s=mapperSession.zone.mapper.scene
       const h=Array.isArray(target)?s.byHex.get(target.join(',')):null
@@ -48,15 +48,24 @@ async function controls(p,engine,snap,track=console.log){
         panBy26(t.x-cx,t.y-cy)
         t=at()
       }
-      const hit=[]
-      for(const i of [0,.43,-.43,.92,-.92])for(const j of [0,.43,-.43,.92,-.92]){
-        const x=t.x+t.w*j,y=t.y+t.h*i
-        if(x<19||y<19||x>rect.right-19||y>rect.bottom-19)continue
-        const element=document.elementFromPoint(x,y)
-        if(element&&(btn?element===btn:field.contains(element)&&!element.closest('button,.mark')&&activeNearest(h.x+(x-t.x)/sceneScale,h.y+(y-t.y)/sceneScale)===h))return {x,y}
-        hit.push(element?.dataset.zoneProp||element?.id)
+      // A patrolling resident may temporarily cover a legal floor target.
+      // Wait for actual clearance. A stationary obstruction fails immediately.
+      const until=performance.now()+6000
+      while(true){
+        const hit=[]
+        for(const i of [0,.43,-.43,.92,-.92])for(const j of [0,.43,-.43,.92,-.92]){
+          const x=t.x+t.w*j,y=t.y+t.h*i
+          if(x<19||y<19||x>rect.right-19||y>rect.bottom-19)continue
+          const element=document.elementFromPoint(x,y)
+          if(element&&(btn?element===btn:field.contains(element)&&!element.closest('button,.mark')&&activeNearest(h.x+(x-t.x)/sceneScale,h.y+(y-t.y)/sceneScale)===h))return {x,y}
+          hit.push(element?.dataset.zoneProp||element?.id)
+        }
+        const transient=mapperSession.map.actors?.some(a=>hit.includes(a.id)&&(a.ai==='wander'||a.patrol?.length))
+        if(!transient||performance.now()>=until)
+          throw Error('No pointer access to '+target+' · '+JSON.stringify(t)+' covered by '+[...new Set(hit)])
+        await new Promise(requestAnimationFrame)
+        t=at()
       }
-      throw Error('No pointer access to '+target+' · '+JSON.stringify(t)+' covered by '+[...new Set(hit)])
     },{target,pan})
   }
   async function click(target,run=true){

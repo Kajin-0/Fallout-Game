@@ -5,17 +5,28 @@ const {chromium}=require('playwright')
 const proof=process.env.GATE_PROOF
 const pass=(label,data=true)=>console.log('PASS',label,JSON.stringify(data))
 const file=name=>path.join(proof,name)
-const boot=async (test,entry='')=>{
+const boot=async (test,entry='',disk=false)=>{
   assert(proof,'Set GATE_PROOF to an external directory')
   const url=new URL(process.argv[2]||'http://127.0.0.1:8175/mapper/')
   assert(['127.0.0.1','localhost'].includes(url.hostname))
   fs.mkdirSync(proof,{recursive:true})
   const errors=[]
-  const launch=()=>chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage']})
-  let browser=await launch(),p
+  const launch={executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage']}
+  // Only a newly created temporary profile is ever passed to Chromium.
+  // A disk test closes the process, then opens the very same directory.
+  const profile=disk?fs.mkdtempSync(path.join(require('node:os').tmpdir(),'gate-journey-')):null
+  let browser,p
   async function open(options={},restart=false) {
-    if(restart){await browser.close();browser=await launch()}
-    p=await browser.newPage({viewport:{width:1536,height:960},...options})
+    if(restart)await browser.close()
+    const config={viewport:{width:1536,height:960},...options}
+    if(profile){
+      assert(!config.storageState&&!config.userDataDir)
+      browser=await chromium.launchPersistentContext(profile,{...launch,...config})
+      p=browser.pages()[0]||await browser.newPage()
+    }else{
+      if(restart||!browser)browser=await chromium.launch(launch)
+      p=await browser.newPage(config)
+    }
     const page=p
     await page.route('**/*',route=>{
       const u=new URL(route.request().url())
@@ -56,8 +67,14 @@ const boot=async (test,entry='')=>{
     pass('Local requests only, no uncaught, console or HTTP errors')
   } catch(e){
     console.error(e,errors.slice(0,6))
-    if(!p.isClosed())await p.screenshot({path:file('failure.png')}).catch(()=>{})
+    if(p&&!p.isClosed())await p.screenshot({path:file('failure.png')}).catch(()=>{})
     process.exitCode=1
-  } finally {await browser.close()}
+  } finally {
+    await browser?.close()
+    if(profile){
+      fs.rmSync(profile,{recursive:true,force:true})
+      console.log('Removed temporary test profile',path.basename(profile))
+    }
+  }
 }
 module.exports={boot,pass,file}
