@@ -270,7 +270,7 @@ class Bank:
                     bytes=sum(self.material.values()),sheets=len(self.material))
 
 
-def regenerate(servants,root,dest,versions,names,partial,playable,references,patches=(),native_stage=None,city_stage=None,step_stage=None):
+def regenerate(servants,root,dest,versions,names,partial,playable,references,patches=(),native_stage=None,city_stage=None,step_stage=None,gecko_stage=None,rad=False):
     init=time.monotonic()
     catalog=Bank(Runtime(servants),root,dest,versions,playable,patches)
     for actor in names:
@@ -282,6 +282,10 @@ def regenerate(servants,root,dest,versions,names,partial,playable,references,pat
     if city_stage:
         from native_desk import append
         append(catalog,city_stage,True,step_stage)
+    if gecko_stage or rad:
+        import beast_desk
+        if gecko_stage:beast_desk.gecko(catalog,gecko_stage)
+        if rad:beast_desk.rad(catalog)
     atlas=load(references) if references else {}
     report=catalog.finish(atlas)
     print(report,flush=True)
@@ -298,6 +302,8 @@ if __name__=='__main__':
     p.add_argument('--native-stage')
     p.add_argument('--city-stage')
     p.add_argument('--step-stage')
+    p.add_argument('--gecko-stage')
+    p.add_argument('--rad',action='store_true')
     p.add_argument('--references',type=Path)
     p.add_argument('--patches',nargs='+',type=Path,default=[])
     regenerate(**vars(p.parse_args()))

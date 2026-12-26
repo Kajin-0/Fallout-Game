@@ -134,6 +134,28 @@ async function inspect(browser){
       await screenshot(actor+'-'+clip.split('/')[1]);
     }
   }
+  if(meta.keys.some(([a])=>a==='Gecko')){
+    for(const [name,key,index] of [['Gecko','free/Bite',5],['Gecko','body/Pool',0],
+        ['Radscorpion','free/Strike',3],['Primitive','free/Plant',9]]){
+      await page.selectOption('#actor',name);
+      await click('button[data-key="'+key+'"]');await click('#home');
+      await page.keyboard.press('2');
+      for(let i=0;i<index;i++)await click('#next');
+      if(name==='Radscorpion'){
+        if(!await page.isChecked('#marks'))await click('#marks');
+        await click('[data-view="pair"]');
+        const markers=await page.evaluate(()=>{
+          const c=A01_BANK.actors.find(a=>a.id==='Radscorpion').clips.find(v=>v.id==='free/Strike');
+          return c.frames[3].every((cell,i)=>cell[9].tip[1]!==c.pre[3][i][9].tip[1]);
+        });
+        record(markers,'impact marker changed for every heading');
+      }else await click(meta.available?'[data-view="sources"]':'[data-view="after"]');
+      await loaded();
+      record(await frame()===String(index),name+' '+key+' key');
+      record(await page.isDisabled('#field'),name+' retained off the player');
+      await screenshot(name+'-'+key.split('/')[1]);
+    }
+  }
   record(errors.length===0,JSON.stringify(errors));
   fs.writeFileSync(path.join(proof,'inspector.json'),JSON.stringify({checks,errors,meta},null,1));
   console.log('inspector',checks.length,'checks',meta.total,'characters',errors.length,'errors');

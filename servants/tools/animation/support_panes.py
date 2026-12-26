@@ -21,7 +21,8 @@ NATIVE={'VaultFemale':{'free/Walk':(1,17),'free/Punch':(8,15)},
         'Rat':{'free/Idle':(0,157),'free/Walk':(1,159),'free/Hit':(3,156),
                'free/Bite':(4,155),'body/Pool':(23,158)},
         'Dog':{'free/Walk':(1,6),'free/Run':(6,5)},
-        'Gecko':{'free/Walk':(1,28),'free/Run':(9,27),'free/Bite':(8,23),
+        'Gecko':{'free/Idle':(0,None),'body/Back':(10,None),'body/Prone':(25,None),
+                 'free/Walk':(1,28),'free/Run':(9,27),'free/Bite':(8,23),
                  'free/Claw':(7,24),'body/Pool':(33,25)}}
 
 
@@ -138,6 +139,9 @@ def build(root,archive,dest):
                                             else value+' · eight key comparison') for k,value in walk.items()}
         entries[actor]=matches
         print(actor,len(matches),'tracks',round(r['units'],3),'px/m',flush=True)
+    if 'Radscorpion' in db.actors:
+        from rad_panes import attach_rad
+        entries['Radscorpion'],reg['Radscorpion']=attach_rad(db,a,folder)
     (dest/'registrations.json').write_text(json.dumps(reg,indent=1)+'\n')
     (dest/'matched.json').write_text(compact(entries))
     write_js(dest/'references.js','A01_REFERENCE',entries)
