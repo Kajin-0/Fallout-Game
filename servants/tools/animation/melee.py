@@ -355,7 +355,7 @@ def compose(q,tracks,keys=None,score=None,profile=None):
     return {k:generate(q,tracks,k,score[k],profile) for k in (keys or score)}
 
 
-def distribute_twist(q,take):
+def distribute_twist(q,take,joints=(5,6,7,9,10,11)):
     """Minimize adjacent axial discontinuities without moving joint centres.
 
     Discrete exact minimization over each bone strip, with a bounded prior
@@ -365,7 +365,7 @@ def distribute_twist(q,take):
     n=len(p)
     if n<3:
         return
-    for j in (5,6,7,9,10,11):
+    for j in joints:
         hand=j in (7,11)
         if hand:
             long=p[:,j,:3,3]-p[:,j-1,:3,3]

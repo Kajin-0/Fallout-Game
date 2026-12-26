@@ -141,6 +141,12 @@ def pack_master(masters,edits,out,name,previous=None):
     for key,t in old.items():
         if t.source=='R10':
             assert revision(t)==revision(tracks[key]),'R10 changed'
+    save_master(q,folder,old,tracks,profile,new,touched,t0)
+
+
+def save_master(q,folder,old,tracks,profile,new,touched,t0,routes=None):
+    name=q.name
+    routes=routes or {}
     rest=dict(schema=SCHEMA,units='metres',names=q.names,parents=PARENTS,pose=q.zero.tolist(),
               bind=q.neutral.tolist(),home=q.home.tolist(),axis='X right, Y forward, Z up',
               limb_lengths_m={q.names[k]:q.L[k] for k in (5,6,9,10,12,13,16,17)},
@@ -154,7 +160,10 @@ def pack_master(masters,edits,out,name,previous=None):
     checks={}
     for key,t in bank.items():
         plan=clock(name,key,t)
-        mode='new review' if key in new else 'reused seated plate' if revision(t)!=revision(old[key]) else 'inherited'
+        if key in routes:mode='sequence study'
+        elif key in new:mode='new review'
+        elif revision(t)!=revision(old[key]):mode='reused seated plate'
+        else:mode='inherited'
         mode=touched.get(key,mode)
         if name=='T51b' and key=='free/Walk' and len(t)!=8:
             mode='withheld registration'
@@ -164,8 +173,13 @@ def pack_master(masters,edits,out,name,previous=None):
         index[key]=dict(name=clip_name(key),source=t.source,samples=len(t),clock=asdict(plan),
                         revision=revision(t),notes=detail,mode=mode,
                         baseline=revision(old[key]) if key in old else None)
+        if key in routes:
+            if [row['route'] for row in t.meta]!=routes[key]['steps']:
+                raise ValueError('Invalid plate route')
+            index[key]['route']=routes[key]['steps']
+            index[key]['clock']['source']=routes[key]['source']
         motion[key]=paths(q,t)
-        if key in touched or key in new or mode=='reused seated plate':
+        if key in touched or key in new or key in routes or mode=='reused seated plate':
             checks[key]=analyse(q,key,t)
     if not checks:
         for k in ['free/Idle','free/Run','pistol/Idle']:
@@ -176,6 +190,9 @@ def pack_master(masters,edits,out,name,previous=None):
                 entries=index,actions=len({v['name'] for v in index.values()}),
                 keys=sum(len(t) for t in tracks.values()),extended=len(new),
                 new_keys=sum(len(t) for t in new.values()),verified=len(poses))
+    if routes:
+        record['sequences']=len(routes)
+        record['actions']=len({index[k]['name'] for k in index if k not in routes})
     (folder/'manifest.json').write_text(json.dumps(record,indent=1,ensure_ascii=False)+'\n')
     (folder/'paths.json').write_text(encode(motion)+'\n')
     (folder/'probes.json').write_text(encode(checks)+'\n')
