@@ -13,7 +13,7 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 | Clock | 2026-12-26 11:00:11 UTC, epoch 1798282811. Freeze 23:30:11 UTC. Candidate 2026-12-27 00:30:11 UTC. Stop 01:00:11 UTC, epoch 1798333211 |
 | Private trial | `F04.HGbVkxKW` · LAUNCH_BRIEF.md, BACKLOG.md, CAMPAIGN_STATE.json, ACCEPTANCE_MATRIX.md, RECOVERY.md, logs and proof |
 | Order | 01 performance, 02 journey, 03 streaming, 04 travel, 05 encounters, 06 Auction, 07 Gecko, 08 Modoc, 09 Mapper, 10 kit, 11 schedules, 12 tactics, 13 optional Gate and Courtyard, 14 Redding |
-| Next | Verify the field profiler on a second run. Join district and mapper save ownership in an isolated campaign slot. |
+| Next | Measure regional dependencies and load only relevant animation banks. Keep a launchable campaign snapshot. |
 
 ### F04 evidence
 
@@ -22,6 +22,8 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 - 11:25 UTC · +25 min · Reproduced six reported failures on original source. Fixture checkpoint `3fcaf61` restores source and pixel inspection, district clearance on saved visits, all 13 districts, both Council placements, 24,558 pose draws, 48 timed attacks, a single corpse per repaint, actual death cues, character choice and independent courtyard identities. All six pass individually. The paired baseline ran 40 crossings at seed 227404. Transfers after circuit one had median 293 ms and p95 718 ms. Nine moving callback intervals exceeded 150 ms over 617 steps. A fetch-and-decode trial regressed cold access to 3,095 ms. The replacement uses the browser image cache with retained references by pixel digest.
 
 - 11:32 UTC · +32 min · Same-seed warm median 61 ms, p95 90 ms on trial 4. Two moving and one loading intervals over 150 ms. One 362 ms outlier included 118 ms compiling the incoming graph. Stage each graph once on approach for the next trial. Post-collection browser PSS at circuits two and five was 2,492 and 2,398 MiB. Retaining surfaces raised absolute memory relative to F03. The F9 profiler exported a 16-crossing disposable run. Its original-source check matched every channel on 1,975,314 pixels in 30 cells. See `bench-scout`, `prof1-profile` and [method](servants/mapper/PERFORMANCE.md).
+
+- 11:47 UTC · +47 min · Application `0c1b3d3` measured 44/83/96 ms warm median/p95/max, 33 ms median input and stable warm PSS. Zero loading intervals over 150 ms. Eight movement intervals over 150 ms still require investigation. The tagged integration fixture earned 275 XP and two loaded rounds through Intake and the Annex. It conserved cash and rounds across barter and a real Chromium restart. Two older formats, damaged journal recovery, nine rejected imports, a changed solid, companion handover, injuries, chems and per-area drops passed. See [journey contract](servants/mapper/frontier/README.md). The story crossing requires a separate test.
 
 ## F03 archive
 

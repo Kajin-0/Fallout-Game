@@ -117,7 +117,7 @@ function validateGear(hero,root){
 }
 const pointIn=(m,p)=>Number.isFinite(p?.x)&&Number.isFinite(p.y)&&p.x>=0&&p.y>=0&&p.x<=m.width&&p.y<=m.height
 const values=(d,items,test)=>object(d)&&Object.entries(d).every(([id,v])=>items.includes(id)&&test(v,id))
-function checkedRegion(region,map,tokens,save){
+function checkedRegion(region,map,tokens,save,stock){
   const id=map.id,props=new Map(map.objects.map(o=>[o.id,o]))
   const names=(map.actors||[]).map(a=>a.id)
   check(integer(region?.visits,1)&&object(region.actors)&&object(region.containers)&&object(region.doors),'Invalid region '+id)
@@ -129,18 +129,19 @@ function checkedRegion(region,map,tokens,save){
       const count=map.actors.find(a=>a.id===k).patrol?.length||1
       return integer(r?.index,0,count-1)&&integer(r.seed,0,4294967295)
     }),'Missing or invalid instance on '+id)
+  check(values(region.fixtures||{},map.objects.filter(o=>o.action?.change).map(o=>o.id),truth),'Invalid fixture change on '+id)
   for(const [k,d] of Object.entries(region.doors))check(props.get(k)?.door&&typeof d?.open==='boolean'&&
     typeof d.locked==='boolean'&&!(d.open&&d.locked),'Invalid saved door '+k)
-  for(const [k,c] of Object.entries(region.containers))check(props.get(k)?.container&&counts(c?.bag,supplies)&&counts(c.tokens,tokens)&&
+  for(const [k,c] of Object.entries(region.containers))check(props.get(k)?.container&&counts(c?.bag,stock)&&counts(c.tokens,tokens)&&
     integer(c.caps)&&typeof c.opened==='boolean','Invalid saved storage '+k)
   for(const [k,d] of Object.entries(region.actors)){
     const a=map.actors?.find(a=>a.id===k)
     check(a&&matchKeys(d,actorKeys)&&pointIn(map,d)&&integer(d.hp,0,999)&&integer(d.dir,0,5)&&
-      typeof d.dead==='boolean'&&d.dead===(d.hp===0)&&typeof d.hostile==='boolean'&&counts(d.loot,supplies)&&integer(d.caps)&&
+      typeof d.dead==='boolean'&&d.dead===(d.hp===0)&&typeof d.hostile==='boolean'&&counts(d.loot,stock)&&integer(d.caps)&&
       (!d.weapon||weapons.includes(d.weapon))&&(!d.dead||save.visit.deaths[k]),'Invalid saved person '+k)
   }
 }
-export function validateSave(save,root,reg){
+export function validateSave(save,root,reg,{campaign=false,stock=supplies}={}){
   X.safeTree(save)
   check(save.format===format&&save.version===version&&save.project===root.id&&save.revision===root.revision&&
     Number.isSafeInteger(save.updated)&&save.updated>=0,'Incompatible journey')
@@ -151,24 +152,27 @@ export function validateSave(save,root,reg){
   check(validFlags(v.flags)&&counts(v.tokens,tokens)&&validFlags(v.rewards)&&Object.values(v.rewards).every(t=>t===true)&&
     validFlags(v.standing)&&Object.values(v.standing).every(n=>integer(n,-100,100)),'Invalid counters')
   check(values(v.seen,keys,n=>integer(n,1))&&values(v.deaths,keys,x=>x===true)&&values(v.away,keys,x=>x===true)&&
-    values(v.dismissed,keys,x=>object(x)&&integer(x.hp,1,999)&&counts(x.loot,supplies)&&integer(x.caps)),'Invalid residents')
+    values(v.dismissed,keys,x=>object(x)&&integer(x.hp,1,999)&&counts(x.loot,stock)&&integer(x.caps)),'Invalid residents')
   check(values(v.journal,Object.keys(root.quests||{}),(j,k)=>stages.includes(j?.state)&&
     (!j.ending||j.state!=='open'&&Object.hasOwn(root.quests[k].endings||{},j.ending))&&integer(j.since,0,v.minute)&&
     integer(j.updated,j.since,v.minute)),'Invalid job log')
-  check(values(save.shops,all.filter(a=>a.shop).map(a=>a.id),s=>integer(s?.caps,0,1000000)&&counts(s.bag,supplies)),'Invalid shop')
+  check(values(save.shops,all.filter(a=>a.shop).map(a=>a.id),s=>integer(s?.caps,0,1000000)&&counts(s.bag,stock)),'Invalid shop')
   check(X.coord(at?.cell)&&[-1,1].includes(at.dir)&&integer(at.row,-1,1),'Invalid player facing or address')
-  validateGear(hero,root)
-  if(hero.companion){
+  // The campaign carries one fully validated Servants inventory across
+  // both map families. Its regional delta must never contain another one.
+  if(campaign)check(!Object.hasOwn(save,'hero'),'Unexpected regional inventory')
+  else validateGear(hero,root)
+  if(!campaign&&hero.companion){
     const c=hero.companion
-    check(v.away[c.id]&&keys.includes(c.id)&&integer(c.hp,0,999)&&counts(c.bag,supplies)&&
+    check(v.away[c.id]&&keys.includes(c.id)&&integer(c.hp,0,999)&&counts(c.bag,stock)&&
       root.maps.some(m=>c.zoneId==='mapper-'+m.id&&pointIn(m,c)),'Invalid companion')
   }
   for(const [id,area] of Object.entries(v.regions)){
     const map=X.page(root,id)
     check(map&&map.id===id,'Unknown level '+id)
-    checkedRegion(area,map,tokens,save)
+    checkedRegion(area,map,tokens,save,stock)
     if(reg){
-      const changed={...map,objects:map.objects.map(o=>area.doors[o.id]?{...o,door:{...o.door,...area.doors[o.id]}}:o)}
+      const changed={...map,objects:map.objects.map(o=>W.restoredObject(o,area))}
       const {admits}=W.survey(changed,reg)
       const taken=new Set()
       function reserve(c,reason){
@@ -199,8 +203,10 @@ export function decodeSave(text,root,reg){
 
 export function repository(root,reg,store,group='local'){
   const prefix='servants.field.'+group+'.'+root.id+'.r'+root.revision+'.'
+  return slotStore(store,prefix,raw=>decodeSave(raw,root,reg))
+}
+export function slotStore(store,prefix,unpack){
   const key=id=>prefix+id
-  const unpack=raw=>decodeSave(raw,root,reg)
   const raw=k=>store.getItem(key(k))
   const seen=new Map()
   function read(id){

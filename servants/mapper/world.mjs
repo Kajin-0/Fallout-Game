@@ -127,6 +127,14 @@ export function validate(map, reg) {
     for (const flag of ['solid','sight','cutaway','container','onRoof','castsShadow']) {
       require(!(flag in obj) || typeof obj[flag] === 'boolean', 'Invalid ' + flag + ' on ' + obj.id)
     }
+    const change=obj.action?.change
+    if(change){
+      const [dx,dy]=pair(change.by)?change.by:[NaN,NaN]
+      require(p.layer==='props'&&!p.flat&&!obj.onRoof&&Math.abs(dx)<=200&&Math.abs(dy)<=160&&
+        obj.x+dx>=0&&obj.x+dx<=map.width&&obj.y+dy>=0&&obj.y+dy<=map.height&&
+        (!change.broken||reg.get(change.broken)?.layer==='props'&&!reg.get(change.broken).flat)&&
+        (dx!==0||dy!==0||change.broken),'Invalid alternate position or wreck on '+obj.id)
+    }
     if ('label' in obj) require(typeof obj.label === 'string' && obj.label.length <= 48, 'Invalid object label')
     if ('group' in obj) require(validId(obj.group), 'Invalid room ID')
     if ('bundle' in obj) require(validId(obj.bundle), 'Invalid selection group')
@@ -376,4 +384,35 @@ export function changeDoor(scene,id,open,actors=[]) {
   }
   e.o.door.open=open
   return compile(scene.map,scene.reg,scene)
+}
+
+// Physical edits belong to a visit. A file may select an authored end
+// state once, never inject coordinates, substitute art or bypass a lock.
+export function restoredObject(o,area){
+  if(o.door&&area.doors[o.id])return {...o,door:{...o.door,...area.doors[o.id]}}
+  if(!area.fixtures?.[o.id])return o
+  const {action,...rest}=o
+  const {by:[dx,dy],broken,after}=action.change
+  return {...rest,x:o.x+dx,y:o.y+dy,proto:broken||o.proto,examine:after}
+}
+export function changeFixture(scene,id,actors=[]){
+  const o=scene.ids.get(id)?.o
+  require(o?.action?.change,'That has already moved.')
+  const after=restoredObject(o,{fixtures:{[id]:true}})
+  const e=describe(after,scene.reg)
+  e.physical=true
+  const solid=layers([e],scene.map).move
+  require(!blocker(scene.solids,o,after,id),'Clear the way first.')
+  require(!actors.some(a=>a&&!a.dead&&blocker(solid,a,a.nextCell||a)),'Someone is in the way.')
+  const map={...scene.map,objects:scene.map.objects.map(item=>item.id===id?after:item)}
+  const pins=[map.spawn,...(map.exits||[]).map(e=>e.cell)]
+  require(!pins.some(c=>blocker(solid,hex(map,...c))),'Keep the crossing clear.')
+  // Do not mutate the old graph until every check is complete. In
+  // particular a failed push cannot sever links used by queued routes.
+  const draft=compile(map,scene.reg)
+  for(const cell of pins){
+    const here=key(...cell)
+    if(scene.cells.includes(scene.byHex.get(here)))require(draft.cells.includes(draft.byHex.get(here)),'That would cut off an exit.')
+  }
+  return compile(map,scene.reg,scene)
 }

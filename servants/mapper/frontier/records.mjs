@@ -1,0 +1,146 @@
+// A campaign owns one Servants state and two independent spatial cursors.
+// It never merges inventories. A visit owns the mapper actors, doors and
+// trades. The original 21 serializer still owns district NPCs and stock.
+import {ensure as check,safeTree,page} from '../project.mjs'
+import {integer,object,counts} from '../content.mjs'
+import {validateSave,decodeSave,snapshot,slotStore} from '../saves.mjs'
+
+export const format='servants.frontier',version=1,limit=2400000
+export const stageNames={city:'Vault City',field:'Frontier',route:'On the road'}
+export const origins=['voluntary','raided','slaver','outsideBorn','expelled','dontRemember']
+export const outcomes=['reformist','charter','citizenExam','mainframe','scandal','ncr','forged','gate','bell','chiefServant','outlaw','indentured']
+const copy=x=>JSON.parse(JSON.stringify(x))
+const retain=(src,keep)=>Object.fromEntries(Object.entries(src||{}).filter(([k,v])=>keep(k,v)))
+const spatial=({zoneId,player})=>({zoneId,player})
+export function newRoad(seed){
+  return {version:1,seed:seed>>>0,at:'city',known:{city:true},events:{},history:[],visits:{city:1}}
+}
+export function fromDistrict(raw,root,seed){
+  check(raw?.v===21&&raw.state&&raw.player,'Expected a district save')
+  const s=copy(raw.state)
+  if(s.profile)s.profile.sex??=s.sex??'male'
+  check(!s.combat?.active,'Finish the fight in the original game before importing.')
+  return {format,version,project:root.id,revision:root.revision,location:'city',
+    updated:Date.now(),city:copy(spatial(raw)),state:s,road:newRoad(seed),field:null}
+}
+export function legacy(record){
+  return {v:21,currentCast:true,label:'Northern Frontier',...copy(record.city),state:copy(record.state)}
+}
+export function readCampaign(raw){
+  check(typeof raw==='string'&&raw.length>0&&raw.length<=limit,'Empty or oversized campaign')
+  const v=JSON.parse(raw,(k,x)=>{
+    check(!/[<>\u0000]/.test(k)&&k.length<=160,'Unsafe field name')
+    if(typeof x==='string'&&k!=='thumb')check(x.length<=4096&&!/[<>\u0000]/.test(x),'Invalid text in campaign')
+    return x
+  })
+  safeTree(v)
+  return v
+}
+const within=(v,p)=>v&&Number.isFinite(p?.x)&&Number.isFinite(p.y)&&p.x>=0&&p.y>=0&&p.x<=v.width&&p.y<=v.height
+function validateState(s,rules,root,location){
+  const {items,districts,gear}=rules
+  const slots=Object.keys(items)
+  const place=id=>districts[id]||id?.startsWith('mapper-')&&page(root,id.slice(7))
+  const bag=x=>counts(x,slots)
+  check(s&&object(s.profile)&&integer(s.profile.level,1,99)&&integer(s.hp,1,s.maxHP)&&integer(s.maxHP,1,999),
+    'Missing character or invalid health')
+  check(!s.combat?.active&&object(s.combat?.foe)&&!s.ending,'Only settled games can transfer.')
+  check(!s.profile.sex||['male','female','M','F'].includes(s.profile.sex),'Invalid intake record')
+  check(s.profile.name==null||typeof s.profile.name==='string'&&s.profile.name.length<=64,'Invalid character name')
+  check(integer(s.clockMin,0,10000000)&&integer(s.caps,0,1000000)&&bag(s.bag),'Invalid clock, money or inventory')
+  check(['','A','B','C','D'].includes(s.appearance??'')&&[0,1].includes(s.active)&&
+    Array.isArray(s.hands)&&s.hands.length===2&&s.hands.every(id=>id===null||s.bag[id]>0)&&
+    (!s.hands[0]||s.hands[0]!==s.hands[1])&&(!s.armor||gear.includes(s.armor)&&s.bag[s.armor]>0),'Invalid equipment')
+  check(!s.story?.origin||['unverified',...origins].includes(s.story.origin),'Unknown origin')
+  check(!s.story?.act1Outcome||outcomes.includes(s.story.act1Outcome),'Unknown Auction ruling')
+  check(!s.story||object(s.story),'Invalid district record')
+  check(integer(s.rounds??0,0,12)&&['ammo','ammoAP'].includes(s.ammoType??'ammo'),'Invalid sidearm')
+  const magazines=weapons=>{
+    for(const [k,v] of Object.entries(weapons||{})){
+      const w=items[k]?.weapon
+      check(w&&integer(v?.rounds??0,0,w.capacity||0)&&(!w.capacity||w.ammo.includes(v.ammoType)),'Invalid magazine for '+k)
+    }
+  }
+  magazines(s.weapons)
+  for(const key of ['drops','traps']){
+    check(!s[key]||Array.isArray(s[key])&&s[key].length<=2000,'Invalid '+key)
+    for(const d of s[key]||[]){
+      check(within(place(d.zoneId),d)&&items[d.id]&&(key==='drops'?integer(d.qty,1):
+        (d.id==='mine'||d.id==='dynamite'&&!d.armed)&&typeof d.armed==='boolean'),'Invalid ground item')
+    }
+  }
+  for(const [k,t] of Object.entries(s.npcCombat||{})){
+    check(districts[t.zoneId]&&k===t.zoneId+':'+t.id&&integer(t.hp,0,9999)&&
+      typeof t.dead==='boolean'&&bag(t.loot||{}),'Invalid district resident '+k)
+  }
+  for(const [k,b] of Object.entries(s.merchants||{})){
+    check(!k.startsWith('stall-')&&bag(b.bag||{})&&integer(b.caps??0,0,1000000),'Invalid trade goods '+k)
+  }
+  if(s.companion){
+    const c=s.companion
+    check((!c.zoneId||within(place(c.zoneId),c))&&integer(c.hp,0,9999)&&bag(c.bag||{}),'Invalid companion')
+    magazines(c.weapons)
+  }
+}
+export function validate(record,root,reg,rules){
+  const r=record
+  check(r?.format===format&&r.version===version&&r.project===root.id&&r.revision===root.revision,
+    'Campaign version or project mismatch')
+  check(Number.isSafeInteger(r.updated)&&Object.hasOwn(stageNames,r.location)&&object(r.state),'Invalid campaign header')
+  check(within(rules.districts[r.city?.zoneId],r.city?.player),'Missing Vault City return address')
+  validateState(r.state,rules,root,r.location)
+  check(r.road?.version===1&&integer(r.road.seed,0,4294967295)&&object(r.road.events)&&
+    object(r.road.known)&&object(r.road.visits)&&Array.isArray(r.road.history),'Invalid route ledger')
+  if(r.field){
+    check(!('hero' in r.field)&&r.field.visit.minute===r.state.clockMin,'Duplicate player or mismatched time')
+    validateSave(r.field,root,reg,{campaign:true,stock:Object.keys(rules.items)})
+  }
+  check(r.location!=='field'||r.field,'Missing frontier address')
+  rules.checkRoad?.(r)
+  return r
+}
+export function slotsFor(root,reg,rules,store,scope='release'){
+  function unpack(raw){
+    return validate(readCampaign(raw),root,reg,rules)
+  }
+  return slotStore(store,'servants.frontier.'+scope+'.'+root.id+'.r'+root.revision+'.',unpack)
+}
+export function capture(live,prior,field,now=Date.now()){
+  const region=field?snapshot(field,now):prior.field&&structuredClone(prior.field)
+  const v=live.serialize(),state=v.state
+  if(region){
+    // The mapper uses a stamp for journal comparisons. Recreate it from the
+    // Servants clock even if the player waited or traded back in a district.
+    delete region.hero
+    region.visit.minute=state.clockMin
+    region.updated=now
+    if(field)state.story.travelSeconds=region.visit.walked
+    else region.visit.walked=state.story.travelSeconds||0
+  }
+  state.npcCombat=retain(state.npcCombat,(k,t)=>!t.zoneId?.startsWith('mapper-'))
+  if(state.merchants)state.merchants=retain(state.merchants,k=>!k.startsWith('stall-'))
+  return {...prior,updated:now,city:field?prior.city:spatial(v),state,field:region}
+}
+export function importField(text,dry,root,reg,seed,district){
+  const saved=decodeSave(text,dry,reg)
+  const r=fromDistrict(district,root,seed)
+  // A Dry Wells save never claims a district victory, adds a second
+  // starter bag, or modifies the original four-site record.
+  Object.assign(r.state,saved.hero,{clockMin:saved.visit.minute})
+  r.state.profile.sex??=r.state.sex??'male'
+  delete saved.hero
+  for(const obj of [saved,saved.visit])Object.assign(obj,{project:root.id,revision:root.revision})
+  r.field=saved
+  r.location='field'
+  r.road.at='wells'
+  r.road.known.wells=true
+  r.road.events.legacyWells=true
+  return r
+}
+
+// A mapper hire dismissed while visiting a district returns to one post,
+// with only what is still in their own pack after the standard handover.
+export function formerCompanion(cp){
+  return {hp:cp.hp,loot:{...cp.bag},caps:cp.caps,weapon:cp.weapon,
+    rounds:cp.weapons?.[cp.weapon]?.rounds||0}
+}

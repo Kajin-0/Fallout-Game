@@ -1,0 +1,23 @@
+# The Northern Frontier
+
+Use the same local kit as World Mapper. From the checkout with KIT pointing at that directory, run `python3 servants/mapper/serve.py --kit "$KIT" --port 8174` and open `http://127.0.0.1:8174/mapper/frontier.html`. The unmodified Dry Wells route remains at `/mapper/game.html`, the original districts at `/index.html` and the editor at `/mapper/`.
+
+## Who owns what
+
+- Intake, movement, skill checks, inventory, hand slots, weapons, injuries, shopping, combat, XP, leveling, dialogue, pets and followers run in the Servants frame. The active person is its existing `state`. The iframe uses an in-memory store. It cannot overwrite a district, campaign or F5 save.
+- `main.mjs` holds the live frame. `bridge.mjs` binds the engine's actual v21 serializer and restore path. The district return address survives separately. One state crosses into a map project without receiving its demonstration loadout. Loading a district rebinds its original handlers in a fresh frame before retiring the old one.
+- The parent writes a versioned `servants.frontier` envelope. Its sole player and clock come from the v21 state. `field` is a sparse project visit with region-local actors, doors, changed fixtures and shops. It cannot contain a second hero. The visit minute is a journal stamp and must equal the game clock. The road ledger contains the seed, discovery and regional events. Actor IDs are globally unique across the map project.
+- F6 saves at rest. F7 lists five records with prior versions, new character, import and portable export. Crossings and quiet play request automatic saves. Resume uses the latest valid record in the current browser and origin, including the port number. Finish a fight before exporting. A damaged file cannot replace a live game. If a write would overwrite damaged data it first archives those bytes. For a different browser, first export to a file.
+- Import v21 at rest from a file or a district slot on the same origin. Pre-dossier saves use the original male intake default. Existing characters retain their dossier. The supplied player animations support the male intake. Importing a Dry Wells v1/v2 file adopts that character and visit once. It grants no Auction victory. Old slots and original maps remain independent. F5, local projects and development crossings cannot write release slots.
+
+## Physical change
+
+A prop can have `action.change` with `by` in native map pixels, optional `broken` naming another registered prop, and `after` for the later Look. The new position and damage are authored. A visit stores a single bit per changed instance. Reject blocked pushes, occupied target cells or severed exits before changing the grid. Set a separate skill, test and cost on the same action if appropriate. A used prop loses the action. Its new location affects live pathing, targeting and depth.
+
+## Independent proofs
+
+Set NODE_PATH for Playwright, CHROME_BIN for local Chromium and GATE_PROOF to an external directory. Run each script as `node servants/mapper/qa_transfer.cjs http://127.0.0.1:8174/mapper/` with the desired proof name.
+
+- `qa_transfer` creates a character, earns and equips a jacket and loaded sidearm, buys ammo, takes a part, restarts the browser from its disk profile and returns to the district. The two crossings here are tagged development calls. This test exclusively verifies the save boundary.
+- `qa_import` exercises actual prior envelopes, malformed imports, previous records and recovery.
+- `qa_carriage` uses a separate staged health and ammunition fixture. It moves a hub, recruits and dismisses a local, crosses regions, checks drops and tests the injury and equipment records after restart.

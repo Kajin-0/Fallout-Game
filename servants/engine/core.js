@@ -3765,7 +3765,7 @@ function captureThumb21() {
   } catch { return ''; }
 }
 
-function serializeGame21(label = '') {
+function serializeGame21(label = '', thumbnail = true) {
   const clk = formatClock21();
   return {
     v: 21, zoneId: window.ACTIVE_ZONE_ID,
@@ -3774,7 +3774,7 @@ function serializeGame21(label = '') {
     dateStr: clk.date + ' ' + clk.time,
     area: window.SERVANTS_ZONES[window.ACTIVE_ZONE_ID].title,
     hp: state.hp, maxHP: state.maxHP, level: state.profile?.level || 5,
-    thumb: captureThumb21(), currentCast: true,
+    thumb: thumbnail ? captureThumb21() : '', currentCast: true,
     state: {
       ...state,
       companion: state.companion ? {

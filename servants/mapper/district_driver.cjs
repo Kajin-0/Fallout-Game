@@ -1,0 +1,118 @@
+'use strict'
+// Ordinary pointer and keyboard input for a district inside the campaign.
+// Read the engine camera and pan it to bring controls into view. Positions,
+// clocks, choices, flags and items are never written by this driver.
+const assert=require('node:assert/strict')
+async function district(p,shot=async()=>{},track=console.log){
+  await p.locator('#starting').waitFor({state:'hidden',timeout:90000})
+  const f=p.frames().find(f=>f.url().includes('/playtest.html'))
+  assert(f,'Missing Servants frame')
+  const ev=(fn,arg)=>f.evaluate(fn,arg)
+  const wait=(fn,arg)=>f.waitForFunction(fn,arg,{timeout:25000})
+  const key=k=>p.keyboard.press(k)
+  const still=()=>wait(()=>!modal.open&&!player.moving&&!gate18&&!motion20)
+  const frames=(n=2)=>ev(n=>new Promise(done=>{
+    const next=()=>--n?requestAnimationFrame(next):done()
+    requestAnimationFrame(next)
+  }),n)
+  async function pick(pattern){
+    await wait(()=>modal.open&&!!pane.querySelector('.choices button'))
+    const choice=f.locator('.choices button span:last-child').filter({hasText:pattern}).first()
+    if(!await choice.count())throw Error('Missing '+pattern+' in '+(await f.locator('.choices').innerText()).slice(0,550))
+    track('choice',String(pattern))
+    await choice.click()
+    await frames()
+  }
+  async function aim(spec){
+    return ev(spec=>{
+      function position(){
+        if(Array.isArray(spec))return spec
+        if(spec.prop){
+          const el=document.querySelector('[data-zone-prop="'+spec.prop+'"]')
+          if(!el)throw Error('Missing '+spec.prop+' in '+ACTIVE_ZONE_ID)
+          return [parseFloat(el.style.left),parseFloat(el.style.top)]
+        }
+        const t=spec==='keeper'?npc:targets[spec]
+        if(!t)throw Error('Missing target '+spec)
+        return [t.x,spec==='keeper'?t.y-65:spec==='fitter'?t.feet-69:t.y]
+      }
+      const [dx,dy]=position(),box=field.getBoundingClientRect()
+      const x=offsetX+dx*sceneScale,y=offsetY+dy*sceneScale
+      if(x<74||x>box.width-74||y<78||y>box.height-66)panBy26(x-box.width/2,y-box.height/2)
+      return [box.left+offsetX+dx*sceneScale,box.top+offsetY+dy*sceneScale]
+    },spec)
+  }
+  async function click(spec){
+    track('field',spec)
+    await still();await aim(spec);await frames()
+    const xy=await aim(spec)
+    const rect=await p.locator('iframe').boundingBox()
+    await p.keyboard.down('Shift')
+    try{
+      if(spec.prop)await f.locator('[data-zone-prop="'+spec.prop+'"]').click()
+      else await p.mouse.click(xy[0]+rect.x,xy[1]+rect.y)
+    }finally{await p.keyboard.up('Shift')}
+    await frames()
+  }
+  const visit=id=>click({prop:id})
+  async function cross(x,y,zone){
+    await click([x,y])
+    await wait(zone=>ACTIVE_ZONE_ID===zone&&!player.moving,zone)
+    await frames()
+  }
+  const take=async()=>{await f.locator('.loot22 .take').click();await still()}
+  const pack=id=>f.locator('.inv-pack [data-loot="'+id+'"]')
+  async function center(b){
+    await b.scrollIntoViewIfNeeded()
+    const r=await b.boundingBox()
+    assert(r,'Inventory target missing')
+    return [r.x+r.width/2,r.y+r.height/2]
+  }
+  async function drag(id,target){
+    const from=await center(pack(id)),to=await center(f.locator(target))
+    await p.mouse.move(...from);await p.mouse.down();await p.mouse.move(...to,{steps:8});await p.mouse.up()
+    await frames()
+  }
+  async function packUse(id,pattern){
+    await still();await key('i')
+    const item=pack(id)
+    await item.click({button:'right'})
+    await p.mouse.move(...await center(item));await p.mouse.down()
+    const where=await center(f.locator('.popup16 button').filter({hasText:pattern}).first())
+    await p.mouse.move(...where,{steps:4});await p.mouse.up()
+    await frames()
+  }
+  async function workDetail(){
+    await click('dose');await pick(/patrol hit/i);await pick(/Inject Toma/);await pick(/cookfire safely/)
+    await packUse('connarKey',/^Use$/i);await wait(()=>!player.moving&&!motion20&&state.story.lockerUnlocked)
+    await click('cache');await take()
+    await click('pump');await pick(/two chalk ticks/i);await pick(/Follow the pipe/)
+    await cross(195,745,'stacksTenements')
+    await visit('tomaStacks');await pick(/Stay safe/)
+    await visit('cellarHatch');await pick(/Pull the chain/)
+    await cross(615,874,'outerCourtyard')
+    await visit('followersMedic');await pick(/wash water/);await pick(/take a look/i)
+    await key('s');await f.locator('.choices button').filter({hasText:/science/i}).click()
+    await visit('courtyardAutoDoc')
+    await wait(()=>!player.moving&&!motion20&&!selectedSkill())
+    if(!await ev(()=>state.story.returnGauge)){
+      await visit('courtyardAutoDoc');await pick(/Fill the tank/)
+    }
+    await shot('clinic',p)
+    await cross(145,745,'processingGate')
+    await click('fitter');await pick(/Toma sent me/)
+    await click('keeper');await pick(/return gauge/);await pick(/Head for the Annex/)
+    await click('hatch');await wait(()=>state.room&&!player.moving)
+    await click('pump');await pick(/Use the Wrench/);await pick(/Leave it ready/)
+    await click('console');await pick(/File the completed/);await shot('parcel',p)
+    await pick(/Sign for the parcel/);await take()
+    await key('i');await drag('jacket','.inv-armor');await drag('pistol','[data-hand="0"]')
+    await drag('ammo','[data-hand="0"]')
+    await shot('equipped',p)
+    await key('i');await still()
+    assert(await ev(()=>state.armor==='jacket'&&state.hands[0]==='pistol'&&state.rounds===2&&
+      !state.bag.ammo&&state.story.tomaSaved&&state.story.conduitOpened&&state.xpEarned>=110))
+  }
+  return {f,ev,key,wait,still,click,visit,frames,pick,cross,take,drag,packUse,workDetail}
+}
+module.exports={district}

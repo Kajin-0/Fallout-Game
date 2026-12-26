@@ -131,6 +131,11 @@ export function zoneFor(scene,visual,art) {
       }
       return false
     }
+    m.changeFixture=(id,actors)=>{
+      scene=W.changeFixture(scene,id,actors)
+      visual=artwork(scene,art,visual)
+      refresh()
+    }
     m.changeDoor=(id,open,actors)=>{
       scene=W.changeDoor(scene,id,open,actors)
       // No static terrain change. Keep the same plate, cutaway state and sprites.

@@ -1,0 +1,73 @@
+// Executed in the Servants frame only. The classic engine owns its global
+// state and rules. The parent may request a snapshot, never a live grid.
+export async function connect(hooks,tell){
+  const start=performance.now()
+  while(typeof ready==='undefined'||!ready){
+    if(performance.now()-start>75000)throw Error('The game did not finish loading.')
+    await new Promise(requestAnimationFrame)
+  }
+  const items=Object.fromEntries(Object.entries(goods).map(([id,item])=>[id,{weapon:item.weapon}]))
+  const rules={items,districts:Object.fromEntries(Object.entries(SERVANTS_ZONES).map(([id,z])=>
+    [id,{width:z.width,height:z.height,title:z.title,start:z.start}])),
+    gear:Object.keys(goods).filter(k=>goods[k].skin&&goods[k].kind==='Armor')}
+  function free(){
+    return !!(ready&&state.hp>0&&!state.ending&&!gate18&&!motion20&&!inBattle()&&
+      !modal.open&&!player.moving&&!window.mapperSession?.busy)
+  }
+  function serialize(){
+    const raw=serializeGame21('Northern Frontier',false)
+    return JSON.parse(JSON.stringify({v:raw.v,player:raw.player,zoneId:raw.zoneId,state:raw.state}))
+  }
+  function restore(raw,field){
+    // Slot -1 is private to this isolated frame and cannot be selected in
+    // the district interface. Run the actual v21 upgrade and restore code.
+    const key=SAVE_PREFIX21+'-1'
+    localStorage.setItem(key,JSON.stringify(raw))
+    try{
+      if(!loadSlot21(-1))throw Error('The district save could not be restored.')
+      // The district staging grid has no authority over a companion
+      // who was saved beside the player in another region.
+      if(field&&raw.state.companion){
+        state.companion=structuredClone(raw.state.companion)
+      }
+    }finally{localStorage.removeItem(key)}
+  }
+  const create=applyCharacter2274
+  window.applyCharacter2274=draft=>{
+    create(draft)
+    // The district intake currently offers the male dossier. Keep that
+    // actual value instead of inferring a sex from costume or portrait.
+    state.profile.sex??=draft.sex??'male'
+    hooks.started()
+  }
+  window.openSaveLoad21=()=>{if(!modal.classList.contains('bootlock2274'))hide();hooks.menu()}
+  const reset=restart
+  window.restart=options=>{
+    reset(options)
+    if(options?.keepCharacter!==false&&ready)hooks.started()
+  }
+  const dismiss=dismissCompanion2274
+  window.dismissCompanion2274=()=>{
+    const former=state.companion
+    dismiss()
+    if(former&&!state.companion)hooks.dismissed(former)
+  }
+  const travel=window.travelToZone
+  window.travelToZone=(id,...args)=>{
+    const result=travel(id,...args)
+    if(result&&!id.startsWith('mapper-'))hooks.crossed(id)
+    return result
+  }
+  return {
+    rules,serialize,restore,free,hide,show:tell,note:update,warn,
+    sound:cue=>audio.play(cue),skill:skillVal16,stat:effectiveStat2274,
+    get state(){return state},get player(){return player},get location(){return window.ACTIVE_ZONE_ID},
+    get ready(){return ready},get modal(){return modal.open},
+    get boot(){return modal.open&&modal.classList.contains('bootlock2274')},
+    time:n=>{advanceClock21(n);tickChems2274()},
+    refresh:()=>{renderVitals();renderSlot();renderScene16()},
+    actor:(id,zone)=>getNpcCombatant(id,zone),
+    battle:inBattle,
+    launch:(zone,blob,session)=>window.startMapperPlay(zone,blob,hooks.menu,session)
+  }
+}

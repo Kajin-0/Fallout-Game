@@ -14,9 +14,25 @@
     clear: () => memory.clear()
   }});
   // Register before the campaign's capture-phase Load shortcut.
-  let exit,current;
+  let exit,current,campaign;
+  if(new URL(location.href).searchParams.has('frontier')){
+    window.openDistrict=async hooks=>{
+      campaign=hooks;
+      const {connect}=await import('./frontier/bridge.mjs');
+      return connect(hooks,tell);
+    };
+  }
   window.addEventListener('keydown', e => {
     const s=window.mapperSession;
+    if(campaign&&['F2','F4','F5','F6','F7'].includes(e.key)){
+      e.preventDefault();e.stopImmediatePropagation();
+      if(!e.repeat&&typeof ready!=='undefined'&&ready&&(!modal.open||e.key==='F7'&&modal.classList.contains('bootlock2274'))){
+        if(e.key==='F2')return campaign.road();
+        if(e.key==='F6')return campaign.quick();
+        return campaign.menu(e.key);
+      }
+      return;
+    }
     if(s&&(e.key==='F1'||s.options.direct&&['F4','F5','F6','F7'].includes(e.key))){
       e.preventDefault();e.stopImmediatePropagation();
       if(e.repeat||modal.open)return;
@@ -122,16 +138,23 @@
     tell(s.root.title+'  /  '+clock(),'Field menu','',choices);
   }
   function installProject(s){
-    const h=s.root.hero||{};
-    state.npcCombat={};state.merchants={};
-    Object.assign(state,{caps:h.caps??0,bag:{...h.bag},clockMin:s.visit.minute,hp:h.hp??65,maxHP:h.maxHP??90,
-      armor:null,hands:[null,null],reserved:[0,0],active:0,rounds:0,history:[],appearance:h.appearance||''});
-    if(h.weapon){
-      equip(state,h.weapon);
-      const w=goods[h.weapon].weapon;
-      if(w.capacity)weaponState(h.weapon).rounds=Math.min(w.capacity,h.rounds||0);
+    if(!s.options.shared){
+      const h=s.root.hero||{};
+      state.npcCombat={};state.merchants={};
+      Object.assign(state,{caps:h.caps??0,bag:{...h.bag},clockMin:s.visit.minute,hp:h.hp??65,maxHP:h.maxHP??90,
+        armor:null,hands:[null,null],reserved:[0,0],active:0,rounds:0,history:[],appearance:h.appearance||''});
+      if(h.weapon){
+        equip(state,h.weapon);
+        const w=goods[h.weapon].weapon;
+        if(w.capacity)weaponState(h.weapon).rounds=Math.min(w.capacity,h.rounds||0);
+      }
+      if(h.armor)wear(state,h.armor);
+    }else{
+      state.merchants??={};
+      state.npcCombat??={};
+      s.visit.minute=state.clockMin;
+      s.visit.walked=state.story.travelSeconds||0;
     }
-    if(h.armor)wear(state,h.armor);
     merchantRepScore2274=id=>{
       const a=s.map?.actors?.find(a=>id==='stall-'+a.id);
       return s.visit.standing[a?.faction]||0;
@@ -294,7 +317,7 @@
         for(const a of Object.values(state.npcCombat||{}))if(a.zoneId===old.id)a.cell=null;
       }
     }
-    if(initial&&!window.mapperSession?.options.restore)state.history=[];
+    if(initial&&!window.mapperSession?.options.restore&&!campaign)state.history=[];
     window.mapperSession?.arrive(zone);
     if(window.mapperSession)renderDrops21();
     if(initial){

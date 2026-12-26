@@ -137,6 +137,7 @@ export function manifest(map,reg){
   const pieces=new Set(['loam',...Object.values(map.terrain)])
   for(const o of map.objects){
     pieces.add(o.proto)
+    if(o.action?.change?.broken)pieces.add(o.action.change.broken)
     if(o.door)pieces.add(W.leafId(o,reg.get(o.proto)))
   }
   const skins=new Set((map.actors||[]).map(a=>a.skin||'Peasant'))

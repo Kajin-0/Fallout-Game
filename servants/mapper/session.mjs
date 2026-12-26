@@ -20,7 +20,7 @@ export function localState(save,id=save.here){
 export function regionMap(root,save,id){
   const map=structuredClone(X.page(root,id))
   const region=save.regions[id]||{doors:{}}
-  for(const o of map.objects)if(o.door&&region.doors[o.id])Object.assign(o.door,region.doors[o.id])
+  map.objects=map.objects.map(o=>W.restoredObject(o,region))
   return map
 }
 export function snapshotDoors(save,map){
@@ -74,11 +74,31 @@ export function createSession(root,kit,frame,options={}){
   const optionsChanged=()=>options.change?.(visit,zone)
   const session={root,visit,telemetry,bitmaps,options,get api(){return api},get zone(){return zone},
     stats:()=>({...kit.stats?.(),plates:plates.stats(),actors:bitmaps.stats()}),get busy(){return busy},get area(){return localState(visit)},get map(){return zone.mapper.scene.map},
-    attach,arrive,travel,async prepare(){
+    attach,arrive,travel,
+    // Only the campaign controller can issue regional crossings. Local
+    // exits above and below ground still require their approach hex.
+    fromRoad:options.shared?async(to,arrival)=>{
+      if(busy||!api.free())return false
+      const exit={to,arrival,minutes:0}
+      const dest=X.landing(root,exit)
+      X.ensure(dest,'Unknown overland destination')
+      return cross(exit,dest)
+    }:undefined,
+    async prepare(){
       const draft=await prepare(regionMap(root,visit,visit.here),kit,plates)
-      if(options.restore){
+      if(options.restore&&!options.reentry){
         const p=W.hex(draft.zone.mapper.scene.map,...options.restore.at.cell)
         draft.zone.start=[p.x,p.y]
+      }else if(options.reentry){
+        const scene=draft.zone.mapper.scene
+        const saved=visit.regions[visit.here]?.actors
+        const people=draft.zone.zoneActors.filter(a=>!visit.away[a.id]).map(a=>saved?.[a.id]||a)
+        const taken=W.occupancy(scene,people)
+        if(taken.has(scene.start)){
+          const legal=[...W.paths(scene.start,{limit:3}).cost.keys()].find(c=>!taken.has(c))
+          X.ensure(legal,'The arrival is occupied.')
+          draft.zone.start=[legal.x,legal.y]
+        }
       }
       return draft
     }}
@@ -146,7 +166,7 @@ export function createSession(root,kit,frame,options={}){
     const m=z.mapper
     visit.here=m.scene.map.id
     const region=localState(visit)
-    if(!telemetry.enters.length&&options.restore){
+    if(!telemetry.enters.length&&options.restore&&!options.reentry){
       const {dir,row}=options.restore.at
       Object.assign(api.player,{dir,row})
     }else region.visits++
@@ -180,13 +200,16 @@ export function createSession(root,kit,frame,options={}){
   async function travel(exit){
     if(busy||!api.free())return false
     if(!session.map.exits?.includes(exit))return false
-    const from=visit.here
     if(api.player.cell!==zone.mapper.scene.at(W.hex(session.map,...exit.cell))){
       api.warn('Stand on the crossing first.');return false
     }
     if(session.checkExit&&!session.checkExit(exit))return false
     const dest=X.landing(root,exit)
     if(!dest){api.warn('The crossing has no destination.');return false}
+    return cross(exit,dest)
+  }
+  async function cross(exit,dest){
+    const from=visit.here
     const now=performance.now()
     try{
       busy=true

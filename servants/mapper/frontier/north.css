@@ -1,0 +1,13 @@
+#starting{background:repeating-linear-gradient(0deg,#080e0a11 0 1px,transparent 2px 4px),radial-gradient(ellipse at 50% 42%,#454237,#222621 40%,#101512 75%)}
+#starting small{letter-spacing:.29em}
+#starting #message{font:14px/1.65 ui-monospace,monospace;color:#c3c9ac;margin:auto}
+#starting h1{margin:12px 0}
+#host iframe{background:#181b17}
+#notice{z-index:8;max-width:min(720px,86vw);box-shadow:0 2px 20px #080e09;border-radius:3px}
+#saves article div{min-width:0;overflow-wrap:anywhere}
+#saves article small{margin-top:.2rem}
+#saves header{border-bottom:1px solid #585648;margin-bottom:10px}
+#saves #detail{font-size:14px}
+#saves #where{overflow-wrap:anywhere}
+#saves button{white-space:nowrap}
+#saves #list{max-height:50vh;overflow:auto}

@@ -1,6 +1,6 @@
 // Contact is resolved only after the game finishes the walk to a legal
 // approach hex. All mutation goes to the visit or the live Servants state.
-import {apply,entry,matches,jobText} from './ledger.mjs'
+import {apply,entry,matches,jobText,preflight} from './ledger.mjs'
 import {hex} from './world.mjs'
 
 export function field(session){
@@ -110,6 +110,16 @@ export function field(session){
     if(o.container)return box(o)
     if(!a)return api.note(o.examine||name(o))
     if(a.skill&&skill!==a.skill||!matches(session,a.test))return api.warn(a.fail||o.examine||'No response.')
+    if(a.change){
+      const reason=preflight(session,a.apply)
+      if(reason)return api.warn(reason)
+      const m=session.zone.mapper
+      try{m.changeFixture(o.id,[api.player,...m.actors()])}
+      catch(e){return api.warn(e.message)}
+      ;(area.fixtures??={})[o.id]=true
+      api.refresh()
+      api.note(a.change.after)
+    }
     if(!apply(session,a.apply))return
     if(a.target)door(session.zone.mapper.scene.ids.get(a.target).o,true)
     if(a.dialogue)talk(a.dialogue,o)

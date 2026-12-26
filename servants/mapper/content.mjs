@@ -147,7 +147,11 @@ export function checkContent(root) {
       if(o.action){
         check(!o.container&&!o.door,'Use a separate fixture for '+o.id)
         const b=o.action
-        only(b,['verb','dialogue','target','apply','test','fail','skill'],o.id)
+        only(b,['verb','dialogue','target','apply','test','fail','skill','change'],o.id)
+        if(b.change){
+          only(b.change,['by','broken','after'],o.id)
+          check(text(b.change.after)&&!b.target&&!b.dialogue,'A moved or broken prop needs its own Look text on '+o.id)
+        }
         line(b.dialogue,o.id)
         if(b.verb)check(text(b.verb,28),'Invalid verb at '+o.id)
         if(b.skill)check(targetSkills.includes(b.skill),'Choose a targeted Skilldex skill on '+o.id)

@@ -41,7 +41,7 @@ export function jobText(session,id){
   return (q.endings?.[j.ending]||q.summary)+'\n'+openGoals(session,id).map(g=>(g.done?'✓  ':'·  ')+g.text).join('\n')
 }
 const entries=o=>Object.entries(o||{})
-function preflight({visit:v,api,root},e){
+export function preflight({visit:v,api,root},e){
   if(!e)return ''
   if(e.once&&v.rewards[e.once])return 'Already settled.'
   if(e.quest){
