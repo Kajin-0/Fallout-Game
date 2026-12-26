@@ -14,9 +14,9 @@ Updated 2026-12-26 · F01 World Mapper · [Master plan and F01 brief](MASTER_PLA
 | Narrative | [Revision 15](docs/story/) included in synced base. Later acts remain designs |
 | Owner / branch / worktree | F01 · `feature/f01-world-mapper` · `gate-f01-mapper` |
 | Start / deadline UTC | 2026-12-26 01:18:19 / 04:18:19. Feature freeze 03:53:19. Commit by 04:13:19 |
-| Phase | Inventory · +5 min · baseline passed in Chromium |
+| Phase | Catalog · +11 min · 65 registered pieces |
 | Evidence | Private artifact ID `F01.i5kuWjl6` · CLOCK.txt, logs, proof and checkpoints |
-| Next operation | Register, extract and inspect individual kit pieces |
+| Next operation | Define the shared document, transforms and path graph |
 
 ### Inputs inherited from prior inspection
 
@@ -28,12 +28,12 @@ Updated 2026-12-26 · F01 World Mapper · [Master plan and F01 brief](MASTER_PLA
 
 ## F01 acceptance ledger
 
-Unchecked means unverified in this assignment. Add a command, fixture, result or artifact reference beside each pass. Count only verified checks. A timeboxed shortfall remains visible. 2 of 15 verified.
+Unchecked means unverified in this assignment. Add a command, fixture, result or artifact reference beside each pass. Count only verified checks. A timeboxed shortfall remains visible. 4 of 15 verified.
 
 - [x] F01-01 · Baseline preserved with exact commit, worktree and repeatable legacy smoke result · 147 PASS, exit 0, logs/legacy-before.log
 - [x] F01-02 · All archive entries inventoried by type, dimensions and source · source/inventory.json and source/sources.jpg
-- [ ] F01-03 · Stable individual IDs, source locators and thumbnails available
-- [ ] F01-04 · At least 30 usable environmental pieces, actual count and exclusions recorded
+- [x] F01-03 · Stable individual IDs, source locators and thumbnails available · kit/catalog.json and kit/thumb
+- [x] F01-04 · At least 30 usable environmental pieces, 65 distinct cutouts · kit/contact.png and proof/alpha.png
 - [ ] F01-05 · Projection, inverse selection and hex round-trip fixtures pass
 - [ ] F01-06 · Versioned map schema and instance/prototype references validated
 - [ ] F01-07 · Place, select, move and delete visually
@@ -94,3 +94,4 @@ Next concrete operation
 - 2026-12-25 · Planning · Master roadmap and progress ledger initialized. No F01 implementation or session interaction.
 - 2026-12-26 01:20 UTC · F01 · Signed-off scope started on isolated branch from 46dd910. Legacy suite running with proof redirected outside Git.
 - 2026-12-26 01:23 UTC · F01-01/02 · Offline Chromium 156, Node 22.22.2, Playwright 1.64.1. `node servants/tools/qa_servants.cjs` 172.49 s. Python with Pillow 12.1.0, `import_kit.py inventory` 89.27 s, 624,536 KiB peak RSS. 52 files read, SHA-256 per member. Recovery remains 46dd910.
+- 2026-12-26 01:29 UTC · F01-03/04 · `import_kit.py build` 15.32 s, 290,596 KiB peak. 70 registered candidates from seven PNGs. Excluded two close alternates, two unreadable signs and a shelf with overlapping type. Tightened the machinery and rack masks after magnified inspection. 18 ground + 11 wall + 35 prop + 1 roof. 65 distinct RGBA hashes, 65 thumbnails reviewed, none marked approved.

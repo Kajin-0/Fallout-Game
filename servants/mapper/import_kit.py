@@ -1,0 +1,136 @@
+"""Read-only Map.zip inventory and registered cutouts for the local World Mapper."""
+import argparse
+import hashlib
+import json
+import time
+import zipfile
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+HERE = Path(__file__).resolve().parent
+
+
+def digest(stream):
+    h = hashlib.sha256()
+    while chunk := stream.read(1024 * 1024):
+        h.update(chunk)
+    return h.hexdigest()
+
+
+def contact(cards, output, cols, size, title):
+    w, h = size
+    rows = (len(cards) + cols - 1) // cols
+    board = Image.new("RGB", (cols * w + 32, rows * h + 82), "#161d21")
+    ink = ImageDraw.Draw(board)
+    ink.text((20, 16), title, font=ImageFont.load_default(24), fill="#e6bf7a")
+    for i, (file, name) in enumerate(cards):
+        x, y = 16 + i % cols * w, 64 + i // cols * h
+        ink.rounded_rectangle((x, y, x + w - 6, y + h - 6), 6, fill="#293238")
+        with Image.open(file) as src:
+            src.thumbnail((w - 24, h - 46), Image.Resampling.LANCZOS)
+            im = src.convert("RGBA")
+        board.paste(im, (x + (w - 6 - im.width) // 2, y + (h - 36 - im.height) // 2), im)
+        ink.text((x + 9, y + h - 30), name, font=ImageFont.load_default(15), fill="#e3e8e8")
+    board.save(output, quality=94)
+
+
+def inventory(archive, output):
+    output.mkdir(exist_ok=True, parents=True)
+    sheets = output / "sheets"
+    sheets.mkdir(exist_ok=True)
+    with archive.open("rb") as fp:
+        result = {"archiveSHA256": digest(fp), "entries": []}
+    cards = []
+    with zipfile.ZipFile(archive) as z:
+        for member in z.infolist():
+            if member.is_dir():
+                continue
+            file = member.filename
+            name = Path(file)
+            tag = name.stem.split("_")[0]
+            kind = "Reference" if name.parent.name == "Old" else tag
+            with z.open(member) as fp:
+                row = dict(file=file, kind=kind, bytes=member.file_size, sha256=digest(fp),
+                           format=name.suffix.lower()[1:], width=None, height=None, mode=None)
+            if name.suffix.lower() in (".jpg", ".jpeg", ".png"):
+                # Decode one image at a time. Never unpack the archive into the source tree.
+                with z.open(member) as stream, Image.open(stream) as im:
+                    row.update(width=im.width, height=im.height, mode=im.mode)
+                    im.thumbnail((1700, 1700), Image.Resampling.LANCZOS, reducing_gap=2.0)
+                    dest = sheets / (name.stem + ".png")
+                    im.save(dest, compress_level=1)
+                cards.append((dest, name.name))
+            result["entries"].append(row)
+            print(file, row["width"], row["height"], flush=True)
+    (output / "inventory.json").write_text(json.dumps(result, indent=2) + "\n")
+    contact(cards, output / "sources.jpg", 6, (265, 218), "World Mapper   /   source index    /    private reference")
+
+
+def extract(sheet, recipe):
+    l, t, r, b = recipe["rect"]
+    if not (0 <= l < r <= sheet.width and 0 <= t < b <= sheet.height):
+        raise ValueError("Off-sheet crop " + recipe["id"])
+    cut = sheet.crop((l, t, r, b)).convert("RGBA")
+    for rect in recipe.get("clear", []):
+        cut.paste((0, 0, 0, 0), rect)
+    if recipe["layer"] in ("terrain", "roof"):
+        # The source labels groups of four. Use just one cell inside the
+        # dividers. Its edge vectors are (96,-24) and (64,48) in the world.
+        w, h = cut.size
+        matte = Image.new("L", (w, h))
+        ImageDraw.Draw(matte).polygon([(0, h/3), (.6*w, 0), (w, h*2/3), (.4*w, h)], fill=255)
+        cut.putalpha(Image.composite(cut.getchannel("A"), Image.new("L", cut.size), matte))
+    if not cut.getbbox() or cut.getextrema()[3] != (0, 255):
+        raise ValueError("Invalid alpha " + recipe["id"])
+    return cut
+
+
+def build(archive, output):
+    spec = json.loads((HERE / "kit.json").read_text())
+    for folder in ["art", "thumb"]:
+        (output / folder).mkdir(parents=True, exist_ok=True)
+    cards, ids, hashes = [], set(), set()
+    manifest = {"id": "turnout", "version": 1, "sources": [], "pieces": []}
+    with zipfile.ZipFile(archive) as z:
+        for index, group in enumerate(spec):
+            file = group["file"]
+            with z.open(file) as stream:
+                if digest(stream) != group["sha256"]:
+                    raise ValueError(f"Source mismatch: {file}")
+            z.getinfo(group["reference"])
+            manifest["sources"].append({k: group[k] for k in ("file", "sha256", "reference")})
+            with z.open(file) as stream, Image.open(stream) as sheet:
+                for piece in group["pieces"]:
+                    key = piece["id"]
+                    cut = extract(sheet, piece)
+                    fingerprint = hashlib.sha256(cut.tobytes()).hexdigest()
+                    if key in ids or fingerprint in hashes:
+                        raise ValueError("Duplicate " + key)
+                    ids.add(key)
+                    hashes.add(fingerprint)
+                    art, thumb = f"art/{key}.png", f"thumb/{key}.png"
+                    cut.save(output / art)
+                    record = {k: v for k, v in piece.items() if k != "clear"}
+                    record.update(source=index, art=art, thumb=thumb, pixels=cut.size,
+                                  rgbaSHA256=fingerprint, grade="B", approved=False)
+                    manifest["pieces"].append(record)
+                    cut.thumbnail((164, 128), Image.Resampling.LANCZOS)
+                    cut.save(output / thumb)
+                    cards.append((output / art, piece["label"]))
+            print(file, len(group["pieces"]), flush=True)
+    (output / "catalog.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    contact(cards, output / "contact.png", 8, (181, 152),
+            f"Turnout   /   {len(cards)} pieces   /   local field kit")
+    print("Distinct IDs and RGBA hashes", len(ids))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=["inventory", "build"])
+    parser.add_argument("archive", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    started = time.monotonic()
+    (inventory if args.action == "inventory" else build)(args.archive, args.output)
+    print("Elapsed %.2f s" % (time.monotonic() - started))

@@ -1,0 +1,81 @@
+[
+  {"file": "Map/Tiles_001.png", "sha256": "ad3d15903047fa261096acec4159a79ed62d8ac9a6a3707bce3ee21fae39404a", "reference": "Map/Old/D9rqexC.jpg", "pieces": [
+    {"id": "sand", "label": "Hardpan", "layer": "terrain", "width": 160, "pivot": [0.5, 0.5], "foot": [], "tags": ["desert", "dirt"], "rect": [103, 1201, 327, 1302]},
+    {"id": "scree", "label": "Red scree", "layer": "terrain", "width": 160, "pivot": [0.5, 0.5], "foot": [], "tags": ["desert", "dirt"], "rect": [898, 1201, 1122, 1302]},
+    {"id": "dust", "label": "Dry clay", "layer": "terrain", "width": 160, "pivot": [0.5, 0.5], "foot": [], "tags": ["desert", "dirt"], "rect": [1692, 1201, 1916, 1302]},
+    {"id": "shale", "label": "Stony sand", "layer": "terrain", "width": 160, "pivot": [0.5, 0.5], "foot": [], "tags": ["desert", "dirt"], "rect": [104, 1495, 328, 1596]},
+    {"id": "track", "label": "Silty track", "layer": "terrain", "width": 160, "pivot": [0.5, 0.5], "foot": [], "tags": ["desert", "dirt", "path"], "rect": [902, 1496, 1126, 1597]},
+    {"id": "grit", "label": "Gravel", "layer": "terrain", "width": 160, "pivot": [0.5, 0.5], "foot": [], "tags": ["desert", "dirt", "path"], "rect": [105, 2091, 329, 2192]},
+    {"id": "loam", "label": "Packed dirt", "layer": "terrain", "width": 160, "pivot": [0.5, 0.5], "foot": [], "tags": ["dirt", "desert"], "rect": [898, 2990, 1122, 3091]},
+    {"id": "rut", "label": "Furrow", "layer": "terrain", "width": 160, "pivot": [0.5, 0.5], "foot": [], "tags": ["dirt", "desert"], "rect": [102, 3286, 326, 3387]},
+    {"id": "crack", "label": "Cracked clay", "layer": "terrain", "width": 160, "pivot": [0.5, 0.5], "foot": [], "tags": ["dirt", "desert"], "rect": [1694, 3286, 1918, 3387]},
+    {"id": "tread", "label": "Tread marks", "layer": "terrain", "width": 160, "pivot": [0.5, 0.5], "foot": [], "tags": ["dirt", "tracks", "desert"], "rect": [1693, 3884, 1917, 3985]},
+    {"id": "gravel-lip", "label": "Asphalt chips", "layer": "terrain", "width": 160, "pivot": [0.5, 0.5], "foot": [], "tags": ["asphalt", "road", "damaged"], "rect": [7906, 3881, 8130, 3982]},
+    {"id": "cement", "label": "Steel floor", "layer": "terrain", "width": 160, "pivot": [0.5, 0.5], "foot": [], "tags": ["floor", "slab"], "rect": [901, 301, 1125, 402]},
+    {"id": "green", "label": "Enamel", "layer": "terrain", "width": 160, "pivot": [0.5, 0.5], "foot": [], "tags": ["floor", "metal"], "rect": [1695, 600, 1919, 701]},
+    {"id": "copper", "label": "Rust plate", "layer": "terrain", "width": 160, "pivot": [0.5, 0.5], "foot": [], "tags": ["floor", "metal"], "rect": [2707, 300, 2931, 401]},
+    {"id": "rib", "label": "Roof tin", "layer": "roof", "width": 160, "pivot": [0.5, 0.5], "foot": [], "tags": ["roof", "corrugated", "steel", "metal"], "rect": [2708, 1793, 2932, 1894]},
+    {"id": "road", "label": "Blacktop", "layer": "terrain", "width": 160, "pivot": [0.5, 0.5], "foot": [], "tags": ["asphalt", "road"], "rect": [7907, 1794, 8131, 1895]},
+    {"id": "median", "label": "Lane stripe", "layer": "terrain", "width": 160, "pivot": [0.5, 0.5], "foot": [], "tags": ["asphalt", "road", "yellow"], "rect": [8703, 2092, 8927, 2193]},
+    {"id": "edge", "label": "Broken verge", "layer": "terrain", "width": 160, "pivot": [0.5, 0.5], "foot": [], "tags": ["asphalt", "road", "damaged"], "rect": [7907, 2689, 8131, 2790]},
+    {"id": "apron", "label": "Split tarmac", "layer": "terrain", "width": 160, "pivot": [0.5, 0.5], "foot": [], "tags": ["asphalt", "road", "damaged"], "rect": [7906, 3584, 8130, 3685]}
+  ]},
+  {"file": "Map/Walls_001.png", "sha256": "29af933b7df077445a18aa59a2bd3fd6915adc91d77fda4124366aa2023a5dca", "reference": "Map/Old/OYgLy9T.jpg", "pieces": [
+    {"id": "tin", "label": "Tin panel", "layer": "walls", "width": 96, "pivot": [0.5, 0.94495], "foot": [], "tags": ["salvage", "tin"], "axis": "u", "span": 1, "rect": [1199, 5562, 1345, 5891], "height": 218},
+    {"id": "patch", "label": "Patched tin", "layer": "walls", "width": 96, "pivot": [0.5, 0.94495], "foot": [], "tags": ["salvage", "tin"], "axis": "u", "span": 1, "rect": [1636, 5567, 1784, 5888], "height": 218},
+    {"id": "scrap", "label": "Scrap siding", "layer": "walls", "width": 192, "pivot": [0.5, 0.90083], "foot": [], "tags": ["salvage", "tin"], "axis": "u", "span": 2, "rect": [1953, 5544, 2242, 5898], "height": 242},
+    {"id": "frame", "label": "Bay entrance", "layer": "walls", "width": 192, "pivot": [0.5, 0.90083], "foot": [], "tags": ["salvage", "tin"], "axis": "u", "span": 2, "opening": [0.267, 0.69], "rect": [302, 6207, 544, 6559], "height": 242},
+    {"id": "cross", "label": "Tin return", "layer": "walls", "width": 64, "pivot": [0.5, 0.90083], "foot": [], "tags": ["salvage", "tin"], "axis": "v", "span": 1, "rect": [1654, 6198, 1753, 6556], "height": 242},
+    {"id": "rust", "label": "Rusted return", "layer": "walls", "width": 64, "pivot": [0.5, 0.90083], "foot": [], "tags": ["salvage", "tin"], "axis": "v", "span": 1, "rect": [2081, 6187, 2180, 6547], "height": 242},
+    {"id": "braced", "label": "Braced return", "layer": "walls", "width": 128, "pivot": [0.5, 0.83448], "foot": [], "tags": ["salvage", "tin"], "axis": "v", "span": 2, "rect": [1183, 6126, 1379, 6560], "height": 290},
+    {"id": "lattice", "label": "Vent window", "layer": "walls", "width": 192, "pivot": [0.5, 0.90083], "foot": [], "tags": ["salvage", "wood", "window"], "axis": "u", "span": 2, "rect": [1154, 6837, 1396, 7184], "height": 242},
+    {"id": "posters", "label": "Notice board", "layer": "walls", "width": 192, "pivot": [0.5, 0.90083], "foot": [], "tags": ["salvage", "wood", "posters"], "axis": "u", "span": 2, "rect": [1553, 6798, 1842, 7178], "height": 242},
+    {"id": "rail", "label": "Fence rail", "layer": "walls", "width": 144, "pivot": [0.5, 0.85714], "foot": [], "tags": ["fence", "timber", "wood"], "axis": "u", "span": 1.5, "rect": [1579, 5060, 1824, 5259], "height": 126},
+    {"id": "rails", "label": "Rail return", "layer": "walls", "width": 64, "pivot": [0.5, 0.82609], "foot": [], "tags": ["fence", "timber", "wood"], "axis": "v", "span": 1, "rect": [377, 5664, 479, 5860], "height": 138}
+  ]},
+  {"file": "Map/Scenery_001.png", "sha256": "a3b06826009e487df9c985075d630395dde48d5b8c2b13926af0ce15d5e27fc2", "reference": "Map/Old/HYzoowA.jpg", "pieces": [
+    {"id": "oil", "label": "Fuel drum", "layer": "props", "width": 54, "pivot": [0.5, 0.86], "foot": [25, 13], "tags": ["storage", "rusty", "red", "metal", "barrel"], "rect": [384, 434, 473, 565]},
+    {"id": "drum", "label": "Oil barrel", "layer": "props", "width": 53, "pivot": [0.5, 0.87], "foot": [24, 13], "tags": ["storage", "yellow", "metal", "drum"], "rect": [2085, 434, 2177, 566]},
+    {"id": "tyres", "label": "Tyre stack", "layer": "props", "width": 63, "pivot": [0.5, 0.88], "foot": [25, 13], "tags": ["rubber", "tires", "car"], "rect": [799, 823, 915, 1007]},
+    {"id": "tyre", "label": "Spare tyre", "layer": "props", "width": 55, "pivot": [0.5, 0.59], "foot": [], "tags": ["rubber", "spare", "tire", "floor"], "rect": [4416, 2493, 4525, 2574]},
+    {"id": "crate", "label": "Pine crates", "layer": "props", "width": 108, "pivot": [0.5, 0.8], "foot": [48, 23], "tags": ["storage", "boxes", "cargo", "wood"], "rect": [3507, 820, 3748, 1002]},
+    {"id": "rock", "label": "Granite pile", "layer": "props", "width": 130, "pivot": [0.5, 0.86], "foot": [57, 25], "tags": ["rock", "desert", "stones"], "rect": [3005, 254, 3372, 566]},
+    {"id": "stones", "label": "Stones", "layer": "props", "width": 84, "pivot": [0.5, 0.78], "foot": [24, 11], "tags": ["rock", "desert", "gravel"], "rect": [3922, 419, 4143, 563]},
+    {"id": "aloes", "label": "Aloes", "layer": "props", "width": 57, "pivot": [0.5, 0.85], "foot": [], "tags": ["grass", "desert", "plants"], "rect": [3096, 2883, 3312, 2992]},
+    {"id": "brush", "label": "Saltbush", "layer": "props", "width": 49, "pivot": [0.5, 0.89], "foot": [], "tags": ["grass", "desert", "plants"], "rect": [3537, 2894, 3684, 3014]},
+    {"id": "sump", "label": "Scrap heap", "layer": "props", "width": 117, "pivot": [0.5, 0.81], "foot": [41, 18], "tags": ["garbage", "junk", "barrel"], "rect": [4353, 2851, 4610, 3041]},
+    {"id": "axle", "label": "Broken axle", "layer": "props", "width": 102, "pivot": [0.5, 0.72], "foot": [], "tags": ["garbage", "junk"], "rect": [4765, 2900, 5049, 3028]},
+    {"id": "boxes", "label": "Freight", "layer": "props", "width": 100, "pivot": [0.5, 0.79], "foot": [40, 22], "tags": ["storage", "boxes", "cargo", "wood"], "rect": [6711, 5610, 6907, 5818]},
+    {"id": "roadster", "label": "Rust coupe", "layer": "props", "width": 283, "pivot": [0.5, 0.78], "foot": [124, 55], "tags": ["car", "wreck", "salvage", "metal"], "rect": [6210, 5980, 6877, 6312], "clear": [[320, 295, 445, 332]]},
+    {"id": "hydrant", "label": "Hydrant", "layer": "props", "width": 39, "pivot": [0.5, 0.9], "foot": [16, 11], "tags": ["water", "iron", "roadside"], "rect": [5945, 7599, 5996, 7698]},
+    {"id": "lamp", "label": "Yard lamp", "layer": "props", "width": 95, "pivot": [0.5, 0.94], "foot": [18, 10], "tags": ["lighting", "pole", "road"], "rect": [6357, 7486, 6424, 7734]},
+    {"id": "cactus", "label": "Saguaro", "layer": "props", "width": 58, "pivot": [0.5, 0.95], "foot": [22, 13], "tags": ["desert", "plants", "cactus"], "rect": [2078, 6035, 2185, 6319]}
+  ]},
+  {"file": "Map/Scenery_002.png", "sha256": "87c2f794347ec15c020fe9ed07b0d984766cbdcf777e1a53f49da52d86587b16", "reference": "Map/Old/QguVm74.jpg", "pieces": [
+    {"id": "street", "label": "Bent lamp", "layer": "props", "width": 92, "pivot": [0.724, 0.986], "foot": [14, 10], "tags": ["lamp", "lighting", "pole", "road"], "rect": [1595, 3798, 1749, 4202]},
+    {"id": "bench", "label": "Steel bench", "layer": "props", "width": 158, "pivot": [0.5, 0.76], "foot": [67, 23], "tags": ["metal", "table", "work"], "rect": [1140, 5681, 1464, 5863]},
+    {"id": "snag", "label": "Dry snag", "layer": "props", "width": 111, "pivot": [0.5, 0.94], "foot": [25, 15], "tags": ["tree", "desert", "dead"], "rect": [1610, 6515, 1778, 6754]},
+    {"id": "tanker", "label": "Water tanker", "layer": "props", "width": 341, "pivot": [0.5, 0.79], "foot": [148, 65], "tags": ["truck", "car", "water", "road"], "rect": [303, 7348, 1077, 7791]},
+    {"id": "motor", "label": "Engine block", "layer": "props", "width": 76, "pivot": [0.5, 0.84], "foot": [32, 17], "tags": ["tools", "parts", "metal", "repair"], "rect": [3104, 7617, 3284, 7820]},
+    {"id": "pipe", "label": "Pipe bundle", "layer": "props", "width": 213, "pivot": [0.5, 0.75], "foot": [81, 31], "tags": ["industrial", "metal"], "rect": [4462, 7447, 5107, 7832], "clear": [[0, 0, 92, 74]]},
+    {"id": "bin", "label": "Rubbish bin", "layer": "props", "width": 47, "pivot": [0.5, 0.88], "foot": [18, 10], "tags": ["metal", "garbage", "waste"], "rect": [1239, 6600, 1310, 6710]}
+  ]},
+  {"file": "Map/Scenery_003.png", "sha256": "aebde612309ef9ac0b85b8a4e215a65b239a4d0eed69fc65a6c2fbab9f3e94d8", "reference": "Map/Old/5s66X9I.jpg", "pieces": [
+    {"id": "cart", "label": "Load trailer", "layer": "props", "width": 195, "pivot": [0.42, 0.77], "foot": [72, 32], "tags": ["car", "wheels", "wagon", "parts"], "rect": [219, 728, 737, 1017]},
+    {"id": "racks", "label": "Tool rack", "layer": "props", "width": 142, "pivot": [0.5, 0.85], "foot": [60, 26], "tags": ["shelves", "wood", "tools"], "rect": [1928, 3827, 2322, 4219], "clear": [[0, 0, 298, 49], [163, 360, 394, 392]]},
+    {"id": "thorns", "label": "Dry thorns", "layer": "props", "width": 57, "pivot": [0.5, 0.89], "foot": [], "tags": ["desert", "plants", "scrub"], "rect": [1630, 4501, 1790, 4622]},
+    {"id": "drive", "label": "Belt drive", "layer": "props", "width": 200, "pivot": [0.61, 0.79], "foot": [78, 41], "tags": ["machine", "motor", "repair"], "rect": [790, 5244, 1430, 5744], "clear": [[0, 250, 157, 500]]},
+    {"id": "mat", "label": "Floor mat", "layer": "props", "width": 141, "pivot": [0.5, 0.5], "foot": [], "tags": ["floor", "path", "metal"], "rect": [277, 1735, 573, 1845]},
+    {"id": "cell", "label": "Coolant", "layer": "props", "width": 53, "pivot": [0.5, 0.89], "foot": [23, 14], "tags": ["green", "metal", "barrel"], "rect": [1239, 2578, 1338, 2710]}
+  ]},
+  {"file": "Map/Scenery_004.png", "sha256": "5db8a3dee6542297392d992b0619d71b99d63b300a30b13c2b0329db470f61b0", "reference": "Map/Old/wcSCVpK.jpg", "pieces": [
+    {"id": "juniper", "label": "Juniper", "layer": "props", "width": 152, "pivot": [0.48, 0.962], "foot": [30, 14], "tags": ["plant", "tree", "desert"], "rect": [7138, 186, 7367, 595]},
+    {"id": "tree", "label": "Ironwood", "layer": "props", "width": 137, "pivot": [0.37, 0.967], "foot": [27, 13], "tags": ["plant", "tree", "desert"], "rect": [7597, 158, 7810, 594]},
+    {"id": "weed", "label": "Sage", "layer": "props", "width": 52, "pivot": [0.5, 0.84], "foot": [], "tags": ["plant", "bush", "desert"], "rect": [6748, 491, 6861, 574]}
+  ]},
+  {"file": "Map/Items_004.png", "sha256": "dbd4fc520f48248df4d27ec9d6a3ede771eb390d41d9b9a401f4e5759c87c831", "reference": "Map/Old/N1vU5ui (1).jpg", "pieces": [
+    {"id": "desk", "label": "Dispatch desk", "layer": "props", "width": 155, "pivot": [0.5, 0.78], "foot": [60, 27], "tags": ["tools", "desk", "storage", "office"], "rect": [1950, 529, 2246, 732]},
+    {"id": "curio", "label": "Parts cabinet", "layer": "props", "width": 116, "pivot": [0.5, 0.84], "foot": [47, 20], "tags": ["wood", "shelves", "storage"], "rect": [1987, 31, 2193, 295]},
+    {"id": "case", "label": "Tool case", "layer": "props", "width": 57, "pivot": [0.5, 0.68], "foot": [], "tags": ["toolbox", "tools"], "rect": [2058, 1107, 2161, 1162]}
+  ]}
+]
