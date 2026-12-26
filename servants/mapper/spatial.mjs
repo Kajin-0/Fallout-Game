@@ -91,7 +91,10 @@ export function profile(e,physical) {
       Object.assign(flags,{sight:false,shot:false,damage:false,cover:.24,sound:.08,light:.20})
     if(o.sight!=null)flags.sight=o.sight
   }
-  return {...flags,...p.channels,...o.channels}
+  const values={...flags,...p.channels,...o.channels}
+  if(o.solid!==undefined&&o.channels?.move===undefined)values.move=o.solid
+  if(o.sight!==undefined&&o.channels?.sight===undefined)values.sight=o.sight
+  return values
 }
 
 function bounds(poly) {

@@ -1,0 +1,224 @@
+// The project is an envelope around ordinary version-one maps. Never write
+// a visited door, a dead actor or a playtest inventory into this document.
+import * as W from './world.mjs'
+import {channels,hit} from './spatial.mjs'
+import {destination} from './zone.mjs'
+
+export const FORMAT='servants.project'
+export const VERSION=1
+export const MAX_BYTES=12000000
+export const isProject=x=>x?.format===FORMAT
+export const documents=x=>isProject(x)?x.maps:[x]
+export const page=(x,id)=>documents(x).find(d=>d.id===(id||x.entry||x.id))
+export const ensure=(ok,message)=>{if(!ok)throw Error(message)}
+export const record=v=>v&&typeof v==='object'&&!Array.isArray(v)
+export const short=(s,max=64)=>typeof s==='string'&&s.trim()!==''&&s.length<=max&&!/[<>\u0000-\u0008]/.test(s)
+export const coord=a=>Array.isArray(a)&&a.length===2&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=160)
+const commonKeys=new Set(['__proto__','prototype','constructor'])
+export function safeTree(data,level=0){
+  ensure(level<40,'Document nesting too deep')
+  if(data && typeof data==='object'){
+    for(const k of Object.keys(data)){
+      ensure(!commonKeys.has(k),'Reserved field in document')
+      safeTree(data[k],level+1)
+    }
+  }else if(typeof data==='number')ensure(Number.isFinite(data),'Non-finite number')
+  return data
+}
+export function create(id,title,map){
+  const first={...structuredClone(map),spatial:1}
+  return {format:FORMAT,version:VERSION,id,title,revision:1,entry:first.id,maps:[first],
+    prototypes:{},assemblies:[],dialogues:{},quests:{},tokens:{},hero:{caps:24,bag:{},hour:10}}
+}
+export function addMap(root,reg,id,title,width=1970,height=1200,elevation=0){
+  ensure(isProject(root)&&W.validId(id)&&!page(root,id),'Choose a new map ID')
+  const map={...W.blank(reg,width,height),id,title,elevation,spatial:1,actors:[],exits:[]}
+  W.validate(map,reg)
+  root.maps.push(map)
+  return map
+}
+export function link(root,a,b,options={}){
+  ensure(a.map!==b.map,'Choose two different levels or districts')
+  const make=(u,v)=>{
+    const m=page(root,u.map)
+    ensure(m&&coord(u.cell)&&W.validId(u.id)&&!m.exits?.some(e=>e.id===u.id),'Invalid or duplicate exit on '+u.map)
+    return {id:u.id,label:u.label||'To '+page(root,v.map)?.title,cell:[...u.cell],to:v.map,target:v.id,...options}
+  }
+  const x=make(a,b),y=make(b,a)
+  ;(page(root,a.map).exits??=[]).push(x)
+  ;(page(root,b.map).exits??=[]).push(y)
+  return [x,y]
+}
+export function unlink(root,map,id) {
+  const exit=map.exits?.find(e=>e.id===id)
+  if(!exit)return
+  const other=page(root,exit.to)
+  if(other)other.exits=(other.exits||[]).filter(e=>!(e.id===exit.target&&e.to===map.id&&e.target===id))
+  map.exits=map.exits.filter(e=>e.id!==id)
+}
+export function landing(root,exit){
+  const map=page(root,exit.to)
+  const dest=map?.exits?.find(e=>e.id===exit.target)
+  const cell=exit.arrival||dest?.cell||(!exit.target&&map?.spawn)
+  return map&&cell?{map,cell,point:W.hex(map,...cell),dest}:null
+}
+
+// No art paths or dimensions can be substituted by a project. A local
+// prototype affects *all* instances which have no explicit override.
+export function registry(base,root){
+  if(!isProject(root)||!Object.keys(root.prototypes||{}).length)return base
+  const reg=new Map(base)
+  for(const [id,fields] of Object.entries(root.prototypes)){
+    const p=base.get(id)
+    ensure(p&&record(fields),'Unknown prototype '+id)
+    for(const [k,v] of Object.entries(fields)){
+      const pair=Array.isArray(v)&&v.length===2
+      const valid=k==='pivot'?p.layer==='props'&&pair&&v.every(n=>Number.isFinite(n)&&n>=0&&n<=1)
+        :k==='foot'?p.layer==='props'&&pair&&v.every(n=>Number.isInteger(n)&&n>=1&&n<=280)
+        :k==='channels'?['walls','props'].includes(p.layer)&&record(v)&&Object.entries(v).every(([c,n])=>channels.includes(c)&&
+          (typeof n==='boolean'||['sound','light','cover'].includes(c)&&Number.isFinite(n)&&n>=0&&n<=1))
+        :k==='approved'?typeof v==='boolean'
+        :k==='grade'?['A','B','C'].includes(v)
+        :['family','material'].includes(k)&&short(v,44)
+      ensure(valid,'Invalid prototype property '+id+' / '+k)
+    }
+    reg.set(id,Object.freeze({...p,...fields,channels:{...p.channels,...fields.channels}}))
+  }
+  return reg
+}
+export function validate(root,base){
+  safeTree(root)
+  if(!isProject(root))return W.validate(root,base)
+  ensure(root.version===VERSION,'Unsupported project version')
+  ensure(W.validId(root.id)&&short(root.title)&&Number.isInteger(root.revision)&&root.revision>0,'Invalid project identity or revision')
+  ensure(Array.isArray(root.maps)&&root.maps.length>0&&root.maps.length<=32,'A project needs 1 to 32 maps')
+  for(const k of ['prototypes','quests','dialogues','tokens','hero'])if(root[k]!=null)ensure(record(root[k]),'Invalid '+k)
+  const reg=registry(base,root),names=new Set(),people=new Set()
+  for(const m of root.maps){
+    W.validate(m,reg)
+    ensure(!names.has(m.id),'Repeated map '+m.id)
+    names.add(m.id)
+    ensure(m.spatial===1&&short(m.title),'Project map needs a title and the shared spatial profile')
+    const local=new Set(m.objects.map(o=>o.id))
+    for(const a of m.actors||[]){
+      ensure(!people.has(a.id)&&!['yardDog','companion','enemy','cache','dose','keeper','fitter'].includes(a.id),'Duplicate or reserved person '+a.id)
+      people.add(a.id);local.add(a.id)
+    }
+    ensure(!m.exits||Array.isArray(m.exits)&&m.exits.length<=40,'Invalid exits on '+m.id)
+    for(const e of m.exits||[]){
+      ensure(W.validId(e.id)&&!local.has(e.id)&&short(e.label)&&coord(e.cell)&&W.validId(e.to)&&
+        (e.target===undefined||W.validId(e.target))&&(!e.arrival||coord(e.arrival)),'Invalid exit on '+m.id)
+      local.add(e.id)
+    }
+  }
+  ensure(names.has(root.entry),'Entry map is missing')
+  const sets=new Set()
+  ensure(!root.assemblies||Array.isArray(root.assemblies)&&root.assemblies.length<=256,'Invalid assembly library')
+  for(const a of root.assemblies||[]){
+    ensure(W.validId(a.id)&&!sets.has(a.id)&&short(a.name)&&Array.isArray(a.objects)&&a.objects.length<=500,'Invalid assembly')
+    sets.add(a.id)
+    const ids=new Set()
+    for(const o of a.objects){
+      ensure(reg.has(o.proto)&&W.validId(o.id)&&!ids.has(o.id)&&Number.isFinite(o.x)&&Number.isFinite(o.y),'Invalid assembly part '+o.id)
+      ids.add(o.id)
+    }
+    for(const t of a.floor||[])ensure(t.length===3&&Number.isInteger(t[0])&&Number.isInteger(t[1])&&reg.get(t[2])?.layer==='terrain','Invalid assembly floor')
+  }
+  return root
+}
+export function decode(text,base){
+  ensure(typeof text==='string'&&text.length<=MAX_BYTES,'Project file is too large')
+  return validate(JSON.parse(text),base)
+}
+export const encode=(doc,base)=>JSON.stringify(validate(doc,base),null,2)+'\n'
+export function manifest(map,reg){
+  const pieces=new Set(Object.values(map.terrain))
+  for(const o of map.objects){
+    pieces.add(o.proto)
+    if(o.door)pieces.add(o.door.leaf||(reg.get(o.proto).axis==='u'?'staff-door-u':'staff-door-v'))
+  }
+  const skins=new Set((map.actors||[]).map(a=>a.skin||'Peasant'))
+  const estimate=[...pieces].reduce((n,id)=>{const [x,y]=reg.get(id)?.pixels||[0,0];return n+x*y*4},0)
+  return {id:map.id,level:map.elevation||0,pieces:[...pieces].sort(),skins:[...skins].sort(),sourceRGBA:estimate}
+}
+export function unlocked(map) {
+  if(!map.objects.some(o=>o.door&&!o.door.open))return map
+  return {...map,objects:map.objects.map(o=>o.door?{...o,door:{...o.door,open:true,locked:false}}:o)}
+}
+
+// Audit the graph after physical unlocks as well as the authored starting
+// state. A lock may be deliberate. A doorway with no traversable edge isn't.
+export function audit(root,base) {
+  validate(root,base)
+  const reg=registry(base,root), errors=[],warnings=[],maps=[], reached=new Set()
+  const scenes=new Map()
+  for(const m of documents(root)){
+    const strict=!!m.spatial
+    const now=W.compile(m,reg), open=unlocked(m)
+    const s=open===m?now:W.compile(open,reg)
+    scenes.set(m.id,s)
+    const fail=msg=>errors.push(m.id+' · '+msg)
+    const note=msg=>warnings.push(m.id+' · '+msg)
+    const issue=strict?fail:note
+    if(!now.start)fail('Blocked start')
+    if(s.islands.length)note(s.islands.length+' isolated hexes with doors open')
+    const actors=new Set()
+    for(const a of m.actors||[]){
+      const c=s.at(a)
+      if(!c||!s.cells.includes(c)||!now.at(a)||a.x!==c.x||a.y!==c.y)fail('No reachable home hex for '+a.id)
+      if(actors.has(c)||c===s.start)fail('Occupied start at '+a.id)
+      actors.add(c)
+      for(const uv of a.patrol||[]){
+        const p=coord(uv)&&s.at(W.hex(m,...uv))
+        if(!p||!s.cells.includes(p))fail('Bad patrol for '+a.id)
+      }
+    }
+    const exitSites=new Set()
+    for(const e of m.exits||[]){
+      const c=s.at(W.hex(m,...e.cell))
+      if(!s.cells.includes(c)||!now.at(W.hex(m,...e.cell))||actors.has(c)||exitSites.has(c))fail('No clear exit at '+e.id)
+      exitSites.add(c)
+      const link=landing(root,e)
+      if(!link)fail('Missing destination for '+e.id)
+      else if(e.target&&!e.oneWay&&(link.dest?.to!==m.id||link.dest?.target!==e.id))fail('Return link disagrees at '+e.id)
+    }
+    const rooms=new Set(),sites=new Set(),inside=new Set(s.cells.map(c=>W.address(m,c)))
+    for(const e of s.roofs){
+      const at=W.address(m,e.o)
+      if(sites.has(at))issue('Overlapping roof '+e.o.id)
+      sites.add(at)
+      if(inside.has(at))rooms.add(e.group)
+    }
+    for(const id of new Set(s.roofs.map(e=>e.group)))if(!rooms.has(id))issue('No reachable room under '+id)
+    const portals=[]
+    for(const e of s.groundObjects){
+      const {o,p}=e
+      if((o.container||o.action||o.door)&&!W.approach(s,destination(e)))issue('No approach to '+o.id)
+      if(o.cutaway&&!rooms.has(e.group))note('No occupied roof for '+o.id)
+      if(o.target&&!s.ids.has(o.target))fail('Missing local target for '+o.id)
+      if(!p.opening||!e.solid)continue
+      const closed=W.describe({...o,door:{open:false}},reg)
+      const a=s.cells.find(c=>Math.abs(c.x-e.anchor.x)<e.dx+100&&Math.abs(c.y-e.anchor.y)<Math.abs(e.dy)+84&&
+        c.near.some(n=>hit(closed.shapes[0],c,n)!==null))
+      if(!a)(o.door?issue:note)('No crossing through '+o.id)
+      else portals.push(o.id)
+    }
+    maps.push({id:m.id,objects:m.objects.length,terrain:Object.keys(m.terrain).length,residents:actors.size,
+      merchants:(m.actors||[]).filter(a=>a.shop).length,containers:m.objects.filter(o=>o.container).length,
+      reachable:now.cells.length,unlocked:s.cells.length,portals,rooms:[...rooms],exits:(m.exits||[]).length,assets:manifest(m,reg).pieces.length})
+  }
+  const queue=[page(root)],visit=new Set()
+  for(let i=0;i<queue.length;i++){
+    const m=queue[i];if(visit.has(m.id))continue
+    visit.add(m.id)
+    for(const e of m.exits||[]){
+      const row=landing(root,e);if(!row)continue
+      const scene=scenes.get(row.map.id),dest=scene.at(row.point)
+      if(!dest||!scene.cells.includes(dest)||W.blocker(scene.solids,row.point)||row.map.actors?.some(a=>scene.at(a)===dest))
+        errors.push(m.id+' · blocked arrival from '+e.id)
+      else if(!reached.has(row.map.id)){reached.add(row.map.id);queue.push(row.map)}
+    }
+  }
+  for(const m of maps)if(!visit.has(m.id))errors.push('Disconnected map '+m.id)
+  return {id:root.id,maps,errors,warnings}
+}

@@ -1,6 +1,7 @@
 // Editor operations are independent of the DOM. Only the result of a gesture
 // reaches map history, even for a brush stroke, a linked move or a room copy.
 import * as W from './world.mjs'
+import {remap} from './references.mjs'
 
 const at=(a,b)=>a.x===b.x && a.y===b.y
 const origin=(o,delta)=>({x:o.x+delta.x,y:o.y+delta.y})
@@ -60,6 +61,7 @@ export function recenter(entry,mouse) {
 }
 
 export function duplicate(map,reg,source,mouse) {
+  source=structuredClone(source)
   const first=source[0], p=reg.get(first.proto)
   const offset=source.some(o=>reg.get(o.proto).layer!=='props')
     ? (p.axis==='v'?W.V:W.U) : [W.HEX.dx,0]
@@ -76,22 +78,37 @@ export function duplicate(map,reg,source,mouse) {
   const shifted=target && move({map,groundObjects:[]},entries,entries[0],target,false,1)
   const useOffset=!shifted || at(first,shifted[0])
   const pasted=useOffset ? source.map(o=>({...o,x:o.x+offset[0]*spacing,y:o.y+offset[1]*spacing})) : shifted
-  const links=new Map(), rooms=new Map()
+  const links=new Map(), rooms=new Map(),index=new Map(),copies=new Map()
+  const used=new Set(map.objects.map(o=>o.prefab?.instance).filter(Boolean))
   // Copying a complete roof makes a new cutaway room. A lone wall stays in its room.
   for (const o of pasted) if (reg.get(o.proto).layer==='roof') rooms.set(o.group||'bay',null)
   for (const o of pasted) {
+    const prior=o.id
     Object.assign(o,W.instance(map,o.proto,o))
+    index.set(prior,o.id)
+    if(o.prefab){
+      const source=o.prefab.instance
+      if(!copies.has(source)){
+        let n=1
+        while(used.has('copy-'+n))n++
+        const name='copy-'+n
+        used.add(name);copies.set(source,name)
+      }
+      o.prefab.instance=copies.get(source)
+    }
+    if(o.foundation)o.foundation.under=map.terrain[W.address(map,o)]
     if (o.bundle) {
       if (!links.has(o.bundle)) links.set(o.bundle,nextName(map.objects,'bundle','set-'))
       o.bundle=links.get(o.bundle)
     }
     const old=o.group||'bay'
-    if (rooms.has(old) && reg.get(o.proto).layer!=='props') {
+    if (rooms.has(old) && (o.group || reg.get(o.proto).layer!=='props')) {
       if (!rooms.get(old)) rooms.set(old,nextName(map.objects,'group','room-'))
       o.group=rooms.get(old)
     }
     map.objects.push(o)
   }
+  for(const o of pasted)remap(o,index)
   return pasted.map(o=>o.id)
 }
 

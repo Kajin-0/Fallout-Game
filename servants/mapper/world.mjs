@@ -127,6 +127,9 @@ export function validate(map, reg) {
       Math.abs(obj.slope)<=1, 'Invalid footprint angle on '+obj.id)
     if ('offset' in obj) require(pair(obj.offset) && obj.offset.every(v => Math.abs(v) <= 128), 'Invalid art offset')
     checkObject(obj,p,reg)
+    if(obj.foundation)require(p.layer==='roof'&&reg.get(obj.foundation.material)?.layer==='terrain'&&
+      reg.get(obj.foundation.under)?.layer==='terrain','Invalid floor binding on '+obj.id)
+    if(obj.prefab)require([obj.prefab.instance,obj.prefab.source,obj.prefab.local].every(validId),'Invalid assembly reference')
     if (obj.container) require(p.layer === 'props', 'Only props can be containers')
     if (p.layer === 'roof') require(!obj.solid && !obj.sight, 'A roof must leave the floor accessible')
   }
@@ -209,8 +212,8 @@ export function describe(o, reg) {
     rect.x -= p.overhang[0]
     rect.w += p.overhang[0] + p.overhang[1]
   }
-  const solid = o.channels?.move ?? o.solid ?? (wall || !!foot.length)
-  const sight = o.sight ?? (solid && !p.tags.includes('fence'))
+  const solid = o.channels?.move ?? o.solid ?? p.channels?.move ?? (wall || !!foot.length)
+  const sight = o.sight ?? p.channels?.sight ?? (solid && !p.tags.includes('fence'))
   const shapes = []
   if(o.footprints){
     for(const part of o.footprints)shapes.push(part.poly.map(([u,v])=>({x:x+u*scale,y:y+v*scale})))
