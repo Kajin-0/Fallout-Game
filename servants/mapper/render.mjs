@@ -86,6 +86,7 @@ export function tile(g, image, p) {
 }
 
 function shadow(g, e, data) {
+  if(e.o.castsShadow===false)return
   const {anchor:a,rect:r,p} = e
   if (p.layer==='walls') {
     g.fillStyle='rgba(29,14,5,.23)'
@@ -126,6 +127,18 @@ export function floor(scene, art) {
     const a=art.get(id), p=project(map,...address.split(',').map(Number))
     if (a.blend) tile(g,art.get('loam').image,p)
     tile(g,a.blend || a.image,p)
+  }
+  // Subterranean maps expose only the excavated floor. Keep a small,
+  // shaded lip beyond its boundary so a bank of rubble can overhang it.
+  if(map.indoor&&map.boundary){
+    g.save()
+    path(g,map.boundary.map(([x,y])=>({x,y})))
+    g.rect(-180,-180,bg.width+360,bg.height+360)
+    g.shadowBlur=68
+    g.shadowColor='#040506'
+    g.fillStyle='#09090ce6'
+    g.fill('evenodd')
+    g.restore()
   }
   // Shallow contact shade along each real sill, including both jambs.
   g.save()
@@ -196,7 +209,10 @@ export function drawPiece(g,e,art,cut=0,opacity=1) {
     g.drawImage(img,x-1,y-1,w+2,h+2)
   } else if (e.p.layer==='roof') {
     tile(g,img,{x,y:y+24})
-  } else g.drawImage(img,x,y,w,h)
+  } else {
+    if(e.o.cutaway)g.globalAlpha=opacity*(1-cut)
+    g.drawImage(img,x,y,w,h)
+  }
   g.restore()
 }
 
@@ -206,7 +222,7 @@ export function pick(scene,art,point,open,locked) {
   const list=scene.pickIndex?.(point.x,point.y) || [...scene.groundObjects,...scene.roofs]
   for (let i=list.length-1;i>=0;i--) {
     const e=list[i], r=e.rect
-    if ((open&&e.p.layer==='roof')||locked?.has(e.p.layer)) continue
+    if ((open&&(e.p.layer==='roof'||e.o.onRoof||(!e.dx&&e.o.cutaway)))||locked?.has(e.p.layer)) continue
     const u=(point.x-r.x)/r.w, v=(point.y-r.y)/r.h
     if (u<0 || v<0 || u>=1 || v>=1) continue
     if (open && e.o.cutaway && e.dx && !contains(strip(e),point)) continue
@@ -240,6 +256,10 @@ export function roofSurfaces(scene,art) {
     if (!groups.has(e.group)) groups.set(e.group,[])
     groups.get(e.group).push(e)
   }
+  if(!scene.hidden?.has('props')&&!scene.hidden?.has('roof'))for(const e of scene.fittings||[]){
+    if(!groups.has(e.group))groups.set(e.group,[])
+    groups.get(e.group).push(e)
+  }
   const covers=new Map()
   for (const [id,entries] of groups) {
     const x=Math.floor(Math.min(...entries.map(e=>e.rect.x)))-5
@@ -248,9 +268,10 @@ export function roofSurfaces(scene,art) {
     const h=Math.ceil(Math.max(...entries.map(e=>e.rect.y+e.rect.h)))-y+5
     const top=surface(w,h), g=top.getContext('2d')
     g.translate(-x,-y)
-    const anchors=new Set(entries.map(e=>e.o.x+','+e.o.y))
-    for (const e of entries) drawPiece(g,e,art)
-    for (const {o} of entries) {
+    const slabs=entries.filter(e=>!e.o.onRoof)
+    const anchors=new Set(slabs.map(e=>e.o.x+','+e.o.y))
+    for (const e of slabs) drawPiece(g,e,art)
+    for (const {o} of slabs) {
       const corners=diamond(scene.map,...unproject(scene.map,o),ROOF)
       const ns=[[0,-1],[1,0],[0,1],[-1,0]]
       ns.forEach(([i,j],k)=>{
@@ -267,6 +288,11 @@ export function roofSurfaces(scene,art) {
         g.lineWidth=1.5
         g.stroke()
       })
+    }
+    for(const e of entries)if(e.o.onRoof){
+      const raised={...e,anchor:{x:e.anchor.x,y:e.anchor.y-ROOF}}
+      shadow(g,raised,art.get(e.p.id))
+      drawPiece(g,e,art)
     }
     covers.set(id,{top,x,y})
   }

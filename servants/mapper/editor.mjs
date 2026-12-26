@@ -162,7 +162,7 @@ function inspector() {
     html+='<h3>'+ui.selection.length+' objects'+(linked?' · Group':'')+'</h3>'+
       '<p>Drag together. Shift adds or removes a selection. Ctrl picks one member.</p>'+
       '<div class="row">'+number('x','Lead X',en.o.x,-160,doc.width+160)+number('y','Lead Y',en.o.y,-72,doc.height+72)+'</div>'
-    const structure=list.filter(e=>e.p.layer!=='props')
+    const structure=list.filter(e=>e.p.layer!=='props'||e.o.onRoof||e.o.cutaway)
     if (structure.length) {
       const groups=new Set(structure.map(e=>e.group))
       html+=field('group','Room for walls and roofs',groups.size===1?structure[0].group:'')
@@ -175,7 +175,7 @@ function inspector() {
     const [dx,dy]=o.offset||[0,0]
     html+=preview(p,o.id)+'<label>Name<input data-field="label" type="text" maxlength="48" value="'+escape(o.label||p.label)+'"></label>'+
       '<div class="row">'+number('x','Floor X',o.x,-160,doc.width+160)+number('y','Floor Y',o.y,-72,doc.height+72)+'</div>'+
-      '<div class="row">'+number('dx','Art offset X',dx,-128,128)+number('dy','Art offset Y',dy,-128,128)+'</div>'
+      '<div class="row">'+number('dx','Art offset X',dx,-128,128)+number('dy','Art offset Y',dy,-520,128)+'</div>'
     if (p.layer==='props') {
       const [rx=20,ry=12]=o.foot||p.foot
       html+='<details id="shape" '+(ui.tune?'open':'')+'><summary>Anchor &amp; footprint</summary>'+
@@ -184,10 +184,15 @@ function inspector() {
         '<div class="row">'+number('slope','Slope %',Math.round(en.slope*100),-100,100)+
         '<button id="resetShape">Reset</button></div></details>'
     }
-    if (p.layer!=='roof') html+=check('solid','Blocks movement',en.solid)+check('sight','Blocks sight',en.sight)
-    if (p.layer==='props') html+=check('container','Parts container',o.container)
+    if (p.layer!=='roof'&&!o.onRoof) html+=check('solid','Blocks movement',en.solid)+check('sight','Blocks sight',en.sight)
+    if (p.layer==='props') {
+      if(!o.onRoof)html+=check('container','Parts container',o.container)
+      if(!o.container&&!o.action&&!o.footprints)html+=check('onRoof','Fit to roof',o.onRoof)
+      if(!o.onRoof)html+=check('cutaway','Hide with façade',o.cutaway)
+      if(!p.bakedShadow&&!p.flat)html+=check('castsShadow','Cast shadow',o.castsShadow!==false)
+    }
     if (p.layer==='walls') html+=check('cutaway','Cut away on entry',o.cutaway)
-    if (p.layer!=='props') html+=field('group','Room group',en.group)+'<div class="inline-tools"><button id="roomSelect">Select room</button></div>'
+    if (p.layer!=='props'||o.onRoof||o.cutaway) html+=field('group','Room group',en.group)+'<div class="inline-tools"><button id="roomSelect">Select room</button></div>'
     html+=groupTools(en)
   } else if (at && doc.terrain[at]) {
     const p=kit.reg.get(doc.terrain[at])
@@ -410,7 +415,7 @@ function link(join) {
   })
 }
 function selectRoom(en) {
-  const group=scene.entries.filter(e=>e.p.layer!=='props' && e.group===en.group)
+  const group=scene.entries.filter(e=>(e.p.layer!=='props'||e.o.onRoof||e.o.cutaway) && e.group===en.group)
   if (group.some(e=>locks.has(e.p.layer))) return toast('Unlock the room layers first.')
   ui.cut=false
   selectMode('select',group.map(e=>e.o.id))
@@ -486,9 +491,14 @@ function property(event) {
       const d=value-o[key]
       for (const member of items) member[key]+=d
     } else if (key==='group') {
-      for (const item of items) if (kit.reg.get(item.proto).layer!=='props') item.group=value||'bay'
-    } else if (key==='cutaway') {
-      for (const item of items) if (kit.reg.get(item.proto).layer==='walls') item.cutaway=value
+      for (const item of items) if (kit.reg.get(item.proto).layer!=='props'||item.onRoof||item.cutaway) item.group=value||'bay'
+    } else if (key==='onRoof'||key==='cutaway') {
+      for(const item of items){
+        if(items.length>1&&kit.reg.get(item.proto).layer!=='walls')continue
+        item[key]=value
+        if(value)item.group ||= scene.roofCells.get(W.address(m,item))||ui.room||'bay'
+      }
+      if(key==='onRoof'&&value)ui.cut=false
     } else if (key==='dx'||key==='dy') {
       o.offset ||= [0,0]
       o.offset[key==='dx'?0:1]=value

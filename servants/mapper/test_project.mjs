@@ -116,3 +116,30 @@ for(const name of ['mile-nine','mile-nine-a','mile-nine-b']){
   assert.equal(doc.spatial,undefined)
 }
 pass('Original and revised version-one documents stay standalone')
+
+{
+  const tested=plain()
+  const c=W.project(tested,1,1)
+  const duct={id:'stack',proto:'chimney',onRoof:true,group:'house',x:c.x+80,y:c.y+12}
+  const roof={id:'tile',proto:'rib',group:'house',x:c.x,y:c.y}
+  tested.objects.push(roof,duct)
+  const draft=X.create('vents','Vents',tested)
+  const scene=W.compile(tested,reg)
+  const fit=scene.ids.get(duct.id)
+  assert.equal(scene.fittings.length,1)
+  assert.equal(fit.rect.y,W.describe({...duct,onRoof:false},reg).rect.y-W.ROOF)
+  assert(!scene.groundObjects.includes(fit))
+  assert(!fit.solid&&!fit.sight&&!fit.shapes.length)
+  assert.equal(scene.pickIndex(fit.anchor.x,fit.anchor.y-W.ROOF).at(-1),fit)
+  assert.deepEqual(X.audit(draft,reg).errors,[])
+  const drag=D.recenter(fit,{x:duct.x,y:duct.y-W.ROOF})
+  assert.equal(drag.y,duct.y)
+  const town=structuredClone(tested)
+  D.duplicate(town,reg,town.objects)
+  assert.equal(town.objects[2].group,town.objects[3].group)
+  assert.notEqual(town.objects[2].group,'house')
+  draft.maps[0].objects[1].group='missing'
+  assert(X.audit(draft,reg).errors.some(e=>e.includes('Fitting')))
+  assert.throws(()=>W.validate({...tested,objects:[{...duct,container:true}]},reg))
+  pass('Roof fittings follow their own room, elevation and copy without adding obstacles or remote access')
+}

@@ -185,7 +185,7 @@ export function viewport(canvas, art) {
     if (trace) drawTrace(scene.start,trace,z)
     if (!ghosts.length) for (const id of selection) {
       const e=scene.ids.get(id)
-      if (!e || (cut && e.p.layer==='roof')) continue
+      if (!e || (cut && (e.p.layer==='roof'||e.o.onRoof||(!e.dx&&e.o.cutaway)))) continue
       if (!(cut && e.o.cutaway && e.dx)) outline(e)
       marker(e,z,tune)
     }

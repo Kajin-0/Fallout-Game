@@ -57,6 +57,7 @@ export function recenter(entry,mouse) {
   const p=whole(mouse)
   const pivot=[(p.x-r.x)/r.w,(p.y-r.y)/r.h]
   if (pivot.some(v=>v<0 || v>1)) throw Error('Pick a foot point within the image.')
+  if(o.onRoof)p.y+=W.ROOF
   return {...o,...p,offset:[0,0],pivot}
 }
 

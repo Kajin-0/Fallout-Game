@@ -113,7 +113,7 @@ export function validate(map, reg) {
     require(Number.isFinite(obj.x) && Number.isFinite(obj.y) &&
       obj.x >= -160 && obj.x <= map.width+160 && obj.y >= -72 && obj.y <= map.height+72,
       'Position outside the map on ' + obj.id)
-    for (const flag of ['solid','sight','cutaway','container']) {
+    for (const flag of ['solid','sight','cutaway','container','onRoof','castsShadow']) {
       require(!(flag in obj) || typeof obj[flag] === 'boolean', 'Invalid ' + flag + ' on ' + obj.id)
     }
     if ('label' in obj) require(typeof obj.label === 'string' && obj.label.length <= 48, 'Invalid object label')
@@ -125,7 +125,9 @@ export function validate(map, reg) {
       obj.foot.every(v=>Number.isInteger(v) && v>=1 && v<=280), 'Invalid footprint on '+obj.id)
     if ('slope' in obj) require(p.layer==='props' && Number.isFinite(obj.slope) &&
       Math.abs(obj.slope)<=1, 'Invalid footprint angle on '+obj.id)
-    if ('offset' in obj) require(pair(obj.offset) && obj.offset.every(v => Math.abs(v) <= 128), 'Invalid art offset')
+    if ('offset' in obj) require(pair(obj.offset) && Math.abs(obj.offset[0])<=128 && obj.offset[1]>=-520 && obj.offset[1]<=128, 'Invalid art offset')
+    if(obj.onRoof)require(p.layer==='props' && obj.group && !obj.container && !obj.action && !obj.door && !obj.footprints,
+      'Roof fittings need a room and no floor interaction on '+obj.id)
     checkObject(obj,p,reg)
     if(obj.foundation)require(p.layer==='roof'&&reg.get(obj.foundation.material)?.layer==='terrain'&&
       reg.get(obj.foundation.under)?.layer==='terrain','Invalid floor binding on '+obj.id)
@@ -210,7 +212,7 @@ export function describe(o, reg) {
   const [vx,vy] = wall ? (p.axis === 'u' ? U : V) : [0,0]
   const dx = wall ? vx*p.span : 0, dy = wall ? vy*p.span : 0
   const anchor = {x:x+dx/2+(roof?80:0),y:y+dy/2+(roof?12:0)}
-  const z = roof ? ROOF : 0
+  const z = roof || o.onRoof ? ROOF : 0
   const scale=o.scale??1, w=p.width*scale, h=roof?72:scale*(p.height || p.width*p.pixels[1]/p.pixels[0])
   const pivot = o.pivot || p.pivot, foot = (o.foot || p.foot).map(v=>v*scale)
   const slope = o.slope ?? p.slope ?? (foot[0]>55 ? -.16 : 0)
@@ -232,7 +234,7 @@ export function describe(o, reg) {
       // Narrow bands stop movement even when neither hex center lies in them.
       shapes.push([[a,-6],[b,-6],[b,6],[a,6]].map(([t,d]) => ({x:x+dx*t,y:y+dy*t+d})))
     }
-  } else if (!roof) {
+  } else if (!roof && !o.onRoof) {
     const [rx=20,ry=12] = foot
     shapes.push(Array.from({length: 10}, (_,i) => {
       const a = i*Math.PI/5, u = rx*Math.cos(a)
@@ -245,7 +247,7 @@ export function describe(o, reg) {
     const id=leafId(o,p),half=(reg.get(id)?.span||1)/2
     if(reg.has(id))leaf=describe({id:o.id,proto:id,x:x+dx*((a+b)/2-half/p.span),y:y+dy*((a+b)/2-half/p.span)},reg)
   }
-  return {o,p,anchor,rect,dx,dy,foot,pivot,slope,solid,sight,shapes,leaf,group:o.group || 'bay'}
+  return {o,p,anchor,rect,dx,dy,foot,pivot,slope,solid:!o.onRoof&&solid,sight:!o.onRoof&&sight,shapes,leaf,group:o.group || 'bay'}
 }
 
 // Only registered views can rotate a painted object. Preserve its floor pin.
@@ -287,7 +289,8 @@ export function compile(map, reg, previous=null) {
   for (const c of byHex.values()) (connected.has(c) ? cells : islands).push(c)
   const ids = new Map(entries.map(e => [e.o.id,e]))
   const roofs = entries.filter(e => e.p.layer === 'roof')
-  const groundObjects = entries.filter(e => e.p.layer !== 'roof')
+  const fittings=entries.filter(e=>e.o.onRoof).sort((a,b)=>a.anchor.y-b.anchor.y)
+  const groundObjects = entries.filter(e => e.p.layer !== 'roof' && !e.o.onRoof)
   // A linked item lifted onto a work surface shares its depth and cover.
   // An ordinary edit group never makes distant members fade together.
   for (const e of groundObjects) {
@@ -305,9 +308,9 @@ export function compile(map, reg, previous=null) {
       r:Math.max(a.x+a.w,b.x+b.w)+3,b:Math.max(a.y+a.h,b.y+b.h)+3}
   }
   const view=index(groundObjects,e=>e.bounds)
-  const pickIndex=roofs.length?index([...groundObjects,...roofs],e=>e.bounds):view
+  const pickIndex=roofs.length||fittings.length?index([...groundObjects,...roofs,...fittings],e=>e.bounds):view
   groundObjects.forEach((e,i)=>e.rank=i)
-  const scene={map, reg, entries, ids, roofs, roofCells, groundObjects, view, pickIndex, layers:masks,solids, sight, start, cells,
+  const scene={map, reg, entries, ids, roofs, fittings, roofCells, groundObjects, view, pickIndex, layers:masks,solids, sight, start, cells,
     denied, islands,byHex,allCells:[...byHex.values()]}
   scene.at=p=>{const c=hexAt(map,p);return byHex.get(key(c.col,c.row))}
   scene.trace=(a,b,channel='shot',ignore)=>ray(scene,channel,a,b,ignore)

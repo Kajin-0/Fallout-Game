@@ -502,7 +502,23 @@ export function workspace(api){
       '<p>People and jobs travel with the project.</p>'+row(btn('startProject','Start project','affirm'))+'</article>'
     on('startProject',startProject)
   }
-  function samples(){return '<h3>Connected maps</h3>'+btn('openProject',icon('sets')+'Start a project')}
-  function bindSamples(){on('openProject',startProject)}
+  function samples(){
+    return '<h3>Connected maps</h3>'+btn('dry-wells',icon('props')+'Dry Wells<small>Four sites</small>')+
+      btn('openProject',icon('sets')+'Start a project')
+  }
+  function bindSamples(){
+    on('openProject',startProject)
+    on('dry-wells',async()=>{
+      const button=$('dry-wells')
+      button.disabled=true
+      try{
+        const file=await fetch('./dry-wells.json')
+        if(!file.ok)throw Error('Dry Wells is missing from this installation.')
+        const project=X.decode(await file.text(),state().base)
+        if(button.isConnected&&$('dialog').open)api.replace(project,JSON.stringify(project))
+      }catch(e){toast(e.message,true)}
+      finally{button.disabled=false}
+    })
+  }
   return desk
 }

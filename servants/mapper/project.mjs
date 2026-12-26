@@ -192,6 +192,8 @@ export function audit(root,base) {
       if(inside.has(at))rooms.add(e.group)
     }
     for(const id of new Set(s.roofs.map(e=>e.group)))if(!rooms.has(id))issue('No reachable room under '+id)
+    for(const e of s.fittings)if(s.roofCells.get(W.address(m,e.o))!==e.group)
+      issue('Fitting outside its roof on '+e.o.id)
     const portals=[]
     for(const e of s.groundObjects){
       const {o,p}=e
