@@ -85,7 +85,7 @@
     clear: () => memory.clear()
   }});
   // Register before the campaign's capture-phase Load shortcut.
-  let exit,current,campaign;
+  let exit,current,campaign,backToDistrict;
   if(new URL(location.href).searchParams.has('frontier')){
     window.openDistrict=async hooks=>{
       campaign=hooks;
@@ -215,6 +215,43 @@
     }],[wantSound?'Mute audio.':'Enable audio.',()=>{toggleSound();projectMenu()}],['Controls.',guide]);
     tell(s.root.title+'  /  '+clock(),'Field menu','',choices);
   }
+  // A normal homecoming can use the running district engine. Preserve
+  // exactly the dispatch table and DOM handlers that installProject takes
+  // over. Never attach the next field on top of the previous closures.
+  function districtControls(){
+    const plate=$('#plate');
+    const names=['merchantRepScore2274','tickDistrictClock','applyFieldSkill',
+      'applyFieldItem2274','duelSnapshot','dismissCompanion2274','menu',
+      'automap16','openPipBoy21','objective'];
+    const original=names.map(k=>[k,window[k]]);
+    const buttons=['#menu','#grid','#log'].map(id=>{
+      const el=$(id);
+      return {el,onclick:el.onclick,title:el.getAttribute('title')};
+    });
+    return ()=>{
+      for(const [k,fn] of original)window[k]=fn;
+      for(const {el,onclick,title} of buttons){
+        el.onclick=onclick;
+        if(title===null)el.removeAttribute('title');
+        else el.setAttribute('title',title);
+      }
+      const floor=$('#plate');
+      if(floor!==plate)floor.replaceWith(plate);
+    };
+  }
+  window.leaveMapperField=()=>{
+    const s=window.mapperSession;
+    if(!s?.options.shared||!backToDistrict)throw Error('No district to return to.');
+    const old=s.zone;
+    s.retire();
+    backToDistrict();
+    backToDistrict=current=exit=window.mapperSession=null;
+    // travelToZone can still inspect the departing zone until v21 finishes.
+    return ()=>{
+      if(old.plate)URL.revokeObjectURL(old.plate);
+      if(SERVANTS_ZONES[old.id]===old)delete SERVANTS_ZONES[old.id];
+    };
+  };
   function installProject(s){
     if(!s.options.shared){
       const h=s.root.hero||{};
@@ -228,6 +265,8 @@
       }
       if(h.armor)wear(state,h.armor);
     }else{
+      if(backToDistrict)throw Error('The last region is still active.');
+      backToDistrict=districtControls();
       state.merchants??={};
       state.npcCombat??={};
       s.visit.minute=state.clockMin;
@@ -461,7 +500,8 @@
     const arriving=appearances.size?visible():'';
     hide();
     if (!window.travelToZone(zone.id,zone.start,true)) throw Error('Servants rejected the playtest zone.');
-    if(old?.mapper&&old!==zone){
+    // A modular intake is still an Act I district. Its plate stays live.
+    if(old?.mapper&&old.id?.startsWith('mapper-')&&old!==zone){
       if(old.plate)URL.revokeObjectURL(old.plate);
       if(old.id!==zone.id){
         delete window.SERVANTS_ZONES[old.id];

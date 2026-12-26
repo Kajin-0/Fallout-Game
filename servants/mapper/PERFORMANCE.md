@@ -12,7 +12,7 @@ For manual input, append `?profile=1&stall=150` instead. This is ordinary play, 
 
 On Windows, extract the whole installation and run **NorthernFrontier.cmd**. On Linux run `./NorthernFrontier`. Append `?profile=1&stall=150` to the printed URL ending in `/mapper/frontier.html`. Use **F9** in the game or on the regional chart to download the current report. This is ordinary campaign play. Work from an exported save if the changes should be disposable.
 
-The report separates the one-time catalog load, engine load, restoring a district, preparing a room and attaching its inhabitants. A total such as **leave city** includes the child stages. Transitions between two regional maps have their own timings under **trips**. The live sample and up to four previous engine lifetimes, plus the latest 128 boundary measurements, are retained until the tab closes. Read the first paint and final visual latency on the target computer. JavaScript completion cannot distinguish a raster or display delay. The report excludes character data, file paths and dialogue.
+The report separates the one-time catalog load, engine load, restoring a district, preparing a room and attaching its inhabitants. A total such as **leave city** includes the child stages. Transitions between two regional maps have their own timings under **trips**. The live sample and up to four previous sessions (ending at a restore or district return), plus the latest 128 boundary measurements, are retained until the tab closes. Read the first paint and final visual latency on the target computer. JavaScript completion cannot distinguish a raster or display delay. The report excludes character data, file paths and dialogue.
 
 ## Interpretation
 

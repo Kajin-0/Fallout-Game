@@ -68,12 +68,18 @@ export async function prepare(map,kit,plates,provisional){
   return {zone,blob,assets}
 }
 
+// Keep only bounded pixel caches with a live campaign frame. Playing a
+// different save replaces the frame. Navigation, roofs in use, people,
+// timers and mutable map data are always newly constructed.
+const cacheByFrame=new WeakMap()
 export function createSession(root,kit,frame,options={}){
   const visit=options.restore?structuredClone(options.restore.visit):initialState(root,options.active)
   const compact=new URLSearchParams(globalThis.location?.search).get('quality')==='compact'
-  const bitmaps=neighborhood(options.banks||(compact?{limit:128*1048576}:undefined))
+  const prior=options.shared&&frame?cacheByFrame.get(frame):null
+  const bitmaps=prior?.bitmaps??neighborhood(options.banks||(compact?{limit:128*1048576}:undefined))
   if(!options.shared&&frame)frame.firstRoom={map:X.page(root,visit.here),hero:options.restore?.hero||root.hero,bitmaps}
-  const plates=workingSet(options.plateBudget??(navigator.deviceMemory<=4?64:144)*1048576)
+  const plates=prior?.plates??workingSet(options.plateBudget??(navigator.deviceMemory<=4?64:144)*1048576)
+  if(options.shared&&frame&&!prior)cacheByFrame.set(frame,{bitmaps,plates})
   const telemetry={trips:[],enters:[],errors:[],prefetch:[]}
   let api,zone,busy=false,arrival,armed=false
   const optionsChanged=()=>options.change?.(visit,zone)
@@ -81,6 +87,7 @@ export function createSession(root,kit,frame,options={}){
     stats:()=>({...kit.stats?.(),plates:plates.stats(),actors:bitmaps.stats(),
       motion:frame.contentWindow?.mapperBanks?.stats(),combat:frame.contentWindow?.combatStats?.()}),get busy(){return busy},get area(){return localState(visit)},get map(){return zone.mapper.scene.map},
     attach,arrive,travel,settleLoans,formerCompanion,
+    retire(){destination=provisional=null;busy=true},
     // Only the campaign controller can issue regional crossings. Local
     // exits above and below ground still require their approach hex.
     // A booked road can prepare its next revealed stop under the chart.

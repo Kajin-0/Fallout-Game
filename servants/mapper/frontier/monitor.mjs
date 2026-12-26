@@ -22,12 +22,16 @@ export function monitor(app,stall){
     a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),3000)
   }
-  function attach(frame,bridge){
+  function finish(){
     if(current){
       current.stop()
       if(past.length===4)past.shift()
       past.push(structuredClone(current.report()))
+      current=null
     }
+  }
+  function attach(frame,bridge){
+    finish()
     const w=frame.contentWindow
     const context={
       api:bridge,
@@ -41,5 +45,5 @@ export function monitor(app,stall){
     w.addEventListener('keydown',save,true)
   }
   window.addEventListener('keydown',save,true)
-  return {report,mark,attach,residents:s=>current?.residents(s)}
+  return {report,mark,attach,finish,residents:s=>current?.residents(s)}
 }

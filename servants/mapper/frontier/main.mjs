@@ -318,7 +318,8 @@ async function enter(id,node='wells',entry){
 }
 async function home(district){
   X.ensure(free()&&field,'Finish your current action before returning.')
-  const next=record()
+  const original=record()
+  const next=structuredClone(original)
   if(district){
     const [x,y]=live.rules.districts[district].start
     next.city={zoneId:district,player:{x,y,dir:1,row:1}}
@@ -328,7 +329,32 @@ async function home(district){
     // the zone changes, but leaves a waiting hire at the saved coordinates.
   }
   next.location='city';next.road.at='city'
-  await resume(next)
+  // Use exactly the same validation and district restore as a file import.
+  // Only this one settled boundary can keep the engine. A slot load or a
+  // damaged binding still goes through the replace-on-success frame path.
+  if(params.get('return')==='fresh')await resume(next)
+  else{
+    const begin=performance.now()
+    const checked=repo.unpack(JSON.stringify(next))
+    busy=true
+    frame.inert=true
+    try{
+      timing?.finish()
+      active=checked
+      await live.restore(Records.legacy(checked),false,true)
+      field=null
+      C.disposition(app)
+      if(chart.open)chart.dismiss()
+      timing?.attach(frame,live)
+      timing?.mark('return to city',begin,live.location)
+    }catch(e){
+      busy=false
+      timing?.mark('replace after failed return',begin)
+      try{await resume(next)}
+      catch{await resume(original);throw e}
+      flash('Reopened the district in a clean session.')
+    }finally{busy=false;frame.inert=false;focus()}
+  }
   checkpoint()
 }
 async function start(){

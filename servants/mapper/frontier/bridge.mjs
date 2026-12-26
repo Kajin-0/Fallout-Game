@@ -21,20 +21,22 @@ export async function connect(hooks,tell){
     const raw=serializeGame21('Northern Frontier',false)
     return JSON.parse(JSON.stringify({v:raw.v,player:raw.player,zoneId:raw.zoneId,state:raw.state}))
   }
-  async function restore(raw,field){
+  async function restore(raw,field,returning=false){
     await window.mapperBanks?.ensure(raw.state,[],true,true)
     // Slot -1 is private to this isolated frame and cannot be selected in
     // the district interface. Run the actual v21 upgrade and restore code.
     const key=SAVE_PREFIX21+'-1'
     localStorage.setItem(key,JSON.stringify(raw))
+    let release
     try{
+      if(returning)release=window.leaveMapperField()
       if(!loadSlot21(-1))throw Error('The district save could not be restored.')
       // The district staging grid has no authority over a companion
       // who was saved beside the player in another region.
       if(field&&raw.state.companion){
         state.companion=structuredClone(raw.state.companion)
       }
-    }finally{localStorage.removeItem(key)}
+    }finally{localStorage.removeItem(key);release?.()}
   }
   if(hooks.evacuated)for(const {map,group} of Object.values(blocksOnFoot)){
     const z=SERVANTS_ZONES[map]

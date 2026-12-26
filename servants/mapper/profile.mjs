@@ -40,11 +40,12 @@ export function recorder(frame,options={}){
     observer.observe({type:visibility})
   }
   let here=s.visit.here,t=origin,visible=true,input,busy=false,moving=false,steps=0,cell=s.api.player.cell,quit=false,handle
+  const hooks=[]
   function instrument(target,k,label=k){
     const original=target[k]
     if(typeof original!=='function')return
     const hist=cpu[label]=series()
-    target[k]=function(...args){
+    const wrapped=target[k]=function(...args){
       const before=clock()
       try{return original.apply(this,args)}finally{
         const dt=clock()-before
@@ -52,6 +53,7 @@ export function recorder(frame,options={}){
         frameWork[label]=(frameWork[label]||0)+dt
       }
     }
+    hooks.push(()=>{if(target[k]===wrapped)target[k]=original})
   }
   for(const key of ['advance','renderScene16','travelToZone','accessiblePath','rebuildZoneGrid','drawHumanCombatant'])instrument(w,key)
   const residents=region=>instrument(region,'advance','residents')
@@ -84,7 +86,8 @@ export function recorder(frame,options={}){
     here=s.visit.here;input=0;cell=s.api.player.cell;busy=s.busy;moving=s.api.player.moving;t=now;visible=playing
     handle=w.requestAnimationFrame(tick)
   }
-  w.addEventListener('visibilitychange',()=>{visible=false})
+  const hidden=()=>{visible=false}
+  w.addEventListener('visibilitychange',hidden)
   function report(){
     const summarize=b=>Object.fromEntries(Object.entries(b).map(([k,v])=>[k,v.get()]))
     const trips=s.telemetry.trips.slice()
@@ -106,7 +109,12 @@ export function recorder(frame,options={}){
     if(e.key==='F9'&&!e.repeat){e.preventDefault();download()}
   },true)
   handle=w.requestAnimationFrame(tick)
-  return {report,download,residents,stop(){quit=true;observer?.disconnect();w.cancelAnimationFrame(handle)}}
+  return {report,download,residents,stop(){
+    quit=true;observer?.disconnect();w.cancelAnimationFrame(handle)
+    for(const undo of hooks.splice(0).reverse())undo()
+    for(const name of ['pointerdown','keydown'])w.removeEventListener(name,mark,true)
+    w.removeEventListener('visibilitychange',hidden)
+  }}
 }
 
 // Bounded reproducible tour. Send the same Use click the exit receives in
