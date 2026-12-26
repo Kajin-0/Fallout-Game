@@ -13,13 +13,13 @@ Updated 2026-12-26 · F02 World Mapper · [Master plan and F01 brief](MASTER_PLA
 | Base | Main, origin/main and live GitHub matched `aec8175828c7114d29f39c21ee707cd542023866` including F01 code `f1ff6bb` |
 | Clock | Receipt 2026-12-26 02:37:50 UTC, first VPS date 02:38:00, epoch 1798252680. Use earlier 05:37:50 stop. Locomotion cutoff 03:27:50, design by 04:37:50, freeze 05:12:50, finalize 05:27:50 |
 | Evidence | Private artifact ID `F02.PQYJh8fQ` · CLOCK.txt, logs, checkpoints, proof and review |
-| Phase | Movement verified. Expand the private kit and check old IDs, alpha, anchors and joins |
+| Phase | Kit verified. Add group, placement, layer, path and recovery controls to the working editor |
 
 ## F02 acceptance ledger
 
 - [x] F02-01 · F01 intact, clean isolated base and original smoke. Five geometry and 15 browser groups passed. Existing sample and catalog hashes in checkpoints/original.sha256
 - [x] F02-02 · Six-view walk/run, A/B/C, turns, reroutes, stops, AP and Act I run regression · [method and per-heading results](servants/mapper/GAIT.md)
-- [ ] F02-03 · Deterministic catalog expansion with provenance, old ID parity, reviewed contacts and joined pieces
+- [x] F02-03 · Deterministic catalog expansion with provenance, old ID parity, reviewed contacts and joined pieces
 - [ ] F02-04 · Collections, footprint editing, multi-select and groups, layers, strokes, history, recovery, path and visibility diagnostics
 - [ ] F02-05 · Original plus two working layouts, both approaches, roof and parts chest, design guide and matched views
 - [ ] F02-06 · Clean portable extraction, offline regressions, slow motion, review ZIP, checksums and handoff
@@ -29,6 +29,8 @@ Updated 2026-12-26 · F02 World Mapper · [Master plan and F01 brief](MASTER_PLA
 - 02:40 UTC · +2 min · F01 catalog 65, map v1, 307 terrain cells and 139 instances. Desktop pan/zoom, stamps, layer-specific ground editing, autosave, 60-step undo, JSON, F5 and playable path verified in logs/f01.log in 39.16 s. No changes to the old sample, kit or private ZIP. Inherited qa_run10 exit target (820,865) misses the current carpet centered at (660,882). Compare using the declared zone geometry.
 
 - 02:54 UTC · +16 min · 167 visible sole annotations. At fixed 60 Hz, median / p95 stance deviation fell from 2.81 / 7.12 to 0.52 / 1.42 px walking and from 1.00 / 3.00 to 0.21 / 1.09 running. Mode B medians 0.85 and 0.47. C selected for the free Vault player. Rear roll still reaches 2.56 / 3.15 px. These are visible marker estimates. Early C had a 16.1 px one-hex body jump. Easing short steps reduced it to 10.9 px. F01 A is selectable at rest. 22 cases each at 25, 60 and 120 Hz, 7,960 identical movement and AP ticks across A/C. Legacy run regression passed using the declared exit center. Native headless draws averaged 43.7 Hz before and 44.5 after, falling to 27.7 / 28.2 during 25 fps capture. See review/gait, review/contacts and logs/ticks-60.log. Comparisons render fixed simulation samples independently of capture throughput.
+
+- 03:11 UTC · +33 min · 238 distinct registrations from 19 sheets, including the original 65 with byte-identical PNGs and thumbnails. 39 ground tiles, 7 roofs, 48 wall sections and 144 props. Rejected clipped floors, a numbered lever and near-duplicate asphalt. Corrected transparent wall margins from actual assembled joints. Repeat import matched every file. Import 39.60 s and 324,128 KiB peak RSS. Five geometry groups and all 15 F01 browser groups passed in the larger kit. See logs/assets.log, logs/repeat.log, review/catalog/Native, collections and joins.png. Grade B pending review.
 
 ## F01 archive
 

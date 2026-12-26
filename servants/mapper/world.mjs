@@ -159,7 +159,14 @@ export function describe(o, reg) {
   const z = roof ? ROOF : 0
   const w = p.width, h = roof ? 72 : (p.height || w * p.pixels[1]/p.pixels[0])
   const rect = {x:anchor.x+ox-w*p.pivot[0], y:anchor.y+oy-z-h*p.pivot[1], w, h}
-  const solid = o.solid ?? (wall || !!p.foot.length)
+  const foot = p.foot
+  if (wall && p.overhang) {
+    // F02 wall banks have individually measured transparent margins.
+    // Expand their pick and render rectangles, keeping the logical joint fixed.
+    rect.x -= p.overhang[0]
+    rect.w += p.overhang[0] + p.overhang[1]
+  }
+  const solid = o.solid ?? (wall || !!foot.length)
   const sight = o.sight ?? (solid && !p.tags.includes('fence'))
   const shapes = []
   if (wall) {
@@ -169,13 +176,13 @@ export function describe(o, reg) {
       shapes.push([[a,-6],[b,-6],[b,6],[a,6]].map(([t,d]) => ({x:x+dx*t,y:y+dy*t+d})))
     }
   } else if (!roof) {
-    const [rx=20,ry=12] = p.foot
+    const [rx=20,ry=12] = foot
     shapes.push(Array.from({length: 10}, (_,i) => {
       const a = i*Math.PI/5, u = rx*Math.cos(a)
       return {x:x+u, y:y+ry*Math.sin(a) - (rx>55 ? u*.16 : 0)}
     }))
   }
-  return {o,p,anchor,rect,dx,dy,solid,sight,shapes,group:o.group || 'bay'}
+  return {o,p,anchor,rect,dx,dy,foot,solid,sight,shapes,group:o.group || 'bay'}
 }
 
 function cross(a,b,c) {
@@ -236,6 +243,6 @@ export function compile(map, reg) {
   for (const c of byHex.values()) (connected.has(c) ? cells : islands).push(c)
   const ids = new Map(entries.map(e => [e.o.id,e]))
   const roofs = entries.filter(e => e.p.layer === 'roof')
-  const groundObjects = entries.filter(e => e.p.layer !== 'roof').sort((a,b) => a.anchor.y - b.anchor.y)
+  const groundObjects = entries.filter(e => e.p.layer !== 'roof').sort((a,b) => Number(!!b.p.flat) - Number(!!a.p.flat) || a.anchor.y - b.anchor.y)
   return {map, reg, entries, ids, roofs, groundObjects, solids, sight, start, cells, denied, islands}
 }

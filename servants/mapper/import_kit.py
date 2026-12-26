@@ -6,7 +6,7 @@ import time
 import zipfile
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = Path(__file__).resolve().parent
 
@@ -67,6 +67,36 @@ def inventory(archive, output):
     contact(cards, output / "sources.jpg", 6, (265, 218), "World Mapper   /   source index    /    private reference")
 
 
+def isolate(cut):
+    """Drop disconnected sheet notes while retaining the source edge antialiasing."""
+    alpha = cut.getchannel("A")
+    w, h = cut.size
+    padded = Image.new("L", (w+2, h+2))
+    padded.paste(alpha.point(lambda a: 1 if a > 60 else 0), (1, 1))
+    unseen = bytearray(padded.tobytes())
+    stride = w + 2
+    offsets = (-stride-1, -stride, -stride+1, -1, 1, stride-1, stride, stride+1)
+    largest = []
+    for start, active in enumerate(unseen):
+        if not active:
+            continue
+        component = [start]
+        unseen[start] = 0
+        for point in component:
+            for offset in offsets:
+                other = point + offset
+                if unseen[other]:
+                    unseen[other] = 0
+                    component.append(other)
+        if len(component) > len(largest):
+            largest = component
+    for point in largest:
+        unseen[point] = 255
+    mask = Image.frombytes("L", padded.size, bytes(unseen)).crop((1, 1, w+1, h+1))
+    mask = mask.filter(ImageFilter.MaxFilter(3))
+    cut.putalpha(Image.composite(alpha, Image.new("L", cut.size), mask))
+
+
 def extract(sheet, recipe):
     l, t, r, b = recipe["rect"]
     if not (0 <= l < r <= sheet.width and 0 <= t < b <= sheet.height):
@@ -74,6 +104,8 @@ def extract(sheet, recipe):
     cut = sheet.crop((l, t, r, b)).convert("RGBA")
     for rect in recipe.get("clear", []):
         cut.paste((0, 0, 0, 0), rect)
+    if recipe.get("isolate"):
+        isolate(cut)
     if recipe["layer"] in ("terrain", "roof"):
         # The source labels groups of four. Use just one cell inside the
         # dividers. Its edge vectors are (96,-24) and (64,48) in the world.
@@ -86,11 +118,40 @@ def extract(sheet, recipe):
     return cut
 
 
+def family(piece):
+    if "family" in piece:
+        return piece["family"]
+    if piece["layer"] == "roof":
+        return "Roofing"
+    if piece["layer"] == "terrain":
+        return "Flooring" if "floor" in piece["tags"] else "Tracks"
+    if piece["layer"] == "walls":
+        return "Yard" if "fence" in piece["tags"] else "Service walls"
+    if piece["id"] in ("desk", "curio"):
+        return "Quarters"
+    if piece["id"] in ("brush", "cactus", "aloes", "thorns", "juniper", "snag", "tree", "weed", "rock", "stones"):
+        return "Scrub"
+    return "Yard" if piece["id"] in ("street", "lamp", "roadster", "hydrant", "tanker", "bin") else "Workshop"
+
+
 def build(archive, output):
     spec = json.loads((HERE / "kit.json").read_text())
+    original = [p["id"] for group in spec for p in group["pieces"]]
+    # Preserve the first bank's source indices and palette order. Read each sheet once.
+    by_file = {group["file"]: group for group in spec}
+    for group in json.loads((HERE / "garage-kit.json").read_text()):
+        existing = by_file.get(group["file"])
+        if not existing:
+            spec.append(group)
+            by_file[group["file"]] = group
+        else:
+            for field in ("sha256", "reference"):
+                if existing[field] != group[field]:
+                    raise ValueError("Source conflict " + group["file"])
+            existing["pieces"].extend(group["pieces"])
     for folder in ["art", "thumb"]:
         (output / folder).mkdir(parents=True, exist_ok=True)
-    cards, ids, hashes = [], set(), set()
+    ids, hashes = set(), set()
     manifest = {"id": "turnout", "version": 1, "sources": [], "pieces": []}
     with zipfile.ZipFile(archive) as z:
         for index, group in enumerate(spec):
@@ -114,11 +175,29 @@ def build(archive, output):
                     record = {k: v for k, v in piece.items() if k != "clear"}
                     record.update(source=index, art=art, thumb=thumb, pixels=cut.size,
                                   rgbaSHA256=fingerprint, grade="B", approved=False)
+                    record.update(family=family(piece), bank="F01" if key in original else "F02")
+                    record.setdefault("orientation", piece.get("axis", "uv" if piece["layer"] != "props" else "fixed"))
+                    record["review"] = ["local-only"]
+                    if piece.get("isolate") or piece.get("clear"):
+                        record["review"].append("edge-cleanup")
+                    if piece.get("opening"):
+                        record["review"].append("check-jambs")
+                    if "wall" in piece["tags"]:
+                        record["review"].append("mount-on-wall")
                     manifest["pieces"].append(record)
                     cut.thumbnail((164, 128), Image.Resampling.LANCZOS)
                     cut.save(output / thumb)
-                    cards.append((output / art, piece["label"]))
             print(file, len(group["pieces"]), flush=True)
+    entries = manifest["pieces"]
+    entries.sort(key=lambda p: original.index(p["id"]) if p["id"] in original else len(original))
+    cards = [(output / p["art"], p["label"]) for p in entries]
+    collections = output / "collections"
+    collections.mkdir(exist_ok=True)
+    for label in sorted({p["family"] for p in entries}):
+        items = [card for card, p in zip(cards, entries) if p["family"] == label]
+        name = label.lower().replace(" ", "-")
+        contact(items, collections / (name + ".png"), 6, (182, 166),
+                f"{label}   /   {len(items)} pieces")
     (output / "catalog.json").write_text(json.dumps(manifest, indent=2) + "\n")
     contact(cards, output / "contact.png", 8, (181, 152),
             f"Turnout   /   {len(cards)} pieces   /   local field kit")

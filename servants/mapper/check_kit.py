@@ -1,0 +1,68 @@
+"""Verify local source registrations and decoded pixels. Optional second argument is the F01 kit."""
+import argparse
+import hashlib
+import json
+from collections import Counter
+from pathlib import Path
+
+from PIL import Image
+
+HERE = Path(__file__).resolve().parent
+
+
+def check(folder, previous):
+    catalog = json.loads((folder / "catalog.json").read_text())
+    pieces = catalog["pieces"]
+    records = {p["id"]: p for p in pieces}
+    assert len(records) == len(pieces) == len({p["rgbaSHA256"] for p in pieces})
+    seen = set()
+    for recipe in ("kit.json", "garage-kit.json"):
+        for group in json.loads((HERE / recipe).read_text()):
+            for piece in group["pieces"]:
+                name = piece["id"]
+                p = records[name]
+                assert name not in seen
+                seen.add(name)
+                assert all(p[k] == v for k, v in piece.items() if k != "clear"), name
+                assert catalog["sources"][p["source"]] == {k: v for k, v in group.items() if k != "pieces"}
+                assert p["family"] and p["orientation"] and p["grade"] and p["review"]
+                assert all(0 <= f <= 1 for f in p["pivot"]) and len(p["foot"]) in (0, 2)
+                assert all(r > 0 for r in p["foot"])
+                with Image.open(folder / p["art"]) as image:
+                    assert list(image.size) == p["pixels"] and image.mode == "RGBA"
+                    assert hashlib.sha256(image.tobytes()).hexdigest() == p["rgbaSHA256"], name
+                    alpha = image.getchannel("A")
+                    assert alpha.getextrema() == (0, 255)
+                    if p["layer"] in ("terrain", "roof"):
+                        assert .52 < sum(alpha.histogram()[60:]) / (image.width*image.height) < .55, name
+                    if "opening" in p:
+                        # Compare the declared clear interval to actual mid-height jambs.
+                        left, right = p["opening"]
+                        assert 0 < left < right < 1
+                        for i in range(2, 19):
+                            x = round(image.width * (left + (right-left)*i/20))
+                            assert alpha.getpixel((x, round(image.height*.59))) < 64, name
+                with Image.open(folder / p["thumb"]) as thumb:
+                    thumb.load()
+                    assert 0 < thumb.width <= 164 and 0 < thumb.height <= 128
+    assert seen == set(records)
+    if previous:
+        old = json.loads((previous / "catalog.json").read_text())
+        assert len(old["pieces"]) == 65
+        assert catalog["sources"][:len(old["sources"])] == old["sources"]
+        for before, after in zip(old["pieces"], pieces):
+            assert all(after[k] == v for k, v in before.items()), before["id"]
+            for key in ("art", "thumb"):
+                assert (folder / after[key]).read_bytes() == (previous / before[key]).read_bytes(), before["id"]
+        print("PASS 65 F01 record subsets, source indexes, art and thumbnails")
+    print("PASS", len(pieces), "unique IDs, art, metadata, masks and decoded thumbnails")
+    for key in ("layer", "family", "bank"):
+        print(key, dict(Counter(p[key] for p in pieces)))
+
+
+if __name__ == "__main__":
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument("kit", type=Path)
+    args.add_argument("previous", type=Path, nargs="?")
+    options = args.parse_args()
+    check(options.kit, options.previous)

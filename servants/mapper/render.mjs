@@ -71,8 +71,8 @@ function shadow(g, e, mask) {
     }
     return
   }
-  if (p.layer!=='props' || p.id==='mat') return
-  const rx=p.foot[0] || r.w*.32, ry=p.foot[1] || rx*.38
+  if (p.layer!=='props' || p.id==='mat' || p.flat) return
+  const rx=e.foot[0] || r.w*.32, ry=e.foot[1] || rx*.38
   g.save()
   g.translate(a.x,a.y)
   g.scale(rx*1.6,ry*1.6)
@@ -128,7 +128,7 @@ export function floor(scene, art) {
 }
 
 export function depth(e,actor) {
-  if (e.p.id==='mat') return -1
+  if (e.p.id==='mat' || e.p.flat) return -1
   if (!e.dx || !actor) return e.anchor.y
   return e.o.y + e.dy*clamp((actor.x-e.o.x)/e.dx,0,1)
 }

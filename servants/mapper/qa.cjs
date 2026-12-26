@@ -103,7 +103,12 @@ async function verify() {
       await Promise.all(thumbs.map(img=>img.decode()))
       return [cat.pieces.length,thumbs.filter(i=>i.naturalHeight).length,new Set(cat.pieces.map(i=>i.rgbaSHA256)).size]
     })
-    assert.deepEqual(summary,[65,65,65])
+    const bank=await p.evaluate(async()=> (await (await fetch('kit/catalog.json')).json()).pieces)
+    const originalIds=require('./kit.json').flatMap(s=>s.pieces.map(p=>p.id))
+    assert.equal(originalIds.length,65)
+    assert.deepEqual(bank.slice(0,65).map(p=>p.id),originalIds)
+    const total=65+require('./garage-kit.json').reduce((n,s)=>n+s.pieces.length,0)
+    assert.deepEqual(summary,[total,total,total])
     pass('Individual decoded thumbnails and distinct RGBA hashes',summary)
     for (const [width,height] of [[1024,720],[1280,800],[1536,960]]) {
       await p.setViewportSize({width,height})
