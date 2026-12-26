@@ -271,5 +271,8 @@ export function author(api,{begin,center,refresh}){
     }
     g.restore()
   }
-  return {panel,hit,draw}
+  return {panel,hit,draw,entries,focus(id){
+    selected=id
+    if(find()){center(find());refresh();$('studio').scrollTop=0}
+  }}
 }

@@ -834,7 +834,7 @@ function help() {
     ['Finish polygon / remove vertex','Enter / Backspace'],['Cycle physical layers','F7'],
     ['Pan','Space + drag'],['Fit / actual size','F / 1'],['Set start','S'],['Grid / cutaway / collision','G / R / C'],
     ['Add or remove / single member','Shift / Ctrl click'],['Group / ungroup','Ctrl G / Shift Ctrl G'],
-    ['Copy / paste at pointer','Ctrl C / Ctrl V'],['Paths and sight','P'],
+    ['Copy / paste at pointer','Ctrl C / Ctrl V'],['Paths and sight','P'],['Regional desk and image export','F4'],
     ['Duplicate / delete','Ctrl D / Del'],['Undo / redo','Ctrl Z / Shift Ctrl Z'],['Save in browser','Ctrl S'],
     ['Open / export file','Ctrl O / Shift Ctrl S'],['Play or return','F5']]
   show('Mapper shortcuts',keys.map(([title,combo])=>'<div class="line">'+title+'<kbd>'+combo+'</kbd></div>').join('')+

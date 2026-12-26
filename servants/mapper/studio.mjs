@@ -1,6 +1,7 @@
 import * as W from './world.mjs'
 import * as X from './project.mjs'
 import * as B from './construction.mjs'
+import {projectBrowser} from './workbench.mjs'
 import {author} from './author.mjs'
 import {icon} from './icons.mjs'
 import {channels} from './spatial.mjs'
@@ -35,6 +36,9 @@ export function workspace(api){
   const item=()=>state().selection[0]
   const selectedID=()=>item()?.p.id||state().doc.terrain[ui.selected]||ui.brush
   const showPiece=id=>inspect(api,id,desk).catch(e=>toast(e.message,true))
+  const bench=page=>projectBrowser(api,{center,showPiece,entries:writing.entries,person:id=>{
+    tab('field');writing.focus(id)
+  }},page)
   const local=()=>X.isProject(state().root)
   const locked=k=>state().locks.has(k)||state().hidden.has(k)
   Object.assign(ui,{tool:'brush',points:[],mask:'move',job:null,scatter:false,seed:2274,spacing:108,scatterCount:5,
@@ -196,15 +200,7 @@ export function workspace(api){
       }
     }
   }
-  function report(){
-    const {root,base}=state()
-    const r=X.audit(root,base)
-    api.show('World checks',r.maps.map(m=>'<h3>'+esc(m.id)+'</h3><p>'+m.reachable+' hexes now · '+m.unlocked+' with doors open<br>'+
-      m.portals.length+' doorways · '+m.rooms.length+' rooms · '+m.exits+' exits<br>'+m.residents+' people · '+m.containers+' containers · '+m.assets+' assets</p>').join('')+
-      (r.errors.length?'<p class="error">'+r.errors.map(esc).join('<br>')+'</p>':'<p class="tag">All mandatory links and approaches passed.</p>')+
-      (r.warnings.length?'<p class="warning">'+r.warnings.map(esc).join('<br>')+'</p>':'')+
-      '<p>Reachability checks permit unlocking every door. Validate story conditions in Play.</p>')
-  }
+  function report(){bench('audit')}
   function tree(){
     const {scene,hidden,doc}=state()
     const q=query.trim().toLowerCase()
@@ -224,7 +220,9 @@ export function workspace(api){
   function world(){
     const {doc,root}=state()
     const html=local()?'<article><div class="line"><h2>'+esc(root.title)+'</h2>'+btn('settings','Settings','tiny')+'</div>'+
-      '<div class="level-list">'+root.maps.map(m=>'<button data-map="'+m.id+'" aria-pressed="'+(m.id===doc.id)+'">'+
+      btn('worldDesk','Regional desk · F4','jump affirm')+
+      (root.maps.length>6?'<input type="search" id="filterMaps" placeholder="Search '+root.maps.length+' maps" aria-label="Search maps">':'')+
+      '<div id="pages" class="level-list">'+root.maps.map(m=>'<button data-map="'+m.id+'" title="'+esc(m.title)+'" aria-pressed="'+(m.id===doc.id)+'">'+
         '<span>'+esc(m.title)+'</span><small>'+(m.id===root.entry?'◆ ':'')+'L'+(m.elevation||0)+'</small></button>').join('')+'</div>'+
       row(btn('addMap','+ Map'),btn('linkMaps','+ Exit'))+
       select('previewHour','Light preview',[['','Unlit workspace'],['7','07 · Morning'],['12','12 · Day'],['19','19 · Dusk'],['22','22 · Night']],ui.hour??'')+btn('visitSaved','Play saved project ↗','jump')+'</article><article><div class="line"><h3>Exits</h3>'+btn('checkWorld','Validate','tiny')+'</div>'+
@@ -236,6 +234,18 @@ export function workspace(api){
       '<article><div class="line"><h3>Scene</h3><span class="tag">'+doc.objects.length+' pieces</span></div>'+
       '<input type="search" id="findPiece" placeholder="ID, group, room or layer" value="'+esc(query)+'" aria-label="Find in scene">'+
       row(btn('locate','Frame selection'),btn('showTags',ui.tags?'Hide pins':'Pins'))+'<div id="tree"></div></article>'
+    if($('filterMaps')){
+      const pages=[...$('pages').children],active=pages.find(b=>b.dataset.map===doc.id)
+      if(active)$('pages').scrollTop=active.offsetTop-48
+      $('filterMaps').oninput=e=>{
+        const q=e.target.value.toLowerCase().trim()
+        pages.forEach((b,i)=>{
+          const m=root.maps[i]
+          b.hidden=![m.id,m.site,m.title,m.title.startsWith('Trail')?'wilderness':''].join(' ').toLowerCase().includes(q)
+        })
+      }
+    }
+    on('worldDesk',()=>bench())
     on('startProject',startProject);on('addMap',newMap);on('linkMaps',()=>exitDialog());on('checkWorld',report)
     on('visitSaved',()=>{
       if(api.dirty()||!api.read('project.saved.'+root.id))return toast('Save this project first. F5 previews unsaved edits here.')
@@ -441,7 +451,8 @@ export function workspace(api){
       if(k==='escape')selectMode('select')
       api.render();return true
     }
-    if(k==='i')showPiece(selectedID())
+    if(k==='f4'){e.preventDefault();bench()}
+    else if(k==='i')showPiece(selectedID())
     else if(k==='z')focusPieces()
     else if(k==='t')rotate()
     else if(k==='e')begin({type:'pick',hint:'Pick an asset · Shift samples the ground'})
