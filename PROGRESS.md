@@ -13,7 +13,7 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 | Clock | 2026-12-26 11:00:11 UTC, epoch 1798282811. Freeze 23:30:11 UTC. Candidate 2026-12-27 00:30:11 UTC. Stop 01:00:11 UTC, epoch 1798333211 |
 | Private trial | `F04.HGbVkxKW` · LAUNCH_BRIEF.md, BACKLOG.md, CAMPAIGN_STATE.json, ACCEPTANCE_MATRIX.md, RECOVERY.md, logs and proof |
 | Order | 01 performance, 02 journey, 03 streaming, 04 travel, 05 encounters, 06 Auction, 07 Gecko, 08 Modoc, 09 Mapper, 10 kit, 11 schedules, 12 tactics, 13 optional Gate and Courtyard, 14 Redding |
-| Next | Review saved state in the mapper, package the integrated build, verify it and compare sustained performance. |
+| Next | Complete the campaign and Mapper regression runs, verify the extracted release, report sustained performance and check the integration candidate. |
 
 ### F04 evidence
 
@@ -82,6 +82,10 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 - 20:10 UTC · +550 min · Redding and the hearing. `38bc86a` and `461c855` put the cost of restoring heat in the scene. A working watch illuminates 40 of 600 sampled positions in an open building and none with the roof closed or truck missing. `63ea19e` gives one signed carbon on delivery, theft or seizure. The desk impression can come first. Passing by without the paper takes two later originals. Tested 199 ruling cases, 48 approaches and the linked browser route.
 
 - 20:27 UTC · +567 min · One unbroken new character took the Auction, Fitch, a courier, the tower, trade, storage and a return fare to the Gecko taps. After importing that file, the player recruited Mort, entered the manifold and secured the grow-room agreement. Two silent browser takes on `63ea19e`, 415.6 and 353.4 seconds. `b372752` prepares the underground bank during travel. A cold two-circuit pair put the first descent at 223 ms before and 122 ms after. Second descent 65 ms each. See [Field timing](servants/mapper/PERFORMANCE.md) for conditions and limits.
+
+- 20:46 UTC · +586 min · `53fd46a` added a read-only comparison of saved visits with authored floors. Two recorded journeys checked the open cage, missing item, fitter memory, traveling companion and source jump. Recording a pause on the flats exposed a lost keyboard shortcut after the road controls redraw. `6a08ebc` restored F6 and F7, reported quota refusal and preserved the preceding save. The trip resumed at minute 385 of 2,160. A 486,560 byte incremental update passed clean extraction and comparison against 687 tracked paths.
+
+- 21:06 UTC · +606 min · The 26 offline logic and artwork commands and 23 legacy regression commands passed, including the six original failures. An old editor test waited for retired wording. At `aa732e1` it requires the positive validation message, all four maps and no findings. Reopening its exported revision changed the walkable area and 3,984 rendered pixels. The local field atlas decoded 222 images. The separate 41:06 video collection passed extraction, twelve video checksums and an offline chapter test.
 
 ## F03 archive
 
