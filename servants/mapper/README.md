@@ -1,6 +1,10 @@
-# World Mapper · Mile Nine Workshop
+# World Mapper · Dry Wells and Mile Nine
 
-Mile Nine is an original roadside repair bay made from individually registered tiles and sprites. The editor and the Servants playtest open the same map. No archive, extracted art or audio is distributed here.
+[Dry Wells](DRY_WELLS.md) is a connected settlement with its own game entry and persistent saves. Mile Nine is a set of three independent workshop maps. Both use individual registered tiles and sprites. World Mapper edits the same documents the game opens. No private kit, source archive or audio is distributed here.
+
+**Start a journey** at [Dry Wells](http://127.0.0.1:8174/mapper/game.html) on the source server. Talk to the mechanic at the roadside bay. **F1** lists controls, **L** opens the journal, **F6** saves at rest and **F7** manages journeys. Keep the same browser profile, host and port to resume automatically.
+
+**Edit the town** in [World Mapper](http://127.0.0.1:8174/mapper/). Choose **Open → Dry Wells**, select a site under **World**, make a change and save. **F5** plays a temporary copy of the active site. Press **F5** again to return. Use **World → Play saved project** for a persistent playthrough of your local version. See [connected projects, architecture and CLI](AUTHORING.md) for construction, people, interactions, save compatibility and tests.
 
 ## Local launch
 
@@ -22,9 +26,9 @@ For a portable launch, place the imported `kit/` and the tracked `servants/` tre
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w -buildid=" -o "$REVIEW/WorldMapper.exe" servants/mapper/portable/main.go
 ```
 
-On Windows, extract the whole directory and run **WorldMapper.exe**. On Linux, build with `GOOS=linux` and run the resulting binary. Open [the portable editor](http://127.0.0.1:8175/mapper/) if it does not open automatically. This launcher uses port 8175 to keep original browser drafts separate. Export a JSON file to transfer a save between ports. Neither Python nor Go is needed to run the binary.
+Copy the binary as **DryWells.exe** for a direct game launcher. On Windows, extract the whole directory and run **WorldMapper.exe** to edit or **DryWells.exe** to play. Use one server at a time. On Linux, build with `GOOS=linux` and run the resulting binary as `./WorldMapper` or `./DryWells`. The private package also includes a standard-library fallback, `python3 Launch.py --game` for direct play or `python3 Launch.py` to edit. Open [the portable editor](http://127.0.0.1:8175/mapper/) if it does not open automatically. This launcher uses port 8175 to keep original browser drafts separate. Export a JSON file to transfer a save between ports. Neither Python nor Go is needed to run the binary.
 
-## Edit, play, return
+## Edit, play, return · Mile Nine
 
 1. A fresh install starts in **Pump Works**. Open also offers the unchanged F01 Workshop and **Open Bay**. The [environment standard](ENVIRONMENTS.md) explains both designs and their acceptance walk. **R** switches between the roof and the cutaway. **C** shows collision. The gold hex marks the player start.
 2. Search for a drum or a tyre. Click its card, then click the ground. Press **V** to select. Drag the piece, change its properties or press Delete. Hold Alt for free placement. Space and drag pans. Wheel zooms around the pointer. **F** fits the map.
@@ -46,7 +50,7 @@ Playtest keeps its campaign storage in memory. Returning discards the play sessi
 
 ## Contract
 
-- [kit.json](kit.json) keeps the 65 F01 registrations. [garage-kit.json](garage-kit.json) adds 173 in the same version. The importer streams 19 PNG sheets, checks their hashes and old layout references, then writes individual PNGs, thumbnails, category contacts and a catalog. It keeps the first bank in order. Rectangles use left/top inclusive and right/bottom exclusive pixels. Optional `clear` rectangles are relative. `isolate` retains the largest eight-connected shape above alpha 60 plus one pixel of source fringe. Terrain uses the same inset diamond mask as F01.
+- [kit.json](kit.json) keeps the 65 F01 registrations. [garage-kit.json](garage-kit.json) adds 173. [settlement-kit.json](settlement-kit.json) adds 571. The original numbered cistern remains addressable for compatibility but is excluded from the 808 screened pieces. The importer streams 21 PNG sheets, checks their hashes and old layout references, then writes individual PNGs, thumbnails, category contacts and a catalog. It keeps the first bank in order. Rectangles use left/top inclusive and right/bottom exclusive pixels. Optional `clear` rectangles are relative. `isolate` retains the largest eight-connected shape above alpha 60 plus one pixel of source fringe. Terrain uses the same inset diamond mask as F01.
 - The catalog carries SHA-256 pixel fingerprints, bank, family, viewing orientation, tags, review flags, anchors, footprints and logical wall spans. Wall `overhang` covers measured transparent margins beyond a joint without moving the ends. A closed door leaf is solid. An `opening` gives the fractional walking gap between the two jambs. Ground props marked `flat` cast no shadow. Grade B means usable for review, pending approval. Run `python3 servants/mapper/check_kit.py "$REVIEW/kit"` to verify decoded images, alpha and declared openings. Supply an original F01 kit directory as the second argument to compare the old records and bytes.
 - [mile-nine.json](mile-nine.json) is an editable example of `servants.map` version 1. Terrain keys are signed tile addresses. Optional v1 fields are `bundle` for linked edits and `pivot`, `foot`, `slope` for per-prop registration. The room ID `group` remains independent. An object has a unique ID, a prototype ID and an anchor on the projected floor. The prototype determines its layer. A wall starts at a joint, a roof at its ground tile corner and a prop at its feet. Art offsets move the drawing alone. Instances can override their label, solidity, sight, cutaway group and parts-container behavior.
 - [world.mjs](world.mjs) owns validation and geometry. Tile vectors are (96, −24) and (64, 48) native pixels. Roof tiles sit 194 pixels above their floor. Walk hexes use the Servants 84 × 32 stagger. The grid checks footprint interiors **and** crossings. Play uses the component containing the start. Moving the start can switch components. The editor shows isolated cells in red. A start under a solid object disables Play.
@@ -55,7 +59,7 @@ Playtest keeps its campaign storage in memory. Returning discards the play sessi
 
 ## Recheck
 
-The first test runs in Node alone. The other commands require the local kit, and the browser tools expect the running loopback server, Playwright for Node and Chromium. Set `CHROME_BIN` if needed. Store all proof outside the checkout.
+The first two tests run in Node alone. The other commands require the local kit, and the browser tools expect the running loopback server, Playwright for Node and Chromium. Set `CHROME_BIN` if needed. Store all proof outside the checkout.
 
 ```sh
 node servants/mapper/test_world.mjs
@@ -72,4 +76,4 @@ The overview command accepts an exported JSON map and renders both views at nati
 
 ## Boundaries
 
-This is a desktop tool for small, single-floor maps. Objects use the registered orientations and approximate authored footprints. The editor offers 60 steps of undo within one document. Map versions and kit references are checked on import. Unknown JSON fields survive a round trip. Browser storage belongs to the exact origin, including the port. Keep exported files when moving between installations. The sample is independent of campaign travel, companions and quests.
+The desktop tool connects independently rendered floors via explicit transitions. Objects use the registered orientations and approximate authored footprints. The editor offers 60 steps of undo within one document. Map versions and kit references are checked on import. Unknown JSON fields survive a round trip. Browser storage belongs to the exact origin, including the port. Keep exported files when moving between installations. Mile Nine remains a disposable playtest. Dry Wells has its own residents, travel, quests and journey slots. Neither writes to the Act I campaign.

@@ -27,8 +27,18 @@ The mechanic has been paid to replace a working seal. The physician blames the p
 | Expose the cut | Compare residues, trace the split and put it before a crowd | A load boycott, dearer medicine |
 | Negotiate a ceiling | Convince the hauler and the leaseholder with evidence | Reduced loads, fewer paid guards |
 | Turn the priority wheel | Get past the line watch, with or without a fight | Town first. The next team goes short |
+| Put the watch in charge | Bring a pistol to the negotiation after hearing how the guard is paid | Armed men can turn a public tap into a private toll |
 | Take a cut | Protect the arrangement for cash | The clinic keeps seeing the same cases |
 
 A reckless bypass can burn out the feed. Offer a clear chance to walk away. Lock the first outcome, reflect it in speech, prices or service and let a surviving party come back. Keep physical alternatives for dead informants. The two smaller encounters are independent of the water settlement. A former tax collector insists on itemizing a robbery in **A Man of Principle**. A child keeps a prewar service counter working overtime in **The Last Customer**.
 
 Review from ground height. Walk both ends of each public street, enter through every working doorway and cross each map link in both directions. Check sight from the gun line, each roof by itself, opportunities to leave the fight and whether the pump, workbench, stock and domestic space read without labels.
+
+
+## Built route
+
+The [project](dry-wells.json) names the last two sites **Second Well** and **Meter Gallery**. South Yard, Well Square and Second Well form an outdoor triangle. Descend by the old well in the square or enter the pump house for the lift. Both ways have return landings. The underground partition separates two approaches to the controls.
+
+The working set represents 28 people and two territorial rats. Four traders share the stock and payment rules. Across the four sites, 14 roof groups cover distinct rooms. The field survey visits 26 containers and the crossing test checks 21 openings from both sides. The tap, rack and meters remain usable without the people who first pointed them out. Revisit the doctor, mechanic, leaseholder and watch after a decision. After treatment restarts, check the clinic lights at night.
+
+For a peaceful test start with the mechanic, keep enough for a replacement circuit and visit both ends of the distribution line. For a second run start with the old well. The journal must accept evidence in either order. Use separate journey slots to compare the consequences. Keep the original [site plan](#block-out-the-work-before-dressing-it) for comparison with the built streets.
