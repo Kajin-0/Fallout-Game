@@ -143,8 +143,27 @@ class LockedRig(Controls):
         boundary = np.unique(self.faces[border])
         seeds = boundary[~s.keep[boundary]]
         ids = np.flatnonzero(self.v[:,2]>1.22)
-        dist = cKDTree(s.v[seeds]).query(self.v[ids])[0]
         reach=.055
+        if self.name in ('Vault','Jacket','Peasant'):
+            dist = cKDTree(s.v[seeds]).query(self.v[ids])[0]
+        else:
+            # Walk the induced body surface only. Nearby disconnected
+            # shoulder shells and the Combat pack cannot bridge an air gap.
+            from scipy.sparse import csr_matrix
+            from scipy.sparse.csgraph import dijkstra
+            remap=np.full(len(s.v),-1,'i')
+            remap[s.body[ids]]=np.arange(len(ids))
+            arcs=remap[self.faces]
+            arcs=np.column_stack((arcs.ravel(),np.roll(arcs,1,axis=1).ravel()))
+            arcs=np.sort(arcs[np.all(arcs>=0,axis=1)],axis=1)
+            edges=np.unique(arcs,axis=0)
+            i,j=edges.T
+            length=np.linalg.norm(self.v[ids[i]]-self.v[ids[j]],axis=1)
+            mesh=csr_matrix((length,(i,j)),shape=(len(ids),len(ids)))
+            start=remap[seeds]
+            assert np.all(start>=0)
+            dist=dijkstra(mesh,directed=False,indices=start,min_only=True,limit=reach)
+
         active = dist<reach
         t = 1-dist[active]/reach
         self.collar,self.mix = ids[active],(t*t*(3-2*t))[:,None]

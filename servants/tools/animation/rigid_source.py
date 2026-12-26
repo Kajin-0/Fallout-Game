@@ -47,9 +47,22 @@ def protected_region(name, v, faces):
         # above 1.54. Cover the collar and expand two triangle rings.
         inside = (z >= 1.551) | ((z >= 1.517) & (np.abs(x) <= .112))
     elif name in {'Combat','Jacket','Leather','Metal','Peasant','T51b'} and z.min()>-.2:
-        # Registered project bind. High collars and helmets get a safety band.
-        cut = 1.568 if name=='T51b' else 1.512
-        inside = (z >= cut+.036) | ((z >= cut) & (np.abs(x) <= .137))
+        # Registered binds have different armor. These rest-space exclusions
+        # are for clearly separate shoulder plates, spikes and the rucksack.
+        # The envelope extends below the jaw and over ears and helmet.
+        # Do not infer it from pose, weights, color or a motion track.
+        if name=='Combat':
+            inside = ((z>=1.512)&(np.abs(x)<=.111)&(y>=-.126))
+            inside |= (z>=1.6)&(np.abs(x)<=.157)&(y>=-.154)
+        elif name=='T51b':
+            # Include the breathing hoses. The outer pauldrons follow the torso.
+            inside = (z>=1.568)&(np.abs(x)<=.188)
+            inside |= z>=1.752
+        else:
+            inside = (z>=1.512)&(np.abs(x)<=.117)
+            inside |= (z>=1.615)&(np.abs(x)<=.128)
+            if name!='Metal':
+                inside |= z>=1.625
     elif name in {'Combat', 'Jacket', 'Primitive', 'LongHair',
                   'VaultFemale', 'PrimitiveFemale', 'Leather', 'Metal'}:
         zeta = h/h.max()
