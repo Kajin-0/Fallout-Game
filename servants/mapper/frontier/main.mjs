@@ -21,7 +21,7 @@ const dev=params.has('dev')
 const storage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)}
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 const host=$('host')
-let alertTimer,root,dry,kit,repo,frame,live,field,active,baseCity,busy=false,queued=false,conflict=false
+let timing,alertTimer,root,dry,kit,repo,frame,live,field,active,baseCity,busy=false,queued=false,conflict=false
 const app={get repo(){return repo},get busy(){return busy},get field(){return field},
   get live(){return live},get active(){return active},get root(){return root},
   get kit(){return kit},current,title,focus,flash,record,free,write,convert,resume,road,enter,home,checkpoint}
@@ -184,7 +184,7 @@ async function engine(){
     el.onerror=()=>fail(Error('The district entry failed to load.'))
   })
   const query=new URLSearchParams({frontier:'1'})
-  for(const k of ['quality','animation'])if(params.has(k))query.set(k,params.get(k))
+  for(const k of ['quality','animation','decode'])if(params.has(k))query.set(k,params.get(k))
   el.src='../playtest.html?'+query
   host.append(el)
   try{
@@ -226,13 +226,17 @@ async function mountMap(id,restore,reentry=false,entry){
   // Warm the incoming cast at the same time as the new floor and graph.
   const source=frame
   live.preload(X.page(root,id),session.bitmaps,()=>source===frame&&source.isConnected).catch(()=>{})
+  const begin=performance.now()
   const {zone,blob}=await session.prepare()
+  timing?.mark('room preparation',begin,id)
   if(entry){
     const start=zone.mapper.scene.byHex.get(entry.join(','))
     X.ensure(start,'Unavailable road entrance')
     zone.start=[start.x,start.y]
   }
+  const loaded=performance.now()
   await live.launch(zone,blob,session)
+  timing?.mark('attach field',loaded,id)
   field=session
   active.location='field'
   C.disposition(app)
@@ -242,10 +246,12 @@ async function resume(save){
   busy=true
   $('starting').hidden=false
   $('message').textContent='Opening the district…'
+  const begin=performance.now()
   const old={frame,live,field,active,baseCity}
   let replacement
   try{
     const [next,bridge]=await engine()
+    timing?.mark('load engine',begin)
     replacement=next
     frame=next;live=bridge;field=null
     baseCity=live.serialize()
@@ -257,14 +263,18 @@ async function resume(save){
     }
     if(save){
       active=repo.unpack(JSON.stringify(save))
+      const read=performance.now()
       await live.restore(Records.legacy(active),active.location==='field')
+      timing?.mark('restore district',read,live.location)
       if(active.location==='field'){
         $('message').textContent='Returning to '+X.page(root,active.field.visit.here).title+'…'
         await mountMap(active.field.visit.here,active.field)
       }else C.disposition(app)
     }else active=null
     if(chart.open)chart.dismiss()
+    timing?.attach(frame,live)
     old.frame?.remove()
+    timing?.mark(old.field&&!field?'return to city':save?'resume':'new game',begin,field?.map.id||live.location)
     if(errors.length)flash('An unreadable record was kept. Use F7 to inspect prior saves.')
     else if(!active)flash('F7 opens travel records and imports earlier saves.')
     queued=false
@@ -282,6 +292,7 @@ async function resume(save){
 // grant or second player is involved. Returning rebinds the district hooks.
 async function enter(id,node='wells',entry){
   X.ensure(free()&&!field&&X.page(root,id),'Finish your current action before crossing.')
+  const begin=performance.now()
   const before=repo.unpack(JSON.stringify(record()))
   busy=true
   frame.inert=true
@@ -294,6 +305,8 @@ async function enter(id,node='wells',entry){
       restore.at={cell:m.spawn,dir:1,row:1}
     }
     await mountMap(id,restore,!!restore,entry)
+    timing?.residents(field)
+    timing?.mark('leave city',begin,id)
     active.road.at=node
     active.road.known[node]=true
     checkpoint()
@@ -319,11 +332,18 @@ async function home(district){
   checkpoint()
 }
 async function start(){
+  if(params.has('profile')){
+    const {monitor}=await import('./monitor.mjs')
+    timing=monitor(app,params.get('stall'))
+    window.journeyProfiler={report:timing.report}
+  }
+  const begin=performance.now()
   const local=params.has('local')&&await savedFrontier()
   if(params.has('local'))X.ensure(local,'Save the frontier project in World Mapper first.')
   const base=await loadKit({lazy:true,stream:true,limit:256,budget:144*1048576})
   ;({root,dry}=await project(base.reg,local))
   kit={...base,reg:X.registry(base.reg,root)}
+  timing?.mark('catalog and regions',begin)
   await resume()
   if(dev){
     app.testWire=()=>{

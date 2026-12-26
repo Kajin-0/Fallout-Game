@@ -15,7 +15,7 @@ function series(size=8192){
 export function recorder(frame,options={}){
   const w=frame.contentWindow,clock=()=>w.performance.now()
   const limit=Math.max(16,Math.min(2000,+options.stall||150))
-  const s=w.mapperSession
+  const s=options.session||w.mapperSession
   const bins={moving:series(),standing:series(),transfer:series(),input:series()}
   const cpu={},slow=[],stalls={moving:0,standing:0,transfer:0}
   const origin=clock(),memory=[],tasks=[],frameWork={}
@@ -54,7 +54,8 @@ export function recorder(frame,options={}){
     }
   }
   for(const key of ['advance','renderScene16','travelToZone','accessiblePath','rebuildZoneGrid','drawHumanCombatant'])instrument(w,key)
-  instrument(s,'advance','residents')
+  const residents=region=>instrument(region,'advance','residents')
+  residents(s)
   const mark=e=>{if(!e.repeat&&!input)input=e.timeStamp}
   for(const name of ['pointerdown','keydown'])w.addEventListener(name,mark,true)
   function tick(){
@@ -76,7 +77,7 @@ export function recorder(frame,options={}){
         if(memory.length===120)memory.shift()
         const v=s.stats()
         memory.push({t:Math.round(now),map:s.visit.here,js:w.performance.memory?.usedJSHeapSize??null,
-          kit:v.retainedBytes,plates:v.plates.bytes,sources:v.sources?.bytes,actors:v.actors.total})
+          kit:v.retainedBytes,plates:v.plates?.bytes??0,sources:v.sources?.bytes,actors:v.actors?.total??0})
       }
     }
     for(const label in frameWork)frameWork[label]=0
@@ -101,11 +102,11 @@ export function recorder(frame,options={}){
     a.download='field-report-'+Date.now()+'.json'
     a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)
   }
-  w.addEventListener('keydown',e=>{
+  if(!options.external)w.addEventListener('keydown',e=>{
     if(e.key==='F9'&&!e.repeat){e.preventDefault();download()}
   },true)
   handle=w.requestAnimationFrame(tick)
-  return {report,download,stop(){quit=true;observer?.disconnect();w.cancelAnimationFrame(handle)}}
+  return {report,download,residents,stop(){quit=true;observer?.disconnect();w.cancelAnimationFrame(handle)}}
 }
 
 // Bounded reproducible tour. Send the same Use click the exit receives in

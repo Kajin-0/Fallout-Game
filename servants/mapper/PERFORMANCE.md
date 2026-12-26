@@ -8,6 +8,12 @@ The trial uses a fresh disposable visit. It sends Shift+Use clicks to the real s
 
 For manual input, append `?profile=1&stall=150` instead. This is ordinary play, including normal saves. Use F9 to download a snapshot without quitting. Choose a stall threshold from 16 to 2,000 ms. A report contains timing, counts, map keys and memory estimates. It omits names, dialogue, inventory and saved games. Inspect the file before sharing.
 
+### Across the city boundary
+
+On Windows, extract the whole installation and run **NorthernFrontier.cmd**. On Linux run `./NorthernFrontier`. Append `?profile=1&stall=150` to the printed URL ending in `/mapper/frontier.html`. Use **F9** in the game or on the regional chart to download the current report. This is ordinary campaign play. Work from an exported save if the changes should be disposable.
+
+The report separates the one-time catalog load, engine load, restoring a district, preparing a room and attaching its inhabitants. A total such as **leave city** includes the child stages. Transitions between two regional maps have their own timings under **trips**. The live sample and up to four previous engine lifetimes, plus the latest 128 boundary measurements, are retained until the tab closes. Read the first paint and final visual latency on the target computer. JavaScript completion cannot distinguish a raster or display delay. The report excludes character data, file paths and dialogue.
+
 ## Interpretation
 
 - Intervals are distances between browser animation callbacks. A new input is measured from its event timestamp to the next callback. This excludes display scan-out. The automated sign tour cannot measure physical input.
