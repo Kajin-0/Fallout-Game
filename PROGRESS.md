@@ -1,8 +1,25 @@
 # Servants of the Gate | Active progress
 
-Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.md)
+Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+
+**F04 in progress.** The User authorized a single regional campaign encompassing the fourteen items below. It replaces the older narrow streaming estimate. Legacy demonstrations, Act I, the private kit and earlier saves are compatibility baselines. No F05.
+
+| Field | Active record |
+|---|---|
+| Owner | F04 · `feature/f04-northern-frontier` in the isolated `gate-f04-frontier` checkout |
+| Source | Main, origin/main and live GitHub confirmed `9afa68ca68ff7970782a691a9afcc63441cd21a4`. F03 application `c2816d7` |
+| Clock | 2026-12-26 11:00:11 UTC, epoch 1798282811. Freeze 23:30:11 UTC. Candidate 2026-12-27 00:30:11 UTC. Stop 01:00:11 UTC, epoch 1798333211 |
+| Private trial | `F04.HGbVkxKW` · LAUNCH_BRIEF.md, BACKLOG.md, CAMPAIGN_STATE.json, ACCEPTANCE_MATRIX.md, RECOVERY.md, logs and proof |
+| Order | 01 performance, 02 journey, 03 streaming, 04 travel, 05 encounters, 06 Auction, 07 Gecko, 08 Modoc, 09 Mapper, 10 kit, 11 schedules, 12 tactics, 13 optional Gate and Courtyard, 14 Redding |
+| Next | Pair original and candidate performance. Audit six historical fixtures while tracing save ownership. |
+
+### F04 evidence
+
+- 11:04 UTC · +4 min · First eight F03 crossings measured 153–1,093 ms. Linux x64, eight available CPUs, 31 GiB RAM, Canvas 2D, headless Chromium 156 at 1536 × 960. Original and current tests stay on separate paths. The F03 portable omits the old tool directory, so use the unchanged source fixtures. See logs/host.txt, before-trips.log and prior.batch.
+
+## F03 archive
 
 **F03 verified locally and ready for manual review.** The mapper and direct game use the same connected settlement. This single assignment combines the former F03 spatial scope with selected F04–F10 foundations and preliminary E01 measurements. It does not authorize a subsequent campaign.
 
