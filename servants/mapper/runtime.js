@@ -263,12 +263,23 @@
     }
     window.mapperSession=session||null;
     session?.attach({
+      partWays:()=>dismissCompanion2274(),
+      readyRound:()=>{
+        const id=handAction(state);
+        return !!goods[id]?.weapon?.capacity&&!armLocked(id)&&weaponState(id).rounds>=1&&!inBattle();
+      },
+      spendRound:()=>{
+        const id=handAction(state);
+        weaponState(id).rounds--;
+        audio.play(weaponSfx2274(id).fire);
+        update('A round through the lens. The lane goes black.');
+      },
       warmCast,warmMotion,road,clock,door:changeDoor,join,map:survey,hide,show:tell,facing:toward,distance:localRange,
       party:()=>openCompanionControl2274(session.journal),battle:inBattle,canRest:()=>!inBattle()&&!hasEngagedHostile(),
       xp:n=>awardXP21(n,'field work'),sound:id=>audio.play(id),item:id=>goods[id]?.name||id,
-      hurt:n=>{
+      hurt:(n,trap=false)=>{
         state.hp=Math.max(1,state.hp-n);audio.play('impact');
-        spawnFloat16(player,'−'+n+' HP','damage');update('The trap goes off! '+state.hp+' HP left.');
+        spawnFloat16(player,'−'+n+' HP','damage');update((trap?'The trap goes off! ':'')+state.hp+' HP left.');
       },
       barter:(id,actor,back)=>openBarter21(id,back,{actor}),
       time:n=>{advanceClock21(n);session.visit.minute=state.clockMin;tickChems2274()},

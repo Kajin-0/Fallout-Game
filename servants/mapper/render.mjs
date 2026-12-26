@@ -418,7 +418,7 @@ export function artwork(scene,art,previous) {
     temp.restore()
     g.drawImage(patch,left,upper)
   }
-  function enqueue(list,g,actor,dt=0,cutaway=false,frame=null) {
+  function enqueue(list,g,actor,dt=0,cutaway=false,frame=null,flags=null) {
     const open=actor ? roofAt(scene,actor) : null
     // A walker on the far side can project under the roof without entering.
     // Fade only the overhead plane in that case, leaving the walls in place.
@@ -434,6 +434,7 @@ export function artwork(scene,art,previous) {
     const pending=visible(scene,g,frame)
     if(art.inView)art.inView(pending.map(e=>e.p.id))
     for (const e of pending) {
+      if(e.o.effectFlag&&flags&&!flags[e.o.effectFlag])continue
       const y=depth(e,actor)
       const cut=actor ? reveal.get(e.group)||0 : Number(cutaway)
       const r=(e.support||e).rect

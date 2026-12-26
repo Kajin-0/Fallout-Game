@@ -1,0 +1,10 @@
+[
+  {
+    "file":"art/brahmin0.webp",
+    "sha256":"3c7e11b32d8c70a0cac804d17ed2b26c3f0954c0454d164bb3bc16003be3318b",
+    "reference":"Field art",
+    "pieces":[
+      {"id":"team-ox","label":"Tethered pack brahmin","layer":"props","rect":[0,0,512,512],"width":278,"pivot":[0.5,0.807],"foot":[80,32],"family":"Stockyard","material":"hide","orientation":"west","tags":["brahmin","livestock","ranch","caravan"]}
+    ]
+  }
+]

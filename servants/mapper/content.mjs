@@ -1,3 +1,4 @@
+import {builtins} from './frontier/modoc/response.mjs'
 // Authored records never contain executable predicates or markup. Keys for
 // people are global, keys for furniture are local to a map. Story objects
 // are kept in a separate pocket and can't be sold as ordinary goods.
@@ -102,6 +103,7 @@ export function checkContent(root) {
   }
   for(const [id,d] of Object.entries(dialogues)){
     check(validId(id)&&object(d?.nodes)&&Object.hasOwn(d.nodes,'start')&&list(d.opening||[]),'Missing start node in '+id)
+    if(d.procedure)check(builtins.includes(d.procedure),'Unknown activity in '+id)
     const link=k=>check(validId(k)&&Object.hasOwn(d.nodes,k),'Dangling node '+k+' in '+id)
     for(const rule of d.opening||[]){cond(rule.when,id);link(rule.node)}
     for(const [key,node] of Object.entries(d.nodes)){

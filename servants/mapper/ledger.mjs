@@ -43,6 +43,7 @@ export function jobText(session,id){
 const entries=o=>Object.entries(o||{})
 export function preflight({visit:v,api,root},e){
   if(!e)return ''
+  if(e.round&&!api.readyRound?.())return 'Ready a loaded weapon first.'
   if(e.once&&v.rewards[e.once])return 'Already settled.'
   if(e.quest){
     const j=v.journal[e.quest.id]
@@ -62,6 +63,7 @@ export function apply(session,e){
   const {visit:v,api,root}=session,s=api.state
   const error=preflight(session,e)
   if(error){api.warn(error);return false}
+  if(e.round)api.spendRound()
   if(e.once)v.rewards[e.once]=true
   if(e.set)Object.assign(v.flags,e.set)
   const events=[]

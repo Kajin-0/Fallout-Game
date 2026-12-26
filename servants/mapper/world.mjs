@@ -97,6 +97,7 @@ export function validate(map, reg) {
   require(Number.isInteger(map.elevation??0)&&Math.abs(map.elevation??0)<=16, 'Invalid elevation')
   if(map.boundary)polygon(map.boundary,'walk boundary')
   for(const flag of ['indoor','lighting'])require(!(flag in map)||typeof map[flag]==='boolean','Invalid '+flag)
+  require(!map.watch||validId(map.watch),'Invalid night watch')
   require(!map.outage||validId(map.outage),'Invalid map circuit')
   if('spatial' in map)require(map.spatial===1,'Unsupported spatial profile')
   require(record(map.terrain) && Object.keys(map.terrain).length <= 5000, 'Invalid terrain')
@@ -115,7 +116,9 @@ export function validate(map, reg) {
       const l=obj.lamp
       require(++sources<=96,'Too many light sources on '+map.id)
       require(record(l)&&['honey','cool','soft','red'].includes(l.color)&&
-        Number.isInteger(l.radius)&&l.radius>=32&&l.radius<=560&&Number.isFinite(l.strength)&&l.strength>0&&l.strength<=1&&
+        Number.isInteger(l.radius)&&l.radius>=32&&l.radius<=(l.beam?1024:560)&&Number.isFinite(l.strength)&&l.strength>0&&l.strength<=1&&
+        (!l.enable||validId(l.enable))&&
+        (!l.beam||pair(l.beam)&&Math.abs(l.beam[0])<=360&&l.beam[1]>=2&&l.beam[1]<=180)&&
         (!l.outage||validId(l.outage))&&(!('backup' in l)||typeof l.backup==='boolean')&&
         (!l.source||pair(l.source)&&l.source.every(n=>n>=0&&n<=1)),'Invalid lamp on '+obj.id)
     }
@@ -147,6 +150,9 @@ export function validate(map, reg) {
     if ('offset' in obj) require(pair(obj.offset) && Math.abs(obj.offset[0])<=128 && obj.offset[1]>=-520 && obj.offset[1]<=128, 'Invalid art offset')
     if(obj.onRoof)require(p.layer==='props' && obj.group && !obj.container && !obj.action && !obj.door && !obj.footprints,
       'Roof fittings need a room and no floor interaction on '+obj.id)
+    if('effectFlag' in obj)require(validId(obj.effectFlag)&&obj.solid===false&&obj.sight===false&&
+      p.layer==='props'&&!obj.channels&&!obj.footprints&&!obj.onRoof&&!obj.door&&!obj.container&&!obj.action&&!obj.examine,
+      'Effects must leave the scene traversable · '+obj.id)
     checkObject(obj,p,reg)
     if(obj.foundation)require(p.layer==='roof'&&reg.get(obj.foundation.material)?.layer==='terrain'&&
       reg.get(obj.foundation.under)?.layer==='terrain','Invalid floor binding on '+obj.id)

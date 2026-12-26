@@ -1,3 +1,4 @@
+import {response} from './frontier/modoc/response.mjs'
 // Deterministic scenario-level assertions. Use the same condition and
 // transaction code as a pointer interaction. Click, collision and rendering
 // assertions belong to the separate browser fixtures.
@@ -45,7 +46,7 @@ export function fixture(root,opts={}){
   const current=(id,key)=>{
     const d=root.dialogues[id]
     assert(d,id)
-    const line=d.nodes[key||entry(session,d)]
+    const line=response(session,d,key||entry(session,d))
     return {...line,choices:line.choices.filter(c=>matches(session,c.when))}
   }
   const choose=(id,target,key)=>{

@@ -1,3 +1,4 @@
+import {settlementStatus} from './modoc/harvest.mjs'
 import {settle,settlementFacts} from './accrual.mjs'
 import {loadKit} from '../render.mjs'
 import {createSession} from '../session.mjs'
@@ -99,6 +100,7 @@ function locked(){
   if(!free()||live.engaged())return 'Lose your pursuers first.'
   const r=active.road
   if(r.events.crossed&&!r.events.fitch&&field?.map.id==='scales')return 'Get past the rifles. Talk to Fitch or take the pipe gallery.'
+  if(field?.visit.flags['m-dark'])return 'Settle the night watch at the dry barn before leaving Modoc.'
   if(field&&field.map.elevation<0)return 'Come up to the surface first.'
   if(!field&&!['processingGate','outerCourtyard'].includes(live.location)&&!dev)return 'Return to the gate or the Courtyard to travel.'
   return ''
@@ -106,7 +108,8 @@ function locked(){
 function orders(){
   const r=active.road
   if(!r.sweeps)return ''
-  return A.blocks.map(([id,label,town])=>{
+  const season=settlementStatus(live.state.story)
+  return (season?'<div class="small">'+esc(season)+'</div>':'')+A.blocks.map(([id,label,town])=>{
     const result=r.sweeps[id]?.state
     const pledge=r.events['aid-'+town]
     const pending=result==='launched'||!result
@@ -132,6 +135,8 @@ function clock(now){
   if(busy||!active||active.road.filed==null)return
   const news=A.sync(active.road,now)
   if(news.length){
+    if(active.road.events.receipt)live.state.story.trial_tonnes=2
+    if(field)settlementFacts(app,field)
     if(!chart.open)flash(news.at(-1)+' · F2 for the road book.')
     checkpoint()
   }

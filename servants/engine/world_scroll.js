@@ -111,7 +111,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if(m?.scene.map.spatial)return m.trace(a,b,channel,ignore);
     return channel==='sound'||channel==='cover'?null:window.traceWall(a,b);
   };
-  window.coverAC2274=(a,b)=>a&&b?Math.round(60*(window.traceChannel(a,b,'cover')?.opacity||0)):0;
+  window.coverAC2274=(a,b)=>a&&b?Math.round(60*(window.traceChannel(a,b,'cover')?.opacity||0))+(currentZone()?.mapper?.nightCover?.(b)||0):0;
   window.traceWall = function traceWall(a,b,z=currentZone()) {
     if(z?.mapper?.scene.map.spatial)return z.mapper.trace(a,b,'shot');
     let nearest=null;

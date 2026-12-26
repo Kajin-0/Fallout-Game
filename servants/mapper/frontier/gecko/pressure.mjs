@@ -33,7 +33,7 @@ export function pressure(root){
   const taken=end('One, one, two. The long burst hides you from both banks. The inspection exit at the far end opens on Sector B.')
   const fixed=end('Pressure off. The saw cut goes almost through the pin. Somebody carried home the last little sliver.')
   const warned=end('Three strokes. The crew is ready when the pin shears. Somebody tied a strip of red cloth to the valve. No answering flash from the handrail.')
-  const attentive=any(yes('g-warning-sent'),yes('g-warn'),{dead:'g-gull'},yes('g-title','empty'),yes('g-title','pinned'),{dead:'g-darius'})
+  const attentive=any(yes('g-stop'),yes('g-warning-sent'),yes('g-warn'),{dead:'g-gull'},yes('g-title','empty'),yes('g-title','pinned'),{dead:'g-darius'})
   for(const [key,text] of [['g-observe','The catwalk lights up twice. A long white breath takes the far side away. Three strokes to a cycle. You can’t see them. They can’t see you.'],
     ['g-remote','A black tube brings every noise on the upper handrail down to this listening box. Each time the gauge comes up there’s a little click from inside the lock.']]){
     talk(root,key,text+'\nTake over for four days and you can be at the wheel when the pin goes.',[

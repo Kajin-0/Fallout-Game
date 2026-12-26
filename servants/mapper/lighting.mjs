@@ -1,6 +1,6 @@
 // One reduced-resolution mask per live scene, in floor pixels. Only scattered
 // light is low frequency. Actors, plates and roofs retain their original detail.
-import {address,clamp} from './world.mjs'
+import {address,clamp,contains} from './world.mjs'
 import {surface} from './render.mjs'
 
 export const hues={honey:'255,173,71',cool:'96,210,222',soft:'255,226,162',red:'255,65,35'}
@@ -14,7 +14,10 @@ export function grade(minute,interior){
 export function activeLight(scene){
   return scene.map.spatial&&(scene.map.lighting??scene.entries.some(e=>e.o.lamp))
 }
-function emitter(scene,e){
+// A searchlight has one fan on the ground. The same clipped triangles
+// are used for the mask and for ranged fire from either side of a watch.
+const beams=new WeakMap()
+export function emission(scene,e){
   const {o,rect:r,anchor}=e,l=o.lamp
   const [u,v]=l.source||[.5,.3]
   const x=r.x+u*r.w,y=r.y+v*r.h
@@ -24,16 +27,34 @@ function emitter(scene,e){
   // Directional ground spill shares the measured light layer. A ray stops
   // short of solid scenery and is attenuated by glass, wire and low cover.
   const skirt=[]
-  for(let i=0;i<64;i++){
-    const a=i*Math.PI/32,dx=reach*Math.cos(a),dy=.64*reach*Math.sin(a)
+  const [angle,width]=l.beam||[180,360]
+  if(l.beam)skirt.push(position)
+  for(let i=0;i<(l.beam?65:64);i++){
+    const a=(angle+width*(i/64-.5))*Math.PI/180,dx=reach*Math.cos(a),dy=.64*reach*Math.sin(a)
     const wall=scene.trace(position,{x:x+dx,y:position.y+dy},'light',o.id)
     const f=wall?1-wall.opacity*(1-wall.t):1
-    skirt.push([x+dx*f,position.y+dy*f])
+    skirt.push({x:x+dx*f,y:position.y+dy*f})
   }
-  const clip=new Path2D()
-  for(const [px,py] of skirt)clip.lineTo(px,py)
+  return {l,x,y,ground:position.y,skirt,room,outer:o.onRoof||o.cutaway?o.group:null}
+}
+function emitter(scene,e){
+  const lamp=emission(scene,e),clip=new Path2D()
+  // Source sits above the projected ground origin. Only the visible fan
+  // starts at the glass. Wall clipping and exposure use floor coordinates.
+  if(lamp.l.beam)clip.moveTo(lamp.x,lamp.y)
+  for(const p of lamp.skirt.slice(lamp.l.beam?1:0))clip.lineTo(p.x,p.y)
   clip.closePath()
-  return {l,x,y,ground:position.y,clip,room,outer:o.onRoof||o.cutaway?o.group:null}
+  return {...lamp,clip}
+}
+const live=(map,l,f)=>!(l.enable&&!f[l.enable]||map.outage&&f[map.outage]&&!l.backup||l.outage&&f[l.outage])
+export function nightCover(scene,target,ambient){
+  if(!ambient?.flags[scene.map.watch]||grade(ambient.minute,false).dark<.35||!Number.isFinite(target.x+target.y))return 0
+  if(!beams.has(scene))beams.set(scene,scene.entries.filter(e=>e.o.lamp?.beam).map(e=>emission(scene,e)))
+  for(const {l,skirt} of beams.get(scene)){
+    if(!live(scene.map,l,ambient.flags))continue
+    for(let i=1;i<skirt.length-1;i++)if(contains([skirt[0],skirt[i],skirt[i+1]],target))return 0
+  }
+  return 12
 }
 function glow(g,x,y,w,h,color,power){
   if(power<.002)return
@@ -72,20 +93,22 @@ function draw(scene,m,sky,lights){
     const {l,x,y,ground,clip}=m.lights[i]
     const strength=lights[i]*sky.lamps*l.strength
     if(strength<.01)continue
-    const r=l.radius,c=hues[l.color]
+    const r=l.radius,c=hues[l.color],bulb=l.beam?100:r
     // Carve out the sky grade over the illuminated floor and the fixture.
     // The raised source has a smaller halo than its pool at ground level.
     g.save()
     g.clip(clip)
+    if(l.beam){g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.38)';g.fill(clip)}
     g.globalCompositeOperation='destination-out'
     glow(g,x,ground,r,.64*r,'0,0,0',strength)
     g.globalCompositeOperation='source-over'
-    glow(g,x,ground,r,.64*r,c,strength*.235)
+    glow(g,x,ground,r,.64*r,c,strength*(l.beam?.25:.235))
+    if(l.beam){g.fillStyle='rgba('+c+',.048)';g.fill(clip)}
     g.restore()
     g.globalCompositeOperation='destination-out'
-    glow(g,x,y,r*.33,r*.33,'0,0,0',strength*.94)
+    glow(g,x,y,bulb*.33,bulb*.33,'0,0,0',strength*.94)
     g.globalCompositeOperation='source-over'
-    glow(g,x,y,r*.45,r*.45,c,strength*.42)
+    glow(g,x,y,bulb*.45,bulb*.45,c,strength*.42)
     glow(g,x,y,13,12,'255,244,205',strength*.87)
   }
 }
@@ -95,7 +118,7 @@ export function illuminate(ctx,scene,reveal,minute,flags={},frame){
   if(!sky.dark)return
   const m=mask(scene)
   const power=m.lights.map(({l,room,outer})=>{
-    if((map.outage&&flags[map.outage]&&!l.backup)||(l.outage&&flags[l.outage]))return 0
+    if(!live(map,l,flags))return 0
     const t=room?reveal.get(room)||0:outer?1-(reveal.get(outer)||0):1
     return Math.round(t*5)/5
   })

@@ -2,7 +2,7 @@
 // It never simulates walking, attack timing or damage in the editor.
 import {curtains} from './steam.mjs'
 import * as W from './world.mjs'
-import {activeLight,illuminate} from './lighting.mjs'
+import {activeLight,illuminate,nightCover} from './lighting.mjs'
 import {diagnostic} from './viewport.mjs'
 import {channels} from './spatial.mjs'
 import {artwork,orderDrawables,roofAt,depth} from './render.mjs'
@@ -83,9 +83,10 @@ export function zoneFor(scene,visual,art) {
     m.scene=scene
     m.reveal=visual.reveal
     m.lighting=activeLight(scene)
+    if(map.watch)m.nightCover=target=>nightCover(scene,target,m.ambient?.())
     m.enqueue=(list,ctx,hero,dt,frame)=>{
       m.frame=frame
-      visual.enqueue(list,ctx,hero,dt,false,frame)
+      visual.enqueue(list,ctx,hero,dt,false,frame,m.ambient?.().flags||null)
       mist?.draw(list,ctx)
       for(const exit of map.exits||[])list.push({y:-.1,draw:()=>crossing(ctx,map,exit)})
     }
@@ -129,6 +130,7 @@ export function zoneFor(scene,visual,art) {
     m.covered=(a)=>{
       for(const e of scene.view(a.x,a.y-100,a.x,a.y)){
         const r=e.rect
+        if(e.o.effectFlag&&!m.ambient?.().flags[e.o.effectFlag])continue
         if(e.p.flat || e.o.cutaway&&m.reveal.get(e.group)>.85)continue
         if(a.x>=r.x&&a.x<=r.x+r.w&&a.y>=r.y&&a.y-94<=r.y+r.h&&a.y<depth(e,a))return true
       }

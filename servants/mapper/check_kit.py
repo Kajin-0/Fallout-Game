@@ -16,7 +16,10 @@ def check(folder, previous):
     records = {p["id"]: p for p in pieces}
     assert len(records) == len(pieces) == len({p["rgbaSHA256"] for p in pieces})
     seen = set()
-    for recipe in ("kit.json", "garage-kit.json", "settlement-kit.json"):
+    recipes = ["kit.json", "garage-kit.json", "settlement-kit.json"]
+    if any(p["bank"] == "F04" for p in pieces):
+        recipes.append("frontier-kit.json")
+    for recipe in recipes:
         for group in json.loads((HERE / recipe).read_text()):
             for piece in group["pieces"]:
                 name = piece["id"]
@@ -28,7 +31,7 @@ def check(folder, previous):
                 assert p["family"] and p["orientation"] and p["grade"] and p["review"]
                 assert all(0 <= f <= 1 for f in p["pivot"]) and len(p["foot"]) in (0, 2)
                 assert all(r > 0 for r in p["foot"])
-                if p["bank"] == "F03":
+                if p["bank"] in ("F03", "F04"):
                     assert p["material"] and p["tags"]
                     if p.get("views"):
                         assert name in p["views"] and all(records[v].get("views") == p["views"]
@@ -60,7 +63,7 @@ def check(folder, previous):
     print("PASS", len(catalog["guides"]), "editor-only old-sheet reference crops")
     if previous:
         old = json.loads((previous / "catalog.json").read_text())
-        assert len(old["pieces"]) in (65, 238)
+        assert len(old["pieces"]) in (65, 238, 809)
         assert catalog["sources"][:len(old["sources"])] == old["sources"]
         for before, after in zip(old["pieces"], pieces):
             assert all(after[k] == v for k, v in before.items()), before["id"]

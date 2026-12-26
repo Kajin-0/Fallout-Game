@@ -1,3 +1,4 @@
+import {modoc} from './modoc/index.mjs'
 import {gecko} from './gecko/index.mjs'
 import {pipeline} from './pipeline.mjs'
 import {wilderness} from './deck.mjs'
@@ -14,6 +15,7 @@ export function compose(dry,reg){
   wilderness(root,reg)
   pipeline(root,reg)
   gecko(root,reg)
+  modoc(root,reg)
   return root
 }
 export async function project(reg,local){

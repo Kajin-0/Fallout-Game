@@ -1,6 +1,7 @@
 // Each encounter is a normal map. Its seed only selects surface wear and
 // a few edge plants. Cover, openings and the story are deliberately placed.
-import {mix,plot,register,hash,light,flat,narrow,low,lamp,look} from './author.mjs'
+import {mix,plot,register,hash} from './author.mjs'
+import {light,flat,narrow,low,lamp,look} from './fixtures.mjs'
 
 const high={sight:true,channels:{light:.7,shot:true,cover:.95}}
 const rubble={...low,slope:-.2}

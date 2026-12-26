@@ -1,16 +1,14 @@
+import {flat,low,look} from './fixtures.mjs'
+export {flat,low,narrow,lamp,light,look} from './fixtures.mjs'
+export {ID,yes,no,flag,node,opt,leave,roll} from './lines.mjs'
+import {ID} from './lines.mjs'
 // Small, deterministic authoring vocabulary. A layout script returns
 // ordinary editable maps with stable IDs, no live scene or private images.
 import * as W from '../world.mjs'
 import * as B from '../construction.mjs'
 import * as X from '../project.mjs'
-export const flat={solid:false,sight:false}
-export const low={sight:false,channels:{shot:false,sound:.05,damage:false,light:.15,cover:.2}}
-export const narrow={sight:false,channels:{shot:false,sound:.04,damage:false,light:.07,cover:.06}}
-export const lamp=(strength=1,color='honey',radius=170,extra={})=>({lamp:{strength,color,radius,...extra}})
-export const look=(label,examine)=>({label,examine})
 export const box=(label,examine,bag={},caps=0,tokens={},fields={})=>({container:true,label,examine,contents:{bag,caps,tokens},...fields})
 export const use=(label,examine,dialogue,verb='Use')=>({label,examine,action:{verb:verb+' ',dialogue}})
-export const ID=(start)=>Object.fromEntries(Object.entries(start).filter(([k,v])=>v!=null))
 function nameStart(name){return name.charAt(0).toUpperCase()+name.slice(1)}
 const styleSheets={
   tin:{back:'scrap',right:'braced',front:'tin',left:'rust'},
@@ -149,15 +147,7 @@ export function talk(root,id,text,choices=[],nodes={},opening=[]){
   root.dialogues[id]={opening,nodes:{start:{text,choices},...nodes}}
   return id
 }
-export const yes=(key,value=true)=>({flags:{[key]:value}})
-export const no=(key,value=true)=>({not:yes(key,value)})
-export const flag=(key,value=true)=>({set:{[key]:value}})
-export const node=(text,...choices)=>({text,choices})
-export const opt=(label,apply,next,when)=>ID({label,apply,next,when})
-export const leave=(label='Walk away.')=>({label})
-export const roll=(label,test,next,fail,apply)=>ID({label,test,next,fail,apply})
 export const weapon=(id,dt,dr,skill=55)=>({weapon:id,dt,dr,skills:{smallGuns:skill}})
-export const light=(strength=.75,radius=192)=>lamp(strength,'honey',radius)
 export function mix(seed){
   let s=seed>>>0
   return ()=>((s=Math.imul(1664525,s)+1013904223>>>0)/4294967296)

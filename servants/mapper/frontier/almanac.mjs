@@ -63,6 +63,7 @@ const sent=r=>Object.values(r.sweeps).length
 function next(r){
   const events=r.events,list=[]
   for(const [day,id,line] of dates)if(!events[id])list.push({t:r.filed+day*DAY,id,line})
+  if(events.trial&&!events.receipt)list.push({t:events.trial+10*DAY,id:'receipt',line:'Kitchen scales received two tonnes of the first load. The ticket is in bond.'})
   if(!events.bid)list.push({t:r.filed+r.base*DAY,id:'bid',line:'The border vote is in. The freight companies take provisional custody of the trucks.'})
   if(!events.isolated&&!events.hold){
     const index=sent(r),target=blocks[index]
@@ -160,5 +161,7 @@ export function checkCalendar(r,s){
   ensure(Object.entries(r.sweeps).every(([k,v])=>order.slice(0,sent(r)).includes(k)&&time(v?.at)&&
     ['launched','evacuated','defended','lost'].includes(v.state)),'Invalid sweep')
   ensure(!r.events.first||time(r.events.first),'Invalid release')
+  ensure(!r.events.trial||time(r.events.trial),'Invalid first load')
+  ensure(!r.events.receipt||r.events.trial&&r.events.trial+10*DAY<=s.clockMin,'Early freight receipt')
   ensure(!(next(r)?.t<=s.clockMin),'Regional clock is behind')
 }

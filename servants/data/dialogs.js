@@ -2929,6 +2929,7 @@ window.initServantsModule = function initServantsModule() {
               ? 'Glad those rats are gone.' : 'Rats got into the sacks by the tires.']);
       }
       if (id === 'joraStacks') {
+        if (s.dellaLeft || s.soldHands) return barkNpc('stacksTenements', id, ['Take the long way round. I don’t travel with you anymore.']);
         if (s.dornResolved && s.dornResolved !== 'soldJora' && state.companion?.id !== 'jora') {
           return speakAs('The Stacks   /   Della', 'Della', 'Skirt',
             'You pulled me out of Corrections Cell B AND kept that Den bounty hunter Butch off my throat! I grew up hunting radscorpions outside Modoc with a rifle — if you need another gun watching your back until the Auction, say the word.',

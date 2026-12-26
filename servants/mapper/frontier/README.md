@@ -45,3 +45,13 @@ The indenture track goes through a separate field map. Try the tools north of th
 - `test_bond.mjs "$KIT"` checks origin, official death, worker, companion and repeat-grant cases.
 - `qa_auction.cjs` stages district prerequisites and uses the chamber, including an attacked floor, chain and a post-verdict revisit. It also checks both riflemen join a fight.
 - `qa_north.cjs` plays a fresh saved profile through the work detail, the summons, the curfew decision, the auction, the common scales and the first road stop. It reopens the browser from disk. This run has no debug hooks.
+
+### The Boundary Line
+
+Apply `python3 extend_kit.py KIT Map.zip` to a working copy of a complete F03 kit before serving the region. The original 809 registrations and the stand-alone sample projects retain their IDs. The supplied Brahmin field painting uses the stock game's full-canvas WebP. Its placement and hooves have a new catalog record.
+
+[Modoc](modoc/DESIGN.md) is on the northwest road from the scales or the direct stock road from Dry Wells. Follow the wedding table to the dry barn. Read the slate outside. The first three days buy preparation. The night bell reserves the rest of a fourth day between 22:00 and the following settlement. Local trips still use minutes. Stay in the area until the watch ends. Reach the Highway Patrol press by the creek or from the broken farm. The scale brake can recover towed bins. The dispatch desk and Artie know the two replacement prices. Freight from Klamath is only a reservation until the trappers can consent. The first two tonnes in bond are a subset of a voluntary outgoing cargo.
+
+A map may name a night-watch flag. A lamp's optional beam pair is a heading and aperture in degrees on the unforeshortened floor. A live watch adds 12 to ranged defense outside the lit fans after dark. Occluders clip the same radial samples for illumination and exposure. Raised bulbs project from the glass while visibility is evaluated at the feet. Conditional visual props leave solid navigation to permanent scenery. The truck appears behind the cut, where the ramp keeps people clear. Boots, a bed and the second meal carry evidence of consent independently of the corn result.
+
+From this directory run `node test_modoc.mjs KIT`. For an isolated raid or vote run `node qa_raid.cjs URL` or `node qa_modoc.cjs URL` with the same browser environment as the other tests. The raid fixture stages a trained sidearm user, then equips and reloads in play. Only the player rolls are seeded. The road from a fresh unmodified character uses `qa_frontier.cjs`.

@@ -115,8 +115,11 @@ async function verify() {
     const prior=65+require('./garage-kit.json').reduce((n,s)=>n+s.pieces.length,0)
     assert.equal(prior,238)
     const total=prior+require('./settlement-kit.json').reduce((n,s)=>n+s.pieces.length,0)
-    assert(bank.slice(prior).every(p=>p.bank==='F03'))
-    assert.deepEqual(summary,[total,total,total])
+    assert(bank.slice(prior,total).every(p=>p.bank==='F03'))
+    const extra=bank.length<=total?[]:require('./frontier-kit.json').flatMap(g=>g.pieces.map(p=>p.id))
+    assert.deepEqual(bank.slice(total).map(p=>p.id),extra)
+    assert(bank.slice(total).every(p=>p.bank==='F04'))
+    assert.deepEqual(summary,[total+extra.length,total+extra.length,total+extra.length])
     pass('Individual decoded thumbnails and distinct RGBA hashes',summary)
     for (const [width,height] of [[1024,720],[1280,800],[1536,960]]) {
       await p.setViewportSize({width,height})

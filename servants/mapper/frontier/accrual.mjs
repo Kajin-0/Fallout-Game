@@ -1,3 +1,4 @@
+import {modocFacts,harvest} from './modoc/harvest.mjs'
 // The campaign has one time source. A paid shift always ticks the
 // district clock through ledger.apply BEFORE adjudication on its last day.
 import {announce,DAY,outage,sync} from './almanac.mjs'
@@ -6,11 +7,12 @@ const among=(k,s)=>s.companion?.id===k&&!s.companion.dead&&!s.companion.waitingZ
 const ports=['gecko','modoc','redding']
 export function settlementFacts(app,session){
   const {api,visit:v}=session,s=api.state,f=v.flags,r=app.active.road
+  modocFacts(r,session)
   f['g-mort-able']=among('g-mort',s)&&f['g-title']!=='empty'&&f['g-leased']!=='sold'
   f['g-medical']=!!(s.story?.act1Outcome==='reformist'||s.story?.tomaSaved)&&
     !Object.values(s.npcCombat||{}).some(a=>['troy','marsh'].includes(a.id)&&a.dead)
   if(v.here==='white'&&f['work-gecko']&&!f['g-letter']&&
-     !(f['g-warning-sent']||f['g-warn']||v.deaths['g-gull']||v.deaths['g-darius']||f['g-title']||f['g-diversion'])){
+     !(f['g-stop']||f['g-warning-sent']||f['g-warn']||v.deaths['g-gull']||v.deaths['g-darius']||f['g-title']||f['g-diversion'])){
     session.alarm('survey-guns')
   }
   if(v.here==='sector'){
@@ -54,7 +56,7 @@ export function settle(app,session,e){
     }
   }
   if(f['g-diversion'])api.refresh()
-  if(f['g-leased']==='sold'){
+  if(f['g-leased']==='sold'||f['m-lease']==='sold'){
     r.events.trafficker=true
     delete r.events.cass
     t.soldHands=true
@@ -70,5 +72,6 @@ export function settle(app,session,e){
     r.events['mark-gecko']=true
     announce(r,s.clockMin,'First survey die · Gecko turbine. Four walls, no houses. Look for the others in Modoc and Redding.')
   }
+  harvest(r,session,f)
   settlementFacts(app,session)
 }

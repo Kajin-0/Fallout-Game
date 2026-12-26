@@ -13,7 +13,7 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 | Clock | 2026-12-26 11:00:11 UTC, epoch 1798282811. Freeze 23:30:11 UTC. Candidate 2026-12-27 00:30:11 UTC. Stop 01:00:11 UTC, epoch 1798333211 |
 | Private trial | `F04.HGbVkxKW` · LAUNCH_BRIEF.md, BACKLOG.md, CAMPAIGN_STATE.json, ACCEPTANCE_MATRIX.md, RECOVERY.md, logs and proof |
 | Order | 01 performance, 02 journey, 03 streaming, 04 travel, 05 encounters, 06 Auction, 07 Gecko, 08 Modoc, 09 Mapper, 10 kit, 11 schedules, 12 tactics, 13 optional Gate and Courtyard, 14 Redding |
-| Next | Connect the Harp and cross the plant from both approaches. |
+| Next | Modoc, then the reserve queue. Retest the finished journey on one record. |
 
 ### F04 evidence
 
@@ -32,6 +32,8 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 - 12:46 UTC · +106 min · First unmodified production journey. Modify at Intake, Annex and parcel, jacket, two rounds, 275 XP, Day 3 summons, wait for curfew to lift, reformist bid, scales at minute 4,740, examiner, south sign, dispatch rider, Dry Wells and browser restart at 5,641. The first restart showed an extra district guard warning. The staged city no longer simulates during restore. The same strict story, clock and identity comparison now passes. See `n3.log`, `wire-a.jpg`, `a2.log`, `a3.log` and `bond.log`. All 12 staged rulings and six responses passed. The work-gang has six resolutions. Only one of the Auction routes has been played without staging at this point.
 
 - 12:58 UTC · +118 min · `8fdd14c` passed all 33 grouped checks from the frozen tree and 161 Act I checks on this baseline. First 311 s of real play through Dry Wells decode successfully. An additional attempt to talk through a roof failed. The new driver enters the room on foot. `9efc705` has Meter Row and all three resolutions of the bath dispute. Reviewed the freight approach and moved the condenser onto its supports. See `ge2.log`, `wirecheck.batch`, `vcbase.batch` and [the plant design](servants/mapper/frontier/gecko/DESIGN.md).
+
+- 13:22 UTC · +142 min · Gecko checkpoint `3682d38`. Eight linked maps with 15 accessible rooms, 34 people, five traders and 23 interactive dialogue fixtures. The counts include the listening tube and a short table leg. The bath job, pact, surgery and reactor run at the same addresses as the art. All 26 pressure and tap variants passed in the ledger. The frozen browser trace tested reciprocal steam masks, warning, vent, scram, bypass and actual restart from the clinic concession at minute 14,966. Clear and blind numbers are in `gx-gecko.log`. One screenshot caught a jet building up after the clear reading. The new travel movie starts with the prior save and reaches Gecko with the purchased ammunition and a seal. Ghoul jobs reuse approved human sprites.
 
 ## F03 archive
 

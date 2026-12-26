@@ -1,3 +1,4 @@
+import {response} from './frontier/modoc/response.mjs'
 // Contact is resolved only after the game finishes the walk to a legal
 // approach hex. All mutation goes to the visit or the live Servants state.
 import {apply,entry,matches,jobText,preflight} from './ledger.mjs'
@@ -13,7 +14,7 @@ export function field(session){
     const d=root.dialogues[id],actor=source&&resident(source.id)?api.actor(source.id):null
     if(actor&&(actor.dead||actor.hostile))return back()
     const key=node||entry(session,d)
-    const line=d.nodes[key]
+    const line=response(session,d,key)
     const title=source?.name||(source?name(source):session.map.title)
     const options=[]
     if(actor){
@@ -36,7 +37,7 @@ export function field(session){
     }
     if(!options.length)options.push(['Leave.',back])
     const timed=line.choices.some(c=>c.apply?.minutes>=1440&&matches(session,c.when))
-    const notice=timed?'Separate time charge. '+api.clock()+'\n\n':''
+    const notice=timed?'Clock before work · '+api.clock()+'\n\n':''
     api.show(actor?session.map.title+'  /  '+(source.role||'Local'):session.map.title,title,notice+line.text,options,'dialogue')
   }
   function trade(a,done=back){
@@ -98,7 +99,7 @@ export function field(session){
       }
       if(skill)return api.warn(o.trap.hint||'You spot a wire under tension.')
       api.show('A wire runs under the catch',name(o),o.trap.hint||'Opening this will spring the trap.',[
-        ['Pull it anyway.',()=>{area.disarmed[o.id]=true;back();api.hurt(o.trap.damage)}],['Back away.',back]])
+        ['Pull it anyway.',()=>{area.disarmed[o.id]=true;back();api.hurt(o.trap.damage,true)}],['Back away.',back]])
       return
     }
     if(o.door?.locked||(!o.door&&k&&!area.unlocked[o.id])){
@@ -192,6 +193,7 @@ export function field(session){
     api.show('Field log  /  '+api.clock(),session.map.title,label,choices)
   }
   function rest(){
+    if(visit.flags['m-dark'])return api.warn('The watch is on. Return to the dry barn.')
     if(!api.canRest())return api.warn('No chance of sleep here.')
     const wait=h=>{back();api.time(60*h);api.note('Time passes. '+api.clock())}
     api.show('Rest  /  '+api.clock(),session.map.title,'Wait without leaving the area.',[
