@@ -226,12 +226,16 @@ const maleMotion = (() => {
  }
  // Presentation only. Do not put draw times or pose state into NPC saves.
  const guards=new WeakMap();
+ function fieldFighter(t){
+  return !!window.mapperSession?.tactics&&inBattle()&&t.hostile&&!t.dead&&
+    !!humanFrames[t.skin]&&authored(t.weapon);
+ }
  function equipped(t){
-  return t.skin==='Combat'&&authored(t.weapon)&&family(t.weapon)!=='spear'&&
+  return fieldFighter(t)||t.skin==='Combat'&&authored(t.weapon)&&family(t.weapon)!=='spear'&&
     (t.hostile&&inBattle()||(guards.get(t)?.amount||0)>0);
  }
  function dress(t,dt){
-  if(t.skin!=='Combat'||t.dead||!authored(t.weapon)||family(t.weapon)==='spear')return;
+  if((t.skin!=='Combat'&&!fieldFighter(t))||t.dead||!authored(t.weapon)||family(t.weapon)==='spear')return;
   const ready=inBattle()&&t.hostile;
   const old=guards.get(t)?.amount||0;
   const amount=t.attackPose && ready ? .36 : Math.min(.36,Math.max(0,old+(ready?dt:-dt)));
@@ -240,6 +244,13 @@ const maleMotion = (() => {
  function guardPose(t,a){
   const firing=a?.kind==='npcShoot'&&a.attacker===t;
   const id=firing?a.weapon:t.weapon,f=family(id);
+  if(f==='spear'&&fieldFighter(t)){
+   if(a?.attacker===t&&a.kind==='npcPunch'&&a.weapon){
+    const key=a.t<a.wind?Math.floor(3*a.t/a.wind):3+Math.floor(6*(a.t-a.wind)/(a.span-a.wind));
+    return frame(id,'Thrust',Math.min(8,key));
+   }
+   return t.movingPose?walk(id,t.movingPose-1):idle(id,0);
+  }
   if(firing&&authored(id)&&f!=='spear'){
    // Contact lands at the existing wind time, including after a skipped frame.
    const u=Math.max(0,a.t)/a.wind;

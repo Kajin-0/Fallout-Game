@@ -59,6 +59,9 @@ await banks.ensure({hands:[null,null],companion:{skin:'Metal',weapon:'smg10'}},[
 assert(banks.stats().requested.some(v=>v.includes('Metal-smg10-')))
 assert(!banks.stats().requested.some(v=>v.includes('run/Metal-smg10-')))
 assert(banks.stats().requested.some(v=>v.includes('Jacket-huntingRifle-')))
+await banks.ensure({companion:{skin:'Jacket',defaultSkin:'Metal',bag:{smg10:1}},bag:{Combat:1,laserRifle:1}},[],true,true)
+for(const skin of ['Metal','Jacket','Combat'])for(const gun of ['smg10','huntingRifle'])
+  assert(banks.stats().requested.some(v=>v.includes('human/'+skin+'-'+gun+'-')))
 const mixed={hands:['laserRifle','spear'],armor:'Combat',bag:{Metal:1,smg10:1}}
 await banks.ensure(mixed,[],true,true)
 const counts=banks.stats()

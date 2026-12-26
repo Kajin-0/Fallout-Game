@@ -143,7 +143,4 @@ export function importField(text,dry,root,reg,seed,district){
 
 // A mapper hire dismissed while visiting a district returns to one post,
 // with only what is still in their own pack after the standard handover.
-export function formerCompanion(cp){
-  return {hp:cp.hp,loot:{...cp.bag},caps:cp.caps,weapon:cp.weapon,
-    rounds:cp.weapons?.[cp.weapon]?.rounds||0}
-}
+export {formerCompanion} from '../handback.mjs'

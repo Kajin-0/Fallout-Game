@@ -2944,11 +2944,13 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
     return;
   }
   let pose=0;
-  if(t===state.companion&&t.id==='bex'&&t.weapon==='pistol'&&has3D){
+  const reply=has3D&&window.mapperSession?.tactics?.reply(t);
+  if(reply&&maleMotion.authored(reply.weapon))pose=maleMotion.guardPose(t,reply);
+  else if(t===state.companion&&t.id==='bex'&&t.weapon==='pistol'&&has3D){
     pose=t.attackPose||(t.movingPose?(skin==='Peasant'||skin==='T51b'?t.movingPose:2*t.movingPose-1):0);
   }else if(t===state.companion&&has3D&&maleMotion.authored(t.weapon)){
     pose=t.movingPose?maleMotion.walk(t.weapon,t.movingPose-1):maleMotion.idle(t.weapon);
-  }else if(skin==='Combat')pose=maleMotion.guardPose(t,state.combat.action);
+  }else if(skin==='Combat'||has3D&&maleMotion.equipped(t))pose=maleMotion.guardPose(t,state.combat.action);
   else if(t.attackPose){
     if(has3D&&typeof t.attackPose==='string')pose=t.attackPose;
     else if(typeof t.attackPose==='number'&&art.strikes?.[skin])pose=t.attackPose;
@@ -3253,7 +3255,7 @@ function targetStatus(target=null){
     }
     const part=f.isNpc&&!f.isDog&&!f.isRat&&f.skin!=='Radscorpion'?'torso':'body';
     if(approach.length)return nm+awareTag+' · '+m.name+' '+aimChance(part,f)+'% · '+approach.length+' move + '+m.ap+' AP';
-    return nm+awareTag+' · '+m.name+' '+aimChance(part,f)+'% · '+m.ap+' AP';
+    return nm+awareTag+' · '+m.name+' '+aimChance(part,f)+'% · '+m.ap+' AP'+(window.mapperSession?.tactics?.warning(m,f)||'');
   }
   if(!unarmed(id))return 'Swap items or free a hand in INV.';
   const path=meleePathToTarget(f),m=currentMode(id,f);
@@ -3864,7 +3866,7 @@ function tickCompanionFollow2274(dt){
     }
   }
   const mapper=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.mapper;
-  if(step&&freeGround(step.to,cp)&&!(mapper?.path&&(route.includes(step.to)||window.traceChannel(cp,step.to,'move')))){
+  if(step&&freeGround(step.to,cp)&&!(mapper?.path&&(route.some(c=>c.x===step.to.x&&c.y===step.to.y)||window.traceChannel(cp,step.to,'move')))){
     const dx=step.to.x-cp.x,dy=step.to.y-cp.y;
     const left=Math.hypot(dx,dy*Math.sqrt(.75)*HEX_DX/HEX_DY);
     const distance=Math.min(left,HEX_DX*Math.min(dt,.08)/.55);
@@ -4129,6 +4131,15 @@ function openCompanionControl2274(backFn=hide){
     'Armor: '+aName+' &nbsp;·&nbsp; Carry: '+info.weight+'/'+info.carryMax+' lb<br>'+
     'Distance: '+distLabels[cp.distance]+' &nbsp;·&nbsp; Tactics: '+tacLabels[cp.tactic]+'</p></div>';
   show('Party   /   Companion Combat Control',cp.name,'',opts,copyHtml,'dialogue');
+  // Only a streamed project can still be preparing the rifle or spear
+  // in another suit. Keep orders usable while the transfer pages arrive.
+  const loading=window.mapperBanks?.ensure(state,window.mapperSession?.map.actors,false,true);
+  if(loading){
+    const buttons=[...pane.querySelectorAll('.choices button')].filter((_,i)=>
+      /^(Trade |Use Best |Equip )/.test(opts[i][0]));
+    for(const b of buttons)b.disabled=true;
+    loading.then(()=>{for(const b of buttons)b.disabled=false;},e=>warn(e.message));
+  }
   renderNpcPortrait2274($('#speaker'),cp,{mode:'full',weapon:cp.weapon,dir:3});
 }
 window.openCompanionControl2274=openCompanionControl2274;
@@ -4137,6 +4148,7 @@ function resolveCompanionFire(cp,target,recover=false,shotsUsed=1,ammoType=null)
   const wId=cp.weapon;
   const w=wId&&goods[wId]?.weapon;
   const isRanged=!!(w&&w.capacity>0);
+  if(isRanged&&!recover)window.mapperSession?.tactics?.volley(cp,wId);
   const res=Rules.npcAttack(cp,target.ac??8,target,Math.random,isRanged?{shots:Math.max(1,shotsUsed),ammoType}:null);
   if(!res.hit||res.damage<target.hp||target.isFoe)witnessImpact([target],cp,true);
   const sfx=wId?weaponSfx2274(wId):{fire:'punch'};
@@ -4182,7 +4194,9 @@ function runCompanionCombatTurn2274(){
   if(cp.hp<=Math.floor(cp.maxHP*healThresh)&&companionUseHealingItem2274(cp)){
     return false;
   }
-  const target=hostiles.slice().sort((a,b)=>dist(a.x-cp.x,a.y-cp.y)-dist(b.x-cp.x,b.y-cp.y))[0];
+  const team=window.mapperSession?.tactics;
+  const target=team?.selectAllyTarget(cp,hostiles,goods[cp.weapon]?.weapon)||
+    hostiles.slice().sort((a,b)=>dist(a.x-cp.x,a.y-cp.y)-dist(b.x-cp.x,b.y-cp.y))[0];
   if(!target)return false;
   cp.cell=activeNearest(cp.x,cp.y);
   const hexDist=Math.max(1,Math.round(dist(cp.x-target.x,cp.y-target.y)/HEX_DX));
@@ -4224,7 +4238,8 @@ function runCompanionCombatTurn2274(){
   // 3. Execute ranged attack (consuming real ammo), melee strike, or unarmed fallback
   if(w&&w.capacity>0){
     const mag=companionWeaponState2274(cp,cp.weapon);
-    if(mag.rounds>0&&!armLocked(cp.weapon,cp)&&!losBlocked&&hexDist<=w.range){
+    if(mag.rounds>0&&!armLocked(cp.weapon,cp)&&!losBlocked&&hexDist<=w.range&&
+       !team?.unsafe(cp,target,!!w.burst)){
       cp.dir=toward(target.x-cp.x,target.y-cp.y);
       if(cp.id==='bex'&&cp.weapon==='pistol')return bexLane(cp,target)&&readyBex(cp,target);
       const burstCap=w.burst?(cp.weapon==='smg10'?3:Math.min(w.burst,5)):1;
@@ -4245,7 +4260,9 @@ function runCompanionCombatTurn2274(){
 
   // 4. Advance toward hostile when out of range or LOS blocked
   if(!cp.waitingZone){
-    const [to]=groundPaths(cp,5,(p,n)=>-localRange(p,target)-(window.traceWall(p,target)?4:0)-n*.04);
+    const unsafe=team&&w?.capacity&&team.laneCheck(cp,target,!!w.burst);
+    const [to]=groundPaths(cp,5,(p,n)=>-localRange(p,target)-(window.traceWall(p,target)?4:0)-
+      (unsafe&&unsafe(p)?5:0)-n*.04);
     if(to){
       cp.dir=toward(to.x-cp.x,to.y-cp.y);
       followSteps.set(cp,{to,combat:true});
@@ -4311,6 +4328,7 @@ function npcEnemyAction(e){
     spawnFloat16(e,'ARM DISABLED','bark');
   }
   const wId=e.weapon,w=wId&&goods[wId]?.weapon;
+  const team=window.mapperSession?.tactics;
   // Authentic Fallout 2 morale: critically wounded non-fanatic humans without Stimpaks panic and fall back (turn-based AP)!
   if(e.skin!=='Radscorpion'&&!e.flee&&!['vcSecurity','bos','enclave','creature'].includes(e.faction)&&
      e.hp<=e.maxHP*.22&&!(e.loot?.shot>0)&&c.enemyAP>=(e.slow?2:1)&&e.cell){
@@ -4334,7 +4352,14 @@ function npcEnemyAction(e){
     if(e._roundsFor!==wId||e.rounds==null){e.rounds=w.capacity;e._roundsFor=wId;}
     if(e.rounds<=0){
       if(c.enemyAP>=2){
-        e.rounds=w.capacity;c.enemyAP-=2;
+        if(team){
+          if(!team.reload(e,w)){
+            e.disarmed=true;e.weapon=null;e.attackPose=null;
+            spawnFloat16(e,'Empty!','bark');
+            nextAction('wait',.32);return;
+          }
+        }else e.rounds=w.capacity;
+        c.enemyAP-=2;
         audio.play(weaponSfx2274(wId).reload);
         spawnFloat16(e,'RELOAD','bark');
         update(e.name+' reloads their '+goods[wId].name+'.');
@@ -4343,8 +4368,20 @@ function npcEnemyAction(e){
       return advanceEnemyQueue();
     }
   }
-  // Smart wall-avoidance: if a ranged shooter's LOS is blocked, step laterally to an open firing lane!
-  if(w&&losBlocked&&e.cell?.near?.length&&c.enemyAP>=(e.slow?2:1)&&c.attacks<2){
+  const cpTarget=typeof companionPresentHere==='function'?companionPresentHere():null;
+  const wantsPartner=cpTarget&&!cpTarget.downed&&!cpTarget.waitingZone&&
+    (cpTarget.tactic==='aggressive'||dist(e.x-cpTarget.x,e.y-cpTarget.y)<dist(e.x-player.x,e.y-player.y)*.88);
+  if(team&&w?.capacity&&c.attacks<2){
+    const partnerLane=wantsPartner&&!window.traceWall(e,cpTarget)&&!team.unsafe(e,cpTarget,wId==='smg10');
+    const cell=team.actorStep(e,partnerLane?cpTarget:player,w,c.enemyAP,c.attacks);
+    if(cell){
+      c.enemyAP-=e.slow?2:1;e.moved=true;
+      nextAction('npcMove',.30,{attacker:e,from:{x:e.x,y:e.y},to:cell});
+      audio.play('bootStep');return;
+    }
+  }
+  // A single-step fallback for district actors.
+  if((!team||!w?.capacity)&&w&&losBlocked&&e.cell?.near?.length&&c.enemyAP>=(e.slow?2:1)&&c.attacks<2){
     const clearCell=e.cell.near.find(nc=>nc!==player.cell&&!window.traceChannel(e,nc,'move')&&!window.traceWall(nc,player)&&freeGround(nc,e));
     if(clearCell){
       c.enemyAP-=e.slow?2:1;e.moved=true;
@@ -4367,16 +4404,15 @@ function npcEnemyAction(e){
     }
   }
   // Smart enemy targeting: if an active companion is closer (or aggressive) and within reach/LOS, enemies can attack them!
-  const cpTarget=(typeof companionPresentHere==='function'?companionPresentHere():null);
-  if(cpTarget&&!cpTarget.downed&&!cpTarget.waitingZone&&c.attacks<2){
-    const dPlayer=dist(e.x-player.x,e.y-player.y),dComp=dist(e.x-cpTarget.x,e.y-cpTarget.y);
-    const wantComp=cpTarget.tactic==='aggressive'||dComp<dPlayer*0.88;
+  if(wantsPartner&&c.attacks<2){
+    const dComp=dist(e.x-cpTarget.x,e.y-cpTarget.y);
     const compLos=window.traceChannel(e,cpTarget,w?.capacity?'shot':'interact');
     const compHex=Math.max(1,Math.round(dComp/HEX_DX));
-    if(wantComp&&!compLos&&((w&&compHex<=w.range&&c.enemyAP>=5)||(!w&&dComp<=148&&c.enemyAP>=3))){
+    if(!compLos&&!(w?.capacity&&team?.unsafe(e,cpTarget,wId==='smg10'))&&((w&&compHex<=w.range&&c.enemyAP>=5)||(!w&&dComp<=148&&c.enemyAP>=3))){
       c.attacks++;c.enemyAP-=w?5:3;
       e.dir=toward(cpTarget.x-e.x,cpTarget.y-e.y);syncNpcVisual(e);
-      const res=Rules.npcAttack(e,cpTarget.ac??10,cpTarget,Math.random);
+      if(w?.capacity)team?.volley(e,wId);
+      const res=Rules.npcAttack(e,cpTarget.ac??10,cpTarget,Math.random,team?.consume(e,w));
       if(res.fumble==='drop')dropCombatWeapon(e,wId);
       audio.play(w?weaponSfx2274(wId).fire:(e.skin==='Radscorpion'?'sting':'punch'));
       if(res.hit&&res.damage>0){
@@ -4398,9 +4434,18 @@ function npcEnemyAction(e){
   }
   // Ranged armed NPCs shoot if in range & clear LOS
   if(w&&!losBlocked&&hexDist<=w.range&&c.enemyAP>=5&&c.attacks<2){
+    if(w.capacity&&team?.unsafe(e,player,wId==='smg10')){
+      team.hold();return advanceEnemyQueue();
+    }
     c.attacks++;c.enemyAP-=5;
-    if(w.capacity){e.rounds=Math.max(0,(e.rounds??w.capacity)-(wId==='smg10'?3:1));}
-    const pending=Rules.npcAttack(e,state.ac+c.guard,state,Math.random);
+    if(!team&&w.capacity)e.rounds=Math.max(0,(e.rounds??w.capacity)-(wId==='smg10'?3:1));
+    const pending=Rules.npcAttack(e,state.ac+c.guard,state,Math.random,team?.consume(e,w));
+    if(team&&!w.capacity&&isSpearWeapon2274(wId)){
+      const look=player.dir>0?1+player.row:4-player.row;
+      const reaction=counterReaction(pending.hit,look,toward(e.x-player.x,e.y-player.y));
+      e.attackPose=cityCast.has(e.skin)?'punch':'spear/Thrust:3';
+      nextAction('npcPunch',.9,{attacker:e,weapon:wId,wind:.30,contact:false,pending,reaction});return;
+    }
     const look=player.dir>0?1+player.row:4-player.row;
     const incoming=toward(e.x-player.x,e.y-player.y);
     const reaction=counterReaction(pending.hit,look,incoming);
@@ -4424,6 +4469,8 @@ function npcEnemyAction(e){
     nextAction('npcPunch',.76,{attacker:e,wind:.26,contact:false,pending,reaction,radSting:isRad&&Math.random()<.35});
     audio.play(isRad?'sting':'punch');return;
   }
+  // Once in range with insufficient AP left, keep the covered position.
+  if(team&&w?.capacity&&!losBlocked&&hexDist<=w.range)return advanceEnemyQueue();
   // Otherwise move closer along walkable hex grid
   if(e.cell&&c.enemyAP>=(e.slow?2:1)&&c.attacks<2){
     const path=closePath(e.cell,player.cell);
@@ -4851,6 +4898,7 @@ function makeImpact(a){
     extra+=f.isNpc?' The blow tears brutally through them!':' The blow tears cleanly through its carapace!';
   }
 
+  if(mine)window.mapperSession?.tactics?.pressure(a,f);
   witnessImpact(mine?victims:[player],source,a.kind==='pistol'||a.kind==='npcShoot'||!!a.mode?.aoe);
   update(formatCombatLog16(mine,a,hit,effect,extra));
   const label=hit.hit?(hit.damage?'−'+hit.damage:'BLOCK'):'MISS';
@@ -4873,6 +4921,7 @@ function makeImpact(a){
 }
 function battleTick(dt){
   const c=state.combat,f=c.foe;
+  window.mapperSession?.tactics?.tick(dt);
   if(c.notice&&(c.notice.age+=dt)>.72)c.notice=null;
   c.bursts=c.bursts.filter(b=>(b.t+=dt)<.33);
   if(c.blasts?.length)c.blasts=c.blasts.filter(b=>(b.t+=dt)<b.span);

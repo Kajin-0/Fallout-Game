@@ -38,7 +38,17 @@ export function plan(people,look,held,bag,goods,family){
   for(const a of people||[])if(a){
     const skin=a.skin||'Peasant'
     add(skin,a.weapon)
-    if(a.isParty)for(const k of Object.keys(a.bag||{}))add(skin,k)
+    // During a handover either pack can supply the outgoing look or
+    // weapon. Outside the menu only reserve the actual party skin.
+    if(a.isParty){
+      const available=new Set([skin])
+      const items=Object.keys({...a.bag,...bag})
+      if(bag){
+        if(a.defaultSkin)available.add(a.defaultSkin)
+        for(const id of items)if(goods[id]?.skin)available.add(goods[id].skin)
+      }
+      for(const next of available)for(const id of items)add(next,id)
+    }
   }
   return {hands,carrying}
 }

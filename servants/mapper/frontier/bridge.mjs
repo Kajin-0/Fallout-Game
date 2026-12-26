@@ -1,5 +1,6 @@
 // Executed in the Servants frame only. The classic engine owns its global
 // state and rules. The parent may request a snapshot, never a live grid.
+import {settleLoans} from '../handback.mjs'
 export async function connect(hooks,tell){
   const start=performance.now()
   while(typeof ready==='undefined'||!ready){
@@ -56,6 +57,10 @@ export async function connect(hooks,tell){
   const dismiss=dismissCompanion2274
   window.dismissCompanion2274=()=>{
     const former=state.companion
+    if(former&&hooks.homePost?.(former.id)){
+      if(former.downed||former.hp<=0)return warn('Get your companion back on their feet first.')
+      settleLoans(former)
+    }
     dismiss()
     if(former&&!state.companion)hooks.dismissed(former)
   }

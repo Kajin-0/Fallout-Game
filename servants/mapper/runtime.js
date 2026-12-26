@@ -91,7 +91,7 @@
     if(t.weapon){
       bag[t.weapon]??=1;
       const w=goods[t.weapon].weapon;
-      if(w.capacity)weapons[t.weapon]={rounds:t.rounds||0,ammoType:w.ammo[0]};
+      if(w.capacity)weapons[t.weapon]={rounds:t.rounds||0,ammoType:w.ammo.includes(t.fieldAmmo)?t.fieldAmmo:w.ammo[0]};
     }
     state.companion={
       id:t.id,name:t.name,skin:t.skin,appearance:t.appearance,portrait:t.skin,scale:t.scale,
@@ -198,6 +198,8 @@
     dismissCompanion2274=()=>{
       const cp=state.companion;
       if(!cp||!s.visit.away[cp.id])return dismiss();
+      if(cp.hp<=0||cp.downed)return warn('Get your companion back on their feet first.');
+      s.settleLoans(cp);
       const home=s.root.maps.find(m=>m.actors?.some(a=>a.id===cp.id));
       const actor=home?.actors.find(a=>a.id===cp.id);
       dismiss();
@@ -210,7 +212,7 @@
         t.x=cp.x;t.y=cp.y;t.dir=cp.dir;t.moved=true;
         syncNpcVisual(t);
       }
-      s.visit.dismissed[actor.id]={hp:cp.hp,loot:{...cp.bag},caps:cp.caps,weapon:cp.weapon,rounds:cp.weapons?.[cp.weapon]?.rounds||0};
+      s.visit.dismissed[actor.id]=s.formerCompanion(cp);
       if(z){s.initRoster();window.refreshZoneMarkers()}
     };
     menu=projectMenu;
@@ -290,6 +292,8 @@
       free:()=>!!(player&&!player.moving&&!inBattle()&&!motion20&&!modal.open&&!gate18&&!state.ending&&state.hp>0),
       residents:z=>z.zoneActors.map(a=>state.npcCombat?.[npcKey(z.id,a.id)]||a),
       actor:(id,z)=>getNpcCombatant(id,z),
+      freeCell:freeGround,present:()=>getZoneHumanCombatants(),partner:companionPresentHere,
+      cover:(a,b)=>window.coverAC2274(a,b),
       say:(t,line)=>{if(!window.unseenActor(t))spawnFloat16(t,line,'bark')},
       draw:()=>renderScene16(), sync:syncNpcVisual,
       refresh:()=>{window.rebuildZoneGrid(ACTIVE_ZONE_ID);window.refreshZoneMarkers();renderScene16()}

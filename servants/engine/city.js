@@ -48,6 +48,10 @@ const cityCast = (() => {
         return ['punch',Math.min(8,k)];
       }
       const shoot = t.attackPose === 'shoot';
+      // Some recruits have a single attack bank. After a drop use
+      // their own balance step so an empty hand stays empty.
+      if (!cityFrames[t.skin][shoot?'shoot':'punch'])
+        return ['walk', a.t<a.wind*.6 ? 0 : a.t<a.wind+.11 ? 1 : 0];
       const hold = shoot ? Math.max(.13, a.energyHold || 0) : .13;
       const k = a.t < a.wind*.46 ? 0 : a.t < a.wind-(shoot ? 0 : .04) ? 1 :
         a.t < a.wind+hold ? 2 : 3;

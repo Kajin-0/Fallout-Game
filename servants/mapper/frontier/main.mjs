@@ -171,7 +171,7 @@ function dismissed(cp){
   v.dismissed[cp.id]=Records.formerCompanion(cp)
   checkpoint()
 }
-const hooks={paused:()=>busy||panel.open||chart.open||!!field?.busy,offer:app.offer,ruling,clock,watch:()=>active?.road.filed!=null&&A.watch(active.road,live.state.clockMin),started,menu:panel.menu,quick,road,dismissed,crossed(){if(!busy&&active)checkpoint()}}
+const hooks={paused:()=>busy||panel.open||chart.open||!!field?.busy,offer:app.offer,ruling,clock,watch:()=>active?.road.filed!=null&&A.watch(active.road,live.state.clockMin),started,menu:panel.menu,quick,road,dismissed,homePost:id=>!field&&!!active?.field?.visit?.away[id],crossed(){if(!busy&&active)checkpoint()}}
 
 async function engine(){
   const el=document.createElement('iframe')

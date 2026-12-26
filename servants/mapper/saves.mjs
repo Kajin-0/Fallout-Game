@@ -10,7 +10,7 @@ export const format='servants.journey',version=2,limit=2000000
 export const slots=['auto','quick','one','two','three']
 const fields=s=>s.split(' ')
 const playerKeys=fields('bag hands active reserved weapons armor hp maxHP profile baseStrength _lastArmorStrength ac dt dr rounds ammoType gunMode caps traits perks levelUps xpEarned karma appearance sneak crippled poison firstAidUses doctorUses chems traps drops companion')
-const actorKeys=fields('x y dir dead hp hostile watch moved xpGiven prone ko stun slow blind arms crippled disarmed weapon loot caps rounds _roundsFor death faceDown downDir reported witnessedCrime witnessedSides assaulted reportedSides escapedIncident quietAlarm')
+const actorKeys=fields('x y dir dead hp hostile watch moved xpGiven prone ko stun slow blind arms crippled disarmed weapon fieldAmmo loot caps rounds _roundsFor death faceDown downDir reported witnessedCrime witnessedSides assaulted reportedSides escapedIncident quietAlarm')
 const copy=(o,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(o,k)).map(k=>[k,o[k]]))
 const array=(v,n)=>Array.isArray(v)&&v.length<=n
 const check=X.ensure
@@ -141,7 +141,7 @@ function checkedRegion(region,map,tokens,save,stock){
     const a=map.actors?.find(a=>a.id===k)
     check(a&&matchKeys(d,actorKeys)&&pointIn(map,d)&&integer(d.hp,0,999)&&integer(d.dir,0,5)&&
       typeof d.dead==='boolean'&&d.dead===(d.hp===0)&&typeof d.hostile==='boolean'&&counts(d.loot,stock)&&integer(d.caps)&&
-      (!d.weapon||weapons.includes(d.weapon))&&(!d.dead||save.visit.deaths[k]),'Invalid saved person '+k)
+      (!d.weapon||weapons.includes(d.weapon))&&(!d.fieldAmmo||stock.includes(d.fieldAmmo))&&(!d.dead||save.visit.deaths[k]),'Invalid saved person '+k)
   }
 }
 export function validateSave(save,root,reg,{campaign=false,stock=supplies}={}){
@@ -155,7 +155,8 @@ export function validateSave(save,root,reg,{campaign=false,stock=supplies}={}){
   check(validFlags(v.flags)&&counts(v.tokens,tokens)&&validFlags(v.rewards)&&Object.values(v.rewards).every(t=>t===true)&&
     validFlags(v.standing)&&Object.values(v.standing).every(n=>integer(n,-100,100)),'Invalid counters')
   check(values(v.seen,keys,n=>integer(n,1))&&values(v.deaths,keys,x=>x===true)&&values(v.away,keys,x=>x===true)&&
-    values(v.dismissed,keys,x=>object(x)&&integer(x.hp,1,999)&&counts(x.loot,stock)&&integer(x.caps)),'Invalid residents')
+    values(v.dismissed,keys,x=>object(x)&&integer(x.hp,1,999)&&counts(x.loot,stock)&&integer(x.caps)&&
+      (!x.weapon||weapons.includes(x.weapon))&&integer(x.rounds??0,0,10000)&&(!x.fieldAmmo||stock.includes(x.fieldAmmo))),'Invalid residents')
   check(values(v.journal,Object.keys(root.quests||{}),(j,k)=>stages.includes(j?.state)&&
     (!j.ending||j.state!=='open'&&Object.hasOwn(root.quests[k].endings||{},j.ending))&&integer(j.since,0,v.minute)&&
     integer(j.updated,j.since,v.minute)),'Invalid job log')

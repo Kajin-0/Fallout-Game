@@ -2,6 +2,8 @@
 // The same session controller runs in a disposable F5 preview and in direct play.
 import {hydrate} from './saves.mjs'
 import {field} from './field.mjs'
+import {formations} from './tactics.mjs'
+import {settleLoans,formerCompanion} from './handback.mjs'
 import {neighbors} from './social.mjs'
 import {residents} from './residents.mjs'
 import * as W from './world.mjs'
@@ -77,7 +79,7 @@ export function createSession(root,kit,frame,options={}){
   const session={root,visit,telemetry,bitmaps,options,get api(){return api},get zone(){return zone},
     stats:()=>({...kit.stats?.(),plates:plates.stats(),actors:bitmaps.stats(),
       motion:frame.contentWindow?.mapperBanks?.stats(),combat:frame.contentWindow?.combatStats?.()}),get busy(){return busy},get area(){return localState(visit)},get map(){return zone.mapper.scene.map},
-    attach,arrive,travel,
+    attach,arrive,travel,settleLoans,formerCompanion,
     // Only the campaign controller can issue regional crossings. Local
     // exits above and below ground still require their approach hex.
     fromRoad:options.shared?async(to,arrival)=>{
@@ -116,6 +118,7 @@ export function createSession(root,kit,frame,options={}){
         api.show(root.title,'You fell in '+session.map.title,'A fight can start differently next time.',choices,'defeatPanel',again)
       }
     })
+    if(root.routes)session.tactics=formations(session)
     if(options.restore)session.hydrate=()=>hydrate(session,options.restore)
     options.setup?.(session)
   }
