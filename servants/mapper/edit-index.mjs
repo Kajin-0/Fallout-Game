@@ -56,8 +56,16 @@ export function index(root,reg){
   return rows
 }
 export function search(rows,q,kind='',map=''){
-  const tokens=q.toLowerCase().trim().split(/\s+/)
-  return rows.filter(r=>(!kind||r.kind===kind)&&(!map||r.map===map)&&tokens.every(t=>r.terms.includes(t)))
+  const words=q.toLowerCase().trim(),tokens=words.split(/\s+/)
+  // A friend's roster or a line of dialogue can mention a person long
+  // before their own entry. Frame the exact name before its references.
+  const direct=[],other=[]
+  for(const r of rows){
+    if((kind&&r.kind!==kind)||(map&&r.map!==map)||!tokens.every(t=>r.terms.includes(t)))continue
+    if(words&&[r.id,r.title,r.asset].some(t=>typeof t==='string'&&t.toLowerCase()===words))direct.push(r)
+    else other.push(r)
+  }
+  return direct.concat(other)
 }
 export function compatible(p,q){
   if(!p||!q||q.id===p.id||q.legacyIssue||p.layer!==q.layer)return false
