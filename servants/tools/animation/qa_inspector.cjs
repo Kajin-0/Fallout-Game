@@ -262,12 +262,35 @@ async function inspect(browser){
   }
   if(meta.keys.some(([a,k])=>a==='T51b'&&k.includes('free/PlateKick'))){
     const pairs=await page.evaluate(()=>A01_BANK.actors.flatMap(a=>a.clips.filter(c=>c.compare).map(c=>{
-      const original=a.clips.find(v=>v.id===c.compare);
+      const parent=a.clips.find(v=>v.id===c.compare);
+      const original=parent&&{frames:parent.pre||parent.frames,ms:parent.ms};
       return [a.id,c.id,original&&c.study&&c.pre.length===original.frames.length&&
         JSON.stringify(c.pre)===JSON.stringify(original.frames)&&
         (c.id==='free/Pace'||JSON.stringify(c.ms)===JSON.stringify(original.ms))];
     })));
-    record(pairs.length===9&&pairs.every(e=>e[2]),'all nine comparison tracks point to their own unaltered plate rows');
+    const main=pairs.filter(e=>!['spear/Drive','huntingRifle/Seat'].includes(e[1]));
+    record(main.length===9&&main.every(e=>e[2]),'all nine comparison tracks point to their own unaltered plate rows');
+    if(meta.keys.some(([a,k])=>a==='Vault'&&k.includes('spear/Drive'))){
+      const proof=pairs.filter(e=>['spear/Drive','huntingRifle/Seat'].includes(e[1]));
+      record(proof.length===7&&proof.every(e=>e[2]),'seven reach studies with the original plates and clock');
+      for(const actor of ['Vault','Metal','Leather','Jacket']){
+        await page.selectOption('#actor',actor);
+        for(const [key,i] of [['spear/Drive',3],['huntingRifle/Seat',4]]){
+          if(actor==='Metal'&&key==='huntingRifle/Seat'){
+            record(await page.locator('button[data-key="huntingRifle/Seat"]').count()===0,
+                   'unresolved Metal cuff is withheld');
+            continue;
+          }
+          await pick(key);await loaded();await click('#home');await click('[data-dir="1"]');
+          for(let n=0;n<i;n++)await click('#next');
+          await click('[data-view="pair"]');await loaded();
+          record(await frame()===String(i),actor+' '+key+' original comparison');
+          await click('[data-view="overlay"]');await loaded();
+          record(await frame()===String(i),actor+' '+key+' clearance overlay');
+          if(actor==='Vault'||actor==='Jacket')await screenshot(actor+'-'+key.split('/')[1]);
+        }
+      }
+    }
     for(const [actor,id,n] of [['Combat','pistol/Sleeve',5],['Metal','pistol/Sleeve',2],['Jacket','pistol/Sleeve',2],
                                  ['Peasant','free/Pace',6],['T51b','free/PlateKick',6],['T51b','free/Duck',2]]){
       await page.selectOption('#actor',actor);

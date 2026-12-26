@@ -26,9 +26,11 @@ ACTORS={
 }
 GROUPS={'free':'Unarmed','pistol':'Pistol','huntingRifle':'Rifle','smg10':'SMG','spear':'Spear',
         'knife':'Knife','hammer':'Hammer','stick':'Short stick','body':'Body','turn':'Transitions'}
-COMPARISONS={'free/Pace':'free/Walk','pistol/Sleeve':'pistol/Idle','free/PlateKick':'free/Kick',
+COMPARISONS={'spear/Drive':'spear/Thrust','huntingRifle/Seat':'huntingRifle/Equip',
+             'free/Pace':'free/Walk','pistol/Sleeve':'pistol/Idle','free/PlateKick':'free/Kick',
              'free/PlatePunch':'free/Punch','free/Duck':'free/Dodge','free/Reel':'free/Hit1'}
-TITLES={'Pace':'Planted stride','Sleeve':'Brow wipe · sleeve clearance','PlateKick':'Plate study · sweep',
+TITLES={'Seat':'Equip · stock clearance','Drive':'Thrust · cuff clearance',
+        'Pace':'Planted stride','Sleeve':'Brow wipe · sleeve clearance','PlateKick':'Plate study · sweep',
         'PlatePunch':'Plate study · punch','Duck':'Plate study · dodge','Reel':'Plate study · impact',
         'WalkStart':'Step into a walk','WalkStop':'Finish walking','RunStart':'Break into a run',
         'RunStop':'Brake from a run','Prepare':'Raise guard','Guard':'Watch and slip','LowerGuard':'Lower guard',
@@ -257,7 +259,11 @@ class Bank:
                     if parent not in tracks or tracks[parent]['samples']!=count:
                         raise ValueError('Mismatched base sequence '+k)
                     original=[[self.native(actor,parent,i,d) for d in range(6)] for i in range(count)]
-                    if k=='pistol/Sleeve':
+                    if k in ('huntingRifle/Seat','spear/Drive'):
+                        annotation='Grip and weapon retained. The existing clock is used. The study changes arm motion only.'
+                        if k=='huntingRifle/Seat' and actor in ('Leather','Jacket'):
+                            annotation+=' Includes the seated support on the last frame.'
+                    elif k=='pistol/Sleeve':
                         annotation='Left glove and sleeve only. The game retains its existing wipe, sidearm and clock.'
                     elif k=='free/Pace':
                         distance='1.568 m per cycle' if actor=='Peasant' else '1.768 m per cycle'

@@ -49,6 +49,9 @@ SETS={
         ('Vault','body/Climb'),('Vault','body/Chopped')]),
     9:('Shoulder and counter-turn',[(name,action) for action in ('huntingRifle/Draw','smg10/Snap')
                              for name in ('Vault','Combat','Metal','Leather','Jacket')]),
+    16:('Stock and shaft',[
+        ('Vault','huntingRifle/Seat'),('Leather','huntingRifle/Seat'),('Jacket','huntingRifle/Seat'),
+        ('Vault','spear/Drive'),('Metal','spear/Drive'),('Leather','spear/Drive'),('Jacket','spear/Drive')]),
     14:('Dodge and recoil',[
         ('VaultFemale','free/Dodge'),('VaultFemale','free/Hit'),('VaultFemale','free/Hit2'),
         ('Rat','free/Dodge'),('Dog','free/Dodge'),('Dog','free/Hit'),('Dog','free/Hit2'),
