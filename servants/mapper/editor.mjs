@@ -119,8 +119,8 @@ function list() {
   $('groups').innerHTML=Object.entries(categories).map(([id,title])=>
     '<button data-group="'+id+'" aria-pressed="'+(id===ui.group)+'">'+title+'</button>').join('')
   $('cards').innerHTML=pieces.map(p=>
-    '<button class="'+(desk.favorites.has(p.id)?'fav':'')+'" data-proto="'+p.id+'" title="'+escape(p.label)+' · '+escape(p.family||categories[p.layer])+' · '+escape(p.orientation||p.axis||'fixed')+'" aria-pressed="false">'+
-    '<img loading="lazy" decoding="async" src="kit/'+p.thumb+'" alt="" draggable="false"><span>'+escape(p.label)+'</span></button>'
+    '<button class="'+(desk.favorites.has(p.id)?'fav':'')+'" data-proto="'+p.id+'" title="'+escape(p.legacyIssue||p.label)+' · '+escape(p.family||categories[p.layer])+' · '+escape(p.orientation||p.axis||'fixed')+'" aria-pressed="false">'+
+    '<img loading="lazy" decoding="async" src="kit/'+p.thumb+'" alt="" draggable="false"><span>'+(p.legacyIssue?'⚠ ':'')+escape(p.label)+'</span></button>'
   ).join('') || '<p>No matches in this category</p>'
   $('cards').scrollTop=0
   markBrush()
@@ -200,7 +200,7 @@ function inspector() {
       '<div class="row"><button id="sample">'+icon('paint')+'Use as brush</button></div>'
   } else if (ui.mode==='paint') {
     const p=brush(), file=kit.catalog.sources[p.source].file.split('/').at(-1)
-    html+=preview(p,(p.family||categories[p.layer])+' · '+(p.orientation||'fixed'))+'<p>'+escape(p.tags.join(' · '))+'</p>'
+    html+=preview(p,p.legacyIssue||(p.family||categories[p.layer])+' · '+(p.orientation||'fixed'))+'<p>'+escape(p.tags.join(' · '))+'</p>'
     if (p.layer==='terrain'||p.layer==='roof') {
       html+='<div class="inline-tools">'+[1,3,5].map(n=>'<button data-size="'+n+'" aria-pressed="'+(ui.size===n)+'">'+n+' × '+n+'</button>').join('')+'</div>'
     }

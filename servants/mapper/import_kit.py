@@ -197,6 +197,9 @@ def build(archive, output):
                     record.update(family=family(piece), bank="F01" if key in original else "F03" if key in added else "F02")
                     record.setdefault("orientation", piece.get("axis", "uv" if piece["layer"] != "props" else "fixed"))
                     record["review"] = ["local-only"]
+                    if key == "cistern":
+                        # Keep its old identity and pixels for existing maps.
+                        record["legacyIssue"] = "Printed 250 on the source. Existing placements only."
                     if piece.get("isolate") or piece.get("clear"):
                         record["review"].append("edge-cleanup")
                     if piece.get("opening"):

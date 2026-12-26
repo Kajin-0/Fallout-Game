@@ -61,6 +61,7 @@ export async function inspect(api,id,desk){
   const facing=p.orientation||p.axis||'fixed'
   const facts={'Family':p.family||p.layer,'Material':p.material||p.tags.join(' · '),'Orientation':facing,
     'Source':source.file.split('/').at(-1),'Crop':p.rect.join('  '),'Source pixels':p.pixels.join(' × '),'Placement':count(doc)+' here · '+total+' total',
+    ...(p.legacyIssue?{'Compatibility only':p.legacyIssue}:{}),
     'Review':'Grade '+p.grade+' · '+(p.approved?'approved':'review')+' · '+(p.review||[]).join(', ')}
   await kit.prepare?.([id])
   const ref=kit.catalog.guides?.[p.id]?.file

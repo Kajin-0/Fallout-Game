@@ -68,6 +68,9 @@ def check(folder, previous):
                 assert (folder / after[key]).read_bytes() == (previous / before[key]).read_bytes(), before["id"]
         print("PASS", len(old["pieces"]), "prior record subsets, source indexes, art and thumbnails")
     print("PASS", len(pieces), "unique IDs, art, metadata, masks and decoded thumbnails")
+    excluded = {p["id"] for p in pieces if p.get("legacyIssue")}
+    assert excluded == {"cistern"}
+    print("PASS", len(pieces)-len(excluded), "screened candidates after legacy exclusions", sorted(excluded))
     for key in ("layer", "family", "bank"):
         print(key, dict(Counter(p[key] for p in pieces)))
 
