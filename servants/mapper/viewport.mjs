@@ -58,7 +58,7 @@ export function diagnostic(g,scene,zoom=1,channel='move',start=scene.start,occup
 
 export function viewport(canvas, art) {
   const g=canvas.getContext('2d')
-  const outlines=new Map()
+  const outlines=new WeakMap()
   const cam={zoom:1,x:0,y:0}
   const box=()=>({x:canvas.clientWidth/2,y:canvas.clientHeight/2})
   function fit(map) {
@@ -75,16 +75,18 @@ export function viewport(canvas, art) {
   }
   function outline(e) {
     const {x,y,w,h}=e.rect
-    if (!outlines.has(e.p.id)) {
-      const {mask}=art.get(e.p.id)
+    const key=art.get(e.p.id)
+    if(!key)return
+    if (!outlines.has(key)) {
+      const {mask}=key
       const image=surface(mask.width,mask.height), brush=image.getContext('2d')
       brush.drawImage(mask,0,0)
       brush.globalCompositeOperation='source-in'
       brush.fillStyle='#a4ffe4'
       brush.fillRect(0,0,image.width,image.height)
-      outlines.set(e.p.id,image)
+      outlines.set(key,image)
     }
-    const img=outlines.get(e.p.id)
+    const img=outlines.get(key)
     const d=1.9/cam.zoom
     for (const [a,b] of [[-1,0],[1,0],[0,-1],[0,1]]) g.drawImage(img,x+d*a,y+d*b,w,h)
     drawPiece(g,e,art)
@@ -165,7 +167,7 @@ export function viewport(canvas, art) {
     visual.draw(g,cut,()=>{
       function brush(cell,id) {
         const at=W.project(map,...cell.split(',').map(Number))
-        tile(g,art.get(id).image,at)
+        if(art.has(id))tile(g,art.get(id).image,at)
       }
       if (stroke) for (const [cell,id] of stroke) brush(cell,id)
       if (hoverTile) brush(hoverTile.cell,hoverTile.id)

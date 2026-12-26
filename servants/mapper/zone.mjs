@@ -79,8 +79,8 @@ export function zoneFor(scene,visual,art) {
     m.cells=map.spatial?scene.allCells:scene.cells
     m.scene=scene
     m.reveal=visual.reveal
-    m.enqueue=(list,ctx,hero,dt)=>{
-      visual.enqueue(list,ctx,hero,dt)
+    m.enqueue=(list,ctx,hero,dt,frame)=>{
+      visual.enqueue(list,ctx,hero,dt,false,frame)
       for(const exit of map.exits||[])list.push({y:-.1,draw:()=>crossing(ctx,map,exit)})
     }
     m.trace=scene.trace

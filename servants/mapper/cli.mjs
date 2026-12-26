@@ -84,7 +84,7 @@ async function browser(root,active,baseURL,options,play) {
     await p.evaluate(async({root,active,options,play})=>{
       const X=await import('./project.mjs'),W=await import('./world.mjs'),R=await import('./render.mjs')
       const map=X.page(root,active)
-      const kit=await R.loadKit()
+      const kit=await R.loadKit({lazy:true})
       kit.reg=X.registry(kit.reg,root)
       await kit.prepare?.(X.manifest(map,kit.reg).pieces)
       if(play){

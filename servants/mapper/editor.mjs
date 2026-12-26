@@ -58,13 +58,14 @@ function render() {
   scheduled=true
   requestAnimationFrame(()=>{
     scheduled=false
+    if(!visual)return
     const opts={scene,visual,...ui,debug:ui.debug?ui.mask:ui.mode==='spawn'}
     if (drag?.stroke) opts.stroke=drag.stroke
     if (drag?.moving) opts.ghosts=drag.moving.map(o=>W.describe(o,kit.reg))
     if (drag?.marquee) opts.marquee={a:drag.world,b:mouse}
     const hovering=inside(mouse) && !space && !drag?.pan
     if (hovering) {
-      if (ui.mode==='paint' && !unavailable(brush().layer)) {
+      if (ui.mode==='paint' && kit.art.has(brush().id) && !unavailable(brush().layer)) {
         const p=brush()
         if (p.layer==='terrain') {
           opts.hoverTile={cell:W.address(doc,mouse),id:p.id}
@@ -119,7 +120,7 @@ function list() {
     '<button data-group="'+id+'" aria-pressed="'+(id===ui.group)+'">'+title+'</button>').join('')
   $('cards').innerHTML=pieces.map(p=>
     '<button class="'+(desk.favorites.has(p.id)?'fav':'')+'" data-proto="'+p.id+'" title="'+escape(p.label)+' · '+escape(p.family||categories[p.layer])+' · '+escape(p.orientation||p.axis||'fixed')+'" aria-pressed="false">'+
-    '<img src="kit/'+p.thumb+'" alt="" draggable="false"><span>'+escape(p.label)+'</span></button>'
+    '<img loading="lazy" decoding="async" src="kit/'+p.thumb+'" alt="" draggable="false"><span>'+escape(p.label)+'</span></button>'
   ).join('') || '<p>No matches in this category</p>'
   $('cards').scrollTop=0
   markBrush()
@@ -266,6 +267,7 @@ function backup() {
 function display(compiled) {
   if(!hidden.size)return artwork(compiled,kit.art)
   return artwork({...compiled,
+    hidden,
     map:hidden.has('terrain')?{...compiled.map,terrain:{}}:compiled.map,
     roofs:hidden.has('roof')?[]:compiled.roofs,
     groundObjects:compiled.groundObjects.filter(e=>!hidden.has(e.p.layer))
@@ -274,13 +276,31 @@ function display(compiled) {
 function install(next,active) {
   const registry=X.registry(base,next),map=X.page(next,active)||X.page(next)
   const compiled=W.compile(map,registry)
-  const picture=display(compiled)
+  const ids=X.manifest(map,registry).pieces
+  const ready=kit.ready(ids)
+  const picture=ready?display(compiled):null
   root=next
   kit.reg=registry
   doc=map
   scene=compiled
   survey=D.survey(compiled)
   visual=picture
+  kit.retain(ids,'document')
+  const loading=$('loading')
+  loading.hidden=ready
+  if(!ready){
+    loading.textContent='Opening '+map.title+'…'
+    kit.prepare(ids).then(()=>{
+      if(scene!==compiled)return
+      visual=display(compiled)
+      loading.hidden=true
+      kit.prune()
+      render()
+    }).catch(e=>{
+      if(scene!==compiled)return
+      loading.textContent='Missing local artwork. '+e.message+' · Open another map or reinstall the kit.'
+    })
+  }
 }
 function load(next,baseline,active) {
   locks.clear()
@@ -345,6 +365,8 @@ function history(from,to) {
 function activate(id) {
   desk.brush(id)
   ui.brush=id
+  kit.pin('tool',[id])
+  kit.prepare([id]).then(()=>{kit.prune();render()}).catch(e=>toast(e.message,true))
   mouse=null
   selectMode('paint')
   canvas.focus()
@@ -772,6 +794,7 @@ async function play() {
 function back() {
   $('gait').onchange=null
   $('host').replaceChildren()
+  kit.retain([])
   $('session').hidden=true
   canvas.focus()
   render()
@@ -844,7 +867,7 @@ function bind() {
     if(eye){
       if(hidden.has(eye))hidden.delete(eye)
       else hidden.add(eye)
-      choose(null);visual=display(scene);canvas.focus();update();return
+      choose(null);if(visual)visual=display(scene);canvas.focus();update();return
     }
     const layer=e.target.closest('[data-lock]')?.dataset.lock
     if (!layer) return
@@ -883,7 +906,7 @@ function bind() {
 }
 
 async function init() {
-  const [assets,file]=await Promise.all([loadKit(),fetch('./mile-nine.json')])
+  const [assets,file]=await Promise.all([loadKit({lazy:true}),fetch('./mile-nine.json')])
   kit=assets
   base=kit.reg
   source=W.decode(await file.text(),kit.reg)
@@ -911,6 +934,8 @@ async function init() {
     }
   }
   const baseline=read(savedSlot(next)) || (samples.has(next.id)?JSON.stringify(samples.get(next.id)):'')
+  const map=X.page(next,active)||X.page(next)
+  await kit.prepare([...X.manifest(map,base).pieces,ui.brush])
   load(next,baseline,active||undefined)
   bind()
   list()

@@ -17,8 +17,10 @@ async function run() {
     const result=await page.evaluate(async({base,text})=>{
       const W=await import(base+'world.mjs')
       const R=await import(base+'render.mjs')
-      const kit=await R.loadKit()
+      const kit=await R.loadKit({lazy:true})
       const map=W.decode(text,kit.reg)
+      const X=await import(base+'project.mjs')
+      await kit.prepare(X.manifest(map,kit.reg).pieces)
       const scene=W.compile(map,kit.reg)
       if (!scene.start || scene.cells.length<2) throw Error('Choose an accessible start hex')
       const view=R.artwork(scene,kit.art)

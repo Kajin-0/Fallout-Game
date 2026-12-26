@@ -299,9 +299,15 @@ export function compile(map, reg, previous=null) {
   groundObjects.sort((a,b)=>order(a)-order(b))
   const roofCells=new Map()
   for(const e of roofs)roofCells.set(address(map,e.o),e.group)
-  const view=index(groundObjects,e=>({l:e.rect.x-3,t:e.rect.y-3,r:e.rect.x+e.rect.w+3,b:e.rect.y+e.rect.h+3}))
+  for(const e of entries){
+    const a=e.rect,b=e.leaf?.rect||a
+    e.bounds={l:Math.min(a.x,b.x)-3,t:Math.min(a.y,b.y)-3,
+      r:Math.max(a.x+a.w,b.x+b.w)+3,b:Math.max(a.y+a.h,b.y+b.h)+3}
+  }
+  const view=index(groundObjects,e=>e.bounds)
+  const pickIndex=roofs.length?index([...groundObjects,...roofs],e=>e.bounds):view
   groundObjects.forEach((e,i)=>e.rank=i)
-  const scene={map, reg, entries, ids, roofs, roofCells, groundObjects, view, layers:masks,solids, sight, start, cells,
+  const scene={map, reg, entries, ids, roofs, roofCells, groundObjects, view, pickIndex, layers:masks,solids, sight, start, cells,
     denied, islands,byHex,allCells:[...byHex.values()]}
   scene.at=p=>{const c=hexAt(map,p);return byHex.get(key(c.col,c.row))}
   scene.trace=(a,b,channel='shot',ignore)=>ray(scene,channel,a,b,ignore)

@@ -40,7 +40,7 @@ export function createSession(root,kit,frame,options={}){
   let api,zone,busy=false,arrival,armed=false
   const optionsChanged=()=>options.change?.(visit,zone)
   const session={root,visit,telemetry,options,get api(){return api},get zone(){return zone},
-    get busy(){return busy},get area(){return localState(visit)},get map(){return zone.mapper.scene.map},
+    stats:()=>kit.stats?.(),get busy(){return busy},get area(){return localState(visit)},get map(){return zone.mapper.scene.map},
     attach,arrive,travel,prepare:()=>prepare(regionMap(root,visit,visit.here),kit)}
   function attach(runtime){
     api=runtime

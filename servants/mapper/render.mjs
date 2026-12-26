@@ -1,3 +1,4 @@
+import {residency} from './resources.mjs'
 import {address, prototypes, project, unproject, diamond, clamp, ROOF, contains} from './world.mjs'
 
 export function surface(w,h) {
@@ -24,29 +25,53 @@ function earth(image,rgba) {
   return c
 }
 
-export async function loadKit() {
+export async function loadKit(options={}) {
   const root = new URL('kit/',import.meta.url)
   const response = await fetch(new URL('catalog.json',root))
   if (!response.ok) throw Error('Kit missing. Run the local Map.zip importer first.')
   const catalog = await response.json()
   const reg = prototypes(catalog)
-  const art = new Map()
-  await Promise.all(catalog.pieces.map(async p => {
+  const cache=residency(reg,async p=>{
     const image = new Image()
     image.src = new URL(p.art,root)
     await image.decode()
     const w = image.width, h = image.height
     if (w !== p.pixels[0] || h !== p.pixels[1]) throw Error('Wrong dimensions for ' + p.id)
-    const mask = surface(w,h), g=mask.getContext('2d')
-    g.drawImage(image,0,0)
-    const rgba=g.getImageData(0,0,w,h).data
-    g.globalCompositeOperation='source-in'
-    g.fillStyle='#160e0b'
-    g.fillRect(0,0,w,h)
-    const blend=p.id!=='loam' && p.tags.includes('dirt') ? earth(image,rgba) : null
-    art.set(p.id,{image,mask,blend,alpha:(x,y)=>rgba[(Math.floor(y*h)*w+Math.floor(x*w))*4+3]})
-  }))
-  return {reg,art,catalog}
+    // Keep only the alpha byte for precise picking. Generate a black ink
+    // mask on demand for selection or shadows. Terrain never needs one.
+    const needBlend=p.id!=='loam'&&p.tags.includes('dirt')
+    const solid=p.layer!=='terrain'
+    const base=w*h*4
+    let ink,blend,alpha
+    if(needBlend||solid){
+      const canvas=surface(w,h),g=canvas.getContext('2d')
+      g.drawImage(image,0,0)
+      const rgba=g.getImageData(0,0,w,h).data
+      if(solid){
+        alpha=new Uint8Array(w*h)
+        for(let i=0;i<alpha.length;i++)alpha[i]=rgba[i*4+3]
+      }
+      if(needBlend)blend=earth(image,rgba)
+      canvas.width=0
+    }
+    // Charge the whole potential mask surface against the budget even
+    // when unallocated. Browser backing stores are implementation-specific.
+    return {image,blend,bytes:base+(blend?base:0)+(solid?base+w*h:0),
+      alpha:(x,y)=>alpha?alpha[Math.floor(y*h)*w+Math.floor(x*w)]:255,
+      get mask(){
+        if(!ink){
+          ink=surface(w,h)
+          const g=ink.getContext('2d')
+          g.drawImage(image,0,0)
+          g.globalCompositeOperation='source-in'
+          g.fillStyle='#160e0b'
+          g.fillRect(0,0,w,h)
+        }
+        return ink
+      }}
+  },options)
+  if(!options.lazy)await cache.prepare([...reg.keys()])
+  return {reg,catalog,...cache}
 }
 
 export function path(g,points) {
@@ -60,7 +85,7 @@ export function tile(g, image, p) {
   g.drawImage(image,p.x-1.25,p.y-25,162.5,74)
 }
 
-function shadow(g, e, mask) {
+function shadow(g, e, data) {
   const {anchor:a,rect:r,p} = e
   if (p.layer==='walls') {
     g.fillStyle='rgba(29,14,5,.23)'
@@ -87,7 +112,7 @@ function shadow(g, e, mask) {
   g.translate(a.x,a.y)
   g.transform(1,0,-.46,.22,0,0)
   g.globalAlpha=.29
-  g.drawImage(mask,r.x-a.x,r.y-a.y,r.w,r.h)
+  g.drawImage(data.mask,r.x-a.x,r.y-a.y,r.w,r.h)
   g.restore()
 }
 
@@ -117,7 +142,7 @@ export function floor(scene, art) {
     }
   }
   g.restore()
-  for (const e of scene.groundObjects) shadow(g,e,art.get(e.p.id).mask)
+  for (const e of scene.groundObjects) shadow(g,e,art.get(e.p.id))
   const edge=g.createRadialGradient(map.width*.51,map.height*.51,260,map.width*.51,map.height*.51,Math.max(310,map.width*.59))
   edge.addColorStop(0,'#f8c7770c')
   edge.addColorStop(.68,'#4f271300')
@@ -153,7 +178,8 @@ function strip(e) {
 
 export function drawPiece(g,e,art,cut=0,opacity=1) {
   const {x,y,w,h}=e.rect
-  const img=art.get(e.p.id).image
+  const img=art.get(e.p.id)?.image
+  if(!img)return
   g.save()
   g.globalAlpha=opacity
   if (e.p.layer==='walls') {
@@ -175,14 +201,16 @@ export function drawPiece(g,e,art,cut=0,opacity=1) {
 }
 
 export function pick(scene,art,point,open,locked) {
-  const list=open ? scene.groundObjects : [...scene.groundObjects,...scene.roofs]
+  // A point lies in one insertion-ordered bin. Roof tiles always win
+  // over floor objects unless the user is looking through the roof.
+  const list=scene.pickIndex?.(point.x,point.y) || [...scene.groundObjects,...scene.roofs]
   for (let i=list.length-1;i>=0;i--) {
     const e=list[i], r=e.rect
-    if (locked?.has(e.p.layer)) continue
+    if ((open&&e.p.layer==='roof')||locked?.has(e.p.layer)) continue
     const u=(point.x-r.x)/r.w, v=(point.y-r.y)/r.h
     if (u<0 || v<0 || u>=1 || v>=1) continue
     if (open && e.o.cutaway && e.dx && !contains(strip(e),point)) continue
-    if (art.get(e.p.id).alpha(u,v)>42) return e
+    if (art.get(e.p.id)?.alpha(u,v)>42) return e
     if (e.leaf){
       const a=e.leaf.rect
       if(point.x>=a.x&&point.y>=a.y&&point.x<=a.x+a.w&&point.y<=a.y+a.h)return e
@@ -245,6 +273,22 @@ export function roofSurfaces(scene,art) {
   return covers
 }
 
+// Engine and editor both draw with the world transform already set.
+// A rotated/skewed caller can still use the uncropped path.
+export function visible(scene,g,frame) {
+  const m=g.getTransform?.()
+  if(!scene.view||!m||m.b||m.c||m.a<=0||m.d<=0)return scene.groundObjects
+  const {x,y,b,r}=frame||{x:(-m.e-4)/m.a,y:(-m.f-4)/m.d,b:(g.canvas.height-m.f+4)/m.d,r:(g.canvas.width-m.e+4)/m.a}
+  if(x<=0&&y<=0&&r>=scene.map.width&&b>=scene.map.height)return scene.groundObjects
+  const inside=e=>{
+    const a=e.bounds
+    return a.r>=x&&a.l<=r&&a.b>=y&&a.t<=b&&!scene.hidden?.has(e.p.layer)
+  }
+  if(scene.groundObjects.length<250||(r-x)*(b-y)>.46*scene.map.width*scene.map.height)
+    return scene.groundObjects.filter(inside)
+  return Array.from(scene.view(x,y,r,b)).filter(inside).sort((a,b)=>a.rank-b.rank)
+}
+
 // Play adds these callbacks to the same feet-sorted queue as unit(player).
 // The editor calls the same functions without an actor or an animation clock.
 export function artwork(scene,art,previous) {
@@ -277,7 +321,7 @@ export function artwork(scene,art,previous) {
     temp.restore()
     g.drawImage(patch,left,upper)
   }
-  function enqueue(list,g,actor,dt=0,cutaway=false) {
+  function enqueue(list,g,actor,dt=0,cutaway=false,frame=null) {
     const open=actor ? roofAt(scene,actor) : null
     // A walker on the far side can project under the roof without entering.
     // Fade only the overhead plane in that case, leaving the walls in place.
@@ -290,7 +334,9 @@ export function artwork(scene,art,previous) {
       const value=reveal.get(id) ?? goal
       reveal.set(id,actor ? value + clamp(goal-value,-dt*4.5,dt*4.5) : goal)
     }
-    for (const e of scene.groundObjects) {
+    const pending=visible(scene,g,frame)
+    if(art.inView)art.inView(pending.map(e=>e.p.id))
+    for (const e of pending) {
       const y=depth(e,actor)
       const cut=actor ? reveal.get(e.group)||0 : Number(cutaway)
       const r=(e.support||e).rect
@@ -300,6 +346,7 @@ export function artwork(scene,art,previous) {
       list.push({y,entry:e,draw:()=>drawPiece(g,e,art,cut,opacity)})
     }
     for (const [id,roof] of roofs) {
+      if(frame&&(roof.x+roof.top.width<frame.x||roof.y+roof.top.height<frame.y||roof.x>frame.r||roof.y>frame.b))continue
       const opacity=1-reveal.get(id)
       if (opacity>0) list.push({y:Infinity,draw:()=>{
         g.save()

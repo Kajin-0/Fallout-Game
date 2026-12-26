@@ -1,0 +1,74 @@
+// The registry always exists. Decoded pieces belong to bounded regional and
+// workspace working sets, separate from browser-managed HTTP and GPU caches.
+export function residency(reg,decode,{budget=96*1024*1024,limit=192,lanes=6}={}){
+  const art=new Map(),pending=new Map(),scopes=new Map(),recent=new Set()
+  const loaded=new Set(),jobQueue=[]
+  let resident=0,running=0,evictions=0,requests=0,peak=0,lastView=[]
+  const bytes=p=>p.pixels[0]*p.pixels[1]*4
+  const installedRGBA=[...reg.values()].reduce((n,p)=>n+bytes(p),0)
+  function pin(owner,ids=[]){
+    if(ids.length)scopes.set(owner,new Set(ids))
+    else scopes.delete(owner)
+  }
+  function prune(){
+    // Never discard a live map, the unsaved editor or an armed tool, even
+    // when an author deliberately makes a region larger than the allowance.
+    if(art.size<=limit&&resident<=budget)return
+    const pins=new Set()
+    for(const set of scopes.values())for(const id of set)pins.add(id)
+    for(const id of recent){
+      if(art.size<=limit&&resident<=budget)break
+      if(pins.has(id)||!art.has(id))continue
+      resident-=art.get(id).bytes
+      art.delete(id)
+      recent.delete(id)
+      evictions++
+    }
+  }
+  function retain(ids,scope='region'){
+    pin(scope,ids)
+    prune()
+  }
+  function advance(){
+    while(running<lanes&&jobQueue.length){
+      const {id,ok,fail}=jobQueue.shift()
+      running++
+      decode(reg.get(id)).then(record=>{
+        loaded.add(id)
+        art.set(id,record)
+        resident+=record.bytes
+        peak=Math.max(peak,resident)
+        ok()
+      },fail).finally(()=>{
+        pending.delete(id)
+        running--
+        advance()
+      })
+    }
+  }
+  function need(id){
+    recent.delete(id);recent.add(id)
+    if(art.has(id))return
+    if(!reg.has(id))throw Error('No registered piece '+id)
+    if(!pending.has(id)){
+      requests++
+      pending.set(id,new Promise((ok,fail)=>jobQueue.push({id,ok,fail})))
+      advance()
+    }
+    return pending.get(id)
+  }
+  async function prepare(ids){
+    await Promise.all([...new Set(ids)].map(need))
+  }
+  // Visible counts refer to the last submitted object list. Floor and roof
+  // tile sources are flattened into their own surfaces at map preparation.
+  art.inView=ids=>{lastView=ids}
+  function stats(){
+    return {installed:reg.size,installedRGBA,loaded:loaded.size,decodes:requests,pending:pending.size,
+      retained:art.size,retainedBytes:resident,retainedRGBA:[...art.keys()].reduce((n,id)=>n+bytes(reg.get(id)),0),
+      peakBytes:peak,budget,limit,evictions,recent:[...recent].slice(-24).reverse(),visible:lastView.length,
+      visibleIds:[...new Set(lastView)],pinned:Object.fromEntries([...scopes].map(([k,s])=>[k,s.size])),
+      gpuResident:null}
+  }
+  return {art,prepare,retain,prune,pin,stats,ready:ids=>ids.every(k=>art.has(k))}
+}

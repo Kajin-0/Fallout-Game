@@ -228,10 +228,17 @@ export function workspace(api){
     g.scale(scale,scale)
     for(const e of entries)drawPiece(g,e,kit.art,e.o.cutaway?.91:0)
   }
+  function parts(d,reg){
+    return [...new Set([...d.objects.flatMap(o=>o.door?[o.proto,W.leafId(o,reg.get(o.proto))]:[o.proto]),
+      ...(d.floor||[]).map(t=>t[2])])]
+  }
   async function beginAssembly(d){
     const {kit}=state()
     try{
-      await kit.prepare?.([...d.objects.map(o=>o.proto),...(d.floor||[]).map(t=>t[2]),'staff-door-u','staff-door-v'])
+      const ids=parts(d,kit.reg)
+      kit.pin('tool',ids)
+      await kit.prepare(ids)
+      kit.prune()
       ui.cut=true
       begin({type:'assembly',blueprint:d,hint:'Place '+d.name+' · floor pin snaps to a tile corner'})
     }catch(e){toast(e.message,true)}
@@ -289,8 +296,8 @@ export function workspace(api){
       const target=button.firstElementChild
       if(pictures.has(id))target.getContext('2d').drawImage(pictures.get(id),0,0)
       else {
-        Promise.resolve(kit.prepare?.(d.objects.map(o=>o.proto))).then(()=>{
-          miniature(d,target);pictures.set(id,target)
+        kit.prepare(parts(d,kit.reg)).then(()=>{
+          if(target.isConnected){miniature(d,target);pictures.set(id,target)}
         }).catch(e=>toast(e.message,true))
       }
     }

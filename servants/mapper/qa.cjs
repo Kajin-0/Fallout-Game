@@ -103,6 +103,8 @@ async function verify() {
     const summary=await p.evaluate(async()=>{
       const cat=await (await fetch('kit/catalog.json')).json()
       const thumbs=[...document.querySelectorAll('#cards img')]
+      // Off-screen cards normally decode only on scroll. Verify every image here.
+      for(const img of thumbs)img.loading='eager'
       await Promise.all(thumbs.map(img=>img.decode()))
       return [cat.pieces.length,thumbs.filter(i=>i.naturalHeight).length,new Set(cat.pieces.map(i=>i.rgbaSHA256)).size]
     })
