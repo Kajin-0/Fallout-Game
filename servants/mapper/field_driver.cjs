@@ -68,20 +68,24 @@ async function controls(p,engine,snap,track=console.log){
       }
     },{target,pan})
   }
-  async function click(target,run=true){
-    track('field',target)
+  async function acquire(target){
     await frames()
     await renderPoint(target,true)
     await frames()
     // The preview places a toolbar above the same game iframe.
     const box=await p.locator('iframe').boundingBox()
     const at=await renderPoint(target,false)
+    return [box.x+at.x,box.y+at.y]
+  }
+  async function click(target,run=true,point){
+    track('field',target)
+    const xy=point||await acquire(target)
     if(run)await p.keyboard.down('Shift')
-    try{await p.mouse.click(box.x+at.x,box.y+at.y)}
+    try{await p.mouse.click(...xy)}
     finally{if(run)await p.keyboard.up('Shift')}
   }
-  async function walk(col,row,run=true){
-    await click([col,row],run)
+  async function walk(col,row,run=true,point){
+    await click([col,row],run,point)
     await wait(([x,y])=>!player.moving&&player.cell.col===x&&player.cell.row===y,[col,row])
     await frames()
   }
@@ -105,9 +109,16 @@ async function controls(p,engine,snap,track=console.log){
     },group)
     let reason
     for(const cell of candidates){
-      try{await renderPoint(cell,true);reason=null}
-      catch(e){reason=e;continue}
-      await walk(...cell,run)
+      // A moving silhouette or door target can cover the first choice
+      // while the camera settles. Check again before selecting the cell.
+      // Once dispatched, a click must really land and enter the room.
+      let point
+      try{point=await acquire(cell);reason=null}
+      catch(e){
+        if(!e.message.includes('No pointer access to '))throw e
+        reason=e;continue
+      }
+      await walk(...cell,run,point)
       break
     }
     if(reason)throw reason
