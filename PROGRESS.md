@@ -4,16 +4,17 @@ Updated 2026-12-26 · F02 World Mapper · [Master plan and F01 brief](MASTER_PLA
 
 ## Resume here
 
-**F02 in progress.** Measure the Vault boots against the road, expand the kit and editor, then compare the original workshop with two deliberate working garages. This assignment replaces the proposed F02 queue entry. F01 remains the recovery point.
+**F02 ready for manual review.** Compare the original roadside shop, Open Bay and Pump Works. Use the playtest Gait control at rest for the movement comparison. This assignment replaces the proposed F02 queue entry. F01 remains the recovery point.
 
 | Field | Current value |
 |---|---|
 | Project | Fallout-Game · [Servants](servants/README.md) · [World Mapper](servants/mapper/README.md) |
-| Owner / branch / worktree | F02 · `feature/f02-working-garage` · `gate-f02-mapper` |
+| Developed on | `feature/f02-working-garage` · isolated worktree `gate-f02-mapper` |
 | Base | Main, origin/main and live GitHub matched `aec8175828c7114d29f39c21ee707cd542023866` including F01 code `f1ff6bb` |
 | Clock | Receipt 2026-12-26 02:37:50 UTC, first VPS date 02:38:00, epoch 1798252680. Use earlier 05:37:50 stop. Locomotion cutoff 03:27:50, design by 04:37:50, freeze 05:12:50, finalize 05:27:50 |
 | Evidence | Private artifact ID `F02.PQYJh8fQ` · CLOCK.txt, logs, checkpoints, proof and review |
-| Phase | Feature freeze. Verify the extracted game, media and history before integration |
+| Tested game and package | `fd39173053e3fc58e12e8583c08179b1751db16c` · subsequent handoff commit updates this ledger only |
+| Next | Open the private visual review, try both approaches in the portable build and assess rear heel lift, wall joins and sightlines. Stop for the User |
 
 ## F02 acceptance ledger
 
@@ -22,7 +23,7 @@ Updated 2026-12-26 · F02 World Mapper · [Master plan and F01 brief](MASTER_PLA
 - [x] F02-03 · Deterministic catalog expansion with provenance, old ID parity, reviewed contacts and joined pieces
 - [x] F02-04 · Collections, footprint editing, multi-select and groups, layers, strokes, history, recovery, path and visibility diagnostics
 - [x] F02-05 · Original plus two working layouts, both approaches, roof and parts chest, design guide and matched views
-- [ ] F02-06 · Clean portable extraction, offline regressions, slow motion, review ZIP, checksums and handoff
+- [x] F02-06 · Clean portable extraction, offline regressions, slow motion, review ZIP, checksums and handoff
 
 ### F02 history
 
@@ -37,6 +38,15 @@ Updated 2026-12-26 · F02 World Mapper · [Master plan and F01 brief](MASTER_PLA
 - 03:32 UTC · +54 min · [Two garage layouts](servants/mapper/ENVIRONMENTS.md) tested in the real game. F01 unchanged. A uses only the first 65 registrations. B adds 39 distinct kit pieces to the design. First A had 18 isolated hexes. Opened the yard and bunk, then shifted the desk to leave a five-step indoor route. Both revisions now have 406 reachable hexes and no islands. All six garage groups in 68.83 s, including four prescribed threshold crossings per revision, the cot, inspection, water point and yard run. An early fixture counted a later shortcut as part of the first circuit. The final test records errands separately and checks every movement segment. See proof/layout-chk3 and logs/layout-chk3.log.
 
 - 03:39 UTC · +61 min · Feature freeze. Corrected a floating till over a fading counter. Raised items on a linked work surface now share cover and depth. Added a matched roof repair over the equipment. Final B uses 82 distinct pieces, 41 from the expansion. Seven drafting groups and three map round trips passed. Compiled optional x64 loopback launchers for Linux and Windows. Windows execution needs a separate machine.
+
+- 03:50 UTC · +72 min · Portable and visual ZIPs verified by clean extraction, CRC and SHA-256. The release kit kept all 65 prior records and images. The original sample, both F01 overviews, source archive and previous private ZIP retained their hashes. No private inputs in the project. See logs/preserve.log, logs/review-package.log and SHA256SUMS.
+
+### Review F02
+
+- **Play** · Extract `Mile-Nine-F02.zip` (445,890,984 bytes). Follow START-HERE.txt. The native launchers serve the kit on loopback port 8175. Linux x64 and Python launch paths were exercised. Windows x64 was cross-compiled and inspected, with no Windows execution on this host. One separately started test server exited with signal 15. Running the server with the test process completed the full suite. Both launch paths served matching entry points.
+- **Inspect** · Extract `F02-Visual-Review.zip` (149,813,634 bytes) and open index.html locally. Six decoded films include 1,374 matched samples at each of 60, 30 and 15 fps, two live 25 fps gait captures and an uninterrupted editor circuit. The review also contains native contact sheets, map JSON, both roof states, path traces and contact CSVs. The live captures have fewer displayed frames than the fixed-step diagnostic. One settling pose can differ at the 50 ms boundary. The extracted build matched every moving sample and the final idle.
+- **Recheck** · [Editor commands](servants/mapper/README.md#recheck), [movement commands](servants/mapper/GAIT.md#reproduce) and [design walk](servants/mapper/ENVIRONMENTS.md#acceptance-walk). Exact private commands in COMMANDS.txt. Five geometry groups, seven drafting groups, three map round trips and 15 + 6 + 6 browser groups. Extracted editor 935 ms, Play 5,377 ms, replay 2,161 ms on this host. The original road edit added 23,487 opaque pixels. The B handcart changed 4,814 pixels and closed its hex. The separate 30% through 390% zoom test restored the original at all six scales. Act I passed 147 checks in 162.57 s. Run regression passed. See logs/extract.log, logs/act-candidate.log, logs/zoom.log, proof/demo and review/contacts. The final integration hash and retest logs belong to the private RESULT.txt.
+- **Recovery** · Open the bundled Workshop and select Original in Play. Browser saves stay on their own origin. Export JSON to move between ports. The full earlier code is preserved at `aec8175` and the private F01 portable still uses port 8174. New maps using expanded IDs require the expanded kit. No campaign save conversion is needed.
 
 ## F01 archive
 
