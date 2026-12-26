@@ -4,19 +4,19 @@ Updated 2026-12-26 · F01 World Mapper · [Master plan and F01 brief](MASTER_PLA
 
 ## Resume here
 
-**F01 in progress.** One original roadside workshop. Edit individual pieces, save, reopen, walk through it in Servants, change it and replay. No other campaign is active here.
+**F01 complete · awaiting manual review.** [World Mapper](servants/mapper/README.md) opens Mile Nine Workshop. Save and reopen the map, walk into the bay in Servants, return with F5, add a car to the road and replay. No other campaign is active here.
 
 | Field | Current value |
 |---|---|
 | Project | Fallout-Game · [Servants](servants/README.md) |
 | Recovery point | Main and origin/main fetched and matched `46dd910f2bed4363fcc78f23f484c38ebfd6f2e4`. Tracked tree clean, local inputs and unrelated work left in place |
-| Last known implementation | Act I vertical slice, separate from the historical Last Draw builds |
+| Tested implementation | Act I vertical slice and isolated editor playtest · `f1ff6bbf644cb69f2d687e3dc4bb31e1691c0b92` |
 | Narrative | [Revision 15](docs/story/) included in synced base. Later acts remain designs |
 | Owner / branch / worktree | F01 · `feature/f01-world-mapper` · `gate-f01-mapper` |
 | Start / deadline UTC | 2026-12-26 01:18:19 / 04:18:19. Feature freeze 03:53:19. Commit by 04:13:19 |
-| Phase | Candidate · +39 min · 15 browser groups green, preparing portable review |
-| Evidence | Private artifact ID `F01.i5kuWjl6` · CLOCK.txt, logs, proof and checkpoints |
-| Next operation | Build from the committed tree, test the extracted copy and recheck main |
+| Phase | Handoff · 15/15 verified · portable review extracted and tested |
+| Evidence | Private artifact ID `F01.i5kuWjl6` · LAUNCH.txt, RESULT.txt, review, logs and checkpoints |
+| Next operation | Manual review of entry, exit and the changed road. Stop here |
 
 ### Inputs inherited from prior inspection
 
@@ -28,7 +28,7 @@ Updated 2026-12-26 · F01 World Mapper · [Master plan and F01 brief](MASTER_PLA
 
 ## F01 acceptance ledger
 
-Unchecked means unverified in this assignment. Add a command, fixture, result or artifact reference beside each pass. Count only verified checks. A timeboxed shortfall remains visible. 12 of 15 verified.
+15 of 15 functional checks verified. Evidence paths are relative to the private artifact ID above. Visual review covers 65 cutouts. User approval is pending for all 65.
 
 - [x] F01-01 · Baseline preserved with exact commit, worktree and repeatable legacy smoke result · 147 PASS, exit 0, logs/legacy-before.log
 - [x] F01-02 · All archive entries inventoried by type, dimensions and source · source/inventory.json and source/sources.jpg
@@ -36,15 +36,15 @@ Unchecked means unverified in this assignment. Add a command, fixture, result or
 - [x] F01-04 · At least 30 usable environmental pieces, 65 distinct cutouts · kit/contact.png and proof/alpha.png
 - [x] F01-05 · Projection, inverse selection and hex round-trip fixtures pass · logs/geometry.log
 - [x] F01-06 · Versioned map schema and instance/prototype references validated · test_world.mjs
-- [x] F01-07 · Place, select, move and delete visually · qa.cjs, proofs 03–05
+- [x] F01-07 · Place, select, move and delete visually · qa.cjs, review/proof/03–05
 - [x] F01-08 · Terrain edits leave independent scenery intact · in-place terrain equality and undo/redo
 - [x] F01-09 · Save, reopen and compare semantic map state without unintended changes · reopened JSON equality in qa.cjs
 - [x] F01-10 · Existing playable character loads and moves on the editor-authored map · logs/first-play.log
-- [x] F01-11 · Solid obstacle blocks movement, alternate route remains walkable · feet.json, wall detour both ways
+- [x] F01-11 · Solid obstacle blocks movement, alternate route remains walkable · review/proof/feet.json, wall detour both ways
 - [x] F01-12 · Original small setting with terrain and enterable building, entry and exit tested · Mile Nine, roof switches 0 → 1 → 0
-- [ ] F01-13 · Automated results and visual evidence preserved, baseline rechecked
-- [ ] F01-14 · Reproducible editor and gameplay review package with launch instructions
-- [ ] F01-15 · Commit, evidence, metrics, limitations, rollback and next operation recorded
+- [x] F01-13 · Automated results and visual evidence preserved, baseline rechecked · logs/legacy-code.log, logs/portable.log, review/proof, review/overview
+- [x] F01-14 · Reproducible editor and gameplay review package with launch instructions · LAUNCH.txt, review/Mile-Nine-Mapper.zip, logs/package-verify.log
+- [x] F01-15 · Commit, evidence, metrics, limitations, rollback and next operation recorded · [F01 handoff](#f01-handoff)
 
 **Decision times from actual start** — 60 min manual sample fallback, 105 simplify editor, 135 narrow runtime adapter, 155 feature freeze, 175 final handoff, 180 hard stop. Stop earlier on success. No automatic next campaign.
 
@@ -53,7 +53,7 @@ Unchecked means unverified in this assignment. Add a command, fixture, result or
 | Stream | State at handoff | Next proof |
 |---|---|---|
 | Narrative Rev 15 | Included in synced main | Review against code and route assumptions before implementation |
-| P0–1 · F01 | In progress | Baseline, shared geometry and playable round-trip |
+| P0–1 · F01 | Functional loop verified | Manual approval of the local workshop and cutouts |
 | P2–4 · F02–F04 | Planned | Repeatable import, spatial tests and streaming benchmark |
 | P5 · F05–F06 | Planned | Dry Wells and CLI proof |
 | P6–8 · F07–F10 | Planned | Save migrations, data-driven content and travel |
@@ -99,3 +99,24 @@ Next concrete operation
 - 2026-12-26 01:44 UTC · F01-10/12 · First playable checkpoint. [Launch guide](servants/mapper/README.md) and private LAUNCH.txt. Clicked from (789,704) through (915,608) to (915,480) and back using the Servants Vault player. F5 initially opened the campaign Load panel. Registered preview-only capture before the default shortcut and repeated the route successfully.
 - 2026-12-26 01:49 UTC · F01-07/08/09/11 · `qa.cjs` 11 browser groups green after correcting a test that assumed a new yard had the same height as the sample. Blank creation, zoom placement, entry and exit, container, replayed coupe, collision and Vault canvas draw. Editor 405 ms, Play 4,610 ms and replay 1,902 ms on this trial. Early proof in proof/trial2. Recovery a177d3b.
 - 2026-12-26 01:57 UTC · F01 candidate · Corrected cutaway walls, lamp scale, tabletop offsets and dirt borders. Reduced roof fade to the area over a walker on the far side. Import 15.70 s, peak 291,232 KiB. Trial 4 passed 15 browser groups including draft recovery, the blocked start, a trip behind the bay and a 23,487-pixel change on the live scene. Pre-package evidence in proof/trial4.
+- 2026-12-26 02:06 UTC · F01-13/14/15 · +48 min, about 132 min left at tracker snapshot. Stopped feature work early. Code `f1ff6bbf644cb69f2d687e3dc4bb31e1691c0b92` tested from the checkout and extracted edition. Git base and source archive rechecked.
+
+## F01 handoff
+
+**Reproduce.** See [launch, import, CLI and browser commands](servants/mapper/README.md). For the extracted edition run `python3 Launch.py` in `review/Mile-Nine` and open [the loopback editor](http://127.0.0.1:8174/mapper/). F5 enters Servants and returns. The test used port 18175. Native overviews and the contact sheet are in `review/overview`. The 29-second recording is `review/Edit-Play.mp4`. Compare `review/proof/original.json` and `modified.json` in the editor.
+
+| Measured on the local VPS | Evidence |
+|---|---|
+| Ubuntu 25.10, EPYC 9354P, 8 available CPUs, 31 GiB RAM, Python 3.13.7, Pillow 12.1.0, Chromium 156 headless | Single desktop test environment. Browser layouts checked at 1024, 1280 and 1536 pixels wide |
+| 1672 × 960 map, 307 terrain entries and 139 instances using 58 prototypes | 20 walls, 89 props and 30 roof tiles. 398 reachable centers, 58 blocked, 0 islands, 1,838 directed edges. Five geometry groups passed in `logs/portable-geometry.log` |
+| 15 browser groups passed in 41.90 s, harness peak RSS 208,088 KiB | `logs/portable.log`. Editor 448 ms, first Play 8,091 ms, replay 5,810 ms. 275 sampled intervals, median 22.3 ms, p95 32.1 ms, max 147.6 ms. RSS excludes a full browser process-tree measurement |
+| Two threshold crossings and zero footprint intersections over 216 moving frames | Both directions denied at the panel. Six-step detour uses the opening. The real Vault sprite drew in the engine. Roof, chest and rear occlusion checked. No external requests, uncaught errors, HTTP errors or console errors |
+| Reload matches the sample. Adding only `roadster-1` at (999,800) changes the live scene by 23,487 opaque pixels and leaves 391 reachable cells | `review/proof/07-before.png`, `13-change.png`, `14-after.png`. Browser saves isolated from the campaign. Invalid version refused |
+| Act I `node servants/tools/qa_servants.cjs` passed all 147 checks before and after | 172.49 s baseline, 155.89 s candidate, candidate peak RSS 315,060 KiB. Regression proof includes all 13 zones |
+| Portable ZIP 422,058,768 bytes | 582 listed files plus manifest checked after extraction. 447 project files match Git blobs. SHA-256 `ced125969ff80480c58e9ecb41a36be9efcde25f6efd606f4c6e2a2f7ec29df4` |
+
+**Additional diagnostic.** The unmodified supplemental `qa_run10.cjs` fails its last exit assertion at (820,865) on both 46dd910 and the candidate. That point falls outside the courtyard exit. A private copy using the zone's declared exit center (660,882) passed with the original assertions. See `logs/run-baseline.log`, `run-code.log`, `run-current.delta` and `run-current.log`. The shared fixture is unchanged.
+
+**Limits and recovery.** Small single-floor desktop maps, authored orientations and approximate footprints. Play opens a disposable zone with a fresh session. No district travel, quests, private soundtrack or campaign loot in the preview. Export JSON before changing browser or port. Reopen the original from Open to discard a map edit. Keep the first playable checkpoint `a177d3b` and the tested ZIP. For the pre-mapper campaign use a separate checkout of the exact recovery SHA above.
+
+**Delivery state.** Local code and package verified. This tracker-only follow-up pins the tested code before integration. The private RESULT.txt records the final fast-forward and remote verification separately. No package uploaded. Next action is manual review of the pipe doorway, roof reveal and changed road. No automatic follow-up.
