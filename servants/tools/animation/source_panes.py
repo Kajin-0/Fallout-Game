@@ -65,7 +65,8 @@ def indices(action,n_source,n_target):
 def align(output,atlas,full):
     references={}
     aliases={'free/Survey':'free/Idle','smg10/Inspect':'smg10/Idle',
-             'spear/Cast':'spear/Throw'}
+             'spear/Cast':'spear/Throw',
+             'smg10/Snap':'smg10/Single','huntingRifle/Draw':'huntingRifle/Equip'}
     for key,r in full.items():
         original=aliases.get(key,key)
         if original not in atlas:continue

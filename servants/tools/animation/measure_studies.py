@@ -26,7 +26,8 @@ def mask(cell,nearest=False):
 def calculate(inspector,root,stages,out):
     db=Reader(inspector)
     sources=json.loads((inspector/'reference-index.json').read_text())
-    aliases={'free/Survey':'free/Idle','smg10/Inspect':'smg10/Idle','spear/Cast':'spear/Throw'}
+    aliases={'free/Survey':'free/Idle','smg10/Inspect':'smg10/Idle','spear/Cast':'spear/Throw',
+             'smg10/Snap':'smg10/Single','huntingRifle/Draw':'huntingRifle/Equip'}
     results={}
     for stage in stages:
         directory=root/'bakes'/stage/'Vault'

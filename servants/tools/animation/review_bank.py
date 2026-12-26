@@ -43,6 +43,8 @@ def title(key):
     if k=='Chopped':return 'Chopped'
     if k=='Cast':return 'Long throw'
     if k=='Swing' and family=='spear':return 'Sweep and reverse'
+    if k=='Snap':return 'Single shot · counter-turn'
+    if k=='Draw':return 'Draw from back'
     if k=='Inspect':return 'Magazine exchange'
     if k=='Survey':return 'Lookout'
     if k=='Stow':return 'Stow in game'
@@ -227,6 +229,10 @@ class Bank:
                     annotation='Original 15-key throw study. Release inferred at key 07. Gameplay retains the short throw.'
                 if k=='spear/Swing':
                     annotation='Shaft direction measured from block 57. Two-hand grip and rhythm inferred.'
+                if k=='smg10/Snap':
+                    annotation='One hand, five poses. Light appears on the second original exposure. Firing effects omitted.'
+                if k=='huntingRifle/Draw':
+                    annotation='Nine-key back draw. Each sleeve clears its own stock. Gameplay retains the six-key equip.'
                 if k=='smg10/Inspect':
                     annotation='Tumbling part read as a magazine. Release and catch timing inferred.'
                 if k=='pistol/Unequip':

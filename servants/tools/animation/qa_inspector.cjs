@@ -156,6 +156,24 @@ async function inspect(browser){
       await screenshot(name+'-'+key.split('/')[1]);
     }
   }
+  if(meta.keys.some(([a,keys])=>a==='Vault'&&keys.includes('smg10/Snap'))){
+    const counts=await page.evaluate(()=>A01_BANK.actors.filter(a=>a.clips.some(c=>c.id==='smg10/Snap')).map(a=>{
+      const snap=a.clips.find(v=>v.id==='smg10/Snap'), draw=a.clips.find(v=>v.id==='huntingRifle/Draw');
+      return snap.study&&draw.study&&snap.frames.length===5&&draw.frames.length===9&&snap.events[1]==='contact';
+    }));
+    record(counts.length===5&&counts.every(Boolean),'5 fitted rifle draws and single shots');
+    await page.selectOption('#actor','Vault');
+    await click('button[data-key="huntingRifle/Draw"]');
+    await click('#home');
+    await page.keyboard.press('2');
+    for(let i=0;i<4;i++)await click('#next');
+    await click(meta.available?'[data-view="sources"]':'[data-view="after"]');
+    await loaded();
+    record(await frame()==='4'&&await page.isDisabled('#field'),'sling clearance remains a study');
+    if(meta.available)record(await page.evaluate(()=>A01_REFERENCE.Vault['huntingRifle/Draw'].low.length===9&&
+      A01_REFERENCE.Vault['smg10/Snap'].low.length===5),'matching original strip counts');
+    await screenshot('draw');
+  }
   record(errors.length===0,JSON.stringify(errors));
   fs.writeFileSync(path.join(proof,'inspector.json'),JSON.stringify({checks,errors,meta},null,1));
   console.log('inspector',checks.length,'checks',meta.total,'characters',errors.length,'errors');
