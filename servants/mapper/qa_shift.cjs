@@ -171,8 +171,14 @@ boot(async({p,engine,file,snap,pass,assert})=>{
     }
     await quick()
     const last=await log('End of shift')
+    if(process.argv.includes('--profile')){
+      const profile=await p.evaluate(()=>window.fieldProfiler.report())
+      fs.writeFileSync(file('profile.json'),JSON.stringify(profile))
+      assert(profile.steps>=last.runs+last.walk-80&&profile.memory.length>50)
+      assert.deepEqual(profile.errors,[])
+    }
     assert(elapsed()>=1200&&elapsed()<1800)
     assert(last.runs>100&&last.walk>100&&last.unique>400)
     pass('Calibrated clock, steady play, no non-adjacent edges or blocked crossings',{elapsed:elapsed(),hop,last})
   }catch(e){console.error('Stop',elapsed(),JSON.stringify(await read()).slice(-640));throw e}
-},'game.html')
+},process.argv.includes('--profile')?'game.html?profile=1':'game.html')

@@ -18,7 +18,27 @@ export function recorder(frame,options={}){
   const s=w.mapperSession
   const bins={moving:series(),standing:series(),transfer:series(),input:series()}
   const cpu={},slow=[],stalls={moving:0,standing:0,transfer:0}
-  const origin=clock(),memory=[]
+  const origin=clock(),memory=[],tasks=[],frameWork={}
+  // The browser can withhold callbacks even when every measured game
+  // function is short. Keep anonymous timing only, never script URLs.
+  // Long animation frames belong to the top document, even when the
+  // expensive script ran inside the same-origin play field.
+  const skew=performance.timeOrigin-w.performance.timeOrigin
+  const long=window.PerformanceObserver?.supportedEntryTypes||[]
+  const visibility=long.includes('long-animation-frame')?'long-animation-frame':long.includes('longtask')?'longtask':null
+  let observer
+  if(visibility){
+    observer=new window.PerformanceObserver(records=>{
+      for(const entry of records.getEntries()){
+        if(tasks.length===256)tasks.shift()
+        tasks.push({at:round(entry.startTime+skew-origin),ms:round(entry.duration),
+          blocking:round(entry.blockingDuration||0),layout:entry.styleAndLayoutStart?
+            round(entry.startTime+entry.duration-entry.styleAndLayoutStart):null,
+          scripts:entry.scripts?round(entry.scripts.reduce((v,z)=>v+z.duration,0)):null})
+      }
+    })
+    observer.observe({type:visibility})
+  }
   let here=s.visit.here,t=origin,visible=true,input,busy=false,moving=false,steps=0,cell=s.api.player.cell,quit=false,handle
   function instrument(target,k,label=k){
     const original=target[k]
@@ -26,7 +46,11 @@ export function recorder(frame,options={}){
     const hist=cpu[label]=series()
     target[k]=function(...args){
       const before=clock()
-      try{return original.apply(this,args)}finally{hist.add(clock()-before)}
+      try{return original.apply(this,args)}finally{
+        const dt=clock()-before
+        hist.add(dt)
+        frameWork[label]=(frameWork[label]||0)+dt
+      }
     }
   }
   for(const key of ['advance','renderScene16','travelToZone','accessiblePath','rebuildZoneGrid','drawHumanCombatant'])instrument(w,key)
@@ -44,7 +68,9 @@ export function recorder(frame,options={}){
       if(dt>limit){
         stalls[kind]++
         if(slow.length===160)slow.shift()
-        slow.push({ms:round(dt),at:round(now-origin),map:s.visit.here,kind})
+        const inside={}
+        for(const k in frameWork)if(frameWork[k]>.05)inside[k]=round(frameWork[k])
+        slow.push({ms:round(dt),at:round(now-origin),map:s.visit.here,kind,inside})
       }
       if(!memory.length||now-memory.at(-1).t>5000){
         if(memory.length===120)memory.shift()
@@ -53,6 +79,7 @@ export function recorder(frame,options={}){
           kit:v.retainedBytes,plates:v.plates.bytes,sources:v.sources?.bytes,actors:v.actors.total})
       }
     }
+    for(const label in frameWork)frameWork[label]=0
     here=s.visit.here;input=0;cell=s.api.player.cell;busy=s.busy;moving=s.api.player.moving;t=now;visible=playing
     handle=w.requestAnimationFrame(tick)
   }
@@ -63,6 +90,7 @@ export function recorder(frame,options={}){
     return {format:'servants.profile',version:1,scenario:options.scenario||'manual',
       viewport:[w.innerWidth,w.innerHeight,w.devicePixelRatio],cores:w.navigator.hardwareConcurrency,
       elapsed:round(clock()-origin),map:s.visit.here,threshold:limit,steps,stalls,slow,
+      observation:{type:visibility,tasks,t0:Math.round(w.performance.timeOrigin+origin)},
       intervals:summarize(bins),synchronous:summarize(cpu),cache:s.stats(),memory,
       all:distribution(trips.map(t=>t.ms)),warm:distribution(trips.filter(t=>t.timing?.reuse).map(t=>t.ms)),
       trips,errors:[...s.telemetry.errors]}
@@ -77,7 +105,7 @@ export function recorder(frame,options={}){
     if(e.key==='F9'&&!e.repeat){e.preventDefault();download()}
   },true)
   handle=w.requestAnimationFrame(tick)
-  return {report,download,stop(){quit=true;w.cancelAnimationFrame(handle)}}
+  return {report,download,stop(){quit=true;observer?.disconnect();w.cancelAnimationFrame(handle)}}
 }
 
 // Bounded reproducible tour. Send the same Use click the exit receives in

@@ -16,6 +16,10 @@ boot(async({p,file,snap,pass,assert,engine})=>{
   assert.equal(r.threshold,115)
   assert.equal(r.trips.length,16)
   assert.equal(r.map,'yard')
+  const {type,tasks,t0}=r.observation
+  assert(t0>0&&tasks.length<=256&&tasks.every(e=>Number.isFinite(e.ms)&&Number.isFinite(e.at)))
+  assert(r.slow.every(stall=>Object.values(stall.inside).every(n=>Number.isFinite(n)&&n>=0)))
+  pass('Bounded named work per slow callback and anonymous browser timing', [type,tasks.length,r.slow.length])
   assert(r.steps>=200&&r.intervals.moving.n>=200&&r.synchronous.renderScene16.n>160)
   assert(r.memory.length>=4)
   assert(r.warm.n>0&&r.trips.some(t=>!t.timing.reuse))
