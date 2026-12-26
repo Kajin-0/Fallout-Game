@@ -20,9 +20,32 @@ boot(async({p,engine,assert,pass,snap})=>{
     await io.idle()
     await io.press('Home');await io.frames(8)
     await snap(tag)
-    const stats=await io.f.evaluate(()=>{
+    const stats=await io.f.evaluate(async()=>{
       const m=mapperSession.zone.mapper
-      return {lamp:m.scene.ids.get('bulb').o.lamp,lit:m.scene.cells.filter(c=>m.nightCover(c)===0).length,
+      const {illuminate}=await import('./mapper/lighting.mjs')
+      const {diamond,unproject,ROOF}=await import('./mapper/world.mjs')
+      const {scene}=m
+      const canvas=document.createElement('canvas')
+      canvas.width=scene.map.width;canvas.height=scene.map.height
+      const g=canvas.getContext('2d',{willReadFrequently:true})
+      const points=[]
+      for(const e of scene.roofs.filter(e=>e.group==='house')){
+        const [a,b,,d]=diamond(scene.map,...unproject(scene.map,e.o),ROOF)
+        for(const u of [.16,.33,.5,.67,.84])for(const v of [.2,.4,.6,.8]){
+          points.push([a.x+(b.x-a.x)*u+(d.x-a.x)*v,a.y+(b.y-a.y)*u+(d.y-a.y)*v])
+        }
+      }
+      const delta=open=>{
+        const read=on=>{
+          g.clearRect(0,0,canvas.width,canvas.height)
+          illuminate(g,scene,new Map([['house',open]]),state.clockMin,{'m-beam':on})
+          return points.map(([x,y])=>g.getImageData(x,y,1,1).data[3])
+        }
+        const dark=read(false),lit=read(true)
+        return dark.filter((v,i)=>Math.abs(v-lit[i])>4).length
+      }
+      const roof={count:points.length,closed:delta(0),open:delta(1)}
+      return {roof,lamp:m.scene.ids.get('bulb').o.lamp,lit:m.scene.cells.filter(c=>m.nightCover(c)===0).length,
         dark:m.scene.cells.filter(c=>m.nightCover(c)===12).length,
         enemy:mapperSession.visit.flags['m-beam'],minute:state.clockMin}
     })
@@ -54,6 +77,9 @@ boot(async({p,engine,assert,pass,snap})=>{
   assert.equal(before.lit+before.dark,after.lit+after.dark)
   assert.equal(before.minute,after.minute)
   assert(after.lit>before.lit)
+  console.log('House lighting samples',before.roof,after.roof)
+  assert.equal(after.roof.closed,0)
+  assert(after.roof.open>0)
   assert(!(await p.evaluate(()=>Object.keys(localStorage).some(k=>k.startsWith('servants.frontier.')))))
   pass('Source save, close, reopen. Same watch and clock, changed lamp and more exposed ground, no player save.',{before,after})
 },'?edit=frontier')

@@ -1,7 +1,7 @@
 // One reduced-resolution mask per live scene, in floor pixels. Only scattered
 // light is low frequency. Actors, plates and roofs retain their original detail.
-import {address,clamp,contains} from './world.mjs'
-import {surface} from './render.mjs'
+import {address,clamp,contains,diamond,ROOF,unproject,U,V} from './world.mjs'
+import {surface,fascia} from './render.mjs'
 
 export const hues={honey:'255,173,71',cool:'96,210,222',soft:'255,226,162',red:'255,65,35'}
 const cache=new WeakMap()
@@ -68,6 +68,40 @@ function glow(g,x,y,w,h,color,power){
   g.fillRect(-1,-1,2,2)
   g.restore()
 }
+// Roof art is projected above its footprint. A searchlight behind a house
+// can reach a walkable tile whose screen position falls on a closed roof.
+// Mask the beam in the image while preserving the ground rays used for fire.
+function covers(scene){
+  const drops=fascia(scene),groups=new Map()
+  for(const e of scene.roofs){
+    if(!groups.has(e.group))groups.set(e.group,[])
+    groups.get(e.group).push(e)
+  }
+  return Array.from(groups,([id,panels])=>{
+    const outer=new Path2D(),inner=new Path2D()
+    outer.rect(0,0,scene.map.width,scene.map.height)
+    const anchors=new Set(panels.map(e=>e.o.x+','+e.o.y))
+    const add=points=>{
+      for(const path of [outer,inner]){
+        path.moveTo(points[0].x,points[0].y)
+        for(const p of points.slice(1))path.lineTo(p.x,p.y)
+        path.closePath()
+      }
+    }
+    const drop=drops.get(id)
+    for(const {o} of panels){
+      const corners=diamond(scene.map,...unproject(scene.map,o),ROOF)
+      add(corners)
+      if(!drop)continue
+      for(const [k,[i,j]] of [[2,V],[3,[-U[0],-U[1]]]]){
+        if(anchors.has((o.x+i)+','+(o.y+j)))continue
+        const a=corners[k],b=corners[(k+1)%4]
+        add([a,b,{x:b.x,y:b.y+drop},{x:a.x,y:a.y+drop}])
+      }
+    }
+    return {id,outer,inner}
+  })
+}
 function mask(scene){
   let m=cache.get(scene)
   if(!m){
@@ -76,11 +110,12 @@ function mask(scene){
     const g=image.getContext('2d')
     g.scale(image.width/w,image.height/h)
     m={g,image,lights:scene.entries.filter(e=>e.o.lamp).map(e=>emitter(scene,e))}
+    m.covers=m.lights.some(e=>e.l.beam)?covers(scene):[]
     cache.set(scene,m)
   }
   return m
 }
-function draw(scene,m,sky,lights){
+function draw(scene,m,sky,lights,cuts){
   const {width,height}=scene.map,{g}=m
   g.clearRect(0,0,width,height)
   g.fillStyle='rgba(8,17,40,'+sky.dark+')'
@@ -98,12 +133,28 @@ function draw(scene,m,sky,lights){
     // The raised source has a smaller halo than its pool at ground level.
     g.save()
     g.clip(clip)
-    if(l.beam){g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.38)';g.fill(clip)}
-    g.globalCompositeOperation='destination-out'
-    glow(g,x,ground,r,.64*r,'0,0,0',strength)
-    g.globalCompositeOperation='source-over'
-    glow(g,x,ground,r,.64*r,c,strength*(l.beam?.25:.235))
-    if(l.beam){g.fillStyle='rgba('+c+',.048)';g.fill(clip)}
+    const shine=()=>{
+      g.globalCompositeOperation='destination-out'
+      if(l.beam){g.fillStyle='rgba(0,0,0,.38)';g.fill(clip)}
+      glow(g,x,ground,r,.64*r,'0,0,0',strength)
+      g.globalCompositeOperation='source-over'
+      glow(g,x,ground,r,.64*r,c,strength*(l.beam?.25:.235))
+      if(l.beam){g.fillStyle='rgba('+c+',.048)';g.fill(clip)}
+    }
+    if(l.beam&&cuts.length){
+      // Only the handful of lamp or cutaway changes rebuild the mask.
+      g.save()
+      for(const [j,cut] of cuts.entries())if(cut<1)g.clip(m.covers[j].outer,'evenodd')
+      shine()
+      g.restore()
+      for(const [j,cut] of cuts.entries())if(cut>0&&cut<1){
+        g.save()
+        g.clip(m.covers[j].inner,'evenodd')
+        g.globalAlpha=cut
+        shine()
+        g.restore()
+      }
+    }else shine()
     g.restore()
     g.globalCompositeOperation='destination-out'
     glow(g,x,y,bulb*.33,bulb*.33,'0,0,0',strength*.94)
@@ -122,8 +173,9 @@ export function illuminate(ctx,scene,reveal,minute,flags={},frame){
     const t=room?reveal.get(room)||0:outer?1-(reveal.get(outer)||0):1
     return Math.round(t*5)/5
   })
-  const key=sky.dark+'/'+power.join(',')
-  if(key!==m.key){draw(scene,m,sky,power);m.key=key}
+  const cuts=m.covers.map(o=>Math.round((reveal.get(o.id)||0)*5)/5)
+  const key=sky.dark+'/'+power.join(',')+'/'+cuts.join(',')
+  if(key!==m.key){draw(scene,m,sky,power,cuts);m.key=key}
   ctx.save()
   if(frame){ctx.beginPath();ctx.rect(frame.x,frame.y,frame.r-frame.x,frame.b-frame.y);ctx.clip()}
   ctx.imageSmoothingEnabled=true
