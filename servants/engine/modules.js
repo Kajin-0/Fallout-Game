@@ -4313,7 +4313,9 @@ function npcEnemyAction(e){
       : (()=>{const gp=groundPaths(e,3,(p,n)=>localRange(p,player)+(window.traceWall(p,player)?2:0)-.15*n);return gp.length?activeNearest(gp[0].x,gp[0].y):null;})();
     if(escapeStep&&escapeStep!==e.cell){
       c.enemyAP-=e.slow?2:1;e.moved=true;
-      if(c.attacks===0)spawnFloat16(e,'I’m out of here!','bark');
+      // Movement costs one action per hex. The same retreat is one shout.
+      if(c.attacks===0&&(!window.mapperSession||!floats16.some(b=>b.who===e&&b.kind==='bark')))
+        spawnFloat16(e,'I’m out of here!','bark');
       nextAction('npcMove',.30,{attacker:e,from:{x:e.x,y:e.y},to:escapeStep});
       audio.play('bootStep');return;
     }

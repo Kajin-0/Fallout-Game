@@ -113,7 +113,46 @@ async function controls(p,engine,snap,track=console.log){
     await press('F6')
     await p.locator('#notice').filter({hasText:'Quick save'}).waitFor()
   }
-  return {p,f,press,read,shot,pick,wait,frames,idle,walk,room,click,exit,use,door,quick}
+  // Work out whether a normal player could move up and still fire.
+  // Return a legal hex for the pointer. Keep the original simulation in
+  // charge of the steps, the AP budget and the actual line of fire.
+  async function lane(id){
+    return f.evaluate(async id=>{
+      const W=await import('./mapper/world.mjs')
+      const t=getNpcCombatant(id),m=mapperSession.zone.mapper
+      const wall=m.trace(player,t,'shot')
+      const near=localRange(player,t)<=2
+      if(!wall&&near&&!m.trace(player,t,'cover'))return {}
+      const occupied=W.occupancy(m.scene,m.actors())
+      const budget=state.combat.ap-5
+      const fieldRect=field.getBoundingClientRect(),plate=document.getElementById('plate').getBoundingClientRect()
+      const choices=[]
+      for(const [c,cost] of W.paths(player.cell,{limit:budget,occupied}).cost){
+        if(!cost||m.trace(c,t,'shot')||!freeGround(c,null))continue
+        const x=plate.left+c.x*sceneScale,y=plate.top+c.y*sceneScale
+        if(x<25||y<25||x>fieldRect.right-25||y>fieldRect.bottom-25)continue
+        const el=document.elementFromPoint(x,y)
+        if(!el||el.closest('button,.mark'))continue
+        const merit=cost*.18+localRange(c,t)+(m.trace(c,t,'cover')?.opacity||0)*12
+        choices.push({merit,cost,cell:[c.col,c.row]})
+      }
+      choices.sort((a,b)=>a.merit-b.merit)
+      return {wall:wall?.id,step:choices[0]}
+    },id)
+  }
+  async function flank(step,id){
+    const budget=await f.evaluate(()=>state.combat.ap)
+    for(let n=0;n<3&&await f.evaluate(()=>yardMode16!=='move');n++){
+      await f.locator('#field').click({button:'right',position:{x:260,y:240}})
+      await frames(3)
+    }
+    await walk(...step.cell,false)
+    await wait(()=>canManage())
+    const at=await f.evaluate(id=>({ap:state.combat.ap,stopped:!!window.traceChannel(player,getNpcCombatant(id),'shot')}),id)
+    assert(!at.stopped&&at.ap===budget-step.cost,'Move must pay its actual cost and clear the shot')
+    await f.locator('#slot').click();await frames()
+  }
+  return {p,f,press,read,shot,pick,wait,frames,idle,walk,room,click,exit,use,door,quick,lane,flank}
 }
 // Use the existing optional RNG argument. Camera duration, dust and sound
 // vary by host and would consume a different number of draws from Math.random.

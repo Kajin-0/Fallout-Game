@@ -43,6 +43,7 @@ boot(async({p,engine,snap,pass,assert})=>{
     await shot('02-engage')
     await playerDice(f,seed)
     const turns=[]
+    let obstruction,flanked=false
     for(let n=0;n<16;n++){
       await wait(()=>canManage()||state.hp<=0)
       const before=await info()
@@ -59,6 +60,18 @@ boot(async({p,engine,snap,pass,assert})=>{
         assert((await read()).bag.ammo>0,'Out of cartridges in the seeded encounter')
         await press('r');await frames(3);continue
       }
+      const ray=await io.lane(id)
+      if(ray.wall&&!obstruction){
+        await shot('behind-steel')
+      }else if(ray.step){
+        await io.flank(ray.step,id)
+        await shot('clear-lane')
+        pass('AP paid for an open lane',ray)
+        flanked=true
+        continue
+      }else if(ray.wall){
+        await press('Space');await frames(3);continue
+      }
       if(before.mode!=='attack'){
         await f.locator('#field').click({button:'right',position:{x:260,y:240}})
         await frames()
@@ -67,10 +80,20 @@ boot(async({p,engine,snap,pass,assert})=>{
       await wait(c=>!!state.combat.action||!inBattle()||state.rounds<c,before.cartridges,3600)
       await frames(3)
       if(before.cartridges===5)await shot('03-shot')
+      if(ray.wall&&!obstruction){
+        const v=await info()
+        assert.equal(v.ap,before.ap-5)
+        await wait(()=>state.combat.action?.contact||!state.combat.action)
+        const impact=await info()
+        assert.equal(impact.hp,before.hp);assert.equal(impact.cartridges,before.cartridges-1)
+        obstruction=ray.wall
+        pass('Deliberate obstructed shot costs 5 AP, one round and inflicts no harm',ray.wall)
+      }
       await wait(()=>!state.combat.action||state.hp<=0)
       await frames()
     }
     const after=await info()
+    if(!rat&&!toll)assert(obstruction&&flanked,'Expected a wall and a paid move around it')
     assert(after.dead&&after.xp&&!after.active&&!after.hostile)
     await idle()
     await wait(id=>mapperSession.visit.deaths[id],id)
