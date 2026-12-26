@@ -86,7 +86,7 @@ export function field(session){
       api.note(name(o)+(o.door.open?' opens.':' closes.'))
     }catch(e){api.warn(e.message)}
   }
-  function interact(o,skill){
+  function interact(o,skill,bonus=0){
     const a=o.action,k=o.lock,area=session.area
     if(o.trap&&!area.disarmed[o.id]){
       if(skill==='traps'){
@@ -100,7 +100,7 @@ export function field(session){
       return
     }
     if(o.door?.locked||(!o.door&&k&&!area.unlocked[o.id])){
-      if(!(k?.key&&visit.tokens[k.key])&&!(skill==='lockpick'&&k?.level&&api.skill(skill)>=k.level))
+      if(!(k?.key&&visit.tokens[k.key])&&!(skill==='lockpick'&&k?.level&&api.skill(skill)+bonus>=k.level))
         return api.warn(k?.hint||'Locked.')
       if(o.door)o.door.locked=false
       else area.unlocked[o.id]=true
@@ -133,12 +133,12 @@ export function field(session){
     }
     return false
   }
-  function useSkill(skill,key){
+  function useSkill(skill,key,bonus){
     const item=session.zone.zoneProps[key]
     const o=item&&session.zone.mapper.scene.ids.get(item.subject)?.o
     if(!o)return false
     if(!session.zone.mapper.closeTo(item,api.player))api.warn('No clear reach.')
-    else if(o.action?.skill===skill||skill==='lockpick'&&(o.door||o.lock)||skill==='traps'&&o.trap)interact(o,skill)
+    else if(o.action?.skill===skill||skill==='lockpick'&&(o.door||o.lock)||skill==='traps'&&o.trap)interact(o,skill,bonus)
     else api.warn('That won’t help here.')
     return true
   }

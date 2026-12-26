@@ -1349,8 +1349,8 @@
           "channels": {"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},
           "container": true,
           "label": "Flooded crate",
-          "examine": "The labels have come off. The lids are waiting their turn.",
-          "contents": {"bag":{"rope":1,"boxOfNoodles":1}}
+          "examine": "Only two things stayed dry. The picks were greased and the noodles were never food.",
+          "contents": {"bag":{"lockpicks":1,"rope":1,"boxOfNoodles":1}}
         },
         {"id":"empty-rust","proto":"shavings","x":2808,"y":490,"group":"empty","solid":false,"sight":false},
         {"id":"empty-split","proto":"split-wood","x":3003,"y":555,"group":"empty","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},

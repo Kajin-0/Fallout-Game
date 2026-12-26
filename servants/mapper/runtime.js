@@ -140,6 +140,12 @@
     };
     const use=window.applyFieldSkill;
     window.applyFieldSkill=(skill,id,meta)=>s.useSkill(skill,id)||use(skill,id,meta);
+    const useItemOn=window.applyFieldItem2274;
+    window.applyFieldItem2274=(item,id,meta)=>{
+      const tool=goods[item];
+      if(tool?.lockBonus&&state.bag[item]>0&&s.useSkill('lockpick',id,tool.lockBonus))return;
+      return useItemOn(item,id,meta);
+    };
     const originalSnapshot=duelSnapshot;
     duelSnapshot=()=>{s.settle();return originalSnapshot()};
     const dismiss=dismissCompanion2274;

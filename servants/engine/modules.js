@@ -6730,7 +6730,9 @@ function approachItem2274(itemId,id,meta=null){
   if(!subject||subject.zoneId&&subject.zoneId!==zone)return warn('No target in reach.');
   const anchor=prop?.anchor;
   const actorSpec=actor&&!actor.moved?SERVANTS_ZONES[zone]?.zoneActors?.find(a=>a.id===key):null;
-  let fixed=!actor&&(anchor?activeNearest(...anchor):prop?.cell);
+  const m=SERVANTS_ZONES[zone]?.mapper;
+  let fixed=!actor&&(m?.approach&&prop?.goal?m.approach(prop,player.cell):anchor?activeNearest(...anchor):prop?.cell);
+  if(m?.approach&&prop?.goal&&!fixed)return warn('No clear approach.');
   const nearSpots=()=>activeGrid().filter(p=>localRange(p,subject)<=1.55&&
     !window.traceChannel(p,subject,'interact')&&(!actor||localRange(p,actor)>.48)).sort((a,b)=>localRange(player,a)-localRange(player,b));
   let reachSpot=null;
