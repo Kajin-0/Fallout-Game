@@ -65,7 +65,7 @@ export function checkContent(root) {
         case 'standing':ok=pairs(v,(id,n)=>validId(id)&&integer(n,-100,100));break
         case 'caps':case 'minute':ok=integer(v,0,1000000);break
         case 'map':ok=root.maps.some(m=>m.id===v);break
-        case 'companion':ok=typeof v==='boolean';break
+        case 'sneaking':case 'companion':ok=typeof v==='boolean';break
       }
       check(ok,'Unknown or invalid condition '+key+' at '+s)
     }

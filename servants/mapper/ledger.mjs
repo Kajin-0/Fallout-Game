@@ -24,6 +24,7 @@ export function matches(session,condition){
       case 'caps':return s.caps>=n
       case 'minute':return v.minute>=n
       case 'map':return v.here===n
+      case 'sneaking':return n===!!s.sneak
       case 'companion':return n===!!(s.companion&&!s.companion.dead)
       default:return false
     }

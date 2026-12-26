@@ -58,6 +58,14 @@ boot(async({p,engine,snap,assert,pass,url})=>{
       await io.use('trail-dogs-lead');await io.pick('shade cloth');await io.pick('On my way')
       pass('Distinct interactive road animal on the original dog rig',dog)
     }else if(id==='courier'){
+      const attendants=await io.f.evaluate(()=>getZoneHumanCombatants().map(t=>t.id).filter(k=>k.startsWith('trail-courier-')))
+      assert.deepEqual(attendants.sort(),['trail-courier-lead','trail-courier-watch'])
+      const price=(await io.read()).cash
+      await io.use('trail-courier-watch')
+      await snap('bounty')
+      await io.pick('Offer twenty');await io.pick('Go.')
+      await io.idle()
+      assert.equal((await io.read()).cash,price-20)
       await io.use(ids[0]);await io.pick('lose the report');await io.pick('On my way')
       await io.idle();await io.quick()
       const outcome=await io.read()
@@ -66,6 +74,12 @@ boot(async({p,engine,snap,assert,pass,url})=>{
       const restored=await io.read()
       assert.equal(restored.cash,outcome.cash)
       assert.equal(restored.flags['stop-courier'],'lost')
+      assert.equal(restored.flags['tail-answer'],'pass')
+      assert(await p.evaluate(()=>frontierTrial.active.road.events['road-cleared']))
+      await io.use('trail-courier-watch');await io.pick('Walk away')
+      await io.idle()
+      assert.equal((await io.read()).cash,price-32)
+      pass('Only the gate pursuit is here. Bought one clearance. Reload keeps the transaction.')
       await io.use(ids[0]);await io.pick('Walk away')
       pass('Resolved dispatch survives save. Reload gives no second payout.')
     }else if(['stake','signal','camp'].includes(id)){

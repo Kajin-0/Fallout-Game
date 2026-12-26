@@ -32,32 +32,43 @@ function work(root,reg){
   road(b,882)
   root.tokens.chain='Axle chain'
   const ending={
-    idle:'You put the cart in neutral and swing it downhill. With the wheel turning, the slack feeds right through the hasp. Two people are still on the far side.',
+    idle:'You swing the cart downhill. The wheel turns. A loop feeds through your hasp. The rest of the chain snaps tight.',
     trade:'The escort keeps the woman in front. You go through with a key and without her.',
-    timber:'The handle breaks. The axle doesn’t. Five people are loose, each carrying a length of good steel.',
-    blind:'The blowoff hides the wheel. When the steam clears the two at the rear are screaming.',
+    timber:'The handle breaks. The axle doesn’t. One long, lovely clink as the last cuff drops off.',
+    blind:'The blowoff hides the wheel. Boiling water runs down the rear links. You reach for your collar and find you’re already loose.',
+    keys:'You find the slot by touch. Three spare keys, all alike. You try each in turn until the last chain falls.',
     pin:'Trix hooks the pin out of the wheel and puts it behind her ear.',
     mist:'The first cough is hot. On the second there’s only mist. You duck under the cart together.'
   }
   root.quests['work-detail']={title:'Work-gang breakout',summary:'The chain passes through the eye of the axle. The escort is watching a scorpion.',
     goals:[{text:'Slip the chain or come to terms with the escort.',done:yes('chain-free')},
-      {text:'Follow the white line to the scales.',done:{quests:{'early-grave':'open'}}}],endings:ending}
+      {text:'Follow the white line to the scales.',done:{claimed:'pipe-receipt'}}],endings:ending}
   const free=(code,extra={},friends=false)=>({quest:{id:'work-detail',ending:code,state:'done'},xp:friends?60:30,minutes:8,
     set:{'chain-free':true,'chain-workers':friends,'chain-method':code},...extra})
   const out=node('The yellow arrow at the east end of the road points to a set of scales. The cart driver is already there.',leave('Follow the arrow.'))
   const paid=[{when:yes('chain-free'),node:'clear'}]
-  const cart=talk(root,'work-cart','You can turn the wheel just enough to make the cuff bite. The road slopes away to your right. The woman in front nods at the scorpion. “When it comes round to the warm side, push.”',[
+  const cart=talk(root,'work-cart','You can turn the wheel just enough to make the cuff bite. The road slopes away to your right. There’s a scorpion track in the grit, circling the warm side of the wheel.',[
+    opt('Try the escort’s keys. Work the whole line.',free('keys',{minutes:18},true),'keys',{dead:'pen-officer'}),
     opt('Chock the axle with the shovel. Pull everyone through.',free('timber',{bag:{shovel:-1}},true),'timber',{bag:{shovel:1}}),
-    opt('Let Trix take the pin.',free('pin',{},true),'pin',yes('hand-pin')),
+    opt('Let Trix take the pin.',free('pin',{},true),'pin',{companion:true,...yes('hand-pin')}),
     opt('Wait for the second cough, like Sneed showed me.',free('mist',{},true),'mist',yes('hand-hiss')),
     opt('Drag it past the live blowoff. My end first.',free('blind',{harm:5}),'blind'),
     opt('Put my shoulder to the cart and push.',free('idle'),'idle'),
     leave('Have a look around.')],{clear:out,...Object.fromEntries(Object.entries(ending).map(([k,line])=>[k,node(line,opt('Look up the road.',null,'clear'))]))},paid)
   const custody=talk(root,'escort','I get my ration by the head. Fingertips count if I can get a clean print. You know the woman who cut our brake line?',[
-    opt('Front of the chain. One key, and I’ll point her out.',free('trade',{standing:{families:-8}}),'trade'),leave('No.')],
+    opt('Front of the chain. One key, and I’ll point her out.',free('trade',{standing:{families:-8}}),'trade',{not:{dead:'pen-grit'}}),leave('No.')],
     {clear:out,trade:node(ending.trade,leave('Back to the road.'))},paid)
   const fore=talk(root,'grit','It’s my second trip. That wheel comes off and we lose a foot each. See the shovel past the red drums? Wedge it behind the axle.',[leave('I see it.')],
-    {clear:out},paid)
+    {clear:out,held:node('Grit works a fingernail into the cut under her cuff. “Go on, then. You bought the key.”',leave())},
+    [{when:yes('chain-method','trade'),node:'held'},...paid])
+  talk(root,'rear-cuff','“Best keep your sleeve over that valve. There’s still enough in the line to take the hide off you.”',[leave()],
+    {hurt:node('“Get that cloth wet. Please. It’s stuck.” The skin comes away with the cloth.',
+      opt('Spend a dressing and help the men at the back.',{once:'cool-rear',minutes:14,bag:{shot:-1},set:{'rear-tended':true}},'wrap',{bag:{shot:1}}),leave()),
+      wrap:node('“You could’ve waited for the second cough.” He lets you finish the knot.',leave()),
+      free:node('“For a minute there I forgot what my ankles looked like.”',leave()),
+      bound:node('“You’ve got a head start. Use it.”',leave())},
+    [{when:yes('rear-tended'),node:'wrap'},{when:yes('chain-method','blind'),node:'hurt'},
+      {when:yes('chain-workers'),node:'free'},{when:yes('chain-free'),node:'bound'}])
   b.put('wheel','cart',896,589,{...low,...light(.79,226),...use('Work cart','A chain vanishes into the axle. The cotter pin has been filed thin.',cart,'Inspect'),landmark:'The dragging wheel'})
   b.put('chain','hook',910,629,flat)
   b.put('steam','shutoff',1092,386,narrow)
@@ -71,10 +82,10 @@ function work(root,reg){
   b.put('watch','staff-car',523,722,{...mass,slope:-.25})
   b.m.spawn=b.xy(740,683)
   b.cast('pen-grit','Grit','Sewer crew','Vest',b.xy(1042,647),{dialogue:fore,ai:'flee'})
-  b.cast('pen-buck','Barrel','Rear pair','Peasant',b.xy(734,583),{appearance:'D',ai:'flee'})
-  b.cast('pen-sedge','Sedge','Rear pair','PrimitiveMale',b.xy(665,613),{ai:'flee'})
+  b.cast('pen-buck','Barrel','Rear pair','Peasant',b.xy(734,583),{appearance:'D',ai:'flee',dialogue:'rear-cuff'})
+  b.cast('pen-sedge','Sedge','Rear pair','PrimitiveMale',b.xy(665,613),{ai:'flee',dialogue:'rear-cuff'})
   b.cast('pen-officer','Lash','Corrections escort','Leather',b.xy(1242,551),{...hand(34),appearance:'A',dialogue:custody})
-  b.cast('pen-sting','Grate crawler','Looking for warmth','Radscorpion',b.xy(1206,378),{hp:14,faction:'vermin',ai:'idle',dir:3,examine:'A heat-seeking scavenger. A claw tests the steam pipe.'})
+  b.cast('pen-sting','Grate crawler','Looking for warmth','Radscorpion',b.xy(1206,378),{hp:14,faction:'vermin',ai:'patrol',patrol:[b.xy(941,459),b.xy(1206,378)],dir:3,examine:'A heat-seeking scavenger. A claw tests the steam pipe.'})
   return b
 }
 function hearing(root){
@@ -87,6 +98,7 @@ function hearing(root){
     endings:{talk:'Fitch kept the cup. You kept his signature. The original wire stands.',
       tip:'You tipped the table. The confirmation is missing a thumb now.',
       bolt:'You took the sheet while they fussed with the rifles.',
+      lift:'A signed carbon, a dry cup and two men still watching the gallery.',
       run:'You put the pipe gallery between you and the rifles. No witness, no confirmation.',
       dead:'Fitch is dead. The wire still calls you dead too. Check the plate or his table.'}}
   const end=node('“Fine. I’ll catch up with you tomorrow.” He turns the cup over. It’s empty.',leave('Leave him to it.'))
@@ -111,8 +123,10 @@ function hearing(root){
     out:end,bolt:node('The cup hits the gravel. A splinter tears your palm. You have the page, and they have the handle.',leave('Go.')),
     later:second},[{when:{quests:{'early-grave':'done'}},node:'later'}])
   talk(root,'early-copy',clue,[
-    opt('Press the date into the collar plate.',{once:'certificate',set:{'fitch-copy':true},tokens:{carbon:1},xp:14},'take',{not:{claimed:'certificate'}}),
-    leave('Leave the original.')],{take:node('Cause of death, exposure. Barnaby Fitch, examiner. The perforations fit the plate perfectly.',
+    opt('Slide the carbon out under the cup. Let him go on reading.',done('lift',true,{tokens:{carbon:1}}),'lift',
+      {sneaking:true,quests:{'early-grave':'open'},not:{claimed:'certificate'}}),
+    opt('Press the date into the collar plate.',{once:'certificate',set:{'fitch-copy':true},tokens:{carbon:1},xp:14},'take',{not:{any:[{claimed:'certificate'},{tokens:{carbon:1}}]}}),
+    leave('Leave the original.')],{lift:node('The blue ink comes off on your thumb. Neither rifle moves. The wire went out this morning. He signs as a witness to your death tomorrow.',leave('Pocket it.')),take:node('Cause of death, exposure. Barnaby Fitch, examiner. The perforations fit the plate perfectly.',
       leave('Fold it away.'))})
   talk(root,'gallery','A service lane runs parallel to the big pipe. Grease on the collars, fresh boot prints on the grating. The gallery opens onto the freight road.',[
     opt('Keep low. Put the main between me and the rifles.',done('run',false,{set:{'fitch-bypass':true,'fitch-left':'run'}}),'clear',{quests:{'early-grave':'open'}}),

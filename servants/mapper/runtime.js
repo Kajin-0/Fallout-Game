@@ -449,6 +449,12 @@
     };
     window.SERVANTS_ZONES[zone.id]=zone;
     window.mapperSession?.restoreResidents?.(zone);
+    // The district creates DOM hit targets during travelToZone. A road
+    // arrival can change a conditional resident before the first paint.
+    // Compare with the same predicates the marker builder uses, including
+    // evacuation. No grid rebuild or duplicate work on ordinary crossings.
+    const visible=()=>zone.zoneActors.filter(a=>!a.hiddenWhen?.()&&(!a.showWhen||a.showWhen())).map(a=>a.id).join(',');
+    const arriving=appearances.size?visible():'';
     hide();
     if (!window.travelToZone(zone.id,zone.start,true)) throw Error('Servants rejected the playtest zone.');
     if(old?.mapper&&old!==zone){
@@ -460,6 +466,7 @@
     }
     if(initial&&!window.mapperSession?.options.restore&&!campaign)state.history=[];
     window.mapperSession?.arrive(zone);
+    if(appearances.size&&visible()!==arriving)window.refreshZoneMarkers();
     await window.mapperBanks?.ensure(state,crew,true);
     if(window.mapperSession)renderDrops21();
     if(initial){

@@ -1,6 +1,7 @@
 // Each stop has its own one-shot decision, optional people and physical
 // evidence. Non-hostile choices are ordinary map dialogue transactions.
 import {flat,low,narrow,light,lamp,look,stock,use,weapon,talk,leave,node,opt} from './author.mjs'
+import {pursuit} from './pursuit.mjs'
 export const plots={
   caravan(c){
     const {prop,local,table}=c
@@ -247,4 +248,5 @@ export function prepareStory(root,b,def){
     talk(root,did,line,choices,nodes,[{when:{claimed:'settled-'+key},node:'done'}])
   }
   plots[key]({prop,local,foe,table})
+  if(key==='courier')pursuit(root,local)
 }

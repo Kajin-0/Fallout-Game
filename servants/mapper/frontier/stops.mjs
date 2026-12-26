@@ -134,6 +134,7 @@ export function roadFacts(app,session){
     'road-chip':!!t.waterChipsFound,'road-authority':!!(r.events.authority||r.events['road-cleared']),
     'road-wanted':status(s,r)==='Wanted','road-cipher':!!r.events.cipher,
     'road-della':!!(t.joraFreed&&t.dornResolved!=='soldJora'),'road-sold':t.dornResolved==='soldJora',
+    'road-tunnel':!!s.bag?.tunnelMap,'road-bell-guide':!!r.events['bell-guide'],
     'road-origin':t.origin||'unverified','road-bid':t.act1Outcome||'pending',
     'road-winter':!!r.events.rations,'wheel-fitter':r.events['hand-2']==='free'
   })
@@ -141,6 +142,18 @@ export function roadFacts(app,session){
 export function consequences(app,session,e){
   const r=app.active.road,now=session.api.state.clockMin
   const flags=e.set||{}
+  if(flags['tail-answer']){
+    const scout=flags['tail-answer']==='scout'
+    r.events.tailResult=flags['tail-answer']
+    r.events[scout?'scout':'road-cleared']=true
+    announce(r,now,scout?'The detail marked a safe crossing for your next journey.':
+      'One borrowed clearance at Acquisition. It won’t lift a warrant.')
+    if(flags['audit-kitchen']){
+      delete r.events.petition
+      r.events.audit=true
+      announce(r,now,'A team is auditing the Stacks kitchen. The petition can no longer go out in its name.')
+    }
+  }
   if(flags['relief-pledge'])announce(r,now,'A case of clean filter wraps reserved at the signal on No. 3 siding in Redding. Six dollars.')
   if(flags['ncr-tip'])announce(r,now,'The boundary crew has seen the convoy. Ask the Redding post about the empty eastbound cars.')
   if(flags['wells-sign'])discover(r,'wells',now,'A freight hand marks the blue tower at Dry Wells on your chart.')

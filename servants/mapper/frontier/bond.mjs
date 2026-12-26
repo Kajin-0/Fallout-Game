@@ -123,10 +123,18 @@ export function leavesCity(session,r){
   if(id==='forged')take('audit')
   if(id==='chiefServant')take('kellerman')
   if(id==='mainframe')take('sub-admin')
-  if(id==='bell'&&alive('walker21'))take('scout')
+  if(id==='bell'&&alive('walker21')){take('scout');take('bell-guide')}
   if(h.raidLedgerDelivered&&h.sealDelivered&&alive('cook'))take('petition')
   if([['cook','martaHeardTape'],['walker21','kessHeardTape'],['fitter','pellHeardTape']].every(c=>prepared(c,h,s)))take('delegation')
-  if(v.flags['chain-workers']||r.events.delegation)take('aid-city')
+  if(id==='indentured'){
+    const count=rearPair.concat('pen-grit').filter(k=>!v.deaths[k]&&v.flags['chain-workers']).length
+    r.events.releaseCount=count
+    if(count)take('aid-city')
+    if(v.flags['chain-method']==='trade')take('gave-grit')
+    announce(r,s.clockMin,count?'At the turnout, '+count+' of the sewer crew slip down into the culvert. They know a way back.':
+      'Nobody from the detail reaches the turnout with you.')
+  }
+  if(r.events.delegation)take('aid-city')
   if(h.origin==='raided')take('ranger-sign')
   if(h.originPayoffUsed?.autoDocMemory)take('memory')
   if(h.chiefServant)take('informer')
@@ -151,6 +159,7 @@ export function leavesCity(session,r){
   if(r.events.blood)announce(r,s.clockMin,'Blood on the Council floor. The alarm followed you out.')
   v.flags['road-signature']=id==='chiefServant'?'council':'estate'
 }
+const rearPair=['pen-buck','pen-sedge']
 export function appealEffect(app,session,e){
   const r=app.active.road
   const f=e.set||{},now=session.api.state.clockMin
@@ -167,5 +176,14 @@ export function appealEffect(app,session,e){
     r.events.signature=session.visit.flags['road-signature']||'estate'
     announce(r,now,'The claim went out before the inspection. Confirmation dated tomorrow. Both impressions fit the plate.')
   }
-  if(f['chain-workers'])r.events['aid-city']=true
+  // The cart can only be freed once. Count the living at the scales,
+  // after any intervening combat. A dressing reaches the rear pair only.
+  if(f['chain-method']==='blind'||f['rear-tended']){
+    for(const id of rearPair){
+      const t=session.api.actor?.(id)
+      if(!t||t.dead)continue
+      t.hp=f['rear-tended']?Math.min(t.maxHP,t.hp+8):Math.max(1,t.hp-12)
+      session.api.sync(t)
+    }
+  }
 }

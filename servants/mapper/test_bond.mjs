@@ -7,6 +7,8 @@ import {origins,outcomes,newRoad} from './frontier/records.mjs'
 import {rulings,leavesCity,appealEffect} from './frontier/bond.mjs'
 import {compose} from './frontier/world.mjs'
 import {checkCalendar} from './frontier/almanac.mjs'
+import {roadFacts,consequences} from './frontier/stops.mjs'
+import {claims} from './frontier/pursuit.mjs'
 import {status} from './frontier/roads.mjs'
 const reg=W.prototypes(JSON.parse(readFileSync(process.argv[2]+'/catalog.json','utf8')))
 const root=compose(X.decode(readFileSync(new URL('dry-wells.json',import.meta.url),'utf8'),reg),reg)
@@ -15,7 +17,7 @@ assert.deepEqual(Object.keys(rulings),outcomes)
 const cases=new Set()
 function fixture(id,origin,dead,method,intellect=7,waiting=false){
   const r=newRoad(380)
-  const v={flags:{},tokens:{},rewards:{},journal:{},standing:{},minute:4110,here:id==='indentured'?'chain':'scales'}
+  const v={deaths:{},flags:{},tokens:{},rewards:{},journal:{},standing:{},minute:4110,here:id==='indentured'?'chain':'scales'}
   const story={origin,act1Outcome:id,chiefServant:id==='chiefServant',conduitOpened:true,
     kessHeardTape:true,martaHeardTape:true,pellHeardTape:true}
   const s={story,npcCombat:dead?{'processingGate:fitter':{dead:true},'vcCouncilChamber:chamberCorvus':{dead:true}}:{},
@@ -35,10 +37,12 @@ function fixture(id,origin,dead,method,intellect=7,waiting=false){
     assert.equal(!!s.bag.shovel,method!=='timber')
     assert.equal(s.hp,method==='blind'?55:60)
     assert.equal(v.journal['work-detail'].ending,method)
+    assert(!r.events['aid-city'])
     api.time(6)
     v.here='scales'
     leavesCity(f,r)
     assert(!v.tokens.chain)
+    assert.equal(r.events.releaseCount,['timber','pin','mist'].includes(method)?3:0)
   }
   assert.equal(r.events.sponsor,rulings[id][0])
   assert.equal(s.bag.tunnelMap,1)
@@ -62,7 +66,8 @@ for(const origin of origins)for(const id of outcomes)for(const dead of [false,tr
     assert(apply(f,loss))
     assert.equal(r.events.fitch,'dead')
     assert.equal(v.journal['early-grave'].ending,'dead')
-    const item=root.dialogues['early-copy'].nodes.start.choices[0]
+    const item=root.dialogues['early-copy'].nodes.start.choices.find(c=>c.apply?.once==='certificate')
+    assert(matches(f,item.when))
     assert(apply(f,item.apply)&&!apply(f,item.apply))
     assert.equal(v.tokens.carbon,1)
   }
@@ -76,3 +81,51 @@ for(const score of [2,3,4,5,6,9]){
   assert.equal(available.includes('dead twice'),score>=6)
 }
 console.log('PASS',cases.size,'ruling, survival, worker and intelligence cases. Single crossing and certificate fallback.')
+const courier=X.page(root,'trail-courier')
+const scene=W.compile(courier,reg)
+assert.deepEqual(Object.keys(claims),outcomes)
+let walked=0
+for(const id of outcomes)for(const pick of [0,1]){
+  const {r,f,s,v}=fixture(id,'voluntary',false,'timber',8)
+  const alive=f.root.dialogues['early-copy'].nodes.start.choices.find(c=>c.apply?.set?.['fitch-left']==='lift')
+  assert(!matches(f,alive.when))
+  s.sneak=true
+  assert(matches(f,alive.when))
+  assert(apply(f,alive.apply))
+  assert(!matches(f,alive.when))
+  assert.equal(v.tokens.carbon,1)
+  s.sneak=false
+  const app={active:{road:r},checkpoint(){}}
+  v.here=courier.id
+  roadFacts(app,f)
+  const attendees=courier.actors.filter(a=>matches(f,a.when))
+  assert.equal(attendees.length,id==='reformist'?3:2)
+  const speakers=attendees.filter(a=>a.dialogue==='tail')
+  assert.equal(speakers.length,1)
+  for(const start of courier.trailEnds){
+    const p=W.hex(courier,...start)
+    const goal=scene.at(speakers[0])
+    const occupied=W.occupancy(scene,attendees)
+    assert(goal.near.some(cell=>!occupied.has(cell)&&W.route(scene.at(p),cell,{occupied})&&
+      !scene.trace(cell,goal,'interact')),id)
+    walked++
+  }
+  const d=root.dialogues.tail
+  assert.equal(entry(f,d),id.toLowerCase())
+  const answer=d.nodes[entry(f,d)].choices[pick]
+  if(id==='citizenExam'&&!pick){
+    assert(!matches(f,answer.when))
+    const original=f.api.stat
+    f.api.stat=k=>k==='perception'?8:original(k)
+  }
+  assert(matches(f,answer.when),id)
+  f.applied=e=>consequences(app,f,e)
+  const time=s.clockMin,caps=s.caps
+  assert(apply(f,answer.apply)&&!apply(f,answer.apply))
+  assert.equal(s.clockMin,time+(answer.apply.minutes||0))
+  assert.equal(s.caps,caps+(answer.apply.caps||0))
+  assert.equal(r.events.tailResult,pick?'pass':'scout')
+  assert(r.events[pick?'road-cleared':'scout'])
+  assert.equal(entry(f,d),'settled')
+}
+console.log('PASS',walked,'ruling × reply × approach cases. Active identity, matching credentials, time, cash, no second pass.')
