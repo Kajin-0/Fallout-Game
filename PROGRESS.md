@@ -13,7 +13,7 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 | Clock | 2026-12-26 11:00:11 UTC, epoch 1798282811. Freeze 23:30:11 UTC. Candidate 2026-12-27 00:30:11 UTC. Stop 01:00:11 UTC, epoch 1798333211 |
 | Private trial | `F04.HGbVkxKW` · LAUNCH_BRIEF.md, BACKLOG.md, CAMPAIGN_STATE.json, ACCEPTANCE_MATRIX.md, RECOVERY.md, logs and proof |
 | Order | 01 performance, 02 journey, 03 streaming, 04 travel, 05 encounters, 06 Auction, 07 Gecko, 08 Modoc, 09 Mapper, 10 kit, 11 schedules, 12 tactics, 13 optional Gate and Courtyard, 14 Redding |
-| Next | Schedules, tactics, optional district comparison, Redding, integrated verification and delivery. |
+| Next | Optional district comparison, Redding, integration review, recordings, extracted tests and delivery. |
 
 ### F04 evidence
 
@@ -46,6 +46,9 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 - 15:07 UTC · +247 min · `f62e9c7` passed six frozen suites including the physical rail test, 31 browser groups, catalog and original art checks. Nine Dry Wells residents now have timed routes in the regional project. The graph check made 229 sampled arrivals across 47 assignments. Chromium followed the mechanic, saw the shop shut at lunch, waited in a different district and returned after dark. The first bedroll was outside the wall. A second run showed the mechanic asleep inside the bay and waking on contact. Edited shifts and watch assignments survived undo, save, reopen and F5. See `shifts2.log`, `shliv2` and `roauth1`. Witness follow-up is separate.
 
 - 15:15 UTC · +255 min · The first committed schedule archive lacked the regional binding. It failed the shift and roster tests. `95d627c` includes the binding, with 31 passing checks across five frozen suites including the full Auction to seed vote journey. Local incident trials then exercised Skilldex theft, an interrupted report resumed on foot, a witnessed pistol attack and a lethal first hit on a wounded civilian. The witness recognized a friend, changed her prices and closed the counter. No civilian XP, five karma lost on assault or 25 total on murder, local standing −1 or −3. No Vault City charge. See `shiftwire.batch`, `ne1.log`, `soc2.log` and `loss1.log`.
+
+- 15:37 UTC · +277 min · `29f0e3b` travelled for 1,270 seconds through all 21 Dry Wells openings both ways. 2,170 hexes, 5,185 steps, 64 transfers, zero bad edges. 16 frame intervals over 150 ms including 14 in motion (previously 152 including 58 over 1,278 s). Movement remains just under the 80% reduction target. Other verification was running during this test.
+- 15:44 UTC · +284 min · `37471e3` exercised companion gear at the trade table, dismissal, friendly burst, retreat, finite ammo, cover and armed patrols. Compared 600 matched situations with `eef6101` in the turn engine. 149 clears, 217 down and 234 unresolved in the revision. See [Field timing](servants/mapper/PERFORMANCE.md) for loadouts and caveats.
 
 ## F03 archive
 

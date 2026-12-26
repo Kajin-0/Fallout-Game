@@ -39,3 +39,25 @@ python3 servants/mapper/portable/install.py check "$NEW"
 To test a local patch, repeat the first command at a new revision with `--base "$NEW" --dest "$DELTA"`. Apply with `python3 servants/mapper/portable/install.py apply "$NEW" "$DELTA" "$FRESH"` to create another directory. Read the counts for added, reused, shared and written bytes. The delta carries a complete target inventory and only its changed files. Copy from a verified local base. The installer never replaces that base or modifies browser records. Roll back by stopping the local server, starting the prior directory on its original port and importing its matching save export.
 
 The installed `dependencies/` tables describe static region art, optional pages and source digests. Runtime gear, edits, standing and visual access can change what is requested. The launchers resolve byte-identical files through `ART-ALIASES.json`. A direct file URL cannot provide this service. Run the local launcher with `--verify` for an integrity check. This detects an incomplete extraction. It does not authenticate an unknown distributor. Audio is excluded from the pack inputs.
+
+## Controlled field tactics
+
+Use the local server with the project kit. Run `node servants/mapper/qa_skirmish.cjs http://127.0.0.1:8175/mapper/ --full` with a fresh GATE_PROOF directory on each revision. Without the switch it runs a 72-case sample. Use `node servants/mapper/skirmish.mjs first/engagements.json second/engagements.json` to match the initial positions, shots, armor, AP, casualties and turn costs. JSON includes the breakdown by arm, armor, loadout pair, site and start. Keep the revision alongside each file.
+
+Each map uses five open or screened starting positions, two dice seeds and twelve gear combinations. One 38 HP player has either fists, pistol, rifle or SMG in the suit, jacket or combat armor. Guns start with seven rounds (sixteen in the SMG) or capacity if smaller, plus four in reserve. The driver approaches the closest clear hostile, bursts when available, switches hands when dry and banks unused AP. In the inspection, both patrol members are deliberately hostile. Play stops on clearance, incapacitation or after eight rounds. This measures pressure on one simple policy. A cautious player can leave. It gives no estimate of human win probabilities.
+
+| Measured | eef6101 | 37471e3 |
+|---|---:|---:|
+| Cleared / down / unresolved | 153 / 197 / 250 | 149 / 217 / 234 |
+| Down in suit / jacket / combat (200 each) | 107 / 89 / 1 | 108 / 99 / 10 |
+| Enemy dead / civilian dead | 436 / 0 | 413 / 0 |
+| Player shots / lost in jams | 4,480 / 256 | 4,360 / 249 |
+| Player immediate AP / delayed step deductions / banked | 19,342 / 1,642 / 7,875 | 17,950 / 2,388 / 7,545 |
+| Enemy AP deductions observed | 36,242 | 36,566 |
+| Enemy ranged attacks / against cover / through solids | 2,579 / 201 / 0 | 2,364 / 607 / 0 |
+| Median / p95 seconds per round within a run | 5.625 / 7.456 | 5.650 / 7.456 |
+| Main-thread loop ms per round | 28.58 | 28.20 |
+
+Turn seconds include the game's action timers sampled in 50 ms simulation steps. Loop cost includes decisions and synchronous work without intervening display callbacks. Neither measures desktop rendering. AP observations include reloads and movement. Enemy deductions at handoff are only counted if the same actor retains the turn. Check individual AP with `qa_squad.cjs`. The rig covers a screened line, reply to an ally, short magazine, two-round reload, friendly burst, AP retreat, spear and the driver's own fallback step. The aggregate harness has no companion. Its rifles had no spare ammunition. The revised harness registered 71 screened lines, 400 flanks, 1,299 moves to cover after firing, 122 pressure events, 83 evasive moves and 24 holds. The flour and inspection maps remain dangerous in a frontal exchange. Neither cleared in eight rounds under this policy.
+
+`qa_handover.cjs` lends a rifle, six rounds and armor through the trade window, checks the ally walking with visible frame pixels and restores the loans after travel, restart, dismissal and rehire. `node servants/mapper/test_tactics.mjs` checks conservation with spent ammunition and incompatible reserves.
