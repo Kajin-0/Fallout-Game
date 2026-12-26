@@ -1,5 +1,7 @@
 // Each encounter is a normal map. Its seed only selects surface wear and
 // a few edge plants. Cover, openings and the story are deliberately placed.
+import {ground} from './ground.mjs'
+import {edges} from './verges.mjs'
 import {mix,plot,register,hash} from './author.mjs'
 import {light,flat,narrow,low,lamp,look} from './fixtures.mjs'
 
@@ -128,6 +130,8 @@ export function lay(root,reg,definition){
   b.m.trail=id
   const rng=mix(seed^hash(id))
   surface(b,land,rng)
+  const expanded=reg.has('tied-track')
+  if(expanded)ground(b,definition)
   props[land].forEach(([proto,x,y,fields],i)=>b.put('edge-'+i,proto,x,y,fields))
   // Only the edges of the track are allowed to vary. No random cover.
   const herbs=land==='creek'?['pointed','green-reeds']:land==='field'?['crop-ears','crop']:['dry-plant','thorn','brush']
@@ -154,7 +158,11 @@ export function lay(root,reg,definition){
   // Road signs are real inspectable targets, usable on either side.
   const sign={...narrow,...look('Road marker','A pair of arrows, both pointing on down the same road.'),
     action:{verb:'Continue · ',regional:true},landmark:'Travel · F2'}
-  if(!b.m.objects.some(o=>o.lamp)){
+  if(expanded){
+    const old=b.m.objects.length
+    edges(b,definition)
+    for(const o of b.m.objects.slice(old))o.verge=true
+  }else if(!b.m.objects.some(o=>o.lamp)){
     b.put('beacon','camp-coals',749,708,{...flat,...light(.8,269)})
     b.put('tin','bucket-lid',766,742,flat)
   }

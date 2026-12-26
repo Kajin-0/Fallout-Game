@@ -7,6 +7,7 @@ import {newRoad} from './frontier/records.mjs'
 import {docket,DAY,sync} from './frontier/almanac.mjs'
 import {quote} from './frontier/roads.mjs'
 import {deal} from './frontier/deck.mjs'
+import {upgradeStops} from './frontier/shoulders.mjs'
 import {biomes} from './frontier/wilds.mjs'
 import {apply,matches} from './ledger.mjs'
 const reg=W.prototypes(JSON.parse(readFileSync(process.argv[2]+'/catalog.json','utf8')))
@@ -16,9 +17,40 @@ const {errors}=X.audit(root,reg)
 assert.deepEqual(errors,[])
 const cards=root.encounters
 const seen=new Set(),reports={}
+let vergeCases=0,otherCases=0
 let exits=0,clear=0,exposed=0,noncombat=0
 for(const c of cards){
   const m=X.page(root,c.map),scene=W.compile(m,reg)
+  // The opening shipment had the same approaches, residents and routes.
+  // Test every displaced start as a player and as a resident.
+  if(m.banks){
+    const before={...m,objects:m.objects.filter(o=>!o.verge)}
+    const prior=W.compile(before,reg)
+    assert(m.objects.some(o=>o.verge&&o.examine),c.id)
+    assert(m.objects.filter(o=>o.proto==='camp-coals').length<=1)
+    for(const cell of prior.cells){
+      if(scene.at(cell))continue
+      const area={actors:{}}
+      const f={at:{cell:[cell.col,cell.row]},visit:{here:m.id,regions:{[m.id]:area}}}
+      const check=()=>upgradeStops(f,[before],[m],reg)
+      assert.equal(check(),1)
+      const target=W.hex(m,...f.at.cell)
+      assert(scene.at(target))
+      assert(W.route(cell,prior.at(target)).length<=3)
+      assert.equal(check(),0)
+      area.actors.waiting={x:cell.x,y:cell.y,hp:17}
+      assert.equal(check(),1)
+      const q=area.actors.waiting
+      assert.equal(q.hp,17)
+      assert(scene.at(q)&&scene.at(q)!==scene.at(target))
+      assert.equal(check(),0)
+      vergeCases++
+    }
+    const bad=structuredClone(m)
+    bad.banks[Object.keys(bad.banks)[0]]=['bogus',1.1]
+    assert.throws(()=>W.validate(bad,reg),/ground blend/)
+    otherCases++
+  }
   const occupied=W.occupancy(scene,m.actors)
   const ends=m.trailEnds.map(point=>scene.at(W.hex(m,...point)))
   assert.notEqual(...ends)
@@ -53,6 +85,11 @@ for(const c of cards){
     assert.equal(api.state.caps,cash)
     noncombat++
   }
+}
+if(reg.has('tied-track')){
+  assert(vergeCases>0)
+  assert.equal(otherCases,cards.length)
+  console.log('PASS',vergeCases,'pre-verge addresses, reserved neighbor and player relocation,',otherCases,'invalid blend rejections')
 }
 assert.deepEqual(new Set(cards.map(c=>c.land)),new Set(Object.keys(biomes)))
 assert(clear>0&&exposed>0,'Expected both covered and exposed starts')

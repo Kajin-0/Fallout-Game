@@ -52,6 +52,27 @@ boot(async({p,engine,snap,assert,pass,url})=>{
     const state=await io.read()
     assert(!state.combat&&!state.errors.length)
     const ids=await io.f.evaluate(()=>mapperSession.map.actors.map(a=>a.id))
+    if(id==='dogs'&&await p.evaluate(()=>!!frontierTrial.field.map.banks)){
+      const proof=await p.evaluate(async()=>{
+        const {field,kit,repo,record}=frontierTrial
+        const W=await import('./world.mjs'),m=field.map
+        const old=W.compile({...m,objects:m.objects.filter(o=>!o.verge)},kit.reg)
+        const now=W.compile(m,kit.reg),lost=old.cells.find(c=>!now.at(c))
+        const raw=record(),read=()=>repo.unpack(JSON.stringify(raw))
+        const attempt=()=>{try{read();return true}catch{return false}}
+        raw.field.at.cell=[lost.col,lost.row]
+        const current=attempt()
+        delete raw.road.verges
+        const upgraded=read(),dest=upgraded.field.at.cell
+        const free=!!now.at(W.hex(m,...dest))
+        const again=repo.unpack(JSON.stringify(upgraded))
+        const fixed=JSON.stringify(again.field.at.cell)===JSON.stringify(dest)
+        raw.field.at.cell=[old.denied[0].col,old.denied[0].row]
+        return {current,free,fixed,corrupt:attempt(),from:[lost.col,lost.row],dest,verges:upgraded.road.verges}
+      })
+      assert(!proof.current&&proof.free&&proof.fixed&&!proof.corrupt&&proof.verges===1)
+      pass('Only a formerly walkable stop can move to an available adjacent route.',proof)
+    }
     if(id==='dogs'){
       const dog=await io.f.evaluate(()=>[getNpcCombatant('trail-dogs-lead').roadDog,!!yardDog.here(),state.dog?.id||null])
       assert.deepEqual(dog.slice(0,2),[true,false])

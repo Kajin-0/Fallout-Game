@@ -106,12 +106,20 @@ export function validate(map, reg) {
     require(pair(uv) && uv.every(n => Number.isInteger(n) && Math.abs(n) <= 160) && key(...uv) === k, 'Invalid tile ' + k)
     require(reg.get(id)?.layer === 'terrain', 'Missing terrain prototype at ' + k)
   }
+  if('banks' in map){
+    require(record(map.banks)&&Object.keys(map.banks).length<=256,'Invalid ground bands')
+    for(const [id,blend] of Object.entries(map.banks)){
+      require(reg.get(id)?.layer==='terrain'&&Array.isArray(blend)&&blend.length===2&&validId(blend[0])&&
+        Number.isFinite(blend[1])&&blend[1]>=.05&&blend[1]<=1,'Invalid ground blend '+id)
+    }
+  }
   require(Array.isArray(map.objects) && map.objects.length <= 15000, 'Invalid object list')
   const used = new Set()
   let sources=0
   for (const obj of map.objects) {
     require(record(obj) && validId(obj.id) && !used.has(obj.id), 'Invalid or duplicate object ID')
     used.add(obj.id)
+    if('verge' in obj)require(typeof obj.verge==='boolean','Invalid roadside revision')
     if('lamp' in obj){
       const l=obj.lamp
       require(++sources<=96,'Too many light sources on '+map.id)

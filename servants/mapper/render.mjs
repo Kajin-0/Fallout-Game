@@ -134,6 +134,39 @@ function shadow(g, e, data) {
   g.restore()
 }
 
+// Four open edges give just fifteen shared masks. Only maps with authored
+// loose ground use them. Adjacent samples in one band meet at full strength.
+// Each floor pass borrows a single scratch tile, never a second full floor.
+const shoulders=new Map()
+function margin(mask){
+  if(shoulders.has(mask))return shoulders.get(mask)
+  const w=160,h=72,canvas=surface(w,h),g=canvas.getContext('2d')
+  const ink=g.createImageData(w,h)
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const u=(48*x-64*(y-24))/6144,v=(24*x+96*(y-24))/6144
+    const d=Math.min(mask&1?u:1,mask&2?1-u:1,mask&4?v:1,mask&8?1-v:1)
+    // A shallow broken margin keeps the dry riverbed from reading as
+    // a concrete gutter. The irregularity is fixed in map coordinates.
+    const ripple=Math.sin(9*u+6*v)*.08+Math.cos(13*v-11*u)*.06+Math.sin(x-y*2)*.025
+    const t=clamp((d-.02+ripple)*2,0,1)
+    ink.data[(x+y*w)*4+3]=255*t*t*(3-2*t)
+  }
+  g.putImageData(ink,0,0)
+  shoulders.set(mask,canvas)
+  return canvas
+}
+
+function bank(brush,map,u,v,band,image){
+  const side=(x,y)=>map.banks[map.terrain[x+','+y]]?.[0]!==band
+  const mask=side(u-1,v)|side(u+1,v)<<1|side(u,v-1)<<2|side(u,v+1)<<3
+  if(!mask)return image
+  brush.globalCompositeOperation='copy'
+  brush.drawImage(image,0,0,160,72)
+  brush.globalCompositeOperation='destination-in'
+  brush.drawImage(margin(mask),0,0)
+  return brush.canvas
+}
+
 // Identical command stream for an immediate editor draw and for preparing
 // the next region in small batches during a real walk towards an exit.
 export function floor(scene,art){
@@ -149,10 +182,16 @@ export function* floorPass(scene, art) {
   g.fillRect(0,0,map.width,map.height)
   g.imageSmoothingQuality='high'
   let batch=0
+  const brush=map.banks?surface(160,72).getContext('2d'):null
   for (const [address,id] of Object.entries(map.terrain)) {
-    const a=art.get(id), p=project(map,...address.split(',').map(Number))
-    if (a.blend) tile(g,art.get('loam').image,p)
-    tile(g,a.blend || a.image,p)
+    const [u,v]=address.split(',').map(Number)
+    const a=art.get(id), p=project(map,u,v),soil=map.banks?.[id]
+    if(a.blend||soil)tile(g,art.get('loam').image,p)
+    if(soil){
+      g.globalAlpha=soil[1]
+      tile(g,bank(brush,map,u,v,soil[0],a.image),p)
+      g.globalAlpha=1
+    }else tile(g,a.blend || a.image,p)
     if(++batch%32===0)yield
   }
   // Subterranean maps expose only the excavated floor. Keep a small,

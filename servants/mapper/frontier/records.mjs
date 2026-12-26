@@ -1,3 +1,4 @@
+import {upgradeStops} from './shoulders.mjs'
 import {inspectStops} from './stops.mjs'
 import {inspect} from './roads.mjs'
 // A campaign owns one Servants state and two independent spatial cursors.
@@ -15,7 +16,7 @@ const copy=x=>JSON.parse(JSON.stringify(x))
 const retain=(src,keep)=>Object.fromEntries(Object.entries(src||{}).filter(([k,v])=>keep(k,v)))
 const spatial=({zoneId,player})=>({zoneId,player})
 export function newRoad(seed){
-  return {version:1,seed:seed>>>0,at:'city',known:{city:true},events:{},history:[],visits:{city:1}}
+  return {version:1,verges:1,seed:seed>>>0,at:'city',known:{city:true},events:{},history:[],visits:{city:1}}
 }
 export function fromDistrict(raw,root,seed){
   check(raw?.v===21&&raw.state&&raw.player,'Expected a district save')
@@ -94,7 +95,7 @@ export function validate(record,root,reg,rules){
   check(Number.isSafeInteger(r.updated)&&Object.hasOwn(stageNames,r.location)&&object(r.state),'Invalid campaign header')
   check(within(rules.districts[r.city?.zoneId],r.city?.player),'Missing Vault City return address')
   validateState(r.state,rules,root,r.location)
-  check(r.road?.version===1&&integer(r.road.seed,0,4294967295)&&object(r.road.events)&&
+  check(r.road?.version===1&&(!Object.hasOwn(r.road,'verges')||r.road.verges===1)&&integer(r.road.seed,0,4294967295)&&object(r.road.events)&&
     object(r.road.known)&&object(r.road.visits)&&Array.isArray(r.road.history),'Invalid route ledger')
   if(r.field){
     check(!('hero' in r.field)&&r.field.visit.minute===r.state.clockMin,'Duplicate player or mismatched time')
@@ -113,6 +114,16 @@ export function slotsFor(root,reg,rules,store,scope='release'){
     const c=record?.state?.companion
     if(c?.waitingZone&&record.location==='city'&&record.field&&c.zoneId===record.city?.zoneId&&
        c.waitingZone.startsWith?.('mapper-'))c.zoneId=c.waitingZone
+    if(record?.road&&record.road.verges===undefined){
+      // First prove all addresses against the earlier authored layout.
+      // An invalid coordinate must never be repaired into a fresh save.
+      if(record.field&&root.maps.some(m=>m.trail&&record.field.visit?.regions?.[m.id])){
+        const maps=root.maps.map(m=>m.trail?{...m,objects:m.objects.filter(o=>!o.verge)}:m)
+        validate(record,{...root,maps},reg,rules)
+        upgradeStops(record.field,maps,root.maps,reg)
+      }
+      record.road.verges=1
+    }
     const r=validate(record,root,reg,rules)
     // A save from before the siding opened may already be in Modoc.
     // The journey itself, including an interrupted trip, stays intact.

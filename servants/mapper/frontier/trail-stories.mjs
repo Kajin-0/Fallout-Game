@@ -27,7 +27,7 @@ export const plots={
   },
   ambush({prop,local,foe,table}){
     prop('gun','rig',1032,467,{sight:true,...look('Gun truck','The light swivels. The pintle welded to it swivels too.')})
-    prop('bulb','flood',937,443,{...narrow,...lamp(1,'soft',340)})
+    prop('bulb','flood',937,443,{...narrow,...lamp(1,'soft',340,{outage:'beam-dead'})})
     prop('hose','hose',689,593,flat)
     table('The gun turns when the lamp turns. Somebody has to keep the motor fed. The cable runs under a cracked orange cone.',
       [['Short the feed with the tyre iron.','short','Dark. The beam crew runs for the hills.',{xp:32,set:{'beam-dead':true}},{any:[{skills:{repair:30}},{bag:{wrench:1}}]}],

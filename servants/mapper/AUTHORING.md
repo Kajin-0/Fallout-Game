@@ -132,6 +132,12 @@ Under **Build**, filter assemblies by name or an included asset. Add a furnished
 
 **Build → + Road** lays cross sections around tile centers. Click turns and press Enter. The longer axis goes first by default. Change the center and shoulders independently. Existing roofed rooms keep their floors. Check uncovered patios by eye. For an ordinary single-material stroke use the terrain shelf.
 
+### Blend loose ground
+
+Open a road stop such as The Last Knock. Follow the outfall from the stack to the ford. Its channel is ordinary terrain. In exported map JSON, `"banks":{"moss-gravel":["scree",0.82],"clinker":["scree",0.82]}` paints both materials over packed earth at 82% strength. Only the outer boundary fades. Give a neighboring material the same first value for a continuous bank, or a separate name for a broken edge. Values run from 0.05 to 1. Removing the optional dictionary restores the earlier tile treatment. The surfaces have no extra movement penalty.
+
+Pre-verge campaign imports first validate on the original road. If a living person occupied a square covered by the new fixtures, conversion finds a free connected neighbor within three old steps, preserving the other people and leaving the source alone. Invalid prior placements and modern records on a solid still fail.
+
 ### Relight the Modoc watch
 
 1. Open the barn in the regional project. Find **bulb** in the object list and open **Light**. Its radius is measured on the floor, the bulb position in percent of the sprite. An angle of zero points east. Positive angles turn clockwise before the vertical floor projection. Ordinary sources reach 32–560 pixels. A directional source reaches up to 1024 and has a spread of 2°–180°.
