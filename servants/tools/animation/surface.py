@@ -49,6 +49,9 @@ class Surface:
         self.q=q
         self.parts={}
         src=q.source
+        # Query only. Rigid, already-audited scene coordinates are used
+        # solely to veto an arm or a prop that goes through the head.
+        self.head_faces=q.faces[src.keep[q.faces].all(1)]
         w=q.w
         map_body=np.full(len(src.v),-1,'i')
         map_body[src.body]=np.arange(len(src.body))
@@ -70,16 +73,19 @@ class Surface:
 
     def snapshot(self,weapon=None):
         q=self.q
-        body=q.deform()[q.source.body]
+        posed=q.deform()
+        body=posed[q.source.body]
         parts={k:body[f] for k,f in self.parts.items()}
         for side,j in [('R',5),('L',9)]:
             v,f,*_=hands.posed(q,j)
             parts['hand'+side]=v[f]
         report={}
+        parts['head']=posed[self.head_faces]
         if weapon is not None:parts['prop']=weapon
         pairs=[(a+s,b) for a in ('hand','forearm') for s in ('R','L') for b in ('chest','legs')]
         pairs.extend([('handR','handL'),('forearmR','forearmL'),('handR','forearmL'),('handL','forearmR')])
         if weapon is not None:pairs.extend([('prop',b) for b in ('chest','legs','forearmR','forearmL')])
+        pairs.extend((k,'head') for k in ['handR','handL','forearmR','forearmL','prop'] if k in parts)
         for a,b in pairs:
             indices=crossings(parts[a],parts[b])
             hit=indices>=0
