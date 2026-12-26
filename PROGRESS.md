@@ -12,13 +12,13 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 | Base | Main, origin/main and live GitHub matched `0c1b51d9ec9a53b94357233468573ad0630e7996`. Tested F02 application `fd39173` |
 | Clock | 2026-12-26 UTC · 04:04:58 start, epoch 1798257898 · 16:39:58 feature freeze · 17:34:58 package gate · 18:04:58 hard stop, epoch 1798308298 |
 | Private record | Artifact ID `F03.osOZRRZg` · LAUNCH_BRIEF.md, CLOCK.txt, STATUS.txt, checkpoints, logs and proof |
-| Next | Connect data-authored residents, interactions, quests and recoverable game saves. Then design the settlement before decorating. |
+| Next | Validate recoverable visit snapshots and direct campaign entry. Then design the settlement before decorating. |
 
 ### F03 acceptance
 
 - [x] 01 · Prior source, mapper, gait, Act I and package baselines preserved
 - [x] 02 · Shared spatial queries, projection, routing, cover, visibility and room tests
-- [ ] 03 · Project authoring, prefabs, exits, content, CLI and undoable edits
+- [x] 03 · Project authoring, prefabs, exits, content, CLI and undoable edits
 - [x] 04 · Expanded registered catalog and measured streaming with stress fixtures
 - [ ] 05 · Persistent linked-map game, saves, migration and isolated preview
 - [ ] 06 · Dry Wells design, residents, trade, investigation and alternative outcomes
@@ -45,6 +45,8 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 
 - 05:13 UTC · +68 min · Environment residency and pan test `4756161`. Median frame milliseconds 6.1→5.1, 14.4→12.0, 30.1→24.6 and 53.6→45.4 at 500 / 2,000 / 5,000 / 10,000. Identical RGBA final views, 512 sampled pixels and graph checksums across all four. At 10k p95 is still 62.4 ms, setup including ground readback about 966 ms. Peak sampling uses Linux PSS, GPU residency unknown. Tests in logs/region-stress.log and proof/pan-compare. No GPU migration.
 - Six synthetic maps, 30 distinct directed trips via Use, 541 evictions, 271 unique pieces used and 192 retained at end. Initial visits 488 ms median, returns 321 ms. Shared engine bank still eager, measured 394,581,653 encoded bytes. Editor, link, mask, sample and catalog tests passed (48 groups). See logs/stream-*.log and proof/travel-qa_regions. Scope covers scenery and map plates. It does not repackage character sheets.
+
+- 05:28 UTC · +83 min · Editor and field support `8687103`. Created a new shift lead, guard, patrol, trip wire, locker, shop conversation and lighter job in the UI. Saved, reloaded, accepted, approached, disarmed, picked, retrieved and returned for $10 and 20 XP. Second conversation did not duplicate payment. F5 returned to identical source. Three data groups, seven browser groups. See logs/ledger.log and proof/field3-qa_author. Dialogue and job internals use checked JSON in forms. Combat, recruitment and longer persistence coverage continues in the settlement.
 
 ## F02 archive
 
