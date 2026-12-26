@@ -104,7 +104,9 @@ def make(masters,folder,dest,name):
     if tools:labels['weapon']=join(tools,data,'weapon')
     tex=masters/'kit/surfaces/albedo.png' if name=='Vault' else s.albedo
     probes={}
-    for k,i in [('free/Idle',0),('free/Walk',3),('free/Run',8),('free/Kick',5),
+    trials=[(k,i) for k in ('free/Pace','free/PlatePunch','free/PlateKick','free/Reel','free/Duck',
+                             'pistol/Sleeve') if k in db for i in range(len(db[k]))]
+    for k,i in trials+[('free/Idle',0),('free/Walk',3),('free/Run',8),('free/Kick',5),
                 ('pistol/Idle',5),('pistol/High',4),('huntingRifle/Equip',5),
                 ('spear/Thrust',3),('knife/Thrust',4),('hammer/Thrust',3),
                 ('free/WalkStart',6),('free/WalkStop',9),('free/RunStart',10),('free/RunStop',4),

@@ -26,7 +26,11 @@ ACTORS={
 }
 GROUPS={'free':'Unarmed','pistol':'Pistol','huntingRifle':'Rifle','smg10':'SMG','spear':'Spear',
         'knife':'Knife','hammer':'Hammer','stick':'Short stick','body':'Body','turn':'Transitions'}
-TITLES={'WalkStart':'Step into a walk','WalkStop':'Finish walking','RunStart':'Break into a run',
+COMPARISONS={'free/Pace':'free/Walk','pistol/Sleeve':'pistol/Idle','free/PlateKick':'free/Kick',
+             'free/PlatePunch':'free/Punch','free/Duck':'free/Dodge','free/Reel':'free/Hit1'}
+TITLES={'Pace':'Planted stride','Sleeve':'Brow wipe · sleeve clearance','PlateKick':'Plate study · sweep',
+        'PlatePunch':'Plate study · punch','Duck':'Plate study · dodge','Reel':'Plate study · impact',
+        'WalkStart':'Step into a walk','WalkStop':'Finish walking','RunStart':'Break into a run',
         'RunStop':'Brake from a run','Prepare':'Raise guard','Guard':'Watch and slip','LowerGuard':'Lower guard',
         'BleedBack':'Pool growth · back','BleedChest':'Pool growth · chest',
         'High':'High shot','Low':'Low shot','Reload':'Reload','Back':'Knockdown · back',
@@ -248,6 +252,18 @@ class Bank:
                 else:frames=self.baked(path,data)
                 status='new'
                 annotation='Review motion only. No game clip to replace.'
+                if k in COMPARISONS:
+                    parent=COMPARISONS[k]
+                    if parent not in tracks or tracks[parent]['samples']!=count:
+                        raise ValueError('Mismatched base sequence '+k)
+                    original=[[self.native(actor,parent,i,d) for d in range(6)] for i in range(count)]
+                    if k=='pistol/Sleeve':
+                        annotation='Left glove and sleeve only. The game retains its existing wipe, sidearm and clock.'
+                    elif k=='free/Pace':
+                        distance='1.568 m per cycle' if actor=='Peasant' else '1.768 m per cycle'
+                        annotation=distance+'. Independent step study. Shorter than the live route. No gameplay change.'
+                    else:
+                        annotation='Heavy shell locked to torso. Impact limb and support retained. Review only.'
                 if data.get('floor_only'):
                     annotation='Fixed game body and shadow. Four-step floor study. Pre-A01 shows the final game stain. Only NW inferred from the original.'
                 if family=='stick':
@@ -294,6 +310,9 @@ class Bank:
             cue=dict(id=k,title=title(k),group=GROUPS.get(family,family),status=status,label=label,
                      note=annotation,clock=clock['source'],ms=clock['ms'],events=clock['events'],
                      frames=frames,study=status=='new',cycle=clock['rules'].get('cycle',count))
+            if k in COMPARISONS:
+                cue['compare']=COMPARISONS[k]
+                if k!='free/Pace':cue['once']=True
             if clock['rules'].get('once') or (status=='new' and clock['rules'].get('hold_last')):
                 cue['once']=True
             if clock['rules'].get('baked_travel'):

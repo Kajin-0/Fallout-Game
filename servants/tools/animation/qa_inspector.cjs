@@ -260,6 +260,26 @@ async function inspect(browser){
       await screenshot('pool-'+suffix);
     }
   }
+  if(meta.keys.some(([a,k])=>a==='T51b'&&k.includes('free/PlateKick'))){
+    const pairs=await page.evaluate(()=>A01_BANK.actors.flatMap(a=>a.clips.filter(c=>c.compare).map(c=>{
+      const original=a.clips.find(v=>v.id===c.compare);
+      return [a.id,c.id,original&&c.study&&c.pre.length===original.frames.length&&
+        JSON.stringify(c.pre)===JSON.stringify(original.frames)&&
+        (c.id==='free/Pace'||JSON.stringify(c.ms)===JSON.stringify(original.ms))];
+    })));
+    record(pairs.length===9&&pairs.every(e=>e[2]),'all nine comparison tracks point to their own unaltered plate rows');
+    for(const [actor,id,n] of [['Combat','pistol/Sleeve',5],['Metal','pistol/Sleeve',2],['Jacket','pistol/Sleeve',2],
+                                 ['Peasant','free/Pace',6],['T51b','free/PlateKick',6],['T51b','free/Duck',2]]){
+      await page.selectOption('#actor',actor);
+      await pick(id);await loaded();await click('[data-dir="2"]');await click('#home');
+      for(let i=0;i<n;i++)await click('#next');
+      await click('[data-view="before"]');await loaded();
+      record(await frame()===String(n),actor+' '+id+' same index in previous bank');
+      await click('[data-view="overlay"]');await loaded();
+      record(await frame()===String(n),actor+' '+id+' overlay');
+      await click('[data-view="pair"]');await screenshot(actor+'-'+id.split('/')[1]);
+    }
+  }
   record(errors.length===0,JSON.stringify(errors));
   fs.writeFileSync(path.join(proof,'inspector.json'),JSON.stringify({checks,errors,meta},null,1));
   console.log('inspector',checks.length,'checks',meta.total,'characters',errors.length,'errors');

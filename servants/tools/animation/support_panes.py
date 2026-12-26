@@ -137,6 +137,14 @@ def build(root,archive,dest):
             walk=matches['free/Walk']
             matches['free/Plant']={k:([value[i*8//n] for i in range(n)] if k in ('low','high')
                                             else value+' · eight key comparison') for k,value in walk.items()}
+        for clip in db.actors[actor]['clips']:
+            previous=matches.get(clip.get('compare'))
+            if previous:
+                # Same exposure indices. This is another rendering of the
+                # same performance, not a further independent observation.
+                if any(len(row)!=len(clip['ms']) for tag,row in previous.items() if tag in ('low','high') and row):
+                    raise ValueError('Independent study correspondence')
+                matches[clip['id']]=dict(previous)
         entries[actor]=matches
         print(actor,len(matches),'tracks',round(r['units'],3),'px/m',flush=True)
     if 'Radscorpion' in db.actors:
