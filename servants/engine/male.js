@@ -659,7 +659,8 @@ const combatPages=(()=>{
             if(!wanted.has(im))continue;
           }
           if(src===im&&im.decode)await im.decode();
-          const bm=await createImageBitmap(src,{resizeWidth:w,resizeHeight:h,resizeQuality:'high'});
+          const sizeOptions={resizeWidth:w,resizeHeight:h,resizeQuality:'high'};
+          const bm=await (window.mapperPage&&src!==im?window.mapperPage(src,sizeOptions):createImageBitmap(src,sizeOptions));
           if(!wanted.has(im)){bm.close();continue}
           // Retain a neighboring crew's combat poses until another active
           // crew actually needs the space. A prepared native donor or head

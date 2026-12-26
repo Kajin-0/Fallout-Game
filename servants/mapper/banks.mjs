@@ -1,3 +1,4 @@
+import {decoder} from './decode.mjs'
 import {workingSet} from './resources.mjs'
 
 // A bitmap lives with this play session. Read unscaled local pixels from
@@ -5,6 +6,7 @@ import {workingSet} from './resources.mjs'
 // No resampling here. The regular draw path supplies any cold or larger crop.
 export function neighborhood({limit=(navigator.deviceMemory<=4?144:400)*1048576}={}){
   const live=new Map(),pending=new Map(),keys=new WeakMap()
+  const decodePage=decoder()
   const crops=workingSet(Math.min(80*1048576,limit/4))
   let next=0
   let total=0,peak=0,loads=0,hits=0,failed=0,evicted=0
@@ -27,7 +29,7 @@ export function neighborhood({limit=(navigator.deviceMemory<=4?144:400)*1048576}
     const res=await fetch(im.src,{mode:'same-origin',cache:'force-cache'})
     if(!res.ok)throw Error('Local bank unavailable')
     const blob=await res.blob()
-    const bm=await createImageBitmap(blob,0,0,w,h)
+    const bm=await decodePage.bitmap(blob,0,0,w,h)
     drop(im)
     const bytes=bm.width*bm.height*4
     while(live.size&&bytes+total>limit){
@@ -84,5 +86,5 @@ export function neighborhood({limit=(navigator.deviceMemory<=4?144:400)*1048576}
     g.drawImage(tile,4,4,w,h,x,y,dw,dh)
     return true
   }
-  return {warm,blit,stats:()=>({crops:crops.stats(),total,peak,limit,loads,hits,failed,evicted,pending:pending.size})}
+  return {warm,blit,bitmap:decodePage.bitmap,stats:()=>({decoder:decodePage.read(),crops:crops.stats(),total,peak,limit,loads,hits,failed,evicted,pending:pending.size})}
 }

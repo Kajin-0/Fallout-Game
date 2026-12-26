@@ -24,6 +24,12 @@ A local experiment on the Dry Wells launcher accepts `?surface=local&benchmark=3
 
 An initial counterbalanced test used the same three-circuit sign tour, headless Chromium, Linux software rasterization and 1536 × 960 window for all four runs. Warm transfer medians were 41 and 42 ms for full size, 16 and 14 ms for the smaller surface. Movement intervals above 150 ms were 3 per 775 steps and 7 per 776 respectively. The full canvas stays the default. Later first-room and floor scheduling changes warrant fresh measurements on each platform.
 
+## Finishing large bitmaps
+
+In the mapper and field, each top-level tab shares a decoder worker. It only receives local encoded blobs and sizing options. It transfers ownership of the result to the original bounded cache. Large resizes use the same high quality option, native crops use the same source rectangle. If transfer is unsupported or the worker fails, the browser decodes directly. No additional atlases are installed. Append `?decode=inline` to an ordinary Dry Wells launch to compare, or use `?benchmark=5&decode=inline`. Inspect `cache.actors.decoder` in the F9 report to verify the path and fallback count.
+
+`node servants/mapper/qa_decode.cjs "$url"` compares native and resized pixels on worker, direct and unsupported-worker paths. See the project README for local browser dependencies. A clean result tests these images in that browser. Compare frame intervals under matching conditions before adopting changes for another target.
+
 ## Regional pages and local installation
 
 The local playtest bootstrap selects the regional motion loader. Ordinary district builds keep the original loader. Always keep bodies, item-independent overlays, sidearms and approved common run frames. Original district rosters are prepared before their synchronous crossings. Connected maps load specialist poses for residents on approach and for the player or their companion when needed. Restores reserve gear before adopting a character. The outgoing gun must still be available for the holster action on a new suit. Changing scene permits stale specialist pages to retire. The current group may exceed its soft limit. Resident page dimensions estimate potential RGBA, not physical residency.

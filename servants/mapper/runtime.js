@@ -8,6 +8,10 @@
   }
   const query=new URL(location.href).searchParams;
   window.combatStats=()=>combatPages.stats();
+  window.mapperPage=(blob,options)=>{
+    const pages=window.mapperSession?.bitmaps||window.frameElement?.firstRoom?.bitmaps;
+    return pages?.bitmap?pages.bitmap(blob,options):createImageBitmap(blob,options);
+  };
   // Only the transient actor/scenery layer moves. Keep map units, the
   // ground canvas and every pick region in the world coordinate system.
   // CSS and Canvas2D translate by opposite *integer* amounts. Re-use the
