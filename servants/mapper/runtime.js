@@ -204,10 +204,12 @@
   };
   async function enterRegion(zone,blob,initial=false) {
     const old=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID];
-    zone.plate=URL.createObjectURL(blob);
-    const warm=new Image();
-    warm.src=zone.plate;
-    try{await warm.decode()}catch(e){URL.revokeObjectURL(zone.plate);throw e}
+    if(!zone.mapper.ground){
+      zone.plate=URL.createObjectURL(blob);
+      const warm=new Image();
+      warm.src=zone.plate;
+      try{await warm.decode()}catch(e){URL.revokeObjectURL(zone.plate);throw e}
+    }
 
     const opened=new Set();
     const m=current=zone.mapper;
@@ -250,7 +252,7 @@
     hide();
     if (!window.travelToZone(zone.id,zone.start,true)) throw Error('Servants rejected the playtest zone.');
     if(old?.mapper&&old!==zone){
-      URL.revokeObjectURL(old.plate);
+      if(old.plate)URL.revokeObjectURL(old.plate);
       if(old.id!==zone.id){
         delete window.SERVANTS_ZONES[old.id];
         for(const a of Object.values(state.npcCombat||{}))if(a.zoneId===old.id)a.cell=null;
@@ -265,7 +267,7 @@
       if(!window.mapperSession?.options.direct)update('F5 returns to the mapper.');
       if(window.mapperSession?.root.hero?.intro&&!mapperSession.options.restore)update(mapperSession.root.hero.intro);
     }
-    await document.getElementById('plate').decode();
+    if(!m.ground)await document.getElementById('plate').decode();
     renderScene16();
   };
 })();

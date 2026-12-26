@@ -157,6 +157,7 @@ boot(async({p,engine,file,snap,pass,assert})=>{
         await quick()
       }
       const [link,to]=links[hop%links.length].split(':')
+      if(id==='works'&&link==='lift'&&(await read()).group!=='pump')await walkTo([9,20],true)
       await travel(link,to)
       if(hop%5===0)await shot('trip-'+String(hop+1).padStart(2,'0'))
       hop++

@@ -1327,7 +1327,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if (restoring) exitCooldown = 0;
     window.setWorldSize(z.width || 1672, z.height || 941);
     if (!window._userScaleOverride && typeof setSize === 'function') {
-      setSize(z.actorSize || 148);
+      // The linked mapper keeps a constant actor scale. Do not paint the
+      // arriving map with the old actors, camera and entry point.
+      if (!z.mapper?.ground || armorSize !== (z.actorSize || 148)) setSize(z.actorSize || 148);
     }
 
     window.rebuildZoneGrid(zoneId);
@@ -1345,8 +1347,16 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     setArea(isAnnex);
     if (typeof syncSky21 === 'function') syncSky21();
     const plate = $('#plate');
-    plate.src = z.plate;
-    plate.alt = z.title;
+    if (z.mapper?.ground) {
+      const ground = z.mapper.ground;
+      ground.id = 'plate';
+      ground.style.cssText = plate.style.cssText;
+      ground.setAttribute('aria-label', z.title);
+      plate.replaceWith(ground);
+    } else {
+      plate.src = z.plate;
+      plate.alt = z.title;
+    }
     field.setAttribute('aria-label', z.title);
 
     // Show/hide yard-only markers & enemy cleanly when switching zones

@@ -35,7 +35,12 @@ const boot=async (test,entry='')=>{
     await page.locator('iframe').waitFor({timeout:61000})
     const f=page.frames().find(frame=>frame.url().includes('playtest.html'))
     if(!f){await page.waitForEvent('framenavigated',{predicate:frame=>frame.url().includes('playtest.html')});return engine(page)}
-    await f.waitForFunction(()=>window.ACTIVE_ZONE_ID?.startsWith('mapper-')&&ready&&document.getElementById('plate').naturalWidth>0,null,{timeout:65000})
+    await f.waitForFunction(()=>{
+      if(!window.ACTIVE_ZONE_ID?.startsWith('mapper-')||!ready)return false
+      const plate=document.getElementById('plate'),z=SERVANTS_ZONES[ACTIVE_ZONE_ID]
+      return z.mapper.ground?plate===z.mapper.ground&&plate.width===z.width&&plate.height===z.height:
+        plate.complete&&plate.naturalWidth===z.width
+    },null,{timeout:65000})
     await page.locator('#starting').waitFor({state:'hidden',timeout:65000})
     return f
   }

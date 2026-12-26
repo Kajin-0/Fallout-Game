@@ -32,6 +32,13 @@ export async function prepare(map,kit){
   X.ensure(scene.start,'Blocked start in '+map.title)
   const visual=artwork(scene,kit.art)
   const zone=zoneFor(scene,visual,kit.art)
+  // Linked regions have their own immutable terrain canvas. Adopt it into
+  // the same-origin game directly. PNG export can wait seconds for idle time
+  // while the outgoing region is still animating. Single maps keep v1 play.
+  if(map.spatial){
+    zone.mapper.ground=visual.base
+    return {zone,assets}
+  }
   const blob=await new Promise(resolve=>visual.base.toBlob(resolve))
   X.ensure(blob,'Unable to produce ground cache')
   return {zone,blob,assets}

@@ -71,7 +71,8 @@ boot(async({p,snap,engine,assert,file,pass})=>{
       return {ms:s.telemetry.trips.at(-1).ms,expected,here:s.visit.here,visits:s.area.visits,
         decoded:st.retained,loaded:st.loaded,evicted:st.evictions,resident:st.retainedBytes,peak:st.peakBytes,budget:st.budget,
         visible:st.visible,working:st.pinned.region,pending:st.pending,regions:Object.keys(SERVANTS_ZONES).filter(k=>k.startsWith('mapper-')),
-        plate:z.plate.startsWith('blob:')&&document.getElementById('plate').naturalWidth===z.width,
+        plate:document.getElementById('plate')===z.mapper.ground&&z.mapper.ground.width===z.width&&
+          z.mapper.ground.height===z.height&&document.querySelectorAll('#plate').length===1,
         attached:s.api.player.cell===z.mapper.scene.at(s.api.player)}
     },to)
     result.totalMs=Date.now()-t
