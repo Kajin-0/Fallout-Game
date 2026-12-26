@@ -13,7 +13,22 @@ NOTES=dict(VaultFemale='Vault 13 suit from the approved punch and walk rig. Work
            Rat='Independent rig. Whole-head playback locks the jaw. The game keeps its original bite.')
 
 
+CITY_SCALES={'Primitive':.9,'LongHair':.91,'PrimitiveFemale':.88*.94}
+for name,factor in CITY_SCALES.items():
+    PPM148[name]=148*153/284*factor
+    NOTES[name]='Full-density study on the archived city source. The reduced display copy is missing.'
+TITLES.update(Primitive='Primitive Male',PrimitiveFemale='Primitive Female',LongHair='Long-haired Jacket')
+
+
 def clock(actor,k,n):
+    if actor in CITY_SCALES:
+        if k=='Idle':return [1000/1.55]*4,{},'city.js · 1.55 keys/s'
+        if k=='Walk':return [300/8]*8,{},'city.js · 300 ms step at default actor scale'
+        if k=='Fall':return [68]*10,{},'city.js · 68 ms per key'
+        if k=='Hit':return [72,113,95],{},'city.js · 280 ms hit'
+        if k=='Shoot':return [147.2,172.8,130,430],{'2':'Contact · 320 ms'},'modules.js · standard pistol'
+        if k=='Punch':return [119.6,100.4,170,370],{'2':'Contact · 260 ms'},'city.js · 760 ms attack'
+        raise ValueError(k)
     if actor=='VaultFemale' and k=='Walk':
         return [300*1.76*PPM148[actor]/84/n]*n,{},'300 ms AI step at scale 1 · carried phase'
     if actor=='VaultFemale':
@@ -58,8 +73,8 @@ def layout(folder,report):
     return file,locations
 
 
-def append(bank,stage):
-    for actor in NATIVE:
+def append(bank,stage,city=False,step_stage=None):
+    for actor in (CITY_SCALES if city else NATIVE):
         folder=bank.root/'bakes'/stage/actor
         report=json.loads((folder/'report.json').read_text())
         page,baseline,ppm=atlas(bank.game.root,actor)
@@ -101,5 +116,18 @@ def append(bank,stage):
                               label='Rig study',clock=note,ms=ms,events=events,live=False,study=True,
                               note='Final pose with the registered game pool at 79% opacity.',
                               frames=[terminal(new[-1])],pre=[terminal(old[-1])],cycle=1))
+        if city and step_stage:
+            folder=bank.root/'bakes'/step_stage/actor
+            result=json.loads((folder/'report.json').read_text())
+            path,loc=layout(folder,result)
+            dest=bank.copy(path.parent,'studies/'+actor,path.name)
+            take=next(t for t in entries if t['id']=='free/Walk')
+            frames=[]
+            for row in result['clips']['Walk']:
+                if row['local']>1e-11 or row['raster']>5e-7 or row['border']>1e-10:
+                    raise ValueError('Unverified head')
+                frames.append([[dest,*loc[v[0]],153,[dest,*loc[g[0]],76.5],{},None] for v,g in row['views']])
+            entries.append(dict(take,id='free/Plant',title='Walk · planted keys',frames=frames,
+                           note='Leg IK at the zone scale. Compare the sampled keys only. Inter-key sliding remains in game.'))
         bank.catalog['actors'].append(dict(id=actor,title=TITLES[actor],note=NOTES[actor],
                                            ppm148=PPM148[actor],clips=entries))

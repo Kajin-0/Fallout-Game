@@ -131,6 +131,8 @@ def build(root,archive,dest):
             c=db.tracks[actor,k]
             frames=attach(a,actor,k,block,number,r,folder,len(c['frames']))
             if frames:matches[k]=frames
+        if (actor,'free/Plant') in db.tracks:
+            matches['free/Plant']=matches['free/Walk']
         entries[actor]=matches
         print(actor,len(matches),'tracks',round(r['units'],3),'px/m',flush=True)
     (dest/'registrations.json').write_text(json.dumps(reg,indent=1)+'\n')
