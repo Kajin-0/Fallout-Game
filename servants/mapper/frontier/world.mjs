@@ -1,3 +1,4 @@
+import {wells} from './wells.mjs'
 import {modoc} from './modoc/index.mjs'
 import {gecko} from './gecko/index.mjs'
 import {pipeline} from './pipeline.mjs'
@@ -12,6 +13,7 @@ export function compose(dry,reg){
   Object.assign(root,{id:'frontier',revision:1,title:'The Northern Frontier'})
   root.routes=geography()
   delete root.hero.intro
+  wells(root)
   wilderness(root,reg)
   pipeline(root,reg)
   gecko(root,reg)
