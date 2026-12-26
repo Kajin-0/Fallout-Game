@@ -132,7 +132,10 @@ def build(root,archive,dest):
             frames=attach(a,actor,k,block,number,r,folder,len(c['frames']))
             if frames:matches[k]=frames
         if (actor,'free/Plant') in db.tracks:
-            matches['free/Plant']=matches['free/Walk']
+            n=len(db.tracks[actor,'free/Plant']['frames'])
+            walk=matches['free/Walk']
+            matches['free/Plant']={k:([value[i*8//n] for i in range(n)] if k in ('low','high')
+                                            else value+' · eight key comparison') for k,value in walk.items()}
         entries[actor]=matches
         print(actor,len(matches),'tracks',round(r['units'],3),'px/m',flush=True)
     (dest/'registrations.json').write_text(json.dumps(reg,indent=1)+'\n')

@@ -127,7 +127,11 @@ def append(bank,stage,city=False,step_stage=None):
                 if row['local']>1e-11 or row['raster']>5e-7 or row['border']>1e-10:
                     raise ValueError('Unverified head')
                 frames.append([[dest,*loc[v[0]],153,[dest,*loc[g[0]],76.5],{},None] for v,g in row['views']])
+            n=len(frames)
+            if n not in (8,24):raise ValueError('Unverified step sequence')
             entries.append(dict(take,id='free/Plant',title='Walk · planted keys',frames=frames,
-                           note='Leg IK at the zone scale. Compare the sampled keys only. Inter-key sliding remains in game.'))
+                           ms=[300/n]*n,pre=[take['pre'][i*8//n] for i in range(n)],cycle=n,
+                           clock=f'{n} samples in 300 ms',
+                           note='Leg IK at zone scale. Eight original keys held for comparison. Review only.'))
         bank.catalog['actors'].append(dict(id=actor,title=TITLES[actor],note=NOTES[actor],
                                            ppm148=PPM148[actor],clips=entries))

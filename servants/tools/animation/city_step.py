@@ -23,6 +23,15 @@ def pixel_density(name):
 def stance(p,step,variant):
     # Right side plants at 0, left at 4. The swing clears the foot and
     # accelerates past the opposite knee before heel presentation.
+    if variant==3:
+        from scipy.interpolate import CubicSpline
+        # Continuous heel-to-toe phase and an unloaded return. Boundary
+        # velocity is prescribed by support speed in metres per key.
+        pitch=CubicSpline([0,1,2,3,4,5,6,7,8],[2.8,.8,0,-.7,-2.8,-15,-11,4,2.8],
+                          bc_type='periodic')(p)
+        if p<=4:return (2-p)*step,float(pitch),0.
+        y=CubicSpline([4,5,6,7,8],[-2,-1.52,-.12,1.48,2],bc_type=((1,-1.),(1,-1.)))(p)
+        return float(y*step),float(pitch),.089*np.sin(np.pi*(p-4)/4)**2
     if variant==2:
         return ((2,1,0,-1,-2,-1.52,-.14,1.48)[p]*step,
                 (3,1,0,-1,-3,-16,-12,5)[p],(0,0,0,0,0,.052,.09,.068)[p])
