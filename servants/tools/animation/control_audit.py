@@ -35,6 +35,13 @@ def contacts(q,memo):
             if side==1 and q.shapes[j] in hands.inspection:
                 palm=q.p[j+2]+arm[:,1]*.073*hands.size(q.name)
                 key='working_point'
+            if side==1 and memo.get('spin'):
+                # During the flourish the declared constraint is the
+                # finger loop. The rotating handle has left the palm.
+                pivot=memo['spin']
+                key='loop'
+                palm=q.p[j+2]+arm@pivot['hand']
+                expected=q.prop[1]+q.prop[2]@pivot['prop']
             vals[key]=float(np.linalg.norm(palm-expected)*1000)
             if key=='mount' and 'support' in points:
                 vals['support']=float(np.linalg.norm(palm-points['support'])*1000)

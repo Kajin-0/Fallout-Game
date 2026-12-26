@@ -39,6 +39,7 @@ def title(key):
     if family=='pistol' and k=='Idle':return 'Idle & brow wipe'
     if family=='pistol' and k=='Fire':return 'Aimed shot study'
     if family=='spear' and k=='Idle':return 'Lookout'
+    if k=='Inspect':return 'Magazine exchange'
     if k=='Survey':return 'Lookout'
     if k=='Stow':return 'Stow in game'
     if k=='OneRound':return 'Raise, shoot & lower'
@@ -208,6 +209,12 @@ class Bank:
                 frames=self.baked(path,data)
                 status='new'
                 annotation='Review motion only. No game clip to replace.'
+                if k=='smg10/Inspect':
+                    annotation='Tumbling part read as a magazine. Release and catch timing inferred.'
+                if k=='pistol/Unequip':
+                    annotation='Twirl study. The loop uses a grip proxy. Individual finger contact is unverified.'
+                if k in ('spear/Unequip','smg10/Unequip','huntingRifle/Unequip'):
+                    annotation='Stow study. Wrist path and off-body release inferred from the sheet.'
             else:
                 frames=[[self.native(actor,k,i,d,True) for d in range(6)] for i in range(count)]
                 if mode=='registered page':

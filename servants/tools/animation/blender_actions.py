@@ -90,6 +90,10 @@ def extra(poses,meta,path):
         out[i,2,:3,3]=pts.get('mount',m[11,:3,3])
         out[i,3,:3,3]=pts.get('tip',pts.get('muzzle',out[i,0,:3,3]))
         out[i,5,:3,3]=path['com_proxy'][i]
+        for j,k in enumerate(AUX[6:],6):
+            if r.get(k) is not None:
+                out[i,j,:3,:3]=np.array(r[k][3:]).reshape(3,3)
+                out[i,j,:3,3]=r[k][:3]
     return out
 
 
@@ -195,4 +199,6 @@ def reopen(folder,output):
 
 if __name__=='__main__':
     job,src,dst=sys.argv[sys.argv.index('--')+1:]
+    if any('magazine' in r for take in read(Path(src))[2].values() for r in take['meta']):
+        AUX+=('magazine','fresh')
     dict(create=make,reopen=reopen)[job](Path(src),Path(dst))

@@ -6,6 +6,7 @@ import numpy as np
 
 from props import equipment
 from melee_props import equipment as study
+from components import bind
 from tracks import LockedRig,load_takes,encode,revision
 from surface import Surface,test
 from control_audit import contacts
@@ -28,6 +29,7 @@ def verify(masters,stage,actor,out):
         for i,(pose,row) in enumerate(take):
             q.restore(k,i,pose,row)
             q.accessory=study if k.split('/')[0] in ('knife','hammer') else None
+            bind(q,row)
             prop=equipment(q) if q.prop is not None else None
             shot=s.snapshot(prop[0][prop[1]] if prop is not None and len(prop[1]) else None)
             shot['grip']=contacts(q,row)

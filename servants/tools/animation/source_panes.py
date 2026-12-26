@@ -68,6 +68,8 @@ def align(output,atlas,full):
         picks,rule=indices(original,len(item['low']),m)
         if all(x is None for x in picks):continue
         aligned={'note':item['note']+' · '+rule}
+        if original=='knife/Idle':
+            aligned['note']+=' · W key 08 displaced in source'
         for layer in ('low','high'):
             if layer in item:
                 aligned[layer]=[item[layer][i] if i is not None else None for i in picks]

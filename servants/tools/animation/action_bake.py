@@ -12,6 +12,7 @@ from PIL import Image,ImageFilter
 from bake import Baker,lib,ptr
 from banks_io import HEADINGS
 from melee_props import equipment
+from components import bind
 from project_rig import LockedRig
 from tracks import digest,encode,file_hash,load_takes,revision
 
@@ -93,6 +94,7 @@ def bake(q,b,key,take):
     for i,(pose,row) in enumerate(take):
         q.restore(key,i,pose,row)
         q.accessory=equipment if key.split('/')[0] in ('knife','hammer') else None
+        bind(q,row)
         views,_,floor=b.render()
         if abs(float(floor))>1.e-8:
             raise ValueError('Unexpected additional root shift')
@@ -148,7 +150,10 @@ def render(masters,folder,output,name,keys,scale=1.):
             raise ValueError('Unverified motion source')
         stem=key.replace('/','-')
         index=dest/(stem+'.json')
-        sig=digest([signature,key,revision(take)])
+        inputs=[signature,key,revision(take)]
+        if any('magazine' in row for row in take.meta):
+            inputs.append(file_hash(Path(__file__).with_name('components.py')))
+        sig=digest(inputs)
         if valid(index,sig,dest):
             cache+=1
             continue

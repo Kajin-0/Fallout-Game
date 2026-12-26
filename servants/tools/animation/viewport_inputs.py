@@ -96,13 +96,18 @@ def make(masters,folder,dest,name):
         if weapon not in ('smg10','pistol','huntingRifle','spear','hammer','knife'):
             raise ValueError(('Unregistered implement',k))
         tools[weapon]=implement(weapon) if weapon in ('knife','hammer') else props.model(weapon,name)
-    labels['weapon']=join(tools,data,'weapon')
+    if any('magazine' in r for take in db.values() for r in take.meta):
+        from components import parts as split,CENTER
+        tools['receiver'],(v,f,c)=split()
+        for slot in ('magazine','fresh'):
+            labels[slot]=join({'magazine':(v-CENTER,f,c)},data,slot)
+    if tools:labels['weapon']=join(tools,data,'weapon')
     tex=masters/'kit/surfaces/albedo.png' if name=='Vault' else s.albedo
     probes={}
     for k,i in [('free/Idle',0),('free/Walk',3),('free/Run',8),('free/Kick',5),
                 ('pistol/Idle',5),('pistol/High',4),('huntingRifle/Equip',5),
                 ('spear/Thrust',3),('knife/Thrust',4),('hammer/Thrust',3),
-                ('hammer/Slash',8),('body/RiseChest',4)]+[('pistol/Idle',i) for i in range(11) if i!=5]:
+                ('hammer/Slash',8),('body/RiseChest',4)]+[('pistol/Idle',i) for i in range(11) if i!=5]+[('smg10/Inspect',i) for i in range(16)]:
         if k not in db or len(db[k])<=i:continue
         q.restore(k,i,*db[k][i])
         full=q.deform()

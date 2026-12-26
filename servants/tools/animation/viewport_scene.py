@@ -203,7 +203,10 @@ def selector(obj,rig,control):
 
 
 def cue(row,key,slot):
+    if slot in ('magazine','fresh'):
+        return 'magazine' if row.get(slot) is not None else None
     if slot=='weapon':
+        if 'magazine' in row:return 'receiver'
         return key.split('/')[0] if row['prop'] is not None else None
     return row['hands'][int(slot=='left')]
 
@@ -354,8 +357,8 @@ def reopen(folder,masters,dest,data,proof,rig,meta):
                     indices=np.empty(len(acc.data.loops),'i')
                     acc.data.loops.foreach_get('vertex_index',indices)
                     actual_world=xform(coords(acc.data)[indices],np.array(acc.matrix_world))
-                    if slot=='weapon':
-                        prop=np.array(meta[key]['meta'][i]['prop'])
+                    if slot in ('weapon','magazine','fresh'):
+                        prop=np.array(meta[key]['meta'][i]['prop' if slot=='weapon' else slot])
                         placement=np.eye(4)
                         placement[:3,:3]=prop[3:].reshape(3,3)
                         placement[:3,3]=prop[:3]
@@ -385,6 +388,9 @@ if __name__=='__main__':
     folder=Path(src)
     proof=read(Path(arrays)/(folder.name+'.json'))
     assert digest((folder/'takes.json').read_bytes())==proof['sets']
+    SLOTS=tuple(s for s in SLOTS if s[0] in proof['labels'])
+    for part in ('magazine','fresh'):
+        if part in proof['labels']:SLOTS+=((part,part,part),)
     rig,=[o for o in bpy.context.scene.objects if o.type=='ARMATURE']
     with np.load(Path(arrays)/(folder.name+'.npz'),allow_pickle=False) as arrays:
         dict(create=create,reopen=reopen)[job](folder,Path(root),Path(out),arrays,proof,rig,
