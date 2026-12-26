@@ -1,4 +1,4 @@
-import {door,light,strut,stock,look,flat,low,narrow,use,repeat,roof,weapon} from '../author.mjs'
+import {door,light,lamp,strut,stock,look,flat,low,narrow,use,repeat,roof,weapon} from '../author.mjs'
 import {ward,shop,way,heavy,cool} from '../settlement.mjs'
 
 // The platform and the low siding share a rail gauge. Walking over a
@@ -33,7 +33,7 @@ export function depot(root,reg){
     name:'South kitchen',plan:{back:[...repeat('common-brick-u',4),door('freight','The kitchen')],
     right:['common-brick',door('open-frame','Back lane'),'common-brick']}})
   mess.list([
-    ['pantry','sacks',.83,.76,low],['stove','pot-stove',1.84,.93,{...low,...light()}],
+    ['pantry','sacks',.83,.76,low],['stove','pot-stove',1.84,.93,{...low,...lamp(.75,'honey',192,{outage:'r-nothing'})}],
     ['steam','chimney',1.86,.98,roof()],['spare','black-pot',1.95,1.63,narrow],
     ['cold','old-icebox',.76,2.97],['scrub','ceramic-sinks',3.31,3.41,low],
     ['slice','prep-table',3.1,1.56,low],['serve','tray',3.21,1.51,strut(45,36)]
@@ -41,6 +41,7 @@ export function depot(root,reg){
   b.lay([
     ['weight','board-table',1.83,11.81,{...low,landmark:'Receiving'}],
     ['scale','register',1.86,11.83,strut(42,42)],['mark','pallets',.02,11.7,low],
+    ['bond','sacks',.02,11.7,{...strut(11,29),effectFlag:'r-sack'}],
     ['spot','court-lamp',.77,11.03,{...narrow,...light(.87,260)}],
     ['truck','truck',8.21,12.3,{...heavy,foot:[103,43],...look('Motor pool','The rear axle has a cattle brand. There are four strokes of chalk on the windscreen. Only three spare tires.') }],
     ['pump','petrol-bowser-with-hose',6.68,11.36,narrow],
@@ -48,7 +49,8 @@ export function depot(root,reg){
     ['light','court-lamp',12.15,11.21,{...narrow,...cool(256)}],
     ['fare','hall-bench',-1.82,12.15,{...low,...look('The enlisted bench','Someone lengthened the bench by the width of one very broad hat. The splice is older than the paint.')}],
     ['wait','empty-pew-u',-4.11,12.12,low],['wind','square-board',-3.32,11.17,narrow],
-    ['hatch','board-table',-2.53,15.41,{...low,landmark:'Mess'}],
+    ['hatch','board-table',-2.53,15.41,{...low,landmark:'Mess',
+      ...use('Serving hatch','A soup stain shaped like a hand. Three pots. Two fires.','r-hatch','Knock')}],
     ['stove','shielded-cookpot',-3.86,15.53,low],['seat','stool',-4.36,14.77,narrow],
     ['elbow','prep-table',-5.71,14.51,low],['wash','basin',-5.94,15.79,low],
     ['bells','signal-back',14.75,10.47,{...narrow,landmark:'No. 3 →'}],
@@ -70,8 +72,7 @@ export function depot(root,reg){
   b.resident('r-issuer','Book','Quartermaster','Jacket',4.17,5.68,
     '“The name’s short for Pocketbook. A Civilian Pioneer told me they’d name a town after me and this is as close as I got.”',
     {...shop(94,54,{ammo:6,flare:2,healingPowder:2,beer:1,wrench:1}),appearance:'B'})
-  b.resident('r-pride','Pride','Mess cook','Peasant',-2.32,18.81,
-    '“Pot’s for tonight. Keep an eye on the benches out there, would you? They go awful quick when it’s cold.”',{appearance:'D'})
+  b.at('r-pride','Pride','Mess cook','Peasant',-2.32,18.81,'r-pride',{appearance:'D'})
   return b
 }
 

@@ -1,3 +1,4 @@
+import {recordShift,winter} from './winter.mjs'
 import {modocFacts,harvest} from './modoc/harvest.mjs'
 // The campaign has one time source. A paid shift always ticks the
 // district clock through ledger.apply BEFORE adjudication on its last day.
@@ -57,6 +58,15 @@ export function settlementFacts(app,session){
       gecko_grow_rooms:!!power,gecko_restored:!!f['g-pact'],
       gecko_clinic_power:f['g-source']==='clinic',gecko_day_shift:f['g-shift']!=='taken'
     })
+  }
+  recordShift(r,s.story,s.clockMin)
+  if(r.filed!=null&&v.here==='platform'){
+    const b=winter(r,s.story,s.clockMin)
+    f['r-nothing']=b.empty
+    f['r-back']=b.interrupted&&!b.empty&&s.clockMin<b.end
+    f['r-sack']=b.gross>0&&!b.empty&&s.clockMin<b.end
+    f['r-loaded']=b.gross>2
+    f['r-after']=s.clockMin>=b.end
   }
   // A late evacuation never resurrects a house already swept.
   if(r.sweeps?.housing)f['g-housing']=r.sweeps.housing.state

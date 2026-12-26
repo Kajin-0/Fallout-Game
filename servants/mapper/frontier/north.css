@@ -55,6 +55,10 @@
 #route .ticket{font-size:14px;background:#11160f;color:#c9d8bd;border-left:2px solid #7c805e;padding:10px 12px;margin:8px 0 14px;line-height:1.6}
 #route .warning{color:#ffc09c}
 #route .small{font-size:13px;color:#bac1ad}
+#freight{margin:8px 0;border-block:1px solid #555d49;line-height:1.42;padding:5px 0}
+#freight summary{color:#f7cc72;cursor:pointer;padding:3px 0}
+#freight summary:hover,#freight summary:focus-visible{color:#fff4ce}
+#freight div{margin:5px 0}
 #route .notes{margin:12px 0}
 #route .notes p{padding:8px 0;margin:0;color:#ebe1c7;border-bottom:1px solid #424739}
 #route .notes small{display:block;font-size:11px}

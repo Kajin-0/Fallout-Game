@@ -174,6 +174,11 @@ export function checkCalendar(r,s){
   for(const [days,key] of dates)ensure((s.clockMin>=r.filed+days*DAY)===!!r.events[key],'Incorrect survey date')
   ensure(!r.events.stockUntil||time(r.events.stockUntil-7*DAY),'Invalid livestock protection')
   ensure(!r.events.trial||time(r.events.trial),'Invalid first load')
+  for(const k of ['bondedAt','growSince'])ensure(r.events[k]===undefined||time(r.events[k]),'Invalid winter order')
+  if(r.events.bondedAt!=null)ensure(r.events.trial!=null&&r.events.bondedAt>=r.events.trial&&s.story.modoc_freight==='cass','Missing backhaul')
+  const lots=r.events.cured
+  if(lots!=null)ensure(Number.isInteger(lots)&&lots>=0&&lots<=15&&[30,50,70,85].every((d,i)=>
+    !(lots&(1<<i))||r.filed+(80+d)*DAY<=s.clockMin),'Early grow room delivery')
   ensure(!r.events.receipt||r.events.trial&&r.events.trial+10*DAY<=s.clockMin,'Early freight receipt')
   ensure(!(next(r)?.t<=s.clockMin),'Regional clock is behind')
 }

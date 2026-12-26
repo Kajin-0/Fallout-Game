@@ -28,7 +28,7 @@ export function freight(root){
     opt('Reserve all of Klamath’s spring surplus instead.',flag('m-reserve'),'camp',all(yes('m-corn','split'),no('m-mark'))),
     opt('See what the first truck has delivered.',null,'trial',yes('m-proof')),
     leave()],{
-    split,cass:end('The dispatcher marks twenty tonnes against the exporters’ store and strikes the trappers off the bill. One truck will make the trial run.'),
+    split,cass:end('The dispatcher marks twenty tonnes against the exporters’ store and strikes the trappers off the bill. The first Modoc truck counts toward the load.'),
     camp:node('“The four tonnes promised to the north kitchens are in the twenty-two already. You’re talking about the other eighteen. There won’t be a first catch.”',
       opt('Leave an order on the trappers. They still need to agree.',{set:{'m-mark':true,'m-load':'trappers'}},'later'),
       leave('Go back to the table.')),

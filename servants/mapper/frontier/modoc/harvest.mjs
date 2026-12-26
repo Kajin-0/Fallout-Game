@@ -4,20 +4,7 @@
 import {announce,DAY} from '../almanac.mjs'
 import {freeOren} from './cups.mjs'
 
-export function balance(t){
-  const m=t.modoc_seed_corn
-  const rehab=t.gecko_grow_rooms?1:0
-  const corn=m==='send'?40:m==='split'?20:0
-  const seed=m==='keep'?40:m==='split'?20:0
-  const replacement=m==='split'&&t.modoc_freight==='cass'?20:0
-  return {corn,seed,replacement,sowing:45*seed,projected:60+rehab+(corn+replacement)*.45,received:t.trial_tonnes||0}
-}
-export function settlementStatus(t){
-  if(!t.modoc_seed_corn&&!t.gecko_reactor_outcome)return ''
-  const b=balance(t)
-  return 'Winter · '+b.projected+' of 90 days projected. '+b.corn+' t corn, '+b.replacement+' t replacement committed. '+
-    b.sowing+' ha for spring. '+b.received+' t gross delivered in bond.'
-}
+export {balance} from '../winter.mjs'
 export function modocFacts(r,session){
   const {api,visit:v}=session,f=v.flags,s=api.state,t=s.story,d=v.deaths
   const sold=t.dornResolved==='soldJora'

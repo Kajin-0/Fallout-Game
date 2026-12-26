@@ -1,5 +1,5 @@
 import {savedFrontier} from '../regional-store.mjs'
-import {settlementStatus} from './modoc/harvest.mjs'
+import {supplyLines} from './winter.mjs'
 import {settle,settlementFacts} from './accrual.mjs'
 import {loadKit} from '../render.mjs'
 import {createSession} from '../session.mjs'
@@ -110,8 +110,10 @@ function locked(){
 function orders(){
   const r=active.road
   if(!r.sweeps)return ''
-  const season=settlementStatus(live.state.story)
-  return (season?'<div class="small">'+esc(season)+'</div>':'')+A.blocks.map(([id,label,town])=>{
+  const [season,...receipts]=supplyLines(r,live.state.story,live.state.clockMin)
+  const freight=season?'<details id="freight" class="small"><summary>'+esc(season)+'</summary>'+
+    receipts.map(line=>'<div>'+esc(line)+'</div>').join('')+'</details>':''
+  return freight+A.blocks.map(([id,label,town])=>{
     const wave=r.sweeps[id],result=wave?.state
     if(!r.visits[town]&&!result&&!r.events['aid-'+town])return ''
     const pending=result==='launched'
@@ -131,6 +133,7 @@ function bindOrders(draw){
 function clock(now){
   if(busy||!active||active.road.filed==null)return
   const news=A.sync(active.road,now)
+  if(!news.length&&field?.visit.here==='platform'&&now>=active.road.filed+80*A.DAY)settlementFacts(app,field)
   if(news.length){
     if(active.road.events.receipt)live.state.story.trial_tonnes=2
     if(field)settlementFacts(app,field)

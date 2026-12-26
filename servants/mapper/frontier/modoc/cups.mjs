@@ -47,7 +47,7 @@ const carriers={keep:'Keep the bins. Plant the full fringe.',send:'Send every sa
 function conclude(v,k,force=false){
   const {ballots:b,lupe}=tally(v,true)
   const lost=v.flags['m-barn']==='taken'
-  const notes=lost?'Only pocket seed remains. No shipment.':
+  const notes=lost?'Only pocket seed remains. No shipment.':force?'The bins are gone. Nobody will sign for the load.':
     ({send:'Forty tonnes on the scales. No seed for spring.',keep:'Forty tonnes under lock. The north kitchen closes first.',
       split:'Twenty tonnes aside for seed. Name the replacement freight at the livestock scales.'})[k]
   return opt(force?'Take the bins by force. Load the trucks.':lost?'Give the pocket corn to the '+k+' voters.':carriers[k],

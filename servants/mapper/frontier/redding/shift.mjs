@@ -49,6 +49,25 @@ export function shift(root){
   talk(root,'r-wade','“A twelve-dollar length of wire. I’ll trade you the fence too if you can make the cows stay on the right side.”',[
     bought,{label:'Show me your freight.',trade:true},leave()
   ],{sold:end('“That pays one boy to walk the fence till the next coil comes in.”')})
+  talk(root,'r-pride','“Pot’s for tonight. Keep an eye on the benches out there, would you? They go awful quick when it’s cold.”',[leave()],{
+    wet:end('“I keep the fire in. Let them come in and wash. If you heat a little water in there it even smells like soup.”'),
+    shut:end('“I’m chopping the benches. No use saving seats for a supper that isn’t coming.”'),
+    back:end('“I owe a lot of men a supper. I can give them breakfast.”'),
+    full:end('“Don’t rub the numbers off the sacks. The cook who comes on at two can’t read. He knows a four.”')
+  },[open(yes('r-after'),'wet'),open(yes('r-nothing'),'shut'),open(yes('r-back'),'back'),open(yes('r-loaded'),'full')])
+  const inspect=opt('Look under the wax paper.',null,'paper')
+  const paper=end('The cook has drawn ten squares on the bread board. A hole in each for a truck key. F2 opens the road book. Unfold the winter line for the weights.')
+  talk(root,'r-hatch','An old woman scoops air into a boy’s tin. “What’s in that?” he asks. “Practice.” She hands him the heel of her own loaf.',[
+    inspect,leave()
+  ],{
+    paper,
+    closed:node('The South kitchen is cold. “We got two shifts down a hole. Which one of them do you reckon I should feed first?”',inspect,leave()),
+    restarted:node('The fire’s going again. “Eat slow. Your belly’s smaller than it was.”',inspect,leave()),
+    gift:node('The cook checks the sacks against a little nick in the scale. “They paid for two tonnes. That includes you, if you don’t get off.”',inspect,leave()),
+    stack:node('She shows the lad how to empty each bin before he opens the next one. “Leave a fistful in all of them and you’re running a hotel for mice.”',inspect,leave()),
+    done:node('Two bent spoons on a string. One for each shift. The boy can reach both now.',inspect,leave())
+  },[open(yes('r-after'),'done'),open(yes('r-nothing'),'closed'),open(yes('r-back'),'restarted'),
+      open(yes('r-loaded'),'stack'),open(yes('m-proof'),'gift')])
   talk(root,'r-receiver','“One truck at a time. Driver off the scale. You look heavy enough to pass for flour.”',[
     opt('Corn from Modoc?',null,'where'),leave()
   ],{
@@ -56,8 +75,9 @@ export function shift(root){
     missed:end('“Nothing from the family bins. They shut the miners’ kitchen first. That’s the side with the children on it.”'),
     wanted:end('“Somebody took it by the gun. We got no driver’s name. No weight either.”'),
     coming:end('“A two-tonne load coming down. Part of the order. I’ll sign for what gets here.”'),
+    unloaded:end('“Those are load numbers. That first little two goes in with the rest. Otherwise we’ll have some fellow out here looking for his extra two tonnes.”'),
     arrived:end('“Two gross tonnes. I stood on the scale with it. I stepped off. It was still two.” A second slip has the receiving kitchen’s mark under the weight.')
-  },[open(yes('m-proof'),'arrived'),open(yes('r-inbound'),'coming'),open(yes('m-armed'),'wanted'),
+  },[open(yes('r-loaded'),'unloaded'),open(yes('m-proof'),'arrived'),open(yes('r-inbound'),'coming'),open(yes('m-armed'),'wanted'),
       open(any(yes('m-corn','keep'),yes('m-corn','taken')),'missed')])
   talk(root,'r-relief','Sterile filter wraps in three sealed tins. Somebody has drawn a jacket in white chalk next to the price.',[
     opt('Pay the driver’s price. $6 for a dressing and a dose.',
