@@ -1,38 +1,37 @@
 # Servants of the Gate | Active progress
 
-Updated 2026-12-25 · Initial documentation handoff · [Master plan and F01 brief](MASTER_PLAN.md)
+Updated 2026-12-26 · F01 World Mapper · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
 
-**Next proposed assignment is F01. Await the User's start instruction.** No F01 clock has started. No session is claimed by this file. On authorization, verify the current checkout and active ownership, fetch before branching, preserve local work, open an isolated worktree and record a baseline. The first proof is a small editor-authored map played with the existing character.
+**F01 in progress.** One original roadside workshop. Edit individual pieces, save, reopen, walk through it in Servants, change it and replay. No other campaign is active here.
 
 | Field | Current value |
 |---|---|
-| Project | Fallout-Game · active entry [servants](servants/README.md) · VPS checkout `~/Fallout-Game` |
-| Baseline observed before handoff | Local main `d1a9bfe144ff3e4c618c681c2e2042c25f07e64b`, one ahead of local origin/main tracking ref. Recheck remote before implementation |
-| Last known implementation | Playable Act I vertical slice, historical standalone Last Draw builds separate. No fresh runtime certification in this documentation handoff |
-| Narrative | [Revision 15](docs/story/) committed locally at d1a9bfe. All eight document headings checked. Later acts are designs. Full editorial approval and runtime delivery unverified |
-| Active owner / worktree / base | Unclaimed / pending / resolve at start |
-| Start UTC / deadline UTC / elapsed | Unset / unset / 0 min of proposed 180 |
-| Phase / last passing checkpoint | Preflight pending / none recorded for F01 |
-| Tests, measurements and review artifacts | Pending. No new game build in this handoff |
-| Blockers | None established. Verify source availability, runtime dependencies and competing checkouts |
-| Next operation | On authorization start F01-01. Read the last section of MASTER_PLAN.md and set the hard deadline |
+| Project | Fallout-Game · [Servants](servants/README.md) |
+| Recovery point | Main and origin/main fetched and matched `46dd910f2bed4363fcc78f23f484c38ebfd6f2e4`. Tracked tree clean, local inputs and unrelated work left in place |
+| Last known implementation | Act I vertical slice, separate from the historical Last Draw builds |
+| Narrative | [Revision 15](docs/story/) included in synced base. Later acts remain designs |
+| Owner / branch / worktree | F01 · `feature/f01-world-mapper` · `gate-f01-mapper` |
+| Start / deadline UTC | 2026-12-26 01:18:19 / 04:18:19. Feature freeze 03:53:19. Commit by 04:13:19 |
+| Phase | Inventory · +5 min · baseline passed in Chromium |
+| Evidence | Private artifact ID `F01.i5kuWjl6` · CLOCK.txt, logs, proof and checkpoints |
+| Next operation | Register, extract and inspect individual kit pieces |
 
 ### Inputs inherited from prior inspection
 
 - Private archive `_incoming_map_assets_20261225/Map.zip` in the original checkout, approximately 1.6 GB. Read `Map/README_MAP.txt`. A separate worktree may lack untracked material. Reference the original read-only by configured path.
-- 52 files excluding directory markers. 19 original JPEG references in Map/Old, 1 README and 32 PNGs (13 item sheets, 8 scenery, 5 tiles, 4 walls, 1 miscellaneous, 1 projectiles). Decoding all PNGs together would take about 4.85 GiB of RGBA pixels. Process incrementally. Six sheets sampled previously. Extraction and asset-level quality remain unverified.
+- 52 files excluding directory markers. 19 original JPEG references in Map/Old, 1 README and 32 PNGs (13 item sheets, 8 scenery, 5 tiles, 4 walls, 1 miscellaneous, 1 projectiles). Decoding all PNGs together would take about 4.85 GiB of RGBA pixels. Process incrementally. Header and image checks complete. Old layout references and numbered sections compared visually.
 - Original sheets help identify distorted labels and details. Prefer detailed numbered item sections over the master where appropriate. No inferred source IDs, hitboxes or trustworthy geometry from labels alone. Protect existing manually approved inventory and armor assets.
-- Existing seven Act I zone plates, character banks and private audio remain the fallback. Verify sources in the current checkout. Never commit private source archives, audio or playable private HTML. Future C01 uses the User's Meshy face references, location and inventory still to verify.
+- Existing 13 Act I zones, character banks and private audio remain the fallback. Verify sources in the current checkout. Never commit private source archives, audio or playable private HTML. Future C01 uses the User's Meshy face references, location and inventory still to verify.
 - Prior regression areas to recheck include cursor occlusion, door entry, shooting through walls, locker collisions, character layering, audio activation/combat hitch, standard pistol, arm distortion, identity and armor texture preservation.
 
 ## F01 acceptance ledger
 
-Unchecked means unverified in this assignment. Add a command, fixture, result or artifact reference beside each pass. Count only verified checks. A timeboxed shortfall remains visible. At creation 0 of 15 verified.
+Unchecked means unverified in this assignment. Add a command, fixture, result or artifact reference beside each pass. Count only verified checks. A timeboxed shortfall remains visible. 2 of 15 verified.
 
-- [ ] F01-01 · Baseline preserved with exact commit, worktree and repeatable legacy smoke result
-- [ ] F01-02 · All archive entries inventoried by type, dimensions and source
+- [x] F01-01 · Baseline preserved with exact commit, worktree and repeatable legacy smoke result · 147 PASS, exit 0, logs/legacy-before.log
+- [x] F01-02 · All archive entries inventoried by type, dimensions and source · source/inventory.json and source/sources.jpg
 - [ ] F01-03 · Stable individual IDs, source locators and thumbnails available
 - [ ] F01-04 · At least 30 usable environmental pieces, actual count and exclusions recorded
 - [ ] F01-05 · Projection, inverse selection and hex round-trip fixtures pass
@@ -53,8 +52,8 @@ Unchecked means unverified in this assignment. Add a command, fixture, result or
 
 | Stream | State at handoff | Next proof |
 |---|---|---|
-| Narrative Rev 15 | Local documents committed | Review against code and route assumptions before implementation |
-| P0–1 · F01 | Proposed | Baseline, shared geometry and playable round-trip |
+| Narrative Rev 15 | Included in synced main | Review against code and route assumptions before implementation |
+| P0–1 · F01 | In progress | Baseline, shared geometry and playable round-trip |
 | P2–4 · F02–F04 | Planned | Repeatable import, spatial tests and streaming benchmark |
 | P5 · F05–F06 | Planned | Dry Wells and CLI proof |
 | P6–8 · F07–F10 | Planned | Save migrations, data-driven content and travel |
@@ -93,3 +92,5 @@ Next concrete operation
 
 - 2026-12-25 · Narrative · d1a9bfe · Revision 15 present locally in eight story documents. Gameplay verification separate.
 - 2026-12-25 · Planning · Master roadmap and progress ledger initialized. No F01 implementation or session interaction.
+- 2026-12-26 01:20 UTC · F01 · Signed-off scope started on isolated branch from 46dd910. Legacy suite running with proof redirected outside Git.
+- 2026-12-26 01:23 UTC · F01-01/02 · Offline Chromium 156, Node 22.22.2, Playwright 1.64.1. `node servants/tools/qa_servants.cjs` 172.49 s. Python with Pillow 12.1.0, `import_kit.py inventory` 89.27 s, 624,536 KiB peak RSS. 52 files read, SHA-256 per member. Recovery remains 46dd910.
