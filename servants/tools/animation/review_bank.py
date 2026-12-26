@@ -39,6 +39,10 @@ def title(key):
     if family=='pistol' and k=='Idle':return 'Idle & brow wipe'
     if family=='pistol' and k=='Fire':return 'Aimed shot study'
     if family=='spear' and k=='Idle':return 'Lookout'
+    if k=='PoolBack':return 'Back & pool'
+    if k=='Chopped':return 'Chopped'
+    if k=='Cast':return 'Long throw'
+    if k=='Swing' and family=='spear':return 'Sweep and reverse'
     if k=='Inspect':return 'Magazine exchange'
     if k=='Survey':return 'Lookout'
     if k=='Stow':return 'Stow in game'
@@ -167,7 +171,7 @@ class Bank:
         def actor(c):
             markers={k:v for k,v in c['joints'].items() if k in
                      ('grip','mount','tip','muzzle','belt','bootA','bootB')}
-            return rpt(c)+[rpt(c['shadow']),markers]
+            return rpt(c)+[rpt(c['shadow']),markers,rpt(c['floor']) if c.get('floor') else None]
         return [[actor(c) for c in frame] for frame in record['frames']]
 
     def build_actor(self,actor,partial=False):
@@ -209,6 +213,20 @@ class Bank:
                 frames=self.baked(path,data)
                 status='new'
                 annotation='Review motion only. No game clip to replace.'
+                if k=='body/Chopped':
+                    annotation='One inferred NW view in the sheet. Five additional views and rhythm reconstructed.'
+                if k=='body/PoolBack':
+                    original=[[self.native(actor,'body/Supine',0,d) for d in range(6)]]
+                    # Keep every approved supine body pixel and its exact
+                    # registration. Put the new world-space layer beneath.
+                    for d in range(6):
+                        b=original[0][d][:10]
+                        frames[0][d]=b+[None]*(10-len(b))+[frames[0][d][10]]
+                    annotation='Same supine body and shadow. A new floor layer sits beneath them.'
+                if k=='spear/Cast':
+                    annotation='Original 15-key throw study. Release inferred at key 07. Gameplay retains the short throw.'
+                if k=='spear/Swing':
+                    annotation='Shaft direction measured from block 57. Two-hand grip and rhythm inferred.'
                 if k=='smg10/Inspect':
                     annotation='Tumbling part read as a magazine. Release and catch timing inferred.'
                 if k=='pistol/Unequip':
