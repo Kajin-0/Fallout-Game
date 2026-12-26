@@ -77,6 +77,8 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 - 19:29 UTC · `edfda04` keeps projected searchlight spill off a closed roof. At 52 degrees, the house had 40 affected samples out of 600. It now has zero with the roof shut and 40 with the floor visible. Exposure on the walkable ground still responds to the changed arc.
 - 19:33 UTC · +513 min · Broader Act I tests found two more obsolete assumptions on the F03 base. `a0a3bc1` verifies the preview redraw as well as the manual render and the unarmed attack timing from `2c5d6cf`. All six female walks and nine-key attacks, 13 district returns, the live Cistern sting, courtyard dog and vermin passed. The engine and frame assets stayed unchanged for this correction.
 
+- 19:56 UTC · +536 min · Gecko's drinking line, industrial fittings and habitation passed the stage tests at `981c730`. `25efade` takes up twelve hexes of wagon planking when ordered and leaves four walking cells across Spindle creek. The browser fixture changed the crossing on a warm return, saved on the tie, rejected an invalid old position and crossed both ways after restoring. Existing dawn saves and occupied decks keep their planks. F4 rehearses ground changes without editing the save. `a6d69df` distinguishes six conditional tile references from base placements in the kit ranking. Full unit batch passed at `e424165` after inspecting the kitchen, corn and irrigation at player scale.
+
 ## F03 archive
 
 **F03 verified locally and ready for manual review.** The mapper and direct game use the same connected settlement. This single assignment combines the former F03 spatial scope with selected F04–F10 foundations and preliminary E01 measurements. It does not authorize a subsequent campaign.
