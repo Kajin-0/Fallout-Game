@@ -2,6 +2,10 @@
 // Only loaded inside the local mapper playtest, before any game scripts.
 // A discarded preview must never read, replace or remove a campaign save.
 (() => {
+  if(new URL(location.href).searchParams.get('trial')==='227404'){
+    let seed=227404;
+    Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  }
   const memory = new Map();
   Object.defineProperty(window, 'localStorage', {value:{
     getItem: k => memory.get(k) ?? null,
@@ -177,6 +181,28 @@
     $('#grid').title='Area survey (G for grid)';
     objective=()=>[s.zone?.title||s.root.title,''];
   }
+  function warmMotion(){
+    const s=window.mapperSession;
+    if(!s||!ready)return;
+    const skin=playerSkin(),held=maleMotion.held();
+    return s.bitmaps.warm([...maleMotion.runningPages(skin,held).map(im=>[im]),
+      [Appearance.page(state.appearance)],[!held&&art.cast[skin]]]);
+  }
+  function warmCast(map,valid){
+    const requests=[];
+    for(const t of map.actors||[]){
+      const skin=t.skin||'Peasant',img=art.cast[skin];
+      if(t.appearance)requests.push([Appearance.page(t.appearance)]);
+      if(img){
+        const columns=['Peasant','T51b','Enclave'].includes(skin)?9:17;
+        const walking=['patrol','wander','investigate'].includes(t.ai);
+        requests.push([img,img.naturalWidth/columns*(walking?9:1)]);
+      }else if(cityCast.has(skin))requests.push([cityCast.page(skin)]);
+      else if(skin==='Rat')requests.push([rats.page()]);
+      else if(skin==='Radscorpion')requests.push([art.rad]);
+    }
+    return window.mapperSession.bitmaps.warm(requests,valid);
+  }
   window.startMapperPlay = async (zone,blob,back,session) => {
     exit=back;
     const start=performance.now();
@@ -186,7 +212,7 @@
     }
     window.mapperSession=session||null;
     session?.attach({
-      road,clock,door:changeDoor,join,map:survey,hide,show:tell,facing:toward,distance:localRange,
+      warmCast,warmMotion,road,clock,door:changeDoor,join,map:survey,hide,show:tell,facing:toward,distance:localRange,
       party:()=>openCompanionControl2274(session.journal),battle:inBattle,canRest:()=>!inBattle()&&!hasEngagedHostile(),
       xp:n=>awardXP21(n,'field work'),sound:id=>audio.play(id),item:id=>goods[id]?.name||id,
       hurt:n=>{
@@ -205,7 +231,11 @@
       draw:()=>renderScene16(), sync:syncNpcVisual,
       refresh:()=>{window.rebuildZoneGrid(ACTIVE_ZONE_ID);window.refreshZoneMarkers();renderScene16()}
     });
-    if(session)installProject(session);
+    if(session){
+      installProject(session);
+      warmMotion();
+      warmCast(zone.mapper.scene.map);
+    }
     await enterRegion(zone,blob,true);
   };
   async function enterRegion(zone,blob,initial=false) {

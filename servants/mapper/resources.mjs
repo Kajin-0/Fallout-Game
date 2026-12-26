@@ -95,3 +95,35 @@ export function residency(reg,decode,{budget=96*1024*1024,limit=192,lanes=6}={})
   }
   return {art,prepare,warm,retain,prune,pin,stats,ready:ids=>ids.every(k=>art.has(k))}
 }
+
+// Keep reusable surfaces and decoded source estimates in different queues.
+// A reference held by the visible scene stays valid after eviction.
+export function workingSet(limit){
+  const kept=new Map()
+  let bytes=0,hits=0,misses=0,evictions=0
+  function remove(key){
+    const old=kept.get(key)
+    if(old){bytes-=old.size;kept.delete(key)}
+  }
+  return {
+    read(key){
+      const found=kept.get(key)
+      if(!found){misses++;return}
+      hits++
+      kept.delete(key)
+      kept.set(key,found)
+      return found.value
+    },
+    write(key,value,size){
+      remove(key)
+      if(size>limit||!Number.isFinite(size)||size<0||!limit)return
+      while(kept.size&&bytes+size>limit){
+        remove(kept.keys().next().value)
+        evictions++
+      }
+      kept.set(key,{value,size})
+      bytes+=size
+    },
+    stats:()=>({count:kept.size,bytes,limit,hits,misses,evictions})
+  }
+}

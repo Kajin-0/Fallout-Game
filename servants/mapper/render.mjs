@@ -1,4 +1,4 @@
-import {residency} from './resources.mjs'
+import {residency,workingSet} from './resources.mjs'
 import {address, prototypes, project, unproject, diamond, clamp, ROOF, contains} from './world.mjs'
 
 export function surface(w,h) {
@@ -31,10 +31,23 @@ export async function loadKit(options={}) {
   if (!response.ok) throw Error('Kit missing. Run the local Map.zip importer first.')
   const catalog = await response.json()
   const reg = prototypes(catalog)
+  // Keep unmodified image references by pixel identity. They share
+  // storage with the active set. Charge their full decoded size here even
+  // when Chromium has retired the pixels but kept the compressed resource.
+  const sources=workingSet(options.stream?(options.sourceBudget??112*1048576):0)
+  async function obtain(p){
+    const key=p.rgbaSHA256?p.pixels.join('x')+'/'+p.rgbaSHA256:p.art
+    let image=sources.read(key)
+    if(!image){
+      image=new Image()
+      image.src=new URL(p.art,root)
+      await image.decode()
+      sources.write(key,image,4*image.width*image.height)
+    }
+    return image
+  }
   const cache=residency(reg,async p=>{
-    const image = new Image()
-    image.src = new URL(p.art,root)
-    await image.decode()
+    const image=await obtain(p)
     const w = image.width, h = image.height
     if (w !== p.pixels[0] || h !== p.pixels[1]) throw Error('Wrong dimensions for ' + p.id)
     // Keep only the alpha byte for precise picking. Generate a black ink
@@ -43,7 +56,7 @@ export async function loadKit(options={}) {
     const solid=p.layer!=='terrain'
     const base=w*h*4
     let ink,blend,alpha
-    if(needBlend||solid){
+    function read(){
       const canvas=surface(w,h),g=canvas.getContext('2d')
       g.drawImage(image,0,0)
       const rgba=g.getImageData(0,0,w,h).data
@@ -54,10 +67,14 @@ export async function loadKit(options={}) {
       if(needBlend)blend=earth(image,rgba)
       canvas.width=0
     }
+    if(needBlend||solid&&!options.stream)read()
     // Charge the whole potential mask surface against the budget even
     // when unallocated. Browser backing stores are implementation-specific.
     return {image,blend,bytes:base+(blend?base:0)+(solid?base+w*h:0),
-      alpha:(x,y)=>alpha?alpha[Math.floor(y*h)*w+Math.floor(x*w)]:255,
+      alpha(x,y){
+        if(solid&&!alpha)read()
+        return alpha?alpha[Math.floor(y*h)*w+Math.floor(x*w)]:255
+      },
       get mask(){
         if(!ink){
           ink=surface(w,h)
@@ -71,7 +88,7 @@ export async function loadKit(options={}) {
       }}
   },options)
   if(!options.lazy)await cache.prepare([...reg.keys()])
-  return {reg,catalog,...cache}
+  return {reg,catalog,...cache,stats:()=>({...cache.stats(),sources:sources.stats()})}
 }
 
 export function path(g,points) {
@@ -117,16 +134,26 @@ function shadow(g, e, data) {
   g.restore()
 }
 
-export function floor(scene, art) {
+// Identical command stream for an immediate editor draw and for preparing
+// the next region in small batches during a real walk towards an exit.
+export function floor(scene,art){
+  const rows=floorPass(scene,art)
+  let next
+  do{next=rows.next()}while(!next.done)
+  return next.value
+}
+export function* floorPass(scene, art) {
   const {map}=scene
   const bg=surface(map.width,map.height), g=bg.getContext('2d')
   g.fillStyle='#46392d'
   g.fillRect(0,0,map.width,map.height)
   g.imageSmoothingQuality='high'
+  let batch=0
   for (const [address,id] of Object.entries(map.terrain)) {
     const a=art.get(id), p=project(map,...address.split(',').map(Number))
     if (a.blend) tile(g,art.get('loam').image,p)
     tile(g,a.blend || a.image,p)
+    if(++batch%32===0)yield
   }
   // Subterranean maps expose only the excavated floor. Keep a small,
   // shaded lip beyond its boundary so a bank of rubble can overhang it.
@@ -152,10 +179,14 @@ export function floor(scene, art) {
       g.moveTo(a.x,a.y+6)
       g.lineTo(b.x,b.y+6)
       g.stroke()
+      if(++batch%8===0)yield
     }
   }
   g.restore()
-  for (const e of scene.groundObjects) shadow(g,e,art.get(e.p.id))
+  for (const e of scene.groundObjects) {
+    shadow(g,e,art.get(e.p.id))
+    if(++batch%8===0)yield
+  }
   const edge=g.createRadialGradient(map.width*.51,map.height*.51,260,map.width*.51,map.height*.51,Math.max(310,map.width*.59))
   edge.addColorStop(0,'#f8c7770c')
   edge.addColorStop(.68,'#4f271300')

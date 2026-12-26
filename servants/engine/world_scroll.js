@@ -1160,6 +1160,10 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         if(room&&(roofAlpha.get(room.id)??1)>.85 || z.mapper?.hidden&&window.unseenActor(a))continue;
         const ct = typeof getNpcCombatant === 'function' ? getNpcCombatant(a.id, z.id) : null;
         const ax = ct ? ct.x : a.x, ay = ct ? ct.y : a.y, aDir = ct ? ct.dir : (a.dir ?? 2);
+        // The mapper pans a world-scale canvas. Retain a full fall, long
+        // weapon and shadow beyond the same overscan as the scenery.
+        const view=z.mapper?.frame;
+        if(view&&(ax+320<view.x||ay+200<view.y||ax-320>view.r||ay-320>view.b))continue;
         const isDead = !!ct?.dead;
         if(ct?.isRat){
           drawables.push({y:ay,actor:ct,draw:()=>rats.draw(ct,ax,ay,ctx)});

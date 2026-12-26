@@ -5,7 +5,9 @@ import {field} from './field.mjs'
 import {residents} from './residents.mjs'
 import * as W from './world.mjs'
 import * as X from './project.mjs'
-import {artwork} from './render.mjs'
+import {neighborhood} from './banks.mjs'
+import {workingSet} from './resources.mjs'
+import {artwork,floorPass} from './render.mjs'
 import {zoneFor} from './zone.mjs'
 
 export function initialState(root,entry=root.entry){
@@ -17,7 +19,7 @@ export function localState(save,id=save.here){
 }
 export function regionMap(root,save,id){
   const map=structuredClone(X.page(root,id))
-  const region=localState(save,id)
+  const region=save.regions[id]||{doors:{}}
   for(const o of map.objects)if(o.door&&region.doors[o.id])Object.assign(o.door,region.doors[o.id])
   return map
 }
@@ -25,19 +27,38 @@ export function snapshotDoors(save,map){
   const region=localState(save,map.id)
   for(const o of map.objects)if(o.door)region.doors[o.id]={open:o.door.open,locked:!!o.door.locked}
 }
-export async function prepare(map,kit){
+function plateKey(map){
+  return JSON.stringify([map.id,map.objects.map(o=>[o.x,o.y,o.proto,o.door?.open,o.door?.locked])])
+}
+function remember(plates,id,{base,roofs}){
+  const size=[base,...[...roofs.values()].map(r=>r.top)].reduce((a,c)=>a+c.width*c.height*4,0)
+  plates.write(id,{base,roofs},size)
+}
+export async function prepare(map,kit,plates,provisional){
+  const at=performance.now()
+  // The session owns immutable authored maps. Only persisted alterations
+  // change their plate keys. Never retain cutaways, actors or navigation.
+  const id=plates&&map.spatial?plateKey(map):null
+  const reused=id&&plates.read(id)
   const assets=X.manifest(map,kit.reg)
   await kit.prepare?.(assets.pieces)
-  const scene=W.compile(map,kit.reg)
+  const loaded=performance.now()
+  // A graph prepared en route is consumed once. A graph previously used
+  // by an actor is never reused. Door and furniture changes cancel the draft.
+  const staged=provisional&&provisional.key===id
+  const scene=staged?provisional.scene:W.compile(map,kit.reg)
   X.ensure(scene.start,'Blocked start in '+map.title)
-  const visual=artwork(scene,kit.art)
+  const built=performance.now()
+  const visual=artwork(scene,kit.art,reused)
+  if(id&&!reused)remember(plates,id,visual)
+  const drawn=performance.now()
   const zone=zoneFor(scene,visual,kit.art)
   // Linked regions have their own immutable terrain canvas. Adopt it into
   // the same-origin game directly. PNG export can wait seconds for idle time
   // while the outgoing region is still animating. Single maps keep v1 play.
   if(map.spatial){
     zone.mapper.ground=visual.base
-    return {zone,assets}
+    return {zone,assets,timing:{reuse:!!reused,staged:!!staged,decode:loaded-at,compile:built-loaded,plate:drawn-built,zone:performance.now()-drawn}}
   }
   const blob=await new Promise(resolve=>visual.base.toBlob(resolve))
   X.ensure(blob,'Unable to produce ground cache')
@@ -46,13 +67,15 @@ export async function prepare(map,kit){
 
 export function createSession(root,kit,frame,options={}){
   const visit=options.restore?structuredClone(options.restore.visit):initialState(root,options.active)
+  const bitmaps=neighborhood(options.banks)
+  const plates=workingSet(options.plateBudget??(navigator.deviceMemory<=4?64:144)*1048576)
   const telemetry={trips:[],enters:[],errors:[]}
   let api,zone,busy=false,arrival,armed=false
   const optionsChanged=()=>options.change?.(visit,zone)
-  const session={root,visit,telemetry,options,get api(){return api},get zone(){return zone},
-    stats:()=>kit.stats?.(),get busy(){return busy},get area(){return localState(visit)},get map(){return zone.mapper.scene.map},
+  const session={root,visit,telemetry,bitmaps,options,get api(){return api},get zone(){return zone},
+    stats:()=>({...kit.stats?.(),plates:plates.stats(),actors:bitmaps.stats()}),get busy(){return busy},get area(){return localState(visit)},get map(){return zone.mapper.scene.map},
     attach,arrive,travel,async prepare(){
-      const draft=await prepare(regionMap(root,visit,visit.here),kit)
+      const draft=await prepare(regionMap(root,visit,visit.here),kit,plates)
       if(options.restore){
         const p=W.hex(draft.zone.mapper.scene.map,...options.restore.at.cell)
         draft.zone.start=[p.x,p.y]
@@ -75,8 +98,27 @@ export function createSession(root,kit,frame,options={}){
   }
   // One speculative route, two requests at a time. Never decode all neighbors
   // on entry. Only the final crossing can change region, time or permissions.
-  let destination,scouting=false
+  let destination,scouting=false,provisional
+  async function precompose(map,live){
+    const key=plateKey(map)
+    const scene=W.compile(map,kit.reg)
+    provisional={key,scene}
+    if(plates.read(key))return
+    const pass=floorPass(scene,kit.art)
+    let row
+    const yieldTask=()=>globalThis.scheduler?.yield?.()??new Promise(resolve=>setTimeout(resolve,0))
+    do{
+      await yieldTask()
+      if(!live())return
+      const end=performance.now()+4
+      do{row=pass.next()}while(!row.done&&performance.now()<end)
+    }while(!row.done)
+    if(!live())return
+    const surfaces=artwork(scene,kit.art,{base:row.value})
+    remember(plates,key,surfaces)
+  }
   async function scout(goal){
+    if(goal&&destination!==goal)provisional=null
     destination=goal
     if(scouting||!kit.warm||!goal)return
     const link=session.map.exits?.find(e=>!e.when&&e.cell[0]===goal.col&&e.cell[1]===goal.row)
@@ -84,7 +126,10 @@ export function createSession(root,kit,frame,options={}){
     if(!next)return
     scouting=true
     try{
-      await kit.warm(X.manifest(next,kit.reg).pieces,()=>frame.isConnected&&!busy&&destination===goal)
+      const live=()=>frame.isConnected&&!busy&&destination===goal
+      const pieces=X.manifest(next,kit.reg).pieces
+      await Promise.all([api.warmCast(next,live),kit.warm(pieces,live)])
+      if(live()&&kit.ready(pieces)&&options.direct)await precompose(regionMap(root,visit,next.id),live)
     }catch{
       // Preparation on arrival retries missing pieces and reports failures.
     }finally{
@@ -96,7 +141,7 @@ export function createSession(root,kit,frame,options={}){
     }
   }
   function arrive(z){
-    destination=null
+    provisional=destination=null
     zone=z
     const m=z.mapper
     visit.here=m.scene.map.id
@@ -148,7 +193,8 @@ export function createSession(root,kit,frame,options={}){
       frame.inert=true
       destination=null
       snapshotDoors(visit,session.map)
-      const record=await prepare(regionMap(root,visit,dest.map.id),kit)
+      const record=await prepare(regionMap(root,visit,dest.map.id),kit,plates,provisional)
+      provisional=null
       if(!frame.isConnected)return false
       const target=record.zone.mapper.scene
       const landing=target.at(dest.point)
@@ -161,9 +207,11 @@ export function createSession(root,kit,frame,options={}){
       // Preserve a legal endpoint when the old map releases its grid.
       // A suspended half-step would reappear frozen on the next visit.
       session.settle()
+      const entering=performance.now()
       await api.enter(record.zone,record.blob)
+      record.timing.enter=performance.now()-entering
       api.time(exit.minutes??2)
-      telemetry.trips.push({from,to:visit.here,ms:Math.round(performance.now()-now)})
+      telemetry.trips.push({from,to:visit.here,timing:record.timing,ms:Math.round(performance.now()-now)})
       if(telemetry.trips.length>64)telemetry.trips.shift()
       options.crossed?.(exit)
       api.note('Entered '+zone.title+'.')

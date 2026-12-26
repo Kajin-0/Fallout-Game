@@ -221,5 +221,5 @@ const rats = (() => {
     provokeNpc(t);
     return startCombat(true,t);
   }
-  return {load,draw,aim,sample,turn,marker,contains,occupies,examine,enter,disturb,incident,support,tickHelp};
+  return {page:()=>sheet,load,draw,aim,sample,turn,marker,contains,occupies,examine,enter,disturb,incident,support,tickHelp};
 })();

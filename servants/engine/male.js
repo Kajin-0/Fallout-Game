@@ -281,6 +281,10 @@ const maleMotion = (() => {
    ...humanSheets.map(async(src,i)=>{sheets[i]=await loadImage('Human motion '+i,src,60000)})
   ]);
  }
+ function runningPages(skin,id){
+  const cells=runCells[skin]?.[family(id)||'free']||[];
+  return [...new Set(cells.flat().map(c=>runPages[c[0]]))];
+ }
  function readyPages(skin,id,enqueue,player){
   const add=im=>enqueue(im,skin==="Vault" ? .45 : .56);
   const prefix=family(id)+'/';
@@ -571,7 +575,7 @@ const maleMotion = (() => {
    sample,stop:reset
   };
  }
- return {gait,readyPages,legacy,recoil,guardPose,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shotDeath,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ return {gait,runningPages,readyPages,legacy,recoil,guardPose,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shotDeath,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
 })();
 
 // Prepare only pages relevant to this district, off the combat path. Page
@@ -668,6 +672,7 @@ const combatPages=(()=>{
       bytes-=4*bm.width*bm.height;pages.delete(im);bm.close();
     }
     wanted=next;fill();
+    window.mapperSession?.api.warmMotion?.();
   }
   function blit(g,img,u,v,w,h,x,y,dw,dh){
     // Appearance.target receives the original coordinates. Its donor and
@@ -683,6 +688,7 @@ const combatPages=(()=>{
       }
       misses++;
     }
+    if(window.mapperSession?.bitmaps?.blit(g,img,u,v,w,h,x,y,dw,dh))return;
     const bm=pages.get(img);
     if(!bm||!g.canvas||armorSize>164)return g.drawImage(img,u,v,w,h,x,y,dw,dh);
     const sx=bm.width/img.naturalWidth,sy=bm.height/img.naturalHeight;

@@ -94,5 +94,5 @@ const cityCast = (() => {
     Object.assign(btn.style,{width:(w*scale+14)+'px',height:(h*scale+14)+'px',
       marginLeft:(-ox*scale-7)+'px',marginTop:(-oy*scale-7)+'px'});
   }
-  return {has, load, frame, world, portrait, sample, walkPose, corpseBox};
+  return {page:skin=>sheets[skin], has, load, frame, world, portrait, sample, walkPose, corpseBox};
 })();

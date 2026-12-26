@@ -8,7 +8,7 @@ export async function mount(host,root,kit,back,active,options={}) {
     frame.onload=ok
     frame.onerror=()=>fail(Error('Cannot load the local game entry point'))
   })
-  frame.src='../playtest.html?motionLab=1'
+  frame.src='../playtest.html?motionLab=1'+(options.benchmark?'&trial=227404':'')
   host.replaceChildren(frame)
   // Only terrain and contact shade feed the plate. All objects, roofs and
   // bodies are real depth-sorted draws on the live Servants canvas.

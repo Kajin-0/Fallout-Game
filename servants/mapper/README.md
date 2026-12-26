@@ -1,6 +1,6 @@
 # World Mapper · Dry Wells and Mile Nine
 
-[Dry Wells](DRY_WELLS.md) is a connected settlement with its own game entry and persistent saves. Mile Nine is a set of three independent workshop maps. Both use individual registered tiles and sprites. World Mapper edits the same documents the game opens. No private kit, source archive or audio is distributed here.
+[Dry Wells](DRY_WELLS.md) is a connected settlement with its own game entry and persistent saves. See [field timing](PERFORMANCE.md) for a local, exportable benchmark. Mile Nine is a set of three independent workshop maps. Both use individual registered tiles and sprites. World Mapper edits the same documents the game opens. No private kit, source archive or audio is distributed here.
 
 **Start a journey** at [Dry Wells](http://127.0.0.1:8174/mapper/game.html) on the source server. Talk to the mechanic at the roadside bay. **F1** lists controls, **L** opens the journal, **F6** saves at rest and **F7** manages journeys. Keep the same browser profile, host and port to resume automatically.
 

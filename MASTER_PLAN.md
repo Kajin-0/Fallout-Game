@@ -195,7 +195,7 @@ Each row defines one outcome. Budgets are upper estimates in hours when separate
 | F01 | 3 | Editor-authored playable map, contract below |
 | F02 | 3 | Repeatable extraction, search, placement, assembly and recovery fixtures |
 | F03 | 3 | Projection, collision, roof and occlusion scenario suite |
-| F04 | 2–3 | Modular packages, streaming and measured map cycling |
+| F04 | Expanded | The Northern Frontier. See [active queue](PROGRESS.md) for shared campaign state, measured streaming, world travel, encounters, the Auction handoff, original settlements and seven reserve tasks. Includes selected work below. |
 | F05 | 3 | Dry Wells vertical slice with saved and reloaded gameplay |
 | F06 | 2–3 | CLI creates, validates, renders and tests equivalent maps |
 | F07 | 2–3 | Versioned save, migration, recovery and world delta tests |
