@@ -167,10 +167,13 @@ function harness({pixels,reference}){
   log.paused=true;
  };
  window.testEnd=()=>{
-  const c=state.combat,defeat=log.sounds.filter(x=>x==='defeat').length;
+  // The terminal routes have distinct cues. Require the single exact one.
+  const terminal={Chest:'deathHole',Chunk:'deathChunk',Forward:'deathForward',Back:'defeat'}
+  const heard=log.sounds.filter(x=>Object.values(terminal).includes(x)||x==='deathExplode'||x==='deathBurst')
+  const c=state.combat,defeat=heard.length;
   log.hp=state.hp;log.ap=c.ap;
   if(mode.clip||mode.poison){
-   check(c.turn==='down'&&modal.open&&!c.action&&defeat===1,'defeat '+JSON.stringify(log));
+   check(c.turn==='down'&&modal.open&&!c.action&&defeat===1&&heard[0]===(mode.poison?'defeat':terminal[mode.clip]),'defeat '+JSON.stringify(log));
    const death=c.death;
    if(mode.poison)check(!death&&!log.pools.length,'poison');
    else{
