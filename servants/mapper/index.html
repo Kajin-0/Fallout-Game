@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>World Mapper · Servants of the Gate</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="mapper.css">
+<script type="module" src="editor.mjs"></script>
+</head>
+<body>
+<header class="mainbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 36 36" aria-hidden="true">
+      <path d="M2 20 18 29 34 20M2 25 18 34 34 25M2 13 18 4 34 13 18 22Z"/>
+      <path d="m10 17.5 16-9M10 8.5l16 9" opacity=".6"/>
+    </svg>
+    <div>World Mapper<small>SERVANTS OF THE GATE</small></div>
+  </div>
+  <div class="filebar">
+    <button id="new" data-icon="new" title="Create a blank yard">New</button>
+    <button id="open" data-icon="open" title="Open a map or import JSON (Ctrl O)">Open</button>
+    <button id="save" data-icon="save" title="Save in this browser (Ctrl S)">Save</button>
+    <button id="export" data-icon="download" title="Download a portable map file (Ctrl Shift S)">Export</button>
+  </div>
+  <span class="spacer"></span>
+  <span id="status" aria-live="polite"></span>
+  <button id="help" aria-label="Shortcuts and help" title="Shortcuts (?)" data-icon="help"></button>
+  <button class="primary" id="play" data-icon="play" disabled>Play <kbd>F5</kbd></button>
+</header>
+<main>
+  <aside id="library">
+    <div class="heading"><h2>Asset library</h2><span id="count" class="number"></span></div>
+    <div class="search"><i data-icon="search"></i><input type="search" id="search" placeholder="Search name or tag" aria-label="Search assets"><kbd>/</kbd></div>
+    <div id="groups" role="group" aria-label="Asset category"></div>
+    <div id="cards" aria-label="Asset thumbnails"></div>
+  </aside>
+  <section class="workspace">
+    <div id="tools" class="tools">
+      <div class="cluster" id="modes">
+        <button data-mode="select" data-icon="pointer" title="Select and move (V)" aria-label="Select and move"></button>
+        <button data-mode="paint" data-icon="paint" title="Place the active piece (B)" aria-label="Place a piece"></button>
+        <button data-mode="pan" data-icon="hand" title="Pan (H or hold Space)" aria-label="Pan"></button>
+        <button data-mode="spawn" data-icon="pin" title="Set player start (S)" aria-label="Set player start"></button>
+      </div>
+      <div class="cluster">
+        <button id="undo" data-icon="undo" title="Undo (Ctrl Z)" aria-label="Undo"></button>
+        <button id="redo" data-icon="redo" title="Redo (Ctrl Shift Z)" aria-label="Redo"></button>
+      </div>
+      <span class="spacer"></span>
+      <div class="cluster toggles">
+        <button id="grid" data-icon="grid" title="Tile grid (G)">Grid</button>
+        <button id="roof" data-icon="roof" title="Cut away the roof and near walls (R)">Cutaway</button>
+        <button id="collision" data-icon="hex" title="Walkable hexes and blockers (C)">Collision</button>
+      </div>
+    </div>
+    <div id="view">
+      <canvas id="field" aria-label="Map viewport" tabindex="0"></canvas>
+      <div id="mapTag"><span class="dot"></span><strong id="mapTitle"></strong><span id="dimensions"></span></div>
+      <div id="zoom">
+        <button id="out" data-icon="minus" title="Zoom out" aria-label="Zoom out"></button>
+        <button id="percent" title="Native scale (1)">100%</button>
+        <button id="in" data-icon="plus" title="Zoom in" aria-label="Zoom in"></button>
+        <button id="fit" data-icon="fit" title="Fit map (F)" aria-label="Fit map"></button>
+      </div>
+      <div id="toast" role="status" hidden></div>
+      <div id="loading">Opening local kit…</div>
+    </div>
+    <div id="context"></div>
+  </section>
+  <aside id="inspector">
+    <div class="heading"><h2>Inspector</h2><button id="clear" title="Map settings (Esc)" data-icon="sliders" aria-label="Map settings"></button></div>
+    <div id="info"></div>
+    <section class="summary">
+      <div class="line"><h3>Map layers</h3><small id="worldSize"></small></div>
+      <div id="layers"></div>
+      <div id="check"></div>
+    </section>
+  </aside>
+</main>
+<footer><span id="coords">X — &nbsp; Y —</span><span id="snap"></span><span class="spacer"></span><span id="hint"></span></footer>
+<section id="session" hidden>
+  <nav><button id="back" data-icon="back">Return to editor <kbd>F5</kbd></button><strong id="playing"></strong><span class="spacer"></span><span>Click to walk · Shift + click to run · Home to center</span></nav>
+  <div id="host"></div>
+  <div id="starting">Starting Servants…</div>
+</section>
+<dialog id="dialog"><div class="heading"><h2 id="dialogTitle"></h2><button data-icon="close" id="dismiss" aria-label="Close"></button></div><div id="body"></div></dialog>
+<input id="import" type="file" accept=".json,application/json" hidden>
+</body>
+</html>

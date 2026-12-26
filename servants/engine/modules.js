@@ -5763,11 +5763,12 @@ function crossDoor(room){
   update(room?(state.reserve?'Rain tank running. Doors lead outside.':!state.tag?'Pump house · Check the green screen.':objective()[0]):state.reserve?'Both tanks ready. Use the yard terminal.':'Back in the yard. '+objective()[0]);
 }
 function findPath(a,b,blocked=null){
+  const checkedEdges=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.mapper;
   const todo=[a], from=new Map([[a,null]]);
   for(let n=0;n<todo.length;n++){
     const u=todo[n];if(u===b)break;
     const next=u.near.slice().sort((p,q)=>dist(p.x-b.x,p.y-b.y)-dist(q.x-b.x,q.y-b.y));
-    for(const v of next)if(v!==blocked&&!from.has(v)&&!window.traceWall(u,v)&&
+    for(const v of next)if(v!==blocked&&!from.has(v)&&(checkedEdges||!window.traceWall(u,v))&&
       !rats.occupies(v)&&!(a===player.cell&&inBattle()&&yardDog.occupies(v))){todo.push(v);from.set(v,u)}
   }
   if(!from.has(b))return [];
@@ -6097,6 +6098,7 @@ function locate(e){
   if(yardMode16!=='attack'){const _di=hitDrop21(x,y);if(_di>=0)return {id:'__drop:'+_di};}
   if(!state.room&&window.ACTIVE_ZONE_ID!=='processingGate'){
     const z=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID];
+    if (z?.mapper) return {cell:z.mapper.cellAt(x,y)};
     const dog=yardDog.bounds();
     if(dog&&x>=dog[0]&&y>=dog[1]&&x<=dog[0]+dog[2]&&y<=dog[1]+dog[3])return {id:'zactor:yardDog',actor:state.dog};
     if(z?.zoneActors?.length){

@@ -207,6 +207,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     }
     if(tryFieldSkill(item.id, item))return;
     if(item.id==='yardDog')return yardDog.interact();
+    if (currentZone()?.mapper) return currentZone().mapper.use(item.id);
     window.runZoneAction(item.zoneId, item.id, item);
   }
 
@@ -1103,6 +1104,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     // Collect player + companion + zoneActors and sort by feet Y for authentic Fallout 2 depth sorting
     const drawables = [{ y: player.y, draw: () => unit(player, 0) }];
     drawables.push(...scenePieces);
+    z.mapper?.enqueue(drawables, ctx, player, dt);
     yardDog.enqueue(drawables);
     const activeComp = typeof companionPresentHere === 'function' ? companionPresentHere() : null;
     if (activeComp) {
@@ -1210,6 +1212,12 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     // Rebuild authentic Fallout 2 trimetric walkable hex grid (84 x 32) for this zone
     const targetList = isAnnex ? house : cells;
     targetList.length = 0;
+    // Authored zones share their exact hex objects and checked edges with
+    // the mapper. Keep ordinary district grids and legacy save indices intact.
+    if (z.mapper) {
+      targetList.push(...z.mapper.cells);
+      return;
+    }
     const W = z.width, H = z.height;
     const yStart = z.gridYStart ?? 240;
     const maxCols = Math.ceil(W / HEX_W) + 1;
