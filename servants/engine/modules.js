@@ -2244,6 +2244,8 @@ function getNpcCombatant(id,zoneId=window.ACTIVE_ZONE_ID){
     if(src.skin==='Rat')Object.assign(rec,{kind:'rat',isRat:true,perception:4,apMax:5});
     if(src.actorRef?.fieldSpec){
       rec.hostile=!!sp.hostile;
+      rec.watch=rec.hostile;
+      rec.stats=sp.stats;rec.skills=sp.skills;rec.skill=sp.skill??55;
       rec.xp=sp.xp??0;
       rec.endurance=sp.endurance??5;rec.agility=sp.agility??6;
       rec.apMax=sp.apMax??8;
@@ -4961,6 +4963,7 @@ function battleTick(dt){
   }
   if(a.kind==='down'){
     c.turn='down';c.action=null;
+    if(window.mapperSession?.defeat)return window.mapperSession.defeat(restoreDuel);
     show('Servants of the Gate   /   Defeated','You fell in Vault City','Try the fight again with the supplies you carried into it.',
       [['Retry fight.',restoreDuel,'gold'],['Restart Act I.',restart]],'','defeatPanel',restoreDuel);return;
   }
@@ -6788,7 +6791,9 @@ function approachSkill(skill,id,meta){
   const anchor=prop?.anchor;
   const actorSpec=actor&&!actor.moved?SERVANTS_ZONES[zone]?.zoneActors?.find(a=>a.id===key):null;
   // Fixtures have authored walk-up points, often outside the solid art.
-  let fixed=!actor&&!trap&&(anchor?activeNearest(...anchor):prop?.cell);
+  const m=SERVANTS_ZONES[zone]?.mapper;
+  let fixed=!actor&&!trap&&(m?.approach&&prop?.goal ? m.approach(prop,player.cell) : anchor?activeNearest(...anchor):prop?.cell);
+  if(m?.approach&&prop?.goal&&!fixed)return warn('No clear approach.');
   const nearSpots=()=>activeGrid().filter(p=>localRange(p,subject)<=1.55&&
     !window.traceChannel(p,subject,'interact')&&(!trap||dist(p.x-trap.x,p.y-trap.y)>66)&&
     (!actor||localRange(p,actor)>.48)).sort((a,b)=>localRange(player,a)-localRange(player,b));

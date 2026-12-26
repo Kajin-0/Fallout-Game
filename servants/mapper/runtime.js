@@ -12,6 +12,14 @@
   // Register before the campaign's capture-phase Load shortcut.
   let exit,current;
   window.addEventListener('keydown', e => {
+    const s=window.mapperSession;
+    if(s&&(e.key==='F1'||s.options.direct&&['F4','F5','F6','F7'].includes(e.key))){
+      e.preventDefault();e.stopImmediatePropagation();
+      if(e.repeat||modal.open)return;
+      if(e.key==='F1')return guide();
+      if(e.key==='F6')return s.options.save?.();
+      return s.options.menu?.(e.key);
+    }
     if(e.key==='F7'&&current?.cycleDebug){
       e.preventDefault();e.stopImmediatePropagation()
       if(!e.repeat){update('Overlay · '+(current.cycleDebug()||'off'));renderScene16()}
@@ -27,6 +35,138 @@
     maleMotion.gait.select(value);
     return true;
   };
+  const escape=text=>String(text??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  function tell(heading,title,copy,choices,kind='',back){
+    show(escape(heading),escape(title),escape(copy).replaceAll('\n','<br>'),
+      choices.map(([label,action,style])=>[escape(label),action,style]),'',kind,back);
+  }
+  function clock(){return 'Day '+(Math.floor(state.clockMin/1440)+1)+' · '+formatClock21().time}
+  function road(){return route}
+  function changeDoor(id,open){
+    current.changeDoor(id,open,[{...player,nextCell:route[0]},...current.actors()]);
+    window.rebuildZoneGrid(ACTIVE_ZONE_ID);
+    window.refreshZoneMarkers();renderScene16();
+    audio.play('door');
+  }
+  function join(t){
+    if(!t||state.companion||t.dead)return;
+    const bag={...t.loot},weapons={};
+    if(t.weapon){
+      bag[t.weapon]??=1;
+      const w=goods[t.weapon].weapon;
+      if(w.capacity)weapons[t.weapon]={rounds:t.rounds||0,ammoType:w.ammo[0]};
+    }
+    state.companion={
+      id:t.id,name:t.name,skin:t.skin,appearance:t.appearance,portrait:t.skin,scale:t.scale,
+      defaultSkin:t.skin,weapon:t.weapon,defaultWeapon:t.weapon,customWeapon:null,customArmor:null,armor:null,
+      maxHP:t.maxHP,hp:t.hp,ac:t.ac,dt:t.dt,dr:t.dr,skill:t.skill,faction:t.faction,
+      bag,weapons,playerGiven:{},carryMax:110,caps:t.caps||0,preferredSkills:['smallGuns','unarmed'],
+      distance:'medium',tactic:'defensive',waitingZone:null,dead:false,downed:false,x:t.x,y:t.y,dir:t.dir,
+      zoneId:ACTIVE_ZONE_ID,movingPose:0,hitT:0,bark:'I’ve got your back!'
+    };
+    mapperSession.visit.away[t.id]=true;
+    delete state.npcCombat[t.key];
+    window.refreshZoneMarkers();syncCompanionMarker2274();
+    update(t.name+' is with you. Click your companion for orders or trade.');
+  }
+  function survey(){
+    const map=current.scene.map;
+    show('Area survey  /  '+clock(),escape(map.title),'',[
+      [gridOn?'Hide hex grid.':'Show hex grid.',()=>{hide();toggleGrid()}],['Close.',hide,'gold']
+    ],'<canvas class="auto16" width="836" height="470" aria-label="Local roads, buildings and crossings"></canvas>'+
+      '<p class="sub">Gold · You &nbsp; Green · Passages &nbsp; Chalk · Buildings</p>');
+    const g=$('.auto16').getContext('2d'),s=Math.min(826/map.width,460/map.height);
+    g.fillStyle='#0f1916';g.fillRect(0,0,836,470);
+    g.translate((836-s*map.width)/2,(470-s*map.height)/2);
+    g.save();g.scale(s,s);g.filter='grayscale(1) brightness(.42)';g.drawImage($('#plate'),0,0);
+    g.filter='none';g.fillStyle='#b0c1a057';g.strokeStyle='#dbd6b2';g.lineWidth=4;
+    for(const e of current.scene.groundObjects){
+      if(!e.solid)continue;
+      for(const shape of e.shapes){
+        g.beginPath();for(const {x,y} of shape)g.lineTo(x,y);g.closePath();g.fill();
+        if(e.p.layer==='walls')g.stroke();
+      }
+    }
+    g.restore();
+    function pin(p,label,col,yOffset=0){
+      const x=p.x*s,y=p.y*s;
+      g.fillStyle=col;g.beginPath();g.arc(x,y,6,0,7);g.fill();
+      g.font='bold 15px Panel, sans-serif';g.lineWidth=4;g.strokeStyle='#0c120b';
+      const lx=Math.max(2,Math.min(map.width*s-g.measureText(label).width,x-18)),ly=y+(yOffset||-11);
+      g.strokeText(label,lx,ly);g.fillText(label,lx,ly);
+    }
+    for(const e of map.exits||[])pin(mapperSession.zone.zoneProps['way-'+e.id].goal,e.label,'#a7dc8d');
+    for(const o of map.objects)if(o.landmark)pin(o,o.landmark,'#dedabe');
+    pin(player,'You','#f4c05e',19);
+  }
+  function guide(){
+    tell('Field notes',mapperSession.root.title,
+      'Click the ground to walk. Shift-click or double-click to run. Move the pointer to an edge to scroll. Home finds you.\n'+
+      'Click a person to talk or a fixture to use it. Hold the button for more actions. Gold crossings link areas. G shows the grid.\n'+
+      'Right-click to cycle movement, command and attack. Space ends a turn. Enter ends combat. S opens Skilldex. I opens inventory.\n'+
+      'L opens your log. C shows your character. '+(mapperSession.options.direct?'F6 saves. F7 loads. Esc opens the field menu.':'F5 goes back to the mapper. Preview changes are temporary.'),
+      [['Survey this area.',survey],['Close.',hide]]);
+  }
+  function projectMenu(){
+    const s=mapperSession;
+    const choices=[['Resume.',hide,'gold'],['Field log.',s.journal],['Area survey.',survey]];
+    if(s.options.direct)choices.push(['Save and load.',()=>{hide();s.options.menu?.()}]);
+    else choices.push(['Return to editor.',exit]);
+    choices.push(['Character.',()=>character(projectMenu)],[alwaysRun16?'Always run · On':'Always run · Off',()=>{
+      alwaysRun16=!alwaysRun16;renderStatus16();projectMenu();
+    }],[wantSound?'Mute audio.':'Enable audio.',()=>{toggleSound();projectMenu()}],['Controls.',guide]);
+    tell(s.root.title+'  /  '+clock(),'Field menu','',choices);
+  }
+  function installProject(s){
+    const h=s.root.hero||{};
+    state.npcCombat={};state.merchants={};
+    Object.assign(state,{caps:h.caps??0,bag:{...h.bag},clockMin:s.visit.minute,hp:h.hp??65,maxHP:h.maxHP??90,
+      armor:null,hands:[null,null],reserved:[0,0],active:0,rounds:0,history:[],appearance:h.appearance||''});
+    if(h.weapon){
+      equip(state,h.weapon);
+      const w=goods[h.weapon].weapon;
+      if(w.capacity)weaponState(h.weapon).rounds=Math.min(w.capacity,h.rounds||0);
+    }
+    if(h.armor)wear(state,h.armor);
+    s.hydrate?.();
+    Appearance.apply(state.appearance);
+    window.tickDistrictClock=dt=>{
+      s.visit.walked+=Math.min(dt,.1);
+      if(s.visit.walked>=5){s.visit.walked-=5;s.api.time(1)}
+    };
+    const use=window.applyFieldSkill;
+    window.applyFieldSkill=(skill,id,meta)=>s.useSkill(skill,id)||use(skill,id,meta);
+    const originalSnapshot=duelSnapshot;
+    duelSnapshot=()=>{s.settle();return originalSnapshot()};
+    const dismiss=dismissCompanion2274;
+    dismissCompanion2274=()=>{
+      const cp=state.companion;
+      if(!cp||!s.visit.away[cp.id])return dismiss();
+      const home=s.root.maps.find(m=>m.actors?.some(a=>a.id===cp.id));
+      const actor=home?.actors.find(a=>a.id===cp.id);
+      dismiss();
+      if(!actor||cp.dead)return;
+      delete s.visit.away[cp.id];
+      const zone='mapper-'+home.id;
+      const z=SERVANTS_ZONES[zone];
+      if(z){
+        const t=getNpcCombatant(cp.id,zone);
+        t.x=cp.x;t.y=cp.y;t.dir=cp.dir;t.moved=true;
+        syncNpcVisual(t);
+      }
+      s.visit.dismissed[actor.id]={hp:cp.hp,loot:{...cp.bag},caps:cp.caps,weapon:cp.weapon,rounds:cp.weapons?.[cp.weapon]?.rounds||0};
+      if(z){s.initRoster();window.refreshZoneMarkers()}
+    };
+    menu=projectMenu;
+    $('#menu').onclick=projectMenu;
+    $('#grid').onclick=survey;
+    automap16=survey;
+    openPipBoy21=s.journal;
+    $('#log').onclick=s.journal;
+    $('#log').title='Field log (L)';
+    $('#grid').title='Area survey (G for grid)';
+    objective=()=>[s.zone?.title||s.root.title,''];
+  }
   window.startMapperPlay = async (zone,blob,back,session) => {
     exit=back;
     const start=performance.now();
@@ -36,6 +176,17 @@
     }
     window.mapperSession=session||null;
     session?.attach({
+      road,clock,door:changeDoor,join,map:survey,hide,show:tell,facing:toward,distance:localRange,
+      party:()=>openCompanionControl2274(session.journal),battle:inBattle,canRest:()=>!inBattle()&&!hasEngagedHostile(),
+      xp:n=>awardXP21(n,'field work'),sound:id=>audio.play(id),item:id=>goods[id]?.name||id,
+      hurt:n=>{
+        state.hp=Math.max(1,state.hp-n);audio.play('impact');
+        spawnFloat16(player,'−'+n+' HP','damage');update('The trap goes off! '+state.hp+' HP left.');
+      },
+      barter:(id,actor,back)=>openBarter21(id,back,{actor}),
+      time:n=>{advanceClock21(n);session.visit.minute=state.clockMin;tickChems2274()},
+      skill:skillVal16,stat:k=>effectiveStat2274(k),
+      fight:t=>{t.hostile=true;t.watch=false;return startCombat(true,t)},
       enter:enterRegion, note:update, warn, get state(){return state}, get player(){return player},
       live:()=>!!(ready&&player&&state.hp>0&&!state.ending&&!modal.open),
       free:()=>!!(player&&!player.moving&&!inBattle()&&!motion20&&!modal.open&&!gate18&&!state.ending&&state.hp>0),
@@ -44,6 +195,7 @@
       draw:()=>renderScene16(), sync:syncNpcVisual,
       refresh:()=>{window.rebuildZoneGrid(ACTIVE_ZONE_ID);window.refreshZoneMarkers();renderScene16()}
     });
+    if(session)installProject(session);
     await enterRegion(zone,blob,true);
   };
   async function enterRegion(zone,blob,initial=false) {
@@ -55,8 +207,10 @@
 
     const opened=new Set();
     const m=current=zone.mapper;
+    window.mapperSession?.prepareResidents(zone);
     if(m.scene.map.spatial)m.actors=()=>[
       ...Object.values(state.npcCombat||{}).filter(a=>a.zoneId===zone.id),
+      ...(m.reserved?.()||[]),
       companionPresentHere() && {...state.companion,nextCell:followSteps.get(state.companion)?.to}
     ].filter(Boolean);
     m.use=(id,itemRef)=>{
@@ -97,11 +251,12 @@
         for(const a of Object.values(state.npcCombat||{}))if(a.zoneId===old.id)a.cell=null;
       }
     }
-    if(initial)state.history=[];
+    if(initial&&!window.mapperSession?.options.restore)state.history=[];
     window.mapperSession?.arrive(zone);
     if(initial){
       update(window.mapperSession?zone.title+'. Click the ground to walk.':'Workshop playtest. Click the ground to walk.');
       if(!window.mapperSession?.options.direct)update('F5 returns to the mapper.');
+      if(window.mapperSession?.root.hero?.intro&&!mapperSession.options.restore)update(mapperSession.root.hero.intro);
     }
     await document.getElementById('plate').decode();
     renderScene16();

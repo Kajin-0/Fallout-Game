@@ -12,7 +12,7 @@ export async function mount(host,root,kit,back,active,options={}) {
   host.replaceChildren(frame)
   // Only terrain and contact shade feed the plate. All objects, roofs and
   // bodies are real depth-sorted draws on the live Servants canvas.
-  const session=X.isProject(root)?createSession(root,kit,frame,{...options,active}):null
+  const session=X.isProject(root)?createSession(root,kit,frame,{...options,active,exit:back}):null
   const [{zone,blob}]=await Promise.all([session?session.prepare():prepare(root,kit),loaded])
   if(!frame.isConnected)return
   await frame.contentWindow.startMapperPlay(zone,blob,back,session)

@@ -90,3 +90,16 @@
 #body #inspectStage img{max-width:none;max-height:none}
 #body .wide section p{font-size:12px}
 #body .wide section input[type="number"]{padding:6px}
+#body .attributes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+#body .attributes input{padding-inline:5px}
+#body .wide :is(.row,label){min-width:0}
+#body textarea{width:100%;color:#cee9dc;resize:vertical;border-radius:5px;background:#11181a;border:1px solid #394449;padding:8px;font:12px/1.45 monospace;tab-size:2}
+#body details{color:#a0d6c1;font-size:12px;line-height:1.5}
+#body summary{cursor:pointer}
+#body details p{margin-top:8px;overflow-wrap:anywhere}
+#studio .focusPerson{padding:9px;border-radius:6px;background:#253336;display:grid;gap:6px;overflow-wrap:anywhere}
+#studio .focusPerson button{min-height:26px;font-size:12px}
+#studio h3{margin-right:auto}
+#body .wide .row>label{flex:1 1 0;min-width:0}
+#body .wide .row>label.check{flex:0 1 auto;align-self:end;min-height:35px}
+#body .wide .row{width:100%;align-items:end}

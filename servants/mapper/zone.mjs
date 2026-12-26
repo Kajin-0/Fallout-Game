@@ -57,12 +57,12 @@ function crossing(ctx,m,e){
 // A small authored record maps to the same combatant shape as district NPCs.
 export function actorSource(a){
   const st=a.stats||{},skill=a.skills||{}
-  return {id:a.id,name:a.name,x:a.x,y:a.y,skin:a.skin||'Peasant',appearance:a.appearance||'',
+  return {id:a.id,name:a.name,role:a.role,x:a.x,y:a.y,skin:a.skin||'Peasant',appearance:a.appearance||'',
     scale:a.scale||.96,dir:a.dir??2,examine:a.examine||a.name,fieldSpec:{
       hp:a.hp??(15+3*(st.endurance??5)),ac:a.ac??(st.agility??6),dt:a.dt||0,dr:a.dr||0,
       perception:st.perception,agility:st.agility,endurance:st.endurance,apMax:5+Math.floor((st.agility??6)/2),
-      weapon:a.weapon||null,skill:skill[a.weapon?'smallGuns':'unarmed']??55,flee:a.ai==='flee',brawler:a.ai==='guard',
-      hostile:a.hostile||false,loot:{...a.bag},caps:a.caps||0,xp:a.xp??0,faction:a.faction||'neutral'
+      stats:{...st},skills:{...skill},weapon:a.weapon||null,skill:skill[a.weapon==='spear'?'meleeWeapons':a.weapon?'smallGuns':'unarmed']??55,flee:a.ai==='flee',brawler:a.ai==='guard',
+      hostile:a.ai==='hostile'||a.hostile||false,loot:{...a.bag},caps:a.caps||0,xp:a.xp??0,faction:a.faction||'neutral'
     }}
 }
 
@@ -71,7 +71,7 @@ export function zoneFor(scene,visual,art) {
   const zone={
     id:'mapper-'+map.id,title:map.title.replace(/[&<>]/g,''),width:map.width,height:map.height,actorSize:148,
     start:[scene.start.x,scene.start.y],gridYStart:map.hexY,
-    zoneActors:map.spatial?(map.actors||[]).map(actorSource):[],buildings:[],exits:[],walls:[],
+    indoor:!!map.indoor,zoneActors:map.spatial?(map.actors||[]).map(actorSource):[],buildings:[],exits:[],walls:[],
     mapper:{}
   }
   const m=zone.mapper
@@ -107,6 +107,7 @@ export function zoneFor(scene,visual,art) {
     m.animating=()=>[...m.reveal.values()].some(v=>v>0&&v<1)
     m.actors=()=>[]
     m.path=(a,b,blocked)=>W.route(a,b,{blocked,occupied:W.occupancy(scene,m.actors())})||[]
+    m.talk=(actor,start)=>W.approach(scene,actor,start,W.occupancy(scene,m.actors()))
     m.approach=(item,start)=>item.exit?scene.at(item.goal):W.approach(scene,item.goal,start,W.occupancy(scene,m.actors()))
     m.closeTo=(item,p)=>item.exit?p.cell===scene.at(item.goal):Math.hypot(p.x-item.goal.x,(p.y-item.goal.y)*1.45)<138&&
       !scene.trace(p,item.goal,'interact',item.subject)

@@ -1,5 +1,7 @@
 // Region changes keep one Servants instance. Only visit state is mutable.
 // The same session controller runs in a disposable F5 preview and in direct play.
+import {field} from './field.mjs'
+import {residents} from './residents.mjs'
 import * as W from './world.mjs'
 import * as X from './project.mjs'
 import {artwork} from './render.mjs'
@@ -7,10 +9,10 @@ import {zoneFor} from './zone.mjs'
 
 export function initialState(root,entry=root.entry){
   return {format:'servants.visit',version:1,project:root.id,revision:root.revision,here:entry,
-    minute:(root.hero?.hour??10)*60,regions:{},flags:{},tokens:{},journal:{},standing:{},rewards:{}}
+    minute:(root.hero?.hour??10)*60,walked:0,regions:{},seen:{},deaths:{},away:{},dismissed:{},flags:{},tokens:{},journal:{},standing:{},rewards:{}}
 }
 export function localState(save,id=save.here){
-  return save.regions[id]??={visits:0,doors:{},containers:{},memory:{},actors:{},flags:{}}
+  return save.regions[id]??={visits:0,doors:{},paths:{},fired:{},unlocked:{},disarmed:{},containers:{},memory:{},actors:{},flags:{}}
 }
 export function regionMap(root,save,id){
   const map=structuredClone(X.page(root,id))
@@ -44,6 +46,15 @@ export function createSession(root,kit,frame,options={}){
     attach,arrive,travel,prepare:()=>prepare(regionMap(root,visit,visit.here),kit)}
   function attach(runtime){
     api=runtime
+    Object.assign(session,field(session),residents(session),{
+      defeat:retry=>{
+        const again=()=>{api.hide();retry();session.initRoster()}
+        const choices=[['Retry the encounter.',again,'gold']]
+        if(options.direct)choices.push(['Load an earlier save.',()=>options.menu?.('F7')])
+        else choices.push(['Return to editor.',options.exit])
+        api.show(root.title,'You fell in '+session.map.title,'A fight can start differently next time.',choices,'defeatPanel',again)
+      }
+    })
     options.setup?.(session)
   }
   function arrive(z){
@@ -68,6 +79,7 @@ export function createSession(root,kit,frame,options={}){
       const e=(session.map.exits||[]).find(x=>x.step&&x.cell[0]===hero.cell.col&&x.cell[1]===hero.cell.row)
       if(e){armed=false;travel(e)}
     }
+    session.initRoster()
     session.entered?.()
     optionsChanged()
     telemetry.enters.push({id:visit.here,at:[api.player.cell.col,api.player.cell.row]})
@@ -101,7 +113,7 @@ export function createSession(root,kit,frame,options={}){
       X.ensure(cell,'The landing is occupied.')
       record.zone.start=[cell.x,cell.y]
       await api.enter(record.zone,record.blob)
-      visit.minute+=exit.minutes??2
+      api.time(exit.minutes??2)
       telemetry.trips.push({from,to:visit.here,ms:Math.round(performance.now()-now)})
       if(telemetry.trips.length>64)telemetry.trips.shift()
       session.crossed?.(exit)

@@ -1,5 +1,6 @@
 // The project is an envelope around ordinary version-one maps. Never write
 // a visited door, a dead actor or a playtest inventory into this document.
+import {checkContent} from './content.mjs'
 import * as W from './world.mjs'
 import {channels,hit} from './spatial.mjs'
 import {destination} from './zone.mjs'
@@ -124,6 +125,7 @@ export function validate(root,base){
     }
     for(const t of a.floor||[])ensure(t.length===3&&Number.isInteger(t[0])&&Number.isInteger(t[1])&&reg.get(t[2])?.layer==='terrain','Invalid assembly floor')
   }
+  checkContent(root)
   return root
 }
 export function decode(text,base){

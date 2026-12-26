@@ -1,0 +1,156 @@
+// Ambient movement uses the same free edges as combat. The step book
+// holds live grid references only. Never serialize those into the visit.
+import * as W from './world.mjs'
+
+export function residents(session){
+  const {api,visit}=session
+  const steps=new Map(),wait=new Map()
+  let roster=[],check=0,wasFighting=false,lastCell
+  const active=a=>!visit.away[a.id]
+  function prepareResidents(z){
+    for(const a of z.zoneActors){
+      a.hiddenWhen=()=>!active(a)
+    }
+  }
+  function enter(){
+    steps.clear();wait.clear();lastCell=null;check=0
+    roster=session.map.actors||[]
+    const m=session.zone.mapper,animate=m.animating
+    m.animating=()=>steps.size>0||animate?.()
+    m.reserved=()=>{
+      const held=[]
+      for(const {from,to} of steps.values())held.push(from,to)
+      return held
+    }
+    m.hold=id=>wait.set(id,10)
+    for(const [i,a] of roster.entries()){
+      if(!active(a))continue
+      const t=api.actor(a.id)
+      if(!t)continue
+      if(visit.dismissed[a.id]){Object.assign(t,visit.dismissed[a.id]);delete visit.dismissed[a.id]}
+      wait.set(a.id,.22+(i*1.73)%3)
+      api.sync(t)
+    }
+    session.installShops()
+  }
+  function update(t,step,progress){
+    t.x=step.from.x+(step.to.x-step.from.x)*progress
+    t.y=step.from.y+(step.to.y-step.from.y)*progress
+    t.moved=true
+    t.cell=progress<.5?step.from:step.to
+    t.movingPose=progress===0||progress===1?0:1+Math.min(7,Math.floor(progress*8))
+    api.sync(t)
+  }
+  function settle(){
+    for(const [id,step] of steps){
+      const t=api.actor(id)
+      if(t&&!t.dead)update(t,step,step.t<.5?0:1)
+    }
+    steps.clear()
+  }
+  function alarm(side){
+    for(const a of roster){
+      if(!active(a)||a.faction!==side)continue
+      const t=api.actor(a.id)
+      if(!t||t.dead)continue
+      t.hostile=true;t.watch=true
+    }
+  }
+  function mobile(a,t){
+    return ['wander','investigate','patrol'].includes(a.ai)||a.patrol?.length||t.investigate
+  }
+  function next(a,t){
+    const m=session.zone.mapper,s=m.scene,cell=s.at(t)
+    if(!cell)return
+    const taken=W.occupancy(s,m.actors(),t)
+    for(const c of [...api.road(),api.player.cell,...m.reserved()])taken.add(c)
+    for(const e of session.map.exits||[])taken.add(s.at(W.hex(session.map,...e.cell)))
+    taken.add(s.start)
+    const d=session.area.paths[a.id]??={index:0,seed:1+Math.abs(Math.floor(a.x*141+a.y))}
+    let target
+    if(t.investigate){
+      target=s.at(t.investigate)
+      if(!target||api.distance(t,target)<1.5){delete t.investigate;return}
+    }else if(a.patrol?.length){
+      const get=()=>s.at(W.hex(session.map,...a.patrol[d.index]))
+      target=get()
+      if(cell===target){d.index=(d.index+1)%a.patrol.length;return}
+    }else if(a.ai==='wander'){
+      const choices=cell.near.filter(c=>!taken.has(c)&&api.distance(c,a)<(a.reach||3))
+      d.seed=(Math.imul(1664525,d.seed)+1013904223)>>>0
+      return choices[d.seed%choices.length]
+    }else target=s.at(a)
+    if(target&&target!==cell){
+      const route=W.route(cell,target,{occupied:taken})
+      return route?.[0]
+    }
+  }
+  function engage(){
+    const m=session.zone.mapper
+    for(const a of roster){
+      if(!active(a))continue
+      const t=api.actor(a.id)
+      if(!t||t.dead||t.ko||t.escape||t.prone)continue
+      const distance=api.distance(api.player,t)
+      if(distance>(a.reach??4)||m.hidden(t)||m.trace(t,api.player,'sight'))continue
+      if(a.ai==='guard'&&!t.hostile){
+        const h=api.player
+        if(distance<=2)t.dir=api.facing(h.x-t.x,h.y-t.y)
+      }
+      if(!t.hostile||api.state.sneak&&distance>1.6||!api.free())continue
+      // Aggression is local. A sentry can see through a window but must
+      // find a valid path or a clear shot before initiating an attack.
+      if((!t.weapon||m.trace(t,api.player,'shot'))&&!W.route(t.cell,api.player.cell))continue
+      t.watch=false;api.fight(t)
+      return
+    }
+  }
+  function advance(dt){
+    if(api.battle()){
+      if(!wasFighting){
+        settle()
+        for(const a of roster){
+          if(a.ai!=='investigate'||!active(a))continue
+          const t=api.actor(a.id)
+          if(t&&!t.dead&&api.distance(t,api.player)*(1+(session.zone.mapper.trace(t,api.player,'sound')?.opacity||0)*3)<7)
+            t.investigate={x:api.player.x,y:api.player.y}
+        }
+      }
+      wasFighting=true
+      return
+    }
+    if(wasFighting||api.player.cell!==lastCell){
+      wasFighting=false
+      session.seenDeaths()
+      lastCell=api.player.cell
+    }
+    visit.minute=api.state.clockMin
+    session.triggers()
+    if(!api.live())return
+    check-=dt
+    if(check<=0){check=.24;engage()}
+    if(api.battle())return
+    for(const a of roster){
+      if(!active(a))continue
+      const rec=api.actor(a.id)
+      if(!rec||rec.dead||rec.ko||rec.prone||rec.escape||!mobile(a,rec))continue
+      const step=steps.get(a.id)
+      if(step){
+        step.t=Math.min(1,step.t+dt/.41)
+        update(rec,step,step.t)
+        if(step.t>=1){
+          steps.delete(a.id)
+          if(a.ai==='wander')wait.set(a.id,1.95)
+        }
+        continue
+      }
+      const pause=(wait.get(a.id)||0)-dt
+      if(pause>0){wait.set(a.id,pause);continue}
+      const to=next(a,rec),from=session.zone.mapper.scene.at(rec)
+      if(!to){wait.set(a.id,1.6);continue}
+      rec.dir=api.facing(to.x-from.x,to.y-from.y)
+      steps.set(a.id,{from,to,t:0})
+    }
+  }
+  return {prepareResidents,advance,alarm,settle,initRoster:enter}
+}

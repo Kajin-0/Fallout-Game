@@ -1,6 +1,7 @@
 import * as W from './world.mjs'
 import * as X from './project.mjs'
 import * as B from './construction.mjs'
+import {author} from './author.mjs'
 import {icon} from './icons.mjs'
 import {channels} from './spatial.mjs'
 import {path,pick,drawPiece} from './render.mjs'
@@ -28,6 +29,7 @@ export function workspace(api){
   let pane='assets',sets=[],pending,query='',pictures=new Map()
   const favorites=new Set(Array.isArray(prefs.favorites)?prefs.favorites:[])
   const recent=Array.isArray(prefs.recent)?prefs.recent:[]
+  const writing=author(api,{begin,center,refresh})
   const desk={favorites,recent,tab,reset,brush,refresh,handlePoint,key,preview,remember,samples,bindSamples}
   const item=()=>state().selection[0]
   const selectedID=()=>item()?.p.id||state().doc.terrain[ui.selected]||ui.brush
@@ -371,7 +373,7 @@ export function workspace(api){
       ui.points.push({...mouse,y:mouse.y+(kit.reg.get(ui.brush).layer==='roof'?W.ROOF:0)})
       api.render();return true
     }
-    if(!job)return false
+    if(!job)return pane==='field'&&local()&&ui.mode==='select'&&writing.hit(mouse)
     if(job.type==='assembly'){
       const ids=[]
       const ok=edit(m=>{
@@ -462,7 +464,7 @@ export function workspace(api){
         for(const e of doc.exits||[])label(W.hex(doc,...e.cell),e.label,'#ffda94')
       if(!hidden.has('people'))for(const a of doc.actors||[]){
         if(!ui.cut&&scene.roofCells.has(W.address(doc,a)))continue
-        label(a,ui.tags||pane==='field'?a.name:'',a.hostile?'#ff9f89':'#91ebd6',8)
+        label(a,ui.tags||pane==='field'?a.name:'',a.hostile||a.ai==='hostile'?'#ff9f89':'#91ebd6',8)
       }
       if(job&&mouse&&['exit','move-exit'].includes(job.type))label(W.hexAt(doc,mouse),'',scene.at(mouse)?'#adf8de':'#f6887b',11)
       if(points.length){
@@ -471,6 +473,7 @@ export function workspace(api){
         for(const a of guide)label(a,'','#ffdd90',4)
       }
       if(doc.boundary&&(pane==='build'||ui.debug)){path(g,doc.boundary.map(([x,y])=>({x,y})));g.strokeStyle='#ffd791';g.stroke()}
+      if(pane==='field'&&local())writing.draw(g,z,label)
       job?.overlay?.(g,z,mouse,label)
     }
   }
@@ -489,12 +492,11 @@ export function workspace(api){
     details()
   }
   function people(){
+    if(local())return writing.panel()
     const {doc}=state()
     $('studio').innerHTML='<article><h2>Residents</h2><p>'+esc(doc.title)+'</p>'+
-      (local()?'<div class="level-list">'+(doc.actors||[]).map(a=>el('person="'+a.id+'"',esc(a.name))).join('')+'</div>':
-        '<p>People and jobs travel with the project.</p>'+row(btn('startProject','Start project','affirm')))+'</article>'
+      '<p>People and jobs travel with the project.</p>'+row(btn('startProject','Start project','affirm'))+'</article>'
     on('startProject',startProject)
-    buttons('[data-person]',({person})=>center(doc.actors.find(a=>a.id===person)))
   }
   function samples(){return '<h3>Connected maps</h3>'+btn('openProject',icon('sets')+'Start a project')}
   function bindSamples(){on('openProject',startProject)}

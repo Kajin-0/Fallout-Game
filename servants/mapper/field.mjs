@@ -1,0 +1,197 @@
+// Contact is resolved only after the game finishes the walk to a legal
+// approach hex. All mutation goes to the visit or the live Servants state.
+import {apply,entry,matches,jobText} from './ledger.mjs'
+import {hex} from './world.mjs'
+
+export function field(session){
+  const {root,visit,api}=session
+  const name=o=>o.label||session.zone.mapper.scene.ids.get(o.id)?.p.label||o.id
+  const resident=id=>session.map.actors?.find(a=>a.id===id)
+  const back=()=>api.hide()
+  const text=(...lines)=>lines.filter(Boolean).join('\n')
+  function talk(id,source,node){
+    const d=root.dialogues[id],actor=source&&resident(source.id)?api.actor(source.id):null
+    if(actor&&(actor.dead||actor.hostile))return back()
+    const key=node||entry(session,d)
+    const line=d.nodes[key]
+    const title=source?.name||(source?name(source):session.map.title)
+    const options=[]
+    if(actor){
+      if(!node)visit.seen[actor.id]=(visit.seen[actor.id]||0)+1
+      session.area.memory[actor.id]=key
+    }
+    for(const c of line.choices){
+      if(!matches(session,c.when))continue
+      if(c.trade&&!source?.shop||c.follow&&(!actor||api.state.companion))continue
+      options.push([c.label,()=>{
+        if(!matches(session,c.when))return talk(id,source)
+        if(!matches(session,c.test))return talk(id,source,c.fail)
+        if(!apply(session,c.apply))return
+        if(c.trade)return trade(source,()=>talk(id,source))
+        if(c.next)return talk(id,source,c.next)
+        back()
+        if(c.follow&&actor)api.join(actor,source)
+        if(c.fight&&actor&&!api.battle())api.fight(actor)
+      }])
+    }
+    if(!options.length)options.push(['Leave.',back])
+    api.show(actor?session.map.title+'  /  '+(source.role||'Local'):session.map.title,title,line.text,options,'dialogue')
+  }
+  function trade(a,done=back){
+    api.barter('stall-'+a.id,api.actor(a.id),done)
+  }
+  function installShops(){
+    const s=api.state
+    s.merchants??={}
+    for(const a of session.map.actors||[]){
+      if(a.shop)s.merchants['stall-'+a.id]??={name:a.name,caps:a.shop.caps??0,bag:{...a.shop.bag},barter:a.shop.barter??30}
+    }
+  }
+  // Storage is a delta, not a refill on every visit. Inspecting a dry
+  // drawer does not grant a reward. Ordinary stock uses the game's pack.
+  function stock(o){
+    const spec=o.contents||{}
+    return session.area.containers[o.id]??={bag:{...spec.bag},tokens:{...spec.tokens},caps:spec.caps||0,opened:false}
+  }
+  function box(o){
+    const c=stock(o)
+    const take=()=>{
+      if(!c.opened&&o.contents?.apply&&!apply(session,o.contents.apply))return
+      c.opened=true
+      apply(session,{tokens:c.tokens,bag:c.bag,caps:c.caps})
+      c.tokens={};c.bag={};c.caps=0
+      back()
+      api.sound('pickup')
+    }
+    const goods=[...Object.entries(c.bag).map(([k,n])=>n+' × '+api.item(k)),
+      ...Object.entries(c.tokens).map(([k,n])=>n+' × '+root.tokens[k])]
+    if(c.caps)goods.push('$'+c.caps)
+    const choices=[]
+    if(goods.length)choices.push(['Take everything.',take,'gold'])
+    if(goods.length>1)for(const label of Object.keys(c.bag).slice(0,6)){
+      choices.push(['Take '+api.item(label)+'.',()=>{
+        if(!c.opened&&o.contents?.apply&&!apply(session,o.contents.apply))return
+        c.opened=true
+        apply(session,{bag:{[label]:c.bag[label]}})
+        delete c.bag[label];box(o)
+      }])
+    }
+    choices.push(['Close.',back])
+    api.show(session.map.title+'  /  Storage',name(o),text(o.examine,goods.length?goods.join('  ·  '):'Empty.'),choices)
+  }
+  function door(o,unlock=false){
+    if(unlock)o.door.locked=false
+    try{
+      api.door(o.id,!o.door.open)
+      api.note(name(o)+(o.door.open?' opens.':' closes.'))
+    }catch(e){api.warn(e.message)}
+  }
+  function interact(o,skill){
+    const a=o.action,k=o.lock,area=session.area
+    if(o.trap&&!area.disarmed[o.id]){
+      if(skill==='traps'){
+        if(api.skill(skill)<(o.trap.level??25))return api.warn(o.trap.hint||'Too delicate to risk.')
+        area.disarmed[o.id]=true
+        return api.note('Disarmed the trap on '+name(o)+'.')
+      }
+      if(skill)return api.warn(o.trap.hint||'You spot a wire under tension.')
+      api.show('A wire runs under the catch',name(o),o.trap.hint||'Opening this will spring the trap.',[
+        ['Pull it anyway.',()=>{area.disarmed[o.id]=true;back();api.hurt(o.trap.damage)}],['Back away.',back]])
+      return
+    }
+    if(o.door?.locked||(!o.door&&k&&!area.unlocked[o.id])){
+      if(!(k?.key&&visit.tokens[k.key])&&!(skill==='lockpick'&&k?.level&&api.skill(skill)>=k.level))
+        return api.warn(k?.hint||'Locked.')
+      if(o.door)o.door.locked=false
+      else area.unlocked[o.id]=true
+      api.note('Unlocked '+name(o)+'.')
+    }
+    if(o.door)return door(o)
+    if(o.container)return box(o)
+    if(!a)return api.note(o.examine||name(o))
+    if(a.skill&&skill!==a.skill||!matches(session,a.test))return api.warn(a.fail||o.examine||'No response.')
+    if(!apply(session,a.apply))return
+    if(a.target)door(session.zone.mapper.scene.ids.get(a.target).o,true)
+    if(a.dialogue)talk(a.dialogue,o)
+  }
+  function use(id,item){
+    if(item.kind==='actor'){
+      const a=resident(id)
+      if(!a)return false
+      if(a.dialogue)talk(a.dialogue,a)
+      else if(a.shop)trade(a)
+      else if(a.ai==='companion'&&!api.state.companion)api.show(session.map.title,a.name,a.examine||'Room for one more?',[
+        ['Come along.',()=>{back();api.join(api.actor(a.id),a)}],['Stay here.',back]])
+      else api.note(a.examine||a.name)
+      return true
+    }
+    const o=session.zone.mapper.scene.ids.get(item.subject)?.o
+    if(!o)return false
+    if(o.door||o.action||o.container){
+      interact(o)
+      return true
+    }
+    return false
+  }
+  function useSkill(skill,key){
+    const item=session.zone.zoneProps[key]
+    const o=item&&session.zone.mapper.scene.ids.get(item.subject)?.o
+    if(!o)return false
+    if(!session.zone.mapper.closeTo(item,api.player))api.warn('No clear reach.')
+    else if(o.action?.skill===skill||skill==='lockpick'&&(o.door||o.lock)||skill==='traps'&&o.trap)interact(o,skill)
+    else api.warn('That won’t help here.')
+    return true
+  }
+  function checkExit(e){
+    if(matches(session,e.when))return true
+    api.warn(e.denied||'No passage.')
+    return false
+  }
+  function triggers(){
+    if(!api.free())return
+    for(const t of session.map.triggers||[]){
+      if(session.area.fired[t.id]||!matches(session,t.when))continue
+      const p=hex(session.map,...t.cell)
+      if(api.distance(api.player,p)>(t.radius??0)+.01||session.zone.mapper.trace(api.player,p,'interact'))continue
+      if(apply(session,t.apply)){
+        session.area.fired[t.id]=true
+        if(t.dialogue)talk(t.dialogue)
+      }
+      break
+    }
+  }
+  function journal(){
+    const choices=Object.entries(visit.journal).map(([id,j])=>{
+      const q=root.quests[id]
+      return [(j.state==='done'?'✓ ':j.state==='failed'?'× ':'· ')+q.title,()=>{
+        api.show('Field log  /  '+j.state,q.title,jobText(session,id),[['Back to log.',journal],['Close.',back]],'',journal)
+      }]
+    })
+    const items=Object.keys(visit.tokens).map(k=>root.tokens[k]+(visit.tokens[k]>1?' × '+visit.tokens[k]:''))
+    const reputation=Object.entries(visit.standing).map(([k,n])=>k+' '+(n>0?'+':'')+n)
+    const label=(choices.length?'':'No jobs recorded.\n')+
+      (items.length?'Carried separately  ·  '+items.join(', ')+'\n':'')+
+      (reputation.length?'Standing  ·  '+reputation.join('    '):'')
+    choices.push(['Survey the area.',api.map])
+    if(api.state.companion)choices.push(['Travel companion.',api.party])
+    choices.push(['Rest here.',rest],['Close.',back])
+    api.show('Field log  /  '+api.clock(),session.map.title,label,choices)
+  }
+  function rest(){
+    if(!api.canRest())return api.warn('No chance of sleep here.')
+    const wait=h=>{back();api.time(60*h);api.note('Time passes. '+api.clock())}
+    api.show('Rest  /  '+api.clock(),session.map.title,'Wait without leaving the area.',[
+      ['One hour.',()=>wait(1)],['Four hours.',()=>wait(4)],['Eight hours.',()=>wait(8)],['Back.',journal]],'',journal)
+  }
+  const seenDeaths=()=>{
+    for(const a of session.map.actors||[]){
+      const live=api.actor(a.id)
+      if(!live?.dead||visit.deaths[a.id])continue
+      visit.deaths[a.id]=true
+      if(!a.onDeath)continue
+      if(a.onDeath.quest?.state==='failed'&&visit.journal[a.onDeath.quest.id]?.state!=='open')continue
+      apply(session,a.onDeath)
+    }
+  }
+  return {talk,use,useSkill,journal,checkExit,installShops,triggers,seenDeaths}
+}

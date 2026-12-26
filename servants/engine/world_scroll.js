@@ -282,7 +282,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     const moved = item.kind === 'actor' && state.npcCombat?.[npcKey(item.zoneId, item.id)];
     const origin = route[0] || player.cell;
     const m=currentZone()?.mapper;
-    const dest = m?.approach && item.goal ? m.approach(item,origin)
+    if(item.kind==='actor')m?.hold?.(item.id);
+    const dest = m?.talk && moved ? m.talk(moved,origin)
+      : m?.approach && item.goal ? m.approach(item,origin)
       : item.kind === 'actor' && typeof window.bestTalkCell2274 === 'function'
       ? window.bestTalkCell2274(moved?.moved ? { x: moved.x, y: moved.y } : { x: item.x, y: item.y }, moved?.moved ? null : item.anchor, origin)
       : (moved?.moved ? nearest(moved.x, moved.y + 36) : nearest(...(item.anchor || [item.x, item.y + 36])));
