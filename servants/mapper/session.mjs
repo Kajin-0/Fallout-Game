@@ -73,7 +73,30 @@ export function createSession(root,kit,frame,options={}){
     if(options.restore)session.hydrate=()=>hydrate(session,options.restore)
     options.setup?.(session)
   }
+  // One speculative route, two requests at a time. Never decode all neighbors
+  // on entry. Only the final crossing can change region, time or permissions.
+  let destination,scouting=false
+  async function scout(goal){
+    destination=goal
+    if(scouting||!kit.warm||!goal)return
+    const link=session.map.exits?.find(e=>!e.when&&e.cell[0]===goal.col&&e.cell[1]===goal.row)
+    const next=link&&X.landing(root,link)?.map
+    if(!next)return
+    scouting=true
+    try{
+      await kit.warm(X.manifest(next,kit.reg).pieces,()=>frame.isConnected&&!busy&&destination===goal)
+    }catch{
+      // Preparation on arrival retries missing pieces and reports failures.
+    }finally{
+      scouting=false
+      if(!busy&&frame.isConnected){
+        kit.prune()
+        if(destination&&destination!==goal)scout(destination)
+      }
+    }
+  }
   function arrive(z){
+    destination=null
     zone=z
     const m=z.mapper
     visit.here=m.scene.map.id
@@ -95,6 +118,8 @@ export function createSession(root,kit,frame,options={}){
       session.advance?.(dt)
       options.tick?.(dt)
       const hero=api.player
+      const goal=hero.moving?api.road().at(-1):null
+      if(goal!==destination)scout(goal)
       if(hero.cell!==arrival)armed=true
       if(!armed||hero.moving||!api.free())return
       const e=(session.map.exits||[]).find(x=>x.step&&x.cell[0]===hero.cell.col&&x.cell[1]===hero.cell.row)
@@ -121,6 +146,7 @@ export function createSession(root,kit,frame,options={}){
     try{
       busy=true
       frame.inert=true
+      destination=null
       snapshotDoors(visit,session.map)
       session.leaving?.()
       const record=await prepare(regionMap(root,visit,dest.map.id),kit)

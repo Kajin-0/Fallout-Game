@@ -60,6 +60,29 @@ export function residency(reg,decode,{budget=96*1024*1024,limit=192,lanes=6}={})
   async function prepare(ids){
     await Promise.all([...new Set(ids)].map(need))
   }
+  // Keep the visible region pinned while walking. Only use the remaining
+  // allowance for the destination, first refreshing pieces already shared.
+  async function warm(ids,live){
+    const held=new Set()
+    for(const scope of scopes.values())for(const id of scope)held.add(id)
+    for(const id of ids)if(art.has(id)){need(id);held.add(id)}
+    let room=budget
+    for(const id of held)room-=art.get(id)?.bytes||0
+    const queue=[]
+    for(const id of ids){
+      if(held.has(id))continue
+      const p=reg.get(id)
+      const bytesMax=bytes(p)*(p.layer==='terrain'?2:3.25)
+      if(room<bytesMax)continue
+      if(queue.length+held.size>=limit)break
+      room-=bytesMax
+      queue.push(id)
+    }
+    for(let i=0;i<queue.length&&live();i+=2){
+      await prepare(queue.slice(i,i+2))
+      if(live())prune()
+    }
+  }
   // Visible counts refer to the last submitted object list. Floor and roof
   // tile sources are flattened into their own surfaces at map preparation.
   art.inView=ids=>{lastView=ids}
@@ -70,5 +93,5 @@ export function residency(reg,decode,{budget=96*1024*1024,limit=192,lanes=6}={})
       visibleIds:[...new Set(lastView)],pinned:Object.fromEntries([...scopes].map(([k,s])=>[k,s.size])),
       gpuResident:null}
   }
-  return {art,prepare,retain,prune,pin,stats,ready:ids=>ids.every(k=>art.has(k))}
+  return {art,prepare,warm,retain,prune,pin,stats,ready:ids=>ids.every(k=>art.has(k))}
 }
