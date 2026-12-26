@@ -1,5 +1,9 @@
 // Small inline line icons keep the workbench independent of fonts and CDNs.
 const paths = {
+  sets:'M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 18h7m-3.5-3.5v7',
+  lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+  unlock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0M12 14v3',
+  path:'M2 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0ZM8 18h9a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8M16 6a3 3 0 1 0 6 0 3 3 0 1 0-6 0Z',
   new:'M5 3h9l5 5v13H5ZM14 3v6h5M8 14h8m-4-4v8',
   open:'M3 18V5h7l2 3h8v3M3 19l3-8h16l-3 8Z',
   save:'M4 3h13l4 4v14H3V3ZM8 3v6h8V3M7 21v-8h10v8',

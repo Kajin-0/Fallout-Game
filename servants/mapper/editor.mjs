@@ -1,6 +1,7 @@
 import * as W from './world.mjs'
 import {artwork,loadKit,pick} from './render.mjs'
 import {viewport} from './viewport.mjs'
+import * as D from './drafting.mjs'
 import {icon} from './icons.mjs'
 
 const $=id=>document.getElementById(id)
@@ -8,7 +9,24 @@ const canvas=$('field')
 const prefix='servants.mapper.v1.'
 const categories={all:'All',terrain:'Terrain',walls:'Walls',props:'Props',roof:'Roof'}
 const ui={grid:false,cut:true,debug:false,mode:'select',selected:null,brush:'oil',group:'all'}
-const undo=[], redo=[]
+Object.assign(ui,{selection:[],tune:false,paths:false,size:1,room:'',cutWalls:false})
+const locks=new Set(), undo=[], redo=[]
+let survey,clipboard,saveWhenOpened
+const samples=new Map()
+const members=()=>ui.selection.map(id=>scene.ids.get(id)).filter(Boolean)
+const selection=()=>ui.selection.length ? [...ui.selection] : ui.selected
+function choose(value) {
+  ui.selection=(Array.isArray(value)?value:[value]).filter(id=>scene.ids.has(id))
+  ui.selected=ui.selection[0] || (typeof value==='string' && value.includes(',') ? value : null)
+  if (ui.selection.length!==1) ui.tune=false
+}
+function defaults() {
+  const p=brush()
+  return {
+    ...(ui.room && ['roof','walls'].includes(p.layer)?{group:ui.room}:{}),
+    ...(p.layer==='walls' && ui.cutWalls?{cutaway:true}:{})
+  }
+}
 let kit,view,source,doc,scene,visual,saved='',drag,mouse,space=false,scheduled=false,messageTimer
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const on=(id,fn)=>$(id).addEventListener('click',fn)
@@ -34,24 +52,40 @@ function render() {
     scheduled=false
     const opts={scene,visual,...ui,debug:ui.debug||ui.mode==='spawn'}
     if (drag?.stroke) opts.stroke=drag.stroke
-    if (drag?.moving) opts.ghost=W.describe(drag.moving,kit.reg)
-    if (inside(mouse) && !space && !drag?.pan) {
-      if (ui.mode==='paint') {
+    if (drag?.moving) opts.ghosts=drag.moving.map(o=>W.describe(o,kit.reg))
+    if (drag?.marquee) opts.marquee={a:drag.world,b:mouse}
+    const hovering=inside(mouse) && !space && !drag?.pan
+    if (hovering) {
+      if (ui.mode==='paint' && !locks.has(brush().layer)) {
         const p=brush()
-        if (p.layer==='terrain') opts.hoverTile={cell:W.address(doc,mouse),id:p.id}
-        else opts.ghost=W.describe({proto:p.id,...W.snap(doc,p,mouse,mouse.free)},kit.reg)
+        if (p.layer==='terrain') {
+          opts.hoverTile={cell:W.address(doc,mouse),id:p.id}
+          const cells=drag?.stroke || new Map()
+          if (!drag) for (const key of D.sweep(doc,mouse,mouse,ui.size).keys()) cells.set(key,p.id)
+          opts.stroke=cells
+        } else {
+          opts.ghosts=pointsForBrush(drag).map(point=>W.describe({proto:p.id,...point,...defaults()},kit.reg))
+        }
       }
       if (ui.mode==='spawn') opts.spawn=W.hexAt(doc,mouse)
     }
+    $('trace').hidden=!(hovering && ui.paths && scene.start)
+    if (!$('trace').hidden) {
+      const ray=opts.trace=D.trace(scene,survey.back,mouse)
+      const length=ray.route.length
+      $('trace').textContent=(length ? (length-1)+' steps' : 'No path')+'  ·  '+
+        (ray.obstacle?'Sight blocked by '+ray.obstacle:'Clear sight')
+    }
     view.render(opts)
     $('percent').textContent=Math.round(view.cam.zoom*100)+'%'
-    canvas.style.cursor=drag?.pan?'grabbing':space||ui.mode==='pan'?'grab':ui.mode==='select'?'default':'crosshair'
+    canvas.style.cursor=drag?.pan?'grabbing':space||ui.mode==='pan'?'grab':ui.mode==='select'&&!ui.tune?'default':'crosshair'
   })
 }
 
 function selectMode(mode,selection=null) {
   ui.mode=mode
-  ui.selected=selection
+  ui.tune=false
+  choose(selection)
   drag=null
   if (mode==='paint' && brush().layer==='roof') ui.cut=false
   update()
@@ -60,14 +94,16 @@ function selectMode(mode,selection=null) {
 function list() {
   const words=$('search').value.toLowerCase().trim().split(/\s+/)
   const pieces=kit.catalog.pieces.filter(p=>{
-    const term=[p.id,p.label,p.layer,...p.tags].join(' ').toLowerCase()
+    const family=$('family').value
+    if (family && family!==p.family && family!==p.bank) return false
+    const term=[p.id,p.label,p.layer,p.family,p.bank,p.orientation,...p.tags].join(' ').toLowerCase()
     return (ui.group==='all'||p.layer===ui.group) && words.every(w=>term.includes(w))
   })
   $('count').textContent=pieces.length
   $('groups').innerHTML=Object.entries(categories).map(([id,title])=>
     '<button data-group="'+id+'" aria-pressed="'+(id===ui.group)+'">'+title+'</button>').join('')
   $('cards').innerHTML=pieces.map(p=>
-    '<button data-proto="'+p.id+'" title="'+escape(p.label)+' · '+categories[p.layer]+'" aria-pressed="false">'+
+    '<button data-proto="'+p.id+'" title="'+escape(p.label)+' · '+escape(p.family||categories[p.layer])+' · '+escape(p.orientation||p.axis||'fixed')+'" aria-pressed="false">'+
     '<img src="kit/'+p.thumb+'" alt="" draggable="false"><span>'+escape(p.label)+'</span></button>'
   ).join('') || '<p>No matches in this category</p>'
   $('cards').scrollTop=0
@@ -90,42 +126,88 @@ function check(name,label,value) {
 function number(name,label,value,min,max) {
   return '<label>'+label+'<input type="number" min="'+min+'" max="'+max+'" step="1" value="'+value+'" data-field="'+name+'"></label>'
 }
+function groupTools(en) {
+  const attached=members().some(e=>e.o.bundle)
+  return '<div class="inline-tools">'+
+    (en && ui.selection.length>1?'<button id="link">Group</button>':'')+
+    (attached?'<button id="unlink">Ungroup</button>':'')+
+    '<button id="copy">Copy</button><button id="makeSet">Save set</button></div>'+
+    '<div class="row"><button id="duplicate">'+icon('copy')+'Duplicate</button>'+
+    '<button class="danger" id="delete" title="Delete (Del)">'+icon('delete')+'Delete</button></div>'
+}
+function field(name,label,value) {
+  return '<label>'+label+'<input data-field="'+name+'" maxlength="46" type="text" placeholder="bay" value="'+escape(value)+'"></label>'
+}
 function inspector() {
   const en=selected(), at=ui.selected?.includes(',') && ui.selected
   let html='<div class="block">'
-  if (en) {
+  if (en && ui.selection.length>1) {
+    const list=members(), linked=en.o.bundle && list.every(e=>e.o.bundle===en.o.bundle)
+    html+='<h3>'+ui.selection.length+' objects'+(linked?' · Group':'')+'</h3>'+
+      '<p>Drag together. Shift adds or removes a selection. Ctrl picks one member.</p>'+
+      '<div class="row">'+number('x','Lead X',en.o.x,-160,doc.width+160)+number('y','Lead Y',en.o.y,-72,doc.height+72)+'</div>'
+    const structure=list.filter(e=>e.p.layer!=='props')
+    if (structure.length) {
+      const groups=new Set(structure.map(e=>e.group))
+      html+=field('group','Room for walls and roofs',groups.size===1?structure[0].group:'')
+      const walls=structure.filter(e=>e.dx)
+      if (walls.length) html+=check('cutaway','Cut away selected walls',walls.every(e=>e.o.cutaway))
+    }
+    html+=groupTools(en)
+  } else if (en) {
     const {o,p}=en
     const [dx,dy]=o.offset||[0,0]
     html+=preview(p,o.id)+'<label>Name<input data-field="label" type="text" maxlength="48" value="'+escape(o.label||p.label)+'"></label>'+
       '<div class="row">'+number('x','Floor X',o.x,-160,doc.width+160)+number('y','Floor Y',o.y,-72,doc.height+72)+'</div>'+
-      '<div class="row">'+number('dx','Art offset X',dx,-128,128)+number('dy','Art offset Y',dy,-128,128)+'</div></div>'+
-      '<div class="block"><h3>Properties</h3>'
+      '<div class="row">'+number('dx','Art offset X',dx,-128,128)+number('dy','Art offset Y',dy,-128,128)+'</div>'
+    if (p.layer==='props') {
+      const [rx=20,ry=12]=en.foot
+      html+='<details id="shape" '+(ui.tune?'open':'')+'><summary>Anchor &amp; footprint</summary>'+
+        '<p>Click inside the image to move its floor pin. The art stays in place. Orange blocks movement.</p>'+
+        '<div class="row">'+number('rx','Radius X',rx,1,280)+number('ry','Radius Y',ry,1,280)+'</div>'+
+        '<div class="row">'+number('slope','Slope %',Math.round(en.slope*100),-100,100)+
+        '<button id="resetShape">Reset</button></div></details>'
+    }
     if (p.layer!=='roof') html+=check('solid','Blocks movement',en.solid)+check('sight','Blocks sight',en.sight)
     if (p.layer==='props') html+=check('container','Parts container',o.container)
     if (p.layer==='walls') html+=check('cutaway','Cut away on entry',o.cutaway)
-    if (p.layer!=='props') html+='<label>Room group<input data-field="group" type="text" maxlength="40" value="'+escape(en.group)+'"></label>'
-    html+='<div class="row"><button id="duplicate">'+icon('copy')+'Duplicate</button>'+
-      '<button class="danger" id="delete" title="Delete (Del)">'+icon('delete')+'Delete</button></div>'
+    if (p.layer!=='props') html+=field('group','Room group',en.group)+'<div class="inline-tools"><button id="roomSelect">Select room</button></div>'
+    html+=groupTools(en)
   } else if (at && doc.terrain[at]) {
     const p=kit.reg.get(doc.terrain[at])
     html+=preview(p,'Tile  '+at)+'<p>Ground stays beneath the objects above it. Choose another terrain tile to paint.</p>'+
       '<div class="row"><button id="sample">'+icon('paint')+'Use as brush</button></div>'
   } else if (ui.mode==='paint') {
     const p=brush(), file=kit.catalog.sources[p.source].file.split('/').at(-1)
-    html+=preview(p,categories[p.layer])+'<p>'+escape(p.tags.join(' · '))+'</p>'+
-      '<p>'+(p.layer==='terrain'?'Drag across the ground to paint a strip.':p.layer==='roof'?'Place above the floor. Press R to cut away the roof.':
-        'Click to place. Hold Alt for free placement. Press V to move an object.')+'</p>'+
-      '<p class="note">'+escape(file)+'<br>'+p.pixels.join(' × ')+' px · '+p.id+'</p>'
+    html+=preview(p,(p.family||categories[p.layer])+' · '+(p.orientation||'fixed'))+'<p>'+escape(p.tags.join(' · '))+'</p>'
+    if (p.layer==='terrain'||p.layer==='roof') {
+      html+='<div class="inline-tools">'+[1,3,5].map(n=>'<button data-size="'+n+'" aria-pressed="'+(ui.size===n)+'">'+n+' × '+n+'</button>').join('')+'</div>'
+    }
+    if (p.layer==='walls'||p.layer==='roof') html+=field('room','Room group',ui.room)
+    if (p.layer==='walls') html+=check('cutWalls','Cut away on entry',ui.cutWalls)
+    html+='<p>'+({terrain:'Drag to paint a continuous strip.',roof:'Drag to tile a room. Press R to see below the roof.',
+      walls:'Drag along the wall to repeat it. Snap to a joint or hold Alt to place freely.',
+      props:'Click to place. Hold Alt for free placement. V selects a piece.'})[p.layer]+'</p>'+
+      '<p class="note">'+escape(file)+'<br>'+p.pixels.join(' × ')+' px · '+p.id+'<br>Grade '+p.grade+' · '+(p.bank||'F01')+'</p>'
+    if (locks.has(p.layer)) html+='<p class="bad">Unlock this layer below to paint.</p>'
   } else {
     html+='<h3>Map settings</h3><label>Map title<input type="text" data-field="title" maxlength="64" value="'+escape(doc.title)+'"></label>'+
-      '<div class="line"><span>Player start</span><small>Hex '+doc.spawn.join(', ')+'</small></div>'+
+      '<div class="line">Start hex <span class="number">'+doc.spawn.join(', ')+'</span></div>'+
       '<div class="row"><button id="changeStart">'+icon('pin')+'Set start on map</button></div></div>'+
-      '<div class="block"><h3>Editing</h3><p>Pick a piece from the library to place it. Select an object to inspect or drag it. The gold hex marks your start.</p>'
+      '<div class="block"><h3>Editing</h3><p>Pick a piece to place. Shift-click several or drag a box on open ground. Ctrl G groups them.</p>'
   }
+  if (clipboard?.length) html+='<div class="inline-tools"><button id="paste">Paste '+clipboard.length+' here</button></div>'
   $('info').innerHTML=html+'</div>'
-  if (en) {on('delete',remove);on('duplicate',duplicate)}
-  if ($('sample')) on('sample',()=>activate(doc.terrain[at]))
-  if ($('changeStart')) on('changeStart',()=>selectMode('spawn'))
+  const controls={delete:remove,duplicate,link:()=>link(true),unlink:()=>link(false),copy:copySelection,
+    paste:()=>paste(clipboard),makeSet:saveSet,changeStart:()=>selectMode('spawn'),sample:()=>activate(doc.terrain[at]),
+    roomSelect:()=>selectRoom(en),resetShape:()=>edit(m=>{
+      const o=m.objects.find(o=>o.id===en.o.id)
+      for (const k of ['foot','pivot','slope','offset']) delete o[k]
+    })}
+  for (const [id,fn] of Object.entries(controls)) if ($(id)) on(id,fn)
+  for (const btn of $('info').querySelectorAll('[data-size]')) btn.onclick=()=>{ui.size=Number(btn.dataset.size);update()}
+  const shape=$('shape')
+  if (shape) shape.ontoggle=()=>{if (shape.isConnected) {ui.tune=shape.open;render()}}
 }
 function update() {
   const active=brush()
@@ -138,16 +220,18 @@ function update() {
   $('redo').disabled=!redo.length
   $('play').disabled=!(scene.start && scene.cells.length>1)
   for (const el of $('modes').children) el.setAttribute('aria-pressed',el.dataset.mode===ui.mode)
-  for (const [id,k] of [['grid','grid'],['roof','cut'],['collision','debug']]) $(id).setAttribute('aria-pressed',ui[k])
+  for (const [id,k] of [['grid','grid'],['roof','cut'],['collision','debug'],['paths','paths']]) $(id).setAttribute('aria-pressed',ui[k])
   $('context').innerHTML=icon(({select:'pointer',paint:'paint',spawn:'pin',pan:'hand'})[ui.mode])+
-    escape(({select:'Select   ·   Click to inspect or drag to move',paint:'Place   ·   '+active.label+'   ·   Esc to finish',
+    escape(({select:'Select   ·   Shift adds   ·   Drag open ground to box-select',paint:'Place   ·   '+active.label+'   ·   Esc to finish',
       spawn:'Set start   ·   Choose an open hex',pan:'Pan   ·   Drag to move the view'})[ui.mode])
   $('snap').textContent=ui.mode==='paint'?({terrain:'Tile brush',walls:'Wall corners',roof:'Roof tiles',props:'Hex snap'})[active.layer]:'Floor plane'
   $('hint').textContent='Space + drag   Pan     ·     Wheel   Zoom     ·     F   Fit     ·     ?   Shortcuts'
   const counts={terrain:Object.keys(doc.terrain).length,walls:0,props:0,roof:0}
   for (const {p} of scene.entries) counts[p.layer]++
   $('layers').innerHTML=Object.entries(counts).map(([k,v])=>'<div class="line">'+icon(k)+categories[k]+
-    '<div class="spacer"></div><span class="number">'+v+'</span></div>').join('')
+    '<div class="spacer"></div><span class="number">'+v+'</span><button data-lock="'+k+'" aria-label="Lock '+categories[k]+
+    '" title="'+(locks.has(k)?'Unlock ':'Lock ')+categories[k]+'" aria-pressed="'+locks.has(k)+'">'+icon(locks.has(k)?'lock':'unlock')+'</button></div>').join('')
+  $('warnings').textContent=survey.warnings.slice(0,4).join(' · ')+(survey.warnings.length>4?' …':'')
   $('check').classList.toggle('bad',$('play').disabled)
   $('check').innerHTML=$('play').disabled?icon('warning')+'Move the blocked start':icon('check')+scene.cells.length+' reachable hexes'
   markBrush()
@@ -164,60 +248,150 @@ function install(next) {
   const picture=artwork(compiled,kit.art)
   doc=next
   scene=compiled
+  survey=D.survey(compiled)
   visual=picture
 }
 function load(next,baseline) {
   install(next)
   undo.length=redo.length=0
   saved=baseline
+  saveWhenOpened=read('saved.'+doc.id)
+  locks.clear()
+  ui.room=''
+  ui.cutWalls=false
+  ui.size=1
   view.fit(doc)
   ui.cut=true
   mouse=null
   selectMode('select')
 }
-function edit(change,select=ui.selected) {
+function edit(change,select=selection()) {
   try {
     const next=structuredClone(doc)
     change(next)
     const prev=snapshot()
+    if (D.lockedChange(doc,next,kit.reg,locks)) throw Error('Unlock the affected layers first.')
+    if (D.roofOverlap(next,kit.reg) && !D.roofOverlap(doc,kit.reg)) throw Error('Roof tiles already occupy that space.')
     if (JSON.stringify(next)!==prev) {
       install(next)
-      undo.push({text:prev,selected:ui.selected})
+      undo.push({text:prev,selected:selection()})
       if (undo.length>60) undo.shift()
       redo.length=0
       backup()
     }
-    ui.selected=select
+    choose(select)
     update()
-  } catch(e) {toast(e.message,true);update()}
+    return true
+  } catch(e) {toast(e.message,true);update();return false}
 }
 function history(from,to) {
   if (!from.length) return
-  const prev=from.pop()
-  to.push({text:snapshot(),selected:ui.selected})
-  install(W.decode(prev.text,kit.reg))
+  const item=from.at(-1), next=W.decode(item.text,kit.reg)
+  if (D.lockedChange(doc,next,kit.reg,locks)) return toast('Unlock the affected layers to use this history step.',true)
+  to.push({text:snapshot(),selected:selection()})
+  from.pop()
+  install(next)
   backup()
-  selectMode('select',prev.selected)
+  selectMode('select',item.selected)
 }
 function activate(id) {
   ui.brush=id
   mouse=null
   selectMode('paint')
+  canvas.focus()
 }
 function remove() {
-  const e=selected()
-  if (!e) return
+  if (!ui.selection.length) return
   ui.mode='select'
-  edit(m=>m.objects=m.objects.filter(o=>o.id!==e.o.id),null)
+  edit(m=>m.objects=m.objects.filter(o=>!ui.selection.includes(o.id)),null)
+}
+function copySelection() {
+  if (!ui.selection.length) return
+  clipboard=structuredClone(members().map(e=>e.o))
+  toast('Copied '+clipboard.length+' · Point and press Ctrl V')
+  inspector()
+}
+function paste(list,point=null) {
+  if (!list?.length) return toast('Select and copy an object first.')
+  const ids=[]
+  ui.mode='select'
+  ui.tune=false
+  if (edit(m=>ids.push(...D.duplicate(m,kit.reg,list,point)),ids)) {
+    if (members().some(e=>e.p.layer==='roof')) ui.cut=false
+    update()
+  }
 }
 function duplicate() {
-  const e=selected()
-  if (!e) return
-  const {o,p}=e
-  const off=p.layer==='props'?[84,0]:p.axis==='v'?W.V:W.U
-  const fresh={...o,...W.instance(doc,o.proto,{x:o.x+off[0],y:o.y+off[1]})}
-  ui.mode='select'
-  edit(m=>m.objects.push(fresh),fresh.id)
+  if (ui.selection.length) paste(members().map(e=>e.o))
+}
+function link(join) {
+  if (!ui.selection.length) return
+  if (join && ui.selection.length<2) return toast('Select at least two objects.')
+  edit(m=>{
+    const id=D.nextName(m.objects,'bundle','set-')
+    for (const o of m.objects) if (ui.selection.includes(o.id)) {
+      if (join) o.bundle=id
+      else delete o.bundle
+    }
+  })
+}
+function selectRoom(en) {
+  const group=scene.entries.filter(e=>e.p.layer!=='props' && e.group===en.group)
+  if (group.some(e=>locks.has(e.p.layer))) return toast('Unlock the room layers first.')
+  ui.cut=false
+  selectMode('select',group.map(e=>e.o.id))
+}
+function readSets() {
+  const raw=read('sets')
+  if (raw) {
+    const sets=JSON.parse(raw)
+    if (!Array.isArray(sets) || sets.some(s=>typeof s?.label!=='string'||!Array.isArray(s.items))) throw Error('Invalid set data')
+    return sets
+  }
+  return []
+}
+function saveSet() {
+  const items=members().map(e=>e.o)
+  show('Save a reusable set','<label>Set name<input type="text" id="setName" maxlength="32" placeholder="Pump and tool bench"></label>'+
+    '<p>'+items.length+' objects. Keep the layout, footprints and links in this browser.</p><button id="storeSet">Save set</button>')
+  $('setName').focus()
+  $('setName').onkeydown=e=>{if (e.key==='Enter') $('storeSet').click()}
+  on('storeSet',()=>{
+    const label=$('setName').value.trim()
+    if (!label) return $('setName').focus()
+    try {
+      const sets=readSets()
+      sets.push({label,items})
+      localStorage.setItem(prefix+'sets',JSON.stringify(sets))
+      $('dialog').close()
+      toast('Stored in Reusable sets.')
+    } catch {showStorageError()}
+  })
+}
+function showStorageError() {
+  $('dialog').close()
+  toast('Set library unavailable. Your current document is intact.',true)
+}
+function openSets() {
+  let sets
+  try {sets=readSets()} catch {return showStorageError()}
+  show('Reusable sets',sets.map(({label,items},i)=>'<div class="row"><button data-set="'+i+'">'+icon('sets')+escape(label)+
+    '<small>'+items.length+' objects</small></button><button data-remove="'+i+'" aria-label="Remove set">'+icon('delete')+
+    '</button></div>').join('') || '<p>Select pieces on the map, then choose Save set. Sets are local to this browser.</p>')
+  for (const el of $('body').querySelectorAll('[data-set]')) el.onclick=()=>{
+    $('dialog').close()
+    // Center in the visible part of this map, independent of the source document.
+    paste(sets[el.dataset.set].items,W.ground(view.cam,{x:canvas.clientWidth/2,y:canvas.clientHeight/2}))
+  }
+  for (const el of $('body').querySelectorAll('[data-remove]')) el.onclick=()=>{
+    if (!confirm('Remove this reusable set from this browser?')) return
+    try {
+      sets.splice(Number(el.dataset.remove),1)
+      localStorage.setItem(prefix+'sets',JSON.stringify(sets))
+      $('dialog').close()
+      openSets()
+    } catch {showStorageError()}
+  }
 }
 function property(event) {
   const input=event.target,key=input.dataset.field
@@ -226,30 +400,76 @@ function property(event) {
   if (!input.validity.valid || (input.type==='number' && !Number.isFinite(value))) {
     toast('Choose a whole number within the field limits.',true);inspector();return
   }
+  if ((key==='room'||key==='group') && value && !/^[a-z][a-z0-9-]*$/.test(value)) {
+    toast('Use lowercase room names with numbers or dashes.',true);inspector();return
+  }
+  if (key==='room'||key==='cutWalls') {ui[key]=value;render();return}
   edit(m=>{
     if (key==='title') { m.title=value;return }
-    const o=m.objects.find(obj=>obj.id===ui.selected)
-    if (key==='dx'||key==='dy') {
+    const items=m.objects.filter(obj=>ui.selection.includes(obj.id))
+    const o=items.find(obj=>obj.id===ui.selected)
+    if (key==='x'||key==='y') {
+      const d=value-o[key]
+      for (const member of items) member[key]+=d
+    } else if (key==='group') {
+      for (const item of items) if (kit.reg.get(item.proto).layer!=='props') item.group=value||'bay'
+    } else if (key==='cutaway') {
+      for (const item of items) if (kit.reg.get(item.proto).layer==='walls') item.cutaway=value
+    } else if (key==='dx'||key==='dy') {
       o.offset ||= [0,0]
       o.offset[key==='dx'?0:1]=value
-    } else o[key]=value
+    } else if (key==='rx'||key==='ry') {
+      o.solid=selected().solid
+      o.sight=selected().sight
+      o.foot=selected().foot.length ? [...selected().foot] : [20,12]
+      o.foot[key==='rx'?0:1]=value
+      o.slope=selected().slope
+    } else if (key==='slope') o.slope=value/100
+    else o[key]=value
   })
 }
 
-function paint() {
+function pointsForBrush(action) {
   const p=brush()
-  if (p.layer==='terrain') {
-    const cell=W.address(doc,mouse)
-    edit(m=>m.terrain[cell]=p.id,cell)
-  } else {
-    const obj=W.instance(doc,p.id,W.snap(doc,p,mouse,mouse.free))
-    if (doc.objects.some(o=>o.x===obj.x && o.y===obj.y && (o.proto===obj.proto ||
-        (p.layer==='roof' && kit.reg.get(o.proto).layer==='roof')))) {
-      toast('This piece is already here.');return
-    }
-    edit(m=>m.objects.push(obj),obj.id)
-  }
+  if (p.layer==='walls') return D.wallRun(scene,p,action?.world||mouse,mouse,mouse.free,view.cam.zoom)
+  if (p.layer==='roof') return [...(action?.roof || D.sweep(doc,mouse,mouse,ui.size,W.ROOF)).values()]
+  return [D.place(scene,p,mouse,mouse.free,view.cam.zoom)]
 }
+
+function beginSelect(e) {
+  ui.tune=!!$('shape')?.open
+  if (ui.tune && selected()?.p.layer==='props') {
+    const {rect:r}=selected()
+    if (mouse.x>=r.x && mouse.x<=r.x+r.w && mouse.y>=r.y && mouse.y<=r.y+r.h) {
+      drag.pin=selected()
+      return
+    }
+    ui.tune=false
+  }
+  const hit=pick(scene,kit.art,mouse,ui.cut,locks)
+  if (!hit) {
+    drag.boxStart=e.shiftKey?[...ui.selection]:[]
+    choose(e.shiftKey?ui.selection:locks.has('terrain')?null:W.address(doc,mouse))
+    return
+  }
+  const id=hit.o.id
+  const linked=hit.o.bundle && !(e.ctrlKey||e.metaKey)
+  const grouping=linked?scene.entries.filter(a=>a.o.bundle===hit.o.bundle):[hit]
+  if (grouping.some(a=>locks.has(a.p.layer))) {
+    toast('A group member is locked. Ctrl-click to pick one piece.',true)
+    return
+  }
+  const ids=grouping.map(a=>a.o.id)
+  if (e.shiftKey) {
+    const next=new Set(ui.selection)
+    for (const key of ids) ui.selection.includes(id)?next.delete(key):next.add(key)
+    choose([...next])
+    return
+  }
+  if (e.ctrlKey || e.metaKey || !ui.selection.includes(id)) choose(ids)
+  drag.entry=hit
+}
+
 function start(e) {
   if (!scene || drag || e.button>1) return
   canvas.focus()
@@ -257,20 +477,21 @@ function start(e) {
   mouse={...W.ground(view.cam,point),free:e.altKey}
   const pan=space || e.button===1 || ui.mode==='pan'
   if (!pan && !inside(mouse)) return
+  if (!pan && ui.mode==='paint' && locks.has(brush().layer)) return toast('That layer is locked.',true)
   e.preventDefault()
   canvas.setPointerCapture(e.pointerId)
-  drag={id:e.pointerId,point,world:mouse,cam:{...view.cam},pan}
+  drag={id:e.pointerId,point,world:mouse,last:mouse,cam:{...view.cam},pan}
   if (pan) return render()
   if (ui.mode==='select') {
-    drag.entry=pick(scene,kit.art,mouse,ui.cut)
-    ui.selected=drag.entry?.o.id ?? W.address(doc,mouse)
+    beginSelect(e)
     update()
-  } else if (ui.mode==='paint' && brush().layer==='terrain') {
-    drag.stroke=new Map([[W.address(doc,mouse),ui.brush]])
+  } else if (ui.mode==='paint') {
+    if (brush().layer==='terrain') drag.stroke=new Map()
+    if (brush().layer==='roof') drag.roof=new Map()
+    move(e)
   }
   render()
 }
-
 function move(e) {
   if (!scene || drag && drag.id!==e.pointerId) return
   const point=view.local(e)
@@ -281,18 +502,45 @@ function move(e) {
       view.cam.x=drag.cam.x+dx
       view.cam.y=drag.cam.y+dy
     } else if (inside(mouse)) {
-      if (drag.stroke) drag.stroke.set(W.address(doc,mouse),ui.brush)
-      if (drag.entry && Math.hypot(dx,dy)>3) {
-        const {o,p}=drag.entry
-        const desired={x:o.x+mouse.x-drag.world.x,y:o.y+mouse.y-drag.world.y}
-        const at=p.layer==='roof'?W.project(doc,...W.unproject(doc,desired).map(Math.round)):W.snap(doc,p,desired,e.altKey)
-        drag.moving={...o,...at}
+      if (drag.stroke||drag.roof) {
+        const sweep=D.sweep(doc,drag.last,mouse,ui.size,drag.roof?W.ROOF:0)
+        for (const [k,p] of sweep) {
+          if (drag.roof) drag.roof.set(k,p)
+          else drag.stroke.set(k,ui.brush)
+        }
+        drag.last=mouse
+      }
+      if (drag.pin) {
+        try {drag.moving=[D.recenter(drag.pin,mouse)]} catch {drag.moving=null}
+      } else if (Math.hypot(dx,dy)>3) {
+        if (drag.boxStart) drag.marquee=true
+        if (drag.entry) {
+          const o=drag.entry.o
+          const desired={x:o.x+mouse.x-drag.world.x,y:o.y+mouse.y-drag.world.y}
+          drag.moving=D.move(scene,members(),drag.entry,desired,e.altKey,view.cam.zoom)
+        }
       }
     }
   }
   const hex=W.hexAt(doc,mouse)
   $('coords').textContent='X '+Math.round(mouse.x)+'   Y '+Math.round(mouse.y)+'   ·   Hex '+hex.col+', '+hex.row+'   ·   Tile '+W.address(doc,mouse)
   render()
+}
+function boxSelect(action) {
+  const a=action.world,b=mouse, ids=new Set(action.boxStart)
+  const between=(a,n,b)=>n>=Math.min(a,b)&&n<=Math.max(a,b)
+  const included=new Set()
+  for (const e of scene.entries) {
+    const {p,anchor,o}=e
+    if (locks.has(p.layer)||ui.cut&&p.layer==='roof') continue
+    if (!between(a.x,anchor.x,b.x)||!between(a.y,anchor.y-(p.layer==='roof'?W.ROOF:0),b.y)) continue
+    if (o.bundle) included.add(o.bundle)
+    else ids.add(o.id)
+  }
+  const blocked=new Set(scene.entries.filter(e=>locks.has(e.p.layer)).map(e=>e.o.bundle))
+  for (const e of scene.entries) if (included.has(e.o.bundle) && !blocked.has(e.o.bundle)) ids.add(e.o.id)
+  choose([...ids])
+  update()
 }
 function finish(e) {
   if (!drag || drag.id!==e.pointerId) return
@@ -302,13 +550,16 @@ function finish(e) {
   if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId)
   if (action.pan) {mouse=W.ground(view.cam,view.local(e));return render()}
   if (action.stroke) {
-    edit(m=>Object.assign(m.terrain,Object.fromEntries(action.stroke)),[...action.stroke.keys()].at(-1))
+    edit(m=>Object.assign(m.terrain,Object.fromEntries(action.stroke)),null)
   } else if (inside(mouse)) {
-    if (action.moving) {
-      const next=action.moving
-      edit(m=>Object.assign(m.objects.find(o=>o.id===next.id),next))
-    } else if (ui.mode==='paint') paint()
-    else if (ui.mode==='spawn') {
+    if (action.marquee) boxSelect(action)
+    else if (action.moving) {
+      const replacements=new Map(action.moving.map(o=>[o.id,o]))
+      edit(m=>m.objects=m.objects.map(o=>replacements.get(o.id)||o))
+    } else if (ui.mode==='paint') {
+      const points=pointsForBrush(action)
+      edit(m=>D.stamps(m,kit.reg,brush(),points,defaults()),null)
+    } else if (ui.mode==='spawn') {
       const {col,row}=W.hexAt(doc,mouse)
       if (row<0 || col<0 || W.hex(doc,col,row).x>doc.width-42 || W.hex(doc,col,row).y>doc.height-36) {
         toast('Choose a hex inside the marked floor.',true)
@@ -326,8 +577,13 @@ function save() {
   try {
     const data=snapshot()
     W.validate(doc,kit.reg)
+    const previous=localStorage.getItem(saveKey())
+    if (previous && previous!==data) {
+      if (previous!==saveWhenOpened && !confirm('Another tab has saved this map. Back it up and replace it?')) return
+      localStorage.setItem(prefix+'previous.'+doc.id,previous)
+    }
     localStorage.setItem(saveKey(),data)
-    saved=data
+    saveWhenOpened=saved=data
     backup()
     update()
     toast('Saved in this browser. Export for a file copy.')
@@ -350,30 +606,43 @@ function read(key) {
   try {return localStorage.getItem(prefix+key)} catch {return null}
 }
 function replace(next,baseline) {
-  if (dirty() && !confirm('Replace the current unsaved edits?')) return
+  if (dirty() && !confirm('Switch maps? Your current draft will be kept in Open → Recovery.')) return
+  if (dirty()) {
+    try {localStorage.setItem(prefix+'recovery',snapshot())}
+    catch {if (!confirm('Draft storage unavailable. Switch without a recovery copy?')) return}
+  }
   $('dialog').close()
   load(next,baseline)
   $('toast').hidden=true
   backup()
 }
 function open() {
-  const files=[]
+  const files=[], recovery=[]
   try {
-    for (const k of Object.keys(localStorage).filter(k=>k.startsWith(prefix+'saved.'))) {
-      const raw=localStorage.getItem(k)
-      try {files.push(W.decode(raw,kit.reg))} catch { /* Ignore damaged slots. */ }
+    for (const k of Object.keys(localStorage).filter(k=>k.startsWith(prefix)).sort()) {
+      const key=k.slice(prefix.length)
+      const list=key.startsWith('saved.')?files:key==='recovery'||key.startsWith('previous.')?recovery:null
+      if (!list) continue
+      try {list.push({doc:W.decode(localStorage.getItem(k),kit.reg),key})} catch { /* Leave invalid slots untouched. */ }
     }
-  } catch { /* File import and sample remain available. */ }
+  } catch { /* Import and samples stay available when storage is disabled. */ }
+  const buttons=(arr,attr)=>arr.map(({doc:m,key},i)=>'<button data-'+attr+'="'+i+'">'+icon('save')+escape(m.title)+
+    '<small>'+(attr==='file'?escape(m.id):key==='recovery'?'Draft':'Prior save')+'</small></button>').join('')
   show('Open a map','<button id="importBtn">'+icon('open')+'Import a JSON file</button>'+
-    '<h3>Local saves</h3>'+(files.map((m,i)=>'<button data-file="'+i+'">'+icon('save')+escape(m.title)+
-      '<small>'+escape(m.id)+'</small></button>').join('') || '<p>Use Save to keep a copy in this browser.</p>')+
-    '<h3>Original sample</h3><button id="sampleMap">'+icon('props')+'Mile Nine Workshop</button>')
+    '<h3>Mile Nine</h3>'+[...samples].map(([id,map],i)=>'<button id="'+(i===0?'sampleMap':id)+'">'+icon('props')+
+    escape(map.title)+'<small>'+['F01','F02-A','F02-B'][i]+'</small></button>').join('')+
+    '<h3>Local saves</h3>'+(buttons(files,'file') || '<p>Use Save to keep a copy in this browser.</p>')+
+    (recovery.length?'<h3>Recovery</h3>'+buttons(recovery,'restore'):''))
   on('importBtn',()=>{$('dialog').close();$('import').click()})
   for (const btn of $('body').querySelectorAll('[data-file]')) btn.onclick=()=>{
-    const file=files[Number(btn.dataset.file)]
+    const file=files[Number(btn.dataset.file)].doc
     replace(file,JSON.stringify(file))
   }
-  on('sampleMap',()=>replace(structuredClone(source),JSON.stringify(source)))
+  for (const btn of $('body').querySelectorAll('[data-restore]')) btn.onclick=()=>{
+    const file=recovery[Number(btn.dataset.restore)].doc
+    replace(file,read('saved.'+file.id)||'')
+  }
+  for (const [id,sample] of samples) on(sample===source?'sampleMap':id,()=>replace(structuredClone(sample),JSON.stringify(sample)))
 }
 async function importFile() {
   const file=$('import').files?.[0]
@@ -393,6 +662,8 @@ function create() {
 function help() {
   const keys=[['Select and move','V'],['Place last piece','B'],['Find a piece','/'],['Free placement','Alt + drag'],
     ['Pan','Space + drag'],['Fit / actual size','F / 1'],['Set start','S'],['Grid / cutaway / collision','G / R / C'],
+    ['Add or remove / single member','Shift / Ctrl click'],['Group / ungroup','Ctrl G / Shift Ctrl G'],
+    ['Copy / paste at pointer','Ctrl C / Ctrl V'],['Paths and sight','P'],
     ['Duplicate / delete','Ctrl D / Del'],['Undo / redo','Ctrl Z / Shift Ctrl Z'],['Save in browser','Ctrl S'],
     ['Open / export file','Ctrl O / Shift Ctrl S'],['Play or return','F5']]
   show('Mapper shortcuts',keys.map(([title,combo])=>'<div class="line">'+title+'<kbd>'+combo+'</kbd></div>').join('')+
@@ -400,7 +671,7 @@ function help() {
 }
 function toggle(k) {
   ui[k]=!ui[k]
-  if (k==='cut' && ui.cut && (selected()?.p.layer==='roof'||(ui.mode==='paint'&&brush().layer==='roof'))) {
+  if (k==='cut' && ui.cut && (members().some(e=>e.p.layer==='roof')||(ui.mode==='paint'&&brush().layer==='roof'))) {
     selectMode('select')
   } else update()
 }
@@ -448,6 +719,7 @@ function keydown(e) {
     return
   }
   if (!$('session').hidden) return
+  if (drag && k!=='escape') return
   const field=e.target.matches('input,select')
   if (field && (k==='enter'||k==='escape')) {
     if (k==='escape' && e.target.closest('#info')) inspector()
@@ -458,18 +730,21 @@ function keydown(e) {
   const ctrl=e.metaKey||e.ctrlKey
   if (field && !(ctrl && ['s','o'].includes(k))) return
   if (ctrl) {
-    if (!['d','s','o','y','z'].includes(k)) return
+    if (!['d','s','o','y','z','c','v','g'].includes(k)) return
     e.preventDefault()
     if (field) e.target.blur()
     if (k==='s') return e.shiftKey?download():save()
     if (k==='o') return open()
     if (k==='d') return duplicate()
+    if (k==='g') return link(!e.shiftKey)
+    if (k==='c') return copySelection()
+    if (k==='v') return paste(clipboard,mouse)
     return k==='z'&&!e.shiftKey?history(undo,redo):history(redo,undo)
   }
   if (e.repeat) return
   if (k===' ') {e.preventDefault(); space=true;render();return}
   const actions={
-    v:'clear',escape:'clear',delete:'delete',backspace:'delete',g:'grid',r:'roof',c:'collision',
+    p:'paths',v:'clear',escape:'clear',delete:'delete',backspace:'delete',g:'grid',r:'roof',c:'collision',
     f:'fit','1':'percent','+':'in','=':'in','-':'out','?':'help'
   }
   if (Object.hasOwn(actions,k)) { e.preventDefault();$(actions[k])?.click();return }
@@ -490,10 +765,24 @@ function bind() {
     if (id) activate(id)
   }
   $('search').oninput=list
+  for (const family of [...new Set(kit.catalog.pieces.map(p=>p.family).filter(Boolean))].sort()) {
+    $('family').add(new Option(family,family))
+  }
+  for (const bank of ['F01','F02']) $('family').add(new Option(bank==='F01'?'F01 · Original kit':'F02 · Additions',bank))
+  $('family').onchange=()=>{list();canvas.focus()}
+  $('layers').onclick=e=>{
+    const layer=e.target.closest('[data-lock]')?.dataset.lock
+    if (!layer) return
+    if (locks.has(layer)) locks.delete(layer)
+    else locks.add(layer)
+    if (members().some(e=>locks.has(e.p.layer))) choose(null)
+    canvas.focus()
+    update()
+  }
   $('info').onchange=property
   $('import').onchange=importFile
   for (const [id,fn] of Object.entries({
-    new:create,open,save,export:download,help,back,play,clear:()=>selectMode('select'),
+    sets:openSets,paths:()=>toggle('paths'),new:create,open,save,export:download,help,back,play,clear:()=>selectMode('select'),
     undo:()=>history(undo,redo),redo:()=>history(redo,undo),dismiss:()=>$('dialog').close(),
     grid:()=>toggle('grid'),roof:()=>toggle('cut'),collision:()=>toggle('debug'),
     in:()=>{view.zoom(view.cam.zoom*1.2);render()},out:()=>{view.zoom(view.cam.zoom/1.2);render()},
@@ -523,13 +812,17 @@ async function init() {
   kit=assets
   source=W.decode(await file.text(),kit.reg)
   view=viewport(canvas,kit.art)
+  samples.set(source.id,source)
   let next=structuredClone(source)
   const recovery=read('draft')
   if (recovery) {
     try {next=W.decode(recovery,kit.reg)}
-    catch {toast('Unreadable draft. Open a local save or import a map.',true)}
+    catch {
+      try {localStorage.setItem(prefix+'unreadable.'+Date.now(),recovery)} catch {}
+      toast('Unreadable draft. Open a local save or import a map.',true)
+    }
   }
-  const baseline=read('saved.'+next.id) || (next.id===source.id?JSON.stringify(source):'')
+  const baseline=read('saved.'+next.id) || (samples.has(next.id)?JSON.stringify(samples.get(next.id)):'')
   load(next,baseline)
   bind()
   list()

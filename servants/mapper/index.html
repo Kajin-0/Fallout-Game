@@ -32,6 +32,10 @@
   <aside id="library">
     <div class="heading"><h2>Asset library</h2><span id="count" class="number"></span></div>
     <div class="search"><i data-icon="search"></i><input type="search" id="search" placeholder="Search name or tag" aria-label="Search assets"><kbd>/</kbd></div>
+    <div class="collections">
+      <select id="family" aria-label="Collection"><option value="">All collections</option></select>
+      <button id="sets" data-icon="sets" title="Reusable sets" aria-label="Reusable sets"></button>
+    </div>
     <div id="groups" role="group" aria-label="Asset category"></div>
     <div id="cards" aria-label="Asset thumbnails"></div>
   </aside>
@@ -63,6 +67,7 @@
         <button id="in" data-icon="plus" title="Zoom in" aria-label="Zoom in"></button>
         <button id="fit" data-icon="fit" title="Fit map (F)" aria-label="Fit map"></button>
       </div>
+      <div id="trace" hidden></div>
       <div id="toast" role="status" hidden></div>
       <div id="loading">Opening local kit…</div>
     </div>
@@ -75,6 +80,8 @@
       <div class="line"><h3>Map layers</h3><small id="worldSize"></small></div>
       <div id="layers"></div>
       <div id="check"></div>
+      <button id="paths" data-icon="path" aria-pressed="false" title="Point at a hex to trace a route and sight line (P)">Paths &amp; sight</button>
+      <div id="warnings"></div>
     </section>
   </aside>
 </main>

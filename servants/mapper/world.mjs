@@ -104,6 +104,13 @@ export function validate(map, reg) {
     }
     if ('label' in obj) require(typeof obj.label === 'string' && obj.label.length <= 48, 'Invalid object label')
     if ('group' in obj) require(validId(obj.group), 'Invalid room ID')
+    if ('bundle' in obj) require(validId(obj.bundle), 'Invalid selection group')
+    if ('pivot' in obj) require(p.layer==='props' && pair(obj.pivot) &&
+      obj.pivot.every(v=>v>=0 && v<=1), 'Invalid anchor on '+obj.id)
+    if ('foot' in obj) require(p.layer==='props' && pair(obj.foot) &&
+      obj.foot.every(v=>Number.isInteger(v) && v>=1 && v<=280), 'Invalid footprint on '+obj.id)
+    if ('slope' in obj) require(p.layer==='props' && Number.isFinite(obj.slope) &&
+      Math.abs(obj.slope)<=1, 'Invalid footprint angle on '+obj.id)
     if ('offset' in obj) require(pair(obj.offset) && obj.offset.every(v => Math.abs(v) <= 128), 'Invalid art offset')
     if (obj.container) require(p.layer === 'props', 'Only props can be containers')
     if (p.layer === 'roof') require(!obj.solid && !obj.sight, 'A roof must leave the floor accessible')
@@ -158,8 +165,9 @@ export function describe(o, reg) {
   const anchor = {x:x+dx/2+(roof?80:0),y:y+dy/2+(roof?12:0)}
   const z = roof ? ROOF : 0
   const w = p.width, h = roof ? 72 : (p.height || w * p.pixels[1]/p.pixels[0])
-  const rect = {x:anchor.x+ox-w*p.pivot[0], y:anchor.y+oy-z-h*p.pivot[1], w, h}
-  const foot = p.foot
+  const pivot = o.pivot || p.pivot, foot = o.foot || p.foot
+  const slope = o.slope ?? (foot[0]>55 ? -.16 : 0)
+  const rect = {x:anchor.x+ox-w*pivot[0], y:anchor.y+oy-z-h*pivot[1], w, h}
   if (wall && p.overhang) {
     // F02 wall banks have individually measured transparent margins.
     // Expand their pick and render rectangles, keeping the logical joint fixed.
@@ -179,10 +187,10 @@ export function describe(o, reg) {
     const [rx=20,ry=12] = foot
     shapes.push(Array.from({length: 10}, (_,i) => {
       const a = i*Math.PI/5, u = rx*Math.cos(a)
-      return {x:x+u, y:y+ry*Math.sin(a) - (rx>55 ? u*.16 : 0)}
+      return {x:x+u, y:y+ry*Math.sin(a) + slope*u}
     }))
   }
-  return {o,p,anchor,rect,dx,dy,foot,solid,sight,shapes,group:o.group || 'bay'}
+  return {o,p,anchor,rect,dx,dy,foot,pivot,slope,solid,sight,shapes,group:o.group || 'bay'}
 }
 
 function cross(a,b,c) {
@@ -245,4 +253,12 @@ export function compile(map, reg) {
   const roofs = entries.filter(e => e.p.layer === 'roof')
   const groundObjects = entries.filter(e => e.p.layer !== 'roof').sort((a,b) => Number(!!b.p.flat) - Number(!!a.p.flat) || a.anchor.y - b.anchor.y)
   return {map, reg, entries, ids, roofs, groundObjects, solids, sight, start, cells, denied, islands}
+}
+
+// Both the preview and inspector must agree on which side of a box can be reached.
+export function approach(scene,o) {
+  const dist=c=>Math.hypot(c.x-o.x,(c.y-o.y)*1.45)
+  const obstacles=scene.solids.filter(s=>s.id!==o.id)
+  return scene.cells.filter(c=>dist(c)<138 && !blocker(obstacles,c,o))
+    .sort((a,b)=>dist(a)-dist(b))[0]
 }

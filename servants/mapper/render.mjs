@@ -161,10 +161,11 @@ export function drawPiece(g,e,art,cut=0,opacity=1) {
   g.restore()
 }
 
-export function pick(scene,art,point,open) {
+export function pick(scene,art,point,open,locked) {
   const list=open ? scene.groundObjects : [...scene.groundObjects,...scene.roofs]
   for (let i=list.length-1;i>=0;i--) {
     const e=list[i], r=e.rect
+    if (locked?.has(e.p.layer)) continue
     const u=(point.x-r.x)/r.w, v=(point.y-r.y)/r.h
     if (u<0 || v<0 || u>=1 || v>=1) continue
     if (open && e.o.cutaway && e.dx && !contains(strip(e),point)) continue

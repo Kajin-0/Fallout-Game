@@ -24,11 +24,21 @@ The inventory is optional for launch. Import once. On subsequent runs only the l
 
 Playtest keeps its campaign storage in memory. Returning discards the play session. Changes to the map persist in the editor. Normal Act I remains available at the server's `/index.html`.
 
+## Working with a larger kit
+
+- Filter by collection, bank or layer. Search also matches IDs, tags and orientations. The set icon next to the collection list opens reusable sets.
+- Drag on open ground to select by floor anchors. Shift adds or removes objects. **Ctrl G** links them, **Ctrl Shift G** releases them and **Ctrl-click** picks one member. Paste with **Ctrl V** at the pointer after **Ctrl C**. **Ctrl D** duplicates beside the selection. **Save set** keeps the arrangement in this browser for use on other maps. One drag or stroke is one undo step.
+- The padlocks protect layers from picking, painting, pasting and edits, including history steps. Unlock those layers before undoing their changes. Locks are editor state for this document session.
+- Select a prop and expand **Anchor & footprint**. Click or drag within its image to pin another point to the floor without moving the image. The ring shows the floor pin. Adjust collision radii in pixels and slope as a percentage. Orange blocks movement. Close the section to resume moving. Offsets alone shift the art.
+- Drag a wall along its registered axis. Starts snap to nearby joints, including fractional spans. Ground and roof brushes sweep one, three or five cells wide. Set a shared room ID on the roof and its closing walls. Enable cutaway on the near walls only. Select room works across the wall and roof layers. Move the whole room to keep the tile grid. Pasting a roof makes fresh room identities.
+- **P** traces a walking route from the start to the nearest hex in mint. The dashed direct sight line turns red and names the first blocker. The inspector flags isolated hexes, missing cutaway groups and unreachable containers. Sight and solidity are separate.
+- **Open → Recovery** keeps one prior save per edited map and the last unsaved draft you switched away from. Save slots are independent of the bundled samples. Unreadable drafts are preserved separately when storage permits. Export a JSON copy before clearing local storage or changing ports.
+
 ## Contract
 
 - [kit.json](kit.json) keeps the 65 F01 registrations. [garage-kit.json](garage-kit.json) adds 173 in the same version. The importer streams 19 PNG sheets, checks their hashes and old layout references, then writes individual PNGs, thumbnails, category contacts and a catalog. It keeps the first bank in order. Rectangles use left/top inclusive and right/bottom exclusive pixels. Optional `clear` rectangles are relative. `isolate` retains the largest eight-connected shape above alpha 60 plus one pixel of source fringe. Terrain uses the same inset diamond mask as F01.
 - The catalog carries SHA-256 pixel fingerprints, bank, family, viewing orientation, tags, review flags, anchors, footprints and logical wall spans. Wall `overhang` covers measured transparent margins beyond a joint without moving the ends. A closed door leaf is solid. An `opening` gives the fractional walking gap between the two jambs. Ground props marked `flat` cast no shadow. Grade B means usable for review, pending approval. Run `python3 servants/mapper/check_kit.py "$REVIEW/kit"` to verify decoded images, alpha and declared openings. Supply an original F01 kit directory as the second argument to compare the old records and bytes.
-- [mile-nine.json](mile-nine.json) is an editable example of `servants.map` version 1. Terrain keys are signed tile addresses. An object has a unique ID, a prototype ID and an anchor on the projected floor. The prototype determines its layer. A wall starts at a joint, a roof at its ground tile corner and a prop at its feet. Art offsets move the drawing alone. Instances can override their label, solidity, sight, cutaway group and parts-container behavior.
+- [mile-nine.json](mile-nine.json) is an editable example of `servants.map` version 1. Terrain keys are signed tile addresses. Optional v1 fields are `bundle` for linked edits and `pivot`, `foot`, `slope` for per-prop registration. The room ID `group` remains independent. An object has a unique ID, a prototype ID and an anchor on the projected floor. The prototype determines its layer. A wall starts at a joint, a roof at its ground tile corner and a prop at its feet. Art offsets move the drawing alone. Instances can override their label, solidity, sight, cutaway group and parts-container behavior.
 - [world.mjs](world.mjs) owns validation and geometry. Tile vectors are (96, −24) and (64, 48) native pixels. Roof tiles sit 194 pixels above their floor. Walk hexes use the Servants 84 × 32 stagger. The grid checks footprint interiors **and** crossings. Play uses the component containing the start. Moving the start can switch components. The editor shows isolated cells in red. A start under a solid object disables Play.
 - [render.mjs](render.mjs) builds a transient ground cache from the tiles. The live renderer sorts individual objects and the Vault character, cuts foreground walls on entry and fades the roof locally when passing behind it. For a new room put its roof tiles and near walls in the same group and enable **Cut away on entry** on those walls.
 - The local server serves the regular Servants entry with one extra preview bootstrap at `/playtest.html`. Play recompiles the working JSON into a temporary custom zone. It uses the engine's navigation, animation, camera, HUD and approach behavior. A parts container can be inspected and closed. It grants no campaign loot.
@@ -39,9 +49,11 @@ The first test runs in Node alone. The other commands require the local kit, and
 
 ```sh
 node servants/mapper/test_world.mjs
+node servants/mapper/test_drafting.mjs
 node servants/mapper/test_world.mjs "$REVIEW/kit" servants/mapper/mile-nine.json
 node servants/mapper/overview.cjs http://127.0.0.1:8174/mapper/ servants/mapper/mile-nine.json "$REVIEW/overview"
 GATE_PROOF="$REVIEW/mapper" node servants/mapper/qa.cjs http://127.0.0.1:8174/mapper/
+GATE_PROOF="$REVIEW/edits" node servants/mapper/qa_drafting.cjs http://127.0.0.1:8174/mapper/
 GATE_PROOF="$REVIEW/act" node servants/tools/qa_servants.cjs
 ```
 

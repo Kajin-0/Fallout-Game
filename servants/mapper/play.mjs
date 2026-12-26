@@ -12,10 +12,7 @@ function zoneFor(scene,visual) {
   const zoneProps=Object.create(null)
   for (const e of scene.groundObjects.filter(e=>e.o.container)) {
     const {o,p,rect}=e
-    const dist=c=>Math.hypot(c.x-o.x,(c.y-o.y)*1.45)
-    const obstacles=scene.solids.filter(s=>s.id!==o.id)
-    const dest=cells.filter(c=>dist(c)<138 && !W.blocker(obstacles,c,o))
-      .sort((a,b)=>dist(a)-dist(b))[0]
+    const dest=W.approach(scene,o)
     zoneProps['part-'+o.id]={
       name:o.label||p.label,label:'Inspect '+(o.label||p.label),
       examine:'A clasp holds the lid shut.',

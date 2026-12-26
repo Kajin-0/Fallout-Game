@@ -68,7 +68,62 @@ export function viewport(canvas, art) {
     for (const [a,b] of [[-1,0],[1,0],[0,-1],[0,1]]) g.drawImage(img,x+d*a,y+d*b,w,h)
     drawPiece(g,e,art)
   }
-  function render({scene,visual,grid,cut,debug,selected,ghost,stroke,hoverTile,spawn}) {
+  function marker(e,z,tune=false) {
+    const r=e.rect
+    g.save()
+    g.strokeStyle=e.solid?'#ffb681':'#b3ffe4'
+    g.fillStyle=e.solid?'#ed955735':'#62cfb333'
+    g.lineWidth=1.45/z
+    for (const poly of e.shapes) {path(g,poly);g.fill();g.stroke()}
+    if (e.p.layer==='roof') {
+      g.strokeRect(e.o.x-2/z,e.o.y-2/z,4/z,4/z)
+    }
+    if (tune) {
+      g.setLineDash([5/z,4/z])
+      g.strokeStyle='#acefe4'
+      g.strokeRect(r.x,r.y,r.w,r.h)
+      g.setLineDash([])
+    }
+    const a=e.anchor
+    g.fillStyle='#13292a'
+    g.strokeStyle='#a4ffe4'
+    g.beginPath()
+    g.arc(a.x,a.y,4/z,0,2*Math.PI)
+    g.fill()
+    g.stroke()
+    for (const k of [-1,1]) {
+      g.beginPath()
+      g.moveTo(a.x+5*k/z,a.y)
+      g.lineTo(a.x+10*k/z,a.y)
+      g.moveTo(a.x,a.y+5*k/z)
+      g.lineTo(a.x,a.y+10*k/z)
+      g.stroke()
+    }
+    g.restore()
+  }
+
+  function drawTrace(start,{cell,route,obstacle},z) {
+    if (!start) return
+    g.save()
+    g.strokeStyle=route.length?'#93ffda':'#ff9364'
+    g.lineWidth=3/z
+    g.lineJoin='round'
+    g.beginPath()
+    for (const step of route) g.lineTo(step.x,step.y+5/z)
+    g.stroke()
+    hexPath(g,cell,.96)
+    g.stroke()
+    g.setLineDash([6/z,5/z])
+    g.strokeStyle=obstacle?'#ff7e62':'#fff3a2'
+    g.lineWidth=2/z
+    g.beginPath()
+    g.moveTo(start.x,start.y)
+    g.lineTo(cell.x,cell.y)
+    g.stroke()
+    g.restore()
+  }
+
+  function render({scene,visual,grid,cut,debug,selected,selection,ghosts=[],stroke,hoverTile,spawn,marquee,tune,trace}) {
     const {map}=scene, {zoom:z}=cam
     const ratio=window.devicePixelRatio||1
     const w=Math.round(canvas.clientWidth*ratio), h=Math.round(canvas.clientHeight*ratio)
@@ -104,15 +159,19 @@ export function viewport(canvas, art) {
     })
     if (debug) diagnostic(g,scene,z)
     g.lineWidth=1.6/z
-    const active=scene.ids.get(selected)
-    if (active && !ghost && !(cut && active.p.layer==='roof')) {
-      outline(active)
-      g.beginPath()
-      g.arc(active.anchor.x,active.anchor.y,4/z,0,2*Math.PI)
-      g.fillStyle='#112c2d'
-      g.fill()
+    if (trace) drawTrace(scene.start,trace,z)
+    if (!ghosts.length) for (const id of selection) {
+      const e=scene.ids.get(id)
+      if (!e || (cut && e.p.layer==='roof')) continue
+      if (!(cut && e.o.cutaway && e.dx)) outline(e)
+      marker(e,z,tune)
+    }
+    if (marquee) {
+      const {a,b}=marquee
       g.strokeStyle='#a4ffe4'
-      g.stroke()
+      g.fillStyle='#75dcc426'
+      g.fillRect(a.x,a.y,b.x-a.x,b.y-a.y)
+      g.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y)
     }
     if (hoverTile || selected?.includes(',')) {
       const cell=hoverTile?.cell || selected
@@ -122,12 +181,9 @@ export function viewport(canvas, art) {
       g.fill()
       g.stroke()
     }
-    if (ghost) {
-      const e=ghost
+    for (const e of ghosts) {
       drawPiece(g,e,art,0,.77)
-      g.strokeStyle='#b3ffe4'
-      g.fillStyle='#62cfb333'
-      for (const poly of e.shapes) {path(g,poly);g.fill();g.stroke()}
+      marker(e,z,tune)
       if (e.p.layer==='roof') {
         path(g,W.diamond(map,...W.unproject(map,e.o),W.ROOF))
         g.stroke()
