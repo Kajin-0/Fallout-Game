@@ -162,3 +162,9 @@ In **People**, select a resident and open **Day**. Place a stop on reachable gro
 Changes to the watch or a person's ties need **Apply ties** before editing destinations. Links are local and one-way. A watch member takes reports. Select the people each resident cares about. Removing a person removes the corresponding links. Quest references still have to be fixed first.
 
 On the active map, a walker reserves both ends of one footstep. A blocked endpoint sends them to a connected neighbor. A closed door can stop a round. When the party returns, the resident can travel one legal edge per minute away up to 90, also capped by time on this shift. This is a coarse catch-up to the current destination, without offscreen combat. Reopening at the same instant gives no extra steps.
+
+### Local reports
+
+Regional projects and maps with ties or watches keep a local account for each observer. A loud impact can draw an investigator for twelve game minutes. Hearing a shot never identifies a shooter. A direct victim or a witness who saw the attacker can seek an appointed watch member for 45 minutes. The witness has to get close with clear sight and sound. A surviving shopkeeper who discovers a friend's body can shut the counter for four hours without knowing who did it. An account of an identified attacker changes prices even after reopening. The same conversation can still settle a job.
+
+Only the strongest recent accusation and first bereavement are remembered per resident. Patrols and contacts run while the map is active. The offscreen simulation handles shift changes and elapsed closures, without inventing witness contact. Try the staged investigations in `qa_conduct.cjs` and `qa_loss.cjs` and the sensor tests in `test_social.mjs`.

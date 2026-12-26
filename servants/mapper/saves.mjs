@@ -1,6 +1,7 @@
 // Closed action, player at rest, current edge graph. Never serialize a live
 // cell, script, canvas, pose, path or project. An invalid save never replaces
 // a running game. A write only rotates a previously readable slot.
+import {validReports} from './social.mjs'
 import * as X from './project.mjs'
 import * as W from './world.mjs'
 import {integer,object,counts,validFlags,stages,supplies,suits,weapons} from './content.mjs'
@@ -121,6 +122,7 @@ function checkedRegion(region,map,tokens,save,stock){
   const id=map.id,props=new Map(map.objects.map(o=>[o.id,o]))
   const names=(map.actors||[]).map(a=>a.id)
   check(integer(region?.visits,1)&&object(region.actors)&&object(region.containers)&&object(region.doors),'Invalid region '+id)
+  check(validReports(region.reports,map,save.visit.minute),'Invalid witness account on '+id)
   check(region.lastActive===undefined||integer(region.lastActive,0,save.visit.minute),'Invalid shift clock on '+id)
   const truth=v=>v===true
   check(values(region.disarmed,map.objects.filter(o=>o.trap).map(o=>o.id),truth)&&

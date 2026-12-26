@@ -83,8 +83,9 @@ export function residents(session){
     let target
     if(t.investigate){
       target=s.at(t.investigate)
-      if(!target||api.distance(t,target)<1.5){delete t.investigate;return}
-      return ways(s,cell,target,taken,true)?.[0]
+      const home=t.investigate.home
+      if(!target||cell===target||!home&&target.near.includes(cell)){delete t.investigate;return}
+      return ways(s,cell,target,taken,!home)?.[0]
     }else if(shift?.cell){
       target=s.at(W.hex(session.map,...shift.cell))
       return ways(s,cell,target,taken)?.[0]
@@ -152,6 +153,7 @@ export function residents(session){
     check-=dt
     if(check<=0&&api.free()){
       check=.24
+      session.watches?.(active)
       const target=detect()
       if(target)api.fight(target)
     }

@@ -2545,6 +2545,7 @@ function alertNearbyGuards(victim,bark='Halt, thief!'){
 }
 function witnessImpact(targets,source,loud,shielded=null){
   if(ACTIVE_ZONE_ID==='stacksTenements'&&rats.incident(targets,source))return;
+  const local=window.mapperSession;
   const party=source===player||source===state.companion;
   const victims=targets.filter(t=>party&&t?.isNpc&&t.assaulted&&t.zoneId===window.ACTIVE_ZONE_ID);
   const people=getZoneHumanCombatants().filter(w=>w.faction!=='creature'&&!w.dead&&w.hp>0&&!w.ko&&!w.stun);
@@ -2559,7 +2560,7 @@ function witnessImpact(targets,source,loud,shielded=null){
   for(const w of people){
     if(w===source||w===shielded)continue;
     const hidden=window.unseenActor(w);
-    const guard=w.faction==='vcSecurity';
+    const guard=w.faction==='vcSecurity'||local?.watch?.(w)&&(w.weapon||w.brawler);
     const range=guard?12:9;
     const visible=hidden?[]:targets.filter(v=>v!==w&&seesIncident(w,v,range));
     const seen=visible.filter(v=>victims.includes(v)&&seesIncident(w,source,range+1));
@@ -2568,6 +2569,7 @@ function witnessImpact(targets,source,loud,shielded=null){
     const hears=(v,n)=>localRange(w,v)<=n*(1-(window.traceChannel(w,v,'sound')?.opacity||0));
     const heard=targets.some(v=>hears(v,loud?7:2))||loud&&hears(source,6);
     if(!direct&&!visible.length&&!heard)continue;
+    local?.observe?.(w,{direct,heard,loud,where:targets[0],visible,seen});
     if(hidden&&!direct){
       // A closed, undiscovered room can hear the disturbance without
       // identifying the shooter, drawing a bark or exposing a new marker.
@@ -2658,7 +2660,8 @@ function witnessImpact(targets,source,loud,shielded=null){
   }
   // A surviving on-duty officer can call in their own assault. A lone
   // corpse cannot report a killer unless they are a named kin/indoor Vault City anchor.
-  for(const t of victims)if(t.faction==='vcSecurity'&&people.includes(t))reports.add(t);
+  for(const t of victims)if((t.faction==='vcSecurity'||local?.watch?.(t))&&people.includes(t))reports.add(t);
+  if(local?.charges?.(reports))return;
   const s=state.story;
   if(!s)return;
   // Unwitnessed named/kin/indoor murders (e.g. Valerie in vcMaintenance, Della/jora, Vault 8/Council officials)
@@ -7843,6 +7846,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
     const fightsBack=isGuard||['enclave','bos','slaver','scavenger','stacksBell'].includes(stealActor?.faction)||!!stealActor?.weapon||!!stealActor?.brawler;
     spawnFloat16(who,isGuard?'Hands off!':fightsBack?'Hey! Thief!':'Thief! Guards!','bark');
     update(name+' caught you! Nothing changed hands.');
+    if(window.mapperSession?.stolen?.(stealActor,fightsBack))return;
     if(isGuard){
       state.story.heat=Math.min(10,(state.story.heat||0)+2);
       startHostileEncounter(stealActor?.zoneId||window.ACTIVE_ZONE_ID,aid,'Hands where I can see them!');

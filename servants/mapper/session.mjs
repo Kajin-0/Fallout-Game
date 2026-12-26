@@ -2,6 +2,7 @@
 // The same session controller runs in a disposable F5 preview and in direct play.
 import {hydrate} from './saves.mjs'
 import {field} from './field.mjs'
+import {neighbors} from './social.mjs'
 import {residents} from './residents.mjs'
 import * as W from './world.mjs'
 import * as X from './project.mjs'
@@ -106,9 +107,9 @@ export function createSession(root,kit,frame,options={}){
     }}
   function attach(runtime){
     api=runtime
-    Object.assign(session,field(session),residents(session),{
+    Object.assign(session,field(session),residents(session),neighbors(session),{
       defeat:retry=>{
-        const again=()=>{api.hide();retry();session.initRoster()}
+        const again=()=>{api.hide();session.rollback();retry();session.initRoster()}
         const choices=[['Retry the encounter.',again,'gold']]
         if(options.direct)choices.push(['Load an earlier save.',()=>options.menu?.('F7')])
         else choices.push(['Return to editor.',options.exit])

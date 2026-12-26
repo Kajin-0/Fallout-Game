@@ -176,7 +176,7 @@
     }
     merchantRepScore2274=id=>{
       const a=s.map?.actors?.find(a=>id==='stall-'+a.id);
-      return s.visit.standing[a?.faction]||0;
+      return (s.visit.standing[a?.faction]||0)+s.opinion(a);
     };
     s.hydrate?.();
     Appearance.apply(state.appearance);
@@ -193,7 +193,7 @@
       return useItemOn(item,id,meta);
     };
     const originalSnapshot=duelSnapshot;
-    duelSnapshot=()=>{s.settle();return originalSnapshot()};
+    duelSnapshot=()=>{s.settle();s.remember();return originalSnapshot()};
     const dismiss=dismissCompanion2274;
     dismissCompanion2274=()=>{
       const cp=state.companion;
@@ -283,7 +283,7 @@
       },
       barter:(id,actor,back)=>openBarter21(id,back,{actor}),
       time:n=>{advanceClock21(n);session.visit.minute=state.clockMin;tickChems2274()},
-      skill:skillVal16,stat:k=>effectiveStat2274(k),
+      karma:n=>addKarma2274(n),skill:skillVal16,stat:k=>effectiveStat2274(k),
       fight:t=>{t.hostile=true;t.watch=false;return startCombat(true,t)},
       enter:enterRegion, note:update, warn, get state(){return state}, get player(){return player},
       live:()=>!!(ready&&player&&state.hp>0&&!state.ending&&!modal.open),

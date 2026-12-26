@@ -45,6 +45,8 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 
 - 15:07 UTC · +247 min · `f62e9c7` passed six frozen suites including the physical rail test, 31 browser groups, catalog and original art checks. Nine Dry Wells residents now have timed routes in the regional project. The graph check made 229 sampled arrivals across 47 assignments. Chromium followed the mechanic, saw the shop shut at lunch, waited in a different district and returned after dark. The first bedroll was outside the wall. A second run showed the mechanic asleep inside the bay and waking on contact. Edited shifts and watch assignments survived undo, save, reopen and F5. See `shifts2.log`, `shliv2` and `roauth1`. Witness follow-up is separate.
 
+- 15:15 UTC · +255 min · The first committed schedule archive lacked the regional binding. It failed the shift and roster tests. `95d627c` includes the binding, with 31 passing checks across five frozen suites including the full Auction to seed vote journey. Local incident trials then exercised Skilldex theft, an interrupted report resumed on foot, a witnessed pistol attack and a lethal first hit on a wounded civilian. The witness recognized a friend, changed her prices and closed the counter. No civilian XP, five karma lost on assault or 25 total on murder, local standing −1 or −3. No Vault City charge. See `shiftwire.batch`, `ne1.log`, `soc2.log` and `loss1.log`.
+
 ## F03 archive
 
 **F03 verified locally and ready for manual review.** The mapper and direct game use the same connected settlement. This single assignment combines the former F03 spatial scope with selected F04–F10 foundations and preliminary E01 measurements. It does not authorize a subsequent campaign.
