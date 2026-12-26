@@ -6,7 +6,7 @@ Edition 1 · 2026-12-25 · Long-term design and campaign instructions for Fallou
 
 1. Read [PROGRESS.md](PROGRESS.md) first for current ownership, evidence, next action and outstanding problems. This plan describes intended work. Reading either file does not start a campaign.
 2. Work from the VPS checkout at `~/Fallout-Game` or its assigned worktree. Inspect applicable AGENTS.md files, `git status -sb`, `git worktree list`, `git log -5 --oneline` and local versus remote history. Follow [shared builds](servants/README.md). Fetch before branching and integrating. Preserve other agents' changes, including untracked files and local commits ahead of origin. Never reset to a stale remote tip.
-3. Active game entry is [servants/index.html](servants/index.html). Older Last Draw and Pump Station builds are historical. Inspect [dialogue and flags](servants/data/dialogs.js), [zones](servants/data/zones.js), [NPCs](servants/data/npcs.js), [items](servants/data/items.js), [runtime](servants/engine/) and [tooling](servants/tools/). Verify actual behavior in code and playtests. Follow the story documents for intended content.
+3. [Act I](servants/index.html) is the district game. The [Northern Frontier](servants/mapper/frontier.html) uses that runtime across districts, authored maps and the road. Follow the [local kit and server recipe](servants/mapper/README.md) before opening a regional game. Older Last Draw and Pump Station builds are historical. Inspect [dialogue and flags](servants/data/dialogs.js), [zones](servants/data/zones.js), [NPCs](servants/data/npcs.js), [items](servants/data/items.js), [runtime](servants/engine/) and [tooling](servants/tools/). Verify actual behavior in code and playtests. Follow the story documents for intended content.
 4. Confirm the User's current assignment and budget. Use the existing fallout tmux session when requested. Never interrupt occupied sessions or continuously poll the VPS. Coordinate Codex and Gemini by branch, ownership and tested integration revision. Use only “the User” in briefs. No personal identity in prompts, paths in published reports or credits.
 5. Record the base, owner, scope, evidence path, deadline and next operation in the tracker. If another checkout owns it, stage your results in your worktree and reconcile at integration. Update at milestone transitions, failure and handoff. Stop when the assignment passes. No automatic escalation to another campaign.
 
@@ -195,7 +195,7 @@ Each row defines one outcome. Budgets are upper estimates in hours when separate
 | F01 | 3 | Editor-authored playable map, contract below |
 | F02 | 3 | Repeatable extraction, search, placement, assembly and recovery fixtures |
 | F03 | 3 | Projection, collision, roof and occlusion scenario suite |
-| F04 | Expanded | The Northern Frontier. See [active queue](PROGRESS.md) for shared campaign state, measured streaming, world travel, encounters, the Auction handoff, original settlements and seven reserve tasks. Includes selected work below. |
+| F04 | Expanded | The Northern Frontier. See [active queue](PROGRESS.md) for shared campaign state, measured streaming, world travel, encounters, the Auction handoff, original settlements and six reserve tasks. Includes selected work below. |
 | F05 | 3 | Dry Wells vertical slice with saved and reloaded gameplay |
 | F06 | 2–3 | CLI creates, validates, renders and tests equivalent maps |
 | F07 | 2–3 | Versioned save, migration, recovery and world delta tests |

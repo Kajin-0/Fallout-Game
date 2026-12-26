@@ -13,7 +13,8 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 | Clock | 2026-12-26 11:00:11 UTC, epoch 1798282811. Freeze 23:30:11 UTC. Candidate 2026-12-27 00:30:11 UTC. Stop 01:00:11 UTC, epoch 1798333211 |
 | Private trial | `F04.HGbVkxKW` · LAUNCH_BRIEF.md, BACKLOG.md, CAMPAIGN_STATE.json, ACCEPTANCE_MATRIX.md, RECOVERY.md, logs and proof |
 | Order | 01 performance, 02 journey, 03 streaming, 04 travel, 05 encounters, 06 Auction, 07 Gecko, 08 Modoc, 09 Mapper, 10 kit, 11 schedules, 12 tactics, 13 optional Gate and Courtyard, 14 Redding |
-| Next | Complete the campaign and Mapper regression runs, verify the extracted release, report sustained performance and check the integration candidate. |
+| Application | `70d9cf7985f38e1ec100fe2ef17dfc18507343d9` · [campaign and records](servants/mapper/frontier/README.md) · [Mapper](servants/mapper/README.md) · [local measurements](servants/mapper/PERFORMANCE.md) |
+| Next | Compare the repeat shift with the control under measured load. Finish the extracted regressions and integration review. |
 
 ### F04 evidence
 
@@ -98,6 +99,12 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 - 22:08 UTC · +668 min · On the extracted game, 179 Dry Wells and 88 earlier regional records survived repeated conversion without changing browser storage. Seven unrelated projects were refused. Imported the saved underground party through Records and restarted in the meter gallery. In a second fresh run the alternate gate claimant did no work, yielded, chose the washer memory and restarted in custody. Pushing the cart and using the gallery brought the claimant home with 70 XP, the same ruling and no weapon.
 
 - 22:14 UTC · +674 min · The unassisted reformist route on the same extraction reached the 3–4–5 vote with 1,027 XP. A restart and return to Dry Wells preserved purchases, emptied storage and Mort. A second trip from that vote reached Redding. The examiner correctly showed only two corrections after the bathhouse and railway work. Returning to the plant, tapping Mort’s warning, taking the four-day watch and dropping the rods added the third correction. The crew returned the wrench. All three originals, first carbon and testimony survived a reload. Ten travel legs, 1,405 XP, minute 34,504, nineteen dollars and the original gear survived the district return and fresh browser. The private comparison tests seven record pairs. The issuer test requires work on the reactor before it expects the Gecko sheet.
+
+- 22:31 UTC · +691 min · The signed trip revealed a slow first Courtyard redraw. A full decode made the return worse. The street now prepares visible source rectangles within the existing cache. A smaller cache dropped the dog and mechanic before their first use. Keeping their first rectangles fixed it. The Linux and Python entry points for `70d9cf7` passed installation checks. 4,863 hashed files, 174 aliases and 689 matches against the Git application tree. Windows binaries are cross-compiled only.
+
+- 22:38 UTC · +698 min · Repeated the complete trip through the installed game, from Modify in Intake with the original receipt to the ten-leg branch and the original Courtyard. A restart kept the district, $19, one spare round, two in the pistol, four documents, Mort and the 3–4–5 result. Seven comparisons over complete records preserved field regions, route history and every previous log entry. A separate test changed nine values one at a time in copies. The comparison caught all nine.
+
+- 22:40 UTC · +700 min · Four fresh launches of the same signed record with district preparation off, on, on and off. Median district restore 821.5 → 97.5 ms. F9 handoff 866 → 150.5 ms. Travel control through district arrival 1,148.5 → 431 ms including driver cost. The last number includes more than the time spent in the engine. Compact, unarmed pilot and early receipt cases passed separate checks. Native source pixels matched across all five prepared runs.
 
 ## F03 archive
 
@@ -266,11 +273,11 @@ The checked F01 ledger below refers to private artifact ID `F01.i5kuWjl6`. Its c
 |---|---|---|
 | Narrative Rev 15 | Included in synced main | Review against code and route assumptions before implementation |
 | P0–1 · F01 | Functional loop verified | Manual approval of the local workshop and cutouts |
-| P2–4 · F02–F04 | F02 and F03 measured | Review the working set, real hardware pacing and manually graded kit |
-| P5 · F05–F06 | First Dry Wells and CLI loop in F03 | Manual design and production review |
-| P6–8 · F07–F10 | First connected project, local journeys and ledger in F03 | Review compatibility limits before campaign adoption |
-| P7 · W01–W05 | Planned | Vault City conversion pilot, expansion and three frontier regions |
-| P9–11 | Planned | Campaign through slides, alternate routes, independent content and persistent NPCs |
+| P2–4 · F02–F04 | F02 through F04 measured | Review the working set, real hardware pacing and manually graded kit |
+| P5 · F05–F06 | F03 project extended in Mapper 4.0 with regional tools and a village example | Manual design and production review |
+| P6–8 · F07–F10 | Connected travel, portable records, schedules and combat in F04 | Review migration and performance on desktop |
+| P7 · W01–W05 | Optional two-district pilot, Dry Wells, Gecko, Modoc and early Redding | Review designs and remaining work against the roadmap before assigning another stage |
+| P9–11 | Initial post-Auction section in F04 | Later campaign, full regional reactions and endings remain planned |
 | P12 · E01–E02 | Deferred | Calibrated Blender comparison on identical placements |
 | P13 · C01–C02 | Deferred | Meshy identity comparison after references reviewed |
 | P14–17 | Planned | Combat, atmosphere, balance, certification and distribution |
