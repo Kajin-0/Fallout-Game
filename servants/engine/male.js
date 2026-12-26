@@ -273,7 +273,9 @@ const maleMotion = (() => {
   if(t.attackPose)return t.attackPose;
   if(equipped(t)){
    const amount=guards.get(t)?.amount||0;
-   if(t.hitT>0&&amount>.24)return recoil(id,t.hitT>.21||t.hitT<.07?200:201);
+   // Only some banks include a two-handed or pistol hit. Stay armed
+   // through the ordinary impact jolt on outfits without that clip.
+   if(t.hitT>0&&amount>.24&&humanFrames[t.skin]?.[f+'/React'])return recoil(id,t.hitT>.21||t.hitT<.07?200:201);
    if(amount<.36&&!reduced)return equip(id,Math.min(5,Math.floor(amount/.06)));
    if(t.movingPose)return frame(id,'Walk',(t.movingPose-1)%8);
    return frame(id,'Idle',0);

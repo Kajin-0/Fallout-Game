@@ -2959,7 +2959,8 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
   }else if(t.movingPose){
     pose=t.movingPose;
   }
-  const jitter=t.hitT>0&&!art.reactions?.[skin]?(Math.sin(t.hitT*55)*4):0;
+  const armedHit=t.hitT>0&&has3D&&maleMotion.equipped(t)&&!humanFrames[skin]?.[maleMotion.family(t.weapon)+'/React'];
+  const jitter=t.hitT>0&&(!art.reactions?.[skin]||armedHit)?(Math.sin(t.hitT*55)*4):0;
   const hoverAttack=isHovered&&(yardMode16==='attack'||field.classList.contains('attack-mode'));
   const hoverCmd=isHovered&&!hoverAttack&&(yardMode16==='command'||shiftPeek16);
   if(hoverAttack){
