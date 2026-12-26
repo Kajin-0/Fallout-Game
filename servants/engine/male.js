@@ -620,7 +620,17 @@ const combatPages=(()=>{
         try{
           // Decode data URLs from bytes rather than synchronously rasterizing
           // the full 4K source image onto the scene's canvas.
-          const src=im.src.startsWith('data:')?await (await fetch(im.src)).blob():im;
+          // In a connected project, changing regions can queue several large
+          // character banks. Resizing an HTMLImageElement here is synchronous
+          // in Chromium. A local Blob lets the decoder do that work off-thread.
+          let src=im;
+          if(im.src.startsWith('data:'))src=await (await fetch(im.src)).blob();
+          else if(window.mapperSession&&im.src.startsWith(location.origin+'/')){
+            const response=await fetch(im.src,{mode:'same-origin',cache:'force-cache'});
+            if(!response.ok)throw Error('Unavailable local combat page');
+            src=await response.blob();
+            if(!wanted.has(im))continue;
+          }
           if(src===im&&im.decode)await im.decode();
           const bm=await createImageBitmap(src,{resizeWidth:w,resizeHeight:h,resizeQuality:'high'});
           if(!wanted.has(im)){bm.close();continue}
