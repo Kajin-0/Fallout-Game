@@ -49,6 +49,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   function sizeZoneActor(btn,item) {
     const actor = state?.npcCombat?.[npcKey(window.ACTIVE_ZONE_ID,item.id)];
     if (actor?.dead && cityCast.has(actor.skin)) return cityCast.corpseBox(btn,actor);
+    if (actor?.isDog) return yardDog.marker(btn,actor);
     if (actor?.isRat) return rats.marker(btn,actor);
     if (item.skin === 'Radscorpion') {
       btn.style.width = '116px';
@@ -240,7 +241,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         if(tryFieldSkill(ct.id))return;
         return ct.dead?rats.examine(ct):attackTarget(false,ct);
       }
-      if(ct?.isDog){
+      if(ct?.roadDog&&ct.dead)return update(ct.name+' lies still.');
+      if(ct?.isDog&&!ct.roadDog){
         if(ct.dead)return yardDog.examine();
         if(!atkCursor&&!inBattle()){
           if(isInMeleeReach(ct))return yardDog.interact();
@@ -1058,7 +1060,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         const pose=adultPose31(state.combat),[u,v,w,bh,px,py]=pose.frame,z=adultScale31();
         ink.save();ink.translate(256+pose.x-x,350+pose.y-y);ink.scale(pose.mirror?-z:z,z);
         combatPages.blit(ink,art.rad,u,v,w,bh,-px,-py,w,bh);ink.restore();
-      }else if(t.isDog)yardDog.silhouette(ink,x,y);
+      }else if(t.isDog)yardDog.silhouette(ink,x,y,t);
       else if(ambient)castFrame(ink,t.skin,t.dir??2,ambient._movingPose||0,sx,sy,h,Appearance.clean(ambient.appearance));
       else drawHumanCombatant(t,sx,sy,h,false,false,ink);
       edge.clearRect(0,0,512,512);
@@ -1091,7 +1093,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if(cp&&!cp.dead)outline(cp,armorSize*(cp.scale||.90),onCompanion||tracked==='companion',false);
   }
   function needsPose(ct,a){
-    return a.skin==='Radscorpion'||ct&&(ct.isRat||cityCast.has(ct.skin)||ct.dead||
+    return a.skin==='Radscorpion'||ct&&(ct.isDog||ct.isRat||cityCast.has(ct.skin)||ct.dead||
       ct.prone||ct.ko||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose);
   }
   function isOverClosedRoof(pt, z = currentZone()) {
@@ -1165,6 +1167,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         const view=z.mapper?.frame;
         if(view&&(ax+320<view.x||ay+200<view.y||ax-320>view.r||ay-320>view.b))continue;
         const isDead = !!ct?.dead;
+        if(ct?.isDog){yardDog.enqueue(drawables,ct);continue;}
         if(ct?.isRat){
           drawables.push({y:ay,actor:ct,draw:()=>rats.draw(ct,ax,ay,ctx)});
           continue;

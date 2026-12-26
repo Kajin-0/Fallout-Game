@@ -1,3 +1,4 @@
+import {inspectStops} from './stops.mjs'
 import {inspect} from './roads.mjs'
 // A campaign owns one Servants state and two independent spatial cursors.
 // It never merges inventories. A visit owns the mapper actors, doors and
@@ -97,7 +98,7 @@ export function validate(record,root,reg,rules){
     validateSave(r.field,root,reg,{campaign:true,stock:Object.keys(rules.items)})
   }
   check(r.location!=='field'||r.field,'Missing frontier address')
-  if(root.routes)inspect(r.road,r,root.routes)
+  if(root.routes){inspect(r.road,r,root.routes);inspectStops(root,r)}
   rules.checkRoad?.(r)
   return r
 }

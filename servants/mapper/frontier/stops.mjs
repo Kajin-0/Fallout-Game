@@ -1,0 +1,137 @@
+// Tie the small map under the player's feet to the prepaid overland ticket.
+// Arrival and examination are separate. F2, the signposts and the field log
+// all present the same way out, including after a browser restart.
+import {$,esc} from '../forms.mjs'
+import {deal,cause} from './deck.mjs'
+import {currentCall,status,discover} from './roads.mjs'
+import {announce,outage} from './almanac.mjs'
+import {ensure,page} from '../project.mjs'
+import {hex} from '../world.mjs'
+
+const find=(root,c)=>root.encounters.find(d=>c.id===d.id)
+export function inspectStops(root,record){
+  const r=record.road,t=r.trip
+  if(!t)return
+  const ids=new Set()
+  let due=0,live=false
+  for(const c of t.calls){
+    const item=find(root,c)
+    ensure(item&&!ids.has(c.id)&&typeof c.bypass==='boolean'&&typeof c.east==='boolean'&&
+      typeof c.reason==='boolean'&&c.due>due&&
+      (c.state==='ahead'?c.due>t.done:c.state==='past'?c.due<=t.done:c.due===t.done)&&
+      (c.state==='past'||!r.events['passed-'+c.id]),'Invalid roadside appointment')
+    if(c.state==='at'){
+      ensure(!live&&record.location==='field'&&record.field?.visit.here===item.map,'Wrong roadside landing')
+      live=true
+    }
+    ids.add(c.id);due=c.due
+  }
+}
+export function tripController(app,crossOver){
+  const get=()=>app.active.road
+  function fare(t,r,s){return deal(app.root.encounters,t,r,s,app.live.skill('outdoorsman'))}
+  function outlook(){
+    const id=cause(get(),app.live.state)
+    const name=app.root.encounters.find(c=>c.id===id)?.title
+    return name?'On this leg · '+name:''
+  }
+  function advisory(call){
+    const c=find(app.root,call)
+    const at=call.state==='at'
+    const blocked=at&&!clear()
+    return '<h3>'+esc(c.title)+'</h3><p>'+esc(c.hint)+'</p>'+
+      (blocked?'<p class="warning">Reach either road marker or go back to the mouth of the trail. Shake off pursuit first.</p>':'')+
+      (at?'<button class="depart" id="leaveStop" '+(blocked?'disabled':'')+'>Continue down the road</button>':
+        '<button class="depart" id="enterStop">'+(c.danger?'Take cover':'Stop here')+'</button>'+
+        (call.bypass?'<button class="northAction" id="passStop">Go around</button>':'<p>They have seen you. The edge of the road is still open.</p>'))+
+      (at?'<button id="stayHere" class="northAction">Stay here</button>':'')
+  }
+  function clear(){
+    const f=app.field
+    if(!f||!app.free()||app.live.engaged())return false
+    const h=app.live.player
+    const within=p=>f.api.distance(p,h)<=2.6
+    return f.map.trailEnds?.some(c=>within(hex(f.map,...c)))||f.map.objects.some(o=>o.action?.regional&&within(o))
+  }
+  function retire(call){
+    const r=get(),now=app.live.state.clockMin
+    const seen=call.state==='at',id=call.id
+    const v=app.field?.visit
+    if(seen){
+      ensure(clear(),'Return to one of the road markers.')
+      if(id==='wheel'){
+        const free=['run','pick','cancel'].includes(v.flags['stop-wheel'])
+        for(const [i,name] of ['lead','pair'].entries()){
+          r.events['hand-'+i]=v.deaths['trail-wheel-'+name]?'dead':free?'free':v.flags['stop-wheel']==='bound'?'bound':'left'
+        }
+        if(r.events['hand-0']==='free'||r.events['hand-1']==='free')r.events['aid-city']=true
+      }
+    }
+    if(id==='courier'){
+      delete r.events.rider
+      if(r.events.report&&!r.events['tube-lost']){
+        r.reports??={}
+        r.reports[r.trip.to]=r.events.report
+        r.events.wanted=true
+        announce(r,now,'The rider got through. A copy of the warrant has reached the next post.')
+      }
+      delete r.events.report
+    }
+    if(id==='inspection')delete r.events.audit
+    if(seen&&['permit','papers'].includes(v.flags['stop-'+id]))delete r.events['road-cleared']
+    r.events['passed-'+id]=true
+    call.state='past'
+    const c=find(app.root,call)
+    announce(r,now,(seen?'Left ':'Skirted ')+c.title+'.')
+    return 'map'
+  }
+  function actions(call,run){
+    if(call.state==='warned'){
+      $('enterStop').onclick=()=>run(async()=>{
+        const r=get(),c=find(app.root,call)
+        const m=page(app.root,c.map)
+        const entry=m.trailEnds[Number(call.east)]
+        await crossOver(c.map,r.at,entry)
+        // Entering from a district installs the copied record. Always use
+        // its current call after the asynchronous hand-off.
+        const active=get()
+        currentCall(active).state='at'
+        announce(active,app.live.state.clockMin,c.title+'. '+c.hint)
+        app.flash('Road stop · '+c.title+' · F2 near either marker to continue.')
+      })
+      if(call.bypass)$('passStop').onclick=()=>run(()=>retire(call))
+    }else{
+      $('stayHere').onclick=()=>$('returnMap').click()
+      $('leaveStop').onclick=()=>run(()=>retire(call))
+    }
+  }
+  return {deal:fare,outlook,advisory,actions}
+}
+export function roadFacts(app,session){
+  const r=app.active.road,s=session.api.state,t=s.story||{}
+  const v=session.visit
+  Object.assign(v.flags,{
+    'road-chip':!!t.waterChipsFound,'road-authority':!!(r.events.authority||r.events['road-cleared']),
+    'road-wanted':status(s,r)==='Wanted','road-cipher':!!r.events.cipher,
+    'road-della':!!(t.joraFreed&&t.dornResolved!=='soldJora'),'road-sold':t.dornResolved==='soldJora',
+    'road-origin':t.origin||'unverified','road-bid':t.act1Outcome||'pending',
+    'road-winter':!!r.events.rations
+  })
+}
+export function consequences(app,session,e){
+  const r=app.active.road,now=session.api.state.clockMin
+  const flags=e.set||{}
+  if(flags['wells-sign'])discover(r,'wells',now,'A freight hand marks the blue tower at Dry Wells on your chart.')
+  if(r.filed!=null&&flags['den-cut'])outage(r,now,'den')
+  for(const k of ['road-cleared','tube-lost','relief-pledge','ncr-tip','artie','cass','aid-gecko','aid-modoc','aid-redding']){
+    if(k in flags)r.events[k]=flags[k]
+  }
+  if(flags['beam-dead']){
+    for(const a of session.map.actors||[]){
+      if(a.faction!=='ambush')continue
+      const t=session.api.actor(a.id)
+      if(t&&!t.dead){t.hostile=false;t.watch=false;t.flee=true;session.api.sync(t)}
+    }
+  }
+  app.checkpoint()
+}

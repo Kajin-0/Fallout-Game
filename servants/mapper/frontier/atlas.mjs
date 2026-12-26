@@ -81,6 +81,7 @@ export function atlas(app,dev){
           esc(R.terrain[q.kind].name)+(q.pass?' · '+esc(({artie:'wagon pass',sneed:'tunnel',cass:'dispatch pass',ferry:'ferry'})[q.pass]):'')+
           '<br>'+A.span(q.minutes)+' · arrival '+A.hour(q.arrival)+(q.night?' · night start':'')+
           '<br>Road trouble '+q.risk+'%'+(r.events.scout?' · scouted':'')+
+          (app.outlook()?'<br>'+esc(app.outlook()):'')+
           (q.expires?div('The appeal will expire on this trip.','warning'):'')+'</div>'+
           (stop?div(stop,'warning'):action('go',s.caps<q.fare?'Not enough caps':'Set out for '+place.title,'depart',s.caps<q.fare))
         :div(stop||'Ask around for the next stretch of open road.'))+extra

@@ -83,7 +83,7 @@ export function status(s,r){
 }
 export function timeFor(edge,passes={}){
   const factor=!passes[edge.pass==='ferry'?'cass':edge.pass]?1:
-    edge.pass==='artie'?.65:edge.pass==='ferry'?.6:.5
+    edge.pass==='artie' ? .65 : edge.pass==='ferry' ? .6 : .5
   return Math.round(edge.minutes*factor)
 }
 export function passes(s,r){

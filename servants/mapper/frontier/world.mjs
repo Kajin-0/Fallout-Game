@@ -1,3 +1,4 @@
+import {wilderness} from './deck.mjs'
 import {geography} from './roads.mjs'
 import * as X from '../project.mjs'
 
@@ -7,6 +8,8 @@ export function compose(dry,reg){
   const root=structuredClone(dry)
   Object.assign(root,{id:'frontier',revision:1,title:'The Northern Frontier'})
   root.routes=geography()
+  delete root.hero.intro
+  wilderness(root,reg)
   return root
 }
 export async function project(reg,local){

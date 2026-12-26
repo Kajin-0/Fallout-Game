@@ -1,4 +1,5 @@
 import {validateRoutes} from './frontier/roads.mjs'
+import {checkDeck} from './frontier/deck.mjs'
 // The project is an envelope around ordinary version-one maps. Never write
 // a visited door, a dead actor or a playtest inventory into this document.
 import {checkContent} from './content.mjs'
@@ -93,7 +94,7 @@ export function validate(root,base){
   if(!isProject(root))return W.validate(root,base)
   ensure(root.version===VERSION,'Unsupported project version')
   ensure(W.validId(root.id)&&short(root.title)&&Number.isInteger(root.revision)&&root.revision>0,'Invalid project identity or revision')
-  ensure(Array.isArray(root.maps)&&root.maps.length>0&&root.maps.length<=32,'A project needs 1 to 32 maps')
+  ensure(Array.isArray(root.maps)&&root.maps.length>0&&root.maps.length<=80,'A project needs 1 to 80 maps')
   for(const k of ['prototypes','quests','dialogues','tokens','hero'])if(root[k]!=null)ensure(record(root[k]),'Invalid '+k)
   const reg=registry(base,root),names=new Set(),people=new Set()
   for(const m of root.maps){
@@ -115,6 +116,7 @@ export function validate(root,base){
   }
   ensure(names.has(root.entry),'Entry map is missing')
   if(root.routes)validateRoutes(root)
+  if(root.encounters)checkDeck(root)
   const sets=new Set()
   ensure(!root.assemblies||Array.isArray(root.assemblies)&&root.assemblies.length<=256,'Invalid assembly library')
   for(const a of root.assemblies||[]){
@@ -214,6 +216,20 @@ export function audit(root,base) {
       reachable:now.cells.length,unlocked:s.cells.length,portals,rooms:[...rooms],exits:(m.exits||[]).length,assets:manifest(m,reg).pieces.length})
   }
   const queue=[page(root)],visit=new Set()
+  if(root.routes){
+    // Road stops are reachable through confirmed journeys. Only a real
+    // site or an authored encounter can act as another graph root.
+    const seen=new Set(['city'])
+    for(const from of seen){
+      const site=root.routes.sites[from]
+      if(site.map)queue.push(page(root,site.map))
+      for(const l of root.routes.links)if(l.a===from||l.b===from){
+        const to=l.a===from?l.b:l.a
+        if(root.routes.sites[to].map)seen.add(to)
+      }
+    }
+    for(const c of root.encounters||[])queue.push(page(root,c.map))
+  }
   for(let i=0;i<queue.length;i++){
     const m=queue[i];if(visit.has(m.id))continue
     visit.add(m.id)

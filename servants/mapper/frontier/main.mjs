@@ -4,6 +4,7 @@ import * as X from '../project.mjs'
 import {$} from '../forms.mjs'
 import {project} from './world.mjs'
 import * as Records from './records.mjs'
+import {tripController,roadFacts,consequences} from './stops.mjs'
 import {atlas} from './atlas.mjs'
 import * as A from './almanac.mjs'
 import * as R from './roads.mjs'
@@ -21,6 +22,7 @@ const app={get repo(){return repo},get busy(){return busy},get field(){return fi
   get kit(){return kit},current,title,focus,flash,record,free,write,convert,resume,road,enter,home,checkpoint}
 const panel=loadPanel(app)
 Object.assign(app,{quick,menu:panel.menu,slotsOpen:()=>panel.open,locked,land,advance,orders,bindOrders})
+Object.assign(app,tripController(app,crossOver))
 const chart=atlas(app,dev)
 function focus(){if(chart.open)$('road').focus();else frame?.contentWindow?.focus()}
 function flash(text){
@@ -126,11 +128,11 @@ function clock(now){
     checkpoint()
   }
 }
-async function crossOver(id,node){
+async function crossOver(id,node,entry){
   const map=X.page(root,id)
   X.ensure(map,'Unknown overland arrival')
-  if(!field)await enter(id,node)
-  else X.ensure(await field.fromRoad(id,map.spawn),'The road is blocked')
+  if(!field)await enter(id,node,entry)
+  else X.ensure(await field.fromRoad(id,entry||map.spawn),'The road is blocked')
 }
 async function land(node){
   const site=root.routes.sites[node]
@@ -174,12 +176,21 @@ async function engine(){
     return [el,bridge]
   }catch(e){el.remove();throw e}
 }
-async function mountMap(id,restore,reentry=false){
+async function mountMap(id,restore,reentry=false,entry){
   const options={direct:true,shared:true,active:id,restore,reentry,menu:panel.menu,save:quick,paused:()=>panel.open||chart.open||busy,
-    crossed:checkpoint,setup:s=>{s.openRoad=road}}
+    crossed:checkpoint,setup:s=>{
+      s.openRoad=road
+      s.entered=()=>roadFacts(app,s)
+      s.applied=e=>consequences(app,s,e)
+    }}
   const session=createSession(root,kit,frame,options)
   session.visit.minute=live.state.clockMin
   const {zone,blob}=await session.prepare()
+  if(entry){
+    const start=zone.mapper.scene.byHex.get(entry.join(','))
+    X.ensure(start,'Unavailable road entrance')
+    zone.start=[start.x,start.y]
+  }
   await live.launch(zone,blob,session)
   field=session
   active.location='field'
@@ -227,7 +238,7 @@ async function resume(save){
 }
 // Enter the mapper on the current Servants instance. No district save, loot
 // grant or second player is involved. Returning rebinds the district hooks.
-async function enter(id,node='wells'){
+async function enter(id,node='wells',entry){
   X.ensure(free()&&!field&&X.page(root,id),'Finish your current action before crossing.')
   const before=repo.unpack(JSON.stringify(record()))
   busy=true
@@ -240,7 +251,7 @@ async function enter(id,node='wells'){
       restore.visit.here=id
       restore.at={cell:m.spawn,dir:1,row:1}
     }
-    await mountMap(id,restore,!!restore)
+    await mountMap(id,restore,!!restore,entry)
     active.road.at=node
     active.road.known[node]=true
     checkpoint()

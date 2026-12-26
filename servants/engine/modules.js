@@ -2241,6 +2241,7 @@ function getNpcCombatant(id,zoneId=window.ACTIVE_ZONE_ID){
       xp:sp.xp||50,xpGiven:false,fallT:null,hitT:0,attackPose:null,
       loot,caps:sp.caps||0,moved:false
     };
+    if(src.skin==='Dog')Object.assign(rec,{kind:'dog',isDog:true,roadDog:true});
     if(src.skin==='Rat')Object.assign(rec,{kind:'rat',isRat:true,perception:4,apMax:5});
     if(src.actorRef?.fieldSpec){
       rec.hostile=!!sp.hostile;
@@ -2275,7 +2276,7 @@ function resetZoneActorHomes(){
   }
 }
 function syncNpcVisual(t){
-  if(t?.isDog)return yardDog.marker(document.querySelector('[data-zone-prop="yardDog"]'));
+  if(t?.isDog&&!t.roadDog)return yardDog.marker(document.querySelector('[data-zone-prop="yardDog"]'));
   if(!t?.isNpc||t.zoneId!==window.ACTIVE_ZONE_ID)return;
   if(t.zoneId==='processingGate'){
     if(t.id==='keeper'){npc.x=t.x;npc.y=t.y;if(typeof setSize==='function'&&targets.keeper){targets.keeper.box=[npc.x-.31*armorSize,npc.y-armorSize,npc.x+.31*armorSize,npc.y+12];}}
@@ -2294,6 +2295,7 @@ function syncNpcVisual(t){
     const btn=document.querySelector('[data-zone-prop="'+t.id+'"]');
     if(btn){
       btn.style.left=t.x+'px';btn.style.top=t.y+'px';
+      if(t.isDog)return yardDog.marker(btn,t);
       if(t.isRat)return rats.marker(btn,t);
       if(t.dead&&cityCast.has(t.skin))return cityCast.corpseBox(btn,t);
       if(t.dead){btn.style.width='124px';btn.style.height='72px';btn.style.marginLeft='-62px';btn.style.marginTop='-36px';}
@@ -2827,7 +2829,7 @@ window.queueCombatLoot2274 = queueCombatLoot2274;
 function openNpcCorpseLoot(t){
   if(!t?.isNpc||!t.dead)return;
   if(t.isRat)return rats.examine(t);
-  if(t.isDog)return yardDog.examine();
+  if(t.isDog)return t.roadDog?update(t.name+' lies still.'):yardDog.examine();
   if(inBattle()&&!canManage())return;
   if(t.id==='keeper'&&state.bag.annexCard)delete t.loot.annexCard;
   if(t.id==='fitter'&&state.story?.toolIssued)delete t.loot.wrench;
@@ -3219,6 +3221,7 @@ function targetStatus(target=null){
   const c=state.combat,f=target||c.foe,id=handAction(state);
   if(!f)return '';
   const nm=f.name||'Radscorpion';
+  if(f.isDog&&f.roadDog&&(f.dead||!inBattle()&&yardMode16!=='attack'))return f.name+(f.dead?' · Dead.':' · Approach');
   if(f.isDog&&(f.dead||!inBattle()&&yardMode16!=='attack'))return f.dead?'Courtyard dog · Dead.':'Courtyard dog · Approach';
   if(f.hp<=0||f.dead){
     if(f.isFoe)return f.loot.tail?'Search radscorpion.':'Radscorpion · Empty.';
@@ -4588,7 +4591,7 @@ function makeImpact(a){
   const previousHP=hp.hp;
   hp.hp=Math.max(0,hp.hp-hit.damage);
   if(!mine&&previousHP>0&&hp.hp===0)maleMotion.lethal(a,previousHP);
-  if(mine&&f.isDog)yardDog.react(hit.hit);
+  if(mine&&f.isDog&&!f.roadDog)yardDog.react(hit.hit);
   const effect=mine&&!f.isDog&&!f.isRat&&hit.effect&&(hit.effect==='ko'||!f[hit.effect])?hit.effect:'';
   if(effect==='ko'){f.ko=2;f.stun=true;}
   else if(effect)f[effect]=true;
@@ -4662,7 +4665,7 @@ function makeImpact(a){
           const splashDef=typeof defenseForType2274==='function'?defenseForType2274(stgt,wObj.energy||'explosive'):stgt;
           const sdmg=Rules.normalDamage(Math.round(rawS*.8),splashDef);
           stgt.hp=Math.max(0,stgt.hp-sdmg);
-          if(stgt.isDog)yardDog.react(true);
+          if(stgt.isDog&&!stgt.roadDog)yardDog.react(true);
           else stgt.hitT=.28;
           spawnFloat16(stgt,sdmg?'−'+sdmg:'BLOCK','info');
           splashCount++;
@@ -4705,7 +4708,7 @@ function makeImpact(a){
         const sdmg=Rules.normalDamage(Math.max(1,Math.round(rawStray*.75)),strayDef);
         if(ct.isNpc){engageTarget(ct);victims.push(ct);}
         ct.hp=Math.max(0,ct.hp-sdmg);
-        if(ct.isDog)yardDog.react(true);
+        if(ct.isDog&&!ct.roadDog)yardDog.react(true);
         else ct.hitT=.28;
         spawnFloat16(ct,sdmg?'STRAY −'+sdmg:'STRAY BLOCK','enemy');
         if(ct.hp<=0&&ct.isNpc&&!ct.dead){

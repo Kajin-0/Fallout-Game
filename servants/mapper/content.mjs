@@ -3,7 +3,7 @@
 // are kept in a separate pocket and can't be sold as ordinary goods.
 import {validId} from './world.mjs'
 
-export const skins=['Peasant','Jacket','Leather','Metal','Combat','T51b','Skirt','Vest','PrimitiveMale','PrimitiveFemale','Vault13Female','LongHairJacket','Rat','Radscorpion']
+export const skins=['Peasant','Jacket','Leather','Metal','Combat','T51b','Skirt','Vest','PrimitiveMale','PrimitiveFemale','Vault13Female','LongHairJacket','Rat','Radscorpion','Dog']
 export const bodies=['idle','wander','patrol','guard','merchant','flee','investigate','hostile','companion']
 export const special=['strength','perception','endurance','charisma','intelligence','agility','luck']
 export const skills=['smallGuns','bigGuns','energyWeapons','unarmed','meleeWeapons','throwing','firstAid','doctor','sneak','lockpick','steal','traps','science','repair','speech','barter','gambling','outdoorsman']
@@ -147,7 +147,8 @@ export function checkContent(root) {
       if(o.action){
         check(!o.container&&!o.door,'Use a separate fixture for '+o.id)
         const b=o.action
-        only(b,['verb','dialogue','target','apply','test','fail','skill','change'],o.id)
+        only(b,['verb','dialogue','target','apply','test','fail','skill','change','regional'],o.id)
+        if(b.regional!==undefined)check(typeof b.regional==='boolean','Invalid road link '+o.id)
         if(b.change){
           only(b.change,['by','broken','after'],o.id)
           check(text(b.change.after)&&!b.target&&!b.dialogue,'A moved or broken prop needs its own Look text on '+o.id)

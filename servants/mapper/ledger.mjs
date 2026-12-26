@@ -90,5 +90,6 @@ export function apply(session,e){
   if(events.length)api.note(events.join('  ·  '))
   if(e.note)api.note(e.note)
   if(e.alarm)session.alarm(e.alarm)
+  session.applied?.(e)
   return true
 }
