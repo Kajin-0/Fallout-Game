@@ -32,7 +32,7 @@
   };
   function scene(){
     const original=source?.low,hi=source?.high,base=before(clip),latest=clip.frames;
-    const afterName=clip.study?'A01 STUDY':clip.status==='fixed'?'A01 CHANGE':'A01';
+    const afterName=clip.study?'A01 STUDY':clip.status==='fixed'?'A01 CHANGE':clip.status==='route'?'SEQUENCE':'A01';
     const first=['ORIGINAL',original,'#b8cce0'],second=['REMASTER',hi,'#b8cce0'];
     const third=['PRE-A01',base,'#d9cfb9'],fourth=[afterName,latest,'#a7dfc2'];
     if(view==='sources')return [first,second,third,fourth];
@@ -210,7 +210,7 @@
   function filter(){
     const s=$('search').value.toLowerCase().trim(),group=$('group').value;
     const clips=actor.clips.filter(c=>(!s||(c.id+' '+c.title+' '+c.group).toLowerCase().includes(s))&&
-      (!group||group===c.group||group==='studies'&&c.study||group==='changes'&&c.status==='fixed'));
+      (!group||group===c.group||group==='studies'&&c.study||group==='changes'&&c.status==='fixed'||group==='routes'&&c.status==='route'));
     $('count').textContent=clips.length+' / '+actor.clips.length;
     const list=$('list');list.replaceChildren();
     let prev=null;
@@ -234,7 +234,7 @@
     actor=bank.actors.find(a=>a.id===id)||bank.actors[0];
     $('actor').value=actor.id;$('actorInfo').textContent=actor.note;
     $('search').value='';
-    $('group').replaceChildren(opt('','All families'),opt('studies','New studies'),opt('changes','Changes'),
+    $('group').replaceChildren(opt('','All families'),opt('studies','New studies'),opt('changes','Changes'),opt('routes','Sequences'),
           ...[...new Set(actor.clips.map(c=>c.group))].map(s=>opt(s,s)));
     $('clip').replaceChildren(...actor.clips.map(c=>opt(c.id,c.group+'  /  '+c.title)));
     filter();choose(prior);

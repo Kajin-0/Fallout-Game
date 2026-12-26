@@ -4,7 +4,6 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
-import time
 
 import numpy as np
 from PIL import Image
@@ -57,18 +56,39 @@ def indices(action,n_source,n_target):
     return pairs,rule
 
 
-def pane(game,root,archive,output,versions):
-    tic=time.monotonic()
+def align(output,atlas,full):
+    references={}
+    aliases={'free/Survey':'free/Idle','smg10/Inspect':'smg10/Idle',
+             'spear/Cast':'spear/Throw'}
+    for key,r in full.items():
+        original=aliases.get(key,key)
+        if original not in atlas:continue
+        item=atlas[original]
+        m=r['samples']
+        picks,rule=indices(original,len(item['low']),m)
+        if all(x is None for x in picks):continue
+        aligned={'note':item['note']+' · '+rule}
+        for layer in ('low','high'):
+            if layer in item:
+                aligned[layer]=[item[layer][i] if i is not None else None for i in picks]
+        references[key]=aligned
+    (output/'matched.json').write_text(compact(dict(Vault=references)))
+    print(len(references),'paired,',len(atlas),'physical blocks',flush=True)
+
+
+def pane(game,root,archive,output,versions,relink=False):
+    full={}
+    for version in versions:
+        path=root/'masters'/version/'Vault/manifest.json'
+        if path.is_file():full.update(load(path)['entries'])
+    if relink:
+        align(output,load(output/'reference-index.json'),full)
+        return
     a=Archive(root/'reference',archive)
     reg=VaultRegistration(a,game,root/'masters')
     base=output/'reference'
     base.mkdir(parents=True,exist_ok=True)
     old=original(a,142,base)
-    full={}
-    for version in versions:
-        path=root/'masters'/version/'Vault/manifest.json'
-        if path.is_file():full.update(load(path)['entries'])
-    references={}
     atlas={}
     for key,record in a.clips.items():
         n=record['count']
@@ -111,19 +131,8 @@ def pane(game,root,archive,output,versions):
         item=dict(note=info,low=frames[0])
         if high:item['high']=frames[1]
         atlas[key]=item
-        if key not in full:continue
-        m=full[key]['samples']
-        picks,rule=indices(key,n,m)
-        if all(x is None for x in picks):continue
-        aligned={'note':info+' · '+rule}
-        for layer in ['low','high']:
-            if layer in item:
-                aligned[layer]=[item[layer][i] if i is not None else None for i in picks]
-        references[key]=aligned
-        print(key,len(picks),round(time.monotonic()-tic,2),flush=True)
-    (output/'matched.json').write_text(compact(dict(Vault=references)))
     (output/'reference-index.json').write_text(compact(atlas))
-    print(len(references),'paired,',len(atlas),'physical blocks',round(time.monotonic()-tic,2),flush=True)
+    align(output,atlas,full)
 
 
 if __name__=='__main__':
@@ -131,5 +140,6 @@ if __name__=='__main__':
     for field in ['servants','root','archive','output']:
         p.add_argument(field,type=Path)
     p.add_argument('--versions',nargs='+',default=['actions-v4'])
+    p.add_argument('--relink',action='store_true')
     args=p.parse_args()
-    pane(Runtime(args.servants),args.root,args.archive,args.output,args.versions)
+    pane(Runtime(args.servants),args.root,args.archive,args.output,args.versions,args.relink)

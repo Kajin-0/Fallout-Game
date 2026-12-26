@@ -44,7 +44,7 @@ aside select,aside input{width:100%;min-width:0}
 #list button span:last-child{margin-left:auto;color:var(--quiet);font:11px var(--mono)}
 .sectionTitle{margin:13px 7px 5px;color:#91a399}
 i{display:inline-block;width:6px;height:6px;flex-shrink:0;border-radius:50%;background:#819589}
-i.new{background:var(--amber)}i.fixed{background:var(--mint)}i.ref{background:var(--blue)}
+i.new{background:var(--amber)}i.fixed{background:var(--mint)}i.ref,i.route{background:var(--blue)}
 .legend{height:46px;gap:12px;border-top:1px solid var(--line);font-size:10px;letter-spacing:.02em}
 .legend i{margin-right:4px}
 section{min-width:0;min-height:0;display:flex;flex-direction:column;padding:0 23px}

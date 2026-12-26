@@ -71,6 +71,33 @@ async function inspect(browser){
   await click('[data-view="after"]');await click('#prev');
   for(let i=0;i<5;i++)await click('#prev');
   await screenshot('wipe');
+  const hasSequence=meta.keys.some(([a,k])=>a==='Combat'&&k.includes('spear/Stow'));
+  if(hasSequence){
+    await page.selectOption('#group','changes');
+    await click('button[data-key="spear/Thrust"]');
+    await click('[data-view="pair"]');await click('#home');
+    for(let i=0;i<3;i++)await click('#next');
+    await loaded();await screenshot('spear');
+    record(await frame()==='3','spear windup');
+    const comparison=await page.evaluate(()=>{
+      const a=A01_BANK.actors.find(a=>a.id==='Combat');
+      const t=a.clips.find(c=>c.id==='spear/Thrust');
+      const s=a.clips.find(c=>c.id==='spear/Stow');
+      const e=a.clips.find(c=>c.id==='spear/Equip');
+      return [t.frames[3].every((p,d)=>p[0].startsWith('corrected/')&&t.pre[3][d][0].startsWith('plates/')
+        &&JSON.stringify(p.slice(1))===JSON.stringify(t.pre[3][d].slice(1))),
+        s.ms.every(x=>x===80)&&JSON.stringify(s.frames)===JSON.stringify(e.frames.slice().reverse())];
+    });
+    record(comparison[0],'registered comparison at native origins');
+    record(comparison[1],'reverse stow uses changed equip and exact timing');
+    await page.selectOption('#group','routes');
+    await click('button[data-key="huntingRifle/OneRound"]');await loaded();
+    record(await page.inputValue('#clip')==='huntingRifle/OneRound','single shot playback');
+    await page.selectOption('#group','studies');
+    await click('button[data-key="free/Survey"]');await loaded();
+    await click('[data-view="after"]');await click('#prev');await screenshot('lookout');
+    record(await frame()==='11','unarmed lookout cycle');
+  }
   await page.fill('#search','impossibleword');
   record((await page.locator('#list').textContent()).includes('No matching'),'unmatched filter');
   await page.fill('#search','');

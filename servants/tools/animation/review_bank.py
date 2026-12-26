@@ -37,6 +37,12 @@ ORDER='Idle Ready Walk Run Equip Unequip Pickup Use Punch Kick Dodge Hit1 Hit2 R
 def title(key):
     family,k=key.split('/')
     if family=='pistol' and k=='Idle':return 'Idle & brow wipe'
+    if family=='pistol' and k=='Fire':return 'Aimed shot study'
+    if family=='spear' and k=='Idle':return 'Lookout'
+    if k=='Survey':return 'Lookout'
+    if k=='Stow':return 'Stow in game'
+    if k=='OneRound':return 'Raise, shoot & lower'
+    if k=='Depart':return 'Step off & walk'
     if family=='spear' and k in ('Low','Near'):return k+' thrust'
     if k.startswith('Stop'):return 'Stop · phase '+k[4:]
     return TITLES.get(k,k)
@@ -78,13 +84,36 @@ def write_js(file,name,data):
 
 
 class Bank:
-    def __init__(self,game,root,dest,versions,playable):
+    def __init__(self,game,root,dest,versions,playable,patches=()):
         self.game=game
         self.root=root
         self.stages=versions
         self.out=dest
         self.catalog=dict(schema='1.0',headings=HEADINGS,playable=playable,actors=[])
         self.material={}
+        self.overlay={}
+        self.changed={}
+        for folder in patches:self.patch(folder)
+
+    def patch(self,folder):
+        receipt=load(folder/'patch.json')
+        actor=receipt['actor']
+        for name,r in receipt['pages'].items():
+            if (name in self.overlay or not name.startswith('art/human/'+actor+'-')
+                    or '..' in Path(name).parts):
+                raise ValueError('Unrecognized overlay '+name)
+            for base,field in ((self.game.root,'before'),(folder,'after')):
+                with (base/name).open('rb') as f:
+                    if hashlib.file_digest(f,'sha256').hexdigest()!=r[field]:
+                        raise ValueError('Wrong page revision '+name)
+            self.overlay[name]=folder
+        for c in receipt['cells']:
+            file,x,y,w,h=c['region']
+            for a,k,i,d in c['aliases']:
+                page,box,*_=self.game.region(a,k,i,d,True)
+                if a!=actor or file!=page or list(box)!=[x,y,x+w,y+h]:
+                    raise ValueError('Different pose registration')
+                self.changed[a,k,i,d]=file
 
     def copy(self,base,prefix,name):
         path=prefix+'/'+name
@@ -97,7 +126,11 @@ class Bank:
     def native(self,actor,key,i,d,present=False):
         location=self.game.region(actor,key,i,d,present)
         page,(x,y,r,b),ox,oy,ppm=location
-        file=self.copy(self.game.root,'plates',page)
+        if present and (actor,key,i,d) in self.changed:
+            if self.changed[actor,key,i,d]!=page:raise ValueError('Unexpected region')
+            file=self.copy(self.overlay[page],'corrected',page)
+        else:
+            file=self.copy(self.game.root,'plates',page)
         result=source([file,x,y,r-x,b-y,ox,oy,ppm])
         k,j=landing(actor,key,i) if present else (key,i)
         pose=k+':'+str(j)
@@ -158,7 +191,13 @@ class Bank:
             status='same'
             original=None
             annotation='Unchanged game plate'
-            if mode=='new review':
+            if mode=='sequence study':
+                frames=[[self.native(actor,u,j,d,True) for d in range(6)] for u,j in row['route']]
+                original=[[self.native(actor,u,j,d) for d in range(6)] for u,j in row['route']]
+                status='route'
+                annotation=('Held aim and recoil assembled from the existing high shot. No effect sprites.'
+                            if k=='pistol/Fire' else 'Existing poses in playback order. No damage events.')
+            elif mode=='new review':
                 path=self.root/'bakes'/row['stage']/actor/(k.replace('/','-')+'.json')
                 if not path.is_file():
                     if partial:continue
@@ -171,13 +210,19 @@ class Bank:
                 annotation='Review motion only. No game clip to replace.'
             else:
                 frames=[[self.native(actor,k,i,d,True) for d in range(6)] for i in range(count)]
-                if mode=='reused seated plate':
+                if mode=='registered page':
+                    if not any((actor,k,i,0) in self.changed for i in range(count)):
+                        raise ValueError('Missing verified page for '+actor+' '+k)
+                    status='fixed'
+                    original=[[self.native(actor,k,i,d) for d in range(6)] for i in range(count)]
+                    annotation='Adjusted cuff and elbow poses. Grip and contact timing retained.'
+                elif mode=='reused seated plate':
                     status='fixed'
                     original=[[self.native(actor,k,i,d) for d in range(6)] for i in range(count)]
                     annotation='Final equip frame uses this suit’s seated grip. The existing gear clock is unchanged.'
             assert len(frames)==len(clock['ms'])==count
             assert all(len(f)==6 for f in frames)
-            label={'new':'New study','same':'Game bank','fixed':'In game'}[status]
+            label={'new':'New study','same':'Game bank','fixed':'In game','route':'Sequence'}[status]
             cue=dict(id=k,title=title(k),group=GROUPS.get(family,family),status=status,label=label,
                      note=annotation,clock=clock['source'],ms=clock['ms'],events=clock['events'],
                      frames=frames,study=status=='new',cycle=clock['rules'].get('cycle',count))
@@ -200,9 +245,9 @@ class Bank:
                     bytes=sum(self.material.values()),sheets=len(self.material))
 
 
-def regenerate(servants,root,dest,versions,names,partial,playable,references):
+def regenerate(servants,root,dest,versions,names,partial,playable,references,patches=()):
     init=time.monotonic()
-    catalog=Bank(Runtime(servants),root,dest,versions,playable)
+    catalog=Bank(Runtime(servants),root,dest,versions,playable,patches)
     for actor in names:
         rows=catalog.build_actor(actor,partial)
         print(actor,len(rows),round(time.monotonic()-init,2),flush=True)
@@ -220,4 +265,5 @@ if __name__=='__main__':
     p.add_argument('--partial',action='store_true')
     p.add_argument('--playable',action='store_true')
     p.add_argument('--references',type=Path)
+    p.add_argument('--patches',nargs='+',type=Path,default=[])
     regenerate(**vars(p.parse_args()))
