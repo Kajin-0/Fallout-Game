@@ -16,6 +16,8 @@ export function visitMaterials(root,reg,visit,{map,library=true}={}){
   for(const m of X.documents(root)){
     if(map&&m.id!==map)continue
     for(const [key,id] of entries(m.terrain))visit(id,{map:m.id,id:key},'tile',to=>m.terrain[key]=to)
+    for(const v of m.variations||[])for(const [key,id] of entries(v.tiles))
+      visit(id,{map:m.id,id:key,flag:v.flag},'tile',to=>v.tiles[key]=to)
     for(const o of m.objects)part(o,{map:m.id,id:o.id,obj:o})
   }
   if(!map&&library)for(const a of root.assemblies||[]){
@@ -44,13 +46,13 @@ export function index(root,reg){
   for(const a of root.assemblies||[])push('prefabs',a.name,a.id,{assembly:a.id})
   visitMaterials(root,reg,(asset,w,slot)=>{
     const p=reg.get(asset)
-    const key=[w.map,w.assembly,asset,slot].join('/')
+    const key=[w.map,w.assembly,asset,slot,w.flag].join('/')
     const group=['tile','material','under'].includes(slot)
     if(group&&tiles.has(key)){tiles.get(key).count++;return}
     const o=w.obj
     const label=o?.label&&slot==='object'?o.label:p.label
     const row=push(w.assembly?'prefabs':p.layer,label,w.id,{map:w.map,asset,slot,assembly:w.assembly,
-      dialogue:o?.action?.dialogue},[slot,p.family,p.material,p.label,...(p.tags||[]),o&&text(o)].join(' '))
+      dialogue:o?.action?.dialogue},[slot,w.flag,p.family,p.material,p.label,...(p.tags||[]),o&&text(o)].join(' '))
     if(group)tiles.set(key,row)
   })
   return rows

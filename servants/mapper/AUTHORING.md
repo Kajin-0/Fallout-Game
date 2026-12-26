@@ -147,6 +147,14 @@ Pre-verge campaign imports first validate on the original road. If a living pers
 
 The browser checks are `qa_switches.cjs` (optional exported watch save after the local URL) and `qa_editlight.cjs`. The second compares the exposed and screened cells in the two fights and checks that the rehearsal wrote no campaign data.
 
+### Ground changes on return
+
+Try **Modoc → Spindle creek → F4 → Image**. Clear the switches and tick `m-lifted`. The boards between the banks come up. A single footboard stays in service. Export a PNG or clear the switch to restore the original deck.
+
+In project JSON, a page's optional `variations` array holds up to twelve changes. Each has a distinct `flag` and a `tiles` dictionary of existing terrain addresses mapped to replacement prototype IDs. For a new obstruction use `extend` to name a fixed solid with a custom footprint and `poly` for one more convex part in the same local coordinates. Each solid takes one extension. Objects and their ground addresses are independent. When relocating a crossing, update both.
+
+Use a one-off dialogue effect on another page to set the flag. The change is applied on arrival. Transactions refuse to replace the ground under a resident, waiting companion or dropped item. In Modoc the crew can put the boards back after the watch when somebody still needs the deck. The project audit checks the tightest combination with doors unlocked. Run `test_modoc.mjs` with the kit directory and `qa_ford.cjs` with the local game URL for a working example covering warm re-entry, saving on the tie, refusal of a submerged position and walking both ways.
+
 ### Reproducible village
 
 From the mapper directory with the Frontier kit installed, select new output paths for each command.

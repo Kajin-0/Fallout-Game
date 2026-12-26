@@ -177,7 +177,8 @@ export function validateSave(save,root,reg,{campaign=false,stock=supplies}={}){
     check(map&&map.id===id,'Unknown level '+id)
     checkedRegion(area,map,tokens,save,stock)
     if(reg){
-      const changed={...map,objects:map.objects.map(o=>W.restoredObject(o,area))}
+      const stage=W.arrivalMap(map,v.flags)
+      const changed={...stage,objects:stage.objects.map(o=>W.restoredObject(o,area))}
       const {admits}=W.survey(changed,reg)
       const taken=new Set()
       function reserve(c,reason){

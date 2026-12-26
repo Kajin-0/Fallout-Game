@@ -1,3 +1,4 @@
+import {groundConflict} from '../../ledger.mjs'
 import {node,opt,leave,flag} from '../lines.mjs'
 import {workSite,claim,end} from '../lines.mjs'
 import {jobs,freeOren} from './cups.mjs'
@@ -19,6 +20,10 @@ function sundown(s){
   const wait=(22*60-s.clockMin%day+day)%day
   return {minutes:wait,set:{'m-dark':true,'m-balance':day-wait}}
 }
+// The work happens during the watch, off map. If somebody was left on
+// the wagon deck the crew puts the boards back by morning. Old saves
+// which already reached dawn retain the full crossing.
+export const clearDeck=session=>!groundConflict(session,{'m-lifted':true})
 export function lastWatch(v,loss,extra={}){
   const f=v.flags
   const jumped=!f['m-lights']&&!extra['m-ditch']
@@ -57,6 +62,8 @@ export function plan(session,key){
 
 export function duty(session,kind){
   const {visit:v}=session,f=v.flags
+  if(f['m-dawn']&&kind==='bridge'&&f['m-lifted'])
+    return end('The planks lie in two stacks with the nails knocked flat. A single tie still runs from bank to bank.')
   if(f['m-dawn'])return end(kind==='post'&&f['m-survey']==='planted'?'They drilled a neat hole and left the die behind. A survey of the bins with no sign of the farms.':'A nail hammered into the door holds the names of everybody who reported back.')
   if(f['m-'+kind])return end(f['m-'+kind]==='crew'?'They’ve signed the crew book. Two thumbprints. One of them’s blue.':'Your name is here. Get back to the barn before dark.')
   if(!f['work-modoc']||f['m-dark'])return end('Orders go on the slate outside the dry barn. Take a shift there before the bell.')
@@ -69,7 +76,10 @@ function defense(session,key){
   const {visit:v,api}=session,f=v.flags
   const safe=watched(f),clear=f['m-lights']||f['m-ditch']
   const missed=(all(v).length>crew(v).length&&!f['m-scout'])||f['m-ditch']
-  function finish(label,lost,more){return opt(label,lastWatch(v,lost,more),'morning')}
+  function finish(label,lost,more){
+    const lifted=!!f['m-bridge']&&clearDeck(session)
+    return opt(label,lastWatch(v,lost,{'m-lifted':lifted,...more}),'morning')
+  }
   if(f['m-fight']){
     if(guarded(v))return node('Two sets of keys in the dust. The tow truck is still running. You have time to drag one family through the ditch.',
       finish('Pull them out. Secure the door.',false,{'m-ditch':!clear}))

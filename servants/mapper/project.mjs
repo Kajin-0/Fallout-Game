@@ -139,6 +139,7 @@ export function decode(text,base){
 export const encode=(doc,base)=>JSON.stringify(validate(doc,base),null,2)+'\n'
 export function manifest(map,reg){
   const pieces=new Set(['loam',...Object.values(map.terrain)])
+  for(const v of map.variations||[])for(const id of Object.values(v.tiles))pieces.add(id)
   for(const o of map.objects){
     pieces.add(o.proto)
     if(o.action?.change?.broken)pieces.add(o.action.change.broken)
@@ -216,6 +217,24 @@ export function audit(root,base) {
         c.near.some(n=>crossesOpening(e,c,n)))
       if(!a)(o.door?issue:note)('No crossing through '+o.id)
       else portals.push(o.id)
+    }
+    // The intersection of traversable cells is the strictest state.
+    // Alternate ground may only add to an existing solid.
+    if(m.variations?.some(r=>r.extend)){
+      const all=Object.fromEntries(m.variations.map(r=>[r.flag,true]))
+      const alt=W.compile(W.arrivalMap(open,all),reg)
+      const reachable=new Set(alt.cells)
+      for(const a of m.actors||[]){
+        if(!reachable.has(alt.at(a)))fail('Ground change blocks resident '+a.id)
+        for(const uv of [...(a.patrol||[]),...(a.shifts||[]).filter(r=>r.cell).map(r=>r.cell)])
+          if(!reachable.has(alt.at(W.hex(m,...uv))))fail('Ground change blocks shift for '+a.id)
+      }
+      for(const e of m.exits||[])if(!reachable.has(alt.at(W.hex(m,...e.cell))))fail('Ground change blocks exit '+e.id)
+      for(const e of alt.groundObjects){
+        const {o}=e
+        if((o.container||o.action||o.door)&&!W.approach(alt,destination(e)))fail('Ground change blocks '+o.id)
+      }
+      if(alt.islands.length>s.islands.length)fail('Ground change cuts a route')
     }
     maps.push({id:m.id,objects:m.objects.length,terrain:Object.keys(m.terrain).length,residents:actors.size,
       merchants:(m.actors||[]).filter(a=>a.shop).length,containers:m.objects.filter(o=>o.container).length,

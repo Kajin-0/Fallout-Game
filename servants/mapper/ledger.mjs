@@ -1,5 +1,7 @@
 // Predicates and transactions are shared between the running game and the
 // headless tests. No randomness or code from a project is evaluated here.
+import {contains,hexAt} from './world.mjs'
+
 const enough=(needs,value)=>Object.entries(needs).every(([k,n])=>value(k)>=n)
 const equal=(needs,value)=>Object.entries(needs).every(([k,n])=>value(k)===n)
 export function matches(session,condition){
@@ -42,8 +44,30 @@ export function jobText(session,id){
   return (q.endings?.[j.ending]||q.summary)+'\n'+openGoals(session,id).map(g=>(g.done?'✓  ':'·  ')+g.text).join('\n')
 }
 const entries=o=>Object.entries(o||{})
+// A changed surface is built on arrival, never underneath a resident,
+// loose equipment or a follower who stayed when the party moved on.
+export function groundConflict({visit:v,api,root},changes){
+  for(const m of root?.maps||[])for(const row of m.variations||[]){
+    const k=row.flag
+    if(!Object.hasOwn(changes,k)||!!v.flags[k]===!!changes[k])continue
+    if(m.id===v.here)return 'Finish the work from the other side.'
+    if(!changes[k]||!row.extend)continue
+    const o=m.objects.find(o=>o.id===row.extend)
+    const poly=row.poly.map(([x,y])=>({x:o.x+x*(o.scale??1),y:o.y+y*(o.scale??1)}))
+    const s=api.state,zone='mapper-'+m.id
+    const points=(m.actors||[]).map(a=>s.npcCombat?.[zone+':'+a.id]||v.regions?.[m.id]?.actors?.[a.id]||a)
+    for(const t of [s.companion,...(s.drops||[]),...(s.traps||[])])
+      if(t?.zoneId===zone||t?.waitingZone===zone)points.push(t)
+    if(points.some(t=>contains(poly,t)||contains(poly,hexAt(m,t))))return 'Clear the work site at '+m.title+'.'
+  }
+  return ''
+}
 export function preflight({visit:v,api,root},e){
   if(!e)return ''
+  if(e.set){
+    const reason=groundConflict({visit:v,api,root},e.set)
+    if(reason)return reason
+  }
   if(e.round&&!api.readyRound?.())return 'Ready a loaded weapon first.'
   if(e.once&&v.rewards[e.once])return 'Already settled.'
   if(e.quest){

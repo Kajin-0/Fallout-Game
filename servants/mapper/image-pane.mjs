@@ -1,5 +1,8 @@
 // Test switches are scoped to an open desk. The map, campaign and the
 // editor's normal pick pass never inherit a temporary lamp state.
+import {arrivalMap,compile} from './world.mjs'
+import {artwork} from './render.mjs'
+import {layerView} from './drafting.mjs'
 import {illuminate,activeLight} from './lighting.mjs'
 import {esc,$,on,row,btn,select,value,toggle} from './forms.mjs'
 
@@ -11,6 +14,7 @@ function keys(doc){
     group.add(kind)
     signals.set(key,group)
   }
+  for(const v of doc.variations||[])mark(v.flag,v.extend?'ground + footprint':'ground')
   mark(doc.outage,'power cut')
   for(const o of doc.objects){
     mark(o.effectFlag,'piece')
@@ -21,11 +25,11 @@ function keys(doc){
 }
 
 export function imagePane(api,board,split,save){
-  const {canvas,ui,scene,doc}=api.state()
+  const {canvas,ui,scene,doc,kit,hidden}=api.state()
   const source=api.display()
   if(!source)throw Error('Wait for artwork to finish loading.')
   const lights=[['','No grade'],['7','07 · Morning'],['12','12 · Day'],['19','19 · Dusk'],['22','22 · Night']]
-  const choices=[['all','Show every piece'],['clear','All flags off']]
+  const choices=[['all','Base map · all pieces'],['clear','All flags off']]
   if(save){
     const day=save.minute%1440
     lights.push(['saved','Saved · '+[Math.floor(day/60),day%60].map(n=>String(n).padStart(2,'0')).join(':')])
@@ -34,7 +38,7 @@ export function imagePane(api,board,split,save){
   const entries=keys(doc)
   choices.push(['test','Try switches'])
   const options=entries.length?
-    '<fieldset id="lampBoard"><legend>Conditional pieces and lights</legend>'+
+    '<fieldset id="lampBoard"><legend>Ground, fittings and lights</legend>'+
     select('signals','Preview state',choices,save?'saved':'all')+
     entries.map(([k,tags],i)=>toggle('bit-'+i,esc(k)+' <small>'+esc([...tags].join(' / '))+'</small>',save?.flags[k])).join('')+
     '<small>For this image only. Map records and F5 do not change.</small></fieldset>':''
@@ -59,9 +63,12 @@ export function imagePane(api,board,split,save){
         if(mode!=='test')el.checked=mode==='saved'&&!!save?.flags[name]
         if(flags)flags[name]=el.checked
       })
-      source.draw(g,value('backdrop')==='cut',null,flags)
+      const page=arrivalMap(doc,flags)
+      const staged=page===doc?scene:compile(page,kit.reg)
+      const display=page===doc?source:artwork(layerView(staged,hidden),kit.art)
+      display.draw(g,value('backdrop')==='cut',null,flags)
       const hour=value('exposure')
-      if(hour&&activeLight(scene))illuminate(g,scene,source.reveal,hour==='saved'?save.minute:Number(hour)*60,flags||{})
+      if(hour&&activeLight(staged))illuminate(g,staged,display.reveal,hour==='saved'?save.minute:Number(hour)*60,flags||{})
     }
     $('pixels').textContent=c.width+' × '+c.height+' · '+doc.title
   }

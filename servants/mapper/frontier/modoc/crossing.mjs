@@ -46,6 +46,12 @@ export function creek(root,reg){
     ['crop','crop-ears',9.71,17.39,flat],['late','crop',10.71,17.38,flat],
     ['bride','handcart',8.86,9.86,{...low,...look('Bride’s effects','A paper rose in a jam jar. A pair of boots with exactly one good sole between them.')}]
   ])
+  b.m.variations=[{flag:'m-lifted',tiles:{'2,12':'green','3,12':'green','4,12':'green',
+    '2,13':'green','3,13':'green','4,13':'green'},extend:'lower',poly:ford(-2.49,-4,2.7,2.25).footprints[0].poly}]
+  b.lay([
+    ['stack-east','split-wood',5.56,14.2,{...flat,effectFlag:'m-lifted'}],
+    ['stack-west','split-wood',1.23,14.31,{...flat,effectFlag:'m-lifted'}]
+  ])
   b.spawn(-2.71,13.76)
   b.at('m-artie','Artie Delvecchio','Northbound freight','Jacket',.19,12.06,'m-artie',{appearance:'A',dir:3})
   b.resident('m-sam','Sam Hope','Groom','Peasant',5.62,9.74,

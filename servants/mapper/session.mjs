@@ -21,7 +21,7 @@ export function localState(save,id=save.here){
   return save.regions[id]??={visits:0,doors:{},paths:{},fired:{},unlocked:{},disarmed:{},containers:{},memory:{},actors:{},flags:{}}
 }
 export function regionMap(root,save,id){
-  const map=structuredClone(X.page(root,id))
+  const map=structuredClone(W.arrivalMap(X.page(root,id),save.flags))
   const region=save.regions[id]||{doors:{}}
   map.objects=map.objects.map(o=>W.restoredObject(o,region))
   return map
@@ -31,7 +31,7 @@ export function snapshotDoors(save,map){
   for(const o of map.objects)if(o.door)region.doors[o.id]={open:o.door.open,locked:!!o.door.locked}
 }
 function plateKey(map){
-  return JSON.stringify([map.id,map.objects.map(o=>[o.x,o.y,o.proto,!!o.door?.open,!!o.door?.locked])])
+  return JSON.stringify([map.id,map.phaseKey,map.objects.map(o=>[o.x,o.y,o.proto,!!o.door?.open,!!o.door?.locked])])
 }
 function remember(plates,id,{base,roofs}){
   const size=[base,...[...roofs.values()].map(r=>r.top)].reduce((a,c)=>a+c.width*c.height*4,0)

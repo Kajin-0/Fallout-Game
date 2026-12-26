@@ -168,6 +168,24 @@ export function validate(map, reg) {
     if (obj.container) require(p.layer === 'props', 'Only props can be containers')
     if (p.layer === 'roof') require(!obj.solid && !obj.sight, 'A roof must leave the floor accessible')
   }
+  if(map.variations!==undefined){
+    require(Array.isArray(map.variations)&&map.variations.length<=12,'Invalid ground changes')
+    const usedFlags=new Set(),bound=new Set()
+    for(const v of map.variations){
+      require(record(v)&&validId(v.flag)&&!usedFlags.has(v.flag)&&record(v.tiles)&&
+        Object.keys(v.tiles).length>0&&Object.keys(v.tiles).length<=256,'Invalid ground condition')
+      usedFlags.add(v.flag)
+      for(const [k,id] of Object.entries(v.tiles))require(Object.hasOwn(map.terrain,k)&&
+        reg.get(id)?.layer==='terrain','Invalid ground change at '+k)
+      if(v.extend!==undefined||v.poly!==undefined){
+        const o=map.objects.find(o=>o.id===v.extend)
+        require(o?.solid&&o.footprints?.length<12&&!bound.has(o.id)&&!o.action&&!o.door,
+          'Choose a distinct static solid footprint for '+v.flag)
+        bound.add(o.id)
+        polygon(v.poly,v.flag)
+      }
+    }
+  }
   const edges=new Map(map.objects.filter(o=>o.behind).map(o=>[o.id,o.behind]))
   const complete=new Set(), pending=new Set()
   function visit(id) {
@@ -190,6 +208,21 @@ export function validate(map, reg) {
   }
   // All edits modify complete records. Unknown JSON fields survive a save.
   return map
+}
+
+// Resolve one arrival from the immutable page. Changes use local offsets
+// of a real collider, so the visual, editor and game share a single pivot.
+export function arrivalMap(map,flags){
+  const enabled=map.variations?.filter(r=>flags?.[r.flag])
+  if(!enabled?.length)return map
+  const {variations,...page}=map
+  const terrain={...page.terrain}
+  for(const v of enabled)Object.assign(terrain,v.tiles)
+  const objects=map.objects.map(o=>{
+    const v=enabled.find(row=>row.extend===o.id)
+    return v?{...o,footprints:[...o.footprints,{poly:v.poly}]}:o
+  })
+  return {...page,objects,terrain,phaseKey:enabled.map(v=>v.flag).join('/')}
 }
 
 export function decode(text, reg) {

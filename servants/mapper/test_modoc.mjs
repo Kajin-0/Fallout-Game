@@ -3,7 +3,8 @@ import {load,fixture} from './civic_driver.mjs'
 import {DAY,checkCalendar} from './frontier/almanac.mjs'
 import {balance} from './frontier/modoc/harvest.mjs'
 import {eligible,tally,pool} from './frontier/modoc/cups.mjs'
-import {crew} from './frontier/modoc/defense.mjs'
+import {regionMap} from './session.mjs'
+import {crew,clearDeck} from './frontier/modoc/defense.mjs'
 import {nightCover} from './lighting.mjs'
 import {preflight} from './ledger.mjs'
 import * as W from './world.mjs'
@@ -67,6 +68,7 @@ for(const order of [['Move the children','Strip the planks'],['Hold the Highway'
     assert.equal(offered('m-slate','Hold the porch'),!danger)
     select('m-slate',danger?'Get the families':'Hold the porch')
     assert.equal(s.clockMin-r.filed,4*DAY)
+    assert.equal(f['m-lifted'],!!f['m-bridge'])
     assert.equal(f['m-barn'],danger?'scales':'held')
     assert.equal(f['m-survey'],f['m-post']?'blanket':'planted')
     assert.equal(v.tokens['map-two'],1)
@@ -75,6 +77,46 @@ for(const order of [['Move the children','Strip the planks'],['Hold the Highway'
   }
 }
 console.log('PASS',count,'crew assignments, a third watch, meal and scouting constraints, four-day charge')
+{
+  const crew=watch(),station=c.map
+  const saved=JSON.stringify(station)
+  assert.match(preflight(fixture(root,{here:'creek'}).session,{set:{'m-lifted':true}}),/other side/)
+  hold(crew)
+  const map=regionMap(root,{...crew.v,regions:{}},'creek')
+  const bridge=W.compile(map,reg)
+  assert.equal(map.phaseKey,'m-lifted')
+  assert.equal(map.objects.find(o=>o.id==='lower').footprints.length,2)
+  assert.equal(Object.keys(map.terrain).filter(k=>map.terrain[k]!==station.terrain[k]).length,6)
+  const lost=c.cells.filter(p=>!bridge.at(p))
+  assert.equal(lost.length,12)
+  assert.equal(bridge.islands.length,0)
+  const path=W.paths(bridge.start)
+  for(const e of map.exits)assert(path.cost.has(bridge.byHex.get(e.cell.join(','))))
+  const kept=bridge.cells.filter(c=>{
+    const [u,v]=W.unproject(map,c)
+    return u>2.25&&u<4.75&&v>10.6&&v<12
+  })
+  assert(kept.length>2)
+  const empty={...crew.v,flags:{'m-dawn':true,'m-bridge':'crew'},regions:{}}
+  assert.deepEqual(regionMap(root,empty,'creek'),station,'The bridge in a previous save must not move')
+  const [c0]=lost
+  const waiting={x:c0.x,y:c0.y,zoneId:'mapper-creek'}
+  for(const resident of [{companion:waiting},{drops:[waiting]},{npcCombat:{'mapper-creek:m-artie':waiting}},{traps:[waiting]}]){
+    const d=watch()
+    Object.assign(d.s,resident)
+    assert(!clearDeck(d.session))
+    assert.match(preflight(d.session,{set:{'m-lifted':true}}),/Clear the work site/)
+    hold(d)
+    assert(!d.v.flags['m-lifted']&&d.v.flags['m-barn']==='held')
+  }
+  for(const invalid of [{extend:'plank'},{poly:[]},{flag:'__proto__'},{tiles:{'2,13':'missing'}}]){
+    const bad=structuredClone(station)
+    Object.assign(bad.variations[0],invalid)
+    assert.throws(()=>W.validate(bad,reg))
+  }
+  assert.equal(JSON.stringify(station),saved)
+  console.log('PASS both banks after night watch,',lost.length,'hexes lifted,',kept.length,'on footboard, occupied and legacy deck retained')
+}
 for(const [dialogue,status] of [['Pull the release','brake'],['Forgive','terms'],['Let them go','taken']]){
   const d=watch()
   assign(d,'Ring the night','Shut the door')
