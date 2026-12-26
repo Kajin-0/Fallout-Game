@@ -97,6 +97,9 @@ async function verify() {
     await p.goto(root.href)
     await loaded()
     timings.editorMs=Math.round(performance.now()-t)
+    // Keep every F01 location assertion fixed while B is the fresh-install view.
+    await click('open')
+    await click('sampleMap')
     const summary=await p.evaluate(async()=>{
       const cat=await (await fetch('kit/catalog.json')).json()
       const thumbs=[...document.querySelectorAll('#cards img')]

@@ -813,7 +813,14 @@ async function init() {
   source=W.decode(await file.text(),kit.reg)
   view=viewport(canvas,kit.art)
   samples.set(source.id,source)
-  let next=structuredClone(source)
+  if (kit.reg.has('pump')) {
+    for (const suffix of ['a','b']) {
+      const response=await fetch('./mile-nine-'+suffix+'.json')
+      const map=W.decode(await response.text(),kit.reg)
+      samples.set(map.id,map)
+    }
+  }
+  let next=structuredClone(samples.get('mile-nine-b') || source)
   const recovery=read('draft')
   if (recovery) {
     try {next=W.decode(recovery,kit.reg)}
