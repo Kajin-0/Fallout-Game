@@ -62,3 +62,14 @@ python3 "$X/compare_coverage.py" "$proof/old/coverage.json" "$proof/new/coverage
 ```
 
 The full static sweep counts actor images and explicit shadow lookups separately. Its fingerprints detect unexpected raster differences. Use the dedicated gait and socket checks for moving and particle-only changes. The memory readings are sampled Linux proportional set sizes of the isolated browser processes, so they are lower bounds on the true peaks. Project QA remains independent of these checks.
+
+## Registration diagnostics
+
+`socket_audit.py` projects the recorded 3D muzzle and tip positions onto all six registered game views. It checks the actual actor-specific rifle landing and spear-release frame. A flash layer may be partly occluded by armor. Its nearest nontransparent pixel is a separate diagnostic from its socket position.
+
+`idle_height.py` measures median visible height by direction using the existing pixels-per-metre calibration. A reference silhouette may include a baked shadow or a different posture. Treat those results separately from the neutral-mesh and source-integrity checks.
+
+```bash
+a01pose 150 "$PY" "$X/socket_audit.py" "$W/servants" "$D/masters" "$proof/sockets"
+a01pose 150 "$PY" "$X/idle_height.py" "$review/Inspector" "$proof/idle-height.json"
+```
