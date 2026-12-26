@@ -1,5 +1,7 @@
 // Pure map contract shared by the desktop mapper, Servants playtest and Node.
 // Coordinates are native floor pixels, independent of art resolution and camera.
+import {checkObject, polygon, layers, blocker, contains, ray, paths, route, index} from './spatial.mjs'
+export {blocker,contains,ray,paths,route}
 export const KIT = 'turnout'
 export const VERSION = 1
 export const U = [96, -24], V = [64, 48]
@@ -8,7 +10,7 @@ export const HEX = {x: 75, dx: 84, dy: 32}
 export const clamp = (n, a, b) => Math.max(a, Math.min(b, n))
 const pair = p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)
 const key = (u, v) => u + ',' + v
-const validId = s => typeof s === 'string' && /^[a-z][a-z0-9-]{0,55}$/.test(s)
+export const validId = s => s!=='constructor' && typeof s === 'string' && /^[a-z][a-z0-9-]{0,55}$/.test(s)
 const require = (ok, reason) => { if (!ok) throw new Error(reason) }
 const record = v => v !== null && typeof v === 'object' && !Array.isArray(v)
 
@@ -45,7 +47,7 @@ export function hexAt(map, p) {
   const row = Math.round((p.y-map.hexY)/HEX.dy)
   let best = null, score = Infinity
   for (let r = row-1; r <= row+1; r++) {
-    const col = Math.round((p.x-HEX.x)/HEX.dx - (r & 1)*.5)
+    const col = Math.round((p.x-HEX.x)/HEX.dx - (r & 1)*.5) || 0
     const c = hex(map,col,r)
     const d = ((p.x-c.x)/HEX.dx)**2 + .75*((p.y-c.y)/HEX.dy)**2
     if (d < score) { best = c; score = d }
@@ -59,6 +61,14 @@ export function neighbors(map, c) {
     .map(([i,j]) => hex(map,i,j))
 }
 
+// Swaps have to be photographs of the other face, never a shear or mirror.
+const orientations=new Map()
+for(const names of [
+  ['frame','door-return'],['arch','arch-v'],['link-u','link-v'],['rail','rails'],
+  ['tin-bay','tin-side'],['gate-u','gate-v'],['pane-u','pane-v'],['staff-door-u','staff-door-v'],
+  ['shutter','shutter-v'],['siding','siding-v'],['safety-u','safety-v']
+])for(const name of names)orientations.set(name,names)
+
 export function prototypes(catalog) {
   require(catalog.id === KIT && catalog.version === VERSION, 'Unsupported asset kit')
   const reg = new Map()
@@ -67,7 +77,8 @@ export function prototypes(catalog) {
     require(['terrain','roof','walls','props'].includes(p.layer), 'Invalid layer ' + p.id)
     require(p.width > 0 && pair(p.pivot) && Array.isArray(p.foot), 'Invalid placement data ' + p.id)
     if (p.layer === 'walls') require(['u','v'].includes(p.axis) && p.span > 0, 'Invalid wall ' + p.id)
-    reg.set(p.id, Object.freeze(p))
+    const pairViews=orientations.get(p.id)
+    reg.set(p.id, Object.freeze(pairViews&&!p.views?{...p,views:pairViews}:p))
   }
   return reg
 }
@@ -83,13 +94,16 @@ export function validate(map, reg) {
   require(pair(map.spawn) && map.spawn.every(v => Number.isInteger(v) && v >= 0), 'Invalid spawn hex')
   const start = hex(map, ...map.spawn)
   require(start.x <= map.width-42 && start.y <= map.height-36, 'Spawn outside the movement grid')
+  require(Number.isInteger(map.elevation??0)&&Math.abs(map.elevation??0)<=16, 'Invalid elevation')
+  if(map.boundary)polygon(map.boundary,'walk boundary')
+  if('spatial' in map)require(map.spatial===1,'Unsupported spatial profile')
   require(record(map.terrain) && Object.keys(map.terrain).length <= 5000, 'Invalid terrain')
   for (const [k,id] of Object.entries(map.terrain)) {
     const uv = k.split(',').map(Number)
     require(pair(uv) && uv.every(n => Number.isInteger(n) && Math.abs(n) <= 160) && key(...uv) === k, 'Invalid tile ' + k)
     require(reg.get(id)?.layer === 'terrain', 'Missing terrain prototype at ' + k)
   }
-  require(Array.isArray(map.objects) && map.objects.length <= 1200, 'Invalid object list')
+  require(Array.isArray(map.objects) && map.objects.length <= 15000, 'Invalid object list')
   const used = new Set()
   for (const obj of map.objects) {
     require(record(obj) && validId(obj.id) && !used.has(obj.id), 'Invalid or duplicate object ID')
@@ -112,15 +126,36 @@ export function validate(map, reg) {
     if ('slope' in obj) require(p.layer==='props' && Number.isFinite(obj.slope) &&
       Math.abs(obj.slope)<=1, 'Invalid footprint angle on '+obj.id)
     if ('offset' in obj) require(pair(obj.offset) && obj.offset.every(v => Math.abs(v) <= 128), 'Invalid art offset')
+    checkObject(obj,p,reg)
     if (obj.container) require(p.layer === 'props', 'Only props can be containers')
     if (p.layer === 'roof') require(!obj.solid && !obj.sight, 'A roof must leave the floor accessible')
+  }
+  const edges=new Map(map.objects.filter(o=>o.behind).map(o=>[o.id,o.behind]))
+  const complete=new Set(), pending=new Set()
+  function visit(id) {
+    require(used.has(id),'Missing depth reference '+id)
+    if(complete.has(id))return
+    require(!pending.has(id)&&pending.size<128,'Cyclic or excessive depth constraints on '+id)
+    pending.add(id)
+    for(const next of edges.get(id)||[])visit(next)
+    pending.delete(id);complete.add(id)
+  }
+  for(const id of edges.keys())visit(id)
+  if(map.spatial) {
+    require(!map.actors || Array.isArray(map.actors)&&map.actors.length<=100,'Invalid residents')
+    for(const a of map.actors||[]){
+      require(validId(a.id)&&!used.has(a.id)&&typeof a.name==='string'&&a.name.length>0&&a.name.length<=56&&!/[<>&]/.test(a.name),'Invalid resident '+a.id)
+      require(Number.isInteger(a.dir??2)&&(a.dir??2)>=0&&(a.dir??2)<6&&Number.isFinite(a.x)&&Number.isFinite(a.y),'Invalid pose '+a.id)
+      require(Number.isFinite(a.scale??1)&&(a.scale??1)>=.5&&(a.scale??1)<=1.4,'Invalid size '+a.id)
+      used.add(a.id)
+    }
   }
   // All edits modify complete records. Unknown JSON fields survive a save.
   return map
 }
 
 export function decode(text, reg) {
-  require(text.length <= 2_000_000, 'Map file is too large')
+  require(text.length <= 6_000_000, 'Map file is too large')
   return validate(JSON.parse(text), reg)
 }
 export const encode = (map, reg) => JSON.stringify(validate(map, reg), null, 2) + '\n'
@@ -164,8 +199,8 @@ export function describe(o, reg) {
   const dx = wall ? vx*p.span : 0, dy = wall ? vy*p.span : 0
   const anchor = {x:x+dx/2+(roof?80:0),y:y+dy/2+(roof?12:0)}
   const z = roof ? ROOF : 0
-  const w = p.width, h = roof ? 72 : (p.height || w * p.pixels[1]/p.pixels[0])
-  const pivot = o.pivot || p.pivot, foot = o.foot || p.foot
+  const scale=o.scale??1, w=p.width*scale, h=roof?72:scale*(p.height || p.width*p.pixels[1]/p.pixels[0])
+  const pivot = o.pivot || p.pivot, foot = (o.foot || p.foot).map(v=>v*scale)
   const slope = o.slope ?? (foot[0]>55 ? -.16 : 0)
   const rect = {x:anchor.x+ox-w*pivot[0], y:anchor.y+oy-z-h*pivot[1], w, h}
   if (wall && p.overhang) {
@@ -174,11 +209,13 @@ export function describe(o, reg) {
     rect.x -= p.overhang[0]
     rect.w += p.overhang[0] + p.overhang[1]
   }
-  const solid = o.solid ?? (wall || !!foot.length)
+  const solid = o.channels?.move ?? o.solid ?? (wall || !!foot.length)
   const sight = o.sight ?? (solid && !p.tags.includes('fence'))
   const shapes = []
-  if (wall) {
-    const spans = p.opening ? [[0,p.opening[0]],[p.opening[1],1]] : [[0,1]]
+  if(o.footprints){
+    for(const part of o.footprints)shapes.push(part.poly.map(([u,v])=>({x:x+u*scale,y:y+v*scale})))
+  }else if (wall) {
+    const spans = p.opening && (!o.door||o.door.open) ? [[0,p.opening[0]],[p.opening[1],1]] : [[0,1]]
     for (const [a,b] of spans) {
       // Narrow bands stop movement even when neither hex center lies in them.
       shapes.push([[a,-6],[b,-6],[b,6],[a,6]].map(([t,d]) => ({x:x+dx*t,y:y+dy*t+d})))
@@ -190,55 +227,42 @@ export function describe(o, reg) {
       return {x:x+u, y:y+ry*Math.sin(a) + slope*u}
     }))
   }
-  return {o,p,anchor,rect,dx,dy,foot,pivot,slope,solid,sight,shapes,group:o.group || 'bay'}
+  let leaf=null
+  if(o.door&&!o.door.open){
+    const [a,b]=p.opening
+    const id=o.door.leaf || (p.axis==='u'?'staff-door-u':'staff-door-v')
+    if(reg.has(id))leaf=describe({id:o.id,proto:id,x:x+dx*((a+b)/2-.5/p.span),y:y+dy*((a+b)/2-.5/p.span)},reg)
+  }
+  return {o,p,anchor,rect,dx,dy,foot,pivot,slope,solid,sight,shapes,leaf,group:o.group || 'bay'}
 }
 
-function cross(a,b,c) {
-  return (b.x-a.x)*(c.y-a.y) - (b.y-a.y)*(c.x-a.x)
-}
-export function contains(poly,p) {
-  // Footprints are convex and their boundaries are solid.
-  let pos=false, neg=false
-  for (let i=0;i<poly.length;i++) {
-    const d=cross(poly[i],poly[(i+1)%poly.length],p)
-    if (d>1e-7) pos=true
-    if (d< -1e-7) neg=true
-    if (pos && neg) return false
-  }
-  return true
-}
-function overlap(a,b,c,d) {
-  return Math.max(a,b) >= Math.min(c,d) && Math.max(c,d) >= Math.min(a,b)
-}
-function crosses(a,b,c,d) {
-  return overlap(a.x,b.x,c.x,d.x) && overlap(a.y,b.y,c.y,d.y) &&
-    cross(a,b,c)*cross(a,b,d) <= 1e-7 && cross(c,d,a)*cross(c,d,b) <= 1e-7
-}
-function areas(entries, type) {
-  return entries.filter(e => e[type]).flatMap(e => e.shapes.map(poly => {
-    const xs = poly.map(p => p.x), ys = poly.map(p => p.y)
-    return {id:e.o.id, poly, l:Math.min(...xs), r:Math.max(...xs), t:Math.min(...ys), b:Math.max(...ys)}
-  }))
-}
-export function blocker(areas, a, b = a) {
-  for (const f of areas) {
-    if (!overlap(a.x,b.x,f.l,f.r) || !overlap(a.y,b.y,f.t,f.b)) continue
-    if (contains(f.poly,a) || (b !== a && f.poly.some((v,i) => crosses(a,b,v,f.poly[(i+1)%f.poly.length])))) return f.id
-  }
-  return null
+// Only registered views can rotate a painted object. Preserve its floor pin.
+export function turn(o,reg) {
+  const p=reg.get(o.proto)
+  if(o.footprints)throw Error('Rotate the custom footprint explicitly on '+o.id)
+  const views=p.views?.filter(id=>reg.has(id))||[]
+  const next=views[(views.indexOf(p.id)+1)%views.length]
+  if(!next||next===p.id)throw Error('No registered alternate view on '+o.id)
+  const rotated={...o,proto:next}
+  if(o.door?.leaf)rotated.door={...o.door,leaf:turn({id:o.id,proto:o.door.leaf},reg).proto}
+  return rotated
 }
 
-export function compile(map, reg) {
+// Apply changes on the runtime copy. Keep cells that have not changed so
+// existing player, follower and AI references still refer to the same graph.
+export function compile(map, reg, previous=null) {
   validate(map, reg)
   const entries = map.objects.map(o => describe(o, reg))
-  const solids = areas(entries,'solid'), sight = areas(entries,'sight')
+  if(map.spatial)for(const entry of entries)entry.physical=true
+  const masks=layers(entries,map), solids=masks.move,sight=masks.sight
+  const boundary=map.boundary && polygon(map.boundary)
   const byHex = new Map(), denied = []
   for (let r=0; r*HEX.dy + map.hexY <= map.height-36; r++) {
     for (let i=0; ; i++) {
       const c=hex(map,i,r)
       if (c.x > map.width-42) break
-      if (blocker(solids,c)) denied.push(c)
-      else byHex.set(key(i,r),c)
+      if ((boundary&&!contains(boundary,c))||blocker(solids,c)) denied.push(c)
+      else byHex.set(key(i,r),previous?.byHex.get(key(i,r))||c)
     }
   }
   for (const c of byHex.values()) {
@@ -259,15 +283,54 @@ export function compile(map, reg) {
     e.support=groundObjects.find(base=>base.o.bundle===e.o.bundle && base.solid &&
       base.p.layer==='props' && base.shapes.some(poly=>contains(poly,e.o)))
   }
-  const order=e=>e.p.flat?-1:e.support?e.support.anchor.y+.01:e.anchor.y
+  const order=e=>e.p.flat?-1:(e.support?e.support.anchor.y+.01:e.anchor.y)+(e.o.depth||0)
   groundObjects.sort((a,b)=>order(a)-order(b))
-  return {map, reg, entries, ids, roofs, groundObjects, solids, sight, start, cells, denied, islands}
+  const roofCells=new Map()
+  for(const e of roofs)roofCells.set(address(map,e.o),e.group)
+  const view=index(groundObjects,e=>({l:e.rect.x-3,t:e.rect.y-3,r:e.rect.x+e.rect.w+3,b:e.rect.y+e.rect.h+3}))
+  groundObjects.forEach((e,i)=>e.rank=i)
+  const scene={map, reg, entries, ids, roofs, roofCells, groundObjects, view, layers:masks,solids, sight, start, cells,
+    denied, islands,byHex,allCells:[...byHex.values()]}
+  scene.at=p=>{const c=hexAt(map,p);return byHex.get(key(c.col,c.row))}
+  scene.trace=(a,b,channel='shot',ignore)=>ray(scene,channel,a,b,ignore)
+  return scene
 }
 
 // Both the preview and inspector must agree on which side of a box can be reached.
-export function approach(scene,o) {
+export function approach(scene,o,start=scene.start,occupied) {
+  if(!start)return
   const dist=c=>Math.hypot(c.x-o.x,(c.y-o.y)*1.45)
-  const obstacles=scene.solids.filter(s=>s.id!==o.id)
-  return scene.cells.filter(c=>dist(c)<138 && !blocker(obstacles,c,o))
-    .sort((a,b)=>dist(a)-dist(b))[0]
+  const targets=scene.allCells.filter(c=>dist(c)<138&&!occupied?.has(c)&&
+    !blocker(scene.layers.interact,c,o,o.id)).sort((a,b)=>dist(a)-dist(b))
+  if(!occupied && start===scene.start)return targets.find(c=>scene.cells.includes(c))
+  const reach=paths(start,{occupied})
+  return targets.filter(c=>reach.prev.has(c)).sort((a,b)=>reach.cost.get(a)-reach.cost.get(b))[0]
+}
+
+export function occupancy(scene,actors,except) {
+  const taken=new Set()
+  for(const actor of actors){
+    if(!actor||actor===except||actor.dead||actor.hp<=0)continue
+    for(const p of [actor,actor.escape?.to,actor.nextCell])if(p){
+      const c=scene.at(p)
+      if(c)taken.add(c)
+    }
+  }
+  return taken
+}
+
+// A shut door can split a map. Keep both sides playable and test approach
+// from the player's component. Never close a leaf over somebody's feet.
+export function changeDoor(scene,id,open,actors=[]) {
+  const e=scene.ids.get(id)
+  if(!e?.o.door)throw Error('Unknown door')
+  if(open && e.o.door.locked)throw Error('Locked')
+  if(open===e.o.door.open)return scene
+  if(!open) {
+    const closed=describe({...e.o,door:{...e.o.door,open:false}},scene.reg)
+    const frame=layers([closed],scene.map).move
+    if(actors.some(a=>a&&!a.dead&&blocker(frame,a,a.nextCell||a)))throw Error('Someone is in the doorway.')
+  }
+  e.o.door.open=open
+  return compile(scene.map,scene.reg,scene)
 }

@@ -103,7 +103,16 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     return window.ACTIVE_ZONE_ID !== 'processingGate' && window.ACTIVE_ZONE_ID !== 'processingAnnex';
   }
 
+  // Only project maps declare independent masks. Preserve the existing
+  // district segment semantics for every legacy call.
+  window.traceChannel=(a,b,channel,ignore)=>{
+    const m=currentZone()?.mapper;
+    if(m?.scene.map.spatial)return m.trace(a,b,channel,ignore);
+    return channel==='sound'||channel==='cover'?null:window.traceWall(a,b);
+  };
+  window.coverAC2274=(a,b)=>a&&b?Math.round(60*(window.traceChannel(a,b,'cover')?.opacity||0)):0;
   window.traceWall = function traceWall(a,b,z=currentZone()) {
+    if(z?.mapper?.scene.map.spatial)return z.mapper.trace(a,b,'shot');
     let nearest=null;
     function test(x,y,u,v,name) {
       const t=contact(a.x,a.y,b.x,b.y,x,y,u,v);
@@ -205,9 +214,12 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       ct.dir = toward(player.x - ct.x, player.y - ct.y);
       if (typeof syncNpcVisual === 'function') syncNpcVisual(ct);
     }
+    const m=currentZone()?.mapper;
+    if(m?.closeTo && item.goal && !m.closeTo(item,player))return warn('Move close to the clear side first.');
+    if(m?.closeTo && ct && (localRange(player,ct)>1.7||window.traceChannel(player,ct,'interact')))return warn('They moved out of reach.');
     if(tryFieldSkill(item.id, item))return;
     if(item.id==='yardDog')return yardDog.interact();
-    if (currentZone()?.mapper) return currentZone().mapper.use(item.id);
+    if (m) return m.use(item.id,item);
     window.runZoneAction(item.zoneId, item.id, item);
   }
 
@@ -242,6 +254,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         }
       }
       if (ct?.dead) {
+        if(currentZone()?.mapper?.hidden&&dist(player.x-ct.x,player.y-ct.y)<=148&&window.traceChannel(player,ct,'interact'))return warn('No clear reach.');
         const dest = nearest(ct.x, ct.y);
         if (inBattle()) return window.queueCombatLoot2274?.(dest, () => openNpcCorpseLoot(ct), 152, true);
         if (dist(player.x - ct.x, player.y - ct.y) <= 148) return openNpcCorpseLoot(ct);
@@ -268,7 +281,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     }
     const moved = item.kind === 'actor' && state.npcCombat?.[npcKey(item.zoneId, item.id)];
     const origin = route[0] || player.cell;
-    const dest = item.kind === 'actor' && typeof window.bestTalkCell2274 === 'function'
+    const m=currentZone()?.mapper;
+    const dest = m?.approach && item.goal ? m.approach(item,origin)
+      : item.kind === 'actor' && typeof window.bestTalkCell2274 === 'function'
       ? window.bestTalkCell2274(moved?.moved ? { x: moved.x, y: moved.y } : { x: item.x, y: item.y }, moved?.moved ? null : item.anchor, origin)
       : (moved?.moved ? nearest(moved.x, moved.y + 36) : nearest(...(item.anchor || [item.x, item.y + 36])));
     if (!dest) return warn('No path to that spot.');
@@ -308,6 +323,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       const ct = kind === 'actor' && typeof getNpcCombatant === 'function' ? getNpcCombatant(id, z.id) : null;
       const ax = ct ? ct.x : item.x, ay = ct ? ct.y : item.y;
       if (kind === 'actor') {
+        if(z.mapper?.hidden)btn.style.zIndex='2';
         btn.dataset.zoneActor = '1';
         sizeZoneActor(btn, item);
       } else {
@@ -508,7 +524,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     yardDog.tick(dt);
     if(yardDog.here())yardDog.marker(zoneMarkers.find(m=>m.id==='yardDog')?.el);
     if (typeof tickCompanionFollow2274 === 'function') tickCompanionFollow2274(dt);
-    tickAmbientCrowds2274(dt);
+    if(currentZone()?.mapper?.tick)currentZone().mapper.tick(dt);
+    else tickAmbientCrowds2274(dt);
     // Authentic Fallout 2 free camera: viewport stays wherever the player panned it (Home centers on hero).
     // Resolve pending zone prop/NPC action upon arrival
     if (pendingZoneAction && (!player.moving || pendingZoneAction.path !== route)) {
@@ -964,11 +981,13 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   }
   window.unseenActor=t=>{
     const z=currentZone(),room=roomOf(t,z);
+    if(z?.mapper?.hidden)return z.mapper.hidden(state.npcCombat?.[npcKey(z.id,t.id)]||t);
     return !!room&&(roofAlpha.get(room.id)??1)>.85&&!window.knownRoom(z,room);
   };
   window._zoneAnimating2274 = () => {
     const z = currentZone();
     if (!z) return false;
+    if (z.mapper?.animating?.())return true;
     if (z.buildings?.some(b => b.roofAlpha > 0.01 && b.roofAlpha < 0.99)) return true;
     if (z.actors?.some(a => a.patrol && !isNpcDead(a.id, z.id))) return true;
     return false;
@@ -1063,7 +1082,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       if(!t)continue;
       const hovered=tracked===(custom?'zactor:':'')+t.id;
       const a=custom&&z.zoneActors?.find(a=>a.id===t.id);
-      const covered=!!(a&&roomOf(a,z)?.roofAlpha>.05);
+      const covered=z.mapper?.covered?.(t)||!!(a&&roomOf(a,z)?.roofAlpha>.05);
       const ambient=a&&!needsPose(t,a)?a:null;
       outline(t,armorSize*(a?.scale||t.scale||.90),hovered,covered,ambient);
     }
@@ -1102,14 +1121,18 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     paintRoute();
 
     // Collect player + companion + zoneActors and sort by feet Y for authentic Fallout 2 depth sorting
-    const drawables = [{ y: player.y, draw: () => unit(player, 0) }];
+    const drawables = [{ y: player.y, actor:player, draw: () => unit(player, 0) }];
     drawables.push(...scenePieces);
     z.mapper?.enqueue(drawables, ctx, player, dt);
+    if(z.mapper?.hidden)for(const m of zoneMarkers){
+      const hide=m.kind==='actor'?window.unseenActor(m):z.mapper.hidden(m);
+      if(m.el.hidden!==hide)m.el.hidden=hide;
+    }
     yardDog.enqueue(drawables);
     const activeComp = typeof companionPresentHere === 'function' ? companionPresentHere() : null;
     if (activeComp) {
       drawables.push({
-        y: activeComp.y,
+        y: activeComp.y, actor:activeComp,
         draw: () => {
           const ch = armorSize * (activeComp.scale || 0.90);
           ctx.save();
@@ -1126,18 +1149,19 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         if (a.showWhen && !a.showWhen()) continue;
         // Hide interior NPCs if their building's roof is currently opaque
         const room=roomOf(a,z);
-        if(room&&(roofAlpha.get(room.id)??1)>.85)continue;
+        if(room&&(roofAlpha.get(room.id)??1)>.85 || z.mapper?.hidden&&window.unseenActor(a))continue;
         const ct = typeof getNpcCombatant === 'function' ? getNpcCombatant(a.id, z.id) : null;
         const ax = ct ? ct.x : a.x, ay = ct ? ct.y : a.y, aDir = ct ? ct.dir : (a.dir ?? 2);
         const isDead = !!ct?.dead;
         if(ct?.isRat){
-          drawables.push({y:ay,draw:()=>rats.draw(ct,ax,ay,ctx)});
+          drawables.push({y:ay,actor:ct,draw:()=>rats.draw(ct,ax,ay,ctx)});
           continue;
         }
         const rad = a.skin === 'Radscorpion';
         const registered = cityCast.has(ct?.skin);
         const needsCombatDraw = needsPose(ct,a);
         drawables.push({
+          actor:ct||a,
           y: registered && isDead && cityCast.sample(ct)[1] < 9 ? ay : maleMotion.corpseDepth(ct, ay),
           draw: () => {
             const sc = a.scale || 0.90;
@@ -1164,10 +1188,12 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         });
       }
     }
-    drawables.sort((a, b) => a.y - b.y);
+    if(z.mapper?.sort)z.mapper.sort(drawables);
+    else drawables.sort((a, b) => a.y - b.y);
     for (const d of drawables) d.draw();
 
     roofCursor(z);
+    z.mapper?.overlay?.(ctx,player);
     drawOutlines(z);
     if (typeof flash18 === 'function') flash18(state.combat?.action);
     if (typeof maleMotion === 'object' && typeof maleMotion.flight === 'function') maleMotion.flight(state.combat?.action);

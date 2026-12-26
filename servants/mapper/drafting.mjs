@@ -158,13 +158,8 @@ export function roofOverlap(map,reg) {
 
 // Build once per edit. Paths use the very same edges as Servants.
 export function survey(scene) {
-  const back=new Map(), warnings=[]
-  if (scene.start) {
-    back.set(scene.start,null)
-    for (const cell of back.keys()) {
-      for (const n of cell.near) if (!back.has(n)) back.set(n,cell)
-    }
-  } else warnings.push('Start is blocked')
+  const {prev:back,cost}=W.paths(scene.start), warnings=[]
+  if (!scene.start) warnings.push('Start is blocked')
   if (scene.islands.length) warnings.push(scene.islands.length+' detached hexes')
   if (roofOverlap(scene.map,scene.reg)) warnings.push('Overlapping roof tiles')
   const roofGroups=new Set(scene.roofs.map(e=>e.group))
@@ -172,14 +167,14 @@ export function survey(scene) {
     if (e.o.container && !W.approach(scene,e.o)) warnings.push('No approach to '+e.o.id)
     if (e.o.cutaway && !roofGroups.has(e.group)) warnings.push('No roof for '+e.o.id)
   }
-  return {warnings,back}
+  return {warnings,back,cost}
 }
 
 export function trace(scene,back,mouse) {
   const cell=W.hexAt(scene.map,mouse)
   const to=scene.cells.find(c=>at(c,cell))
-  const route=[]
-  for (let step=to;step;step=back.get(step)) route.push(step)
+  const route=to&&back.has(to)?[scene.start,...W.route(scene.start,to)]:[]
   const obstacle=scene.start && W.blocker(scene.sight,scene.start,cell)
-  return {cell,route:route.reverse(),obstacle}
+  return {cell,route,obstacle,cost:route.length?route.length-1:Infinity,
+    shot:scene.start && scene.trace(scene.start,cell),cover:scene.start&&scene.trace(scene.start,cell,'cover')?.opacity||0}
 }

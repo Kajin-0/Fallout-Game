@@ -10,8 +10,13 @@
     clear: () => memory.clear()
   }});
   // Register before the campaign's capture-phase Load shortcut.
-  let exit;
+  let exit,current;
   window.addEventListener('keydown', e => {
+    if(e.key==='F7'&&current?.cycleDebug){
+      e.preventDefault();e.stopImmediatePropagation()
+      if(!e.repeat){update('Overlay · '+(current.cycleDebug()||'off'));renderScene16()}
+      return
+    }
     if (e.key !== 'F5') return;
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -31,9 +36,26 @@
     }
     zone.plate=URL.createObjectURL(blob);
     const opened=new Set();
-    zone.mapper.use=id=>{
+    const m=current=zone.mapper;
+    if(m.scene.map.spatial)m.actors=()=>[
+      ...Object.values(state.npcCombat||{}).filter(a=>a.zoneId===zone.id),
+      companionPresentHere() && {...state.companion,nextCell:followSteps.get(state.companion)?.to}
+    ].filter(Boolean);
+    m.use=(id,itemRef)=>{
+      if(m.interact?.(id,itemRef))return;
+      const e=m.scene.ids.get(itemRef?.subject);
+      if(e?.o.door){
+        try {
+          m.changeDoor(e.o.id,!e.o.door.open,[{...player,nextCell:route[0]},...m.actors()]);
+          window.rebuildZoneGrid(zone.id);window.refreshZoneMarkers();
+          update(e.o.door.open?'Door open.':'Door closed.');
+          renderScene16();
+        } catch(err){warn(err.message)}
+        return;
+      }
+      if(itemRef?.kind==='actor')return update(itemRef.examine||itemRef.name);
       const item=zone.zoneProps[id];
-      if (!item?.accessible || player.x!==item.anchor[0] || player.y!==item.anchor[1]) {
+      if (!item || (m.closeTo?!m.closeTo(item,player):!item.accessible||player.x!==item.anchor[0]||player.y!==item.anchor[1])) {
         return warn('No clear approach to the lid.');
       }
       const label=item.name.replace(/[&<>]/g,'');

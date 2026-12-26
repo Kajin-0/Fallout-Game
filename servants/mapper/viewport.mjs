@@ -10,27 +10,48 @@ function hexPath(g,c,scale) {
   g.closePath()
 }
 
-export function diagnostic(g,scene,zoom=1) {
+export function diagnostic(g,scene,zoom=1,channel='move',start=scene.start,occupied) {
   g.save()
   g.lineWidth=1/zoom
   g.strokeStyle='#7ceaceaf'
   g.fillStyle='#519c8b32'
-  for (const c of scene.cells) {
-    hexPath(g,c,.86)
-    g.fill()
-    g.stroke()
+  if(channel==='move'){
+    const costs=scene.map.spatial&&W.paths(start,{occupied}).cost
+    for (const c of costs?costs.keys():scene.cells) {
+      hexPath(g,c,.86)
+      g.fill()
+      g.stroke()
+    }
+    if(costs&&zoom>.47){
+      g.save()
+      g.textAlign='center'
+      g.fillStyle='#e9fff4'
+      g.shadowColor='#000'
+      g.shadowBlur=3
+      g.font='bold '+Math.min(19,12/zoom)+'px monospace'
+      for(const [cell,n] of costs)g.fillText(n,cell.x,cell.y+5)
+      g.restore()
+    }
+    g.strokeStyle='#ff927e'
+    g.fillStyle='#d640285e'
+    for (const c of [...scene.denied,...(costs?scene.allCells.filter(c=>!costs.has(c)):scene.islands)]) {
+      hexPath(g,c,.45)
+      g.stroke()
+      g.fill()
+    }
   }
-  g.strokeStyle='#ff927e'
-  g.fillStyle='#d640285e'
-  for (const {poly} of scene.solids) {
+  g.strokeStyle=channel==='move'?'#ff927e':'#ffdd8d'
+  g.fillStyle=channel==='move'?'#d640285e':'#ffad3688'
+  for (const {poly,flags} of scene.layers[channel]) {
+    g.globalAlpha=.4+.6*Number(flags[channel])
     path(g,poly)
     g.fill()
     g.stroke()
   }
-  for (const c of [...scene.denied,...scene.islands]) {
-    hexPath(g,c,.45)
-    g.stroke()
-    g.fill()
+  if(scene.map.boundary){
+    path(g,scene.map.boundary.map(([x,y])=>({x,y})))
+    g.setLineDash([12/zoom,5/zoom])
+    g.strokeStyle='#fcdca5';g.lineWidth=3/zoom;g.stroke()
   }
   g.restore()
 }
@@ -157,7 +178,7 @@ export function viewport(canvas, art) {
         }
       }
     })
-    if (debug) diagnostic(g,scene,z)
+    if (debug) diagnostic(g,scene,z,typeof debug==='string'?debug:'move')
     g.lineWidth=1.6/z
     if (trace) drawTrace(scene.start,trace,z)
     if (!ghosts.length) for (const id of selection) {

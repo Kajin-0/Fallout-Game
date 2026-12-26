@@ -2527,7 +2527,7 @@ function crittersInLineOfFire21(target = null) {
 
 function rangedChance21(mode, part, profile, penaltyMap, target = null) {
   const tgt = target || (typeof activeTarget === 'function' ? activeTarget() : null);
-  if(tgt&&window.traceWall(player,tgt))return 0;
+  if(tgt&&window.traceChannel(player,tgt,mode.thrust?'interact':'shot'))return 0;
   const item = goods[mode.weapon], spec = item.weapon;
   const skill = profile.skills?.[mode.skill] ?? skillVal16(mode.skill);
   const pe = effectiveStat2274('perception') + (!mode.thrust && typeof hasPerk2274 === 'function' && hasPerk2274('sharpshooter') ? 2 : 0);
@@ -2539,7 +2539,7 @@ function rangedChance21(mode, part, profile, penaltyMap, target = null) {
   if (distMod < -2 * pe) distMod = -2 * pe;
   distMod *= -4;
   let toHit = skill + (mode.thrust ? 0 : distMod);
-  if (!mode.thrust) toHit -= 10 * crittersInLineOfFire21(tgt);
+  if (!mode.thrust) toHit -= 10 * crittersInLineOfFire21(tgt) + window.coverAC2274(player,tgt);
   if (spec.perk === 'Accurate') toHit += 20;
   if (spec.aoe) toHit += 15;
   if (hasTrait21('oneHander', profile)) toHit += spec.twoHanded ? -40 : 20;

@@ -1224,7 +1224,7 @@ function cellRangeToTarget2274(cell,target){
 }
 function weaponApproachPath2274(mode,target){
  if(!mode||!target||!player?.cell)return null;
- const wallNow=!!window.traceWall(player,target);
+ const wallNow=!!window.traceChannel(player,target,mode.thrust?'interact':'shot');
  if(mode.thrust){
   if(mode.range<=mode.maxRange&&!wallNow)return [];
  }else{
@@ -1236,7 +1236,7 @@ function weaponApproachPath2274(mode,target){
  for(const c of grid){
   const r=cellRangeToTarget2274(c,target);
   if(r>mode.maxRange)continue;
-  if(window.traceWall(c,target))continue;
+  if(window.traceChannel(c,target,mode.thrust?'interact':'shot'))continue;
   if(c!==player.cell&&!freeGround(c,null))continue;
   cands.push({c,d:dist(c.x-player.x,c.y-player.y)});
  }
@@ -1253,11 +1253,11 @@ window.weaponApproachPath2274=weaponApproachPath2274;
 function commitWeaponStrike2274(id,part,f,owner=state){
  const c=state.combat,mag=weaponState(id),mode=mode18(id,f);
  if(owner!==state||armLocked(id)||!canManage()||modal.open||!c.active||handAction(state)!==id||mag.rounds<mode.shots||!f||f.hp<=0||f.dead)return false;
- if(mode.thrust&&window.traceWall(player,f))return warn('No clear reach.');
+ if(mode.thrust&&window.traceChannel(player,f,'interact'))return warn('No clear reach.');
  if(mode.range>mode.maxRange)return warn('Out of range. Move closer.');
  if(!spend(mode.ap))return false;
  hint('');
- const wall=window.traceWall(player,f);
+ const wall=window.traceChannel(player,f,mode.thrust?'interact':'shot');
  const d=toward(f.x-player.x,f.y-player.y);
  player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;
  const isHumanTarget=!!(f?.isNpc&&!f.isRat&&!f.isDog&&f.skin!=='Radscorpion');
@@ -1842,7 +1842,8 @@ const Rules = (() => {
     const proneBonus = defense?.prone ? 15 : 0;
     const ammoInfo = opts?.ammoType && typeof AMMO21 === 'object' ? AMMO21[opts.ammoType] : null;
     const effAC = Math.max(0, armorClass + (ammoInfo?.acMod || 0));
-    const odds = clamp(skill + proneBonus - effAC - blindPen - armPen);
+    const cover=w?.capacity&&window.coverAC2274?window.coverAC2274(attacker,defense===state?player:defense):0;
+    const odds = clamp(skill + proneBonus - effAC - blindPen - armPen - cover);
     const roll = die(rng);
     if (!odds || roll > odds) {
       if (roll >= 98 && !attacker?.isRat && attacker?.skin !== 'Radscorpion') {
@@ -2224,7 +2225,7 @@ function getNpcCombatant(id,zoneId=window.ACTIVE_ZONE_ID){
   let rec=state.npcCombat[key];
   if(!rec){
     if(!src)return null;
-    const sp=NPC_COMBAT_SPECS[id]||(src.actorRef?.ambientRole&&AMBIENT_COMBAT_SPECS[src.actorRef.ambientRole])||{hp:28,ac:8,dt:0,dr:10,weapon:null,skill:55,faction:'neutral',xp:50,caps:15,loot:{}};
+    const sp=src.actorRef?.fieldSpec||NPC_COMBAT_SPECS[id]||(src.actorRef?.ambientRole&&AMBIENT_COMBAT_SPECS[src.actorRef.ambientRole])||{hp:28,ac:8,dt:0,dr:10,weapon:null,skill:55,faction:'neutral',xp:50,caps:15,loot:{}};
     const loot={...(sp.loot||{})};
     if(sp.questDrop&&sp.questDrop[1]())loot[sp.questDrop[0]]=1;
     const basePE = sp.perception ?? (sp.faction === 'bos' || sp.faction === 'enclave' || sp.faction === 'ncr' ? 8 : sp.faction === 'vcSecurity' ? 7 : sp.faction === 'caravan' || sp.faction === 'stacksBell' ? 6 : 5);
@@ -2241,6 +2242,12 @@ function getNpcCombatant(id,zoneId=window.ACTIVE_ZONE_ID){
       loot,caps:sp.caps||0,moved:false
     };
     if(src.skin==='Rat')Object.assign(rec,{kind:'rat',isRat:true,perception:4,apMax:5});
+    if(src.actorRef?.fieldSpec){
+      rec.hostile=!!sp.hostile;
+      rec.xp=sp.xp??0;
+      rec.endurance=sp.endurance??5;rec.agility=sp.agility??6;
+      rec.apMax=sp.apMax??8;
+    }
     state.npcCombat[key]=rec;
   }else if(src){
     rec.name=src.name;rec.skin=src.skin;rec.appearance=src.appearance||'';
@@ -2252,7 +2259,7 @@ function getNpcCombatant(id,zoneId=window.ACTIVE_ZONE_ID){
   if(id==='keeper'&&state.bag.annexCard)delete rec.loot.annexCard;
   if(id==='fitter'&&state.story?.toolIssued)delete rec.loot.wrench;
   syncSharedPersona2274(rec);
-  if(zoneId===window.ACTIVE_ZONE_ID)rec.cell=activeNearest(rec.x,rec.y);
+  if(zoneId===window.ACTIVE_ZONE_ID)rec.cell=window.SERVANTS_ZONES?.[zoneId]?.mapper?.scene.at(rec)||activeNearest(rec.x,rec.y);
   return rec;
 }
 function resetZoneActorHomes(){
@@ -2359,9 +2366,9 @@ function resolveTargetById(id){
 function meleePathToTarget(t){
   if(!t)return null;
   if(t.isFoe||t.isRat)return closePath(player.cell,t.cell);
-  if(!window.traceWall(player,t)&&dist(player.x-t.x,player.y-t.y)<=138)return [];
+  if(!window.traceChannel(player,t,'interact')&&dist(player.x-t.x,player.y-t.y)<=138)return [];
   const g=activeGrid();
-  const nearCells=g.filter(c=>dist(c.x-t.x,c.y-t.y)<=138&&!window.traceWall(c,t)).sort((a,b)=>dist(a.x-player.x,a.y-player.y)-dist(b.x-player.x,b.y-player.y));
+  const nearCells=g.filter(c=>dist(c.x-t.x,c.y-t.y)<=138&&!window.traceChannel(c,t,'interact')).sort((a,b)=>dist(a.x-player.x,a.y-player.y)-dist(b.x-player.x,b.y-player.y));
   let best=null,bestLen=Infinity;
   for(const cell of nearCells.slice(0,8)){
     if(cell===player.cell)return [];
@@ -2371,7 +2378,7 @@ function meleePathToTarget(t){
   return best;
 }
 function isInMeleeReach(t){
-  if(!t||window.traceWall(player,t))return false;
+  if(!t||window.traceChannel(player,t,'interact'))return false;
   if(t.isFoe||t.isRat)return player.cell.near.includes(t.cell);
   return dist(player.x-t.x,player.y-t.y)<=148||player.cell===t.cell||!!t.cell?.near?.includes(player.cell);
 }
@@ -2419,7 +2426,7 @@ function localRange(a,b){
 }
 function seesIncident(who,where,range){
   return !who.blind && localRange(who,where)<=range &&
-    !window.traceWall(who,where);
+    !window.traceChannel(who,where,'sight');
 }
 function localSide(t){
   if(t.faction==='stacksBell')return 'stacks';
@@ -2443,7 +2450,7 @@ function groundPaths(t,depth,score){
   for(const {p,path} of todo){
     if(path.length>=depth)continue;
     for(const dest of p.near){
-      if(seen.has(dest)||window.traceWall(path.length?p:t,dest)||!freeGround(dest,t))continue;
+      if(seen.has(dest)||window.traceChannel(path.length?p:t,dest,'move')||!freeGround(dest,t))continue;
       seen.add(dest);
       const steps=path.concat({x:dest.x,y:dest.y});
       const gain=score(dest,steps.length);
@@ -2475,7 +2482,7 @@ function moveToCover(t,dt){
   if(u===1){
     t.cell=activeNearest(t.x,t.y);
     const next=a.path?.shift();
-    if(next&&freeGround(next,t)&&!window.traceWall(t,next)){
+    if(next&&freeGround(next,t)&&!window.traceChannel(t,next,'move')){
       a.from=a.to;a.to=next;a.time=0;t.dir=toward(next.x-t.x,next.y-t.y);
     }else{t.movingPose=0;delete t.escape;}
   }
@@ -2553,7 +2560,8 @@ function witnessImpact(targets,source,loud,shielded=null){
     const seen=visible.filter(v=>victims.includes(v)&&seesIncident(w,source,range+1));
     for(const victim of seen)reports.add(victim);
     const direct=victims.includes(w);
-    const heard=targets.some(v=>localRange(w,v)<=(loud?7:2))||loud&&localRange(w,source)<=6;
+    const hears=(v,n)=>localRange(w,v)<=n*(1-(window.traceChannel(w,v,'sound')?.opacity||0));
+    const heard=targets.some(v=>hears(v,loud?7:2))||loud&&hears(source,6);
     if(!direct&&!visible.length&&!heard)continue;
     if(hidden&&!direct){
       // A closed, undiscovered room can hear the disturbance without
@@ -3217,7 +3225,7 @@ function targetStatus(target=null){
     const approach=weaponApproachPath2274(m,f);
     if(approach===null)return nm+awareTag+' · Out of range';
     if(!approach.length){
-      const wall=window.traceWall(player,f);
+      const wall=window.traceChannel(player,f,m.thrust?'interact':'shot');
       if(wall)return nm+awareTag+' · 0% · '+wall.name+' · '+m.ap+' AP';
     }
     const part=f.isNpc&&!f.isDog&&!f.isRat&&f.skin!=='Radscorpion'?'torso':'body';
@@ -3757,9 +3765,10 @@ function placeCompanionNearPlayer(cp=state?.companion,force=false){
   const g=activeGrid();
   if(!g?.length)return;
   const occupied=(cell)=>cell===player.cell||(foeAlive()&&cell===state.combat?.foe?.cell);
-  const cands=g.filter(c=>!occupied(c)&&!window.traceWall(player,c)&&freeGround(c,cp)&&dist(c.x-player.x,c.y-player.y)>=72&&dist(c.x-player.x,c.y-player.y)<=220)
+  const cands=g.filter(c=>!occupied(c)&&!window.traceChannel(player,c,'move')&&freeGround(c,cp)&&dist(c.x-player.x,c.y-player.y)>=72&&dist(c.x-player.x,c.y-player.y)<=220)
     .sort((a,b)=>Math.abs(dist(a.x-player.x,a.y-player.y)-115)-Math.abs(dist(b.x-player.x,b.y-player.y)-115));
-  const pick=cands[0]||g.find(c=>!occupied(c))||player.cell;
+  const m=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.mapper;
+  const pick=cands[0]||(m?.path?g.find(c=>!occupied(c)&&freeGround(c,cp)&&m.path(player.cell,c).length):g.find(c=>!occupied(c)))||player.cell;
   cp.cell=pick;cp.x=pick.x;cp.y=pick.y;cp.zoneId=window.ACTIVE_ZONE_ID;
   cp.dir=toward(player.x-cp.x,player.y-cp.y);
   cp.movingPose=0;
@@ -3831,7 +3840,8 @@ function tickCompanionFollow2274(dt){
       cp.dir=toward(step.to.x-cp.x,step.to.y-cp.y);
     }
   }
-  if(step&&freeGround(step.to,cp)){
+  const mapper=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.mapper;
+  if(step&&freeGround(step.to,cp)&&!(mapper?.path&&(route.includes(step.to)||window.traceChannel(cp,step.to,'move')))){
     const dx=step.to.x-cp.x,dy=step.to.y-cp.y;
     const left=Math.hypot(dx,dy*Math.sqrt(.75)*HEX_DX/HEX_DY);
     const distance=Math.min(left,HEX_DX*Math.min(dt,.08)/.55);
@@ -4204,7 +4214,7 @@ function runCompanionCombatTurn2274(){
     // Melee weapon or Unarmed fallback
     const reach=w?Math.max(1,w.range):1;
     const pxDist=dist(cp.x-target.x,cp.y-target.y);
-    if(!losBlocked&&(hexDist<=reach||pxDist<=(reach===1?148:reach*HEX_DX+24))){
+    if(!window.traceChannel(cp,target,'interact')&&(hexDist<=reach||pxDist<=(reach===1?148:reach*HEX_DX+24))){
       cp.dir=toward(target.x-cp.x,target.y-cp.y);
       return resolveCompanionFire(cp,target,false,0,null);
     }
@@ -4250,7 +4260,7 @@ function npcEnemyAction(e){
     const stepCost=e.slow?2:1;
     if(esc?.to&&c.enemyAP>=stepCost){
       const dest=activeNearest(esc.to.x,esc.to.y);
-      if(dest&&dest!==e.cell&&!window.traceWall(e,dest)&&freeGround(dest,e)){
+      if(dest&&dest!==e.cell&&!window.traceChannel(e,dest,'move')&&freeGround(dest,e)){
         c.enemyAP-=stepCost;e.moved=true;
         const next=esc.path?.shift();
         if(next){esc.from={x:dest.x,y:dest.y};esc.to=next;esc.time=0;}
@@ -4282,7 +4292,7 @@ function npcEnemyAction(e){
   if(e.skin!=='Radscorpion'&&!e.flee&&!['vcSecurity','bos','enclave','creature'].includes(e.faction)&&
      e.hp<=e.maxHP*.22&&!(e.loot?.shot>0)&&c.enemyAP>=(e.slow?2:1)&&e.cell){
     const away=pushCell16(player.cell,e.cell,1);
-    const escapeStep=(away.moved&&away.cell!==e.cell&&!window.traceWall(e,away.cell)&&freeGround(away.cell,e))
+    const escapeStep=(away.moved&&away.cell!==e.cell&&!window.traceChannel(e,away.cell,'move')&&freeGround(away.cell,e))
       ? away.cell
       : (()=>{const gp=groundPaths(e,3,(p,n)=>localRange(p,player)+(window.traceWall(p,player)?2:0)-.15*n);return gp.length?activeNearest(gp[0].x,gp[0].y):null;})();
     if(escapeStep&&escapeStep!==e.cell){
@@ -4292,7 +4302,7 @@ function npcEnemyAction(e){
       audio.play('bootStep');return;
     }
   }
-  const losBlocked=window.traceWall(e,player);
+  const losBlocked=window.traceChannel(e,player,w?.capacity?'shot':'interact');
   const hexDist=Math.max(1,Math.round(dist(e.x-player.x,e.y-player.y)/HEX_DX));
   // Authentic Fallout 2 enemy weapon reloading (2 AP when magazine runs empty!)
   if(w&&w.capacity){
@@ -4310,7 +4320,7 @@ function npcEnemyAction(e){
   }
   // Smart wall-avoidance: if a ranged shooter's LOS is blocked, step laterally to an open firing lane!
   if(w&&losBlocked&&e.cell?.near?.length&&c.enemyAP>=(e.slow?2:1)&&c.attacks<2){
-    const clearCell=e.cell.near.find(nc=>nc!==player.cell&&!window.traceWall(e,nc)&&!window.traceWall(nc,player)&&freeGround(nc,e));
+    const clearCell=e.cell.near.find(nc=>nc!==player.cell&&!window.traceChannel(e,nc,'move')&&!window.traceWall(nc,player)&&freeGround(nc,e));
     if(clearCell){
       c.enemyAP-=e.slow?2:1;e.moved=true;
       nextAction('npcMove',.30,{attacker:e,from:{x:e.x,y:e.y},to:clearCell});
@@ -4320,7 +4330,7 @@ function npcEnemyAction(e){
   // Panicked unarmed civilians try to back away when wounded (turn-based AP!)
   if(!w&&e.flee&&e.hp<=e.maxHP*.6&&c.enemyAP>=(e.slow?2:1)&&e.cell){
     const away=pushCell16(player.cell,e.cell,1);
-    const escapeStep=(away.moved&&away.cell!==e.cell&&!window.traceWall(e,away.cell)&&freeGround(away.cell,e))
+    const escapeStep=(away.moved&&away.cell!==e.cell&&!window.traceChannel(e,away.cell,'move')&&freeGround(away.cell,e))
       ? away.cell
       : (()=>{const gp=groundPaths(e,3,(p,n)=>localRange(p,player)+(window.traceWall(p,player)?2:0)-.15*n);return gp.length?activeNearest(gp[0].x,gp[0].y):null;})();
     if(escapeStep&&escapeStep!==e.cell){
@@ -4336,7 +4346,7 @@ function npcEnemyAction(e){
   if(cpTarget&&!cpTarget.downed&&!cpTarget.waitingZone&&c.attacks<2){
     const dPlayer=dist(e.x-player.x,e.y-player.y),dComp=dist(e.x-cpTarget.x,e.y-cpTarget.y);
     const wantComp=cpTarget.tactic==='aggressive'||dComp<dPlayer*0.88;
-    const compLos=window.traceWall(e,cpTarget);
+    const compLos=window.traceChannel(e,cpTarget,w?.capacity?'shot':'interact');
     const compHex=Math.max(1,Math.round(dComp/HEX_DX));
     if(wantComp&&!compLos&&((w&&compHex<=w.range&&c.enemyAP>=5)||(!w&&dComp<=148&&c.enemyAP>=3))){
       c.attacks++;c.enemyAP-=w?5:3;
@@ -4392,7 +4402,7 @@ function npcEnemyAction(e){
   // Otherwise move closer along walkable hex grid
   if(e.cell&&c.enemyAP>=(e.slow?2:1)&&c.attacks<2){
     const path=closePath(e.cell,player.cell);
-    if(path?.length&&path[0]!==player.cell&&!window.traceWall(e,path[0])&&freeGround(path[0],e)){
+    if(path?.length&&path[0]!==player.cell&&!window.traceChannel(e,path[0],'move')&&freeGround(path[0],e)){
       c.enemyAP-=e.slow?2:1;
       e.moved=true;
       nextAction('npcMove',.30,{attacker:e,from:{x:e.x,y:e.y},to:path[0]});
@@ -4479,7 +4489,7 @@ function weaponStrike(mode,part,profile,rng=Math.random,target=activeTarget()){
 function dropCombatWeapon(actor,id){
   const own=actor===player,origin=own?player.cell:activeNearest(actor.x,actor.y);
   if(!origin||!goods[id]?.weapon)return;
-  const spot=origin.near.find(p=>freeGround(p,actor)&&!window.traceWall(actor,p))||origin;
+  const spot=origin.near.find(p=>freeGround(p,actor)&&!window.traceChannel(actor,p,'move'))||origin;
   if(own){
     if(!state.bag[id]||handAction(state)!==id)return;
     unequip(state);
@@ -4510,7 +4520,8 @@ function makeImpact(a){
   // Keep a committed wall shot blocked even if the target steps out.
   // Recheck at contact as well, before crits, aggro, splash or status rolls.
   const source=mine?player:a.attacker||f;
-  const wall=a.wall||window.traceWall(source,mine?f:player);
+  const melee=mine?unarmed(a.kind)||a.mode?.thrust:a.kind!=='npcShoot';
+  const wall=a.wall||window.traceChannel(source,mine?f:player,melee?'interact':'shot');
   if(wall){
     a.wall=wall;a.contact=true;a.reaction=null;
     a.result={hit:false,critical:false,blocked:true,hits:0,damage:0};
@@ -4627,7 +4638,7 @@ function makeImpact(a){
       }
       let splashCount=0;
       for(const stgt of splashTargets){
-        if(dist(stgt.x-blastX,stgt.y-blastY)<=rad&&!window.traceWall(f,stgt)){
+        if(dist(stgt.x-blastX,stgt.y-blastY)<=rad&&!window.traceChannel(f,stgt,'damage')){
           engageTarget(stgt);victims.push(stgt);
           const rawS=wObj.min+Math.floor(Math.random()*(wObj.max-wObj.min+1));
           const splashDef=typeof defenseForType2274==='function'?defenseForType2274(stgt,wObj.energy||'explosive'):stgt;
@@ -4700,7 +4711,7 @@ function makeImpact(a){
     const heavy=HEAVY_MODES16.has(a.mode?.name);
     const fCell=f.cell||activeNearest(f.x,f.y);
     const push=fCell?pushCell16(player.cell,fCell,hit.critical&&heavy?2:1):{moved:0,blocked:false};
-    if(push.moved>0&&push.cell&&!window.traceWall(f,push.cell)&&freeGround(push.cell,f)){
+    if(push.moved>0&&push.cell&&!window.traceChannel(f,push.cell,'move')&&freeGround(push.cell,f)){
       if(f.isFoe){
         f.kb={fx:f.x,fy:f.y,tx:push.cell.x,ty:push.cell.y,t:0,span:.22};
         f.cell=push.cell;
@@ -5766,6 +5777,7 @@ function crossDoor(room){
 }
 function findPath(a,b,blocked=null){
   const checkedEdges=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.mapper;
+  if(checkedEdges?.path)return checkedEdges.path(a,b,blocked);
   const todo=[a], from=new Map([[a,null]]);
   for(let n=0;n<todo.length;n++){
     const u=todo[n];if(u===b)break;
@@ -6005,12 +6017,12 @@ window.bestTalkCell2274=function bestTalkCell2274(actorPos,fallbackAnchor=null,o
   const origin=originCell||player.cell;
   if(!origin||!actorPos)return fallbackAnchor?activeNearest(...fallbackAnchor):null;
   const anchorCell=fallbackAnchor?activeNearest(...fallbackAnchor):null;
-  if((localRange(origin,actorPos)<=1.65&&!window.traceWall(origin,actorPos))||
+  if((localRange(origin,actorPos)<=1.65&&!window.traceChannel(origin,actorPos,'interact'))||
      (anchorCell&&origin===anchorCell&&dist(origin.x-actorPos.x,origin.y-actorPos.y)<=215)){
     return origin;
   }
   const grid=activeGrid();
-  const around=grid.filter(p=>localRange(p,actorPos)<=1.65&&localRange(p,actorPos)>.35&&!window.traceWall(p,actorPos));
+  const around=grid.filter(p=>localRange(p,actorPos)<=1.65&&localRange(p,actorPos)>.35&&!window.traceChannel(p,actorPos,'interact'));
   const pickBest=list=>{
     let best=null,bestLen=Infinity,bestDist=Infinity;
     for(const p of list){
@@ -6065,7 +6077,7 @@ function go(id){
     if(state.room)return warn('Return to the yard first.');
     window.holdNpcPatrol2274?.('walker21',10);
     const wPos={x:walker19.x,y:walker19.feet};
-    if(localRange(player,wPos)<=1.65&&!window.traceWall(player,wPos)){
+    if(localRange(player,wPos)<=1.65&&!window.traceChannel(player,wPos,'interact')){
       const view=toward(walker19.x-player.x,walker19.feet-player.y);
       player.dir=view<3?1:-1;player.row=view<3?view-1:4-view;
       if(tryFieldSkill('walker21'))return;
@@ -6703,7 +6715,7 @@ function approachItem2274(itemId,id,meta=null){
   const actorSpec=actor&&!actor.moved?SERVANTS_ZONES[zone]?.zoneActors?.find(a=>a.id===key):null;
   let fixed=!actor&&(anchor?activeNearest(...anchor):prop?.cell);
   const nearSpots=()=>activeGrid().filter(p=>localRange(p,subject)<=1.55&&
-    !window.traceWall(p,subject)&&(!actor||localRange(p,actor)>.48)).sort((a,b)=>localRange(player,a)-localRange(player,b));
+    !window.traceChannel(p,subject,'interact')&&(!actor||localRange(p,actor)>.48)).sort((a,b)=>localRange(player,a)-localRange(player,b));
   let reachSpot=null;
   if(!fixed){
     reachSpot=nearSpots().find(p=>p===player.cell||accessiblePath(player.cell,p).length)||null;
@@ -6711,7 +6723,7 @@ function approachItem2274(itemId,id,meta=null){
       const ac=activeNearest(...actorSpec.anchor);
       if(ac&&(ac===player.cell||accessiblePath(player.cell,ac).length))fixed=ac;
     }else if(!reachSpot&&!actor&&prop?.look){
-      const clear=activeGrid().filter(p=>!window.traceWall(p,subject)).sort((a,b)=>localRange(a,subject)-localRange(b,subject));
+      const clear=activeGrid().filter(p=>!window.traceChannel(p,subject,'interact')).sort((a,b)=>localRange(a,subject)-localRange(b,subject));
       const fallback=(clear.length?clear:activeGrid().slice().sort((a,b)=>localRange(a,subject)-localRange(b,subject)))
         .find(p=>p===player.cell||accessiblePath(player.cell,p).length);
       if(fallback)fixed=fallback;
@@ -6757,7 +6769,7 @@ function inspectMine(tr){
     }],['Leave it alone.',hide]]);
 }
 function withinReach(point){
-  return localRange(player,point)<=1.55&&!window.traceWall(player,point);
+  return localRange(player,point)<=1.55&&!window.traceChannel(player,point,'interact');
 }
 // Menus and cursor clicks share an approach. A moving subject is checked
 // again after the reach, before spending supplies, time or a skill roll.
@@ -6778,7 +6790,7 @@ function approachSkill(skill,id,meta){
   // Fixtures have authored walk-up points, often outside the solid art.
   let fixed=!actor&&!trap&&(anchor?activeNearest(...anchor):prop?.cell);
   const nearSpots=()=>activeGrid().filter(p=>localRange(p,subject)<=1.55&&
-    !window.traceWall(p,subject)&&(!trap||dist(p.x-trap.x,p.y-trap.y)>66)&&
+    !window.traceChannel(p,subject,'interact')&&(!trap||dist(p.x-trap.x,p.y-trap.y)>66)&&
     (!actor||localRange(p,actor)>.48)).sort((a,b)=>localRange(player,a)-localRange(player,b));
   let reachSpot=null;
   if(!fixed&&!trap){
@@ -6789,7 +6801,7 @@ function approachSkill(skill,id,meta){
       if(ac&&(ac===player.cell||accessiblePath(player.cell,ac).length))fixed=ac;
     }else if(!reachSpot&&!actor&&prop?.look){
       // Wall/shelf scenery props hang outside the floor grid; walk to the nearest clear floor cell.
-      const clear=activeGrid().filter(p=>!window.traceWall(p,subject)).sort((a,b)=>localRange(a,subject)-localRange(b,subject));
+      const clear=activeGrid().filter(p=>!window.traceChannel(p,subject,'interact')).sort((a,b)=>localRange(a,subject)-localRange(b,subject));
       const fallback=(clear.length?clear:activeGrid().slice().sort((a,b)=>localRange(a,subject)-localRange(b,subject)))
         .find(p=>p===player.cell||accessiblePath(player.cell,p).length);
       if(fallback)fixed=fallback;
@@ -7507,7 +7519,7 @@ function approach22(ref){
   }
   const grid=activeGrid();
   const spots=grid.map(cell=>({cell,d:dist(cell.x-actor.x,cell.y-actor.y)}))
-    .filter(({cell,d})=>d>=64&&d<=175&&(!hasHostile()||cell!==state.combat.foe.cell)&&!window.traceWall(cell,actor))
+    .filter(({cell,d})=>d>=64&&d<=175&&(!hasHostile()||cell!==state.combat.foe.cell)&&!window.traceChannel(cell,actor,'interact'))
     .map(({cell,d})=>({cell,score:Math.abs(d-110)+Math.abs(cell.y-actor.y)*1.3+dist(player.x-cell.x,player.y-cell.y)*.3}));
   spots.sort((a,b)=>a.score-b.score);
   let match=spots.find(({cell})=>player.cell===cell||accessiblePath(player.cell,cell).length)?.cell;

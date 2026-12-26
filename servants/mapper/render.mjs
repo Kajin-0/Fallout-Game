@@ -1,4 +1,4 @@
-import {prototypes, project, unproject, diamond, clamp, ROOF, contains} from './world.mjs'
+import {address, prototypes, project, unproject, diamond, clamp, ROOF, contains} from './world.mjs'
 
 export function surface(w,h) {
   const el = document.createElement('canvas')
@@ -129,9 +129,20 @@ export function floor(scene, art) {
 
 export function depth(e,actor) {
   if (e.p.id==='mat' || e.p.flat) return -1
-  if (e.support) return e.support.anchor.y+.01
-  if (!e.dx || !actor) return e.anchor.y
-  return e.o.y + e.dy*clamp((actor.x-e.o.x)/e.dx,0,1)
+  if (e.support) return depth(e.support,actor)+.01
+  const offset=e.o.depth||0
+  if (!actor) return e.anchor.y+offset
+  if(e.dx)return e.o.y + e.dy*clamp((actor.x-e.o.x)/e.dx,0,1)+offset
+  if(e.o.footprints||e.physical&&e.o.slope!=null){
+    // Use the occupied span at the viewer's x instead of an arbitrary bbox center.
+    const ends=[]
+    for(const poly of e.shapes)for(let i=0;i<poly.length;i++){
+      const a=poly[i],b=poly[(i+1)%poly.length]
+      if(a.x!==b.x&&(a.x-actor.x)*(b.x-actor.x)<=0)ends.push(a.y+(b.y-a.y)*(actor.x-a.x)/(b.x-a.x))
+    }
+    if(ends.length)return (Math.min(...ends)+Math.max(...ends))/2+offset
+  }
+  return e.anchor.y+offset
 }
 
 function strip(e) {
@@ -155,6 +166,7 @@ export function drawPiece(g,e,art,cut=0,opacity=1) {
       path(g,strip(e))
       g.clip()
     }
+    if(e.leaf)drawPiece(g,e.leaf,art,0,opacity*(1-cut))
     g.drawImage(img,x-1,y-1,w+2,h+2)
   } else if (e.p.layer==='roof') {
     tile(g,img,{x,y:y+24})
@@ -171,12 +183,21 @@ export function pick(scene,art,point,open,locked) {
     if (u<0 || v<0 || u>=1 || v>=1) continue
     if (open && e.o.cutaway && e.dx && !contains(strip(e),point)) continue
     if (art.get(e.p.id).alpha(u,v)>42) return e
+    if (e.leaf){
+      const a=e.leaf.rect
+      if(point.x>=a.x&&point.y>=a.y&&point.x<=a.x+a.w&&point.y<=a.y+a.h)return e
+    }
   }
   return null
 }
 
 export function roofAt(scene,actor,altitude=0) {
   const open=new Set()
+  if(scene.map.spatial){
+    const room=scene.roofCells.get(address(scene.map,actor,altitude))
+    if(room)open.add(room)
+    return open
+  }
   const [a,b]=unproject(scene.map,actor,altitude)
   for (const e of scene.roofs) {
     const [u,v]=unproject(scene.map,e.o)
@@ -226,9 +247,9 @@ export function roofSurfaces(scene,art) {
 
 // Play adds these callbacks to the same feet-sorted queue as unit(player).
 // The editor calls the same functions without an actor or an animation clock.
-export function artwork(scene,art) {
-  const base=floor(scene,art), roofs=roofSurfaces(scene,art)
-  const reveal = new Map(), behind = new Map()
+export function artwork(scene,art,previous) {
+  const base=previous?.base||floor(scene,art), roofs=previous?.roofs||roofSurfaces(scene,art)
+  const reveal=previous?.reveal||new Map(), behind=previous?.behind||new Map()
   // Only the local patch over a walker needs to be composited again.
   let patch
   function drawRoof(g,{top,x,y},actor,fade) {
@@ -276,7 +297,7 @@ export function artwork(scene,art) {
       const cover=actor && actor.y<(e.support?e.support.anchor.y:y) && actor.y>r.y && actor.x>r.x-12 && actor.x<r.x+r.w+12
       const opacity=cover && actor.y-r.y>12 && !(cut && e.o.cutaway)
         ? (covered.has((e.support||e).group) ? .22 : .49) : 1
-      list.push({y,draw:()=>drawPiece(g,e,art,cut,opacity)})
+      list.push({y,entry:e,draw:()=>drawPiece(g,e,art,cut,opacity)})
     }
     for (const [id,roof] of roofs) {
       const opacity=1-reveal.get(id)
@@ -293,7 +314,65 @@ export function artwork(scene,art) {
     underlay?.(g)
     const list=[]
     enqueue(list,g,null,0,cutaway)
-    for (const item of list.sort((a,b)=>a.y-b.y)) item.draw()
+    orderDrawables(list)
+    for (const item of list) item.draw()
   }
-  return {base,enqueue,draw,reveal}
+  return {base,enqueue,draw,reveal,roofs,behind}
+}
+
+// Keep stable feet order unless an authored overlap explicitly constrains it.
+// Emit prerequisites before their target, preserving the actors in the queue.
+export function orderDrawables(list){
+  list.sort((a,b)=>a.y-b.y)
+  if(!list.some(d=>d.actor||d.entry?.o.behind?.length))return
+  const prior=new Map(),emitted=new Set(),visiting=new Set()
+  for(const d of list)for(const id of d.entry?.o.behind||[]){
+    if(!prior.has(id))prior.set(id,[])
+    prior.get(id).push(d)
+  }
+  // Each walker cuts a different section through an angled wall. Stable Y
+  // order alone draws someone through the uphill end of a long panel. Only
+  // constrain overlapping sprites. Explicit links win impossible overlaps.
+  const actors=list.filter(d=>d.actor)
+  if(actors.length){
+    const other=new Map(list.filter(d=>d.entry).map(d=>[d.entry.o.id,d]))
+    function depends(a,b,seen=new Set()){
+      if(a===b)return true
+      if(seen.has(a))return false
+      seen.add(a)
+      for(const d of prior.get(a)||[])if(depends(d,b,seen))return true
+      return false
+    }
+    function link(before,after){
+      if(!before||!after||depends(before,after))return
+      if(!prior.has(after))prior.set(after,[])
+      prior.get(after).push(before)
+    }
+    for(const [id,d] of other){
+      const explicit=prior.get(id)
+      if(explicit)prior.set(d,explicit)
+    }
+    for(const d of other.values()){
+      const e=d.entry
+      if(e.support)link(other.get(e.support.o.id),d)
+      if(e.p.flat)continue
+      const r=e.rect
+      for(const a of actors){
+        if(a.actor.x<r.x-49||a.actor.x>r.x+r.w+49||a.y<r.y-16||a.y>r.y+r.h+165)continue
+        if(a.y<depth(e,a.actor))link(a,d)
+        else link(d,a)
+      }
+    }
+  }
+  let n=0
+  function add(d){
+    if(emitted.has(d))return
+    if(visiting.has(d))throw Error('Cyclic draw constraints at '+d.entry.o.id)
+    visiting.add(d)
+    for(const a of prior.get(d)||prior.get(d.entry?.o.id)||[])add(a)
+    visiting.delete(d)
+    emitted.add(d)
+    list[n++]=d
+  }
+  for(const d of list.slice())add(d)
 }

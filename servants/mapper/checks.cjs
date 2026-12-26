@@ -1,0 +1,58 @@
+'use strict'
+// Shared browser proof for source, native and Python distributions. No Internet.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
+const {chromium}=require('playwright')
+const proof=process.env.GATE_PROOF
+const pass=(label,data=true)=>console.log('PASS',label,JSON.stringify(data))
+const file=name=>path.join(proof,name)
+const boot=async (test,entry='')=>{
+  assert(proof,'Set GATE_PROOF to an external directory')
+  const url=new URL(process.argv[2]||'http://127.0.0.1:8175/mapper/')
+  assert(['127.0.0.1','localhost'].includes(url.hostname))
+  fs.mkdirSync(proof,{recursive:true})
+  const errors=[]
+  const launch=()=>chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage']})
+  let browser=await launch(),p
+  async function open(options={},restart=false) {
+    if(restart){await browser.close();browser=await launch()}
+    p=await browser.newPage({viewport:{width:1536,height:960},...options})
+    const page=p
+    await page.route('**/*',route=>{
+      const u=new URL(route.request().url())
+      if(/^https?:$/.test(u.protocol)&&u.origin!==url.origin){
+        errors.push('Unexpected network access');return route.abort()
+      }
+      return route.continue()
+    })
+    page.setDefaultTimeout(12000)
+    page.on('pageerror',e=>errors.push(String(e.stack||e).slice(0,550)))
+    page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,230))})
+    page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+new URL(r.url()).pathname)})
+    page.on('dialog',d=>d.accept())
+    return page
+  }
+  async function engine(page=p){
+    await page.locator('iframe').waitFor({timeout:61000})
+    const f=page.frames().find(frame=>frame.url().includes('playtest.html'))
+    if(!f){await page.waitForEvent('framenavigated',{predicate:frame=>frame.url().includes('playtest.html')});return engine(page)}
+    await f.waitForFunction(()=>window.ACTIVE_ZONE_ID?.startsWith('mapper-')&&ready&&document.getElementById('plate').naturalWidth>0,null,{timeout:65000})
+    await page.locator('#starting').waitFor({state:'hidden',timeout:65000})
+    return f
+  }
+  const snap=async (name,page=p)=>{
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
+    await page.screenshot({path:file(name+'.jpg'),quality:92})
+  }
+  try{
+    const page=await open()
+    await page.goto(new URL(entry,url).href)
+    await test({p:page,url,open,snap,engine,pass,file,assert,errors})
+    assert.deepEqual(errors,[])
+    pass('Local requests only, no uncaught, console or HTTP errors')
+  } catch(e){
+    console.error(e,errors.slice(0,6))
+    if(!p.isClosed())await p.screenshot({path:file('failure.png')}).catch(()=>{})
+    process.exitCode=1
+  } finally {await browser.close()}
+}
+module.exports={boot,pass,file}
