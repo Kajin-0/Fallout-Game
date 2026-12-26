@@ -250,6 +250,18 @@ export function roofAt(scene,actor,altitude=0) {
   return open
 }
 
+// A few masonry faces are lower than the sheet-metal standard. The visible
+// eaves bridge that difference without stretching a door or moving its sill.
+export function fascia(scene) {
+  const bands=new Map()
+  if(scene.map.spatial)for(const e of scene.groundObjects){
+    if(!e.dx||!e.o.cutaway)continue
+    const gap=Math.ceil(ROOF-(e.rect.h-Math.abs(e.dy)))
+    if(gap>2&&gap<=36)bands.set(e.group,Math.max(bands.get(e.group)||0,gap+3))
+  }
+  return bands
+}
+
 export function roofSurfaces(scene,art) {
   const groups=new Map()
   for (const e of scene.roofs) {
@@ -260,12 +272,13 @@ export function roofSurfaces(scene,art) {
     if(!groups.has(e.group))groups.set(e.group,[])
     groups.get(e.group).push(e)
   }
-  const covers=new Map()
+  const covers=new Map(),bands=fascia(scene)
   for (const [id,entries] of groups) {
     const x=Math.floor(Math.min(...entries.map(e=>e.rect.x)))-5
     const y=Math.floor(Math.min(...entries.map(e=>e.rect.y)))-5
     const w=Math.ceil(Math.max(...entries.map(e=>e.rect.x+e.rect.w)))-x+5
-    const h=Math.ceil(Math.max(...entries.map(e=>e.rect.y+e.rect.h)))-y+5
+    const drop=bands.get(id)||0
+    const h=Math.ceil(Math.max(...entries.map(e=>e.rect.y+e.rect.h)))-y+5+drop
     const top=surface(w,h), g=top.getContext('2d')
     g.translate(-x,-y)
     const slabs=entries.filter(e=>!e.o.onRoof)
@@ -278,6 +291,17 @@ export function roofSurfaces(scene,art) {
         const d=project({origin:[o.x,o.y]},i,j)
         if (anchors.has(d.x+','+d.y)) return
         const a=corners[k], b=corners[(k+1)%4]
+        if(drop&&k>=2){
+          const l={x:b.x-.7,y:b.y},r={x:a.x+.7,y:a.y}
+          path(g,[l,r,{x:r.x,y:r.y+drop},{x:l.x,y:l.y+drop}])
+          g.fillStyle=k===2?'#524339':'#3f342e'
+          g.fill()
+          for(const [off,color] of [[drop-2,'#1c1916'],[drop-6,'#947d69'],[6,'#302724']]){
+            g.beginPath()
+            g.moveTo(l.x,l.y+off);g.lineTo(r.x,r.y+off)
+            g.strokeStyle=color;g.lineWidth=2;g.stroke()
+          }
+        }
         g.beginPath()
         g.moveTo(a.x,a.y)
         g.lineTo(b.x,b.y)
