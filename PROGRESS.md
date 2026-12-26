@@ -13,7 +13,7 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 | Clock | 2026-12-26 11:00:11 UTC, epoch 1798282811. Freeze 23:30:11 UTC. Candidate 2026-12-27 00:30:11 UTC. Stop 01:00:11 UTC, epoch 1798333211 |
 | Private trial | `F04.HGbVkxKW` · LAUNCH_BRIEF.md, BACKLOG.md, CAMPAIGN_STATE.json, ACCEPTANCE_MATRIX.md, RECOVERY.md, logs and proof |
 | Order | 01 performance, 02 journey, 03 streaming, 04 travel, 05 encounters, 06 Auction, 07 Gecko, 08 Modoc, 09 Mapper, 10 kit, 11 schedules, 12 tactics, 13 optional Gate and Courtyard, 14 Redding |
-| Next | Integrate the western arrival. Revisit measured stalls and remaining gameplay and authoring gaps before final certification. |
+| Next | Revisit measured stalls and remaining gameplay and authoring gaps before final certification. |
 
 ### F04 evidence
 
@@ -51,6 +51,11 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 - 15:44 UTC · +284 min · `37471e3` exercised companion gear at the trade table, dismissal, friendly burst, retreat, finite ammo, cover and armed patrols. Compared 600 matched situations with `eef6101` in the turn engine. 149 clears, 217 down and 234 unresolved in the revision. See [Field timing](servants/mapper/PERFORMANCE.md) for loadouts and caveats.
 
 - 16:14 UTC · +314 min · `4d23b75` added a [separate district pilot](servants/mapper/frontier/APRON.md). Five browser runs passed 27 checks. Original and candidate records agree on 18 residents, ten courtyard targets, six exits and the 275 XP work route. Geometry checks covered 5,012 directed crossings and five arrivals. The opt-in claimant continued through Second Auction to Dry Wells. F5 uses a private preview and leaves release saves alone.
+
+- 16:26 UTC · +326 min · `8900af7` extended the coach road from Modoc to four playable Redding districts. Opened the platform, rail siding, camp and ranch gate and reserved the south hatch for the soup line. Six authored checks and a browser arrival, paid shift, restart and return are in `rtrip4.log` and the private western trial. Separate films record both legs and a damaged save recovery.
+
+- 16:56 UTC · +356 min · `78c74cd` overlapped the first resident and held-weapon pages with loading. The experimental camera saved 63.6% of the moving surface. Of 30,392,532 compared pixels, 664 differed by over three levels after compositing. Four sign tours favored full size for stalls and the smaller layer for transfer time. Full size remains the default. See [Field timing](servants/mapper/PERFORMANCE.md) and the private `sv1-view.log`.
+- 16:56 UTC · `01d7a4e` repaired an order lost at the city line. The hire landed 595 screen pixels away behind an obstruction before the correction. The second fixture used the engine's ground scale and confirmed a separate clear cell 85.02 units away. Tested waiting, corrupt label migration, return, eleven refused imports, 199 ruling cases and 77 local save checks. See `atpost2.log` and `sv1-*`. A sustained replay is underway.
 
 ## F03 archive
 

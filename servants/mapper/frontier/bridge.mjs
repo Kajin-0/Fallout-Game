@@ -81,6 +81,7 @@ export async function connect(hooks,tell){
     refresh:()=>{renderVitals();renderSlot();renderScene16()},
     actor:(id,zone)=>getNpcCombatant(id,zone),
     battle:inBattle,engaged:hasEngagedHostile,
+    preload:(map,bitmaps,valid)=>window.mapperLanding(map,bitmaps,valid),
     launch:(zone,blob,session)=>window.startMapperPlay(zone,blob,hooks.menu,session)
   }
 }

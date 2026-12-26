@@ -216,6 +216,10 @@ async function mountMap(id,restore,reentry=false,entry){
     }}
   const session=createSession(root,kit,frame,options)
   session.visit.minute=live.state.clockMin
+  // On a district crossing there is no previous mapper session to scout.
+  // Warm the incoming cast at the same time as the new floor and graph.
+  const source=frame
+  live.preload(X.page(root,id),session.bitmaps,()=>source===frame&&source.isConnected).catch(()=>{})
   const {zone,blob}=await session.prepare()
   if(entry){
     const start=zone.mapper.scene.byHex.get(entry.join(','))

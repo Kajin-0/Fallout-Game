@@ -40,6 +40,12 @@ export function atlas(app,dev){
     mark=plot($('survey'),atlas(),r,line,t?[]:targets,dev)
     const call=R.currentCall(r)
     const underway=t&&call?.state!=='at'
+    if(underway&&!loading){
+      // No lookup on hover, no request for a hidden encounter. A pause
+      // can finish preparing a disclosed stop without advancing the ledger.
+      const known=call?app.root.encounters.find(c=>c.id===call.id):!t.calls.some(c=>c.state==='ahead')&&sites[t.to]
+      if(known?.map)app.field?.scoutRoad(known.map)
+    }
     $('returnMap').disabled=!!underway||loading
     $('roadLog').textContent=notes?'Itinerary':'Road book'
     $('roadLog').disabled=$('roadSlots').disabled=loading

@@ -42,11 +42,16 @@ Build in a private exported tree. The packer accepts a local kit, a separate sup
 ```sh
 python3 servants/mapper/portable/install.py build --kit "$KIT" --support "$SUPPORT" --revision "$REV" --cache "$CACHE" --dest "$NEW"
 python3 servants/mapper/portable/install.py check "$NEW"
+python3 servants/mapper/portable/install.py measure "$NEW" district-outerCourtyard scales yard
 ```
 
 To test a local patch, repeat the first command at a new revision with `--base "$NEW" --dest "$DELTA"`. Apply with `python3 servants/mapper/portable/install.py apply "$NEW" "$DELTA" "$FRESH"` to create another directory. Read the counts for added, reused, shared and written bytes. The delta carries a complete target inventory and only its changed files. Copy from a verified local base. The installer never replaces that base or modifies browser records. Roll back by stopping the local server, starting the prior directory on its original port and importing its matching save export.
 
-The installed `dependencies/` tables describe static region art, optional pages and source digests. Runtime gear, edits, standing and visual access can change what is requested. The launchers resolve byte-identical files through `ART-ALIASES.json`. A direct file URL cannot provide this service. Run the local launcher with `--verify` for an integrity check. This detects an incomplete extraction. It does not authenticate an unknown distributor. Audio is excluded from the pack inputs.
+The installed `dependencies/` tables cover the three workshop versions, the four original Dry Wells maps, regional maps including encounters, original districts and two intake pilots. Use `measure` without map names for the complete key list. Its totals count unique installed bytes in declared map dependencies and shared or pinned motion banks. A map record covers its terrain, registered set dressing, actor donors, identities and specialist weapons. District records also cover explicit backplates and roof files. The kit RGBA estimate covers full native source images, before any working-set eviction. Neither measure estimates GPU allocations. UI, code, effects and general inventory have separate costs.
+
+Walking to a local exit scouts one neighbor. On the road the loader prepares a confirmed destination or a stop after it becomes visible. Viewing a quote does no map preparation. A prepared graph can be consumed once, only when the door and fixture key still agrees. Actor occupancy is resolved on arrival. `qa_road.cjs` pauses a trip and checks the exact fare, visit and clock before using the prepared floor.
+
+Runtime gear, edits, standing and visual access can change what is requested. The launchers resolve byte-identical files through `ART-ALIASES.json`. A direct file URL cannot provide this service. Run the local launcher with `--verify` for an integrity check. This detects an incomplete extraction. It does not authenticate an unknown distributor. Audio is excluded from the pack inputs.
 
 ## Controlled field tactics
 

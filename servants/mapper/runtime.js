@@ -329,7 +329,7 @@
     const first=window.frameElement?.firstRoom;
     if(first)first.bitmaps.warm(castRequests(first.map)).catch(()=>{});
   };
-  function warmCast(map,valid){
+  function warmCast(map,valid,bitmaps=window.mapperSession.bitmaps){
     const requests=castRequests(map);
     const animation=window.mapperBanks?.ensure(state,map.actors);
     for(const t of map.actors||[]){
@@ -339,8 +339,9 @@
       else if(skin==='Rat')requests.push([rats.page()]);
       else if(skin==='Radscorpion')requests.push([art.rad]);
     }
-    return Promise.all([window.mapperSession.bitmaps.warm(requests,valid),animation]);
+    return Promise.all([bitmaps.warm(requests,valid),animation]);
   }
+  window.mapperLanding=(map,bitmaps,valid)=>warmCast(map,valid,bitmaps);
   window.startMapperPlay = async (zone,blob,back,session) => {
     exit=back;
     const start=performance.now();

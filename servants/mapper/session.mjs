@@ -74,7 +74,7 @@ export function createSession(root,kit,frame,options={}){
   const bitmaps=neighborhood(options.banks||(compact?{limit:128*1048576}:undefined))
   if(!options.shared&&frame)frame.firstRoom={map:X.page(root,visit.here),hero:options.restore?.hero||root.hero,bitmaps}
   const plates=workingSet(options.plateBudget??(navigator.deviceMemory<=4?64:144)*1048576)
-  const telemetry={trips:[],enters:[],errors:[]}
+  const telemetry={trips:[],enters:[],errors:[],prefetch:[]}
   let api,zone,busy=false,arrival,armed=false
   const optionsChanged=()=>options.change?.(visit,zone)
   const session={root,visit,telemetry,bitmaps,options,get api(){return api},get zone(){return zone},
@@ -83,6 +83,9 @@ export function createSession(root,kit,frame,options={}){
     attach,arrive,travel,settleLoans,formerCompanion,
     // Only the campaign controller can issue regional crossings. Local
     // exits above and below ground still require their approach hex.
+    // A booked road can prepare its next revealed stop under the chart.
+    // It is still a prediction. cross() checks keys, coverage and occupancy.
+    scoutRoad:options.shared?id=>{if(!busy&&id!==destination&&X.page(root,id))scout(id)}:undefined,
     fromRoad:options.shared?async(to,arrival)=>{
       if(busy||!api.free())return false
       const exit={to,arrival,minutes:0}
@@ -147,8 +150,9 @@ export function createSession(root,kit,frame,options={}){
     if(goal&&destination!==goal)provisional=null
     destination=goal
     if(scouting||!kit.warm||!goal)return
-    const link=session.map.exits?.find(e=>!e.when&&e.cell[0]===goal.col&&e.cell[1]===goal.row)
-    const next=link&&X.landing(root,link)?.map
+    const road=typeof goal==='string'
+    const link=!road&&session.map.exits?.find(e=>!e.when&&e.cell[0]===goal.col&&e.cell[1]===goal.row)
+    const next=road?X.page(root,goal):link&&X.landing(root,link)?.map
     if(!next)return
     scouting=true
     try{
@@ -165,7 +169,13 @@ export function createSession(root,kit,frame,options={}){
         await kit.warm(pieces,live)
         if(live()&&kit.ready(pieces))await precompose(draft,live)
       }
+      const start=performance.now()
       await Promise.all([api.warmCast(next,live),scene()])
+      if(road&&live()){
+        telemetry.prefetch.push({id:next.id,ms:Math.round(performance.now()-start),pieces:pieces.length,
+          ground:!!(provisional&&plates.read(provisional.key))})
+        if(telemetry.prefetch.length>16)telemetry.prefetch.shift()
+      }
     }catch{
       // Preparation on arrival retries missing pieces and reports failures.
     }finally{

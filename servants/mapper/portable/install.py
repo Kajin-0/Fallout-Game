@@ -163,8 +163,12 @@ def build(opt):
     add('ART-ALIASES.json', encoded(links))
     add('dependencies/media.json', encoded(table))
     for key, group in regions.pop('regions').items():
-        group['content'] = {name:table[links.get(name, name)][0] for name in group['static']}
+        sources = {name: links.get(name, name) for name in group['static']}
+        group['content'] = {name: table[source][0] for name, source in sources.items()}
+        group['installedBytes'] = sum(table[name][1] for name in set(sources.values()))
         add('dependencies/regions/'+key+'.json', encoded(group))
+    for k in ('shared', 'optional', 'districtMotion'):
+        require(all(links.get(name, name) in table for name in regions[k]), 'Missing motion bank in '+k)
     add('dependencies/common.json', encoded(regions))
     inventory = ''.join(index[k]+'  '+k+'\n' for k in sorted(index)).encode()
     emit(opt.dest, 'SHA256SUMS', inventory)
@@ -173,6 +177,50 @@ def build(opt):
     print(json.dumps(dict(files=len(index), media=len(table), aliases=len(links), deduplicatedBytes=duplicate,
                           cacheHitBytes=reused, createdBytes=created, immutableBytes=unchanged,
                           writtenBytes=written+len(inventory), delta=bool(opt.base))))
+
+
+def measure(root, keys):
+    """Audit a local installation and estimate the union of named map inputs."""
+    index = check(root)
+    deps = root / 'dependencies'
+    media = json.loads((deps / 'media.json').read_bytes())
+    aliases = json.loads((root / 'ART-ALIASES.json').read_bytes())
+    common = json.loads((deps / 'common.json').read_bytes())
+    maps = {f.stem: json.loads(f.read_bytes()) for f in (deps / 'regions').glob('*.json')}
+    selected = list(dict.fromkeys(keys)) if keys else sorted(maps)
+    require(set(selected) <= maps.keys(), 'Unknown area. Omit names to list all keys.')
+    require(set(common['districtMotion']) <= set(common['optional']), 'Invalid pinned bank')
+
+    def unique(sources):
+        return {aliases.get(name, name) for name in sources}
+
+    def size(sources):
+        return sum(media[name][1] for name in sources)
+
+    for name, (code, count) in media.items():
+        require(index.get(name) == code and (root / name).stat().st_size == count, 'Unlisted media '+name)
+    require(unique(common['shared'] + common['optional']) <= media.keys(), 'Motion inventory mismatch')
+    require(set(aliases.values()) <= media.keys(), 'Invalid aliased file')
+    combined = set()
+    for name, item in maps.items():
+        require(set(item['links']) <= maps.keys(), 'Broken connection '+name)
+        deps = {k: media[aliases.get(k, k)][0] for k in item['static']}
+        here = unique(item['static'])
+        require(deps == item['content'] and size(here) == item['installedBytes'], 'Wrong dependency '+name)
+        if name in selected:
+            combined.update(here)
+    shared = unique(common['shared'])
+    district = unique(common['districtMotion'])
+    # Native source bytes on disk. Shared pages are charged only once.
+    print(json.dumps(dict(regions=len(maps), selected=selected, localFiles=len(combined),
+                     localBytes=size(combined), sharedMotionBytes=size(shared),
+                     districtPinBytes=size(district),
+                     combinedWithPins=size(combined | shared | district),
+                     allMediaBytes=size(media), aliasBytesSaved=size_aliases(aliases, media)), sort_keys=True))
+
+
+def size_aliases(aliases, media):
+    return sum(media[name][1] for name in aliases.values())
 
 
 def main():
@@ -187,9 +235,14 @@ def main():
     for name in ('base', 'delta', 'dest'):
         a.add_argument(name, type=Path)
     commands.add_parser('check').add_argument('dest', type=Path)
+    m = commands.add_parser('measure', help='Verify media and count unique bytes in a group of maps')
+    m.add_argument('dest', type=Path)
+    m.add_argument('areas', nargs='*')
     opt = parser.parse_args()
     if opt.action == 'build':
         build(opt)
+    elif opt.action == 'measure':
+        measure(opt.dest, opt.areas)
     elif opt.action == 'check':
         check(opt.dest)
     else:

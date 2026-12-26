@@ -201,7 +201,7 @@ func run() error {
 	if *verify {
 		return integrity(root, table)
 	}
-	for _, file := range []string{"kit/catalog.json", "servants/mapper/index.html", "servants/mapper/mile-nine-b.json", "servants/mapper/game.html", "servants/mapper/dry-wells.json"} {
+	for _, file := range []string{"kit/catalog.json", "servants/mapper/index.html", "servants/mapper/mile-nine-b.json", "servants/mapper/game.html", "servants/mapper/dry-wells.json", "servants/mapper/frontier.html", "servants/mapper/frontier/main.mjs"} {
 		if _, err := root.Stat(filepath.FromSlash(file)); err != nil {
 			return errors.New("Extract the entire ZIP before starting World Mapper.")
 		}
