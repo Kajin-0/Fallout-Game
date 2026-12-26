@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs'
 import * as W from './world.mjs'
 import * as X from './project.mjs'
 import {fascia,roofAt} from './render.mjs'
-import {hit} from './spatial.mjs'
+import {crossesOpening} from './spatial.mjs'
 import {destination} from './zone.mjs'
 import {initialState} from './session.mjs'
 import {apply,entry,matches,openGoals} from './ledger.mjs'
@@ -45,9 +45,9 @@ for(const f of r.maps){
     }
     if(!o.door)continue
     const face=W.describe({...o,door:{open:false}},reg)
-    const c=s.cells.find(a=>!occupied.has(a)&&a.near.some(b=>!occupied.has(b)&&hit(face.shapes[0],a,b)!==null))
+    const c=s.cells.find(a=>!occupied.has(a)&&a.near.some(b=>!occupied.has(b)&&crossesOpening(e,a,b)))
     assert(c,'No crossing '+o.id)
-    const n=c.near.find(b=>!occupied.has(b)&&hit(face.shapes[0],c,b)!==null)
+    const n=c.near.find(b=>!occupied.has(b)&&crossesOpening(e,c,b))
     assert(!s.trace(c,n,'move'))
     assert(!s.trace(n,c,'shot'))
     const locked=W.compile({...m,objects:m.objects.map(a=>a.id===o.id?face.o:a)},reg)

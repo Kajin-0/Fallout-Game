@@ -2,7 +2,7 @@
 // a visited door, a dead actor or a playtest inventory into this document.
 import {checkContent} from './content.mjs'
 import * as W from './world.mjs'
-import {channels,hit} from './spatial.mjs'
+import {channels,crossesOpening} from './spatial.mjs'
 import {destination} from './zone.mjs'
 
 export const FORMAT='servants.project'
@@ -201,9 +201,8 @@ export function audit(root,base) {
       if(o.cutaway&&!rooms.has(e.group))note('No occupied roof for '+o.id)
       if(o.target&&!s.ids.has(o.target))fail('Missing local target for '+o.id)
       if(!p.opening||!e.solid)continue
-      const closed=W.describe({...o,door:{open:false}},reg)
       const a=s.cells.find(c=>Math.abs(c.x-e.anchor.x)<e.dx+100&&Math.abs(c.y-e.anchor.y)<Math.abs(e.dy)+84&&
-        c.near.some(n=>hit(closed.shapes[0],c,n)!==null))
+        c.near.some(n=>crossesOpening(e,c,n)))
       if(!a)(o.door?issue:note)('No crossing through '+o.id)
       else portals.push(o.id)
     }

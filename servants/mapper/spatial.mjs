@@ -181,6 +181,18 @@ export function ray(scene,channel,a,b,ignore) {
   return {id:first.id,name:first.name,t,x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y),opacity:1-transmission}
 }
 
+// Grazing a closed plate along its thickness does not prove that a walker
+// can cross it. Test the centre line and the clear interval of the actual jambs.
+export function crossesOpening({o,p,dx,dy},a,b){
+  if(!p.opening)return false
+  const side=v=>dx*(v.y-o.y)-dy*(v.x-o.x)
+  const start=side(a),end=side(b)
+  if(start*end>=0)return false
+  const t=start/(start-end)
+  const u=((a.x+t*(b.x-a.x)-o.x)*dx+(a.y+t*(b.y-a.y)-o.y)*dy)/(dx*dx+dy*dy)
+  return u>p.opening[0]&&u<p.opening[1]
+}
+
 export function paths(start,{goal,blocked,occupied,limit=Infinity}={}) {
   const prev=new Map(),cost=new Map()
   if(!start)return {prev,cost}
