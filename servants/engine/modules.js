@@ -6338,9 +6338,13 @@ function renderScene16(dt=0){
  annexList.sort((a,b)=>a.y-b.y).forEach(v=>v.draw());
  paintCombat();return;
  }
+ const apron=window.SERVANTS_ZONES?.processingGate?.mapper;
  ctx.globalCompositeOperation='lighter';
- glow(1034,159,58,'#ff910c',.37+.04*Math.cos(now*8));glow(1482,414,76,'#75ff38',.17+.04*Math.sin(now*13));
- if(state.primed)glow(373,418,48,'#ffe548',.2+.12*Math.sin(now*3));
+ if(!apron){
+   glow(1034,159,58,'#ff910c',.37+.04*Math.cos(now*8));
+   glow(1482,414,76,'#75ff38',.17+.04*Math.sin(now*13));
+ }
+ if(!apron&&state.primed)glow(373,418,48,'#ffe548',.2+.12*Math.sin(now*3));
  ctx.globalCompositeOperation='source-over';
  if(!reduced){
   for(let n=0;n<78;n++){
@@ -6386,7 +6390,11 @@ function renderScene16(dt=0){
    }),
    {y:maleMotion.corpseDepth(state.npcCombat?.[npcKey('processingGate','keeper')],npc.y),draw:()=>unit(npc,1)},{y:player.y,draw:()=>unit(player,0)},
    {y:!f.hp&&!inBattle()?-1:f.y-2,draw:scorpion}];
- actors.sort((a,b)=>a.y-b.y).forEach(actor=>actor.draw());
+ if(apron){
+   apron.enqueue(actors,ctx,player,dt);
+   apron.sort(actors);
+ }else actors.sort((a,b)=>a.y-b.y);
+ actors.forEach(actor=>actor.draw());
  paintCombat();
 }
 function frame(ms){

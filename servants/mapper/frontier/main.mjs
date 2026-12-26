@@ -171,7 +171,8 @@ function dismissed(cp){
   v.dismissed[cp.id]=Records.formerCompanion(cp)
   checkpoint()
 }
-const hooks={paused:()=>busy||panel.open||chart.open||!!field?.busy,offer:app.offer,ruling,clock,watch:()=>active?.road.filed!=null&&A.watch(active.road,live.state.clockMin),started,menu:panel.menu,quick,road,dismissed,homePost:id=>!field&&!!active?.field?.visit?.away[id],crossed(){if(!busy&&active)checkpoint()}}
+const pilot=params.get('pilot')==='1'
+const hooks={pilot:pilot?()=>({kit}):null,paused:()=>busy||panel.open||chart.open||!!field?.busy,offer:app.offer,ruling,clock,watch:()=>active?.road.filed!=null&&A.watch(active.road,live.state.clockMin),started,menu:panel.menu,quick,road,dismissed,homePost:id=>!field&&!!active?.field?.visit?.away[id],crossed(){if(!busy&&active)checkpoint()}}
 
 async function engine(){
   const el=document.createElement('iframe')
@@ -239,7 +240,7 @@ async function resume(save){
     baseCity=live.serialize()
     let errors=[]
     if(!repo){
-      repo=Records.slotsFor(root,kit.reg,live.rules,storage,params.has('local')?'local':dev?'development':'release')
+      repo=Records.slotsFor(root,kit.reg,live.rules,storage,pilot?(dev?'trial-apron':'apron'):params.has('local')?'local':dev?'development':'release')
       try{({record:save,errors}=repo.latest())}
       catch{conflict=true;errors=['storage']}
     }

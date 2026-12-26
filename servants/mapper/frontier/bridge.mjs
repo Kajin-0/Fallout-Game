@@ -7,6 +7,7 @@ export async function connect(hooks,tell){
     if(performance.now()-start>75000)throw Error('The game did not finish loading.')
     await new Promise(requestAnimationFrame)
   }
+  if(hooks.pilot)await (await import('./booths.mjs')).install(hooks.pilot())
   const items=Object.fromEntries(Object.entries(goods).map(([id,item])=>[id,{weapon:item.weapon}]))
   const rules={items,districts:Object.fromEntries(Object.entries(SERVANTS_ZONES).map(([id,z])=>
     [id,{width:z.width,height:z.height,title:z.title,start:z.start}])),
@@ -34,7 +35,7 @@ export async function connect(hooks,tell){
       }
     }finally{localStorage.removeItem(key)}
   }
-  window.frontierExit={paused:hooks.paused,offer:hooks.offer,road:hooks.road,ruling:hooks.ruling}
+  window.frontierExit=hooks.preview?null:{paused:hooks.paused,offer:hooks.offer,road:hooks.road,ruling:hooks.ruling}
   const passTime=advanceClock21
   window.advanceClock21=minutes=>{
     passTime(minutes)

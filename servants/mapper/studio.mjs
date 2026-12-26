@@ -226,8 +226,8 @@ export function workspace(api){
       (root.maps.length>6?'<input type="search" id="filterMaps" placeholder="Search '+root.maps.length+' maps" aria-label="Search maps">':'')+
       '<div id="pages" class="level-list">'+root.maps.map(m=>'<button data-map="'+m.id+'" title="'+esc(m.title)+'" aria-pressed="'+(m.id===doc.id)+'">'+
         '<span>'+esc(m.title)+'</span><small>'+(m.id===root.entry?'◆ ':'')+'L'+(m.elevation||0)+'</small></button>').join('')+'</div>'+
-      row(btn('addMap','+ Map'),btn('linkMaps','+ Exit'))+
-      select('previewHour','Light preview',[['','Unlit workspace'],['7','07 · Morning'],['12','12 · Day'],['19','19 · Dusk'],['22','22 · Night']],ui.hour??'')+btn('visitSaved','Play saved project ↗','jump')+'</article><article><div class="line"><h3>Exits</h3>'+btn('checkWorld','Validate','tiny')+'</div>'+
+      (root.districtPilot?'<p>Intake scenery · Act I owns people, exits and interactions. F5 to test the current district.</p>':row(btn('addMap','+ Map'),btn('linkMaps','+ Exit')))+
+      select('previewHour','Light preview',[['','Unlit workspace'],['7','07 · Morning'],['12','12 · Day'],['19','19 · Dusk'],['22','22 · Night']],ui.hour??'')+ (root.districtPilot?'':btn('visitSaved','Play saved project ↗','jump'))+'</article><article><div class="line"><h3>Exits</h3>'+btn('checkWorld','Validate','tiny')+'</div>'+
       ((doc.exits||[]).map(e=>el('exit="'+e.id+'"',icon('path')+'<span>'+esc(e.label)+'</span><small>'+e.cell.join(',')+'</small>','jump')).join('')||
       '<p>Link a pair of walkable hexes in two maps.</p>')+'</article>':
       '<article><h2>Connected maps</h2><p>Turn this map into a project to add neighboring districts, levels, residents and travel.</p>'+
@@ -249,7 +249,7 @@ export function workspace(api){
     }
     on('worldDesk',()=>bench())
     on('startProject',startProject);on('addMap',newMap);on('linkMaps',()=>exitDialog());on('checkWorld',report)
-    on('visitSaved',()=>{
+    if($('visitSaved'))on('visitSaved',()=>{
       if(api.dirty()||!api.read('project.saved.'+root.id))return toast('Save this project first. F5 previews unsaved edits here.')
       window.open(root.id==='frontier'?'frontier.html?local=1':'game.html?local='+root.id,'_blank','noopener')
     })
@@ -592,11 +592,19 @@ export function workspace(api){
   }
   function samples(){
     return '<h3>Connected maps</h3>'+(state().kit.reg.has('team-ox')?btn('frontier-sample',icon('sets')+'The Northern Frontier<small>Regional campaign</small>')+
-      btn('openVillage',icon('props')+'Latchwater<small>Seeded example</small>'):'')+btn('dry-wells',icon('props')+'Dry Wells<small>Four sites</small>')+
+      btn('openVillage',icon('props')+'Latchwater<small>Seeded example</small>')+
+      (state().kit.reg.has('oilcloth')?btn('openApron',icon('sets')+'Intake apron<small>Act I scenery pilot</small>'):''):'')+btn('dry-wells',icon('props')+'Dry Wells<small>Four sites</small>')+
       btn('openProject',icon('sets')+'Start a project')
   }
   function bindSamples(){
     on('openProject',startProject)
+    on('openApron',async()=>{
+      try{
+        const {apronProject}=await import('./frontier/apron.mjs')
+        const root=apronProject(state().base)
+        if($('dialog').open)api.replace(root,JSON.stringify(root))
+      }catch(e){toast(e.message,true)}
+    })
     on('openVillage',()=>{
       confirmForm(api,'Lay out Latchwater',num('villageSeed','Seed',227404,0,4294967295)+
         '<p>Build the market, terrace and farm as three connected documents. Export a saved edition before replacing its local slot with a different seed.</p>',

@@ -41,6 +41,11 @@
   }
   window.addEventListener('keydown', e => {
     const s=window.mapperSession;
+    if(campaign?.preview&&e.key==='F5'){
+      e.preventDefault();e.stopImmediatePropagation();
+      if(!e.repeat)campaign.preview();
+      return;
+    }
     if(campaign&&['F2','F4','F5','F6','F7'].includes(e.key)){
       e.preventDefault();e.stopImmediatePropagation();
       if(!e.repeat&&typeof ready!=='undefined'&&ready&&(!modal.open||e.key==='F7'&&modal.classList.contains('bootlock2274'))){
