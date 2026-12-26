@@ -1,3 +1,4 @@
+import {gecko} from './gecko/index.mjs'
 import {pipeline} from './pipeline.mjs'
 import {wilderness} from './deck.mjs'
 import {geography} from './roads.mjs'
@@ -12,6 +13,7 @@ export function compose(dry,reg){
   delete root.hero.intro
   wilderness(root,reg)
   pipeline(root,reg)
+  gecko(root,reg)
   return root
 }
 export async function project(reg,local){

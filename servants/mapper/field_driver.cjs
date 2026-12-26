@@ -90,6 +90,30 @@ async function controls(p,engine,snap,track=console.log){
     await wait(g=>mapperSession.zone.mapper.reveal.get(g)===1,group)
     assert.equal((await read()).group,group)
   }
+  async function inside(group,run=true){
+    // A resident under an intact roof has no remote hit box. Pick a
+    // genuinely walkable square through an open door before targeting.
+    const candidates=await f.evaluate(async group=>{
+      const W=await import('./mapper/world.mjs')
+      const m=mapperSession.zone.mapper,scene=m.scene
+      if(m.roomAt(player)===group)return []
+      const occupied=W.occupancy(scene,m.actors())
+      const path=W.paths(player.cell,{occupied})
+      const options=scene.cells.filter(c=>m.roomAt(c)===group&&path.cost.has(c)&&!occupied.has(c))
+      if(!options.length)throw Error('No open door onto '+group)
+      return options.sort((a,b)=>path.cost.get(a)-path.cost.get(b)).map(c=>[c.col,c.row])
+    },group)
+    let reason
+    for(const cell of candidates){
+      try{await renderPoint(cell,true);reason=null}
+      catch(e){reason=e;continue}
+      await walk(...cell,run)
+      break
+    }
+    if(reason)throw reason
+    await wait(g=>mapperSession.zone.mapper.reveal.get(g)===1,group)
+    assert.equal((await read()).group,group)
+  }
   async function use(id,run=true){
     await click(id,run)
     await wait(()=>modal.open)
@@ -152,7 +176,7 @@ async function controls(p,engine,snap,track=console.log){
     assert(!at.stopped&&at.ap===budget-step.cost,'Move must pay its actual cost and clear the shot')
     await f.locator('#slot').click();await frames()
   }
-  return {p,f,press,read,shot,pick,wait,frames,idle,walk,room,click,exit,use,door,quick,lane,flank}
+  return {p,f,press,read,shot,pick,wait,frames,idle,walk,room,inside,click,exit,use,door,quick,lane,flank}
 }
 // Use the existing optional RNG argument. Camera duration, dust and sound
 // vary by host and would consume a different number of draws from Math.random.
