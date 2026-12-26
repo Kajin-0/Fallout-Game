@@ -62,8 +62,8 @@ boot(async({p,engine,file,snap,pass,assert})=>{
         const pairs=[]
         for(const [c,d] of routes.cost)for(const n of c.near){
           if(!crossesOpening(item,c,n)||occup.has(n))continue
-          const item=s.zone.zoneProps['part-'+id]
-          const usable=[c,n].every(h=>m.closeTo(item,{...h,cell:h}))
+          const marker=s.zone.zoneProps['part-'+id]
+          const usable=[c,n].every(h=>m.closeTo(marker,{...h,cell:h}))
           pairs.push({cells:[cell(c),cell(n)],cost:d+(usable?0:500)})
         }
         return pairs.sort((a,b)=>a.cost-b.cost)[0]
