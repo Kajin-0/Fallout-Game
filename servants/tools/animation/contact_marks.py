@@ -63,7 +63,7 @@ def paired(db, masters):
         stage, changed = (('reach-v3', 'spear/Drive') if k == 'spear/Thrust'
                           else ('supplement-6', 'pistol/Sleeve'))
         pair = dict(actor=a, lane=lane, pages=sorted({p for _, _, p, _ in picks}),
-                    action=k, study=changed, H=height, calibration=method)
+                    action=k, study_key=changed, H=height, calibration=method)
         for role, root, key in [('control', 'collection-5', k), ('study', stage, changed)]:
             with np.load(masters / root / a / 'poses.npz', allow_pickle=False) as data:
                 poses = data[key]
