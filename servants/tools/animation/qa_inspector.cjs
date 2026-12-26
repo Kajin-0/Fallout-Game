@@ -46,7 +46,7 @@ async function inspect(browser){
   await page.selectOption('#zoom','2');record(await page.inputValue('#zoom')==='2','zoom');
   await page.keyboard.press('f');record(await page.inputValue('#zoom')==='0','fit');
   const meta=await page.evaluate(()=>({
-    total:A01_BANK.actors.length,available:Object.keys(A01_REFERENCE).length>0,
+    total:A01_BANK.actors.length,playable:A01_BANK.playable,available:Object.keys(A01_REFERENCE).length>0,
     keys:A01_BANK.actors.map(a=>[a.id,a.clips.map(c=>c.id)]),
     bad:A01_BANK.actors.flatMap(a=>a.clips.filter(c=>c.ms.length!==c.frames.length||c.ms.some(t=>!(t>0))||
       c.frames.some(row=>row.length!==6||row.some(t=>!t||t.length<8||!(t[3]>0&&t[4]>0&&t[7]>0)))).map(c=>a.id+c.id))
@@ -169,7 +169,26 @@ async function inspect(browser){
     for(let i=0;i<4;i++)await click('#next');
     await click(meta.available?'[data-view="sources"]':'[data-view="after"]');
     await loaded();
-    record(await frame()==='4'&&await page.isDisabled('#field'),'sling clearance remains a study');
+    record(await frame()==='4','sling clearance at key four');
+    if(meta.playable){
+      record(await page.isEnabled('#field')&&await page.isVisible('#field'),'optional preview of the fitted draw');
+      const route=await page.evaluate(()=>{
+        const previous=window.open;
+        let captured;
+        try{
+          window.open=(url,target,policy)=>{captured={url,target,policy};};
+          document.getElementById('field').click();
+          const path=new URL(captured.url,document.baseURI);
+          const q=new URLSearchParams(path.hash.slice(1));
+          return path.protocol==='file:'&&path.search==='?motionLab=1&a01=1'&&
+            q.get('actor')==='Vault'&&q.get('clip')==='huntingRifle/Draw'&&q.get('d')==='1'&&
+            q.get('i')==='4'&&captured.target==='_blank'&&captured.policy==='noopener';
+        }finally{window.open=previous;}
+      });
+      record(route,'local preview requires both flags and retains the selected draw, heading and frame');
+    }else{
+      record(await page.isDisabled('#field')&&!await page.isVisible('#field'),'review-only copy cannot launch a game');
+    }
     if(meta.available)record(await page.evaluate(()=>A01_REFERENCE.Vault['huntingRifle/Draw'].low.length===9&&
       A01_REFERENCE.Vault['smg10/Snap'].low.length===5),'matching original strip counts');
     await screenshot('draw');
