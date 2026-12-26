@@ -10,6 +10,9 @@ import * as W from './world.mjs'
 import * as X from './project.mjs'
 import * as B from './construction.mjs'
 import * as D from './drafting.mjs'
+import * as Fit from './fit-out.mjs'
+import {village} from './village.mjs'
+import {replaceIn} from './edit-index.mjs'
 
 export function apply(source,base,ops){
   const root=structuredClone(source)
@@ -33,11 +36,20 @@ export function apply(source,base,ops){
       }
       case 'room':
       case 'assembly': {
-        const d=op.op==='room'?B.room(reg,op.settings):[...(root.assemblies||[]),...B.library(reg)].find(x=>x.id===op.pattern)
+        const d=op.op==='room'?B.room(reg,op.settings):[...(root.assemblies||[]),...B.library(reg),...Fit.extended(reg)].find(x=>x.id===op.pattern)
         X.ensure(d,'Unknown assembly '+op.pattern)
         B.instance(m,reg,d,point(op.at),{id:op.id,loose:op.loose})
         break
       }
+      case 'road': {
+        X.ensure(Array.isArray(op.points)&&op.points.length>=2&&op.points.length<=64&&op.points.every(a=>
+          Array.isArray(a)&&a.length===2&&a.every(v=>Number.isFinite(v)&&Math.abs(v)<128)),'Choose 2–64 local turns')
+        const {tiles}=Fit.gradeRoad(m,reg,op.points.map(point),op)
+        X.ensure(tiles.size,'No road tiles in bounds')
+        for(const [key,id] of tiles)m.terrain[key]=id
+        break
+      }
+      case 'replace':replaceIn(root,reg,op);break
       case 'panel': B.insertPanel(m,reg,op.id,op.proto,op.door);break
       case 'wall': {
         const p=reg.get(op.proto)
@@ -113,15 +125,22 @@ async function browser(root,active,baseURL,options,play) {
   }finally{await b.close()}
 }
 const string={type:'string'},flag={type:'boolean'}
-const usage='node cli.mjs create OUT | edit IN OPS OUT | validate IN | inspect IN | manifest IN | render IN OUT.png | playcheck IN [OUT.png] --kit DIRECTORY [--map ID] [--url LOCAL_MAPPER_URL] [--cut] [--mask move]'
+const usage='node cli.mjs village OUT --seed 227404 | create OUT | edit IN OPS OUT | validate IN | inspect IN | manifest IN | render IN OUT.png | playcheck IN [OUT.png] --kit DIRECTORY [--map ID] [--url LOCAL_MAPPER_URL] [--cut] [--mask move]'
 async function main(){
   const {values:o,positionals:[task,file,a,b]}=parseArgs({allowPositionals:true,options:{
-    kit:string,id:string,title:string,map:string,cut:flag,url:string,mask:string,help:flag
+    kit:string,id:string,seed:string,title:string,map:string,cut:flag,url:string,mask:string,help:flag
   }})
   if(o.help||!task)return console.log(usage)
   X.ensure(o.kit&&file,usage)
   const base=W.prototypes(JSON.parse(readFileSync(join(o.kit,'catalog.json'),'utf8')))
   const save=(out,data)=>{X.ensure(out,'Specify a new output file');writeFileSync(out,data,{flag:'wx'})}
+  if(task==='village'){
+    const doc=village(base,Number(o.seed??227404))
+    const report=X.audit(doc,base)
+    X.ensure(!report.errors.length,report.errors.join(', '))
+    save(file,X.encode(doc,base))
+    return
+  }
   if(task==='create'){
     const doc=X.create(o.id||'outpost',o.title||'New settlement',W.blank(base))
     save(file,X.encode(doc,base));return

@@ -34,7 +34,7 @@ Enter play and try Use first. Pick Repair in Skilldex and target the same prop. 
 
 | Owner | Contract |
 |---|---|
-| [Project](project.mjs) | A `servants.project` v1 envelope names an entry, revision and 1–32 maps. It owns shared prototype defaults, hero, conversation, quest, token and assembly tables. IDs of people are unique across maps. Door and prop targets are local. Standalone `servants.map` v1 still opens unchanged. |
+| [Project](project.mjs) | A `servants.project` v1 envelope names an entry, revision and 1–80 maps. It owns shared prototype defaults, hero, conversation, quest, token and assembly tables. IDs of people are unique across maps. Door and prop targets are local. Standalone `servants.map` v1 still opens unchanged. |
 | [World](world.mjs) and [spatial queries](spatial.mjs) | Each floor is 640–4096 by 480–2560 native pixels. From its origin, tile vectors are (96, −24) and (64, 48). Feet use x = 75 + 84 × column + 42 on odd rows and y = hexY + 32 × row. Roof art rises 194 px. The camera and zoom do not change collision. |
 | [Construction](construction.mjs) and [editor workspace](studio.mjs) | Object identities survive save, reopen and group edits. Instancing remaps local references. A bundle handles selection. A room group handles roof and near-wall visibility. A prefab records pattern provenance. Those three concepts can differ. |
 | [Renderer](render.mjs) and [lighting](lighting.mjs) | Terrain caches belong to the map. Draw order uses floor geometry and explicit precedence. A roof group reveals locally. Independent lamps use the light mask. The Canvas preview supports cutaway and unlit inspection. |
@@ -98,3 +98,43 @@ GATE_PROOF="$dir/circuit" node servants/mapper/qa_shift.cjs "$url" --shift
 ```
 
 The last command runs a real-time circuit for at least 21 minutes. Skip it for a quick editing check. Retain the three Mile Nine tests from the [mapper reference](README.md#recheck) when changing a shared tool or renderer.
+
+## Regional desk
+
+Open **The Northern Frontier** from Open. Start with the local map filter in World. Pick a map, edit a doorway or a conversation and use **F5** to rehearse the current page. The rehearsal provides starting conditions for local encounters. It never writes to a claimant's campaign. Use **World → Play saved project** to check real travel from character creation with separate local slots. Save the project before doing that. Finish or export active journeys before removing referenced actors, items or roads.
+
+**F4** works across the document. It also opens from World.
+
+- **Find & replace** accepts words in any order. Search for a line of speech, resident, floor treatment, item, faction or reference. Select a result to frame it or open its conversation. Floor uses are grouped per page. Choose an alternative piece, scope the change to one map, all maps or the whole library, then preview. The check includes starts, room access, crossings, links, actor homes and the floor stored beneath a room. A new hard error blocks the operation. Check any warnings and inspect the scene. Apply creates one undo point. The check tests geometry. Dialogue, aesthetics and moving characters still need playtesting.
+- **Revisions** compares the draft to the last save, last undo point or previous manual regional save if present. Select a change to read both values. **Validation** opens a report in a worker and jumps to the affected page or instance.
+- **Travel** edits an existing road or adds a connection between playable places. Click the map to add bends in order. Endpoints with crosses are plan references. Departure controls use the live pricing and draw rules for an isolated first journey. The distribution counts calls from 256 consecutive seeds. A direct summons can precede a random draw. Test an actual claim to include standing and past encounters.
+- **Encounters** exposes road descriptions, danger, terrain masks and weight. Go to the map to change obstructions and actors. **Save viewer** searches an exported journey without importing or changing it. Use the game for full save validation.
+- **Image** exports the current editorial viewport, or the map at its own resolution with selected roof and light settings. Native export keeps hidden layers hidden and omits editorial markers.
+- The regional archive uses IndexedDB. It keeps a manual save, previous save, working draft and a recovery copy when changing a dirty project. A stale second writer must export its JSON and reload. Browser storage can be cleared or restricted. Keep external project exports and campaign saves separately.
+
+Under **Build**, filter assemblies by name or an included asset. Add a furnished room with a front entrance, then Ctrl-click to change one piece or add a light. The inspector splits props into interior and exterior using the floor beneath their anchor. A roof attachment belongs to the exterior. Eye and lock controls also govern picking, moves and undo. These are editor views. F5 still uses all physical layers.
+
+**Build → + Road** lays cross sections around tile centers. Click turns and press Enter. The longer axis goes first by default. Change the center and shoulders independently. Existing roofed rooms keep their floors. Check uncovered patios by eye. For an ordinary single-material stroke use the terrain shelf.
+
+### Reproducible village
+
+From the mapper directory with the Frontier kit installed, select new output paths for each command.
+
+```sh
+node cli.mjs village lodge.json --seed 227404 --kit "$KIT"
+node cli.mjs validate lodge.json --kit "$KIT"
+node cli.mjs edit lodge.json changes.json revised.json --kit "$KIT"
+node test_village.mjs "$KIT"
+```
+
+An example changes.json file contains
+
+```json
+[
+  {"op":"road","map":"circle","kind":"yard","points":[[7,13],[14,13]]},
+  {"op":"update","map":"circle","id":"well","fields":{"label":"Dry season"}},
+  {"op":"replace","map":"allotment","from":"tread","to":"beige-rut"}
+]
+```
+
+Latchwater is an editable sample independent of the regional story. A rope well serves a public kitchen, harness counter and seed store. One side road reaches the irrigation diversion, another the winter stores. A farm track closes the loop. The pattern fixes work sites, seven homes, three shops, five farm buildings and 32 residents. The seed varies construction, furnishing, wear, windbreaks, crops and appearances. All light is local. The generator writes a normal project, so imported changes survive without running it again. Keep the same seed for a baseline. Regenerating a plan cannot merge manual edits.

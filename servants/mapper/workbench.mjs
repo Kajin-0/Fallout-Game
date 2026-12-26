@@ -1,4 +1,5 @@
 import * as W from './world.mjs'
+import {barred} from './drafting.mjs'
 import * as X from './project.mjs'
 import {index,search,compatible,replaceIn,comparison,locate} from './edit-index.mjs'
 import {illuminate,activeLight} from './lighting.mjs'
@@ -57,7 +58,7 @@ export function projectBrowser(api,tools,page='uses'){
     }else if(o){
       const layer=o.p.layer
       ui.cut=layer!=='roof'&&!o.o.onRoof
-      if(locks.has(layer)||hidden.has(layer)){
+      if(barred(scene,o,locks)||barred(scene,o,hidden)){
         tools.center(o.anchor)
         return toast('Show and unlock '+layer+' to edit the selected piece.',true)
       }

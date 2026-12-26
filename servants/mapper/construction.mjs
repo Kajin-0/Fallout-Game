@@ -89,11 +89,13 @@ export function scatter(scene,proto,start,end,seed=1,limit=8,spacing=100){
 }
 const byAxis=(axis,u,v)=>axis==='u'?[u,v]:[v,u]
 const styles={
+ cast:{u:'siding',v:'sandstone-v',back:'stonework',backV:'cast-end',entry:'inside-door',return:'open-frame',glass:'lattice'},
+ forged:{u:'tin',v:'cross',back:'rivets',backV:'plating-v',entry:'slide-u',return:'open-frame',glass:'lattice'},
  tin:{u:'tin',v:'rust',back:'scrap',backV:'braced',entry:'frame',return:'door-return',glass:'lattice'},
  boards:{u:'boards',v:'boards-end',back:'boards',backV:'boards-end',entry:'board-door',return:'door-return',glass:'lattice'},
  shop:{u:'patch',v:'cross',back:'shutter',backV:'shutter-v',entry:'service-door',return:'door-return',glass:'lattice'}
 }
-export const materials=Object.keys(styles)
+export const materials=['tin','boards','shop','cast','forged']
 function wallLine(d,reg,edge,size,offset,style,opening){
   const axis=['front','back'].includes(edge)?'u':'v',cutaway=['front','left'].includes(edge)
   const blocks=axis==='u'?style.back:style.backV

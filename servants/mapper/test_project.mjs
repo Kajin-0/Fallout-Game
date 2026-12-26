@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs'
 import * as W from './world.mjs'
 import * as D from './drafting.mjs'
 import * as B from './construction.mjs'
+import {extended,gradeRoad} from './fit-out.mjs'
 import * as X from './project.mjs'
 
 const kit=process.argv[2]
@@ -68,8 +69,9 @@ assert.throws(()=>B.insertPanel(wall,reg,'tin-1','arch-v'))
 assert.equal(W.turn(wall.objects[0],reg).proto,'door-return')
 pass('Door and window insertion consume exact joints, mismatched axis rejected')
 
-const sets=B.library(reg)
-assert(sets.length>=12)
+const built=B.library(reg)
+assert(built.length>=12)
+const sets=built.concat(extended(reg))
 for(const part of sets){
   assert(!part.objects.some(o=>reg.get(o.proto).legacyIssue),'Compatibility asset in '+part.id)
   const test=plain()
@@ -100,6 +102,10 @@ for(const [switchID,doorID] of [ids,[...first.ids.values()],[...second.ids.value
 assert.deepEqual(group.objects.slice(0,2),people)
 const home=plain()
 const building=B.instance(home,reg,sets.find(s=>s.id==='flat'),q(0,0))
+const driveway=gradeRoad(home,reg,[q(-2,1),q(7,1),q(7,5)],{kind:'paved'})
+assert.equal(driveway.tiles.get('7,5'),'stripe-v')
+assert.equal(driveway.tiles.get('1,1'),undefined)
+assert(driveway.skip.has('1,1'))
 const after=structuredClone(home)
 for(const o of after.objects){o.x+=96;o.y-=24}
 B.moveFloor(home,after,reg)

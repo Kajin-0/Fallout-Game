@@ -269,8 +269,12 @@ function update() {
   const counts={terrain:Object.keys(doc.terrain).length,walls:0,props:0,roof:0}
   for (const {p} of scene.entries) counts[p.layer]++
   if(project()){counts.people=doc.actors?.length||0;counts.exits=doc.exits?.length||0}
-  const labels={...categories,people:'People',exits:'Exits'}
-  $('layers').innerHTML=Object.entries(counts).map(([k,v])=>'<div class="line">'+icon(k==='people'?'pin':k==='exits'?'path':k)+labels[k]+
+  if(scene.roofCells.size||['interior','exterior'].some(unavailable)){
+    counts.interior=scene.groundObjects.filter(e=>D.contents(scene,e)==='interior').length
+    counts.exterior=counts.props-counts.interior
+  }
+  const labels={...categories,people:'People',exits:'Exits',interior:'Interior props',exterior:'Exterior props'}
+  $('layers').innerHTML=Object.entries(counts).map(([k,v])=>'<div class="line">'+icon(k==='people'?'pin':k==='exits'?'path':['interior','exterior'].includes(k)?'sets':k)+labels[k]+
     '<div class="spacer"></div><span class="number">'+v+'</span><button data-hide="'+k+'" title="'+(hidden.has(k)?'Show':'Hide')+'" aria-label="Toggle '+k+
     '" aria-pressed="'+hidden.has(k)+'">'+icon(hidden.has(k)?'hide':'see')+'</button><button data-lock="'+k+'" aria-label="Lock '+labels[k]+
     '" title="'+(locks.has(k)?'Unlock ':'Lock ')+labels[k]+'" aria-pressed="'+locks.has(k)+'">'+icon(locks.has(k)?'lock':'unlock')+'</button></div>').join('')
@@ -296,13 +300,7 @@ function backup() {
   } catch { toast('Draft unavailable. Export JSON to keep this map.',true) }
 }
 function display(compiled) {
-  if(!hidden.size)return artwork(compiled,kit.art)
-  return artwork({...compiled,
-    hidden,
-    map:hidden.has('terrain')?{...compiled.map,terrain:{}}:compiled.map,
-    roofs:hidden.has('roof')?[]:compiled.roofs,
-    groundObjects:compiled.groundObjects.filter(e=>!hidden.has(e.p.layer))
-  },kit.art)
+  return artwork(D.layerView(compiled,hidden),kit.art)
 }
 function install(next,active) {
   const registry=X.registry(base,next),map=X.page(next,active)||X.page(next)
@@ -365,7 +363,9 @@ function locked(before,after){
   const differs=(a,b)=>JSON.stringify(a)!==JSON.stringify(b)
   const a=before.prototypes||{},b=after.prototypes||{}
   for(const id of new Set([...Object.keys(a),...Object.keys(b)])){
-    if(fixed.has(base.get(id)?.layer)&&differs(a[id],b[id]))return true
+    const layer=base.get(id)?.layer
+    const props=layer==='props'&&(fixed.has('interior')||fixed.has('exterior'))
+    if((fixed.has(layer)||props)&&differs(a[id],b[id]))return true
   }
   const maps=r=>new Map(X.documents(r).map(m=>[m.id,m])),left=maps(before),right=maps(after)
   const empty={objects:[],terrain:{}}
@@ -576,7 +576,7 @@ function beginSelect(e) {
     }
     ui.tune=false
   }
-  const hit=pick(scene,kit.art,mouse,ui.cut,new Set([...locks,...hidden]))
+  const hit=pick(D.layerView(scene,new Set([...locks,...hidden])),kit.art,mouse,ui.cut)
   if (!hit) {
     drag.boxStart=e.shiftKey?[...ui.selection]:[]
     choose(e.shiftKey?ui.selection:unavailable('terrain')?null:W.address(doc,mouse))
@@ -585,7 +585,7 @@ function beginSelect(e) {
   const id=hit.o.id
   const linked=hit.o.bundle && !(e.ctrlKey||e.metaKey)
   const grouping=linked?scene.entries.filter(a=>a.o.bundle===hit.o.bundle):[hit]
-  if (grouping.some(a=>unavailable(a.p.layer))) {
+  if (grouping.some(a=>D.barred(scene,a,locks)||D.barred(scene,a,hidden))) {
     toast('A group member is locked. Ctrl-click to pick one piece.',true)
     return
   }
@@ -667,12 +667,12 @@ function boxSelect(action) {
   const included=new Set()
   for (const e of scene.entries) {
     const {p,anchor,o}=e
-    if (locks.has(p.layer)||ui.cut&&p.layer==='roof') continue
+    if (D.barred(scene,e,locks)||D.barred(scene,e,hidden)||ui.cut&&p.layer==='roof') continue
     if (!between(a.x,anchor.x,b.x)||!between(a.y,anchor.y-(p.layer==='roof'?W.ROOF:0),b.y)) continue
     if (o.bundle) included.add(o.bundle)
     else ids.add(o.id)
   }
-  const blocked=new Set(scene.entries.filter(e=>locks.has(e.p.layer)).map(e=>e.o.bundle))
+  const blocked=new Set(scene.entries.filter(e=>D.barred(scene,e,locks)||D.barred(scene,e,hidden)).map(e=>e.o.bundle))
   for (const e of scene.entries) if (included.has(e.o.bundle) && !blocked.has(e.o.bundle)) ids.add(e.o.id)
   choose([...ids])
   update()
@@ -953,7 +953,7 @@ function bind() {
     if (!layer) return
     if (locks.has(layer)) locks.delete(layer)
     else locks.add(layer)
-    if (members().some(e=>locks.has(e.p.layer))) choose(null)
+    if (members().some(e=>D.barred(scene,e,locks))) choose(null)
     canvas.focus()
     update()
   }

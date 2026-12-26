@@ -1,6 +1,8 @@
 import * as W from './world.mjs'
 import * as X from './project.mjs'
+import * as D from './drafting.mjs'
 import * as B from './construction.mjs'
+import * as Fit from './fit-out.mjs'
 import {projectBrowser} from './workbench.mjs'
 import {author} from './author.mjs'
 import {icon} from './icons.mjs'
@@ -212,7 +214,7 @@ export function workspace(api){
       (list.length>160?'<p>Showing 160 of '+list.length+'. Narrow the search.</p>':!list.length?'<p>No matching pieces.</p>':'')
     buttons('#tree [data-find]',({find})=>{
       const e=scene.ids.get(find)
-      if(locked(e.p.layer))return toast('Show and unlock '+e.p.layer+'.',true)
+      if(locked(e.p.layer)||locked(D.contents(scene,e)))return toast('Show and unlock '+D.contents(scene,e)+'.',true)
       if(e.p.layer==='roof')ui.cut=false
       selectMode('select',find);focusPieces()
     })
@@ -290,8 +292,9 @@ export function workspace(api){
     confirmForm(api,'Construct a room',
       input('roomName','Name','Service room')+
       row(num('spanU','Width · U',4,2,14),num('spanV','Depth · V',4,2,14))+
-      row(select('style','Walls',B.materials),select('doorSide','Entry',['front','back','left','right','none']))+
+      row(select('style','Walls',B.materials.filter(id=>kit.reg.has('stonework')||!['cast','forged'].includes(id))),select('doorSide','Entry',['front','back','left','right','none']))+
       row(select('flooring','Floor',by('terrain'),'cement'),select('roofing','Roof',[['','Open'],...by('roof')],'rib'))+
+      (kit.reg.has('striped-cot')?select('furnishings','Contents',[['','Empty shell'],...Object.entries(Fit.furnishings).map(([id,[title,u,v]])=>[id,title+' · '+u+' × '+v])]):'')+
       row(toggle('glaze','Back window',false),toggle('initial','Door open',false))+
       '<p>Two near walls cut away with the roof. Use Ctrl-click for a single panel. A closed room needs a doorway before play.</p>',
       'Pick floor pin',()=>{
@@ -299,7 +302,8 @@ export function workspace(api){
         const openings=side==='none'?[]:[{side,at:Math.floor(((side==='front'||side==='back'?width:depth)-2)/2),open:$('initial').checked}]
         if($('glaze').checked)openings.push({side:side==='back'?'front':'back',at:Math.floor((width-2)/2),window:true})
         const d=B.room(kit.reg,{id:slug(value('roomName')),name:value('roomName'),style:value('style'),
-          floor:value('flooring'),roof:value('roofing'),width,depth,openings})
+          floor:value('flooring'),roof:value('roofing'),width,depth,openings,
+          items:Fit.fit($('furnishings')?.value,width,depth,side)})
         return beginAssembly(d)
       })
   }
@@ -320,25 +324,50 @@ export function workspace(api){
         return edit((m,r)=>{r.assemblies=[...(r.assemblies||[]).filter(a=>a.id!==id),part]})
       })
   }
+  function planRoad(){
+    const {kit}=state()
+    const roads=Object.entries(Fit.sections).filter(([,shape])=>shape.slice(1).flat().every(id=>kit.reg.has(id)))
+    const paints=[['','As designed'],...[...kit.reg.values()].filter(p=>p.layer==='terrain'&&!p.legacyIssue).map(p=>[p.id,p.label+' · '+p.id])]
+    confirmForm(api,'Lay out a street',
+      row(select('surface','Cross section',roads.map(([k,v])=>[k,v[0]])),select('lead','First axis',[['auto','Longer side'],['u','U · uphill'],['v','V · downhill']]))+
+      row(select('centerLine','Center',paints),select('shoulder','Shoulders',paints))+
+      '<p>Click your turns. Enter lays the road. Backspace removes a point and Esc cancels. Roofed rooms keep their floors.</p>',
+      'Pick a starting tile',async()=>{
+        const spec={kind:value('surface'),first:value('lead'),center:value('centerLine'),shoulder:value('shoulder')}
+        const ids=[...Fit.sections[spec.kind].slice(1).flat(),spec.center,spec.shoulder].filter(Boolean)
+        kit.pin('tool',ids)
+        await kit.prepare(ids)
+        begin({type:'street',spec,hint:'Mark turns · Enter to lay surface · Backspace to step back'})
+      })
+  }
   function build(){
     const {root,kit}=state()
-    sets=[...(root.assemblies||[]),...(kit.reg.has('pump')?B.library(kit.reg):[])]
+    sets=[...(root.assemblies||[]),...(kit.reg.has('pump')?B.library(kit.reg):[]),...Fit.extended(kit.reg)]
     $('studio').innerHTML='<article><h2>Construction</h2>'+row(btn('newRoom','+ Room','affirm'),btn('capture','Capture'))+
-      row(btn('boundary','Boundary'),btn('checkWorld','Check map'))+
+      row(btn('street','+ Road'),btn('boundary','Boundary'),btn('checkWorld','Check'))+
       '<p>Place whole rooms on the floor grid. Ctrl-click to edit an individual part.</p></article>'+
-      '<article><div class="line"><h3>Assemblies</h3><span class="tag">'+sets.length+' patterns</span></div><div id="prefabs">'+
+      '<article><div class="line"><h3>Assemblies</h3><span class="tag">'+sets.length+' patterns</span></div><input type="search" id="patternQ" placeholder="Room, material or object" aria-label="Find assemblies"><div id="prefabs">'+
       sets.map(d=>'<button data-set-id="'+d.id+'" aria-pressed="'+(ui.job?.blueprint?.id===d.id)+'"><canvas width="200" height="136"></canvas><span>'+
         esc(d.name)+'</span></button>').join('')+'</div></article>'
+    on('street',planRoad)
+    $('patternQ').oninput=e=>{
+      const q=e.target.value.toLowerCase()
+      for(const [i,button] of [...$('prefabs').children].entries()){
+        const a=sets[i]
+        button.hidden=![a.name,a.id,...parts(a,kit.reg)].join(' ').toLowerCase().includes(q)
+      }
+    }
     on('newRoom',customRoom);on('capture',saveTemplate);on('checkWorld',report)
     on('boundary',()=>begin({type:'boundary',hint:'Mark a convex boundary · Enter closes · Backspace removes last'}))
     for(const button of $('prefabs').children){
       const id=button.dataset.setId,d=sets.find(t=>t.id===id)
       button.onclick=()=>beginAssembly(d)
       const target=button.firstElementChild
-      if(pictures.has(id))target.getContext('2d').drawImage(pictures.get(id),0,0)
+      const stamp=JSON.stringify([d,root.prototypes])
+      if(pictures.get(id)?.stamp===stamp)target.getContext('2d').drawImage(pictures.get(id).tile,0,0)
       else {
         kit.prepare(parts(d,kit.reg)).then(()=>{
-          if(target.isConnected){miniature(d,target);pictures.set(id,target)}
+          if(target.isConnected){miniature(d,target);pictures.set(id,{stamp,tile:target})}
         }).catch(e=>toast(e.message,true))
       }
     }
@@ -421,10 +450,14 @@ export function workspace(api){
         ids.push(...placed.ids.values())
       },ids)
       if(ok)selectMode('select',ids)
+    }else if(job.type==='street'){
+      if(ui.points.length<64)ui.points.push({x:mouse.x,y:mouse.y})
+      else toast('Finish this road before adding more turns.')
+      api.render()
     }else if(job.type==='boundary'){ui.points.push({x:Math.round(mouse.x),y:Math.round(mouse.y)});api.render()}
     else if(job.type==='move-exit'||job.type==='exit')putExit(job,scene.at(mouse))
     else if(job.type==='pick'){
-      const entry=e.shiftKey?null:pick(scene,kit.art,mouse,ui.cut,state().hidden)
+      const entry=e.shiftKey?null:pick(D.layerView(scene,state().hidden),kit.art,mouse,ui.cut)
       const id=entry?.p.id||doc.terrain[W.address(doc,mouse)]
       if(id){api.activate(id);tab('assets')}
     }else if(job.click)job.click(mouse,e)
@@ -432,6 +465,15 @@ export function workspace(api){
   }
   function finishPolygon(){
     const {doc,kit}=state()
+    if(ui.job?.type==='street'){
+      const {tiles,skip}=Fit.gradeRoad(doc,kit.reg,ui.points,ui.job.spec)
+      if(!tiles.size)return toast('Choose two road points outside the buildings.',true)
+      if(edit(m=>{for(const [k,id] of tiles)m.terrain[k]=id},null)){
+        selectMode('select')
+        toast('Laid '+tiles.size+' tiles. Protected '+skip.size+' under roofs.')
+      }
+      return
+    }
     if(ui.points.length<3)return toast('Pick at least three corners.',true)
     if(ui.job?.type==='boundary'){
       if(edit(m=>m.boundary=ui.points.map(p=>[p.x,p.y])))selectMode('select')
@@ -471,9 +513,15 @@ export function workspace(api){
     if(local()&&ui.hour)opts.previewHour=Number(ui.hour)
     const p=kit.reg.get(ui.brush)
     const job=ui.job
-    const boundary=job?.type==='boundary'
+    const street=job?.type==='street'
+    const boundary=job?.type==='boundary'||street
     const points=[...ui.points]
     if(points.length&&mouse)points.push({...mouse,y:mouse.y+(!boundary&&p.layer==='roof'?W.ROOF:0)})
+    if(street&&points.length>1){
+      const {tiles,steps}=Fit.gradeRoad(doc,kit.reg,points,job.spec)
+      opts.stroke=tiles
+      points.splice(0,points.length,...steps.map(([u,v])=>W.project(doc,u+.5,v+.5)))
+    }
     if(!boundary&&ui.tool==='polygon'&&ui.mode==='paint'&&points.length){
       const region=points.length>2?B.area(doc,'polygon',points):new Map()
       if(p.layer==='terrain'){opts.stroke=new Map([...region.keys()].map(k=>[k,p.id]));delete opts.hoverTile}
@@ -510,7 +558,10 @@ export function workspace(api){
       if(job&&mouse&&['exit','move-exit'].includes(job.type))label(W.hexAt(doc,mouse),'',scene.at(mouse)?'#adf8de':'#f6887b',11)
       if(points.length){
         const guide=boundary?points:points.map(pnt=>W.project(doc,...W.unproject(doc,pnt).map(Math.round),p.layer==='roof'?W.ROOF:0))
-        g.lineWidth=2/z;g.strokeStyle='#ffdd90';path(g,guide);g.stroke()
+        g.lineWidth=2/z;g.strokeStyle='#ffdd90'
+        if(street){g.beginPath();for(const a of guide)g.lineTo(a.x,a.y)}
+        else path(g,guide)
+        g.stroke()
         for(const a of guide)label(a,'','#ffdd90',4)
       }
       if(doc.boundary&&(pane==='build'||ui.debug)){path(g,doc.boundary.map(([x,y])=>({x,y})));g.strokeStyle='#ffd791';g.stroke()}
@@ -540,11 +591,21 @@ export function workspace(api){
     on('startProject',startProject)
   }
   function samples(){
-    return '<h3>Connected maps</h3>'+(state().kit.reg.has('team-ox')?btn('frontier-sample',icon('sets')+'The Northern Frontier<small>Regional campaign</small>'):'')+btn('dry-wells',icon('props')+'Dry Wells<small>Four sites</small>')+
+    return '<h3>Connected maps</h3>'+(state().kit.reg.has('team-ox')?btn('frontier-sample',icon('sets')+'The Northern Frontier<small>Regional campaign</small>')+
+      btn('openVillage',icon('props')+'Latchwater<small>Seeded example</small>'):'')+btn('dry-wells',icon('props')+'Dry Wells<small>Four sites</small>')+
       btn('openProject',icon('sets')+'Start a project')
   }
   function bindSamples(){
     on('openProject',startProject)
+    on('openVillage',()=>{
+      confirmForm(api,'Lay out Latchwater',num('villageSeed','Seed',227404,0,4294967295)+
+        '<p>Build the market, terrace and farm as three connected documents. Export a saved edition before replacing its local slot with a different seed.</p>',
+        'Create village',async()=>{
+          const {village}=await import('./village.mjs')
+          const root=village(state().base,number('villageSeed'))
+          api.replace(root,JSON.stringify(root))
+        })
+    })
     on('frontier-sample',async()=>{
       const button=$('frontier-sample')
       button.disabled=true

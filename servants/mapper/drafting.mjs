@@ -10,10 +10,34 @@ const whole=p=>({x:Math.round(p.x),y:Math.round(p.y)})
 const joint=(map,p)=>W.project(map,...W.unproject(map,p).map(Math.round))
 const within=(map,p)=>p.x>=0 && p.x<=map.width && p.y>=0 && p.y<=map.height
 
+// Split loose furniture by its real floor anchor. On-roof tanks, signs and
+// awnings belong to the exterior. This remains a view of the same project.
+export function contents(scene,e){
+  if(e.p.layer!=='props')return e.p.layer
+  return !e.o.onRoof&&scene.roofCells.has(W.address(scene.map,e.anchor))?'interior':'exterior'
+}
+export const barred=(scene,e,layers)=>layers.has(e.p.layer)||layers.has(contents(scene,e))
+export function layerView(scene,hidden){
+  if(!hidden.size)return scene
+  const visible=e=>!barred(scene,e,hidden)
+  return {...scene,hidden,
+    map:hidden.has('terrain')?{...scene.map,terrain:{}}:scene.map,
+    roofs:hidden.has('roof')?[]:scene.roofs,
+    groundObjects:scene.groundObjects.filter(visible),
+    fittings:scene.fittings.filter(visible),
+    view:(...args)=>[...scene.view(...args)].filter(visible),
+    pickIndex:(...args)=>[...scene.pickIndex(...args)].filter(visible)}
+}
 export function lockedChange(before,after,reg,locks) {
   if (!locks.size) return false
   if (locks.has('terrain') && JSON.stringify(before.terrain)!==JSON.stringify(after.terrain)) return true
-  const fixed=doc=>doc.objects.filter(o=>locks.has(reg.get(o.proto).layer))
+  const fixed=doc=>{
+    if(doc.objects.length&&(locks.has('interior')||locks.has('exterior'))){
+      const roofCells=new Map(doc.objects.filter(o=>reg.get(o.proto).layer==='roof').map(o=>[W.address(doc,o),o.group]))
+      return doc.objects.filter(o=>barred({roofCells,map:doc},{o,p:reg.get(o.proto),anchor:o},locks))
+    }
+    return doc.objects.filter(o=>locks.has(reg.get(o.proto).layer))
+  }
   return JSON.stringify(fixed(before))!==JSON.stringify(fixed(after))
 }
 
