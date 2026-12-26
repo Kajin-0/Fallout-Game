@@ -144,7 +144,7 @@ export function viewport(canvas, art) {
     g.restore()
   }
 
-  function render({scene,visual,grid,cut,debug,selected,selection,ghosts=[],stroke,hoverTile,spawn,marquee,tune,trace}) {
+  function render({scene,visual,grid,cut,debug,selected,selection,ghosts=[],stroke,hoverTile,spawn,marquee,tune,trace,overlay}) {
     const {map}=scene, {zoom:z}=cam
     const ratio=window.devicePixelRatio||1
     const w=Math.round(canvas.clientWidth*ratio), h=Math.round(canvas.clientHeight*ratio)
@@ -221,6 +221,7 @@ export function viewport(canvas, art) {
     g.fillStyle=g.strokeStyle
     path(g,[{x:start.x-7,y:start.y-8},{x:start.x+11,y:start.y},{x:start.x-7,y:start.y+8}])
     g.fill()
+    overlay?.(g,z)
     g.restore()
   }
   return {cam,fit,zoom,local,render}

@@ -3,6 +3,9 @@ import {artwork,loadKit,pick} from './render.mjs'
 import {viewport} from './viewport.mjs'
 import * as D from './drafting.mjs'
 import {icon} from './icons.mjs'
+import * as X from './project.mjs'
+import * as B from './construction.mjs'
+import {workspace} from './studio.mjs'
 
 const $=id=>document.getElementById(id)
 const canvas=$('field')
@@ -10,7 +13,12 @@ const prefix='servants.mapper.v1.'
 const categories={all:'All',terrain:'Terrain',walls:'Walls',props:'Props',roof:'Roof'}
 const ui={grid:false,cut:true,debug:false,mode:'select',selected:null,brush:'oil',group:'all'}
 Object.assign(ui,{selection:[],tune:false,paths:false,size:1,room:'',cutWalls:false})
-const locks=new Set(), undo=[], redo=[]
+const locks=new Set(), hidden=new Set(), undo=[], redo=[]
+const unavailable=layer=>locks.has(layer)||hidden.has(layer)
+let root,base,desk
+const project=()=>X.isProject(root)
+const slot=(root,key)=>(X.isProject(root)?'project.':'')+key
+const savedSlot=root=>slot(root,'saved.'+root.id)
 let survey,clipboard,saveWhenOpened
 const samples=new Map()
 const members=()=>ui.selection.map(id=>scene.ids.get(id)).filter(Boolean)
@@ -33,8 +41,8 @@ const on=(id,fn)=>$(id).addEventListener('click',fn)
 const inside=p=>p && p.x>=0 && p.x<doc.width && p.y>=0 && p.y<doc.height
 const selected=()=>scene.ids.get(ui.selected)
 const brush=()=>kit.reg.get(ui.brush)
-const saveKey=()=>prefix+'saved.'+doc.id
-const snapshot=()=>JSON.stringify(doc)
+const saveKey=()=>prefix+savedSlot(root)
+const snapshot=()=>JSON.stringify(root)
 const dirty=()=>saved!==snapshot()
 
 function toast(text,bad=false) {
@@ -50,18 +58,18 @@ function render() {
   scheduled=true
   requestAnimationFrame(()=>{
     scheduled=false
-    const opts={scene,visual,...ui,debug:ui.debug||ui.mode==='spawn'}
+    const opts={scene,visual,...ui,debug:ui.debug?ui.mask:ui.mode==='spawn'}
     if (drag?.stroke) opts.stroke=drag.stroke
     if (drag?.moving) opts.ghosts=drag.moving.map(o=>W.describe(o,kit.reg))
     if (drag?.marquee) opts.marquee={a:drag.world,b:mouse}
     const hovering=inside(mouse) && !space && !drag?.pan
     if (hovering) {
-      if (ui.mode==='paint' && !locks.has(brush().layer)) {
+      if (ui.mode==='paint' && !unavailable(brush().layer)) {
         const p=brush()
         if (p.layer==='terrain') {
           opts.hoverTile={cell:W.address(doc,mouse),id:p.id}
           const cells=drag?.stroke || new Map()
-          if (!drag) for (const key of D.sweep(doc,mouse,mouse,ui.size).keys()) cells.set(key,p.id)
+          if (!drag && ui.tool!=='polygon') for (const key of D.sweep(doc,mouse,mouse,ui.size).keys()) cells.set(key,p.id)
           opts.stroke=cells
         } else {
           opts.ghosts=pointsForBrush(drag).map(point=>W.describe({proto:p.id,...point,...defaults()},kit.reg))
@@ -74,8 +82,10 @@ function render() {
       const ray=opts.trace=D.trace(scene,survey.back,mouse)
       const length=ray.route.length
       $('trace').textContent=(length ? (length-1)+' steps' : 'No path')+'  ·  '+
-        (ray.obstacle?'Sight blocked by '+ray.obstacle:'Clear sight')
+        (ray.obstacle?'Sight blocked by '+ray.obstacle:'Clear sight')+
+        (doc.spatial?'  ·  '+(ray.shot?'Stops at '+ray.shot.name:'Shot clear')+(ray.cover?'  ·  −'+Math.round(ray.cover*60)+' aim':''):'')
     }
+    desk?.preview(opts,hovering?mouse:null,drag)
     view.render(opts)
     $('percent').textContent=Math.round(view.cam.zoom*100)+'%'
     canvas.style.cursor=drag?.pan?'grabbing':space||ui.mode==='pan'?'grab':ui.mode==='select'&&!ui.tune?'default':'crosshair'
@@ -83,6 +93,8 @@ function render() {
 }
 
 function selectMode(mode,selection=null) {
+  if(mode!=='construct')ui.job=null
+  ui.points=[]
   ui.mode=mode
   ui.tune=false
   choose(selection)
@@ -93,17 +105,20 @@ function selectMode(mode,selection=null) {
 
 function list() {
   const words=$('search').value.toLowerCase().trim().split(/\s+/)
-  const pieces=kit.catalog.pieces.filter(p=>{
+  const pieces=[...kit.reg.values()].filter(p=>{
     const family=$('family').value
-    if (family && family!==p.family && family!==p.bank) return false
+    if (family==='*') {if(!desk.favorites.has(p.id))return false}
+    else if(family==='~'){if(!desk.recent.includes(p.id))return false}
+    else if(family && family!==p.family && family!==p.bank)return false
     const term=[p.id,p.label,p.layer,p.family,p.bank,p.orientation,...p.tags].join(' ').toLowerCase()
     return (ui.group==='all'||p.layer===ui.group) && words.every(w=>term.includes(w))
   })
+  if($('family').value==='~')pieces.sort((a,b)=>desk.recent.indexOf(a.id)-desk.recent.indexOf(b.id))
   $('count').textContent=pieces.length
   $('groups').innerHTML=Object.entries(categories).map(([id,title])=>
     '<button data-group="'+id+'" aria-pressed="'+(id===ui.group)+'">'+title+'</button>').join('')
   $('cards').innerHTML=pieces.map(p=>
-    '<button data-proto="'+p.id+'" title="'+escape(p.label)+' · '+escape(p.family||categories[p.layer])+' · '+escape(p.orientation||p.axis||'fixed')+'" aria-pressed="false">'+
+    '<button class="'+(desk.favorites.has(p.id)?'fav':'')+'" data-proto="'+p.id+'" title="'+escape(p.label)+' · '+escape(p.family||categories[p.layer])+' · '+escape(p.orientation||p.axis||'fixed')+'" aria-pressed="false">'+
     '<img src="kit/'+p.thumb+'" alt="" draggable="false"><span>'+escape(p.label)+'</span></button>'
   ).join('') || '<p>No matches in this category</p>'
   $('cards').scrollTop=0
@@ -161,7 +176,7 @@ function inspector() {
       '<div class="row">'+number('x','Floor X',o.x,-160,doc.width+160)+number('y','Floor Y',o.y,-72,doc.height+72)+'</div>'+
       '<div class="row">'+number('dx','Art offset X',dx,-128,128)+number('dy','Art offset Y',dy,-128,128)+'</div>'
     if (p.layer==='props') {
-      const [rx=20,ry=12]=en.foot
+      const [rx=20,ry=12]=o.foot||p.foot
       html+='<details id="shape" '+(ui.tune?'open':'')+'><summary>Anchor &amp; footprint</summary>'+
         '<p>Click inside the image to move its floor pin. The art stays in place. Orange blocks movement.</p>'+
         '<div class="row">'+number('rx','Radius X',rx,1,280)+number('ry','Radius Y',ry,1,280)+'</div>'+
@@ -214,87 +229,121 @@ function update() {
   $('mapTitle').textContent=doc.title
   $('dimensions').textContent=doc.width+' × '+doc.height
   document.title=doc.title+' · World Mapper'
-  $('status').textContent=dirty()?'Unsaved changes':read('saved.'+doc.id)===saved?'Saved locally':'Original sample'
+  $('status').textContent=dirty()?'Unsaved changes':read(savedSlot(root))===saved?'Saved locally':'Original sample'
   $('status').classList.toggle('dirty',dirty())
   $('undo').disabled=!undo.length
   $('redo').disabled=!redo.length
   $('play').disabled=!(scene.start && scene.cells.length>1)
   for (const el of $('modes').children) el.setAttribute('aria-pressed',el.dataset.mode===ui.mode)
   for (const [id,k] of [['grid','grid'],['roof','cut'],['collision','debug'],['paths','paths']]) $(id).setAttribute('aria-pressed',ui[k])
-  $('context').innerHTML=icon(({select:'pointer',paint:'paint',spawn:'pin',pan:'hand'})[ui.mode])+
-    escape(({select:'Select   ·   Shift adds   ·   Drag open ground to box-select',paint:'Place   ·   '+active.label+'   ·   Esc to finish',
+  $('context').innerHTML=icon(({construct:'sets',select:'pointer',paint:'paint',spawn:'pin',pan:'hand'})[ui.mode])+
+    escape(({construct:ui.job?.hint,select:'Select   ·   Shift adds   ·   Drag open ground to box-select',paint:'Place   ·   '+active.label+'   ·   Esc to finish',
       spawn:'Set start   ·   Choose an open hex',pan:'Pan   ·   Drag to move the view'})[ui.mode])
   $('snap').textContent=ui.mode==='paint'?({terrain:'Tile brush',walls:'Wall corners',roof:'Roof tiles',props:'Hex snap'})[active.layer]:'Floor plane'
   $('hint').textContent='Space + drag   Pan     ·     Wheel   Zoom     ·     F   Fit     ·     ?   Shortcuts'
   const counts={terrain:Object.keys(doc.terrain).length,walls:0,props:0,roof:0}
   for (const {p} of scene.entries) counts[p.layer]++
-  $('layers').innerHTML=Object.entries(counts).map(([k,v])=>'<div class="line">'+icon(k)+categories[k]+
-    '<div class="spacer"></div><span class="number">'+v+'</span><button data-lock="'+k+'" aria-label="Lock '+categories[k]+
+  if(project()){counts.people=doc.actors?.length||0;counts.exits=doc.exits?.length||0}
+  $('layers').innerHTML=Object.entries(counts).map(([k,v])=>'<div class="line">'+icon(k==='people'?'pin':k==='exits'?'path':k)+(categories[k]||({people:'People',exits:'Exits'})[k])+
+    '<div class="spacer"></div><span class="number">'+v+'</span><button data-hide="'+k+'" title="'+(hidden.has(k)?'Show':'Hide')+'" aria-label="Toggle '+k+
+    '" aria-pressed="'+hidden.has(k)+'">'+icon(hidden.has(k)?'hide':'see')+'</button><button data-lock="'+k+'" aria-label="Lock '+categories[k]+
     '" title="'+(locks.has(k)?'Unlock ':'Lock ')+categories[k]+'" aria-pressed="'+locks.has(k)+'">'+icon(locks.has(k)?'lock':'unlock')+'</button></div>').join('')
   $('warnings').textContent=survey.warnings.slice(0,4).join(' · ')+(survey.warnings.length>4?' …':'')
   $('check').classList.toggle('bad',$('play').disabled)
   $('check').innerHTML=$('play').disabled?icon('warning')+'Move the blocked start':icon('check')+scene.cells.length+' reachable hexes'
   markBrush()
   inspector()
+  desk?.refresh()
   render()
 }
 
 function backup() {
-  try { localStorage.setItem(prefix+'draft',snapshot()) }
-  catch { toast('Draft unavailable. Export JSON to keep this map.',true) }
+  try {
+    localStorage.setItem(prefix+slot(root,'draft'),snapshot())
+    localStorage.setItem(prefix+'active',project()?doc.id:'')
+  } catch { toast('Draft unavailable. Export JSON to keep this map.',true) }
 }
-function install(next) {
-  const compiled=W.compile(next,kit.reg)
-  const picture=artwork(compiled,kit.art)
-  doc=next
+function display(compiled) {
+  if(!hidden.size)return artwork(compiled,kit.art)
+  return artwork({...compiled,
+    map:hidden.has('terrain')?{...compiled.map,terrain:{}}:compiled.map,
+    roofs:hidden.has('roof')?[]:compiled.roofs,
+    groundObjects:compiled.groundObjects.filter(e=>!hidden.has(e.p.layer))
+  },kit.art)
+}
+function install(next,active) {
+  const registry=X.registry(base,next),map=X.page(next,active)||X.page(next)
+  const compiled=W.compile(map,registry)
+  const picture=display(compiled)
+  root=next
+  kit.reg=registry
+  doc=map
   scene=compiled
   survey=D.survey(compiled)
   visual=picture
 }
-function load(next,baseline) {
-  install(next)
+function load(next,baseline,active) {
+  locks.clear()
+  hidden.clear()
+  install(next,active)
   undo.length=redo.length=0
   saved=baseline
-  saveWhenOpened=read('saved.'+doc.id)
-  locks.clear()
+  saveWhenOpened=read(savedSlot(root))
   ui.room=''
   ui.cutWalls=false
   ui.size=1
   view.fit(doc)
   ui.cut=true
   mouse=null
+  desk?.reset()
   selectMode('select')
+  if(desk)list()
 }
-function edit(change,select=selection()) {
+function switchPage(id) {
   try {
-    const next=structuredClone(doc)
-    change(next)
-    const prev=snapshot()
-    if (D.lockedChange(doc,next,kit.reg,locks)) throw Error('Unlock the affected layers first.')
-    if (D.roofOverlap(next,kit.reg) && !D.roofOverlap(doc,kit.reg)) throw Error('Roof tiles already occupy that space.')
-    if (JSON.stringify(next)!==prev) {
-      install(next)
-      undo.push({text:prev,selected:selection()})
-      if (undo.length>60) undo.shift()
+    if(!project()||!X.page(root,id))throw Error('No destination on this project')
+    install(root,id);view.fit(doc);mouse=null;ui.room='';ui.cutWalls=false
+    desk.reset();selectMode('select');backup()
+  } catch(e){toast(e.message,true)}
+}
+function locked(before,after){
+  return before.id===after.id&&(D.lockedChange(before,after,kit.reg,new Set([...locks,...hidden]))||
+    [['people','actors'],['exits','exits']].some(([layer,k])=>unavailable(layer)&&JSON.stringify(before[k])!==JSON.stringify(after[k])))
+}
+function checkpoint(){return {text:snapshot(),selected:selection(),map:doc.id}}
+function edit(change,select=selection(),active=doc.id) {
+  try {
+    const next=structuredClone(root),map=X.page(next,doc.id),prev=checkpoint()
+    change(map,next)
+    if(doc.spatial)B.moveFloor(doc,map,kit.reg)
+    if(locked(doc,map))throw Error('Show and unlock the affected layers first.')
+    if(D.roofOverlap(map,kit.reg)&&!D.roofOverlap(doc,kit.reg))throw Error('Roof tiles already occupy that space.')
+    if(JSON.stringify(next)!==prev.text){
+      X.validate(next,base)
+      install(next,active)
+      undo.push(prev)
+      if(undo.length>60)undo.shift()
       redo.length=0
       backup()
+      if(prev.map!==doc.id){view.fit(doc);mouse=null;desk.reset()}
     }
-    choose(select)
-    update()
+    choose(select);update()
     return true
-  } catch(e) {toast(e.message,true);update();return false}
+  } catch(e){toast(e.message,true);update();return false}
 }
 function history(from,to) {
-  if (!from.length) return
-  const item=from.at(-1), next=W.decode(item.text,kit.reg)
-  if (D.lockedChange(doc,next,kit.reg,locks)) return toast('Unlock the affected layers to use this history step.',true)
-  to.push({text:snapshot(),selected:selection()})
-  from.pop()
-  install(next)
-  backup()
-  selectMode('select',item.selected)
+  if(!from.length)return
+  const item=from.at(-1),next=X.decode(item.text,base),dest=X.page(next,item.map)
+  if(locked(doc,dest))return toast('Show and unlock the affected layers first.',true)
+  const prev=checkpoint()
+  install(next,item.map)
+  to.push(prev);from.pop()
+  if(prev.map!==doc.id){view.fit(doc);mouse=null;desk.reset()}
+  backup();selectMode('select',item.selected)
+  if(project())list()
 }
 function activate(id) {
+  desk.brush(id)
   ui.brush=id
   mouse=null
   selectMode('paint')
@@ -303,7 +352,10 @@ function activate(id) {
 function remove() {
   if (!ui.selection.length) return
   ui.mode='select'
-  edit(m=>m.objects=m.objects.filter(o=>!ui.selection.includes(o.id)),null)
+  edit(m=>{
+    m.objects=m.objects.filter(o=>!ui.selection.includes(o.id))
+    for(const o of m.objects)if(o.behind)o.behind=o.behind.filter(id=>!ui.selection.includes(id))
+  },null)
 }
 function copySelection() {
   if (!ui.selection.length) return
@@ -421,16 +473,20 @@ function property(event) {
     } else if (key==='rx'||key==='ry') {
       o.solid=selected().solid
       o.sight=selected().sight
-      o.foot=selected().foot.length ? [...selected().foot] : [20,12]
+      o.foot=o.foot|| (selected().p.foot.length?[...selected().p.foot]:[20,12])
       o.foot[key==='rx'?0:1]=value
       o.slope=selected().slope
     } else if (key==='slope') o.slope=value/100
-    else o[key]=value
+    else {
+      if(o.channels&&['solid','sight'].includes(key))delete o.channels[key==='solid'?'move':'sight']
+      o[key]=value
+    }
   })
 }
 
 function pointsForBrush(action) {
   const p=brush()
+  if(p.layer==='props'&&ui.scatter)return B.scatter(scene,p.id,action?.world||mouse,mouse,ui.seed,ui.scatterCount,ui.spacing)
   if (p.layer==='walls') return D.wallRun(scene,p,action?.world||mouse,mouse,mouse.free,view.cam.zoom)
   if (p.layer==='roof') return [...(action?.roof || D.sweep(doc,mouse,mouse,ui.size,W.ROOF)).values()]
   return [D.place(scene,p,mouse,mouse.free,view.cam.zoom)]
@@ -446,16 +502,16 @@ function beginSelect(e) {
     }
     ui.tune=false
   }
-  const hit=pick(scene,kit.art,mouse,ui.cut,locks)
+  const hit=pick(scene,kit.art,mouse,ui.cut,new Set([...locks,...hidden]))
   if (!hit) {
     drag.boxStart=e.shiftKey?[...ui.selection]:[]
-    choose(e.shiftKey?ui.selection:locks.has('terrain')?null:W.address(doc,mouse))
+    choose(e.shiftKey?ui.selection:unavailable('terrain')?null:W.address(doc,mouse))
     return
   }
   const id=hit.o.id
   const linked=hit.o.bundle && !(e.ctrlKey||e.metaKey)
   const grouping=linked?scene.entries.filter(a=>a.o.bundle===hit.o.bundle):[hit]
-  if (grouping.some(a=>locks.has(a.p.layer))) {
+  if (grouping.some(a=>unavailable(a.p.layer))) {
     toast('A group member is locked. Ctrl-click to pick one piece.',true)
     return
   }
@@ -474,11 +530,12 @@ function start(e) {
   if (!scene || drag || e.button>1) return
   canvas.focus()
   const point=view.local(e)
-  mouse={...W.ground(view.cam,point),free:e.altKey}
+  mouse={...W.ground(view.cam,point),free:e.altKey||!ui.snap}
   const pan=space || e.button===1 || ui.mode==='pan'
   if (!pan && !inside(mouse)) return
-  if (!pan && ui.mode==='paint' && locks.has(brush().layer)) return toast('That layer is locked.',true)
+  if (!pan && ui.mode==='paint' && unavailable(brush().layer)) return toast('That layer is locked.',true)
   e.preventDefault()
+  if(!pan&&desk.handlePoint(mouse,e))return
   canvas.setPointerCapture(e.pointerId)
   drag={id:e.pointerId,point,world:mouse,last:mouse,cam:{...view.cam},pan}
   if (pan) return render()
@@ -495,7 +552,7 @@ function start(e) {
 function move(e) {
   if (!scene || drag && drag.id!==e.pointerId) return
   const point=view.local(e)
-  mouse={...W.ground(view.cam,point),free:e.altKey}
+  mouse={...W.ground(view.cam,point),free:e.altKey||!ui.snap}
   if (drag) {
     const dx=point.x-drag.point.x,dy=point.y-drag.point.y
     if (drag.pan) {
@@ -503,7 +560,11 @@ function move(e) {
       view.cam.y=drag.cam.y+dy
     } else if (inside(mouse)) {
       if (drag.stroke||drag.roof) {
-        const sweep=D.sweep(doc,drag.last,mouse,ui.size,drag.roof?W.ROOF:0)
+        const z=drag.roof?W.ROOF:0
+        if(ui.tool!=='brush')(drag.roof||drag.stroke).clear()
+        const floor=p=>({x:p.x,y:p.y+z})
+        const sweep=ui.tool==='brush'?D.sweep(doc,drag.last,mouse,ui.size,z):
+          B.area(doc,ui.tool,[floor(drag.world),floor(mouse)],ui.size)
         for (const [k,p] of sweep) {
           if (drag.roof) drag.roof.set(k,p)
           else drag.stroke.set(k,ui.brush)
@@ -576,11 +637,11 @@ function finish(e) {
 function save() {
   try {
     const data=snapshot()
-    W.validate(doc,kit.reg)
+    X.validate(root,base)
     const previous=localStorage.getItem(saveKey())
     if (previous && previous!==data) {
       if (previous!==saveWhenOpened && !confirm('Another tab has saved this map. Back it up and replace it?')) return
-      localStorage.setItem(prefix+'previous.'+doc.id,previous)
+      localStorage.setItem(prefix+slot(root,'previous.'+root.id),previous)
     }
     localStorage.setItem(saveKey(),data)
     saveWhenOpened=saved=data
@@ -591,13 +652,14 @@ function save() {
 }
 function download() {
   const a=document.createElement('a')
-  const url=URL.createObjectURL(new Blob([W.encode(doc,kit.reg)],{type:'application/json'}))
+  const url=URL.createObjectURL(new Blob([X.encode(root,base)],{type:'application/json'}))
   a.href=url
-  a.download=doc.id+'.json'
+  a.download=root.id+'.json'
   a.click()
   setTimeout(()=>URL.revokeObjectURL(url),5000)
 }
 function show(title,html) {
+  if($('dialog').open)$('dialog').close()
   $('dialogTitle').textContent=title
   $('body').innerHTML=html
   $('dialog').showModal()
@@ -608,7 +670,7 @@ function read(key) {
 function replace(next,baseline) {
   if (dirty() && !confirm('Switch maps? Your current draft will be kept in Open → Recovery.')) return
   if (dirty()) {
-    try {localStorage.setItem(prefix+'recovery',snapshot())}
+    try {localStorage.setItem(prefix+slot(root,'recovery'),snapshot())}
     catch {if (!confirm('Draft storage unavailable. Switch without a recovery copy?')) return}
   }
   $('dialog').close()
@@ -621,18 +683,20 @@ function open() {
   try {
     for (const k of Object.keys(localStorage).filter(k=>k.startsWith(prefix)).sort()) {
       const key=k.slice(prefix.length)
-      const list=key.startsWith('saved.')?files:key==='recovery'||key.startsWith('previous.')?recovery:null
+      const tail=key.replace(/^project\./,'')
+      const list=tail.startsWith('saved.')?files:tail==='recovery'||tail.startsWith('previous.')||tail==='draft'&&key!==slot(root,'draft')?recovery:null
       if (!list) continue
-      try {list.push({doc:W.decode(localStorage.getItem(k),kit.reg),key})} catch { /* Leave invalid slots untouched. */ }
+      try {list.push({doc:X.decode(localStorage.getItem(k),base),key})} catch { /* Leave invalid slots untouched. */ }
     }
   } catch { /* Import and samples stay available when storage is disabled. */ }
   const buttons=(arr,attr)=>arr.map(({doc:m,key},i)=>'<button data-'+attr+'="'+i+'">'+icon('save')+escape(m.title)+
     '<small>'+(attr==='file'?escape(m.id):key==='recovery'?'Draft':'Prior save')+'</small></button>').join('')
-  show('Open a map','<button id="importBtn">'+icon('open')+'Import a JSON file</button>'+
-    '<h3>Mile Nine</h3>'+[...samples].map(([id,map],i)=>'<button id="'+(i===0?'sampleMap':id)+'">'+icon('props')+
+  show('Maps and projects','<button id="importBtn">'+icon('open')+'Import a JSON file</button>'+
+    desk.samples()+'<h3>Mile Nine</h3>'+[...samples].map(([id,map],i)=>'<button id="'+(i===0?'sampleMap':id)+'">'+icon('props')+
     escape(map.title)+'<small>'+['F01','F02-A','F02-B'][i]+'</small></button>').join('')+
     '<h3>Local saves</h3>'+(buttons(files,'file') || '<p>Use Save to keep a copy in this browser.</p>')+
     (recovery.length?'<h3>Recovery</h3>'+buttons(recovery,'restore'):''))
+  desk.bindSamples()
   on('importBtn',()=>{$('dialog').close();$('import').click()})
   for (const btn of $('body').querySelectorAll('[data-file]')) btn.onclick=()=>{
     const file=files[Number(btn.dataset.file)].doc
@@ -640,7 +704,7 @@ function open() {
   }
   for (const btn of $('body').querySelectorAll('[data-restore]')) btn.onclick=()=>{
     const file=recovery[Number(btn.dataset.restore)].doc
-    replace(file,read('saved.'+file.id)||'')
+    replace(file,read(savedSlot(file))||'')
   }
   for (const [id,sample] of samples) on(sample===source?'sampleMap':id,()=>replace(structuredClone(sample),JSON.stringify(sample)))
 }
@@ -649,9 +713,9 @@ async function importFile() {
   if (!file) return
   $('import').value=''
   try {
-    if (file.size>2_000_000) throw Error('Map file exceeds 2 MB')
-    const loaded=W.decode(await file.text(),kit.reg)
-    replace(loaded,read('saved.'+loaded.id) || '')
+    if (file.size>X.MAX_BYTES) throw Error('File exceeds 12 MB')
+    const loaded=X.decode(await file.text(),base)
+    replace(loaded,read(savedSlot(loaded)) || '')
   } catch(e) { toast('Cannot open this map. '+e.message,true) }
 }
 function create() {
@@ -687,7 +751,7 @@ async function play() {
     $('starting').hidden=false
     $('playing').textContent=doc.title+'  ·  Playtest'
     const {mount}=await import('./play.mjs')
-    if (!$('session').hidden) await mount($('host'),structuredClone(doc),kit,back)
+    if (!$('session').hidden) await mount($('host'),structuredClone(root),kit,back,doc.id)
     const frame=$('host').querySelector('iframe')
     if (frame) {
       const menu=$('gait')
@@ -720,7 +784,7 @@ function keydown(e) {
   }
   if (!$('session').hidden) return
   if (drag && k!=='escape') return
-  const field=e.target.matches('input,select')
+  const field=e.target.matches('input,select,textarea')
   if (field && (k==='enter'||k==='escape')) {
     if (k==='escape' && e.target.closest('#info')) inspector()
     else e.target.blur()
@@ -742,6 +806,7 @@ function keydown(e) {
     return k==='z'&&!e.shiftKey?history(undo,redo):history(redo,undo)
   }
   if (e.repeat) return
+  if(desk.key(k,e))return
   if (k===' ') {e.preventDefault(); space=true;render();return}
   const actions={
     p:'paths',v:'clear',escape:'clear',delete:'delete',backspace:'delete',g:'grid',r:'roof',c:'collision',
@@ -765,12 +830,20 @@ function bind() {
     if (id) activate(id)
   }
   $('search').oninput=list
+  for(const [name,value] of [['★ Favorites','*'],['Recently used','~']])$('family').add(new Option(name,value))
   for (const family of [...new Set(kit.catalog.pieces.map(p=>p.family).filter(Boolean))].sort()) {
     $('family').add(new Option(family,family))
   }
-  for (const bank of ['F01','F02']) $('family').add(new Option(bank==='F01'?'F01 · Original kit':'F02 · Additions',bank))
+  for(const bank of new Set(['F01',...kit.catalog.pieces.map(p=>p.bank).filter(Boolean)]))
+    $('family').add(new Option(({F01:'F01 · Original kit',F02:'F02 · Additions',F03:'F03 · Settlement'})[bank]||bank,bank))
   $('family').onchange=()=>{list();canvas.focus()}
   $('layers').onclick=e=>{
+    const eye=e.target.closest('[data-hide]')?.dataset.hide
+    if(eye){
+      if(hidden.has(eye))hidden.delete(eye)
+      else hidden.add(eye)
+      choose(null);visual=display(scene);canvas.focus();update();return
+    }
     const layer=e.target.closest('[data-lock]')?.dataset.lock
     if (!layer) return
     if (locks.has(layer)) locks.delete(layer)
@@ -798,7 +871,7 @@ function bind() {
     e.preventDefault()
     const local=view.local(e)
     view.zoom(view.cam.zoom*Math.exp(-W.clamp(e.deltaY,-220,220)*.0018),local)
-    mouse={...W.ground(view.cam,local),free:e.altKey}
+    mouse={...W.ground(view.cam,local),free:e.altKey||!ui.snap}
     render()
   },{passive:false})
   window.addEventListener('keydown',keydown)
@@ -810,6 +883,7 @@ function bind() {
 async function init() {
   const [assets,file]=await Promise.all([loadKit(),fetch('./mile-nine.json')])
   kit=assets
+  base=kit.reg
   source=W.decode(await file.text(),kit.reg)
   view=viewport(canvas,kit.art)
   samples.set(source.id,source)
@@ -821,16 +895,21 @@ async function init() {
     }
   }
   let next=structuredClone(samples.get('mile-nine-b') || source)
-  const recovery=read('draft')
+  desk=workspace({
+    state:()=>({root,base,doc,ui,kit,scene,view,canvas,mouse,hidden,locks,selection:members()}),
+    edit,switchPage,render,toast,update,activate,selectMode,replace,show,list,escape,read,dirty,save
+  })
+  const active=read('active')
+  const recovery=read(active?'project.draft':'draft')
   if (recovery) {
-    try {next=W.decode(recovery,kit.reg)}
+    try {next=X.decode(recovery,base)}
     catch {
       try {localStorage.setItem(prefix+'unreadable.'+Date.now(),recovery)} catch {}
       toast('Unreadable draft. Open a local save or import a map.',true)
     }
   }
-  const baseline=read('saved.'+next.id) || (samples.has(next.id)?JSON.stringify(samples.get(next.id)):'')
-  load(next,baseline)
+  const baseline=read(savedSlot(next)) || (samples.has(next.id)?JSON.stringify(samples.get(next.id)):'')
+  load(next,baseline,active||undefined)
   bind()
   list()
   $('loading').hidden=true

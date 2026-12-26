@@ -1,9 +1,11 @@
 import * as W from './world.mjs'
 import {artwork} from './render.mjs'
 
+import {page} from './project.mjs'
 import {zoneFor} from './zone.mjs'
 
-export async function mount(host,doc,kit,back) {
+export async function mount(host,root,kit,back,active) {
+  const doc=page(root,active)
   const scene=W.compile(doc,kit.reg)
   const visual=artwork(scene,kit.art)
   const zone=zoneFor(scene,visual,kit.art)

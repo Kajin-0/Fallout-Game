@@ -64,7 +64,7 @@ export function neighbors(map, c) {
 // Swaps have to be photographs of the other face, never a shear or mirror.
 const orientations=new Map()
 for(const names of [
-  ['frame','door-return'],['arch','arch-v'],['link-u','link-v'],['rail','rails'],
+  ['boards','boards-end'],['frame','door-return'],['arch','arch-v'],['link-u','link-v'],['rail','rails'],
   ['tin-bay','tin-side'],['gate-u','gate-v'],['pane-u','pane-v'],['staff-door-u','staff-door-v'],
   ['shutter','shutter-v'],['siding','siding-v'],['safety-u','safety-v']
 ])for(const name of names)orientations.set(name,names)

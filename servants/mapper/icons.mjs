@@ -1,5 +1,10 @@
 // Small inline line icons keep the workbench independent of fonts and CDNs.
 const paths = {
+  see:'M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
+  hide:'M3 3l18 18M5 8Q3 10 2 12Q8 20 15 19M9 5Q16 3 22 12L19 16M10 10a3 3 0 0 0 4 4',
+  inspect:'M4 9V4h5M15 4h5v5M4 15v5h5M15 20h5v-5M12 8h.01M12 11v5',
+  star:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z',
+  turn:'M20 9a8 8 0 1 0-1 9M20 3v6h-6',
   sets:'M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 18h7m-3.5-3.5v7',
   lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
   unlock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0M12 14v3',

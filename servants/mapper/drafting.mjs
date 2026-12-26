@@ -177,11 +177,12 @@ export function roofOverlap(map,reg) {
 export function survey(scene) {
   const {prev:back,cost}=W.paths(scene.start), warnings=[]
   if (!scene.start) warnings.push('Start is blocked')
-  if (scene.islands.length) warnings.push(scene.islands.length+' detached hexes')
+  const shut=scene.groundObjects.some(e=>e.o.door&&!e.o.door.open)
+  if (scene.islands.length) warnings.push(scene.islands.length+(shut?' hexes outside reach with doors shut':' detached hexes'))
   if (roofOverlap(scene.map,scene.reg)) warnings.push('Overlapping roof tiles')
   const roofGroups=new Set(scene.roofs.map(e=>e.group))
   for (const e of scene.groundObjects) {
-    if (e.o.container && !W.approach(scene,e.o)) warnings.push('No approach to '+e.o.id)
+    if (e.o.container && !shut && !W.approach(scene,e.o)) warnings.push('No approach to '+e.o.id)
     if (e.o.cutaway && !roofGroups.has(e.group)) warnings.push('No roof for '+e.o.id)
   }
   return {warnings,back,cost}

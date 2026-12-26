@@ -6,6 +6,7 @@
 <title>World Mapper · Servants of the Gate</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="mapper.css">
+<link rel="stylesheet" href="studio.css">
 <script type="module" src="editor.mjs"></script>
 </head>
 <body>
@@ -30,7 +31,15 @@
 </header>
 <main>
   <aside id="library">
-    <div class="heading"><h2>Asset library</h2><span id="count" class="number"></span></div>
+    <div id="desks" role="group" aria-label="Workspace">
+      <button data-desk="assets" aria-pressed="true">Assets</button>
+      <button data-desk="build">Build</button>
+      <button data-desk="project">World</button>
+      <button data-desk="field">People</button>
+    </div>
+    <section id="studio" hidden></section>
+    <section id="shelf">
+    <div class="heading"><h2>Asset library</h2><span class="spacer"></span><button id="inspectAsset" title="Inspect the brush or selected asset (I)" aria-label="Inspect asset" data-icon="inspect"></button><span id="count" class="number"></span></div>
     <div class="search"><i data-icon="search"></i><input type="search" id="search" placeholder="Search name or tag" aria-label="Search assets"><kbd>/</kbd></div>
     <div class="collections">
       <select id="family" aria-label="Collection"><option value="">All collections</option></select>
@@ -38,6 +47,7 @@
     </div>
     <div id="groups" role="group" aria-label="Asset category"></div>
     <div id="cards" aria-label="Asset thumbnails"></div>
+    </section>
   </aside>
   <section class="workspace">
     <div id="tools" class="tools">
@@ -68,6 +78,7 @@
         <button id="fit" data-icon="fit" title="Fit map (F)" aria-label="Fit map"></button>
       </div>
       <div id="trace" hidden></div>
+      <div id="command" hidden></div>
       <div id="toast" role="status" hidden></div>
       <div id="loading">Opening local kit…</div>
     </div>
@@ -76,10 +87,12 @@
   <aside id="inspector">
     <div class="heading"><h2>Inspector</h2><button id="clear" title="Map settings (Esc)" data-icon="sliders" aria-label="Map settings"></button></div>
     <div id="info"></div>
+    <div id="details" hidden></div>
     <section class="summary">
       <div class="line"><h3>Map layers</h3><small id="worldSize"></small></div>
       <div id="layers"></div>
       <div id="check"></div>
+      <select id="mask" title="Collision display channel" aria-label="Physical mask" hidden></select>
       <button id="paths" data-icon="path" aria-pressed="false" title="Point at a hex to trace a route and sight line (P)">Paths &amp; sight</button>
       <div id="warnings"></div>
     </section>
