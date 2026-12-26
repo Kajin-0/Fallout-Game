@@ -141,7 +141,7 @@ def pack_master(masters,edits,out,name,previous=None):
     for key,t in bank.items():
         plan=clock(name,key,t)
         mode='new review' if key in new else 'reused seated plate' if revision(t)!=revision(old[key]) else 'inherited'
-        if name=='T51b' and key=='free/Walk':
+        if name=='T51b' and key=='free/Walk' and len(t)!=8:
             mode='withheld registration'
         detail='control mesh'
         if key in ('body/Ripped','body/Explode','body/Chest','body/Chunk'):

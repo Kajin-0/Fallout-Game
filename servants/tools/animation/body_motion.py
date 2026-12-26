@@ -78,6 +78,22 @@ def split_classic(records, vault=True):
     return result
 
 
+def heavy_sweep(idle,solution):
+    """Replay the accepted Build 22 heavy branch on its own rest lengths."""
+    sequence=np.repeat(idle,16,axis=0)
+    sequence[:,:,:3,:3]=np.asarray(solution['R'])@idle[0,:,:3,:3]
+    sequence[:,0,:3,3]+=np.asarray(solution['p'])[:,0]-solution['p'][-1][0]
+    # Body-relative translations including the rigid helmet. Reconstruct
+    # parents first, then preserve the original loaded foot in world space.
+    for j,k in enumerate(PARENTS):
+        if k<0:
+            continue
+        local=np.linalg.inv(idle[0,k])@idle[0,j,:,3]
+        sequence[:,j,:3,3]=sequence[:,k,:3,:]@local
+    sequence[:,:,:3,3]+=(idle[0,14,:3,3]-sequence[:,14,:3,3])[:,None,:]
+    return sequence
+
+
 def read_tracks(masters, actor='Vault', previous=None):
     masters = Path(masters)
     controls, registry = masters/'controls',masters/'registered'
@@ -125,7 +141,13 @@ def read_tracks(masters, actor='Vault', previous=None):
     short={}
     with np.load(registry/(actor+'-classic.npz')) as legacy:
         walk='19' if actor=='Peasant' else '11'
-        short['shift']=classic('shift',np.vstack([legacy['01'],legacy[walk]]),'registered numeric')
+        if actor=='T51b':
+            with np.load(masters/'heavy/Shift13_T51b.npz') as proof:
+                assert np.array_equal(legacy['11'][::2],proof['10'])
+                assert np.max(abs(legacy['01']-proof['01']))<1e-5
+                short['shift']=classic('shift',np.vstack([proof['01'],proof['10']]),'Shift13 standing and eight exposures')
+        else:
+            short['shift']=classic('shift',np.vstack([legacy['01'],legacy[walk]]),'registered numeric')
         if actor!='Peasant':
             short['punch']=classic('punch',legacy['20'],'registered numeric')
             short['react']=classic('react',np.vstack([legacy[k] for k in ['33','34','32']]),'registered numeric')
@@ -133,7 +155,9 @@ def read_tracks(masters, actor='Vault', previous=None):
             kicks=np.repeat(legacy['01'],16,axis=0)
             kicks[:,:,:3,:3]=np.asarray(solution['R'])@kicks[:,:,:3,:3]
             kicks[:,:,:3,3]=solution['p']
-            short['kick']=classic('kick',kicks,'unarmed sweep')
+            if actor=='T51b':
+                kicks=heavy_sweep(legacy['01'],solution)
+            short['kick']=classic('kick',kicks,'Build 22 heavy sweep' if actor=='T51b' else 'unarmed sweep')
             interact=np.vstack([legacy['51'],legacy['52']])
             ground=load(masters/'accepted'/('ground-'+actor+'.json'))
             for label,start in [('Pickup',0),('Use',9)]:

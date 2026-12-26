@@ -37,6 +37,11 @@ class Runtime:
     def page(self,file):
         return Image.open(self.root/file).convert('RGBA')
 
+    @lru_cache(maxsize=None)
+    def dimensions(self,file):
+        with Image.open(self.root/file) as page:
+            return page.size
+
     def region(self,actor,key,i,d,present=False):
         """Return file, source rectangle, x and y origin and pixels/metre."""
         if present:
@@ -45,7 +50,7 @@ class Runtime:
             bank,offset=routes(actor)[key]
             index=offset+i
             file='art/'+bank+'-'+actor+'.webp'
-            w,h=self.page(file).size
+            w,h=self.dimensions(file)
             cases={'shift':9 if actor in ('T51b','Peasant','Enclave') else 17,
                    'punch':10 if actor=='Vault' else 8,
                    'kick':16,'interact':20,'react':21 if actor=='Vault' else 13}
@@ -54,12 +59,13 @@ class Runtime:
                 raise ValueError((file,index,w,h,columns))
             w//=columns
             h//=6
-            ppm,oy=106.25,236.25
+            ppm,oy=102.5 if actor=='T51b' else 106.25,236.25
             if bank=='shift':
                 ppm=(179 if index and actor not in ('Peasant','T51b','Enclave') else 170)*w/320
+                if actor=='T51b':ppm=164*w/320
                 oy=326*h/368
             elif bank=='interact':
-                ppm,oy=127.5,261
+                ppm,oy=123 if actor=='T51b' else 127.5,261
             elif actor!='Vault':
                 if bank=='punch':oy=218.75
                 if bank=='kick':oy=246.25
