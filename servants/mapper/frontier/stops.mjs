@@ -2,6 +2,7 @@
 // Arrival and examination are separate. F2, the signposts and the field log
 // all present the same way out, including after a browser restart.
 import {$,esc} from '../forms.mjs'
+import {refreshChanges} from './amendments.mjs'
 import {deal,cause} from './deck.mjs'
 import {currentCall,status,discover} from './roads.mjs'
 import {announce,outage} from './almanac.mjs'
@@ -121,6 +122,7 @@ export function tripController(app,crossOver){
 export function roadFacts(app,session){
   const r=app.active.road,s=session.api.state,t=s.story||{}
   const v=session.visit
+  if(v.here==='scales')refreshChanges(session)
   if(v.here==='works'&&r.events['hand-2']==='free'&&!v.flags['fitter-arrived']){
     v.flags['wheel-fitter']=true
     const t=session.api.actor('dw-patch')

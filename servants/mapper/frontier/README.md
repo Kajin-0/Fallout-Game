@@ -52,7 +52,12 @@ Use the existing eligibility rules at the Second Auction. In the campaign each r
 
 The indenture track goes through a separate field map. Try the tools north of the cart or talk to the escort. The white line leads east. Only the first arrival at the common scales issues the cylinder, records departure and starts the regional clock. The ledger keeps the ruling, pursuit, standing and surviving help separate. The plate preserves the stamp if the examiner dies. Talk to him or use the gallery call box. Look at the board south of the table for Dry Wells. F2 opens the regional chart. To visit Vault City again, return to the scales and select the Courtyard walk.
 
-- `test_bond.mjs "$KIT"` checks origin, official death, worker, companion and repeat-grant cases.
+The work cart has a moving scavenger. The blowoff injures the two people behind the wheel. A dressing can help them. Count survivors at the turnout, after leaving the cart. At the scales, toggle Sneak with 1 before walking to the table for a quiet alternative. The first rider can have a second party in attendance. Each ruling has a different negotiation with this party. Its seal lasts one inspection and its safe crossing lasts one booked trip. A warrant still stands.
+
+Return to the same examiner at the common scales after the Gecko survey, the corn vote or the No. 3 signal job. He has a signed correction for each. Two incompatible documents and an argument or a Republic badge can secure testimony. The testimony requires the living examiner. The bearer keeps the papers. This uses one persistent roadside address. There is no second examiner in a random desert cell.
+
+- `test_bond.mjs "$KIT"` checks origin, official death, worker, companion and repeat-grant cases, including both approaches to every negotiation.
+- `qa_cart.cjs` covers burns, treatment and a quiet theft across reloads. `qa_corrections.cjs URL home.frontier.json` takes a completed No. 3 return from `qa_redding` with both prior settlements resolved and the original carbon. It checks evidence and testimony across another restart.
 - `qa_auction.cjs` stages district prerequisites and uses the chamber, including an attacked floor, chain and a post-verdict revisit. It also checks both riflemen join a fight.
 - `qa_north.cjs` plays a fresh saved profile through the work detail, the summons, the curfew decision, the auction, the common scales and the first road stop. It reopens the browser from disk. This run has no debug hooks.
 

@@ -1,5 +1,6 @@
 // The chamber owns the verdict. The common scales witness the first
 // crossing, once, even for somebody carrying a v21 post-Auction record.
+import {refreshChanges,recordChanges} from './amendments.mjs'
 import {docket,announce} from './almanac.mjs'
 import {apply} from '../ledger.mjs'
 
@@ -176,6 +177,8 @@ export function appealEffect(app,session,e){
     r.events.signature=session.visit.flags['road-signature']||'estate'
     announce(r,now,'The claim went out before the inspection. Confirmation dated tomorrow. Both impressions fit the plate.')
   }
+  refreshChanges(session)
+  recordChanges(r,session,f)
   // The cart can only be freed once. Count the living at the scales,
   // after any intervening combat. A dressing reaches the rear pair only.
   if(f['chain-method']==='blind'||f['rear-tended']){

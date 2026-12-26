@@ -129,3 +129,34 @@ for(const id of outcomes)for(const pick of [0,1]){
   assert.equal(entry(f,d),'settled')
 }
 console.log('PASS',walked,'ruling × reply × approach cases. Active identity, matching credentials, time, cash, no second pass.')
+for(const paid of [false,true]){
+  const {r,f,s,v}=fixture('ncr','outsideBorn',false,'free',6)
+  const d=root.dialogues.fitch
+  assert(apply(f,d.nodes.wrong.choices.find(c=>c.next==='out').apply))
+  assert.equal(entry(f,d),'later')
+  assert(apply(f,{set:{'g-letter':true}}))
+  assert.equal(entry(f,d),'coffee')
+  for(const key of ['inhalation','rail']){
+    const c=d.nodes.stack.choices.find(x=>x.next===key)
+    if(key==='rail'){
+      assert(!matches(f,c.when))
+      assert(!matches(f,d.nodes.stack.choices.find(x=>x.next==='depose').when))
+      apply(f,{set:{'r-bell':'hand'}})
+    }
+    assert(matches(f,c.when))
+    const take=d.nodes[key].choices[0]
+    assert(apply(f,take.apply)&&!apply(f,take.apply))
+    assert(!matches(f,c.when))
+  }
+  assert.equal(s.story.fitchContradictions,true)
+  const cash=s.caps
+  const grant=(paid?d.nodes.stack:d.nodes.depose).choices.find(c=>c.apply?.once==='last-run')
+  assert(matches(f,grant.when)&&apply(f,grant.apply)&&!apply(f,grant.apply))
+  assert.equal(s.caps,cash-(paid?20:0))
+  assert.equal(entry(f,d),'through')
+  assert.equal(s.story.fitchWitness,!paid)
+  v.deaths.fitch=true
+  apply(f,X.page(root,'scales').actors.find(a=>a.id==='fitch').onDeath)
+  assert(!s.story.fitchWitness&&s.story.fitchContradictions)
+}
+console.log('PASS Signed originals require completed work, payment or deposition once, testimony requires a living witness.')

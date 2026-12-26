@@ -1,6 +1,7 @@
 // The service road is the last common address recorded by Vault City.
 // Both road signs and the bypass have to be reached on foot.
 import {plot,register,light,low,narrow,flat,look,use,weapon,link,mix,yes,no,node,opt,leave,talk,flag} from './author.mjs'
+import {appendChanges} from './amendments.mjs'
 import {rulings} from './bond.mjs'
 const mass={sight:true,channels:{shot:true,cover:.94,sound:.5,damage:true,light:.76}}
 const hand=(health=24)=>({hp:health,faction:'escort',ai:'guard',...weapon('pistol',1,22)})
@@ -141,6 +142,7 @@ export function pipeline(root,reg){
   for(const [k,[,paper]] of Object.entries(rulings))root.tokens['pass-'+k.toLowerCase()]=paper
   const pen=work(root,reg)
   hearing(root)
+  appendChanges(root)
   const b=register(root,plot(reg,'scales','Gecko pipeline · The common scales',2120,1248),'city')
   road(b,199)
   b.wall('south',-1,8.25,'u',['safety-u',2,'safety-u'])
