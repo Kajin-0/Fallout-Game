@@ -12,7 +12,7 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 | Base | Main, origin/main and live GitHub matched `0c1b51d9ec9a53b94357233468573ad0630e7996`. Tested F02 application `fd39173` |
 | Clock | 2026-12-26 UTC · 04:04:58 start, epoch 1798257898 · 16:39:58 feature freeze · 17:34:58 package gate · 18:04:58 hard stop, epoch 1798308298 |
 | Private record | Artifact ID `F03.osOZRRZg` · LAUNCH_BRIEF.md, CLOCK.txt, STATUS.txt, checkpoints, logs and proof |
-| Next | Register and inspect a settlement kit. Measure loading, draw order, scene selection and travel on the new project runtime. |
+| Next | Bound regional loading, reduce offscreen draws, measure stress and transition costs. Then connect authorable behavior and game saves. |
 
 ### F03 acceptance
 
@@ -38,6 +38,10 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 - 04:44 UTC · +39 min · Project model `7aa41c3` and workbench `d4f5d25` keep v1 standalone maps. Fourteen assemblies, linked levels, project-wide undo, inspector, masks, pinning, floor tools and local CLI in place. Tested save, browser refresh, import/export, F5 real car change, both sides of a working door, plus CLI create, edit, inspect, validate, manifest, render and playcheck. See logs/desk-project3.log, logs/cli.log and the proof/desk-project3 captures. New tests caught and fixed the scatter argument and an unsupported door orientation assumption. Source previews preserve the v1 draft. People panel awaits content authoring.
 
 - Three crossings in logs/cross-first.log held the same live player, health and clock. Round-trip door state stayed open and the original stayed closed. Initial two-level transition times were 236, 221 and 194 ms. Original Act I passed 147 checks again after the spatial change. Supplemental Vest diagnostic passed.
+
+- 05:06 UTC · +61 min · Registration checkpoint `3454925`. Read one supplied sheet at a time. Inspected crops and comparisons, excluded fused text and broken alpha, retained 809 unique cuts (114 ground, 26 roofs, 169 walls, 500 props). Verified 238 unchanged, including source order and byte-equivalent images. Of these 809, 796 have an editor-only old-sheet crop. The 13 item cuts use a different old layout. Tested all 30 opening centers against movement and nine samples per closed leaf through the middle of the image. Visual joint review covers 12 assemblies. Approvals remain for the User. See logs/import-trim.log, logs/kit-trim-verify.log and proof/kit-joined.
+
+- F02 seeded stress ran on a private source copy with the validator cap raised from 1,200 to 15,000 only. Headless Canvas pan including a one-pixel read took 53.6 ms median, 64.3 ms p95 at 10,000 objects. See logs/lift-cap.diff and proof/f02-stress.
 
 ## F02 archive
 
