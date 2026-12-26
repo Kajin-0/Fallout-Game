@@ -28,12 +28,13 @@ for(const a of c.cells){
   }
 }
 assert(across>=7)
-const lamp={minute:1320,flags:{'m-dark':true,'m-beam':true}}
-const cut={...lamp,flags:{'m-dark':true}}
+const lamp={minute:1320,flags:{'m-dark':true,'m-truck':true,'m-beam':true}}
+const cut={...lamp,flags:{'m-dark':true,'m-truck':true}}
 const ring=(zone,k)=>nightCover(s,s.ids.get(k).o,zone)
 assert.equal(ring(lamp,'slate'),0)
 assert.equal(ring(lamp,'lantern'),12)
 assert.equal(ring(cut,'slate'),12)
+assert.equal(ring({...lamp,flags:{'m-dark':true,'m-beam':true}},'slate'),12,'An absent truck never lights a target')
 assert.equal(ring({minute:600,flags:cut.flags},'slate'),0)
 const cover=s.cells.filter(p=>!nightCover(s,p,lamp))
 assert(cover.length>8&&cover.length<80)
