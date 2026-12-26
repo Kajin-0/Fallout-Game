@@ -6,6 +6,23 @@
     let seed=227404;
     Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   }
+  const query=new URL(location.href).searchParams;
+  window.combatStats=()=>combatPages.stats();
+  const quality=query.get('quality');
+  window.mapperFidelity=quality==='source'||quality==='compact'?quality:'normal';
+  if(query.get('animation')!=='eager'){
+    window.installMapperBanks=async(pages,family)=>{
+      const {shelves}=await import('./motion.mjs');
+      // Original districts switch synchronously. Keep their roster in the
+      // shared bank. Projects can prepare only their incoming residents.
+      const districts=query.has('frontier')?Object.values(SERVANTS_ZONES).flatMap(z=>
+        (z.zoneActors||[]).map(a=>({skin:a.skin,weapon:NPC_COMBAT_SPECS[a.id]?.weapon}))):[];
+      const low=quality==='compact'||navigator.deviceMemory<=4;
+      const shelf=shelves({pages,human:humanSheets,run:runSheets,loader:loadImage,goods,family,districts,limit:(low?80:192)*1048576});
+      window.mapperBanks=shelf;
+      await shelf.initial();
+    };
+  }
   const memory = new Map();
   Object.defineProperty(window, 'localStorage', {value:{
     getItem: k => memory.get(k) ?? null,
@@ -213,6 +230,7 @@
   }
   function warmCast(map,valid){
     const requests=[];
+    const animation=window.mapperBanks?.ensure(state,map.actors);
     for(const t of map.actors||[]){
       const skin=t.skin||'Peasant',img=art.cast[skin];
       if(t.appearance)requests.push([Appearance.page(t.appearance)]);
@@ -224,7 +242,7 @@
       else if(skin==='Rat')requests.push([rats.page()]);
       else if(skin==='Radscorpion')requests.push([art.rad]);
     }
-    return window.mapperSession.bitmaps.warm(requests,valid);
+    return Promise.all([window.mapperSession.bitmaps.warm(requests,valid),animation]);
   }
   window.startMapperPlay = async (zone,blob,back,session) => {
     exit=back;
@@ -232,6 +250,14 @@
     while (!ready) {
       if (performance.now()-start>60000) throw Error('Servants could not finish loading its banks.');
       await new Promise(requestAnimationFrame);
+    }
+    // A restore may arrive holding a weapon that has never been seen by
+    // this frame. The old scene must remain coherent until every required
+    // page is loaded. Adopt the restored state only after that boundary.
+    if(session&&window.mapperBanks){
+      const spec=session.root.hero||{};
+      const gear=session.options.shared?state:session.options.restore?.hero||{...spec,hands:[spec.weapon,null]};
+      await mapperBanks.ensure(gear,zone.mapper.scene.map.actors,true,true);
     }
     window.mapperSession=session||null;
     session?.attach({
@@ -257,12 +283,14 @@
     if(session){
       installProject(session);
       warmMotion();
-      warmCast(zone.mapper.scene.map);
+      warmCast(zone.mapper.scene.map).catch(e=>warn(e.message));
     }
     await enterRegion(zone,blob,true);
   };
   async function enterRegion(zone,blob,initial=false) {
     const old=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID];
+    const crew=zone.mapper.scene.map.actors||[];
+    if(!initial)await window.mapperBanks?.ensure(state,crew);
     if(!zone.mapper.ground){
       zone.plate=URL.createObjectURL(blob);
       const warm=new Image();
@@ -319,6 +347,7 @@
     }
     if(initial&&!window.mapperSession?.options.restore&&!campaign)state.history=[];
     window.mapperSession?.arrive(zone);
+    await window.mapperBanks?.ensure(state,crew,true);
     if(window.mapperSession)renderDrops21();
     if(initial){
       if(window.mapperSession?.options.restore)update('Resumed in '+zone.title+'.');

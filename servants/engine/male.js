@@ -276,6 +276,11 @@ const maleMotion = (() => {
   return humanFrames[skin][k][i][row];
  }
  async function load(){
+  if(window.installMapperBanks){
+   sheets.length=humanSheets.length;
+   runPages.length=runSheets.length;
+   return window.installMapperBanks({human:sheets,run:runPages},family);
+  }
   await Promise.all([
    ...runSheets.map(async(src,i)=>{runPages[i]=await loadImage('Run '+i,src,60000)}),
    ...humanSheets.map(async(src,i)=>{sheets[i]=await loadImage('Human motion '+i,src,60000)})
@@ -319,7 +324,9 @@ const maleMotion = (() => {
  }
  function draw(g,skin,row,pose,x,y,h){
   const [page,u,v,w,a,ox,oy]=rect(skin,row,pose),s=h/232.5/(skin==='Vault'?1.5:1);
-  combatPages.blit(g,(pose.includes('/Run:')?runPages:sheets)[page],u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
+  const image=(pose.includes('/Run:')?runPages:sheets)[page];
+  if(!image)throw Error('Unavailable motion page '+[skin,pose,row,page].join('/'));
+  combatPages.blit(g,image,u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
  }
  const duration=id=>id?(family(id)==='spear'?800:480):0;
  const equip=(id,i)=>authored(id)?frame(id,'Equip',i):gunPose18('Equip',i);
@@ -606,9 +613,12 @@ const combatPages=(()=>{
     const bank=sources.get(name);
     if(bank)indexed.set(img,bank);
   }
-  const budget=(navigator.deviceMemory&&navigator.deviceMemory<=4?80:176)*1048576;
+  const budget=(window.mapperFidelity==='compact'||navigator.deviceMemory&&navigator.deviceMemory<=4?80:176)*1048576;
   const pages=new Map();
-  let wanted=new Map(),last='',running=false,bytes=0;
+  let wanted=new Map(),last='',running=false,bytes=0,created=0,retired=0;
+  function discard(im,bm){
+    bytes-=4*bm.width*bm.height;pages.delete(im);bm.close();retired++;
+  }
   const wait=()=>new Promise(resolve=>typeof requestIdleCallback==='function'?
     requestIdleCallback(()=>resolve(),{timeout:350}):setTimeout(resolve,24));
   async function fill(){
@@ -638,13 +648,21 @@ const combatPages=(()=>{
           if(src===im&&im.decode)await im.decode();
           const bm=await createImageBitmap(src,{resizeWidth:w,resizeHeight:h,resizeQuality:'high'});
           if(!wanted.has(im)){bm.close();continue}
-          pages.set(im,bm);bytes+=4*w*h;
+          // Retain a neighboring crew's combat poses until another active
+          // crew actually needs the space. A prepared native donor or head
+          // is already available at a higher resolution in the field cache.
+          const size=4*bm.width*bm.height;
+          for(const [source,old] of pages){
+            if(bytes+size<=budget)break;
+            if(!wanted.has(source))discard(source,old);
+          }
+          pages.set(im,bm);bytes+=size;created++;
         }catch{wanted.delete(im)} // Ordinary drawImage remains the fallback.
       }
     }finally{running=false}
   }
   function plan(){
-    if(packed||typeof createImageBitmap!=='function'||!ready||!state||!art.cast)return;
+    if(window.mapperFidelity==='source'||packed||typeof createImageBitmap!=='function'||!ready||!state||!art.cast)return;
     const zone=window.ACTIVE_ZONE_ID,skin=playerSkin(),item=handAction(state),cp=state.companion;
     const key=[zone,skin,item,cp?.id,cp?.weapon,state.story?.day].join('/');
     if(key===last)return;
@@ -664,12 +682,17 @@ const combatPages=(()=>{
     if(cp)weapon(cp.skin,cp.weapon);
     const actors=Object.values(state.npcCombat||{}).filter(t=>t.zoneId===zone&&!t.dead);
     for(const t of actors)if(t.skin==='Combat')weapon(t.skin,t.weapon);
-    for(const t of actors)if(t.appearance)add(Appearance.page(t.appearance),.52);
+    if(!window.mapperSession)for(const t of actors)if(t.appearance)add(Appearance.page(t.appearance),.52);
     for(const t of actors)if(t.skin!=='Combat')weapon(t.skin,t.weapon);
     if(!maleMotion.authored(item))add(art.strikes[skin]);
-    for(const t of actors)if(t.appearance)add(art.cast[t.skin],.46);
-    for(const [im,bm] of pages)if(!next.has(im)){
-      bytes-=4*bm.width*bm.height;pages.delete(im);bm.close();
+    if(!window.mapperSession){
+      for(const t of actors)if(t.appearance)add(art.cast[t.skin],.46);
+      for(const [im,bm] of pages)if(!next.has(im))discard(im,bm);
+    }else{
+      for(const im of next.keys()){
+        const bm=pages.get(im);
+        if(bm){pages.delete(im);pages.set(im,bm)}
+      }
     }
     wanted=next;fill();
     window.mapperSession?.api.warmMotion?.();
@@ -694,5 +717,5 @@ const combatPages=(()=>{
     const sx=bm.width/img.naturalWidth,sy=bm.height/img.naturalHeight;
     g.drawImage(bm,u*sx,v*sy,w*sx,h*sy,x,y,dw,dh);
   }
-  return {load,bind,plan,blit,stats:()=>({tiles,hits,misses,pages:pages.size,planned:wanted.size,bytes,budget,running})};
+  return {load,bind,plan,blit,stats:()=>({tiles,hits,misses,pages:pages.size,planned:wanted.size,bytes,budget,running,created,retired})};
 })();

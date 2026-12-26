@@ -4,9 +4,12 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"io/fs"
 	"net"
 	"net/http"
@@ -21,10 +24,11 @@ import (
 )
 
 type site struct {
-	root  *os.Root
-	host  string
-	play  []byte
-	entry string
+	root    *os.Root
+	host    string
+	play    []byte
+	entry   string
+	aliases map[string]string
 }
 
 var types = map[string]string{
@@ -79,6 +83,9 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	if canonical, ok := s.aliases[name]; ok {
+		name = canonical
+	}
 	f, err := s.root.Open(filepath.FromSlash(name))
 	if err != nil {
 		http.NotFound(w, r)
@@ -94,9 +101,83 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, name, stat.ModTime(), f)
 }
 
+// Only art files with equal digests and extensions can share storage.
+// Resolving an alias is internal. The browser still gets its original URL.
+func aliases(root *os.Root) (map[string]string, error) {
+	found := map[string]string{}
+	f, err := root.Open("ART-ALIASES.json")
+	if errors.Is(err, fs.ErrNotExist) {
+		return found, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	if err = json.NewDecoder(f).Decode(&found); err != nil {
+		return nil, err
+	}
+	for a, b := range found {
+		media := func(n string) bool {
+			ext := path.Ext(n)
+			return fs.ValidPath(n) && !strings.ContainsAny(n, "\\:") &&
+				(ext == ".png" || ext == ".webp" || ext == ".jpg") &&
+				(strings.HasPrefix(n, "servants/art/") || strings.HasPrefix(n, "kit/"))
+		}
+		if !media(a) || !media(b) || path.Ext(a) != path.Ext(b) || strings.Split(a, "/")[0] != strings.Split(b, "/")[0] || found[b] != "" {
+			return nil, errors.New("Invalid art alias")
+		}
+	}
+	return found, nil
+}
+
+func integrity(root *os.Root, links map[string]string) error {
+	inventory, err := root.Open("SHA256SUMS")
+	if err != nil {
+		return err
+	}
+	defer inventory.Close()
+	table, err := io.ReadAll(inventory)
+	if err != nil {
+		return err
+	}
+	checked := map[string]bool{}
+	for _, line := range strings.Split(strings.TrimSpace(string(table)), "\n") {
+		want, name, ok := strings.Cut(strings.TrimSuffix(line, "\r"), "  ")
+		if !ok || len(want) != 64 || !fs.ValidPath(name) || strings.ContainsAny(name, "\\:") {
+			return errors.New("Invalid installation inventory")
+		}
+		file, err := root.Open(filepath.FromSlash(name))
+		if err != nil {
+			return err
+		}
+		h := sha256.New()
+		_, err = io.Copy(h, file)
+		file.Close()
+		if err != nil {
+			return err
+		}
+		if want != fmt.Sprintf("%x", h.Sum(nil)) {
+			return fmt.Errorf("Changed or incomplete file %s", name)
+		}
+		checked[name] = true
+	}
+	for _, name := range links {
+		if !checked[name] {
+			return errors.New("Missing shared art")
+		}
+	}
+	if !checked["servants/index.html"] || !checked["kit/catalog.json"] {
+		return errors.New("Missing installation inventory")
+	}
+	fmt.Println("Verified", len(checked), "installed files and", len(links), "art aliases.")
+	return nil
+}
+
 func run() error {
 	baseName := strings.TrimSuffix(filepath.Base(os.Args[0]), filepath.Ext(os.Args[0]))
 	game := flag.Bool("game", strings.EqualFold(baseName, "DryWells"), "Play the settlement directly")
+	frontier := flag.Bool("frontier", strings.EqualFold(baseName, "NorthernFrontier"), "Play the regional campaign")
+	verify := flag.Bool("verify", false, "Check all files against the included inventory and exit")
 	port := flag.Int("port", 8175, "Loopback port")
 	auto := flag.Bool("open", runtime.GOOS == "windows", "Open the default browser on Windows")
 	flag.Parse()
@@ -113,6 +194,13 @@ func run() error {
 		return err
 	}
 	defer root.Close()
+	table, err := aliases(root)
+	if err != nil {
+		return err
+	}
+	if *verify {
+		return integrity(root, table)
+	}
 	for _, file := range []string{"kit/catalog.json", "servants/mapper/index.html", "servants/mapper/mile-nine-b.json", "servants/mapper/game.html", "servants/mapper/dry-wells.json"} {
 		if _, err := root.Stat(filepath.FromSlash(file)); err != nil {
 			return errors.New("Extract the entire ZIP before starting World Mapper.")
@@ -138,9 +226,18 @@ func run() error {
 		entry = "/mapper/game.html"
 		title = "Dry Wells"
 	}
+	if *frontier {
+		entry = "/mapper/frontier.html"
+		title = "The Northern Frontier"
+		if _, err := root.Stat(filepath.FromSlash("servants/mapper/frontier.html")); err != nil {
+			return errors.New("Extract the complete campaign package.")
+		}
+	}
 	url := "http://" + host + entry
 	fmt.Println(title, "  ", url)
-	if *game {
+	if *frontier {
+		fmt.Println("F2 roads. F6 quick save. F7 load, export or start again.")
+	} else if *game {
 		fmt.Println("F1 controls. F6 quick save. F7 load, export or start again.")
 	} else {
 		fmt.Println("Open a project, then press F5 to play or return.")
@@ -151,7 +248,7 @@ func run() error {
 			fmt.Println("Open the address above in a desktop browser.")
 		}
 	}
-	server := http.Server{Handler: &site{root, host, play, entry}, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second}
+	server := http.Server{Handler: &site{root, host, play, entry, table}, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second}
 	return server.Serve(listener)
 }
 

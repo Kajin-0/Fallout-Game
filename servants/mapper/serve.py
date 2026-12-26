@@ -2,6 +2,7 @@
 import argparse
 import http.server
 import io
+import json
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -24,6 +25,15 @@ class MapperHandler(http.server.SimpleHTTPRequestHandler):
             base, name = ROOT, route[1:]
         else:
             return str(ROOT / "missing")
+        if self.server.aliases:
+            prefix = "kit/" if base == self.server.kit else "servants/"
+            new = self.server.aliases.get(prefix + name)
+            if new is not None:
+                if (not new.startswith(prefix) or Path(new).suffix != Path(name).suffix or
+                        Path(new).suffix not in {".png", ".webp", ".jpg"} or
+                        prefix == "servants/" and not new.startswith(prefix + "art/")):
+                    return str(ROOT / "missing")
+                name = new.removeprefix(prefix)
         file = (base / name.lstrip("/")).resolve()
         if not file.is_relative_to(base) or ".." in Path(name).parts:
             return str(ROOT / "missing")
@@ -75,15 +85,20 @@ if __name__ == "__main__":
     parser.add_argument("--kit", type=Path, required=True)
     parser.add_argument("--port", type=int, default=8174)
     parser.add_argument("--game", action="store_true", help="Open Dry Wells directly")
+    parser.add_argument("--frontier", action="store_true", help="Open the regional campaign directly")
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
     if not (args.kit / "catalog.json").is_file():
         parser.error("Point --kit at the output of import_kit.py build")
     with Server(("127.0.0.1", args.port), MapperHandler) as httpd:
         httpd.kit = args.kit.resolve()
+        index = ROOT.parent / "ART-ALIASES.json"
+        httpd.aliases = json.loads(index.read_text(encoding="utf8")) if index.is_file() else {}
         httpd.verbose = args.verbose
         httpd.entry = "/mapper/game.html" if args.game else "/mapper/"
         title = "Dry Wells" if args.game else "World Mapper"
+        if args.frontier:
+            title, httpd.entry = "The Northern Frontier", "/mapper/frontier.html"
         print(f"{title}   http://127.0.0.1:{httpd.server_port}{httpd.entry}", flush=True)
         try:
             httpd.serve_forever()

@@ -95,7 +95,9 @@ async function engine(){
     el.onload=ok
     el.onerror=()=>fail(Error('The district entry failed to load.'))
   })
-  el.src='../playtest.html?frontier=1'
+  const query=new URLSearchParams({frontier:'1'})
+  for(const k of ['quality','animation'])if(params.has(k))query.set(k,params.get(k))
+  el.src='../playtest.html?'+query
   host.append(el)
   try{
     await loaded
@@ -133,7 +135,7 @@ async function resume(save){
     }
     if(save){
       active=repo.unpack(JSON.stringify(save))
-      live.restore(Records.legacy(active),active.location==='field')
+      await live.restore(Records.legacy(active),active.location==='field')
       if(active.location==='field'){
         $('message').textContent='Returning to '+X.page(root,active.field.visit.here).title+'…'
         await mountMap(active.field.visit.here,active.field)

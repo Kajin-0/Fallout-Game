@@ -18,7 +18,8 @@ export async function connect(hooks,tell){
     const raw=serializeGame21('Northern Frontier',false)
     return JSON.parse(JSON.stringify({v:raw.v,player:raw.player,zoneId:raw.zoneId,state:raw.state}))
   }
-  function restore(raw,field){
+  async function restore(raw,field){
+    await window.mapperBanks?.ensure(raw.state,[],true,true)
     // Slot -1 is private to this isolated frame and cannot be selected in
     // the district interface. Run the actual v21 upgrade and restore code.
     const key=SAVE_PREFIX21+'-1'

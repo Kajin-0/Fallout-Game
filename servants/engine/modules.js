@@ -6930,6 +6930,10 @@ function deduct16(s,id,i){
 }
 function inventory(selection){
  hint('');
+ // Reserve optional locomotion and armament pages while browsing the pack.
+ // Ordinary district and single-file loads already have every page.
+ const reserve=()=>window.mapperBanks?.ensure(state,window.mapperSession?.map.actors,false,true);
+ reserve()?.catch(e=>warn(e.message));
  const entry=startPack18();
  let command=false,chosen=null,hover=null,angle=2,gesture,ignore=false,closePopup=null;
  const held=i=>state.hands[i];
@@ -7104,6 +7108,15 @@ function inventory(selection){
  }
  function move(src,tgt){
   if(!legal(src,tgt))return audio.play('denied');
+  if(window.mapperBanks){
+   const loading=reserve();
+   if(loading){
+    loading.then(()=>{
+     if(entry===pack18&&modal.open&&root.contains(src)&&root.contains(tgt))move(src,tgt);
+    },e=>warn(e.message));
+    return;
+   }
+  }
   const id=src.dataset.loot,from=src.dataset.bin,to=tgt.dataset.bin;
   if(goods[id].kind==='Ammo'){if(load18(id,tgt.dataset.loot))commit(weaponSfx2274(tgt.dataset.loot).reload);else audio.play('denied');return}
   if(to==='self')return self(src);

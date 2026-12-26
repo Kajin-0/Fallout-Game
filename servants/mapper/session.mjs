@@ -28,7 +28,7 @@ export function snapshotDoors(save,map){
   for(const o of map.objects)if(o.door)region.doors[o.id]={open:o.door.open,locked:!!o.door.locked}
 }
 function plateKey(map){
-  return JSON.stringify([map.id,map.objects.map(o=>[o.x,o.y,o.proto,o.door?.open,o.door?.locked])])
+  return JSON.stringify([map.id,map.objects.map(o=>[o.x,o.y,o.proto,!!o.door?.open,!!o.door?.locked])])
 }
 function remember(plates,id,{base,roofs}){
   const size=[base,...[...roofs.values()].map(r=>r.top)].reduce((a,c)=>a+c.width*c.height*4,0)
@@ -67,13 +67,15 @@ export async function prepare(map,kit,plates,provisional){
 
 export function createSession(root,kit,frame,options={}){
   const visit=options.restore?structuredClone(options.restore.visit):initialState(root,options.active)
-  const bitmaps=neighborhood(options.banks)
+  const compact=new URLSearchParams(globalThis.location?.search).get('quality')==='compact'
+  const bitmaps=neighborhood(options.banks||(compact?{limit:128*1048576}:undefined))
   const plates=workingSet(options.plateBudget??(navigator.deviceMemory<=4?64:144)*1048576)
   const telemetry={trips:[],enters:[],errors:[]}
   let api,zone,busy=false,arrival,armed=false
   const optionsChanged=()=>options.change?.(visit,zone)
   const session={root,visit,telemetry,bitmaps,options,get api(){return api},get zone(){return zone},
-    stats:()=>({...kit.stats?.(),plates:plates.stats(),actors:bitmaps.stats()}),get busy(){return busy},get area(){return localState(visit)},get map(){return zone.mapper.scene.map},
+    stats:()=>({...kit.stats?.(),plates:plates.stats(),actors:bitmaps.stats(),
+      motion:frame.contentWindow?.mapperBanks?.stats(),combat:frame.contentWindow?.combatStats?.()}),get busy(){return busy},get area(){return localState(visit)},get map(){return zone.mapper.scene.map},
     attach,arrive,travel,
     // Only the campaign controller can issue regional crossings. Local
     // exits above and below ground still require their approach hex.
@@ -119,10 +121,8 @@ export function createSession(root,kit,frame,options={}){
   // One speculative route, two requests at a time. Never decode all neighbors
   // on entry. Only the final crossing can change region, time or permissions.
   let destination,scouting=false,provisional
-  async function precompose(map,live){
-    const key=plateKey(map)
-    const scene=W.compile(map,kit.reg)
-    provisional={key,scene}
+  async function precompose(draft,live){
+    const {key,scene}=draft
     if(plates.read(key))return
     const pass=floorPass(scene,kit.art)
     let row
@@ -148,8 +148,18 @@ export function createSession(root,kit,frame,options={}){
     try{
       const live=()=>frame.isConnected&&!busy&&destination===goal
       const pieces=X.manifest(next,kit.reg).pieces
-      await Promise.all([api.warmCast(next,live),kit.warm(pieces,live)])
-      if(live()&&kit.ready(pieces)&&options.direct)await precompose(regionMap(root,visit,next.id),live)
+      const scene=async()=>{
+        if(!options.direct){await kit.warm(pieces,live);return}
+        // Prepare the graph before the plate. A heavy resident sheet need
+        // not delay either, particularly on the short descent to the shaft.
+        await new Promise(r=>requestAnimationFrame(r))
+        if(!live())return
+        const map=regionMap(root,visit,next.id)
+        const draft=provisional={key:plateKey(map),scene:W.compile(map,kit.reg)}
+        await kit.warm(pieces,live)
+        if(live()&&kit.ready(pieces))await precompose(draft,live)
+      }
+      await Promise.all([api.warmCast(next,live),scene()])
     }catch{
       // Preparation on arrival retries missing pieces and reports failures.
     }finally{

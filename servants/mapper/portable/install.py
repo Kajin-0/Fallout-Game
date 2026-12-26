@@ -1,0 +1,200 @@
+"""Create a fresh local installation or a non-destructive differential copy.
+
+Only explicit game inputs enter the installation. Run from a clean checkout
+or an exported revision. Use directories outside the checkout for output,
+kit, launcher support and cache. The cache never owns an original file.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path, PurePosixPath
+import re
+import shutil
+import subprocess
+
+ENTRY = Path(__file__).resolve().parent
+SOURCE = ENTRY.parents[2]
+MEDIA = {'.png', '.jpg', '.webp'}
+SUPPORT = ['WorldMapper', 'WorldMapper.exe', 'Launch.py', 'GO-LICENSE.txt', 'START-HERE.txt']
+SCRIPTS = ('NorthernFrontier', 'DryWells')
+EXECUTABLES = {'WorldMapper', 'WorldMapper.exe', *SCRIPTS}
+
+
+def require(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def encoded(data):
+    return (json.dumps(data, sort_keys=True, ensure_ascii=False, separators=(',', ':')) + '\n').encode()
+
+
+def path(name):
+    value = PurePosixPath(name)
+    require(name == value.as_posix() and not value.is_absolute() and
+            not {'..', '.'}.intersection(value.parts) and not re.search(r'[\\:\x00-\x1f]', name),
+            'Unsafe path ' + repr(name))
+    return value
+
+
+def read_index(base):
+    lines = (base / 'SHA256SUMS').read_text(encoding='utf8').splitlines()
+    index = {}
+    for row in lines:
+        code, name = row.split('  ', 1)
+        path(name)
+        require(name not in index and re.fullmatch('[0-9a-f]{64}', code), 'Invalid inventory')
+        index[name] = code
+    return index
+
+
+def check(root):
+    index = read_index(root)
+    for name, sha in index.items():
+        file = root / name
+        require(file.is_file() and not file.is_symlink() and digest(file.read_bytes()) == sha, 'Damaged ' + name)
+    links = json.loads((root / 'ART-ALIASES.json').read_bytes())
+    for src, target in links.items():
+        require(target in index and src not in index and path(src).suffix == path(target).suffix and
+                path(src).suffix in MEDIA and src.split('/')[0] == target.split('/')[0], 'Broken alias '+src)
+    print('Verified', len(index), 'files and', len(links), 'shared art paths')
+    return index
+
+
+def emit(dest, name, data):
+    item = dest / path(name)
+    item.parent.mkdir(parents=True, exist_ok=True)
+    with item.open('xb') as handle:
+        handle.write(data)
+    if name in EXECUTABLES:
+        item.chmod(0o755)
+
+
+def copy_delta(base, changes, dest):
+    """Read a local overlay into a new installation. Never update in place."""
+    old, new = check(base), read_index(changes)
+    require(not dest.exists(), 'Use a new output directory')
+    for name, code in new.items():
+        source = base if old.get(name) == code else changes
+        data = (source / name).read_bytes()
+        require(digest(data) == code, 'Invalid change '+name)
+        emit(dest, name, data)
+    emit(dest, 'SHA256SUMS', (changes / 'SHA256SUMS').read_bytes())
+    check(dest)
+
+
+def inputs(kit, support):
+    yield 'servants/index.html', (SOURCE / 'servants/index.html').read_bytes()
+    for directory in ['art', 'data', 'engine', 'mapper']:
+        base = SOURCE / 'servants' / directory
+        for file in sorted(base.rglob('*')):
+            if not file.is_file() or '__pycache__' in file.parts:
+                continue
+            name = file.relative_to(SOURCE).as_posix()
+            require(not file.is_symlink() and file.suffix.lower() in
+                    MEDIA | {'.svg', '.js', '.mjs', '.cjs', '.py', '.go', '.md', '.css', '.html', '.json', '.woff2', '.ttf'},
+                    'Unsupported source file '+name)
+            yield name, file.read_bytes()
+    catalog = json.loads((kit / 'catalog.json').read_bytes())
+    files = {q['file'] for q in catalog.get('guides', {}).values()}
+    files.update(row[slot] for row in catalog['pieces'] for slot in ('art', 'thumb'))
+    yield 'kit/catalog.json', (kit / 'catalog.json').read_bytes()
+    for name in sorted(files):
+        require(path(name).suffix in MEDIA, 'Unknown kit format')
+        yield 'kit/'+name, (kit / name).read_bytes()
+    for name in SUPPORT:
+        source = support / ('bin' if name.startswith('WorldMapper') else '') / name
+        yield name, source.read_bytes()
+    for name, mode in zip(SCRIPTS, ['--frontier', '--game']):
+        yield name, ('#!/bin/sh\nexec "$(dirname "$0")/WorldMapper" '+mode+' "$@"\n').encode()
+        yield name+'.cmd', ('@echo off\r\n"%~dp0WorldMapper.exe" '+mode+' %*\r\n').encode()
+
+
+def build(opt):
+    require(not opt.dest.exists(), 'Use a new destination')
+    require(re.fullmatch('[0-9a-f]{40}', opt.revision), 'Expected an exact application revision')
+    for folder in [opt.cache, opt.dest, opt.kit, opt.support]:
+        require(not folder.resolve().is_relative_to(SOURCE), 'Working and private files belong outside the checkout')
+    regions = json.loads(subprocess.check_output(
+        ['node', str(ENTRY / 'regions.mjs'), str(opt.kit / 'catalog.json')]))
+    old = check(opt.base) if opt.base else {}
+    table, links, seen, index = {}, {}, {}, {}
+    reused = created = duplicate = unchanged = written = 0
+
+    def add(name, data, media=False):
+        nonlocal reused, created, duplicate, unchanged, written
+        key, ext = digest(data), path(name).suffix
+        require(name not in index and name not in links, 'Duplicate entry '+name)
+        if media:
+            identity = (name.split('/')[0], key, ext)
+            if identity in seen:
+                links[name] = seen[identity]
+                duplicate += len(data)
+                return
+            seen[identity] = name
+            table[name] = [key, len(data)]
+        cache = opt.cache / key[:2] / key
+        if not cache.exists():
+            emit(opt.cache, key[:2]+'/'+key, data)
+            created += len(data)
+        else:
+            require(digest(cache.read_bytes()) == key, 'Invalid cache object '+key)
+            reused += len(data)
+        index[name] = key
+        if old.get(name) == key:
+            unchanged += len(data)
+            return
+        # Independent files allow manual local edits without mutating a
+        # previous trial or the content store.
+        file = opt.dest / name
+        file.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(cache, file)
+        if name in EXECUTABLES:
+            file.chmod(0o755)
+        written += len(data)
+
+    for name, data in inputs(opt.kit, opt.support):
+        add(name, data, path(name).suffix in MEDIA)
+    add('REVISION.txt', (opt.revision+'\n').encode())
+    add('ART-ALIASES.json', encoded(links))
+    add('dependencies/media.json', encoded(table))
+    for key, group in regions.pop('regions').items():
+        group['content'] = {name:table[links.get(name, name)][0] for name in group['static']}
+        add('dependencies/regions/'+key+'.json', encoded(group))
+    add('dependencies/common.json', encoded(regions))
+    inventory = ''.join(index[k]+'  '+k+'\n' for k in sorted(index)).encode()
+    emit(opt.dest, 'SHA256SUMS', inventory)
+    if not opt.base:
+        check(opt.dest)
+    print(json.dumps(dict(files=len(index), media=len(table), aliases=len(links), deduplicatedBytes=duplicate,
+                          cacheHitBytes=reused, createdBytes=created, immutableBytes=unchanged,
+                          writtenBytes=written+len(inventory), delta=bool(opt.base))))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest='action', required=True)
+    b = commands.add_parser('build')
+    for name in ['kit', 'support', 'cache', 'dest']:
+        b.add_argument('--'+name, type=Path, required=True)
+    b.add_argument('--revision', required=True)
+    b.add_argument('--base', type=Path, help='Write a local delta with a full inventory instead of a full installation')
+    a = commands.add_parser('apply')
+    for name in ('base', 'delta', 'dest'):
+        a.add_argument(name, type=Path)
+    commands.add_parser('check').add_argument('dest', type=Path)
+    opt = parser.parse_args()
+    if opt.action == 'build':
+        build(opt)
+    elif opt.action == 'check':
+        check(opt.dest)
+    else:
+        copy_delta(opt.base, opt.delta, opt.dest)
+
+
+if __name__ == '__main__':
+    main()
