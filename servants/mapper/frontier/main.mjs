@@ -11,6 +11,7 @@ import {createAppeal,leavesCity,appealEffect,ruling} from './bond.mjs'
 import {tripController,roadFacts,consequences} from './stops.mjs'
 import {atlas} from './atlas.mjs'
 import * as A from './almanac.mjs'
+import * as C from './clearance.mjs'
 import * as R from './roads.mjs'
 import {esc} from '../forms.mjs'
 import {loadPanel} from './slots.mjs'
@@ -111,25 +112,20 @@ function orders(){
   if(!r.sweeps)return ''
   const season=settlementStatus(live.state.story)
   return (season?'<div class="small">'+esc(season)+'</div>':'')+A.blocks.map(([id,label,town])=>{
-    const result=r.sweeps[id]?.state
-    const pledge=r.events['aid-'+town]
-    const pending=result==='launched'||!result
-    if(!r.visits[town]&&!result)return ''
-    const order=pending?r.orders[id]:result
-    return '<div class="small">'+esc(label)+' · '+esc(order||result||'no standing order')+
-      (!order&&pledge?action(id):'')+'</div>'
+    const wave=r.sweeps[id],result=wave?.state
+    if(!r.visits[town]&&!result&&!r.events['aid-'+town])return ''
+    const pending=result==='launched'
+    const time=pending?' · '+A.span(wave.at+360-live.state.clockMin)+' to clear':''
+    const report=(pending||!result?r.orders[id]:result)||(pending?'incoming':'no standing order')
+    const actions=C.responses(app,id).map(opt=>'<button class="northAction" data-rescue="'+id+
+      '" data-action="'+opt.act+'">'+esc(opt.label)+'</button>').join('')
+    return '<div class="small">'+esc(label+' · '+report+time)+actions+'</div>'
   }).join('')
-  function action(id){return '<button class="northAction" data-rescue="'+id+'">Pledge this crew to the evacuation</button>'}
 }
 function bindOrders(draw){
   for(const btn of document.querySelectorAll('[data-rescue]'))btn.onclick=()=>{
-    const [id,label,town]=A.blocks.find(([k])=>k===btn.dataset.rescue)
-    const r=active.road
-    if(!r.events['aid-'+town]||r.orders[id])return
-    r.orders[id]='evacuated'
-    r.events['aid-'+town]=false
-    A.announce(r,live.state.clockMin,'Evacuation crew assigned to '+label+'.')
-    checkpoint();draw()
+    C.arrange(app,btn.dataset.rescue,btn.dataset.action)
+    draw()
   }
 }
 function clock(now){
@@ -138,6 +134,7 @@ function clock(now){
   if(news.length){
     if(active.road.events.receipt)live.state.story.trial_tonnes=2
     if(field)settlementFacts(app,field)
+    C.disposition(app)
     if(!chart.open)flash(news.at(-1)+' · F2 for the road book.')
     checkpoint()
   }
@@ -172,7 +169,9 @@ function dismissed(cp){
   checkpoint()
 }
 const pilot=params.get('pilot')==='1'
-const hooks={pilot:pilot?()=>({kit}):null,paused:()=>busy||panel.open||chart.open||!!field?.busy,offer:app.offer,ruling,clock,watch:()=>active?.road.filed!=null&&A.watch(active.road,live.state.clockMin),started,menu:panel.menu,quick,road,dismissed,homePost:id=>!field&&!!active?.field?.visit?.away[id],crossed(){if(!busy&&active)checkpoint()}}
+const hooks={gateClosed:()=>C.gateClosed(active?.road),evacuated:(map,key)=>C.evacuated(active?.road,map,key),
+  crossed(){if(!busy&&active){C.disposition(app);checkpoint()}},
+  pilot:pilot?()=>({kit}):null,paused:()=>busy||panel.open||chart.open||!!field?.busy,offer:app.offer,ruling,clock,watch:()=>active?.road.filed!=null&&A.watch(active.road,live.state.clockMin),started,menu:panel.menu,quick,road,dismissed,homePost:id=>!field&&!!active?.field?.visit?.away[id]}
 
 async function engine(){
   const el=document.createElement('iframe')
@@ -202,15 +201,19 @@ async function mountMap(id,restore,reentry=false,entry){
       checkpoint()
     },setup:s=>{
       s.openRoad=road
+      s.evacuated=(key,map)=>C.evacuated(active.road,map,key)&&!s.visit.deaths[key]
       s.entered=()=>{
         if(!s.busy)leavesCity(s,active.road)
         roadFacts(app,s)
         settlementFacts(app,s)
+        C.volunteers(active.road,s)
+        if(field===s)C.disposition(app)
       }
       s.applied=e=>{
         consequences(app,s,e)
         settle(app,s,e)
         appealEffect(app,s,e)
+        C.volunteers(active.road,s)
         checkpoint()
       }
     }}
@@ -229,6 +232,7 @@ async function mountMap(id,restore,reentry=false,entry){
   await live.launch(zone,blob,session)
   field=session
   active.location='field'
+  C.disposition(app)
 }
 async function resume(save){
   if(busy)return
@@ -254,7 +258,7 @@ async function resume(save){
       if(active.location==='field'){
         $('message').textContent='Returning to '+X.page(root,active.field.visit.here).title+'…'
         await mountMap(active.field.visit.here,active.field)
-      }
+      }else C.disposition(app)
     }else active=null
     if(chart.open)chart.dismiss()
     old.frame?.remove()

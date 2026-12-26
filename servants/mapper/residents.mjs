@@ -8,12 +8,13 @@ export function residents(session){
   const {api,visit}=session
   const steps=new Map(),wait=new Map()
   let roster=[],check=0,wasFighting=false,lastCell
-  const active=a=>!visit.away[a.id]&&matches(session,a.when)
+  const active=(a,mapId)=>!visit.away[a.id]&&matches(session,a.when)&&
+    !session.evacuated?.(a.id,typeof mapId==='string'?mapId:session.map?.id)
   function prepareResidents(z){
     const cast=z.mapper.scene.map.actors||[]
     for(const a of z.zoneActors){
       const spec=cast.find(x=>x.id===a.id)||a
-      a.hiddenWhen=()=>!active(spec)
+      a.hiddenWhen=()=>!active(spec,z.mapper.scene.map.id)
     }
   }
   function enter(){

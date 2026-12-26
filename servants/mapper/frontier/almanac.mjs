@@ -102,6 +102,10 @@ export function sync(r,now){
       r.sweeps[name]={state:'launched',at:t}
       line='Flamer unit dispatched to '+place+'. Six hours to clear the block.'
     }else if(id==='sweep'){
+      if(block==='housing'&&t<r.events.stockUntil&&!r.orders[block]){
+        r.orders[block]='defended'
+        announce(r,t,'The scanners count 147 head. No residents declared. The unit turns back.')
+      }
       sweep.state=r.orders[block]||'lost'
       line=label+' · '+(sweep.state==='lost'?'the occupied block burned.':sweep.state+'.')
     }else r.events[id]=true
@@ -160,7 +164,15 @@ export function checkCalendar(r,s){
   ensure(Object.entries(r.orders).every(([k,v])=>order.includes(k)&&['evacuated','defended'].includes(v)),'Invalid evacuation')
   ensure(Object.entries(r.sweeps).every(([k,v])=>order.slice(0,sent(r)).includes(k)&&time(v?.at)&&
     ['launched','evacuated','defended','lost'].includes(v.state)),'Invalid sweep')
-  ensure(!r.events.first||time(r.events.first),'Invalid release')
+  ensure(!!r.events.dispatch===(sent(r)>0)&&(!sent(r)||r.events.first===r.sweeps.stacks.at),'Invalid release')
+  for(let i=0;i<sent(r);i++){
+    const k=order[i],w=r.sweeps[k]
+    ensure(!i||w.at>=r.sweeps[order[i-1]].at,'Dispatches out of order')
+    const pending=w.at+DAY/4>s.clockMin
+    ensure(pending?w.state==='launched':w.state===(r.orders[k]||'lost'),'Invalid sweep result')
+  }
+  for(const [days,key] of dates)ensure((s.clockMin>=r.filed+days*DAY)===!!r.events[key],'Incorrect survey date')
+  ensure(!r.events.stockUntil||time(r.events.stockUntil-7*DAY),'Invalid livestock protection')
   ensure(!r.events.trial||time(r.events.trial),'Invalid first load')
   ensure(!r.events.receipt||r.events.trial&&r.events.trial+10*DAY<=s.clockMin,'Early freight receipt')
   ensure(!(next(r)?.t<=s.clockMin),'Regional clock is behind')

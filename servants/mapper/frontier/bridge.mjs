@@ -1,5 +1,6 @@
 // Executed in the Servants frame only. The classic engine owns its global
 // state and rules. The parent may request a snapshot, never a live grid.
+import {blocksOnFoot} from './clearance.mjs'
 import {settleLoans} from '../handback.mjs'
 export async function connect(hooks,tell){
   const start=performance.now()
@@ -35,7 +36,15 @@ export async function connect(hooks,tell){
       }
     }finally{localStorage.removeItem(key)}
   }
-  window.frontierExit=hooks.preview?null:{paused:hooks.paused,offer:hooks.offer,road:hooks.road,ruling:hooks.ruling}
+  if(hooks.evacuated)for(const {map,group} of Object.values(blocksOnFoot)){
+    const z=SERVANTS_ZONES[map]
+    for(const a of z?.zoneActors||[]){
+      if(!group.includes(a.id))continue
+      const previous=a.hiddenWhen
+      a.hiddenWhen=()=>previous?.call(a)||!!(hooks.evacuated(map,a.id)&&!state?.npcCombat?.[map+':'+a.id]?.dead)
+    }
+  }
+  window.frontierExit=hooks.preview?null:{gateClosed:hooks.gateClosed,paused:hooks.paused,offer:hooks.offer,road:hooks.road,ruling:hooks.ruling}
   const passTime=advanceClock21
   window.advanceClock21=minutes=>{
     passTime(minutes)
@@ -79,6 +88,7 @@ export async function connect(hooks,tell){
     get boot(){return modal.open&&modal.classList.contains('bootlock2274')},
     time:n=>{advanceClock21(n);tickChems2274()},
     refresh:()=>{renderVitals();renderSlot();renderScene16()},
+    sync:syncNpcVisual,markers:()=>{window.refreshZoneMarkers();renderScene16(0)},
     actor:(id,zone)=>getNpcCombatant(id,zone),
     battle:inBattle,engaged:hasEngagedHostile,
     preload:(map,bitmaps,valid)=>window.mapperLanding(map,bitmaps,valid),

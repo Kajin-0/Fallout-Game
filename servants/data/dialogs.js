@@ -2586,6 +2586,9 @@ window.initServantsModule = function initServantsModule() {
               : 'A heavy brass Vault City notary embosser sits beside blank work-pass sheets and a humming green CRT. Clerk Taggart watches the counter closely.', opts);
       }
       if (id === 'innerGateGuard') {
+        if (window.frontierExit?.gateClosed?.()) return speakAs('Outer Courtyard   /   Inner City Checkpoint', 'Sergeant Stark', 'Vault',
+          'They dropped the steel at dawn. Even my relief is on the wrong side.',
+          [['Step back.', hide]]);
         const cleared = innerPapers(s);
         const opts = [];
         if (!cleared && state.bag.notarySeal) {
@@ -5505,6 +5508,7 @@ window.initServantsModule = function initServantsModule() {
   const citizen = s => s.citizenshipPassed || s.vault8ComputerHacked || s.act1Outcome === 'mainframe';
   const innerPapers = s => citizen(s) || (!s.passRevoked && (s.downtownCleared || state.bag.downtownPass));
   const medicalEntry = s => citizen(s) || s.marshVault8Writ || s.vault8Access || state.bag.vault8Pass;
+  const sealed = to => inner.has(to) && !inner.has(window.ACTIVE_ZONE_ID) && window.frontierExit?.gateClosed?.();
   const crossingGate = to => inner.has(to) && !inner.has(window.ACTIVE_ZONE_ID) &&
     !isNpcDead('innerGateGuard','outerCourtyard');
 
@@ -5512,6 +5516,7 @@ window.initServantsModule = function initServantsModule() {
     const s = st(), from = window.ACTIVE_ZONE_ID;
     if (s.imprisoned) return 'Cell B is sealed. Talk to Barkus or inspect the force-field relay.';
     if (to === from) return '';
+    if (sealed(to)) return 'The Inner Gate has dropped. No traffic in. The road out is still open.';
     if (to === 'vcPerimeterRidge' && !s.ridgeDiscovered &&
         !(via === trail && from === 'outerCourtyard')) return 'Find the ridge trail in the Outer Courtyard first.';
     if (to === 'vcOverflowCistern' && !s.cisternDiscovered &&
@@ -5540,7 +5545,7 @@ window.initServantsModule = function initServantsModule() {
     if (blocked) {
       audio.play('denied');
       update(blocked);
-      if (!s.imprisoned && window.ACTIVE_ZONE_ID === 'outerCourtyard' && crossingGate(ex.to) && !innerPapers(s))
+      if (!s.imprisoned && window.ACTIVE_ZONE_ID === 'outerCourtyard' && !sealed(ex.to) && crossingGate(ex.to) && !innerPapers(s))
         window.runZoneAction('outerCourtyard', 'innerGateGuard');
       return false;
     }
