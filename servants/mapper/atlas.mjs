@@ -63,10 +63,10 @@ export async function inspect(api,id,desk){
     'Source':source.file.split('/').at(-1),'Crop':p.rect.join('  '),'Source pixels':p.pixels.join(' × '),'Placement':count(doc)+' here · '+total+' total',
     'Review':'Grade '+p.grade+' · '+(p.approved?'approved':'review')+' · '+(p.review||[]).join(', ')}
   await kit.prepare?.([id])
-  const ref=p.original||p.reference
+  const ref=kit.catalog.guides?.[p.id]?.file
   api.show(p.label+'  /  '+p.id,'<div class="wide"><section><div class="inline">'+btn('nativeView','Full resolution')+
-    btn('scaleView','Game scale')+(ref?btn('originalView','Guide'):'')+'</div><div class="stage" id="inspectStage"></div>'+
-    '<p>Crosshair marks the floor pin. Orange shows the occupied area. Artwork is stored once at full resolution.</p>'+
+    btn('scaleView','Game scale')+(ref?btn('originalView','Old sheet'):'')+'</div><div class="stage" id="inspectStage"></div>'+
+    '<p>Crosshair marks the pin. Orange shows occupied ground. Old-sheet crops use approximate registration and stay out of play.</p>'+
     '<div class="facts">'+Object.entries(facts).map(([k,v])=>'<span>'+esc(k)+'</span><span>'+esc(v)+'</span>').join('')+
     '</div><code>'+esc(p.rgbaSHA256)+'</code></section><section>'+
     row(btn('favorite',desk.favorites.has(id)?'★ Favorited':'☆ Favorite'),btn('assetUse','Use brush','affirm'))+

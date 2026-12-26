@@ -193,6 +193,15 @@ export function instance(map, proto, at) {
   return {id: proto + '-' + i, proto, x: at.x, y: at.y}
 }
 
+// Fit the leaf behind the lintel. Wide openings require the full roller
+// panel. Keep the silhouette and native scale of both pieces.
+export function leafId(o,p) {
+  if(o.door?.leaf)return o.door.leaf
+  const span=(p.opening[1]-p.opening[0])*p.span
+  return span<=1 ? 'staff-door-'+p.axis
+    : p.axis==='v'?'shutter-v':span<=1.45?'roller':'shutter'
+}
+
 export function describe(o, reg) {
   const p = reg.get(o.proto)
   const {x,y} = o
@@ -204,7 +213,7 @@ export function describe(o, reg) {
   const z = roof ? ROOF : 0
   const scale=o.scale??1, w=p.width*scale, h=roof?72:scale*(p.height || p.width*p.pixels[1]/p.pixels[0])
   const pivot = o.pivot || p.pivot, foot = (o.foot || p.foot).map(v=>v*scale)
-  const slope = o.slope ?? (foot[0]>55 ? -.16 : 0)
+  const slope = o.slope ?? p.slope ?? (foot[0]>55 ? -.16 : 0)
   const rect = {x:anchor.x+ox-w*pivot[0], y:anchor.y+oy-z-h*pivot[1], w, h}
   if (wall && p.overhang) {
     // F02 wall banks have individually measured transparent margins.
@@ -233,8 +242,8 @@ export function describe(o, reg) {
   let leaf=null
   if(o.door&&!o.door.open){
     const [a,b]=p.opening
-    const id=o.door.leaf || (p.axis==='u'?'staff-door-u':'staff-door-v')
-    if(reg.has(id))leaf=describe({id:o.id,proto:id,x:x+dx*((a+b)/2-.5/p.span),y:y+dy*((a+b)/2-.5/p.span)},reg)
+    const id=leafId(o,p),half=(reg.get(id)?.span||1)/2
+    if(reg.has(id))leaf=describe({id:o.id,proto:id,x:x+dx*((a+b)/2-half/p.span),y:y+dy*((a+b)/2-half/p.span)},reg)
   }
   return {o,p,anchor,rect,dx,dy,foot,pivot,slope,solid,sight,shapes,leaf,group:o.group || 'bay'}
 }

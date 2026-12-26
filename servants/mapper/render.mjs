@@ -71,7 +71,7 @@ function shadow(g, e, mask) {
     }
     return
   }
-  if (p.layer!=='props' || p.id==='mat' || p.flat || e.support) return
+  if (p.layer!=='props' || p.id==='mat' || p.flat || p.bakedShadow || e.support) return
   const rx=e.foot[0] || r.w*.32, ry=e.foot[1] || rx*.38
   g.save()
   g.translate(a.x,a.y)

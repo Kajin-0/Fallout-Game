@@ -1,4 +1,4 @@
-"""Verify local source registrations and decoded pixels. Optional second argument is the F01 kit."""
+"""Verify local source registrations and decoded pixels. Compare to the prior F01 or F02 kit if provided."""
 import argparse
 import hashlib
 import json
@@ -16,7 +16,7 @@ def check(folder, previous):
     records = {p["id"]: p for p in pieces}
     assert len(records) == len(pieces) == len({p["rgbaSHA256"] for p in pieces})
     seen = set()
-    for recipe in ("kit.json", "garage-kit.json"):
+    for recipe in ("kit.json", "garage-kit.json", "settlement-kit.json"):
         for group in json.loads((HERE / recipe).read_text()):
             for piece in group["pieces"]:
                 name = piece["id"]
@@ -28,6 +28,11 @@ def check(folder, previous):
                 assert p["family"] and p["orientation"] and p["grade"] and p["review"]
                 assert all(0 <= f <= 1 for f in p["pivot"]) and len(p["foot"]) in (0, 2)
                 assert all(r > 0 for r in p["foot"])
+                if p["bank"] == "F03":
+                    assert p["material"] and p["tags"]
+                    if p.get("views"):
+                        assert name in p["views"] and all(records[v].get("views") == p["views"]
+                                                         for v in p["views"]), name
                 with Image.open(folder / p["art"]) as image:
                     assert list(image.size) == p["pixels"] and image.mode == "RGBA"
                     assert hashlib.sha256(image.tobytes()).hexdigest() == p["rgbaSHA256"], name
@@ -46,15 +51,22 @@ def check(folder, previous):
                     thumb.load()
                     assert 0 < thumb.width <= 164 and 0 < thumb.height <= 128
     assert seen == set(records)
+    for key, crop in catalog["guides"].items():
+        assert key in seen
+        with Image.open(folder / crop["file"]) as sample:
+            x, y, r, b = crop["rect"]
+            assert sample.size == (r-x, b-y)
+            sample.load()
+    print("PASS", len(catalog["guides"]), "editor-only old-sheet reference crops")
     if previous:
         old = json.loads((previous / "catalog.json").read_text())
-        assert len(old["pieces"]) == 65
+        assert len(old["pieces"]) in (65, 238)
         assert catalog["sources"][:len(old["sources"])] == old["sources"]
         for before, after in zip(old["pieces"], pieces):
             assert all(after[k] == v for k, v in before.items()), before["id"]
             for key in ("art", "thumb"):
                 assert (folder / after[key]).read_bytes() == (previous / before[key]).read_bytes(), before["id"]
-        print("PASS 65 F01 record subsets, source indexes, art and thumbnails")
+        print("PASS", len(old["pieces"]), "prior record subsets, source indexes, art and thumbnails")
     print("PASS", len(pieces), "unique IDs, art, metadata, masks and decoded thumbnails")
     for key in ("layer", "family", "bank"):
         print(key, dict(Counter(p[key] for p in pieces)))

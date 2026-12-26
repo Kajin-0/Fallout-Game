@@ -92,7 +92,9 @@ async function run(){
     pass('F01 and custom fields, backup on switch, prior save and invalid draft rescue')
     await click('new');await fit()
     const start=await stored()
-    for(const [family,n] of [['F01',65],['F02',173],['Service walls',40]]) {
+    const more=require('./settlement-kit.json').flatMap(group=>group.pieces)
+    const walls=more.filter(p=>p.family==='Service walls').length
+    for(const [family,n] of [['F01',65],['F02',173],['F03',more.length],['Service walls',40+walls]]) {
       await p.selectOption('#family',family)
       assert.equal(await p.locator('#cards button').count(),n)
     }

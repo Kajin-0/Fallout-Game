@@ -135,7 +135,7 @@ export function manifest(map,reg){
   const pieces=new Set(['loam',...Object.values(map.terrain)])
   for(const o of map.objects){
     pieces.add(o.proto)
-    if(o.door)pieces.add(o.door.leaf||(reg.get(o.proto).axis==='u'?'staff-door-u':'staff-door-v'))
+    if(o.door)pieces.add(W.leafId(o,reg.get(o.proto)))
   }
   const skins=new Set((map.actors||[]).map(a=>a.skin||'Peasant'))
   const estimate=[...pieces].reduce((n,id)=>{const [x,y]=reg.get(id)?.pixels||[0,0];return n+x*y*4},0)

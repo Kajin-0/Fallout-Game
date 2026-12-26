@@ -134,12 +134,30 @@ def family(piece):
     return "Yard" if piece["id"] in ("street", "lamp", "roadster", "hydrant", "tanker", "bin") else "Workshop"
 
 
+def guides(z, group, manifest, size, output):
+    """Old-sheet crops are optional, editor-only references. Items use a
+    different page layout, so never guess a registered position for those."""
+    if group["file"].startswith("Map/Items"):
+        return
+    with z.open(group["reference"]) as stream, Image.open(stream) as guide:
+        for piece in group["pieces"]:
+            rect = tuple(round(n * guide.size[i % 2] / size[i % 2])
+                         for i, n in enumerate(piece["rect"]))
+            sample = guide.crop(rect).convert("RGB")
+            file = "guides/" + piece["id"] + ".png"
+            sample.save(output / file)
+            manifest["guides"][piece["id"]] = {"file": file, "rect": rect}
+
+
 def build(archive, output):
     spec = json.loads((HERE / "kit.json").read_text())
     original = [p["id"] for group in spec for p in group["pieces"]]
     # Preserve the first bank's source indices and palette order. Read each sheet once.
     by_file = {group["file"]: group for group in spec}
-    for group in json.loads((HERE / "garage-kit.json").read_text()):
+    garage = json.loads((HERE / "garage-kit.json").read_text())
+    extension = json.loads((HERE / "settlement-kit.json").read_text())
+    added = {p["id"] for group in extension for p in group["pieces"]}
+    for group in garage + extension:
         existing = by_file.get(group["file"])
         if not existing:
             spec.append(group)
@@ -149,10 +167,10 @@ def build(archive, output):
                 if existing[field] != group[field]:
                     raise ValueError("Source conflict " + group["file"])
             existing["pieces"].extend(group["pieces"])
-    for folder in ["art", "thumb"]:
+    for folder in ["art", "thumb", "guides"]:
         (output / folder).mkdir(parents=True, exist_ok=True)
     ids, hashes = set(), set()
-    manifest = {"id": "turnout", "version": 1, "sources": [], "pieces": []}
+    manifest = {"id": "turnout", "version": 1, "sources": [], "pieces": [], "guides": {}}
     with zipfile.ZipFile(archive) as z:
         for index, group in enumerate(spec):
             file = group["file"]
@@ -162,6 +180,7 @@ def build(archive, output):
             z.getinfo(group["reference"])
             manifest["sources"].append({k: group[k] for k in ("file", "sha256", "reference")})
             with z.open(file) as stream, Image.open(stream) as sheet:
+                size = sheet.size
                 for piece in group["pieces"]:
                     key = piece["id"]
                     cut = extract(sheet, piece)
@@ -174,8 +193,8 @@ def build(archive, output):
                     cut.save(output / art)
                     record = {k: v for k, v in piece.items() if k != "clear"}
                     record.update(source=index, art=art, thumb=thumb, pixels=cut.size,
-                                  rgbaSHA256=fingerprint, grade="B", approved=False)
-                    record.update(family=family(piece), bank="F01" if key in original else "F02")
+                                  rgbaSHA256=fingerprint, grade=piece.get("grade", "B"), approved=False)
+                    record.update(family=family(piece), bank="F01" if key in original else "F03" if key in added else "F02")
                     record.setdefault("orientation", piece.get("axis", "uv" if piece["layer"] != "props" else "fixed"))
                     record["review"] = ["local-only"]
                     if piece.get("isolate") or piece.get("clear"):
@@ -184,12 +203,29 @@ def build(archive, output):
                         record["review"].append("check-jambs")
                     if "wall" in piece["tags"]:
                         record["review"].append("mount-on-wall")
+                    if key in added:
+                        if piece.get("fineEdges"):
+                            record["review"].append("fine-fragments")
+                        if piece.get("guideChanged"):
+                            record["review"].append("variant-in-old-sheet")
+                        if piece.get("bakedShadow"):
+                            record["review"].append("no-cast-shadow")
+                        if piece["layer"] == "walls":
+                            record["review"].append("join-edges")
+                        if piece["layer"] in ("walls", "props"):
+                            # Ignore faint antialiasing at the gutter. A hard edge
+                            # flush with the source box may indicate a clipped cut.
+                            band = cut.getchannel("A").point(lambda a: 255 if a > 60 else 0)
+                            x, y, r, b = band.getbbox()
+                            if min(x, y, cut.width-r, cut.height-b) < 1:
+                                raise ValueError("Check source edge " + key)
                     manifest["pieces"].append(record)
                     cut.thumbnail((164, 128), Image.Resampling.LANCZOS)
                     cut.save(output / thumb)
+            guides(z, group, manifest, size, output)
             print(file, len(group["pieces"]), flush=True)
     entries = manifest["pieces"]
-    entries.sort(key=lambda p: original.index(p["id"]) if p["id"] in original else len(original))
+    entries.sort(key=lambda p: original.index(p["id"]) if p["id"] in original else len(original) + int(p["id"] in added))
     cards = [(output / p["art"], p["label"]) for p in entries]
     collections = output / "collections"
     collections.mkdir(exist_ok=True)

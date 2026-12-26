@@ -110,7 +110,10 @@ async function verify() {
     const originalIds=require('./kit.json').flatMap(s=>s.pieces.map(p=>p.id))
     assert.equal(originalIds.length,65)
     assert.deepEqual(bank.slice(0,65).map(p=>p.id),originalIds)
-    const total=65+require('./garage-kit.json').reduce((n,s)=>n+s.pieces.length,0)
+    const prior=65+require('./garage-kit.json').reduce((n,s)=>n+s.pieces.length,0)
+    assert.equal(prior,238)
+    const total=prior+require('./settlement-kit.json').reduce((n,s)=>n+s.pieces.length,0)
+    assert(bank.slice(prior).every(p=>p.bank==='F03'))
     assert.deepEqual(summary,[total,total,total])
     pass('Individual decoded thumbnails and distinct RGBA hashes',summary)
     for (const [width,height] of [[1024,720],[1280,800],[1536,960]]) {
