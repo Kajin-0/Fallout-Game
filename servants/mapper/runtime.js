@@ -37,7 +37,7 @@
         return update('The lid clicks shut.');
       }
       opened.add(id);
-      show('Mile Nine  /  salvage',label,'A row of worn fan belts. Somebody has sorted the good spark plugs into a tobacco tin.',[
+      show('Workshop  /  salvage',label,'A row of worn fan belts. Somebody has sorted the good spark plugs into a tobacco tin.',[
         ['Close the lid.',()=>{opened.delete(id);hide();update('You snap the clasp shut.');}],
         ['Leave it open.',()=>{hide();update('The lid stays open.');}]
       ]);

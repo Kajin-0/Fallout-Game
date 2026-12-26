@@ -9,16 +9,17 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class MapperHandler(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map,
+                      ".mjs": "text/javascript", ".js": "text/javascript"}
+
     def list_directory(self, path):
         self.send_error(404)
         return None
 
     def translate_path(self, path):
         route = unquote(urlsplit(path).path)
-        if route == "/":
-            route = "/mapper/index.html"
-        if route == "/mapper/kit" or route.startswith("/mapper/kit/"):
-            base, name = self.server.kit, route[12:]
+        if route.startswith("/mapper/kit/"):
+            base, name = self.server.kit, route.removeprefix("/mapper/kit/")
         elif route == "/index.html" or route.startswith(("/art/", "/data/", "/engine/", "/mapper/")):
             base, name = ROOT, route[1:]
         else:
@@ -40,6 +41,10 @@ class MapperHandler(http.server.SimpleHTTPRequestHandler):
             self.send_header("Content-Length", str(len(html)))
             self.end_headers()
             return io.BytesIO(html)
+        if path == "/favicon.ico":
+            self.send_response(204)
+            self.end_headers()
+            return None
         if path in ("/", "/mapper"):
             self.send_response(302)
             self.send_header("Location", "/mapper/")

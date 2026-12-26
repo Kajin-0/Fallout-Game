@@ -23,3 +23,29 @@ The inventory is optional for launch. Import once. On subsequent runs only the l
 5. **F5** starts the current document, including unsaved edits, with the Vault character. Click through the opening under the curved pipe. Walk back onto the road. Click the freight chest beside the tyres. **F5** returns to the editor. Move a piece and play again.
 
 Playtest keeps its campaign storage in memory. Returning discards the play session. Changes to the map persist in the editor. Normal Act I remains available at the server's `/index.html`.
+
+## Contract
+
+- [kit.json](kit.json) registers 65 prototypes. Source rectangles are left, top, right, bottom with exclusive upper limits in the PNG. Small `clear` rectangles are relative to that window. The importer verifies seven sheet hashes and the presence of their older layout references, then preserves alpha and writes individual PNGs, thumbnails, a contact sheet and a versioned catalog. The catalog stores pixel hashes, anchor fractions, floor sizes, wall orientations and suggested footprints. Grade B means usable for review. No approval is implied.
+- [mile-nine.json](mile-nine.json) is an editable example of `servants.map` version 1. Terrain keys are signed tile addresses. An object has a unique ID, a prototype ID and an anchor on the projected floor. The prototype determines its layer. A wall starts at a joint, a roof at its ground tile corner and a prop at its feet. Art offsets move the drawing alone. Instances can override their label, solidity, sight, cutaway group and parts-container behavior.
+- [world.mjs](world.mjs) owns validation and geometry. Tile vectors are (96, −24) and (64, 48) native pixels. Roof tiles sit 194 pixels above their floor. Walk hexes use the Servants 84 × 32 stagger. The grid checks footprint interiors **and** crossings. Play uses the component containing the start. Moving the start can switch components. The editor shows isolated cells in red. A start under a solid object disables Play.
+- [render.mjs](render.mjs) builds a transient ground cache from the tiles. The live renderer sorts individual objects and the Vault character, cuts foreground walls on entry and fades the roof locally when passing behind it. For a new room put its roof tiles and near walls in the same group and enable **Cut away on entry** on those walls.
+- The local server serves the regular Servants entry with one extra preview bootstrap at `/playtest.html`. Play recompiles the working JSON into a temporary custom zone. It uses the engine's navigation, animation, camera, HUD and approach behavior. A parts container can be inspected and closed. It grants no campaign loot.
+
+## Recheck
+
+The first test runs in Node alone. The other commands require the local kit, and the two browser tools expect the running loopback server, Playwright for Node and Chromium. Set `CHROME_BIN` if needed. Store all proof outside the checkout.
+
+```sh
+node servants/mapper/test_world.mjs
+node servants/mapper/test_world.mjs "$REVIEW/kit" servants/mapper/mile-nine.json
+node servants/mapper/overview.cjs http://127.0.0.1:8174/mapper/ servants/mapper/mile-nine.json "$REVIEW/overview"
+GATE_PROOF="$REVIEW/mapper" node servants/mapper/qa.cjs http://127.0.0.1:8174/mapper/
+GATE_PROOF="$REVIEW/act" node servants/tools/qa_servants.cjs
+```
+
+The overview command accepts an exported JSON map and renders both views at native resolution. The browser test starts with a clean storage profile and blocks external network requests. It checks a blank yard, pointer operations, file and browser saves, rejection of invalid input, a real Vault draw, both doorway crossings, the parts chest and the changed road on replay.
+
+## Boundaries
+
+This is a desktop tool for small, single-floor maps. Objects use the registered orientations and approximate authored footprints. The editor offers 60 steps of undo within one document. Map versions and kit references are checked on import. Unknown JSON fields survive a round trip. Browser storage belongs to the exact origin, including the port. Keep exported files when moving between installations. The sample is independent of campaign travel, companions and quests.

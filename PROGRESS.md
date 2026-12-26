@@ -14,9 +14,9 @@ Updated 2026-12-26 · F01 World Mapper · [Master plan and F01 brief](MASTER_PLA
 | Narrative | [Revision 15](docs/story/) included in synced base. Later acts remain designs |
 | Owner / branch / worktree | F01 · `feature/f01-world-mapper` · `gate-f01-mapper` |
 | Start / deadline UTC | 2026-12-26 01:18:19 / 04:18:19. Feature freeze 03:53:19. Commit by 04:13:19 |
-| Phase | Interactive workflow · +31 min · initial round-trip passed |
+| Phase | Candidate · +39 min · 15 browser groups green, preparing portable review |
 | Evidence | Private artifact ID `F01.i5kuWjl6` · CLOCK.txt, logs, proof and checkpoints |
-| Next operation | Check final art, validate the portable package and repeat legacy QA |
+| Next operation | Build from the committed tree, test the extracted copy and recheck main |
 
 ### Inputs inherited from prior inspection
 
@@ -98,3 +98,4 @@ Next concrete operation
 - 2026-12-26 01:33 UTC · F01-05/06 · `node servants/mapper/test_world.mjs` passed 375 tile, elevation and zoom cases (max absolute error 4.55e-13), 2,288 hex centers with six neighbors each, bidirectional collision, version and unknown-field checks. Base layout in progress. Recovery for extraction 924697c.
 - 2026-12-26 01:44 UTC · F01-10/12 · First playable checkpoint. [Launch guide](servants/mapper/README.md) and private LAUNCH.txt. Clicked from (789,704) through (915,608) to (915,480) and back using the Servants Vault player. F5 initially opened the campaign Load panel. Registered preview-only capture before the default shortcut and repeated the route successfully.
 - 2026-12-26 01:49 UTC · F01-07/08/09/11 · `qa.cjs` 11 browser groups green after correcting a test that assumed a new yard had the same height as the sample. Blank creation, zoom placement, entry and exit, container, replayed coupe, collision and Vault canvas draw. Editor 405 ms, Play 4,610 ms and replay 1,902 ms on this trial. Early proof in proof/trial2. Recovery a177d3b.
+- 2026-12-26 01:57 UTC · F01 candidate · Corrected cutaway walls, lamp scale, tabletop offsets and dirt borders. Reduced roof fade to the area over a walker on the far side. Import 15.70 s, peak 291,232 KiB. Trial 4 passed 15 browser groups including draft recovery, the blocked start, a trip behind the bay and a 23,487-pixel change on the live scene. Pre-package evidence in proof/trial4.

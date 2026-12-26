@@ -13,19 +13,19 @@ function zoneFor(scene,visual) {
   for (const e of scene.groundObjects.filter(e=>e.o.container)) {
     const {o,p,rect}=e
     const dist=c=>Math.hypot(c.x-o.x,(c.y-o.y)*1.45)
-    const access=cells.filter(c=>!W.blocker(scene.solids.filter(s=>s.id!==o.id),c,o))
-      .sort((a,b)=>dist(a)-dist(b))
-    const dest=access[0]
+    const obstacles=scene.solids.filter(s=>s.id!==o.id)
+    const dest=cells.filter(c=>dist(c)<138 && !W.blocker(obstacles,c,o))
+      .sort((a,b)=>dist(a)-dist(b))[0]
     zoneProps['part-'+o.id]={
       name:o.label||p.label,label:'Inspect '+(o.label||p.label),
       examine:'A clasp holds the lid shut.',
       x:rect.x+rect.w/2,y:rect.y+rect.h/2,hit:[rect.w*.85,rect.h*.74],
       anchor:dest?[dest.x,dest.y]:[o.x,o.y],
-      accessible:!!dest && dist(dest)<138
+      accessible:!!dest
     }
   }
   return {
-    id:'mapper-'+map.id,title:map.title,width:map.width,height:map.height,actorSize:148,
+    id:'mapper-'+map.id,title:map.title.replace(/[&<>]/g,''),width:map.width,height:map.height,actorSize:148,
     start:[scene.start.x,scene.start.y], gridYStart:map.hexY,
     zoneActors:[],zoneProps,buildings:[],exits:[],walls:[],
     blockedPolys:sight.map(a=>a.poly.map(p=>[p.x,p.y])),

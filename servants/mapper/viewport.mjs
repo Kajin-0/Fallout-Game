@@ -135,7 +135,8 @@ export function viewport(canvas, art) {
     }
     const start=spawn||W.hex(map,...map.spawn)
     g.lineWidth=2/z
-    g.strokeStyle=!!scene.start || spawn ? '#ffda8d' : '#ff8c76'
+    const valid=spawn ? start.row>=0 && start.col>=0 && start.x<=map.width-42 && start.y<=map.height-36 && !W.blocker(scene.solids,start) : scene.start
+    g.strokeStyle=valid ? '#ffda8d' : '#ff8c76'
     g.fillStyle='#392b16bd'
     hexPath(g,start,.91)
     g.fill()

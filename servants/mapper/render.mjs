@@ -7,6 +7,23 @@ export function surface(w,h) {
   return el
 }
 
+// Ease authored dirt variants into the local packed-earth substrate.
+// Stone, asphalt, boards and steel retain their hard edges.
+function earth(image,rgba) {
+  const w=image.width, h=image.height
+  const c=surface(w,h), g=c.getContext('2d')
+  const ink=g.createImageData(w,h)
+  ink.data.set(rgba)
+  for (let y=0;y<h;y++) for (let x=0;x<w;x++) {
+    const dx=x/w*160, dy=y/h*72-24
+    const u=(48*dx-64*dy)/6144, v=(24*dx+96*dy)/6144
+    const edge=clamp(Math.min(u,1-u,v,1-v)*4.5,0,1)
+    ink.data[4*(y*w+x)+3]*=edge*edge*(3-2*edge)
+  }
+  g.putImageData(ink,0,0)
+  return c
+}
+
 export async function loadKit() {
   const root = new URL('kit/',import.meta.url)
   const response = await fetch(new URL('catalog.json',root))
@@ -26,7 +43,8 @@ export async function loadKit() {
     g.globalCompositeOperation='source-in'
     g.fillStyle='#160e0b'
     g.fillRect(0,0,w,h)
-    art.set(p.id,{image,mask,alpha:(x,y)=>rgba[(Math.floor(y*h)*w+Math.floor(x*w))*4+3]})
+    const blend=p.id!=='loam' && p.tags.includes('dirt') ? earth(image,rgba) : null
+    art.set(p.id,{image,mask,blend,alpha:(x,y)=>rgba[(Math.floor(y*h)*w+Math.floor(x*w))*4+3]})
   }))
   return {reg,art,catalog}
 }
@@ -80,8 +98,25 @@ export function floor(scene, art) {
   g.fillRect(0,0,map.width,map.height)
   g.imageSmoothingQuality='high'
   for (const [address,id] of Object.entries(map.terrain)) {
-    tile(g,art.get(id).image,project(map,...address.split(',').map(Number)))
+    const a=art.get(id), p=project(map,...address.split(',').map(Number))
+    if (a.blend) tile(g,art.get('loam').image,p)
+    tile(g,a.blend || a.image,p)
   }
+  // Shallow contact shade along each real sill, including both jambs.
+  g.save()
+  g.lineWidth=7
+  g.shadowBlur=18
+  g.shadowColor='#100902ef'
+  g.strokeStyle='#21191243'
+  for (const e of scene.groundObjects) if (e.dx) {
+    for (const [a,b] of e.shapes) {
+      g.beginPath()
+      g.moveTo(a.x,a.y+6)
+      g.lineTo(b.x,b.y+6)
+      g.stroke()
+    }
+  }
+  g.restore()
   for (const e of scene.groundObjects) shadow(g,e,art.get(e.p.id).mask)
   const edge=g.createRadialGradient(map.width*.51,map.height*.51,260,map.width*.51,map.height*.51,Math.max(310,map.width*.59))
   edge.addColorStop(0,'#f8c7770c')
@@ -138,9 +173,9 @@ export function pick(scene,art,point,open) {
   return null
 }
 
-export function roofAt(scene,actor) {
+export function roofAt(scene,actor,altitude=0) {
   const open=new Set()
-  const [a,b]=unproject(scene.map,actor)
+  const [a,b]=unproject(scene.map,actor,altitude)
   for (const e of scene.roofs) {
     const [u,v]=unproject(scene.map,e.o)
     if (a>=u-.08 && a<=u+1.08 && b>=v-.08 && b<=v+1.08) open.add(e.group)
@@ -156,7 +191,12 @@ export function roofSurfaces(scene,art) {
   }
   const covers=new Map()
   for (const [id,entries] of groups) {
-    const top=surface(scene.map.width,scene.map.height), g=top.getContext('2d')
+    const x=Math.floor(Math.min(...entries.map(e=>e.rect.x)))-5
+    const y=Math.floor(Math.min(...entries.map(e=>e.rect.y)))-5
+    const w=Math.ceil(Math.max(...entries.map(e=>e.rect.x+e.rect.w)))-x+5
+    const h=Math.ceil(Math.max(...entries.map(e=>e.rect.y+e.rect.h)))-y+5
+    const top=surface(w,h), g=top.getContext('2d')
+    g.translate(-x,-y)
     const anchors=new Set(entries.map(e=>e.o.x+','+e.o.y))
     for (const e of entries) drawPiece(g,e,art)
     for (const {o} of entries) {
@@ -177,7 +217,7 @@ export function roofSurfaces(scene,art) {
         g.stroke()
       })
     }
-    covers.set(id,top)
+    covers.set(id,{top,x,y})
   }
   return covers
 }
@@ -186,10 +226,43 @@ export function roofSurfaces(scene,art) {
 // The editor calls the same functions without an actor or an animation clock.
 export function artwork(scene,art) {
   const base=floor(scene,art), roofs=roofSurfaces(scene,art)
-  const reveal = new Map()
+  const reveal = new Map(), behind = new Map()
+  // Only the local patch over a walker needs to be composited again.
+  let patch
+  function drawRoof(g,{top,x,y},actor,fade) {
+    if (!actor || !fade) return g.drawImage(top,x,y)
+    patch ??= surface(288,288)
+    const left=Math.round(actor.x)-144, upper=Math.round(actor.y)-207
+    g.save()
+    g.beginPath()
+    g.rect(0,0,scene.map.width,scene.map.height)
+    g.rect(left,upper,288,288)
+    g.clip('evenodd')
+    g.drawImage(top,x,y)
+    g.restore()
+    const temp=patch.getContext('2d')
+    temp.clearRect(0,0,288,288)
+    temp.drawImage(top,x-left,y-upper)
+    const soft=temp.createRadialGradient(144,144,61,144,144,143)
+    soft.addColorStop(0,'black')
+    soft.addColorStop(1,'transparent')
+    temp.save()
+    temp.globalCompositeOperation='destination-out'
+    temp.globalAlpha=fade
+    temp.fillStyle=soft
+    temp.fillRect(0,0,288,288)
+    temp.restore()
+    g.drawImage(patch,left,upper)
+  }
   function enqueue(list,g,actor,dt=0,cutaway=false) {
     const open=actor ? roofAt(scene,actor) : null
+    // A walker on the far side can project under the roof without entering.
+    // Fade only the overhead plane in that case, leaving the walls in place.
+    const covered=actor ? roofAt(scene,actor,ROOF-26) : null
     for (const id of roofs.keys()) {
+      const shade=covered?.has(id) ? .98 : 0
+      const previous=behind.get(id) ?? shade
+      behind.set(id,actor ? previous + clamp(shade-previous,-dt*6,dt*6) : 0)
       const goal=(open ? open.has(id) : cutaway) ? 1 : 0
       const value=reveal.get(id) ?? goal
       reveal.set(id,actor ? value + clamp(goal-value,-dt*4.5,dt*4.5) : goal)
@@ -199,15 +272,16 @@ export function artwork(scene,art) {
       const cut=actor ? reveal.get(e.group)||0 : Number(cutaway)
       const r=e.rect
       const cover=actor && actor.y<y && actor.y>r.y && actor.x>r.x-12 && actor.x<r.x+r.w+12
-      const opacity=cover && actor.y-r.y>12 && !(cut && e.o.cutaway) ? .52 : 1
+      const opacity=cover && actor.y-r.y>12 && !(cut && e.o.cutaway)
+        ? (covered.has(e.group) ? .22 : .49) : 1
       list.push({y,draw:()=>drawPiece(g,e,art,cut,opacity)})
     }
-    for (const [id,canvas] of roofs) {
+    for (const [id,roof] of roofs) {
       const opacity=1-reveal.get(id)
       if (opacity>0) list.push({y:Infinity,draw:()=>{
         g.save()
         g.globalAlpha=opacity
-        g.drawImage(canvas,0,0)
+        drawRoof(g,roof,actor,behind.get(id))
         g.restore()
       }})
     }

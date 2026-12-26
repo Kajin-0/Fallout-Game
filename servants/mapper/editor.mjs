@@ -7,7 +7,6 @@ const $=id=>document.getElementById(id)
 const canvas=$('field')
 const prefix='servants.mapper.v1.'
 const categories={all:'All',terrain:'Terrain',walls:'Walls',props:'Props',roof:'Roof'}
-const modes={select:'Select',paint:'Place',pan:'Pan',spawn:'Start'}
 const ui={grid:false,cut:true,debug:false,mode:'select',selected:null,brush:'oil',group:'all'}
 const undo=[], redo=[]
 let kit,view,source,doc,scene,visual,saved='',drag,mouse,space=false,scheduled=false,messageTimer
@@ -33,7 +32,7 @@ function render() {
   scheduled=true
   requestAnimationFrame(()=>{
     scheduled=false
-    const opts={scene,visual,...ui}
+    const opts={scene,visual,...ui,debug:ui.debug||ui.mode==='spawn'}
     if (drag?.stroke) opts.stroke=drag.stroke
     if (drag?.moving) opts.ghost=W.describe(drag.moving,kit.reg)
     if (inside(mouse) && !space && !drag?.pan) {
@@ -133,7 +132,7 @@ function update() {
   $('mapTitle').textContent=doc.title
   $('dimensions').textContent=doc.width+' × '+doc.height
   document.title=doc.title+' · World Mapper'
-  $('status').textContent=dirty()?'Unsaved changes':saved?'Saved locally':'Sample'
+  $('status').textContent=dirty()?'Unsaved changes':read('saved.'+doc.id)===saved?'Saved locally':'Original sample'
   $('status').classList.toggle('dirty',dirty())
   $('undo').disabled=!undo.length
   $('redo').disabled=!redo.length
@@ -301,7 +300,7 @@ function finish(e) {
   const action=drag
   drag=null
   if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId)
-  if (action.pan) return render()
+  if (action.pan) {mouse=W.ground(view.cam,view.local(e));return render()}
   if (action.stroke) {
     edit(m=>Object.assign(m.terrain,Object.fromEntries(action.stroke)),[...action.stroke.keys()].at(-1))
   } else if (inside(mouse)) {
@@ -311,6 +310,10 @@ function finish(e) {
     } else if (ui.mode==='paint') paint()
     else if (ui.mode==='spawn') {
       const {col,row}=W.hexAt(doc,mouse)
+      if (row<0 || col<0 || W.hex(doc,col,row).x>doc.width-42 || W.hex(doc,col,row).y>doc.height-36) {
+        toast('Choose a hex inside the marked floor.',true)
+        return
+      }
       if (scene.denied.some(c=>c.row===row && c.col===col)) return toast('A solid object occupies that hex.',true)
       ui.mode='select'
       edit(m=>m.spawn=[col,row],null)
@@ -350,6 +353,7 @@ function replace(next,baseline) {
   if (dirty() && !confirm('Replace the current unsaved edits?')) return
   $('dialog').close()
   load(next,baseline)
+  $('toast').hidden=true
   backup()
 }
 function open() {
@@ -432,7 +436,12 @@ function keydown(e) {
   }
   if (!$('session').hidden) return
   const field=e.target.matches('input,select')
-  if (field && (k==='enter'||k==='escape')) {e.target.blur();canvas.focus();return}
+  if (field && (k==='enter'||k==='escape')) {
+    if (k==='escape' && e.target.closest('#info')) inspector()
+    else e.target.blur()
+    canvas.focus()
+    return
+  }
   const ctrl=e.metaKey||e.ctrlKey
   if (field && !(ctrl && ['s','o'].includes(k))) return
   if (ctrl) {
@@ -450,7 +459,7 @@ function keydown(e) {
     v:'clear',escape:'clear',delete:'delete',backspace:'delete',g:'grid',r:'roof',c:'collision',
     f:'fit','1':'percent','+':'in','=':'in','-':'out','?':'help'
   }
-  if (k in actions) { e.preventDefault();$(actions[k])?.click();return }
+  if (Object.hasOwn(actions,k)) { e.preventDefault();$(actions[k])?.click();return }
   if (k==='/') {e.preventDefault();$('search').focus();$('search').select()}
   if (k==='h') selectMode('pan')
   if (k==='s') selectMode('spawn')
