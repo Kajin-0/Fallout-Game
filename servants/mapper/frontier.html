@@ -12,6 +12,22 @@
 <body>
 <main id="host"></main>
 <section id="starting" role="status"><div><small>Servants of the Gate &nbsp; / &nbsp; 2274</small><h1>The Northern Frontier</h1><p id="message">Opening the district…</p></div></section>
+<dialog id="road" aria-labelledby="atlasTitle">
+  <header><div><small id="dispatch"></small><h2 id="atlasTitle">The Northern Frontier</h2></div>
+    <div class="northTime"><strong id="calendar"></strong><div id="wire"></div></div>
+    <button id="returnMap">Return <kbd>Esc</kbd></button>
+  </header>
+  <div class="roadMain">
+    <section class="paper" aria-label="Map of the freight roads">
+      <div><canvas id="relief"></canvas><svg id="survey" viewBox="0 0 920 600" aria-label="Choose a connected stop"></svg></div>
+      <div class="surveyLegend"><span>▲ Party</span><span>◇ On the chart</span><span>● Visited</span><span>2274 &nbsp; / &nbsp; Caravan scale</span></div>
+    </section>
+    <aside id="route"></aside>
+  </div>
+  <footer><div id="wireNews" role="status"></div>
+    <button id="roadLog">Road book</button><button id="roadSlots">Records <kbd>F7</kbd></button>
+  </footer>
+</dialog>
 <dialog id="saves" aria-labelledby="slotHeading">
   <header><div><small id="where"></small><h2 id="slotHeading">Travel records</h2></div><button id="close">Return <kbd>Esc</kbd></button></header>
   <p id="detail"></p>

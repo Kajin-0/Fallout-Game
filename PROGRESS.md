@@ -13,7 +13,7 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 | Clock | 2026-12-26 11:00:11 UTC, epoch 1798282811. Freeze 23:30:11 UTC. Candidate 2026-12-27 00:30:11 UTC. Stop 01:00:11 UTC, epoch 1798333211 |
 | Private trial | `F04.HGbVkxKW` · LAUNCH_BRIEF.md, BACKLOG.md, CAMPAIGN_STATE.json, ACCEPTANCE_MATRIX.md, RECOVERY.md, logs and proof |
 | Order | 01 performance, 02 journey, 03 streaming, 04 travel, 05 encounters, 06 Auction, 07 Gecko, 08 Modoc, 09 Mapper, 10 kit, 11 schedules, 12 tactics, 13 optional Gate and Courtyard, 14 Redding |
-| Next | Measure regional dependencies and load only relevant animation banks. Keep a launchable campaign snapshot. |
+| Next | Connect a priced road graph to the district clock. Keep a launchable snapshot. |
 
 ### F04 evidence
 
@@ -24,6 +24,8 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 - 11:32 UTC · +32 min · Same-seed warm median 61 ms, p95 90 ms on trial 4. Two moving and one loading intervals over 150 ms. One 362 ms outlier included 118 ms compiling the incoming graph. Stage each graph once on approach for the next trial. Post-collection browser PSS at circuits two and five was 2,492 and 2,398 MiB. Retaining surfaces raised absolute memory relative to F03. The F9 profiler exported a 16-crossing disposable run. Its original-source check matched every channel on 1,975,314 pixels in 30 cells. See `bench-scout`, `prof1-profile` and [method](servants/mapper/PERFORMANCE.md).
 
 - 11:47 UTC · +47 min · Application `0c1b3d3` measured 44/83/96 ms warm median/p95/max, 33 ms median input and stable warm PSS. Zero loading intervals over 150 ms. Eight movement intervals over 150 ms still require investigation. The tagged integration fixture earned 275 XP and two loaded rounds through Intake and the Annex. It conserved cash and rounds across barter and a real Chromium restart. Two older formats, damaged journal recovery, nine rejected imports, a changed solid, companion handover, injuries, chems and per-area drops passed. See [journey contract](servants/mapper/frontier/README.md). The story crossing requires a separate test.
+
+- 12:07 UTC · +67 min · `0345bb4` passed the five frozen journey checks. `019e8d1` verified 2,857 installed files, 114 aliases, 74,276,408 duplicate bytes removed. A yard edit updated only the map, one regional table and the digest list (606,507 bytes). The verifier caught an extra byte. 49,014 frame references, specialist weapon switching and forced eviction checked. Installed headless trial over the same 40 crossings measured 38/75/79 ms warm median/p95/max. Median input 17 ms, cold worst 195 ms. Two movement intervals exceeded 150 ms vs nine (77.8% fewer, short of 80%). Post-collection browser PSS 2,293 to 2,152 MiB from circuits two to five. Results vary with host load. See `bench-delta`, `delta1.batch`, `pk1-stream` and the [offline recipe](servants/mapper/PERFORMANCE.md#regional-pages-and-local-installation).
 
 ## F03 archive
 

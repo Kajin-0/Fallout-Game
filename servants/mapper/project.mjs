@@ -1,3 +1,4 @@
+import {validateRoutes} from './frontier/roads.mjs'
 // The project is an envelope around ordinary version-one maps. Never write
 // a visited door, a dead actor or a playtest inventory into this document.
 import {checkContent} from './content.mjs'
@@ -113,6 +114,7 @@ export function validate(root,base){
     }
   }
   ensure(names.has(root.entry),'Entry map is missing')
+  if(root.routes)validateRoutes(root)
   const sets=new Set()
   ensure(!root.assemblies||Array.isArray(root.assemblies)&&root.assemblies.length<=256,'Invalid assembly library')
   for(const a of root.assemblies||[]){

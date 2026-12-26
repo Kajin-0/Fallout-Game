@@ -21,3 +21,11 @@ Set NODE_PATH for Playwright, CHROME_BIN for local Chromium and GATE_PROOF to an
 - `qa_transfer` creates a character, earns and equips a jacket and loaded sidearm, buys ammo, takes a part, restarts the browser from its disk profile and returns to the district. The two crossings here are tagged development calls. This test exclusively verifies the save boundary.
 - `qa_import` exercises actual prior envelopes, malformed imports, previous records and recovery.
 - `qa_carriage` uses a separate staged health and ammunition fixture. It moves a hub, recruits and dismisses a local, crosses regions, checks drops and tests the injury and equipment records after restart.
+
+## Freight roads
+
+F2 or the field menu opens the survey after the wire. Only discovered and connected stops with a landing appear as destinations. Select the label or the destination button, then choose foot or a wagon seat. The quote shows time, arrival hour, road risk and cost. The freight seat reduces exposure. Travel follows the route timetable either way. Scout for an hour in the road book to improve the next leg. Pause or press Space en route, use F6 or F7 to keep the pending journey. On restart choose Resume or advance to the next interruption. A trip has a single fare and a saved deck. Closing the window in transit does not advance the game.
+
+`routes.sites` places post names in a 920 by 600 paper chart. `map` identifies the landing. A null landing is inaccessible. `routes.links` are bidirectional with integer minutes, surface class, optional shortcut family and bends. Vault City includes the pipe scales as a local junction. The Dry Wells spur adds six hours on foot before discounts. Prices and opportunities are calculated at departure. The engine clock carries elapsed minutes across both modes. Its value at the bank wire starts the separate road calendar. Border assignment and release have different deadlines. Long jumps resolve events in order, including a six-hour window between a dispatch and its local sweep. The road record retains direct orders and block outcomes.
+
+Test `node --test servants/mapper/test_roads.mjs`. `qa_road.cjs` supplies a tagged ruling and quiet road, then uses the ordinary controls to prove confirmation, the moving marker, pause, browser restart, arrival and return. Development parameters use their own isolated slots.

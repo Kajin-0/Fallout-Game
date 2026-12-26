@@ -1,3 +1,4 @@
+import {inspect} from './roads.mjs'
 // A campaign owns one Servants state and two independent spatial cursors.
 // It never merges inventories. A visit owns the mapper actors, doors and
 // trades. The original 21 serializer still owns district NPCs and stock.
@@ -96,6 +97,7 @@ export function validate(record,root,reg,rules){
     validateSave(r.field,root,reg,{campaign:true,stock:Object.keys(rules.items)})
   }
   check(r.location!=='field'||r.field,'Missing frontier address')
+  if(root.routes)inspect(r.road,r,root.routes)
   rules.checkRoad?.(r)
   return r
 }

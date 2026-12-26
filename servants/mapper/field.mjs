@@ -182,6 +182,7 @@ export function field(session){
     const label=(choices.length?'':'No jobs recorded.\n')+
       (items.length?'Carried separately  ·  '+items.join(', ')+'\n':'')+
       (reputation.length?'Standing  ·  '+reputation.join('    '):'')
+    if(session.openRoad)choices.push(['Regional map.',()=>{back();session.openRoad()}])
     choices.push(['Survey the area.',api.map])
     if(api.state.companion)choices.push(['Travel companion.',api.party])
     choices.push(['Rest here.',rest],['Close.',back])

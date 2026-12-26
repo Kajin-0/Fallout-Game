@@ -4,6 +4,10 @@ import * as X from '../project.mjs'
 import {$} from '../forms.mjs'
 import {project} from './world.mjs'
 import * as Records from './records.mjs'
+import {atlas} from './atlas.mjs'
+import * as A from './almanac.mjs'
+import * as R from './roads.mjs'
+import {esc} from '../forms.mjs'
 import {loadPanel} from './slots.mjs'
 
 const params=new URL(location.href).searchParams
@@ -16,7 +20,9 @@ const app={get repo(){return repo},get busy(){return busy},get field(){return fi
   get live(){return live},get active(){return active},get root(){return root},
   get kit(){return kit},current,title,focus,flash,record,free,write,convert,resume,road,enter,home,checkpoint}
 const panel=loadPanel(app)
-function focus(){frame?.contentWindow?.focus()}
+Object.assign(app,{quick,menu:panel.menu,slotsOpen:()=>panel.open,locked,land,advance,orders,bindOrders})
+const chart=atlas(app,dev)
+function focus(){if(chart.open)$('road').focus();else frame?.contentWindow?.focus()}
 function flash(text){
   $('notice').textContent=text
   $('notice').hidden=false
@@ -28,7 +34,9 @@ function title(r){
   const place=r.location==='field'?X.page(root,r.field.visit.here).title:live.rules.districts[r.city.zoneId].title
   const minute=r.state.clockMin
   const time=[Math.floor(minute/60)%24,minute%60].map(n=>String(n).padStart(2,'0')).join(':')
-  return [r.state.profile.name||'Thirteen',place,'Day '+(Math.floor(minute/1440)+1)+' · '+time].join('  /  ')
+  const trip=r.road.trip
+  return [r.state.profile.name||'Thirteen',trip?'To '+root.routes.sites[trip.to].title:place,
+    r.road.filed!=null?A.watch(r.road,minute):'Day '+(Math.floor(minute/1440)+1)+' · '+time].join('  /  ')
 }
 function free(){
   return !!(active&&live&&!busy&&live.free()&&!live.state.traps?.some(t=>t.armed&&t.id==='dynamite'))
@@ -71,7 +79,68 @@ function quick(){
 }
 function road(){
   if(!free())return flash('Finish your current action first.')
-  flash('The north road is watched. Your bond still holds.')
+  if(active.road.filed==null)return flash('The north road is watched. Your bond still holds.')
+  chart.show()
+}
+function advance(minutes){
+  live.time(minutes)
+  if(field)field.visit.minute=live.state.clockMin
+}
+function locked(){
+  if(!free()||live.engaged())return 'Lose your pursuers first.'
+  const r=active.road
+  if(field&&field.map.elevation<0)return 'Come up to the surface first.'
+  if(!field&&!['processingGate','outerCourtyard'].includes(live.location)&&!dev)return 'Return to the gate or the Courtyard to travel.'
+  return ''
+}
+function orders(){
+  const r=active.road
+  if(!r.sweeps)return ''
+  return A.blocks.map(([id,label,town])=>{
+    const result=r.sweeps[id]?.state
+    const pledge=r.events['aid-'+town]
+    const pending=result==='launched'||!result
+    if(!r.visits[town]&&!result)return ''
+    const order=pending?r.orders[id]:result
+    return '<div class="small">'+esc(label)+' · '+esc(order||result||'no standing order')+
+      (!order&&pledge?action(id):'')+'</div>'
+  }).join('')
+  function action(id){return '<button class="northAction" data-rescue="'+id+'">Pledge this crew to the evacuation</button>'}
+}
+function bindOrders(draw){
+  for(const btn of document.querySelectorAll('[data-rescue]'))btn.onclick=()=>{
+    const [id,label,town]=A.blocks.find(([k])=>k===btn.dataset.rescue)
+    const r=active.road
+    if(!r.events['aid-'+town]||r.orders[id])return
+    r.orders[id]='evacuated'
+    r.events['aid-'+town]=false
+    A.announce(r,live.state.clockMin,'Evacuation crew assigned to '+label+'.')
+    checkpoint();draw()
+  }
+}
+function clock(now){
+  if(busy||!active||active.road.filed==null)return
+  const news=A.sync(active.road,now)
+  if(news.length){
+    if(!chart.open)flash(news.at(-1)+' · F2 for the road book.')
+    checkpoint()
+  }
+}
+async function crossOver(id,node){
+  const map=X.page(root,id)
+  X.ensure(map,'Unknown overland arrival')
+  if(!field)await enter(id,node)
+  else X.ensure(await field.fromRoad(id,map.spawn),'The road is blocked')
+}
+async function land(node){
+  const site=root.routes.sites[node]
+  await crossOver(site.map,node)
+  const r=active.road
+  A.sync(r,live.state.clockMin)
+  R.land(r,live.state.clockMin,node,site.title)
+  if(node==='modoc'&&root.routes.sites.redding.map)R.discover(r,'redding',live.state.clockMin,'A long line of empty stock cars points the way to Redding.')
+  checkpoint()
+  flash(site.title+' · F2 for the road book.')
 }
 function started(){
   if(busy||!live)return
@@ -86,7 +155,7 @@ function dismissed(cp){
   v.dismissed[cp.id]=Records.formerCompanion(cp)
   checkpoint()
 }
-const hooks={started,menu:panel.menu,quick,road,dismissed,crossed(){if(!busy&&active)checkpoint()}}
+const hooks={clock,watch:()=>active?.road.filed!=null&&A.watch(active.road,live.state.clockMin),started,menu:panel.menu,quick,road,dismissed,crossed(){if(!busy&&active)checkpoint()}}
 
 async function engine(){
   const el=document.createElement('iframe')
@@ -106,7 +175,7 @@ async function engine(){
   }catch(e){el.remove();throw e}
 }
 async function mountMap(id,restore,reentry=false){
-  const options={direct:true,shared:true,active:id,restore,reentry,menu:panel.menu,save:quick,paused:()=>panel.open||busy,
+  const options={direct:true,shared:true,active:id,restore,reentry,menu:panel.menu,save:quick,paused:()=>panel.open||chart.open||busy,
     crossed:checkpoint,setup:s=>{s.openRoad=road}}
   const session=createSession(root,kit,frame,options)
   session.visit.minute=live.state.clockMin
@@ -141,6 +210,7 @@ async function resume(save){
         await mountMap(active.field.visit.here,active.field)
       }
     }else active=null
+    if(chart.open)chart.dismiss()
     old.frame?.remove()
     if(errors.length)flash('An unreadable record was kept. Use F7 to inspect prior saves.')
     else if(!active)flash('F7 opens travel records and imports earlier saves.')
@@ -152,6 +222,7 @@ async function resume(save){
   }finally{
     busy=false
     if(frame){$('starting').hidden=true;focus()}
+    if(active?.road?.trip&&R.currentCall(active.road)?.state!=='at')chart.show()
   }
 }
 // Enter the mapper on the current Servants instance. No district save, loot
@@ -193,7 +264,15 @@ async function start(){
   ;({root,dry}=await project(base.reg,local))
   kit={...base,reg:X.registry(base.reg,root)}
   await resume()
-  if(dev)window.frontierTrial=app
+  if(dev){
+    app.testWire=()=>{
+      X.ensure(free(),'Finish moving first.')
+      A.docket(active.road,live.state)
+      R.discover(active.road,'wells',live.state.clockMin)
+      checkpoint()
+    }
+    window.frontierTrial=app
+  }
   let last=performance.now()
   function tick(now){
     if(now-last>=60000){checkpoint();last=now}

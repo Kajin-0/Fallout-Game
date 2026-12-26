@@ -77,7 +77,7 @@
     show(escape(heading),escape(title),escape(copy).replaceAll('\n','<br>'),
       choices.map(([label,action,style])=>[escape(label),action,style]),'',kind,back);
   }
-  function clock(){return 'Day '+(Math.floor(state.clockMin/1440)+1)+' · '+formatClock21().time}
+  function clock(){return campaign?.watch?.()||'Day '+(Math.floor(state.clockMin/1440)+1)+' · '+formatClock21().time}
   function road(){return route}
   function changeDoor(id,open){
     current.changeDoor(id,open,[{...player,nextCell:route[0]},...current.actors()]);
@@ -138,6 +138,7 @@
   }
   function guide(){
     tell('Field notes',mapperSession.root.title,
+      (mapperSession.openRoad?'F2 opens the freight roads. ':'')+
       'Click the ground to walk. Shift-click or double-click to run. Move the pointer to an edge to scroll. Home finds you.\n'+
       'Click a person to talk or a fixture to use it. Hold the button for more actions. Gold crossings link areas. G shows the grid.\n'+
       'Right-click to cycle movement, command and attack. Space ends a turn. Enter ends combat. S opens Skilldex. I opens inventory.\n'+
@@ -147,6 +148,7 @@
   function projectMenu(){
     const s=mapperSession;
     const choices=[['Resume.',hide,'gold'],['Field log.',s.journal],['Area survey.',survey]];
+    if(s.openRoad)choices.push(['Regional map  ·  F2',()=>{hide();s.openRoad()}]);
     if(s.options.direct)choices.push(['Save and load.',()=>{hide();s.options.menu?.()}]);
     else choices.push(['Return to editor.',exit]);
     choices.push(['Character.',()=>character(projectMenu)],[alwaysRun16?'Always run · On':'Always run · Off',()=>{

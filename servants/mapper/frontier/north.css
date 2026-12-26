@@ -11,3 +11,71 @@
 #saves #where{overflow-wrap:anywhere}
 #saves button{white-space:nowrap}
 #saves #list{max-height:50vh;overflow:auto}
+
+#road{width:min(1450px,96vw);max-width:none;height:min(945px,94vh);max-height:none;background:linear-gradient(117deg,#232820,#191f19 58%,#22261e);padding:0 clamp(13px,1.6vw,29px);overflow:hidden;border:1px solid #887c5d}
+#road[open]{display:grid;grid-template-rows:max-content 1fr max-content}
+#road::backdrop{background:#0b0f0cd1}
+#road h2{font-size:clamp(24px,2.5vw,40px)}
+#road header{padding:16px 0;gap:24px}
+#road header>div{margin:0}
+#road header .northTime{text-align:right;margin-left:auto}
+#calendar{font:clamp(13px,1.2vw,18px)/1.5 ui-monospace,monospace;color:#f4d18d}
+#wire{font-size:14px;color:#b5bba7}
+.roadMain{display:grid;min-height:0;grid-template-columns:minmax(0,1fr) clamp(310px,26vw,370px);border-block:1px solid #525746}
+.paper{min-height:0;background:#171c16;display:grid;align-content:center;grid-template-rows:minmax(0,1fr) auto;gap:6px;position:relative}
+.paper>div:first-child{position:relative;height:100%}
+.paper canvas,#survey{position:absolute;width:100%;height:100%;inset:0;object-fit:contain}
+#survey .route polyline{fill:none;stroke-width:6;stroke-linejoin:round;stroke:#20251a}
+#survey .route polyline+polyline{stroke:#c0b598;stroke-width:2.5;stroke-dasharray:6 5}
+#survey .route.lit polyline+polyline{stroke:#f8c266;stroke-width:3;stroke-dasharray:none}
+#survey text{font:600 16px system-ui,sans-serif;paint-order:stroke;stroke:#1e271f;stroke-width:5px;stroke-linejoin:round;fill:#f0e6c7}
+#survey .pin{stroke:#c8d0ad;fill:#232e1f;stroke-width:2}
+#survey .pin[data-post]{cursor:pointer}
+#survey .pin:is(.chosen,:hover,:focus-visible){stroke:#ffe19e;fill:#fbce76;outline:none}
+#survey .pin.stamped{fill:#c0ccac;stroke:#323a2a}
+#survey :is(.chosen,.current,:hover.pin) text{fill:#ffda87}
+#survey .compass{stroke:#dfd6b6a6;fill:none}
+#survey #you{pointer-events:none;fill:#fbca6f}
+#survey #you circle{fill:#312516;stroke:#ffd588;stroke-width:2.25}
+#survey #you circle:first-child{fill:#ffcd7833;stroke-width:1.5}
+.surveyLegend{display:flex;gap:1.2rem;color:#afbaa4;padding:8px 14px 13px;font:12px ui-monospace,monospace;text-transform:uppercase}
+.surveyLegend span:first-child{color:#ffce82}
+.surveyLegend span:last-child{margin-left:auto}
+#route{overflow:auto;min-height:0;scrollbar-color:#5b6554 transparent;padding:18px 0 12px 20px}
+#route h3{font:normal 29px/1.15 Georgia,serif;margin:12px 0 8px;color:#f2e4c9}
+#route .hint{font-size:15px;color:#ceceba;margin:0 0 10px}
+#route .post,#route .depart,#route .northAction,#route .method{width:100%;display:flex;justify-content:space-between;align-items:center;padding:11px 12px;gap:2px;text-align:left;margin:5px 0}
+#route .post span,#route .method span{font:13px ui-monospace,monospace;color:#d5d7bd}
+#route [aria-pressed=true]{color:#ffdb95;border-color:#b5a373;background:#44422f}
+#route .fare{display:flex;gap:6px}
+#route .method{display:grid;font-size:14px}
+#route .depart{display:block;text-align:center;color:#251c0c;background:#edc079;border:1px solid #e7c17c;font-weight:650;font-size:16px}
+#route .depart:hover{background:#f6d497}
+#route .northAction{justify-content:center;color:#f1dbc1}
+#route .ticket{font-size:14px;background:#11160f;color:#c9d8bd;border-left:2px solid #7c805e;padding:10px 12px;margin:8px 0 14px;line-height:1.6}
+#route .warning{color:#ffc09c}
+#route .small{font-size:13px;color:#bac1ad}
+#route .notes{margin:12px 0}
+#route .notes p{padding:8px 0;margin:0;color:#ebe1c7;border-bottom:1px solid #424739}
+#route .notes small{display:block;font-size:11px}
+#route progress{width:100%;accent-color:#c7aa65}
+#route .gap{margin:18px 0}
+#road footer{padding:13px 0;flex-wrap:nowrap}
+#road footer button{white-space:nowrap}
+#wireNews{margin-right:auto;color:#d5c7ae;font-size:15px}
+@media(max-height:800px),(max-width:1050px){
+  #road header,#road footer{padding:9px 0}
+  #route{padding:8px 0 9px 12px}
+  #route h3{font-size:24px}
+  #route .method,#route .post{padding:6px 9px}
+  #route .ticket{font-size:13px;padding:7px 9px}
+  .surveyLegend span:last-child{display:none}
+  #wireNews{font-size:13px}
+}
+@media(max-width:820px){
+  .roadMain{grid-template-columns:1fr;grid-template-rows:42% minmax(0,1fr)}
+  #road h2,.surveyLegend,#dispatch,#returnMap kbd,#roadSlots kbd{display:none}
+  #road header{gap:4px}
+  #road .northTime{flex:1}
+  #road #route{padding:10px 4px}
+}

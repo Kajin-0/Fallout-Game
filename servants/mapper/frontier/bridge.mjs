@@ -33,6 +33,11 @@ export async function connect(hooks,tell){
       }
     }finally{localStorage.removeItem(key)}
   }
+  const passTime=advanceClock21
+  window.advanceClock21=minutes=>{
+    passTime(minutes)
+    hooks.clock(state.clockMin)
+  }
   const create=applyCharacter2274
   window.applyCharacter2274=draft=>{
     create(draft)
@@ -68,7 +73,7 @@ export async function connect(hooks,tell){
     time:n=>{advanceClock21(n);tickChems2274()},
     refresh:()=>{renderVitals();renderSlot();renderScene16()},
     actor:(id,zone)=>getNpcCombatant(id,zone),
-    battle:inBattle,
+    battle:inBattle,engaged:hasEngagedHostile,
     launch:(zone,blob,session)=>window.startMapperPlay(zone,blob,hooks.menu,session)
   }
 }
