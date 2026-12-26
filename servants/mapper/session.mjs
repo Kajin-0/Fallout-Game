@@ -190,6 +190,7 @@ export function createSession(root,kit,frame,options={}){
     }
     m.tick=dt=>{
       if(busy||options.paused?.()||!api.live())return
+      m.mist?.tick(dt,visit.flags,api.state.combat)
       session.advance?.(dt)
       options.tick?.(dt)
       const hero=api.player

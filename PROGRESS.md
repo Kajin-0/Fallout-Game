@@ -13,7 +13,7 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 | Clock | 2026-12-26 11:00:11 UTC, epoch 1798282811. Freeze 23:30:11 UTC. Candidate 2026-12-27 00:30:11 UTC. Stop 01:00:11 UTC, epoch 1798333211 |
 | Private trial | `F04.HGbVkxKW` · LAUNCH_BRIEF.md, BACKLOG.md, CAMPAIGN_STATE.json, ACCEPTANCE_MATRIX.md, RECOVERY.md, logs and proof |
 | Order | 01 performance, 02 journey, 03 streaming, 04 travel, 05 encounters, 06 Auction, 07 Gecko, 08 Modoc, 09 Mapper, 10 kit, 11 schedules, 12 tactics, 13 optional Gate and Courtyard, 14 Redding |
-| Next | Design Gecko, complete its arrival and first local job, then cross the plant. |
+| Next | Connect the Harp and cross the plant from both approaches. |
 
 ### F04 evidence
 
@@ -30,6 +30,8 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 - 12:40 UTC · +100 min · `d90aa0a` passed six clock and price groups and a paid journey through a browser restart. `b4f7af9` added 21 one-use stops in 12 terrain families. The navigation test caught an early sight line for a scorpion on the eastern approach. After correction 42 occupied paths, 57 peaceful exchanges with repeat refusal and 1,920 priced decks pass. Sixteen initial hostile sight lines include five blocked shots. Chromium reached all 21 sites and took both discovery and dialogue paths. Street, witness and dog regressions passed. Four frozen suites are in `wildcheck.batch`. These tests condition the road order. The unmodified story crossing has a separate gate.
 
 - 12:46 UTC · +106 min · First unmodified production journey. Modify at Intake, Annex and parcel, jacket, two rounds, 275 XP, Day 3 summons, wait for curfew to lift, reformist bid, scales at minute 4,740, examiner, south sign, dispatch rider, Dry Wells and browser restart at 5,641. The first restart showed an extra district guard warning. The staged city no longer simulates during restore. The same strict story, clock and identity comparison now passes. See `n3.log`, `wire-a.jpg`, `a2.log`, `a3.log` and `bond.log`. All 12 staged rulings and six responses passed. The work-gang has six resolutions. Only one of the Auction routes has been played without staging at this point.
+
+- 12:58 UTC · +118 min · `8fdd14c` passed all 33 grouped checks from the frozen tree and 161 Act I checks on this baseline. First 311 s of real play through Dry Wells decode successfully. An additional attempt to talk through a roof failed. The new driver enters the room on foot. `9efc705` has Meter Row and all three resolutions of the bath dispute. Reviewed the freight approach and moved the condenser onto its supports. See `ge2.log`, `wirecheck.batch`, `vcbase.batch` and [the plant design](servants/mapper/frontier/gecko/DESIGN.md).
 
 ## F03 archive
 

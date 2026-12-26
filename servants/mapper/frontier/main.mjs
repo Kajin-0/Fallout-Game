@@ -1,3 +1,4 @@
+import {settle,settlementFacts} from './accrual.mjs'
 import {loadKit} from '../render.mjs'
 import {createSession} from '../session.mjs'
 import * as X from '../project.mjs'
@@ -190,15 +191,18 @@ async function mountMap(id,restore,reentry=false,entry){
       // The scales witness arrival at the end of that crossing.
       leavesCity(session,active.road)
       roadFacts(app,session)
+      settlementFacts(app,session)
       checkpoint()
     },setup:s=>{
       s.openRoad=road
       s.entered=()=>{
         if(!s.busy)leavesCity(s,active.road)
         roadFacts(app,s)
+        settlementFacts(app,s)
       }
       s.applied=e=>{
         consequences(app,s,e)
+        settle(app,s,e)
         appealEffect(app,s,e)
         checkpoint()
       }

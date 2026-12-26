@@ -1,6 +1,7 @@
 // Authored records never contain executable predicates or markup. Keys for
 // people are global, keys for furniture are local to a map. Story objects
 // are kept in a separate pocket and can't be sold as ordinary goods.
+import {checkCurtains} from './steam.mjs'
 import {validId} from './world.mjs'
 
 export const skins=['Peasant','Jacket','Leather','Metal','Combat','T51b','Skirt','Vest','PrimitiveMale','PrimitiveFemale','Vault13Female','LongHairJacket','Rat','Radscorpion','Dog']
@@ -118,6 +119,7 @@ export function checkContent(root) {
   }
   function line(key,id){if(key)check(Object.hasOwn(dialogues,key),'Missing dialogue '+key+' on '+id)}
   for(const map of root.maps){
+    checkCurtains(map,check,validId)
     const objects=new Map(map.objects.map(o=>[o.id,o]))
     for(const a of map.actors||[]){
       const id=a.id
@@ -129,7 +131,7 @@ export function checkContent(root) {
         counts(a.bag||{},supplies)&&stats(a.stats||{},special,10,1)&&stats(a.skills||{},skills,300,0)&&
         list(a.patrol||[],48)&&(a.patrol||[]).every(point),'Invalid resident, gear or route on '+id)
       if(a.shop)check(counts(a.shop.bag,supplies)&&integer(a.shop.caps??0)&&integer(a.shop.barter??30,0,200),'Invalid shop on '+id)
-      line(a.dialogue,id);effect(a.onDeath,id)
+      cond(a.when,id);line(a.dialogue,id);effect(a.onDeath,id)
     }
     for(const o of map.objects){
       if(o.landmark)check(text(o.landmark,42),'Invalid map label on '+o.id)

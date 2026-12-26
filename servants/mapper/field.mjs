@@ -35,7 +35,9 @@ export function field(session){
       }])
     }
     if(!options.length)options.push(['Leave.',back])
-    api.show(actor?session.map.title+'  /  '+(source.role||'Local'):session.map.title,title,line.text,options,'dialogue')
+    const timed=line.choices.some(c=>c.apply?.minutes>=1440&&matches(session,c.when))
+    const notice=timed?'Separate time charge. '+api.clock()+'\n\n':''
+    api.show(actor?session.map.title+'  /  '+(source.role||'Local'):session.map.title,title,notice+line.text,options,'dialogue')
   }
   function trade(a,done=back){
     api.barter('stall-'+a.id,api.actor(a.id),done)

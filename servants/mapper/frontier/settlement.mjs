@@ -39,3 +39,6 @@ export function ward(root,reg,region,id,title,width,height,level=0){
   }
   return Object.assign(b,{at,resident,wear,lay,prompt})
 }
+export const workSite=(place,days,more={})=>({
+  ...claim('work-'+place,more),minutes:days*1440,set:{...more.set,['work-'+place]:true},quest:job(place)
+})

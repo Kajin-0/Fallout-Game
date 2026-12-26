@@ -303,8 +303,9 @@
     const opened=new Set();
     const m=current=zone.mapper;
     window.mapperSession?.prepareResidents(zone);
+    const appearances=new Map(zone.zoneActors.filter(a=>crew.some(t=>t.id===a.id&&t.when)).map(a=>[a.id,a.hiddenWhen]));
     if(m.scene.map.spatial)m.actors=()=>[
-      ...Object.values(state.npcCombat||{}).filter(a=>a.zoneId===zone.id),
+      ...Object.values(state.npcCombat||{}).filter(a=>a.zoneId===zone.id&&!appearances.get(a.id)?.()),
       ...(m.reserved?.()||[]),
       companionPresentHere() && {...state.companion,nextCell:followSteps.get(state.companion)?.to}
     ].filter(Boolean);

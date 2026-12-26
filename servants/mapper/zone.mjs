@@ -1,5 +1,6 @@
 // The adapter provides the game's ordinary zone, grid, combatants and markers.
 // It never simulates walking, attack timing or damage in the editor.
+import {curtains} from './steam.mjs'
 import * as W from './world.mjs'
 import {activeLight,illuminate} from './lighting.mjs'
 import {diagnostic} from './viewport.mjs'
@@ -76,6 +77,7 @@ export function zoneFor(scene,visual,art) {
     mapper:{}
   }
   const m=zone.mapper
+  const mist=m.mist=map.steam?.length?curtains(map.steam):null
   function refresh(){
     m.cells=map.spatial?scene.allCells:scene.cells
     m.scene=scene
@@ -84,9 +86,10 @@ export function zoneFor(scene,visual,art) {
     m.enqueue=(list,ctx,hero,dt,frame)=>{
       m.frame=frame
       visual.enqueue(list,ctx,hero,dt,false,frame)
+      mist?.draw(list,ctx)
       for(const exit of map.exits||[])list.push({y:-.1,draw:()=>crossing(ctx,map,exit)})
     }
-    m.trace=scene.trace
+    m.trace=mist?((a,b,k,o)=>mist.trace(a,b,k,scene.trace(a,b,k,o))):scene.trace
     m.cellAt=(x,y)=>{
       if(W.blocker(scene.solids,{x,y}))return null
       const c=scene.at({x,y})
@@ -111,7 +114,7 @@ export function zoneFor(scene,visual,art) {
       }
       if(m.display)diagnostic(ctx,scene,1,m.display,actor.cell,W.occupancy(scene,m.actors()))
     }
-    m.animating=()=>[...m.reveal.values()].some(v=>v>0&&v<1)||[...visual.behind.values()].some(v=>v>0&&v<.98)
+    m.animating=()=>mist?.live||[...m.reveal.values()].some(v=>v>0&&v<1)||[...visual.behind.values()].some(v=>v>0&&v<.98)
     m.actors=()=>[]
     m.path=(a,b,blocked)=>W.route(a,b,{blocked,occupied:W.occupancy(scene,m.actors())})||[]
     m.talk=(actor,start)=>W.approach(scene,actor,start,W.occupancy(scene,m.actors()))

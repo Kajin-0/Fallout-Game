@@ -1,15 +1,18 @@
 // Ambient movement uses the same free edges as combat. The step book
 // holds live grid references only. Never serialize those into the visit.
+import {matches} from './ledger.mjs'
 import * as W from './world.mjs'
 
 export function residents(session){
   const {api,visit}=session
   const steps=new Map(),wait=new Map()
   let roster=[],check=0,wasFighting=false,lastCell
-  const active=a=>!visit.away[a.id]
+  const active=a=>!visit.away[a.id]&&matches(session,a.when)
   function prepareResidents(z){
+    const cast=z.mapper.scene.map.actors||[]
     for(const a of z.zoneActors){
-      a.hiddenWhen=()=>!active(a)
+      const spec=cast.find(x=>x.id===a.id)||a
+      a.hiddenWhen=()=>!active(spec)
     }
   }
   function enter(){

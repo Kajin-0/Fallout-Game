@@ -1,0 +1,106 @@
+import {narrow,low,flat,light,roof,look,door,weapon,use,talk,node,opt,leave,yes,no,flag,stock} from '../author.mjs'
+import {ward,heavy,cool,reserve,shop,sale,stage,open,all,any,none,claim,end} from '../settlement.mjs'
+
+function controls(root){
+  talk(root,'g-dottie','Her thumb is black. She has painted the same thumbprint on the yellow pipe. “Red burns. Blue drips. Yellow sings. I’ve been telling them that since Skeeter gave me his brush.”',[
+    opt('Where does the yellow go?',flag('g-paint'),'where'),
+    opt('Trace the cold span with me.',claim('g-traced',{set:{'g-traced':true},xp:34}),'trace',all(yes('g-wire'),no('g-traced'),no('g-letter'))),
+    opt('The Stacks are cold.',null,'parts',yes('g-out')),
+    opt('Could we keep the grow lamps running?',null,'food'),leave()],{
+    where:end('“Between the turbines. Just below that wall of gauges. When the color stops, use the back of your hand.”'),
+    trace:end('She traces a wire off the return valve. “That’s singing all the way to Redding. Feed the current back through it and you can lift the lock. Burns our proof up. Can you reverse a circuit?”'),
+    parts:end('“Quartermaster’s got a freight connection. Somebody in Vault 8 owes us a few favors. Start with the repair cart in the yard.”'),
+    food:end('“The tubers? Get the plant running. Put someone on the night board who’ll stay after the next pressure scare.”')})
+  talk(root,'g-wire','New insulation where the yellow runs out. A washer dances along the rail, then stops. There’s a foot of pipe here that’s cold to the touch.',[
+    opt('Split the tape at the washer.',claim('g-wire',{set:{'g-wire':true},xp:25}),'lead',no('g-wire')),leave()],{
+    lead:end('A fresh copper wire underneath. Down to the glass in Sector B, back through a cable to the south. Dottie at the gauges will know where to cut.'),
+    out:end('A short length of foreign cable. A tiny washer keeps hopping in time with the valve.')},[open(yes('g-wire'),'out')])
+  const release=(label,k,who,extras={})=>opt(label,claim('g-staff',{...extras,
+    set:{'g-staff':true,'g-shift':k,'g-night':k==='night','aid-gecko':true},xp:67}),k,who)
+  talk(root,'g-shift','One name on the trip switch. Whoever takes it can stop the turbine and kill the lights. Somebody needs the second shift for the grow rooms.',[
+    release('Hand it to Mina’s crew.','night',all(yes('g-leased','paid'),{not:{dead:'g-mina'}})),
+    release('Give up two clean leather suits to outfit relief.','relief',{bag:{leather:2}},{bag:{leather:-2}}),
+    release('Dottie can take the suits off the day crew.','taken',{not:{dead:'g-dottie'}}),
+    release('Buy the bath crew protective gear. $160.','baths',{caps:160},{caps:-160}),
+    leave('Keep the light off.')],{
+    first:end('The board is wet. The chalk runs off under your fingers. Wait for somebody in B to lower the pressure.'),
+    night:end('“You tell them I’ve got it,” says Mina. Someone in the gallery laughs. “Tell them twice.”'),
+    relief:end('They lay the two clean suits on the desk. The short one takes a longer time to fill.'),
+    baths:end('Two people from the bath line cross the floor. Somebody boxes up the dirty overalls before they have time to change their minds.'),
+    taken:end('Dottie has the switch. The day crew go home in their shirts. Don’t count on them when a column comes up the hill.'),
+    after:end('The relief have left a bowl of warm potatoes against the glass. The grow lamps are burning.'),
+    wait:end('A shift has signed on. Nobody can restart the core without a new gasket. The repair cart is out in the yard.')},
+    [open(no('g-letter'),'first'),open(all(yes('g-staff'),yes('g-out')),'wait'),open(yes('g-staff'),'after')])
+  talk(root,'g-gauge','A photograph is tucked into each cracked dial. A pair of clean shoes is just visible in the reflection on the only unbroken glass.',[
+    opt('Set the limit to the photographed reading. [Repair 45]',claim('g-stop',{xp:18,set:{'g-stop':true}}),'repair',{skills:{repair:45}}),
+    opt('Look closer at the shoes.',flag('g-shoes'),'glass'),leave()],{
+    repair:end('The old bell still works. The next man down the drain will hear it in time.'),
+    glass:end('A nick in the right toe the shape of a little sickle. The watch in the yard don’t wear company shoes.'),
+    set:end('The hands stop just short of the chipped paint. The alarm is back in service.')},
+    [open(yes('g-stop'),'set')])
+}
+export function hall(root,reg){
+  controls(root)
+  const b=ward(root,reg,'gecko','hall','Gecko · Turbine hall',3224,1792)
+  Object.assign(b.m,{indoor:true,outage:'g-out'})
+  b.wear(412,(u,v,n)=>{
+    if(v===8||v===16)return 'steel-line'
+    if(v===9||v===15)return 'alloy'
+    if(u>=0&&u<9&&v>9&&v<15)return 'cement'
+    if(u===-7||u===13||v===2||v===21)return 'rail-deck'
+    if(u>=-5&&u<=10&&v>=4&&v<=18)return v===5||v===17?'plates':'green'
+    return 'plates'
+  })
+  const staff=b.room('trip',-4,3,6,5,{style:'tin',name:'Shift desk',floor:'cement',roof:'zinc',
+    plan:{front:['scrap',door('service-door','Shift desk'),'scrap'],right:['braced','rust','braced'],left:['braced','rust','braced']}})
+  staff.list([
+    ['signal','alarm-post',4.9,1.5,roof()],['desk','worktop-u',2.22,2.23,low],['drip','bucket-lid',3,2.03,{...flat,offset:[0,-47]}],
+    ['board','link-rack',4.86,3.58,{...narrow,...reserve(),landmark:'Shift board',...use('Night switch','Only one place to hang a key.','g-shift','Staff')}],
+    ['coats','rack-end',1.11,1,low],['bench','hall-bench',.88,3.34,low]
+  ])
+  const guard=b.room('relief',-3,17,6,4,{style:'hall',name:'Equipment cage',floor:'plates',roof:'rib',
+    plan:{back:['scrap',door('frame','Equipment cage'),'scrap'],front:['scrap','shutter','scrap']}})
+  guard.list([
+    ['drain','vent-stack',4.14,1.03,roof()],['hard','green-locker',.8,1,{...narrow,...light()}],
+    ['suit','green-locker',1.89,.99,stock('Relief locker','One spare. Somebody has rubbed a name out of the lining.',{bag:{leather:1}},
+      {lock:{level:56,hint:'Keyway bent. A careful pick could lift it.'}})],
+    ['clean','overhead',4.57,1.92,{...narrow,...cool(176)}],['loss','turn-elbow',4.6,3.16,low]
+  ])
+  // A double line of isolation valves between the inhabited and hot sides.
+  b.wall('reactor',-.4,2.12,'u',['plating','plating','rivets','plating'])
+  b.wall('cross-end',14.8,13.91,'v',['plating-v','plating-v'])
+  b.wall('riser',-7.19,14.19,'v',['braced','braced','braced'])
+  b.wall('panel',2.85,6.48,'u',['lab-control','lab-control','sockets-u','sockets-u','sockets-u'])
+  b.wall('buffer',4.68,18.2,'u',['safety-u','safety-u','safety-u'])
+  b.wall('switchback',11.9,10,'v',['safety-v'])
+  b.wall('hot',-.73,12.31,'v',['safety-v'])
+  for(const u of [1.04,7.52]){
+    const key=u<3?'near':'far'
+    b.on(key+'-form','turbine',u,12.31,{...heavy,scale:1.52,foot:[102,47],...light(.63)})
+    b.on(key+'-body','intake-housing',u+1.36,11.88,{...heavy,scale:1.02})
+    b.on(key+'-cable','shaft',u+.26,13.4,{...low,scale:1.1,foot:[76,17],slope:-.19})
+    b.on(key+'-meter','monitor-wheel',u+.89,10.96,narrow)
+  }
+  for(let i=0;i<6;i++)b.on('spindle-'+i,'feed-pipe',2.9+i,12.27,{...low,foot:[57,10],slope:-.25})
+  b.lay([
+    ['flange','union-valve',5.19,14.84,{...low,...reserve(),landmark:'Fourth flange',...use('Fourth flange','Brown beads of water gather against the seal.','g-flange','Examine')}],
+    ['tape','hand-valve',5.01,11.37,{...narrow,...light(),landmark:'Cold span',...use('End of the yellow line','A copper washer is ticking here.','g-wire','Feel')}],
+    ['limit','dial-panel-u',5.76,7.26,{...narrow,...cool(),landmark:'Gauges',...use('Limit stop','Photographs of every setting.','g-gauge','Adjust')}],
+    ['support','turbine-can',14.14,14.13,{...low,...cool()}],
+    ['plates','shaft',13.71,15.02,narrow],
+    ['conduit','turn-elbow',.77,2.94,low],
+    ['intake','reactor-can',4.53,4.46,{...heavy,scale:1.56,...reserve(235)}],
+    ['pillar','vent-stack',10.51,4.89,heavy],
+    ['turbine','reactor-can',8.09,5.11,{...heavy,scale:1.56,...reserve(242)}],
+    ['spare','crate',6.37,17.21,low],['trailer','impeller',11.22,17.03,low],
+    ['light','alarm-post',12.55,12.3,{...narrow,...reserve()}],
+    ['drop','cobalt-case',14.77,8.05,{...heavy,...cool(223)}],['tube','link-rack',14.82,9.47,heavy],
+    ['pump','hot-inlet',-3.8,9.74,narrow],['waste','long-drain',-2.84,11.77,flat]
+  ])
+  b.spawn(-7.56,11.81)
+  b.at('g-dottie','Dottie','Instrument shop · ghoul','Vest',4.09,7.62,'g-dottie',{dir:2,hp:33})
+  b.resident('g-ida','Ida Six','Shop committee','LongHairJacket',-1.85,4.32,'“If you’ve come for permission, no. Ask me on the other side of lunch.”')
+  b.resident('g-john','John Lead','Cell watch · ghoul','Metal',13.65,13.46,'“The long blast is the one you can hide in. Hide means get to the other end, mind.”',{...weapon('pistol',3,28,51),dir:4})
+  b.resident('g-grease','Drop-Cloth','Oiler','Jacket',.23,15.36,'“The stove in my mother’s place is on the first circuit they’ll cut.”',{appearance:'A',dir:0})
+  return b
+}
