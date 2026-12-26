@@ -36,7 +36,14 @@ async function run({map,gears,suits,seeds,lines}){
     const cell=validCells.map(c=>[score(c),c]).sort((a,b)=>a[0]-b[0]).find(([,c])=>!indices.has(c)&&W.route(c,player.cell))[1]
     indices.add(cell);starts.push(cell)
   }
-  const rows=[],before=Math.random
+  const rows=[],before=Math.random,sound=audio.play
+  // Device-dependent audio synthesis uses pitch noise. Keep that draw
+  // on the browser's original source so an audio unlock cannot change dice.
+  audio.play=function(...args){
+    const current=Math.random
+    try{Math.random=before;return sound.apply(this,args)}
+    finally{Math.random=current}
+  }
   let seed=0
   const dice=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
   const test=g=>{if(!g)throw Error('Invalid combat state · '+JSON.stringify(rows.at(-1)))}
@@ -52,6 +59,7 @@ async function run({map,gears,suits,seeds,lines}){
     seed=(227404+index*139+pos*3271+map.length*99991)>>>0
     const salt=seed
     ready()
+    seed=salt
     const cell=starts[pos]
     Object.assign(player,{x:cell.x,y:cell.y,cell})
     const c=state.combat
@@ -115,7 +123,8 @@ async function run({map,gears,suits,seeds,lines}){
         if(a.kind==='npcMove'){
           moves++
           const from=grid.at(a.from)
-          test(from&&from.near.includes(a.to))
+          const dest=grid.at(a.to)
+          test(from&&dest&&from.near.includes(dest)&&a.to.x===dest.x&&a.to.y===dest.y)
           test(!Z.trace(a.from,a.to,'move'))
         }
         if(a.kind==='npcShoot'){
@@ -168,7 +177,7 @@ async function run({map,gears,suits,seeds,lines}){
   Math.random=dice
   try{
     for(let i=0;i<starts.length;i++)for(const id of gears)for(const suit of suits)for(const index of seeds)trial(i,id,suit,index)
-  }finally{Math.random=before}
+  }finally{Math.random=before;audio.play=sound}
   return rows
 }
 boot(async ctx=>{
@@ -176,7 +185,7 @@ boot(async ctx=>{
   const {pass,assert,file}=ctx
   const full=process.argv.includes('--full')
   const rows=[],data={policy:'8 rounds · 50ms simulated steps · 38 HP · 7 rounds (16 SMG) or capacity plus 4 spare',rows}
-  for(const map of full?places:['ambush','flour']){
+  for(const map of full?places:['ambush','flour','rats']){
     const io=await site('trail-'+map,'city')
     await io.f.evaluate(async()=>{
       Object.assign(state.bag,{pistol:1,huntingRifle:1,jacket:1,combat:1,smg10:1})
@@ -192,7 +201,7 @@ boot(async ctx=>{
       down:series.filter(t=>t.result==='down').length,dead:sum('dead'),turns:sum('rounds'),
       ammo:sum('used'),enemyShots:sum('enemyShots'),batchMs:Math.round(sum('elapsedMs'))})
   }
-  assert.equal(rows.length,full?600:48)
+  assert.equal(rows.length,full?600:72)
   assert(rows.some(r=>r.used&&r.dead)&&rows.some(r=>r.enemyShots)&&rows.some(r=>r.moveAP>0))
   pass('Controlled encounters',rows.length)
 },entry)
