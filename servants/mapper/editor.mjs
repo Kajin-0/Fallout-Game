@@ -250,10 +250,11 @@ function update() {
   const counts={terrain:Object.keys(doc.terrain).length,walls:0,props:0,roof:0}
   for (const {p} of scene.entries) counts[p.layer]++
   if(project()){counts.people=doc.actors?.length||0;counts.exits=doc.exits?.length||0}
-  $('layers').innerHTML=Object.entries(counts).map(([k,v])=>'<div class="line">'+icon(k==='people'?'pin':k==='exits'?'path':k)+(categories[k]||({people:'People',exits:'Exits'})[k])+
+  const labels={...categories,people:'People',exits:'Exits'}
+  $('layers').innerHTML=Object.entries(counts).map(([k,v])=>'<div class="line">'+icon(k==='people'?'pin':k==='exits'?'path':k)+labels[k]+
     '<div class="spacer"></div><span class="number">'+v+'</span><button data-hide="'+k+'" title="'+(hidden.has(k)?'Show':'Hide')+'" aria-label="Toggle '+k+
-    '" aria-pressed="'+hidden.has(k)+'">'+icon(hidden.has(k)?'hide':'see')+'</button><button data-lock="'+k+'" aria-label="Lock '+categories[k]+
-    '" title="'+(locks.has(k)?'Unlock ':'Lock ')+categories[k]+'" aria-pressed="'+locks.has(k)+'">'+icon(locks.has(k)?'lock':'unlock')+'</button></div>').join('')
+    '" aria-pressed="'+hidden.has(k)+'">'+icon(hidden.has(k)?'hide':'see')+'</button><button data-lock="'+k+'" aria-label="Lock '+labels[k]+
+    '" title="'+(locks.has(k)?'Unlock ':'Lock ')+labels[k]+'" aria-pressed="'+locks.has(k)+'">'+icon(locks.has(k)?'lock':'unlock')+'</button></div>').join('')
   $('warnings').textContent=survey.warnings.slice(0,4).join(' · ')+(survey.warnings.length>4?' …':'')
   $('check').classList.toggle('bad',$('play').disabled)
   $('check').innerHTML=$('play').disabled?icon('warning')+'Move the blocked start':icon('check')+scene.cells.length+' reachable hexes'
@@ -331,9 +332,25 @@ function switchPage(id) {
     desk.reset();selectMode('select');backup()
   } catch(e){toast(e.message,true)}
 }
+// The history is project-wide. A link edits two pages and a prototype
+// can move parts even if its layer is empty on the page in view.
 function locked(before,after){
-  return before.id===after.id&&(D.lockedChange(before,after,kit.reg,new Set([...locks,...hidden]))||
-    [['people','actors'],['exits','exits']].some(([layer,k])=>unavailable(layer)&&JSON.stringify(before[k])!==JSON.stringify(after[k])))
+  const fixed=new Set([...locks,...hidden])
+  if(!fixed.size)return false
+  const differs=(a,b)=>JSON.stringify(a)!==JSON.stringify(b)
+  const a=before.prototypes||{},b=after.prototypes||{}
+  for(const id of new Set([...Object.keys(a),...Object.keys(b)])){
+    if(fixed.has(base.get(id)?.layer)&&differs(a[id],b[id]))return true
+  }
+  const maps=r=>new Map(X.documents(r).map(m=>[m.id,m])),left=maps(before),right=maps(after)
+  const empty={objects:[],terrain:{}}
+  for(const id of new Set([...left.keys(),...right.keys()])){
+    const x=left.get(id)||empty,y=right.get(id)||empty
+    if(D.lockedChange(x,y,kit.reg,fixed)||
+        fixed.has('people')&&differs(x.actors||[],y.actors||[])||
+        fixed.has('exits')&&differs(x.exits||[],y.exits||[]))return true
+  }
+  return false
 }
 function checkpoint(){return {text:snapshot(),selected:selection(),map:doc.id}}
 function edit(change,select=selection(),active=doc.id) {
@@ -341,7 +358,7 @@ function edit(change,select=selection(),active=doc.id) {
     const next=structuredClone(root),map=X.page(next,doc.id),prev=checkpoint()
     change(map,next)
     if(doc.spatial)B.moveFloor(doc,map,kit.reg)
-    if(locked(doc,map))throw Error('Show and unlock the affected layers first.')
+    if(locked(root,next))throw Error('Show and unlock the affected layers first.')
     if(D.roofOverlap(map,kit.reg)&&!D.roofOverlap(doc,kit.reg))throw Error('Roof tiles already occupy that space.')
     if(JSON.stringify(next)!==prev.text){
       X.validate(next,base)
@@ -358,8 +375,8 @@ function edit(change,select=selection(),active=doc.id) {
 }
 function history(from,to) {
   if(!from.length)return
-  const item=from.at(-1),next=X.decode(item.text,base),dest=X.page(next,item.map)
-  if(locked(doc,dest))return toast('Show and unlock the affected layers first.',true)
+  const item=from.at(-1),next=X.decode(item.text,base)
+  if(locked(root,next))return toast('Show and unlock the affected layers first.',true)
   const prev=checkpoint()
   install(next,item.map)
   to.push(prev);from.pop()
