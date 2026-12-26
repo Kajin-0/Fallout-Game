@@ -49,6 +49,11 @@ SETS={
         ('Vault','body/Climb'),('Vault','body/Chopped')]),
     9:('Shoulder and counter-turn',[(name,action) for action in ('huntingRifle/Draw','smg10/Snap')
                              for name in ('Vault','Combat','Metal','Leather','Jacket')]),
+    12:('Weight and contact',[
+        ('Vault','free/WalkStart'),('Vault','free/WalkStop'),('Vault','free/RunStart'),
+        ('Vault','free/RunStop'),('Combat','free/RunStart'),('Leather','free/WalkStop'),
+        ('Vault','free/Prepare'),('Vault','free/Guard'),('Vault','free/LowerGuard'),
+        ('Metal','free/Prepare'),('Jacket','free/Guard'),('Vault','body/BleedBack'),('Vault','body/BleedChest')]),
     11:('Changing heading',[
         ('Vault','free/TurnLeft'),('Vault','free/TurnRight'),('Vault','pistol/TurnLeft'),
         ('Metal','huntingRifle/TurnRight'),('Jacket','smg10/TurnLeft'),('Leather','spear/TurnRight'),

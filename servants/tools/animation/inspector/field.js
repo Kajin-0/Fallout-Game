@@ -54,7 +54,10 @@
   };
   prev.onclick=()=>step(key-1);
   next.onclick=()=>step(key+1);
-  play.onclick=()=>{active=!active;last=performance.now();update()};
+  play.onclick=()=>{
+    if(!active&&clip.once&&key===clip.ms.length-1){key=0;elapsed=0}
+    active=!active;last=performance.now();update();
+  };
   turn.onclick=()=>{d=(d+1)%6;update()};
   speed.onclick=()=>{rate=speeds[(speeds.indexOf(rate)+1)%speeds.length];update()};
   close.onclick=()=>{
@@ -80,6 +83,7 @@
     if(active){
       elapsed+=dt*rate;
       while(elapsed>=clip.ms[key]){
+        if(clip.once&&key===clip.ms.length-1){active=false;elapsed=0;break}
         elapsed-=clip.ms[key];key=(key+1)%(clip.cycle||clip.ms.length);
         if(key===0)advance(1);
       }

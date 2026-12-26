@@ -26,7 +26,10 @@ ACTORS={
 }
 GROUPS={'free':'Unarmed','pistol':'Pistol','huntingRifle':'Rifle','smg10':'SMG','spear':'Spear',
         'knife':'Knife','hammer':'Hammer','stick':'Short stick','body':'Body','turn':'Transitions'}
-TITLES={'High':'High shot','Low':'Low shot','Reload':'Reload','Back':'Knockdown · back',
+TITLES={'WalkStart':'Step into a walk','WalkStop':'Finish walking','RunStart':'Break into a run',
+        'RunStop':'Brake from a run','Prepare':'Raise guard','Guard':'Watch and slip','LowerGuard':'Lower guard',
+        'BleedBack':'Pool growth · back','BleedChest':'Pool growth · chest',
+        'High':'High shot','Low':'Low shot','Reload':'Reload','Back':'Knockdown · back',
         'Forward':'Knockdown · forward','RiseBack':'Rise from back','RiseChest':'Rise from chest',
         'Pool':'Chest & pool','Supine':'Lie on back','Prone':'Lie on chest','Ripped':'Ripped to pieces',
         'Chest':'Chest burst','Chunk':'Chunk death','LadderIn':'Approach ladder','LadderOut':'Leave ladder',
@@ -167,6 +170,32 @@ class Bank:
             result.extend([shade,markers,ground])
         return result
 
+    def defeat(self,actor,key,d):
+        if key=='body/Pool':return self.native(actor,key,0,d)
+        if key!='body/Supine':raise ValueError('Unknown end plate')
+        # This conditional layer is present in a Back defeat but absent
+        # from a clean recovery. Keep those cases separate.
+        cell=self.native(actor,key,0,d)[:10]
+        u,v,w,h,sx,sy=self.game.humanGround['wound'][d]
+        file=self.copy(self.game.root,'plates',self.game.humanSheets[-2])
+        return cell+[None]*(10-len(cell))+[source([file,u,v,w,h,sx,sy,127.5])]
+
+    def deposit(self,path,data):
+        if data['actor']!='Vault' or data['key'] not in ('body/BleedBack','body/BleedChest'):
+            raise ValueError('Floor-only layer on wrong actor')
+        original=[self.defeat('Vault',data['base'],d) for d in range(6)]
+        atlas=data['atlas']
+        plate=self.copy(path.parent,'studies/Vault',atlas['file'])
+        frames=[]
+        for cells in data['frames']:
+            frame=[]
+            for d,c in enumerate(cells):
+                floor=source([plate,*c['rect'],*c['origin'],c['ppm']])
+                if floor[3:8]!=original[d][10][3:8]:raise ValueError('Stain registration')
+                frame.append(original[d][:10]+[floor])
+            frames.append(frame)
+        return frames,[original]*len(frames)
+
     def baked(self,path,record):
         page=record['atlas']['file']
         base=path.parent
@@ -214,21 +243,25 @@ class Bank:
                 data=load(path)
                 if data['revision']!=row['revision'] or data['head_local']>1e-11 or data['head_raster']>5e-7:
                     raise ValueError('Unverified bake '+str(path))
-                frames=self.baked(path,data)
+                if data.get('floor_only'):
+                    frames,original=self.deposit(path,data)
+                else:frames=self.baked(path,data)
                 status='new'
                 annotation='Review motion only. No game clip to replace.'
+                if data.get('floor_only'):
+                    annotation='Fixed game body and shadow. Four-step floor study. Pre-A01 shows the final game stain. Only NW inferred from the original.'
                 if family=='stick':
                     annotation='Short stick study. The far hand steadies the shaft during guard and block. Timing and length inferred.'
                 if k=='body/Chopped':
                     annotation='One inferred NW view in the sheet. Five additional views and rhythm reconstructed.'
                 if k=='body/PoolBack':
-                    original=[[self.native(actor,'body/Supine',0,d) for d in range(6)]]
+                    original=[[self.defeat(actor,'body/Supine',d) for d in range(6)]]
                     # Keep every approved supine body pixel and its exact
                     # registration. Put the new world-space layer beneath.
                     for d in range(6):
                         b=original[0][d][:10]
                         frames[0][d]=b+[None]*(10-len(b))+[frames[0][d][10]]
-                    annotation='Same supine body and shadow. A new floor layer sits beneath them.'
+                    annotation='Same body and shadow. Larger floor proposal compared with the game’s Back defeat.'
                 if k=='spear/Cast':
                     annotation='Original 15-key throw study. Release inferred at key 07. Gameplay retains the short throw.'
                 if k=='spear/Swing':
@@ -261,6 +294,12 @@ class Bank:
             cue=dict(id=k,title=title(k),group=GROUPS.get(family,family),status=status,label=label,
                      note=annotation,clock=clock['source'],ms=clock['ms'],events=clock['events'],
                      frames=frames,study=status=='new',cycle=clock['rules'].get('cycle',count))
+            if clock['rules'].get('once') or (status=='new' and clock['rules'].get('hold_last')):
+                cue['once']=True
+            if clock['rules'].get('baked_travel'):
+                cue['note']='Travel already included. Connects to the game pose. No movement commands are sent.'
+            if act in ('Guard','Prepare','LowerGuard'):
+                cue['note']='Two planted feet. The high guard, hand closure and tempo are inferred.'
             if act in ('TurnLeft','TurnRight'):
                 cue['turn']=-1 if act=='TurnLeft' else 1
                 cue['note']='Two planted steps. Each loop hands off to the adjacent view. Gameplay heading logic is unchanged.'

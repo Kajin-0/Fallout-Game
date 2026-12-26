@@ -201,7 +201,7 @@
     $('field').disabled=!bank.playable||clip.live===false;
     $('field').title=clip.live===false?'This source has no verified field preview':'Open a local field preview in the game';
     $('ticks').replaceChildren();
-    keys=clip.ms.length;key=0;advance=0;
+    keys=clip.ms.length;key=0;advance=0;loop=!clip.once;
     $('scrub').max=keys-1;
     for(let i=0;i<keys;i++){
       const t=document.createElement('span');t.textContent=keys>19&&i%2?'':pad(i+1);
@@ -288,7 +288,10 @@
     b.dataset.dir=i;b.textContent=i===-1?'All six':heading[i];b.onclick=()=>direction(i);
     $('dirs').appendChild(b);
   }
-  function toggle(){playing=!playing;advance=0;transport()}
+  function toggle(){
+    if(!playing&&!loop&&key===keys-1)key=0;
+    playing=!playing;advance=0;transport();
+  }
   bind('prev',()=>step(key-1));bind('next',()=>step(key+1));bind('home',()=>step(0));
   bind('play',toggle);bind('loop',()=>{loop=!loop;transport()});
   $('scrub').oninput=e=>step(Number(e.target.value));

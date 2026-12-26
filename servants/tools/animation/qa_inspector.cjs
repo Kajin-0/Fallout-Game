@@ -193,10 +193,13 @@ async function inspect(browser){
       A01_REFERENCE.Vault['smg10/Snap'].low.length===5),'matching original strip counts');
     await screenshot('draw');
   }
+  // At desktop width the compact clip menu is hidden. Exercise the
+  // visible list, as in the actor sweep. Keep the mobile menu check above.
+  const pick=id=>click('button[data-key="'+id+'"]');
   if(meta.keys.find(a=>a[0]==='Vault')[1].includes('free/TurnLeft')){
     await page.selectOption('#actor','Vault');
     for(const [id,sign] of [['free/TurnLeft',-1],['spear/TurnRight',1]]){
-      await page.selectOption('#clip',id);await loaded();
+      await pick(id);await loaded();
       await click('[data-view="after"]');await click('[data-dir="1"]');
       await click('#home');
       const at=async d=>await page.locator('[data-dir="'+d+'"]').getAttribute('aria-pressed')==='true';
@@ -211,13 +214,51 @@ async function inspect(browser){
     const ok=await page.evaluate(()=>A01_BANK.actors.filter(a=>a.clips.some(v=>v.turn))
       .map(a=>a.clips.filter(c=>c.turn&&c.frames.length===13&&c.study&&c.turn===(c.id.endsWith('Right')?1:-1)).length));
     record(ok.length===5&&ok.every(n=>n===10),'ten turns on five independently fitted actors');
-    await page.selectOption('#clip','stick/Dodge');await click('#home');
+    await pick('stick/Dodge');await click('#home');
     for(let j=0;j<3;j++)await click('#next');
     await click(meta.available?'[data-view="sources"]':'[data-view="after"]');await loaded();
     record(await frame()==='3','baton block on the fourth exposure');
     if(meta.available)record(await page.evaluate(()=>Object.keys(A01_REFERENCE.Vault).filter(k=>k.startsWith('stick/')).length===7),
                              'original stick references');
     await screenshot('baton');
+  }
+  if(meta.keys.some(([a,k])=>a==='Vault'&&k.includes('free/RunStop'))){
+    await page.selectOption('#actor','Vault');
+    const statuses=await page.evaluate(()=>A01_BANK.actors.filter(a=>a.clips.some(c=>c.id==='free/Prepare')).map(a=>{
+      const once=['RunStart','RunStop','WalkStart','WalkStop','Prepare','LowerGuard'].map(id=>a.clips.find(c=>c.id==='free/'+id));
+      const hold=a.clips.find(c=>c.id==='free/Guard');
+      return once.every(c=>c.once&&c.study)&&!hold.once&&hold.frames.length===17&&
+             once.reduce((n,c)=>n+c.frames.length,0)===77;
+    }));
+    record(statuses.length===5&&statuses.every(Boolean),'five fitted launch, brake and guard sets');
+    await pick('free/RunStop');await loaded();
+    await click('[data-view="after"]');await click('[data-dir="1"]');await loaded();
+    record(!await page.locator('#loop').evaluate(e=>e.classList.contains('active')),'braking defaults to one shot');
+    await click('#home');await click('[data-speed="1"]');await click('#play');
+    await page.waitForFunction(()=>document.getElementById('play').textContent==='Play',null,{timeout:9000});
+    record(await frame()==='13','braking ends on the idle pose');
+    await screenshot('braking');
+    await page.evaluate(()=>document.getElementById('play').click());
+    await page.waitForFunction(()=>Number(document.getElementById('scrub').value)<13,null,{timeout:4000});
+    await click('#home');
+    await pick('free/Guard');await loaded();
+    record(await page.locator('#loop').evaluate(e=>e.classList.contains('active')),'guard is a repeating hold');
+    await click('[data-dir="-1"]');
+    await screenshot('guard');
+    for(const suffix of ['Back','Chest']){
+      const name='body/Bleed'+suffix;
+      await pick(name);await loaded();
+      const verified=await page.evaluate(id=>{
+        const c=A01_BANK.actors.find(a=>a.id==='Vault').clips.find(t=>t.id===id);
+        return c.once&&c.frames.length===4&&c.frames.every((cells,i)=>cells.every((v,d)=>
+          !!v[10]&&JSON.stringify(v.slice(0,10))===JSON.stringify(c.pre[i][d].slice(0,10))&&
+          JSON.stringify(v[10].slice(3))===JSON.stringify(c.pre[i][d][10].slice(3))));
+      },name);
+      record(verified,suffix+' fixed body, shadow and ground origins');
+      await click('[data-dir="5"]');await click('#home');await click('#next');
+      await click(meta.available?'[data-view="sources"]':'[data-view="pair"]');await loaded();
+      await screenshot('pool-'+suffix);
+    }
   }
   record(errors.length===0,JSON.stringify(errors));
   fs.writeFileSync(path.join(proof,'inspector.json'),JSON.stringify({checks,errors,meta},null,1));
