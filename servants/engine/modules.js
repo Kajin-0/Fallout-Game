@@ -2752,6 +2752,16 @@ function canBreakContact(){
 }
 function resumeWatch(){
   if(inBattle()||modal.open||state.hp<=0)return false;
+  // Project sentries use authored range and physical sight on each crossed
+  // cell, just as when standing still. The district patrol radius is wider.
+  const fieldTarget=window.mapperSession?.zone?.mapper.detect;
+  if(fieldTarget){
+    const t=fieldTarget();
+    if(!t)return false;
+    route=[];plan=null;swipe=null;maleMotion.cancelRoute();
+    player.moving=false;player.step=-1;player.phase=0;
+    return window.mapperSession.api.fight(t);
+  }
   const living=getZoneHumanCombatants().filter(t=>!t.dead&&t.hp>0&&!(t.ko>0)&&!window.unseenActor(t)&&t.hostile);
   if(!living.length)return false;
   const patrol=living.filter(t=>seesIncident(t,player,t.watch?7:(t.faction==='vcSecurity'?11:9)));
@@ -3151,7 +3161,10 @@ function leaveBattle(line){
   const wasActive=c.active;
   c.ratsActed=false;c.opening=false;c.initiative=null;
   if(wasActive)for(const t of [...getZoneHumanCombatants(),yardDog.here()]){
-    if(t?.isRat){t.hostile=false;t.watch=false;}
+    if(t?.isRat){
+      const territory=window.mapperSession?.map?.actors?.find(a=>a.id===t.id);
+      t.hostile=t.watch=!!(territory&&(territory.ai==='hostile'||territory.hostile));
+    }
     if(t?.reported===1&&!t.dead&&!t.hostile)t.escapedIncident=true;
   }
   if(c.foe)delete c.foe.fallT;

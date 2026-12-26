@@ -534,8 +534,19 @@
         {"id":"load","proto":"rig","x":2343,"y":465,"scale":1.17,"slope":0.04,"label":"Tanker","examine":"The brass coupling shines. A second coupling is worn almost flat.","landmark":"Dispatch rack"},
         {"id":"freight","proto":"sacks","x":2131,"y":383,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
         {"id":"barrels","proto":"twins","x":2403,"y":605,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"scale":1.16},
-        {"id":"tap","proto":"black-tap","x":2394,"y":640,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"scale":1.25,"label":"Dispatch tap","examine":"A white cup hangs on a hook above clean enamel."},
-        {"id":"spur","proto":"yellow-board","x":2571,"y":656,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"scale":1.17},
+        {
+          "id": "tap",
+          "proto": "bare-fountain",
+          "x": 2399,
+          "y": 660,
+          "sight": false,
+          "channels": {"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},
+          "scale": 1.32,
+          "label": "Dispatch tap",
+          "examine": "A white cup hangs on a hook above clean enamel.",
+          "action": {"verb":"Test ","dialogue":"tap"}
+        },
+        {"id":"spur","proto":"yellow-board","x":2735,"y":632,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"scale":1.17},
         {"id":"last","proto":"arch-light","x":2886,"y":873,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.89,"color":"honey","radius":285}},
         {"id":"seat","proto":"empty-pew-u","x":1691,"y":775,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
         {"id":"top","proto":"dry-plant","x":1423,"y":311,"solid":false,"sight":false,"scale":1.15},
@@ -572,7 +583,8 @@
           "stats": {"strength":7,"perception":6},
           "skills": {"repair":84,"unarmed":61},
           "shop": {"caps":55,"barter":24,"bag":{"ammo":5,"wrench":1,"tool":1,"rope":1,"lighter":1}},
-          "bag": {"wrench":1}
+          "bag": {"wrench":1},
+          "dialogue": "socket"
         },
         {
           "id": "dw-latch",
@@ -595,7 +607,8 @@
             "barter": 38,
             "bag": {"meatJerky":2,"boxOfNoodles":1,"lockpicks":1,"jacket":1,"rope":1,"soda":2,"ammo":3}
           },
-          "caps": 4
+          "caps": 4,
+          "dialogue": "latch"
         },
         {
           "id": "dw-tithe",
@@ -616,7 +629,9 @@
           "stats": {"agility":4},
           "bag": {"dice":1},
           "caps": 5,
-          "xp": 8
+          "xp": 8,
+          "dialogue": "tithe",
+          "onDeath": {"quest":{"id":"toll","state":"failed","ending":"dead"},"set":{"toll-call":true}}
         },
         {
           "id": "dw-brass",
@@ -638,7 +653,8 @@
           "bag": {"ammo":1},
           "stats": {"agility":6,"perception":5},
           "dr": 15,
-          "reach": 5
+          "reach": 5,
+          "dialogue": "brass"
         },
         {
           "id": "dw-trace",
@@ -647,15 +663,16 @@
           "skin": "LongHairJacket",
           "appearance": "",
           "dir": 3,
-          "x": 2385,
-          "y": 640,
+          "x": 2595,
+          "y": 608,
           "scale": 0.96,
           "ai": "idle",
           "faction": "freight",
           "hp": 34,
           "examine": "His scarf is white except for a rust streak left by the brass tap.",
           "caps": 7,
-          "skills": {"barter":66}
+          "skills": {"barter":66},
+          "dialogue": "trace"
         },
         {
           "id": "dw-lark",
@@ -675,7 +692,8 @@
           "skills": {"smallGuns":59,"meleeWeapons":50},
           "stats": {"agility":7},
           "bag": {"ammo":3,"healingPowder":1},
-          "caps": 1
+          "caps": 1,
+          "dialogue": "lark"
         },
         {
           "id": "dw-grease",
@@ -1171,7 +1189,18 @@
         {"id":"clinic-night","proto":"twin-beds-u","x":757,"y":638,"group":"clinic","slope":-0.2},
         {"id":"clinic-light","proto":"wall-light","x":693,"y":604,"group":"clinic","solid":false,"sight":false,"castsShadow":false,"depth":18,"offset":[0,-160],"lamp":{"strength":0.89,"color":"soft","radius":239,"outage":"dark-ward"}},
         {"id":"clinic-sinks","proto":"ceramic-sinks-v","x":1001,"y":668,"group":"clinic","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"slope":0.54},
-        {"id":"clinic-taps","proto":"foot-tap","x":1086,"y":737,"group":"clinic","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"label":"Clinic fountain","examine":"A blue cup sits in the bowl. A white ring follows the water line."},
+        {
+          "id": "clinic-taps",
+          "proto": "foot-tap",
+          "x": 1086,
+          "y": 737,
+          "group": "clinic",
+          "sight": false,
+          "channels": {"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},
+          "label": "Clinic fountain",
+          "examine": "A blue cup sits in the bowl. A white ring follows the water line.",
+          "action": {"verb":"Test ","dialogue":"well"}
+        },
         {
           "id": "clinic-scale",
           "proto": "steri-bin",
@@ -1230,7 +1259,17 @@
         {"id":"saloon-table","proto":"lunch-u","x":2119,"y":523,"group":"saloon","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"slope":-0.19,"label":"Last round","examine":"Someone has picked the paper lining out of every bottle cap."},
         {"id":"saloon-padded","proto":"seat","x":2074,"y":475,"group":"saloon","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
         {"id":"saloon-empty","proto":"diner","x":2144,"y":575,"group":"saloon","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
-        {"id":"saloon-board","proto":"reading","x":2256,"y":618,"group":"saloon","label":"Pay board","examine":"A big tack holds up the price of water. Below it hang the wages of six guards.","lamp":{"strength":0.68,"color":"honey","radius":188}},
+        {
+          "id": "saloon-board",
+          "proto": "reading",
+          "x": 2256,
+          "y": 618,
+          "group": "saloon",
+          "label": "Pay board",
+          "examine": "A big tack holds up the price of water. Below it hang the wages of six guards.",
+          "lamp": {"strength":0.68,"color":"honey","radius":188},
+          "action": {"verb":"Read ","dialogue":"public"}
+        },
         {"id":"saloon-bell","proto":"wall-light","x":2254,"y":590,"group":"saloon","solid":false,"sight":false,"castsShadow":false,"depth":6,"offset":[0,-154],"cutaway":true,"lamp":{"strength":0.68,"color":"honey","radius":188}},
         {"id":"saloon-boot","proto":"mat","x":1976,"y":700,"group":"saloon","solid":false,"sight":false},
         {"id":"home-cover","proto":"chimney","x":1516,"y":1264,"group":"home","solid":false,"sight":false,"onRoof":true,"scale":0.83},
@@ -1277,7 +1316,21 @@
         {"id":"wash-blanket","proto":"bedroll","x":2138,"y":1270,"group":"wash","solid":false,"sight":false,"scale":0.82},
         {"id":"wash-pot","proto":"black-pot","x":2063,"y":1211,"group":"wash","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"container":true,"label":"Mending pot","examine":"Three shirt buttons and a coil of gut.","contents":{"caps":2}},
         {"id":"wash-stove","proto":"pot-stove","x":1955,"y":1395,"group":"wash","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"lamp":{"strength":0.68,"color":"honey","radius":188}},
-        {"id":"wash-ear","proto":"slat-vent","x":1932,"y":1194,"group":"wash","solid":false,"sight":false,"castsShadow":false,"depth":27,"offset":[0,-103],"label":"Speaking grille","examine":"The air pipe curves west to the old lunch counter. Something inside is counting out loud."},
+        {
+          "id": "wash-ear",
+          "proto": "slat-vent",
+          "x": 1932,
+          "y": 1194,
+          "group": "wash",
+          "solid": false,
+          "sight": false,
+          "castsShadow": false,
+          "depth": 27,
+          "offset": [0,-103],
+          "label": "Speaking grille",
+          "examine": "The air pipe curves west to the old lunch counter. Something inside is counting out loud.",
+          "action": {"verb":"Listen ","dialogue":"wash-ear"}
+        },
         {"id":"wash-peg","proto":"iron","x":2251,"y":1313,"group":"wash","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
         {"id":"wash-light","proto":"oil-light","x":1884,"y":1210,"group":"wash","solid":false,"sight":false,"castsShadow":false,"depth":20,"offset":[0,-118],"lamp":{"strength":0.68,"color":"honey","radius":188}},
         {"id":"wash-post","proto":"shirt-pole","x":2380,"y":1310,"group":"wash","sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"label":"Laundry pole","examine":"One small school shirt, four sets of overalls, one clothes peg."},
@@ -1301,7 +1354,18 @@
         {"id":"empty-split","proto":"split-wood","x":3003,"y":555,"group":"empty","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
         {"id":"empty-plug","proto":"outlet","x":2755,"y":662,"group":"empty","solid":false,"sight":false,"castsShadow":false,"depth":6,"offset":[0,-61],"cutaway":true},
         {"id":"counter-air","proto":"chimney","x":488,"y":1216,"group":"counter","solid":false,"sight":false,"onRoof":true,"scale":0.85},
-        {"id":"counter-screen","proto":"booth","x":546,"y":1213,"group":"counter","scale":0.91,"label":"Customer service","examine":"Behind the cloudy panel a green voice light blinks.","lamp":{"strength":0.76,"color":"cool","radius":204}},
+        {
+          "id": "counter-screen",
+          "proto": "booth",
+          "x": 546,
+          "y": 1213,
+          "group": "counter",
+          "scale": 0.91,
+          "label": "Service counter",
+          "examine": "Behind the cloudy panel a green voice light blinks.",
+          "lamp": {"strength":0.76,"color":"cool","radius":204},
+          "action": {"verb":"Listen ","dialogue":"counter-screen"}
+        },
         {"id":"counter-tin","proto":"oil-light","x":423,"y":1185,"group":"counter","solid":false,"sight":false,"castsShadow":false,"depth":26,"offset":[0,-124],"lamp":{"strength":0.68,"color":"honey","radius":188}},
         {"id":"counter-handle","proto":"grill-u","x":557,"y":1148,"group":"counter","solid":false,"sight":false,"castsShadow":false,"depth":19,"offset":[0,-102]},
         {
@@ -1320,7 +1384,19 @@
         {"id":"counter-step","proto":"backless","x":619,"y":1287,"group":"counter","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
         {"id":"counter-tea","proto":"drinks-machine","x":675,"y":1395,"group":"counter","label":"Self service","examine":"The choice buttons are marked HOT, COLD and DISPUTE."},
         {"id":"counter-led","proto":"blue-light","x":642,"y":1381,"group":"counter","solid":false,"sight":false,"castsShadow":false,"depth":6,"offset":[0,-152],"cutaway":true,"lamp":{"strength":0.47,"color":"cool","radius":105}},
-        {"id":"well","proto":"well","x":1594,"y":866,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"scale":1.23,"label":"Public draw","examine":"The pulley squeaks. A newer pipe empties into this old stone basin.","landmark":"Town water"},
+        {
+          "id": "well",
+          "proto": "well",
+          "x": 1594,
+          "y": 866,
+          "sight": false,
+          "channels": {"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},
+          "scale": 1.23,
+          "label": "Public draw",
+          "examine": "The pulley squeaks. A newer pipe empties into this old stone basin.",
+          "landmark": "Town water",
+          "action": {"verb":"Test ","dialogue":"well"}
+        },
         {"id":"hook","proto":"basin","x":1529,"y":908,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"scale":1.19},
         {"id":"cups","proto":"bucket-lid","x":1612,"y":920,"solid":false,"sight":false},
         {"id":"tree","proto":"garden-tree","x":1490,"y":771,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"scale":1.18},
@@ -1378,7 +1454,8 @@
           "examine": "Lemon peel masks the taste of the well. She keeps a little wrapped in gauze.",
           "skills": {"doctor":85,"firstAid":72},
           "stats": {"intelligence":8},
-          "shop": {"barter":21,"caps":48,"bag":{"shot":2,"antidote":1,"healingPowder":2,"firstAidKit":1}}
+          "shop": {"barter":21,"caps":48,"bag":{"shot":2,"antidote":1,"healingPowder":2,"firstAidKit":1}},
+          "dialogue": "flint"
         },
         {
           "id": "dw-rusk",
@@ -1410,7 +1487,8 @@
           "hp": 33,
           "examine": "He rinses glasses in a bucket marked LAST RINSE.",
           "shop": {"barter":26,"caps":34,"bag":{"beer":2,"soda":1,"meatJerky":1,"rotGut":1}},
-          "bag": {"beer":1}
+          "bag": {"beer":1},
+          "dialogue": "cork"
         },
         {
           "id": "dw-knot",
@@ -1445,7 +1523,8 @@
           "ai": "idle",
           "faction": "families",
           "hp": 27,
-          "examine": "The soap has opened every small cut on her fingers."
+          "examine": "The soap has opened every small cut on her fingers.",
+          "dialogue": "bobbin"
         },
         {
           "id": "dw-tin",
@@ -1989,7 +2068,18 @@
           "contents": {"bag":{"flare":1}}
         },
         {"id":"pump-panel","proto":"console-back","x":754,"y":646,"group":"pump","lamp":{"strength":0.74,"color":"cool","radius":221},"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
-        {"id":"pump-controls","proto":"switchboard","x":842,"y":597,"group":"pump","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"label":"Power split","examine":"The ward line and a pair of old filter motors share one tired transformer."},
+        {
+          "id": "pump-controls",
+          "proto": "switchboard",
+          "x": 842,
+          "y": 597,
+          "group": "pump",
+          "sight": false,
+          "channels": {"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},
+          "label": "Load selector",
+          "examine": "The ward line and a pair of old filter motors share one tired transformer.",
+          "action": {"verb":"Trace ","dialogue":"power"}
+        },
         {"id":"pump-lift","proto":"stair-hole","x":965,"y":720,"group":"pump","solid":false,"sight":false,"scale":1.23},
         {"id":"pump-bell","proto":"flow-light","x":990,"y":661,"group":"pump","solid":false,"sight":false,"castsShadow":false,"depth":16,"offset":[0,-119],"lamp":{"strength":0.74,"color":"cool","radius":221}},
         {"id":"pump-inlet","proto":"long-drain","x":943,"y":873,"group":"pump","solid":false,"sight":false},
@@ -2147,7 +2237,8 @@
           "examine": "There is a ring of pale unworked skin where a wedding band used to be.",
           "stats": {"intelligence":7,"charisma":8},
           "skills": {"barter":82,"speech":70},
-          "caps": 12
+          "caps": 12,
+          "dialogue": "glass"
         },
         {
           "id": "dw-gauge",
@@ -2163,7 +2254,8 @@
           "faction": "crew",
           "hp": 34,
           "examine": "He listens for changes in pitch when you talk.",
-          "skills": {"science":78,"repair":81}
+          "skills": {"science":78,"repair":81},
+          "dialogue": "gauge"
         },
         {
           "id": "dw-crow",
@@ -2185,7 +2277,8 @@
           "bag": {"ammo":1},
           "stats": {"agility":6,"perception":5},
           "dr": 15,
-          "reach": 5
+          "reach": 5,
+          "dialogue": "crow"
         },
         {
           "id": "dw-crimp",
@@ -2238,7 +2331,8 @@
           "ai": "idle",
           "faction": "watch",
           "hp": 27,
-          "examine": "Wearing a mended guard jacket with the badge taken off."
+          "examine": "Wearing a mended guard jacket with the badge taken off.",
+          "dialogue": "key"
         },
         {
           "id": "dw-salt",
@@ -2571,13 +2665,14 @@
           "scale": 1.32,
           "label": "Priority wheel",
           "examine": "One position fills the road tank first. The other fills the public standpipe.",
-          "landmark": "Priority"
+          "landmark": "Priority",
+          "action": {"verb":"Turn ","dialogue":"priority"}
         },
         {"id":"cab","proto":"red-column","x":1100,"y":681,"solid":false,"sight":false,"castsShadow":false,"depth":13,"offset":[0,-103],"lamp":{"strength":0.93,"color":"red","radius":185}},
         {"id":"drops","proto":"pump-cover","x":1107,"y":800,"solid":false,"sight":false},
         {"id":"closed","proto":"foot-tap","x":1242,"y":811,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06}},
         {"id":"service","proto":"toolchest","x":890,"y":876,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"container":true,"label":"Line kit","examine":"A spanner and one dry flare.","contents":{"bag":{"flare":1,"wrench":1}}},
-        {"id":"split","proto":"link-rack","x":1290,"y":570,"scale":1.37,"lamp":{"strength":0.93,"color":"cool","radius":243},"label":"Paired meters","examine":"Two needles. The top one twitches with the tanker tap.","landmark":"Meters"},
+        {"id":"split","proto":"link-rack","x":1290,"y":570,"scale":1.37,"lamp":{"strength":0.93,"color":"cool","radius":243},"label":"Paired meters","examine":"Two needles. The top one twitches with the tanker tap.","landmark":"Meters","action":{"verb":"Read ","dialogue":"split"}},
         {"id":"square","proto":"grill-u","x":1290,"y":523,"solid":false,"sight":false,"castsShadow":false,"depth":24,"offset":[0,-98]},
         {"id":"photic","proto":"blue-light","x":1420,"y":487,"solid":false,"sight":false,"castsShadow":false,"depth":38,"offset":[0,-120],"lamp":{"strength":0.93,"color":"cool","radius":243}},
         {"id":"second","proto":"turbine","x":1568,"y":550,"scale":1.52,"slope":0.39},
@@ -2586,7 +2681,19 @@
         {"id":"out","proto":"steel-twin","x":1730,"y":496,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"slope":0.42},
         {"id":"sockets","proto":"relay-press","x":1997,"y":481,"lamp":{"strength":0.93,"color":"cool","radius":243},"slope":0.53},
         {"id":"table","proto":"generator","x":2113,"y":611,"scale":1.39,"label":"Load selector","examine":"A single pair of blackened contacts. The spare breaker was scavenged for the clinic."},
-        {"id":"bypass","proto":"blade-switch","x":2083,"y":644,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"scale":1.14,"lamp":{"strength":0.93,"color":"red","radius":185},"landmark":"Breaker"},
+        {
+          "id": "bypass",
+          "proto": "blade-switch",
+          "x": 2083,
+          "y": 644,
+          "sight": false,
+          "channels": {"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},
+          "scale": 1.14,
+          "lamp": {"strength":0.93,"color":"red","radius":185},
+          "landmark": "Breaker",
+          "label": "Breaker",
+          "action": {"verb":"Check ","dialogue":"bypass"}
+        },
         {"id":"gate","proto":"long-drain","x":1542,"y":769,"solid":false,"sight":false,"scale":1.14},
         {"id":"plant","proto":"feed-bank","x":2226,"y":692,"scale":1.37},
         {"id":"vessel","proto":"reactor-can","x":2184,"y":740,"scale":1.27},
@@ -2599,9 +2706,10 @@
           "channels": {"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},
           "lamp": {"strength":0.93,"color":"cool","radius":243},
           "scale": 1.48,
-          "label": "Treatment controls",
+          "label": "Treatment drum",
           "examine": "The lamp marked SERVICE is dark. The seal channel is empty.",
-          "landmark": "Treatment"
+          "landmark": "Treatment",
+          "action": {"verb":"Service ","dialogue":"controls"}
         },
         {
           "id": "plant-kit",
@@ -2622,7 +2730,17 @@
         {"id":"release","proto":"side-tap","x":976,"y":1070,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"scale":1.26},
         {"id":"oil","proto":"spill","x":1350,"y":953,"solid":false,"sight":false,"scale":1.8},
         {"id":"coupling","proto":"union-valve","x":1654,"y":1222,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
-        {"id":"outfall","proto":"shutoff","x":1751,"y":1192,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"label":"Flush outlet","examine":"A wet blue thread is caught in the drain. You can hear somebody above scrubbing a shirt."},
+        {
+          "id": "outfall",
+          "proto": "shutoff",
+          "x": 1751,
+          "y": 1192,
+          "sight": false,
+          "channels": {"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},
+          "label": "Flush outlet",
+          "examine": "A wet blue thread is caught in the drain. You can hear somebody above scrubbing a shirt.",
+          "action": {"verb":"Inspect ","dialogue":"outfall"}
+        },
         {
           "id": "boxes",
           "proto": "boxes",
@@ -2683,7 +2801,8 @@
           "skills": {"smallGuns":46},
           "reach": 3,
           "bag": {"ammo":1},
-          "xp": 21
+          "xp": 21,
+          "dialogue": "wheel"
         },
         {
           "id": "dw-reader",
@@ -2698,7 +2817,8 @@
           "ai": "flee",
           "faction": "crew",
           "hp": 24,
-          "examine": "He has cut two little notches in his thumbnail."
+          "examine": "He has cut two little notches in his thumbnail.",
+          "dialogue": "reader"
         },
         {
           "id": "dw-drain",
@@ -2768,9 +2888,1612 @@
   ],
   "prototypes": {},
   "assemblies": [],
-  "dialogues": {},
-  "quests": {},
-  "tokens": {"cage":"Key to the spares cage","seal":"Graphite seal","stub":"Perforated receipt"},
+  "dialogues": {
+    "socket": {
+      "opening": [
+        {"when":{"endings":{"taste":"filter"}},"node":"filter"},
+        {"when":{"endings":{"taste":"board"}},"node":"board"},
+        {"when":{"endings":{"taste":"deal"}},"node":"deal"},
+        {"when":{"endings":{"taste":"wheel"}},"node":"wheel"},
+        {"when":{"endings":{"taste":"hush"}},"node":"hush"},
+        {"when":{"endings":{"taste":"seizure"}},"node":"seizure"},
+        {"when":{"endings":{"taste":"burnt"}},"node":"burnt"},
+        {"when":{"quests":{"taste":"open"}},"node":"working"}
+      ],
+      "nodes": {
+        "start": {
+          "text": "Listen. Hear that tick? That’s my watch. Nothing wrong with the pump. Third seal I’ve been paid to change this month.",
+          "choices": [
+            {"label":"Who keeps paying you?","next":"why"},
+            {"label":"How much for rounds?","trade":true},
+            {"label":"Goodbye."}
+          ]
+        },
+        "why": {
+          "text": "Second Well. Doc says the water’s making folks sick. They send me another seal. Lot of money to spend on making the same mistake.",
+          "choices": [
+            {
+              "label": "I’ll trace it. Give me the spares key.",
+              "next": "key",
+              "apply": {"quest":{"id":"taste","state":"open"},"tokens":{"cage":1},"once":"shop-key"}
+            },
+            {"label":"What do you know about the well?","next":"well"},
+            {"label":"Goodbye."}
+          ]
+        },
+        "well": {
+          "text": "The first one went salty. The families dug a second. Paid for it with the first draw on every working day. There’s a phrase to get in writing.",
+          "choices": [
+            {
+              "label": "I’ll take the job.",
+              "next": "key",
+              "apply": {"quest":{"id":"taste","state":"open"},"tokens":{"cage":1},"once":"shop-key"}
+            },
+            {"label":"Goodbye."}
+          ]
+        },
+        "working": {
+          "text": "Still getting paid to stand here. Makes my knees hurt.",
+          "choices": [
+            {
+              "label": "I’ll need the spares key.",
+              "next": "key",
+              "when": {"all":[{"quests":{"taste":"open"}},{"not":{"claimed":"shop-key"}}]},
+              "apply": {"tokens":{"cage":1},"once":"shop-key"}
+            },
+            {"label":"What needs doing?","next":"task","when":{"quests":{"taste":"open"}}},
+            {"label":"Show me your stock.","trade":true},
+            {"label":"Goodbye."}
+          ]
+        },
+        "key": {
+          "text": "Locked shed to the left, red lamp. Take the graphite seal if you like. Try the tap by the tanker. Then try the public draw up the lane between here and the store.",
+          "choices": [
+            {"label":"Where do the pipes meet?","next":"task"},
+            {"label":"Show me your stock.","trade":true},
+            {"label":"Goodbye."}
+          ]
+        },
+        "task": {
+          "text": "At the high tank, follow the drain into the steel building. Take the stairs. If they won’t let you near it, there’s a ladder at the first well beyond the bar.",
+          "choices": [
+            {
+              "label": "I’ll need the spares key.",
+              "next": "key",
+              "when": {"all":[{"quests":{"taste":"open"}},{"not":{"claimed":"shop-key"}}]},
+              "apply": {"tokens":{"cage":1},"once":"shop-key"}
+            },
+            {"label":"Show me your stock.","trade":true},
+            {"label":"Goodbye."}
+          ]
+        },
+        "filter": {
+          "text": "I hear the old drum turning again. Doc sent for my lamp. I took her the good one.",
+          "choices": [{"label":"Show me your stock.","trade":true},{"label":"Goodbye."}]
+        },
+        "board": {
+          "text": "I got the first jug off the line. Haven’t seen a new belt in a week.",
+          "choices": [{"label":"Show me your stock.","trade":true},{"label":"Goodbye."}]
+        },
+        "deal": {
+          "text": "They still buy my seals. This time I have to make ’em last.",
+          "choices": [{"label":"Show me your stock.","trade":true},{"label":"Goodbye."}]
+        },
+        "wheel": {
+          "text": "Hear how long the pump runs? The last team left a cart to lighten the load.",
+          "choices": [{"label":"Show me your stock.","trade":true},{"label":"Goodbye."}]
+        },
+        "hush": {
+          "text": "They want another seal. I’m to put the old one in a bag and look worried.",
+          "choices": [{"label":"Show me your stock.","trade":true},{"label":"Goodbye."}]
+        },
+        "seizure": {
+          "text": "The watch took my bench key. You want a receipt for that too?",
+          "choices": [{"label":"Show me your stock.","trade":true},{"label":"Goodbye."}]
+        },
+        "burnt": {
+          "text": "Give me a hand winding copper. We’ll be here until our teeth fall out.",
+          "choices": [{"label":"Show me your stock.","trade":true},{"label":"Goodbye."}]
+        }
+      }
+    },
+    "latch": {
+      "opening": [
+        {"when":{"endings":{"taste":"burnt"}},"node":"dry"},
+        {"when":{"endings":{"taste":"board"}},"node":"strike"}
+      ],
+      "nodes": {
+        "start": {
+          "text": "Water’s round the side. Everything else I sell by the piece.",
+          "choices": [
+            {"label":"Show me your stock.","trade":true},
+            {
+              "label": "My chit. One clean bottle.",
+              "next": "bottle",
+              "when": {"all":[{"tokens":{"coupon":1}},{"not":{"claimed":"drawn"}}]},
+              "apply": {"once":"drawn","tokens":{"coupon":-1},"bag":{"soda":1}}
+            },
+            {"label":"Who buys all that water?","next":"team"},
+            {"label":"Goodbye."}
+          ]
+        },
+        "team": {
+          "text": "Folks who can afford the weight. Coming back they carry medicine for Flint. One case in the space of four casks.",
+          "choices": [
+            {"label":"Show me your stock.","trade":true},
+            {
+              "label": "My chit. One clean bottle.",
+              "next": "bottle",
+              "when": {"all":[{"tokens":{"coupon":1}},{"not":{"claimed":"drawn"}}]},
+              "apply": {"once":"drawn","tokens":{"coupon":-1},"bag":{"soda":1}}
+            },
+            {"label":"Goodbye."}
+          ]
+        },
+        "bottle": {"text":"Straight off the export rack. Don’t drink it in the street.","choices":[{"label":"Goodbye."}]},
+        "dry": {
+          "text": "Buying buckets. Selling nothing wet.",
+          "choices": [{"label":"Show me your stock.","trade":true},{"label":"Goodbye."}]
+        },
+        "strike": {
+          "text": "You can have the empty barrels at cost. I’ve no place to put them.",
+          "choices": [{"label":"Show me your stock.","trade":true},{"label":"Goodbye."}]
+        }
+      }
+    },
+    "trace": {
+      "opening": [
+        {"when":{"endings":{"taste":"filter"}},"node":"filter"},
+        {"when":{"endings":{"taste":"board"}},"node":"board"},
+        {"when":{"endings":{"taste":"deal"}},"node":"deal"},
+        {"when":{"endings":{"taste":"wheel"}},"node":"wheel"},
+        {"when":{"endings":{"taste":"hush"}},"node":"hush"},
+        {"when":{"endings":{"taste":"seizure"}},"node":"seizure"},
+        {"when":{"endings":{"taste":"burnt"}},"node":"burnt"},
+        {"when":{"flags":{"ceiling":true}},"node":"word"}
+      ],
+      "nodes": {
+        "start": {
+          "text": "Keep clear of the coupling. Cost more than the truck.",
+          "choices": [
+            {
+              "label": "I measured your first draw. Two loads out of three, while they drink brine.",
+              "next": "facts",
+              "when": {"flags":{"town":true,"road":true,"split":true}}
+            },
+            {"label":"Who sets the price?","next":"cost"},
+            {"label":"Goodbye."}
+          ]
+        },
+        "cost": {
+          "text": "Glass holds the lease. We carry back copper and pills. She wants a full load, we want an armed escort. Guess which one we’re getting.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "facts": {
+          "text": "My contract says first draw. Doesn’t say how long it lasts. You think I’m going to haul half a tank for the same money?",
+          "choices": [
+            {
+              "label": "Leave one barrel every other trip. A day off the queue is worth that.",
+              "next": "word",
+              "test": {"skills":{"speech":45}},
+              "fail": "refuse",
+              "apply": {"set":{"ceiling":true},"minutes":4}
+            },
+            {"label":"I’ll buy the first short load. $12.","next":"word","apply":{"caps":-12,"set":{"ceiling":true}}},
+            {"label":"Goodbye."}
+          ]
+        },
+        "refuse": {
+          "text": "You don’t drive the flats. Talk money or walk.",
+          "choices": [
+            {"label":"I’ll buy the first short load. $12.","next":"word","apply":{"caps":-12,"set":{"ceiling":true}}},
+            {"label":"Goodbye."}
+          ]
+        },
+        "word": {
+          "text": "One off every second load. The watch loses two paid posts. Say it to Glass exactly like that. Her stone office is under the tank.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "filter": {
+          "text": "The driver took a turn on the public tap. Said he couldn’t tell the difference.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "board": {
+          "text": "We don’t cross a line. It’s only people on foot who can afford to die of principle.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "deal": {
+          "text": "Half a barrel a trip, averaged out. One guard’s riding for meals. Don’t thank me.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "wheel": {
+          "text": "Two days out, one day’s water. Which day would you like us to skip?",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "hush": {
+          "text": "Come round the back with your chit. Best let the queue thin out.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "seizure": {"text":"The watch takes two drinks and sells me the third.","choices":[{"label":"Goodbye."}]},
+        "burnt": {"text":"The team’s going home. I’ve told them why.","choices":[{"label":"Goodbye."}]}
+      }
+    },
+    "tap": {
+      "opening": [{"when":{"endings":{"taste":"burnt"}},"node":"dry"},{"when":{"flags":{"road":true}},"node":"old"}],
+      "nodes": {
+        "start": {
+          "text": "Behind the tanker there’s an enamel cup on a hook. No white rim. Brass below the tap is stamped FIRST DRAW.",
+          "choices": [
+            {"label":"Let a drop dry on my thumb.","next":"old","apply":{"set":{"road":true},"minutes":1}},
+            {"label":"Step away."}
+          ]
+        },
+        "old": {
+          "text": "A dry thumb. No grit. On the loading rack a second pipe runs back toward town.",
+          "choices": [
+            {"label":"That isn’t what comes out of the public tap.","next":"compare","when":{"flags":{"town":true}}},
+            {"label":"Step away."}
+          ]
+        },
+        "compare": {
+          "text": "The pipe runs under the haul road to Second Well. The dispatcher’s cup is as clean as the day it left the kiln.",
+          "choices": [
+            {
+              "label": "Find where the lines split.",
+              "when": {"quests":{"taste":"new"}},
+              "apply": {"quest":{"id":"taste","state":"open"}}
+            },
+            {"label":"Step away."}
+          ]
+        },
+        "dry": {"text":"A shudder in the pipe. Nothing comes out.","choices":[{"label":"Step away."}]}
+      }
+    },
+    "lark": {
+      "opening": [],
+      "nodes": {
+        "start": {
+          "text": "I walked in with a crew of six. Four got paid. One’s under the bank where it fell in. I’d like to see the underside of that pump.",
+          "choices": [
+            {"label":"Come with me. Watch the blind side.","follow":true},
+            {"label":"Tell me about the crew.","next":"crew"},
+            {"label":"Goodbye."}
+          ]
+        },
+        "crew": {
+          "text": "They dug around the old salt pipe. I was the skinny one. I got to go in first. You can still get in that way, past the bar.",
+          "choices": [{"label":"Let’s go.","follow":true},{"label":"Goodbye."}]
+        }
+      }
+    },
+    "flint": {
+      "opening": [
+        {"when":{"endings":{"taste":"filter"}},"node":"filter"},
+        {"when":{"endings":{"taste":"board"}},"node":"board"},
+        {"when":{"endings":{"taste":"deal"}},"node":"deal"},
+        {"when":{"endings":{"taste":"wheel"}},"node":"wheel"},
+        {"when":{"endings":{"taste":"hush"}},"node":"hush"},
+        {"when":{"endings":{"taste":"seizure"}},"node":"seizure"},
+        {"when":{"endings":{"taste":"burnt"}},"node":"burnt"},
+        {"when":{"flags":{"ward":true}},"node":"again"}
+      ],
+      "nodes": {
+        "start": {
+          "text": "If it hurts to swallow, put your cup on the left. If it hurts to think, you’re on the right.",
+          "choices": [
+            {"label":"Tell me about the sick cases.","next":"diagnosis","apply":{"set":{"ward":true}}},
+            {
+              "label": "Patch me up. $6.",
+              "next": "help",
+              "when": {"not":{"flags":{"dark-ward":true}}},
+              "apply": {"caps":-6,"heal":16,"minutes":14}
+            },
+            {"label":"Show me your stock.","trade":true},
+            {"label":"Goodbye."}
+          ]
+        },
+        "diagnosis": {
+          "text": "It’s the pump. Has to be. The drivers use the other tap and I’ve never seen one in this room. Let a drop from each dry on your skin.",
+          "choices": [
+            {
+              "label": "I’ll compare them.",
+              "next": "shops",
+              "when": {"quests":{"taste":"new"}},
+              "apply": {"quest":{"id":"taste","state":"open"}}
+            },
+            {"label":"The machine is fine.","next":"admit","when":{"flags":{"split":true}}},
+            {"label":"How do I reach the other tap?","next":"shops"},
+            {"label":"Goodbye."}
+          ]
+        },
+        "shops": {
+          "text": "South Yard. Behind the truck, east of the store. If there’s a fault, the shift technician will know. The freight road leads to the high tank.",
+          "choices": [
+            {
+              "label": "Patch me up. $6.",
+              "next": "help",
+              "when": {"not":{"flags":{"dark-ward":true}}},
+              "apply": {"caps":-6,"heal":16,"minutes":14}
+            },
+            {"label":"Show me your stock.","trade":true},
+            {"label":"Goodbye."}
+          ]
+        },
+        "again": {
+          "text": "Try my fountain. Against the right wall. It’s on the same line as the public draw.",
+          "choices": [
+            {"label":"It’s set that way. I’ve seen the meters.","next":"admit","when":{"flags":{"split":true}}},
+            {"label":"Tell me about the sick cases.","next":"diagnosis","apply":{"set":{"ward":true}}},
+            {
+              "label": "Patch me up. $6.",
+              "next": "help",
+              "when": {"not":{"flags":{"dark-ward":true}}},
+              "apply": {"caps":-6,"heal":16,"minutes":14}
+            },
+            {"label":"Show me your stock.","trade":true},
+            {"label":"Goodbye."}
+          ]
+        },
+        "admit": {
+          "text": "Then I owe the fitter an apology. The other thing we share with that plant is a breaker. Switch on their filter and I lose this ward after dark.",
+          "choices": [
+            {"label":"I’ll inspect the old filter.","apply":{"set":{"restore":true}}},
+            {
+              "label": "Patch me up. $6.",
+              "next": "help",
+              "when": {"not":{"flags":{"dark-ward":true}}},
+              "apply": {"caps":-6,"heal":16,"minutes":14}
+            },
+            {"label":"Goodbye."}
+          ]
+        },
+        "help": {"text":"Breathe in now. Next time breathe in first.","choices":[{"label":"Goodbye."}]},
+        "filter": {
+          "text": "First morning without a new stomach case. I’ve got a boy with a torn hand waiting for sunrise.",
+          "choices": [
+            {
+              "label": "Patch me up. $6.",
+              "next": "help",
+              "when": {"not":{"flags":{"dark-ward":true}}},
+              "apply": {"caps":-6,"heal":16,"minutes":14}
+            },
+            {"label":"Show me your stock.","trade":true},
+            {"label":"Goodbye."}
+          ]
+        },
+        "board": {
+          "text": "We got the water. Last night I cut a fever dose in half to make it go around.",
+          "choices": [
+            {
+              "label": "Patch me up. $6.",
+              "next": "help",
+              "when": {"not":{"flags":{"dark-ward":true}}},
+              "apply": {"caps":-6,"heal":16,"minutes":14}
+            },
+            {"label":"Show me your stock.","trade":true},
+            {"label":"Goodbye."}
+          ]
+        },
+        "deal": {
+          "text": "Less salt, fewer cases. I hear one of the escorts never made it back.",
+          "choices": [
+            {
+              "label": "Patch me up. $6.",
+              "next": "help",
+              "when": {"not":{"flags":{"dark-ward":true}}},
+              "apply": {"caps":-6,"heal":16,"minutes":14}
+            },
+            {"label":"Show me your stock.","trade":true},
+            {"label":"Goodbye."}
+          ]
+        },
+        "wheel": {
+          "text": "That team came back on foot. They drank here. Don’t tell me it was free.",
+          "choices": [
+            {
+              "label": "Patch me up. $6.",
+              "next": "help",
+              "when": {"not":{"flags":{"dark-ward":true}}},
+              "apply": {"caps":-6,"heal":16,"minutes":14}
+            },
+            {"label":"Show me your stock.","trade":true},
+            {"label":"Goodbye."}
+          ]
+        },
+        "hush": {
+          "text": "The cups are white again. Glass says it’s the enamel. One of them is tin.",
+          "choices": [
+            {
+              "label": "Patch me up. $6.",
+              "next": "help",
+              "when": {"not":{"flags":{"dark-ward":true}}},
+              "apply": {"caps":-6,"heal":16,"minutes":14}
+            },
+            {"label":"Show me your stock.","trade":true},
+            {"label":"Goodbye."}
+          ]
+        },
+        "seizure": {
+          "text": "The guard wants to know if I can vouch for my patients. I can vouch for them being sick.",
+          "choices": [
+            {
+              "label": "Patch me up. $6.",
+              "next": "help",
+              "when": {"not":{"flags":{"dark-ward":true}}},
+              "apply": {"caps":-6,"heal":16,"minutes":14}
+            },
+            {"label":"Show me your stock.","trade":true},
+            {"label":"Goodbye."}
+          ]
+        },
+        "burnt": {
+          "text": "I can boil out a lot of things. Salt isn’t one of them.",
+          "choices": [
+            {
+              "label": "Patch me up. $6.",
+              "next": "help",
+              "when": {"not":{"flags":{"dark-ward":true}}},
+              "apply": {"caps":-6,"heal":16,"minutes":14}
+            },
+            {"label":"Show me your stock.","trade":true},
+            {"label":"Goodbye."}
+          ]
+        }
+      }
+    },
+    "well": {
+      "opening": [
+        {"when":{"endings":{"taste":"filter"}},"node":"filter"},
+        {"when":{"endings":{"taste":"board"}},"node":"board"},
+        {"when":{"endings":{"taste":"deal"}},"node":"deal"},
+        {"when":{"endings":{"taste":"wheel"}},"node":"wheel"},
+        {"when":{"endings":{"taste":"seizure"}},"node":"seizure"},
+        {"when":{"endings":{"taste":"hush"}},"node":"hush"},
+        {"when":{"endings":{"taste":"burnt"}},"node":"burnt"},
+        {"when":{"flags":{"town":true}},"node":"old"}
+      ],
+      "nodes": {
+        "start": {
+          "text": "A thin stream runs into a blue cup. White grit has collected in the bottom.",
+          "choices": [
+            {"label":"Wet a finger. Let it dry.","next":"old","apply":{"set":{"town":true},"minutes":1}},
+            {"label":"Step away."}
+          ]
+        },
+        "old": {
+          "text": "Salt enough to bite. From under the voices you can hear a drier tick in the new pipe.",
+          "choices": [
+            {"label":"Nothing like the dispatch tap.","next":"different","when":{"flags":{"road":true}}},
+            {"label":"Step away."}
+          ]
+        },
+        "different": {
+          "text": "One pipe heads out to the freight road. Follow it to the steel pump house at Second Well.",
+          "choices": [
+            {
+              "label": "Find where the lines split.",
+              "when": {"quests":{"taste":"new"}},
+              "apply": {"quest":{"id":"taste","state":"open"}}
+            },
+            {"label":"Step away."}
+          ]
+        },
+        "filter": {"text":"No salt this morning. Across the lane the ward is dark.","choices":[{"label":"Step away."}]},
+        "board": {"text":"No grit. An empty medicine tin is tied to the spout.","choices":[{"label":"Step away."}]},
+        "deal": {
+          "text": "The salt is still there. You have to run a finger round the bottom to find it.",
+          "choices": [{"label":"Step away."}]
+        },
+        "wheel": {
+          "text": "A full cup in half a second. Somebody is washing a wagon wheel.",
+          "choices": [{"label":"Step away."}]
+        },
+        "seizure": {
+          "text": "Clear water. The handles have been taken off between shifts.",
+          "choices": [{"label":"Step away."}]
+        },
+        "hush": {"text":"The blue cup has a fresh white ring.","choices":[{"label":"Step away."}]},
+        "burnt": {"text":"The last dregs taste like a mouthful of sea.","choices":[{"label":"Step away."}]}
+      }
+    },
+    "cork": {
+      "opening": [
+        {"when":{"endings":{"taste":"board"}},"node":"strike"},
+        {"when":{"endings":{"taste":"seizure"}},"node":"armed"}
+      ],
+      "nodes": {
+        "start": {
+          "text": "The water isn’t fit to drink and the beer’s hardly fit to sell. We’re doing well.",
+          "choices": [
+            {"label":"What’s on the shelf?","trade":true},
+            {"label":"Who put the wages up outside?","next":"outside"},
+            {"label":"Goodbye."}
+          ]
+        },
+        "outside": {
+          "text": "The watch did. So people could see what they cost. You want the whole square to read something, hang it there before the line forms.",
+          "choices": [{"label":"What’s on the shelf?","trade":true},{"label":"Goodbye."}]
+        },
+        "strike": {
+          "text": "They came to read the pay board and stayed for three rounds. I’m putting your picture up next.",
+          "choices": [{"label":"What’s on the shelf?","trade":true},{"label":"Goodbye."}]
+        },
+        "armed": {
+          "text": "Don’t look at me. Look at the man with the gun. He knows what I’ve got.",
+          "choices": [{"label":"What’s on the shelf?","trade":true},{"label":"Goodbye."}]
+        }
+      }
+    },
+    "public": {
+      "opening": [
+        {"when":{"endings":{"taste":"board"}},"node":"strike"},
+        {"when":{"flags":{"settled":true}},"node":"settled"}
+      ],
+      "nodes": {
+        "start": {
+          "text": "Six names and six wages in a careful hand. Half the square passes this board on the way to the draw.",
+          "choices": [
+            {
+              "label": "Chalk up the two tap tests and the meter readings.",
+              "next": "risk",
+              "when": {"flags":{"town":true,"road":true,"split":true}}
+            },
+            {
+              "label": "How could I prove the cut?",
+              "next": "needed",
+              "when": {"not":{"flags":{"town":true,"road":true,"split":true}}}
+            },
+            {"label":"Step away."}
+          ]
+        },
+        "needed": {
+          "text": "A stain from the public draw. A clean drop from the tanker tap in South Yard. Both lines together on the meters below Second Well. Anything less is your word against a payroll.",
+          "choices": [{"label":"Step away."}]
+        },
+        "risk": {
+          "text": "On the back of the board a driver has written the next delivery. Fever powder, needles, one coil of copper. No load, no return trip.",
+          "choices": [
+            {
+              "label": "Read it aloud. Call for a walkout.",
+              "next": "strike",
+              "apply": {
+                "quest": {"id":"taste","state":"done","ending":"board"},
+                "set": {"settled":true,"strike":true},
+                "xp": 115,
+                "standing": {"families":4,"clinic":-5,"freight":-3,"lease":-4},
+                "minutes": 33
+              }
+            },
+            {"label":"Wipe off the chalk."}
+          ]
+        },
+        "strike": {
+          "text": "Someone has crossed out the wages. The crowd at the draw has taken the empty casks to the road.",
+          "choices": [{"label":"Step away."}]
+        },
+        "settled": {
+          "text": "The figures are out of date. Someone is waiting with a wet cloth.",
+          "choices": [{"label":"Step away."}]
+        }
+      }
+    },
+    "gauge": {
+      "opening": [
+        {"when":{"endings":{"taste":"filter"}},"node":"filter"},
+        {"when":{"endings":{"taste":"board"}},"node":"board"},
+        {"when":{"endings":{"taste":"wheel"}},"node":"wheel"},
+        {"when":{"endings":{"taste":"deal"}},"node":"deal"},
+        {"when":{"endings":{"taste":"seizure"}},"node":"seizure"},
+        {"when":{"endings":{"taste":"hush"}},"node":"hush"},
+        {"when":{"endings":{"taste":"burnt"}},"node":"burnt"},
+        {"when":{"flags":{"technician":true}},"node":"seen"}
+      ],
+      "nodes": {
+        "start": {
+          "text": "You can tell the doctor I’ve taken it apart twice. Pumps exactly what it’s set to pump.",
+          "choices": [
+            {"label":"Set by whom?","next":"lease","apply":{"set":{"technician":true}}},
+            {"label":"I saw the split.","next":"seen","when":{"flags":{"split":true}}},
+            {"label":"Goodbye."}
+          ]
+        },
+        "lease": {
+          "text": "The lease says first draw to the road. Glass decides when first draw ends. She pays the watch. And me.",
+          "choices": [
+            {
+              "label": "Let me see the settings.",
+              "next": "seen",
+              "when": {"quests":{"taste":"new"}},
+              "apply": {"quest":{"id":"taste","state":"open"}}
+            },
+            {
+              "label": "How do I bring treatment back?",
+              "next": "spare",
+              "when": {"any":[{"quests":{"taste":"new"}},{"quests":{"taste":"open"}}]},
+              "apply": {"set":{"restore":true}}
+            },
+            {"label":"Where’s the line?","next":"seen"},
+            {"label":"Goodbye."}
+          ]
+        },
+        "seen": {
+          "text": "The stairs go down to a red stripe. Take the gap in the rail at the far end. Two blue dials. One of them should be good for a laugh.",
+          "choices": [
+            {
+              "label": "How do I bring treatment back?",
+              "next": "spare",
+              "when": {"any":[{"quests":{"taste":"new"}},{"quests":{"taste":"open"}}]},
+              "apply": {"set":{"restore":true}}
+            },
+            {"label":"What about the old well?","next":"shaft"},
+            {"label":"Goodbye."}
+          ]
+        },
+        "shaft": {
+          "text": "There’s another stair. Rusted out. If you took the ladder in the square you’d come up right by the wheel.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "spare": {
+          "text": "Graphite seal, and sixteen dollars for silver contacts from the service box. They pull current off the clinic. Even if you do the work yourself, someone pays.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "filter": {
+          "text": "A filter is a lovely sound. I’m going up to the clinic tonight to turn a hand crank.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "board": {
+          "text": "First job in ten years where my instructions match my conscience. I give it a week.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "wheel": {
+          "text": "The gauge is against the stop. I’d better grease that stem twice a day.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "deal": {
+          "text": "A notch back on the governor. Someone figured out a price for it.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "seizure": {
+          "text": "They’ve put a guard on my spanner. Should I tell them I have two?",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "hush": {"text":"Nothing to report. Not that they ever asked.","choices":[{"label":"Goodbye."}]},
+        "burnt": {"text":"I’ve sixteen yards of copper. I need forty.","choices":[{"label":"Goodbye."}]}
+      }
+    },
+    "glass": {
+      "opening": [
+        {"when":{"endings":{"taste":"filter"}},"node":"filter"},
+        {"when":{"endings":{"taste":"board"}},"node":"board"},
+        {"when":{"endings":{"taste":"deal"}},"node":"deal"},
+        {"when":{"endings":{"taste":"wheel"}},"node":"wheel"},
+        {"when":{"endings":{"taste":"hush"}},"node":"hush"},
+        {"when":{"endings":{"taste":"seizure"}},"node":"seizure"},
+        {"when":{"endings":{"taste":"burnt"}},"node":"burnt"}
+      ],
+      "nodes": {
+        "start": {
+          "text": "A little water? I have two kinds. The one in the jug is what we sell.",
+          "choices": [
+            {"label":"What do you do with the money?","next":"cost"},
+            {"label":"I counted the clean strokes going out.","next":"account","when":{"flags":{"split":true}}},
+            {
+              "label": "Trace will take one barrel less on alternate runs. Cut two watch posts.",
+              "next": "offer",
+              "when": {"flags":{"ceiling":true}}
+            },
+            {"label":"How much for my silence?","next":"pay","when":{"flags":{"town":true,"road":true,"split":true}}},
+            {
+              "label": "I can put the watch in charge of the well.",
+              "next": "threat",
+              "when": {
+                "all": [
+                  {"flags":{"town":true,"road":true,"split":true}},
+                  {"flags":{"wages":true}},
+                  {"bag":{"pistol":1}},
+                  {"not":{"dead":"dw-crow"}}
+                ]
+              }
+            },
+            {"label":"Goodbye."}
+          ]
+        },
+        "cost": {
+          "text": "This week? Four fever cases, one cracked bearing and six pairs of eyes on the road. People remember their thirst. They forget what it was like when nothing came back.",
+          "choices": [
+            {"label":"The old well is salt.","next":"debt"},
+            {
+              "label": "Trace will take one barrel less on alternate runs. Cut two watch posts.",
+              "next": "offer",
+              "when": {"flags":{"ceiling":true}}
+            },
+            {"label":"How much for my silence?","next":"pay","when":{"flags":{"town":true,"road":true,"split":true}}},
+            {
+              "label": "I can put the watch in charge of the well.",
+              "next": "threat",
+              "when": {
+                "all": [
+                  {"flags":{"town":true,"road":true,"split":true}},
+                  {"flags":{"wages":true}},
+                  {"bag":{"pistol":1}},
+                  {"not":{"dead":"dw-crow"}}
+                ]
+              }
+            },
+            {"label":"Goodbye."}
+          ]
+        },
+        "debt": {
+          "text": "I was nine when it turned. My mother dug until her rings fell off. The outfit that lent us a drill wanted first draw. I kept them to first draw.",
+          "choices": [
+            {
+              "label": "Trace will take one barrel less on alternate runs. Cut two watch posts.",
+              "next": "offer",
+              "when": {"flags":{"ceiling":true}}
+            },
+            {"label":"How much for my silence?","next":"pay","when":{"flags":{"town":true,"road":true,"split":true}}},
+            {
+              "label": "I can put the watch in charge of the well.",
+              "next": "threat",
+              "when": {
+                "all": [
+                  {"flags":{"town":true,"road":true,"split":true}},
+                  {"flags":{"wages":true}},
+                  {"bag":{"pistol":1}},
+                  {"not":{"dead":"dw-crow"}}
+                ]
+              }
+            },
+            {"label":"Goodbye."}
+          ]
+        },
+        "account": {
+          "text": "And did you count the return loads? If you can get a hauler to settle for less, bring me the number. Trace is by the tanker in South Yard.",
+          "choices": [
+            {
+              "label": "Trace will take one barrel less on alternate runs. Cut two watch posts.",
+              "next": "offer",
+              "when": {"flags":{"ceiling":true}}
+            },
+            {"label":"How much for my silence?","next":"pay","when":{"flags":{"town":true,"road":true,"split":true}}},
+            {
+              "label": "I can put the watch in charge of the well.",
+              "next": "threat",
+              "when": {
+                "all": [
+                  {"flags":{"town":true,"road":true,"split":true}},
+                  {"flags":{"wages":true}},
+                  {"bag":{"pistol":1}},
+                  {"not":{"dead":"dw-crow"}}
+                ]
+              }
+            },
+            {"label":"Goodbye."}
+          ]
+        },
+        "offer": {
+          "text": "Two posts means a blind stretch on the road. They’ll blame the first death on me. They’ll be right.",
+          "choices": [
+            {
+              "label": "Put the saving into the public draw.",
+              "next": "deal",
+              "test": {"skills":{"speech":45}},
+              "fail": "poor",
+              "apply": {
+                "quest": {"id":"taste","state":"done","ending":"deal"},
+                "set": {"settled":true,"cutbacks":true},
+                "xp": 125,
+                "standing": {"families":3,"freight":1,"watch":-3},
+                "minutes": 18
+              }
+            },
+            {"label":"No deal."}
+          ]
+        },
+        "poor": {
+          "text": "You’re spending those lives very easily. Come back when you can look me in the eye.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "pay": {
+          "text": "Thirty dollars. One brass chit at the store. No questions when you use it, none when the next child comes in sick.",
+          "choices": [
+            {
+              "label": "Give it here.",
+              "next": "hush",
+              "apply": {
+                "quest": {"id":"taste","state":"done","ending":"hush"},
+                "set": {"settled":true},
+                "xp": 55,
+                "standing": {"families":-4,"lease":4},
+                "caps": 30,
+                "tokens": {"coupon":1},
+                "minutes": 2
+              }
+            },
+            {"label":"Keep it."}
+          ]
+        },
+        "threat": {
+          "text": "With your gun and my seal, yes. They’ll hand out the water to their own. Ask yourself who that leaves outside.",
+          "choices": [
+            {
+              "label": "Show the pistol. Hand the seal to Crow.",
+              "next": "seizure",
+              "apply": {
+                "quest": {"id":"taste","state":"done","ending":"seizure"},
+                "set": {"settled":true,"rule":true},
+                "xp": 78,
+                "standing": {"families":-2,"lease":-5,"watch":5},
+                "minutes": 23
+              }
+            },
+            {"label":"Holster it."}
+          ]
+        },
+        "filter": {
+          "text": "The surgeon’s lamp was on that circuit. Next time I sign a thing, you can stand there and hold it.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "board": {
+          "text": "One day they’ll have to buy what the loaded wagons brought us. A few will remember who paid before.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "deal": {
+          "text": "My private guard went this morning. I opened my own door. First time in a year.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "wheel": {
+          "text": "A mule came back without a driver. I’ve put it in your column.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "hush": {
+          "text": "You get your bottle. I keep the road open. That’s the entire agreement.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "seizure": {
+          "text": "They took the seal and left me the debts. You could have asked for those too.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "burnt": {"text":"I used to have two bad choices. Now there’s just the one.","choices":[{"label":"Goodbye."}]}
+      }
+    },
+    "power": {
+      "opening": [{"when":{"flags":{"dark-ward":true}},"node":"off"}],
+      "nodes": {
+        "start": {
+          "text": "Two cables share one breaker. A brass tag still reads CONTINUOUS SERVICE. Somebody has scratched out the first word.",
+          "choices": [
+            {
+              "label": "Follow the cable to treatment.",
+              "next": "lead",
+              "when": {"any":[{"quests":{"taste":"new"}},{"quests":{"taste":"open"}}]},
+              "apply": {"set":{"restore":true}}
+            },
+            {"label":"Step away."}
+          ]
+        },
+        "lead": {
+          "text": "The cable goes below, past the stairs. The other side feeds the ward.",
+          "choices": [{"label":"Step away."}]
+        },
+        "off": {"text":"Nothing left on the clinic line.","choices":[{"label":"Step away."}]}
+      }
+    },
+    "crow": {
+      "opening": [
+        {"when":{"endings":{"taste":"seizure"}},"node":"seal"},
+        {"when":{"endings":{"taste":"deal"}},"node":"spare"}
+      ],
+      "nodes": {
+        "start": {
+          "text": "You can stand under the tank if it suits you. Doesn’t leak.",
+          "choices": [
+            {"label":"Is the pay always on time?","next":"short","apply":{"set":{"wages":true}}},
+            {"label":"Goodbye."}
+          ]
+        },
+        "short": {
+          "text": "The board outside the bar says six of us get paid. Three of us do. Give me the lease seal and I’ll see that the line moves. My people first.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "seal": {"text":"Of course you’re on my list. I put you at the top.","choices":[{"label":"Goodbye."}]},
+        "spare": {
+          "text": "I’m here to hand back the rifle. Just as soon as someone gives me what I’m owed.",
+          "choices": [{"label":"Goodbye."}]
+        }
+      }
+    },
+    "key": {
+      "opening": [
+        {"when":{"endings":{"taste":"deal"}},"node":"work"},
+        {"when":{"endings":{"taste":"seizure"}},"node":"scar"}
+      ],
+      "nodes": {
+        "start": {
+          "text": "You can work a full shift here and come out owing money. That’s a skill.",
+          "choices": [{"label":"Where’s the pump house?","next":"turn"},{"label":"Goodbye."}]
+        },
+        "turn": {
+          "text": "Above the concrete apron. Big steel door. Don’t get in the way of the loading cart.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "work": {
+          "text": "I knew they’d start with me. I had a bad dream I was looking for work. Still am.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "scar": {"text":"Under new management. You have to know someone to drink.","choices":[{"label":"Goodbye."}]}
+      }
+    },
+    "split": {
+      "opening": [
+        {"when":{"endings":{"taste":"burnt"}},"node":"burnt"},
+        {"when":{"flags":{"settled":true}},"node":"moved"},
+        {"when":{"flags":{"split":true}},"node":"ratio"}
+      ],
+      "nodes": {
+        "start": {
+          "text": "One blue dial is engraved ROAD. The other says TOWN. A third needle, white with salt, moves only when the town line is open.",
+          "choices": [
+            {"label":"Count the strokes.","next":"ratio","apply":{"set":{"split":true},"minutes":3}},
+            {"label":"Step away."}
+          ]
+        },
+        "ratio": {
+          "text": "The second well makes three clean strokes. Two go to the road. One goes to town. The old salt pump makes up the other two. The stops are pinned in place.",
+          "choices": [
+            {
+              "label": "Find out who set the stops.",
+              "when": {"quests":{"taste":"new"}},
+              "apply": {"quest":{"id":"taste","state":"open"}}
+            },
+            {"label":"Trace the dead pair of cables.","next":"trace","apply":{"set":{"restore":true}}},
+            {
+              "label": "Where would you take the proof?",
+              "next": "board",
+              "when": {"flags":{"town":true,"road":true,"split":true}}
+            },
+            {"label":"Step away."}
+          ]
+        },
+        "board": {
+          "text": "The wages are posted by the taproom door. The lease office is in the shadow of the tank.",
+          "choices": [{"label":"Step away."}]
+        },
+        "trace": {
+          "text": "The leads go to a treatment drum by the lower landing. Its service hatch stands open.",
+          "choices": [{"label":"Step away."}]
+        },
+        "moved": {"text":"The needles are still counting, long after you’ve stopped.","choices":[{"label":"Step away."}]},
+        "burnt": {"text":"The glass is hot. Neither needle moves.","choices":[{"label":"Step away."}]}
+      }
+    },
+    "controls": {
+      "opening": [
+        {"when":{"endings":{"taste":"filter"}},"node":"on"},
+        {"when":{"endings":{"taste":"burnt"}},"node":"burnt"},
+        {"when":{"flags":{"settled":true}},"node":"tied"}
+      ],
+      "nodes": {
+        "start": {
+          "text": "The drum isn’t broken. Its seal has been removed. A contact kit sits behind a coin slide marked $16. The cable bears a tin hospital cross.",
+          "choices": [
+            {"label":"Read the service tag.","next":"inspect","apply":{"set":{"restore":true}}},
+            {
+              "label": "Fit the graphite seal and buy the contacts. $16.",
+              "next": "ask",
+              "when": {"all":[{"tokens":{"seal":1},"caps":16},{"flags":{"town":true,"split":true}}]}
+            },
+            {"label":"Step away."}
+          ]
+        },
+        "inspect": {
+          "text": "A graphite seal fits here. Without a second breaker, the filter draws power from the ward. Count the strokes on the blue meters. Check what’s coming out in town.",
+          "choices": [
+            {
+              "label": "Trace the water.",
+              "when": {"quests":{"taste":"new"}},
+              "apply": {"quest":{"id":"taste","state":"open"}}
+            },
+            {
+              "label": "Check the work.",
+              "next": "ask",
+              "when": {"all":[{"tokens":{"seal":1},"caps":16},{"flags":{"town":true,"split":true}}]}
+            },
+            {"label":"Step away."}
+          ]
+        },
+        "ask": {
+          "text": "The filter will strip the salt out of the town supply. That leaves the ward dark. There is a bloodstain by the little hospital cross.",
+          "choices": [
+            {
+              "label": "Pay $16. Fit the seal. Give the filter the ward circuit.",
+              "next": "on",
+              "test": {"all":[{"tokens":{"seal":1},"caps":16},{"skills":{"repair":35}}]},
+              "fail": "stuck",
+              "apply": {
+                "quest": {"id":"taste","state":"done","ending":"filter"},
+                "set": {"settled":true,"dark-ward":true,"seal-in":true},
+                "xp": 130,
+                "standing": {"families":4,"clinic":-2,"crew":3},
+                "tokens": {"seal":-1},
+                "caps": -16,
+                "minutes": 42
+              }
+            },
+            {"label":"Leave it alone."}
+          ]
+        },
+        "stuck": {
+          "text": "You can’t hold the flange in line. You get your money and the seal back.",
+          "choices": [{"label":"Step away."}]
+        },
+        "on": {
+          "text": "The pump bucks once. Brine runs from the waste pipe. A tiny lamp marked WARD goes out.",
+          "choices": [{"label":"Step away."}]
+        },
+        "tied": {
+          "text": "Someone has wired the service hatch shut. The setting has already been made.",
+          "choices": [{"label":"Step away."}]
+        },
+        "burnt": {"text":"The insulation has turned to little black beads.","choices":[{"label":"Step away."}]}
+      }
+    },
+    "bypass": {
+      "opening": [
+        {"when":{"endings":{"taste":"burnt"}},"node":"black"},
+        {"when":{"flags":{"settled":true}},"node":"closed"}
+      ],
+      "nodes": {
+        "start": {
+          "text": "A knife switch has been lashed open. The copper tongue is burned through.",
+          "choices": [
+            {
+              "label": "Try to feed the filter without cutting the ward off.",
+              "next": "warning",
+              "when": {"flags":{"town":true,"split":true}}
+            },
+            {"label":"Step away."}
+          ]
+        },
+        "warning": {
+          "text": "There’s a dead short across the two feeds. The switch will burn out the pump. The ward will lose its lights as well.",
+          "choices": [
+            {
+              "label": "Close it anyway. Burn both feeds.",
+              "next": "black",
+              "apply": {
+                "quest": {"id":"taste","state":"failed","ending":"burnt"},
+                "set": {"settled":true,"dark-ward":true,"blackout":true},
+                "xp": 0,
+                "standing": {"clinic":-5,"families":-5,"lease":-4},
+                "harm": 12,
+                "minutes": 5
+              }
+            },
+            {"label":"Tie it back."}
+          ]
+        },
+        "black": {
+          "text": "For a moment the only sound is water running back down the pipes.",
+          "choices": [{"label":"Step away."}]
+        },
+        "closed": {"text":"The switch stays where it is.","choices":[{"label":"Step away."}]}
+      }
+    },
+    "priority": {
+      "opening": [
+        {"when":{"endings":{"taste":"wheel"}},"node":"wide"},
+        {"when":{"flags":{"settled":true}},"node":"fixed"},
+        {"when":{"not":{"flags":{"split":true}}},"node":"first"},
+        {"when":{"any":[{"dead":"dw-wheel"},{"flags":{"spill":true}},{"flags":{"cover":true}}]},"node":"free"}
+      ],
+      "nodes": {
+        "start": {
+          "text": "A hand closes over the spokes. The watchman shakes his head.",
+          "choices": [{"label":"Step away."}]
+        },
+        "first": {
+          "text": "The brass stops have no numbers. The pair of blue meters to the east might tell you which way the water goes.",
+          "choices": [{"label":"Step away."}]
+        },
+        "free": {
+          "text": "The wheel is free. Turn it one full revolution and the road tank gets what’s left after the standpipe. The next team is already on its way.",
+          "choices": [
+            {
+              "label": "Town first. Turn the wheel.",
+              "next": "wide",
+              "apply": {
+                "quest": {"id":"taste","state":"done","ending":"wheel"},
+                "set": {"settled":true,"diverted":true},
+                "xp": 92,
+                "standing": {"families":4,"freight":-5,"lease":-4},
+                "minutes": 4
+              }
+            },
+            {"label":"Leave it on first draw."}
+          ]
+        },
+        "wide": {
+          "text": "The stem crawls out of its packing. Water thunders into the town line.",
+          "choices": [{"label":"Step away."}]
+        },
+        "fixed": {"text":"The stops have been re-pinned.","choices":[{"label":"Step away."}]}
+      }
+    },
+    "wheel": {
+      "opening": [
+        {"when":{"endings":{"taste":"wheel"}},"node":"wide"},
+        {"when":{"flags":{"settled":true}},"node":"closed"},
+        {"when":{"flags":{"spill":true}},"node":"wet"},
+        {"when":{"flags":{"cover":true}},"node":"key"}
+      ],
+      "nodes": {
+        "start": {
+          "text": "I’m paid to keep that wheel where it is. I get an extra cup if I don’t tell anyone.",
+          "choices": [
+            {"label":"Anything here you’re more afraid of?","next":"rats","apply":{"set":{"rattle":true}}},
+            {
+              "label": "They pay you in salt. Take a look at these two cups.",
+              "next": "doubt",
+              "when": {"flags":{"town":true,"road":true,"split":true}}
+            },
+            {"label":"Get away from that wheel.","next":"last"},
+            {"label":"Goodbye."}
+          ]
+        },
+        "rats": {
+          "text": "Wet feet. Last time that flush tap down south went off I nearly went through the floor. If it goes again I’ve got to get it shut.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "doubt": {
+          "text": "I have two kids. I can’t walk out on this job.",
+          "choices": [
+            {
+              "label": "No. You can spend five minutes checking that leak.",
+              "next": "key",
+              "test": {"skills":{"speech":45}},
+              "fail": "last",
+              "apply": {"set":{"cover":true},"minutes":5}
+            },
+            {"label":"Goodbye."}
+          ]
+        },
+        "key": {"text":"Five minutes. Whatever happens, I never gave you the key.","choices":[{"label":"Goodbye."}]},
+        "last": {
+          "text": "You take one more step and I have to do this. Don’t.",
+          "choices": [{"label":"Go for the pistol.","fight":true},{"label":"Back off."}]
+        },
+        "wet": {"text":"Shut the damn thing! I can’t hold two wheels at once.","choices":[{"label":"Goodbye."}]},
+        "wide": {
+          "text": "I don’t know what happened. That’s what I’m going to tell them.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "closed": {"text":"You’re late. Somebody’s already decided for us.","choices":[{"label":"Goodbye."}]}
+      }
+    },
+    "outfall": {
+      "opening": [{"when":{"flags":{"spill":true}},"node":"gush"},{"when":{"flags":{"settled":true}},"node":"dry"}],
+      "nodes": {
+        "start": {
+          "text": "Somebody has removed the handle. A wrench would do. Three whistle marks are cut in the pipe. One for the watch, two for the crew.",
+          "choices": [
+            {
+              "label": "Use the wrench. Pull the watch off the wheel.",
+              "next": "gush",
+              "when": {"bag":{"wrench":1}},
+              "apply": {"set":{"spill":true},"minutes":2}
+            },
+            {
+              "label": "Try to lift the spindle.",
+              "next": "gush",
+              "test": {"stats":{"strength":7}},
+              "fail": "no",
+              "apply": {"set":{"spill":true},"minutes":4}
+            },
+            {"label":"Step away."}
+          ]
+        },
+        "no": {
+          "text": "It slips out of your hand. The line kit by the old partition might have something that fits.",
+          "choices": [{"label":"Step away."}]
+        },
+        "gush": {"text":"The pipe screams. Black water jumps the drain.","choices":[{"label":"Step away."}]},
+        "dry": {"text":"Only a trickle now.","choices":[{"label":"Step away."}]}
+      }
+    },
+    "reader": {
+      "opening": [{"when":{"flags":{"settled":true}},"node":"settled"}],
+      "nodes": {
+        "start": {
+          "text": "The easiest thing in this room is to count to three. I get paid not to.",
+          "choices": [{"label":"Show me.","next":"show"},{"label":"Goodbye."}]
+        },
+        "show": {
+          "text": "Blue box past the handrail. Listen for the white needle. You can hear the salt in the bearing.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "settled": {
+          "text": "The nice thing about a meter is it doesn’t know whose fault it is.",
+          "choices": [{"label":"Goodbye."}]
+        }
+      }
+    },
+    "tithe": {
+      "opening": [
+        {"when":{"endings":{"toll":"hire"}},"node":"hire"},
+        {"when":{"endings":{"toll":"gift"}},"node":"gift"},
+        {"when":{"endings":{"toll":"refund"}},"node":"refund"},
+        {"when":{"quests":{"toll":"open"}},"node":"owe"}
+      ],
+      "nodes": {
+        "start": {
+          "text": "Four dollars, please. Two for my living expenses, one for a widow’s stove, one for the receipt.",
+          "choices": [
+            {"label":"You’re robbing me.","next":"reason"},
+            {
+              "label": "Pay the four dollars. Get the receipt.",
+              "next": "owe",
+              "apply": {"quest":{"id":"toll","state":"open"},"caps":-4,"tokens":{"stub":1}}
+            },
+            {"label":"What if I refuse?","next":"no"},
+            {"label":"Goodbye."}
+          ]
+        },
+        "reason": {
+          "text": "Certainly. I used to collect taxes for the Republic. Same job. Much less lying. Feel free to ask the warden if I have a license.",
+          "choices": [
+            {
+              "label": "Pay the four dollars. Get the receipt.",
+              "next": "owe",
+              "apply": {"quest":{"id":"toll","state":"open"},"caps":-4,"tokens":{"stub":1}}
+            },
+            {"label":"Draw on him.","fight":true},
+            {"label":"Goodbye."}
+          ]
+        },
+        "no": {
+          "text": "Then I mark you delinquent. This saves us both the embarrassment of finding out which of us is faster.",
+          "choices": [
+            {
+              "label": "Pay the four dollars. Get the receipt.",
+              "next": "owe",
+              "apply": {"quest":{"id":"toll","state":"open"},"caps":-4,"tokens":{"stub":1}}
+            },
+            {"label":"Draw on him.","fight":true},
+            {"label":"Mark me delinquent."}
+          ]
+        },
+        "owe": {
+          "text": "Don’t lose that. The warden by the red roof is fussy about proof of robbery.",
+          "choices": [
+            {
+              "label": "No license. I want my money back.",
+              "next": "refund",
+              "when": {"any":[{"flags":{"toll-call":true}},{"dead":"dw-brass"}]},
+              "apply": {
+                "quest": {"id":"toll","state":"done","ending":"refund"},
+                "xp": 28,
+                "tokens": {"stub":-1},
+                "set": {"paid-up":true},
+                "caps": 3
+              }
+            },
+            {
+              "label": "The warden offers you a job. You’ll make less.",
+              "next": "hire",
+              "when": {"all":[{"flags":{"toll-call":true}},{"not":{"dead":"dw-brass"}}]},
+              "apply": {
+                "quest": {"id":"toll","state":"done","ending":"hire"},
+                "xp": 28,
+                "tokens": {"stub":-1},
+                "set": {"paid-up":true},
+                "standing": {"watch":2}
+              }
+            },
+            {
+              "label": "Keep it. Keep the stove going.",
+              "next": "gift",
+              "when": {"flags":{"toll-call":true}},
+              "apply": {
+                "quest": {"id":"toll","state":"done","ending":"gift"},
+                "xp": 28,
+                "tokens": {"stub":-1},
+                "set": {"paid-up":true},
+                "standing": {"families":1}
+              }
+            },
+            {"label":"Draw on him.","fight":true},
+            {"label":"Goodbye."}
+          ]
+        },
+        "hire": {
+          "text": "A steady wage and no more overhead. I’ll miss the independence. And the overhead.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "refund": {"text":"Three back. You received a receipt. I don’t take those back.","choices":[{"label":"Goodbye."}]},
+        "gift": {"text":"I’ll tell her it’s from the road. She doesn’t take charity.","choices":[{"label":"Goodbye."}]}
+      }
+    },
+    "brass": {
+      "opening": [{"when":{"endings":{"toll":"hire"}},"node":"hire"},{"when":{"dead":"dw-tithe"},"node":"late"}],
+      "nodes": {
+        "start": {
+          "text": "I watch the road. The gentleman over there watches the road tax. There isn’t a road tax.",
+          "choices": [
+            {
+              "label": "Show him the receipt.",
+              "next": "officer",
+              "when": {"quests":{"toll":"open"}},
+              "apply": {"set":{"toll-call":true}}
+            },
+            {"label":"Which way to the square?","next":"lane"},
+            {"label":"Goodbye."}
+          ]
+        },
+        "lane": {"text":"Lane between the garage and store. Follow the white paint.","choices":[{"label":"Goodbye."}]},
+        "officer": {
+          "text": "That dollar for the stove? He buys the fuel and carries it over. Get your money back if you want. Or tell him I’ve got a shift open. Honest work. Terrible pay.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "hire": {
+          "text": "He quit before lunch over the pencil allowance. Came back with his own.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "late": {"text":"Didn’t think he had the nerve to draw it.","choices":[{"label":"Goodbye."}]}
+      }
+    },
+    "counter-screen": {
+      "opening": [
+        {"when":{"endings":{"counter":"truth"}},"node":"truth"},
+        {"when":{"endings":{"counter":"promise"}},"node":"promise"},
+        {"when":{"endings":{"counter":"rest"}},"node":"rest"},
+        {"when":{"flags":{"question":true}},"node":"last"},
+        {"when":{"quests":{"counter":"open"}},"node":"waiting"}
+      ],
+      "nodes": {
+        "start": {
+          "text": "“THANK YOU FOR WAITING.” A soft voice comes from the return pipe. “That’s all right.” The counter has served one customer since the war.",
+          "choices": [
+            {"label":"Who’s on the other end?","next":"waiting","apply":{"quest":{"id":"counter","state":"open"}}},
+            {"label":"Step away."}
+          ]
+        },
+        "waiting": {
+          "text": "“LAUNDRY EXTENSION. CALLER STILL PRESENT.” A damp puff of air points the way east. A line of work shirts hangs by the wash house.",
+          "choices": [{"label":"Step away."}]
+        },
+        "last": {
+          "text": "“NEXT BUS TO RENO. NO SCHEDULE ON FILE.” The clerk light comes on. There is a brass override marked HUMAN ANSWER.",
+          "choices": [
+            {
+              "label": "Tell her the buses are gone. Ask how far she can walk.",
+              "next": "truth",
+              "apply": {
+                "quest": {"id":"counter","state":"done","ending":"truth"},
+                "set": {"answer":true},
+                "standing": {"families":2},
+                "xp": 34,
+                "minutes": 7
+              }
+            },
+            {
+              "label": "Give her the old departure time.",
+              "next": "promise",
+              "apply": {
+                "quest": {"id":"counter","state":"done","ending":"promise"},
+                "set": {"answer":true},
+                "standing": {"families":-1},
+                "xp": 34,
+                "minutes": 7
+              }
+            },
+            {
+              "label": "Close the ticket. Disconnect the line.",
+              "next": "rest",
+              "apply": {
+                "quest": {"id":"counter","state":"done","ending":"rest"},
+                "set": {"answer":true},
+                "standing": {"families":1},
+                "xp": 34,
+                "minutes": 7
+              }
+            },
+            {"label":"Step away."}
+          ]
+        },
+        "truth": {
+          "text": "“Two miles,” says the child. “My mother walked it with a bundle. Put that down.” The little green lamp comes on again.",
+          "choices": [{"label":"Step away."}]
+        },
+        "promise": {
+          "text": "“Seven fifteen tomorrow,” says the counter. You hear a little cough in the pipe. “I’ll bring my coat.”",
+          "choices": [{"label":"Step away."}]
+        },
+        "rest": {
+          "text": "The green lamp fades to a point. A sheet snaps on a line outside.",
+          "choices": [{"label":"Step away."}]
+        }
+      }
+    },
+    "wash-ear": {
+      "opening": [{"when":{"flags":{"answer":true}},"node":"after"},{"when":{"flags":{"question":true}},"node":"ask"}],
+      "nodes": {
+        "start": {
+          "text": "A child inside the laundry is whispering into the grille. “If I’m here all night, will you have to stay up too?”",
+          "choices": [
+            {
+              "label": "Ask what she’s waiting for.",
+              "next": "ask",
+              "when": {"quests":{"counter":"new"}},
+              "apply": {"quest":{"id":"counter","state":"open"},"set":{"question":true}}
+            },
+            {
+              "label": "The clerk can hear you. What do you need?",
+              "next": "ask",
+              "when": {"quests":{"counter":"open"}},
+              "apply": {"set":{"question":true}}
+            },
+            {"label":"Step away."}
+          ]
+        },
+        "ask": {
+          "text": "“When’s the next bus to Reno? I’ve been asking since I was little. The man in the old lunch counter never gets mad.”",
+          "choices": [{"label":"Step away."}]
+        },
+        "after": {
+          "text": "From the other end of the pipe you hear a great deal of wind.",
+          "choices": [{"label":"Step away."}]
+        }
+      }
+    },
+    "bobbin": {
+      "opening": [
+        {"when":{"endings":{"counter":"truth"}},"node":"road"},
+        {"when":{"endings":{"counter":"promise"}},"node":"cold"},
+        {"when":{"endings":{"counter":"rest"}},"node":"quiet"}
+      ],
+      "nodes": {
+        "start": {
+          "text": "She’s got a friend in the wall. Better company than most around here.",
+          "choices": [{"label":"In the wall?","next":"voice"},{"label":"Goodbye."}]
+        },
+        "voice": {
+          "text": "By the vent. She asks it things I’m too tired to answer. I used to do the same when I was small.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "road": {
+          "text": "She’s measured out the square with a piece of string. Says we could do it on foot in a week.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "cold": {
+          "text": "Had to go fetch her in the cold. Tomorrow she says she’ll bring a blanket.",
+          "choices": [{"label":"Goodbye."}]
+        },
+        "quiet": {
+          "text": "It’s quiet in here now. I’m trying to think what we used to talk about.",
+          "choices": [{"label":"Goodbye."}]
+        }
+      }
+    }
+  },
+  "quests": {
+    "taste": {
+      "title": "The Taste of Money",
+      "summary": "The fitter keeps getting paid for the same repair. People on Well Square are getting sick.",
+      "goals": [
+        {
+          "text": "Check the public draw or the clinic fountain in Well Square.",
+          "when": {"quests":{"taste":"open"}},
+          "done": {"flags":{"town":true}}
+        },
+        {
+          "text": "Compare the little tap beside the tanker in South Yard.",
+          "when": {"quests":{"taste":"open"}},
+          "done": {"flags":{"road":true}}
+        },
+        {
+          "text": "Follow the pipes. The stairs are inside the pump house at Second Well. There’s an older way down at the salt shed.",
+          "when": {"quests":{"taste":"open"}},
+          "done": {"flags":{"split":true}}
+        },
+        {
+          "text": "Find a fresh seal in the locked cage west of the garage. Ask the fitter for his key.",
+          "when": {"all":[{"quests":{"taste":"open"}},{"flags":{"restore":true}}]},
+          "done": {"any":[{"tokens":{"seal":1}},{"flags":{"seal-in":true}}]}
+        },
+        {
+          "text": "Put the treatment line back in service below the pump house. The ward shares its breaker.",
+          "when": {"all":[{"quests":{"taste":"open"}},{"flags":{"restore":true}}]},
+          "done": {"endings":{"taste":"filter"}}
+        },
+        {
+          "text": "Speak to the freight boss at the tanker about short loads.",
+          "when": {"all":[{"quests":{"taste":"open"}},{"flags":{"town":true,"road":true,"split":true}}]},
+          "done": {"flags":{"ceiling":true}}
+        },
+        {
+          "text": "Take the hauler’s terms to the stone lease office under the high tank.",
+          "when": {"all":[{"quests":{"taste":"open"}},{"flags":{"ceiling":true}}]},
+          "done": {"endings":{"taste":"deal"}}
+        },
+        {
+          "text": "The taproom pay board could get word out. The leaseholder may pay to keep it quiet.",
+          "when": {"all":[{"quests":{"taste":"open"}},{"flags":{"town":true,"road":true,"split":true}}]},
+          "done": {"flags":{"settled":true}}
+        },
+        {
+          "text": "A wheel west of the meters sets priority. The watchman has the line key.",
+          "when": {"all":[{"quests":{"taste":"open"}},{"flags":{"split":true}}]},
+          "done": {"flags":{"settled":true}}
+        },
+        {
+          "text": "Bring a tool to the wet outlet in the south trench. It can pull the watch off the wheel.",
+          "when": {"all":[{"quests":{"taste":"open"}},{"flags":{"rattle":true}}]},
+          "done": {"flags":{"spill":true}}
+        }
+      ],
+      "endings": {
+        "filter": "The filter is running. The clean water pays for itself in empty sickbeds. The next cut has to be stitched by lamplight.",
+        "board": "The pay board became a picket line. The drivers refused to load until the draw ran clean. Medicine now comes by the long road.",
+        "deal": "A barrel off every second load stays in town. The doctor can order medicine again. There are two fewer rifles on the freight road.",
+        "wheel": "The town fills first. The next team has to turn back across the flats with its casks half full.",
+        "hush": "The second well stays on contract. You have a chit for drinking water. The cups in the ward still turn white.",
+        "seizure": "The watch has the seal of office. The queue is orderly and the spout runs clean, if someone in a uniform knows you.",
+        "burnt": "You burned the feed. There is nothing in the standpipe but what was left in it. The old well is working overtime."
+      }
+    },
+    "toll": {
+      "title": "A Man of Principle",
+      "summary": "The man on the south road claims the right to take your money. He also offers a receipt.",
+      "goals": [
+        {
+          "text": "Find out who gets the toll. A watchman stands by the red-roofed hut.",
+          "when": {"quests":{"toll":"open"}},
+          "done": {"flags":{"toll-call":true}}
+        },
+        {
+          "text": "Settle accounts with the Assessor across the road.",
+          "when": {"all":[{"quests":{"toll":"open"}},{"flags":{"toll-call":true}}]},
+          "done": {"flags":{"paid-up":true}}
+        }
+      ],
+      "endings": {
+        "refund": "The Assessor refunded the robbery. He still charged for the receipt.",
+        "hire": "A gate warden has hired the Assessor to collect the toll for real. Honest work pays him less.",
+        "gift": "The widow’s stove has fuel for another week. The Assessor will continue robbing at a loss.",
+        "dead": "The Assessor is dead. There is nobody at the gate who will honor his receipt."
+      }
+    },
+    "counter": {
+      "title": "The Last Customer",
+      "summary": "A prewar service counter is still taking questions from the laundry end of an air pipe.",
+      "goals": [
+        {
+          "text": "Ask at the speaking grille in the wash house at the south end of the square.",
+          "when": {"quests":{"counter":"open"}},
+          "done": {"flags":{"question":true}}
+        },
+        {
+          "text": "Take the question to the green voice light west of the clinic.",
+          "when": {"all":[{"quests":{"counter":"open"}},{"flags":{"question":true}}]},
+          "done": {"flags":{"answer":true}}
+        }
+      ],
+      "endings": {
+        "truth": "The line remains open. A little voice is teaching the counter how far a person can go on foot.",
+        "promise": "You told the child the buses would come back. Every morning the counter will announce the first departure.",
+        "rest": "The counter ran out of questions. The night shift in the laundry is quiet again."
+      }
+    }
+  },
+  "tokens": {
+    "cage": "Key to the spares cage",
+    "seal": "Graphite seal",
+    "stub": "Perforated receipt",
+    "coupon": "Brass water chit",
+    "medal": "Second Well seal of office",
+    "slip": "Docket with the toll scratched out"
+  },
   "hero": {
     "bag": {"pistol":1,"ammo":2,"shot":1,"soda":1},
     "weapon": "pistol",

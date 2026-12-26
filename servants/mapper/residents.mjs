@@ -22,6 +22,7 @@ export function residents(session){
       for(const {from,to} of steps.values())held.push(from,to)
       return held
     }
+    m.detect=detect
     m.hold=id=>wait.set(id,10)
     for(const [i,a] of roster.entries()){
       if(!active(a))continue
@@ -85,24 +86,23 @@ export function residents(session){
       return route?.[0]
     }
   }
-  function engage(){
+  function detect(){
     const m=session.zone.mapper
     for(const a of roster){
       if(!active(a))continue
       const t=api.actor(a.id)
-      if(!t||t.dead||t.ko||t.escape||t.prone)continue
+      if(!t||t.dead||t.ko||t.escape||t.prone||t.blind)continue
       const distance=api.distance(api.player,t)
       if(distance>(a.reach??4)||m.hidden(t)||m.trace(t,api.player,'sight'))continue
       if(a.ai==='guard'&&!t.hostile){
         const h=api.player
         if(distance<=2)t.dir=api.facing(h.x-t.x,h.y-t.y)
       }
-      if(!t.hostile||api.state.sneak&&distance>1.6||!api.free())continue
+      if(!t.hostile||api.state.sneak&&distance>1.6)continue
       // Aggression is local. A sentry can see through a window but must
       // find a valid path or a clear shot before initiating an attack.
       if((!t.weapon||m.trace(t,api.player,'shot'))&&!W.route(t.cell,api.player.cell))continue
-      t.watch=false;api.fight(t)
-      return
+      return t
     }
   }
   function advance(dt){
@@ -128,7 +128,11 @@ export function residents(session){
     session.triggers()
     if(!api.live())return
     check-=dt
-    if(check<=0){check=.24;engage()}
+    if(check<=0&&api.free()){
+      check=.24
+      const target=detect()
+      if(target)api.fight(target)
+    }
     if(api.battle())return
     for(const a of roster){
       if(!active(a))continue

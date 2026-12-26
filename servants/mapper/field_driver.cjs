@@ -1,0 +1,107 @@
+'use strict'
+// Browser-only input for the installed game. Read the camera and the marker
+// rectangles, pan the camera if necessary, then send ordinary pointer events.
+// No teleport, inventory edits, quest edits or replacement simulation clock.
+const assert=require('node:assert/strict')
+async function controls(p,engine,snap,track=console.log){
+  const f=await engine(p)
+  const press=k=>p.keyboard.press(k)
+  const wait=(test,value,timeout=29000)=>f.waitForFunction(test,value,{timeout})
+  const frames=(n=2)=>f.evaluate(n=>new Promise(resolve=>{
+    const next=()=>--n<=0?resolve():requestAnimationFrame(next)
+    requestAnimationFrame(next)
+  }),n)
+  const read=()=>f.evaluate(()=>{
+    const s=mapperSession,v=s.visit,z=s.zone
+    return {id:v.here,at:[player.cell.col,player.cell.row],group:z.mapper.roomAt(player),
+      health:state.hp,cash:state.caps,ammo:state.rounds,weapon:state.hands[0],bag:state.bag,xp:state.xpEarned,
+      minute:state.clockMin,level:state.profile.level,flags:v.flags,jobs:v.journal,standing:v.standing,keys:v.tokens,
+      seen:v.seen,dead:v.deaths,doors:s.area.doors,shops:state.merchants,boxes:s.area.containers,travel:s.telemetry.trips,
+      errors:s.telemetry.errors,combat:inBattle(),movement:!!player.moving,
+      last:state.history.slice(-3),options:modal.open?[...document.querySelectorAll('.choices button')].map(n=>n.textContent):[]}
+  })
+  const idle=async()=>{await wait(()=>mapperSession.api.free()&&!mapperSession.busy);await frames()}
+  const shot=name=>snap(name,p)
+  const pick=async text=>{
+    await wait(()=>modal.open)
+    const button=f.locator('.choices button').filter({hasText:text}).first()
+    if(!await button.count())throw Error('Missing '+text+' in '+JSON.stringify((await read()).options))
+    track('choice',String(text))
+    await button.click()
+    await frames()
+  }
+  const renderPoint=async (target,pan)=>{
+    return f.evaluate(({target,pan})=>{
+      const rect=field.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2
+      const s=mapperSession.zone.mapper.scene
+      const h=Array.isArray(target)?s.byHex.get(target.join(',')):null
+      const btn=typeof target==='string'?document.querySelector('[data-zone-prop="'+target+'"]'):null
+      if(!btn&&!h)throw Error('Missing target on '+mapperSession.visit.here+' · '+target)
+      function at(){
+        const r=(btn||document.getElementById('plate')).getBoundingClientRect()
+        if(btn&&!r.width)throw Error('Hidden marker · '+target)
+        return {x:r.left+(h?h.x*sceneScale:r.width/2),y:r.top+(h?h.y*sceneScale:r.height/2),
+          w:h?31*sceneScale:r.width*.43,h:h?11*sceneScale:r.height*.43}
+      }
+      let t=at()
+      if(pan&&(t.x<82||t.y<82||t.x>2*cx-82||t.y>2*cy-82)){
+        panBy26(t.x-cx,t.y-cy)
+        t=at()
+      }
+      const hit=[]
+      for(const i of [0,.43,-.43,.92,-.92])for(const j of [0,.43,-.43,.92,-.92]){
+        const x=t.x+t.w*j,y=t.y+t.h*i
+        if(x<19||y<19||x>rect.right-19||y>rect.bottom-19)continue
+        const element=document.elementFromPoint(x,y)
+        if(element&&(btn?element===btn:field.contains(element)&&!element.closest('button,.mark')&&activeNearest(h.x+(x-t.x)/sceneScale,h.y+(y-t.y)/sceneScale)===h))return {x,y}
+        hit.push(element?.dataset.zoneProp||element?.id)
+      }
+      throw Error('No pointer access to '+target+' · '+JSON.stringify(t)+' covered by '+[...new Set(hit)])
+    },{target,pan})
+  }
+  async function click(target,run=true){
+    track('field',target)
+    await frames()
+    await renderPoint(target,true)
+    await frames()
+    const at=await renderPoint(target,false)
+    if(run)await p.keyboard.down('Shift')
+    try{await p.mouse.click(at.x,at.y)}
+    finally{if(run)await p.keyboard.up('Shift')}
+  }
+  async function walk(col,row,run=true){
+    await click([col,row],run)
+    await wait(([x,y])=>!player.moving&&player.cell.col===x&&player.cell.row===y,[col,row])
+    await frames()
+  }
+  async function room(group,col,row){
+    await walk(col,row)
+    await wait(g=>mapperSession.zone.mapper.reveal.get(g)===1,group)
+    assert.equal((await read()).group,group)
+  }
+  async function use(id,run=true){
+    await click(id,run)
+    await wait(()=>modal.open)
+    await frames()
+  }
+  async function exit(id,map){
+    await click('way-'+id)
+    await wait(key=>mapperSession.visit.here===key&&!mapperSession.busy,map)
+    await frames()
+    const data=await read()
+    assert.equal(data.id,map)
+    assert.deepEqual(data.errors,[])
+  }
+  async function door(id,expected=true){
+    await click('part-'+id)
+    await wait(([key,open])=>mapperSession.zone.mapper.scene.ids.get(key).o.door.open===open,[id,expected])
+    await idle()
+  }
+  const quick=async()=>{
+    await idle()
+    await press('F6')
+    await p.locator('#notice').filter({hasText:'Quick save'}).waitFor()
+  }
+  return {p,f,press,read,shot,pick,wait,frames,idle,walk,room,click,exit,use,door,quick}
+}
+module.exports={controls}
