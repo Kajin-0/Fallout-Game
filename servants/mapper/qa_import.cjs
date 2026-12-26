@@ -50,6 +50,8 @@ boot(async({p,url,engine,snap,file,assert,pass})=>{
     [JSON.stringify({...earlier,state:{...earlier.state,bag:{pistol:-4}}}),'inventory'],
     [JSON.stringify({...earlier,state:{...earlier.state,combat:{active:true}}}),'Finish the fight'],
     [JSON.stringify({...gate,version:42}),'Campaign version'],
+    [JSON.stringify({...gate,state:{...gate.state,rads:-1}}),'Invalid exposure'],
+    [JSON.stringify({...gate,state:{...gate.state,chems:{active:{jet:'forever'}}}}),'Invalid treatments'],
     [JSON.stringify({...gate,city:{...gate.city,player:{x:0,y:-300}}}),'return address'],
     [JSON.stringify({...gate,state:{...gate.state,weapons:{laserRifle:{rounds:200,ammoType:'fusionCell'}}}}),'magazine']
   ]){
@@ -59,7 +61,7 @@ boot(async({p,url,engine,snap,file,assert,pass})=>{
     assert.deepEqual(r.state.bag,gate.state.bag)
     assert.deepEqual(r.city,gate.city)
   }
-  pass('Nine malformed versions, active combats, invalid positions, items and unsafe inputs rejected in place.')
+  pass('Eleven malformed versions, active combats, invalid positions, exposures, treatments, items and unsafe inputs rejected in place.')
   await fileIn(JSON.stringify(dry));await ready()
   const saved=await get()
   assert(!saved.field.hero)

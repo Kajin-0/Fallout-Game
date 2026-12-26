@@ -194,12 +194,18 @@ export function field(session){
     })
     const items=Object.keys(visit.tokens).map(k=>root.tokens[k]+(visit.tokens[k]>1?' × '+visit.tokens[k]:''))
     const reputation=Object.entries(visit.standing).map(([k,n])=>k+' '+(n>0?'+':'')+n)
+    const cp=api.state.companion
+    const away=cp&&(cp.waitingZone||cp.dead&&cp.zoneId)
+    const here='mapper-'+session.map.id
+    const elsewhere=away&&away!==here
+    const post=elsewhere&&root.maps.find(m=>'mapper-'+m.id===away)
     const label=(choices.length?'':'No jobs recorded.\n')+
       (items.length?'Carried separately  ·  '+items.join(', ')+'\n':'')+
-      (reputation.length?'Standing  ·  '+reputation.join('    '):'')
+      (reputation.length?'Standing  ·  '+reputation.join('    '):'')+
+      (elsewhere?'\n'+cp.name+(cp.dead?' fell at ':' is waiting at ')+(post?.title||'Vault City')+'.':'')
     if(session.openRoad)choices.push(['Regional map.',()=>{back();session.openRoad()}])
     choices.push(['Survey the area.',api.map])
-    if(api.state.companion)choices.push(['Travel companion.',api.party])
+    if(cp&&!elsewhere)choices.push(['Travel companion.',api.party])
     choices.push(['Rest here.',rest],['Close.',back])
     api.show('Field log  /  '+api.clock(),session.map.title,label,choices)
   }

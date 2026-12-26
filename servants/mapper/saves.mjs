@@ -9,7 +9,7 @@ import {integer,object,counts,validFlags,stages,supplies,suits,weapons} from './
 export const format='servants.journey',version=2,limit=2000000
 export const slots=['auto','quick','one','two','three']
 const fields=s=>s.split(' ')
-const playerKeys=fields('bag hands active reserved weapons armor hp maxHP profile baseStrength _lastArmorStrength ac dt dr rounds ammoType gunMode caps traits perks levelUps xpEarned karma appearance sneak crippled poison firstAidUses doctorUses chems traps drops companion')
+const playerKeys=fields('bag hands active reserved weapons armor hp maxHP profile baseStrength _lastArmorStrength ac dt dr rounds ammoType gunMode caps traits perks levelUps xpEarned karma appearance sneak crippled poison rads firstAidUses doctorUses chems traps drops companion')
 const actorKeys=fields('x y dir dead hp hostile watch moved xpGiven prone ko stun slow blind arms crippled disarmed weapon fieldAmmo loot caps rounds _roundsFor death faceDown downDir reported witnessedCrime witnessedSides assaulted reportedSides escapedIncident quietAlarm')
 const copy=(o,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(o,k)).map(k=>[k,o[k]]))
 const array=(v,n)=>Array.isArray(v)&&v.length<=n
@@ -104,7 +104,8 @@ function validateGear(hero,root){
     check(supplies.includes(id)&&integer(w?.rounds,0,120)&&supplies.includes(w.ammoType),'Invalid magazine')
   }
   check(object(hero.profile)&&integer(hero.profile.level,1,99)&&array(hero.traits,24)&&array(hero.perks,128)&&
-    integer(hero.baseStrength,1,10)&&['','A','B','C','D'].includes(hero.appearance)&&integer(hero.poison,0,9999),'Invalid character')
+    integer(hero.baseStrength,1,10)&&['','A','B','C','D'].includes(hero.appearance)&&integer(hero.poison,0,9999)&&
+    integer(hero.rads??0,0,10000000),'Invalid character')
   for(const k of ['ac','dt','dr','levelUps','xpEarned','doctorUses','firstAidUses'])check(integer(hero[k],0,1000000),'Invalid '+k)
   check(object(hero.chems?.active)&&object(hero.chems?.addicted),'Invalid treatments')
   for(const k of ['drops','traps']){

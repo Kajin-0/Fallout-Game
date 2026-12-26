@@ -300,7 +300,8 @@ async function home(district){
     next.city={zoneId:district,player:{x,y,dir:1,row:1}}
     next.state.room=false
     next.state.story.outsideReturn=true
-    if(next.state.companion&&!next.state.companion.wait&&!next.state.companion.dead)next.state.companion.zoneId=district
+    // Keep the real origin. travelToZone places a travelling hire when
+    // the zone changes, but leaves a waiting hire at the saved coordinates.
   }
   next.location='city';next.road.at='city'
   await resume(next)

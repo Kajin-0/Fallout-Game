@@ -13,20 +13,20 @@ const root=compose(X.decode(readFileSync(new URL('dry-wells.json',import.meta.ur
 assert.deepEqual(X.audit(root,reg).errors,[])
 assert.deepEqual(Object.keys(rulings),outcomes)
 const cases=new Set()
-function fixture(id,origin,dead,method,intellect=7){
+function fixture(id,origin,dead,method,intellect=7,waiting=false){
   const r=newRoad(380)
   const v={flags:{},tokens:{},rewards:{},journal:{},standing:{},minute:4110,here:id==='indentured'?'chain':'scales'}
   const story={origin,act1Outcome:id,chiefServant:id==='chiefServant',conduitOpened:true,
     kessHeardTape:true,martaHeardTape:true,pellHeardTape:true}
   const s={story,npcCombat:dead?{'processingGate:fitter':{dead:true},'vcCouncilChamber:chamberCorvus':{dead:true}}:{},
-    companion:{id:'bex',hp:dead?0:10,dead},clockMin:v.minute,caps:84,xp:0,hp:60,bag:{shovel:1,tunnelMap:1},hands:[null,null]}
+    companion:{id:'bex',hp:dead?0:10,dead,waitingZone:waiting?'vcCistern':null},clockMin:v.minute,caps:84,xp:0,hp:60,bag:{shovel:1,tunnelMap:1},hands:[null,null]}
   const api={state:s,stat:k=>k==='intelligence'?intellect:7,skill:()=>50,note(){},warn(){},xp:n=>s.xp+=n,item:k=>k,
     hurt:n=>s.hp-=n,time:n=>{v.minute+=n;s.clockMin+=n}}
   const f={api,root,visit:v,applied:e=>appealEffect({active:{road:r}},f,e)}
   leavesCity(f,r)
   if(id==='indentured'){
     assert.equal(r.filed,undefined)
-    assert.equal(!!v.flags['hand-pin'],!dead)
+    assert.equal(!!v.flags['hand-pin'],!dead&&!waiting)
     assert.equal(!!v.flags['hand-hiss'],!dead)
     const action=Object.values(root.dialogues).flatMap(d=>d.nodes.start.choices)
       .find(c=>c.apply?.set?.['chain-method']===method)
@@ -52,7 +52,7 @@ function fixture(id,origin,dead,method,intellect=7){
   leavesCity(f,r)
   assert.deepEqual({v,r,s},old)
   checkCalendar(r,s)
-  cases.add([id,origin,dead,method,intellect].join('-'))
+  cases.add([id,origin,dead,method,intellect,waiting].join('-'))
   return {r,f,v,s}
 }
 for(const origin of origins)for(const id of outcomes)for(const dead of [false,true]){
@@ -67,6 +67,7 @@ for(const origin of origins)for(const id of outcomes)for(const dead of [false,tr
     assert.equal(v.tokens.carbon,1)
   }
 }
+fixture('indentured','raided',false,'timber',7,true)
 for(const score of [2,3,4,5,6,9]){
   const {f}=fixture('charter','unverified',false,'free',score)
   const d=root.dialogues.fitch

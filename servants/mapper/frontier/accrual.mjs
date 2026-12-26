@@ -3,7 +3,7 @@ import {modocFacts,harvest} from './modoc/harvest.mjs'
 // district clock through ledger.apply BEFORE adjudication on its last day.
 import {announce,DAY,outage,sync} from './almanac.mjs'
 
-const among=(k,s)=>s.companion?.id===k&&!s.companion.dead&&!s.companion.waitingZone
+const among=(k,s)=>s.companion?.id===k&&!s.companion.dead&&!s.companion.downed&&!s.companion.waitingZone
 const ports=['gecko','modoc','redding']
 export function settlementFacts(app,session){
   const {api,visit:v}=session,s=api.state,f=v.flags,r=app.active.road

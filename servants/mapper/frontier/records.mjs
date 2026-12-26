@@ -53,6 +53,9 @@ function validateState(s,rules,root,location){
   check(['','A','B','C','D'].includes(s.appearance??'')&&[0,1].includes(s.active)&&
     Array.isArray(s.hands)&&s.hands.length===2&&s.hands.every(id=>id===null||s.bag[id]>0)&&
     (!s.hands[0]||s.hands[0]!==s.hands[1])&&(!s.armor||gear.includes(s.armor)&&s.bag[s.armor]>0),'Invalid equipment')
+  check(integer(s.rads??0,0,10000000)&&integer(s.poison??0,0,10000000),'Invalid exposure')
+  if(s.chems)check(object(s.chems.active||{})&&Object.values(s.chems.active||{}).every(v=>integer(v,0,11000000))&&
+    object(s.chems.addicted||{})&&Object.values(s.chems.addicted||{}).every(v=>typeof v==='boolean'),'Invalid treatments')
   check(!s.story?.origin||['unverified',...origins].includes(s.story.origin),'Unknown origin')
   check(!s.story?.act1Outcome||outcomes.includes(s.story.act1Outcome),'Unknown Auction ruling')
   check(!s.story||object(s.story),'Invalid district record')
@@ -80,7 +83,7 @@ function validateState(s,rules,root,location){
   }
   if(s.companion){
     const c=s.companion
-    check((!c.zoneId||within(place(c.zoneId),c))&&integer(c.hp,0,9999)&&bag(c.bag||{}),'Invalid companion')
+    check((!c.waitingZone||c.zoneId===c.waitingZone)&&(!c.zoneId||within(place(c.zoneId),c))&&integer(c.hp,0,9999)&&bag(c.bag||{}),'Invalid companion')
     magazines(c.weapons)
   }
 }
@@ -104,7 +107,13 @@ export function validate(record,root,reg,rules){
 }
 export function slotsFor(root,reg,rules,store,scope='release'){
   function unpack(raw){
-    const r=validate(readCampaign(raw),root,reg,rules)
+    const record=readCampaign(raw)
+    // Early road returns could relabel the square where a hire waited
+    // with the player's district. The order still carries the correct map.
+    const c=record?.state?.companion
+    if(c?.waitingZone&&record.location==='city'&&record.field&&c.zoneId===record.city?.zoneId&&
+       c.waitingZone.startsWith?.('mapper-'))c.zoneId=c.waitingZone
+    const r=validate(record,root,reg,rules)
     // A save from before the siding opened may already be in Modoc.
     // The journey itself, including an interrupted trip, stays intact.
     if(root.routes?.sites?.redding?.map&&r.road.visits.modoc)r.road.known.redding=true

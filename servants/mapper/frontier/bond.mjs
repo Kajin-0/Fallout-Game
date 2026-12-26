@@ -103,7 +103,7 @@ export function leavesCity(session,r){
     if(id!=='indentured'||v.rewards['work-cart'])return
     apply(session,{once:'work-cart',tokens:{chain:1},quest:{id:'work-detail',state:'open'},note:'The wheel drags. See what’s holding it.'})
     const trix=s.companion?.id==='bex'
-    Object.assign(v.flags,{'hand-pin':!!(trix&&!s.companion.dead&&!s.companion.downed),
+    Object.assign(v.flags,{'hand-pin':!!(trix&&!s.companion.dead&&!s.companion.downed&&!s.companion.waitingZone),
       'hand-hiss':!!(h.conduitOpened&&alive('fitter')&&!h.chiefServant),
       'chain-active':true})
     return
