@@ -1,3 +1,5 @@
+import {household as supperTable,threshing,yards} from './fields.mjs'
+import {crossing,planted,mile} from './banks.mjs'
 import {link} from '../author.mjs'
 import {household} from './household.mjs'
 import {freight} from './freight.mjs'
@@ -10,6 +12,10 @@ export function modoc(root,reg){
   freight(root)
   const m=supper(root,reg),b=barn(root,reg),s=scales(root,reg),c=creek(root,reg)
   const h=acres(root,reg),p=patrol(root,reg)
+  if(reg.has('tied-track')){
+    supperTable(m);threshing(b);yards(s)
+    crossing(c);planted(h);mile(p)
+  }
   link(root,m.pin('barn','Dry barn · Gentry house',17.71,13.72,-.24),
     b.pin('supper','Wedding supper · road',-9,12.01,2.9))
   link(root,m.pin('scale','Cattle scales',-9.5,14,2.9),
