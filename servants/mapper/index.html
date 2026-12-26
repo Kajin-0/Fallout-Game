@@ -80,7 +80,8 @@
 </main>
 <footer><span id="coords">X — &nbsp; Y —</span><span id="snap"></span><span class="spacer"></span><span id="hint"></span></footer>
 <section id="session" hidden>
-  <nav><button id="back" data-icon="back">Return to editor <kbd>F5</kbd></button><strong id="playing"></strong><span class="spacer"></span><span>Click to walk · Shift + click to run · Home to center</span></nav>
+  <nav><button id="back" data-icon="back">Return to editor <kbd>F5</kbd></button><strong id="playing"></strong><span class="spacer"></span><span>Click to walk · Shift + click to run · Home to center</span>
+    <label for="gait">Gait</label><select id="gait" title="Compare movement at rest. Simulation speed is unchanged."><option value="original">A · Original</option><option value="stride">B · Stride</option><option value="plant" selected>C · Grounded</option></select></nav>
   <div id="host"></div>
   <div id="starting">Starting Servants…</div>
 </section>

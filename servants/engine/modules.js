@@ -5525,12 +5525,14 @@ function drawCast(skin,row,pose,x,y,h,hero=false,actorId='',npcIdentity=''){
     const [dx,dy]=maleMotion.stance(skin,row,pose,h);
     x+=dx;y+=dy;
   }
+  const support=hero&&player.moving&&maleMotion.gait.adjust(skin,row,pose);
+  if(support){pose=support[0];x+=support[1];y+=support[2]}
   const fast=hero&&typeof pose==='string'&&pose.includes('/Run:');
   if(fast){
     const [dx,dy]=maleMotion.runShift(row);
     x+=dx;y+=dy;
   }
-  ctx.save();ctx.translate(fast?x:Math.round(x),fast?y:Math.round(y));
+  ctx.save();ctx.translate(fast||support?x:Math.round(x),fast||support?y:Math.round(y));
   if(typeof pose==='string')maleMotion.ground(ctx,skin,row,pose,0,0,h);
   if(typeof pose!=='string'||!maleMotion.shade(ctx,skin,row,pose,h)){
     const key=(identity||'')+':'+skin+':'+row+':'+pose;

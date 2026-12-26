@@ -417,10 +417,23 @@ async function play() {
     $('playing').textContent=doc.title+'  ·  Playtest'
     const {mount}=await import('./play.mjs')
     if (!$('session').hidden) await mount($('host'),structuredClone(doc),kit,back)
+    const frame=$('host').querySelector('iframe')
+    if (frame) {
+      const menu=$('gait')
+      let previous=menu.value
+      const change=()=>{
+        if (frame.contentWindow.setPreviewGait(menu.value)) previous=menu.value
+        else {menu.value=previous;toast('Change gait while standing still.')}
+        frame.contentWindow.focus()
+      }
+      menu.onchange=change
+      change()
+    }
     $('starting').hidden=true
   } catch(e) {back();toast('Playtest failed. '+e.message,true)}
 }
 function back() {
+  $('gait').onchange=null
   $('host').replaceChildren()
   $('session').hidden=true
   canvas.focus()

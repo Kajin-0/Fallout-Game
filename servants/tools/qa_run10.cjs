@@ -308,7 +308,9 @@ async function main(){
   if(minimal)assert.equal(tests.one[3],0);
   tests.exit=await ev(()=>{
    fresh();player.running=true;
-   navigate(nearest(820,865));
+   // Use the current courtyard carpet. The old (820,865) is outside its polygon.
+   const exit=SERVANTS_ZONES.processingGate.exits.find(e=>e.to==='outerCourtyard');
+   navigate(nearest(exit.x,exit.y));
    for(let i=0;i<60&&player.moving;i++)advance(.05);
    return [window.ACTIVE_ZONE_ID,player.moving,player.running,route.length,maleMotion.runPose(null)];
   });

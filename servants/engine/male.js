@@ -17,6 +17,7 @@ const maleMotion = (() => {
  // handoff in route progress, so a stalled tab cannot skip the entire roll.
  // A second click during landing unwinds only the poses already displayed.
  function beginStep(){
+  gait.clear()
   const id=held();
   departure=null;
   if(reduced||!['Combat','Vault'].includes(playerSkin())||family(id)!=='huntingRifle')return;
@@ -52,7 +53,81 @@ const maleMotion = (() => {
  // the distance swept by the ball of the boot in the registered support arc.
  // Keep this cache transient. Saves, AP and the legacy walk clock are separate.
  let stride=null,gather=null;
+ // Vault on foot. These are drawing offsets in the native floor plane. They
+ // never enter player coordinates, route selection, AP, audio or attack range.
+ // At size 148 one walk key sweeps about 9.4 px in profile and (4.6,3.0)
+ // obliquely. The hex diagonals project more steeply than the sprite camera.
+ const gait=(()=>{
+  let mode='plant',track=null
+  const clear=()=>{track=null}
+  function select(value){
+   if(!['original','stride','plant'].includes(value))throw Error('Unknown gait')
+   if(mode!==value){mode=value;clear()}
+  }
+  function advance(dx,dy){
+   if(mode==='original'||player.running||playerSkin()!=='Vault'||held()){clear();return}
+   const length=dist(dx,dy)
+   if(!length)return
+   if(!track||track.actor!==player)track={actor:player,t:0}
+   const a=track
+   // Only a new destination changes the pace. Re-routing keeps the support
+   // phase. In plant mode finish close to a passing pose, even on one hex.
+   if(a.goal!==route.at(-1)||a.size!==armorSize){
+    a.size=armorSize;a.goal=route.at(-1)
+    let total=length,x=player.x,y=player.y
+    for(const p of route){total+=dist(p.x-x,p.y-y);x=p.x;y=p.y}
+    const natural=9.43*a.size/148
+    const keys=8*Math.round((a.t+total/natural)/8)-a.t
+    a.pitch=mode==='plant'&&keys>0?limit(total/keys,natural*.84,natural*1.125):natural
+   }
+   a.t+=length/a.pitch
+   a.x=dx/length;a.y=dy/length
+  }
+  // Average travel of the visible sole through a support arc, in the
+  // direction of travel. Lateral signs are applied after the lookup.
+  const side=[-28,-18,-8.1,-.35,8.9,19,28.2,37.5]
+  const diag=[-14.2,-9.4,-4.5,0,4.4,9.2,14,18.4]
+  const front=[-7.2,-6,-3.1,-.2,2.8,5.9,8.5,11.2]
+  const back=[9.35,5.72,2.3,-.66,-3.8,-5.9,-7.1,-8.65]
+  // Run already locks the rig's metatarsal. Limit the residual shoe roll
+  // to avoid driving a lifting heel back into the ground. Ease off in flight.
+  const roll=[
+   [[-.8,-1,0,-.35,.24,-.6,-1.4,-.65,0,-.4],[0,.72,-.18,.05,1.4,2.95,4,2.5,.6,0]],
+   [[-.08,.04,0,-.69,-.44,-1.24,-2.8,-1.5,-.4,0],[.25,.15,0,.2,.35,.8,1.2,.6,.1,.15]],
+   [[.7,.8,0,.1,-.65,-.6,-2.2,-1.3,0,.4],[.25,0,0,0,-.15,-.35,-.45,-.2,0,.2]]
+  ]
+  function adjust(skin,row,pose){
+   if(mode==='original'||skin!=='Vault')return null
+   const facing=row<3?1:-1,v=row<3?row:5-row,sign=v-1,scale=armorSize/148
+   if(typeof pose==='string'){
+    if(!stride||!pose.startsWith('free/Run:')||Math.sign(stride.x)!==facing)return null
+    const j=(+pose.slice(9)+2)%10
+    const w=mode==='plant'?1:.58
+    return [pose,w*roll[v][0][j]*facing*scale,w*roll[v][1][j]*scale]
+   }
+   const a=track
+   if(!a||a.actor!==player||pose<1||pose>16||player.running)return null
+   const k=Math.round(a.t),j=(k+3)%8,u=j-3
+   const x=a.x*a.pitch,y=a.y*a.pitch
+   const same=Math.sign(x)===facing,weight=mode==='plant'?.93:.82
+   const sub=(k-a.t)*weight
+   const sx=mode==='plant'?(sign?diag:side)[j]:u*(sign?4.64:9.4)
+   const sy=mode==='stride'?u*3.05*sign:sign<0?back[j]:sign>0?front[j]:j===0?1.35:0
+   const tx=scale*sx*facing-u*x,ty=scale*sy-u*y
+   // Short routes have fewer keys to share a length mismatch. Relax the
+   // root lock at touchdown rather than bunching it all into one frame.
+   const stretch=Math.abs(a.pitch/scale-9.43)
+   const lock=mode==='stride'?1:limit(1.45-1.23*stretch,.12,1)
+   // Alternate diagonal edges can share the same facing on a vertical
+   // route. Never compensate a full reversed lateral step.
+   const dx=x*sub+(same?limit(tx,-3,3)*lock:0)
+   const dy=y*sub+limit(ty,-3.8,3.8)*(.45+.55*lock)
+   return [1+k%16,dx,dy]
+  }
+  return {select,advance,adjust,clear,get mode(){return mode}}
+ })()
  function runStep(dx,dy){
+  gait.advance(dx,dy)
   if(!player.running){stride=gather=null;return}
   const distance=dist(dx,dy);
   if(!distance)return;
@@ -102,6 +177,7 @@ const maleMotion = (() => {
   if(typeof stopFootstep29==='function')stopFootstep29();
  }
  function finishStep(){
+  gait.clear()
   departure=null;
   if(player.running&&stride?.actor===player){
    const id=held(),phase=stride.phase;
@@ -132,7 +208,7 @@ const maleMotion = (() => {
   if(age<.24+15*.115)return idle(id,0);
   landing=null;return idle(id);
  }
- function interrupt(){departure=stride=gather=landing=carryKey=null}
+ function interrupt(){gait.clear();departure=stride=gather=landing=carryKey=null}
  const body=(k,i)=>frame('body',k,i);
  // Legacy save previews and scripted draws still supply Build 18 numbers.
  // Resolve before appearance and shadow registration, so the old blit path
@@ -495,7 +571,7 @@ const maleMotion = (() => {
    sample,stop:reset
   };
  }
- return {readyPages,legacy,recoil,guardPose,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shotDeath,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ return {gait,readyPages,legacy,recoil,guardPose,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shotDeath,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
 })();
 
 // Prepare only pages relevant to this district, off the combat path. Page

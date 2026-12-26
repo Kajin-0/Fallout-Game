@@ -17,6 +17,11 @@
     e.stopImmediatePropagation();
     if (!e.repeat) exit?.();
   },true);
+  window.setPreviewGait = value => {
+    if (player.moving) return false;
+    maleMotion.gait.select(value);
+    return true;
+  };
   window.startMapperPlay = async (zone,blob,back) => {
     exit=back;
     const start=performance.now();
