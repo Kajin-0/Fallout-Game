@@ -162,6 +162,7 @@ def _model(w,vault_rifle):
  raise ValueError('Unsupported visual '+w)
 
 def equipment(q):
+ if q.prop is not None and getattr(q,"accessory",None):return q.accessory(q)
  if q.prop is not None:
   w,p,F=q.prop;v,t,c=model(w,q.name)
   return v@F.T+p,t,c
