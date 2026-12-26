@@ -116,6 +116,20 @@ def shaft(q,j,base,axis,profile,previous,flip=False,avoid=False):
     if avoid:
         from torso_guard import penalty
         score+=penalty(q,elbow,wrist)
+    if 'elbow_target' in profile:
+        mark,gain=profile['elbow_target']
+        score+=gain*np.sum((elbow-mark)**2,axis=-1)
+    if 'cuff' in profile:
+        # Keep the cylinder outside the tapered cuff. Test in world space,
+        # then verify on the actual registered triangles after skinning.
+        guide,limits=profile['cuff']
+        for depth,radius in zip((0.,.04,.10,.17,.24),limits,strict=True):
+            a=wrist-depth*fore-base
+            normal=a-dot(a,axis[:,1])[...,None]*axis[:,1]
+            distance=np.linalg.norm(normal,axis=-1)
+            score+=6000*np.maximum(0.,radius-distance)**2
+        score+=1.9*(3.-np.einsum('rij,ij->r',frames,guide))
+        score+=50000.*(n-dist)**2
     # Near neutral hanging, the radial side of the wrist points forward.
     score+=.29*(1-frames[:,0,0])+.12*(1-frames[:,1,2])
     if previous is not None:
@@ -124,6 +138,20 @@ def shaft(q,j,base,axis,profile,previous,flip=False,avoid=False):
         change=3-np.einsum('srij,ij->sr',turns,prev)
         score+=.4*change+1.42*np.maximum(0,change-1.31)**2
         score+=.5*np.sum((elbow-previous[j+1])**2,axis=-1)
+    if profile.get('solutions'):
+        # Return a diverse shortlist to the mesh contact and time solver.
+        # The best projected wrist may still put the sleeve through a pack.
+        seen=[]
+        for index in score.ravel().argsort(kind='stable'):
+            k,s,r=np.unravel_index(index,score.shape)
+            if abs(n[s,r]-dist[s,r])>1.e-8:
+                continue
+            if any(c.shape==shapes[s] and abs(c.frame-frames[r]).max()<.09
+                   and np.linalg.norm(c.pole-elbow[k,s,r])<.025 for c in seen):
+                continue
+            seen.append(Target(j,offsets[s,r],elbow[k,s,r],frames[r],shapes[s]))
+            if len(seen)>=profile['solutions']:break
+        return seen
     k,s,r=np.unravel_index(score.argmin(),score.shape)
     return Target(j,offsets[s,r],elbow[k,s,r],frames[r],shapes[s])
 

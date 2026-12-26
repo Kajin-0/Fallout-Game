@@ -124,6 +124,20 @@ def pack_master(masters,edits,out,name,previous=None):
         new=compose(q,tracks,score=score,profile=profile['controls'])
         assert not set(tracks).intersection(new)
         tracks.update(new)
+    touched={}
+    cue_file=edits/'arm'/f'{name}.json'
+    if cue_file.is_file():
+        from spear_sleeve import replay
+        cues=json.loads(cue_file.read_text())
+        if cues['actor']!=name or cues['schema']!=SCHEMA:
+            raise ValueError('Unexpected actor or score')
+        for k,row in cues['clips'].items():
+            if revision(tracks[k])!=row['base']:
+                raise ValueError('Re-audit upper limb cues against the current motion')
+            tracks[k]=replay(q,tracks[k],k,row['controls'])
+            touched[k]=row['mode']
+            if touched[k] not in ('registered page','review revision'):
+                raise ValueError('Unrecognised cue disposition')
     for key,t in old.items():
         if t.source=='R10':
             assert revision(t)==revision(tracks[key]),'R10 changed'
@@ -141,6 +155,7 @@ def pack_master(masters,edits,out,name,previous=None):
     for key,t in bank.items():
         plan=clock(name,key,t)
         mode='new review' if key in new else 'reused seated plate' if revision(t)!=revision(old[key]) else 'inherited'
+        mode=touched.get(key,mode)
         if name=='T51b' and key=='free/Walk' and len(t)!=8:
             mode='withheld registration'
         detail='control mesh'
@@ -150,7 +165,7 @@ def pack_master(masters,edits,out,name,previous=None):
                         revision=revision(t),notes=detail,mode=mode,
                         baseline=revision(old[key]) if key in old else None)
         motion[key]=paths(q,t)
-        if key in new or mode=='reused seated plate':
+        if key in touched or key in new or mode=='reused seated plate':
             checks[key]=analyse(q,key,t)
     if not checks:
         for k in ['free/Idle','free/Run','pistol/Idle']:
