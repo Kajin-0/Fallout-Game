@@ -4,6 +4,7 @@ import * as B from './construction.mjs'
 import {author} from './author.mjs'
 import {icon} from './icons.mjs'
 import {channels} from './spatial.mjs'
+import {hues} from './lighting.mjs'
 import {path,pick,drawPiece} from './render.mjs'
 import {inspect,physics} from './atlas.mjs'
 import {$,esc,on,row,btn,input,num,toggle,value,number,select,options,confirmForm,slug} from './forms.mjs'
@@ -109,16 +110,38 @@ export function workspace(api){
         return edit((m,r)=>X.addMap(r,state().kit.reg,id,value('newTitle'),number('widthM'),number('heightM'),number('levelM')),null,id)
       })
   }
+  function lampSettings(entry){
+    const o=entry.o,l=o.lamp||{},source=l.source||[.5,.3]
+    confirmForm(api,'Light · '+(o.label||entry.p.label),
+      row(toggle('emitLight','Local light',!!o.lamp),select('hueL','Tint',Object.keys(hues),l.color))+
+      row(num('rL','Radius',l.radius||200,32,560),num('powerL','Strength %',Math.round((l.strength||.8)*100),1,100))+
+      row(num('uL','Bulb X %',100*source[0],0,100,'any'),num('vL','Bulb Y %',100*source[1],0,100,'any'))+
+      input('fuseL','Local outage flag',l.outage)+toggle('safeL','Independent of map power',l.backup)+
+      '<p>Burns after sunset and indoors. Measure the bulb from the top left of its image. World has time previews.</p>',
+      'Apply light',()=>edit(m=>{
+        const part=m.objects.find(v=>o.id===v.id)
+        if(!$('emitLight').checked){delete part.lamp;return}
+        part.lamp={color:value('hueL'),strength:number('powerL')/100,radius:number('rL'),source:[number('uL')/100,number('vL')/100]}
+        if($('safeL').checked)part.lamp.backup=true
+        if(value('fuseL'))part.lamp.outage=value('fuseL')
+        m.lighting=true
+      }))
+  }
   function worldSettings(){
     const {root,doc}=state()
     confirmForm(api,'World settings',input('projName','Project',root.title)+
       row(select('entryM','Game begins in',root.maps.map(m=>[m.id,m.title]),root.entry),num('revisionM','Revision',root.revision,1,9999))+
       input('currentName','Map',doc.title)+row(num('zM','Map level',doc.elevation||0,-16,16),toggle('noBoundary','Clear boundary',false))+
+      row(toggle('indoorM','Indoor light',doc.indoor),toggle('lightingM','Local lighting',doc.lighting??doc.objects.some(o=>o.lamp)))+
+      input('powerM','Map outage flag',doc.outage)+
       '<p>Change the revision to start a separate set of play saves. Preserve stable map and person IDs when editing a running campaign.</p>',
       'Save settings',()=>edit((m,r)=>{
         r.title=value('projName');r.entry=value('entryM');r.revision=number('revisionM')
         m.title=value('currentName');m.elevation=number('zM')
         if($('noBoundary').checked)delete m.boundary
+        m.indoor=$('indoorM').checked;m.lighting=$('lightingM').checked
+        if(value('powerM'))m.outage=value('powerM')
+        else delete m.outage
       }))
   }
   function exitDialog(exit){
@@ -203,7 +226,8 @@ export function workspace(api){
     const html=local()?'<article><div class="line"><h2>'+esc(root.title)+'</h2>'+btn('settings','Settings','tiny')+'</div>'+
       '<div class="level-list">'+root.maps.map(m=>'<button data-map="'+m.id+'" aria-pressed="'+(m.id===doc.id)+'">'+
         '<span>'+esc(m.title)+'</span><small>'+(m.id===root.entry?'◆ ':'')+'L'+(m.elevation||0)+'</small></button>').join('')+'</div>'+
-      row(btn('addMap','+ Map'),btn('linkMaps','+ Exit'))+btn('visitSaved','Play saved project ↗','jump')+'</article><article><div class="line"><h3>Exits</h3>'+btn('checkWorld','Validate','tiny')+'</div>'+
+      row(btn('addMap','+ Map'),btn('linkMaps','+ Exit'))+
+      select('previewHour','Light preview',[['','Unlit workspace'],['7','07 · Morning'],['12','12 · Day'],['19','19 · Dusk'],['22','22 · Night']],ui.hour??'')+btn('visitSaved','Play saved project ↗','jump')+'</article><article><div class="line"><h3>Exits</h3>'+btn('checkWorld','Validate','tiny')+'</div>'+
       ((doc.exits||[]).map(e=>el('exit="'+e.id+'"',icon('path')+'<span>'+esc(e.label)+'</span><small>'+e.cell.join(',')+'</small>','jump')).join('')||
       '<p>Link a pair of walkable hexes in two maps.</p>')+'</article>':
       '<article><h2>Connected maps</h2><p>Turn this map into a project to add neighboring districts, levels, residents and travel.</p>'+
@@ -217,6 +241,7 @@ export function workspace(api){
       if(api.dirty()||!api.read('project.saved.'+root.id))return toast('Save this project first. F5 previews unsaved edits here.')
       window.open('game.html?local='+root.id,'_blank','noopener')
     })
+    if($('previewHour'))$('previewHour').onchange=()=>{ui.hour=value('previewHour');api.render()}
     on('settings',worldSettings);on('locate',focusPieces)
     on('showTags',()=>{ui.tags=!ui.tags;remember();update()})
     buttons('[data-map]',({map})=>api.switchPage(map))
@@ -324,7 +349,7 @@ export function workspace(api){
       const menu=[...kit.reg.values()].filter(x=>x.axis&&x.axis===p.axis&&(x.opening||x.tags.includes('window')||x.tags.includes('fence')))
       html+=row(btn('viewAsset','Inspect'),btn('framePiece','Frame','', 'title="Zoom to selection (Z)"'),
         p.views?btn('rotatePart',icon('turn'),'','title="Alternate registered view (T)" aria-label="Change orientation"'):'')
-      if(p.layer!=='roof')html+=row(btn('physical','Physical layers'+(p.opening?' · Door':'')))
+      if(p.layer!=='roof')html+=row(btn('physical','Physical layers'+(p.opening?' · Door':'')),local()?btn('lampSettings',first.o.lamp?'Light ●':'Light'):'')
       if(menu.length)html+='<details><summary>Insert opening or fence</summary>'+select('insertType','Panel',menu.map(k=>[k.id,k.label+' · '+k.span]))+
         row(btn('insert','Replace along wall','affirm'))+'<p>Fit an exact span from this joint. Doors start closed.</p></details>'
     }else if(selection.length)html+=row(btn('framePiece','Frame'),btn('capturePart','Assembly'))
@@ -343,7 +368,7 @@ export function workspace(api){
     $('details').hidden=!html
     $('details').innerHTML=html
     on('auditHere',report);on('settingsHere',worldSettings)
-    on('viewAsset',()=>showPiece(p.id));on('physical',()=>physics(api,first))
+    on('viewAsset',()=>showPiece(p.id));on('physical',()=>physics(api,first));on('lampSettings',()=>lampSettings(first))
     on('framePiece',focusPieces);on('capturePart',saveTemplate)
     on('cancelJob',()=>selectMode('select'))
     on('favPiece',()=>{if(favorites.has(p.id))favorites.delete(p.id);else favorites.add(p.id);remember();api.list();details()})
@@ -432,6 +457,7 @@ export function workspace(api){
   }
   function preview(opts,mouse,drag){
     const {doc,kit,hidden,scene}=state()
+    if(local()&&ui.hour)opts.previewHour=Number(ui.hour)
     const p=kit.reg.get(ui.brush)
     const job=ui.job
     const boundary=job?.type==='boundary'

@@ -77,6 +77,7 @@ export function createSession(root,kit,frame,options={}){
     }else region.visits++
     armed=false
     arrival=api.player.cell
+    m.ambient=()=>({minute:api.state.clockMin,flags:visit.flags})
     m.interact=(id,item)=>{
       if(busy)return true
       if(item.exit){travel(item.exit);return true}

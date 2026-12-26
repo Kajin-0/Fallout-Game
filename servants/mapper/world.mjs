@@ -96,6 +96,8 @@ export function validate(map, reg) {
   require(start.x <= map.width-42 && start.y <= map.height-36, 'Spawn outside the movement grid')
   require(Number.isInteger(map.elevation??0)&&Math.abs(map.elevation??0)<=16, 'Invalid elevation')
   if(map.boundary)polygon(map.boundary,'walk boundary')
+  for(const flag of ['indoor','lighting'])require(!(flag in map)||typeof map[flag]==='boolean','Invalid '+flag)
+  require(!map.outage||validId(map.outage),'Invalid map circuit')
   if('spatial' in map)require(map.spatial===1,'Unsupported spatial profile')
   require(record(map.terrain) && Object.keys(map.terrain).length <= 5000, 'Invalid terrain')
   for (const [k,id] of Object.entries(map.terrain)) {
@@ -105,9 +107,18 @@ export function validate(map, reg) {
   }
   require(Array.isArray(map.objects) && map.objects.length <= 15000, 'Invalid object list')
   const used = new Set()
+  let sources=0
   for (const obj of map.objects) {
     require(record(obj) && validId(obj.id) && !used.has(obj.id), 'Invalid or duplicate object ID')
     used.add(obj.id)
+    if('lamp' in obj){
+      const l=obj.lamp
+      require(++sources<=96,'Too many light sources on '+map.id)
+      require(record(l)&&['honey','cool','soft','red'].includes(l.color)&&
+        Number.isInteger(l.radius)&&l.radius>=32&&l.radius<=560&&Number.isFinite(l.strength)&&l.strength>0&&l.strength<=1&&
+        (!l.outage||validId(l.outage))&&(!('backup' in l)||typeof l.backup==='boolean')&&
+        (!l.source||pair(l.source)&&l.source.every(n=>n>=0&&n<=1)),'Invalid lamp on '+obj.id)
+    }
     const p = reg.get(obj.proto)
     require(p && p.layer !== 'terrain', 'Missing object prototype on ' + obj.id)
     require(Number.isFinite(obj.x) && Number.isFinite(obj.y) &&

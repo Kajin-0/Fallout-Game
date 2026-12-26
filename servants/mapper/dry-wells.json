@@ -405,7 +405,7 @@
         },
         {"id":"bay-press","proto":"press","x":1319,"y":771,"group":"bay","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
         {"id":"bay-runoff","proto":"long-drain","x":996,"y":884,"group":"bay","solid":false,"sight":false,"scale":1.33},
-        {"id":"bay-cowl","proto":"flood","x":1218,"y":799,"group":"bay","solid":false,"sight":false,"castsShadow":false,"depth":6,"offset":[0,-130],"lamp":{"strength":0.81,"color":"soft","radius":212}},
+        {"id":"bay-cowl","proto":"flood","x":1218,"y":799,"group":"bay","solid":false,"sight":false,"castsShadow":false,"depth":6,"offset":[0,-130],"lamp":{"strength":0.81,"color":"soft","radius":212,"source":[0.86,0.14]}},
         {
           "id": "bay-returns",
           "proto": "locker",
@@ -420,7 +420,7 @@
           "contents": {"caps":2}
         },
         {"id":"cage-vent","proto":"iron-grate","x":427,"y":982,"group":"cage","solid":false,"sight":false,"onRoof":true},
-        {"id":"cage-signal","proto":"flash-red","x":393,"y":1181,"group":"cage","solid":false,"sight":false,"castsShadow":false,"depth":6,"offset":[0,-108],"cutaway":true,"lamp":{"strength":0.55,"color":"red","radius":94}},
+        {"id":"cage-signal","proto":"flash-red","x":393,"y":1181,"group":"cage","solid":false,"sight":false,"castsShadow":false,"depth":6,"offset":[0,-108],"cutaway":true,"lamp":{"strength":0.55,"color":"red","radius":94,"source":[0.44,0.46]}},
         {
           "id": "cage-keybox",
           "proto": "trunk",
@@ -447,7 +447,7 @@
         {"id":"store-dry","proto":"bundled-crates","x":1806,"y":459,"group":"store","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"slope":0.48},
         {"id":"store-table","proto":"worktop-u","x":1736,"y":543,"group":"store","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"bundle":"shop","slope":-0.25},
         {"id":"store-cash","proto":"register","x":1776,"y":533,"group":"store","solid":false,"sight":false,"castsShadow":false,"depth":6,"offset":[0,-47],"bundle":"shop"},
-        {"id":"store-stocklamp","proto":"oil-light","x":1688,"y":552,"group":"store","solid":false,"sight":false,"castsShadow":false,"depth":6,"offset":[0,-47],"lamp":{"strength":0.66,"color":"honey","radius":236},"bundle":"shop"},
+        {"id":"store-stocklamp","proto":"oil-light","x":1688,"y":552,"group":"store","solid":false,"sight":false,"castsShadow":false,"depth":6,"offset":[0,-47],"lamp":{"strength":0.66,"color":"honey","radius":236,"source":[0.72,0.25],"backup":true},"bundle":"shop"},
         {
           "id": "store-rejects",
           "proto": "bottles",
@@ -463,7 +463,7 @@
         },
         {"id":"store-mat","proto":"runner","x":1802,"y":649,"group":"store","solid":false,"sight":false},
         {"id":"store-cart","proto":"handcart","x":2144,"y":584,"group":"store","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"slope":0.3},
-        {"id":"toll-stove","proto":"pot-stove","x":2630,"y":1140,"group":"toll","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"lamp":{"strength":0.69,"color":"honey","radius":193}},
+        {"id":"toll-stove","proto":"pot-stove","x":2630,"y":1140,"group":"toll","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"lamp":{"strength":0.69,"color":"honey","radius":193,"source":[0.32,0.56],"backup":true}},
         {"id":"toll-flue","proto":"chimney","x":2634,"y":1144,"group":"toll","solid":false,"sight":false,"onRoof":true,"scale":0.89},
         {"id":"toll-plane","proto":"receipt","x":2584,"y":1229,"group":"toll","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"slope":-0.21},
         {"id":"toll-fold","proto":"worn-chair","x":2524,"y":1187,"group":"toll","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
@@ -483,7 +483,7 @@
         },
         {"id":"pump","proto":"full-pump","x":1271,"y":870,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"scale":1.18,"label":"Meter for hire","examine":"The last sale was in gallons. The price wheel has been hammered over to read cups."},
         {"id":"line","proto":"hose","x":1352,"y":848,"solid":false,"sight":false},
-        {"id":"drive","proto":"drive-light","x":1570,"y":875,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.98,"color":"honey","radius":277},"scale":1.12},
+        {"id":"drive","proto":"drive-light","x":1570,"y":875,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.98,"color":"honey","radius":277,"source":[0.9,0.04]},"scale":1.12},
         {"id":"depot","proto":"round-grate","x":1346,"y":667,"solid":false,"sight":false,"scale":0.77},
         {"id":"boot","proto":"mat","x":1006,"y":434,"solid":false,"sight":false},
         {"id":"cross","proto":"road-cross","x":1141,"y":390,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"label":"North fork","examine":"Fresh white paint on both arrows. Square straight on. The wells are down the haul road."},
@@ -505,7 +505,7 @@
         {"id":"rut","proto":"sunk-wheel","x":1002,"y":1430,"solid":false,"sight":false},
         {"id":"bin","proto":"bin","x":394,"y":1210,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
         {"id":"wash","proto":"hydrant","x":1512,"y":1241,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"label":"Tap","examine":"A salt crust seals the thread."},
-        {"id":"lamp","proto":"street","x":2033,"y":1132,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"scale":1.05,"lamp":{"strength":0.82,"color":"soft","radius":271}},
+        {"id":"lamp","proto":"street","x":2033,"y":1132,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"scale":1.05,"lamp":{"strength":0.82,"color":"soft","radius":271,"source":[0.1,0.05]}},
         {"id":"gate","proto":"barrier-block","x":2305,"y":1048,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"slope":-0.25},
         {"id":"permit","proto":"square-board","x":2188,"y":1076,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"label":"Stop","examine":"An old bullet has turned the O into a Q."},
         {
@@ -547,7 +547,7 @@
           "action": {"verb":"Test ","dialogue":"tap"}
         },
         {"id":"spur","proto":"yellow-board","x":2735,"y":632,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"scale":1.17},
-        {"id":"last","proto":"arch-light","x":2886,"y":873,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.89,"color":"honey","radius":285}},
+        {"id":"last","proto":"arch-light","x":2886,"y":873,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.89,"color":"honey","radius":285,"source":[0.11,0.16]}},
         {"id":"seat","proto":"empty-pew-u","x":1691,"y":775,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
         {"id":"top","proto":"dry-plant","x":1423,"y":311,"solid":false,"sight":false,"scale":1.15},
         {"id":"toprock","proto":"stones","x":1380,"y":343,"solid":false,"sight":false},
@@ -740,7 +740,9 @@
         },
         {"id":"works","label":"Second Well","cell":[31,19],"to":"works","target":"yard","minutes":4,"bearing":0}
       ],
-      "triggers": []
+      "triggers": [],
+      "lighting": true,
+      "outage": "blackout"
     },
     {
       "format": "servants.map",
@@ -1182,12 +1184,12 @@
         {"id":"grave-side-3","proto":"split-corral","x":2942,"y":992},
         {"id":"grave-side-4","proto":"split-corral","x":3006,"y":1040},
         {"id":"clinic-sign","proto":"clinic-sign","x":1166,"y":862,"group":"clinic","solid":false,"sight":false,"castsShadow":false,"depth":36,"offset":[0,-114],"cutaway":true,"scale":1.18},
-        {"id":"clinic-marker","proto":"blue-light","x":865,"y":941,"group":"clinic","solid":false,"sight":false,"castsShadow":false,"depth":32,"offset":[0,-120],"cutaway":true,"lamp":{"strength":0.61,"color":"cool","radius":144,"outage":"dark-ward"}},
+        {"id":"clinic-marker","proto":"blue-light","x":865,"y":941,"group":"clinic","solid":false,"sight":false,"castsShadow":false,"depth":32,"offset":[0,-120],"cutaway":true,"lamp":{"strength":0.61,"color":"cool","radius":144,"outage":"dark-ward","source":[0.5,0.5]}},
         {"id":"clinic-vent","proto":"heater-grate","x":488,"y":716,"group":"clinic","solid":false,"sight":false,"onRoof":true},
         {"id":"clinic-suture","proto":"clean-bunk","x":513,"y":724,"group":"clinic","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"slope":0.38},
-        {"id":"clinic-pulse","proto":"monitor-wheel","x":592,"y":694,"group":"clinic","sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.89,"color":"soft","radius":239,"outage":"dark-ward"}},
+        {"id":"clinic-pulse","proto":"monitor-wheel","x":592,"y":694,"group":"clinic","sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.89,"color":"soft","radius":239,"outage":"dark-ward","source":[0.26,0.18]}},
         {"id":"clinic-night","proto":"twin-beds-u","x":757,"y":638,"group":"clinic","slope":-0.2},
-        {"id":"clinic-light","proto":"wall-light","x":693,"y":604,"group":"clinic","solid":false,"sight":false,"castsShadow":false,"depth":18,"offset":[0,-160],"lamp":{"strength":0.89,"color":"soft","radius":239,"outage":"dark-ward"}},
+        {"id":"clinic-light","proto":"wall-light","x":693,"y":604,"group":"clinic","solid":false,"sight":false,"castsShadow":false,"depth":18,"offset":[0,-160],"lamp":{"strength":0.89,"color":"soft","radius":239,"outage":"dark-ward","source":[0.6,0.33]}},
         {"id":"clinic-sinks","proto":"ceramic-sinks-v","x":1001,"y":668,"group":"clinic","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"slope":0.54},
         {
           "id": "clinic-taps",
@@ -1214,7 +1216,7 @@
           "examine": "Two needles bent beyond use. One still in paper.",
           "contents": {"bag":{"shot":1}}
         },
-        {"id":"clinic-lamp","proto":"plate-light","x":525,"y":801,"group":"clinic","sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.89,"color":"soft","radius":239,"outage":"dark-ward"}},
+        {"id":"clinic-lamp","proto":"plate-light","x":525,"y":801,"group":"clinic","sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.89,"color":"soft","radius":239,"outage":"dark-ward","source":[0.5,0.15]}},
         {"id":"clinic-couch","proto":"exam-bench","x":678,"y":846,"group":"clinic","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"slope":0.32},
         {
           "id": "clinic-disposal",
@@ -1232,14 +1234,14 @@
         {"id":"clinic-drain","proto":"long-drain","x":943,"y":898,"group":"clinic","solid":false,"sight":false},
         {"id":"clinic-waiting","proto":"settee","x":1144,"y":904,"group":"clinic","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"slope":-0.18,"foot":[63,25]},
         {"id":"clinic-saline","proto":"bucket-lid","x":1059,"y":921,"group":"clinic","solid":false,"sight":false},
-        {"id":"saloon-letters","proto":"bar","x":2121,"y":623,"group":"saloon","solid":false,"sight":false,"castsShadow":false,"depth":36,"offset":[0,-106],"cutaway":true,"lamp":{"strength":0.73,"color":"cool","radius":149},"scale":1.35},
+        {"id":"saloon-letters","proto":"bar","x":2121,"y":623,"group":"saloon","solid":false,"sight":false,"castsShadow":false,"depth":36,"offset":[0,-106],"cutaway":true,"lamp":{"strength":0.73,"color":"cool","radius":149,"source":[0.5,0.58]},"scale":1.35},
         {"id":"saloon-stove","proto":"chimney","x":1973,"y":418,"group":"saloon","solid":false,"sight":false,"onRoof":true},
         {"id":"saloon-cellar","proto":"still","x":1556,"y":471,"group":"saloon","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"slope":-0.25,"footprints":[{"poly":[[-76,-4],[65,-36],[78,-2],[-57,32]]}]},
         {"id":"saloon-line","proto":"still","x":1715,"y":439,"group":"saloon","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"slope":-0.25},
         {"id":"saloon-drinks","proto":"pub-counter","x":1725,"y":544,"group":"saloon","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"slope":-0.19},
         {"id":"saloon-edge","proto":"pub-counter","x":1888,"y":504,"group":"saloon","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"slope":-0.19},
-        {"id":"saloon-music","proto":"jukebox-front","x":1875,"y":406,"group":"saloon","label":"Jukebox","examine":"Somebody has soldered the needle to the last note. It saves on requests.","lamp":{"strength":0.69,"color":"cool","radius":174}},
-        {"id":"saloon-coal","proto":"pot-stove","x":1995,"y":389,"group":"saloon","sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.81,"color":"honey","radius":209}},
+        {"id":"saloon-music","proto":"jukebox-front","x":1875,"y":406,"group":"saloon","label":"Jukebox","examine":"Somebody has soldered the needle to the last note. It saves on requests.","lamp":{"strength":0.69,"color":"cool","radius":174,"source":[0.5,0.24]}},
+        {"id":"saloon-coal","proto":"pot-stove","x":1995,"y":389,"group":"saloon","sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.81,"color":"honey","radius":209,"source":[0.32,0.56],"backup":true}},
         {
           "id": "saloon-jar",
           "proto": "bottles",
@@ -1253,7 +1255,7 @@
           "examine": "The house label comes off in the first rinse.",
           "contents": {"bag":{"beer":1}}
         },
-        {"id":"saloon-shelf","proto":"oil-light","x":1703,"y":426,"group":"saloon","solid":false,"sight":false,"castsShadow":false,"depth":12,"offset":[0,-125],"lamp":{"strength":0.68,"color":"honey","radius":188}},
+        {"id":"saloon-shelf","proto":"oil-light","x":1703,"y":426,"group":"saloon","solid":false,"sight":false,"castsShadow":false,"depth":12,"offset":[0,-125],"lamp":{"strength":0.68,"color":"honey","radius":188,"source":[0.72,0.25],"backup":true}},
         {"id":"saloon-chair","proto":"wooden-stool","x":1722,"y":593,"group":"saloon","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
         {"id":"saloon-other","proto":"wooden-stool","x":1936,"y":544,"group":"saloon","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
         {"id":"saloon-table","proto":"lunch-u","x":2119,"y":523,"group":"saloon","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"slope":-0.19,"label":"Last round","examine":"Someone has picked the paper lining out of every bottle cap."},
@@ -1267,14 +1269,14 @@
           "group": "saloon",
           "label": "Pay board",
           "examine": "A big tack holds up the price of water. Below it hang the wages of six guards.",
-          "lamp": {"strength":0.68,"color":"honey","radius":188},
+          "lamp": {"strength":0.68,"color":"honey","radius":188,"source":[0.5,0.45]},
           "action": {"verb":"Read ","dialogue":"public"}
         },
-        {"id":"saloon-bell","proto":"wall-light","x":2254,"y":590,"group":"saloon","solid":false,"sight":false,"castsShadow":false,"depth":6,"offset":[0,-154],"cutaway":true,"lamp":{"strength":0.68,"color":"honey","radius":188}},
+        {"id":"saloon-bell","proto":"wall-light","x":2254,"y":590,"group":"saloon","solid":false,"sight":false,"castsShadow":false,"depth":6,"offset":[0,-154],"cutaway":true,"lamp":{"strength":0.68,"color":"honey","radius":188,"source":[0.6,0.33]}},
         {"id":"saloon-boot","proto":"mat","x":1976,"y":700,"group":"saloon","solid":false,"sight":false},
         {"id":"home-cover","proto":"chimney","x":1516,"y":1264,"group":"home","solid":false,"sight":false,"onRoof":true,"scale":0.83},
         {"id":"home-bed","proto":"campbed","x":1210,"y":1375,"group":"home","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"slope":0.43},
-        {"id":"home-heat","proto":"heater","x":1501,"y":1257,"group":"home","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"lamp":{"strength":0.68,"color":"honey","radius":188}},
+        {"id":"home-heat","proto":"heater","x":1501,"y":1257,"group":"home","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"lamp":{"strength":0.68,"color":"honey","radius":188,"source":[0.25,0.3],"backup":true}},
         {"id":"home-kitchen","proto":"low-table","x":1436,"y":1328,"group":"home","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"slope":-0.18,"bundle":"lunch"},
         {
           "id": "home-receipt",
@@ -1309,13 +1311,13 @@
         {"id":"home-pipe","proto":"bend-pipe","x":1338,"y":1525,"group":"home","solid":false,"sight":false,"castsShadow":false,"depth":6,"offset":[0,-68],"cutaway":true},
         {"id":"home-sun","proto":"potting-bed","x":1444,"y":1554,"group":"home","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
         {"id":"home-shoot","proto":"crop","x":1425,"y":1549,"group":"home","solid":false,"sight":false,"castsShadow":false,"depth":21,"offset":[0,-12]},
-        {"id":"home-lamp","proto":"glass-light","x":1587,"y":1467,"group":"home","solid":false,"sight":false,"castsShadow":false,"depth":6,"offset":[0,-127],"cutaway":true,"lamp":{"strength":0.68,"color":"honey","radius":188}},
+        {"id":"home-lamp","proto":"glass-light","x":1587,"y":1467,"group":"home","solid":false,"sight":false,"castsShadow":false,"depth":6,"offset":[0,-127],"cutaway":true,"lamp":{"strength":0.68,"color":"honey","radius":188,"source":[0.22,0.34],"backup":true}},
         {"id":"wash-vent","proto":"duct","x":2069,"y":1217,"group":"wash","solid":false,"sight":false,"onRoof":true},
         {"id":"wash-tub","proto":"bathtub","x":1813,"y":1256,"group":"wash","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"slope":0.32,"label":"Laundry","examine":"The blue overalls are drying white from the cuffs up."},
         {"id":"wash-bed","proto":"blanket","x":1974,"y":1218,"group":"wash","solid":false,"sight":false},
         {"id":"wash-blanket","proto":"bedroll","x":2138,"y":1270,"group":"wash","solid":false,"sight":false,"scale":0.82},
         {"id":"wash-pot","proto":"black-pot","x":2063,"y":1211,"group":"wash","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"container":true,"label":"Mending pot","examine":"Three shirt buttons and a coil of gut.","contents":{"caps":2}},
-        {"id":"wash-stove","proto":"pot-stove","x":1955,"y":1395,"group":"wash","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"lamp":{"strength":0.68,"color":"honey","radius":188}},
+        {"id":"wash-stove","proto":"pot-stove","x":1955,"y":1395,"group":"wash","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"lamp":{"strength":0.68,"color":"honey","radius":188,"source":[0.32,0.56],"backup":true}},
         {
           "id": "wash-ear",
           "proto": "slat-vent",
@@ -1332,7 +1334,7 @@
           "action": {"verb":"Listen ","dialogue":"wash-ear"}
         },
         {"id":"wash-peg","proto":"iron","x":2251,"y":1313,"group":"wash","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
-        {"id":"wash-light","proto":"oil-light","x":1884,"y":1210,"group":"wash","solid":false,"sight":false,"castsShadow":false,"depth":20,"offset":[0,-118],"lamp":{"strength":0.68,"color":"honey","radius":188}},
+        {"id":"wash-light","proto":"oil-light","x":1884,"y":1210,"group":"wash","solid":false,"sight":false,"castsShadow":false,"depth":20,"offset":[0,-118],"lamp":{"strength":0.68,"color":"honey","radius":188,"source":[0.72,0.25],"backup":true}},
         {"id":"wash-post","proto":"shirt-pole","x":2380,"y":1310,"group":"wash","sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"label":"Laundry pole","examine":"One small school shirt, four sets of overalls, one clothes peg."},
         {"id":"empty-tear","proto":"torn-tarp","x":2695,"y":567,"group":"empty","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"slope":0.46},
         {"id":"empty-break","proto":"broken-grid","x":2634,"y":472,"group":"empty","solid":false,"sight":false},
@@ -1363,10 +1365,10 @@
           "scale": 0.91,
           "label": "Service counter",
           "examine": "Behind the cloudy panel a green voice light blinks.",
-          "lamp": {"strength":0.76,"color":"cool","radius":204},
+          "lamp": {"strength":0.76,"color":"cool","radius":204,"source":[0.36,0.27]},
           "action": {"verb":"Listen ","dialogue":"counter-screen"}
         },
-        {"id":"counter-tin","proto":"oil-light","x":423,"y":1185,"group":"counter","solid":false,"sight":false,"castsShadow":false,"depth":26,"offset":[0,-124],"lamp":{"strength":0.68,"color":"honey","radius":188}},
+        {"id":"counter-tin","proto":"oil-light","x":423,"y":1185,"group":"counter","solid":false,"sight":false,"castsShadow":false,"depth":26,"offset":[0,-124],"lamp":{"strength":0.68,"color":"honey","radius":188,"source":[0.72,0.25],"backup":true}},
         {"id":"counter-handle","proto":"grill-u","x":557,"y":1148,"group":"counter","solid":false,"sight":false,"castsShadow":false,"depth":19,"offset":[0,-102]},
         {
           "id": "counter-book",
@@ -1383,7 +1385,7 @@
         },
         {"id":"counter-step","proto":"backless","x":619,"y":1287,"group":"counter","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
         {"id":"counter-tea","proto":"drinks-machine","x":675,"y":1395,"group":"counter","label":"Self service","examine":"The choice buttons are marked HOT, COLD and DISPUTE."},
-        {"id":"counter-led","proto":"blue-light","x":642,"y":1381,"group":"counter","solid":false,"sight":false,"castsShadow":false,"depth":6,"offset":[0,-152],"cutaway":true,"lamp":{"strength":0.47,"color":"cool","radius":105}},
+        {"id":"counter-led","proto":"blue-light","x":642,"y":1381,"group":"counter","solid":false,"sight":false,"castsShadow":false,"depth":6,"offset":[0,-152],"cutaway":true,"lamp":{"strength":0.47,"color":"cool","radius":105,"source":[0.5,0.5]}},
         {
           "id": "well",
           "proto": "well",
@@ -1403,9 +1405,9 @@
         {"id":"leak","proto":"green-reeds","x":1643,"y":794,"solid":false,"sight":false},
         {"id":"bank","proto":"aloes","x":1683,"y":777,"solid":false,"sight":false},
         {"id":"seat","proto":"empty-pew-u","x":1778,"y":790,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
-        {"id":"light","proto":"square-lamp","x":1259,"y":938,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.83,"color":"honey","radius":223}},
-        {"id":"end","proto":"town-light","x":2311,"y":751,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.88,"color":"honey","radius":244}},
-        {"id":"pole","proto":"town-light","x":977,"y":1280,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.77,"color":"honey","radius":233}},
+        {"id":"light","proto":"square-lamp","x":1259,"y":938,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.83,"color":"honey","radius":223,"source":[0.5,0.18]}},
+        {"id":"end","proto":"town-light","x":2311,"y":751,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.88,"color":"honey","radius":244,"source":[0.46,0.16]}},
+        {"id":"pole","proto":"town-light","x":977,"y":1280,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.77,"color":"honey","radius":233,"source":[0.46,0.16]}},
         {"id":"trail","proto":"right-board","x":2471,"y":694,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"label":"Freight route","examine":"A tin arrow points to the second well. Someone has cut a shorter arrow for the first one."},
         {"id":"salt","proto":"iron-well","x":3014,"y":771,"solid":false,"sight":false,"scale":1.32,"label":"First well","examine":"The rope is white and stiff. Only the slim rungs of the ladder are polished.","landmark":"First well"},
         {"id":"plinth","proto":"stone-loop","x":2857,"y":762,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"scale":0.79},
@@ -1641,7 +1643,9 @@
           "bearing": 1.5707963267948966
         }
       ],
-      "triggers": []
+      "triggers": [],
+      "lighting": true,
+      "outage": "blackout"
     },
     {
       "format": "servants.map",
@@ -2033,12 +2037,12 @@
         {"id":"tank-deck","proto":"well-walk","x":2034,"y":855,"solid":false,"sight":false,"castsShadow":false,"depth":82,"offset":[0,-222],"scale":1.64,"bundle":"delivery-tank"},
         {"id":"tank-bowl","proto":"roof-drum","x":2034,"y":855,"solid":false,"sight":false,"castsShadow":false,"depth":91,"offset":[0,-236],"scale":1.2,"bundle":"delivery-tank"},
         {"id":"tank-ladder","proto":"ladder","x":2074,"y":922,"solid":false,"sight":false,"castsShadow":false,"depth":90,"offset":[0,-8],"scale":1.69,"bundle":"delivery-tank"},
-        {"id":"tank-top","proto":"alarm","x":2041,"y":857,"solid":false,"sight":false,"castsShadow":false,"depth":99,"offset":[0,-431],"scale":0.9,"lamp":{"strength":0.62,"color":"red","radius":89},"bundle":"delivery-tank"},
+        {"id":"tank-top","proto":"alarm","x":2041,"y":857,"solid":false,"sight":false,"castsShadow":false,"depth":99,"offset":[0,-431],"scale":0.9,"lamp":{"strength":0.62,"color":"red","radius":89,"source":[0.45,0.41],"backup":true},"bundle":"delivery-tank"},
         {"id":"pump-air","proto":"duct","x":826,"y":640,"group":"pump","solid":false,"sight":false,"onRoof":true,"scale":1.14},
         {"id":"pump-valves","proto":"hot-inlet","x":758,"y":654,"group":"pump","solid":false,"sight":false,"onRoof":true,"scale":0.98},
         {"id":"pump-turbine","proto":"turbine","x":531,"y":727,"group":"pump","scale":1.46,"slope":0.39,"label":"Number two","examine":"No chatter in the housing. The governor is locked in the factory notch."},
         {"id":"pump-outlet","proto":"feed-bank","x":633,"y":669,"group":"pump","slope":-0.24},
-        {"id":"pump-power","proto":"gauge-post","x":574,"y":812,"group":"pump","sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.74,"color":"cool","radius":221}},
+        {"id":"pump-power","proto":"gauge-post","x":574,"y":812,"group":"pump","sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.74,"color":"cool","radius":221,"source":[0.37,0.37]}},
         {"id":"pump-lube","proto":"spill","x":565,"y":773,"group":"pump","solid":false,"sight":false,"scale":1.45},
         {"id":"pump-fountain","proto":"pilot-valve","x":654,"y":736,"group":"pump","sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"scale":1.08},
         {
@@ -2067,7 +2071,7 @@
           "examine": "Grease, canvas and a short length of fuse.",
           "contents": {"bag":{"flare":1}}
         },
-        {"id":"pump-panel","proto":"console-back","x":754,"y":646,"group":"pump","lamp":{"strength":0.74,"color":"cool","radius":221},"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
+        {"id":"pump-panel","proto":"console-back","x":754,"y":646,"group":"pump","lamp":{"strength":0.74,"color":"cool","radius":221,"source":[0.26,0.44]},"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
         {
           "id": "pump-controls",
           "proto": "switchboard",
@@ -2081,10 +2085,10 @@
           "action": {"verb":"Trace ","dialogue":"power"}
         },
         {"id":"pump-lift","proto":"stair-hole","x":965,"y":720,"group":"pump","solid":false,"sight":false,"scale":1.23},
-        {"id":"pump-bell","proto":"flow-light","x":990,"y":661,"group":"pump","solid":false,"sight":false,"castsShadow":false,"depth":16,"offset":[0,-119],"lamp":{"strength":0.74,"color":"cool","radius":221}},
+        {"id":"pump-bell","proto":"flow-light","x":990,"y":661,"group":"pump","solid":false,"sight":false,"castsShadow":false,"depth":16,"offset":[0,-119],"lamp":{"strength":0.74,"color":"cool","radius":221,"source":[0.18,0.44]}},
         {"id":"pump-inlet","proto":"long-drain","x":943,"y":873,"group":"pump","solid":false,"sight":false},
         {"id":"lease-antenna","proto":"vent-stack","x":1318,"y":565,"group":"lease","solid":false,"sight":false,"onRoof":true,"scale":0.93},
-        {"id":"lease-lights","proto":"wall-light","x":1815,"y":639,"group":"lease","solid":false,"sight":false,"castsShadow":false,"depth":27,"offset":[0,-145],"cutaway":true,"lamp":{"strength":0.89,"color":"honey","radius":200}},
+        {"id":"lease-lights","proto":"wall-light","x":1815,"y":639,"group":"lease","solid":false,"sight":false,"castsShadow":false,"depth":27,"offset":[0,-145],"cutaway":true,"lamp":{"strength":0.89,"color":"honey","radius":200,"source":[0.6,0.33]}},
         {
           "id": "lease-safe",
           "proto": "safe",
@@ -2128,12 +2132,12 @@
           "examine": "Three wax thumbprints, one signature. The signature has been retraced twice."
         },
         {"id":"lease-rest","proto":"lounge-chair","x":1364,"y":638,"group":"lease","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
-        {"id":"lease-lamp","proto":"lamp","x":1390,"y":591,"group":"lease","sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.91,"color":"honey","radius":255}},
+        {"id":"lease-lamp","proto":"lamp","x":1390,"y":591,"group":"lease","sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.91,"color":"honey","radius":255,"source":[0.5,0.1]}},
         {"id":"lease-carpet","proto":"rush-mat","x":1655,"y":615,"group":"lease","solid":false,"sight":false},
         {"id":"lease-greet","proto":"potting-bed","x":1922,"y":665,"group":"lease","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
         {"id":"lease-cactus","proto":"thorn","x":1922,"y":665,"group":"lease","solid":false,"sight":false,"castsShadow":false,"depth":12,"offset":[0,-18],"scale":0.92},
         {"id":"stores-air","proto":"grill-u","x":2402,"y":747,"group":"stores","solid":false,"sight":false,"castsShadow":false,"depth":6,"offset":[0,-90],"cutaway":true},
-        {"id":"stores-check","proto":"flash-red","x":2785,"y":651,"group":"stores","solid":false,"sight":false,"castsShadow":false,"depth":40,"offset":[0,-136],"cutaway":true,"lamp":{"strength":0.49,"color":"red","radius":123}},
+        {"id":"stores-check","proto":"flash-red","x":2785,"y":651,"group":"stores","solid":false,"sight":false,"castsShadow":false,"depth":40,"offset":[0,-136],"cutaway":true,"lamp":{"strength":0.49,"color":"red","radius":123,"source":[0.44,0.46]}},
         {"id":"stores-hood","proto":"heater-grate","x":2203,"y":576,"group":"stores","solid":false,"sight":false,"onRoof":true},
         {"id":"stores-water","proto":"can-stack","x":2162,"y":542,"group":"stores","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"scale":1.42,"footprints":[{"poly":[[-69,-10],[25,-34],[65,-4],[-24,26]]}]},
         {
@@ -2156,7 +2160,7 @@
         {"id":"stores-tools","proto":"twins","x":2604,"y":503,"group":"stores","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"scale":1.32},
         {"id":"stores-rack","proto":"shelf-u","x":2380,"y":461,"group":"stores","slope":-0.25},
         {"id":"stores-crate","proto":"trunk","x":2725,"y":594,"group":"stores","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"container":true,"label":"Guard issue","examine":"Four names. Two cartridges.","contents":{"bag":{"ammo":2}}},
-        {"id":"stores-lamp","proto":"yard-beacon","x":2418,"y":579,"group":"stores","sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.83,"color":"soft","radius":263},"scale":0.76},
+        {"id":"stores-lamp","proto":"yard-beacon","x":2418,"y":579,"group":"stores","sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.83,"color":"soft","radius":263,"source":[0.87,0.16]},"scale":0.76},
         {"id":"watch-radio","proto":"radio-u","x":612,"y":1239,"group":"watch","sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"label":"Watch radio","examine":"A chalk map shows the twelve miles that all six guards have to cover."},
         {"id":"watch-bunk","proto":"bedroll","x":776,"y":1220,"group":"watch","solid":false,"sight":false},
         {
@@ -2172,16 +2176,16 @@
           "examine": "A strip of gauze over bottles of scent.",
           "contents": {"bag":{"healingPowder":1}}
         },
-        {"id":"watch-lamp","proto":"oil-light","x":650,"y":1193,"group":"watch","solid":false,"sight":false,"castsShadow":false,"depth":24,"offset":[0,-124],"lamp":{"strength":0.73,"color":"honey","radius":149}},
-        {"id":"watch-rope","proto":"red-key","x":923,"y":1311,"group":"watch","solid":false,"sight":false,"castsShadow":false,"depth":6,"offset":[0,-134],"cutaway":true,"lamp":{"strength":0.49,"color":"red","radius":103}},
+        {"id":"watch-lamp","proto":"oil-light","x":650,"y":1193,"group":"watch","solid":false,"sight":false,"castsShadow":false,"depth":24,"offset":[0,-124],"lamp":{"strength":0.73,"color":"honey","radius":149,"source":[0.72,0.25],"backup":true}},
+        {"id":"watch-rope","proto":"red-key","x":923,"y":1311,"group":"watch","solid":false,"sight":false,"castsShadow":false,"depth":6,"offset":[0,-134],"cutaway":true,"lamp":{"strength":0.49,"color":"red","radius":103,"source":[0.62,0.15],"backup":true}},
         {"id":"sign","proto":"water-sign","x":1325,"y":860,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"scale":1.07},
         {"id":"drain","proto":"iron-grate","x":1012,"y":968,"solid":false,"sight":false,"scale":1.58},
         {"id":"feed","proto":"buried-pipe","x":961,"y":1076,"solid":false,"sight":false},
         {"id":"pipe","proto":"pipe","x":1282,"y":1097,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
-        {"id":"man","proto":"lamp","x":701,"y":1019,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.86,"color":"soft","radius":252}},
+        {"id":"man","proto":"lamp","x":701,"y":1019,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.86,"color":"soft","radius":252,"source":[0.5,0.1]}},
         {"id":"watcher","proto":"sandbags-v","x":998,"y":1232,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"scale":1.33,"slope":0.51},
         {"id":"watch-lane","proto":"right-board","x":435,"y":1242,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06}},
-        {"id":"bulb","proto":"yard-beacon","x":1739,"y":1062,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.91,"color":"honey","radius":268}},
+        {"id":"bulb","proto":"yard-beacon","x":1739,"y":1062,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.91,"color":"honey","radius":268,"source":[0.87,0.16]}},
         {
           "id": "regulator",
           "proto": "dial-u",
@@ -2202,7 +2206,7 @@
         {"id":"package","proto":"crate","x":2447,"y":874,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"container":true,"label":"Split crate","examine":"Medicine. Even the straw smells clean.","contents":{"bag":{"antidote":1}}},
         {"id":"ramp","proto":"mat","x":2605,"y":740,"solid":false,"sight":false,"scale":1.45},
         {"id":"vehicle","proto":"truck","x":2921,"y":761,"scale":1.09,"slope":0.28},
-        {"id":"light","proto":"street","x":3042,"y":1000,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.91,"color":"honey","radius":266}},
+        {"id":"light","proto":"street","x":3042,"y":1000,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.91,"color":"honey","radius":266,"source":[0.1,0.05]}},
         {"id":"rake","proto":"cart","x":2048,"y":1299,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"label":"Drip cart","examine":"For sale by the gallon. Someone has drawn teeth on the tap."},
         {"id":"drip","proto":"severed","x":2112,"y":1343,"solid":false,"sight":false},
         {"id":"bank","proto":"earth-line","x":1318,"y":1572,"solid":false,"sight":false},
@@ -2395,7 +2399,9 @@
           "bearing": 1.5707963267948966
         }
       ],
-      "triggers": []
+      "triggers": [],
+      "lighting": true,
+      "outage": "blackout"
     },
     {
       "format": "servants.map",
@@ -2636,9 +2642,9 @@
         {"id":"widen","proto":"rock","x":1437,"y":1307,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
         {"id":"breach","proto":"shavings","x":1361,"y":1239,"solid":false,"sight":false},
         {"id":"beam","proto":"iron-shaft","x":1487,"y":1310,"scale":0.79},
-        {"id":"rail-lamp","proto":"ground-light","x":1534,"y":1300,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.81,"color":"honey","radius":229}},
+        {"id":"rail-lamp","proto":"ground-light","x":1534,"y":1300,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.81,"color":"honey","radius":229,"source":[0.32,0.36],"backup":true}},
         {"id":"old","proto":"intake-housing","x":367,"y":801,"scale":1.22,"label":"Abandoned inlet","examine":"The housing rings hollow. A line of salt circles it at knee height."},
-        {"id":"warning","proto":"red-column","x":274,"y":778,"solid":false,"sight":false,"castsShadow":false,"depth":28,"offset":[0,-90],"lamp":{"strength":0.93,"color":"red","radius":185}},
+        {"id":"warning","proto":"red-column","x":274,"y":778,"solid":false,"sight":false,"castsShadow":false,"depth":28,"offset":[0,-90],"lamp":{"strength":0.93,"color":"red","radius":185,"source":[0.56,0.5],"backup":true}},
         {"id":"lost","proto":"fallen-end","x":510,"y":780,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"container":true,"label":"Lunch crate","examine":"Two sets of teeth marks. One set is human.","contents":{"bag":{"meatJerky":1}}},
         {
           "id": "pressure",
@@ -2647,7 +2653,7 @@
           "y": 992,
           "sight": false,
           "channels": {"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},
-          "lamp": {"strength":0.81,"color":"honey","radius":229},
+          "lamp": {"strength":0.81,"color":"honey","radius":229,"source":[0.37,0.37]},
           "label": "Old well gauge",
           "examine": "There is still pressure in the old pipe. The needle trembles every time the main pump strokes.",
           "landmark": "Saline feed"
@@ -2668,18 +2674,29 @@
           "landmark": "Priority",
           "action": {"verb":"Turn ","dialogue":"priority"}
         },
-        {"id":"cab","proto":"red-column","x":1100,"y":681,"solid":false,"sight":false,"castsShadow":false,"depth":13,"offset":[0,-103],"lamp":{"strength":0.93,"color":"red","radius":185}},
+        {"id":"cab","proto":"red-column","x":1100,"y":681,"solid":false,"sight":false,"castsShadow":false,"depth":13,"offset":[0,-103],"lamp":{"strength":0.93,"color":"red","radius":185,"source":[0.56,0.5],"backup":true}},
         {"id":"drops","proto":"pump-cover","x":1107,"y":800,"solid":false,"sight":false},
         {"id":"closed","proto":"foot-tap","x":1242,"y":811,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06}},
         {"id":"service","proto":"toolchest","x":890,"y":876,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"container":true,"label":"Line kit","examine":"A spanner and one dry flare.","contents":{"bag":{"flare":1,"wrench":1}}},
-        {"id":"split","proto":"link-rack","x":1290,"y":570,"scale":1.37,"lamp":{"strength":0.93,"color":"cool","radius":243},"label":"Paired meters","examine":"Two needles. The top one twitches with the tanker tap.","landmark":"Meters","action":{"verb":"Read ","dialogue":"split"}},
+        {
+          "id": "split",
+          "proto": "link-rack",
+          "x": 1290,
+          "y": 570,
+          "scale": 1.37,
+          "lamp": {"strength":0.93,"color":"cool","radius":243,"source":[0.55,0.3]},
+          "label": "Paired meters",
+          "examine": "Two needles. The top one twitches with the tanker tap.",
+          "landmark": "Meters",
+          "action": {"verb":"Read ","dialogue":"split"}
+        },
         {"id":"square","proto":"grill-u","x":1290,"y":523,"solid":false,"sight":false,"castsShadow":false,"depth":24,"offset":[0,-98]},
-        {"id":"photic","proto":"blue-light","x":1420,"y":487,"solid":false,"sight":false,"castsShadow":false,"depth":38,"offset":[0,-120],"lamp":{"strength":0.93,"color":"cool","radius":243}},
+        {"id":"photic","proto":"blue-light","x":1420,"y":487,"solid":false,"sight":false,"castsShadow":false,"depth":38,"offset":[0,-120],"lamp":{"strength":0.93,"color":"cool","radius":243,"source":[0.5,0.5]}},
         {"id":"second","proto":"turbine","x":1568,"y":550,"scale":1.52,"slope":0.39},
         {"id":"steel","proto":"steel-twin","x":1473,"y":558,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"slope":0.46},
         {"id":"motor","proto":"turbine","x":1826,"y":488,"scale":1.52,"slope":0.38},
         {"id":"out","proto":"steel-twin","x":1730,"y":496,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"slope":0.42},
-        {"id":"sockets","proto":"relay-press","x":1997,"y":481,"lamp":{"strength":0.93,"color":"cool","radius":243},"slope":0.53},
+        {"id":"sockets","proto":"relay-press","x":1997,"y":481,"lamp":{"strength":0.93,"color":"cool","radius":243,"source":[0.51,0.31]},"slope":0.53},
         {"id":"table","proto":"generator","x":2113,"y":611,"scale":1.39,"label":"Load selector","examine":"A single pair of blackened contacts. The spare breaker was scavenged for the clinic."},
         {
           "id": "bypass",
@@ -2689,7 +2706,7 @@
           "sight": false,
           "channels": {"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},
           "scale": 1.14,
-          "lamp": {"strength":0.93,"color":"red","radius":185},
+          "lamp": {"strength":0.93,"color":"red","radius":185,"source":[0.43,0.12]},
           "landmark": "Breaker",
           "label": "Breaker",
           "action": {"verb":"Check ","dialogue":"bypass"}
@@ -2704,7 +2721,7 @@
           "y": 734,
           "sight": false,
           "channels": {"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},
-          "lamp": {"strength":0.93,"color":"cool","radius":243},
+          "lamp": {"strength":0.93,"color":"cool","radius":243,"source":[0.68,0.27]},
           "scale": 1.48,
           "label": "Treatment drum",
           "examine": "The lamp marked SERVICE is dark. The seal channel is empty.",
@@ -2723,8 +2740,8 @@
           "examine": "The foam has a cutout for a much larger machine.",
           "contents": {"bag":{"tool":1}}
         },
-        {"id":"verge","proto":"ground-light","x":1865,"y":867,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.93,"color":"cool","radius":243}},
-        {"id":"heat","proto":"flow-light","x":1321,"y":843,"solid":false,"sight":false,"castsShadow":false,"depth":26,"offset":[0,-34],"lamp":{"strength":0.81,"color":"honey","radius":229}},
+        {"id":"verge","proto":"ground-light","x":1865,"y":867,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.93,"color":"cool","radius":243,"source":[0.32,0.36],"backup":true}},
+        {"id":"heat","proto":"flow-light","x":1321,"y":843,"solid":false,"sight":false,"castsShadow":false,"depth":26,"offset":[0,-34],"lamp":{"strength":0.81,"color":"honey","radius":229,"source":[0.18,0.44]}},
         {"id":"rail","proto":"cobalt-case","x":1228,"y":959,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2},"scale":1.26},
         {"id":"cover","proto":"filter-cap","x":1287,"y":963,"solid":false,"sight":false},
         {"id":"release","proto":"side-tap","x":976,"y":1070,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"scale":1.26},
@@ -2756,7 +2773,7 @@
         },
         {"id":"bin","proto":"trash","x":2024,"y":1141,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
         {"id":"rail-power","proto":"battery","x":2038,"y":1103,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
-        {"id":"flicker","proto":"ground-light","x":1943,"y":1023,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.81,"color":"honey","radius":229}},
+        {"id":"flicker","proto":"ground-light","x":1943,"y":1023,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"lamp":{"strength":0.81,"color":"honey","radius":229,"source":[0.32,0.36],"backup":true}},
         {"id":"ward","proto":"jack","x":2322,"y":1014,"solid":false,"sight":false},
         {"id":"axle","proto":"halfshaft","x":2340,"y":1037,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
         {
@@ -2773,8 +2790,8 @@
           "trap": {"level":20,"damage":6,"hint":"A small spring presses against the catch."}
         },
         {"id":"admin","proto":"files","x":2577,"y":943,"sight":false,"channels":{"shot":false,"sound":0.05,"damage":false,"light":0.15,"cover":0.2}},
-        {"id":"bell","proto":"red-key","x":2564,"y":880,"solid":false,"sight":false,"castsShadow":false,"depth":27,"offset":[0,-89],"lamp":{"strength":0.93,"color":"red","radius":185}},
-        {"id":"pump-lift","proto":"spiral","x":2452,"y":892,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"scale":1.26,"lamp":{"strength":0.93,"color":"cool","radius":243}},
+        {"id":"bell","proto":"red-key","x":2564,"y":880,"solid":false,"sight":false,"castsShadow":false,"depth":27,"offset":[0,-89],"lamp":{"strength":0.93,"color":"red","radius":185,"source":[0.62,0.15],"backup":true}},
+        {"id":"pump-lift","proto":"spiral","x":2452,"y":892,"sight":false,"channels":{"shot":false,"sound":0.04,"damage":false,"light":0.07,"cover":0.06},"scale":1.26,"lamp":{"strength":0.93,"color":"cool","radius":243,"source":[0.56,0.81]}},
         {"id":"step","proto":"jet-tile","x":2397,"y":931,"solid":false,"sight":false}
       ],
       "spatial": 1,
@@ -2883,7 +2900,9 @@
       ],
       "triggers": [],
       "indoor": true,
-      "boundary": [[174,788],[1902,356],[2798,1028],[1550,1340],[686,1172]]
+      "boundary": [[174,788],[1902,356],[2798,1028],[1550,1340],[686,1172]],
+      "lighting": true,
+      "outage": "blackout"
     }
   ],
   "prototypes": {},

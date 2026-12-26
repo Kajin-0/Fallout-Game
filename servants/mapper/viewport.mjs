@@ -1,4 +1,5 @@
 import * as W from './world.mjs'
+import {illuminate,activeLight} from './lighting.mjs'
 import {drawPiece,path,surface,tile} from './render.mjs'
 
 function hexPath(g,c,scale) {
@@ -146,7 +147,7 @@ export function viewport(canvas, art) {
     g.restore()
   }
 
-  function render({scene,visual,grid,cut,debug,selected,selection,ghosts=[],stroke,hoverTile,spawn,marquee,tune,trace,overlay}) {
+  function render({scene,visual,grid,cut,debug,selected,selection,ghosts=[],stroke,hoverTile,spawn,marquee,tune,trace,overlay,previewHour}) {
     const {map}=scene, {zoom:z}=cam
     const ratio=window.devicePixelRatio||1
     const w=Math.round(canvas.clientWidth*ratio), h=Math.round(canvas.clientHeight*ratio)
@@ -180,6 +181,7 @@ export function viewport(canvas, art) {
         }
       }
     })
+    if(Number.isFinite(previewHour)&&activeLight(scene))illuminate(g,scene,visual.reveal,previewHour*60)
     if (debug) diagnostic(g,scene,z,typeof debug==='string'?debug:'move')
     g.lineWidth=1.6/z
     if (trace) drawTrace(scene.start,trace,z)

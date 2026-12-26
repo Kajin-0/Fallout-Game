@@ -2494,6 +2494,7 @@ function defeatReward(t,helper=''){
   if(t.isDog||t.xpGiven)return;
   t.xpGiven=true;
   if(t.assaulted&&!t.weapon&&!t.disarmed)return; // Shooting a noncombatant is not a combat achievement.
+  if(window.mapperSession&&t.xp===0)return;
   awardXP21(t.xp||50,'defeating '+t.name+(helper?' with '+helper:''));
 }
 const recentAlarm=new WeakMap();
@@ -3163,7 +3164,7 @@ function leaveBattle(line){
   if(wasActive)for(const t of [...getZoneHumanCombatants(),yardDog.here()]){
     if(t?.isRat){
       const territory=window.mapperSession?.map?.actors?.find(a=>a.id===t.id);
-      t.hostile=t.watch=!!(territory&&(territory.ai==='hostile'||territory.hostile));
+      t.hostile=t.watch=!!(!t.dead&&territory&&(territory.ai==='hostile'||territory.hostile));
     }
     if(t?.reported===1&&!t.dead&&!t.hostile)t.escapedIncident=true;
   }

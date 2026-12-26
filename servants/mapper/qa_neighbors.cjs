@@ -1,0 +1,72 @@
+'use strict'
+// Neither encounter needs the pump job. Reopen ordinary numbered slots.
+const {boot}=require('./checks.cjs'),{controls}=require('./field_driver.cjs')
+boot(async({p,engine,snap,pass,assert})=>{
+  let io=await controls(p,engine,snap)
+  async function store(id){
+    await io.idle();await io.press('F7')
+    await p.locator('[data-save='+id+']').click()
+    await p.locator('#notice').waitFor()
+  }
+  async function restore(id){
+    await io.press('F7');await p.locator('[data-load='+id+']').click()
+    await p.locator('#starting').waitFor({state:'hidden',timeout:62000})
+    io=await controls(p,engine,snap)
+  }
+  try{
+    await io.use('dw-tithe')
+    await io.pick('robbing')
+    await io.shot('01-assessor')
+    await io.pick('Pay the four')
+    await io.pick('Goodbye')
+    await io.use('dw-brass')
+    await io.pick('receipt')
+    await io.shot('02-overhead')
+    await io.pick('Goodbye')
+    await store('one')
+    for(const [key,option] of Object.entries({gift:'Keep it',refund:'license',hire:'offers'})){
+      if(key!=='gift')await restore('one')
+      const previous=await io.read()
+      assert.equal(previous.cash,38)
+      assert.equal(previous.keys.stub,1)
+      await io.use('dw-tithe')
+      await io.pick(option)
+      await io.shot(key)
+      await io.pick('Goodbye')
+      const v=await io.read()
+      assert.equal(v.jobs.toll.ending,key)
+      assert.equal(v.xp,28);assert.equal(v.cash,key==='refund'?41:38)
+      assert(!v.keys.stub&&!v.jobs.taste)
+      pass('Settled with the tax collector · '+key,{cash:v.cash,rep:v.standing})
+    }
+    await io.exit('square','square')
+    await io.room('counter',6,34)
+    await io.use('part-counter-screen')
+    await io.pick('other end');await io.shot('03-laundry');await io.pick('Step away')
+    await io.room('wash',23,35)
+    await io.use('part-wash-ear')
+    await io.pick('clerk can');await io.shot('04-waiting');await io.pick('Step away')
+    await io.room('counter',6,34)
+    await store('two')
+    for(const [key,option] of Object.entries({promise:'old departure',rest:'Disconnect',truth:'buses are gone'})){
+      if(key!=='promise')await restore('two')
+      assert((await io.read()).flags.question)
+      await io.use('part-counter-screen');await io.pick(option)
+      await io.shot(key);await io.pick('Step away')
+      const v=await io.read()
+      assert.equal(v.xp,62)
+      assert(!v.jobs.taste&&v.jobs.toll.ending==='hire')
+      assert.equal(v.jobs.counter.ending,key)
+      pass('The Last Customer · '+key,v.standing)
+    }
+    await io.exit('yard','yard')
+    await io.use('dw-brass')
+    await io.shot('05-pencil')
+    await io.f.getByText(/pencil allowance/).waitFor()
+    await io.pick('Goodbye')
+    await io.use('dw-tithe')
+    assert.deepEqual((await io.read()).options,['1Goodbye.'])
+    assert.equal((await io.read()).xp,62)
+    pass('Surviving gate party reacts on return with no second payment')
+  }catch(e){console.error('Context',JSON.stringify(await io.read().catch(()=>null)));throw e}
+},'game.html')

@@ -2646,7 +2646,8 @@ function syncSky21() {
     $('#world').append(el);
   }
   if (!el) return;
-  const inside=state?.room||window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.indoor;
+  const skyZone=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID];
+  const inside=state?.room||skyZone?.indoor||skyZone?.mapper?.lighting;
   const minute=((state.clockMin%1440)+1440)%1440;
   // Synchronize lighting with guard curfew. Leave interior lamps independent.
   const period=inside?'':minute<360||minute>=1200?'night21':

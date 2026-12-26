@@ -1,6 +1,7 @@
 // The adapter provides the game's ordinary zone, grid, combatants and markers.
 // It never simulates walking, attack timing or damage in the editor.
 import * as W from './world.mjs'
+import {activeLight,illuminate} from './lighting.mjs'
 import {diagnostic} from './viewport.mjs'
 import {channels} from './spatial.mjs'
 import {artwork,orderDrawables,roofAt,depth} from './render.mjs'
@@ -79,7 +80,9 @@ export function zoneFor(scene,visual,art) {
     m.cells=map.spatial?scene.allCells:scene.cells
     m.scene=scene
     m.reveal=visual.reveal
+    m.lighting=activeLight(scene)
     m.enqueue=(list,ctx,hero,dt,frame)=>{
+      m.frame=frame
       visual.enqueue(list,ctx,hero,dt,false,frame)
       for(const exit of map.exits||[])list.push({y:-.1,draw:()=>crossing(ctx,map,exit)})
     }
@@ -102,6 +105,10 @@ export function zoneFor(scene,visual,art) {
       return m.display
     }
     m.overlay=(ctx,actor)=>{
+      if(m.lighting&&m.ambient){
+        const {minute,flags}=m.ambient()
+        illuminate(ctx,scene,m.reveal,minute,flags,m.frame)
+      }
       if(m.display)diagnostic(ctx,scene,1,m.display,actor.cell,W.occupancy(scene,m.actors()))
     }
     m.animating=()=>[...m.reveal.values()].some(v=>v>0&&v<1)
