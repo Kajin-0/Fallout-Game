@@ -1,22 +1,36 @@
 # Servants of the Gate | Active progress
 
-Updated 2026-12-26 · F01 World Mapper · [Master plan and F01 brief](MASTER_PLAN.md)
+Updated 2026-12-26 · F02 World Mapper · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
 
-**F01 complete · awaiting manual review.** [World Mapper](servants/mapper/README.md) opens Mile Nine Workshop. Save and reopen the map, walk into the bay in Servants, return with F5, add a car to the road and replay. No other campaign is active here.
+**F02 in progress.** Measure the Vault boots against the road, expand the kit and editor, then compare the original workshop with two deliberate working garages. This assignment replaces the proposed F02 queue entry. F01 remains the recovery point.
 
 | Field | Current value |
 |---|---|
-| Project | Fallout-Game · [Servants](servants/README.md) |
-| Recovery point | Main and origin/main fetched and matched `46dd910f2bed4363fcc78f23f484c38ebfd6f2e4`. Tracked tree clean, local inputs and unrelated work left in place |
-| Tested implementation | Act I vertical slice and isolated editor playtest · `f1ff6bbf644cb69f2d687e3dc4bb31e1691c0b92` |
-| Narrative | [Revision 15](docs/story/) included in synced base. Later acts remain designs |
-| Owner / branch / worktree | F01 · `feature/f01-world-mapper` · `gate-f01-mapper` |
-| Start / deadline UTC | 2026-12-26 01:18:19 / 04:18:19. Feature freeze 03:53:19. Commit by 04:13:19 |
-| Phase | Handoff · 15/15 verified · portable review extracted and tested |
-| Evidence | Private artifact ID `F01.i5kuWjl6` · LAUNCH.txt, RESULT.txt, review, logs and checkpoints |
-| Next operation | Manual review of entry, exit and the changed road. Stop here |
+| Project | Fallout-Game · [Servants](servants/README.md) · [World Mapper](servants/mapper/README.md) |
+| Owner / branch / worktree | F02 · `feature/f02-working-garage` · `gate-f02-mapper` |
+| Base | Main, origin/main and live GitHub matched `aec8175828c7114d29f39c21ee707cd542023866` including F01 code `f1ff6bb` |
+| Clock | Receipt 2026-12-26 02:37:50 UTC, first VPS date 02:38:00, epoch 1798252680. Use earlier 05:37:50 stop. Locomotion cutoff 03:27:50, design by 04:37:50, freeze 05:12:50, finalize 05:27:50 |
+| Evidence | Private artifact ID `F02.PQYJh8fQ` · CLOCK.txt, logs, checkpoints, proof and review |
+| Phase | Baseline green. Measure per-heading sole contacts on existing art before changing presentation |
+
+## F02 acceptance ledger
+
+- [x] F02-01 · F01 intact, clean isolated base and original smoke. Five geometry and 15 browser groups passed. Existing sample and catalog hashes in checkpoints/original.sha256
+- [ ] F02-02 · Walk and run across six views, baseline and measured alternatives, transitions, timing, AP and Act I
+- [ ] F02-03 · Deterministic catalog expansion with provenance, old ID parity, reviewed contacts and joined pieces
+- [ ] F02-04 · Collections, footprint editing, multi-select and groups, layers, strokes, history, recovery, path and visibility diagnostics
+- [ ] F02-05 · Original plus two working layouts, both approaches, roof and parts chest, design guide and matched views
+- [ ] F02-06 · Clean portable extraction, offline regressions, slow motion, review ZIP, checksums and handoff
+
+### F02 history
+
+- 02:40 UTC · +2 min · F01 catalog 65, map v1, 307 terrain cells and 139 instances. Desktop pan/zoom, stamps, layer-specific ground editing, autosave, 60-step undo, JSON, F5 and playable path verified in logs/f01.log in 39.16 s. No changes to the old sample, kit or private ZIP. Inherited qa_run10 exit target (820,865) misses the current carpet centered at (660,882). Compare using the declared zone geometry.
+
+## F01 archive
+
+The checked F01 ledger below refers to private artifact ID `F01.i5kuWjl6`. Its checked code and progress fast-forward reached origin/main at `aec8175`. F01 ran on `feature/f01-world-mapper` in `gate-f01-mapper`, from 01:18:19 UTC to 02:10:39 UTC on 2026-12-26. Base `46dd910f2bed4363fcc78f23f484c38ebfd6f2e4` included the [Revision 15 narrative](docs/story/).
 
 ### Inputs inherited from prior inspection
 
