@@ -2890,7 +2890,8 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
     return;
   }
   const has3D=typeof humanFrames==='object'&&!!humanFrames[skin];
-  if(!t.dead&&(t.prone||t.ko>0||t.downed)){
+  const sleeping=has3D&&t.resting&&window.mapperSession&&!inBattle()&&!t.movingPose;
+  if(!t.dead&&(t.prone||t.ko>0||t.downed||sleeping)){
     if(has3D){
       g.save();
       if(!useLocalOrigin)g.translate(Math.round(x),Math.round(y));

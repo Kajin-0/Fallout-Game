@@ -6,6 +6,7 @@ import {checkCurtains} from './steam.mjs'
 import {validId} from './world.mjs'
 
 export const skins=['Peasant','Jacket','Leather','Metal','Combat','T51b','Skirt','Vest','PrimitiveMale','PrimitiveFemale','Vault13Female','LongHairJacket','Rat','Radscorpion','Dog']
+export const activities=['work','shop','meal','patrol','home','sleep']
 export const bodies=['idle','wander','patrol','guard','merchant','flee','investigate','hostile','companion']
 export const special=['strength','perception','endurance','charisma','intelligence','agility','luck']
 export const skills=['smallGuns','bigGuns','energyWeapons','unarmed','meleeWeapons','throwing','firstAid','doctor','sneak','lockpick','steal','traps','science','repair','speech','barter','gambling','outdoorsman']
@@ -122,6 +123,9 @@ export function checkContent(root) {
   function line(key,id){if(key)check(Object.hasOwn(dialogues,key),'Missing dialogue '+key+' on '+id)}
   for(const map of root.maps){
     checkCurtains(map,check,validId)
+    const locals=new Set(map.actors?.map(a=>a.id))
+    const relations=(keys,except)=>list(keys,20)&&new Set(keys).size===keys.length&&keys.every(id=>id!==except&&locals.has(id))
+    check(!map.watchIds||relations(map.watchIds),'Invalid watch on '+map.id)
     const objects=new Map(map.objects.map(o=>[o.id,o]))
     for(const a of map.actors||[]){
       const id=a.id
@@ -132,6 +136,16 @@ export function checkContent(root) {
         integer(a.xp??0)&&integer(a.caps??0)&&integer(a.reach??4,1,24)&&
         counts(a.bag||{},supplies)&&stats(a.stats||{},special,10,1)&&stats(a.skills||{},skills,300,0)&&
         list(a.patrol||[],48)&&(a.patrol||[]).every(point),'Invalid resident, gear or route on '+id)
+      check(!a.friends||relations(a.friends,id),'Invalid household link on '+id)
+      if(a.shifts){
+        check(list(a.shifts,16),'Too many stops on '+id)
+        a.shifts.forEach((stop,i)=>{
+          only(stop,['at','kind','cell','dir','line'],id)
+          check(integer(stop.at,0,1439)&&(!i||stop.at>a.shifts[i-1].at)&&activities.includes(stop.kind)&&
+            (stop.kind==='patrol'?a.patrol?.length&&!stop.cell:point(stop.cell))&&
+            (stop.dir==null||integer(stop.dir,0,5))&&(!stop.line||text(stop.line,140)),'Check shift time and destination on '+id)
+        })
+      }
       if(a.shop)check(counts(a.shop.bag,supplies)&&integer(a.shop.caps??0)&&integer(a.shop.barter??30,0,200),'Invalid shop on '+id)
       cond(a.when,id);line(a.dialogue,id);effect(a.onDeath,id)
     }

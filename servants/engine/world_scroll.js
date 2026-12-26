@@ -1094,7 +1094,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   }
   function needsPose(ct,a){
     return a.skin==='Radscorpion'||ct&&(ct.isDog||ct.isRat||cityCast.has(ct.skin)||ct.dead||
-      ct.prone||ct.ko||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose);
+      ct.prone||ct.ko||ct.resting||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose);
   }
   function isOverClosedRoof(pt, z = currentZone()) {
     if (!pt || !z?.buildings?.length || state.room) return false;

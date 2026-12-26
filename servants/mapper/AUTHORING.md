@@ -154,3 +154,11 @@ An example changes.json file contains
 ```
 
 Latchwater is an editable sample independent of the regional story. A rope well serves a public kitchen, harness counter and seed store. One side road reaches the irrigation diversion, another the winter stores. A farm track closes the loop. The pattern fixes work sites, seven homes, three shops, five farm buildings and 32 residents. The seed varies construction, furnishing, wear, windbreaks, crops and appearances. All light is local. The generator writes a normal project, so imported changes survive without running it again. Keep the same seed for a baseline. Regenerating a plan cannot merge manual edits.
+
+### Shop hours and daily rounds
+
+In **People**, select a resident and open **Day**. Place a stop on reachable ground, then set the 24-hour time, task, facing and optional line. Pick a time to edit it. Use **Move** for another cell. A day wraps at midnight. Up to 16 distinct times are allowed. For a watch route, mark patrol stops first and insert **Resume patrol**. A scheduled shop opens only on work assignments. Leave critical counters on an untimed shift. The human banks with a supine pose support visible sleep. Other appearances keep a stationary night watch.
+
+Changes to the watch or a person's ties need **Apply ties** before editing destinations. Links are local and one-way. A watch member takes reports. Select the people each resident cares about. Removing a person removes the corresponding links. Quest references still have to be fixed first.
+
+On the active map, a walker reserves both ends of one footstep. A blocked endpoint sends them to a connected neighbor. A closed door can stop a round. When the party returns, the resident can travel one legal edge per minute away up to 90, also capped by time on this shift. This is a coarse catch-up to the current destination, without offscreen combat. Reopening at the same instant gives no extra steps.

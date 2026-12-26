@@ -238,7 +238,7 @@
       if(t.appearance)requests.push([Appearance.page(t.appearance)]);
       if(img){
         const columns=['Peasant','T51b','Enclave'].includes(skin)?9:17;
-        const walking=['patrol','wander','investigate'].includes(t.ai);
+        const walking=t.shifts?.length||['patrol','wander','investigate'].includes(t.ai);
         requests.push([img,img.naturalWidth/columns*(walking?9:1)]);
       }else if(cityCast.has(skin))requests.push([cityCast.page(skin)]);
       else if(skin==='Rat')requests.push([rats.page()]);
@@ -290,6 +290,7 @@
       free:()=>!!(player&&!player.moving&&!inBattle()&&!motion20&&!modal.open&&!gate18&&!state.ending&&state.hp>0),
       residents:z=>z.zoneActors.map(a=>state.npcCombat?.[npcKey(z.id,a.id)]||a),
       actor:(id,z)=>getNpcCombatant(id,z),
+      say:(t,line)=>{if(!window.unseenActor(t))spawnFloat16(t,line,'bark')},
       draw:()=>renderScene16(), sync:syncNpcVisual,
       refresh:()=>{window.rebuildZoneGrid(ACTIVE_ZONE_ID);window.refreshZoneMarkers();renderScene16()}
     });

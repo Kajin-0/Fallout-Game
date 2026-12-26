@@ -103,3 +103,5 @@
 #body .wide .row>label{flex:1 1 0;min-width:0}
 #body .wide .row>label.check{flex:0 1 auto;align-self:end;min-height:35px}
 #body .wide .row{width:100%;align-items:end}
+#body .rotations .row button:first-child{flex:1;justify-content:flex-start;font-variant-numeric:tabular-nums}
+#body .rotations .row button+button{flex:0 0 auto}

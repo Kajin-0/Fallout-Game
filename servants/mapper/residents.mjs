@@ -1,5 +1,6 @@
 // Ambient movement uses the same free edges as combat. The step book
 // holds live grid references only. Never serialize those into the visit.
+import {currentShift,catchUp,reservation,ways,offDuty} from './rotations.mjs'
 import {matches} from './ledger.mjs'
 import * as W from './world.mjs'
 
@@ -26,7 +27,11 @@ export function residents(session){
       return held
     }
     m.detect=detect
-    m.hold=id=>wait.set(id,10)
+    m.hold=id=>{
+      wait.set(id,10)
+      const t=api.actor(id)
+      if(t?.resting){t.resting=false;api.sync(t)}
+    }
     for(const [i,a] of roster.entries()){
       if(!active(a))continue
       const t=api.actor(a.id)
@@ -34,6 +39,12 @@ export function residents(session){
       if(visit.dismissed[a.id]){Object.assign(t,visit.dismissed[a.id]);delete visit.dismissed[a.id]}
       wait.set(a.id,.22+(i*1.73)%3)
       api.sync(t)
+    }
+    const restoring=!session.telemetry.enters.length&&session.options.restore&&!session.options.reentry
+    catchUp(session,active,restoring)
+    for(const a of roster)if(a.shifts?.length&&active(a)){
+      const t=api.actor(a.id)
+      if(t&&!t.dead)offDuty(session,a,t,!!(t.escape||t.ko||t.prone||t.investigate))
     }
     session.installShops()
   }
@@ -61,20 +72,22 @@ export function residents(session){
     }
   }
   function mobile(a,t){
-    return ['wander','investigate','patrol'].includes(a.ai)||a.patrol?.length||t.investigate
+    return !!a.shifts?.length||['wander','investigate','patrol'].includes(a.ai)||a.patrol?.length||t.investigate
   }
   function next(a,t){
     const m=session.zone.mapper,s=m.scene,cell=s.at(t)
     if(!cell)return
-    const taken=W.occupancy(s,m.actors(),t)
-    for(const c of [...api.road(),api.player.cell,...m.reserved()])taken.add(c)
-    for(const e of session.map.exits||[])taken.add(s.at(W.hex(session.map,...e.cell)))
-    taken.add(s.start)
+    const taken=reservation(session,t)
+    const shift=currentShift(a,api.state.clockMin)
     const d=session.area.paths[a.id]??={index:0,seed:1+Math.abs(Math.floor(a.x*141+a.y))}
     let target
     if(t.investigate){
       target=s.at(t.investigate)
       if(!target||api.distance(t,target)<1.5){delete t.investigate;return}
+      return ways(s,cell,target,taken,true)?.[0]
+    }else if(shift?.cell){
+      target=s.at(W.hex(session.map,...shift.cell))
+      return ways(s,cell,target,taken)?.[0]
     }else if(a.patrol?.length){
       const get=()=>s.at(W.hex(session.map,...a.patrol[d.index]))
       target=get()
@@ -113,7 +126,12 @@ export function residents(session){
       if(!wasFighting){
         settle()
         for(const a of roster){
-          if(a.ai!=='investigate'||!active(a))continue
+          if(!active(a))continue
+          if(a.shifts?.length){
+            const rec=api.actor(a.id)
+            if(rec?.resting){rec.resting=false;api.sync(rec)}
+          }
+          if(a.ai!=='investigate')continue
           const t=api.actor(a.id)
           if(t&&!t.dead&&api.distance(t,api.player)*(1+(session.zone.mapper.trace(t,api.player,'sound')?.opacity||0)*3)<7)
             t.investigate={x:api.player.x,y:api.player.y}
@@ -128,6 +146,7 @@ export function residents(session){
       lastCell=api.player.cell
     }
     visit.minute=api.state.clockMin
+    if(session.area.lastActive!=null)session.area.lastActive=visit.minute
     session.triggers()
     if(!api.live())return
     check-=dt
@@ -154,6 +173,7 @@ export function residents(session){
       const pause=(wait.get(a.id)||0)-dt
       if(pause>0){wait.set(a.id,pause);continue}
       const to=next(a,rec),from=session.zone.mapper.scene.at(rec)
+      offDuty(session,a,rec,!!(to||rec.investigate))
       if(!to){wait.set(a.id,1.6);continue}
       rec.dir=api.facing(to.x-from.x,to.y-from.y)
       steps.set(a.id,{from,to,t:0})

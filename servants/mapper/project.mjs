@@ -175,6 +175,12 @@ export function audit(root,base) {
       if(!c||!s.cells.includes(c)||!now.at(a)||a.x!==c.x||a.y!==c.y)fail('No reachable home hex for '+a.id)
       if(actors.has(c)||c===s.start)fail('Occupied start at '+a.id)
       actors.add(c)
+      for(const v of a.shifts||[]){
+        if(!v.cell)continue
+        const p=coord(v.cell)&&s.at(W.hex(m,...v.cell))
+        if(!p||!s.cells.includes(p)||p===s.start||m.exits?.some(e=>String(e.cell)===String(v.cell)))
+          fail('Shift at '+v.at+' for '+a.id+' needs a free reachable hex')
+      }
       for(const uv of a.patrol||[]){
         const p=coord(uv)&&s.at(W.hex(m,...uv))
         if(!p||!s.cells.includes(p))fail('Bad patrol for '+a.id)

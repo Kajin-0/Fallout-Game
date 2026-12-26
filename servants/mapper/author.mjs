@@ -1,3 +1,5 @@
+import {roster} from './roster.mjs'
+import {stamp} from './rotations.mjs'
 import * as W from './world.mjs'
 import {skins,bodies,special,weapons,skills,targetSkills,supplies} from './content.mjs'
 import {$,esc,on,row,btn,input,num,toggle,value,number,select,area,confirmForm} from './forms.mjs'
@@ -225,7 +227,7 @@ export function author(api,{begin,center,refresh}){
       (detail?btn('fixture','Use · '+esc(o.label||o.id),'jump'):'<p>Select a prop or wall to add an interaction.</p>')+
       (a?'<div class="focusPerson"><b>'+esc(a.name)+'</b><p>'+esc(a.role||a.id)+' · '+(a.patrol?.length||0)+' stops</p>'+
         row(btn('editPerson','Edit'),btn('movePerson','Move'),btn('markPatrol','Patrol'))+
-        row(btn('clearPatrol','Clear route'),btn('dropPerson','Remove'))+'</div>':'')+
+        row(btn('planShift','Day · '+(a.shifts?.length||0)),btn('clearPatrol','Clear route'),btn('dropPerson','Remove'))+'</div>':'')+
       shortList(people,'person',t=>'<strong>'+esc(t.name)+'</strong><small>'+esc(t.ai||'idle')+'</small>')+'</article>'+
       '<article>'+row(heading('Conversations'),btn('writeLine','New','tiny'))+
       shortList(root.dialogues,'speech',(d,k)=>'<span>'+esc(k)+'</span><small>'+Object.keys(d.nodes).length+'</small>')+'</article>'+
@@ -233,9 +235,17 @@ export function author(api,{begin,center,refresh}){
       '<article>'+heading('Local events')+shortList(doc.triggers,'trigger',t=>esc(t.id)+' · '+t.cell.join(', '))+'</article>'
     on('projectHero',setup);on('addPerson',()=>place());on('addTrigger',()=>trigger());on('fixture',()=>fixture(o))
     on('editPerson',()=>write(a));on('movePerson',()=>place(a));on('markPatrol',()=>patrol(a))
-    on('clearPatrol',()=>edit(m=>{m.actors.find(b=>b.id===a.id).patrol=[]}))
+    on('planShift',()=>roster(api,a,point))
+    on('clearPatrol',()=>{
+      if(a.shifts?.some(t=>t.kind==='patrol'))return toast('Remove timed patrol entries under Day first.',true)
+      edit(m=>{m.actors.find(b=>b.id===a.id).patrol=[]})
+    })
     on('dropPerson',()=>{
-      if(confirm('Remove '+a.name+' from the project?'))edit(m=>{m.actors=m.actors.filter(b=>b.id!==a.id)})
+      if(confirm('Remove '+a.name+' from the project?'))edit(m=>{
+        m.actors=m.actors.filter(b=>b.id!==a.id)
+        if(m.watchIds)m.watchIds=m.watchIds.filter(id=>id!==a.id)
+        for(const b of m.actors)if(b.friends)b.friends=b.friends.filter(id=>id!==a.id)
+      })
     })
     on('writeLine',()=>entries('dialogues'));on('writeJob',()=>entries('quests'))
     link('person',key=>{selected=key;center(find());refresh();$('studio').scrollTop=0})
@@ -268,6 +278,16 @@ export function author(api,{begin,center,refresh}){
       }
       g.stroke();g.setLineDash([])
       a.patrol.forEach((pair,i)=>label(W.hex(doc,...pair),String(i+1),'#f7d69b'))
+    }
+    const stops=new Map()
+    for(const v of a.shifts||[])if(v.cell){
+      const at=v.cell.join(',')
+      if(!stops.has(at))stops.set(at,[])
+      stops.get(at).push(stamp(v.at))
+    }
+    for(const [key,times] of stops){
+      const c=W.hex(doc,...key.split(',').map(Number))
+      if(ui.cut||!scene.roofCells.has(W.address(doc,c)))label(c,times.join(' · '),'#9ddcfa',9)
     }
     g.restore()
   }

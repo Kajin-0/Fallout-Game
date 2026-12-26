@@ -226,6 +226,7 @@ export function createSession(root,kit,frame,options={}){
       busy=true
       frame.inert=true
       destination=null
+      if(session.area.lastActive!=null)session.area.lastActive=api.state.clockMin
       snapshotDoors(visit,session.map)
       const record=await prepare(regionMap(root,visit,dest.map.id),kit,plates,provisional)
       provisional=null

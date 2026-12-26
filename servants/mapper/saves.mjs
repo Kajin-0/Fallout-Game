@@ -121,6 +121,7 @@ function checkedRegion(region,map,tokens,save,stock){
   const id=map.id,props=new Map(map.objects.map(o=>[o.id,o]))
   const names=(map.actors||[]).map(a=>a.id)
   check(integer(region?.visits,1)&&object(region.actors)&&object(region.containers)&&object(region.doors),'Invalid region '+id)
+  check(region.lastActive===undefined||integer(region.lastActive,0,save.visit.minute),'Invalid shift clock on '+id)
   const truth=v=>v===true
   check(values(region.disarmed,map.objects.filter(o=>o.trap).map(o=>o.id),truth)&&
     values(region.unlocked,map.objects.filter(o=>o.lock).map(o=>o.id),truth)&&

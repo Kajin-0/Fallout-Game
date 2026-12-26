@@ -43,6 +43,8 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 
 - 14:49 UTC · +229 min · F04.10 imported 632 additional records from supplied sources. 1,441 unique registrations, 1,440 screened. Verified the prior 809 records and image bytes, repeated the import with zero changes, inspected eight assembled groups, measured a minimum 253/255 rail alpha across the joins and replaced the only numbered regional cistern. The weighted priority report covers actual regional placements. Asset approval remains with the User.
 
+- 15:07 UTC · +247 min · `f62e9c7` passed six frozen suites including the physical rail test, 31 browser groups, catalog and original art checks. Nine Dry Wells residents now have timed routes in the regional project. The graph check made 229 sampled arrivals across 47 assignments. Chromium followed the mechanic, saw the shop shut at lunch, waited in a different district and returned after dark. The first bedroll was outside the wall. A second run showed the mechanic asleep inside the bay and waking on contact. Edited shifts and watch assignments survived undo, save, reopen and F5. See `shifts2.log`, `shliv2` and `roauth1`. Witness follow-up is separate.
+
 ## F03 archive
 
 **F03 verified locally and ready for manual review.** The mapper and direct game use the same connected settlement. This single assignment combines the former F03 spatial scope with selected F04–F10 foundations and preliminary E01 measurements. It does not authorize a subsequent campaign.
