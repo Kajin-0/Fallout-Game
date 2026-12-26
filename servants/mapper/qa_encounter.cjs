@@ -118,6 +118,14 @@ boot(async({p,engine,snap,pass,assert})=>{
     const end=await read()
     assert.equal(end.xp,won.xp+(rat||toll?0:92))
     pass('Leave and revisit, settled consequence retained, no extra XP',{at:returned.at,dead:end.dead,job:end.jobs})
+    await p.reload()
+    const restored=await engine()
+    const loaded=await restored.evaluate(id=>{
+      const t=getNpcCombatant(id)
+      return [t.dead,t.xpGiven,t.hostile,state.xpEarned,state.rounds,mapperSession.visit.deaths[id],mapperSession.visit.journal]
+    },id)
+    assert.deepEqual(loaded,[true,true,false,end.xp,end.ammo,true,end.jobs])
+    pass('Reloaded casualty, magazine and settled record',loaded)
   }catch(e){
     console.error('Current',JSON.stringify(await info().catch(()=>null)),JSON.stringify((await read()).last))
     throw e

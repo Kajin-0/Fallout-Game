@@ -148,7 +148,6 @@ export function createSession(root,kit,frame,options={}){
       frame.inert=true
       destination=null
       snapshotDoors(visit,session.map)
-      session.leaving?.()
       const record=await prepare(regionMap(root,visit,dest.map.id),kit)
       if(!frame.isConnected)return false
       const target=record.zone.mapper.scene
@@ -159,6 +158,9 @@ export function createSession(root,kit,frame,options={}){
       if(taken.has(cell))cell=[...W.paths(landing,{limit:3}).cost.keys()].find(p=>!taken.has(p))
       X.ensure(cell,'The landing is occupied.')
       record.zone.start=[cell.x,cell.y]
+      // Preserve a legal endpoint when the old map releases its grid.
+      // A suspended half-step would reappear frozen on the next visit.
+      session.settle()
       await api.enter(record.zone,record.blob)
       api.time(exit.minutes??2)
       telemetry.trips.push({from,to:visit.here,ms:Math.round(performance.now()-now)})

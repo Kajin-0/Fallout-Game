@@ -7,6 +7,8 @@ boot(async({p,pass,snap,assert,engine,file})=>{
     const reg=W.prototypes(await(await fetch('kit/catalog.json')).json())
     const make=(id,title,elevation)=>({...W.blank(reg,1672,960),id,title,spatial:1,spawn:[9,16],elevation})
     const up=make('sill','South platform',0)
+    const {x,y}=W.hex(up,3,7)
+    up.actors=[{id:'watch',name:'Watch',x,y,skin:'Jacket',ai:'patrol',patrol:[[15,7],[3,7]]}]
     up.objects=[{id:'access',proto:'frame',x:735,y:568,door:{open:false}}]
     const root=X.create('two-platforms','Lift station',up)
     const down=make('drain','Filter bed',-1)
@@ -30,9 +32,16 @@ boot(async({p,pass,snap,assert,engine,file})=>{
     window.testIdentity=player
     return {time:mapperSession.visit.minute,hp:state.hp}
   })
+  await f.waitForFunction(()=>getNpcCombatant('watch').movingPose>0)
   await snap('platform')
   await f.locator('[data-zone-prop=way-lift]').click()
   await f.waitForFunction(()=>ACTIVE_ZONE_ID==='mapper-drain'&&!mapperSession.busy)
+  const left=await f.evaluate(()=>{
+    const t=state.npcCombat['mapper-sill:watch']
+    return {x:t.x,y:t.y,pose:t.movingPose,grid:!!t.cell}
+  })
+  assert(left.y===384&&Number.isInteger((left.x-117)/84)&&!left.pose&&!left.grid,JSON.stringify(left))
+  pass('Departure during patrol releases the grid and parks the walker on a legal step',left)
   await snap('filter')
   assert.deepEqual(await f.evaluate(()=>[player.cell.col,player.cell.row,mapperSession.map.elevation]),[9,16,-1])
   assert.deepEqual(await f.evaluate(()=>Object.keys(SERVANTS_ZONES).filter(n=>n.startsWith('mapper-'))),['mapper-drain'])

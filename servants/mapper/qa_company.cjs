@@ -19,8 +19,18 @@ boot(async({p,engine,snap,pass,assert})=>{
     const s=mapperSession,cp=state.companion,site=s.visit.here
     let prev
     const log=window.followerLog={crossings:0,motion:0,max:0,poses:[],inside:0}
+    const draw=castFrame
+    log.draws=0;log.walk=[];log.wrong=0
+    castFrame=function(g,skin,row,pose,x,y,...rest){
+      if(cp===state.companion&&skin===cp.skin&&x===cp.x&&y===cp.y&&cp.movingPose){
+        if(pose==='pistol/Walk:'+(cp.movingPose-1))log.draws++
+        else log.wrong++
+        if(!log.walk.includes(pose))log.walk.push(pose)
+      }
+      return draw(g,skin,row,pose,x,y,...rest)
+    }
     const sample=()=>{
-      if(cp!==state.companion||site!==s.visit.here)return
+      if(cp!==state.companion||site!==s.visit.here){castFrame=draw;return}
       const m=s.zone.mapper
       if(prev){
         const dist=Math.hypot(prev.x-cp.x,prev.y-cp.y)
@@ -48,6 +58,7 @@ boot(async({p,engine,snap,pass,assert})=>{
     await io.shot('02-follow')
     const motion=await io.f.evaluate(()=>followerLog)
     assert(motion.motion>=8&&motion.max<18&&motion.crossings===0&&motion.poses.length>=6)
+    assert(motion.walk.length>=6&&motion.draws>8&&!motion.wrong&&!motion.inside,JSON.stringify(motion))
     pass('Follower moving at paid stride, no wall crossings or duplicate markers',{motion,start})
     await io.exit('square','square')
     const landing=await check()

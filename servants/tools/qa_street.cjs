@@ -197,13 +197,16 @@ if(out)fs.mkdirSync(out,{recursive:true});
       await setup([900,515],null);recruitCompanion2274(id);
       const cp=state.companion,from=activeNearest(530,414);
       place(cp,from.x,from.y);
-      const keys=new Set(),dirs=new Set();let peak=0,travel=0,crossings=0,draws=0;
+      const keys=new Set(),dirs=new Set(),rendered=new Set();let peak=0,travel=0,crossings=0,draws=0;
       const strip=document.createElement('canvas');strip.width=8*165;strip.height=186;
       const g=strip.getContext('2d');g.fillStyle='#49433f';g.fillRect(0,0,strip.width,strip.height);
       const draw=castFrame;
       castFrame=function(g,skin,row,pose,...rest){
-        if(skin===cp.skin&&(id==='bex'?pose===2*cp.movingPose-1:
-          String(pose).startsWith(maleMotion.family(cp.weapon)+'/Walk:')))draws++;
+        // The holstered Jacket cycle and the Vest strip both have numeric
+        // keys. The armed male walk is exercised in mapper/qa_company.
+        const exact=id==='bex'?skin==='Jacket'&&pose===2*cp.movingPose-1:
+          skin==='Vest'&&!humanFrames[skin]&&pose===cp.movingPose;
+        if(skin===cp.skin&&exact){draws++;rendered.add(cp.movingPose)}
         return draw(g,skin,row,pose,...rest);
       };
       try{
@@ -224,8 +227,8 @@ if(out)fs.mkdirSync(out,{recursive:true});
       const x=cp.x;place(player,1200,400);stepScene(5);
       const saved=saveSlot21(2)&&loadSlot21(2);
       const stayed=x===state.companion.x;cp.waitingZone=null;
-      return {pass:peak<7&&!crossings&&travel>100&&keys.size===8&&draws>8&&stop&&stayed&&saved,
-        peak,crossings,travel,keys:[...keys],dirs:[...dirs],draws,stop,stayed,saved};
+      return {pass:peak<7&&!crossings&&travel>100&&keys.size===8&&rendered.size===8&&draws>8&&stop&&stayed&&saved,
+        peak,crossings,travel,keys:[...keys],dirs:[...dirs],rendered:[...rendered],draws,stop,stayed,saved};
     },id);
     if(out)fs.writeFileSync(path.join(out,id+'-walk.png'),Buffer.from((await ev(()=>window.gait)).split(',')[1],'base64'));
   }
