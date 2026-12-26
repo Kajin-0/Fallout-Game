@@ -30,6 +30,10 @@ class MapperHandler(http.server.SimpleHTTPRequestHandler):
         return str(file)
 
     def send_head(self):
+        if self.headers.get("Host") not in {
+                f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}"}:
+            self.send_error(403, "Local read-only server")
+            return None
         path = urlsplit(self.path).path
         if path == "/playtest.html":
             # Use the live entry point and its script order. Only the mapper
@@ -47,7 +51,7 @@ class MapperHandler(http.server.SimpleHTTPRequestHandler):
             return None
         if path in ("/", "/mapper"):
             self.send_response(302)
-            self.send_header("Location", "/mapper/")
+            self.send_header("Location", self.server.entry if path == "/" else "/mapper/")
             self.end_headers()
             return None
         return super().send_head()
@@ -70,6 +74,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kit", type=Path, required=True)
     parser.add_argument("--port", type=int, default=8174)
+    parser.add_argument("--game", action="store_true", help="Open Dry Wells directly")
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
     if not (args.kit / "catalog.json").is_file():
@@ -77,7 +82,9 @@ if __name__ == "__main__":
     with Server(("127.0.0.1", args.port), MapperHandler) as httpd:
         httpd.kit = args.kit.resolve()
         httpd.verbose = args.verbose
-        print(f"World Mapper   http://127.0.0.1:{httpd.server_port}/mapper/", flush=True)
+        httpd.entry = "/mapper/game.html" if args.game else "/mapper/"
+        title = "Dry Wells" if args.game else "World Mapper"
+        print(f"{title}   http://127.0.0.1:{httpd.server_port}{httpd.entry}", flush=True)
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:

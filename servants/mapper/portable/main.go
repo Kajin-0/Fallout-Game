@@ -21,9 +21,10 @@ import (
 )
 
 type site struct {
-	root *os.Root
-	host string
-	play []byte
+	root  *os.Root
+	host  string
+	play  []byte
+	entry string
 }
 
 var types = map[string]string{
@@ -42,7 +43,10 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	url := r.URL.Path
 	switch url {
-	case "/", "/mapper":
+	case "/":
+		http.Redirect(w, r, s.entry, http.StatusFound)
+		return
+	case "/mapper":
 		http.Redirect(w, r, "/mapper/", http.StatusFound)
 		return
 	case "/mapper/":
@@ -91,6 +95,8 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func run() error {
+	baseName := strings.TrimSuffix(filepath.Base(os.Args[0]), filepath.Ext(os.Args[0]))
+	game := flag.Bool("game", strings.EqualFold(baseName, "DryWells"), "Play the settlement directly")
 	port := flag.Int("port", 8175, "Loopback port")
 	auto := flag.Bool("open", runtime.GOOS == "windows", "Open the default browser on Windows")
 	flag.Parse()
@@ -107,7 +113,7 @@ func run() error {
 		return err
 	}
 	defer root.Close()
-	for _, file := range []string{"kit/catalog.json", "servants/mapper/index.html", "servants/mapper/mile-nine-b.json"} {
+	for _, file := range []string{"kit/catalog.json", "servants/mapper/index.html", "servants/mapper/mile-nine-b.json", "servants/mapper/game.html", "servants/mapper/dry-wells.json"} {
 		if _, err := root.Stat(filepath.FromSlash(file)); err != nil {
 			return errors.New("Extract the entire ZIP before starting World Mapper.")
 		}
@@ -126,15 +132,26 @@ func run() error {
 		return fmt.Errorf("cannot open %s. Close the old launcher or choose another --port", host)
 	}
 	defer listener.Close()
-	url := "http://" + host + "/mapper/"
-	fmt.Println("World Mapper  ", url)
+	entry := "/mapper/"
+	title := "World Mapper"
+	if *game {
+		entry = "/mapper/game.html"
+		title = "Dry Wells"
+	}
+	url := "http://" + host + entry
+	fmt.Println(title, "  ", url)
+	if *game {
+		fmt.Println("F1 controls. F6 quick save. F7 load, export or start again.")
+	} else {
+		fmt.Println("Open a project, then press F5 to play or return.")
+	}
 	fmt.Println("Keep this window open. Press Ctrl+C to stop.")
 	if *auto && runtime.GOOS == "windows" {
 		if err := exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", url).Start(); err != nil {
 			fmt.Println("Open the address above in a desktop browser.")
 		}
 	}
-	server := http.Server{Handler: &site{root, host, play}, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second}
+	server := http.Server{Handler: &site{root, host, play, entry}, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second}
 	return server.Serve(listener)
 }
 
