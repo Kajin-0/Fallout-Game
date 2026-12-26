@@ -72,11 +72,12 @@ export function checkContent(root) {
   }
   function effect(e,s){
     if(e===undefined)return
-    only(e,['once','set','tokens','bag','caps','xp','heal','harm','minutes','standing','quest','note','alarm'],s)
+    only(e,['once','set','tokens','issue','bag','caps','xp','heal','harm','minutes','standing','quest','note','alarm'],s)
     check(!e.once||validId(e.once),'Invalid claim at '+s)
     if(e.set)check(validFlags(e.set),'Invalid flags at '+s)
     if(e.standing)check(pairs(e.standing,(k,v)=>validId(k)&&integer(v,-100,100)),'Invalid standing at '+s)
     if(e.tokens)check(counts(e.tokens,tokens,-99999),'Unknown pocket item or count at '+s)
+    if('issue' in e)check(tokens.includes(e.issue)&&!Object.hasOwn(e.tokens||{},e.issue),'Invalid or repeated issue at '+s)
     if(e.bag)check(counts(e.bag,supplies,-99999),'Unknown goods or count at '+s)
     for(const k of ['xp','caps','heal','harm','minutes'])if(k in e)check(integer(e[k],k==='caps'?-99999:0),'Invalid '+k+' at '+s)
     if(e.note)check(text(e.note,240),'Long or invalid note at '+s)
@@ -86,7 +87,7 @@ export function checkContent(root) {
       check(Object.hasOwn(quests,id)&&stages.includes(state)&&(!ending||state!=='open'&&Object.hasOwn(quests[id].endings||{},ending)),
         'Unknown job or ending at '+s)
     }
-    const prize=e.xp>0||e.caps>0||[...Object.values(e.bag||{}),...Object.values(e.tokens||{})].some(n=>n>0)||e.standing
+    const prize=e.issue||e.xp>0||e.caps>0||[...Object.values(e.bag||{}),...Object.values(e.tokens||{})].some(n=>n>0)||e.standing
     check(!prize||e.once||e.quest,'Rewards need a unique claim or job change at '+s)
   }
   const hero=root.hero||{}

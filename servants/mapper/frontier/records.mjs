@@ -125,6 +125,16 @@ export function slotsFor(root,reg,rules,store,scope='release'){
       record.road.verges=1
     }
     const r=validate(record,root,reg,rules)
+    // Earlier journeys marked receipt of the signed carbon in dialogue
+    // but put it in the pocket only upon a second action at the desk.
+    // Honour the original decision. Never claim the imprint or its XP.
+    const v=r.field?.visit
+    if(v?.rewards.hearing&&['tip','bolt'].includes(v.journal['early-grave']?.ending))v.flags['fitch-spill']=true
+    if(root.tokens?.carbon&&v?.rewards.hearing&&v.flags['fitch-copy']&&!v.tokens.carbon&&
+       ['tip','talk','bolt'].includes(v.journal['early-grave']?.ending)){
+      v.tokens.carbon=1
+      if(['inhalation','riot','rail'].some(k=>v.tokens[k]))r.state.story.fitchContradictions=true
+    }
     // A save from before the siding opened may already be in Modoc.
     // The journey itself, including an interrupted trip, stays intact.
     if(root.routes?.sites?.redding?.map&&r.road.visits.modoc)r.road.known.redding=true

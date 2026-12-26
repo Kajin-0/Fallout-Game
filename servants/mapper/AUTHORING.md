@@ -147,6 +147,10 @@ Pre-verge campaign imports first validate on the original road. If a living pers
 
 The browser checks are `qa_switches.cjs` (optional exported watch save after the local URL) and `qa_editlight.cjs`. The second compares the exposed and screened cells in the two fights and checks that the rehearsal wrote no campaign data.
 
+### One clue through several routes
+
+Use `"issue":"carbon"` inside an effect to put a unique clue in the pocket only when it is missing. The item must exist in the project token catalog. Use a named once-only award or a quest transition. Don't adjust the same item with `tokens` in that effect. In **Unverified**, taking the document and making a plate impression can happen in either order. The later challenge needs two different deaths. A carbon and a correction count, as do two originals if the player took the service lane.
+
 ### Swapping a fitting
 
 The Redding boarding camp has two fittings by the wash house. In **F4 → Image** try the `r-cold` switch at night. The fire, reflected boiler light and wet towel should all respond together. To make a new pair, give two passable, non-interactive props the same decoration flag in **Light**. Check **Hide when set** for the original. The other piece appears only when the flag is true. Any hidden lamp loses its glow and beam. For a third lamp that should stay visible while losing power, enter the same key as a local outage.

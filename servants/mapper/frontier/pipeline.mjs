@@ -1,6 +1,7 @@
 // The service road is the last common address recorded by Vault City.
 // Both road signs and the bypass have to be reached on foot.
 import {plot,register,light,low,narrow,flat,look,use,weapon,link,mix,yes,no,node,opt,leave,talk,flag} from './author.mjs'
+import {gallery,hearingDesk} from './verdict.mjs'
 import {appendChanges} from './amendments.mjs'
 import {rulings} from './bond.mjs'
 const mass={sight:true,channels:{shot:true,cover:.94,sound:.5,damage:true,light:.76}}
@@ -31,6 +32,7 @@ function road(b,seed){
 function work(root,reg){
   const b=register(root,plot(reg,'chain','Corrections · The dragging wheel',2048,1120),'city')
   road(b,882)
+  if(reg.has('tied-track'))gallery(b)
   root.tokens.chain='Axle chain'
   const ending={
     idle:'You swing the cart downhill. The wheel turns. A loop feeds through your hasp. The rest of the chain snaps tight.',
@@ -91,7 +93,8 @@ function work(root,reg){
 }
 function hearing(root){
   const done=(ending,copy=true,cost={})=>({once:'hearing',xp:40,quest:{id:'early-grave',state:'done',ending},
-    set:{'fitch-left':ending,'fitch-cup':!['tip','bolt'].includes(ending),...copy&&{'fitch-copy':true}},...cost})
+    ...copy&&{issue:'carbon'},set:{'fitch-left':ending,'fitch-cup':!['tip','bolt'].includes(ending),
+      'fitch-spill':['tip','bolt'].includes(ending),...copy&&{'fitch-copy':true}},...cost})
   const clue='A freight rider saw the scales ring. The Title Guild already has your claim. What’s under the cup is a witness statement. It says he saw you die tomorrow.'
   root.quests['early-grave']={title:'Unverified',summary:'The wire has declared you dead. Find out what the man at the table is doing or take the service path behind him.',
     goals:[{text:'Get the name on the certificate, or slip away.',done:{any:[yes('fitch-copy'),yes('fitch-bypass'),{dead:'fitch'}]}},
@@ -120,13 +123,14 @@ function hearing(root){
     opt('Reach under the cup.',null,'reach'),
     {label:'Draw on him before they lift the rifles.',fight:true,apply:{alarm:'indenture-agents'}},
     leave('Back away toward the pipe gallery.')
-  ],{wrong:question,names,reach,tip:node('He looks down. You tip the whole table into the rifle stocks. It makes a lovely noise.',leave('Get clear.')),
+  ],{wrong:question,names,reach,tip:node('He looks down. You tip the table into the rifle stocks and catch the blue sheet. It makes a lovely noise.',leave('Get clear.')),
     out:end,bolt:node('The cup hits the gravel. A splinter tears your palm. You have the page, and they have the handle.',leave('Go.')),
     later:second},[{when:{quests:{'early-grave':'done'}},node:'later'}])
   talk(root,'early-copy',clue,[
-    opt('Slide the carbon out under the cup. Let him go on reading.',done('lift',true,{tokens:{carbon:1}}),'lift',
+    opt('Slide the carbon out under the cup. Let him go on reading.',done('lift'),'lift',
       {sneaking:true,quests:{'early-grave':'open'},not:{claimed:'certificate'}}),
-    opt('Press the date into the collar plate.',{once:'certificate',set:{'fitch-copy':true},tokens:{carbon:1},xp:14},'take',{not:{any:[{claimed:'certificate'},{tokens:{carbon:1}}]}}),
+    opt('Press the date into the collar plate.',{once:'certificate',set:{'fitch-copy':true},issue:'carbon',xp:14},'take',
+      {not:{any:[{claimed:'certificate'},yes('fitch-left','lift')]}}),
     leave('Leave the original.')],{lift:node('The blue ink comes off on your thumb. Neither rifle moves. The wire went out this morning. He signs as a witness to your death tomorrow.',leave('Pocket it.')),take:node('Cause of death, exposure. Barnaby Fitch, examiner. The perforations fit the plate perfectly.',
       leave('Fold it away.'))})
   talk(root,'gallery','A service lane runs parallel to the big pipe. Grease on the collars, fresh boot prints on the grating. The gallery opens onto the freight road.',[
@@ -145,6 +149,7 @@ export function pipeline(root,reg){
   appendChanges(root)
   const b=register(root,plot(reg,'scales','Gecko pipeline · The common scales',2120,1248),'city')
   road(b,199)
+  if(reg.has('tied-track')){gallery(b);hearingDesk(b)}
   b.wall('south',-1,8.25,'u',['safety-u',2,'safety-u'])
   b.wall('north',2,3,'u',['safety-u',1,'safety-u'])
   b.put('shield','pipes',826,458,{...mass,scale:1.18})

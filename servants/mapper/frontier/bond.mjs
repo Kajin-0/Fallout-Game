@@ -175,8 +175,9 @@ export function appealEffect(app,session,e){
     announce(r,now,'Keep the plate. Find a survey cradle in Gecko, Modoc or Redding.')
   }
   if(f['fitch-copy']){
+    const first=!r.events.signature
     r.events.signature=session.visit.flags['road-signature']||'estate'
-    announce(r,now,'The claim went out before the inspection. Confirmation dated tomorrow. Both impressions fit the plate.')
+    if(first)announce(r,now,'The claim went out before the inspection. Confirmation dated tomorrow. Both impressions fit the plate.')
   }
   refreshChanges(session)
   recordChanges(r,session,f)

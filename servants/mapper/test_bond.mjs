@@ -129,18 +129,46 @@ for(const id of outcomes)for(const pick of [0,1]){
   assert.equal(entry(f,d),'settled')
 }
 console.log('PASS',walked,'ruling × reply × approach cases. Active identity, matching credentials, time, cash, no second pass.')
-for(const paid of [false,true]){
+for(const node of ['start','reach','wrong'])for(const stampFirst of [true,false]){
+  const {v,f,s}=fixture('charter','unverified',false,'free',node==='start'?3:7)
+  const take=root.dialogues.fitch.nodes[node].choices.find(c=>c.apply?.once==='hearing')
+  const imprint=root.dialogues['early-copy'].nodes.start.choices.find(c=>c.apply?.once==='certificate')
+  assert(take&&matches(f,take.when))
+  const before=s.xp
+  for(const c of stampFirst?[imprint,take]:[take,imprint]){
+    assert(matches(f,c.when)&&apply(f,c.apply))
+    assert.equal(v.tokens.carbon,1)
+    assert(!apply(f,c.apply))
+  }
+  assert.equal(s.xp-before,54)
+  assert(!matches(f,imprint.when))
+}
+for(const bad of [{issue:'no-such-document',once:'tag'},{issue:'carbon'},{issue:'carbon',tokens:{carbon:1},once:'tag'}]){
+  const copy=structuredClone(root)
+  copy.dialogues['early-copy'].nodes.start.choices[0].apply=bad
+  assert.throws(()=>X.validate(copy,reg),/issue|unique claim/)
+}
+console.log('PASS talk, bolt and table tip before or after imprint, one document and at most one of each award')
+for(const paid of [false,true])for(const slip of [false,true]){
   const {r,f,s,v}=fixture('ncr','outsideBorn',false,'free',6)
   const d=root.dialogues.fitch
-  assert(apply(f,d.nodes.wrong.choices.find(c=>c.next==='out').apply))
+  const depart=slip?root.dialogues.gallery.nodes.start.choices.find(c=>c.apply?.once==='hearing'):
+    d.nodes.wrong.choices.find(c=>c.next==='out')
+  assert(apply(f,depart.apply))
+  assert.equal(v.tokens.carbon||0,slip?0:1)
   assert.equal(entry(f,d),'later')
   assert(apply(f,{set:{'g-letter':true}}))
-  assert.equal(entry(f,d),'coffee')
+  assert.equal(entry(f,d),slip?'pocket':'coffee')
+  const depose=d.nodes.stack.choices.find(x=>x.next==='depose')
+  assert(!matches(f,depose.when))
   for(const key of ['inhalation','rail']){
     const c=d.nodes.stack.choices.find(x=>x.next===key)
     if(key==='rail'){
       assert(!matches(f,c.when))
-      assert(!matches(f,d.nodes.stack.choices.find(x=>x.next==='depose').when))
+      // An untouched desk needs two originals. The signed carbon
+      // counts as the first death when the examiner handed it over.
+      assert.equal(matches(f,depose.when),!slip)
+      assert.equal(!!s.story.fitchContradictions,!slip)
       apply(f,{set:{'r-bell':'hand'}})
     }
     assert(matches(f,c.when))
@@ -148,6 +176,7 @@ for(const paid of [false,true]){
     assert(apply(f,take.apply)&&!apply(f,take.apply))
     assert(!matches(f,c.when))
   }
+  assert(matches(f,depose.when))
   assert.equal(s.story.fitchContradictions,true)
   const cash=s.caps
   const grant=(paid?d.nodes.stack:d.nodes.depose).choices.find(c=>c.apply?.once==='last-run')

@@ -102,6 +102,12 @@ export function apply(session,e){
     v.standing[key]=Math.min(100,Math.max(-100,(v.standing[key]||0)+n))
     events.push(key+' '+(n>=0?'+':'')+n)
   }
+  // Distinct routes can establish the same evidence. Taking a second
+  // impression can advance the case, never multiply the document.
+  if(e.issue&&!v.tokens[e.issue]){
+    v.tokens[e.issue]=1
+    events.push('+1 '+root.tokens[e.issue])
+  }
   for(const [target,changes,label] of [[s.bag,e.bag,api.item],[v.tokens,e.tokens,k=>root.tokens[k]]]){
     for(const [k,n] of entries(changes)){
       target[k]=(target[k]||0)+n

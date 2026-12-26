@@ -84,6 +84,8 @@ function north(ctx,page=ctx.p,track=console.log){
     await io.pick('who signed')
     await io.pick('keep the signed carbon')
     await io.pick('Leave him')
+    await io.idle()
+    assert.equal((await io.read()).keys.carbon,1,'Fitch gave you the sheet before the imprint')
     await io.use('part-desk')
     await io.pick('Press the date')
     await io.pick('Fold it away')

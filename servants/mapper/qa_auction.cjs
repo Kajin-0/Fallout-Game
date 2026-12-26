@@ -87,7 +87,15 @@ boot(async({engine,p,snap,assert,pass,file})=>{
       if(id==='bell'){
         await io.pick('Come back then')
         await io.pick('Get clear')
-        assert.equal((await current()).road.events.fitch,'tip')
+        const tipped=await current()
+        assert.equal(tipped.road.events.fitch,'tip')
+        assert.equal(tipped.field.visit.tokens.carbon,1)
+        assert(tipped.field.visit.flags['fitch-spill'])
+        const old=structuredClone(tipped)
+        delete old.field.visit.tokens.carbon
+        delete old.field.visit.flags['fitch-spill']
+        const fixed=await p.evaluate(r=>frontierTrial.repo.unpack(JSON.stringify(r)),old)
+        assert.deepEqual(fixed,tipped,'restore a missing carbon and spilled drink without issuing XP')
       }else{
         await io.pick('Draw on him')
         await io.wait(()=>inBattle())
