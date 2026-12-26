@@ -368,6 +368,49 @@
     }
     return requests;
   }
+  // The adjacent district owns unique residents. Their full sheets can
+  // take hundreds of ms to decode during travelToZone's first paint.
+  // Reuse the current frame's bounded bitmap store, never a second copy.
+  window.prepareDistrictCast=(id,pages)=>{
+    const z=SERVANTS_ZONES[id];
+    if(!z||!pages||!ready)return;
+    if(window.mapperDistrict?.pending)return;
+    // Exterior arrivals see the street before the private rooms. Reserve
+    // the dog and street residents before optional head and indoor pages.
+    const actors=(z.zoneActors||[]).filter(t=>!t.buildingId);
+    const jobs=[],frames=new Map();
+    const limit=pages.stats().limit;
+    const compact=limit<=144*1048576;
+    if(z.dogStops){
+      const sheet=yardDog.page(),d=state.dog;
+      jobs.push([sheet]);
+      if(compact){
+        const clip=!d?.dead&&['walk','run'].includes(d?.clip)?d.clip:'idle';
+        const dir=Number.isInteger(d?.dir)?d.dir:0;
+        frames.set(sheet,dogAtlas.frames[clip].flatMap(f=>f[dir]||f[0]));
+      }
+    }
+    for(const t of actors)if(cityCast.has(t.skin)){
+      const sheet=cityCast.page(t.skin);
+      jobs.push([sheet]);
+      if(compact)frames.set(sheet,cityFrames[t.skin].idle.flat(2));
+    }
+    jobs.push(...castRequests({actors}));
+    for(const t of actors)if(t.appearance)jobs.push([Appearance.page(t.appearance)]);
+    const seen=new Set();
+    let room=limit*.8;
+    const list=jobs.filter(([im,w])=>{
+      if(!im?.naturalWidth||seen.has(im))return false;
+      seen.add(im);
+      const size=4*Math.ceil(w||im.naturalWidth)*im.naturalHeight;
+      if(size>room)return false;
+      room-=size;
+      return true;
+    });
+    const route=window.mapperDistrict={id,pages,pending:true};
+    pages.warm(list,()=>route===window.mapperDistrict&&window.frameElement?.isConnected,frames)
+      .catch(()=>{}).finally(()=>{route.pending=false});
+  };
   window.primeMapperLocals=()=>{
     const first=window.frameElement?.firstRoom;
     if(first)first.bitmaps.warm(castRequests(first.map)).catch(()=>{});

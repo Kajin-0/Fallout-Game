@@ -42,7 +42,12 @@ export function neighborhood({limit=(navigator.deviceMemory<=4?144:400)*1048576}
     peak=Math.max(peak,total)
     loads++
   }
-  async function warm(records,valid=()=>true){
+  async function warm(records,valid=()=>true,frames){
+    // On small caches an incoming street can evict its own earliest
+    // sheets. Retain the requested pose cycles in the existing crop LRU.
+    function retain(im){
+      if(frames?.has(im)&&valid())for(const [u,v,w,h] of frames.get(im))cell(im,u,v,w,h)
+    }
     if(typeof createImageBitmap!=='function')return
     const queue=new Map()
     for(const [im,width] of records){
@@ -50,21 +55,24 @@ export function neighborhood({limit=(navigator.deviceMemory<=4?144:400)*1048576}
       const w=Math.ceil(width||im.naturalWidth)
       if(w*im.naturalHeight*4>limit)continue
       if(!lookup(im,w,im.naturalHeight))queue.set(im,Math.max(w,queue.get(im)||0))
+      else retain(im)
     }
     async function pump(){
       while(queue.size&&valid()){
         const [im,w]=queue.entries().next().value
         queue.delete(im)
         if(pending.has(im))await pending.get(im)
-        if(!valid()||lookup(im,w,im.naturalHeight))continue
+        if(!valid())continue
+        if(lookup(im,w,im.naturalHeight)){retain(im);continue}
         const read=decode(im,w,im.naturalHeight).catch(()=>{failed++}).finally(()=>pending.delete(im))
         pending.set(im,read)
         await read
+        retain(im)
       }
     }
     await Promise.all([pump(),pump()])
   }
-  function blit(g,im,u,v,w,h,x,y,dw,dh){
+  function cell(im,u,v,w,h){
     const id=keys.get(im)
     if(!id)return false
     const key=id+'/'+u+'/'+v+'/'+w+'/'+h
@@ -82,6 +90,11 @@ export function neighborhood({limit=(navigator.deviceMemory<=4?144:400)*1048576}
       crops.write(key,out,4*out.width*out.height)
       tile=out
     }
+    return tile
+  }
+  function blit(g,im,u,v,w,h,x,y,dw,dh){
+    const tile=cell(im,u,v,w,h)
+    if(!tile)return false
     hits++
     g.drawImage(tile,4,4,w,h,x,y,dw,dh)
     return true

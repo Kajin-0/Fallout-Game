@@ -94,6 +94,7 @@ export async function connect(hooks,tell){
     actor:(id,zone)=>getNpcCombatant(id,zone),
     battle:inBattle,engaged:hasEngagedHostile,
     preload:(map,bitmaps,valid)=>window.mapperLanding(map,bitmaps,valid),
+    prepareDistrict:(id,bitmaps)=>window.prepareDistrictCast(id,bitmaps),
     launch:(zone,blob,session)=>window.startMapperPlay(zone,blob,hooks.menu,session)
   }
 }

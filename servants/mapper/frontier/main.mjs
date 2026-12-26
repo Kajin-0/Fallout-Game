@@ -176,8 +176,17 @@ function dismissed(cp){
   checkpoint()
 }
 let approach
+function adjacentDistrict(id,session){
+  if(id===root.routes.sites.city?.map&&params.get('prefetch')!=='local'){
+    live.prepareDistrict('outerCourtyard',session.bitmaps)
+  }
+}
 function prepareRoad(id){
-  if(field)return field.scoutRoad(id)
+  if(field){
+    field.scoutRoad(id)
+    adjacentDistrict(id,field)
+    return
+  }
   if(!id||busy||!live||approach?.id===id||params.get('prefetch')==='local')return
   const owner=frame,job=approach={id}
   const valid=()=>approach===job&&!busy&&!field&&frame===owner&&owner.isConnected
@@ -233,6 +242,7 @@ async function mountMap(id,restore,reentry=false,entry){
       s.openRoad=road
       s.evacuated=(key,map)=>C.evacuated(active.road,map,key)&&!s.visit.deaths[key]
       s.entered=()=>{
+        adjacentDistrict(s.visit.here,s)
         if(!s.busy)leavesCity(s,active.road)
         roadFacts(app,s)
         settlementFacts(app,s)
@@ -253,6 +263,7 @@ async function mountMap(id,restore,reentry=false,entry){
   // Warm the incoming cast at the same time as the new floor and graph.
   const source=frame
   live.preload(X.page(root,id),session.bitmaps,()=>source===frame&&source.isConnected).catch(()=>{})
+  adjacentDistrict(id,session)
   const begin=performance.now()
   const {zone,blob}=await session.prepare()
   timing?.mark('room preparation',begin,id)

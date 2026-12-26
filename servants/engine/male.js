@@ -727,7 +727,13 @@ const combatPages=(()=>{
     }
     if(window.mapperSession?.bitmaps?.blit(g,img,u,v,w,h,x,y,dw,dh))return;
     const bm=pages.get(img);
-    if(!bm||!g.canvas||armorSize>164)return g.drawImage(img,u,v,w,h,x,y,dw,dh);
+    if(!bm||armorSize>164){
+      // A district can share the incoming cast cache through the handoff.
+      // Keep the ordinary resident page and original source as fallbacks.
+      const arriving=!window.mapperSession&&window.mapperDistrict;
+      if(arriving&&arriving.id===window.ACTIVE_ZONE_ID&&arriving.pages.blit(g,img,u,v,w,h,x,y,dw,dh))return;
+      return g.drawImage(img,u,v,w,h,x,y,dw,dh);
+    }
     const sx=bm.width/img.naturalWidth,sy=bm.height/img.naturalHeight;
     g.drawImage(bm,u*sx,v*sy,w*sx,h*sy,x,y,dw,dh);
   }

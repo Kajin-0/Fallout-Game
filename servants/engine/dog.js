@@ -207,5 +207,5 @@ const yardDog = (() => {
       ctx.restore();
     }});
   }
-  return {load,enter,tick,enqueue,sample,here,occupies,react,stay,interact,examine,silhouette,marker,bounds,aim};
+  return {load,page:()=>sheet,enter,tick,enqueue,sample,here,occupies,react,stay,interact,examine,silhouette,marker,bounds,aim};
 })();
