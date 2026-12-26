@@ -5550,6 +5550,10 @@ function toward(dx,dy){
 const shiftShadows=new Map();
 const gatePoses=new Map();
 function drawCast(skin,row,pose,x,y,h,hero=false,actorId='',npcIdentity=''){
+  // The final rifle scoop on these suits leaves the support hand off the
+  // stock. Use their seated grip for the actor, stencil and shadow together.
+  // Keep the gear clock and logical pose unchanged.
+  if(pose==='huntingRifle/Equip:5'&&(skin==='Metal'||skin==='Jacket'||skin==='Leather'))pose='huntingRifle/Idle:0';
   const identity=hero?state.appearance:Appearance.clean(npcIdentity);
   if(hero&&player.moving&&typeof pose==='string'&&pose.includes('/Walk:')){
     const [dx,dy]=maleMotion.stance(skin,row,pose,h);
