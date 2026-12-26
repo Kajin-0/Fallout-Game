@@ -41,7 +41,27 @@ def protected_region(name, v, faces):
     elif name == 'Rat':
         inside = (-y >= .496) & (h >= .105)
     elif name == 'Gecko':
-        inside = (-y >= .38) & (h >= .69)
+        # Frill edges and rear crest sit behind the narrow jaw line.
+        inside = ((-y >= .346) & (h >= .69)) | ((-y >= .298) & (h >= .756))
+        inside |= (-y >= .20) & (h >= .812)
+        # A box around the frills would weld the shoulders to the skull.
+        # In this reviewed lateral slice the two shoulder islands are
+        # disconnected from the frills. Exclude precisely these islands.
+        from scipy.sparse import coo_matrix
+        from scipy.sparse.csgraph import connected_components
+        lateral=(h>.58)&(-y>.17)&(np.abs(x)>.117)
+        f=faces[lateral[faces].all(1)]
+        edge=f[:,[0,1,1,2,2,0]].reshape(-1,2)
+        graph=coo_matrix((np.ones(len(edge)),edge.T),shape=(len(v),len(v)))
+        _,label=connected_components(graph,directed=False)
+        seeds=lateral&(h<.605)&(-y<.480)
+        roots=np.unique(label[seeds])
+        roots=roots[np.bincount(label)[roots]>1000]
+        shoulder=np.isin(label,roots)
+        if (len(roots)!=2 or shoulder.sum()!=72568 or h[shoulder].max()>.842 or
+                (-y[shoulder]).max()>.78 or h[shoulder].min()<.579):
+            raise ValueError('Review the shoulder boundary on the specific source')
+        inside[shoulder]=False
     elif name == 'Vault':
         # Accepted R16 rest in metres. The lowest forward chin point is
         # above 1.54. Cover the collar and expand two triangle rings.
