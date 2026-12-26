@@ -26,7 +26,14 @@ def link(root,old,new,name):
         if rec['actor']!=name:raise ValueError('Actor mismatch')
         for src in (file,idx):
             dest=dst/src.name
-            if not dest.exists():os.link(src,dest)
+            if dest.exists():continue
+            if src==idx and rec.get('clock')!=rows[key]['clock']:
+                # Same raster, newly authored playback transitions. Never
+                # rewrite a JSON hardlink in the previous stage.
+                rec['clock']=rows[key]['clock']
+                dest.write_text(json.dumps(rec,sort_keys=True,separators=(',',':'))+'\n')
+            else:
+                os.link(src,dest)
         found.append(key)
     print(name,'seeded',len(found),'of',sum(r['mode']=='new review' for r in rows.values()),flush=True)
 

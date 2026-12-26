@@ -23,9 +23,11 @@ def clock(actor,key,take):
         assert len(values)==n and min(values)>0,(key,values)
         return Clock(list(values),source,events or {},rules,transitions or [])
     idle=carry+('/Ready' if carry=='spear' else '/Idle')
+    if timed and carry=='body':
+        return sheet([r['ms'] for r in take.meta],'terminal study',timed_rows(),[],hold_last=True)
     if timed:
         return sheet([r['ms'] for r in take.meta],'authored preview',timed_rows(),
-                     ['free/Idle' if name in ('Throw','Unequip') else idle],reference_duration=None)
+                     ['free/Idle' if name in ('Throw','Cast','Unequip') else idle],reference_duration=None)
     if name in ('High','Low') and carry=='pistol':
         high=name=='High'
         edges=[0,105,215,355,440,540,685,805,910,1010] if high else [0,115,290,375,485,645,770,875]
