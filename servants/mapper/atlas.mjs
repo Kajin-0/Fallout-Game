@@ -59,6 +59,7 @@ export async function inspect(api,id,desk){
   const count=m=>p.layer==='terrain'?Object.values(m.terrain).filter(k=>k===p.id).length:m.objects.filter(o=>o.proto===p.id).length
   const total=X.documents(root).reduce((n,m)=>n+count(m),0)
   const facing=p.orientation||p.axis||'fixed'
+  const physical=p.channels?.move??!!p.foot.length
   const facts={'Family':p.family||p.layer,'Material':p.material||p.tags.join(' · '),'Orientation':facing,
     'Source':source.file.split('/').at(-1),'Crop':p.rect.join('  '),'Source pixels':p.pixels.join(' × '),'Placement':count(doc)+' here · '+total+' total',
     ...(p.legacyIssue?{'Compatibility only':p.legacyIssue}:{}),
@@ -76,7 +77,7 @@ export async function inspect(api,id,desk){
       row(select('gradeP','Grade',['A','B','C'],p.grade),toggle('approvedP','Approved',p.approved))+
       (p.layer==='props'?row(num('pinX','Anchor X',p.pivot[0],0,1,'any'),num('pinY','Anchor Y',p.pivot[1],0,1,'any'))+
         row(num('footX','Radius X',p.foot[0]||20,1,280),num('footY','Radius Y',p.foot[1]||12,1,280))+
-        toggle('physicalP','Set a solid footprint',p.foot.length>0):'')+
+        toggle('physicalP','Set a solid footprint',physical):'')+
       row(btn('applyP','Update','affirm'),btn('resetP','Restore')):'<p>Use World → Start project to edit shared defaults.</p>')+
     '<p id="inspectorError" class="error"></p></section></div>')
   const stage=$('inspectStage')
@@ -98,7 +99,7 @@ export async function inspect(api,id,desk){
     const g=canvas(Math.max(224,Math.ceil(r.x+r.w-l+25)),Math.ceil(Math.max(48,r.y+r.h+26)-t))
     g.translate(-l,-t)
     drawPiece(g,e,kit.art)
-    if(p.layer==='props'||p.layer==='walls')for(const shape of e.shapes){
+    if(e.solid)for(const shape of e.shapes){
       path(g,shape);g.fillStyle='#f092583b';g.fill();g.strokeStyle='#ff9966';g.stroke()
     }
     g.strokeStyle='#bcead9';g.beginPath();g.moveTo(-8,0);g.lineTo(8,0);g.moveTo(0,8);g.lineTo(0,-8);g.stroke()
@@ -117,10 +118,22 @@ export async function inspect(api,id,desk){
       const patch={approved:$('approvedP').checked,grade:value('gradeP')}
       if(value('matP'))patch.material=value('matP')
       if(value('familyP'))patch.family=value('familyP')
+      // Preserve independently authored masks and radii. Changing the
+      // collection or material must not turn collision back on.
+      const previous=root.prototypes?.[id]
+      if(previous?.channels)patch.channels={...previous.channels}
       if(p.layer==='props'&&!reset){
         patch.pivot=[number('pinX'),number('pinY')]
-        if($('physicalP').checked)patch.foot=[number('footX'),number('footY')]
-        else if(base.get(id).foot.length)patch.channels={move:false,sight:false,shot:false,interact:false,damage:false}
+        const solid=$('physicalP').checked
+        if(solid||p.foot.length)patch.foot=[number('footX'),number('footY')]
+        if(solid!==physical){
+          const defaults=base.get(id).channels?.move??!!patch.foot?.length
+          if(solid!==defaults)(patch.channels??={}).move=solid
+          else if(patch.channels){
+            delete patch.channels.move
+            if(!Object.keys(patch.channels).length)delete patch.channels
+          }
+        }
       }
       const orig=base.get(id)
       for(const k of Object.keys(patch))if(JSON.stringify(orig[k])===JSON.stringify(patch[k]))delete patch[k]

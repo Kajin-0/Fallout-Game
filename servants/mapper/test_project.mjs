@@ -71,6 +71,7 @@ pass('Door and window insertion consume exact joints, mismatched axis rejected')
 const sets=B.library(reg)
 assert(sets.length>=12)
 for(const part of sets){
+  assert(!part.objects.some(o=>reg.get(o.proto).legacyIssue),'Compatibility asset in '+part.id)
   const test=plain()
   const r=B.instance(test,reg,part,q(0,0))
   assert.equal(r.ids.size,part.objects.length)

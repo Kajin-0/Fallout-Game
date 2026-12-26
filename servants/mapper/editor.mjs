@@ -104,14 +104,32 @@ function selectMode(mode,selection=null) {
   update()
 }
 
+// Local prototype labels participate in exactly the same filters as
+// installed families. Keep the selected filter if it survives an undo.
+let collections=''
+function collectionMenu(pieces) {
+  const selector=$('family'),prior=selector.value
+  const families=[...new Set(pieces.map(p=>p.family).filter(Boolean))].sort()
+  const signature=JSON.stringify(families)
+  if(collections===signature)return
+  collections=signature
+  selector.replaceChildren(new Option('All collections',''))
+  for(const [name,value] of [['★ Favorites','*'],['Recently used','~']])selector.add(new Option(name,value))
+  for(const family of families)selector.add(new Option(family,family))
+  for(const bank of new Set(['F01',...pieces.map(p=>p.bank).filter(Boolean)]))
+    selector.add(new Option(({F01:'F01 · Original kit',F02:'F02 · Additions',F03:'F03 · Settlement'})[bank]||bank,bank))
+  if([...selector.options].some(o=>o.value===prior))selector.value=prior
+}
 function list() {
+  const all=[...kit.reg.values()]
+  collectionMenu(all)
   const words=$('search').value.toLowerCase().trim().split(/\s+/)
-  const pieces=[...kit.reg.values()].filter(p=>{
+  const pieces=all.filter(p=>{
     const family=$('family').value
     if (family==='*') {if(!desk.favorites.has(p.id))return false}
     else if(family==='~'){if(!desk.recent.includes(p.id))return false}
     else if(family && family!==p.family && family!==p.bank)return false
-    const term=[p.id,p.label,p.layer,p.family,p.bank,p.orientation,...p.tags].join(' ').toLowerCase()
+    const term=[p.id,p.label,p.layer,p.family,p.material,p.bank,p.orientation,...p.tags].join(' ').toLowerCase()
     return (ui.group==='all'||p.layer===ui.group) && words.every(w=>term.includes(w))
   })
   if($('family').value==='~')pieces.sort((a,b)=>desk.recent.indexOf(a.id)-desk.recent.indexOf(b.id))
@@ -184,7 +202,7 @@ function inspector() {
         '<div class="row">'+number('slope','Slope %',Math.round(en.slope*100),-100,100)+
         '<button id="resetShape">Reset</button></div></details>'
     }
-    if (p.layer!=='roof'&&!o.onRoof) html+=check('solid','Blocks movement',en.solid)+check('sight','Blocks sight',en.sight)
+    if (p.layer!=='roof'&&!o.onRoof) html+=check('solid','Blocks movement',en.solid)+check('sight','Blocks sight',en.flags.sight)
     if (p.layer==='props') {
       if(!o.onRoof)html+=check('container','Parts container',o.container)
       if(!o.container&&!o.action&&!o.footprints)html+=check('onRoof','Fit to roof',o.onRoof)
@@ -774,13 +792,15 @@ function create() {
 }
 function help() {
   const keys=[['Select and move','V'],['Place last piece','B'],['Find a piece','/'],['Free placement','Alt + drag'],
+    ['Sample piece / ground','E then click / Shift click'],['Inspect / turn / focus','I / T / Z'],
+    ['Finish polygon / remove vertex','Enter / Backspace'],['Cycle physical layers','F7'],
     ['Pan','Space + drag'],['Fit / actual size','F / 1'],['Set start','S'],['Grid / cutaway / collision','G / R / C'],
     ['Add or remove / single member','Shift / Ctrl click'],['Group / ungroup','Ctrl G / Shift Ctrl G'],
     ['Copy / paste at pointer','Ctrl C / Ctrl V'],['Paths and sight','P'],
     ['Duplicate / delete','Ctrl D / Del'],['Undo / redo','Ctrl Z / Shift Ctrl Z'],['Save in browser','Ctrl S'],
     ['Open / export file','Ctrl O / Shift Ctrl S'],['Play or return','F5']]
   show('Mapper shortcuts',keys.map(([title,combo])=>'<div class="line">'+title+'<kbd>'+combo+'</kbd></div>').join('')+
-    '<p>Scroll to zoom about the pointer. Terrain uses its own grid. Props snap to the movement hexes. Use the inspector for exact offsets.</p>')
+    '<p>Scroll to zoom about the pointer. F5 plays a temporary copy. In the separate game, F6 saves a journey and F7 opens its slots.</p>')
 }
 function toggle(k) {
   ui[k]=!ui[k]
@@ -882,12 +902,6 @@ function bind() {
     if (id) activate(id)
   }
   $('search').oninput=list
-  for(const [name,value] of [['★ Favorites','*'],['Recently used','~']])$('family').add(new Option(name,value))
-  for (const family of [...new Set(kit.catalog.pieces.map(p=>p.family).filter(Boolean))].sort()) {
-    $('family').add(new Option(family,family))
-  }
-  for(const bank of new Set(['F01',...kit.catalog.pieces.map(p=>p.bank).filter(Boolean)]))
-    $('family').add(new Option(({F01:'F01 · Original kit',F02:'F02 · Additions',F03:'F03 · Settlement'})[bank]||bank,bank))
   $('family').onchange=()=>{list();canvas.focus()}
   $('layers').onclick=e=>{
     const eye=e.target.closest('[data-hide]')?.dataset.hide

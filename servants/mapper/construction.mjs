@@ -268,7 +268,7 @@ export function library(reg){
   const cluster=(id,name,entries)=>sets.push({id,name,objects:entries.map(([proto,u,v,more],i)=>part('piece-'+i,proto,u,v,more))})
   cluster('yard','Fenced delivery corner',[['link-u',0,0],['link-u',1,0],['link-u',2,0],['link-v',0,0],['link-v',0,1],
     ['pallets',.85,.8],['boxes',2.16,.74],['handcart',1.14,2.35]])
-  cluster('draw-water','Water point',[['well',0,0],['cistern',1.57,.16],['hose',1.16,1.15,flat],['sump',.3,1.53,flat]])
+  cluster('draw-water','Water point',[['well',0,0],['drum',1.43,.39],['hose',1.16,1.15,flat],['sump',.3,1.53,flat]])
   cluster('loads','Loading apron',[['fork',0,0],['pallets',1.58,0],['crate',2.99,-.05,box],['jack',1.7,1.13,flat]])
   cluster('desk-set','Radio desk',[['office',0,0,{bundle:'desk'}],['radio',.24,0,{...flat,offset:[0,-54],bundle:'desk'}],['chair',0,1]])
   cluster('gate','Road barrier',[['safety-u',0,0],['gate-u',2.5,0],['lamp',3.65,0],['oil',.38,.91]])

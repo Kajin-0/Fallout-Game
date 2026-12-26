@@ -12,7 +12,7 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 | Base | Main, origin/main and live GitHub matched `0c1b51d9ec9a53b94357233468573ad0630e7996`. Tested F02 application `fd39173` |
 | Clock | 2026-12-26 UTC · 04:04:58 start, epoch 1798257898 · 16:39:58 feature freeze · 17:34:58 package gate · 18:04:58 hard stop, epoch 1798308298 |
 | Private record | Artifact ID `F03.osOZRRZg` · LAUNCH_BRIEF.md, CLOCK.txt, STATUS.txt, checkpoints, logs and proof |
-| Next | Capture the review, verify the extracted builds against the [Dry Wells plan](servants/mapper/DRY_WELLS.md) and retest the integrated tree. |
+| Next | Prepare the interactive review, verify the extracted builds against the [Dry Wells plan](servants/mapper/DRY_WELLS.md) and retest the integrated tree. |
 
 ### F03 acceptance
 
@@ -65,6 +65,9 @@ Updated 2026-12-26 · F03 Dry Wells · [Master plan and F01 brief](MASTER_PLAN.m
 
 - 07:32 UTC · +207 min · Saves, page loading and combat checkpoints `c161c54`, `8923bdf`, `ecee415`. The fast standing check agreed with the movement graph at 19,516 sites and passed 75 save tests. All 15,904,344 pixels matched across seven sampled combat pages. A four-map CPU trace saw intervals above 150 ms drop from 28 to six, walking intervals above that threshold from 12 to one. Transfers can still pause for over a second. Rejected two extra actor preloads. See logs/cpu-{slots,points,blob}, slots-negative and tileproof.
 - Underground test spent 5 AP and one round on steel without hurting either actor. Moved five paid steps around the obstruction, won the fight and checked the return visit. Two earlier runs exhausted their ammunition behind cover. All six continuous recordings decoded in full, 25 fps, 1536 × 960. See logs/paid-lane and proof/movies/reels.json. Seeded player rolls in encounter tests isolate visual noise from the test dice. Ordinary game rolls unchanged.
+
+- 07:48 UTC · +223 min · Checkpoints `d0f778c`, `b312532` and `f405fe5` cover both endpoints during undo with locked layers, the Repair cursor on a new relay and patrols interrupted during travel. On return the guard remains dead, with one bullet and 113 XP retained. Fixed the inherited street test to verify the actual Vest and holstered Jacket paths. Each made 64 draws covering all eight keys. Separately verified 105 armed follower draws through all eight pistol walk keys. See logs/relay-qa_author, step-last-qa_links, fallen-first, gait-pair-street and gait-lark-qa_company.
+- Rechecked all 14 assemblies after replacing the numbered cistern with a drum in the water point. Verified inspector defaults and overrides, four desktop sizes and two local journeys in one browser profile. A local 11:00 start in Well Square kept its own slots beside the release 10:00 start at South Yard. See logs/patterns, registry-qa_projects and desk-window-qa_workspace. The supplied original and F01/F02 documents stay unchanged.
 
 ## F02 archive
 
