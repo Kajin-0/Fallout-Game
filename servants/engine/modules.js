@@ -6598,7 +6598,7 @@ function renderVitals(){renderVitalsCE16()}
 function renderSlot(){
  if(pack18)return;
  const id=handAction(state),attack=unarmed(id),info=goods[id],battle=inBattle();
- if(info?.weapon&&!state.appearance)window.actorTakes?.prepare(playerSkin(),id);
+ if(info?.weapon)window.actorTakes?.prepare(playerSkin(),id);
  const mode=attack&&currentMode(id),aimed=mode?.aimed;
  syncAttackMode();
  $('#slotart').innerHTML=attack?'':icon(id);

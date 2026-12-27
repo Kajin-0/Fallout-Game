@@ -3,6 +3,7 @@
 // to frame, which would disguise dropped keys in the inventory redraw loop.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
+const look=process.env.LOOK||'';assert(['','A','B','C','D'].includes(look));
 const [file,out,actors='Vault',weapons='pistol,spear,huntingRifle,smg10',dirs='1',rates='25']=process.argv.slice(2);
 const cycles={smg10:10,pistol:10,pistol223:10,plasmaPistol:10,huntingRifle:9,spear:9,throwingSpear:9,ripper:5};
 const idle={spear:12,smg10:16};
@@ -54,9 +55,9 @@ async function check(){
   });
   for(const actor of actors.split(','))for(const id of weapons.split(',')){
    for(const d of [...dirs].map(Number))for(const hz of rates.split(',').map(Number)){
-    const config=await page.evaluate(async ({actor,id,d,hz,live,drawing})=>{
+    const config=await page.evaluate(async ({actor,id,d,hz,live,drawing,look})=>{
      window.checkpoint=null;Math.random=()=>.37;
-     restart();hide();setSize(148);
+     restart();hide();Appearance.apply(look);setSize(148);
      const wearId=actor==='Vault'?null:actor.toLowerCase();
      if(wearId)state.bag[wearId]=1;
      wear(state,wearId);
@@ -74,7 +75,7 @@ async function check(){
      return {swap,frames:swap+Math.round(1.2*hz),clip:{
        x:Math.round(Math.max(0,Math.min(896,r.x+player.x*r.width/ctx.canvas.width-310))),
        y:Math.round(Math.max(0,Math.min(476,r.y+player.y*r.height/ctx.canvas.height-278))),width:640,height:420}};
-    },{actor,id,d,hz,live,drawing});
+    },{actor,id,d,hz,live,drawing,look});
     if(video){
      for(let i=0;i<config.frames;i++){
       await page.evaluate(i=>advanceSample(i),i);
@@ -88,7 +89,7 @@ async function check(){
     report.rows.push(row);
     const poses=row.paints.map(p=>p[1]);
     const stow=poses.filter(k=>String(k).includes('/Unequip:'));
-    const look=poses.filter(k=>/^@(spear\/Idle|smg10\/Inspect):/.test(k));
+    const survey=poses.filter(k=>/^@(spear\/Idle|smg10\/Inspect):/.test(k));
     const ms=row.gate[1];
     assert.deepEqual(row.paints.map(p=>p[2]).filter(a=>a!==actor),[]);
     assert(row.paints.every(p=>p[3]===d));
@@ -106,7 +107,7 @@ async function check(){
      }
     }
     if(live&&!drawing){
-     for(const [capture,count] of [[stow,cycles[id]],[look,idle[id]]]){
+     for(const [capture,count] of [[stow,cycles[id]],[survey,idle[id]]]){
       if(count)assert.deepEqual(capture.map(k=>Number(k.split(':')[1])),Array.from({length:count},(_,i)=>i));
      }
     }

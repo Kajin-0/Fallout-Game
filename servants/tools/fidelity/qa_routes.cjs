@@ -3,6 +3,7 @@
 // and draw call. Inputs differ only in loadout, opponent and elapsed time.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
+const look=process.env.LOOK||'';assert(['','A','B','C','D'].includes(look));
 const [file,out,op='fire',acts='Vault',weapons='pistol',dirs='1',rates='25']=process.argv.slice(2);
 
 async function run(){
@@ -41,12 +42,12 @@ async function run(){
    for(const id of weapons.split(',')){
     await page.evaluate(async ({actor,id})=>{await window.actorTakes?.prepare(actor,maleMotion.family(id))},{actor,id});
     for(const d of [...dirs].map(Number))for(const hz of rates.split(',').map(Number)){
-     const r=await page.evaluate(({op,actor,id,d,hz})=>{
+     const r=await page.evaluate(({op,actor,id,d,hz,look})=>{
       const must=(v,m)=>{if(!v)throw Error(m+' '+[op,actor,id,d,hz])};
       window.audit=null;
       const miss=op==='counter',aimed=op==='fire'||op==='aim',burst=op==='burst';
       Math.random=()=>miss?.96:.12;
-      restart();hide();setSize(148);
+      restart();hide();Appearance.apply(look);setSize(148);
       const c=state.combat;
       const drops=()=>state.drops.filter(k=>k.id===id).map(k=>[k.qty,k.x,k.y,k.cellIdx]);
       const arm=actor==='Vault'?null:actor.toLowerCase();
@@ -97,7 +98,7 @@ async function run(){
       r.after=[c.ap,state.hp,c.foe.hp,mag.rounds,player.x,player.y,handAction(state)];
       window.audit=null;
       return r;
-     },{op,actor,id,d,hz});
+     },{op,actor,id,d,hz,look});
      report.trials.push(r);
      if(op==='fire'&&['pistol','pistol223'].includes(id)){
       assert.equal(r.events[0][1],.355);

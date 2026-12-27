@@ -59,7 +59,7 @@ def register(folder,out,actor,keys):
     return bank,files
 
 
-def stage(dest,combat,folder,actors,extras):
+def stage(dest,combat,folder,actors,extras,styles=None):
     source=Path('servants').resolve()
     out=dest/'servants'
     if dest.exists():raise FileExistsError(dest)
@@ -71,7 +71,8 @@ def stage(dest,combat,folder,actors,extras):
     (out/'engine').unlink()
     (out/'engine').mkdir()
     for src in (source/'engine').iterdir():
-        if src.name!='male.js':(out/'engine'/src.name).symlink_to(src)
+        if src.name=='male.js' or (styles and src.name=='identity-data.js'):continue
+        (out/'engine'/src.name).symlink_to(src)
     (out/'mapper').symlink_to(source/'mapper')
     result['takes']={};bank={}
     for name in actors:
@@ -89,9 +90,12 @@ def stage(dest,combat,folder,actors,extras):
             extra,files=register(Path(src).resolve(),out,name,group)
             target.update(extra)
             result['takes'].update(files)
+    if styles:
+        from style_index import extend
+        result['styles']=extend(source,out,bank,*styles)
     data=json.dumps(bank,separators=(',',':'),allow_nan=False)
     code=(source/'engine/male.js').read_text()+'\n'+(HERE/'player.js').read_text()
-    (out/'engine/male.js').write_text(code+'\nwindow.actorTakes=registeredTakes('+data+');\n')
+    (out/'engine/male.js').write_text(code+'\nwindow.actorTakes=registeredTakes('+data+','+json.dumps(bool(styles))+');\n')
     result['runtime']=sha(out/'engine/male.js')
     result['actors']={name:sorted(actions) for name,actions in bank.items()}
     (dest/'build.json').write_text(json.dumps(result,indent=1)+'\n')
@@ -103,5 +107,6 @@ if __name__=='__main__':
     for k in ('dest','combat','folder'):p.add_argument(k,type=Path)
     p.add_argument('actors',nargs='*')
     p.add_argument('--add',nargs=3,action='append',default=[],metavar=('ROOT','KEYS','ACTORS'))
+    p.add_argument('--styles',type=Path,nargs=2,metavar=('CACHE','VIEWS'))
     a=p.parse_args()
-    stage(a.dest.resolve(),a.combat.resolve(),a.folder.resolve(),a.actors,a.add)
+    stage(a.dest.resolve(),a.combat.resolve(),a.folder.resolve(),a.actors,a.add,a.styles)

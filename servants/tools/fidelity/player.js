@@ -2,7 +2,8 @@
 // The private stage appends this module to male.js and supplies the frame
 // registry. An absent family, unsupported appearance or failed page load
 // leaves pose18 in charge. No extra items, timers, saves or hit callbacks.
-function registeredTakes(registry){
+function registeredTakes(registry,styled=false){
+ const supported=()=>!state.appearance||styled&&['A','B','C','D'].includes(state.appearance);
  const ready=new Map(),pending=new Map(),failed=new Set();
  const clamp=(x,max)=>Math.max(0,Math.min(max,x));
  // Decode only the selected outfit and equipment. Old outfits are evicted
@@ -108,7 +109,7 @@ function registeredTakes(registry){
   return casts.get(a)===skin&&!!bank?.['spear/Cast'];
  }
  function projectile(a,skin,row,base){
-  if(casts.get(a)!==skin||state.appearance)return null;
+  if(casts.get(a)!==skin||!supported())return null;
   const take=ready.get(skin+'/spear')?.['spear/Cast'];
   if(!take)return null;
   const [cell,mark]=take.flight[row],z=armorSize*.94*170/310;
@@ -126,7 +127,7 @@ function registeredTakes(registry){
  function gearFrame(g){
   // roll18 normally paints a six-cell draw every 80ms. Some classic
   // strips have more keys inside the very same 480ms inventory gate.
-  return state.appearance?null:swap(playerSkin(),g);
+  return supported()?swap(playerSkin(),g):null;
  }
  let quiet=null;
  function rest(skin,id,bank){
@@ -146,9 +147,9 @@ function registeredTakes(registry){
   return null;
  }
  function select(p,c,plain,g,m){
-  const canRest=!reduced&&!p.moving&&!plain&&!c.active&&!c.action&&!g&&!m&&!state.appearance;
+  const canRest=!reduced&&!p.moving&&!plain&&!c.active&&!c.action&&!g&&!m&&supported();
   if(!canRest)quiet=null;
-  if(c.death||c.turn==='down'||c.action?.kind==='down'||state.appearance)return null;
+  if(c.death||c.turn==='down'||c.action?.kind==='down'||!supported())return null;
   const skin=playerSkin();
   if(!registry[skin])return null;
   if(g?.gear)return swap(skin,g);

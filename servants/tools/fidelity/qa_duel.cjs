@@ -4,6 +4,7 @@
 // selection, hit roll, damage, audio, contact callback and paint routines.
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 const counter=process.env.COUNTER==='1';
+const look=process.env.LOOK||'';assert(['','A','B','C','D'].includes(look));
 const [file,dir,id='ripper',armor='',aim='0',roll='0.12']=process.argv.slice(2);
 fs.mkdirSync(dir,{recursive:true});
 (async()=>{
@@ -20,10 +21,10 @@ fs.mkdirSync(dir,{recursive:true});
  await p.waitForFunction(()=>typeof ready!=='undefined'&&ready,null,{timeout:120000});
  const load=Date.now()-start;console.log('loaded',load,file.split('/').at(-1));
  const range=Number(process.env.RANGE||1);
- const info=await p.evaluate(({id,armor,roll,range})=>{
+ const info=await p.evaluate(({id,armor,roll,range,look})=>{
   const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>f===frame?0:raf(f);
   if(window.GateMotionLab||maleMotion.demo)throw Error('lab');
-  Math.random=()=>+roll;restart();hide();setSize(148);
+  Math.random=()=>+roll;restart();hide();Appearance.apply(look);setSize(148);
   if(armor){state.bag[armor]=1;wear(state,armor)}else wear(state,null);
   const t=cells.find(t=>t.y===player.y&&t.x===player.x+84*range);
   if(!t)throw Error('no cell');
@@ -39,7 +40,7 @@ fs.mkdirSync(dir,{recursive:true});
   transition18(pack.ac,pack.armed,false);if(gate18?.duration>=760)log.trigger=Math.ceil(gate18.duration/40)+2;renderSlot();renderScene16();
   const rect=ctx.canvas.getBoundingClientRect();
   return {id,skin:playerSkin(),mode:mode18(id,state.combat.foe),appearance:state.appearance,hand:handAction(state),start:log.start,hero:log.hero,view:[rect.x,rect.y,rect.width,rect.height,ctx.canvas.width,ctx.canvas.height],gear:gate18?.duration};
- },{id,armor,roll,range});
+ },{id,armor,roll,range,look});
  console.log('fixture',JSON.stringify(info));
  await p.waitForTimeout(120);
  const rows=[];

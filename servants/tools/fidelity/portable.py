@@ -115,6 +115,14 @@ def build(base, stage, output, donor=None):
             else:
                 install.require(data == (SOURCE/name).read_bytes(), 'Outdated modules')
                 data = cue_script + data
+        elif name == 'servants/engine/identity-data.js' and reg.get('styles'):
+            from style_index import checked
+            manifest=reg['styles']
+            updated=(stage/name).read_bytes()
+            if (manifest['before']!=original[name] or manifest['after']!=install.digest(updated) or
+                    manifest['audit']!=checked(data.decode(),updated.decode())):
+                raise ValueError('Appearance overlay differs')
+            data=updated
         elif name == 'REVISION.txt':
             data = (sha+'\n').encode()
         elif name == 'dependencies/media.json':
