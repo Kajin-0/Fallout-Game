@@ -11,7 +11,8 @@ async function run(){
  const root=new URL(url);
  if(online&&!['localhost','127.0.0.1','[::1]'].includes(root.hostname))throw Error('Use isolated loopback');
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
- const report={op,errors:[],external:[],trials:[]};
+ const trained=process.env.TRAINED==='1';
+ const report={op,trained,errors:[],external:[],trials:[]};
  try{
   const page=await browser.newPage({offline:!online,viewport:{width:1536,height:896}});
   page.on('pageerror',e=>report.errors.push(e.message.slice(0,180)));
@@ -26,7 +27,18 @@ async function run(){
    const old=requestAnimationFrame.bind(window);
    window.requestAnimationFrame=cb=>cb===frame?0:old(cb);
    const draw=drawCast,sound=audio.play.bind(audio),strike=makeImpact;
-   drawCast=(...a)=>{if(a[6])window.lastHero=a.slice(0,6);return draw(...a)};
+   // Record the actual class delivered to the rasterizer after the
+   // logical pose has passed through its controller and appearance.
+   const frameDraw=maleMotion.draw;
+   let hero=false;
+   maleMotion.draw=(...a)=>{
+    if(hero)window.visibleFrame=a[3];
+    return frameDraw(...a);
+   };
+   drawCast=(...a)=>{
+    if(a[6]){window.lastHero=a.slice(0,6);window.visibleFrame=null;hero=true}
+    try{return draw(...a)}finally{if(a[6])hero=false}
+   };
    audio.play=(key,...args)=>{
     if(window.audit)window.audit.cues.push([key,state.combat.action?.t]);
     return sound(key,...args);
@@ -40,14 +52,16 @@ async function run(){
   });
   for(const actor of acts.split(',')){
    for(const id of weapons.split(',')){
-    await page.evaluate(async ({actor,id})=>{await window.actorTakes?.prepare(actor,maleMotion.family(id))},{actor,id});
+    await page.evaluate(async ({actor,id})=>{await window.actorTakes?.prepare(actor,id)},{actor,id});
     for(const d of [...dirs].map(Number))for(const hz of rates.split(',').map(Number)){
-     const r=await page.evaluate(({op,actor,id,d,hz,look})=>{
+     const r=await page.evaluate(({op,actor,id,d,hz,look,trained})=>{
       const must=(v,m)=>{if(!v)throw Error(m+' '+[op,actor,id,d,hz])};
       window.audit=null;
       const miss=op==='counter',aimed=op==='fire'||op==='aim',burst=op==='burst';
       Math.random=()=>miss?.96:.12;
       restart();hide();Appearance.apply(look);setSize(148);
+      const skill=goods[id].weapon.skill;
+      if(trained)state.profile.skills={...state.profile.skills,[skill]:100};
       const c=state.combat;
       const drops=()=>state.drops.filter(k=>k.id===id).map(k=>[k.qty,k.x,k.y,k.cellIdx]);
       const arm=actor==='Vault'?null:actor.toLowerCase();
@@ -112,7 +126,7 @@ async function run(){
        must(c.action?.reaction==='dodge','counter '+[c.turn,c.action?.kind,c.action?.reaction,c.enemyAP,r.where]);
       }else{
        attackTarget();
-       if(aimed){const part=document.querySelector('[data-part="tail"]');must(part,'aim');part.click()}
+       if(aimed){const part=document.querySelector('[data-part="tail"]');must(part&&!part.disabled,'aim');part.click()}
       }
       const a=c.action;
       must(a&&a.wind,'strike '+JSON.stringify([c.queue?.id,c.turn,c.ap,c.action?.kind,r.where]));
@@ -128,6 +142,9 @@ async function run(){
         must(hero&&hero[0]===actor&&hero[1]===d&&hero[2]===pose,'paint '+[hero,pose,d]);
         const record=[pose,a.t,a.contact,hero.slice(3)];
         if(['rocketLauncher','flamer'].includes(id)&&!miss)record.push(a.muzzlePt||null);
+        if(['huntingRifle','laserRifle','combatShotgun'].includes(id)&&!miss){
+         record.push(window.visibleFrame);
+        }
         r.poses.push(record);last=pose;
        }
        battleTick(1/hz);
@@ -138,7 +155,7 @@ async function run(){
       r.after=[c.ap,state.hp,c.foe.hp,mag.rounds,player.x,player.y,handAction(state)];
       window.audit=null;
       return r;
-     },{op,actor,id,d,hz,look});
+     },{op,actor,id,d,hz,look,trained});
      report.trials.push(r);
      if(op==='walk'){
       assert.equal(r.movement.length,8);
@@ -147,6 +164,20 @@ async function run(){
        const family=id==='ripper'?'knife':['flamer','m60'].includes(id)?'heavy':id;
        assert.deepEqual(r.movement.map(x=>x[1]),r.movement.map(x=>'@'+family+'/Walk:'+x[0]));
       }
+     }
+     if(['huntingRifle','laserRifle','combatShotgun'].includes(id)&&op!=='counter'){
+      const high=op==='fire'||op==='aim',burst=op==='burst';
+      assert.equal(r.events[0][1],5*(high?.085:.076));
+      assert.equal(r.before[3]-r.after[3],burst?3:1);
+      const name='huntingRifle',up=name+(high?'/RaiseHigh:':'/Raise:'),shot=name+(high?'/FireHigh:':'/Fire:');
+      const order=[0,1,2,3,4].map(i=>up+i);
+      const fired=(burst?[0,1,2,3,4,5,6,7]:[0,1,6,7]).map(i=>shot+i);
+      const series=[...order,...fired,...order.reverse()];
+      assert.deepEqual(r.poses.map(t=>t[0]),series);
+      const prefix=process.env.TAKES&&actor==='Vault'?'@':'';
+      assert.deepEqual(r.poses.map(t=>t[4]),series.map(k=>prefix+k));
+      assert.equal(r.poses[5][1],r.events[0][1]);
+      if(op==='walk')assert(r.movement.every(([,pose])=>pose.startsWith(name+'/Walk:')||pose.startsWith(name+'/Stop')));
      }
      if(['m60','flamer'].includes(id)&&op!=='counter'){
       const high=op==='fire'||op==='aim',burst=op==='burst';
@@ -245,7 +276,8 @@ async function run(){
       assert(r.cues.some(p=>p[0]==='dodge'));
       if(process.env.TAKES&&process.env.DEFEND){
        const parts=r.poses.filter(p=>String(p[0]).includes('/Dodge:'));
-       const name=id==='ripper'?'knife':id==='pistol223'?'pistol':['m60','flamer'].includes(id)?'heavy':id;
+       const name=id==='ripper'?'knife':['pistol223','plasmaPistol'].includes(id)?'pistol':
+        ['m60','flamer'].includes(id)?'heavy':['combatShotgun','laserRifle'].includes(id)?'huntingRifle':id;
        const n=name==='spear'?11:['huntingRifle','rocketLauncher'].includes(name)?8:9;
        assert.deepEqual(parts.map(p=>p[0]),Array.from({length:n},(_,i)=>'@'+name+'/Dodge:'+i));
       }

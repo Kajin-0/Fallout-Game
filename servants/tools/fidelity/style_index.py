@@ -29,6 +29,15 @@ def checksum(file):
     return sha256(Path(file).read_bytes()).hexdigest()
 
 
+def inherited(actor,key):
+    # Use the exact source view for native poses. The R10 run in
+    # particular has its own heading samples in the accepted bank.
+    if actor=='Vault' and key.startswith('@huntingRifle/'):
+        if key.split('/',1)[1].split(':',1)[0] not in ('Draw','Dodge','Unequip'):
+            return key[1:]
+    return None
+
+
 def checked(before,after):
     """Reject changed existing records, new face views or new source pages."""
     a=fields(before)
@@ -48,6 +57,8 @@ def checked(before,after):
             r=j[actor][key]
             if not key.startswith('@') or len(r)!=12 or tuple(r[::2]) not in approved:
                 raise ValueError('Unregistered appearance angle')
+            prior_key=inherited(actor,key)
+            if prior_key and r[::2]!=original[prior_key][::2]:raise ValueError('Changed inherited view')
             if any(v>=a['terminalHeadStart'] for v in r[::2]):raise ValueError('Terminal pose lookup')
             for at in r[1::2]:
                 if at<len(prior) or struct.unpack_from('<H',raw,at+4)[0]!=round(4*ppm):
@@ -104,9 +115,15 @@ def extend(source,output,groups,cache,orientations):
                         cursor+=n*6
                     if cursor>len(addition):raise ValueError('Truncated stencil')
                     a[d*2+1]+=len(data)
+                existing=inherited(actor,pose)
+                if existing:
+                    old=index[actor][existing]
+                    a[::2]=old[::2]
                 index[actor][pose]=a
             data.extend(addition)
             registrations[actor][key]=dict(receipt=checksum(record),delta_deg=info['max_rotation'])
+            if inherited(actor,'@'+key+':0'):
+                registrations[actor][key].update(inherited_views=True,delta_deg=0.)
     encoded=base64.b64encode(zlib.compress(data,7)).decode()
     if prior.count(old_index)!=1:raise ValueError('Changed appearance layout')
     after=prior.replace(old_index,plain(index)).replace(catalog['identitySpans'],encoded)

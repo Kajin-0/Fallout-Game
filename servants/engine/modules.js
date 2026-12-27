@@ -5569,6 +5569,8 @@ function castFrame(g,skin,row,pose,x,y,h,identity=''){
   h=castHeight(skin,h);
   if(cityCast.has(skin))return cityCast.frame(g,skin,row,pose,x,y,h);
   if(pose>=300&&pose<400&&humanFrames[skin])pose=maleMotion.legacy(pose);
+  // Direct NPC and portrait draws also use the shared rifle.
+  if(window.actorTakes)pose=window.actorTakes.carried(skin,pose);
   if(identity)g=Appearance.target(g,identity,skin,row,pose);
   if(typeof pose==='string')return maleMotion.draw(g,skin,row,pose,x,y,h);
   if(pose>=400)return drawHands20(g,skin,row,pose,x,y,h);
@@ -5629,6 +5631,9 @@ function drawCast(skin,row,pose,x,y,h,hero=false,actorId='',npcIdentity=''){
   }
   const support=hero&&player.moving&&maleMotion.gait.adjust(skin,row,pose);
   if(support){pose=support[0];x+=support[1];y+=support[2]}
+  // Resolve after the original phase and registration corrections.
+  // Keep the same class on the body, silhouette, shadow and discharge.
+  if(window.actorTakes)pose=window.actorTakes.carried(skin,pose);
   const fast=hero&&typeof pose==='string'&&pose.includes('/Run:');
   if(fast){
     const [dx,dy]=maleMotion.runShift(row);

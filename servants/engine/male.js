@@ -307,12 +307,17 @@ const maleMotion = (() => {
   return humanFrames[skin][k][i][row];
  }
  async function load(){
+  const shared=window.actorTakes?.prime?.();
   if(window.installMapperBanks){
    sheets.length=humanSheets.length;
    runPages.length=runSheets.length;
-   return window.installMapperBanks({human:sheets,run:runPages},family);
+   const initial=window.installMapperBanks({human:sheets,run:runPages},family);
+   if(!shared)return initial;
+   const [result]=await Promise.all([initial,shared]);
+   return result;
   }
   await Promise.all([
+   shared,
    ...runSheets.map(async(src,i)=>{runPages[i]=await loadImage('Run '+i,src,60000)}),
    ...humanSheets.map(async(src,i)=>{sheets[i]=await loadImage('Human motion '+i,src,60000)})
   ]);

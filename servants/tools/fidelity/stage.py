@@ -27,6 +27,8 @@ def register(folder,out,actor,keys):
         r=json.loads(path.read_text())
         if r['partial'] or r['actor']!=actor or r['key']!=key or r['head_local']>1e-8 or r['head_raster']>1e-5:
             raise ValueError('Invalid take '+key)
+        if key.split('/')[0] not in ('free','pistol','smg10','spear','knife','huntingRifle','heavy','rocketLauncher'):
+            raise ValueError('Unexpected held class')
         if r['prop']!=key.split('/')[0]:raise ValueError('Mixed equipment classes')
         plate=r['atlas'];src=path.with_name(plate['file'])
         if not re.fullmatch('[A-Za-z0-9_-]+[.]webp',src.name) or sha(src)!=plate['sha256']:
@@ -58,6 +60,9 @@ def register(folder,out,actor,keys):
             marks={'heavy/Flame':(0,1,2),'heavy/Single':(0,),'heavy/Burst':(0,2,4)}[key]
             if any((len(c)>2)!=(i in marks) for i,row in enumerate(frames) for c in row):
                 raise ValueError('Incorrect emission timing')
+        if key in ('huntingRifle/Fire','huntingRifle/FireHigh'):
+            if any((len(c)>2)!=(i in (0,2,4)) for i,row in enumerate(frames) for c in row):
+                raise ValueError('Missing grouped rifle emission')
         if key=='rocketLauncher/Launch':
             if len(frames)!=7 or any(not cell[2] for cell in frames[1]):
                 raise ValueError('Missing launch exposure')
@@ -108,6 +113,13 @@ def stage(dest,combat,folder,actors,extras,styles=None):
             extra,files=register(Path(src).resolve(),out,name,group)
             target.update(extra)
             result['takes'].update(files)
+    for name,actions in bank.items():
+        if 'huntingRifle/Run' in actions:
+            native={'Idle':15,'Walk':8,'Equip':6,'Raise':5,'RaiseHigh':5,
+                    'Fire':8,'FireHigh':8,'Run':20,**{'Stop'+str(i):4 for i in range(8)}}
+            for k,n in native.items():
+                if name!='Vault' or len(actions['huntingRifle/'+k]['frames'])!=n:
+                    raise ValueError('Incomplete held rifle')
     if styles:
         from style_index import extend
         result['styles']=extend(source,out,bank,*styles)

@@ -69,7 +69,15 @@ def render(root, folder, dest, actor, keys, scale, sample):
             cached+=1
             continue
         result,images=bake(rig,b,key,frames)
-        render_light(b,key,frames,result,images)
+        # Some inherited takes place their cues only in the registered
+        # clock. Read by original exposure number, even for partial builds.
+        lighting=frames
+        if key in ('huntingRifle/Fire','huntingRifle/FireHigh'):
+            events=entry['clock']['events']
+            if {int(k) for k,v in events.items() if v=='discharge'}!={0,2,4}:
+                raise ValueError('Changed grouped rifle clock')
+            lighting=[(m,dict(row,event=events.get(str(i)))) for i,(m,row) in zip(pick,frames,strict=True)]
+        render_light(b,key,lighting,result,images)
         if key=='heavy/Flame':
             fire_stream.render(b,key,frames,result,images)
         if key=='rocketLauncher/Launch':

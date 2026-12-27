@@ -11,6 +11,16 @@ function registeredTakes(registry,styled=false){
  const thrown=new Set(['flare','fragGrenade','molotov','plasmaGrenade','pulseGrenade']);
  const heavy=id=>id==='flamer'||id==='m60';
  const group=id=>heavy(id)?'heavy':id==='ripper'?'knife':thrown.has(id)?'free':maleMotion.family(id);
+ // Replace the historical Vault geometry branch. These are presentation
+ // aliases of the existing pose, including the original R10 run indices.
+ // Reserve one cache slot for the native class, as a guard may also use it.
+ const resident=registry.Vault?.['huntingRifle/Run']?'Vault/huntingRifle':null;
+ const prime=()=>resident?prepare('Vault','huntingRifle'):null;
+ function carried(skin,pose){
+  if(!resident||skin!=='Vault'||typeof pose!=='string'||!pose.startsWith('huntingRifle/'))return pose;
+  const name=pose.split(':')[0];
+  return ready.get(resident)?.[name]?'@'+pose:pose;
+ }
  function prepare(skin,id){
   if(!id||!Object.hasOwn(registry,skin))return;
   const fam=group(id),tag=skin+'/'+fam;
@@ -25,7 +35,10 @@ function registeredTakes(registry,styled=false){
   });
   const task=Promise.all(jobs).then(pairs=>{
    ready.set(tag,Object.fromEntries(pairs));
-   while(ready.size>4)ready.delete(ready.keys().next().value);
+   while(ready.size>4){
+    const oldest=[...ready.keys()].find(k=>k!==resident);
+    ready.delete(oldest);
+   }
   }).catch(()=>{failed.add(tag)}).finally(()=>pending.delete(tag));
   pending.set(tag,task);
   return task;
@@ -350,5 +363,5 @@ function registeredTakes(registry,styled=false){
   draw(g,skin,row,pose,0,0,h,2);
   g.restore();
  }
- return Object.freeze({prepare,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
+ return Object.freeze({prepare,prime,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
 }

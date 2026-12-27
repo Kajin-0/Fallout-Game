@@ -42,6 +42,9 @@ fs.mkdirSync(dir,{recursive:true});
   return {id,skin:playerSkin(),mode:mode18(id,state.combat.foe),appearance:state.appearance,hand:handAction(state),start:log.start,hero:log.hero,view:[rect.x,rect.y,rect.width,rect.height,ctx.canvas.width,ctx.canvas.height],gear:gate18?.duration};
  },{id,armor,roll,range,look});
  console.log('fixture',JSON.stringify(info));
+ if(process.env.WARM){
+  await p.evaluate(async id=>{await window.actorTakes?.prepare(playerSkin(),id)},id);
+ }
  await p.waitForTimeout(120);
  const rows=[];
  for(let i=0;i<80;i++){
@@ -49,6 +52,7 @@ fs.mkdirSync(dir,{recursive:true});
    const c=state.combat;
    if(i===0){previous=performance.now();if(gate18){gate18.elapsed=0;gate18.last=previous}}
    const trigger=window.pilot.trigger;
+   const stow=['combatShotgun','laserRifle','huntingRifle'].includes(handAction(state))?61:52;
    if(i===trigger){
     if(!startCombat(false,c.foe)||c.turn!=='player')throw Error('start combat');
     if(![0,1,3].includes(+aim))throw Error('invalid firing mode');
@@ -59,11 +63,11 @@ fs.mkdirSync(dir,{recursive:true});
     if(!c.action)throw Error('no action '+JSON.stringify([handAction(state),c.turn,c.ap,player.moving]));
     window.pilot.action=[c.action.kind,c.action.wind,c.action.span,c.action.part,c.action.mode?.weapon];
    }
-   if(!counter&&i===52&&!c.action&&handAction(state)!=='punch'){
+   if(!counter&&i===stow&&!c.action&&handAction(state)!=='punch'){
     const pack=startPack18();unequip(state);pack18=null;transition18(pack.ac,pack.armed,false);
    }
-   if(i===52&&gate18)previous=gate18.last;
-   if(i!==0&&i!==trigger&&(i!==52||counter))frame(previous+40);
+   if(i===stow&&gate18)previous=gate18.last;
+   if(i!==0&&i!==trigger&&(i!==stow||counter))frame(previous+40);
    renderScene16();return [i,now,window.pilot.hero,c.ap,c.action?.t,c.action?.contact,gate18?.elapsed]
   },{i,aim,counter});
   rows.push(row);
@@ -74,7 +78,7 @@ fs.mkdirSync(dir,{recursive:true});
   }
  }
  const stats=await p.evaluate(()=>window.pilot);
- const report={info,counter,hz:25,roll,errors,network,load,rows,stats,elapsed:Date.now()-start};
+ const report={info,warm:!!process.env.WARM,counter,hz:25,roll,errors,network,load,rows,stats,elapsed:Date.now()-start};
  fs.writeFileSync(path.join(dir,'pilot.json'),JSON.stringify(report,null,1));
  console.log('actual game',JSON.stringify(stats),'poses',JSON.stringify([...new Set(rows.map(r=>r[2][2]))]));
  if(counter){

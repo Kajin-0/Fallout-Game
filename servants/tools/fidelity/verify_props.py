@@ -13,6 +13,7 @@ import numpy as np
 from tracks import load_takes,revision,file_hash
 from props import equipment
 from prop_registry import attachment
+from components import bind,parts,read_pose,CENTER
 from selection import selected,sources,verify
 
 ACTORS=('Vault','Combat','Metal','Leather','Jacket')
@@ -41,11 +42,37 @@ def compare(actor,kind,props):
     v,f,c=master(kind)
     worst=0.
     for sample in props:
-        a=np.asarray(sample)
+        a=np.asarray(sample['prop'])
         if a.shape!=(12,) or not np.isfinite(a).all():raise ValueError('Invalid marker')
         p,axes=a[:3],a[3:].reshape(3,3)
         if np.max(abs(axes.T @ axes-np.eye(3)))>1e-5 or np.linalg.det(axes)<.99998:
             raise ValueError('Scaled or reflected implement')
+        if 'magazine' in sample:
+            # During SMG inspection one indexed component has its own
+            # rigid socket. The part groups are tied to the source hash.
+            if kind!='smg10':raise ValueError('Unexpected detachable component')
+            q=SimpleNamespace(name=actor,prop=(kind,p,axes),accessory=attachment(kind))
+            bind(q,sample)
+            moved,faces,material=equipment(q)
+            (body,t,colors),(box,u,h)=parts()
+            n=len(body)
+            positions=[body @ axes.T+p]
+            triangles=[t]
+            colors=[colors]
+            for part in ('magazine','fresh'):
+                pose=read_pose(sample.get(part))
+                if pose is None:continue
+                x,turn=pose
+                positions.append((box-CENTER) @ turn.T+x)
+                triangles.append(u+n)
+                n+=len(box)
+                colors.append(h)
+            if not np.array_equal(faces,np.vstack(triangles)) or not np.array_equal(material,np.vstack(colors)):
+                raise ValueError('Magazine components changed')
+            delta=np.max(abs(np.vstack(positions)-moved))
+            if delta>1e-7:raise ValueError('Magazine shape changed')
+            worst=max(worst,float(delta))
+            continue
         moved,faces,material=placed(actor,kind,p,axes)
         if not np.array_equal(faces,f) or not np.array_equal(material,c):
             raise ValueError('Class topology or material override')
@@ -64,7 +91,7 @@ def audit(table,banks,root,default):
         for actor in ACTORS:
             if fingerprint(placed(actor,kind,np.zeros(3),np.eye(3)))!=h:
                 raise ValueError((actor,kind,'different rest mesh'))
-        models[kind]=dict(source=[142,*rng],sha256=h,plates={},placements=0,max_delta_m=0.)
+        models[kind]=dict(source=[142,*rng],sha256=h,plates={},placements=0,articulated=0,max_delta_m=0.)
     for actor in ACTORS:
         files={r['key']:root/r.get('atlas',default)/actor for r in rows if r['actor']==actor}
         for name,keys in selected(rows,actor).items():
@@ -72,7 +99,7 @@ def audit(table,banks,root,default):
             for k in keys:
                 family=k.split('/')[0]
                 take=poses[k]
-                props=[t['prop'] for t in take.meta if t.get('prop') is not None]
+                props=[t for t in take.meta if t.get('prop') is not None]
                 if family=='free' and not props:continue
                 rec=models[family]
                 val=compare(actor,family,props)
@@ -86,6 +113,7 @@ def audit(table,banks,root,default):
                 if len(index['frames'])!=len(take) or any(len(r)!=6 for r in index['frames']):
                     raise ValueError('Incomplete views')
                 rec['placements']+=len(props)
+                rec['articulated']+=sum('magazine' in x for x in props)
                 rec['plates'].setdefault(actor,{})[k]=page['sha256']
     return models
 

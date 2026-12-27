@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const look=process.env.LOOK||'';assert(['','A','B','C','D'].includes(look));
 const [file,out,actors='Vault',weapons='pistol,spear,huntingRifle,smg10',dirs='1',rates='25']=process.argv.slice(2);
-const cycles={smg10:10,pistol:10,pistol223:10,plasmaPistol:10,huntingRifle:9,spear:9,throwingSpear:9,ripper:5,rocketLauncher:11,flamer:12,m60:12};
+const cycles={smg10:10,pistol:10,pistol223:10,plasmaPistol:10,huntingRifle:9,laserRifle:9,combatShotgun:9,spear:9,throwingSpear:9,ripper:5,rocketLauncher:11,flamer:12,m60:12};
 const idle={spear:12,smg10:16,rocketLauncher:10,flamer:11,m60:11};
 const drawing=!!process.env.DRAW,brow=!!process.env.BROW;
 const live=!!process.env.TAKES,video=!!process.env.CAPTURE;
