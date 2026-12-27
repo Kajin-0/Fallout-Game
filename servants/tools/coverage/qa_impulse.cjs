@@ -44,13 +44,23 @@ function install(){
   if(r)r.report.rules.cues.push([r.n,k]);
   return play(k,...args);
  };
- window.shove=({skin,steps,d,hz,lethal})=>{
+ window.shove=({skin,steps,d,hz,lethal,bearing})=>{
   r=null;
   restart();hide();setSize(148);
   const w=crew.find(v=>v.id==='clerk');
   w.skin=skin;w.appearance='';
   const t=getNpcCombatant('clerk','processingGate'),c=state.combat;
   let cell=cells.find(v=>v.y===player.y&&v.x===player.x+(steps===1?252:84));
+  if(bearing!==undefined){
+   if(steps!==2||!Number.isInteger(bearing)||bearing<0||bearing>=6)throw Error('Invalid lane');
+   // Set only the starting cells. Let the ordinary hit decide the landing.
+   const line=[player.cell,...player.cell.near].flatMap(from=>from.near.map(to=>[from,to]))
+    .find(([from,to])=>toward(to.x-from.x,to.y-from.y)===bearing&&(from===player.cell||freeGround(from,player))
+     &&freeGround(to,t)&&!window.traceChannel(from,to,'interact')&&pushCell16(from,to,2).moved===2);
+   if(!line)throw Error('Missing lane '+bearing);
+   const [from,to]=line;
+   cell=to;Object.assign(player,{x:from.x,y:from.y,cell:from});
+  }
   if(steps===0){
    const edge=cells.filter(p=>freeGround(p,t)).flatMap(p=>p.near.map(from=>[p,from]))
     .find(([p,from])=>pushCell16(from,p,2).blocked&&freeGround(from,player)&&!window.traceChannel(from,p,'interact'));
@@ -101,7 +111,8 @@ function install(){
   return report;
  };
 }
-field(async({page,save,still,args})=>{
+module.exports={install};
+if(require.main===module)field(async({page,save,still,args})=>{
  const baseline=args[0]?JSON.parse(fs.readFileSync(args[0])):null;
  const capture=process.env.CAPTURE==='1',list=[];
  await page.evaluate(install);
