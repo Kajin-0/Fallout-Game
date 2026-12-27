@@ -31,7 +31,8 @@ GAIT={'idle':'Idle','walk':'Walk','run':'Run','hit':'Hit1','punch':'Punch','shoo
 SOURCE='Original cells. No timestamps.'
 DEATH=('Chunk','Chest','Ripped','Chopped','Explode','Meltdown','ElectricAsh','Crispyfall',
        'Flaming','ElectricFall','Burnout')
-DEMO={'canine01':'Endpoint only. No incoming clip is shown on the dog sheet. Head intact and untreated.',
+DEMO={'endings02':'Stationary outcome only. Full-density comparison. No matching display mesh or incoming strip.',
+      'canine01':'Endpoint only. No incoming clip is shown on the dog sheet. Head intact and untreated.',
       'claw01':'Native body and intact head. Temporary body fragments. No gameplay outcome assigned.',
       'edge01':'T-51b close study. Ripper uses the thrust route only.',
       'long01':'T-51b study. No item or attack assigned to this classic class.',
@@ -213,9 +214,10 @@ class Deck:
                 row=self.ledger[name,k]
                 if not row['runtime'] or k2.startswith('Stop') or k in ('body/Climb','body/LadderIn','body/LadderOut'):
                     status=READY;note='Registered bank. Independent field trigger unconfirmed.'
-                if name=='Radscorpion' and k=='free/Claw':
-                    note='Particle socket. No separate strike performance.'
-                    status=READY
+                if name=='Radscorpion' and k in ('free/Walk','free/Dodge','free/Claw','free/Hit'):
+                    status=LIVE
+                    note='Retained Gate and district selections. Six directions verified.'
+                    if k=='free/Claw':note+=' Shared dodge cells on the existing claw contact clock.'
                 if name=='Enclave':note='Existing artwork. Matched editable source unavailable.'
                 self.record(name,k,track,RETAINED,status,'A02 game',note,title=c['title'])
         # The remaining two civilian sheets have no skeletal source receipt.
@@ -454,6 +456,28 @@ class Deck:
         change=self.record('Radscorpion','body/Roll',self.track(post,50),'Revised',LIVE,
                            'A03 game','Gate and district. E, SE, SW and W rebuilt. NE and NW retained.',pre=False)
         change['a']=self.track(pre,50)
+        # Match adultDeath31 and adultPool31. The four side sectors
+        # expose the same static pool progressively over the prone shell.
+        floor=[]
+        for i,spread in enumerate((.36,.62,.84,1.)):
+            row=[]
+            for d in range(6):
+                if d in (0,5):
+                    bleed=self.patch(page,adult['bleed'][0][i],102.9)
+                    if d==0:bleed.append(-1)
+                    row.append([bleed])
+                else:
+                    stain=self.patch(page,adult['pool'][d][0],102.9)
+                    if spread==1:row.append([stain])
+                    else:
+                        back=self.patch(page,adult['back'][d][0],102.9)
+                        row.append([stain+[1,spread],None,None,back])
+            floor.append(row)
+        floor.append([[self.patch(page,adult['pool'][d][0],102.9)] for d in range(6)])
+        x=self.record('Radscorpion','body/BleedBack',self.track(floor,[70]*4+[540]),RETAINED,LIVE,
+                      'A02 game','Same four pool phases on both builds. NE mirrors NW. Side masks follow the live game.')
+        x['composition']=True
+        self.rows['Radscorpion']['clips']['free/Claw']['composition']=True
         # Present original floor cells as the final exposure. No synthetic
         # scaling, no new corpse time, no duplication of the death action.
         db=Runtime(base)
@@ -520,6 +544,10 @@ class Deck:
                 old=self.slot(name,k,'a')
                 change='Revised' if old is not None else 'New'
                 x=self.record(name,k,track,change,status,tag,note,pre=False,block=block)
+                if tag=='endings02':
+                    x['composition']=True
+                    x['status']=CHECK
+                    if k=='body/RestMeltdown':x['note']+=' Intact hair remains visible above the ground mass.'
                 if tag=='canine01':
                     x['composition']=True
                     if k=='body/RestCharred':
@@ -755,6 +783,11 @@ class Deck:
                 if actor=='Workwear':
                     ident=ident or self.refs.match('VaultFemale',k)
                     analogue=True
+                if actor=='Radscorpion' and k=='body/BleedBack':
+                    p=self.args.work/'evidence/adult146.png'
+                    if sha256(p.read_bytes()).hexdigest()!=self.refs.sources['146']['sha256']:raise ValueError('146')
+                    seq=[[None]*5+[[self.patch(p,[i*1273,0,1273,800,636,490],615)]] for i in range(4)]
+                    c.update(high=self.track(seq),refnote='146 · NW inferred · unregistered scale')
                 if actor=='Radscorpion' and k=='body/Roll':
                     p=self.args.work/'evidence/adult148.png'
                     if sha256(p.read_bytes()).hexdigest()!=self.refs.sources['148']['sha256']:raise ValueError('148')

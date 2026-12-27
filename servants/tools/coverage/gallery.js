@@ -148,11 +148,14 @@
   }
   function plate(layer,smooth){
    if(!layer)return;
-   const [idx,x,y,a,b,u,v,density,flip]=layer;
+   const [idx,x,y,a,b,u,v,density,flip,spread]=layer;
    const img=load.get(idx)?.img;if(!img?.naturalWidth)return;
    const z=ppm/density;
    g.save();g.imageSmoothingEnabled=smooth;g.imageSmoothingQuality='high';
    g.translate(ox,oy);if(flip===-1)g.scale(-1,1);
+   if(spread){
+    g.beginPath();g.ellipse(0,0,a*.87*spread*z,b*.95*spread*z,0,0,2*Math.PI);g.clip();
+   }
    g.drawImage(img,x,y,a,b,-u*z,-v*z,a*z,b*z);g.restore();
   }
   function stack(f,which){
