@@ -1,4 +1,4 @@
-"""Compare deterministic animal encounters after synchronizing the game clock."""
+"""Compare deterministic encounters after synchronizing the game clock."""
 import json
 from pathlib import Path
 import sys
@@ -18,7 +18,7 @@ def compare(control,trial):
         after=y.pop('draws')
         assert len(before)==len(after)==len(x['states']) and not any(before)
         assert x==y,(tag,[k for k in x if x[k]!=y.get(k)])
-        changed=tag[0] in ('dogBack','ratDodge')
+        changed=tag[0] in ('dogBack','ratDodge','workerDodge','workerHit','workerRear','workerHeldHit','workerHeldRear','workerHeldDodge')
         assert any(after)==changed
         if tag[0]=='dogBack':assert y['restore']
         rows.append(dict(case=tag,ticks=len(before),impact=x['impact'],

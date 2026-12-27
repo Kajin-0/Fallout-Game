@@ -4,7 +4,7 @@ const rats = (() => {
   let sheet;
   async function load(){
     [sheet]=await Promise.all([loadImage('Stacks rats','art/rat.webp',60000),
-      window.animalTakes?.load('Rat',ratAtlas.ppm)]);
+      window.poseResponses?.load('Rat',ratAtlas.ppm)]);
   }
   const stride=()=>HEX_DX/3*armorSize/148;
   const scale=()=>stride()/ratAtlas.stride.walk/ratAtlas.ppm;
@@ -38,7 +38,7 @@ const rats = (() => {
       const a=state.combat.action;
       x+=(a.to.x-a.from.x)*delta;y+=(a.to.y-a.from.y)*delta;
     }
-    const pose=clip==='idle'&&window.animalTakes?.frame('Rat',t);
+    const pose=clip==='idle'&&window.poseResponses?.frame('Rat',t);
     const [body,shadow]=pose?.layers||ratAtlas.frames[clip][key][d];
     function layer([u,v,w,h,ox,oy],k){
       combatPages.blit(g,pose?.page||sheet,u,v,w,h,x-ox*k,y-oy*k,w*k,h*k);

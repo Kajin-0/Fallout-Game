@@ -1050,7 +1050,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     const {rim,edge}=item;
     const live=t.isFoe||t.isDog||t.isRat||t.movingPose||t.hitT>0||t.attackPose||workerResponse(t)!==null||
       t.downed||t.prone||t.ko||t===state.combat.action?.attacker||t===state.companion||maleMotion.equipped(t)||
-      t.skin==='Radscorpion'&&state.combat.action?.target===t;
+      (t.skin==='Radscorpion'||t.skin==='Vault13Female')&&state.combat.action?.target===t;
     const stamp=live?null:[color,d,h,t.dir,t.skin,t.weapon,t.appearance,ambient?._movingPose,gate?.pose,gate?.row,gate?.identity,
       cityCast.has(t.skin)?cityCast.sample(t).join('/'):'',t.x-x,t.y-y].join(':');
     if(!stamp||item.stamp!==stamp){

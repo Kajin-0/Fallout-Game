@@ -11,12 +11,20 @@ def digest(path):
 
 
 def pack(folder,out,actor,select):
+    crew=actor=='VaultFemale'
     src=folder/actor
     receipt=src/'report.json'
     reg=json.loads(receipt.read_bytes())
     if (reg['actor']!=actor or reg['source']['actor']!=actor or
-            reg['ppm']!={'Dog':160,'Rat':154}[actor] or reg['source']['protected']<=0):
+            reg['ppm']!={'Dog':160,'Rat':154,'VaultFemale':153}[actor] or reg['source']['protected']<=0):
         raise ValueError('Unexpected rig')
+    if crew:
+        prod=reg['production']
+        origin=Path(__file__).resolve().parents[2]
+        if (prod['sheet']!=digest(origin/'art/city/Vault13Female.webp') or
+                prod['table']!=digest(origin/'engine/city-data.js') or
+                len(prod['views'])!=102 or min(x['mask_iou'] for x in prod['views'])<.985):
+            raise ValueError('Unmatched crew')
     rows={}
     parts=[]
     for key,n in select.items():
@@ -29,7 +37,7 @@ def pack(folder,out,actor,select):
                     len(r['views'])!=6 or r['links_mm']>.01 or
                     max(r['drift_mm'].values(),default=0)>.1):
                 raise ValueError('Unsafe pose')
-            if key!='Back' and len(r['drift_mm'])<2:raise ValueError('Unchecked stance')
+            if key!='Back' and len(r['drift_mm'])<(1 if crew else 2):raise ValueError('Unchecked stance')
             dirs=[]
             for d,pair in enumerate(r['views']):
                 if len(pair)!=2:raise ValueError('Missing shadow')
@@ -43,10 +51,10 @@ def pack(folder,out,actor,select):
                     layers.append(cell)
                 dirs.append(layers)
             frames.append(dirs)
-    x=y=height=width=0
+    x=y=height=width=bottom=0
     for path,c in sorted(parts,key=lambda p:-p[1][3]):
         w,h=c[2:4]
-        if x+w+8>1024:x=height=0;y=bottom
+        if x+w+8>(2048 if crew else 1024):x=height=0;y=bottom
         c[:2]=[x+4,y+4]
         x+=w+8
         width=max(width,x)
@@ -69,10 +77,14 @@ def pack(folder,out,actor,select):
         sha256=digest(dst),receipt=digest(receipt),revision='body-1')
 
 
-def register(folder,out,takes):
+def register(folder,out,takes,workwear=None):
     data={}
     for actor,keys in (('Dog',dict(Back=1)),('Rat',dict(Dodge=4))):
         cfg,meta=pack(folder,out,actor,keys)
         takes[cfg['src']]=meta
         data[actor]=cfg
+    if workwear:
+        cfg,meta=pack(workwear,out,'VaultFemale',dict(Dodge=8,Hit=5,Hit2=6))
+        takes[cfg['src']]=meta
+        data['Vault13Female']=cfg
     return data

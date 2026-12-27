@@ -6,15 +6,16 @@ const cityCast = (() => {
   const has = skin => Object.hasOwn(cityFrames, skin);
   async function load() {
     await Promise.all([
+      window.poseResponses?.load('Vault13Female',153),
       loadImage('City portraits', 'art/city/portraits.webp', 60000).then(img => { portraits = img; }),
       ...Object.entries(cityPages).map(async ([skin, url]) => {
         sheets[skin] = await loadImage(skin, url, 60000);
       })
     ]);
   }
-  function paint(g, skin, rect, x, y, scale) {
+  function paint(g, skin, rect, x, y, scale, page=sheets[skin]) {
     const [u,v,w,h,ox,oy] = rect;
-    combatPages.blit(g,sheets[skin],u,v,w,h,x-ox*scale,y-oy*scale,w*scale,h*scale);
+    combatPages.blit(g,page,u,v,w,h,x-ox*scale,y-oy*scale,w*scale,h*scale);
   }
   // An eight-key stride is longer than a single AI step. Carry phase across
   // hexes without putting renderer data in saves or changing movement cost.
@@ -63,14 +64,15 @@ const cityCast = (() => {
   }
   function world(t,x,y,h,hovered,g=ctx,mask=false) {
     const [clip,key] = sample(t);
-    const [image,shadow] = cityFrames[t.skin][clip][key][t.dir ?? 2];
+    const pose=window.poseResponses?.frame(t.skin,t);
+    const [image,shadow] = pose?.layers||cityFrames[t.skin][clip][key][t.dir ?? 2];
     const scale = castHeight(t.skin,h)/284;
     const stride=clip==='walk' && strides.get(t);
     if (stride && stride.action===state.combat.action) {
       x+=stride.x;
       y+=stride.y;
     }
-    if(!mask)paint(g,t.skin,shadow,x,y,scale*2);
+    if(!mask)paint(g,t.skin,shadow,x,y,scale*2,pose?.page);
     g.save();
     if (hovered) {
       const attack = !t.dead && (yardMode16 === 'attack' || field.classList.contains('attack-mode'));
@@ -78,9 +80,9 @@ const cityCast = (() => {
       g.shadowBlur = 3;
       for (const [dx,dy] of [[-1.6,0],[1.6,0],[0,-1.6],[0,1.6]]) {
         g.shadowOffsetX=dx;g.shadowOffsetY=dy;
-        paint(g,t.skin,image,x,y,scale);
+        paint(g,t.skin,image,x,y,scale,pose?.page);
       }
-    } else paint(g,t.skin,image,x,y,scale);
+    } else paint(g,t.skin,image,x,y,scale,pose?.page);
     g.restore();
   }
   function frame(g,skin,row,pose,x,y,h) {

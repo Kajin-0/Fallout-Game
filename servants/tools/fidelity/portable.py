@@ -67,7 +67,7 @@ def build(base, stage, output, donor=None):
     install.require(re.fullmatch('[0-9a-f]{40}',revision) and
                     not git('diff','--name-only',BASE,revision,'--','servants'), 'Different base')
     changes = git('diff','--name-only',BASE,'--','servants').decode().splitlines()
-    engine = {'servants/engine/male.js','servants/engine/modules.js','servants/engine/core.js','servants/engine/world_scroll.js','servants/engine/dog.js','servants/engine/rat.js'}
+    engine = {'servants/engine/male.js','servants/engine/modules.js','servants/engine/core.js','servants/engine/world_scroll.js','servants/engine/dog.js','servants/engine/rat.js','servants/engine/city.js'}
     install.require({k for k in changes if not k.startswith('servants/tools/')} == engine,
                     'Unhandled changes outside tools')
     install.require(not git('status','--porcelain','--untracked-files=all','--',

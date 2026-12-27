@@ -81,7 +81,7 @@ def register(folder,out,actor,keys):
     return bank,files
 
 
-def stage(dest,combat,folder,actors,extras,styles=None,animals=None):
+def stage(dest,combat,folder,actors,extras,styles=None,animals=None,workwear=None):
     source=Path('servants').resolve()
     out=dest/'servants'
     if dest.exists():raise FileExistsError(dest)
@@ -94,7 +94,7 @@ def stage(dest,combat,folder,actors,extras,styles=None,animals=None):
     (out/'engine').mkdir()
     for src in (source/'engine').iterdir():
         if src.name=='male.js' or (styles and src.name=='identity-data.js'):continue
-        if src.name in ('modules.js','core.js','world_scroll.js','dog.js','rat.js'):
+        if src.name in ('modules.js','core.js','world_scroll.js','dog.js','rat.js','city.js'):
             # Pin changed engine code for repeatable paired controls.
             shutil.copyfile(src,out/'engine'/src.name)
         else:
@@ -131,10 +131,11 @@ def stage(dest,combat,folder,actors,extras,styles=None,animals=None):
     data=json.dumps(bank,separators=(',',':'),allow_nan=False)
     code=(source/'engine/male.js').read_text()+'\n'+(HERE/'player.js').read_text()
     code+='\nwindow.actorTakes=registeredTakes('+data+','+json.dumps(bool(styles))+');\n'
+    if workwear and not animals:raise ValueError('Specify the complete response set')
     if animals:
-        import animal_pack
-        plates=animal_pack.register(animals,out,result['takes'])
-        code+=(HERE/'animals.js').read_text()+'\nwindow.animalTakes=registeredAnimals('
+        import response_pack
+        plates=response_pack.register(animals,out,result['takes'],workwear)
+        code+=(HERE/'responses.js').read_text()+'\nwindow.poseResponses=registeredResponses('
         code+=json.dumps(plates,separators=(',',':'))+');\n'
     (out/'engine/male.js').write_text(code)
     result['runtime']=sha(out/'engine/male.js')
@@ -148,7 +149,8 @@ if __name__=='__main__':
     for k in ('dest','combat','folder'):p.add_argument(k,type=Path)
     p.add_argument('actors',nargs='*')
     p.add_argument('--add',nargs=3,action='append',default=[],metavar=('ROOT','KEYS','ACTORS'))
+    p.add_argument('--workwear',type=Path)
     p.add_argument('--animals',type=Path)
     p.add_argument('--styles',type=Path,nargs=2,metavar=('CACHE','VIEWS'))
     a=p.parse_args()
-    stage(a.dest.resolve(),a.combat.resolve(),a.folder.resolve(),a.actors,a.add,a.styles,a.animals)
+    stage(a.dest.resolve(),a.combat.resolve(),a.folder.resolve(),a.actors,a.add,a.styles,a.animals,a.workwear)
