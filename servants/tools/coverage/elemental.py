@@ -87,14 +87,14 @@ def swing(q,i):
 
 class Heat:
     software=[Path(__file__),*CODE]
-    def __init__(self,s,k,source,block=None):
+    def __init__(self,s,k,source,block=None,*,analogue=None):
         self.s=s;self.q=s.q
         self.k=k;self.key='body/'+k
         self.seq=source
         self.sheet=142
         self.block,self.count,self.mark=CUES[k]
         if k=='Meltdown':
-            self.sheet,self.block,self.count=MELT[s.q.name]
+            self.sheet,self.block,self.count=analogue or MELT[s.q.name]
             if block:self.count=block
         self.order=np.rint(np.linspace(0,CUES[k][1]-1,self.count)).astype(int).tolist()
         self.clock=dict(ms=[95]*self.count,source='Inferred from existing terminal bank. No timestamps in the strip.',
