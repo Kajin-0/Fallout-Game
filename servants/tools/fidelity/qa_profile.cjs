@@ -110,6 +110,39 @@ async function collect(){
    assert.equal(samples.metrics.switches.length,2);
    assert(samples.metrics.paints.length>=10);
    const run={mode,menu:menu-start,save:field-menu,total:field-start,...record,...samples};
+   if(mode==='warm'&&process.argv.includes('--check-crops')){
+    run.cells=await f.evaluate(()=>{
+     // Compare actual source texels with the cache, including transparent
+     // borders. Do this after timing and offscreen at the native density.
+     const canvas=()=>document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+     const raw=canvas(),hot=canvas(),probe=canvas(),shelf=mapperSession.bitmaps;
+     const blit=shelf.blit;
+     let count=0,changed=0,pixels=0;
+     shelf.blit=function(g,im,u,v,w,h,...args){
+      if(g===probe){
+       for(const ctx of [raw,hot]){
+        ctx.canvas.width=w;ctx.canvas.height=h;
+        ctx.imageSmoothingEnabled=false;
+       }
+       raw.drawImage(im,u,v,w,h,0,0,w,h);
+       if(!blit(hot,im,u,v,w,h,0,0,w,h))throw Error('Cold cell in crop verification');
+       const a=raw.getImageData(0,0,w,h).data,b=hot.getImageData(0,0,w,h).data;
+       for(let i=0;i<a.length;i++)if(a[i]!==b[i])changed++;
+       count++;pixels+=w*h;
+      }
+      return blit(g,im,u,v,w,h,...args);
+     };
+     try{
+      for(let d=0;d<6;d++)for(let i=0;i<10;i++)for(let layer=0;layer<2;layer++){
+       actorTakes.draw(probe,playerSkin(),d,'@pistol/Unequip:'+i,100,140,148*.94,layer);
+      }
+     }finally{shelf.blit=blit}
+     return {count,pixels,changed};
+    });
+    assert.equal(run.cells.count,120);
+    assert.equal(run.cells.changed,0);
+    console.log('Verified unscaled source cells',run.cells);
+   }
    data.sessions.push(run);
    console.log(mode,'menu, save, heap, paints, intervals',run.menu,run.save,run.heap,
     run.metrics.paints.length,run.metrics.intervals.length);
