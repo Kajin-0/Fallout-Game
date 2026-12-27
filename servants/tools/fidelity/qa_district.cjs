@@ -6,7 +6,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const [file,out,route='pit',dirs='-',rates='25',actors='-']=process.argv.slice(2);
 const capture=process.env.CAPTURE==='1',candidate=process.env.CANDIDATE==='1';
-const seed=Number(process.env.ROLL||({claw:.46,evade:.94,kill:.1,bruise:.3}[route]??.18));
+const seed=Number(process.env.ROLL||({claw:.46,evade:.94,kill:.1,bruise:.3,topple:.08}[route]??.18));
 const gunner=process.env.GUNNER||'redGambler';
 const report={route,seed,capture,candidate,gunner,rows:[],errors:[],external:[]};
 function setup(){
@@ -110,19 +110,23 @@ function setup(){
    Object.assign(player,{x:from.x,y:from.y,cell:from});
   }
   if(gun?!t.weapon:!isInMeleeReach(t)||t.weapon)throw Error('Wrong starting pair');
-  const outgoing=['bruise','evade','kill'].includes(route);
+  const outgoing=['bruise','evade','kill','topple'].includes(route);
   if(outgoing){
    unequip(state);state.active=0;
    if(route==='kill')t.hp=1;
+   if(route==='topple'){
+    state.profile.level=9;state.profile.unarmed=100;
+    state.profile.skills={...state.profile.skills,unarmed:100};
+   }
    renderSlot();
   }
   t.hostile=true;t.watch=false;Math.random=()=>seed;
   const out={zone,id,d,hz,skin:t.skin,x:t.x,y:t.y,px:player.x,py:player.y,
     weapon:t.weapon,rounds:t.rounds,style:t.appearance,scale:t.scale,
     impacts:[],cues:[],delays:[],states:[],motion:[],poses:[],beams:[],marks:[],lights:[]};
-  window.district={t,c,n:0,hz,out,capture,queue:[]};
+  window.district={t,c,n:0,hz,out,capture,queue:[],route};
   if(!startCombat(false,t)||c.turn!=='player')throw Error('No player turn');
-  if(outgoing)attackTarget(false,t);
+  if(outgoing){out.attack=currentMode('punch',t).name;attackTarget(false,t)}
   else endTurn();
   renderScene16();
   const rect=ctx.canvas.getBoundingClientRect();
@@ -136,6 +140,9 @@ function setup(){
   r.queue.sort((a,b)=>a.ms-b.ms);
   for(const cb of r.queue)if(cb.due===n)cb.fn(...cb.args);
   r.queue=r.queue.filter(cb=>cb.due>n);
+  if(r.route==='topple'&&n>hz*.8&&!r.ended&&c.turn==='player'&&!c.action){
+   r.ended=true;out.passed=n;endTurn();
+  }
   r.paint=null;r.light=null;
   if(r.capture){
    if(n){
@@ -155,7 +162,7 @@ function setup(){
   }
   out.states.push([n,c.turn,c.ap,c.enemyAP,c.attacks,a?.kind,a?.t,a?.contact,a?.radSting,
    a?.pending?.hit,t.hp,t.dead,t.hitT,t.fallT,t.x,t.y,t.dir,t.attackPose,state.hp,state.poison,
-   player.x,player.y,player.row,player.dir,a?.reaction,c.guard,state.xp,state.bag?.caps]);
+   player.x,player.y,player.row,player.dir,a?.reaction,c.guard,state.xp,state.bag?.caps,!!t.prone,t.downDir,t.faceDown,t.ko||0]);
   r.n++;
  };
  window.finishDistrict=()=>{
@@ -166,7 +173,7 @@ function setup(){
  };
 }
 async function main(){
- assert(['pit','claw','sting','evade','bruise','kill','gun'].includes(route));
+ assert(['pit','claw','sting','evade','bruise','kill','gun','topple'].includes(route));
  fs.mkdirSync(out,{recursive:true});
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage']});
  try{
@@ -185,7 +192,7 @@ async function main(){
   for(const actor of actors.split(','))for(const ch of dirs)for(const hz of rates.split(',').map(Number)){
    const d=ch==='-'?null:Number(ch);
    const box=await p.evaluate(q=>startDistrict(q),{route,seed,d,hz,actor,capture,gunner});
-   const n=Math.ceil(hz*(['pit','claw','sting'].includes(route)?2.8:1.6));
+   const n=Math.ceil(hz*(route==='topple'?3.12:['pit','claw','sting'].includes(route)?2.8:1.6));
    if(capture){
     assert.equal(report.rows.length,0);
     for(let i=0;i<n;i++){
@@ -197,7 +204,20 @@ async function main(){
    report.rows.push(r);
    console.log(r.skin,d,hz,JSON.stringify(r.impacts),r.motion.map(x=>x[1]).join(' '));
    if(process.env.PROBE)continue;
-   if(route==='gun'){
+   if(route==='topple'){
+    const [j,kind,,,,,hit,,critical,,hp]=r.impacts[0];
+    assert.equal(kind,'punch');assert(hit&&critical&&hp>0);assert.equal(r.attack,'Haymaker');
+    const rising=r.states.filter(s=>s[5]==='npcStand');
+    assert(rising.length&&rising[0][3]===6);
+    assert(r.states[j][28]&&!r.states.at(-1)[28]);
+    if(candidate){
+     assert(r.poses.slice(j,r.passed).some(v=>v[0]==='back/0'));
+     assert.equal(r.poses[rising[0][0]][0],'back/0');
+     assert.equal(r.poses[rising.at(-1)[0]+1][0],'hit/5');
+     const rear=[0,5].includes(r.states[j][29]);
+     if(rear)assert(r.motion.some(v=>v[1]==='fall/7'));
+    }
+   }else if(route==='gun'){
     assert.equal(r.impacts.length,1);
     const [j,kind,t,wind,id]=r.impacts[0];
     assert.equal(id,gunner);assert.equal(kind,'npcShoot');assert.equal(wind,.32);

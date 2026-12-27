@@ -24,7 +24,7 @@ def pair(before,after,route):
     for k in (before.keys() | after.keys())-graphics:
         assert before[k]==after[k],(key,k)
     for old,new in zip(before['poses'],after['poses'],strict=True):
-        if route not in ('kill',):
+        if route not in ('kill','topple'):
             assert old[1:]==new[1:],(key,old,new)
         else:
             # Build 33 supplies the NW drop and its registered NE reflection.

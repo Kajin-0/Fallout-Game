@@ -2889,7 +2889,8 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
   if(cityCast.has(skin))return cityCast.world(t,gx,gy,h,isHovered,g,g!==ctx);
   if(skin==='Radscorpion'&&typeof adultFrames31==='object'&&art.rad){
     const sc=t.scale||0.90,z=adultScale31()*sc;
-    const r=((row%6)+6)%6;
+    const facing=t.prone&&t.downDir!=null?t.downDir:row;
+    const r=((facing%6)+6)%6;
     const {frame,mirror,spread}=districtPose31(t,r);
     const [sx,sy,w,fh,px,py]=frame;
     const hoverAttack=!t.dead&&isHovered&&(yardMode16==='attack'||field.classList.contains('attack-mode')||inBattle());
@@ -4861,7 +4862,8 @@ function makeImpact(a){
         const delta=Math.abs(f.downDir-toward(player.x-f.x,player.y-f.y));
         f.faceDown=delta>=2&&delta<=4;
         f.prone=true;spawnFloat16(f,'KNOCKED DOWN!','crit');
-        maleMotion.beginFall(a,f);
+        if(f.skin==='Radscorpion')districtDrop31.set(a,f);
+        else maleMotion.beginFall(a,f);
       }
       extra+=' '+(f.isFoe?'It is':'They are')+' knocked off '+(f.isFoe?'its':'their')+' feet!';
     }
@@ -5313,13 +5315,25 @@ function adultPool31(g,row,w,h,spread){
   combatPages.blit(g,art.rad,u,v,bw,bh,-bx,-by,bw,bh);
   g.beginPath();g.ellipse(0,0,w*.87*spread,h*.95*spread,0,0,2*Math.PI);g.clip();
 }
+// Only the blow that put a creature on its back can play the fall.
+// A restored prone actor or a second hit starts on the ground.
+const districtDrop31=new WeakMap();
 function districtPose31(t,row){
   const a=state.combat.action;
   const pose=(name,i,r=row,mirror=false)=>({frame:adultFrames31[name][r][i],mirror});
   if(t.dead){
     const time=t.fallT??1;
     if(reduced)return pose(time<.44?'back':'pool',0);
-    return adultDeath31(pose,row,time,false,.44);
+    return adultDeath31(pose,row,time,t.prone,.44);
+  }
+  if(t.prone){
+    if(!reduced&&a?.kind==='npcStand'&&a.attacker===t){
+      return adultDrop31(pose,row,Math.min(8,Math.floor(9*(1-a.t/a.span))));
+    }
+    if(!reduced&&districtDrop31.get(a)===t){
+      return adultDrop31(pose,row,Math.floor(Math.max(0,a.t-a.wind)*25));
+    }
+    return pose('back',0);
   }
   if(t.attackPose){
     if(!reduced&&a?.kind==='npcPunch'&&a.attacker===t){
