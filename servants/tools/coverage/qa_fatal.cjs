@@ -53,6 +53,7 @@ function driver(){
  window.detonateCase=async spec=>{
   run=null;
   const {id,d,skin,hz,record,hp=1,look='',trait=true,cold,direct}=spec;
+  const close=spec.close,empty=id==='punch'||id==='kick';
   const yard=skin==='Vault13Female',trap=['dynamite','mine'].includes(id),bullet=id==='pistol';
   restart();hide();setSize(148);state.clockMin=810;now=4;
   if(yard){
@@ -61,17 +62,23 @@ function driver(){
   const t=yard?getNpcCombatant('caravanMira','outerCourtyard'):getNpcCombatant('clerk','processingGate');
   if(t.skin!==skin||Appearance.clean(t.appearance)!==look)throw Error(t.skin+' '+t.appearance);
   const c=state.combat,others=getZoneHumanCombatants().filter(v=>v!==t);
-  const cell=yard?activeGrid().find(p=>p.near.length===6&&others.every(v=>dist(v.x-p.x,v.y-p.y)>270)
+  // The first free courtyard tile can be at the top edge. Keep both
+  // actors visible in recorded close fights without moving the camera.
+  const yardCells=yard&&close&&record?[...activeGrid()].sort((a,b)=>
+    dist(a.x-960,a.y-530)-dist(b.x-960,b.y-530)):yard?activeGrid():null;
+  const cell=yard?yardCells.find(p=>p.near.length===6&&others.every(v=>dist(v.x-p.x,v.y-p.y)>270)
                  &&p.near.every(n=>!window.traceChannel(p,n,'shot'))):
-                 cells.find(v=>v.y===player.y&&v.x===player.x+252);
+                 cells.find(v=>v.y===player.y&&v.x===player.x+(close?84:252));
   const move=(a,p)=>Object.assign(a,{x:p.x,y:p.y,cell:p});
   move(t,cell);Object.assign(t,{dir:d,moved:true,hp,watch:false,hostile:!trap});
   syncNpcVisual(t);
   if(yard)move(player,cell.near[0]);
   const rules={id,skin,d,hz,...(look?{look}:{}),sounds:[],moments:[],timers:[],start:[t.hp,t.x,t.y,t.dir]};
   const queue=[],r=run={rules,look,queue,t,n:0,hz,plates:new Set(),frames:[],decodes:0,tiles:{}};
-  state.active=0;state.bag[id]=1;state.traits=bullet&&trait?['bloodyMess']:[];
-  Math.random=()=>bullet?.008:.2;
+  state.active=id==='kick'?1:0;
+  if(!empty)state.bag[id]=1;
+  state.traits=(bullet||close)&&trait?['bloodyMess']:[];
+  Math.random=()=>(bullet||close)?.008:.2;
   await fieldMotion.readyCity(skin);
   let f=t,mag;
   const events=fn=>{
@@ -91,6 +98,16 @@ function driver(){
    events(()=>{if(!plantTrap2274(id))throw Error('plant')});
    move(player,old);
    if(!cold)await fieldMotion.primeArea?.(t);
+  }else if(empty){
+   unequip(state);
+   if(handAction(state)!==id)throw Error('Unarmed mode');
+   state.profile.skills={...state.profile.skills,unarmed:120};
+   renderSlot();
+   if(!startCombat(false,t))throw Error('start');
+   attackTarget(false,t);
+   if(c.action?.kind!==id)throw Error('No '+id+' '+c.action?.kind);
+   rules.action=[c.action.kind,c.action.wind,c.action.span,c.ap];
+   await fieldMotion.prime(t,id);
   }else{
    const w=goods[id].weapon;
    state.profile.skills={...state.profile.skills,[w.skill]:120};

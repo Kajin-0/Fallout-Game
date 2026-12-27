@@ -118,9 +118,10 @@ function fieldClips(data){
   if(!bank)return;
   if(!['smg10','combatShotgun','huntingRifle'].includes(id)){
    const weapon=goods[id]?.weapon;
-   if(!weapon?.capacity||weapon.energy)return;
+   const melee=id==='punch'||id==='kick'||(weapon&&!weapon.throwOnly&&!weapon.capacity);
+   if((!melee&&!weapon?.capacity)||weapon?.energy)return;
    const chunk=bank.Chunk&&hasTrait21('bloodyMess')?load(bank.Chunk):null;
-   if(weapon.burst&&bank.Ripped)return Promise.all([load(bank.Ripped),chunk]);
+   if(weapon?.burst&&bank.Ripped)return Promise.all([load(bank.Ripped),chunk]);
    return chunk;
   }
   const jobs=[load(bank.Ripped)];
@@ -168,28 +169,26 @@ function fieldClips(data){
  }
  function finish(t,a,hp,cue){
   if(!t.dead||t.death||t.hp!==0||!t.isNpc)return;
+  const hit=a.result;
+  if(!a.contact||!hit?.hit||hit.fumble||!(hp>0&&hit.damage>=hp))return;
   // mode18 supplies the damage class to the armor calculation. A
   // primary target's hit can omit damageType. Match the existing splash
   // ending only on a confirmed lethal crossing in that same class.
-  const result=a.result;
-  if(a.contact&&result?.hit&&!result.fumble&&hp>0&&result.damage>=hp&&
-     a.mode?.energy==='explode'&&goods[a.mode.weapon]?.weapon?.energy==='explode'&&
+  if(a.mode?.energy==='explode'&&goods[a.mode.weapon]?.weapon?.energy==='explode'&&
      (a.kind==='pistol'||a.mode.throwing))return fragment(t);
   const clip=maleMotion.shotOutcome(a,hp)?.clip;
   if(clip)return commit(t,clip);
   // Follow the actual critical cue. Never guess a fatal outcome from
   // the selected target, an animation key or a still-pending roll.
-  const hit=a.result;
   const weapon=goods[a.mode?.weapon]?.weapon;
-  if(cue==='deathBurst'&&a.kind==='pistol'&&a.mode?.burst&&weapon?.burst&&!weapon.energy&&
-     a.contact&&hit?.hit&&!hit.fumble&&hit.hits>=2&&hp>0&&hit.damage>=hp){
+  if(cue==='deathBurst'&&a.kind==='pistol'&&a.mode?.burst&&weapon?.burst&&!weapon.energy&&hit.hits>=2){
    if(native(t,'Ripped'))t.terminalPose='Ripped';
    else commit(t,'Ripped');
    return;
   }
-  if(cue!=='deathChunk'||a.kind!=='pistol'||!weapon?.capacity||weapon.energy||
-     a.mode.throwing||a.mode.thrust||!a.contact||!hit?.hit||hit.fumble||
-     !hit.critical||!(hp>0&&hit.damage>=hp))return;
+  const bullet=a.kind==='pistol'&&weapon?.capacity&&!a.mode.thrust;
+  const melee=unarmed(a.kind)&&(!a.mode?.weapon||a.mode.thrust);
+  if(cue!=='deathChunk'||!hit.critical||weapon?.energy||a.mode?.throwing||!(bullet||melee))return;
   if(supported(t)?.Chunk)return commit(t,'Chunk');
   if(native(t,'Chunk'))t.terminalPose='Chunk';
  }
