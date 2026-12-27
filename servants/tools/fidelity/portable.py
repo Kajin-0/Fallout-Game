@@ -1,0 +1,151 @@
+"""Apply a hash-checked staging view to an independent full regional release.
+
+Supply the verified pre-integration portable install. Keep its native hosts,
+saves, package aliases, script order, regional data and default score intact.
+The optional private edition copies only the two authorized WAV tables.
+"""
+import argparse
+import base64
+from hashlib import sha256
+import json
+import mmap
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+SOURCE = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(SOURCE / 'servants/mapper/portable'))
+import install
+
+BASE = '061a393e5ff36758fcdd865526ec436f1a4bd674'
+PREFIX = b'window.LAST_DRAW_BAKED_'
+
+
+def sound_tables(source):
+    """Read data, never evaluate JavaScript from the donor document."""
+    expected = source.with_suffix(source.suffix + '.sha256').read_text().split()[0]
+    output = bytearray()
+    groups, sounds = {}, set()
+    with source.open('rb') as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as view:
+        install.require(sha256(view).hexdigest() == expected, 'Damaged private donor')
+        for name, count in [('SFX', 78), ('EXTRAS32', 4)]:
+            marker = PREFIX + name.encode() + b' = '
+            i = view.find(marker)
+            install.require(i > 0 and view.find(marker, i+1) == -1, 'Missing or duplicate table')
+            j = view.find(b';\n', i)
+            values = json.loads(view[i+len(marker):j])
+            install.require(len(values) == count, 'Unexpected audio cue count')
+            groups[name] = {}
+            for key, url in values.items():
+                if not re.fullmatch(r'[A-Za-z0-9_:-]+', key) or not url.startswith('data:audio/wav;base64,'):
+                    raise ValueError('Invalid audio entry')
+                raw = base64.b64decode(url.split(',', 1)[1], validate=True)
+                install.require(raw[:4] == b'RIFF' and raw[8:12] == b'WAVE', 'Not a WAV')
+                checksum = install.digest(raw)
+                groups[name][key] = checksum
+                sounds.add(checksum)
+            output.extend(marker + json.dumps(values, separators=(',', ':')).encode() + b';\n')
+    return bytes(output), dict(counts={k:len(v) for k,v in groups.items()}, unique=len(sounds),
+                               tables=install.digest(output), donor=expected)
+
+
+def git(*args):
+    return subprocess.check_output(['git', *args], cwd=SOURCE)
+
+
+def build(base, stage, output, donor=None):
+    for folder in (output, stage, base):
+        install.require(not folder.is_relative_to(SOURCE), 'Keep private inputs outside Git')
+    install.require(not output.exists() and
+                    all(not output.is_relative_to(p) and not p.is_relative_to(output) for p in (stage,base)),
+                    'Need a fresh isolated destination')
+    reg = json.loads((stage/'build.json').read_bytes())
+    sha = git('rev-parse','HEAD').decode().strip()
+    original = install.check(base)
+    revision = (base/'REVISION.txt').read_text().strip()
+    install.require(re.fullmatch('[0-9a-f]{40}',revision) and
+                    not git('diff','--name-only',BASE,revision,'--','servants'), 'Different base')
+    changes = git('diff','--name-only',BASE,'--','servants').decode().splitlines()
+    engine = {'servants/engine/male.js','servants/engine/modules.js'}
+    install.require({k for k in changes if not k.startswith('servants/tools/')} == engine,
+                    'Unhandled changes outside tools')
+    install.require(not git('status','--porcelain','--untracked-files=all','--',
+                            'servants/engine','servants/tools/fidelity'), 'Commit production files first')
+    table = json.loads((base/'dependencies/media.json').read_bytes())
+    links = json.loads((base/'ART-ALIASES.json').read_bytes())
+    common = json.loads((base/'dependencies/common.json').read_bytes())
+    overlays = {'servants/'+k:v for k,v in reg['overlays'].items()}
+    takes = {'servants/'+k:v for k,v in reg['takes'].items()}
+    install.require(not (set(overlays) & (set(links)|set(links.values()))), 'Aliased replacement')
+    for name, info in overlays.items():
+        install.require(original[name] == info['before'] == table[name][0], 'Base mismatch '+name)
+    for name in takes:
+        install.require(re.fullmatch(r'servants/art/takes/[A-Za-z]+/[a-zA-Z0-9_-]+[.]webp',name)
+                        and name not in original and name not in links, 'Unexpected new path')
+    cue_script, private = (sound_tables(donor) if donor else (b'',{}))
+    index = {}
+    delta = {}
+    def add(name, data):
+        actual = install.digest(data)
+        if actual != original.get(name):
+            delta[name] = [actual, len(data)]
+        index[name] = actual
+        install.emit(output,name,data)
+
+    for name, info in {**overlays,**takes}.items():
+        data = (stage/name).read_bytes()
+        install.require(install.digest(data) == info.get('after',info.get('sha256')), 'Damaged page')
+        table[name] = [install.digest(data),len(data)]
+        add(name, data)
+    common['optional'] = sorted(set(common['optional']) | set(takes))
+    for name in sorted(original):
+        if name in overlays:
+            continue
+        data = (base/name).read_bytes()
+        install.require(install.digest(data) == original[name], 'Changed during copy')
+        if name in engine:
+            install.require(data == git('show',BASE+':'+name), 'Base engine mismatch')
+            data = (stage/name).read_bytes()
+            if name.endswith('/male.js'):
+                install.require(install.digest(data) == reg['runtime'] and
+                                data.startswith((SOURCE/name).read_bytes()) and
+                                (SOURCE/'servants/tools/fidelity/player.js').read_bytes() in data,
+                                'Different staged runtime')
+            else:
+                install.require(data == (SOURCE/name).read_bytes(), 'Outdated modules')
+                data = cue_script + data
+        elif name == 'REVISION.txt':
+            data = (sha+'\n').encode()
+        elif name == 'dependencies/media.json':
+            data = install.encoded(table)
+        elif name == 'dependencies/common.json':
+            data = install.encoded(common)
+        elif name.startswith('dependencies/regions/'):
+            region = json.loads(data)
+            sources = {k:links.get(k,k) for k in region['static']}
+            region['content'] = {k:table[v][0] for k,v in sources.items()}
+            region['installedBytes'] = sum(table[v][1] for v in set(sources.values()))
+            data = install.encoded(region)
+        add(name, data)
+    inventory = ''.join(index[k]+'  '+k+'\n' for k in sorted(index)).encode()
+    install.emit(output,'SHA256SUMS',inventory)
+    install.require(install.check(output) == index, 'Incomplete inventory')
+    install.require(set(index) == (set(original)|set(takes)), 'Unexpected file set')
+    return dict(base=BASE, revision=sha, donor_revision=revision, overlays=len(overlays), takes=len(takes),
+                sfx=private, files=len(index), inventory=install.digest(inventory), delta=delta,
+                music_unchanged=index['servants/engine/music.js']==original['servants/engine/music.js'])
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser(description=__doc__)
+    for option in ['base','stage','output','receipt']:
+        ap.add_argument(option, type=Path)
+    ap.add_argument('--sfx-donor', type=Path)
+    opts = ap.parse_args()
+    receipt=opts.receipt.resolve()
+    if receipt.is_relative_to(SOURCE) or receipt.is_relative_to(opts.output.resolve()) or receipt.exists():
+        raise ValueError('Separate new private receipt required')
+    report=build(opts.base.resolve(),opts.stage.resolve(),opts.output.resolve(),opts.sfx_donor)
+    receipt.write_bytes(install.encoded(report))
+    print(json.dumps({k:v for k,v in report.items() if k!='delta'}))
