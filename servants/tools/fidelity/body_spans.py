@@ -148,16 +148,19 @@ def build(root, rows, banks, atlas, target, camera, actor, only):
                     if unarmed is None:
                         unarmed=load_takes(root/'collection-5'/'Vault')
                     slots=gesture_slots(k)
-                    if k.endswith('/Reel'):
+                    moving=[i for i,slot in enumerate(slots) if slot is not None]
+                    if k.endswith(('/Reel','/React')):
                         donors=[unarmed['free/Hit1'],unarmed['free/Hit2']]
                         source_pose=np.concatenate([t.pose[:5] for t in donors])
                         source_ids=[revision(t) for t in donors]
                     else:
                         source_pose=unarmed[k].pose
                         source_ids=revision(unarmed[k])
-                    if len(take)!=len(slots) or len(source_pose)!=len(slots):
+                    if len(take)!=len(slots) or len(source_pose)!=len(moving):
                         raise ValueError('Unexpected engagement key count')
-                    error=float(np.max(np.abs(take.pose[:,3,:3,:3]-source_pose[:,3,:3,:3])))
+                    if k.endswith('/React') and not np.array_equal(take.pose[moving,3],source_pose[:,3]):
+                        raise ValueError('Different Vault impact transform')
+                    error=float(np.max(np.abs(take.pose[moving,3,:3,:3]-source_pose[:,3,:3,:3])))
                     if error>5.e-6 or any(r.get('elevation',22.5)!=22.5 for r in take.meta):
                         raise ValueError('No identical accepted orientation')
                     record.update(numeric=slots[0],rotation_error=error,angles_from=source_ids)

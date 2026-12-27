@@ -5,10 +5,11 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const [file,out,suits='Vault,Jacket,Leather,Metal,Combat']=process.argv.slice(2);
-async function validate({actor,quick,unarmedOnly,armedOnly,shotOnly}){
+async function validate({actor,quick,unarmedOnly,armedOnly,shotOnly,vaultHits}){
  const groups={};
  for(const key in identityIndex[actor]){
   if(!key.startsWith('@'))continue;
+  if(vaultHits&&(actor!=='Vault'||!key.includes('/React:')))continue;
   if(unarmedOnly&&!/^@free\/(?:Punch|Kick|Hit[12]|Dodge):/.test(key))continue;
   if(shotOnly&&!key.startsWith('@smg10/SnapHigh:'))continue;
   if(armedOnly&&!key.includes('/Reel:'))continue;
@@ -25,7 +26,8 @@ async function validate({actor,quick,unarmedOnly,armedOnly,shotOnly}){
  };
  const g=make(404,318);
  const report={actor,groups:{},views:0,headBlits:0,helmets:0,keys:0};
- const shots=shotOnly?[0,1,2,3,4].map(i=>'@smg10/SnapHigh:'+i):
+ const shots=vaultHits?['@huntingRifle/React:1','@knife/React:2','@spear/React:7','@pistol/React:8']:
+             shotOnly?[0,1,2,3,4].map(i=>'@smg10/SnapHigh:'+i):
              armedOnly?['@pistol/Reel:1','@huntingRifle/Reel:6','@smg10/Reel:1','@spear/Reel:2',
                          '@knife/Reel:1','@heavy/Reel:6','@rocketLauncher/Reel:6']:
              unarmedOnly?['@free/Punch:2','@free/Punch:4','@free/Hit1:1',
@@ -75,6 +77,16 @@ async function validate({actor,quick,unarmedOnly,armedOnly,shotOnly}){
    report.groups[id]=wanted.length;report.keys+=wanted.length;
    for(const token of wanted){
     const y=shots.indexOf(token);
+    if(actor==='Vault'&&token.includes('/React:')){
+     const i=Number(token.split(':')[1]);
+     assert(i>=0&&i<12,'unrecognized Vault hit key');
+     if(i!==5&&i!==11){
+      const original=identityIndex.Vault[200+i];
+      for(let d=0;d<6;d++){
+       assert(identityIndex.Vault[token][d*2]===original[d*2],'different accepted Vault hit orientation '+token);
+      }
+     }
+    }
     if(armedOnly){
      const i=Number(token.split(':')[1]);
      const source=identityIndex.Vault[200+i+(i>=5?1:0)];
@@ -115,6 +127,7 @@ async function validate({actor,quick,unarmedOnly,armedOnly,shotOnly}){
    }
   }
   assert(report.keys>0,'No registered poses');
+  if(vaultHits&&!quick)assert(report.keys===84&&report.views===2016,'incomplete Vault armed impacts');
   report.memory=Appearance.memory();
   // file:// keeps local game resources opaque to canvas pixel readback.
   // Export the unmodified visible compositor result via a browser capture.
@@ -147,7 +160,7 @@ async function main(){
    restart();hide();setSize(148);
   });
   for(const actor of suits.split(',')){
-   const report=await page.evaluate(validate,{actor,quick:!!process.env.QUICK,unarmedOnly:!!process.env.UNARMED_ONLY,armedOnly:!!process.env.ARMED_ONLY,shotOnly:!!process.env.SHOT_ONLY});
+   const report=await page.evaluate(validate,{actor,quick:!!process.env.QUICK,unarmedOnly:!!process.env.UNARMED_ONLY,armedOnly:!!process.env.ARMED_ONLY,shotOnly:!!process.env.SHOT_ONLY,vaultHits:!!process.env.VAULT_HITS});
    await page.locator('#visual-proof').screenshot({path:path.join(out,actor+'-occlusion.png')});
    console.log(actor,report.keys,report.views,report.headBlits,report.helmets);
    reports.push(report);

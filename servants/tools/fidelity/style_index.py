@@ -37,6 +37,8 @@ UNARMED = {'free/Punch': (109, 10), 'free/Kick': (119, 16),
 
 
 def same_gesture(actor, key):
+    if actor=='Vault' and key.endswith('/React'):
+        return True
     if actor in ('Combat','Metal','Leather','Jacket') and key.endswith('/Reel'):
         return True
     if actor not in ('Combat','Metal','Leather','Jacket') or key not in UNARMED:
@@ -45,6 +47,10 @@ def same_gesture(actor, key):
 
 
 def gesture_slots(key):
+    if key.endswith('/React'):
+        # Vault stores the entire front and rear hits. The final pose in
+        # each is the equipped guard and keeps its own registered view.
+        return (*range(200,205), None, *range(206,211), None)
     if key.endswith('/Reel'):
         # Each impact finishes in its own held idle, not in the extra atlas.
         return (*range(200,205), *range(206,211))
@@ -87,8 +93,10 @@ def checked(before,after):
                 raise ValueError('SMG target height changed the registered head view')
             if same_gesture(actor,entry):
                 slots=gesture_slots(entry)
-                if (not 0 <= int(sample) < len(slots) or
-                        r[::2]!=i['Vault'][str(slots[int(sample)])][::2]):
+                if not 0 <= int(sample) < len(slots):
+                    raise ValueError('Invalid gesture sample')
+                slot=slots[int(sample)]
+                if slot is not None and r[::2]!=i['Vault'][str(slot)][::2]:
                     raise ValueError('Changed approved body orientation')
             if any(v>=a['terminalHeadStart'] for v in r[::2]):raise ValueError('Terminal pose lookup')
             for at in r[1::2]:
@@ -155,11 +163,17 @@ def extend(source,output,groups,cache,orientations):
                     if (len(take['frames'])!=len(slots) or info.get('numeric')!=slots[0] or
                             info['rotation_error']>5.e-6):
                         raise ValueError('Unverified body orientation or exposure')
-                    a[::2]=index['Vault'][str(slots[i])][::2]
+                    if slots[i] is not None:
+                        a[::2]=index['Vault'][str(slots[i])][::2]
                 index[actor][pose]=a
             data.extend(addition)
             registrations[actor][key]=dict(receipt=checksum(record),delta_deg=info['max_rotation'])
-            if inherited(actor,'@'+key+':0') or same_gesture(actor,key):
+            if actor=='Vault' and key.endswith('/React'):
+                # The two stationary keys retain their measured residual.
+                rest=[i for i,slot in enumerate(gesture_slots(key)) if slot is None]
+                residual=max(info['samples'][i]['rotation_deg'] for i in rest)
+                registrations[actor][key].update(inherited_views=True,guard=rest,delta_deg=residual)
+            elif inherited(actor,'@'+key+':0') or same_gesture(actor,key):
                 registrations[actor][key].update(inherited_views=True,delta_deg=0.)
     encoded=base64.b64encode(zlib.compress(data,7)).decode()
     if prior.count(old_index)!=1:raise ValueError('Changed appearance layout')
