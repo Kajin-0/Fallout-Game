@@ -65,7 +65,7 @@ async function run(){
       if(trained)state.profile.skills={...state.profile.skills,[skill]:100};
       const c=state.combat;
       const drops=()=>state.drops.filter(k=>k.id===id).map(k=>[k.qty,k.x,k.y,k.cellIdx]);
-      const arm=actor==='Vault'?null:actor.toLowerCase();
+      const arm=actor==='Vault'?null:actor==='T51b'?'power':actor.toLowerCase();
       if(arm)state.bag[arm]=1;
       wear(state,arm);
       must(actor===playerSkin(),'wear '+playerSkin());

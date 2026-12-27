@@ -139,7 +139,7 @@ def stage(dest,combat,folder,actors,extras,styles=None,animals=None,workwear=Non
             if name=='T51b':
                 for key in group:
                     frames=extra[key]['frames']
-                    expected={'huntingRifle/React':4,'huntingRifle/Dodge':8}
+                    expected={'huntingRifle/React':4,'huntingRifle/Dodge':8,'free/Throw':12,'free/Survey':12}
                     # The powered rig has its own bind, clock source and
                     # plate scale. Accept each heavy family as a unit.
                     family=key.split('/')[0]

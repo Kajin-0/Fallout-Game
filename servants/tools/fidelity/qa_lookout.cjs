@@ -44,7 +44,7 @@ async function main(){
    const options=await page.evaluate(async({actor,d,hz,look,signal})=>{
     window.log=null;Math.random=()=>.72;
     restart();hide();Appearance.apply(look);setSize(148);
-    const armor=actor==='Vault'?null:actor.toLowerCase();
+    const armor=actor==='Vault'?null:actor==='T51b'?'power':actor.toLowerCase();
     if(armor)state.bag[armor]=1;
     wear(state,armor);
     state.active=d%2;unequip(state);
