@@ -221,6 +221,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if(m?.closeTo && ct && (localRange(player,ct)>1.7||window.traceChannel(player,ct,'interact')))return warn('They moved out of reach.');
     if(tryFieldSkill(item.id, item))return;
     if(item.id==='yardDog')return yardDog.interact();
+    if (m&&window.actorTakes?.reach?.(m,item))return;
     if (m) return m.use(item.id,item);
     window.runZoneAction(item.zoneId, item.id, item);
   }

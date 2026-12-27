@@ -419,5 +419,23 @@ function registeredTakes(registry,styled=false){
   draw(g,skin,row,pose,0,0,h,2);
   g.restore();
  }
- return Object.freeze({prepare,native,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
+ // Once a legal approach is complete, reuse the registered gate
+ // interaction. The mapper still resolves keys, collisions and contents.
+ // An unsupported fixture, outfit or UI path keeps its original handling.
+ function reach(m,item){
+  const session=window.mapperSession,skin=playerSkin();
+  if(!session||session.zone?.mapper!==m||!m.interact||!item.goal||item.kind==='actor'||
+     reduced||inBattle()||state.room||state.ending||modal.open||player.moving||
+     !supported()||!registry[skin]||!art.interactions?.[skin])return false;
+  const o=m.scene.ids.get(item.subject)?.o;
+  if(!o||o.trap||o.action||(!o.door&&!o.container))return false;
+  if((o.door?.locked||!o.door&&o.lock&&!session.area.unlocked[o.id])&&
+     !(o.lock?.key&&session.visit.tokens[o.lock.key]))return false;
+  const high=!!o.door||['locker','green-locker','files'].includes(o.proto);
+  if(!high&&!['trunk','toolchest','army-issue-strongbox'].includes(o.proto))return false;
+  return playMotion37(high?'use':'pickup',()=>{
+   if(window.mapperSession===session&&session.zone.mapper===m&&m.closeTo(item,player))m.use(item.id,item);
+  });
+ }
+ return Object.freeze({reach,prepare,native,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
 }
