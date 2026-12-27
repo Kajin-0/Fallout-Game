@@ -1,0 +1,113 @@
+'use strict';
+// Local dialogue uses the district's existing speech, choices, skill rolls and
+// clock. Keep decisions in v21 story data. Never retain a player across reload.
+window.DistrictLife = (() => {
+  const people = new Map(), rows = new Map(), journals = [], listeners = [];
+  const statKey = {
+    ST:'strength', PE:'perception', EN:'endurance', CH:'charisma',
+    IN:'intelligence', AG:'agility', LK:'luck'
+  };
+  const value = (v,c) => typeof v === 'function' ? v(c) : v;
+  function add(who, list) {
+    if (!people.has(who)) people.set(who, []);
+    for (const r of list) {
+      if (!r.id || rows.has(r.id)) throw Error('Duplicate or missing reply at ' + who + ' ' + r.id);
+      r.who = who;
+      rows.set(r.id, r);
+      people.get(who).push(r);
+    }
+  }
+  function context(api) {
+    const p = api.player(), s = p.story;
+    const book = s.districtLife ??= {version:1, acts:{}, outcomes:{}, meetings:{}};
+    return {
+      p, s, bag:p.bag, book, d:book.acts, q:book.outcomes, met:book.meetings,
+      zone:api.zone(), stat:k=>api.stat(statKey[k]), skill:api.skill,
+      low:api.low(), rep:k=>s.rep?.[k] || 0, trait:api.trait, dead:api.dead,
+      api
+    };
+  }
+  function eligible(c,r) {
+    if (!r || (c.d[r.id] && !r.again) || (r.quest && c.q[r.quest])) return false;
+    if (r.onlyLow && !c.low || r.literate && c.low) return false;
+    if (r.stat) {
+      const [k,n] = r.stat, a = c.stat(k);
+      if (n > 0 ? a < n : a > -n) return false;
+    }
+    if (r.skill && c.skill(r.skill[0]) < r.skill[1] &&
+        (!r.alternate || c.skill(r.alternate[0]) < r.alternate[1])) return false;
+    if (r.trait && !c.trait(r.trait)) return false;
+    if (r.cost && c.p.caps < r.cost) return false;
+    if (r.take && !Object.entries(r.take).every(([id,n]) => c.bag[id] >= n)) return false;
+    return !r.when || !!r.when(c);
+  }
+  function grant(c, effect) {
+    if (!effect) return;
+    const {p,s,api} = c;
+    if (effect.cost) p.caps -= effect.cost;
+    if (effect.caps) p.caps += effect.caps;
+    for (const [id,n] of Object.entries(effect.take || {})) api.consume(id,n);
+    for (const [id,n] of Object.entries(effect.give || {})) c.bag[id] = (c.bag[id] || 0) + n;
+    if (effect.set) Object.assign(s, effect.set);
+    if (effect.apply) effect.apply(c);
+    for (const [key,v] of Object.entries(effect.rep || {})) api.standing(key,v);
+    if (effect.karma) api.karma(effect.karma);
+    if (effect.heat) api.heat(effect.heat);
+    if (effect.minutes) api.work(effect.minutes);
+    if (effect.xp) api.award(effect.xp,effect.reason);
+  }
+  function choose(c,r) {
+    // Re-check on activation. A stale button cannot collect twice.
+    if (!eligible(c,r)) return null;
+    const success = !r.roll || c.api.roll(...r.roll).ok;
+    const effect = success ? r : r.fail;
+    if (!r.again) c.d[r.id] = success ? 1 : -1;
+    if (success && r.quest) c.q[r.quest] = r.id;
+    grant(c,effect);
+    return {success, line:value(effect.line,c), effect};
+  }
+
+  // Some callers are conversations, others are ordinary Look/Use windows.
+  // Never replace the speaker's stock lines or the response to a witness.
+  function bind(api) {
+    const current = () => context(api);
+    const journal = () => journals.map(make=>make(current())).filter(Boolean);
+    const offers = (who,c=current()) => (people.get(who)||[]).filter(r=>eligible(c,r));
+    function choice(r,person,c) {
+      const label = value((c.low && r.simple) || r.ask,c);
+      return [label, () => {
+        const now = current();
+        if (now.p !== c.p || now.zone !== c.zone) return api.close();
+        const result = choose(now,r);
+        if (!result) return api.close();
+        const {line,effect} = result;
+        if (effect.finish) return effect.finish(now,line);
+        const close = [value(effect.leave,now) || 'Leave.',api.close];
+        const again = effect.more && offers(r.who,now).length;
+        const back = [now.low ? '“More?”' : '“One more thing.”',()=>open(r.who,person)];
+        api.say(person,line,again ? [back,close] : [close]);
+      },r.tone];
+    }
+    function open(who,person,page=0) {
+      const c = current(), all = offers(who,c);
+      if (!all.length) return api.close();
+      const buttons = all.slice(page,page+5).map(r=>choice(r,person,c));
+      if (all.length > page+5) buttons.push(['“Something else.”',()=>open(who,person,page+5)]);
+      if (page > 0) buttons.push(['“Go back.”',()=>open(who,person,page-5)]);
+      buttons.push([c.low?'“Bye.”':'“Never mind.”',api.close]);
+      api.say(person,value(person.line,c),buttons);
+    }
+    function buttons(who,person) {
+      const c = current(), all = offers(who,c);
+      if (!all.length) return [];
+      if (all.length === 1 || !person.topic) return all.map(r=>choice(r,person,c));
+      return [[value(c.low && person.simple || person.topic,c),()=>open(who,person)]];
+    }
+    function event(type,detail) {
+      const c = current();
+      for (const fn of listeners) fn(c,type,detail);
+    }
+    return {current, journal, buttons, open, offers, event};
+  }
+  return {add,rows,bind,eligible,context,choose,grant,journals,listeners};
+})();

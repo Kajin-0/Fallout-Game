@@ -1,8 +1,14 @@
 # Servants of the Gate | Active progress
 
-Updated 2026-12-27 · L01 World authenticity and exploration · [Master plan and F01 brief](MASTER_PLAN.md)
+Updated 2026-12-27 · RPG01 Character identity and consequences · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+
+**RPG01 · district dialogue and consequences.** Owner `feature/rpg01-identity-agency` at base `74cc97417349ff5b855c5d4e4854149482be74fe`. Window 27 Dec 10:39 to 28 Dec 00:39 UTC. Private evidence in the RPG01 trial under `logs` and `proof`. Keep the [classic direction](AGENTS.md), L01 journeys, district controls and existing saves. See [the manual](https://cdn.akamai.steamstatic.com/steam/apps/38410/manuals/Fallout2_manual_EN.pdf#page=88) on Intelligence and local standing, and [the Klamath walkthrough](https://lemmings19.github.io/fallout-2-walkthrough/) on earning or paying off a debt. These are precedents for different lines and costs. The transactions here are original.
+
+- Opening checkpoint · Toma remembers the method of rescue at the fire. The old injection and dressing remain. A lift risks the patrol, six caps buy a cart, or a player who cannot follow the conversation can still recognize a signal. `test_awning.cjs` checks the five choices. `qa_awning.cjs` paid, closed the browser, met him and checked XP twice on reopening. Next, link the Stacks and the other districts.
+
+## Previous release
 
 **L01 · release review.** The Northern Frontier now supports walking across unmarked ground and entering the field. The original Vault City remains the default. Follow [project direction](AGENTS.md) and check the [evidence shelf](docs/frontier/README.md) and [ranked audit](docs/frontier/audit.md) before authoring returning content. The two proposed street plans and their playable Mapper studies are separate from the districts.
 

@@ -426,6 +426,25 @@ window.initServantsModule = function initServantsModule() {
     update((a?.name?.split(' (')[0] || actorId) + ': “' + text + '”');
   }
 
+  const life = window.DistrictLife.bind({
+    player:()=>state, zone:()=>window.ACTIVE_ZONE_ID, stat:k=>effectiveStat2274(k),
+    low:isLowInt, trait:k=>hasTrait21(k), skill:k=>skillVal16(k), dead:(id,z)=>isNpcDead(id,z),
+    roll:(id,mod)=>skillRoll16(id,mod), close:()=>hide(), sound:id=>audio.play(id),
+    cell:addSolidarity, heat:addHeat, work:workMinutes, award:(n,msg)=>awardXP21(n,msg),
+    standing:(f,n)=>addRep2274(f,n), karma:n=>addKarma2274(n),
+    consume(id,n) {
+      let left = state.bag[id] -= n;
+      if (!left) delete state.bag[id];
+      for (let i=0; i<2; ++i) if (state.hands[i]===id) {
+        const keep = Math.min(left,state.reserved?.[i] || 1);
+        if (!keep) state.hands[i]=null;
+        if (state.reserved) state.reserved[i]=keep;
+        left -= keep;
+      }
+    },
+    say:({name,skin,title},line,options)=>speakAs(title||Z[ACTIVE_ZONE_ID].title,name,skin,line,options)
+  });
+
   // 6. Origin Question Sub-Dialog (sets hidden `origin` flag cleanly — all 6 canon-safe choices)
   function askOriginDialog(askerName, portraitSkin, opener, onDone) {
     const pick = (code, reply) => {
@@ -455,26 +474,7 @@ window.initServantsModule = function initServantsModule() {
   // 7. Dying Servant Toma (Stacks Alcove — `dose` hotspot; Day 2+ consequence if ignored!)
   function talkToma() {
     const s = st();
-    const rescueToma = (usedStim) => {
-      if (s.tomaSaved || s.tomaDead || s.day > 1) return hide();
-      if (usedStim) {
-        if ((state.bag.shot || 0) <= 0) return warn('You do not have a Stimpak.');
-        state.bag.shot -= 1;
-        if (!state.bag.shot) delete state.bag.shot;
-      }
-      s.tomaSaved = true;
-      s.tomaDead = false;
-      addSolidarity('ledger', 1);
-      addSolidarity('gate', 1);
-      addRep2274('stacks', 2);
-      addRep2274('followers', 1);
-      addKarma2274(25);
-      audio.play('stimpak');
-      awardXP21(75, 'saving Toma’s life on Day 1');
-      speakAs('The Stacks   /   Toma Stabilized!', 'Toma', 'LongHairJacket',
-        'I can get to the Stacks now. Find me by the fire. I owe you.',
-        [['“Get to the cookfire safely, Toma.”', () => { hide(); update('Look for Toma by the Stacks cookfire.'); }]]);
-    };
+    const help = () => life.buttons('dose',{title:'The Stacks   /   Under the awning',name:'Toma',skin:'LongHairJacket'});
     if (s.metToma) {
       if (!s.tomaSaved && s.day > 1) s.tomaDead = true;
       if (s.tomaSaved) {
@@ -482,15 +482,7 @@ window.initServantsModule = function initServantsModule() {
           'Only a folded canvas tarp remains where Toma slumped — he made it safely back to The Stacks cookfire after you stabilized him.',
           [['Step back.', hide]]);
       }
-      const retOpts = [];
-      if (!s.tomaDead && s.day <= 1) {
-        if (hasSkill('doctor', 30) || hasSkill('firstAid', 35)) {
-          retOpts.push(['Stabilize Toma’s bruised ribs and help him slip to The Stacks (First Aid / Doctor).', () => rescueToma(false), 'good']);
-        }
-        if ((state.bag.shot || 0) > 0) {
-          retOpts.push(['Use 1 Stimpak to save Toma’s life before Security sweeps the awning.', () => rescueToma(true)]);
-        }
-      }
+      const retOpts = help();
       retOpts.push(['Step back.', hide]);
       return show('Stacks Alcove', 'Toma',
         s.tomaDead
@@ -522,10 +514,7 @@ window.initServantsModule = function initServantsModule() {
       const tChoices = [
         ['“I won’t waste it.”', () => { hide(); update('Received Connar’s Locker Key and a Stimpak. Unlock Connar’s Locker beside the fence.'); }, 'good']
       ];
-      if (hasSkill('doctor', 30) || hasSkill('firstAid', 35)) {
-        tChoices.push(['“Hold still — I can bind your ribs and get you to The Stacks cookfire.” (First Aid / Doctor)', () => rescueToma(false), 'good']);
-      }
-      tChoices.push(['Inject Toma with the Stimpak instead to save his life.', () => rescueToma(true), 'good']);
+      tChoices.push(...help());
       speakAs('The Stacks   /   Dying Servant', 'Toma', 'LongHairJacket',
         (extraLine ? extraLine + ' ' : '') + 'Connar’s locker is by the fence. Take the key. His ledger names all three cells. Here, take my last stim too.',
         tChoices
@@ -2960,8 +2949,9 @@ window.initServantsModule = function initServantsModule() {
           awardXP21(35, 'checking on Toma safely in The Stacks');
         }
         return speakAs('The Stacks   /   Toma (Alive)', 'Toma', 'LongHairJacket',
-          first?'Sneed owes me a coat. Tell him it’s yours. He keeps tools by the cellar barrel. And that courier in ’68? I saw him sell Connar’s timetable. It wasn’t one of us.'
-            : s.coatClaim?'Looks better on you. Stay out of sight.':'Tell Sneed I sent you. He’ll remember the coat.',
+          (window.DistrictLife.rescueMemory(life.current()) + ' ').trimStart() +
+          (first?'Sneed owes me a coat. Tell him it’s yours. He keeps tools by the cellar barrel. And that courier in ’68? I saw him sell Connar’s timetable. It wasn’t one of us.'
+            : s.coatClaim?'Looks better on you. Stay out of sight.':'Tell Sneed I sent you. He’ll remember the coat.'),
           [['“Stay safe by the fire, Toma.”', hide, 'good']]);
       }
       if (id === 'noticeBoard') {
@@ -5822,6 +5812,7 @@ window.initServantsModule = function initServantsModule() {
       ...(s.bountyScorp || s.bountyWaybill || s.bountyCistern || s.waybillFound ? [{ title: 'Outer Courtyard Bounty Board', done: !!(s.bountyScorp && s.bountyWaybill && s.bountyCistern), note: 'Contracts claimed: ' + [s.bountyScorp, s.bountyWaybill, s.bountyCistern].filter(Boolean).length + '/3 (Perimeter Scorpion, Redding Waybill, Overflow Cistern).' }] : []),
       ...(s.pitRank > 0 ? [{ title: 'The Spittoon Night Fighting Pit', done: s.pitRank >= 3, note: s.pitRank >= 3 ? 'Courtyard Pit Champion — defeated “Iron-Jaw” Garrick bare-handed!' : 'Back-alley bare-knuckle rank: Tier ' + s.pitRank + '/3 (20:00–06:00).' }] : []),
       ...(s.heat >= 4 || s.loyaltyTestDone ? [{ title: 'The Loyalty Test', done: !!s.loyaltyTestDone, note: 'Acquisition Inspector Krell is sweeping the Outer Courtyard.' }] : []),
+      ...life.journal(),
       { title: 'Lot #09 — The Second Auction', done: !!s.act1Outcome, failed: s.act1Outcome === 'indentured', note: 'Central Council convenes ' + daysLeftText() + '.' }
     ];
     const papers = ['bondReceipt', 'connarKey', 'connarLedger', 'connarHolotape', 'raidLedger', 'annexCard', 'notarySeal', 'tunnelMap', 'downtownPass', 'skeevBadPass', 'patronCharter', 'citizenshipHash', 'waterChipRelic', 'reddingWaybill', 'autoDocMeds', 'cellKey', 'vault8Pass', 'enclaveFragment', 'enclaveHolodisk', 'probateBadge']
