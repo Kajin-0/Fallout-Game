@@ -176,17 +176,23 @@ function registeredTakes(registry,styled=false){
  function jet(g,a,skin,row,pose,h,base){
   if(!streaming(a))return;
   const shot=ready.get(skin+'/heavy')['heavy/Flame'];
-  const [cell,,light,mark,grip]=shot.frames[Number(pose.split(':')[1])][row];
+  const [cell,,light,mark,grip,near]=shot.frames[Number(pose.split(':')[1])][row];
   if(!light)return;
   const size=h*(170/310)/cell[6];
   const x=mark[0]*size,y=mark[1]*size;
   const [tx,ty]=targetAimPoint(a.wall||a.target||activeTarget()||state.combat.foe,a.high,a.part);
-  // A hard stop in the projected depth direction keeps the original
-  // plume length and shape at distance and clips it against near walls.
+  // Estimate distance along the projected bore using the shared
+  // 1.077 m grip-to-vent length. Each close view is a new depth pass
+  // of the same cloud, including the dark outer edge of strip 94.
   const d=Math.hypot(mark[0]-grip[0],mark[1]-grip[1]);
   const u=(mark[0]-grip[0])/d,v=(mark[1]-grip[1])/d;
   const range=Math.max(0,(tx-base[0]-x)*u+(ty-base[1]-y)*v)+(a.wall?0:.09*h);
-  const endX=x+range*u,endY=y+range*v,limit=h*6;
+  const metres=1.077*range/(d*size);
+  const which=metres<1.3?0:metres<2.55?1:metres<4?2:3;
+  const volume=near?.[which]||light;
+  // Retain the exact wall cut. Smoke can disperse around the target.
+  const end=range+(!near||a.wall?0:.42*h);
+  const endX=x+end*u,endY=y+end*v,limit=h*6;
   g.save();
   g.beginPath();
   g.moveTo(endX+v*limit,endY-u*limit);
@@ -194,7 +200,8 @@ function registeredTakes(registry,styled=false){
   g.lineTo(endX-(v+u)*limit,endY+(u-v)*limit);
   g.lineTo(endX+(v-u)*limit,endY-(u+v)*limit);
   g.closePath();g.clip();
-  discharge(g,skin,row,pose,h);
+  if(reduced)g.globalAlpha*=.28;
+  blit(g,shot,volume,0,0,h);
   g.restore();
  }
  function muzzle(a,skin,row,base){
@@ -353,9 +360,12 @@ function registeredTakes(registry,styled=false){
   const [name,i]=pose.slice(1).split(':'),take=ready.get(skin+'/'+name.split('/')[0])[name];
   const cell=take.frames[i][row],r=cell[Number(layer)];
   if(!r)return false;
+  blit(g,take,r,x,y,h);
+  return true;
+ }
+ function blit(g,take,r,x,y,h){
   const [u,v,w,a,ox,oy,ppm]=r,z=h*(170/310)/ppm;
   g.drawImage(take.image,u,v,w,a,x-ox*z,y-oy*z,w*z,a*z);
-  return true;
  }
  function discharge(g,skin,row,pose,h){
   g.save();

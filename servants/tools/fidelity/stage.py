@@ -47,6 +47,9 @@ def register(folder,out,actor,keys):
                 views.extend((cell(c['light'],plate['size']),c['joints']['muzzle']))
             if key=='heavy/Flame' and 'light' in c:
                 views.append(c['joints']['grip'])
+                if 'near' in c:
+                    if len(c['near'])!=3:raise ValueError('Invalid smoke volumes')
+                    views.append([cell(tile,plate['size']) for tile in c['near']])
             if key=='rocketLauncher/Launch' and 'light' not in c:
                 views.extend((None,c['joints']['muzzle']))
             return views
