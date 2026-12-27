@@ -50,7 +50,7 @@ function driver(){
  };
  window.detonateCase=async spec=>{
   run=null;
-  const {id,d,skin,hz,record,hp=1,look='',trait=true,cold}=spec;
+  const {id,d,skin,hz,record,hp=1,look='',trait=true,cold,direct}=spec;
   const yard=skin==='Vault13Female',trap=['dynamite','mine'].includes(id),bullet=id==='pistol';
   restart();hide();setSize(148);state.clockMin=810;now=4;
   if(yard){
@@ -94,7 +94,7 @@ function driver(){
    state.profile.skills={...state.profile.skills,[w.skill]:120};
    if(!equip(state,id,0))throw Error('equip');
    mag=weaponState(id);mag.gunMode=0;mag.rounds=w.capacity;
-   if(!bullet){
+   if(!bullet&&!direct){
     f=yard?getNpcCombatant('courtyardTrader','outerCourtyard'):c.foe;
     const p=cell.near.find(p=>!window.traceChannel(player,p,'shot')&&!window.traceChannel(p,t,'damage')&&p!==player.cell&&(yard||p.x>player.x));
     move(f,p);Object.assign(f,{hp:220,engaged:true,moved:true,hostile:true});
@@ -106,6 +106,7 @@ function driver(){
    attackTarget(false,f);
    if(c.action?.mode?.weapon!==id)throw Error('no '+id+' '+c.action?.kind);
    rules.action=[c.action.kind,c.action.wind,c.action.span,c.ap];
+   if(direct)rules.primary=[c.action.mode.energy,c.action.mode.weapon,c.action.mode.throwing];
    if(!cold)await fieldMotion.prime(f,id);
   }
   previous=4000;
@@ -137,7 +138,7 @@ function driver(){
    rules.end=[t.hp,t.dead,t.x,t.y,t.loot,t.downDir,t.faceDown,t.xpGiven,c.ap];
    const result={rules,assetTimers:r.decodes,tiles:r.tiles,poses:r.frames,ending:t.terminalPose,plates:[...r.plates]};
    run=null;
-   if(!record&&!yard&&id==='mine'&&((skin==='Combat'&&!look)||skin==='Vault')){
+   if(!record&&!yard&&(id==='mine'||direct)&&((skin==='Combat'&&!look)||skin==='Vault')){
     if(!saveSlot21(1,'Blast check')||!loadSlot21(1))throw Error('save');
     hide();
     const v=state.npcCombat[npcKey('processingGate','clerk')];
@@ -160,7 +161,15 @@ field(async({page,still,save,args})=>{
  const record=process.env.CAPTURE==='1',rows=[],cases=[];
  await page.evaluate(driver);
  let j=0;
- if(process.env.STYLES==='1'){
+ const direct=process.env.DIRECT==='1';
+ if(direct){
+  for(const id of types.split(',')){
+   assert(['fragGrenade','rocketLauncher'].includes(id));
+   for(const skin of suits.split(','))for(const d of Array.from(process.env.DIRS??String(j++%6),Number)){
+    cases.push({id,skin,d,record,direct});
+   }
+  }
+ }else if(process.env.STYLES==='1'){
   for(const look of 'ABCD'){
    cases.push({id:'pistol',skin:'Vault',look,d:j++%6,record},
     {id:'fragGrenade',skin:'Vault',look,d:j++%6,record});
@@ -173,7 +182,7 @@ field(async({page,still,save,args})=>{
  }else for(const id of types.split(','))for(const skin of suits.split(',')){
   for(const d of Array.from(process.env.DIRS??String(j++%6),Number))cases.push({id,skin,d,record});
  }
- if(!record&&!process.env.DIRS)cases.push(
+ if(!record&&!process.env.DIRS&&!direct)cases.push(
   {id:'dynamite',skin:'Combat',d:5},{id:'mine',skin:'Combat',d:1,hp:150},
   {id:'mine',skin:'Jacket',d:2,look:'B'},{id:'pistol',skin:'Leather',d:4,trait:false},
   {id:'pulseGrenade',skin:'Combat',d:0});
@@ -191,7 +200,11 @@ field(async({page,still,save,args})=>{
   const expected=spec.hp||(spec.look&&!masked)||spec.trait===false||spec.id==='pulseGrenade'?undefined:explosive?'Explode':'Chunk';
   console.log(spec.skin,spec.id,spec.d,x.end.slice(0,2),x.sounds.map(a=>a[1]).join(' '),row.ending,row.poses.length,row.plates.length);
   if(row.reloaded)assert.deepEqual(row.reloaded,x.end);
-  if(expected)assert(x.end[1]&&x.sounds.some(v=>v[1]==='death'+expected));
+  if(spec.direct){
+   assert.deepEqual(x.primary,['explode',spec.id,spec.id==='fragGrenade']);
+   assert(x.hit?.hit&&!x.hit.fumble&&x.hit.damage>=x.start[0]&&x.end[0]===0&&x.end[1]);
+   if(!prior)assert.equal(row.ending,undefined);
+  }else if(expected)assert(x.end[1]&&x.sounds.some(v=>v[1]==='death'+expected));
   if(!prior)continue;
   assert.deepEqual(x,prior[i].rules);
   assert.equal(row.ending,expected);
@@ -199,7 +212,8 @@ field(async({page,still,save,args})=>{
    assert.equal(row.reloadedPose,expected);
    if(expected)assert.deepEqual(row.reloadedFrame,[expected,spec.skin==='Vault'?18:16,spec.d]);
   }
-  if(explosive)assert.deepEqual(row.plates,[0,1,2,3,4,5,6,7]);
+  if(spec.id==='rocketLauncher')assert.deepEqual(row.plates,[]);
+  else if(explosive)assert.deepEqual(row.plates,[0,1,2,3,4,5,6,7]);
   if(expected){
    const keys=[...new Set(row.poses.filter(v=>v[1]===expected&&v[3]===spec.d).map(v=>v[2]))];
    const length=explosive?(spec.skin==='Vault'?19:17):21;

@@ -85,6 +85,8 @@ function fieldClips(data){
  // the live trace, occupants and position at the time of detonation.
  function primeArea(center){
   const jobs=[readyBlast()],seen=new Set();
+  const direct=center?.isNpc&&!center.dead&&supported(center)?.Explode;
+  if(direct){seen.add(direct);jobs.push(load(direct))}
   if(center)for(const target of Object.values(state.npcCombat||{})){
    if(target.zoneId!==window.ACTIVE_ZONE_ID||target.dead||target.hp<=0||
       Math.hypot(target.x-center.x,target.y-center.y)>2*HEX_DX)continue;
@@ -107,7 +109,10 @@ function fieldClips(data){
    const watch=load(data.trail);
    return id==='rocketLauncher'?Promise.all([watch,readyBlast()]):watch;
   }
-  if(id==='rocketLauncher')return readyBlast();
+  if(id==='rocketLauncher'){
+   const direct=t?.isNpc&&!t.dead&&supported(t)?.Explode;
+   return direct?Promise.all([readyBlast(),load(direct)]):readyBlast();
+  }
   if(!t?.isNpc||t.dead)return;
   const bank=supported(t);
   if(!bank)return;
@@ -161,6 +166,13 @@ function fieldClips(data){
  }
  function finish(t,a,hp,cue){
   if(!t.dead||t.death||t.hp!==0||!t.isNpc)return;
+  // mode18 supplies the damage class to the armor calculation. A
+  // primary target's hit can omit damageType. Match the existing splash
+  // ending only on a confirmed lethal crossing in that same class.
+  const result=a.result;
+  if(a.contact&&result?.hit&&!result.fumble&&hp>0&&result.damage>=hp&&
+     a.mode?.energy==='explode'&&goods[a.mode.weapon]?.weapon?.energy==='explode'&&
+     (a.kind==='pistol'||a.mode.throwing))return fragment(t);
   const clip=maleMotion.shotOutcome(a,hp)?.clip;
   if(clip)return commit(t,clip);
   // Follow the actual critical cue. Never guess a fatal outcome from
