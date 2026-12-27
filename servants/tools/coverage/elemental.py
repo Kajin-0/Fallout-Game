@@ -167,8 +167,8 @@ class Heat:
         q.settle()
         return el
 
-    def frame(self,j):
-        k=self.k;i=self.order[j];q=self.q
+    def attached(self,i):
+        k=self.k;q=self.q
         elevation=self.act(i)
         self.matrix=q.matrices().copy()
         v,h,mat=self.s.partition()
@@ -179,7 +179,11 @@ class Heat:
         v+=delta;mat=aff(delta) @ mat;h=move(h,delta)
         hands=[move(a,delta) for a in hands]
         self.matrix[:,:3,3]+=delta
-        p=q.p+delta
+        return elevation,v,h,mat,hands,q.p+delta,q.d
+
+    def frame(self,j):
+        k=self.k;i=self.order[j];q=self.q
+        elevation,v,h,mat,hands,p,axes=self.attached(i)
         self.points=p
         keep=self.s.free.copy()
         debris=[];cast=[]
@@ -198,7 +202,7 @@ class Heat:
         if exposure<.65:
             cast.extend(hands if melt and i<4 else [charred(a,113) for a in hands])
         if exposure>.02:
-            cast.extend(limbs(p,q.d,min(1.,max(.22,1-(i-13)*.125)) if ash else .94,melt))
+            cast.extend(limbs(p,axes,min(1.,max(.22,1-(i-13)*.125)) if ash else .94,melt))
         # The whole protected part and trunk undergo the same rigid descent.
         drop=([0,0,0,0,0,.021,.083,.225,.714,1.165,1.48][i] if melt else
               [0,.068,.279,.621,1.054,1.27,1.43][max(0,i-19)] if ash else 0)

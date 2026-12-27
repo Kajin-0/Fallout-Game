@@ -41,13 +41,15 @@ def main():
     for actor in args.actors:
         stage = Stage(args.root, actor)
         for key in args.clips or ('Crispyfall','ElectricFall','Burnout','ElectricAsh','Flaming'):
-            if actor == 'Peasant' and key == 'Flaming':
-                continue
             parent = args.parent/'Vault'/('body-'+key+'.json')
             master = json.loads(parent.read_text())
             action = None
             if key == 'Flaming':
-                action = load_takes(args.root/'collection-5'/actor)['free/Run']
+                # The civilian R10 body and gait live in the separate
+                # action library. Do not substitute the Vault run.
+                bank='actions-v5' if actor=='Peasant' else 'collection-5'
+                action = load_takes(args.root/bank/actor)['free/Run']
+                assert len(action)==24
             scene = SuitHeat(stage,key,action,file_hash(parent))
             assert scene.sheet == 142 and ref['142-'+str(scene.block)]['cols'] == scene.count
             assert master['controls']['selection'] == scene.order
