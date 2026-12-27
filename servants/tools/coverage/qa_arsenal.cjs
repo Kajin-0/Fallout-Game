@@ -58,7 +58,7 @@ function register(){
  window.loadArms=async({skin,d,hz,id,mode,capture,look,seed,rounds,hp=1500})=>{
   r=null;
   Math.random=()=>seed;restart();hide();setSize(148);Appearance.apply(look);
-  const armor=skin==='Vault'?null:skin.toLowerCase();
+  const armor=skin==='Vault'?null:skin==='T51b'?'power':skin.toLowerCase();
   if(armor)state.bag[armor]=1;
   wear(state,armor);
   if(playerSkin()!==skin)throw Error('Unexpected outfit');
@@ -160,8 +160,30 @@ if(require.main===module)field(async({page,still,args,save})=>{
    assert.deepEqual(marks,Array.from({length:Math.min(rules.command[3],6)},(_,i)=>2*i));
    assert.equal(Number(flashes[0].split('.')[0]),rules.contact[0][0]);
   }
+  if(['m60','flamer','rocketLauncher'].includes(id)){
+   const family=id==='rocketLauncher'?'rocketLauncher':'heavy';
+   const act=id==='rocketLauncher'?'Launch':id==='flamer'?'Flame':rules.command[3]>1?'Burst':'Single';
+   for(const name of ['Equip','Idle','Raise',act,'Lower','Unequip']){
+    assert(poses.some(p=>String(p).startsWith('@'+family+'/'+name+':')),name);
+   }
+   assert(frames.every(v=>!String(v[2]).startsWith('@'+family+'/')||v[1]===rules.d));
+   if(id==='m60'||id==='rocketLauncher'){
+    assert.equal(Number(flashes[0].split('.')[0]),rules.contact[0][0]);
+   }
+  }
   if(id==='rocketLauncher'){
-   assert.deepEqual(row.flight,control[j].flight);
+   // The original powered suit used the numbered sidearm fallback.
+   // Its trajectory recorder had no registered launcher cells to report.
+   if(rules.skin==='T51b'){
+    assert.equal(control[j].flight.length,0);
+    assert(control[j].frames.some(v=>v[2]===300));
+    assert(row.flight.length>=4);
+    const [first,t,life,x,y,u,v]=row.flight[0];
+    assert.equal(first,rules.contact[0][0]);
+    assert.equal(life,.26);
+    assert(t>=0&&t<1/rules.hz);
+    for(const p of row.flight)assert.deepEqual(p.slice(2),[life,x,y,u,v]);
+   }else assert.deepEqual(row.flight,control[j].flight);
    assert.equal(row.burstCount,0);
    if(IMPACT==='1'){
     assert(row.effects.length>=4);

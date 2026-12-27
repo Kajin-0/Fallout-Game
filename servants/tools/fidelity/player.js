@@ -234,7 +234,7 @@ function registeredTakes(registry,styled=false){
   const shot=ready.get(skin+'/heavy')['heavy/Flame'];
   const [cell,,light,mark,grip,near]=shot.frames[Number(pose.split(':')[1])][row];
   if(!light)return;
-  const size=h*(170/310)/cell[6];
+  const size=h*((skin==='T51b'?164:170)/310)/cell[6];
   const x=mark[0]*size,y=mark[1]*size;
   const [tx,ty]=targetAimPoint(a.wall||a.target||activeTarget()||state.combat.foe,a.high,a.part);
   // Estimate distance along the projected bore using the shared
@@ -257,7 +257,7 @@ function registeredTakes(registry,styled=false){
   g.lineTo(endX+(v-u)*limit,endY-(u+v)*limit);
   g.closePath();g.clip();
   if(reduced)g.globalAlpha*=.28;
-  blit(g,shot,volume,0,0,h);
+  blit(g,shot,volume,0,0,skin==='T51b'?h*164/170:h);
   g.restore();
  }
  function muzzle(a,skin,row,base){
@@ -266,7 +266,7 @@ function registeredTakes(registry,styled=false){
   const shot=flame?ready.get(skin+'/heavy')?.['heavy/Flame']:ready.get(skin+'/rocketLauncher')?.['rocketLauncher/Launch'];
   if(!shot)return null;
   const [cell,,,mark]=shot.frames[flame?0:1][row];
-  const z=armorSize*.94*170/310/cell[6];
+  const z=armorSize*(skin==='T51b'?164:.94*170)/310/cell[6];
   return [base[0]+mark[0]*z,base[1]+mark[1]*z];
  }
  function rocket(g,a,sx,sy,tx,ty,age,life){
@@ -282,7 +282,7 @@ function registeredTakes(registry,styled=false){
   if(t<0||t>=1)return true;
   const row=heading(player.dir,player.row);
   const [[x,y,w,h,ox,oy,ppm]]=shot.flight[row];
-  const z=armorSize*.94*170/310/ppm;
+  const z=armorSize*(skin==='T51b'?164:.94*170)/310/ppm;
   const u=sx+t*(tx-sx),v=sy+t*(ty-sy);
   g.drawImage(shot.image,x,y,w,h,u-ox*z,v-oy*z,w*z,h*z);
   return true;

@@ -140,6 +140,17 @@ def stage(dest,combat,folder,actors,extras,styles=None,animals=None,workwear=Non
                 for key in group:
                     frames=extra[key]['frames']
                     expected={'huntingRifle/React':4,'huntingRifle/Dodge':8}
+                    # The powered rig has its own bind, clock source and
+                    # plate scale. Accept each heavy family as a unit.
+                    family=key.split('/')[0]
+                    counts={
+                        'minigun':dict(Idle=9,Walk=8,Equip=7,Unequip=7,Dodge=7,Raise=4,Lower=4,Burst=12),
+                        'heavy':dict(Idle=11,Walk=8,Equip=12,Unequip=12,Dodge=9,Raise=5,Lower=6,Single=4,Burst=7,Flame=4),
+                        'rocketLauncher':dict(Idle=10,Walk=8,Equip=11,Unequip=11,Dodge=8,Raise=5,Lower=6,Launch=7)}
+                    if family in counts:
+                        strips={family+'/'+action:n for action,n in counts[family].items()}
+                        if not strips.keys()<=extra.keys():raise ValueError('Incomplete plated family')
+                        expected.update(strips)
                     if len(frames)!=expected.get(key) or any(c[0][6]!=123 for row in frames for c in row):
                         raise ValueError('Incorrect plated scale or reaction')
             target.update(extra)
