@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1420 1030" width="1420" height="1030" role="img" aria-labelledby="name desc">
+<title id="name">Vault City   /   Two kinds of clean — 2274 construction study</title>
+<desc id="desc">One inspection line. Walk from the tents to the hearing rail. Follow the laundry back down. 01   Receiving apron Keep the old intake and Annex addresses. Turn the queue under a tin roof. Leave the bunk door facing the locked sample hatch. 02   Court outside the wall The clinic shares a tap with two dormitories. One clerk gets the same floor area. Give the Spittoon its own door on the worn track. 03   The passport counter The gate line stays in the Courtyard. Read the booth just inside Downtown. Visitors see the counter well before they can cross. 04   Civic pavement Set a deep line of shade trees beside dry tenements. The repair bay takes deliveries at the back. Keep the walls unbroken. 05   Two different doors The straight walk ends at the hearing rail. A blue circle draws the eye to the Vault. Clinic access stops at Level 1. 06   The other trip Show sheets draining into an open gutter. The service path ends at a barred chute. Use the existing seal on the conduit.</desc>
+<defs>
+  <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" stroke="#6c7466" stroke-opacity=".16" fill="none"/></pattern>
+  <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M-2 2l4 -4M0 8L8 0M6 10l4 -4" stroke="#805d40" stroke-width="1.5" stroke-opacity=".37"/></pattern>
+  <g id="tree"><circle r="11" fill="#829968"/><circle cx="1" cy="-2" r="5.5" fill="#b3ba7f"/></g>
+  <path id="bar" d="M-21 0H21M-21 -6V6M21 -6V6" fill="none" stroke="#a13e26" stroke-width="6"/>
+  <style>
+  text{font:18px Arial,sans-serif;fill:#172f32}
+  .board{fill:#f3eedf}.box{fill:#ede6d2;stroke:#324840;stroke-width:2}
+  .title{font:700 43px Georgia,serif;fill:#f8f3e5}.sub{font:19px Arial,sans-serif;fill:#e8e3cf}
+  .code{font:bold 15px monospace;letter-spacing:1.7px}.gold{fill:#e5af63}
+  .call{font:bold 21px Georgia,serif}.label{font:bold 17px Arial,sans-serif;text-anchor:middle}
+  .fine{font:16px Arial,sans-serif;text-anchor:middle}.quiet{fill:#5d675a}
+  .badge{font:bold 17px monospace;fill:#fff7e2;text-anchor:middle}
+  .pad{fill:#bbceba;stroke:#2e544a;stroke-width:2.5}.brick{fill:#d9aa75;stroke:#78462d;stroke-width:2.5}
+  .wall{fill:none;stroke:#213a3d;stroke-width:11}.track{fill:none;stroke:#d0bd98;stroke-width:42;stroke-linejoin:round}
+  .service{fill:none;stroke:#975330;stroke-width:4;stroke-dasharray:9 6}
+  .way{fill:none;stroke:#18696b;stroke-width:5;stroke-linejoin:round}.ink{fill:#8c462c}
+  .tag{font:bold 14px monospace;letter-spacing:1.4px;text-anchor:middle}
+  </style>
+</defs>
+<path class="board" d="M0 0H1420V1030H0Z"/>
+<path d="M0 0H1420V126H0Z" fill="#162f34"/>
+<text class="title" x="45" y="58">Vault City   /   Two kinds of clean</text>
+<text class="sub" x="47" y="98">One inspection line. Walk from the tents to the hearing rail. Follow the laundry back down.</text>
+<text class="code gold" text-anchor="end" x="1374" y="49">MAPPER   /   2274   /   P01</text>
+<text class="sub" text-anchor="end" x="1374" y="91">Proposed layout · no change to live access</text>
+<rect x="36" y="157" width="866" height="803" fill="url(#grid)" stroke="#988d72"/>
+<path d="M68 193l-8 22 8 -7 8 7Z" fill="#203b3c"/><text x="68" y="186" class="tag">N</text>
+<!-- A district seam changes camera direction. Lane here follows story order. -->
+<path fill="#d0d9c4" d="M110 184H687V230H753V575H110Z" opacity=".62"/>
+<path d="M104 567V183H685V230H758V567" class="wall"/>
+<path d="M210 902H447V294M442 398H657M447 465H229M446 693H674M447 738H205" class="track"/>
+<path d="M211 902H447V292M447 399H659M447 465H287M447 693H713" class="way"/>
+<path d="M710 395V446H652V552" class="service"/>
+<path d="M652 584H751V685H667V780H372V826" class="service"/>
+<!-- Council district -->
+<rect x="287" y="205" width="311" height="78" rx="5" class="pad"/>
+<text class="label" x="442" y="237">Council Chamber</text>
+<text class="fine" x="442" y="261">Hearing rail · Auction floor</text>
+<path d="M341 290H544" stroke="#2e544a" stroke-width="5"/>
+<use href="#bar" x="447" y="290"/>
+<text class="tag" x="335" y="321">CIVIC PLAZA</text>
+<rect class="pad" x="143" y="225" width="107" height="58"/><text class="fine" x="196" y="260">Offices</text>
+<path class="box" d="M134 357H298V497H134Z"/>
+<text x="216" y="391" class="label">Maintenance</text><text x="216" y="416" class="fine">Parts yard</text>
+<path d="M155 442h39v33h-39zM206 442h39v33h-39z" fill="#b2a583"/>
+<rect x="490" y="466" width="145" height="57" class="pad"/>
+<text x="562" y="500" class="label">Corrections</text>
+<g><use href="#tree" x="402" y="330"/><use href="#tree" x="489" y="330"/><use href="#tree" x="402" y="371"/><use href="#tree" x="489" y="371"/><use href="#tree" x="402" y="412"/><use href="#tree" x="489" y="412"/><use href="#tree" x="402" y="453"/><use href="#tree" x="471" y="453"/><use href="#tree" x="402" y="494"/><use href="#tree" x="471" y="494"/></g>
+<circle cx="672" cy="367" r="65" fill="#267580"/><circle cx="672" cy="367" r="55" fill="#ebf4ed"/>
+<text x="672" y="364" class="label">Vault 8</text><text x="672" y="386" class="fine">Medical</text>
+<use href="#bar" transform="translate(602 399) rotate(90)"/>
+<path d="M72 567H420M476 567H788" class="wall"/>
+<path d="M627 568H671" stroke="#e5af63" stroke-width="10"/>
+<use href="#bar" x="447" y="567"/>
+<rect class="brick" x="218" y="513" width="180" height="46"/><text x="308" y="542" class="label">Pass counter</text>
+<text x="284" y="593" class="tag">INNER GATE</text>
+<!-- Service yard and tent road -->
+<path class="box" d="M133 631H335V698H133Z"/>
+<path d="M133 631H335V698H133Z" fill="url(#hatch)"/>
+<text class="label" x="234" y="660">Shift bunks</text><text x="234" y="682" class="fine">Shared tap</text>
+<rect x="576" y="606" width="150" height="64" class="pad"/>
+<text x="651" y="644" class="label">Field Post</text>
+<text x="523" y="639" class="tag">CLINIC</text>
+<path class="brick" d="M687 711H828V764H687Z"/><text class="label" x="757" y="744">Spittoon</text>
+<path d="M705 711V698" class="way"/>
+<path d="M447 719L378 748H256" class="way"/>
+<text class="tag" x="246" y="727">STACKS</text>
+<path class="brick" d="M119 733H262V775H119Z"/>
+<path d="M128 742h125v24H128Z" fill="url(#hatch)"/>
+<text class="tag" x="569" y="725">CARAVANS</text>
+<path d="M819 676V465" fill="none" stroke="#8d917b" stroke-dasharray="6 8" stroke-width="4"/>
+<path d="M808 474l11 -18 11 18" fill="#8d917b"/>
+<text class="tag" x="819" y="440">RIDGE</text>
+<path d="M81 807H873" stroke="#938260" stroke-dasharray="5 7"/>
+<rect x="104" y="835" width="263" height="52" class="brick"/>
+<text x="236" y="867" class="label">Processing · Annex</text>
+<text x="208" y="936" class="tag">ARRIVALS</text>
+<rect class="box" x="545" y="839" width="302" height="74"/>
+<text class="label" x="696" y="869">Below grade</text><text class="fine" x="696" y="894">Conduit     /     Cistern</text>
+<g transform="translate(114 896)"><circle r="16" class="ink"/><text y="6" class="badge">01</text></g><g transform="translate(355 654)"><circle r="16" class="ink"/><text y="6" class="badge">02</text></g><g transform="translate(413 545)"><circle r="16" class="ink"/><text y="6" class="badge">03</text></g><g transform="translate(364 412)"><circle r="16" class="ink"/><text y="6" class="badge">04</text></g><g transform="translate(588 317)"><circle r="16" class="ink"/><text y="6" class="badge">05</text></g><g transform="translate(649 550)"><circle r="16" class="ink"/><text y="6" class="badge">06</text></g>
+<text x="942" y="181" class="code ink">READ FROM THE STREET</text>
+<g transform="translate(942 217)">
+<path d="M0 -15H434" stroke="#bab39d"/>
+<text class="call" y="15">01   Receiving apron</text>
+<text y="46">Keep the old intake and Annex addresses.</text>
+<text y="70">Turn the queue under a tin roof. Leave the</text>
+<text y="94">bunk door facing the locked sample hatch.</text>
+</g>
+<g transform="translate(942 341)">
+<path d="M0 -15H434" stroke="#bab39d"/>
+<text class="call" y="15">02   Court outside the wall</text>
+<text y="46">The clinic shares a tap with two dormitories.</text>
+<text y="70">One clerk gets the same floor area. Give the</text>
+<text y="94">Spittoon its own door on the worn track.</text>
+</g>
+<g transform="translate(942 465)">
+<path d="M0 -15H434" stroke="#bab39d"/>
+<text class="call" y="15">03   The passport counter</text>
+<text y="46">The gate line stays in the Courtyard. Read</text>
+<text y="70">the booth just inside Downtown. Visitors</text>
+<text y="94">see the counter well before they can cross.</text>
+</g>
+<g transform="translate(942 589)">
+<path d="M0 -15H434" stroke="#bab39d"/>
+<text class="call" y="15">04   Civic pavement</text>
+<text y="46">Set a deep line of shade trees beside dry</text>
+<text y="70">tenements. The repair bay takes deliveries</text>
+<text y="94">at the back. Keep the walls unbroken.</text>
+</g>
+<g transform="translate(942 713)">
+<path d="M0 -15H434" stroke="#bab39d"/>
+<text class="call" y="15">05   Two different doors</text>
+<text y="46">The straight walk ends at the hearing rail.</text>
+<text y="70">A blue circle draws the eye to the Vault.</text>
+<text y="94">Clinic access stops at Level 1.</text>
+</g>
+<g transform="translate(942 837)">
+<path d="M0 -15H434" stroke="#bab39d"/>
+<text class="call" y="15">06   The other trip</text>
+<text y="46">Show sheets draining into an open gutter.</text>
+<text y="70">The service path ends at a barred chute.</text>
+<text y="94">Use the existing seal on the conduit.</text>
+</g>
+<path d="M38 991h56" class="way"/><text x="108" y="997">Public approach</text>
+<path d="M323 991h56" class="service"/><text x="395" y="997">Service · sight only</text>
+<use href="#bar" x="679" y="991"/><text x="716" y="997">Access check</text>
+<text x="1372" y="997" text-anchor="end" class="quiet">Diagrammatic bearings · district seams compressed</text>
+</svg>
