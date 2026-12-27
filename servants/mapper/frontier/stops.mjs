@@ -19,6 +19,7 @@ export function inspectStops(root,record){
     const item=find(root,c)
     ensure(item&&!ids.has(c.id)&&typeof c.bypass==='boolean'&&typeof c.east==='boolean'&&
       typeof c.reason==='boolean'&&c.due>due&&
+      (c.read===undefined||t.walk&&(c.read==='circle'||c.read==='blind'&&c.state==='past'&&!c.reason))&&
       (c.state==='ahead'?c.due>t.done:c.state==='past'?c.due<=t.done:c.due===t.done)&&
       (c.state==='past'||!r.events['passed-'+c.id]),'Invalid roadside appointment')
     if(c.state==='at'){
@@ -45,6 +46,26 @@ export function countHands(r,field,now){
     announce(r,now,'“I can keep a flange straight. Ask at the pump house in Dry Wells.”')
   }
 }
+// A detected stop stays the same stop. A flank changes the real approach,
+// never the watch roll, AI disposition or the amount of ground already paid.
+export function readTrail(r,skill){
+  const call=currentCall(r)
+  if(!r.trip?.walk||call?.state!=='warned'||skill<25)return null
+  return {east:call.east,circle:!call.read,blind:!call.read&&!call.reason&&skill>=36&&!r.events.scout}
+}
+export function takeTrail(r,s,skill,choice,tick){
+  const offer=readTrail(r,skill),call=currentCall(r)
+  ensure(['circle','blind'].includes(choice)&&offer?.[choice],'No such approach')
+  tick(choice==='circle'?15:30)
+  call.read=choice
+  if(choice==='circle'){
+    call.east=!call.east
+    announce(r,s.clockMin,'You climb the bank and come in from the '+(call.east?'east':'west')+'.')
+  }else{
+    r.events.scout=true
+    announce(r,s.clockMin,'You walk out backwards in your prints. You can see a safe way on from here.')
+  }
+}
 export function tripController(app,crossOver){
   const get=()=>app.active.road
   function fare(t,r,s){return deal(app.root.encounters,t,r,s,app.live.skill('outdoorsman'))}
@@ -57,11 +78,17 @@ export function tripController(app,crossOver){
     const c=find(app.root,call)
     const at=call.state==='at'
     const blocked=at&&!clear()
+    const skill=app.live.skill('outdoorsman'),trail=readTrail(get(),skill)
+    const bearings=trail?'<small>Outdoorsman '+Math.floor(skill)+'%</small><div class="small">'+
+      'The tracks come in from the '+(trail.east?'east':'west')+'. '+(c.danger?'Something broke into a run.':'A steady pace.')+'</div>':''
     return '<h3>'+esc(c.title)+'</h3><p>'+esc(c.hint)+'</p>'+
       (blocked?'<p class="warning">Reach either road marker or go back to the mouth of the trail. Shake off pursuit first.</p>':'')+
+      bearings+
       (at?'<button class="depart" id="leaveStop" '+(blocked?'disabled':'')+'>Continue down the road</button>':
         '<button class="depart" id="enterStop">'+(c.danger?'Take cover':'Stop here')+'</button>'+
         (call.bypass?'<button class="northAction" id="passStop">Go around</button>':'<p>They have seen you. The edge of the road is still open.</p>'))+
+      (trail?.circle?'<button class="northAction" id="takeFlank">Circle to the '+(trail.east?'west':'east')+' · 15 min</button>':'')+
+      (trail?.blind?'<button class="northAction" id="falseTrail">Slip clear and scout ahead · 30 min</button>':'')+
       (at?'<button id="stayHere" class="northAction">Stay here</button>':'')
   }
   function clear(){
@@ -112,6 +139,12 @@ export function tripController(app,crossOver){
         announce(active,app.live.state.clockMin,c.title+'. '+c.hint)
         app.flash('Road stop · '+c.title+' · F2 near either marker to continue.')
       })
+      for(const [id,option] of [['takeFlank','circle'],['falseTrail','blind']]){
+        if($(id))$(id).onclick=()=>run(()=>{
+          takeTrail(get(),app.live.state,app.live.skill('outdoorsman'),option,app.advance)
+          return option==='blind'?retire(call):'map'
+        })
+      }
       if(call.bypass)$('passStop').onclick=()=>run(()=>retire(call))
     }else{
       $('stayHere').onclick=()=>$('returnMap').click()
