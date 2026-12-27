@@ -111,11 +111,11 @@ def build(base, stage, output, donor=None, yard=None):
                     git('diff','--name-only',BASE,revision,'--','servants').decode().splitlines() == [driver],
                     'Different regional payload')
     changes = git('diff','--name-only',BASE,'--','servants').decode().splitlines()
-    engine = {'servants/engine/male.js','servants/engine/modules.js','servants/engine/core.js','servants/engine/world_scroll.js','servants/engine/dog.js','servants/engine/rat.js','servants/engine/city.js'}
+    engine = {'servants/mapper/saves.mjs','servants/engine/male.js','servants/engine/modules.js','servants/engine/core.js','servants/engine/world_scroll.js','servants/engine/dog.js','servants/engine/rat.js','servants/engine/city.js'}
     install.require({k for k in changes if not k.startswith('servants/tools/')} == engine,
                     'Unhandled changes outside tools')
     install.require(not git('status','--porcelain','--untracked-files=all','--',
-                            'servants/engine','servants/tools/fidelity'), 'Commit production files first')
+                            'servants/engine','servants/mapper/saves.mjs','servants/tools/fidelity','servants/tools/coverage'), 'Commit production files first')
     table = json.loads((base/'dependencies/media.json').read_bytes())
     links = json.loads((base/'ART-ALIASES.json').read_bytes())
     common = json.loads((base/'dependencies/common.json').read_bytes())

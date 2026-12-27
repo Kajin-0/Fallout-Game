@@ -1261,6 +1261,7 @@ function commitWeaponStrike2274(id,part,f,owner=state){
  const wall=window.traceChannel(player,f,mode.thrust?'interact':'shot');
  const d=toward(f.x-player.x,f.y-player.y);
  player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;
+ window.fieldMotion?.prime(f,id);
  const isHumanTarget=!!(f?.isNpc&&!f.isRat&&!f.isDog&&f.skin!=='Radscorpion');
  const high=isHumanTarget?(!f.prone&&part!=='leftLeg'&&part!=='rightLeg'):(part==='tail'||part==='head'||part==='eyes');
  const clip=high?shot26.high:shot26.low;
@@ -2967,6 +2968,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
   }
   if(t.dead){
     if(has3D){
+      if(window.fieldMotion?.terminal(g,t,gx,gy,h,row))return;
       const death=skin==='Vault'&&t.death;
       const ft=t.fallT??(death?.duration??1);
       const pose=death?maleMotion.shotPose(death,ft):maleMotion.ordinary(t,ft);
@@ -3189,6 +3191,7 @@ function startCombat(detected=false,initialTarget=null){
   const c=state.combat;
   if(initialTarget){
     c.target=initialTarget;
+    window.fieldMotion?.prime(initialTarget,handAction(state));
     if(initialTarget.watch&&seesIncident(initialTarget,player,10))initialTarget.watch=false;
   }
   if(detected&&(!initialTarget||initialTarget.isFoe)&&foeAlive()){c.foe.engaged=true;c.target=c.foe;}
@@ -4987,7 +4990,10 @@ function makeImpact(a){
       f.dead=true;f.hostile=false;f.fallT=0;f.attackPose=null;
       const death=!f.isDog&&!f.isRat&&maleMotion.shotDeath(a,previousHP,f.skin,f.dir);
       if(death)f.death=death;
-      else maleMotion.settle(f,player);
+      else{
+        maleMotion.settle(f,player);
+        window.fieldMotion?.finish(f,a,previousHP);
+      }
       audio.play((f.isRat||f.isDog)?'impact':f.skin==='Radscorpion'?'death':humanDeathSfx2274(death,a,hit));
       extra+=' '+f.name+' was killed.';
       if(f.id==='haldenBos'||f.id==='haleEnclave'){
@@ -5041,7 +5047,7 @@ function battleTick(dt){
     if(nt.escape&&!inBattle())moveToCover(nt,dt);
     maleMotion.dress(nt,dt);
     if(nt.hitT>0)nt.hitT=Math.max(0,nt.hitT-dt);
-    const end=nt.death?.duration??1;
+    const end=nt.death?.duration??window.fieldMotion?.endTime(nt)??1;
     if(nt.dead&&nt.fallT!=null&&nt.fallT<end)nt.fallT=Math.min(end,nt.fallT+dt);
   }
   if(f.kb){
@@ -6590,7 +6596,7 @@ function frame(ms){
   maleMotion.tick(limit((ms-previous)/1000,0,.075));previous=ms;
   renderScene16();requestAnimationFrame(frame);return;
  }
- const npcAnim=Object.values(state.npcCombat||{}).some(nt=>nt.zoneId===window.ACTIVE_ZONE_ID&&(nt.hitT>0||(nt.dead&&nt.fallT!=null&&nt.fallT<(nt.death?.duration??1))));
+ const npcAnim=Object.values(state.npcCombat||{}).some(nt=>nt.zoneId===window.ACTIVE_ZONE_ID&&(nt.hitT>0||(nt.dead&&nt.fallT!=null&&nt.fallT<(nt.death?.duration??window.fieldMotion?.endTime(nt)??1))));
  const ambientAnim=followSteps.size>0||!!yardDog?.here?.()||!!window._zoneAnimating2274?.();
  if(!motion20&&!player.moving&&!state.combat.action&&!state.combat.foe.kb&&!npcAnim&&!ambientAnim&&!floats16.length&&!crew.some(t=>t.pose)&&!walker19.pose&&ms-previous<38){requestAnimationFrame(frame);return}
  now=ms*.001;const dt=Math.min(.075,Math.max(0,(ms-previous)/1000));previous=ms;

@@ -23,6 +23,10 @@ function serializable(data){
 export const key=(a,b)=>'mapper-'+a+':'+b
 function actorDelta(t,map){
   const d=copy(t,actorKeys)
+  // Keep suit-specific presentation within the existing portable death
+  // record. No active combat timer or extra actor key crosses regions.
+  if(t.dead&&!d.death&&['Ripped','Explode'].includes(t.terminalPose))
+    d.death={terminalPose:t.terminalPose}
   // A paused ambient stride resumes on the nearest end of its legal edge.
   const cell=W.hexAt(map,t)
   d.x=cell.x;d.y=cell.y

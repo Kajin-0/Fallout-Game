@@ -536,9 +536,9 @@ const maleMotion = (() => {
  }
  // Never infer hits from the magazine or from a pending roll. Both combat
  // directions use the settled result, the pre-contact health and the same clock.
- function shotDeath(a,hp,skin,row){
+ function shotOutcome(a,hp){
   const hit=a.result;
-  if(skin!=='Vault'||!a.contact||!hit?.hit||hit.fumble||!(hp>0&&hit.damage>=hp))return null;
+  if(!a.contact||!hit?.hit||hit.fumble||!(hp>0&&hit.damage>=hp))return null;
   if(a.kind!=='pistol'&&a.kind!=='npcShoot')return null;
   const weapon=a.kind==='pistol'?a.mode?.weapon:a.weapon;
   const burst=weapon==='smg10'||weapon==='combatShotgun';
@@ -546,7 +546,13 @@ const maleMotion = (() => {
   const trait=hasTrait21('bloodyMess'),hits=hit.hits??1;
   const blast=hit.damageType==='explosive'||(trait&&hit.damage-hp>=10&&(heavy||burst&&hits>=3));
   if(!blast&&!heavy&&!(burst&&hits>=2))return null;
-  const clip=blast?'Explode':'Ripped',count=humanFrames.Vault['body/'+clip].length;
+  return {clip:blast?'Explode':'Ripped',weapon,trait,hits};
+ }
+ function shotDeath(a,hp,skin,row){
+  if(skin!=='Vault')return null;
+  const choice=shotOutcome(a,hp);
+  if(!choice)return null;
+  const {clip,weapon,trait,hits}=choice,hit=a.result,count=humanFrames.Vault['body/'+clip].length;
   return Object.freeze({skin,heading:row,clip,first:0,count,duration:step*count+.665,
    hp,damage:hit.damage,kind:a.kind,hit:true,hits,weapon,critical:!!hit.critical,trait});
  }
@@ -571,6 +577,8 @@ const maleMotion = (() => {
  // only when the last frame becomes a persistent ground object.
  function corpseDepth(t,y){
   if(!t?.dead)return y;
+  const end=window.fieldMotion?.endTime(t);
+  if(end)return !reduced&&(t.fallT??end)+1e-7<end-step?y:-1;
   const d=t.death;
   if(!d&&humanFrames[t.skin]&&!t.prone&&!(t.ko>0)&&(t.fallT??1)<.68)return y;
   return d&&!reduced&&(t.fallT??d.duration)+1e-7<step*(d.count-1)?y:-1;
@@ -722,7 +730,7 @@ const maleMotion = (() => {
    sample,stop:reset
   };
  }
- return {settle,ordinary,beginFall,falling,shadeFall,gait,runningPages,readyPages,legacy,recoil,guardPose,guardMuzzle,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shotDeath,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ return {settle,ordinary,beginFall,falling,shadeFall,gait,runningPages,readyPages,legacy,recoil,guardPose,guardMuzzle,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shotDeath,shotOutcome,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
 })();
 
 // Prepare only pages relevant to this district, off the combat path. Page

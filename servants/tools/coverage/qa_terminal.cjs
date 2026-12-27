@@ -16,6 +16,28 @@ function setup(){
    return used;
   };
  }
+ if(window.fieldMotion?.terminal){
+  const draw=ctx.drawImage,finish=fieldMotion.terminal;
+  let active;
+  ctx.drawImage=function(...args){
+   if(active)active.push([args[0].width,args[0].height,...args.slice(1)]);
+   return draw.apply(this,args);
+  };
+  fieldMotion.terminal=function(g,t,x,y,h,row){
+   if(!focus||g!==ctx)return finish(...arguments);
+   active=[];
+   try{
+    const ok=finish(...arguments);
+    if(ok){
+     if(active.length!==2||active.some(a=>a.length!==10||!(a[8]>0&&a[9]>0)))
+      throw Error('missing registered body or shadow');
+     r.paint=[t.skin,t.downDir??row,t.terminalPose||t.death?.terminalPose,x,y,h,active[1]];
+     r.shadow=active[0];
+    }
+    return ok;
+   }finally{active=null}
+  };
+ }
  drawHumanCombatant=function(t,...args){
   const prior=focus;focus=r?.target===t;
   try{return paint(t,...args)}finally{focus=prior}
@@ -52,7 +74,7 @@ function setup(){
   r=null;restart();hide();setSize(148);
   const {skin,d,hz,onFloor,roll,fall='pistol',hp=1,damage=12,hits=1,critical=false}=spec;
   const worker=crew.find(w=>w.id==='clerk');
-  worker.skin=skin;worker.appearance='';
+  worker.skin=skin;worker.appearance=spec.identity||'';
   const t=getNpcCombatant('clerk','processingGate'),c=state.combat;
   const cell=cells.find(v=>v.y===player.y&&v.x===player.x+252);
   Object.assign(t,{cell,x:cell.x,y:cell.y,dir:d,hostile:true,moved:true,hp,brawler:NPC_COMBAT_SPECS.pitPromoter.brawler});
@@ -65,10 +87,12 @@ function setup(){
   renderSlot();Math.random=()=>.20;
   const src=toward(player.x-t.x,player.y-t.y);
   r={target:t,mag,c,hz,n:0,delays:[],spec,report:{spec,src,motion:[],phases:[],rules:{events:[],cues:[]}}};
+  window.waitPages=()=>window.fieldMotion?.prime(t,fall);
   if(!startCombat(false,t))throw Error('battle');
   attackTarget(false,t);
   const a=c.action;
   if(a?.kind!=='pistol')throw Error('action '+a?.kind);
+  r.a=a;
   if(!roll)a.pending={hit:true,damage,hits,critical};
   r.report.rules.start=[a.wind,a.span,mag.rounds,t.hp,c.ap,player.x,player.y,t.x,t.y];
   previous=4000;
@@ -96,7 +120,8 @@ function setup(){
  window.terminalEnd=restore=>{
   const {target:t,c,report:o}=r;
   o.rules.end=[t.hp,!!t.dead,t.x,t.y,!!t.prone,c.ap,r.mag.rounds,t.loot,t.death?.clip||null];
-  o.outcome=[t.downDir,t.faceDown,t.dir,t.skin];
+  o.outcome=[t.downDir,t.faceDown,t.dir,t.skin,t.terminalPose];
+  o.received=r.a?.result||null;
   r=null;
   if(restore){
    if(!saveSlot21(1,'Terminal check')||!loadSlot21(1))throw Error('save or load');
@@ -110,7 +135,8 @@ function setup(){
   return o;
  };
 }
-field(async({page,save,still,args})=>{
+module.exports={setup};
+if(require.main===module)field(async({page,save,still,args})=>{
  const [control,cast='Vault,Combat,Metal,Leather,Jacket,Peasant,T51b',angles='012345',rate='25']=args;
  const baseline=control==='base',records=[],expected=baseline?null:JSON.parse(fs.readFileSync(control));
  const film=process.env.CAPTURE==='1',hz=Number(rate);
