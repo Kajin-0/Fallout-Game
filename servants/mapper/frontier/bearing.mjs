@@ -11,54 +11,76 @@ export function obstacle(routes,p){
   return !cell.rate?(cell.id==='water'?'Deep water. Try the shore.':'Sheer rock. Look for a saddle.'):''
 }
 
-// One shortest-path tree per departure cell. Moving the pointer or using
-// arrow keys mustn't launch a new path search across the entire plate.
+// A chart and each discovered set of passes have immutable prices. Compile
+// those once, including both shoulder checks at each diagonal. An editor
+// change gives the chart a new identity and discards the old search state.
 const trees=new WeakMap()
+function walks(table){
+  const n=table.cells.length
+  const rate=new Float64Array(n),mask=new Uint8Array(n)
+  for(let i=0;i<n;i++)if(point(center(i)))rate[i]=cost(table.cells[i])
+  for(let i=0;i<n;i++)if(rate[i]){
+    for(let k=0;k<8;k++){
+      const j=i+directions[k]
+      if(!rate[j])continue
+      if(k>=4&&(!rate[i+(j%cols-i%cols)]||!rate[i+(j>i?cols:-cols)]))continue
+      mask[i]|=1<<k
+    }
+  }
+  // One reusable work area. Keep only the last three predecessor lists
+  // for the current sight, the active march and the previous F6 slot.
+  const work={rate,mask,price:new Float64Array(n),node:[],value:[],recent:[]}
+  trees.set(table,work)
+  return work
+}
 function surveyFrom(table,origin){
-  const old=trees.get(table)
-  if(old?.origin===origin)return old
-  const cells=table.cells,n=cells.length
-  const prior=new Int32Array(n).fill(-1),price=new Float64Array(n).fill(Infinity)
-  const heap=[]
+  const {rate,mask,price,node,value,recent}=trees.get(table)||walks(table)
+  const hit=recent.find(t=>t.origin===origin)
+  if(hit)return hit
+  const prior=recent.length===3?recent.shift().prior:new Int32Array(price.length)
+  prior.fill(-1)
+  price.fill(Infinity)
+  // Preserve the direction order and tie handling of saved paths exactly.
+  // Parallel arrays avoid allocating a pair object at every crossing.
+  let size=0
   function push(i,v){
-    let j=heap.length
+    let j=size++
     while(j){
       const p=(j-1)>>1
-      if(heap[p].v<=v)break
-      heap[j]=heap[p];j=p
+      if(value[p]<=v)break
+      node[j]=node[p];value[j]=value[p];j=p
     }
-    heap[j]={i,v}
+    node[j]=i;value[j]=v
   }
   function pop(){
-    const best=heap[0],last=heap.pop()
-    if(heap.length){
-      let j=0
-      for(;;){
-        let k=j*2+1
-        if(k>=heap.length)break
-        if(heap[k+1]?.v<heap[k].v)k++
-        if(last.v<=heap[k].v)break
-        heap[j]=heap[k];j=k
-      }
-      heap[j]=last
+    size--
+    if(!size)return
+    const last=value[size]
+    let j=0
+    for(;;){
+      let k=j*2+1
+      if(k>=size)break
+      if(k+1<size&&value[k+1]<value[k])k++
+      if(last<=value[k])break
+      node[j]=node[k];value[j]=value[k];j=k
     }
-    return best
+    node[j]=node[size];value[j]=last
   }
   price[origin]=0;push(origin,0)
-  while(heap.length){
-    const {i,v}=pop()
+  while(size){
+    const i=node[0],v=value[0]
+    pop()
     if(price[i]!==v)continue
     for(let k=0;k<8;k++){
-      const j=i+directions[k],p=cells[j]
-      if(!p.rate||!point(center(j)))continue
-      if(k>=4&&(!cells[i+(j%cols-i%cols)].rate||!cells[i+(j>i?cols:-cols)].rate))continue
-      const next=v+(cost(cells[i])+cost(p))*(k>=4?Math.SQRT2:1)
+      if(!(mask[i]&(1<<k)))continue
+      const j=i+directions[k]
+      const next=v+(rate[i]+rate[j])*(k>=4?Math.SQRT2:1)
       if(next>=price[j])continue
       price[j]=next;prior[j]=i;push(j,next)
     }
   }
   const tree={origin,prior}
-  trees.set(table,tree)
+  recent.push(tree)
   return tree
 }
 function price(cells,a,b){

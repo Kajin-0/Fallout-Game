@@ -11,9 +11,11 @@ Updated 2026-12-27 · L01 World authenticity and exploration · [Master plan and
 | Branch | `feature/l01-world-exploration` from verified `061a393e5ff36758fcdd865526ec436f1a4bd674` |
 | UTC | 2026-12-27 02:24:12, research cutoff 05:54:12, freeze 14:54:12, candidate 15:54:12, stop 16:24:12 |
 | Evidence | Private L01 trial · STATE.json, ACCEPTANCE_MATRIX.md, logs and proof |
-| Next | Verify another 50 compatibility cases, benchmark the chart, then test the release and seal the review packages. |
+| Next | Verify the integrated candidate on disk, capture ordinary play and edited geography, then finish release checks and handoff. |
 
 ### L01 checks
+
+- 04:38 UTC · +134 min · Fifty different F04 records from 18 places passed import, slot rollover, discovery and failed-write checks. The matched chart benchmark kept the same geometry for all 160 priced routes. Median route / fixed decode times fell from 2.7 / 5.1 to 1.2 / 2.8 ms. Median frame intervals and F6 times rose in this short test. See [performance notes](servants/mapper/PERFORMANCE.md). All fourteen bounded items have evidence. The two town plans remain proposals.
 
 - 04:29 UTC · +125 min · The South Yard paired trial against `3506e7f` walked an identical 78-step course four times. The smaller moving layer uses 2.21 instead of 5.83 million pixels. Median / p95 / p99 callback intervals went from 35 / 65.2 / 104.2 to 33 / 62.4 / 101.2 ms. Eight intervals above 150 ms became five. Walking alone still stalled four times per pair. CPU pressure differed. An initial stationary camera exposure is fixed. The 24-view comparison bounded the worst composited channel difference to 15 over 30,392,532 samples.
 
