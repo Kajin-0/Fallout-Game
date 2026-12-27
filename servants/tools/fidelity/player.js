@@ -350,10 +350,22 @@ function registeredTakes(registry,styled=false){
   // Request the target's outfit during the existing windup. The outcome
   // and direction only become eligible when the real blow actually lands.
   const skin=t.skin,id=t.weapon;
-  if(!registry[skin]?.[group(id)+'/React']||!maleMotion.equipped(t)||
-     t===state.companion||window.mapperSession?.tactics||!maleMotion.authored(id))return null;
+  const name=group(id),eligible=unarmed(a.kind)&&!a.mode?.weapon&&!a.wall;
+  if(!maleMotion.equipped(t)||t===state.companion||window.mapperSession?.tactics||
+     !maleMotion.authored(id)||!(t.hp>0))return null;
+  const takes=registry[skin];
+  if(!takes?.[name+'/React']&&!(eligible&&takes?.[name+'/Dodge']))return null;
   const bank=available(skin,id);
-  if(!a.contact||!a.result?.hit||t.hitT<=0||!(t.hp>0))return null;
+  // Only unarmed combat resolves a miss early. Use the existing half
+  // second interval shared by the player and unarmed district actors.
+  if(eligible&&a.pending?.hit===false&&!a.pending.fumble){
+   const elapsed=a.t-a.wind+.125;
+   if(elapsed<0||elapsed>=.5)return null;
+   const tag=skin+'/'+name+'/Dodge';
+   if(!received.has(a))received.set(a,bank?.[name+'/Dodge']?tag:null);
+   return received.get(a)===tag?gear(bank,id,'Dodge',elapsed/.5):null;
+  }
+  if(!a.contact||!a.result?.hit||!(t.hitT>0))return null;
   const hit=counterReaction(true,t.dir??2,toward(player.x-t.x,player.y-t.y));
   const plain=playerCell(skin,clipFrame(hit,1-t.hitT/.28));
   if(plain===0&&received.get(a)&&bank)return maleMotion.idle(id,0);

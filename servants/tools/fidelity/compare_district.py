@@ -39,7 +39,14 @@ def pair(before,after,route):
         assert x[0]==y[0] and x[3:]==y[3:],(key,'Beam timing, type, endpoint or outcome')
     result=dict(key=key,ticks=len(after['states']),impacts=len(after['impacts']),
                 before=[r[1] for r in before['motion']],after=[r[1] for r in after['motion']])
-    if route=='target':
+    if route=='armedEvade':
+        changes=[q[0] for q in after['motion'] if '/Dodge:' in str(q[1])]
+        if after['skin'] in ('Vault','Metal','Jacket','Leather','Combat'):
+            assert changes and changes[0]<after['impacts'][0][0]<changes[-1]
+        else:
+            assert not changes
+        result.update(item=after['weapon'],style=after['style'],evaded_at=changes)
+    elif route=='target':
         changes=[q[0] for q in after['motion'] if str(q[1]).startswith('@') and '/React:' in str(q[1])]
         if after['skin'] in ('Vault','Metal','Jacket','Leather'):
             assert changes and changes[0]==after['impacts'][0][0]

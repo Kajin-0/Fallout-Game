@@ -6,8 +6,9 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const [file,out,route='pit',dirs='-',rates='25',actors='-']=process.argv.slice(2);
 const capture=process.env.CAPTURE==='1',candidate=process.env.CANDIDATE==='1';
-const seed=Number(process.env.ROLL||({claw:.46,evade:.94,kill:.1,bruise:.3,topple:.08}[route]??.18));
+const seed=Number(process.env.ROLL||({claw:.46,armedEvade:.94,evade:.94,kill:.1,bruise:.3,topple:.08}[route]??.18));
 const gunner=process.env.GUNNER||'redGambler';
+const drawn=process.env.DRAWN==='1',kick=process.env.KICK==='1';
 const report={route,seed,capture,candidate,gunner,rows:[],errors:[],external:[]};
 function setup(){
  const raf=requestAnimationFrame.bind(window);
@@ -83,10 +84,10 @@ function setup(){
     a.result?.damage,a.result?.critical,state.hp,r.t.hp]);
   return ok;
  };
- window.startDistrict=({route,seed,d,hz,actor,capture,gunner})=>{
+ window.startDistrict=({route,seed,d,hz,actor,capture,gunner,drawn,kick})=>{
   window.district=null;
   restart();hide();setSize(148);state.clockMin=1330;
-  const pit=route==='pit',gun=route==='gun'||route==='target',id=gun?gunner:pit?'pitPromoter':'cisternScorp1';
+  const pit=route==='pit',gun=route==='gun'||route==='target'||route==='armedEvade',id=gun?gunner:pit?'pitPromoter':'cisternScorp1';
   const [zone,z]=Object.entries(SERVANTS_ZONES).find(([,v])=>v.zoneActors?.some(n=>n.id===id));
   const src=z.zoneActors.find(t=>t.id===id);
   // Meet each optional actor's actual story condition in the restored fixture.
@@ -118,9 +119,13 @@ function setup(){
    Object.assign(player,{x:from.x,y:from.y,cell:from});
   }
   if(gun?!t.weapon:!isInMeleeReach(t)||t.weapon)throw Error('Wrong starting pair');
-  const outgoing=['target','bruise','evade','kill','topple'].includes(route);
+  const outgoing=['armedEvade','target','bruise','evade','kill','topple'].includes(route);
   if(outgoing){
    unequip(state);state.active=0;
+   if(route==='armedEvade'&&kick){
+    state.active=1;unequip(state);
+    if(handAction(state)!=='kick')throw Error('Kick slot');
+   }
    if(route==='target'){
     state.bag.pistol=1;
     if(!equip(state,'pistol',0))throw Error('No pistol');
@@ -139,7 +144,12 @@ function setup(){
     impacts:[],cues:[],delays:[],states:[],motion:[],poses:[],sources:[],beams:[],marks:[],lights:[]};
   window.district={t,c,n:0,hz,out,capture,queue:[],route};
   if(!startCombat(false,t)||c.turn!=='player')throw Error('No player turn');
-  if(outgoing){out.attack=currentMode(route==='target'?handAction(state):'punch',t).name;attackTarget(false,t)}
+  if(drawn&&['armedEvade','target'].includes(route)){
+   const count=Math.ceil(.48*hz);
+   for(let n=0;n<count;n++)battleTick(1/hz);
+   out.drawTicks=count;
+  }
+  if(outgoing){out.attack=currentMode(['target','armedEvade'].includes(route)?handAction(state):'punch',t).name;attackTarget(false,t)}
   else endTurn();
   renderScene16();
   const rect=ctx.canvas.getBoundingClientRect();
@@ -187,7 +197,7 @@ function setup(){
  };
 }
 async function main(){
- assert(['pit','claw','sting','evade','bruise','kill','gun','topple','target'].includes(route));
+ assert(['pit','claw','sting','evade','bruise','kill','gun','topple','target','armedEvade'].includes(route));
  fs.mkdirSync(out,{recursive:true});
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage']});
  try{
@@ -202,11 +212,25 @@ async function main(){
   await p.goto(url,{timeout:120000});
   await p.waitForFunction(()=>typeof ready!=='undefined'&&ready,null,{timeout:120000});
   await p.evaluate(setup);
+  if(process.env.UNAVAILABLE){
+   assert(candidate&&['target','armedEvade'].includes(route));
+   await p.evaluate(()=>{
+    const fetchPlate=loadImage;
+    window.denied=0;
+    loadImage=(name,...args)=>{
+     if(name.startsWith('Registered ')&&name.endsWith('/React')){
+      window.denied++;
+      return Promise.reject(Error('Fixture missing reaction page'));
+     }
+     return fetchPlate(name,...args);
+    };
+   });
+  }
   await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
   for(const actor of actors.split(','))for(const ch of dirs)for(const hz of rates.split(',').map(Number)){
    const d=ch==='-'?null:Number(ch);
-   const box=await p.evaluate(q=>startDistrict(q),{route,seed,d,hz,actor,capture,gunner});
-   if(route==='target'&&candidate&&process.env.WARM)await p.evaluate(async()=>{
+   const box=await p.evaluate(q=>startDistrict(q),{route,seed,d,hz,actor,capture,gunner,drawn,kick});
+   if(['target','armedEvade'].includes(route)&&candidate&&process.env.WARM)await p.evaluate(async()=>{
     const t=window.district.t;
     await window.actorTakes?.prepare(t.skin,t.weapon);
    });
@@ -234,6 +258,26 @@ async function main(){
      assert.equal(r.poses[rising.at(-1)[0]+1][0],'hit/5');
      const rear=[0,5].includes(r.states[j][29]);
      if(rear)assert(r.motion.some(v=>v[1]==='fall/7'));
+    }
+   }else if(route==='armedEvade'){
+    assert.equal(r.impacts.length,1);
+    const [j,kind,t,wind,,,hit,damage,,,hp]=r.impacts[0];
+    assert.equal(kind,kick?'kick':'punch');assert(!hit&&hp>0&&!damage);
+    assert(t>=wind&&t-wind<1/hz+1e-6);
+    assert.equal(r.rounds,r.left);
+    const frames=r.motion.filter(x=>String(x[1]).includes('/Dodge:'));
+    if(!candidate||process.env.UNAVAILABLE||!['Vault','Jacket','Leather','Metal','Combat'].includes(r.skin)){
+     assert.equal(frames.length,0);
+     continue;
+    }
+    const family=['pistol','pistol223','plasmaPistol'].includes(r.weapon)?'pistol':
+      r.weapon==='smg10'?'smg10':'huntingRifle';
+    assert.deepEqual(frames.map(f=>f[1]),Array.from({length:family==='huntingRifle'?8:9},(_,i)=>'@'+family+'/Dodge:'+i));
+    assert(frames[0][0]<j&&frames.at(-1)[0]>j);
+    for(const [n,pose] of frames){
+     assert.equal(r.states[n][9],false);
+     assert.equal(r.sources[n],pose);
+     assert.deepEqual(r.poses[n].slice(2),r.poses[j].slice(2));
     }
    }else if(route==='target'){
     assert.equal(r.impacts.length,1);
@@ -313,6 +357,10 @@ async function main(){
    }
   }
   assert.deepEqual(report.errors.concat(report.external),[]);
+  if(process.env.UNAVAILABLE){
+   report.denied=await p.evaluate(()=>window.denied);
+   assert(report.denied>0);
+  }
   report.complete=true;
  }finally{
   fs.writeFileSync(path.join(out,'trace.json'),JSON.stringify(report));
