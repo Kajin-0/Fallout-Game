@@ -59,6 +59,7 @@ ${shell}
 <script src="data/vacancy.js"></script>
 <script src="data/kinship.js"></script>
 <script src="data/accounts.js"></script>
+<script src="data/marks.js"></script>
 <script src="data/dialogs.js"></script>
 <script src="engine/core.js"></script>
 </body>

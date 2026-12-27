@@ -7098,7 +7098,9 @@ function inventory(selection){
    const removing=state.armor===id,next=protection(state,removing?null:id);
    text+='<hr>'+(removing?'Vault 13 suit':'If equipped')+stat('Armor Class',next.ac)+stat('Normal DT / DR',next.dt+' / '+next.dr+'%')+stat('Strength',next.strength);
   }else text+=stat('Carried',state.bag[id]);
-  screen.innerHTML=text+'<hr><div class="description">'+item.description+'</div><div class="commands16"></div>';
+  const reading=window.TradeMarks?.examine(id,skillVal16);
+  screen.innerHTML=text+'<hr><div class="description">'+(reading||item.description)+'</div><div class="commands16"></div>';
+  if(window.TradeMarks?.marks[id])screen.firstElementChild.style.whiteSpace='normal';
   if(item.weapon){
     const w=item.weapon,mag=weaponState(id);
     screen.lastChild.innerHTML=(w.capacity?stat(AMMO21[mag.ammoType].short,mag.rounds+'/'+w.capacity):'')+
