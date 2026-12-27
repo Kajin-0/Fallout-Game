@@ -6,7 +6,8 @@ from bake import lib,ptr
 
 
 # The body and flash share the actual muzzle, depth buffer and projection.
-LIGHT = {'pistol/Fire': ('discharge', .186), 'smg10/Snap': ('contact', .27)}
+LIGHT = {'pistol/Fire': ('discharge', .186), 'smg10/Snap': ('contact', .27),
+         'm60/Single': ('discharge', .228), 'm60/Burst': ('discharge', .228)}
 
 
 def render_light(baker,key,take,result,atlas):

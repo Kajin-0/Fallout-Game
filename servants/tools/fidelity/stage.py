@@ -43,6 +43,8 @@ def register(folder,out,actor,keys):
             views=[cell(c,plate['size']),cell(c['shadow'],plate['size'])]
             if 'light' in c:
                 views.extend((cell(c['light'],plate['size']),c['joints']['muzzle']))
+            if key=='flamer/Flame' and 'light' in c:
+                views.append(c['joints']['grip'])
             if key=='rocketLauncher/Launch' and 'light' not in c:
                 views.extend((None,c['joints']['muzzle']))
             return views
@@ -50,6 +52,12 @@ def register(folder,out,actor,keys):
         if key in ('pistol/Fire','smg10/Snap'):
             if len(frames)!=5 or any((len(cell)==4)!=(i==1) for i,row in enumerate(frames) for cell in row):
                 raise ValueError('Expected five exposures with a single registered flash')
+        if key=='flamer/Flame' and (len(frames)!=4 or frames[0]!=frames[2]):
+            raise ValueError('Source repeat 94/2 must match 94/0')
+        if key in ('flamer/Flame','m60/Single','m60/Burst'):
+            marks={'flamer/Flame':(0,1,2),'m60/Single':(0,),'m60/Burst':(0,2,4)}[key]
+            if any((len(c)>2)!=(i in marks) for i,row in enumerate(frames) for c in row):
+                raise ValueError('Incorrect emission timing')
         if key=='rocketLauncher/Launch':
             if len(frames)!=7 or any(not cell[2] for cell in frames[1]):
                 raise ValueError('Missing launch exposure')

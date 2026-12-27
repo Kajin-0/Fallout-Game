@@ -1515,6 +1515,7 @@ function flash18(a){
    const [x,y]=(a.muzzlePt ||= flashPoint18(a));
    const f=a.target||activeTarget()||state.combat.foe;
    const [tx,targetY]=targetAimPoint(a.wall||f,a.high,a.part),ty=targetY-(a.wall||a.result?.hit?0:armorSize*.38);
+   if(a.mode.weapon==='flamer'&&window.actorTakes?.streaming?.(a))return;
    if(a.mode.weapon==='rocketLauncher'&&window.actorTakes?.rocket?.(ctx,a,x,y,tx,ty,age,life))return;
    drawEnergyShot2274(x,y,tx,ty,age,life,plasma,!!(a.wall||a.result?.hit));
    return;

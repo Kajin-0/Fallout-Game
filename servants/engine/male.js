@@ -442,7 +442,7 @@ const maleMotion = (() => {
  }
  function point(a,pose=attack(a),at=7){
   const skin=playerSkin(),row=heading(player.dir,player.row);
-  if(a?.mode?.weapon==='rocketLauncher'){
+  if(a?.mode?.weapon==='rocketLauncher'||a?.mode?.weapon==='flamer'){
    const mark=window.actorTakes?.muzzle?.(a,skin,row,origin());
    if(mark)return mark;
   }
@@ -558,6 +558,14 @@ const maleMotion = (() => {
  }
  function discharge(g,skin,row,pose,h,a){
   if(!a?.contact||a.kind!=='pistol'||a.result?.fumble)return;
+  if(pose.startsWith('@flamer/Flame:')){
+   window.actorTakes.jet(g,a,skin,row,pose,h,origin());
+   return;
+  }
+  if(pose.startsWith('@m60/Burst:')||pose.startsWith('@m60/Single:')){
+   if(Number(pose.split(':')[1])<2*a.mode.shots)window.actorTakes.discharge(g,skin,row,pose,h);
+   return;
+  }
   if(pose.startsWith('@rocketLauncher/Launch:')){
    window.actorTakes.discharge(g,skin,row,pose,h);
    return;

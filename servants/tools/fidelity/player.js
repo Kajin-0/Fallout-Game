@@ -130,11 +130,66 @@ function registeredTakes(registry,styled=false){
   const k=clamp(Math.floor((a.t-a.wind)*12/(a.span-a.wind)),11);
   return k<6?key('rocketLauncher/Launch',k+1):key('rocketLauncher/Lower',k-6);
  }
+ const heavy=id=>id==='flamer'||id==='m60';
+ const large=id=>id==='rocketLauncher'||heavy(id);
+ function waist(a,bank,skin){
+  const id=a.mode.weapon;
+  const burst=id==='m60'&&a.mode.burst&&a.mode.shots>1;
+  const strip=id+(id==='flamer'?'/Flame':burst?'/Burst':'/Single');
+  if(!firing.has(a))firing.set(a,bank?.[strip]?skin:null);
+  if(firing.get(a)!==skin||!bank?.[strip])return null;
+  if(a.t<a.wind)return sample(bank,id+'/Raise',a.t/a.wind);
+  const t=a.t-a.wind,span=a.span-a.wind;
+  if(burst){
+   // Keep all seven keys of 93 and all six keys of 91, including
+   // both braced holds. In the 585ms window the third 40ms flash
+   // straddles the 260ms cue. The first two start on their cues.
+   const age=t+1e-7;
+   if(age<.13)return key(strip,Math.floor(age/.065));
+   if(age<.24)return key(strip,2+Math.floor((age-.13)/.055));
+   const k=clamp(Math.floor((age-.24)/.04),8);
+   return k<3?key(strip,k+4):key(id+'/Lower',k-3);
+  }
+  // The three luminous exposures of 94 occupy the original 260ms
+  // packet interval. The last exposure has no flame.
+  const beat=id==='flamer'?.26/3:.065;
+  return t<4*beat?key(strip,Math.floor(t/beat)):
+      sample(bank,id+'/Lower',(t-4*beat)/(span-4*beat));
+ }
+ function streaming(a){
+  return a.mode.weapon==='flamer'&&firing.get(a)===playerSkin()&&supported()&&
+   !!ready.get(playerSkin()+'/flamer')?.['flamer/Flame'];
+ }
+ function jet(g,a,skin,row,pose,h,base){
+  if(!streaming(a))return;
+  const shot=ready.get(skin+'/flamer')['flamer/Flame'];
+  const [cell,,light,mark,grip]=shot.frames[Number(pose.split(':')[1])][row];
+  if(!light)return;
+  const size=h*(170/310)/cell[6];
+  const x=mark[0]*size,y=mark[1]*size;
+  const [tx,ty]=targetAimPoint(a.wall||a.target||activeTarget()||state.combat.foe,a.high,a.part);
+  // A hard stop in the projected depth direction keeps the original
+  // plume length and shape at distance and clips it against near walls.
+  const d=Math.hypot(mark[0]-grip[0],mark[1]-grip[1]);
+  const u=(mark[0]-grip[0])/d,v=(mark[1]-grip[1])/d;
+  const range=Math.max(0,(tx-base[0]-x)*u+(ty-base[1]-y)*v)+(a.wall?0:.09*h);
+  const endX=x+range*u,endY=y+range*v,limit=h*6;
+  g.save();
+  g.beginPath();
+  g.moveTo(endX+v*limit,endY-u*limit);
+  g.lineTo(endX-v*limit,endY+u*limit);
+  g.lineTo(endX-(v+u)*limit,endY+(u-v)*limit);
+  g.lineTo(endX+(v-u)*limit,endY-(u+v)*limit);
+  g.closePath();g.clip();
+  discharge(g,skin,row,pose,h);
+  g.restore();
+ }
  function muzzle(a,skin,row,base){
   if(firing.get(a)!==skin||!supported())return null;
-  const shot=ready.get(skin+'/rocketLauncher')?.['rocketLauncher/Launch'];
+  const flame=a.mode.weapon==='flamer';
+  const shot=flame?ready.get(skin+'/flamer')?.['flamer/Flame']:ready.get(skin+'/rocketLauncher')?.['rocketLauncher/Launch'];
   if(!shot)return null;
-  const [cell,,,mark]=shot.frames[1][row];
+  const [cell,,,mark]=shot.frames[flame?0:1][row];
   const z=armorSize*.94*170/310/cell[6];
   return [base[0]+mark[0]*z,base[1]+mark[1]*z];
  }
@@ -170,7 +225,7 @@ function registeredTakes(registry,styled=false){
  }
  let quiet=null;
  function rest(skin,id,bank){
-  const name=id==='smg10'?'smg10/Inspect':group(id)==='spear'?'spear/Idle':id==='rocketLauncher'?'rocketLauncher/Idle':null;
+  const name=id==='smg10'?'smg10/Inspect':group(id)==='spear'?'spear/Idle':large(id)?id+'/Idle':null;
   if(!name||!bank[name]){quiet=null;return null}
   // Use the game's existing long-arm idle period. Only enter on the
   // first key, so an interruption cannot strand a magazine in flight.
@@ -248,6 +303,7 @@ function registeredTakes(registry,styled=false){
   if(a?.kind==='pistol'&&a.mode?.weapon==='rocketLauncher'&&!a.motion){
    return shoulder(a,bank,skin);
   }
+  if(a?.kind==='pistol'&&heavy(a.mode?.weapon)&&!a.motion)return waist(a,bank,skin);
   if(!bank){quiet=null;return null}
   // Block 10, twelve unarmed exposures. The hand opens on key 4.
   // F04 resolves the item, blast and damage later, at its own .32 mark.
@@ -273,9 +329,9 @@ function registeredTakes(registry,styled=false){
   if(a?.reaction==='dodge'&&a.t>=a.wind-.125&&!p.moving){
    return gear(bank,id,'Dodge',(a.t-a.wind+.125)/.5);
   }
-  if(bank['rocketLauncher/Idle']&&maleMotion.held()==='rocketLauncher'){
-   if(p.moving)return p.running?null:key('rocketLauncher/Walk',Math.floor(p.phase*(armorSize===96?16:8))%8);
-   return plain?null:key('rocketLauncher/Idle',0);
+  if(large(id)&&bank[id+'/Idle']&&maleMotion.held()===id){
+   if(p.moving)return p.running?null:key(id+'/Walk',Math.floor(p.phase*(armorSize===96?16:8))%8);
+   return plain?null:key(id+'/Idle',0);
   }
   if(bank['knife/Thrust'])return blade(bank,p,c,plain);
   return shot(bank,a);
@@ -294,5 +350,5 @@ function registeredTakes(registry,styled=false){
   draw(g,skin,row,pose,0,0,h,2);
   g.restore();
  }
- return Object.freeze({prepare,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle});
+ return Object.freeze({prepare,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
 }

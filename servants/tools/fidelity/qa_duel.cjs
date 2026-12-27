@@ -51,9 +51,11 @@ fs.mkdirSync(dir,{recursive:true});
    const trigger=window.pilot.trigger;
    if(i===trigger){
     if(!startCombat(false,c.foe)||c.turn!=='player')throw Error('start combat');
-    weaponState().gunMode=+aim?1:0;window.pilot.ap=c.ap;
+    if(![0,1,3].includes(+aim))throw Error('invalid firing mode');
+    weaponState().gunMode=+aim;window.pilot.ap=c.ap;
     if(counter)endTurn();else attackTarget();
-    if(!counter&&+aim)document.querySelector('[data-part="tail"]').click();
+    if(!counter&&+aim===1)document.querySelector('[data-part="tail"]').click();
+    if(+aim===3&&!c.action?.mode?.burst)throw Error('expected burst');
     if(!c.action)throw Error('no action '+JSON.stringify([handAction(state),c.turn,c.ap,player.moving]));
     window.pilot.action=[c.action.kind,c.action.wind,c.action.span,c.action.part,c.action.mode?.weapon];
    }

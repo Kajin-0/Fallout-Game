@@ -13,19 +13,18 @@ import numpy as np
 from action_bake import Baker, bake, pack, receipt, valid
 from project_rig import LockedRig
 from tracks import load_takes, digest, encode, file_hash, revision
-from armory import blade
-from launcher_prop import equipped as shoulder
+from prop_registry import attachment
 from emission import render_light, LIGHT
 from projectile import launch
 import plume
+import fire_stream
 
 
 class PlayerBaker(Baker):
     def render(self, layer=None):
-        if self.r.prop is not None and self.r.prop[0]=='knife':
-            self.r.accessory=blade
-        elif self.r.prop is not None and self.r.prop[0]=='rocketLauncher':
-            self.r.accessory=shoulder
+        if self.r.prop is not None:
+            custom=attachment(self.r.prop[0])
+            if custom:self.r.accessory=custom
         return super().render(layer)
 
 
@@ -42,7 +41,8 @@ def render(root, folder, dest, actor, keys, scale, sample):
     b.ppm*=scale
     stamp=receipt(rig,b)
     flash=file_hash(Path(__file__).with_name('emission.py'))
-    stamp['overlay']={p.name:file_hash(p) for p in (Path(__file__),Path(__file__).with_name('armory.py'))}
+    stamp['overlay']={p.name:file_hash(p) for p in (Path(__file__),Path(__file__).with_name('armory.py'),
+                                                        Path(__file__).with_name('prop_registry.py'))}
     n=cached=0
     for key in keys:
         entry=entries[key]
@@ -53,8 +53,12 @@ def render(root, folder, dest, actor, keys, scale, sample):
         pick=sample if sample else list(range(len(take)))
         frames=[take[i] for i in pick]
         sig=digest([stamp,key,entry['revision'],pick,flash] if key in LIGHT else [stamp,key,entry['revision'],pick])
+        if key.startswith(('flamer/','m60/')):
+            sig=digest([sig,file_hash(Path(__file__).with_name('support_props.py'))])
         if key.startswith('rocketLauncher/'):
             sig=digest([sig,file_hash(Path(__file__).with_name('launcher_prop.py'))])
+        if key=='flamer/Flame':
+            sig=digest([sig,plume.source(),file_hash(Path(__file__).with_name('fire_stream.py'))])
         if key=='rocketLauncher/Launch':
             sig=digest([sig,plume.source()])
         if key=='spear/Cast':
@@ -66,6 +70,8 @@ def render(root, folder, dest, actor, keys, scale, sample):
             continue
         result,images=bake(rig,b,key,frames)
         render_light(b,key,frames,result,images)
+        if key=='flamer/Flame':
+            fire_stream.render(b,key,frames,result,images)
         if key=='rocketLauncher/Launch':
             plume.render(b,key,frames,result,images)
             if not sample:plume.round_views(b,frames,result,images)

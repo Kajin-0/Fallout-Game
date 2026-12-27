@@ -57,7 +57,23 @@ async function run(){
       const dx=t=>t.x-player.x,dy=t=>t.y-player.y;
       const norm=t=>Math.hypot(dx(t),dy(t)*2.31);
       const opts=cells.filter(t=>norm(t)>1&&toward(dx(t),dy(t))===d).sort((a,b)=>norm(a)-norm(b));
-      const dest=opts.find(t=>!window.traceChannel(player,t,'interact'));
+      let dest=opts.find(t=>!window.traceChannel(player,t,'interact'));
+      let arrival=null;
+      if(op==='walk'){
+       // Locate a connected strip with two open cells and an enemy
+       // standing on the next one. Navigate through the real route owner.
+       const starts=[player.cell,...cells.slice().sort((a,b)=>norm(a)-norm(b))];
+       const next=u=>u?.near.find(t=>toward(t.x-u.x,t.y-u.y)===d&&!window.traceWall(u,t));
+       for(const from of starts){
+        const first=next(from),end=next(first),target=next(end);
+        if(!target||window.traceChannel(end,target,'interact'))continue;
+        const free=findPath(from,end,target);
+        if(free.length!==2||free[0]!==first)continue;
+        Object.assign(player,{cell:from,x:from.x,y:from.y});
+        arrival=end;dest=target;break;
+       }
+       must(arrival,'no open path');
+      }
       must(dest,'missing neighbor');
       Object.assign(c.foe,{cell:dest,x:dest.x,y:dest.y,engaged:true,hp:1500});
       state.bag[id]=1;state.active=0;
@@ -67,6 +83,27 @@ async function run(){
       must(startCombat(false,c.foe)&&c.turn==='player','engage '+c.turn);
       const r=window.audit={actor,id,d,hz,op,poses:[],cues:[],events:[],where:[player.x,player.y,dest.x,dest.y],
        before:[c.ap,state.hp,c.foe.hp,mag.rounds],appearance:state.appearance};
+      if(arrival){
+       const stateOf=()=>[player.x,player.y,player.dir,player.row,player.phase,
+                            player.step,player.moving,c.ap,c.freeMoveAP,mag.rounds];
+       navigate(arrival);
+       must(player.moving&&route.length===2,'route failed');
+       r.steps=[];r.movement=[];
+       const count=armorSize===96?16:8;
+       for(let j=0;j<2*hz&&player.moving;j++){
+        advance(1/hz);
+        r.steps.push(stateOf());
+        if(!player.moving)break;
+        const index=Math.floor(player.phase*count)%8;
+        if(index===r.movement.at(-1)?.[0])continue;
+        renderScene16();
+        const hero=window.lastHero;
+        must(hero[0]===actor&&hero[1]===d,'unexpected view '+hero);
+        r.movement.push([index,hero[2],hero.slice(3)]);
+       }
+       must(!player.moving&&player.cell===arrival,'missed destination');
+       must(c.ap===r.before[0]-2,'changed cost '+c.ap);
+      }
       if(op==='cast'||op==='lob')r.startStack=[state.bag[id],drops()];
       if(miss){
        player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;
@@ -90,7 +127,7 @@ async function run(){
         renderScene16();const hero=window.lastHero;
         must(hero&&hero[0]===actor&&hero[1]===d&&hero[2]===pose,'paint '+[hero,pose,d]);
         const record=[pose,a.t,a.contact,hero.slice(3)];
-        if(id==='rocketLauncher'&&!miss)record.push(a.muzzlePt||null);
+        if(['rocketLauncher','flamer'].includes(id)&&!miss)record.push(a.muzzlePt||null);
         r.poses.push(record);last=pose;
        }
        battleTick(1/hz);
@@ -103,6 +140,43 @@ async function run(){
       return r;
      },{op,actor,id,d,hz,look});
      report.trials.push(r);
+     if(op==='walk'){
+      assert.equal(r.movement.length,8);
+      assert.deepEqual(r.movement.map(x=>x[0]),[0,1,2,3,4,5,6,7]);
+      if(process.env.TAKES&&['m60','flamer','rocketLauncher','ripper'].includes(id)){
+       const family=id==='ripper'?'knife':id;
+       assert.deepEqual(r.movement.map(x=>x[1]),r.movement.map(x=>'@'+family+'/Walk:'+x[0]));
+      }
+     }
+     if(['m60','flamer'].includes(id)&&op!=='counter'){
+      const high=op==='fire'||op==='aim',burst=op==='burst';
+      assert.equal(r.events[0][1],high?.355:.29);
+      assert.equal(r.before[3]-r.after[3],burst?10:1);
+      if(process.env.TAKES){
+       const name=id==='flamer'?'Flame':burst?'Burst':'Single';
+       const expect=[['Raise',5],[name,burst?7:4],['Lower',6]].flatMap(([key,n])=>
+        Array.from({length:n},(_,i)=>'@'+id+'/'+key+':'+i));
+       assert.deepEqual(r.poses.map(p=>p[0]),expect);
+       assert.equal(r.poses[5][1],r.events[0][1]);
+       assert.equal(r.poses[5][2],true);
+       if(id==='flamer'){
+        const p=r.poses[5][4];
+        assert(p?.length===2&&p.every(Number.isFinite));
+        assert.deepEqual(r.poses[6][4],p);
+       }
+       if(burst){
+        for(const k of [0,2,4]){
+         const start=r.poses[5+k][1]-r.events[0][1];
+         const end=r.poses[6+k][1]-r.events[0][1];
+         const cue=.065*k;
+         // Check the visible flash at the actual tick delivering the sound.
+         const tick=Math.ceil(cue*hz-1e-6)/hz;
+         assert(start<=tick+1e-6&&end>=tick-1e-6);
+         assert(Math.abs(start-cue)<=.040001);
+        }
+       }
+      }
+     }
      if(id==='rocketLauncher'&&op!=='counter'){
       const high=op==='fire'||op==='aim';
       assert.equal(r.events[0][1],high?.355:.29);
