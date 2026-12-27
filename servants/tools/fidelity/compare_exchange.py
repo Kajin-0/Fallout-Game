@@ -5,6 +5,37 @@ import json
 from pathlib import Path
 
 
+CITY = {'caravanMira':'Vault13Female', 'vexStacks':'LongHairJacket',
+        'barracksServant':'PrimitiveFemale', 'ricoStacks':'PrimitiveMale'}
+
+
+def city_attack(before, after, counts, case):
+    name = after['id']
+    pistol = name == 'vexStacks'
+    human = name == 'caravanMira'
+    seq = ['shoot/2','shoot/3'] if pistol else ['punch/'+str(i) for i in (range(3,9) if human else (2,3))]
+    cue = 'pistol18' if pistol else 'punch'
+    hz = after['hz']
+    assert after['skins'][0] == CITY[name] and after['gear'][0] == ('pistol' if pistol else None), case
+    assert after['states'][0][23:25] == after['pos'][2:4], case
+    assert after['states'][0][17:19] == after['pos'][:2], case
+    waits = [a[0] for a in after['actions'] if a[1:3] == ['wait', .64]]
+    calls = [n for n,sound in after['cues'] if sound == cue]
+    assert len(calls) == (1 if pistol else 2) and calls == waits, (case,calls,waits)
+    for n in calls:
+        assert after['states'][n-1][3]-after['states'][n][3] == (5 if pistol else 3), case
+        assert before['frames'][0][n][0].startswith('idle/'), case
+        assert after['frames'][0][n][0] == seq[0], case
+        strip = [(i,p) for i,p,d in after['motion'][0] if 0 <= (i-n)/hz < .60]
+        assert [p for i,p in strip if p.startswith(('shoot/','punch/'))] == seq, (case,strip)
+        assert all((i-n)/hz < (.56 if pistol else .50) for i,p in strip if p in seq), case
+        hit = after['states'][n][19] < after['states'][n-1][19]
+        response = after['frames'][1][n][0]
+        assert ('/React:' in str(response)) == hit, (case,n,hit,response)
+        counts['partner_reactions' if hit else 'no_injury'] += 1
+        counts['shot' if pistol else 'punch'] += 1
+
+
 def close_attack(before, after, counts, case):
     sting = after['id'] == 'cisternScorp1'
     cue = 'sting' if sting else 'punch'
@@ -50,6 +81,9 @@ def compare(base, candidate, fall=False):
                 # x/y here include cast rounding and the original impact shake.
                 # The actor coordinates match exactly in the state log above.
                 assert x and y and x[1:3] == y[1:3] and x[5:] == y[5:], (case, x, y)
+        if v['id'] in CITY:
+            city_attack(u, v, counts, case)
+            continue
         if v['id'] in ('pitPromoter', 'cisternScorp1'):
             close_attack(u, v, counts, case)
             continue

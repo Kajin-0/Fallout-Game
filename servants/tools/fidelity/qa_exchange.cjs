@@ -11,6 +11,14 @@ function setup(){
  window.requestAnimationFrame=cb=>cb===frame?0:raf(cb);
  const draw=drawHumanCombatant,raster=castFrame,play=audio.play.bind(audio);
  const flash=maleMotion.discharge,blit=combatPages.blit;
+ const cityTiles=new Map();
+ for(const [skin,bank] of Object.entries(cityFrames)){
+  const tiles=new Map();
+  for(const [action,clip] of Object.entries(bank)){
+   clip.forEach((seq,i)=>seq.forEach(([[u,v]],d)=>tiles.set(u+','+v,[action+'/'+i,d])));
+  }
+  cityTiles.set(cityCast.page(skin),[skin,tiles]);
+ }
  const cells=new Map();
  for(const [name,rows] of Object.entries(adultFrames31))rows.forEach((r,d)=>{
   r.forEach(([x,y],i)=>cells.set(x+','+y,[name,d,i]));
@@ -19,6 +27,14 @@ function setup(){
   if(g===ctx&&inside===0&&img===art.rad){
    const [name,d,i]=cells.get(x+','+y),m=g.getTransform();
    window.exchange.painted[0]=[name+'/'+i,'Radscorpion',d,m.e,m.f,m.a,m.d];
+  }
+  if(g===ctx&&inside===0&&cityTiles.has(img)){
+   const [skin,tiles]=cityTiles.get(img);
+   const entry=tiles.get(x+','+y);
+   if(entry){
+    const m=g.getTransform(),e=window.exchange.enemy;
+    window.exchange.painted[0]=[entry[0],skin,entry[1],e.x,e.y,m.a,m.d];
+   }
   }
   return blit(g,img,x,y,...args);
  };
@@ -82,7 +98,7 @@ function setup(){
    if(w.capacity){ammo.rounds=w.capacity;ammo.ammoType=w.ammo[0]}
   }
   const bank=companionWeaponState2274(cp,cp.weapon);
-  const close=id==='pitPromoter'||id==='cisternScorp1';
+  const close=id==='pitPromoter'||id==='cisternScorp1'||cityCast.has(enemy.skin)&&!enemy.weapon;
   const muzzle=capture&&!close?205:85;
   const here=activeGrid().filter(k=>k.near.length===6&&k!==player.cell)
    .sort((a,b)=>dist(a.x-enemy.x,a.y-enemy.y)-dist(b.x-enemy.x,b.y-enemy.y))
@@ -93,6 +109,12 @@ function setup(){
   const cost=k=>Math.abs(Math.hypot(k.x-here.x,(k.y-here.y)*2.31)-muzzle);
   const place=lane.sort((a,b)=>cost(a)-cost(b))[0];
   check(place,'no lane');
+  // Warm the registries before placing either participant. On the
+  // first navigation a queued frame can otherwise advance an ally
+  // along its ordinary follow path while a texture is awaiting decode.
+  if(warm){
+   for(const t of [enemy,cp])if(t.weapon)await window.actorTakes?.prepare(t.skin,t.weapon);
+  }
   Object.assign(enemy,{cell:here,x:here.x,y:here.y,dir:d,hostile:true,moved:true,watch:false});
   syncNpcVisual(enemy);
   Object.assign(cp,{cell:place,x:place.x,y:place.y,dir:side==='rear'?d:(d+3)%6,movingPose:0,tactic:'aggressive'});
@@ -101,13 +123,11 @@ function setup(){
   const log={id,d,hz,spec,zone,roll,pos:[enemy.x,enemy.y,cp.x,cp.y,player.x,player.y],
    skins:[enemy.skin,cp.skin],gear:[enemy.weapon,cp.weapon],hp:[enemy.hp,cp.hp],states:[],actions:[],cues:[],
    flashes:[],frames:[[],[]],motion:[[],[]]};
-  if(warm){
-   for(const t of [enemy,cp])if(t.weapon)await window.actorTakes?.prepare(t.skin,t.weapon);
-  }
   Math.random=()=>roll;
   window.exchange={enemy,cp,c,log,tick:0,bank,capture,painted:[]};
   check(startCombat(false,enemy)&&c.turn==='player','start');
   previous=10000;now=10;endTurn();renderScene16();
+  check(cp.x===place.x&&cp.y===place.y&&enemy.x===here.x&&enemy.y===here.y,'opening position changed');
   const r=canvas.getBoundingClientRect(),cx=(here.x+place.x)*.5,cy=(here.y+place.y)*.5;
   return {x:Math.max(0,Math.min(896,Math.round(r.x+cx*r.width/canvas.width-320))),
    y:Math.max(0,Math.min(476,Math.round(r.y+cy*r.height/canvas.height-254))),width:640,height:420};

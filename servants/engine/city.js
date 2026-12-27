@@ -39,23 +39,25 @@ const cityCast = (() => {
       const rising=a?.kind==='npcStand'&&a.attacker===t;
       return ['fall',rising?Math.max(0,9-Math.floor(10*a.t/a.span)):9];
     }
-    if (t.attackPose && a?.attacker === t) {
-      if (t.skin==='Vault13Female' && a.kind==='npcPunch') {
+    const reply=window.actorTakes?.cityAttack?.(t);
+    const attack=reply||a;
+    if ((reply||t.attackPose) && attack?.attacker === t) {
+      if (t.skin==='Vault13Female' && attack.kind==='npcPunch') {
         // Three preparation keys. Contact begins on key 3. Hold through the
         // impact tick, then follow through and recover before the AI handoff.
-        if (a.t<a.wind) return ['punch',Math.floor(a.t*3/a.wind)];
-        const recovery=a.wind+.076;
-        const k=a.t<recovery ? 3 : 4+Math.floor(5*(a.t-recovery)/(a.span-recovery));
+        if (attack.t<attack.wind) return ['punch',Math.floor(attack.t*3/attack.wind)];
+        const recovery=attack.wind+.076;
+        const k=attack.t<recovery ? 3 : 4+Math.floor(5*(attack.t-recovery)/(attack.span-recovery));
         return ['punch',Math.min(8,k)];
       }
-      const shoot = t.attackPose === 'shoot';
+      const shoot = reply ? reply.kind === 'npcShoot' : t.attackPose === 'shoot';
       // Some recruits have a single attack bank. After a drop use
       // their own balance step so an empty hand stays empty.
       if (!cityFrames[t.skin][shoot?'shoot':'punch'])
-        return ['walk', a.t<a.wind*.6 ? 0 : a.t<a.wind+.11 ? 1 : 0];
-      const hold = shoot ? Math.max(.13, a.energyHold || 0) : .13;
-      const k = a.t < a.wind*.46 ? 0 : a.t < a.wind-(shoot ? 0 : .04) ? 1 :
-        a.t < a.wind+hold ? 2 : 3;
+        return ['walk', attack.t<attack.wind*.6 ? 0 : attack.t<attack.wind+.11 ? 1 : 0];
+      const hold = shoot ? Math.max(.13, attack.energyHold || 0) : .13;
+      const k = attack.t < attack.wind*.46 ? 0 : attack.t < attack.wind-(shoot ? 0 : .04) ? 1 :
+        attack.t < attack.wind+hold ? 2 : 3;
       return [shoot ? 'shoot' : 'punch', k];
     }
     if (t.hitT > 0) return ['hit', t.hitT > .208 ? 0 : t.hitT > .095 ? 1 : 2];

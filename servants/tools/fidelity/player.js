@@ -483,10 +483,21 @@ function registeredTakes(registry,styled=false){
   const close=!id&&!source.weapon&&source.isNpc&&!result.fumble&&
     (sting||exchangeSkin(source.skin)&&art.strikes?.[source.skin]);
   const strike=close?{kind:'npcPunch',attacker:source,radSting:sting,wind:.26,span:.76}:null;
-  if(!shoot&&!hurt&&!strike)return;
+  // The city actors own separate rendered attacks. A direct strike
+  // against a companion skips the usual npcShoot / npcPunch windup.
+  let city=null;
+  if(!window.mapperSession?.tactics&&source.isNpc&&!result.fumble&&cityCast.has(source.skin)){
+   const clip=!id&&!source.weapon?'punch':id==='pistol'&&id===source.weapon?'shoot':null;
+   if(clip&&cityFrames[source.skin][clip]){
+    city=clip==='shoot'?{kind:'npcShoot',wind:.32,span:.88}:{kind:'npcPunch',wind:.26,span:.76};
+    city.attacker=source;
+    city.weapon=source.weapon;
+   }
+  }
+  if(!shoot&&!hurt&&!strike&&!city)return;
   const incoming=toward(source.x-target.x,source.y-target.y);
   const shot=shoot?{attacker:source,kind:'npcShoot',weapon:id,wind:.2,span:.61,contact:true}:null;
-  exchanges.set(a,{shot,strike,target,id:target.weapon,skin:target.skin,
+  exchanges.set(a,{shot,strike,city,target,id:target.weapon,skin:target.skin,
     reaction:hurt?counterReaction(true,target.dir??2,incoming):null});
  }
  function answer(t){
@@ -496,6 +507,14 @@ function registeredTakes(registry,styled=false){
      !maleMotion.equipped(t)||wait.t>=shot.span-shot.wind)return null;
   shot.t=shot.wind+wait.t;
   return shot;
+ }
+ function cityAttack(t){
+  const wait=state.combat.action,city=exchanges.get(wait)?.city;
+  if(!city||city.attacker!==t||city.weapon!==t.weapon||t.dead||t.prone||t.downed||t.ko||
+     t.attackPose||t.movingPose||reduced||!inBattle()||!supported()||
+     wait.t>=city.span-city.wind)return null;
+  city.t=city.wind+wait.t;
+  return city;
  }
  function partnerStrike(t){
   const wait=state.combat.action,strike=exchanges.get(wait)?.strike;
@@ -719,5 +738,5 @@ function registeredTakes(registry,styled=false){
    if(window.mapperSession===session&&session.zone.mapper===m&&m.closeTo(item,player))m.use(item.id,item);
   });
  }
- return Object.freeze({exchange,answer,partnerStrike,noteImpact,partnerHit,watchPartner,defend,armedAlly,closeAlly,noteReply,ally,allyLight,reach,prepare,portrait,native,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
+ return Object.freeze({exchange,answer,cityAttack,partnerStrike,noteImpact,partnerHit,watchPartner,defend,armedAlly,closeAlly,noteReply,ally,allyLight,reach,prepare,portrait,native,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
 }
