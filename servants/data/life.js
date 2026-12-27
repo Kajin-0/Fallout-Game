@@ -3,6 +3,7 @@
 // clock. Keep decisions in v21 story data. Never retain a player across reload.
 window.DistrictLife = (() => {
   const people = new Map(), rows = new Map(), journals = [], listeners = [];
+  const cast = {}, greetings = [], rephrase = [];
   const statKey = {
     ST:'strength', PE:'perception', EN:'endurance', CH:'charisma',
     IN:'intelligence', AG:'agility', LK:'luck'
@@ -29,6 +30,7 @@ window.DistrictLife = (() => {
   }
   function eligible(c,r) {
     if (!r || (c.d[r.id] && !r.again) || (r.quest && c.q[r.quest])) return false;
+    if (r.once && c.d[r.once]) return false;
     if (r.onlyLow && !c.low || r.literate && c.low) return false;
     if (r.stat) {
       const [k,n] = r.stat, a = c.stat(k);
@@ -62,6 +64,7 @@ window.DistrictLife = (() => {
     const success = !r.roll || c.api.roll(...r.roll).ok;
     const effect = success ? r : r.fail;
     if (!r.again) c.d[r.id] = success ? 1 : -1;
+    if (r.once && success) c.d[r.once] = 1;
     if (success && r.quest) c.q[r.quest] = r.id;
     grant(c,effect);
     return {success, line:value(effect.line,c), effect};
@@ -71,7 +74,11 @@ window.DistrictLife = (() => {
   // Never replace the speaker's stock lines or the response to a witness.
   function bind(api) {
     const current = () => context(api);
-    const journal = () => journals.map(make=>make(current())).filter(Boolean);
+    const journal = () => {
+      event('read');
+      const c = current();
+      return journals.map(make=>make(c)).filter(Boolean);
+    };
     const offers = (who,c=current()) => (people.get(who)||[]).filter(r=>eligible(c,r));
     function choice(r,person,c) {
       const label = value((c.low && r.simple) || r.ask,c);
@@ -107,7 +114,40 @@ window.DistrictLife = (() => {
       const c = current();
       for (const fn of listeners) fn(c,type,detail);
     }
-    return {current, journal, buttons, open, offers, event};
+    function meeting(who) {
+      const c = current();
+      const met = c.met[who];
+      if (!met) c.met[who] = {at:c.p.clockMin, count:1};
+      else met.count = Math.min(255,met.count+1);
+      return c;
+    }
+    function speak(who,person,intro,options) {
+      event('approach',who);
+      const c = meeting(who);
+      const actor = {...person, line:intro, ...cast[who]};
+      const context = greetings.map(fn=>fn(c,who)).find(Boolean);
+      const answers = options.map(([label,action,tone])=>{
+        for (const translate of rephrase) {
+          const words=translate(c,who,label);
+          if (words) return [words,action,tone];
+        }
+        return [label,action,tone];
+      });
+      const extra = buttons(who,actor);
+      const where = answers.length && /never mind|later|going|goodbye|leave\.|see you|stay safe|back off|step back|got to go/i.test(answers.at(-1)[0])
+        ? answers.length-1 : answers.length;
+      answers.splice(where,0,...extra);
+      api.say(person,context ? context+' '+intro : intro,answers);
+    }
+    function contact(who,person) {
+      if (!people.has(who)) return false;
+      event('approach',who);
+      if (!offers(who).length) return false;
+      meeting(who);
+      open(who,{...person,...cast[who]});
+      return true;
+    }
+    return {current, journal, buttons, open, offers, event, speak, contact};
   }
-  return {add,rows,bind,eligible,context,choose,grant,journals,listeners};
+  return {add,rows,cast,greetings,rephrase,bind,eligible,context,choose,grant,journals,listeners};
 })();

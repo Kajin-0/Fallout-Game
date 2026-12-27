@@ -29,6 +29,8 @@ ${shell}
 <script src="data/npcs.js"></script>
 <script src="data/life.js"></script>
 <script src="data/awning.js"></script>
+<script src="data/baths.js"></script>
+<script src="data/signals.js"></script>
 <script src="data/dialogs.js"></script>
 <script src="engine/core.js"></script>
 </body>

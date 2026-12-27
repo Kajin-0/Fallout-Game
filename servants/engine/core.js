@@ -2680,6 +2680,7 @@ function advanceClock21(minutes) {
   if (!state || !minutes) return;
   if(minutes>=10)timePassage21();
   state.clockMin = (state.clockMin ?? 360) + minutes;
+  if (state.story?.districtLife && minutes>0) window.notifyDistrictLife?.('clock',minutes);
   syncSky21();
 }
 

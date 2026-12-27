@@ -610,12 +610,12 @@ window.SERVANTS_ZONES = {
       },
       {
         id: 'stServant2',
-        name: 'Servant',
+        name: 'Edie Vale',
         ambientRole: 'servant',
         skin: 'Skirt',
         x: 275, y: 715, dir: 1, scale: 0.87,
-        label: 'Servant',
-        examine: 'A Stacks resident mending burlap tarps outside the tenements. She eyes Vault blue warily. She is uninjured.',
+        label: 'Talk to Edie Vale',
+        examine: 'A woman folding a dress into a pillowcase. She tests the drawstring against her wrist.',
         anchor: [335, 725]
       },
       {
@@ -868,13 +868,13 @@ window.SERVANTS_ZONES = {
       },
       {
         id: 'dtCitizen2',
-        name: 'Vault City Citizen',
+        name: 'Ione Bellis',
         ambientRole: 'citizen',
         skin: 'Skirt',
         x: 1185, y: 615, dir: 3, scale: 0.88,
         patrol: [[1135, 625], [1425, 545]],
-        label: 'Vault City Citizen',
-        examine: 'A neatly pressed Citizen inspecting the clean pavement on the approach to Vault 8. She is uninjured.',
+        label: 'Talk to Ione Bellis',
+        examine: 'A Citizen with a strip of towel wound around a brick. She shifts it between her hands.',
         anchor: [1185, 665]
       },
       {

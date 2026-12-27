@@ -1404,6 +1404,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       audio.play('door');
       syncMusicZone16();
       update('Entered ' + z.title + '.');
+      if (!z.mapper && from!==zoneId) window.notifyDistrictLife?.('arrival',from);
       if (showGateActors && ['outerCourtyard','stacksTenements'].includes(from) &&
           !state.story.act1Outcome && !state.story.chiefServant && !isNpcDead('keeper','processingGate') &&
           !getNpcCombatant('keeper','processingGate')?.hostile && !state.story.vcWantedMurder && !state.story.vcLockdown)
