@@ -1111,17 +1111,28 @@ window.initServantsModule = function initServantsModule() {
       if (npcTgt) {
         if (npcTgt.dead) { audio.play('tick'); return update(npcTgt.name + ' is dead — beyond ' + (skill === 'doctor' ? 'Doctor' : 'First Aid') + ' help.'); }
         if (npcTgt.hp < npcTgt.maxHP && !npcTgt.hostile && !npcTgt.isRat && npcTgt.skin !== 'Radscorpion') {
-          const r = skillRoll16(skill, 10);
+          const isDoc = skill === 'doctor';
+          const remKey = isDoc ? 'doctorUses' : 'firstAidUses';
+          const defRem = isDoc ? 2 : 3;
+          if ((state[remKey] ?? defRem) <= 0) {
+            return warn(isDoc ? 'Doctor skill exhausted for this shift — rest to recover.' : 'You are too fatigued for more First Aid this shift — rest to recover.');
+          }
+          state[remKey] = (state[remKey] ?? defRem) - 1;
+          if (!inBattle() && typeof advanceClock21 === 'function') advanceClock21(isDoc ? 60 : 30);
+          const kitBonus = isDoc
+            ? ((state.bag?.doctorsBag > 0) ? 20 : 0)
+            : ((state.bag?.fieldMedicKit > 0) ? 40 : (state.bag?.firstAidKit > 0) ? 20 : 0);
+          const r = skillRoll16(skill, 10 + kitBonus);
           if (r.ok) {
-            const gain = Math.min(npcTgt.maxHP - npcTgt.hp, skill === 'doctor' ? 14 : 8);
+            const gain = Math.min(npcTgt.maxHP - npcTgt.hp, isDoc ? 14 : 8);
             npcTgt.hp += gain;
             audio.play('skillOk');
             spawnFloat16(npcTgt, '+' + gain + ' HP', 'heal');
             if (!npcTgt._healedOnce) { npcTgt._healedOnce = true; awardXP21(15, 'treating ' + npcTgt.name + '’s wounds'); addKarma2274(2); }
-            return update((skill === 'doctor' ? 'Doctor' : 'First Aid') + ' (' + r.val + '%): You patch up ' + npcTgt.name + ' (+' + gain + ' HP).');
+            return update((isDoc ? 'Doctor' : 'First Aid') + ' (' + r.val + '%): You patch up ' + npcTgt.name + ' (+' + gain + ' HP).');
           }
           audio.play('denied');
-          return update((skill === 'doctor' ? 'Doctor' : 'First Aid') + ' (' + r.val + '%): Your treatment fails to help ' + npcTgt.name + '.');
+          return update((isDoc ? 'Doctor' : 'First Aid') + ' (' + r.val + '%): Your treatment fails to help ' + npcTgt.name + '.');
         }
         const c=life.current(), visit=window.DistrictRounds.offer(c,npcTgt,skill);
         if (visit) {

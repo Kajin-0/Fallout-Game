@@ -518,7 +518,7 @@ window.addEventListener('keydown',e=>{
  }
  if(k==='escape'&&(selectedSkill()||window.selectedFieldItem2274?.())){clearFieldSkill();update('Cancelled.');return}
  if(k==='escape'||k==='o'){e.preventDefault();menu();return}
- if(k==='1'&&!inBattle()){toggleSneak16();return}
+ if(k==='1'){toggleSneak16();return}
  if(k==='2'&&!inBattle())return chooseFieldSkill('lockpick');
  if(k==='3'&&!inBattle()){pick22();return}
  if(k==='4'&&!inBattle())return chooseFieldSkill('traps');
@@ -1459,14 +1459,17 @@ function tickPoison16(inCombatTurn = true) {
 
 function toggleSneak16() {
   if (!ready || modal.open || state.ending || gate18) return;
-  if (inBattle()) return warn('Cannot enter Sneak during combat.');
+  if (inBattle()) {
+    if (!canManage()) return;
+    if (!state.sneak && !spend(2)) return;
+  }
   startAudio();
   state.sneak = !state.sneak;
   audio.play('tick');
   renderStatus16();
   if (state.sneak) {
     spawnFloat16(player, 'SNEAK', 'heal');
-    update('Sneak active (' + skillVal16('sneak') + '%). Radscorpion detection reduced to ' + sneakRange16() + ' hexes.');
+    update('Sneak active (' + skillVal16('sneak') + '%). Detection radius reduced to ' + sneakRange16() + ' hexes.');
   } else {
     update('You step out of Sneak.');
   }
@@ -1910,9 +1913,10 @@ function useFirstAid16(target='auto') {
     hide();return approachSkill('firstAid','companion');
   }
   if (!healComp && state.hp >= state.maxHP) { hide(); return update('You are already at full health.'); }
-  if ((state.firstAidUses ?? 3) <= 0) { hide(); return warn('You are too fatigued for more First Aid this shift.'); }
+  if ((state.firstAidUses ?? 3) <= 0) { hide(); return warn('You are too fatigued for more First Aid this shift — rest to recover.'); }
   if (inBattle() && !spend(4)) return;
-  state.firstAidUses--;
+  state.firstAidUses = (state.firstAidUses ?? 3) - 1;
+  if (!inBattle() && typeof advanceClock21 === 'function') advanceClock21(30);
   const faKitBonus = (state.bag?.fieldMedicKit > 0) ? 40 : (state.bag?.firstAidKit > 0) ? 20 : 0;
   const r = skillRoll16('firstAid', faKitBonus);
   hide();
@@ -1951,9 +1955,10 @@ function useDoctor16(target='auto') {
     hide();return approachSkill('doctor','companion');
   }
   if (!healComp && state.hp >= state.maxHP && !state.poison && !state.crippled) { hide(); return update('No wounds, venom, or crippled limbs to treat.'); }
-  if ((state.doctorUses ?? 2) <= 0) { hide(); return warn('Doctor skill exhausted for this shift.'); }
+  if ((state.doctorUses ?? 2) <= 0) { hide(); return warn('Doctor skill exhausted for this shift — rest to recover.'); }
   if (inBattle() && !spend(4)) return;
-  state.doctorUses--;
+  state.doctorUses = (state.doctorUses ?? 2) - 1;
+  if (!inBattle() && typeof advanceClock21 === 'function') advanceClock21(60);
   const docBagBonus = (state.bag?.doctorsBag > 0) ? 20 : 0;
   const r = skillRoll16('doctor', ((healComp && cp.downed) || state.poison || state.crippled ? 15 : 0) + docBagBonus);
   hide();

@@ -6759,6 +6759,7 @@ function clearFieldSkill(){
   field.classList.remove('skill-target');
 }
 function chooseFieldSkill(id){
+  if(id==='sneak')return toggleSneak16();
   if(inBattle()||!canManage())return;
   hide();closeYardMenu16();setYardMode16('move',true);
   fieldItem2274=null;
@@ -6954,8 +6955,11 @@ function skill16(directTarget=null){
   buttons.forEach((button,i)=>{
     const id=fieldSkills[i],val=skillVal16(id);
     button.dataset.skill=id;
-    button.disabled=combat&&i!==4&&i!==5;
-    if(id==='sneak'&&state.sneak)button.classList.add('is-active');
+    button.disabled=combat&&i!==0&&i!==4&&i!==5;
+    if(id==='sneak'){
+      button.setAttribute('aria-pressed',state.sneak?'true':'false');
+      if(state.sneak)button.classList.add('is-active');
+    }
     const keyCap=document.createElement('span');
     keyCap.className='sdx-key';
     while(button.firstChild)keyCap.append(button.firstChild);
@@ -6989,29 +6993,16 @@ function skill16(directTarget=null){
     button.setAttribute('aria-keyshortcuts',String(i+1));
   });
   const info=pane.querySelector('small');
-  info.textContent=directTarget?.label||(combat?'Medical treatment · 4 AP':state.sneak?'Sneaking':'Select a skill');
+  const note=directTarget?.label||(combat?'Combat · Sneak 2 AP · Med 4 AP':'');
+  info.textContent=note;
+  info.hidden=!note;
   const tools=pane.querySelector('.body');
-  const utils=document.createElement('div');
-  utils.className='sdx-utils';
-  function extra(label,action){
-    const b=document.createElement('button');
-    b.type='button';
-    b.className='sdx-util-btn';
-    b.textContent=label;
-    b.onclick=()=>{audio.play('ui');hide();action()};
-    utils.append(b);
-  }
-  if(!directTarget){
-    if(state.bag.mine)extra('Set mine',()=>plantTrap2274('mine'));
-    if(state.bag.dynamite)extra('Set dynamite',()=>plantTrap2274('dynamite'));
-    if(combat)extra('Supplies',openInventory);
-    else extra('Survey',automap16);
-  }
-  if(utils.childElementCount)tools.append(utils);
   const cancelBtn=document.createElement('button');
   cancelBtn.type='button';
   cancelBtn.className='sdx-cancel';
-  cancelBtn.innerHTML='<i class="sdx-lamp" aria-hidden="true"></i><span>Cancel</span>';
+  cancelBtn.setAttribute('aria-label','Cancel');
+  cancelBtn.title='Cancel (Esc / Right-click)';
+  cancelBtn.innerHTML='<i class="sdx-lamp" aria-hidden="true"></i><span class="sdx-cancel-label">Cancel</span>';
   cancelBtn.onclick=()=>{audio.play('ui');hide()};
   tools.append(cancelBtn);
   positionSkilldex();

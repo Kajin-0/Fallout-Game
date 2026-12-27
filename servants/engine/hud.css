@@ -2475,178 +2475,142 @@ dialog.metal.dialogue.talkhead2274 .th-note{
   text-align:center;color:#dffb96;font:700 1.15cqw/1.2 CRT,monospace;
   text-shadow:0 1px 2px #000,0 0 .3cqw #45cc26aa
 }
-/* Authentic Fallout 2 Skilldex cassette (olive riveted metal plate, SKILLDEX brass header, distressed yellow skill buttons, 3-drum mechanical rollers with %, and riveted CANCEL bar with red lamp). */
+/* Authentic Fallout 2 Skilldex cassette — raster chassis (ui_skilldex_plate.webp, 756x1344) + 3-state raster buttons (ui_skilldex_btn.webp) with pixel-calibrated live overlays */
 #modal.metal.skilldex{
   position:fixed;inset:auto var(--drawer-right,4vw) var(--drawer-base,18vh) auto;
-  margin:0;zoom:1;width:min(272px,95vw);max-height:calc(100dvh - var(--drawer-base,18vh) - 6px);
-  padding:13px 14px 12px;border:0;border-radius:3px;overflow:auto;
-  background:var(--skilldexPlate, url("../art/ui_skilldex_plate.webp")) center / 100% 100% no-repeat,#434636;
-  box-shadow:0 12px 32px #000d,0 0 0 1px #0a0b07;
+  margin:0;zoom:1;
+  height:min(512px,calc(100dvh - var(--drawer-base,18vh) - 8px));
+  width:auto;aspect-ratio:756/1344;max-width:94vw;max-height:none;
+  padding:0;border:0;border-radius:3px;overflow:hidden;
+  background:var(--skilldexPlate, url("../art/ui_skilldex_plate.webp")) center / 100% 100% no-repeat,#262922;
+  box-shadow:0 14px 36px #000d,0 0 0 1px #0a0b07;
 }
+#modal.metal.skilldex:before{content:none}
 #modal.skilldex[open]{animation:drawer-in .18s ease-out}
 @keyframes drawer-in{from{transform:translateY(100%);clip-path:inset(0 0 100%)}to{transform:none;clip-path:inset(0)}}
 #modal.skilldex::backdrop{background:transparent;backdrop-filter:none}
-#modal.skilldex #window{display:flex;flex-direction:column;gap:6px}
-#modal.skilldex .cap{border:0;padding:0;margin:0;display:block;text-align:center}
-#modal.skilldex .cap div{display:flex;flex-direction:column-reverse;gap:4px}
+#modal.skilldex #window{
+  position:relative;width:100%;height:100%;
+  container-type:inline-size;display:block;overflow:hidden;
+}
+#modal.skilldex .cap{
+  position:absolute;left:5%;top:2.4%;width:90%;height:12.6%;
+  border:0;padding:0;margin:0;box-shadow:none;pointer-events:none;
+  display:block;text-align:center;
+}
+#modal.skilldex .cap div{width:100%;height:100%;position:relative}
 #modal.skilldex h2{
-  margin:0;padding:4px 22px 5px;
-  font:900 21px/1.05 'DejaVu Serif',Georgia,'Times New Roman',serif;
-  text-transform:uppercase;letter-spacing:2.4px;
-  color:#f2d25c;
-  text-shadow:0 2px 0 #140f05,1px 1px 0 #1f1708,-1px 0 0 #201809,0 -1px 0 #fff1b366;
-  filter:drop-shadow(0 1px 1px #000a);
+  position:absolute;inset:0;margin:0;padding:0;
+  color:transparent;text-shadow:none;font-size:1px;line-height:1;user-select:none;
 }
 #modal.skilldex small{
-  display:block;margin:0 2px;padding:2px 6px;
-  font:11px/1.25 var(--terminal);letter-spacing:.03em;
+  position:absolute;left:5%;right:5%;bottom:-2%;margin:0;padding:1.2cqw 2.4cqw;
+  font:700 3.7cqw/1.15 var(--terminal);letter-spacing:.03em;
   white-space:nowrap;text-overflow:ellipsis;overflow:hidden;
-  color:#d9cf9e;background:rgba(12,14,10,.62);
-  border:1px solid #161812;border-radius:2px;
-  box-shadow:inset 0 1px 3px #000c,0 1px 0 #9f9a7c38;
+  color:#79f45e;background:rgba(8,14,8,.86);
+  border:1px solid #162214;border-radius:1.2cqw;
+  text-shadow:0 0 4px #2cc61d88;box-shadow:inset 0 1px 3px #000d;
 }
 #modal.skilldex .close{display:none}
-#modal.skilldex .choices{margin:0;padding:2px 1px;display:grid;grid-template-columns:1fr;gap:4px}
-#modal.skilldex .choices button{
-  display:grid;grid-template-columns:minmax(0,1fr) 78px;align-items:stretch;gap:6px;
-  padding:0;height:clamp(30px,4.6vh,38px);min-height:0;
-  background:transparent;border:0;box-shadow:none;text-align:left;cursor:pointer;
+#modal.skilldex .choices{
+  position:absolute;left:10.6%;top:15.95%;width:79.4%;height:67.44%;
+  margin:0;padding:0;display:grid;grid-template-columns:1fr;grid-template-rows:repeat(8,1fr);gap:0;
 }
-#modal.skilldex .choices button:focus-visible{outline:none}
+#modal.skilldex .choices button,
+#modal.skilldex .choices button.gold{
+  position:relative;display:block;width:100%;height:100%;min-height:0;
+  padding:0;margin:0;background:transparent;border:0;border-radius:0;
+  box-shadow:none;filter:none;transform:none;text-align:left;cursor:pointer;
+}
+#modal.skilldex .choices button:hover,
+#modal.skilldex .choices button:focus-visible{
+  background:transparent;border:0;outline:none;filter:none;
+}
+#modal.skilldex .choices button:active{transform:none}
+/* Left weathered brass push-button calibrated onto each row's recessed hardware slot */
 #modal.skilldex .sdx-key{
-  position:relative;display:grid;grid-template-columns:15px minmax(0,1fr);align-items:center;gap:4px;
-  padding:0 7px 0 6px;border-radius:2px;
-  border:2px solid #14140d;
-  background:
-    linear-gradient(180deg,rgba(166,146,74,.60) 0%,rgba(106,94,48,.62) 48%,rgba(62,56,30,.78) 100%),
-    var(--skin) 28% 82%/auto 300%,#565032;
-  box-shadow:
-    inset 1px 1px 0 #e7d79299,
-    inset -2px -2px 0 #1c190ecc,
-    0 1px 2px #000c;
-  transition:filter .08s ease,border-color .08s ease,transform .06s ease;
+  position:absolute;left:1.33%;top:19%;width:52.67%;height:62%;
+  display:flex;align-items:center;justify-content:center;
+  padding:0 3%;box-sizing:border-box;border-radius:1.2cqw;
+  background:transparent;border:0;box-shadow:none;
 }
 #modal.skilldex .sdx-key .number{
-  display:block;font:700 11px/1 var(--terminal);color:#c9ae5c;
-  text-shadow:0 1px 0 #0e0c06;text-align:center;min-width:0;opacity:.88;
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
 }
 #modal.skilldex .sdx-key .sdx-name{
   display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  font:900 15px/1 'DejaVu Serif',Georgia,'Times New Roman',serif;
-  letter-spacing:.06em;text-transform:uppercase;
-  color:#f5d762;
-  text-shadow:1px 2px 0 #140f05,-1px 0 0 #1b1507,0 -1px 0 #fff4b84d;
+  font:900 5.4cqw/1 'DejaVu Serif',Georgia,'Times New Roman',serif;
+  letter-spacing:.05em;text-transform:uppercase;
+  color:#f2d463;
+  text-shadow:1px 1.5px 0 #151005,-1px 0 0 #1a1407,0 -1px 0 #fff1b044;
 }
-#modal.skilldex .choices button.is-active .sdx-key{
-  border-color:#c6a43e;
-  box-shadow:inset 1px 1px 0 #ffebb0a6,inset -2px -2px 0 #26200acc,0 0 6px #d4b13f55;
-}
-#modal.skilldex .choices button.is-active .sdx-name{color:#fff08c}
+#modal.skilldex .choices button.is-active .sdx-key,
 #modal.skilldex .choices button:enabled:is(:hover,:focus-visible) .sdx-key{
-  border-color:#d8b347;
-  background:
-    linear-gradient(180deg,rgba(188,162,76,.66) 0%,rgba(126,108,48,.66) 48%,rgba(74,64,28,.80) 100%),
-    var(--skin) 36% 100%/auto 300%,#665a30;
-  box-shadow:
-    inset 1px 1px 0 #fff0b8b0,
-    inset -2px -2px 0 #241b07cc,
-    0 0 7px #dfb53e55;
+  background:var(--skilldexBtn, url("../art/ui_skilldex_btn.webp")) 0 50% / 100% 300% no-repeat;
+  box-shadow:0 0 6px #d8ae3a44;
 }
+#modal.skilldex .choices button.is-active .sdx-name,
 #modal.skilldex .choices button:enabled:is(:hover,:focus-visible) .sdx-name{
-  color:#fff28e;text-shadow:1px 2px 0 #140e04,0 0 5px #f2c84466;
+  color:#fff49b;text-shadow:1px 1.5px 0 #140e04,0 0 5px #f2c84466;
 }
 #modal.skilldex .choices button:enabled:active .sdx-key{
-  transform:translateY(1px);
-  box-shadow:inset 2px 2px 4px #000d,inset -1px -1px 0 #a99b6244;
+  background:var(--skilldexBtn, url("../art/ui_skilldex_btn.webp")) 0 100% / 100% 300% no-repeat;
+  box-shadow:none;
 }
-#modal.skilldex .choices button:disabled{opacity:.44;cursor:default;filter:saturate(.52)}
-/* 3-drum mechanical odometer/roller percentage readout + '%' */
+#modal.skilldex .choices button:enabled:active .sdx-name{
+  transform:translateY(1px);color:#dcc055;
+}
+#modal.skilldex .choices button:disabled{opacity:.42;cursor:default;filter:saturate(.35) brightness(.72)}
+/* Right 3-drum mechanical odometer numerals overlaid cleanly onto the raster steel drums */
 #modal.skilldex output.sdx-meter{
-  display:grid;grid-template-columns:repeat(3,1fr) auto;align-items:stretch;gap:1.5px;
-  padding:2.5px 3.5px 2.5px 2.5px;border-radius:2px;
-  background:linear-gradient(180deg,#080907,#151713 50%,#090a08);
-  border:1.5px solid #090a07;
-  box-shadow:inset 0 2px 5px #000,inset 0 -2px 4px #000,1px 1px 0 #9f9b7d66;
+  position:absolute;left:60.6%;top:18%;width:38.6%;height:64%;
+  display:grid;grid-template-columns:64fr 64fr 64fr 42fr;align-items:center;gap:0;
+  padding:0;margin:0;background:transparent;border:0;box-shadow:none;pointer-events:none;
 }
 #modal.skilldex .sdx-drum{
-  position:relative;display:flex;align-items:center;justify-content:center;
-  min-width:0;border-radius:1.5px;
-  font:800 15px/1 'DejaVu Sans Mono','Liberation Mono',monospace;
-  color:#f2efe0;text-shadow:0 1px 1px #000,0 -1px 0 #0008;
-  background:linear-gradient(180deg,#060705 0%,#1c1e1a 16%,#3c3f37 40%,#4c5047 50%,#31342c 66%,#141612 86%,#040503 100%);
-  box-shadow:inset 0 2px 2px #000d,inset 0 -2px 2px #000d,inset 1px 0 0 #ffffff14;
+  display:flex;align-items:center;justify-content:center;
+  width:100%;height:100%;min-width:0;background:transparent;border:0;box-shadow:none;
+  font:800 5.5cqw/1 'DejaVu Sans Mono','Liberation Mono',monospace;
+  color:#eee8d2;text-shadow:0 1px 2px #000,0 -1px 1px #000c;
 }
 #modal.skilldex .sdx-drum.sdx-pad::before{
-  content:'0';color:#cdc9b6;
+  content:'0';color:#bdb7a1;
 }
 #modal.skilldex .sdx-pct{
   display:flex;align-items:center;justify-content:center;
-  padding-left:2px;font:800 12px/1 'DejaVu Sans Mono','Liberation Mono',monospace;
-  color:#dfd6b4;text-shadow:0 1px 1px #000;
+  width:100%;height:100%;padding:0;
+  font:800 4.5cqw/1 'DejaVu Sans Mono','Liberation Mono',monospace;
+  color:#ded6b8;text-shadow:0 1px 2px #000;
 }
-#modal.skilldex .choices button:enabled:is(:hover,:focus-visible) output.sdx-meter{
-  border-color:#7d6931;
-}
-/* Bottom utility strip + riveted CANCEL bar with glowing red indicator lamp */
+/* Bottom riveted CANCEL bar & glowing red indicator lamp hitbox over raster plate */
 #modal.skilldex .body{
-  order:2;display:flex;flex-direction:column;gap:6px;padding:1px 1px 0;margin:0;
+  position:absolute;inset:0;padding:0;margin:0;pointer-events:none;display:block;
 }
-#modal.skilldex .sdx-utils{
-  display:flex;flex-wrap:wrap;gap:4px;justify-content:center;
-}
-#modal.skilldex .sdx-util-btn{
-  flex:1 1 auto;min-width:0;padding:3px 6px;border-radius:2px;cursor:pointer;
-  border:1.5px solid #14150f;
-  background:
-    linear-gradient(180deg,rgba(78,80,62,.82),rgba(42,44,33,.92)),
-    var(--skin) 20% 50%/auto 300%,#35372b;
-  color:#e2cf8e;font:700 10.5px/1.2 var(--terminal);letter-spacing:.06em;text-transform:uppercase;
-  text-shadow:0 1px 0 #0c0c08;
-  box-shadow:inset 1px 1px 0 #b7b38e52,inset -1px -1px 0 #0e100a;
-}
-#modal.skilldex .sdx-util-btn:is(:hover,:focus-visible){
-  border-color:#cca63f;color:#fff298;filter:brightness(1.14);outline:none;
-}
-#modal.skilldex .sdx-util-btn:active{transform:translateY(1px)}
 #modal.skilldex .sdx-cancel{
-  position:relative;width:100%;height:34px;
-  display:flex;align-items:center;justify-content:center;gap:9px;
-  padding:0 20px;border-radius:2px;cursor:pointer;
-  border:2px solid #13110a;
-  --sdx-rivet:radial-gradient(circle at 42% 38%,#ebd99e 1px,#7c6738 2.2px,#14110a 3.2px,transparent 4px);
-  background:
-    var(--sdx-rivet) 5px 50%/9px 9px no-repeat,
-    var(--sdx-rivet) calc(100% - 5px) 50%/9px 9px no-repeat,
-    linear-gradient(180deg,rgba(168,138,64,.56) 0%,rgba(104,84,38,.64) 50%,rgba(54,43,18,.84) 100%),
-    var(--skin) 44% 96%/auto 300%,#5b4a22;
-  box-shadow:
-    inset 1px 1px 0 #ead7968f,
-    inset -2px -2px 0 #1b1507cc,
-    0 2px 4px #000c;
-  transition:filter .08s ease,border-color .08s ease,transform .06s ease;
+  position:absolute;left:5.3%;top:86.8%;width:89.4%;height:10.8%;
+  padding:0;margin:0;border:0;border-radius:1.4cqw;cursor:pointer;pointer-events:auto;
+  background:transparent;box-shadow:none;filter:none;transform:none;
 }
-#modal.skilldex .sdx-cancel span{
-  font:900 16px/1 'DejaVu Serif',Georgia,'Times New Roman',serif;
-  letter-spacing:.14em;text-transform:uppercase;
-  color:#efd059;
-  text-shadow:1px 2px 0 #140f05,-1px 0 0 #1a1407,0 -1px 0 #fff1ad44;
+#modal.skilldex .sdx-cancel-label{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
 }
 #modal.skilldex .sdx-lamp{
-  display:inline-block;width:15px;height:15px;flex:0 0 15px;border-radius:50%;
-  border:2px solid #14130f;
-  background:radial-gradient(circle at 34% 30%,#ffd5c4 0%,#ff472d 26%,#b6130a 62%,#4b0503 100%);
-  box-shadow:0 0 0 1px #9f987866,inset 0 1px 2px #ffffff88,0 0 7px #ff2b14aa;
+  position:absolute;left:11.6%;top:20%;width:10.4%;height:64%;border-radius:50%;
+  background:transparent;box-shadow:none;transition:box-shadow .1s ease,background .1s ease;
 }
 #modal.skilldex .sdx-cancel:is(:hover,:focus-visible){
-  border-color:#d8b347;filter:brightness(1.12);outline:none;
+  outline:none;filter:none;background:rgba(255,222,115,.08);
+  box-shadow:inset 0 0 0 1px #e2c05a66;
 }
-#modal.skilldex .sdx-cancel:is(:hover,:focus-visible) span{color:#fff394}
 #modal.skilldex .sdx-cancel:is(:hover,:focus-visible) .sdx-lamp{
-  box-shadow:0 0 0 1px #d6be7688,inset 0 1px 2px #ffffffaa,0 0 11px #ff3c1ee8;
+  background:radial-gradient(circle,rgba(255,155,105,.45),rgba(255,44,20,.14) 60%,transparent 76%);
+  box-shadow:0 0 14px rgba(255,58,24,.82);
 }
 #modal.skilldex .sdx-cancel:active{
-  transform:translateY(1px);
-  box-shadow:inset 2px 2px 5px #000e,inset -1px -1px 0 #a99b6244;
+  transform:none;background:rgba(0,0,0,.20);
+}
+#modal.skilldex .sdx-cancel:active .sdx-lamp{
+  background:rgba(255,60,30,.28);box-shadow:0 0 8px rgba(255,45,15,.65);
 }
 #field.skill-target,#field.skill-target *{
   cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%231a1405' stroke-width='5'%3E%3Ccircle cx='15' cy='15' r='10'/%3E%3Cpath d='M15 1v9m0 10v9M1 15h9m10 0h9'/%3E%3C/g%3E%3Cg fill='none' stroke='%23ffdc39' stroke-width='2'%3E%3Ccircle cx='15' cy='15' r='10'/%3E%3Cpath d='M15 1v9m0 10v9M1 15h9m10 0h9'/%3E%3C/g%3E%3Cpath d='M21 37l10-10a7 7 0 0 1 7-8l-4 5 4 4 5-4a7 7 0 0 1-8 8L25 42Z' fill='%23f1ce74' stroke='%23151209' stroke-width='2'/%3E%3C/svg%3E") 15 15,crosshair!important

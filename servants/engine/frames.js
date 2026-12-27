@@ -48,6 +48,7 @@ document.documentElement.style.setProperty("--panel16", 'url("' + new URL('art/u
 document.documentElement.style.setProperty("--console16", 'url("' + new URL('art/ui_console16.webp', document.baseURI).href + '")');
 document.documentElement.style.setProperty("--barterPlate", 'url("' + new URL('art/ui_barter_plate.webp', document.baseURI).href + '")');
 document.documentElement.style.setProperty("--skilldexPlate", 'url("' + new URL('art/ui_skilldex_plate.webp', document.baseURI).href + '")');
+document.documentElement.style.setProperty("--skilldexBtn", 'url("' + new URL('art/ui_skilldex_btn.webp', document.baseURI).href + '")');
 document.documentElement.style.setProperty("--shutter16", 'url("' + new URL('art/ui_shutter16.webp', document.baseURI).href + '")');
 document.documentElement.style.setProperty("--power16", 'url("' + new URL('art/ui_power16.webp', document.baseURI).href + '")');
 document.documentElement.style.setProperty("--jacket-icon", 'url("' + new URL('art/ui_jacket-icon.webp', document.baseURI).href + '")');
