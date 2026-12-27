@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark"><title>Servants of the Gate · Animation gallery</title>
+<link rel="stylesheet" href="gallery.css"></head>
+<body>
+<header>
+ <div class="mark" aria-hidden="true"><svg viewBox="0 0 60 53" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 2H44L58 26L44 51H16L2 26Z M16 36V17H44V36M24 36V24H36V36M20 41H40"/></svg></div>
+ <div><div class="small">SERVANTS OF THE GATE &nbsp; / &nbsp; A03</div><h1>Animation gallery</h1></div>
+ <div class="links"><a id="home" href="Start.html">First look</a><button id="guide">Reading the plates</button></div>
+</header>
+<main>
+ <nav class="filter rail">
+  <label>Actor<select id="actor"></select></label>
+  <label>Filter<select id="scope"><option value="">All actions</option><option value="changed">A03 changes</option><option value="game">Playable</option><option value="study">Studies</option><option value="weapons">Weapons</option><option value="damage">Damage &amp; death</option><option value="gap">Gaps</option></select></label>
+  <label>Family<select id="family"></select></label>
+  <label>Action<select id="clip"></select></label>
+  <div class="step asset"><button id="prior" title="Previous entry" aria-label="Previous entry">‹</button><button id="next" title="Next entry" aria-label="Next entry">›</button></div>
+ </nav>
+ <div class="status"><span id="kind"></span><span id="origin"></span><div id="caption"></div></div>
+ <section id="triptych" aria-label="Synchronized animation plates">
+   <article><h2><b>01</b> <span id="refTitle">Original</span><span id="mark0"></span></h2><div><canvas></canvas></div><footer id="cue0"></footer></article>
+   <article><h2><b>02</b> <span id="beforeTitle">A02</span><span id="mark1"></span></h2><div><canvas></canvas></div><footer id="cue1"></footer></article>
+   <article><h2><b>03</b> <span id="afterTitle">A03</span><span id="mark2"></span></h2><div><canvas></canvas></div><footer id="cue2"></footer></article>
+ </section>
+ <section class="rail player">
+   <div class="step"><button id="play">Pause</button><button id="prevFrame" title="Step backward" aria-label="Step backward">−1</button><button id="nextFrame" title="Step forward" aria-label="Step forward">+1</button></div>
+   <input type="range" id="seek" min="0" max="10000" step="1" aria-label="Phase">
+   <output id="elapsed"></output>
+   <select id="speed" aria-label="Speed"><option value="1">1×</option><option value=".25">¼×</option></select>
+   <label class="switch"><input id="loop" type="checkbox" checked>Loop</label>
+ </section>
+ <section class="rail tools">
+   <div id="directions" class="step" aria-label="Facing"></div>
+   <label class="inline">Scale<select id="zoom"><option value="1" selected>Game · 1×</option><option value="fit">Fit clip</option><option value="2">2×</option><option value="4">4×</option><option value=".5">Wide · ½×</option></select></label>
+   <label class="inline">Source<select id="source"><option value="low">Original</option><option value="high">Remaster</option></select></label>
+   <label class="inline">Overlay<select id="overlay"><option value="">Off</option><option value="1">A02 on A03</option><option value="0">Source on A03</option></select></label>
+   <input id="alpha" type="range" min="5" max="95" value="45" aria-label="Overlay opacity" disabled>
+ </section>
+ <div class="notes"><div class="small" id="location"></div><div id="description"></div><div id="error" role="alert"></div></div>
+ <section id="presets"><div class="small">SELECTED TAKES</div><div id="cards"></div></section>
+</main>
+<dialog id="help">
+ <form method="dialog"><button>Close</button></form>
+ <h2>How to compare</h2>
+ <p>Begin at game scale and 1× speed. Use space to pause, arrows to step and 1–6 for an immediate facing change. At high zoom, drag a plate to pan all three views together. Double-click to recenter.</p>
+ <p>The three panes advance at a shared normalized phase. Frame numbers start at zero. Timing follows the candidate preview or the available source. A static sheet has no clock. Game dispatch, travel distance, inventory waits, recoil and damage remain under engine control. Review films show the actual field timing.</p>
+ <p>A03 game indicates an installed page or a change to its selection. A study does not grant a new attack. A retained study in the middle pane predates A03. Registered pages with unverified triggers are listed separately. Exits, repeated cells, alternate headings and floor layers are not unique performances.</p>
+ <p>Original art takes precedence over upscales. Single-view strips appear only in the inferred NW slot. A missing pose stays empty. Class comparisons and unregistered scales are identified below the plates. The stills and sprites here are isolated from the map, generated lighting, projectile flight and audio.</p>
+ <p>Source-only actors follow the project cast in the list. The supplied material includes combat injuries and death animations.</p>
+</dialog>
+<script src="Bank.js"></script><script src="gallery.js"></script>
+</body></html>
