@@ -54,6 +54,16 @@ def git(*args):
     return subprocess.check_output(['git', *args], cwd=SOURCE)
 
 
+def practice(source):
+    """Create a separate optional entry point without changing the normal index."""
+    data=source.decode('utf-8')
+    start,body=Path(__file__).with_name('practice.html').read_text().split('<!-- practice-body -->')
+    install.require(data.count('<head>')==data.count('</body>')==1,'Unexpected game shell')
+    html=data.replace('<head>', '<head>\n'+start).replace('</body>',body+'\n</body>')
+    html=re.sub(r'<title>[^<]*</title>', '<title>Servants of the Gate · Equipment test</title>',html)
+    return html.encode('utf-8')
+
+
 def build(base, stage, output, donor=None):
     for folder in (output, stage, base):
         install.require(not folder.is_relative_to(SOURCE), 'Keep private inputs outside Git')
@@ -155,10 +165,13 @@ def build(base, stage, output, donor=None):
             region['installedBytes'] = sum(table[v][1] for v in set(sources.values()))
             data = install.encoded(region)
         add(name, data)
+    exercise='servants/mapper/practice.html'
+    install.require(exercise not in index, 'Practice entry already exists')
+    add(exercise,practice((output/'servants/index.html').read_bytes()))
     inventory = ''.join(index[k]+'  '+k+'\n' for k in sorted(index)).encode()
     install.emit(output,'SHA256SUMS',inventory)
     install.require(install.check(output) == index, 'Incomplete inventory')
-    install.require(set(index) == (set(original)|set(takes)), 'Unexpected file set')
+    install.require(set(index) == (set(original)|set(takes)|{exercise}), 'Unexpected file set')
     return dict(base=BASE, revision=sha, donor_revision=revision, overlays=len(overlays), takes=len(takes),
                 sfx=private, files=len(index), inventory=install.digest(inventory), delta=delta,
                 music_unchanged=index['servants/engine/music.js']==original['servants/engine/music.js'])
