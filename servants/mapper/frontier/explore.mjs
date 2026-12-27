@@ -61,6 +61,7 @@ export function checkSurvey(record,root){
   ensure(Array.isArray(sv.hooks)&&sv.hooks.length<=2&&new Set(sv.hooks.map(c=>c.id)).size===sv.hooks.length&&
     sv.hooks.every(c=>root.encounters?.some(d=>d.id===c.id)&&integer(c.due,sv.walked+1,sv.walked+20160)&&
       c.state==='ahead'&&['reason','east','bypass'].every(k=>typeof c[k]==='boolean')),'Unknown pending road call')
+  if(sv.beacon!==undefined)ensure(typeof sv.beacon==='string'&&sv.seen[sv.beacon]===true,'Unknown signal')
   if(sv.camp!==undefined)ensure(!obstacle(routes,sv.camp),'Invalid position away from town')
   if(sv.local!==undefined)ensure(away(r)&&!R.currentCall(r)&&record.location==='field'&&
     record.field?.visit.here===sv.local&&sv.local===patch(routes,position(routes,r)),'Wrong camp for these coordinates')
@@ -109,6 +110,7 @@ export function launchWalk(routes,r,s,goal,stop=''){
   const sv=chartParty(routes,r)
   if(r.trip)halt(routes,r)
   delete sv.local
+  delete sv.beacon
   const t=r.trip={id:r.serial,walk:{version:1,origin:q.origin,goal:[...goal]},began:s.clockMin,
     from:r.at,to:stop,done:0,mode:'foot',fare:0,minutes:q.minutes,calls:[]}
   return t
@@ -121,6 +123,7 @@ export function ticket(routes,r,s,to,mode,deal,standing){
     return sv.hooks.map((c,i)=>({...c,due:Math.min(c.due-sv.walked,q.minutes-sv.hooks.length+i-1)}))
   },standing)
   sv.hooks=[]
+  delete sv.beacon
   return t
 }
 // The same seven-hour stretch has the same draw whether traversed as one
@@ -156,7 +159,7 @@ export function watchCall(root,r,s,p,skills,standing={}){
   delete r.events.scout
   if(card)return {id:card.id,state:'warned',due:r.trip.done,east:rng()<.5,bypass:!!bypass,reason:certain}
 }
-export function advance(root,r,s,minutes,tick,skill=0,standing){
+export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=false){
   ensure(r.trip&&integer(minutes,0,250000),'No active bearing')
   const {routes}=root
   const t=r.trip,sv=chartParty(routes,r)
@@ -192,7 +195,7 @@ export function advance(root,r,s,minutes,tick,skill=0,standing){
     remaining-=n
     if(t.mode==='foot')sv.walked+=n
     for(const [id,site] of notices){
-      if(!r.known[id])found.push(id)
+      if(!r.known[id]){found.push(id);sv.beacon=id}
       R.discover(r,id,s.clockMin,'Sighted '+site.title+' · '+station(xy(site))+'.')
     }
     if(t.walk){
@@ -201,7 +204,12 @@ export function advance(root,r,s,minutes,tick,skill=0,standing){
       else if(sv.walked%watch===0)call=watchCall(root,r,s,position(routes,r),skill,standing)
       if(call)t.calls=[call]
     }
-    if(R.currentCall(r))break
+    if(t.walk&&!t.to&&t.done===t.minutes){
+      // A click on the exact coordinates of an unknown landmark can land
+      // there after discovery. A near miss remains a real final approach.
+      t.to=Object.keys(sv.seen).find(id=>distance(xy(routes.sites[id]),t.walk.goal)<1e-8)||''
+    }
+    if(R.currentCall(r)||pauseAtSight&&t.walk&&found.length)break
   }
   sv.fog=fog.join('')
   return found
@@ -213,6 +221,13 @@ export function arrive(routes,r,now){
   if(t.to){
     delete r.survey.camp
     r.survey.seen[t.to]=true
+    delete r.survey.beacon
+    if(r.events.inlandReport&&!routes.sites[t.to].find){
+      r.reports??={}
+      r.reports[t.to]=r.events.inlandReport
+      delete r.events.inlandReport
+      announce(r,now,'A rider outran you to '+routes.sites[t.to].title+'. The watch has the warrant.')
+    }
     R.land(r,now,t.to,routes.sites[t.to].title)
     return t.to
   }

@@ -58,7 +58,8 @@ export function validateRoutes(root){
   const point=([x,y])=>integer(x,24,896)&&integer(y,24,576)
   for(const [id,s] of Object.entries(sites)){
     ensure(validId(id)&&text(s?.title,40)&&point([s.x,s.y])&&text(s.hint,170)&&
-      (s.map===null||page(root,s.map))&&typeof s.hidden==='boolean','Invalid destination '+id)
+      (s.map===null||page(root,s.map))&&typeof s.hidden==='boolean'&&
+      (s.find===undefined||typeof s.find==='boolean'&&(!s.find||s.map)),'Invalid destination '+id)
   }
   const used=new Set()
   for(const l of links){

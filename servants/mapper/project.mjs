@@ -249,6 +249,7 @@ export function audit(root,base) {
     // Road stops are reachable through confirmed journeys. Only a real
     // site or an authored encounter can act as another graph root.
     const seen=new Set(['city'])
+    for(const [id,s] of Object.entries(root.routes.sites))if(s.map&&s.find)seen.add(id)
     for(const from of seen){
       const site=root.routes.sites[from]
       if(site.map)queue.push(page(root,site.map))

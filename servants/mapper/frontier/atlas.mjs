@@ -135,14 +135,16 @@ export function atlas(app,dev){
     }else if(t){
       const goal=place?.title||chart(atlas()).at(t.walk.goal).label
       const walk=t.mode==='foot'
+      const id=walk&&!running&&r.survey.beacon
+      const sight=id&&!call?'<small>Sighted</small>'+list([id])+div(sites[id].hint,'small'):''
       leaf.innerHTML='<small>'+esc(t.walk?'On foot · '+station(t.walk.goal):from.title+'  →')+'</small><h3>'+esc(goal)+'</h3>'+
         div(t.walk?'Cross-country · '+A.hour(s.clockMin+t.minutes-t.done)+' arrival':R.terrain[t.kind].name+' · '+(walk?'on foot':'in the freight wagon'))+
         '<progress max="1" value="0" id="miles"></progress><div id="remaining" class="ticket"></div>'+
         (loading?div('Making the crossing…'):call?app.advisory(call):
-          action('resumeTrip',running?'Pause':'Resume trip','depart')+action('coverMiles','To the next stop')+
+          sight+action('resumeTrip',running?'Pause':'Resume trip','depart')+action('coverMiles','To the next stop')+
           (walk?div('Click another point to change course. Space pauses your walk.','small')+
             action('halt','End walk here','northAction',!t.done&&!t.walk)+(!running?campButton():'')+
-            (!running?'<small>Known places</small>'+list(targets):''):
+            (!running?'<small>Known places</small>'+list(targets.filter(other=>other!==id)):''):
             div('The wagon stays on the freight line. Pause to save.','small')))
       bind('resumeTrip',()=>{if(running)pause();else run()})
       bind('coverMiles',()=>{running=false;move(t.minutes)})
@@ -241,7 +243,7 @@ export function atlas(app,dev){
   }
   function move(n){
     const r=ledger()
-    const found=Walk.advance(app.root,r,state(),n,app.advance,app.live.skill('outdoorsman'),standing())
+    const found=Walk.advance(app.root,r,state(),n,app.advance,app.live.skill('outdoorsman'),standing(),true)
     head()
     if(R.currentCall(r))return pause()
     if(r.trip.done===r.trip.minutes){

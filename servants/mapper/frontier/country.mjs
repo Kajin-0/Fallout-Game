@@ -176,9 +176,24 @@ export function checkCountry(routes,kinds){
   invalidate(routes)
   const table=chart(routes)
   ensure(!table.failures.length,'Blocked road '+table.failures[0])
+  // Legal diagonals always have both orthogonal neighbors. A flood over
+  // those neighbors is enough to prove a return path from every site.
+  const reached=new Set(),positions=new Set()
+  const gate=routes.sites.city
+  if(gate&&table.at(xy(gate))?.rate)reached.add(tile(xy(gate)))
+  for(const i of reached){
+    for(const j of [i-1,i+1,i-cols,i+cols])if(!reached.has(j)&&
+      table.cells[j].rate&&point(center(j)))reached.add(j)
+  }
   for(const [id,p] of Object.entries(routes.sites)){
     ensure(p.radius===undefined||integer(p.radius,4,60),'Invalid discovery radius for '+id)
-    if(p.map)ensure(table.at(xy(p))?.rate,'Blocked landing '+id)
+    if(p.map){
+      const at=xy(p)
+      ensure(table.at(at)?.rate,'Blocked landing '+id)
+      ensure(!gate||reached.has(tile(at)),'Isolated landing '+id)
+      ensure(!positions.has(at.join(',')),'Overlapping landing '+id)
+      positions.add(at.join(','))
+    }
   }
   return table
 }

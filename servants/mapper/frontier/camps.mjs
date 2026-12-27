@@ -8,11 +8,11 @@ import {outdoorPages,ensure} from '../project.mjs'
 import {validate} from '../world.mjs'
 
 const dirt=['loam','settled','sun-dried','loam','beige-rut']
-const ash=['scree','grit','scree-drift','clinker','quartz-sand']
+const ash=['scree','grit','scree-path','pocked-silt','quartz-sand']
 const clay=['alkali','pitted-marl','broken-mud-plates','hardpan-crack','crack']
 const lane=['rut','worn-pack-road','pebble-bed','tread','faded-pack-road']
 const bed=['paddock','dark-loess','stamped-grit','backfill','shallow-cut']
-const moss=['oat-gravel-pocket','moss-gravel','bedrock','large-shingle','hill-crest-stone']
+const moss=['rutted','moss-gravel','bedrock','large-shingle','hill-crest-stone']
 const families={sage:'sage',farm:'farm',salt:'salt',pine:'pine',scree:'pine',wash:'sage'}
 const titles={sage:'Sage country',farm:'Outlying farms',salt:'Lahontan flats',pine:'Juniper bench'}
 const secondary={
@@ -30,7 +30,7 @@ export function sector(reg,id,seed,type){
   const full=reg.has('tied-track')
   const band=full?{}:null
   if(band){
-    for(const [key,items,density] of [['sand',dirt,.55],['salt',clay,.8],['stones',moss,.82],
+    for(const [key,items,density] of [['sand',dirt,.55],['salt',clay,.8],['stones',moss,.53],
       ['field',bed,.7],['spill',ash,.64],['lane',lane,.83],['meadow',['wild-lawn'],.44]]){
       for(const proto of items)if(proto!=='loam'&&reg.has(proto))band[proto]=[key,density]
     }

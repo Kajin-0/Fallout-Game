@@ -145,6 +145,10 @@ export function roadFacts(app,session){
 export function consequences(app,session,e){
   const r=app.active.road,now=session.api.state.clockMin
   const flags=e.set||{}
+  if(flags['valley-wire']==='public'||flags.school){
+    r.events.scout=true
+    announce(r,now,flags.school?'You can spot the false wagons on the next leg.':'Camps on the open line will warn you of the next squall.')
+  }
   if(flags['tail-answer']){
     const scout=flags['tail-answer']==='scout'
     r.events.tailResult=flags['tail-answer']
