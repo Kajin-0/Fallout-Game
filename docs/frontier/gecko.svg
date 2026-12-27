@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1420 1030" width="1420" height="1030" role="img" aria-labelledby="name desc">
+<title id="name">Gecko   /   Heat belongs to someone — 2274 construction study</title>
+<desc id="desc">A cold tap to the south, a dismantled machine to the north and a live one east. 01   The price of a bath Keep Meter Row on the southern edge. Drums queue at the freight window. Pails stand empty by the public showers. 02   The third shift From the Harp, see three patched roofs, a lit clinic and one chair left empty. The theatre stairs belong to a different story. 03   Salvage facing north A cart arrives whole and leaves as spares. A stripped housing frames the hot plant across the road. Keep the rail spur clear. 04   The working east face Two large shells share one pressure line. The first one turns. The other pays for it. Hide the trip board behind the shield. 05   Two ways under The high walk crosses three steam jets. A wet drain enters from below. Water workers must reach the far end alive. 06   The handwheel Keep the relay tap separate from the lock. Give the crew a view of the person turning the wheel. Leave the exit back to the yard.</desc>
+<defs>
+  <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" stroke="#6c7466" stroke-opacity=".16" fill="none"/></pattern>
+  <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M-2 2l4 -4M0 8L8 0M6 10l4 -4" stroke="#805d40" stroke-width="1.5" stroke-opacity=".37"/></pattern>
+  <g id="tree"><circle r="11" fill="#829968"/><circle cx="1" cy="-2" r="5.5" fill="#b3ba7f"/></g>
+  <path id="bar" d="M-21 0H21M-21 -6V6M21 -6V6" fill="none" stroke="#a13e26" stroke-width="6"/>
+  <style>
+  text{font:18px Arial,sans-serif;fill:#172f32}
+  .board{fill:#f3eedf}.box{fill:#ede6d2;stroke:#324840;stroke-width:2}
+  .title{font:700 43px Georgia,serif;fill:#f8f3e5}.sub{font:19px Arial,sans-serif;fill:#e8e3cf}
+  .code{font:bold 15px monospace;letter-spacing:1.7px}.gold{fill:#e5af63}
+  .call{font:bold 21px Georgia,serif}.label{font:bold 17px Arial,sans-serif;text-anchor:middle}
+  .fine{font:16px Arial,sans-serif;text-anchor:middle}.quiet{fill:#5d675a}
+  .badge{font:bold 17px monospace;fill:#fff7e2;text-anchor:middle}
+  .pad{fill:#bbceba;stroke:#2e544a;stroke-width:2.5}.brick{fill:#d9aa75;stroke:#78462d;stroke-width:2.5}
+  .wall{fill:none;stroke:#213a3d;stroke-width:11}.track{fill:none;stroke:#d0bd98;stroke-width:42;stroke-linejoin:round}
+  .service{fill:none;stroke:#975330;stroke-width:4;stroke-dasharray:9 6}
+  .way{fill:none;stroke:#18696b;stroke-width:5;stroke-linejoin:round}.ink{fill:#185656}
+  .tag{font:bold 14px monospace;letter-spacing:1.4px;text-anchor:middle}
+  </style>
+</defs>
+<path class="board" d="M0 0H1420V1030H0Z"/>
+<path d="M0 0H1420V126H0Z" fill="#162f34"/>
+<text class="title" x="45" y="58">Gecko   /   Heat belongs to someone</text>
+<text class="sub" x="47" y="98">A cold tap to the south, a dismantled machine to the north and a live one east.</text>
+<text class="code gold" text-anchor="end" x="1374" y="49">MAPPER   /   2274   /   P02</text>
+<text class="sub" text-anchor="end" x="1374" y="91">Proposed layout · no change to live access</text>
+<rect x="36" y="157" width="866" height="803" fill="url(#grid)" stroke="#988d72"/>
+<path d="M68 193l-8 22 8 -7 8 7Z" fill="#203b3c"/><text x="68" y="186" class="tag">N</text>
+<!-- The central fork is a view from the wash steps. No direct exit from the Harp to the hall. -->
+<path d="M245 920V238H680V739" class="track"/>
+<path d="M104 565H245M155 263V305H277" class="track"/>
+<path fill="#c0cab2" opacity=".48" d="M489 297H857V935H489Z"/>
+<path d="M238 919V288H674V803" class="way"/>
+<path d="M228 577H141V603M151 245V325H239" class="way"/>
+<path class="service" d="M373 309H460V831H568"/>
+<path d="M384 370L771 425 761 554Z" fill="#dbbe71" opacity=".43"/>
+<!-- Rail siding and sorting shed -->
+<rect x="95" y="203" width="125" height="71" class="box"/>
+<text class="label" x="157" y="232">Sierra</text><text class="fine" x="157" y="254">Rail spur</text>
+<rect x="263" y="209" width="172" height="68" class="brick"/>
+<text class="label" x="349" y="236">Return yard</text><text class="fine" x="349" y="258">Brakes · stores</text>
+<rect x="268" y="304" width="146" height="54" class="box"/>
+<rect x="268" y="304" width="146" height="54" fill="url(#hatch)"/>
+<text x="341" y="337" class="label">Salvage</text>
+<path d="M274 374h96m-96 10h96" stroke="#716552" stroke-width="4"/>
+<text x="541" y="268" class="tag">INSPECTION WAY</text>
+<!-- Hot face -->
+<path d="M514 481V354H614M729 354H832V562H747M595 562H514V481" class="wall"/>
+<path d="M538 364V521H798V407" fill="none" stroke="#42757a" stroke-width="8"/>
+<use href="#bar" x="674" y="354"/>
+<rect x="603" y="371" width="142" height="27" fill="#e7e7d4"/>
+<text x="673" y="392" class="label">Turbine hall</text>
+<g transform="translate(599 464)"><circle r="48" fill="#c5804b" stroke="#574c3c" stroke-width="4"/><circle r="26" fill="#ece4cc" stroke="#574c3c" stroke-width="4"/><path d="M-17 0H17M0 -17V17" stroke="#574c3c" stroke-width="3"/></g>
+<g transform="translate(747 464)"><circle r="48" fill="url(#hatch)" stroke="#574c3c" stroke-width="4"/><circle r="26" fill="#ece4cc" stroke="#574c3c" stroke-width="4"/><path d="M-17 0H17M0 -17V17" stroke="#574c3c" stroke-width="3"/></g>
+<rect x="606" y="533" width="142" height="23" fill="#e7e7d4"/>
+<text class="tag" x="677" y="550">COLD CONTROLS</text>
+<text class="tag" x="574" y="601">PIPE BED</text>
+<path stroke="#465d5a" stroke-width="7" d="M624 586V732M725 586V732"/>
+<rect x="620" y="606" width="108" height="22" rx="11" fill="#f5f4e5" stroke="#7e9493" stroke-width="1.5"/>
+<rect x="620" y="650" width="108" height="22" rx="11" fill="#f5f4e5" stroke="#7e9493" stroke-width="1.5"/>
+<rect x="620" y="694" width="108" height="22" rx="11" fill="#f5f4e5" stroke="#7e9493" stroke-width="1.5"/>
+<text class="label" x="803" y="650">White</text><text class="label" x="803" y="672">crossing</text>
+<rect x="563" y="775" width="262" height="120" class="pad"/>
+<text x="694" y="806" class="label">Sector B · below grade</text>
+<path stroke="#75523d" stroke-width="3" d="M578 823H812M688 823V895"/>
+<text class="fine" x="626" y="863">Work team</text><text class="fine" x="754" y="863">Survey tap</text>
+<text class="tag" x="534" y="744">WET DRAIN</text>
+<!-- Housing and social street -->
+<path d="M89 437H213V509H89Z" class="pad"/>
+<text x="151" y="470" class="label">The Harp</text><text x="151" y="492" class="fine">Goods bar</text>
+<rect x="269" y="406" width="122" height="74" class="pad"/>
+<text class="label" x="330" y="436">Clinic</text><text class="fine" x="330" y="458">Surgery</text>
+<path d="M125 535H373" stroke="#7d7462" stroke-width="6"/>
+<text class="tag" x="349" y="522">WASH STEPS</text>
+<rect x="64" y="603" width="147" height="64" class="box"/>
+<text x="137" y="630" class="label">Teaching</text><text x="137" y="652" class="fine">Stairs down</text>
+<rect class="brick" x="267" y="567" width="44" height="68"/>
+<rect class="brick" x="319" y="567" width="44" height="68"/>
+<rect class="brick" x="371" y="567" width="44" height="68"/>
+<text class="tag" x="340" y="660">SHIFT HOMES</text>
+<path d="M66 710H422" stroke-width="1.5" stroke="#7d7462" stroke-dasharray="5 6"/>
+<rect x="90" y="750" width="119" height="72" class="box"/>
+<text x="149" y="780" class="label">Baths</text><text x="149" y="804" class="fine">Dry taps</text>
+<rect x="269" y="750" width="152" height="72" class="pad"/>
+<text class="label" x="345" y="780">Freight</text><text class="fine" x="345" y="804">Full drums</text>
+<text class="tag" x="346" y="866">METER ROW</text>
+<text class="tag" x="238" y="944">PIPELINE ROAD</text>
+<g transform="translate(212 852)"><circle r="16" class="ink"/><text y="6" class="badge">01</text></g><g transform="translate(202 534)"><circle r="16" class="ink"/><text y="6" class="badge">02</text></g><g transform="translate(236 342)"><circle r="16" class="ink"/><text y="6" class="badge">03</text></g><g transform="translate(789 374)"><circle r="16" class="ink"/><text y="6" class="badge">04</text></g><g transform="translate(697 748)"><circle r="16" class="ink"/><text y="6" class="badge">05</text></g><g transform="translate(553 803)"><circle r="16" class="ink"/><text y="6" class="badge">06</text></g>
+<text x="942" y="181" class="code ink">READ FROM THE STREET</text>
+<g transform="translate(942 217)">
+<path d="M0 -15H434" stroke="#bab39d"/>
+<text class="call" y="15">01   The price of a bath</text>
+<text y="46">Keep Meter Row on the southern edge.</text>
+<text y="70">Drums queue at the freight window. Pails</text>
+<text y="94">stand empty by the public showers.</text>
+</g>
+<g transform="translate(942 341)">
+<path d="M0 -15H434" stroke="#bab39d"/>
+<text class="call" y="15">02   The third shift</text>
+<text y="46">From the Harp, see three patched roofs,</text>
+<text y="70">a lit clinic and one chair left empty. The</text>
+<text y="94">theatre stairs belong to a different story.</text>
+</g>
+<g transform="translate(942 465)">
+<path d="M0 -15H434" stroke="#bab39d"/>
+<text class="call" y="15">03   Salvage facing north</text>
+<text y="46">A cart arrives whole and leaves as spares.</text>
+<text y="70">A stripped housing frames the hot plant</text>
+<text y="94">across the road. Keep the rail spur clear.</text>
+</g>
+<g transform="translate(942 589)">
+<path d="M0 -15H434" stroke="#bab39d"/>
+<text class="call" y="15">04   The working east face</text>
+<text y="46">Two large shells share one pressure line.</text>
+<text y="70">The first one turns. The other pays for it.</text>
+<text y="94">Hide the trip board behind the shield.</text>
+</g>
+<g transform="translate(942 713)">
+<path d="M0 -15H434" stroke="#bab39d"/>
+<text class="call" y="15">05   Two ways under</text>
+<text y="46">The high walk crosses three steam jets.</text>
+<text y="70">A wet drain enters from below. Water</text>
+<text y="94">workers must reach the far end alive.</text>
+</g>
+<g transform="translate(942 837)">
+<path d="M0 -15H434" stroke="#bab39d"/>
+<text class="call" y="15">06   The handwheel</text>
+<text y="46">Keep the relay tap separate from the lock.</text>
+<text y="70">Give the crew a view of the person turning</text>
+<text y="94">the wheel. Leave the exit back to the yard.</text>
+</g>
+<path d="M38 991h56" class="way"/><text x="108" y="997">Shift walk</text>
+<path d="M323 991h56" class="service"/><text x="395" y="997">Wet drain</text>
+<use href="#bar" x="679" y="991"/><text x="716" y="997">Inspection line</text>
+<text x="1372" y="997" text-anchor="end" class="quiet">Diagrammatic bearings · district seams compressed</text>
+</svg>
