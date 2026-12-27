@@ -51,6 +51,7 @@ function fieldClips(data){
   return data.endings?.[t.skin];
  }
  function prime(t,id){
+  if(goods[id]?.weapon?.throwOnly&&goods[id].weapon.energy==='explode')readyBlast();
   if(t?.roadDog){
    const watch=load(data.trail);
    return id==='rocketLauncher'?Promise.all([watch,readyBlast()]):watch;
@@ -223,6 +224,20 @@ function fieldClips(data){
  // The WeakMap owns presentation only, with no volley or saved state.
  const blasts=new WeakMap();
  const readyBlast=()=>load(data.impact);
+ // The existing grenade and rocket use the same explosive class and
+ // radius. Keep the resolved grenade centre and the complete .52 window.
+ // Bind once at contact so a delayed decode keeps the old drawing.
+ const areas=new WeakSet();
+ function area(packet){
+  if(!reduced&&ready.has(data.impact))areas.add(packet);
+ }
+ function areaPlate(g,b){
+  if(!areas.has(b)||b.t<0||b.t>=b.span)return -1;
+  const key=Math.min(7,Math.floor((b.t+1e-7)*8/b.span));
+  const r=data.impact.frames[key];
+  draw(g,ready.get(data.impact),r,Math.round(b.x),Math.round(b.y)-16,armorSize*.94*170/310/r[6]);
+  return key;
+ }
  function detonation(g,a,x,y,age){
   if(age<0||age>=.384||!data.impact||reduced||a.result?.fumble)return -1;
   const image=ready.get(data.impact);
@@ -246,5 +261,5 @@ function fieldClips(data){
   if(b)window.fieldMotion.detonation(g,a,b.tx,b.ty,age-b.end);
  }
  return {prepare,resting,spread,prime,finish,endTime,terminal,readyCity,knock,city,pushed,displacement,
-         readyBlast,detonation,arrival,afterFlight,approach,trailFrame,rolling};
+         readyBlast,area,areaPlate,detonation,arrival,afterFlight,approach,trailFrame,rolling};
 }

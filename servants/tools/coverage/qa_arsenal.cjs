@@ -33,6 +33,14 @@ function register(){
   if(r&&ok)r.flight=[r.n,t,life,x,y,u,v];
   return ok;
  };
+ if(window.fieldMotion?.areaPlate){
+  const area=fieldMotion.areaPlate;
+  fieldMotion.areaPlate=function(g,b){
+   const i=area(...arguments);
+   if(r&&i>=0)r.effect=[r.n,b.t,b.x,b.y,i];
+   return i;
+  };
+ }
  if(window.fieldMotion?.detonation){
   const effect=fieldMotion.detonation;
   fieldMotion.detonation=function(g,a,x,y,age){
@@ -102,7 +110,7 @@ function register(){
     rules.command=[n,a.kind,a.mode.name,a.mode.shots,a.wind,a.span,a.part,a.high,c.ap];
     previous=4000+n*1000/hz;
    }
-   if(n===stow){
+   if(n===stow&&!w.throwOnly){
     if(c.action)throw Error('Late action');
     const bag=startPack18();unequip(state);pack18=null;transition18(bag.ac,bag.armed,false);
     if(gate18){previous=4000+n*1000/hz;gate18.last=previous;gate18.elapsed=0}
@@ -118,6 +126,11 @@ function register(){
    if(r.flight)out.flight.push(r.flight);
    if(r.effect)out.effects.push(r.effect);
    out.burstCount=Math.max(out.burstCount,c.blasts?.length||0);
+   if(w.throwOnly){
+    const shot=c.blasts?.[0];
+    const packet=shot&&[shot.x,shot.y,shot.r,shot.span,shot.fire];
+    (rules.blast??=[]).push([n,packet,state.bag[id]||0]);
+   }
    r.n++;
    return capture?captureArea((player.x+target.x)/2,(player.y+target.y)/2-63):null;
   };
@@ -149,7 +162,23 @@ if(require.main===module)field(async({page,still,args,save})=>{
   const {rules,frames,flashes}=row;
   const poses=frames.map(v=>v[2]);
   assert.equal(rules.contact.length,1);
-  if(id==='ripper'){
+  if(rules.blast){
+   assert.deepEqual(rules.command.slice(1,3),['punch','Throw']);
+   assert.deepEqual(rules.command.slice(4,6),[.32,.58]);
+   assert.equal(rules.blast.at(-1).at(-1),0);
+   assert.equal(rules.cues.filter(v=>v[1]==='explosion').length,id==='flare'?0:1);
+   if(control){
+    assert.deepEqual(poses.filter(v=>/^@free\/Throw:/.test(v)),
+       Array.from({length:12},(_,i)=>'@free/Throw:'+i));
+    if(id==='fragGrenade'&&IMPACT==='1'){
+     assert.deepEqual([...new Set(row.effects.map(v=>v[4]))],[0,1,2,3,4,5,6,7]);
+     for(const [n,t,x,y,i] of row.effects){
+      assert.deepEqual([x,y],rules.blast[n][1].slice(0,2));
+      assert.equal(i,Math.min(7,Math.floor((t+1e-7)*8/.52)));
+     }
+    }else assert.equal(row.effects.length,0);
+   }
+  }else if(id==='ripper'){
    assert.equal(rules.command[1],'punch');
    assert.equal(rules.command[2].includes('Thrust'),true);
    assert.equal(rules.inventory[0],rules.end[0]);

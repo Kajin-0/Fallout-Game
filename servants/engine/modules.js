@@ -4808,6 +4808,7 @@ function makeImpact(a){
     const rad=wObj.aoe*HEX_DX;
     c.blasts||=[];
     c.blasts.push({x:blastX,y:blastY,r:rad,t:0,span:.52,fire:wObj.energy==='fire'});
+    if(wObj.energy==='explode')window.fieldMotion?.area?.(c.blasts.at(-1));
     audio.play('explosion');
     if(hit.fumble){
       const selfD=Math.min(Math.max(1,state.hp-1),Math.round((wObj.min+wObj.max)*.35));
@@ -5651,6 +5652,7 @@ function drawBlasts2274(){
   const blasts=state?.combat?.blasts;
   if(!blasts?.length)return;
   for(const b of blasts){
+    if((window.fieldMotion?.areaPlate?.(ctx,b)??-1)>=0)continue;
     const u=Math.min(1,b.t/b.span);
     const rad=Math.max(18,b.r*(0.28+0.78*u));
     ctx.save();
