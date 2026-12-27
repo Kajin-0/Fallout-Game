@@ -35,6 +35,10 @@ DEMO={'claw01':'Native body and intact head. Temporary body fragments. No gamepl
       'edge01':'T-51b close study. Ripper uses the thrust route only.',
       'long01':'T-51b study. No item or attack assigned to this classic class.',
       'shell01':'T51b native body. The advanced armor on 143 is an analogue only.',
+      'sling01':'Civilian weapon study on the accepted worker. No inventory assigned.',
+      'aside01':'Three keyed exposures in the source. No command or motive assigned.',
+      'city02':'Dense city source. Visor reach or landing. Reduced display surface unresolved.',
+      'city02f':'Second hip study on the dense city source. Check wrist depth.',
       'city01':'Dense city source. The shipping reduced surface was not recovered.',
       'women01':'Independent female rig. Transfer study, not the district costume.',
       'fvrot01':'Female held contacts. Study without discharge effects.',
@@ -240,8 +244,10 @@ class Deck:
                     pose=self.pose.get((actor,key),{})
                     ev=ast.literal_eval(pose.get('controlEvents') or '{}')
                     if n:
-                        group={'T51b':{'knife':'edge01','free':'big01'}.get(key.split('/')[0],'plate00'),
-                               'Peasant':'labor01'}.get(actor,'rotor01')
+                        # Resolve the actual installed page rather than guessing
+                        # its production run from the weapon or outfit name.
+                        page_path=(folder/take['src']).resolve()
+                        group=page_path.relative_to(self.args.work/'bakes').parts[0]
                         page=load(self.args.work/'bakes'/group/actor/(key.replace('/','-')+'.json'))
                         ev=page['clock']['events']
                     if take.get('hit') is not None:ev={**ev,take['hit']:'impact'}
@@ -252,15 +258,21 @@ class Deck:
                     elif key.startswith('rocketLauncher/'):note='Shoulder class. Flight and blast are separate world effects.'
                     elif actor=='T51b' and key.startswith('knife/'):
                         note='Ripper. Ready frame comes from Thrust key 0. No slash or throw assignment.'
+                    elif n and key=='spear/Cast':note='Throwing spear. Last attached on key 7. Release at 450 ms.'
+                    elif n and key=='smg10/Inspect':note='Magazine exchange on the quiet idle clock. No rounds consumed.'
+                    elif n and key=='spear/Idle':note='Left gauntlet at the visor. Existing rest clock.'
+                    elif n and key.startswith('smg10/Snap'):note='One round. Discharge on key 1. Elevation follows the existing target.'
+                    elif n and key.endswith('/Dodge'):note='Armed evasion on an incoming miss. Tested in six facings.'
+                    elif n and key.endswith('/Unequip'):note='Active hand swap. Keep the existing inventory interval.'
                     elif key=='free/Throw' and actor=='T51b':note='Thrown equipment. Inventory contact at 320 ms.'
                     elif key=='free/Punch':note='Processing Gate, unarmed fitter. Contact on key 4.'
                     elif key=='free/Survey':note='Quiet unarmed interval. Silent, interrupted by movement.'
                     else:note='A02 equipment registry. Preview durations may differ from the event clock.'
-                    if n and key.endswith('/Dodge'):
+                    if n and key.endswith('/Dodge') and not (actor=='T51b' and group=='sling01'):
                         status=READY;note='Registered reaction. No A03 combat miss in the paired firing sample.'
                     if actor=='T51b' and n:note+=' Advanced armor 143 is an analogue only.'
                     source=None
-                    if n and actor=='T51b' and group in ('edge01','big01'):
+                    if n and actor=='T51b' and group in ('edge01','big01','sling01','watch01'):
                         source='143-'+str(load(self.args.work/'masters'/group/actor/'manifest.json')['entries'][key]['original'][1])
                     self.record(actor,key,track,'New' if n else RETAINED,status,
                                 'A03 game' if n else 'A02 game',note,pre=not n,block=source)
@@ -393,7 +405,8 @@ class Deck:
                 if 'atlas' not in r:continue
                 name=r['actor'];k=r['key']
                 if r.get('partial'):raise ValueError(path)
-                if name=='T51b' and k in self.registry[1].get(name,{}):continue
+                if name in ('T51b','Peasant') and k in self.registry[1].get(name,{}):continue
+                if tag=='city02' and name=='PrimitiveFemale':continue
                 if tag=='labor01' and k in ('free/Survey','free/Punch'):continue
                 if name=='Workwear' and k not in ('body/Chest','body/Chunk','body/Chopped','body/Meltdown','body/Prone','body/Supine'):continue
                 if tag in ('city01','gecko01') and k in ('body/Hit','body/Hit2','body/Dodge'):
@@ -412,16 +425,16 @@ class Deck:
                 c=r.get('controls',{})
                 if not block and 'block' in c:
                     block=str(c.get('sheet',ACTOR.get(name,133)))+'-'+str(c['block'])
-                if tag in ('edge01','long01'):
-                    block='143-'+str(load(self.args.work/'masters'/tag/name/'manifest.json')['entries'][k]['original'][1])
-                status=CHECK if tag=='city01' or (tag=='long01' and k=='hammer/Idle') else STUDY
+                if tag in ('edge01','long01','sling01'):
+                    block='-'.join(map(str,load(self.args.work/'masters'/tag/name/'manifest.json')['entries'][k]['original']))
+                status=CHECK if tag.startswith('city') or (tag=='long01' and k=='hammer/Idle') else STUDY
                 note=DEMO.get(tag,'Independent study. No gameplay assignment.')
                 old=self.slot(name,k,'a')
                 change='Revised' if old is not None else 'New'
                 x=self.record(name,k,track,change,status,tag,note,pre=False,block=block)
                 if tag=='claw01' and name=='Rat' and k=='body/Chunk':
                     x['note']+=' 120-6, 8 and 11 are identical, grouped here once.'
-                if old is not None and tag=='city01':x['note']+=' A02 is the deployed display mesh.'
+                if old is not None and tag.startswith('city'):x['note']+=' A02 is the deployed display mesh.'
                 self.origin[name,k]=r.get('revision') or r.get('signature')
 
     def explain(self):
@@ -480,7 +493,8 @@ class Deck:
             row['note']+=' Matching ground pose shown once.'
         # Demonstrate floor placement on an intact body rather than asking
         # the viewer to infer registration from a stain alone.
-        for name in (*GAME,'Workwear','VaultFemale'):
+        city=('Primitive','PrimitiveFemale','LongHair')
+        for name in (*GAME,'Workwear','VaultFemale',*city):
             for side,pose in [('Back','Supine'),('Chest','Prone')]:
                 body=self.slot(name,'body/'+pose)
                 if body is None:continue
@@ -491,7 +505,12 @@ class Deck:
                          for f,plate in zip(base,row,strict=True)] for row in layers['frames']]
                 final=self.track([framed[-1]],700)
                 track=self.track(framed,layers['ms'])
-                if name=='VaultFemale':
+                if name in city:
+                    if name!='LongHair':
+                        x=self.record(name,key,track,'New',CHECK,'Shared floor',
+                            'Dense city landing and existing pool. Ground composite only.',pre=False)
+                        x['composition']=True
+                elif name=='VaultFemale':
                     x=self.record(name,key,track,'New',STUDY,'Shared floor',
                         'Native suit landing with the shared project ground plates. No player route.',
                         pre=False)
@@ -506,8 +525,8 @@ class Deck:
                     x=self.rows[name]['clips']['body/Pool']
                     x['a']=x['b']=final
                 else:
-                    live=name!='VaultFemale'
-                    x=self.record(name,k,final,RETAINED if live else 'New',LIVE if live else STUDY,
+                    live=name in GAME or name=='Workwear'
+                    x=self.record(name,k,final,RETAINED if live else 'New',LIVE if live else CHECK if name in city else STUDY,
                           'Shared floor','Last floor exposure, shown with the registered body.',pre=live)
                     if name=='Workwear':
                         x['a']=self.prior(name,'body/Fall','a',[-1])

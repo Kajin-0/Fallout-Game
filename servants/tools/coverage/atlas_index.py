@@ -18,7 +18,7 @@ STUDY='first-pass animation'
 CHECK='requires significant correction'
 MISSING='missing'
 BLOCKED='blocked by absent source material'
-BASE={'Idle':'free/Survey','Walk':'free/Walk','Run':'free/Run','Climb Up':'body/Climb',
+BASE={'Pelvic Thrust':'free/Aside','Idle':'free/Survey','Walk':'free/Walk','Run':'free/Run','Climb Up':'body/Climb',
       'Pick Up':'free/Pickup','Use':'free/Use','Punch':'free/Punch','Kick':'free/Kick',
       'Hit':'free/Hit1','Hit2':'free/Hit2','Dodge':'free/Dodge','Throw':'free/Throw',
       'Knockdown Backwards':'body/Back','Knockdown Forwards':'body/Forward',
@@ -33,7 +33,7 @@ BASE={'Idle':'free/Survey','Walk':'free/Walk','Run':'free/Run','Climb Up':'body/
 WEAPONS={'Hammer':'hammer','Stick':'stick','Knife':'knife','Heavy':'heavy','Minigun':'minigun',
          'SMG':'smg10','Spear':'spear','Rocket':'rocketLauncher','Rifle':'huntingRifle','Pistol':'pistol'}
 RENAME={'Shot':'Raise','Shot2':'Lower','Shot3':'Single'}
-MATCH={'free/Idle':'free/Survey','free/Hit':'free/Hit1','body/Hit':'free/Hit1',
+MATCH={'smg10/Inspect':'smg10/Idle','smg10/SnapHigh':'smg10/Single','free/Idle':'free/Survey','free/Hit':'free/Hit1','body/Hit':'free/Hit1',
        'body/Hit2':'free/Hit2','body/Dodge':'free/Dodge','spear/Ready':'spear/Idle',
        'body/Pool':'body/PoolChest','spear/Cast':'spear/Throw','pistol/Fire':'pistol/Single',
        'pistol/High':'pistol/Raise','pistol/Low':'pistol/Lower',
