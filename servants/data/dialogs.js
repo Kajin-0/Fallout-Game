@@ -446,12 +446,13 @@ window.initServantsModule = function initServantsModule() {
   }
   window.matchTalkingHeadLine = matchTalkingHeadLine;
 
+  let conversationActor;
   function speakAs(eyebrow, name, portraitSkin, lines, choices, opts = null) {
     // Reactions describe the listener's attitude to this reply, never a roll or its outcome.
     const empathy = hasPerk2274('empathy');
-    const replies = choices.map(([label, action, reaction]) => {
+    const replies = choices.map(([label, action, reaction, role]) => {
       const tone = reaction === 'good' || reaction === 'bad' ? reaction : 'neutral';
-      return [label, action, empathy ? 'empathy-' + tone : ''];
+      return [label, action, empathy ? 'empathy-' + tone : '', role];
     });
     const thId = opts?.dead ? '' : (opts?.talkingHead || (ACTIVE_ZONE_ID === 'vcCouncilChamber' && name === 'Councilor Halvorsen' ? 'halvorsen' : ''));
     const thMedia = thId && window.SERVANTS_TALKING_HEADS?.[thId];
@@ -460,44 +461,32 @@ window.initServantsModule = function initServantsModule() {
       const matched = matchTalkingHeadLine(thId, thMedia, npcText, opts);
       const voiced = !!(matched && matched.voice);
       const lineId = matched?.id || '';
-      const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-      const html = '<div class="th-stage" data-th-id="' + esc(thId) + '" data-th-voiced="' + (voiced ? '1' : '0') + '"' +
-        (lineId ? ' data-th-line-id="' + esc(lineId) + '"' : '') + '>' +
-        '<div class="th-aperture">' +
-          (voiced
-            ? '<video class="th-media" data-th-video="1"' + (lineId ? ' data-th-line-id="' + esc(lineId) + '"' : '') + ' playsinline preload="auto"></video>'
-            : '<img class="th-media" data-th-still="1" alt="' + esc(name) + '">') +
-        '</div>' +
-        '<img class="th-frame" alt="" aria-hidden="true">' +
-        '<div class="th-npc" role="region" aria-label="' + esc(name) + '"></div>' +
-        '<div class="th-caps" aria-label="Caps">$' + (state.caps ?? 0) + '</div>' +
-        '<button type="button" class="th-review" title="Review / Replay (R)" aria-label="Review and replay dialogue"></button>' +
-        '<button type="button" class="th-barter" title="Barter unavailable" aria-label="Barter unavailable"></button>' +
-        '<div class="th-note" aria-live="polite" hidden></div>' +
-      '</div>';
-      show(eyebrow, name, '', replies, html, 'dialogue talkhead2274');
+      show(eyebrow, name, '', replies, '', 'dialogue', null, {thId, thMedia, npcText, voiced, lineId});
       const stage = pane.querySelector('.th-stage');
-      stage.querySelector('.th-frame').src = thMedia.frame;
       const npcBox = stage.querySelector('.th-npc');
-      npcBox.textContent = npcText;
-      npcBox.scrollTop = 0;
-      const choicesEl = pane.querySelector('.choices');
-      if (choicesEl) {
-        stage.append(choicesEl);
-        choicesEl.scrollTop = 0;
-      }
-      const noteEl = stage.querySelector('.th-note');
-      let noteTimer = null;
-      const flashNote = msg => {
-        if (!noteEl) return;
-        noteEl.textContent = msg;
-        noteEl.hidden = false;
-        clearTimeout(noteTimer);
-        noteTimer = setTimeout(() => { noteEl.hidden = true; }, 2200);
-      };
+      audio.silenceScore(true);
       const vid = stage.querySelector('video[data-th-video]');
       const still = stage.querySelector('img[data-th-still]');
       if (still) still.src = thMedia.lit;
+      const idle = thMedia.idle && document.createElement('video');
+      if (idle) {
+        idle.className = 'th-media';
+        idle.dataset.thIdle = '1';
+        idle.loop = idle.muted = idle.playsInline = true;
+        idle.hidden = true;
+        idle.preload = 'auto';
+        idle.src = thMedia.idle;
+        stage.querySelector('.th-aperture').append(idle);
+        const listen = () => {
+          if (!stage.isConnected || !modal.open || idle.dataset.thStopped) return;
+          idle.play().catch(() => {});
+        };
+        idle.onplaying = () => { if (!vid || vid.ended || vid.error) idle.hidden = false; };
+        if (vid) {
+          vid.onended = vid.onerror = listen;
+          vid.onplay = () => { idle.hidden = true; idle.pause(); idle.currentTime = 0; };
+        } else listen();
+      }
       if (vid) {
         vid.poster = thMedia.lit;
         vid.src = matched.voice;
@@ -529,26 +518,15 @@ window.initServantsModule = function initServantsModule() {
           replay();
         };
         safePlay();
-      } else {
-        stage.querySelector('.th-review').onclick = () => {
-          if (typeof wantSound === 'boolean' && wantSound) audio.play('tick');
-          npcBox.scrollTop = 0;
-          flashNote(name + ' — reviewing dialogue.');
-        };
       }
-      stage.querySelector('.th-barter').onclick = () => {
-        audio.play('denied');
-        flashNote(name + ' does not barter.');
-        update(name + ' does not barter.');
-      };
-      const firstBtn = choicesEl?.querySelector('button');
-      if (firstBtn) firstBtn.focus({ preventScroll: true });
       return;
     }
     show(eyebrow, name, '', replies,
       '<div class="talkrow"><div class="radio"><canvas id="speaker" width="400" height="440"></canvas></div><p>' + (opts?.narration ? lines : '“'+lines+'”') + '</p></div>', 'dialogue');
     const pSkin = opts?.narration || cityCast.has(portraitSkin) || ['Enclave', 'Vault', 'Vest', 'Skirt'].includes(portraitSkin) ? portraitSkin : 'LongHairJacket';
     const zoneActor = window.SERVANTS_ZONES[ACTIVE_ZONE_ID]?.zoneActors?.find(a => (a.dialogueName || a.name) === name) ||
+      (conversationActor?.zone === ACTIVE_ZONE_ID && conversationActor.actor) ||
+      window.SERVANTS_ZONES[ACTIVE_ZONE_ID]?.zoneActors?.find(a => a.name?.split(' (')[0] === name) ||
       window.SERVANTS_ZONES.outerCourtyard.zoneActors.find(a => (a.dialogueName || a.name) === name);
     const stationActor = N.stations.find(a => a.name === name);
     const actor = opts?.actor || (pSkin === 'Vault' ? (stationActor || zoneActor) : (zoneActor || stationActor));
@@ -557,6 +535,7 @@ window.initServantsModule = function initServantsModule() {
       ? { ...(ct || actor || {}), dead: true, skin: ct?.skin || actor?.skin || pSkin }
       : ct ? { ...ct, skin: ct.skin || actor?.skin || pSkin } : (opts || {});
     speakerPortrait(pSkin, actor?.appearance, deadOpts);
+    drawDialogueWorld2274(Number.isFinite(ct?.x) ? ct : actor);
   }
   // Only a local witness remembers an incident. Talking spends the immediate
   // warning, leaving theft, faction standing and quest outcomes intact.
@@ -2398,6 +2377,9 @@ window.initServantsModule = function initServantsModule() {
     }
     const zActor = window.SERVANTS_ZONES?.[zoneId]?.zoneActors?.find(a => a.id === id);
     if (window.checkHostileDialogueLockout2274(zoneId, id, zActor)) return;
+    conversationActor = {zone: zoneId, actor: zActor};
+    // Keep the originating actor through synchronous nested replies only.
+    queueMicrotask(() => { conversationActor = null; });
     if(zoneId==='maintenanceTunnels'&&['tunnelLurker','tunnelCache'].includes(id)&&
         s.districtLife?.challenges?.griggs==='leaving'&&!isNpcDead('tunnelLurker',zoneId)){
       s.districtLife.challenges.griggs=true;
@@ -2442,7 +2424,7 @@ window.initServantsModule = function initServantsModule() {
             if (s.downtownCleared) consign('citySupplies', {mine:2,dynamite:1,antidote:2,throwingSpear:2});
             if (s.vault8Access) consign('vaultLot', {combat:1,plasmaPistol:1,smallCell:6,laserRifle:1,fusionCell:5});
             openBarter21('bram', () => runZoneAction('outerCourtyard', 'courtyardTrader'));
-          }],
+          }, '', 'barter'],
           ['“Quiet word — got anything off the manifest? Chems or real liquor?”', () => {
             if ((s.rep?.caravan||0)<=-3||s.districtLife?.acts.orderedOff)
               return speakAs('Under the Canvas','Bram','LongHairJacket',
@@ -2981,7 +2963,7 @@ window.initServantsModule = function initServantsModule() {
               bag: { antidote: 3, shot: 3, ammoAP: 16, fmj223: 16, shells12: 12, fragGrenade: 1, molotov: 2, dynamite: 1 }
             };
             openBarter21('caravanDay2', () => runZoneAction('outerCourtyard', 'caravanScout'));
-          }],
+          }, '', 'barter'],
           ['“Quiet word — Redding wagons usually carry chems under the water barrels.”', () => {
             if ((s.rep?.caravan||0)<=-3)
               return speakAs('At the water barrels','Caravan Master','LongHairJacket','My men won’t turn their backs on you. Neither will I.',

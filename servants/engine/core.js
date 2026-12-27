@@ -106,8 +106,9 @@ window.stopTalkingHeadBark2274=stopTalkingHeadBark2274;
 window.getTalkingHeadBark2274=()=>activeBarkAudio2274;
 function stopTalkingHead2274(){
   stopTalkingHeadBark2274();
+  if(audio.inConversation)audio.silenceScore(false);
   if(typeof modal==='undefined'||!modal)return;
-  for(const v of modal.querySelectorAll('video[data-th-video]')){
+  for(const v of modal.querySelectorAll('video[data-th-video],video[data-th-idle]')){
     try{v.dataset.thStopped='1';v.pause();v.muted=true;v.currentTime=0;v.removeAttribute('src');v.load();v.remove();}catch{}
   }
 }
@@ -117,8 +118,134 @@ function hide(){
   onExit=null;closeYardMenu16();if(modal.contains(document.activeElement))document.activeElement.blur();if(modal.open)modal.close();hint('');window.clearHexCursor2274?.();if(ready)renderScene16();
 }
 function leave(){if(onExit)onExit();else if(!state.ending)hide()}
-function show(eyebrow,title,copy,choices=[],extra='',type='',back=null){
+// Extended dialogue shares one layout. The aperture shows the speaker in
+// the current scene unless the conversation supplies a dedicated head.
+function dialogueFrame2274(name, {thId = '', voiced, lineId}) {
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const html = '<div class="th-stage" data-th-id="' + esc(thId) + '" data-th-voiced="' + (voiced ? '1' : '0') + '"' +
+    (lineId ? ' data-th-line-id="' + esc(lineId) + '"' : '') + '>' +
+    '<div class="th-aperture">' +
+      (!thId ? '<canvas class="th-world" width="944" height="484"></canvas>' : voiced
+        ? '<video class="th-media" data-th-video="1"' + (lineId ? ' data-th-line-id="' + esc(lineId) + '"' : '') + ' playsinline preload="auto"></video>'
+        : '<img class="th-media" data-th-still="1" alt="' + esc(name) + '">') +
+    '</div>' +
+    '<img class="th-frame" alt="" aria-hidden="true">' +
+    '<div class="th-npc" role="region" aria-label="' + esc(name) + '"></div>' +
+    '<div class="th-caps" aria-label="Caps">$' + (state.caps ?? 0) + '</div>' +
+    '<button type="button" class="th-review" title="Review / Replay (R)" aria-label="Review and replay dialogue"></button>' +
+    '<button type="button" class="th-barter" title="Barter unavailable" aria-label="Barter unavailable"></button>' +
+    '<div class="th-note" aria-live="polite" hidden></div>' +
+  '</div>';
+  return html;
+}
+
+function drawDialogueWorld2274(actor) {
+  const out = pane.querySelector('.th-world');
+  if (!out) return;
+  const frame = window.mapperViewport?.stats();
+  const subject = Number.isFinite(actor?.x) && Number.isFinite(actor?.y) ? actor : player;
+  const width = window.WORLD_W || canvas.width, height = window.WORLD_H || canvas.height;
+  const w = Math.min(740, width, height * out.width / out.height);
+  const h = w * out.height / out.width;
+  const x = limit(subject.x - w / 2, 0, width - w);
+  const y = limit(subject.y - h / 2 - 59, 0, height - h);
+  const ctx = out.getContext('2d');
+  ctx.clearRect(0, 0, out.width, out.height);
+  const plate = $('#plate');
+  const paint = () => {
+    if (!out.isConnected) return;
+    if (plate && (plate.naturalWidth || plate.tagName === 'CANVAS')) {
+      const scaleX = (plate.naturalWidth || plate.width) / width;
+      const scaleY = (plate.naturalHeight || plate.height) / height;
+      ctx.drawImage(plate, x * scaleX, y * scaleY, w * scaleX, h * scaleY, 0, 0, out.width, out.height);
+    }
+    ctx.drawImage(canvas, x - (frame?.x || 0), y - (frame?.y || 0), w, h, 0, 0, out.width, out.height);
+  };
+  out._paint = paint;
+  paint();
+  if (plate?.tagName === 'IMG' && !plate.complete)
+    plate.addEventListener('load', () => out._paint(), {once:true});
+  requestAnimationFrame(() => { if (out._paint === paint) paint(); });
+  out.dataset.actor = actor?.id || '';
+}
+
+function mountDialogue2274(name, choices, {thId, thMedia, npcText}) {
+  const stage = pane.querySelector('.th-stage');
+  const frame = thMedia?.frame || window.SERVANTS_TALKING_HEADS?.halvorsen?.frame ||
+    document.querySelector('meta[name="dialogue-frame"]')?.content;
+  if (frame) stage.querySelector('.th-frame').src = frame;
+  else {
+    stage.classList.add('unframed');
+    stage.querySelector('.th-review').textContent = 'REVIEW';
+    stage.querySelector('.th-barter').textContent = 'BARTER';
+  }
+  const npcBox = stage.querySelector('.th-npc');
+  if (thId) npcBox.textContent = npcText;
+  else {
+    const source = pane.querySelector('.talkrow p') || pane.querySelector('.body > p');
+    if (source) npcBox.replaceChildren(...source.childNodes);
+    drawDialogueWorld2274(Object.values(targets).find(t => t.name === name) ||
+      (state.companion?.name === name ? state.companion : null));
+  }
+  npcBox.scrollTop = 0;
+  const choicesEl = pane.querySelector('.choices');
+  if (choicesEl) {
+    stage.append(choicesEl);
+    choicesEl.scrollTop = 0;
+  }
+  const noteEl = stage.querySelector('.th-note');
+  let noteTimer = null;
+  const flashNote = msg => {
+    if (!noteEl) return;
+    noteEl.textContent = msg;
+    noteEl.hidden = false;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => { noteEl.hidden = true; }, 2200);
+  };
+  const transcript = [...(replyHistory2274 || []), name + ' — ' + npcBox.innerText];
+  stage.transcript = transcript;
+  const review = stage.querySelector('.th-review');
+  review.title = 'Review (R)';
+  review.onclick = () => {
+    audio.play('tick');
+    npcBox.scrollTop = 0;
+    npcBox.focus({preventScroll:true});
+    if (transcript.length > 1) {
+      if (stage.savedLine) {
+        npcBox.replaceChildren(...stage.savedLine);
+        stage.savedLine = null;
+      } else {
+        stage.savedLine = [...npcBox.childNodes];
+        npcBox.textContent = transcript.join('\n\n');
+      }
+    }
+  };
+  npcBox.tabIndex = 0;
+  const barter = stage.querySelector('.th-barter');
+  const index = choices.findIndex(choice => choice[3] === 'barter');
+  if (index >= 0) {
+    barter.title = 'Barter';
+    barter.setAttribute('aria-label', 'Barter');
+    barter.onclick = () => choicesEl.children[index]?.click();
+  } else {
+    barter.onclick = () => {
+      audio.play('denied');
+      flashNote(name + ' does not barter.');
+    };
+  }
+}
+
+// Carry conversation history only through an actual synchronous reply.
+let replyHistory2274 = null;
+function show(eyebrow,title,copy,choices=[],extra='',type='',back=null,head={}){
   stopTalkingHead2274();
+  const dialogue = type.split(' ').includes('dialogue');
+  if (dialogue) {
+    type += ' talkhead2274';
+    extra = dialogueFrame2274(title, head) + '<div hidden>' +
+      (copy ? '<div class="talkrow"><p>' + copy + '</p></div>' : '') + extra + '</div>';
+    copy = '';
+  }
   hint('');window.clearHexCursor2274?.();
   modal.className='metal '+type;onExit=back;
   pane.innerHTML='<div class="cap"><div><small>'+eyebrow+'</small><h2>'+title+'</h2></div>'+(state.ending?'':'<button class="close" title="Close (Esc)" aria-label="Close"><svg><use href="#i-close"/></svg></button>')+'</div><div class="body">'+(copy?'<p>'+copy+'</p>':'')+extra+'</div><div class="choices"></div>';
@@ -132,9 +259,14 @@ function show(eyebrow,title,copy,choices=[],extra='',type='',back=null){
     b.onclick=()=>{
       if(modal.classList.contains('bootlock2274'))startAudio();
       if(modal.classList.contains('talkhead2274'))stopTalkingHead2274();
-      audio.play('ui');action();
+      audio.play('ui');
+      const history = pane.querySelector('.th-stage')?.transcript;
+      if (!history) return action();
+      replyHistory2274 = [...history, 'You — ' + b.lastElementChild.textContent];
+      try { action(); } finally { replyHistory2274 = null; }
     };$('.choices').append(b);
   });
+  if (dialogue) mountDialogue2274(title, choices, head);
   if(motion20?.contact){motion20.present=present20;return}
   present20();
 }
@@ -168,13 +300,14 @@ function shiftTalk(id){
    title='Mercy Clinic';
    line=state.antidote?'That tail makes six doses. We’ve got a girl in the ward who only needs one.':'Twelve patients and a split cistern. The last caravan out of Redding brought us gold dust for medicine. You ever try washing a wound with gold dust?';
    if(state.poison>0||state.crippled)opts.push(['Ask Nurse Ceniceros to treat your injuries.',()=>{state.poison=0;state.crippled=null;hide();audio.play('skillOk');spawnFloat16(player,'CURED','heal');update('Nurse Ceniceros treats your venom and splints any crippled limbs.');renderStatus16()},'gold']);
-   opts.push(['Barter for medical supplies.',()=>openBarter21('clerk',()=>shiftTalk('clerk'))]);
+   opts.push(['Barter for medical supplies.',()=>openBarter21('clerk',()=>shiftTalk('clerk')),'','barter']);
     if(!state.antidote)opts.push(state.bag.tail?['Trade the scorpion tail for two Stimpaks.',()=>{state.bag.tail--;state.bag.shot=(state.bag.shot||0)+2;state.antidote=true;hide();audio.play('pickup');update('Venom delivered. +2 Stimpaks.')},'gold']:['Need anything else?',()=>{state.venom=true;hide();update('Mercy needs venom. Search the dead scorpion.')}]);
  }
   show(title,t.name,'',[...opts,['Leave.',hide]],
    '<div class="talkrow"><div class="radio"><canvas id="speaker" width="400" height="440"></canvas></div><p>“'+line+'”</p></div>','dialogue');
   const ct=state?.npcCombat?.[typeof npcKey==='function'?npcKey(window.ACTIVE_ZONE_ID,id):('processingGate:'+id)];
   speakerPortrait(t.skin,t.appearance,ct||{});
+  drawDialogueWorld2274(ct||t);
 }
 function renderNpcPortrait2274(canvasOrCtx, target, opts = {}) {
   const isCanvas = canvasOrCtx && typeof canvasOrCtx.getContext === 'function';
@@ -365,15 +498,16 @@ function keeper(lines,choices){
     '<div class="talkrow"><div class="radio"><canvas id="speaker" width="400" height="440"></canvas></div><p>“'+lines+'”</p></div>','dialogue');
   const ct=state?.npcCombat?.[typeof npcKey==='function'?npcKey('processingGate','keeper'):'processingGate:keeper'];
   speakerPortrait('Enclave','',ct||{});
+  drawDialogueWorld2274(ct||targets.keeper);
 }
 function takeKey(){
   state.key=true;state.bag.key=1;hide();audio.play('pickup');update('Got the key. Find the red wheel.');
 }
 function talk(){
   if(!state.key)return keeper('One tank left. Dry Lake paid for it. Mercy Clinic just lost its water. Take my key, prime the red wheel on the left, then pick a line at the green terminal.',[
-    ['Hand me the key.',takeKey,'gold'],...(!state.persuaded?[['[Speech '+skillVal16('speech')+'%] Ask for emergency supplies.',useSpeechKeeper16]]:[]),['Barter for station supplies.',()=>openBarter21('keeper',talk)],['Why can’t we split the tank?',talkSplit],['Why let a stranger choose?',talkReason]]);
+    ['Hand me the key.',takeKey,'gold'],...(!state.persuaded?[['[Speech '+skillVal16('speech')+'%] Ask for emergency supplies.',useSpeechKeeper16]]:[]),['Barter for station supplies.',()=>openBarter21('keeper',talk),'','barter'],['Why can’t we split the tank?',talkSplit],['Why let a stranger choose?',talkReason]]);
   keeper(state.reserve?'I can hear the second pump from here. Send both tanks at the terminal.':state.primed?'You can send one tank now. Or try the old rain tank behind these doors.':'Red wheel first. Use a wrench if you’ve got one.',[
-    ...(!state.persuaded?[['[Speech '+skillVal16('speech')+'%] Ask for emergency supplies.',useSpeechKeeper16]]:[]),['Barter for station supplies.',()=>openBarter21('keeper',talk)],['Tell me about the rain tank.',talkSplit],['Who needs the water more?',talkReason],['Leave.',hide]]);
+    ...(!state.persuaded?[['[Speech '+skillVal16('speech')+'%] Ask for emergency supplies.',useSpeechKeeper16]]:[]),['Barter for station supplies.',()=>openBarter21('keeper',talk),'','barter'],['Tell me about the rain tank.',talkSplit],['Who needs the water more?',talkReason],['Leave.',hide]]);
 }
 function talkSplit(){
   keeper(state.reserve?'That old rain tank held after all. One full tank for each line.':'Half a tank won’t push water over either ridge. We used to catch rain in a second tank. Go through the big doors. The service screen has the pressure setting.',[
@@ -479,9 +613,24 @@ function menu(){
   syncTrack();
 }
 modal.addEventListener('cancel',e=>{e.preventDefault();if(!modal.classList.contains('bootlock2274'))leave()});
-modal.addEventListener('close',()=>{if(!modal.open)stopTalkingHead2274()});
+// The native close event is queued. A new map bark may have started since hide().
+modal.addEventListener('close', () => {
+  if (!modal.open && (audio.inConversation || modal.querySelector('video[data-th-video],video[data-th-idle]')))
+    stopTalkingHead2274();
+});
 window.addEventListener('pagehide',stopTalkingHead2274);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stopTalkingHeadBark2274();if(typeof modal!=='undefined'&&modal)for(const v of modal.querySelectorAll('video[data-th-video]')){try{v.pause()}catch{}}}});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopTalkingHeadBark2274();
+  for (const v of modal.querySelectorAll('video[data-th-video],video[data-th-idle]')) {
+    if (document.hidden && !v.paused && !v.ended) {
+      v.dataset.resume = '1';
+      v.pause();
+    } else if (!document.hidden && v.dataset.resume && modal.open) {
+      delete v.dataset.resume;
+      v.play().catch(() => {});
+    }
+  }
+});
 modal.onclick=e=>{if(e.target===modal&&!state.ending&&!modal.classList.contains('bootlock2274')){const b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom){if(modal.classList.contains('inventory'))$('.bag16')?.dismissPopup16?.();else leave()}}};
 $('#grid').onclick=automap16;$('#sound').onclick=toggleSound;
 for(const [id,fn] of Object.entries({pack:openInventory,log,menu,suit:()=>character()})){
@@ -975,7 +1124,7 @@ class MusicBank16 {
       src.loop = true;
       gain.gain.setValueAtTime(0.0001, t);
       gain.gain.setTargetAtTime(.2, t, .38);
-      src.connect(gain).connect(sound.out);
+      src.connect(gain).connect(sound.score);
       src.start(t);
       this.current = { zone: wantZone, src, gain, title: row.title };
       sound.music = true;

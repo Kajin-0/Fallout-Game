@@ -148,9 +148,10 @@
     return true;
   };
   const escape=text=>String(text??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  function tell(heading,title,copy,choices,kind='',back){
+  function tell(heading,title,copy,choices,kind='',back,actor){
     show(escape(heading),escape(title),escape(copy).replaceAll('\n','<br>'),
-      choices.map(([label,action,style])=>[escape(label),action,style]),'',kind,back);
+      choices.map(([label,...rest])=>[escape(label),...rest]),'',kind,back);
+    if (kind === 'dialogue' && actor) drawDialogueWorld2274(actor);
   }
   function clock(){return campaign?.watch?.()||'Day '+(Math.floor(state.clockMin/1440)+1)+' · '+formatClock21().time}
   function road(){return route}

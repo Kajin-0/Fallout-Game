@@ -168,12 +168,12 @@ window.DistrictLife = (() => {
       const c = meeting(who);
       const actor = {...person, line:intro,topic:'“Can we talk about something else?”',simple:'“More?”',...cast[who]};
       const context = greetings.map(fn=>fn(c,who)).find(Boolean);
-      const answers = options.map(([label,action,tone])=>{
+      const answers = options.map(([label,...reply])=>{
         for (const translate of rephrase) {
           const words=translate(c,who,label);
-          if (words) return [words,action,tone];
+          if (words) return [words,...reply];
         }
-        return [label,action,tone];
+        return [label,...reply];
       });
       const extra = buttons(who,actor);
       const where = answers.length && /never mind|later|going|goodbye|leave\.|see you|stay safe|back off|step back|got to go/i.test(answers.at(-1)[0])

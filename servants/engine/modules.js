@@ -414,6 +414,10 @@ class Soundscape {
     this.mix.gain.value = .88;
     this.out = c.createGain();
     this.out.gain.value = 0;
+    // Keep crossfades and late track decodes behind one dialogue gate.
+    this.score = c.createGain();
+    this.score.gain.value = this.inConversation ? 0 : 1;
+    this.score.connect(this.out);
     this.mix.connect(this.out).connect(c.destination);
     this.dry = c.createGain();
     this.dry.gain.value = .94;
@@ -436,9 +440,17 @@ class Soundscape {
   }
   _close() {
     if (this.ctx) this.ctx.close().catch(() => {});
-    this.ctx = this.noise = this.mix = this.dry = this.out = null;
+    this.ctx = this.noise = this.mix = this.dry = this.score = this.out = null;
     this._scuttleSrc = null;
     this.music = this.trackReady = this.triedMusic = false;
+  }
+  silenceScore(active) {
+    this.inConversation = active;
+    if (!this.score) return;
+    const gain = this.score.gain, t = this.ctx.currentTime;
+    gain.cancelScheduledValues(t);
+    gain.setValueAtTime(active ? 0 : gain.value, t);
+    if (!active) gain.linearRampToValueAtTime(1, t + .25);
   }
   async _startMusic(url) {
     // Private builds supply either a local file or an embedded data URI.
@@ -484,7 +496,7 @@ class Soundscape {
       track.loopStart = overlap / buffer.sampleRate;
       track.loopEnd = end / buffer.sampleRate;
       level.gain.value = .18; this._baseMusicGain = level;
-      track.connect(level).connect(this.out);
+      track.connect(level).connect(this.score);
       track.start();
       this.trackReady = true;
     } catch (_) {
@@ -522,7 +534,7 @@ class Soundscape {
     }
   }
   // A single shared stereo noise buffer feeds all filtered transients.
-  _voice(hz, level, len, wait = 0, end = hz, kind = 'sine', attack = .004) {
+  _voice(hz, level, len, wait = 0, end = hz, kind = 'sine', attack = .004, bus = this.mix) {
     const c = this.ctx, t = c.currentTime + wait, amp = c.createGain();
     const noise = typeof kind === 'number';
     const src = noise ? c.createBufferSource() : c.createOscillator();
@@ -540,7 +552,7 @@ class Soundscape {
     amp.gain.setValueAtTime(0, t);
     amp.gain.linearRampToValueAtTime(level, t + attack);
     amp.gain.exponentialRampToValueAtTime(level * .002, t + len);
-    timbre.connect(amp).connect(this.mix);
+    timbre.connect(amp).connect(bus);
     if (noise) src.start(t, Math.random() * 2.9);
     else src.start(t);
     src.stop(t + len + .01);
@@ -558,10 +570,10 @@ class Soundscape {
     if (!this.music && --this.motif <= 0) {
       this.motif = 4 + Math.floor(Math.random()*4);
       const n = [146.83, 164.81, 174.61, 220, 261.63][Math.floor(Math.random()*5)];
-      v(73.42, .017, 9.8, 0, 73.2, 'sine', 1.8);
-      v(n, .012, 7.6, .75, n * .994, 'triangle', .72);
-      v(n*2.002, .0047, 5.3, .8, n*2, 'sine', .12);
-      v(r < .5 ? 110 : 196, .01, 6.4, 2.75, r < .5 ? 109.4 : 196.3, 'sine', .68);
+      v(73.42, .017, 9.8, 0, 73.2, 'sine', 1.8, this.score);
+      v(n, .012, 7.6, .75, n * .994, 'triangle', .72, this.score);
+      v(n*2.002, .0047, 5.3, .8, n*2, 'sine', .12, this.score);
+      v(r < .5 ? 110 : 196, .01, 6.4, 2.75, r < .5 ? 109.4 : 196.3, 'sine', .68, this.score);
     }
     const interval = 2800 + Math.random()*850;
     this.gustAt = this.ctx.currentTime + interval / 1000;
@@ -4158,7 +4170,7 @@ function openCompanionControl2274(backFn=hide){
   opts.push(['Trade / Manage Inventory (Barter Screen)…',()=>{
     if(typeof openAllyTrade2274==='function')openAllyTrade2274(()=>openCompanionControl2274(backFn));
     else openBarter21('companion',()=>openCompanionControl2274(backFn));
-  },'gold']);
+  },'gold','barter']);
   opts.push(['Use Best Weapon & Armor (Auto-Equip)',()=>{
     const eq=companionAutoEquip2274(cp);
     audio.play(eq?.weapon?weaponSfx2274(eq.weapon).reload:'tick');

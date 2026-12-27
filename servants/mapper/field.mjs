@@ -36,14 +36,14 @@ export function field(session){
         back()
         if(c.follow&&actor)api.join(actor,source)
         if(c.fight&&actor&&!api.battle())api.fight(actor)
-      }])
+      },'',c.trade?'barter':''])
     }
     if(!options.length)options.push(['Leave.',back])
     const timed=line.choices.some(c=>c.apply?.minutes>=1440&&matches(session,c.when))
     const notice=timed?'Clock before work · '+api.clock()+'\n\n':''
     const shift=actor&&currentShift(source,api.state.clockMin,session)
     const greeting=!node&&actor&&(session.account?.(source)||(present(actor,shift,session.zone.mapper.scene)?shift?.line:''))
-    api.show(actor?session.map.title+'  /  '+(source.role||'Local'):session.map.title,title,text(shut,greeting,notice+line.text),options,'dialogue')
+    api.show(actor?session.map.title+'  /  '+(source.role||'Local'):session.map.title,title,text(shut,greeting,notice+line.text),options,'dialogue',undefined,actor)
   }
   function trade(a,done=back){
     const shut=session.closing?.(a)||tradingHours(a,api.state.clockMin,session)
@@ -142,7 +142,7 @@ export function field(session){
       if(a.dialogue)talk(a.dialogue,a)
       else if(a.shop)trade(a)
       else if(a.ai==='companion'&&!api.state.companion)api.show(session.map.title,a.name,a.examine||'Room for one more?',[
-        ['Come along.',()=>{back();api.join(api.actor(a.id),a)}],['Stay here.',back]])
+        ['Come along.',()=>{back();api.join(api.actor(a.id),a)}],['Stay here.',back]],'dialogue',undefined,api.actor(a.id))
       else{
         const shift=currentShift(a,api.state.clockMin,session),t=api.actor(a.id)
         const line=session.account?.(a)||t&&present(t,shift,session.zone.mapper.scene)&&shift?.line

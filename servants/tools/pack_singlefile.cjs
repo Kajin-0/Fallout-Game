@@ -64,6 +64,7 @@ function loadPrivateTalkingHeads(env = process.env) {
       }
       lines.push({ id: item.id, text: item.text, clipIdx });
     }
+    const idlePath = path.join(base, 'idle.mp4');
     const barkPath = path.join(base, 'bark.mp4');
     let barkClipIdx;
     if (fs.existsSync(barkPath)) {
@@ -81,6 +82,7 @@ function loadPrivateTalkingHeads(env = process.env) {
       clips,
       halvorsen: {
         version: 'r06',
+        ...(fs.existsSync(idlePath) ? {idle: toDataUrl(idlePath)} : {}),
         frame: toDataUrl(framePath),
         lit: toDataUrl(litPath),
         ...(barkClipIdx !== undefined ? { barkClipIdx } : {}),
@@ -113,7 +115,7 @@ function serializePrivateTalkingHeads(payload) {
     return 'window.SERVANTS_TALKING_HEADS = (() => {\n' +
       'const _c = ' + JSON.stringify(payload.clips) + ';\n' +
       'return {halvorsen:{version:"r06",frame:' + JSON.stringify(h.frame) +
-      ',lit:' + JSON.stringify(h.lit) + barkProp + ',lines:[' + linesSrc + ']}};\n' +
+      ',lit:' + JSON.stringify(h.lit) + (h.idle ? ',idle:' + JSON.stringify(h.idle) : '') + barkProp + ',lines:[' + linesSrc + ']}};\n' +
       '})();';
   }
   return 'window.SERVANTS_TALKING_HEADS = ' + JSON.stringify({ halvorsen: payload.halvorsen }) + ';';

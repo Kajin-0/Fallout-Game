@@ -259,6 +259,36 @@ async function runR06Suite(file, initScript, isPackedRelease) {
       window.runZoneAction('vcCouncilChamber', 'chamberCorvus');
     }, setupFn.toString().replace(/^[^{]*\{|\}[^}]*$/g, ''));
 
+    if (await ev(() => !!window.SERVANTS_TALKING_HEADS.halvorsen.idle)) {
+      await key('Shift');
+      await enterFreshChamber(() => { state.story.chiefServant = true; });
+      await p.waitForFunction(() => modal.querySelector('[data-th-video]')?.currentTime > .1);
+      assert.equal(await ev(() => audio.score.gain.value), 0);
+      for (const sel of ['.th-review', '.th-barter']) {
+        await p.hover(sel);
+        const styles = await p.locator(sel).evaluate(el => {
+          const css = getComputedStyle(el);
+          return [css.backgroundColor, css.boxShadow];
+        });
+        assert.deepEqual(styles, ['rgba(0, 0, 0, 0)', 'none']);
+      }
+      await ev(() => {
+        const v = modal.querySelector('[data-th-video]');
+        v.currentTime = v.duration - .25;
+      });
+      await p.waitForFunction(() => {
+        const v = modal.querySelector('[data-th-idle]');
+        return v && v.loop && v.muted && !v.hidden && v.currentTime > .25;
+      });
+      assert.equal(await ev(() => audio.score.gain.value), 0);
+      await key('r');
+      await p.waitForFunction(() => modal.querySelector('[data-th-idle]').hidden &&
+        modal.querySelector('[data-th-video]').currentTime > .1);
+      await key('Escape');
+      await p.waitForFunction(() => audio.score.gain.value === 1 && !modal.querySelector('video'));
+      console.log('PASS score isolation, idle transition, replay, exit and hardware hover');
+    }
+
     // 1. All 3 greetings (chiefServant FULL greeting, Vault 13 suit exposed, suit covered)
     await enterFreshChamber(() => { state.story.chiefServant = true; });
     await assertVoicedLine(HALVORSEN_R06_LINES[0].text, '1a greeting_chief');
@@ -492,7 +522,19 @@ async function runR06Suite(file, initScript, isPackedRelease) {
     })), { zone: 'vcCouncil', open: false, vids: 0 }, 'Zone transition closes & strips <video>');
     console.log('PASS 5 scroll, replay (button + R), mute persistence, anti-bleed on Escape & travel');
 
-    // 6. Other NPCs (incl. chamberMarsh + chamberRook + auctionClerk) & Skilldex unchanged
+    await ev(() => {
+      hide();
+      travelToZone('outerCourtyard', [900, 750], true);
+      hide();
+      window.runZoneAction('outerCourtyard', 'courtyardTrader');
+    });
+    assert.equal(await ev(() => modal.querySelector('.th-world').dataset.actor), 'courtyardTrader');
+    await p.click('.th-barter');
+    assert(await ev(() => modal.classList.contains('barter21')));
+    await ev(() => hide());
+    console.log('PASS in-world trader and Barter routing');
+
+    // 6. Other NPCs (incl. chamberMarsh + chamberRook + auctionClerk) share frame, Skilldex unchanged
     await ev(() => {
       travelToZone('vcCouncilChamber', [940, 530], true);
       hide();
@@ -500,22 +542,22 @@ async function runR06Suite(file, initScript, isPackedRelease) {
     });
     assert.deepEqual(await ev(() => ({
       open: modal.open, talkhead: modal.classList.contains('talkhead2274'),
-      hasCanvas: !!modal.querySelector('canvas#speaker'), hasStage: !!modal.querySelector('.th-stage')
-    })), { open: true, talkhead: false, hasCanvas: true, hasStage: false }, 'chamberMarsh remains standard dialogue');
+      hasCanvas: !!modal.querySelector('canvas.th-world'), hasStage: !!modal.querySelector('.th-stage')
+    })), { open: true, talkhead: true, hasCanvas: true, hasStage: true }, 'chamberMarsh uses shared dialogue');
     await key('Escape');
 
     await ev(() => window.runZoneAction('vcCouncilChamber', 'chamberRook'));
     assert.deepEqual(await ev(() => ({
       open: modal.open, talkhead: modal.classList.contains('talkhead2274'),
-      hasCanvas: !!modal.querySelector('canvas#speaker')
-    })), { open: true, talkhead: false, hasCanvas: true }, 'chamberRook remains standard dialogue');
+      hasCanvas: !!modal.querySelector('canvas.th-world')
+    })), { open: true, talkhead: true, hasCanvas: true }, 'chamberRook uses shared dialogue');
     await key('Escape');
 
     await ev(() => window.runZoneAction('vcCouncilChamber', 'auctionClerk'));
     assert.deepEqual(await ev(() => ({
       open: modal.open, talkhead: modal.classList.contains('talkhead2274'),
-      hasCanvas: !!modal.querySelector('canvas#speaker')
-    })), { open: true, talkhead: false, hasCanvas: true }, 'auctionClerk remains standard dialogue');
+      hasCanvas: !!modal.querySelector('canvas.th-world')
+    })), { open: true, talkhead: true, hasCanvas: true }, 'auctionClerk uses shared dialogue');
     await key('Escape');
 
     await key('s');
@@ -524,7 +566,7 @@ async function runR06Suite(file, initScript, isPackedRelease) {
       true, 'Existing Skilldex UI preserved');
     await key('s');
     assert.equal(await ev(() => modal.open), false, 'Skilldex closes cleanly');
-    console.log('PASS 6 other NPCs (Marsh, Castellano, Swanson) & Skilldex unchanged');
+    console.log('PASS 6 other NPCs (Marsh, Castellano, Swanson) share frame, Skilldex unchanged');
 
     // 7. Optional ambient map bark (rig06/bark.mp4 -> halvorsen.bark) on chamberCorvus tickFloats16
     const hasBark = await ev(() => typeof window.SERVANTS_TALKING_HEADS?.halvorsen?.bark === 'string' &&
@@ -586,6 +628,13 @@ async function runR06Suite(file, initScript, isPackedRelease) {
         return !!el && !el.paused && el.readyState >= 1;
       });
       assert.equal(await ev(() => musicBank16.activeLabel(audio) || ''), musicBefore.label, '7b music unchanged');
+
+      await ev(() => {
+        const playing = window.getTalkingHeadBark2274();
+        modal.dispatchEvent(new Event('close'));
+        if (!playing || playing.paused || playing !== window.getTalkingHeadBark2274())
+          throw Error('Delayed close interrupted a fresh ambient line');
+      });
 
       // 7c. Anti-overlap: triggering chamberCorvus bark again while playing keeps single instance
       const noOverlap = await ev(() => {

@@ -121,3 +121,13 @@ node servants/tools/qa_halvorsen_r06.cjs "$out"
 ```
 
 Check all three greetings, seven follow-ups, three district interactions and the ambient bark. Exercise scrolling, mute, replay, Review, exit and travel. Check that switching speakers stops stale media, other NPCs retain their own dialogue and the Skilldex still works. A review video alone cannot verify these behaviors.
+
+### Dialogue playback and listening
+
+Follow the [Fallout 2 manual](https://cdn.akamai.steamstatic.com/steam/apps/38410/manuals/Fallout2_manual_EN.pdf#page=67) sections on Chatting and Extended Dialogue. Route conversations with replies through the shared dialogue layout. A speaker without a head gets a crop of the world plate and current actor layer. Include the correct moving-layer offset on large maps. Leave ambient lines in the world. Keep the green reply hover. Keep the hardware artwork unchanged on hover. Route Barter through an existing eligible trade choice so stock, opening hours and quest conditions still apply.
+
+Keep the score silent from entry into a talking-head conversation until exit, including the time spent choosing a reply. Route zone tracks, the base track and procedural score through the same music gain. Keep effects and speech independent. Preserve global mute and restore the music level on exit. Check switching to a regular NPC, travel, replay and Escape.
+
+Pack a silent, closed-mouth `idle.mp4` next to the speech files. Match the neutral endpoints, shot, lighting and frame rate. Check the speech-to-idle transition and two loop boundaries. Halvorsen's 240-frame idle at 24 fps includes three blinks, eye motion and breathing. Legacy packs can still use a still image if no idle is supplied.
+
+The private R07 review build uses `HALVORSEN_R06_DIR=$HOME/artifacts/Fallout-Game/halvorsen-base/fit/rig07/review`. The variable describes the compatible manifest format. The Python mapper server also recognizes a private copy of the blank hardware frame at `servants/art/dialogue-private.webp`. Keep it out of Git. Without private art, the shared layout falls back to text labels and a plain backing.

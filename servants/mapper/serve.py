@@ -52,6 +52,8 @@ class MapperHandler(http.server.SimpleHTTPRequestHandler):
             # gets the sandbox bridge, before the first storage access.
             html = (ROOT / "index.html").read_bytes().replace(
                 b"<head>", b'<head><script src="mapper/runtime.js"></script>', 1)
+            if (ROOT / "art/dialogue-private.webp").is_file():
+                html = html.replace(b"<head>", b'<head><meta name="dialogue-frame" content="art/dialogue-private.webp">', 1)
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(html)))
