@@ -1837,25 +1837,7 @@ function openUseItemMenu2274(directTarget) {
   if (!canManage() || inBattle() || modal.open || !directTarget) return;
   clearFieldSkill();
   startAudio(); audio.play('ui');
-  const ids = (typeof playerPackList2274 === 'function' ? playerPackList2274(state) : Object.keys(state.bag || {}))
-    .filter(k => k !== 'caps' && goods[k] && (state.bag?.[k] || 0) > 0 && (window.DistrictUses?.objects.has(k) || goods[k].targetUse || goods[k].heal || goods[k].kind === 'Access' || goods[k].kind === 'Tool' || goods[k].kind === 'Medical' || goods[k].kind === 'Papers'));
-  // Also include equipped items held in Active Hand Slots 1 & 2!
-  for (const h of (state.hands || [])) {
-    if (h && goods[h] && (state.bag?.[h] || 0) > 0 && !ids.includes(h) && (window.DistrictUses?.objects.has(h) || goods[h].targetUse || goods[h].heal || goods[h].kind === 'Access' || goods[h].kind === 'Tool' || goods[h].kind === 'Medical')) {
-      ids.unshift(h);
-    }
-  }
-  const btns = ids.map(k => {
-    const qty = state.bag[k] || 0;
-    return [goods[k].name + (qty > 1 ? ' (×' + qty + ')' : ''), () => {
-      hide();
-      window.approachItem2274?.(k, directTarget.id, directTarget);
-    }];
-  });
-  btns.push(['Cancel.', hide]);
-  show('Backpack   /   Use Item', 'Use Item on ' + (directTarget.label || directTarget.id),
-    ids.length ? 'Select an item from your pack to use on ' + (directTarget.label || directTarget.id) + '.' : 'You have no usable items in your pack.',
-    btns);
+  inventory(null, { useOn: directTarget });
 }
 window.openUseItemMenu2274 = openUseItemMenu2274;
 
@@ -1995,7 +1977,10 @@ function updateCursorVisual16(e, hit) {
     e.target?.closest?.('[data-companion-mark="1"]') ||
     (Math.abs(worldMouse16.x - cpHere.x) <= 44 && worldMouse16.y <= cpHere.y + 14 && worldMouse16.y >= cpHere.y - armorSize * 0.95)
   ));
-  reticle.dataset.tone = reticleTone2274(tgt, hoverCompanion);
+  const skillAct = selectedSkill();
+  const itemAct = window.selectedFieldItem2274?.();
+  const skillTargetOn = !!(skillAct || itemAct);
+  reticle.dataset.tone = skillTargetOn ? 'neutral' : reticleTone2274(tgt, hoverCompanion);
   field.classList.toggle('target-hover', yardMode16 === 'move' && !!(hit.id || zoneHover));
   if (yardMode16 === 'command' || (yardMode16 === 'move' && (hit.id || zoneHover))) {
     if (hit.id) {
@@ -2011,14 +1996,14 @@ function updateCursorVisual16(e, hit) {
     badge.textContent = '';
   }
 
-  if(selectedSkill())badge.textContent=selectedSkill().replace('firstAid','First Aid').toUpperCase();
-  else if(window.selectedFieldItem2274?.()){
-    const fi=window.selectedFieldItem2274();
-    badge.textContent='USE '+(goods[fi]?.name||fi).toUpperCase();
-  }
+  if (skillAct) badge.textContent = skillAct.replace('firstAid', 'First Aid').toUpperCase();
+  else if (itemAct) badge.textContent = 'USE ' + (goods[itemAct]?.name || itemAct).toUpperCase();
   const out = reticle.lastElementChild;
   const canPreviewAttack = field.classList.contains('attack-mode') && canManage() && !modal.open;
-  if (canPreviewAttack && tgt && tgt.hp > 0 && !tgt.dead) {
+  if (skillTargetOn) {
+    previewAP16(0);
+    out.textContent = skillAct ? skillAct.replace('firstAid', 'First Aid').toUpperCase() : ('USE ' + (goods[itemAct]?.name || itemAct).toUpperCase());
+  } else if (canPreviewAttack && tgt && tgt.hp > 0 && !tgt.dead) {
     const c = state.combat, m = currentMode(handAction(state), tgt);
     const bodyPart = tgt.isNpc&&!tgt.isDog&&!tgt.isRat ? 'torso' : 'body';
     if (armed18()) {

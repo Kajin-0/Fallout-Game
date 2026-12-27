@@ -149,7 +149,8 @@ const rats = (() => {
       const to=path.shift();
       if(!to||!freeGround(to,v)||localRange(v,to)>1.05||window.traceWall(v,to))return false;
       v.moved=true;v.movingPose=1;v.dir=toward(to.x-v.x,to.y-v.y);
-      nextAction('ratStep',.37,{attacker:v,mark,from:{x:v.x,y:v.y},to,path});
+      const from={x:v.x,y:v.y};
+      nextAction('ratStep',stepLength({from,to})/HEX_DX*.46,{attacker:v,mark,from,to,path});
     }
     syncNpcVisual(v);
     return true;
@@ -160,7 +161,7 @@ const rats = (() => {
     if(a.kind==='ratStep'){
       const u=Math.min(1,a.t/a.span);
       for(const k of ['x','y'])v[k]=a.from[k]+(a.to[k]-a.from[k])*u;
-      v.movingPose=u<1?1+Math.floor(8*u):0;
+      v.movingPose=u<1?(typeof combatWalkPose==='function'?combatWalkPose(v,a,u):1+Math.floor(8*u)):0;
       syncNpcVisual(v);
       if(u<1)return;
       v.cell=activeNearest(v.x,v.y);

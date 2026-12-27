@@ -180,8 +180,10 @@ const yardDog = (() => {
   function marker(btn,d){
     const rect=bounds(d);
     if(!rect||!btn)return;
-    const [x,y,w,h]=rect;
-    Object.assign(btn.style,{left:x+'px',top:y+'px',margin:'0',width:w+'px',height:h+'px'});
+    const x=Math.round(rect[0]),y=Math.round(rect[1]),w=Math.round(rect[2]),h=Math.round(rect[3]);
+    if(btn._dx===x&&btn._dy===y&&btn._dw===w&&btn._dh===h)return;
+    btn._dx=x;btn._dy=y;btn._dw=w;btn._dh=h;
+    btn.style.left=x+'px';btn.style.top=y+'px';btn.style.margin='0';btn.style.width=w+'px';btn.style.height=h+'px';
   }
   function aim(){
     const g=document.createElement('canvas');g.width=g.height=400;
@@ -215,5 +217,5 @@ const yardDog = (() => {
       ctx.restore();
     }});
   }
-  return {load,page:()=>sheet,enter,tick,enqueue,sample,here,occupies,react,stay,interact,examine,silhouette,marker,bounds,aim};
+  return {load,page:()=>sheet,enter,tick,enqueue,sample,here,moving:()=>!!(here()?.step),occupies,react,stay,interact,examine,silhouette,marker,bounds,aim};
 })();

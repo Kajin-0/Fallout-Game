@@ -618,7 +618,7 @@ window.initServantsModule = function initServantsModule() {
   };
 
   // 6. Origin Question Sub-Dialog (sets hidden `origin` flag cleanly — all 6 canon-safe choices)
-  function askOriginDialog(askerName, portraitSkin, opener, onDone) {
+  function askOriginDialog(askerName, portraitSkin, opener, onDone, opts = null) {
     const pick = (code, reply) => {
       st().origin = code;
       audio.play('skillOk');
@@ -640,13 +640,14 @@ window.initServantsModule = function initServantsModule() {
       ['“Born outside. My parents kept the suit.”', () => pick('outsideBorn', 'Hand-me-down blue. Still makes the guards twitch.')],
       ['“Vault 13 threw me out. Door shut behind me.”', () => pick('expelled', 'Exiled from your own vault, then collared by another. Wasteland’s got a dark sense of humor.')],
       ['“I don’t remember. Just woke up in processing.”', () => pick('dontRemember', 'Doesn’t matter what they wrote down. You’re still breathing.')]
-    ]);
+    ], opts);
   }
 
   // 7. Dying Servant Toma (Stacks Alcove — `dose` hotspot; Day 2+ consequence if ignored!)
   function talkToma() {
     const s = st();
-    const help = () => life.buttons('dose',{title:'The Stacks   /   Under the awning',name:'Toma',skin:'LongHairJacket'});
+    const tomaSpot = targets.dose;
+    const help = () => life.buttons('dose',{title:'The Stacks   /   Under the awning',name:'Toma',skin:'LongHairJacket',opts:{actor:tomaSpot}});
     if (s.metToma) {
       if (!s.tomaSaved && s.day > 1) s.tomaDead = true;
       if (s.tomaSaved) {
@@ -657,11 +658,11 @@ window.initServantsModule = function initServantsModule() {
       }
       const retOpts = help();
       retOpts.push(['Step back.', hide]);
-      return show('Stacks Alcove', 'Toma',
+      return speakAs('Stacks Alcove', s.tomaDead ? 'Toma (Deceased)' : 'Toma', 'LongHairJacket',
         s.tomaDead
           ? 'Toma’s body lies cold beneath the canvas awning. You already pried the brass key and Stimpak from his stiff hand.'
           : 'Toma’s breathing is dangerously shallow beneath the canvas awning. You already took Connar’s brass key and his Stimpak — if you act fast on Day 1, you can still save him.',
-        retOpts);
+        retOpts, { narration: true, dead: !!s.tomaDead, actor: tomaSpot });
     }
     if (s.day >= 2) {
       s.metToma = true;
@@ -672,9 +673,10 @@ window.initServantsModule = function initServantsModule() {
       syncDose20();
       audio.play('pickup');
       awardXP21(20, 'recovering Toma’s brass key');
-      return show('Stacks Alcove', 'Toma (Deceased)',
+      return speakAs('Stacks Alcove', 'Toma (Deceased)', 'LongHairJacket',
         'You waited too long. Toma died beneath the canvas awning before sunrise, whatever warning he carried gone with him. Curled inside his cold fist are a scarred brass padlock key and one unused Stimpak.',
-        [['Take the brass key and Stimpak.', () => { hide(); update('Toma died during the night. You recover a scarred brass key and a Stimpak from his hand.'); }]]);
+        [['Take the brass key and Stimpak.', () => { hide(); update('Toma died during the night. You recover a scarred brass key and a Stimpak from his hand.'); }]],
+        { narration: true, dead: true, actor: tomaSpot });
     }
     const finishToma = (extraLine) => {
       s.metToma = true;
@@ -690,13 +692,13 @@ window.initServantsModule = function initServantsModule() {
       tChoices.push(...help());
       speakAs('The Stacks   /   Dying Servant', 'Toma', 'LongHairJacket',
         (extraLine ? extraLine + ' ' : '') + 'Connar’s locker is by the fence. Take the key. His ledger names all three cells. Here, take my last stim too.',
-        tChoices
+        tChoices, { actor: tomaSpot }
       );
     };
     if (s.origin === 'unverified') {
       askOriginDialog('Toma', 'LongHairJacket',
         'Keep low. Patrol got me at the fence. How did someone from Vault 13 end up here?',
-        (_, reply) => finishToma(reply));
+        (_, reply) => finishToma(reply), { actor: tomaSpot });
     } else {
       finishToma('Hey… Thirteen… crouch down before Vance looks over here. Patrol worked me over near the fence, and I’m not making roll call.');
     }

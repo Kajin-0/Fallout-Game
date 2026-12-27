@@ -2506,19 +2506,40 @@ function seekCover(t,threat,steps=4){
   t.movingPose=1;
   syncNpcVisual(t);
 }
+const combatWalks=new WeakMap();
+function combatStepSpan(from,to,secPerHex=.46){
+  const dx=to.x-from.x,dy=to.y-from.y;
+  const len=Math.hypot(dx,dy*HEX_DX*Math.sqrt(.75)/HEX_DY);
+  return Math.max(.24,(len/HEX_DX)*secPerHex);
+}
+function combatWalkPose(att,a,u){
+  if(typeof cityCast==='object'&&cityCast.has(att.skin))return cityCast.walkPose(att,a,u);
+  const dx=a.to.x-a.from.x,dy=a.to.y-a.from.y;
+  const len=Math.hypot(dx,dy*HEX_DX*Math.sqrt(.75)/HEX_DY);
+  const armed8=att.skin==='Combat'||(typeof humanFrames==='object'&&!!humanFrames[att.skin]&&maleMotion.equipped(att));
+  const frames=(armed8||att.skin==='Peasant'||att.skin==='T51b'||att.skin==='Enclave')?8:16;
+  const cyclePx=(frames===16?168:112)*(att.scale||.92);
+  const prev=combatWalks.get(att);
+  const delta=Math.max(0,u-(prev?.action===a?prev.u:0));
+  const phase=((prev?.phase||0)+(delta*len)/Math.max(1,cyclePx))%1;
+  combatWalks.set(att,{action:a,u,phase});
+  return 1+Math.min(frames-1,Math.floor(phase*frames));
+}
 function moveToCover(t,dt){
   const a=t.escape;
   if(!a)return;
   if(t.dead||t.ko||t.hp<=0){delete t.escape;t.movingPose=0;return;}
-  const u=Math.min(1,(a.time+=dt)/.34);
+  if(!a.seg)a.seg={from:a.from,to:a.to};
+  const span=a.span||(a.span=combatStepSpan(a.from,a.to,.44));
+  const u=Math.min(1,(a.time+=dt)/span);
   t.x=a.from.x+(a.to.x-a.from.x)*u;
   t.y=a.from.y+(a.to.y-a.from.y)*u;
-  t.movingPose=1+Math.min(7,Math.floor(u*8));
+  t.movingPose=combatWalkPose(t,a.seg,u);
   if(u===1){
     t.cell=activeNearest(t.x,t.y);
     const next=a.path?.shift();
     if(next&&freeGround(next,t)&&!window.traceChannel(t,next,'move')){
-      a.from=a.to;a.to=next;a.time=0;t.dir=toward(next.x-t.x,next.y-t.y);
+      a.from=a.to;a.to=next;a.time=0;a.span=combatStepSpan(a.from,a.to,.44);a.seg={from:a.from,to:a.to};t.dir=toward(next.x-t.x,next.y-t.y);
     }else{t.movingPose=0;delete t.escape;}
   }
   syncNpcVisual(t);
@@ -3961,9 +3982,11 @@ function syncCompanionMarker2274(){
     };
     host.appendChild(btn);
   }
-  btn.setAttribute('aria-label',(shown.dead?'Loot fallen companion: ':'Companion: ')+shown.name);
-  btn.style.left=Math.round(shown.x)+'px';
-  btn.style.top=Math.round(shown.y)+'px';
+  const cl=Math.round(shown.x),ct=Math.round(shown.y);
+  const al=(shown.dead?'Loot fallen companion: ':'Companion: ')+shown.name;
+  if(btn._al!==al){btn._al=al;btn.setAttribute('aria-label',al);}
+  if(btn._lx!==cl){btn._lx=cl;btn.style.left=cl+'px';}
+  if(btn._ly!==ct){btn._ly=ct;btn.style.top=ct+'px';}
 }
 window.syncCompanionMarker2274=syncCompanionMarker2274;
 
@@ -4447,7 +4470,7 @@ function npcEnemyAction(e){
         const next=esc.path?.shift();
         if(next){esc.from={x:dest.x,y:dest.y};esc.to=next;esc.time=0;}
         else delete e.escape;
-        nextAction('npcMove',.26,{attacker:e,from:{x:e.x,y:e.y},to:dest});
+        nextAction('npcMove',combatStepSpan({x:e.x,y:e.y},dest,.42),{attacker:e,from:{x:e.x,y:e.y},to:dest});
         audio.play('bootStep');return;
       }
       delete e.escape;
@@ -4483,7 +4506,7 @@ function npcEnemyAction(e){
       // Movement costs one action per hex. The same retreat is one shout.
       if(c.attacks===0&&(!window.mapperSession||!floats16.some(b=>b.who===e&&b.kind==='bark')))
         spawnFloat16(e,'I’m out of here!','bark');
-      nextAction('npcMove',.30,{attacker:e,from:{x:e.x,y:e.y},to:escapeStep});
+      nextAction('npcMove',combatStepSpan({x:e.x,y:e.y},escapeStep,.44),{attacker:e,from:{x:e.x,y:e.y},to:escapeStep});
       audio.play('bootStep');return;
     }
   }
@@ -4518,7 +4541,7 @@ function npcEnemyAction(e){
     const cell=team.actorStep(e,partnerLane?cpTarget:player,w,c.enemyAP,c.attacks);
     if(cell){
       c.enemyAP-=e.slow?2:1;e.moved=true;
-      nextAction('npcMove',.30,{attacker:e,from:{x:e.x,y:e.y},to:cell});
+      nextAction('npcMove',combatStepSpan({x:e.x,y:e.y},cell,.46),{attacker:e,from:{x:e.x,y:e.y},to:cell});
       audio.play('bootStep');return;
     }
   }
@@ -4527,7 +4550,7 @@ function npcEnemyAction(e){
     const clearCell=e.cell.near.find(nc=>nc!==player.cell&&!window.traceChannel(e,nc,'move')&&!window.traceWall(nc,player)&&freeGround(nc,e));
     if(clearCell){
       c.enemyAP-=e.slow?2:1;e.moved=true;
-      nextAction('npcMove',.30,{attacker:e,from:{x:e.x,y:e.y},to:clearCell});
+      nextAction('npcMove',combatStepSpan({x:e.x,y:e.y},clearCell,.46),{attacker:e,from:{x:e.x,y:e.y},to:clearCell});
       audio.play('bootStep');return;
     }
   }
@@ -4541,7 +4564,7 @@ function npcEnemyAction(e){
       c.enemyAP-=e.slow?2:1;
       e.moved=true;
       if(c.attacks===0)spawnFloat16(e,'Help! Guards!','bark');
-      nextAction('npcMove',.30,{attacker:e,from:{x:e.x,y:e.y},to:escapeStep});
+      nextAction('npcMove',combatStepSpan({x:e.x,y:e.y},escapeStep,.42),{attacker:e,from:{x:e.x,y:e.y},to:escapeStep});
       audio.play('bootStep');return;
     }
   }
@@ -4622,7 +4645,7 @@ function npcEnemyAction(e){
     if(path?.length&&path[0]!==player.cell&&!window.traceChannel(e,path[0],'move')&&freeGround(path[0],e)){
       c.enemyAP-=e.slow?2:1;
       e.moved=true;
-      nextAction('npcMove',.30,{attacker:e,from:{x:e.x,y:e.y},to:path[0]});
+      nextAction('npcMove',combatStepSpan({x:e.x,y:e.y},path[0],e.skin==='Radscorpion'?.42:.46),{attacker:e,from:{x:e.x,y:e.y},to:path[0]});
       audio.play(e.skin==='Radscorpion'?'scuttle':'bootStep');return;
     }
   }
@@ -4658,14 +4681,14 @@ function enemyAction(){
     const stepCost=f.slow?2:1;
     if(c.enemyAP>=stepCost&&path?.length){
       c.enemyAP-=stepCost;
-      nextAction('scuttle',.31,{from:f.cell,to:path[0]});
+      nextAction('scuttle',combatStepSpan(f.cell,path[0],.42),{from:f.cell,to:path[0]});
       audio.play('scuttle');return;
     }
   }else if(f.hp<=8&&(f.tail||f.claws||f.slow||f.blind)&&!f.retreated&&c.enemyAP>=2&&c.attacks>0){
     const away=pushCell16(player.cell,f.cell,1);
     if(away.moved){
       f.retreated=true;c.enemyAP-=f.slow?2:1;
-      nextAction('scuttle',.31,{from:f.cell,to:away.cell});
+      nextAction('scuttle',combatStepSpan(f.cell,away.cell,.42),{from:f.cell,to:away.cell});
       audio.play('scuttle');spawnFloat16(f,'RETREAT','bark');update('Radscorpion skitters back defensively.');return;
     }
   }else if(c.enemyAP>=3&&c.attacks<2){
@@ -5132,7 +5155,7 @@ function battleTick(dt){
     const u=Math.min(a.t/a.span,1),att=a.attacker;
     att.x=a.from.x*(1-u)+a.to.x*u;att.y=a.from.y*(1-u)+a.to.y*u;
     att.dir=toward(a.to.x-a.from.x,a.to.y-a.from.y);
-    att.movingPose=att.skin==='Vault13Female' ? cityCast.walkPose(att,a,u) : 1+Math.min(7,Math.floor(u*8));
+    att.movingPose=combatWalkPose(att,a,u);
     syncNpcVisual(att);
   }
   if(f.hp<=0&&f.fallT!=null&&a.kind!=='fall')f.fallT+=dt;
@@ -5927,7 +5950,9 @@ function resetWorker(t){
 function placeWorker(t){
   const h=castHeight(t.skin,armorSize*t.scale),half=Math.max(44,h*.34);
   t.y=t.feet-h-30;t.box=[t.x-half,t.feet-h-18,t.x+half,t.feet+16];
-  t.marker.style.left=t.x+'px';t.marker.style.top=(gridOn?t.y:t.feet-h*.5)+'px';
+  const lx=Math.round(t.x),ly=Math.round(gridOn?t.y:t.feet-h*.5);
+  if(t.marker._lx!==lx){t.marker._lx=lx;t.marker.style.left=lx+'px';}
+  if(t.marker._ly!==ly){t.marker._ly=ly;t.marker.style.top=ly+'px';}
 }
 // This actor participates only in the depth-sorted paint list. No marker or occupied cell.
 const walker19={skin:'Peasant',lo:740,hi:906,feet:491,scale:.91};
@@ -5964,14 +5989,17 @@ function walkYard19(dt){
   if(t.pause===0)t.row=t.dir>0?1:4;
   return;
  }
- // Eight 80 ms poses per crossing. Clamp the final stride before reversing.
+ // Authentic Fallout 2 stroll cadence (~64 px/s) locked to the sheet's true stride cycle (no sprinting or foot-sliding).
+ const span=Math.max(1,t.hi-t.lo);
+ const steps=(t.skin==='T51b'||t.skin==='Enclave'||t.skin==='Peasant')?8:16;
+ const stridePx=74*(t.scale||.91);
  t.row=t.dir>0?1:4;
- t.pose=1+Math.min(7,Math.floor(t.phase*8));
- t.phase=Math.min(1,t.phase+dt/.64);
- t.x=t.lo+(t.hi-t.lo)*(t.dir>0?t.phase:1-t.phase);
+ t.phase=Math.min(1,t.phase+(64*dt)/span);
+ t.x=t.lo+span*(t.dir>0?t.phase:1-t.phase);
+ t.pose=1+(Math.floor(((t.phase*span)/stridePx)*steps)%steps);
  if(t.phase>=1){
   t.pose=0;t.phase=0;t.dir*=-1;t.row=t.dir===1?2:3;
-  t.pause=t.dir===1?2.45:1.88;
+  t.pause=t.dir===1?3.1:2.4;
  }
 }
 function paintWalker19(){
@@ -6000,11 +6028,14 @@ function workShift(dt){
     }
     if(reduced||gridOn){t.pose=0;continue}
     if(t.wait>0){t.wait-=dt;t.pose=0;t.row=t.dir>0?2:3;continue}
-    const gait=t.stride;
-    t.stride=Math.min(1,t.stride+dt/.64);
+    const span=Math.max(1,t.hi-t.lo);
+    const steps=(t.skin==='T51b'||t.skin==='Enclave'||t.skin==='Peasant')?8:16;
+    const stridePx=74*(t.scale||.9);
+    t.stride=Math.min(1,t.stride+(56*dt)/span);
     const u=t.dir>0?t.stride:1-t.stride;
-    t.x=t.lo+u*(t.hi-t.lo);t.row=t.dir>0?1:4;t.pose=1+Math.min(15,Math.floor(gait*16));
-    if(t.stride===1){t.stride=0;t.dir*=-1;t.wait=4.6+t.delay*.67}
+    t.x=t.lo+u*span;t.row=t.dir>0?1:4;
+    t.pose=1+(Math.floor(((t.stride*span)/stridePx)*steps)%steps);
+    if(t.stride===1){t.stride=0;t.dir*=-1;t.wait=4.8+t.delay*.72}
     placeWorker(t);
   }
 }
@@ -6546,9 +6577,21 @@ function drawHex(p,style='active'){
   }
   ctx.restore();
 }
+const glowCache=new Map();
 function glow(x,y,r,c,alpha=1){
-  const f=ctx.createRadialGradient(x,y,0,x,y,r);f.addColorStop(0,c);f.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.globalAlpha=alpha;ctx.fillStyle=f;ctx.fillRect(x-r,y-r,2*r,2*r);ctx.globalAlpha=1;
+  if(r<=0||alpha<=0)return;
+  let sp=glowCache.get(c);
+  if(!sp){
+    sp=document.createElement('canvas');sp.width=sp.height=96;
+    const g=sp.getContext('2d'),f=g.createRadialGradient(48,48,0,48,48,48);
+    f.addColorStop(0,c);f.addColorStop(1,'rgba(0,0,0,0)');
+    g.fillStyle=f;g.fillRect(0,0,96,96);
+    glowCache.set(c,sp);
+  }
+  const prev=ctx.globalAlpha;
+  ctx.globalAlpha=prev*alpha;
+  ctx.drawImage(sp,x-r,y-r,2*r,2*r);
+  ctx.globalAlpha=prev;
 }
 // Cache the resized atlas and each matching umbra. The render loop uses small texture blits.
 const cache=new WeakMap();
@@ -6655,9 +6698,20 @@ function frame(ms){
   maleMotion.tick(limit((ms-previous)/1000,0,.075));previous=ms;
   renderScene16();requestAnimationFrame(frame);return;
  }
- const npcAnim=Object.values(state.npcCombat||{}).some(nt=>nt.zoneId===window.ACTIVE_ZONE_ID&&(nt.hitT>0||(nt.dead&&nt.fallT!=null&&nt.fallT<(nt.death?.duration??window.fieldMotion?.endTime(nt)??1))));
- const ambientAnim=followSteps.size>0||!!yardDog?.here?.()||!!window._zoneAnimating2274?.();
- if(!motion20&&!player.moving&&!state.combat.action&&!state.combat.foe.kb&&!npcAnim&&!ambientAnim&&!floats16.length&&!crew.some(t=>t.pose)&&!walker19.pose&&ms-previous<38){requestAnimationFrame(frame);return}
+ let npcAnim=false;
+ const npcMap=state.npcCombat;
+ if(npcMap){
+  for(const k in npcMap){
+   const nt=npcMap[k];
+   if(nt.zoneId===window.ACTIVE_ZONE_ID&&(nt.hitT>0||nt.escape||(nt.dead&&nt.fallT!=null&&nt.fallT<(nt.death?.duration??window.fieldMotion?.endTime(nt)??1)))){
+    npcAnim=true;break;
+   }
+  }
+ }
+ const gateActive=!state.room&&window.ACTIVE_ZONE_ID==='processingGate';
+ const gateAnim=gateActive&&(walker19.pose||crew.some(t=>t.pose));
+ const ambientAnim=followSteps.size>0||!!yardDog?.moving?.()||!!window._zoneAnimating2274?.();
+ if(!motion20&&!player.moving&&!state.combat.action&&!state.combat.foe.kb&&!npcAnim&&!ambientAnim&&!floats16.length&&!gateAnim&&ms-previous<40){requestAnimationFrame(frame);return}
  now=ms*.001;const dt=Math.min(.075,Math.max(0,(ms-previous)/1000));previous=ms;
  if(motion20)step20(dt);else advance(dt);
  battleTick((state.combat.action?.kind==='kick'||state.combat.action?.reaction==='dodge')?Math.min(dt,1/16):dt);
@@ -6995,6 +7049,7 @@ function clearFieldSkill(){
   fieldSkill=null;
   fieldItem2274=null;
   field.classList.remove('skill-target');
+  if(typeof reticle!=='undefined'&&reticle?.lastElementChild)reticle.lastElementChild.textContent='';
 }
 function chooseFieldSkill(id){
   if(id==='sneak')return toggleSneak16();
@@ -7003,7 +7058,12 @@ function chooseFieldSkill(id){
   fieldItem2274=null;
   fieldSkill={id,owner:state,zone:ACTIVE_ZONE_ID};
   field.classList.add('skill-target');
-  update(id.replace('firstAid','First Aid').toUpperCase()+' — choose a target. Right-click or Esc cancels.');
+  const label=id.replace('firstAid','First Aid').toUpperCase();
+  if(typeof reticle!=='undefined'&&reticle){
+    reticle.dataset.tone='neutral';
+    if(reticle.lastElementChild)reticle.lastElementChild.textContent=label;
+  }
+  update(label+' — choose a target. Right-click or Esc cancels.');
 }
 function chooseFieldItem2274(itemId){
   if(inBattle()||!canManage()||!goods[itemId]||!(state.bag?.[itemId]>0))return;
@@ -7011,7 +7071,12 @@ function chooseFieldItem2274(itemId){
   fieldSkill=null;
   fieldItem2274={id:itemId,owner:state,zone:ACTIVE_ZONE_ID};
   field.classList.add('skill-target');
-  update('USE '+(goods[itemId].name||itemId).toUpperCase()+' — choose a target. Right-click or Esc cancels.');
+  const label='USE '+(goods[itemId].name||itemId).toUpperCase();
+  if(typeof reticle!=='undefined'&&reticle){
+    reticle.dataset.tone='neutral';
+    if(reticle.lastElementChild)reticle.lastElementChild.textContent=label;
+  }
+  update(label+' — choose a target. Right-click or Esc cancels.');
 }
 window.chooseFieldItem2274=chooseFieldItem2274;
 function selectedSkill(){
@@ -7279,8 +7344,10 @@ function deduct16(s,id,i){
   if(--s.reserved[i]<=0){s.reserved[i]=0;s.hands[i]=null;}
  }
 }
-function inventory(selection){
+function inventory(selection,opts=null){
  hint('');
+ const useTarget=opts?.useOn||null;
+ const useLabel=useTarget?String(useTarget.label||useTarget.name||useTarget.id||'Target'):'';
  // Reserve optional locomotion and armament pages while browsing the pack.
  // Ordinary district and single-file loads already have every page.
  const reserve=()=>window.mapperBanks?.ensure(state,window.mapperSession?.map.actors,false,true);
@@ -7289,18 +7356,19 @@ function inventory(selection){
  let command=false,chosen=null,hover=null,angle=2,gesture,ignore=false,closePopup=null;
  const held=i=>state.hands[i];
  state.reserved=state.hands.map((_,i)=>amount16(state,i));
- modal.className='inventory sixteen';
- pane.innerHTML=`<div class="bag16" role="group" aria-label="Inventory">
+ modal.className='inventory sixteen'+(useTarget?' use-on-mode':'');
+ pane.innerHTML=`<div class="bag16" role="group" aria-label="${useTarget?'Use Item on '+useLabel.replace(/"/g,''):'Inventory'}">
   <div class="inv-pack" data-bin="pack" role="group" aria-label="Your pack"></div>
   <button id="up16" aria-label="Scroll pack up" class="bag-arrow"></button><button id="down16" aria-label="Scroll pack down" class="bag-arrow"></button>
   <button class="inv-portrait" data-bin="self" title="Turn portrait · Drag a medical item here to use"><canvas width="440" height="680"></canvas></button>
   <button class="inv-armor" data-bin="armor"></button>
   <button class="inv-select" data-bin="0" data-hand="0"></button><button class="inv-select" data-bin="1" data-hand="1"></button>
   <div class="inv-display" role="status"></div>
-  <button class="inv-done" title="Close inventory (Esc)" aria-label="Done"></button>
+  <button class="inv-done" title="${useTarget?'Cancel (Esc)':'Close inventory (Esc)'}" aria-label="Done"></button>
   <div class="popup16" hidden></div>
  </div>`;
  const root=$('.bag16'),pack=$('.inv-pack'),screen=$('.inv-display'),popup=$('.popup16'),up=$('#up16'),down=$('#down16');
+ if(useTarget)root.dataset.useTarget=String(useTarget.id||'');
  const portrait=$('.inv-portrait'),worn=$('.inv-armor'),slots=[...root.querySelectorAll('.inv-select')];
  const stat=(k,v)=>'<div class="inv-stat"><span>'+k+'</span><span>'+v+'</span></div>';
  const weight=()=>totalWeight21();
@@ -7324,6 +7392,11 @@ function inventory(selection){
   cv.dataset.skin=playerSkin();cv.dataset.row=angle;
  }
  function stats(){
+  if(useTarget){
+   screen.innerHTML='<h3>Use Item On</h3><hr><div class="inv-use-target"></div><hr><div class="description">Select an item from your pack or active hand slots to use on this target.<br><br>Hover an item to inspect it. Click DONE, right-click, or press Esc to cancel.</div>';
+   screen.querySelector('.inv-use-target').textContent=useLabel;
+   return;
+  }
   const d=CharacterStats.open(state);
   const values=[['Hit Points',state.hp+'/'+state.maxHP],['Armor Class',state.ac+(state.combat.guard||0)]];
   const res=[[state.dt,state.dr],...(ratings16[state.armor]||Array(4).fill([0,0]))];
@@ -7390,6 +7463,12 @@ function inventory(selection){
     const guns=order(state).filter(k=>goods[k].weapon?.ammo.includes(id));
     screen.lastChild.innerHTML=guns.map(k=>stat(goods[k].name,weaponState(k).rounds+'/'+goods[k].weapon.capacity)).join('')+
       (item.box?stat('Box of '+item.box,item.value*item.box):'');
+  }
+  if(useTarget&&src.dataset.bin!=='armor'){
+    const hintEl=document.createElement('div');
+    hintEl.className='inv-use-hint';
+    hintEl.textContent='▶ Click to use on '+useLabel;
+    screen.append(hintEl);
   }
  }
  function scrollState(){
@@ -7515,6 +7594,7 @@ function inventory(selection){
  function at(e){return document.elementFromPoint(e.clientX,e.clientY)}
  root.onpointerdown=e=>{
   ignore=false;
+  if(useTarget)return;
   if(e.button!==0||e.target.closest('.popup16'))return;
   if(closePopup){closePopup();ignore=true;return}
   const src=e.target.closest('[data-loot]');if(!src?.dataset.loot)return;
@@ -7527,7 +7607,7 @@ function inventory(selection){
   },385);
  };
  root.onpointermove=e=>{
-  if(!gesture)return;
+  if(useTarget||!gesture)return;
   const q=gesture;
   if(q.menu){
    const b=at(e)?.closest('.popup16 button');
@@ -7546,7 +7626,7 @@ function inventory(selection){
   q.target=legal(q.src,t)?t:null;q.target?.classList.add('over16');
  };
  root.onpointerup=e=>{
-  if(!gesture||e.pointerId!==gesture.pointer)return;
+  if(useTarget||!gesture||e.pointerId!==gesture.pointer)return;
   const q=gesture,b=at(e)?.closest('.popup16 button');
   endGesture();
   if(q.menu&&b)b.click();else if(q.ghost)move(q.src,at(e)?.closest('[data-bin]'));
@@ -7556,13 +7636,14 @@ function inventory(selection){
  root.onlostpointercapture=e=>{if(gesture&&gesture.pointer===e.pointerId&&!root.hasPointerCapture(e.pointerId))endGesture()};
  root.oncontextmenu=e=>{
   e.preventDefault();endGesture();if(closePopup)return closePopup();
+  if(useTarget)return exitPack();
   command=!command;root.classList.toggle('command16',command);
   mark(null);audio.play('tick');const src=e.target.closest('[data-loot]');
   if(command&&src?.dataset.loot)details(src);
  };
  root.onpointerover=e=>{
   const src=e.target.closest('[data-loot]');
-  if(command&&!gesture&&!closePopup&&!chosen&&src?.dataset.loot){hover=src;details(src)}
+  if((useTarget||command)&&!gesture&&!closePopup&&!chosen&&src?.dataset.loot){hover=src;details(src)}
  };
  root.onpointerout=e=>{
   if(!gesture&&!closePopup&&!chosen&&hover&&!hover.contains(e.relatedTarget)){hover=null;stats()}
@@ -7570,6 +7651,19 @@ function inventory(selection){
  root.onclick=e=>{
   if(ignore||closePopup||e.target.closest('.commands16,.popup16,.bag-arrow'))return;
   const b=e.target.closest('[data-bin]');
+  if(useTarget){
+   if(b===portrait){angle=(angle+1)%6;paint();audio.play('tick');return}
+   const itemId=b?.dataset?.loot;
+   if(itemId){
+    if(itemId==='caps'||b.dataset.bin==='armor'){
+     audio.play('denied');
+     update(itemId==='caps'?'You cannot use NCR dollars that way.':'Unequip armor to pack before using items.');
+     return;
+    }
+    return exitPack(()=>window.approachItem2274?.(itemId,useTarget.id,useTarget));
+   }
+   return;
+  }
   if(command){
    if(b===portrait){angle=(angle+1)%6;paint();audio.play('tick');return}
    if(b?.dataset.loot){audio.play('tick');mark(chosen===b?null:b)}

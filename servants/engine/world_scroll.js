@@ -446,12 +446,14 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       if (a.hiddenWhen && a.hiddenWhen()) continue;
       if (a.showWhen && !a.showWhen()) continue;
       const ct = typeof getNpcCombatant === 'function' ? getNpcCombatant(a.id, zId) : null;
-      if (ct?.dead || ct?.hostile) { a._movingPose = 0; continue; }
+      if (ct?.dead || ct?.hostile) { a._movingPose = 0; if (ct && !ct.moved) ct.movingPose = 0; continue; }
       if (a.patrol?.length >= 2) {
         if (a._patrolIdx == null) { a._patrolIdx = 1; a._pauseT = 1.2 + Math.random() * 2.5; }
         const hoveredOrTalking = tracked === 'zactor:' + a.id || pendingZoneAction?.item?.id === a.id || now < (a._holdUntil || 0);
+        const usesEightPose = (typeof cityCast === 'object' && cityCast.has(a.skin)) || (ct && maleMotion.equipped(ct));
         if (hoveredOrTalking) {
           a._movingPose = 0;
+          if (ct && !ct.moved) ct.movingPose = 0;
           if (pendingZoneAction?.item?.id === a.id || Math.hypot(a.x - player.x, a.y - player.y) < 140) {
             a.dir = toward(player.x - a.x, player.y - a.y);
             if (ct && !ct.moved) ct.dir = a.dir;
@@ -459,30 +461,42 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         } else if (a._pauseT > 0) {
           a._pauseT -= dt;
           a._movingPose = 0;
+          if (ct && !ct.moved) ct.movingPose = 0;
         } else {
           const [tx, ty] = a.patrol[a._patrolIdx];
           const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
           if (d < 8) {
             a.x = tx; a.y = ty;
             a._movingPose = 0;
+            if (ct && !ct.moved) ct.movingPose = 0;
             a._patrolIdx = (a._patrolIdx + 1) % a.patrol.length;
             a._pauseT = 2.6 + Math.random() * 3.4;
           } else {
-            const spd = a.ambientRole === 'guard' ? 74 : 60;
+            const spd = a.ambientRole === 'guard' ? 62 : 50;
             const step = Math.min(d, spd * dt);
             a.x += (dx / d) * step;
             a.y += (dy / d) * step;
             a.dir = toward(dx, dy);
-            a._walkPhase = ((a._walkPhase || 0) + dt * 7.5) % 8;
+            const frames = usesEightPose || a.skin === 'T51b' || a.skin === 'Enclave' || a.skin === 'Peasant' ? 8 : 16;
+            const stridePx = 74 * (a.scale || 0.90);
+            a._walkPhase = ((a._walkPhase || 0) + (step / stridePx) * frames) % frames;
             a._movingPose = 1 + Math.floor(a._walkPhase);
           }
-          if (ct && !ct.moved) { ct.x = a.x; ct.y = a.y; ct.dir = a.dir; }
-          const zm = zoneMarkers.find(m => m.kind === 'actor' && m.id === a.id);
+          if (ct && !ct.moved) {
+            ct.x = a.x; ct.y = a.y; ct.dir = a.dir;
+            if (usesEightPose) ct.movingPose = a._movingPose || 0;
+          }
+          let zm = a._marker;
+          if (!zm || !zm.el?.isConnected) {
+            zm = zoneMarkers.find(m => m.kind === 'actor' && m.id === a.id) || null;
+            a._marker = zm;
+          }
           if (zm) {
+            const rx = Math.round(a.x), ry = Math.round(a.y);
             zm.x = a.x; zm.y = a.y;
-            zm.anchor = [Math.round(a.x), Math.round(a.y + 38)];
-            zm.el.style.left = Math.round(a.x) + 'px';
-            zm.el.style.top = Math.round(a.y) + 'px';
+            zm.anchor = [rx, ry + 38];
+            if (zm._lx !== rx) { zm._lx = rx; zm.el.style.left = rx + 'px'; }
+            if (zm._ly !== ry) { zm._ly = ry; zm.el.style.top = ry + 'px'; }
           }
         }
       }
@@ -599,110 +613,124 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     townPalette: 'olive-moss',
     worldPalette: 'umber-brown'
   });
+  function renderExitCarpetCache(ex, hovered) {
+    const isWorld = ex.kind === 'world';
+    const baseAlpha = isWorld ? (hovered ? 0.50 : 0.41) : (hovered ? 0.42 : 0.33);
+    const washRgb = isWorld ? '114, 62, 28' : '44, 92, 38';
+    const lineLight = isWorld
+      ? `rgba(180, 120, 68, ${hovered ? 0.32 : 0.22})`
+      : `rgba(116, 168, 96, ${hovered ? 0.32 : 0.22})`;
+    const lineDark = isWorld
+      ? `rgba(42, 20, 8, ${hovered ? 0.38 : 0.30})`
+      : `rgba(16, 36, 14, ${hovered ? 0.38 : 0.30})`;
+    const seamCol = isWorld
+      ? `rgba(54, 26, 10, ${hovered ? 0.52 : 0.38})`
+      : `rgba(22, 48, 18, ${hovered ? 0.50 : 0.36})`;
+
+    let bx0, by0, bx1, by1;
+    if (ex.poly && ex.poly.length === 4) {
+      const xs = ex.poly.map(p => p[0]), ys = ex.poly.map(p => p[1]);
+      bx0 = Math.floor(Math.min(...xs)) - 4; by0 = Math.floor(Math.min(...ys)) - 4;
+      bx1 = Math.ceil(Math.max(...xs)) + 4; by1 = Math.ceil(Math.max(...ys)) + 4;
+    } else {
+      const pts = ex.hexes || [[ex.x - 42, ex.y], [ex.x, ex.y - 16], [ex.x + 42, ex.y], [ex.x, ex.y + 16]];
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      bx0 = Math.floor(Math.min(...xs) - HEX_RX) - 4; by0 = Math.floor(Math.min(...ys) - HEX_RY) - 4;
+      bx1 = Math.ceil(Math.max(...xs) + HEX_RX) + 4; by1 = Math.ceil(Math.max(...ys) + HEX_RY) + 4;
+    }
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, bx1 - bx0); cv.height = Math.max(1, by1 - by0);
+    const g = cv.getContext('2d');
+    g.translate(-bx0, -by0);
+
+    if (ex.poly && ex.poly.length === 4) {
+      const [p0, p1, p2, p3] = ex.poly;
+      const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      const mid01 = lerp(p0, p1, 0.5), mid23 = lerp(p3, p2, 0.5);
+      const dist01 = Math.hypot(mid01[0] - window.WORLD_W / 2, mid01[1] - window.WORLD_H / 2);
+      const dist23 = Math.hypot(mid23[0] - window.WORLD_W / 2, mid23[1] - window.WORLD_H / 2);
+      const [inPt, outPt] = dist01 < dist23 ? [mid01, mid23] : [mid23, mid01];
+
+      g.save();
+      g.beginPath();
+      g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]);
+      g.lineTo(p2[0], p2[1]); g.lineTo(p3[0], p3[1]);
+      g.closePath();
+      g.clip();
+
+      const grad = g.createLinearGradient(inPt[0], inPt[1], outPt[0], outPt[1]);
+      grad.addColorStop(0, `rgba(${washRgb}, ${(baseAlpha * 0.28).toFixed(3)})`);
+      grad.addColorStop(0.24, `rgba(${washRgb}, ${(baseAlpha * 0.88).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(${washRgb}, ${(baseAlpha * 1.08).toFixed(3)})`);
+      g.fillStyle = grad;
+      g.fill();
+
+      const minX = Math.min(p0[0], p1[0], p2[0], p3[0]) - 64;
+      const maxX = Math.max(p0[0], p1[0], p2[0], p3[0]) + 64;
+      const minY = Math.min(p0[1], p1[1], p2[1], p3[1]) - 64;
+      const maxY = Math.max(p0[1], p1[1], p2[1], p3[1]) + 64;
+      const drawIsoLines = (dxOff, dyOff) => {
+        g.beginPath();
+        const stepA = 30;
+        const aMin = Math.floor((minY - 0.25 * maxX) / stepA) * stepA;
+        const aMax = Math.ceil((maxY - 0.25 * minX) / stepA) * stepA;
+        for (let c0 = aMin; c0 <= aMax; c0 += stepA) {
+          g.moveTo(minX + dxOff, 0.25 * minX + c0 + dyOff);
+          g.lineTo(maxX + dxOff, 0.25 * maxX + c0 + dyOff);
+        }
+        const stepB = 42;
+        const bMin = Math.floor((minY + 0.75 * minX) / stepB) * stepB;
+        const bMax = Math.ceil((maxY + 0.75 * maxX) / stepB) * stepB;
+        for (let c1 = bMin; c1 <= bMax; c1 += stepB) {
+          g.moveTo(minX + dxOff, -0.75 * minX + c1 + dyOff);
+          g.lineTo(maxX + dxOff, -0.75 * maxX + c1 + dyOff);
+        }
+        g.stroke();
+      };
+      g.lineWidth = 1;
+      g.strokeStyle = lineDark;
+      drawIsoLines(0, 0);
+      g.strokeStyle = lineLight;
+      drawIsoLines(1, 1);
+      g.restore();
+
+      g.beginPath();
+      g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]);
+      g.lineTo(p2[0], p2[1]); g.lineTo(p3[0], p3[1]);
+      g.closePath();
+      g.lineWidth = hovered ? 1.5 : 1.0;
+      g.strokeStyle = seamCol;
+      g.stroke();
+    } else {
+      const pts = ex.hexes || [[ex.x - 42, ex.y], [ex.x, ex.y - 16], [ex.x + 42, ex.y], [ex.x, ex.y + 16]];
+      for (const [hx, hy] of pts) {
+        g.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = Math.PI * (0.5 + i / 3);
+          g.lineTo(hx + HEX_RX * Math.cos(a), hy + HEX_RY * Math.sin(a));
+        }
+        g.closePath();
+        g.fillStyle = `rgba(${washRgb}, ${baseAlpha.toFixed(3)})`;
+        g.fill();
+        g.lineWidth = 1.1;
+        g.strokeStyle = seamCol;
+        g.stroke();
+      }
+    }
+    return { cv, x: bx0, y: by0, w: window.WORLD_W, h: window.WORLD_H };
+  }
   function drawExitGrids(z) {
     if (!z?.exits?.length || inBattle()) return;
     const hoverPt = field.classList.contains('pointing') && worldMouse16 ? worldMouse16 : null;
-    ctx.save();
     for (const ex of z.exits) {
-      const isWorld = ex.kind === 'world';
       const hovered = !!(hoverPt && onExitPt(ex, hoverPt.x, hoverPt.y));
-      const baseAlpha = isWorld ? (hovered ? 0.50 : 0.41) : (hovered ? 0.42 : 0.33);
-      const washRgb = isWorld ? '114, 62, 28' : '44, 92, 38';
-      const lineLight = isWorld
-        ? `rgba(180, 120, 68, ${hovered ? 0.32 : 0.22})`
-        : `rgba(116, 168, 96, ${hovered ? 0.32 : 0.22})`;
-      const lineDark = isWorld
-        ? `rgba(42, 20, 8, ${hovered ? 0.38 : 0.30})`
-        : `rgba(16, 36, 14, ${hovered ? 0.38 : 0.30})`;
-      const seamCol = isWorld
-        ? `rgba(54, 26, 10, ${hovered ? 0.52 : 0.38})`
-        : `rgba(22, 48, 18, ${hovered ? 0.50 : 0.36})`;
-
-      if (ex.poly && ex.poly.length === 4) {
-        const [p0, p1, p2, p3] = ex.poly;
-        const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-
-        // Feather slightly from the inward edge toward the map border so the exit melts into the road
-        const mid01 = lerp(p0, p1, 0.5), mid23 = lerp(p3, p2, 0.5);
-        const cx = (p0[0] + p1[0] + p2[0] + p3[0]) / 4;
-        const cy = (p0[1] + p1[1] + p2[1] + p3[1]) / 4;
-        const dist01 = Math.hypot(mid01[0] - window.WORLD_W / 2, mid01[1] - window.WORLD_H / 2);
-        const dist23 = Math.hypot(mid23[0] - window.WORLD_W / 2, mid23[1] - window.WORLD_H / 2);
-        const [inPt, outPt] = dist01 < dist23 ? [mid01, mid23] : [mid23, mid01];
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]);
-        ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]);
-        ctx.closePath();
-        ctx.clip();
-
-        const grad = ctx.createLinearGradient(inPt[0], inPt[1], outPt[0], outPt[1]);
-        grad.addColorStop(0, `rgba(${washRgb}, ${(baseAlpha * 0.28).toFixed(3)})`);
-        grad.addColorStop(0.24, `rgba(${washRgb}, ${(baseAlpha * 0.88).toFixed(3)})`);
-        grad.addColorStop(1, `rgba(${washRgb}, ${(baseAlpha * 1.08).toFixed(3)})`);
-        ctx.fillStyle = grad;
-        ctx.fill();
-
-        // Authentic subtle Fallout 2 recessed isometric tile mesh (aligned strictly to Fallout 2 trimetric floor axes!)
-        const minX = Math.min(p0[0], p1[0], p2[0], p3[0]) - 64;
-        const maxX = Math.max(p0[0], p1[0], p2[0], p3[0]) + 64;
-        const minY = Math.min(p0[1], p1[1], p2[1], p3[1]) - 64;
-        const maxY = Math.max(p0[1], p1[1], p2[1], p3[1]) + 64;
-        const drawIsoLines = (dxOff, dyOff) => {
-          ctx.beginPath();
-          // Axis A: NW-SE (+14.04 deg, slope +0.25)
-          const stepA = 30;
-          const aMin = Math.floor((minY - 0.25 * maxX) / stepA) * stepA;
-          const aMax = Math.ceil((maxY - 0.25 * minX) / stepA) * stepA;
-          for (let c0 = aMin; c0 <= aMax; c0 += stepA) {
-            ctx.moveTo(minX + dxOff, 0.25 * minX + c0 + dyOff);
-            ctx.lineTo(maxX + dxOff, 0.25 * maxX + c0 + dyOff);
-          }
-          // Axis B: NE-SW (-36.87 deg, slope -0.75)
-          const stepB = 42;
-          const bMin = Math.floor((minY + 0.75 * minX) / stepB) * stepB;
-          const bMax = Math.ceil((maxY + 0.75 * maxX) / stepB) * stepB;
-          for (let c1 = bMin; c1 <= bMax; c1 += stepB) {
-            ctx.moveTo(minX + dxOff, -0.75 * minX + c1 + dyOff);
-            ctx.lineTo(maxX + dxOff, -0.75 * maxX + c1 + dyOff);
-          }
-          ctx.stroke();
-        };
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = lineDark;
-        drawIsoLines(0, 0);
-        ctx.strokeStyle = lineLight;
-        drawIsoLines(1, 1);
-        ctx.restore();
-
-        // Subtle grounded seam (no bright neon frame)
-        ctx.beginPath();
-        ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]);
-        ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]);
-        ctx.closePath();
-        ctx.lineWidth = hovered ? 1.5 : 1.0;
-        ctx.strokeStyle = seamCol;
-        ctx.stroke();
-        void cx; void cy;
-      } else {
-        const pts = ex.hexes || [[ex.x - 42, ex.y], [ex.x, ex.y - 16], [ex.x + 42, ex.y], [ex.x, ex.y + 16]];
-        for (const [hx, hy] of pts) {
-          ctx.beginPath();
-          for (let i = 0; i < 6; i++) {
-            const a = Math.PI * (0.5 + i / 3);
-            ctx.lineTo(hx + HEX_RX * Math.cos(a), hy + HEX_RY * Math.sin(a));
-          }
-          ctx.closePath();
-          ctx.fillStyle = `rgba(${washRgb}, ${baseAlpha.toFixed(3)})`;
-          ctx.fill();
-          ctx.lineWidth = 1.1;
-          ctx.strokeStyle = seamCol;
-          ctx.stroke();
-        }
+      const slot = hovered ? '_cache1' : '_cache0';
+      let c = ex[slot];
+      if (!c || c.w !== window.WORLD_W || c.h !== window.WORLD_H) {
+        c = ex[slot] = renderExitCarpetCache(ex, hovered);
       }
+      ctx.drawImage(c.cv, c.x, c.y);
     }
-    ctx.restore();
   }
 
   // Draw photorealistic textured building overlay (`roofImg` + `roofRect`) when supplied, falling back cleanly if omitted
@@ -719,6 +747,31 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         return;
       }
     }
+    if (b._roofCache) {
+      ctx.drawImage(b._roofCache.cv, b._roofCache.x, b._roofCache.y);
+      return;
+    }
+    const pts = [...(b.roofPoly || []), ...(b.interiorPoly || [])];
+    if (b.roofRect && !pts.length) pts.push([b.roofRect[0], b.roofRect[1]], [b.roofRect[2], b.roofRect[3]]);
+    let bx0 = 0, by0 = 0, bx1 = window.WORLD_W, by1 = window.WORLD_H;
+    if (pts.length) {
+      bx0 = Math.floor(Math.min(...pts.map(p => p[0]))) - 28;
+      by0 = Math.floor(Math.min(...pts.map(p => p[1]))) - 36;
+      bx1 = Math.ceil(Math.max(...pts.map(p => p[0]))) + 36;
+      by1 = Math.ceil(Math.max(...pts.map(p => p[1]))) + 32;
+    }
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, bx1 - bx0);
+    cv.height = Math.max(1, by1 - by0);
+    const g = cv.getContext('2d');
+    g.translate(-bx0, -by0);
+    paintProceduralRoof(g, b);
+    if (!b.roofLabel || !document.fonts || document.fonts.status === 'loaded') {
+      b._roofCache = { cv, x: bx0, y: by0 };
+    }
+    ctx.drawImage(cv, bx0, by0);
+  }
+  function paintProceduralRoof(ctx, b) {
     if (b.roofPoly && b.roofPoly.length >= 4) {
       const lerp2 = (a, c, t) => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t];
       const tracePoly = (pts, dx = 0, dy = 0) => {
@@ -1000,9 +1053,15 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   window._zoneAnimating2274 = () => {
     const z = currentZone();
     if (!z) return false;
-    if (z.mapper?.animating?.())return true;
+    if (z.mapper?.animating?.()) return true;
     if (z.buildings?.some(b => b.roofAlpha > 0.01 && b.roofAlpha < 0.99)) return true;
-    if (z.actors?.some(a => a.patrol && !isNpcDead(a.id, z.id))) return true;
+    if (z.zoneActors?.some(a => {
+      if (!a.patrol || a.patrol.length < 2) return false;
+      if (a.hiddenWhen && a.hiddenWhen()) return false;
+      if (a.showWhen && !a.showWhen()) return false;
+      if (isNpcDead(a.id, z.id)) return false;
+      return a._movingPose > 0 || !(a._pauseT > 0);
+    })) return true;
     return false;
   };
   function updateAndDrawRoofs(z, dt) {

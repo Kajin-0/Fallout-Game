@@ -798,7 +798,7 @@ const combatPages=(()=>{
           // in Chromium. A local Blob lets the decoder do that work off-thread.
           let src=im;
           if(im.src.startsWith('data:'))src=await (await fetch(im.src)).blob();
-          else if((window.mapperSession||window.mapperFidelity)&&im.src.startsWith(location.origin+'/')){
+          else if((location.protocol==='http:'||location.protocol==='https:')&&im.src.startsWith(location.origin+'/')){
             const response=await fetch(im.src,{mode:'same-origin',cache:'force-cache'});
             if(!response.ok)throw Error('Unavailable local combat page');
             src=await response.blob();
@@ -838,21 +838,47 @@ const combatPages=(()=>{
       if(humanFrames[s]&&maleMotion.authored(id))maleMotion.readyPages(s,id,add,s===skin&&id===item);
     }
     weapon(skin,item);
+    add(art.cast[skin],.5);
     add(art.reactions[skin],.44);
-    if(cp)weapon(cp.skin,cp.weapon);
+    if(cp){
+      weapon(cp.skin,cp.weapon);
+      if(cp.skin)add(art.cast[cp.skin],.5);
+    }
     const actors=Object.values(state.npcCombat||{}).filter(t=>t.zoneId===zone&&!t.dead);
-    for(const t of actors)if(t.skin==='Combat')weapon(t.skin,t.weapon);
-    if(!window.mapperSession)for(const t of actors)if(t.appearance)add(Appearance.page(t.appearance),.52);
+    const zoneDef=window.SERVANTS_ZONES?.[zone];
+    const zoneSkins=new Set();
+    if(zone==='processingGate'){
+      if(npc?.skin)zoneSkins.add(npc.skin);
+      if(typeof walker19==='object'&&walker19?.skin)zoneSkins.add(walker19.skin);
+      if(typeof crew==='object'&&Array.isArray(crew))for(const w of crew)if(w?.skin)zoneSkins.add(w.skin);
+      zoneSkins.add('Jacket');
+      if(art.rad)add(art.rad,.5);
+    }else if(zoneDef?.zoneActors){
+      for(const a of zoneDef.zoneActors){
+        if(a.hiddenWhen&&a.hiddenWhen())continue;
+        if(a.showWhen&&!a.showWhen())continue;
+        if(a.skin)zoneSkins.add(a.skin);
+      }
+    }
+    for(const t of actors){
+      if(t.skin)zoneSkins.add(t.skin);
+      if(t.skin==='Combat')weapon(t.skin,t.weapon);
+    }
+    if(!window.mapperSession){
+      for(const t of actors)if(t.appearance)add(Appearance.page(t.appearance),.52);
+      if(zoneDef?.zoneActors)for(const a of zoneDef.zoneActors)if(a.appearance)add(Appearance.page(a.appearance),.52);
+    }
     for(const t of actors)if(t.skin!=='Combat')weapon(t.skin,t.weapon);
     if(!maleMotion.authored(item))add(art.strikes[skin]);
-    if(!window.mapperSession){
-      for(const t of actors)if(t.appearance)add(art.cast[t.skin],.46);
-      for(const [im,bm] of pages)if(!next.has(im))discard(im,bm);
-    }else{
-      for(const im of next.keys()){
-        const bm=pages.get(im);
-        if(bm){pages.delete(im);pages.set(im,bm)}
-      }
+    for(const s of zoneSkins){
+      if(s==='Radscorpion'){if(art.rad)add(art.rad,.5);}
+      else if(typeof cityCast==='object'&&cityCast.has(s)){add(cityCast.page(s),.5);}
+      else if(art.cast[s]){add(art.cast[s],.5);}
+    }
+    if(typeof yardDog==='object'&&yardDog.here?.()){const dp=yardDog.page?.();if(dp)add(dp,.5);}
+    for(const im of next.keys()){
+      const bm=pages.get(im);
+      if(bm){pages.delete(im);pages.set(im,bm)}
     }
     wanted=next;fill();
     window.mapperSession?.api.warmMotion?.();
