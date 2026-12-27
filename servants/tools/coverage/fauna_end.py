@@ -51,7 +51,7 @@ TAIL={'Chunk':[9,31,44,41,35,32,38,45,39,45,32,19,8],
 
 class AnimalStage(Stage):
     def __init__(self,root,actor):
-        self.small=actor=='Rat'
+        self.small=actor in ('Rat','Dog')
         if self.small:
             self.r=Rodent(root,actor)
             self.rig=s=self.r.native
