@@ -471,8 +471,37 @@ function registeredTakes(registry,styled=false){
  // Once a legal approach is complete, reuse the registered gate
  // interaction. The mapper still resolves keys, collisions and contents.
  // An unsupported fixture, outfit or UI path keeps its original handling.
+ // Use the existing gate hand exposure only at an actual approach.
+ // Internal dialogue calls, lockouts and map crossings bypass this path.
+ const fixtures={
+  vcMaintenance:{maintTerminal:'use'},
+  vcVault8:{vault8MedLocker:'use'},
+  vcDowntown:{patronRegistry:'use'},
+  vcCouncilChamber:{chamberRelay:'use'},
+  stacksTenements:{cellarHatch:'pickup'},
+  vcPerimeterRidge:{ridgeWaybill:'pickup'},
+  vcOverflowCistern:{connarFootlocker:'pickup'},
+  outerCourtyard:{stampPress:'use'}
+ };
+ function districtReach(skin,item){
+  if(item.kind!=='prop'||item.zoneId!==window.ACTIVE_ZONE_ID||state.story?.imprisoned||
+     state.poison>0||reduced||inBattle()||state.room||state.ending||modal.open||
+     player.moving||!supported()||!registry[skin]||!art.interactions?.[skin])return false;
+  const zone=fixtures[item.zoneId];
+  if(!zone||!Object.hasOwn(zone,item.id))return false;
+  const prop=window.SERVANTS_ZONES[item.zoneId]?.zoneProps?.[item.id];
+  if(!prop?.anchor||player.cell!==nearest(...prop.anchor)||prop.hiddenWhen?.())return false;
+  const owner=state,cell=player.cell;
+  return playMotion37(zone[item.id],()=>{
+   if(state===owner&&item.zoneId===window.ACTIVE_ZONE_ID&&player.cell===cell&&
+      !state.ending&&!modal.open&&!prop.hiddenWhen?.()){
+    window.runZoneAction(item.zoneId,item.id,item);
+   }
+  });
+ }
  function reach(m,item){
   const session=window.mapperSession,skin=playerSkin();
+  if(!m)return districtReach(skin,item);
   if(!session||session.zone?.mapper!==m||!m.interact||!item.goal||item.kind==='actor'||
      reduced||inBattle()||state.room||state.ending||modal.open||player.moving||
      !supported()||!registry[skin]||!art.interactions?.[skin])return false;
