@@ -254,12 +254,12 @@ function registeredTakes(registry,styled=false){
   const x=mark[0]*size,y=mark[1]*size;
   const [tx,ty]=targetAimPoint(a.wall||a.target||activeTarget()||state.combat.foe,a.high,a.part);
   // Estimate distance along the projected bore using the shared
-  // 1.077 m grip-to-vent length. Each close view is a new depth pass
+  // registered grip-to-vent length. Each close view is a new depth pass
   // of the same cloud, including the dark outer edge of strip 94.
   const d=Math.hypot(mark[0]-grip[0],mark[1]-grip[1]);
   const u=(mark[0]-grip[0])/d,v=(mark[1]-grip[1])/d;
   const range=Math.max(0,(tx-base[0]-x)*u+(ty-base[1]-y)*v)+(a.wall?0:.09*h);
-  const metres=1.077*range/(d*size);
+  const metres=(shot.ventLength??1.077)*range/(d*size);
   const which=metres<1.3?0:metres<2.55?1:metres<4?2:3;
   const volume=near?.[which]||light;
   // Retain the exact wall cut. Smoke can disperse around the target.

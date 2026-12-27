@@ -21,14 +21,15 @@ import fire_stream
 
 
 class PlayerBaker(Baker):
+    implements={}
     def render(self, layer=None):
         if self.r.prop is not None:
-            custom=attachment(self.r.prop[0])
+            custom=self.implements.get(self.r.prop[0]) or attachment(self.r.prop[0])
             if custom:self.r.accessory=custom
         return super().render(layer)
 
 
-def render(root, folder, dest, actor, keys, scale, sample):
+def render(root, folder, dest, actor, keys, scale, sample, *, implements=None, profile=None):
     start=time.monotonic()
     dest=dest/actor
     dest.mkdir(exist_ok=True,parents=True)
@@ -40,6 +41,11 @@ def render(root, folder, dest, actor, keys, scale, sample):
     b=PlayerBaker(rig)
     b.ppm*=scale
     stamp=receipt(rig,b)
+    if implements:
+        if not profile or not all(k.split('/')[0] in implements for k in keys):
+            raise ValueError('Missing equipment profile')
+        b.implements=implements
+        stamp['equipment']=profile
     flash=file_hash(Path(__file__).with_name('emission.py'))
     stamp['overlay']={p.name:file_hash(p) for p in (Path(__file__),Path(__file__).with_name('launcher_prop.py'),
                                                         Path(__file__).with_name('prop_registry.py'))}

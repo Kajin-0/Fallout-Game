@@ -33,7 +33,7 @@ def local(cache,dest,actor,key):
     to.symlink_to(src.resolve())
 
 
-def build(path,old,prev,here,tags,city=True,more=None,*,sfx_donor):
+def build(path,old,prev,here,tags,city=True,more=None,*,sfx_donor,ordnance=None):
     root=Path.cwd()
     from portable import sound_tables
     assert not sfx_donor.resolve().is_relative_to(root)
@@ -60,7 +60,7 @@ def build(path,old,prev,here,tags,city=True,more=None,*,sfx_donor):
             if actor!='T51b':local(indices,cache,actor,key)
             groups.setdefault((source,actor),[]).append(key)
         extra.extend([[str(d),','.join(keys),actor] for (d,actor),keys in groups.items()])
-    attach(read(prev/'masters/projected80.json'),prev/'bakes',prev/'registration/projected83')
+    layers=[(read(prev/'masters/projected80.json'),prev/'bakes',prev/'registration/projected83')]
     for tag in tags:
         assert re.fullmatch(r'[A-Za-z0-9_-]+',tag)
         records=read(here/'metrics'/(tag+'-bank.json'))
@@ -69,15 +69,33 @@ def build(path,old,prev,here,tags,city=True,more=None,*,sfx_donor):
             assert page['revision']==r['revision'] and not page['partial']
             assert r['actor'] in (*SUITS,'Peasant','T51b') and page['head_raster']<6e-7 and page['head_local']<1e-10
             r['atlas']=tag
-        attach(records,here/'bakes',here/'registration'/tag)
+        layers.append((records,here/'bakes',here/'registration'/tag))
+    issue={'removed':{},'changes':{}}
+    if ordnance:
+        from class_patch import replace
+        layers,issue=replace(here,ordnance,layers)
+    for rows,store,indices in layers:attach(rows,store,indices)
     stage(path,old/'bakes/registered-3/Combat',prev/'bakes/native10',[],extra,
           [cache,prev/'metrics/views1.json'],prev/'bakes/animals2',prev/'bakes/olive3',private=(cues,proof))
     result=read(path/'build.json')
     assert before['overlays']==result['overlays']
-    for name,row in before['takes'].items():assert result['takes'][name]==row
+    for name,row in before['takes'].items():
+        if name in issue['removed']:
+            assert name not in result['takes'] and row['receipt']==issue['removed'][name]
+        else:assert result['takes'][name]==row
+    if ordnance:
+        for actor,group in issue['changes'].items():
+            for clip,item in group.items():
+                assert result['takes'][item['installed']]['receipt']==item['receipt']
+        result['ordnance']=issue
+        (path/'build.json').write_text(json.dumps(result,indent=1)+'\n')
     for actor,clips in before['actors'].items():assert set(clips)<=set(result['actors'][actor])
     for actor,clips in before['styles']['actors'].items():
-        for key,record in clips.items():assert result['styles']['actors'][actor][key]==record
+        for key,record in clips.items():
+            new=result['styles']['actors'][actor][key]
+            if key in issue['changes'].get(actor,{}):
+                assert dict(new,receipt=record['receipt'])==record
+            else:assert new==record
     for key in ('before','calibration','textures'):assert result['styles'][key]==before['styles'][key]
     opts=dict(floors=old/'bakes/floor-v1',ends=here/'bakes/break01',actors=(*SUITS[1:],'Peasant'))
     if city:opts['workwear']=(here/'bakes/women01',here/'metrics/workwear-match.json')
@@ -92,6 +110,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     for k in ('dest','a01','a02','a03'):p.add_argument(k,type=Path)
     p.add_argument('--overlay',nargs='*',default=[])
+    p.add_argument('--ordnance')
     p.add_argument('--blast',type=Path)
     p.add_argument('--adult',type=Path)
     p.add_argument('--caravan',type=Path)
@@ -99,4 +118,4 @@ if __name__=='__main__':
     p.add_argument('--stance',type=Path)
     p.add_argument('--lair',type=Path)
     a=p.parse_args()
-    build(a.dest.resolve(),a.a01.resolve(),a.a02.resolve(),a.a03.resolve(),a.overlay,more=dict(blast=a.blast,adult=a.adult,caravan=a.caravan,stance=a.stance,lair=a.lair),sfx_donor=a.sfx_donor)
+    build(a.dest.resolve(),a.a01.resolve(),a.a02.resolve(),a.a03.resolve(),a.overlay,more=dict(blast=a.blast,adult=a.adult,caravan=a.caravan,stance=a.stance,lair=a.lair),sfx_donor=a.sfx_donor,ordnance=a.ordnance)

@@ -103,6 +103,7 @@ class Deck:
         self.game=[a.before/'servants',a.after/'servants']
         self.registry=[readjs(p/'engine/male.js','window.actorTakes=registeredTakes(') for p in self.game]
         self.book=readjs(self.game[1]/'engine/male.js','window.fieldMotion=fieldClips(')
+        self.issue=load(a.after/'build.json').get('ordnance',{})
         self.origin={};self.notes={}
         self.regular={v['id']:v for v in self.data1['actors']}
 
@@ -241,7 +242,9 @@ class Deck:
                     if take.get('native'):
                         assert key in self.rows[actor]['clips']
                         continue
-                    if n and key in self.registry[0].get(actor,{}):
+                    issue=n and self.issue.get('changes',{}).get(actor,{}).get(key)
+                    if issue:assert take['src']==issue['installed']
+                    if n and not issue and key in self.registry[0].get(actor,{}):
                         assert take==self.registry[0][actor][key],(actor,key)
                         continue
                     pose=self.pose.get((actor,key),{})
@@ -273,6 +276,9 @@ class Deck:
                     else:note='A02 equipment registry. Preview durations may differ from the event clock.'
                     if n and key.endswith('/Dodge') and not (actor=='T51b' and group=='sling01'):
                         status=READY;note='Registered reaction. No A03 combat miss in the paired firing sample.'
+                    if issue:
+                        note+=(' Shared shaft length corrected from strips 90 and 92.' if key.startswith('heavy/')
+                               else ' Shoulder tube corrected from strips 103 and 110.')
                     if n and group in ('maghit01','reelfit01'):
                         note=('Front and rear in order. End a turn within reach to take a hit. '+
                               'Held pose inferred from the same actor. Each half ends at the existing idle.'
@@ -299,6 +305,11 @@ class Deck:
                             nkeys=4 if key.startswith('smg10/') else 5
                             x['a']=self.prior(actor,key.replace('/Lower','/Raise'),'a',list(reversed(range(nkeys))))
                         assert x['a'] is not None
+                    if issue and x['a'] is not None:x['change']='Revised'
+                    if issue and actor=='T51b' and key.endswith('/Reel'):
+                        x['change']='Revised'
+                        x['a']=self.hit_prior(actor,key,numeric[actor])
+                        x['two_hits']=True
                     if n and group in ('reelfit01','maghit01'):
                         x['change']='Revised'
                         x['a']=self.hit_prior(actor,key,numeric[actor])

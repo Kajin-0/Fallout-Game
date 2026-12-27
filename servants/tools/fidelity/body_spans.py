@@ -60,7 +60,7 @@ def ownership(q, masks):
 def triangles(q,key,m,meta,flags):
     clip,idx=key.split(':')
     q.restore(clip,int(idx),m,meta)
-    q.accessory=attachment(clip.split('/')[0])
+    q.accessory=getattr(q,'issued_prop',None) or attachment(clip.split('/')[0])
     bind(q,meta)
     v=q.deform()
     h,t,_=hands.combine(q)
@@ -103,6 +103,16 @@ def build(root, rows, banks, atlas, target, camera, actor, only):
                         receipt['verification']['weights']!=q.body_weights or receipt['key']!=k or
                         receipt['head_local']>1e-8 or receipt['head_raster']>1e-5):
                     raise ValueError('Different body surface, atlas or action revision')
+                q.issued_prop=None
+                issue=receipt['verification'].get('equipment')
+                if issue:
+                    import ordnance
+                    from verify_props import fingerprint
+                    family=k.split('/')[0]
+                    if (file_hash(Path(ordnance.__file__))!=issue['recipe'] or
+                            fingerprint(ordnance.model(family))!=issue['models'][family]):
+                        raise ValueError('Different rigid equipment for the appearance pass')
+                    q.issued_prop=ordnance.equipped
                 signature=digest([file_hash(plate),tools])
                 if dest.exists():
                     if json.loads(dest.read_text())['signature']==signature:continue
