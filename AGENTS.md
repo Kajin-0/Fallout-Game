@@ -19,6 +19,32 @@ This applies to every contributor, campaign, prototype destined for play, backlo
 - **Story.** Write original characters, locations, quests, dialogue and consequences. Preserve the classic setting’s dry humor, scarcity, local politics and freedom of approach. Let the new story give familiar places a reason to change.
 - **Engineering.** Modern tools, efficient rendering, reliable saves, robust tests and better performance are welcome. Keep editor conveniences separate from the player experience. Use authorized project materials and keep private references, assets, audio, masters and builds outside public Git.
 
+## Decisions future campaigns must preserve
+
+Before proposing an improvement, check whether an earlier pass already tried it. A deliberate pause, a silent action or a shared silhouette can be part of the design. When a proposal touches one of these decisions, include the relevant check in the existing acceptance record. Historical revisions explain the decision. Keep later approved fixes when applying it.
+
+### Characters and movement
+
+- **Rig 02–03.** A smoother walk lost the deliberate rhythm of the supplied sprites. Compare the contact poses, held frames and step timing at normal speed in all six views. Extra interpolation can make a technically fluid walk fail this test.
+- **Rig 04–05.** The armored figure still looked wrong without its textures. Rebuilding the human underneath and fitting the plates around the body addressed the proportions. Check an untextured silhouette before spending time on surface detail.
+- **Rig 06.** The supplied standing and walking art established the scale, stance and movement. A shared 3D skeleton made that work reusable. Judge the final projected sprite against the art, even when the rig looks convincing in Blender.
+- **R16** (`b2d9580`). The rifle handoff, finger placement and suit inseam needed attention as the actor stopped and restarted. Inspect the frames between poses for slipping grips and pinched fabric. Preserve the accepted Vault 13 Male body while correcting contact.
+- **R18–R21.** The first broad armor reshaping overshot and prompted a return to R16. Later passes addressed bulky Metal limbs, a shortened Leather torso and arm distortion. Compare front, side and rear views with the accepted fit, then watch the jacket wipe and Metal weapon poses. Keep each outfit’s original mesh and texture intact.
+- **A02 movement.** Animated heading changes were proposed and explicitly ruled out. Switching directly between six facings preserves the classic response to a command. Do not add turn frames, acceleration or blending to fill an apparent gap.
+
+### Sound, controls and equipment
+
+- **Build 30** (`fbf01fb`). Earlier builds synchronized footsteps. Review found that the supposed walking cue belonged to an idle fidget. Keep ordinary player walking, running and ground movement clicks silent. Verify sound against the actual event before assigning a cue.
+- **Build 34** (`d469176`). Build 32 added fist and boot artwork. Removing it restored readable brass action names. Unequip both hands and cycle Punch and Kick to verify that the weapon box stays text-only in unarmed modes.
+- **Build 35** (`f1ae544`). The mechanical AC roll conveys the effect of unspent AP. End a turn with AP remaining, watch AC rise and return on the next turn, then leave combat and check that the AP lights go dark.
+- **Inventory** (`cf8baa7`). Newly illustrated variants displaced familiar designs. Restore the recognizable shape and detail from supplied originals for established items. Preserve approved remasters and reserve fresh designs for genuinely new items, including original quest objects.
+- **A02 held weapons** (`db65439`). Item-specific shotgun and laser rifle trials confused inventory identity with the silhouette visible in play. Check the shared rifle against actor blocks 76–84 and the Flamer and M60 waist carry against 85–94. Switch items and outfits in play. The shared geometry should persist while the appropriate discharge and gameplay behavior change.
+
+### World and story
+
+- **Vault City and Gecko.** Attractive scenery alone left familiar towns hard to recognize. Before adding detail, trace the approach, entrances, landmarks and routes a returning player would remember. Explain changes through events by 2274. Verify that the player can explore and discover places independently of the main quest.
+- **Act I** (`2d9f774`). Repeated paperwork diluted the stakes. Give a choice consequences the player can encounter, including failure and alternate solutions. New stories can carry the setting’s political satire, psychological horror and dark humor without making every local problem part of the main plot.
+
 ## Long campaigns and acceptance
 
 Read this file before planning, after a context reset and before promoting changes. If working from a parent directory or older branch, read the current project instructions explicitly. Follow [the master plan](MASTER_PLAN.md) and [progress record](PROGRESS.md) for ownership and workflow. Respect isolated worktrees and the current assignment.
