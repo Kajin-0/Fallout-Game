@@ -2991,13 +2991,14 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
     return;
   }
   // Keep the response and targeting outline on the same source cell.
-  const response=workerPunch(t)??workerResponse(t);
+  const response=workerPunch(t)??workerResponse(t)??window.actorTakes?.partnerHit?.(t)??null;
   if(response!==null&&g===ctx&&!useLocalOrigin&&!isHovered){
     return drawCast(skin,row,response,x,y,h,false,t.id,id);
   }
   let pose=0;
   const volley=has3D&&partyShot(t);
-  const reply=has3D&&(window.mapperSession?.tactics?.reply(t)||(volley&&!volley.dedicated&&volley));
+  const answer=has3D&&window.actorTakes?.answer?.(t);
+  const reply=has3D&&(window.mapperSession?.tactics?.reply(t)||answer||(volley&&!volley.dedicated&&volley));
   const carried=has3D&&t===state.companion?window.actorTakes?.ally?.(t,reply):null;
   if(response!==null)pose=response;
   else if(carried)pose=carried;
@@ -3049,7 +3050,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
   if(g===ctx&&!useLocalOrigin&&typeof pose==='string'&&t.isNpc&&
      t!==state.companion&&maleMotion.equipped(t)){
     drawCast(skin,row,pose,gx+jitter,gy,h,false,t.id,id);
-    const a=state.combat.action;
+    const a=answer||state.combat.action;
     if(a?.kind==='npcShoot'&&a.attacker===t){
       g.save();g.translate(Math.round(gx+jitter),Math.round(gy));
       maleMotion.discharge(g,skin,row,pose,h,a);
@@ -3443,6 +3444,7 @@ function endTurn(){
   const c=state.combat;
   c.guard=c.ap;c.ap=0;c.turn='enemy';hint('');
   const hostiles=orderedHostiles();
+  if(hostiles.some(t=>t.isNpc))window.actorTakes?.watchPartner?.(state.companion);
   // Panicked non-combatants keep fleeing turn by turn if still within sight of the player.
   for(const t of getZoneHumanCombatants()){
     if(!t.dead&&t.hp>0&&!t.hostile&&!t.weapon&&!t.brawler&&!t.ko&&!t.stun&&!t.escape&&
@@ -4248,7 +4250,10 @@ function resolveCompanionFire(cp,target,recover=false,shotsUsed=1,ammoType=null)
   const wLabel=wId?(goods[wId]?.name||wId):'bare fists';
   if(res.hit&&res.damage>0){
     target.hp=Math.max(0,target.hp-res.damage);
-    if(target.isNpc)target.hitT=.28;
+    if(target.isNpc){
+      target.hitT=.28;
+      window.actorTakes?.noteImpact?.(target,cp,window.mapperSession?.tactics?.reply(cp)||partyShot(cp));
+    }
     spawnFloat16(target,'−'+res.damage,'info');
     update(cp.name+(isRanged?' fires ':' strikes with ')+wLabel+(isRanged?' into ':' against ')+(target.name||'Radscorpion')+' for '+res.damage+' damage!');
     if(target.hp<=0){
@@ -4520,7 +4525,9 @@ function npcEnemyAction(e){
         spawnFloat16(cpTarget,'MISS','miss');
         update(e.name+' attacks '+cpTarget.name+' and misses.');
       }
-      nextAction('wait',.64);return;
+      nextAction('wait',.64);
+      window.actorTakes?.exchange?.(c.action,e,cpTarget,wId,res);
+      return;
     }
   }
   // Ranged armed NPCs shoot if in range & clear LOS

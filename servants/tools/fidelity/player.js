@@ -457,6 +457,78 @@ function registeredTakes(registry,styled=false){
   if(!received.has(a))received.set(a,bank?.[clip]?.frames[i]?tag:null);
   return received.get(a)===tag&&bank?.[clip]?.frames[i]?key(clip,i):null;
  }
+ // An enemy can attack a companion without entering npcShoot. It resolves
+ // instantly and schedules a wait. The wait is the only clock here. Its
+ // identity also drops the response on interruption, load or a new turn.
+ const exchanges=new WeakMap(),returns=new WeakMap();
+ const exchangeSkin=skin=>['Vault','Combat','Metal','Leather','Jacket'].includes(skin);
+ function watchPartner(t){
+  if(!t||t.dead||t.downed||reduced||!supported()||!exchangeSkin(t.skin))return;
+  if(t.weapon&&!(t.id==='bex'&&t.weapon==='pistol'))prepare(t.skin,t.weapon);
+ }
+ function exchange(a,source,target,id,result){
+  if(a?.kind!=='wait'||reduced||!supported()||target!==state.companion)return;
+  // The field tactics controller already owns the gunner there.
+  const shoot=!window.mapperSession?.tactics&&!result.fumble&&goods[id]?.weapon?.capacity&&
+    id===source.weapon&&maleMotion.authored(id)&&maleMotion.equipped(source);
+  // An equipped shooter can be the next recipient. Preload its own
+  // reaction during this wait, leaving the inventory and slot unchanged.
+  if(shoot&&exchangeSkin(source.skin))prepare(source.skin,id);
+  if(result.hit&&result.damage>0&&target.downed)maleMotion.beginFall(a,target);
+  const hurt=result.hit&&result.damage>0&&target.hp>0&&exchangeSkin(target.skin);
+  if(!shoot&&!hurt)return;
+  const incoming=toward(source.x-target.x,source.y-target.y);
+  const shot=shoot?{attacker:source,kind:'npcShoot',weapon:id,wind:.2,span:.61,contact:true}:null;
+  exchanges.set(a,{shot,target,id:target.weapon,skin:target.skin,
+    reaction:hurt?counterReaction(true,target.dir??2,incoming):null});
+ }
+ function answer(t){
+  const wait=state.combat.action,shot=exchanges.get(wait)?.shot;
+  if(!shot||shot.attacker!==t||shot.weapon!==t.weapon||t.dead||t.prone||t.downed||t.ko||
+     t.attackPose||t.movingPose||reduced||!inBattle()||!supported()||
+     !maleMotion.equipped(t)||wait.t>=shot.span-shot.wind)return null;
+  shot.t=shot.wind+wait.t;
+  return shot;
+ }
+ function noteImpact(t,cp,reply){
+  if(!reply||reduced||!supported()||!(t.hp>0)||!t.isNpc||!exchangeSkin(t.skin)||
+     !maleMotion.authored(t.weapon)||!maleMotion.equipped(t))return;
+  const hit=counterReaction(true,t.dir??2,toward(cp.x-t.x,cp.y-t.y));
+  returns.set(t,{cp,reply,hit,id:t.weapon,skin:t.skin});
+ }
+ function returnHit(t){
+  const mark=returns.get(t);
+  if(!mark)return null;
+  const {cp,reply,hit,id,skin}=mark;
+  if(!(t.hitT>0)||!inBattle()||cp!==state.companion||id!==t.weapon||skin!==t.skin||
+     (window.mapperSession?.tactics?.reply(cp)||partyShot(cp))!==reply){
+   returns.delete(t);
+   return null;
+  }
+  if(reduced||t.dead||t.downed||t.ko||t.prone||t.movingPose||t.attackPose||
+     !maleMotion.equipped(t)||!supported()||window.mapperSession?.tactics?.reply(t))return null;
+  const i=clipFrame(hit,1-t.hitT/.28),plain=playerCell(skin,i);
+  if(plain===0)return null;
+  if(humanFrames[skin]?.[group(id)+'/React'])return maleMotion.recoil(id,plain);
+  const pose=impactPose(mark,available(skin,id),skin,id,plain);
+  if(pose)activate(skin,pose.slice(1).split(':')[0]);
+  return pose;
+ }
+ function partnerHit(t){
+  if(t!==state.companion)return returnHit(t);
+  const a=state.combat.action,r=exchanges.get(a);
+  if(!r?.reaction||t!==r.target||t!==state.companion||a.t>=.28||t.skin!==r.skin||
+     t.weapon!==r.id||t.dead||t.prone||t.downed||t.ko||t.movingPose||t.attackPose||
+     reduced||!inBattle()||!supported())return null;
+  const skin=t.skin,id=t.weapon,i=clipFrame(r.reaction,a.t/.28),plain=playerCell(skin,i);
+  // Trix's dedicated pistol is holstered until her own turn.
+  if(!id||t.id==='bex'&&id==='pistol')return art.reactions?.[skin]?plain:null;
+  if(plain===0)return null;
+  if(humanFrames[skin]?.[group(id)+'/React'])return maleMotion.recoil(id,plain);
+  const pose=impactPose(a,available(skin,id),skin,id,plain);
+  if(pose)activate(skin,pose.slice(1).split(':')[0]);
+  return pose;
+ }
  function defend(t,a){
   // Request the target's outfit during the existing windup. The outcome
   // and direction only become eligible when the real blow actually lands.
@@ -625,5 +697,5 @@ function registeredTakes(registry,styled=false){
    if(window.mapperSession===session&&session.zone.mapper===m&&m.closeTo(item,player))m.use(item.id,item);
   });
  }
- return Object.freeze({defend,armedAlly,closeAlly,noteReply,ally,allyLight,reach,prepare,portrait,native,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
+ return Object.freeze({exchange,answer,noteImpact,partnerHit,watchPartner,defend,armedAlly,closeAlly,noteReply,ally,allyLight,reach,prepare,portrait,native,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
 }

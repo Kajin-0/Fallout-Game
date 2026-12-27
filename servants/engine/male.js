@@ -497,23 +497,27 @@ const maleMotion = (() => {
  // turn extension or second impact. Imported prone actors start on the floor.
  const falls=new WeakMap(),landed=new WeakSet();
  function beginFall(a,t){
-  if(reduced||!t.isNpc||t.isRat||t.isDog||t.dead||t.ko>0||!t.prone||
+  // A downed companion already owns the whole wait after the attack.
+  // No extra wait, prone flag, saved phase or damage event is needed.
+  const partner=t===state.companion&&t.downed&&a?.kind==='wait';
+  if(reduced||t.isRat||t.isDog||t.dead||t.ko>0||(!partner&&(!t.isNpc||!t.prone))||
      !['Vault','Combat','Metal','Leather','Jacket'].includes(t.skin))return;
   const front=t.faceDown,clip=front?'Forward':'Back',count=front?6:10;
   // The regular player knockdown uses .67 s. In a shorter recovery,
   // only use the strip when each column still has a 25 Hz exposure.
-  const span=Math.min(.67,a.span-a.wind);
+  const wind=partner?0:a.wind,span=Math.min(.67,a.span-wind);
   if(!(span>=count/25)||humanFrames[t.skin]?.['body/'+clip]?.length!==count)return;
-  falls.set(a,{target:t,front,clip,span,count});
+  falls.set(a,{target:t,front,clip,span,count,wind,partner});
   landed.add(t);
  }
  function shadeFall(g,t,skin,row,pose,h){
-  if(t.prone&&landed.has(t))shade(g,skin,row,pose,h);
+  if((t.prone||t.downed)&&landed.has(t))shade(g,skin,row,pose,h);
  }
  function falling(a,t){
   const f=falls.get(a);
-  if(!f||f.target!==t||!t.prone||t.dead||t.faceDown!==f.front||reduced)return null;
-  const elapsed=a.t-a.wind;
+  if(!f||f.target!==t||t.dead||t.faceDown!==f.front||reduced)return null;
+  if(f.partner?(!t.downed||t!==state.companion):!t.prone)return null;
+  const elapsed=a.t-f.wind;
   if(elapsed<0||elapsed>=f.span)return null;
   return body(f.clip,Math.min(f.count-1,Math.floor(f.count*elapsed/f.span)));
  }
