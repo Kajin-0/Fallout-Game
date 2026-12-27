@@ -31,6 +31,7 @@
 #survey text{font:600 16px system-ui,sans-serif;paint-order:stroke;stroke:#1e271f;stroke-width:5px;stroke-linejoin:round;fill:#f0e6c7}
 #survey .pin{stroke:#c8d0ad;fill:#232e1f;stroke-width:2}
 #survey .pin[data-post]{cursor:pointer}
+#survey .pin:not([data-post]){pointer-events:none}
 #survey .pin:is(.chosen,:hover,:focus-visible){stroke:#ffe19e;fill:#fbce76;outline:none}
 #survey .pin.stamped{fill:#c0ccac;stroke:#323a2a}
 #survey :is(.chosen,.current,:hover.pin) text{fill:#ffda87}

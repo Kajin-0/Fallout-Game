@@ -52,22 +52,27 @@ export function chartParty(routes,r){
 }
 export function checkSurvey(record,root){
   const {road:r,state:s}=record,routes=root.routes,sv=r.survey,t=r.trip
-  if(sv===undefined){ensure(!t?.walk,'Missing survey');return}
+  if(sv===undefined){
+    ensure(!t?.walk&&!record.field?.visit?.here?.startsWith('outcrop-'),'Missing survey')
+    return
+  }
   ensure(object(sv)&&r.filed!=null&&sv.version===1&&sv.plate===signature(routes),
     'The saved survey uses a different chart. Open its original project.')
   ensure(typeof sv.fog==='string'&&sv.fog.length===fogCols*fogRows&&!/[^012]/.test(sv.fog)&&
     object(sv.seen)&&Object.entries(sv.seen).every(([id,x])=>x===true&&routes.sites[id]?.map&&r.known[id])&&
     integer(sv.walked,0,s.clockMin-r.filed),'Invalid discovery record')
   ensure(Array.isArray(sv.hooks)&&sv.hooks.length<=2&&new Set(sv.hooks.map(c=>c.id)).size===sv.hooks.length&&
-    sv.hooks.every(c=>root.encounters?.some(d=>d.id===c.id)&&integer(c.due,sv.walked+1,sv.walked+20160)&&
+    sv.hooks.every((c,i)=>root.encounters?.some(d=>d.id===c.id)&&!r.events['passed-'+c.id]&&
+      integer(c.due,(i?sv.hooks[i-1].due:sv.walked)+1,sv.walked+20160)&&
       c.state==='ahead'&&['reason','east','bypass'].every(k=>typeof c[k]==='boolean')),'Unknown pending road call')
   if(sv.beacon!==undefined)ensure(typeof sv.beacon==='string'&&sv.seen[sv.beacon]===true,'Unknown signal')
   if(sv.camp!==undefined)ensure(!obstacle(routes,sv.camp),'Invalid position away from town')
   if(sv.local!==undefined)ensure(away(r)&&!R.currentCall(r)&&record.location==='field'&&
     record.field?.visit.here===sv.local&&sv.local===patch(routes,position(routes,r)),'Wrong camp for these coordinates')
   if(!t)return
-  if(!t.walk){ensure(!sv.camp,'A ticket needs a departure post');return}
+  if(!t.walk){ensure(!sv.camp&&!sv.hooks.length,'A ticket needs a departure post');return}
   const {goal,origin}=t.walk
+  ensure(typeof t.to==='string'&&object(t.walk),'Invalid overland destination')
   ensure(t.mode==='foot'&&t.fare===0&&t.from===r.at&&t.id===r.serial&&t.walk.version===1&&
     !obstacle(routes,goal)&&!obstacle(routes,origin)&&integer(t.began,r.filed,s.clockMin)&&
     integer(t.minutes,1,250000)&&integer(t.done,0,Math.min(t.minutes,s.clockMin-t.began,sv.walked))&&

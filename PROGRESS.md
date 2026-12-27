@@ -11,9 +11,11 @@ Updated 2026-12-27 · L01 World authenticity and exploration · [Master plan and
 | Branch | `feature/l01-world-exploration` from verified `061a393e5ff36758fcdd865526ec436f1a4bd674` |
 | UTC | 2026-12-27 02:24:12, research cutoff 05:54:12, freeze 14:54:12, candidate 15:54:12, stop 16:24:12 |
 | Evidence | Private L01 trial · STATE.json, ACCEPTANCE_MATRIX.md, logs and proof |
-| Next | Run the new-game circuits with both district entrances, then advance the finite extensions. |
+| Next | Exercise the existing regional chain, then extend the ground layouts and borders. |
 
 ### L01 checks
+
+- 03:37 UTC · +73 min · Three independent clean Chromium journeys passed `qa_expedition.cjs`, including the optional entrance. Each reached the Second Auction, handled the examiner, redirected between unmarked surfaces, met the dispatch rider, walked the fan, repaired the exchange, quit, reloaded, returned to the scales and paid $6 once for a 900-minute seat. The three starting seeds differed. See first-expedition, pilot-expedition and third-expedition. The six-site run counted eight calls after its restart plus the outbound rider. Both clocks, ten road directions and thirty open departures passed in rate-2. Earlier rate-1 expected a different rejection message. Adjusted the assertion and checked the actual invalid ledger.
 
 - 03:27 UTC · +63 min · Twelve walking encounters at `0ba3917` were sampled in 12,000 watches and checked separately on actual field pages. The 960 booking pairs matched the original 21-card deck. The F4 Geography proof moved Party Line from 768,314 to 725,371, changed 70 cells and one district and rejected a flooded gate. JSON reimport, IndexedDB reopen and F5 succeeded. The saved project launched into its own slot set and sighted the moved receiver in new pasture. See roll-pass, watch-field-1 and desk-2.
 

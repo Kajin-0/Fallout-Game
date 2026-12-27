@@ -196,7 +196,7 @@ export function districtDesk(panel,tools){
       g.lineWidth=4;g.strokeStyle='#1c2524'
       g.beginPath();g.arc(x,y,hot?7:5,0,Math.PI*2);g.stroke();g.fill()
       const t=(s.map?'':'× ')+s.title
-      const ty=y+(id==='wells'||s.side==='below'?29:-16)
+      const ty=y+(id==='wells'&&!s.side||s.side==='below'||y<50?29:-16)
       g.strokeText(t,x,ty);g.fillText(t,x,ty)
     }
     g.restore()

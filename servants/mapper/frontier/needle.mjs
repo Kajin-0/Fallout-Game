@@ -1,6 +1,6 @@
 import {$,esc} from '../forms.mjs'
 import {span,hour} from './almanac.mjs'
-import {position,station,obstacle} from './bearing.mjs'
+import {position,station,obstacle,darkness} from './bearing.mjs'
 import {paperPoint} from './survey.mjs'
 import {chart,point} from './country.mjs'
 import {preview} from './explore.mjs'
@@ -22,10 +22,12 @@ export function needle(app,permitted,depart){
   function paint(){
     if(!target||!$('reticle')||!permitted())return clear()
     const pos=station(target),area=chart(routes()).at(target)
-    let note='',path='',bad=false
+    let note='',path='',bad=false,rating=''
     try{
       const q=preview(routes(),ledger(),app.live.state,target)
-      note=span(q.minutes)+' · '+hour(q.arrival)+' arrival'+(q.expires?' · crosses expiry':'')
+      note=span(q.minutes)+' · '+hour(q.arrival)+(q.expires?' · crosses expiry':'')
+      const danger=q.path.risk
+      rating=(danger<13?'Quiet':danger<21?'Exposed':'Dangerous')+' ground · '+(darkness(q.arrival)?'night':'day')+' arrival'
       path=q.path.points.map(p=>p.join(',')).join(' ')
     }catch(e){note=e.message;bad=true}
     $('reticle').setAttribute('visibility','visible')
@@ -35,7 +37,7 @@ export function needle(app,permitted,depart){
     card.hidden=false
     card.classList.toggle('other',target[0]<385&&target[1]>426)
     card.innerHTML='<small>'+esc(pos)+'</small><b>'+esc(area?.label||'Survey limit')+'</b><span>'+
-      esc(note)+'</span>'+(area?.rate?'<span>'+esc((area.area?.label||'Open country')+(area.road?' · track':'')+(bad?'':' · '+(keyed?'Enter':'Click')+' to walk'))+'</span>':'')
+      esc(note)+'</span>'+(rating?'<span>'+esc(rating)+'</span>':'')+(area?.rate?'<span>'+esc((area.area?.label||'Open country')+(area.road?' · track':'')+(bad?'':' · '+(keyed?'Enter':'Click')+' to walk'))+'</span>':'')
   }
   function aim(e){
     keyed=false

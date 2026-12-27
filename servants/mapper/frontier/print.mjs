@@ -15,13 +15,11 @@ function field(seed){
 }
 const RGB=s=>[1,3,5].map(v=>parseInt(s.slice(v,v+2),16))
 const palette=Object.fromEntries(Object.entries(landTypes).map(([key,c])=>[key,RGB(c.paint)]))
-const sq=x=>x*x
 function plate(g,w,h,scale,table){
   const seed=table.spec.seed,rough=field(seed),grain=random(seed^9943)
   const print=g.createImageData(w,h),buf=print.data
   const prev=new Float32Array(w),base=new Float32Array(cols*rows*4)
-  // Smooth adjacent land inks. Deep water and scarps are printed separately
-  // at their exact cell edges so the ink never suggests a false crossing.
+  const block=Int8Array.from(table.cells,c=>c.rate?0:c.id==='water'?1:-1)
   table.cells.forEach((c,i)=>base.set([...palette[c.id],c.relief],i*4))
   for(let row=0;row<h;row++){
     const y=row/scale
@@ -45,13 +43,25 @@ function plate(g,w,h,scale,table){
       const sun=(z-left+z-prev[col])*440
       const light=Math.max(-40,Math.min(42,sun))+(edge?band%4?-11:-24:0)
       const wear=(grain()-.5)*19+(mark-.45)*25+(broad-.6)*16+grain1*7
-      if(cell.rate){
-        const farm=cell.id==='farm'&&mark>.36&&Math.floor((x-y*.27)*.42)%3===0
-        const tint=wear+light-(farm?8:0)
-        for(let m=0;m<3;m++)buf[i+m]=(base[t+m]*p+base[a+m]*q+base[b+m]*r+base[d+m]*s+palette[cell.id][m])*.5+tint
+      // Hill wash and adjacent physical cells are independent. The coast
+      // interpolates between cell centers, with a separate waterline so
+      // one-cell islets and notches read even under the unknown-ground veil.
+      const w0=Math.min(cols-1.001,Math.max(0,x/step-.5))
+      const h0=Math.min(rows-1.001,Math.max(0,y/step-.5))
+      const k=(w0|0)+cols*(h0|0),dx=w0%1,dy=h0%1
+      const barrier=lerp(lerp(block[k],block[k+1],dx),lerp(block[k+cols],block[k+cols+1],dx),dy)
+      const level=Math.abs(barrier)+(grain1-.5)*.12
+      if(level>.48){
+        const shade=barrier>0?'water':'scarp'
+        const trim=level<.61?30:level<.7?-14:0
+        const ripples=Math.sin(y*1.6+mark*4)>.91&&grain1>.4
+        const tint=trim+(barrier>0?wear*.65+(ripples?14:0):
+          wear+light*.75+(Math.cos((y+x*.53+mark*8)*2.4)>.4?16:-6))
+        for(let m=0;m<3;m++)buf[i+m]=palette[shade][m]+tint
       }else{
-        const tint=cell.id==='water'?wear*.6+(row%6===0?7:0):wear+light*.55+((row+col)%5===0?18:0)
-        for(let m=0;m<3;m++)buf[i+m]=palette[cell.id][m]+tint
+        const farm=cell.id==='farm'&&mark>.36&&Math.floor((x-y*.27)*.42)%3===0
+        const tint=wear+light-(farm?8:0)+(level>.35?level>.41?23:-18:0)
+        for(let m=0;m<3;m++)buf[i+m]=base[t+m]*p+base[a+m]*q+base[b+m]*r+base[d+m]*s+tint
       }
       prev[col]=left=z
       buf[i+3]=255
@@ -61,18 +71,31 @@ function plate(g,w,h,scale,table){
 }
 function inks(g,table){
   g.lineJoin='round'
-  for(const id of ['water','scarp']){
+  // Sparse engraving from the same field. No outposts, lures or roads are
+  // put on the stock before the party learns about them.
+  const rng=random(table.spec.seed^1119)
+  g.lineWidth=1.1
+  for(let n=0;n<1420;n++){
+    const x=16+rng()*(W-32),y=16+rng()*(H-32)
+    const spot=table.at([x,y])
+    if(spot.road||!spot.rate)continue
     g.beginPath()
-    for(let i=0;i<table.cells.length;i++){
-      if(table.cells[i].id!==id)continue
-      const x=i%cols*step,y=Math.floor(i/cols)*step
-      for(const [dx,dy,a,b,c,d] of [[-1,0,0,0,0,8],[1,0,8,0,8,8],[0,-1,0,0,8,0],[0,1,0,8,8,8]]){
-        if(table.cells[i+dx+dy*cols]?.id===id)continue
-        g.moveTo(x+a,y+b);g.lineTo(x+c,y+d)
+    if(spot.id==='pine'){
+      for(let k=0;k<3;k++){
+        const u=x+k*4-4,v=y+(k===1?-2:0)
+        g.moveTo(u-2,v+2);g.lineTo(u,v-2);g.lineTo(u+2,v+2)
+        g.moveTo(u,v-1);g.lineTo(u,v+3)
       }
-    }
-    g.lineWidth=2;g.strokeStyle='#1e3028b5';g.stroke()
-    g.lineWidth=1;g.strokeStyle=id==='water'?'#90c5c4':'#c5aa82';g.stroke()
+      g.strokeStyle='#142c2199'
+    }else if(spot.id==='scree'){
+      g.moveTo(x-4,y+2);g.lineTo(x,y-4);g.lineTo(x+4,y+2)
+      g.moveTo(x,y-3);g.lineTo(x-1,y+1)
+      g.strokeStyle='#382e25a1'
+    }else if(spot.id==='salt'||spot.id==='wash'){
+      g.moveTo(x-4,y);g.lineTo(x+2,y);g.moveTo(x+2,y+2);g.lineTo(x+5,y+2)
+      g.strokeStyle=spot.id==='salt'?'#f9dfac91':'#66393177'
+    }else continue
+    g.stroke()
   }
   // Tributaries are seasonal fords. Only blue, closed water is a barrier.
   for(const path of [

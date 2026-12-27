@@ -55,7 +55,7 @@ function pin(site,id,style,visit,seen,selectable){
   const {x,y}=site
   const status=visit?'visited':seen?'sighted':'reported'
   const key=selectable?'data-post="'+id+'" role="button" aria-label="'+esc(site.title)+' · '+status+'" tabindex="0"':''
-  const offset=site.side==='below'||id==='wells'||y<50?29:-20
+  const offset=site.side==='below'||id==='wells'&&!site.side||y<50?29:-20
   const anchor=x<92?'start':x>828?'end':'middle'
   const glyph=site.find?'<path d="M-5 5V-10L6 -6L-5 -2M-8 6H-1"/>':visit?'<circle r="7"/>':previous(seen)
   return '<g '+key+' class="pin '+style+(visit?' stamped':seen?' spotted':' rumor')+'" transform="translate('+x+','+y+')">'+
@@ -81,10 +81,20 @@ export function plot(svg,routes,r,active,playable){
     '<path id="reticle" visibility="hidden" d="M-15 0H-4 M15 0H4 M0 -15V-4 M0 15V4"/>'+
     '<g id="you"><circle r="16"/><circle r="9"/><path d="M0 -6 L5 4 L0 2 L-5 4Z"/></g>'
   const marker=svg.querySelector('#you')
+  const labels=[...svg.querySelectorAll('.pin text')].map((label,i)=>{
+    const {x,y,title}=routes.sites[all[i]]
+    return {label,x,y,offset:Number(label.getAttribute('y')),reach:title.length*4.6+17}
+  })
   return ()=>{
     cloud(grid,sv)
     const at=position(routes,r)
     const angle=trip?bearing(locate(path,Math.max(0,trip.done-2)),locate(path,trip.done+2)):0
+    // Keep the party legible when approaching along a northbound spur.
+    for(const {label,x,y,offset,reach} of labels){
+      const under=Math.abs(at[0]-x)<reach&&Math.abs(at[1]-y-offset+6)<24
+      const dy=under&&y>46&&y<height-46?(offset>0?-24:33):offset
+      if(label.getAttribute('y')!==String(dy))label.setAttribute('y',dy)
+    }
     marker.setAttribute('transform','translate('+at+') rotate('+angle+')')
     return at
   }
