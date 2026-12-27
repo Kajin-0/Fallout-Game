@@ -110,6 +110,10 @@ Character editor covers identity, appearance, SPECIAL, derived stats, skills, tr
 
 ### 7 · Geographic coverage
 
+**Northern Frontier · L01.** Keep the [classic direction](AGENTS.md) and [manual evidence M02, W01](docs/frontier/README.md) in view. On the [regional survey](servants/mapper/frontier/README.md) a walker chooses ground, changes bearing and enters a local field. Seeing a place, hearing a report and visiting it are separate. The player still chooses when to buy a freight seat and how to answer a roadside interruption. The ticket and the walk share one clock. Use the [Mapper geography tools](servants/mapper/AUTHORING.md) for survey data. The [Vault City](servants/mapper/frontier/VAULT-CITY-PLAN.md) and [Gecko](servants/mapper/frontier/GECKO-PLAN.md) studies reserve returning landmarks. They leave the playable districts in place.
+
+The following ranges describe the wider design. Count a playable place only after testing its approach, entry, purpose and return. Never disclose a planning label as a destination.
+
 | Region | Maps | Identity |
 |---|---:|---|
 | Vault City | 12–18 | Servitude, citizenship, walls and Stacks |

@@ -4,16 +4,27 @@ Updated 2026-12-27 · L01 World authenticity and exploration · [Master plan and
 
 ## Resume here
 
-**L01 · active** · One finite pass on the Northern Frontier. The User authorized continuity research, open travel, discovery, wilderness and Mapper support. Original Vault City remains the default. Retain both the freight contract and the optional district trial.
+**L01 · release review.** The Northern Frontier now supports walking across unmarked ground and entering the field. The original Vault City remains the default. Follow [project direction](AGENTS.md) and check the [evidence shelf](docs/frontier/README.md) and [ranked audit](docs/frontier/audit.md) before authoring returning content. The two proposed street plans and their playable Mapper studies are separate from the districts.
 
 | Field | Working record |
 |---|---|
 | Branch | `feature/l01-world-exploration` from verified `061a393e5ff36758fcdd865526ec436f1a4bd674` |
-| UTC | 2026-12-27 02:24:12, research cutoff 05:54:12, freeze 14:54:12, candidate 15:54:12, stop 16:24:12 |
+| Integrated direction | Main advances `f3382aa` and `e728e59`. Both links to the project rules retained. |
+| Application | `546c7462349a79692c3bc98908ba0ae2baffd911` · 736 repository files in the portable inventory, including 46 aliases |
+| Browser driver | `05f7dd3` · test-only handling of a travel control replaced by a timed encounter. No runtime change. |
 | Evidence | Private L01 trial · STATE.json, ACCEPTANCE_MATRIX.md, logs and proof |
-| Next | Verify the integrated candidate on disk, capture ordinary play and edited geography, then finish release checks and handoff. |
+| Next | Manual review by the User. Start the expedition film at 01:42 or use F2 after filing. No automatic continuation. |
+
+### What changed on the road
+
+The [Fallout 2 manual](https://cdn.akamai.steamstatic.com/steam/apps/38410/manuals/Fallout2_manual_EN.pdf#page=61), Maps pp. 60–63, describes changing course, seeing new ground and entering it. See M02 and W01 for the scope of that evidence. L01 brings those decisions to the existing F2 sheet. A signal is an invitation. The player chooses whether to approach or take the risk. The local freight contract is original to this project, as are the six unlisted places and the new field choices. With the same 08:30 test booking, F04 and L01 charged six caps, advanced 900 minutes and arrived in the South Yard at 23:30. The sampled lower controls matched. No new in-world direction arrows, smoothed turns or changes to the equipment, audio or actor banks.
+
+The chart uses play-time distances. Selecting open ground can cost more than a posted route. Free walking, interruptions and tickets all spend the same clock. The optional Dry Wells detour adds six hours on the posted route via Modoc. Keep the 60 and 55 day limits visible. Distinguish reports from sightings. Do not give access to restricted rooms via district selection.
 
 ### L01 checks
+
+- 05:07 UTC · +163 min · The extracted game passed three fresh character journeys, including one alternate Intake. Each changed course partway, dealt with the rider, crossed a dry wash, found the exchange by proximity, restored the decision in a new process, returned to the scales and took freight. A separate progression forked after the Modoc vote and returned from Redding through Gecko to the original Courtyard with the same claimant, gear, companion and 1,405 XP. Two prior in-flight tickets kept their cursors. All six hidden stops rejected a second payment. All six field families retained their changed markers.
+- The 37 Mapper test programs and the catalog check passed. The desk round trip covered a moved site, 70 painted cells, undo, disk export and import, F5 and a local campaign. The installation and review archives extracted on Linux. The reader decoded 157 plates and both silent films played offline. The Windows launchers were included without execution. Observed stalls remain. The comparison below concerns this shared host.
 
 - 04:38 UTC · +134 min · Fifty different F04 records from 18 places passed import, slot rollover, discovery and failed-write checks. The matched chart benchmark kept the same geometry for all 160 priced routes. Median route / fixed decode times fell from 2.7 / 5.1 to 1.2 / 2.8 ms. Median frame intervals and F6 times rose in this short test. See [performance notes](servants/mapper/PERFORMANCE.md). All fourteen bounded items have evidence. The two town plans remain proposals.
 
