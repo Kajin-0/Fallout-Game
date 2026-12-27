@@ -42,6 +42,17 @@ async function test(){
    await page.waitForFunction(()=>document.querySelector('#trainingStart')?.disabled===false,null,{timeout:125000});
    assert(await page.evaluate(()=>window.practiceIsolated&&!localStorage.getItem(SAVE_PREFIX21+8)&&
      !Appearance.preference()&&!window.indexedDB));
+   if(!result.trials.length&&await page.locator('#practicePanel a.study').count()){
+    await page.click('#practicePanel a.study');
+    await page.waitForFunction(()=>document.querySelector('canvas')?.dataset.shot==='hammer/Equip');
+    assert(await page.evaluate(()=>typeof state==='undefined'&&yardBank.headings.length===6));
+    await page.click('#stick');await page.click('[data-action=Thrust]');
+    await page.waitForFunction(()=>document.querySelector('canvas').dataset.shot==='stick/Thrust');
+    await page.click('#back');
+    await page.waitForFunction(()=>document.querySelector('#trainingStart')?.disabled===false,null,{timeout:125000});
+    result.studies=true;
+    console.log('PASS isolated hammer and short stick yard');
+   }
    await page.selectOption('#trainingSkin',skin);
    await page.selectOption('#trainingItem',id);
    await page.selectOption('#trainingKind',mode);

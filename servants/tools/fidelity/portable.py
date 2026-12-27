@@ -54,17 +54,45 @@ def git(*args):
     return subprocess.check_output(['git', *args], cwd=SOURCE)
 
 
-def practice(source):
+def practice(source, studies=False):
     """Create a separate optional entry point without changing the normal index."""
     data=source.decode('utf-8')
     start,body=Path(__file__).with_name('practice.html').read_text().split('<!-- practice-body -->')
     install.require(data.count('<head>')==data.count('</body>')==1,'Unexpected game shell')
+    link=('<a class="study" href="mapper/yard/Start.html?from=practice">'
+          'Hammer and short stick ↗<small>Motion studies only · All five outfits and six facings</small></a>')
+    body=body.replace('<!-- optional-yard -->',link if studies else '')
     html=data.replace('<head>', '<head>\n'+start).replace('</body>',body+'\n</body>')
     html=re.sub(r'<title>[^<]*</title>', '<title>Servants of the Gate · Equipment test</title>',html)
     return html.encode('utf-8')
 
 
-def build(base, stage, output, donor=None):
+def studies(bank,receipt):
+    """Optional, read-only pages outside the game catalog and loaders."""
+    root=Path(__file__).parent
+    proof=json.loads(receipt.read_bytes())
+    require=install.require
+    require(len(proof['actors'])==5 and len(set(proof['props'].values()))==2,'Incomplete study')
+    script=(bank/'bank.js').read_bytes()
+    require(install.digest(script)==proof['bank'],'Unexpected study index')
+    data=json.loads(script.decode().removeprefix('window.yardBank=').strip().removesuffix(';'))
+    require(set(data['actors'])==set(proof['actors']) and len(data['clips'])==14 and
+            data['headings']==['NE','E','SE','SW','W','NW'],'Unexpected study records')
+    for k in data['actors'].values():
+        require(set(k)==set(data['clips']),'Missing study action')
+    yield 'Start.html',(root/'yard.html').read_bytes()
+    yield 'yard.css',(root/'yard.css').read_bytes()
+    yield 'yard.js',(root/'yard.js').read_bytes()
+    yield 'bank.js',script
+    for name,checksum in proof['pages'].items():
+        require(re.fullmatch(r'(?:gate|[0-9a-f]{24})[.]webp|(?:original|detail)-[0-9]{2}[.]png',name),
+                'Unexpected yard path')
+        page=(bank/'Pages'/name).read_bytes()
+        require(install.digest(page)==checksum,'Damaged study page')
+        yield 'Pages/'+name,page
+
+
+def build(base, stage, output, donor=None, yard=None):
     for folder in (output, stage, base):
         install.require(not folder.is_relative_to(SOURCE), 'Keep private inputs outside Git')
     install.require(not output.exists() and
@@ -167,12 +195,19 @@ def build(base, stage, output, donor=None):
         add(name, data)
     exercise='servants/mapper/practice.html'
     install.require(exercise not in index, 'Practice entry already exists')
-    add(exercise,practice((output/'servants/index.html').read_bytes()))
+    attached=set()
+    if yard:
+        for name,content in studies(*yard):
+            key='servants/mapper/yard/'+name
+            install.require(key not in index and key not in links,'Study name collision')
+            add(key,content)
+            attached.add(key)
+    add(exercise,practice((output/'servants/index.html').read_bytes(),bool(attached)))
     inventory = ''.join(index[k]+'  '+k+'\n' for k in sorted(index)).encode()
     install.emit(output,'SHA256SUMS',inventory)
     install.require(install.check(output) == index, 'Incomplete inventory')
-    install.require(set(index) == (set(original)|set(takes)|{exercise}), 'Unexpected file set')
-    return dict(base=BASE, revision=sha, donor_revision=revision, overlays=len(overlays), takes=len(takes),
+    install.require(set(index) == (set(original)|set(takes)|{exercise}|attached), 'Unexpected file set')
+    return dict(base=BASE, revision=sha, donor_revision=revision, overlays=len(overlays), takes=len(takes), study_files=len(attached),
                 sfx=private, files=len(index), inventory=install.digest(inventory), delta=delta,
                 music_unchanged=index['servants/engine/music.js']==original['servants/engine/music.js'])
 
@@ -182,10 +217,15 @@ if __name__ == '__main__':
     for option in ['base','stage','output','receipt']:
         ap.add_argument(option, type=Path)
     ap.add_argument('--sfx-donor', type=Path)
+    ap.add_argument('--yard',type=Path,nargs=2,metavar=('PRIVATE_PAGES','PRIVATE_RECEIPT'))
     opts = ap.parse_args()
+    if opts.yard:
+        for f in opts.yard:
+            if f.resolve().is_relative_to(SOURCE) or f.resolve().is_relative_to(opts.output.resolve()):
+                ap.error('Keep the yard bank and its receipt private and separate from the output')
     receipt=opts.receipt.resolve()
     if receipt.is_relative_to(SOURCE) or receipt.is_relative_to(opts.output.resolve()) or receipt.exists():
         raise ValueError('Separate new private receipt required')
-    report=build(opts.base.resolve(),opts.stage.resolve(),opts.output.resolve(),opts.sfx_donor)
+    report=build(opts.base.resolve(),opts.stage.resolve(),opts.output.resolve(),opts.sfx_donor,opts.yard)
     receipt.write_bytes(install.encoded(report))
     print(json.dumps({k:v for k,v in report.items() if k!='delta'}))

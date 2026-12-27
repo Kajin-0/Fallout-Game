@@ -44,6 +44,9 @@
 #practicePanel kbd{color:#f0c17c;font:bold 15px monospace}
 #practicePanel #trainingTip{padding:12px 15px;border-left:2px solid #ba9658;background:#24332c;color:#f6ebcf}
 #practicePanel #trainingNote{font:13px/1.45 monospace;margin:0}
+#practicePanel .study{display:block;color:#f5d28e;font-weight:700;text-decoration:none;border-top:1px solid #536259;padding:13px 0 0;margin-top:14px}
+#practicePanel .study:hover{text-decoration:underline}
+#practicePanel .study small{display:block;color:#c5d0c7;font-weight:400}
 </style>
 <!-- practice-body -->
 <div id="practicePanel">
@@ -76,6 +79,7 @@
   <p><kbd>B</kbd> swaps hands. <kbd>D</kbd> cycles available modes. <kbd>Space</kbd> ends a combat turn. Reload this page to change the exercise.</p>
   <button id="trainingStart" type="submit" disabled>Loading yard…</button>
   <p id="trainingNote" role="status">Practice saves and settings expire on reload. Uses the ordinary combat rules and rolls.</p>
+  <!-- optional-yard -->
  </form>
 </div>
 <script>
