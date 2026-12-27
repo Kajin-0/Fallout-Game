@@ -227,7 +227,7 @@ window.initServantsModule = function initServantsModule() {
     show('Vault City Corrections Center   /   Cell B', 'Detained by Vault City Security',
       (reason ? reason + '\n\n' : '') +
       'Security guards strip your weapons and contraband into the Corrections Armory locker and shove you behind the humming yellow force-field of Cell B' +
-      (s.joraFreed ? '.' : ' beside Della.') +
+      (stillInCell() ? ' beside Della.' : '.') +
       ' Your Inner Day Pass has been revoked. Inspect the force-field emitter relay or talk to Officer Barkus to find a way out.',
       [['Assess Cell B.', hide]]);
   }
@@ -1461,7 +1461,7 @@ window.initServantsModule = function initServantsModule() {
           'Get past Sergeant Stark into Inner Downtown, put the evidence in NCR Deputy Commissioner Castellano’s lap, and stand your ground when they call Lot #09.',
           [['“Back.”', () => shiftTalk('cook')]])]);
         followChoices.push(['“I’ll stay in touch.”', hide]);
-        return speakAs('The Ledger   /   Marta Kowalski', 'Marta Kowalski', 'Skirt', sealNote, followChoices);
+        return localTalk('cook','The Ledger   /   Marta Kowalski', 'Marta Kowalski', 'Skirt', sealNote, followChoices);
       }
 
       const originNod = s.origin === 'voluntary'
@@ -1562,7 +1562,7 @@ window.initServantsModule = function initServantsModule() {
       }
       const pellNight = window.isNight2274() ? ' Good hour to move — night shift runs lean in Vault City.' : '';
       if (s.conduitReported) {
-        return speakAs('The Gate   /   Old Sneed', 'Old Sneed', 'LongHairJacket',
+        return localTalk('fitter','The Gate   /   Old Sneed', 'Old Sneed', 'LongHairJacket',
           deathNote + (s.manifoldStatus === 'mapped'
             ? 'Trix sent word the bypass culvert turns clean. When Lot #09 opens inside Central Council, watch for my chalk mark on the rear floor hatch.'
             : 'The Annex shaft is unbolted. Get down into the Maintenance Tunnels and oil the bypass culvert valve — and don’t let Roxy talk you into wiring it to blow.') + pellNight,
@@ -1814,7 +1814,7 @@ window.initServantsModule = function initServantsModule() {
           [['Follow the pipe.', () => {hide();update('Check the rinse line at the Courtyard clinic.');}]]);
       }]);
     }
-    opts.push(['Step away.', hide]);
+    opts.push(...life.at('stormGrate','Storm grate'),['Step away.', hide]);
     show('Processing Gate', 'Storm grate',
       s.conduitOpened ? 'Air rises from the open shaft.'
         : s.returnGauge ? 'The clinic drain backs up here. The blockage is in the Annex.'
@@ -1887,7 +1887,8 @@ window.initServantsModule = function initServantsModule() {
             show('Intake console', 'Unclaimed property',
               'Water runs again. You can claim the courier’s impounded pistol and two rounds or send them back. The clinic needs a runner.',
               [['Sign for the parcel yourself.', () => file(false)],
-               ['Return it to the clinic courier for $12.', () => file(true)], ['Decide later.', hide]]);
+               ['Return it to the clinic courier for $12.', () => file(true)],
+               ...life.at('dispatch','Dispose of impounded property'),['Decide later.', hide]]);
           }]
         : s.annexArmoryOpen
         ? ['Search the confiscated weapons locker.', openArmory]
@@ -2013,7 +2014,7 @@ window.initServantsModule = function initServantsModule() {
             ]);
         }]);
       }
-      opts.push(['Leave it sealed.', hide]);
+      opts.push(...life.at('sump','Conduit housing'),['Leave it sealed.', hide]);
       return show('Maintenance Corridor', 'Sealed Gecko Conduit Grate',
         'Four rusted bolts. One still has good threads. A heavy wrench would do it.', opts);
     }
@@ -2163,6 +2164,11 @@ window.initServantsModule = function initServantsModule() {
         }, 'bad']
       ]);
   };
+
+  function stillInCell() {
+    const s=st();
+    return !s.joraFreed && s.dornResolved!=='soldJora' && !isNpcDead('prisonerJora','vcDowntown');
+  }
 
   // 13b. Multi-Zone Interactive NPC & Prop Dialog Dispatcher (all custom zones — authentic Fallout 2 prose & hidden skill gating!)
   window.runZoneAction = function runZoneAction(zoneId, id) {
@@ -2584,7 +2590,7 @@ window.initServantsModule = function initServantsModule() {
             }
           }]);
         }
-        opts.push(['Leave the desk alone.', hide]);
+        opts.push(...life.at('stampPress','A single impression'),['Leave the desk alone.', hide]);
         return show('VC Acquisition Field Post', 'Official Stamp Press & Bond Desk',
           taggartGone
             ? 'The Field Post counter sits quiet and unguarded, the brass Vault City Notary Seal gleaming beside the CRT.'
@@ -2609,8 +2615,8 @@ window.initServantsModule = function initServantsModule() {
             update('Sergeant Stark inspects the fresh embossment and issues your Inner Day Pass.');
           }]);
         }
-        if (!cleared && !s.passRevoked && s.returnPaid === 'clinic') {
-          opts.push(['“Check the clinic courier’s delivery book. I’m on the return run.”', () => {
+        if (!cleared && !s.passRevoked && (s.returnPaid === 'clinic' || s.runnerVouches)) {
+          opts.push([s.runnerVouches ? 'Draw an X for Stark. “Lady says I go.”' : '“Check the clinic courier’s delivery book. I’m on the return run.”', () => {
             s.downtownCleared = true;
             state.bag.downtownPass = 1;
             audio.play('skillOk');
@@ -2707,6 +2713,7 @@ window.initServantsModule = function initServantsModule() {
         const rinse=s.gaugeSeen&&!s.returnGauge;
         const manual=rinse&&(s.linDrain||s.rinseFault||isNpcDead('followersMedic',zoneId))
           ? [['Fill the tank and watch it drain. (30 min)',()=>verifyReturn(30)]]:[];
+        manual.push(...life.at('rinse','Rinse tank'));
         const symptom=rinse?' The rinse controls still have power. A clear tube runs down to the floor.':'';
         if (s.courtyardAutoDocFixed) {
           return show('Outer Courtyard   /   Followers Clinic', "Dr. Andrew's Repaired Auto-Doc",
@@ -2884,10 +2891,10 @@ window.initServantsModule = function initServantsModule() {
       const kessDead = isNpcDead('walker21', 'processingGate');
       if (id === 'tessaStacks') {
         if (s.chiefServant) return barkNpc('stacksTenements', 'tessaStacks', ['Lindner’s informant! Get out of the Stacks!', 'Security grabbed two of our people because of you.']);
-        if (martaDead) return barkNpc('stacksTenements', 'tessaStacks', ['Marta Kowalski is dead… who did this?!', 'Everything Connar built is bleeding out.']);
+        if (martaDead && !state.bag.notarySeal) return barkNpc('stacksTenements', 'tessaStacks', ['Marta Kowalski is dead… who did this?!', 'Everything Connar built is bleeding out.']);
         if (state.bag.notarySeal && !s.sealDelivered) {
           return speakAs('The Stacks   /   The Ledger Cell', 'Tessa', 'Skirt',
-            'That’s the Courtyard Notary Seal! Hand it here — Marta and I will emboss the petition right now.',
+            martaDead ? 'Marta’s gone. Give me the seal. We still have her petition.' : 'That’s the Courtyard Notary Seal! Hand it here — Marta and I will emboss the petition right now.',
             [
               ['Hand over the Vault City Notary Seal.', () => {
                 s.sealDelivered = true;
@@ -2976,8 +2983,12 @@ window.initServantsModule = function initServantsModule() {
         s.noticeRead = true;
         return show('The Stacks   /   Community Board', 'Missing Persons & Courtyard Notices (Day ' + s.day + ')',
           'Torn slips of paper flutter on rusted nails:\n' +
-          (s.joraFreed ? '• SAFE: Della returned from Corrections Cell B — Modoc kin alerted.\n' : '• MISSING: Della & two Modoc cousins — last seen near Acquisition intake.\n') +
+          (s.dornResolved==='soldJora' ? '• GONE: A Den crew took Della from the Stacks.\n' :
+           isNpcDead('prisonerJora','vcDowntown') ? '• REMEMBER: Della of Modoc.\n' :
+           s.joraFreed ? '• SAFE: Della returned from Corrections Cell B — Modoc kin alerted.\n' : '• MISSING: Della & two Modoc cousins — last seen near Acquisition intake.\n') +
           (s.chemDilemma === 'exposed' ? '• ALERT: Vault 8 medical officer Hollis arrested — Courtyard fever clinic dry.\n'
+            : s.chemDilemma==='trial' ? '• TRIAL: Six fever cases. Names required.\n'
+            : s.chemDilemma==='dispenser' ? '• OPEN: Auto-Doc night window.\n'
             : s.chemDilemma === 'delivered' ? '• RELIEF: Dr. Lin’s Followers tent dispensing real Vault 8 fever antibiotics!\n'
               : '• FEVER NOTICE: Followers medic Dr. Lin seeking antivenom & antibiotics in Outer Courtyard.\n') +
           '• NCR CENSUS NOTICE: Free Courtyard residents may register with Deputy Commissioner Castellano.\n' +
@@ -3209,7 +3220,8 @@ window.initServantsModule = function initServantsModule() {
             }
           }]);
         }
-        opts.push(['Step back.', hide]);
+        opts.push(...life.at(id,'Pressure collar','Examine other ways of seating the collar.',
+          'One detent left on the working side. Bypass or blackout. No going back.'),['Step back.', hide]);
         return show('Vault 8 Maintenance Tunnels', 'Gecko Power Conduit Manifold',
           'Massive riveted piping throbs with power from Gecko’s reactor at 4.2 bar. Throwing this manifold seats the pressure collar permanently — you can only configure it for ONE faction.', opts);
       }
@@ -3339,7 +3351,7 @@ window.initServantsModule = function initServantsModule() {
               ...(state.caps >= 100 ? [['“A hundred caps says you drop Cell B’s barrier and look the other way.”', () => {
                 state.caps -= 100;
                 s.imprisoned = false;
-                s.joraFreed = true;
+                if (stillInCell()) s.joraFreed = true;
                 s.correctionsArmoryOpen = true;
                 s.barkusDistracted = true;
                 audio.play('capClink');
@@ -3352,7 +3364,7 @@ window.initServantsModule = function initServantsModule() {
             ]);
         }
         const opts = [];
-        if (!s.joraFreed && !isBurned('barkusTransfer') && (hasSkill('speech', 50) || hasStat('CH', 8))) {
+        if (stillInCell() && !isBurned('barkusTransfer') && (hasSkill('speech', 50) || hasStat('CH', 8))) {
           opts.push(['“Intake audit order — Clerk Lindner flagged Cell B for immediate medical transfer.”', () => {
             const r = skillRoll16('speech', -5);
             if (r.ok) {
@@ -3429,11 +3441,14 @@ window.initServantsModule = function initServantsModule() {
             const clean = hasSkill('repair', 25) || hasSkill('science', 25) || hasSkill('lockpick', 25);
             if (!clean) harmPlayer(8, 'The emitter arcs across your palm (-8 HP), blowing Cell B’s barrier open!');
             else audio.play('skillOk');
+            const two = stillInCell();
             s.imprisoned = false;
-            s.joraFreed = true;
+            if (two) s.joraFreed = true;
             s.correctionsArmoryOpen = true;
-            addSolidarity('gate', 2);
-            awardXP21(95, 'breaking out of Corrections Cell B with Della');
+            if (two) {
+              addSolidarity('gate', 2);
+              awardXP21(95, 'breaking out of Corrections Cell B with Della');
+            }
             window.refreshZoneMarkers?.();
             if (barkusAlive) {
               window.startHostileEncounter('vcDowntown', 'correctionsGuard', 'Cell B jailbreak! Dropping lethal force!');
@@ -3446,7 +3461,7 @@ window.initServantsModule = function initServantsModule() {
           return show('Vault City Corrections Center   /   Jailbreak', 'Cell B Force-Field Relay',
             'A cracked maintenance seam on the yellow emitter box is just within reach of Cell B. Shorting it will drop the barrier — and bring Officer Barkus running with his sidearm drawn.', jbOpts);
         }
-        if (s.joraFreed) {
+        if (!stillInCell()) {
           return show('Vault City Corrections Center', 'Force-Field Relay Console',
             'The yellow emitter LEDs blink standby amber. Cell B is open and empty.',
             [['Close.', hide]]);
@@ -3509,7 +3524,7 @@ window.initServantsModule = function initServantsModule() {
             }
           }]);
         }
-        opts.push(['Leave it alone.', hide]);
+        opts.push(...life.at('forceFieldEmitter','Cell B'),['Leave it alone.', hide]);
         return show('Vault City Corrections Center', 'Yellow Force-Field Relay Console',
           'A Vault-Tec detention panel humming with high-voltage current feeding the yellow cell barriers.' +
           (barkusWatching ? ' Officer Barkus is watching this panel like a hawk from two paces away.' : ''), opts);
@@ -3664,6 +3679,12 @@ window.initServantsModule = function initServantsModule() {
       }
       // Dr. Hollis (Medical Supply Officer — also rewards a Vault 8 Medical Escort Badge once meds reach Dr. Lin!)
       if (id === 'permitClerk') {
+        if (s.chemDilemma==='trial' || s.chemDilemma==='dispenser') {
+          return localTalk(id,'Vault 8 Medical Supply','Dr. Hollis','Vault',s.chemDilemma==='trial'
+            ? 'Six lucky people. Troy calls that a sample. I call it the first six.' :
+            'We had to put an armed guard on a box of expired medicine. I hope you’re proud.',
+            [['“Keep the next lot cold.”',hide]]);
+        }
         if (s.chemDilemma === 'delivered') {
           if (!state.bag.vault8Pass && !s.vault8Access) {
             state.bag.vault8Pass = 1;
@@ -3830,9 +3851,12 @@ window.initServantsModule = function initServantsModule() {
 
       const shadowsSummary = (() => {
         const lines = [];
-        lines.push(s.joraFreed
+        lines.push(s.dornResolved==='soldJora' ? 'Her bed by the fire was cold. Three men on the Den road carried a receipt for Della of Modoc.' :
+          isNpcDead('prisonerJora','vcDowntown') ? 'Somebody scratched out VOLUNTARY beside Della’s name. Nobody came forward to replace it.' : s.joraFreed
           ? 'Freed from Corrections Cell B, Della returned safely to the Stacks cookfire — a living Modoc witness whose testimony dogged the Acquisition Office all the way to the annexation docket.'
           : 'Inside the Corrections Center, Della remained behind yellow force-fields while Acquisition clerks calmly stamped another Modoc farmhand “voluntary.”');
+        if (s.chemDilemma==='trial') lines.push('Six beds opened on a trial basis. A seventh bed appeared each evening after the inspector went home.');
+        if (s.chemDilemma==='dispenser') lines.push('A machine with no bedside manner became the first doctor in the Courtyard to keep night hours.');
         if (s.chemDilemma === 'delivered') lines.push('Thanks to Dr. Hollis’s smuggled Auto-Doc antibiotics, Dr. Lin broke the Courtyard rad-fever outbreak — turning the Followers clinic into a quiet lifeline outside the inner wall.');
         else if (s.chemDilemma === 'exposed') lines.push('Stripped of Citizenship after your report, Dr. Hollis disappeared into Corrections while Courtyard fever wards ran dry of clean medicine.');
         else if (s.chemDilemma === 'blackmailed') lines.push('Bled dry by your blackmail, Dr. Hollis locked the Auto-Doc cooler back inside Vault 8 storage — leaving the Followers tent empty-handed.');
@@ -4650,6 +4674,7 @@ window.initServantsModule = function initServantsModule() {
           'Pull up a crate, Thirteen. High-Low bone dice — fifteen or thirty-five caps a throw. Unless Vault City already took every cap in your pocket.', rOpts);
       }
       if (id === 'dornBounty') {
+        if (!s.joraFreed || s.dornResolved || isNpcDead('prisonerJora','vcDowntown')) return update('Butch has no claim here.');
         const dOpts = [];
         if (hasSkill('speech', 45) || hasStat('IN', 7) || hasSkill('barter', 45)) {
           dOpts.push(['“You’re wasting time in the taproom — Old Sneed’s runners hid Della past the southwest Overflow Cistern bulkhead below the tunnels.”', () => {
@@ -5801,14 +5826,17 @@ window.initServantsModule = function initServantsModule() {
     const quests = [
       { title: 'Three Days — Intake Roll Call', done: s.audited, note: 'Report to Clerk Lindner at Servant Processing.' },
       ...(state.bag.connarLedger || s.returnGauge ? [{ title: 'The dry return', done: !!(s.returnPaid || s.annexArmoryOpen),
-        note: s.returnPaid === 'clinic' ? 'The clinic courier listed you for a delivery at the Inner Gate.' : s.annexArmoryOpen ? 'The evidence locker is open.'
+        note: s.returnPaid === 'ration' ? 'The wash crew gets hot water in place of the parcel.'
+          : s.returnPaid==='clerkPay' ? 'The freight desk bought the parcel.'
+          : s.returnPaid==='hold' && !s.runnerVouches ? 'The runner is looking for me at the clinic.'
+          : s.returnPaid === 'clinic' || s.runnerVouches ? 'The clinic courier listed you for a delivery at the Inner Gate.' : s.annexArmoryOpen ? 'The evidence locker is open.'
           : s.conduitOpened&&s.returnGauge ? 'File the water detail at the Annex console.'
           : s.gaugeSeen&&!s.returnGauge ? 'Trace the rinse line at the Courtyard Auto-Doc.'
           : s.returnGauge ? 'Tell Vance about the clinic drain. Sneed’s wrench is near the Stacks cellar.'
           : 'The binding bears two marks like those on the yard grate.' }] : []),
       { title: "Connar's Ledger", done: !!state.bag.connarLedger || !!s.chiefServant, failed: !!s.chiefServant, note: s.chiefServant ? 'Sold Connar’s Ledger to Clerk Lindner.' : 'Toma spoke of a locker near the fence.' },
       ...(s.metMarta || s.martaLedgerShown || s.raidLedgerCopied || s.stampLifted || s.rookBriefed || s.solidarity.ledger ? [
-        { title: 'The Ledger — Raid Schedules & Notary Seal', done: !!(s.raidLedgerCopied && s.stampLifted), failed: !!(martaDead || s.chiefServant), note: martaDead ? 'Marta Kowalski is dead.' : s.chiefServant ? 'Burned after informing on the Stacks.' : 'Marta Kowalski wants proof of Acquisition raids and a Vault City Notary Seal.' }
+        { title: 'The Ledger — Raid Schedules & Notary Seal', done: !!((s.raidLedgerCopied || s.raidLedgerDelivered) && (s.stampLifted || s.sealDelivered)), failed: !!((martaDead && isNpcDead('tessaStacks','stacksTenements') && !s.sealDelivered) || s.chiefServant), note: s.raidLedgerDelivered && s.sealDelivered ? 'The petition and the raid dates are in circulation.' : martaDead ? 'Marta is dead. Check the fire for another scribe.' : s.chiefServant ? 'Burned after informing on the Stacks.' : 'Marta Kowalski wants proof of Acquisition raids and a Vault City Notary Seal.' }
       ] : []),
       ...(s.metPell || s.pellLedgerShown || s.conduitOpened || s.toolIssued || s.manifoldStatus || s.solidarity.gate ? [
         { title: 'The Gate — Gecko Conduit', done: !!(s.conduitOpened && s.manifoldStatus === 'mapped'), failed: !!(pellDead || s.chiefServant || s.manifoldStatus === 'sabotaged'), note: s.manifoldStatus === 'sabotaged' ? 'Blown after rigging the Gecko manifold for Roxy.' : pellDead ? 'Old Sneed is dead.' : 'Old Sneed mentioned a service conduit running toward Gecko.' }
@@ -5816,14 +5844,14 @@ window.initServantsModule = function initServantsModule() {
       ...(s.kessIntroDone || s.bellRelayReported || s.manifoldStatus || s.solidarity.bell ? [
         { title: 'The Bell — Floodlight Blackout', done: s.manifoldStatus === 'sabotaged', failed: !!(kessDead || s.chiefServant || s.manifoldStatus === 'mapped' || s.manifoldStatus === 'tapped'), note: (s.manifoldStatus === 'mapped' || s.manifoldStatus === 'tapped') ? 'Locked out after configuring the Gecko manifold for another cell.' : kessDead ? 'Roxy is dead.' : 'Roxy wants the Gecko power relay rigged to kill Vault City’s floodlights.' }
       ] : []),
-      ...(s.chemDilemma && s.chemDilemma !== 'none' ? [{ title: 'Diverted Auto-Doc Meds (Dr. Hollis)', done: s.chemDilemma === 'delivered', failed: s.chemDilemma === 'exposed' || s.chemDilemma === 'blackmailed', note: s.chemDilemma === 'delivered' ? 'Smuggled Vault 8 antibiotics safely to Dr. Lin.' : s.chemDilemma === 'smuggled' ? 'Deliver Dr. Hollis’s Auto-Doc Medpack past Stark to Dr. Lin in the Outer Courtyard.' : s.chemDilemma === 'exposed' ? 'Turned Dr. Hollis in to Vault City Security.' : 'Extorted Dr. Hollis — clinic left empty-handed.' }] : []),
+      ...(s.chemDilemma && s.chemDilemma !== 'none' ? [{ title: 'Diverted Auto-Doc Meds (Dr. Hollis)', done: ['delivered','trial','dispenser'].includes(s.chemDilemma), failed: s.chemDilemma === 'exposed' || s.chemDilemma === 'blackmailed', note: s.chemDilemma==='trial' ? 'Troy authorized six trial cases.' : s.chemDilemma==='dispenser' ? 'I loaded the Courtyard dispensary.' : s.chemDilemma === 'delivered' ? 'Smuggled Vault 8 antibiotics safely to Dr. Lin.' : s.chemDilemma === 'smuggled' ? 'Deliver Dr. Hollis’s Auto-Doc Medpack past Stark to Dr. Lin in the Outer Courtyard.' : s.chemDilemma === 'exposed' ? 'Turned Dr. Hollis in to Vault City Security.' : 'Extorted Dr. Hollis — clinic left empty-handed.' }] : []),
       ...(s.tailOutcome ? [{ title: 'Perimeter Radscorpion Venom Tail', done: true, note: s.tailOutcome === 'followers' ? 'Given to Dr. Lin for Stacks antivenom.' : s.tailOutcome === 'bram' ? 'Sold to Bram for caps and ammo.' : 'Turned in to Vault City Security.' }] : []),
       ...(s.patronCharterFound || s.metMarsh ? [{ title: "The Late Patron's Papers", done: !!s.patronCharterFound, note: 'Citizen Calloway left probate paperwork in Vault City’s Estate Registry.' }] : []),
       ...(s.vault8Access || s.vault8ComputerHacked || s.vault8ImplantDone ? [{ title: 'Vault 8 — Medical & Central Mainframe', done: !!(s.vault8ComputerHacked || s.vault8ImplantDone), note: s.vault8ComputerHacked ? 'Rewrote Lot #09 directly inside Vault 8’s Central Computer!' : 'Inside Vault 8: visit Dr. Troy’s Auto-Doc or slice into the Central Mainframe.' }] : []),
       ...(s.metValerie ? [{ title: "Valerie's Maintenance Center", done: Object.values(s.weaponMods || {}).some(Boolean), note: 'Vic’s daughter Valerie tunes 10mm Pistols, Hunting Rifles, and Combat Shotguns.' }] : []),
       ...(s.connarLastStandLooted || s.cisternCleared || s.bexCisternAlly ? [{ title: "Connar's 2268 Last Stand (Overflow Cistern)", done: !!s.connarLastStandLooted, note: s.connarLastStandLooted ? 'Recovered Connar’s Final Holodisk & Guns and Bullets from the Cistern.' : 'Clear the 3-Radscorpion brood past the southwest Maintenance Tunnel bulkhead.' }] : []),
       ...(s.metHalden || s.haleOutcome || state.bag.enclaveHolodisk ? [{ title: 'Relay 04 — Ghosts of Navarro', done: !!(s.bosRecognized || s.rookGotEnclaveDisk || s.haleOutcome === 'corvusSold'), note: s.bosRecognized ? 'Delivered Relay 04 Patrol Log to Knight Torrence (Brotherhood).' : 'Knight Torrence (T-51b) & Corporal McAllister (Enclave APA) hold a tense standoff on the Northern Perimeter Ridge.' }] : []),
-      ...(s.joraFreed || s.dornResolved ? [{ title: 'The Bounty on Della (The Spittoon)', done: !!s.dornResolved, failed: s.dornResolved === 'soldJora', note: s.dornResolved === 'duel' ? 'Defeated Den bounty hunter Butch in The Spittoon.' : s.dornResolved === 'tricked' ? 'Sent Butch hunting into the flooded Overflow Cistern.' : s.dornResolved === 'joraHidden' ? 'Hid Della underground via Old Sneed’s tunnel.' : s.dornResolved === 'soldJora' ? 'Sold Della back to The Den.' : 'Den bounty hunter Butch (Metal Armor) is asking after Della inside The Spittoon.' }] : []),
+      ...(s.joraFreed || s.dornResolved ? [{ title: 'The Bounty on Della (The Spittoon)', done: !!s.dornResolved, failed: s.dornResolved === 'soldJora', note: s.dornResolved === 'withdrawn' ? 'Butch walked away from the warrant. Della can come out now.' : s.dornResolved === 'duel' ? 'Defeated Den bounty hunter Butch in The Spittoon.' : s.dornResolved === 'tricked' ? 'Sent Butch hunting into the flooded Overflow Cistern.' : s.dornResolved === 'joraHidden' ? 'Hid Della underground via Old Sneed’s tunnel.' : s.dornResolved === 'soldJora' ? 'Sold Della back to The Den.' : 'Den bounty hunter Butch (Metal Armor) is asking after Della inside The Spittoon.' }] : []),
       ...(s.murderStage > 0 ? [{ title: "Murder on Citizen's Walk (Probate Clerk Guthrie)", done: s.murderStage >= 2, note: s.murderOutcome === 'exposed' ? 'Exposed Councilor Halvorsen’s murder of Guthrie to Councilor Marsh!' : s.murderOutcome === 'blackmailed' ? 'Blackmailed Councilor Halvorsen over Aide Pass #04.' : s.murderOutcome === 'framedHollis' ? 'Framed Dr. Hollis for Guthrie’s murder.' : 'Clues found: ' + Object.values(s.murderClues || {}).filter(Boolean).length + '/3 (Vault 8 Medical, Maintenance Terminal, The Spittoon).' }] : []),
       ...(s.citizenshipAttempted || s.citizenshipPassed ? [{ title: 'Vault City Citizenship Test (Proconsul Mercer)', done: !!s.citizenshipPassed, failed: !!s.citizenshipAttempted && !s.citizenshipPassed, note: s.citizenshipPassed ? 'Passed Proconsul Mercer’s exam 100%! Vault 8 clearance & Council floor leverage unlocked.' : 'Failed the one-shot Citizenship Exam on Central Council Plaza.' }] : []),
       ...(s.waterChipsFound ? [{ title: 'Vault 8 Storage Crate #409 (Misrouted Water Chips)', done: true, note: 'Uncovered 420 pre-war Vault 13 Water Chips accidentally shipped to Vault 8 in 2077.' }] : []),

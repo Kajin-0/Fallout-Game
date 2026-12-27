@@ -31,6 +31,8 @@ ${shell}
 <script src="data/awning.js"></script>
 <script src="data/baths.js"></script>
 <script src="data/signals.js"></script>
+<script src="data/works.js"></script>
+<script src="data/custody.js"></script>
 <script src="data/dialogs.js"></script>
 <script src="engine/core.js"></script>
 </body>

@@ -3,7 +3,7 @@
 // clock. Keep decisions in v21 story data. Never retain a player across reload.
 window.DistrictLife = (() => {
   const people = new Map(), rows = new Map(), journals = [], listeners = [];
-  const cast = {}, greetings = [], rephrase = [];
+  const cast = {}, greetings = [], rephrase = [], news = new Map();
   const statKey = {
     ST:'strength', PE:'perception', EN:'endurance', CH:'charisma',
     IN:'intelligence', AG:'agility', LK:'luck'
@@ -67,6 +67,12 @@ window.DistrictLife = (() => {
     if (r.once && success) c.d[r.once] = 1;
     if (success && r.quest) c.q[r.quest] = r.id;
     grant(c,effect);
+    if (effect.later) {
+      const follow = news.get(effect.later);
+      if (!follow) throw Error('Missing follow-up for '+r.id);
+      const due = c.book.due ??= {};
+      due[effect.later] ??= c.p.clockMin + follow.after;
+    }
     return {success, line:value(effect.line,c), effect};
   }
 
@@ -112,6 +118,16 @@ window.DistrictLife = (() => {
     }
     function event(type,detail) {
       const c = current();
+      if (c.book.due) for (const [k,time] of Object.entries(c.book.due)) {
+        const follow = news.get(k);
+        if (!follow || time<0 || c.p.clockMin<time || follow.where && follow.where!==c.zone) continue;
+        if (follow.return && type!=='arrival') continue;
+        c.book.due[k]=-1;
+        if (follow.unless?.(c)) continue;
+        c.d[k]=1;
+        grant(c,follow);
+        if (follow.note) api.note(value(follow.note,c));
+      }
       for (const fn of listeners) fn(c,type,detail);
     }
     function meeting(who) {
@@ -147,7 +163,10 @@ window.DistrictLife = (() => {
       open(who,{...person,...cast[who]});
       return true;
     }
-    return {current, journal, buttons, open, offers, event, speak, contact};
+    function at(id,name,topic,line) {
+      return buttons(id,{name,topic,line:line||name,...cast[id]});
+    }
+    return {current, journal, at, buttons, open, offers, event, speak, contact};
   }
-  return {add,rows,cast,greetings,rephrase,bind,eligible,context,choose,grant,journals,listeners};
+  return {add,rows,news,cast,greetings,rephrase,bind,eligible,context,choose,grant,journals,listeners};
 })();
