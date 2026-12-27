@@ -289,6 +289,15 @@ function conditions(t,r){
     if(id==='backStitch')s.caughtBy={barracksServant:true}
   }
   if(id==='loanReturn')d.rentRelay=1
+  if(r.worn){
+    p.armor=r.worn==='suit'?null:r.worn
+    if(p.armor)b[p.armor]=1
+    if(id==='liftPalm')d.countKnuckles=1
+    if(id==='cutRivet'){
+      s.dornResolved='duel'
+      p.npcCombat={'vcSpittoon:dornBounty':{id:'dornBounty',zoneId:'vcSpittoon',dead:true,hp:0}}
+    }
+  }
   if(id==='gentle')s.rep.vaultCity=1
 }
 function build(r,opts={}){
@@ -313,7 +322,7 @@ function sample(r) {
   const {c,p,s,zone,values,skills,traits}=build(r)
   let label=c.low && r.simple||r.ask
   if(typeof label==='function')label=label(c)
-  return {id:r.id,who:r.who,zone,values,skills,label,traits,lead:r.lead,lesson:r.lesson,cost:r.cost,minutes:r.minutes,
+  return {id:r.id,who:r.who,zone,values,skills,label,traits,armor:p.armor,lead:r.lead,lesson:r.lesson,cost:r.cost,minutes:r.minutes,
     s,npcCombat:p.npcCombat,bag:p.bag,caps:p.caps,clock:p.clockMin,hp:p.hp,foeXP:!!p.foeXP,maxHP:p.maxHP,companion:p.companion}
 }
 const gates=()=>[...life.rows.values()].filter(r=>r.stat||r.skill||r.roll||r.trait||r.standing)

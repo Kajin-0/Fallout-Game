@@ -21,7 +21,7 @@ boot(async ctx=>{
       const attr={...profile,...x.values,traits:x.traits,skills:{...profile.skills,...x.skills}}
       if('unarmed' in x.skills)attr.unarmed=x.skills.unarmed
       Object.assign(state,{profile:attr,story:{...story,...x.s},bag:x.bag,caps:x.caps,foeXP:x.foeXP,clockMin:x.clock,traits:x.traits,
-        xpEarned:0,npcCombat:x.npcCombat||{},hands:[null,null],reserved:[0,0],armor:null,companion:x.companion,baseStrength:attr.strength,annexStock:null})
+        xpEarned:0,npcCombat:x.npcCombat||{},hands:[null,null],reserved:[0,0],armor:x.armor||null,companion:x.companion,baseStrength:attr.strength,annexStock:null})
       if(x.maxHP)state.maxHP=x.maxHP
       if(x.hp)state.hp=x.hp
       if(ACTIVE_ZONE_ID!==x.zone)travelToZone(x.zone,undefined,true)
@@ -87,7 +87,7 @@ boot(async ctx=>{
     }else {
       seen.push([x.id,result])
       if(prev!==x.zone)await d.frames()
-      if(x.id==='schoolSlates'||['oldCrush','lug','dryGully','gauge','breadHand','leaseWeight','wheelBars'].includes(x.id))await n.show('trade-'+x.id)
+      if(x.id==='schoolSlates'||['oldCrush','lug','dryGully','gauge','breadHand','leaseWeight','wheelBars','liftPalm','cutRivet','dryBrand','oldCollar','polish'].includes(x.id))await n.show('trade-'+x.id)
     }
     prev=x.zone
   }

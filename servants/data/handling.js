@@ -104,7 +104,7 @@
   ]);
   function waiting(c){return privateCell(c)&&!c.dead('correctionsGuard','vcDowntown')}
   add('correctionsGuard',[
-    {id:'redRag',when:c=>waiting(c)&&c.d.fall&&c.bag.shot,roll:['firstAid',34],take:{shot:1},
+    {id:'redRag',when:c=>waiting(c)&&(c.d.fall||c.d.barCode)&&c.bag.shot,roll:['firstAid',34],take:{shot:1},
       ask:'“She caught her head on the lip of the bed. Call for a stretcher.” Let Della have your Stimpak.',
       simple:'“She’s hurt!” Give her the needle.',quest:'cell',xp:90,reason:'calling a stretcher for Della',
       set:{joraFreed:true},apply:c=>{c.api.cell('gate',1);c.api.refresh();},
