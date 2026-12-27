@@ -59,6 +59,9 @@ function registeredTakes(registry,styled=false){
   if(!take.page)register(skin,name,take);
   return take;
  }
+ function portraitPose(id){
+  return id==='ripper'?'knife/Thrust':large(id)?group(id)+'/Idle':null;
+ }
  function prepare(skin,id){
   if(!id||!Object.hasOwn(registry,skin))return;
   const fam=group(id),tag=skin+'/'+fam;
@@ -66,9 +69,17 @@ function registeredTakes(registry,styled=false){
   if(pending.has(tag))return pending.get(tag);
   const rows=Object.entries(registry[skin]).filter(([key,take])=>!take.native&&key.startsWith(fam+'/'));
   if(!rows.length){failed.add(tag);return}
-  // Read a lazily embedded source once, then keep it on the active page.
+  // Keep the inventory pose first. It owns the load and the diagnostic
+  // name even when a draw or stow shares its page.
+  const first=portraitPose(id);
+  const index=rows.findIndex(([key])=>key===first);
+  if(index>0)rows.unshift(...rows.splice(index,1));
+  // Shared cuts live within this outfit and family. One in-flight decode
+  // per source keeps aliases under the same eviction and failure policy.
+  const pages=new Map();
   const jobs=rows.map(async ([key,{src,...take}])=>{
-   const image=await loadImage('Registered '+skin+' '+key,src,45000,{lowPriority:true});
+   if(!pages.has(src))pages.set(src,loadImage('Registered '+skin+' '+key,src,45000,{lowPriority:true}));
+   const image=await pages.get(src);
    if(image.naturalWidth!==take.size[0]||image.naturalHeight!==take.size[1])throw Error('Unexpected plate size');
    return [key,{...take,src,image}];
   });
@@ -445,7 +456,7 @@ function registeredTakes(registry,styled=false){
  // Null means its plate is loading. Keep an empty hand until it arrives.
  function portrait(skin,id,repaint){
   if(!id||!supported()||!registry[skin])return;
-  const name=id==='ripper'?'knife/Thrust':large(id)?group(id)+'/Idle':null;
+  const name=portraitPose(id);
   if(!name||!registry[skin][name])return;
   const loading=prepare(skin,id);
   if(loading){

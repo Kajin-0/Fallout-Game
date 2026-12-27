@@ -33,7 +33,7 @@ def local(cache,dest,actor,key):
     to.symlink_to(src.resolve())
 
 
-def build(path,old,prev,here,tags,city=True,more=None,*,sfx_donor,ordnance=None):
+def build(path,old,prev,here,tags,city=True,more=None,*,sfx_donor,ordnance=None,share_pages=False):
     root=Path.cwd()
     from portable import sound_tables
     assert not sfx_donor.resolve().is_relative_to(root)
@@ -102,8 +102,11 @@ def build(path,old,prev,here,tags,city=True,more=None,*,sfx_donor,ordnance=None)
     opts['trail']=prev/'bakes/animals2'
     if more:opts.update(more)
     extend(path,**opts)
+    if share_pages:
+        from share_pages import compact
+        compact(path)
     view=read(path/'build.json')
-    print('Verified prior release plus',len(view['takes'])-len(before['takes']),'on-demand pages',view['runtime'])
+    print('Verified original overlays and',len(view['takes']),'on-demand pages',view['runtime'])
 
 
 if __name__=='__main__':
@@ -111,6 +114,8 @@ if __name__=='__main__':
     for k in ('dest','a01','a02','a03'):p.add_argument(k,type=Path)
     p.add_argument('--overlay',nargs='*',default=[])
     p.add_argument('--ordnance')
+    p.add_argument('--share-pages',action='store_true',
+                   help='Coalesce exact layers decoded together after source checks')
     p.add_argument('--blast',type=Path)
     p.add_argument('--adult',type=Path)
     p.add_argument('--caravan',type=Path)
@@ -120,4 +125,4 @@ if __name__=='__main__':
     p.add_argument('--chunk',type=Path)
     p.add_argument('--lair',type=Path)
     a=p.parse_args()
-    build(a.dest.resolve(),a.a01.resolve(),a.a02.resolve(),a.a03.resolve(),a.overlay,more=dict(blast=a.blast,adult=a.adult,caravan=a.caravan,stance=a.stance,lair=a.lair,shell=a.shell,chunk=a.chunk),sfx_donor=a.sfx_donor,ordnance=a.ordnance)
+    build(a.dest.resolve(),a.a01.resolve(),a.a02.resolve(),a.a03.resolve(),a.overlay,more=dict(blast=a.blast,adult=a.adult,caravan=a.caravan,stance=a.stance,lair=a.lair,shell=a.shell,chunk=a.chunk),sfx_donor=a.sfx_donor,ordnance=a.ordnance,share_pages=a.share_pages)
