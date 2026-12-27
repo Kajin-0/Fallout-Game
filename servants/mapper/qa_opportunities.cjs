@@ -30,7 +30,15 @@ boot(async ctx=>{
       if(src&&(src.hiddenWhen?.()||src.showWhen&&!src.showWhen()))return 'Not on map '+who
       const btns=()=>[...pane.querySelectorAll('.choices button')]
       const label=b=>b.querySelector('span:last-child').textContent.trim()
-      if(x.zone==='processingGate'){
+      if(who==='annexNoise'){
+        state.story.vanceConfrontedLoud=false
+        travelToZone('processingAnnex',undefined,true)
+        crossDoor(false)
+      }else if(who==='loadedDice'){
+        state.story.redCaught=false
+        runZoneAction(x.zone,'redGambler')
+        btns().find(b=>label(b).includes('those bone dice'))?.click()
+      }else if(x.zone==='processingGate'){
         if(who==='keeper')talk()
         else if(who==='walker21')talkWalker21()
         else if(who==='stormGrate')inspectPump()

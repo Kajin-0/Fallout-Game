@@ -4,7 +4,7 @@
 const {fixture,window,life}=require('./life_fixture.cjs')
 const stats={ST:'strength',PE:'perception',EN:'endurance',CH:'charisma',IN:'intelligence',AG:'agility',LK:'luck'}
 const rooms={
-  processingGate:'dose keeper cook clerk fitter walker21 stormGrate',
+  processingGate:'dose keeper cook clerk fitter walker21 stormGrate annexNoise',vcSpittoon:'loadedDice',
   processingAnnex:'sump dispatch',
   outerCourtyard:'rinse',vcDowntown:'drawerFelt'
 }
@@ -215,6 +215,13 @@ function conditions(t,r){
   if(id==='rinsePattern'){s.murderStage=1;b.probateBadge=1}
   if(id==='warmLine')d.twoBeats=1
   if(r.sight)t.c.book.sights={[r.sight]:true}
+  if(id==='spareLatch'){s.annexLoudBreak=s.vanceConfrontedLoud=s.returnGauge=true;b.wrench=1}
+  if(id==='breadTin')s.redCaught=true
+  if(id==='halfFare'){q.awning='laundry';s.tomaSaved=true}
+  if(id==='piecemeal')d.pillow=d.bedTerms=1
+  if(id==='reckoning')q.bed='piecemeal'
+  if(id==='lastPost')s.ridgeTracked=true
+  if(id==='courierRate'){q.hunter='secondFee';s.joraFreed=true;s.dornResolved='withdrawn'}
   if(id==='pullLeft')s.metBram=true
   if(id==='bearCart'){s.murderStage=1;b.probateBadge=1}
   if(id==='gentle')s.rep.vaultCity=1
@@ -222,6 +229,7 @@ function conditions(t,r){
 function build(r,opts={}){
   const zone=address(r.who)
   const values={}
+  if(r.id==='breadTin')values.perception=7
   if(r.stat)values[stats[r.stat[0]]]=Math.abs(r.stat[1])
   if(r.onlyLow||r.id==='threadCatch')values.intelligence=1
   const skills={}

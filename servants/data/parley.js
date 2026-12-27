@@ -2,6 +2,25 @@
 // A fight started by words can be called off by a named intermediary.
 // No live combat exit, timer amnesty, heal, refund, XP or clearing witnesses.
 (({add,news,greetings,journals,listeners})=>{
+  add('annexNoise',[{
+    id:'spareLatch',when:c=>c.s.annexLoudBreak&&c.s.vanceConfrontedLoud&&c.bag.wrench&&
+      (c.s.returnGauge||c.d.cone)&&c.s.heat<6&&!c.s.vcWantedMurder&&!c.dead('keeper','processingGate'),
+    minutes:160,rep:{vaultCity:1},later:'newLatch',
+    ask:'“All right. I broke it. You can spend the shift turning out pockets or hold the light while I fix it.” Two hours and forty.',
+    simple:'“Me broke. Me fix. You shine light.” Two hours and forty.',
+    line:'You’ve got till my relief comes on. And I want the other three done while you’re at it. No, I don’t care what you’ve got in the bag. Just mind my fingers.'
+  }])
+  news.set('newLatch',{after:80,where:'processingAnnex',return:true,
+    note:'There’s a neat row of bright screws down the side of the cabinet. Somebody left your old latch for a handle.'})
+  add('loadedDice',[{
+    id:'breadTin',when:c=>c.s.redCaught&&!c.dead('curtisBar','vcSpittoon')&&!c.dead('redGambler','vcSpittoon'),
+    rep:{stacks:1},karma:5,later:'runningTab',
+    ask:'“Keep the game. Put the seventy on the kitchen tab. Let Curtis tell them dinner’s on you.”',
+    simple:'“Put it there. Buy dinner. Nobody mad.”',
+    line:'Whole house heard you say that. All right. Charitable impulse. If they ask, I’ve had them before.'
+  }])
+  news.set('runningTab',{after:60,where:'vcSpittoon',return:true,unless:c=>c.dead('curtisBar'),
+    note:'Curtis has put the pot on. A man with a spoon is asking Red whether he feels any more impulses coming on.'})
   const quarrels={
     griggs:['maintenanceTunnels','tunnelLurker'],
     red:['vcSpittoon','redGambler'],

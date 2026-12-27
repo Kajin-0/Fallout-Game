@@ -9,6 +9,11 @@
       ask:'“I’ve carried a feed pack. That yoke’s backwards. Give me half an hour and I’ll take the weight.”',
       simple:'“Pack hurts. Help lift?” Spend thirty minutes.',
       line:'Quartermaster put it on me. Had it that way ever since. Easy there. Here. Take the log and spare me another inspection.'},
+    {...truce,id:'lastPost',when:c=>waiting(c)&&c.s.ridgeTracked&&!c.s.relaySilenced,
+      skill:['barter',41],minutes:70,bargain:'pay',caps:13,rep:{bos:-2},later:'deadAir',
+      ask:'“Thirteen for a last message. You take the gully. I’ll keep the office talking till you’re clear.” Seventy minutes.',
+      simple:'“Thirteen. I talk. You run.”',
+      line:'That flat one spends. I just got it in change. Tell them I’m still on post. My boy can draw my pay another month.'},
     {...truce,id:'echo',onlyLow:true,rep:{bos:1},
       ask:'Answer in the dead air. “Four? This is Thirteen. You can go home now.”',
       line:'Say again, Thirteen. Permission to… Copy. For the record I asked for relief in the summer. You can have the record.'},
@@ -34,6 +39,8 @@
       line:'Silence. The shutter drops with the names still inside. You can see your reflection in the dead meter.',
       xp:55,reason:'putting the relay to bed',rep:{bos:-1},set:{relaySilenced:true},later:'quietRidge'}
   ]);
+  news.set('deadAir',{after:240,where:ridge,return:true,unless:c=>c.dead('haldenBos'),
+    note:'Torrence has a recording of the last call. He’s playing the first three words. Your voice.'})
   news.set('rangeCard',{after:240,where:ridge,return:true,unless:c=>c.dead('haldenBos'),
     note:'Torrence has crossed out your name on the range card. The corporal’s is underlined.'});
   news.set('falseTrail',{after:300,where:'outerCourtyard',return:true,rep:{vaultCity:-1},
@@ -41,6 +48,7 @@
   news.set('quietRidge',{after:60,where:ridge,return:true,
     note:'You can hear the wind rattle through the tin shed. Something has built a nest inside the horn.'});
   greetings.push((c,id)=>{
+    if (id==='haldenBos' && c.d.deadAir)return 'A little static. Try saying the corporal’s name again.';
     if (id==='haldenBos' && c.d.echo)return 'I heard the whole thing. For a second I nearly saluted.';
     if (id==='haldenBos' && c.d.squelch)return 'A perfectly good tape in there, too.';
   });

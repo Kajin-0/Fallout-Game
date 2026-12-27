@@ -333,7 +333,7 @@ window.initServantsModule = function initServantsModule() {
         : 'Back in the Servant Processing yard. The Stacks tarps snap in the dry wind.');
       if (!room && s.annexLoudBreak && !s.vanceConfrontedLoud && !isNpcDead('keeper', 'processingGate')) {
         s.vanceConfrontedLoud = true;
-        const vChoices = [];
+        const vChoices = life.buttons('annexNoise',{title:'Vault City Patrol',name:'Vance',skin:'Vault'});
         if (hasSkill('speech', 45) || hasStat('CH', 7)) {
           vChoices.push(['“Rusted conduit bolt sheared off under the floor grate — Lindner logged a maintenance call.”', () => {
             const r = skillRoll16('speech', -5);
@@ -4708,6 +4708,7 @@ window.initServantsModule = function initServantsModule() {
                   hide();
                   update('Caught Red using weighted dice! Collected 70 caps hush money.');
                 }],
+                ...life.buttons('loadedDice',{title:'The Spittoon',name:'Red',skin:'LongHairJacket'}),
                 ['“No deal. Curtis! Watch the dice! I’m leaving.”',()=>
                   finalWarning('red','Red','You cost me my table. Out the door. Come near me again and they’ll be spitting nails out of the floorboards.'),'bad'],
                 ['“Keep your caps — stand up, Red.”', () => {

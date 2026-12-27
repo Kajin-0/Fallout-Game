@@ -104,10 +104,15 @@
       line:'Didn’t see the one by the stove. A hundred and eighty won’t buy me a new jaw. Keep her.'}
   ]);
   add('joraStacks',[
+    {id:'courierRate',when:c=>c.q.hunter==='secondFee'&&!c.d.tellKin&&!c.s.soldHands&&!c.s.dellaLeft,
+      skill:['speech',34],minutes:70,bargain:'pay',caps:6,
+      ask:'“Six for the runners. I’ll see your cousins hear about Butch before the Den sends another man.” Seventy minutes.',
+      simple:'“Tell your kin first. Takes six.”',
+      line:'I can do six if you leave now. Three in the blue pocket and three down the hem. Take the thread with you.'},
     {id:'burnCard',when:c=>c.q.hunter==='splitPot',
       ask:'“I won your warrant cutting cards.”',simple:'“Won your paper.”',rep:{stacks:-1},
       line:'What did he get if you lost? Don’t tell me. I’ll be wanting to cut your hand off every time you let go of your gun.'},
-    {id:'tellKin',when:c=>c.q.hunter==='secondFee',minutes:40,rep:{stacks:1},
+    {id:'tellKin',when:c=>c.q.hunter==='secondFee'&&!c.d.courierRate,minutes:40,rep:{stacks:1},
       ask:'“Butch mentioned your cousins. I can carry word to the runners.” Forty minutes.',
       simple:'“Tell family. Gone.”',
       line:'Tell them nobody owes him a thing. Use all my names. Otherwise they’ll think I want money.'},

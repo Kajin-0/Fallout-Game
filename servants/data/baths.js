@@ -9,6 +9,7 @@
   const help=c=>open(c) && c.d.pillow;
   const credit={quest:'bed',xp:60,reason:'settling Edie’s rent',apply:c=>{c.d.pegHeld=0;}};
   const fates={
+    piecemeal:'Edie has the small room for eight nights. I took a finder’s fee out of her ten.',
     mirrorType:'Ione’s son lost a pigeon loft. Edie got her own room.',
     secondShift:'Edie sews for the dead. The clinic sees she gets a bunk.',
     windowSleep:'I stayed up with Ione’s boy. Edie got the little room and a key of her own.',
@@ -68,6 +69,8 @@
       simple:'“Empty. Here.” Give her the stolen peg.',tone:'bad',
       apply:c=>{c.d.pegHeld=0;},
       line:'There’s a half-finished dress on that bed. You sure? Well. If anybody comes back for it, send them to Nadia before count.'},
+    {id:'reckoning',when:c=>c.q.bed==='piecemeal',ask:'“Do you want me to bring the rest of your things?”',
+      simple:'“More clothes?”',line:'How much do you want to do that? I’ve still got time to sleep tonight.'},
     {id:'warmTowel',when:c=>c.q.bed==='wringer' && c.p.clockMin>=c.book.bathVote,
       ask:'“Who’s holding the bathhouse keys?”',simple:'“You got keys now?”',
       line:'They voted for me. I charge Citizens extra for a hot towel. They come back twice as often.'},
@@ -106,7 +109,12 @@
       ask:'“I took the peg. Give it back to the dresser. Edie could teach her to sew for half a bunk.”',
       simple:'“I took it. Sorry. They can sew together.”',karma:4,
       apply:c=>{c.d.pegHeld=0;c.d.bedded=0;},line:'She says Edie gets the wall side. You wash their sheets a week. I’ll let you know when your week starts.'},
-    {id:'fare',when:c=>c.q.awning==='laundry',rep:{stacks:1},
+    {id:'halfFare',when:c=>c.q.awning==='laundry'&&!c.d.fare&&c.s.tomaSaved&&!c.dead('tomaStacks',stacks),
+      bargain:'pay',caps:3,minutes:30,skill:['barter',34],
+      ask:'“Six for the ride was steep. I’ll take the next load back for three.” Half an hour.',
+      simple:'“Three back. Me pull now.”',
+      line:'Toma’s told me how well you steer. Use the cart with the bad wheel. They already know about the wall.'},
+    {id:'fare',when:c=>c.q.awning==='laundry'&&!c.d.halfFare,rep:{stacks:1},
       ask:'“Did the ride hurt him?”',simple:'“Cart bumpy?”',
       line:'He tipped me a button. We’ll call that a good trip.'}
   ]);
@@ -125,6 +133,10 @@
     {id:'brickRefused',when:widow,more:true,bargain:'favor',
       ask:'“Put her rent against my first free wages.”',simple:'“Take my pay. Later.”',
       line:'She said you’d offer that. She absolutely forbids it. Apparently the two of you would prefer she wash corpses in Lin’s tent. Go ask her.'},
+    {...credit,id:'piecemeal',when:widow,skill:['barter',44],bargain:'pay',rep:{stacks:-1},karma:-4,caps:4,
+      ask:'“Eight nights in a room of her own. Pay me four caps out of the other two for bringing her over.”',
+      simple:'“Eight for her. Two nights in money for me.”',
+      line:'She wouldn’t take ten nights from me. I suppose she’ll take eight from you.'},
     {...credit,id:'press',when:widow,stat:['ST',8],karma:-12,heat:1,rep:{vaultCity:-2},
       ask:'Crack the brick against the wall. “You’re going to buy her that room.”',simple:'Break the brick. “Pay.”',tone:'bad',
       line:'Ten nights. The money will be there. I’m sending for my sons.'}
