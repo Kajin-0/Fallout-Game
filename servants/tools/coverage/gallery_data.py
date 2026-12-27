@@ -31,7 +31,9 @@ GAIT={'idle':'Idle','walk':'Walk','run':'Run','hit':'Hit1','punch':'Punch','shoo
 SOURCE='Original cells. No timestamps.'
 DEATH=('Chunk','Chest','Ripped','Chopped','Explode','Meltdown','ElectricAsh','Crispyfall',
        'Flaming','ElectricFall','Burnout')
-DEMO={'shell01':'T51b native body. The advanced armor on 143 is an analogue only.',
+DEMO={'edge01':'T-51b close study. Ripper uses the thrust route only.',
+      'long01':'T-51b study. No item or attack assigned to this classic class.',
+      'shell01':'T51b native body. The advanced armor on 143 is an analogue only.',
       'city01':'Dense city source. The shipping reduced surface was not recovered.',
       'women01':'Independent female rig. Transfer study, not the district costume.',
       'fvrot01':'Female held contacts. Study without discharge effects.',
@@ -237,7 +239,7 @@ class Deck:
                     pose=self.pose.get((actor,key),{})
                     ev=ast.literal_eval(pose.get('controlEvents') or '{}')
                     if n:
-                        group={'T51b':'plate00','Peasant':'labor01'}.get(actor,'rotor01')
+                        group={'T51b':'edge01' if key.startswith('knife/') else 'plate00','Peasant':'labor01'}.get(actor,'rotor01')
                         page=load(self.args.work/'bakes'/group/actor/(key.replace('/','-')+'.json'))
                         ev=page['clock']['events']
                     if take.get('hit') is not None:ev={**ev,take['hit']:'impact'}
@@ -246,14 +248,19 @@ class Deck:
                     if key.startswith('minigun/'):note='Vindicator. Six light pulses on full bursts. See paired combat film.'
                     elif key.startswith('heavy/'):note='Flamer and M60 share the waist weapon. Discharge varies by mode.'
                     elif key.startswith('rocketLauncher/'):note='Shoulder class. Flight and blast are separate world effects.'
+                    elif actor=='T51b' and key.startswith('knife/'):
+                        note='Ripper. Ready frame comes from Thrust key 0. No slash or throw assignment.'
                     elif key=='free/Punch':note='Processing Gate, unarmed fitter. Contact on key 4.'
                     elif key=='free/Survey':note='Quiet unarmed interval. Silent, interrupted by movement.'
                     else:note='A02 equipment registry. Preview durations may differ from the event clock.'
                     if n and key.endswith('/Dodge'):
                         status=READY;note='Registered reaction. No A03 combat miss in the paired firing sample.'
                     if actor=='T51b' and n:note+=' Class reference 142. Advanced suit 143 is only an analogue.'
+                    source=None
+                    if n and actor=='T51b' and group=='edge01':
+                        source='143-'+str(load(self.args.work/'masters'/group/actor/'manifest.json')['entries'][key]['original'][1])
                     self.record(actor,key,track,'New' if n else RETAINED,status,
-                                'A03 game' if n else 'A02 game',note,pre=not n)
+                                'A03 game' if n else 'A02 game',note,pre=not n,block=source)
 
     def yard_takes(self):
         yard=readjs(self.yard/'bank.js','window.yardBank=')
@@ -383,6 +390,7 @@ class Deck:
                 if 'atlas' not in r:continue
                 name=r['actor'];k=r['key']
                 if r.get('partial'):raise ValueError(path)
+                if name=='T51b' and k in self.registry[1].get(name,{}):continue
                 if tag=='labor01' and k in ('free/Survey','free/Punch'):continue
                 if name=='Workwear' and k not in ('body/Chest','body/Chunk','body/Chopped','body/Meltdown','body/Prone','body/Supine'):continue
                 if tag in ('city01','gecko01') and k in ('body/Hit','body/Hit2','body/Dodge'):
@@ -401,7 +409,9 @@ class Deck:
                 c=r.get('controls',{})
                 if not block and 'block' in c:
                     block=str(c.get('sheet',ACTOR.get(name,133)))+'-'+str(c['block'])
-                status=CHECK if tag=='city01' else STUDY
+                if tag in ('edge01','long01'):
+                    block='143-'+str(load(self.args.work/'masters'/tag/name/'manifest.json')['entries'][k]['original'][1])
+                status=CHECK if tag=='city01' or (tag=='long01' and k=='hammer/Idle') else STUDY
                 note=DEMO.get(tag,'Independent study. No gameplay assignment.')
                 old=self.slot(name,k,'a')
                 change='Revised' if old is not None else 'New'
@@ -414,6 +424,12 @@ class Deck:
             for k,c in row['clips'].items():
                 if c['a'] is not None or c['origin']!='A03 game':continue
                 group,verb=k.split('/')
+                if group=='knife' and name=='T51b':
+                    if verb in ('Equip','Walk','Unequip'):
+                        c['a']=self.prior(name,'pistol/'+('Equip' if verb=='Unequip' else verb),
+                                         indices=list(reversed(range(6))) if verb=='Unequip' else None)
+                    if verb=='Thrust':c['a']=self.prior(name,'free/Punch')
+                    if c['a'] is not None:c['note']+=' A02 fallback phase.'
                 if group in ('minigun','rocketLauncher','heavy') and name in GAME:
                     if verb in ('Idle','Equip','Walk','Unequip'):
                         pose='Equip' if verb=='Unequip' else verb
