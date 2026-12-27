@@ -470,6 +470,31 @@ const maleMotion = (() => {
   ctx.drawImage(cast?.image??sheets.at(-1),u,v,w,h,-px*s,-py*s,w*s,h*s);
   ctx.restore();
  }
+ // Survivor fall. The existing strike owns the entire interval.
+ // End on the existing ground pose, with no serialized timers, movement,
+ // turn extension or second impact. Imported prone actors start on the floor.
+ const falls=new WeakMap(),landed=new WeakSet();
+ function beginFall(a,t){
+  if(reduced||!t.isNpc||t.isRat||t.isDog||t.dead||t.ko>0||!t.prone||
+     !['Vault','Combat','Metal','Leather','Jacket'].includes(t.skin))return;
+  const front=t.faceDown,clip=front?'Forward':'Back',count=front?6:10;
+  // The regular player knockdown uses .67 s. In a shorter recovery,
+  // only use the strip when each column still has a 25 Hz exposure.
+  const span=Math.min(.67,a.span-a.wind);
+  if(!(span>=count/25)||humanFrames[t.skin]?.['body/'+clip]?.length!==count)return;
+  falls.set(a,{target:t,front,clip,span,count});
+  landed.add(t);
+ }
+ function shadeFall(g,t,skin,row,pose,h){
+  if(t.prone&&landed.has(t))shade(g,skin,row,pose,h);
+ }
+ function falling(a,t){
+  const f=falls.get(a);
+  if(!f||f.target!==t||!t.prone||t.dead||t.faceDown!==f.front||reduced)return null;
+  const elapsed=a.t-a.wind;
+  if(elapsed<0||elapsed>=f.span)return null;
+  return body(f.clip,Math.min(f.count-1,Math.floor(f.count*elapsed/f.span)));
+ }
  // Capture only confirmed lethal crossings. Wind-up uses the already rolled
  // outcome for intact anticipation. Health, effects and cues stay at contact.
  const step=.095;
@@ -642,7 +667,7 @@ const maleMotion = (() => {
    sample,stop:reset
   };
  }
- return {gait,runningPages,readyPages,legacy,recoil,guardPose,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shotDeath,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ return {beginFall,falling,shadeFall,gait,runningPages,readyPages,legacy,recoil,guardPose,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shotDeath,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
 })();
 
 // Prepare only pages relevant to this district, off the combat path. Page

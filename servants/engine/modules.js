@@ -2911,7 +2911,8 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
       const clip=t.faceDown?'body/RiseChest':'body/RiseBack';
       const count=humanFrames[skin][clip].length;
       const pose=rising?clip+':'+Math.min(count-1,Math.floor(a.t/a.span*count)):
-        t.faceDown?'body/Prone:0':'body/Supine:0';
+        maleMotion.falling(a,t)??(t.faceDown?'body/Prone:0':'body/Supine:0');
+      if(g===ctx)maleMotion.shadeFall(g,t,skin,t.downDir??row,pose,h);
       castFrame(g,skin,t.downDir??row,pose,0,0,h,id);
       g.restore();
       return;
@@ -4819,6 +4820,7 @@ function makeImpact(a){
         const delta=Math.abs(f.downDir-toward(player.x-f.x,player.y-f.y));
         f.faceDown=delta>=2&&delta<=4;
         f.prone=true;spawnFloat16(f,'KNOCKED DOWN!','crit');
+        maleMotion.beginFall(a,f);
       }
       extra+=' '+(f.isFoe?'It is':'They are')+' knocked off '+(f.isFoe?'its':'their')+' feet!';
     }
