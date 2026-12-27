@@ -2324,10 +2324,29 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     // 19e. Universal Skilldex on ANY target + Hold-Click Skilldex menu on custom-zone NPCs and props!
     restart(); hide();
     travelToZone('outerCourtyard', [975, 685]);
+    const origSkillBonus = { ...(state.profile.skills || {}) };
+    state.profile.skills = { ...origSkillBonus, science: 115, traps: 5 };
     skill16();
     const sdTxt = pane.textContent;
     const hasAll8Skills = ['Sneak', 'Lockpick', 'Steal', 'Traps', 'First Aid', 'Doctor', 'Science', 'Repair'].every(s => sdTxt.includes(s));
-    hide();
+    const sdxPlateBound = modal.dataset.plate === 'ui_skilldex_plate' &&
+      /ui_skilldex_plate\.webp|data:image\/webp/.test(getComputedStyle(document.documentElement).getPropertyValue('--skilldexPlate'));
+    const sdxRows = [...pane.querySelectorAll('.choices button')];
+    const sdxMetersOk = sdxRows.length === 8 && sdxRows.every((btn, idx) => {
+      const m = btn.querySelector('output.sdx-meter');
+      const drums = m ? m.querySelectorAll('.sdx-drum') : [];
+      const pct = m ? m.querySelector('.sdx-pct') : null;
+      return !!btn.querySelector('.sdx-key .sdx-name') && drums.length === 3 && pct?.textContent === '%' &&
+        m.textContent === skillVal16(fieldSkills[idx]) + '%';
+    });
+    const sdxCancelLampOk = !!pane.querySelector('.sdx-cancel .sdx-lamp');
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', bubbles: true, cancelable: true }));
+    const sdxToggleClosedByS = !modal.open;
+    skill16();
+    pane.querySelector('.sdx-cancel')?.click();
+    const sdxCancelClosed = !modal.open;
+    state.profile.skills = origSkillBonus;
+    const hasAuthenticSkilldexUI = sdxPlateBound && sdxMetersOk && sdxCancelLampOk && sdxToggleClosedByS && sdxCancelClosed;
     openYardMenu16('zactor:courtyardTrader', 400, 300);
     const npcMenuHasStealAndSkill = yardMenuEl16.textContent.includes('Steal') && yardMenuEl16.textContent.includes('Skilldex');
     closeYardMenu16();
@@ -2354,7 +2373,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
       guardRallied, seqSorted, enemyReloaded, enemyStood, enemyFumble: enemyFumble.fumble,
       brawlerStaysHostile, dayAcc, nightAcc, sneakAcc, proneAcc, eyeAcc,
       behindMod: behindMod.mod, frontMod: frontMod.mod, stealModalOpen, plantedDyn, dynDetonated, guardCaughtThief,
-      hasAll8Skills, npcMenuHasStealAndSkill, propMenuHasSkill, dryLock, dryTrap, healedNpc, corpseForensic
+      hasAll8Skills, hasAuthenticSkilldexUI, npcMenuHasStealAndSkill, propMenuHasSkill, dryLock, dryTrap, healedNpc, corpseForensic
     };
   });
   ok(combatAuthCheck.guardRallied && combatAuthCheck.seqSorted && combatAuthCheck.enemyReloaded &&
@@ -2363,7 +2382,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
      combatAuthCheck.proneAcc > combatAuthCheck.dayAcc && combatAuthCheck.eyeAcc < combatAuthCheck.dayAcc &&
      combatAuthCheck.behindMod === 15 && combatAuthCheck.frontMod === -20 && combatAuthCheck.stealModalOpen &&
      combatAuthCheck.plantedDyn && combatAuthCheck.dynDetonated && combatAuthCheck.guardCaughtThief &&
-     combatAuthCheck.hasAll8Skills && combatAuthCheck.npcMenuHasStealAndSkill && combatAuthCheck.propMenuHasSkill &&
+     combatAuthCheck.hasAll8Skills && combatAuthCheck.hasAuthenticSkilldexUI && combatAuthCheck.npcMenuHasStealAndSkill && combatAuthCheck.propMenuHasSkill &&
      combatAuthCheck.dryLock && combatAuthCheck.dryTrap && combatAuthCheck.healedNpc && combatAuthCheck.corpseForensic,
      'Authentic Fallout 2 Combat, Ally Rally, Universal Steal & Universal Skilldex pass all checks: ' + JSON.stringify(combatAuthCheck));
 
