@@ -4,7 +4,7 @@ Both game banks are read from the tested stages. The comparison deliberately
 does not paint world effects, dynamic shadows or projectiles onto actors.
 The film is the source for the composed frames. No pixel is resampled here.
 """
-from collections import defaultdict
+from collections import Counter, defaultdict
 from hashlib import sha256
 from pathlib import Path
 import argparse
@@ -77,6 +77,39 @@ class Source:
         # The supplied neutral frame establishes one origin per row.
         self.fixed=[(cell[5]-cell[3]/2,cell[6]-cell[4],cell[7]) for cell in neutral]
         self.sheet=neutral[0][0]
+        self.padding={}
+
+    def flame_padding(self,d):
+        # Block 94 has two cell layouts. Three exposures include the long
+        # plume and one is the clear end pose. Recover the layout from
+        # exact repeated blue suit pixels in the source alone. Use one
+        # offset per row for the entire plume, even on the lit middle key.
+        if d in self.padding:return self.padding[d]['offset']
+        block=self.grid[94]
+        x,y,r,b=block['box']
+        if (block['rows'],block['cols'],r-x,b-y)!=(6,4,896,912):
+            raise ValueError('Unknown flame sheet layout')
+        with Image.open(self.reference/self.sheet) as sheet:
+            tiles=[sheet.crop((x+i*224,y+152*d,x+(i+1)*224,y+152*(d+1))).convert('RGBA') for i in (0,2,3)]
+        if tiles[0].tobytes()!=tiles[1].tobytes():
+            raise ValueError('Unrecognized flame repeat')
+        def suit(tile):
+            points=defaultdict(list)
+            pixels=tile.load()
+            for v in range(tile.height):
+                for u in range(tile.width):
+                    p=pixels[u,v]
+                    if p[3]>100 and p[2]>p[0]+7 and p[2]>p[1]+1:
+                        points[p].append((u,v))
+            return points
+        first,clear=suit(tiles[0]),suit(tiles[2])
+        votes=Counter((u-x,v-y) for rgb,points in first.items()
+                      for u,v in points for x,y in clear.get(rgb,()))
+        (offset,score),(_,other)=votes.most_common(2)
+        if score<200 or score<other*2:
+            raise ValueError(('Cannot establish a unique packed origin',d,score,other))
+        self.padding[d]=dict(offset=offset,matches=score,runner_up=other)
+        return offset
 
     def count(self,block):
         if block in self.plates:return len(self.plates[block]['low'])
@@ -98,6 +131,10 @@ class Source:
         w,h=(r-x)/m['cols'],(b-y)/6
         a,c,e,f=[round(k) for k in (x+i*w,y+d*h,x+(i+1)*w,y+(d+1)*h)]
         dx,dy,ppm=self.fixed[d]
+        if block==94 and i<3:
+            u,v=self.flame_padding(d)
+            dx+=u
+            dy+=v
         return self.reference/self.sheet,(a,c,e,f),(e-a)/2+dx,f-c+dy,ppm
 
     def title(self,block):
@@ -416,7 +453,7 @@ def main():
             for v in views:
                 v['change']=paint(v['before'])!=paint(v['after'])
                 v['timing']=[t[0] for t in v['before']]!=[t[0] for t in v['after']]
-    result.update(direction=HEADINGS,actors=dict(zip(ACTORS,NAMES)),actions=data)
+    result.update(flamePadding=src.padding,direction=HEADINGS,actors=dict(zip(ACTORS,NAMES)),actions=data)
     content=json.dumps(result,separators=(',',':'),ensure_ascii=False,allow_nan=False)
     (args.out/'Book.js').write_text('window.reviewBook='+content+';\n')
     print(len(cache.pages),'pages',len(cache.tile),'unique crops',len(content),'index characters')

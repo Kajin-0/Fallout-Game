@@ -163,7 +163,8 @@
   say('status',status+' · '+view.hz+' Hz samples · '+view.before.length+' / '+view.after.length+' keys');
   say('guide',entry.source);
   const gaps=high&&view.source.some(t=>t[4]==null);
-  say('sourceWarning','Vault 13 class reference. Timing inferred. '+(gaps?'No remaster for some blocks.':!hasHigh?'No matched remaster.':''));
+  const padding=entry.blocks.includes(94)?' The flame strip uses a fixed offset per facing. Its lit key shifts inside the original cell.':'';
+  say('sourceWarning','Vault 13 class reference. Timing inferred. '+(gaps?'No remaster for some blocks.':!hasHigh?'No matched remaster.':'')+padding);
   times=Array.from(new Set([0,...[...view.before,...view.after,...view.source,...view.events].map(x=>x[0])])).sort((a,b)=>a-b);
   el('events').replaceChildren(...view.events.map(([ms,label])=>button(label+' '+Math.round(ms)+' ms',()=>seek(ms))));
   const wanted=selectedPages(all?entry.views[skin]:[view]);

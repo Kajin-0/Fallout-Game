@@ -27,6 +27,17 @@ async function run(){
    for(const s of items){must(t===s.first,'bad offset');t+=s.frames}
    must(t===frames&&t/hz>=60&&t/hz<=120,'total');
    const {images,regions,actions}=reviewBook;
+   if(actions['flamer-single']){
+    for(const rows of Object.values(actions['flamer-single'].views))rows.forEach((rec,d)=>{
+     const probe=reviewBook.flamePadding[d],tiles=rec.source.filter(q=>q[1]===94).map(q=>regions[q[3]]);
+     must(probe.matches>=200&&probe.matches>=2*probe.runner_up,'source layout confidence');
+     must(tiles.length===4,'plume sequence');
+     for(const tile of tiles.slice(0,3)){
+      for(let j=0;j<2;j++)must(Math.abs(tile[5+j]-tiles[3][5+j]-probe.offset[j])<.00002,'plume origin');
+     }
+     must(tiles[0].every((x,k)=>x===tiles[2][k]),'lost repeat');
+    });
+   }
    let views=0,keys=0,changes=0;
    for(const [k,entry] of Object.entries(actions)){
     for(const [name,rows] of Object.entries(entry.views)){
