@@ -148,7 +148,7 @@ def shaft(q,j,base,axis,profile,previous,flip=False,avoid=False):
                 other=np.linalg.norm(point-grip,axis=-1)
                 score+=2240*np.maximum(0.,radius+.051-other)**2
         from torso_guard import penalty
-        gap={'Jacket':.052,'Combat':.036,'Leather':.02,'Vault':.018,'Metal':.016}
+        gap={'Jacket':.052,'Combat':.036,'Leather':.02,'Vault':.018,'Metal':.016,'Peasant':.021}
         score+=penalty(q,elbow,wrist,extra=gap[q.name])
         # Stay on the carrying side of the elbow plane during extension.
         # Limit a sudden jump over the wrist when a loaded shaft rises.
