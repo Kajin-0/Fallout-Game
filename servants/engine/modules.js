@@ -2867,6 +2867,19 @@ function workerResponse(t){
   if(elapsed<0||elapsed>=.5)return null;
   return playerCell(t.skin,clipFrame('dodge',elapsed/.5));
 }
+// The district fighter has the same contact cell (113) as the
+// player's punch. Play its neighbours on the enemy's own clock.
+// The shorter suit banks have standing bookends at 109 and 118.
+function workerPunch(t){
+  const a=state.combat.action;
+  if(reduced||t.attackPose!==113||t.weapon||!t.isNpc||a?.kind!=='npcPunch'||
+     a.attacker!==t||a.weapon||!art.strikes?.[t.skin]||
+     !['Vault','Combat','Metal','Leather','Jacket'].includes(t.skin))return null;
+  const i=a.t<a.wind?Math.floor(4*a.t/a.wind):
+    4+Math.floor(7*(a.t-a.wind)/(a.span-a.wind));
+  if(i>=10||t.skin!=='Vault'&&(i===0||i===9))return 0;
+  return playerCell(t.skin,9+i);
+}
 function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
   const skin=t.skin||'Peasant',id=Appearance.clean(t.appearance);
   const row=t.dir??2;
@@ -2971,7 +2984,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
     return;
   }
   // Keep the response and targeting outline on the same source cell.
-  const response=workerResponse(t);
+  const response=workerPunch(t)??workerResponse(t);
   if(response!==null&&g===ctx&&!useLocalOrigin&&!isHovered){
     return drawCast(skin,row,response,x,y,h,false,t.id,id);
   }
