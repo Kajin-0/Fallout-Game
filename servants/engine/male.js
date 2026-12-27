@@ -322,13 +322,14 @@ const maleMotion = (() => {
   return humanFrames[skin][k][i][row];
  }
  async function load(){
+  const floors=window.fieldMotion?.prepare();
   if(window.installMapperBanks){
    sheets.length=humanSheets.length;
    runPages.length=runSheets.length;
-   return window.installMapperBanks({human:sheets,run:runPages},family);
+   return Promise.all([floors,window.installMapperBanks({human:sheets,run:runPages},family)]);
   }
   await Promise.all([
-   ...runSheets.map(async(src,i)=>{runPages[i]=await loadImage('Run '+i,src,60000)}),
+   floors,...runSheets.map(async(src,i)=>{runPages[i]=await loadImage('Run '+i,src,60000)}),
    ...humanSheets.map(async(src,i)=>{sheets[i]=await loadImage('Human motion '+i,src,60000)})
   ]);
  }
@@ -361,11 +362,12 @@ const maleMotion = (() => {
   return [x*f,y*f];
  }
  // Stains live on the floor and stay out of the cast-shadow cache.
- function ground(g,skin,row,pose,x,y,h){
+ function ground(g,skin,row,pose,x,y,h,age=Infinity){
   const stain=pose==='body/Supine:0'&&state.combat.death?.clip==='Back'?'wound':pose;
   const cells=humanGround[stain];
   if(!cells)return;
   const [u,v,w,a,ox,oy]=cells[row],s=h/232.5*(skin==='T51b'?164/170*1.09:1);
+  if(window.fieldMotion?.spread(g,stain,row,x,y,s,age))return;
   combatPages.blit(g,sheets.at(-2),u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
  }
  function draw(g,skin,row,pose,x,y,h){

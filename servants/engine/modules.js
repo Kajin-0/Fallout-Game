@@ -2974,7 +2974,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
       g.save();
       if(!useLocalOrigin)g.translate(Math.round(x),Math.round(y));
       if(pose==='body/Supine:0'||pose==='body/Pool:0')
-        maleMotion.ground(g,skin,facing,pose==='body/Supine:0'?'wound':pose,0,0,h);
+        maleMotion.ground(g,skin,facing,pose==='body/Supine:0'?'wound':pose,0,0,h,ft-(t.prone||t.ko>0?0:.68));
       maleMotion.shade(g,skin,facing,pose,h);
       castFrame(g,skin,facing,pose,0,0,h,id);
       g.restore();

@@ -4,6 +4,18 @@ function setup(){
  const cast=castFrame,paint=drawHumanCombatant,shade=maleMotion.shade,ground=maleMotion.ground,
        sound=audio.play.bind(audio),impact=makeImpact;
  let r,focus=false;
+ if(window.fieldMotion){
+  const spread=fieldMotion.spread;
+  fieldMotion.spread=function(g,stain,d,x,y,s,age){
+   const used=spread(...arguments);
+   if(r?.report&&focus&&g===ctx){
+    const key=used?Math.floor((age+1e-7)/.095):3;
+    if(r.lastPhase!==key)r.report.phases.push([key,stain,d,r.n]);
+    r.lastPhase=key;
+   }
+   return used;
+  };
+ }
  drawHumanCombatant=function(t,...args){
   const prior=focus;focus=r?.target===t;
   try{return paint(t,...args)}finally{focus=prior}
@@ -52,7 +64,7 @@ function setup(){
   const mag=weaponState(fall);mag.gunMode=goods[fall].weapon.burst?3:0;mag.rounds=goods[fall].weapon.capacity;
   renderSlot();Math.random=()=>.20;
   const src=toward(player.x-t.x,player.y-t.y);
-  r={target:t,mag,c,hz,n:0,delays:[],spec,report:{spec,src,motion:[],rules:{events:[],cues:[]}}};
+  r={target:t,mag,c,hz,n:0,delays:[],spec,report:{spec,src,motion:[],phases:[],rules:{events:[],cues:[]}}};
   if(!startCombat(false,t))throw Error('battle');
   attackTarget(false,t);
   const a=c.action;
@@ -132,6 +144,8 @@ field(async({page,save,still,args})=>{
    assert.deepEqual(shadow,pose.slice(1,3),label);
    assert.deepEqual(stain,age>=.68||spec.onFloor?[spec.d,pool]:null,label);
   }
+  if(process.env.SPREAD==='1')
+   assert.deepEqual(row.phases.map(p=>p.slice(0,3)),[0,1,2,3].map(i=>[i,pool,spec.d]),label);
   if(restore){
    assert.deepEqual(row.restored,[...row.rules.end.slice(0,4),spec.d,front,...row.rules.end.slice(-2)],label);
    assert.deepEqual(row.reloadedPose.slice(0,3),row.motion.at(-1)[2].slice(0,3),label);
