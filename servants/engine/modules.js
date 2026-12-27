@@ -360,6 +360,11 @@ class EffectBank {
 
 // Reuse one instance. Only a player gesture can start audio.
 class Soundscape {
+  // A complete private bake uses only its existing recordings for effects.
+  // An unbound event or a clip still decoding stays silent.
+  get suppliedEffectsOnly() {
+    return !!(window.LAST_DRAW_BAKED_SFX && window.LAST_DRAW_BAKED_EXTRAS32);
+  }
   constructor() {
     this.enabled = false;
     this.trackReady = false;
@@ -545,7 +550,7 @@ class Soundscape {
     const v = this._voice.bind(this), r = Math.random();
     const indoor = !!(typeof state === 'object' && (state?.room || window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.indoor));
     const hasOfficialWind = !!(typeof Ambient21 === 'object' && Ambient21.mode?.() === 'yard' && this.bank?.clips?.has('windAmb'));
-    if (!indoor && !hasOfficialWind) {
+    if (!indoor && !hasOfficialWind && !this.suppliedEffectsOnly) {
       v(225 + 145*r, .077, 11, 0, 515 - 170*r, .66, 3.4);
       v(1600, .016 + .013*r, 9, .35, 820, .93, 2.6);
       if (r < .47) v(106, .056, 6.5, 1.1, 94, 4.5, 1.4);
@@ -816,6 +821,7 @@ class Soundscape {
       return;
     }
     const v = this._voice.bind(this), k = .92 + Math.random() * .16;
+    if (this.suppliedEffectsOnly && id !== 'end') return;
     const clunk = (t, a = 1) => {
       v(138*k, .195*a, .29, t, 43);
       v(405*k, .25*a, .26, t, 128, .85);

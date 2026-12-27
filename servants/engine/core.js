@@ -2351,6 +2351,7 @@ const Ambient21 = (() => {
     try {
       const ctxA = audio.ctx;
       const wb32 = target === 'yard' && typeof buildWindBuffer32 === 'function' ? buildWindBuffer32(ctxA) : null;
+      if (!wb32 && audio.suppliedEffectsOnly) return;
       const src = ctxA.createBufferSource();
       if (wb32) {
         src.buffer = wb32; src.loop = true;
@@ -5861,6 +5862,7 @@ async function expandAudioInputs22(fileList) {
   if (typeof Soundscape === 'function') {
     const prevOneShot27 = Soundscape.prototype._oneShot;
     Soundscape.prototype._oneShot = function (id, pitch = 1) {
+      if (this.suppliedEffectsOnly) return;
       if (DRY_CUES27.has(id) && this.dry && this.mix) {
         const origMix = this.mix;
         this.mix = this.dry;
