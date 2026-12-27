@@ -116,6 +116,44 @@ function registeredTakes(registry,styled=false){
   const [cell,mark]=take.flight[row],z=armorSize*.94*170/310;
   return {image:take.image,cell,scale:z/cell[6],tip:[base[0]+mark[0]*z,base[1]+mark[1]*z]};
  }
+ // Keep one registration through a shot, including the screen position
+ // from which F04 sends its existing packet. The held prop is inseparable
+ // from the actor. Late arrivals wait until the next independent action.
+ const firing=new WeakMap();
+ function shoulder(a,bank,skin){
+  if(!firing.has(a))firing.set(a,bank?.['rocketLauncher/Launch']?skin:null);
+  if(firing.get(a)!==skin||!bank?.['rocketLauncher/Launch'])return null;
+  if(a.t<a.wind){
+   const k=Math.min(5,Math.floor(a.t*6/a.wind));
+   return k<5?key('rocketLauncher/Raise',k):key('rocketLauncher/Launch',0);
+  }
+  const k=clamp(Math.floor((a.t-a.wind)*12/(a.span-a.wind)),11);
+  return k<6?key('rocketLauncher/Launch',k+1):key('rocketLauncher/Lower',k-6);
+ }
+ function muzzle(a,skin,row,base){
+  if(firing.get(a)!==skin||!supported())return null;
+  const shot=ready.get(skin+'/rocketLauncher')?.['rocketLauncher/Launch'];
+  if(!shot)return null;
+  const [cell,,,mark]=shot.frames[1][row];
+  const z=armorSize*.94*170/310/cell[6];
+  return [base[0]+mark[0]*z,base[1]+mark[1]*z];
+ }
+ function rocket(g,a,sx,sy,tx,ty,age,life){
+  const skin=playerSkin();
+  if(firing.get(a)!==skin||!supported())return false;
+  const shot=ready.get(skin+'/rocketLauncher')?.['rocketLauncher/Launch'];
+  if(!shot?.flight)return false;
+  // Keep the existing packet flight interval, wall and miss endpoints.
+  // Use the same heading as the launcher. Target blast belongs to F04.
+  const t=age/(life*.68);
+  if(t<0||t>=1)return true;
+  const row=heading(player.dir,player.row);
+  const [[x,y,w,h,ox,oy,ppm]]=shot.flight[row];
+  const z=armorSize*.94*170/310/ppm;
+  const u=sx+t*(tx-sx),v=sy+t*(ty-sy);
+  g.drawImage(shot.image,x,y,w,h,u-ox*z,v-oy*z,w*z,h*z);
+  return true;
+ }
  function gear(bank,id,phase,u){
   const name=phase==='Equip'&&bank?.['huntingRifle/Draw']?'huntingRifle/Draw':group(id)+'/'+phase;
   return bank?.[name]?sample(bank,name,u):null;
@@ -132,7 +170,7 @@ function registeredTakes(registry,styled=false){
  }
  let quiet=null;
  function rest(skin,id,bank){
-  const name=id==='smg10'?'smg10/Inspect':group(id)==='spear'?'spear/Idle':null;
+  const name=id==='smg10'?'smg10/Inspect':group(id)==='spear'?'spear/Idle':id==='rocketLauncher'?'rocketLauncher/Idle':null;
   if(!name||!bank[name]){quiet=null;return null}
   // Use the game's existing long-arm idle period. Only enter on the
   // first key, so an interruption cannot strand a magazine in flight.
@@ -173,6 +211,9 @@ function registeredTakes(registry,styled=false){
       8+clamp(Math.floor(7*(a.t-release)/(a.span-release)),6);
    return key('spear/Cast',i);
   }
+  if(a?.kind==='pistol'&&a.mode?.weapon==='rocketLauncher'&&!a.motion){
+   return shoulder(a,bank,skin);
+  }
   if(!bank){quiet=null;return null}
   // Block 10, twelve unarmed exposures. The hand opens on key 4.
   // F04 resolves the item, blast and damage later, at its own .32 mark.
@@ -198,6 +239,10 @@ function registeredTakes(registry,styled=false){
   if(a?.reaction==='dodge'&&a.t>=a.wind-.125&&!p.moving){
    return gear(bank,id,'Dodge',(a.t-a.wind+.125)/.5);
   }
+  if(bank['rocketLauncher/Idle']&&maleMotion.held()==='rocketLauncher'){
+   if(p.moving)return p.running?null:key('rocketLauncher/Walk',Math.floor(p.phase*(armorSize===96?16:8))%8);
+   return plain?null:key('rocketLauncher/Idle',0);
+  }
   if(bank['knife/Thrust'])return blade(bank,p,c,plain);
   return shot(bank,a);
  }
@@ -215,5 +260,5 @@ function registeredTakes(registry,styled=false){
   draw(g,skin,row,pose,0,0,h,2);
   g.restore();
  }
- return Object.freeze({prepare,select,draw,discharge,gearFrame,projectile});
+ return Object.freeze({prepare,select,draw,discharge,gearFrame,projectile,muzzle,rocket});
 }

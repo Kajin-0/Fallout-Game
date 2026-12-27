@@ -14,14 +14,18 @@ from action_bake import Baker, bake, pack, receipt, valid
 from project_rig import LockedRig
 from tracks import load_takes, digest, encode, file_hash, revision
 from armory import blade
+from launcher_prop import equipped as shoulder
 from emission import render_light, LIGHT
 from projectile import launch
+import plume
 
 
 class PlayerBaker(Baker):
     def render(self, layer=None):
         if self.r.prop is not None and self.r.prop[0]=='knife':
             self.r.accessory=blade
+        elif self.r.prop is not None and self.r.prop[0]=='rocketLauncher':
+            self.r.accessory=shoulder
         return super().render(layer)
 
 
@@ -49,6 +53,10 @@ def render(root, folder, dest, actor, keys, scale, sample):
         pick=sample if sample else list(range(len(take)))
         frames=[take[i] for i in pick]
         sig=digest([stamp,key,entry['revision'],pick,flash] if key in LIGHT else [stamp,key,entry['revision'],pick])
+        if key.startswith('rocketLauncher/'):
+            sig=digest([sig,file_hash(Path(__file__).with_name('launcher_prop.py'))])
+        if key=='rocketLauncher/Launch':
+            sig=digest([sig,plume.source()])
         if key=='spear/Cast':
             sig=digest([sig,file_hash(Path(__file__).with_name('projectile.py'))])
         prefix=key.replace('/','-')
@@ -58,6 +66,9 @@ def render(root, folder, dest, actor, keys, scale, sample):
             continue
         result,images=bake(rig,b,key,frames)
         render_light(b,key,frames,result,images)
+        if key=='rocketLauncher/Launch':
+            plume.render(b,key,frames,result,images)
+            if not sample:plume.round_views(b,frames,result,images)
         if key=='spear/Cast' and not sample:launch(b,frames,result,images)
         audit=rig.audit()
         assert result['head_local']<1e-8 and result['head_raster']<.00001

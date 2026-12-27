@@ -43,18 +43,24 @@ def register(folder,out,actor,keys):
             views=[cell(c,plate['size']),cell(c['shadow'],plate['size'])]
             if 'light' in c:
                 views.extend((cell(c['light'],plate['size']),c['joints']['muzzle']))
+            if key=='rocketLauncher/Launch' and 'light' not in c:
+                views.extend((None,c['joints']['muzzle']))
             return views
         frames=[[sample(c) for c in row] for row in rows]
         if key in ('pistol/Fire','smg10/Snap'):
             if len(frames)!=5 or any((len(cell)==4)!=(i==1) for i,row in enumerate(frames) for cell in row):
                 raise ValueError('Expected five exposures with a single registered flash')
+        if key=='rocketLauncher/Launch':
+            if len(frames)!=7 or any(not cell[2] for cell in frames[1]):
+                raise ValueError('Missing launch exposure')
         ms=r['clock']['ms']
         assert len(ms)==len(rows) and all(m>0 for m in ms)
         hit=next((int(i) for i,v in r['clock']['events'].items() if v=='impact'),None)
         if key=='knife/Thrust':assert 0<hit<len(frames)
         bank[key]=dict(src=str(rel),size=plate['size'],frames=frames,ms=ms,hit=hit)
-        if key=='spear/Cast':
-            if len(frames)!=15 or len(r.get('projectile',[]))!=6:raise ValueError('Missing release')
+        if key in ('spear/Cast','rocketLauncher/Launch'):
+            expected=15 if key=='spear/Cast' else 7
+            if len(frames)!=expected or len(r.get('projectile',[]))!=6:raise ValueError('Missing release')
             bank[key]['flight']=[[cell(item,plate['size']),item['tip_m']] for item in r['projectile']]
     return bank,files
 

@@ -13,6 +13,7 @@ from components import bind
 from surface import Surface
 from control_audit import analyse
 from armory import blade
+from launcher_prop import equipped as shoulder
 
 
 def audit(root,actors,folder,bakes,keys,out):
@@ -38,7 +39,7 @@ def audit(root,actors,folder,bakes,keys,out):
             flagged=[]
             for i,(mat,row) in enumerate(take):
                 q.restore(k,i,mat,row)
-                q.accessory=blade if data['prop']=='ripper' else None
+                q.accessory=blade if data['prop']=='ripper' else shoulder if data['prop']=='rocketLauncher' else None
                 bind(q,row)
                 w=None
                 if q.prop is not None:

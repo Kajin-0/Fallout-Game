@@ -89,18 +89,36 @@ async function run(){
        if(last!==pose){
         renderScene16();const hero=window.lastHero;
         must(hero&&hero[0]===actor&&hero[1]===d&&hero[2]===pose,'paint '+[hero,pose,d]);
-        r.poses.push([pose,a.t,a.contact,hero.slice(3)]);last=pose;
+        const record=[pose,a.t,a.contact,hero.slice(3)];
+        if(id==='rocketLauncher'&&!miss)record.push(a.muzzlePt||null);
+        r.poses.push(record);last=pose;
        }
        battleTick(1/hz);
       }
       must(a.contact&&r.events.length===1,'contact '+JSON.stringify(r.events));
-      if(op==='lob')r.blasts=(c.blasts||[]).map(b=>[b.x,b.y,b.r,b.fire]);
+      if(op==='lob'||id==='rocketLauncher')r.blasts=(c.blasts||[]).map(b=>[b.x,b.y,b.r,b.fire]);
       if(op==='cast'||op==='lob')r.endStack=[state.bag[id]||0,drops()];
       r.after=[c.ap,state.hp,c.foe.hp,mag.rounds,player.x,player.y,handAction(state)];
       window.audit=null;
       return r;
      },{op,actor,id,d,hz,look});
      report.trials.push(r);
+     if(id==='rocketLauncher'&&op!=='counter'){
+      const high=op==='fire'||op==='aim';
+      assert.equal(r.events[0][1],high?.355:.29);
+      assert.equal(r.before[3]-r.after[3],1);
+      assert.equal(r.cues.filter(p=>p[0]==='explosion').length,1);
+      if(process.env.TAKES){
+       const expect=[['Raise',5],['Launch',7],['Lower',6]].flatMap(([key,n])=>
+        Array.from({length:n},(_,i)=>'@rocketLauncher/'+key+':'+i));
+       assert.deepEqual(r.poses.map(p=>p[0]),expect);
+       assert.equal(r.poses[6][1],r.events[0][1]);
+       assert.equal(r.poses[6][2],true);
+       const muzzle=r.poses[6][4];
+       assert(muzzle?.length===2&&muzzle.every(Number.isFinite));
+       assert.deepEqual(r.poses[7][4],muzzle);
+      }
+     }
      if(op==='fire'&&['pistol','pistol223'].includes(id)){
       assert.equal(r.events[0][1],.355);
       if(process.env.TAKES){
@@ -154,7 +172,7 @@ async function run(){
       if(process.env.TAKES&&process.env.DEFEND){
        const parts=r.poses.filter(p=>String(p[0]).includes('/Dodge:'));
        const name=id==='ripper'?'knife':id==='pistol223'?'pistol':id;
-       const n=name==='spear'?11:name==='huntingRifle'?8:9;
+       const n=name==='spear'?11:['huntingRifle','rocketLauncher'].includes(name)?8:9;
        assert.deepEqual(parts.map(p=>p[0]),Array.from({length:n},(_,i)=>'@'+name+'/Dodge:'+i));
       }
      }

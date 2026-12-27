@@ -5,8 +5,8 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const look=process.env.LOOK||'';assert(['','A','B','C','D'].includes(look));
 const [file,out,actors='Vault',weapons='pistol,spear,huntingRifle,smg10',dirs='1',rates='25']=process.argv.slice(2);
-const cycles={smg10:10,pistol:10,pistol223:10,plasmaPistol:10,huntingRifle:9,spear:9,throwingSpear:9,ripper:5};
-const idle={spear:12,smg10:16};
+const cycles={smg10:10,pistol:10,pistol223:10,plasmaPistol:10,huntingRifle:9,spear:9,throwingSpear:9,ripper:5,rocketLauncher:11};
+const idle={spear:12,smg10:16,rocketLauncher:10};
 const drawing=!!process.env.DRAW,brow=!!process.env.BROW;
 const live=!!process.env.TAKES,video=!!process.env.CAPTURE;
 async function check(){
@@ -90,6 +90,12 @@ async function check(){
     const poses=row.paints.map(p=>p[1]);
     const stow=poses.filter(k=>String(k).includes('/Unequip:'));
     const survey=poses.filter(k=>/^@(spear\/Idle|smg10\/Inspect):/.test(k));
+    if(id==='rocketLauncher'){
+     // The zero key doubles as the neutral hold before and after inspection.
+     const inspect=poses.filter(k=>String(k).startsWith('@rocketLauncher/Idle:'));
+     if(inspect.length>1&&inspect.at(-1)==='@rocketLauncher/Idle:0')inspect.pop();
+     survey.push(...inspect);
+    }
     const ms=row.gate[1];
     assert.deepEqual(row.paints.map(p=>p[2]).filter(a=>a!==actor),[]);
     assert(row.paints.every(p=>p[3]===d));
@@ -102,6 +108,10 @@ async function check(){
     assert.deepEqual(row.before.slice(8),row.after.slice(8));
     if(live&&drawing){
      const draw=poses.filter(k=>String(k).startsWith('@huntingRifle/Draw:'));
+     if(id==='rocketLauncher'){
+      const carry=poses.filter(k=>String(k).startsWith('@rocketLauncher/Equip:'));
+      assert.deepEqual(carry,Array.from({length:11},(_,i)=>'@rocketLauncher/Equip:'+i));
+     }
      if(['huntingRifle','laserRifle','combatShotgun'].includes(id)){
       assert.deepEqual(draw,Array.from({length:9},(_,i)=>'@huntingRifle/Draw:'+i));
      }

@@ -17,6 +17,7 @@ import zlib
 import numpy as np
 import hands
 from armory import blade
+from launcher_prop import equipped as shoulder
 from components import bind
 from head_views import ViewSet, read_game
 from project_rig import LockedRig
@@ -59,7 +60,7 @@ def ownership(q, masks):
 def triangles(q,key,m,meta,flags):
     clip,idx=key.split(':')
     q.restore(clip,int(idx),m,meta)
-    q.accessory=blade if clip.startswith('knife/') else None
+    q.accessory=blade if clip.startswith('knife/') else shoulder if clip.startswith('rocketLauncher/') else None
     bind(q,meta)
     v=q.deform()
     h,t,_=hands.combine(q)

@@ -442,6 +442,10 @@ const maleMotion = (() => {
  }
  function point(a,pose=attack(a),at=7){
   const skin=playerSkin(),row=heading(player.dir,player.row);
+  if(a?.mode?.weapon==='rocketLauncher'){
+   const mark=window.actorTakes?.muzzle?.(a,skin,row,origin());
+   if(mark)return mark;
+  }
   const data=rect(skin,row,pose),s=armorSize*(skin==='T51b'?1:.94)/232.5;
   const [x,y]=origin();return [x+data[at]*s,y+data[at+1]*s];
  }
@@ -553,7 +557,12 @@ const maleMotion = (() => {
   overlay(g,skin,cell,h);return true;
  }
  function discharge(g,skin,row,pose,h,a){
-  if(!a?.contact||a.kind!=='pistol'||a.result?.fumble||goods[a.mode.weapon].weapon.energy)return;
+  if(!a?.contact||a.kind!=='pistol'||a.result?.fumble)return;
+  if(pose.startsWith('@rocketLauncher/Launch:')){
+   window.actorTakes.discharge(g,skin,row,pose,h);
+   return;
+  }
+  if(goods[a.mode.weapon].weapon.energy)return;
   if(pose[0]==='@'){
    if(emit(a)<.08)window.actorTakes.discharge(g,skin,row,pose,h);
    return;
