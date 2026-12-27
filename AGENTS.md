@@ -32,6 +32,12 @@ Before proposing an improvement, check whether an earlier pass already tried it.
 - **R18–R21.** The first broad armor reshaping overshot and prompted a return to R16. Later passes addressed bulky Metal limbs, a shortened Leather torso and arm distortion. Compare front, side and rear views with the accepted fit, then watch the jacket wipe and Metal weapon poses. Keep each outfit’s original mesh and texture intact.
 - **A02 movement.** Animated heading changes were proposed and explicitly ruled out. Switching directly between six facings preserves the classic response to a command. Do not add turn frames, acceleration or blending to fill an apparent gap.
 
+### Talking heads
+
+Follow the [talking head production pipeline](docs/talking-heads.md) for every new dialogue portrait and revision. Start with the accepted component versions. Calibrate the five views, fit and review head and clothing geometry separately, then add materials and hair. Keep overhead diagnostic for body fitting. Respect the pass limits and show matched comparisons and measurements before animation. Preserve approved likeness even when clothing scores improve.
+
+For Councilor Halvorsen use V11.1's face, chin and neck with V11.2's shoulders and Council uniform (V11.3). Preserve the originals and keep the rejected V11.2 chin sculpt out of future builds.
+
 ### Sound, controls and equipment
 
 **One audio edition per playable target.** Build, test and deliver only the private SFX edition using the original Fallout sound effects supplied by the User. This supersedes older dual-edition examples and QA instructions. Skip public or standard audio builds, duplicate packaging and parallel test runs. Preserve intentional silence and flag missing cues instead of creating substitutes. Keep private sound archives and packaged builds outside public Git. Track the build code and cue mappings in Git so the local assets can be included automatically.
