@@ -307,7 +307,6 @@ const maleMotion = (() => {
   return humanFrames[skin][k][i][row];
  }
  async function load(){
-  await window.actorTakes?.initial();
   if(window.installMapperBanks){
    sheets.length=humanSheets.length;
    runPages.length=runSheets.length;

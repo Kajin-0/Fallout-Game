@@ -106,6 +106,12 @@ async function run(){
       assert.equal(r.events[0][3],0);
       assert.equal(r.info.at(-1),'dodge');
       assert(r.cues.some(p=>p[0]==='dodge'));
+      if(process.env.TAKES&&process.env.DEFEND){
+       const parts=r.poses.filter(p=>String(p[0]).includes('/Dodge:'));
+       const name=id==='ripper'?'knife':id==='pistol223'?'pistol':id;
+       const n=name==='spear'?11:name==='huntingRifle'?8:9;
+       assert.deepEqual(parts.map(p=>p[0]),Array.from({length:n},(_,i)=>'@'+name+'/Dodge:'+i));
+      }
      }
      if(op==='low'&&id==='pistol')assert(!r.poses.some(p=>String(p[0]).startsWith('@pistol/Fire')));
     }

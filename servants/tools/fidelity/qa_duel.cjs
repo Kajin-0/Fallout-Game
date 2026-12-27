@@ -3,6 +3,7 @@
 // animation frame inputs and the random source are controlled. Use the real
 // selection, hit roll, damage, audio, contact callback and paint routines.
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const counter=process.env.COUNTER==='1';
 const [file,dir,id='ripper',armor='',aim='0',roll='0.12']=process.argv.slice(2);
 fs.mkdirSync(dir,{recursive:true});
 (async()=>{
@@ -42,24 +43,24 @@ fs.mkdirSync(dir,{recursive:true});
  await p.waitForTimeout(120);
  const rows=[];
  for(let i=0;i<80;i++){
-  let row=await p.evaluate(({i,aim})=>{
+  let row=await p.evaluate(({i,aim,counter})=>{
    const c=state.combat;
    if(i===0){previous=performance.now();if(gate18){gate18.elapsed=0;gate18.last=previous}}
    if(i===20){
     if(!startCombat(false,c.foe)||c.turn!=='player')throw Error('start combat');
     weaponState().gunMode=+aim?1:0;window.pilot.ap=c.ap;
-    attackTarget();
-    if(+aim)document.querySelector('[data-part="tail"]').click();
+    if(counter)endTurn();else attackTarget();
+    if(!counter&&+aim)document.querySelector('[data-part="tail"]').click();
     if(!c.action)throw Error('no action '+JSON.stringify([handAction(state),c.turn,c.ap,player.moving]));
     window.pilot.action=[c.action.kind,c.action.wind,c.action.span,c.action.part,c.action.mode?.weapon];
    }
-   if(i===52&&!c.action){
+   if(!counter&&i===52&&!c.action){
     const pack=startPack18();unequip(state);pack18=null;transition18(pack.ac,pack.armed,false);
    }
    if(i===52&&gate18)previous=gate18.last;
-   if(i!==0&&i!==20&&i!==52)frame(previous+40);
+   if(i!==0&&i!==20&&(i!==52||counter))frame(previous+40);
    renderScene16();return [i,now,window.pilot.hero,c.ap,c.action?.t,c.action?.contact,gate18?.elapsed]
-  },{i,aim});
+  },{i,aim,counter});
   rows.push(row);
   if(!process.env.NO_FRAMES){
    const [x,y,w,h,vw,vh]=info.view,[px,py]=info.start;
@@ -68,11 +69,24 @@ fs.mkdirSync(dir,{recursive:true});
   }
  }
  const stats=await p.evaluate(()=>window.pilot);
- const report={info,hz:25,roll,errors,network,load,rows,stats,elapsed:Date.now()-start};
+ const report={info,counter,hz:25,roll,errors,network,load,rows,stats,elapsed:Date.now()-start};
  fs.writeFileSync(path.join(dir,'pilot.json'),JSON.stringify(report,null,1));
  console.log('actual game',JSON.stringify(stats),'poses',JSON.stringify([...new Set(rows.map(r=>r[2][2]))]));
- assert.equal(stats.impact.length,1);assert.equal(stats.impact[0][1],stats.impact[0][2]);
- if(id==='ripper'){
+ if(counter){
+  assert(stats.impact.length>=1);
+  for(const [kind,t,w] of stats.impact){
+   assert(['claw','sting'].includes(kind));
+   assert(t>=w&&t-w<.040001);
+  }
+  assert(stats.sounds.includes('dodge'));
+  if(process.env.EXPECT_DODGE){
+   const keys=[...new Set(rows.map(r=>r[2][2]).filter(v=>String(v).includes('/Dodge:')))];
+   assert.equal(keys.length,Number(process.env.EXPECT_DODGE));
+  }
+ }else{
+  assert.equal(stats.impact.length,1);assert.equal(stats.impact[0][1],stats.impact[0][2]);
+ }
+ if(!counter&&id==='ripper'){
   assert.equal(stats.action[4],id);
   assert.equal(info.mode.thrust,true);
   assert.equal(info.mode.throwing,false);

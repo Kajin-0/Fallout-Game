@@ -5,18 +5,35 @@
 function registeredTakes(registry){
  const ready=new Map(),pending=new Map(),failed=new Set();
  const clamp=(x,max)=>Math.max(0,Math.min(max,x));
- function prepare(skin){
-  if(!registry[skin]||ready.has(skin)||failed.has(skin))return;
-  if(pending.has(skin))return pending.get(skin);
-  const jobs=Object.entries(registry[skin]).map(async ([key,take])=>{
-   const image=await loadImage('Registered '+skin+' '+key,take.src,45000);
+ // Decode only the selected outfit and equipment. Old outfits are evicted
+ // after a bounded set of swaps. Loading never owns a simulation clock.
+ const group=id=>id==='ripper'?'knife':maleMotion.family(id);
+ function prepare(skin,id){
+  if(!id||!Object.hasOwn(registry,skin))return;
+  const fam=group(id),tag=skin+'/'+fam;
+  if(ready.has(tag)||failed.has(tag))return;
+  if(pending.has(tag))return pending.get(tag);
+  const rows=Object.entries(registry[skin]).filter(([key])=>key.startsWith(fam+'/'));
+  if(!rows.length){failed.add(tag);return}
+  const jobs=rows.map(async ([key,take])=>{
+   const image=await loadImage('Registered '+skin+' '+key,take.src,45000,{lowPriority:true});
    if(image.naturalWidth!==take.size[0]||image.naturalHeight!==take.size[1])throw Error('Unexpected plate size');
    return [key,{...take,image}];
   });
-  const task=Promise.all(jobs).then(pairs=>{ready.set(skin,Object.fromEntries(pairs))})
-    .catch(()=>{failed.add(skin)}).finally(()=>pending.delete(skin));
-  pending.set(skin,task);
+  const task=Promise.all(jobs).then(pairs=>{
+   ready.set(tag,Object.fromEntries(pairs));
+   while(ready.size>4)ready.delete(ready.keys().next().value);
+  }).catch(()=>{failed.add(tag)}).finally(()=>pending.delete(tag));
+  pending.set(tag,task);
   return task;
+ }
+ function available(skin,id){
+  if(!id)return null;
+  const tag=skin+'/'+group(id),set=ready.get(tag);
+  if(!set){prepare(skin,id);return null}
+  ready.delete(tag);
+  ready.set(tag,set);
+  return set;
  }
  const key=(name,i)=>'@'+name+':'+i;
  function sample(bank,name,u){
@@ -36,19 +53,7 @@ function registeredTakes(registry){
   }
   return key(name,end-1);
  }
- function blade(bank,p,c,plain,g,m){
-  if(g?.gear){
-   if(g.elapsed<g.out)return g.was==='ripper'?sample(bank,'knife/Unequip',g.elapsed/g.out):null;
-   return g.next==='ripper'?sample(bank,'knife/Equip',(g.elapsed-g.out)/(g.duration-g.out)):null;
-  }
-  if(m){
-   if(m.weapon!=='ripper'||!m.lead)return null;
-   const t=m.clock-m.step;
-   if(t<0)return null;
-   if(t<m.lead)return sample(bank,'knife/Unequip',t/m.lead);
-   const tail=t-m.lead-m.frames/11;
-   return tail>=0&&tail<m.lead?sample(bank,'knife/Equip',tail/m.lead):null;
-  }
+ function blade(bank,p,c,plain){
   const a=c.action;
   // Both ordinary and aimed Ripper modes are Thrust. Height is only
   // the target landmark. The source slash has no equivalent command.
@@ -56,9 +61,6 @@ function registeredTakes(registry){
    return attack(bank,'knife/Thrust',a);
   }
   if(maleMotion.held()!=='ripper'||a?.mode?.weapon==='ripper')return null;
-  if(a?.reaction==='dodge'&&a.t>=a.wind-.125){
-   return sample(bank,'knife/Dodge',(a.t-a.wind+.125)/.5);
-  }
   if(p.moving){
    if(p.running)return null;
    return key('knife/Walk',Math.floor(p.phase*(armorSize===96?16:8))%8);
@@ -80,18 +82,41 @@ function registeredTakes(registry){
   }
   return null;
  }
+ function gear(bank,id,phase,u){
+  const name=group(id)+'/'+phase;
+  return bank?.[name]?sample(bank,name,u):null;
+ }
  function select(p,c,plain,g,m){
   if(c.death||c.turn==='down'||c.action?.kind==='down'||state.appearance)return null;
-  const skin=playerSkin(),bank=ready.get(skin);
-  if(!bank){prepare(skin);return null}
-  if(!g?.gear&&!m){
-   const fire=shot(bank,c.action);
-   if(fire)return fire;
+  const skin=playerSkin();
+  if(!registry[skin])return null;
+  if(g?.gear){
+   if(g.next)prepare(skin,g.next);
+   if(g.elapsed<g.out)return gear(available(skin,g.was),g.was,'Unequip',g.elapsed/g.out);
+   return g.next?gear(available(skin,g.next),g.next,'Equip',(g.elapsed-g.out)/(g.duration-g.out)):null;
   }
-  return bank['knife/Thrust']?blade(bank,p,c,plain,g,m):null;
+  if(m){
+   const t=m.clock-m.step;
+   if(!m.lead||t<0)return null;
+   const slot=available(skin,m.weapon);
+   if(t<m.lead)return gear(slot,m.weapon,'Unequip',t/m.lead);
+   const tail=t-m.lead-m.frames/11;
+   return tail>=0&&tail<m.lead?gear(slot,m.weapon,'Equip',tail/m.lead):null;
+  }
+  const a=c.action;
+  const id=a?.mode?.weapon||maleMotion.held();
+  const bank=available(skin,id);
+  if(!bank)return null;
+  // The reaction is chosen by counterReaction. Keep the established F04
+  // start 125 ms before a missed strike and its half-second window.
+  if(a?.reaction==='dodge'&&a.t>=a.wind-.125&&!p.moving){
+   return gear(bank,id,'Dodge',(a.t-a.wind+.125)/.5);
+  }
+  if(bank['knife/Thrust'])return blade(bank,p,c,plain);
+  return shot(bank,a);
  }
  function draw(g,skin,row,pose,x,y,h,layer=0){
-  const [name,i]=pose.slice(1).split(':'),take=ready.get(skin)[name];
+  const [name,i]=pose.slice(1).split(':'),take=ready.get(skin+'/'+name.split('/')[0])[name];
   const cell=take.frames[i][row],r=cell[Number(layer)];
   if(!r)return false;
   const [u,v,w,a,ox,oy,ppm]=r,z=h*(170/310)/ppm;
@@ -104,5 +129,5 @@ function registeredTakes(registry){
   draw(g,skin,row,pose,0,0,h,2);
   g.restore();
  }
- return Object.freeze({initial:()=>prepare('Vault'),prepare,select,draw,discharge});
+ return Object.freeze({prepare,select,draw,discharge});
 }
