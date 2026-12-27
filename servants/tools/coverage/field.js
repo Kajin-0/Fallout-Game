@@ -195,6 +195,43 @@ function fieldClips(data){
   for(const cell of [pair[1],pair[0]])draw(g,image,cell,Math.round(x),Math.round(y),h*170/310/cell[6]);
   return true;
  }
+ // Player deaths in the other suits have an existing short defeat clock.
+ // Keep the enemy attack, subsequent down action and modal unchanged. Only
+ // select a complete, ready strip on a confirmed multi-hit burst.
+ const volleys=new WeakMap();
+ function incoming(id){
+  if(id!=='smg10'&&id!=='combatShotgun')return;
+  const skin=playerSkin();
+  if(!['Combat','Metal','Leather','Jacket'].includes(skin))return;
+  return supported({skin,appearance:state.appearance})?.Ripped;
+ }
+ function preparePlayer(id){
+  return load(incoming(id));
+ }
+ function struck(a,hp){
+  if(a.kind!=='npcShoot'||state.combat.death||state.hp!==0||!(a.result?.hits>=2))return;
+  const take=incoming(a.weapon);
+  if(!take||!ready.has(take)||maleMotion.shotOutcome(a,hp)?.clip!=='Ripped')return;
+  const c=state.combat;
+  playing.set(c,ready.get(take));
+  volleys.set(c,{take,attack:a,row:heading(player.dir,player.row),skin:playerSkin()});
+ }
+ function fallenPlayer(g,skin,row,x,y,h){
+  const c=state.combat,entry=volleys.get(c);
+  if(!entry||c.death||state.hp!==0||entry.skin!==skin||entry.row!==row||
+     Appearance.clean(state.appearance))return;
+  const {attack,take}=entry,a=c.action;
+  const before=attack.span-attack.wind,last=take.frames.length-1;
+  let phase;
+  if(a===attack)phase=(a.t-a.wind)/(before+.67);
+  else if(a?.kind==='down')phase=(before+a.t)/(before+a.span);
+  else if(!a&&c.turn==='down')phase=1;
+  else return;
+  // No source timecodes. Fit every observed key in order into the
+  // unchanged combined interval. The last cell holds under the dialog.
+  const i=reduced?last:Math.min(last,Math.floor(Math.max(0,phase)*(last+1)));
+  if(finalFrame(g,take,i,row,x,y,h,c))return 'body/Ripped:'+i;
+ }
  function terminal(g,t,x,y,h,row){
   const take=takeFor(t);
   if(!take)return false;
@@ -353,5 +390,6 @@ function fieldClips(data){
   if(b)window.fieldMotion.detonation(g,a,b.tx,b.ty,age-b.end);
  }
  return {prepare,resting,spread,den,prime,primeArea,fragment,finish,endTime,terminal,readyCity,knock,city,pushed,displacement,
+         preparePlayer,struck,fallenPlayer,
          readyBlast,area,areaPlate,detonation,arrival,afterFlight,approach,trailFrame,rolling};
 }

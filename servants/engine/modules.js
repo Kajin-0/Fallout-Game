@@ -4573,6 +4573,7 @@ function npcEnemyAction(e){
     e.attackPose=cityCast.has(e.skin)?'shoot':has3D?(fam==='smg10'?'smg10/Fire:1':fam==='huntingRifle'?'huntingRifle/Fire:1':'pistol/High:3'):0;
     const eHold=energyShotLife2274(wId);
     const shootSpan=eHold?Math.max(.88,.32+eHold+.38):.88;
+    window.fieldMotion?.preparePlayer?.(wId);
     nextAction('npcShoot',shootSpan,{attacker:e,weapon:wId,wind:.32,energyHold:eHold,contact:false,pending,reaction});
     return;
   }
@@ -4761,7 +4762,10 @@ function makeImpact(a){
   const victims=mine?[f]:[];
   const previousHP=hp.hp;
   hp.hp=Math.max(0,hp.hp-hit.damage);
-  if(!mine&&previousHP>0&&hp.hp===0)maleMotion.lethal(a,previousHP);
+  if(!mine&&previousHP>0&&hp.hp===0){
+    maleMotion.lethal(a,previousHP);
+    window.fieldMotion?.struck?.(a,previousHP);
+  }
   if(mine&&f.isDog&&!f.roadDog)yardDog.react(hit.hit);
   const effect=mine&&!f.isDog&&!f.isRat&&hit.effect&&(hit.effect==='ko'||!f[hit.effect])?hit.effect:'';
   if(effect==='ko'){f.ko=2;f.stun=true;}
@@ -5316,7 +5320,9 @@ function unit(p,n){
   if(lab)return maleMotion.stage(lab,x,y,h);
   const pose=pose18(p,c,p.moving&&skin!=='T51b'?1+Math.min(15,Math.floor(p.phase*16)):playerCell(skin,index));
   const [px,py]=footing20(x,y);
-  drawCast(skin,row,pose,px,py,h*(skin==='T51b'?1:.94),true);
+  const scale=h*(skin==='T51b'?1:.94);
+  if(state.hp===0&&window.fieldMotion?.fallenPlayer?.(ctx,skin,row,px,py,scale))return;
+  drawCast(skin,row,pose,px,py,scale,true);
 }
 // Immutable atlas metadata. Frame coordinates are measured from the ground pivot.
 // Side view ~200 art pixels across vs 247.2 art pixels of standing actor height.

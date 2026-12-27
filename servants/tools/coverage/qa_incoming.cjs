@@ -1,0 +1,135 @@
+'use strict';
+// Real enemy turn. The main cases let the existing NPC rules roll the SMG
+// attack. One-hit and surviving controls isolate the terminal boundary.
+const fs=require('node:fs'),assert=require('node:assert/strict'),{field}=require('./field.cjs');
+function encounter(){
+ let run;
+ const strike=makeImpact;
+ makeImpact=function(a){
+  if(!run)return strike(a);
+  // Tie the 40 ms reaction callback to the same virtual clock as the shot.
+  const native=window.setTimeout;
+  window.setTimeout=(fn,ms,...args)=>{
+   const tick=run.n+Math.ceil(ms*run.rules.hz/1000);
+   run.rules.delays.push([run.n,ms,tick]);run.queue.push({tick,fn,args});
+   return -1;
+  };
+  try{return strike(a)}finally{window.setTimeout=native}
+ };
+ const original=audio.play,draw=drawCast;
+ audio.play=function(id,...args){
+  if(run)run.rules.cues.push([run.n,id]);
+  return original.call(this,id,...args);
+ };
+ drawCast=function(skin,row,pose,x,y,h,hero){
+  if(hero&&run)run.paint=[skin,row,pose,x,y,h];
+  return draw(...arguments);
+ };
+ if(window.fieldMotion?.fallenPlayer){
+  const show=fieldMotion.fallenPlayer;
+  fieldMotion.fallenPlayer=function(g,skin,row,x,y,h){
+   let calls=0;
+   const paint=g.drawImage;
+   g.drawImage=function(){calls++;return paint.apply(this,arguments)};
+   const key=show(...arguments);
+   g.drawImage=paint;
+   if(run&&key){
+    if(calls!==2||run.paint)throw Error('Body/shadow count');
+    run.paint=[skin,row,key,Math.round(x),Math.round(y),h];
+   }
+   return key;
+  };
+ }
+ window.firingLine=async spec=>{
+  run=null;Math.random=()=>.08;
+  restart();hide();setSize(148);
+  const {skin,d,hz,mode,capture}=spec;
+  const armor=skin==='T51b'?'power':skin.toLowerCase();
+  state.bag[armor]=1;wear(state,armor);
+  if(playerSkin()!==skin)throw Error('armor');
+  state.appearance=mode==='style'?'B':'';
+  state.hp=mode==='survive'?70:1;state.traits=[];
+  const c=state.combat,e=getNpcCombatant('keeper','processingGate');
+  const cell=cells.find(v=>v.y===player.y&&v.x===player.x+336);
+  Object.assign(e,{weapon:'smg10',skill:120,cell,x:cell.x,y:cell.y,hostile:true,moved:true,dir:4});
+  syncNpcVisual(e);
+  player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;
+  if(!startCombat(false,e))throw Error('No combat');
+  if(mode!=='cold')await window.fieldMotion?.preparePlayer?.('smg10');
+  Object.assign(c,{turn:'enemy',activeEnemy:e,enemyQueue:[e],attacks:0,enemyAP:8});
+  const rules={...spec,cues:[],steps:[],delays:[]};delete rules.capture;
+  const result={rules,poses:[]};
+  run={rules,n:0,queue:[]};
+  // Give the real damage dice a high roll so the SMG clears the suit DT.
+  const dice=[.05,.20,.99,.05,.99,.05,.99];
+  Math.random=()=>dice.shift()??.08;
+  npcEnemyAction(e);
+  Math.random=()=>.08;
+  const a=c.action;
+  if(a.kind!=='npcShoot')throw Error(a.kind);
+  if(mode==='single')a.pending={hit:true,damage:4,hits:1,critical:false};
+  rules.roll=a.pending;
+  let prior;
+  now=4;previous=4000;
+  window.sampleVolley=()=>{
+   const n=run.n++;
+   for(const e of run.queue)if(e.tick===run.n)e.fn(...e.args);
+   run.paint=null;
+   paintAt(n,hz);
+   if(!run.paint&&modal.open&&c.turn==='down')renderScene16();
+   if(!run.paint)throw Error('No player body on '+n);
+   const [actor,dir,key,x,y,h]=run.paint;
+   if(result.poses.at(-1)?.[2]!==key)result.poses.push([n,dir,key,x,y,h,actor]);
+   const v=[state.hp,c.ap,c.enemyAP,c.turn,c.action?.kind,c.action?.span,!!modal.open,e.rounds,
+            player.x,player.y,c.death?.clip,e.hp,state.xpEarned||0];
+   if(a.contact&&rules.contact==null)rules.contact=n;
+   if(JSON.stringify(v)!==prior){rules.steps.push([n,...v]);prior=JSON.stringify(v)}
+   return capture?captureArea(player.x+116,player.y-66):null;
+  };
+  window.endVolley=()=>{
+   rules.final=[state.hp,player.x,player.y,state.armor,modal.open,c.turn];
+   if(modal.open&&c.turn==='down'){
+    document.querySelector('#modal .choices button').click();
+    run.paint=null;renderScene16();
+    rules.retry=[state.hp,state.armor,state.combat.turn,modal.open,run.paint?.[2]];
+   }
+   run=null;return JSON.parse(JSON.stringify(result));
+  };
+ };
+}
+field(async({page,still,save,args})=>{
+ const base=args[0]&&JSON.parse(fs.readFileSync(args[0]));
+ const {ACTORS='Combat,Metal,Leather,Jacket',DIRS='012345',RATES='25',CASES='live',CAPTURE}=process.env;
+ const rows=[];
+ await page.mouse.click(2,2);
+ await page.evaluate(()=>audio.setEnabled(true));
+ await page.evaluate(encounter);
+ for(const skin of ACTORS.split(','))for(const d of [...DIRS].map(Number))
+ for(const hz of RATES.split(',').map(Number))for(const mode of CASES.split(',')){
+  const capture=CAPTURE==='1',spec={skin,d,hz,mode,capture};
+  await page.evaluate(s=>firingLine(s),spec);
+  const count=Math.ceil(hz*(mode==='survive'?.85:1.92));
+  const name=skin+d+'-'+mode+'-'+hz;
+  if(capture)for(let i=0;i<count;i++)still(name,i,await page.evaluate(()=>sampleVolley()));
+  else await page.evaluate(n=>{while(n-->0)sampleVolley()},count);
+  const row=await page.evaluate(()=>endVolley());
+  rows.push(row);save('traces.json',rows);
+  const {poses,rules}=row;
+  if(mode!=='survive'){
+   assert.equal(rules.final[0],0,name);assert.equal(rules.final[5],'down');
+   assert.equal(rules.retry[3],false);
+   assert.equal(rules.cues.filter(c=>c[1]==='deathBurst').length,1);
+  }
+  if(mode==='live')assert(rules.roll.hits>=2&&rules.roll.damage>0);
+  if(base)assert.deepEqual(rules,base[rows.length-1].rules,name);
+  const chosen=poses.filter(p=>String(p[2]).startsWith('body/Ripped:'));
+  if(base&&mode==='live'&&skin!=='T51b'){
+   assert.equal(chosen[0]?.[0],rules.contact,name);
+   assert.deepEqual(chosen.map(p=>p[2]),Array.from({length:22},(_,i)=>'body/Ripped:'+i),name);
+   assert(chosen.every(p=>p[1]===d&&p[6]===skin),name);
+   assert.equal(poses.at(-1)[2],'body/Ripped:21');
+  }else if(mode!=='cold')assert.equal(chosen.length,0,name);
+ }
+ if(base)assert.equal(rows.length,base.length);
+ console.log(rows.length,base?'paired':'control','incoming volleys');
+}).catch(e=>{console.error(e);process.exitCode=1});
