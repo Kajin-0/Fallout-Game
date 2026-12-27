@@ -8,6 +8,7 @@ const fs=require('node:fs');
 boot(async ctx=>{
  const {p,assert,pass,file}=ctx,n=north(ctx);
  const save=process.argv[3],candidate=process.argv.includes('--candidate');
+ const record=process.argv.includes('--record');
  const saved=JSON.parse(fs.readFileSync(save));
  await p.locator('#starting').waitFor({state:'hidden',timeout:65000});
  await n.key('F7');await p.locator('#source').setInputFiles(save);
@@ -68,12 +69,16 @@ boot(async ctx=>{
     props:['cage-front-2','cage-keybox'].map(inspect),before:stamp()};
  });
  console.log('Setup',JSON.stringify(probe));
- await io.door('cage-front-2');
+ if(record)await require('./reach_capture.cjs').capture(io,'part-cage-front-2',file('door'));
+ else await io.door('cage-front-2');
  await n.show('open');
  await io.inside('cage');
- await io.use('part-cage-keybox');
- await n.show('inside');
- await io.pick('Take everything');await io.idle();
+ if(record)await require('./reach_capture.cjs').capture(io,'part-cage-keybox',file('chest'),'Take everything');
+ else{
+  await io.use('part-cage-keybox');
+  await n.show('inside');
+  await io.pick('Take everything');await io.idle();
+ }
  const savedSeal=await n.quick('collected');
  assert.equal(savedSeal.field.visit.tokens.seal,1);
  await io.use('part-cage-keybox');
@@ -93,5 +98,13 @@ boot(async ctx=>{
  assert.equal(report.events.filter(e=>e[0]==='door').length,1);
  assert.equal(report.events.filter(e=>e[0]==='use').length,3);
  if(!candidate)assert.deepEqual(hands,[]);
+ else{
+  const use=Array.from({length:11},(_,i)=>409+i),pickup=Array.from({length:9},(_,i)=>400+i);
+  assert.deepEqual(hands,[...use,...pickup,...pickup]);
+  assert.deepEqual(report.events.map(a=>a.slice(7,8).concat(a.slice(9))),[
+   ['use',414,true],['use',414,true],['pickup',404,true],['pickup',404,true]]);
+  const gear=report.sounds.filter(a=>a[0]==='holster18'||a[0]==='draw18').map(a=>a[0]);
+  assert.deepEqual(gear,probe.item==='pistol'?Array(3).fill(['holster18','draw18']).flat():[]);
+ }
  pass('Door, keybox and repeated inspection on the release route',after.field.visit.tokens.seal);
 },entry,true);
