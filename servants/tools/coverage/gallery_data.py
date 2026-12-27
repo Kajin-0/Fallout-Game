@@ -42,6 +42,7 @@ DEMO={'canine01':'Endpoint only. No incoming clip is shown on the dog sheet. Hea
       'city02f':'Second hip study on the dense city source. Check wrist depth.',
       'city01':'Dense city source. The shipping reduced surface was not recovered.',
       'women01':'Independent female rig. Transfer study, not the district costume.',
+      'fvnew01':'Independent female rig with the same A03 waist and launcher geometry. Study only.',
       'fvrot01':'Female held contacts. Study without discharge effects.',
       'arms01':'Independent suit idle. The district version is separate.',
       'animal01':'Native animal controls. No new encounter rule.',
@@ -275,8 +276,11 @@ class Deck:
                     elif key=='free/Punch':note='Processing Gate, unarmed fitter. Contact on key 4.'
                     elif key=='free/Survey':note='Quiet unarmed interval. Silent, interrupted by movement.'
                     else:note='A02 equipment registry. Preview durations may differ from the event clock.'
-                    if n and key.endswith('/Dodge') and not (actor=='T51b' and group=='sling01'):
-                        status=READY;note='Registered reaction. No A03 combat miss in the paired firing sample.'
+                    if n and key.endswith('/Dodge'):
+                        proven=(actor=='T51b' and group in ('sling01','edge01') or
+                                actor in (*PRIMARY,'T51b') and key in ('rocketLauncher/Dodge','heavy/Dodge','minigun/Dodge'))
+                        if proven:note+=' Incoming miss verified in all six facings.'
+                        else:status=READY;note='Registered reaction. No A03 combat miss in the paired firing sample.'
                     if n and actor=='Peasant' and key.startswith('huntingRifle/'):
                         note='Courtyard trader. Existing guard ready interval and recoil clock.'
                     if issue:
@@ -416,10 +420,13 @@ class Deck:
                       reason+' Default appearance. A02 shows the ordinary fall.',pre=False,
                       block='143-17' if name=='T51b' and k=='Explode' else None)
                 x['a']=self.slot(actor,'body/Fall' if actor=='Workwear' else 'body/Back','a')
-        for actor in data['endings']:
-            if actor in GAME and self.slot(actor,'body/Chunk') is not None:
+        for actor in GAME:
+            if self.slot(actor,'body/Chunk') is not None:
                 self.rows[actor]['clips']['body/Chunk']['note']+=(
-                    ' Added NPC dispatch for confirmed critical bullets with the chunk cue. Key 1 at contact.')
+                    ' Added NPC dispatch on the critical chunk cue. Key 1 at contact.'
+                    +(' Includes the existing A to D appearances.' if actor in PRIMARY else ''))
+        self.rows['Vault']['clips']['body/Explode']['note']+=(
+            ' Also selected for NPC fatalities from explosive splash or traps, including appearances A to D.')
         trail=data['trail']
         for k,frames in trail['rows'].items():
             t=self.atlas(base/trail['src'],frames,75,trail['ppm'])

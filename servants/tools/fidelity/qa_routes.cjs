@@ -354,9 +354,9 @@ async function run(){
       assert(r.cues.some(p=>p[0]==='dodge'));
       if(process.env.TAKES&&process.env.DEFEND){
        const parts=r.poses.filter(p=>String(p[0]).includes('/Dodge:'));
-       const name=id==='ripper'?'knife':['pistol223','plasmaPistol'].includes(id)?'pistol':
+       const name=id==='vindicatorMinigun'?'minigun':id==='ripper'?'knife':['pistol223','plasmaPistol'].includes(id)?'pistol':
         ['m60','flamer'].includes(id)?'heavy':['combatShotgun','laserRifle'].includes(id)?'huntingRifle':id;
-       const n=name==='spear'?11:actor==='T51b'&&['smg10','pistol'].includes(name)?8:
+       const n=name==='minigun'?7:name==='spear'?11:actor==='T51b'&&['smg10','pistol'].includes(name)?8:
         ['huntingRifle','rocketLauncher'].includes(name)?8:9;
        assert.deepEqual(parts.map(p=>p[0]),Array.from({length:n},(_,i)=>'@'+name+'/Dodge:'+i));
       }
