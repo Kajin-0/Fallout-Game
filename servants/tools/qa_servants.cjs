@@ -2706,7 +2706,12 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     'All 6 Fallout 2 combat/HUD nuances pass (combat loot, gun-button HUD, FO2 stats parity, RTL AP drain, walk-in-range attack, zero ghost exit hex): ' + JSON.stringify(nuances22));
 
   // 23. Single-Hex Cursor + Fallout 2 Kin / Murder Exit-Zone Hostility Escalation & Bystander Fleeing!
-  const escalation23 = await ev(() => {
+  // The standalone inlines zone art. Check the exact two WebPs in the
+  // correct slots and still require relative paths in the modular game.
+  const courtyardArt = ['art/courtyard_bounty_board.webp', 'art/courtyard_autodoc.webp']
+    .map(src => embedded ? 'data:' + 'image/webp;base64,' +
+      fs.readFileSync(path.resolve(__dirname, '..', src)).toString('base64') : src);
+  const escalation23 = await ev(([board, autodoc]) => {
     // 23a. Authentic Fallout 1 & 2 free-moving hex cursor: tracks live mouse freely even while walking (NEVER locks to destination!), and hides IMMEDIATELY on right-click to Command pointer even mid-walk!
     restart({ keepCharacter: false }); hide();
     const walkTarget = cells.find(c => accessiblePath(player.cell, c).length >= 3);
@@ -2733,8 +2738,8 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     try { paintRoute(); } finally { drawHex = origDrawHex; }
     const singleHexWhileIdle = drawnIdle.length === 1 && drawnIdle[0] === 'active';
     const courtyardPropsVisible =
-      SERVANTS_ZONES.outerCourtyard.zoneProps.courtyardBountyBoard.scenery?.[0]?.[0] === 'art/courtyard_bounty_board.webp' &&
-      SERVANTS_ZONES.outerCourtyard.zoneProps.courtyardAutoDoc.scenery?.[0]?.[0] === 'art/courtyard_autodoc.webp';
+      SERVANTS_ZONES.outerCourtyard.zoneProps.courtyardBountyBoard.scenery?.[0]?.[0] === board &&
+      SERVANTS_ZONES.outerCourtyard.zoneProps.courtyardAutoDoc.scenery?.[0]?.[0] === autodoc;
     runZoneAction('outerCourtyard', 'courtyardBountyBoard');
     const bountyStandingOrderLore = modal.open && pane.textContent.includes('Standing Order') && !pane.textContent.includes('Clear the radscorpion outside Servant Processing');
     hide();
@@ -2803,7 +2808,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
       joraRecorded, joraDeadInStacks, stacksHostileOnExit, stacksExitCombat, stacksBystandersFleeing,
       curtisRecorded, cisternSaysTrix, worldPreviewSynced
     };
-  });
+  }, courtyardArt);
   ok(Object.values(escalation23).every(Boolean),
     'Single-hex cursor + Fallout 2 kin/murder exit-zone hostility & bystander fleeing pass: ' + JSON.stringify(escalation23));
 
