@@ -448,6 +448,19 @@ window.initServantsModule = function initServantsModule() {
       : show(title||Z[ACTIVE_ZONE_ID].title,name,line,options)
   });
 
+  function challenge(key,zone,id,call){
+    const c=life.current(),a=getNpcCombatant(id,zone);
+    if(a&&!a.dead&&!a.hostile&&!a.assaulted&&a.hp===a.maxHP&&!a.reported)
+      (c.book.challenges??={})[key]??=true;
+    return window.startHostileEncounter(zone,id,call);
+  }
+
+  function finalWarning(key,name,line){
+    life.current().book.challenges??={};
+    life.current().book.challenges[key]='leaving';
+    return speakAs(Z[ACTIVE_ZONE_ID].title,name,'LongHairJacket',line,[['Back away.',hide]]);
+  }
+
   function localTalk(id,title,name,skin,lines,options,opts) {
     life.speak(id,{title,name,skin,opts},lines,options);
   }
@@ -2182,6 +2195,15 @@ window.initServantsModule = function initServantsModule() {
     }
     const zActor = window.SERVANTS_ZONES?.[zoneId]?.zoneActors?.find(a => a.id === id);
     if (window.checkHostileDialogueLockout2274(zoneId, id, zActor)) return;
+    if(zoneId==='maintenanceTunnels'&&['tunnelLurker','tunnelCache'].includes(id)&&
+        s.districtLife?.challenges?.griggs==='leaving'&&!isNpcDead('tunnelLurker',zoneId)){
+      s.districtLife.challenges.griggs=true;
+      return challenge('griggs',zoneId,'tunnelLurker','So much for walking away!');
+    }
+    if(zoneId==='vcSpittoon'&&id==='redGambler'&&s.districtLife?.challenges?.red==='leaving'){
+      s.districtLife.challenges.red=true;
+      return challenge('red',zoneId,id,'You just ran out of chances!');
+    }
     if (zActor && (zActor.ambientRole || ['barracksServant','caravanMira','tessaStacks','ricoStacks','vexStacks'].includes(id))
         && !(s.chiefServant && ['barracksServant','tessaStacks','ricoStacks','vexStacks'].includes(id))
         && !(id==='caravanMira' && (isNpcDead('courtyardTrader',zoneId)||
@@ -3092,7 +3114,7 @@ window.initServantsModule = function initServantsModule() {
                 'Easy, vault-blue! Ain’t worth catching a slug over rusty brass. Crates are yours — watch the wire on the lid.',
                 [['“Move.”', hide]]);
             } else {
-              window.startHostileEncounter('maintenanceTunnels', 'tunnelLurker', 'Talk big in my tunnel? Die!');
+              challenge('griggs', 'maintenanceTunnels', 'tunnelLurker', 'Talk big in my tunnel? Die!');
             }
           }, 'bad']);
         }
@@ -3108,8 +3130,10 @@ window.initServantsModule = function initServantsModule() {
           }]);
         }
         gOpts.push(['“Try taking those caps off me.”', () => {
-          window.startHostileEncounter('maintenanceTunnels', 'tunnelLurker', 'Wrong pipe to get brave in, vault-boy!');
+          challenge('griggs', 'maintenanceTunnels', 'tunnelLurker', 'Wrong pipe to get brave in, vault-boy!');
         }, 'bad']);
+        if(!s.districtLife?.challenges?.griggs)gOpts.push(['“Thief. I’ll go. Old Sneed ought to hear how you collect.”',()=>
+          finalWarning('griggs','Griggs','Call me that again, go near that crate or show your face down here after today and I’ll open you up. Get climbing.'),'bad']);
         gOpts.push(['Back away quietly.', hide]);
         return localTalk('tunnelLurker', 'Maintenance Tunnels   /   Tunnel Scavenger', 'Griggs', 'LongHairJacket',
           'Hold up, Thirteen! Everything past this bulkhead is salvage rights — my salvage. Drop thirty-five caps on the concrete, or walk back up the ladder before things get loud.', gOpts);
@@ -4671,8 +4695,10 @@ window.initServantsModule = function initServantsModule() {
                   hide();
                   update('Caught Red using weighted dice! Collected 70 caps hush money.');
                 }],
+                ['“No deal. Curtis! Watch the dice! I’m leaving.”',()=>
+                  finalWarning('red','Red','You cost me my table. Out the door. Come near me again and they’ll be spitting nails out of the floorboards.'),'bad'],
                 ['“Keep your caps — stand up, Red.”', () => {
-                  window.startHostileEncounter('vcSpittoon', 'redGambler', 'Nobody calls me a cheat in The Spittoon!');
+                  challenge('red', 'vcSpittoon', 'redGambler', 'Nobody calls me a cheat in The Spittoon!');
                 }, 'bad']
               ]);
           }, 'bad']);
@@ -5500,7 +5526,7 @@ window.initServantsModule = function initServantsModule() {
                 '*Static hiss* …Sharp eyes, mutie. Hydraulic seals died four winters ago, and nobody answered from Raven Rock anyway. Take the patrol holodisk off the crate and clear my perimeter before my trigger finger remembers Navarro.',
                 [['Take Navarro Relay 04 Patrol Log.', () => { hide(); update('De-escalated Corporal McAllister peacefully — recovered Navarro Relay 04 Patrol Log!'); }]]);
             } else {
-              window.startHostileEncounter('vcPerimeterRidge', 'haleEnclave', 'Brotherhood spy at Relay 04! Engaging!');
+              challenge('corporal', 'vcPerimeterRidge', 'haleEnclave', 'Brotherhood spy at Relay 04! Engaging!');
             }
           }]);
         }
@@ -5515,7 +5541,7 @@ window.initServantsModule = function initServantsModule() {
             [['“Okay, shiny bug-man!”', hide]])]);
         }
         eOpts.push(['“Step away from that bunker, tin-can.” (WARNING: Lethal APA Boss)', () => {
-          window.startHostileEncounter('vcPerimeterRidge', 'haleEnclave', 'Unregistered wasteland hostile! Engaging!');
+          challenge('corporal', 'vcPerimeterRidge', 'haleEnclave', 'Unregistered wasteland hostile! Engaging!');
         }, 'bad']);
         eOpts.push(['Back away slowly from the black power armor.', hide]);
         return localTalk('haleEnclave', 'Relay 04   /   Enclave Remnant', 'Corporal McAllister', 'Enclave',

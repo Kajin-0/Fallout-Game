@@ -89,7 +89,8 @@
       apply:c=>{c.d.pegHeld=0;c.book.bathVote=c.p.clockMin+8*60;},
       line:'I slept through a search and three babies. Edie gets the bunk at night till payday. Don’t put a name on that blister. They’ll tax it.'}
   ]);
-  cast.barracksServant={name:'Nadia',skin:'PrimitiveFemale',line:c=>c.d.bedded?
+  cast.barracksServant={name:'Nadia',skin:'PrimitiveFemale',line:c=>c.s.caughtBy?.barracksServant?
+    'Last time you were here I had to count my fingers. You want to work, you can do it standing where I can see you.':c.d.bedded?
     'Brass number four. A dresser has the boots to go with it, and your friend has the number.':
     'Count’s at eight tomorrow night. A row of brass pegs. Wet boots under the one nearest her elbow.'};
   add('barracksServant',[

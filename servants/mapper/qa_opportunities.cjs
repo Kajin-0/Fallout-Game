@@ -3,7 +3,7 @@
 // production talk and object dispatch is separate from navigating to them.
 const {boot}=require('./checks.cjs')
 const {north,entry}=require('./north_driver.cjs')
-const {gates,sample}=require('../tools/opportunity_fixture.cjs')
+const {standalone,sample}=require('../tools/opportunity_fixture.cjs')
 boot(async ctx=>{
   const {assert,pass}=ctx,n=north(ctx),d=await n.desk()
   await d.pick(/^Modify /)
@@ -11,7 +11,7 @@ boot(async ctx=>{
   await d.still()
   const initial=await d.ev(()=>JSON.stringify({profile:state.profile,story:state.story}))
   const wanted=process.env.GATE_ONLY?.split(',')
-  const cases=gates().filter(r=>!wanted||wanted.includes(r.id)).map(sample).sort((a,b)=>a.zone.localeCompare(b.zone))
+  const cases=standalone().filter(r=>!wanted||wanted.includes(r.id)).map(sample).sort((a,b)=>a.zone.localeCompare(b.zone))
   const failed=[],seen=[]
   let prev=''
   for(const x of cases){
@@ -21,7 +21,7 @@ boot(async ctx=>{
       const attr={...profile,...x.values,traits:x.traits,skills:{...profile.skills,...x.skills}}
       if(x.skills.unarmed)attr.unarmed=x.skills.unarmed
       Object.assign(state,{profile:attr,story:{...story,...x.s},bag:x.bag,caps:x.caps,foeXP:x.foeXP,clockMin:x.clock,traits:x.traits,
-        xpEarned:0,hands:[null,null],reserved:[0,0],armor:null,companion:x.companion,baseStrength:attr.strength,annexStock:null})
+        xpEarned:0,npcCombat:x.npcCombat||{},hands:[null,null],reserved:[0,0],armor:null,companion:x.companion,baseStrength:attr.strength,annexStock:null})
       if(x.maxHP)state.maxHP=x.maxHP
       if(x.hp)state.hp=x.hp
       if(ACTIVE_ZONE_ID!==x.zone)travelToZone(x.zone,undefined,true)

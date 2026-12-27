@@ -1,10 +1,10 @@
 'use strict'
 const {life,fixture}=require('./life_fixture.cjs')
-const {build,gates}=require('./opportunity_fixture.cjs')
+const {build,standalone}=require('./opportunity_fixture.cjs')
 const assert=require('node:assert/strict')
 const tally={},skills={},traits={},miss=[],lines=new Set()
 let failure=0
-for (const r of gates()){
+for (const r of standalone()){
   try{
     const t=build(r)
     assert(t.can(r.id),'hidden at threshold')

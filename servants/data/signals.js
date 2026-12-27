@@ -53,7 +53,7 @@
     {id:'watchRags',when:c=>undecided(c) && !c.d.testPipe,more:true,minutes:15,
       ask:'Watch Nadia sort for a quarter hour. Copy the old man’s five beats.',
       line:'So the laundry shakes when the paint lift runs. He’s been watching the white shirts instead of listening for the bell!'},
-    {id:'whitePaint',when:c=>signal(c) && !c.s.chiefServant,minutes:20,ask:'“One white. I’ll scrub for it.” Twenty minutes.',
+    {id:'whitePaint',when:c=>signal(c) && !c.s.chiefServant && !c.s.caughtBy?.barracksServant,minutes:20,ask:'“One white. I’ll scrub for it.” Twenty minutes.',
       line:'Last clean one. You make him wave once for you and once for whoever’s working the brake.'}
   ]);
   cast.ricoStacks={name:'Rico',skin:'PrimitiveMale',line:'Don’t lean on that. It’s holding the water in.'};

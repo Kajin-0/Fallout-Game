@@ -138,6 +138,66 @@ function conditions(t,r){
   if(one('keepNames shield readCopy')){b.enclaveHolodisk=1;s.haleOutcome='talked'}
   if(id==='readCopy')d.shield=1
   if(id==='cutMast')d.seep=1
+  if(id==='newPockets')s.caughtBy={fitter:true}
+  if(one('toolBond chalkPeace callBack')){
+    const [k,z,target]={
+      toolBond:['griggs','maintenanceTunnels','tunnelLurker'],
+      chalkPeace:['red','vcSpittoon','redGambler'],
+      callBack:['corporal','vcPerimeterRidge','haleEnclave']
+    }[id]
+    p.npcCombat={[z+':'+target]:{id:target,zoneId:z,hostile:true,watch:true,hp:30,maxHP:30}}
+    t.c.book.challenges={[k]:true}
+    if(id==='chalkPeace'){s.redCaught=true;b.whiskey=1}
+    if(id==='callBack')s.ridgeTracked=true
+  }
+  if(one('bedTerms ditch wringer linSeat'))d.pillow=1
+  if(id==='bedded')d.pillow=d.pegHeld=1
+  if(id==='hem')d.pillow=d.pegHeld=1
+  if(id==='winter')d.pillow=d.bedTerms=1
+  if(id==='morgue')d.pillow=d.foot=1
+  if(id==='warmTowel'){q.bed='wringer';t.c.book.bathVote=p.clockMin}
+  if(id==='frontDoor')q.bed='rent'
+  if(one('halfHem dresserMet pegSeal'))q.bed='hem'
+  if(id==='seam')s.metMarta=true
+  if(id==='fare')q.awning='laundry'
+  if(id==='splitBlanket')t.c.book.dresserToldMira=true
+  if(one('lateCount pointAtFive')){s.day=2;p.clockMin+=1440}
+  if(one('touchBell light testPipe watchRags whitePaint tether spite duty chalkFlag'))d.countKnuckles=1
+  if(one('light whitePaint tether duty'))d.testPipe=1
+  if(id==='light')d.whitePaint=1
+  if(id==='pointAtFive')q.signs='light'
+  if(id==='chalkFlag')d.touchBell=1
+  if(id==='cross')d.runner=1
+  if(id==='receipts')d.lien=1
+  if(id==='hotWater')d.boiler=1
+  if(one('pegSeal readAloud')){s.raidLedgerCopied=true;b.raidLedger=1}
+  if(id==='sixReturns')d.sixEmpty=1
+  if(one('felt askedFirst pegMatch withdraw')){s.patronCharterFound=true;b.patronCharter=1;if(id!=='felt')d.felt=1}
+  if(id==='tab'){s.murderStage=1;b.probateBadge=1}
+  if(id==='twoHandles')d.myHands=1
+  if(id==='longTooth'){s.conduitOpened=true;d.darkHand=1}
+  if(id==='hotPalm'){s.gaugeSeen=s.linDrain=true;d.redHand=1}
+  if(id==='wetPrint')d.mouseTrack=1
+  if(id==='bearing')d.plated=1
+  if(one('hoist roundTrip gotMine thumbStone wetStones localHaul'))s.metBram=true
+  if(one('roundTrip wetStones'))d.hoist=1
+  if(id==='gotMine')q.freight='ownCut'
+  if(id==='thumbStone')q.freight='shutUp'
+  if(id==='wetStones')d.glisten=1
+  if(id==='localHaul'){q.freight='weighedIn';d.voucher=1}
+  if(id==='reeds')d.carryDry=1
+  if(id==='underSheets'){s.barkusDistracted=true;d.cot=1}
+  if(id==='wrongPair')d.sock=1
+  if(id==='tack')d.cotton=1
+  if(id==='clampIn')d.chipClamp=1
+  if(one('noQuestions admitDose drinkBack')){
+    const tip={noQuestions:'testRound',admitDose:'nightDose',drinkBack:'tallBottle'}[id]
+    t.c.book.pockets={[tip]:'held'};d[tip]=1;Object.assign(b,r.take)
+  }
+  if(id==='thirstPaid')d.payTongue=1
+  if(id==='dayMark')d.sightWires=1
+  if(id==='eyesWest')d.shade=1
+  if(id==='runSoap')s.caughtBy={barracksServant:true}
   if(id==='gentle')s.rep.vaultCity=1
 }
 function build(r,opts={}){
@@ -161,7 +221,8 @@ function sample(r) {
   let label=c.low && r.simple||r.ask
   if(typeof label==='function')label=label(c)
   return {id:r.id,who:r.who,zone,values,skills,label,traits,
-    s,bag:p.bag,caps:p.caps,clock:p.clockMin,hp:p.hp,foeXP:!!p.foeXP,maxHP:p.maxHP,companion:p.companion}
+    s,npcCombat:p.npcCombat,bag:p.bag,caps:p.caps,clock:p.clockMin,hp:p.hp,foeXP:!!p.foeXP,maxHP:p.maxHP,companion:p.companion}
 }
 const gates=()=>[...life.rows.values()].filter(r=>r.stat||r.skill||r.roll||r.trait||r.standing)
-module.exports={gates,sample,build,conditions,address,stats}
+const standalone=()=>[...life.rows.values()].filter(r=>!r.thread)
+module.exports={standalone,gates,sample,build,conditions,address,stats}
