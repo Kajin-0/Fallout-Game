@@ -318,7 +318,10 @@ async function main(){
   }
   const priv=file.includes('Private');
   tests.decoded=await ev(()=>audio.bank.clips.size+(audio.bank.extras32?.size||0));
-  assert.equal(tests.decoded,priv?75:0);
+  if(process.argv.includes('--private-sfx')){
+   await require('./coverage/supplied.cjs').supplied(p);
+   assert.equal(tests.decoded,82);
+  }else assert.equal(tests.decoded,priv?75:0);
   if(minimal)assert.equal(tests.one[3],0);
   tests.exit=await ev(()=>{
    fresh();player.running=true;

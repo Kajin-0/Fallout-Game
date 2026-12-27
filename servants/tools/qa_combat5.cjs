@@ -6,7 +6,8 @@ const {spawn}=require('node:child_process'),{once}=require('node:events');
 const file=path.resolve(process.argv[2]),out=path.resolve(process.argv[3]);
 const film=process.argv.includes('--film'),pixels=process.argv.includes('--pixels');
 fs.mkdirSync(out,{recursive:true});
-function harness({pixels,reference}){
+const privateSFX=process.argv.includes('--private-sfx');
+function harness({pixels,reference,privateSFX}){
  const check=(ok,why)=>{if(!ok)throw Error(why)};
  check(!window.GateMotionLab&&!maleMotion.demo&&!location.search,'normal game only');
  const next=requestAnimationFrame.bind(window);
@@ -202,7 +203,11 @@ function harness({pixels,reference}){
     const mag=goods[mode.id].weapon;
     const shots=mode.selector===3?Math.min(log.rounds,mag.burst):1;
     if(!r.fumble){
-     check(log.endRounds===log.rounds-shots&&log.sounds.filter(x=>x===weaponSfx2274(mode.id).fire).length===shots,'ammo / cues');
+     if(privateSFX&&mode.selector===3){
+      const sfx=weaponSfx2274(mode.id);
+      check(sfx.burst===({smg10:'smgBurst',combatShotgun:'shotgunBurst'})[mode.id]&&audio.bank.clips.has(sfx.burst),'private burst recording');
+      check(log.endRounds===log.rounds-shots&&log.sounds.filter(x=>x===sfx.burst).length===1&&!log.sounds.includes(sfx.fire),'ammo / single burst recording');
+     }else check(log.endRounds===log.rounds-shots&&log.sounds.filter(x=>x===weaponSfx2274(mode.id).fire).length===shots,'ammo / cues');
      check(log.ap===10-(mode.selector===3||mode.selector===1?6:5)||mode.kill,'AP');
     }
     const count=r.fumble||mag.energy?0:Math.min(shots,3);
@@ -244,7 +249,8 @@ const normal=[...falls,{hp:65,kind:'claw'},{hp:65},{hp:65,kind:'claw',block:true
   await p.goto(pathToFileURL(file).href,{timeout:100000});
   await p.waitForFunction(()=>typeof ready!=='undefined'&&ready,null,{timeout:80000});
   const read=key=>JSON.parse(fs.readFileSync(path.join(process.env.O,'Vault-'+key+'.json')));
-  await p.evaluate(harness,{pixels,reference:pixels?{table:read('table'),lights:read('layers').lights}:null});
+  if(privateSFX)await require('./coverage/supplied.cjs').supplied(p);
+  await p.evaluate(harness,{pixels,privateSFX,reference:pixels?{table:read('table'),lights:read('layers').lights}:null});
   await p.waitForTimeout(210);
   if(process.argv.includes('--resets')){
    const cases=await p.evaluate(()=>{
@@ -342,7 +348,7 @@ const normal=[...falls,{hp:65,kind:'claw'},{hp:65},{hp:65,kind:'claw',block:true
    await p.emulateMedia({reducedMotion:'reduce'});
    await p.reload({timeout:100000});
    await p.waitForFunction(()=>typeof ready!=='undefined'&&ready,null,{timeout:80000});
-   await p.evaluate(harness,{pixels:false});await p.waitForTimeout(200);
+   await p.evaluate(harness,{pixels:false,privateSFX});await p.waitForTimeout(200);
    for(const spec of [falls[0],falls[1],bursts[0]]){
     results.push({fps:15,reduced:true,...await p.evaluate(s=>{
      if(!reduced)throw Error('reduced motion not active');

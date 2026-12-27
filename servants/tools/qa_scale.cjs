@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require('playwright'),{pathToFileURL}=require('node:url');
 const out=path.resolve(process.argv[3]);fs.mkdirSync(out,{recursive:true});
-function audit(){
+function audit(registered=false){
  const ok=(a,m)=>{if(!a)throw Error(m)};
  const near=(x,y,m)=>ok(Math.abs(x-y)<.035,m+' '+x+' expected '+y);
  const report={zones:[],casts:[],draws:0,cycles:0,targets:0,aim:0,adjacent:0};
@@ -120,6 +120,11 @@ function audit(){
     c.action=a;positionFoe();
     const pose=adultPose31(c);
     ok(pose.name===name&&pose.row===d,'pose '+d+' '+pose.name+' expected '+name);
+    if(registered&&name==='fall'&&d!==0&&d!==5){
+     const key={kick:1,stand:2,fall:4}[a.kind];
+     const live=window.fieldMotion.rolling(d,key);
+     ok(live&&pose.i===key&&live.frame===pose.frame&&live.page===pose.page&&!pose.mirror,'lateral roll '+d+' key '+key);
+    }
     const [sx,sy,w,h,x,y]=pose.frame;
     const el=enemy.style;
     if(!a||name==='pool'){
@@ -161,11 +166,11 @@ function audit(){
    }
    test({kind:'pistol',t:.23,wind:.2,contact:true,result:{hit:true}},'hit',4);
    f.prone=true;f.downRow31=d;
-   test({kind:'kick',t:.27,wind:.2,down31:true},[0,5].includes(d)?'fall':'hit');
+   test({kind:'kick',t:.27,wind:.2,down31:true},registered||[0,5].includes(d)?'fall':'hit');
    test(null,'back',5);
-   test({kind:'stand',t:.2,span:.3},[0,5].includes(d)?'fall':'hit');
+   test({kind:'stand',t:.2,span:.3},registered||[0,5].includes(d)?'fall':'hit');
    f.prone=false;f.hp=0;
-   test({kind:'fall',t:.21},[0,5].includes(d)?'fall':'hit');
+   test({kind:'fall',t:.21},registered||[0,5].includes(d)?'fall':'hit');
    test({kind:'fall',t:.52},[0,5].includes(d)?'bleed':'pool');
    c.active=false;test(null,'pool',6);
    ok(!enemy.hidden&&enemy.getAttribute('aria-label').startsWith('Loot'),'loot area');
@@ -187,7 +192,9 @@ function audit(){
  p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('network')});
  await p.goto(pathToFileURL(process.argv[2]).href,{timeout:120000});
  await p.waitForFunction(()=>typeof ready!=='undefined'&&ready,null,{timeout:90000});
- const {report,img}=await p.evaluate(audit);
+ const registered=process.argv.includes('--registered-rolls');
+ if(registered)await p.evaluate(()=>window.fieldMotion.prepare());
+ const {report,img}=await p.evaluate(audit,registered);
  fs.writeFileSync(path.join(out,'scorpion.png'),Buffer.from(img,'base64'));
  fs.writeFileSync(path.join(out,'scale-qa.json'),JSON.stringify(report,null,1));
  console.log('PASS',report.zones.length,report.casts.length,report.draws,report.cycles,report.targets,report.aim);
