@@ -147,6 +147,8 @@ def build(base, stage, output, donor=None, yard=None):
         install.require(allowed and name not in original and name not in links,
                         'Unexpected new path')
     cue_script, private = (sound_tables(donor) if donor else (b'',{}))
+    if 'sfx' in reg:
+        install.require(bool(donor) and reg['sfx']==private, 'Staged build requires the same private sound bank')
     index = {}
     delta = {}
     def add(name, data):
@@ -175,6 +177,8 @@ def build(base, stage, output, donor=None, yard=None):
                                 data.startswith((SOURCE/name).read_bytes()) and
                                 (SOURCE/'servants/tools/fidelity/player.js').read_bytes() in data,
                                 'Different staged runtime')
+            elif name.endswith('/modules.js') and 'sfx' in reg:
+                install.require(data == cue_script + (SOURCE/name).read_bytes(), 'Incorrect private modules')
             else:
                 install.require(data == (SOURCE/name).read_bytes(), 'Outdated modules')
                 if name.endswith('/modules.js'):

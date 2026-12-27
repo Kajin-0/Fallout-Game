@@ -33,8 +33,13 @@ def local(cache,dest,actor,key):
     to.symlink_to(src.resolve())
 
 
-def build(path,old,prev,here,tags,city=True,more=None):
+def build(path,old,prev,here,tags,city=True,more=None,*,sfx_donor):
     root=Path.cwd()
+    from portable import sound_tables
+    assert not sfx_donor.resolve().is_relative_to(root)
+    cues,proof=sound_tables(sfx_donor)
+    if proof['counts']!={'SFX':78,'EXTRAS32':4} or proof['unique']!=81:
+        raise ValueError('Wrong private SFX edition')
     assert (root/'servants/tools/coverage').resolve()==HERE
     assert all(not root.is_relative_to(p) and not p.is_relative_to(root) for p in [path,here])
     assert path.is_relative_to(here) and not path.exists()
@@ -66,7 +71,7 @@ def build(path,old,prev,here,tags,city=True,more=None):
             r['atlas']=tag
         attach(records,here/'bakes',here/'registration'/tag)
     stage(path,old/'bakes/registered-3/Combat',prev/'bakes/native10',[],extra,
-          [cache,prev/'metrics/views1.json'],prev/'bakes/animals2',prev/'bakes/olive3')
+          [cache,prev/'metrics/views1.json'],prev/'bakes/animals2',prev/'bakes/olive3',private=(cues,proof))
     result=read(path/'build.json')
     assert before['overlays']==result['overlays']
     for name,row in before['takes'].items():assert result['takes'][name]==row
@@ -90,5 +95,6 @@ if __name__=='__main__':
     p.add_argument('--blast',type=Path)
     p.add_argument('--adult',type=Path)
     p.add_argument('--caravan',type=Path)
+    p.add_argument('--sfx-donor',type=Path,required=True)
     a=p.parse_args()
-    build(a.dest.resolve(),a.a01.resolve(),a.a02.resolve(),a.a03.resolve(),a.overlay,more=dict(blast=a.blast,adult=a.adult,caravan=a.caravan))
+    build(a.dest.resolve(),a.a01.resolve(),a.a02.resolve(),a.a03.resolve(),a.overlay,more=dict(blast=a.blast,adult=a.adult,caravan=a.caravan),sfx_donor=a.sfx_donor)

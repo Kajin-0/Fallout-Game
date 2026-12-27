@@ -89,7 +89,7 @@ def register(folder,out,actor,keys):
     return bank,files
 
 
-def stage(dest,combat,folder,actors,extras,styles=None,animals=None,workwear=None):
+def stage(dest,combat,folder,actors,extras,styles=None,animals=None,workwear=None,*,private=None):
     source=Path('servants').resolve()
     out=dest/'servants'
     if dest.exists():raise FileExistsError(dest)
@@ -102,7 +102,15 @@ def stage(dest,combat,folder,actors,extras,styles=None,animals=None,workwear=Non
     (out/'engine').mkdir()
     for src in (source/'engine').iterdir():
         if src.name=='male.js' or (styles and src.name=='identity-data.js'):continue
-        if src.name in ('modules.js','core.js','world_scroll.js','dog.js','rat.js','city.js'):
+        if src.name=='modules.js' and private:
+            from hashlib import sha256
+            cues,proof=private
+            data=src.read_bytes()
+            if sha256(cues).hexdigest()!=proof['tables'] or b'window.LAST_DRAW_BAKED_SFX = ' in data:
+                raise ValueError('Invalid or repeated private sound bank')
+            (out/'engine'/src.name).write_bytes(cues+data)
+            result['sfx']=proof
+        elif src.name in ('modules.js','core.js','world_scroll.js','dog.js','rat.js','city.js'):
             # Pin changed engine code for repeatable paired controls.
             shutil.copyfile(src,out/'engine'/src.name)
         else:
