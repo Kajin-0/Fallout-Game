@@ -10,7 +10,7 @@ function fieldClips(data){
     const image=await loadImage('Contact '+take.size.join('x'),take.src,45000,{lowPriority:true});
     if(image.naturalWidth!==take.size[0]||image.naturalHeight!==take.size[1])return;
     ready.set(take,image);
-    if(take.frames?.[0][0]?.[0]?.length){
+    if(take.ending){
      // Only the last pose is needed by distant corpses. Release older
      // full pages after a bounded number of distinct target changes.
      active.set(take,true);
@@ -100,5 +100,40 @@ function fieldClips(data){
   const i=reduced?last:Math.min(last,Math.max(0,Math.floor(((t.fallT??10)+1e-7)/.095)));
   return finalFrame(g,take,i,t.downDir??row,x,y,h);
  }
- return {prepare,spread,prime,finish,endTime,terminal};
+ const falls=new WeakMap(),prepared=new Map();
+ function readyCity(skin){
+  const set=data.city?.[skin];
+  if(set&&!prepared.has(skin))prepared.set(skin,Promise.all(Object.values(set).map(load)));
+  return prepared.get(skin);
+ }
+ function knock(a,t){
+  if(!reduced&&t.prone&&data.city?.[t.skin]&&a.span>a.wind)falls.set(a,t);
+ }
+ function city(t){
+  const bank=data.city?.[t.skin];
+  if(!bank)return;
+  readyCity(t.skin);
+  if(!(t.dead||t.prone||t.ko||t.downed))return;
+  const action=state.combat.action,front=t.faceDown;
+  const age=t.fallT??1;
+  const rise=!t.dead&&action?.kind==='npcStand'&&action.attacker===t;
+  const fall=!t.dead&&action&&falls.get(action)===t;
+  let pose,u;
+  if(rise){
+   pose=front?'RiseChest':'RiseBack';u=action.t/action.span;
+  }else{
+   pose=front?'Forward':'Back';
+   u=fall?(action.t-action.wind)/Math.min(.67,action.span-action.wind):
+     t.dead&&!t.prone&&!t.ko?age/.68:1;
+  }
+  const take=bank[pose],page=ready.get(take);
+  if(!page)return;
+  const n=take.frames.length;
+  const key=clampCity(reduced?1:u,n);
+  const layers=take.frames[key][t.downDir??t.dir??2];
+  const floor=t.dead&&(u>=1||reduced);
+  return {page,layers,pose,key,floor,age:age-(t.prone||t.ko?0:.68)};
+ }
+ function clampCity(u,n){return Math.min(n-1,Math.max(0,Math.floor(u*n)))}
+ return {prepare,spread,prime,finish,endTime,terminal,readyCity,knock,city};
 }

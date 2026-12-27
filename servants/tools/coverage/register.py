@@ -59,7 +59,7 @@ def read_floors(root,record,folder):
     return table
 
 
-def extend(dest,*,floors,ends=None,actors=()):
+def extend(dest,*,floors,ends=None,actors=(),workwear=None):
     dest=Path(dest).resolve()
     record=json.loads((dest/'build.json').read_bytes())
     assert 'coverage' not in record
@@ -68,6 +68,7 @@ def extend(dest,*,floors,ends=None,actors=()):
     assert runtime.resolve()==runtime and digest(runtime)==record['runtime']
     tables=dict(floors=read_floors(root,record,floors))
     if ends:tables['endings']=read_ends(root,record,ends,actors)
+    if workwear:tables['city']=read_workwear(root,record,*workwear)
     adapter=HERE/'field.js'
     with runtime.open('a') as stream:
         stream.write('\n'+adapter.read_text()+'\nwindow.fieldMotion=fieldClips(')
@@ -95,5 +96,29 @@ def read_ends(root,record,folder,actors):
             assert all(len(r)==6 for r in data['frames'])
             spec=link(root,record,path,data)
             rows=[[[cell(c,spec['size']),cell(c['shadow'],spec['size'])] for c in row] for row in data['frames']]
-            clips[key]=dict(**spec,frames=rows)
+            clips[key]=dict(**spec,ending=True,frames=rows)
     return output
+
+
+def read_workwear(root,record,folder,match):
+    """Only the registered deployed costume is eligible for the city."""
+    from stage import cell
+    from reference_lock import COSTUME
+    seal=json.loads(match.read_bytes())
+    assert seal['texture']==COSTUME and seal['sheet']==digest(root/'art/city/Vault13Female.webp')
+    assert seal['table']==digest(root/'engine/city-data.js') and len(seal['views'])==102
+    assert min(a['mask_iou'] for a in seal['views'])>=.985 and max(a['rgb_mae'] for a in seal['views'])<=2
+    table={}
+    for key,n in [('Back',11),('Forward',7),('RiseBack',16),('RiseChest',10)]:
+        path=folder/'Workwear'/('body-'+key+'.json')
+        data=json.loads(path.read_bytes())
+        assert data['actor']=='Workwear' and data['key']=='body/'+key and data['albedo']==COSTUME
+        assert data['head_local']<1e-10 and data['head_raster']<5e-7 and data['minimum']>=-.005
+        assert len(data['frames'])==n and not data['partial'] and all(len(row)==6 for row in data['frames'])
+        assert all(v['links_m']<1e-6 and v['border']<1e-10 for v in data['samples'])
+        spec=link(root,record,path,dict(data,actor='VaultFemale'))
+        def pair(c):
+            assert c['ppm']==153 and c['shadow']['ppm']==76.5
+            return [cell(item,spec['size'])[:6] for item in [c,c['shadow']]]
+        table[key]=dict(**spec,frames=[[pair(c) for c in row] for row in data['frames']])
+    return {'Vault13Female':table}

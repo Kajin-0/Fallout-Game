@@ -499,6 +499,7 @@ const maleMotion = (() => {
  // turn extension or second impact. Imported prone actors start on the floor.
  const falls=new WeakMap(),landed=new WeakSet();
  function beginFall(a,t){
+  window.fieldMotion?.knock(a,t);
   // A downed companion already owns the whole wait after the attack.
   // No extra wait, prone flag, saved phase or damage event is needed.
   const partner=t===state.companion&&t.downed&&a?.kind==='wait';
@@ -563,7 +564,7 @@ const maleMotion = (() => {
  // original contact direction even if a witness turns later. A prone
  // victim already owns a floor pivot and must never spring upright.
  function settle(t,source){
-  if(!humanFrames[t.skin]||t.isDog||t.isRat||t.prone||t.ko>0)return;
+  if((!humanFrames[t.skin]&&t.skin!=='Vault13Female')||t.isDog||t.isRat||t.prone||t.ko>0)return;
   t.downDir=t.dir??2;
   const dx=source.x-t.x,dy=source.y-t.y;
   t.faceDown=!!(dx||dy)&&counterReaction(true,t.downDir,toward(dx,dy))==='hit2';

@@ -66,13 +66,17 @@ const cityCast = (() => {
   }
   function world(t,x,y,h,hovered,g=ctx,mask=false) {
     const [clip,key] = sample(t);
-    const pose=window.poseResponses?.frame(t.skin,t);
+    const pose=window.fieldMotion?.city(t)??window.poseResponses?.frame(t.skin,t);
     const [image,shadow] = pose?.layers||cityFrames[t.skin][clip][key][t.dir ?? 2];
     const scale = castHeight(t.skin,h)/284;
     const stride=clip==='walk' && strides.get(t);
     if (stride && stride.action===state.combat.action) {
       x+=stride.x;
       y+=stride.y;
+    }
+    if(!mask&&pose?.floor){
+      const stain=t.faceDown?'body/Pool:0':'wound';
+      maleMotion.ground(g,t.skin,t.downDir??t.dir??2,stain,x,y,scale*153*232.5/127.5,pose.age);
     }
     if(!mask)paint(g,t.skin,shadow,x,y,scale*2,pose?.page);
     g.save();
