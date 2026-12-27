@@ -7,7 +7,11 @@
     const value=c=>c.api.practice(skill)
     const fee=(cost?' $'+cost+', ':' ')+minutes+' min.'
     add(who,[{id,cost,minutes,lesson:{skill,limit},ask:ask+fee,simple:simple+fee,
-      when:c=>!c.s.act1Outcome&&!c.s.imprisoned&&value(c)<limit&&eligible(c),
+      when:c=>{
+        if(c.s.act1Outcome||c.s.imprisoned||!eligible(c))return false
+        const rating=value(c)
+        return Number.isFinite(rating)&&rating<limit
+      },
       apply:c=>{
         const p=c.p.profile,next=Math.min(value(c)+5,limit)
         p.skills={...p.skills,[skill]:next}

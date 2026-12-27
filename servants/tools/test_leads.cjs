@@ -2,7 +2,7 @@
 // Act I normally creates the log in dialogs.js. These commissions should
 // precede that entry and then yield to it without setting a false meeting.
 const assert=require('node:assert/strict')
-const {life,fixture}=require('./life_fixture.cjs')
+const {life,fixture,window}=require('./life_fixture.cjs')
 const {build}=require('./opportunity_fixture.cjs')
 const ordinary={
   cleanCloth:c=>c.s.metToma=true,
@@ -20,6 +20,19 @@ const ordinary={
   ghostPay:c=>c.s.metHalden=true,
   redSaddle:c=>c.s.waybillFound=true,
   thirdFall:c=>c.s.pitRank=1
+}
+// A casual visit to the laundry is still an overhead remark. The player
+// can start the job after noticing the condition of the barracks cot.
+{
+  const zone='outerCourtyard',t=fixture({zone})
+  assert(!t.can('shortSheet'))
+  assert(!t.engine.offers('barracksServant').length)
+  assert(window.DistrictDetails.inspect(t.c,'berth'))
+  assert(t.can('shortSheet'))
+  assert(t.choose('shortSheet')?.success)
+  delete t.c.book.sights
+  const restored=fixture({raw:t.p,zone})
+  assert(restored.engine.journal().some(r=>r.title==='The second bed'))
 }
 const jobs=[...life.rows.values()].filter(r=>r.lead)
 assert.equal(jobs.length,15)

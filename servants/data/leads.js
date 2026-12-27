@@ -8,7 +8,9 @@
   const awaiting=c=>!c.s.act1Outcome&&!c.s.chiefServant
   function job(who,id,title,open,person,ask,simple,line,note,extra={}){
     const available=c=>awaiting(c)&&open(c)
-    add(who,[{id,lead:title,when:available,ask,simple,line,...extra}])
+    // A clue discovered by looking gates the offer, never a job already taken.
+    const offer=c=>available(c)&&(!extra.sight||c.book.sights?.[extra.sight])
+    add(who,[{id,lead:title,when:offer,ask,simple,line,...extra}])
     journals.push(c=>{
       if(!c.d[id]||!open(c))return
       const failed=!awaiting(c)||person&&c.dead(person[0],person[1])
@@ -24,7 +26,7 @@
     c=>!c.d.pillow&&!c.q.bed&&c.p.clockMin<2640&&!c.dead('stServant2',tenements),null,
     '“A sheet went missing? I’ll ask at the wash line.”','“I find your sheet.”',
     'I know where it went. Edie’s making a bed of it on the west steps. Find her a bunk before they count tomorrow evening. I can lose one sheet.',
-    'Nadia wants me to find Edie a bunk in the Stacks. Count is at eight tomorrow evening.')
+    'Nadia wants me to find Edie a bunk in the Stacks. Count is at eight tomorrow evening.',{sight:'berth'})
   job('stServant3','hotCuffs','The dry return',
     c=>!c.bag.connarLedger&&!c.s.returnGauge&&!c.s.returnPaid&&!c.s.annexArmoryOpen,null,
     '“Let me try the line before you put your arm in again.”','“Water bites? I see.”',

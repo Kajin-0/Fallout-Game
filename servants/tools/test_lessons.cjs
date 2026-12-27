@@ -8,6 +8,9 @@ for(const r of list){
   const {skill,limit}=r.lesson
   assert(!taught.has(skill))
   taught.add(skill)
+  const unreadable=build(r)
+  unreadable.api.practice=()=>undefined
+  assert(!unreadable.can(r.id)&&!unreadable.choose(r.id))
   for(const floor of [0,limit-8,limit-1,limit,limit+8]){
     const t=build(r)
     const profile=t.p.profile

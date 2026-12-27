@@ -52,8 +52,9 @@ const file=resolve(process.argv[2]||'index.html'),video=process.argv[3];
   await ev(()=>{restart();hide()});
   const boot=await stage('Start');
   assert.deepEqual(boot.bag,{bondReceipt:1});assert.equal(boot.rounds,0);
-  const sounds=await ev(()=>Object.keys(window.LAST_DRAW_BAKED_SFX||{}).length+Object.keys(window.LAST_DRAW_BAKED_EXTRAS32||{}).length);
-  if(!file.endsWith('index.html'))assert.equal(sounds,75);
+  const banks=await ev(()=>[window.LAST_DRAW_BAKED_SFX,window.LAST_DRAW_BAKED_EXTRAS32].map(v=>Object.keys(v||{}).length));
+  if(!file.endsWith('index.html'))assert.deepEqual(banks,[78,4]);
+  const sounds=banks[0]+banks[1];
   await point('dose');await choose(/patrol hit/i);await choose(/Inject Toma/);await choose(/cookfire safely/);
   assert.ok(await ev(()=>state.story.tomaSaved&&!state.bag.shot));
   // Plain click on locked Connar's Locker stays locked (plays locked audio, does not auto-open)

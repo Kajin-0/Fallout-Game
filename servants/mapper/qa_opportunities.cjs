@@ -10,6 +10,24 @@ boot(async ctx=>{
   await d.f.locator('[data-ed-verb=Done]').click()
   await d.still()
   const initial=await d.ev(()=>JSON.stringify({profile:state.profile,story:state.story}))
+  // Simulate a partial profile. The old medicine hand-in must still work
+  // and the teacher may not write a new rating over a rejected sheet.
+  const partial=await d.ev(()=>{
+    travelToZone('outerCourtyard',undefined,true)
+    state.profile.skills.firstAid=30
+    state.profile.tags=[]
+    state.story.returnGauge=true
+    state.story.chemDilemma='smuggled'
+    state.bag.autoDocMeds=1
+    runZoneAction('outerCourtyard','followersMedic')
+    const deliver=Array.from(pane.querySelectorAll('.choices button')).find(b=>b.textContent.includes('Auto-Doc Medpack'))
+    if(!deliver)return false
+    const hidden=!/let me put the dressings/i.test(pane.innerText)
+    deliver.click()
+    return hidden&&state.story.chemDilemma==='delivered'&&!state.bag.autoDocMeds&&!state.profile.tags.length&&state.profile.skills.firstAid===30
+  })
+  assert(partial)
+  pass('Partial tag list keeps the clinic open without awarding a lesson')
   const wanted=process.env.GATE_ONLY?.split(',')
   const cases=standalone().filter(r=>!wanted||wanted.includes(r.id)).map(sample).sort((a,b)=>a.zone.localeCompare(b.zone))
   const failed=[],seen=[]

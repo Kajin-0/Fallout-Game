@@ -103,6 +103,19 @@ start(path.resolve(process.argv[2] || 'index.html'),dir,async({p,ev,snap,key})=>
   check(test.gated,'Level and SPECIAL requirements');
   check(test.plain===1&&test.same&&test.colors===3&&test.good&&test.bad,'Empathy changes reactions only');
   await snap('intake_empathy');
+  const sheet = await ev(async () => {
+    const icons = [...TRAITS21, ...PERKS2274].map(x => x.icon);
+    await Promise.all(icons.map(async src => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      if (!img.naturalWidth) throw Error('Empty sheet icon');
+    }));
+    return { total:icons.length, modular:!!document.querySelector('script[src]'),
+      inline:icons.every(src => new URL(src, document.baseURI).protocol==='data:') };
+  });
+  check(sheet.total===30 && (sheet.inline || sheet.modular),
+    'All ten trait and twenty perk images decode with the game');
   await ev(()=>{hide();menu()});
   check(!await p.locator('[class*="empathy-"]').count(),'Menu remains neutral');
 }).catch(e=>{console.error(e.stack.slice(0,850));process.exitCode=1});

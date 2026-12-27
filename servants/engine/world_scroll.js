@@ -337,7 +337,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         Object.assign(btn.style, {width:w+'px',height:h+'px',marginLeft:-w/2+'px',marginTop:-h/2+'px'});
         item.scenery?.forEach(stageScenery);
       }
-      btn.dataset.zoneProp = id;
+      // Look-only coordinates have no entry in zoneProps. Keep them out
+      // of the action and loot registry, including in the original yard.
+      if(!item.detail)btn.dataset.zoneProp = id;
       btn.setAttribute('aria-label', item.label || item.name);
       btn.style.left = ax + 'px';
       btn.style.top = ay + 'px';

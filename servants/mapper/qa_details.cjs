@@ -25,8 +25,17 @@ boot(async ctx=>{
       await d.still()
       await d.ev(()=>document.querySelector('#plate').decode())
       await d.frames(5)
+      if(room==='barracks'){
+        const overhead=await d.ev(()=>{
+          floats16=[]
+          window.runZoneAction(ACTIVE_ZONE_ID,'barracksServant')
+          return !modal.open && floats16.at(-1)?.who?.id==='barracksServant'
+        })
+        assert(overhead,'No questions yet at the laundry')
+      }
       const dom=await d.ev(()=>Array.from(document.querySelectorAll('[data-district-look]'),b=>[b.dataset.districtLook,b.hidden]))
       assert.equal(dom.length,group.length,z)
+      assert(!await d.ev(()=>!!document.querySelector('[data-district-look][data-zone-prop]')),z)
       if(!room)for(const m of group.filter(r=>r.buildingId))assert(dom.some(([k,h])=>k===m.detail&&h),m.detail)
       for(const m of group.filter(r=>r.buildingId===room)){
         const point=await d.ev(id=>{
@@ -52,6 +61,19 @@ boot(async ctx=>{
           continue
         }
         list.push([z,m.detail,point.i,point.j,text])
+        if(m.detail==='berth'){
+          const offered=await d.ev(()=>{
+            window.runZoneAction(ACTIVE_ZONE_ID,'barracksServant')
+            return modal.open&&pane.innerText.includes('sheet went missing')
+          })
+          assert(offered,'Inspecting the crowded cot should lead to Edie')
+          await n.show('short-sheet')
+          await d.pick(/sheet went missing/)
+          await d.key('Escape')
+          await d.still()
+          assert(await d.ev(()=>state.story.districtLife.acts.shortSheet===1))
+          pass('Overhead reply until the cot is examined, then ask the laundress for the job')
+        }
         if(shots.includes(m.detail))await n.show('detail-'+m.detail)
       }
       const solid=await d.ev(()=>{

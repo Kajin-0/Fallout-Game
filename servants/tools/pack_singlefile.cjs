@@ -86,14 +86,20 @@ assert(dogJs.includes('data:image/webp;base64,'), 'Dog atlas missing');
 assert(cityData.includes('data:image/webp;base64,') && cityJs.includes('data:image/webp;base64,'),
   'City atlas or portraits missing');
 const audioStart = fs.readFileSync(path.join(engineDir, 'audio_start.js'), 'utf8');
-const modulesJs = fs.readFileSync(path.join(engineDir, 'modules.js'), 'utf8');
+// Character inspection, technique and perk views store their own icon
+// paths outside the world frame registry. Preserve those exact sprites.
+function withSheetIcons(name) {
+  return fs.readFileSync(path.join(engineDir, name), 'utf8')
+    .replace(/art\/vaultboy\/[\w-]+\.webp/g, file => toDataUrl(path.join(root, file)));
+}
+const modulesJs = withSheetIcons('modules.js');
 const scrollJs = fs.readFileSync(path.join(engineDir, 'world_scroll.js'), 'utf8');
 const itemsJs = fs.readFileSync(path.join(dataDir, 'items.js'), 'utf8')
   .replace(/'art\/([^']+)'/g, (_, name) => JSON.stringify(toDataUrl(path.join(artDir, name))));
 const npcsJs = fs.readFileSync(path.join(dataDir, 'npcs.js'), 'utf8');
 const dialogsJs = ['life.js', 'awning.js', 'baths.js', 'signals.js', 'works.js', 'custody.js', 'probate.js', 'beacon.js', 'tally.js', 'laundry.js', 'squares.js', 'handling.js', 'counterweight.js', 'fieldwork.js', 'tab.js', 'sounding.js', 'service.js', 'fence.js', 'claims.js', 'neighbors.js', 'crossroads.js', 'parley.js', 'habits.js', 'travellers.js', 'details.js', 'sights.js', 'leads.js', 'visits.js', 'asides.js', 'vacancy.js', 'kinship.js', 'accounts.js', 'marks.js', 'handovers.js', 'lessons.js', 'rounds.js', 'hearsay.js', 'salvage.js', 'clothing.js', 'afterwork.js', 'dialogs.js']
   .map(name=>fs.readFileSync(path.join(dataDir,name),'utf8')).join('\n');
-const coreJs = fs.readFileSync(path.join(engineDir, 'core.js'), 'utf8');
+const coreJs = withSheetIcons('core.js');
 
 // Generate once for both editions. Never refer to the staging directory in a pack.
 function playPages(){
@@ -200,6 +206,7 @@ ${runtime}
 `;
 
 const publicHtml = buildHtml('');
+assert(!publicHtml.includes('art/vaultboy/'), 'External character sheet icon in single file');
 assert(!publicHtml.includes('LAST_DRAW_BAKED_SFX ='), 'Public GoFile HTML must contain ZERO private audio');
 fs.mkdirSync(path.dirname(outPublic), { recursive: true });
 release.checkPayload(publicHtml);
