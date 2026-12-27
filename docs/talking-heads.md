@@ -82,9 +82,9 @@ Use Halvorsen to judge recognizability, acting, voice continuity, scene composit
 | Model | V11.3 | V11.1 face, chin and neck plus V11.2 shoulders and uniform. |
 | Idle and speech rig | R02 and R04 | Breathing, eyelid contact, living gaze, jaw hinge and articulated mouth interior. |
 | Shot | R05 | Locked Council Chamber composition, low camera, skylight and warm practicals. |
-| Playable dialogue | R06 | Upscaled hardware frame, dynamic text, 13 dialogue performances and one ambient line. |
+| Playable dialogue | R07 | Upscaled hardware frame, dynamic text, 13 dialogue performances and one ambient line. |
 
-R07 is a private acting comparison pending review. Keep R06 playable until the User approves a replacement. Record subsequent approvals by component so a new performance never silently replaces the approved model, voice or shot.
+R07 is the accepted acting reference. Use its line-specific gaze, expression, head motion and contact timing, with the silent listening loop after speech. Retain R06 for regression comparisons. Record subsequent approvals by component so a new performance never silently replaces the approved model, voice or shot.
 
 ## Animation and dialogue production
 
@@ -94,7 +94,7 @@ R07 is a private acting comparison pending review. Keep R06 playable until the U
 | 15. Speech test (R03–04) | Choose one representative line. Establish voice, jaw hinge, lip seals, cheeks, gum line, tongue contacts and expression. | Review at normal speed with sound, then step through closures, pauses and transitions. Save the approved voice settings and take. |
 | 16. Dialogue shot (R05) | Recreate the master framing around the speaking rig. Separate the room plate, portrait, hardware frame and live UI. | Compare alongside the master and inside the game aperture. Check headroom at motion extremes and readable choices at different viewport sizes. |
 | 17. Coverage (R06) | Inventory greetings, branches, quest overrides, asides and ambient lines. Finish all distinct takes and verify the exact text mapping. | Produce a chaptered reel and line inventory. Exercise every route, including unknown text. |
-| 18. Acting revision (R07 study) | Revise only weak beats. Keep accepted timing, voice and camera fixed for an animation comparison. | Show synchronized accepted and candidate views with one audio track, matching crops and chapter markers. Also supply the full shot. |
+| 18. Acting revision (R07) | Revise only weak beats. Keep accepted timing, voice and camera fixed for an animation comparison. | Show synchronized accepted and candidate views with one audio track, matching crops and chapter markers. Also supply the full shot. |
 | 19. Integration | After approval, package the selected clips and test the private playable build. | Record the revision, asset checksums, route coverage, playback tests and rollback version. |
 
 These are production stages, not required revision counts. Reuse approved work and skip redundant passes.
@@ -111,7 +111,7 @@ These are production stages, not required revision counts. Reuse approved work a
 
 The Council Chamber camera uses a 63 mm lens on a 36 mm sensor looking up about 9.8°. The 624 × 320 portrait plays at 24 fps with H.264 video and 48 kHz mono AAC. Its aperture is (300, 46, 944, 484) in the 1536 × 1170 layout. Keep the moving portrait behind the hardware and draw dialogue, choices, money and interaction states live.
 
-Keep the private R06 asset directory outside Git. It contains `frame.webp`, `lit.png`, `lines.json` with `id`, `text` and `file` per dialogue entry, the referenced videos and the separate `bark.mp4`. The map bark plays as audio without opening dialogue. For another speaker, use a separate manifest and routing. If text has no matching take, retain readable dialogue without playing the wrong line.
+Keep the private R07 asset directory outside Git. It contains `frame.webp`, `lit.png`, `lines.json` with `id`, `text` and `file` per dialogue entry, the referenced videos and the separate `bark.mp4`. The map bark plays as audio without opening dialogue. For another speaker, use a separate manifest and routing. If text has no matching take, retain readable dialogue without playing the wrong line.
 
 For the accepted Halvorsen build, set `HALVORSEN_R06_DIR` to that directory, `GATE_PYTHON` to the Pillow environment and `out` to a private HTML output path. Configure Playwright and Chromium for the QA runner. From the repo root run
 
@@ -130,4 +130,4 @@ Keep the score silent from entry into a talking-head conversation until exit, in
 
 Pack a silent, closed-mouth `idle.mp4` next to the speech files. Match the neutral endpoints, shot, lighting and frame rate. Check the speech-to-idle transition and two loop boundaries. Halvorsen's 240-frame idle at 24 fps includes three blinks, eye motion and breathing. Legacy packs can still use a still image if no idle is supplied.
 
-The private R07 review build uses `HALVORSEN_R06_DIR=$HOME/artifacts/Fallout-Game/halvorsen-base/fit/rig07/review`. The variable describes the compatible manifest format. The Python mapper server also recognizes a private copy of the blank hardware frame at `servants/art/dialogue-private.webp`. Keep it out of Git. Without private art, the shared layout falls back to text labels and a plain backing.
+The approved R07 build uses `HALVORSEN_R06_DIR=$HOME/artifacts/Fallout-Game/halvorsen-base/fit/rig07/review`. The variable describes the compatible manifest format. The Python mapper server also recognizes a private copy of the blank hardware frame at `servants/art/dialogue-private.webp`. Keep it out of Git. Without private art, the shared layout falls back to text labels and a plain backing.
