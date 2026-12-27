@@ -98,6 +98,10 @@
   loading=true;cached='';label('error','');
   const ref=$('source').value;
   cols=[entry?.[ref],entry?.a,entry?.b].map(id=>tracks[id]||null);
+  if(cols[0]?.counts){
+   const sourceTrack=cols[0],n=sourceTrack.counts[dir];
+   cols[0]={...sourceTrack,ms:sourceTrack.ms.slice(0,n)};
+  }
   master=cols[2]||cols[1]||cols[0];clock=total(master);
   if(reset)phase=0;
   label('refTitle',cols[0]?(ref==='high'?'Remaster':'Original'):'Source');

@@ -31,7 +31,8 @@ GAIT={'idle':'Idle','walk':'Walk','run':'Run','hit':'Hit1','punch':'Punch','shoo
 SOURCE='Original cells. No timestamps.'
 DEATH=('Chunk','Chest','Ripped','Chopped','Explode','Meltdown','ElectricAsh','Crispyfall',
        'Flaming','ElectricFall','Burnout')
-DEMO={'claw01':'Native body and intact head. Temporary body fragments. No gameplay outcome assigned.',
+DEMO={'canine01':'Endpoint only. No incoming clip is shown on the dog sheet. Head intact and untreated.',
+      'claw01':'Native body and intact head. Temporary body fragments. No gameplay outcome assigned.',
       'edge01':'T-51b close study. Ripper uses the thrust route only.',
       'long01':'T-51b study. No item or attack assigned to this classic class.',
       'shell01':'T51b native body. The advanced armor on 143 is an analogue only.',
@@ -71,7 +72,7 @@ def textkey(k):
 
 def bucket(k):
     group,verb=k.split('/',1)
-    if verb in DEATH or verb.startswith(('Bleed','Pool')):return 'Deaths'
+    if verb in DEATH or verb.startswith(('Bleed','Pool','Rest')):return 'Deaths'
     if verb.startswith(('React','Hit','Dodge','Down','Fall','Roll','Reel','Rise','Prone','Supine')) or verb in ('Back','Forward','Recovery'):return 'Damage'
     if verb.startswith('Stop'):return 'Legacy exits'
     if group in ('body','free'):
@@ -403,10 +404,18 @@ class Deck:
             actor=CITY.get(name,name)
             for k,r in clips.items():
                 key='body/'+k
-                t=self.atlas(base/r['src'],r['frames'],95,events={'0':'contact'})
+                t=self.atlas(base/r['src'],r['frames'],95,events={str(int(k=='Chunk')):'contact'})
+                reason={'Chunk':'Confirmed critical bullet and existing chunk cue. Contact is key 1.',
+                        'Ripped':'Qualifying gunfire.',
+                        'Explode':'Lethal explosive splash or traps. Also qualifying gunfire with a matching bank.'}[k]
                 x=self.record(actor,key,t,'New',LIVE,'A03 game',
-                      'Lethal qualifying gunfire. Default appearance only. A02 shows the ordinary fall.',pre=False)
+                      reason+' Default appearance. A02 shows the ordinary fall.',pre=False,
+                      block='143-17' if name=='T51b' and k=='Explode' else None)
                 x['a']=self.slot(actor,'body/Fall' if actor=='Workwear' else 'body/Back','a')
+        for actor in data['endings']:
+            if actor in GAME and self.slot(actor,'body/Chunk') is not None:
+                self.rows[actor]['clips']['body/Chunk']['note']+=(
+                    ' Added NPC dispatch for confirmed critical bullets with the chunk cue. Key 1 at contact.')
         trail=data['trail']
         for k,frames in trail['rows'].items():
             t=self.atlas(base/trail['src'],frames,75,trail['ppm'])
@@ -470,6 +479,8 @@ class Deck:
                 if 'atlas' not in r:continue
                 name=r['actor'];k=r['key']
                 if r.get('partial'):raise ValueError(path)
+                deployed='Vault13Female' if name=='Workwear' else name
+                if k.startswith('body/') and k.split('/')[1] in self.book.get('endings',{}).get(deployed,{}):continue
                 if name in ('T51b','Peasant') and k in self.registry[1].get(name,{}):continue
                 if tag=='animal01' and name in self.book.get('lair',{}) and k in ('body/PoolBack','body/BleedBack'):continue
                 if tag=='city02' and name=='PrimitiveFemale':continue
@@ -498,6 +509,11 @@ class Deck:
                 old=self.slot(name,k,'a')
                 change='Revised' if old is not None else 'New'
                 x=self.record(name,k,track,change,status,tag,note,pre=False,block=block)
+                if tag=='canine01':
+                    x['composition']=True
+                    if k=='body/RestCharred':
+                        x['status']=CHECK
+                        x['note']+=' 104-12 and 14 are identical. Body-only char leaves a visible coat boundary.'
                 if tag=='claw01' and name=='Rat' and k=='body/Chunk':
                     x['note']+=' 120-6, 8 and 11 are identical, grouped here once.'
                 if old is not None and tag.startswith('city'):x['note']+=' A02 is the deployed display mesh.'
@@ -620,6 +636,32 @@ class Deck:
                         x['change']='Revised'
                     x['composition']=True
 
+    def rests(self):
+        # Final terrain comparisons use the actual last cell. No extra
+        # motion, root corrections or exposure in a runtime bank.
+        poses={'on Chest Mutilated right side':'Chunk','on Chest Mutilated left side':'Ripped',
+               'on Back Shot Chest':'Chest','on Back Chopped':'Chopped','in Pieces':'Explode',
+               'Fleshpile':'Meltdown','on Back Charred':'Crispyfall','on Back Charred2':'ElectricFall',
+               'in Ashes':'Burnout','in Ash Pile':'ElectricAsh'}
+        for b,r in self.refs.blocks.items():
+            if r['kind']!='facing' or not r['label'].startswith('LayStill '):continue
+            k=poses.get(r['label'][9:])
+            n=int(r['source'])
+            if not k or n in (104,140):continue
+            targets={143:['T51b'],133:['Workwear','VaultFemale']}.get(n,[self.refs.owners.get(n)])
+            for actor in targets:
+                key='body/'+k
+                if actor=='Rat' and k in ('Ripped','Explode'):continue
+                row=self.rows.get(actor,{}).get('clips',{}).get(key)
+                if not row or row['b'] is None:continue
+                def last(side):
+                    t=self.slot(actor,key,side)
+                    if t is not None:return self.track([self.clips[t]['frames'][-1]],700)
+                c=self.record(actor,'body/Rest'+k,last('b'),row['change'],row['status'],'Last exposure',
+                    'Rest comparison only. Same final pose as the preceding action. Static evidence.',
+                    pre=False,block=b,title='Rest · '+row['title'])
+                c.update(composition=True,a=last('a'))
+
     def raw(self,block):
         index=self.refs
         r=index.blocks[block]
@@ -640,6 +682,16 @@ class Deck:
         if kind=='facing' and nx==6 and ny==1:
             seq=[[one(d,0,d) for d in range(6)]]
             msg='Still · six columns'
+        elif block=='137-41':
+            # Twelve cells through index 11, including the repeated hold,
+            # then five sets of eleven. Preserve the supplied 67 cells.
+            assert nx==67 and ny==1 and r['exact_repeat']==[[9,8]]
+            counts=[12]+5*[11]
+            seq=[[one(sum(counts[:d])+i,0,d) if i<counts[d] else None
+                  for d in range(6)] for i in range(max(counts))]
+            track=self.track(seq)
+            self.clips[track]['counts']=counts
+            return track,'Inferred groups of 12 + five × 11. Hold at 8–9 in first group.'
         elif kind=='wrap':
             seq=[sparse(one(i,j,5)) for j in range(ny) for i in range(nx)]
             msg='Single wrapped sequence · NW inferred'
@@ -690,7 +742,7 @@ class Deck:
                     ident=self.refs.match('Vault',k if k!='body/RearImpact' else 'body/Forward')
                     analogue=True
                 if actor=='Workwear':
-                    ident=self.refs.match('VaultFemale',k)
+                    ident=ident or self.refs.match('VaultFemale',k)
                     analogue=True
                 if actor=='Radscorpion' and k=='body/Roll':
                     p=self.args.work/'evidence/adult148.png'
@@ -780,6 +832,6 @@ if __name__=='__main__':
     p.add_argument('--studies',nargs='+',default=[])
     args=p.parse_args()
     panel=Deck(args)
-    for job in ('core','installed','yard_takes','population','field','runs','explain','composed','evidence','publish'):
+    for job in ('core','installed','yard_takes','population','field','runs','explain','composed','rests','evidence','publish'):
         getattr(panel,job)()
         print(job,len(panel.clips),len(panel.paths),flush=True)

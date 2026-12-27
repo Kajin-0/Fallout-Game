@@ -36,7 +36,18 @@ const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
    await page.click('#nextFrame');
    if(['Lateral roll','Withheld transfer','Burst ending'].includes(text))await page.screenshot({path:path.join(out,text.replace(' ','-')+'.png')});
   }
+  await page.selectOption('#actor','Jacket');n=await ready(n);
+  await page.selectOption('#clip','hammer/Equip');n=await ready(n);
+  for(let i=0;i<6;i++){
+   await page.locator('#directions button').nth(i).click();n=await ready(n);
+   assert.equal((await page.textContent('#mark0')).split(' / ')[1],i===0?'11':'10');
+  }
+  await page.selectOption('#actor','Dog');n=await ready(n);
+  await page.selectOption('#clip','body/RestBisected');n=await ready(n);
+  assert((await page.textContent('#location')).includes('104-15'));
   await page.selectOption('#actor','Vault');n=await ready(n);
+  await page.selectOption('#clip','body/RestExplode');n=await ready(n);
+  assert((await page.textContent('#location')).includes('142-122'));
   await page.selectOption('#clip','free/Walk');n=await ready(n);
   await page.selectOption('#source','high');n=await ready(n);
   assert.equal(await page.textContent('#refTitle'),'Remaster');

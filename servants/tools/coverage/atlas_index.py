@@ -88,19 +88,25 @@ class Index:
             # End-state reference stills share the preceding motion. List
             # them in the block ledger, without claiming separate actions.
             if name.startswith('LayStill') and not key:continue
-            if n==140 and key in self.by[139]:continue
+            if n==140 and key in self.by[139]:
+                # This is a second source costume, not another set of
+                # deployed workers. Keep its distinct observations.
+                self.wanted['Sheet140'][key]=b
+                continue
             self.wanted[actor][key or 'sheet/'+str(r['index'])]=b
         self.maps={}
         # Several named blocks are byte-for-byte the same decoded art.
         # Preserve their identities in the index without duplicate actions.
         self.duplicates={}
-        for b,other in [('115-7',['115-2']),('115-8',['115-3']),('120-6',['120-8','120-11'])]:
+        for b,other in [('115-7',['115-2']),('115-8',['115-3']),('120-6',['120-8','120-11']),
+                        ('104-12',['104-14']),('120-17',['120-19','120-22'])]:
             assert all(self.blocks[k]['sha256']==self.blocks[b]['sha256'] for k in other)
             self.duplicates[b]=other
         for actor,key in [('Gecko','sheet/2'),('Gecko','sheet/3'),('Rat','body/Ripped'),('Rat','body/Explode')]:
             self.wanted[actor].pop(key)
 
     def match(self,actor,key):
+        if actor=='Jacket' and key=='hammer/Equip':return '137-41'
         if actor=='Gecko' and key=='body/Pool':return '115-33'
         if actor=='Dog' and key=='body/Back':return '104-10'
         if actor=='Rat' and key=='body/Pool':return '120-23'
