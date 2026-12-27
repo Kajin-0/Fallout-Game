@@ -232,6 +232,9 @@ class Deck:
         return self.track([[layers(c) for c in row] for row in frames],ms,events)
 
     def installed(self):
+        # Hit1 on the shorter unarmed tables contains two forward and
+        # two rear positions. Keep them before fitting the A02 overlays.
+        numeric={a:self.slot(a,'free/Hit1') for a in GAME}
         for n,(registry,folder) in enumerate(zip(self.registry,self.game)):
             for actor,rows in registry.items():
                 for key,take in rows.items():
@@ -270,12 +273,38 @@ class Deck:
                     else:note='A02 equipment registry. Preview durations may differ from the event clock.'
                     if n and key.endswith('/Dodge') and not (actor=='T51b' and group=='sling01'):
                         status=READY;note='Registered reaction. No A03 combat miss in the paired firing sample.'
+                    if n and group in ('maghit01','reelfit01'):
+                        note=('Front and rear in order. End a turn within reach to take a hit. '+
+                              'Held pose inferred from the same actor. Each half ends at the existing idle.'
+                              if key.endswith(('/Reel','/React')) else
+                              'Native impact positions plus the three distinct recovery poses and settled hold.')
                     if actor=='T51b' and n:note+=' Advanced armor 143 is an analogue only.'
                     source=None
-                    if n and actor=='T51b' and group in ('edge01','big01','sling01','watch01'):
+                    if n and actor=='T51b' and group in ('edge01','big01','sling01','watch01','reelfit01'):
                         source='143-'+str(load(self.args.work/'masters'/group/actor/'manifest.json')['entries'][key]['original'][1])
-                    self.record(actor,key,track,'New' if n else RETAINED,status,
-                                'A03 game' if n else 'A02 game',note,pre=not n,block=source)
+                    if n and group=='maghit01':source=str(ACTOR[actor])+'-6'
+                    x=self.record(actor,key,track,'New' if n else RETAINED,status,
+                                 'A03 game' if n else 'A02 game',note,pre=not n,block=source)
+                    if n and group in ('reelfit01','maghit01'):
+                        x['change']='Revised'
+                        x['a']=self.hit_prior(actor,key,numeric[actor])
+                        if key.endswith(('/Reel','/React')):x['two_hits']=True
+
+    def hit_prior(self,name,key,numeric):
+        if name=='Vault':
+            samples=[row for move in ('free/Hit1','free/Hit2')
+                     for row in self.clips[self.slot(name,move,'a')]['frames']]
+        else:
+            if key=='huntingRifle/Reel':numeric=self.slot(name,'huntingRifle/React','a')
+            rows=self.clips[numeric]['frames']
+            assert len(rows)==4,(name,key,len(rows))
+            hits=[rows[j] for j in (0,1,1,0,0,2,3,3,2,2)]
+            if key.startswith('free/'):
+                i=5 if key=='free/Hit2' else 0
+                samples=hits[i:i+5]+self.clips[self.slot(name,'free/Idle')]['frames'][:1]
+            else:samples=hits
+        return self.track(samples,1000/15)
+
 
     def yard_takes(self):
         yard=readjs(self.yard/'bank.js','window.yardBank=')
@@ -406,6 +435,7 @@ class Deck:
                 name=r['actor'];k=r['key']
                 if r.get('partial'):raise ValueError(path)
                 if name in ('T51b','Peasant') and k in self.registry[1].get(name,{}):continue
+                if tag=='animal01' and name in self.book.get('lair',{}) and k in ('body/PoolBack','body/BleedBack'):continue
                 if tag=='city02' and name=='PrimitiveFemale':continue
                 if tag=='labor01' and k in ('free/Survey','free/Punch'):continue
                 if name=='Workwear' and k not in ('body/Chest','body/Chunk','body/Chopped','body/Meltdown','body/Prone','body/Supine'):continue
@@ -488,6 +518,27 @@ class Deck:
             route('Peasant','free/'+k,'Civilian recoil selected by impact side.',
                   'free/React',range(j,j+6),280/6)
         route('Rat','body/Supine','Sixth key of the existing rat fall.', 'body/Fall',[-1],800)
+        for animal,data in self.book.get('lair',{}).items():
+            dog=animal=='Dog'
+            plate=self.game[1]/data['src']
+            floor=[[self.patch(plate,r,data['ppm']) for r in row] for row in data['frames']]
+            old=self.slot(animal,'body/Back' if dog else 'body/Supine')
+            bodies=self.clips[old]['frames'][0]
+            if not dog:
+                native=self.clips[self.slot(animal,'body/Pool')]['frames'][0]
+                floor.append([r[0] for r in native])
+            samples=[[list(body[:3])+[stain] for body,stain in zip(bodies,row,strict=True)]
+                     for row in floor]
+            if not dog:
+                add=self.record(animal,'body/BleedBack',self.track(samples,80),'Revised',LIVE,
+                      'A03 game','Five phases after .32 s. The original body and last ground layer are unchanged.',
+                      pre=False)
+                add['composition']=True
+            final=self.track([samples[-1]],800)
+            x=self.record(animal,'body/PoolBack',final,'Revised' if dog else RETAINED,LIVE,'A03 game',
+                          'Existing settled body on the final pool.',pre=not dog)
+            if dog:x['a']=old
+            x['composition']=True
         for animal,key in [('Dog','body/Back'),('Gecko','body/Pool')]:
             row=self.rows[animal]['clips'][key]
             row['note']+=' Matching ground pose shown once.'
@@ -614,6 +665,13 @@ class Deck:
                     if ident not in ids:ids[ident]=self.raw(ident)
                     tid,msg=ids[ident]
                     caption=ident+' · '+self.refs.blocks[ident]['label']
+                    if c.get('two_hits'):
+                        other=ident.split('-')[0]+'-7'
+                        if other not in ids:ids[other]=self.raw(other)
+                        first,second=(self.clips[t] for t in (tid,ids[other][0]))
+                        tid=self.track(first['frames']+second['frames'])
+                        caption=ident+' + '+other+' · both responses'
+                        self.refs.associate(actor,k,[other])
                     if analogue:caption+=' · class comparison only'
                     c.update(source=ident,low=tid,refnote=caption+' · '+msg)
                     self.refs.associate(actor,k,[ident])
