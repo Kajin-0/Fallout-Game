@@ -54,6 +54,11 @@ boot(async ctx=>{
           b.click()
           const outcome=state.story.districtLife?.acts[x.id]
           if(!outcome)return 'Not consumed '+x.id
+          if(x.lead){
+            hide();openPipBoy21('status')
+            const names=[...pane.querySelectorAll('.pip21-quest strong')].map(b=>b.textContent.slice(2))
+            if(names.filter(k=>k===x.lead).length!==1)return 'Missing or duplicate journal '+x.lead
+          }
           return outcome
         }
         const opener=btns().find(b=>/^(“Can we talk about something else|“More\?|“Something else\.|Inspect the readouts|Feel along the back|Examine other ways of seating the collar)/.test(label(b)))
@@ -69,7 +74,7 @@ boot(async ctx=>{
     }else {
       seen.push([x.id,result])
       if(prev!==x.zone)await d.frames()
-      if(['oldCrush','lug','dryGully','gauge','breadHand','leaseWeight','wheelBars'].includes(x.id))await n.show('trade-'+x.id)
+      if(x.id==='schoolSlates'||['oldCrush','lug','dryGully','gauge','breadHand','leaseWeight','wheelBars'].includes(x.id))await n.show('trade-'+x.id)
     }
     prev=x.zone
   }

@@ -224,6 +224,8 @@ function conditions(t,r){
   if(id==='courierRate'){q.hunter='secondFee';s.joraFreed=true;s.dornResolved='withdrawn'}
   if(id==='pullLeft')s.metBram=true
   if(id==='bearCart'){s.murderStage=1;b.probateBadge=1}
+  if(one('looseChange redSaddle'))s.metBram=true
+  if(id==='dustPan'){s.day=2;p.clockMin+=1440}
   if(id==='gentle')s.rep.vaultCity=1
 }
 function build(r,opts={}){
@@ -247,7 +249,7 @@ function sample(r) {
   const {c,p,s,zone,values,skills,traits}=build(r)
   let label=c.low && r.simple||r.ask
   if(typeof label==='function')label=label(c)
-  return {id:r.id,who:r.who,zone,values,skills,label,traits,
+  return {id:r.id,who:r.who,zone,values,skills,label,traits,lead:r.lead,
     s,npcCombat:p.npcCombat,bag:p.bag,caps:p.caps,clock:p.clockMin,hp:p.hp,foeXP:!!p.foeXP,maxHP:p.maxHP,companion:p.companion}
 }
 const gates=()=>[...life.rows.values()].filter(r=>r.stat||r.skill||r.roll||r.trait||r.standing)

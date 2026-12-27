@@ -5913,7 +5913,7 @@ window.initServantsModule = function initServantsModule() {
           : s.gaugeSeen&&!s.returnGauge ? 'Trace the rinse line at the Courtyard Auto-Doc.'
           : s.returnGauge ? 'Tell Vance about the clinic drain. Sneed’s wrench is near the Stacks cellar.'
           : 'The binding bears two marks like those on the yard grate.' }] : []),
-      { title: "Connar's Ledger", done: !!state.bag.connarLedger || !!s.chiefServant, failed: !!s.chiefServant, note: s.chiefServant ? 'Sold Connar’s Ledger to Clerk Lindner.' : 'Toma spoke of a locker near the fence.' },
+      { title: "Connar's Ledger", done: !!state.bag.connarLedger || !!s.chiefServant, failed: !!s.chiefServant, note: s.chiefServant ? 'Sold Connar’s Ledger to Clerk Lindner.' : state.bag.connarLedger ? 'I found the ledger in Connar’s locker.' : s.metToma && !s.tomaDead ? 'Toma spoke of a locker near the fence.' : 'Connar’s locker is by the fence.' },
       ...(s.metMarta || s.martaLedgerShown || s.raidLedgerCopied || s.stampLifted || s.rookBriefed || s.solidarity.ledger ? [
         { title: 'The Ledger — Raid Schedules & Notary Seal', done: !!((s.raidLedgerCopied || s.raidLedgerDelivered) && (s.stampLifted || s.sealDelivered)), failed: !!((martaDead && isNpcDead('tessaStacks','stacksTenements') && !s.sealDelivered) || s.chiefServant), note: s.raidLedgerDelivered && s.sealDelivered ? 'The petition and the raid dates are in circulation.' : martaDead ? 'Marta is dead. Check the fire for another scribe.' : s.chiefServant ? 'Burned after informing on the Stacks.' : 'Marta Kowalski wants proof of Acquisition raids and a Vault City Notary Seal.' }
       ] : []),
