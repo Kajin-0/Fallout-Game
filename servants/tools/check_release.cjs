@@ -78,6 +78,10 @@ function checkAssets(root) {
     const file = 'art/roof_' + roof + '.webp';
     assert(zones.includes("'" + file + "'") && fs.existsSync(path.join(root, file)), 'Missing roof overlay ' + file);
   }
+  for (const uiPlate of ['ui_barter_plate', 'ui_skilldex_plate']) {
+    const file = 'art/' + uiPlate + '.webp';
+    assert(frames.includes("'" + file + "'") && read(file).length, 'Missing UI plate ' + file);
+  }
   checkInputs(root);
   const registry = JSON.parse(frames.match(/const lastDrawFrames\s*=\s*(\{[\s\S]*?\});/)[1]);
   for (const file of ['shift-Vault.webp', 'shift-faces.webp']) {

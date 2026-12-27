@@ -6949,19 +6949,57 @@ function skill16(directTarget=null){
     }];
   });
   show('','Skilldex','',options,'','skilldex');
+  modal.dataset.plate='ui_skilldex_plate';
   const buttons=pane.querySelectorAll('.choices button');
   buttons.forEach((button,i)=>{
+    const id=fieldSkills[i],val=skillVal16(id);
+    button.dataset.skill=id;
     button.disabled=combat&&i!==4&&i!==5;
-    const value=document.createElement('output');
-    value.textContent=skillVal16(fieldSkills[i])+'%';button.append(value);
+    if(id==='sneak'&&state.sneak)button.classList.add('is-active');
+    const keyCap=document.createElement('span');
+    keyCap.className='sdx-key';
+    while(button.firstChild)keyCap.append(button.firstChild);
+    const labelSpan=keyCap.querySelector('span:not(.number)');
+    if(labelSpan)labelSpan.className='sdx-name';
+    button.append(keyCap);
+    // Authentic Fallout 2 3-drum mechanical odometer/roller readout + '%' suffix
+    // Leading zero drums render via CSS ::before so output.textContent stays strictly `${val}%`.
+    const digits=String(Math.max(0,Math.round(val)));
+    const padCount=Math.max(0,3-digits.length);
+    const meter=document.createElement('output');
+    meter.className='sdx-meter';
+    meter.setAttribute('aria-label',val+'%');
+    for(let p=0;p<padCount;p++){
+      const drum=document.createElement('span');
+      drum.className='sdx-drum sdx-pad';
+      drum.setAttribute('aria-hidden','true');
+      meter.append(drum);
+    }
+    for(const ch of digits){
+      const drum=document.createElement('span');
+      drum.className='sdx-drum';
+      drum.textContent=ch;
+      meter.append(drum);
+    }
+    const pct=document.createElement('span');
+    pct.className='sdx-pct';
+    pct.textContent='%';
+    meter.append(pct);
+    button.append(meter);
     button.setAttribute('aria-keyshortcuts',String(i+1));
   });
   const info=pane.querySelector('small');
   info.textContent=directTarget?.label||(combat?'Medical treatment · 4 AP':state.sneak?'Sneaking':'Select a skill');
   const tools=pane.querySelector('.body');
+  const utils=document.createElement('div');
+  utils.className='sdx-utils';
   function extra(label,action){
     const b=document.createElement('button');
-    b.textContent=label;b.onclick=()=>{hide();action()};tools.append(b);
+    b.type='button';
+    b.className='sdx-util-btn';
+    b.textContent=label;
+    b.onclick=()=>{audio.play('ui');hide();action()};
+    utils.append(b);
   }
   if(!directTarget){
     if(state.bag.mine)extra('Set mine',()=>plantTrap2274('mine'));
@@ -6969,13 +7007,19 @@ function skill16(directTarget=null){
     if(combat)extra('Supplies',openInventory);
     else extra('Survey',automap16);
   }
-  extra('Cancel',hide);
+  if(utils.childElementCount)tools.append(utils);
+  const cancelBtn=document.createElement('button');
+  cancelBtn.type='button';
+  cancelBtn.className='sdx-cancel';
+  cancelBtn.innerHTML='<i class="sdx-lamp" aria-hidden="true"></i><span>Cancel</span>';
+  cancelBtn.onclick=()=>{audio.play('ui');hide()};
+  tools.append(cancelBtn);
   positionSkilldex();
   buttons[combat?4:0].focus({preventScroll:true});
 }
 $('#skill16').onclick=()=>skill16();
 $('#modal').addEventListener('contextmenu',e=>{
-  if(modal.classList.contains('skilldex')){e.preventDefault();hide()}
+  if(modal.classList.contains('skilldex')){e.preventDefault();audio.play('tick');hide()}
 });
 // === Build 37 Module 12 ===
 // Quantities in hands are reservations against the existing bag, never extra stock.
