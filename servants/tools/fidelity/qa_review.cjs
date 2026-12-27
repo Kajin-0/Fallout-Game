@@ -118,6 +118,17 @@ async function run(){
     await snap(item);
    }
   }
+  if(await p.evaluate(()=>!!reviewBook.actions['unarmed-punch'])){
+   await pick('unarmed','punch','Combat');
+   await p.click('[data-dir="1"]');await ready();
+   await p.click('#events button');
+   assert.match(await p.textContent('#clock'),/^300 /);
+   assert.match(await p.textContent('#instructions'),/Sampled/);
+   await pick('unarmed','hit1','Metal');
+   await p.click('[data-dir="5"]');await ready();
+   assert.match(await p.textContent('#instructions'),/Alternate view/);
+   await snap('unarmed');
+  }
   const dirs=await p.evaluate(()=>document.querySelectorAll('[data-dir]').length);
   assert.equal(dirs,6);
   for(let i=0;i<report.data.images;i+=10){

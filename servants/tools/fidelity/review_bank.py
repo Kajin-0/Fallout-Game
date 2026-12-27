@@ -54,7 +54,13 @@ def normalized(actor,pose):
         if pose==325:return 'pistol/Idle',0
         if pose<330:return 'pistol/High',pose-325
         if pose<=332:return 'pistol/Low',(2,3,5)[pose-330]
-    if pose>=200 and pose<221:return 'free/Hit1',pose-200
+    if 119<=pose<135:return 'free/Kick',pose-119
+    if 200<=pose<221:
+        if actor=='Vault':
+            if pose>=212:return 'free/Dodge',pose-212
+            if pose>=206:return 'free/Hit2',pose-206
+        elif pose>=205:return 'free/Dodge',pose-205
+        return 'free/Hit1',pose-200
     if 109<=pose<119:
         if actor=='Vault':return 'free/Punch',pose-109
         return ('free/Punch',pose-110) if 110<=pose<=117 else ('free/Idle',0)

@@ -158,7 +158,9 @@
   if(!hasHigh)high=false;
   controls();
   say('sourceName',high?'Remaster':'Original');
-  say('instructions',entry.details);
+  const observed=view.observed==null?'':view.observed===row?
+   ' Sampled in this direction.':' Alternate view of the '+B.direction[view.observed]+' duel.';
+  say('instructions',entry.details+observed);
   const status=view.change?'Changed actor frames':view.timing?'Same frames, differing sample ticks':'Same actor frames';
   say('status',status+' · '+view.hz+' Hz samples · '+view.before.length+' / '+view.after.length+' keys');
   say('guide',entry.source);
