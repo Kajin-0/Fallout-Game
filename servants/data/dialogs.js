@@ -979,7 +979,7 @@ window.initServantsModule = function initServantsModule() {
         if(s.courtyardAutoDocFixed)return update('The servo is running smoothly.');
         if(isJammed('courtyardDoc')&&!state.bag.wrench)return warn('The housing needs a wrench now.');
         workMinutes(15);
-        if(!state.bag.wrench&&!skillRoll16('repair',5).ok){
+        if(!state.bag.wrench&&!skillRoll16('repair',s.districtLife?.acts.countBraid?25:5).ok){
           jam('courtyardDoc');audio.play('denied');
           return harmPlayer(8,'The relay shorts. Bring a wrench to brace the housing. (−8 HP)');
         }
@@ -1058,6 +1058,9 @@ window.initServantsModule = function initServantsModule() {
     const victimRef = ct.lastWitnessedVictim ? (' after what you did to ' + ct.lastWitnessedVictim) : '';
 
     if (zActor && (zActor.ambientRole || ['barracksServant','caravanMira','tessaStacks','ricoStacks','vexStacks'].includes(id))
+        && !(s.chiefServant && ['barracksServant','tessaStacks','ricoStacks','vexStacks'].includes(id))
+        && !(id==='caravanMira' && (isNpcDead('courtyardTrader',zoneId)||
+          state.dog?.dead&&state.dog.reported&&getNpcCombatant(id)?.alerts?.[state.dog.key]===2))
         && !(id==='tessaStacks' && state.bag.notarySeal && !s.sealDelivered)
         && !(id==='vexStacks' && s.manifoldStatus==='sabotaged' && !s.bellRelayReported)
         && !state.npcCombat?.[npcKey(zoneId,id)]?.shaken
@@ -2188,6 +2191,9 @@ window.initServantsModule = function initServantsModule() {
     const zActor = window.SERVANTS_ZONES?.[zoneId]?.zoneActors?.find(a => a.id === id);
     if (window.checkHostileDialogueLockout2274(zoneId, id, zActor)) return;
     if (zActor && (zActor.ambientRole || ['barracksServant','caravanMira','tessaStacks','ricoStacks','vexStacks'].includes(id))
+        && !(s.chiefServant && ['barracksServant','tessaStacks','ricoStacks','vexStacks'].includes(id))
+        && !(id==='caravanMira' && (isNpcDead('courtyardTrader',zoneId)||
+          state.dog?.dead&&state.dog.reported&&getNpcCombatant(id)?.alerts?.[state.dog.key]===2))
         && !(id==='tessaStacks' && state.bag.notarySeal && !s.sealDelivered)
         && !(id==='vexStacks' && s.manifoldStatus==='sabotaged' && !s.bellRelayReported)
         && !state.npcCombat?.[npcKey(zoneId,id)]?.shaken
@@ -2733,7 +2739,7 @@ window.initServantsModule = function initServantsModule() {
             ]);
         }
         return show('Outer Courtyard   /   Followers Clinic', 'Auto-Doc (Stalled)',
-          'The arm sticks on a loose relay. A heavy tool could brace the housing.'+symptom,
+          (s.districtLife?.acts.countBraid?'Under the rim you find the loose braid, right where Troy said it would be.':'The arm sticks on a loose relay. A heavy tool could brace the housing.')+symptom,
           [...manual,['Leave it alone.',hide]]);
       }
       if (id === 'spittoonDoor') {
@@ -3703,7 +3709,7 @@ window.initServantsModule = function initServantsModule() {
             [['“Your secret’s safe.”', hide, 'good']]);
         }
         if (s.chemDilemma === 'smuggled') {
-          return speakAs('Vault 8 Medical Supply   /   Dr. Hollis', 'Dr. Hollis', 'Vault',
+          return localTalk('permitClerk','Vault 8 Medical Supply   /   Dr. Hollis', 'Dr. Hollis', 'Vault',
             'Keep that Auto-Doc cooler buried deep in your pack until you clear Sergeant Stark’s gate! Dr. Lin’s tent sits in the Outer Courtyard — if Stark catches you with Vault 8 medical property at high Heat, we’re both finished.',
             [['“I’m on my way.”', hide]]);
         }
@@ -4964,7 +4970,7 @@ window.initServantsModule = function initServantsModule() {
               [['Inspect weapon upgrades.', () => runZoneAction('vcMaintenance', 'valerieMech')]]);
           }]);
           tOpts.push(['“Sorry to bother you.”', hide]);
-          return speakAs('Vault City Maintenance Center', 'Valerie', 'Vest',
+          return localTalk('valerieMech','Vault City Maintenance Center', 'Valerie', 'Vest',
             'Great — another vault-blue errand runner tracking Courtyard dust across my concrete. Unless you know which end of a wrench turns clockwise or actually respect good iron, get out of my workshop.', tOpts);
         }
 

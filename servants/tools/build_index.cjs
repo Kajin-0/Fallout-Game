@@ -35,6 +35,9 @@ ${shell}
 <script src="data/custody.js"></script>
 <script src="data/probate.js"></script>
 <script src="data/beacon.js"></script>
+<script src="data/tally.js"></script>
+<script src="data/laundry.js"></script>
+<script src="data/squares.js"></script>
 <script src="data/dialogs.js"></script>
 <script src="engine/core.js"></script>
 </body>

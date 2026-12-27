@@ -18,6 +18,17 @@ window.DistrictLife = (() => {
       people.get(who).push(r);
     }
   }
+  // A conversation can be resumed by returning to the speaker. Store only
+  // its current reply ID. A different line at the same fork closes forever.
+  function scene(who,steps,{low=false,during}={}) {
+    const root=steps[0].id;
+    for (const step of steps.slice(1)) {
+      if (!step.from || !steps.some(p=>p.id===step.from)) throw Error('Missing parent at '+step.id);
+    }
+    add(who,steps.map(step=>({...step, thread:root, onlyLow:step.onlyLow||low,
+      when:c=>(c.book.threads?.[root]===step.from) && (!during||during(c)) && (!step.when||step.when(c))
+    })));
+  }
   function context(api) {
     const p = api.player(), s = p.story;
     const book = s.districtLife ??= {version:1, acts:{}, outcomes:{}, meetings:{}};
@@ -64,6 +75,7 @@ window.DistrictLife = (() => {
     const success = !r.roll || c.api.roll(...r.roll).ok;
     const effect = success ? r : r.fail;
     if (!r.again) c.d[r.id] = success ? 1 : -1;
+    if (r.thread) (c.book.threads??={})[r.thread]=success?r.id:'closed';
     if (r.once && success) c.d[r.once] = 1;
     if (success && r.quest) c.q[r.quest] = r.id;
     grant(c,effect);
@@ -96,6 +108,10 @@ window.DistrictLife = (() => {
         const {line,effect} = result;
         if (effect.finish) return effect.finish(now,line);
         const close = [value(effect.leave,now) || 'Leave.',api.close];
+        if (r.thread) {
+          const replies=offers(r.who,now).filter(next=>next.thread===r.thread);
+          return api.say(person,line,[...replies.map(next=>choice(next,person,now)),close]);
+        }
         const again = effect.more && offers(r.who,now).length;
         const back = [now.low ? '“More?”' : '“One more thing.”',()=>open(r.who,person)];
         api.say(person,line,again ? [back,close] : [close]);
@@ -113,8 +129,11 @@ window.DistrictLife = (() => {
     function buttons(who,person) {
       const c = current(), all = offers(who,c);
       if (!all.length) return [];
-      if (all.length === 1 || !person.topic) return all.map(r=>choice(r,person,c));
-      return [[value(c.low && person.simple || person.topic,c),()=>open(who,person)]];
+      if (all.length>1 && person.topic) {
+        const topic=(c.low && person.simple) || person.topic || (c.low?'“More?”':'“Something else.”');
+        return [[value(topic,c),()=>open(who,person)]];
+      }
+      return all.map(r=>choice(r,person,c));
     }
     function event(type,detail) {
       const c = current();
@@ -168,5 +187,5 @@ window.DistrictLife = (() => {
     }
     return {current, journal, at, buttons, open, offers, event, speak, contact};
   }
-  return {add,rows,news,cast,greetings,rephrase,bind,eligible,context,choose,grant,journals,listeners};
+  return {add,scene,rows,news,cast,greetings,rephrase,bind,eligible,context,choose,grant,journals,listeners};
 })();
