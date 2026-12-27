@@ -1,0 +1,161 @@
+'use strict';
+// Observe a party member's live inventory, combat ledger and actual draws.
+// Film mode plays the full enemy queue. Grid mode starts on the friendly
+// side of that queue in order to hold the six incoming directions fixed.
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
+const [file,out,ids='huntingRifle',dirs='1',rates='25',members='bex',gear='-']=process.argv.slice(2);
+const capture=process.env.CAPTURE==='1',candidate=process.env.CANDIDATE==='1';
+
+function setup(){
+ const raf=window.requestAnimationFrame;
+ window.requestAnimationFrame=f=>f===frame?0:raf.call(window,f);
+ const play=audio.play.bind(audio),strike=resolveCompanionFire,draw=drawHumanCombatant;
+ const display=castFrame,light=maleMotion.discharge;
+ let inside=false;
+ audio.play=(s,...args)=>{
+  const a=window.partyAudit;
+  if(a)a.log.cues.push([a.n,s]);
+  return play(s,...args);
+ };
+ resolveCompanionFire=(t,...args)=>{
+  const a=window.partyAudit;
+  if(a&&a.cp===t)a.log.strikes.push([a.n,t.weapon,t.dir,!!args[1],args[2]]);
+  return strike(t,...args);
+ };
+ drawHumanCombatant=(t,...args)=>{
+  inside=t===window.partyAudit?.cp;
+  try{return draw(t,...args)}finally{inside=false}
+ };
+ castFrame=(g,skin,d,k,...args)=>{
+  const a=window.partyAudit;
+  if(inside&&a&&g===ctx)a.pose=[skin,d,k,args[2],args[3]];
+  return display(g,skin,d,k,...args);
+ };
+ maleMotion.discharge=(g,skin,d,k,h,r)=>{
+  const a=window.partyAudit;
+  if(inside&&a&&g===ctx)a.log.lights.push([a.n,skin,d,k,!!r?.contact,
+    !!humanLayers[skin]?.lights[k]?.[d]]);
+  return light(g,skin,d,k,h,r);
+ };
+ window.startParty=({id,d,hz,actor,armor,film,roll})=>{
+  window.partyAudit=null;
+  Math.random=()=>roll;
+  restart();hide();setSize(148);
+  const must=(x,msg)=>{if(!x)throw Error(msg+' '+[id,d,hz,actor,armor])};
+  const c=state.combat,target=c.foe;
+  const at=cells.find(t=>t.x===player.x+84&&t.y===player.y);
+  Object.assign(target,{x:at.x,y:at.y,cell:at,hp:1500,engaged:true});
+  must(recruitCompanion2274(actor),'recruit');
+  const cp=state.companion;
+  if(armor!=='-'){
+   state.bag[armor]=1;
+   must(equipCompanionArmor2274(armor),'wear');
+  }
+  state.bag[id]=(state.bag[id]||0)+1;
+  must(equipCompanionWeapon2274(id)&&cp.weapon===id,'give');
+  const mag=companionWeaponState2274(cp,id),w=goods[id].weapon;
+  mag.rounds=w.capacity;mag.ammoType=w.ammo[0];
+  const selectable=cells.filter(k=>k!==at&&k!==player.cell&&!window.traceWall(k,target)&&
+    toward(at.x-k.x,at.y-k.y)===d&&freeGround(k,cp));
+  const rank=k=>Math.abs(Math.hypot(k.x-at.x,(k.y-at.y)*2.31)-205);
+  const cell=selectable.sort((a,b)=>rank(a)-rank(b))[0];must(cell,'placement');
+  Object.assign(cp,{cell,x:cell.x,y:cell.y,dir:d,movingPose:0});
+  followSteps.delete(cp);
+  must(startCombat(false,target)&&c.turn==='player','start');
+  const log={id,actor,armor,skin:cp.skin,d,hz,film,poses:[],states:[],cues:[],strikes:[],lights:[],initial:mag.rounds};
+  window.partyAudit={cp,mag,c,log,n:0,pose:null,film};
+  previous=10000;now=10;
+  endTurn();
+  if(!film)finishAllies();
+  renderScene16();
+  const r=ctx.canvas.getBoundingClientRect();
+  return [r.x+cp.x*r.width/ctx.canvas.width,r.y+cp.y*r.height/ctx.canvas.height];
+ };
+ window.partyStep=()=>{
+  const a=window.partyAudit,{cp,log,c,mag,n,film}=a;
+  a.pose=null;
+  if(film){
+   if(n)frame(10000+n*1000/log.hz);
+   if(!a.pose)renderScene16();
+  }else{
+   if(n){now=10+n/log.hz;battleTick(1/log.hz)}
+   drawHumanCombatant(cp,cp.x,cp.y,armorSize*cp.scale);
+  }
+  if(!a.pose)throw Error('No companion raster '+[n,cp.skin,cp.x,cp.y]);
+  log.states.push([n,c.turn,c.ap,c.enemyAP,c.attacks,c.action?.kind,c.action?.t,c.action?.contact,
+    cp.weapon,mag.rounds,cp.x,cp.y,cp.dir,cp.hp,cp.movingPose,cp.attackPose,c.foe.hp,state.hp,state.xp,c.round,c.guard]);
+  log.poses.push(a.pose);
+  a.n++;
+  return log.strikes.length&&n>log.strikes[0][0]+log.hz*1.25&&c.turn==="player";
+ };
+ window.finishParty=()=>{
+  const a=window.partyAudit;
+  a.log.left=a.mag.rounds;window.partyAudit=null;
+  return a.log;
+ };
+}
+
+async function main(){
+ fs.mkdirSync(out,{recursive:true});
+ const report={external:[],errors:[],rows:[],capture,candidate};
+ const b=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage']});
+ try{
+  const p=await b.newPage({offline:true,viewport:{width:1536,height:896}});
+  p.on('pageerror',e=>report.errors.push(e.message));
+  await p.route(/^https?:/,r=>{report.external.push(new URL(r.request().url()).origin);return r.abort()});
+  await p.goto(pathToFileURL(file).href,{timeout:120000});
+  await p.waitForFunction(()=>typeof ready!=='undefined'&&ready,null,{timeout:120000});
+  await p.evaluate(setup);
+  for(const actor of members.split(','))for(const armor of gear.split(','))for(const id of ids.split(','))
+  for(const d of [...dirs].map(Number))for(const hz of rates.split(',').map(Number)){
+   const [px,py]=await p.evaluate(r=>startParty(r),{id,d,hz,actor,armor,film:capture,roll:Number(process.env.ROLL||.33)});
+   const clip={x:Math.max(0,Math.min(896,Math.round(px-272))),y:Math.max(0,Math.min(476,Math.round(py-288))),width:640,height:420};
+   if(capture){
+    assert(!report.rows.length&&hz===25);
+    for(let n=0;n<220;n++){
+     const done=await p.evaluate(()=>partyStep());
+     await p.screenshot({path:path.join(out,'f'+String(n).padStart(3,'0')+'.png'),clip});
+     if(done)break;
+    }
+   }else await p.evaluate(hz=>{for(let k=0;k<3*hz;k++)if(partyStep())break},hz);
+   const row=await p.evaluate(()=>finishParty());
+   report.rows.push(row);
+   const poses=[...new Set(row.poses.map(p=>p[2]))];
+   console.log(actor,armor,id,d,hz,row.strikes,poses.join(' '),row.initial-row.left,row.lights.length);
+   assert.equal(row.strikes.length,1);
+   const [k,w,dir,,shots]=row.strikes[0];
+   assert.equal(row.left,row.initial-shots);assert.equal(w,id);assert.equal(dir,d);
+   assert(row.states.some(v=>v[1]==='player'));
+   if(candidate&&['Jacket','Metal','Combat','Leather'].includes(row.skin)){
+    const f=['pistol','plasmaPistol','pistol223'].includes(id)?'pistol/High:3':
+     id==='smg10'?'smg10/Fire:1':'huntingRifle/Fire:0';
+    assert.equal(row.poses[k][2],f);
+    assert(poses.length>=4&&poses.every(t=>!String(t).startsWith('@')));
+   }
+  }
+  if(candidate&&!capture){
+   report.stops=await p.evaluate(()=>{
+    const outcomes=[];
+    for(const [key,v] of Object.entries({movingPose:1,dead:true,downed:true,prone:true,ko:1,weapon:'pistol'})){
+     startParty({id:'huntingRifle',d:1,hz:25,actor:'bex',armor:'-',film:false,roll:.33});
+     const {cp,mag,log}=window.partyAudit;
+     if(!partyShot(cp))throw Error('Missing recoil');
+     const before=cp[key],rounds=mag.rounds;
+     cp[key]=v;
+     if(partyShot(cp))throw Error('Lingering volley on '+key);
+     battleTick(.04);cp[key]=before;
+     if(partyShot(cp)||rounds!==mag.rounds||log.strikes.length!==1)throw Error('Replayed '+key);
+     finishParty();outcomes.push(key);
+    }
+    return outcomes;
+   });
+  }
+  assert.deepEqual(report.external,[]);assert.deepEqual(report.errors,[]);
+  report.complete=true;
+ }finally{
+  fs.writeFileSync(path.join(out,'party.json'),JSON.stringify(report));
+  await b.close();
+ }
+}
+main().catch(e=>{console.error(e);process.exitCode=1});

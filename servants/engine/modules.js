@@ -2881,6 +2881,16 @@ function workerPunch(t){
   if(i>=10||t.skin!=='Vault'&&(i===0||i===9))return 0;
   return playerCell(t.skin,9+i);
 }
+// District party attacks resolve immediately. Use the same contact and
+// recoil window as mapper/tactics.mjs during the existing handoff. Keep
+// this out of the saved party, turn queue, attack rolls and ammunition.
+let partyVolley=null;
+function partyShot(t){
+  const shot=partyVolley;
+  if(!shot||t!==state.companion||shot.attacker!==t||shot.weapon!==t.weapon||
+     !state.combat.active||t.dead||t.downed||t.ko||t.prone||t.movingPose||reduced)return null;
+  return shot;
+}
 function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
   const skin=t.skin||'Peasant',id=Appearance.clean(t.appearance);
   const row=t.dir??2;
@@ -2982,7 +2992,8 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
     return drawCast(skin,row,response,x,y,h,false,t.id,id);
   }
   let pose=0;
-  const reply=has3D&&window.mapperSession?.tactics?.reply(t);
+  const volley=has3D&&partyShot(t);
+  const reply=has3D&&(window.mapperSession?.tactics?.reply(t)||(volley&&!volley.dedicated&&volley));
   if(response!==null)pose=response;
   else if(reply&&maleMotion.authored(reply.weapon))pose=maleMotion.guardPose(t,reply);
   else if(t===state.companion&&t.id==='bex'&&t.weapon==='pistol'&&has3D){
@@ -3036,6 +3047,12 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
     return;
   }
   castFrame(g,skin,row,pose,gx+jitter,gy,h,id);
+  if(volley&&g===ctx&&!useLocalOrigin&&typeof pose==='string'&&volley.t-volley.wind<.08&&
+     !goods[volley.weapon].weapon.energy&&humanLayers[skin]?.lights[pose]?.[row]){
+    g.save();g.translate(gx+jitter,gy);
+    maleMotion.discharge(g,skin,row,pose,h,volley);
+    g.restore();
+  }
 }
 
 function initCombat(){
@@ -4202,6 +4219,12 @@ function resolveCompanionFire(cp,target,recover=false,shotsUsed=1,ammoType=null)
   const w=wId&&goods[wId]?.weapon;
   const isRanged=!!(w&&w.capacity>0);
   if(isRanged&&!recover)window.mapperSession?.tactics?.volley(cp,wId);
+  if(isRanged&&cp===state.companion&&!window.mapperSession?.tactics&&!reduced&&
+     maleMotion.authored(wId)&&humanFrames[cp.skin]){
+    // Trix has a dedicated pistol sequence. Let it keep all its poses.
+    partyVolley={attacker:cp,kind:'npcShoot',weapon:wId,wind:.2,t:.2,span:.61,
+      contact:true,dedicated:recover};
+  }
   const res=Rules.npcAttack(cp,target.ac??8,target,Math.random,isRanged?{shots:Math.max(1,shotsUsed),ammoType}:null);
   if(!res.hit||res.damage<target.hp||target.isFoe)witnessImpact([target],cp,true);
   const sfx=wId?weaponSfx2274(wId):{fire:'punch'};
@@ -4977,6 +5000,8 @@ function makeImpact(a){
 function battleTick(dt){
   const c=state.combat,f=c.foe;
   window.mapperSession?.tactics?.tick(dt);
+  if(partyVolley&&(!partyShot(partyVolley.attacker)||(partyVolley.t+=dt)>=partyVolley.span))
+    partyVolley=null;
   if(c.notice&&(c.notice.age+=dt)>.72)c.notice=null;
   c.bursts=c.bursts.filter(b=>(b.t+=dt)<.33);
   if(c.blasts?.length)c.blasts=c.blasts.filter(b=>(b.t+=dt)<b.span);
