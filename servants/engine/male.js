@@ -157,11 +157,11 @@ const maleMotion = (() => {
   }
   stride.phase+=distance/interval;
   stride.x=dx/distance;stride.y=dy/distance;stride.interval=interval;
-  // Land at 4 and 9. Crossing tests survive skipped plates and split hexes.
-  while(stride.phase>=stride.next*5-1){
-   const right=stride.next++%2===0;
-   audio.play('step',right?'R':'L');
-  }
+  // Keep the contact record through skipped plates and split hexes.
+  // The initial right plant and the 4/9 crossings have no audio cue.
+  const first=stride.next;
+  while(stride.phase>=stride.next*5-1)stride.next++;
+  if(stride.next!==first)return {first,count:stride.next-first};
  }
  function runPose(id){
   if(player.moving){
