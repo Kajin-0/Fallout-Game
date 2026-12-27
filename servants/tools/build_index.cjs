@@ -46,6 +46,8 @@ ${shell}
 <script src="data/service.js"></script>
 <script src="data/fence.js"></script>
 <script src="data/claims.js"></script>
+<script src="data/neighbors.js"></script>
+<script src="data/crossroads.js"></script>
 <script src="data/dialogs.js"></script>
 <script src="engine/core.js"></script>
 </body>

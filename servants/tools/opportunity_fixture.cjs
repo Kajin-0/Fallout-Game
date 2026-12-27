@@ -18,6 +18,7 @@ function conditions(t,r){
   const {p,s,c:{d,q}}=t
   const id=r.id,who=r.who,b=p.bag
   const one=list=>list.split(' ').includes(id)
+  if(r.standing)s.rep[r.standing[0]]=r.standing[1]===-10?r.standing[2]:r.standing[1]
   p.caps=Math.max(p.caps,r.cost||0)
   if(who==='dose'){s.metToma=true;b.shot=b.connarKey=1}
   if(who==='caravanScout'){s.day=2;p.clockMin+=1440}
@@ -123,6 +124,20 @@ function conditions(t,r){
   if(id==='informCot')d.cot=1
   if(id==='toeDebt')s.tomaSaved=s.tomaSpokeStacks=true
   if(id==='darkWalk')d.hideEyes=1
+  if(id==='lateWatch')s.downtownCleared=true
+  if(id==='oneShirt')b.soda=1
+  if(id==='sendBoots')d.bellHush=1
+  if(id==='onProbation')b.shot=1
+  if(id==='otherSignature')d.clothBook=1
+  if(id==='countFair'){s.metBram=true;d.hoist=1;q.lift='roundTrip'}
+  if(one('freightLien openBarrel')){s.raidLedgerCopied=true;b.raidLedger=1}
+  if(id==='bearStamp'){s.murderStage=1;b.probateBadge=1}
+  if(id==='publicName'){s.bountyWaybill=true;d.postage=1}
+  if(id==='bearRefusal'){d.bearShoe=b.reddingWaybill=1;s.waybillFound=true}
+  if(id==='slingAway')b.smallCell=1
+  if(one('keepNames shield readCopy')){b.enclaveHolodisk=1;s.haleOutcome='talked'}
+  if(id==='readCopy')d.shield=1
+  if(id==='cutMast')d.seep=1
   if(id==='gentle')s.rep.vaultCity=1
 }
 function build(r,opts={}){
@@ -148,5 +163,5 @@ function sample(r) {
   return {id:r.id,who:r.who,zone,values,skills,label,traits,
     s,bag:p.bag,caps:p.caps,clock:p.clockMin,hp:p.hp,foeXP:!!p.foeXP,maxHP:p.maxHP,companion:p.companion}
 }
-const gates=()=>[...life.rows.values()].filter(r=>r.stat||r.skill||r.roll||r.trait)
+const gates=()=>[...life.rows.values()].filter(r=>r.stat||r.skill||r.roll||r.trait||r.standing)
 module.exports={gates,sample,build,conditions,address,stats}

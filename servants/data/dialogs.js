@@ -2219,6 +2219,10 @@ window.initServantsModule = function initServantsModule() {
             openBarter21('bram', () => runZoneAction('outerCourtyard', 'courtyardTrader'));
           }],
           ['“Quiet word — got anything off the manifest? Chems or real liquor?”', () => {
+            if ((s.rep?.caravan||0)<=-3||s.districtLife?.acts.orderedOff)
+              return speakAs('Under the Canvas','Bram','LongHairJacket',
+                s.districtLife?.acts.orderedOff?'You’re the one who named Mira. Nothing under here for you.':'People watch you. You can use the front of the wagon.',
+                [['“All right.”',hide]]);
             const trusted = s.bramUnderUnlocked || window.isNight2274() || hasSkill('barter', 45) || hasSkill('speech', 45) || hasSkill('steal', 40) || isBurned('bramScam') || (!suitExposed() && s.heat <= 2);
             if (!trusted) {
               return speakAs('Outer Courtyard   /   Under the Canvas', 'Bram', 'LongHairJacket',
@@ -2322,7 +2326,8 @@ window.initServantsModule = function initServantsModule() {
       }
       if (id === 'followersMedic') {
         s.metLin = true;
-        const helpedHer = s.tailOutcome === 'followers' || s.chemDilemma === 'delivered';
+        const helpedHer = !s.districtLife?.acts.lockedDoor && (s.rep?.followers||0)>-3 &&
+          (s.tailOutcome === 'followers' || s.chemDilemma === 'delivered' || (s.rep?.followers||0)>=6);
         const originNote = s.origin === 'dontRemember'
           ? ' Blank intake sheet? Head trauma does that — or Vault City’s intake chems. Either way, you’re still a person, not a lot number. '
           : '';
@@ -2409,7 +2414,7 @@ window.initServantsModule = function initServantsModule() {
             }]);
           }
         }
-        if (state.caps >= 35 && s.chemDilemma !== 'exposed') {
+        if (state.caps >= 35 && s.chemDilemma !== 'exposed' && (s.rep?.followers||0)>-6) {
           fOpts.push(['Buy a vial of Radscorpion Antidote (35 caps).', () => {
             state.caps -= 35;
             state.bag.antidote = (state.bag.antidote || 0) + 1;
@@ -2752,6 +2757,9 @@ window.initServantsModule = function initServantsModule() {
             openBarter21('caravanDay2', () => runZoneAction('outerCourtyard', 'caravanScout'));
           }],
           ['“Quiet word — Redding wagons usually carry chems under the water barrels.”', () => {
+            if ((s.rep?.caravan||0)<=-3)
+              return speakAs('At the water barrels','Caravan Master','LongHairJacket','My men won’t turn their backs on you. Neither will I.',
+                [['“Another time.”',hide]]);
             const openUnder = () => {
               s.caravanUnderUnlocked = true;
               state.merchants ??= defaultMerchants21();
@@ -5754,6 +5762,14 @@ window.initServantsModule = function initServantsModule() {
       if (curfew) {
         audio.play('denied');
         const cOpts = [];
+        if (s.districtLife?.acts.lateWatch && !s.districtLife.acts.lateUsed) {
+          cOpts.push(['“You owe me one late crossing, Sergeant.”',()=>{
+            s.districtLife.acts.lateUsed=1;
+            s.curfewWarned=true;
+            hide();
+            window.travelToZone(ex.to,ex.spawn);
+          }]);
+        }
         if (hasSkill('sneak', 40) || hasSkill('speech', 45)) {
           cOpts.push(['“Emergency Vault 8 medical courier — Councilor Marsh signed off on night transit.”', () => {
             const sk = hasSkill('speech', 45) ? 'speech' : 'sneak';
@@ -5913,6 +5929,7 @@ window.initServantsModule = function initServantsModule() {
           return list.length ? list.join(', ') : 'None';
         })()) + '<br>' +
         'Standing — VC: ' + repTier2274(s.rep?.vaultCity) + ' · Stacks: ' + repTier2274(s.rep?.stacks) + ' · NCR: ' + repTier2274(s.rep?.ncr) + ' · Followers: ' + repTier2274(s.rep?.followers) + ' · BoS: ' + repTier2274(s.rep?.bos) +
+        (s.rep?.caravan||s.caravanMet ? ' · Caravans: ' + repTier2274(s.rep?.caravan) : '') +
         ((() => {
           const cs = typeof activeChemSummary2274 === 'function' ? activeChemSummary2274() : { active: [], addicted: [] };
           let out = '';

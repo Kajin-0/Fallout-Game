@@ -2842,6 +2842,9 @@ function merchantRepScore2274(merchantId) {
   const rep = state?.story?.rep;
   if (!rep) return 0;
   if (merchantId === 'bram') return Math.round(((rep.stacks || 0) + (rep.vaultCity || 0)) / 2);
+  // Preserve the old quote in a save with no teamster history.
+  if (['caravanDay2','caravanUnder','bramUnder'].includes(merchantId))
+    return (rep.vaultCity || 0)+(rep.caravan || 0);
   return rep.vaultCity || 0;
 }
 
@@ -4147,7 +4150,7 @@ function karmaTitle2274(k = 0) {
 }
 function addRep2274(faction, delta) {
   if (!state?.story || !delta) return;
-  state.story.rep ??= { vaultCity: 0, stacks: 0, ncr: 0, followers: 0, bos: 0 };
+  state.story.rep ??= { vaultCity: 0, stacks: 0, ncr: 0, followers: 0, bos: 0, caravan: 0 };
   state.story.rep[faction] = Math.max(-10, Math.min(10, (state.story.rep[faction] || 0) + delta));
 }
 function addKarma2274(delta) {

@@ -169,7 +169,7 @@ window.SERVANTS_START_LOADOUT = {
     curfewWarned: false,
     booksRead: {},
     karma: 0,
-    rep: { vaultCity: 0, stacks: 0, ncr: 0, followers: 0, bos: 0 },
+    rep: { vaultCity: 0, stacks: 0, ncr: 0, followers: 0, bos: 0, caravan: 0 },
     tomaSaved: false,
     day3Summoned: false,
     bramRestockedDay2: false,

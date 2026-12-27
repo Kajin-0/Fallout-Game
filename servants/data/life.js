@@ -49,6 +49,10 @@ window.DistrictLife = (() => {
     }
     if (r.skill && c.skill(r.skill[0]) < r.skill[1] &&
         (!r.alternate || c.skill(r.alternate[0]) < r.alternate[1])) return false;
+    if (r.standing) {
+      const [group,lo,hi=10]=r.standing, score=c.rep(group);
+      if (score<lo||score>hi) return false;
+    }
     if (r.trait && !c.trait(r.trait)) return false;
     if (r.cost && c.p.caps < r.cost) return false;
     if (r.take && !Object.entries(r.take).every(([id,n]) => c.bag[id] >= n)) return false;

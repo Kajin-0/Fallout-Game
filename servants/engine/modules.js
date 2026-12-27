@@ -2077,6 +2077,7 @@ function recordKinMurder2274(t,fromWitness=false){
       for(const sd of sides){
         const repKey=['stacks','followers','ncr','bos'].includes(sd)?sd:'vaultCity';
         addRep2274(repKey,-repDrop);
+        if(sd==='caravan')addRep2274('caravan',-repDrop);
       }
       if(s.rep?.vaultCity<=-5&&s.vcWantedMurder&&!s.vcLockdown){
         s.factionHostile.vaultCity=true;s.vcLockdown=true;lockdownTriggered=true;
@@ -2732,7 +2733,9 @@ function witnessImpact(targets,source,loud,shielded=null){
     karma=Math.max(karma,(level===2?25:5)-(prev?5:0));
     const side=localSide(t);
     const faction=['stacks','followers','ncr','bos'].includes(side)?side:'vaultCity';
-    factions.set(faction,Math.max(factions.get(faction)||0,(level===2?3:1)-(prev?1:0)));
+    const points=(level===2?3:1)-(prev?1:0);
+    factions.set(faction,Math.max(factions.get(faction)||0,points));
+    if(side==='caravan'||t.id==='caravanMira')factions.set('caravan',Math.max(factions.get('caravan')||0,points));
   }
   if(lockdownTriggered){
     window.refreshZoneMarkers?.();
@@ -2748,7 +2751,7 @@ function witnessImpact(targets,source,loud,shielded=null){
     window.refreshZoneMarkers?.();
   }
   if(old<4&&s.heat>=4)window.refreshZoneMarkers?.();
-  const names={vaultCity:'Vault City',stacks:'the Stacks',followers:'the Followers',ncr:'the NCR',bos:'the Brotherhood'};
+  const names={vaultCity:'Vault City',stacks:'the Stacks',followers:'the Followers',ncr:'the NCR',bos:'the Brotherhood',caravan:'the caravans'};
   update((karma>5?'Murder witnessed.':'Assault reported.')+' Heat '+s.heat+'/10. Standing fell with '+[...factions.keys()].map(f=>names[f]).join(', ')+'.');
 }
 function canBreakContact(){
@@ -7918,6 +7921,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
       const side=stealActor?localSide(stealActor):'vaultCity';
       const repKey=['stacks','followers','ncr','bos'].includes(side)?side:'vaultCity';
       if(typeof addRep2274==='function')addRep2274(repKey,-1);
+      if(side==='caravan'||aid==='caravanMira')addRep2274('caravan',-1);
       if(stealActor)alertNearbyGuards(stealActor,'Halt, thief!');
     }
     return;
@@ -8600,7 +8604,8 @@ function character(back=null){
        ['The Stacks',{text:rTier(sRep.stacks)}],
        ['NCR',{text:rTier(sRep.ncr)}],
        ['Followers',{text:rTier(sRep.followers)}],
-       ['Brotherhood',{text:rTier(sRep.bos)}]],
+       ['Brotherhood',{text:rTier(sRep.bos)}],
+       ...((sRep.caravan||state.story?.caravanMet)?[['Caravans',{text:rTier(sRep.caravan)}]]:[])],
       [['Kills',{text:'Radscorpions   '+kills},{text:'Humans   '+humanKills},{text:'Rats   '+ratKills}]]
     ];
   };
