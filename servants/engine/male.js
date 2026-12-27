@@ -589,9 +589,14 @@ const maleMotion = (() => {
   if(!d&&humanFrames[t.skin]&&!t.prone&&!(t.ko>0)&&(t.fallT??1)<.68)return y;
   return d&&!reduced&&(t.fallT??d.duration)+1e-7<step*(d.count-1)?y:-1;
  }
+ // A poison tick enters the same down action without a physical wound.
+ // The combat owner is replaced on retry and is never written into saves.
+ const impactDefeats=new WeakSet();
+ const wounded=c=>impactDefeats.has(c);
  function lethal(a,hp){
   const trait=hasTrait21('bloodyMess'),hit=a.result;
   if(state.hp!==0||state.combat.death)return;
+  if(a.contact&&hit?.hit&&!hit.fumble&&hp>0&&hit.damage>=hp)impactDefeats.add(state.combat);
   const skin=playerSkin(),headingAtImpact=heading(player.dir,player.row);
   const shot=shotDeath(a,hp,skin,headingAtImpact);
   if(shot){state.combat.death=shot;return}
@@ -627,7 +632,7 @@ const maleMotion = (() => {
   }
   if(a?.kind==='down'||c.turn==='down'){
    const front=c.faceDown;
-   if(!a)return body(front?(state.hp===0?'Pool':'Prone'):'Supine',0);
+   if(!a)return body(front?(wounded(c)?'Pool':'Prone'):'Supine',0);
    const count=front?6:10;
    return body(front?'Forward':'Back',Math.min(count-1,Math.floor(count*a.t/a.span)));
   }
@@ -736,7 +741,7 @@ const maleMotion = (() => {
    sample,stop:reset
   };
  }
- return {settle,ordinary,beginFall,falling,shadeFall,gait,runningPages,readyPages,legacy,recoil,guardPose,guardMuzzle,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shotDeath,shotOutcome,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ return {settle,ordinary,beginFall,falling,shadeFall,gait,runningPages,readyPages,legacy,recoil,guardPose,guardMuzzle,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,wounded,shotDeath,shotOutcome,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
 })();
 
 // Prepare only pages relevant to this district, off the combat path. Page

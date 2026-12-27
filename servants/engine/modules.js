@@ -5831,7 +5831,7 @@ function drawCast(skin,row,pose,x,y,h,hero=false,actorId='',npcIdentity=''){
   }
   ctx.save();ctx.translate(fast||support?x:Math.round(x),fast||support?y:Math.round(y));
   if(typeof pose==='string'){
-    const wound=hero&&state.hp===0&&pose==='body/Supine:0';
+    const wound=hero&&pose==='body/Supine:0'&&maleMotion.wounded(state.combat);
     maleMotion.ground(ctx,skin,row,wound?'wound':pose,0,0,h);
   }
   if(typeof pose!=='string'||!maleMotion.shade(ctx,skin,row,pose,h)){
