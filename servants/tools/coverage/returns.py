@@ -5,7 +5,6 @@ Each actor keeps its own knees, hip, chest and head from the registered
 return, and its exact carry. The ordinary shot clock remains in male.js.
 """
 from pathlib import Path
-from copy import deepcopy
 import argparse
 import numpy as np
 
@@ -63,13 +62,14 @@ def unsling(q,db):
     return t,row
 
 
-def lower(q,db,family):
-    sheet,sm,rifle,n=MARKS[q.name]
+def lower(q,db,family,*,reference=None,custom=None):
+    sheet,sm,rifle,n=reference or MARKS[q.name]
     long=family=='huntingRifle'
     plated=q.name=='T51b'
     block=rifle if long else sm
     plan=(PLATE if plated else LONG) if long else SHORT[:n-1]
-    count=(6 if sheet==142 else 5) if long else n
+    if custom is not None:plan=custom
+    count=(6 if sheet in (142,139) else 5) if long else n
     ms=(340 if long else 272)/count
     rows=[]
     def original(k):

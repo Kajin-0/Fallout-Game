@@ -276,6 +276,8 @@ class Deck:
                     else:note='A02 equipment registry. Preview durations may differ from the event clock.'
                     if n and key.endswith('/Dodge') and not (actor=='T51b' and group=='sling01'):
                         status=READY;note='Registered reaction. No A03 combat miss in the paired firing sample.'
+                    if n and actor=='Peasant' and key.startswith('huntingRifle/'):
+                        note='Courtyard trader. Existing guard ready interval and recoil clock.'
                     if issue:
                         note+=(' Shared shaft length corrected from strips 90 and 92.' if key.startswith('heavy/')
                                else ' Shoulder tube corrected from strips 103 and 110.')
@@ -294,6 +296,8 @@ class Deck:
                     if n and group in ('lower00','lower01'):
                         mark=load(self.args.work/'masters'/group/actor/'manifest.json')['entries'][key]['original']
                         source='-'.join(map(str,mark))
+                    if n and actor=='Peasant' and key.startswith('huntingRifle/'):
+                        source='139-'+str({'Draw':32,'Unequip':33,'Lower':36}[key.split('/')[1]])
                     if n and group=='maghit01':source=str(ACTOR[actor])+'-6'
                     x=self.record(actor,key,track,'New' if n else RETAINED,status,
                                  'A03 game' if n else 'A02 game',note,pre=not n,block=source)
@@ -305,6 +309,13 @@ class Deck:
                             nkeys=4 if key.startswith('smg10/') else 5
                             x['a']=self.prior(actor,key.replace('/Lower','/Raise'),'a',list(reversed(range(nkeys))))
                         assert x['a'] is not None
+                    if n and actor=='Peasant' and key.startswith('huntingRifle/'):
+                        x['change']='Revised'
+                        if key.endswith('/Lower'):
+                            x['a']=self.prior(actor,'huntingRifle/Raise','a',[4,3,2,1,0])
+                        else:
+                            order=[5,4,3,2,1,0] if key.endswith('/Unequip') else None
+                            x['a']=self.prior(actor,'huntingRifle/Equip','a',order)
                     if issue and x['a'] is not None:x['change']='Revised'
                     if issue and actor=='T51b' and key.endswith('/Reel'):
                         x['change']='Revised'

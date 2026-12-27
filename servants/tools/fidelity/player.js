@@ -407,6 +407,25 @@ function registeredTakes(registry,styled=false){
   const name=phase==='Equip'&&bank?.['huntingRifle/Draw']?'huntingRifle/Draw':group(id)+'/'+phase;
   return bank?.[name]?sample(bank,name,u):null;
  }
+ // Use the original alert and recoil clocks. Latch the page choice for
+ // each appearance of a weapon so a delayed decode never restarts a draw.
+ const guards=new WeakMap(),recoveries=new WeakMap();
+ function guardArm(t,id,phase,u,action){
+  if(reduced||!t.isNpc||!id||!supported()||t.dead||t.ko||t.prone)return null;
+  const skin=t.skin,weapon=group(id),clip=weapon+'/'+phase;
+  if(!registry[skin]?.[clip]||!(weapon==='huntingRifle'||weapon==='smg10'))return null;
+  if(action&&(action!==state.combat.action||action.result?.fumble))return null;
+  const bank=available(skin,id),tag=skin+'/'+clip;
+  const held=action?recoveries:guards,owner=action||t;
+  let use=held.get(owner);
+  if(!use||use.tag!==tag||use.u>u+1e-6){
+   use={tag,loaded:!!bank?.[clip]};held.set(owner,use);
+  }
+  use.u=u;
+  if(!bank||!use.loaded||!bank[clip])return null;
+  activate(skin,clip);
+  return sample(bank,clip,u);
+ }
  function swap(skin,g){
   if(g.next)prepare(skin,g.next);
   if(g.elapsed<g.out)return gear(available(skin,g.was),g.was,'Unequip',g.elapsed/g.out);
@@ -876,5 +895,5 @@ function registeredTakes(registry,styled=false){
    if(window.mapperSession===session&&session.zone.mapper===m&&m.closeTo(item,player))m.use(item.id,item);
   });
  }
- return Object.freeze({civilian,exchange,answer,cityAttack,partnerStrike,noteImpact,partnerHit,watchPartner,defend,armedAlly,closeAlly,noteReply,ally,allyLight,reach,prepare,portrait,native,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
+ return Object.freeze({guardArm,civilian,exchange,answer,cityAttack,partnerStrike,noteImpact,partnerHit,watchPartner,defend,armedAlly,closeAlly,noteReply,ally,allyLight,reach,prepare,portrait,native,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
 }

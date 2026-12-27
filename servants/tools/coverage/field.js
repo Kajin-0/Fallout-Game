@@ -63,6 +63,10 @@ function fieldClips(data){
   return data.endings?.[t.skin];
  }
  function prime(t,id){
+  if(!reduced&&t?.isNpc&&t.weapon&&!t.dead&&
+     ['huntingRifle','smg10'].includes(maleMotion.family(t.weapon))){
+   window.actorTakes?.prepare(t.skin,t.weapon);
+  }
   if(goods[id]?.weapon?.throwOnly&&goods[id].weapon.energy==='explode')readyBlast();
   if(t?.roadDog){
    const watch=load(data.trail);

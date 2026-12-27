@@ -135,7 +135,8 @@ def stage(dest,combat,folder,actors,extras,styles=None,animals=None,workwear=Non
             extra,files=register(Path(src).resolve(),out,name,group)
             if name=='Peasant':
                 for key in group:
-                    expected={'free/Punch':11,'free/Survey':12,'free/React':12,'free/Dodge':7,'huntingRifle/React':12,'huntingRifle/Dodge':8}
+                    expected={'huntingRifle/Draw':10,'huntingRifle/Unequip':10,'huntingRifle/Lower':6,
+                              'free/Punch':11,'free/Survey':12,'free/React':12,'free/Dodge':7,'huntingRifle/React':12,'huntingRifle/Dodge':8}
                     frames=extra[key]['frames']
                     if expected.get(key)!=len(frames) or any(c[0][6]!=127.5 for row in frames for c in row):
                         raise ValueError('Unexpected civilian strip')
@@ -175,7 +176,7 @@ def stage(dest,combat,folder,actors,extras,styles=None,animals=None,workwear=Non
             target.update(extra)
             result['takes'].update(files)
     for name,actions in bank.items():
-        for family,n in [('huntingRifle',6 if name=='Vault' else 5),
+        for family,n in [('huntingRifle',6 if name in ('Vault','Peasant') else 5),
                          ('smg10',4 if name=='Vault' else 2 if name in ('Metal','Leather') else 3)]:
             returning=actions.get(family+'/Lower')
             if returning and len(returning['frames'])!=n:

@@ -296,6 +296,8 @@ const maleMotion = (() => {
    if(hold&&after<hold)return frame(id,'Fire',after<.085?0:1);
    if(!hold&&v<.36)return frame(id,'Fire',(sm?1:0)+Math.floor(v/.12));
    const lower=hold?v:(v-.36)/.64;
+   const returnPose=window.actorTakes?.guardArm?.(t,id,'Lower',lower,a);
+   if(returnPose)return returnPose;
    return frame(id,'Raise',Math.max(0,count-1-Math.floor(lower*count)));
   }
   if(t.attackPose)return t.attackPose;
@@ -305,6 +307,9 @@ const maleMotion = (() => {
    // through the ordinary impact jolt on outfits without that clip.
    if(t.hitT>0&&amount>.24&&humanFrames[t.skin]?.[f+'/React'])return recoil(id,t.hitT>.21||t.hitT<.07?200:201);
    if(amount<.36&&!reduced){
+    const out=t.hostile&&inBattle();
+    const sling=window.actorTakes?.guardArm?.(t,id,out?'Draw':'Unequip',out?amount/.36:1-amount/.36);
+    if(sling)return sling;
     const i=Math.min(5,Math.floor(amount/.06));
     // Match the seated support hand used by drawCast, also on the rim.
     if(i===5&&f==='huntingRifle'&&['Metal','Leather','Jacket'].includes(t.skin))return idle(id,0);
