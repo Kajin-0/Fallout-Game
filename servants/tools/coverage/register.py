@@ -59,7 +59,7 @@ def read_floors(root,record,folder):
     return table
 
 
-def extend(dest,*,floors,ends=None,actors=(),workwear=None,blast=None,trail=None,adult=None):
+def extend(dest,*,floors,ends=None,actors=(),workwear=None,blast=None,trail=None,adult=None,caravan=None):
     dest=Path(dest).resolve()
     record=json.loads((dest/'build.json').read_bytes())
     assert 'coverage' not in record
@@ -69,6 +69,10 @@ def extend(dest,*,floors,ends=None,actors=(),workwear=None,blast=None,trail=None
     tables=dict(floors=read_floors(root,record,floors))
     if ends:tables['endings']=read_ends(root,record,ends,actors)
     if workwear:tables['city']=read_workwear(root,record,*workwear)
+    if caravan:
+        assert workwear
+        family=read_ends(root,record,caravan,['Workwear'])
+        tables.setdefault('endings',{})['Vault13Female']=family['Workwear']
     if adult:
         from stage import cell
         path=adult/'Radscorpion/body-Back.json'
@@ -108,9 +112,9 @@ def read_ends(root,record,folder,actors):
     from stage import cell
     output={}
     for actor in actors:
-        assert actor in ('Combat','Leather','Jacket','Metal','Peasant')
+        assert actor in ('Combat','Leather','Jacket','Metal','Peasant','Workwear')
         clips=output[actor]={}
-        for key,n in [('Ripped',23 if actor=='Peasant' else 22),('Explode',17)]:
+        for key,n in [('Ripped',{'Peasant':23,'Workwear':21}.get(actor,22)),('Explode',17)]:
             path=folder/actor/('body-'+key+'.json')
             data=json.loads(path.read_bytes())
             assert data['actor']==actor and data['key']=='body/'+key and not data['partial']
@@ -119,6 +123,12 @@ def read_ends(root,record,folder,actors):
             assert data['head_local']<1e-10 and data['head_raster']<6e-7
             assert all(a['local']<1e-10 and a['raster']<6e-7 for a in data['samples'])
             assert all(len(r)==6 for r in data['frames'])
+            if actor=='Workwear':
+                from reference_lock import COSTUME
+                assert data['verification']['albedo']==COSTUME
+                assert data['controls']['sheet']==133 and data['controls']['block']==(15 if key=='Ripped' else 18)
+                assert all(c['ppm']==153 and c['shadow']['ppm']==76.5 for row in data['frames'] for c in row)
+                data=dict(data,actor='VaultFemale')
             spec=link(root,record,path,data)
             rows=[[[cell(c,spec['size']),cell(c['shadow'],spec['size'])] for c in row] for row in data['frames']]
             clips[key]=dict(**spec,ending=True,frames=rows)

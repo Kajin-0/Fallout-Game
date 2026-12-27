@@ -118,7 +118,7 @@ class Stage:
 
     def shade(self,mesh,elevation):
         n=520
-        ppm=min(74.,self.ppm*.58)
+        ppm=getattr(self,"shadow_ppm",min(74.,self.ppm*.58))
         raster=np.zeros((6,n,n,4),'uint8')
         lib.layer(ptr(mesh.v),len(mesh.v),ptr(mesh.f),len(mesh.f),len(mesh.f),
                   ptr(basis(elevation)[0]),C.c_float(ppm),n,ptr(raster),None,C.c_float(0))
@@ -134,7 +134,17 @@ class Stage:
     def compose(self,head,matrix,body,extras,elev,markers=None):
         # Head triangles go first. Body additions may never address them.
         error=self.audit(head,matrix)
-        main=assemble([head,*body])
+        parts=[head,*body]
+        if any(len(p.c) for p in parts):
+            main=assemble(parts)
+        else:
+            # A native costume includes fingers and can be fully textured.
+            # The historic assembler assumes additional solid material.
+            offset=np.cumsum([0]+[len(p.v) for p in parts[:-1]],dtype=np.int32)
+            main=Part(np.vstack([p.v for p in parts]).astype('f'),
+                      np.vstack([p.f+k for p,k in zip(parts,offset)]).astype('i'),
+                      np.vstack([p.uv for p in parts]),np.empty((0,4),'uint8'),
+                      np.concatenate([p.flags for p in parts]))
         full=main if not extras else assemble([main,*extras])
         raster=self.audit(full,matrix,True)
         low=float(full.v[:,2].min())

@@ -29,7 +29,7 @@ function install(){
    return p;
   };
  }
- window.runWardrobe=async({d,hz,rear,live,capture})=>{
+ window.runWardrobe=async({d,hz,rear,live,capture,burst,trait,cold})=>{
   window.probe=null;
   restart();hide();setSize(148);state.clockMin=810;now=4;
   travelToZone('outerCourtyard',[960,530],true);hide();renderScene16();
@@ -45,12 +45,13 @@ function install(){
   Object.assign(player,{x:from.x,y:from.y,cell:from});
   state.active=0;unequip(state);
   let mag={rounds:0};
-  if(live){
-   const id='combatShotgun';state.bag[id]=1;
+  if(live||burst){
+   const id=burst?'smg10':'combatShotgun';state.bag[id]=1;
    state.profile.skills={...state.profile.skills,smallGuns:100};
    if(!equip(state,id,0))throw Error('Equip');
-   mag=weaponState(id);mag.gunMode=0;mag.rounds=goods[id].weapon.capacity;
+   mag=weaponState(id);mag.gunMode=burst?3:0;mag.rounds=goods[id].weapon.capacity;
   }
+  if(burst)state.traits=trait?['bloodyMess']:[];
   renderSlot();Math.random=()=>live?.008:.20;
   await window.fieldMotion?.readyCity(t.skin);
   const out={d,hz,rear,live,states:[],sounds:[],timers:[],cells:[],samples:[],xy:[t.x,t.y]};
@@ -58,6 +59,7 @@ function install(){
   if(!startCombat(false,t))throw Error('No combat');
   attackTarget(false,t);
   if(!c.action)throw Error('No action');
+  if(burst&&!cold)await window.fieldMotion?.prime(t,'smg10');
   out.action=[c.action.kind,c.action.wind,c.action.span,c.ap];
   window.runStep=()=>{
    const n=r.n;
@@ -80,13 +82,15 @@ function install(){
    if(shift)out.samples.push([n,t.x,t.y,...shift]);
    if(a?.kind==='npcStand'&&a.attacker===t)r.rose=true;
    out.result=[t.hp,!!t.prone,!!t.dead,!!r.rose,c.ap,c.enemyAP,t.faceDown??null,t.downDir??null];
-   const done=(live&&r.rose&&!t.prone&&n>=hz*1.8)||n>=Math.ceil(hz*(live?3.6:1.9));
+   if(burst&&a?.contact&&!out.hit)out.hit=[a.result.hit,a.result.hits,a.result.damage,a.result.fumble];
+   const done=(live&&r.rose&&!t.prone&&n>=hz*1.8)||n>=Math.ceil(hz*(burst?3.0:live?3.6:1.9));
    r.n++;
    return {done,picture:capture?captureArea(here.x,here.y-50):null};
   };
  };
 }
-field(async({page,save,still,args})=>{
+module.exports={install};
+if(require.main===module)field(async({page,save,still,args})=>{
  const capture=process.env.CAPTURE==='1',dirs=process.env.DIRS||'012345',list=[];
  const prior=args[0]&&JSON.parse(fs.readFileSync(args[0]));
  await page.evaluate(install);

@@ -80,7 +80,7 @@ function fieldClips(data){
   const take=takeFor(t);
   if(take)return .095*take.frames.length;
  }
- function finalFrame(g,take,i,d,x,y,h){
+ function layersAt(take,i,d){
   const last=take.frames.length-1;
   const id=i===last&&rests.get(take)?.[d];
   let image=id?.image||ready.get(take);
@@ -101,6 +101,12 @@ function fieldClips(data){
    if(!rests.has(take))rests.set(take,[]);
    rests.get(take)[d]={image,pair};
   }
+  return {page:image,layers:pair};
+ }
+ function finalFrame(g,take,i,d,x,y,h){
+  const result=layersAt(take,i,d);
+  if(!result)return false;
+  const {page:image,layers:pair}=result;
   for(const cell of [pair[1],pair[0]])draw(g,image,cell,Math.round(x),Math.round(y),h*170/310/cell[6]);
   return true;
  }
@@ -125,6 +131,13 @@ function fieldClips(data){
   if(!bank)return;
   readyCity(t.skin);
   if(!(t.dead||t.prone||t.ko||t.downed))return;
+  const ending=t.dead&&takeFor(t);
+  if(ending){
+   const last=ending.frames.length-1;
+   const key=reduced?last:Math.min(last,Math.max(0,Math.floor(((t.fallT??10)+1e-7)/.095)));
+   const render=layersAt(ending,key,t.downDir??t.dir??2);
+   if(render)return {...render,pose:t.terminalPose??t.death?.terminalPose,key,floor:false};
+  }
   const action=state.combat.action,front=t.faceDown;
   const age=t.fallT??1;
   const rise=!t.dead&&action?.kind==='npcStand'&&action.attacker===t;
