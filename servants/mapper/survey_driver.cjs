@@ -78,8 +78,28 @@ module.exports=function compass(ctx){
       if(!await el('#road').isVisible())return 'land'
       if(await el('#enterStop').isVisible()){await stop();continue}
       if(site&&await el(post(site)).isVisible())return 'sight'
-      if(await el('#coverMiles').isVisible()){await click('#coverMiles');continue}
-      if(await el('#goOutside').isVisible())return 'camp'
+      // A walking watch can expire between the visibility probe and
+      // pointer down. Bind the click to this button only. Never let
+      // locator retries land a click in a new encounter or later leg.
+      const advance=await p.$('#road[open] #coverMiles')
+      if(advance){
+        try{await advance.click()}
+        catch(e){
+          if(!/not attached to the DOM/.test(e.message))throw e
+          console.log('Travel control replaced before click. Reading the new state.')
+        }finally{await advance.dispose()}
+        continue
+      }
+      // A short leg can already be at the next pause. Re-read all
+      // possible successors at once before deciding this is a camp.
+      const next=await p.evaluate(()=>{
+        const panel=document.querySelector('#road[open] #route')
+        if(!panel)return 'land'
+        if(panel.querySelector('#enterStop,#miles'))return 'changed'
+        return panel.querySelector('#goOutside')?'camp':null
+      })
+      if(next==='changed')continue
+      if(next)return next
       throw Error('Unknown itinerary '+await el('#route').innerText())
     }
     throw Error('Too many stops')
