@@ -25,7 +25,7 @@ function fieldClips(data){
   })());
   return pending.get(take);
  }
- const prepare=()=>Promise.all([...Object.values(data.floors),data.roll].map(load));
+ const prepare=()=>Promise.all([...Object.values(data.floors),...Object.values(data.lair||{}),data.roll].map(load));
  function rolling(row,i){
   const page=ready.get(data.roll);
   if(!page||row<1||row>4)return;
@@ -45,6 +45,18 @@ function fieldClips(data){
   const frame=Math.min(2,Math.floor((age+1e-7)/.095));
   draw(g,image,take.frames[frame][d],x,y,s);
   return true;
+ }
+ // 104-17 is a still. The rat's existing final layer is the fifth
+ // exposure of 120-12. Both draw behind the native shadow and actor.
+ function den(g,name,d,x,y,k,age){
+  const take=data.lair?.[name],page=ready.get(take);
+  if(!page)return;
+  const frame=name==='Dog'?0:Math.floor((age-.32+1e-7)/.08);
+  if(name==='Rat'&&frame>=4)return 4;
+  const tile=take.frames[frame]?.[d];
+  if(!tile)return;
+  draw(g,page,tile,x,y,k);
+  return frame;
  }
  function supported(t){
   if(!t||t.isRat||t.isDog||t.prone||t.ko>0||Appearance.clean(t.appearance))return;
@@ -260,6 +272,6 @@ function fieldClips(data){
   const b=blasts.get(a);
   if(b)window.fieldMotion.detonation(g,a,b.tx,b.ty,age-b.end);
  }
- return {prepare,resting,spread,prime,finish,endTime,terminal,readyCity,knock,city,pushed,displacement,
+ return {prepare,resting,spread,den,prime,finish,endTime,terminal,readyCity,knock,city,pushed,displacement,
          readyBlast,area,areaPlate,detonation,arrival,afterFlight,approach,trailFrame,rolling};
 }

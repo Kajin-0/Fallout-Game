@@ -197,6 +197,11 @@ const yardDog = (() => {
     const draw=([u,v,w,h,ox,oy],k)=>combatPages.blit(ctx,pose?.page||sheet,u,v,w,h,x-ox*k,y-oy*k,w*k,h*k);
     list.push({y,actor:d.roadDog?d:undefined,draw:()=>{
       const k=scale()/dogAtlas.ppm;
+      if(d.dead&&pose?.pose==='Back'&&window.fieldMotion?.den){
+        ctx.save();ctx.globalAlpha*=.79;
+        window.fieldMotion.den(ctx,'Dog',d.dir??1,x,y,k,d.fallT);
+        ctx.restore();
+      }
       draw(ground,2*k);
       ctx.save();
       if(d.dead&&!pose){

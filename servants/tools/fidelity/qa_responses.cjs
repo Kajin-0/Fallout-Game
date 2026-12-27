@@ -18,6 +18,16 @@ function setup(){
    return v;
   };
  }
+ if(window.fieldMotion?.den){
+  const ground=fieldMotion.den;
+  fieldMotion.den=(g,name,d,x,y,k,age)=>{
+   const phase=ground(g,name,d,x,y,k,age),r=window.trialResponse;
+   if(g===ctx&&r&&r.t.x===x&&r.t.y===y&&phase!=null){
+    (r.o.ground??=[]).push([r.n,name,d,phase,age]);
+   }
+   return phase;
+  };
+ }
  combatPages.blit=(g,page,u,v,w,h,x,y,dw,dh)=>{
   const r=window.trialResponse;
   if(r&&g===ctx&&r.image?.page===page){
@@ -181,6 +191,15 @@ async function main(){
    }
    if(r.restore!==undefined)assert(r.restore);
    if(route.startsWith('workerHeld'))assert.equal(r.states[j][15],d);
+   if(process.env.LAIR&&['dogBack','ratBack'].includes(route)){
+    const dog=route==='dogBack';
+    assert.deepEqual([...new Set(r.ground.map(x=>x[3]))],dog?[0]:[0,1,2,3,4]);
+    for(const [tick,name,dir,,age] of r.ground){
+     assert.equal(name,dog?'Dog':'Rat');
+     assert.equal(dir,r.states[tick][15]);
+     assert(r.states[tick][10]&&tick>=j&&(dog||age>.32));
+    }
+   }
    if(candidate&&route==='dogBack'){
     assert.equal(keys.size,1);assert(r.draws[j].length);
     assert(r.draws.slice(j).every(a=>a.length===2));

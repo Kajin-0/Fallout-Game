@@ -47,7 +47,11 @@ const rats = (() => {
     if(g===ctx){
       if(t.dead&&(t.fallT??1)>.32){
         g.save();g.globalAlpha=.79;
-        layer(ratAtlas.frames.pool[0][d][0],k*Math.min(1,((t.fallT??1)-.32)*2.5));
+        const age=t.fallT??1;
+        const phase=window.fieldMotion?.den?.(g,'Rat',d,x,y,k,age);
+        if(phase==null||phase===4){
+          layer(ratAtlas.frames.pool[0][d][0],k*(phase===4?1:Math.min(1,(age-.32)*2.5)));
+        }
         g.restore();
       }
       layer(shadow,k*2);

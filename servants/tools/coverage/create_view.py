@@ -97,5 +97,6 @@ if __name__=='__main__':
     p.add_argument('--caravan',type=Path)
     p.add_argument('--sfx-donor',type=Path,required=True)
     p.add_argument('--stance',type=Path)
+    p.add_argument('--lair',type=Path)
     a=p.parse_args()
-    build(a.dest.resolve(),a.a01.resolve(),a.a02.resolve(),a.a03.resolve(),a.overlay,more=dict(blast=a.blast,adult=a.adult,caravan=a.caravan,stance=a.stance),sfx_donor=a.sfx_donor)
+    build(a.dest.resolve(),a.a01.resolve(),a.a02.resolve(),a.a03.resolve(),a.overlay,more=dict(blast=a.blast,adult=a.adult,caravan=a.caravan,stance=a.stance,lair=a.lair),sfx_donor=a.sfx_donor)

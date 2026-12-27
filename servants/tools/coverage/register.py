@@ -59,7 +59,7 @@ def read_floors(root,record,folder):
     return table
 
 
-def extend(dest,*,floors,ends=None,actors=(),workwear=None,blast=None,trail=None,adult=None,caravan=None,stance=None):
+def extend(dest,*,floors,ends=None,actors=(),workwear=None,blast=None,trail=None,adult=None,caravan=None,stance=None,lair=None):
     dest=Path(dest).resolve()
     record=json.loads((dest/'build.json').read_bytes())
     assert 'coverage' not in record
@@ -101,6 +101,22 @@ def extend(dest,*,floors,ends=None,actors=(),workwear=None,blast=None,trail=None
         spec=link(root,record,path,roll)
         rows=[[cell(c,spec['size'])[:6] for c in row] for row in roll['frames']]
         tables['roll']=dict(**spec,frames=rows)
+    if lair:
+        from stage import cell
+        ground={}
+        for name,ppm,sheet,count in (('Dog',160,'104-17',1),('Rat',154,'120-12',4)):
+            src=lair/name/'lair.json'
+            item=json.loads(src.read_bytes())
+            assert item['actor']==name and item['sheet']==sheet and item['floor_only']
+            assert len(item['frames'])==count and item['ppm']==ppm
+            assert item['span']==(None if name=='Dog' else [.32,.72])
+            for path,sha in item['guard'].items():
+                assert (root/path).resolve().name==Path(path).name and digest(root/path)==sha
+            spec=link(root,record,src,item)
+            rows=[[cell(c,spec['size'])[:6] for c in row] for row in item['frames']]
+            assert all(len(row)==6 and all(p['ppm']==ppm for p in row) for row in item['frames'])
+            ground[name]=dict(**spec,ppm=ppm,frames=rows)
+        tables['lair']=ground
     if trail:
         from response_pack import pack
         page,info=pack(trail,root,'Dog',dict(Dodge=6,Hit=6,Hit2=6),trail=True)
