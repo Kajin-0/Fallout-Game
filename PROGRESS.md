@@ -1,8 +1,23 @@
 # Servants of the Gate | Active progress
 
-Updated 2026-12-27 · F04 The Northern Frontier · [Master plan and F01 brief](MASTER_PLAN.md)
+Updated 2026-12-27 · L01 World authenticity and exploration · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+
+**L01 · active** · One finite pass on the Northern Frontier. The User authorized continuity research, open travel, discovery, wilderness and Mapper support. Original Vault City remains the default. Retain both the freight contract and the optional district trial.
+
+| Field | Working record |
+|---|---|
+| Branch | `feature/l01-world-exploration` from verified `061a393e5ff36758fcdd865526ec436f1a4bd674` |
+| UTC | 2026-12-27 02:24:12, research cutoff 05:54:12, freeze 14:54:12, candidate 15:54:12, stop 16:24:12 |
+| Evidence | Private L01 trial · STATE.json, ACCEPTANCE_MATRIX.md, logs and proof |
+| Next | Reconcile the 2274 road and settlement record before authoring terrain. |
+
+### L01 checks
+
+- 02:29 UTC · +5 min · The F04 application at `70d9cf7` and the 061a393 checkout share the same game sources. Six road rules passed in Node 22.22.2. Chromium 156 at 1536 × 960 against the unmodified installation passed the interrupted freight check (23.65 s) and the full Intake, hearing, examiner, first three towns and return check (189.19 s). Quick save, quota rejection and full process restart retained the fare and clock. The second run ended at minute 19,005 after the vote. See base-road, base-frontier and base-roads. No new exploration behavior in this control.
+
+## F04 archive
 
 **F04 · PARTIAL VERIFIED · ready for manual review.** The User authorized a single regional campaign encompassing the fourteen items below. It replaces the older narrow streaming estimate. Legacy demonstrations, Act I, the private kit and earlier saves are compatibility baselines. No F05.
 
