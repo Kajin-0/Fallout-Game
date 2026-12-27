@@ -4,7 +4,8 @@
 const yardDog = (() => {
   let sheet,waitingFor=null;
   async function load() {
-    sheet = await loadImage('Courtyard dog', 'art/dog.webp', 60000);
+    [sheet] = await Promise.all([loadImage('Courtyard dog','art/dog.webp',60000),
+      window.poseResponses?.load('Dog',dogAtlas.ppm)]);
   }
 
   const same = (p,q) => p.x === q.x && p.y === q.y;
@@ -166,8 +167,9 @@ const yardDog = (() => {
 
   function silhouette(g,ax,ay,d=here()){
     const [clip,key,x,y]=sample(d), k=scale()/dogAtlas.ppm;
-    const [u,v,w,h,ox,oy]=dogAtlas.frames[clip][key][d.dir][0];
-    combatPages.blit(g,sheet,u,v,w,h,256+x-ax-ox*k,350+y-ay-oy*k,w*k,h*k);
+    const pose=window.poseResponses?.frame('Dog',d);
+    const [u,v,w,h,ox,oy]=(pose?.layers||dogAtlas.frames[clip][key][d.dir])[0];
+    combatPages.blit(g,pose?.page||sheet,u,v,w,h,256+x-ax-ox*k,350+y-ay-oy*k,w*k,h*k);
   }
   function bounds(d=here()){
     if(!d)return;
@@ -190,18 +192,19 @@ const yardDog = (() => {
   function enqueue(list,d=here()) {
     if (!d || !sheet) return;
     const [clip,key,x,y]=sample(d);
-    const [coat,ground]=dogAtlas.frames[clip][key][d.dir];
-    const draw=([u,v,w,h,ox,oy],k)=>combatPages.blit(ctx,sheet,u,v,w,h,x-ox*k,y-oy*k,w*k,h*k);
+    const pose=window.poseResponses?.frame('Dog',d);
+    const [coat,ground]=pose?.layers||dogAtlas.frames[clip][key][d.dir];
+    const draw=([u,v,w,h,ox,oy],k)=>combatPages.blit(ctx,pose?.page||sheet,u,v,w,h,x-ox*k,y-oy*k,w*k,h*k);
     list.push({y,actor:d.roadDog?d:undefined,draw:()=>{
       const k=scale()/dogAtlas.ppm;
       draw(ground,2*k);
       ctx.save();
-      if(d.dead){
+      if(d.dead&&!pose){
         const [u,v,w,h]=coat;
         ctx.translate(x,y-h*k*.19);ctx.rotate(Math.PI+.16);
         combatPages.blit(ctx,sheet,u,v,w,h,-w*k/2,-h*k*.41,w*k,h*k);
       }else{
-        if(tracked==='zactor:'+(d.roadDog?d.id:'yardDog')){ctx.shadowColor=yardMode16==='attack'?(d.hostile?'#ff3029':'#ffdc39'):'#c8ff74';ctx.shadowBlur=6;}
+        if(!d.dead&&tracked==='zactor:'+(d.roadDog?d.id:'yardDog')){ctx.shadowColor=yardMode16==='attack'?(d.hostile?'#ff3029':'#ffdc39'):'#c8ff74';ctx.shadowBlur=6;}
         draw(coat,k);
       }
       ctx.restore();

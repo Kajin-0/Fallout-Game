@@ -1,0 +1,28 @@
+# Registered performances for Servants of the Gate
+
+The animation layer works with the original Northern Frontier game and the separate Act I standalone. The game keeps ownership of action choice, elapsed time, hits, AP, inventory and sound. The project has six immediate facings. Preserve all current actor meshes, face surfaces, textures, rig weights and identity masks. See the [A01 tools](../animation/README.md) for the inherited controls and Combat spear correction.
+
+## Playing a comparison
+
+* Put a Ripper into the active hand and attack an adjacent foe. Ordinary and aimed attacks both use the ten-key thrust. Walk, switch hands and evade a miss to check the other clips. A loose blade toss, slash and knife throw have no valid command for this item.
+* With a spear, attack from the legal near and far hexes. A throwing spear has its own release. Try a thrown grenade to see a separate empty-hand overarm action.
+* Fire one round from a 10 mm SMG. Compare low with an aimed shot at the scorpion tail, then use burst. The single uses five poses at either target height. Burst retains the existing repeated fire.
+* Try a hunting rifle, combat shotgun and laser rifle. These three use the same generic held rifle. The M60 and Flamer share the waist-held silhouette. The launcher goes to the shoulder. Preserve separate ammunition, inventory images, projectiles, sounds and effects. Look up models by animation class in `prop_registry.py`.
+* With both hands empty, switch Punch and Kick. Take a nonlethal hit from the front or rear, then repeat with a weapon in hand. Check the fitted suits as well as Vault. On ordinary travel the game keeps its immediate facing, silent steps and current hex clock.
+* The hammer and short stick sequences are equipment studies only. The study viewer has no route to award gear, resolve a hit or write to a save.
+
+## Private production inputs
+
+Use an isolated clean checkout, a fresh directory outside it and the verified private overlays for this revision. A checkout by itself only contains the core hooks and the existing game assets. Keep private files, images, models, releases, local paths and audio out of Git. Use Python with NumPy, SciPy and Pillow, the existing rig and correction modules, the approved registered masters and the project's CPU renderer. Inspect Blender copies with factory defaults and automatic script execution disabled.
+
+1. Keep the selected action table with its per-row atlas roots and the matching actor rig versions. A family name alone cannot identify a valid pose. Compare original order and visible holds separately from any authored exposures. `render_takes.py` can sample a few keys before rendering full density. Reject a change to protected geometry or head-local points, an attachment failure or a visual regression. Run `geometry.py` against the same rigs and outputs. Keep six views even when the source shows only a subset.
+2. Use `stage.py` from the repository root. Supply two registered Combat pages, the selected atlas groups, appearance cache, approved head view map, animal and workwear banks. Its input groups are a directory, comma-separated action keys, and comma-separated actors in each `--add`. The private release recipe groups the selected action table this way. `native_rifle.py` patches the shared rifle in the staged copy. `style_index.py` binds approved donor orientations to the new poses. The stage records page hashes and runtime digests in `build.json`. Keep the original directories in place while using this linked staging view.
+3. For the full campaign run `portable.py BASE STAGE NEW_OUTPUT NEW_RECEIPT` with a verified F04 portable installation. The optional `--yard PAGES RECEIPT` supplies the study viewer in practice. Add `--sfx-donor DOCUMENT` only in a second independent destination. The adapter checks the RIFF clip tables and preserves the installed score, region data and aliases. Verify the native launcher and use a private loopback session for tests.
+4. For Act I only, invoke the staged single-file packer with **both** new output paths. Feed both intermediate documents to `node servants/tools/fidelity/embed_takes.cjs STAGE STANDARD PRIVATE NEW_DIRECTORY`. Only the resulting documents embed the optional plates. Keep the full Frontier launcher accessible separately.
+5. Check `qa_pack_loading.cjs` on the modular stage, `qa_duel.cjs` on the actual documents, and `qa_paced.cjs BEFORE AFTER NEW_JSON` on a directed SMG duel. The latter uses the browser clock. Controlled frame sampling is for pose order and event comparisons. Use `qa_regional.cjs`, `qa_practice.cjs` and `qa_profile.cjs` against an isolated local host. Use a separate browser profile and output folder per run. The profile crop check requires the pistol save used in the release record.
+
+## Integration boundaries
+
+Keep the actor registry and the code that consumes it together. Generated `male.js` and appearance data belong only in private releases. Do not paste generated pages back into the engine. Keep the F04 region and save hooks in `modules.js`, the existing game deadlines and the original selector when a plate is unavailable. Keep the shared rifle through the outgoing handoff. Preserve the one existing gait offset and its registration correction without adding a second root adjustment.
+
+The offline comparison application reads comparison views generated from paired releases. Its study clips, six-direction projections and captured gameplay timelines serve different purposes. Only the recorded game routes demonstrate a live dispatch. Private release records contain the exact source inventory, per-actor judgments, uncertainties, rebuild order and QA results.

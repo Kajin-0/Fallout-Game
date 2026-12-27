@@ -221,6 +221,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if(m?.closeTo && ct && (localRange(player,ct)>1.7||window.traceChannel(player,ct,'interact')))return warn('They moved out of reach.');
     if(tryFieldSkill(item.id, item))return;
     if(item.id==='yardDog')return yardDog.interact();
+    if (window.actorTakes?.reach?.(m,item))return;
     if (m) return m.use(item.id,item);
     window.runZoneAction(item.zoneId, item.id, item);
   }
@@ -1048,8 +1049,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       item={rim,edge:rim.getContext('2d')};outlines.set(t,item);
     }
     const {rim,edge}=item;
-    const live=t.isFoe||t.isDog||t.isRat||t.movingPose||t.hitT>0||t.attackPose||
-      t.downed||t.prone||t.ko||t===state.combat.action?.attacker||t===state.companion||maleMotion.equipped(t);
+    const live=t.isFoe||t.isDog||t.isRat||t.movingPose||t.hitT>0||t.attackPose||workerResponse(t)!==null||
+      t.downed||t.prone||t.ko||window.actorTakes?.partnerStrike?.(t)||t===state.combat.action?.attacker||t===state.companion||maleMotion.equipped(t)||
+      (t.skin==='Radscorpion'||t.skin==='Vault13Female')&&state.combat.action?.target===t;
     const stamp=live?null:[color,d,h,t.dir,t.skin,t.weapon,t.appearance,ambient?._movingPose,gate?.pose,gate?.row,gate?.identity,
       cityCast.has(t.skin)?cityCast.sample(t).join('/'):'',t.x-x,t.y-y].join(':');
     if(!stamp||item.stamp!==stamp){
@@ -1095,7 +1097,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   }
   function needsPose(ct,a){
     return a.skin==='Radscorpion'||ct&&(ct.isDog||ct.isRat||cityCast.has(ct.skin)||ct.dead||
-      ct.prone||ct.ko||ct.resting||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose);
+      ct.prone||ct.ko||ct.resting||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose||workerResponse(ct)!==null||window.actorTakes?.partnerStrike?.(ct));
   }
   function isOverClosedRoof(pt, z = currentZone()) {
     if (!pt || !z?.buildings?.length || state.room) return false;

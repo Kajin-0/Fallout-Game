@@ -1043,8 +1043,9 @@ function roll18(ms){
  if(g.value===g.to&&(!g.gear||g.elapsed>=g.duration)){
   gate18=null;syncAttackMode();if(g.gear)renderScene16();
   if(typeof g.after==='function')g.after();
-  }else if(g.gear&&Math.floor(g.elapsed/80)!==g.drawn){
-  g.drawn=Math.floor(g.elapsed/80);renderScene16();
+  }else if(g.gear){
+  const sample=window.actorTakes?.gearFrame(g)??Math.floor(g.elapsed/80);
+  if(sample!==g.drawn){g.drawn=sample;renderScene16()}
  }
 }
 for(const evt of ['keydown','keyup','pointerdown','pointerup','click','dblclick','contextmenu','wheel']){
@@ -1339,6 +1340,12 @@ function gunPose18(name,i){
 }
 function pose18(p,c,plain){
  if(p===player&&(motion20||gate18?.gear||c.action||plain&&!p.moving))maleMotion.interrupt();
+ // A registered plate can change presentation only. The combat state,
+ // hit markers, hand slots, gate and movement clocks still belong to F04.
+ if(p===player&&window.actorTakes){
+  const pose=window.actorTakes.select(p,c,plain,gate18,motion20);
+  if(pose!=null)return pose;
+ }
  if(motion20)return motion20.pose;
  if(gate18?.gear)return maleMotion.swap(gate18);
  const a=c.action,special=maleMotion.actionPose(a);
@@ -1495,7 +1502,8 @@ function flash18(a){
   const age=a.t-a.wind,plasma=w.energy==='plasma',life=energyShotLife2274(a.weapon)||(plasma?.34:.26);
   if(age<0||age>=life)return;
   const att=a.attacker;
-  const sx=att.x,sy=att.y-armorSize*.62,tx=(a.wall||player).x,ty=(a.wall||player).y-armorSize*(a.wall||a.result?.hit?.56:.92);
+  const [sx,sy]=maleMotion.guardMuzzle(a)||[att.x,att.y-armorSize*.62];
+  const tx=(a.wall||player).x,ty=(a.wall||player).y-armorSize*(a.wall||a.result?.hit?.56:.92);
   drawEnergyShot2274(sx,sy,tx,ty,age,life,plasma,!!(a.wall||a.result?.hit));
   return;
  }
@@ -1508,6 +1516,8 @@ function flash18(a){
    const [x,y]=(a.muzzlePt ||= flashPoint18(a));
    const f=a.target||activeTarget()||state.combat.foe;
    const [tx,targetY]=targetAimPoint(a.wall||f,a.high,a.part),ty=targetY-(a.wall||a.result?.hit?0:armorSize*.38);
+   if(a.mode.weapon==='flamer'&&window.actorTakes?.streaming?.(a))return;
+   if(a.mode.weapon==='rocketLauncher'&&window.actorTakes?.rocket?.(ctx,a,x,y,tx,ty,age,life))return;
    drawEnergyShot2274(x,y,tx,ty,age,life,plasma,!!(a.wall||a.result?.hit));
    return;
  }
@@ -2841,6 +2851,54 @@ function openNpcCorpseLoot(t){
   if(!reduced&&playMotion37('pickup',()=>{},()=>{if(!$('#modal').open&&t.dead)open()}))return;
   open();
 }
+// Workers already have a .28 s hit timer and the player's empty-hand
+// roll has an advance miss cue. Reuse the equipped actor's six facings
+// and the original reaction tables. No prediction or independent timer.
+function workerResponse(t){
+  const a=state.combat.action;
+  if(reduced||a?.target!==t||!t.isNpc||t.attackPose||t.dead||t.prone||
+     t.downed||t.ko||t.isDog||t.isRat)return null;
+  if(t.skin==='Peasant')return window.actorTakes?.defend?.(t,a)??null;
+  if(!art.reactions?.[t.skin])return null;
+  if(t.skin==='T51b')return t.weapon?window.actorTakes?.defend?.(t,a)??null:null;
+  if(!['Vault','Combat','Metal','Leather','Jacket'].includes(t.skin))return null;
+  if(t.weapon)return window.actorTakes?.defend?.(t,a)??null;
+  if(a.contact&&a.result?.hit&&t.hitT>0){
+    const hit=counterReaction(true,t.dir??2,toward(player.x-t.x,player.y-t.y));
+    return playerCell(t.skin,clipFrame(hit,1-t.hitT/.28));
+  }
+  if(!unarmed(a.kind)||a.mode?.weapon||a.pending?.hit!==false||a.pending.fumble||a.wall)return null;
+  const elapsed=a.t-a.wind+.125;
+  if(elapsed<0||elapsed>=.5)return null;
+  return playerCell(t.skin,clipFrame('dodge',elapsed/.5));
+}
+// The district fighter has the same contact cell (113) as the
+// player's punch. Play its neighbours on the enemy's own clock.
+// The shorter suit banks have standing bookends at 109 and 118.
+function fistBank(t){
+  return art.strikes?.[t.skin]&&['Vault','Combat','Metal','Leather','Jacket'].includes(t.skin);
+}
+function workerPunch(t){
+  const bare=t===state.companion&&!t.weapon&&!t.attackPose&&partyShot(t);
+  const reply=bare||window.actorTakes?.partnerStrike?.(t);
+  const a=reply||state.combat.action;
+  if(reduced||(!reply&&t.attackPose!==113)||t.weapon||(!bare&&!t.isNpc)||
+     a?.kind!=='npcPunch'||a.attacker!==t||a.weapon||!fistBank(t))return null;
+  const i=a.t<a.wind?Math.floor(4*a.t/a.wind):
+    4+Math.floor(7*(a.t-a.wind)/(a.span-a.wind));
+  if(i>=10||t.skin!=='Vault'&&(i===0||i===9))return 0;
+  return playerCell(t.skin,9+i);
+}
+// District party attacks resolve immediately. Use the same contact and
+// recoil window as mapper/tactics.mjs during the existing handoff. Keep
+// this out of the saved party, turn queue, attack rolls and ammunition.
+let partyVolley=null;
+function partyShot(t){
+  const shot=partyVolley;
+  if(!shot||t!==state.companion||shot.attacker!==t||shot.weapon!==t.weapon||
+     !state.combat.active||t.dead||t.downed||t.ko||t.prone||t.movingPose||reduced)return null;
+  return shot;
+}
 function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
   const skin=t.skin||'Peasant',id=Appearance.clean(t.appearance);
   const row=t.dir??2;
@@ -2849,18 +2907,9 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
   if(cityCast.has(skin))return cityCast.world(t,gx,gy,h,isHovered,g,g!==ctx);
   if(skin==='Radscorpion'&&typeof adultFrames31==='object'&&art.rad){
     const sc=t.scale||0.90,z=adultScale31()*sc;
-    const r=((row%6)+6)%6;
-    let frame=adultFrames31.hit[r][5];
-    if(t.dead){
-      const ft=t.fallT??1;
-      frame=ft<.44?adultFrames31.back[r][0]:adultFrames31.pool[r][0];
-    }else if(t.attackPose){
-      frame=adultFrames31.strike[r][3];
-    }else if(t.hitT>0){
-      frame=adultFrames31.hit[r][2];
-    }else if(t.movingPose){
-      frame=adultFrames31.walk[r][(t.movingPose-1)%8];
-    }
+    const facing=t.prone&&t.downDir!=null?t.downDir:row;
+    const r=((facing%6)+6)%6;
+    const {frame,mirror,spread}=districtPose31(t,r);
     const [sx,sy,w,fh,px,py]=frame;
     const hoverAttack=!t.dead&&isHovered&&(yardMode16==='attack'||field.classList.contains('attack-mode')||inBattle());
     const hoverCmd=!t.dead&&isHovered&&!hoverAttack&&(yardMode16==='command'||shiftPeek16);
@@ -2869,7 +2918,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
     if(!t.dead){
       g.save();g.translate(0,adultGround31*z);g.scale(1,.32);glow(0,-8,88*z,'#140b03',.72);g.restore();
     }
-    g.scale(z,z);
+    g.scale(mirror?-z:z,z);
     if(!radShadows.has(frame)){
       const shade=document.createElement('canvas');shade.width=w;shade.height=fh;
       const sg=shade.getContext('2d');
@@ -2878,9 +2927,10 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
       radShadows.set(frame,shade);
     }
     if(!t.dead&&g===ctx){
-      g.save();g.transform(1,.015,-.53,.24,0,adultGround31*.76);g.globalAlpha=.44;
+      g.save();g.transform(1,.015,mirror?.53:-.53,.24,0,adultGround31*.76);g.globalAlpha=.44;
       g.drawImage(radShadows.get(frame),-px,-py);g.restore();
     }
+    if(spread&&spread<1)adultPool31(g,r,w,fh,spread);
     const drawR=()=>combatPages.blit(g,art.rad,sx,sy,w,fh,-px,-py,w,fh);
     if(hoverAttack){
       g.shadowColor='#ff1c0a';g.shadowBlur=4;
@@ -2902,7 +2952,8 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
       const clip=t.faceDown?'body/RiseChest':'body/RiseBack';
       const count=humanFrames[skin][clip].length;
       const pose=rising?clip+':'+Math.min(count-1,Math.floor(a.t/a.span*count)):
-        t.faceDown?'body/Prone:0':'body/Supine:0';
+        maleMotion.falling(a,t)??(t.faceDown?'body/Prone:0':'body/Supine:0');
+      if(g===ctx)maleMotion.shadeFall(g,t,skin,t.downDir??row,pose,h);
       castFrame(g,skin,t.downDir??row,pose,0,0,h,id);
       g.restore();
       return;
@@ -2943,9 +2994,19 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
     g.restore();
     return;
   }
+  // Keep the response and targeting outline on the same source cell.
+  const response=workerPunch(t)??workerResponse(t)??window.actorTakes?.partnerHit?.(t)??null;
+  if(response!==null&&g===ctx&&!useLocalOrigin&&!isHovered){
+    return drawCast(skin,row,response,x,y,h,false,t.id,id);
+  }
   let pose=0;
-  const reply=has3D&&window.mapperSession?.tactics?.reply(t);
-  if(reply&&maleMotion.authored(reply.weapon))pose=maleMotion.guardPose(t,reply);
+  const volley=has3D&&partyShot(t);
+  const answer=has3D&&window.actorTakes?.answer?.(t);
+  const reply=has3D&&(window.mapperSession?.tactics?.reply(t)||answer||(volley&&!volley.dedicated&&volley));
+  const carried=has3D&&t===state.companion?window.actorTakes?.ally?.(t,reply):null;
+  if(response!==null)pose=response;
+  else if(carried)pose=carried;
+  else if(reply&&maleMotion.authored(reply.weapon))pose=maleMotion.guardPose(t,reply);
   else if(t===state.companion&&t.id==='bex'&&t.weapon==='pistol'&&has3D){
     pose=t.attackPose||(t.movingPose?(skin==='Peasant'||skin==='T51b'?t.movingPose:2*t.movingPose-1):0);
   }else if(t===state.companion&&has3D&&maleMotion.authored(t.weapon)){
@@ -2959,8 +3020,8 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
   }else if(t.movingPose){
     pose=t.movingPose;
   }
-  const armedHit=t.hitT>0&&has3D&&maleMotion.equipped(t)&&!humanFrames[skin]?.[maleMotion.family(t.weapon)+'/React'];
-  const jitter=t.hitT>0&&(!art.reactions?.[skin]||armedHit)?(Math.sin(t.hitT*55)*4):0;
+  const armedHit=response===null&&t.hitT>0&&has3D&&maleMotion.equipped(t)&&!humanFrames[skin]?.[maleMotion.family(t.weapon)+'/React'];
+  const jitter=response===null&&t.hitT>0&&(!art.reactions?.[skin]||armedHit)?(Math.sin(t.hitT*55)*4):0;
   const hoverAttack=isHovered&&(yardMode16==='attack'||field.classList.contains('attack-mode'));
   const hoverCmd=isHovered&&!hoverAttack&&(yardMode16==='command'||shiftPeek16);
   if(hoverAttack){
@@ -2983,7 +3044,31 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
     g.restore();
     return;
   }
+  if(carried&&pose===carried&&g===ctx&&!useLocalOrigin){
+    drawCast(skin,row,pose,gx+jitter,gy,h,false,t.id,id);
+    window.actorTakes.allyLight(g,t,reply,pose,row,h,Math.round(gx+jitter),Math.round(gy));
+    return;
+  }
+  // One world-space cast with its own shadow. The outline above
+  // samples the same pose without duplicating the firing light.
+  if(g===ctx&&!useLocalOrigin&&typeof pose==='string'&&t.isNpc&&
+     t!==state.companion&&maleMotion.equipped(t)){
+    drawCast(skin,row,pose,gx+jitter,gy,h,false,t.id,id);
+    const a=answer||state.combat.action;
+    if(a?.kind==='npcShoot'&&a.attacker===t){
+      g.save();g.translate(Math.round(gx+jitter),Math.round(gy));
+      maleMotion.discharge(g,skin,row,pose,h,a);
+      g.restore();
+    }
+    return;
+  }
   castFrame(g,skin,row,pose,gx+jitter,gy,h,id);
+  if(volley&&g===ctx&&!useLocalOrigin&&typeof pose==='string'&&volley.t-volley.wind<.08&&
+     !goods[volley.weapon].weapon.energy&&humanLayers[skin]?.lights[pose]?.[row]){
+    g.save();g.translate(gx+jitter,gy);
+    maleMotion.discharge(g,skin,row,pose,h,volley);
+    g.restore();
+  }
 }
 
 function initCombat(){
@@ -3363,6 +3448,7 @@ function endTurn(){
   const c=state.combat;
   c.guard=c.ap;c.ap=0;c.turn='enemy';hint('');
   const hostiles=orderedHostiles();
+  if(hostiles.some(t=>t.isNpc))window.actorTakes?.watchPartner?.(state.companion);
   // Panicked non-combatants keep fleeing turn by turn if still within sight of the player.
   for(const t of getZoneHumanCombatants()){
     if(!t.dead&&t.hp>0&&!t.hostile&&!t.weapon&&!t.brawler&&!t.ko&&!t.stun&&!t.escape&&
@@ -3445,6 +3531,8 @@ function readyBex(actor,mark){
   actor.dir=toward(mark.x-actor.x,mark.y-actor.y);
   if(actor.isNpc)syncNpcVisual(actor);
   nextAction('bexFire',1.28,{attacker:actor,mark,wind:.56,reload:needReload});
+  if(isPartyComp&&!needReload&&window.mapperSession?.tactics&&mark.isNpc)
+    window.actorTakes?.watchPartner?.(mark);
   actor.attackPose=maleMotion.equip('pistol',0);
   return true;
 }
@@ -4150,6 +4238,19 @@ function resolveCompanionFire(cp,target,recover=false,shotsUsed=1,ammoType=null)
   const w=wId&&goods[wId]?.weapon;
   const isRanged=!!(w&&w.capacity>0);
   if(isRanged&&!recover)window.mapperSession?.tactics?.volley(cp,wId);
+  // With no loaded weapon or reserve the existing AI can choose a
+  // bare-fist strike. Its first visible cell is the resolved contact.
+  const closeStrike=!isRanged&&!recover&&
+    (!wId?fistBank(cp):window.actorTakes?.closeAlly?.(cp));
+  const districtShot=isRanged&&!window.mapperSession?.tactics&&
+     (maleMotion.authored(wId)||window.actorTakes?.armedAlly?.(cp));
+  if((closeStrike||districtShot)&&cp===state.companion&&!reduced&&humanFrames[cp.skin]){
+    // Trix has a dedicated pistol sequence. Let it keep all its poses.
+    partyVolley={attacker:cp,kind:closeStrike?'npcPunch':'npcShoot',weapon:wId,wind:.2,t:.2,span:.61,
+      contact:true,dedicated:recover};
+  }
+  if((isRanged||closeStrike)&&!recover&&cp===state.companion)
+    window.actorTakes?.noteReply?.(window.mapperSession?.tactics?.reply(cp)||partyShot(cp),target,shotsUsed);
   const res=Rules.npcAttack(cp,target.ac??8,target,Math.random,isRanged?{shots:Math.max(1,shotsUsed),ammoType}:null);
   if(!res.hit||res.damage<target.hp||target.isFoe)witnessImpact([target],cp,true);
   const sfx=wId?weaponSfx2274(wId):{fire:'punch'};
@@ -4158,7 +4259,10 @@ function resolveCompanionFire(cp,target,recover=false,shotsUsed=1,ammoType=null)
   const wLabel=wId?(goods[wId]?.name||wId):'bare fists';
   if(res.hit&&res.damage>0){
     target.hp=Math.max(0,target.hp-res.damage);
-    if(target.isNpc)target.hitT=.28;
+    if(target.isNpc){
+      target.hitT=.28;
+      window.actorTakes?.noteImpact?.(target,cp,window.mapperSession?.tactics?.reply(cp)||partyShot(cp));
+    }
     spawnFloat16(target,'−'+res.damage,'info');
     update(cp.name+(isRanged?' fires ':' strikes with ')+wLabel+(isRanged?' into ':' against ')+(target.name||'Radscorpion')+' for '+res.damage+' damage!');
     if(target.hp<=0){
@@ -4430,7 +4534,9 @@ function npcEnemyAction(e){
         spawnFloat16(cpTarget,'MISS','miss');
         update(e.name+' attacks '+cpTarget.name+' and misses.');
       }
-      nextAction('wait',.64);return;
+      nextAction('wait',.64);
+      window.actorTakes?.exchange?.(c.action,e,cpTarget,wId,res);
+      return;
     }
   }
   // Ranged armed NPCs shoot if in range & clear LOS
@@ -4810,6 +4916,8 @@ function makeImpact(a){
         const delta=Math.abs(f.downDir-toward(player.x-f.x,player.y-f.y));
         f.faceDown=delta>=2&&delta<=4;
         f.prone=true;spawnFloat16(f,'KNOCKED DOWN!','crit');
+        if(f.skin==='Radscorpion')districtDrop31.set(a,f);
+        else maleMotion.beginFall(a,f);
       }
       extra+=' '+(f.isFoe?'It is':'They are')+' knocked off '+(f.isFoe?'its':'their')+' feet!';
     }
@@ -4923,6 +5031,8 @@ function makeImpact(a){
 function battleTick(dt){
   const c=state.combat,f=c.foe;
   window.mapperSession?.tactics?.tick(dt);
+  if(partyVolley&&(!partyShot(partyVolley.attacker)||(partyVolley.t+=dt)>=partyVolley.span))
+    partyVolley=null;
   if(c.notice&&(c.notice.age+=dt)>.72)c.notice=null;
   c.bursts=c.bursts.filter(b=>(b.t+=dt)<.33);
   if(c.blasts?.length)c.blasts=c.blasts.filter(b=>(b.t+=dt)<b.span);
@@ -5172,7 +5282,7 @@ function unit(p,n){
   const x=p.x-(inDuel?facing()*duelOffset():0), y=p.y;
   if(n){
     const kt=getNpcCombatant('keeper','processingGate');
-    if(kt&&(kt.dead||kt.prone||kt.ko||maleMotion.equipped(kt)||kt.attackPose||kt.hitT>0||kt.movingPose)){
+    if(kt&&(kt.dead||kt.prone||kt.ko||maleMotion.equipped(kt)||kt.attackPose||kt.hitT>0||kt.movingPose||workerResponse(kt)!==null)){
       return drawHumanCombatant(kt,kt.x,kt.y,h,false,false);
     }
     const kRow=player.y>y+86?(player.x<x?3:2):toward(player.x-x,player.y-y);
@@ -5225,6 +5335,81 @@ function positionFoe(){
   el.style.width=(w*scale+6)+'px';
   el.style.height=(h*scale+6)+'px';
 }
+// The gate and district adults use the same registered atlas. Select
+// exposures on their native attack clocks, independent of screen origin.
+function adultAttack31(a,sting){
+  const age=a.t-a.wind;
+  if(age<0)return Math.min(2,Math.floor(3*a.t/a.wind));
+  if(!sting)return Math.max(0,4-Math.floor(7*age/(a.span-a.wind)));
+  if(age<.075)return 3;
+  return Math.min(10,4+Math.floor((age-.075)*7/(a.span-a.wind-.075)));
+}
+function adultDuck31(age){
+  const i=age<0?Math.floor(Math.max(0,1+age/.145)*4):4-Math.floor(age/.057);
+  return Math.max(0,Math.min(4,i));
+}
+// Only one fall strip was authored. Retain the gate's NW and reflected
+// NE views, with the appropriate directional hit strip elsewhere.
+function adultDrop31(pose,row,n){
+  if(n>=8)return pose('back',0);
+  if(row===0||row===5)return pose('fall',n,0,row===0);
+  return pose('hit',[3,2,1,0,0,1,2,2][n]);
+}
+function adultDeath31(pose,row,time,down,poolTime){
+  if(time<.40&&!down)return adultDrop31(pose,row,Math.floor(time*20));
+  if(time<poolTime)return pose('back',0);
+  if(time<poolTime+.28){
+    const stage=Math.min(3,Math.floor((time-poolTime)/.07));
+    if(row===0||row===5)return pose('bleed',stage,0,row===0);
+    return {...pose('pool',0),spread:[.36,.62,.84,1][stage]};
+  }
+  return pose('pool',0);
+}
+function adultPool31(g,row,w,h,spread){
+  // Reveal the directional pool under the stationary shell.
+  const [u,v,bw,bh,bx,by]=adultFrames31.back[row][0];
+  combatPages.blit(g,art.rad,u,v,bw,bh,-bx,-by,bw,bh);
+  g.beginPath();g.ellipse(0,0,w*.87*spread,h*.95*spread,0,0,2*Math.PI);g.clip();
+}
+// Only the blow that put a creature on its back can play the fall.
+// A restored prone actor or a second hit starts on the ground.
+const districtDrop31=new WeakMap();
+function districtPose31(t,row){
+  const a=state.combat.action;
+  const pose=(name,i,r=row,mirror=false)=>({frame:adultFrames31[name][r][i],mirror});
+  if(t.dead){
+    const time=t.fallT??1;
+    if(reduced)return pose(time<.44?'back':'pool',0);
+    return adultDeath31(pose,row,time,t.prone,.44);
+  }
+  if(t.prone){
+    if(!reduced&&a?.kind==='npcStand'&&a.attacker===t){
+      return adultDrop31(pose,row,Math.min(8,Math.floor(9*(1-a.t/a.span))));
+    }
+    if(!reduced&&districtDrop31.get(a)===t){
+      return adultDrop31(pose,row,Math.floor(Math.max(0,a.t-a.wind)*25));
+    }
+    return pose('back',0);
+  }
+  const reply=window.actorTakes?.partnerStrike?.(t);
+  if(reply?.radSting)return pose('strike',adultAttack31(reply,true));
+  if(t.attackPose){
+    if(!reduced&&a?.kind==='npcPunch'&&a.attacker===t){
+      return pose(a.radSting?'strike':'dodge',adultAttack31(a,a.radSting));
+    }
+    return pose('strike',3);
+  }
+  if(!reduced&&a?.target===t&&(unarmed(a.kind)||a.kind==='pistol')){
+    const age=a.t-a.wind,outcome=a.result||a.pending;
+    if(outcome&&!outcome.hit&&!outcome.fumble&&age>=-.145&&age<.285){
+      return pose('dodge',adultDuck31(age));
+    }
+    if(a.contact&&outcome?.hit&&age>=0&&age<.305)return pose('hit',Math.floor(age/.061));
+  }
+  if(t.hitT>0)return pose('hit',reduced?2:Math.min(5,Math.floor(6*(1-t.hitT/.28))));
+  if(t.movingPose)return pose('walk',(t.movingPose-1)%8);
+  return pose('hit',5);
+}
 function adultPose31(c){
   const f=c.foe,a=c.action,row=adultRow31(f),dir=facing(),h=armorSize;
   const clamp=n=>Math.max(0,Math.min(1,n));
@@ -5234,23 +5419,12 @@ function adultPose31(c){
   });
   const idle=()=>pose('hit',5);
   const back=()=>pose('back',0);
-  // The strip looks NW. Reflect for NE, retain authored aspect in every other view.
-  const rear=row===0||row===5;
-  function drop(n){
-    if(n>=8)return back();
-    if(rear)return pose('fall',n,0,row===0);
-    return pose('hit',[3,2,1,0,0,1,2,2][n]);
-  }
+  const drop=n=>adultDrop31(pose,row,n);
   if(!f.hp){
     const time=!c.active?1:a?.kind==='fall'?(a.offset||0)+a.t:(f.fallT??1);
-    const p=time<.40&&!f.downAtDeath31?drop(Math.floor(time*20)):time<.46?back():pose('pool',0);
+    const p=adultDeath31(pose,row,time,f.downAtDeath31,.46);
     // Same death clock through strike recovery and the dedicated fall action.
     p.x=f.x+(x-f.x)*(1-clamp(time/.32));
-    if(time>=.46&&time<.74){
-      const stage=Math.min(3,Math.floor((time-.46)/.07));
-      if(rear)Object.assign(p,{frame:adultFrames31.bleed[0][stage],name:'bleed',i:stage,mirror:row===0});
-      else p.spread=[.36,.62,.84,1][stage];
-    }
     return p;
   }
   if(f.prone){
@@ -5267,15 +5441,14 @@ function adultPose31(c){
     const u=clamp(a.t/a.wind),v=clamp(age/(a.span-a.wind));
     // Frame 3 is the forward snap. Contact and audio use the same action clock.
     const sting=a.kind==='sting';
-    const i=age<0?Math.min(2,Math.floor(u*3)):age<.075?3:Math.min(10,4+Math.floor((age-.075)*7/(a.span-a.wind-.075)));
+    const i=adultAttack31(a,sting);
     const drive=reduced?0:age<0?u*u:Math.max(0,1-v*1.65)**2;
-    const step=sting?0:age<0?Math.floor(3*u):Math.max(0,4-Math.floor(v*7));
     // The larger claw and stinger now span most of the gap themselves.
     // Drive only the remaining distance without changing combat reach.
     const side=row===1||row===4;
     const reach=adultScale31()*(side?(sting?114:120):(sting?57:64));
     const gap=Math.abs(f.x-player.x)+2*duelOffset();
-    return pose(sting?'strike':'dodge',sting?i:step,row,false,
+    return pose(sting?'strike':'dodge',i,row,false,
                 -dir*Math.max(0,gap-reach)*drive,(player.y-f.y)*drive*.68);
   }
   if(!unarmed(a.kind)&&a.kind!=='pistol')return idle();
@@ -5284,8 +5457,7 @@ function adultPose31(c){
   if(!outcome)return idle();
   if(!outcome.hit){
     if(outcome.fumble||age<-.145||age>=.285)return idle();
-    const i=age<0?Math.floor(clamp(1+age/.145)*4):4-Math.floor(age/.057);
-    const duck=Math.max(0,Math.min(4,i));
+    const duck=adultDuck31(age);
     return pose('dodge',duck,row,false,reduced?0:dir*h*.025*duck,0);
   }
   if(age<0||!a.contact)return idle();
@@ -5294,7 +5466,9 @@ function adultPose31(c){
 // Tip on the actual contact cell, relative to each registered ground pivot.
 function stingPoint31(c){
   const p=adultPose31(c),z=adultScale31();
-  const [x,y]=[[54,-81],[114,-44],[60,-6],[-54,-5],[-114,-41],[-60,-80]][p.row];
+  // Build 33 projects the spur about row 256, packs about row 224 and
+  // scales by .98. Only hit particles consume this six-view socket.
+  const [x,y]=[[54,-50],[114,-13],[60,25],[-54,27],[-114,-10],[-60,-49]][p.row];
   return [p.x+z*x,p.y+z*y];
 }
 function adultPortrait31(g,f){
@@ -5321,13 +5495,7 @@ function scorpion(){
   ctx.save();ctx.transform(1,.015,p.mirror?.53:-.53,.24,0,adultGround31*.76);ctx.globalAlpha=.46;
   ctx.drawImage(radShadows.get(p.frame),-px,-py);ctx.restore();
   const draw=()=>combatPages.blit(ctx,art.rad,sx,sy,w,h,-px,-py,w,h);
-  if(p.spread&&p.spread<1){
-    // The moving blood strip has only one angle. Reveal the appropriate
-    // directional pool under the stationary shell in its other four views.
-    const [u,v,bw,bh,bx,by]=adultFrames31.back[p.row][0];
-    combatPages.blit(ctx,art.rad,u,v,bw,bh,-bx,-by,bw,bh);
-    ctx.beginPath();ctx.ellipse(0,0,w*.87*p.spread,h*.95*p.spread,0,0,2*Math.PI);ctx.clip();
-  }
+  if(p.spread&&p.spread<1)adultPool31(ctx,p.row,w,h,p.spread);
   if(f.hp&&tracked==='enemy'&&(c.active||yardMode16==='attack'||field.classList.contains('attack-mode'))){
     ctx.shadowColor='#ff1c0a';ctx.shadowBlur=3;
     for(const [dx,dy] of [[-2,0],[2,0],[0,-2],[0,2]]){
@@ -5558,6 +5726,8 @@ function castFrame(g,skin,row,pose,x,y,h,identity=''){
   h=castHeight(skin,h);
   if(cityCast.has(skin))return cityCast.frame(g,skin,row,pose,x,y,h);
   if(pose>=300&&pose<400&&humanFrames[skin])pose=maleMotion.legacy(pose);
+  // Direct NPC and portrait draws also use the shared rifle.
+  if(window.actorTakes)pose=window.actorTakes.carried(skin,pose);
   if(identity)g=Appearance.target(g,identity,skin,row,pose);
   if(typeof pose==='string')return maleMotion.draw(g,skin,row,pose,x,y,h);
   if(pose>=400)return drawHands20(g,skin,row,pose,x,y,h);
@@ -5607,6 +5777,10 @@ function toward(dx,dy){
 const shiftShadows=new Map();
 const gatePoses=new Map();
 function drawCast(skin,row,pose,x,y,h,hero=false,actorId='',npcIdentity=''){
+  // The final rifle scoop on these suits leaves the support hand off the
+  // stock. Use their seated grip for the actor, stencil and shadow together.
+  // Keep the gear clock and logical pose unchanged.
+  if(pose==='huntingRifle/Equip:5'&&(skin==='Metal'||skin==='Jacket'||skin==='Leather'))pose='huntingRifle/Idle:0';
   const identity=hero?state.appearance:Appearance.clean(npcIdentity);
   if(hero&&player.moving&&typeof pose==='string'&&pose.includes('/Walk:')){
     const [dx,dy]=maleMotion.stance(skin,row,pose,h);
@@ -5614,6 +5788,8 @@ function drawCast(skin,row,pose,x,y,h,hero=false,actorId='',npcIdentity=''){
   }
   const support=hero&&player.moving&&maleMotion.gait.adjust(skin,row,pose);
   if(support){pose=support[0];x+=support[1];y+=support[2]}
+  // Preserve the logical pose for shadow, stencil callers and events.
+  // Only castFrame needs the registered appearance alias for the raster.
   const fast=hero&&typeof pose==='string'&&pose.includes('/Run:');
   if(fast){
     const [dx,dy]=maleMotion.runShift(row);
@@ -5733,7 +5909,7 @@ function walkYard19(dt){
 function paintWalker19(){
  const t=walker19;
  const wt=getNpcCombatant('walker21','processingGate');
- if(wt&&(wt.dead||wt.prone||wt.ko||wt.attackPose||wt.hitT>0||wt.movingPose)){
+ if(wt&&(wt.dead||wt.prone||wt.ko||wt.attackPose||wt.hitT>0||wt.movingPose||workerResponse(wt)!==null)){
   return drawHumanCombatant(wt,wt.x,wt.y,armorSize*t.scale,false,false);
  }
  drawCast(t.skin,t.row,t.pose,t.x,t.feet,armorSize*t.scale,false,'walker21',window.SERVANTS_NPCS.walker.appearance);
@@ -6381,7 +6557,7 @@ function renderScene16(dt=0){
    ...crew.map(t=>{
      const ct=getNpcCombatant(t.id,'processingGate');
      const dead=!!ct?.dead;
-     const customDraw=ct&&(dead||ct.prone||ct.ko||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose);
+     const customDraw=ct&&(dead||ct.prone||ct.ko||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose||workerResponse(ct)!==null);
      return {
        y:maleMotion.corpseDepth(ct,t.feet),
        draw:()=>customDraw
@@ -6585,6 +6761,7 @@ function renderVitals(){renderVitalsCE16()}
 function renderSlot(){
  if(pack18)return;
  const id=handAction(state),attack=unarmed(id),info=goods[id],battle=inBattle();
+ if(info?.weapon)window.actorTakes?.prepare(playerSkin(),id);
  const mode=attack&&currentMode(id),aimed=mode?.aimed;
  syncAttackMode();
  $('#slotart').innerHTML=attack?'':icon(id);
@@ -7028,8 +7205,16 @@ function inventory(selection){
  function paint(){
   const cv=portrait.firstChild,g=cv.getContext('2d');
   g.clearRect(0,0,440,680);g.imageSmoothingQuality='high';
-  const gun=maleMotion.held();
-  castFrame(g,playerSkin(),angle,gun?maleMotion.idle(gun,0):0,220,605,maleMotion.authored(gun)?414:gun?495:516,state.appearance);
+  const gun=maleMotion.held(),skin=playerSkin();
+  // Start both actual hand slots before the pack closes. No gate waits
+  // for the optional pages. Repaint only this open inventory and hand.
+  for(const id of state.hands)if(goods[id]?.weapon)window.actorTakes?.prepare(skin,id);
+  const heldPose=window.actorTakes?.portrait?.(skin,gun,()=>{
+   if(entry===pack18&&modal.open&&root.isConnected&&skin===playerSkin()&&gun===maleMotion.held())paint();
+  });
+  const pose=heldPose===undefined?(gun?maleMotion.idle(gun,0):0):(heldPose||0);
+  const size=heldPose||maleMotion.authored(gun)?414:gun&&heldPose!==null?495:516;
+  castFrame(g,skin,angle,pose,220,605,size,state.appearance);
   cv.dataset.armed=String(gun);
 
   cv.dataset.skin=playerSkin();cv.dataset.row=angle;
@@ -7228,6 +7413,7 @@ function inventory(selection){
   if(closePopup){closePopup();ignore=true;return}
   const src=e.target.closest('[data-loot]');if(!src?.dataset.loot)return;
   endGesture();
+  if(!command&&goods[src.dataset.loot]?.weapon)window.actorTakes?.prepare(playerSkin(),src.dataset.loot);
   gesture={src,pointer:e.pointerId,x:e.clientX,y:e.clientY};
   root.setPointerCapture(e.pointerId);
   if(command)gesture.timer=setTimeout(()=>{

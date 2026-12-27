@@ -96,14 +96,28 @@ const maleMotion = (() => {
    [[-.08,.04,0,-.69,-.44,-1.24,-2.8,-1.5,-.4,0],[.25,.15,0,.2,.35,.8,1.2,.6,.1,.15]],
    [[.7,.8,0,.1,-.65,-.6,-2.2,-1.3,0,.4],[.25,0,0,0,-.15,-.35,-.45,-.2,0,.2]]
   ]
+  // Residual shoe roll in a rear diagonal view. One periodic curve per
+  // gait, mirrored half a cycle for the other heading. The mean is zero
+  // before rounding. Pixel offsets at size 148, from animation/sole_roll.py.
+  const rearWalk=[
+   [0.405,0.183,0.011,-0.138,-0.281,-0.324,-0.161,0.123,0.266,0.081,-0.309,-0.548,-0.39,0.06,0.46,0.562],
+   [-1.216,-1.234,-0.622,0.222,1.099,1.482,0.978,0.297,0.381,0.74,0.206,-0.89,-1.073,-0.207,0.248,-0.411]
+  ]
+  const rearRun=[
+   [0.113,-0.04,-0.178,-0.26,-0.282,-0.274,-0.272,-0.283,-0.281,-0.228,-0.111,0.044,0.182,0.262,0.282,0.272,0.268,0.28,0.279,0.228],
+   [-0.556,-0.269,-0.379,-0.257,0.606,1.659,1.77,0.592,-0.982,-1.829,-1.739,-1.299,-0.86,-0.15,0.988,1.928,1.793,0.589,-0.64,-0.963]
+  ]
   function adjust(skin,row,pose){
    if(mode==='original'||skin!=='Vault')return null
    const facing=row<3?1:-1,v=row<3?row:5-row,sign=v-1,scale=armorSize/148
    if(typeof pose==='string'){
     if(!stride||!pose.startsWith('free/Run:')||Math.sign(stride.x)!==facing)return null
-    const j=(+pose.slice(9)+2)%10
+    const k=+pose.slice(9),j=(k+2)%10
     const w=mode==='plant'?1:.58
-    return [pose,w*roll[v][0][j]*facing*scale,w*roll[v][1][j]*scale]
+    const t=(k+(facing<0?10:0))%20,rear=v===0&&mode==='plant'
+    const x=w*roll[v][0][j]+(rear?rearRun[0][t]:0)
+    const y=w*roll[v][1][j]+(rear?rearRun[1][t]:0)
+    return [pose,x*facing*scale,y*scale]
    }
    const a=track
    if(!a||a.actor!==player||pose<1||pose>16||player.running)return null
@@ -122,6 +136,10 @@ const maleMotion = (() => {
    // route. Never compensate a full reversed lateral step.
    const dx=x*sub+(same?limit(tx,-3,3)*lock:0)
    const dy=y*sub+limit(ty,-3.8,3.8)*(.45+.55*lock)
+   if(v===0&&same&&mode==='plant'){
+    const t=(k+(facing<0?8:0))%16,gain=scale*Math.min(1,lock*1.5)
+    return [1+k%16,dx+rearWalk[0][t]*gain*facing,dy+rearWalk[1][t]*gain]
+   }
    return [1+k%16,dx,dy]
   }
   return {select,advance,adjust,clear,get mode(){return mode}}
@@ -139,11 +157,11 @@ const maleMotion = (() => {
   }
   stride.phase+=distance/interval;
   stride.x=dx/distance;stride.y=dy/distance;stride.interval=interval;
-  // Land at 4 and 9. Crossing tests survive skipped plates and split hexes.
-  while(stride.phase>=stride.next*5-1){
-   const right=stride.next++%2===0;
-   audio.play('step',right?'R':'L');
-  }
+  // Keep the contact record through skipped plates and split hexes.
+  // The initial right plant and the 4/9 crossings have no audio cue.
+  const first=stride.next;
+  while(stride.phase>=stride.next*5-1)stride.next++;
+  if(stride.next!==first)return {first,count:stride.next-first};
  }
  function runPose(id){
   if(player.moving){
@@ -230,12 +248,22 @@ const maleMotion = (() => {
   return !!window.mapperSession?.tactics&&inBattle()&&t.hostile&&!t.dead&&
     !!humanFrames[t.skin]&&authored(t.weapon);
  }
+ // The guard already plays a complete firearm cycle. Other armed
+ // residents have their own fitted versions of those same clips.
+ // City sheets, squad replies and companions own separate selectors.
+ function guardBanks(t){
+  if(t.skin==='Combat')return true;
+  if(!t.isNpc||t===state.companion||window.mapperSession?.tactics)return false;
+  const bank=humanFrames[t.skin],f=family(t.weapon);
+  return !!bank?.[f+'/Equip']&&!!bank[f+'/Idle']&&!!bank[f+'/Walk']&&
+   (pistol(t.weapon)?!!bank[f+'/High']:!!bank[f+'/Raise']&&!!bank[f+'/Fire']);
+ }
  function equipped(t){
-  return fieldFighter(t)||t.skin==='Combat'&&authored(t.weapon)&&family(t.weapon)!=='spear'&&
+  return fieldFighter(t)||guardBanks(t)&&authored(t.weapon)&&family(t.weapon)!=='spear'&&
     (t.hostile&&inBattle()||(guards.get(t)?.amount||0)>0);
  }
  function dress(t,dt){
-  if((t.skin!=='Combat'&&!fieldFighter(t))||t.dead||!authored(t.weapon)||family(t.weapon)==='spear')return;
+  if(t.dead||!authored(t.weapon)||family(t.weapon)==='spear'||(!guardBanks(t)&&!fieldFighter(t)))return;
   const ready=inBattle()&&t.hostile;
   const old=guards.get(t)?.amount||0;
   const amount=t.attackPose && ready ? .36 : Math.min(.36,Math.max(0,old+(ready?dt:-dt)));
@@ -247,7 +275,7 @@ const maleMotion = (() => {
   if(f==='spear'&&fieldFighter(t)){
    if(a?.attacker===t&&a.kind==='npcPunch'&&a.weapon){
     const key=a.t<a.wind?Math.floor(3*a.t/a.wind):3+Math.floor(6*(a.t-a.wind)/(a.span-a.wind));
-    return frame(id,'Thrust',Math.min(8,key));
+    return (a.fieldReach||'spear/Thrust')+':'+Math.min(8,key);
    }
    return t.movingPose?walk(id,t.movingPose-1):idle(id,0);
   }
@@ -276,7 +304,12 @@ const maleMotion = (() => {
    // Only some banks include a two-handed or pistol hit. Stay armed
    // through the ordinary impact jolt on outfits without that clip.
    if(t.hitT>0&&amount>.24&&humanFrames[t.skin]?.[f+'/React'])return recoil(id,t.hitT>.21||t.hitT<.07?200:201);
-   if(amount<.36&&!reduced)return equip(id,Math.min(5,Math.floor(amount/.06)));
+   if(amount<.36&&!reduced){
+    const i=Math.min(5,Math.floor(amount/.06));
+    // Match the seated support hand used by drawCast, also on the rim.
+    if(i===5&&f==='huntingRifle'&&['Metal','Leather','Jacket'].includes(t.skin))return idle(id,0);
+    return equip(id,i);
+   }
    if(t.movingPose)return frame(id,'Walk',(t.movingPose-1)%8);
    return frame(id,'Idle',0);
   }
@@ -336,6 +369,8 @@ const maleMotion = (() => {
   combatPages.blit(g,sheets.at(-2),u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
  }
  function draw(g,skin,row,pose,x,y,h){
+  if(pose[0]==='@'&&window.actorTakes.native(skin,pose))pose=pose.slice(1);
+  if(pose[0]==='@')return window.actorTakes.draw(g,skin,row,pose,x,y,h);
   const [page,u,v,w,a,ox,oy]=rect(skin,row,pose),s=h/232.5/(skin==='Vault'?1.5:1);
   const image=(pose.includes('/Run:')?runPages:sheets)[page];
   if(!image)throw Error('Unavailable motion page '+[skin,pose,row,page].join('/'));
@@ -421,8 +456,23 @@ const maleMotion = (() => {
  function origin(){
   return [Math.round(player.x-facing()*duelOffset()),Math.round(player.y)];
  }
+ // Hold the first emitted point throughout the energy packet. Later
+ // recoil frames must not move the origin of an existing projectile.
+ function guardMuzzle(a){
+  const t=a.attacker;
+  if(!t||!equipped(t))return null;
+  const key=pistol(a.weapon)?'pistol/High':family(a.weapon)+'/Fire';
+  const cell=humanFrames[t.skin]?.[key]?.[pistol(a.weapon)?3:0]?.[t.dir];
+  if(!Number.isFinite(cell?.[7])||!Number.isFinite(cell[8]))return null;
+  const s=armorSize*(t.scale||.90)/232.5;
+  return [Math.round(t.x)+cell[7]*s,Math.round(t.y)+cell[8]*s];
+ }
  function point(a,pose=attack(a),at=7){
   const skin=playerSkin(),row=heading(player.dir,player.row);
+  if(a?.mode?.weapon==='rocketLauncher'||a?.mode?.weapon==='flamer'){
+   const mark=window.actorTakes?.muzzle?.(a,skin,row,origin());
+   if(mark)return mark;
+  }
   const data=rect(skin,row,pose),s=armorSize*(skin==='T51b'?1:.94)/232.5;
   const [x,y]=origin();return [x+data[at]*s,y+data[at+1]*s];
  }
@@ -430,16 +480,49 @@ const maleMotion = (() => {
  // projectile drawn here, anchored to both measured endpoints of the last grip.
  function flight(a){
   if(!a?.mode?.throwing||!a.motion||a.t<a.motion.release||a.contact)return;
-  const z=frame('spear','Throw',4),tip=point(a,z);
+  const row=heading(player.dir,player.row);
+  const cast=window.actorTakes?.projectile(a,playerSkin(),row,origin());
+  const tip=cast?.tip??point(a,frame('spear','Throw',4));
   const f=a.target||activeTarget()||state.combat.foe,t=(a.t-a.motion.release)/(a.wind-a.motion.release);
   const [tx,ty]=targetAimPoint(a.wall||window.traceWall(player,f)||f,a.high);
-  const row=heading(player.dir,player.row);
-  const [u,v,w,h,px,py]=spearFlight[row];
-  const s=armorSize*(playerSkin()==='T51b'?164/170:.94)/232.5;
+  const [u,v,w,h,px,py]=cast?.cell??spearFlight[row];
+  const s=cast?.scale??(armorSize*(playerSkin()==='T51b'?164/170:.94)/232.5);
   ctx.save();ctx.translate(tip[0]+(tx-tip[0])*t,tip[1]+(ty-tip[1])*t-armorSize*.18*Math.sin(t*Math.PI));
   ctx.rotate(facing()*t*.21);
-  ctx.drawImage(sheets.at(-1),u,v,w,h,-px*s,-py*s,w*s,h*s);
+  ctx.drawImage(cast?.image??sheets.at(-1),u,v,w,h,-px*s,-py*s,w*s,h*s);
   ctx.restore();
+ }
+ // Survivor fall. The existing strike owns the entire interval.
+ // End on the existing ground pose, with no serialized timers, movement,
+ // turn extension or second impact. Imported prone actors start on the floor.
+ const falls=new WeakMap(),landed=new WeakSet();
+ function beginFall(a,t){
+  // A downed companion already owns the whole wait after the attack.
+  // No extra wait, prone flag, saved phase or damage event is needed.
+  const partner=t===state.companion&&t.downed&&a?.kind==='wait';
+  if(reduced||t.isRat||t.isDog||t.dead||t.ko>0||(!partner&&(!t.isNpc||!t.prone))||
+     !['Vault','Combat','Metal','Leather','Jacket','Peasant','T51b'].includes(t.skin))return;
+  const front=t.faceDown,clip=front?'Forward':'Back',count=front?6:10;
+  // Keep the regular .67 s cap. On an empty-hand punch battleTick
+  // holds exactly at contact. That first sample and nine intervals
+  // fit the ten back keys between .300 and .667 at 25 Hz.
+  const wind=partner?0:a.wind,span=Math.min(.67,a.span-wind);
+  const held=!partner&&a.kind==='punch'&&!a.mode?.weapon&&a.t===wind;
+  if(!(span>=count/25||held&&span>(count-1)/25)||
+     humanFrames[t.skin]?.['body/'+clip]?.length!==count)return;
+  falls.set(a,{target:t,front,clip,span,count,wind,partner});
+  landed.add(t);
+ }
+ function shadeFall(g,t,skin,row,pose,h){
+  if((t.prone||t.downed)&&landed.has(t))shade(g,skin,row,pose,h);
+ }
+ function falling(a,t){
+  const f=falls.get(a);
+  if(!f||f.target!==t||t.dead||t.faceDown!==f.front||reduced)return null;
+  if(f.partner?(!t.downed||t!==state.companion):!t.prone)return null;
+  const elapsed=a.t-f.wind;
+  if(elapsed<0||elapsed>=f.span)return null;
+  return body(f.clip,Math.min(f.count-1,Math.floor(f.count*elapsed/f.span)));
  }
  // Capture only confirmed lethal crossings. Wind-up uses the already rolled
  // outcome for intact anticipation. Health, effects and cues stay at contact.
@@ -527,12 +610,39 @@ const maleMotion = (() => {
   g.restore();
  }
  function shade(g,skin,row,pose,h){
+  if(pose[0]==='@'&&window.actorTakes.native(skin,pose))pose=pose.slice(1);
+  if(pose[0]==='@')return window.actorTakes.draw(g,skin,row,pose,0,0,h,true);
   const cell=humanLayers[skin]?.shadows[pose]?.[row];
   if(!cell)return false;
   overlay(g,skin,cell,h);return true;
  }
  function discharge(g,skin,row,pose,h,a){
-  if(!a?.contact||a.kind!=='pistol'||a.result?.fumble||goods[a.mode.weapon].weapon.energy)return;
+  if(!a?.contact||a.result?.fumble)return;
+  if(a.kind==='npcShoot'){
+   if(emit(a)>=.08||goods[a.weapon]?.weapon?.energy)return;
+   const light=humanLayers[skin]?.lights[pose]?.[row];
+   if(light)overlay(g,skin,light,h,reduced?.28:1);
+   return;
+  }
+  if(a.kind!=='pistol')return;
+  if(pose.startsWith('@heavy/Flame:')){
+   window.actorTakes.jet(g,a,skin,row,pose,h,origin());
+   return;
+  }
+  if(pose.startsWith('@heavy/Burst:')||pose.startsWith('@heavy/Single:')){
+   if(Number(pose.split(':')[1])<2*a.mode.shots)window.actorTakes.discharge(g,skin,row,pose,h);
+   return;
+  }
+  if(pose.startsWith('@rocketLauncher/Launch:')){
+   window.actorTakes.discharge(g,skin,row,pose,h);
+   return;
+  }
+  if(goods[a.mode.weapon].weapon.energy)return;
+  if(pose[0]==='@'&&window.actorTakes.native(skin,pose))pose=pose.slice(1);
+  if(pose[0]==='@'){
+   if(emit(a)<.08)window.actorTakes.discharge(g,skin,row,pose,h);
+   return;
+  }
   const cell=humanLayers[skin]?.lights[pose]?.[row];
   if(cell&&emit(a)<.08)overlay(g,skin,cell,h,reduced?.28:1);
  }
@@ -595,7 +705,7 @@ const maleMotion = (() => {
    sample,stop:reset
   };
  }
- return {gait,runningPages,readyPages,legacy,recoil,guardPose,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shotDeath,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ return {beginFall,falling,shadeFall,gait,runningPages,readyPages,legacy,recoil,guardPose,guardMuzzle,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shotDeath,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
 })();
 
 // Prepare only pages relevant to this district, off the combat path. Page

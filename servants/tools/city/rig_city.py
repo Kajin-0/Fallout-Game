@@ -51,6 +51,10 @@ def joint(v,mask,height):
 class Actor(Camera):
     def __init__(self,name,ppm=153):
         super().__init__(name,ppm)
+        self.bind_body(name)
+
+    def bind_body(self,name):
+        # Isolated studies can supply a body partition without a display proxy.
         self.v[:,:2]*=-1
         self.shoulder,self.hip,self.width=specs[name]
         v=self.v

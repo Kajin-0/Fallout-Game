@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<title>Servants of the Gate · Animation review</title>
+<link rel="stylesheet" href="review.css">
+<script defer src="Film/Chapters.js"></script>
+<script defer src="Book.js"></script>
+<script defer src="review.js"></script>
+</head>
+<body>
+<header>
+ <div class="brand"><span class="stamp">A02</span><div><span class="eyebrow">Servants of the Gate</span><h1>Animation review</h1></div></div>
+ <nav aria-label="Review sections">
+  <button data-tab="film" aria-current="page">First look</button>
+  <button data-tab="player">Frame comparison</button>
+  <button data-tab="cases">Review notes</button>
+  <a class="study" href="Yard/Start.html?from=review">Hammer &amp; short stick ↗</a>
+ </nav>
+ <div class="edition"><i></i> Offline <small>F04 / A02</small></div>
+</header>
+<main>
+<section id="film">
+ <div class="feature">
+  <div class="theater">
+   <video muted playsinline preload="metadata" controls id="reel" src="Film/First-look.mp4"></video>
+   <div class="transport">
+    <button id="playFilm" class="primary">Play film</button>
+    <button id="lastFilm" title="Previous frame">−1</button>
+    <button id="nextFilm" title="Next frame">+1</button>
+    <button id="rateFilm">1× speed</button>
+    <button id="loopFilm" aria-pressed="false">Loop shot</button>
+    <span id="reelTime"></span>
+    <a href="Film/First-look.mp4">Open MP4 ↗</a>
+   </div>
+   <div class="selection">
+    <p class="eyebrow" id="cutKind"></p>
+    <h2 id="cutName"></h2>
+    <div class="split"><div><h3>Reproduce</h3><p id="cutStep"></p></div>
+     <div><h3>Watch for</h3><p id="cutWhy"></p></div></div>
+    <button id="cutJump">Compare actor frames ↗</button>
+   </div>
+  </div>
+  <aside>
+   <div class="railTitle"><div><h2>Shot list</h2><p id="total"></p></div><button id="playAll">From start</button></div>
+   <div id="chapters" aria-label="Select a shot"></div>
+  </aside>
+ </div>
+ <p class="foot">Matched game captures at 25 frames per second. The left view is F04. The right view shows the A02 changes. Equipment, targets and saves are set up for repeatable tests. No soundtrack.</p>
+ <p class="foot"><a class="study" href="Film/Equipment-yard.mp4">Watch the hammer and short stick studies ↗</a> · The classic actor sheets include both families. Neither has an equipped weapon route in this build.</p>
+</section>
+<section id="player" hidden>
+ <div class="filters">
+  <label>Outfit<select id="who"></select></label>
+  <label>Equipment<select id="arm"></select></label>
+  <label>Action<select id="verb"></select></label>
+  <div><span class="label">Facing · inferred</span><div class="group" id="directions"></div></div>
+  <button id="allRows" aria-pressed="false">Six views</button>
+ </div>
+ <div class="toolbar">
+  <div class="group"><button id="low" aria-pressed="true">Original</button><button id="high">Remaster</button></div>
+  <div class="group" id="zoom"><button data-zoom="1" aria-pressed="true">1×</button><button data-zoom="2">2×</button><button data-zoom="4">4×</button></div>
+  <button id="reset" title="Restore all three panes to the locked origin">Recenter</button>
+  <button id="shades" aria-pressed="true">Baked shadow</button>
+  <label>Overlay on A02<select id="overlay"><option value="off">None</option><option value="before">F04</option><option value="source">Source</option></select></label>
+  <input type="range" min="0" max="100" step="5" value="45" id="opacity" aria-label="Overlay opacity" disabled>
+ </div>
+ <div id="heads">
+  <div><em>01</em><strong id="sourceName">Original</strong><span id="sourceFrame"></span></div>
+  <div><em>02</em><strong>F04</strong><span id="beforeFrame"></span></div>
+  <div><em>03</em><strong>A02</strong><span id="afterFrame"></span></div>
+ </div>
+ <div id="panes"><canvas id="show" aria-label="Three synchronized actor views"></canvas><div id="busy" role="status" hidden>Loading local plates…</div></div>
+ <div id="ruler"><canvas id="keys" aria-label="Key starts, aligned to game time"></canvas><input type="range" min="0" max="1000" value="0" id="scrub" aria-label="Time in this action"></div>
+ <div class="transport">
+  <button id="play" class="primary">Pause</button>
+  <button id="prev" title="Previous exposure">−1</button><button id="next" title="Next exposure">+1</button>
+  <div class="group" id="speed"><button data-speed=".25">0.25×</button><button data-speed="1" aria-pressed="true">1×</button></div>
+  <button id="repeat" aria-pressed="true">Loop</button>
+  <span id="clock"></span><span id="phase"></span><div id="events"></div>
+ </div>
+ <div class="info">
+  <div><h3>Game command</h3><p id="instructions"></p><p id="status"></p></div>
+  <div><h3>Source row</h3><p id="guide"></p><p id="sourceWarning"></p></div>
+  <div><h3>Playback</h3><p>Space plays or pauses. Left and right step between recorded changes. Drag to pan all three views together. Select an event to freeze there.</p></div>
+ </div>
+ <details><summary>How to read the comparison</summary>
+  <p>The actor panes use the exact registered body cells in the tested builds. The linked shadow layer appears only where available. The film shows the composed world, dynamic shadows, lights, projectiles and targets. Walking is shown in place at the two-hex sampling times. The fixed cross marks the common registration origin. Zoom and pan are shared across the row.</p>
+  <p>F04 and A02 use the recorded game clock. The original Vault 13 sheet shows the class and sequence for all five outfits. Original sheet times are inferred from the game interval and event marks. The remaster is optional detail evidence. Missing blocks stay blank. Facing names follow the project’s inferred six-row convention. Idle and hit comparisons use the active frames of the corresponding body gesture.</p>
+  <p>Vertical bars in the three tracks mark cell starts. Gold ticks mark recorded events. Events are resolved by the game. An actor can change at the next observed tick. A displayed difference in selected frames does not measure anatomical quality.</p>
+ </details>
+</section>
+<section id="cases" hidden>
+ <p class="eyebrow">Review guide</p>
+ <h2>What to inspect</h2>
+ <p class="intro">Start at normal speed. Use the close views to check a particular contact or an unresolved overlap. The controls open the matching shot or freeze the selected comparison.</p>
+ <div id="cards"></div>
+</section>
+<noscript>The offline review needs JavaScript. Open Film/First-look.mp4 directly to watch the comparison.</noscript>
+</main>
+</body>
+</html>

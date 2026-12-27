@@ -6,15 +6,16 @@ const cityCast = (() => {
   const has = skin => Object.hasOwn(cityFrames, skin);
   async function load() {
     await Promise.all([
+      window.poseResponses?.load('Vault13Female',153),
       loadImage('City portraits', 'art/city/portraits.webp', 60000).then(img => { portraits = img; }),
       ...Object.entries(cityPages).map(async ([skin, url]) => {
         sheets[skin] = await loadImage(skin, url, 60000);
       })
     ]);
   }
-  function paint(g, skin, rect, x, y, scale) {
+  function paint(g, skin, rect, x, y, scale, page=sheets[skin]) {
     const [u,v,w,h,ox,oy] = rect;
-    combatPages.blit(g,sheets[skin],u,v,w,h,x-ox*scale,y-oy*scale,w*scale,h*scale);
+    combatPages.blit(g,page,u,v,w,h,x-ox*scale,y-oy*scale,w*scale,h*scale);
   }
   // An eight-key stride is longer than a single AI step. Carry phase across
   // hexes without putting renderer data in saves or changing movement cost.
@@ -38,23 +39,25 @@ const cityCast = (() => {
       const rising=a?.kind==='npcStand'&&a.attacker===t;
       return ['fall',rising?Math.max(0,9-Math.floor(10*a.t/a.span)):9];
     }
-    if (t.attackPose && a?.attacker === t) {
-      if (t.skin==='Vault13Female' && a.kind==='npcPunch') {
+    const reply=window.actorTakes?.cityAttack?.(t);
+    const attack=reply||a;
+    if ((reply||t.attackPose) && attack?.attacker === t) {
+      if (t.skin==='Vault13Female' && attack.kind==='npcPunch') {
         // Three preparation keys. Contact begins on key 3. Hold through the
         // impact tick, then follow through and recover before the AI handoff.
-        if (a.t<a.wind) return ['punch',Math.floor(a.t*3/a.wind)];
-        const recovery=a.wind+.076;
-        const k=a.t<recovery ? 3 : 4+Math.floor(5*(a.t-recovery)/(a.span-recovery));
+        if (attack.t<attack.wind) return ['punch',Math.floor(attack.t*3/attack.wind)];
+        const recovery=attack.wind+.076;
+        const k=attack.t<recovery ? 3 : 4+Math.floor(5*(attack.t-recovery)/(attack.span-recovery));
         return ['punch',Math.min(8,k)];
       }
-      const shoot = t.attackPose === 'shoot';
+      const shoot = reply ? reply.kind === 'npcShoot' : t.attackPose === 'shoot';
       // Some recruits have a single attack bank. After a drop use
       // their own balance step so an empty hand stays empty.
       if (!cityFrames[t.skin][shoot?'shoot':'punch'])
-        return ['walk', a.t<a.wind*.6 ? 0 : a.t<a.wind+.11 ? 1 : 0];
-      const hold = shoot ? Math.max(.13, a.energyHold || 0) : .13;
-      const k = a.t < a.wind*.46 ? 0 : a.t < a.wind-(shoot ? 0 : .04) ? 1 :
-        a.t < a.wind+hold ? 2 : 3;
+        return ['walk', attack.t<attack.wind*.6 ? 0 : attack.t<attack.wind+.11 ? 1 : 0];
+      const hold = shoot ? Math.max(.13, attack.energyHold || 0) : .13;
+      const k = attack.t < attack.wind*.46 ? 0 : attack.t < attack.wind-(shoot ? 0 : .04) ? 1 :
+        attack.t < attack.wind+hold ? 2 : 3;
       return [shoot ? 'shoot' : 'punch', k];
     }
     if (t.hitT > 0) return ['hit', t.hitT > .208 ? 0 : t.hitT > .095 ? 1 : 2];
@@ -63,14 +66,15 @@ const cityCast = (() => {
   }
   function world(t,x,y,h,hovered,g=ctx,mask=false) {
     const [clip,key] = sample(t);
-    const [image,shadow] = cityFrames[t.skin][clip][key][t.dir ?? 2];
+    const pose=window.poseResponses?.frame(t.skin,t);
+    const [image,shadow] = pose?.layers||cityFrames[t.skin][clip][key][t.dir ?? 2];
     const scale = castHeight(t.skin,h)/284;
     const stride=clip==='walk' && strides.get(t);
     if (stride && stride.action===state.combat.action) {
       x+=stride.x;
       y+=stride.y;
     }
-    if(!mask)paint(g,t.skin,shadow,x,y,scale*2);
+    if(!mask)paint(g,t.skin,shadow,x,y,scale*2,pose?.page);
     g.save();
     if (hovered) {
       const attack = !t.dead && (yardMode16 === 'attack' || field.classList.contains('attack-mode'));
@@ -78,9 +82,9 @@ const cityCast = (() => {
       g.shadowBlur = 3;
       for (const [dx,dy] of [[-1.6,0],[1.6,0],[0,-1.6],[0,1.6]]) {
         g.shadowOffsetX=dx;g.shadowOffsetY=dy;
-        paint(g,t.skin,image,x,y,scale);
+        paint(g,t.skin,image,x,y,scale,pose?.page);
       }
-    } else paint(g,t.skin,image,x,y,scale);
+    } else paint(g,t.skin,image,x,y,scale,pose?.page);
     g.restore();
   }
   function frame(g,skin,row,pose,x,y,h) {
