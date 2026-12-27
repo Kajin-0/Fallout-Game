@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import * as X from '../project.mjs'
 import * as W from '../world.mjs'
+import {outdoors,sectors} from '../frontier/camps.mjs'
 import {compose} from '../frontier/world.mjs'
 import {apronProject,districts} from '../frontier/apron.mjs'
 import {describePages,plan} from '../motion.mjs'
@@ -46,6 +47,26 @@ function add(map,base,kind,id=map.id,prefix='',people=map.actors||[]){
 legacy.forEach((m,i)=>add(m,reg,'Mile Nine','workshop-'+['original','a','b'][i]))
 for(const map of dry.maps)add(map,X.registry(reg,dry),'Dry Wells','dry-'+map.id,'dry-')
 for(const map of root.maps)add(map,complete,'Frontier')
+
+// List the installation union for each kind of wild ground. A play visit
+// streams just the pieces used in that sector. Never preload the union.
+outdoors(root,complete)
+const ground=new Map()
+for(const [id,type] of sectors(root.routes)){
+  const m=X.page(root,id),all=ground.get(type)||{title:m.title,pieces:new Set(),shapes:[]}
+  for(const k of X.manifest(m,complete).pieces)all.pieces.add(k)
+  all.shapes.push(hash(m))
+  ground.set(type,all)
+}
+for(const [type,all] of ground){
+  const pieces=[...all.pieces].sort(),shape=hash(all.shapes)
+  const sourceRGBA=pieces.reduce((n,k)=>{
+    const [w,h]=complete.get(k).pixels||[0,0]
+    return n+w*h*4
+  },0)
+  regions['ground-'+type]={title:all.title,kind:'Wilderness union',addresses:all.shapes.length,
+    shape,pieces,sourceRGBA,links:[],...crew([],pieces.map(k=>'kit/'+complete.get(k).art))}
+}
 
 // Include the district art and the exact additional specialist pages that
 // runtime.js pins for synchronous original district crossings. Load this

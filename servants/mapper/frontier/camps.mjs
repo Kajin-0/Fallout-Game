@@ -13,9 +13,13 @@ const clay=['alkali','pitted-marl','broken-mud-plates','hardpan-crack','crack']
 const lane=['rut','worn-pack-road','pebble-bed','tread','faded-pack-road']
 const bed=['paddock','dark-loess','stamped-grit','backfill','shallow-cut']
 const moss=['rutted','moss-gravel','bedrock','large-shingle','hill-crest-stone']
-const families={sage:'sage',farm:'farm',salt:'salt',pine:'pine',scree:'pine',wash:'sage'}
-const titles={sage:'Sage country',farm:'Outlying farms',salt:'Lahontan flats',pine:'Juniper bench'}
+const shingle=['broken-scree-line','coarse-scree-apron','shallow-cut','fine-scree','two-stones']
+const mud=['quartz-furrow','rippled-mud','gully-bend','rippled-mud','pocked-silt']
+const titles={sage:'Sage country',farm:'Outlying farms',salt:'Lahontan flats',pine:'Juniper bench',
+  scree:'Wind gap',wash:'High-water line'}
 const secondary={
+  wash:['green-reeds','splayed-salt-spines','salt-bush','thorns'],
+  scree:['pale-split-stone','loose-ironstone','stones','cobble-bank'],
   sage:['thorns','brush','dry-plant','pointed'],
   salt:['stones','splayed-salt-spines','salt-bush','thorns'],
   farm:['green-reeds','brush','crop-ears','pointed'],
@@ -23,8 +27,8 @@ const secondary={
 }
 const marker=(name,desc)=>({...way(name,desc),landmark:'Survey · F2'})
 export function sector(reg,id,seed,type){
-  const family=families[type]
-  ensure(family,'Unknown outdoor terrain')
+  const family=type
+  ensure(Object.hasOwn(titles,type),'Unknown outdoor terrain')
   const b=plot(reg,id,titles[family],1920,1120)
   const {m}=b,rand=mix(seed^hash(id))
   const full=reg.has('tied-track')
@@ -34,6 +38,11 @@ export function sector(reg,id,seed,type){
       ['field',bed,.7],['spill',ash,.64],['lane',lane,.83],['meadow',['wild-lawn'],.44]]){
       for(const proto of items)if(proto!=='loam'&&reg.has(proto))band[proto]=[key,density]
     }
+    const seam=(set,key,amount)=>{
+      for(const item of set)if(reg.has(item))band[item]=[key,amount]
+    }
+    if(family==='wash')seam(mud,'field',.94)
+    if(family==='scree')seam(shingle,'spill',.86)
     m.banks=band
   }
   const choose=(options,fallback='grit')=>{
@@ -45,6 +54,20 @@ export function sector(reg,id,seed,type){
   // The sharp rim, field edges and trees follow the ground, not a scatter pass.
   b.paint((u,v,p)=>{
     const track=5+(u>elbow&&u<elbow+5?turn:0)
+    // The flood bed crosses the footpath, with a shingle bar pushed up
+    // on the outside of the bend. The high trail cuts between two ribs.
+    if(family==='wash'){
+      const river=1+turn*Math.sin((v-2)*.44)+elbow/8
+      const d=u-river
+      if(Math.abs(d)<1.25)return choose(mud,'tread')
+      if(d>1&&d<2.55)return choose(ash,'scree')
+      if(v!==track)return choose(d<0?dirt:clay,'grit')
+    }
+    if(family==='scree'){
+      const ledge=5+turn*Math.cos((u-elbow)/3)
+      if(Math.abs(v-ledge)>2.1)return choose(moss,'shale')
+      if(v!==track)return choose(shingle,'scree')
+    }
     if(v===track||v===track+1&&u<elbow&&rand()<.38)return choose(lane,'rut')
     if(family==='farm'){
       if(v>=7&&v<=10&&u+v<13)return choose(bed,'tread')
@@ -77,7 +100,39 @@ export function sector(reg,id,seed,type){
   }
   const blocks={...heavy,foot:[60,27]}
   const trunk={...narrow,foot:[25,14]}
-  if(family==='sage'){
+  if(family==='wash'){
+    // A dry siphon pulled apart by a short violent flood. Reeds and
+    // stranded debris stop at the same high mark on the western bank.
+    group('torn-tree',439,449,{...trunk,scale:1.2,...look('Strainer','A tin lunch pail dangles by its handle, six feet above the dust.')})
+    site('earth-line',567,468,flat)
+    site('spout',603,409,{...narrow,...look('Intake','Wet inside. The water table is still above the foot valve.')})
+    site('buried-pipe',716,449,flat)
+    site('mounds',830,502,low)
+    group('cobble-bank',1022,370,low,4)
+    site('ground-crack',1376,424,low)
+    group('sump',1242,830,{...low,...look('Outlet','Same bolts as the upper pipe. The whole bend came off and washed down here.')},2)
+    site('earth-line',1167,886,flat)
+    site('sunk-wheel',1377,915,low)
+    site('green-reeds',1035,795,flat)
+    group('snag',555,958,trunk,1)
+    group('rock',1490,734,blocks,2)
+  }else if(family==='scree'){
+    // Old mule trail at the saddle. Two groups of outcrops just break
+    // each other's line of sight, while a pack animal can turn between.
+    group('cone-rock',374,500,{...blocks,scale:1.38})
+    group('rock',560,436,blocks,2)
+    site('pale-split-stone',650,425,low)
+    site('rock-cairn',797,424,{...low,...look('Stone duck','A flat stone juts toward the pass. The return arrow points into a slide.')})
+    site('salt-pinnacle',1110,296,{...blocks,foot:[30,14],scale:1.42})
+    group('crow-rock',1194,338,blocks)
+    site('loose-ironstone',1326,331,low)
+    site('rock-cairn',1364,609,low)
+    group('cone-rock',1448,692,{...blocks,scale:1.15})
+    group('rock',1104,815,{...blocks,scale:1.22},3)
+    site('cobble-bank',994,858,flat)
+    group('crow-rock',476,956,{...blocks,...look('Switchback','Pairs of iron nail holes in the rock. Someone used to bolt down a ladder.')})
+    site('grey-tree',892,932,trunk)
+  }else if(family==='sage'){
     group('cactus',348,446,trunk)
     group('rock',614,517,{...blocks,...look('Rain shadow','The stone is cold on this side. A bedroll has pressed the brush flat.')})
     group('snag',1135,322,trunk,2)
@@ -138,14 +193,18 @@ export function sector(reg,id,seed,type){
 // Only reachable combinations are valid addresses. Resolve from the saved
 // project seed, never trust a proposed zone in a portable file. The bounded
 // page cache carries no inventory, actor snapshots or field geometry changes.
-export function outdoors(root,reg){
-  if(!root.routes)return
-  const pages=new Map()
-  const {cells,spec}=chart(root.routes),legal=new Map()
+export function sectors(routes){
+  const {cells}=chart(routes),legal=new Map()
   cells.forEach((c,i)=>{
     const p=center(i)
-    if(c.rate&&point(p))legal.set(patch(root.routes,p),c.id)
+    if(c.rate&&point(p))legal.set(patch(routes,p),c.id)
   })
+  return legal
+}
+export function outdoors(root,reg){
+  if(!root.routes)return
+  const pages=new Map(),legal=sectors(root.routes)
+  const {spec}=chart(root.routes)
   outdoorPages(root,id=>{
     if(!legal.has(id))return
     if(!pages.has(id)){

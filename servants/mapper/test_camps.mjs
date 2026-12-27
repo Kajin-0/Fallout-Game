@@ -27,12 +27,13 @@ assert.deepEqual(first,after)
 assert.equal(JSON.stringify(root),raw)
 console.log('PASS legal addresses and deterministic reconstruction after eviction',names.length)
 let through=0,approaches=0,changes=0
-const seeds=new Set(),forms=new Set()
+const seeds=new Set(),forms=new Set(),families=new Set()
 for(const k of Object.keys(landTypes).filter(k=>landTypes[k].rate)){
   const ids=names.filter(name=>addresses.get(name)===k)
   assert(ids.length)
   for(let i=0;i<20;i++){
     const n=ids[i%ids.length],seed=Math.floor(rand()*4294967296),m=sector(reg,n,seed,k)
+    families.add(m.title)
     checkContent({maps:[m]})
     const scene=W.compile(m,reg)
     const ends=m.trailEnds.map(pos=>scene.at(W.hex(m,...pos)))
@@ -58,6 +59,45 @@ for(const k of Object.keys(landTypes).filter(k=>landTypes[k].rate)){
     seeds.add(seed);forms.add(hash(JSON.stringify([m.terrain,m.objects])))
   }
 }
+assert.equal(families.size,6)
+console.log('Six field titles',...families)
 assert.equal(seeds.size,120);assert.equal(forms.size,seeds.size)
 console.log('PASS terrain seeds, through walks, marker approaches and persistent changes',
   {uniqueSeeds:seeds.size,differentLayouts:forms.size,through,approaches,changes})
+
+// Cover the actual installed chart too. Seeded tests alone can miss a
+// particular dressing that traps a companion on a map edge.
+const counts={},samples={}
+let safe=0,blind=0,open=0
+for(const [id,type] of addresses){
+  const m=X.page(root,id)
+  assert.equal(m.surface,type)
+  const scene=W.compile(m,reg)
+  const [a,b]=m.trailEnds.map(pos=>scene.at(W.hex(m,...pos)))
+  assert(a&&b&&a.near.length>=3&&b.near.length>=3,id+' rim')
+  assert.equal(scene.islands.length,0,id)
+  const trail=W.route(a,b)
+  assert(trail&&trail.length>4,id)
+  for(const obj of m.objects.filter(o=>o.action)){
+    assert(W.approach(scene,obj,a)&&W.approach(scene,obj,b),id+' '+obj.id)
+  }
+  const wall=scene.layers.shot.find(hit=>hit.flags.sight&&hit.flags.move)
+  assert(wall,id+' must contain solid cover')
+  const from={x:wall.l-60,y:(wall.t+wall.b)/2},to={x:wall.r+60,y:from.y}
+  for(const ch of ['sight','shot','move'])assert(W.ray(scene,ch,from,to),id+' '+ch)
+  blind++
+  for(const cell of a.near)if(!W.ray(scene,'sight',a,cell)){
+    assert(!W.ray(scene,'shot',a,cell))
+    open++
+  }
+  safe++
+  counts[type]=(counts[type]||0)+1
+  samples[type]??=new Set()
+  for(const obj of m.objects)if(!obj.action)samples[type].add(obj.proto)
+}
+const banks=Object.values(samples)
+for(const a of banks)for(const b of banks){
+  if(a!==b)assert([...a].filter(k=>!b.has(k)).length>=3)
+}
+assert.equal(safe,addresses.size)
+console.log('PASS installed grounds, through paths, blocked rays and open departure lanes',{safe,blind,open,counts})
