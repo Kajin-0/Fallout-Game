@@ -20,7 +20,7 @@ boot(async ctx=>{
       const {profile,story}=JSON.parse(initial)
       const attr={...profile,...x.values,traits:x.traits,skills:{...profile.skills,...x.skills}}
       if(x.skills.unarmed)attr.unarmed=x.skills.unarmed
-      Object.assign(state,{profile:attr,story:{...story,...x.s},bag:x.bag,caps:x.caps,clockMin:x.clock,traits:x.traits,
+      Object.assign(state,{profile:attr,story:{...story,...x.s},bag:x.bag,caps:x.caps,foeXP:x.foeXP,clockMin:x.clock,traits:x.traits,
         xpEarned:0,hands:[null,null],reserved:[0,0],armor:null,companion:x.companion,baseStrength:attr.strength,annexStock:null})
       if(x.maxHP)state.maxHP=x.maxHP
       if(x.hp)state.hp=x.hp

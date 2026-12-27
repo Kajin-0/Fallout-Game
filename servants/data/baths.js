@@ -9,6 +9,7 @@
   const help=c=>open(c) && c.d.pillow;
   const credit={quest:'bed',xp:60,reason:'settling Edie’s rent',apply:c=>{c.d.pegHeld=0;}};
   const fates={
+    windowSleep:'I stayed up with Ione’s boy. Edie got the little room and a key of her own.',
     wringer:'Tessa took mornings. Edie has the bed until payday.',
     peg:'The basted coat is still on the step. The dresser spent the night outside.',
     hem:'Edie and the dresser share a room. The rent’s paid in sewing lessons.',
@@ -57,7 +58,7 @@
       ask:'“If I see Mrs. Bellis, what should I tell her?”', simple:'“Hot brick lady. What do I say?”',
       line:'She’s up by the Vault. Tell her I’d still come for supper. Tell her I’d like to come through the front.'},
     {...credit,id:'morgue', when:c=>help(c) && !c.d.bedded && !c.dead('followersMedic',town) &&
-        (c.d.foot || c.d.linSeat || c.d.brickRefused), rep:{followers:1}, karma:6,
+        (c.d.fragile || c.d.foot || c.d.linSeat || c.d.brickRefused), rep:{followers:1}, karma:6,
       ask:'“Lin’s got a seated job. They let you sleep on the premises, too.”',
       simple:'“At the tent you can sit and work.”',
       line:'I know what I’d be washing. Least they won’t complain how I touch them. I’ll do it.'},
@@ -70,7 +71,7 @@
       line:'They voted for me. I charge Citizens extra for a hot towel. They come back twice as often.'},
     {id:'halfHem',when:c=>c.q.bed==='hem',ask:'“How’s your roommate?”',simple:'“She fit?”',
       line:'Taught her to turn a cuff last night. She’s been across half the desert and she’s never had a second shirt.'},
-    {id:'frontDoor',when:c=>['rent','winter','morgue','press'].includes(c.q.bed),
+    {id:'frontDoor',when:c=>['rent','winter','morgue','press','windowSleep'].includes(c.q.bed),
       ask:'“Did you go back for supper?”',simple:'“Dinner good?”',
       line:c=>({rent:'I used the front. Stood there with the knocker in my hand for ten minutes.',
         winter:'We ate in the kitchen. The children will be pleased.',morgue:'I did. She asked about work. Conversation died right there.',

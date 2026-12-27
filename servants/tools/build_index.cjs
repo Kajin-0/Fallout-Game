@@ -39,6 +39,8 @@ ${shell}
 <script src="data/laundry.js"></script>
 <script src="data/squares.js"></script>
 <script src="data/handling.js"></script>
+<script src="data/counterweight.js"></script>
+<script src="data/fieldwork.js"></script>
 <script src="data/dialogs.js"></script>
 <script src="engine/core.js"></script>
 </body>

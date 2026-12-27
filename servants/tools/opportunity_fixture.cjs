@@ -58,13 +58,24 @@ function conditions(t,r){
   if(id==='leftHook')d.teamWrist=1
   if(id==='falseBell')d.oldBreak=1
   if(id==='breadHand')d.catchTray=1
+  if(one('backLoad skid lath glisten pavers buckle proofBoot turnRail ownCut')){s.metBram=true;d.hoist=1}
+  if(id==='ownCut')q.lift='backLoad'
+  if(id==='carryDry')s.griggsPacified=true
+  if(id==='washPay')s.conduitOpened=s.returnGauge=true
+  if(id==='cot')d.breath=1
+  if(id==='breath')d.cellHeat=1
+  if(id==='readDye')d.spun=1
+  if(id==='threadCatch')d.countBraid=1
+  if(one('postage bindBill')){s.waybillFound=true;b.reddingWaybill=1}
+  if(id==='rollTwin'){p.foeXP=true;s.heat=1}
+  if(id==='windowSleep')d.pillow=1
   if(id==='gentle')s.rep.vaultCity=1
 }
 function build(r,opts={}){
   const zone=address(r.who)
   const values={}
   if(r.stat)values[stats[r.stat[0]]]=Math.abs(r.stat[1])
-  if(r.onlyLow)values.intelligence=1
+  if(r.onlyLow||r.id==='threadCatch')values.intelligence=1
   const skills={}
   if(r.roll)skills[r.roll[0]]=42
   if(r.skill)skills[r.skill[0]]=r.skill[1]
@@ -81,7 +92,7 @@ function sample(r) {
   let label=c.low && r.simple||r.ask
   if(typeof label==='function')label=label(c)
   return {id:r.id,who:r.who,zone,values,skills,label,traits,
-    s,bag:p.bag,caps:p.caps,clock:p.clockMin,hp:p.hp,maxHP:p.maxHP,companion:p.companion}
+    s,bag:p.bag,caps:p.caps,clock:p.clockMin,hp:p.hp,foeXP:!!p.foeXP,maxHP:p.maxHP,companion:p.companion}
 }
 const gates=()=>[...life.rows.values()].filter(r=>r.stat||r.skill||r.roll||r.trait)
 module.exports={gates,sample,build,conditions,address,stats}

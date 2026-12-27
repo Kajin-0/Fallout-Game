@@ -427,7 +427,7 @@ window.initServantsModule = function initServantsModule() {
   }
 
   const life = window.DistrictLife.bind({
-    player:()=>state, zone:()=>window.ACTIVE_ZONE_ID, stat:k=>effectiveStat2274(k),
+    player:()=>state, zone:()=>window.ACTIVE_ZONE_ID, stat:k=>effectiveStat2274(k)+(k==='intelligence'?2*perkRank2274('smoothTalker'):0),
     low:isLowInt, trait:k=>hasTrait21(k), skill:k=>skillVal16(k), dead:(id,z)=>isNpcDead(id,z),
     roll:(id,mod)=>skillRoll16(id,mod), close:()=>hide(), sound:id=>audio.play(id),
     cell:addSolidarity, heat:addHeat, work:workMinutes, award:(n,msg)=>awardXP21(n,msg),
@@ -2849,7 +2849,7 @@ window.initServantsModule = function initServantsModule() {
             update('Bounty Claimed: Overflow Cistern cleared (+120 caps, +90 XP, +Vault City & Stacks Rep)!');
           }]);
         }
-        bOpts.push(['Step back.', hide]);
+        bOpts.push(...life.at(id,'Freight settlements'),['Step back.', hide]);
         return show('Outer Courtyard   /   Bounty & Odd-Jobs Post', 'Vault City Courtyard Contracts (Day ' + s.day + ')',
           [
             'PERIMETER HAZARD (60 caps · Standing Order) • Vault City Security pays a standing bounty for clearing any adult radscorpion encroaching on the outer perimeter fence. ' +
@@ -3154,7 +3154,7 @@ window.initServantsModule = function initServantsModule() {
             }
           }]);
         }
-        cOpts.push(['Leave it.', hide]);
+        cOpts.push(...life.at(id,'Crate latch'),['Leave it.', hide]);
         return show('Vault 8 Maintenance Tunnels', "Connar's Tunnel Supply Cache",
           (armed
             ? 'Wrapped in oilcloth inside the olive-drab crates: Connar’s Chalk Tunnel Map, a runner’s spear and an empty cartridge box. A taut copper tripwire runs from the latch straight to a rigged 12-gauge shotgun shell!'
