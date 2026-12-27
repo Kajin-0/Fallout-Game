@@ -43,6 +43,9 @@ ${shell}
 <script src="data/fieldwork.js"></script>
 <script src="data/tab.js"></script>
 <script src="data/sounding.js"></script>
+<script src="data/service.js"></script>
+<script src="data/fence.js"></script>
+<script src="data/claims.js"></script>
 <script src="data/dialogs.js"></script>
 <script src="engine/core.js"></script>
 </body>

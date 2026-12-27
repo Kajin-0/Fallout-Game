@@ -7947,6 +7947,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
   move(s,k,n);audio.play('pickup');
   const message=(steal?(s?'Stole ':'Planted '):(s?'Took ':'Stored '))+catalog[k].name+(n>1?' ×'+n:'')+'.';
   update(message);redraw();tell(message);
+  if(steal&&stealActor&&!window.mapperSession)window.notifyDistrictLife?.('pocket',{id:stealActor.id,item:k,taking:s===1});
  }
  function request(s,k){
   if(qty||!valid(s,k,1))return;

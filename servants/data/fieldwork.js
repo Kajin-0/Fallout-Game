@@ -64,7 +64,7 @@
   news.set('spun',{after:160,where:'outerCourtyard',return:true,unless:c=>c.dead('followersMedic'),
     note:'A wheel rattles down to a stop. Someone has chalked a warning on a bottle at Lin’s elbow.'});
   add('forceFieldEmitter',[
-    {id:'underSheets',when:c=>c.d.cot&&c.s.barkusDistracted&&!c.s.joraFreed&&!c.s.imprisoned&&
+    {id:'underSheets',when:c=>!c.d.informCot&&c.d.cot&&c.s.barkusDistracted&&!c.s.joraFreed&&!c.s.imprisoned&&
       !c.dead('prisonerJora','vcDowntown')&&!c.dead('followersMedic','outerCourtyard'),
       quest:'cell',set:{joraFreed:true},xp:95,reason:'getting Della through the ward transfer',minutes:30,
       ask:'Press the white button for a medical transfer. Get the litter under Della.',simple:'White button. Cover Della. Go.',

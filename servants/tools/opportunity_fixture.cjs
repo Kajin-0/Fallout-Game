@@ -85,6 +85,44 @@ function conditions(t,r){
   if(id==='needle')d.wireLeft=1
   if(id==='silverWrap')d.seep=1
   if(id==='backRoad')b.connarHolotape=1
+  if(one('barStock pocketDial glassPay chipClamp fileBite'))s.valerieTrust=true
+  if(id==='barStock')b.wrench=1
+  if(one('pocketDial glassPay')){d.blownGlass=1;b.smallCell=1}
+  if(one('chipClamp oldWax'))d.shipNoise=1
+  if(id==='fileBite')d.strapVial=1
+  if(id==='feedBack'){d.lampScout=1;s.murderStage=1;b.probateBadge=1}
+  if(id==='library')s.ardenVaultLogRead=true
+  if(id==='shortList'){b.waterChipRelic=1;s.waterChipsFound=true}
+  if(one('hospitalBid clinicStamp'))d.fileBite=1
+  if(id==='cutMate'){b.cellKey=1;t.c.book.pockets={castKey:'held'}}
+  if(id==='deadSeal'){s.raidLedgerCopied=true;b.raidLedger=1}
+  if(id==='rightHand'){s.valerieTrust=true;d.windows=1}
+  if(id==='mirrorLock')s.barkusDistracted=true
+  if(id==='backShelf'){d.blownGlass=1;s.valerieTrust=true}
+  if(id==='guiltLoad'){s.metBram=true;d.hoist=1}
+  if(id==='kinPay'){s.waybillFound=true;b.reddingWaybill=1}
+  if(id==='glassFraud')d.strapVial=1
+  if(r.thread&&r.from){t.c.book.threads={[r.thread]:r.from};d[r.from]=1}
+  if(id==='brickRefused')d.pillow=d.bedTerms=1
+  if(id==='secondFee')d.kin=1
+  if(one('wardPardon corroborate')){s.murderStage=1;s.murderClues={doorLog:true,knife:true};b.probateBadge=1;d.askedFirst=1}
+  if(one('ownName hisName')){s.patronCharterFound=true;b.patronCharter=d.felt=1}
+  if(id==='weighHouse')d.lug=1
+  if(one('weighedIn payPave shutUp')){s.metBram=true;d.hoist=d.polished=1;q.lift='roundTrip'}
+  if(id==='welt')d.fitLoop=1
+  if(id==='forty')d.loanInk=1
+  if(id==='leadToe'){d.poacher=b.spear=1}
+  if(one('sellBlue dummyRound washDose wrongCow billEye')){
+    const tip={sellBlue:'blueGlass',dummyRound:'testRound',washDose:'nightDose',wrongCow:'tallBottle',billEye:'blueGlass'}[id]
+    t.c.book.pockets={[tip]:'held'};d[tip]=1;Object.assign(b,r.take)
+  }
+  if(id==='receiptAsh')d.deadSeal=1
+  if(one('stolenHeart paidPart')){d.backShelf=1;s.valerieTrust=true}
+  if(id==='jockey')d.talkOdds=b.jet=1
+  if(id==='nameLoader')q.freight='payPave'
+  if(id==='informCot')d.cot=1
+  if(id==='toeDebt')s.tomaSaved=s.tomaSpokeStacks=true
+  if(id==='darkWalk')d.hideEyes=1
   if(id==='gentle')s.rep.vaultCity=1
 }
 function build(r,opts={}){

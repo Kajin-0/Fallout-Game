@@ -48,7 +48,7 @@ boot(async ctx=>{
           if(!outcome)return 'Not consumed '+x.id
           return outcome
         }
-        const opener=btns().find(b=>/^(“Can we talk about something else|“More\?|“Something else\.|Feel along the back|Examine other ways of seating the collar)/.test(label(b)))
+        const opener=btns().find(b=>/^(“Can we talk about something else|“More\?|“Something else\.|Inspect the readouts|Feel along the back|Examine other ways of seating the collar)/.test(label(b)))
         if(!opener)break
         opener.click()
       }

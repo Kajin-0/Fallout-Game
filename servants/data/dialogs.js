@@ -1057,14 +1057,6 @@ window.initServantsModule = function initServantsModule() {
     const speakerName = zActor?.dialogueName || ct.name || id;
     const victimRef = ct.lastWitnessedVictim ? (' after what you did to ' + ct.lastWitnessedVictim) : '';
 
-    if (zActor && (zActor.ambientRole || ['barracksServant','caravanMira','tessaStacks','ricoStacks','vexStacks'].includes(id))
-        && !(s.chiefServant && ['barracksServant','tessaStacks','ricoStacks','vexStacks'].includes(id))
-        && !(id==='caravanMira' && (isNpcDead('courtyardTrader',zoneId)||
-          state.dog?.dead&&state.dog.reported&&getNpcCombatant(id)?.alerts?.[state.dog.key]===2))
-        && !(id==='tessaStacks' && state.bag.notarySeal && !s.sealDelivered)
-        && !(id==='vexStacks' && s.manifoldStatus==='sabotaged' && !s.bellRelayReported)
-        && !state.npcCombat?.[npcKey(zoneId,id)]?.shaken
-        && life.contact(id,{name:zActor.name,skin:zActor.skin,line:'What is it?'})) return;
     if (zActor?.ambientRole) {
       if (armed && (directHostile || directAssaulted || kinMurdered)) {
         const bark = ct.faction === 'vcSecurity' ? (kinMurdered ? 'Murder suspect! Shoot to kill!' : 'Security! Stand down!') : 'You killed our own — take them down!';
@@ -3577,7 +3569,7 @@ window.initServantsModule = function initServantsModule() {
             }
           }]);
         }
-        opts.push(['Leave the sealed locker alone.', hide]);
+        opts.push(...life.at(id,'Underside of the evidence drawer'),['Leave the sealed locker alone.', hide]);
         audio.play('locked');
         return show('Vault City Corrections Center', 'High-Security Contraband Armory Locker',
           'A reinforced Vault City Security cabinet bolted beside the detention wing, holding confiscated high-grade firearms and pre-war energy weapons.' +
@@ -3646,7 +3638,7 @@ window.initServantsModule = function initServantsModule() {
           addHeat(3, 'You challenge the Vault 8 Gate Guard!');
           window.startHostileEncounter('vcDowntown', 'vault8Guard', 'Breach attempt on Vault 8! Open fire!');
         }, 'bad']);
-        v8Opts.push(['Step back.', hide]);
+        v8Opts.push(...life.at(id,'The dry gang'),['Step back.', hide]);
         return speakAs('Vault 8 Mountain Entrance', 'Vault 8 Gate Guard', 'Vault',
           'Halt, Thirteen. Your Courtyard Day Pass ends at this threshold. Behind this circular blast door lies Vault 8 — First-Tier Citizens, Council Archive Writ holders, and badged Medical Escorts ONLY.', v8Opts);
       }
@@ -4925,7 +4917,7 @@ window.initServantsModule = function initServantsModule() {
               'NOTE: MANUAL OVERRIDE CLEARED BY COUNCILOR HALVORSEN AT 02:38 AM</div>');
           }]);
         }
-        mTermOpts.push(['Disconnect.', hide]);
+        mTermOpts.push(...life.at(id,'Readouts','Inspect the readouts.'),['Disconnect.', hide]);
         return show('Vault City Maintenance Center', 'Engineering Diagnostic Console', '', mTermOpts,
           '<div class="tube">VAULT CITY MAINTENANCE &amp; REPAIR &nbsp; / &nbsp; CHIEF: VALERIE<br>' +
           'GECKO CONDUIT DRAW: 78.4% OF CITY GRID<br>' +
@@ -4976,12 +4968,20 @@ window.initServantsModule = function initServantsModule() {
 
         const modOpts = [];
         const hasOptic = !!state.bag.opticKit;
+        const job=life.current().book;
+        const credit=job.labour===10&&!job.labourUsed?10:0;
+        function payOnce(cost,key){
+          if (s.weaponMods[key]||state.caps<cost||credit&&job.labourUsed) return false;
+          state.caps-=cost;
+          if(credit){job.labourUsed=true;job.labour=0;}
+          s.weaponMods[key]=true;
+          return true;
+        }
         if ((state.bag.pistol || state.hands.includes('pistol')) && !s.weaponMods.pistol) {
-          const cost = hasOptic ? 75 : 120;
+          const cost = (hasOptic ? 75 : 120) - credit;
           if (state.caps >= cost) {
             modOpts.push(['Tune 10mm Pistol (+3–4 Dmg — ' + cost + ' caps' + (hasOptic ? ' with Optics Kit' : '') + ').', () => {
-              state.caps -= cost;
-              s.weaponMods.pistol = true;
+              if(!payOnce(cost,'pistol'))return hide();
               audio.play('skillOk');
               awardXP21(50, 'upgrading your 10mm Pistol with Valerie');
               renderSlot();
@@ -4992,12 +4992,11 @@ window.initServantsModule = function initServantsModule() {
           }
         }
         if ((state.bag.huntingRifle || state.hands.includes('huntingRifle')) && !s.weaponMods.huntingRifle) {
-          const cost = hasOptic ? 140 : 220;
+          const cost = (hasOptic ? 140 : 220) - credit;
           if (state.caps >= cost) {
             modOpts.push(['Mount Scoped Optics on Hunting Rifle (+4–5 Dmg, +12% Aim, +8% Crit, +6 Range — ' + cost + ' caps' + (hasOptic ? ' + consumes Optics Kit' : '') + ').', () => {
-              state.caps -= cost;
+              if(!payOnce(cost,'huntingRifle'))return hide();
               if (hasOptic) { state.bag.opticKit -= 1; if (!state.bag.opticKit) delete state.bag.opticKit; }
-              s.weaponMods.huntingRifle = true;
               audio.play('skillOk');
               awardXP21(75, 'building a Scoped Hunting Rifle with Valerie');
               renderSlot();
@@ -5008,11 +5007,10 @@ window.initServantsModule = function initServantsModule() {
           }
         }
         if ((state.bag.combatShotgun || state.hands.includes('combatShotgun')) && !s.weaponMods.combatShotgun) {
-          const cost = hasOptic ? 110 : 180;
+          const cost = (hasOptic ? 110 : 180) - credit;
           if (state.caps >= cost) {
             modOpts.push(['Choke & Port Combat Shotgun (+4–5 Dmg — ' + cost + ' caps).', () => {
-              state.caps -= cost;
-              s.weaponMods.combatShotgun = true;
+              if(!payOnce(cost,'combatShotgun'))return hide();
               audio.play('skillOk');
               awardXP21(65, 'upgrading your Combat Shotgun with Valerie');
               renderSlot();
@@ -5117,7 +5115,8 @@ window.initServantsModule = function initServantsModule() {
         const troyDead = isNpcDead('drTroy', 'vcVault8');
         const troyFriendly = !troyDead && s.chemDilemma !== 'exposed' && s.chemDilemma !== 'blackmailed';
         const freeProc = troyFriendly && (s.chemDilemma === 'delivered' || !!s.troyFreeImplant);
-        const cost = freeProc ? 0 : 150;
+        const job=life.current().d;
+        const cost = freeProc ? 0 : job.feeLifted||job.hospitalBid ? 135 : 150;
         const aOpts = [];
         if (state.hp < state.maxHP) {
           aOpts.push(['Run sterile diagnostic recovery (Full HP).', () => {
@@ -5172,7 +5171,7 @@ window.initServantsModule = function initServantsModule() {
               [['Step out of the Auto-Doc.', () => { hide(); update('Origin Payoff (Blank Memory): Recovered your erased Vault City intake memory (+65 XP)!'); }]]);
           }]);
         }
-        aOpts.push(['Step back.', hide]);
+        aOpts.push(...life.at(id,'The rinse comparator'),['Step back.', hide]);
         return show('Vault 8   /   Medical Center', 'Pristine Vault-Tec Auto-Doc Surgical Pod',
           s.vault8ImplantDone
             ? 'The curved glass canopy gleams softly. Your Vault 8 enhancement procedure is already logged in your medical chart.'
@@ -5320,7 +5319,7 @@ window.initServantsModule = function initServantsModule() {
             }
           }]);
         }
-        wcOpts.push(['Leave Crate #409 sealed.', hide]);
+        wcOpts.push(...life.at(id,'The shipping clamp'),['Leave Crate #409 sealed.', hide]);
         audio.play('locked');
         return show('Vault 8   /   East Archive Wall', 'Vault-Tec Storage Crate #409 (Sealed)',
           'A heavy olive-drab pre-war shipping crate stamped DESTINATION: VAULT 13 — REROUTED VAULT 08. A coded Vault-Tec latch seals the steel lid (requires Lockpick/Science/Repair 55+ or Phyllis’s archive code).', wcOpts);

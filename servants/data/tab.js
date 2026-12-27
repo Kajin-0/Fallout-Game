@@ -78,7 +78,7 @@
       line:'The wives play upstairs. They can hear you. Here’s a clean one. Wipe the lipstick off yourself.'}
   ]);
   add('pitPromoter',[
-    {id:'talkOdds',when:c=>c.d.bleed||c.d.nines,skill:['gambling',32],xp:25,reason:'diverting the late money',later:'mouth',
+    {id:'talkOdds',when:c=>c.d.bleed||c.d.nines,skill:['gambling',32],xp:25,reason:'diverting the late money',later:'mittsPaid',
       minutes:30,rep:{stacks:1},ask:'“I’ll price the next card for you if you leave the hands alone.”',
       simple:'“I count. No more hurt hands.”',
       line:'All right. Bring a pencil. I don’t trust arithmetic that comes out of a head.'},
@@ -98,7 +98,7 @@
       ask:'“Forty. Leave the ink to me.”',simple:'“Forty. Mine.”',
       line:'Keep your thumb on the second letter. It’s easier to read that way.'}
   ]);
-  news.set('mouth',{where:house,return:true,after:120,unless:c=>c.dead('barPatron2'),
+  news.set('mittsPaid',{where:house,return:true,after:120,unless:c=>c.dead('barPatron2'),
     note:'A man at the bar is paying for a drink with the hand you saved him.'});
   news.set('goodFit',{where:'outerCourtyard',return:true,after:90,unless:c=>c.dead('caravanMira'),
     note:'Mira has found an extra man to load the bricks. He goes easy on one foot.'});
@@ -110,7 +110,7 @@
     note:'Skeev is dusting off the part of his face he usually puts first through a door.'});
   greetings.push((c,id)=>{
     if(id==='caravanScout'&&c.d.goodFit)return 'Heard you kept a man on the road for us. Glad of it.';
-    if(id==='pitPromoter'&&c.d.mouth)return 'Got four dozen mitts here on the desk. Boys are taking up cards.';
+    if(id==='pitPromoter'&&c.d.mittsPaid)return 'Got four dozen mitts here on the desk. Boys are taking up cards.';
     if(id==='curtisBar'&&c.d.fedUp)return 'Nobody likes a losing streak like yours. Empties the place.';
     if(id==='oldSkeev'&&c.d.smack)return 'Wish you’d left my runner out of this.';
   });
