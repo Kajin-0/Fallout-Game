@@ -11,7 +11,7 @@ import time
 
 import numpy as np
 from action_bake import Baker, bake, pack, receipt, valid
-from project_rig import LockedRig
+from pauldron import ShellRig
 from tracks import load_takes, digest, encode, file_hash, revision
 from prop_registry import attachment
 from emission import render_light, LIGHT
@@ -34,7 +34,7 @@ def render(root, folder, dest, actor, keys, scale, sample):
     dest.mkdir(exist_ok=True,parents=True)
     entries=json.loads((folder/actor/'manifest.json').read_text())['entries']
     takes=load_takes(folder/actor)
-    rig=LockedRig(root,actor)
+    rig=ShellRig(root,actor)
     if actor!='Vault':
         assert file_hash(Path(os.environ['O'])/(actor+'.image'))==rig.source.map_digest
     b=PlayerBaker(rig)
@@ -53,6 +53,8 @@ def render(root, folder, dest, actor, keys, scale, sample):
         pick=sample if sample else list(range(len(take)))
         frames=[take[i] for i in pick]
         sig=digest([stamp,key,entry['revision'],pick,flash] if key in LIGHT else [stamp,key,entry['revision'],pick])
+        if actor=='Metal' and key=='knife/Thrust':
+            sig=digest([sig,file_hash(Path(__file__).with_name('pauldron.py'))])
         if key.startswith('heavy/'):
             sig=digest([sig,file_hash(Path(__file__).with_name('support_props.py'))])
         if key.startswith('rocketLauncher/'):
@@ -91,6 +93,8 @@ def render(root, folder, dest, actor, keys, scale, sample):
         result.update(signature=sig,actor=actor,key=key,revision=entry['revision'],atlas=page,
                       clock=entry['clock'],verification=stamp,keys=pick,partial=bool(sample),
                       prop=key.split('/')[0])
+        if actor=='Metal' and key=='knife/Thrust' and any(r.get('event')=='impact' for m,r in frames):
+            result['corrective']=rig.socket_info
         tmp=index.with_suffix('.new')
         tmp.write_text(encode(result)+'\n')
         tmp.replace(index)

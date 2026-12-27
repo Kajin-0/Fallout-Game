@@ -19,7 +19,7 @@ import hands
 from prop_registry import attachment
 from components import bind
 from head_views import ViewSet, read_game
-from project_rig import LockedRig
+from pauldron import ShellRig
 from props import equipment
 from selection import selected, sources
 from tracks import digest, encode, file_hash, load_takes, revision
@@ -79,7 +79,7 @@ def build(root, rows, banks, atlas, target, camera, actor, only):
     angles=ViewSet(record)
     if read_game(Path.cwd())[-1]!=record['frozen']:
         raise ValueError('Project appearance data has changed')
-    q=LockedRig(root,actor)
+    q=ShellRig(root,actor)
     target=target/actor
     target.mkdir(parents=True,exist_ok=True)
     with projected_masks(root) as masks:

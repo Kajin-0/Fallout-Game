@@ -224,6 +224,18 @@ async function run(){
        assert.deepEqual(r.poses[7][4],muzzle);
       }
      }
+     if(id==='ripper'&&op!=='counter'){
+      const aimed=op==='fire'||op==='aim';
+      assert.deepEqual(r.info.slice(0,3),['punch',aimed?.355:.29,aimed?1.01:.875]);
+      assert.equal(r.info[5],id);
+      assert.equal(r.events[0][1],r.info[1]);
+      assert.equal(r.before[0]-r.after[0],(aimed?5:4)+(op==='walk'?2:0));
+      assert(!r.poses.some(p=>/Slash|Throw/.test(p[0])));
+      if(process.env.TAKES){
+       assert.deepEqual(r.poses.map(p=>p[0]),Array.from({length:10},(_,i)=>'@knife/Thrust:'+i));
+       assert.equal(r.poses.find(p=>p[2])[0],'@knife/Thrust:4');
+      }
+     }
      if(op==='fire'&&['pistol','pistol223'].includes(id)){
       assert.equal(r.events[0][1],.355);
       if(process.env.TAKES){

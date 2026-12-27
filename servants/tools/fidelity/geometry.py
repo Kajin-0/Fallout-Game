@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import time
 import numpy as np
-from project_rig import LockedRig
+from pauldron import ShellRig
 from tracks import load_takes,encode,revision,file_hash
 from props import equipment
 from components import bind
@@ -18,7 +18,7 @@ from prop_registry import attachment
 def audit(root,actors,folder,bakes,keys,out):
     for name in actors:
         begin=time.monotonic()
-        q=LockedRig(root,name)
+        q=ShellRig(root,name)
         tracks=load_takes(folder/name)
         mesh=Surface(q)
         observed={}
