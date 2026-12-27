@@ -101,7 +101,7 @@ async function collect(){
     const count=rs=>({n:rs.length,bytes:rs.reduce((sum,r)=>sum+r.transferSize,0),
       entriesWithoutTransfer:rs.filter(r=>!r.transferSize).length});
     return {after:travelStamp(),heap:performance.memory.usedJSHeapSize,
-      pages:combatPages.stats(),memory:Appearance.memory(),errors:mapperSession.telemetry.errors,
+      pages:combatPages.stats(),memory:Appearance.memory(),zone:mapperSession.bitmaps?.stats(),errors:mapperSession.telemetry.errors,
       media:localPerformanceSample,metrics:timing,resources:count(requests),
       extra:count(requests.filter(r=>r.name.includes('art/takes/')))};
    });

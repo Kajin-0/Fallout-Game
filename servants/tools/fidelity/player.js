@@ -653,6 +653,18 @@ function registeredTakes(registry,styled=false){
   if(emptyHands.get(a)!==skin||!bank?.[name])return null;
   return key(name,cell-first);
  }
+ // Just like the native district pages, let the existing bounded cache
+ // decode the held weapon's stow strip before the player swaps hands.
+ // No await in the draw path. A cold page still paints at full resolution.
+ const cachedStow=new WeakMap();
+ function prepareStow(bank,id){
+  const cache=window.mapperSession?.bitmaps;
+  if(!cache||!bank||!id)return;
+  const take=bank[group(id)+'/Unequip'];
+  if(!take||cachedStow.get(take)===cache)return;
+  cachedStow.set(take,cache);
+  cache.warm([[take.image]],()=>window.mapperSession?.bitmaps===cache).catch(()=>{});
+ }
  function choose(p,c,plain,g,m){
   const canRest=!reduced&&!p.moving&&!plain&&!c.active&&!c.action&&!g&&!m&&supported();
   if(!canRest)quiet=null;
@@ -676,6 +688,7 @@ function registeredTakes(registry,styled=false){
   const a=c.action;
   const id=a?.mode?.weapon||maleMotion.held();
   const bank=available(skin,id);
+  if(!a&&!p.moving)prepareStow(bank,id);
   // Row 56 leads with the weapon-side knee. The existing tip selector
   // and game clock choose the attack. Never switch the lead mid-strike.
   if(a?.thrustClip&&a.motion&&a.mode?.thrust&&!a.mode.throwing&&group(id)==='spear'){
@@ -739,11 +752,15 @@ function registeredTakes(registry,styled=false){
   const [page,u,v,w,a,ox,oy,scale]=rowset[row];
   if(page!==take.page)throw Error('Lost equipment registration');
   const z=h/232.5*(layer?scale:skin==='Vault'?2/3:1);
+  if(g.canvas&&window.mapperSession?.bitmaps?.blit(
+     g,take.image,u,v,w,a,x-ox*z,y-oy*z,w*z,a*z))return true;
   g.drawImage(take.image,u,v,w,a,x-ox*z,y-oy*z,w*z,a*z);
   return true;
  }
  function blit(g,take,r,x,y,h){
   const [u,v,w,a,ox,oy,ppm]=r,z=h*(170/310)/ppm;
+  if(g.canvas&&window.mapperSession?.bitmaps?.blit(
+     g,take.image,u,v,w,a,x-ox*z,y-oy*z,w*z,a*z))return true;
   g.drawImage(take.image,u,v,w,a,x-ox*z,y-oy*z,w*z,a*z);
  }
  function discharge(g,skin,row,pose,h){
