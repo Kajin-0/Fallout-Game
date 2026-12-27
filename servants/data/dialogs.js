@@ -382,6 +382,70 @@ window.initServantsModule = function initServantsModule() {
   };
 
   // 5. Classic Fallout 2 Dialogue & Overhead Bark helpers (consistent human portraits only!)
+  function normTalkingHeadText(s) {
+    return String(s ?? '')
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u201C\u201D]/g, '"')
+      .replace(/\u2026/g, '...')
+      .replace(/[\u2013\u2014]/g, '-')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  function stripOuterQuotes(s) {
+    const t = String(s ?? '').trim();
+    if ((t.startsWith('“') && t.endsWith('”')) || (t.startsWith('"') && t.endsWith('"'))) {
+      return t.slice(1, -1).trim();
+    }
+    return t;
+  }
+  function matchTalkingHeadLine(thId, thMedia, displayedText, opts) {
+    if (!thMedia) return null;
+    if (Array.isArray(thMedia.lines)) {
+      const raw = normTalkingHeadText(displayedText);
+      const unwrapped = normTalkingHeadText(stripOuterQuotes(displayedText));
+      if (!unwrapped) return null;
+      let suffixMatch = null;
+      let containsMatch = null;
+      for (const entry of thMedia.lines) {
+        if (!entry || typeof entry.text !== 'string') continue;
+        const src = entry.voice || entry.src || (entry.file && thMedia.clips?.[entry.file]) || '';
+        if (!src) continue;
+        const candRaw = normTalkingHeadText(entry.text);
+        const cand = normTalkingHeadText(stripOuterQuotes(entry.text));
+        if (!cand) continue;
+        if (unwrapped === cand || raw === candRaw || unwrapped === candRaw || raw === cand) {
+          return { id: entry.id || '', voice: src };
+        }
+        if (unwrapped.endsWith(cand)) {
+          const prefixEnd = unwrapped.length - cand.length;
+          if (prefixEnd === 0 || /[\s"'([{—–-]$/.test(unwrapped.slice(0, prefixEnd))) {
+            if (!suffixMatch || cand.length > suffixMatch.len) {
+              suffixMatch = { id: entry.id || '', voice: src, len: cand.length };
+            }
+          }
+        }
+        const idx = unwrapped.indexOf(cand);
+        if (idx >= 0) {
+          const beforeOk = idx === 0 || /[\s"'([{—–-]$/.test(unwrapped.slice(0, idx));
+          const afterPos = idx + cand.length;
+          const afterOk = afterPos === unwrapped.length || /^[\s"'\])},.!?;:—–-]/.test(unwrapped.slice(afterPos));
+          if (beforeOk && afterOk && (!containsMatch || cand.length > containsMatch.len)) {
+            containsMatch = { id: entry.id || '', voice: src, len: cand.length };
+          }
+        }
+      }
+      if (suffixMatch) return { id: suffixMatch.id, voice: suffixMatch.voice };
+      if (containsMatch) return { id: containsMatch.id, voice: containsMatch.voice };
+      return null;
+    }
+    if (thId === 'halvorsen' && opts?.talkingHeadGreeting && st().chiefServant &&
+      typeof displayedText === 'string' && displayedText.includes('Step up to the lectern') && thMedia.voice) {
+      return { id: '', voice: thMedia.voice };
+    }
+    return null;
+  }
+  window.matchTalkingHeadLine = matchTalkingHeadLine;
+
   function speakAs(eyebrow, name, portraitSkin, lines, choices, opts = null) {
     // Reactions describe the listener's attitude to this reply, never a roll or its outcome.
     const empathy = hasPerk2274('empathy');
@@ -389,16 +453,19 @@ window.initServantsModule = function initServantsModule() {
       const tone = reaction === 'good' || reaction === 'bad' ? reaction : 'neutral';
       return [label, action, empathy ? 'empathy-' + tone : ''];
     });
-    const thId = opts?.talkingHead || (ACTIVE_ZONE_ID === 'vcCouncilChamber' && name === 'Councilor Halvorsen' ? 'halvorsen' : '');
+    const thId = opts?.dead ? '' : (opts?.talkingHead || (ACTIVE_ZONE_ID === 'vcCouncilChamber' && name === 'Councilor Halvorsen' ? 'halvorsen' : ''));
     const thMedia = thId && window.SERVANTS_TALKING_HEADS?.[thId];
     if (thMedia && thMedia.frame && thMedia.lit) {
-      const voiced = !!(thId === 'halvorsen' && opts?.talkingHeadGreeting && st().chiefServant &&
-        typeof lines === 'string' && lines.includes('Step up to the lectern') && thMedia.voice);
+      const npcText = opts?.narration ? String(lines ?? '') : '“' + String(lines ?? '') + '”';
+      const matched = matchTalkingHeadLine(thId, thMedia, npcText, opts);
+      const voiced = !!(matched && matched.voice);
+      const lineId = matched?.id || '';
       const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-      const html = '<div class="th-stage" data-th-id="' + thId + '" data-th-voiced="' + (voiced ? '1' : '0') + '">' +
+      const html = '<div class="th-stage" data-th-id="' + esc(thId) + '" data-th-voiced="' + (voiced ? '1' : '0') + '"' +
+        (lineId ? ' data-th-line-id="' + esc(lineId) + '"' : '') + '>' +
         '<div class="th-aperture">' +
           (voiced
-            ? '<video class="th-media" data-th-video="1" playsinline preload="auto"></video>'
+            ? '<video class="th-media" data-th-video="1"' + (lineId ? ' data-th-line-id="' + esc(lineId) + '"' : '') + ' playsinline preload="auto"></video>'
             : '<img class="th-media" data-th-still="1" alt="' + esc(name) + '">') +
         '</div>' +
         '<img class="th-frame" alt="" aria-hidden="true">' +
@@ -412,7 +479,7 @@ window.initServantsModule = function initServantsModule() {
       const stage = pane.querySelector('.th-stage');
       stage.querySelector('.th-frame').src = thMedia.frame;
       const npcBox = stage.querySelector('.th-npc');
-      npcBox.textContent = opts?.narration ? lines : '“' + lines + '”';
+      npcBox.textContent = npcText;
       npcBox.scrollTop = 0;
       const choicesEl = pane.querySelector('.choices');
       if (choicesEl) {
@@ -433,13 +500,24 @@ window.initServantsModule = function initServantsModule() {
       if (still) still.src = thMedia.lit;
       if (vid) {
         vid.poster = thMedia.lit;
-        vid.src = thMedia.voice;
+        vid.src = matched.voice;
         vid.muted = typeof wantSound === 'boolean' ? !wantSound : false;
-        const replay = () => {
-          if (!modal.open || !stage.isConnected) return;
+        const safePlay = () => {
+          if (!modal.open || !stage.isConnected || !vid.isConnected || vid.dataset.thStopped) return;
           vid.muted = typeof wantSound === 'boolean' ? !wantSound : false;
-          try { vid.currentTime = 0; } catch {}
-          vid.play()?.catch(() => {});
+          const pr = vid.play();
+          if (pr && typeof pr.then === 'function') {
+            pr.then(() => {
+              if (!modal.open || !stage.isConnected || !vid.isConnected || vid.dataset.thStopped) {
+                try { vid.pause(); vid.muted = true; } catch {}
+              }
+            }).catch(() => {});
+          }
+        };
+        const replay = () => {
+          if (!modal.open || !stage.isConnected || !vid.isConnected || vid.dataset.thStopped) return;
+          try { vid.pause(); vid.currentTime = 0; } catch {}
+          safePlay();
         };
         stage.querySelector('.th-aperture').onclick = () => {
           if (vid.paused || vid.ended) replay();
@@ -450,10 +528,10 @@ window.initServantsModule = function initServantsModule() {
           npcBox.scrollTop = 0;
           replay();
         };
-        vid.play()?.catch(() => {});
+        safePlay();
       } else {
         stage.querySelector('.th-review').onclick = () => {
-          audio.play('tick');
+          if (typeof wantSound === 'boolean' && wantSound) audio.play('tick');
           npcBox.scrollTop = 0;
           flashNote(name + ' — reviewing dialogue.');
         };
@@ -6263,7 +6341,10 @@ window.initServantsModule = function initServantsModule() {
     if (!dt) return;
     floats16 = floats16.filter(fl => (fl.age += dt) < fl.span &&
       (fl.kind !== 'bark' || (!fl.who.dead && (!fl.who.zoneId || fl.who.zoneId === window.ACTIVE_ZONE_ID))));
-    if (!ready || state.room || inBattle() || modal.open || state.ending || reduced || gate18) return;
+    if (!ready || state.room || inBattle() || modal.open || state.ending || reduced || gate18) {
+      if (state.room || inBattle() || modal.open || state.ending) window.stopTalkingHeadBark2274?.();
+      return;
+    }
     nextBark16 -= dt;
     if (nextBark16 > 0) return;
     nextBark16 = (['outerCourtyard', 'vcDowntown', 'vcCouncil', 'stacksTenements', 'vcSpittoon'].includes(window.ACTIVE_ZONE_ID) ? 5.5 : 10) + Math.random() * 4.5;
@@ -6331,7 +6412,12 @@ window.initServantsModule = function initServantsModule() {
     }
     if (!pool.length) return;
     const [who, line] = pool[Math.floor(Math.random() * pool.length)];
-    if (who) spawnFloat16(who, line, 'bark');
+    if (who) {
+      spawnFloat16(who, line, 'bark');
+      if (zId === 'vcCouncilChamber' && who.id === 'chamberCorvus' && line === 'Section 9 shall not be diluted.') {
+        window.playTalkingHeadBark2274?.('halvorsen');
+      }
+    }
   };
 
   // 16. Custom Opening Log Message on restart() & initial boot state

@@ -16,6 +16,112 @@ const sharedPublic = '/home/User/LastDraw-Local/Servants_Of_The_Gate_Slice01.htm
 const privateSfxDir = '/home/User/LastDraw-Local/private-sfx/sfx-20261217';
 const sharedPrivate = '/home/User/LastDraw-Local/private-sfx/Servants_Of_The_Gate_Slice01_Private_SFX.html';
 
+const mimeOf = f => {
+  const lc = String(f).toLowerCase();
+  if (lc.endsWith('.webp')) return 'image/webp';
+  if (lc.endsWith('.png')) return 'image/png';
+  if (lc.endsWith('.jpg') || lc.endsWith('.jpeg')) return 'image/jpeg';
+  if (lc.endsWith('.mp4')) return 'video/mp4';
+  if (lc.endsWith('.svg')) return 'image/svg+xml';
+  return 'application/octet-stream';
+};
+const toDataUrl = filePath => 'data:' + mimeOf(filePath) + ';base64,' + fs.readFileSync(filePath).toString('base64');
+
+function loadPrivateTalkingHeads(env = process.env) {
+  const r06Dir = env.HALVORSEN_R06_DIR;
+  if (r06Dir) {
+    const base = path.resolve(r06Dir);
+    const framePath = path.join(base, 'frame.webp');
+    const litPath = path.join(base, 'lit.png');
+    const manifestPath = path.join(base, 'lines.json');
+    assert(fs.existsSync(framePath), 'Missing HALVORSEN_R06_DIR asset: ' + framePath);
+    assert(fs.existsSync(litPath), 'Missing HALVORSEN_R06_DIR asset: ' + litPath);
+    assert(fs.existsSync(manifestPath), 'Missing HALVORSEN_R06_DIR manifest: ' + manifestPath);
+    const rawManifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    assert(Array.isArray(rawManifest) && rawManifest.length > 0,
+      'HALVORSEN_R06_DIR lines.json must be a non-empty array');
+    const clips = [];
+    const clipIndex = new Map();
+    const seenIds = new Set();
+    const lines = [];
+    for (const [i, item] of rawManifest.entries()) {
+      assert(item && typeof item === 'object', `lines.json[${i}] must be an object`);
+      assert(typeof item.id === 'string' && item.id.trim(), `lines.json[${i}].id must be a non-empty string`);
+      assert(!seenIds.has(item.id), `Duplicate lines.json id: ${item.id}`);
+      seenIds.add(item.id);
+      assert(typeof item.text === 'string' && item.text.trim(), `lines.json[${i}].text must be a non-empty string`);
+      assert(typeof item.file === 'string' && item.file.trim(), `lines.json[${i}].file must be a non-empty string`);
+      const fp = path.resolve(base, item.file);
+      assert(fp.startsWith(base + path.sep), `HALVORSEN_R06_DIR file escapes rig dir: ${item.file}`);
+      assert(fs.existsSync(fp), 'Missing HALVORSEN_R06_DIR clip: ' + fp);
+      const buf = fs.readFileSync(fp);
+      const digest = crypto.createHash('sha256').update(buf).digest('hex');
+      let clipIdx = clipIndex.get(digest);
+      if (clipIdx === undefined) {
+        clipIdx = clips.length;
+        clipIndex.set(digest, clipIdx);
+        clips.push('data:' + mimeOf(fp) + ';base64,' + buf.toString('base64'));
+      }
+      lines.push({ id: item.id, text: item.text, clipIdx });
+    }
+    const barkPath = path.join(base, 'bark.mp4');
+    let barkClipIdx;
+    if (fs.existsSync(barkPath)) {
+      const barkBuf = fs.readFileSync(barkPath);
+      const barkDigest = crypto.createHash('sha256').update(barkBuf).digest('hex');
+      barkClipIdx = clipIndex.get(barkDigest);
+      if (barkClipIdx === undefined) {
+        barkClipIdx = clips.length;
+        clipIndex.set(barkDigest, barkClipIdx);
+        clips.push('data:' + mimeOf(barkPath) + ';base64,' + barkBuf.toString('base64'));
+      }
+    }
+    return {
+      mode: 'r06',
+      clips,
+      halvorsen: {
+        version: 'r06',
+        frame: toDataUrl(framePath),
+        lit: toDataUrl(litPath),
+        ...(barkClipIdx !== undefined ? { barkClipIdx } : {}),
+        lines
+      }
+    };
+  }
+  const r05Dir = env.HALVORSEN_R05_DIR;
+  if (r05Dir) {
+    const files = { frame: 'frame.webp', lit: 'lit.png', voice: 'voice.mp4' };
+    const halvorsen = {};
+    for (const [k, name] of Object.entries(files)) {
+      const fp = path.join(r05Dir, name);
+      assert(fs.existsSync(fp), 'Missing HALVORSEN_R05_DIR asset: ' + fp);
+      halvorsen[k] = toDataUrl(fp);
+    }
+    return { mode: 'r05', halvorsen };
+  }
+  return null;
+}
+
+function serializePrivateTalkingHeads(payload) {
+  if (!payload) return '';
+  if (payload.mode === 'r06') {
+    const h = payload.halvorsen;
+    const linesSrc = h.lines.map(e =>
+      `{id:${JSON.stringify(e.id)},text:${JSON.stringify(e.text)},voice:_c[${e.clipIdx}]}`
+    ).join(',');
+    const barkProp = h.barkClipIdx !== undefined ? `,bark:_c[${h.barkClipIdx}]` : '';
+    return 'window.SERVANTS_TALKING_HEADS = (() => {\n' +
+      'const _c = ' + JSON.stringify(payload.clips) + ';\n' +
+      'return {halvorsen:{version:"r06",frame:' + JSON.stringify(h.frame) +
+      ',lit:' + JSON.stringify(h.lit) + barkProp + ',lines:[' + linesSrc + ']}};\n' +
+      '})();';
+  }
+  return 'window.SERVANTS_TALKING_HEADS = ' + JSON.stringify({ halvorsen: payload.halvorsen }) + ';';
+}
+
+module.exports = { loadPrivateTalkingHeads, serializePrivateTalkingHeads };
+
+if (require.main === module) {
 const privateOnly = process.env.GATE_PRIVATE_ONLY === '1' || process.argv.includes('--private-only');
 const args = process.argv.slice(2).filter(a => a !== '--private-only');
 const outPublic = privateOnly ? null : (args[0] || sharedPublic);
@@ -25,29 +131,6 @@ if ([outPublic, outPrivate].filter(Boolean).some(f => [sharedPublic, sharedPriva
   release.checkBase(root);
 }
 release.checkAssets(root);
-
-const mimeOf = f => {
-  if (f.endsWith('.webp')) return 'image/webp';
-  if (f.endsWith('.png')) return 'image/png';
-  if (f.endsWith('.jpg') || f.endsWith('.jpeg')) return 'image/jpeg';
-  if (f.endsWith('.mp4')) return 'video/mp4';
-  if (f.endsWith('.svg')) return 'image/svg+xml';
-  return 'application/octet-stream';
-};
-const toDataUrl = filePath => 'data:' + mimeOf(filePath) + ';base64,' + fs.readFileSync(filePath).toString('base64');
-
-function loadPrivateTalkingHeads() {
-  const dir = process.env.HALVORSEN_R05_DIR;
-  if (!dir) return null;
-  const files = { frame: 'frame.webp', lit: 'lit.png', voice: 'voice.mp4' };
-  const halvorsen = {};
-  for (const [k, name] of Object.entries(files)) {
-    const fp = path.join(dir, name);
-    assert(fs.existsSync(fp), 'Missing HALVORSEN_R05_DIR asset: ' + fp);
-    halvorsen[k] = toDataUrl(fp);
-  }
-  return { halvorsen };
-}
 
 // 1. Inline all art/* references in frames.js, zones.js, and shell.fragment.html
 // Exact duplicates such as the canonical sidearm aliases share one source.
@@ -291,11 +374,11 @@ if (fs.existsSync(path.join(privateSfxDir, 'Weapons.zip'))) {
       privateCore = privateCore.replace(phrase, phrase.replace('Gold Slouch','All-Clear Signal').replace('Redding','Vault City'));
     }
   }
-  const talkingHeads = loadPrivateTalkingHeads();
+  const talkingHeadsScript = serializePrivateTalkingHeads(loadPrivateTalkingHeads());
   const privHtml = buildHtml(
     'window.LAST_DRAW_BAKED_SFX = ' + JSON.stringify(baked) + ';\n' +
     'window.LAST_DRAW_BAKED_EXTRAS32 = ' + JSON.stringify(bakedExtras) + ';' +
-    (talkingHeads ? '\nwindow.SERVANTS_TALKING_HEADS = ' + JSON.stringify(talkingHeads) + ';' : ''),
+    (talkingHeadsScript ? '\n' + talkingHeadsScript : ''),
     privateScore, privateCore
   );
   fs.mkdirSync(path.dirname(outPrivate), { recursive: true });
@@ -304,4 +387,5 @@ if (fs.existsSync(path.join(privateSfxDir, 'Weapons.zip'))) {
   const privSha = crypto.createHash('sha256').update(privHtml).digest('hex');
   fs.writeFileSync(outPrivate + '.sha256', privSha + '  ' + path.basename(outPrivate) + '\n');
   console.log('Private SFX standalone HTML:', outPrivate, (Buffer.byteLength(privHtml) / 1048576).toFixed(2) + ' MB', privSha);
+}
 }

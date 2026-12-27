@@ -17,6 +17,8 @@ function syncAudio(b){
   if(typeof modal!=='undefined'&&modal){
     for(const v of modal.querySelectorAll('video[data-th-video]'))v.muted=!b;
   }
+  if(!b)stopTalkingHeadBark2274();
+  else if(activeBarkAudio2274)activeBarkAudio2274.muted=false;
   syncTrack();Ambient21.sync();
 }
 function toggleSound(){syncAudio(audio.setEnabled(!wantSound));if(wantSound)audio.play('ui')}
@@ -65,10 +67,48 @@ function update(line){
   renderVitals();renderSlot();
   $('#pack i').hidden=!state.key&&!state.tag&&!state.searched&&!state.bag.tail;
 }
+let activeBarkAudio2274=null;
+function stopTalkingHeadBark2274(){
+  const el=activeBarkAudio2274;
+  activeBarkAudio2274=null;
+  if(!el)return;
+  try{el.dataset.thStopped='1';el.pause();el.muted=true;el.currentTime=0;el.removeAttribute('src');el.load();}catch{}
+}
+function playTalkingHeadBark2274(thId){
+  const src=thId&&window.SERVANTS_TALKING_HEADS?.[thId]?.bark;
+  if(!src||!wantSound||document.hidden||!ready||state.room||inBattle()||modal.open||state.ending)return null;
+  if(activeBarkAudio2274&&!activeBarkAudio2274.paused&&!activeBarkAudio2274.ended&&!activeBarkAudio2274.dataset.thStopped){
+    return activeBarkAudio2274;
+  }
+  stopTalkingHeadBark2274();
+  const el=document.createElement('audio');
+  el.preload='auto';
+  el.muted=!wantSound;
+  el.dataset.thBark=thId;
+  el.src=src;
+  activeBarkAudio2274=el;
+  const cleanup=()=>{if(activeBarkAudio2274===el)activeBarkAudio2274=null;};
+  el.addEventListener('ended',cleanup,{once:true});
+  el.addEventListener('error',cleanup,{once:true});
+  const pr=el.play();
+  if(pr&&typeof pr.then==='function'){
+    pr.then(()=>{
+      if(activeBarkAudio2274!==el||el.dataset.thStopped||modal.open||!wantSound||document.hidden||inBattle()){
+        try{el.pause();el.muted=true;}catch{}
+        if(activeBarkAudio2274===el)activeBarkAudio2274=null;
+      }
+    }).catch(cleanup);
+  }
+  return el;
+}
+window.playTalkingHeadBark2274=playTalkingHeadBark2274;
+window.stopTalkingHeadBark2274=stopTalkingHeadBark2274;
+window.getTalkingHeadBark2274=()=>activeBarkAudio2274;
 function stopTalkingHead2274(){
+  stopTalkingHeadBark2274();
   if(typeof modal==='undefined'||!modal)return;
   for(const v of modal.querySelectorAll('video[data-th-video]')){
-    try{v.pause();v.muted=true;v.currentTime=0;v.removeAttribute('src');v.load();v.remove();}catch{}
+    try{v.dataset.thStopped='1';v.pause();v.muted=true;v.currentTime=0;v.removeAttribute('src');v.load();v.remove();}catch{}
   }
 }
 window.stopTalkingHead2274=stopTalkingHead2274;
@@ -91,6 +131,7 @@ function show(eyebrow,title,copy,choices=[],extra='',type='',back=null){
     b.innerHTML='<span class="number">'+(i+1)+'</span><span>'+label+'</span>';
     b.onclick=()=>{
       if(modal.classList.contains('bootlock2274'))startAudio();
+      if(modal.classList.contains('talkhead2274'))stopTalkingHead2274();
       audio.play('ui');action();
     };$('.choices').append(b);
   });
@@ -438,8 +479,9 @@ function menu(){
   syncTrack();
 }
 modal.addEventListener('cancel',e=>{e.preventDefault();if(!modal.classList.contains('bootlock2274'))leave()});
-modal.addEventListener('close',stopTalkingHead2274);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&typeof modal!=='undefined'&&modal)for(const v of modal.querySelectorAll('video[data-th-video]')){try{v.pause()}catch{}}});
+modal.addEventListener('close',()=>{if(!modal.open)stopTalkingHead2274()});
+window.addEventListener('pagehide',stopTalkingHead2274);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopTalkingHeadBark2274();if(typeof modal!=='undefined'&&modal)for(const v of modal.querySelectorAll('video[data-th-video]')){try{v.pause()}catch{}}}});
 modal.onclick=e=>{if(e.target===modal&&!state.ending&&!modal.classList.contains('bootlock2274')){const b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom){if(modal.classList.contains('inventory'))$('.bag16')?.dismissPopup16?.();else leave()}}};
 $('#grid').onclick=automap16;$('#sound').onclick=toggleSound;
 for(const [id,fn] of Object.entries({pack:openInventory,log,menu,suit:()=>character()})){
