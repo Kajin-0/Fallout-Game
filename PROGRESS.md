@@ -11,9 +11,11 @@ Updated 2026-12-27 · L01 World authenticity and exploration · [Master plan and
 | Branch | `feature/l01-world-exploration` from verified `061a393e5ff36758fcdd865526ec436f1a4bd674` |
 | UTC | 2026-12-27 02:24:12, research cutoff 05:54:12, freeze 14:54:12, candidate 15:54:12, stop 16:24:12 |
 | Evidence | Private L01 trial · STATE.json, ACCEPTANCE_MATRIX.md, logs and proof |
-| Next | Verify off-road encounters, then carry the shared terrain into World Mapper. |
+| Next | Run the new-game circuits with both district entrances, then advance the finite extensions. |
 
 ### L01 checks
+
+- 03:27 UTC · +63 min · Twelve walking encounters at `0ba3917` were sampled in 12,000 watches and checked separately on actual field pages. The 960 booking pairs matched the original 21-card deck. The F4 Geography proof moved Party Line from 768,314 to 725,371, changed 70 cells and one district and rejected a flooded gate. JSON reimport, IndexedDB reopen and F5 succeeded. The saved project launched into its own slot set and sighted the moved receiver in new pasture. See roll-pass, watch-field-1 and desk-2.
 
 - 03:14 UTC · +50 min · At `d15bc03` a fresh process preserved a real altered field and the opposite trail sign returned to the same position. Tested 120 generated layouts, 240 through paths and 720 approaches. Six new landings were found without a quest in one Chromium journey. Reopened the line exchange from disk, used each site twice, returned to the scales. The 20,614 minute circuit included eight interruptions. A split-save test caught a transient sighting cleared by a frame boundary. It now expires by journey and all 20 replays match again. See camps-1, camp-carbon-2, sidings-3 and ground-4.
 

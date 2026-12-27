@@ -60,3 +60,31 @@
 #bench #surveyRows button span i{display:inline;margin-right:4px;font-style:normal}
 #bench #surveyRows button{justify-content:flex-start;text-align:left}
 #bench #surveyRows small{padding-top:3px}
+
+/* Regional paper shares the game projection. The tools stay outside
+   the image so edges and low-lying places remain editable. */
+#dialog:has(#drawing){width:min(1196px,97%)}
+#bench #drawing{display:grid;grid-template-columns:clamp(240px,24%,294px) minmax(0,1fr);gap:18px;margin-bottom:12px}
+#bench #nibs,#bench #nibFields,#bench #print,#bench #siteLink{display:flex;min-width:0;flex-direction:column;gap:9px}
+#bench #nibs{padding-right:12px;overflow:auto;scrollbar-width:thin;max-height:min(63vh,622px)}
+#bench #nibs>*{flex:none}
+#bench #siteLink{padding:8px 0}
+#bench #nibModes{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#bench #nibModes button,#bench #nibFields button{padding:5px 10px;min-height:28px;justify-content:center}
+#bench #nibModes button[aria-pressed=true],#bench #groundRows button[aria-pressed=true]{color:#dbfff2;background:#215143;border-color:#67bda1}
+#bench #groundRows{display:grid;gap:3px}
+#bench #groundRows button[data-land]{gap:9px;justify-content:flex-start}
+#bench #groundRows i{width:17px;height:14px;border-radius:2px;background:var(--soil);border:1px solid #edf2d639}
+#bench #groundRows small{margin-left:auto;line-height:1;font:11px ui-monospace,monospace}
+#bench #drawing #paperIssue,#bench #drawing small,#bench #draftCount{font-size:12px;line-height:1.45}
+#bench #paperIssue:not(.error){color:#93ceb4}
+#bench #drawing #paperIssue.error{color:#ffb392}
+#bench #print{background:#131b1b;border:1px solid #34444a;padding:9px;border-radius:5px;align-items:center}
+#bench #print .row{align-items:center}
+#bench #print label{flex:none}
+#bench #inkName,#bench #draftCount{flex:1 1 auto}
+#bench #easel{display:block;width:100%;max-width:82vh;cursor:crosshair;touch-action:none;outline:1px solid #36443e}
+#bench #readingBar,#bench #walkData{color:#eed5a1;white-space:pre-line;min-height:18px;line-height:1.5;font:12px/1.45 ui-monospace,monospace}
+#bench #readingBar{width:100%;text-align:center}
+#bench #drawing #walkData{font-size:14px;border-left:2px solid #caac78;padding:8px 12px}
+@media (max-width:860px){#bench #drawing{grid-template-columns:215px minmax(0,1fr);gap:7px}#bench #print .row{flex-wrap:wrap}}

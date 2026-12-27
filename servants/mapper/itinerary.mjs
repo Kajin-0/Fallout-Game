@@ -1,4 +1,8 @@
 import * as R from './frontier/roads.mjs'
+import {outdoors} from './frontier/camps.mjs'
+import {checkSurvey} from './frontier/explore.mjs'
+import {station,position} from './frontier/bearing.mjs'
+import {landTypes} from './frontier/country.mjs'
 import {span,hour,calendar,docket} from './frontier/almanac.mjs'
 import {newRoad,format,version,readCampaign,limit} from './frontier/records.mjs'
 import {inspectStops} from './frontier/stops.mjs'
@@ -41,12 +45,15 @@ export function summary(data,root){
   const a=readCampaign(data)
   ensure(a.format===format&&a.version===version&&a.project===root.id&&a.revision===root.revision,'Choose a campaign export for this regional project.')
   R.inspect(a.road,a,root.routes)
+  checkSurvey(a,root)
   inspectStops(root,a)
   const r=a.road,s=a.state,v=a.field?.visit
   ensure(!v||get(root,v.here)&&v.minute===s.clockMin,'Visit address or time mismatch.')
   const sets=[]
   const add=(group,entries,map)=>Object.entries(entries||{}).forEach(([id,body])=>sets.push({group,id,body,map}))
   add('Road',{clock:s.clockMin,claim:calendar(r,s.clockMin),travel:r.trip||'At rest',receipts:r.visits,orders:r.orders,outages:r.relays})
+  if(r.survey)add('Survey',{at:station(position(root.routes,r)),seen:r.survey.seen,minutes:r.survey.walked,
+    visited:[...r.survey.fog].filter(k=>k==='2').length,marks:r.survey.hooks})
   add('Road events',r.events)
   add('City history',s.story)
   add('Inventory',s.bag)
@@ -66,6 +73,7 @@ export function districtDesk(panel,tools){
     api.toast(note+' Undo reverts the full change.')
   }
   if(panel==='book'){
+    outdoors(root,api.state().kit.reg)
     board.innerHTML=split(label('Read a local campaign export')+
       '<input type="file" id="reader" accept=".json,application/json">'+
       '<p>Read only. Route and time checks run here. Load in the game to verify equipment, districts and actors.</p>'+
@@ -97,7 +105,7 @@ export function districtDesk(panel,tools){
         const q=value('recordQ').toLowerCase()
         rows(info.sets.filter(x=>[x.group,x.id,x.map,JSON.stringify(x.body)].join(' ').toLowerCase().includes(q)),
           $('entries'),r=>{
-            $('showEntry').innerHTML=r?label(r.group)+'<h2>'+esc(r.id)+'</h2>'+pre(r.body)+(r.map?btn('seeMap','View source map'):''):'<p>No match.</p>'
+            $('showEntry').innerHTML=r?label(r.group)+'<h2>'+esc(r.id)+'</h2>'+pre(r.body)+(r.map&&root.maps.some(m=>m.id===r.map)?btn('seeMap','View source map'):''):'<p>No match.</p>'
             on('seeMap',()=>jump(r))
           },r=>'<span>'+esc(r.id)+'<small>'+esc(r.group)+'</small></span>')
       }
@@ -123,11 +131,14 @@ export function districtDesk(panel,tools){
       const slot=$('detailsBox')
       if(!c){slot.innerHTML='<p>Nothing on this road.</p>';return}
       const m=get(root,c.map)
-      slot.innerHTML=label(c.land+' · seed '+c.seed+' · '+m.actors.length+' actors')+
+      slot.innerHTML=label(c.land+(c.cross?' · foot only':' · road')+' · seed '+c.seed+' · '+m.actors.length+' actors')+
         row(btn('inspectStop','Go to map'),btn('findStop','Find people and fixtures'))+
         input('cardTitle','Report',c.title)+area('cardHint','Seen from the road',c.hint,3)+
         row(num('weight','Relative weight',c.weight,1,100),toggle('danger','Threat on approach',c.danger))+
-        label('Eligible terrain')+'<div class="pairs">'+types.map(([k,v])=>toggle('type-'+k,v,c.kinds.includes(k))).join('')+'</div>'+
+        (c.cross?select('period','Light on arrival',[['','Any hour'],['sun','Daylight'],['night','Dark']],c.period)+
+          label('Ground underfoot')+'<div class="pairs">'+Object.entries(landTypes).filter(([,v])=>v.rate).map(([k,v])=>
+            toggle('land-'+k,v.label,c.cross.includes(k))).join('')+'</div>':'')+
+        label('Eligible road or district')+'<div class="pairs">'+types.map(([k,v])=>toggle('type-'+k,v,c.kinds.includes(k))).join('')+'</div>'+
         '<p>Weight affects random draws. A summons can force an inspection, courier or bounty. An armed meeting can still be bypassed with scouting or a caravan.</p>'+
         pad()+row(btn('writeCard','Apply encounter','affirm'))
       on('inspectStop',()=>jump({map:m.id}))
@@ -137,14 +148,18 @@ export function districtDesk(panel,tools){
       })
       on('writeCard',()=>tryCall(()=>commit(r=>{
         const out=r.encounters.find(t=>t.id===c.id)
+        if(c.cross){
+          out.period=value('period')
+          out.cross=Object.keys(landTypes).filter(k=>$('land-'+k)?.checked)
+        }
         Object.assign(out,{hint:value('cardHint'),title:value('cardTitle'),weight:number('weight'),danger:checked('danger'),
           kinds:types.filter(([k])=>checked('type-'+k)).map(([k])=>k)})
       },'Road reports updated.')))
     }
     const render=()=>{
       const q=value('stopQ').toLowerCase()
-      rows(root.encounters.filter(c=>[c.id,c.title,c.land,c.kinds,c.hint].join(' ').toLowerCase().includes(q)),$('stops'),selectCard,
-        c=>'<span>'+esc(c.title)+'<small>'+esc(c.land+' · '+c.id)+'</small></span><small>'+esc(c.danger?'! ':'')+'×'+c.weight+'</small>')
+      rows(root.encounters.filter(c=>[c.id,c.title,c.land,c.kinds,c.cross,c.period,c.hint].join(' ').toLowerCase().includes(q)),$('stops'),selectCard,
+        c=>'<span>'+esc(c.title)+'<small>'+esc(c.land+' · '+c.id+(c.cross?' · walking':''))+'</small></span><small>'+esc(c.danger?'! ':'')+'×'+c.weight+'</small>')
     }
     $('stopQ').oninput=render;render()
     return
@@ -158,7 +173,7 @@ export function districtDesk(panel,tools){
     '<p>Click the chart to add bends. Select either endpoint below to inspect the arrival. Crosses mark unbuilt routes.</p>'+
     '<div class="row" id="toSite"></div><div id="estimate"></div>')
   const c=$('sketch'),g=c.getContext('2d'),paper=document.createElement('canvas')
-  survey(paper)
+  survey(paper,root.routes)
   let edge,added,i
   function line(l,hot){
     g.lineWidth=hot?4:1.7;g.strokeStyle=hot?'#ebffe2':'#181c1abd'
@@ -173,7 +188,7 @@ export function districtDesk(panel,tools){
     g.save();g.drawImage(paper,0,0);g.scale(1.5,1.5)
     links.forEach((l,k)=>{if(k!==i)line(l,false)})
     line(edge,true)
-    g.textAlign='center';g.font='600 19px system-ui'
+    g.textAlign='center';g.font='600 16px system-ui'
     for(const [id,s] of Object.entries(sites)){
       const hot=id===edge.a||id===edge.b
       const {x,y}=s
@@ -181,7 +196,7 @@ export function districtDesk(panel,tools){
       g.lineWidth=4;g.strokeStyle='#1c2524'
       g.beginPath();g.arc(x,y,hot?7:5,0,Math.PI*2);g.stroke();g.fill()
       const t=(s.map?'':'× ')+s.title
-      const ty=y+(id==='wells'?29:-16)
+      const ty=y+(id==='wells'||s.side==='below'?29:-16)
       g.strokeText(t,x,ty);g.fillText(t,x,ty)
     }
     g.restore()

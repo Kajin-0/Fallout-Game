@@ -16,6 +16,7 @@ function place(root,reg,id,title,x,y,radius,hint,ground){
   const b=register(root,plot(reg,'spur-'+id,title,1920,1120),id)
   const {m}=b
   root.routes.sites[id]={x,y,title,hint,hidden:true,find:true,map:m.id,radius}
+  if(['shore','summit','fair'].includes(id))root.routes.sites[id].side='below'
   m.spawn=[5,16]
   const rng=mix(hash(id))
   m.banks={}

@@ -6,8 +6,8 @@ import {fogStep,fogCols,fogRows,away} from './explore.mjs'
 import {width,height} from './country.mjs'
 export {survey}
 
-export function printMap(canvas,routes){
-  const fallback=()=>survey(canvas,routes)
+export function printMap(canvas,routes,ready=()=>{}){
+  const fallback=()=>{survey(canvas,routes);ready()}
   if(!window.Worker||!window.OffscreenCanvas)return fallback()
   try{
     const worker=new Worker(new URL('./print.mjs',import.meta.url),{type:'module'})
@@ -17,8 +17,10 @@ export function printMap(canvas,routes){
       canvas.getContext('2d').drawImage(e.data,0,0)
       e.data.close()
       worker.terminate()
+      ready()
     }
     worker.postMessage(routes)
+    return ()=>worker.terminate()
   }catch{fallback()}
 }
 export function paperPoint(svg,e){

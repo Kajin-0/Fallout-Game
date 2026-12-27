@@ -122,7 +122,7 @@ export async function visitDesk(info,tools){
       const where=loc?Math.round(loc.x)+', '+Math.round(loc.y):'No original position'
       const diff=source&&(source.x!==selected.at.x||source.y!==selected.at.y)
       const delta=diff?' · moved '+Math.round(Math.hypot(source.x-selected.at.x,source.y-selected.at.y))+' px from source':''
-      $('surveyFocus').innerHTML=row('<strong style="color:'+colors[kind]+'">'+esc(name)+'</strong>',btn('visitJump',source?'Inspect source':'Open here'))+
+      $('surveyFocus').innerHTML=row('<strong style="color:'+colors[kind]+'">'+esc(name)+'</strong>',root.maps.some(m=>m.id===base.id)?btn('visitJump',source?'Inspect source':'Open here'):'<small>Survey sector</small>')+
         '<code>'+esc(where)+' · '+esc(key)+'</code>'+
         '<div>'+esc('Saved · '+condition+delta)+'</div>'+pre(selected.detail)
       on('visitJump',()=>jump({map:base.id,id:source?key:null,point:selected.at}))

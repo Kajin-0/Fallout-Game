@@ -22,7 +22,7 @@ export function projectBrowser(api,tools,page='uses'){
   const pages=X.documents(root),reg=kit.reg
   const title=id=>pages.find(m=>m.id===id)?.title||'Library'
   const tabs={uses:'Find & replace',changes:'Revisions',audit:'Validation'}
-  if(root.routes)Object.assign(tabs,{roads:'Travel',stops:'Encounters',book:'Save viewer'})
+  if(root.routes)Object.assign(tabs,{country:'Geography',roads:'Travel',stops:'Encounters',book:'Save viewer'})
   tabs.print='Image'
   const shelf={}
   let worker,all,snapshot
@@ -31,7 +31,7 @@ export function projectBrowser(api,tools,page='uses'){
     Object.entries(tabs).map(([k,v])=>'<button data-panel="'+k+'">'+v+'</button>').join('')+'</div><div id="board"></div></div>')
   const board=$('board'),bench=$('bench')
   $('dialog').addEventListener('close',()=>{
-    stop()
+    stop();shelf.cleanup?.()
     // A source jump may already have opened another inspector.
     if(!$('dialog').open){
       delete shelf.info
@@ -233,12 +233,17 @@ export function projectBrowser(api,tools,page='uses'){
     panel('print')
   }
   async function panel(k){
-    stop()
+    stop();shelf.cleanup?.();delete shelf.cleanup
     $('bench').dataset.tab=k
     for(const e of $('tabs').children)e.setAttribute('aria-pressed',e.dataset.panel===k)
     try{
       const show={uses:find,changes,audit,print:image}[k]
       if(show)return await show()
+      if(k==='country'){
+        const {countryDesk}=await import('./country-desk.mjs')
+        if(open(k))countryDesk({api,board,panel,label,shelf})
+        return
+      }
       const {districtDesk}=await import('./itinerary.mjs')
       if(open(k))districtDesk(k,{api,board,jump,panel,preview,split,label,problem,rows,pre,pick,shelf})
     }catch(e){if(open(k))board.innerHTML=problem(e)}

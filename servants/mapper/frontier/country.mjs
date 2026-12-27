@@ -126,6 +126,7 @@ export function chart(routes){
   const spec=routes.country||country()
   const n=cols*rows,types=Array(n).fill(spec.default),areas=Array(n)
   for(const shape of [...spec.ground,...spec.barriers,...spec.edits])fill(types,shape,shape.type)
+  for(const [i,id] of Object.entries(spec.tiles||{}))types[i]=id
   for(const area of spec.regions)fill(areas,area,area)
   const cells=types.map((id,i)=>({id,...landTypes[id],area:areas[i]}))
   const failures=[]
@@ -155,6 +156,11 @@ export function checkCountry(routes,kinds){
   const list=(v,n)=>Array.isArray(v)&&v.length<=n
   ensure(spec?.version===1&&integer(spec.seed,0,4294967295)&&landTypes[spec.default]?.rate&&
     list(spec.ground,100)&&list(spec.barriers,100)&&list(spec.regions,40)&&list(spec.edits,1200),'Unknown or excessive terrain data')
+  if(spec.tiles!==undefined){
+    ensure(spec.tiles&&typeof spec.tiles==='object'&&!Array.isArray(spec.tiles)&&
+      Object.entries(spec.tiles).every(([k,v])=>String(+k)===k&&integer(+k,0,cols*rows-1)&&point(center(+k))&&
+        typeof v==='string'&&Object.hasOwn(landTypes,v)),'Invalid terrain stroke')
+  }
   const all=[...spec.ground,...spec.barriers,...spec.edits]
   const regionIds=new Set()
   for(const area of [...all,...spec.regions]){
