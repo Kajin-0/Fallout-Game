@@ -2857,7 +2857,9 @@ function openNpcCorpseLoot(t){
 function workerResponse(t){
   const a=state.combat.action;
   if(reduced||a?.target!==t||!t.isNpc||t.attackPose||t.dead||t.prone||
-     t.downed||t.ko||t.isDog||t.isRat||!art.reactions?.[t.skin])return null;
+     t.downed||t.ko||t.isDog||t.isRat)return null;
+  if(t.skin==='Peasant')return window.actorTakes?.defend?.(t,a)??null;
+  if(!art.reactions?.[t.skin])return null;
   if(t.skin==='T51b')return t.weapon?window.actorTakes?.defend?.(t,a)??null:null;
   if(!['Vault','Combat','Metal','Leather','Jacket'].includes(t.skin))return null;
   if(t.weapon)return window.actorTakes?.defend?.(t,a)??null;
@@ -3012,7 +3014,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
     pose=t.movingPose;
   }
   const armedHit=response===null&&t.hitT>0&&has3D&&maleMotion.equipped(t)&&!humanFrames[skin]?.[maleMotion.family(t.weapon)+'/React'];
-  const jitter=t.hitT>0&&(!art.reactions?.[skin]||armedHit)?(Math.sin(t.hitT*55)*4):0;
+  const jitter=response===null&&t.hitT>0&&(!art.reactions?.[skin]||armedHit)?(Math.sin(t.hitT*55)*4):0;
   const hoverAttack=isHovered&&(yardMode16==='attack'||field.classList.contains('attack-mode'));
   const hoverCmd=isHovered&&!hoverAttack&&(yardMode16==='command'||shiftPeek16);
   if(hoverAttack){

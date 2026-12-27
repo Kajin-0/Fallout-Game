@@ -23,8 +23,16 @@ def pair(before,after,route):
     graphics={'motion','poses','lights','marks','beams','sources'}
     for k in (before.keys() | after.keys())-graphics:
         assert before[k]==after[k],(key,k)
-    for old,new in zip(before['poses'],after['poses'],strict=True):
-        if route not in ('kill','topple'):
+    civilian=after['skin']=='Peasant' and after['weapon'] in (None,'huntingRifle')
+    for n,(old,new) in enumerate(zip(before['poses'],after['poses'],strict=True)):
+        if route=='target' and civilian and str(new[0]).startswith('@'):
+            # F04 jitter is in screen space only. Verify the old offset
+            # and require a stationary target throughout the new impact.
+            u=after['states'][n][12]
+            assert u>0 and old[1]==new[1] and old[3:]==new[3:]
+            assert new[2:4]==after['poses'][0][2:4]
+            assert abs(old[2]-new[2]-4*math.sin(55*u))<.0001,(key,n,old,new,u)
+        elif route not in ('kill','topple'):
             assert old[1:]==new[1:],(key,old,new)
         else:
             # Build 33 supplies the NW drop and its registered NE reflection.
@@ -41,14 +49,14 @@ def pair(before,after,route):
                 before=[r[1] for r in before['motion']],after=[r[1] for r in after['motion']])
     if route=='armedEvade':
         changes=[q[0] for q in after['motion'] if '/Dodge:' in str(q[1])]
-        if after['skin'] in ('Vault','Metal','Jacket','Leather','Combat'):
+        if civilian or after['skin'] in ('Vault','Metal','Jacket','Leather','Combat'):
             assert changes and changes[0]<after['impacts'][0][0]<changes[-1]
         else:
             assert not changes
         result.update(item=after['weapon'],style=after['style'],evaded_at=changes)
     elif route=='target':
         changes=[q[0] for q in after['motion'] if str(q[1]).startswith('@') and '/React:' in str(q[1])]
-        if after['skin'] in ('Vault','Metal','Jacket','Leather') or (
+        if civilian or after['skin'] in ('Vault','Metal','Jacket','Leather') or (
             after['skin']=='T51b' and after['weapon'] in ('huntingRifle','laserRifle','combatShotgun')):
             assert changes and changes[0]==after['impacts'][0][0]
         else:

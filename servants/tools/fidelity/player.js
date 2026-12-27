@@ -350,11 +350,13 @@ function registeredTakes(registry,styled=false){
  function defend(t,a){
   // Request the target's outfit during the existing windup. The outcome
   // and direction only become eligible when the real blow actually lands.
-  const skin=t.skin,id=t.weapon;
+  const skin=t.skin,worker=skin==='Peasant',empty=worker&&!t.weapon;
+  const id=empty?'free':t.weapon;
   const name=group(id),eligible=unarmed(a.kind)&&!a.mode?.weapon&&!a.wall;
   // Preserve the dedicated F04 volley until its own appearance ends.
-  if(!maleMotion.equipped(t)||t===state.companion||window.mapperSession?.tactics?.reply(t)||
-     !maleMotion.authored(id)||!(t.hp>0))return null;
+  if(t===state.companion||window.mapperSession?.tactics?.reply(t)||!(t.hp>0))return null;
+  if(!empty&&(!maleMotion.equipped(t)||!maleMotion.authored(id)))return null;
+  if(empty&&t.movingPose&&t.escape?.time!==0)return null;
   const takes=registry[skin];
   if(!takes?.[name+'/React']&&!(eligible&&takes?.[name+'/Dodge']))return null;
   const bank=available(skin,id);
@@ -369,7 +371,10 @@ function registeredTakes(registry,styled=false){
   }
   if(!a.contact||!a.result?.hit||!(t.hitT>0))return null;
   const hit=counterReaction(true,t.dir??2,toward(player.x-t.x,player.y-t.y));
-  const plain=playerCell(skin,clipFrame(hit,1-t.hitT/.28));
+  // The civilian has all six exposures on each side, independent
+  // of the shorter armored table. Keep a queued escape's real facing.
+  const index=clipFrame(hit,1-t.hitT/.28);
+  const plain=worker?200+index-46:playerCell(skin,index);
   if(plain===0&&received.get(a)&&bank)return maleMotion.idle(id,0);
   return impactPose(a,bank,skin,id,plain);
  }

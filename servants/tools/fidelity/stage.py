@@ -107,13 +107,19 @@ def stage(dest,combat,folder,actors,extras,styles=None,animals=None,workwear=Non
         result['takes'].update(files)
     for src,keys,names in extras:
         for name in names.split(','):
-            if name not in ('Vault','Combat','Metal','Leather','Jacket','T51b'):raise ValueError(name)
+            if name not in ('Vault','Combat','Metal','Leather','Jacket','T51b','Peasant'):raise ValueError(name)
             group=keys.split(',')
             if not all(re.fullmatch('[a-zA-Z0-9]+/[a-zA-Z0-9]+',key) for key in group):
                 raise ValueError('Invalid action path')
             target=bank.setdefault(name,{})
             if set(target).intersection(group):raise ValueError('Duplicate assignment')
             extra,files=register(Path(src).resolve(),out,name,group)
+            if name=='Peasant':
+                for key in group:
+                    expected={'free/React':12,'free/Dodge':7,'huntingRifle/React':12,'huntingRifle/Dodge':8}
+                    frames=extra[key]['frames']
+                    if expected.get(key)!=len(frames) or any(c[0][6]!=127.5 for row in frames for c in row):
+                        raise ValueError('Unexpected civilian strip')
             if name=='T51b':
                 if group!=['huntingRifle/React']:raise ValueError('Unregistered heavy actor')
                 frames=extra[group[0]]['frames']

@@ -119,7 +119,8 @@ function setup(){
    syncNpcVisual(t);
    Object.assign(player,{x:from.x,y:from.y,cell:from});
   }
-  if(gun?!t.weapon:!isInMeleeReach(t)||t.weapon)throw Error('Wrong starting pair');
+  const empty=t.skin==='Peasant'&&!t.weapon&&['target','armedEvade'].includes(route);
+  if(gun?!t.weapon&&!empty:!isInMeleeReach(t)||t.weapon)throw Error('Wrong starting pair');
   const outgoing=['armedEvade','target','bruise','evade','kill','topple'].includes(route);
   if(outgoing){
    unequip(state);state.active=0;
@@ -233,7 +234,7 @@ async function main(){
    const box=await p.evaluate(q=>startDistrict(q),{route,seed,d,hz,actor,capture,gunner,drawn,kick,opposite});
    if(['target','armedEvade'].includes(route)&&candidate&&process.env.WARM)await p.evaluate(async()=>{
     const t=window.district.t;
-    await window.actorTakes?.prepare(t.skin,t.weapon);
+    await window.actorTakes?.prepare(t.skin,t.weapon||'free');
    });
    const n=Math.ceil(hz*(route==='topple'?3.12:['pit','claw','sting'].includes(route)?2.8:1.6));
    if(capture){
@@ -247,6 +248,7 @@ async function main(){
    report.rows.push(r);
    console.log(r.skin,d,hz,JSON.stringify(r.impacts),r.motion.map(x=>x[1]).join(' '));
    if(process.env.PROBE)continue;
+   const civilian=r.skin==='Peasant'&&(!r.weapon||r.weapon==='huntingRifle');
    if(route==='topple'){
     const [j,kind,,,,,hit,,critical,,hp]=r.impacts[0];
     assert.equal(kind,'punch');assert(hit&&critical&&hp>0);assert.equal(r.attack,'Haymaker');
@@ -267,13 +269,13 @@ async function main(){
     assert(t>=wind&&t-wind<1/hz+1e-6);
     assert.equal(r.rounds,r.left);
     const frames=r.motion.filter(x=>String(x[1]).includes('/Dodge:'));
-    if(!candidate||process.env.UNAVAILABLE||!['Vault','Jacket','Leather','Metal','Combat'].includes(r.skin)){
+    if(!candidate||process.env.UNAVAILABLE||!civilian&&!['Vault','Jacket','Leather','Metal','Combat'].includes(r.skin)){
      assert.equal(frames.length,0);
      continue;
     }
-    const family=['pistol','pistol223','plasmaPistol'].includes(r.weapon)?'pistol':
+    const family=!r.weapon?'free':['pistol','pistol223','plasmaPistol'].includes(r.weapon)?'pistol':
       r.weapon==='smg10'?'smg10':'huntingRifle';
-    assert.deepEqual(frames.map(f=>f[1]),Array.from({length:family==='huntingRifle'?8:9},(_,i)=>'@'+family+'/Dodge:'+i));
+    assert.deepEqual(frames.map(f=>f[1]),Array.from({length:family==='free'?7:family==='huntingRifle'?8:9},(_,i)=>'@'+family+'/Dodge:'+i));
     assert(frames[0][0]<j&&frames.at(-1)[0]>j);
     for(const [n,pose] of frames){
      assert.equal(r.states[n][9],false);
@@ -288,9 +290,9 @@ async function main(){
     assert.equal(r.rounds,r.left);
     if(!candidate)continue;
     const prior=r.skin==='Combat';
-    const supported=['Vault','Jacket','Leather','Metal'].includes(r.skin)||
+    const supported=civilian||['Vault','Jacket','Leather','Metal'].includes(r.skin)||
       r.skin==='T51b'&&['laserRifle','combatShotgun','huntingRifle'].includes(r.weapon);
-    const family=['pistol','pistol223','plasmaPistol'].includes(r.weapon)?'pistol':
+    const family=!r.weapon?'free':['pistol','pistol223','plasmaPistol'].includes(r.weapon)?'pistol':
       r.weapon==='smg10'?'smg10':'huntingRifle';
     const frames=r.motion.filter(x=>String(x[1]).includes('/React:'));
     if(prior||!supported||process.env.UNAVAILABLE){
@@ -298,10 +300,14 @@ async function main(){
      continue;
     }
     const start=Number(frames[0]?.[1].split(':')[1]);
-    const count=r.skin==='Vault'?6:2;
+    const count=civilian||r.skin==='Vault'?6:2;
     assert(start===0||start===count);
-    if(d!==null)assert.equal(start,opposite?count:0);
-    const order=r.skin==='Vault'?[0,1,2,3,4,5]:[0,1,0];
+    if(d!==null){
+     // A noncombatant may have already faced the reserved escape hex.
+     const delta=Math.abs((opposite?(d+3)%6:d)-r.states[j][16]);
+     assert.equal(start,civilian&&!r.weapon?(delta>=2&&delta<=4?6:0):opposite?count:0);
+    }
+    const order=count===6?[0,1,2,3,4,5]:[0,1,0];
     assert.equal(frames[0][0],j);
     assert.deepEqual(frames.map(f=>f[1]),order.map(i=>'@'+family+'/React:'+(start+i)));
     for(const [n,pose] of frames){

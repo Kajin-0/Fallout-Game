@@ -22,7 +22,9 @@ async function validate({actor,quick}){
  };
  const g=make(404,318);
  const report={actor,groups:{},views:0,headBlits:0,helmets:0,keys:0};
- const shots=['@smg10/Inspect:6','@spear/Idle:4','@spear/Cast:8','@pistol/Fire:1',
+ const shots=actor==='Peasant'?['@free/React:1','@free/React:7','@free/Dodge:2',
+              '@huntingRifle/React:1','@huntingRifle/React:7','@huntingRifle/Dodge:3']:
+              ['@smg10/Inspect:6','@spear/Idle:4','@spear/Cast:8','@pistol/Fire:1',
               '@huntingRifle/Draw:5','@smg10/Snap:1','@knife/Thrust:4','@spear/Dodge:3'];
  const gallery=make(6*209,shots.length*213);
  gallery.fillStyle='#2b2d2b';gallery.fillRect(0,0,gallery.canvas.width,gallery.canvas.height);
