@@ -92,9 +92,11 @@ def build(base, stage, output, donor=None):
                         re.fullmatch(r'servants/art/human/Combat-spear-[0-9]+[.]webp',name),
                         'Unknown equipment overlay')
         install.require(original[name] == info['before'] == table[name][0], 'Base mismatch '+name)
+    actors={'Combat','Dog','Jacket','Leather','Metal','Peasant','Rat','T51b','Vault','VaultFemale'}
     for name in takes:
-        install.require(re.fullmatch(r'servants/art/takes/[A-Za-z]+/[a-zA-Z0-9_-]+[.]webp',name)
-                        and name not in original and name not in links, 'Unexpected new path')
+        path=re.fullmatch(r'servants/art/takes/([A-Za-z0-9]+)/[a-zA-Z0-9_-]+[.]webp',name)
+        install.require(path and path[1] in actors and name not in original and name not in links,
+                        'Unexpected new path')
     cue_script, private = (sound_tables(donor) if donor else (b'',{}))
     index = {}
     delta = {}
