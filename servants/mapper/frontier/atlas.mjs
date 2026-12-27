@@ -2,6 +2,7 @@ import {$,esc} from '../forms.mjs'
 import * as R from './roads.mjs'
 import * as A from './almanac.mjs'
 import {printMap,plot} from './survey.mjs'
+import {service,settle} from './pickets.mjs'
 import {needle} from './needle.mjs'
 import {xy,distance,chart} from './country.mjs'
 import {position,station} from './bearing.mjs'
@@ -72,6 +73,25 @@ export function atlas(app,dev){
       esc(sites[id].title)+' <span>'+(tickets?A.span(R.quote(atlas(),r,state(),id).minutes):
         r.visits[id]?'Visited':r.survey.seen[id]?'Sighted':'Report')+'</span></button>').join('')
   }
+  function picket(){
+    if(running||loading)return ''
+    const post=service(atlas(),ledger(),state())
+    if(!post)return ''
+    const {line,record,options,wanted}=post
+    const head='<small>'+esc(line.title)+'</small>'
+    if(record.duty)return head+div(line.hint,'small')
+    return '<section class="picket">'+head+div(line.text,'hint')+
+      div(line.danger+(wanted?' No stamps on a warrant.':'')+' Go on free, or take their protection.','small')+
+      options.map(id=>action('duty-'+id,line.choices[id].label,'northAction',state().caps<(line.choices[id].cost||0))).join('')+'</section>'
+  }
+  function takeDuty(){
+    const post=service(atlas(),ledger(),state())
+    if(!post||running)return
+    for(const key of post.options)bind('duty-'+key,()=>{
+      settle(atlas(),ledger(),state(),standing(),key,app.advance)
+      app.live.refresh();app.checkpoint();draw()
+    })
+  }
   function walkPanel(stop){
     const routes=atlas(),r=ledger(),p=position(routes,r)
     const rest=r.survey.camp,site=routes.sites[pick],cell=chart(routes).at(p)
@@ -87,7 +107,7 @@ export function atlas(app,dev){
     }
     leaf.innerHTML='<small>Current position</small><h3>'+esc(title)+'</h3>'+
       div(stop||'Click open ground to walk, or pick a destination below.',stop?'warning':'hint')+
-      (rest?campButton():'')+fare+(rest?'':app.townActions?.()||'')+
+      (rest?picket()+campButton():'')+fare+(rest?'':app.townActions?.()||'')+
       (roads().length?'<small>Freight line</small>'+list(roads(),true):'')+
       '<small>Overland</small>'+list(known().filter(k=>!roads().includes(k)))
     bind('go',()=>depart(xy(site),pick))
@@ -141,7 +161,7 @@ export function atlas(app,dev){
         div(t.walk?'Cross-country · '+A.hour(s.clockMin+t.minutes-t.done)+' arrival':R.terrain[t.kind].name+' · '+(walk?'on foot':'in the freight wagon'))+
         '<progress max="1" value="0" id="miles"></progress><div id="remaining" class="ticket"></div>'+
         (loading?div('Making the crossing…'):call?app.advisory(call):
-          sight+action('resumeTrip',running?'Pause':'Resume trip','depart')+action('coverMiles','To the next stop')+
+          sight+picket()+action('resumeTrip',running?'Pause':'Resume trip','depart')+action('coverMiles','To the next stop')+
           (walk?div('Click another point to change course. Space pauses your walk.','small')+
             action('halt','End walk here','northAction',!t.done&&!t.walk)+(!running?campButton():'')+
             (!running?'<small>Known places</small>'+list(targets.filter(other=>other!==id)):''):
@@ -177,6 +197,7 @@ export function atlas(app,dev){
       bind('go',()=>{Walk.ticket(atlas(),r,s,pick,mode,app.deal,standing());app.live.refresh();app.checkpoint();run()})
       app.bindTown?.(act)
     }
+    if(!notes&&!loading)takeDuty()
     head()
     // Booking, clicking Pause and redrawing an SVG route all replace
     // their controls. Keep tab order at the same action when possible.
@@ -243,6 +264,7 @@ export function atlas(app,dev){
   }
   function move(n){
     const r=ledger()
+    const first=Object.keys(r.survey.lines||{}).length
     const found=Walk.advance(app.root,r,state(),n,app.advance,app.live.skill('outdoorsman'),standing(),true)
     head()
     if(R.currentCall(r))return pause()
@@ -251,7 +273,7 @@ export function atlas(app,dev){
       Walk.arrive(atlas(),r,state().clockMin)
       pick=found[0]||''
       pause()
-    }else if(found.length){
+    }else if(found.length||Object.keys(r.survey.lines||{}).length>first){
       if(r.trip.walk)pause()
       else draw()
     }

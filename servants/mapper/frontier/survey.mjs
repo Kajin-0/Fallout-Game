@@ -3,7 +3,8 @@ import {survey} from './print.mjs'
 import {line} from './roads.mjs'
 import {position,journey,locate,bearing} from './bearing.mjs'
 import {fogStep,fogCols,fogRows,away} from './explore.mjs'
-import {width,height} from './country.mjs'
+import {lines} from './pickets.mjs'
+import {chart,width,height} from './country.mjs'
 export {survey}
 
 export function printMap(canvas,routes,ready=()=>{}){
@@ -75,7 +76,9 @@ export function plot(svg,routes,r,active,playable){
   })
   const tags=all.map(id=>pin(routes.sites[id],id,!away(r)&&r.at===id?'current':id===active?'chosen':'',
     r.visits[id],sv.seen[id],playable.includes(id)))
-  svg.innerHTML=compass+tracks.join('')+(path?drawLine(path.points,'lit march'):'')+
+  const seams=chart(routes).spec.regions.filter(a=>sv.lines?.[a.id]&&lines[a.id]).map(a=>
+    '<polygon class="cordon" stroke="'+lines[a.id].ink+'" points="'+a.points.map(p=>p.join(',')).join(' ')+'"/>')
+  svg.innerHTML=compass+seams.join('')+tracks.join('')+(path?drawLine(path.points,'lit march'):'')+
     (trip?.walk&&!trip.to?'<path class="goal" transform="translate('+trip.walk.goal+')" d="M-8 -8L8 8M8 -8L-8 8"/>':'')+
     '<polyline id="forecastLine"/>'+tags.join('')+
     '<path id="reticle" visibility="hidden" d="M-15 0H-4 M15 0H4 M0 -15V-4 M0 15V4"/>'+

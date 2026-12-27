@@ -8,6 +8,7 @@ import {announce,sync,calendar} from './almanac.mjs'
 import {hash,mix} from './author.mjs'
 import {chart,xy,distance} from './country.mjs'
 import {obstacle,journey,locate,position,exposure,darkness,course,station} from './bearing.mjs'
+import {checkLines,protection,jurisdiction,sightLine,localHazard} from './pickets.mjs'
 import {cause} from './deck.mjs'
 
 export const fogStep=16,fogCols=58,fogRows=38
@@ -65,6 +66,7 @@ export function checkSurvey(record,root){
     sv.hooks.every((c,i)=>root.encounters?.some(d=>d.id===c.id)&&!r.events['passed-'+c.id]&&
       integer(c.due,(i?sv.hooks[i-1].due:sv.walked)+1,sv.walked+20160)&&
       c.state==='ahead'&&['reason','east','bypass'].every(k=>typeof c[k]==='boolean')),'Unknown pending road call')
+  checkLines(sv,r,s.clockMin)
   if(sv.beacon!==undefined)ensure(typeof sv.beacon==='string'&&sv.seen[sv.beacon]===true,'Unknown signal')
   if(sv.camp!==undefined)ensure(!obstacle(routes,sv.camp),'Invalid position away from town')
   if(sv.local!==undefined)ensure(away(r)&&!R.currentCall(r)&&record.location==='field'&&
@@ -138,7 +140,7 @@ export function watchCall(root,r,s,p,skills,standing={}){
   const rng=mix(hash('mile/'+r.seed+'/'+sv.walked))
   const first=cause(r,s),badge=R.status(s,r)
   const favor=R.watchCredit(r.at,'','foot',standing)
-  const chance=Math.max(2,Math.min(85,exposure(cell,s.clockMin)+
+  const chance=Math.max(2,Math.min(85,exposure(cell,s.clockMin)+protection(r,cell)+
     (badge==='Wanted'?14:0)+(r.events.rations?5:0)-(r.events.scout?12:0)-favor))
   const roll=rng()*100
   const deck=root.encounters||[]
@@ -149,19 +151,22 @@ export function watchCall(root,r,s,p,skills,standing={}){
     let weight=0
     const pool=[]
     const kind=cell.road?.edge.kind||cell.area?.kind||cell.kind
+    const local=sv.lines?.[jurisdiction(cell)]&&localHazard(cell)
     for(const c of deck){
-      if(r.events['passed-'+c.id]||sv.hooks.some(v=>v.id===c.id)||!c.kinds.includes(kind))continue
+      if(r.events['passed-'+c.id]||sv.hooks.some(v=>v.id===c.id)||c.id!==local&&!c.kinds.includes(kind))continue
       if(c.cross&&(!c.cross.includes(cell.id)||c.period&&c.period!==(darkness(s.clockMin)?'night':'sun')))continue
       if(c.id==='poster'&&badge!=='Wanted'||c.id==='survey'&&(!r.events.survey||r.events.bid))continue
       if(c.id==='flour'&&cell.area?.id!=='rail')continue
-      const bias=c.id==='inspection'&&cell.area?.id==='apron'?4:c.id==='caravan'&&cell.road?3:1
+      const bias=c.id===local?3:c.id==='inspection'&&cell.area?.id==='apron'?4:c.id==='caravan'&&cell.road?3:1
       weight+=c.weight*bias
       pool.push([c,weight])
     }
     const draw=rng()*weight
     card=pool.find(([,end])=>end>draw)?.[0]
   }
-  const bypass=!card?.danger||r.events.scout||skills>=40||s.sneak||rng()<.32
+  const badgeHere=sv.lines?.[jurisdiction(cell)]?.duty
+  const escorted=!!badgeHere&&card?.id===localHazard(cell)
+  const bypass=escorted||!card?.danger||r.events.scout||skills>=40||s.sneak||rng()<.32
   delete r.events.scout
   if(card)return {id:card.id,state:'warned',due:r.trip.done,east:rng()<.5,bypass:!!bypass,reason:certain}
 }
@@ -170,7 +175,7 @@ export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=fals
   const {routes}=root
   const t=r.trip,sv=chartParty(routes,r)
   if(R.currentCall(r))return []
-  const path=journey(routes,t),fog=sv.fog.split(''),found=[]
+  const path=journey(routes,t),fog=sv.fog.split(''),found=[],grid=chart(routes)
   let remaining=Math.min(minutes,t.minutes-t.done)
   const candidates=Object.entries(routes.sites).filter(([id,site])=>!sv.seen[id]&&discoverable(site))
   if(remaining>0)delete sv.local
@@ -182,6 +187,7 @@ export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=fals
     // Step to a genuine change of knowledge at its paid minute. Crossing
     // this line in a large jump or one-minute increments gives the same log.
     const notices=[]
+    let boundary=''
     for(let step=1;step<=n;step++){
       const p=locate(path,t.done+step)
       mark(fog,p)
@@ -191,7 +197,11 @@ export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=fals
           notices.push([id,site])
         }
       }
-      if(notices.length){n=step;break}
+      if(t.walk){
+        const id=jurisdiction(grid.at(p))
+        if(id&&!sv.lines?.[id])boundary=id
+      }
+      if(notices.length||boundary){n=step;break}
     }
     if(t.walk){
       tick(n)
@@ -199,6 +209,7 @@ export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=fals
       sync(r,s.clockMin)
     }else R.advance(r,s,n,tick)
     remaining-=n
+    if(boundary)sightLine(r,boundary,s.clockMin)
     if(t.mode==='foot')sv.walked+=n
     for(const [id,site] of notices){
       if(!r.known[id]){found.push(id);sv.beacon=id}
@@ -215,7 +226,7 @@ export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=fals
       // there after discovery. A near miss remains a real final approach.
       t.to=Object.keys(sv.seen).find(id=>distance(xy(routes.sites[id]),t.walk.goal)<1e-8)||''
     }
-    if(R.currentCall(r)||pauseAtSight&&t.walk&&found.length)break
+    if(R.currentCall(r)||pauseAtSight&&t.walk&&(found.length||boundary))break
   }
   sv.fog=fog.join('')
   return found

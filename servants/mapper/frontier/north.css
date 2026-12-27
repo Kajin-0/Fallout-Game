@@ -96,6 +96,8 @@
 #survey .pin text{font:600 15.5px system-ui,sans-serif;fill:#f5eac6;stroke:#18221c;stroke-width:4}
 #survey .pin.rumor text{fill:#ede4c9}
 #survey .pin.spotted{fill:#eccd87;stroke:#372a17}
+#survey .cordon{stroke-dasharray:2 4;stroke-width:1.65;fill:none;pointer-events:none}
+#route .picket{margin:8px 0 10px;border-left:2px solid #c39263;padding-left:10px}
 #survey .goal,#reticle{fill:none;stroke:#fbcc74;stroke-width:2;filter:drop-shadow(0 1px 1px #100d04)}
 #survey.impassable #reticle{stroke:#ff7c61}
 #survey #forecastLine{stroke:#ffefbf;fill:none;stroke-width:2;stroke-dasharray:4 4}
