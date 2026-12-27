@@ -58,8 +58,26 @@ function fieldClips(data){
   draw(g,page,tile,x,y,k);
   return frame;
  }
+ function standing(t){
+  return t&&!t.isDog&&!t.isRat&&!t.prone&&!(t.ko>0);
+ }
+ // These are original game plates with their own appearance masks.
+ // A transferred sheet never inherits a mask from the source actor.
+ function native(t,key){
+  if(!standing(t))return;
+  const count=key==='Chunk'?22:key==='Explode'&&t.skin==='Vault'?19:0;
+  if(!count)return;
+  const pose='body/'+key,frames=humanFrames[t.skin]?.[pose];
+  if(frames?.length!==count)return;
+  const id=Appearance.clean(t.appearance);
+  if(id){
+   const index=typeof identityIndex!=='undefined'&&identityIndex[t.skin];
+   if(!index||!frames.every((_,i)=>index[pose+':'+i]?.length===12))return;
+  }
+  return {native:true,frames,pose,id};
+ }
  function supported(t){
-  if(!t||t.isRat||t.isDog||t.prone||t.ko>0||Appearance.clean(t.appearance))return;
+  if(!standing(t)||Appearance.clean(t.appearance))return;
   return data.endings?.[t.skin];
  }
  // The radius here is for speculative reads only. Damage still uses
@@ -114,12 +132,12 @@ function fieldClips(data){
   t.terminalPose=clip;
  }
  function fragment(t){
-  if(t.dead&&t.isNpc&&t.hp===0&&!t.death)commit(t,'Explode');
+  if(!t.dead||!t.isNpc||t.hp!==0||t.death)return;
+  if(native(t,'Explode'))t.terminalPose='Explode';
+  else commit(t,'Explode');
  }
  function finish(t,a,hp,cue){
   if(!t.dead||t.death||t.hp!==0||!t.isNpc)return;
-  const bank=supported(t);
-  if(!bank)return;
   const clip=maleMotion.shotOutcome(a,hp)?.clip;
   if(clip)return commit(t,clip);
   // Follow the actual critical cue. Never guess a fatal outcome from
@@ -129,19 +147,12 @@ function fieldClips(data){
   if(cue!=='deathChunk'||a.kind!=='pistol'||!weapon?.capacity||weapon.energy||
      a.mode.throwing||a.mode.thrust||!a.contact||!hit?.hit||hit.fumble||
      !hit.critical||!(hp>0&&hit.damage>=hp))return;
-  if(bank.Chunk)return commit(t,'Chunk');
-  if(humanFrames[t.skin]?.['body/Chunk'])t.terminalPose='Chunk';
+  if(supported(t)?.Chunk)return commit(t,'Chunk');
+  if(native(t,'Chunk'))t.terminalPose='Chunk';
  }
  function takeFor(t){
   const key=t.terminalPose??t.death?.terminalPose;
-  const bank=key&&supported(t);
-  if(!bank)return;
-  if(key==='Ripped'||key==='Explode')return bank[key];
-  if(key==='Chunk'){
-   if(bank.Chunk)return bank.Chunk;
-   const frames=humanFrames[t.skin]?.['body/Chunk'];
-   if(frames)return {native:true,frames};
-  }
+  if(key==='Ripped'||key==='Explode'||key==='Chunk')return supported(t)?.[key]||native(t,key);
  }
  // Chunk opens on key one. Key zero belongs before contact in the
  // existing player event. Use the same 95 ms clock for survivors' views.
@@ -190,10 +201,10 @@ function fieldClips(data){
   const last=take.frames.length-1;
   const i=exposed(t,last),d=t.downDir??row;
   if(take.native){
-   const pose='body/Chunk:'+i;
+   const pose=take.pose+':'+i;
    g.save();g.translate(Math.round(x),Math.round(y));
    maleMotion.shade(g,t.skin,d,pose,h);
-   castFrame(g,t.skin,d,pose,0,0,h);
+   castFrame(g,t.skin,d,pose,0,0,h,take.id);
    g.restore();
    return true;
   }

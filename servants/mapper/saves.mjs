@@ -25,8 +25,16 @@ function actorDelta(t,map){
   const d=copy(t,actorKeys)
   // Keep suit-specific presentation within the existing portable death
   // record. No active combat timer or extra actor key crosses regions.
-  if(t.dead&&!d.death&&['Ripped','Explode','Chunk'].includes(t.terminalPose))
-    d.death={terminalPose:t.terminalPose}
+  if(t.dead&&!d.death&&['Ripped','Explode','Chunk'].includes(t.terminalPose)){
+    const clip=t.terminalPose
+    d.death={terminalPose:clip}
+    // Older readers expect a Vault corpse with a death record to have
+    // a complete body strip. Only the resting cell crosses regions.
+    if(t.skin==='Vault'){
+      const count=clip==='Explode'?19:22
+      Object.assign(d.death,{skin:t.skin,clip,heading:t.downDir??t.dir,first:0,count,duration:.095*count})
+    }
+  }
   // A paused ambient stride resumes on the nearest end of its legal edge.
   const cell=W.hexAt(map,t)
   d.x=cell.x;d.y=cell.y
