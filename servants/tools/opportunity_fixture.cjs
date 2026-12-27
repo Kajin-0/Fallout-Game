@@ -278,6 +278,7 @@ function conditions(t,r){
     if(id==='viseLesson'){s.valerieTrust=true;b.wrench=1}
     if(id==='wardLesson'){s.valerieTrust=true;b.connarKey=1}
   }
+  if(r.rumor)d[r.rumor]=1
   if(id==='gentle')s.rep.vaultCity=1
 }
 function build(r,opts={}){
