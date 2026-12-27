@@ -208,12 +208,12 @@ function registeredTakes(registry,styled=false){
   return t<4*beat?key(strip,Math.floor(t/beat)):
       sample(bank,'heavy/Lower',(t-4*beat)/(span-4*beat));
  }
- function streaming(a){
-  return a.mode.weapon==='flamer'&&firing.get(a)===playerSkin()&&supported()&&
-   !!ready.get(playerSkin()+'/heavy')?.['heavy/Flame'];
+ function streaming(a,skin=playerSkin()){
+  return a.mode.weapon==='flamer'&&firing.get(a)===skin&&supported()&&
+   !!ready.get(skin+'/heavy')?.['heavy/Flame'];
  }
  function jet(g,a,skin,row,pose,h,base){
-  if(!streaming(a))return;
+  if(!streaming(a,skin))return;
   const shot=ready.get(skin+'/heavy')['heavy/Flame'];
   const [cell,,light,mark,grip,near]=shot.frames[Number(pose.split(':')[1])][row];
   if(!light)return;
@@ -267,6 +267,60 @@ function registeredTakes(registry,styled=false){
   const u=sx+t*(tx-sx),v=sy+t*(ty-sy);
   g.drawImage(shot.image,x,y,w,h,u-ox*z,v-oy*z,w*z,h*z);
   return true;
+ }
+ // Party shots resolve at contact. Borrow only the contact and return
+ // from the corresponding player strip. The original district or road
+ // reply owns the clock and the lifetime, even if no plate is present.
+ const replies=new WeakMap();
+ function armedAlly(t){
+  const id=t.weapon;
+  return t===state.companion&&large(id)&&!!registry[t.skin]?.[group(id)+'/Idle'];
+ }
+ function noteReply(a,target,shots){
+  const t=a?.attacker;
+  if(!t||!armedAlly(t)||a.weapon!==t.weapon||reduced||!supported())return;
+  const id=t.weapon,bank=available(t.skin,id);
+  if(!bank)return;
+  const fire=id==='flamer'?'heavy/Flame':id==='m60'?
+   (shots>1?'heavy/Burst':'heavy/Single'):'rocketLauncher/Launch';
+  // Strip 110 opens with one pre-contact key. All waist attacks
+  // open on the contact itself. Keep the relative exposure table.
+  const cells=[];
+  for(const name of [fire,group(id)+'/Lower']){
+   bank[name].ms.forEach((ms,i)=>{
+    if(name!=='rocketLauncher/Launch'||i)cells.push([key(name,i),ms]);
+   });
+  }
+  const ms=cells.reduce((n,c)=>n+c[1],0);
+  const shot={mode:{weapon:id,shots},target,skin:t.skin,cells,ms};
+  firing.set(shot,t.skin);
+  replies.set(a,shot);
+ }
+ function ally(t,a){
+  if(!armedAlly(t)||t.dead||t.downed||t.ko||t.prone||t.attackPose||!supported())return null;
+  const id=t.weapon,skin=t.skin,bank=available(skin,id);
+  if(!bank)return null;
+  const shot=replies.get(a);
+  let pose;
+  if(t.movingPose)pose=key(group(id)+'/Walk',(t.movingPose-1)%8);
+  else if(shot&&shot.skin===skin&&shot.mode.weapon===id&&!reduced&&a.t>=a.wind&&a.t<a.span){
+   let age=shot.ms*(a.t-a.wind)/(a.span-a.wind);
+   for(const [cell,ms] of shot.cells)if((age-=ms)<0){pose=cell;break}
+  }
+  if(!pose)pose=key(group(id)+'/Idle',0);
+  activate(skin,pose.slice(1).split(':')[0]);
+  return pose;
+ }
+ function allyLight(g,t,a,pose,row,h,x,y){
+  const shot=replies.get(a),skin=t.skin;
+  if(!shot||reduced||!humanLayers[skin].lights[pose]?.[row])return;
+  g.save();g.translate(x,y);
+  if(pose.startsWith('@heavy/Flame:'))jet(g,shot,skin,row,pose,h,[x,y]);
+  else if(pose.startsWith('@rocketLauncher/Launch:')||
+    (pose.startsWith('@heavy/')&&Number(pose.split(':')[1])<2*shot.mode.shots)){
+   discharge(g,skin,row,pose,h);
+  }
+  g.restore();
  }
  function gear(bank,id,phase,u){
   const name=phase==='Equip'&&bank?.['huntingRifle/Draw']?'huntingRifle/Draw':group(id)+'/'+phase;
@@ -530,5 +584,5 @@ function registeredTakes(registry,styled=false){
    if(window.mapperSession===session&&session.zone.mapper===m&&m.closeTo(item,player))m.use(item.id,item);
   });
  }
- return Object.freeze({defend,reach,prepare,portrait,native,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
+ return Object.freeze({defend,armedAlly,noteReply,ally,allyLight,reach,prepare,portrait,native,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
 }

@@ -2998,7 +2998,9 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
   let pose=0;
   const volley=has3D&&partyShot(t);
   const reply=has3D&&(window.mapperSession?.tactics?.reply(t)||(volley&&!volley.dedicated&&volley));
+  const carried=has3D&&t===state.companion?window.actorTakes?.ally?.(t,reply):null;
   if(response!==null)pose=response;
+  else if(carried)pose=carried;
   else if(reply&&maleMotion.authored(reply.weapon))pose=maleMotion.guardPose(t,reply);
   else if(t===state.companion&&t.id==='bex'&&t.weapon==='pistol'&&has3D){
     pose=t.attackPose||(t.movingPose?(skin==='Peasant'||skin==='T51b'?t.movingPose:2*t.movingPose-1):0);
@@ -3035,6 +3037,11 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
       castFrame(g,skin,row,pose,gx+jitter,gy,h,id);
     }
     g.restore();
+    return;
+  }
+  if(carried&&pose===carried&&g===ctx&&!useLocalOrigin){
+    drawCast(skin,row,pose,gx+jitter,gy,h,false,t.id,id);
+    window.actorTakes.allyLight(g,t,reply,pose,row,h,Math.round(gx+jitter),Math.round(gy));
     return;
   }
   // One world-space cast with its own shadow. The outline above
@@ -4224,11 +4231,13 @@ function resolveCompanionFire(cp,target,recover=false,shotsUsed=1,ammoType=null)
   const isRanged=!!(w&&w.capacity>0);
   if(isRanged&&!recover)window.mapperSession?.tactics?.volley(cp,wId);
   if(isRanged&&cp===state.companion&&!window.mapperSession?.tactics&&!reduced&&
-     maleMotion.authored(wId)&&humanFrames[cp.skin]){
+     (maleMotion.authored(wId)||window.actorTakes?.armedAlly?.(cp))&&humanFrames[cp.skin]){
     // Trix has a dedicated pistol sequence. Let it keep all its poses.
     partyVolley={attacker:cp,kind:'npcShoot',weapon:wId,wind:.2,t:.2,span:.61,
       contact:true,dedicated:recover};
   }
+  if(isRanged&&!recover&&cp===state.companion)
+    window.actorTakes?.noteReply?.(window.mapperSession?.tactics?.reply(cp)||partyShot(cp),target,shotsUsed);
   const res=Rules.npcAttack(cp,target.ac??8,target,Math.random,isRanged?{shots:Math.max(1,shotsUsed),ammoType}:null);
   if(!res.hit||res.damage<target.hp||target.isFoe)witnessImpact([target],cp,true);
   const sfx=wId?weaponSfx2274(wId):{fire:'punch'};

@@ -12,7 +12,18 @@ function setup(){
  window.requestAnimationFrame=f=>f===frame?0:raf.call(window,f);
  const play=audio.play.bind(audio),strike=resolveCompanionFire,draw=drawHumanCombatant;
  const display=castFrame,light=maleMotion.discharge;
- let inside=false;
+ let inside=false,emitted=null;
+ // Capture a real second draw of the registered page after the body.
+ // This also observes the shorter Flamer plate chosen at close range.
+ const image=CanvasRenderingContext2D.prototype.drawImage;
+ CanvasRenderingContext2D.prototype.drawImage=function(src,...args){
+  const a=window.partyAudit;
+  if(inside&&a&&emitted&&this===ctx&&src.src?.includes('/takes/')&&
+     (emitted.startsWith('@heavy/')||emitted.startsWith('@rocketLauncher/'))){
+   a.log.lights.push([a.n,a.cp.skin,a.cp.dir,emitted,true,...args.slice(0,4)]);
+  }
+  return image.call(this,src,...args);
+ };
  audio.play=(s,...args)=>{
   const a=window.partyAudit;
   if(a)a.log.cues.push([a.n,s]);
@@ -24,13 +35,15 @@ function setup(){
   return strike(t,...args);
  };
  drawHumanCombatant=(t,...args)=>{
-  inside=t===window.partyAudit?.cp;
+  inside=t===window.partyAudit?.cp;emitted=null;
   try{return draw(t,...args)}finally{inside=false}
  };
  castFrame=(g,skin,d,k,...args)=>{
   const a=window.partyAudit;
   if(inside&&a&&g===ctx)a.pose=[skin,d,k,args[2],args[3]];
-  return display(g,skin,d,k,...args);
+  const result=display(g,skin,d,k,...args);
+  if(inside&&a&&g===ctx)emitted=String(k);
+  return result;
  };
  maleMotion.discharge=(g,skin,d,k,h,r)=>{
   const a=window.partyAudit;
@@ -44,7 +57,8 @@ function setup(){
   restart();hide();setSize(148);
   const must=(x,msg)=>{if(!x)throw Error(msg+' '+[id,d,hz,actor,armor])};
   const c=state.combat,target=c.foe;
-  const at=cells.find(t=>t.x===player.x+84&&t.y===player.y);
+  const melee=!goods[id].weapon.capacity;
+  const at=cells.find(t=>t.x===player.x+(melee&&!film?252:84)&&t.y===player.y);
   Object.assign(target,{x:at.x,y:at.y,cell:at,hp:1500,engaged:true});
   must(recruitCompanion2274(actor),'recruit');
   const cp=state.companion;
@@ -55,10 +69,10 @@ function setup(){
   state.bag[id]=(state.bag[id]||0)+1;
   must(equipCompanionWeapon2274(id)&&cp.weapon===id,'give');
   const mag=companionWeaponState2274(cp,id),w=goods[id].weapon;
-  mag.rounds=w.capacity;mag.ammoType=w.ammo[0];
+  if(!melee){mag.rounds=w.capacity;mag.ammoType=w.ammo[0]}
   const selectable=cells.filter(k=>k!==at&&k!==player.cell&&!window.traceWall(k,target)&&
     toward(at.x-k.x,at.y-k.y)===d&&freeGround(k,cp));
-  const rank=k=>Math.abs(Math.hypot(k.x-at.x,(k.y-at.y)*2.31)-205);
+  const rank=k=>Math.abs(Math.hypot(k.x-at.x,(k.y-at.y)*2.31)-(melee?84:205));
   const cell=selectable.sort((a,b)=>rank(a)-rank(b))[0];must(cell,'placement');
   Object.assign(cp,{cell,x:cell.x,y:cell.y,dir:d,movingPose:0});
   followSteps.delete(cp);
@@ -109,6 +123,12 @@ async function main(){
   await p.evaluate(setup);
   for(const actor of members.split(','))for(const armor of gear.split(','))for(const id of ids.split(','))
   for(const d of [...dirs].map(Number))for(const hz of rates.split(',').map(Number)){
+   if(!capture&&['m60','flamer','rocketLauncher'].includes(id)){
+    await p.evaluate(({actor,armor,id})=>{
+     const skin=armor==='-'?COMPANION_ROSTER_2274[actor].skin:goods[armor].skin;
+     return window.actorTakes?.prepare(skin,id);
+    },{actor,armor,id});
+   }
    const [px,py]=await p.evaluate(r=>startParty(r),{id,d,hz,actor,armor,film:capture,roll:Number(process.env.ROLL||.33)});
    const clip={x:Math.max(0,Math.min(896,Math.round(px-272))),y:Math.max(0,Math.min(476,Math.round(py-288))),width:640,height:420};
    if(capture){
@@ -128,6 +148,23 @@ async function main(){
    assert.equal(row.left,row.initial-shots);assert.equal(w,id);assert.equal(dir,d);
    assert(row.states.some(v=>v[1]==='player'));
    if(candidate&&['Jacket','Metal','Combat','Leather'].includes(row.skin)){
+    if(['m60','flamer','rocketLauncher'].includes(id)){
+     const contact={m60:'@heavy/Burst:0',flamer:'@heavy/Flame:0',rocketLauncher:'@rocketLauncher/Launch:1'}[id];
+     assert.equal(row.poses[k][2],contact);
+     assert(row.lights.length&&row.lights[0][0]===k&&row.lights[0][3]===contact);
+     const pulses=[...new Set(row.lights.map(v=>v[3]))];
+     const strip=contact.split(':')[0];
+     const indices=({m60:[0,2,4],flamer:[0,1,2],rocketLauncher:[1,2,3,4,5]})[id];
+     assert.deepEqual(pulses,indices.map(i=>strip+':'+i));
+     const count={m60:7,flamer:4,rocketLauncher:6}[id];
+     const cells=poses.filter(t=>String(t).startsWith(strip+':'));
+     assert.deepEqual(cells,Array.from({length:count},(_,i)=>strip+':'+(i+(id==='rocketLauncher'?1:0))));
+     if(hz>=60)assert.equal(poses.filter(t=>String(t).includes('/Lower:')).length,6);
+     const idle=id==='rocketLauncher'?'@rocketLauncher/Idle:0':'@heavy/Idle:0';
+     assert.equal(row.poses.at(-1)[2],idle);
+     assert(poses.some(k=>String(k).includes('/Lower:')));
+     continue;
+    }
     const f=['pistol','plasmaPistol','pistol223'].includes(id)?'pistol/High:3':
      id==='smg10'?'smg10/Fire:1':'huntingRifle/Fire:0';
     assert.equal(row.poses[k][2],f);
