@@ -27,7 +27,7 @@ def register(folder,out,actor,keys):
         r=json.loads(path.read_text())
         if r['partial'] or r['actor']!=actor or r['key']!=key or r['head_local']>1e-8 or r['head_raster']>1e-5:
             raise ValueError('Invalid take '+key)
-        if key.split('/')[0] not in ('free','pistol','smg10','spear','knife','huntingRifle','heavy','rocketLauncher'):
+        if key.split('/')[0] not in ('free','pistol','smg10','spear','knife','huntingRifle','heavy','minigun','rocketLauncher'):
             raise ValueError('Unexpected held class')
         if r['prop']!=key.split('/')[0]:raise ValueError('Mixed equipment classes')
         plate=r['atlas'];src=path.with_name(plate['file'])
@@ -59,6 +59,9 @@ def register(folder,out,actor,keys):
                 raise ValueError('Expected five exposures with a single registered flash')
         if key=='heavy/Flame' and (len(frames)!=4 or frames[0]!=frames[2]):
             raise ValueError('Source repeat 94/2 must match 94/0')
+        if key=='minigun/Burst':
+            if len(frames)!=12 or any((len(c)==4)!=(i%2==0) for i,row in enumerate(frames) for c in row):
+                raise ValueError('Missing rotary exposure')
         if key in ('heavy/Flame','heavy/Single','heavy/Burst'):
             marks={'heavy/Flame':(0,1,2),'heavy/Single':(0,),'heavy/Burst':(0,2,4)}[key]
             if any((len(c)>2)!=(i in marks) for i,row in enumerate(frames) for c in row):

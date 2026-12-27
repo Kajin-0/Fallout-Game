@@ -1,0 +1,90 @@
+"""Assemble a fresh private game view, verifying each prior release layer.
+
+The accepted overlay registry, style masks and actor atlas remain immutable.
+New controls and game pages must be explicitly selected. Gallery assets are
+never scanned into production. Run from the project root.
+"""
+from pathlib import Path
+from hashlib import sha256
+import re,sys,json,argparse
+
+HERE=Path(__file__).resolve().parent
+sys.path.insert(0,str(HERE.parent/'fidelity'))
+from stage import stage
+from register import extend
+
+SUITS=('Vault','Combat','Metal','Jacket','Leather')
+
+
+def sha(p):
+    return sha256(p.read_bytes()).hexdigest()
+
+
+def read(p):
+    return json.loads(p.read_bytes())
+
+
+def local(cache,dest,actor,key):
+    src=cache/actor/(key.replace('/','-')+'.json')
+    to=dest/actor/src.name
+    assert src.is_file() and not to.is_symlink() and not to.exists()
+    assert to.parent.resolve().parent==dest and re.fullmatch(r'\w+/\w+',key)
+    to.parent.mkdir(exist_ok=True)
+    to.symlink_to(src.resolve())
+
+
+def build(path,old,prev,here,tags,city=True,more=None):
+    root=Path.cwd()
+    assert (root/'servants/tools/coverage').resolve()==HERE
+    assert all(not root.is_relative_to(p) and not p.is_relative_to(root) for p in [path,here])
+    assert path.is_relative_to(here) and not path.exists()
+    assert not any(here.is_relative_to(p) or p.is_relative_to(here) for p in [prev,old])
+    path.parent.mkdir(parents=True,exist_ok=True)
+    prod=read(prev/'engineering/Data/Production.json')
+    assert prod['bank']==sha(prev/'masters/projected80.json')
+    assert prod['registry']==sha(prev/'builds/v83/build.json')
+    before=read(prev/'builds/v83/build.json')
+    extra=[]
+    cache=here/'cache'/('view-'+path.name)
+    cache.mkdir(parents=True,exist_ok=False)
+    def attach(rows,store,indices):
+        groups={}
+        for record in rows:
+            actor=record['actor'];key=record['key']
+            source=store/record.get('atlas','native10')
+            if actor!='T51b':local(indices,cache,actor,key)
+            groups.setdefault((source,actor),[]).append(key)
+        extra.extend([[str(d),','.join(keys),actor] for (d,actor),keys in groups.items()])
+    attach(read(prev/'masters/projected80.json'),prev/'bakes',prev/'registration/projected83')
+    for tag in tags:
+        assert re.fullmatch(r'[A-Za-z0-9_-]+',tag)
+        records=read(here/'metrics'/(tag+'-bank.json'))
+        for r in records:
+            page=read(here/'bakes'/tag/r['actor']/(r['key'].replace('/','-')+'.json'))
+            assert page['revision']==r['revision'] and not page['partial']
+            assert r['actor'] in SUITS and page['head_raster']<6e-7 and page['head_local']<1e-10
+            r['atlas']=tag
+        attach(records,here/'bakes',here/'registration'/tag)
+    stage(path,old/'bakes/registered-3/Combat',prev/'bakes/native10',[],extra,
+          [cache,prev/'metrics/views1.json'],prev/'bakes/animals2',prev/'bakes/olive3')
+    result=read(path/'build.json')
+    assert before['overlays']==result['overlays']
+    for name,row in before['takes'].items():assert result['takes'][name]==row
+    for actor,clips in before['actors'].items():assert set(clips)<=set(result['actors'][actor])
+    for actor,clips in before['styles']['actors'].items():
+        for key,record in clips.items():assert result['styles']['actors'][actor][key]==record
+    for key in ('before','calibration','textures'):assert result['styles'][key]==before['styles'][key]
+    opts=dict(floors=old/'bakes/floor-v1',ends=here/'bakes/break01',actors=(*SUITS[1:],'Peasant'))
+    if city:opts['workwear']=(here/'bakes/women01',here/'metrics/workwear-match.json')
+    if more:opts.update(more)
+    extend(path,**opts)
+    view=read(path/'build.json')
+    print('Verified prior release plus',len(view['takes'])-len(before['takes']),'on-demand pages',view['runtime'])
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    for k in ('dest','a01','a02','a03'):p.add_argument(k,type=Path)
+    p.add_argument('--overlay',nargs='*',default=[])
+    a=p.parse_args()
+    build(a.dest.resolve(),a.a01.resolve(),a.a02.resolve(),a.a03.resolve(),a.overlay)

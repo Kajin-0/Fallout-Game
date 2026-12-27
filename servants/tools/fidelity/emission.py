@@ -10,6 +10,7 @@ LIGHT = {'pistol/Fire': ('discharge', .186), 'smg10/Snap': ('contact', .27),
          'smg10/SnapHigh': ('contact', .27),
          'huntingRifle/Fire': ('discharge', (.32,.293,.317)),
          'huntingRifle/FireHigh': ('discharge', (.32,.293,.317)),
+         'minigun/Burst': ('discharge', .258),
          'heavy/Single': ('discharge', .228), 'heavy/Burst': ('discharge', .228)}
 
 
