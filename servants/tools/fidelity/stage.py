@@ -140,6 +140,7 @@ def stage(dest,combat,folder,actors,extras,styles=None,animals=None,workwear=Non
                 for key in group:
                     frames=extra[key]['frames']
                     expected={'huntingRifle/React':4,'huntingRifle/Dodge':8,'free/Throw':12,'free/Survey':12,
+                              'huntingRifle/Draw':10,'huntingRifle/Lower':5,'smg10/Lower':3,
                               'huntingRifle/Unequip':9,'pistol/Unequip':11,'pistol/Dodge':8,
                               'smg10/Unequip':6,'smg10/Dodge':8,'smg10/Inspect':16,
                               'smg10/Snap':5,'smg10/SnapHigh':5,
@@ -171,6 +172,11 @@ def stage(dest,combat,folder,actors,extras,styles=None,animals=None,workwear=Non
             target.update(extra)
             result['takes'].update(files)
     for name,actions in bank.items():
+        for family,n in [('huntingRifle',6 if name=='Vault' else 5),
+                         ('smg10',4 if name=='Vault' else 2 if name in ('Metal','Leather') else 3)]:
+            returning=actions.get(family+'/Lower')
+            if returning and len(returning['frames'])!=n:
+                raise ValueError('Return count differs from actor strip')
         for family,rest in (('minigun','Idle'),('heavy','Idle'),('knife','Thrust'),('rocketLauncher','Idle')):
             if family+'/Reel' in actions and family+'/'+rest not in actions:
                 raise ValueError('Reaction without an approved equipped return')

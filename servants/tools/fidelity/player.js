@@ -125,6 +125,22 @@ function registeredTakes(registry,styled=false){
   // A motorized blade stays in the fist. The loose knife toss is unsuitable.
   return key('knife/Thrust',0);
  }
+ // Only replace the reverse raise after the last recoil interval.
+ // Classic 73 and 82 have their own return keys. Target elevation,
+ // fumbles, burst emissions and the engine's end time stay independent.
+ const lowering=new WeakMap();
+ function lower(bank,skin,a){
+  const m=a?.motion;
+  if(a?.kind!=='pistol'||!m?.pulses||a.high||a.result?.fumble||reduced)return null;
+  const family=group(a.mode?.weapon),clip=family+'/Lower';
+  if(family!=='smg10'&&family!=='huntingRifle')return null;
+  const post=Math.max(0,a.t-a.wind)-m.tail;
+  const recovery=m.sm?.25:.22;
+  if(post<recovery)return null;
+  if(!lowering.has(a))lowering.set(a,bank?.[clip]?skin:null);
+  if(lowering.get(a)!==skin||!bank?.[clip])return null;
+  return sample(bank,clip,(post-recovery)/(m.raise*.068));
+ }
  function shot(bank,a){
   // One 10 mm round at either target height, strip 74. Keep the four raised poses,
   // the single engine pulse, and every frame of the existing lowering.
@@ -754,6 +770,8 @@ function registeredTakes(registry,styled=false){
    const pose=equippedHit(p,c,skin,id,bank,plain);
    if(pose!==null)return pose;
   }
+  const down=lower(bank,skin,a);
+  if(down!==null)return down;
   if(!bank){quiet=null;return null}
   // Block 10, twelve unarmed exposures. The hand opens on key 4.
   // F04 resolves the item, blast and damage later, at its own .32 mark.

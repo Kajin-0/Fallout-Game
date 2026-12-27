@@ -229,10 +229,12 @@ async function run(){
       const name='huntingRifle',up=name+(high?'/RaiseHigh:':'/Raise:'),shot=name+(high?'/FireHigh:':'/Fire:');
       const order=[0,1,2,3,4].map(i=>up+i);
       const fired=(burst?[0,1,2,3,4,5,6,7]:[0,1,6,7]).map(i=>shot+i);
-      const series=[...order,...fired,...order.reverse()];
+      const lower=process.env.RETURNS&&!high?
+       Array.from({length:actor==='Vault'?6:5},(_,i)=>'@huntingRifle/Lower:'+i):order.slice().reverse();
+      const series=[...order,...fired,...lower];
       assert.deepEqual(r.poses.map(t=>t[0]),series);
       const prefix=process.env.TAKES&&actor==='Vault'?'@':'';
-      assert.deepEqual(r.poses.map(t=>t[4]),series.map(k=>prefix+k));
+      assert.deepEqual(r.poses.map(t=>t[4]),series.map(k=>k.startsWith('@')?k:prefix+k));
       assert.equal(r.poses[5][1],r.events[0][1]);
       if(op==='walk')assert(r.movement.every(([,pose])=>pose.startsWith(name+'/Walk:')||pose.startsWith(name+'/Stop')));
      }
@@ -316,6 +318,10 @@ async function run(){
      }
      if(id==='smg10'&&['single','fire','burst'].includes(op)){
       const keys=r.poses.filter(p=>String(p[0]).startsWith('@smg10/Snap'));
+      const count=actor==='Vault'?4:['Metal','Leather'].includes(actor)?2:3;
+      const returns=r.poses.filter(p=>String(p[0]).startsWith('@smg10/Lower:'));
+      const n=process.env.RETURNS&&op!=='fire'?count:0;
+      assert.deepEqual(returns.map(p=>p[0]),Array.from({length:n},(_,i)=>'@smg10/Lower:'+i));
       const high=op==='fire';
       const live=(op==='single'||high)&&process.env.TAKES;
       if(live){

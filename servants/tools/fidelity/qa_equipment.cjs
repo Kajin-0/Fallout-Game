@@ -114,7 +114,7 @@ async function check(){
       assert.deepEqual(carry,Array.from({length:cycles[id]},(_,i)=>'@'+held+'/Equip:'+i));
      }
      if(['huntingRifle','laserRifle','combatShotgun'].includes(id)){
-      assert.deepEqual(draw,Array.from({length:9},(_,i)=>'@huntingRifle/Draw:'+i));
+      assert.deepEqual(draw,Array.from({length:actor==='T51b'?10:9},(_,i)=>'@huntingRifle/Draw:'+i));
      }
     }
     if(live&&!drawing){

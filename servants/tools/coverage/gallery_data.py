@@ -278,13 +278,27 @@ class Deck:
                               'Held pose inferred from the same actor. Each half ends at the existing idle.'
                               if key.endswith(('/Reel','/React')) else
                               'Native impact positions plus the three distinct recovery poses and settled hold.')
+                    if n and group in ('lower00','lower01'):
+                        note=('Shoulder draw on the existing hand swap.' if key.endswith('/Draw') else
+                              'After normal fire. High targets retain the established reverse raise.')
                     if actor=='T51b' and n:note+=' Advanced armor 143 is an analogue only.'
                     source=None
                     if n and actor=='T51b' and group in ('edge01','big01','sling01','watch01','reelfit01'):
                         source='143-'+str(load(self.args.work/'masters'/group/actor/'manifest.json')['entries'][key]['original'][1])
+                    if n and group in ('lower00','lower01'):
+                        mark=load(self.args.work/'masters'/group/actor/'manifest.json')['entries'][key]['original']
+                        source='-'.join(map(str,mark))
                     if n and group=='maghit01':source=str(ACTOR[actor])+'-6'
                     x=self.record(actor,key,track,'New' if n else RETAINED,status,
                                  'A03 game' if n else 'A02 game',note,pre=not n,block=source)
+                    if n and group in ('lower00','lower01'):
+                        x['change']='Revised'
+                        if key.endswith('/Draw'):
+                            x['a']=self.prior(actor,'huntingRifle/Equip')
+                        else:
+                            nkeys=4 if key.startswith('smg10/') else 5
+                            x['a']=self.prior(actor,key.replace('/Lower','/Raise'),'a',list(reversed(range(nkeys))))
+                        assert x['a'] is not None
                     if n and group in ('reelfit01','maghit01'):
                         x['change']='Revised'
                         x['a']=self.hit_prior(actor,key,numeric[actor])

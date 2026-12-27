@@ -150,7 +150,7 @@ def make(source,out,entries,root):
 def install(source,view,bank,result,cache):
     rows=bank.get('Vault',{})
     if PREFIX+'Run' not in rows:return
-    entries={k:v for k,v in rows.items() if k.startswith(PREFIX) and k.split('/')[1] not in ('Dodge','Draw','Unequip','React')}
+    entries={k:v for k,v in rows.items() if k.startswith(PREFIX) and k.split('/')[1] not in ('Dodge','Draw','Unequip','React','Lower')}
     files={v['src']:result['takes'][v['src']] for v in entries.values()}
     recipe=dict(pages=files,engine=digest(source/'engine/frames.js'),code=digest(Path(__file__)))
     stamp=sha256(json.dumps(recipe,sort_keys=True).encode()).hexdigest()
