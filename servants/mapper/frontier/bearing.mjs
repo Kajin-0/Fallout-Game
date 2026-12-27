@@ -1,4 +1,5 @@
 import {chart,between,center,cols,point,tile,distance,trace,track,xy} from './country.mjs'
+import {trails} from './saddles.mjs'
 import {ensure} from '../project.mjs'
 
 const directions=[-cols,1,cols,-1,-cols-1,-cols+1,cols+1,cols-1]
@@ -100,13 +101,13 @@ function traverse(work,t){
   }
   return t
 }
-export function course(routes,a,b,minute){
+export function course(routes,a,b,minute,known=0){
   if(obstacle(routes,a)||obstacle(routes,b)||distance(a,b)<1e-6)return null
-  const grid=chart(routes)
+  const grid=trails(chart(routes),known)
   const points=navigate(grid,a,b)
   if(!points)return null
   let elapsed=minute,length=0,weighted=0,road=0
-  const pieces=[]
+  const pieces=[],via=new Set()
   for(let i=1;i<points.length;i++){
     const from=points[i-1],to=points[i],size=distance(from,to)
     const safe=trace(grid.cells,from,to,(id,u,v)=>{
@@ -117,6 +118,7 @@ export function course(routes,a,b,minute){
       const danger=exposure(cell,elapsed)
       weighted+=danger*(end-elapsed)
       if(cell.road)road+=d
+      if(cell.saddle)via.add(cell.saddle)
       pieces.push({p:between(from,to,u),q:between(from,to,v),begin:elapsed-minute,end:end-minute})
       elapsed=end
     })
@@ -125,7 +127,7 @@ export function course(routes,a,b,minute){
   }
   if(!pieces.length)return null
   const minutes=Math.ceil(elapsed-minute-1e-8)
-  return {points,pieces,length,minutes,road,risk:Math.round(weighted/(elapsed-minute))}
+  return {points,pieces,length,minutes,road,via:[...via],risk:Math.round(weighted/(elapsed-minute))}
 }
 export function exposure(c,minute){
   return Math.max(2,c.risk+(darkness(minute)?6:0)+(c.area?.risk||0)-(c.road?3:0))
@@ -139,7 +141,7 @@ export function journey(routes,t){
   let value
   if(t.walk){
     const {origin,goal}=t.walk
-    value=course(routes,origin,goal,t.began)
+    value=course(routes,origin,goal,t.began,t.walk.cuts)
     ensure(value&&value.minutes===t.minutes,'The terrain or journey time has changed.')
   }else{
     const l=routes.links.find(e=>e.a===t.from&&e.b===t.to||e.a===t.to&&e.b===t.from)
@@ -160,7 +162,7 @@ export function journey(routes,t){
   legs.set(t,{routes,key:basis(t),value})
   return value
 }
-function basis(t){return [t.from,t.to,t.began,t.minutes,t.walk?.origin,t.walk?.goal].join('/')}
+function basis(t){return [t.from,t.to,t.began,t.minutes,t.walk?.origin,t.walk?.goal,t.walk?.cuts].join('/')}
 export function locate(path,done){
   const {pieces,points,minutes}=path
   if(done<=0)return points[0]

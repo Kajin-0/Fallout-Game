@@ -8,6 +8,7 @@ import {announce,sync,calendar} from './almanac.mjs'
 import {hash,mix} from './author.mjs'
 import {chart,xy,distance} from './country.mjs'
 import {obstacle,journey,locate,position,exposure,darkness,course,station} from './bearing.mjs'
+import {findCut} from './saddles.mjs'
 import {traffic} from './traffic.mjs'
 import {checkLines,protection,jurisdiction,sightLine,localHazard} from './pickets.mjs'
 import {cause} from './deck.mjs'
@@ -68,6 +69,8 @@ export function checkSurvey(record,root){
       integer(c.due,(i?sv.hooks[i-1].due:sv.walked)+1,sv.walked+20160)&&
       c.state==='ahead'&&['reason','east','bypass'].every(k=>typeof c[k]==='boolean')),'Unknown pending road call')
   checkLines(sv,r,s.clockMin)
+  ensure((sv.cuts===undefined||integer(sv.cuts,1,3))&&
+    (t?.walk?.cuts===undefined||integer(t.walk.cuts,1,3)&&(t.walk.cuts&sv.cuts)===t.walk.cuts),'Unknown mountain trail')
   if(sv.beacon!==undefined)ensure(typeof sv.beacon==='string'&&sv.seen[sv.beacon]===true,'Unknown signal')
   if(sv.camp!==undefined)ensure(!obstacle(routes,sv.camp),'Invalid position away from town')
   if(sv.local!==undefined)ensure(away(r)&&!R.currentCall(r)&&record.location==='field'&&
@@ -98,7 +101,7 @@ export function preview(routes,r,s,goal,stop=''){
   ensure(!error,error)
   ensure(!stop||r.known[stop]&&discoverable(routes.sites[stop])&&distance(goal,xy(routes.sites[stop]))<1e-8,'Unknown destination')
   ensure(distance(goal,origin)>1e-6,'You are here.')
-  const path=course(routes,origin,goal,s.clockMin)
+  const path=course(routes,origin,goal,s.clockMin,r.survey?.cuts)
   ensure(path,'No crossing. Try the near bank.')
   const cell=chart(routes).at(goal)
   return {goal,origin,path,cell,stop,minutes:path.minutes,arrival:s.clockMin+path.minutes,
@@ -121,6 +124,8 @@ export function launchWalk(routes,r,s,goal,stop=''){
   delete sv.beacon
   const t=r.trip={id:r.serial,walk:{version:1,origin:q.origin,goal:[...goal]},began:s.clockMin,
     from:r.at,to:stop,done:0,mode:'foot',fare:0,minutes:q.minutes,calls:[]}
+  // Cost and geometry stay fixed until the next deliberate bearing.
+  if(sv.cuts)t.walk.cuts=sv.cuts
   return t
 }
 export function ticket(routes,r,s,to,mode,deal,standing){
@@ -191,7 +196,7 @@ export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=fals
     // Step to a genuine change of knowledge at its paid minute. Crossing
     // this line in a large jump or one-minute increments gives the same log.
     const notices=[]
-    let boundary=''
+    let boundary='',cut
     for(let step=1;step<=n;step++){
       const p=locate(path,t.done+step)
       mark(fog,p)
@@ -202,10 +207,11 @@ export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=fals
         }
       }
       if(t.walk){
+        cut=findCut(grid,p,sv.cuts)
         const id=jurisdiction(grid.at(p))
         if(id&&!sv.lines?.[id])boundary=id
       }
-      if(notices.length||boundary){n=step;break}
+      if(notices.length||boundary||cut){n=step;break}
     }
     if(t.walk){
       tick(n)
@@ -213,6 +219,10 @@ export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=fals
       sync(r,s.clockMin)
     }else R.advance(r,s,n,tick)
     remaining-=n
+    if(cut){
+      sv.cuts=(sv.cuts||0)|cut.bit
+      announce(r,s.clockMin,cut.title+' · '+cut.clue+' Faster from your next bearing.')
+    }
     if(boundary)sightLine(r,boundary,s.clockMin)
     if(t.mode==='foot')sv.walked+=n
     for(const [id,site] of notices){
@@ -230,7 +240,7 @@ export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=fals
       // there after discovery. A near miss remains a real final approach.
       t.to=Object.keys(sv.seen).find(id=>distance(xy(routes.sites[id]),t.walk.goal)<1e-8)||''
     }
-    if(R.currentCall(r)||pauseAtSight&&t.walk&&(found.length||boundary))break
+    if(R.currentCall(r)||pauseAtSight&&t.walk&&(found.length||boundary||cut))break
   }
   sv.fog=fog.join('')
   return found

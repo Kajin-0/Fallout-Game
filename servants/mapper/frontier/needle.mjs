@@ -26,6 +26,7 @@ export function needle(app,permitted,depart){
     try{
       const q=preview(routes(),ledger(),app.live.state,target)
       note=span(q.minutes)+' · '+hour(q.arrival)+(q.expires?' · crosses expiry':'')
+      if(q.path.via.length)note+=' · '+q.path.via.join(' / ')
       const danger=q.path.risk
       rating=(danger<13?'Quiet':danger<21?'Exposed':'Dangerous')+' ground · '+(darkness(q.arrival)?'night':'day')+' arrival'
       path=q.path.points.map(p=>p.join(',')).join(' ')

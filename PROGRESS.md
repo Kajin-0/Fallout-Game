@@ -11,9 +11,11 @@ Updated 2026-12-27 · L01 World authenticity and exploration · [Master plan and
 | Branch | `feature/l01-world-exploration` from verified `061a393e5ff36758fcdd865526ec436f1a4bd674` |
 | UTC | 2026-12-27 02:24:12, research cutoff 05:54:12, freeze 14:54:12, candidate 15:54:12, stop 16:24:12 |
 | Evidence | Private L01 trial · STATE.json, ACCEPTANCE_MATRIX.md, logs and proof |
-| Next | Verify two Outdoorsman interventions, town approaches, passes and return permissions. |
+| Next | Complete the three rare encounters and two return district selectors. Then review the two town plans and their isolated landmarks. |
 
 ### L01 checks
+
+- 04:00 UTC · +96 min · Outdoorsman 26 paid fifteen minutes to approach from the far marker. The second skill used a tagged test save. Four field entries through two through-roads matched the actual last bearing and preserved the post for freight. Spade Gap reduced a morning ridge crossing from 2,288 to 949 minutes. Jackknife Grade changed 1,943 to 876. The chart retains the departure rate after a discovery or restart. See tracker-ui, approach-a, pass-pair, pass-browser and legs-cuts.
 
 - 03:52 UTC · +87 min · At `403e6b0` five ordinary release-script legs returned from the Auction through Dry Wells, Gecko, Modoc and Redding to the pipeline and Courtyard, retaining Mort, 1,405 XP and the same gear across restart. The route forks from the exported vote. The direct suite also passed late closure, archived saves and orders. At `d454c39`, 520 generated ground addresses were connected and six families verified in one daylight circuit. At `28b7a22` two jurisdiction choices were tested with work and money. Survey traffic now follows the road and can be signaled into its real field encounter. See regA, directA, cuts-all, outdoor-walk, line-browser and traffic-browser.
 

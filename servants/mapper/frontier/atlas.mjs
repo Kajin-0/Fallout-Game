@@ -313,7 +313,7 @@ export function atlas(app,dev){
   }
   function move(n){
     const r=ledger()
-    const first=Object.keys(r.survey.lines||{}).length
+    const first=Object.keys(r.survey.lines||{}).length,known=r.survey.cuts
     const found=Walk.advance(app.root,r,state(),n,app.advance,app.live.skill('outdoorsman'),standing(),true)
     head()
     if(R.currentCall(r))return pause()
@@ -322,7 +322,7 @@ export function atlas(app,dev){
       Walk.arrive(atlas(),r,state().clockMin)
       pick=found[0]||''
       pause()
-    }else if(found.length||Object.keys(r.survey.lines||{}).length>first){
+    }else if(found.length||r.survey.cuts!==known||Object.keys(r.survey.lines||{}).length>first){
       if(r.trip.walk)pause()
       else draw()
     }

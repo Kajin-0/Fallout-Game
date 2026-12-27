@@ -1,5 +1,6 @@
 import {esc} from '../forms.mjs'
 import {survey} from './print.mjs'
+import {markers} from './saddles.mjs'
 import {line} from './roads.mjs'
 import {position,journey,locate,bearing} from './bearing.mjs'
 import {fogStep,fogCols,fogRows,away} from './explore.mjs'
@@ -78,7 +79,8 @@ export function plot(svg,routes,r,active,playable){
     r.visits[id],sv.seen[id],playable.includes(id)))
   const seams=chart(routes).spec.regions.filter(a=>sv.lines?.[a.id]&&lines[a.id]).map(a=>
     '<polygon class="cordon" stroke="'+lines[a.id].ink+'" points="'+a.points.map(p=>p.join(',')).join(' ')+'"/>')
-  svg.innerHTML=compass+seams.join('')+tracks.join('')+(path?drawLine(path.points,'lit march'):'')+
+  const cuts=markers(routes,sv.cuts).map(c=>drawLine(c.line,'saddle')).join('')
+  svg.innerHTML=compass+seams.join('')+tracks.join('')+cuts+(path?drawLine(path.points,'lit march'):'')+
     (trip?.walk&&!trip.to?'<path class="goal" transform="translate('+trip.walk.goal+')" d="M-8 -8L8 8M8 -8L-8 8"/>':'')+
     '<polyline id="forecastLine"/><g id="traffic"/>'+tags.join('')+
     '<path id="reticle" visibility="hidden" d="M-15 0H-4 M15 0H4 M0 -15V-4 M0 15V4"/>'+
