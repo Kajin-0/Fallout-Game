@@ -182,6 +182,10 @@ export function consequences(app,session,e){
     r.events.scout=true
     announce(r,now,flags.watcher?'The listener knows a quiet gap before the next patrol.':flags.school?'You can spot the false wagons on the next leg.':'Camps on the open line will warn you of the next squall.')
   }
+  if(flags['stop-roll']==='call'||flags['stop-switchback']==='follow'){
+    r.events.scout=true
+    announce(r,now,flags['stop-roll']==='call'?'The night class points out the watchman’s blind side.':'The mule path runs high above the switchback. You can see the next bend.')
+  }
   if(flags['tail-answer']){
     const scout=flags['tail-answer']==='scout'
     r.events.tailResult=flags['tail-answer']

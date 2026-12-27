@@ -32,6 +32,7 @@ boot(async({p,engine,snap,assert,pass,url})=>{
     assay:'Shout a warning',borrow:'Carry the second',wheelchair:'Take the other handle',starter:'Split the starter',
     dye:'Pay for a clean rinse',mute:'Cut a second hole',kin:'Tell them about a stranger',cradle:'Buy the boots',
     relay:'Let the first',blind:'Sit with him'}
+  const relics={ice:['box','Pack the seam','tar'],roll:['desk','Ring the bell twice','call'],switchback:['glass','Follow the cable','follow']}
   const chosen=process.argv.slice(3)
   const card=chosen.length?chosen:all
   let io
@@ -112,6 +113,29 @@ boot(async({p,engine,snap,assert,pass,url})=>{
       await io.pick('On my way')
       pass('Interacted with physical discovery · '+id)
     }
+    if(relics[id]){
+      const [part,choice,flag]=relics[id]
+      await io.use('part-story-'+part)
+      await io.pick(choice)
+      await io.wait(()=>!document.querySelector('#clockCurtain21')?.getAnimations().length)
+      await io.shot('result-'+id)
+      await io.pick('On my way')
+      await io.idle()
+      const a=await io.read()
+      assert.equal(a.flags['stop-'+id],flag)
+      await io.quick()
+      await p.reload()
+      io=await controls(p,engine,snap);await io.idle();await initialize()
+      await io.use('part-story-'+part)
+      await io.pick('Walk away')
+      await io.idle()
+      const b=await io.read()
+      for(const k of ['bag','cash','minute','xp','standing'])assert.deepEqual(a[k],b[k])
+      assert.equal(b.flags['stop-'+id],flag)
+      if(id!=='ice')assert(await p.evaluate(()=>frontierTrial.active.road.events.scout))
+      else assert.equal(b.standing.clinic,(state.standing.clinic||0)+5)
+      pass('Retained '+id+' after reentry without a second payment',flag)
+    }
     if(routeChoices[id]){
       await io.use(ids[0])
       await io.pick(routeChoices[id])
@@ -121,7 +145,7 @@ boot(async({p,engine,snap,assert,pass,url})=>{
       assert(data.flags['stop-'+id])
       pass('Reached local exchange · '+id,data.flags['stop-'+id])
     }
-    if(routeChoices[id]||['dogs','courier','stake','signal','camp'].includes(id)){
+    if(routeChoices[id]||relics[id]||['dogs','courier','stake','signal','camp'].includes(id)){
       await io.idle();await io.click('part-left-marker')
     }else await key('F2')
     await click('#leaveStop')

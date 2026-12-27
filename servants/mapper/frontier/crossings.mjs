@@ -45,10 +45,48 @@ export const walks=[
     ['mat',635,358,'Finish tape','The race course has been extended. The old finish line lies under the mat.']],
   ['blind','A fine view','pass','pine scree',range,'night',
     'An old range finder is trained on the road. Its attendant has a bandage over each eye.',
-    ['stones',1073,883,'Empty cairn','Two hollows in the dirt. Binoculars used to sit here.']]
+    ['stones',1073,883,'Empty cairn','Two hollows in the dirt. Binoculars used to sit here.']],
+  ['ice','Keep upright','wreck','salt wash sage',common,'',
+    'The wreck is cold to the touch. Now and then a drop of water falls upwards under the chassis.',
+    ['shavings',1293,743,'Foil tags','Small squares of lead foil. Each bears the print of a different thumb.'],false,1],
+  ['roll','Here, miss','field','farm pine',range,'night',
+    'An empty desk. Every time the light swings a little bell rings in the field.',
+    ['mat',1134,695,'Plaited mat','The reeds have been worn through by two rows of bare feet.'],false,1],
+  ['switchback','One good turn','canyon','pine scree sage',common,'sun',
+    'The arrow on a switchback points west. The sun slips behind a cloud. When it comes out the arrow points east.',
+    ['old-cast-bootprint',729,584,'Skid marks','One set of tracks going up. Four sets of heels dug in on the way down.'],false,1]
 ]
 const crew={crews:4}
 const actions={
+  ice({prop,table}){
+    prop('box','old-icebox',974,559,{...low,...light(.24,142),...use('Cold locker','A wire takes the drip back up to the condenser.','choice-ice','Unseal')})
+    prop('carrier','plastic-trolley-chair',1169,475,low)
+    prop('pad','steri-bin',883,454,{...low,...look('Transfer bin','A spoon strapped to the lid has stayed frosty.')})
+    table('Six doses of insulin. The packing slips go back three winters. Fresh thumbprints on the last one. The gasket has come loose.',[
+      ['Pack the seam with tar. 25 min.','tar','On the underside of the lid the same hand has traced six little feet, each longer than the last.',{minutes:25,standing:{clinic:5},xp:14}],
+      ['Swap in a power cell.','power','The spoon sticks to your fingers. The cold ought to last another winter.',{bag:{smallCell:-1},xp:27,standing:{clinic:7}},{bag:{smallCell:1}}],
+      ['Pull the condenser for parts.','strip','The last drop makes it halfway up.',{bag:{smallCell:2},standing:{clinic:-7}}]])
+  },
+  roll({prop,table}){
+    prop('bell','call-bell-standard',851,516,narrow)
+    prop('desk','old-school-desk',999,569,{...low,...use('School desk','Faint writing comes and goes as the lamp swings.','choice-roll','Read')})
+    prop('lamp','oil-light',1086,462,signal(.86))
+    prop('seat','worn-chair',960,450,low)
+    table('Children have cut their own names in the wood. Next to each, a second name and a farm. Someone has scratched away the word “sold”. A taut string leads from the bell to a bunkhouse.',[
+      ['Cut out the list and tuck it under the mat.','hide','A small hand takes the carving before you can let go. “We know where to look now.”',{standing:crew,xp:17,minutes:22}],
+      ['Ring the bell twice.','call','Every light in the valley goes out. Someone whispers, “Here, miss.” Then another.',{minutes:5}],
+      ['Plane away the farm names.','erase','A boy runs his fingers over the bare wood. He has forgotten which way his sister went.',{standing:{crews:-4},minutes:10}]])
+  },
+  switchback({prop,table}){
+    prop('glass','wye-signpost',967,505,{...narrow,...use('Split sign','One arm swings on a greasy bolt.','choice-switchback','Turn')})
+    prop('puddle','sump',1039,577,flat)
+    prop('rope','windlass',1155,445,low)
+    prop('pull','handcart',839,388,{...low,...look('Hauling cart','No brake. There are rope burns on both handles.')})
+    table('The sign is wired to the winch. Pull a load up from the east and the arrow turns west, sending the next cart down for free. Four men have died on the descent. Their heights are marked on the pole.',[
+      ['Pin it at the level crossing. 40 min.','pin','By the time the first mule takes the long way round, the winch man is down there selling water.',{standing:{freight:5},xp:15,minutes:40}],
+      ['Rig the winch as a brake.','brake','The first load down is a box of spare brakes.',{minutes:20,standing:{freight:6},xp:27},{skills:{repair:35}}],
+      ['Follow the cable uphill.','follow','You find the foot trail the hauling crew use to get home alive.',{minutes:14}]])
+  },
   assay({prop,local,table}){
     prop('pan','black-pot',830,666,low)
     prop('game','card-table',1080,490,low)
@@ -171,8 +209,8 @@ function shoulder(b,def){
   b.put('trace',proto,x,y,{...flat,...look(label,line)})
 }
 export function crossings(root,reg){
-  for(const [id,title,land,surfaces,kinds,period,hint,,danger=false] of walks){
-    const def={id,title,land,kinds:kinds.split(' '),weight:8,period,cross:surfaces.split(' '),hint,danger,seed:227401,map:'trail-'+id}
+  for(const [id,title,land,surfaces,kinds,period,hint,,danger=false,weight=8] of walks){
+    const def={id,title,land,kinds:kinds.split(' '),weight,period,cross:surfaces.split(' '),hint,danger,seed:227401,map:'trail-'+id}
     const b=lay(root,reg,def,shoulder)
     prepareStory(root,b,def,actions[id])
     b.m.spawn=b.xy(285,769)

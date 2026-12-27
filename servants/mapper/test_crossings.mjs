@@ -19,7 +19,8 @@ const root=compose(dry,reg),routes=root.routes
 const index=chart(routes),coords=index.cells.map((c,i)=>c.rate&&point(center(i))&&center(i)).filter(Boolean)
 const pavement=root.encounters.filter(c=>!c.cross),cross=root.encounters.filter(c=>c.cross)
 assert.equal(pavement.length,21)
-assert(cross.length>=12)
+assert.equal(cross.length,15)
+assert.deepEqual(cross.filter(c=>c.weight===1).map(c=>c.id),['ice','roll','switchback'])
 const byDay={},atNight={},seen=new Set()
 function weigh(key,sums){sums[key]=(sums[key]||0)+1}
 const rng=mix(227401)
@@ -52,6 +53,10 @@ for(let j=0;j<12000;j++){
 }
 assert.deepEqual(seen,new Set(cross.map(c=>c.id)))
 assert(inRegion&&old&&day&&night)
+for(const {id} of cross.filter(c=>c.weight===1)){
+  const count=(byDay[id]||0)+(atNight[id]||0)
+  assert(count>0&&count/12000<.005,id)
+}
 console.log('PASS 12000 geographically priced watches. Conditional draws and retirement',
   {drawn,original:old,day,night,byDay,atNight})
 for(let i=0;i<960;i++){
