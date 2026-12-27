@@ -29,11 +29,12 @@ function registeredTakes(registry,styled=false){
   const key='@'+name,slot='@'+skin+'/'+name;
   const table=humanFrames[skin],{shadows,lights}=humanLayers[skin];
   if(table[key]||Object.hasOwn(humanSheets,slot))throw Error('Occupied animation slot '+slot);
-  const rect=r=>[slot,...r.slice(0,6),127.5/r[6]];
+  const ppm=skin==='T51b'?123:127.5;
+  const rect=r=>[slot,...r.slice(0,6),ppm/r[6]];
   const body=take.frames.map((row,i)=>{
    shadows[key+':'+i]=row.map(cell=>rect(cell[1]));
    if(row[0][2])lights[key+':'+i]=row.map(cell=>rect(cell[2]));
-   return row.map(cell=>[slot,...cell[0].slice(0,6),...(cell[3]||[]).map(x=>x*127.5/cell[0][6])]);
+   return row.map(cell=>[slot,...cell[0].slice(0,6),...(cell[3]||[]).map(x=>x*ppm/cell[0][6])]);
   });
   humanSheets[slot]=take.src;
   table[key]=body;

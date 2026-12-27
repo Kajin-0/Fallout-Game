@@ -95,6 +95,13 @@ def carry_hits(root,base,vault,waist,launcher,spears,out,actors,equipment):
     for name in actors:
         q=LockedRig(root,name)
         sources=load_takes(base/name)
+        if name=='T51b':
+            # This independent set comes from the accepted plated actor.
+            # Do not infer a stance from a leather suit or a different shell.
+            if equipment!=['huntingRifle'] or (
+                revision(sources['free/Hit1'])!='18ec3087160c950d0a22a64832916b9eed91cfdf823f4e56b9a11b1516eac11a' or
+                revision(sources['huntingRifle/Idle'])!='7eb8bccf632d01241cd046c4d5baef9dd4c966d6569c5e7bee21e3109ec8004d'):
+                raise ValueError('Expected registered T-51b heavy actor and shared rifle')
         active={'spear':spears,'heavy':waist,'rocketLauncher':launcher}
         if name=='Vault':active['huntingRifle']=vault
         tracks={};entries={}
@@ -121,7 +128,8 @@ def carry_hits(root,base,vault,waist,launcher,spears,out,actors,equipment):
             order=([list(range(6)),list(range(6,12))] if name=='Vault'
                    else [[0,1,1,0,0,None],[2,3,3,2,2,None]])
             clock=dict(ms=[1000/15]*len(take),events=events,exposures=order,
-                       cadence='F04 clipFrame at 15 Hz',reference_ms=None,original=[142,[6,7]])
+                       cadence='F04 clipFrame at 15 Hz',reference_ms=None,
+                       original=None if name=='T51b' else [142,[6,7]])
             entries[k]=dict(mode='armed hit',revision=revision(take),clock=clock,
                             source=[revision(t) for t in body],rest=pose,weapon=revision(original))
         dest=out/name

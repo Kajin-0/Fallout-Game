@@ -48,7 +48,8 @@ def pair(before,after,route):
         result.update(item=after['weapon'],style=after['style'],evaded_at=changes)
     elif route=='target':
         changes=[q[0] for q in after['motion'] if str(q[1]).startswith('@') and '/React:' in str(q[1])]
-        if after['skin'] in ('Vault','Metal','Jacket','Leather'):
+        if after['skin'] in ('Vault','Metal','Jacket','Leather') or (
+            after['skin']=='T51b' and after['weapon'] in ('huntingRifle','laserRifle','combatShotgun')):
             assert changes and changes[0]==after['impacts'][0][0]
         else:
             assert not changes

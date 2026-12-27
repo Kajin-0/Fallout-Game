@@ -9,7 +9,8 @@ const capture=process.env.CAPTURE==='1',candidate=process.env.CANDIDATE==='1';
 const seed=Number(process.env.ROLL||({claw:.46,armedEvade:.94,evade:.94,kill:.1,bruise:.3,topple:.08}[route]??.18));
 const gunner=process.env.GUNNER||'redGambler';
 const drawn=process.env.DRAWN==='1',kick=process.env.KICK==='1';
-const report={route,seed,capture,candidate,gunner,rows:[],errors:[],external:[]};
+const opposite=process.env.REAR==='1';
+const report={route,seed,capture,candidate,gunner,opposite,rows:[],errors:[],external:[]};
 function setup(){
  const raf=requestAnimationFrame.bind(window);
  window.requestAnimationFrame=fn=>fn===frame?0:raf(fn);
@@ -84,7 +85,7 @@ function setup(){
     a.result?.damage,a.result?.critical,state.hp,r.t.hp]);
   return ok;
  };
- window.startDistrict=({route,seed,d,hz,actor,capture,gunner,drawn,kick})=>{
+ window.startDistrict=({route,seed,d,hz,actor,capture,gunner,drawn,kick,opposite})=>{
   window.district=null;
   restart();hide();setSize(148);state.clockMin=1330;
   const pit=route==='pit',gun=route==='gun'||route==='target'||route==='armedEvade',id=gun?gunner:pit?'pitPromoter':'cisternScorp1';
@@ -112,7 +113,7 @@ function setup(){
     .sort((a,b)=>dist(a.x-t.x,a.y-t.y)-dist(b.x-t.x,b.y-t.y))
     .find(c=>c.near.every(n=>!window.traceChannel(c,n,'interact')));
    if(!here)throw Error('No open combat ring');
-   const from=here.near.find(n=>toward(n.x-here.x,n.y-here.y)===d);
+   const from=here.near.find(n=>toward(n.x-here.x,n.y-here.y)===(opposite?(d+3)%6:d));
    if(!from)throw Error('No adjacent cell '+d);
    Object.assign(t,{moved:true,x:here.x,y:here.y,cell:here,dir:d});
    syncNpcVisual(t);
@@ -229,7 +230,7 @@ async function main(){
   await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
   for(const actor of actors.split(','))for(const ch of dirs)for(const hz of rates.split(',').map(Number)){
    const d=ch==='-'?null:Number(ch);
-   const box=await p.evaluate(q=>startDistrict(q),{route,seed,d,hz,actor,capture,gunner,drawn,kick});
+   const box=await p.evaluate(q=>startDistrict(q),{route,seed,d,hz,actor,capture,gunner,drawn,kick,opposite});
    if(['target','armedEvade'].includes(route)&&candidate&&process.env.WARM)await p.evaluate(async()=>{
     const t=window.district.t;
     await window.actorTakes?.prepare(t.skin,t.weapon);
@@ -287,7 +288,8 @@ async function main(){
     assert.equal(r.rounds,r.left);
     if(!candidate)continue;
     const prior=r.skin==='Combat';
-    const supported=['Vault','Jacket','Leather','Metal'].includes(r.skin);
+    const supported=['Vault','Jacket','Leather','Metal'].includes(r.skin)||
+      r.skin==='T51b'&&['laserRifle','combatShotgun','huntingRifle'].includes(r.weapon);
     const family=['pistol','pistol223','plasmaPistol'].includes(r.weapon)?'pistol':
       r.weapon==='smg10'?'smg10':'huntingRifle';
     const frames=r.motion.filter(x=>String(x[1]).includes('/React:'));
@@ -298,7 +300,7 @@ async function main(){
     const start=Number(frames[0]?.[1].split(':')[1]);
     const count=r.skin==='Vault'?6:2;
     assert(start===0||start===count);
-    if(d!==null)assert.equal(start,0);
+    if(d!==null)assert.equal(start,opposite?count:0);
     const order=r.skin==='Vault'?[0,1,2,3,4,5]:[0,1,0];
     assert.equal(frames[0][0],j);
     assert.deepEqual(frames.map(f=>f[1]),order.map(i=>'@'+family+'/React:'+(start+i)));

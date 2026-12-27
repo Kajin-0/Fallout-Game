@@ -107,13 +107,18 @@ def stage(dest,combat,folder,actors,extras,styles=None,animals=None,workwear=Non
         result['takes'].update(files)
     for src,keys,names in extras:
         for name in names.split(','):
-            if name not in ('Vault','Combat','Metal','Leather','Jacket'):raise ValueError(name)
+            if name not in ('Vault','Combat','Metal','Leather','Jacket','T51b'):raise ValueError(name)
             group=keys.split(',')
             if not all(re.fullmatch('[a-zA-Z0-9]+/[a-zA-Z0-9]+',key) for key in group):
                 raise ValueError('Invalid action path')
             target=bank.setdefault(name,{})
             if set(target).intersection(group):raise ValueError('Duplicate assignment')
             extra,files=register(Path(src).resolve(),out,name,group)
+            if name=='T51b':
+                if group!=['huntingRifle/React']:raise ValueError('Unregistered heavy actor')
+                frames=extra[group[0]]['frames']
+                if len(frames)!=4 or any(c[0][6]!=123 for row in frames for c in row):
+                    raise ValueError('Incorrect plated scale or reaction')
             target.update(extra)
             result['takes'].update(files)
     for name,actions in bank.items():
@@ -125,7 +130,7 @@ def stage(dest,combat,folder,actors,extras,styles=None,animals=None,workwear=Non
                     raise ValueError('Incomplete held rifle')
     if styles:
         from style_index import extend
-        result['styles']=extend(source,out,bank,*styles)
+        result['styles']=extend(source,out,{k:v for k,v in bank.items() if k!='T51b'},*styles)
     from native_rifle import install
     install(source,out,bank,result,dest.parent/'.native')
     data=json.dumps(bank,separators=(',',':'),allow_nan=False)

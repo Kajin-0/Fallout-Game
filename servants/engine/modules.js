@@ -2857,8 +2857,9 @@ function openNpcCorpseLoot(t){
 function workerResponse(t){
   const a=state.combat.action;
   if(reduced||a?.target!==t||!t.isNpc||t.attackPose||t.dead||t.prone||
-     t.downed||t.ko||t.isDog||t.isRat||!art.reactions?.[t.skin]||
-     !['Vault','Combat','Metal','Leather','Jacket'].includes(t.skin))return null;
+     t.downed||t.ko||t.isDog||t.isRat||!art.reactions?.[t.skin])return null;
+  if(t.skin==='T51b')return t.weapon?window.actorTakes?.defend?.(t,a)??null:null;
+  if(!['Vault','Combat','Metal','Leather','Jacket'].includes(t.skin))return null;
   if(t.weapon)return window.actorTakes?.defend?.(t,a)??null;
   if(a.contact&&a.result?.hit&&t.hitT>0){
     const hit=counterReaction(true,t.dir??2,toward(player.x-t.x,player.y-t.y));
