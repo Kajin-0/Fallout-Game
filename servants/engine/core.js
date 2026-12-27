@@ -218,7 +218,7 @@ function renderNpcPortrait2274(canvasOrCtx, target, opts = {}) {
         const cx = W * 0.5 + (ox - fw * 0.5) * sc;
         const cy = H * 0.56 + (oy - fh * 0.5) * sc;
         if (isDead && typeof maleMotion === 'object' && typeof maleMotion.ground === 'function') {
-          try { maleMotion.ground(g, skin, row, 'body/Pool:0', cx, cy, reqH); } catch {}
+          try { maleMotion.ground(g, skin, row, actor.faceDown ? 'body/Pool:0' : 'wound', cx, cy, reqH); } catch {}
         }
         castFrame(g, skin, row, pose, cx, cy, reqH, identity);
       } else {

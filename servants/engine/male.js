@@ -551,11 +551,26 @@ const maleMotion = (() => {
  function shotPose(d,age){
   return body(d.clip,reduced?d.count-1:Math.min(d.count-1,Math.floor((age+1e-7)/step)));
  }
+ // Ordinary deaths reuse the registered nonlethal sectors. Save the
+ // original contact direction even if a witness turns later. A prone
+ // victim already owns a floor pivot and must never spring upright.
+ function settle(t,source){
+  if(!humanFrames[t.skin]||t.isDog||t.isRat||t.prone||t.ko>0)return;
+  t.downDir=t.dir??2;
+  const dx=source.x-t.x,dy=source.y-t.y;
+  t.faceDown=!!(dx||dy)&&counterReaction(true,t.downDir,toward(dx,dy))==='hit2';
+ }
+ function ordinary(t,age){
+  const front=t.faceDown,count=front?6:10;
+  if(t.prone||t.ko>0||age>=.68)return body(front?'Pool':'Supine',0);
+  return body(front?'Forward':'Back',Math.min(count-1,Math.floor(age/.68*count)));
+ }
  // A falling figure still occludes actors behind it. Lower its draw order
  // only when the last frame becomes a persistent ground object.
  function corpseDepth(t,y){
   if(!t?.dead)return y;
   const d=t.death;
+  if(!d&&humanFrames[t.skin]&&!t.prone&&!(t.ko>0)&&(t.fallT??1)<.68)return y;
   return d&&!reduced&&(t.fallT??d.duration)+1e-7<step*(d.count-1)?y:-1;
  }
  function lethal(a,hp){
@@ -596,7 +611,7 @@ const maleMotion = (() => {
   }
   if(a?.kind==='down'||c.turn==='down'){
    const front=c.faceDown;
-   if(!a)return body(front?'Prone':'Supine',0);
+   if(!a)return body(front?(state.hp===0?'Pool':'Prone'):'Supine',0);
    const count=front?6:10;
    return body(front?'Forward':'Back',Math.min(count-1,Math.floor(count*a.t/a.span)));
   }
@@ -705,7 +720,7 @@ const maleMotion = (() => {
    sample,stop:reset
   };
  }
- return {beginFall,falling,shadeFall,gait,runningPages,readyPages,legacy,recoil,guardPose,guardMuzzle,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shotDeath,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ return {settle,ordinary,beginFall,falling,shadeFall,gait,runningPages,readyPages,legacy,recoil,guardPose,guardMuzzle,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shotDeath,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
 })();
 
 // Prepare only pages relevant to this district, off the combat path. Page

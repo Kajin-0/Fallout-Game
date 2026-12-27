@@ -2969,18 +2969,14 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
     if(has3D){
       const death=skin==='Vault'&&t.death;
       const ft=t.fallT??(death?.duration??1);
-      const pose=death?maleMotion.shotPose(death,ft):ft<.68?'body/Back:'+Math.min(9,Math.floor(ft/.68*10)):'body/Supine:0';
+      const pose=death?maleMotion.shotPose(death,ft):maleMotion.ordinary(t,ft);
+      const facing=death?death.heading:t.downDir??row;
       g.save();
       if(!useLocalOrigin)g.translate(Math.round(x),Math.round(y));
-      if(pose==='body/Supine:0'){
-        const stain=typeof humanGround==='object'&&humanGround.wound;
-        if(stain){
-          const [u,v,w,a,ox,oy]=stain[row],s=h/232.5*(skin==='T51b'?164/170*1.09:1);
-          maleMotion.ground(g,skin,row,'body/Pool:0',0,0,h);
-        }
-      }
-      if(death)maleMotion.shade(g,skin,death.heading,pose,h);
-      castFrame(g,skin,death?death.heading:row,pose,0,0,h,id);
+      if(pose==='body/Supine:0'||pose==='body/Pool:0')
+        maleMotion.ground(g,skin,facing,pose==='body/Supine:0'?'wound':pose,0,0,h);
+      maleMotion.shade(g,skin,facing,pose,h);
+      castFrame(g,skin,facing,pose,0,0,h,id);
       g.restore();
       return;
     }
@@ -4271,6 +4267,7 @@ function resolveCompanionFire(cp,target,recover=false,shotsUsed=1,ammoType=null)
         if(!state.foeXP){state.foeXP=true;awardXP21(110,'defeating the radscorpion with '+cp.name);}
       }else if(target.isNpc&&!target.dead){
         target.dead=true;target.hostile=false;target.fallT=0;target.attackPose=null;
+        maleMotion.settle(target,cp);
         audio.play(target.isRat?'impact':target.skin==='Radscorpion'?'death':'defeat');
         witnessImpact([target],cp,true);
         defeatReward(target,cp.name);
@@ -4829,6 +4826,7 @@ function makeImpact(a){
           splashCount++;
           if(stgt.hp<=0&&stgt.isNpc&&!stgt.dead){
             stgt.dead=true;stgt.hostile=false;stgt.fallT=0;stgt.attackPose=null;
+            maleMotion.settle(stgt,{x:blastX,y:blastY});
             audio.play((stgt.isRat||stgt.isDog)?'impact':stgt.skin==='Radscorpion'?'death':'deathExplode');
             defeatReward(stgt);
             syncNpcVisual(stgt);
@@ -4871,6 +4869,7 @@ function makeImpact(a){
         spawnFloat16(ct,sdmg?'STRAY −'+sdmg:'STRAY BLOCK','enemy');
         if(ct.hp<=0&&ct.isNpc&&!ct.dead){
           ct.dead=true;ct.hostile=false;ct.fallT=0;ct.attackPose=null;
+          maleMotion.settle(ct,player);
           audio.play((ct.isRat||ct.isDog)?'impact':ct.skin==='Radscorpion'?'death':'deathBurst');
           defeatReward(ct);syncNpcVisual(ct);
         }else if(ct.hp<=0&&ct===state.companion){
@@ -4988,6 +4987,7 @@ function makeImpact(a){
       f.dead=true;f.hostile=false;f.fallT=0;f.attackPose=null;
       const death=!f.isDog&&!f.isRat&&maleMotion.shotDeath(a,previousHP,f.skin,f.dir);
       if(death)f.death=death;
+      else maleMotion.settle(f,player);
       audio.play((f.isRat||f.isDog)?'impact':f.skin==='Radscorpion'?'death':humanDeathSfx2274(death,a,hit));
       extra+=' '+f.name+' was killed.';
       if(f.id==='haldenBos'||f.id==='haleEnclave'){
@@ -5162,7 +5162,7 @@ function battleTick(dt){
   }
   if(state.hp<=0){
     const death=c.death;
-    c.faceDown=death?.clip==='Forward';
+    c.faceDown=death?death.clip==='Forward':a.reaction==='hit2';
     nextAction('down',death?.duration??.67,{t:death?Math.max(0,a.t-a.wind):0});
     audio.play(humanDeathSfx2274(death,a,a.result));return;
   }
@@ -5556,6 +5556,7 @@ function detonateTrapAt2274(tr,triggerActor=null){
       if(v.isFoe){v.fallT=0;v.engaged=false;audio.play('death');if(!state.foeXP){state.foeXP=true;awardXP21(110,'blasting the radscorpion with a trap');}}
       else if(v.isNpc&&!v.dead){
         v.dead=true;v.hostile=false;v.fallT=0;v.attackPose=null;
+        maleMotion.settle(v,tr);
         audio.play(v.isRat?'impact':v.skin==='Radscorpion'?'death':'deathExplode');
         if(v.id==='haleEnclave'&&state.story&&!state.story.haleOutcome)state.story.haleOutcome='killed';
         if(v.id==='dornBounty'&&state.story&&!state.story.dornResolved)state.story.dornResolved='duel';
@@ -5796,7 +5797,10 @@ function drawCast(skin,row,pose,x,y,h,hero=false,actorId='',npcIdentity=''){
     x+=dx;y+=dy;
   }
   ctx.save();ctx.translate(fast||support?x:Math.round(x),fast||support?y:Math.round(y));
-  if(typeof pose==='string')maleMotion.ground(ctx,skin,row,pose,0,0,h);
+  if(typeof pose==='string'){
+    const wound=hero&&state.hp===0&&pose==='body/Supine:0';
+    maleMotion.ground(ctx,skin,row,wound?'wound':pose,0,0,h);
+  }
   if(typeof pose!=='string'||!maleMotion.shade(ctx,skin,row,pose,h)){
     const key=(identity||'')+':'+skin+':'+row+':'+pose;
     let shade=shiftShadows.get(key);
