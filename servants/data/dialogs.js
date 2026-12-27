@@ -2979,8 +2979,8 @@ window.initServantsModule = function initServantsModule() {
       if (id === 'joraStacks') {
         if (s.dellaLeft || s.soldHands) return barkNpc('stacksTenements', id, ['Take the long way round. I don’t travel with you anymore.']);
         if (s.dornResolved && s.dornResolved !== 'soldJora' && state.companion?.id !== 'jora') {
-          return speakAs('The Stacks   /   Della', 'Della', 'Skirt',
-            'You pulled me out of Corrections Cell B AND kept that Den bounty hunter Butch off my throat! I grew up hunting radscorpions outside Modoc with a rifle — if you need another gun watching your back until the Auction, say the word.',
+          return localTalk(id,'The Stacks   /   Della', 'Della', 'Skirt',
+            'I can shoot. Grew up taking scorpions off the fence outside Modoc. If you want a rifle watching your back, say the word.',
             [
               ['“Grab a rifle and travel with me, Della.” (Join Party)', () => {
                 recruitCompanion2274('jora');
@@ -3702,7 +3702,7 @@ window.initServantsModule = function initServantsModule() {
         }
         return show('Inner Downtown   /   Murder on Citizen’s Walk', 'Probate Clerk Guthrie’s Crime Scene (' + clueCount + '/3 Clues)',
           (s.murderOutcome
-            ? 'Investigation closed (' + (s.murderOutcome === 'exposed' ? 'Councilor Halvorsen exposed to Marsh' : s.murderOutcome === 'blackmailed' ? 'Councilor Halvorsen blackmailed privately' : 'Dr. Hollis framed') + ').'
+            ? 'Investigation closed (' + (s.murderOutcome === 'exposed' ? 'Councilor Halvorsen exposed to Marsh' : s.murderOutcome === 'blackmailed' ? 'Councilor Halvorsen blackmailed privately' : s.murderOutcome==='pouch'?'statement sealed at the NCR commission':'Dr. Hollis framed') + ').'
             : 'Clues gathered so far (' + clueCount + '/3):\n' +
               '• ' + (s.murderClues.autopsy ? '✓ The medical evidence puts the knife wound after death.' : '○ Unchecked: Ask Dr. Troy inside Vault 8 Medical about the bloodless wound.') + '\n' +
               '• ' + (s.murderClues.doorLog ? '✓ Pass #04 puts Halvorsen’s aide at the park at 02:15.' : '○ Unchecked: Query the Maintenance Center Diagnostic Console for Aide Pass #04.') + '\n' +
@@ -3905,6 +3905,7 @@ window.initServantsModule = function initServantsModule() {
         else if (s.dornResolved === 'tricked') lines.push('Sent chasing phantom tracks into the flooded Overflow Cistern, bounty hunter Butch left Vault City empty-handed while Della breathed free air.');
         else if (s.dornResolved === 'withdrawn') lines.push('In the Spittoon, Butch put his pen through the amount owed on a Modoc farmhand and asked for a fresh piece of paper.');
         if (s.murderOutcome === 'exposed') lines.push('Probate clerk Guthrie’s staged murder tore Councilor Halvorsen’s hardliner bloc apart in open session — shaking Vault City’s myth of stainless Citizens.');
+        else if (s.murderOutcome === 'pouch') lines.push('Every time a new treaty went south, a clerk read Guthrie’s name into a room that had been cleared of reporters.');
         else if (s.murderOutcome === 'blackmailed') lines.push('Councilor Halvorsen quietly buried probate clerk Guthrie’s autopsy file — and never forgot the Vault 13 servant who knew what happened at 02:15.');
         if (isNpcDead('haleEnclave','vcPerimeterRidge')) {
           lines.push('Wind whistled through a hole in the black helmet on the ridge.' +
@@ -4438,7 +4439,9 @@ window.initServantsModule = function initServantsModule() {
       if (id === 'chamberRook') {
         const readyNCR = !s.chiefServant && !!(s.raidLedgerCopied || s.rookBriefed || willingWitness(s));
         return localTalk('chamberRook', 'Central Council Chamber   /   NCR Observer Rail', 'Deputy Commissioner Castellano', 'LongHairJacket',
-          s.chiefServant
+          s.murderOutcome==='pouch'&&!s.chiefServant
+            ? 'Your paper went south. You and I go to the lectern. If somebody mentions Guthrie, let me do the lying.'
+            : s.chiefServant
             ? 'You sold out the Stacks to Lindner — don’t look at the NCR bench for charity.'
             : readyNCR
               ? 'My diplomatic pouch is open and the stenographer is rolling. Step up to Clerk Swanson and introduce your Acquisition evidence — the moment you nod, I’ll outbid Halvorsen on behalf of the Republic.'
@@ -4501,8 +4504,8 @@ window.initServantsModule = function initServantsModule() {
           awardXP21(15, 'spotting Curtis’s childhood Mr. Nixon doll');
         }
         return show('The Spittoon   /   Top Bar Shelf', 'Battered Mr. Nixon Doll',
-          'Perched dry and clean above rows of amber rotgut sits a tiny, faded pre-war “Mr. Nixon” cloth doll. One arm has been stitched back on neatly with waxed caravan twine. Thirty-three years ago, a Courtyard kid named Curtis lost this behind the rocks — and a stranger in a Vault 13 jumpsuit brought it back.',
-          [['Step back.', hide]]);
+          'Perched dry and clean above rows of amber rotgut sits a tiny, faded pre-war “Mr. Nixon” cloth doll. One arm has been stitched back on neatly with waxed caravan twine. Thirty-three years ago, a Courtyard kid named Curtis lost this behind the rocks — and a stranger in a Vault 13 jumpsuit brought it back.' + (s.metCurtis?' A locked box marked TIPS props up one leg.':''),
+          [...life.at(id,'Behind the shelf'),['Step back.', hide]]);
       }
       if (id === 'curtisBar') {
         s.metCurtis = true;
@@ -5916,7 +5919,7 @@ window.initServantsModule = function initServantsModule() {
       ...(s.connarLastStandLooted || s.cisternCleared || s.bexCisternAlly ? [{ title: "Connar's 2268 Last Stand (Overflow Cistern)", done: !!s.connarLastStandLooted, note: s.tapeOnly ? 'The heavy supplies went under. I can play Connar’s voice for the three cell leaders.' : s.connarLastStandLooted ? 'Recovered Connar’s Final Holodisk & Guns and Bullets from the Cistern.' : 'Clear the 3-Radscorpion brood past the southwest Maintenance Tunnel bulkhead.' }] : []),
       ...(s.metHalden || s.haleOutcome || s.relaySilenced || state.bag.enclaveHolodisk ? [{ title: 'Relay 04 — Ghosts of Navarro', done: !!(s.relaySilenced || s.bosRecognized || s.rookGotEnclaveDisk || s.haleOutcome === 'corvusSold'), note: s.districtLife?.acts.redact ? 'Torrence has the frequencies. I kept the names.' : s.districtLife?.acts.squelch ? 'The reel is sealed inside the bunker.' : s.relaySilenced ? 'I stopped the call for relief at Relay 04.' : s.bosRecognized ? 'Delivered Relay 04 Patrol Log to Knight Torrence (Brotherhood).' : 'Knight Torrence (T-51b) & Corporal McAllister (Enclave APA) hold a tense standoff on the Northern Perimeter Ridge.' }] : []),
       ...(s.joraFreed || s.dornResolved ? [{ title: 'The Bounty on Della (The Spittoon)', done: !!s.dornResolved, failed: s.dornResolved === 'soldJora', note: s.dornResolved === 'withdrawn' ? 'Butch walked away from the warrant. Della can come out now.' : s.dornResolved === 'duel' ? 'Defeated Den bounty hunter Butch in The Spittoon.' : s.dornResolved === 'tricked' ? 'Sent Butch hunting into the flooded Overflow Cistern.' : s.dornResolved === 'joraHidden' ? 'Hid Della underground via Old Sneed’s tunnel.' : s.dornResolved === 'soldJora' ? 'Sold Della back to The Den.' : 'Den bounty hunter Butch (Metal Armor) is asking after Della inside The Spittoon.' }] : []),
-      ...(s.murderStage > 0 ? [{ title: "Murder on Citizen's Walk (Probate Clerk Guthrie)", done: s.murderStage >= 2, note: s.murderOutcome === 'exposed' ? 'Exposed Councilor Halvorsen’s murder of Guthrie to Councilor Marsh!' : s.murderOutcome === 'blackmailed' ? s.districtLife?.acts.wardPardon ? 'I bought Hollis a reprieve with my silence.' : 'Blackmailed Councilor Halvorsen over Guthrie’s death.' : s.murderOutcome === 'framedHollis' ? 'Framed Dr. Hollis for Guthrie’s murder.' : 'Clues found: ' + Object.values(s.murderClues || {}).filter(Boolean).length + '/3 (Vault 8 Medical, Maintenance Terminal, The Spittoon).' }] : []),
+      ...(s.murderStage > 0 ? [{ title: "Murder on Citizen's Walk (Probate Clerk Guthrie)", done: s.murderStage >= 2, note: s.murderOutcome === 'exposed' ? 'Exposed Councilor Halvorsen’s murder of Guthrie to Councilor Marsh!' : s.murderOutcome === 'blackmailed' ? s.districtLife?.acts.wardPardon ? 'I bought Hollis a reprieve with my silence.' : 'Blackmailed Councilor Halvorsen over Guthrie’s death.' : s.murderOutcome==='pouch' ? 'I kept the case out of open session. The Commission has my statement.' : s.murderOutcome === 'framedHollis' ? 'Framed Dr. Hollis for Guthrie’s murder.' : 'Clues found: ' + Object.values(s.murderClues || {}).filter(Boolean).length + '/3 (Vault 8 Medical, Maintenance Terminal, The Spittoon).' }] : []),
       ...(s.citizenshipAttempted || s.citizenshipPassed ? [{ title: 'Vault City Citizenship Test (Proconsul Mercer)', done: !!s.citizenshipPassed, failed: !!s.citizenshipAttempted && !s.citizenshipPassed, note: s.citizenshipPassed ? 'Passed Proconsul Mercer’s exam 100%! Vault 8 clearance & Council floor leverage unlocked.' : 'Failed the one-shot Citizenship Exam on Central Council Plaza.' }] : []),
       ...(s.waterChipsFound ? [{ title: 'Vault 8 Storage Crate #409 (Misrouted Water Chips)', done: true, note: 'Uncovered 420 pre-war Vault 13 Water Chips accidentally shipped to Vault 8 in 2077.' }] : []),
       ...(s.bountyScorp || s.bountyWaybill || s.bountyCistern || s.waybillFound ? [{ title: 'Outer Courtyard Bounty Board', done: !!(s.bountyScorp && s.bountyWaybill && s.bountyCistern), note: 'Contracts claimed: ' + [s.bountyScorp, s.bountyWaybill, s.bountyCistern].filter(Boolean).length + '/3 (Perimeter Scorpion, Redding Waybill, Overflow Cistern).' }] : []),

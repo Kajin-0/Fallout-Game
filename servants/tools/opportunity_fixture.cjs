@@ -198,6 +198,13 @@ function conditions(t,r){
   if(id==='dayMark')d.sightWires=1
   if(id==='eyesWest')d.shade=1
   if(id==='runSoap')s.caughtBy={barracksServant:true}
+  if(id==='tillSpring')s.metCurtis=true
+  if(id==='paidSalt')d.tillSpring=1
+  if(who==='joraStacks'){
+    s.joraFreed=true;s.dornResolved='withdrawn'
+    q.hunter={burnCard:'splitPot',tellKin:'secondFee',safeAngle:'backstop'}[id]
+  }
+  if(id==='pouch'){s.murderStage=1;s.murderClues={doorLog:true,knife:true,autopsy:true};s.patronCharterFound=true;b.patronCharter=d.felt=1}
   if(id==='gentle')s.rep.vaultCity=1
 }
 function build(r,opts={}){

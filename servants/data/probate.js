@@ -83,6 +83,20 @@
   ]);
   news.set('safeWard',{after:180,where:'vcDowntown',return:true,unless:c=>!clerk(c),
     note:'The watch has moved off the supply counter. Hollis is breathing through his nose again.'});
+  // A sworn deposition and a complete chain of proof buy an NCR bid.
+  // The sealed account cannot also cause the public scandal.
+  add('chamberRook',[
+    {id:'pouch',quest:'appeal',when:c=>proof(c)&&c.d.felt&&c.s.patronCharterFound&&
+      ['knife','doorLog','autopsy'].every(k=>c.s.murderClues?.[k])&&!c.s.chiefServant&&
+      !c.s.rookBriefed&&!c.s.act1Outcome&&!c.dead('deputyRook','vcDowntown'),
+      minutes:45,xp:95,reason:'putting a suppressed inheritance on the treaty docket',rep:{ncr:2,stacks:-1},
+      set:{murderOutcome:'pouch',murderStage:2,rookBriefed:true},later:'stayed',
+      ask:'“The dead man handled my claim. I’ll swear to all three links if you bid. Keep it out of open session.” Forty-five minutes.',
+      simple:'“Knife, door, blood. He had my name. You tell your men. Not them.”',
+      line:'I can read the names here and watch you win your hour in the sun. Or I can have their grandchildren explaining this at a treaty table. Hold the ribbon. You keep the Charter.'}
+  ]);
+  news.set('stayed',{after:65,where:'vcDowntown',return:true,
+    note:'The blood has been washed off the walk. Only the little holes from the examiner’s pins are left.'});
   const bid=[
     {id:'ownName',quest:'sponsor',when:offer,rep:{stacks:1,vaultCity:-1},karma:5,later:'names',
       ask:'“File it in my name. He never asked me.”',simple:'“Write my name. He didn’t ask.”',

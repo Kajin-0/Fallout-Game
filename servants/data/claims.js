@@ -90,7 +90,22 @@
   ]);
   news.set('realKin',{where:yard,return:true,after:180,unless:c=>c.dead('fieldClerk'),
     rep:{ncr:-3,caravan:-2},heat:2,note:'A neatly dressed little man is asking at the bounty board when his brother went into the ground.'});
+  // The locked tip box shares the top shelf, not the proprietor's pockets.
+  add('nixonDollShelf',[
+    {id:'tillSpring',when:c=>c.s.metCurtis&&!c.dead('curtisBar',bar),crime:'burglary',
+      skill:['lockpick',39],roll:['lockpick',19],minutes:10,caps:9,karma:-4,later:'shortTill',
+      ask:'Pick the little iron box behind the doll while Curtis changes a barrel.',
+      simple:'Open tip box. Take what’s in it.',tone:'bad',
+      line:'Nine caps in a heap of salt. One has a thumb mark on it. Behind you someone asks why a beer takes ten minutes.',
+      fail:{heat:1,minutes:10,rep:{caravan:-1},
+        line:'The box has a bell. The bartender has your number. You still have your fingers.'}}
+  ]);
+  news.set('shortTill',{where:bar,return:true,after:75,unless:c=>c.d.paidSalt||c.dead('curtisBar'),
+    note:'Curtis is docking the boy’s pay. The boy puts nine caps in the till, one by one.'});
   add('curtisBar',[
+    {id:'paidSalt',when:c=>c.d.tillSpring===1&&!c.d.shortTill,cost:9,karma:3,bargain:'debt',
+      ask:'“The boy’s good. I took it.” Give back the nine before they count up.',
+      simple:'“My fault.” Return nine.',line:'There’s a man who’s worked behind a bar. All right. I won’t tell him either.'},
     {id:'payTongue',when:c=>!c.d.thirstPaid&&!c.s.cassDrinkShared&&!c.dead('cassVisitor',bar),
       crime:'fraud',roll:['barter',24],give:{whiskey:1},heat:1,karma:-4,later:'overTap',
       ask:'“She said put one on her father’s account. The good stuff.” Point at Cass.',
@@ -140,6 +155,8 @@
   news.set('lockedDoor',{where:yard,return:true,after:90,rep:{followers:-4},unless:c=>c.dead('followersMedic'),
     note:'Two men in uniform leave the clinic by the back. Lin’s head comes up when she hears your voice.'});
   greetings.push((c,id)=>{
+    if(id==='curtisBar'&&c.d.tillSpring===-1)return 'Two hands on the bar where I can count them.';
+    if(id==='curtisBar'&&c.d.shortTill)return 'Can you believe it? His third day here and already I have to find another boy.';
     if(id==='cassVisitor'&&c.d.overTap)return 'He’ll spot you a bottle. I’ll spot you a mile away.';
     if(id==='caravanMira'&&c.d.orderedOff)return 'No. I’ve got enough help.';
     if(id==='followersMedic'&&c.d.lockedDoor)return 'They knew what time I told you to bring her. I hope you got something for it.';

@@ -103,6 +103,19 @@
       simple:'“You miss. They don’t.”',rep:{caravan:1},
       line:'Didn’t see the one by the stove. A hundred and eighty won’t buy me a new jaw. Keep her.'}
   ]);
+  add('joraStacks',[
+    {id:'burnCard',when:c=>c.q.hunter==='splitPot',
+      ask:'“I won your warrant cutting cards.”',simple:'“Won your paper.”',rep:{stacks:-1},
+      line:'What did he get if you lost? Don’t tell me. I’ll be wanting to cut your hand off every time you let go of your gun.'},
+    {id:'tellKin',when:c=>c.q.hunter==='secondFee',minutes:40,rep:{stacks:1},
+      ask:'“Butch mentioned your cousins. I can carry word to the runners.” Forty minutes.',
+      simple:'“Tell family. Gone.”',
+      line:'Tell them nobody owes him a thing. Use all my names. Otherwise they’ll think I want money.'},
+    {id:'safeAngle',when:c=>c.q.hunter==='backstop',
+      ask:'“He wouldn’t chance a shot with that many people behind me.”',
+      simple:'“Too many to shoot.”',
+      line:'Last man he took used to hide in the herd. Butch found a partner who liked beef. You take the door end of the table from now on.'}
+  ]);
   news.set('doubleFee',{after:600,where:'vcSpittoon',return:true,unless:c=>c.dead('curtisBar'),
     note:'The bartender has kept Butch’s last coin. Both faces have been ground smooth.'});
   journals.push(c=>c.met.prisonerJora && !c.s.joraFreed && !c.s.dornResolved && {
