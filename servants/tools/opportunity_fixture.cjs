@@ -200,7 +200,7 @@ function conditions(t,r){
   if(id==='runSoap')s.caughtBy={barracksServant:true}
   if(id==='tillSpring')s.metCurtis=true
   if(id==='paidSalt')d.tillSpring=1
-  if(who==='joraStacks'){
+  if(who==='joraStacks'&&!r.accounts){
     s.joraFreed=true;s.dornResolved='withdrawn'
     q.hunter={burnCard:'splitPot',tellKin:'secondFee',safeAngle:'backstop'}[id]
   }
@@ -247,6 +247,21 @@ function conditions(t,r){
   if(id==='lastCarrier'){s.haleOutcome='talked';b.enclaveHolodisk=1}
   if(id==='sealedAffair'){s.murderStage=1;s.murderClues={doorLog:true,knife:true,autopsy:true};b.probateBadge=1}
   if(id==='makeWeight'){s.day=2;p.clockMin+=1440;s.metBram=true;d.hoist=1;q.freight='missed';q.lift='backLoad'}
+  if(r.fromPerson){
+    conditions(t,life.rows.get(r.fromPerson))
+    d[r.fromPerson]=1
+  }
+  if(id==='northBoot'){s.day=2;p.clockMin+=1440}
+  if(id==='harness'){s.haleOutcome='talked';b.enclaveHolodisk=1}
+  if(r.accounts){
+    for(const k of r.accounts)d[k]=1
+    if(id==='allOrNone'){s.joraFreed=true;s.dornResolved='withdrawn';q.hunter='splitPot'}
+    if(id==='saleLesson')s.valerieTrust=true
+    if(id==='scopeAfter'){s.haleOutcome='talked';b.enclaveHolodisk=1}
+    if(id==='falseSum')q.freight='weighedIn'
+    if(id==='thinBed'){d.cot=1;s.metLin=true}
+    if(id==='secondShiftPeg')q.bed='wringer'
+  }
   if(id==='gentle')s.rep.vaultCity=1
 }
 function build(r,opts={}){
