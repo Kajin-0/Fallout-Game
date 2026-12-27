@@ -3528,6 +3528,8 @@ function readyBex(actor,mark){
   actor.dir=toward(mark.x-actor.x,mark.y-actor.y);
   if(actor.isNpc)syncNpcVisual(actor);
   nextAction('bexFire',1.28,{attacker:actor,mark,wind:.56,reload:needReload});
+  if(isPartyComp&&!needReload&&window.mapperSession?.tactics&&mark.isNpc)
+    window.actorTakes?.watchPartner?.(mark);
   actor.attackPose=maleMotion.equip('pistol',0);
   return true;
 }

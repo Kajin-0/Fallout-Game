@@ -535,7 +535,16 @@ function registeredTakes(registry,styled=false){
   strike.t=strike.wind+wait.t;
   return strike;
  }
+ function replyTo(t,cp){
+  const a=state.combat.action;
+  // The dedicated pistol action does not create a regional volley.
+  // Only its own confirmed impact may use the remaining hit clock.
+  if(window.mapperSession?.tactics&&a?.kind==='bexFire'&&a.mark===t&&a.attacker===cp&&
+     cp===state.companion&&cp.id==='bex'&&cp.weapon==='pistol'&&!a.reload&&a.contact)return a;
+  return window.mapperSession?.tactics?.reply(cp)||partyShot(cp);
+ }
  function noteImpact(t,cp,reply){
+  if(!reply)reply=replyTo(t,cp);
   if(!reply||reduced||!supported()||!(t.hp>0)||!t.isNpc||!exchangeSkin(t.skin)||
      !maleMotion.authored(t.weapon)||!maleMotion.equipped(t))return;
   const hit=counterReaction(true,t.dir??2,toward(cp.x-t.x,cp.y-t.y));
@@ -546,7 +555,7 @@ function registeredTakes(registry,styled=false){
   if(!mark)return null;
   const {cp,reply,hit,id,skin}=mark;
   if(!(t.hitT>0)||!inBattle()||cp!==state.companion||id!==t.weapon||skin!==t.skin||
-     (window.mapperSession?.tactics?.reply(cp)||partyShot(cp))!==reply){
+     replyTo(t,cp)!==reply){
    returns.delete(t);
    return null;
   }
