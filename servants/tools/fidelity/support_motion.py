@@ -76,12 +76,21 @@ def attach(q,goal,frame):
                    muzzle=goal+frame @ [0,length,z],butt=goal+frame @ [0,-back,z])
 
 
-def planted(q,mat,load,evade):
+# The single and burst columns in 92 and 93 displace the shoulders
+# over a planted stance. The flame cells in 94 keep the loaded pose.
+# Amplitudes are authored in rest space. These are pose weights only.
+RECOIL={'Burst':(1.,.18,1.,.18,.95,.18,0.),'Single':(1.,.58,.23,0.)}
+WAIST_OFFSET=(-.146,-.209)
+
+
+def planted(q,mat,load,evade,kick=0.):
     r=load
     if evade:cues=(-.041*r,-.1*r,.086*r,-7*r,-7*r,-2*r,0.)
-    else:cues=(-.038*r,-.057*r,.097*r,-4*r,-27*r,-4*r,0.)
+    else:cues=(-.019*r,-.062*r-.042*kick,.132*r-.014*kick,
+               3*r-11*kick,-32*r,-2.5*r,0.)
     footwork(q,mat,cues)
-    for leg,dx,dy in [(12,.032,-.184),(16,-.04,.255)]:
+    stance=[(12,.032,-.184),(16,-.04,.255)] if evade else [(12,-.044,-.297),(16,.024,.363)]
+    for leg,dx,dy in stance:
         base=mat[leg+2,:3,3]+[dx*r,dy*r,0.]
         axis=mat[leg+2,:3,:3] @ q.zero[leg+2,:3,:3].T
         q.limb(leg,base,q.p[leg]+[.18 if leg==12 else -.1,.85,.12],axis)
@@ -152,7 +161,13 @@ def author(q,tracks,name,room,changes):
             continue
         x,y,z,pitch,yaw,load=cue
         if load:
-            planted(q,mat,load,name=='Dodge')
+            kick=RECOIL.get(name)
+            planted(q,mat,load,name=='Dodge',kick[i] if kick else 0.)
+            if name in ('Raise','Lower','Burst','Single','Flame'):
+                # Rear hand by the hip as the foregrip swings downslope.
+                # Reach both sockets with the registered plate clearance.
+                y+=WAIST_OFFSET[0]*load
+                z+=WAIST_OFFSET[1]*load
         elif name=='Idle' and i in range(1,10):
             t=[0,.18,.5,.89,1,1,1,.9,.62,.25,0][i]
             transport(q,rot(-7*t,0,-9*t))
