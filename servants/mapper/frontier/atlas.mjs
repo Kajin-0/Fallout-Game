@@ -4,6 +4,7 @@ import * as A from './almanac.mjs'
 import {printMap,plot} from './survey.mjs'
 import {traffic,signal} from './traffic.mjs'
 import {service,settle} from './pickets.mjs'
+import {lanes} from './streets.mjs'
 import {needle} from './needle.mjs'
 import {xy,distance,chart} from './country.mjs'
 import {position,station} from './bearing.mjs'
@@ -140,6 +141,29 @@ export function atlas(app,dev){
       app.live.refresh();app.checkpoint();draw()
     })
   }
+  function knownStreets(){
+    if(app.locked())return
+    const streets=lanes(ledger(),app.field)
+    if(!streets.length)return
+    const ui=document.createElement('details')
+    ui.id='localWalks'
+    const label=document.createElement('summary')
+    label.textContent='Walk to a visited district'
+    ui.append(label)
+    for(const e of streets){
+      const b=document.createElement('button')
+      b.className='northAction'
+      b.dataset.lane=e.id
+      b.textContent=e.label+' · '+(e.minutes??2)+' min after walk'
+      b.onclick=()=>{
+        if(app.locked()||!lanes(ledger(),app.field).includes(e))return draw()
+        dismiss()
+        app.live.street(e.id)
+      }
+      ui.append(b)
+    }
+    leaf.querySelector('small').after(ui)
+  }
   function walkPanel(stop){
     const routes=atlas(),r=ledger(),p=position(routes,r)
     const rest=r.survey.camp,site=routes.sites[pick],cell=chart(routes).at(p)
@@ -246,7 +270,10 @@ export function atlas(app,dev){
       bind('go',()=>{Walk.ticket(atlas(),r,s,pick,mode,app.deal,standing());app.live.refresh();app.checkpoint();run()})
       app.bindTown?.(act)
     }
-    if(!notes&&!loading)takeDuty()
+    if(!notes&&!loading){
+      if(!t&&!r.survey.camp)knownStreets()
+      takeDuty()
+    }
     head()
     // Booking, clicking Pause and redrawing an SVG route all replace
     // their controls. Keep tab order at the same action when possible.

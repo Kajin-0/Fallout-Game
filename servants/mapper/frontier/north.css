@@ -102,6 +102,8 @@
 #survey .pin text{font:600 15.5px system-ui,sans-serif;fill:#f5eac6;stroke:#18221c;stroke-width:4}
 #survey .pin.rumor text{fill:#ede4c9}
 #survey .pin.spotted{fill:#eccd87;stroke:#372a17}
+#localWalks summary{cursor:pointer;color:#d3c08f;font-size:14px;padding:7px 0 8px}
+#localWalks summary:is(:hover,:focus-visible){color:#ffdf93}
 #survey .saddle polyline+polyline{stroke:#a6e7d1;stroke-width:2.4;stroke-dasharray:2 3}
 #survey .cordon{stroke-dasharray:2 4;stroke-width:1.65;fill:none;pointer-events:none}
 #route .picket{margin:8px 0 10px;border-left:2px solid #c39263;padding-left:10px}

@@ -93,6 +93,13 @@ export async function connect(hooks,tell){
     sync:syncNpcVisual,markers:()=>{window.refreshZoneMarkers();renderScene16(0)},
     actor:(id,zone)=>getNpcCombatant(id,zone),
     battle:inBattle,engaged:hasEngagedHostile,
+    street:id=>{
+      if(!free()||hasEngagedHostile())return
+      if(selectedSkill()||window.selectedFieldItem2274?.())return warn('Cancel the selected skill or item first.')
+      // Issue exactly the command a click on a local exit would. Path,
+      // last-step access, elapsed time and interruptions belong to the field.
+      window.triggerZonePropClick('way-'+id)
+    },
     preload:(map,bitmaps,valid)=>window.mapperLanding(map,bitmaps,valid),
     prepareDistrict:(id,bitmaps)=>window.prepareDistrictCast(id,bitmaps),
     launch:(zone,blob,session)=>window.startMapperPlay(zone,blob,hooks.menu,session)
