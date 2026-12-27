@@ -28,6 +28,14 @@ function setup(){
   inside=t===window.district?.t;
   try{return paint(t,...args)}finally{inside=false}
  };
+ const nativeDraw=maleMotion.draw;
+ maleMotion.draw=(g,skin,row,pose,...args)=>{
+  const r=window.district;
+  // Inspect the actual raster after appearance has chosen its donor.
+  // Non-canvas targets are also used by A-D appearances.
+  if(inside&&r.paint&&skin===r.t.skin&&(g===ctx||!g.canvas))r.source=pose;
+  return nativeDraw(g,skin,row,pose,...args);
+ };
  castFrame=(g,skin,row,pose,x,y,h,id)=>{
   const r=window.district;
   if(r&&g===ctx&&skin===r.t.skin&&(inside||x===r.t.x&&y===r.t.y)){
@@ -123,7 +131,7 @@ function setup(){
   t.hostile=true;t.watch=false;Math.random=()=>seed;
   const out={zone,id,d,hz,skin:t.skin,x:t.x,y:t.y,px:player.x,py:player.y,
     weapon:t.weapon,rounds:t.rounds,style:t.appearance,scale:t.scale,
-    impacts:[],cues:[],delays:[],states:[],motion:[],poses:[],beams:[],marks:[],lights:[]};
+    impacts:[],cues:[],delays:[],states:[],motion:[],poses:[],sources:[],beams:[],marks:[],lights:[]};
   window.district={t,c,n:0,hz,out,capture,queue:[],route};
   if(!startCombat(false,t)||c.turn!=='player')throw Error('No player turn');
   if(outgoing){out.attack=currentMode('punch',t).name;attackTarget(false,t)}
@@ -143,7 +151,7 @@ function setup(){
   if(r.route==='topple'&&n>hz*.8&&!r.ended&&c.turn==='player'&&!c.action){
    r.ended=true;out.passed=n;endTurn();
   }
-  r.paint=null;r.light=null;
+  r.paint=null;r.light=null;r.source=null;
   if(r.capture){
    if(n){
     previous=4000+(n-1)*1000/hz;
@@ -155,7 +163,7 @@ function setup(){
   }
   const a=c.action;
   if(!r.paint)throw Error('Missing district actor at '+n+' '+a?.kind);
-  out.poses.push(r.paint);
+  out.poses.push(r.paint);out.sources.push(r.source);
   if(r.paint[0]!==r.last){
    out.motion.push([n,...r.paint.slice(0,2)]);
    r.last=r.paint[0];
@@ -231,10 +239,14 @@ async function main(){
     // Vault's replacement pages require the registered appearance
     // stencil alias even in district draws. Assert the exact source.
     const bank=(r.skin==='Vault'&&family==='huntingRifle'?'@':'')+family+'/';
-    assert.equal(r.poses[j][0],bank+at);
+    assert.equal(r.poses[j][0],family+'/'+at);
+    assert.equal(r.sources[j],bank+at);
     const poses=r.motion.map(x=>x[1]);
-    assert(poses.length>=10&&poses.includes(bank+'Idle:0'));
-    assert(poses.every(s=>typeof s==='string'&&s.startsWith(bank)));
+    assert(poses.length>=10&&poses.includes(family+'/Idle:0'));
+    assert(poses.every(s=>typeof s==='string'&&s.startsWith(family+'/')));
+    for(let i=0;i<r.sources.length;i++){
+     assert.equal(r.sources[i],bank+r.poses[i][0].slice(family.length+1));
+    }
     const energy=['laserRifle','plasmaPistol'].includes(r.weapon);
     if(!energy)assert(r.lights.length>0&&r.lights[0][0]===j,'Missing discharge at contact');
     if(energy){

@@ -5730,9 +5730,8 @@ function drawCast(skin,row,pose,x,y,h,hero=false,actorId='',npcIdentity=''){
   }
   const support=hero&&player.moving&&maleMotion.gait.adjust(skin,row,pose);
   if(support){pose=support[0];x+=support[1];y+=support[2]}
-  // Resolve after the original phase and registration corrections.
-  // Keep the same class on the body, silhouette, shadow and discharge.
-  if(window.actorTakes)pose=window.actorTakes.carried(skin,pose);
+  // Preserve the logical pose for shadow, stencil callers and events.
+  // Only castFrame needs the registered appearance alias for the raster.
   const fast=hero&&typeof pose==='string'&&pose.includes('/Run:');
   if(fast){
     const [dx,dy]=maleMotion.runShift(row);

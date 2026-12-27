@@ -20,7 +20,7 @@ def beam_error(run):
 
 def pair(before,after,route):
     key=(after['id'],after['skin'],after['d'],after['hz'])
-    graphics={'motion','poses','lights','marks','beams'}
+    graphics={'motion','poses','lights','marks','beams','sources'}
     for k in (before.keys() | after.keys())-graphics:
         assert before[k]==after[k],(key,k)
     for old,new in zip(before['poses'],after['poses'],strict=True):
