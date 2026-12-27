@@ -144,6 +144,7 @@ def stage(dest,combat,folder,actors,extras,styles=None,animals=None,workwear=Non
                     # plate scale. Accept each heavy family as a unit.
                     family=key.split('/')[0]
                     counts={
+                        'knife':dict(Walk=8,Equip=5,Unequip=5,Dodge=9,Thrust=11),
                         'minigun':dict(Idle=9,Walk=8,Equip=7,Unequip=7,Dodge=7,Raise=4,Lower=4,Burst=12),
                         'heavy':dict(Idle=11,Walk=8,Equip=12,Unequip=12,Dodge=9,Raise=5,Lower=6,Single=4,Burst=7,Flame=4),
                         'rocketLauncher':dict(Idle=10,Walk=8,Equip=11,Unequip=11,Dodge=8,Raise=5,Lower=6,Launch=7)}

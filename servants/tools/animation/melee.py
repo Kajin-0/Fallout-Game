@@ -148,7 +148,7 @@ def shaft(q,j,base,axis,profile,previous,flip=False,avoid=False):
                 other=np.linalg.norm(point-grip,axis=-1)
                 score+=2240*np.maximum(0.,radius+.051-other)**2
         from torso_guard import penalty
-        gap={'Jacket':.052,'Combat':.036,'Leather':.02,'Vault':.018,'Metal':.016,'Peasant':.021}
+        gap={'Jacket':.052,'Combat':.036,'Leather':.02,'Vault':.018,'Metal':.016,'Peasant':.021,'T51b':.033}
         score+=penalty(q,elbow,wrist,extra=gap[q.name])
         # Stay on the carrying side of the elbow plane during extension.
         # Limit a sudden jump over the wrist when a loaded shaft rises.
@@ -279,7 +279,9 @@ def make_frame(q,weapon,row,i,profile,walk,last):
                     socket+=adjust
         for pose,v in zip(choices,offsets):
             got=q.grasp(pose.j,socket+v,pose.frame,pose.shape,pose.pole)
-            if pose.j==5:q.notes['grip']=socket+v
+            if pose.j==5:
+                q.notes['grip']=socket+v
+                if profile.get('report_contact'):q.notes['palm_contact']=got
             else:q.notes.update(mount=socket+v,support=got)
     if len(active)==1:
         j=5 if hammer else 9

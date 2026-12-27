@@ -65,7 +65,8 @@ function register(){
   const c=state.combat;
   const dir=e=>toward(e.x-player.x,e.y-player.y);
   const distance=e=>Math.abs(Math.hypot(e.x-player.x,(e.y-player.y)*2.31)-252);
-  const target=cells.filter(e=>dir(e)===d&&e!==player.cell&&!window.traceChannel(player,e,'shot')).sort((a,b)=>distance(a)-distance(b))[0];
+  const spots=id==='ripper'?player.cell.near:cells;
+  const target=spots.filter(e=>dir(e)===d&&e!==player.cell&&!window.traceChannel(player,e,'shot')).sort((a,b)=>distance(a)-distance(b))[0];
   if(!target)throw Error('Missing firing lane');
   Object.assign(player,{dir:d<3?1:-1,row:d<3?d-1:4-d});
   Object.assign(c.foe,{cell:target,x:target.x,y:target.y,engaged:true,hp});
@@ -148,9 +149,20 @@ if(require.main===module)field(async({page,still,args,save})=>{
   const {rules,frames,flashes}=row;
   const poses=frames.map(v=>v[2]);
   assert.equal(rules.contact.length,1);
-  assert.equal(rules.command[3],rules.inventory[0]-rules.end[0]);
+  if(id==='ripper'){
+   assert.equal(rules.command[1],'punch');
+   assert.equal(rules.command[2].includes('Thrust'),true);
+   assert.equal(rules.inventory[0],rules.end[0]);
+  }else assert.equal(rules.command[3],rules.inventory[0]-rules.end[0]);
   if(!control)continue;
   assert.deepEqual(rules,control[j].rules);
+  if(id==='ripper'){
+   for(const name of ['Equip','Thrust','Unequip'])assert(poses.includes('@knife/'+name+':4'));
+   assert(!poses.some(p=>String(p).includes('Slash')||String(p).includes('Throw')));
+   const contact=frames.filter(v=>v[0]<=rules.contact[0][0]).at(-1);
+   assert.equal(contact[2],'@knife/Thrust:4');
+   assert.equal(contact[1],rules.d);
+  }
   if(id==='vindicatorMinigun'){
    for(const name of ['Equip','Idle','Raise','Burst','Lower','Unequip']){
     assert(poses.some(p=>String(p).startsWith('@minigun/'+name+':')),name);

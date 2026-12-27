@@ -7,7 +7,7 @@ import numpy as np
 from kinetics import axis_distance
 
 # Conservative centre-line clearance including the sleeve, in metres.
-MINIMUM={'Vault':.211,'Combat':.252,'Metal':.258,'Leather':.237,'Jacket':.224,'Peasant':.229}
+MINIMUM={'Vault':.211,'Combat':.252,'Metal':.258,'Leather':.237,'Jacket':.224,'Peasant':.229,'T51b':.258}
 
 
 def penalty(q,elbows,wrists,extra=0.):
