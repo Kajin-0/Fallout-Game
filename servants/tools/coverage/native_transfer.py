@@ -31,7 +31,7 @@ BLOCKS={
  'pistol/Dodge':58,'pistol/High':59,'pistol/Low':60,'pistol/Fire':61,
  'huntingRifle/Idle':71,'huntingRifle/Walk':72,'huntingRifle/Equip':73,
  'huntingRifle/Unequip':75,'huntingRifle/Dodge':76,'huntingRifle/Raise':74,
- 'huntingRifle/Single':77,'huntingRifle/Fire':79,
+ 'huntingRifle/Lower':77,'huntingRifle/Single':78,'huntingRifle/Fire':79,
 }
 for family,start,acts in [('knife',24,'Idle Walk Equip Unequip Dodge Thrust Slash Throw'),
                            ('stick',32,'Idle Walk Equip Unequip Dodge Thrust Slash'),
@@ -39,10 +39,11 @@ for family,start,acts in [('knife',24,'Idle Walk Equip Unequip Dodge Thrust Slas
                            ('spear',46,'Idle Walk Equip Unequip Dodge Thrust Swing Throw'),
                            ('smg10',62,'Idle Walk Equip Unequip Dodge Raise Lower Single Fire'),
                            ('heavy',80,'Idle Walk Equip Unequip Dodge Raise Lower Single Burst Flame'),
+                           ('minigun',90,'Idle Walk Equip Unequip Dodge Raise Lower Burst'),
                            ('rocketLauncher',98,'Idle Walk Equip Unequip Dodge Raise Lower Launch')]:
     for i,k in enumerate(acts.split()):BLOCKS[family+'/'+k]=start+i
 
-def project_records(root,prior):
+def project_records(root,prior,rotary=None):
     folder=root/'collection-5/Vault'
     records=load_takes(folder)
     metadata=json.loads((folder/'manifest.json').read_bytes())['entries']
@@ -66,6 +67,12 @@ def project_records(root,prior):
                 if k not in bank:continue
                 if revision(bank[k])!=row['revision']:raise ValueError('Prior control mismatch '+k)
                 records[k]=bank[k];clocks[k]=declared[k]['clock'];sources[k]=name
+    if rotary:
+        folder=rotary/'Vault'
+        index=json.loads((folder/'manifest.json').read_bytes())['entries']
+        for k,t in load_takes(folder).items():
+            assert k in BLOCKS and k.startswith('minigun/') and revision(t)==index[k]['revision']
+            records[k]=t;clocks[k]=index[k]['clock'];sources[k]='rotary'
     return records,clocks,sources
 
 
@@ -148,16 +155,28 @@ class Woman:
             verts,faces,colors=prop_model(family)
             position=grip
             points=record.get('points',{})
-            if 'support' in points and family in ('huntingRifle','smg10','spear'):
-                support=grip+np.array(points['support'])-packed[:3]
-                bend='forearm.L';shoulder='upper.L';hand='palm.L'
-                off=turn[hand] @ (.77*(u['fingers.L']-u[hand]))
-                base=target[shoulder];mid=target[bend];end=target[hand]
-                elbow,wrist=two(base,mid,end,support-off)
-                turn[shoulder]=aligned(turn[shoulder],u[bend]-u[shoulder],elbow-base)
-                turn[bend]=aligned(turn[bend],u[hand]-u[bend],wrist-elbow)
-                target[bend]=elbow;target[hand]=wrist
-                error=float(np.linalg.norm(wrist+off-support))
+            if 'support' in points and family in ('huntingRifle','smg10','spear','minigun','heavy','rocketLauncher'):
+                # Move the complete prop into the intersection of both arm
+                # reach volumes. Preserve the hold angle and socket spacing.
+                span=np.array(points['support'])-packed[:3]
+                goals={'.L':span-turn['palm.L'] @ (.77*(u['fingers.L']-u['palm.L'])),
+                       '.R':target['palm.R']-grip}
+                for _ in range(12):
+                    for side,offset in goals.items():
+                        bend='forearm'+side;shoulder='upper'+side;hand='palm'+side
+                        base=target[shoulder];mid=target[bend];end=target[hand]
+                        desired=position+offset
+                        _,reach=two(base,mid,end,desired)
+                        if np.linalg.norm(desired-reach)>1e-6:position=reach-offset
+                error=0.
+                for side,offset in goals.items():
+                    bend='forearm'+side;shoulder='upper'+side;hand='palm'+side
+                    base=target[shoulder];mid=target[bend];end=target[hand]
+                    elbow,wrist=two(base,mid,end,position+offset)
+                    turn[shoulder]=aligned(turn[shoulder],u[bend]-u[shoulder],elbow-base)
+                    turn[bend]=aligned(turn[bend],u[hand]-u[bend],wrist-elbow)
+                    target[bend]=elbow;target[hand]=wrist
+                    error=max(error,float(np.linalg.norm(wrist-(position+offset))))
             prop=(verts @ axes.T+position,faces,colors)
         for side,j in [('.R',5),('.L',9)]:
             # Native sleeve controls use the upper-arm turn but keep the
@@ -200,6 +219,9 @@ class Woman:
 
 
 def prop_model(family):
+    if family=='minigun':
+        from rotary_prop import model as cluster
+        return cluster()
     if family in ['knife','stick','hammer']:return implement(family)
     if family in ['rocketLauncher','heavy']:
         from launcher_prop import equipped as shoulder
@@ -248,11 +270,12 @@ def produce(w,banks,folder,masters,key,grids,pick):
     low=min(a['floor'] for a in stats)
     page=pack(out/(stem+'-'+sig[:12]+'.webp'),images)
     timing=clocks[key]
+    events={str(n):timing['events'][str(j)] for n,j in enumerate(order) if str(j) in timing.get('events',{})}
     trace=dict(actor=w.name,key=key,source=sources[key],revision=revision(clip),signature=sig,
                reference=sheet,label=grid['label'],reference_cells=grid['cols'],sampled=order,partial=bool(pick),
                head_local=local,head_raster=raster,minimum=low,samples=stats,props=props,
                clock=dict(ms=[timing['ms'][j] for j in order] if len(timing.get('ms',[]))==len(clip) else [95]*len(order),
-                          source='prior clock sampled at selected key or 95 ms inferred study',events=timing.get('events',{})),
+                          source='prior clock sampled at selected key or 95 ms inferred study',events=events),
                albedo=w.texture,guard=w.q.manifest(),frames=frames,atlas=page)
     np.savez_compressed(ctrl/(stem+'.npz'),pose=np.array(poses),names=np.array(w.n),
                         head=np.array([r['matrix'] for r in stats]),anchors=np.stack([w.anchor[k] for k in w.n]))
@@ -269,8 +292,9 @@ if __name__=='__main__':
     p.add_argument('--prior',type=Path)
     p.add_argument('--reference',type=Path,required=True)
     p.add_argument('--workwear',action='store_true');p.add_argument('--pilot',action='store_true')
+    p.add_argument('--rotary',type=Path)
     a=p.parse_args()
-    inputs=project_records(a.root,a.prior)
+    inputs=project_records(a.root,a.prior,a.rotary)
     grids=json.loads(a.reference.read_bytes())['blocks']
     w=Woman(a.root,a.workwear)
     for k in a.keys:produce(w,inputs,a.folder,a.masters,k,grids,a.pilot)
