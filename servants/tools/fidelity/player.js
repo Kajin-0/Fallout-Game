@@ -620,6 +620,27 @@ function registeredTakes(registry,styled=false){
   if(pose)activate(skin,pose.slice(1).split(':')[0]);
   return pose;
  }
+ const workerHands=new WeakMap();
+ function civilian(t){
+  if(reduced||t.skin!=='Peasant'||t.weapon||t.dead||t.movingPose||t.ko||
+     t.hitT>0||t.prone||t.downed||!registry.Peasant?.['free/Punch'])return null;
+  const a=state.combat.action,bank=available(t.skin,'free');
+  let name,i;
+  if(a?.attacker===t&&a.kind==='npcPunch'&&!a.weapon&&a.wind>0&&a.span>a.wind){
+   if(!workerHands.has(a))workerHands.set(a,!!bank&&a.t<a.wind);
+   if(!workerHands.get(a)||!bank)return null;
+   name='free/Punch';
+   i=a.t<a.wind?Math.floor(4*a.t/a.wind):
+     4+clamp(Math.floor(7*(a.t-a.wind)/(a.span-a.wind)),6);
+  }else{
+   if(!bank?.['free/Survey'])return null;
+   i=window.fieldMotion?.resting(t,12);
+   if(!Number.isInteger(i))return null;
+   name='free/Survey';
+  }
+  activate(t.skin,name);
+  return key(name,i);
+ }
  function defend(t,a){
   // Request the target's outfit during the existing windup. The outcome
   // and direction only become eligible when the real blow actually lands.
@@ -836,5 +857,5 @@ function registeredTakes(registry,styled=false){
    if(window.mapperSession===session&&session.zone.mapper===m&&m.closeTo(item,player))m.use(item.id,item);
   });
  }
- return Object.freeze({exchange,answer,cityAttack,partnerStrike,noteImpact,partnerHit,watchPartner,defend,armedAlly,closeAlly,noteReply,ally,allyLight,reach,prepare,portrait,native,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
+ return Object.freeze({civilian,exchange,answer,cityAttack,partnerStrike,noteImpact,partnerHit,watchPartner,defend,armedAlly,closeAlly,noteReply,ally,allyLight,reach,prepare,portrait,native,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
 }

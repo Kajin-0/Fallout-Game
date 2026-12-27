@@ -67,7 +67,7 @@ def build(path,old,prev,here,tags,city=True,more=None,*,sfx_donor):
         for r in records:
             page=read(here/'bakes'/tag/r['actor']/(r['key'].replace('/','-')+'.json'))
             assert page['revision']==r['revision'] and not page['partial']
-            assert r['actor'] in SUITS and page['head_raster']<6e-7 and page['head_local']<1e-10
+            assert r['actor'] in (*SUITS,'Peasant','T51b') and page['head_raster']<6e-7 and page['head_local']<1e-10
             r['atlas']=tag
         attach(records,here/'bakes',here/'registration'/tag)
     stage(path,old/'bakes/registered-3/Combat',prev/'bakes/native10',[],extra,
@@ -96,5 +96,6 @@ if __name__=='__main__':
     p.add_argument('--adult',type=Path)
     p.add_argument('--caravan',type=Path)
     p.add_argument('--sfx-donor',type=Path,required=True)
+    p.add_argument('--stance',type=Path)
     a=p.parse_args()
-    build(a.dest.resolve(),a.a01.resolve(),a.a02.resolve(),a.a03.resolve(),a.overlay,more=dict(blast=a.blast,adult=a.adult,caravan=a.caravan),sfx_donor=a.sfx_donor)
+    build(a.dest.resolve(),a.a01.resolve(),a.a02.resolve(),a.a03.resolve(),a.overlay,more=dict(blast=a.blast,adult=a.adult,caravan=a.caravan,stance=a.stance),sfx_donor=a.sfx_donor)

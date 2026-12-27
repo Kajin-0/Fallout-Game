@@ -126,10 +126,30 @@ function fieldClips(data){
  function knock(a,t){
   if(!reduced&&t.prone&&data.city?.[t.skin]&&a.span>a.wind)falls.set(a,t);
  }
- function city(t){
+ // Use the existing silent idle interval. Stagger it by the same
+ // position term as the city's quiet poses. No clock, save or RNG writes.
+ const observing=new WeakMap();
+ function resting(t,count){
+  if(reduced||inBattle()||state.room||state.ending||t.dead||t.prone||
+     t.hitT>0||t.attackPose||t.movingPose||t.ko||t.downed||t.weapon)return;
+  const at=now+t.x*.03/1.55,cycle=Math.floor(at/14);
+  const i=Math.floor((at-14*cycle)/.115);
+  if(i>=count)return;
+  const prev=observing.get(t);
+  if(i===0)observing.set(t,{owner:state,cycle,last:now,x:t.x});
+  else if(prev?.owner!==state||prev.cycle!==cycle||now-prev.last>.20||prev.x!==t.x)return;
+  observing.get(t).last=now;
+  return i;
+ }
+ function city(t,clip){
   const bank=data.city?.[t.skin];
   if(!bank)return;
   readyCity(t.skin);
+  if(clip==='idle'&&bank.Survey){
+   const page=ready.get(bank.Survey);
+   const key=page&&resting(t,bank.Survey.frames.length);
+   if(Number.isInteger(key))return {page,layers:bank.Survey.frames[key][t.dir??2],pose:'Survey',key,floor:false};
+  }
   if(!(t.dead||t.prone||t.ko||t.downed))return;
   const ending=t.dead&&takeFor(t);
   if(ending){
@@ -225,6 +245,6 @@ function fieldClips(data){
   const b=blasts.get(a);
   if(b)window.fieldMotion.detonation(g,a,b.tx,b.ty,age-b.end);
  }
- return {prepare,spread,prime,finish,endTime,terminal,readyCity,knock,city,pushed,displacement,
+ return {prepare,resting,spread,prime,finish,endTime,terminal,readyCity,knock,city,pushed,displacement,
          readyBlast,detonation,arrival,afterFlight,approach,trailFrame,rolling};
 }

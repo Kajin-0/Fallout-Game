@@ -66,7 +66,7 @@ const cityCast = (() => {
   }
   function world(t,x,y,h,hovered,g=ctx,mask=false) {
     const [clip,key] = sample(t);
-    const pose=window.fieldMotion?.city(t)??window.poseResponses?.frame(t.skin,t);
+    const pose=window.fieldMotion?.city(t,clip)??window.poseResponses?.frame(t.skin,t);
     const [image,shadow] = pose?.layers||cityFrames[t.skin][clip][key][t.dir ?? 2];
     const scale = castHeight(t.skin,h)/284;
     const stride=clip==='walk' && strides.get(t);

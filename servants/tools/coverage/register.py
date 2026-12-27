@@ -59,7 +59,7 @@ def read_floors(root,record,folder):
     return table
 
 
-def extend(dest,*,floors,ends=None,actors=(),workwear=None,blast=None,trail=None,adult=None,caravan=None):
+def extend(dest,*,floors,ends=None,actors=(),workwear=None,blast=None,trail=None,adult=None,caravan=None,stance=None):
     dest=Path(dest).resolve()
     record=json.loads((dest/'build.json').read_bytes())
     assert 'coverage' not in record
@@ -69,6 +69,22 @@ def extend(dest,*,floors,ends=None,actors=(),workwear=None,blast=None,trail=None
     tables=dict(floors=read_floors(root,record,floors))
     if ends:tables['endings']=read_ends(root,record,ends,actors)
     if workwear:tables['city']=read_workwear(root,record,*workwear)
+    if stance:
+        assert workwear
+        from stage import cell
+        from reference_lock import COSTUME
+        src=stance/'Workwear/free-Survey.json'
+        data=json.loads(src.read_bytes())
+        assert data['guard']['actor']=='VaultFemale' and data['albedo']==COSTUME
+        assert data['key']=='free/Survey' and data['reference']=='133-0' and not data['partial']
+        assert len(data['frames'])==18 and data['sampled']==list(range(18))
+        assert data['minimum']>=-.005 and data['head_local']<1e-10 and data['head_raster']<5e-7
+        assert all(x['links_mm']<.01 and sum(x['crossings'].values())==0 and
+                   max(x['drift_mm'].values())<5 for x in data['samples'])
+        spec=link(root,record,src,dict(data,actor='VaultFemale'))
+        rows=[[[cell(item,spec['size'])[:6] for item in [c,c['shadow']]] for c in row] for row in data['frames']]
+        assert all(len(row)==6 for row in rows)
+        tables['city']['Vault13Female']['Survey']=dict(**spec,frames=rows)
     if caravan:
         assert workwear
         family=read_ends(root,record,caravan,['Workwear'])

@@ -132,7 +132,7 @@ def stage(dest,combat,folder,actors,extras,styles=None,animals=None,workwear=Non
             extra,files=register(Path(src).resolve(),out,name,group)
             if name=='Peasant':
                 for key in group:
-                    expected={'free/React':12,'free/Dodge':7,'huntingRifle/React':12,'huntingRifle/Dodge':8}
+                    expected={'free/Punch':11,'free/Survey':12,'free/React':12,'free/Dodge':7,'huntingRifle/React':12,'huntingRifle/Dodge':8}
                     frames=extra[key]['frames']
                     if expected.get(key)!=len(frames) or any(c[0][6]!=127.5 for row in frames for c in row):
                         raise ValueError('Unexpected civilian strip')

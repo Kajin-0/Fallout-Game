@@ -2998,7 +2998,8 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
     return;
   }
   // Keep the response and targeting outline on the same source cell.
-  const response=workerPunch(t)??workerResponse(t)??window.actorTakes?.partnerHit?.(t)??null;
+  const response=workerPunch(t)??workerResponse(t)??window.actorTakes?.partnerHit?.(t)??
+    (t.isNpc&&t.skin==='Peasant'?window.actorTakes?.civilian?.(t):null)??null;
   if(response!==null&&g===ctx&&!useLocalOrigin&&!isHovered){
     return drawCast(skin,row,response,x,y,h,false,t.id,id);
   }
@@ -6576,7 +6577,8 @@ function renderScene16(dt=0){
    ...crew.map(t=>{
      const ct=getNpcCombatant(t.id,'processingGate');
      const dead=!!ct?.dead;
-     const customDraw=ct&&(dead||ct.prone||ct.ko||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose||workerResponse(ct)!==null);
+     const fist=ct?.skin==='Peasant'&&state.combat.action?.attacker===ct&&state.combat.action.kind==='npcPunch';
+     const customDraw=ct&&(fist||dead||ct.prone||ct.ko||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose||workerResponse(ct)!==null);
      return {
        y:maleMotion.corpseDepth(ct,t.feet),
        draw:()=>customDraw
