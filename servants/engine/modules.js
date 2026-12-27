@@ -3891,7 +3891,10 @@ window.tickCompanionFollow2274=tickCompanionFollow2274;
 function recruitCompanion2274(id){
   const spec=COMPANION_ROSTER_2274[id];
   if(!spec)return false;
+  const lost=window.Travellers?.lost(state.story,id);
+  if(lost)return warn(lost);
   if(state.companion)dismissCompanion2274();
+  if(state.companion)return false;
   const starterBag={...(spec.starterBag||{})};
   const starterWeapons={};
   for(const [wId,mag] of Object.entries(spec.starterWeapons||{})){
@@ -4127,6 +4130,8 @@ function openCompanionControl2274(backFn=hide){
       audio.play('tick');update(cp.name+' will wait for you here.');backFn();
     }]);
   }
+  if(!cp.downed&&!inBattle()&&window.Travellers)
+    opts.push(...Travellers.options(()=>openCompanionControl2274(backFn)));
   opts.push(['“Let’s part ways for now — head back to your post.”',()=>{dismissCompanion2274();backFn();}]);
   opts.push(['“Stay ready.”',backFn]);
   const copyHtml='<div class="talkrow"><div class="radio"><canvas id="speaker" width="240" height="240"></canvas></div><p>'+
@@ -7951,6 +7956,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
   move(s,k,n);audio.play('pickup');
   const message=(steal?(s?'Stole ':'Planted '):(s?'Took ':'Stored '))+catalog[k].name+(n>1?' ×'+n:'')+'.';
   update(message);redraw();tell(message);
+  if(steal&&stealActor&&s===1)window.Travellers?.witness('pocket');
   if(steal&&stealActor&&!window.mapperSession)window.notifyDistrictLife?.('pocket',{id:stealActor.id,item:k,taking:s===1});
  }
  function request(s,k){

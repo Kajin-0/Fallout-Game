@@ -464,7 +464,10 @@ window.initServantsModule = function initServantsModule() {
   function localTalk(id,title,name,skin,lines,options,opts) {
     life.speak(id,{title,name,skin,opts},lines,options);
   }
-  window.notifyDistrictLife = life.event;
+  window.notifyDistrictLife = (kind,detail)=>{
+    life.event(kind,detail);
+    if(kind==='arrival')window.Travellers?.witness('arrival');
+  };
 
   // 6. Origin Question Sub-Dialog (sets hidden `origin` flag cleanly — all 6 canon-safe choices)
   function askOriginDialog(askerName, portraitSkin, opener, onDone) {
@@ -1368,6 +1371,7 @@ window.initServantsModule = function initServantsModule() {
             [
               ['Hand over Connar’s Ledger and name Marta Kowalski, Old Sneed, and Roxy.', () => {
                 s.chiefServant = true;
+                Travellers.witness('names');
                 s.passRevoked = false;
                 s.marshAlienated = true;
                 delete state.bag.connarLedger;
@@ -1744,7 +1748,9 @@ window.initServantsModule = function initServantsModule() {
     }
     if ((s.bellRelayReported || s.manifoldStatus === 'sabotaged') && state.companion?.id !== 'kess') {
       choices.push(['“Watch my back through Vault City — join my party, Roxy.” (Companion)', () => {
-        recruitCompanion2274('kess');
+        const lost=Travellers.lost(s,'kess');
+        if(lost)return speakAs('The Bell','Roxy','Vest',lost,[['Back off.',hide]]);
+        if(!recruitCompanion2274('kess'))return;
         speakAs('The Bell   /   Roxy (Companion)', 'Roxy', 'Vest',
           'About time someone around here showed real spine. Loaded 10mm SMG ready — lead the way to Central Council, Thirteen!',
           [['“Stay sharp.”', hide]]);
@@ -2983,7 +2989,7 @@ window.initServantsModule = function initServantsModule() {
             'I can shoot. Grew up taking scorpions off the fence outside Modoc. If you want a rifle watching your back, say the word.',
             [
               ['“Grab a rifle and travel with me, Della.” (Join Party)', () => {
-                recruitCompanion2274('jora');
+                if(!recruitCompanion2274('jora'))return;
                 speakAs('The Stacks   /   Della (Companion)', 'Della', 'Skirt',
                   'Gladly! Just tell me when to hang back or push up — nobody’s slapping a Vault City collar on either of us again.',
                   [['“Let’s move.”', hide]]);
@@ -3048,7 +3054,7 @@ window.initServantsModule = function initServantsModule() {
     if (zoneId === 'maintenanceTunnels') {
       if (id === 'tunnelRunner') {
         const bOpts = [];
-        if (!s.bexCisternAlly && !s.cisternCleared && (s.conduitOpened || state.bag.connarLedger || s.pellLedgerShown || s.solidarity.gate >= 1)) {
+        if (!s.chiefServant && !s.bexCisternAlly && !s.cisternCleared && (s.conduitOpened || state.bag.connarLedger || s.pellLedgerShown || s.solidarity.gate >= 1)) {
           bOpts.push(['“Cover me in the North Overflow Cistern.”', () => {
             s.bexCisternAlly = true;
             addSolidarity('gate', 1);
@@ -3065,9 +3071,11 @@ window.initServantsModule = function initServantsModule() {
           (s.conduitReported && s.manifoldStatus === 'mapped');
         if (proven && !isNpcDead('bexCistern','vcOverflowCistern') && state.companion?.id !== 'bex') {
           bOpts.push(['“I need a runner I can trust. Will you join my party?” (Companion)', () => {
+            const lost=Travellers.lost(s,'bex');
+            if(lost)return speakAs('The Gate','Trix','LongHairJacket',lost,[['Back off.',hide]]);
+            if(!recruitCompanion2274('bex'))return;
             s.bexCisternAlly = true;
             s.bexServed = true;
-            recruitCompanion2274('bex');
             speakAs('Maintenance Tunnels   /   Trix (Companion)', 'Trix', 'LongHairJacket',
               'You kept your end. I’ll leave word for Sneed. Give me a shout if you need me to hold back.',
               [['“Let’s move, Trix.”', hide]]);
@@ -4767,6 +4775,7 @@ window.initServantsModule = function initServantsModule() {
         }
         dOpts.push(['“She’s sitting right beside the cookfire in The Stacks. Pay me 180 caps and she’s yours.”', () => {
           s.dornResolved = 'soldJora';
+          Travellers.witness('sale');
           s.joraFreed = false;
           addRep2274('stacks', -3);
           addKarma2274(-45);

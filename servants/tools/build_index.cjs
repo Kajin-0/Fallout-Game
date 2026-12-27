@@ -50,6 +50,7 @@ ${shell}
 <script src="data/crossroads.js"></script>
 <script src="data/parley.js"></script>
 <script src="data/habits.js"></script>
+<script src="data/travellers.js"></script>
 <script src="data/dialogs.js"></script>
 <script src="engine/core.js"></script>
 </body>

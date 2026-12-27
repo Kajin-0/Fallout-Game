@@ -91,7 +91,7 @@ const scrollJs = fs.readFileSync(path.join(engineDir, 'world_scroll.js'), 'utf8'
 const itemsJs = fs.readFileSync(path.join(dataDir, 'items.js'), 'utf8')
   .replace(/'art\/([^']+)'/g, (_, name) => JSON.stringify(toDataUrl(path.join(artDir, name))));
 const npcsJs = fs.readFileSync(path.join(dataDir, 'npcs.js'), 'utf8');
-const dialogsJs = ['life.js', 'awning.js', 'baths.js', 'signals.js', 'works.js', 'custody.js', 'probate.js', 'beacon.js', 'tally.js', 'laundry.js', 'squares.js', 'handling.js', 'counterweight.js', 'fieldwork.js', 'tab.js', 'sounding.js', 'service.js', 'fence.js', 'claims.js', 'neighbors.js', 'crossroads.js', 'parley.js', 'habits.js', 'dialogs.js']
+const dialogsJs = ['life.js', 'awning.js', 'baths.js', 'signals.js', 'works.js', 'custody.js', 'probate.js', 'beacon.js', 'tally.js', 'laundry.js', 'squares.js', 'handling.js', 'counterweight.js', 'fieldwork.js', 'tab.js', 'sounding.js', 'service.js', 'fence.js', 'claims.js', 'neighbors.js', 'crossroads.js', 'parley.js', 'habits.js', 'travellers.js', 'dialogs.js']
   .map(name=>fs.readFileSync(path.join(dataDir,name),'utf8')).join('\n');
 const coreJs = fs.readFileSync(path.join(engineDir, 'core.js'), 'utf8');
 

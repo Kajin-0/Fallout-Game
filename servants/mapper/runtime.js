@@ -462,6 +462,7 @@
     window.mapperSession=session||null;
     session?.attach({
       partWays:()=>dismissCompanion2274(),
+      partyWitness:kind=>window.Travellers?.witness(kind),
       readyRound:()=>{
         const id=handAction(state);
         return !!goods[id]?.weapon?.capacity&&!armLocked(id)&&weaponState(id).rounds>=1&&!inBattle();
@@ -569,6 +570,7 @@
     }
     if(initial&&!window.mapperSession?.options.restore&&!campaign)state.history=[];
     window.mapperSession?.arrive(zone);
+    if(!initial && old?.id!==zone.id)window.Travellers?.witness('arrival');
     if(appearances.size&&visible()!==arriving)window.refreshZoneMarkers();
     await window.mapperBanks?.ensure(state,crew,true);
     if(window.mapperSession)renderDrops21();

@@ -89,6 +89,7 @@ export function settle(app,session,e){
     r.events.trafficker=true
     delete r.events.cass
     t.soldHands=true
+    if(s.companion?.id==='kess')api.partyWitness?.('sale')
     announce(r,s.clockMin,'The leases changed hands. Word goes south with the driver. Cass calls in her travel pass.')
   }
   if(f['g-title'])t.gecko_housing=f['g-title']
