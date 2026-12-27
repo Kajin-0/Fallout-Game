@@ -197,7 +197,7 @@ function fieldClips(data){
  }
  // Player deaths in the other suits have an existing short defeat clock.
  // Keep the enemy attack, subsequent down action and modal unchanged. Only
- // select a complete, ready strip on a confirmed multi-hit burst.
+ // select a complete, ready strip on a confirmed lethal hit.
  const volleys=new WeakMap();
  function incoming(id){
   if(id!=='smg10'&&id!=='combatShotgun')return;
@@ -209,17 +209,28 @@ function fieldClips(data){
   return load(incoming(id));
  }
  function struck(a,hp){
-  if(a.kind!=='npcShoot'||state.combat.death||state.hp!==0||!(a.result?.hits>=2))return;
+  const c=state.combat,hit=a.result;
+  if(a.kind!=='npcShoot'||c.death||state.hp!==0||!a.contact||!hit?.hit||hit.fumble||
+     !(hp>0&&hit.damage>=hp))return;
+  const skin=playerSkin(),appearance=Appearance.clean(state.appearance);
+  const row=heading(player.dir,player.row);
+  const weapon=goods[a.weapon]?.weapon;
+  // The existing Bloody Mess cue is decisive. Native plates use the
+  // player's own masks and skip the pre-contact key as on a claw hit.
+  if(hit.critical&&weapon?.capacity&&!weapon.energy&&humanDeathSfx2274(null,a,hit)==='deathChunk'){
+   const take=native({skin,appearance},'Chunk');
+   if(take)volleys.set(c,{take,attack:a,row,skin,appearance});
+   return;
+  }
   const take=incoming(a.weapon);
-  if(!take||!ready.has(take)||maleMotion.shotOutcome(a,hp)?.clip!=='Ripped')return;
-  const c=state.combat;
+  if(!take||!ready.has(take)||!(hit.hits>=2)||maleMotion.shotOutcome(a,hp)?.clip!=='Ripped')return;
   playing.set(c,ready.get(take));
-  volleys.set(c,{take,attack:a,row:heading(player.dir,player.row),skin:playerSkin()});
+  volleys.set(c,{take,attack:a,row,skin,appearance});
  }
  function fallenPlayer(g,skin,row,x,y,h){
   const c=state.combat,entry=volleys.get(c);
   if(!entry||c.death||state.hp!==0||entry.skin!==skin||entry.row!==row||
-     Appearance.clean(state.appearance))return;
+     entry.appearance!==Appearance.clean(state.appearance))return;
   const {attack,take}=entry,a=c.action;
   const before=attack.span-attack.wind,last=take.frames.length-1;
   let phase;
@@ -229,7 +240,13 @@ function fieldClips(data){
   else return;
   // No source timecodes. Fit every observed key in order into the
   // unchanged combined interval. The last cell holds under the dialog.
-  const i=reduced?last:Math.min(last,Math.floor(Math.max(0,phase)*(last+1)));
+  const start=take.native?1:0;
+  const i=reduced?last:Math.min(last,start+Math.floor(Math.max(0,phase)*(last+1-start)));
+  if(take.native){
+   const key=take.pose+':'+i;
+   drawCast(skin,row,key,x,y,h,true);
+   return key;
+  }
   if(finalFrame(g,take,i,row,x,y,h,c))return 'body/Ripped:'+i;
  }
  function terminal(g,t,x,y,h,row){

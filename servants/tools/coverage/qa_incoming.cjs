@@ -16,7 +16,16 @@ function encounter(){
   };
   try{return strike(a)}finally{window.setTimeout=native}
  };
- const original=audio.play,draw=drawCast;
+ const original=audio.play,draw=drawCast,body=castFrame,shade=maleMotion.shade;
+ castFrame=function(g,skin,row,key,x,y,h,id){
+  if(run&&g===ctx&&String(key).startsWith('body/Chunk:'))run.body=[skin,row,key,id];
+  return body(...arguments);
+ };
+ maleMotion.shade=function(g,skin,row,key,h){
+  const shown=shade(...arguments);
+  if(run&&g===ctx&&shown&&String(key).startsWith('body/Chunk:'))run.shade=[skin,row,key];
+  return shown;
+ };
  audio.play=function(id,...args){
   if(run)run.rules.cues.push([run.n,id]);
   return original.call(this,id,...args);
@@ -34,7 +43,12 @@ function encounter(){
    const key=show(...arguments);
    g.drawImage=paint;
    if(run&&key){
-    if(calls!==2||run.paint)throw Error('Body/shadow count');
+    if(key.startsWith('body/Chunk:')){
+     const expected=[skin,row,key];
+     if(JSON.stringify(run.body)!==JSON.stringify([...expected,state.appearance])||
+        JSON.stringify(run.shade)!==JSON.stringify(expected)||run.paint?.[2]!==key)
+       throw Error('Missing identity or shadow '+JSON.stringify([expected,run.body,run.shade]));
+    }else if(calls!==2||run.paint)throw Error('Body/shadow count');
     run.paint=[skin,row,key,Math.round(x),Math.round(y),h];
    }
    return key;
@@ -44,24 +58,28 @@ function encounter(){
   run=null;Math.random=()=>.08;
   restart();hide();setSize(148);
   const {skin,d,hz,mode,capture}=spec;
-  const armor=skin==='T51b'?'power':skin.toLowerCase();
-  state.bag[armor]=1;wear(state,armor);
+  const armor=skin==='Vault'?null:skin==='T51b'?'power':skin.toLowerCase();
+  if(armor)state.bag[armor]=1;
+  wear(state,armor);
   if(playerSkin()!==skin)throw Error('armor');
-  state.appearance=mode==='style'?'B':'';
-  state.hp=mode==='survive'?70:1;state.traits=[];
+  const critical=mode.startsWith('crit')||mode==='ordinary';
+  const weapon=critical?'pistol223':'smg10';
+  state.appearance=mode==='style'?'B':mode.startsWith('crit')?mode.slice(4):'';
+  state.hp=mode==='survive'?70:1;
+  state.traits=mode.startsWith('crit')?['bloodyMess']:[];
   const c=state.combat,e=getNpcCombatant('keeper','processingGate');
   const cell=cells.find(v=>v.y===player.y&&v.x===player.x+336);
-  Object.assign(e,{weapon:'smg10',skill:120,cell,x:cell.x,y:cell.y,hostile:true,moved:true,dir:4});
+  Object.assign(e,{weapon,skill:120,cell,x:cell.x,y:cell.y,hostile:true,moved:true,dir:4});
   syncNpcVisual(e);
   player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;
   if(!startCombat(false,e))throw Error('No combat');
-  if(mode!=='cold')await window.fieldMotion?.preparePlayer?.('smg10');
+  if(mode!=='cold')await window.fieldMotion?.preparePlayer?.(weapon);
   Object.assign(c,{turn:'enemy',activeEnemy:e,enemyQueue:[e],attacks:0,enemyAP:8});
   const rules={...spec,cues:[],steps:[],delays:[]};delete rules.capture;
   const result={rules,poses:[]};
   run={rules,n:0,queue:[]};
   // Give the real damage dice a high roll so the SMG clears the suit DT.
-  const dice=[.05,.20,.99,.05,.99,.05,.99];
+  const dice=[.05,critical?.01:.20,.99,.05,.99,.05,.99];
   Math.random=()=>dice.shift()??.08;
   npcEnemyAction(e);
   Math.random=()=>.08;
@@ -74,7 +92,7 @@ function encounter(){
   window.sampleVolley=()=>{
    const n=run.n++;
    for(const e of run.queue)if(e.tick===run.n)e.fn(...e.args);
-   run.paint=null;
+   run.paint=run.body=run.shade=null;
    paintAt(n,hz);
    if(!run.paint&&modal.open&&c.turn==='down')renderScene16();
    if(!run.paint)throw Error('No player body on '+n);
@@ -118,10 +136,19 @@ field(async({page,still,save,args})=>{
   if(mode!=='survive'){
    assert.equal(rules.final[0],0,name);assert.equal(rules.final[5],'down');
    assert.equal(rules.retry[3],false);
-   assert.equal(rules.cues.filter(c=>c[1]==='deathBurst').length,1);
+   const expected=mode.startsWith('crit')?'deathChunk':mode==='ordinary'?'defeat':'deathBurst';
+   assert.deepEqual(rules.cues.filter(c=>/^(death|defeat)/.test(c[1])).map(c=>c[1]),[expected]);
   }
   if(mode==='live')assert(rules.roll.hits>=2&&rules.roll.damage>0);
   if(base)assert.deepEqual(rules,base[rows.length-1].rules,name);
+  const native=poses.filter(p=>String(p[2]).startsWith('body/Chunk:'));
+  if(base&&mode.startsWith('crit')){
+   assert(rules.roll.critical&&rules.roll.damage>0);
+   assert.equal(native[0]?.[0],rules.contact,name);
+   assert.deepEqual(native.map(p=>p[2]),Array.from({length:21},(_,i)=>'body/Chunk:'+(i+1)),name);
+   assert(native.every(p=>p[1]===d&&p[6]===skin),name);
+   assert.equal(poses.at(-1)[2],'body/Chunk:21');
+  }else assert.equal(native.length,0,name);
   const chosen=poses.filter(p=>String(p[2]).startsWith('body/Ripped:'));
   if(base&&mode==='live'&&skin!=='T51b'){
    assert.equal(chosen[0]?.[0],rules.contact,name);
