@@ -58,7 +58,7 @@ async function run(){
       const must=(v,m)=>{if(!v)throw Error(m+' '+[op,actor,id,d,hz])};
       window.audit=null;
       const receive=op==='hit1'||op==='hit2';
-      const miss=op==='counter',aimed=op==='fire'||op==='aim',burst=op==='burst';
+      const miss=op==='counter',aimed=op==='fire'||op==='aim'||op==='reachAim',burst=op==='burst';
       Math.random=()=>miss?.96:.12;
       restart();hide();Appearance.apply(look);setSize(148);
       const skill=goods[id].weapon.skill;
@@ -74,6 +74,14 @@ async function run(){
       const incoming=op==='hit2'?(d+3)%6:d;
       const opts=cells.filter(t=>norm(t)>1&&toward(dx(t),dy(t))===incoming).sort((a,b)=>norm(a)-norm(b));
       let dest=opts.find(t=>!window.traceChannel(player,t,'interact'));
+      if(op==='reach'||op==='reachAim'){
+       must(['spear','sharpenedSpear'].includes(id),'unsupported reach');
+       const next=u=>u?.near.find(t=>toward(t.x-u.x,t.y-u.y)===d&&!window.traceWall(u,t));
+       const from=[player.cell,...cells].find(u=>next(next(u))&&!window.traceChannel(u,next(next(u)),'interact'));
+       must(from,'missing extended lane');
+       dest=next(next(from));
+       Object.assign(player,{cell:from,x:from.x,y:from.y});
+      }
       let arrival=null;
       if(op==='walk'){
        // Locate a connected strip with two open cells and an enemy
@@ -184,6 +192,19 @@ async function run(){
        const family=id==='ripper'?'knife':['flamer','m60'].includes(id)?'heavy':id;
        assert.deepEqual(r.movement.map(x=>x[1]),r.movement.map(x=>'@'+family+'/Walk:'+x[0]));
       }
+     }
+     if(['spear','sharpenedSpear'].includes(id)&&op!=='counter'){
+      const long=op==='reach'||op==='reachAim';
+      const aimed=op==='aim'||op==='fire'||op==='reachAim';
+      const name=r.poses[0][0].split(':')[0];
+      const prefix=process.env.TAKES?'@':'';
+      assert(['Low','Thrust','Near'].some(k=>name===prefix+'spear/'+k));
+      assert.deepEqual(r.info.slice(0,3),['punch',.3,.9]);
+      assert.deepEqual(r.poses.map(p=>p[0]),Array.from({length:9},(_,i)=>name+':'+i));
+      assert.equal(r.poses[3][1],r.events[0][1]);
+      assert.equal(r.poses[3][2],true);
+      assert.equal(r.before[0]-r.after[0],4+Number(aimed)+(op==='walk'?2:0));
+      if(long)assert(Math.hypot(r.where[2]-r.where[0],(r.where[3]-r.where[1])*2.31)>125);
      }
      if(['huntingRifle','laserRifle','combatShotgun'].includes(id)&&op!=='counter'){
       const high=op==='fire'||op==='aim',burst=op==='burst';

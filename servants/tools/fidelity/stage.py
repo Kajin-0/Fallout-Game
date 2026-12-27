@@ -73,6 +73,11 @@ def register(folder,out,actor,keys):
         assert len(ms)==len(rows) and all(m>0 for m in ms)
         hit=next((int(i) for i,v in r['clock']['events'].items() if v=='impact'),None)
         if key=='knife/Thrust':assert 0<hit<len(frames)
+        if key in ('spear/Thrust','spear/Near','spear/Low'):
+            if ms!=[100]*9 or r['clock']['events']!={'3':'contact'}:
+                raise ValueError('Unexpected spear clock')
+            if not all(c['joints'].get('tip') for row in rows for c in row):
+                raise ValueError('Missing spear tip')
         bank[key]=dict(src=str(rel),size=plate['size'],frames=frames,ms=ms,hit=hit)
         if key in ('spear/Cast','rocketLauncher/Launch'):
             expected=15 if key=='spear/Cast' else 7

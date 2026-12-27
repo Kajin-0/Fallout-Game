@@ -157,7 +157,7 @@ function registeredTakes(registry,styled=false){
  }
  // Lock a cast to one registration, including the detached projectile.
  // If the first paint lacked a plate, finish that throw entirely in F04.
- const casts=new WeakMap();
+ const casts=new WeakMap(),thrusts=new WeakMap();
  function casting(a,bank,skin){
   if(!casts.has(a))casts.set(a,bank?.['spear/Cast']?skin:null);
   return casts.get(a)===skin&&!!bank?.['spear/Cast'];
@@ -596,6 +596,13 @@ function registeredTakes(registry,styled=false){
   const a=c.action;
   const id=a?.mode?.weapon||maleMotion.held();
   const bank=available(skin,id);
+  // Row 56 leads with the weapon-side knee. The existing tip selector
+  // and game clock choose the attack. Never switch the lead mid-strike.
+  if(a?.thrustClip&&a.motion&&a.mode?.thrust&&!a.mode.throwing&&group(id)==='spear'){
+   const pose=maleMotion.actionPose(a),name='spear/'+a.thrustClip;
+   if(!thrusts.has(a))thrusts.set(a,bank?.[name]?skin:null);
+   return thrusts.get(a)===skin&&bank?.[name]&&pose?.startsWith(name+':')?'@'+pose:null;
+  }
   if(a?.mode?.throwing&&goods[id]?.weapon?.spearFlight&&a.motion?.release){
    if(!casting(a,bank,skin))return null;
    // Keys 0–7 show the implement. Key 8 is the first open hand.
