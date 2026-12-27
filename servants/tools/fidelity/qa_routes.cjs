@@ -67,7 +67,7 @@ async function run(){
       must(startCombat(false,c.foe)&&c.turn==='player','engage '+c.turn);
       const r=window.audit={actor,id,d,hz,op,poses:[],cues:[],events:[],where:[player.x,player.y,dest.x,dest.y],
        before:[c.ap,state.hp,c.foe.hp,mag.rounds],appearance:state.appearance};
-      if(op==='cast')r.startStack=[state.bag[id],drops()];
+      if(op==='cast'||op==='lob')r.startStack=[state.bag[id],drops()];
       if(miss){
        player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;
        endTurn();
@@ -94,7 +94,8 @@ async function run(){
        battleTick(1/hz);
       }
       must(a.contact&&r.events.length===1,'contact '+JSON.stringify(r.events));
-      if(op==='cast')r.endStack=[state.bag[id]||0,drops()];
+      if(op==='lob')r.blasts=(c.blasts||[]).map(b=>[b.x,b.y,b.r,b.fire]);
+      if(op==='cast'||op==='lob')r.endStack=[state.bag[id]||0,drops()];
       r.after=[c.ap,state.hp,c.foe.hp,mag.rounds,player.x,player.y,handAction(state)];
       window.audit=null;
       return r;
@@ -107,6 +108,18 @@ async function run(){
        assert.deepEqual(mapped.map(p=>p[0]),[0,1,2,3,4].map(i=>'@pistol/Fire:'+i));
        assert.equal(mapped[1][1],.355);assert.equal(mapped[1][2],true);
        assert.equal(mapped[0][2],false);
+      }
+     }
+     if(op==='lob'){
+      assert.deepEqual(r.info.slice(0,3),['punch',.32,.58]);
+      assert.equal(r.info[4],'Throw');
+      assert.equal(r.events[0][1],.32);
+      assert.equal(r.endStack[0],0);
+      assert.deepEqual(r.startStack[1],r.endStack[1]);
+      assert.equal(r.cues.filter(c=>c[0]==='explosion').length,id==='flare'?0:1);
+      if(process.env.TAKES){
+       assert.deepEqual(r.poses.map(t=>t[0]),Array.from({length:12},(_,i)=>'@free/Throw:'+i));
+       assert(!r.poses[4][2]);
       }
      }
      if(id==='smg10'&&['single','fire','burst'].includes(op)){

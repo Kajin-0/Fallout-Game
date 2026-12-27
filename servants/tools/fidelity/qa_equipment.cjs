@@ -7,7 +7,7 @@ const look=process.env.LOOK||'';assert(['','A','B','C','D'].includes(look));
 const [file,out,actors='Vault',weapons='pistol,spear,huntingRifle,smg10',dirs='1',rates='25']=process.argv.slice(2);
 const cycles={smg10:10,pistol:10,pistol223:10,plasmaPistol:10,huntingRifle:9,spear:9,throwingSpear:9,ripper:5};
 const idle={spear:12,smg10:16};
-const drawing=!!process.env.DRAW;
+const drawing=!!process.env.DRAW,brow=!!process.env.BROW;
 const live=!!process.env.TAKES,video=!!process.env.CAPTURE;
 async function check(){
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
@@ -55,7 +55,7 @@ async function check(){
   });
   for(const actor of actors.split(','))for(const id of weapons.split(',')){
    for(const d of [...dirs].map(Number))for(const hz of rates.split(',').map(Number)){
-    const config=await page.evaluate(async ({actor,id,d,hz,live,drawing,look})=>{
+    const config=await page.evaluate(async ({actor,id,d,hz,live,drawing,look,brow})=>{
      window.checkpoint=null;Math.random=()=>.37;
      restart();hide();Appearance.apply(look);setSize(148);
      const wearId=actor==='Vault'?null:actor.toLowerCase();
@@ -67,7 +67,7 @@ async function check(){
      weaponState(id).rounds=goods[id].weapon.capacity;if(drawing)state.active=1;renderSlot();
      if(live&&!window.actorTakes)throw Error('Missing private overlay');
      await window.actorTakes?.prepare(actor,id);
-     const step=1000/hz,swap=Math.round(2.64*hz),start=11270*3-360;
+     const step=1000/hz,swap=Math.round(2.64*hz),start=(brow?7245:11270)*3-360;
      const t=window.checkpoint={actor,id,d,hz,step,swap,base:start,paints:[],sound:[]};
      t.before=statusSnapshot();
      previous=start-step;now=previous*.001;
@@ -75,7 +75,7 @@ async function check(){
      return {swap,frames:swap+Math.round(1.2*hz),clip:{
        x:Math.round(Math.max(0,Math.min(896,r.x+player.x*r.width/ctx.canvas.width-310))),
        y:Math.round(Math.max(0,Math.min(476,r.y+player.y*r.height/ctx.canvas.height-278))),width:640,height:420}};
-    },{actor,id,d,hz,live,drawing,look});
+    },{actor,id,d,hz,live,drawing,look,brow});
     if(video){
      for(let i=0;i<config.frames;i++){
       await page.evaluate(i=>advanceSample(i),i);
@@ -110,6 +110,12 @@ async function check(){
      for(const [capture,count] of [[stow,cycles[id]],[survey,idle[id]]]){
       if(count)assert.deepEqual(capture.map(k=>Number(k.split(':')[1])),Array.from({length:count},(_,i)=>i));
      }
+    }
+    if(live&&brow){
+     const seen=poses.filter(k=>String(k).startsWith('@pistol/Brow:'));
+     if(actor==='Combat'){
+      assert.deepEqual(seen,Array.from({length:9},(_,i)=>'@pistol/Brow:'+(i+1)));
+     }else assert.equal(seen.length,0);
     }
     if(video)console.log('paints',poses.join(' '));
    }

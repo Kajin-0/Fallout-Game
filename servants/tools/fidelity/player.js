@@ -8,7 +8,8 @@ function registeredTakes(registry,styled=false){
  const clamp=(x,max)=>Math.max(0,Math.min(max,x));
  // Decode only the selected outfit and equipment. Old outfits are evicted
  // after a bounded set of swaps. Loading never owns a simulation clock.
- const group=id=>id==='ripper'?'knife':maleMotion.family(id);
+ const thrown=new Set(['flare','fragGrenade','molotov','plasmaGrenade','pulseGrenade']);
+ const group=id=>id==='ripper'?'knife':thrown.has(id)?'free':maleMotion.family(id);
  function prepare(skin,id){
   if(!id||!Object.hasOwn(registry,skin))return;
   const fam=group(id),tag=skin+'/'+fam;
@@ -173,7 +174,25 @@ function registeredTakes(registry,styled=false){
    return key('spear/Cast',i);
   }
   if(!bank){quiet=null;return null}
-  if(canRest){const idle=rest(skin,id,bank);if(idle)return idle}
+  // Block 10, twelve unarmed exposures. The hand opens on key 4.
+  // F04 resolves the item, blast and damage later, at its own .32 mark.
+  // A throwing spear has a different release and never uses these poses.
+  if(thrown.has(id)&&a?.kind==='punch'&&a.mode?.throwing&&!a.motion&&
+     goods[id]?.weapon?.throwOnly&&bank['free/Throw']){
+   return sample(bank,'free/Throw',a.t/a.span);
+  }
+  if(canRest){
+   if(bank['pistol/Brow']){
+    // Let the original 105ms idle clock and landing gate choose the key.
+    // Keep the existing neutral frames at both ends of the wipe.
+    const base=maleMotion.restPose(id);
+    if(typeof base==='string'&&base.startsWith('pistol/Idle:')){
+     const i=Number(base.split(':')[1]);
+     if(i>0&&i<10)return key('pistol/Brow',i);
+    }
+   }
+   const idle=rest(skin,id,bank);if(idle)return idle;
+  }
   // The reaction is chosen by counterReaction. Keep the established F04
   // start 125 ms before a missed strike and its half-second window.
   if(a?.reaction==='dodge'&&a.t>=a.wind-.125&&!p.moving){
