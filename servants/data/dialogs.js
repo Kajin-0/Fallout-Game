@@ -429,7 +429,8 @@ window.initServantsModule = function initServantsModule() {
 
   const life = window.DistrictLife.bind({
     player:()=>state, zone:()=>window.ACTIVE_ZONE_ID, stat:k=>effectiveStat2274(k)+(k==='intelligence'?2*perkRank2274('smoothTalker'):0),
-    low:isLowInt, trait:k=>hasTrait21(k), skill:k=>skillVal16(k), dead:(id,z)=>isNpcDead(id,z),
+    low:isLowInt, trait:k=>hasTrait21(k), skill:k=>skillVal16(k),
+    practice:k=>CharacterStats.open(state).skills.find(row=>row.id===k).value, dead:(id,z)=>isNpcDead(id,z),
     roll:(id,mod)=>skillRoll16(id,mod), close:()=>hide(), sound:id=>audio.play(id),
     cell:addSolidarity, heat:addHeat, work:workMinutes, award:(n,msg)=>awardXP21(n,msg),
     note:message=>update(message), refresh:()=>window.refreshZoneMarkers?.(),

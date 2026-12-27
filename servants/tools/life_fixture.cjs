@@ -12,6 +12,7 @@ function fixture({raw,zone='processingGate',stats={},skills={},roll=1,dead=[],tr
   const notes=[];
   const api={
     zone:()=>zone,player:()=>p,stat:k=>stats[k]??5,low:()=>(stats.intelligence??5)<4,
+    practice:k=>p.profile?.skills?.[k]??skills[k]??20,
     trait:key=>traits.includes(key),skill:k=>skills[k]??20,
     dead:(k,z=zone)=>dead.includes(k)||dead.includes(z+':'+k)||!!p.npcCombat?.[z+':'+k]?.dead,
     cell:(k,v)=>{s.solidarity[k]=(s.solidarity[k]||0)+v;api.standing('stacks',Math.sign(v));},

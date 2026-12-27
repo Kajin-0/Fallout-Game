@@ -19,7 +19,7 @@ boot(async ctx=>{
       hide()
       const {profile,story}=JSON.parse(initial)
       const attr={...profile,...x.values,traits:x.traits,skills:{...profile.skills,...x.skills}}
-      if(x.skills.unarmed)attr.unarmed=x.skills.unarmed
+      if('unarmed' in x.skills)attr.unarmed=x.skills.unarmed
       Object.assign(state,{profile:attr,story:{...story,...x.s},bag:x.bag,caps:x.caps,foeXP:x.foeXP,clockMin:x.clock,traits:x.traits,
         xpEarned:0,npcCombat:x.npcCombat||{},hands:[null,null],reserved:[0,0],armor:null,companion:x.companion,baseStrength:attr.strength,annexStock:null})
       if(x.maxHP)state.maxHP=x.maxHP
@@ -51,9 +51,22 @@ boot(async ctx=>{
       for(let page=0;page<6;page++){
         const b=btns().find(b=>label(b)===x.label)
         if(b&&b.clientHeight&&modal.open){
+          const skillFirst=x.lesson&&CharacterStats.open(state).skills.find(s=>s.id===x.lesson.skill).value
+          const points=state.profile.skillPoints
           b.click()
           const outcome=state.story.districtLife?.acts[x.id]
           if(!outcome)return 'Not consumed '+x.id
+          if(x.lesson){
+            const {skill,limit}=x.lesson
+            const result=pane.innerText
+            hide()
+            if(skillFirst!==limit-4||!result.includes(limit+'%)')&&!result.includes(limit+'%.)'))return 'No lesson '+result.slice(-150)+' from '+skillFirst
+            if(!saveSlot21(2)||!loadSlot21(2))return 'Save error '+skill
+            if(state.clockMin!==x.clock+x.minutes||state.caps!==x.caps-x.cost)return 'Payment '+skill
+            if(state.profile.skillPoints!==points||!state.story.districtLife.acts[x.id]||
+              CharacterStats.open(state).skills.find(s=>s.id===skill).value!==limit||
+              (skill==='unarmed'&&state.profile.unarmed!==limit))return 'Missing skill on load '+skill
+          }
           if(x.lead){
             hide();openPipBoy21('status')
             const names=[...pane.querySelectorAll('.pip21-quest strong')].map(b=>b.textContent.slice(2))

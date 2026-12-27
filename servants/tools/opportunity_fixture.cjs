@@ -262,6 +262,22 @@ function conditions(t,r){
     if(id==='thinBed'){d.cot=1;s.metLin=true}
     if(id==='secondShiftPeg')q.bed='wringer'
   }
+  if(r.lesson){
+    p.profile??={level:1,skills:{}}
+    const idToFlag={sightLesson:'conduitReported',matLesson:'pitRank',arcLesson:'martaLedgerShown',
+      foldLesson:'returnGauge',treadLesson:'raidLedgerDelivered',wireLesson:'tunnelTrapDisarmed',
+      honestLesson:'redCaught',windLesson:'cassDrinkShared',earLesson:'citizenshipAttempted'}
+    if(idToFlag[id])s[idToFlag[id]]=1
+    if(id==='traceLesson'){s.metBram=true;d.hoist=1;q.freight='weighedIn';q.lift='pavers'}
+    if(id==='cellLesson'){s.bosRecognized=true;s.rep.bos=2}
+    if(id==='reachLesson'){s.pellLedgerShown=true;b.wrench=1}
+    if(id==='chartLesson')s.metPhyllis=s.vault8Access=true
+    if(id==='slideLesson')s.metDrTroy=s.vault8Access=true
+    if(id==='cuffLesson')s.skeevDeal='badPass'
+    if(id==='beamLesson'){s.metBram=true;d.hoist=1;q.lift='pavers'}
+    if(id==='viseLesson'){s.valerieTrust=true;b.wrench=1}
+    if(id==='wardLesson'){s.valerieTrust=true;b.connarKey=1}
+  }
   if(id==='gentle')s.rep.vaultCity=1
 }
 function build(r,opts={}){
@@ -271,6 +287,7 @@ function build(r,opts={}){
   if(r.stat)values[stats[r.stat[0]]]=Math.abs(r.stat[1])
   if(r.onlyLow||r.id==='threadCatch')values.intelligence=1
   const skills={}
+  if(r.lesson)skills[r.lesson.skill]=r.lesson.limit-4
   if(r.roll)skills[r.roll[0]]=42
   if(r.skill)skills[r.skill[0]]=r.skill[1]
   const traits=r.trait?[r.trait]:[]
@@ -285,7 +302,7 @@ function sample(r) {
   const {c,p,s,zone,values,skills,traits}=build(r)
   let label=c.low && r.simple||r.ask
   if(typeof label==='function')label=label(c)
-  return {id:r.id,who:r.who,zone,values,skills,label,traits,lead:r.lead,
+  return {id:r.id,who:r.who,zone,values,skills,label,traits,lead:r.lead,lesson:r.lesson,cost:r.cost,minutes:r.minutes,
     s,npcCombat:p.npcCombat,bag:p.bag,caps:p.caps,clock:p.clockMin,hp:p.hp,foeXP:!!p.foeXP,maxHP:p.maxHP,companion:p.companion}
 }
 const gates=()=>[...life.rows.values()].filter(r=>r.stat||r.skill||r.roll||r.trait||r.standing)
