@@ -129,7 +129,7 @@ window.DistrictLife = (() => {
     function buttons(who,person) {
       const c = current(), all = offers(who,c);
       if (!all.length) return [];
-      if (all.length>1 && person.topic) {
+      if (all.length>1 && person.topic && (person.forceTopic || all.length>2)) {
         const topic=(c.low && person.simple) || person.topic || (c.low?'“More?”':'“Something else.”');
         return [[value(topic,c),()=>open(who,person)]];
       }
@@ -159,7 +159,7 @@ window.DistrictLife = (() => {
     function speak(who,person,intro,options) {
       event('approach',who);
       const c = meeting(who);
-      const actor = {...person, line:intro, ...cast[who]};
+      const actor = {...person, line:intro,topic:'“Can we talk about something else?”',simple:'“More?”',...cast[who]};
       const context = greetings.map(fn=>fn(c,who)).find(Boolean);
       const answers = options.map(([label,action,tone])=>{
         for (const translate of rephrase) {
@@ -183,9 +183,9 @@ window.DistrictLife = (() => {
       return true;
     }
     function at(id,name,topic,line) {
-      return buttons(id,{name,topic,line:line||name,...cast[id]});
+      return buttons(id,{name,topic,forceTopic:!!topic,line:line||name,...cast[id]});
     }
-    return {current, journal, at, buttons, open, offers, event, speak, contact};
+    return {current, journal, at, choice, buttons, open, offers, event, speak, contact};
   }
   return {add,scene,rows,news,cast,greetings,rephrase,bind,eligible,context,choose,grant,journals,listeners};
 })();

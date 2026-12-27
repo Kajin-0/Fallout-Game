@@ -979,7 +979,7 @@ window.initServantsModule = function initServantsModule() {
         if(s.courtyardAutoDocFixed)return update('The servo is running smoothly.');
         if(isJammed('courtyardDoc')&&!state.bag.wrench)return warn('The housing needs a wrench now.');
         workMinutes(15);
-        if(!state.bag.wrench&&!skillRoll16('repair',s.districtLife?.acts.countBraid?25:5).ok){
+        if(!state.bag.wrench&&!s.districtLife?.acts.kiln&&!skillRoll16('repair',s.districtLife?.acts.countBraid?25:5).ok){
           jam('courtyardDoc');audio.play('denied');
           return harmPlayer(8,'The relay shorts. Bring a wrench to brace the housing. (−8 HP)');
         }
@@ -2886,7 +2886,7 @@ window.initServantsModule = function initServantsModule() {
           hide();
           window.travelToZone('vcPerimeterRidge', [425, 795], false, trail);
         }]);
-        rtOpts.push(['Stay inside the Outer Courtyard.', hide]);
+        rtOpts.push(...life.at(id,'The north shelf'),['Stay inside the Outer Courtyard.', hide]);
         return show('Outer Courtyard   /   Northern Canyon Track', 'Northern Perimeter Ridge Trail (Relay 04)',
           'Beyond the rusted Courtyard fence, boot tracks and heavy armored footprints wind north-east up into the red-rock bluffs. Faint, warbling static carries down the canyon: “…from sea to shining sea…”' +
           (s.ridgeTracked ? '\n\nYou already mapped the windward gulch around the east bunker.' : ''),
@@ -5046,7 +5046,7 @@ window.initServantsModule = function initServantsModule() {
             s.chemDilemma === 'exposed'
               ? 'You turned Dr. Hollis over to Vault City Security for ninety caps while families outside burned with rad-fever. Get out of my Medical Bay — my Auto-Doc is closed to you.'
               : 'Hollis told me you extorted him for caps and left the Courtyard clinic empty-handed. Take your business elsewhere, Thirteen.',
-            [['Leave.', hide]]);
+            [...life.offers('drTroy').filter(r=>r.refusal).map(r=>life.choice(r,{name:'Dr. Troy',skin:'Vault'},life.current())),['Leave.', hide]]);
         }
         const troyIntro = (s.chemDilemma === 'delivered'
           ? 'Hollis sent word you smuggled the Auto-Doc cooler cleanly past Sergeant Stark to Dr. Lin. Don’t look surprised — who do you think signed off on those “expired” cartridges? Thirty-three years ago, another traveler in a Vault 13 jumpsuit bent First Citizen Lynette’s rules to help me synthesize a Jet cure. Funny how history echoes.'
@@ -5541,6 +5541,7 @@ window.initServantsModule = function initServantsModule() {
           (halePresent && s.haleOutcome !== 'talked' ? '\n\nCorporal McAllister stands two paces away with his plasma pistol leveled at your chest.' : ''), bOpts);
       }
       if (id === 'ridgeWaybill') {
+        if (s.waybillFound || s.bountyWaybill || state.bag.reddingWaybill) return update('An empty satchel in the dust.');
         s.waybillFound = true;
         state.bag.reddingWaybill = 1;
         audio.play('pickup');

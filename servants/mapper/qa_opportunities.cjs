@@ -1,0 +1,71 @@
+'use strict'
+// Browser reachability at exact gates, independently staged. Exercising the
+// production talk and object dispatch is separate from navigating to them.
+const {boot}=require('./checks.cjs')
+const {north,entry}=require('./north_driver.cjs')
+const {gates,sample}=require('../tools/opportunity_fixture.cjs')
+boot(async ctx=>{
+  const {assert,pass}=ctx,n=north(ctx),d=await n.desk()
+  await d.pick(/^Modify /)
+  await d.f.locator('[data-ed-verb=Done]').click()
+  await d.still()
+  const initial=await d.ev(()=>JSON.stringify({profile:state.profile,story:state.story}))
+  const wanted=process.env.GATE_ONLY?.split(',')
+  const cases=gates().filter(r=>!wanted||wanted.includes(r.id)).map(sample).sort((a,b)=>a.zone.localeCompare(b.zone))
+  const failed=[],seen=[]
+  let prev=''
+  for(const x of cases){
+    const result=await d.ev(({initial,x})=>{
+      hide()
+      const {profile,story}=JSON.parse(initial)
+      const attr={...profile,...x.values,traits:x.traits,skills:{...profile.skills,...x.skills}}
+      if(x.skills.unarmed)attr.unarmed=x.skills.unarmed
+      Object.assign(state,{profile:attr,story:{...story,...x.s},bag:x.bag,caps:x.caps,clockMin:x.clock,traits:x.traits,
+        xpEarned:0,hands:[null,null],reserved:[0,0],armor:null,companion:x.companion,baseStrength:attr.strength,annexStock:null})
+      if(x.maxHP)state.maxHP=x.maxHP
+      if(x.hp)state.hp=x.hp
+      if(ACTIVE_ZONE_ID!==x.zone)travelToZone(x.zone,undefined,true)
+      const zone=SERVANTS_ZONES[x.zone],who=x.who
+      const src=zone.zoneActors?.find(a=>a.id===who)||zone.zoneProps?.[who]
+      if(src&&(src.hiddenWhen?.()||src.showWhen&&!src.showWhen()))return 'Not on map '+who
+      const btns=()=>[...pane.querySelectorAll('.choices button')]
+      const label=b=>b.querySelector('span:last-child').textContent.trim()
+      if(x.zone==='processingGate'){
+        if(who==='keeper')talk()
+        else if(who==='walker21')talkWalker21()
+        else if(who==='stormGrate')inspectPump()
+        else if(who==='dose')collect20()
+        else shiftTalk(who)
+      }else if(x.zone==='processingAnnex'){
+        houseAction(who==='sump'?'pump':'console')
+        if(who==='dispatch')btns().find(b=>label(b).startsWith('File the completed'))?.click()
+      }else runZoneAction(x.zone,({rinse:'courtyardAutoDoc',drawerFelt:'patronRegistry'})[who]||who)
+      for(let page=0;page<6;page++){
+        const b=btns().find(b=>label(b)===x.label)
+        if(b&&b.clientHeight&&modal.open){
+          b.click()
+          const outcome=state.story.districtLife?.acts[x.id]
+          if(!outcome)return 'Not consumed '+x.id
+          return outcome
+        }
+        const opener=btns().find(b=>/^(“Can we talk about something else|“More\?|“Something else\.|Examine other ways of seating the collar)/.test(label(b)))
+        if(!opener)break
+        opener.click()
+      }
+      const skills=Object.keys(x.skills).map(k=>k+'='+skillVal16(k))
+      return skills.join(' ')+' '+btns().map(label).join(' / ').slice(0,215)
+    },{initial,x})
+    if(typeof result==='string'){
+      failed.push([x.id,x.who,result])
+      console.log('MISSING',x.id,x.who,result)
+    }else {
+      seen.push([x.id,result])
+      if(prev!==x.zone)await d.frames()
+      if(['oldCrush','lug','dryGully','gauge','breadHand','leaseWeight','wheelBars'].includes(x.id))await n.show('trade-'+x.id)
+    }
+    prev=x.zone
+  }
+  require('node:fs').writeFileSync(ctx.file('dispatch.json'),JSON.stringify({seen,failed},null,2))
+  assert.equal(failed.length,0)
+  pass('Visible conditional actions and their handlers',{seen:seen.length,failedRolls:seen.filter(p=>p[1]<0).length})
+},entry)

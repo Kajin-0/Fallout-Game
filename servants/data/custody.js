@@ -20,7 +20,7 @@
       simple:'“Six outside. You keep six.”',rep:{vaultCity:1,followers:1},xp:95,reason:'opening a supervised fever practice',
       set:{chemDilemma:'trial'},later:'sixEmpty',minutes:60,
       line:'Your hour with my counters is evidently well spent. Six beds a month, all of them registered. No names, no drugs. That includes your friends.'},
-    {id:'officialDry',stat:['IN',8],when:c=>c.s.chemDilemma==='exposed'&&!c.s.murderOutcome,
+    {id:'officialDry',refusal:true,stat:['IN',8],when:c=>c.s.chemDilemma==='exposed'&&!c.s.murderOutcome,
       ask:'“Your seal bought the diverted stock. Was Hollis acting alone?”',discovery:'discipline',
       line:'There are two countersignatures on every crate. The other one belongs to the man who made the arrest.'}
   ]);
