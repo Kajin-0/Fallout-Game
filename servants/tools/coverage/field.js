@@ -45,6 +45,7 @@ function fieldClips(data){
   return data.endings?.[t.skin];
  }
  function prime(t,id){
+  if(id==='rocketLauncher')return readyBlast();
   if(!t?.isNpc||t.dead)return;
   const bank=supported(t);
   if(!bank||!['smg10','combatShotgun','huntingRifle'].includes(id))return;
@@ -150,5 +151,33 @@ function fieldClips(data){
   const u=1-(a.t-p.start)/p.span;
   return [p.x*u*u,p.y*u*u];
  }
- return {prepare,spread,prime,finish,endTime,terminal,readyCity,knock,city,pushed,displacement};
+ // The packet in the staged launcher already supplies a resolved
+ // destination. Keep its last point fixed even if the target moves.
+ // The WeakMap owns presentation only, with no volley or saved state.
+ const blasts=new WeakMap();
+ const readyBlast=()=>load(data.impact);
+ function detonation(g,a,x,y,age){
+  if(age<0||age>=.384||!data.impact||reduced||a.result?.fumble)return -1;
+  const image=ready.get(data.impact);
+  if(!image)return -1;
+  const key=Math.min(7,Math.floor((age+1e-7)/.048));
+  const r=data.impact.frames[key];
+  draw(g,image,r,Math.round(x),Math.round(y),armorSize*.94*170/310/r[6]);
+  return key;
+ }
+ function arrival(g,a,tx,ty,age,life){
+  if(!data.impact||reduced||(!a.wall&&!a.result?.hit)||a.result?.fumble)return;
+  let b=blasts.get(a);
+  if(!b){
+   b={tx,ty,end:life*.68};
+   blasts.set(a,b);
+  }
+  if(age>=b.end)window.fieldMotion.detonation(g,a,b.tx,b.ty,age-b.end);
+ }
+ function afterFlight(g,a,age){
+  const b=blasts.get(a);
+  if(b)window.fieldMotion.detonation(g,a,b.tx,b.ty,age-b.end);
+ }
+ return {prepare,spread,prime,finish,endTime,terminal,readyCity,knock,city,pushed,displacement,
+         readyBlast,detonation,arrival,afterFlight};
 }

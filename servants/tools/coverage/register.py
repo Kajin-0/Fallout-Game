@@ -59,7 +59,7 @@ def read_floors(root,record,folder):
     return table
 
 
-def extend(dest,*,floors,ends=None,actors=(),workwear=None):
+def extend(dest,*,floors,ends=None,actors=(),workwear=None,blast=None):
     dest=Path(dest).resolve()
     record=json.loads((dest/'build.json').read_bytes())
     assert 'coverage' not in record
@@ -69,6 +69,14 @@ def extend(dest,*,floors,ends=None,actors=(),workwear=None):
     tables=dict(floors=read_floors(root,record,floors))
     if ends:tables['endings']=read_ends(root,record,ends,actors)
     if workwear:tables['city']=read_workwear(root,record,*workwear)
+    if blast:
+        from stage import cell
+        path=blast/'Effects/Impact.json'
+        effect=json.loads(path.read_bytes())
+        assert effect['actor']=='Effects' and effect['key']=='Impact' and len(effect['frames'])==8
+        assert effect['clock']['ms']==[48]*8
+        spec=link(root,record,path,effect)
+        tables['impact']=dict(**spec,frames=[cell(c,spec['size']) for c in effect['frames']])
     adapter=HERE/'field.js'
     with runtime.open('a') as stream:
         stream.write('\n'+adapter.read_text()+'\nwindow.fieldMotion=fieldClips(')

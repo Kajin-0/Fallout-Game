@@ -1513,6 +1513,7 @@ function flash18(a){
  if(w.energy){
    if(a.result?.fumble)return;
    const age=a.t-a.wind,plasma=w.energy==='plasma',life=energyShotLife2274(a.mode.weapon)||(plasma?.34:.26);
+   if(age>=life&&a.mode.weapon==='rocketLauncher')window.fieldMotion?.afterFlight(ctx,a,age);
    if(age<0||age>=life)return;
    const [x,y]=(a.muzzlePt ||= flashPoint18(a));
    const f=a.target||activeTarget()||state.combat.foe;

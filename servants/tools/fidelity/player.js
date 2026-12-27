@@ -275,7 +275,9 @@ function registeredTakes(registry,styled=false){
   const shot=ready.get(skin+'/rocketLauncher')?.['rocketLauncher/Launch'];
   if(!shot?.flight)return false;
   // Keep the existing packet flight interval, wall and miss endpoints.
-  // Use the same heading as the launcher. Target blast belongs to F04.
+  // Use the same heading as the launcher. Pass this exact flight
+  // endpoint to the optional A03 plate without creating another hit.
+  window.fieldMotion?.arrival?.(g,a,tx,ty,age,life);
   const t=age/(life*.68);
   if(t<0||t>=1)return true;
   const row=heading(player.dir,player.row);
