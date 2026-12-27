@@ -140,8 +140,10 @@ def build(base, stage, output, donor=None, yard=None):
     for name in takes:
         path=re.fullmatch(r'servants/art/takes/([A-Za-z0-9]+)/[a-zA-Z0-9_-]+[.]webp',name)
         impact=re.fullmatch(r'servants/art/takes/Effects/Impact-([a-f0-9]{12})[.]webp',name)
+        roll=re.fullmatch(r'servants/art/takes/Radscorpion/Roll-([a-f0-9]{12})[.]webp',name)
+        extra=impact or roll
         allowed=path and (path[1] in actors or
-                          (impact and takes[name]['revision'].startswith(impact[1])))
+                          (extra and takes[name]['revision'].startswith(extra[1])))
         install.require(allowed and name not in original and name not in links,
                         'Unexpected new path')
     cue_script, private = (sound_tables(donor) if donor else (b'',{}))

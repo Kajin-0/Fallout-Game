@@ -25,7 +25,13 @@ function fieldClips(data){
   })());
   return pending.get(take);
  }
- const prepare=()=>Promise.all(Object.values(data.floors).map(load));
+ const prepare=()=>Promise.all([...Object.values(data.floors),data.roll].map(load));
+ function rolling(row,i){
+  const page=ready.get(data.roll);
+  if(!page||row<1||row>4)return;
+  const frame=data.roll.frames[i]?.[row];
+  if(frame)return {frame,page,name:'fall',i,mirror:false};
+ }
  function draw(g,image,cell,x,y,s){
   const [u,v,w,h,dx,dy]=cell;
   if(g.canvas&&window.mapperSession?.bitmaps?.blit(
@@ -207,5 +213,5 @@ function fieldClips(data){
   if(b)window.fieldMotion.detonation(g,a,b.tx,b.ty,age-b.end);
  }
  return {prepare,spread,prime,finish,endTime,terminal,readyCity,knock,city,pushed,displacement,
-         readyBlast,detonation,arrival,afterFlight,approach,trailFrame};
+         readyBlast,detonation,arrival,afterFlight,approach,trailFrame,rolling};
 }

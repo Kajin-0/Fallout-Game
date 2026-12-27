@@ -2915,7 +2915,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
     const sc=t.scale||0.90,z=adultScale31()*sc;
     const facing=t.prone&&t.downDir!=null?t.downDir:row;
     const r=((facing%6)+6)%6;
-    const {frame,mirror,spread}=districtPose31(t,r);
+    const {frame,mirror,spread,page=art.rad}=districtPose31(t,r);
     const [sx,sy,w,fh,px,py]=frame;
     const hoverAttack=!t.dead&&isHovered&&(yardMode16==='attack'||field.classList.contains('attack-mode')||inBattle());
     const hoverCmd=!t.dead&&isHovered&&!hoverAttack&&(yardMode16==='command'||shiftPeek16);
@@ -2928,7 +2928,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
     if(!radShadows.has(frame)){
       const shade=document.createElement('canvas');shade.width=w;shade.height=fh;
       const sg=shade.getContext('2d');
-      combatPages.blit(sg,art.rad,sx,sy,w,fh,0,0,w,fh);
+      combatPages.blit(sg,page,sx,sy,w,fh,0,0,w,fh);
       sg.globalCompositeOperation='source-in';sg.fillStyle='#140b03';sg.fillRect(0,0,w,fh);
       radShadows.set(frame,shade);
     }
@@ -2937,7 +2937,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
       g.drawImage(radShadows.get(frame),-px,-py);g.restore();
     }
     if(spread&&spread<1)adultPool31(g,r,w,fh,spread);
-    const drawR=()=>combatPages.blit(g,art.rad,sx,sy,w,fh,-px,-py,w,fh);
+    const drawR=()=>combatPages.blit(g,page,sx,sy,w,fh,-px,-py,w,fh);
     if(hoverAttack){
       g.shadowColor='#ff1c0a';g.shadowBlur=4;
       for(const [dx,dy] of [[-2,0],[2,0],[0,-2],[0,2]]){g.shadowOffsetX=dx;g.shadowOffsetY=dy;drawR();}
@@ -5361,11 +5361,13 @@ function adultDuck31(age){
   const i=age<0?Math.floor(Math.max(0,1+age/.145)*4):4-Math.floor(age/.057);
   return Math.max(0,Math.min(4,i));
 }
-// Only one fall strip was authored. Retain the gate's NW and reflected
-// NE views, with the appropriate directional hit strip elsewhere.
+// Keep both existing rear views. The four lateral views can use the
+// registered roll at the same key. The original recoil is the fallback.
 function adultDrop31(pose,row,n){
   if(n>=8)return pose('back',0);
   if(row===0||row===5)return pose('fall',n,0,row===0);
+  const roll=window.fieldMotion?.rolling?.(row,n);
+  if(roll)return {...pose('back',0),...roll};
   return pose('hit',[3,2,1,0,0,1,2,2][n]);
 }
 function adultDeath31(pose,row,time,down,poolTime){
@@ -5501,13 +5503,13 @@ function scorpion(){
   if(!radShadows.has(p.frame)){
     const shade=document.createElement('canvas');shade.width=w;shade.height=h;
     const g=shade.getContext('2d');
-    combatPages.blit(g,art.rad,sx,sy,w,h,0,0,w,h);
+    combatPages.blit(g,p.page||art.rad,sx,sy,w,h,0,0,w,h);
     g.globalCompositeOperation='source-in';g.fillStyle='#140b03';g.fillRect(0,0,w,h);
     radShadows.set(p.frame,shade);
   }
   ctx.save();ctx.transform(1,.015,p.mirror?.53:-.53,.24,0,adultGround31*.76);ctx.globalAlpha=.46;
   ctx.drawImage(radShadows.get(p.frame),-px,-py);ctx.restore();
-  const draw=()=>combatPages.blit(ctx,art.rad,sx,sy,w,h,-px,-py,w,h);
+  const draw=()=>combatPages.blit(ctx,p.page||art.rad,sx,sy,w,h,-px,-py,w,h);
   if(p.spread&&p.spread<1)adultPool31(ctx,p.row,w,h,p.spread);
   if(f.hp&&tracked==='enemy'&&(c.active||yardMode16==='attack'||field.classList.contains('attack-mode'))){
     ctx.shadowColor='#ff1c0a';ctx.shadowBlur=3;

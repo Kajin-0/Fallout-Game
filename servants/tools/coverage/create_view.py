@@ -88,5 +88,6 @@ if __name__=='__main__':
     for k in ('dest','a01','a02','a03'):p.add_argument(k,type=Path)
     p.add_argument('--overlay',nargs='*',default=[])
     p.add_argument('--blast',type=Path)
+    p.add_argument('--adult',type=Path)
     a=p.parse_args()
-    build(a.dest.resolve(),a.a01.resolve(),a.a02.resolve(),a.a03.resolve(),a.overlay,more=dict(blast=a.blast))
+    build(a.dest.resolve(),a.a01.resolve(),a.a02.resolve(),a.a03.resolve(),a.overlay,more=dict(blast=a.blast,adult=a.adult))

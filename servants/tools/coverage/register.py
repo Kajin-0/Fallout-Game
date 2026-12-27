@@ -59,7 +59,7 @@ def read_floors(root,record,folder):
     return table
 
 
-def extend(dest,*,floors,ends=None,actors=(),workwear=None,blast=None,trail=None):
+def extend(dest,*,floors,ends=None,actors=(),workwear=None,blast=None,trail=None,adult=None):
     dest=Path(dest).resolve()
     record=json.loads((dest/'build.json').read_bytes())
     assert 'coverage' not in record
@@ -69,6 +69,18 @@ def extend(dest,*,floors,ends=None,actors=(),workwear=None,blast=None,trail=None
     tables=dict(floors=read_floors(root,record,floors))
     if ends:tables['endings']=read_ends(root,record,ends,actors)
     if workwear:tables['city']=read_workwear(root,record,*workwear)
+    if adult:
+        from stage import cell
+        path=adult/'Radscorpion/body-Back.json'
+        roll=json.loads(path.read_bytes())
+        assert roll['actor']=='Radscorpion' and roll['key']=='body/Back'
+        assert roll['accepted']==digest(root/'art/rad-adult.webp')
+        assert roll['head_local']<5e-7 and roll['retain']==['NE','NW']
+        assert len(roll['frames'])==8 and all(len(r)==6 for r in roll['frames'])
+        assert roll['clock']['ms']==[50]*8 and roll['clock']['prone']==[40]*8
+        spec=link(root,record,path,roll)
+        rows=[[cell(c,spec['size'])[:6] for c in row] for row in roll['frames']]
+        tables['roll']=dict(**spec,frames=rows)
     if trail:
         from response_pack import pack
         page,info=pack(trail,root,'Dog',dict(Dodge=6,Hit=6,Hit2=6),trail=True)

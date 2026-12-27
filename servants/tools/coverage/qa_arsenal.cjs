@@ -55,7 +55,7 @@ function register(){
    r.rules.contact.push([r.n,a.wind,a.t,!!a.contact,hp,a.target?.hp,a.result?.hit,a.result?.damage,a.result?.hits]);
   }
  };
- window.loadArms=async({skin,d,hz,id,mode,capture,look,seed,rounds})=>{
+ window.loadArms=async({skin,d,hz,id,mode,capture,look,seed,rounds,hp=1500})=>{
   r=null;
   Math.random=()=>seed;restart();hide();setSize(148);Appearance.apply(look);
   const armor=skin==='Vault'?null:skin.toLowerCase();
@@ -68,7 +68,7 @@ function register(){
   const target=cells.filter(e=>dir(e)===d&&e!==player.cell&&!window.traceChannel(player,e,'shot')).sort((a,b)=>distance(a)-distance(b))[0];
   if(!target)throw Error('Missing firing lane');
   Object.assign(player,{dir:d<3?1:-1,row:d<3?d-1:4-d});
-  Object.assign(c.foe,{cell:target,x:target.x,y:target.y,engaged:true,hp:1500});
+  Object.assign(c.foe,{cell:target,x:target.x,y:target.y,engaged:true,hp});
   const w=goods[id].weapon;
   state.profile.skills={...state.profile.skills,[w.skill]:125};
   state.bag[id]=1;state.active=0;
@@ -126,7 +126,8 @@ function register(){
   };
  };
 }
-field(async({page,still,args,save})=>{
+module.exports={register};
+if(require.main===module)field(async({page,still,args,save})=>{
  const {CAPTURE,ACTORS,DIRS,RATES,MODES,LOOK,ROLL,AMMO,IMPACT}=process.env;
  const capture=CAPTURE==='1',look=LOOK||'',list=[];
  const [id='vindicatorMinigun',prior]=args;
