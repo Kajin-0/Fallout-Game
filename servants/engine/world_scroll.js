@@ -221,6 +221,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if(m?.closeTo && ct && (localRange(player,ct)>1.7||window.traceChannel(player,ct,'interact')))return warn('They moved out of reach.');
     if(tryFieldSkill(item.id, item))return;
     if(item.id==='yardDog')return yardDog.interact();
+    if (window.actorTakes?.reach?.(m,item))return;
     if (m) return m.use(item.id,item);
     window.runZoneAction(item.zoneId, item.id, item);
   }
@@ -1055,8 +1056,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       item={rim,edge:rim.getContext('2d')};outlines.set(t,item);
     }
     const {rim,edge}=item;
-    const live=t.isFoe||t.isDog||t.isRat||t.movingPose||t.hitT>0||t.attackPose||
-      t.downed||t.prone||t.ko||t===state.combat.action?.attacker||t===state.companion||maleMotion.equipped(t);
+    const live=t.isFoe||t.isDog||t.isRat||t.movingPose||t.hitT>0||t.attackPose||workerResponse(t)!==null||
+      t.downed||t.prone||t.ko||window.actorTakes?.partnerStrike?.(t)||t===state.combat.action?.attacker||t===state.companion||maleMotion.equipped(t)||
+      (t.skin==='Radscorpion'||t.skin==='Vault13Female')&&state.combat.action?.target===t;
     const stamp=live?null:[color,d,h,t.dir,t.skin,t.weapon,t.appearance,ambient?._movingPose,gate?.pose,gate?.row,gate?.identity,
       cityCast.has(t.skin)?cityCast.sample(t).join('/'):'',t.x-x,t.y-y].join(':');
     if(!stamp||item.stamp!==stamp){
@@ -1067,7 +1069,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       else if(t.isFoe){
         const pose=adultPose31(state.combat),[u,v,w,bh,px,py]=pose.frame,z=adultScale31();
         ink.save();ink.translate(256+pose.x-x,350+pose.y-y);ink.scale(pose.mirror?-z:z,z);
-        combatPages.blit(ink,art.rad,u,v,w,bh,-px,-py,w,bh);ink.restore();
+        combatPages.blit(ink,pose.page||art.rad,u,v,w,bh,-px,-py,w,bh);ink.restore();
       }else if(t.isDog)yardDog.silhouette(ink,x,y,t);
       else if(ambient)castFrame(ink,t.skin,t.dir??2,ambient._movingPose||0,sx,sy,h,Appearance.clean(ambient.appearance));
       else drawHumanCombatant(t,sx,sy,h,false,false,ink);
@@ -1102,7 +1104,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   }
   function needsPose(ct,a){
     return a.skin==='Radscorpion'||ct&&(ct.isDog||ct.isRat||cityCast.has(ct.skin)||ct.dead||
-      ct.prone||ct.ko||ct.resting||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose);
+      ct.prone||ct.ko||ct.resting||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose||workerResponse(ct)!==null||window.actorTakes?.partnerStrike?.(ct)||
+      (ct.skin==='Peasant'&&ct.isNpc&&!a._movingPose&&window.actorTakes?.civilian?.(ct)));
   }
   function isOverClosedRoof(pt, z = currentZone()) {
     if (!pt || !z?.buildings?.length || state.room) return false;
@@ -1194,7 +1197,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
               const targetRec = ct || { id: a.id, skin: a.skin, appearance: a.appearance || '', dir: aDir, dead: false, x: ax, y: ay, scale: sc };
               if (!isDead && !registered && !rad) {
                 ctx.save();
-                ctx.translate(ax, ay);
+                const shift=window.fieldMotion?.displacement(targetRec);
+                ctx.translate(ax+(shift?.[0]||0),ay+(shift?.[1]||0));
                 ctx.save(); ctx.scale(1, 0.34); glow(0, -4, castHeight(a.skin, h) * 0.28, '#140b03', 0.68); ctx.restore();
                 ctx.restore();
               }

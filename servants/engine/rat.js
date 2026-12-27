@@ -2,7 +2,10 @@
 // A nest is part of the district NPC ledger. Only its two inhabitants can wake each other.
 const rats = (() => {
   let sheet;
-  async function load(){sheet=await loadImage('Stacks rats','art/rat.webp',60000);}
+  async function load(){
+    [sheet]=await Promise.all([loadImage('Stacks rats','art/rat.webp',60000),
+      window.poseResponses?.load('Rat',ratAtlas.ppm)]);
+  }
   const stride=()=>HEX_DX/3*armorSize/148;
   const scale=()=>stride()/ratAtlas.stride.walk/ratAtlas.ppm;
   const stepLength=a=>Math.hypot(a.to.x-a.from.x,(a.to.y-a.from.y)*HEX_DX*Math.sqrt(.75)/HEX_DY);
@@ -35,15 +38,20 @@ const rats = (() => {
       const a=state.combat.action;
       x+=(a.to.x-a.from.x)*delta;y+=(a.to.y-a.from.y)*delta;
     }
-    const [body,shadow]=ratAtlas.frames[clip][key][d];
+    const pose=clip==='idle'&&window.poseResponses?.frame('Rat',t);
+    const [body,shadow]=pose?.layers||ratAtlas.frames[clip][key][d];
     function layer([u,v,w,h,ox,oy],k){
-      combatPages.blit(g,sheet,u,v,w,h,x-ox*k,y-oy*k,w*k,h*k);
+      combatPages.blit(g,pose?.page||sheet,u,v,w,h,x-ox*k,y-oy*k,w*k,h*k);
     }
     const k=scale();
     if(g===ctx){
       if(t.dead&&(t.fallT??1)>.32){
         g.save();g.globalAlpha=.79;
-        layer(ratAtlas.frames.pool[0][d][0],k*Math.min(1,((t.fallT??1)-.32)*2.5));
+        const age=t.fallT??1;
+        const phase=window.fieldMotion?.den?.(g,'Rat',d,x,y,k,age);
+        if(phase==null||phase===4){
+          layer(ratAtlas.frames.pool[0][d][0],k*(phase===4?1:Math.min(1,(age-.32)*2.5)));
+        }
         g.restore();
       }
       layer(shadow,k*2);

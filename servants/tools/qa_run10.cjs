@@ -13,7 +13,15 @@ function setup(){
  window.requestAnimationFrame=f=>f===frame?0:next(f);
  const draw=drawCast,paint=ctx.drawImage.bind(ctx),play=audio.play.bind(audio),bank=audio.bank.play.bind(audio.bank);
  let last,active,stamp,counter=0,t=70000;
- const cues=[],sounds=[],sources=[];
+ // R10 contacts remain measurable independently of the sound bank.
+ // The Build 30 playback rule requires silence even with audio enabled.
+ const cues=[],sounds=[],sources=[],requested=[];
+ const step=maleMotion.runStep;
+ maleMotion.runStep=(...v)=>{
+  const c=step(...v);
+  if(c)for(let n=0;n<c.count;n++)cues.push([(c.first+n)%2?'L':'R',now,player.x,player.y,player.running]);
+  return c;
+ };
  const src=AudioBufferSourceNode.prototype.start;
  let foot=null;
  AudioBufferSourceNode.prototype.start=function(...args){
@@ -24,8 +32,9 @@ function setup(){
   return src.apply(this,args);
  };
  audio.play=(id,side)=>{
-  if(id==='step')cues.push([side,now,player.x,player.y,player.running]);
-  if(id==='step')foot=side;
+  if(['step','stepAlt','bootStep','bootStepAlt'].includes(id)){
+   requested.push([id,side]);foot=side||id;
+  }
   try{return play(id,side)}finally{foot=null}
  };
  audio.bank.play=(s,k,a)=>{
@@ -56,7 +65,7 @@ function setup(){
   restart();setSize(214);wear(state,null);
   Object.assign(state.bag,{pistol:1,jacket:1});state.rounds=12;state.active=0;
   lastClick16.t=-1000;Math.random=()=>.247;
-  renderSlot();renderScene16();sources.length=cues.length=sounds.length=0;
+  renderSlot();renderScene16();requested.length=sources.length=cues.length=sounds.length=0;
  };
  window.syncClock=()=>{previous=t};
  window.inspectRun=()=>({last,x:player.x,y:player.y,n:route.length,run:player.running,move:player.moving,step:player.step,
@@ -73,7 +82,7 @@ function setup(){
   const b=field.getBoundingClientRect();
   return [b.left+offsetX+x*sceneScale,b.top+offsetY+y*sceneScale];
  };
- window.audioRun=()=>({cues,sounds,sources});
+ window.audioRun=()=>({cues,sounds,sources,requested,enabled:audio.enabled,context:audio.ctx?.state});
  fresh();
 }
 function atlas(){
@@ -183,6 +192,10 @@ async function main(){
   assert.equal(new Set(rows.filter(r=>r.run).map(r=>r.last[1])).size,6);
   assert(rows.some(r=>r.skin==='Jacket'&&String(r.last[2]).startsWith('pistol/Run:')));
   evlog.routes=await ev(()=>audioRun().cues);
+  const travel=await ev(()=>audioRun());
+  assert.deepEqual(travel.requested,[]);
+  assert.deepEqual(travel.sounds,[]);
+  assert.deepEqual(travel.sources,[]);
   await key('F6');await press(915,640);await runFrames(3);await key('F7');
   const after=await look();
   assert.deepEqual([after.move,after.run,after.x,after.skin,after.hand],[false,false,663,'Jacket','pistol']);
@@ -297,14 +310,18 @@ async function main(){
    console.log('live',power,sounds.map(a=>a.slice(0,3)),sources.map(a=>a[0]));
    const sequence=['R','L','R','L'];
    assert.deepEqual(cues.map(a=>a[0]),sequence);
-   assert.deepEqual(sounds.map(a=>a[1]),sequence);
-   assert.deepEqual(sources.map(a=>a[0]),sequence);
-   assert(sources.every(a=>a[2]>0&&a[3]>.001));
-   assert(sounds.every(a=>!a[2])); // Both editions use the existing procedural boot and plate sounds.
+   assert(sample.enabled);
+   assert.equal(sample.context,'running');
+   assert.deepEqual(sample.requested,[]);
+   assert.deepEqual(sounds,[]);
+   assert.deepEqual(sources,[]);
   }
   const priv=file.includes('Private');
   tests.decoded=await ev(()=>audio.bank.clips.size+(audio.bank.extras32?.size||0));
-  assert.equal(tests.decoded,priv?75:0);
+  if(process.argv.includes('--private-sfx')){
+   await require('./coverage/supplied.cjs').supplied(p);
+   assert.equal(tests.decoded,82);
+  }else assert.equal(tests.decoded,priv?75:0);
   if(minimal)assert.equal(tests.one[3],0);
   tests.exit=await ev(()=>{
    fresh();player.running=true;

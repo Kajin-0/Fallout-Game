@@ -272,7 +272,7 @@ function renderNpcPortrait2274(canvasOrCtx, target, opts = {}) {
         const cx = W * 0.5 + (ox - fw * 0.5) * sc;
         const cy = H * 0.56 + (oy - fh * 0.5) * sc;
         if (isDead && typeof maleMotion === 'object' && typeof maleMotion.ground === 'function') {
-          try { maleMotion.ground(g, skin, row, 'body/Pool:0', cx, cy, reqH); } catch {}
+          try { maleMotion.ground(g, skin, row, actor.faceDown ? 'body/Pool:0' : 'wound', cx, cy, reqH); } catch {}
         }
         castFrame(g, skin, row, pose, cx, cy, reqH, identity);
       } else {
@@ -2420,6 +2420,7 @@ const Ambient21 = (() => {
     try {
       const ctxA = audio.ctx;
       const wb32 = target === 'yard' && typeof buildWindBuffer32 === 'function' ? buildWindBuffer32(ctxA) : null;
+      if (!wb32 && audio.suppliedEffectsOnly) return;
       const src = ctxA.createBufferSource();
       if (wb32) {
         src.buffer = wb32; src.loop = true;
@@ -5934,6 +5935,7 @@ async function expandAudioInputs22(fileList) {
   if (typeof Soundscape === 'function') {
     const prevOneShot27 = Soundscape.prototype._oneShot;
     Soundscape.prototype._oneShot = function (id, pitch = 1) {
+      if (this.suppliedEffectsOnly) return;
       if (DRY_CUES27.has(id) && this.dry && this.mix) {
         const origMix = this.mix;
         this.mix = this.dry;
@@ -6500,6 +6502,7 @@ async function expandAudioInputs22(fileList) {
     if (f && f.hp > 0 && foeDist <= pe * 2 && Math.random() < .5 && audio.bank?.clips.has('scuttle')) {
       audio.play('scuttle');
     } else {
+      window.actorTakes?.humanIdle?.();
       window.playExtra32('idleHuman', .65);
     }
   };

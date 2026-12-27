@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; object-src 'none'; connect-src 'none'; base-uri 'none'">
+<title>Equipment yard · Hammer and short stick</title>
+<link rel="stylesheet" href="yard.css">
+<script defer src="bank.js"></script>
+<script defer src="yard.js"></script>
+</head>
+<body>
+<header>
+ <div><small>Servants of the Gate &nbsp; / &nbsp; A02</small><h1>Equipment yard</h1></div>
+ <div class="notice"><b>Motion study only</b><span>Neither weapon is assigned to an item in the game.</span></div>
+ <a id="back" hidden>Return</a>
+</header>
+<main>
+ <section class="settings" aria-label="View and equipment">
+  <fieldset class="toggle">
+   <legend>Held model</legend>
+   <button id="hammer" aria-pressed="true">Hammer</button><button id="stick" aria-pressed="false">Short stick</button>
+  </fieldset>
+  <label>Outfit<select id="outfit"></select></label>
+  <label>View<select id="view">
+   <option value="six">Six facings</option><option value="actors">Five outfits</option><option value="compare">Sheet / A01 / A02</option>
+  </select></label>
+  <label>Facing<select id="heading"></select></label>
+  <label id="sheetLabel" hidden>Source<select id="sheet"><option value="low">Original</option><option value="high">Remaster</option></select></label>
+  <label>Playback<select id="speed"><option value="1">1× speed</option><option value=".25">¼ speed</option></select></label>
+ </section>
+ <section id="floor" aria-label="Synchronized animation">
+  <canvas width="1170" height="524" aria-label="Weapon performance on the Processing Gate paving"></canvas>
+  <div id="message" role="status">Opening the yard…</div>
+ </section>
+ <nav id="actions" aria-label="Play one action or the full sequence"></nav>
+ <section class="transport" aria-label="Playback">
+  <button id="play" aria-label="Pause animation">Pause</button>
+  <button id="prev" title="Previous exposure (left arrow)" aria-label="Previous exposure">◀</button>
+  <button id="next" title="Next exposure (right arrow)" aria-label="Next exposure">▶</button>
+  <input id="position" aria-label="Exposure" type="range" min="0" value="0">
+  <output id="frame">Frame 1</output>
+  <button id="replay" title="Replay from the beginning (R)">Replay</button>
+ </section>
+ <div class="log"><strong id="take"></strong><span id="cue"></span><span id="source"></span></div>
+ <footer>
+  <p>Sequence order within each strip follows the supplied Vault sheet. Durations and contact labels are interpretations. Walk covers one two-hex cycle. Each loop cuts to its first pose.</p>
+  <p><kbd>Space</kbd> play or pause &nbsp; <kbd>←</kbd> <kbd>→</kbd> step &nbsp; <kbd>1</kbd>–<kbd>6</kbd> compare facing</p>
+ </footer>
+</main>
+<noscript>Open this page with JavaScript enabled. All assets are local.</noscript>
+</body>
+</html>

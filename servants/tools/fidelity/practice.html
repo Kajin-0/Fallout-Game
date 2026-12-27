@@ -1,0 +1,160 @@
+<!-- Only used to build the optional practice page beside the regional launcher. -->
+<base href="/">
+<script>
+(()=>{
+ 'use strict';
+ // This document is independent of both game launchers. It must not
+ // read an existing save or write the review loadout to a real slot.
+ const isolated=()=>{
+  const fields=new Map();
+  return Object.freeze({
+   get length(){return fields.size},
+   key(i){return [...fields.keys()][Number(i)]??null},
+   setItem(k,v){fields.set(String(k),String(v))},
+   getItem(k){return fields.get(String(k))??null},
+   removeItem(k){fields.delete(String(k))},
+   clear(){fields.clear()}
+  });
+ };
+ for(const name of ['localStorage','sessionStorage','indexedDB']){
+  Object.defineProperty(window,name,{value:name==='indexedDB'?undefined:isolated(),configurable:false});
+ }
+ for(const event of ['keydown','keyup']){
+  window.addEventListener(event,e=>{
+   if(document.getElementById('practicePanel'))e.stopImmediatePropagation();
+  },true);
+ }
+ window.practiceIsolated=true;
+})();
+</script>
+<style>
+#practicePanel{display:grid;place-items:center;position:fixed;inset:0;z-index:2147483647;background:#0e1614f5;color:#e4e6d3;overflow:auto;font:16px/1.4 system-ui,sans-serif;text-align:left;user-select:text;cursor:auto;pointer-events:auto}
+#practicePanel *{box-sizing:border-box;letter-spacing:normal;text-transform:none;font-family:inherit;line-height:1.4}
+#practicePanel form{width:min(95vw,720px);border:1px solid #516258;background:#17231e;border-radius:7px;padding:clamp(18px,4vw,34px);margin:14px auto}
+#practicePanel header{color:#e4b873;font:bold 13px monospace;letter-spacing:2px;text-transform:uppercase}
+#practicePanel h1{font-size:29px;color:#faf2d9;margin:7px 0;letter-spacing:-1px}
+#practicePanel p{margin:4px 0 12px;color:#bccbbf;font-size:15px}
+#practicePanel .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:15px;margin:20px 0 15px}
+#practicePanel label{display:block;font-size:14px;font-weight:bold;color:#c9cfbd}
+#practicePanel select,#practicePanel button{position:static;color:#f5edd2;background:#22332d;border:1px solid #5b7066;border-radius:4px;width:100%;min-height:42px;margin:5px 0;padding:7px 9px;text-align:left;font-size:16px;cursor:pointer}
+#practicePanel option{background:#1b2922;color:#f5edd2}
+#practicePanel button{background:#efb76f;color:#16221b;font-weight:bold;text-align:center;text-shadow:none;box-shadow:none;margin:12px 0 8px}
+#practicePanel button:disabled{opacity:.5;cursor:wait}
+#practicePanel :focus-visible{outline:2px solid #ffd898;outline-offset:3px}
+#practicePanel kbd{color:#f0c17c;font:bold 15px monospace}
+#practicePanel #trainingTip{padding:12px 15px;border-left:2px solid #ba9658;background:#24332c;color:#f6ebcf}
+#practicePanel #trainingNote{font:13px/1.45 monospace;margin:0}
+#practicePanel .study{display:block;color:#f5d28e;font-weight:700;text-decoration:none;border-top:1px solid #536259;padding:13px 0 0;margin-top:14px}
+#practicePanel .study:hover{text-decoration:underline}
+#practicePanel .study small{display:block;color:#c5d0c7;font-weight:400}
+</style>
+<!-- practice-body -->
+<div id="practicePanel">
+ <form id="trainingOptions" autocomplete="off">
+  <header>A02 · Optional equipment test</header>
+  <h1>Processing yard</h1>
+  <p>Try a starting loadout in the Act I yard. Only this session uses it. The full Northern Frontier campaign opens through its own launcher.</p>
+  <div class="groups">
+   <label>Outfit<select id="trainingSkin">
+    <option value="Vault">Vault 13 suit</option><option value="Combat">Combat armor</option><option value="Metal">Metal armor</option><option value="Leather">Leather armor</option><option value="Jacket">Leather jacket</option>
+   </select></label>
+   <label>Active hand<select id="trainingItem">
+    <option value="ripper">Ripper</option><option value="spear">Spear</option><option value="sharpenedSpear">Sharpened spear</option>
+    <option value="throwingSpear">Throwing spear</option><option value="fragGrenade">Frag grenade</option><option value="molotov">Molotov cocktail</option>
+    <option value="pistol">10 mm pistol</option><option value="pistol223">.223 pistol</option><option value="smg10">10 mm SMG</option>
+    <option value="huntingRifle">Hunting rifle</option><option value="combatShotgun">Combat shotgun</option><option value="laserRifle">Laser rifle</option>
+    <option value="flamer">Flamer</option><option value="m60">M60</option><option value="rocketLauncher">Rocket launcher</option>
+    <option value="">Empty hands</option>
+   </select></label>
+   <label>Exercise<select id="trainingKind">
+    <option value="duel">Combat · player’s turn</option>
+    <option value="idle">Free movement and idle</option>
+   </select></label>
+   <label>Facing<select id="trainingDirection">
+    <option value="0">NE</option><option value="1" selected>E</option><option value="2">SE</option>
+    <option value="3">SW</option><option value="4">W</option><option value="5">NW</option>
+   </select></label>
+  </div>
+  <p id="trainingTip"></p>
+  <p><kbd>B</kbd> swaps hands. <kbd>D</kbd> cycles available modes. <kbd>Space</kbd> ends a combat turn. Reload this page to change the exercise.</p>
+  <button id="trainingStart" type="submit" disabled>Loading yard…</button>
+  <p id="trainingNote" role="status">Practice saves and settings expire on reload. Uses the ordinary combat rules and rolls.</p>
+  <!-- optional-yard -->
+ </form>
+</div>
+<script>
+(()=>{
+ 'use strict';
+ const el=id=>document.getElementById('training'+id);
+ const note=el('Note'),start=el('Start'),form=el('Options');
+ const close=id=>['','ripper','spear','sharpenedSpear'].includes(id);
+ function tip(){
+  const id=el('Item').value;
+  const hint=el('Kind').value==='idle'?'Leave the actor still to watch the idle cycle. Click a clear hex to walk.':
+    'After the draw, press A and click the scorpion. '+
+    (id==='ripper'?'Both ordinary and aimed attacks use Thrust.':
+     ['m60','combatShotgun','smg10'].includes(id)?'Cycle to Burst with D before attacking to compare firing modes.':
+     ['molotov','fragGrenade','rocketLauncher'].includes(id)?'Stay clear of the blast radius.':
+     id==='pistol'?'Cycle to Aim with D and select the tail for the high shot.':
+     'Attacks can miss. Watch the motion on both the attack and the reply.');
+  el('Tip').textContent=hint;
+ }
+ form.onchange=tip;tip();
+ function wait(){
+  if(!window.practiceIsolated){note.textContent='Storage isolation is unavailable. Please use a current desktop browser.';return}
+  if(typeof ready==='undefined'||!ready){setTimeout(wait,70);return}
+  hide();start.disabled=false;start.textContent='Enter the yard';
+ }
+ function opponent(d,near){
+  const offset=c=>Math.hypot(c.x-player.x,(c.y-player.y)*2.31);
+  const distance=near?84:252;
+  const target=cells.filter(c=>c!==player.cell&&toward(c.x-player.x,c.y-player.y)===d&&
+    (!near||player.cell.near.includes(c))&&!window.traceChannel(player,c,'interact')&&!window.traceWall(player.cell,c))
+   .sort((u,v)=>Math.abs(offset(u)-distance)-Math.abs(offset(v)-distance))[0];
+  if(!target||(!near&&offset(target)<167))throw Error('No safe placement in this direction. Choose another direction.');
+  return target;
+ }
+ form.onsubmit=async e=>{
+  e.preventDefault();if(start.disabled||!window.practiceIsolated)return;
+  start.disabled=true;start.textContent='Preparing equipment…';
+  const id=el('Item').value,skin=el('Skin').value,dir=Number(el('Direction').value);
+  const duel=el('Kind').value==='duel';
+  for(const field of form.querySelectorAll('select'))field.disabled=true;
+  try{
+   restart({keepCharacter:false});hide();setSize(148);
+   const gear=skin==='Vault'?null:skin.toLowerCase();
+   if(gear)state.bag[gear]=1;
+   wear(state,gear);
+   if(playerSkin()!==skin)throw Error('Outfit unavailable.');
+   player.dir=dir<3?1:-1;player.row=dir<3?dir-1:4-dir;
+   const cell=duel?opponent(dir,close(id)):null;
+   state.active=0;
+   if(id)await window.actorTakes?.prepare(skin,id);
+   const pack=startPack18();
+   if(id){
+    state.bag[id]=1;
+    if(!equip(state,id,0))throw Error('Cannot equip this item.');
+    const mag=weaponState(id);
+    mag.rounds=goods[id].weapon.capacity;
+    mag.gunMode=0;
+   }
+   pack18=null;
+   const begin=()=>{
+    if(!duel)return;
+    const foe=state.combat.foe;
+    Object.assign(foe,{cell,x:cell.x,y:cell.y,engaged:true});
+    startCombat(false,foe);
+    positionFoe();renderScene16();
+   };
+   document.getElementById('practicePanel').remove();
+   transition18(pack.ac,pack.armed,false,begin);
+   renderVitals();renderSlot();renderScene16();
+  }catch(error){
+   note.textContent=error.message;
+   for(const field of form.querySelectorAll('select'))field.disabled=false;
+   start.textContent='Enter the yard';start.disabled=false;
+  }
+ };
+ wait();
+})();
+</script>

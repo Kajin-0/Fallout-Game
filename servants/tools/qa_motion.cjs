@@ -405,7 +405,11 @@ fs.mkdirSync(out,{recursive:true});
   await p.waitForFunction(()=>!GateMotionLab.sample()&&canManage(),null,{timeout:6000});
   const audioStats=await ev(()=>[Object.keys(window.LAST_DRAW_BAKED_SFX||{}).length+Object.keys(window.LAST_DRAW_BAKED_EXTRAS32||{}).length,audio.bank.clips.size+(audio.bank.extras32?.size||0)]);
   const privateSFX=/private/i.test(path.basename(file));
-  assert.deepEqual(audioStats,privateSFX?[75,75]:[0,0]);assert.deepEqual(errors,[]);
+  if(process.argv.includes('--private-sfx')){
+   await require('./coverage/supplied.cjs').supplied(p);
+   assert.deepEqual(audioStats,[82,82]);
+  }else assert.deepEqual(audioStats,privateSFX?[75,75]:[0,0]);
+  assert.deepEqual(errors,[]);
   fs.writeFileSync(path.join(out,'progression.json'),JSON.stringify({...report,audioStats,errors},null,2));
   console.log('PASS offline',path.basename(file),'audio',audioStats,'errors',errors);
  }finally{await browser.close()}
