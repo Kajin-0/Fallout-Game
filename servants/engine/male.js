@@ -275,7 +275,7 @@ const maleMotion = (() => {
   if(f==='spear'&&fieldFighter(t)){
    if(a?.attacker===t&&a.kind==='npcPunch'&&a.weapon){
     const key=a.t<a.wind?Math.floor(3*a.t/a.wind):3+Math.floor(6*(a.t-a.wind)/(a.span-a.wind));
-    return frame(id,'Thrust',Math.min(8,key));
+    return (a.fieldReach||'spear/Thrust')+':'+Math.min(8,key);
    }
    return t.movingPose?walk(id,t.movingPose-1):idle(id,0);
   }

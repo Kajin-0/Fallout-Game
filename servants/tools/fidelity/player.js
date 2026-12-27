@@ -290,6 +290,10 @@ function registeredTakes(registry,styled=false){
    if(clip)replies.set(a,{blade:clip.hit,skin:t.skin});
    return;
   }
+  const reach=spearContact(t,target);
+  if(reach)replies.set(a,{reach,skin:t.skin});
+ }
+ function spearContact(t,target){
   const [x,y]=targetAimPoint(target),scale=armorSize*(t.scale||.9)/232.5;
   let gap=Infinity,reach;
   for(const name of ['spear/Thrust','spear/Low','spear/Near']){
@@ -298,7 +302,7 @@ function registeredTakes(registry,styled=false){
    const distance=Math.hypot(Math.round(t.x)+r[7]*scale-x,Math.round(t.y)+r[8]*scale-y);
    if(distance<gap){gap=distance;reach=name}
   }
-  if(reach)replies.set(a,{reach,skin:t.skin});
+  return reach;
  }
  function noteReply(a,target,shots){
   const t=a?.attacker;
@@ -494,9 +498,16 @@ function registeredTakes(registry,styled=false){
     city.weapon=source.weapon;
    }
   }
-  if(!shoot&&!hurt&&!strike&&!city)return;
+  // On the road the tactics controller owns firearm volleys. A spear
+  // spends AP immediately without a volley. Use the post-contact part
+  // of the scout's own .30 to .90 attack on that same wait clock.
+  const reach=window.mapperSession?.tactics&&source.isNpc&&!result.fumble&&
+   id===source.weapon&&(id==='spear'||id==='sharpenedSpear')&&maleMotion.equipped(source)&&
+   spearContact(source,target);
+  if(!shoot&&!hurt&&!strike&&!city&&!reach)return;
   const incoming=toward(source.x-target.x,source.y-target.y);
-  const shot=shoot?{attacker:source,kind:'npcShoot',weapon:id,wind:.2,span:.61,contact:true}:null;
+  const shot=reach?{attacker:source,kind:'npcPunch',weapon:id,wind:.3,span:.9,contact:true,fieldReach:reach}:
+   shoot?{attacker:source,kind:'npcShoot',weapon:id,wind:.2,span:.61,contact:true}:null;
   exchanges.set(a,{shot,strike,city,target,id:target.weapon,skin:target.skin,
     reaction:hurt?counterReaction(true,target.dir??2,incoming):null});
  }
