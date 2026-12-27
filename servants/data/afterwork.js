@@ -36,7 +36,7 @@
     'The women that fetch the water. There was nearly a fight about that. I offered to let the men fetch it. No fight.');
   ask('courtyardTrader','lightEnvelope','clerkPay','I took seventeen for my parcel. Was I robbed?','Good pay? Seventeen?',
     'You came out ahead. I’ve got a man up there works a week for sixteen. Try to look a little disappointed if you see him.');
-  ask('fieldClerk','inkDry','filers','Do you remember the list you stamped through the wrapper?','You stamp. You read?',
+  ask('fieldClerk','wrapperRead','filers','Do you remember the list you stamped through the wrapper?','You stamp. You read?',
     'I can’t remember reading any such thing. I can testify to that effect. Please use the exact words I’ve just given you.');
   ask('tessaStacks','cheapLots','publicStamp','I stood there while he read out every price. Do we put them up here?','I make him read. Put prices here?',
     'I’ll write the highest and the lowest. They’ll all think they’re the lowest. I’ll leave a bit of chalk.');
