@@ -1,3 +1,4 @@
+import {gate} from './hills.mjs'
 import {crossings} from './crossings.mjs'
 import {sidings} from './sidings.mjs'
 import {workarounds} from './workarounds.mjs'
@@ -22,6 +23,7 @@ export function compose(dry,reg){
   pipeline(root,reg)
   gecko(root,reg)
   modoc(root,reg)
+  gate(root,reg)
   workarounds(root)
   if(reg.has('tied-track')){
     redding(root,reg)
