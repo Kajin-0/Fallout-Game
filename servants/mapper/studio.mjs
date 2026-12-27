@@ -610,10 +610,20 @@ export function workspace(api){
     return '<h3>Connected maps</h3>'+(state().kit.reg.has('team-ox')?btn('frontier-sample',icon('sets')+'The Northern Frontier<small>Regional campaign</small>')+
       btn('openVillage',icon('props')+'Latchwater<small>Seeded example</small>')+
       (state().kit.reg.has('oilcloth')?btn('openApron',icon('sets')+'Intake apron<small>Act I scenery pilot</small>'):''):'')+btn('dry-wells',icon('props')+'Dry Wells<small>Four sites</small>')+
-      btn('openProject',icon('sets')+'Start a project')
+      btn('openProject',icon('sets')+'Start a project')+
+      (state().kit.reg.has('bound-storage-tank')?'<h3>Street studies</h3>'+
+        btn('study-wicket',icon('props')+'Pass window<small>Vault City · isolated</small>')+
+        btn('study-forebay',icon('props')+'The changeover<small>Gecko · isolated</small>'):'')
   }
   function bindSamples(){
     on('openProject',startProject)
+    for(const key of ['wicket','forebay'])on('study-'+key,async()=>{
+      try{
+        const studies=await import('./frontier/landmarks.mjs')
+        const root=studies[key](state().base)
+        if($('dialog').open)api.replace(root,JSON.stringify(root))
+      }catch(e){toast(e.message,true)}
+    })
     on('openApron',async()=>{
       try{
         const {apronProject}=await import('./frontier/apron.mjs')

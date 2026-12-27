@@ -144,6 +144,10 @@ Under **Build**, filter assemblies by name or an included asset. Add a furnished
 
 **Build → + Road** lays cross sections around tile centers. Click turns and press Enter. The longer axis goes first by default. Change the center and shoulders independently. Existing roofed rooms keep their floors. Check uncovered patios by eye. For an ordinary single-material stroke use the terrain shelf.
 
+### Inspect a landmark in isolation
+
+**Open → Street studies** loads either [Pass window](frontier/VAULT-CITY-PLAN.md) or [The changeover](frontier/GECKO-PLAN.md) from the full local kit. These single-page projects have their own save keys. Use F5 to walk into the office or the brake shed and F5 again to resume editing. Closing the lit arch cuts off the north pavement while leaving the queue and clerk's room connected. The two raised pads by the changeover wall use polygon footprints so nobody can stand inside the fittings. The studies confer no permits, quests or campaign progress. Compare the linked plans with [the production reference](../../docs/frontier/README.md) before adapting either to a real district.
+
 ### Blend loose ground
 
 Open a road stop such as The Last Knock. Follow the outfall from the stack to the ford. Its channel is ordinary terrain. In exported map JSON, `"banks":{"moss-gravel":["scree",0.82],"clinker":["scree",0.82]}` paints both materials over packed earth at 82% strength. Only the outer boundary fades. Give a neighboring material the same first value for a continuous bank, or a separate name for a broken edge. Values run from 0.05 to 1. Removing the optional dictionary restores the earlier tile treatment. The surfaces have no extra movement penalty.

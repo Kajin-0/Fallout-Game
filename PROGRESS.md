@@ -11,9 +11,11 @@ Updated 2026-12-27 · L01 World authenticity and exploration · [Master plan and
 | Branch | `feature/l01-world-exploration` from verified `061a393e5ff36758fcdd865526ec436f1a4bd674` |
 | UTC | 2026-12-27 02:24:12, research cutoff 05:54:12, freeze 14:54:12, candidate 15:54:12, stop 16:24:12 |
 | Evidence | Private L01 trial · STATE.json, ACCEPTANCE_MATRIX.md, logs and proof |
-| Next | Complete the three rare encounters and two return district selectors. Then review the two town plans and their isolated landmarks. |
+| Next | Measure a single matched field movement change, extend compatibility cases and measure the chart. Then verify the extraction and the review packages. |
 
 ### L01 checks
+
+- 04:19 UTC · +115 min · Three rare exchanges joined the walking deck. All 36 roadside maps have through paths from both occupied approaches. Two visited district selectors issue real movement on the field. F04 exports from both Vault City modes retained their positions and slots. See plan-anchors and lanes-browser. Original Vault City and Gecko plans at 3801d70 and cd0c9a7 have two isolated editor studies. Investigating hidden cells behind the machines led to two polygon plinths. The final layouts have 882 and 958 connected hexes with no islands. Both room cutaways and F5 returns worked. See blocks-skids and study-preview.
 
 - 04:00 UTC · +96 min · Outdoorsman 26 paid fifteen minutes to approach from the far marker. The second skill used a tagged test save. Four field entries through two through-roads matched the actual last bearing and preserved the post for freight. Spade Gap reduced a morning ridge crossing from 2,288 to 949 minutes. Jackknife Grade changed 1,943 to 876. The chart retains the departure rate after a discovery or restart. See tracker-ui, approach-a, pass-pair, pass-browser and legs-cuts.
 
