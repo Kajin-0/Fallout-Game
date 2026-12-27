@@ -19,15 +19,16 @@ fs.mkdirSync(dir,{recursive:true});
  await p.goto(online?file:pathToFileURL(file).href,{timeout:120000});
  await p.waitForFunction(()=>typeof ready!=='undefined'&&ready,null,{timeout:120000});
  const load=Date.now()-start;console.log('loaded',load,file.split('/').at(-1));
- const info=await p.evaluate(({id,armor,roll})=>{
+ const range=Number(process.env.RANGE||1);
+ const info=await p.evaluate(({id,armor,roll,range})=>{
   const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>f===frame?0:raf(f);
   if(window.GateMotionLab||maleMotion.demo)throw Error('lab');
   Math.random=()=>+roll;restart();hide();setSize(148);
   if(armor){state.bag[armor]=1;wear(state,armor)}else wear(state,null);
-  const t=cells.find(t=>t.y===player.y&&t.x===player.x+84);
+  const t=cells.find(t=>t.y===player.y&&t.x===player.x+84*range);
   if(!t)throw Error('no cell');
   Object.assign(state.combat.foe,{cell:t,x:t.x,y:t.y,engaged:true,hp:1500});
-  const log=window.pilot={sounds:[],impact:[],start:[player.x,player.y,t.x,t.y],hero:null};
+  const log=window.pilot={trigger:20,sounds:[],impact:[],start:[player.x,player.y,t.x,t.y],hero:null};
   const old=drawCast,hit=makeImpact,sound=audio.play.bind(audio);
   drawCast=(...a)=>{if(a[6])log.hero=a.slice(0,6);return old(...a)};
   makeImpact=a=>{const before=state.combat.foe.hp;const res=hit(a);log.impact.push([a.kind,a.t,a.wind,before,state.combat.foe.hp]);return res};
@@ -35,10 +36,10 @@ fs.mkdirSync(dir,{recursive:true});
   state.bag[id]=1;state.active=0;
   const pack=startPack18();if(!equip(state,id,0))throw Error('equip');
   weaponState().rounds=goods[id].weapon.capacity;pack18=null;
-  transition18(pack.ac,pack.armed,false);renderSlot();renderScene16();
+  transition18(pack.ac,pack.armed,false);if(gate18?.duration>=760)log.trigger=Math.ceil(gate18.duration/40)+2;renderSlot();renderScene16();
   const rect=ctx.canvas.getBoundingClientRect();
   return {id,skin:playerSkin(),mode:mode18(id,state.combat.foe),appearance:state.appearance,hand:handAction(state),start:log.start,hero:log.hero,view:[rect.x,rect.y,rect.width,rect.height,ctx.canvas.width,ctx.canvas.height],gear:gate18?.duration};
- },{id,armor,roll});
+ },{id,armor,roll,range});
  console.log('fixture',JSON.stringify(info));
  await p.waitForTimeout(120);
  const rows=[];
@@ -46,7 +47,8 @@ fs.mkdirSync(dir,{recursive:true});
   let row=await p.evaluate(({i,aim,counter})=>{
    const c=state.combat;
    if(i===0){previous=performance.now();if(gate18){gate18.elapsed=0;gate18.last=previous}}
-   if(i===20){
+   const trigger=window.pilot.trigger;
+   if(i===trigger){
     if(!startCombat(false,c.foe)||c.turn!=='player')throw Error('start combat');
     weaponState().gunMode=+aim?1:0;window.pilot.ap=c.ap;
     if(counter)endTurn();else attackTarget();
@@ -54,11 +56,11 @@ fs.mkdirSync(dir,{recursive:true});
     if(!c.action)throw Error('no action '+JSON.stringify([handAction(state),c.turn,c.ap,player.moving]));
     window.pilot.action=[c.action.kind,c.action.wind,c.action.span,c.action.part,c.action.mode?.weapon];
    }
-   if(!counter&&i===52&&!c.action){
+   if(!counter&&i===52&&!c.action&&handAction(state)!=='punch'){
     const pack=startPack18();unequip(state);pack18=null;transition18(pack.ac,pack.armed,false);
    }
    if(i===52&&gate18)previous=gate18.last;
-   if(i!==0&&i!==20&&(i!==52||counter))frame(previous+40);
+   if(i!==0&&i!==trigger&&(i!==52||counter))frame(previous+40);
    renderScene16();return [i,now,window.pilot.hero,c.ap,c.action?.t,c.action?.contact,gate18?.elapsed]
   },{i,aim,counter});
   rows.push(row);

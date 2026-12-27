@@ -449,15 +449,16 @@ const maleMotion = (() => {
  // projectile drawn here, anchored to both measured endpoints of the last grip.
  function flight(a){
   if(!a?.mode?.throwing||!a.motion||a.t<a.motion.release||a.contact)return;
-  const z=frame('spear','Throw',4),tip=point(a,z);
+  const row=heading(player.dir,player.row);
+  const cast=window.actorTakes?.projectile(a,playerSkin(),row,origin());
+  const tip=cast?.tip??point(a,frame('spear','Throw',4));
   const f=a.target||activeTarget()||state.combat.foe,t=(a.t-a.motion.release)/(a.wind-a.motion.release);
   const [tx,ty]=targetAimPoint(a.wall||window.traceWall(player,f)||f,a.high);
-  const row=heading(player.dir,player.row);
-  const [u,v,w,h,px,py]=spearFlight[row];
-  const s=armorSize*(playerSkin()==='T51b'?164/170:.94)/232.5;
+  const [u,v,w,h,px,py]=cast?.cell??spearFlight[row];
+  const s=cast?.scale??(armorSize*(playerSkin()==='T51b'?164/170:.94)/232.5);
   ctx.save();ctx.translate(tip[0]+(tx-tip[0])*t,tip[1]+(ty-tip[1])*t-armorSize*.18*Math.sin(t*Math.PI));
   ctx.rotate(facing()*t*.21);
-  ctx.drawImage(sheets.at(-1),u,v,w,h,-px*s,-py*s,w*s,h*s);
+  ctx.drawImage(cast?.image??sheets.at(-1),u,v,w,h,-px*s,-py*s,w*s,h*s);
   ctx.restore();
  }
  // Capture only confirmed lethal crossings. Wind-up uses the already rolled

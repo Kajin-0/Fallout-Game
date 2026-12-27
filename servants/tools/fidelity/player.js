@@ -82,6 +82,20 @@ function registeredTakes(registry){
   }
   return null;
  }
+ // Lock a cast to one registration, including the detached projectile.
+ // If the first paint lacked a plate, finish that throw entirely in F04.
+ const casts=new WeakMap();
+ function casting(a,bank,skin){
+  if(!casts.has(a))casts.set(a,bank?.['spear/Cast']?skin:null);
+  return casts.get(a)===skin&&!!bank?.['spear/Cast'];
+ }
+ function projectile(a,skin,row,base){
+  if(casts.get(a)!==skin||state.appearance)return null;
+  const take=ready.get(skin+'/spear')?.['spear/Cast'];
+  if(!take)return null;
+  const [cell,mark]=take.flight[row],z=armorSize*.94*170/310;
+  return {image:take.image,cell,scale:z/cell[6],tip:[base[0]+mark[0]*z,base[1]+mark[1]*z]};
+ }
  function gear(bank,id,phase,u){
   const name=group(id)+'/'+phase;
   return bank?.[name]?sample(bank,name,u):null;
@@ -131,6 +145,14 @@ function registeredTakes(registry){
   const a=c.action;
   const id=a?.mode?.weapon||maleMotion.held();
   const bank=available(skin,id);
+  if(a?.mode?.throwing&&goods[id]?.weapon?.spearFlight&&a.motion?.release){
+   if(!casting(a,bank,skin))return null;
+   // Keys 0–7 show the implement. Key 8 is the first open hand.
+   const release=a.motion.release;
+   const i=a.t<release?Math.min(7,Math.floor(8*a.t/release)):
+      8+clamp(Math.floor(7*(a.t-release)/(a.span-release)),6);
+   return key('spear/Cast',i);
+  }
   if(!bank){quiet=null;return null}
   if(canRest){const idle=rest(skin,id,bank);if(idle)return idle}
   // The reaction is chosen by counterReaction. Keep the established F04
@@ -155,5 +177,5 @@ function registeredTakes(registry){
   draw(g,skin,row,pose,0,0,h,2);
   g.restore();
  }
- return Object.freeze({prepare,select,draw,discharge,gearFrame});
+ return Object.freeze({prepare,select,draw,discharge,gearFrame,projectile});
 }

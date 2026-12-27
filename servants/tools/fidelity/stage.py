@@ -53,6 +53,9 @@ def register(folder,out,actor,keys):
         hit=next((int(i) for i,v in r['clock']['events'].items() if v=='impact'),None)
         if key=='knife/Thrust':assert 0<hit<len(frames)
         bank[key]=dict(src=str(rel),size=plate['size'],frames=frames,ms=ms,hit=hit)
+        if key=='spear/Cast':
+            if len(frames)!=15 or len(r.get('projectile',[]))!=6:raise ValueError('Missing release')
+            bank[key]['flight']=[[cell(item,plate['size']),item['tip_m']] for item in r['projectile']]
     return bank,files
 
 

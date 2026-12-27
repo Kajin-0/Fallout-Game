@@ -48,6 +48,7 @@ async function run(){
       Math.random=()=>miss?.96:.12;
       restart();hide();setSize(148);
       const c=state.combat;
+      const drops=()=>state.drops.filter(k=>k.id===id).map(k=>[k.qty,k.x,k.y,k.cellIdx]);
       const arm=actor==='Vault'?null:actor.toLowerCase();
       if(arm)state.bag[arm]=1;
       wear(state,arm);
@@ -65,6 +66,7 @@ async function run(){
       must(startCombat(false,c.foe)&&c.turn==='player','engage '+c.turn);
       const r=window.audit={actor,id,d,hz,op,poses:[],cues:[],events:[],where:[player.x,player.y,dest.x,dest.y],
        before:[c.ap,state.hp,c.foe.hp,mag.rounds],appearance:state.appearance};
+      if(op==='cast')r.startStack=[state.bag[id],drops()];
       if(miss){
        player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;
        endTurn();
@@ -79,6 +81,9 @@ async function run(){
       r.info=[a.kind,a.wind,a.span,a.high,a.mode?.name,a.mode?.weapon,a.reaction];
       let last=null;
       for(let i=0;i<2.5*hz&&c.action===a;i++){
+       if(op==='cast'&&!r.release&&a.t>=a.motion.release){
+        r.release=[a.motion.release,a.t,a.contact,state.bag[id],drops()];
+       }
        const pose=pose18(player,c,playerCell(actor,poseFor(player,c)));
        if(last!==pose){
         renderScene16();const hero=window.lastHero;
@@ -88,6 +93,7 @@ async function run(){
        battleTick(1/hz);
       }
       must(a.contact&&r.events.length===1,'contact '+JSON.stringify(r.events));
+      if(op==='cast')r.endStack=[state.bag[id]||0,drops()];
       r.after=[c.ap,state.hp,c.foe.hp,mag.rounds,player.x,player.y,handAction(state)];
       window.audit=null;
       return r;
@@ -100,6 +106,20 @@ async function run(){
        assert.deepEqual(mapped.map(p=>p[0]),[0,1,2,3,4].map(i=>'@pistol/Fire:'+i));
        assert.equal(mapped[1][1],.355);assert.equal(mapped[1][2],true);
        assert.equal(mapped[0][2],false);
+      }
+     }
+     if(op==='cast'){
+      // Sample the first draw on or beyond the immutable release mark.
+      // At 60 Hz F04 reaches 0.44999999999999996 one tick beforehand.
+      assert.equal(r.release[0],.45);
+      assert(r.release[1]>=.45&&r.release[1]-.45<=1/hz+1e-8);
+      assert.deepEqual(r.release.slice(2),[false,1,r.startStack[1]]);
+      assert.equal(r.events[0][1],.68);
+      assert.equal(r.endStack[0],0);
+      assert.equal(r.endStack[1].length,r.startStack[1].length+1);
+      if(process.env.TAKES){
+       assert.deepEqual(r.poses.map(k=>k[0]),Array.from({length:15},(_,i)=>'@spear/Cast:'+i));
+       assert.equal(r.poses[8][1],r.release[1]);
       }
      }
      if(op==='counter'){
