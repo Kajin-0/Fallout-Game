@@ -69,6 +69,22 @@ function conditions(t,r){
   if(one('postage bindBill')){s.waybillFound=true;b.reddingWaybill=1}
   if(id==='rollTwin'){p.foeXP=true;s.heat=1}
   if(id==='windowSleep')d.pillow=1
+  if(one('heel spread eyesFront holdUp softWear')){d.woodenFoot=1;b.whiskey=1}
+  if(one('hidePurse till'))d.knotTally=1
+  if(id==='bleed')s.redCaught=true
+  if(one('tenOut talkOdds'))d.nines=1
+  if(id==='loanInk')d.spikes=1
+  if(id==='opal')b.tunnelMap=1
+  if(id==='oldTag')s.tomaSaved=true
+  if(id==='blindToe')d.faint=1
+  if(one('floatLatch sinkFast dropSound'))d.faint=1
+  if(id==='sinkFast')d.blindToe=1
+  if(id==='cleanPole')d.morningPost=1
+  if(id==='copperSick')b.enclaveFragment=1
+  if(one('silverWrap wireLeft needle'))s.ridgeTracked=true
+  if(id==='needle')d.wireLeft=1
+  if(id==='silverWrap')d.seep=1
+  if(id==='backRoad')b.connarHolotape=1
   if(id==='gentle')s.rep.vaultCity=1
 }
 function build(r,opts={}){
