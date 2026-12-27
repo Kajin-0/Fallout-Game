@@ -389,6 +389,84 @@ window.initServantsModule = function initServantsModule() {
       const tone = reaction === 'good' || reaction === 'bad' ? reaction : 'neutral';
       return [label, action, empathy ? 'empathy-' + tone : ''];
     });
+    const thId = opts?.talkingHead || (ACTIVE_ZONE_ID === 'vcCouncilChamber' && name === 'Councilor Halvorsen' ? 'halvorsen' : '');
+    const thMedia = thId && window.SERVANTS_TALKING_HEADS?.[thId];
+    if (thMedia && thMedia.frame && thMedia.lit) {
+      const voiced = !!(thId === 'halvorsen' && opts?.talkingHeadGreeting && st().chiefServant &&
+        typeof lines === 'string' && lines.includes('Step up to the lectern') && thMedia.voice);
+      const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+      const html = '<div class="th-stage" data-th-id="' + thId + '" data-th-voiced="' + (voiced ? '1' : '0') + '">' +
+        '<div class="th-aperture">' +
+          (voiced
+            ? '<video class="th-media" data-th-video="1" playsinline preload="auto"></video>'
+            : '<img class="th-media" data-th-still="1" alt="' + esc(name) + '">') +
+        '</div>' +
+        '<img class="th-frame" alt="" aria-hidden="true">' +
+        '<div class="th-npc" role="region" aria-label="' + esc(name) + '"></div>' +
+        '<div class="th-caps" aria-label="Caps">$' + (state.caps ?? 0) + '</div>' +
+        '<button type="button" class="th-review" title="Review / Replay (R)" aria-label="Review and replay dialogue"></button>' +
+        '<button type="button" class="th-barter" title="Barter unavailable" aria-label="Barter unavailable"></button>' +
+        '<div class="th-note" aria-live="polite" hidden></div>' +
+      '</div>';
+      show(eyebrow, name, '', replies, html, 'dialogue talkhead2274');
+      const stage = pane.querySelector('.th-stage');
+      stage.querySelector('.th-frame').src = thMedia.frame;
+      const npcBox = stage.querySelector('.th-npc');
+      npcBox.textContent = opts?.narration ? lines : '“' + lines + '”';
+      npcBox.scrollTop = 0;
+      const choicesEl = pane.querySelector('.choices');
+      if (choicesEl) {
+        stage.append(choicesEl);
+        choicesEl.scrollTop = 0;
+      }
+      const noteEl = stage.querySelector('.th-note');
+      let noteTimer = null;
+      const flashNote = msg => {
+        if (!noteEl) return;
+        noteEl.textContent = msg;
+        noteEl.hidden = false;
+        clearTimeout(noteTimer);
+        noteTimer = setTimeout(() => { noteEl.hidden = true; }, 2200);
+      };
+      const vid = stage.querySelector('video[data-th-video]');
+      const still = stage.querySelector('img[data-th-still]');
+      if (still) still.src = thMedia.lit;
+      if (vid) {
+        vid.poster = thMedia.lit;
+        vid.src = thMedia.voice;
+        vid.muted = typeof wantSound === 'boolean' ? !wantSound : false;
+        const replay = () => {
+          if (!modal.open || !stage.isConnected) return;
+          vid.muted = typeof wantSound === 'boolean' ? !wantSound : false;
+          try { vid.currentTime = 0; } catch {}
+          vid.play()?.catch(() => {});
+        };
+        stage.querySelector('.th-aperture').onclick = () => {
+          if (vid.paused || vid.ended) replay();
+          else vid.pause();
+        };
+        stage.querySelector('.th-review').onclick = () => {
+          if (typeof wantSound === 'boolean' && wantSound) audio.play('tick');
+          npcBox.scrollTop = 0;
+          replay();
+        };
+        vid.play()?.catch(() => {});
+      } else {
+        stage.querySelector('.th-review').onclick = () => {
+          audio.play('tick');
+          npcBox.scrollTop = 0;
+          flashNote(name + ' — reviewing dialogue.');
+        };
+      }
+      stage.querySelector('.th-barter').onclick = () => {
+        audio.play('denied');
+        flashNote(name + ' does not barter.');
+        update(name + ' does not barter.');
+      };
+      const firstBtn = choicesEl?.querySelector('button');
+      if (firstBtn) firstBtn.focus({ preventScroll: true });
+      return;
+    }
     show(eyebrow, name, '', replies,
       '<div class="talkrow"><div class="radio"><canvas id="speaker" width="400" height="440"></canvas></div><p>' + (opts?.narration ? lines : '“'+lines+'”') + '</p></div>', 'dialogue');
     const pSkin = opts?.narration || cityCast.has(portraitSkin) || ['Enclave', 'Vault', 'Vest', 'Skirt'].includes(portraitSkin) ? portraitSkin : 'LongHairJacket';
@@ -4440,7 +4518,7 @@ window.initServantsModule = function initServantsModule() {
             awardXP21(85, 'blackmailing Councilor Halvorsen over Guthrie’s murder');
             speakAs('Central Council Chamber   /   Quiet Arrangement', 'Councilor Halvorsen', 'Vault',
               '…Lower your voice, Thirteen. Two hundred caps from my private stipend and your Heat file goes straight into the incinerator. Speak one word about Guthrie on the floor and neither of us walks out clean.',
-              [['Pocket 200 caps.', () => { hide(); update('Blackmailed Councilor Halvorsen (+200 caps, Heat cleared to 0).'); }]]);
+              [['Pocket 200 caps.', () => { hide(); update('Blackmailed Councilor Halvorsen (+200 caps, Heat cleared to 0).'); }]], { talkingHead: 'halvorsen' });
           }, 'bad']);
         }
         if (s.murderStage === 1 && !s.murderOutcome && s.chemDilemma !== 'exposed' && !isNpcDead('permitClerk','vcDowntown')) {
@@ -4455,7 +4533,7 @@ window.initServantsModule = function initServantsModule() {
             awardXP21(60, 'framing Dr. Hollis to please Councilor Halvorsen');
             speakAs('Central Council Chamber   /   Dark Bargain', 'Councilor Halvorsen', 'Vault',
               'A rogue Vault 8 supply officer using clinical sedatives? Tidy… remarkably tidy, Thirteen. Take a hundred caps — Security will arrest Hollis within the hour.',
-              [['Pocket 100 caps.', hide]]);
+              [['Pocket 100 caps.', hide]], { talkingHead: 'halvorsen' });
           }]);
         }
         if (!s.haleOutcome && !isNpcDead('haleEnclave','vcPerimeterRidge') && (state.bag.enclaveHolodisk || state.bag.enclaveFragment || s.metHalden)) {
@@ -4468,23 +4546,23 @@ window.initServantsModule = function initServantsModule() {
             window.refreshZoneMarkers?.();
             speakAs('Central Council Chamber   /   Security Intelligence', 'Councilor Halvorsen', 'Vault',
               'Active Enclave power armor right above our perimeter wall?! Security heavy patrols move at dusk — take one hundred forty caps and a clean Heat slate, Thirteen.',
-              [['Pocket 140 caps.', () => { hide(); update('Sold Relay 04 coordinates to Councilor Halvorsen (+140 caps, Heat 0). Corporal McAllister flees the ridge.'); }]]);
+              [['Pocket 140 caps.', () => { hide(); update('Sold Relay 04 coordinates to Councilor Halvorsen (+140 caps, Heat 0). Corporal McAllister flees the ridge.'); }]], { talkingHead: 'halvorsen' });
           }]);
         }
         if (s.patronCharterFound) {
           corvusOpts.push(['“Wait until you see Citizen Calloway’s Estate Charter under Article IV, Councilor.”', () => speakAs('Central Council Chamber   /   First-Citizen Bloc', 'Councilor Halvorsen', 'Vault',
             'Calloway’s drawer was supposed to be sealed pending probate! Step up to the lectern if you dare — the Council won’t let a dead reformist’s parchment upend Section 9!',
-            [['“We’ll see on the floor.”', hide]]), 'bad']);
+            [['“We’ll see on the floor.”', hide]], { talkingHead: 'halvorsen' }), 'bad']);
         }
         if (s.citizenshipPassed) {
           corvusOpts.push(['“Proconsul Mercer just logged my 100% Citizenship Exam score — try calling me ‘salvage’ under the skylight.”', () => speakAs('Central Council Chamber   /   First-Citizen Bloc', 'Councilor Halvorsen', 'Vault',
             '*His jaw tightens visibly.* A statistical anomaly! Probably tampered with the stylus or popped New Reno chems before sitting down! My emergency stay holds until the gavel drops — step onto the floor and test it if you dare!',
-            [['“See you under the skylight, Halvorsen.”', hide]])]);
+            [['“See you under the skylight, Halvorsen.”', hide]], { talkingHead: 'halvorsen' })]);
         }
         if (isLowInt()) {
           corvusOpts.push(['“You look like angry prune man! Why you yell at me blue pants?”', () => speakAs('Central Council Chamber   /   Apoplexy', 'Councilor Halvorsen', 'Vault',
             '*Turns bright crimson.* “Angry prune”?! Clerk Swanson — double the outer-wall maintenance bid immediately! Put this mutant imbecile behind ten feet of concrete!',
-            [['“Hehe, red face!”', hide]]), 'bad']);
+            [['“Hehe, red face!”', hide]], { talkingHead: 'halvorsen' }), 'bad']);
         }
         corvusOpts.push(['“Section 9 is legalized slavery, Halvorsen — and you’re a petty tyrant.”', () => {
           s.passRevoked = true;
@@ -4493,7 +4571,7 @@ window.initServantsModule = function initServantsModule() {
           audio.play('denied');
           speakAs('Central Council Chamber   /   First-Citizen Bloc', 'Councilor Halvorsen', 'Vault',
             'Insolent piece of salvage! Clerk Swanson — revoke Lot #09’s Inner City Pass immediately! Step out that airlock and Sergeant Stark won’t let you back past the wall!',
-            [['“Try me.”', hide]]);
+            [['“Try me.”', hide]], { talkingHead: 'halvorsen' });
         }, 'bad']);
         corvusOpts.push(['“Save your speech for the gavel.”', hide]);
         return localTalk('chamberCorvus', 'Central Council Chamber   /   First-Citizen Bloc', 'Councilor Halvorsen', 'Vault',
@@ -4502,7 +4580,7 @@ window.initServantsModule = function initServantsModule() {
             : suitExposed()
               ? 'Wearing Vault 13 colors inside First Citizen Lynette’s own Council Chamber… outrageous. Four hundred caps puts you back behind the outer perimeter fence where unclassified salvage belongs, before the NCR ruins this city.'
               : 'Covering your issue jumpsuit won’t change your file, Lot #09. Vault City survived thirty-three years since the Chosen One by keeping strict registry lines, not handing citizenship to every wasteland stray the NCR wants to count.',
-          corvusOpts);
+          corvusOpts, { talkingHead: 'halvorsen', talkingHeadGreeting: true });
       }
       if (id === 'chamberRook') {
         const readyNCR = !s.chiefServant && !!(s.raidLedgerCopied || s.rookBriefed || willingWitness(s));

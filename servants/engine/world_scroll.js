@@ -1329,6 +1329,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   };
 
   window.travelToZone = function travelToZone(zoneId, spawnXY, restoring = false, via) {
+    window.stopTalkingHead2274?.();
+    if (typeof modal !== 'undefined' && modal?.open && modal.classList.contains('talkhead2274')) hide();
     clearFieldSkill();
     const z = window.SERVANTS_ZONES?.[zoneId];
     if (!z || !player) return false;

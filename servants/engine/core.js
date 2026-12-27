@@ -13,7 +13,11 @@ function startAudio(){
 }
 function syncAudio(b){
   wantSound=b;$('#sound').setAttribute('aria-pressed',b);
-  $('#sound use').setAttribute('href',b?'#i-volume':'#i-mute');syncTrack();Ambient21.sync();
+  $('#sound use').setAttribute('href',b?'#i-volume':'#i-mute');
+  if(typeof modal!=='undefined'&&modal){
+    for(const v of modal.querySelectorAll('video[data-th-video]'))v.muted=!b;
+  }
+  syncTrack();Ambient21.sync();
 }
 function toggleSound(){syncAudio(audio.setEnabled(!wantSound));if(wantSound)audio.play('ui')}
 function toggleGrid(){startAudio();gridOn=!gridOn;placeTargets();field.classList.toggle('mapping',gridOn);$('#grid').setAttribute('aria-pressed',gridOn);audio.play('tick');if(ready)renderScene16()}
@@ -61,18 +65,27 @@ function update(line){
   renderVitals();renderSlot();
   $('#pack i').hidden=!state.key&&!state.tag&&!state.searched&&!state.bag.tail;
 }
+function stopTalkingHead2274(){
+  if(typeof modal==='undefined'||!modal)return;
+  for(const v of modal.querySelectorAll('video[data-th-video]')){
+    try{v.pause();v.muted=true;v.currentTime=0;v.removeAttribute('src');v.load();v.remove();}catch{}
+  }
+}
+window.stopTalkingHead2274=stopTalkingHead2274;
 function hide(){
+  stopTalkingHead2274();
   onExit=null;closeYardMenu16();if(modal.contains(document.activeElement))document.activeElement.blur();if(modal.open)modal.close();hint('');window.clearHexCursor2274?.();if(ready)renderScene16();
 }
 function leave(){if(onExit)onExit();else if(!state.ending)hide()}
 function show(eyebrow,title,copy,choices=[],extra='',type='',back=null){
+  stopTalkingHead2274();
   hint('');window.clearHexCursor2274?.();
   modal.className='metal '+type;onExit=back;
   pane.innerHTML='<div class="cap"><div><small>'+eyebrow+'</small><h2>'+title+'</h2></div>'+(state.ending?'':'<button class="close" title="Close (Esc)" aria-label="Close"><svg><use href="#i-close"/></svg></button>')+'</div><div class="body">'+(copy?'<p>'+copy+'</p>':'')+extra+'</div><div class="choices"></div>';
   if($('.close'))$('.close').onclick=leave;
   choices.forEach(([label,action,style],i)=>{
     const b=document.createElement('button');b.className=style||'';
-    if(type==='dialogue' && style?.startsWith('empathy-')){
+    if(type.split(' ').includes('dialogue') && style?.startsWith('empathy-')){
       b.setAttribute('aria-description',{'empathy-good':'Approval','empathy-bad':'Hostility','empathy-neutral':'Neutral'}[style]);
     }
     b.innerHTML='<span class="number">'+(i+1)+'</span><span>'+label+'</span>';
@@ -425,6 +438,8 @@ function menu(){
   syncTrack();
 }
 modal.addEventListener('cancel',e=>{e.preventDefault();if(!modal.classList.contains('bootlock2274'))leave()});
+modal.addEventListener('close',stopTalkingHead2274);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&typeof modal!=='undefined'&&modal)for(const v of modal.querySelectorAll('video[data-th-video]')){try{v.pause()}catch{}}});
 modal.onclick=e=>{if(e.target===modal&&!state.ending&&!modal.classList.contains('bootlock2274')){const b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom){if(modal.classList.contains('inventory'))$('.bag16')?.dismissPopup16?.();else leave()}}};
 $('#grid').onclick=automap16;$('#sound').onclick=toggleSound;
 for(const [id,fn] of Object.entries({pack:openInventory,log,menu,suit:()=>character()})){
@@ -453,6 +468,7 @@ window.addEventListener('keydown',e=>{
    if(k==='c'&&modal.classList.contains('record')&&!modal.classList.contains('charcreate2274')){e.preventDefault();leave();return;}
    if((k==='p'||k==='l'||k==='z')&&/Pip-Boy/i.test(pane.textContent)){e.preventDefault();leave();return;}
    if(k==='s'&&(modal.classList.contains('skilldex')||/Skilldex/i.test(pane.textContent))){e.preventDefault();audio.play('tick');leave();return;}
+   if(k==='r'&&modal.classList.contains('talkhead2274')){e.preventDefault();modal.querySelector('.th-review')?.click();return;}
    if(modal.classList.contains('loot22'))return;
    if(modal.classList.contains('inventory')){const bag=$('.bag16');if(bag&&!bag.contains(e.target))bag.onkeydown(e);return;}
    if(/^[1-9]$/.test(k))$('.choices').children[Number(k)-1]?.click();

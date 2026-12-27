@@ -16,10 +16,12 @@ const sharedPublic = '/home/User/LastDraw-Local/Servants_Of_The_Gate_Slice01.htm
 const privateSfxDir = '/home/User/LastDraw-Local/private-sfx/sfx-20261217';
 const sharedPrivate = '/home/User/LastDraw-Local/private-sfx/Servants_Of_The_Gate_Slice01_Private_SFX.html';
 
-const outPublic = process.argv[2] || sharedPublic;
-const outPrivate = process.argv[3] || sharedPrivate;
+const privateOnly = process.env.GATE_PRIVATE_ONLY === '1' || process.argv.includes('--private-only');
+const args = process.argv.slice(2).filter(a => a !== '--private-only');
+const outPublic = privateOnly ? null : (args[0] || sharedPublic);
+const outPrivate = privateOnly ? (args[0] || sharedPrivate) : (args[1] || sharedPrivate);
 const release = require('./check_release.cjs');
-if ([outPublic, outPrivate].some(f => [sharedPublic, sharedPrivate].includes(path.resolve(f)))) {
+if ([outPublic, outPrivate].filter(Boolean).some(f => [sharedPublic, sharedPrivate].includes(path.resolve(f)))) {
   release.checkBase(root);
 }
 release.checkAssets(root);
@@ -28,10 +30,24 @@ const mimeOf = f => {
   if (f.endsWith('.webp')) return 'image/webp';
   if (f.endsWith('.png')) return 'image/png';
   if (f.endsWith('.jpg') || f.endsWith('.jpeg')) return 'image/jpeg';
+  if (f.endsWith('.mp4')) return 'video/mp4';
   if (f.endsWith('.svg')) return 'image/svg+xml';
   return 'application/octet-stream';
 };
 const toDataUrl = filePath => 'data:' + mimeOf(filePath) + ';base64,' + fs.readFileSync(filePath).toString('base64');
+
+function loadPrivateTalkingHeads() {
+  const dir = process.env.HALVORSEN_R05_DIR;
+  if (!dir) return null;
+  const files = { frame: 'frame.webp', lit: 'lit.png', voice: 'voice.mp4' };
+  const halvorsen = {};
+  for (const [k, name] of Object.entries(files)) {
+    const fp = path.join(dir, name);
+    assert(fs.existsSync(fp), 'Missing HALVORSEN_R05_DIR asset: ' + fp);
+    halvorsen[k] = toDataUrl(fp);
+  }
+  return { halvorsen };
+}
 
 // 1. Inline all art/* references in frames.js, zones.js, and shell.fragment.html
 // Exact duplicates such as the canonical sidearm aliases share one source.
@@ -205,15 +221,18 @@ ${runtime}
 </html>
 `;
 
-const publicHtml = buildHtml('');
-assert(!publicHtml.includes('art/vaultboy/'), 'External character sheet icon in single file');
-assert(!publicHtml.includes('LAST_DRAW_BAKED_SFX ='), 'Public GoFile HTML must contain ZERO private audio');
-fs.mkdirSync(path.dirname(outPublic), { recursive: true });
-release.checkPayload(publicHtml);
-fs.writeFileSync(outPublic, publicHtml);
-const pubSha = crypto.createHash('sha256').update(publicHtml).digest('hex');
-fs.writeFileSync(outPublic + '.sha256', pubSha + '  ' + path.basename(outPublic) + '\n');
-console.log('Public standalone HTML:', outPublic, (Buffer.byteLength(publicHtml) / 1048576).toFixed(2) + ' MB', pubSha);
+if (!privateOnly) {
+  const publicHtml = buildHtml('');
+  assert(!publicHtml.includes('art/vaultboy/'), 'External character sheet icon in single file');
+  assert(!publicHtml.includes('LAST_DRAW_BAKED_SFX ='), 'Public GoFile HTML must contain ZERO private audio');
+  assert(!publicHtml.includes('SERVANTS_TALKING_HEADS ='), 'Public GoFile HTML must contain ZERO private talking heads');
+  fs.mkdirSync(path.dirname(outPublic), { recursive: true });
+  release.checkPayload(publicHtml);
+  fs.writeFileSync(outPublic, publicHtml);
+  const pubSha = crypto.createHash('sha256').update(publicHtml).digest('hex');
+  fs.writeFileSync(outPublic + '.sha256', pubSha + '  ' + path.basename(outPublic) + '\n');
+  console.log('Public standalone HTML:', outPublic, (Buffer.byteLength(publicHtml) / 1048576).toFixed(2) + ' MB', pubSha);
+}
 
 // 2. Also build strictly-local Private SFX edition if private ZIPs exist outside Git
 if (fs.existsSync(path.join(privateSfxDir, 'Weapons.zip'))) {
@@ -272,10 +291,14 @@ if (fs.existsSync(path.join(privateSfxDir, 'Weapons.zip'))) {
       privateCore = privateCore.replace(phrase, phrase.replace('Gold Slouch','All-Clear Signal').replace('Redding','Vault City'));
     }
   }
+  const talkingHeads = loadPrivateTalkingHeads();
   const privHtml = buildHtml(
     'window.LAST_DRAW_BAKED_SFX = ' + JSON.stringify(baked) + ';\n' +
-    'window.LAST_DRAW_BAKED_EXTRAS32 = ' + JSON.stringify(bakedExtras) + ';', privateScore, privateCore
+    'window.LAST_DRAW_BAKED_EXTRAS32 = ' + JSON.stringify(bakedExtras) + ';' +
+    (talkingHeads ? '\nwindow.SERVANTS_TALKING_HEADS = ' + JSON.stringify(talkingHeads) + ';' : ''),
+    privateScore, privateCore
   );
+  fs.mkdirSync(path.dirname(outPrivate), { recursive: true });
   release.checkPayload(privHtml);
   fs.writeFileSync(outPrivate, privHtml);
   const privSha = crypto.createHash('sha256').update(privHtml).digest('hex');
