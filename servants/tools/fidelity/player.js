@@ -334,6 +334,11 @@ function registeredTakes(registry,styled=false){
   if(pose?.[0]==='@')activate(playerSkin(),pose.slice(1).split(':')[0]);
   return pose;
  }
+ // An incoming blow uses the exact playerCell result. The two older
+ // reaction banks have different numbers of keys and repeated holds.
+ // If the first impact lacks a plate, keep the accepted fallback for
+ // that entire response. Damage and direction still belong to F04.
+ const received=new WeakMap();
  function choose(p,c,plain,g,m){
   const canRest=!reduced&&!p.moving&&!plain&&!c.active&&!c.action&&!g&&!m&&supported();
   if(!canRest)quiet=null;
@@ -367,6 +372,14 @@ function registeredTakes(registry,styled=false){
    return shoulder(a,bank,skin);
   }
   if(a?.kind==='pistol'&&heavy(a.mode?.weapon)&&!a.motion)return waist(a,bank,skin);
+  if(!p.moving&&a?.contact&&(a.reaction==='hit1'||a.reaction==='hit2')&&maleMotion.held()===id){
+   const clip=group(id)+'/React',i=plain-200;
+   if(i>=0&&Number.isInteger(i)){
+    const tag=skin+'/'+clip;
+    if(!received.has(a))received.set(a,bank?.[clip]?.frames[i]?tag:null);
+    if(received.get(a)===tag&&bank?.[clip]?.frames[i])return key(clip,i);
+   }
+  }
   if(!bank){quiet=null;return null}
   // Block 10, twelve unarmed exposures. The hand opens on key 4.
   // F04 resolves the item, blast and damage later, at its own .32 mark.

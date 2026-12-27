@@ -33,7 +33,7 @@ def inherited(actor,key):
     # Use the exact source view for native poses. The R10 run in
     # particular has its own heading samples in the accepted bank.
     if actor=='Vault' and key.startswith('@huntingRifle/'):
-        if key.split('/',1)[1].split(':',1)[0] not in ('Draw','Dodge','Unequip'):
+        if key.split('/',1)[1].split(':',1)[0] not in ('Draw','Dodge','Unequip','React'):
             return key[1:]
     return None
 

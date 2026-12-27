@@ -87,7 +87,10 @@ fs.mkdirSync(dir,{recursive:true});
    assert(['claw','sting'].includes(kind));
    assert(t>=w&&t-w<.040001);
   }
-  assert(stats.sounds.includes('dodge'));
+  if(process.env.RECEIVE){
+   assert(!stats.sounds.includes('dodge'));
+   assert(stats.sounds.some(s=>['recoil','brace','armorClang'].includes(s)));
+  }else assert(stats.sounds.includes('dodge'));
   if(process.env.EXPECT_DODGE){
    const keys=[...new Set(rows.map(r=>r[2][2]).filter(v=>String(v).includes('/Dodge:')))];
    assert.equal(keys.length,Number(process.env.EXPECT_DODGE));

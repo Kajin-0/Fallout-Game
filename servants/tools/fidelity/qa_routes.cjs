@@ -57,6 +57,7 @@ async function run(){
      const r=await page.evaluate(({op,actor,id,d,hz,look,trained})=>{
       const must=(v,m)=>{if(!v)throw Error(m+' '+[op,actor,id,d,hz])};
       window.audit=null;
+      const receive=op==='hit1'||op==='hit2';
       const miss=op==='counter',aimed=op==='fire'||op==='aim',burst=op==='burst';
       Math.random=()=>miss?.96:.12;
       restart();hide();Appearance.apply(look);setSize(148);
@@ -70,7 +71,8 @@ async function run(){
       must(actor===playerSkin(),'wear '+playerSkin());
       const dx=t=>t.x-player.x,dy=t=>t.y-player.y;
       const norm=t=>Math.hypot(dx(t),dy(t)*2.31);
-      const opts=cells.filter(t=>norm(t)>1&&toward(dx(t),dy(t))===d).sort((a,b)=>norm(a)-norm(b));
+      const incoming=op==='hit2'?(d+3)%6:d;
+      const opts=cells.filter(t=>norm(t)>1&&toward(dx(t),dy(t))===incoming).sort((a,b)=>norm(a)-norm(b));
       let dest=opts.find(t=>!window.traceChannel(player,t,'interact'));
       let arrival=null;
       if(op==='walk'){
@@ -119,11 +121,11 @@ async function run(){
        must(c.ap===r.before[0]-2,'changed cost '+c.ap);
       }
       if(op==='cast'||op==='lob')r.startStack=[state.bag[id],drops()];
-      if(miss){
+      if(miss||receive){
        player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;
        endTurn();
        for(let i=0;i<3*hz&&!c.action?.reaction;i++)battleTick(1/hz);
-       must(c.action?.reaction==='dodge','counter '+[c.turn,c.action?.kind,c.action?.reaction,c.enemyAP,r.where]);
+       must(c.action?.reaction===(receive?op:'dodge'),'counter '+[c.turn,c.action?.kind,c.action?.reaction,c.enemyAP,r.where]);
       }else{
        attackTarget();
        if(aimed){const part=document.querySelector('[data-part="tail"]');must(part&&!part.disabled,'aim');part.click()}
@@ -157,6 +159,24 @@ async function run(){
       return r;
      },{op,actor,id,d,hz,look,trained});
      report.trials.push(r);
+     if(op==='hit1'||op==='hit2'){
+      assert.equal(r.info.at(-1),op);
+      assert.equal(r.events.length,1);
+      assert.equal(r.events[0][4],0);
+      assert.equal(r.before[3],r.after[3]);
+      assert(r.poses.some(p=>p[2]));
+      const family=({pistol223:'pistol',plasmaPistol:'pistol',sharpenedSpear:'spear',throwingSpear:'spear',
+       ripper:'knife',m60:'heavy',flamer:'heavy',laserRifle:'huntingRifle',combatShotgun:'huntingRifle'})[id]||id;
+      const prior=actor==='Combat'&&['pistol','spear','huntingRifle','smg10'].includes(family);
+      const offset=op==='hit1'?0:actor==='Vault'?6:2;
+      const order=actor==='Vault'?[0,1,2,3,4,5]:[0,1,0];
+      const names=order.map(x=>process.env.TAKES&&!prior?'@'+family+'/React:'+(offset+x):
+                             prior?family+'/React:'+(offset+x):200+offset+x);
+      const received=r.poses.filter(p=>p[2]).slice(0,names.length);
+      assert.deepEqual(received.map(p=>p[0]),names);
+      assert.equal(received[0][1],r.events[0][1]);
+      continue;
+     }
      if(op==='walk'){
       assert.equal(r.movement.length,8);
       assert.deepEqual(r.movement.map(x=>x[0]),[0,1,2,3,4,5,6,7]);
