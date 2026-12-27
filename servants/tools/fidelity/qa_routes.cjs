@@ -344,7 +344,8 @@ async function run(){
        const parts=r.poses.filter(p=>String(p[0]).includes('/Dodge:'));
        const name=id==='ripper'?'knife':['pistol223','plasmaPistol'].includes(id)?'pistol':
         ['m60','flamer'].includes(id)?'heavy':['combatShotgun','laserRifle'].includes(id)?'huntingRifle':id;
-       const n=name==='spear'?11:['huntingRifle','rocketLauncher'].includes(name)?8:9;
+       const n=name==='spear'?11:actor==='T51b'&&['smg10','pistol'].includes(name)?8:
+        ['huntingRifle','rocketLauncher'].includes(name)?8:9;
        assert.deepEqual(parts.map(p=>p[0]),Array.from({length:n},(_,i)=>'@'+name+'/Dodge:'+i));
       }
      }

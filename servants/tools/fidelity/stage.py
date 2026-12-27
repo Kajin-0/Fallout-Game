@@ -139,7 +139,14 @@ def stage(dest,combat,folder,actors,extras,styles=None,animals=None,workwear=Non
             if name=='T51b':
                 for key in group:
                     frames=extra[key]['frames']
-                    expected={'huntingRifle/React':4,'huntingRifle/Dodge':8,'free/Throw':12,'free/Survey':12}
+                    expected={'huntingRifle/React':4,'huntingRifle/Dodge':8,'free/Throw':12,'free/Survey':12,
+                              'huntingRifle/Unequip':9,'pistol/Unequip':11,'pistol/Dodge':8,
+                              'smg10/Unequip':6,'smg10/Dodge':8,'smg10/Inspect':16,
+                              'smg10/Snap':5,'smg10/SnapHigh':5,
+                              'spear/Unequip':10,'spear/Dodge':11,'spear/Idle':12,'spear/Cast':15}
+                    if key in ('smg10/Snap','smg10/SnapHigh'):
+                        if not {'smg10/Snap','smg10/SnapHigh'}<=extra.keys():
+                            raise ValueError('Incomplete powered single shot')
                     # The powered rig has its own bind, clock source and
                     # plate scale. Accept each heavy family as a unit.
                     family=key.split('/')[0]

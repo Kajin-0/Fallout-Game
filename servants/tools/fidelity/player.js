@@ -168,7 +168,7 @@ function registeredTakes(registry,styled=false){
   if(casts.get(a)!==skin||!supported())return null;
   const take=ready.get(skin+'/spear')?.['spear/Cast'];
   if(!take)return null;
-  const [cell,mark]=take.flight[row],z=armorSize*.94*170/310;
+  const [cell,mark]=take.flight[row],z=armorSize*(skin==='T51b'?164:.94*170)/310;
   return {image:take.image,cell,scale:z/cell[6],tip:[base[0]+mark[0]*z,base[1]+mark[1]*z]};
  }
  // Keep one registration through a shot, including the screen position

@@ -23,7 +23,7 @@ def frame(source):
     return np.array(source[:3]),Rotation.from_matrix(np.array(source[3:]).reshape(3,3)).as_matrix()
 
 
-def solve(q,take,low,high):
+def solve(q,take,low,high,fit=None):
     samples=[]
     for i,j in enumerate((0,1,1,6,0)):
         m,row=take[i]
@@ -46,7 +46,7 @@ def solve(q,take,low,high):
         p1,r1=frame(high.meta[j]['prop'])
         g,r=frame(row['prop'])
         axes=r1 @ r0.T @ r
-        side=q.p[5]+np.array([.63+PROFILES[q.name]['elbow']*.3,-.50,-.57])
+        side=q.p[5]+np.array([.63+(fit or PROFILES[q.name])['elbow']*.3,-.50,-.57])
         grip=hold(q,5,g+(p1-p0),axes @ rot(-17),'trigger',side)
         q.prop=(TOOL,grip,axes)
         q.notes.update(grip=grip,butt=grip-back[TOOL]*axes[:,1]+bore[TOOL]*axes[:,2],

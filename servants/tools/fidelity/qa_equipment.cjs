@@ -58,7 +58,7 @@ async function check(){
     const config=await page.evaluate(async ({actor,id,d,hz,live,drawing,look,brow})=>{
      window.checkpoint=null;Math.random=()=>.37;
      restart();hide();Appearance.apply(look);setSize(148);
-     const wearId=actor==='Vault'?null:actor.toLowerCase();
+     const wearId=actor==='Vault'?null:actor==='T51b'?'power':actor.toLowerCase();
      if(wearId)state.bag[wearId]=1;
      wear(state,wearId);
      player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;
@@ -118,7 +118,10 @@ async function check(){
      }
     }
     if(live&&!drawing){
-     for(const [capture,count] of [[stow,cycles[id]],[survey,idle[id]]]){
+     // Armored strips 143-48,55,63,72 have different stow lengths.
+     const plated={pistol:11,smg10:6,spear:10,huntingRifle:9};
+     const length=actor==='T51b'&&plated[id]||cycles[id];
+     for(const [capture,count] of [[stow,length],[survey,idle[id]]]){
       if(count)assert.deepEqual(capture.map(k=>Number(k.split(':')[1])),Array.from({length:count},(_,i)=>i));
      }
     }
