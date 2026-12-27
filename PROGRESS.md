@@ -1,21 +1,22 @@
 # Servants of the Gate | Active progress
 
-Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](MASTER_PLAN.md)
+Updated 2026-12-27 · F04 The Northern Frontier · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
 
-**F04 frozen for verification.** The User authorized a single regional campaign encompassing the fourteen items below. It replaces the older narrow streaming estimate. Legacy demonstrations, Act I, the private kit and earlier saves are compatibility baselines. No F05.
+**F04 · PARTIAL VERIFIED · ready for manual review.** The User authorized a single regional campaign encompassing the fourteen items below. It replaces the older narrow streaming estimate. Legacy demonstrations, Act I, the private kit and earlier saves are compatibility baselines. No F05.
 
 | Field | Active record |
 |---|---|
-| Owner | F04 · `feature/f04-northern-frontier` in the isolated `gate-f04-frontier` checkout |
+| Branch | `feature/f04-northern-frontier` · work isolated from the original main during development. The final source and remote references are in the private RESULT.txt. |
 | Starting revision | Main, origin/main and live GitHub confirmed `9afa68ca68ff7970782a691a9afcc63441cd21a4`. F03 application `c2816d7` |
 | Clock | 2026-12-26 11:00:11 UTC, epoch 1798282811. Freeze 23:30:11 UTC. Candidate 2026-12-27 00:30:11 UTC. Stop 01:00:11 UTC, epoch 1798333211 |
 | Private trial | `F04.HGbVkxKW` · LAUNCH_BRIEF.md, BACKLOG.md, CAMPAIGN_STATE.json, ACCEPTANCE_MATRIX.md, RECOVERY.md, logs and proof |
 | Order | 01 performance, 02 journey, 03 streaming, 04 travel, 05 encounters, 06 Auction, 07 Gecko, 08 Modoc, 09 Mapper, 10 kit, 11 schedules, 12 tactics, 13 optional Gate and Courtyard, 14 Redding |
 | Application | `70d9cf7985f38e1ec100fe2ef17dfc18507343d9` · [campaign and records](servants/mapper/frontier/README.md) · [Mapper](servants/mapper/README.md) · [local measurements](servants/mapper/PERFORMANCE.md) |
 | Review | One shared offline installation and two review archives. See the private LAUNCH.txt and RESULT.txt. Source requires a separate local kit. |
-| Next | Finish the application checks and final synchronization. |
+| Result | 02–14 passed their chapter checks with the limits recorded below. 01 remains partial. The sustained movement-stall target was missed. Windows execution and art approval remain open. |
+| Next | Play the installed chapter, compare the two Gate layouts, try a saved F5 edit and export the desktop timing run. The original Gate remains the default. |
 
 ### F04 evidence
 
@@ -118,6 +119,16 @@ Updated 2026-12-26 · F04 The Northern Frontier · [Master plan and F01 brief](M
 - 23:25 UTC · +745 min · At the User's request, reviewed and pushed a source checkpoint to `feature/f04-northern-frontier`. Confirmed the live branch at `90a1bbe27939fba81e7796d22f4c5801de648c04`. The review covered 71 commits, 230 changed paths and 582 text blobs. The kit registration table contains source coordinates, labels and hashes.
 
 - 23:30 UTC · +750 min · Features frozen. Tested application `70d9cf7`, tree `0c6d5ad871488b745d902f936c44b1005aa9283f` under `servants`. The shared 513,031,384-byte archive installs 529,443,067 file bytes. Linux native and Python launches from a directory with spaces and non-ASCII text each served 4,855 file addresses including 174 aliases. Both matched the digests and returned 179 conditional cache hits. Opening the package's HTML directly bypasses those aliases. Use a launcher. The same three sets of 1,000 guard exchanges then matched the original district and frozen source calculations. The seed 227404 village, edit instructions and changed project from the current application exactly matched the atlas downloads.
+
+- 23:45 UTC · +765 min · All 23 district test programs passed on the frozen source, including the six reproduced failures. Tests retained the two distinct death sounds, draw and recovery checks, 13 district IDs and appearance isolation. The extracted application passed all 13 regional editor programs. An independent village import used the same bytes as the atlas, saved and reopened an edit, reached the merchant and irrigation track and preserved the original. At Modoc, a shot broke the lamp and changed its cover. The alternate watch, payment once, harvest dates and stripped crossing survived restarts.
+
+- 23:51 UTC · +771 min · Matched district runs on `70d9cf7` reached the same story objects and equipment in both layouts. Five pilot checks covered 27 assertions, including the 21:00 handover, access denial, independent roof cuts, courtyard F5 and an ordinary playthrough from the alternate Gate to Dry Wells. The restart retained the claimant and appeal at minute 5,641. Original Gate remains the default. The Mile Nine comparison preserved timing, path, direction, AP and idle through 2,328 simulated ticks. In the installed Dry Wells game a witness walked to report theft, the regular counter closed and reopened, and re-entry at night restored the sleeping worker.
+
+- 2026-12-27 00:01 UTC · +781 min · On the extracted build, the 47 regional checks in the second lane passed. The older town survey then entered 14 rooms, reached four merchants and checked 25 container addresses, including locked stock. A new browser recovered the underground save, equipment, shop inventory and unlocked door. Editing the same settlement added a solid handcart, changed 3,984 rendered pixels in F5 and left the saved journey intact. Live fire tests spent 5 AP on each shot. The panel and closed door stopped damage. Opening the door restored a clear lane.
+
+- 2026-12-27 00:05 UTC · +785 min · Both final lanes exited successfully. All 152 timed commands on the frozen application passed. These covered all 102 Mapper programs (77 QA programs and 25 core tests) and 23 distinct district programs. The totals include repeated configurations and separate checks on source and extraction. The ten-leg journey and prisoner route are documented separately. The full 396-command ledger retains ten earlier failures with their corrections. See the private Coverage.json, Release-tests.csv, Trials.csv and Regressions.md.
+
+- The application in the shared game and Mapper archive remains `70d9cf7985f38e1ec100fe2ef17dfc18507343d9`. Subsequent commits cover the public plan and tracker only. The other two archives provide the offline atlas and 13 silent browser recordings totaling 43:29.36. They include earlier checkpoints and alternate branches of play. See WATCH.md for the cuts and RESULT.txt for tested revisions, launch instructions, performance caveats, audit records and remaining review.
 
 ## F03 archive
 
