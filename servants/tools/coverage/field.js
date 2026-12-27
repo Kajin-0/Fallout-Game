@@ -118,8 +118,10 @@ function fieldClips(data){
   if(!bank)return;
   if(!['smg10','combatShotgun','huntingRifle'].includes(id)){
    const weapon=goods[id]?.weapon;
-   if(bank.Chunk&&hasTrait21('bloodyMess')&&weapon?.capacity&&!weapon.energy)return load(bank.Chunk);
-   return;
+   if(!weapon?.capacity||weapon.energy)return;
+   const chunk=bank.Chunk&&hasTrait21('bloodyMess')?load(bank.Chunk):null;
+   if(weapon.burst&&bank.Ripped)return Promise.all([load(bank.Ripped),chunk]);
+   return chunk;
   }
   const jobs=[load(bank.Ripped)];
   if(hasTrait21('bloodyMess')){
@@ -179,6 +181,12 @@ function fieldClips(data){
   // the selected target, an animation key or a still-pending roll.
   const hit=a.result;
   const weapon=goods[a.mode?.weapon]?.weapon;
+  if(cue==='deathBurst'&&a.kind==='pistol'&&a.mode?.burst&&weapon?.burst&&!weapon.energy&&
+     a.contact&&hit?.hit&&!hit.fumble&&hit.hits>=2&&hp>0&&hit.damage>=hp){
+   if(native(t,'Ripped'))t.terminalPose='Ripped';
+   else commit(t,'Ripped');
+   return;
+  }
   if(cue!=='deathChunk'||a.kind!=='pistol'||!weapon?.capacity||weapon.energy||
      a.mode.throwing||a.mode.thrust||!a.contact||!hit?.hit||hit.fumble||
      !hit.critical||!(hp>0&&hit.damage>=hp))return;

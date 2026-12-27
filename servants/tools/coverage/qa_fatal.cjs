@@ -4,6 +4,7 @@
 // workwear and a controlled Gate cast to cover the other uniforms.
 const {field}=require('./field.cjs'),assert=require('node:assert/strict'),fs=require('node:fs');
 function driver(){
+ const rippedCount=skin=>skin==='Peasant'?23:skin==='Vault13Female'?21:22;
  const sound=audio.play.bind(audio),terminal=fieldMotion.terminal,paint=drawHumanCombatant,
        city=fieldMotion.city,area=fieldMotion.areaPlate;
  let run,capture;
@@ -13,7 +14,7 @@ function driver(){
   return draw.apply(this,args);
  };
  castFrame=function(g,skin,d,key,...args){
-  if(capture&&g===ctx&&/^body\/(Chunk|Explode):/.test(key))run.native=[key,d,args[3]||''];
+  if(capture&&g===ctx&&/^body\/(Chunk|Explode|Ripped):/.test(key))run.native=[key,d,args[3]||''];
   return actor(g,skin,d,key,...args);
  };
  audio.play=(key,...a)=>{
@@ -25,7 +26,8 @@ function driver(){
   const used=terminal(g,t,...a);
   if(used&&run&&run.t===t&&g===ctx){
    const key=t.terminalPose??t.death?.terminalPose,first=key==='Chunk'?1:0;
-   const i=Math.min(first?21:t.skin==='Vault'?18:16,Math.floor(((t.fallT??2)+1e-7)/.095)+first),d=t.downDir??t.dir;
+   const last=key==='Ripped'?rippedCount(t.skin)-1:first?21:t.skin==='Vault'?18:16;
+   const i=Math.min(last,Math.floor(((t.fallT??2)+1e-7)/.095)+first),d=t.downDir??t.dir;
    if(first||t.skin==='Vault'){
     if(run.native?.[0]!=='body/'+key+':'+i||run.native[1]!==d||run.native[2]!==run.look)
      throw Error('native phase or identity '+JSON.stringify(run.native));
@@ -93,7 +95,7 @@ function driver(){
    const w=goods[id].weapon;
    state.profile.skills={...state.profile.skills,[w.skill]:120};
    if(!equip(state,id,0))throw Error('equip');
-   mag=weaponState(id);mag.gunMode=0;mag.rounds=w.capacity;
+   mag=weaponState(id);mag.gunMode=spec.volley?3:0;mag.rounds=w.capacity;
    if(!bullet&&!direct){
     f=yard?getNpcCombatant('courtyardTrader','outerCourtyard'):c.foe;
     const p=cell.near.find(p=>!window.traceChannel(player,p,'shot')&&!window.traceChannel(p,t,'damage')&&p!==player.cell&&(yard||p.x>player.x));
@@ -105,6 +107,7 @@ function driver(){
    if(!startCombat(false,f))throw Error('start');
    attackTarget(false,f);
    if(c.action?.mode?.weapon!==id)throw Error('no '+id+' '+c.action?.kind);
+   if(spec.volley)rules.volley=[c.action.mode.burst,c.action.mode.shots];
    rules.action=[c.action.kind,c.action.wind,c.action.span,c.ap];
    if(direct)rules.primary=[c.action.mode.energy,c.action.mode.weapon,c.action.mode.throwing];
    if(!cold)await fieldMotion.prime(f,id);
@@ -155,7 +158,8 @@ function driver(){
   };
  };
 }
-field(async({page,still,save,args})=>{
+module.exports={driver};
+if(require.main===module)field(async({page,still,save,args})=>{
  const [previous,types='mine,fragGrenade,pistol',suits='Combat,Metal,Jacket,Leather,Peasant,T51b,Vault13Female']=args;
  const prior=previous==='base'?null:JSON.parse(fs.readFileSync(previous));
  const record=process.env.CAPTURE==='1',rows=[],cases=[];
