@@ -1339,6 +1339,12 @@ function gunPose18(name,i){
 }
 function pose18(p,c,plain){
  if(p===player&&(motion20||gate18?.gear||c.action||plain&&!p.moving))maleMotion.interrupt();
+ // A registered plate can change presentation only. The combat state,
+ // hit markers, hand slots, gate and movement clocks still belong to F04.
+ if(p===player&&window.actorTakes){
+  const pose=window.actorTakes.select(p,c,plain,gate18,motion20);
+  if(pose!=null)return pose;
+ }
  if(motion20)return motion20.pose;
  if(gate18?.gear)return maleMotion.swap(gate18);
  const a=c.action,special=maleMotion.actionPose(a);

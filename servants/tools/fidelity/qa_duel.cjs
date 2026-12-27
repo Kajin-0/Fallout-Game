@@ -1,0 +1,95 @@
+'use strict';
+// Offline comparison fixture. Only starting inventory, opponent position,
+// animation frame inputs and the random source are controlled. Use the real
+// selection, hit roll, damage, audio, contact callback and paint routines.
+const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const [file,dir,id='ripper',armor='',aim='0',roll='0.12']=process.argv.slice(2);
+fs.mkdirSync(dir,{recursive:true});
+(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage','--no-default-browser-check','--autoplay-policy=no-user-gesture-required']});
+ let start=Date.now();
+ try{
+ const online=file.startsWith('http');
+ const p=await b.newPage({offline:!online,viewport:{width:1536,height:896},deviceScaleFactor:1});
+ const errors=[],network=[];
+ p.on('pageerror',e=>{errors.push(e.message.slice(0,250));console.error('script',errors.at(-1))});
+ p.on('console',e=>{if(e.type()==='error')console.error(e.text().slice(0,160))});
+ await p.route(/^https?:/,r=>{const u=new URL(r.request().url());if(online&&u.origin===new URL(file).origin)return r.continue();network.push(u.origin);return r.abort()});
+ await p.goto(online?file:pathToFileURL(file).href,{timeout:120000});
+ await p.waitForFunction(()=>typeof ready!=='undefined'&&ready,null,{timeout:120000});
+ const load=Date.now()-start;console.log('loaded',load,file.split('/').at(-1));
+ const info=await p.evaluate(({id,armor,roll})=>{
+  const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>f===frame?0:raf(f);
+  if(window.GateMotionLab||maleMotion.demo)throw Error('lab');
+  Math.random=()=>+roll;restart();hide();setSize(148);
+  if(armor){state.bag[armor]=1;wear(state,armor)}else wear(state,null);
+  const t=cells.find(t=>t.y===player.y&&t.x===player.x+84);
+  if(!t)throw Error('no cell');
+  Object.assign(state.combat.foe,{cell:t,x:t.x,y:t.y,engaged:true,hp:1500});
+  const log=window.pilot={sounds:[],impact:[],start:[player.x,player.y,t.x,t.y],hero:null};
+  const old=drawCast,hit=makeImpact,sound=audio.play.bind(audio);
+  drawCast=(...a)=>{if(a[6])log.hero=a.slice(0,6);return old(...a)};
+  makeImpact=a=>{const before=state.combat.foe.hp;const res=hit(a);log.impact.push([a.kind,a.t,a.wind,before,state.combat.foe.hp]);return res};
+  audio.play=(key,...args)=>{log.sounds.push(key);return sound(key,...args)};
+  state.bag[id]=1;state.active=0;
+  const pack=startPack18();if(!equip(state,id,0))throw Error('equip');
+  weaponState().rounds=goods[id].weapon.capacity;pack18=null;
+  transition18(pack.ac,pack.armed,false);renderSlot();renderScene16();
+  const rect=ctx.canvas.getBoundingClientRect();
+  return {id,skin:playerSkin(),mode:mode18(id,state.combat.foe),appearance:state.appearance,hand:handAction(state),start:log.start,hero:log.hero,view:[rect.x,rect.y,rect.width,rect.height,ctx.canvas.width,ctx.canvas.height],gear:gate18?.duration};
+ },{id,armor,roll});
+ console.log('fixture',JSON.stringify(info));
+ await p.waitForTimeout(120);
+ const rows=[];
+ for(let i=0;i<80;i++){
+  let row=await p.evaluate(({i,aim})=>{
+   const c=state.combat;
+   if(i===0){previous=performance.now();if(gate18){gate18.elapsed=0;gate18.last=previous}}
+   if(i===20){
+    if(!startCombat(false,c.foe)||c.turn!=='player')throw Error('start combat');
+    weaponState().gunMode=+aim?1:0;window.pilot.ap=c.ap;
+    attackTarget();
+    if(+aim)document.querySelector('[data-part="tail"]').click();
+    if(!c.action)throw Error('no action '+JSON.stringify([handAction(state),c.turn,c.ap,player.moving]));
+    window.pilot.action=[c.action.kind,c.action.wind,c.action.span,c.action.part,c.action.mode?.weapon];
+   }
+   if(i===52&&!c.action){
+    const pack=startPack18();unequip(state);pack18=null;transition18(pack.ac,pack.armed,false);
+   }
+   if(i===52&&gate18)previous=gate18.last;
+   if(i!==0&&i!==20&&i!==52)frame(previous+40);
+   renderScene16();return [i,now,window.pilot.hero,c.ap,c.action?.t,c.action?.contact,gate18?.elapsed]
+  },{i,aim});
+  rows.push(row);
+  if(!process.env.NO_FRAMES){
+   const [x,y,w,h,vw,vh]=info.view,[px,py]=info.start;
+   const clip={x:Math.max(0,Math.min(1536-640,Math.round(x+px*w/vw-265))),y:Math.max(0,Math.min(896-420,Math.round(y+py*h/vh-280))),width:640,height:420};
+   await p.screenshot({path:path.join(dir,'f'+String(i).padStart(3,'0')+'.png'),clip,timeout:15000});
+  }
+ }
+ const stats=await p.evaluate(()=>window.pilot);
+ const report={info,hz:25,roll,errors,network,load,rows,stats,elapsed:Date.now()-start};
+ fs.writeFileSync(path.join(dir,'pilot.json'),JSON.stringify(report,null,1));
+ console.log('actual game',JSON.stringify(stats),'poses',JSON.stringify([...new Set(rows.map(r=>r[2][2]))]));
+ assert.equal(stats.impact.length,1);assert.equal(stats.impact[0][1],stats.impact[0][2]);
+ if(id==='ripper'){
+  assert.equal(stats.action[4],id);
+  assert.equal(info.mode.thrust,true);
+  assert.equal(info.mode.throwing,false);
+  if(process.env.EXPECT_BLADE){
+   const poses=rows.map(r=>r[2][2]);
+   assert(!poses.some(p=>String(p).includes('Slash')||String(p).includes('Throw')));
+   assert.deepEqual([...new Set(poses.slice(20,49).filter(p=>String(p).startsWith('@knife/Thrust')))],
+    Array.from({length:10},(_,i)=>'@knife/Thrust:'+i));
+   const first=rows.find(r=>r[5]);
+   assert.equal(first[2][2],'@knife/Thrust:4');
+   for(const k of ['Equip','Unequip'])assert(poses.includes('@knife/'+k+':4'));
+  }
+  assert.equal(stats.ap-rows[20][3],+aim?5:4);
+  assert.equal(stats.action[1],+aim?.355:.29);
+  assert.equal(stats.action[2],+aim?1.01:.875);
+  assert.equal(rows.at(-1)[2][2],0);
+ }
+ assert.deepEqual(errors,[]);assert.deepEqual(network,[]);
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

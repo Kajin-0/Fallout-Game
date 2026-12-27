@@ -1,0 +1,82 @@
+"""Build selected registered action plates for a private playable overlay.
+
+Each take is resolved from a versioned control bank. The attached implement
+participates in the same depth pass and ground light as the body.
+"""
+import argparse
+import json
+from pathlib import Path
+import os
+import time
+
+import numpy as np
+from action_bake import Baker, bake, pack, receipt, valid
+from project_rig import LockedRig
+from tracks import load_takes, digest, encode, file_hash, revision
+from armory import blade
+
+
+class PlayerBaker(Baker):
+    def render(self, layer=None):
+        if self.r.prop is not None and self.r.prop[0]=='knife':
+            self.r.accessory=blade
+        return super().render(layer)
+
+
+def render(root, folder, dest, actor, keys, scale, sample):
+    start=time.monotonic()
+    dest=dest/actor
+    dest.mkdir(exist_ok=True,parents=True)
+    entries=json.loads((folder/actor/'manifest.json').read_text())['entries']
+    takes=load_takes(folder/actor)
+    rig=LockedRig(root,actor)
+    if actor!='Vault':
+        assert file_hash(Path(os.environ['O'])/(actor+'.image'))==rig.source.map_digest
+    b=PlayerBaker(rig)
+    b.ppm*=scale
+    stamp=receipt(rig,b)
+    stamp['overlay']={p.name:file_hash(p) for p in (Path(__file__),Path(__file__).with_name('armory.py'))}
+    n=cached=0
+    for key in keys:
+        entry=entries[key]
+        if entry['mode']=='withheld registration' or key.startswith('body/'):
+            raise ValueError('Take requires separate verification')
+        take=takes[key]
+        assert revision(take)==entry['revision']
+        pick=sample if sample else list(range(len(take)))
+        frames=[take[i] for i in pick]
+        sig=digest([stamp,key,entry['revision'],pick])
+        prefix=key.replace('/','-')
+        index=dest/(prefix+'.json')
+        if valid(index,sig,dest):
+            cached+=1
+            continue
+        result,images=bake(rig,b,key,frames)
+        audit=rig.audit()
+        assert result['head_local']<1e-8 and result['head_raster']<.00001
+        assert all(f['lowest']>=-.005 for f in result['samples']),result['minimum']
+        page=pack(dest/(prefix+'-'+sig[:12]+'.webp'),images)
+        result.update(signature=sig,actor=actor,key=key,revision=entry['revision'],atlas=page,
+                      clock=entry['clock'],verification=stamp,keys=pick,partial=bool(sample),
+                      prop='ripper' if key.startswith('knife/') else key.split('/')[0])
+        tmp=index.with_suffix('.new')
+        tmp.write_text(encode(result)+'\n')
+        tmp.replace(index)
+        n+=len(pick)
+        print(actor,key,'x',len(pick),'bytes',page['bytes'],'floor mm',round(result['minimum']*1000,3),
+              'head microns',round(result['head_raster']*1e6,4),'sec',round(time.monotonic()-start,2),flush=True)
+    print(actor,n,'keys baked',cached,'actions reused',flush=True)
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    for name in ('masters','folder','dest'):
+        p.add_argument(name,type=Path)
+    p.add_argument('actors',nargs='+')
+    p.add_argument('--keys',nargs='+',required=True)
+    p.add_argument('--scale',type=float,default=1.)
+    p.add_argument('--sample',type=int,nargs='+')
+    args=p.parse_args()
+    if not 0.4<=args.scale<=1.5: p.error('Use 0.4 to 1.5 density')
+    for actor in args.actors:
+        render(args.masters,args.folder,args.dest,actor,args.keys,args.scale,args.sample)

@@ -307,6 +307,7 @@ const maleMotion = (() => {
   return humanFrames[skin][k][i][row];
  }
  async function load(){
+  await window.actorTakes?.initial();
   if(window.installMapperBanks){
    sheets.length=humanSheets.length;
    runPages.length=runSheets.length;
@@ -354,6 +355,7 @@ const maleMotion = (() => {
   combatPages.blit(g,sheets.at(-2),u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
  }
  function draw(g,skin,row,pose,x,y,h){
+  if(pose[0]==='@')return window.actorTakes.draw(g,skin,row,pose,x,y,h);
   const [page,u,v,w,a,ox,oy]=rect(skin,row,pose),s=h/232.5/(skin==='Vault'?1.5:1);
   const image=(pose.includes('/Run:')?runPages:sheets)[page];
   if(!image)throw Error('Unavailable motion page '+[skin,pose,row,page].join('/'));
@@ -545,6 +547,7 @@ const maleMotion = (() => {
   g.restore();
  }
  function shade(g,skin,row,pose,h){
+  if(pose[0]==='@')return window.actorTakes.draw(g,skin,row,pose,0,0,h,true);
   const cell=humanLayers[skin]?.shadows[pose]?.[row];
   if(!cell)return false;
   overlay(g,skin,cell,h);return true;
