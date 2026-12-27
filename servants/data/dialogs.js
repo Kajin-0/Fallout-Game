@@ -445,6 +445,9 @@ window.initServantsModule = function initServantsModule() {
     return null;
   }
   window.matchTalkingHeadLine = matchTalkingHeadLine;
+  window.speakFieldHead2274 = (heading, title, lines, choices, actor) =>
+    speakAs(heading, title, actor.skin, lines, choices, {talkingHead: actor.id, narration:true, actor});
+
 
   let conversationActor;
   function speakAs(eyebrow, name, portraitSkin, lines, choices, opts = null) {

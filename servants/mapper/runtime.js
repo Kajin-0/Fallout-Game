@@ -149,6 +149,13 @@
   };
   const escape=text=>String(text??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   function tell(heading,title,copy,choices,kind='',back,actor){
+    // Gecko P02 / W08. Keep narration and quest-specific prefixes visible.
+    if (kind === 'dialogue' && actor?.id === 'g-dottie' && !actor.dead &&
+        window.SERVANTS_TALKING_HEADS?.[actor.id]?.frame && window.SERVANTS_TALKING_HEADS[actor.id].lit &&
+        typeof window.speakFieldHead2274 === 'function') {
+      return window.speakFieldHead2274(escape(heading),escape(title),copy,
+        choices.map(([label,...rest])=>[escape(label),...rest]),actor);
+    }
     show(escape(heading),escape(title),escape(copy).replaceAll('\n','<br>'),
       choices.map(([label,...rest])=>[escape(label),...rest]),'',kind,back);
     if (kind === 'dialogue' && actor) drawDialogueWorld2274(actor);
