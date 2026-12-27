@@ -31,10 +31,11 @@ FAMILY={'ripper':'knife','m60':'heavy','flamer':'heavy','combatShotgun':'hunting
         'molotov':'free','fragGrenade':'free'}
 FIRST={'knife':29,'spear':51,'pistol':59,'smg10':67,'huntingRifle':76,
        'heavy':85,'rocketLauncher':103}
-OPERATION={'single':'Single shot','burst':'Burst','fire':'Aimed shot','cast':'Throw',
+OPERATION={'reach':'Thrust at two hexes','reachAim':'Aimed thrust at two hexes',
+           'single':'Single shot','burst':'Burst','fire':'Aimed shot','cast':'Throw',
            'lob':'Throw','counter':'Dodge','hit1':'Hit from front','hit2':'Hit from rear',
            'idle':'Idle','walk':'Walk','draw':'Draw','stow':'Stow','brow':'Brow wipe'}
-ORDER=('single','burst','fire','cast','lob','draw','idle','brow','walk','counter','stow','hit1','hit2')
+ORDER=('single','reach','reachAim','burst','fire','cast','lob','draw','idle','brow','walk','counter','stow','hit1','hit2')
 RIFLES=('combatShotgun','huntingRifle','laserRifle')
 
 
@@ -371,6 +372,8 @@ def describe(op,item):
         'hit2':'End turn facing away and take a hit. The source is an unarmed body reaction.',
         'burst':'Load the weapon, select Burst and attack.',
         'fire':'Select Aim and target the tail. The printed sheet is the class reference. Height follows the existing game target.',
+        'reach':'Attack with a spear across two clear hexes. Target depth selects the available reach.',
+        'reachAim':'Select Aim and the tail across two clear hexes. Contact is frame 3 in the game and the reference.',
         'single':'Choose the default attack on a legal target.'
     }
     return verb,notes[op]
