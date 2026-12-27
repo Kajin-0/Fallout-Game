@@ -13,7 +13,7 @@ function fixture({raw,zone='processingGate',stats={},skills={},roll=1,dead=[],tr
   const api={
     zone:()=>zone,player:()=>p,stat:k=>stats[k]??5,low:()=>(stats.intelligence??5)<4,
     trait:key=>traits.includes(key),skill:k=>skills[k]??20,
-    dead:(k,z=zone)=>dead.includes(k)||dead.includes(z+':'+k),
+    dead:(k,z=zone)=>dead.includes(k)||dead.includes(z+':'+k)||!!p.npcCombat?.[z+':'+k]?.dead,
     cell:(k,v)=>{s.solidarity[k]=(s.solidarity[k]||0)+v;api.standing('stacks',Math.sign(v));},
     heat:n=>s.heat=Math.min(10,Math.max(0,s.heat+n)),
     work:n=>{const day=Math.floor(p.clockMin/1440);p.clockMin+=n;s.day=Math.min(3,s.day+Math.floor(p.clockMin/1440)-day);},

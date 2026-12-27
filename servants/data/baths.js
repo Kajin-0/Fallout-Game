@@ -9,6 +9,7 @@
   const help=c=>open(c) && c.d.pillow;
   const credit={quest:'bed',xp:60,reason:'settling Edie’s rent',apply:c=>{c.d.pegHeld=0;}};
   const fates={
+    dryWatch:'Edie has the warm room until they find someone to take Tessa’s shift.',
     piecemeal:'Edie has the small room for eight nights. I took a finder’s fee out of her ten.',
     mirrorType:'Ione’s son lost a pigeon loft. Edie got her own room.',
     secondShift:'Edie sews for the dead. The clinic sees she gets a bunk.',
@@ -79,6 +80,7 @@
     {id:'frontDoor',when:c=>['rent','winter','morgue','press','windowSleep'].includes(c.q.bed),
       ask:'“Did you go back for supper?”',simple:'“Dinner good?”',
       line:c=>({rent:'I used the front. Stood there with the knocker in my hand for ten minutes.',
+        windowSleep:'Her boy let me in. Never once asked me to fetch him anything. I nearly cried into the soup.',
         winter:'We ate in the kitchen. The children will be pleased.',morgue:'I did. She asked about work. Conversation died right there.',
         press:'You frightened her. If you ever need that back way through the clinic, go around.'})[c.q.bed]}
   ]);

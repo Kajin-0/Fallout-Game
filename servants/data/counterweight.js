@@ -89,6 +89,7 @@
     title:'Thirty pounds of road',done:!!c.q.freight,failed:c.q.freight==='missed',
     note:({weighedIn:'Mira was paid for the whole load.',payPave:'We put the road back down outside the beds.',
       ownCut:'I took the loader’s wages.',shutUp:'The master paid me to keep quiet. Mira lost the job.',
+      crew:'Mira got eight caps and an hour off. It came out of my pocket.',
       missed:'No wages due. The freight account closed.'})[c.q.freight]||(
         c.q.lift==='guiltLoad'?'We guessed thirty pounds. I can try the caravan master in the yard from the second day.':
         c.q.lift?'Thirty pounds of street cobbles. The master is in the Courtyard from the second morning.':

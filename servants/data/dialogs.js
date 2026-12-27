@@ -2218,7 +2218,7 @@ window.initServantsModule = function initServantsModule() {
         && !(id==='caravanMira' && (isNpcDead('courtyardTrader',zoneId)||
           state.dog?.dead&&state.dog.reported&&getNpcCombatant(id)?.alerts?.[state.dog.key]===2))
         && !(id==='tessaStacks' && state.bag.notarySeal && !s.sealDelivered)
-        && !(id==='vexStacks' && s.manifoldStatus==='sabotaged' && !s.bellRelayReported)
+        && !(id==='vexStacks' && s.manifoldStatus==='sabotaged' && !s.bellRelayReported && !isNpcDead('walker21','processingGate'))
         && !state.npcCombat?.[npcKey(zoneId,id)]?.shaken
         && life.contact(id,{name:zActor.name,skin:zActor.skin,line:'What is it?'})) return;
     if (zActor?.ambientRole) {
@@ -3895,13 +3895,15 @@ window.initServantsModule = function initServantsModule() {
         else if (s.raidLedgerDelivered) parts.push('Marta Kowalski and Tessa circulated copied pages of the Acquisition Raid Ledger across The Stacks, turning hushed rumors into signed petitions.');
         else parts.push('Without hard proof from the Processing Annex, Marta Kowalski kept The Ledger quiet behind bolted doors, biding her time before the NCR vote.');
 
-        if (pellDead) parts.push('After Old Sneed’s murder, The Gate runners scattered into the dark tunnels, leaving Connar’s chalk routes unmarked.');
+        if (s.districtLife?.acts?.singleFile) parts.push('After Sneed died, somebody left white arrows on the drain. Nobody offered to lead a party through. Single travelers knew where to turn.');
+        else if (pellDead) parts.push('After Old Sneed’s murder, The Gate runners scattered into the dark tunnels, leaving Connar’s chalk routes unmarked.');
         else if (s.manifoldStatus === 'sabotaged') parts.push('With the Gecko bypass blown out by voltage surges, Old Sneed sealed the Stacks cellar for good.');
         else if ((s.manifoldStatus === 'mapped' || state.bag.tunnelMap) && gone('tunnelRunner','maintenanceTunnels'))
           parts.push('Old Sneed walked the culvert alone. Without Trix there was room for one stretcher a night. People started keeping count.');
         else if (s.manifoldStatus === 'mapped' || state.bag.tunnelMap) parts.push('Beneath the brick avenues, Old Sneed and Trix ran lantern-lit caravans through the oiled Gecko culvert, smuggling families out past the outer turrets.');
 
-        if (kessDead) parts.push(s.manifoldStatus==='sabotaged'
+        if (s.districtLife?.acts?.threeKnocks) parts.push('Three knocks went down the line of posts. When the lights died the guards had a clear shot at an empty road.');
+        else if (kessDead) parts.push(s.manifoldStatus==='sabotaged'
           ? 'When the lights went out the people at the fence waited for Roxy’s whistle. It never came.'
           : 'Roxy’s death broke The Bell’s strike cell before a single fuse ever lit.');
         else if ((s.manifoldStatus==='sabotaged'||s.bellRelayReported) && gone('vexStacks','stacksTenements'))
@@ -3944,7 +3946,8 @@ window.initServantsModule = function initServantsModule() {
         else if (s.murderOutcome === 'pouch') lines.push('Every time a new treaty went south, a clerk read Guthrie’s name into a room that had been cleared of reporters.');
         else if (s.murderOutcome==='blackmailed' && gone('chamberCorvus','vcCouncilChamber')) lines.push('In Halvorsen’s effects they found two keys and an empty autopsy folder. The clerk who found them took a week off.');
         else if (s.murderOutcome === 'blackmailed') lines.push('Councilor Halvorsen quietly buried probate clerk Guthrie’s autopsy file — and never forgot the Vault 13 servant who knew what happened at 02:15.');
-        if (isNpcDead('haleEnclave','vcPerimeterRidge')) {
+        if (s.districtLife?.acts?.lastCarrier) lines.push('Someone in the south answered the last call. For a month afterward, strangers came up the ridge to look for the families on that disk.');
+        else if (isNpcDead('haleEnclave','vcPerimeterRidge')) {
           lines.push('Wind whistled through a hole in the black helmet on the ridge.' +
             (s.bosRecognized ? ' The Brotherhood carried the dead man’s orders south.' : s.relaySilenced ? ' The horn was silent.' : ' A tinny voice kept calling him back to duty.'));
         } else if (s.bosRecognized && isNpcDead('haldenBos','vcPerimeterRidge')) {
@@ -5948,10 +5951,10 @@ window.initServantsModule = function initServantsModule() {
         { title: 'The Ledger — Raid Schedules & Notary Seal', done: !!((s.raidLedgerCopied || s.raidLedgerDelivered) && (s.stampLifted || s.sealDelivered)), failed: !!((martaDead && isNpcDead('tessaStacks','stacksTenements') && !s.sealDelivered) || s.chiefServant), note: s.raidLedgerDelivered && s.sealDelivered ? 'The petition and the raid dates are in circulation.' : martaDead ? 'Marta is dead. Check the fire for another scribe.' : s.chiefServant ? 'Burned after informing on the Stacks.' : 'Marta Kowalski wants proof of Acquisition raids and a Vault City Notary Seal.' }
       ] : []),
       ...(s.metPell || s.pellLedgerShown || s.conduitOpened || s.toolIssued || s.manifoldStatus || s.solidarity.gate ? [
-        { title: 'The Gate — Gecko Conduit', done: !!(s.conduitOpened && s.manifoldStatus === 'mapped'), failed: !!(pellDead || s.chiefServant || s.manifoldStatus === 'sabotaged'), note: s.manifoldStatus === 'sabotaged' ? 'Blown after rigging the Gecko manifold for Roxy.' : pellDead ? 'Old Sneed is dead.' : 'Old Sneed mentioned a service conduit running toward Gecko.' }
+        { title: 'The Gate — Gecko Conduit', done: !!(s.conduitOpened && s.manifoldStatus === 'mapped'), failed: !!(pellDead && !s.districtLife?.acts?.singleFile || s.chiefServant || s.manifoldStatus === 'sabotaged'), note: s.districtLife?.acts?.singleFile ? 'The drain is open. There’s nobody to guide us through.' : s.manifoldStatus === 'sabotaged' ? 'Blown after rigging the Gecko manifold for Roxy.' : pellDead ? 'Old Sneed is dead.' : 'Old Sneed mentioned a service conduit running toward Gecko.' }
       ] : []),
       ...(s.kessIntroDone || s.bellRelayReported || s.manifoldStatus || s.solidarity.bell ? [
-        { title: 'The Bell — Floodlight Blackout', done: s.manifoldStatus === 'sabotaged', failed: !!(kessDead || s.chiefServant || s.manifoldStatus === 'mapped' || s.manifoldStatus === 'tapped'), note: (s.manifoldStatus === 'mapped' || s.manifoldStatus === 'tapped') ? 'Locked out after configuring the Gecko manifold for another cell.' : kessDead ? 'Roxy is dead.' : 'Roxy wants the Gecko power relay rigged to kill Vault City’s floodlights.' }
+        { title: 'The Bell — Floodlight Blackout', done: s.manifoldStatus === 'sabotaged', failed: !!(kessDead && !s.districtLife?.acts?.threeKnocks || s.chiefServant || s.manifoldStatus === 'mapped' || s.manifoldStatus === 'tapped'), note: s.districtLife?.acts?.threeKnocks ? 'We called off the rush. The wire stays up.' : (s.manifoldStatus === 'mapped' || s.manifoldStatus === 'tapped') ? 'Locked out after configuring the Gecko manifold for another cell.' : kessDead ? 'Roxy is dead.' : 'Roxy wants the Gecko power relay rigged to kill Vault City’s floodlights.' }
       ] : []),
       ...(s.chemDilemma && s.chemDilemma !== 'none' ? [{ title: 'Diverted Auto-Doc Meds (Dr. Hollis)', done: ['delivered','trial','dispenser'].includes(s.chemDilemma), failed: s.chemDilemma === 'exposed' || s.chemDilemma === 'blackmailed', note: s.chemDilemma==='trial' ? 'Troy authorized six trial cases.' : s.chemDilemma==='dispenser' ? 'I loaded the Courtyard dispensary.' : s.chemDilemma === 'delivered' ? 'Smuggled Vault 8 antibiotics safely to Dr. Lin.' : s.chemDilemma === 'smuggled' ? 'Deliver Dr. Hollis’s Auto-Doc Medpack past Stark to Dr. Lin in the Outer Courtyard.' : s.chemDilemma === 'exposed' ? 'Turned Dr. Hollis in to Vault City Security.' : 'Extorted Dr. Hollis — clinic left empty-handed.' }] : []),
       ...(s.tailOutcome ? [{ title: 'Perimeter Radscorpion Venom Tail', done: true, note: s.tailOutcome === 'followers' ? 'Given to Dr. Lin for Stacks antivenom.' : s.tailOutcome === 'bram' ? 'Sold to Bram for caps and ammo.' : 'Turned in to Vault City Security.' }] : []),

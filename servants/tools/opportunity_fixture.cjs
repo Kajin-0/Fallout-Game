@@ -234,6 +234,19 @@ function conditions(t,r){
     p.clockMin+=r.wait
     t.c.met[who]={count:1,at:p.clockMin-r.wait}
   }
+  if(r.lost){
+    const [id,zoneId]=r.lost,key=zoneId+':'+id
+    ;(p.npcCombat??={})[key]={id,zoneId,key,dead:true,hp:0,maxHP:30,isNpc:true}
+  }
+  if(id==='dryWatch')d.pillow=1
+  if(id==='mourningWax'){s.raidLedgerCopied=s.raidLedgerDelivered=true;b.raidLedger=1}
+  if(id==='singleFile'){s.conduitOpened=true;b.tunnelMap=1}
+  if(id==='threeKnocks')s.manifoldStatus='sabotaged'
+  if(id==='nightWindow'){s.chemDilemma='smuggled';b.autoDocMeds=1;s.returnGauge=true}
+  if(id==='lostCourier')s.conduitOpened=s.returnGauge=true
+  if(id==='lastCarrier'){s.haleOutcome='talked';b.enclaveHolodisk=1}
+  if(id==='sealedAffair'){s.murderStage=1;s.murderClues={doorLog:true,knife:true,autopsy:true};b.probateBadge=1}
+  if(id==='makeWeight'){s.day=2;p.clockMin+=1440;s.metBram=true;d.hoist=1;q.freight='missed';q.lift='backLoad'}
   if(id==='gentle')s.rep.vaultCity=1
 }
 function build(r,opts={}){
