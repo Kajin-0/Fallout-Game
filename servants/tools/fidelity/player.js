@@ -562,7 +562,9 @@ function registeredTakes(registry,styled=false){
   if(reduced||t.dead||t.downed||t.ko||t.prone||t.movingPose||t.attackPose||
      !maleMotion.equipped(t)||!supported()||window.mapperSession?.tactics?.reply(t))return null;
   const i=clipFrame(hit,1-t.hitT/.28),plain=playerCell(skin,i);
-  if(plain===0)return null;
+  // The final hit key is already at rest. Hold the same fixed anchor
+  // through that exposure instead of falling back to an impact shake.
+  if(plain===0)return received.get(mark)&&available(skin,id)?maleMotion.idle(id,0):null;
   if(humanFrames[skin]?.[group(id)+'/React'])return maleMotion.recoil(id,plain);
   const pose=impactPose(mark,available(skin,id),skin,id,plain);
   if(pose)activate(skin,pose.slice(1).split(':')[0]);
