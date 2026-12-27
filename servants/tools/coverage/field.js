@@ -45,7 +45,10 @@ function fieldClips(data){
   return data.endings?.[t.skin];
  }
  function prime(t,id){
-  if(t?.roadDog)load(data.trail);
+  if(t?.roadDog){
+   const watch=load(data.trail);
+   return id==='rocketLauncher'?Promise.all([watch,readyBlast()]):watch;
+  }
   if(id==='rocketLauncher')return readyBlast();
   if(!t?.isNpc||t.dead)return;
   const bank=supported(t);

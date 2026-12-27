@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const {boot}=require('../../mapper/checks.cjs');
 const {studio,entry}=require('../../mapper/settlement_driver.cjs');
 
-async function place({route,d,hz}){
+async function place({route,d,hz,capture}){
  const raf=requestAnimationFrame.bind(window);
  window.requestAnimationFrame=fn=>fn===frame?0:raf(fn);
  await new Promise(done=>raf(()=>raf(done)));
@@ -22,6 +22,8 @@ async function place({route,d,hz}){
  Object.assign(t,{cell:ring,x:ring.x,y:ring.y,moved:true,dir:d,movingPose:0});
  if(route==='Back')t.hp=1;
  syncNpcVisual(t);unequip(state);state.active=0;
+ // These frozen-clock probes run all ticks in one JS task. Finish the optional decode first.
+ if(!capture)await window.fieldMotion?.prime(t,handAction(state));
  renderSlot();setSize(148);
  let n=0,pose=null;
  const log=window.contactReplay={d,hz,route,states:[],poses:[],cues:[]};
@@ -32,7 +34,7 @@ async function place({route,d,hz}){
   if(t===b&&p)pose=[p.pose,p.key,b.dir];
   return p;
  };
- Math.random=()=>miss?.974:.19;
+ Math.random=()=>miss?.94:.19;
  if(!startCombat(false,t)||c.turn!=='player')throw Error('Initiative');
  attackTarget(false,t);
  const t0=10000,step=1000/hz;
@@ -41,6 +43,7 @@ async function place({route,d,hz}){
   pose=null;
   previous=t0+(n-1)*step;frame(t0+n*step);
   const a=c.action;
+  if(a?.result)log.result=a.result;
   log.poses.push(pose);
   log.states.push([n,c.turn,c.ap,c.enemyAP,c.attacks,c.guard,a?.kind,a?.t,a?.wind,a?.contact,
    a?.result?.hit,a?.result?.damage,c.round,state.hp,player.x,player.y,player.dir,player.row,
@@ -60,7 +63,7 @@ boot(async ctx=>{
  const hz=25;
  for(const d of [...dirs].map(Number))for(const route of list.split(',')){
   const {f}=await site('trail-dogs','city');
-  const [left,top]=await f.evaluate(place,{d,hz,route});
+  const [left,top]=await f.evaluate(place,{d,hz,route,capture});
   const parent=await p.locator('iframe').boundingBox(),{width,height}=p.viewportSize();
   const clip={x:Math.max(0,Math.min(width-768,Math.round(parent.x+left-384))),
    y:Math.max(0,Math.min(height-432,Math.round(parent.y+top-262))),width:768,height:432};
@@ -72,12 +75,13 @@ boot(async ctx=>{
     await p.screenshot({clip,path:file(route+d+'/'+String(n).padStart(4,'0')+'.png')});
    }
   }else await f.evaluate(count=>{for(let n=0;n<count;n++)contactTick()},frames);
-  const log=await f.evaluate(()=>contactReplay);
+  const log=await f.evaluate(()=>JSON.parse(JSON.stringify(contactReplay)));
   report.push(log);
   fs.writeFileSync(file('trail.json'),JSON.stringify(report)+'\n');
   const seq=[...new Set(log.poses.filter(Boolean).map(x=>x[0]+x[1]))];
   const hit=log.states.find(r=>r[9]);
   console.log(route,d,seq.join(' '),hit?.slice(6,12),log.states.at(-1).slice(18));
+  assert(!log.result?.fumble);
   assert.equal(hit?.[10],route!=='Dodge');
   assert.equal(log.states.at(-1)[22],route==='Back');
   if(prior){
