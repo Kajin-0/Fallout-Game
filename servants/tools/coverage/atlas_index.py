@@ -91,8 +91,19 @@ class Index:
             if n==140 and key in self.by[139]:continue
             self.wanted[actor][key or 'sheet/'+str(r['index'])]=b
         self.maps={}
+        # Several named blocks are byte-for-byte the same decoded art.
+        # Preserve their identities in the index without duplicate actions.
+        self.duplicates={}
+        for b,other in [('115-7',['115-2']),('115-8',['115-3']),('120-6',['120-8','120-11'])]:
+            assert all(self.blocks[k]['sha256']==self.blocks[b]['sha256'] for k in other)
+            self.duplicates[b]=other
+        for actor,key in [('Gecko','sheet/2'),('Gecko','sheet/3'),('Rat','body/Ripped'),('Rat','body/Explode')]:
+            self.wanted[actor].pop(key)
 
     def match(self,actor,key):
+        if actor=='Gecko' and key=='body/Pool':return '115-33'
+        if actor=='Dog' and key=='body/Back':return '104-10'
+        if actor=='Rat' and key=='body/Pool':return '120-23'
         n=ACTOR.get(actor)
         if actor=='Peasant' and key.split('/')[0] in ('smg10','stick'):n=140
         if not n:return
@@ -100,6 +111,7 @@ class Index:
         return v.get(key) or v.get(MATCH.get(key))
 
     def associate(self,actor,key,ids):
+        ids=[x for ident in ids for x in (ident,*self.duplicates.get(ident,[]))]
         self.maps[actor,key]=ids
         for b in ids:
             assert b in self.blocks,b
