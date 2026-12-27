@@ -83,3 +83,29 @@
   #road .northTime{flex:1}
   #road #route{padding:10px 4px}
 }
+
+/* Survey overlay. The paper, fog mask and bearing share one letterbox. */
+#survey{cursor:crosshair;touch-action:manipulation}
+#survey:focus-visible{outline:1px solid #b5a770;outline-offset:-1px}
+#survey .impassable,#survey.impassable{cursor:not-allowed}
+#survey .route,#reticle,#forecastLine,#survey .goal{pointer-events:none}
+#survey .route polyline{stroke:#20231cd6;stroke-width:4.5}
+#survey .route polyline+polyline{stroke:#dfd0a7;stroke-dasharray:6 4;stroke-width:1.8}
+#survey .lit polyline+polyline{stroke-width:2.25;stroke:#ecbc6f}
+#survey .pin text{font:600 15.5px system-ui,sans-serif;fill:#f5eac6;stroke:#18221c;stroke-width:4}
+#survey .pin.rumor text{fill:#ede4c9}
+#survey .pin.spotted{fill:#eccd87;stroke:#372a17}
+#survey .goal,#reticle{fill:none;stroke:#fbcc74;stroke-width:2;filter:drop-shadow(0 1px 1px #100d04)}
+#survey.impassable #reticle{stroke:#ff7c61}
+#survey #forecastLine{stroke:#ffefbf;fill:none;stroke-width:2;stroke-dasharray:4 4}
+#reading{position:absolute;pointer-events:none;left:3%;bottom:5%;background:#121a15f5;color:#ded9be;font:13px/1.5 ui-monospace,monospace;padding:10px 14px;border:1px solid #898668;box-shadow:0 3px 15px #0c130ea6}
+#reading.other{left:auto;right:3%}
+#reading b,#reading span{display:block}
+#reading b{font:20px Georgia,serif;color:#f1d29a;margin:3px 0}
+#route small:not(.notes small){display:block;margin-block:10px 6px}
+#route small:first-child{margin-top:0}
+#route .small{margin:7px 0}
+#route .depart:disabled{color:#3d3323}
+#route .post,#route .method{font-weight:500}
+#coords{color:#d9d5bb}
+@media(max-height:820px){#route .post,#route .method,#route .northAction{padding:6px 9px}}

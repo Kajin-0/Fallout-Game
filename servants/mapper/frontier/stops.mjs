@@ -83,7 +83,8 @@ export function tripController(app,crossOver){
       delete r.events.rider
       if(r.events.report&&!r.events['tube-lost']){
         r.reports??={}
-        r.reports[r.trip.to]=r.events.report
+        if(r.trip.to)r.reports[r.trip.to]=r.events.report
+        else r.events.inlandReport=r.events.report
         r.events.wanted=true
         announce(r,now,'The rider got through. A copy of the warrant has reached the next post.')
       }

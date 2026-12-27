@@ -1,7 +1,11 @@
 import {$,esc} from '../forms.mjs'
 import * as R from './roads.mjs'
 import * as A from './almanac.mjs'
-import {survey,plot} from './survey.mjs'
+import {printMap,plot} from './survey.mjs'
+import {needle} from './needle.mjs'
+import {xy,distance,chart} from './country.mjs'
+import {position,station} from './bearing.mjs'
+import * as Walk from './explore.mjs'
 
 export function atlas(app,dev){
   const dialog=$('road'),leaf=$('route')
@@ -9,8 +13,17 @@ export function atlas(app,dev){
   const standing=()=>app.field?.visit.standing||app.active.field?.visit.standing
   const state=()=>app.live.state
   const atlas=()=>app.root.routes
-  const choices=()=>R.links(atlas(),ledger().at).filter(l=>ledger().known[l.b]&&atlas().sites[l.b]?.map).map(l=>l.b)
-  let notes=false,mode='foot',pick='',running=false,drawn=false,loading=false,mark
+  const roads=()=>Walk.away(ledger())?[]:R.links(atlas(),ledger().at)
+    .filter(l=>ledger().known[l.b]&&atlas().sites[l.b]?.map).map(l=>l.b)
+  const known=()=>Object.keys(atlas().sites).filter(id=>atlas().sites[id].map&&ledger().known[id]&&
+    (id!==ledger().at||Walk.away(ledger())))
+  function permitted(){
+    const r=ledger()
+    return dialog.open&&!loading&&!notes&&!app.slotsOpen()&&!R.currentCall(r)&&r.trip?.mode!=='freight'&&!app.locked()
+  }
+  const cursor=needle(app,permitted,depart)
+  const warm=()=>printMap($('relief'),atlas())
+  let notes=false,mode='foot',pick='',running=false,loading=false,mark
   const div=(line,cls='hint')=>'<div class="'+cls+'">'+esc(line)+'</div>'
   const action=(id,text,cls='northAction',off=false)=>'<button id="'+id+'" class="'+cls+'"'+(off?' disabled':'')+'>'+esc(text)+'</button>'
   function bind(id,fn){if($(id))$(id).onclick=fn}
@@ -26,21 +39,74 @@ export function atlas(app,dev){
       $('miles').value=ratio
       $('remaining').textContent=A.span(t.minutes-t.done)+' left · '+Math.floor(ratio*100)+'%'
     }
-    mark?.(ratio)
+    const p=mark?.()
+    if(p){
+      $('coords').textContent=station(p)
+      $('location').textContent='▲ '+(chart(atlas()).at(p)?.label||'Survey')
+      cursor.paint()
+    }
+  }
+  function depart(goal,to=''){
+    if(!permitted())return
+    const r=ledger(),s=state()
+    try{
+      const q=Walk.preview(atlas(),r,s,goal,to)
+      if(q.expires){
+        if(running)pause()
+        if(!confirm('This route takes '+A.span(q.minutes)+'. Your appeal will expire before arrival. Walk anyway?'))return
+      }
+      Walk.launchWalk(atlas(),r,s,goal,to)
+      app.checkpoint()
+      cursor.clear()
+      run()
+    }catch(e){$('wireNews').textContent=e.message}
   }
   function select(id){
-    if(!choices().includes(id)||ledger().trip||loading)return
-    pick=id;notes=false;draw()
+    if(!known().includes(id)||loading)return
+    if(ledger().trip)return depart(xy(atlas().sites[id]),id)
+    pick=id;mode='foot';notes=false;leaf.scrollTop=0;draw()
+  }
+  function list(ids,tickets=false){
+    const sites=atlas().sites,r=ledger()
+    return ids.map(id=>'<button class="post" data-post="'+id+'" aria-pressed="'+(pick===id)+'">'+
+      esc(sites[id].title)+' <span>'+(tickets?A.span(R.quote(atlas(),r,state(),id).minutes):
+        r.visits[id]?'Visited':r.survey.seen[id]?'Sighted':'Report')+'</span></button>').join('')
+  }
+  function walkPanel(stop){
+    const routes=atlas(),r=ledger(),p=position(routes,r)
+    const rest=r.survey.camp,site=routes.sites[pick],cell=chart(routes).at(p)
+    const title=rest?cell.label:routes.sites[r.at].title
+    let fare=''
+    if(site&&!stop){
+      try{
+        const q=Walk.preview(routes,r,state(),xy(site),pick)
+        fare='<h3>'+esc(site.title)+'</h3>'+div(site.hint)+
+          div(A.span(q.minutes)+' · on foot · arrival '+A.hour(q.arrival),'ticket')+
+          action('go','Walk to '+site.title,'depart')
+      }catch(e){fare=div(e.message,'warning')}
+    }
+    leaf.innerHTML='<small>Current position</small><h3>'+esc(title)+'</h3>'+
+      div(stop||'Click open ground to walk, or pick a destination below.',stop?'warning':'hint')+
+      (rest?campButton():'')+fare+(rest?'':app.townActions?.()||'')+
+      (roads().length?'<small>Freight line</small>'+list(roads(),true):'')+
+      '<small>Overland</small>'+list(known().filter(k=>!roads().includes(k)))
+    bind('go',()=>depart(xy(site),pick))
+    bindCamp()
+    app.bindTown?.(act)
+  }
+  function campButton(){
+    return app.camp&&!ledger().survey.local?action('goOutside','Explore this ground','northAction'):''
+  }
+  function bindCamp(){
+    bind('goOutside',()=>act(app.camp))
   }
   function draw(){
     const focused=dialog.open&&dialog.contains(document.activeElement)?document.activeElement:null
     const r=ledger(),t=r.trip,sites=atlas().sites,s=state()
-    const targets=choices()
-    if(!targets.includes(pick))pick=targets[0]
-    const line=t?.to||pick,place=sites[line]
-    if(!drawn){survey($('relief'));drawn=true}
-    mark=plot($('survey'),atlas(),r,line,t?[]:targets,dev)
-    const call=R.currentCall(r)
+    const targets=known(),posts=roads(),call=R.currentCall(r)
+    if(!targets.includes(pick))pick=posts[0]||''
+    const line=t?t.to:pick,place=sites[line]
+    mark=plot($('survey'),atlas(),r,line,call||t?.mode==='freight'||notes?[]:targets)
     const underway=t&&call?.state!=='at'
     if(underway&&!loading){
       // No lookup on hover, no request for a hidden encounter. A pause
@@ -48,7 +114,7 @@ export function atlas(app,dev){
       const known=call?app.root.encounters.find(c=>c.id===call.id):!t.calls.some(c=>c.state==='ahead')&&sites[t.to]
       if(known?.map)app.prepareRoad(known.map)
     }
-    $('returnMap').disabled=!!underway||loading
+    $('returnMap').disabled=Walk.underGlass(r)||loading
     $('roadLog').textContent=notes?'Itinerary':'Road book'
     $('roadLog').disabled=$('roadSlots').disabled=loading
     const from=sites[r.at]
@@ -66,15 +132,26 @@ export function atlas(app,dev){
       bind('dayAdvance',()=>wait(1440))
       app.bindOrders?.(draw)
     }else if(t){
-      leaf.innerHTML='<small>'+esc(from.title)+' &nbsp; →</small><h3>'+esc(place.title)+'</h3>'+
-        div(R.terrain[t.kind].name+' · '+(t.mode==='foot'?'on foot':'in the freight wagon'))+
+      const goal=place?.title||chart(atlas()).at(t.walk.goal).label
+      const walk=t.mode==='foot'
+      leaf.innerHTML='<small>'+esc(t.walk?'On foot · '+station(t.walk.goal):from.title+'  →')+'</small><h3>'+esc(goal)+'</h3>'+
+        div(t.walk?'Cross-country · '+A.hour(s.clockMin+t.minutes-t.done)+' arrival':R.terrain[t.kind].name+' · '+(walk?'on foot':'in the freight wagon'))+
         '<progress max="1" value="0" id="miles"></progress><div id="remaining" class="ticket"></div>'+
         (loading?div('Making the crossing…'):call?app.advisory(call):
           action('resumeTrip',running?'Pause':'Resume trip','depart')+action('coverMiles','To the next stop')+
-          div('Pause to save. The same stretch of road will be waiting.','small'))
+          (walk?div('Click another point to change course. Space pauses your walk.','small')+
+            action('halt','End walk here','northAction',!t.done&&!t.walk)+(!running?campButton():'')+
+            (!running?'<small>Known places</small>'+list(targets):''):
+            div('The wagon stays on the freight line. Pause to save.','small')))
       bind('resumeTrip',()=>{if(running)pause();else run()})
       bind('coverMiles',()=>{running=false;move(t.minutes)})
+      bind('halt',()=>{
+        Walk.halt(atlas(),r);pick='';pause()
+      })
+      bindCamp()
       if(call&&!loading)app.actions(call,act)
+    }else if(!posts.includes(pick)){
+      walkPanel(app.locked())
     }else{
       const q=pick&&R.quote(atlas(),r,s,pick,mode,standing())
       const fare=pick&&R.quote(atlas(),r,s,pick,'freight').fare
@@ -82,8 +159,8 @@ export function atlas(app,dev){
       const leg=k=>'<button class="method" data-mode="'+k+'" aria-pressed="'+(mode===k)+'">'+
         (k==='foot'?'On foot<span>Free':'Caravan<span>$'+fare)+'</span></button>'
       leaf.innerHTML='<small>From '+esc(from.title)+'</small>'+
-        '<div>'+targets.map(id=>'<button class="post" data-post="'+id+'" aria-pressed="'+(line===id)+'">'+
-          esc(sites[id].title)+' <span>'+A.span(R.quote(atlas(),r,s,id).minutes)+'</span></button>').join('')+'</div>'+
+        div('Click open ground to walk, or choose a road.','small')+
+        '<div>'+list(posts,true)+'</div>'+
         (q?'<h3>'+esc(place.title)+'</h3>'+div(place.hint)+
           '<div class="fare">'+leg('foot')+leg('freight')+'</div><div class="ticket">'+
           esc(R.terrain[q.kind].name)+(q.pass?' · '+esc(({artie:'wagon pass',sneed:'tunnel',cass:'dispatch pass',ferry:'ferry'})[q.pass]):'')+
@@ -93,8 +170,8 @@ export function atlas(app,dev){
           (app.outlook()?'<br>'+esc(app.outlook()):'')+
           (q.expires?div('The appeal will expire on this trip.','warning'):'')+'</div>'+
           (stop?div(stop,'warning'):action('go',s.caps<q.fare?'Not enough caps':'Set out for '+place.title,'depart',s.caps<q.fare))
-        :div(stop||'Ask around for the next stretch of open road.'))+extra
-      bind('go',()=>{R.book(atlas(),r,s,pick,mode,app.deal,standing());app.live.refresh();app.checkpoint();run()})
+        :div(stop||'Ask around for the next stretch of open road.'))+extra+(targets.length>posts.length?'<small>Overland</small>'+list(targets.filter(id=>!posts.includes(id))):'')
+      bind('go',()=>{Walk.ticket(atlas(),r,s,pick,mode,app.deal,standing());app.live.refresh();app.checkpoint();run()})
       app.bindTown?.(act)
     }
     head()
@@ -122,10 +199,13 @@ export function atlas(app,dev){
   // Some browsers focus the body if a button disappears during a click.
   // The modal chart still owns the shortcuts until it yields to Records.
   window.addEventListener('keydown',e=>{
-    if(!dialog.open||e.repeat||app.slotsOpen()||loading||e.defaultPrevented)return
+    if(!dialog.open||app.slotsOpen()||loading||e.defaultPrevented||cursor.key(e)||e.repeat)return
     if(e.key==='Enter'&&e.target.dataset?.post){e.preventDefault();select(e.target.dataset.post)}
     if(['F2','F6','F7',' '].includes(e.key)){
-      if(e.key===' '&&!running)return
+      if(e.key===' '&&!running){
+        if(ledger().trip&&!R.currentCall(ledger())&&!notes&&e.target.tagName!=='BUTTON'){e.preventDefault();run()}
+        return
+      }
       e.preventDefault()
       if(e.key==='F2')close()
       else if(e.key==='F6'){
@@ -143,13 +223,16 @@ export function atlas(app,dev){
   function run(){
     running=true;draw()
     const id=++generation
-    let last=performance.now()
+    let last=performance.now(),fraction=0
     function frame(now){
       if(!running||generation!==id||!dialog.open)return
       if(document.hidden||app.slotsOpen())return pause()
-      if(now-last>=80){
+      if(now-last>=40){
+        const trip=ledger().trip
+        const delta=fraction+(now-last)*(trip.walk ? .17:trip.minutes/5000)
+        fraction=delta-Math.floor(delta)
         last=now
-        move(Math.max(1,Math.ceil(ledger().trip.minutes/62)))
+        if(delta>=1)move(Math.min(trip.minutes,Math.floor(delta)))
       }
       if(running)requestAnimationFrame(frame)
     }
@@ -157,10 +240,18 @@ export function atlas(app,dev){
   }
   function move(n){
     const r=ledger()
-    R.advance(r,state(),n,app.advance)
+    const found=Walk.advance(app.root,r,state(),n,app.advance,app.live.skill('outdoorsman'),standing())
     head()
     if(R.currentCall(r))return pause()
-    if(r.trip.done===r.trip.minutes)return act(()=>app.land(r.trip.to))
+    if(r.trip.done===r.trip.minutes){
+      if(r.trip.to)return act(()=>app.land(r.trip.to))
+      Walk.arrive(atlas(),r,state().clockMin)
+      pick=found[0]||''
+      pause()
+    }else if(found.length){
+      if(r.trip.walk)pause()
+      else draw()
+    }
   }
   function pause(){
     running=false;app.checkpoint()
@@ -184,24 +275,27 @@ export function atlas(app,dev){
   }
   function show(){
     if(dialog.open||loading||!app.free())return
-    notes=false;pick='';mode='foot'
+    Walk.chartParty(atlas(),ledger())
+    notes=false;pick='';mode='foot';leaf.scrollTop=0
     draw()
     dialog.showModal()
     if($('returnMap').disabled)dialog.querySelector('button:enabled')?.focus()
   }
   function dismiss(){
     running=false;generation++
+    cursor.clear()
     dialog.close();app.focus()
   }
   function close(){
     if(loading)return
     if(notes){notes=false;draw();return}
-    if(ledger().trip&&R.currentCall(ledger())?.state!=='at'){pause();return}
+    if(Walk.underGlass(ledger())){pause();return}
     dismiss()
   }
   dialog.oncancel=e=>{e.preventDefault();close()}
   $('returnMap').onclick=close
   $('roadSlots').onclick=slots
   $('roadLog').onclick=()=>{notes=!notes;leaf.scrollTop=0;pause()}
-  return {show,dismiss,draw,get open(){return dialog.open}}
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)pause()})
+  return {show,warm,dismiss,draw,get open(){return dialog.open}}
 }

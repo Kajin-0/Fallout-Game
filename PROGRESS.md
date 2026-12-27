@@ -11,9 +11,11 @@ Updated 2026-12-27 · L01 World authenticity and exploration · [Master plan and
 | Branch | `feature/l01-world-exploration` from verified `061a393e5ff36758fcdd865526ec436f1a4bd674` |
 | UTC | 2026-12-27 02:24:12, research cutoff 05:54:12, freeze 14:54:12, candidate 15:54:12, stop 16:24:12 |
 | Evidence | Private L01 trial · STATE.json, ACCEPTANCE_MATRIX.md, logs and proof |
-| Next | Use the existing clock, ticket and field record for free ground travel. |
+| Next | Open wilderness at the live marker and test discovery and repeated visits. |
 
 ### L01 checks
+
+- 02:58 UTC · +34 min · Walking is available on the ordinary F2 chart. Rules at `59f1f63` reached 7,099 open square centers from the gate. 2,800 line checks were symmetric. Twenty split-save cases matched the full journeys exactly. In Chromium the release controls imported a real scales export, rejected water, redirected a ground click at 1180 × 720 and restored from a closed process. A walking export and a controlled paid ticket from F04 both landed after only their outstanding minutes. See bearing-2, carry1 and chart1. The field view at arbitrary stops is the next step.
 
 Codex and Gemini must check returning content against the [searchable shelf](docs/frontier/README.md) and [ranked audit](docs/frontier/audit.md) before construction. Record the ID, chosen continuity and impact on prior saves.
 

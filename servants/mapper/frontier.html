@@ -18,9 +18,11 @@
     <button id="returnMap">Return <kbd>Esc</kbd></button>
   </header>
   <div class="roadMain">
-    <section class="paper" aria-label="Map of the freight roads">
-      <div><canvas id="relief"></canvas><svg id="survey" viewBox="0 0 920 600" aria-label="Choose a connected stop"></svg></div>
-      <div class="surveyLegend"><span>▲ Party</span><span>◇ On the chart</span><span>● Visited</span><span>2274 &nbsp; / &nbsp; Caravan scale</span></div>
+    <section class="paper" aria-label="Frontier survey">
+      <div><canvas id="relief"></canvas><canvas id="veil"></canvas>
+        <svg id="survey" viewBox="0 0 920 600" tabindex="0" aria-label="Click or use arrows and Enter to walk. Shift takes longer steps. Select a known stop to check fares."></svg>
+        <div id="reading" hidden></div></div>
+      <div class="surveyLegend"><span id="location">▲ Party</span><span>◇ Report</span><span>● Visited</span><span id="coords"></span></div>
     </section>
     <aside id="route"></aside>
   </div>

@@ -9,6 +9,8 @@ import {project} from './world.mjs'
 import * as Records from './records.mjs'
 import {createAppeal,leavesCity,appealEffect,ruling} from './bond.mjs'
 import {tripController,roadFacts,consequences} from './stops.mjs'
+import {station,position} from './bearing.mjs'
+import {underGlass,arrive} from './explore.mjs'
 import {atlas} from './atlas.mjs'
 import * as A from './almanac.mjs'
 import * as C from './clearance.mjs'
@@ -42,7 +44,8 @@ function title(r){
   const minute=r.state.clockMin
   const time=[Math.floor(minute/60)%24,minute%60].map(n=>String(n).padStart(2,'0')).join(':')
   const trip=r.road.trip
-  return [r.state.profile.name||'Thirteen',trip?'To '+root.routes.sites[trip.to].title:place,
+  const address=underGlass(r.road)?(trip?.to?'To '+root.routes.sites[trip.to].title:station(position(root.routes,r.road))):place
+  return [r.state.profile.name||'Thirteen',address,
     r.road.filed!=null?A.watch(r.road,minute):'Day '+(Math.floor(minute/1440)+1)+' · '+time].join('  /  ')
 }
 function free(){
@@ -157,7 +160,7 @@ async function land(node){
   await crossOver(site.map,node)
   const r=active.road
   A.sync(r,live.state.clockMin)
-  R.land(r,live.state.clockMin,node,site.title)
+  arrive(root.routes,r,live.state.clockMin)
   if(node==='modoc'&&root.routes.sites.redding.map)R.discover(r,'redding',live.state.clockMin,'A long line of empty stock cars points the way to Redding.')
   checkpoint()
   flash(site.title+' · F2 for the road book.')
@@ -328,7 +331,7 @@ async function resume(save){
   }finally{
     busy=false
     if(frame){$('starting').hidden=true;focus()}
-    if(active?.road?.trip&&R.currentCall(active.road)?.state!=='at')chart.show()
+    if(active&&underGlass(active.road))chart.show()
   }
   if(problem){
     // The slot parsed but its world could not be attached. Keep the files
@@ -423,6 +426,7 @@ async function start(){
   ;({root,dry}=await project(base.reg,local))
   kit={...base,reg:X.registry(base.reg,root)}
   timing?.mark('catalog and regions',begin)
+  chart.warm()
   await resume()
   if(dev){
     app.testWire=()=>{

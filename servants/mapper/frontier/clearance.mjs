@@ -47,7 +47,7 @@ export function responses(app,id){
   if(!site||!r.orders||r.orders[id]||wave&&wave.state!=='launched')return []
   const opts=[]
   if(r.events['aid-'+site.town]&&!r.events['crew-sent-'+site.town])opts.push({id,act:'crew',cost:0,label:'Send the pledged crew.'})
-  if(!area(app,id)||r.trip||!app.free()||app.live.engaged())return opts
+  if(!area(app,id)||r.trip||r.survey?.camp||!app.free()||app.live.engaged())return opts
   if(!wave&&!r.events.survey&&!r.events['mark-'+site.town])return opts
   const left=wave?wave.at+360-app.live.state.clockMin:Infinity
   if(left>90)opts.push({id,act:'lead',cost:90,label:site.escape+' 90 min'})
