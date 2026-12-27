@@ -39,7 +39,15 @@ def register(folder,out,actor,keys):
         files[str(rel)]={'sha256':sha(dst),'receipt':sha(path),'revision':r['revision']}
         rows=r['frames']
         assert all(len(row)==6 for row in rows)
-        frames=[[[cell(c,plate['size']),cell(c['shadow'],plate['size'])] for c in row] for row in rows]
+        def sample(c):
+            views=[cell(c,plate['size']),cell(c['shadow'],plate['size'])]
+            if 'light' in c:
+                views.extend((cell(c['light'],plate['size']),c['joints']['muzzle']))
+            return views
+        frames=[[sample(c) for c in row] for row in rows]
+        if key=='pistol/Fire':
+            if len(frames)!=5 or any((len(cell)==4)!=(i==1) for i,row in enumerate(frames) for cell in row):
+                raise ValueError('Required five-shot plate and depth light')
         ms=r['clock']['ms']
         assert len(ms)==len(rows) and all(m>0 for m in ms)
         hit=next((int(i) for i,v in r['clock']['events'].items() if v=='impact'),None)
@@ -48,7 +56,7 @@ def register(folder,out,actor,keys):
     return bank,files
 
 
-def stage(dest,combat,folder,actors):
+def stage(dest,combat,folder,actors,extras):
     source=Path('servants').resolve()
     out=dest/'servants'
     if dest.exists():raise FileExistsError(dest)
@@ -67,18 +75,30 @@ def stage(dest,combat,folder,actors):
         if name not in ('Vault','Combat','Metal','Leather','Jacket'):raise ValueError(name)
         bank[name],files=register(folder,out,name,['knife/'+k for k in BLADE])
         result['takes'].update(files)
+    for src,keys,names in extras:
+        for name in names.split(','):
+            if name not in ('Vault','Combat','Metal','Leather','Jacket'):raise ValueError(name)
+            group=keys.split(',')
+            if not all(re.fullmatch('[a-zA-Z0-9]+/[a-zA-Z0-9]+',key) for key in group):
+                raise ValueError('Invalid action path')
+            target=bank.setdefault(name,{})
+            if set(target).intersection(group):raise ValueError('Duplicate assignment')
+            extra,files=register(Path(src).resolve(),out,name,group)
+            target.update(extra)
+            result['takes'].update(files)
     data=json.dumps(bank,separators=(',',':'),allow_nan=False)
     code=(source/'engine/male.js').read_text()+'\n'+(HERE/'player.js').read_text()
     (out/'engine/male.js').write_text(code+'\nwindow.actorTakes=registeredTakes('+data+');\n')
     result['runtime']=sha(out/'engine/male.js')
-    result['actors']=actors
+    result['actors']={name:sorted(actions) for name,actions in bank.items()}
     (dest/'build.json').write_text(json.dumps(result,indent=1)+'\n')
-    print(len(actors),'blade registrations',len(result['takes']),'additional pages',flush=True)
+    print(len(bank),'actor registrations',len(result['takes']),'additional pages',flush=True)
 
 
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     for k in ('dest','combat','folder'):p.add_argument(k,type=Path)
-    p.add_argument('actors',nargs='+')
+    p.add_argument('actors',nargs='*')
+    p.add_argument('--add',nargs=3,action='append',default=[],metavar=('ROOT','KEYS','ACTORS'))
     a=p.parse_args()
-    stage(a.dest.resolve(),a.combat.resolve(),a.folder.resolve(),a.actors)
+    stage(a.dest.resolve(),a.combat.resolve(),a.folder.resolve(),a.actors,a.add)

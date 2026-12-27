@@ -14,6 +14,7 @@ from action_bake import Baker, bake, pack, receipt, valid
 from project_rig import LockedRig
 from tracks import load_takes, digest, encode, file_hash, revision
 from armory import blade
+from emission import render_light
 
 
 class PlayerBaker(Baker):
@@ -35,6 +36,7 @@ def render(root, folder, dest, actor, keys, scale, sample):
     b=PlayerBaker(rig)
     b.ppm*=scale
     stamp=receipt(rig,b)
+    flash=file_hash(Path(__file__).with_name('emission.py'))
     stamp['overlay']={p.name:file_hash(p) for p in (Path(__file__),Path(__file__).with_name('armory.py'))}
     n=cached=0
     for key in keys:
@@ -45,13 +47,14 @@ def render(root, folder, dest, actor, keys, scale, sample):
         assert revision(take)==entry['revision']
         pick=sample if sample else list(range(len(take)))
         frames=[take[i] for i in pick]
-        sig=digest([stamp,key,entry['revision'],pick])
+        sig=digest([stamp,key,entry['revision'],pick,flash] if key=='pistol/Fire' else [stamp,key,entry['revision'],pick])
         prefix=key.replace('/','-')
         index=dest/(prefix+'.json')
         if valid(index,sig,dest):
             cached+=1
             continue
         result,images=bake(rig,b,key,frames)
+        render_light(b,key,frames,result,images)
         audit=rig.audit()
         assert result['head_local']<1e-8 and result['head_raster']<.00001
         assert all(f['lowest']>=-.005 for f in result['samples']),result['minimum']

@@ -67,18 +67,42 @@ function registeredTakes(registry){
   // A motorized blade stays in the fist. The loose knife toss is unsuitable.
   return key('knife/Thrust',0);
  }
+ function shot(bank,a){
+  if(a?.kind!=='pistol'||!a.high||a.motion||a.energyHold||a.result?.fumble)return null;
+  if(a.mode?.weapon!=='pistol'&&a.mode?.weapon!=='pistol223')return null;
+  const name='pistol/Fire',take=bank[name];
+  if(!take)return null;
+  let delta=(a.t-a.wind)*1000+take.ms[0]+1e-6;
+  if(delta<0)return null;
+  for(let i=0;i<take.ms.length;i++){
+   delta-=take.ms[i];
+   if(delta<0)return key(name,i);
+  }
+  return null;
+ }
  function select(p,c,plain,g,m){
   if(c.death||c.turn==='down'||c.action?.kind==='down'||state.appearance)return null;
   const skin=playerSkin(),bank=ready.get(skin);
   if(!bank){prepare(skin);return null}
+  if(!g?.gear&&!m){
+   const fire=shot(bank,c.action);
+   if(fire)return fire;
+  }
   return bank['knife/Thrust']?blade(bank,p,c,plain,g,m):null;
  }
- function draw(g,skin,row,pose,x,y,h,shadow=false){
+ function draw(g,skin,row,pose,x,y,h,layer=0){
   const [name,i]=pose.slice(1).split(':'),take=ready.get(skin)[name];
-  const cell=take.frames[i][row],r=shadow?cell[1]:cell[0];
+  const cell=take.frames[i][row],r=cell[Number(layer)];
+  if(!r)return false;
   const [u,v,w,a,ox,oy,ppm]=r,z=h*(170/310)/ppm;
   g.drawImage(take.image,u,v,w,a,x-ox*z,y-oy*z,w*z,a*z);
   return true;
  }
- return Object.freeze({initial:()=>prepare('Vault'),prepare,select,draw});
+ function discharge(g,skin,row,pose,h){
+  g.save();
+  if(reduced)g.globalAlpha*=.28;
+  draw(g,skin,row,pose,0,0,h,2);
+  g.restore();
+ }
+ return Object.freeze({initial:()=>prepare('Vault'),prepare,select,draw,discharge});
 }

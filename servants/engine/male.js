@@ -554,6 +554,10 @@ const maleMotion = (() => {
  }
  function discharge(g,skin,row,pose,h,a){
   if(!a?.contact||a.kind!=='pistol'||a.result?.fumble||goods[a.mode.weapon].weapon.energy)return;
+  if(pose[0]==='@'){
+   if(emit(a)<.08)window.actorTakes.discharge(g,skin,row,pose,h);
+   return;
+  }
   const cell=humanLayers[skin]?.lights[pose]?.[row];
   if(cell&&emit(a)<.08)overlay(g,skin,cell,h,reduced?.28:1);
  }
