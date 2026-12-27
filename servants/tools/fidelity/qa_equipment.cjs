@@ -1,0 +1,117 @@
+'use strict';
+// Test actual paints. In particular no manual renderScene16 between calls
+// to frame, which would disguise dropped keys in the inventory redraw loop.
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
+const [file,out,actors='Vault',weapons='pistol,spear,huntingRifle,smg10',dirs='1',rates='25']=process.argv.slice(2);
+const cycles={pistol:10,pistol223:10,plasmaPistol:10,huntingRifle:9,spear:9,throwingSpear:9,ripper:5};
+const idle={spear:12,smg10:16};
+const live=!!process.env.TAKES,video=!!process.env.CAPTURE;
+async function check(){
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
+ const report={rows:[],errors:[],network:[],live,video};
+ fs.mkdirSync(out,{recursive:true});
+ try{
+  const online=file.startsWith('http'),url=online?file:pathToFileURL(file).href;
+  const host=new URL(url);
+  if(online&&!['localhost','127.0.0.1','[::1]'].includes(host.hostname))throw Error('Use isolated loopback');
+  const page=await browser.newPage({offline:!online,viewport:{width:1536,height:896}});
+  page.on('pageerror',e=>report.errors.push(e.message.slice(0,160)));
+  await page.route(/^https?:/,r=>{
+   const u=new URL(r.request().url());
+   if(online&&u.origin===host.origin)return r.continue();
+   report.network.push(u.origin);return r.abort();
+  });
+  await page.goto(url,{timeout:120000});
+  await page.waitForFunction(()=>typeof ready!=='undefined'&&ready,null,{timeout:120000});
+  await page.evaluate(()=>{
+   const raf=requestAnimationFrame.bind(window);
+   window.requestAnimationFrame=f=>f===frame?0:raf(f);
+   const paint=drawCast,play=audio.play.bind(audio);
+   drawCast=(...v)=>{
+    if(v[6]&&window.checkpoint){
+     const rows=checkpoint.paints;
+     if(rows.at(-1)?.[1]!==v[2])rows.push([checkpoint.at,v[2],v[0],v[1],v[3],v[4],v[5]]);
+    }
+    return paint(...v);
+   };
+   audio.play=(cue,...args)=>{if(window.checkpoint)checkpoint.sound.push([checkpoint.at,cue]);return play(cue,...args)};
+   window.advanceSample=i=>{
+    const t=checkpoint;
+    t.at=i;
+    if(i===t.swap){
+     document.querySelector('#swap').click();
+     if(!gate18?.gear)throw Error('Unreachable swap');
+     t.gate=[gate18.out,gate18.duration,gate18.was,gate18.next];
+     t.base=gate18.last-i*t.step;
+    }
+    if(i!==t.swap)frame(t.base+i*t.step);
+    if(i>=t.swap&&t.completed===undefined&&!gate18)t.completed=i;
+   };
+   window.statusSnapshot=()=>[state.active,state.hp,state.combat.ap,player.x,player.y,player.dir,player.row,
+                               handAction(state),state.bag[checkpoint.id],weaponState(checkpoint.id).rounds];
+  });
+  for(const actor of actors.split(','))for(const id of weapons.split(',')){
+   for(const d of [...dirs].map(Number))for(const hz of rates.split(',').map(Number)){
+    const config=await page.evaluate(async ({actor,id,d,hz,live})=>{
+     window.checkpoint=null;Math.random=()=>.37;
+     restart();hide();setSize(148);
+     const wearId=actor==='Vault'?null:actor.toLowerCase();
+     if(wearId)state.bag[wearId]=1;
+     wear(state,wearId);
+     player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;
+     state.bag[id]=1;state.active=0;
+     if(!equip(state,id,0)||playerSkin()!==actor)throw Error('Suit or equipment mismatch');
+     weaponState(id).rounds=goods[id].weapon.capacity;renderSlot();
+     if(live&&!window.actorTakes)throw Error('Missing private overlay');
+     await window.actorTakes?.prepare(actor,id);
+     const step=1000/hz,swap=Math.round(2.64*hz),start=11270*3-360;
+     const t=window.checkpoint={actor,id,d,hz,step,swap,base:start,paints:[],sound:[]};
+     t.before=statusSnapshot();
+     previous=start-step;now=previous*.001;
+     const r=ctx.canvas.getBoundingClientRect();
+     return {swap,frames:swap+Math.round(1.2*hz),clip:{
+       x:Math.round(Math.max(0,Math.min(896,r.x+player.x*r.width/ctx.canvas.width-310))),
+       y:Math.round(Math.max(0,Math.min(476,r.y+player.y*r.height/ctx.canvas.height-278))),width:640,height:420}};
+    },{actor,id,d,hz,live});
+    if(video){
+     for(let i=0;i<config.frames;i++){
+      await page.evaluate(i=>advanceSample(i),i);
+      await page.screenshot({path:path.join(out,'f'+String(i).padStart(3,'0')+'.png'),clip:config.clip});
+     }
+    }else await page.evaluate(n=>{for(let i=0;i<n;i++)advanceSample(i)},config.frames);
+    const row=await page.evaluate(()=>{
+     const t=window.checkpoint;
+     delete t.base;t.after=statusSnapshot();window.checkpoint=null;return t;
+    });
+    report.rows.push(row);
+    const poses=row.paints.map(p=>p[1]);
+    const stow=poses.filter(k=>String(k).includes('/Unequip:'));
+    const look=poses.filter(k=>/^@(spear\/Idle|smg10\/Inspect):/.test(k));
+    const ms=row.gate[1];
+    assert.deepEqual(row.paints.map(p=>p[2]).filter(a=>a!==actor),[]);
+    assert(row.paints.every(p=>p[3]===d));
+    assert.equal(row.gate[2],id);
+    assert.equal(ms,id.toLowerCase().includes('spear')?800:480);
+    assert.equal(row.gate[0],ms);
+    assert(Math.abs((row.completed-row.swap)*row.step-ms)<=row.step+.001);
+    assert.equal(row.after[0],1);
+    assert.deepEqual(row.before.slice(1,7),row.after.slice(1,7));
+    assert.deepEqual(row.before.slice(8),row.after.slice(8));
+    if(live){
+     for(const [capture,count] of [[stow,cycles[id]],[look,idle[id]]]){
+      if(count)assert.deepEqual(capture.map(k=>Number(k.split(':')[1])),Array.from({length:count},(_,i)=>i));
+     }
+    }
+    if(video)console.log('paints',poses.join(' '));
+   }
+   console.log(actor,id,report.rows.length,'checked');
+  }
+  assert.deepEqual(report.network,[]);assert.deepEqual(report.errors,[]);
+  report.complete=true;
+ }finally{
+  fs.writeFileSync(path.join(out,'equipment.json'),JSON.stringify(report,null,1)+'\n');
+  await browser.close();
+ }
+}
+check().catch(e=>{console.error(e);process.exitCode=1});

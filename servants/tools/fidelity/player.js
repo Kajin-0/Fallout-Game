@@ -86,15 +86,40 @@ function registeredTakes(registry){
   const name=group(id)+'/'+phase;
   return bank?.[name]?sample(bank,name,u):null;
  }
+ function swap(skin,g){
+  if(g.next)prepare(skin,g.next);
+  if(g.elapsed<g.out)return gear(available(skin,g.was),g.was,'Unequip',g.elapsed/g.out);
+  return g.next?gear(available(skin,g.next),g.next,'Equip',(g.elapsed-g.out)/(g.duration-g.out)):null;
+ }
+ function gearFrame(g){
+  // roll18 normally paints a six-cell draw every 80ms. Some classic
+  // strips have more keys inside the very same 480ms inventory gate.
+  return state.appearance?null:swap(playerSkin(),g);
+ }
+ let quiet=null;
+ function rest(skin,id,bank){
+  const name=id==='smg10'?'smg10/Inspect':group(id)==='spear'?'spear/Idle':null;
+  if(!name||!bank[name]){quiet=null;return null}
+  // Use the game's existing long-arm idle period. Only enter on the
+  // first key, so an interruption cannot strand a magazine in flight.
+  const period=.115*98,cycle=Math.floor(now/period),t=(now-cycle*period)*1000;
+  const ms=bank[name].ms;
+  if(t<ms[0])quiet={owner:state,skin,id,cycle};
+  if(quiet?.owner!==state||quiet.skin!==skin||quiet.id!==id||quiet.cycle!==cycle)return null;
+  let end=0;
+  for(let i=0;i<ms.length;i++){
+   end+=ms[i];
+   if(t<end)return key(name,i);
+  }
+  return null;
+ }
  function select(p,c,plain,g,m){
+  const canRest=!reduced&&!p.moving&&!plain&&!c.active&&!c.action&&!g&&!m&&!state.appearance;
+  if(!canRest)quiet=null;
   if(c.death||c.turn==='down'||c.action?.kind==='down'||state.appearance)return null;
   const skin=playerSkin();
   if(!registry[skin])return null;
-  if(g?.gear){
-   if(g.next)prepare(skin,g.next);
-   if(g.elapsed<g.out)return gear(available(skin,g.was),g.was,'Unequip',g.elapsed/g.out);
-   return g.next?gear(available(skin,g.next),g.next,'Equip',(g.elapsed-g.out)/(g.duration-g.out)):null;
-  }
+  if(g?.gear)return swap(skin,g);
   if(m){
    const t=m.clock-m.step;
    if(!m.lead||t<0)return null;
@@ -106,7 +131,8 @@ function registeredTakes(registry){
   const a=c.action;
   const id=a?.mode?.weapon||maleMotion.held();
   const bank=available(skin,id);
-  if(!bank)return null;
+  if(!bank){quiet=null;return null}
+  if(canRest){const idle=rest(skin,id,bank);if(idle)return idle}
   // The reaction is chosen by counterReaction. Keep the established F04
   // start 125 ms before a missed strike and its half-second window.
   if(a?.reaction==='dodge'&&a.t>=a.wind-.125&&!p.moving){
@@ -129,5 +155,5 @@ function registeredTakes(registry){
   draw(g,skin,row,pose,0,0,h,2);
   g.restore();
  }
- return Object.freeze({prepare,select,draw,discharge});
+ return Object.freeze({prepare,select,draw,discharge,gearFrame});
 }

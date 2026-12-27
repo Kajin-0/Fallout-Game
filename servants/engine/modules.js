@@ -1043,8 +1043,9 @@ function roll18(ms){
  if(g.value===g.to&&(!g.gear||g.elapsed>=g.duration)){
   gate18=null;syncAttackMode();if(g.gear)renderScene16();
   if(typeof g.after==='function')g.after();
-  }else if(g.gear&&Math.floor(g.elapsed/80)!==g.drawn){
-  g.drawn=Math.floor(g.elapsed/80);renderScene16();
+  }else if(g.gear){
+  const sample=window.actorTakes?.gearFrame(g)??Math.floor(g.elapsed/80);
+  if(sample!==g.drawn){g.drawn=sample;renderScene16()}
  }
 }
 for(const evt of ['keydown','keyup','pointerdown','pointerup','click','dblclick','contextmenu','wheel']){
@@ -6597,6 +6598,7 @@ function renderVitals(){renderVitalsCE16()}
 function renderSlot(){
  if(pack18)return;
  const id=handAction(state),attack=unarmed(id),info=goods[id],battle=inBattle();
+ if(info?.weapon&&!state.appearance)window.actorTakes?.prepare(playerSkin(),id);
  const mode=attack&&currentMode(id),aimed=mode?.aimed;
  syncAttackMode();
  $('#slotart').innerHTML=attack?'':icon(id);
