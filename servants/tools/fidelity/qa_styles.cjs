@@ -5,10 +5,11 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const [file,out,suits='Vault,Jacket,Leather,Metal,Combat']=process.argv.slice(2);
-async function validate({actor,quick}){
+async function validate({actor,quick,unarmedOnly}){
  const groups={};
  for(const key in identityIndex[actor]){
   if(!key.startsWith('@'))continue;
+  if(unarmedOnly&&!/^@free\/(?:Punch|Kick|Hit[12]|Dodge):/.test(key))continue;
   const id=key.slice(1).split('/')[0];
   (groups[id]??=[]).push(key);
  }
@@ -22,7 +23,9 @@ async function validate({actor,quick}){
  };
  const g=make(404,318);
  const report={actor,groups:{},views:0,headBlits:0,helmets:0,keys:0};
- const shots=actor==='Peasant'?['@free/React:1','@free/React:7','@free/Dodge:2',
+ const shots=unarmedOnly?['@free/Punch:2','@free/Punch:4','@free/Hit1:1',
+              '@free/Hit2:1',...(actor==='Combat'?['@free/Kick:6','@free/Dodge:1']:[])]:
+             actor==='Peasant'?['@free/React:1','@free/React:7','@free/Dodge:2',
               '@huntingRifle/React:1','@huntingRifle/React:7','@huntingRifle/Dodge:3']:
               ['@smg10/Inspect:6','@spear/Idle:4','@spear/Cast:8','@pistol/Fire:1',
               '@huntingRifle/Draw:5','@smg10/Snap:1','@knife/Thrust:4','@spear/Dodge:3'];
@@ -67,6 +70,14 @@ async function validate({actor,quick}){
    report.groups[id]=wanted.length;report.keys+=wanted.length;
    for(const token of wanted){
     const y=shots.indexOf(token);
+    if(unarmedOnly){
+     const [name,index]=token.slice(6).split(':');
+     const base=({Punch:109,Kick:119,Hit1:200,Hit2:206,Dodge:212})[name];
+     for(let d=0;d<6;d++){
+      assert(identityIndex[actor][token][d*2]===identityIndex.Vault[base+Number(index)][d*2],
+        'different source orientation '+token);
+     }
+    }
     for(let d=0;d<6;d++){
      for(let style=0;style<4;style++){
       g.clearRect(0,0,404,318);
@@ -124,7 +135,7 @@ async function main(){
    restart();hide();setSize(148);
   });
   for(const actor of suits.split(',')){
-   const report=await page.evaluate(validate,{actor,quick:!!process.env.QUICK});
+   const report=await page.evaluate(validate,{actor,quick:!!process.env.QUICK,unarmedOnly:!!process.env.UNARMED_ONLY});
    await page.locator('#visual-proof').screenshot({path:path.join(out,actor+'-occlusion.png')});
    console.log(actor,report.keys,report.views,report.headBlits,report.helmets);
    reports.push(report);

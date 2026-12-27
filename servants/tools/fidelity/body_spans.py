@@ -22,6 +22,7 @@ from head_views import ViewSet, read_game
 from pauldron import ShellRig
 from props import equipment
 from selection import selected, sources
+from style_index import UNARMED, same_gesture
 from tracks import digest, encode, file_hash, load_takes, revision
 
 
@@ -80,6 +81,7 @@ def build(root, rows, banks, atlas, target, camera, actor, only):
     if read_game(Path.cwd())[-1]!=record['frozen']:
         raise ValueError('Project appearance data has changed')
     q=ShellRig(root,actor)
+    unarmed=None
     target=target/actor
     target.mkdir(parents=True,exist_ok=True)
     with projected_masks(root) as masks:
@@ -139,6 +141,20 @@ def build(root, rows, banks, atlas, target, camera, actor, only):
                 record=dict(key=k,actor=actor,signature=signature,plate=file_hash(plate),views=file_hash(camera),
                             samples=info,index=poses,max_rotation=mus,
                             data=base64.b64encode(zlib.compress(data,6)).decode())
+                if same_gesture(actor,k):
+                    # This performance uses exactly the established numeric
+                    # head rotation in each frame. The nearest weapon view
+                    # can differ considerably for a recoil or a high kick.
+                    if unarmed is None:
+                        unarmed=load_takes(root/'collection-5'/'Vault')
+                    donor=unarmed[k]
+                    offset,count=UNARMED[k]
+                    if len(take)!=count or len(donor)!=count:
+                        raise ValueError('Unexpected engagement key count')
+                    error=float(np.max(np.abs(take.pose[:,3,:3,:3]-donor.pose[:,3,:3,:3])))
+                    if error>5.e-6 or any(r.get('elevation',22.5)!=22.5 for r in take.meta):
+                        raise ValueError('No identical accepted orientation')
+                    record.update(numeric=offset,rotation_error=error,angles_from=revision(donor))
                 tmp=dest.with_suffix('.new')
                 tmp.write_text(encode(record)+'\n')
                 tmp.replace(dest)

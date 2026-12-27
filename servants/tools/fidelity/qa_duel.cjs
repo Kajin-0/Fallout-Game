@@ -34,16 +34,23 @@ fs.mkdirSync(dir,{recursive:true});
   drawCast=(...a)=>{if(a[6])log.hero=a.slice(0,6);return old(...a)};
   makeImpact=a=>{const before=state.combat.foe.hp;const res=hit(a);log.impact.push([a.kind,a.t,a.wind,before,state.combat.foe.hp]);return res};
   audio.play=(key,...args)=>{log.sounds.push(key);return sound(key,...args)};
-  state.bag[id]=1;state.active=0;
-  const pack=startPack18();if(!equip(state,id,0))throw Error('equip');
-  weaponState().rounds=goods[id].weapon.capacity;pack18=null;
-  transition18(pack.ac,pack.armed,false);if(gate18?.duration>=760)log.trigger=Math.ceil(gate18.duration/40)+2;renderSlot();renderScene16();
+  if(unarmed(id)){
+   state.active=id==='punch'?0:1;
+   unequip(state);
+   if(handAction(state)!==id)throw Error('Unexpected active hand');
+   renderSlot();renderScene16();
+  }else{
+   state.bag[id]=1;state.active=0;
+   const pack=startPack18();if(!equip(state,id,0))throw Error('equip');
+   weaponState().rounds=goods[id].weapon.capacity;pack18=null;
+   transition18(pack.ac,pack.armed,false);if(gate18?.duration>=760)log.trigger=Math.ceil(gate18.duration/40)+2;renderSlot();renderScene16();
+  }
   const rect=ctx.canvas.getBoundingClientRect();
-  return {id,skin:playerSkin(),mode:mode18(id,state.combat.foe),appearance:state.appearance,hand:handAction(state),start:log.start,hero:log.hero,view:[rect.x,rect.y,rect.width,rect.height,ctx.canvas.width,ctx.canvas.height],gear:gate18?.duration};
+  return {id,skin:playerSkin(),mode:currentMode(id,state.combat.foe),appearance:state.appearance,hand:handAction(state),start:log.start,hero:log.hero,view:[rect.x,rect.y,rect.width,rect.height,ctx.canvas.width,ctx.canvas.height],gear:gate18?.duration};
  },{id,armor,roll,range,look});
  console.log('fixture',JSON.stringify(info));
  if(process.env.WARM){
-  await p.evaluate(async id=>{await window.actorTakes?.prepare(playerSkin(),id)},id);
+  await p.evaluate(async id=>{await window.actorTakes?.prepare(playerSkin(),unarmed(id)?'free':id)},id);
  }
  await p.waitForTimeout(120);
  const rows=[];
@@ -56,14 +63,15 @@ fs.mkdirSync(dir,{recursive:true});
    if(i===trigger){
     if(!startCombat(false,c.foe)||c.turn!=='player')throw Error('start combat');
     if(![0,1,3].includes(+aim))throw Error('invalid firing mode');
-    weaponState().gunMode=+aim;window.pilot.ap=c.ap;
+    if(!unarmed(handAction(state)))weaponState().gunMode=+aim;
+    window.pilot.ap=c.ap;
     if(counter)endTurn();else attackTarget();
     if(!counter&&+aim===1)document.querySelector('[data-part="tail"]').click();
     if(+aim===3&&!c.action?.mode?.burst)throw Error('expected burst');
     if(!c.action)throw Error('no action '+JSON.stringify([handAction(state),c.turn,c.ap,player.moving]));
     window.pilot.action=[c.action.kind,c.action.wind,c.action.span,c.action.part,c.action.mode?.weapon];
    }
-   if(!counter&&i===stow&&!c.action&&handAction(state)!=='punch'){
+   if(!counter&&i===stow&&!c.action&&!unarmed(handAction(state))){
     const pack=startPack18();unequip(state);pack18=null;transition18(pack.ac,pack.armed,false);
    }
    if(i===stow&&gate18)previous=gate18.last;
@@ -94,6 +102,21 @@ fs.mkdirSync(dir,{recursive:true});
   if(process.env.EXPECT_DODGE){
    const keys=[...new Set(rows.map(r=>r[2][2]).filter(v=>String(v).includes('/Dodge:')))];
    assert.equal(keys.length,Number(process.env.EXPECT_DODGE));
+  }
+ }else if(id==='punch'||id==='kick'){
+  const kick=id==='kick',wind=kick?6.5/16:4.5/15;
+  assert.deepEqual(stats.action.slice(0,3),[id,wind,kick?1:10/15]);
+  assert.equal(stats.impact.length,1);
+  assert.equal(stats.impact[0][0],id);
+  assert.equal(stats.impact[0][2],wind);
+  assert(Math.abs(stats.impact[0][1]-wind)<(kick?1/16:1e-8));
+  assert.equal(info.hand,id);
+  assert.equal(stats.ap-rows[20][3],info.mode.ap);
+  if(process.env.EXPECT_HAND){
+   const name=kick?'Kick':'Punch';
+   const keys=rows.map(row=>row[2][2]).filter(k=>String(k).startsWith('@free/'));
+   assert.deepEqual([...new Set(keys)],Array.from({length:kick?16:10},(_,i)=>'@free/'+name+':'+i));
+   assert.equal(rows.find(r=>r[5])[2][2],'@free/'+name+':'+(kick?6:4));
   }
  }else{
   assert.equal(stats.impact.length,1);assert.equal(stats.impact[0][1],stats.impact[0][2]);

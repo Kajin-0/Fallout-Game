@@ -29,6 +29,19 @@ def checksum(file):
     return sha256(Path(file).read_bytes()).hexdigest()
 
 
+# These are the existing orientation indices for each Vault body key.
+# A–D share the same atlas between suits. Reuse just the six references,
+# never a body stencil, painted texture, helmet or a different identity.
+UNARMED = {'free/Punch': (109, 10), 'free/Kick': (119, 16),
+           'free/Dodge': (212, 8), 'free/Hit1': (200, 6), 'free/Hit2': (206, 6)}
+
+
+def same_gesture(actor, key):
+    if actor not in ('Combat','Metal','Leather','Jacket') or key not in UNARMED:
+        return False
+    return actor == 'Combat' or key not in ('free/Kick','free/Dodge')
+
+
 def inherited(actor,key):
     # Use the exact source view for native poses. The R10 run in
     # particular has its own heading samples in the accepted bank.
@@ -59,6 +72,12 @@ def checked(before,after):
                 raise ValueError('Unregistered appearance angle')
             prior_key=inherited(actor,key)
             if prior_key and r[::2]!=original[prior_key][::2]:raise ValueError('Changed inherited view')
+            entry, sample = key[1:].split(':')
+            if same_gesture(actor,entry):
+                offset,count = UNARMED[entry]
+                if (not 0 <= int(sample) < count or
+                        r[::2]!=i['Vault'][str(offset+int(sample))][::2]):
+                    raise ValueError('Changed approved unarmed orientation')
             if any(v>=a['terminalHeadStart'] for v in r[::2]):raise ValueError('Terminal pose lookup')
             for at in r[1::2]:
                 if at<len(prior) or struct.unpack_from('<H',raw,at+4)[0]!=round(4*ppm):
@@ -119,10 +138,16 @@ def extend(source,output,groups,cache,orientations):
                 if existing:
                     old=index[actor][existing]
                     a[::2]=old[::2]
+                if same_gesture(actor,key):
+                    offset,count=UNARMED[key]
+                    if (len(take['frames'])!=count or info.get('numeric')!=offset or
+                            info['rotation_error']>5.e-6):
+                        raise ValueError('Unverified unarmed orientation or exposure')
+                    a[::2]=index['Vault'][str(offset+i)][::2]
                 index[actor][pose]=a
             data.extend(addition)
             registrations[actor][key]=dict(receipt=checksum(record),delta_deg=info['max_rotation'])
-            if inherited(actor,'@'+key+':0'):
+            if inherited(actor,'@'+key+':0') or same_gesture(actor,key):
                 registrations[actor][key].update(inherited_views=True,delta_deg=0.)
     encoded=base64.b64encode(zlib.compress(data,7)).decode()
     if prior.count(old_index)!=1:raise ValueError('Changed appearance layout')

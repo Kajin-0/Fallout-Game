@@ -616,6 +616,27 @@ function registeredTakes(registry,styled=false){
   if(plain===0&&received.get(a)&&bank)return maleMotion.idle(id,0);
   return impactPose(a,bank,skin,id,plain);
  }
+ // Follow the same numerical combat indices as poseFor. Resolve the
+ // bank at the first visible key and stay with that choice until the
+ // action ends. A cold page must never replace a punch halfway through.
+ const emptyHands=new WeakMap();
+ function unarmedPose(skin,p,c){
+  if(reduced||p.moving||!registry[skin]['free/Punch']||!unarmed(handAction(state)))return null;
+  const bank=available(skin,'free');
+  const a=c.action;
+  if(!a||!c.active||a.mode?.weapon)return null;
+  const cell=poseFor(p,c);
+  let name,first;
+  if(a.kind==='punch'&&cell>=9&&cell<=18){name='free/Punch';first=9}
+  else if(a.kind==='kick'&&cell>=19&&cell<=34){name='free/Kick';first=19}
+  else if(a.reaction==='dodge'&&cell>=38&&cell<=45){name='free/Dodge';first=38}
+  else if(a.reaction==='hit1'&&cell>=46&&cell<=51){name='free/Hit1';first=46}
+  else if(a.reaction==='hit2'&&cell>=52&&cell<=57){name='free/Hit2';first=52}
+  else return null;
+  if(!emptyHands.has(a))emptyHands.set(a,bank?.[name]?skin:null);
+  if(emptyHands.get(a)!==skin||!bank?.[name])return null;
+  return key(name,cell-first);
+ }
  function choose(p,c,plain,g,m){
   const canRest=!reduced&&!p.moving&&!plain&&!c.active&&!c.action&&!g&&!m&&supported();
   if(!canRest)quiet=null;
@@ -634,6 +655,8 @@ function registeredTakes(registry,styled=false){
    const tail=t-m.lead-m.frames/11;
    return tail>=0&&tail<m.lead?gear(slot,m.weapon,'Equip',tail/m.lead):null;
   }
+  const bare=unarmedPose(skin,p,c);
+  if(bare!==null)return bare;
   const a=c.action;
   const id=a?.mode?.weapon||maleMotion.held();
   const bank=available(skin,id);
