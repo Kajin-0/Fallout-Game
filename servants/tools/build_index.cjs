@@ -51,6 +51,8 @@ ${shell}
 <script src="data/parley.js"></script>
 <script src="data/habits.js"></script>
 <script src="data/travellers.js"></script>
+<script src="data/details.js"></script>
+<script src="data/sights.js"></script>
 <script src="data/dialogs.js"></script>
 <script src="engine/core.js"></script>
 </body>

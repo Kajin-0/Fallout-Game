@@ -214,6 +214,9 @@ function conditions(t,r){
   if(id==='steadyLatch')s.griggsPacified=true
   if(id==='rinsePattern'){s.murderStage=1;b.probateBadge=1}
   if(id==='warmLine')d.twoBeats=1
+  if(r.sight)t.c.book.sights={[r.sight]:true}
+  if(id==='pullLeft')s.metBram=true
+  if(id==='bearCart'){s.murderStage=1;b.probateBadge=1}
   if(id==='gentle')s.rep.vaultCity=1
 }
 function build(r,opts={}){

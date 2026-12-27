@@ -231,7 +231,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       if(item.kind==='actor'&&window.unseenActor(item))return;
       return tryFieldSkill(item.id,item);
     }
-    if (item.look) return update(item.examine);
+    if (item.look) return lookAtSurface(item);
     // The desk and emitter can be reached through the Cell B barrier.
     if (state.story?.imprisoned) return faceAndUse(item);
     if (item.kind === 'actor') {
@@ -316,7 +316,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   function rebuildZoneMarkers(z) {
     clearZoneMarkers();
     scenePieces.length = 0;
-    if (!isCustomZone() || !z) return;
+    if (!z) return;
     const host = $('#markers');
     if (!host) return;
     const addEntry = (id, item, kind) => {
@@ -324,7 +324,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       btn.type = 'button';
       btn.className = 'mark';
       // Give custom-zone NPCs and props generous, reliable click hitboxes.
-      btn.style.pointerEvents = 'auto';
+      if(item.detail)btn.dataset.districtLook=item.detail;
+      else btn.style.pointerEvents = 'auto';
       const ct = kind === 'actor' && typeof getNpcCombatant === 'function' ? getNpcCombatant(id, z.id) : null;
       const ax = ct ? ct.x : item.x, ay = ct ? ct.y : item.y;
       if (kind === 'actor') {
@@ -374,7 +375,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
           if (!inBattle() && !cur?.dead && !cur?.hostile) window.holdNpcPatrol2274?.(id, 2.2);
         }
         const atkCursor = yardMode16 === 'attack' || field.classList.contains('attack-mode');
-        window._hoverZoneBadge = kind !== 'actor' ? 'USE'
+        window._hoverZoneBadge = item.look ? 'LOOK' : kind !== 'actor' ? 'USE'
           : cur?.isRat ? (cur.dead?'LOOK':atkCursor?'':'ATTACK')
           : cur?.isDog && (cur.dead||!atkCursor) ? 'LOOK'
           : cur?.dead ? 'LOOT'
@@ -405,6 +406,10 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       if (item.look) host.prepend(btn); else host.appendChild(btn);
       zoneMarkers.push(entry);
     };
+    // Behind the existing action surfaces and the actors, including in the
+    // original yard. The movement cursor passes straight through scenery.
+    for(const item of window.DistrictDetails?.places.get(z.id)||[])addEntry(item.id,item,'prop');
+    if(!isCustomZone())return;
     if(z.dogStops && state.dog){
       addEntry('yardDog',state.dog,'actor');
       yardDog.marker(zoneMarkers.at(-1).el);

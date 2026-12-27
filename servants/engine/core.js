@@ -1666,6 +1666,12 @@ function pushWorker16(id) {
   update(t.name + ' steps aside.');
 }
 
+function lookAtSurface(item,title){
+  if(!item.detail)return update(item.examine||('You see '+(title||item.name)+'.'));
+  if(item.el?.hidden||!item.el?.isConnected||item.zoneId!==ACTIVE_ZONE_ID||inBattle())return;
+  const line=window.readDistrictDetail(item.detail);
+  if(line)update(line);
+}
 function openYardMenu16(id, clientX, clientY, propMeta = null) {
   ensureYardUI16();
   const ct = typeof resolveTargetById === 'function' ? resolveTargetById(id) : null;
@@ -1677,7 +1683,7 @@ function openYardMenu16(id, clientX, clientY, propMeta = null) {
   const title = propMeta?.name || ct?.name || (id === 'walker21' ? 'Roxy' : id.startsWith('__drop:') ? (goods[state.drops?.[Number(id.slice(7))]?.id]?.name || 'Dropped item') : (NAMES16[id] || targets[id]?.name || targets[id]?.label || cleanPropId));
   const acts = [];
   if (isZoneProp && propMeta) {
-    acts.push({ icon: 'look', label: 'Look', fn: () => { audio.play('tick'); update(propMeta.examine || ('You see ' + title + '.')); } });
+    acts.push({ icon: 'look', label: 'Look', fn: () => { audio.play('tick'); lookAtSurface(propMeta,title); } });
     if (!inBattle() && !propMeta.look) {
       acts.push({ icon: 'use', label: 'Use', fn: () => { if (typeof window.triggerZonePropClick === 'function') window.triggerZonePropClick(cleanPropId); else window.runZoneAction?.(propMeta.zoneId, cleanPropId, propMeta); } });
     }

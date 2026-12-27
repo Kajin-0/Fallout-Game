@@ -293,6 +293,7 @@ window.initServantsModule = function initServantsModule() {
     setSize(window._userScaleOverride || z.actorSize || 148);
     hint('');
     syncDose20();
+    window.refreshZoneMarkers();
   };
 
   const origInitCombat = initCombat;
@@ -464,6 +465,7 @@ window.initServantsModule = function initServantsModule() {
   function localTalk(id,title,name,skin,lines,options,opts) {
     life.speak(id,{title,name,skin,opts},lines,options);
   }
+  window.readDistrictDetail = id=>DistrictDetails.inspect(life.current(),id);
   window.notifyDistrictLife = (kind,detail)=>{
     life.event(kind,detail);
     if(kind==='arrival')window.Travellers?.witness('arrival');

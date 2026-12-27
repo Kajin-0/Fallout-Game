@@ -32,6 +32,8 @@ button:hover{filter:brightness(1.19)}
 #loading{position:absolute;inset:0;display:grid;place-items:center;background:#141612;color:var(--green);z-index:4}
 .mark{position:absolute;pointer-events:none;display:grid;place-items:center;width:54px;height:54px;margin:-27px 0 0 -27px;background:transparent}
 .mark:focus-visible,.mapping .mark{pointer-events:auto}
+#field.cmd-mode .mark[data-district-look]{pointer-events:auto}
+#field.hex-mode .mark[data-district-look]{pointer-events:none}
 .mark:focus-visible:after,.mapping .mark:after{content:'';width:14px;height:14px;transform:rotate(45deg);border:2px solid #ffe599;box-shadow:0 0 2px 2px #150f08;background:#473015b0}
 .metal{position:relative;background:linear-gradient(95deg,#0003,transparent 9%,transparent 85%,#0004),linear-gradient(#625f50,#444440 13%,#373a35 51%,#282a25 90%,#292824);isolation:isolate}
 .metal:before{content:'';position:absolute;inset:0;z-index:-1;background-image:var(--grain);opacity:.26;mix-blend-mode:overlay;pointer-events:none}
