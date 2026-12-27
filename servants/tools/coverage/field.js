@@ -135,5 +135,20 @@ function fieldClips(data){
   return {page,layers,pose,key,floor,age:age-(t.prone||t.ko?0:.68)};
  }
  function clampCity(u,n){return Math.min(n-1,Math.max(0,Math.floor(u*n)))}
- return {prepare,spread,prime,finish,endTime,terminal,readyCity,knock,city};
+ // Match the existing .22 second displacement. Keep it scoped to the
+ // attack that earned it. A replacement action, load or cancellation
+ // cannot move a new target. Never shift the hex or rotate the actor.
+ const pushes=new WeakMap();
+ function pushed(a,t,to){
+  if(reduced||!t.isNpc||t.isFoe||t.isRat||t.isDog||t.skin==='Radscorpion')return;
+  const span=Math.min(.22,a.span-a.t);
+  if(span>0)pushes.set(a,{t,x:t.x-to.x,y:t.y-to.y,start:a.t,span});
+ }
+ function displacement(t){
+  const a=state.combat.action,p=pushes.get(a);
+  if(!p||p.t!==t||t.dead||a.t<p.start||a.t>=p.start+p.span)return;
+  const u=1-(a.t-p.start)/p.span;
+  return [p.x*u*u,p.y*u*u];
+ }
+ return {prepare,spread,prime,finish,endTime,terminal,readyCity,knock,city,pushed,displacement};
 }

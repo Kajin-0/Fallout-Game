@@ -2901,6 +2901,10 @@ function partyShot(t){
   return shot;
 }
 function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
+  // Keep the contact, actor stencil, and native shadow together. Game
+  // coordinates, travel and collision already hold the resolved cell.
+  const recoil=!useLocalOrigin&&window.fieldMotion?.displacement(t);
+  if(recoil){x+=recoil[0];y+=recoil[1]}
   const skin=t.skin||'Peasant',id=Appearance.clean(t.appearance);
   const row=t.dir??2;
   const gx=useLocalOrigin?0:x,gy=useLocalOrigin?0:y;
@@ -4897,6 +4901,7 @@ function makeImpact(a){
         f.kb={fx:f.x,fy:f.y,tx:push.cell.x,ty:push.cell.y,t:0,span:.22};
         f.cell=push.cell;
       }else{
+        window.fieldMotion?.pushed(a,f,push.cell);
         f.cell=push.cell;f.x=push.cell.x;f.y=push.cell.y;f.moved=true;syncNpcVisual(f);
       }
       audio.play((f.isNpc&&f.skin!=='Radscorpion')?'humanKnockback':'knockback');

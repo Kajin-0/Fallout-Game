@@ -1189,7 +1189,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
               const targetRec = ct || { id: a.id, skin: a.skin, appearance: a.appearance || '', dir: aDir, dead: false, x: ax, y: ay, scale: sc };
               if (!isDead && !registered && !rad) {
                 ctx.save();
-                ctx.translate(ax, ay);
+                const shift=window.fieldMotion?.displacement(targetRec);
+                ctx.translate(ax+(shift?.[0]||0),ay+(shift?.[1]||0));
                 ctx.save(); ctx.scale(1, 0.34); glow(0, -4, castHeight(a.skin, h) * 0.28, '#140b03', 0.68); ctx.restore();
                 ctx.restore();
               }
