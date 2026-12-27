@@ -5294,7 +5294,9 @@ function adultPose31(c){
 // Tip on the actual contact cell, relative to each registered ground pivot.
 function stingPoint31(c){
   const p=adultPose31(c),z=adultScale31();
-  const [x,y]=[[54,-81],[114,-44],[60,-6],[-54,-5],[-114,-41],[-60,-80]][p.row];
+  // Build 33 projects the spur about row 256, packs about row 224 and
+  // scales by .98. Only hit particles consume this six-view socket.
+  const [x,y]=[[54,-50],[114,-13],[60,25],[-54,27],[-114,-10],[-60,-49]][p.row];
   return [p.x+z*x,p.y+z*y];
 }
 function adultPortrait31(g,f){
@@ -5607,6 +5609,10 @@ function toward(dx,dy){
 const shiftShadows=new Map();
 const gatePoses=new Map();
 function drawCast(skin,row,pose,x,y,h,hero=false,actorId='',npcIdentity=''){
+  // The final rifle scoop on these suits leaves the support hand off the
+  // stock. Use their seated grip for the actor, stencil and shadow together.
+  // Keep the gear clock and logical pose unchanged.
+  if(pose==='huntingRifle/Equip:5'&&(skin==='Metal'||skin==='Jacket'||skin==='Leather'))pose='huntingRifle/Idle:0';
   const identity=hero?state.appearance:Appearance.clean(npcIdentity);
   if(hero&&player.moving&&typeof pose==='string'&&pose.includes('/Walk:')){
     const [dx,dy]=maleMotion.stance(skin,row,pose,h);
