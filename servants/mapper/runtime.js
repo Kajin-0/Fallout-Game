@@ -16,13 +16,28 @@
   // ground canvas and every pick region in the world coordinate system.
   // CSS and Canvas2D translate by opposite *integer* amounts. Re-use the
   // same texture across transfers and an overscan band during small pans.
-  const viewEnabled=new URLSearchParams(parent.location.search).get('surface')==='local';
+  const surfaceMode=new URLSearchParams(parent.location.search).get('surface');
+  // In a regional journey cap only the moving layer on large maps. Leave
+  // the shared floor, zoom and all world positions at native resolution.
+  const localLayer=z=>surfaceMode==='local'||(surfaceMode!=='full'&&
+    window.mapperSession?.options.shared&&z&&z.width*z.height>1920*1152);
   let viewport;
+  // A drag, Home or wheel can move the camera between two engine frames.
+  // A stationary scene throttles its own draws. When a jump leaves the
+  // overscan band, repaint before presentation without advancing time.
+  const panWatch=new MutationObserver(()=>{
+    if(!viewport||!lastWidth||!lastHeight||!(sceneScale>0))return;
+    const {x,y,w,h}=viewport;
+    if(x>0&&x*sceneScale+offsetX>0||y>0&&y*sceneScale+offsetY>0||
+      x+w<WORLD_W&&(x+w)*sceneScale+offsetX<lastWidth||
+      y+h<WORLD_H&&(y+h)*sceneScale+offsetY<lastHeight)renderScene16(0);
+  });
   window.mapperViewport={
-    size(z,enabled=viewEnabled){
+    size(z,enabled=localLayer(z)){
       const active=enabled&&window.mapperSession?.options.direct&&z?.mapper?.scene?.map?.spatial;
       if(!active){
         if(viewport){
+          panWatch.disconnect();
           canvas.style.width=canvas.style.height=canvas.style.transform='';
           ctx.setTransform(1,0,0,1,0,0);
           viewport=null;
@@ -36,6 +51,7 @@
       canvas.style.width=w+'px';
       canvas.style.height=h+'px';
       viewport={x:-1,y:-1,w,h,updates:0};
+      panWatch.observe(world,{attributes:true,attributeFilter:['style']});
       this.follow();
       return true;
     },

@@ -120,3 +120,11 @@ Run `python3 servants/mapper/portable/test_cache.py --native /path/to/WorldMappe
 with a compiled launcher. The fixture uses identical timestamps for changed
 content, checks fresh and unchanged responses, then rolls back at the same
 address. Omit the native option to test only Python.
+
+## Frontier movement at the South Yard
+
+On large regional maps the default journey keeps the moving layer within 1920 by 1152 native pixels. A camera jump outside that layer redraws scenery and actors with zero elapsed time before presentation, even if a stationary character would otherwise wait for the next idle update. The ground and all picks stay in world coordinates. Add `?surface=full` to frontier.html to compare with the map-sized canvas. The district, standalone Dry Wells default and F5 are unchanged.
+
+Use the `yard.frontier.json` export from `qa_frontier.cjs`. Run `node servants/mapper/qa_pavement.cjs URL FILE` and append `--full` for the control. Set a new GATE_PROOF directory for each run. Compare in full, default, default, full order. Check identical cell lists before pooling moving callback intervals. The diagnostic includes a count of scene blits and synchronous method timings. It samples the visible bounds even when stationary.
+
+On one busy Linux software-rendering host, two runs per arm, the same 78-step route went from 5,829,120 to 2,211,840 moving pixels. Median / p95 / p99 callback intervals were 35 / 65.2 / 104.2 ms over 1,019 samples and 33 / 62.4 / 101.2 ms over 1,070. Intervals above 150 ms fell from eight to five. The four walking stalls in each arm persisted. Walking p99 rose from 102.5 to 107.5 ms. Counts over 75 ms combined rose from 26 to 28. Processor pressure ranged from 75–86% during control runs and 58–67% during bounded runs. The size saving is deterministic. Frame times on this host vary with contention.
