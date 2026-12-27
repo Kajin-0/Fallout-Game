@@ -124,7 +124,7 @@ function surface(b,biome,rng){
     return ground[n<.58?0:n<.86?1:n<.97?2:3]
   })
 }
-export function lay(root,reg,definition){
+export function lay(root,reg,definition,detail=edges){
   const {id,title,land,seed}=definition
   const b=register(root,plot(reg,'trail-'+id,title,2024,1184,['pass','canyon'].includes(land)?1:0))
   b.m.trail=id
@@ -160,7 +160,7 @@ export function lay(root,reg,definition){
     action:{verb:'Continue · ',regional:true},landmark:'Travel · F2'}
   if(expanded){
     const old=b.m.objects.length
-    edges(b,definition)
+    detail(b,definition)
     for(const o of b.m.objects.slice(old))o.verge=true
   }else if(!b.m.objects.some(o=>o.lamp)){
     b.put('beacon','camp-coals',749,708,{...flat,...light(.8,269)})

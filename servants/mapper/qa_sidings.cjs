@@ -53,7 +53,9 @@ boot(async ctx=>{
     if(id==='party'){
       const fresh=await open({},true)
       await fresh.goto(new URL('frontier.html',url).href)
+      const calls=d.calls
       d=compass({...ctx,p:fresh})
+      d.calls.push(...calls)
       await d.field()
       const loaded=await d.saved()
       assert.deepEqual(loaded.road,s.road)

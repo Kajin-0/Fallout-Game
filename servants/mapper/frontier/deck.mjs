@@ -1,6 +1,7 @@
 import {ensure,page} from '../project.mjs'
 import {validId} from '../world.mjs'
 import {integer,text} from '../content.mjs'
+import {landTypes} from './country.mjs'
 import {mix,hash} from './author.mjs'
 import {lay,biomes} from './wilds.mjs'
 import {prepareStory} from './trail-stories.mjs'
@@ -52,6 +53,8 @@ export function checkDeck(root){
       text(c.title,70)&&text(c.hint,290)&&integer(c.weight,1,100)&&typeof c.danger==='boolean'&&integer(c.seed,0,4294967295)&&
       Array.isArray(c.kinds)&&c.kinds.length&&c.kinds.every(k=>Object.hasOwn(terrain,k))&&
       map.trailEnds?.length>=2&&map.trailEnds.every(v=>v.length===2&&v.every(n=>integer(n,0,160))),'Invalid encounter '+c.id)
+    if(c.cross!==undefined)ensure(Array.isArray(c.cross)&&c.cross.length&&c.cross.length<=8&&
+      c.cross.every(k=>landTypes[k]?.rate)&&['','sun','night'].includes(c.period),'Check walking grounds for '+c.id)
     used.add(c.id)
   }
 }
@@ -79,7 +82,7 @@ export function deal(deck,t,r,s,outdoorsman=0){
   const pool=[]
   let n=0
   for(const c of deck){
-    if(r.events['passed-'+c.id]||c.id===first||!c.kinds.includes(t.kind))continue
+    if(c.cross||r.events['passed-'+c.id]||c.id===first||!c.kinds.includes(t.kind))continue
     if(c.id==='survey'&&(!r.events.survey||r.events.bid))continue
     if(c.id==='flour'&&!['redding','den'].some(id=>[t.from,t.to].includes(id)))continue
     if(c.id==='poster'&&badge!=='Wanted')continue

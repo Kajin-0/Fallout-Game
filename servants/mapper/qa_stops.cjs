@@ -28,7 +28,10 @@ boot(async({p,engine,snap,assert,pass,url})=>{
     a.testWire()
     return a.root.encounters.map(c=>c.id)
   })
-  const routeChoices={caravan:'Count out equal',traveler:'Follow the tracks',toll:'Five, then',inspection:'cite the driver',survey:'Stretch my blanket',wheel:'Pay the balance',poster:'post fell',coasters:'Buy a coaster',screen:'hold the lamp',choir:'whistle together',clinic:'wait its turn',copper:'Cross the pair'}
+  const routeChoices={caravan:'Count out equal',traveler:'Follow the tracks',toll:'Five, then',inspection:'cite the driver',survey:'Stretch my blanket',wheel:'Pay the balance',poster:'post fell',coasters:'Buy a coaster',screen:'hold the lamp',choir:'whistle together',clinic:'wait its turn',copper:'Cross the pair',
+    assay:'Shout a warning',borrow:'Carry the second',wheelchair:'Take the other handle',starter:'Split the starter',
+    dye:'Pay for a clean rinse',mute:'Cut a second hole',kin:'Tell them about a stranger',cradle:'Buy the boots',
+    relay:'Let the first',blind:'Sit with him'}
   const chosen=process.argv.slice(3)
   const card=chosen.length?chosen:all
   let io
@@ -47,7 +50,7 @@ boot(async({p,engine,snap,assert,pass,url})=>{
       const m=mapperSession.map
       panBy26(m.width*sceneScale*.5+offsetX-field.clientWidth/2,m.height*sceneScale*.5+offsetY-field.clientHeight/2)
     })
-    await io.frames(4)
+    await io.frames(24) // Sample after the game has faded up.
     await snap('stop-'+id)
     const state=await io.read()
     assert(!state.combat&&!state.errors.length)
@@ -112,6 +115,7 @@ boot(async({p,engine,snap,assert,pass,url})=>{
     if(routeChoices[id]){
       await io.use(ids[0])
       await io.pick(routeChoices[id])
+      if(card.length<=15)await io.shot('deal-'+id)
       await io.pick('On my way')
       const data=await io.read()
       assert(data.flags['stop-'+id])

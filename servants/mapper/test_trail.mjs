@@ -74,8 +74,9 @@ for(const c of cards){
   if(!dialogue)continue
   for(const option of dialogue.nodes.start.choices){
     if(!option.apply||option.fight)continue
+    let minutes=0
     const api={state:{caps:600,bag:new Proxy({},{get:(bag,k)=>bag[k]??5}),hands:[null,null]},item:k=>k,
-      xp(){},warn(){},note(){},hurt(){},skill:()=>100,stat:()=>10}
+      xp(){},time(n){minutes+=n},warn(){},note(){},hurt(){},skill:()=>100,stat:()=>10}
     const visit={flags:{'road-chip':true,'road-authority':true},standing:{},tokens:{},rewards:{}}
     const session={visit,root,api,alarm(){}}
     if(!matches(session,option.when))continue
@@ -83,6 +84,7 @@ for(const c of cards){
     const cash=api.state.caps
     assert(!apply(session,option.apply))
     assert.equal(api.state.caps,cash)
+    assert.equal(minutes,option.apply.minutes||0)
     noncombat++
   }
 }
@@ -121,5 +123,7 @@ for(let i=0;i<384;i++){
   }
 }
 assert(quiet>0&&multiple>0)
-assert.deepEqual(seen,new Set(cards.map(c=>c.id)))
+const booked=cards.filter(c=>!c.cross)
+assert.equal(booked.length,21)
+assert.deepEqual(seen,new Set(booked.map(c=>c.id)))
 console.log('PASS',legs,'priced legs,',quiet,'empty,',multiple,'two stops, deterministic draws and retirement',reports)

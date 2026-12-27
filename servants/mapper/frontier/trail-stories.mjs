@@ -228,7 +228,7 @@ function highCover(){return {solid:true,sight:true}}
 function rubble(){return {...low,slope:-.23}}
 const cId=id=>'choice-'+id
 export const facts=key=>'stop-'+key
-export function prepareStory(root,b,def){
+export function prepareStory(root,b,def,story=plots[def.id]){
   const key=def.id,choice=facts(key),did=cId(key)
   const prop=(id,...rest)=>b.put('story-'+id,...rest)
   const local=(role,name,job,skin,x,y,fields={})=>b.cast('trail-'+key+'-'+role,name,job,skin,b.xy(x,y),{
@@ -247,6 +247,6 @@ export function prepareStory(root,b,def){
     nodes.done=node('There’s nothing more to settle here.',trade,leave())
     talk(root,did,line,choices,nodes,[{when:{claimed:'settled-'+key},node:'done'}])
   }
-  plots[key]({prop,local,foe,table})
+  story({prop,local,foe,table})
   if(key==='courier')pursuit(root,local)
 }

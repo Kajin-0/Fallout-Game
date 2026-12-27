@@ -7,7 +7,7 @@ import * as R from './roads.mjs'
 import {announce,sync,calendar} from './almanac.mjs'
 import {hash,mix} from './author.mjs'
 import {chart,xy,distance} from './country.mjs'
-import {obstacle,journey,locate,position,exposure,course,station} from './bearing.mjs'
+import {obstacle,journey,locate,position,exposure,darkness,course,station} from './bearing.mjs'
 import {cause} from './deck.mjs'
 
 export const fogStep=16,fogCols=58,fogRows=38
@@ -146,6 +146,7 @@ export function watchCall(root,r,s,p,skills,standing={}){
     const kind=cell.road?.edge.kind||cell.area?.kind||cell.kind
     for(const c of deck){
       if(r.events['passed-'+c.id]||sv.hooks.some(v=>v.id===c.id)||!c.kinds.includes(kind))continue
+      if(c.cross&&(!c.cross.includes(cell.id)||c.period&&c.period!==(darkness(s.clockMin)?'night':'sun')))continue
       if(c.id==='poster'&&badge!=='Wanted'||c.id==='survey'&&(!r.events.survey||r.events.bid))continue
       if(c.id==='flour'&&cell.area?.id!=='rail')continue
       const bias=c.id==='inspection'&&cell.area?.id==='apron'?4:c.id==='caravan'&&cell.road?3:1

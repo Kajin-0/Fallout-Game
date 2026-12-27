@@ -1,3 +1,4 @@
+import {crossings} from './crossings.mjs'
 import {sidings} from './sidings.mjs'
 import {wells} from './wells.mjs'
 import {redding} from './redding/index.mjs'
@@ -23,6 +24,7 @@ export function compose(dry,reg){
   if(reg.has('tied-track')){
     redding(root,reg)
     sidings(root,reg)
+    crossings(root,reg)
   }
   return root
 }
