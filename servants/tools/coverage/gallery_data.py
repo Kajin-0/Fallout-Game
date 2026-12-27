@@ -292,7 +292,7 @@ class Deck:
                               'After normal fire. High targets retain the established reverse raise.')
                     if actor=='T51b' and n:note+=' Advanced armor 143 is an analogue only.'
                     source=None
-                    if n and actor=='T51b' and group in ('edge01','big01','sling01','watch01','reelfit01'):
+                    if n and actor=='T51b' and group in ('edge01','big01','sling01','watch01','reelfit01','side01'):
                         source='143-'+str(load(self.args.work/'masters'/group/actor/'manifest.json')['entries'][key]['original'][1])
                     if n and group in ('lower00','lower01'):
                         mark=load(self.args.work/'masters'/group/actor/'manifest.json')['entries'][key]['original']
@@ -302,6 +302,10 @@ class Deck:
                     if n and group=='maghit01':source=str(ACTOR[actor])+'-6'
                     x=self.record(actor,key,track,'New' if n else RETAINED,status,
                                  'A03 game' if n else 'A02 game',note,pre=not n,block=source)
+                    if n and group=='side01':
+                        x['a']=self.prior(actor,'pistol/High','a',[2,3,4,5])
+                        x['note']='10 mm and .223 high shot. Flash at 355 ms. Heavy order from 143, with the original T-51b aim.'
+                        assert x['a'] is not None
                     if n and group in ('lower00','lower01'):
                         x['change']='Revised'
                         if key.endswith('/Draw'):

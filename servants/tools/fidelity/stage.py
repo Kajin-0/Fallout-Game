@@ -147,7 +147,7 @@ def stage(dest,combat,folder,actors,extras,styles=None,animals=None,workwear=Non
                               'huntingRifle/Draw':10,'huntingRifle/Lower':5,'smg10/Lower':3,
                               'huntingRifle/Unequip':9,'pistol/Unequip':11,'pistol/Dodge':8,
                               'smg10/Unequip':6,'smg10/Dodge':8,'smg10/Inspect':16,
-                              'smg10/Snap':5,'smg10/SnapHigh':5,
+                              'pistol/Fire':5,'smg10/Snap':5,'smg10/SnapHigh':5,
                               'spear/Unequip':10,'spear/Dodge':11,'spear/Idle':12,'spear/Cast':15}
                     if key in ('smg10/Snap','smg10/SnapHigh'):
                         if not {'smg10/Snap','smg10/SnapHigh'}<=extra.keys():
