@@ -66,7 +66,7 @@ def clearance(q,key,i):
     return {}
 
 
-def act(q,key,rest,body,k):
+def act(q,key,rest,body,k,adjustment=None):
     origin,hold=rest
     m,info=deepcopy(body)
     # The local shoulder offsets, rigid hands and weapon sockets stay
@@ -82,7 +82,7 @@ def act(q,key,rest,body,k):
     info['hands']=hold['hands'].copy()
     tags=('grip','support','mount','tip','butt','muzzle','loop','tank','heel','nozzle','barrel','handle')
     info['points']={n:carry(p).tolist() for n,p in hold['points'].items() if n in tags}
-    offset(m,info,**clearance(q,key,k))
+    offset(m,info,**(clearance(q,key,k) if adjustment is None else adjustment))
     q.restore(key,k,m,info)
     info['points'].update({n:p.tolist() for n,p in q.landmarks().items()})
     gap=contacts(q,info)

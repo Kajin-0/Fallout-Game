@@ -37,9 +37,19 @@ UNARMED = {'free/Punch': (109, 10), 'free/Kick': (119, 16),
 
 
 def same_gesture(actor, key):
+    if actor in ('Combat','Metal','Leather','Jacket') and key.endswith('/Reel'):
+        return True
     if actor not in ('Combat','Metal','Leather','Jacket') or key not in UNARMED:
         return False
     return actor == 'Combat' or key not in ('free/Kick','free/Dodge')
+
+
+def gesture_slots(key):
+    if key.endswith('/Reel'):
+        # Each impact finishes in its own held idle, not in the extra atlas.
+        return (*range(200,205), *range(206,211))
+    offset,count=UNARMED[key]
+    return tuple(range(offset,offset+count))
 
 
 def inherited(actor,key):
@@ -74,10 +84,10 @@ def checked(before,after):
             if prior_key and r[::2]!=original[prior_key][::2]:raise ValueError('Changed inherited view')
             entry, sample = key[1:].split(':')
             if same_gesture(actor,entry):
-                offset,count = UNARMED[entry]
-                if (not 0 <= int(sample) < count or
-                        r[::2]!=i['Vault'][str(offset+int(sample))][::2]):
-                    raise ValueError('Changed approved unarmed orientation')
+                slots=gesture_slots(entry)
+                if (not 0 <= int(sample) < len(slots) or
+                        r[::2]!=i['Vault'][str(slots[int(sample)])][::2]):
+                    raise ValueError('Changed approved body orientation')
             if any(v>=a['terminalHeadStart'] for v in r[::2]):raise ValueError('Terminal pose lookup')
             for at in r[1::2]:
                 if at<len(prior) or struct.unpack_from('<H',raw,at+4)[0]!=round(4*ppm):
@@ -139,11 +149,11 @@ def extend(source,output,groups,cache,orientations):
                     old=index[actor][existing]
                     a[::2]=old[::2]
                 if same_gesture(actor,key):
-                    offset,count=UNARMED[key]
-                    if (len(take['frames'])!=count or info.get('numeric')!=offset or
+                    slots=gesture_slots(key)
+                    if (len(take['frames'])!=len(slots) or info.get('numeric')!=slots[0] or
                             info['rotation_error']>5.e-6):
-                        raise ValueError('Unverified unarmed orientation or exposure')
-                    a[::2]=index['Vault'][str(offset+i)][::2]
+                        raise ValueError('Unverified body orientation or exposure')
+                    a[::2]=index['Vault'][str(slots[i])][::2]
                 index[actor][pose]=a
             data.extend(addition)
             registrations[actor][key]=dict(receipt=checksum(record),delta_deg=info['max_rotation'])

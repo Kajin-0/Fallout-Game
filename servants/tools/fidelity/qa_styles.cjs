@@ -5,11 +5,12 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const [file,out,suits='Vault,Jacket,Leather,Metal,Combat']=process.argv.slice(2);
-async function validate({actor,quick,unarmedOnly}){
+async function validate({actor,quick,unarmedOnly,armedOnly}){
  const groups={};
  for(const key in identityIndex[actor]){
   if(!key.startsWith('@'))continue;
   if(unarmedOnly&&!/^@free\/(?:Punch|Kick|Hit[12]|Dodge):/.test(key))continue;
+  if(armedOnly&&!key.includes('/Reel:'))continue;
   const id=key.slice(1).split('/')[0];
   (groups[id]??=[]).push(key);
  }
@@ -23,7 +24,9 @@ async function validate({actor,quick,unarmedOnly}){
  };
  const g=make(404,318);
  const report={actor,groups:{},views:0,headBlits:0,helmets:0,keys:0};
- const shots=unarmedOnly?['@free/Punch:2','@free/Punch:4','@free/Hit1:1',
+ const shots=armedOnly?['@pistol/Reel:1','@huntingRifle/Reel:6','@smg10/Reel:1','@spear/Reel:2',
+                         '@knife/Reel:1','@heavy/Reel:6','@rocketLauncher/Reel:6']:
+             unarmedOnly?['@free/Punch:2','@free/Punch:4','@free/Hit1:1',
               '@free/Hit2:1',...(actor==='Combat'?['@free/Kick:6','@free/Dodge:1']:[])]:
              actor==='Peasant'?['@free/React:1','@free/React:7','@free/Dodge:2',
               '@huntingRifle/React:1','@huntingRifle/React:7','@huntingRifle/Dodge:3']:
@@ -70,6 +73,13 @@ async function validate({actor,quick,unarmedOnly}){
    report.groups[id]=wanted.length;report.keys+=wanted.length;
    for(const token of wanted){
     const y=shots.indexOf(token);
+    if(armedOnly){
+     const i=Number(token.split(':')[1]);
+     const source=identityIndex.Vault[200+i+(i>=5?1:0)];
+     for(let d=0;d<6;d++){
+      assert(identityIndex[actor][token][d*2]===source[d*2],'unapproved head orientation '+token);
+     }
+    }
     if(unarmedOnly){
      const [name,index]=token.slice(6).split(':');
      const base=({Punch:109,Kick:119,Hit1:200,Hit2:206,Dodge:212})[name];
@@ -135,7 +145,7 @@ async function main(){
    restart();hide();setSize(148);
   });
   for(const actor of suits.split(',')){
-   const report=await page.evaluate(validate,{actor,quick:!!process.env.QUICK,unarmedOnly:!!process.env.UNARMED_ONLY});
+   const report=await page.evaluate(validate,{actor,quick:!!process.env.QUICK,unarmedOnly:!!process.env.UNARMED_ONLY,armedOnly:!!process.env.ARMED_ONLY});
    await page.locator('#visual-proof').screenshot({path:path.join(out,actor+'-occlusion.png')});
    console.log(actor,report.keys,report.views,report.headBlits,report.helmets);
    reports.push(report);

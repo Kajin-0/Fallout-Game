@@ -180,6 +180,16 @@ async function run(){
       const order=actor==='Vault'?[0,1,2,3,4,5]:[0,1,0];
       const names=order.map(x=>process.env.TAKES&&!prior?'@'+family+'/React:'+(offset+x):
                              prior?family+'/React:'+(offset+x):200+offset+x);
+      if(process.env.TAKES&&process.env.FULL_HIT&&['Combat','Metal','Leather','Jacket'].includes(actor)){
+       const base=op==='hit1'?0:5;
+       const idle=family==='knife'?'@knife/Thrust:0':family==='spear'?'spear/Ready:0':
+        (['heavy','rocketLauncher'].includes(family)?'@':'')+family+'/Idle:0';
+       const expected=[0,1,2,3,4].map(i=>'@'+family+'/Reel:'+(base+i)).concat(idle);
+       const contact=r.poses.filter(p=>p[2]);
+       assert.deepEqual(contact.slice(0,6).map(p=>p[0]),expected);
+       assert.equal(contact[0][1],r.events[0][1]);
+       continue;
+      }
       const received=r.poses.filter(p=>p[2]).slice(0,names.length);
       assert.deepEqual(received.map(p=>p[0]),names);
       assert.equal(received[0][1],r.events[0][1]);

@@ -55,9 +55,15 @@ fs.mkdirSync(dir,{recursive:true});
  await p.waitForTimeout(120);
  const rows=[];
  for(let i=0;i<80;i++){
-  let row=await p.evaluate(({i,aim,counter})=>{
+  let row=await p.evaluate(({i,aim,counter,fixed})=>{
    const c=state.combat;
-   if(i===0){previous=performance.now();if(gate18){gate18.elapsed=0;gate18.last=previous}}
+   // A pair can load several seconds apart. A common replay epoch
+   // prevents that difference from selecting another idle fidget.
+   if(i===0){
+    previous=fixed?12000:performance.now();
+    if(fixed)now=previous*.001;
+    if(gate18){gate18.elapsed=0;gate18.last=previous}
+   }
    const trigger=window.pilot.trigger;
    const stow=['combatShotgun','laserRifle','huntingRifle'].includes(handAction(state))?61:52;
    if(i===trigger){
@@ -77,7 +83,7 @@ fs.mkdirSync(dir,{recursive:true});
    if(i===stow&&gate18)previous=gate18.last;
    if(i!==0&&i!==trigger&&(i!==stow||counter))frame(previous+40);
    renderScene16();return [i,now,window.pilot.hero,c.ap,c.action?.t,c.action?.contact,gate18?.elapsed]
-  },{i,aim,counter});
+  },{i,aim,counter,fixed:!!process.env.FIXED_EPOCH});
   rows.push(row);
   if(!process.env.NO_FRAMES){
    const [x,y,w,h,vw,vh]=info.view,[px,py]=info.start;

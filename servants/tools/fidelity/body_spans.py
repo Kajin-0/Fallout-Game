@@ -22,7 +22,7 @@ from head_views import ViewSet, read_game
 from pauldron import ShellRig
 from props import equipment
 from selection import selected, sources
-from style_index import UNARMED, same_gesture
+from style_index import gesture_slots, same_gesture
 from tracks import digest, encode, file_hash, load_takes, revision
 
 
@@ -147,14 +147,20 @@ def build(root, rows, banks, atlas, target, camera, actor, only):
                     # can differ considerably for a recoil or a high kick.
                     if unarmed is None:
                         unarmed=load_takes(root/'collection-5'/'Vault')
-                    donor=unarmed[k]
-                    offset,count=UNARMED[k]
-                    if len(take)!=count or len(donor)!=count:
+                    slots=gesture_slots(k)
+                    if k.endswith('/Reel'):
+                        donors=[unarmed['free/Hit1'],unarmed['free/Hit2']]
+                        source_pose=np.concatenate([t.pose[:5] for t in donors])
+                        source_ids=[revision(t) for t in donors]
+                    else:
+                        source_pose=unarmed[k].pose
+                        source_ids=revision(unarmed[k])
+                    if len(take)!=len(slots) or len(source_pose)!=len(slots):
                         raise ValueError('Unexpected engagement key count')
-                    error=float(np.max(np.abs(take.pose[:,3,:3,:3]-donor.pose[:,3,:3,:3])))
+                    error=float(np.max(np.abs(take.pose[:,3,:3,:3]-source_pose[:,3,:3,:3])))
                     if error>5.e-6 or any(r.get('elevation',22.5)!=22.5 for r in take.meta):
                         raise ValueError('No identical accepted orientation')
-                    record.update(numeric=offset,rotation_error=error,angles_from=revision(donor))
+                    record.update(numeric=slots[0],rotation_error=error,angles_from=source_ids)
                 tmp=dest.with_suffix('.new')
                 tmp.write_text(encode(record)+'\n')
                 tmp.replace(dest)

@@ -454,6 +454,21 @@ function registeredTakes(registry,styled=false){
  // If the first impact lacks a plate, keep the accepted fallback for
  // that entire response. Damage and direction still belong to F04.
  const received=new WeakMap();
+ // Four fitted players normally collapse 0 1 2 3 4 5 to two
+ // repeated cells and rest. Read the original 15 Hz index before
+ // that reduction. Residents still have their own shorter responses.
+ function equippedHit(p,c,skin,id,bank,plain){
+  const a=c.action,name=group(id)+'/Reel';
+  if(reduced||!registry[skin][name])return impactPose(a,bank,skin,id,plain);
+  const rear=a.reaction==='hit2',i=poseFor(p,c)-(rear?52:46);
+  if(i<0||i>5)return null;
+  const tag=skin+'/'+name;
+  if(!received.has(a))received.set(a,bank?.[name]?tag:null);
+  if(received.get(a)!==tag||!bank?.[name])return null;
+  if(i<5)return key(name,i+(rear?5:0));
+  if(maleMotion.authored(id))return maleMotion.idle(id,0);
+  return key(id==='ripper'?'knife/Thrust':group(id)+'/Idle',0);
+ }
  function impactPose(a,bank,skin,id,plain){
   const clip=group(id)+'/React',i=plain-200;
   if(i<0||!Number.isInteger(i))return null;
@@ -680,7 +695,7 @@ function registeredTakes(registry,styled=false){
   }
   if(a?.kind==='pistol'&&heavy(a.mode?.weapon)&&!a.motion)return waist(a,bank,skin);
   if(!p.moving&&a?.contact&&(a.reaction==='hit1'||a.reaction==='hit2')&&maleMotion.held()===id){
-   const pose=impactPose(a,bank,skin,id,plain);
+   const pose=equippedHit(p,c,skin,id,bank,plain);
    if(pose!==null)return pose;
   }
   if(!bank){quiet=null;return null}
