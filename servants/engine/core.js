@@ -1628,10 +1628,10 @@ function openUseItemMenu2274(directTarget) {
   clearFieldSkill();
   startAudio(); audio.play('ui');
   const ids = (typeof playerPackList2274 === 'function' ? playerPackList2274(state) : Object.keys(state.bag || {}))
-    .filter(k => k !== 'caps' && goods[k] && (state.bag?.[k] || 0) > 0 && (goods[k].targetUse || goods[k].heal || goods[k].kind === 'Access' || goods[k].kind === 'Tool' || goods[k].kind === 'Medical' || goods[k].kind === 'Papers'));
+    .filter(k => k !== 'caps' && goods[k] && (state.bag?.[k] || 0) > 0 && (window.DistrictUses?.objects.has(k) || goods[k].targetUse || goods[k].heal || goods[k].kind === 'Access' || goods[k].kind === 'Tool' || goods[k].kind === 'Medical' || goods[k].kind === 'Papers'));
   // Also include equipped items held in Active Hand Slots 1 & 2!
   for (const h of (state.hands || [])) {
-    if (h && goods[h] && (state.bag?.[h] || 0) > 0 && !ids.includes(h) && (goods[h].targetUse || goods[h].heal || goods[h].kind === 'Access' || goods[h].kind === 'Tool' || goods[h].kind === 'Medical')) {
+    if (h && goods[h] && (state.bag?.[h] || 0) > 0 && !ids.includes(h) && (window.DistrictUses?.objects.has(h) || goods[h].targetUse || goods[h].heal || goods[h].kind === 'Access' || goods[h].kind === 'Tool' || goods[h].kind === 'Medical')) {
       ids.unshift(h);
     }
   }

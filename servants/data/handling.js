@@ -30,7 +30,7 @@
       line:'The Republic paid for complete guns. The caravan picked up spare barrels at the weigh station. That’s the sort of sum that bothers a deputy commissioner.'}
   ]);
   add('deputyRook',[
-    {id:'weighHouse',when:c=>c.d.lug&&c.rep('ncr')>=-2,rep:{ncr:2,caravan:-2},minutes:60,
+    {id:'weighHouse',when:c=>(c.d.lug||c.d.barrelNote)&&c.rep('ncr')>=-2,rep:{ncr:2,caravan:-2},minutes:60,
       ask:'“The shipment at the scales. I can give you the number on the box. Keep Bram out of it.”',
       simple:'“I saw box. I draw number.”',later:'weighed',
       line:'Bram’s the only one in this yard who takes delivery in person. I can promise not to mention him. I can’t promise it’ll do any good.'},

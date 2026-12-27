@@ -60,6 +60,7 @@ ${shell}
 <script src="data/kinship.js"></script>
 <script src="data/accounts.js"></script>
 <script src="data/marks.js"></script>
+<script src="data/handovers.js"></script>
 <script src="data/dialogs.js"></script>
 <script src="engine/core.js"></script>
 </body>

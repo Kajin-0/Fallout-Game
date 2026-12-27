@@ -6,7 +6,7 @@
   const wet=c=>!c.s.connarLastStandLooted&&!c.bag.connarHolotape&&
     [1,2,3].some(i=>!c.dead('cisternScorp'+i,tank));
   const company=c=>wet(c)&&!c.dead('bexCistern',tank)&&!c.dead('tunnelRunner','maintenanceTunnels')&&c.p.companion?.id!=='bex';
-  const ledge=c=>wet(c)&&(c.d.oldCrush||c.d.pumpSide||c.d.snow||c.d.faint||c.d.opal||c.d.fallIn||c.d.poacher);
+  const ledge=c=>wet(c)&&(c.d.oldCrush||c.d.pumpSide||c.d.snow||c.d.faint||c.d.opal||c.d.fallMark||c.d.fallIn||c.d.poacher);
   const tape={quest:'pouch',xp:65,reason:'retrieving Connar’s voice before the water got it',
     set:{connarLastStandLooted:true,tapeOnly:true},give:{connarHolotape:1},later:'underWater'};
   add('tunnelRunner',[

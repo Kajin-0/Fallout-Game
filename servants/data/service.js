@@ -48,7 +48,7 @@
       ask:'Look across the screen at a low angle. Someone has scraped the phosphor.',
       simple:'Find the scratch.',
       line:'An old aide pass time is burned deep into the corner. 02:15. The mark above it is a line of dots from a receipt roller.'},
-    {id:'feedBack',when:c=>c.d.lampScout&&c.s.murderStage===1&&!c.s.murderClues?.doorLog,
+    {id:'feedBack',when:c=>(c.d.lampScout||c.d.clockSlip)&&c.s.murderStage===1&&!c.s.murderClues?.doorLog,
       skill:['repair',31],minutes:40,xp:30,reason:'rethreading the door counter',
       ask:'Join the broken drive belt. Run the roller backwards over the used ribbon.',
       simple:'Mend belt. Read old ink.',

@@ -15,7 +15,7 @@
       line:'Just so. Do you know the green cross outside? Take it there. Don’t give it to the man with the gun. Last time he kept the cooler, too.'}
   ]);
   add('drTroy',[
-    {...handoff,id:'warranty',skill:['science',40],when:c=>pack(c)&&(c.d.watchIce||c.s.vault8MedLooted),
+    {...handoff,id:'warranty',skill:['science',40],when:c=>pack(c)&&(c.d.watchIce||c.d.lotCold||c.s.vault8MedLooted),
       ask:'“Log six cartridges as a stability trial. Lin can send back the empties. You keep the refund on the rest.”',
       simple:'“Six outside. You keep six.”',rep:{vaultCity:1,followers:1},xp:95,reason:'opening a supervised fever practice',
       set:{chemDilemma:'trial'},later:'sixEmpty',minutes:60,

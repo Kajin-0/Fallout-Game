@@ -806,6 +806,16 @@ window.initServantsModule = function initServantsModule() {
     const npcTgt = meta?.actor || (typeof resolveStealTarget22 === 'function' ? resolveStealTarget22(id) : null);
     const item = goods[itemId];
 
+    const offer=window.DistrictUses?.find(life.current(),rawId,itemId,npcTgt);
+    if (offer) {
+      const person={name:npcTgt?.name||meta?.prop?.name||item.name,skin:npcTgt?.skin};
+      const reading=window.TradeMarks.examine(itemId,skillVal16);
+      const c=life.current();
+      return c.api.say(person,reading||item.description,[
+        life.choice(offer,person,c),[c.low?'“Keep.”':'Put it away.',hide]
+      ]);
+    }
+
     // 1. Self healing or using medical items on wounded NPCs / companions / Toma (classic Fallout 2!)
     if (item?.heal) {
       if (rawId === 'player') return useItem(itemId);
