@@ -55,9 +55,10 @@
     line:r.line+' Find me by the fire in the Stacks.'
   })));
   life.rescueMemory = c=>memory[c.q.awning] || '';
-  life.journals.push(({s,q})=>s.metToma && {
+  life.journals.push(({s,q,dead})=>s.metToma && {
     title:'Under the awning', done:!!s.tomaSaved, failed:!!s.tomaDead,
-    note:s.tomaDead ? 'Toma died before the second shift.' : s.tomaSaved ?
+    note:s.tomaSaved&&dead('tomaStacks','stacksTenements') ? 'I got him as far as the fire. He died in the Stacks.' :
+      s.tomaDead ? 'Toma died before the second shift.' : s.tomaSaved ?
       (q.awning==='laundry'?'The laundry cart took Toma home. ':'')+
       (s.tomaSpokeStacks?'Toma passed on his claim to a coat.':'Look for Toma by the Stacks fire.') :
       'Toma won’t last the night. He gave me his last Stimpak.'

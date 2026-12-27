@@ -38,7 +38,7 @@
   });
   journals.push(c=>c.d.pillow && {
     title:'The second bed', done:!!c.q.bed, failed:['lost','outside'].includes(c.q.bed),
-    note:fates[c.q.bed] || (c.d.bedded?'Edie signed in. The dresser is outside. Nadia counts pegs at eight tomorrow evening.':
+    note:c.q.bed && c.q.bed!=='lost' && c.dead('stServant2',stacks)?'Edie died in the Stacks. The bedding went back to the wash.':fates[c.q.bed] || (c.d.bedded?'Edie signed in. The dresser is outside. Nadia counts pegs at eight tomorrow evening.':
       c.d.pegHeld?'I took an occupied bunk peg from Nadia. There’s still time to put it back.':
       'Find Edie a bunk before eight on the second evening. Tessa works nights. The Bellis widow lives inside.')
   });
