@@ -64,10 +64,11 @@ function registeredTakes(registry,styled=false){
   if(pending.has(tag))return pending.get(tag);
   const rows=Object.entries(registry[skin]).filter(([key,take])=>!take.native&&key.startsWith(fam+'/'));
   if(!rows.length){failed.add(tag);return}
-  const jobs=rows.map(async ([key,take])=>{
-   const image=await loadImage('Registered '+skin+' '+key,take.src,45000,{lowPriority:true});
+  // Read a lazily embedded source once, then keep it on the active page.
+  const jobs=rows.map(async ([key,{src,...take}])=>{
+   const image=await loadImage('Registered '+skin+' '+key,src,45000,{lowPriority:true});
    if(image.naturalWidth!==take.size[0]||image.naturalHeight!==take.size[1])throw Error('Unexpected plate size');
-   return [key,{...take,image}];
+   return [key,{...take,src,image}];
   });
   const task=Promise.all(jobs).then(pairs=>{
    ready.set(tag,Object.fromEntries(pairs));
