@@ -57,7 +57,7 @@ function setup(){
   restart();hide();setSize(148);
   const must=(x,msg)=>{if(!x)throw Error(msg+' '+[id,d,hz,actor,armor])};
   const c=state.combat,target=c.foe;
-  const melee=!goods[id].weapon.capacity;
+  const dry=id==='empty',melee=dry||!goods[id].weapon.capacity;
   const at=cells.find(t=>t.x===player.x+(melee&&!film?252:84)&&t.y===player.y);
   Object.assign(target,{x:at.x,y:at.y,cell:at,hp:1500,engaged:true});
   must(recruitCompanion2274(actor),'recruit');
@@ -66,10 +66,20 @@ function setup(){
    state.bag[armor]=1;
    must(equipCompanionArmor2274(armor),'wear');
   }
-  state.bag[id]=(state.bag[id]||0)+1;
-  must(equipCompanionWeapon2274(id)&&cp.weapon===id,'give');
-  const mag=companionWeaponState2274(cp,id),w=goods[id].weapon;
-  if(!melee){mag.rounds=w.capacity;mag.ammoType=w.ammo[0]}
+  const equipped=dry?cp.weapon:id;
+  if(!dry){
+   state.bag[id]=(state.bag[id]||0)+1;
+   must(equipCompanionWeapon2274(id)&&cp.weapon===id,'give');
+  }
+  const mag=companionWeaponState2274(cp,equipped),w=goods[equipped].weapon;
+  if(dry){
+   // Empty the issued magazine and its reserve. Leave the weapon
+   // equipped. The game owns the switch and any subsequent strike.
+   must(w.capacity>0,'issued weapon');
+   mag.rounds=0;
+   for(const k of w.ammo)delete cp.bag[k];
+   must(companionAmmoCount2274(cp,equipped).total===0,'empty pack');
+  }else if(!melee){mag.rounds=w.capacity;mag.ammoType=w.ammo[0]}
   const selectable=cells.filter(k=>k!==at&&k!==player.cell&&!window.traceWall(k,target)&&
     toward(at.x-k.x,at.y-k.y)===d&&freeGround(k,cp));
   const rank=k=>Math.abs(Math.hypot(k.x-at.x,(k.y-at.y)*2.31)-(melee?84:205));
@@ -121,6 +131,9 @@ async function main(){
   await p.goto(pathToFileURL(file).href,{timeout:120000});
   await p.waitForFunction(()=>typeof ready!=='undefined'&&ready,null,{timeout:120000});
   await p.evaluate(setup);
+  // A frame queued during boot can still advance a newly placed
+  // encounter once. Drain it before starting the controlled clock.
+  await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
   for(const actor of members.split(','))for(const armor of gear.split(','))for(const id of ids.split(','))
   for(const d of [...dirs].map(Number))for(const hz of rates.split(',').map(Number)){
    if(!capture&&['m60','flamer','rocketLauncher','ripper'].includes(id)){
@@ -145,7 +158,18 @@ async function main(){
    console.log(actor,armor,id,d,hz,row.strikes,poses.join(' '),row.initial-row.left,row.lights.length);
    assert.equal(row.strikes.length,1);
    const [k,w,dir,,shots]=row.strikes[0];
-   assert.equal(row.left,row.initial-shots);assert.equal(w,id);assert.equal(dir,d);
+   assert.equal(row.left,row.initial-shots);assert.equal(w,id==='empty'?null:id);assert.equal(dir,d);
+   if(id==='empty'){
+    assert.equal(shots,0);assert.equal(row.initial,0);assert.equal(row.lights.length,0);
+    assert(row.cues.some(([step,cue])=>step===k&&cue==='punch'));
+    assert(row.states.some(v=>v[1]==='player'));
+    if(candidate&&['Jacket','Metal','Combat','Leather'].includes(row.skin)){
+     const keys=row.poses.slice(k).map(r=>r[2]);
+     assert.equal(keys[0],113);
+     assert.deepEqual([...new Set(keys)],[113,114,115,116,117,0]);
+    }
+    continue;
+   }
    assert(row.states.some(v=>v[1]==='player'));
    if(candidate&&['Jacket','Metal','Combat','Leather'].includes(row.skin)){
     if(['spear','sharpenedSpear','ripper'].includes(id)){

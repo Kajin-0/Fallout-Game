@@ -2875,12 +2875,15 @@ function workerResponse(t){
 // The district fighter has the same contact cell (113) as the
 // player's punch. Play its neighbours on the enemy's own clock.
 // The shorter suit banks have standing bookends at 109 and 118.
+function fistBank(t){
+  return art.strikes?.[t.skin]&&['Vault','Combat','Metal','Leather','Jacket'].includes(t.skin);
+}
 function workerPunch(t){
-  const reply=window.actorTakes?.partnerStrike?.(t);
+  const bare=t===state.companion&&!t.weapon&&!t.attackPose&&partyShot(t);
+  const reply=bare||window.actorTakes?.partnerStrike?.(t);
   const a=reply||state.combat.action;
-  if(reduced||(!reply&&t.attackPose!==113)||t.weapon||!t.isNpc||a?.kind!=='npcPunch'||
-     a.attacker!==t||a.weapon||!art.strikes?.[t.skin]||
-     !['Vault','Combat','Metal','Leather','Jacket'].includes(t.skin))return null;
+  if(reduced||(!reply&&t.attackPose!==113)||t.weapon||(!bare&&!t.isNpc)||
+     a?.kind!=='npcPunch'||a.attacker!==t||a.weapon||!fistBank(t))return null;
   const i=a.t<a.wind?Math.floor(4*a.t/a.wind):
     4+Math.floor(7*(a.t-a.wind)/(a.span-a.wind));
   if(i>=10||t.skin!=='Vault'&&(i===0||i===9))return 0;
@@ -4235,7 +4238,10 @@ function resolveCompanionFire(cp,target,recover=false,shotsUsed=1,ammoType=null)
   const w=wId&&goods[wId]?.weapon;
   const isRanged=!!(w&&w.capacity>0);
   if(isRanged&&!recover)window.mapperSession?.tactics?.volley(cp,wId);
-  const closeStrike=!isRanged&&!recover&&window.actorTakes?.closeAlly?.(cp);
+  // With no loaded weapon or reserve the existing AI can choose a
+  // bare-fist strike. Its first visible cell is the resolved contact.
+  const closeStrike=!isRanged&&!recover&&
+    (!wId?fistBank(cp):window.actorTakes?.closeAlly?.(cp));
   const districtShot=isRanged&&!window.mapperSession?.tactics&&
      (maleMotion.authored(wId)||window.actorTakes?.armedAlly?.(cp));
   if((closeStrike||districtShot)&&cp===state.companion&&!reduced&&humanFrames[cp.skin]){

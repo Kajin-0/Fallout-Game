@@ -29,7 +29,11 @@ def compare(baseline,candidate):
         else:
             assert a['poses'][n][2]!=b['poses'][n][2]
             changed+=1
-        if weapon in ('ripper','spear','sharpenedSpear'):
+        if weapon is None:
+            assert a['id']=='empty' and shots==0 and not b['lights']
+            assert a['poses'][n][2]==0 and b['poses'][n][2]==113
+            assert all(z[2]==0 for z in a['poses'][n:])
+        elif weapon in ('ripper','spear','sharpenedSpear'):
             assert shots==0 and not b['lights']
             assert a['poses'][n][2]==(0 if weapon=='ripper' else 'spear/Ready:0')
             assert b['poses'][n][2].endswith(':4' if weapon=='ripper' else ':3')
