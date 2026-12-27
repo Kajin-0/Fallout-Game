@@ -4838,6 +4838,7 @@ function makeImpact(a){
           if(stgt.hp<=0&&stgt.isNpc&&!stgt.dead){
             stgt.dead=true;stgt.hostile=false;stgt.fallT=0;stgt.attackPose=null;
             maleMotion.settle(stgt,{x:blastX,y:blastY});
+            if(wObj.energy==='explode')window.fieldMotion?.fragment?.(stgt);
             audio.play((stgt.isRat||stgt.isDog)?'impact':stgt.skin==='Radscorpion'?'death':'deathExplode');
             defeatReward(stgt);
             syncNpcVisual(stgt);
@@ -4998,12 +4999,13 @@ function makeImpact(a){
     }else if(f.isNpc&&!f.dead){
       f.dead=true;f.hostile=false;f.fallT=0;f.attackPose=null;
       const death=!f.isDog&&!f.isRat&&maleMotion.shotDeath(a,previousHP,f.skin,f.dir);
+      const cue=(f.isRat||f.isDog)?'impact':f.skin==='Radscorpion'?'death':humanDeathSfx2274(death,a,hit);
       if(death)f.death=death;
       else{
         maleMotion.settle(f,player);
-        window.fieldMotion?.finish(f,a,previousHP);
+        window.fieldMotion?.finish(f,a,previousHP,cue);
       }
-      audio.play((f.isRat||f.isDog)?'impact':f.skin==='Radscorpion'?'death':humanDeathSfx2274(death,a,hit));
+      audio.play(cue);
       extra+=' '+f.name+' was killed.';
       if(f.id==='haldenBos'||f.id==='haleEnclave'){
         extra+=' The power armor’s servo-locks fuse solid on power-down — the suit cannot be stripped.';
@@ -5540,6 +5542,7 @@ function plantTrap2274(id='mine'){
   const isDyn=id==='dynamite',owner=state;
   const tr={id,zoneId:window.ACTIVE_ZONE_ID,x:Math.round(player.x),y:Math.round(player.y),armed:true,min:isDyn?35:16,max:isDyn?55:28,fire:false};
   state.traps.push(tr);
+  window.fieldMotion?.primeArea?.(tr);
   audio.play('skillOk');
   spawnFloat16(player,isDyn?'DYNAMITE ARMED!':'MINE SET','heal');
   update(isDyn?'Armed Timed Dynamite on the ground — step clear!':'Planted an Improvised Trip-Mine on your hex (16–28 blast + cripples legs).');
@@ -5553,7 +5556,11 @@ function detonateTrapAt2274(tr,triggerActor=null){
   if(!tr||!tr.armed)return false;
   tr.armed=false;
   const c=state.combat;
-  if(c){c.blasts||=[];c.blasts.push({x:tr.x,y:tr.y,r:2*HEX_DX,t:0,span:.54,fire:false});}
+  if(c){
+    c.blasts||=[];
+    c.blasts.push({x:tr.x,y:tr.y,r:2*HEX_DX,t:0,span:.54,fire:false});
+    window.fieldMotion?.area?.(c.blasts.at(-1));
+  }
   audio.play('explosion');
   const victims=[];
   if(foeAlive()&&dist(c.foe.x-tr.x,c.foe.y-tr.y)<=2*HEX_DX)victims.push(c.foe);
@@ -5574,6 +5581,7 @@ function detonateTrapAt2274(tr,triggerActor=null){
       else if(v.isNpc&&!v.dead){
         v.dead=true;v.hostile=false;v.fallT=0;v.attackPose=null;
         maleMotion.settle(v,tr);
+        window.fieldMotion?.fragment?.(v);
         audio.play(v.isRat?'impact':v.skin==='Radscorpion'?'death':'deathExplode');
         if(v.id==='haleEnclave'&&state.story&&!state.story.haleOutcome)state.story.haleOutcome='killed';
         if(v.id==='dornBounty'&&state.story&&!state.story.dornResolved)state.story.dornResolved='duel';
@@ -5606,6 +5614,7 @@ function plantDynamiteOnNpc2274(t){
   if(r.ok){
     state.bag.dynamite--;if(state.bag.dynamite<=0)delete state.bag.dynamite;
     t.armedDynamite=1;
+    window.fieldMotion?.primeArea?.(t);
     audio.play('skillOk');
     spawnFloat16(player,'SHADY SANDS SHUFFLE!','heal');
     update('Steal ('+r.val+'%): You slip lit Timed Dynamite cleanly into '+t.name+'’s pocket! Step back…');

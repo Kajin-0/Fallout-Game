@@ -1,0 +1,188 @@
+'use strict';
+// Exercise existing explosive splash, timed / pressure traps and the
+// critical cue with real damage rolls. Use an actual street resident for
+// workwear and a controlled Gate cast to cover the other uniforms.
+const {field}=require('./field.cjs'),assert=require('node:assert/strict'),fs=require('node:fs');
+function driver(){
+ const sound=audio.play.bind(audio),terminal=fieldMotion.terminal,paint=drawHumanCombatant,
+       city=fieldMotion.city,area=fieldMotion.areaPlate;
+ let run,capture;
+ const draw=ctx.drawImage,actor=castFrame;
+ ctx.drawImage=function(...args){
+  if(capture)capture.push(args.slice(1));
+  return draw.apply(this,args);
+ };
+ castFrame=function(g,skin,d,key,...args){
+  if(capture&&g===ctx&&String(key).startsWith('body/Chunk:'))run.native=[key,d];
+  return actor(g,skin,d,key,...args);
+ };
+ audio.play=(key,...a)=>{
+  if(run)run.rules.sounds.push([run.n,key]);
+  return sound(key,...a);
+ };
+ fieldMotion.terminal=(g,t,...a)=>{
+  capture=run&&run.t===t&&g===ctx?[]:null;
+  const used=terminal(g,t,...a);
+  if(used&&run&&run.t===t&&g===ctx){
+   const key=t.terminalPose??t.death?.terminalPose,first=key==='Chunk'?1:0;
+   const i=Math.min(first?21:16,Math.floor(((t.fallT??2)+1e-7)/.095)+first),d=t.downDir??t.dir;
+   if(first){
+    if(run.native?.[0]!=='body/Chunk:'+i||run.native[1]!==d)throw Error('native phase');
+    run.native=null;
+   }else if(capture.length!==2||capture.some(x=>x.length!==8||!(x[6]>0&&x[7]>0))){
+    throw Error('incomplete composite '+capture.length);
+   }
+   if(!run.tiles[i])run.tiles[i]=capture;
+   run.pose=[key,i,d];
+  }
+  capture=null;return used;
+ };
+ fieldMotion.city=(t,...a)=>{
+  const p=city(t,...a);
+  if(p&&run&&t===run.t)run.pose=[p.pose,p.key,t.downDir??t.dir];
+  return p;
+ };
+ fieldMotion.areaPlate=(g,b)=>{
+  const key=area(g,b);
+  if(run&&key>=0)run.plates.add(key);
+  return key;
+ };
+ window.detonateCase=async spec=>{
+  run=null;
+  const {id,d,skin,hz,record,hp=1,look='',trait=true,cold}=spec;
+  const yard=skin==='Vault13Female',trap=['dynamite','mine'].includes(id),bullet=id==='pistol';
+  restart();hide();setSize(148);state.clockMin=810;now=4;
+  if(yard){
+   travelToZone('outerCourtyard',[960,530],true);hide();renderScene16();
+  }else Object.assign(crew.find(w=>w.id==='clerk'),{skin,appearance:look});
+  const t=yard?getNpcCombatant('caravanMira','outerCourtyard'):getNpcCombatant('clerk','processingGate');
+  if(t.skin!==skin)throw Error(t.skin);
+  const c=state.combat,others=getZoneHumanCombatants().filter(v=>v!==t);
+  const cell=yard?activeGrid().find(p=>p.near.length===6&&others.every(v=>dist(v.x-p.x,v.y-p.y)>270)
+                 &&p.near.every(n=>!window.traceChannel(p,n,'shot'))):
+                 cells.find(v=>v.y===player.y&&v.x===player.x+252);
+  const move=(a,p)=>Object.assign(a,{x:p.x,y:p.y,cell:p});
+  move(t,cell);Object.assign(t,{dir:d,moved:true,hp,watch:false,hostile:!trap});
+  syncNpcVisual(t);
+  if(yard)move(player,cell.near[0]);
+  const rules={id,skin,d,hz,sounds:[],moments:[],timers:[],start:[t.hp,t.x,t.y,t.dir]};
+  const queue=[],r=run={rules,queue,t,n:0,hz,plates:new Set(),frames:[],decodes:0,tiles:{}};
+  state.active=0;state.bag[id]=1;state.traits=bullet&&trait?['bloodyMess']:[];
+  Math.random=()=>bullet?.008:.2;
+  await fieldMotion.readyCity(skin);
+  let f=t,mag;
+  const events=fn=>{
+   const later=window.setTimeout;
+   window.setTimeout=(fn,ms,...a)=>{
+    // loadImage's independent low-priority decode timeout must use
+    // real time so a cold page can resolve between simulation ticks.
+    if(ms===45000){r.decodes++;return later(fn,ms,...a)}
+    rules.timers.push([r.n,ms]);
+    return -queue.push({fn,a,at:r.n+Math.ceil(ms*hz/1000)});
+   };
+   try{fn()}finally{window.setTimeout=later}
+  };
+  if(trap){
+   const old=player.cell;
+   move(player,cell);
+   events(()=>{if(!plantTrap2274(id))throw Error('plant')});
+   move(player,old);
+   if(!cold)await fieldMotion.primeArea?.(t);
+  }else{
+   const w=goods[id].weapon;
+   state.profile.skills={...state.profile.skills,[w.skill]:120};
+   if(!equip(state,id,0))throw Error('equip');
+   mag=weaponState(id);mag.gunMode=0;mag.rounds=w.capacity;
+   if(!bullet){
+    f=yard?getNpcCombatant('courtyardTrader','outerCourtyard'):c.foe;
+    const p=cell.near.find(p=>!window.traceChannel(player,p,'shot')&&!window.traceChannel(p,t,'damage')&&p!==player.cell&&(yard||p.x>player.x));
+    move(f,p);Object.assign(f,{hp:220,engaged:true,moved:true,hostile:true});
+    if(yard)syncNpcVisual(f);
+   }
+   await actorTakes.prepare(playerSkin(),id);
+   renderSlot();
+   if(!startCombat(false,f))throw Error('start');
+   attackTarget(false,f);
+   if(c.action?.mode?.weapon!==id)throw Error('no '+id+' '+c.action?.kind);
+   rules.action=[c.action.kind,c.action.wind,c.action.span,c.ap];
+   if(!cold)await fieldMotion.prime(f,id);
+  }
+  previous=4000;
+  window.eventFrame=()=>{
+   const n=r.n;r.pose=null;
+   events(()=>{
+    for(const cb of queue)if(cb.at===n)cb.fn(...cb.a);
+    if(n===3&&id==='mine'&&!checkTrapTrigger2274(t))throw Error('pressure');
+    if(record)paintAt(n,hz);
+    else{
+     if(n)battleTick(1/hz);
+     paint(t,t.x,t.y,148*(t.scale||.94));
+     drawBlasts2274();
+    }
+   });
+   if(r.pose&&JSON.stringify(r.pose)!==r.last){
+    r.frames.push([n,...r.pose]);r.last=JSON.stringify(r.pose);
+   }
+   const a=c.action,b=c.blasts?.[0];
+   const details=[a?.kind,a?.contact,c.turn,c.ap,mag?.rounds,state.bag[id],state.hp,state.xpEarned,
+    f.hp,t.hp,!!t.dead,!!t.slow,t.x,t.y,t.downDir,t.faceDown,t.loot,t.xpGiven,b&&[b.x,b.y,b.r,b.span,b.fire]];
+   const key=JSON.stringify(details);
+   if(r.mark!==key){rules.moments.push([n,...details]);r.mark=key}
+   if(a?.contact&&!rules.hit)rules.hit=JSON.parse(JSON.stringify(a.result));
+   ++r.n;
+   if(record)return captureArea(t.x-80,t.y-54);
+  };
+  window.eventResult=()=>{
+   rules.end=[t.hp,t.dead,t.x,t.y,t.loot,t.downDir,t.faceDown,t.xpGiven,c.ap];
+   const result={rules,assetTimers:r.decodes,tiles:r.tiles,poses:r.frames,ending:t.terminalPose,plates:[...r.plates]};
+   run=null;
+   if(!record&&!yard&&id==='mine'&&skin==='Combat'&&!look){
+    if(!saveSlot21(1,'Blast check')||!loadSlot21(1))throw Error('save');
+    hide();
+    const v=state.npcCombat[npcKey('processingGate','clerk')];
+    result.reloaded=[v.hp,v.dead,v.x,v.y,v.loot,v.downDir,v.faceDown,v.xpGiven,state.combat.ap];
+    result.reloadedPose=v.terminalPose;
+   }
+   return JSON.parse(JSON.stringify(result));
+  };
+ };
+}
+field(async({page,still,save,args})=>{
+ const [previous,types='mine,fragGrenade,pistol',suits='Combat,Metal,Jacket,Leather,Peasant,T51b,Vault13Female']=args;
+ const prior=previous==='base'?null:JSON.parse(fs.readFileSync(previous));
+ const record=process.env.CAPTURE==='1',rows=[],cases=[];
+ await page.evaluate(driver);
+ let j=0;
+ for(const id of types.split(','))for(const skin of suits.split(',')){
+  for(const d of Array.from(process.env.DIRS??String(j++%6),Number))cases.push({id,skin,d,record});
+ }
+ if(!record&&!process.env.DIRS)cases.push(
+  {id:'dynamite',skin:'Combat',d:5},{id:'mine',skin:'Combat',d:1,hp:150},
+  {id:'mine',skin:'Jacket',d:2,look:'B'},{id:'pistol',skin:'Leather',d:4,trait:false},
+  {id:'pulseGrenade',skin:'Combat',d:0});
+ for(const spec of cases){
+  const hz=spec.hz=Number(process.env.HZ||25);
+  const count=Math.ceil(hz*(spec.id==='dynamite'?4.85:3));
+  await page.evaluate(s=>detonateCase(s),spec);
+  if(record)for(let i=0;i<count;i++)still(spec.skin+spec.d+spec.id,i,await page.evaluate(()=>eventFrame()));
+  else await page.evaluate(count=>{for(let i=0;i<count;i++)eventFrame()},count);
+  const row=await page.evaluate(()=>eventResult()),i=rows.length;
+  rows.push(row);save('traces.json',rows);
+  const x=row.rules;
+  const explosive=spec.id!=='pistol'&&spec.id!=='pulseGrenade';
+  const expected=spec.hp||spec.look||spec.trait===false||spec.id==='pulseGrenade'?undefined:explosive?'Explode':'Chunk';
+  console.log(spec.skin,spec.id,spec.d,x.end.slice(0,2),x.sounds.map(a=>a[1]).join(' '),row.ending,row.poses.length,row.plates.length);
+  if(row.reloaded)assert.deepEqual(row.reloaded,x.end);
+  if(expected)assert(x.end[1]&&x.sounds.some(v=>v[1]==='death'+expected));
+  if(!prior)continue;
+  assert.deepEqual(x,prior[i].rules);
+  assert.equal(row.ending,expected);
+  if(row.reloaded)assert.equal(row.reloadedPose,expected);
+  if(explosive)assert.deepEqual(row.plates,[0,1,2,3,4,5,6,7]);
+  if(expected){
+   const keys=[...new Set(row.poses.filter(v=>v[1]===expected&&v[3]===spec.d).map(v=>v[2]))];
+   assert.deepEqual(keys.slice(0,explosive?17:21),Array.from({length:explosive?17:21},(_,i)=>i+Number(!explosive)));
+  }
+ }
+ console.log(rows.length,'encounters',prior?'paired':'controls');
+}).catch(e=>{console.error(e);process.exitCode=1});

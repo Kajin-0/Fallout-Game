@@ -62,12 +62,28 @@ function fieldClips(data){
   if(!t||t.isRat||t.isDog||t.prone||t.ko>0||Appearance.clean(t.appearance))return;
   return data.endings?.[t.skin];
  }
+ // The radius here is for speculative reads only. Damage still uses
+ // the live trace, occupants and position at the time of detonation.
+ function primeArea(center){
+  const jobs=[readyBlast()],seen=new Set();
+  if(center)for(const target of Object.values(state.npcCombat||{})){
+   if(target.zoneId!==window.ACTIVE_ZONE_ID||target.dead||target.hp<=0||
+      Math.hypot(target.x-center.x,target.y-center.y)>2*HEX_DX)continue;
+   const page=supported(target)?.Explode;
+   if(!page||seen.has(page))continue;
+   seen.add(page);jobs.push(load(page));
+   if(seen.size===3)break;
+  }
+  return Promise.all(jobs);
+ }
  function prime(t,id){
   if(!reduced&&t?.isNpc&&t.weapon&&!t.dead&&
      ['huntingRifle','smg10'].includes(maleMotion.family(t.weapon))){
    window.actorTakes?.prepare(t.skin,t.weapon);
   }
-  if(goods[id]?.weapon?.throwOnly&&goods[id].weapon.energy==='explode')readyBlast();
+  if(goods[id]?.weapon?.throwOnly&&goods[id].weapon.energy==='explode'){
+   return Promise.all([primeArea(t),t?.roadDog?load(data.trail):null]);
+  }
   if(t?.roadDog){
    const watch=load(data.trail);
    return id==='rocketLauncher'?Promise.all([watch,readyBlast()]):watch;
@@ -75,32 +91,73 @@ function fieldClips(data){
   if(id==='rocketLauncher')return readyBlast();
   if(!t?.isNpc||t.dead)return;
   const bank=supported(t);
-  if(!bank||!['smg10','combatShotgun','huntingRifle'].includes(id))return;
+  if(!bank)return;
+  if(!['smg10','combatShotgun','huntingRifle'].includes(id)){
+   const weapon=goods[id]?.weapon;
+   if(bank.Chunk&&hasTrait21('bloodyMess')&&weapon?.capacity&&!weapon.energy)return load(bank.Chunk);
+   return;
+  }
   const jobs=[load(bank.Ripped)];
-  if(hasTrait21('bloodyMess'))jobs.push(load(bank.Explode));
+  if(hasTrait21('bloodyMess')){
+   jobs.push(load(bank.Explode));
+   if(bank.Chunk)jobs.push(load(bank.Chunk));
+  }
   return Promise.all(jobs);
  }
- function finish(t,a,hp){
+ // Already-resolved explosive splash or trap fatalities only. Keep the
+ // first page until landing so another victim cannot evict it mid-fall.
+ const playing=new WeakMap();
+ function commit(t,clip){
+  const take=supported(t)?.[clip];
+  if(!take||!ready.has(take))return;
+  playing.set(t,ready.get(take));
+  t.terminalPose=clip;
+ }
+ function fragment(t){
+  if(t.dead&&t.isNpc&&t.hp===0&&!t.death)commit(t,'Explode');
+ }
+ function finish(t,a,hp,cue){
   if(!t.dead||t.death||t.hp!==0||!t.isNpc)return;
   const bank=supported(t);
   if(!bank)return;
-  const clip=maleMotion.shotOutcome(a,hp)?.clip,take=bank[clip];
-  // No mid-fall swap if decoding misses the actual contact.
-  if(!take||!ready.has(take))return;
-  t.terminalPose=clip;
+  const clip=maleMotion.shotOutcome(a,hp)?.clip;
+  if(clip)return commit(t,clip);
+  // Follow the actual critical cue. Never guess a fatal outcome from
+  // the selected target, an animation key or a still-pending roll.
+  const hit=a.result;
+  const weapon=goods[a.mode?.weapon]?.weapon;
+  if(cue!=='deathChunk'||a.kind!=='pistol'||!weapon?.capacity||weapon.energy||
+     a.mode.throwing||a.mode.thrust||!a.contact||!hit?.hit||hit.fumble||
+     !hit.critical||!(hp>0&&hit.damage>=hp))return;
+  if(bank.Chunk)return commit(t,'Chunk');
+  if(humanFrames[t.skin]?.['body/Chunk'])t.terminalPose='Chunk';
  }
  function takeFor(t){
   const key=t.terminalPose??t.death?.terminalPose;
-  if(key==='Ripped'||key==='Explode')return supported(t)?.[key];
+  const bank=key&&supported(t);
+  if(!bank)return;
+  if(key==='Ripped'||key==='Explode')return bank[key];
+  if(key==='Chunk'){
+   if(bank.Chunk)return bank.Chunk;
+   const frames=humanFrames[t.skin]?.['body/Chunk'];
+   if(frames)return {native:true,frames};
+  }
  }
+ // Chunk opens on key one. Key zero belongs before contact in the
+ // existing player event. Use the same 95 ms clock for survivors' views.
+ const first=t=>(t.terminalPose??t.death?.terminalPose)==='Chunk'?1:0;
  function endTime(t){
   const take=takeFor(t);
-  if(take)return .095*take.frames.length;
+  if(take)return .095*(take.frames.length-first(t));
  }
- function layersAt(take,i,d){
+ function exposed(t,last){
+  return reduced?last:Math.min(last,first(t)+Math.max(0,Math.floor(((t.fallT??10)+1e-7)/.095)));
+ }
+ function layersAt(take,i,d,owner){
   const last=take.frames.length-1;
   const id=i===last&&rests.get(take)?.[d];
-  let image=id?.image||ready.get(take);
+  let image=id?.image||playing.get(owner)||ready.get(take);
+  if(i===last)playing.delete(owner);
   if(!image){load(take);return false}
   let pair=id?.pair||take.frames[i][d];
   if(!id&&i===last){
@@ -120,8 +177,8 @@ function fieldClips(data){
   }
   return {page:image,layers:pair};
  }
- function finalFrame(g,take,i,d,x,y,h){
-  const result=layersAt(take,i,d);
+ function finalFrame(g,take,i,d,x,y,h,owner){
+  const result=layersAt(take,i,d,owner);
   if(!result)return false;
   const {page:image,layers:pair}=result;
   for(const cell of [pair[1],pair[0]])draw(g,image,cell,Math.round(x),Math.round(y),h*170/310/cell[6]);
@@ -131,8 +188,16 @@ function fieldClips(data){
   const take=takeFor(t);
   if(!take)return false;
   const last=take.frames.length-1;
-  const i=reduced?last:Math.min(last,Math.max(0,Math.floor(((t.fallT??10)+1e-7)/.095)));
-  return finalFrame(g,take,i,t.downDir??row,x,y,h);
+  const i=exposed(t,last),d=t.downDir??row;
+  if(take.native){
+   const pose='body/Chunk:'+i;
+   g.save();g.translate(Math.round(x),Math.round(y));
+   maleMotion.shade(g,t.skin,d,pose,h);
+   castFrame(g,t.skin,d,pose,0,0,h);
+   g.restore();
+   return true;
+  }
+  return finalFrame(g,take,i,d,x,y,h,t);
  }
  const falls=new WeakMap(),prepared=new Map();
  function readyCity(skin){
@@ -171,8 +236,8 @@ function fieldClips(data){
   const ending=t.dead&&takeFor(t);
   if(ending){
    const last=ending.frames.length-1;
-   const key=reduced?last:Math.min(last,Math.max(0,Math.floor(((t.fallT??10)+1e-7)/.095)));
-   const render=layersAt(ending,key,t.downDir??t.dir??2);
+   const key=exposed(t,last);
+   const render=layersAt(ending,key,t.downDir??t.dir??2,t);
    if(render)return {...render,pose:t.terminalPose??t.death?.terminalPose,key,floor:false};
   }
   const action=state.combat.action,front=t.faceDown;
@@ -276,6 +341,6 @@ function fieldClips(data){
   const b=blasts.get(a);
   if(b)window.fieldMotion.detonation(g,a,b.tx,b.ty,age-b.end);
  }
- return {prepare,resting,spread,den,prime,finish,endTime,terminal,readyCity,knock,city,pushed,displacement,
+ return {prepare,resting,spread,den,prime,primeArea,fragment,finish,endTime,terminal,readyCity,knock,city,pushed,displacement,
          readyBlast,area,areaPlate,detonation,arrival,afterFlight,approach,trailFrame,rolling};
 }

@@ -59,7 +59,7 @@ def read_floors(root,record,folder):
     return table
 
 
-def extend(dest,*,floors,ends=None,actors=(),workwear=None,blast=None,trail=None,adult=None,caravan=None,stance=None,lair=None):
+def extend(dest,*,floors,ends=None,actors=(),workwear=None,blast=None,trail=None,adult=None,caravan=None,stance=None,lair=None,shell=None,chunk=None):
     dest=Path(dest).resolve()
     record=json.loads((dest/'build.json').read_bytes())
     assert 'coverage' not in record
@@ -89,6 +89,11 @@ def extend(dest,*,floors,ends=None,actors=(),workwear=None,blast=None,trail=None
         assert workwear
         family=read_ends(root,record,caravan,['Workwear'])
         tables.setdefault('endings',{})['Vault13Female']=family['Workwear']
+    if shell:
+        tables.setdefault('endings',{}).update(read_ends(root,record,shell,['T51b'],['Explode']))
+    if chunk:
+        assert caravan
+        tables['endings']['Vault13Female'].update(read_ends(root,record,chunk,['Workwear'],['Chunk'])['Workwear'])
     if adult:
         from stage import cell
         path=adult/'Radscorpion/body-Back.json'
@@ -140,13 +145,15 @@ def extend(dest,*,floors,ends=None,actors=(),workwear=None,blast=None,trail=None
     (dest/'build.json').write_text(json.dumps(record,indent=1)+'\n')
 
 
-def read_ends(root,record,folder,actors):
+def read_ends(root,record,folder,actors,allow=None):
     from stage import cell
     output={}
     for actor in actors:
-        assert actor in ('Combat','Leather','Jacket','Metal','Peasant','Workwear')
+        assert actor in ('Combat','Leather','Jacket','Metal','Peasant','Workwear','T51b')
         clips=output[actor]={}
-        for key,n in [('Ripped',{'Peasant':23,'Workwear':21}.get(actor,22)),('Explode',17)]:
+        counts={'Ripped':{'Peasant':23,'Workwear':21}.get(actor,22),'Explode':17,'Chunk':22}
+        for key in allow or ['Ripped','Explode']:
+            n=counts[key]
             path=folder/actor/('body-'+key+'.json')
             data=json.loads(path.read_bytes())
             assert data['actor']==actor and data['key']=='body/'+key and not data['partial']
@@ -155,10 +162,13 @@ def read_ends(root,record,folder,actors):
             assert data['head_local']<1e-10 and data['head_raster']<6e-7
             assert all(a['local']<1e-10 and a['raster']<6e-7 for a in data['samples'])
             assert all(len(r)==6 for r in data['frames'])
+            if actor=='T51b':
+                assert key=='Explode' and data['controls']['sheet']==143 and data['controls']['block']==17
+                assert data['verification']['texture']=='45d77d9adf253e042d6cef0e3f9269c9c5325b7a083ea33fafddb18ee7aea6af'
             if actor=='Workwear':
                 from reference_lock import COSTUME
                 assert data['verification']['albedo']==COSTUME
-                assert data['controls']['sheet']==133 and data['controls']['block']==(15 if key=='Ripped' else 18)
+                assert data['controls']['sheet']==133 and data['controls']['block']=={'Chunk':14,'Ripped':15,'Explode':18}[key]
                 assert all(c['ppm']==153 and c['shadow']['ppm']==76.5 for row in data['frames'] for c in row)
                 data=dict(data,actor='VaultFemale')
             spec=link(root,record,path,data)

@@ -25,7 +25,7 @@ function actorDelta(t,map){
   const d=copy(t,actorKeys)
   // Keep suit-specific presentation within the existing portable death
   // record. No active combat timer or extra actor key crosses regions.
-  if(t.dead&&!d.death&&['Ripped','Explode'].includes(t.terminalPose))
+  if(t.dead&&!d.death&&['Ripped','Explode','Chunk'].includes(t.terminalPose))
     d.death={terminalPose:t.terminalPose}
   // A paused ambient stride resumes on the nearest end of its legal edge.
   const cell=W.hexAt(map,t)
