@@ -45,6 +45,7 @@ function fieldClips(data){
   return data.endings?.[t.skin];
  }
  function prime(t,id){
+  if(t?.roadDog)load(data.trail);
   if(id==='rocketLauncher')return readyBlast();
   if(!t?.isNpc||t.dead)return;
   const bank=supported(t);
@@ -151,6 +152,30 @@ function fieldClips(data){
   const u=1-(a.t-p.start)/p.span;
   return [p.x*u*u,p.y*u*u];
  }
+ // The trail dog can reserve a retreat at impact. Select the reaction
+ // before that reservation, but use its actual immediate facing to draw.
+ // The courtyard dog's real run starts on the contact tick and wins.
+ const approachSide=new WeakMap();
+ function approach(a,t){
+  if(data.trail&&t.roadDog)
+   approachSide.set(a,counterReaction(true,t.dir??2,toward(player.x-t.x,player.y-t.y)));
+ }
+ function trailFrame(t){
+  const a=state.combat.action,page=ready.get(data.trail);
+  if(!page||!t.roadDog||t.dead||reduced||t.ko||t.prone||t.attackPose||
+      a?.target!==t||a.wall||a.result?.fumble||!a.contact)return;
+  if(t.movingPose&&!(t.escape&&t.escape.time===0&&
+       t.x===t.escape.from.x&&t.y===t.escape.from.y))return;
+  const age=a.t-a.wind;
+  if(age<0||age>=.28||!approachSide.has(a))return;
+  const pose=a.result?.hit?(approachSide.get(a)==='hit2'?'Hit2':'Hit'):
+   unarmed(a.kind)&&!a.mode?.weapon?'Dodge':null;
+  const frames=data.trail.rows[pose];
+  if(!frames)return;
+  const key=Math.min(frames.length-1,Math.floor(age*frames.length/.28));
+  const layers=frames[key][t.dir??1];
+  if(layers)return {page,layers,pose,key};
+ }
  // The packet in the staged launcher already supplies a resolved
  // destination. Keep its last point fixed even if the target moves.
  // The WeakMap owns presentation only, with no volley or saved state.
@@ -179,5 +204,5 @@ function fieldClips(data){
   if(b)window.fieldMotion.detonation(g,a,b.tx,b.ty,age-b.end);
  }
  return {prepare,spread,prime,finish,endTime,terminal,readyCity,knock,city,pushed,displacement,
-         readyBlast,detonation,arrival,afterFlight};
+         readyBlast,detonation,arrival,afterFlight,approach,trailFrame};
 }

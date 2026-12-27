@@ -76,6 +76,7 @@ def build(path,old,prev,here,tags,city=True,more=None):
     for key in ('before','calibration','textures'):assert result['styles'][key]==before['styles'][key]
     opts=dict(floors=old/'bakes/floor-v1',ends=here/'bakes/break01',actors=(*SUITS[1:],'Peasant'))
     if city:opts['workwear']=(here/'bakes/women01',here/'metrics/workwear-match.json')
+    opts['trail']=prev/'bakes/animals2'
     if more:opts.update(more)
     extend(path,**opts)
     view=read(path/'build.json')

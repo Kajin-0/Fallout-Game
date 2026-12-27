@@ -59,7 +59,7 @@ def read_floors(root,record,folder):
     return table
 
 
-def extend(dest,*,floors,ends=None,actors=(),workwear=None,blast=None):
+def extend(dest,*,floors,ends=None,actors=(),workwear=None,blast=None,trail=None):
     dest=Path(dest).resolve()
     record=json.loads((dest/'build.json').read_bytes())
     assert 'coverage' not in record
@@ -69,6 +69,11 @@ def extend(dest,*,floors,ends=None,actors=(),workwear=None,blast=None):
     tables=dict(floors=read_floors(root,record,floors))
     if ends:tables['endings']=read_ends(root,record,ends,actors)
     if workwear:tables['city']=read_workwear(root,record,*workwear)
+    if trail:
+        from response_pack import pack
+        page,info=pack(trail,root,'Dog',dict(Dodge=6,Hit=6,Hit2=6),trail=True)
+        record['takes'][page['src']]=info
+        tables['trail']=page
     if blast:
         from stage import cell
         path=blast/'Effects/Impact.json'

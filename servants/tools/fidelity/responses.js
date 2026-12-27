@@ -14,6 +14,10 @@ function registeredResponses(bank){
   }
  }
  function frame(name,t){
+  if(t?.roadDog){
+   const extra=window.fieldMotion?.trailFrame(t);
+   if(extra)return extra;
+  }
   const page=pages[name];
   if(!page)return;
   const rows=bank[name].rows,a=state.combat.action;

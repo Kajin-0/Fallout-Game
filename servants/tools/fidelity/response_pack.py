@@ -10,7 +10,9 @@ def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
-def pack(folder,out,actor,select):
+def pack(folder,out,actor,select,*,trail=False):
+    if trail and (actor!='Dog' or select!=dict(Dodge=6,Hit=6,Hit2=6)):
+        raise ValueError('Unverified trail registration')
     crew=actor=='VaultFemale'
     src=folder/actor
     receipt=src/'report.json'
@@ -54,7 +56,7 @@ def pack(folder,out,actor,select):
     x=y=height=width=bottom=0
     for path,c in sorted(parts,key=lambda p:-p[1][3]):
         w,h=c[2:4]
-        if x+w+8>(2048 if crew else 1024):x=height=0;y=bottom
+        if x+w+8>(2048 if crew or trail else 1024):x=height=0;y=bottom
         c[:2]=[x+4,y+4]
         x+=w+8
         width=max(width,x)
@@ -66,7 +68,7 @@ def pack(folder,out,actor,select):
         with Image.open(path) as image:
             assert list(image.size)==c[2:4] and image.mode=='RGBA'
             page.paste(image,(c[0],c[1]))
-    name=Path('art/takes')/actor/'Responses.webp'
+    name=Path('art/takes')/actor/('Trail.webp' if trail else 'Responses.webp')
     dst=out/name
     dst.parent.mkdir(exist_ok=True,parents=True)
     if dst.exists() or dst.is_symlink():raise ValueError('Page collision')

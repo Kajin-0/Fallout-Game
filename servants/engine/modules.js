@@ -4731,6 +4731,7 @@ function makeImpact(a){
     witnessImpact([wall],source,!!id,mine?f:null);
     renderSlot();return;
   }
+  if(mine&&f.roadDog)window.fieldMotion?.approach(a,f);
   if(mine)engageTarget(f);
   const hit=a.pending||(mine?weaponStrike(a.mode,a.part,state.profile,Math.random,f):rollCounter(a.kind));
   if(mine&&a.mode?.throwing){
