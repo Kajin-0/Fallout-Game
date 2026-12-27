@@ -11,22 +11,58 @@ function registeredTakes(registry,styled=false){
  const thrown=new Set(['flare','fragGrenade','molotov','plasmaGrenade','pulseGrenade']);
  const heavy=id=>id==='flamer'||id==='m60';
  const group=id=>heavy(id)?'heavy':id==='ripper'?'knife':thrown.has(id)?'free':maleMotion.family(id);
- // Replace the historical Vault geometry branch. These are presentation
- // aliases of the existing pose, including the original R10 run indices.
- // Reserve one cache slot for the native class, as a guard may also use it.
- const resident=registry.Vault?.['huntingRifle/Run']?'Vault/huntingRifle':null;
- const prime=()=>resident?prepare('Vault','huntingRifle'):null;
+ // Native pages retain their registered rectangle, scale, ownership and
+ // cache policy. The alias selects the matching appended body stencil.
  function carried(skin,pose){
-  if(!resident||skin!=='Vault'||typeof pose!=='string'||!pose.startsWith('huntingRifle/'))return pose;
-  const name=pose.split(':')[0];
-  return ready.get(resident)?.[name]?'@'+pose:pose;
+  if(skin!=='Vault'||typeof pose!=='string'||!pose.startsWith('huntingRifle/'))return pose;
+  return registry[skin]?.[pose.split(':')[0]]?.native?'@'+pose:pose;
+ }
+ function native(skin,pose){
+  return pose[0]==='@'&&registry[skin]?.[pose.slice(1).split(':')[0]]?.native;
+ }
+ // Optional action pages acquire named slots on first use. Numeric
+ // indices belong to the installed game, including its two terminal
+ // sheets. The renderer, world queries and the compositor all need the
+ // same source rectangle even while a different outfit is loading.
+ function register(skin,name,take){
+  if(take.page)return;
+  const key='@'+name,slot='@'+skin+'/'+name;
+  const table=humanFrames[skin],{shadows,lights}=humanLayers[skin];
+  if(table[key]||Object.hasOwn(humanSheets,slot))throw Error('Occupied animation slot '+slot);
+  const rect=r=>[slot,...r.slice(0,6),127.5/r[6]];
+  const body=take.frames.map((row,i)=>{
+   shadows[key+':'+i]=row.map(cell=>rect(cell[1]));
+   if(row[0][2])lights[key+':'+i]=row.map(cell=>rect(cell[2]));
+   return row.map(cell=>[slot,...cell[0].slice(0,6),...(cell[3]||[]).map(x=>x*127.5/cell[0][6])]);
+  });
+  humanSheets[slot]=take.src;
+  table[key]=body;
+  take.page=slot;
+ }
+ function release(skin,bank){
+  for(const [name,take] of Object.entries(bank)){
+   if(!take.page)continue;
+   const key='@'+name,{shadows,lights}=humanLayers[skin];
+   for(let i=0;i<take.frames.length;i++){
+    delete shadows[key+':'+i];
+    delete lights[key+':'+i];
+   }
+   delete humanFrames[skin][key];
+   delete humanSheets[take.page];
+  }
+ }
+ function activate(skin,name){
+  const bank=ready.get(skin+'/'+name.split('/')[0]);
+  const take=bank[name];
+  if(!take.page)register(skin,name,take);
+  return take;
  }
  function prepare(skin,id){
   if(!id||!Object.hasOwn(registry,skin))return;
   const fam=group(id),tag=skin+'/'+fam;
   if(ready.has(tag)||failed.has(tag))return;
   if(pending.has(tag))return pending.get(tag);
-  const rows=Object.entries(registry[skin]).filter(([key])=>key.startsWith(fam+'/'));
+  const rows=Object.entries(registry[skin]).filter(([key,take])=>!take.native&&key.startsWith(fam+'/'));
   if(!rows.length){failed.add(tag);return}
   const jobs=rows.map(async ([key,take])=>{
    const image=await loadImage('Registered '+skin+' '+key,take.src,45000,{lowPriority:true});
@@ -36,7 +72,8 @@ function registeredTakes(registry,styled=false){
   const task=Promise.all(jobs).then(pairs=>{
    ready.set(tag,Object.fromEntries(pairs));
    while(ready.size>4){
-    const oldest=[...ready.keys()].find(k=>k!==resident);
+    const oldest=ready.keys().next().value;
+    release(oldest.split('/')[0],ready.get(oldest));
     ready.delete(oldest);
    }
   }).catch(()=>{failed.add(tag)}).finally(()=>pending.delete(tag));
@@ -292,6 +329,11 @@ function registeredTakes(registry,styled=false){
   return null;
  }
  function select(p,c,plain,g,m){
+  const pose=choose(p,c,plain,g,m);
+  if(pose?.[0]==='@')activate(playerSkin(),pose.slice(1).split(':')[0]);
+  return pose;
+ }
+ function choose(p,c,plain,g,m){
   const canRest=!reduced&&!p.moving&&!plain&&!c.active&&!c.action&&!g&&!m&&supported();
   if(!canRest)quiet=null;
   const empty=canRest&&!c.death&&c.turn!=='down'&&unarmed(handAction(state));
@@ -357,10 +399,14 @@ function registeredTakes(registry,styled=false){
   return shot(bank,a);
  }
  function draw(g,skin,row,pose,x,y,h,layer=0){
-  const [name,i]=pose.slice(1).split(':'),take=ready.get(skin+'/'+name.split('/')[0])[name];
-  const cell=take.frames[i][row],r=cell[Number(layer)];
-  if(!r)return false;
-  blit(g,take,r,x,y,h);
+  const [clip,i]=pose.split(':'),take=activate(skin,clip.slice(1));
+  const bank=humanLayers[skin];
+  const rowset=layer?(Number(layer)===1?bank.shadows:bank.lights)[pose]:humanFrames[skin][clip][i];
+  if(!rowset)return false;
+  const [page,u,v,w,a,ox,oy,scale]=rowset[row];
+  if(page!==take.page)throw Error('Lost equipment registration');
+  const z=h/232.5*(layer?scale:skin==='Vault'?2/3:1);
+  g.drawImage(take.image,u,v,w,a,x-ox*z,y-oy*z,w*z,a*z);
   return true;
  }
  function blit(g,take,r,x,y,h){
@@ -373,5 +419,5 @@ function registeredTakes(registry,styled=false){
   draw(g,skin,row,pose,0,0,h,2);
   g.restore();
  }
- return Object.freeze({prepare,prime,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
+ return Object.freeze({prepare,native,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
 }

@@ -307,17 +307,12 @@ const maleMotion = (() => {
   return humanFrames[skin][k][i][row];
  }
  async function load(){
-  const shared=window.actorTakes?.prime?.();
   if(window.installMapperBanks){
    sheets.length=humanSheets.length;
    runPages.length=runSheets.length;
-   const initial=window.installMapperBanks({human:sheets,run:runPages},family);
-   if(!shared)return initial;
-   const [result]=await Promise.all([initial,shared]);
-   return result;
+   return window.installMapperBanks({human:sheets,run:runPages},family);
   }
   await Promise.all([
-   shared,
    ...runSheets.map(async(src,i)=>{runPages[i]=await loadImage('Run '+i,src,60000)}),
    ...humanSheets.map(async(src,i)=>{sheets[i]=await loadImage('Human motion '+i,src,60000)})
   ]);
@@ -359,6 +354,7 @@ const maleMotion = (() => {
   combatPages.blit(g,sheets.at(-2),u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
  }
  function draw(g,skin,row,pose,x,y,h){
+  if(pose[0]==='@'&&window.actorTakes.native(skin,pose))pose=pose.slice(1);
   if(pose[0]==='@')return window.actorTakes.draw(g,skin,row,pose,x,y,h);
   const [page,u,v,w,a,ox,oy]=rect(skin,row,pose),s=h/232.5/(skin==='Vault'?1.5:1);
   const image=(pose.includes('/Run:')?runPages:sheets)[page];
@@ -581,6 +577,7 @@ const maleMotion = (() => {
   g.restore();
  }
  function shade(g,skin,row,pose,h){
+  if(pose[0]==='@'&&window.actorTakes.native(skin,pose))pose=pose.slice(1);
   if(pose[0]==='@')return window.actorTakes.draw(g,skin,row,pose,0,0,h,true);
   const cell=humanLayers[skin]?.shadows[pose]?.[row];
   if(!cell)return false;
@@ -601,6 +598,7 @@ const maleMotion = (() => {
    return;
   }
   if(goods[a.mode.weapon].weapon.energy)return;
+  if(pose[0]==='@'&&window.actorTakes.native(skin,pose))pose=pose.slice(1);
   if(pose[0]==='@'){
    if(emit(a)<.08)window.actorTakes.discharge(g,skin,row,pose,h);
    return;

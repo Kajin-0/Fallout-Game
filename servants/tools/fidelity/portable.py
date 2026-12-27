@@ -78,7 +78,19 @@ def build(base, stage, output, donor=None):
     overlays = {'servants/'+k:v for k,v in reg['overlays'].items()}
     takes = {'servants/'+k:v for k,v in reg['takes'].items()}
     install.require(not (set(overlays) & (set(links)|set(links.values()))), 'Aliased replacement')
+    rifle=reg.get('native_rifle')
+    native=set()
+    if rifle:
+        native={'art/human/Vault-huntingRifle-'+str(i)+'.webp' for i in range(3)}
+        native.add('art/run/Vault-huntingRifle-0.webp')
+        install.require(set(rifle['pages'])==native and rifle['body']==522 and rifle['run']==120 and
+                        rifle['markers']==630 and rifle['max_native_marker_delta']<=.005 and
+                        all(reg['overlays'][k]==rifle['pages'][k] for k in native),
+                        'Unexpected native rifle registration')
     for name, info in overlays.items():
+        install.require(name.removeprefix('servants/') in native or
+                        re.fullmatch(r'servants/art/human/Combat-spear-[0-9]+[.]webp',name),
+                        'Unknown equipment overlay')
         install.require(original[name] == info['before'] == table[name][0], 'Base mismatch '+name)
     for name in takes:
         install.require(re.fullmatch(r'servants/art/takes/[A-Za-z]+/[a-zA-Z0-9_-]+[.]webp',name)
@@ -116,6 +128,10 @@ def build(base, stage, output, donor=None):
                 install.require(data == (SOURCE/name).read_bytes(), 'Outdated modules')
                 if name.endswith('/modules.js'):
                     data = cue_script + data
+        elif name=='servants/engine/frames.js' and rifle:
+            install.require(data==git('show',BASE+':'+name),'Different native catalogue')
+            data=(stage/name).read_bytes()
+            install.require(install.digest(data)==rifle['frames'],'Damaged native registration')
         elif name == 'servants/engine/identity-data.js' and reg.get('styles'):
             from style_index import checked
             manifest=reg['styles']

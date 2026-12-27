@@ -126,6 +126,8 @@ def stage(dest,combat,folder,actors,extras,styles=None):
     if styles:
         from style_index import extend
         result['styles']=extend(source,out,bank,*styles)
+    from native_rifle import install
+    install(source,out,bank,result,dest.parent/'.native')
     data=json.dumps(bank,separators=(',',':'),allow_nan=False)
     code=(source/'engine/male.js').read_text()+'\n'+(HERE/'player.js').read_text()
     (out/'engine/male.js').write_text(code+'\nwindow.actorTakes=registeredTakes('+data+','+json.dumps(bool(styles))+');\n')
