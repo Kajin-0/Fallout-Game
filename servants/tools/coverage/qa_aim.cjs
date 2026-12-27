@@ -29,6 +29,7 @@ function instrument(){
   if(owner){
    owner.size=[bitmap.width,bitmap.height];
    owner.bitmap=bitmap;
+   owner.peak=reports.filter(v=>v.bitmap?.width).length;
   }
   return bitmap;
  };
@@ -70,7 +71,7 @@ field(async({page,save})=>{
    for(let j=15;j<76;j++)nextArms();
    const {rules,frames}=endArms();
    const {bitmap,...checks}=warming[i];
-   checks.peak=warming.filter(v=>v.bitmap?.width).length;
+   checks.retainedAfterStow=warming.filter(v=>v.bitmap?.width).length;
    return {checks,rules,poses:frames.map(v=>v[2]),reads:warming.length};
   },n);
   result.push(entry);save('pages.json',result);
@@ -83,8 +84,9 @@ field(async({page,save})=>{
    const [w,h]=entry.checks.size;
    assert(w*h<=9600000);
    assert(entry.checks.uses>0&&entry.checks.same);
+   assert.equal(entry.checks.peak,1);
   }
-  assert(entry.checks.peak<=1);
+  assert.equal(entry.checks.retainedAfterStow,0);
  }
  assert.deepEqual(result[3].rules,result[4].rules);
  assert.deepEqual(result[3].poses,result[4].poses);
