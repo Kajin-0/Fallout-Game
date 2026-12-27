@@ -60,14 +60,18 @@ function measure({keep,send,split}){return 'Keep '+keep+'     Send '+send+'     
 export function cups(session,key){
   const v=session.visit,f=v.flags
   const armed=f['m-armed']||f['m-gun']
-  if(f['m-voted'])return end('The line has gone. A thumbprint in the flour marks where the deciding cup stood.\n'+
+  if(f['m-voted'])return end((f['m-lent']?'Someone left the name of a prisoner in the spare cup. Someone else put a kernel on top.':'The line has gone. A thumbprint in the flour marks where the deciding cup stood.')+'\n'+
     session.root.quests.modoc.endings[v.journal.modoc?.ending])
   if(!f['m-barn']||f['m-barn']==='scales')return end('Twelve cups, one with wire round the handle. The bins have to be accounted for before anybody votes. Try the barn door or the cattle scales.')
   if(!f['m-lease'])return end('“Somebody’s missing.” A cup gets pushed back. Settle with the people in hiding out on the farms. A carrier there is buying directions.')
   if(!f['m-seated']){
     const camp=freeOren(v)
+    const carry=session.api.state.story?.dornResolved==='withdrawn'&&f['m-lease']==='hidden'&&!f['m-unwelcome']
     return node('A row of empty cups. One chipped cup for a house without a roof. '+(camp?'Oren stands behind the last chair. “If you seat him,” says the owner of the scales, “I walk.”':'The place at the end of the table is empty.'),
       ...camp?[opt('Seat the people from the ford. Set a cup aside for the missing.',{set:{'m-seated':true,'m-camp':true,'m-cup':true}},'roll')]:[],
+      ...carry&&camp?[opt('Show them the name Butch crossed off. Invite Oren to speak for those who made it home.',
+        {set:{'m-seated':true,'m-lent':true,'m-cup':true,'m-camp':true},standing:{modoc:1},
+          note:'One cup for the ford. Briar walks. No vote against an empty bed.'},'roll')]:[],
       opt('Only the farms vote. Leave a cup for the missing.',{set:{'m-seated':true,'m-cup':true}},'roll'),
       opt('Only paying farms. Clear the spare places.',flag('m-seated'),'roll'),leave('Wait for the wagons.'))
   }
@@ -101,6 +105,8 @@ export function cups(session,key){
     (f['m-camp']?' The ford has a vote.':'')+(a.sway?' You can ask '+a.sway+' more to move.':' No favors left.')+
     (armed?' The room is very quiet.':'')+(f['m-terms']?' Both freight prices have been heard.':' Ask a driver about the cost of a split.'),
     ...a.sway?bins.filter(k=>a.line.some(h=>h.now===k&&!f['m-k-'+h.id])).map(k=>opt('Speak to a '+k+' voter.',null,'ask-'+k)):[],
+    ...!f['m-terms']&&f['m-team']&&!v.deaths['m-lupe']&&session.api.skill('barter')>=46?[opt('Read the prices on Artie’s empty sacks aloud. Bind nobody.',
+      {set:{'m-terms':true},note:'Twenty more tonnes for fifteen hundred. Or the trappers go without. Hattie asks for both figures again.'},'roll')]:[],
     opt(v.deaths['m-lupe']?'Count the cups.':'Give Hattie the floor.',flag('m-last'),'last'),
     ...force(),leave('Hold here.'))
 }

@@ -1,5 +1,6 @@
 import {crossings} from './crossings.mjs'
 import {sidings} from './sidings.mjs'
+import {workarounds} from './workarounds.mjs'
 import {wells} from './wells.mjs'
 import {redding} from './redding/index.mjs'
 import {modoc} from './modoc/index.mjs'
@@ -21,6 +22,7 @@ export function compose(dry,reg){
   pipeline(root,reg)
   gecko(root,reg)
   modoc(root,reg)
+  workarounds(root)
   if(reg.has('tied-track')){
     redding(root,reg)
     sidings(root,reg)
