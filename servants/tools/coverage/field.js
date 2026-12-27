@@ -65,7 +65,8 @@ function fieldClips(data){
  // A transferred sheet never inherits a mask from the source actor.
  function native(t,key){
   if(!standing(t))return;
-  const count=key==='Chunk'?22:key==='Explode'&&t.skin==='Vault'?19:0;
+  const vault=t.skin==='Vault';
+  const count=key==='Chunk'||(vault&&key==='Ripped')?22:vault&&key==='Explode'?19:0;
   if(!count)return;
   const pose='body/'+key,frames=humanFrames[t.skin]?.[pose];
   if(frames?.length!==count)return;
@@ -130,6 +131,28 @@ function fieldClips(data){
   if(!take||!ready.has(take))return;
   playing.set(t,ready.get(take));
   t.terminalPose=clip;
+ }
+ // The party attack has its own settled hit record, not a player roll.
+ // Only a confirmed multi-hit burst can use this strip. Leave the
+ // protagonist's traits and the companion's ammunition and cue alone.
+ const burstClass=id=>id==='smg10'||id==='combatShotgun';
+ function cover(cp,hostiles){
+  if(!cp||cp.dead||cp.downed||cp.tactic==='passive'||!burstClass(cp.weapon))return;
+  const pages=new Set();
+  for(const t of hostiles){
+   if(t.isNpc&&!t.dead){
+    const page=supported(t)?.Ripped;
+    if(page)pages.add(page);
+   }
+   if(pages.size>=2)break;
+  }
+  return Promise.all([...pages].map(load));
+ }
+ function covered(t,weapon,result,hp){
+  if(!t.isNpc||!t.dead||t.hp!==0||t.death||!burstClass(weapon)||!result?.hit||
+     result.fumble||!(result.hits>=2&&hp>0&&result.damage>=hp))return;
+  if(native(t,'Ripped'))t.terminalPose='Ripped';
+  else commit(t,'Ripped');
  }
  function fragment(t){
   if(!t.dead||!t.isNpc||t.hp!==0||t.death)return;
@@ -200,7 +223,7 @@ function fieldClips(data){
  // select a complete, ready strip on a confirmed lethal hit.
  const volleys=new WeakMap();
  function incoming(id){
-  if(id!=='smg10'&&id!=='combatShotgun')return;
+  if(!burstClass(id))return;
   const skin=playerSkin();
   if(!['Combat','Metal','Leather','Jacket'].includes(skin))return;
   return supported({skin,appearance:state.appearance})?.Ripped;
@@ -407,6 +430,6 @@ function fieldClips(data){
   if(b)window.fieldMotion.detonation(g,a,b.tx,b.ty,age-b.end);
  }
  return {prepare,resting,spread,den,prime,primeArea,fragment,finish,endTime,terminal,readyCity,knock,city,pushed,displacement,
-         preparePlayer,struck,fallenPlayer,
+         cover,covered,preparePlayer,struck,fallenPlayer,
          readyBlast,area,areaPlate,detonation,arrival,afterFlight,approach,trailFrame,rolling};
 }

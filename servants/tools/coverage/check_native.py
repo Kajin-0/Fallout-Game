@@ -38,7 +38,7 @@ def verify(old,new):
     fa,fb=[constants(root/'engine/frames.js',['humanFrames','humanSheets']) for root in (old,new)]
     plates={}
     for actor in ('Vault','Jacket','Leather','Combat','Metal','Peasant','T51b'):
-        for pose,n in [('body/Chunk',22)]+([('body/Explode',19)] if actor=='Vault' else []):
+        for pose,n in [('body/Chunk',22)]+([('body/Explode',19),('body/Ripped',22)] if actor=='Vault' else []):
             source=fa['humanFrames'][actor][pose]
             if source!=fb['humanFrames'][actor][pose] or len(source)!=n:
                 raise ValueError((actor,pose))

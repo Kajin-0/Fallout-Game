@@ -3459,7 +3459,10 @@ function endTurn(){
   const c=state.combat;
   c.guard=c.ap;c.ap=0;c.turn='enemy';hint('');
   const hostiles=orderedHostiles();
-  if(hostiles.some(t=>t.isNpc))window.actorTakes?.watchPartner?.(state.companion);
+  if(hostiles.some(t=>t.isNpc)){
+    window.actorTakes?.watchPartner?.(state.companion);
+    window.fieldMotion?.cover?.(state.companion,hostiles);
+  }
   // Panicked non-combatants keep fleeing turn by turn if still within sight of the player.
   for(const t of getZoneHumanCombatants()){
     if(!t.dead&&t.hp>0&&!t.hostile&&!t.weapon&&!t.brawler&&!t.ko&&!t.stun&&!t.escape&&
@@ -4262,6 +4265,7 @@ function resolveCompanionFire(cp,target,recover=false,shotsUsed=1,ammoType=null)
   }
   if((isRanged||closeStrike)&&!recover&&cp===state.companion)
     window.actorTakes?.noteReply?.(window.mapperSession?.tactics?.reply(cp)||partyShot(cp),target,shotsUsed);
+  const priorHP=target.hp;
   const res=Rules.npcAttack(cp,target.ac??8,target,Math.random,isRanged?{shots:Math.max(1,shotsUsed),ammoType}:null);
   if(!res.hit||res.damage<target.hp||target.isFoe)witnessImpact([target],cp,true);
   const sfx=wId?weaponSfx2274(wId):{fire:'punch'};
@@ -4283,6 +4287,7 @@ function resolveCompanionFire(cp,target,recover=false,shotsUsed=1,ammoType=null)
       }else if(target.isNpc&&!target.dead){
         target.dead=true;target.hostile=false;target.fallT=0;target.attackPose=null;
         maleMotion.settle(target,cp);
+        window.fieldMotion?.covered?.(target,wId,res,priorHP);
         audio.play(target.isRat?'impact':target.skin==='Radscorpion'?'death':'defeat');
         witnessImpact([target],cp,true);
         defeatReward(target,cp.name);
