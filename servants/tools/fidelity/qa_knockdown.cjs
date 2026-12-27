@@ -174,11 +174,22 @@ async function main(){
     const a={wind:.3,span:.97,t:.3};
     const ordinary=maleMotion.falling(a,down);
     const excluded=[{dead:true},{ko:1},{isRat:true},{isDog:true},{prone:false},
-      {skin:'Peasant'},{skin:'T51b'},{isNpc:false}].map(extra=>{
+      {skin:'Enclave'},{skin:'Vest'},{isNpc:false}].map(extra=>{
       const t={...down,...extra};
       maleMotion.beginFall(a,t);
       return maleMotion.falling(a,t);
     });
+    const fits=['Vault','Combat','Metal','Leather','Jacket','Peasant','T51b'].map(skin=>{
+      const t={...down,skin};
+      maleMotion.beginFall(a,t);
+      return maleMotion.falling(a,t);
+    });
+    const trial=(span,time,weapon)=>{
+      const punch={kind:'punch',wind:.3,t:time,span,mode:{weapon}};
+      maleMotion.beginFall(punch,down);
+      return maleMotion.falling(punch,down);
+    };
+    const punch=[trial(10/15,.3),trial(.65,.3),trial(10/15,.32),trial(10/15,.3,'ripper')];
     const fast={...a,span:.6};
     maleMotion.beginFall(fast,down);
     const short=maleMotion.falling(fast,down);
@@ -186,9 +197,10 @@ async function main(){
     const first=maleMotion.falling(a,down),other=maleMotion.falling(a,{...down});
     a.t=1;
     const held=maleMotion.falling(a,down);
-    return {ordinary,excluded,short,first,other,held};
+    return {ordinary,excluded,fits,punch,short,first,other,held};
    });
    assert.deepEqual(guards,{ordinary:null,excluded:Array(8).fill(null),short:null,
+    fits:Array(7).fill('body/Back:0'),punch:['body/Back:0',null,null,null],
     first:'body/Back:0',other:null,held:null});
    report.guards=guards;
   }

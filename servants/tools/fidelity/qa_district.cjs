@@ -6,7 +6,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const [file,out,route='pit',dirs='-',rates='25',actors='-']=process.argv.slice(2);
 const capture=process.env.CAPTURE==='1',candidate=process.env.CANDIDATE==='1';
-const seed=Number(process.env.ROLL||({claw:.46,armedEvade:.94,evade:.94,kill:.1,bruise:.3,topple:.08}[route]??.18));
+const seed=Number(process.env.ROLL||({claw:.46,armedEvade:.94,evade:.94,kill:.1,bruise:.3,topple:.08,floor:.08}[route]??.18));
 const gunner=process.env.GUNNER||'redGambler';
 const drawn=process.env.DRAWN==='1',kick=process.env.KICK==='1';
 const opposite=process.env.REAR==='1';
@@ -88,7 +88,7 @@ function setup(){
  window.startDistrict=({route,seed,d,hz,actor,capture,gunner,drawn,kick,opposite})=>{
   window.district=null;
   restart();hide();setSize(148);state.clockMin=1330;
-  const pit=route==='pit',gun=route==='gun'||route==='target'||route==='armedEvade',id=gun?gunner:pit?'pitPromoter':'cisternScorp1';
+  const pit=route==='pit',gun=route==='floor'||route==='gun'||route==='target'||route==='armedEvade',id=gun?gunner:pit?'pitPromoter':'cisternScorp1';
   const [zone,z]=Object.entries(SERVANTS_ZONES).find(([,v])=>v.zoneActors?.some(n=>n.id===id));
   const src=z.zoneActors.find(t=>t.id===id);
   // Meet each optional actor's actual story condition in the restored fixture.
@@ -119,9 +119,9 @@ function setup(){
    syncNpcVisual(t);
    Object.assign(player,{x:from.x,y:from.y,cell:from});
   }
-  const empty=t.skin==='Peasant'&&!t.weapon&&['target','armedEvade'].includes(route);
+  const empty=t.skin==='Peasant'&&!t.weapon&&['target','armedEvade','floor'].includes(route);
   if(gun?!t.weapon&&!empty:!isInMeleeReach(t)||t.weapon)throw Error('Wrong starting pair');
-  const outgoing=['armedEvade','target','bruise','evade','kill','topple'].includes(route);
+  const outgoing=['armedEvade','target','bruise','evade','kill','topple','floor'].includes(route);
   if(outgoing){
    unequip(state);state.active=0;
    if(route==='armedEvade'&&kick){
@@ -134,7 +134,7 @@ function setup(){
     weaponState('pistol').rounds=goods.pistol.weapon.capacity;
    }
    if(route==='kill')t.hp=1;
-   if(route==='topple'){
+   if(['topple','floor'].includes(route)){
     state.profile.level=9;state.profile.unarmed=100;
     state.profile.skills={...state.profile.skills,unarmed:100};
    }
@@ -165,7 +165,7 @@ function setup(){
   r.queue.sort((a,b)=>a.ms-b.ms);
   for(const cb of r.queue)if(cb.due===n)cb.fn(...cb.args);
   r.queue=r.queue.filter(cb=>cb.due>n);
-  if(r.route==='topple'&&n>hz*.8&&!r.ended&&c.turn==='player'&&!c.action){
+  if(['topple','floor'].includes(r.route)&&n>hz*.8&&!r.ended&&c.turn==='player'&&!c.action){
    r.ended=true;out.passed=n;endTurn();
   }
   r.paint=null;r.light=null;r.source=null;
@@ -199,7 +199,7 @@ function setup(){
  };
 }
 async function main(){
- assert(['pit','claw','sting','evade','bruise','kill','gun','topple','target','armedEvade'].includes(route));
+ assert(['pit','claw','sting','evade','bruise','kill','gun','topple','target','armedEvade','floor'].includes(route));
  fs.mkdirSync(out,{recursive:true});
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage']});
  try{
@@ -236,7 +236,7 @@ async function main(){
     const t=window.district.t;
     await window.actorTakes?.prepare(t.skin,t.weapon||'free');
    });
-   const n=Math.ceil(hz*(route==='topple'?3.12:['pit','claw','sting'].includes(route)?2.8:1.6));
+   const n=Math.ceil(hz*(route==='floor'?3.48:route==='topple'?3.12:['pit','claw','sting'].includes(route)?2.8:1.6));
    if(capture){
     assert.equal(report.rows.length,0);
     for(let i=0;i<n;i++){
@@ -250,7 +250,30 @@ async function main(){
    if(process.env.PROBE)continue;
    const civilian=r.skin==='Peasant'&&(!r.weapon||r.weapon==='huntingRifle');
    const plated=r.skin==='T51b'&&['laserRifle','combatShotgun','huntingRifle'].includes(r.weapon);
-   if(route==='topple'){
+   if(route==='floor'){
+    const [j,kind,time,wind,,,hit,,critical,,hp]=r.impacts[0];
+    assert.equal(kind,'punch');assert(hit&&critical&&hp>0);assert.equal(r.attack,'Haymaker');
+    assert.equal(time,wind);assert.equal(time,.3);
+    const [,down,front,ko]=r.states[j].slice(28);
+    assert(r.states[j][28]&&!ko);
+    if(d!==null){assert.equal(down,d);assert.equal(front,opposite)}
+    const strip=front?'Forward':'Back',hold=front?'Prone':'Supine',rise=front?'RiseChest':'RiseBack';
+    const poses=name=>r.motion.filter(v=>String(v[1]).startsWith('body/'+name+':'));
+    const keys=(name,n)=>Array.from({length:n},(_,i)=>'body/'+name+':'+i);
+    const fall=poses(strip);
+    assert.deepEqual(fall.map(v=>v[1]),candidate?keys(strip,front?6:10):[]);
+    if(candidate)assert.equal(fall[0][0],j);
+    for(const [tick,key,row] of fall){
+     assert.equal(row,down);assert.equal(r.sources[tick],key);assert.equal(r.states[tick][5],'punch');
+    }
+    assert.equal(poses(hold).length,1);
+    const end=r.states.find(s=>s[0]>=j&&s[5]!=='punch')[0],ground=poses(hold)[0][0];
+    assert(ground<=end);
+    if(!candidate)assert.equal(ground,j);
+    else assert(ground>fall.at(-1)[0]);
+    assert.deepEqual(poses(rise).map(v=>v[1]),keys(rise,front?11:17));
+    assert(!r.states.at(-1)[28]);assert.equal(r.states.find(s=>s[5]==='npcStand')[3],6);
+   }else if(route==='topple'){
     const [j,kind,,,,,hit,,critical,,hp]=r.impacts[0];
     assert.equal(kind,'punch');assert(hit&&critical&&hp>0);assert.equal(r.attack,'Haymaker');
     const rising=r.states.filter(s=>s[5]==='npcStand');

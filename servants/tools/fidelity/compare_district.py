@@ -33,6 +33,15 @@ def pair(before,after,route):
             assert u>0 and old[1]==new[1] and old[3:]==new[3:]
             assert new[2:4]==after['poses'][0][2:4]
             assert abs(old[2]-new[2]-4*math.sin(55*u))<.0001,(key,n,old,new,u)
+        elif route=='floor' and after['states'][n][5]=='npcMove' and '/Walk:' in str(new[0]):
+            # On returning to patrol, the existing armed renderer snaps
+            # its shared shadow and gun to the drawCast integer anchor.
+            # The physical NPC must still be at the exact same coordinates.
+            state=after['states'][n]
+            assert not state[28] and n>after['passed']
+            assert old[1]==new[1] and old[4:]==new[4:]
+            anchor=[math.floor(v+.5) for v in state[14:16]]
+            assert old[2:4]==state[14:16] and new[2:4]==anchor,(key,n,old,new)
         elif route not in ('kill','topple'):
             assert old[1:]==new[1:],(key,old,new)
         else:
@@ -48,7 +57,22 @@ def pair(before,after,route):
         assert x[0]==y[0] and x[3:]==y[3:],(key,'Beam timing, type, endpoint or outcome')
     result=dict(key=key,ticks=len(after['states']),impacts=len(after['impacts']),
                 before=[r[1] for r in before['motion']],after=[r[1] for r in after['motion']])
-    if route=='armedEvade':
+    if route=='floor':
+        j=after['impacts'][0][0]
+        front=after['states'][j][30]
+        down='body/Prone:0' if front else 'body/Supine:0'
+        fall='body/Forward:' if front else 'body/Back:'
+        keys=[fall+str(i) for i in range(6 if front else 10)]
+        assert before['poses'][j][0]==down and after['poses'][j][0]==keys[0]
+        settled=next(i for i,v in enumerate(after['poses']) if v[0]==down)
+        assert [v[1] for v in after['motion'] if j<=v[0]<settled]==keys
+        assert all(v[0]==down for v in before['poses'][j:settled])
+        for i in range(settled,len(after['states'])):
+            if after['states'][i][28]:
+                assert after['poses'][i]==before['poses'][i]
+                assert after['sources'][i]==before['sources'][i]
+        result.update(impact=j,hold=settled,front=front,fall=len(keys))
+    elif route=='armedEvade':
         changes=[q[0] for q in after['motion'] if '/Dodge:' in str(q[1])]
         if civilian or plated or after['skin'] in ('Vault','Metal','Jacket','Leather','Combat'):
             assert changes and changes[0]<after['impacts'][0][0]<changes[-1]

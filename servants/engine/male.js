@@ -501,12 +501,15 @@ const maleMotion = (() => {
   // No extra wait, prone flag, saved phase or damage event is needed.
   const partner=t===state.companion&&t.downed&&a?.kind==='wait';
   if(reduced||t.isRat||t.isDog||t.dead||t.ko>0||(!partner&&(!t.isNpc||!t.prone))||
-     !['Vault','Combat','Metal','Leather','Jacket'].includes(t.skin))return;
+     !['Vault','Combat','Metal','Leather','Jacket','Peasant','T51b'].includes(t.skin))return;
   const front=t.faceDown,clip=front?'Forward':'Back',count=front?6:10;
-  // The regular player knockdown uses .67 s. In a shorter recovery,
-  // only use the strip when each column still has a 25 Hz exposure.
+  // Keep the regular .67 s cap. On an empty-hand punch battleTick
+  // holds exactly at contact. That first sample and nine intervals
+  // fit the ten back keys between .300 and .667 at 25 Hz.
   const wind=partner?0:a.wind,span=Math.min(.67,a.span-wind);
-  if(!(span>=count/25)||humanFrames[t.skin]?.['body/'+clip]?.length!==count)return;
+  const held=!partner&&a.kind==='punch'&&!a.mode?.weapon&&a.t===wind;
+  if(!(span>=count/25||held&&span>(count-1)/25)||
+     humanFrames[t.skin]?.['body/'+clip]?.length!==count)return;
   falls.set(a,{target:t,front,clip,span,count,wind,partner});
   landed.add(t);
  }
