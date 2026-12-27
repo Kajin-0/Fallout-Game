@@ -411,3 +411,10 @@ Next concrete operation
 **Limits and recovery.** Small single-floor desktop maps, authored orientations and approximate footprints. Play opens a disposable zone with a fresh session. No district travel, quests, private soundtrack or campaign loot in the preview. Export JSON before changing browser or port. Reopen the original from Open to discard a map edit. Keep the first playable checkpoint `a177d3b` and the tested ZIP. For the pre-mapper campaign use a separate checkout of the exact recovery SHA above.
 
 **Delivery state.** Local code and package verified. This tracker-only follow-up pins the tested code before integration. The private RESULT.txt records the final fast-forward and remote verification separately. No package uploaded. Next action is manual review of the pipe doorway, roof reveal and changed road. No automatic follow-up.
+
+
+## A03 · animation coverage on the combined branch
+
+Owner A03, feature/a03-animation-coverage, gate-a03-animation-coverage. UTC start 2026-12-27 13:25:27, freeze 20:25:27, hard stop 21:25:27. Isolated from the main checkout. Combined baseline a9c3f0d22dcacaedd701ac032d6193d02745123a includes L01 and A02 release 83. Keep the L01 route, original instantaneous facing, approved body geometry, protected faces and actor-class weapon models. No rename or new character.
+
+The clean combined stage matched the 298 optional pages and registered rifle and Combat overlays. First steps are to verify the current regional application and compare ordinary lethal falls with the existing forward and backward injury responses. Private A03 campaign state, acceptance, recovery and handoff records hold the source maps and subsequent milestones.

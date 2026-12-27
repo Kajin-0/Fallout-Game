@@ -18,7 +18,10 @@ SOURCE = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(SOURCE / 'servants/mapper/portable'))
 import install
 
-BASE = '061a393e5ff36758fcdd865526ec436f1a4bd674'
+# Each donor identifies the immutable application in its portable inventory.
+# Replace the test-only survey driver with the committed L01 follow-up.
+BASE = 'b178eece8845e77921263e56fcec79db7e7968e4'
+PORTABLE = '546c7462349a79692c3bc98908ba0ae2baffd911'
 PREFIX = b'window.LAST_DRAW_BAKED_'
 
 
@@ -102,8 +105,11 @@ def build(base, stage, output, donor=None, yard=None):
     sha = git('rev-parse','HEAD').decode().strip()
     original = install.check(base)
     revision = (base/'REVISION.txt').read_text().strip()
-    install.require(re.fullmatch('[0-9a-f]{40}',revision) and
-                    not git('diff','--name-only',BASE,revision,'--','servants'), 'Different base')
+    install.require(revision == PORTABLE, 'Expected the verified L01 portable application')
+    driver = 'servants/mapper/survey_driver.cjs'
+    install.require(original.get(driver) == install.digest(git('show',revision+':'+driver)) and
+                    git('diff','--name-only',BASE,revision,'--','servants').decode().splitlines() == [driver],
+                    'Different regional payload')
     changes = git('diff','--name-only',BASE,'--','servants').decode().splitlines()
     engine = {'servants/engine/male.js','servants/engine/modules.js','servants/engine/core.js','servants/engine/world_scroll.js','servants/engine/dog.js','servants/engine/rat.js','servants/engine/city.js'}
     install.require({k for k in changes if not k.startswith('servants/tools/')} == engine,
@@ -180,6 +186,8 @@ def build(base, stage, output, donor=None, yard=None):
                     manifest['audit']!=checked(data.decode(),updated.decode())):
                 raise ValueError('Appearance overlay differs')
             data=updated
+        elif name == driver:
+            data = git('show',BASE+':'+driver)
         elif name == 'REVISION.txt':
             data = (sha+'\n').encode()
         elif name == 'dependencies/media.json':
