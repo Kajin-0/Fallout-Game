@@ -54,6 +54,30 @@ const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
   await page.selectOption('#scope','damage');n=await ready(n);
   const summary=await page.evaluate(()=>{
    const {actors,tracks,pages}=window.galleryBank;
+   // Each pool belongs behind exactly one performer. Compare all
+   // phases, including the held final cell, to the original floor.
+   const frames=(id,key)=>tracks[actors[id].clips['body/'+key].b].frames;
+   const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+   let landings=0;
+   for(const id of ['Vault','Combat','Metal','Leather','Jacket','Peasant',
+                    'Workwear','VaultFemale','Primitive','PrimitiveFemale','LongHair']){
+    for(const side of ['Back','Chest']){
+     const floor=frames('Vault','Bleed'+side);
+     const seq=frames(id,'Bleed'+side);
+     if(seq.length!==4)throw Error(id+' bleed count');
+     const pool=actors[id].clips['body/Pool'+side]?'Pool'+side:'Pool';
+     if(!equal(frames(id,pool)[0],seq.at(-1)))throw Error(id+' pool');
+     for(const [i,row] of seq.entries())for(const [d,layers] of row.entries()){
+      if(!layers[3]||!equal(layers[3],floor[i][d][3]))throw Error(id+' '+side+' floor '+i+'/'+d);
+      if(!equal(layers.slice(0,3),seq[0][d].slice(0,3)))throw Error(id+' moved at rest');
+      landings++;
+     }
+     if(['Workwear','LongHair'].includes(id)){
+      const end=frames(id,side==='Back'?'Back':'Forward').at(-1);
+      if(!seq[0].every((v,d)=>equal(v[0],end[d][0])))throw Error(id+' landing mismatch');
+     }
+    }
+   }
    let entries=0,cells=0,live=0,missing=0;
    for(const row of Object.values(actors)){
     for(const c of Object.values(row.clips)){
@@ -69,7 +93,7 @@ const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
     if(!pages[p[0]])throw Error('Page index');
     cells++;
    }
-   return {actors:Object.keys(actors).length,entries,cells,live,missing,pages:pages.filter(Boolean).length};
+   return {actors:Object.keys(actors).length,entries,cells,live,missing,landings,pages:pages.filter(Boolean).length};
   });
   fs.writeFileSync(path.join(out,'offline.json'),JSON.stringify({summary,commands,errors,deny},null,1));
   assert.deepEqual(errors,[]);assert.deepEqual(deny,[]);

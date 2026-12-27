@@ -645,21 +645,34 @@ class Deck:
         # Demonstrate floor placement on an intact body rather than asking
         # the viewer to infer registration from a stain alone.
         city=('Primitive','PrimitiveFemale','LongHair')
+        # Snapshot the two bare plates before replacing any displays.
+        # Reading the Vault slot again would put the Vault body under
+        # the next performer and erase all four phases of the stain.
+        floors={side:self.clips[self.slot('Vault','body/Bleed'+side)] for side in ('Back','Chest')}
         for name in (*GAME,'Workwear','VaultFemale',*city):
             for side,pose in [('Back','Supine'),('Chest','Prone')]:
                 body=self.slot(name,'body/'+pose)
                 if body is None:continue
                 base=self.clips[body]['frames'][0]
+                landing=None
+                if name in ('Workwear','LongHair'):
+                    fall='body/Back' if side=='Back' else 'body/Forward'
+                    landing=self.slot(name,fall)
+                    if landing is not None:base=self.clips[landing]['frames'][-1]
                 key='body/Bleed'+side
-                layers=self.clips[self.slot('Vault',key)]
+                layers=floors[side]
+                assert all(len(plate)==1 for row in layers['frames'] for plate in row)
                 framed=[[list(f[:3])+[None]*(3-len(f[:3]))+[plate[0]]
                          for f,plate in zip(base,row,strict=True)] for row in layers['frames']]
                 final=self.track([framed[-1]],700)
                 track=self.track(framed,layers['ms'])
                 if name in city:
-                    if name!='LongHair':
+                    donor=name=='LongHair'
+                    if not donor or landing is not None:
                         x=self.record(name,key,track,'New',CHECK,'Shared floor',
-                            'Dense city landing and existing pool. Ground composite only.',pre=False)
+                            'Vault sequence on a transferred landing. Sheet 107 shows the final pool only.'
+                            if donor else 'Dense city landing and existing pool. Ground composite only.',
+                            pre=False,block=('142-25' if side=='Back' else '142-26') if donor else None)
                         x['composition']=True
                 elif name=='VaultFemale':
                     x=self.record(name,key,track,'New',STUDY,'Shared floor',
