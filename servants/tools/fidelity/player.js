@@ -339,6 +339,26 @@ function registeredTakes(registry,styled=false){
  // If the first impact lacks a plate, keep the accepted fallback for
  // that entire response. Damage and direction still belong to F04.
  const received=new WeakMap();
+ function impactPose(a,bank,skin,id,plain){
+  const clip=group(id)+'/React',i=plain-200;
+  if(i<0||!Number.isInteger(i))return null;
+  const tag=skin+'/'+clip;
+  if(!received.has(a))received.set(a,bank?.[clip]?.frames[i]?tag:null);
+  return received.get(a)===tag&&bank?.[clip]?.frames[i]?key(clip,i):null;
+ }
+ function defend(t,a){
+  // Request the target's outfit during the existing windup. The outcome
+  // and direction only become eligible when the real blow actually lands.
+  const skin=t.skin,id=t.weapon;
+  if(!registry[skin]?.[group(id)+'/React']||!maleMotion.equipped(t)||
+     t===state.companion||window.mapperSession?.tactics||!maleMotion.authored(id))return null;
+  const bank=available(skin,id);
+  if(!a.contact||!a.result?.hit||t.hitT<=0||!(t.hp>0))return null;
+  const hit=counterReaction(true,t.dir??2,toward(player.x-t.x,player.y-t.y));
+  const plain=playerCell(skin,clipFrame(hit,1-t.hitT/.28));
+  if(plain===0&&received.get(a)&&bank)return maleMotion.idle(id,0);
+  return impactPose(a,bank,skin,id,plain);
+ }
  function choose(p,c,plain,g,m){
   const canRest=!reduced&&!p.moving&&!plain&&!c.active&&!c.action&&!g&&!m&&supported();
   if(!canRest)quiet=null;
@@ -373,12 +393,8 @@ function registeredTakes(registry,styled=false){
   }
   if(a?.kind==='pistol'&&heavy(a.mode?.weapon)&&!a.motion)return waist(a,bank,skin);
   if(!p.moving&&a?.contact&&(a.reaction==='hit1'||a.reaction==='hit2')&&maleMotion.held()===id){
-   const clip=group(id)+'/React',i=plain-200;
-   if(i>=0&&Number.isInteger(i)){
-    const tag=skin+'/'+clip;
-    if(!received.has(a))received.set(a,bank?.[clip]?.frames[i]?tag:null);
-    if(received.get(a)===tag&&bank?.[clip]?.frames[i])return key(clip,i);
-   }
+   const pose=impactPose(a,bank,skin,id,plain);
+   if(pose!==null)return pose;
   }
   if(!bank){quiet=null;return null}
   // Block 10, twelve unarmed exposures. The hand opens on key 4.
@@ -451,5 +467,5 @@ function registeredTakes(registry,styled=false){
    if(window.mapperSession===session&&session.zone.mapper===m&&m.closeTo(item,player))m.use(item.id,item);
   });
  }
- return Object.freeze({reach,prepare,native,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
+ return Object.freeze({defend,reach,prepare,native,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
 }

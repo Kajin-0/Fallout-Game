@@ -86,7 +86,7 @@ function setup(){
  window.startDistrict=({route,seed,d,hz,actor,capture,gunner})=>{
   window.district=null;
   restart();hide();setSize(148);state.clockMin=1330;
-  const pit=route==='pit',gun=route==='gun',id=gun?gunner:pit?'pitPromoter':'cisternScorp1';
+  const pit=route==='pit',gun=route==='gun'||route==='target',id=gun?gunner:pit?'pitPromoter':'cisternScorp1';
   const [zone,z]=Object.entries(SERVANTS_ZONES).find(([,v])=>v.zoneActors?.some(n=>n.id===id));
   const src=z.zoneActors.find(t=>t.id===id);
   // Meet each optional actor's actual story condition in the restored fixture.
@@ -118,9 +118,14 @@ function setup(){
    Object.assign(player,{x:from.x,y:from.y,cell:from});
   }
   if(gun?!t.weapon:!isInMeleeReach(t)||t.weapon)throw Error('Wrong starting pair');
-  const outgoing=['bruise','evade','kill','topple'].includes(route);
+  const outgoing=['target','bruise','evade','kill','topple'].includes(route);
   if(outgoing){
    unequip(state);state.active=0;
+   if(route==='target'){
+    state.bag.pistol=1;
+    if(!equip(state,'pistol',0))throw Error('No pistol');
+    weaponState('pistol').rounds=goods.pistol.weapon.capacity;
+   }
    if(route==='kill')t.hp=1;
    if(route==='topple'){
     state.profile.level=9;state.profile.unarmed=100;
@@ -134,7 +139,7 @@ function setup(){
     impacts:[],cues:[],delays:[],states:[],motion:[],poses:[],sources:[],beams:[],marks:[],lights:[]};
   window.district={t,c,n:0,hz,out,capture,queue:[],route};
   if(!startCombat(false,t)||c.turn!=='player')throw Error('No player turn');
-  if(outgoing){out.attack=currentMode('punch',t).name;attackTarget(false,t)}
+  if(outgoing){out.attack=currentMode(route==='target'?handAction(state):'punch',t).name;attackTarget(false,t)}
   else endTurn();
   renderScene16();
   const rect=ctx.canvas.getBoundingClientRect();
@@ -175,13 +180,14 @@ function setup(){
  };
  window.finishDistrict=()=>{
   const o=window.district.out;
+  if(window.district.route==='target')o.magazine=weaponState('pistol').rounds;
   o.left=window.district.t.rounds;
   window.district=null;
   return o;
  };
 }
 async function main(){
- assert(['pit','claw','sting','evade','bruise','kill','gun','topple'].includes(route));
+ assert(['pit','claw','sting','evade','bruise','kill','gun','topple','target'].includes(route));
  fs.mkdirSync(out,{recursive:true});
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage']});
  try{
@@ -200,6 +206,10 @@ async function main(){
   for(const actor of actors.split(','))for(const ch of dirs)for(const hz of rates.split(',').map(Number)){
    const d=ch==='-'?null:Number(ch);
    const box=await p.evaluate(q=>startDistrict(q),{route,seed,d,hz,actor,capture,gunner});
+   if(route==='target'&&candidate&&process.env.WARM)await p.evaluate(async()=>{
+    const t=window.district.t;
+    await window.actorTakes?.prepare(t.skin,t.weapon);
+   });
    const n=Math.ceil(hz*(route==='topple'?3.12:['pit','claw','sting'].includes(route)?2.8:1.6));
    if(capture){
     assert.equal(report.rows.length,0);
@@ -224,6 +234,33 @@ async function main(){
      assert.equal(r.poses[rising.at(-1)[0]+1][0],'hit/5');
      const rear=[0,5].includes(r.states[j][29]);
      if(rear)assert(r.motion.some(v=>v[1]==='fall/7'));
+    }
+   }else if(route==='target'){
+    assert.equal(r.impacts.length,1);
+    const [j,kind,t,wind,,,hit,,,,hp]=r.impacts[0];
+    assert.equal(kind,'pistol');assert(hit&&hp>0);
+    assert(t>=wind&&t-wind<1/hz+1e-6);
+    assert.equal(r.rounds,r.left);
+    if(!candidate)continue;
+    const prior=r.skin==='Combat';
+    const supported=['Vault','Jacket','Leather','Metal'].includes(r.skin);
+    const family=['pistol','pistol223','plasmaPistol'].includes(r.weapon)?'pistol':
+      r.weapon==='smg10'?'smg10':'huntingRifle';
+    const frames=r.motion.filter(x=>String(x[1]).includes('/React:'));
+    if(prior||!supported||process.env.UNAVAILABLE){
+     assert(!frames.some(x=>x[1][0]==='@'));
+     continue;
+    }
+    const start=Number(frames[0]?.[1].split(':')[1]);
+    const count=r.skin==='Vault'?6:2;
+    assert(start===0||start===count);
+    if(d!==null)assert.equal(start,0);
+    const order=r.skin==='Vault'?[0,1,2,3,4,5]:[0,1,0];
+    assert.equal(frames[0][0],j);
+    assert.deepEqual(frames.map(f=>f[1]),order.map(i=>'@'+family+'/React:'+(start+i)));
+    for(const [n,pose] of frames){
+     assert(r.states[n][12]>0);assert.equal(r.sources[n],pose);
+     assert.deepEqual(r.poses[n].slice(2),r.poses[j-1].slice(2));
     }
    }else if(route==='gun'){
     assert.equal(r.impacts.length,1);
