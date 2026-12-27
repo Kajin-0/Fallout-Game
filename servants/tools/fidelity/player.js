@@ -351,7 +351,8 @@ function registeredTakes(registry,styled=false){
   // and direction only become eligible when the real blow actually lands.
   const skin=t.skin,id=t.weapon;
   const name=group(id),eligible=unarmed(a.kind)&&!a.mode?.weapon&&!a.wall;
-  if(!maleMotion.equipped(t)||t===state.companion||window.mapperSession?.tactics||
+  // Preserve the dedicated F04 volley until its own appearance ends.
+  if(!maleMotion.equipped(t)||t===state.companion||window.mapperSession?.tactics?.reply(t)||
      !maleMotion.authored(id)||!(t.hp>0))return null;
   const takes=registry[skin];
   if(!takes?.[name+'/React']&&!(eligible&&takes?.[name+'/Dodge']))return null;
