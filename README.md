@@ -1,5 +1,7 @@
 # Last Draw · Pump Station 07 & Servants of the Gate
 
+**[Project direction and fidelity rules](AGENTS.md)** — Servants of the Gate tells a new story with the look, controls and mechanics of classic Fallout 2. Read before planning or changing player-facing work.
+
 ## Servants of the Gate
 
 Open [the game](servants/index.html) offline. Act I contains the processing gate, annex, outer courtyard, Stacks tenements and maintenance tunnels. The updated Vault player uses a separate sprite set from the residents. Shift-click or double-click to run.
