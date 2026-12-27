@@ -1,5 +1,6 @@
 // Original route sketch. Coordinates are survey-paper units, not map hexes.
 // Day fractions are integral minutes, even with the earned reductions.
+import {country,checkCountry} from './country.mjs'
 import {integer,object,text} from '../content.mjs'
 import {ensure,page} from '../project.mjs'
 import {validId} from '../world.mjs'
@@ -49,7 +50,7 @@ export function geography(){
   edge('reno','hills',2,'alkali','cass',[[538,498],[648,505]])
   edge('hills','city',2,'alkali','cass',[[750,487],[749,409],[713,361]])
   edge('redding','navarro',2.5,'coast','ferry',[[147,353],[131,409]])
-  return {sites,links}
+  return {sites,links,country:country()}
 }
 export function validateRoutes(root){
   const {sites,links}=root.routes
@@ -67,6 +68,7 @@ export function validateRoutes(root){
       Array.isArray(l.via)&&l.via.length<=24&&l.via.every(p=>Array.isArray(p)&&p.length===2&&point(p)),'Invalid road '+key)
     used.add(key)
   }
+  checkCountry(root.routes,terrain)
 }
 export function links(routes,from){
   return routes.links.filter(l=>l.a===from||l.b===from).map(l=>l.a===from?l:{...l,a:from,b:l.a,via:[...l.via].reverse()})
@@ -134,7 +136,7 @@ export function inspect(r,record,routes){
     'Invalid road crew')
   checkCalendar(r,record.state)
   const t=r.trip
-  if(!t)return
+  if(!t||t.walk)return // checkSurvey validates free walking paths
   const edge=links(routes,r.at).find(l=>l.b===t.to)
   ensure(t.from===r.at&&r.known[t.to]&&routes.sites[t.to]?.map&&edge&&['foot','freight'].includes(t.mode)&&
     integer(t.risk,9,91)&&(t.credit==null||integer(t.credit,-12,12))&&

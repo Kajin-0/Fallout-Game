@@ -1,3 +1,4 @@
+import {checkSurvey} from './explore.mjs'
 import {upgradeStops} from './shoulders.mjs'
 import {inspectStops} from './stops.mjs'
 import {inspect} from './roads.mjs'
@@ -120,7 +121,7 @@ export function validate(record,root,reg,rules){
     validateSave(r.field,root,reg,{campaign:true,stock:Object.keys(rules.items)})
   }
   check(r.location!=='field'||r.field,'Missing frontier address')
-  if(root.routes){inspect(r.road,r,root.routes);inspectStops(root,r)}
+  if(root.routes){inspect(r.road,r,root.routes);checkSurvey(r,root);inspectStops(root,r)}
   rules.checkRoad?.(r)
   return r
 }

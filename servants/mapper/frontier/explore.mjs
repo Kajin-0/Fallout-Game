@@ -1,0 +1,222 @@
+// Walking is a layer on the existing road ledger. Freight and the direct
+// marches retain their F04 time, watch credit, bargain and single deal.
+// Only the campaign engine can advance time, charge money or change a map.
+import {ensure} from '../project.mjs'
+import {object,integer} from '../content.mjs'
+import * as R from './roads.mjs'
+import {announce,sync,calendar} from './almanac.mjs'
+import {hash,mix} from './author.mjs'
+import {chart,xy,distance} from './country.mjs'
+import {obstacle,journey,locate,position,exposure,course,station} from './bearing.mjs'
+import {cause} from './deck.mjs'
+
+export const fogStep=16,fogCols=58,fogRows=38
+export const discoverable=s=>!!s.map&&(!s.hidden||s.find)
+export const radius=s=>s.radius??(s.find?24:35)
+export const away=r=>!!(r.trip||r.survey?.camp)
+export const underGlass=r=>away(r)&&!r.survey?.local&&R.currentCall(r)?.state!=='at'
+const watch=420
+const sigs=new WeakMap()
+export function signature(routes){
+  const table=chart(routes)
+  if(!sigs.has(table)){
+    const sites=Object.entries(routes.sites).map(([id,v])=>[id,v.x,v.y,v.map,v.radius,v.find,v.hidden])
+    const links=routes.links.map(e=>[e.a,e.b,e.via,e.minutes,e.kind,e.pass])
+    sigs.set(table,hash(JSON.stringify([table.spec,sites,links])))
+  }
+  return sigs.get(table)
+}
+function mark(fog,p){
+  const x=Math.floor(p[0]/fogStep),y=Math.floor(p[1]/fogStep)
+  for(let j=Math.max(0,y-2);j<=Math.min(fogRows-1,y+2);j++){
+    for(let i=Math.max(0,x-2);i<=Math.min(fogCols-1,x+2);i++){
+      const a=(x-i)**2+(y-j)**2,k=i+j*fogCols
+      if(!a)fog[k]='2'
+      else if(a<=5&&fog[k]==='0')fog[k]='1'
+    }
+  }
+}
+export function chartParty(routes,r){
+  if(r.survey)return r.survey
+  ensure(r.filed!=null,'Leave the city before opening a survey.')
+  const fog=Array(fogCols*fogRows).fill('0')
+  const seen={}
+  for(const id of Object.keys(r.visits)){
+    if(!routes.sites[id]?.map)continue
+    seen[id]=true;mark(fog,xy(routes.sites[id]))
+  }
+  // A migration knows only the visited stations and the actual position
+  // on the paid leg. Never award observations for a guessed previous path.
+  mark(fog,position(routes,r))
+  return r.survey={version:1,plate:signature(routes),fog:fog.join(''),seen,walked:0,hooks:[]}
+}
+export function checkSurvey(record,root){
+  const {road:r,state:s}=record,routes=root.routes,sv=r.survey,t=r.trip
+  if(sv===undefined){ensure(!t?.walk,'Missing survey');return}
+  ensure(object(sv)&&r.filed!=null&&sv.version===1&&sv.plate===signature(routes),
+    'The saved survey uses a different chart. Open its original project.')
+  ensure(typeof sv.fog==='string'&&sv.fog.length===fogCols*fogRows&&!/[^012]/.test(sv.fog)&&
+    object(sv.seen)&&Object.entries(sv.seen).every(([id,x])=>x===true&&routes.sites[id]?.map&&r.known[id])&&
+    integer(sv.walked,0,s.clockMin-r.filed),'Invalid discovery record')
+  ensure(Array.isArray(sv.hooks)&&sv.hooks.length<=2&&new Set(sv.hooks.map(c=>c.id)).size===sv.hooks.length&&
+    sv.hooks.every(c=>root.encounters?.some(d=>d.id===c.id)&&integer(c.due,sv.walked+1,sv.walked+20160)&&
+      c.state==='ahead'&&['reason','east','bypass'].every(k=>typeof c[k]==='boolean')),'Unknown pending road call')
+  if(sv.camp!==undefined)ensure(!obstacle(routes,sv.camp),'Invalid position away from town')
+  if(sv.local!==undefined)ensure(away(r)&&!R.currentCall(r)&&record.location==='field'&&
+    record.field?.visit.here===sv.local&&sv.local===patch(routes,position(routes,r)),'Wrong camp for these coordinates')
+  if(!t)return
+  if(!t.walk){ensure(!sv.camp,'A ticket needs a departure post');return}
+  const {goal,origin}=t.walk
+  ensure(t.mode==='foot'&&t.fare===0&&t.from===r.at&&t.id===r.serial&&t.walk.version===1&&
+    !obstacle(routes,goal)&&!obstacle(routes,origin)&&integer(t.began,r.filed,s.clockMin)&&
+    integer(t.minutes,1,250000)&&integer(t.done,0,Math.min(t.minutes,s.clockMin-t.began,sv.walked))&&
+    distance(origin,sv.camp||xy(routes.sites[r.at]))<1e-8&&
+    (t.to===''||r.known[t.to]&&discoverable(routes.sites[t.to])&&distance(goal,xy(routes.sites[t.to]))<1e-8)&&
+    Array.isArray(t.calls)&&t.calls.length<=1&&t.calls.every(c=>integer(c.due,0,t.done)&&
+    ['warned','at','past'].includes(c.state)),'Invalid cross-country leg')
+  journey(routes,t)
+}
+export function patch(routes,p){
+  const c=chart(routes).at(p)
+  ensure(c?.rate,'No safe ground')
+  return 'outcrop-'+c.id+'-'+Math.floor(p[0]/40)+'-'+Math.floor(p[1]/40)
+}
+export function preview(routes,r,s,goal,stop=''){
+  ensure(!R.currentCall(r),'Settle the interruption first.')
+  ensure(!r.trip||r.trip.mode==='foot','The driver has your ticket. Stop at the next post.')
+  const origin=position(routes,r)
+  const error=obstacle(routes,goal)
+  ensure(!error,error)
+  ensure(!stop||r.known[stop]&&discoverable(routes.sites[stop])&&distance(goal,xy(routes.sites[stop]))<1e-8,'Unknown destination')
+  ensure(distance(goal,origin)>1e-6,'You are here.')
+  const path=course(routes,origin,goal,s.clockMin)
+  ensure(path,'No crossing. Try the near bank.')
+  const cell=chart(routes).at(goal)
+  return {goal,origin,path,cell,stop,minutes:path.minutes,arrival:s.clockMin+path.minutes,
+    expires:calendar(r,s.clockMin)?.left<=path.minutes&&!r.events.dispatch}
+}
+export function halt(routes,r){
+  const t=r.trip,sv=r.survey
+  ensure(t?.mode==='foot'&&!R.currentCall(r),'This leg cannot be abandoned here.')
+  sv.camp=position(routes,r)
+  // Minute debt follows a diversion. Short hops, pausing and changing
+  // bearings cannot discard, repeat or inspect the next scheduled visit.
+  for(const c of t.calls)if(c.state==='ahead')sv.hooks.push({...c,due:sv.walked+c.due-t.done})
+  delete r.trip
+}
+export function launchWalk(routes,r,s,goal,stop=''){
+  const q=preview(routes,r,s,goal,stop)
+  const sv=chartParty(routes,r)
+  if(r.trip)halt(routes,r)
+  delete sv.local
+  const t=r.trip={id:r.serial,walk:{version:1,origin:q.origin,goal:[...goal]},began:s.clockMin,
+    from:r.at,to:stop,done:0,mode:'foot',fare:0,minutes:q.minutes,calls:[]}
+  return t
+}
+export function ticket(routes,r,s,to,mode,deal,standing){
+  const sv=chartParty(routes,r)
+  ensure(!sv.camp,'Reach a post before joining the line.')
+  const t=R.book(routes,r,s,to,mode,(q,ledger,state)=>{
+    if(!sv.hooks.length)return deal(q,ledger,state)
+    return sv.hooks.map((c,i)=>({...c,due:Math.min(c.due-sv.walked,q.minutes-sv.hooks.length+i-1)}))
+  },standing)
+  sv.hooks=[]
+  return t
+}
+// The same seven-hour stretch has the same draw whether traversed as one
+// march or dozens of clicks. Time and the ground underfoot choose the pool.
+export function watchCall(root,r,s,p,skills,standing={}){
+  const sv=r.survey,cell=chart(root.routes).at(p)
+  const rng=mix(hash('mile/'+r.seed+'/'+sv.walked))
+  const first=cause(r,s),badge=R.status(s,r)
+  const favor=R.watchCredit(r.at,'','foot',standing)
+  const chance=Math.max(2,Math.min(85,exposure(cell,s.clockMin)+
+    (badge==='Wanted'?14:0)+(r.events.rations?5:0)-(r.events.scout?12:0)-favor))
+  const roll=rng()*100
+  const deck=root.encounters||[]
+  let card=first&&deck.find(c=>c.id===first)
+  if(sv.hooks.some(c=>c.id===first))card=null
+  const certain=!!card
+  if(!card&&roll<chance){
+    let weight=0
+    const pool=[]
+    const kind=cell.road?.edge.kind||cell.area?.kind||cell.kind
+    for(const c of deck){
+      if(r.events['passed-'+c.id]||sv.hooks.some(v=>v.id===c.id)||!c.kinds.includes(kind))continue
+      if(c.id==='poster'&&badge!=='Wanted'||c.id==='survey'&&(!r.events.survey||r.events.bid))continue
+      if(c.id==='flour'&&cell.area?.id!=='rail')continue
+      const bias=c.id==='inspection'&&cell.area?.id==='apron'?4:c.id==='caravan'&&cell.road?3:1
+      weight+=c.weight*bias
+      pool.push([c,weight])
+    }
+    const draw=rng()*weight
+    card=pool.find(([,end])=>end>draw)?.[0]
+  }
+  const bypass=!card?.danger||r.events.scout||skills>=40||s.sneak||rng()<.32
+  delete r.events.scout
+  if(card)return {id:card.id,state:'warned',due:r.trip.done,east:rng()<.5,bypass:!!bypass,reason:certain}
+}
+export function advance(root,r,s,minutes,tick,skill=0,standing){
+  ensure(r.trip&&integer(minutes,0,250000),'No active bearing')
+  const {routes}=root
+  const t=r.trip,sv=chartParty(routes,r)
+  if(R.currentCall(r))return []
+  const path=journey(routes,t),fog=sv.fog.split(''),found=[]
+  let remaining=Math.min(minutes,t.minutes-t.done)
+  const candidates=Object.entries(routes.sites).filter(([id,site])=>!sv.seen[id]&&discoverable(site))
+  if(remaining>0)delete sv.local
+  while(remaining>0){
+    let n=remaining
+    if(t.walk)n=Math.min(n,watch-sv.walked%watch,(sv.hooks[0]?.due??Infinity)-sv.walked)
+    else n=Math.min(n,(t.calls.find(c=>c.state==='ahead')?.due??Infinity)-t.done)
+    ensure(n>0,'Unsettled road appointment')
+    // Step to a genuine change of knowledge at its paid minute. Crossing
+    // this line in a large jump or one-minute increments gives the same log.
+    const notices=[]
+    for(let step=1;step<=n;step++){
+      const p=locate(path,t.done+step)
+      mark(fog,p)
+      for(const [id,site] of candidates){
+        if(!sv.seen[id]&&distance(p,xy(site))<=radius(site)){
+          sv.seen[id]=true
+          notices.push([id,site])
+        }
+      }
+      if(notices.length){n=step;break}
+    }
+    if(t.walk){
+      tick(n)
+      t.done+=n
+      sync(r,s.clockMin)
+    }else R.advance(r,s,n,tick)
+    remaining-=n
+    if(t.mode==='foot')sv.walked+=n
+    for(const [id,site] of notices){
+      if(!r.known[id])found.push(id)
+      R.discover(r,id,s.clockMin,'Sighted '+site.title+' · '+station(xy(site))+'.')
+    }
+    if(t.walk){
+      let call
+      if(sv.hooks[0]?.due===sv.walked)call={...sv.hooks.shift(),state:'warned',due:t.done}
+      else if(sv.walked%watch===0)call=watchCall(root,r,s,position(routes,r),skill,standing)
+      if(call)t.calls=[call]
+    }
+    if(R.currentCall(r))break
+  }
+  sv.fog=fog.join('')
+  return found
+}
+export function arrive(routes,r,now){
+  const t=r.trip
+  ensure(t&&t.done===t.minutes&&!R.currentCall(r),'Finish the approach first.')
+  delete r.survey.local
+  if(t.to){
+    delete r.survey.camp
+    r.survey.seen[t.to]=true
+    R.land(r,now,t.to,routes.sites[t.to].title)
+    return t.to
+  }
+  r.survey.camp=position(routes,r)
+  delete r.trip
+  return ''
+}
