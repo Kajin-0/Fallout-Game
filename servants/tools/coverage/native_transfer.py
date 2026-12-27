@@ -10,7 +10,6 @@ import json
 import os
 import time
 from pathlib import Path
-from types import SimpleNamespace
 import numpy as np
 from scipy.spatial.transform import Rotation
 from native_body import Native
@@ -224,9 +223,8 @@ def prop_model(family):
         return cluster()
     if family in ['knife','stick','hammer']:return implement(family)
     if family in ['rocketLauncher','heavy']:
-        from launcher_prop import equipped as shoulder
-        from support_props import equipped as waist
-        return (waist if family=='heavy' else shoulder)(SimpleNamespace(prop=(family,np.zeros(3),np.eye(3))))
+        from ordnance import model as issued
+        return issued(family)
     return model(family)
 
 def digest_bytes(arr):
@@ -251,7 +249,12 @@ def produce(w,banks,folder,masters,key,grids,pick):
     out=folder/w.name;ctrl=masters/w.name;stem=key.replace('/','-')
     for d in out,ctrl:d.mkdir(parents=True,exist_ok=True)
     idx=out/(stem+'.json')
-    sig=digest([file_hash(Path(__file__)),w.texture,revision(clip),order,w.name])
+    family=key.split('/')[0]
+    geometry=None
+    if family in ('rocketLauncher','heavy'):
+        from verify_props import fingerprint
+        geometry=fingerprint(prop_model(family))
+    sig=digest([file_hash(Path(__file__)),w.texture,revision(clip),order,w.name,geometry])
     if valid(idx,sig,out):return
     images=[];stats=[];frames=[];poses=[];props=[]
     for i in order:
@@ -276,7 +279,7 @@ def produce(w,banks,folder,masters,key,grids,pick):
                head_local=local,head_raster=raster,minimum=low,samples=stats,props=props,
                clock=dict(ms=[timing['ms'][j] for j in order] if len(timing.get('ms',[]))==len(clip) else [95]*len(order),
                           source='prior clock sampled at selected key or 95 ms inferred study',events=events),
-               albedo=w.texture,guard=w.q.manifest(),frames=frames,atlas=page)
+               equipment=geometry,albedo=w.texture,guard=w.q.manifest(),frames=frames,atlas=page)
     np.savez_compressed(ctrl/(stem+'.npz'),pose=np.array(poses),names=np.array(w.n),
                         head=np.array([r['matrix'] for r in stats]),anchors=np.stack([w.anchor[k] for k in w.n]))
     (ctrl/(stem+'.json')).write_text(encode({k:v for k,v in trace.items() if k not in ('frames','atlas')})+'\n')
