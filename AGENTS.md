@@ -45,6 +45,15 @@ Before proposing an improvement, check whether an earlier pass already tried it.
 - **Vault City and Gecko.** Attractive scenery alone left familiar towns hard to recognize. Before adding detail, trace the approach, entrances, landmarks and routes a returning player would remember. Explain changes through events by 2274. Verify that the player can explore and discover places independently of the main quest.
 - **Act I** (`2d9f774`). Repeated paperwork diluted the stakes. Give a choice consequences the player can encounter, including failure and alternate solutions. New stories can carry the setting’s political satire, psychological horror and dark humor without making every local problem part of the main plot.
 
+## Naming new characters
+
+**Preserve existing characters and their names.** Only rename an established character at the User’s explicit request. Apply the following process to every new character, including minor NPCs and story drafts.
+
+1. Generate a varied shortlist with an online random name generator or by randomly sampling historical name databases. If offline, sample a local name dataset. Do not start from a familiar shortlist of invented names.
+2. Choose for the character’s community, geography, family background, upbringing, occupation and faction. Consider Fallout’s retrofuturistic Americana and how local naming customs have changed over two centuries. Let ordinary people have ordinary names. Vary given names, surnames, nicknames, aliases and titles where the setting supports them.
+3. Before settling on a name, check the story books, NPC definitions, dialogue and other additions in the campaign. Compare first names, surnames, aliases and similar sounds or spellings. Replace confusing or recycled candidates, even when the full name is unique. Keep intentional family or story connections clear.
+4. In the campaign handoff, briefly record the name source and cast check, including any intentional overlap.
+
 ## Long campaigns and acceptance
 
 Read this file before planning, after a context reset and before promoting changes. If working from a parent directory or older branch, read the current project instructions explicitly. Follow [the master plan](MASTER_PLAN.md) and [progress record](PROGRESS.md) for ownership and workflow. Respect isolated worktrees and the current assignment.
