@@ -38,6 +38,8 @@ Follow the [talking head production pipeline](docs/talking-heads.md) for every n
 
 For Councilor Halvorsen use V11.1's face, chin and neck with V11.2's shoulders and Council uniform (V11.3). Preserve the originals and keep the rejected V11.2 chin sculpt out of future builds.
 
+Use Halvorsen as the gold standard for talking heads through rigging, acting, dialogue coverage and playback. Follow the accepted versions in the production guide. Give each speaker distinct movement and voice. Compare acting revisions with the same audio side by side before integrating them.
+
 ### Sound, controls and equipment
 
 **One audio edition per playable target.** Build, test and deliver only the private SFX edition using the original Fallout sound effects supplied by the User. This supersedes older dual-edition examples and QA instructions. Skip public or standard audio builds, duplicate packaging and parallel test runs. Preserve intentional silence and flag missing cues instead of creating substitutes. Keep private sound archives and packaged builds outside public Git. Track the build code and cue mappings in Git so the local assets can be included automatically.

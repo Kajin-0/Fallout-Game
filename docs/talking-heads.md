@@ -72,3 +72,52 @@ Pass budgets are ceilings. Stop when accepted, when further changes harm approve
 Archive the master, references, camera settings, masks, measurements, weights, scripts, parameter files, scene, materials and component versions privately. Deliver matched reference / accepted / candidate boards for all five angles, close-ups and per-row target, baseline, candidate, absolute errors and change. Include renders at dialogue size when available. Label studies separately from in-game verification. Record what changed, what stayed fixed, untested items and the next authorized step.
 
 **Halvorsen precedent.** Use the V11.1 face, chin and neck with V11.2 shoulders and Council uniform. The V11.2 chin and neck sculpt was rejected despite improved garment measurements. Keep future changes to the chin, nape and clothing independently reversible. Preserve both parents and compare evaluated meshes before adopting a combined scene.
+
+## Halvorsen as the gold standard
+
+Use Halvorsen to judge recognizability, acting, voice continuity, scene composition and game behavior. Give each speaker a distinct posture, tempo, eye line and emotional range. A frightened witness might hold still through a threat and exhale afterward. Halvorsen can instead cut his eyes toward security and deliver the order with one small chin drop.
+
+| Layer | Accepted reference | What to preserve |
+| --- | --- | --- |
+| Model | V11.3 | V11.1 face, chin and neck plus V11.2 shoulders and uniform. |
+| Idle and speech rig | R02 and R04 | Breathing, eyelid contact, living gaze, jaw hinge and articulated mouth interior. |
+| Shot | R05 | Locked Council Chamber composition, low camera, skylight and warm practicals. |
+| Playable dialogue | R06 | Upscaled hardware frame, dynamic text, 13 dialogue performances and one ambient line. |
+
+R07 is a private acting comparison pending review. Keep R06 playable until the User approves a replacement. Record subsequent approvals by component so a new performance never silently replaces the approved model, voice or shot.
+
+## Animation and dialogue production
+
+| Stage | Work | Review evidence |
+| --- | --- | --- |
+| 14. Idle (R01–02) | Parent eyes, teeth, hair and accessories to the correct moving parts. Rig eyelid follow, brows, forehead, chest and a neck pivot. | Show a long silent hold and a loop boundary. Check closed lids, eye convergence, hair shimmer, collar clearance and drift. |
+| 15. Speech test (R03–04) | Choose one representative line. Establish voice, jaw hinge, lip seals, cheeks, gum line, tongue contacts and expression. | Review at normal speed with sound, then step through closures, pauses and transitions. Save the approved voice settings and take. |
+| 16. Dialogue shot (R05) | Recreate the master framing around the speaking rig. Separate the room plate, portrait, hardware frame and live UI. | Compare alongside the master and inside the game aperture. Check headroom at motion extremes and readable choices at different viewport sizes. |
+| 17. Coverage (R06) | Inventory greetings, branches, quest overrides, asides and ambient lines. Finish all distinct takes and verify the exact text mapping. | Produce a chaptered reel and line inventory. Exercise every route, including unknown text. |
+| 18. Acting revision (R07 study) | Revise only weak beats. Keep accepted timing, voice and camera fixed for an animation comparison. | Show synchronized accepted and candidate views with one audio track, matching crops and chapter markers. Also supply the full shot. |
+| 19. Integration | After approval, package the selected clips and test the private playable build. | Record the revision, asset checksums, route coverage, playback tests and rollback version. |
+
+These are production stages, not required revision counts. Reuse approved work and skip redundant passes.
+
+### Direct a line
+
+1. Record a stable ID, trigger, visible text, spoken transcript, silent directions, listener, intent, turning word, recovery, audio take and frame count. Preserve punctuation and interrupted words. Distinguish contextual prefixes and stage directions from voiced text.
+2. Lock the final mix before alignment. Decode the shipped audio and check onset, stressed vowels and final release against it. Split difficult phrases at real pauses and inspect partial words by ear. Keep word and phone times, energy envelopes and frame-indexed controls with the scene.
+3. Anticipate rounding and jaw openings slightly. Seal P/B/M, bring the lower lip to upper teeth for F/V and keep tongue contact inside the mouth. Use energy to shape vowels within each phoneme. Relax through silence. At 24 fps one frame is 41.7 ms. Inspect the neighboring frames as well as the target.
+4. Mark where the speaker changes intention. Let the eyes find the listener before the head follows. Combine asymmetric brows, eyelids, cheek tension and small neck rotations. Leave room for stillness. Avoid a repeating nod or blink schedule across lines.
+5. Review the rendered face with the sound muted to check intent, then with sound for timing. Check for sliding hair, double edges, teeth through lips and frozen pauses. Stabilize only the affected region in head coordinates. Never mix samples across cuts. Report seal hits and timing outliers as control diagnostics alongside visible defects.
+
+### Halvorsen implementation reference
+
+The Council Chamber camera uses a 63 mm lens on a 36 mm sensor looking up about 9.8°. The 624 × 320 portrait plays at 24 fps with H.264 video and 48 kHz mono AAC. Its aperture is (300, 46, 944, 484) in the 1536 × 1170 layout. Keep the moving portrait behind the hardware and draw dialogue, choices, money and interaction states live.
+
+Keep the private R06 asset directory outside Git. It contains `frame.webp`, `lit.png`, `lines.json` with `id`, `text` and `file` per dialogue entry, the referenced videos and the separate `bark.mp4`. The map bark plays as audio without opening dialogue. For another speaker, use a separate manifest and routing. If text has no matching take, retain readable dialogue without playing the wrong line.
+
+For the accepted Halvorsen build, set `HALVORSEN_R06_DIR` to that directory, `GATE_PYTHON` to the Pillow environment and `out` to a private HTML output path. Configure Playwright and Chromium for the QA runner. From the repo root run
+
+```sh
+node servants/tools/pack_singlefile.cjs --private-only "$out"
+node servants/tools/qa_halvorsen_r06.cjs "$out"
+```
+
+Check all three greetings, seven follow-ups, three district interactions and the ambient bark. Exercise scrolling, mute, replay, Review, exit and travel. Check that switching speakers stops stale media, other NPCs retain their own dialogue and the Skilldex still works. A review video alone cannot verify these behaviors.
