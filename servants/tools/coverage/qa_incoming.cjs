@@ -62,13 +62,14 @@ function encounter(){
   if(armor)state.bag[armor]=1;
   wear(state,armor);
   if(playerSkin()!==skin)throw Error('armor');
-  const critical=mode.startsWith('crit')||mode==='ordinary';
-  const weapon=critical?'pistol223':'smg10';
+  const fist=mode.startsWith('fist'),heavy=mode==='rifle'||mode==='shotgun';
+  const critical=mode.startsWith('crit')||mode==='ordinary'||heavy||fist;
+  const weapon=fist?null:heavy?(mode==='rifle'?'huntingRifle':'combatShotgun'):critical?'pistol223':'smg10';
   state.appearance=mode==='style'?'B':mode.startsWith('crit')?mode.slice(4):'';
   state.hp=mode==='survive'?70:1;
-  state.traits=mode.startsWith('crit')||mode==='overkill'?['bloodyMess']:[];
+  state.traits=mode.startsWith('crit')||mode==='overkill'||mode==='fist'?['bloodyMess']:[];
   const c=state.combat,e=getNpcCombatant('keeper','processingGate');
-  const cell=cells.find(v=>v.y===player.y&&v.x===player.x+336);
+  const cell=cells.find(v=>v.y===player.y&&v.x===player.x+(fist?84:336));
   Object.assign(e,{weapon,skill:120,cell,x:cell.x,y:cell.y,hostile:true,moved:true,dir:4});
   syncNpcVisual(e);
   player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;
@@ -84,7 +85,7 @@ function encounter(){
   npcEnemyAction(e);
   Math.random=()=>.08;
   const a=c.action;
-  if(a.kind!=='npcShoot')throw Error(a.kind);
+  if(a.kind!==(fist?'npcPunch':'npcShoot'))throw Error(a.kind);
   if(mode==='single')a.pending={hit:true,damage:4,hits:1,critical:false};
   rules.roll=a.pending;
   let prior;
@@ -136,13 +137,14 @@ field(async({page,still,save,args})=>{
   if(mode!=='survive'){
    assert.equal(rules.final[0],0,name);assert.equal(rules.final[5],'down');
    assert.equal(rules.retry[3],false);
-   const expected=mode.startsWith('crit')?'deathChunk':mode==='ordinary'?'defeat':'deathBurst';
+   const expected=mode.startsWith('crit')||mode==='fist'?'deathChunk':
+    ['ordinary','fistPlain','rifle','shotgun'].includes(mode)?'defeat':'deathBurst';
    assert.deepEqual(rules.cues.filter(c=>/^(death|defeat)/.test(c[1])).map(c=>c[1]),[expected]);
   }
   if(mode==='live')assert(rules.roll.hits>=2&&rules.roll.damage>0);
   if(base)assert.deepEqual(rules,base[rows.length-1].rules,name);
   const native=poses.filter(p=>String(p[2]).startsWith('body/Chunk:'));
-  if(base&&mode.startsWith('crit')){
+  if(base&&(mode.startsWith('crit')||mode==='fist')){
    assert(rules.roll.critical&&rules.roll.damage>0);
    assert.equal(native[0]?.[0],rules.contact,name);
    assert.deepEqual(native.map(p=>p[2]),Array.from({length:21},(_,i)=>'body/Chunk:'+(i+1)),name);
@@ -160,7 +162,10 @@ field(async({page,still,save,args})=>{
    }else assert.equal(fragments.length,0,name);
   }else assert.equal(fragments.length,0,name);
   const chosen=poses.filter(p=>String(p[2]).startsWith('body/Ripped:'));
-  if(base&&mode==='live'&&skin!=='T51b'){
+  if(['rifle','shotgun','fist','fistPlain'].includes(mode)){
+   assert(rules.roll.critical&&rules.roll.damage>0&&rules.roll.hits===1,name);
+  }
+  if(base&&['live','rifle','shotgun'].includes(mode)&&skin!=='T51b'){
    assert.equal(chosen[0]?.[0],rules.contact,name);
    assert.deepEqual(chosen.map(p=>p[2]),Array.from({length:22},(_,i)=>'body/Ripped:'+i),name);
    assert(chosen.every(p=>p[1]===d&&p[6]===skin),name);

@@ -242,34 +242,42 @@ function fieldClips(data){
  // select a complete, ready strip on a confirmed lethal hit.
  const volleys=new WeakMap();
  function incoming(id,clip){
-  if(!burstClass(id))return;
+  if(!burstClass(id)&&id!=='huntingRifle')return;
   const skin=playerSkin();
   if(!['Combat','Metal','Leather','Jacket'].includes(skin))return;
   return supported({skin,appearance:state.appearance})?.[clip];
  }
  function preparePlayer(id){
   const burst=load(incoming(id,'Ripped'));
-  if(!burst||!hasTrait21('bloodyMess'))return burst;
+  if(!burst||id==='huntingRifle'||!hasTrait21('bloodyMess'))return burst;
   return Promise.all([burst,load(incoming(id,'Explode'))]);
  }
  function struck(a,hp){
   const c=state.combat,hit=a.result;
-  if(a.kind!=='npcShoot'||c.death||state.hp!==0||!a.contact||!hit?.hit||hit.fumble||
-     !(hp>0&&hit.damage>=hp))return;
-  const skin=playerSkin(),appearance=Appearance.clean(state.appearance);
+  if(c.death||state.hp!==0||!a.contact||!hit?.hit||hit.fumble||!(hp>0&&hit.damage>=hp))return;
+  // District scorpions and armed spear attacks also use npcPunch.
+  // Only a human fist can take the unarmed critical route.
+  const source=a.attacker,skin=playerSkin();
+  const fist=a.kind==='npcPunch'&&!a.weapon&&source?.isNpc&&!source.isDog&&!source.isRat&&
+    source.skin!=='Radscorpion'&&(humanFrames[source.skin]||cityCast.has(source.skin))&&
+    ['Vault','Combat','Metal','Leather','Jacket'].includes(skin);
+  if(!fist&&a.kind!=='npcShoot')return;
+  const appearance=Appearance.clean(state.appearance);
   const row=heading(player.dir,player.row);
   const weapon=goods[a.weapon]?.weapon;
   // The existing Bloody Mess cue is decisive. Native plates use the
   // player's own masks and skip the pre-contact key as on a claw hit.
-  if(hit.critical&&weapon?.capacity&&!weapon.energy&&humanDeathSfx2274(null,a,hit)==='deathChunk'){
+  if(hit.critical&&(fist||weapon?.capacity&&!weapon.energy)&&humanDeathSfx2274(null,a,hit)==='deathChunk'){
    const take=native({skin,appearance},'Chunk');
    if(take)volleys.set(c,{take,attack:a,row,skin,appearance});
    return;
   }
-  // Use the same resolved volley and final pose as a Vault fatality.
-  // Neither the trait nor preloading a page establishes an outcome.
+  if(fist)return;
+  // Vault also resolves a critical rifle or shotgun round with one hit.
+  // Leave the ordinary single-hit fallback to the current guard.
   const clip=maleMotion.shotOutcome(a,hp)?.clip;
-  if(!(hit.hits>=2)||(clip!=='Ripped'&&clip!=='Explode'))return;
+  const single=hit.hits===1&&hit.critical&&(a.weapon==='huntingRifle'||a.weapon==='combatShotgun');
+  if(!(single||hit.hits>=2)||(clip!=='Ripped'&&clip!=='Explode'))return;
   const take=incoming(a.weapon,clip);
   if(!take||!ready.has(take))return;
   playing.set(c,ready.get(take));
