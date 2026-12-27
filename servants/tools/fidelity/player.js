@@ -10,7 +10,8 @@ function registeredTakes(registry,styled=false){
  // after a bounded set of swaps. Loading never owns a simulation clock.
  const thrown=new Set(['flare','fragGrenade','molotov','plasmaGrenade','pulseGrenade']);
  const heavy=id=>id==='flamer'||id==='m60';
- const group=id=>heavy(id)?'heavy':id==='ripper'?'knife':thrown.has(id)?'free':maleMotion.family(id);
+ const rotary=id=>id==='vindicatorMinigun';
+ const group=id=>rotary(id)?'minigun':heavy(id)?'heavy':id==='ripper'?'knife':thrown.has(id)?'free':maleMotion.family(id);
  // Native pages retain their registered rectangle, scale, ownership and
  // cache policy. The alias selects the matching appended body stencil.
  function carried(skin,pose){
@@ -184,7 +185,22 @@ function registeredTakes(registry,styled=false){
   const k=clamp(Math.floor((a.t-a.wind)*12/(a.span-a.wind)),11);
   return k<6?key('rocketLauncher/Launch',k+1):key('rocketLauncher/Lower',k-6);
  }
- const large=id=>id==='rocketLauncher'||heavy(id);
+ const large=id=>id==='rocketLauncher'||heavy(id)||rotary(id);
+ // Original 100 leads to 102, then 101 returns to carry. The burst
+ // strip alternates six flashes and six dark cells. A shorter magazine
+ // or the existing Shoot mode only exposes the available pulse pairs.
+ function cluster(a,bank,skin){
+  const name='minigun/Burst';
+  if(!firing.has(a))firing.set(a,bank?.[name]?skin:null);
+  if(firing.get(a)!==skin||!bank?.[name])return null;
+  if(a.t<a.wind)return sample(bank,'minigun/Raise',a.t/a.wind);
+  const count=2*Math.min(6,a.mode.shots);
+  const age=a.t-a.wind+1e-7,span=a.span-a.wind;
+  const beat=Math.min(.04,(span-.10)/count);
+  if(beat<=0)return null;
+  if(age<count*beat)return key(name,Math.floor(age/beat));
+  return sample(bank,'minigun/Lower',(age-count*beat)/(span-count*beat));
+ }
  function waist(a,bank,skin){
   const id=a.mode.weapon;
   const burst=id==='m60'&&a.mode.burst&&a.mode.shots>1;
@@ -312,13 +328,14 @@ function registeredTakes(registry,styled=false){
   if(!armedAlly(t))return;
   const id=t.weapon,bank=available(t.skin,id);
   if(!bank)return;
-  const fire=id==='flamer'?'heavy/Flame':id==='m60'?
+  const fire=rotary(id)?'minigun/Burst':id==='flamer'?'heavy/Flame':id==='m60'?
    (shots>1?'heavy/Burst':'heavy/Single'):'rocketLauncher/Launch';
   // Strip 110 opens with one pre-contact key. All waist attacks
   // open on the contact itself. Keep the relative exposure table.
   const cells=[];
   for(const name of [fire,group(id)+'/Lower']){
    bank[name].ms.forEach((ms,i)=>{
+    if(name==='minigun/Burst'&&i>=2*shots)return;
     if(name!=='rocketLauncher/Launch'||i)cells.push([key(name,i),ms]);
    });
   }
@@ -363,7 +380,7 @@ function registeredTakes(registry,styled=false){
   g.save();g.translate(x,y);
   if(pose.startsWith('@heavy/Flame:'))jet(g,shot,skin,row,pose,h,[x,y]);
   else if(pose.startsWith('@rocketLauncher/Launch:')||
-    (pose.startsWith('@heavy/')&&Number(pose.split(':')[1])<2*shot.mode.shots)){
+    ((pose.startsWith('@heavy/')||pose.startsWith('@minigun/Burst:'))&&Number(pose.split(':')[1])<2*shot.mode.shots)){
    discharge(g,skin,row,pose,h);
   }
   g.restore();
@@ -707,6 +724,7 @@ function registeredTakes(registry,styled=false){
   if(a?.kind==='pistol'&&a.mode?.weapon==='rocketLauncher'&&!a.motion){
    return shoulder(a,bank,skin);
   }
+  if(a?.kind==='pistol'&&rotary(a.mode?.weapon)&&!a.motion)return cluster(a,bank,skin);
   if(a?.kind==='pistol'&&heavy(a.mode?.weapon)&&!a.motion)return waist(a,bank,skin);
   if(!p.moving&&a?.contact&&(a.reaction==='hit1'||a.reaction==='hit2')&&maleMotion.held()===id){
    const pose=equippedHit(p,c,skin,id,bank,plain);

@@ -1,0 +1,173 @@
+'use strict';
+// Real equip, carry, fire, release and stow. Apply initial skill and
+// loadout at the same point on both pages. Sample actual render calls.
+const {field}=require('./field.cjs'),fs=require('node:fs'),assert=require('node:assert/strict');
+function register(){
+ let r;
+ const play=audio.play.bind(audio),strike=makeImpact,hero=drawCast;
+ // Keep the frozen runtime object intact. Observe its public calls.
+ window.actorTakes={...window.actorTakes};
+ const draw=window.actorTakes.draw,rocket=window.actorTakes.rocket,light=window.actorTakes.discharge;
+ audio.play=(name,...args)=>{
+  if(r)r.rules.cues.push([r.n,name]);return play(name,...args);
+ };
+ drawCast=function(skin,d,pose,x,y,h,player){
+  if(r&&player)r.paint=[skin,d,pose,x,y,h];
+  return hero(...arguments);
+ };
+ actorTakes.draw=function(g,skin,d,pose,x,y,h,layer){
+  const ok=draw(...arguments);
+  if(ok&&r&&g===ctx&&layer===2)r.flashes.add(r.n+'.'+d+'.'+pose);
+  return ok;
+ };
+ actorTakes.discharge=function(g,skin,d,pose){
+  const paint=g.drawImage;
+  g.drawImage=function(...args){
+   if(r&&g===ctx&&humanLayers[skin]?.lights[pose]?.[d])r.flashes.add(r.n+'.'+d+'.'+pose);
+   return paint.apply(this,args);
+  };
+  try{return light(...arguments)}finally{g.drawImage=paint}
+ };
+ actorTakes.rocket=function(g,a,x,y,u,v,t,life){
+  const ok=rocket(...arguments);
+  if(r&&ok)r.flight=[r.n,t,life,x,y,u,v];
+  return ok;
+ };
+ if(window.fieldMotion?.detonation){
+  const effect=fieldMotion.detonation;
+  fieldMotion.detonation=function(g,a,x,y,age){
+   const key=effect(...arguments);
+   if(r&&key>=0)r.effect=[r.n,age,x,y,key];
+   return key;
+  };
+ }
+ makeImpact=function(a){
+  const native=window.setTimeout;
+  if(!r)return strike(a);
+  window.setTimeout=(fn,ms,...args)=>{
+   const due=r.n+Math.ceil(ms*r.hz/1000);
+   r.queue.push({due,fn,args});
+   r.rules.delays.push([r.n,ms,due]);return -1;
+  };
+  const hp=a.target?.hp;
+  try{return strike(a)}finally{
+   window.setTimeout=native;
+   r.rules.contact.push([r.n,a.wind,a.t,!!a.contact,hp,a.target?.hp,a.result?.hit,a.result?.damage,a.result?.hits]);
+  }
+ };
+ window.loadArms=async({skin,d,hz,id,mode,capture,look,seed,rounds})=>{
+  r=null;
+  Math.random=()=>seed;restart();hide();setSize(148);Appearance.apply(look);
+  const armor=skin==='Vault'?null:skin.toLowerCase();
+  if(armor)state.bag[armor]=1;
+  wear(state,armor);
+  if(playerSkin()!==skin)throw Error('Unexpected outfit');
+  const c=state.combat;
+  const dir=e=>toward(e.x-player.x,e.y-player.y);
+  const distance=e=>Math.abs(Math.hypot(e.x-player.x,(e.y-player.y)*2.31)-252);
+  const target=cells.filter(e=>dir(e)===d&&e!==player.cell&&!window.traceChannel(player,e,'shot')).sort((a,b)=>distance(a)-distance(b))[0];
+  if(!target)throw Error('Missing firing lane');
+  Object.assign(player,{dir:d<3?1:-1,row:d<3?d-1:4-d});
+  Object.assign(c.foe,{cell:target,x:target.x,y:target.y,engaged:true,hp:1500});
+  const w=goods[id].weapon;
+  state.profile.skills={...state.profile.skills,[w.skill]:125};
+  state.bag[id]=1;state.active=0;
+  await actorTakes.prepare(skin,id);
+  await window.fieldMotion?.readyBlast?.();
+  const start=Math.ceil(.8*hz),stow=Math.ceil(2.16*hz);
+  const rules={id,d,hz,skin,mode,look,seed,where:[player.x,player.y,target.x,target.y],cues:[],delays:[],state:[],contact:[]};
+  const out={rules,frames:[],flight:[],effects:[],burstCount:0};
+  r={n:0,hz,c,queue:[],flashes:new Set(),out,rules,start,stow,capture};
+  const bag=startPack18();
+  if(!equip(state,id,0)||handAction(state)!==id)throw Error('Hand');
+  const mag=weaponState(id);
+  r.mag=mag;mag.rounds=rounds||w.capacity;mag.gunMode=mode;
+  pack18=null;transition18(bag.ac,bag.armed,false);
+  rules.inventory=[mag.rounds,gate18?.duration,mode18(id,c.foe).name];
+  now=4;previous=4000;
+  if(gate18){gate18.elapsed=0;gate18.last=previous}
+  renderSlot();renderScene16();
+  window.nextArms=()=>{
+   const {n,hz}=r;
+   for(const cb of r.queue)if(cb.due===n)cb.fn(...cb.args);
+   r.flight=r.effect=null;
+   if(n===start){
+    if(!startCombat(false,c.foe))throw Error('Start');
+    mag.gunMode=mode;
+    attackTarget();
+    if(mode===1)document.querySelector('[data-part="tail"]').click();
+    const a=c.action;
+    if(!a||a.mode?.weapon!==id)throw Error('Dispatch '+a?.kind);
+    rules.command=[n,a.kind,a.mode.name,a.mode.shots,a.wind,a.span,a.part,a.high,c.ap];
+    previous=4000+n*1000/hz;
+   }
+   if(n===stow){
+    if(c.action)throw Error('Late action');
+    const bag=startPack18();unequip(state);pack18=null;transition18(bag.ac,bag.armed,false);
+    if(gate18){previous=4000+n*1000/hz;gate18.last=previous;gate18.elapsed=0}
+   }
+   if(n&&n!==start&&n!==stow)paintAt(n,hz);
+   else renderScene16();
+   const a=c.action,mark=[a?.kind,c.ap,c.foe.hp,mag.rounds,handAction(state),!!a?.contact,gate18?.duration];
+   const label=JSON.stringify(mark);
+   if(label!==r.mark){rules.state.push([n,...mark]);r.mark=label}
+   if(!r.paint)throw Error('Missing draw');
+   const [actor,row,pose,x,y,h]=r.paint;
+   if(r.last!==pose){out.frames.push([n,row,pose,x,y,h,actor]);r.last=pose}
+   if(r.flight)out.flight.push(r.flight);
+   if(r.effect)out.effects.push(r.effect);
+   out.burstCount=Math.max(out.burstCount,c.blasts?.length||0);
+   r.n++;
+   return capture?captureArea((player.x+target.x)/2,(player.y+target.y)/2-63):null;
+  };
+  window.endArms=()=>{
+   out.flashes=[...r.flashes];rules.end=[mag.rounds,c.foe.hp,c.ap,handAction(state)];
+   r=null;return JSON.parse(JSON.stringify(out));
+  };
+ };
+}
+field(async({page,still,args,save})=>{
+ const {CAPTURE,ACTORS,DIRS,RATES,MODES,LOOK,ROLL,AMMO,IMPACT}=process.env;
+ const capture=CAPTURE==='1',look=LOOK||'',list=[];
+ const [id='vindicatorMinigun',prior]=args;
+ const control=prior&&JSON.parse(fs.readFileSync(prior));
+ await page.evaluate(register);
+ for(const skin of (ACTORS||'Vault').split(','))for(const d of [...(DIRS||'1')].map(Number))
+ for(const hz of (RATES||'25').split(',').map(Number))for(const mode of [...(MODES||(id==='vindicatorMinigun'?'03':'0'))].map(Number)){
+  const name=skin+d+'-'+mode+'-'+hz;
+  await page.evaluate(o=>loadArms(o),{skin,d,hz,id,mode,capture,look,seed:Number(ROLL||.08),rounds:Number(AMMO||0)});
+  const frames=Math.ceil(hz*3.02);
+  if(capture)for(let i=0;i<frames;i++)still(name,i,await page.evaluate(()=>nextArms()));
+  else await page.evaluate(n=>{while(n-->0)nextArms()},frames);
+  const row=await page.evaluate(()=>endArms());list.push(row);save('traces.json',list);
+  const poses=row.frames.map(v=>v[2]);
+  console.log(name,poses.length,row.flashes.length,row.flight.length,row.effects.length,row.rules.contact,row.rules.end);
+ }
+ for(const [j,row] of list.entries()){
+  const {rules,frames,flashes}=row;
+  const poses=frames.map(v=>v[2]);
+  assert.equal(rules.contact.length,1);
+  assert.equal(rules.command[3],rules.inventory[0]-rules.end[0]);
+  if(!control)continue;
+  assert.deepEqual(rules,control[j].rules);
+  if(id==='vindicatorMinigun'){
+   for(const name of ['Equip','Idle','Raise','Burst','Lower','Unequip']){
+    assert(poses.some(p=>String(p).startsWith('@minigun/'+name+':')),name);
+   }
+   assert(frames.every(v=>!String(v[2]).startsWith('@minigun/')||v[1]===rules.d));
+   const marks=[...new Set(flashes.map(x=>x.split(':').at(-1)))].map(Number);
+   assert.deepEqual(marks,Array.from({length:Math.min(rules.command[3],6)},(_,i)=>2*i));
+   assert.equal(Number(flashes[0].split('.')[0]),rules.contact[0][0]);
+  }
+  if(id==='rocketLauncher'){
+   assert.deepEqual(row.flight,control[j].flight);
+   assert.equal(row.burstCount,0);
+   if(IMPACT==='1'){
+    assert(row.effects.length>=4);
+    const event=row.effects[0],packet=row.flight[0];
+    assert.deepEqual(event.slice(2,4),packet.slice(-2));
+    assert(event[1]>=0&&event[1]<1/rules.hz+.001);
+   }
+  }
+ }
+}).catch(e=>{console.error(e);process.exitCode=1});

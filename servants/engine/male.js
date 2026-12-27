@@ -655,7 +655,7 @@ const maleMotion = (() => {
    window.actorTakes.jet(g,a,skin,row,pose,h,origin());
    return;
   }
-  if(pose.startsWith('@heavy/Burst:')||pose.startsWith('@heavy/Single:')){
+  if(pose.startsWith('@heavy/Burst:')||pose.startsWith('@heavy/Single:')||pose.startsWith('@minigun/Burst:')){
    if(Number(pose.split(':')[1])<2*a.mode.shots)window.actorTakes.discharge(g,skin,row,pose,h);
    return;
   }
