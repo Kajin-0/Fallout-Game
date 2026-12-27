@@ -2850,6 +2850,23 @@ function openNpcCorpseLoot(t){
   if(!reduced&&playMotion37('pickup',()=>{},()=>{if(!$('#modal').open&&t.dead)open()}))return;
   open();
 }
+// Workers already have a .28 s hit timer and the player's empty-hand
+// roll has an advance miss cue. Reuse the equipped actor's six facings
+// and the original reaction tables. No prediction or independent timer.
+function workerResponse(t){
+  const a=state.combat.action;
+  if(reduced||a?.target!==t||!t.isNpc||t.weapon||t.attackPose||t.dead||t.prone||
+     t.downed||t.ko||t.isDog||t.isRat||!art.reactions?.[t.skin]||
+     !['Vault','Combat','Metal','Leather','Jacket'].includes(t.skin))return null;
+  if(a.contact&&a.result?.hit&&t.hitT>0){
+    const hit=counterReaction(true,t.dir??2,toward(player.x-t.x,player.y-t.y));
+    return playerCell(t.skin,clipFrame(hit,1-t.hitT/.28));
+  }
+  if(!unarmed(a.kind)||a.mode?.weapon||a.pending?.hit!==false||a.pending.fumble||a.wall)return null;
+  const elapsed=a.t-a.wind+.125;
+  if(elapsed<0||elapsed>=.5)return null;
+  return playerCell(t.skin,clipFrame('dodge',elapsed/.5));
+}
 function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
   const skin=t.skin||'Peasant',id=Appearance.clean(t.appearance);
   const row=t.dir??2;
@@ -2953,9 +2970,15 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
     g.restore();
     return;
   }
+  // Keep the response and targeting outline on the same source cell.
+  const response=workerResponse(t);
+  if(response!==null&&g===ctx&&!useLocalOrigin&&!isHovered){
+    return drawCast(skin,row,response,x,y,h,false,t.id,id);
+  }
   let pose=0;
   const reply=has3D&&window.mapperSession?.tactics?.reply(t);
-  if(reply&&maleMotion.authored(reply.weapon))pose=maleMotion.guardPose(t,reply);
+  if(response!==null)pose=response;
+  else if(reply&&maleMotion.authored(reply.weapon))pose=maleMotion.guardPose(t,reply);
   else if(t===state.companion&&t.id==='bex'&&t.weapon==='pistol'&&has3D){
     pose=t.attackPose||(t.movingPose?(skin==='Peasant'||skin==='T51b'?t.movingPose:2*t.movingPose-1):0);
   }else if(t===state.companion&&has3D&&maleMotion.authored(t.weapon)){
@@ -5183,7 +5206,7 @@ function unit(p,n){
   const x=p.x-(inDuel?facing()*duelOffset():0), y=p.y;
   if(n){
     const kt=getNpcCombatant('keeper','processingGate');
-    if(kt&&(kt.dead||kt.prone||kt.ko||maleMotion.equipped(kt)||kt.attackPose||kt.hitT>0||kt.movingPose)){
+    if(kt&&(kt.dead||kt.prone||kt.ko||maleMotion.equipped(kt)||kt.attackPose||kt.hitT>0||kt.movingPose||workerResponse(kt)!==null)){
       return drawHumanCombatant(kt,kt.x,kt.y,h,false,false);
     }
     const kRow=player.y>y+86?(player.x<x?3:2):toward(player.x-x,player.y-y);
@@ -5755,7 +5778,7 @@ function walkYard19(dt){
 function paintWalker19(){
  const t=walker19;
  const wt=getNpcCombatant('walker21','processingGate');
- if(wt&&(wt.dead||wt.prone||wt.ko||wt.attackPose||wt.hitT>0||wt.movingPose)){
+ if(wt&&(wt.dead||wt.prone||wt.ko||wt.attackPose||wt.hitT>0||wt.movingPose||workerResponse(wt)!==null)){
   return drawHumanCombatant(wt,wt.x,wt.y,armorSize*t.scale,false,false);
  }
  drawCast(t.skin,t.row,t.pose,t.x,t.feet,armorSize*t.scale,false,'walker21',window.SERVANTS_NPCS.walker.appearance);
@@ -6403,7 +6426,7 @@ function renderScene16(dt=0){
    ...crew.map(t=>{
      const ct=getNpcCombatant(t.id,'processingGate');
      const dead=!!ct?.dead;
-     const customDraw=ct&&(dead||ct.prone||ct.ko||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose);
+     const customDraw=ct&&(dead||ct.prone||ct.ko||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose||workerResponse(ct)!==null);
      return {
        y:maleMotion.corpseDepth(ct,t.feet),
        draw:()=>customDraw

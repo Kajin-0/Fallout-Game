@@ -1048,7 +1048,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       item={rim,edge:rim.getContext('2d')};outlines.set(t,item);
     }
     const {rim,edge}=item;
-    const live=t.isFoe||t.isDog||t.isRat||t.movingPose||t.hitT>0||t.attackPose||
+    const live=t.isFoe||t.isDog||t.isRat||t.movingPose||t.hitT>0||t.attackPose||workerResponse(t)!==null||
       t.downed||t.prone||t.ko||t===state.combat.action?.attacker||t===state.companion||maleMotion.equipped(t);
     const stamp=live?null:[color,d,h,t.dir,t.skin,t.weapon,t.appearance,ambient?._movingPose,gate?.pose,gate?.row,gate?.identity,
       cityCast.has(t.skin)?cityCast.sample(t).join('/'):'',t.x-x,t.y-y].join(':');
@@ -1095,7 +1095,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   }
   function needsPose(ct,a){
     return a.skin==='Radscorpion'||ct&&(ct.isDog||ct.isRat||cityCast.has(ct.skin)||ct.dead||
-      ct.prone||ct.ko||ct.resting||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose);
+      ct.prone||ct.ko||ct.resting||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose||workerResponse(ct)!==null);
   }
   function isOverClosedRoof(pt, z = currentZone()) {
     if (!pt || !z?.buildings?.length || state.room) return false;

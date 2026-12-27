@@ -94,7 +94,7 @@ def stage(dest,combat,folder,actors,extras,styles=None):
     (out/'engine').mkdir()
     for src in (source/'engine').iterdir():
         if src.name=='male.js' or (styles and src.name=='identity-data.js'):continue
-        if src.name in ('modules.js','core.js'):
+        if src.name in ('modules.js','core.js','world_scroll.js'):
             # Pin changed engine code for repeatable paired controls.
             shutil.copyfile(src,out/'engine'/src.name)
         else:

@@ -7,7 +7,9 @@ const [file,out,actors='Vault',dirs='14',rates='25']=process.argv.slice(2);
 const clip=process.env.CAPTURE==='1',live=process.env.FALL==='1';
 const look=process.env.LOOK||'',seed=Number(process.env.ROLL||.008);
 const item=process.env.ITEM||'combatShotgun';
-const report={item,seed,look,live,clip,errors:[],external:[],rows:[]};
+const response=process.env.RESPONSE||'',brawler=process.env.BRAWLER==='1';
+assert(['','hit','dodge'].includes(response));
+const report={response,brawler,item,seed,look,live,clip,errors:[],external:[],rows:[]};
 fs.mkdirSync(out,{recursive:true});
 function setup(){
  const raf=requestAnimationFrame.bind(window);
@@ -26,9 +28,11 @@ function setup(){
   try{return paint(target,...args)}finally{inside=false}
  };
  castFrame=(g,skin,row,pose,x,y,h,id)=>{
-  if(inside){
-   const m=g.getTransform();
-   window.npcProof.paint=[skin,row,pose,Math.round(m.e),Math.round(m.f),h,id||''];
+  if(inside&&g===ctx){
+   // Some paths translate the canvas, others pass absolute coordinates.
+   // Measure the projected ground pivot in both without fitting the pose.
+   const m=g.getTransform(),u=m.e+m.a*x+m.c*y,v=m.f+m.b*x+m.d*y;
+   window.npcProof.paint=[skin,row,pose,u,v,h,id||''];
   }
   return raster(g,skin,row,pose,x,y,h,id);
  };
@@ -54,7 +58,7 @@ function setup(){
   if(r)r.out.impact.push([r.n,a.t,a.wind,hp,r.actor.hp,a.result?.critical||false,a.result?.hit||false]);
   return ok;
  };
- window.startNpcProof=({actor,d,hz,look,seed,item,clip})=>{
+ window.startNpcProof=({actor,d,hz,look,seed,item,clip,response,brawler})=>{
   window.npcProof=null;
   restart();hide();setSize(148);
   const worker=crew.find(w=>w.id==='clerk');
@@ -63,22 +67,37 @@ function setup(){
   if(!worker)throw Error('Missing gate worker');
   worker.skin=actor;worker.appearance=look;
   const t=getNpcCombatant('clerk','processingGate'),c=state.combat;
-  const cell=cells.find(v=>v.y===player.y&&v.x===player.x+252);
+  const cell=cells.find(v=>v.y===player.y&&v.x===player.x+(unarmed(item)?84:252));
   if(!t||!cell)throw Error('Missing processing gate setup');
   Object.assign(t,{cell,x:cell.x,y:cell.y,dir:d,hostile:true,moved:true,hp:500});
+  // Standing fighters keep their original facing. A civilian can
+  // immediately choose a flight direction on the witness event.
+  if(brawler)t.brawler=NPC_COMBAT_SPECS.pitPromoter.brawler;
   syncNpcVisual(t);
   state.profile.skills={...state.profile.skills,smallGuns:100};
-  state.bag[item]=1;state.active=0;
-  if(!equip(state,item,0))throw Error('Inventory');
-  const mag=weaponState(item);
-  mag.gunMode=0;mag.rounds=goods[item].weapon.capacity;
+  let mag;
+  if(unarmed(item)){
+   state.active=item==='punch'?0:1;
+   unequip(state);
+   mag={rounds:0};
+  }else{
+   state.bag[item]=1;state.active=0;
+   if(!equip(state,item,0))throw Error('Inventory');
+   mag=weaponState(item);
+   mag.gunMode=0;mag.rounds=goods[item].weapon.capacity;
+  }
   renderSlot();Math.random=()=>seed;
   const out={actor,d,hz,motion:[],state:[],impact:[],cues:[],delays:[],start:[player.x,player.y,t.x,t.y,mag.rounds,t.hp]};
-  const r=window.npcProof={actor:t,n:0,hz,c,mag,out,clip,queue:[],ended:false};
+  const r=window.npcProof={actor:t,n:0,hz,c,mag,out,clip,response,queue:[],ended:false};
   if(!startCombat(false,t)||c.turn!=='player')throw Error('Start');
   attackTarget(false,t);
   const a=c.action;
-  if(a?.kind!=='pistol')throw Error('Attack '+a?.kind);
+  if(a?.kind!==(unarmed(item)?item:'pistol'))throw Error('Attack '+a?.kind);
+  if(response){
+   out.fixture={held:t.weapon,dir:t.dir,distance:localRange(player,t),mode:handAction(state),
+    incoming:toward(player.x-t.x,player.y-t.y),kind:a.kind};
+   out.samples=[];
+  }
   out.action=[a.kind,a.wind,a.span,c.ap,a.mode?.weapon,a.mode?.range];
   renderScene16();
   const rect=ctx.canvas.getBoundingClientRect();
@@ -109,6 +128,8 @@ function setup(){
   }
   if(!r.paint)throw Error('Missing NPC paint '+r.n);
   const a=c.action,pose=r.paint[2];
+  if(r.response)out.samples.push([r.n,a?.kind,a?.t,a?.contact,t.hitT,t.hp,
+   t.dir,!!t.prone,!!t.dead,a?.pending?.hit??null,...r.paint]);
   const mark=[a?.kind,c.turn,c.ap,c.enemyAP,t.hp,t.x,t.y,t.cell?.x,t.cell?.y,t.prone||false,
    t.faceDown??null,t.downDir??null,t.ko||0,t.stun||0,r.mag.rounds,t.dead||false];
   const label=JSON.stringify(mark);
@@ -119,6 +140,7 @@ function setup(){
   }
   if(a?.kind==='npcStand'&&a.attacker===t)r.rising=true;
   if(r.rising&&!t.prone)r.finished=true;
+  if(r.response&&r.ended)r.finished=true;
   r.n++;
   return r.finished;
  };
@@ -171,7 +193,7 @@ async function main(){
    report.guards=guards;
   }
   for(const actor of actors.split(','))for(const d of [...dirs].map(Number))for(const hz of rates.split(',').map(Number)){
-   const box=await p.evaluate(q=>startNpcProof(q),{actor,d,hz,seed,look,item,clip});
+   const box=await p.evaluate(q=>startNpcProof(q),{actor,d,hz,seed,look,item,clip,response,brawler});
    if(clip){
     assert.equal(report.rows.length,0);
     for(let i=0;i<Math.ceil(hz*3.8);i++){
@@ -183,9 +205,31 @@ async function main(){
    report.rows.push(r);
    assert(r.motion.length&&r.motion.every(x=>x[3]===actor&&x[9]===look),'Worker fit was replaced');
    assert.equal(r.motion[0][2],0,'First pose already advanced');
-   assert.equal(r.impact[0][0],Math.ceil(r.action[1]*hz-1e-7),'Wrong contact exposure');
+   if(!response||!clip)assert.equal(r.impact[0][0],Math.ceil(r.action[1]*hz-1e-7),'Wrong contact exposure');
    const poses=r.motion.map(x=>x[5]);
    console.log(actor,d,hz,JSON.stringify(r.impact),JSON.stringify(r.final),poses.length,poses.slice(0,4));
+   if(response){
+    if(process.env.PROBE)continue;
+    const [,time,wind,hp,left,crit,hit]=r.impact[0];
+    assert(!r.fixture.held&&r.fixture.mode===item);
+    assert.equal(hit,response==='hit');
+    assert(!crit&&left>0&&!r.state.some(t=>t[10]||t[16]));
+    assert(response==='hit'?left<hp:left===hp);
+    if(response==='hit')assert.equal(time,wind);
+    const contact=r.samples.find(s=>s[0]===r.impact[0][0]);
+    if(brawler)assert.equal(contact[6],d,'Fighter changed facing');
+    const incoming=Math.abs(r.fixture.incoming-contact[6]),back=incoming>=2&&incoming<=4;
+    const first=response==='dodge'?(actor==='Vault'?212:205):
+      back?(actor==='Vault'?206:202):200;
+    const wanted=response==='dodge'?8:actor==='Vault'?6:2;
+    if(live){
+     const keys=poses.filter(v=>Number.isInteger(v)&&v>=200);
+     const order=Array.from({length:wanted},(_,i)=>i+first);
+     if(wanted===2)order.push(first);
+     assert.deepEqual(keys,order);
+    }
+    continue;
+   }
    if(!process.env.PROBE){
     assert.equal(r.impact.length,1);
     const [,t,w,hp,after,crit,hit]=r.impact[0];
