@@ -101,6 +101,12 @@ def extend(source, control, candidate, trace, old, output):
                               observed=sample, change=True,
                               timing=[r[0] for r in left] != [r[0] for r in right]))
 
+    pages=publish(book, old, output, cache)
+    print(len(sets), 'changes', sum(map(len, sets.values())), 'observed directions',
+          6*len(sets), 'registered views', pages, 'additional pages')
+
+
+def publish(book, old, output, cache):
     output.mkdir(parents=True)
     (output/'Plates').mkdir()
     for item in book['images']:
@@ -115,8 +121,7 @@ def extend(source, control, candidate, trace, old, output):
     book['images'].extend(rows['images'])
     content = json.dumps(book, separators=(',', ':'), ensure_ascii=False, allow_nan=False)
     (output/'Book.js').write_text('window.reviewBook='+content+';\n')
-    print(len(sets), 'changes', sum(map(len, sets.values())), 'observed directions',
-          6*len(sets), 'registered views', len(rows['images']), 'additional pages')
+    return len(rows['images'])
 
 
 if __name__ == '__main__':
