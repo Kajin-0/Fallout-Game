@@ -476,10 +476,17 @@ function registeredTakes(registry,styled=false){
   if(shoot&&exchangeSkin(source.skin))prepare(source.skin,id);
   if(result.hit&&result.damage>0&&target.downed)maleMotion.beginFall(a,target);
   const hurt=result.hit&&result.damage>0&&target.hp>0&&exchangeSkin(target.skin);
-  if(!shoot&&!hurt)return;
+  // The direct unarmed route has the same punch or sting cue and
+  // contact as an npcPunch, but the hit is already resolved. Only
+  // show the existing contact and recovery during this wait.
+  const sting=source.skin==='Radscorpion';
+  const close=!id&&!source.weapon&&source.isNpc&&!result.fumble&&
+    (sting||exchangeSkin(source.skin)&&art.strikes?.[source.skin]);
+  const strike=close?{kind:'npcPunch',attacker:source,radSting:sting,wind:.26,span:.76}:null;
+  if(!shoot&&!hurt&&!strike)return;
   const incoming=toward(source.x-target.x,source.y-target.y);
   const shot=shoot?{attacker:source,kind:'npcShoot',weapon:id,wind:.2,span:.61,contact:true}:null;
-  exchanges.set(a,{shot,target,id:target.weapon,skin:target.skin,
+  exchanges.set(a,{shot,strike,target,id:target.weapon,skin:target.skin,
     reaction:hurt?counterReaction(true,target.dir??2,incoming):null});
  }
  function answer(t){
@@ -489,6 +496,14 @@ function registeredTakes(registry,styled=false){
      !maleMotion.equipped(t)||wait.t>=shot.span-shot.wind)return null;
   shot.t=shot.wind+wait.t;
   return shot;
+ }
+ function partnerStrike(t){
+  const wait=state.combat.action,strike=exchanges.get(wait)?.strike;
+  if(!strike||strike.attacker!==t||t.dead||t.prone||t.downed||t.ko||t.weapon||
+     t.attackPose||t.movingPose||reduced||!inBattle()||!supported()||
+     wait.t>=strike.span-strike.wind)return null;
+  strike.t=strike.wind+wait.t;
+  return strike;
  }
  function noteImpact(t,cp,reply){
   if(!reply||reduced||!supported()||!(t.hp>0)||!t.isNpc||!exchangeSkin(t.skin)||
@@ -697,5 +712,5 @@ function registeredTakes(registry,styled=false){
    if(window.mapperSession===session&&session.zone.mapper===m&&m.closeTo(item,player))m.use(item.id,item);
   });
  }
- return Object.freeze({exchange,answer,noteImpact,partnerHit,watchPartner,defend,armedAlly,closeAlly,noteReply,ally,allyLight,reach,prepare,portrait,native,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
+ return Object.freeze({exchange,answer,partnerStrike,noteImpact,partnerHit,watchPartner,defend,armedAlly,closeAlly,noteReply,ally,allyLight,reach,prepare,portrait,native,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
 }

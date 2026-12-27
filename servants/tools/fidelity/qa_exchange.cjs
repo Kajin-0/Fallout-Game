@@ -10,7 +10,18 @@ function setup(){
  const raf=requestAnimationFrame.bind(window);
  window.requestAnimationFrame=cb=>cb===frame?0:raf(cb);
  const draw=drawHumanCombatant,raster=castFrame,play=audio.play.bind(audio);
- const flash=maleMotion.discharge;
+ const flash=maleMotion.discharge,blit=combatPages.blit;
+ const cells=new Map();
+ for(const [name,rows] of Object.entries(adultFrames31))rows.forEach((r,d)=>{
+  r.forEach(([x,y],i)=>cells.set(x+','+y,[name,d,i]));
+ });
+ combatPages.blit=(g,img,x,y,...args)=>{
+  if(g===ctx&&inside===0&&img===art.rad){
+   const [name,d,i]=cells.get(x+','+y),m=g.getTransform();
+   window.exchange.painted[0]=[name+'/'+i,'Radscorpion',d,m.e,m.f,m.a,m.d];
+  }
+  return blit(g,img,x,y,...args);
+ };
  maleMotion.discharge=(g,skin,row,pose,h,action)=>{
   const r=window.exchange;
   if(r&&g===ctx&&inside!==-1&&action?.contact&&maleMotion.emit(action)<.08&&
@@ -71,7 +82,8 @@ function setup(){
    if(w.capacity){ammo.rounds=w.capacity;ammo.ammoType=w.ammo[0]}
   }
   const bank=companionWeaponState2274(cp,cp.weapon);
-  const muzzle=capture?205:85;
+  const close=id==='pitPromoter'||id==='cisternScorp1';
+  const muzzle=capture&&!close?205:85;
   const here=activeGrid().filter(k=>k.near.length===6&&k!==player.cell)
    .sort((a,b)=>dist(a.x-enemy.x,a.y-enemy.y)-dist(b.x-enemy.x,b.y-enemy.y))
    .find(h=>h.near.every(k=>!window.traceChannel(h,k,'interact'))&&h.near.every(k=>k!==player.cell));
@@ -90,7 +102,7 @@ function setup(){
    skins:[enemy.skin,cp.skin],gear:[enemy.weapon,cp.weapon],hp:[enemy.hp,cp.hp],states:[],actions:[],cues:[],
    flashes:[],frames:[[],[]],motion:[[],[]]};
   if(warm){
-   for(const t of [enemy,cp])await window.actorTakes?.prepare(t.skin,t.weapon);
+   for(const t of [enemy,cp])if(t.weapon)await window.actorTakes?.prepare(t.skin,t.weapon);
   }
   Math.random=()=>roll;
   window.exchange={enemy,cp,c,log,tick:0,bank,capture,painted:[]};

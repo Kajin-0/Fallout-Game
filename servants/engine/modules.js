@@ -2876,8 +2876,9 @@ function workerResponse(t){
 // player's punch. Play its neighbours on the enemy's own clock.
 // The shorter suit banks have standing bookends at 109 and 118.
 function workerPunch(t){
-  const a=state.combat.action;
-  if(reduced||t.attackPose!==113||t.weapon||!t.isNpc||a?.kind!=='npcPunch'||
+  const reply=window.actorTakes?.partnerStrike?.(t);
+  const a=reply||state.combat.action;
+  if(reduced||(!reply&&t.attackPose!==113)||t.weapon||!t.isNpc||a?.kind!=='npcPunch'||
      a.attacker!==t||a.weapon||!art.strikes?.[t.skin]||
      !['Vault','Combat','Metal','Leather','Jacket'].includes(t.skin))return null;
   const i=a.t<a.wind?Math.floor(4*a.t/a.wind):
@@ -5382,6 +5383,8 @@ function districtPose31(t,row){
     }
     return pose('back',0);
   }
+  const reply=window.actorTakes?.partnerStrike?.(t);
+  if(reply?.radSting)return pose('strike',adultAttack31(reply,true));
   if(t.attackPose){
     if(!reduced&&a?.kind==='npcPunch'&&a.attacker===t){
       return pose(a.radSting?'strike':'dodge',adultAttack31(a,a.radSting));

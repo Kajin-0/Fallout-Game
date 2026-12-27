@@ -1050,7 +1050,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     }
     const {rim,edge}=item;
     const live=t.isFoe||t.isDog||t.isRat||t.movingPose||t.hitT>0||t.attackPose||workerResponse(t)!==null||
-      t.downed||t.prone||t.ko||t===state.combat.action?.attacker||t===state.companion||maleMotion.equipped(t)||
+      t.downed||t.prone||t.ko||window.actorTakes?.partnerStrike?.(t)||t===state.combat.action?.attacker||t===state.companion||maleMotion.equipped(t)||
       (t.skin==='Radscorpion'||t.skin==='Vault13Female')&&state.combat.action?.target===t;
     const stamp=live?null:[color,d,h,t.dir,t.skin,t.weapon,t.appearance,ambient?._movingPose,gate?.pose,gate?.row,gate?.identity,
       cityCast.has(t.skin)?cityCast.sample(t).join('/'):'',t.x-x,t.y-y].join(':');
@@ -1097,7 +1097,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   }
   function needsPose(ct,a){
     return a.skin==='Radscorpion'||ct&&(ct.isDog||ct.isRat||cityCast.has(ct.skin)||ct.dead||
-      ct.prone||ct.ko||ct.resting||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose||workerResponse(ct)!==null);
+      ct.prone||ct.ko||ct.resting||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose||workerResponse(ct)!==null||window.actorTakes?.partnerStrike?.(ct));
   }
   function isOverClosedRoof(pt, z = currentZone()) {
     if (!pt || !z?.buildings?.length || state.room) return false;

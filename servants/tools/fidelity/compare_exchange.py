@@ -5,6 +5,33 @@ import json
 from pathlib import Path
 
 
+def close_attack(before, after, counts, case):
+    sting = after['id'] == 'cisternScorp1'
+    cue = 'sting' if sting else 'punch'
+    idle = 'hit/5' if sting else 0
+    strip = ['strike/' + str(i) for i in range(3, 11)] if sting else list(range(113, 118))
+    expected = strip + [idle]
+    calls = [n for n, sound in after['cues'] if sound == cue]
+    waits = [a[0] for a in after['actions'] if a[1:3] == ['wait', .64]]
+    assert len(calls) == 2 and calls == waits, (case, calls, waits)
+    assert not [event for event in after['flashes'] if event[1] == 0], case
+    hz = after['hz']
+    for n in calls:
+        assert after['states'][n-1][3] - after['states'][n][3] == 3, case
+        assert before['frames'][0][n][0] == idle and after['frames'][0][n][0] == strip[0], case
+        changes = [(i, p) for i, p, _ in after['motion'][0] if 0 <= (i-n)/hz < .60]
+        assert [p for i, p in changes] == expected, (case, changes)
+        assert all((i-n)/hz < .50 for i, p in changes if p in strip), (case, changes)
+        hurt = [i for i, p, _ in after['motion'][1] if 0 <= (i-n)/hz < .60 and '/React:' in str(p)]
+        if after['states'][n][19] < after['states'][n-1][19]:
+            assert len(hurt) == 3 and hurt[0] == n and (hurt[-1]-n)/hz < .28, (case, hurt)
+            counts['partner_reactions'] += 1
+        else:
+            assert not hurt, case
+            counts['no_injury'] += 1
+        counts[cue] += 1
+
+
 def compare(base, candidate, fall=False):
     a, b = [json.loads(x.read_text()) for x in (base, candidate)]
     for r in (a, b):
@@ -23,6 +50,9 @@ def compare(base, candidate, fall=False):
                 # x/y here include cast rounding and the original impact shake.
                 # The actor coordinates match exactly in the state log above.
                 assert x and y and x[1:3] == y[1:3] and x[5:] == y[5:], (case, x, y)
+        if v['id'] in ('pitPromoter', 'cisternScorp1'):
+            close_attack(u, v, counts, case)
+            continue
         tick, kind, seconds = v['actions'][1][:3]
         assert kind == 'wait' and seconds == .64, case
         assert [tick, 'pistol18'] in v['cues'], case
