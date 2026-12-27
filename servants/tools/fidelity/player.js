@@ -43,6 +43,7 @@ function registeredTakes(registry,styled=false){
  }
  function release(skin,bank){
   for(const [name,take] of Object.entries(bank)){
+   if(aim?.image===take.image)releaseAim();
    if(!take.page)continue;
    const key='@'+name,{shadows,lights}=humanLayers[skin];
    for(let i=0;i<take.frames.length;i++){
@@ -94,12 +95,50 @@ function registeredTakes(registry,styled=false){
   pending.set(tag,task);
   return task;
  }
+ // In Act I a cold, full-resolution shoulder raise can otherwise decode
+ // on the first attack frame. Only one active page and one job are needed.
+ // The regional renderer owns its own cache. No draw ever awaits this.
+ let aim,decoding=false;
+ function releaseAim(){
+  aim?.bitmap?.close();
+  aim=null;
+ }
+ async function decodeAim(){
+  if(decoding)return;
+  decoding=true;
+  try{
+   while(aim&&!aim.attempted){
+    const entry=aim;
+    entry.attempted=true;
+    const im=entry.image;
+    try{
+     const res=await fetch(im.src,{mode:'same-origin',cache:'force-cache'});
+     if(!res.ok||entry!==aim)continue;
+     const blob=await res.blob();
+     if(entry!==aim)continue;
+     const bitmap=await createImageBitmap(blob);
+     if(entry!==aim||bitmap.width!==im.naturalWidth||bitmap.height!==im.naturalHeight)bitmap.close();
+     else entry.bitmap=bitmap;
+    }catch{ /* The original image remains available. */ }
+   }
+  }finally{decoding=false}
+ }
+ function prepareAim(skin,id,bank){
+  if(window.mapperSession||typeof createImageBitmap!=='function'||skin!==playerSkin()||handAction(state)!==id)return;
+  const image=bank[group(id)+'/Raise']?.image;
+  if(!image||aim?.image===image||image.naturalWidth*image.naturalHeight>9600000||
+     !/^https?:$/.test(location.protocol)||!image.src.startsWith(location.origin+'/'))return;
+  releaseAim();
+  aim={image,skin,id};
+  decodeAim();
+ }
  function available(skin,id){
   if(!id)return null;
   const tag=skin+'/'+group(id),set=ready.get(tag);
   if(!set){prepare(skin,id);return null}
   ready.delete(tag);
   ready.set(tag,set);
+  if(large(id))prepareAim(skin,id,set);
   return set;
  }
  const key=(name,i)=>'@'+name+':'+i;
@@ -761,6 +800,7 @@ function registeredTakes(registry,styled=false){
   cache.warm([[take.image]],()=>window.mapperSession?.bitmaps===cache).catch(()=>{});
  }
  function choose(p,c,plain,g,m){
+  if(aim&&(window.mapperSession||aim.id!==handAction(state)||aim.skin!==playerSkin()))releaseAim();
   const canRest=!reduced&&!p.moving&&!plain&&!c.active&&!c.action&&!g&&!m&&supported();
   if(!canRest)quiet=null;
   const empty=canRest&&!c.death&&c.turn!=='down'&&unarmed(handAction(state));
@@ -852,14 +892,16 @@ function registeredTakes(registry,styled=false){
   const z=h/232.5*(layer?scale:skin==='Vault'?2/3:1);
   if(g.canvas&&window.mapperSession?.bitmaps?.blit(
      g,take.image,u,v,w,a,x-ox*z,y-oy*z,w*z,a*z))return true;
-  g.drawImage(take.image,u,v,w,a,x-ox*z,y-oy*z,w*z,a*z);
+  const source=aim?.bitmap&&aim.image===take.image?aim.bitmap:take.image;
+  g.drawImage(source,u,v,w,a,x-ox*z,y-oy*z,w*z,a*z);
   return true;
  }
  function blit(g,take,r,x,y,h){
   const [u,v,w,a,ox,oy,ppm]=r,z=h*(170/310)/ppm;
   if(g.canvas&&window.mapperSession?.bitmaps?.blit(
      g,take.image,u,v,w,a,x-ox*z,y-oy*z,w*z,a*z))return true;
-  g.drawImage(take.image,u,v,w,a,x-ox*z,y-oy*z,w*z,a*z);
+  const source=aim?.bitmap&&aim.image===take.image?aim.bitmap:take.image;
+  g.drawImage(source,u,v,w,a,x-ox*z,y-oy*z,w*z,a*z);
  }
  function discharge(g,skin,row,pose,h){
   g.save();
