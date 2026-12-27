@@ -520,7 +520,8 @@ class Deck:
                 if tag=='animal01' and name in self.book.get('lair',{}) and k in ('body/PoolBack','body/BleedBack'):continue
                 if tag=='city02' and name=='PrimitiveFemale':continue
                 if tag=='labor01' and k in ('free/Survey','free/Punch'):continue
-                if name=='Workwear' and k not in ('body/Chest','body/Chunk','body/Chopped','body/Meltdown','body/Prone','body/Supine'):continue
+                transfer=r.get('controls',{}).get('study') and k.startswith('body/')
+                if name=='Workwear' and not transfer and k not in ('body/Chest','body/Chunk','body/Chopped','body/Meltdown','body/Prone','body/Supine'):continue
                 if tag in ('city01','gecko01') and k in ('body/Hit','body/Hit2','body/Dodge'):
                     k='free/'+('Hit1' if k=='body/Hit' else k.split('/')[1])
                 p=path.with_name(r['atlas']['file'])
@@ -544,6 +545,14 @@ class Deck:
                 old=self.slot(name,k,'a')
                 change='Revised' if old is not None else 'New'
                 x=self.record(name,k,track,change,status,tag,note,pre=False,block=block)
+                if transfer:
+                    x['transfer']=True
+                    x['note']='Vault acting on a separate binding. No local chronological strip or confirmed outcome.'
+                    if name in ('LongHair','Primitive','PrimitiveFemale'):
+                        x['status']=CHECK
+                        x['note']+=' Full-detail resident. The reduced game mesh remains unmatched.'
+                    if k=='body/Flaming':
+                        x['note']+=' Moving exposure only. No static ending.'
                 if tag=='endings02':
                     x['composition']=True
                     x['status']=CHECK
@@ -692,7 +701,7 @@ class Deck:
                 key='body/'+k
                 if actor=='Rat' and k in ('Ripped','Explode'):continue
                 row=self.rows.get(actor,{}).get('clips',{}).get(key)
-                if not row or row['b'] is None:continue
+                if not row or row['b'] is None or row.get('transfer'):continue
                 def last(side):
                     t=self.slot(actor,key,side)
                     if t is not None:return self.track([self.clips[t]['frames'][-1]],700)
@@ -700,6 +709,27 @@ class Deck:
                     'Rest comparison only. Same final pose as the preceding action. Static evidence.',
                     pre=False,block=b,title='Rest · '+row['title'])
                 c.update(composition=True,a=last('a'))
+
+        # Compare transferred landings with the donor's final row. Preserve
+        # local endpoint studies, including the independent 107 resident set.
+        for actor,row in self.rows.items():
+            for k,c in list(row['clips'].items()):
+                if not c.get('transfer') or k=='body/Flaming':continue
+                verb=k.split('/')[1]
+                if verb in ('Back','Forward'):
+                    block='107-'+('37' if verb=='Back' else '38')
+                else:
+                    sheet,index=map(int,c['source'].split('-'))
+                    assert sheet in (142,133)
+                    block=str(sheet)+'-'+str(index+(100 if sheet==142 else 94))
+                assert self.refs.blocks[block]['kind']=='facing'
+                last=self.track([self.clips[c['b']]['frames'][-1]],700)
+                ident='body/Rest'+verb
+                if ident in row['clips']:ident='body/RestLanding'+verb
+                x=self.record(actor,ident,last,c['change'],c['status'],'Last exposure',
+                              'Hold from the preceding transfer. No new action or local attack.',
+                              pre=False,block=block,title='Landing · '+c['title'])
+                x.update(transfer=True,composition=True)
 
     def raw(self,block):
         index=self.refs
@@ -772,7 +802,7 @@ class Deck:
                     block=b,title=self.refs.blocks[b]['label'])
         for actor,row in self.rows.items():
             for k,c in row['clips'].items():
-                analogue=False
+                analogue=bool(c.get('transfer'))
                 ident=c.get('source') or self.refs.match(actor,k)
                 if k=='body/RearImpact':ident=self.refs.match(actor,'body/Forward')
                 if actor=='Rat' and k=='body/Fall':ident='120-5'
