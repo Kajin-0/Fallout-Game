@@ -9,6 +9,7 @@ import numpy as np
 from pauldron import ShellRig
 from tracks import load_takes,encode,revision,file_hash
 from props import equipment
+from melee_props import equipment as blunt
 from components import bind
 from surface import Surface
 from control_audit import analyse
@@ -38,12 +39,14 @@ def audit(root,actors,folder,bakes,keys,out):
             flagged=[]
             for i,(mat,row) in enumerate(take):
                 q.restore(k,i,mat,row)
-                q.accessory=attachment(k.split('/')[0])
+                q.accessory=blunt if k.startswith(('hammer/','stick/')) else attachment(k.split('/')[0])
                 bind(q,row)
                 w=None
                 if q.prop is not None:
                     v,f,_=equipment(q)
                     w=v[f]
+                    if k.startswith(('hammer/','stick/')):
+                        result['frames'][i]['tool_floor']=float(v[:,2].min())
                 log=mesh.snapshot(w)
                 sample=q.metrics[-1]
                 if sample['local']>1e-8 or sample['raster']>1e-5 or sample['floor']<-.005:
