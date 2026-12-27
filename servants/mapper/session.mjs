@@ -128,6 +128,18 @@ export async function anticipate(root,kit,frame,bridge,visit,id,live){
   if(live())kit.prune()
 }
 
+// A reserved road entrance must remain on the same walkable component as
+// the map's ordinary spawn. A local project can have rebuilt the verge.
+export function roadCell(scene,cell,taken){
+  const gate=scene.byHex.get(cell.join(','))
+  function free(at){
+    if(!at||!scene.cells.includes(at))return
+    if(!taken.has(at))return at
+    return [...W.paths(at,{limit:3}).cost.keys()].find(c=>!taken.has(c))
+  }
+  return free(gate)||free(scene.start)
+}
+
 export function createSession(root,kit,frame,options={}){
   const visit=options.restore?structuredClone(options.restore.visit):initialState(root,options.active)
   const {plates,bitmaps}=pixels(frame,options)
@@ -147,7 +159,7 @@ export function createSession(root,kit,frame,options={}){
     scoutRoad:options.shared?id=>{if(!busy&&id!==destination&&X.page(root,id))scout(id)}:undefined,
     fromRoad:options.shared?async(to,arrival)=>{
       if(busy||!api.free())return false
-      const exit={to,arrival,minutes:0}
+      const exit={to,arrival:arrival.cell||arrival,verge:!!arrival.cell,minutes:0}
       const dest=X.landing(root,exit)
       X.ensure(dest,'Unknown overland destination')
       return cross(exit,dest)
@@ -158,12 +170,16 @@ export function createSession(root,kit,frame,options={}){
       if(options.restore&&!options.reentry){
         const p=W.hex(draft.zone.mapper.scene.map,...options.restore.at.cell)
         draft.zone.start=[p.x,p.y]
-      }else if(options.reentry){
+      }else if(options.reentry||options.gate){
         const scene=draft.zone.mapper.scene
         const saved=visit.regions[visit.here]?.actors
         const people=draft.zone.zoneActors.filter(a=>!visit.away[a.id]).map(a=>saved?.[a.id]||a)
         const taken=W.occupancy(scene,people)
-        if(taken.has(scene.start)){
+        if(options.gate){
+          const cell=roadCell(scene,options.gate,taken)
+          X.ensure(cell,'The gate is occupied.')
+          draft.zone.start=[cell.x,cell.y]
+        }else if(taken.has(scene.start)){
           const legal=[...W.paths(scene.start,{limit:3}).cost.keys()].find(c=>!taken.has(c))
           X.ensure(legal,'The arrival is occupied.')
           draft.zone.start=[legal.x,legal.y]
@@ -292,9 +308,9 @@ export function createSession(root,kit,frame,options={}){
       if(!frame.isConnected)return false
       const target=record.zone.mapper.scene
       const landing=target.at(dest.point)
-      X.ensure(landing,'Blocked landing in '+dest.map.title)
+      X.ensure(exit.verge||landing,'Blocked landing in '+dest.map.title)
       const taken=W.occupancy(target,api.residents(record.zone))
-      let cell=landing
+      let cell=exit.verge?roadCell(target,exit.arrival,taken):landing
       if(taken.has(cell))cell=[...W.paths(landing,{limit:3}).cost.keys()].find(p=>!taken.has(p))
       X.ensure(cell,'The landing is occupied.')
       record.zone.start=[cell.x,cell.y]

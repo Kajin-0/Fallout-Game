@@ -9,6 +9,7 @@ import {project} from './world.mjs'
 import * as Records from './records.mjs'
 import {createAppeal,leavesCity,appealEffect,ruling} from './bond.mjs'
 import {tripController,roadFacts,consequences} from './stops.mjs'
+import {roadGate} from './arrival.mjs'
 import {station,position} from './bearing.mjs'
 import {underGlass,arrive,patch} from './explore.mjs'
 import {outdoors} from './camps.mjs'
@@ -168,13 +169,14 @@ async function camp(){
 }
 async function land(node){
   const site=root.routes.sites[node]
-  await crossOver(site.map,node)
+  const gate=roadGate(root.routes,active.road.trip)
+  await crossOver(site.map,node,gate)
   const r=active.road
   A.sync(r,live.state.clockMin)
   arrive(root.routes,r,live.state.clockMin)
   if(node==='modoc'&&root.routes.sites.redding.map)R.discover(r,'redding',live.state.clockMin,'A long line of empty stock cars points the way to Redding.')
   checkpoint()
-  flash(site.title+' · F2 for the road book.')
+  flash(site.title+(gate?' · '+gate.title:'')+' · F2 for the road book.')
 }
 function started(){
   if(busy||!live)return
@@ -244,7 +246,7 @@ async function engine(){
   }catch(e){el.remove();throw e}
 }
 async function mountMap(id,restore,reentry=false,entry){
-  const options={direct:true,shared:true,active:id,restore,reentry,menu:panel.menu,save:quick,paused:()=>panel.open||chart.open||busy,
+  const options={direct:true,shared:true,active:id,restore,reentry,gate:entry?.cell,menu:panel.menu,save:quick,paused:()=>panel.open||chart.open||busy,
     crossed:()=>{
       // A local exit charges its minutes after the map has been mounted.
       // The scales witness arrival at the end of that crossing.
@@ -281,7 +283,7 @@ async function mountMap(id,restore,reentry=false,entry){
   const begin=performance.now()
   const {zone,blob}=await session.prepare()
   timing?.mark('room preparation',begin,id)
-  if(entry){
+  if(entry&&!entry.cell){
     const start=zone.mapper.scene.byHex.get(entry.join(','))
     X.ensure(start,'Unavailable road entrance')
     zone.start=[start.x,start.y]
