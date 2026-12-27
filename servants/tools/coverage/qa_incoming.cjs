@@ -66,7 +66,7 @@ function encounter(){
   const weapon=critical?'pistol223':'smg10';
   state.appearance=mode==='style'?'B':mode.startsWith('crit')?mode.slice(4):'';
   state.hp=mode==='survive'?70:1;
-  state.traits=mode.startsWith('crit')?['bloodyMess']:[];
+  state.traits=mode.startsWith('crit')||mode==='overkill'?['bloodyMess']:[];
   const c=state.combat,e=getNpcCombatant('keeper','processingGate');
   const cell=cells.find(v=>v.y===player.y&&v.x===player.x+336);
   Object.assign(e,{weapon,skill:120,cell,x:cell.x,y:cell.y,hostile:true,moved:true,dir:4});
@@ -149,6 +149,16 @@ field(async({page,still,save,args})=>{
    assert(native.every(p=>p[1]===d&&p[6]===skin),name);
    assert.equal(poses.at(-1)[2],'body/Chunk:21');
   }else assert.equal(native.length,0,name);
+  const fragments=poses.filter(p=>String(p[2]).startsWith('body/Explode:'));
+  if(mode==='overkill'){
+   assert(rules.roll.hits>=3&&rules.roll.damage>=11,name);
+   if(base){
+    assert.equal(fragments[0]?.[0],rules.contact,name);
+    assert.deepEqual(fragments.map(p=>p[2]),Array.from({length:17},(_,i)=>'body/Explode:'+i),name);
+    assert(fragments.every(p=>p[1]===d&&p[6]===skin),name);
+    assert.equal(poses.at(-1)[2],'body/Explode:16');
+   }else assert.equal(fragments.length,0,name);
+  }else assert.equal(fragments.length,0,name);
   const chosen=poses.filter(p=>String(p[2]).startsWith('body/Ripped:'));
   if(base&&mode==='live'&&skin!=='T51b'){
    assert.equal(chosen[0]?.[0],rules.contact,name);

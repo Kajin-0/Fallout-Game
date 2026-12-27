@@ -222,14 +222,16 @@ function fieldClips(data){
  // Keep the enemy attack, subsequent down action and modal unchanged. Only
  // select a complete, ready strip on a confirmed lethal hit.
  const volleys=new WeakMap();
- function incoming(id){
+ function incoming(id,clip){
   if(!burstClass(id))return;
   const skin=playerSkin();
   if(!['Combat','Metal','Leather','Jacket'].includes(skin))return;
-  return supported({skin,appearance:state.appearance})?.Ripped;
+  return supported({skin,appearance:state.appearance})?.[clip];
  }
  function preparePlayer(id){
-  return load(incoming(id));
+  const burst=load(incoming(id,'Ripped'));
+  if(!burst||!hasTrait21('bloodyMess'))return burst;
+  return Promise.all([burst,load(incoming(id,'Explode'))]);
  }
  function struck(a,hp){
   const c=state.combat,hit=a.result;
@@ -245,10 +247,14 @@ function fieldClips(data){
    if(take)volleys.set(c,{take,attack:a,row,skin,appearance});
    return;
   }
-  const take=incoming(a.weapon);
-  if(!take||!ready.has(take)||!(hit.hits>=2)||maleMotion.shotOutcome(a,hp)?.clip!=='Ripped')return;
+  // Use the same resolved volley and final pose as a Vault fatality.
+  // Neither the trait nor preloading a page establishes an outcome.
+  const clip=maleMotion.shotOutcome(a,hp)?.clip;
+  if(!(hit.hits>=2)||(clip!=='Ripped'&&clip!=='Explode'))return;
+  const take=incoming(a.weapon,clip);
+  if(!take||!ready.has(take))return;
   playing.set(c,ready.get(take));
-  volleys.set(c,{take,attack:a,row,skin,appearance});
+  volleys.set(c,{take,clip,attack:a,row,skin,appearance});
  }
  function fallenPlayer(g,skin,row,x,y,h){
   const c=state.combat,entry=volleys.get(c);
@@ -270,7 +276,7 @@ function fieldClips(data){
    drawCast(skin,row,key,x,y,h,true);
    return key;
   }
-  if(finalFrame(g,take,i,row,x,y,h,c))return 'body/Ripped:'+i;
+  if(finalFrame(g,take,i,row,x,y,h,c))return 'body/'+entry.clip+':'+i;
  }
  function terminal(g,t,x,y,h,row){
   const take=takeFor(t);
