@@ -226,6 +226,14 @@ function conditions(t,r){
   if(id==='bearCart'){s.murderStage=1;b.probateBadge=1}
   if(one('looseChange redSaddle'))s.metBram=true
   if(id==='dustPan'){s.day=2;p.clockMin+=1440}
+  if(r.prior){
+    const prior=life.rows.get(r.prior)
+    conditions(t,prior)
+    d[r.prior]=1
+    t.c.book.heard={[r.prior]:p.clockMin}
+    p.clockMin+=r.wait
+    t.c.met[who]={count:1,at:p.clockMin-r.wait}
+  }
   if(id==='gentle')s.rep.vaultCity=1
 }
 function build(r,opts={}){

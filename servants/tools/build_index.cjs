@@ -54,6 +54,8 @@ ${shell}
 <script src="data/details.js"></script>
 <script src="data/sights.js"></script>
 <script src="data/leads.js"></script>
+<script src="data/visits.js"></script>
+<script src="data/asides.js"></script>
 <script src="data/dialogs.js"></script>
 <script src="engine/core.js"></script>
 </body>

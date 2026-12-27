@@ -251,7 +251,7 @@ window.DistrictDetails=(()=>{
     const [trait,n,line]=p.extra||[]
     const value=trait&&(trait.length===2?c.stat(trait):c.skill(trait))
     const more=!!trait&&(n>0?value>=n:value<=-n)
-    if(p.clue==='+'||more&&p.clue==='*')(c.book.sights??={})[id]=true
+    if(p.conversation||p.clue==='+'||more&&p.clue==='*')(c.book.sights??={})[id]=true
     return more?line:p.examine
   }
   return {places,entries,inspect}

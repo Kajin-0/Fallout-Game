@@ -83,6 +83,9 @@ window.DistrictLife = (() => {
     if (r.once && success) c.d[r.once] = 1;
     if (success && r.quest) c.q[r.quest] = r.id;
     grant(c,effect);
+    // Date the conversation after any work, so the follow-up never
+    // appears on the next page of a single exchange.
+    if (success && r.recall) (c.book.heard??={})[r.id]=c.p.clockMin;
     if (effect.later) {
       const follow = news.get(effect.later);
       if (!follow) throw Error('Missing follow-up for '+r.id);
