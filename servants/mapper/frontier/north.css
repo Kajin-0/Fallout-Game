@@ -36,6 +36,12 @@
 #survey .pin.stamped{fill:#c0ccac;stroke:#323a2a}
 #survey :is(.chosen,.current,:hover.pin) text{fill:#ffda87}
 #survey .compass{stroke:#dfd6b6a6;fill:none}
+#traffic{pointer-events:none}
+#traffic .leader{fill:none;stroke-width:1.5;stroke:#dfd1ac}
+#traffic .convoy{stroke-width:2;fill:#1a2724;stroke:#84dce2}
+#traffic .inspection{stroke:#efac75}
+#traffic path{stroke-linejoin:round;stroke-linecap:round}
+#signals button{color:#a0e2d7}
 #survey #you{pointer-events:none;fill:#fbca6f}
 #survey #you circle{fill:#312516;stroke:#ffd588;stroke-width:2.25}
 #survey #you circle:first-child{fill:#ffcd7833;stroke-width:1.5}

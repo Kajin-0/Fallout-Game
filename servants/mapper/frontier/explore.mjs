@@ -8,6 +8,7 @@ import {announce,sync,calendar} from './almanac.mjs'
 import {hash,mix} from './author.mjs'
 import {chart,xy,distance} from './country.mjs'
 import {obstacle,journey,locate,position,exposure,darkness,course,station} from './bearing.mjs'
+import {traffic} from './traffic.mjs'
 import {checkLines,protection,jurisdiction,sightLine,localHazard} from './pickets.mjs'
 import {cause} from './deck.mjs'
 
@@ -152,9 +153,12 @@ export function watchCall(root,r,s,p,skills,standing={}){
     const pool=[]
     const kind=cell.road?.edge.kind||cell.area?.kind||cell.kind
     const local=sv.lines?.[jurisdiction(cell)]&&localHazard(cell)
+    const bands=traffic(root.routes,r,s.clockMin,p)
     for(const c of deck){
       if(r.events['passed-'+c.id]||sv.hooks.some(v=>v.id===c.id)||c.id!==local&&!c.kinds.includes(kind))continue
       if(c.cross&&(!c.cross.includes(cell.id)||c.period&&c.period!==(darkness(s.clockMin)?'night':'sun')))continue
+      // The two scheduled crews can't also show up across the range.
+      if((c.id==='caravan'||c.id==='inspection')&&!bands.some(v=>v.id===c.id&&v.gap<=24))continue
       if(c.id==='poster'&&badge!=='Wanted'||c.id==='survey'&&(!r.events.survey||r.events.bid))continue
       if(c.id==='flour'&&cell.area?.id!=='rail')continue
       const bias=c.id===local?3:c.id==='inspection'&&cell.area?.id==='apron'?4:c.id==='caravan'&&cell.road?3:1

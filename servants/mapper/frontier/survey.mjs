@@ -80,7 +80,7 @@ export function plot(svg,routes,r,active,playable){
     '<polygon class="cordon" stroke="'+lines[a.id].ink+'" points="'+a.points.map(p=>p.join(',')).join(' ')+'"/>')
   svg.innerHTML=compass+seams.join('')+tracks.join('')+(path?drawLine(path.points,'lit march'):'')+
     (trip?.walk&&!trip.to?'<path class="goal" transform="translate('+trip.walk.goal+')" d="M-8 -8L8 8M8 -8L-8 8"/>':'')+
-    '<polyline id="forecastLine"/>'+tags.join('')+
+    '<polyline id="forecastLine"/><g id="traffic"/>'+tags.join('')+
     '<path id="reticle" visibility="hidden" d="M-15 0H-4 M15 0H4 M0 -15V-4 M0 15V4"/>'+
     '<g id="you"><circle r="16"/><circle r="9"/><path d="M0 -6 L5 4 L0 2 L-5 4Z"/></g>'
   const marker=svg.querySelector('#you')

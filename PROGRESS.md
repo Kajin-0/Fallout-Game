@@ -11,9 +11,11 @@ Updated 2026-12-27 · L01 World authenticity and exploration · [Master plan and
 | Branch | `feature/l01-world-exploration` from verified `061a393e5ff36758fcdd865526ec436f1a4bd674` |
 | UTC | 2026-12-27 02:24:12, research cutoff 05:54:12, freeze 14:54:12, candidate 15:54:12, stop 16:24:12 |
 | Evidence | Private L01 trial · STATE.json, ACCEPTANCE_MATRIX.md, logs and proof |
-| Next | Exercise the existing regional chain, then extend the ground layouts and borders. |
+| Next | Verify two Outdoorsman interventions, town approaches, passes and return permissions. |
 
 ### L01 checks
+
+- 03:52 UTC · +87 min · At `403e6b0` five ordinary release-script legs returned from the Auction through Dry Wells, Gecko, Modoc and Redding to the pipeline and Courtyard, retaining Mort, 1,405 XP and the same gear across restart. The route forks from the exported vote. The direct suite also passed late closure, archived saves and orders. At `d454c39`, 520 generated ground addresses were connected and six families verified in one daylight circuit. At `28b7a22` two jurisdiction choices were tested with work and money. Survey traffic now follows the road and can be signaled into its real field encounter. See regA, directA, cuts-all, outdoor-walk, line-browser and traffic-browser.
 
 - 03:37 UTC · +73 min · Three independent clean Chromium journeys passed `qa_expedition.cjs`, including the optional entrance. Each reached the Second Auction, handled the examiner, redirected between unmarked surfaces, met the dispatch rider, walked the fan, repaired the exchange, quit, reloaded, returned to the scales and paid $6 once for a 900-minute seat. The three starting seeds differed. See first-expedition, pilot-expedition and third-expedition. The six-site run counted eight calls after its restart plus the outbound rider. Both clocks, ten road directions and thirty open departures passed in rate-2. Earlier rate-1 expected a different rejection message. Adjusted the assertion and checked the actual invalid ledger.
 

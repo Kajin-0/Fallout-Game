@@ -2,6 +2,7 @@ import {$,esc} from '../forms.mjs'
 import * as R from './roads.mjs'
 import * as A from './almanac.mjs'
 import {printMap,plot} from './survey.mjs'
+import {traffic,signal} from './traffic.mjs'
 import {service,settle} from './pickets.mjs'
 import {needle} from './needle.mjs'
 import {xy,distance,chart} from './country.mjs'
@@ -28,6 +29,52 @@ export function atlas(app,dev){
   const div=(line,cls='hint')=>'<div class="'+cls+'">'+esc(line)+'</div>'
   const action=(id,text,cls='northAction',off=false)=>'<button id="'+id+'" class="'+cls+'"'+(off?' disabled':'')+'>'+esc(text)+'</button>'
   function bind(id,fn){if($(id))$(id).onclick=fn}
+  function roadUsers(at){
+    const tray=$('traffic'),options=$('signals'),r=ledger(),s=state()
+    if(!tray)return
+    const near=traffic(atlas(),r,s.clockMin,at).filter(v=>app.root.encounters?.some(c=>c.id===v.id))
+    const keys=near.map(v=>v.id).join('.')
+    if(tray.dataset.keys!==keys){
+      tray.dataset.keys=keys
+      tray.innerHTML=near.map(v=>'<g><title>'+esc(v.label)+'</title><path class="leader"/>'+
+        '<g class="convoy '+v.id+'"><circle r="10"/>'+
+        (v.id==='caravan'?'<path d="M-6 -4H4V2H-6ZM4 0H8M-3 4v2M3 4v2"/>':
+          '<path d="M-5 0L0 -4L5 0 M-5 5L0 1L5 5"/>')+'</g></g>').join('')
+    }
+    // Keep the signal off the player and every revealed place name. The
+    // hairline always touches the crew's true position, including at stops.
+    const pins=near.length?[...$('survey').querySelectorAll('.pin')].map(pin=>{
+      const label=pin.querySelector('text')
+      const {e:x,f:y}=pin.transform.baseVal.getItem(0).matrix
+      return {x,y,base:y+Number(label.getAttribute('y')),w:label.textContent.length*4.7}
+    }):[]
+    const occupied=[at]
+    if(r.trip?.walk)occupied.push(r.trip.walk.goal)
+    near.forEach((v,i)=>{
+      const group=tray.children[i]
+      const direction=v.id==='caravan'?-1:1
+      const choices=[[0,0],[30,0],[27,-23],[27,23],[51,0],[50,-26],[50,28],[-30,0],[0,-39],[0,39]]
+      const [u,dy]=choices.find(([u,v0])=>{
+        const x=v.at[0]+u*direction,y=v.at[1]+v0
+        return x>16&&y>16&&x<904&&y<584&&occupied.every(q=>distance(q,[x,y])>=26)&&
+          pins.every(p=>Math.hypot(x-p.x,y-p.y)>=19&&(Math.abs(x-p.x)>p.w+12||Math.abs(y-p.base+6)>21))
+      })||choices[1]
+      const dx=u*direction
+      occupied.push([v.at[0]+dx,v.at[1]+dy])
+      group.setAttribute('transform','translate('+v.at+')')
+      group.querySelector('.leader').setAttribute('d','M0 0l'+dx+' '+dy)
+      group.lastElementChild.setAttribute('transform','translate('+dx+' '+dy+')')
+    })
+    if(options){
+      const ids=near.map(v=>v.id+v.hail).join('.')
+      if(options.dataset.ids===ids)return
+      options.dataset.ids=ids
+      options.innerHTML=near.map(v=>v.hail?action('hail-'+v.id,'Signal · '+v.label):div(v.label+' in sight','small')).join('')
+      for(const v of near)if(v.hail)bind('hail-'+v.id,()=>{
+        if(permitted()&&signal(app.root,r,s,v.id))pause()
+      })
+    }
+  }
   function head(){
     const r=ledger(),s=state(),t=r.trip
     $('dispatch').textContent='Upper 95  /  '+R.status(s,r)+'  /  $'+s.caps
@@ -42,6 +89,7 @@ export function atlas(app,dev){
     }
     const p=mark?.()
     if(p){
+      roadUsers(p)
       $('coords').textContent=station(p)
       $('location').textContent='▲ '+(chart(atlas()).at(p)?.label||'Survey')
       cursor.paint()
@@ -162,6 +210,7 @@ export function atlas(app,dev){
         '<progress max="1" value="0" id="miles"></progress><div id="remaining" class="ticket"></div>'+
         (loading?div('Making the crossing…'):call?app.advisory(call):
           sight+picket()+action('resumeTrip',running?'Pause':'Resume trip','depart')+action('coverMiles','To the next stop')+
+          (t.walk?'<div id="signals"></div>':'')+
           (walk?div('Click another point to change course. Space pauses your walk.','small')+
             action('halt','End walk here','northAction',!t.done&&!t.walk)+(!running?campButton():'')+
             (!running?'<small>Known places</small>'+list(targets.filter(other=>other!==id)):''):
