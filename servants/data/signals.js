@@ -5,7 +5,7 @@
 (({add,cast,journals,listeners,greetings})=>{
   const alive=c=>!c.dead('stServant4','stacksTenements');
   const start=c=>!!c.d.countKnuckles && !c.q.signs && alive(c);
-  const signal=c=>start(c) && (c.d.testPipe || c.d.watchRags);
+  const signal=c=>start(c) && (c.d.lipRead===1 || c.d.testPipe || c.d.watchRags);
   const shelter={quest:'signs',xp:65,reason:'getting a warning through to the painters'};
   const end={
     light:'The painters hang a white rag where the old man can see it. He keeps his job.',

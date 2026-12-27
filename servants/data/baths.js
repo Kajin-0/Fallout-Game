@@ -62,7 +62,7 @@
       ask:'“If I see Mrs. Bellis, what should I tell her?”', simple:'“Hot brick lady. What do I say?”',
       line:'She’s up by the Vault. Tell her I’d still come for supper. Tell her I’d like to come through the front.'},
     {...credit,id:'morgue', when:c=>help(c) && !c.d.bedded && !c.dead('followersMedic',town) &&
-        (c.d.fragile || c.d.foot || c.d.linSeat || c.d.brickRefused), rep:{followers:1}, karma:6,
+        (c.d.lastBlock===1 || c.d.fragile || c.d.foot || c.d.linSeat || c.d.brickRefused), rep:{followers:1}, karma:6,
       ask:'“Lin’s got a seated job. They let you sleep on the premises, too.”',
       simple:'“At the tent you can sit and work.”',
       line:'I know what I’d be washing. Least they won’t complain how I touch them. I’ll do it.'},

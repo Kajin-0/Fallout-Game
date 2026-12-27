@@ -96,7 +96,7 @@
       ask:'“How much of this could I show to the Republic without giving them the people?”',
       simple:'“Bear gets names?”',
       line:'I’ll make you a copy. Personnel codes come out as little black squares. They’ll still be able to count us.'},
-    {id:'cutMast',when:c=>channel(c)&&!c.s.relaySilenced&&(c.d.seep||c.d.coldSignal),quest:'lineSide',rep:{bos:-3},
+    {id:'cutMast',when:c=>channel(c)&&!c.s.relaySilenced&&(c.d.seep||c.d.coldSignal||c.d.doubleGlass===1),quest:'lineSide',rep:{bos:-3},
       minutes:20,ask:'“That’s a sick man down there. I’ll break your range pole before you use him for practice.”',
       simple:'“I break stick before you hurt him.”',tone:'bad',
       line:'Break it. The damned thing’s bent anyway. Next time I need a witness I’ll take a lesson from the Republic and buy one.'}

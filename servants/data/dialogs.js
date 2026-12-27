@@ -957,6 +957,12 @@ window.initServantsModule = function initServantsModule() {
           audio.play('denied');
           return update((skill === 'doctor' ? 'Doctor' : 'First Aid') + ' (' + r.val + '%): Your treatment fails to help ' + npcTgt.name + '.');
         }
+        const c=life.current(), visit=window.DistrictRounds.offer(c,npcTgt,skill);
+        if (visit) {
+          if (visit.empty) return warn(skill==='doctor'?'Doctor skill exhausted for this shift.':'You are too fatigued for more First Aid this shift.');
+          const person={name:npcTgt.name,skin:npcTgt.skin};
+          return c.api.say(person,visit.start,[life.choice(visit.row,person,c),['Leave it be.',hide]]);
+        }
         audio.play('tick');
         return update(npcTgt.name + ' doesn’t appear to need ' + (skill === 'doctor' ? 'Doctor treatment' : 'First Aid') + ' right now.');
       }
