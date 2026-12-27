@@ -11,9 +11,13 @@ Updated 2026-12-27 · L01 World authenticity and exploration · [Master plan and
 | Branch | `feature/l01-world-exploration` from verified `061a393e5ff36758fcdd865526ec436f1a4bd674` |
 | UTC | 2026-12-27 02:24:12, research cutoff 05:54:12, freeze 14:54:12, candidate 15:54:12, stop 16:24:12 |
 | Evidence | Private L01 trial · STATE.json, ACCEPTANCE_MATRIX.md, logs and proof |
-| Next | Reconcile the 2274 road and settlement record before authoring terrain. |
+| Next | Use the existing clock, ticket and field record for free ground travel. |
 
 ### L01 checks
+
+Codex and Gemini must check returning content against the [searchable shelf](docs/frontier/README.md) and [ranked audit](docs/frontier/audit.md) before construction. Record the ID, chosen continuity and impact on prior saves.
+
+- 02:42 UTC · +18 min · The offline index validates 15 place cards, 34 distinct historical view links and 32 chronological and working observations. Compared both intakes, three garages, the water station, the cold side, farms and railhead in control renders. The Dry Wells homonym and provisional vault number remain identified separately. No changes to the story or district identities. Run `node docs/frontier/index.mjs --check`.
 
 - 02:29 UTC · +5 min · The F04 application at `70d9cf7` and the 061a393 checkout share the same game sources. Six road rules passed in Node 22.22.2. Chromium 156 at 1536 × 960 against the unmodified installation passed the interrupted freight check (23.65 s) and the full Intake, hearing, examiner, first three towns and return check (189.19 s). Quick save, quota rejection and full process restart retained the fare and clock. The second run ended at minute 19,005 after the vote. See base-road, base-frontier and base-roads. No new exploration behavior in this control.
 
