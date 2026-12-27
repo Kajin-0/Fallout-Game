@@ -54,7 +54,7 @@ def register(folder,out,actor,keys):
                 views.extend((None,c['joints']['muzzle']))
             return views
         frames=[[sample(c) for c in row] for row in rows]
-        if key in ('pistol/Fire','smg10/Snap'):
+        if key in ('pistol/Fire','smg10/Snap','smg10/SnapHigh'):
             if len(frames)!=5 or any((len(cell)==4)!=(i==1) for i,row in enumerate(frames) for cell in row):
                 raise ValueError('Expected five exposures with a single registered flash')
         if key=='heavy/Flame' and (len(frames)!=4 or frames[0]!=frames[2]):

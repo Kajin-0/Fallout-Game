@@ -310,11 +310,14 @@ async function run(){
      }
      if(id==='smg10'&&['single','fire','burst'].includes(op)){
       const keys=r.poses.filter(p=>String(p[0]).startsWith('@smg10/Snap'));
-      const live=op==='single'&&process.env.TAKES;
+      const high=op==='fire';
+      const live=(op==='single'||high)&&process.env.TAKES;
       if(live){
        assert.equal(r.before[3]-r.after[3],1);
-       assert.equal(r.info[1],.372);
-       assert.deepEqual(keys.map(p=>p[0]),[0,1,2,3,4].map(i=>'@smg10/Snap:'+i));
+       assert.equal(r.info[3],high);
+       assert.equal(r.info[1],high?4*.085+.068:.372);
+       const shot=high?'@smg10/SnapHigh:':'@smg10/Snap:';
+       assert.deepEqual(keys.map(p=>p[0]),[0,1,2,3,4].map(i=>shot+i));
        assert.equal(keys[1][1],r.info[1]);
        assert.equal(keys[1][2],true);assert.equal(keys[0][2],false);
       }else assert.equal(keys.length,0);

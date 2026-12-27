@@ -83,6 +83,8 @@ def checked(before,after):
             prior_key=inherited(actor,key)
             if prior_key and r[::2]!=original[prior_key][::2]:raise ValueError('Changed inherited view')
             entry, sample = key[1:].split(':')
+            if entry=='smg10/SnapHigh' and r[::2]!=j[actor]['@smg10/Snap:'+sample][::2]:
+                raise ValueError('SMG target height changed the registered head view')
             if same_gesture(actor,entry):
                 slots=gesture_slots(entry)
                 if (not 0 <= int(sample) < len(slots) or

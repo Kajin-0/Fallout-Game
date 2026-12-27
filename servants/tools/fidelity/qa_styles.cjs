@@ -5,11 +5,12 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const [file,out,suits='Vault,Jacket,Leather,Metal,Combat']=process.argv.slice(2);
-async function validate({actor,quick,unarmedOnly,armedOnly}){
+async function validate({actor,quick,unarmedOnly,armedOnly,shotOnly}){
  const groups={};
  for(const key in identityIndex[actor]){
   if(!key.startsWith('@'))continue;
   if(unarmedOnly&&!/^@free\/(?:Punch|Kick|Hit[12]|Dodge):/.test(key))continue;
+  if(shotOnly&&!key.startsWith('@smg10/SnapHigh:'))continue;
   if(armedOnly&&!key.includes('/Reel:'))continue;
   const id=key.slice(1).split('/')[0];
   (groups[id]??=[]).push(key);
@@ -24,7 +25,8 @@ async function validate({actor,quick,unarmedOnly,armedOnly}){
  };
  const g=make(404,318);
  const report={actor,groups:{},views:0,headBlits:0,helmets:0,keys:0};
- const shots=armedOnly?['@pistol/Reel:1','@huntingRifle/Reel:6','@smg10/Reel:1','@spear/Reel:2',
+ const shots=shotOnly?[0,1,2,3,4].map(i=>'@smg10/SnapHigh:'+i):
+             armedOnly?['@pistol/Reel:1','@huntingRifle/Reel:6','@smg10/Reel:1','@spear/Reel:2',
                          '@knife/Reel:1','@heavy/Reel:6','@rocketLauncher/Reel:6']:
              unarmedOnly?['@free/Punch:2','@free/Punch:4','@free/Hit1:1',
               '@free/Hit2:1',...(actor==='Combat'?['@free/Kick:6','@free/Dodge:1']:[])]:
@@ -145,7 +147,7 @@ async function main(){
    restart();hide();setSize(148);
   });
   for(const actor of suits.split(',')){
-   const report=await page.evaluate(validate,{actor,quick:!!process.env.QUICK,unarmedOnly:!!process.env.UNARMED_ONLY,armedOnly:!!process.env.ARMED_ONLY});
+   const report=await page.evaluate(validate,{actor,quick:!!process.env.QUICK,unarmedOnly:!!process.env.UNARMED_ONLY,armedOnly:!!process.env.ARMED_ONLY,shotOnly:!!process.env.SHOT_ONLY});
    await page.locator('#visual-proof').screenshot({path:path.join(out,actor+'-occlusion.png')});
    console.log(actor,report.keys,report.views,report.headBlits,report.helmets);
    reports.push(report);

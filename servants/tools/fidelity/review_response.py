@@ -1,6 +1,6 @@
 """Update a verified offline comparison with the full equipped responses.
 
-Use the two traced player impacts directly. The alternate directions share
+Use the traced impact or single-shot times directly. The alternate directions share
 the event and sample times of that encounter, identified in the viewer.
 """
 import argparse
@@ -16,6 +16,7 @@ def expand(candidate, old, output, pairs):
     live=Installed(candidate,True)
     cache=Book(output)
     offset=len(book['regions'])
+    single=all(op=='fire' for op,_,_ in pairs)
     compared=set()
     for move,left,right in pairs:
         for op,x,y in log_pair(Path(left),Path(right),move):
@@ -24,14 +25,15 @@ def expand(candidate, old, output, pairs):
             if code not in book['actions']:
                 continue
             skin=y['actor']
-            if (code,skin) in compared or op not in ('hit1','hit2'):
+            if (code,skin) in compared or not (code=='smg10-fire' if single else op in ('hit1','hit2')):
                 raise ValueError('Unexpected trial')
             compared.add((code,skin))
             span,marks,before,after=ticks(x,y,None,skin,y['d'],op,item)
             hit=marks[0][0]
-            start=0 if op=='hit1' else 5
-            want=['@'+FAMILY.get(item,item)+'/Reel:'+str(i) for i in range(start,start+5)]
-            if [k for _,k in after if '/Reel:' in str(k)]!=want:
+            start=0 if single or op=='hit1' else 5
+            clip='@smg10/SnapHigh:' if single else '@'+FAMILY.get(item,item)+'/Reel:'
+            want=[clip+str(i) for i in range(start,start+5)]
+            if [k for _,k in after if str(k).startswith(clip)]!=want:
                 raise ValueError('Unverified armed response')
             for d,v in enumerate(book['actions'][code]['views'][skin]):
                 # Reuse only records with an unchanged actor, heading, and
@@ -48,12 +50,16 @@ def expand(candidate, old, output, pairs):
 
                 prior=same(before,v['before'])
                 updated=[current(t,k) for t,k in after]
-                for j,row in enumerate(v['source']):
-                    row[0]=tidy(hit+min(400,span-hit)*j/len(v['source']))
+                if single:
+                    if tidy(hit)!=tidy(v['events'][0][0]) or tidy(span)!=v['span']:
+                        raise ValueError('Changed reference interval')
+                else:
+                    for j,row in enumerate(v['source']):
+                        row[0]=tidy(hit+min(400,span-hit)*j/len(v['source']))
                 v.update(before=prior,after=updated,hz=y['hz'],span=tidy(span),
                          events=marks,observed=y['d'],change=True,
                          timing=[r[0] for r in prior]!=[r[0] for r in updated])
-    if len(compared)!=56:
+    if len(compared)!=(5 if single else 56):
         raise ValueError('Missing source or fit')
     pages=publish(book,old,output,cache)
     print(len(compared),'paired responses',6*len(compared),'views',pages,'new pages')
