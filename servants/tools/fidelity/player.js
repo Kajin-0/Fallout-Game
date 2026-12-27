@@ -277,6 +277,21 @@ function registeredTakes(registry,styled=false){
   if(g.elapsed<g.out)return gear(available(skin,g.was),g.was,'Unequip',g.elapsed/g.out);
   return g.next?gear(available(skin,g.next),g.next,'Equip',(g.elapsed-g.out)/(g.duration-g.out)):null;
  }
+ // Use the same registered held pose in the inventory's six fixed
+ // views. A loose knife toss is not part of the Ripper's idle.
+ // Undefined keeps F04 for a native, unsupported or unavailable class.
+ // Null means its plate is loading. Keep an empty hand until it arrives.
+ function portrait(skin,id,repaint){
+  if(!id||!supported()||!registry[skin])return;
+  const name=id==='ripper'?'knife/Thrust':large(id)?group(id)+'/Idle':null;
+  if(!name||!registry[skin][name])return;
+  const loading=prepare(skin,id);
+  if(loading){
+   loading.then(repaint);
+   return null;
+  }
+  if(ready.get(skin+'/'+group(id))?.[name])return key(name,0);
+ }
  function gearFrame(g){
   // roll18 normally paints a six-cell draw every 80ms. Some classic
   // strips have more keys inside the very same 480ms inventory gate.
@@ -515,5 +530,5 @@ function registeredTakes(registry,styled=false){
    if(window.mapperSession===session&&session.zone.mapper===m&&m.closeTo(item,player))m.use(item.id,item);
   });
  }
- return Object.freeze({defend,reach,prepare,native,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
+ return Object.freeze({defend,reach,prepare,portrait,native,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
 }

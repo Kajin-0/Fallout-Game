@@ -7176,8 +7176,16 @@ function inventory(selection){
  function paint(){
   const cv=portrait.firstChild,g=cv.getContext('2d');
   g.clearRect(0,0,440,680);g.imageSmoothingQuality='high';
-  const gun=maleMotion.held();
-  castFrame(g,playerSkin(),angle,gun?maleMotion.idle(gun,0):0,220,605,maleMotion.authored(gun)?414:gun?495:516,state.appearance);
+  const gun=maleMotion.held(),skin=playerSkin();
+  // Start both actual hand slots before the pack closes. No gate waits
+  // for the optional pages. Repaint only this open inventory and hand.
+  for(const id of state.hands)if(goods[id]?.weapon)window.actorTakes?.prepare(skin,id);
+  const heldPose=window.actorTakes?.portrait?.(skin,gun,()=>{
+   if(entry===pack18&&modal.open&&root.isConnected&&skin===playerSkin()&&gun===maleMotion.held())paint();
+  });
+  const pose=heldPose===undefined?(gun?maleMotion.idle(gun,0):0):(heldPose||0);
+  const size=heldPose||maleMotion.authored(gun)?414:gun&&heldPose!==null?495:516;
+  castFrame(g,skin,angle,pose,220,605,size,state.appearance);
   cv.dataset.armed=String(gun);
 
   cv.dataset.skin=playerSkin();cv.dataset.row=angle;
@@ -7376,6 +7384,7 @@ function inventory(selection){
   if(closePopup){closePopup();ignore=true;return}
   const src=e.target.closest('[data-loot]');if(!src?.dataset.loot)return;
   endGesture();
+  if(!command&&goods[src.dataset.loot]?.weapon)window.actorTakes?.prepare(playerSkin(),src.dataset.loot);
   gesture={src,pointer:e.pointerId,x:e.clientX,y:e.clientY};
   root.setPointerCapture(e.pointerId);
   if(command)gesture.timer=setTimeout(()=>{
