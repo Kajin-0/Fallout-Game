@@ -186,7 +186,7 @@ export function validateSave(save,root,reg,{campaign=false,stock=supplies}={}){
         check(admits(c)&&!taken.has(name),reason)
         taken.add(name)
       }
-      if(here===map)reserve(W.hex(map,...at.cell),'Player in solid ground')
+      if(here.id===map.id)reserve(W.hex(map,...at.cell),'Player in solid ground')
       for(const [key,t] of Object.entries(area.actors)){
         if(t.dead)continue
         const c=W.hexAt(map,t),reason='Invalid or occupied saved position for '+key

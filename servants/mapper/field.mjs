@@ -3,6 +3,7 @@ import {response} from './frontier/modoc/response.mjs'
 // Contact is resolved only after the game finishes the walk to a legal
 // approach hex. All mutation goes to the visit or the live Servants state.
 import {apply,entry,matches,jobText,preflight} from './ledger.mjs'
+import {page} from './project.mjs'
 import {hex} from './world.mjs'
 
 export function field(session){
@@ -198,7 +199,7 @@ export function field(session){
     const away=cp&&(cp.waitingZone||cp.dead&&cp.zoneId)
     const here='mapper-'+session.map.id
     const elsewhere=away&&away!==here
-    const post=elsewhere&&root.maps.find(m=>'mapper-'+m.id===away)
+    const post=elsewhere&&away.startsWith('mapper-')&&page(root,away.slice(7))
     const label=(choices.length?'':'No jobs recorded.\n')+
       (items.length?'Carried separately  ·  '+items.join(', ')+'\n':'')+
       (reputation.length?'Standing  ·  '+reputation.join('    '):'')+

@@ -12,7 +12,11 @@ export const VERSION=1
 export const MAX_BYTES=12000000
 export const isProject=x=>x?.format===FORMAT
 export const documents=x=>isProject(x)?x.maps:[x]
-export const page=(x,id)=>documents(x).find(d=>d.id===(id||x.entry||x.id))
+// A live journey can materialize a local outdoor sector on demand. Keep
+// these views out of the immutable document, project count and JSON.
+const fieldPages=new WeakMap()
+export const outdoorPages=(root,resolve)=>fieldPages.set(root,resolve)
+export const page=(x,id)=>documents(x).find(d=>d.id===(id||x.entry||x.id))||fieldPages.get(x)?.(id)
 export const ensure=(ok,message)=>{if(!ok)throw Error(message)}
 export const record=v=>v&&typeof v==='object'&&!Array.isArray(v)
 export const short=(s,max=64)=>typeof s==='string'&&s.trim()!==''&&s.length<=max&&!/[<>\u0000-\u0008]/.test(s)

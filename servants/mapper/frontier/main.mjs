@@ -10,7 +10,8 @@ import * as Records from './records.mjs'
 import {createAppeal,leavesCity,appealEffect,ruling} from './bond.mjs'
 import {tripController,roadFacts,consequences} from './stops.mjs'
 import {station,position} from './bearing.mjs'
-import {underGlass,arrive} from './explore.mjs'
+import {underGlass,arrive,patch} from './explore.mjs'
+import {outdoors} from './camps.mjs'
 import {atlas} from './atlas.mjs'
 import * as A from './almanac.mjs'
 import * as C from './clearance.mjs'
@@ -28,7 +29,7 @@ const app={get repo(){return repo},get autoPaused(){return conflict},get busy(){
   get live(){return live},get active(){return active},get root(){return root},
   get kit(){return kit},current,title,focus,flash,record,free,write,convert,resume,road,enter,home,checkpoint}
 const panel=loadPanel(app)
-Object.assign(app,{quick,menu:panel.menu,slotsOpen:()=>panel.open,locked,land,advance,orders,bindOrders,prepareRoad})
+Object.assign(app,{quick,menu:panel.menu,slotsOpen:()=>panel.open,locked,land,camp,advance,orders,bindOrders,prepareRoad})
 Object.assign(app,tripController(app,crossOver),createAppeal(app))
 const chart=atlas(app,dev)
 function focus(){if(chart.open)$('road').focus();else frame?.contentWindow?.focus()}
@@ -154,6 +155,16 @@ async function crossOver(id,node,entry){
   X.ensure(map,'Unknown overland arrival')
   if(!field)await enter(id,node,entry)
   else X.ensure(await field.fromRoad(id,entry||map.spawn),'The road is blocked')
+}
+async function camp(){
+  const r=active.road,stop=locked()
+  X.ensure(!stop&&!r.survey?.local&&!R.currentCall(r)&&r.trip?.mode!=='freight'&&
+    (r.survey?.camp||r.trip?.done),stop||'Put a little distance between you and town first.')
+  const id=patch(root.routes,position(root.routes,r))
+  await crossOver(id,r.at)
+  active.road.survey.local=id
+  checkpoint()
+  flash(current()+' · F2 to see your bearing again.')
 }
 async function land(node){
   const site=root.routes.sites[node]
@@ -425,6 +436,7 @@ async function start(){
   const base=await loadKit({lazy:true,stream:true,limit:256,budget:144*1048576})
   ;({root,dry}=await project(base.reg,local))
   kit={...base,reg:X.registry(base.reg,root)}
+  outdoors(root,kit.reg)
   timing?.mark('catalog and regions',begin)
   chart.warm()
   await resume()

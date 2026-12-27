@@ -95,7 +95,8 @@ export function atlas(app,dev){
     app.bindTown?.(act)
   }
   function campButton(){
-    return app.camp&&!ledger().survey.local?action('goOutside','Explore this ground','northAction'):''
+    const r=ledger()
+    return app.camp&&!r.survey.local&&(r.survey.camp||r.trip?.done)?action('goOutside','Explore this ground','northAction'):''
   }
   function bindCamp(){
     bind('goOutside',()=>act(app.camp))
