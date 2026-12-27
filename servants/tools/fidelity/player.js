@@ -276,9 +276,35 @@ function registeredTakes(registry,styled=false){
   const id=t.weapon;
   return t===state.companion&&large(id)&&!!registry[t.skin]?.[group(id)+'/Idle'];
  }
+ function closeAlly(t){
+  if(t!==state.companion||!supported())return false;
+  const id=t.weapon;
+  if(id==='ripper')return !!registry[t.skin]?.['knife/Thrust'];
+  return (id==='spear'||id==='sharpenedSpear')&&!!humanFrames[t.skin]?.['spear/Thrust'];
+ }
+ // The companion has no windup. Resolve the closest existing contact
+ // once, using this actor's own projected tip and the target at impact.
+ function steelReply(a,t,target){
+  if(t.weapon==='ripper'){
+   const clip=available(t.skin,t.weapon)?.['knife/Thrust'];
+   if(clip)replies.set(a,{blade:clip.hit,skin:t.skin});
+   return;
+  }
+  const [x,y]=targetAimPoint(target),scale=armorSize*(t.scale||.9)/232.5;
+  let gap=Infinity,reach;
+  for(const name of ['spear/Thrust','spear/Low','spear/Near']){
+   const r=humanFrames[t.skin][name]?.[3]?.[t.dir];
+   if(!r)continue;
+   const distance=Math.hypot(Math.round(t.x)+r[7]*scale-x,Math.round(t.y)+r[8]*scale-y);
+   if(distance<gap){gap=distance;reach=name}
+  }
+  if(reach)replies.set(a,{reach,skin:t.skin});
+ }
  function noteReply(a,target,shots){
   const t=a?.attacker;
-  if(!t||!armedAlly(t)||a.weapon!==t.weapon||reduced||!supported())return;
+  if(!t||a.weapon!==t.weapon||reduced||!supported())return;
+  if(a.kind==='npcPunch'&&closeAlly(t))return steelReply(a,t,target);
+  if(!armedAlly(t))return;
   const id=t.weapon,bank=available(t.skin,id);
   if(!bank)return;
   const fire=id==='flamer'?'heavy/Flame':id==='m60'?
@@ -297,10 +323,25 @@ function registeredTakes(registry,styled=false){
   replies.set(a,shot);
  }
  function ally(t,a){
-  if(!armedAlly(t)||t.dead||t.downed||t.ko||t.prone||t.attackPose||!supported())return null;
-  const id=t.weapon,skin=t.skin,bank=available(skin,id);
-  if(!bank)return null;
-  const shot=replies.get(a);
+  if(t.dead||t.downed||t.ko||t.prone||t.attackPose||!supported())return null;
+  const id=t.weapon,skin=t.skin,shot=replies.get(a);
+  if(closeAlly(t)){
+   const active=shot?.skin===skin&&!reduced&&!t.movingPose&&a.weapon===id&&a.t>=a.wind&&a.t<a.span;
+   const phase=active?(a.t-a.wind)/(a.span-a.wind):0;
+   if(id!=='ripper'){
+    if(active&&shot.reach)return shot.reach+':'+(3+Math.min(5,Math.floor(6*phase)));
+    return null;
+   }
+   const take=available(skin,id)?.['knife/Thrust'];
+   if(!take)return null;
+   const name=t.movingPose?'knife/Walk':'knife/Thrust';
+   const first=active?shot.blade:0;
+   const i=t.movingPose?(t.movingPose-1)%8:active?
+    first+Math.min(take.frames.length-first-1,Math.floor((take.frames.length-first)*phase)):0;
+   activate(skin,name);
+   return key(name,i);
+  }
+  if(!armedAlly(t)||!available(skin,id))return null;
   let pose;
   if(t.movingPose)pose=key(group(id)+'/Walk',(t.movingPose-1)%8);
   else if(shot&&shot.skin===skin&&shot.mode.weapon===id&&!reduced&&a.t>=a.wind&&a.t<a.span){
@@ -313,7 +354,7 @@ function registeredTakes(registry,styled=false){
  }
  function allyLight(g,t,a,pose,row,h,x,y){
   const shot=replies.get(a),skin=t.skin;
-  if(!shot||reduced||!humanLayers[skin].lights[pose]?.[row])return;
+  if(!shot?.mode||reduced||!humanLayers[skin].lights[pose]?.[row])return;
   g.save();g.translate(x,y);
   if(pose.startsWith('@heavy/Flame:'))jet(g,shot,skin,row,pose,h,[x,y]);
   else if(pose.startsWith('@rocketLauncher/Launch:')||
@@ -584,5 +625,5 @@ function registeredTakes(registry,styled=false){
    if(window.mapperSession===session&&session.zone.mapper===m&&m.closeTo(item,player))m.use(item.id,item);
   });
  }
- return Object.freeze({defend,armedAlly,noteReply,ally,allyLight,reach,prepare,portrait,native,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
+ return Object.freeze({defend,armedAlly,closeAlly,noteReply,ally,allyLight,reach,prepare,portrait,native,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
 }

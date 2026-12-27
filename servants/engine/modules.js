@@ -4230,13 +4230,15 @@ function resolveCompanionFire(cp,target,recover=false,shotsUsed=1,ammoType=null)
   const w=wId&&goods[wId]?.weapon;
   const isRanged=!!(w&&w.capacity>0);
   if(isRanged&&!recover)window.mapperSession?.tactics?.volley(cp,wId);
-  if(isRanged&&cp===state.companion&&!window.mapperSession?.tactics&&!reduced&&
-     (maleMotion.authored(wId)||window.actorTakes?.armedAlly?.(cp))&&humanFrames[cp.skin]){
+  const closeStrike=!isRanged&&!recover&&window.actorTakes?.closeAlly?.(cp);
+  const districtShot=isRanged&&!window.mapperSession?.tactics&&
+     (maleMotion.authored(wId)||window.actorTakes?.armedAlly?.(cp));
+  if((closeStrike||districtShot)&&cp===state.companion&&!reduced&&humanFrames[cp.skin]){
     // Trix has a dedicated pistol sequence. Let it keep all its poses.
-    partyVolley={attacker:cp,kind:'npcShoot',weapon:wId,wind:.2,t:.2,span:.61,
+    partyVolley={attacker:cp,kind:closeStrike?'npcPunch':'npcShoot',weapon:wId,wind:.2,t:.2,span:.61,
       contact:true,dedicated:recover};
   }
-  if(isRanged&&!recover&&cp===state.companion)
+  if((isRanged||closeStrike)&&!recover&&cp===state.companion)
     window.actorTakes?.noteReply?.(window.mapperSession?.tactics?.reply(cp)||partyShot(cp),target,shotsUsed);
   const res=Rules.npcAttack(cp,target.ac??8,target,Math.random,isRanged?{shots:Math.max(1,shotsUsed),ammoType}:null);
   if(!res.hit||res.damage<target.hp||target.isFoe)witnessImpact([target],cp,true);

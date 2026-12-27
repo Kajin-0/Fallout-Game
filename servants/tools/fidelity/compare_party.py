@@ -29,7 +29,11 @@ def compare(baseline,candidate):
         else:
             assert a['poses'][n][2]!=b['poses'][n][2]
             changed+=1
-        if weapon in ('flamer','m60','rocketLauncher'):
+        if weapon in ('ripper','spear','sharpenedSpear'):
+            assert shots==0 and not b['lights']
+            assert a['poses'][n][2]==(0 if weapon=='ripper' else 'spear/Ready:0')
+            assert b['poses'][n][2].endswith(':4' if weapon=='ripper' else ':3')
+        elif weapon in ('flamer','m60','rocketLauncher'):
             # The heavy strip carries its own illuminated cells and
             # exhaust, independent of the native rifle's flash clock.
             assert b['lights'] and b['lights'][0][0]==n

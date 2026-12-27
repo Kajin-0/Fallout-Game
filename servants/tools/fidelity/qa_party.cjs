@@ -123,7 +123,7 @@ async function main(){
   await p.evaluate(setup);
   for(const actor of members.split(','))for(const armor of gear.split(','))for(const id of ids.split(','))
   for(const d of [...dirs].map(Number))for(const hz of rates.split(',').map(Number)){
-   if(!capture&&['m60','flamer','rocketLauncher'].includes(id)){
+   if(!capture&&['m60','flamer','rocketLauncher','ripper'].includes(id)){
     await p.evaluate(({actor,armor,id})=>{
      const skin=armor==='-'?COMPANION_ROSTER_2274[actor].skin:goods[armor].skin;
      return window.actorTakes?.prepare(skin,id);
@@ -148,6 +148,17 @@ async function main(){
    assert.equal(row.left,row.initial-shots);assert.equal(w,id);assert.equal(dir,d);
    assert(row.states.some(v=>v[1]==='player'));
    if(candidate&&['Jacket','Metal','Combat','Leather'].includes(row.skin)){
+    if(['spear','sharpenedSpear','ripper'].includes(id)){
+     const blade=id==='ripper',contact=row.poses[k][2];
+     assert.equal(shots,0);assert.equal(row.lights.length,0);
+     if(blade)assert.equal(contact,'@knife/Thrust:4');
+     else assert.match(contact,/^spear\/(Thrust|Low|Near):3$/);
+     const first=blade?4:3,strip=contact.split(':')[0]+':';
+     const cells=[...new Set(row.poses.slice(k).map(r=>r[2]).filter(p=>String(p).startsWith(strip)))];
+     assert.deepEqual(cells.slice(0,6),Array.from({length:6},(_,i)=>strip+(i+first)));
+     assert.equal(row.poses.at(-1)[2],blade?'@knife/Thrust:0':'spear/Ready:0');
+     continue;
+    }
     if(['m60','flamer','rocketLauncher'].includes(id)){
      const contact={m60:'@heavy/Burst:0',flamer:'@heavy/Flame:0',rocketLauncher:'@rocketLauncher/Launch:1'}[id];
      assert.equal(row.poses[k][2],contact);
