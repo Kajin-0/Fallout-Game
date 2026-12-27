@@ -67,7 +67,7 @@ def build(base, stage, output, donor=None):
     install.require(re.fullmatch('[0-9a-f]{40}',revision) and
                     not git('diff','--name-only',BASE,revision,'--','servants'), 'Different base')
     changes = git('diff','--name-only',BASE,'--','servants').decode().splitlines()
-    engine = {'servants/engine/male.js','servants/engine/modules.js'}
+    engine = {'servants/engine/male.js','servants/engine/modules.js','servants/engine/core.js'}
     install.require({k for k in changes if not k.startswith('servants/tools/')} == engine,
                     'Unhandled changes outside tools')
     install.require(not git('status','--porcelain','--untracked-files=all','--',
@@ -114,7 +114,8 @@ def build(base, stage, output, donor=None):
                                 'Different staged runtime')
             else:
                 install.require(data == (SOURCE/name).read_bytes(), 'Outdated modules')
-                data = cue_script + data
+                if name.endswith('/modules.js'):
+                    data = cue_script + data
         elif name == 'servants/engine/identity-data.js' and reg.get('styles'):
             from style_index import checked
             manifest=reg['styles']

@@ -6427,6 +6427,7 @@ async function expandAudioInputs22(fileList) {
     if (f && f.hp > 0 && foeDist <= pe * 2 && Math.random() < .5 && audio.bank?.clips.has('scuttle')) {
       audio.play('scuttle');
     } else {
+      window.actorTakes?.humanIdle?.();
       window.playExtra32('idleHuman', .65);
     }
   };

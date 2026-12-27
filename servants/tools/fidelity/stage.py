@@ -78,7 +78,11 @@ def stage(dest,combat,folder,actors,extras,styles=None):
     (out/'engine').mkdir()
     for src in (source/'engine').iterdir():
         if src.name=='male.js' or (styles and src.name=='identity-data.js'):continue
-        (out/'engine'/src.name).symlink_to(src)
+        if src.name in ('modules.js','core.js'):
+            # Pin changed engine code for repeatable paired controls.
+            shutil.copyfile(src,out/'engine'/src.name)
+        else:
+            (out/'engine'/src.name).symlink_to(src)
     (out/'mapper').symlink_to(source/'mapper')
     result['takes']={};bank={}
     for name in actors:

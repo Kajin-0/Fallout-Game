@@ -185,12 +185,46 @@ function registeredTakes(registry,styled=false){
   }
   return null;
  }
+ // Reference block 0. Only a real human idle cue may interrupt the
+ // silent schedule. The existing audio system still chooses its sound,
+ // random interval and proximity check without any extra random calls.
+ let observed=null;
+ function humanIdle(){
+  if(observed?.actor===player&&observed.owner===state)observed.cue=now;
+ }
+ function lookout(skin){
+  if(!registry[skin]?.['free/Survey']||state.room||state.ending)return null;
+  if(!observed||observed.owner!==state||observed.actor!==player||
+      observed.skin!==skin||now<observed.last||now-observed.last>.35){
+   observed={owner:state,actor:player,skin,due:now+14,cue:null,start:null};
+  }
+  const s=observed;
+  s.last=now;
+  const bank=available(skin,'free');
+  if(s.cue!==null||(!(audio?.enabled&&audio?.ctx)&&now>=s.due)){
+   if(s.start===null&&bank?.['free/Survey'])s.start=now;
+   s.cue=null;
+   s.due=now+14;
+  }
+  if(!bank||s.start===null)return null;
+  let t=(now-s.start)*1000;
+  const ms=bank['free/Survey'].ms;
+  for(let i=0;i<ms.length;i++){
+   t-=ms[i];
+   if(t<0)return key('free/Survey',i);
+  }
+  s.start=null;
+  return null;
+ }
  function select(p,c,plain,g,m){
   const canRest=!reduced&&!p.moving&&!plain&&!c.active&&!c.action&&!g&&!m&&supported();
   if(!canRest)quiet=null;
+  const empty=canRest&&!c.death&&c.turn!=='down'&&unarmed(handAction(state));
+  if(!empty)observed=null;
   if(c.death||c.turn==='down'||c.action?.kind==='down'||!supported())return null;
   const skin=playerSkin();
   if(!registry[skin])return null;
+  if(empty){quiet=null;return lookout(skin)}
   if(g?.gear)return swap(skin,g);
   if(m){
    const t=m.clock-m.step;
@@ -260,5 +294,5 @@ function registeredTakes(registry,styled=false){
   draw(g,skin,row,pose,0,0,h,2);
   g.restore();
  }
- return Object.freeze({prepare,select,draw,discharge,gearFrame,projectile,muzzle,rocket});
+ return Object.freeze({prepare,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle});
 }
