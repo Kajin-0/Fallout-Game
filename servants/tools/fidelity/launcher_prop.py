@@ -3,8 +3,8 @@ from functools import lru_cache
 import numpy as np
 from props import Geometry,rot
 
-# Colour groups of the existing item portrait. The rear bell and narrow
-# forward rim are resolved by the two unobscured side views of the carry.
+# The side views in 103 and 110 show a green tube with a rear bell,
+# pale forward rim and sight above the head. Retain the shared sockets.
 OLIVE=(81,88,57,39)
 SAGE=(112,114,83,57)
 LIP=(169,166,143,79)

@@ -13,7 +13,7 @@ from defence import footwork
 from gestures import expose,collect,finish,transport
 from melee import PROFILES,loose,distribute_twist,raise_girdle
 from rig import rot
-from support_props import BASE,FRONT
+from support_props import SUPPORT,LENGTH,REAR,AXIS
 from tracks import LockedRig,load_takes,write_takes,revision,encode
 
 BLOCKS={'Idle':85,'Walk':86,'Equip':87,'Unequip':88,'Dodge':89,
@@ -48,21 +48,17 @@ SCORES={'Idle':IDLE,'Walk':WALK,'Raise':RAISE,'Lower':LOWER,'Dodge':EVADE,
 EVENTS={'Raise':{4:'ready'},'Lower':{5:'carry'},'Dodge':{3:'evade'},
         'Idle':{3:'inspect'},'Single':{0:'discharge'},'Burst':{0:'discharge',2:'discharge',4:'discharge'},
         'Flame':{0:'light',1:'sustain',2:'tail',3:'clear'}}
-UNDER=np.array([[0,1,0],[0,0,1],[1,0,0]])
 # Registered per-actor prop clearance, independent of armature scale.
 ROOM={'Vault':(0.,0.),'Jacket':(.014,.016),'Combat':(.035,.035),
       'Leather':(.017,.031),'Metal':(.037,.036)}
 
 
-def attach(q,w,goal,frame):
-    length,back,z=BASE[w]
-    left=frame @ np.array(FRONT[w])
+def attach(q,goal,frame):
+    length,back,z=LENGTH,REAR,AXIS
+    left=frame @ np.array(SUPPORT)
     gripframe=frame @ rot(-17)
-    if w=='flamer':
-        fore,shape=frame @ rot(-90),'wrap'
-    else:
-        fore,shape=frame @ UNDER,'under'
-    q.stock=(frame,'huntingRifle') if w=='m60' else None
+    fore,shape=frame @ rot(-90),'wrap'
+    q.stock=None
     raise_girdle(q,5,goal)
     raise_girdle(q,9,goal+left)
     # Fit both arms to the rigid prop. Translate only the implement
@@ -75,7 +71,7 @@ def attach(q,w,goal,frame):
         goal=second-left
     if max(np.linalg.norm(grip-goal),np.linalg.norm(second-goal-left))>.008:
         raise ValueError((q.tag,'incompatible contacts',grip-goal,second-goal-left))
-    q.prop=(w,goal,frame)
+    q.prop=('heavy',goal,frame)
     q.notes.update(grip=goal,mount=goal+left,support=second,
                    muzzle=goal+frame @ [0,length,z],butt=goal+frame @ [0,-back,z])
 
@@ -111,7 +107,7 @@ SCORES.update(Equip=REACH,Unequip=STORE)
 EVENTS.update(Equip={3:'visible',6:'gripped',11:'ready'},Unequip={5:'release',8:'hidden'})
 
 
-def overhead(q,w,seq,room):
+def overhead(q,seq,room):
     hand,off,*arc=seq
     profile=PROFILES[q.name]
     right=np.array(hand)+[room[0],room[1],0.]
@@ -120,16 +116,14 @@ def overhead(q,w,seq,room):
         pitch,yaw=arc
         transport(q,rot(-4,1,8))
         axes=rot(pitch,0,yaw)
-        # On the inverted M60 grasp the top of the fore-end. Its
-        # lower rail serves as the support only after lowering.
-        socket=FRONT[w] if w=='flamer' else (0.,.343,.158)
+        socket=SUPPORT
         point=left-axes @ socket
         raise_girdle(q,9,left)
         gripframe=axes @ rot(-90)
         paw=hold(q,9,left,gripframe,'wrap',q.p[9]+[-.88,.185,-.2])
         point+=paw-left
-        length,back,z=BASE[w]
-        q.prop=(w,point,axes)
+        length,back,z=LENGTH,REAR,AXIS
+        q.prop=('heavy',point,axes)
         q.notes.update(mount=point+axes @ socket,support=paw,
            muzzle=point+axes @ [0,length,z],butt=point+axes @ [0,-back,z])
     else:
@@ -138,13 +132,13 @@ def overhead(q,w,seq,room):
     finish(q,[5,9])
 
 
-def author(q,tracks,w,name,room,changes):
+def author(q,tracks,name,room,changes):
     frames=[]
     for i,seq in enumerate(SCORES[name]):
         key,j=('pistol/Walk',i) if name=='Walk' else ('free/Idle',0)
         mat,row=tracks[key][j]
         q.restore(key,j,mat,row)
-        q.tag=w+name+str(i)
+        q.tag='heavy'+name+str(i)
         q.stored=None
         q.prop=None
         q.notes={}
@@ -153,7 +147,7 @@ def author(q,tracks,w,name,room,changes):
         q.elbow_marks={}
         cue=changes.get(str(i),seq)
         if cue is None or len(cue)<6:
-            if cue:overhead(q,w,cue,room)
+            if cue:overhead(q,cue,room)
             frames.append(expose(q,40,EVENTS.get(name,{}).get(i)))
             continue
         x,y,z,pitch,yaw,load=cue
@@ -168,7 +162,7 @@ def author(q,tracks,w,name,room,changes):
         y+=room[1]
         if name=='Walk':
             z+=mat[1,2,3]-tracks['free/Idle'][0][0][1,2,3]
-        attach(q,w,np.array([x,y,z]),rot(pitch,0,yaw))
+        attach(q,np.array([x,y,z]),rot(pitch,0,yaw))
         if load:q.settle()
         else:finish(q,[5,9])
         ms={'Idle':115,'Equip':40,'Unequip':40,'Walk':80,'Dodge':56,'Raise':58,'Lower':48}.get(name,65)
@@ -183,23 +177,20 @@ def author(q,tracks,w,name,room,changes):
     return take
 
 
-def build(root,source,out,actor,items,keys,controls):
+def build(root,source,out,actor,keys,controls):
     q=LockedRig(root,actor)
     tracks=load_takes(source/actor)
     room=controls.get(actor,{}).get('clearance',ROOM[actor])
     result={}
     index={}
-    for w in items:
-        for name in keys:
-            if name in ('Single','Burst') and w!='m60':continue
-            if name=='Flame' and w!='flamer':continue
-            key=w+'/'+name
-            edits=controls.get(actor,{}).get(key,{})
-            t=author(q,tracks,w,name,room,edits)
-            index[key]=dict(mode='classic waist',revision=revision(t),changes=edits,
-                clock=dict(ms=[r['ms'] for r in t.meta],events={str(i):r['event']
-                     for i,r in enumerate(t.meta) if r.get('event')}),original=[142,BLOCKS[name]])
-            result[key]=t
+    for name in keys:
+        key='heavy/'+name
+        edits=controls.get(actor,{}).get(key,{})
+        t=author(q,tracks,name,room,edits)
+        index[key]=dict(mode='classic waist',revision=revision(t),changes=edits,
+            clock=dict(ms=[r['ms'] for r in t.meta],events={str(i):r['event']
+                 for i,r in enumerate(t.meta) if r.get('event')}),original=[142,BLOCKS[name]])
+        result[key]=t
     dest=out/actor
     if dest.exists():raise FileExistsError(dest)
     write_takes(dest,result)
@@ -211,9 +202,8 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     for k in ('root','source','out'):p.add_argument(k,type=Path)
     p.add_argument('actors',nargs='+',choices=ROOM)
-    p.add_argument('--items',nargs='+',choices=BASE,default=list(BASE))
     p.add_argument('--keys',nargs='+',choices=SCORES,default=list(SCORES))
     p.add_argument('--controls',type=Path)
     args=p.parse_args()
     overrides=json.loads(args.controls.read_text()) if args.controls else {}
-    for a in args.actors:build(args.root,args.source,args.out,a,args.items,args.keys,overrides)
+    for a in args.actors:build(args.root,args.source,args.out,a,args.keys,overrides)

@@ -144,7 +144,7 @@ async function run(){
       assert.equal(r.movement.length,8);
       assert.deepEqual(r.movement.map(x=>x[0]),[0,1,2,3,4,5,6,7]);
       if(process.env.TAKES&&['m60','flamer','rocketLauncher','ripper'].includes(id)){
-       const family=id==='ripper'?'knife':id;
+       const family=id==='ripper'?'knife':['flamer','m60'].includes(id)?'heavy':id;
        assert.deepEqual(r.movement.map(x=>x[1]),r.movement.map(x=>'@'+family+'/Walk:'+x[0]));
       }
      }
@@ -155,7 +155,7 @@ async function run(){
       if(process.env.TAKES){
        const name=id==='flamer'?'Flame':burst?'Burst':'Single';
        const expect=[['Raise',5],[name,burst?7:4],['Lower',6]].flatMap(([key,n])=>
-        Array.from({length:n},(_,i)=>'@'+id+'/'+key+':'+i));
+        Array.from({length:n},(_,i)=>'@heavy/'+key+':'+i));
        assert.deepEqual(r.poses.map(p=>p[0]),expect);
        assert.equal(r.poses[5][1],r.events[0][1]);
        assert.equal(r.poses[5][2],true);
@@ -245,7 +245,7 @@ async function run(){
       assert(r.cues.some(p=>p[0]==='dodge'));
       if(process.env.TAKES&&process.env.DEFEND){
        const parts=r.poses.filter(p=>String(p[0]).includes('/Dodge:'));
-       const name=id==='ripper'?'knife':id==='pistol223'?'pistol':id;
+       const name=id==='ripper'?'knife':id==='pistol223'?'pistol':['m60','flamer'].includes(id)?'heavy':id;
        const n=name==='spear'?11:['huntingRifle','rocketLauncher'].includes(name)?8:9;
        assert.deepEqual(parts.map(p=>p[0]),Array.from({length:n},(_,i)=>'@'+name+'/Dodge:'+i));
       }

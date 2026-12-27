@@ -87,13 +87,14 @@ async function check(){
      delete t.base;t.after=statusSnapshot();window.checkpoint=null;return t;
     });
     report.rows.push(row);
+    const held=['flamer','m60'].includes(id)?'heavy':id;
     const poses=row.paints.map(p=>p[1]);
     const stow=poses.filter(k=>String(k).includes('/Unequip:'));
     const survey=poses.filter(k=>/^@(spear\/Idle|smg10\/Inspect):/.test(k));
     if(['rocketLauncher','flamer','m60'].includes(id)){
      // The zero key doubles as the neutral hold before and after inspection.
-     const inspect=poses.filter(k=>String(k).startsWith('@'+id+'/Idle:'));
-     if(inspect.length>1&&inspect.at(-1)==='@'+id+'/Idle:0')inspect.pop();
+     const inspect=poses.filter(k=>String(k).startsWith('@'+held+'/Idle:'));
+     if(inspect.length>1&&inspect.at(-1)==='@'+held+'/Idle:0')inspect.pop();
      survey.push(...inspect);
     }
     const ms=row.gate[1];
@@ -109,8 +110,8 @@ async function check(){
     if(live&&drawing){
      const draw=poses.filter(k=>String(k).startsWith('@huntingRifle/Draw:'));
      if(['rocketLauncher','flamer','m60'].includes(id)){
-      const carry=poses.filter(k=>String(k).startsWith('@'+id+'/Equip:'));
-      assert.deepEqual(carry,Array.from({length:cycles[id]},(_,i)=>'@'+id+'/Equip:'+i));
+      const carry=poses.filter(k=>String(k).startsWith('@'+held+'/Equip:'));
+      assert.deepEqual(carry,Array.from({length:cycles[id]},(_,i)=>'@'+held+'/Equip:'+i));
      }
      if(['huntingRifle','laserRifle','combatShotgun'].includes(id)){
       assert.deepEqual(draw,Array.from({length:9},(_,i)=>'@huntingRifle/Draw:'+i));

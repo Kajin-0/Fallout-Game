@@ -9,7 +9,8 @@ function registeredTakes(registry,styled=false){
  // Decode only the selected outfit and equipment. Old outfits are evicted
  // after a bounded set of swaps. Loading never owns a simulation clock.
  const thrown=new Set(['flare','fragGrenade','molotov','plasmaGrenade','pulseGrenade']);
- const group=id=>id==='ripper'?'knife':thrown.has(id)?'free':maleMotion.family(id);
+ const heavy=id=>id==='flamer'||id==='m60';
+ const group=id=>heavy(id)?'heavy':id==='ripper'?'knife':thrown.has(id)?'free':maleMotion.family(id);
  function prepare(skin,id){
   if(!id||!Object.hasOwn(registry,skin))return;
   const fam=group(id),tag=skin+'/'+fam;
@@ -130,15 +131,14 @@ function registeredTakes(registry,styled=false){
   const k=clamp(Math.floor((a.t-a.wind)*12/(a.span-a.wind)),11);
   return k<6?key('rocketLauncher/Launch',k+1):key('rocketLauncher/Lower',k-6);
  }
- const heavy=id=>id==='flamer'||id==='m60';
  const large=id=>id==='rocketLauncher'||heavy(id);
  function waist(a,bank,skin){
   const id=a.mode.weapon;
   const burst=id==='m60'&&a.mode.burst&&a.mode.shots>1;
-  const strip=id+(id==='flamer'?'/Flame':burst?'/Burst':'/Single');
+  const strip='heavy'+(id==='flamer'?'/Flame':burst?'/Burst':'/Single');
   if(!firing.has(a))firing.set(a,bank?.[strip]?skin:null);
   if(firing.get(a)!==skin||!bank?.[strip])return null;
-  if(a.t<a.wind)return sample(bank,id+'/Raise',a.t/a.wind);
+  if(a.t<a.wind)return sample(bank,'heavy/Raise',a.t/a.wind);
   const t=a.t-a.wind,span=a.span-a.wind;
   if(burst){
    // Keep all seven keys of 93 and all six keys of 91, including
@@ -148,21 +148,21 @@ function registeredTakes(registry,styled=false){
    if(age<.13)return key(strip,Math.floor(age/.065));
    if(age<.24)return key(strip,2+Math.floor((age-.13)/.055));
    const k=clamp(Math.floor((age-.24)/.04),8);
-   return k<3?key(strip,k+4):key(id+'/Lower',k-3);
+   return k<3?key(strip,k+4):key('heavy/Lower',k-3);
   }
   // The three luminous exposures of 94 occupy the original 260ms
   // packet interval. The last exposure has no flame.
   const beat=id==='flamer'?.26/3:.065;
   return t<4*beat?key(strip,Math.floor(t/beat)):
-      sample(bank,id+'/Lower',(t-4*beat)/(span-4*beat));
+      sample(bank,'heavy/Lower',(t-4*beat)/(span-4*beat));
  }
  function streaming(a){
   return a.mode.weapon==='flamer'&&firing.get(a)===playerSkin()&&supported()&&
-   !!ready.get(playerSkin()+'/flamer')?.['flamer/Flame'];
+   !!ready.get(playerSkin()+'/heavy')?.['heavy/Flame'];
  }
  function jet(g,a,skin,row,pose,h,base){
   if(!streaming(a))return;
-  const shot=ready.get(skin+'/flamer')['flamer/Flame'];
+  const shot=ready.get(skin+'/heavy')['heavy/Flame'];
   const [cell,,light,mark,grip]=shot.frames[Number(pose.split(':')[1])][row];
   if(!light)return;
   const size=h*(170/310)/cell[6];
@@ -187,7 +187,7 @@ function registeredTakes(registry,styled=false){
  function muzzle(a,skin,row,base){
   if(firing.get(a)!==skin||!supported())return null;
   const flame=a.mode.weapon==='flamer';
-  const shot=flame?ready.get(skin+'/flamer')?.['flamer/Flame']:ready.get(skin+'/rocketLauncher')?.['rocketLauncher/Launch'];
+  const shot=flame?ready.get(skin+'/heavy')?.['heavy/Flame']:ready.get(skin+'/rocketLauncher')?.['rocketLauncher/Launch'];
   if(!shot)return null;
   const [cell,,,mark]=shot.frames[flame?0:1][row];
   const z=armorSize*.94*170/310/cell[6];
@@ -225,7 +225,7 @@ function registeredTakes(registry,styled=false){
  }
  let quiet=null;
  function rest(skin,id,bank){
-  const name=id==='smg10'?'smg10/Inspect':group(id)==='spear'?'spear/Idle':large(id)?id+'/Idle':null;
+  const name=id==='smg10'?'smg10/Inspect':group(id)==='spear'?'spear/Idle':large(id)?group(id)+'/Idle':null;
   if(!name||!bank[name]){quiet=null;return null}
   // Use the game's existing long-arm idle period. Only enter on the
   // first key, so an interruption cannot strand a magazine in flight.
@@ -329,9 +329,9 @@ function registeredTakes(registry,styled=false){
   if(a?.reaction==='dodge'&&a.t>=a.wind-.125&&!p.moving){
    return gear(bank,id,'Dodge',(a.t-a.wind+.125)/.5);
   }
-  if(large(id)&&bank[id+'/Idle']&&maleMotion.held()===id){
-   if(p.moving)return p.running?null:key(id+'/Walk',Math.floor(p.phase*(armorSize===96?16:8))%8);
-   return plain?null:key(id+'/Idle',0);
+  if(large(id)&&bank[group(id)+'/Idle']&&maleMotion.held()===id){
+   if(p.moving)return p.running?null:key(group(id)+'/Walk',Math.floor(p.phase*(armorSize===96?16:8))%8);
+   return plain?null:key(group(id)+'/Idle',0);
   }
   if(bank['knife/Thrust'])return blade(bank,p,c,plain);
   return shot(bank,a);

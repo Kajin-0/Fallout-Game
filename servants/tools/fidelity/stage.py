@@ -27,7 +27,7 @@ def register(folder,out,actor,keys):
         r=json.loads(path.read_text())
         if r['partial'] or r['actor']!=actor or r['key']!=key or r['head_local']>1e-8 or r['head_raster']>1e-5:
             raise ValueError('Invalid take '+key)
-        if key.startswith('knife/') and r['prop']!='ripper':raise ValueError('Different implement')
+        if r['prop']!=key.split('/')[0]:raise ValueError('Mixed equipment classes')
         plate=r['atlas'];src=path.with_name(plate['file'])
         if not re.fullmatch('[A-Za-z0-9_-]+[.]webp',src.name) or sha(src)!=plate['sha256']:
             raise ValueError('Invalid plate')
@@ -43,7 +43,7 @@ def register(folder,out,actor,keys):
             views=[cell(c,plate['size']),cell(c['shadow'],plate['size'])]
             if 'light' in c:
                 views.extend((cell(c['light'],plate['size']),c['joints']['muzzle']))
-            if key=='flamer/Flame' and 'light' in c:
+            if key=='heavy/Flame' and 'light' in c:
                 views.append(c['joints']['grip'])
             if key=='rocketLauncher/Launch' and 'light' not in c:
                 views.extend((None,c['joints']['muzzle']))
@@ -52,10 +52,10 @@ def register(folder,out,actor,keys):
         if key in ('pistol/Fire','smg10/Snap'):
             if len(frames)!=5 or any((len(cell)==4)!=(i==1) for i,row in enumerate(frames) for cell in row):
                 raise ValueError('Expected five exposures with a single registered flash')
-        if key=='flamer/Flame' and (len(frames)!=4 or frames[0]!=frames[2]):
+        if key=='heavy/Flame' and (len(frames)!=4 or frames[0]!=frames[2]):
             raise ValueError('Source repeat 94/2 must match 94/0')
-        if key in ('flamer/Flame','m60/Single','m60/Burst'):
-            marks={'flamer/Flame':(0,1,2),'m60/Single':(0,),'m60/Burst':(0,2,4)}[key]
+        if key in ('heavy/Flame','heavy/Single','heavy/Burst'):
+            marks={'heavy/Flame':(0,1,2),'heavy/Single':(0,),'heavy/Burst':(0,2,4)}[key]
             if any((len(c)>2)!=(i in marks) for i,row in enumerate(frames) for c in row):
                 raise ValueError('Incorrect emission timing')
         if key=='rocketLauncher/Launch':

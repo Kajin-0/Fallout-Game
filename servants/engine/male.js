@@ -558,11 +558,11 @@ const maleMotion = (() => {
  }
  function discharge(g,skin,row,pose,h,a){
   if(!a?.contact||a.kind!=='pistol'||a.result?.fumble)return;
-  if(pose.startsWith('@flamer/Flame:')){
+  if(pose.startsWith('@heavy/Flame:')){
    window.actorTakes.jet(g,a,skin,row,pose,h,origin());
    return;
   }
-  if(pose.startsWith('@m60/Burst:')||pose.startsWith('@m60/Single:')){
+  if(pose.startsWith('@heavy/Burst:')||pose.startsWith('@heavy/Single:')){
    if(Number(pose.split(':')[1])<2*a.mode.shots)window.actorTakes.discharge(g,skin,row,pose,h);
    return;
   }

@@ -41,7 +41,7 @@ def render(root, folder, dest, actor, keys, scale, sample):
     b.ppm*=scale
     stamp=receipt(rig,b)
     flash=file_hash(Path(__file__).with_name('emission.py'))
-    stamp['overlay']={p.name:file_hash(p) for p in (Path(__file__),Path(__file__).with_name('armory.py'),
+    stamp['overlay']={p.name:file_hash(p) for p in (Path(__file__),Path(__file__).with_name('launcher_prop.py'),
                                                         Path(__file__).with_name('prop_registry.py'))}
     n=cached=0
     for key in keys:
@@ -53,11 +53,11 @@ def render(root, folder, dest, actor, keys, scale, sample):
         pick=sample if sample else list(range(len(take)))
         frames=[take[i] for i in pick]
         sig=digest([stamp,key,entry['revision'],pick,flash] if key in LIGHT else [stamp,key,entry['revision'],pick])
-        if key.startswith(('flamer/','m60/')):
+        if key.startswith('heavy/'):
             sig=digest([sig,file_hash(Path(__file__).with_name('support_props.py'))])
         if key.startswith('rocketLauncher/'):
             sig=digest([sig,file_hash(Path(__file__).with_name('launcher_prop.py'))])
-        if key=='flamer/Flame':
+        if key=='heavy/Flame':
             sig=digest([sig,plume.source(),file_hash(Path(__file__).with_name('fire_stream.py'))])
         if key=='rocketLauncher/Launch':
             sig=digest([sig,plume.source()])
@@ -70,7 +70,7 @@ def render(root, folder, dest, actor, keys, scale, sample):
             continue
         result,images=bake(rig,b,key,frames)
         render_light(b,key,frames,result,images)
-        if key=='flamer/Flame':
+        if key=='heavy/Flame':
             fire_stream.render(b,key,frames,result,images)
         if key=='rocketLauncher/Launch':
             plume.render(b,key,frames,result,images)
@@ -82,7 +82,7 @@ def render(root, folder, dest, actor, keys, scale, sample):
         page=pack(dest/(prefix+'-'+sig[:12]+'.webp'),images)
         result.update(signature=sig,actor=actor,key=key,revision=entry['revision'],atlas=page,
                       clock=entry['clock'],verification=stamp,keys=pick,partial=bool(sample),
-                      prop='ripper' if key.startswith('knife/') else key.split('/')[0])
+                      prop=key.split('/')[0])
         tmp=index.with_suffix('.new')
         tmp.write_text(encode(result)+'\n')
         tmp.replace(index)
