@@ -19,7 +19,7 @@ function setup(){
  CanvasRenderingContext2D.prototype.drawImage=function(src,...args){
   const a=window.partyAudit;
   if(inside&&a&&emitted&&this===ctx&&src.src?.includes('/takes/')&&
-     (emitted.startsWith('@heavy/')||emitted.startsWith('@rocketLauncher/'))){
+     (emitted.startsWith('@heavy/')||emitted.startsWith('@rocketLauncher/')||emitted.startsWith('@minigun/Burst:'))){
    a.log.lights.push([a.n,a.cp.skin,a.cp.dir,emitted,true,...args.slice(0,4)]);
   }
   return image.call(this,src,...args);
@@ -136,7 +136,7 @@ async function main(){
   await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
   for(const actor of members.split(','))for(const armor of gear.split(','))for(const id of ids.split(','))
   for(const d of [...dirs].map(Number))for(const hz of rates.split(',').map(Number)){
-   if(!capture&&['m60','flamer','rocketLauncher','ripper'].includes(id)){
+   if(!capture&&['m60','flamer','rocketLauncher','ripper','vindicatorMinigun'].includes(id)){
     await p.evaluate(({actor,armor,id})=>{
      const skin=armor==='-'?COMPANION_ROSTER_2274[actor].skin:goods[armor].skin;
      return window.actorTakes?.prepare(skin,id);
@@ -181,6 +181,21 @@ async function main(){
      const cells=[...new Set(row.poses.slice(k).map(r=>r[2]).filter(p=>String(p).startsWith(strip)))];
      assert.deepEqual(cells.slice(0,6),Array.from({length:6},(_,i)=>strip+(i+first)));
      assert.equal(row.poses.at(-1)[2],blade?'@knife/Thrust:0':'spear/Ready:0');
+     continue;
+    }
+    if(id==='vindicatorMinigun'){
+     const strip='@minigun/Burst:';
+     assert.equal(shots,5);
+     assert.equal(row.poses[k][2],strip+'0');
+     const flashes=[...new Set(row.lights.map(v=>v[3]))];
+     assert.deepEqual(flashes,[0,2,4,6,8].map(i=>strip+i));
+     assert.equal(row.poses.at(-1)[2],'@minigun/Idle:0');
+     if(hz>=60){
+      assert.deepEqual(poses.filter(v=>String(v).startsWith(strip)),
+        Array.from({length:10},(_,i)=>strip+i));
+      assert.deepEqual(poses.filter(v=>String(v).startsWith('@minigun/Lower:')),
+        [0,1,2,3].map(i=>'@minigun/Lower:'+i));
+     }
      continue;
     }
     if(['m60','flamer','rocketLauncher'].includes(id)){

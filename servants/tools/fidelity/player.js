@@ -357,6 +357,14 @@ function registeredTakes(registry,styled=false){
     if(name!=='rocketLauncher/Launch'||i)cells.push([key(name,i),ms]);
    });
   }
+  // The party volley has only .41 seconds after contact. At the
+  // five-round cap, fitting the slower return first skips a flash
+  // at 25 Hz. Give the alternating pairs through the last flash two
+  // exposures each, then one each to the dark key and four lowers.
+  // Only relative weights change. The action owns the deadline.
+  if(rotary(id)&&shots===5&&cells.length===14){
+   cells.forEach((cell,i)=>{cell[1]=i<9?2:1});
+  }
   const ms=cells.reduce((n,c)=>n+c[1],0);
   const shot={mode:{weapon:id,shots},target,skin:t.skin,cells,ms};
   firing.set(shot,t.skin);

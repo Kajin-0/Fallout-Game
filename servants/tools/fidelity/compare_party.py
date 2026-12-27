@@ -37,11 +37,11 @@ def compare(baseline,candidate):
             assert shots==0 and not b['lights']
             assert a['poses'][n][2]==(0 if weapon=='ripper' else 'spear/Ready:0')
             assert b['poses'][n][2].endswith(':4' if weapon=='ripper' else ':3')
-        elif weapon in ('flamer','m60','rocketLauncher'):
+        elif weapon in ('flamer','m60','rocketLauncher','vindicatorMinigun'):
             # The heavy strip carries its own illuminated cells and
             # exhaust, independent of the native rifle's flash clock.
             assert b['lights'] and b['lights'][0][0]==n
-            cells={'m60':[0,2,4],'flamer':[0,1,2],'rocketLauncher':[1,2,3,4,5]}[weapon]
+            cells={'vindicatorMinigun':[0,2,4,6,8],'m60':[0,2,4],'flamer':[0,1,2],'rocketLauncher':[1,2,3,4,5]}[weapon]
             indices=[]
             for step,actor,face,pose,drawn,x,y,w,h in b['lights']:
                 assert actor==b['skin'] and face==d and drawn and w>0 and h>0
