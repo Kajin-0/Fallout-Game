@@ -76,7 +76,7 @@ function setup(){
    if(!here)throw Error('No open combat ring');
    const from=here.near.find(n=>toward(n.x-here.x,n.y-here.y)===d);
    if(!from)throw Error('No adjacent cell '+d);
-   Object.assign(t,{moved:true,x:here.x,y:here.y,cell:here});
+   Object.assign(t,{moved:true,x:here.x,y:here.y,cell:here,dir:d});
    syncNpcVisual(t);
    Object.assign(player,{x:from.x,y:from.y,cell:from});
   }
@@ -179,6 +179,7 @@ async function main(){
     assert.equal(r.impacts.length,1);
     const [,kind,,,,,hit,,,,hp]=r.impacts[0];
     assert.equal(kind,'punch');assert.equal(hit,route!=='evade');
+    if(d!==null)assert.equal(r.states[r.impacts[0][0]][16],d);
     assert.equal(hp===0,route==='kill');
    }
   }

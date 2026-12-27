@@ -2889,17 +2889,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
   if(skin==='Radscorpion'&&typeof adultFrames31==='object'&&art.rad){
     const sc=t.scale||0.90,z=adultScale31()*sc;
     const r=((row%6)+6)%6;
-    let frame=adultFrames31.hit[r][5];
-    if(t.dead){
-      const ft=t.fallT??1;
-      frame=ft<.44?adultFrames31.back[r][0]:adultFrames31.pool[r][0];
-    }else if(t.attackPose){
-      frame=adultFrames31.strike[r][3];
-    }else if(t.hitT>0){
-      frame=adultFrames31.hit[r][2];
-    }else if(t.movingPose){
-      frame=adultFrames31.walk[r][(t.movingPose-1)%8];
-    }
+    const {frame,mirror,spread}=districtPose31(t,r);
     const [sx,sy,w,fh,px,py]=frame;
     const hoverAttack=!t.dead&&isHovered&&(yardMode16==='attack'||field.classList.contains('attack-mode')||inBattle());
     const hoverCmd=!t.dead&&isHovered&&!hoverAttack&&(yardMode16==='command'||shiftPeek16);
@@ -2908,7 +2898,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
     if(!t.dead){
       g.save();g.translate(0,adultGround31*z);g.scale(1,.32);glow(0,-8,88*z,'#140b03',.72);g.restore();
     }
-    g.scale(z,z);
+    g.scale(mirror?-z:z,z);
     if(!radShadows.has(frame)){
       const shade=document.createElement('canvas');shade.width=w;shade.height=fh;
       const sg=shade.getContext('2d');
@@ -2917,9 +2907,10 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
       radShadows.set(frame,shade);
     }
     if(!t.dead&&g===ctx){
-      g.save();g.transform(1,.015,-.53,.24,0,adultGround31*.76);g.globalAlpha=.44;
+      g.save();g.transform(1,.015,mirror?.53:-.53,.24,0,adultGround31*.76);g.globalAlpha=.44;
       g.drawImage(radShadows.get(frame),-px,-py);g.restore();
     }
+    if(spread&&spread<1)adultPool31(g,r,w,fh,spread);
     const drawR=()=>combatPages.blit(g,art.rad,sx,sy,w,fh,-px,-py,w,fh);
     if(hoverAttack){
       g.shadowColor='#ff1c0a';g.shadowBlur=4;
@@ -5272,6 +5263,67 @@ function positionFoe(){
   el.style.width=(w*scale+6)+'px';
   el.style.height=(h*scale+6)+'px';
 }
+// The gate and district adults use the same registered atlas. Select
+// exposures on their native attack clocks, independent of screen origin.
+function adultAttack31(a,sting){
+  const age=a.t-a.wind;
+  if(age<0)return Math.min(2,Math.floor(3*a.t/a.wind));
+  if(!sting)return Math.max(0,4-Math.floor(7*age/(a.span-a.wind)));
+  if(age<.075)return 3;
+  return Math.min(10,4+Math.floor((age-.075)*7/(a.span-a.wind-.075)));
+}
+function adultDuck31(age){
+  const i=age<0?Math.floor(Math.max(0,1+age/.145)*4):4-Math.floor(age/.057);
+  return Math.max(0,Math.min(4,i));
+}
+// Only one fall strip was authored. Retain the gate's NW and reflected
+// NE views, with the appropriate directional hit strip elsewhere.
+function adultDrop31(pose,row,n){
+  if(n>=8)return pose('back',0);
+  if(row===0||row===5)return pose('fall',n,0,row===0);
+  return pose('hit',[3,2,1,0,0,1,2,2][n]);
+}
+function adultDeath31(pose,row,time,down,poolTime){
+  if(time<.40&&!down)return adultDrop31(pose,row,Math.floor(time*20));
+  if(time<poolTime)return pose('back',0);
+  if(time<poolTime+.28){
+    const stage=Math.min(3,Math.floor((time-poolTime)/.07));
+    if(row===0||row===5)return pose('bleed',stage,0,row===0);
+    return {...pose('pool',0),spread:[.36,.62,.84,1][stage]};
+  }
+  return pose('pool',0);
+}
+function adultPool31(g,row,w,h,spread){
+  // Reveal the directional pool under the stationary shell.
+  const [u,v,bw,bh,bx,by]=adultFrames31.back[row][0];
+  combatPages.blit(g,art.rad,u,v,bw,bh,-bx,-by,bw,bh);
+  g.beginPath();g.ellipse(0,0,w*.87*spread,h*.95*spread,0,0,2*Math.PI);g.clip();
+}
+function districtPose31(t,row){
+  const a=state.combat.action;
+  const pose=(name,i,r=row,mirror=false)=>({frame:adultFrames31[name][r][i],mirror});
+  if(t.dead){
+    const time=t.fallT??1;
+    if(reduced)return pose(time<.44?'back':'pool',0);
+    return adultDeath31(pose,row,time,false,.44);
+  }
+  if(t.attackPose){
+    if(!reduced&&a?.kind==='npcPunch'&&a.attacker===t){
+      return pose(a.radSting?'strike':'dodge',adultAttack31(a,a.radSting));
+    }
+    return pose('strike',3);
+  }
+  if(!reduced&&a?.target===t&&(unarmed(a.kind)||a.kind==='pistol')){
+    const age=a.t-a.wind,outcome=a.result||a.pending;
+    if(outcome&&!outcome.hit&&!outcome.fumble&&age>=-.145&&age<.285){
+      return pose('dodge',adultDuck31(age));
+    }
+    if(a.contact&&outcome?.hit&&age>=0&&age<.305)return pose('hit',Math.floor(age/.061));
+  }
+  if(t.hitT>0)return pose('hit',reduced?2:Math.min(5,Math.floor(6*(1-t.hitT/.28))));
+  if(t.movingPose)return pose('walk',(t.movingPose-1)%8);
+  return pose('hit',5);
+}
 function adultPose31(c){
   const f=c.foe,a=c.action,row=adultRow31(f),dir=facing(),h=armorSize;
   const clamp=n=>Math.max(0,Math.min(1,n));
@@ -5281,23 +5333,12 @@ function adultPose31(c){
   });
   const idle=()=>pose('hit',5);
   const back=()=>pose('back',0);
-  // The strip looks NW. Reflect for NE, retain authored aspect in every other view.
-  const rear=row===0||row===5;
-  function drop(n){
-    if(n>=8)return back();
-    if(rear)return pose('fall',n,0,row===0);
-    return pose('hit',[3,2,1,0,0,1,2,2][n]);
-  }
+  const drop=n=>adultDrop31(pose,row,n);
   if(!f.hp){
     const time=!c.active?1:a?.kind==='fall'?(a.offset||0)+a.t:(f.fallT??1);
-    const p=time<.40&&!f.downAtDeath31?drop(Math.floor(time*20)):time<.46?back():pose('pool',0);
+    const p=adultDeath31(pose,row,time,f.downAtDeath31,.46);
     // Same death clock through strike recovery and the dedicated fall action.
     p.x=f.x+(x-f.x)*(1-clamp(time/.32));
-    if(time>=.46&&time<.74){
-      const stage=Math.min(3,Math.floor((time-.46)/.07));
-      if(rear)Object.assign(p,{frame:adultFrames31.bleed[0][stage],name:'bleed',i:stage,mirror:row===0});
-      else p.spread=[.36,.62,.84,1][stage];
-    }
     return p;
   }
   if(f.prone){
@@ -5314,15 +5355,14 @@ function adultPose31(c){
     const u=clamp(a.t/a.wind),v=clamp(age/(a.span-a.wind));
     // Frame 3 is the forward snap. Contact and audio use the same action clock.
     const sting=a.kind==='sting';
-    const i=age<0?Math.min(2,Math.floor(u*3)):age<.075?3:Math.min(10,4+Math.floor((age-.075)*7/(a.span-a.wind-.075)));
+    const i=adultAttack31(a,sting);
     const drive=reduced?0:age<0?u*u:Math.max(0,1-v*1.65)**2;
-    const step=sting?0:age<0?Math.floor(3*u):Math.max(0,4-Math.floor(v*7));
     // The larger claw and stinger now span most of the gap themselves.
     // Drive only the remaining distance without changing combat reach.
     const side=row===1||row===4;
     const reach=adultScale31()*(side?(sting?114:120):(sting?57:64));
     const gap=Math.abs(f.x-player.x)+2*duelOffset();
-    return pose(sting?'strike':'dodge',sting?i:step,row,false,
+    return pose(sting?'strike':'dodge',i,row,false,
                 -dir*Math.max(0,gap-reach)*drive,(player.y-f.y)*drive*.68);
   }
   if(!unarmed(a.kind)&&a.kind!=='pistol')return idle();
@@ -5331,8 +5371,7 @@ function adultPose31(c){
   if(!outcome)return idle();
   if(!outcome.hit){
     if(outcome.fumble||age<-.145||age>=.285)return idle();
-    const i=age<0?Math.floor(clamp(1+age/.145)*4):4-Math.floor(age/.057);
-    const duck=Math.max(0,Math.min(4,i));
+    const duck=adultDuck31(age);
     return pose('dodge',duck,row,false,reduced?0:dir*h*.025*duck,0);
   }
   if(age<0||!a.contact)return idle();
@@ -5370,13 +5409,7 @@ function scorpion(){
   ctx.save();ctx.transform(1,.015,p.mirror?.53:-.53,.24,0,adultGround31*.76);ctx.globalAlpha=.46;
   ctx.drawImage(radShadows.get(p.frame),-px,-py);ctx.restore();
   const draw=()=>combatPages.blit(ctx,art.rad,sx,sy,w,h,-px,-py,w,h);
-  if(p.spread&&p.spread<1){
-    // The moving blood strip has only one angle. Reveal the appropriate
-    // directional pool under the stationary shell in its other four views.
-    const [u,v,bw,bh,bx,by]=adultFrames31.back[p.row][0];
-    combatPages.blit(ctx,art.rad,u,v,bw,bh,-bx,-by,bw,bh);
-    ctx.beginPath();ctx.ellipse(0,0,w*.87*p.spread,h*.95*p.spread,0,0,2*Math.PI);ctx.clip();
-  }
+  if(p.spread&&p.spread<1)adultPool31(ctx,p.row,w,h,p.spread);
   if(f.hp&&tracked==='enemy'&&(c.active||yardMode16==='attack'||field.classList.contains('attack-mode'))){
     ctx.shadowColor='#ff1c0a';ctx.shadowBlur=3;
     for(const [dx,dy] of [[-2,0],[2,0],[0,-2],[0,2]]){
