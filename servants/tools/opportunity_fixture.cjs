@@ -205,6 +205,15 @@ function conditions(t,r){
     q.hunter={burnCard:'splitPot',tellKin:'secondFee',safeAngle:'backstop'}[id]
   }
   if(id==='pouch'){s.murderStage=1;s.murderClues={doorLog:true,knife:true,autopsy:true};s.patronCharterFound=true;b.patronCharter=d.felt=1}
+  if(id==='mirrorType')d.pillow=d.bedTerms=1
+  if(id==='secondShift')d.pillow=1
+  if(id==='footCloth')d.evens=1
+  if(one('counterbag underBed')){s.metBram=true;d.hoist=1}
+  if(id==='reliefList')s.tomaSaved=s.tomaSpokeStacks=true
+  if(id==='unspool')d.shipNoise=1
+  if(id==='steadyLatch')s.griggsPacified=true
+  if(id==='rinsePattern'){s.murderStage=1;b.probateBadge=1}
+  if(id==='warmLine')d.twoBeats=1
   if(id==='gentle')s.rep.vaultCity=1
 }
 function build(r,opts={}){

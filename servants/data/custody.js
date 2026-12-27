@@ -74,7 +74,7 @@
   ]);
   const safe=c=>c.dead('correctionsGuard',downtown)||c.s.barkusDistracted||c.skill('sneak')>=55;
   add('forceFieldEmitter',[
-    {...free,id:'roller',when:c=>captive(c)&&safe(c)&&c.d.bootknife,stat:['AG',6],
+    {...free,id:'roller',when:c=>captive(c)&&safe(c)&&(c.d.bootknife||c.d.fineCatch),stat:['AG',6],
       ask:'Catch the roller the instant Della drives the buckle under it.',simple:'Grab when she kicks.',
       line:'Your nails catch on steel. Della is already through, limping on one stocking foot. The shutter rolls all the way up.'},
     {...free,id:'yellow',when:c=>captive(c)&&safe(c),skill:['energyWeapons',29],roll:['energyWeapons',35],
@@ -121,7 +121,7 @@
   journals.push(c=>c.met.prisonerJora && !c.s.joraFreed && !c.s.dornResolved && {
     title:'The woman in Cell B',done:false,failed:!aliveInCell(c),
     note:!aliveInCell(c)?'Della died in detention.':c.d.dummy?'Two yellow squares. One guard who likes to explain.':
-      c.d.bootknife?'Della can pry up the roller. Keep the guard off it.':'Della wants out. Barkus keeps the key on him.'
+      c.d.bootknife||c.d.fineCatch?'Della can pry up the roller. Keep the guard off it.':'Della wants out. Barkus keeps the key on him.'
   });
   function aliveInCell(c) {return !c.dead('prisonerJora',downtown);}
   greetings.push((c,id)=>{

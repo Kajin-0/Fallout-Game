@@ -3007,7 +3007,7 @@ window.initServantsModule = function initServantsModule() {
         return localTalk('tomaStacks', 'The Stacks   /   Toma (Alive)', 'Toma', 'LongHairJacket',
           (window.DistrictLife.rescueMemory(life.current()) + ' ').trimStart() +
           (first?'Sneed owes me a coat. Tell him it’s yours. He keeps tools by the cellar barrel. And that courier in ’68? I saw him sell Connar’s timetable. It wasn’t one of us.'
-            : s.coatClaim?'Looks better on you. Stay out of sight.':'Tell Sneed I sent you. He’ll remember the coat.'),
+            : s.coatClaim==='welt'||s.coatClaim==='relief'?'You left him the coat. He’ll turn it twice before he sells it.':s.coatClaim?'Looks better on you. Stay out of sight.':'Tell Sneed I sent you. He’ll remember the coat.'),
           [['“Stay safe by the fire, Toma.”', hide, 'good']]);
       }
       if (id === 'noticeBoard') {

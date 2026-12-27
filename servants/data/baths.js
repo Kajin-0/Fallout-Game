@@ -9,6 +9,8 @@
   const help=c=>open(c) && c.d.pillow;
   const credit={quest:'bed',xp:60,reason:'settling Edie’s rent',apply:c=>{c.d.pegHeld=0;}};
   const fates={
+    mirrorType:'Ione’s son lost a pigeon loft. Edie got her own room.',
+    secondShift:'Edie sews for the dead. The clinic sees she gets a bunk.',
     windowSleep:'I stayed up with Ione’s boy. Edie got the little room and a key of her own.',
     wringer:'Tessa took mornings. Edie has the bed until payday.',
     peg:'The basted coat is still on the step. The dresser spent the night outside.',
