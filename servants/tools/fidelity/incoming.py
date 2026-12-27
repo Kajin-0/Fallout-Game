@@ -132,6 +132,21 @@ def carry_hits(root,base,vault,waist,launcher,spears,out,actors,equipment):
                        original=None if name=='T51b' else [142,[6,7]])
             entries[k]=dict(mode='armed hit',revision=revision(take),clock=clock,
                             source=[revision(t) for t in body],rest=pose,weapon=revision(original))
+        if name=='T51b':
+            dodge=sources['free/Dodge']
+            if revision(dodge)!='fad59d83bc7e44f287158621eda4982a50203719ece7e0cd66a15da79074149d':
+                raise ValueError('Expected the eight existing T-51b evasive keys')
+            k='huntingRifle/Dodge'
+            samples=[]
+            for i,point in enumerate(dodge):
+                body,info=act(q,k,original[0],point,i)
+                info.update(ms=62.5,event=None)
+                samples.append((body,info))
+            take=tracks[k]=collect(samples,'Plated evasion with registered carry')
+            clock=dict(ms=[62.5]*len(take),events={},cadence='F04 .5 s miss response',
+                       reference_ms=None,original=None)
+            entries[k]=dict(mode='plated evasion',revision=revision(take),clock=clock,
+                            source=[revision(dodge)],rest=pose,weapon=revision(original))
         dest=out/name
         if dest.exists():raise FileExistsError(dest)
         write_takes(dest,tracks)

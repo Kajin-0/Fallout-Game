@@ -121,10 +121,11 @@ def stage(dest,combat,folder,actors,extras,styles=None,animals=None,workwear=Non
                     if expected.get(key)!=len(frames) or any(c[0][6]!=127.5 for row in frames for c in row):
                         raise ValueError('Unexpected civilian strip')
             if name=='T51b':
-                if group!=['huntingRifle/React']:raise ValueError('Unregistered heavy actor')
-                frames=extra[group[0]]['frames']
-                if len(frames)!=4 or any(c[0][6]!=123 for row in frames for c in row):
-                    raise ValueError('Incorrect plated scale or reaction')
+                for key in group:
+                    frames=extra[key]['frames']
+                    expected={'huntingRifle/React':4,'huntingRifle/Dodge':8}
+                    if len(frames)!=expected.get(key) or any(c[0][6]!=123 for row in frames for c in row):
+                        raise ValueError('Incorrect plated scale or reaction')
             target.update(extra)
             result['takes'].update(files)
     for name,actions in bank.items():

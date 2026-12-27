@@ -23,6 +23,7 @@ def pair(before,after,route):
     graphics={'motion','poses','lights','marks','beams','sources'}
     for k in (before.keys() | after.keys())-graphics:
         assert before[k]==after[k],(key,k)
+    plated=after['skin']=='T51b' and after['weapon'] in ('huntingRifle','laserRifle','combatShotgun')
     civilian=after['skin']=='Peasant' and after['weapon'] in (None,'huntingRifle')
     for n,(old,new) in enumerate(zip(before['poses'],after['poses'],strict=True)):
         if route=='target' and civilian and str(new[0]).startswith('@'):
@@ -49,15 +50,14 @@ def pair(before,after,route):
                 before=[r[1] for r in before['motion']],after=[r[1] for r in after['motion']])
     if route=='armedEvade':
         changes=[q[0] for q in after['motion'] if '/Dodge:' in str(q[1])]
-        if civilian or after['skin'] in ('Vault','Metal','Jacket','Leather','Combat'):
+        if civilian or plated or after['skin'] in ('Vault','Metal','Jacket','Leather','Combat'):
             assert changes and changes[0]<after['impacts'][0][0]<changes[-1]
         else:
             assert not changes
         result.update(item=after['weapon'],style=after['style'],evaded_at=changes)
     elif route=='target':
         changes=[q[0] for q in after['motion'] if str(q[1]).startswith('@') and '/React:' in str(q[1])]
-        if civilian or after['skin'] in ('Vault','Metal','Jacket','Leather') or (
-            after['skin']=='T51b' and after['weapon'] in ('huntingRifle','laserRifle','combatShotgun')):
+        if civilian or plated or after['skin'] in ('Vault','Metal','Jacket','Leather'):
             assert changes and changes[0]==after['impacts'][0][0]
         else:
             assert not changes

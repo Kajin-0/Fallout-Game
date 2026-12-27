@@ -249,6 +249,7 @@ async function main(){
    console.log(r.skin,d,hz,JSON.stringify(r.impacts),r.motion.map(x=>x[1]).join(' '));
    if(process.env.PROBE)continue;
    const civilian=r.skin==='Peasant'&&(!r.weapon||r.weapon==='huntingRifle');
+   const plated=r.skin==='T51b'&&['laserRifle','combatShotgun','huntingRifle'].includes(r.weapon);
    if(route==='topple'){
     const [j,kind,,,,,hit,,critical,,hp]=r.impacts[0];
     assert.equal(kind,'punch');assert(hit&&critical&&hp>0);assert.equal(r.attack,'Haymaker');
@@ -269,7 +270,7 @@ async function main(){
     assert(t>=wind&&t-wind<1/hz+1e-6);
     assert.equal(r.rounds,r.left);
     const frames=r.motion.filter(x=>String(x[1]).includes('/Dodge:'));
-    if(!candidate||process.env.UNAVAILABLE||!civilian&&!['Vault','Jacket','Leather','Metal','Combat'].includes(r.skin)){
+    if(!candidate||process.env.UNAVAILABLE||!civilian&&!plated&&!['Vault','Jacket','Leather','Metal','Combat'].includes(r.skin)){
      assert.equal(frames.length,0);
      continue;
     }
@@ -290,8 +291,7 @@ async function main(){
     assert.equal(r.rounds,r.left);
     if(!candidate)continue;
     const prior=r.skin==='Combat';
-    const supported=civilian||['Vault','Jacket','Leather','Metal'].includes(r.skin)||
-      r.skin==='T51b'&&['laserRifle','combatShotgun','huntingRifle'].includes(r.weapon);
+    const supported=civilian||plated||['Vault','Jacket','Leather','Metal'].includes(r.skin);
     const family=!r.weapon?'free':['pistol','pistol223','plasmaPistol'].includes(r.weapon)?'pistol':
       r.weapon==='smg10'?'smg10':'huntingRifle';
     const frames=r.motion.filter(x=>String(x[1]).includes('/React:'));
