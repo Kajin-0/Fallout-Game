@@ -62,7 +62,7 @@
       line:'The locker. All that lead and nothing behind it but a man trying to get a tape out. If it’s still in there take it to Marta before anybody else hears it.'}
   ]);
   add('tunnelLurker',[
-    {id:'loosen',skill:['traps',35],when:c=>c.d.ringThrow===1&&!c.s.griggsPacified&&!c.s.tunnelTrapDisarmed,
+    {id:'loosen',skill:['traps',35],when:c=>(c.d.ringThrow===1||c.d.drainWait)&&!c.s.griggsPacified&&!c.s.tunnelTrapDisarmed,
       ask:'“Listen to it sing. You can’t reach the catch either. Share the alcove and I’ll get your line free.”',
       simple:'“I untie. We share.”',minutes:15,set:{griggsPacified:true,tunnelTrapDisarmed:true},
       xp:65,reason:'making the north crates safe for both squatters',
@@ -87,14 +87,15 @@
     {id:'wrongCradle',skill:['bigGuns',32],when:underground,discovery:'watch',
       ask:'“Those long shadows in the east tower. Feedboxes. That lookout has help.”',simple:'“Two there. See?”',
       line:'A loader. I saw the rifleman. Didn’t see a loader. Give me a minute to get somebody to count heads again.',later:'cradle'},
-    {id:'slowThrow',skill:['throwing',36],when:c=>underground(c)&&c.d.wrongCradle,
+    {id:'slowThrow',skill:['throwing',36],when:c=>underground(c)&&c.d.wrongCradle&&!c.dead('vexStacks','stacksTenements')&&c.p.clockMin+15<c.book.due?.cradle,
       ask:'“I can get a warning over the mesh without ringing the tower.”',
       simple:'“Throw it over.”',minutes:15,roll:['throwing',38],rep:{stacks:1},
       line:'The cloth’s down by the last house. Somebody’s got it. Good. They know to wait for two changes of watch now.',
       fail:{heat:1,line:'That’s the captain’s roof. We’ll have to do it on foot.'}}
   ]);
   news.set('cradle',{where:'stacksTenements',after:120,return:true,unless:c=>c.dead('vexStacks')||c.dead('walker21','processingGate'),
-    note:c=>c.d.slowThrow===1?'Vex gives two fingers back. The families waited.':'Vex missed the second man. Somebody in the wash house has a bloody ear.',rep:{}});
+    note:c=>c.d.bareFeet?'The last family has got through. Vex shows you the path they took. All the way along the wall, just above your head.':
+      c.d.slowThrow===1?'Vex gives two fingers back. The families waited.':'Vex missed the second man. Somebody in the wash house has a bloody ear.',rep:{}});
   add('prisonerJora',[
     {id:'fall',skill:['unarmed',59],when:waiting,discovery:'cage',
       ask:'“You know how to fall. If the guard sees you go down, will he come in?”',

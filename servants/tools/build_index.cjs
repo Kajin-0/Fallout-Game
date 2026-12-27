@@ -64,6 +64,7 @@ ${shell}
 <script src="data/lessons.js"></script>
 <script src="data/rounds.js"></script>
 <script src="data/hearsay.js"></script>
+<script src="data/salvage.js"></script>
 <script src="data/dialogs.js"></script>
 <script src="engine/core.js"></script>
 </body>

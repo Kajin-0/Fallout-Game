@@ -53,7 +53,7 @@ function conditions(t,r){
   if(id==='softThumb')s.heat=2
   if(id==='plated')b.enclaveFragment=1
   if(id==='loosen')d.ringThrow=1
-  if(id==='slowThrow')d.wrongCradle=1
+  if(id==='slowThrow'){d.wrongCradle=1;t.c.book.due={cradle:p.clockMin+120}}
   if(id==='redRag')d.fall=b.shot=1
   if(id==='kiln'){s.valerieTrust=true;b.smallCell=1}
   if(id==='leftHook')d.teamWrist=1
@@ -279,6 +279,16 @@ function conditions(t,r){
     if(id==='wardLesson'){s.valerieTrust=true;b.connarKey=1}
   }
   if(r.rumor)d[r.rumor]=1
+  if(r.failed){
+    conditions(t,life.rows.get(r.failed))
+    d[r.failed]=-1
+    if(id==='torchPost')b.smallCell=1
+    if(id==='pinkMatter')s.jammed={drawer09:true}
+    if(id==='unwind')s.griggsPacified=true
+    if(id==='ownUp')s.burned={kinPay:true}
+    if(id==='backStitch')s.caughtBy={barracksServant:true}
+  }
+  if(id==='loanReturn')d.rentRelay=1
   if(id==='gentle')s.rep.vaultCity=1
 }
 function build(r,opts={}){

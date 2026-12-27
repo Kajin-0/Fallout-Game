@@ -160,7 +160,7 @@
     note:'Vance has a fistful of warm lamp fuses. He is asking about the missing crew.'});
   greetings.push((c,id)=>{
     if (id==='cook' && c.d.readAloud) return 'Tessa read it twice. We’ve got the dates.';
-    if (id==='fitter' && c.d.line) return 'No safety line? Nobody tell the short ones.';
+    if (id==='fitter' && c.d.line===1) return 'No safety line? Nobody tell the short ones.';
     if (id==='walker21' && c.d.glow) return 'Clean cut. Even the lookout kept his night sight.';
     if (id==='followersMedic' && c.d.boiler) return 'Hot wash, no gun. I suppose we’ll bury the next runner in a clean shirt.';
     if (id==='keeper' && c.d.rollGrate) return 'You owe me a piece of floor.';
