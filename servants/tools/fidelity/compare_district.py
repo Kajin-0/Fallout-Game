@@ -1,0 +1,78 @@
+"""Compare isolated district encounters. Read two qa_district traces.
+
+Check the state at every tick including the impact, actor position,
+poison, guard, ammo and sound. Compare the real projected pivot even
+when a pose uses canvas translation and the control uses explicit XY.
+"""
+import argparse
+import json
+import math
+from pathlib import Path
+
+
+def beam_error(run):
+    if not run.get('beams'):
+        return None
+    n=run['impacts'][0][0]
+    x,y=next(v[1:] for v in run['marks'] if v[0]==n)
+    return max(math.hypot(px-x,py-y) for _,px,py,*rest in run['beams'])
+
+
+def pair(before,after,route):
+    key=(after['id'],after['skin'],after['d'],after['hz'])
+    graphics={'motion','poses','lights','marks','beams'}
+    for k in (before.keys() | after.keys())-graphics:
+        assert before[k]==after[k],(key,k)
+    for old,new in zip(before['poses'],after['poses'],strict=True):
+        if route not in ('kill',):
+            assert old[1:]==new[1:],(key,old,new)
+        else:
+            # Build 33 supplies the NW drop and its registered NE reflection.
+            assert old[2:4]==new[2:4] and old[5]==new[5] and abs(old[4])==abs(new[4])
+            strip=new[0].split('/')[0] in ('bleed','fall')
+            if strip:
+                assert old[1] in (0,5) and new[1]==0
+                assert (new[4]<0)==(old[1]==0)
+            else:
+                assert old[1:]==new[1:]
+    for x,y in zip(before.get('beams',[]),after.get('beams',[]),strict=True):
+        assert x[0]==y[0] and x[3:]==y[3:],(key,'Beam timing, type, endpoint or outcome')
+    result=dict(key=key,ticks=len(after['states']),impacts=len(after['impacts']),
+                before=[r[1] for r in before['motion']],after=[r[1] for r in after['motion']])
+    if route=='gun':
+        assert after['weapon']==before['weapon'] and after['rounds']==before['rounds']
+        result.update(item=after['weapon'],style=after['style'],old_px=beam_error(before),
+                      new_px=beam_error(after),flash_ticks=[v[0] for v in after['lights']])
+        if result['new_px'] is not None:
+            assert result['new_px']<.01
+        if after['skin']=='Combat':
+            assert before['poses']==after['poses']
+        else:
+            assert len(result['after'])>len(result['before'])
+    else:
+        assert result['before']!=result['after'],key
+    return result
+
+
+def compare(a,b):
+    assert a['complete'] and b['complete'] and b['candidate'] and not a['candidate']
+    assert not a['errors']+a['external']+b['errors']+b['external']
+    for k in (a.keys() | b.keys())-{'rows','candidate'}:
+        assert a[k]==b[k],k
+    route=a['route']
+    cases=[pair(x,y,route) for x,y in zip(a['rows'],b['rows'],strict=True)]
+    assert cases
+    return dict(route=route,cases=cases,matched=len(cases),
+                ticks=sum(x['ticks'] for x in cases),impacts=sum(x['impacts'] for x in cases))
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    for key in ('control','candidate','out'):
+        p.add_argument(key,type=Path)
+    args=p.parse_args()
+    data=compare(*(json.loads((d/'trace.json').read_bytes()) for d in (args.control,args.candidate)))
+    with args.out.open('x') as f:
+        json.dump(data,f,indent=1)
+        f.write('\n')
+    print(data['route'],data['matched'],'paired encounters',data['ticks'],'ticks',data['impacts'],'impacts')

@@ -1502,7 +1502,8 @@ function flash18(a){
   const age=a.t-a.wind,plasma=w.energy==='plasma',life=energyShotLife2274(a.weapon)||(plasma?.34:.26);
   if(age<0||age>=life)return;
   const att=a.attacker;
-  const sx=att.x,sy=att.y-armorSize*.62,tx=(a.wall||player).x,ty=(a.wall||player).y-armorSize*(a.wall||a.result?.hit?.56:.92);
+  const [sx,sy]=maleMotion.guardMuzzle(a)||[att.x,att.y-armorSize*.62];
+  const tx=(a.wall||player).x,ty=(a.wall||player).y-armorSize*(a.wall||a.result?.hit?.56:.92);
   drawEnergyShot2274(sx,sy,tx,ty,age,life,plasma,!!(a.wall||a.result?.hit));
   return;
  }
@@ -3018,6 +3019,19 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
       castFrame(g,skin,row,pose,gx+jitter,gy,h,id);
     }
     g.restore();
+    return;
+  }
+  // One world-space cast with its own shadow. The outline above
+  // samples the same pose without duplicating the firing light.
+  if(g===ctx&&!useLocalOrigin&&typeof pose==='string'&&t.isNpc&&
+     t!==state.companion&&maleMotion.equipped(t)){
+    drawCast(skin,row,pose,gx+jitter,gy,h,false,t.id,id);
+    const a=state.combat.action;
+    if(a?.kind==='npcShoot'&&a.attacker===t){
+      g.save();g.translate(Math.round(gx+jitter),Math.round(gy));
+      maleMotion.discharge(g,skin,row,pose,h,a);
+      g.restore();
+    }
     return;
   }
   castFrame(g,skin,row,pose,gx+jitter,gy,h,id);

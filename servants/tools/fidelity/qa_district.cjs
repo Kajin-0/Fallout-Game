@@ -7,12 +7,18 @@ const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const [file,out,route='pit',dirs='-',rates='25',actors='-']=process.argv.slice(2);
 const capture=process.env.CAPTURE==='1',candidate=process.env.CANDIDATE==='1';
 const seed=Number(process.env.ROLL||({claw:.46,evade:.94,kill:.1,bruise:.3}[route]??.18));
-const report={route,seed,capture,candidate,rows:[],errors:[],external:[]};
+const gunner=process.env.GUNNER||'redGambler';
+const report={route,seed,capture,candidate,gunner,rows:[],errors:[],external:[]};
 function setup(){
  const raf=requestAnimationFrame.bind(window);
  window.requestAnimationFrame=fn=>fn===frame?0:raf(fn);
  const paint=drawHumanCombatant,raster=castFrame,sound=audio.play.bind(audio);
- const hit=makeImpact,blit=combatPages.blit;
+ const hit=makeImpact,blit=combatPages.blit,energy=drawEnergyShot2274;
+ drawEnergyShot2274=(...args)=>{
+  const r=window.district;
+  if(r&&r.c.action?.attacker===r.t)r.out.beams.push([r.n,...args]);
+  return energy(...args);
+ };
  let inside=false;
  const cells=new Map();
  for(const [name,rows] of Object.entries(adultFrames31))rows.forEach((r,j)=>{
@@ -27,10 +33,22 @@ function setup(){
   if(r&&g===ctx&&skin===r.t.skin&&(inside||x===r.t.x&&y===r.t.y)){
    const m=g.getTransform();
    r.paint=[pose,row,m.e+m.a*x+m.c*y,m.f+m.b*x+m.d*y,h,id||''];
+   if(inside&&typeof pose==='string'){
+    const [name,i]=pose.replace(/^@/,'').split(':');
+    const mark=humanFrames[skin]?.[name]?.[i]?.[row];
+    if(mark&&mark.length>8){
+     r.out.marks.push([r.n,r.paint[2]+mark[7]*h/232.5,r.paint[3]+mark[8]*h/232.5]);
+    }
+    r.light=humanLayers[skin]?.lights?.[name+':'+i]?.[row];
+   }
   }
   return raster(g,skin,row,pose,x,y,h,id);
  };
  combatPages.blit=(g,img,u,v,...args)=>{
+  const r=window.district;
+  if(inside&&g===ctx&&r.light&&u===r.light[1]&&v===r.light[2]){
+   r.out.lights.push([r.n,u,v]);
+  }
   if(inside&&g===ctx&&img===art.rad){
    const [name,row,i]=cells.get(u+','+v)||[],m=g.getTransform();
    if(!name)throw Error('Unregistered creature frame');
@@ -57,17 +75,28 @@ function setup(){
     a.result?.damage,a.result?.critical,state.hp,r.t.hp]);
   return ok;
  };
- window.startDistrict=({route,seed,d,hz,actor,capture})=>{
+ window.startDistrict=({route,seed,d,hz,actor,capture,gunner})=>{
   window.district=null;
   restart();hide();setSize(148);state.clockMin=1330;
-  const pit=route==='pit',zone=pit?'vcSpittoon':'vcOverflowCistern';
-  const id=pit?'pitPromoter':'cisternScorp1',start=pit?[1060,737]:[650,495];
+  const pit=route==='pit',gun=route==='gun',id=gun?gunner:pit?'pitPromoter':'cisternScorp1';
+  const [zone,z]=Object.entries(SERVANTS_ZONES).find(([,v])=>v.zoneActors?.some(n=>n.id===id));
+  const src=z.zoneActors.find(t=>t.id===id);
+  // Meet each optional actor's actual story condition in the restored fixture.
+  if(id==='dornBounty')state.story.joraFreed=true;
+  if(id==='inspectorKrell')state.story.heat=4;
+  const start=gun?[src.x-185,src.y+28]:pit?[1060,737]:[650,495];
   travelToZone(zone,start,true);hide();renderScene16();
   if(ACTIVE_ZONE_ID!==zone)throw Error('District not loaded');
   const t=getNpcCombatant(id,zone),c=state.combat;
+  if(!t)throw Error('Actor absent at start '+id);
   if(actor!=='-'){
-   t.skin=actor;
-   SERVANTS_ZONES[zone].zoneActors.find(a=>a.id===id).skin=actor;
+   const [skin,weapon]=actor.split(':');
+   t.skin=src.skin=skin;
+   if(weapon){
+    if(!gun||!maleMotion.authored(weapon))throw Error('Unregistered firearm');
+    t.weapon=t._roundsFor=weapon;
+    t.rounds=goods[weapon].weapon.capacity;
+   }
   }
   if(d!==null){
    const here=activeGrid().filter(c=>c.near.length===6)
@@ -80,7 +109,7 @@ function setup(){
    syncNpcVisual(t);
    Object.assign(player,{x:from.x,y:from.y,cell:from});
   }
-  if(!isInMeleeReach(t)||t.weapon)throw Error('Wrong starting pair');
+  if(gun?!t.weapon:!isInMeleeReach(t)||t.weapon)throw Error('Wrong starting pair');
   const outgoing=['bruise','evade','kill'].includes(route);
   if(outgoing){
    unequip(state);state.active=0;
@@ -89,7 +118,8 @@ function setup(){
   }
   t.hostile=true;t.watch=false;Math.random=()=>seed;
   const out={zone,id,d,hz,skin:t.skin,x:t.x,y:t.y,px:player.x,py:player.y,
-    impacts:[],cues:[],delays:[],states:[],motion:[],poses:[]};
+    weapon:t.weapon,rounds:t.rounds,style:t.appearance,scale:t.scale,
+    impacts:[],cues:[],delays:[],states:[],motion:[],poses:[],beams:[],marks:[],lights:[]};
   window.district={t,c,n:0,hz,out,capture,queue:[]};
   if(!startCombat(false,t)||c.turn!=='player')throw Error('No player turn');
   if(outgoing)attackTarget(false,t);
@@ -106,7 +136,7 @@ function setup(){
   r.queue.sort((a,b)=>a.ms-b.ms);
   for(const cb of r.queue)if(cb.due===n)cb.fn(...cb.args);
   r.queue=r.queue.filter(cb=>cb.due>n);
-  r.paint=null;
+  r.paint=null;r.light=null;
   if(r.capture){
    if(n){
     previous=4000+(n-1)*1000/hz;
@@ -130,12 +160,13 @@ function setup(){
  };
  window.finishDistrict=()=>{
   const o=window.district.out;
+  o.left=window.district.t.rounds;
   window.district=null;
   return o;
  };
 }
 async function main(){
- assert(['pit','claw','sting','evade','bruise','kill'].includes(route));
+ assert(['pit','claw','sting','evade','bruise','kill','gun'].includes(route));
  fs.mkdirSync(out,{recursive:true});
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage']});
  try{
@@ -153,7 +184,7 @@ async function main(){
   await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
   for(const actor of actors.split(','))for(const ch of dirs)for(const hz of rates.split(',').map(Number)){
    const d=ch==='-'?null:Number(ch);
-   const box=await p.evaluate(q=>startDistrict(q),{route,seed,d,hz,actor,capture});
+   const box=await p.evaluate(q=>startDistrict(q),{route,seed,d,hz,actor,capture,gunner});
    const n=Math.ceil(hz*(['pit','claw','sting'].includes(route)?2.8:1.6));
    if(capture){
     assert.equal(report.rows.length,0);
@@ -166,7 +197,36 @@ async function main(){
    report.rows.push(r);
    console.log(r.skin,d,hz,JSON.stringify(r.impacts),r.motion.map(x=>x[1]).join(' '));
    if(process.env.PROBE)continue;
-   if(['pit','claw','sting'].includes(route)){
+   if(route==='gun'){
+    assert.equal(r.impacts.length,1);
+    const [j,kind,t,wind,id]=r.impacts[0];
+    assert.equal(id,gunner);assert.equal(kind,'npcShoot');assert.equal(wind,.32);
+    assert(t>=wind&&t-wind<1/hz+1e-6);
+    assert.equal(r.rounds-r.left,r.weapon==='smg10'?3:1);
+    if(d!==null)assert.equal(r.states[j][16],d);
+    if(!candidate)continue;
+    const family=['pistol','pistol223','plasmaPistol'].includes(r.weapon)?'pistol':
+      r.weapon==='smg10'?'smg10':'huntingRifle';
+    const at=family==='pistol'?'High:3':family==='smg10'?'Fire:1':'Fire:0';
+    // Vault's replacement pages require the registered appearance
+    // stencil alias even in district draws. Assert the exact source.
+    const bank=(r.skin==='Vault'&&family==='huntingRifle'?'@':'')+family+'/';
+    assert.equal(r.poses[j][0],bank+at);
+    const poses=r.motion.map(x=>x[1]);
+    assert(poses.length>=10&&poses.includes(bank+'Idle:0'));
+    assert(poses.every(s=>typeof s==='string'&&s.startsWith(bank)));
+    const energy=['laserRifle','plasmaPistol'].includes(r.weapon);
+    if(!energy)assert(r.lights.length>0&&r.lights[0][0]===j,'Missing discharge at contact');
+    if(energy){
+     assert(!r.lights.length);
+     if(capture){
+      assert(r.beams.length>0);
+      const [n,x,y]=r.marks.find(([n])=>n===j);
+      assert.equal(r.beams[0][0],n);
+      assert(r.beams.every(([,px,py])=>Math.hypot(px-x,py-y)<.01));
+     }
+    }
+   }else if(['pit','claw','sting'].includes(route)){
     assert.equal(r.impacts.length,2);
     for(const [j,kind,t,wind,id,sting] of r.impacts){
      assert.equal(kind,'npcPunch');assert.equal(id,r.id);assert.equal(sting,route==='sting');

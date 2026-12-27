@@ -248,12 +248,22 @@ const maleMotion = (() => {
   return !!window.mapperSession?.tactics&&inBattle()&&t.hostile&&!t.dead&&
     !!humanFrames[t.skin]&&authored(t.weapon);
  }
+ // The guard already plays a complete firearm cycle. Other armed
+ // residents have their own fitted versions of those same clips.
+ // City sheets, squad replies and companions own separate selectors.
+ function guardBanks(t){
+  if(t.skin==='Combat')return true;
+  if(!t.isNpc||t===state.companion||window.mapperSession?.tactics)return false;
+  const bank=humanFrames[t.skin],f=family(t.weapon);
+  return !!bank?.[f+'/Equip']&&!!bank[f+'/Idle']&&!!bank[f+'/Walk']&&
+   (pistol(t.weapon)?!!bank[f+'/High']:!!bank[f+'/Raise']&&!!bank[f+'/Fire']);
+ }
  function equipped(t){
-  return fieldFighter(t)||t.skin==='Combat'&&authored(t.weapon)&&family(t.weapon)!=='spear'&&
+  return fieldFighter(t)||guardBanks(t)&&authored(t.weapon)&&family(t.weapon)!=='spear'&&
     (t.hostile&&inBattle()||(guards.get(t)?.amount||0)>0);
  }
  function dress(t,dt){
-  if((t.skin!=='Combat'&&!fieldFighter(t))||t.dead||!authored(t.weapon)||family(t.weapon)==='spear')return;
+  if(t.dead||!authored(t.weapon)||family(t.weapon)==='spear'||(!guardBanks(t)&&!fieldFighter(t)))return;
   const ready=inBattle()&&t.hostile;
   const old=guards.get(t)?.amount||0;
   const amount=t.attackPose && ready ? .36 : Math.min(.36,Math.max(0,old+(ready?dt:-dt)));
@@ -294,7 +304,12 @@ const maleMotion = (() => {
    // Only some banks include a two-handed or pistol hit. Stay armed
    // through the ordinary impact jolt on outfits without that clip.
    if(t.hitT>0&&amount>.24&&humanFrames[t.skin]?.[f+'/React'])return recoil(id,t.hitT>.21||t.hitT<.07?200:201);
-   if(amount<.36&&!reduced)return equip(id,Math.min(5,Math.floor(amount/.06)));
+   if(amount<.36&&!reduced){
+    const i=Math.min(5,Math.floor(amount/.06));
+    // Match the seated support hand used by drawCast, also on the rim.
+    if(i===5&&f==='huntingRifle'&&['Metal','Leather','Jacket'].includes(t.skin))return idle(id,0);
+    return equip(id,i);
+   }
    if(t.movingPose)return frame(id,'Walk',(t.movingPose-1)%8);
    return frame(id,'Idle',0);
   }
@@ -441,6 +456,17 @@ const maleMotion = (() => {
  function origin(){
   return [Math.round(player.x-facing()*duelOffset()),Math.round(player.y)];
  }
+ // Hold the first emitted point throughout the energy packet. Later
+ // recoil frames must not move the origin of an existing projectile.
+ function guardMuzzle(a){
+  const t=a.attacker;
+  if(!t||!equipped(t))return null;
+  const key=pistol(a.weapon)?'pistol/High':family(a.weapon)+'/Fire';
+  const cell=humanFrames[t.skin]?.[key]?.[pistol(a.weapon)?3:0]?.[t.dir];
+  if(!Number.isFinite(cell?.[7])||!Number.isFinite(cell[8]))return null;
+  const s=armorSize*(t.scale||.90)/232.5;
+  return [Math.round(t.x)+cell[7]*s,Math.round(t.y)+cell[8]*s];
+ }
  function point(a,pose=attack(a),at=7){
   const skin=playerSkin(),row=heading(player.dir,player.row);
   if(a?.mode?.weapon==='rocketLauncher'||a?.mode?.weapon==='flamer'){
@@ -584,7 +610,14 @@ const maleMotion = (() => {
   overlay(g,skin,cell,h);return true;
  }
  function discharge(g,skin,row,pose,h,a){
-  if(!a?.contact||a.kind!=='pistol'||a.result?.fumble)return;
+  if(!a?.contact||a.result?.fumble)return;
+  if(a.kind==='npcShoot'){
+   if(emit(a)>=.08||goods[a.weapon]?.weapon?.energy)return;
+   const light=humanLayers[skin]?.lights[pose]?.[row];
+   if(light)overlay(g,skin,light,h,reduced?.28:1);
+   return;
+  }
+  if(a.kind!=='pistol')return;
   if(pose.startsWith('@heavy/Flame:')){
    window.actorTakes.jet(g,a,skin,row,pose,h,origin());
    return;
@@ -665,7 +698,7 @@ const maleMotion = (() => {
    sample,stop:reset
   };
  }
- return {beginFall,falling,shadeFall,gait,runningPages,readyPages,legacy,recoil,guardPose,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shotDeath,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ return {beginFall,falling,shadeFall,gait,runningPages,readyPages,legacy,recoil,guardPose,guardMuzzle,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shotDeath,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
 })();
 
 // Prepare only pages relevant to this district, off the combat path. Page
