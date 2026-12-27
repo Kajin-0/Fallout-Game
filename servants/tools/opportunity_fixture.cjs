@@ -298,6 +298,14 @@ function conditions(t,r){
       p.npcCombat={'vcSpittoon:dornBounty':{id:'dornBounty',zoneId:'vcSpittoon',dead:true,hp:0}}
     }
   }
+  if(r.after){
+    const result=life.rows.get(r.after)
+    q[result.quest]=result.id
+    if(id==='dryRibbon')s.rookBriefed=true
+    if(id==='badHarness')s.haleOutcome='talked'
+    if(id==='visitorDebt')s.joraFreed=true
+    if(id==='openSeat'){s.murderStage=2;s.murderOutcome='exposed'}
+  }
   if(id==='gentle')s.rep.vaultCity=1
 }
 function build(r,opts={}){
@@ -319,7 +327,9 @@ function build(r,opts={}){
   return {...t,zone,values,skills,traits}
 }
 function sample(r) {
-  const {c,p,s,zone,values,skills,traits}=build(r)
+  const prepared=build(r.after?life.rows.get(r.after):r)
+  if(r.after&&!prepared.choose(r.after)?.success)throw Error('Missing prerequisite '+r.after)
+  const {c,p,s,values,skills,traits}=prepared,zone=address(r.who)
   let label=c.low && r.simple||r.ask
   if(typeof label==='function')label=label(c)
   return {id:r.id,who:r.who,zone,values,skills,label,traits,armor:p.armor,lead:r.lead,lesson:r.lesson,cost:r.cost,minutes:r.minutes,

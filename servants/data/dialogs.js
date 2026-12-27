@@ -3018,6 +3018,7 @@ window.initServantsModule = function initServantsModule() {
               ['“Stay safe by the cookfire for now, Della.”', hide, 'good']
             ]);
         }
+        if(!s.dornResolved && life.contact(id,{name:'Della',skin:'Skirt',line:'I can get about. Just let me find somewhere to sit.'})) return;
         return barkNpc('stacksTenements', 'joraStacks', [
           'Never thought I’d breathe free air outside Cell B.',
           'Tell Castellano I remember every patrol guard’s face.',
@@ -3782,7 +3783,7 @@ window.initServantsModule = function initServantsModule() {
         if (!s.chemDilemma && !state.bag.autoDocMeds && s.day < 2 &&
             !(s.metLin || s.linDrain || s.linAsked || s.noticeRead || s.returnPaid === 'clinic' ||
               s.tailOutcome === 'followers' || s.patronCharterFound || s.vault8Access)) {
-          return speakAs('Medical Supply', 'Dr. Hollis', 'Vault',
+          return localTalk('permitClerk','Medical Supply', 'Dr. Hollis', 'Vault',
             'They’ll burn this whole batch tomorrow. Have you seen the fever tent outside the gate? Ask Lin what she needs.',
             [['“I’ll ask.”', hide]]);
         }

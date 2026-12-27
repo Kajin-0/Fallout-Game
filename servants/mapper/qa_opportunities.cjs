@@ -48,6 +48,17 @@ boot(async ctx=>{
         houseAction(who==='sump'?'pump':'console')
         if(who==='dispatch')btns().find(b=>label(b).startsWith('File the completed'))?.click()
       }else runZoneAction(x.zone,({rinse:'courtyardAutoDoc',drawerFelt:'patronRegistry'})[who]||who)
+      // Report the actual deed before asking about it again. Both contacts
+      // play their normal one-time hand-in before reopening their dialogue.
+      if(['newLintel','kneeDeep','lampTrial'].includes(x.id)){
+        const bell=x.id==='lampTrial'
+        const report=btns().find(b=>(bell?/Be ready for the signal/:/inspect the Gecko conduit/).test(label(b)))
+        if(!report)return 'Missing first hand-in'
+        report.click()
+        if(!(bell?state.story.bellRelayReported:state.story.conduitReported))return 'No credit'
+        if(bell)talkWalker21()
+        else shiftTalk(who)
+      }
       for(let page=0;page<6;page++){
         const b=btns().find(b=>label(b)===x.label)
         if(b&&b.clientHeight&&modal.open){
