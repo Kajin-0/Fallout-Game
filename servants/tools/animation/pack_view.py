@@ -1,4 +1,4 @@
-"""Private read-only input view for the unchanged two-edition packer.
+"""Private read-only input view for the private SFX packer.
 
 Only page files with an exact before-and-after receipt may shadow W art.
 No shared destinations or implicit output names. Run in the A01 worktree.
@@ -62,17 +62,18 @@ def main():
     p.add_argument('overlays',nargs='+',type=Path)
     a=p.parse_args()
     dest=a.input_view.resolve()
-    outputs=[a.out.resolve(),a.private.resolve()]
+    # Keep the legacy first path reserved so old callers cannot expose private audio.
+    outputs=[a.private.resolve()]
     parent=a.receipt.resolve().parent
     if parent==Path.cwd() or parent.is_relative_to(Path.cwd()):
         raise ValueError('Use a private release folder')
-    if (a.receipt.exists() or len(set(outputs))!=2 or
+    if (a.receipt.exists() or a.out.resolve()==outputs[0] or
             any(f.exists() or f.parent!=parent or f.suffix!='.html' for f in outputs)):
-        raise ValueError('Two distinct new HTML paths next to the new build receipt are required')
+        raise ValueError('Use a new private HTML next to the receipt, separate from the retired destination')
     receipt=assemble(Path('servants').resolve(),dest,[f.resolve() for f in a.overlays])
     parent.mkdir(parents=True,exist_ok=True)
     subprocess.run(['node','--max-old-space-size=6000',str(dest/'tools/pack_singlefile.cjs'),
-                    *map(str,outputs)],check=True)
+                    '--private-only',str(outputs[0])],check=True)
     receipt['artifacts']={f.name:dict(sha256=sha(f),bytes=f.stat().st_size) for f in outputs}
     for key,r in receipt['overlays'].items():
         assert sha(Path('servants')/key)==r['before'] and sha(dest/key)==r['after']

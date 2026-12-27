@@ -655,10 +655,10 @@ window.addEventListener('keydown',e=>{
  if(e.repeat)return;
  if(k==='m'){toggleSound();return}
  if(modal.open){
-   if(k==='i'&&modal.classList.contains('inventory')){e.preventDefault();modal.querySelector('.done,.close')?.click()||leave();return;}
+   if(k==='i'&&modal.classList.contains('inventory')){e.preventDefault();const done=modal.querySelector('.inv-done');if(done)done.click();else leave();return;}
    if(k==='c'&&modal.classList.contains('record')&&!modal.classList.contains('charcreate2274')){e.preventDefault();leave();return;}
-   if((k==='p'||k==='l'||k==='z')&&/Pip-Boy/i.test(pane.textContent)){e.preventDefault();leave();return;}
-   if(k==='s'&&(modal.classList.contains('skilldex')||/Skilldex/i.test(pane.textContent))){e.preventDefault();audio.play('tick');leave();return;}
+   if((k==='p'||k==='l'||k==='z')&&modal.classList.contains('pip21')){e.preventDefault();leave();return;}
+   if(k==='s'&&modal.classList.contains('skilldex')){e.preventDefault();audio.play('tick');leave();return;}
    if(k==='r'&&modal.classList.contains('talkhead2274')){e.preventDefault();modal.querySelector('.th-review')?.click();return;}
    if(modal.classList.contains('loot22'))return;
    if(modal.classList.contains('inventory')){const bag=$('.bag16');if(bag&&!bag.contains(e.target))bag.onkeydown(e);return;}

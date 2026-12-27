@@ -1,6 +1,5 @@
 'use strict';
-// Packs the modular /servants/ project into a single portable standalone HTML (zero copyrighted audio)
-// outside Git for easy GoFile sharing, AND optionally builds a strictly-local Private SFX copy.
+// One private standalone HTML with supplied sound effects. Keep it outside Git.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -104,12 +103,15 @@ function loadPrivateTalkingHeads(env = process.env) {
   return null;
 }
 
+// Inline script parsing ends at a literal closing tag, even inside a JS string.
+const inlineText = value => JSON.stringify(value).replace(/</g, '\\u003c');
+
 function serializePrivateTalkingHeads(payload) {
   if (!payload) return '';
   if (payload.mode === 'r06') {
     const h = payload.halvorsen;
     const linesSrc = h.lines.map(e =>
-      `{id:${JSON.stringify(e.id)},text:${JSON.stringify(e.text)},voice:_c[${e.clipIdx}]}`
+      `{id:${inlineText(e.id)},text:${inlineText(e.text)},voice:_c[${e.clipIdx}]}`
     ).join(',');
     const barkProp = h.barkClipIdx !== undefined ? `,bark:_c[${h.barkClipIdx}]` : '';
     return 'window.SERVANTS_TALKING_HEADS = (() => {\n' +
@@ -118,20 +120,31 @@ function serializePrivateTalkingHeads(payload) {
       ',lit:' + JSON.stringify(h.lit) + (h.idle ? ',idle:' + JSON.stringify(h.idle) : '') + barkProp + ',lines:[' + linesSrc + ']}};\n' +
       '})();';
   }
-  return 'window.SERVANTS_TALKING_HEADS = ' + JSON.stringify({ halvorsen: payload.halvorsen }) + ';';
+  return 'window.SERVANTS_TALKING_HEADS = ' + inlineText({ halvorsen: payload.halvorsen }) + ';';
 }
 
-module.exports = { loadPrivateTalkingHeads, serializePrivateTalkingHeads };
+function privateOutput(argv, env = process.env) {
+  const explicit = env.GATE_PRIVATE_ONLY === '1' || argv.includes('--private-only');
+  const args = argv.filter(a => a !== '--private-only');
+  assert(!args.some(a => !a || a.startsWith('-')), 'Invalid private output argument');
+  // Older jobs pass [public, private]. Never put private data in their first path.
+  if (explicit) assert(args.length <= 1, 'Use --private-only with one output path');
+  else assert(args.length === 0 || args.length === 2,
+    'One legacy path was public. Use --private-only with a private destination');
+  const dest = path.resolve((explicit ? args[0] : args[1]) || sharedPrivate);
+  assert(dest !== sharedPublic && (explicit || !args.length || dest !== path.resolve(args[0])),
+    'Refusing to put private audio at a public destination');
+  return dest;
+}
+
+module.exports = { loadPrivateTalkingHeads, serializePrivateTalkingHeads, privateOutput };
 
 if (require.main === module) {
-const privateOnly = process.env.GATE_PRIVATE_ONLY === '1' || process.argv.includes('--private-only');
-const args = process.argv.slice(2).filter(a => a !== '--private-only');
-const outPublic = privateOnly ? null : (args[0] || sharedPublic);
-const outPrivate = privateOnly ? (args[0] || sharedPrivate) : (args[1] || sharedPrivate);
+const outPrivate = privateOutput(process.argv.slice(2));
+assert(fs.existsSync(path.join(privateSfxDir, 'Weapons.zip')),
+  'Missing private Weapons.zip. No standalone was written');
 const release = require('./check_release.cjs');
-if ([outPublic, outPrivate].filter(Boolean).some(f => [sharedPublic, sharedPrivate].includes(path.resolve(f)))) {
-  release.checkBase(root);
-}
+if (outPrivate === sharedPrivate) release.checkBase(root);
 release.checkAssets(root);
 
 // 1. Inline all art/* references in frames.js, zones.js, and shell.fragment.html
@@ -202,7 +215,7 @@ const dialogsJs = ['life.js', 'awning.js', 'baths.js', 'signals.js', 'works.js',
   .map(name=>fs.readFileSync(path.join(dataDir,name),'utf8')).join('\n');
 const coreJs = withSheetIcons('core.js');
 
-// Generate once for both editions. Never refer to the staging directory in a pack.
+// Never refer to the staging directory in a pack.
 function playPages(){
   const os=require('node:os'), {execFileSync}=require('node:child_process');
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),'gate-cells-'));
@@ -306,21 +319,7 @@ ${runtime}
 </html>
 `;
 
-if (!privateOnly) {
-  const publicHtml = buildHtml('');
-  assert(!publicHtml.includes('art/vaultboy/'), 'External character sheet icon in single file');
-  assert(!publicHtml.includes('LAST_DRAW_BAKED_SFX ='), 'Public GoFile HTML must contain ZERO private audio');
-  assert(!publicHtml.includes('SERVANTS_TALKING_HEADS ='), 'Public GoFile HTML must contain ZERO private talking heads');
-  fs.mkdirSync(path.dirname(outPublic), { recursive: true });
-  release.checkPayload(publicHtml);
-  fs.writeFileSync(outPublic, publicHtml);
-  const pubSha = crypto.createHash('sha256').update(publicHtml).digest('hex');
-  fs.writeFileSync(outPublic + '.sha256', pubSha + '  ' + path.basename(outPublic) + '\n');
-  console.log('Public standalone HTML:', outPublic, (Buffer.byteLength(publicHtml) / 1048576).toFixed(2) + ' MB', pubSha);
-}
-
-// 2. Also build strictly-local Private SFX edition if private ZIPs exist outside Git
-if (fs.existsSync(path.join(privateSfxDir, 'Weapons.zip'))) {
+{
   const bakerSrc = fs.readFileSync('/home/User/LastDraw-Local/private-sfx/bake-private-sfx.cjs', 'utf8');
   const mMap = bakerSrc.match(/const MAP = (\{[\s\S]*?\n\});/);
   const mEx = bakerSrc.match(/const EXTRAS32 = (\{[\s\S]*?\n\});/);
@@ -362,7 +361,6 @@ if (fs.existsSync(path.join(privateSfxDir, 'Weapons.zip'))) {
   }
 
   // Optional locally supplied music belongs only in the private release.
-  // Leave the default score and user-assigned track matching intact in public files.
   const musicFile = process.env.GATE_PRIVATE_MUSIC || path.resolve(privateSfxDir, '../../private-music/All-Clear-Signal.mp3');
   let privateScore = musicJs, privateCore = coreJs;
   if (process.env.GATE_PRIVATE_MUSIC || fs.existsSync(musicFile)) {
@@ -383,6 +381,7 @@ if (fs.existsSync(path.join(privateSfxDir, 'Weapons.zip'))) {
     (talkingHeadsScript ? '\n' + talkingHeadsScript : ''),
     privateScore, privateCore
   );
+  assert(!privHtml.includes('art/vaultboy/'), 'External character sheet icon in single file');
   fs.mkdirSync(path.dirname(outPrivate), { recursive: true });
   release.checkPayload(privHtml);
   fs.writeFileSync(outPrivate, privHtml);

@@ -200,12 +200,13 @@ async function runR06Suite(file, initScript, isPackedRelease) {
     const info = await ev(() => ({
       version: window.SERVANTS_TALKING_HEADS?.halvorsen?.version,
       lineCount: window.SERVANTS_TALKING_HEADS?.halvorsen?.lines?.length || 0,
-      sfxCount: Object.keys(window.LAST_DRAW_BAKED_SFX || {}).length
+      sfxCount: Object.keys(window.LAST_DRAW_BAKED_SFX || {}).length,
+      extraCount: Object.keys(window.LAST_DRAW_BAKED_EXTRAS32 || {}).length
     }));
     assert.equal(info.version, 'r06', 'R06 talking-head bundle present');
     assert(info.lineCount >= 13, 'At least 13 R06 lines present, got ' + info.lineCount);
     if (isPackedRelease) {
-      assert(info.sfxCount >= 70, 'Private SFX packed release must include baked SFX, got ' + info.sfxCount);
+      assert.deepEqual([info.sfxCount, info.extraCount], [78, 4], 'Complete private SFX bank');
     }
 
     const assertVoicedLine = async (expectedScript, label) => {
@@ -533,6 +534,21 @@ async function runR06Suite(file, initScript, isPackedRelease) {
     assert(await ev(() => modal.classList.contains('barter21')));
     await ev(() => hide());
     console.log('PASS in-world trader and Barter routing');
+
+    // Menu instructions mention both tools. Only the actual tool may toggle closed.
+    await ev(() => menu());
+    for (const shortcut of ['s', 'p', 'l', 'z']) {
+      await key(shortcut);
+      assert(await ev(() => modal.open && !!pane.querySelector('#track')), shortcut + ' closed the game menu');
+    }
+    await key('Escape');
+    for (const [shortcut, panel] of [['p', 'pip21'], ['i', 'inventory']]) {
+      await key(shortcut);
+      assert(await ev(c => modal.open && modal.classList.contains(c), panel), panel + ' opens');
+      await key(shortcut);
+      assert.equal(await ev(() => modal.open), false, panel + ' closes');
+    }
+    console.log('PASS scoped menu, Pip-Boy and inventory shortcuts');
 
     // 6. Other NPCs (incl. chamberMarsh + chamberRook + auctionClerk) share frame, Skilldex unchanged
     await ev(() => {
