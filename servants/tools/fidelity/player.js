@@ -677,7 +677,8 @@ function registeredTakes(registry,styled=false){
  // action ends. A cold page must never replace a punch halfway through.
  const emptyHands=new WeakMap();
  function unarmedPose(skin,p,c){
-  if(reduced||p.moving||!registry[skin]['free/Punch']||!unarmed(handAction(state)))return null;
+  if(reduced||p.moving||!unarmed(handAction(state)))return null;
+  if(!registry[skin]['free/Punch']&&!registry[skin]['free/Hit1'])return null;
   const bank=available(skin,'free');
   const a=c.action;
   if(!a||!c.active||a.mode?.weapon)return null;

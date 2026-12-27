@@ -155,7 +155,14 @@ def stage(dest,combat,folder,actors,extras,styles=None,animals=None,workwear=Non
                         'minigun':dict(Idle=9,Walk=8,Equip=7,Unequip=7,Dodge=7,Raise=4,Lower=4,Burst=12),
                         'heavy':dict(Idle=11,Walk=8,Equip=12,Unequip=12,Dodge=9,Raise=5,Lower=6,Single=4,Burst=7,Flame=4),
                         'rocketLauncher':dict(Idle=10,Walk=8,Equip=11,Unequip=11,Dodge=8,Raise=5,Lower=6,Launch=7)}
-                    if family in counts:
+                    if key in ('free/Hit1','free/Hit2'):
+                        if not {'free/Hit1','free/Hit2'}<=extra.keys():
+                            raise ValueError('Incomplete powered recoil')
+                        expected[key]=6
+                    elif key.endswith('/Reel') and family in (
+                             'minigun','rocketLauncher','heavy','knife','pistol','smg10','huntingRifle','spear'):
+                        expected[key]=10
+                    elif family in counts:
                         strips={family+'/'+action:n for action,n in counts[family].items()}
                         if not strips.keys()<=extra.keys():raise ValueError('Incomplete plated family')
                         expected.update(strips)
@@ -164,6 +171,9 @@ def stage(dest,combat,folder,actors,extras,styles=None,animals=None,workwear=Non
             target.update(extra)
             result['takes'].update(files)
     for name,actions in bank.items():
+        for family,rest in (('minigun','Idle'),('heavy','Idle'),('knife','Thrust'),('rocketLauncher','Idle')):
+            if family+'/Reel' in actions and family+'/'+rest not in actions:
+                raise ValueError('Reaction without an approved equipped return')
         if 'huntingRifle/Run' in actions:
             native={'Idle':15,'Walk':8,'Equip':6,'Raise':5,'RaiseHigh':5,
                     'Fire':8,'FireHigh':8,'Run':20,**{'Stop'+str(i):4 for i in range(8)}}

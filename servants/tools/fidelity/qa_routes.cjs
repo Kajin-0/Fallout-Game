@@ -174,16 +174,22 @@ async function run(){
       assert.equal(r.before[3],r.after[3]);
       assert(r.poses.some(p=>p[2]));
       const family=({pistol223:'pistol',plasmaPistol:'pistol',sharpenedSpear:'spear',throwingSpear:'spear',
-       ripper:'knife',m60:'heavy',flamer:'heavy',laserRifle:'huntingRifle',combatShotgun:'huntingRifle'})[id]||id;
+       ripper:'knife',m60:'heavy',flamer:'heavy',vindicatorMinigun:'minigun',laserRifle:'huntingRifle',combatShotgun:'huntingRifle'})[id]||id;
       const prior=actor==='Combat'&&['pistol','spear','huntingRifle','smg10'].includes(family);
       const offset=op==='hit1'?0:actor==='Vault'?6:2;
       const order=actor==='Vault'?[0,1,2,3,4,5]:[0,1,0];
       const names=order.map(x=>process.env.TAKES&&!prior?'@'+family+'/React:'+(offset+x):
                              prior?family+'/React:'+(offset+x):200+offset+x);
-      if(process.env.TAKES&&process.env.FULL_HIT&&['Combat','Metal','Leather','Jacket'].includes(actor)){
+      if(actor==='T51b'&&family==='huntingRifle'&&process.env.POWER_BASE){
+       assert(!process.env.TAKES);
+       assert.deepEqual(r.poses.filter(p=>p[2]).slice(0,3).map(p=>p[0]),
+                        order.map(x=>'@huntingRifle/React:'+(offset+x)));
+       continue;
+      }
+      if(process.env.TAKES&&process.env.FULL_HIT&&['Combat','Metal','Leather','Jacket','T51b'].includes(actor)){
        const base=op==='hit1'?0:5;
        const idle=family==='knife'?'@knife/Thrust:0':family==='spear'?'spear/Ready:0':
-        (['heavy','rocketLauncher'].includes(family)?'@':'')+family+'/Idle:0';
+        (['heavy','minigun','rocketLauncher'].includes(family)?'@':'')+family+'/Idle:0';
        const expected=[0,1,2,3,4].map(i=>'@'+family+'/Reel:'+(base+i)).concat(idle);
        const contact=r.poses.filter(p=>p[2]);
        assert.deepEqual(contact.slice(0,6).map(p=>p[0]),expected);

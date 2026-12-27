@@ -6,7 +6,11 @@ const {chromium}=require('playwright');
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
 const [base,candidate,dest]=process.argv.slice(2);
-const cases=[
+const plate=process.env.POWER_PAIR==='1';
+const cases=plate?[
+ ...[0,1,2,3,4,5].flatMap(d=>[['T51b','Hit1',d,25],['T51b','Hit2',d,25]]),
+ ['T51b','Hit1',1,60],['T51b','Hit2',4,120],['T51b','Punch',1,25],['T51b','Kick',1,25]
+]:[
  ...[0,1,2,3,4,5].map(d=>['Combat','Punch',d,25]),
  ['Combat','Kick',1,25],['Combat','Dodge',4,60],
  ['Combat','Hit1',1,25],['Combat','Hit2',4,120],
@@ -52,7 +56,7 @@ async function inspect(browser,file,live){
     Math.random=()=>move==='Dodge'?.96:.12;
     restart();hide();setSize(148);
     Appearance.apply(({Combat:'C',Metal:'B',Leather:'A',Jacket:'D'})[actor]||'');
-    const arm=actor==='Vault'?null:actor.toLowerCase();
+    const arm=actor==='Vault'?null:actor==='T51b'?'power':actor.toLowerCase();
     if(arm)state.bag[arm]=1;
     wear(state,arm);
     const c=state.combat,hand=move==='Kick'?'kick':'punch';
@@ -104,7 +108,7 @@ async function inspect(browser,file,live){
     return trace;
    },{actor,move,d,hz});
    trials.push(trace);
-   const control=actor==='Vault'||actor==='Jacket'&&move==='Kick';
+   const control=plate?['Punch','Kick'].includes(move):actor==='Vault'||actor==='Jacket'&&move==='Kick';
    const shown=trace.keys.filter(k=>String(k[0]).startsWith('@free/'));
    if(!live||control)assert.equal(shown.length,0);
    else{
