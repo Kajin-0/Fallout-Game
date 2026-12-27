@@ -34,6 +34,8 @@ Before proposing an improvement, check whether an earlier pass already tried it.
 
 ### Sound, controls and equipment
 
+**One audio edition per playable target.** Build, test and deliver only the private SFX edition using the original Fallout sound effects supplied by the User. This supersedes older dual-edition examples and QA instructions. Skip public or standard audio builds, duplicate packaging and parallel test runs. Preserve intentional silence and flag missing cues instead of creating substitutes. Keep private sound archives and packaged builds outside public Git. Track the build code and cue mappings in Git so the local assets can be included automatically.
+
 - **Build 30** (`fbf01fb`). Earlier builds synchronized footsteps. Review found that the supposed walking cue belonged to an idle fidget. Keep ordinary player walking, running and ground movement clicks silent. Verify sound against the actual event before assigning a cue.
 - **Build 34** (`d469176`). Build 32 added fist and boot artwork. Removing it restored readable brass action names. Unequip both hands and cycle Punch and Kick to verify that the weapon box stays text-only in unarmed modes.
 - **Build 35** (`f1ae544`). The mechanical AC roll conveys the effect of unspent AP. End a turn with AP remaining, watch AC rise and return on the next turn, then leave combat and check that the AP lights go dark.
