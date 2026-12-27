@@ -45,9 +45,9 @@ def register(folder,out,actor,keys):
                 views.extend((cell(c['light'],plate['size']),c['joints']['muzzle']))
             return views
         frames=[[sample(c) for c in row] for row in rows]
-        if key=='pistol/Fire':
+        if key in ('pistol/Fire','smg10/Snap'):
             if len(frames)!=5 or any((len(cell)==4)!=(i==1) for i,row in enumerate(frames) for cell in row):
-                raise ValueError('Required five-shot plate and depth light')
+                raise ValueError('Expected five exposures with a single registered flash')
         ms=r['clock']['ms']
         assert len(ms)==len(rows) and all(m>0 for m in ms)
         hit=next((int(i) for i,v in r['clock']['events'].items() if v=='impact'),None)

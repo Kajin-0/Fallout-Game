@@ -70,6 +70,24 @@ function registeredTakes(registry){
   return key('knife/Thrust',0);
  }
  function shot(bank,a){
+  // Single ordinary 10mm shot, strip 74. Keep the four raised poses,
+  // the single engine pulse, and every frame of the existing lowering.
+  if(a?.kind==='pistol'&&a.mode?.weapon==='smg10'&&!a.high&&!a.result?.fumble&&
+     a.mode.shots===1&&!a.mode.burst&&a.motion?.pulses?.length===1&&bank['smg10/Snap']){
+   const m=a.motion;
+   if(a.t<m.raise*m.step)return null;
+   if(a.t<a.wind)return key('smg10/Snap',0);
+   let t=a.t-a.wind;
+   const ms=bank['smg10/Snap'].ms;
+   const span=m.tail+.25;
+   if(t>=span)return null;
+   t*=ms.slice(1).reduce((x,y)=>x+y,0)/span;
+   for(let i=1;i<5;i++){
+    t-=ms[i];
+    if(t<0)return key('smg10/Snap',i);
+   }
+   return key('smg10/Snap',4);
+  }
   if(a?.kind!=='pistol'||!a.high||a.motion||a.energyHold||a.result?.fumble)return null;
   if(a.mode?.weapon!=='pistol'&&a.mode?.weapon!=='pistol223')return null;
   const name='pistol/Fire',take=bank[name];
@@ -97,7 +115,7 @@ function registeredTakes(registry){
   return {image:take.image,cell,scale:z/cell[6],tip:[base[0]+mark[0]*z,base[1]+mark[1]*z]};
  }
  function gear(bank,id,phase,u){
-  const name=group(id)+'/'+phase;
+  const name=phase==='Equip'&&bank?.['huntingRifle/Draw']?'huntingRifle/Draw':group(id)+'/'+phase;
   return bank?.[name]?sample(bank,name,u):null;
  }
  function swap(skin,g){

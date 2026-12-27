@@ -4,8 +4,9 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const [file,out,actors='Vault',weapons='pistol,spear,huntingRifle,smg10',dirs='1',rates='25']=process.argv.slice(2);
-const cycles={pistol:10,pistol223:10,plasmaPistol:10,huntingRifle:9,spear:9,throwingSpear:9,ripper:5};
+const cycles={smg10:10,pistol:10,pistol223:10,plasmaPistol:10,huntingRifle:9,spear:9,throwingSpear:9,ripper:5};
 const idle={spear:12,smg10:16};
+const drawing=!!process.env.DRAW;
 const live=!!process.env.TAKES,video=!!process.env.CAPTURE;
 async function check(){
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
@@ -53,7 +54,7 @@ async function check(){
   });
   for(const actor of actors.split(','))for(const id of weapons.split(',')){
    for(const d of [...dirs].map(Number))for(const hz of rates.split(',').map(Number)){
-    const config=await page.evaluate(async ({actor,id,d,hz,live})=>{
+    const config=await page.evaluate(async ({actor,id,d,hz,live,drawing})=>{
      window.checkpoint=null;Math.random=()=>.37;
      restart();hide();setSize(148);
      const wearId=actor==='Vault'?null:actor.toLowerCase();
@@ -62,7 +63,7 @@ async function check(){
      player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;
      state.bag[id]=1;state.active=0;
      if(!equip(state,id,0)||playerSkin()!==actor)throw Error('Suit or equipment mismatch');
-     weaponState(id).rounds=goods[id].weapon.capacity;renderSlot();
+     weaponState(id).rounds=goods[id].weapon.capacity;if(drawing)state.active=1;renderSlot();
      if(live&&!window.actorTakes)throw Error('Missing private overlay');
      await window.actorTakes?.prepare(actor,id);
      const step=1000/hz,swap=Math.round(2.64*hz),start=11270*3-360;
@@ -73,7 +74,7 @@ async function check(){
      return {swap,frames:swap+Math.round(1.2*hz),clip:{
        x:Math.round(Math.max(0,Math.min(896,r.x+player.x*r.width/ctx.canvas.width-310))),
        y:Math.round(Math.max(0,Math.min(476,r.y+player.y*r.height/ctx.canvas.height-278))),width:640,height:420}};
-    },{actor,id,d,hz,live});
+    },{actor,id,d,hz,live,drawing});
     if(video){
      for(let i=0;i<config.frames;i++){
       await page.evaluate(i=>advanceSample(i),i);
@@ -91,14 +92,20 @@ async function check(){
     const ms=row.gate[1];
     assert.deepEqual(row.paints.map(p=>p[2]).filter(a=>a!==actor),[]);
     assert(row.paints.every(p=>p[3]===d));
-    assert.equal(row.gate[2],id);
+    assert.equal(row.gate[drawing?3:2],id);
     assert.equal(ms,id.toLowerCase().includes('spear')?800:480);
-    assert.equal(row.gate[0],ms);
+    assert.equal(row.gate[0],drawing?0:ms);
     assert(Math.abs((row.completed-row.swap)*row.step-ms)<=row.step+.001);
-    assert.equal(row.after[0],1);
+    assert.equal(row.after[0],drawing?0:1);
     assert.deepEqual(row.before.slice(1,7),row.after.slice(1,7));
     assert.deepEqual(row.before.slice(8),row.after.slice(8));
-    if(live){
+    if(live&&drawing){
+     const draw=poses.filter(k=>String(k).startsWith('@huntingRifle/Draw:'));
+     if(['huntingRifle','laserRifle','combatShotgun'].includes(id)){
+      assert.deepEqual(draw,Array.from({length:9},(_,i)=>'@huntingRifle/Draw:'+i));
+     }
+    }
+    if(live&&!drawing){
      for(const [capture,count] of [[stow,cycles[id]],[look,idle[id]]]){
       if(count)assert.deepEqual(capture.map(k=>Number(k.split(':')[1])),Array.from({length:count},(_,i)=>i));
      }

@@ -108,6 +108,17 @@ async function run(){
        assert.equal(mapped[0][2],false);
       }
      }
+     if(id==='smg10'&&['single','fire','burst'].includes(op)){
+      const keys=r.poses.filter(p=>String(p[0]).startsWith('@smg10/Snap'));
+      const live=op==='single'&&process.env.TAKES;
+      if(live){
+       assert.equal(r.before[3]-r.after[3],1);
+       assert.equal(r.info[1],.372);
+       assert.deepEqual(keys.map(p=>p[0]),[0,1,2,3,4].map(i=>'@smg10/Snap:'+i));
+       assert.equal(keys[1][1],r.info[1]);
+       assert.equal(keys[1][2],true);assert.equal(keys[0][2],false);
+      }else assert.equal(keys.length,0);
+     }
      if(op==='cast'){
       // Sample the first draw on or beyond the immutable release mark.
       // At 60 Hz F04 reaches 0.44999999999999996 one tick beforehand.

@@ -14,7 +14,7 @@ from action_bake import Baker, bake, pack, receipt, valid
 from project_rig import LockedRig
 from tracks import load_takes, digest, encode, file_hash, revision
 from armory import blade
-from emission import render_light
+from emission import render_light, LIGHT
 from projectile import launch
 
 
@@ -48,7 +48,7 @@ def render(root, folder, dest, actor, keys, scale, sample):
         assert revision(take)==entry['revision']
         pick=sample if sample else list(range(len(take)))
         frames=[take[i] for i in pick]
-        sig=digest([stamp,key,entry['revision'],pick,flash] if key=='pistol/Fire' else [stamp,key,entry['revision'],pick])
+        sig=digest([stamp,key,entry['revision'],pick,flash] if key in LIGHT else [stamp,key,entry['revision'],pick])
         if key=='spear/Cast':
             sig=digest([sig,file_hash(Path(__file__).with_name('projectile.py'))])
         prefix=key.replace('/','-')

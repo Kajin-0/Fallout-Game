@@ -5,16 +5,20 @@ from PIL import Image
 from bake import lib,ptr
 
 
+# The body and flash share the actual muzzle, depth buffer and projection.
+LIGHT = {'pistol/Fire': ('discharge', .186), 'smg10/Snap': ('contact', .27)}
+
+
 def render_light(baker,key,take,result,atlas):
-    if key!='pistol/Fire':
+    if key not in LIGHT:
         return
     q=baker.r
     ppm=baker.ppm
-    reach=.186
+    event,reach=LIGHT[key]
 
     def layer(q,v,faces,start,cameras,shift):
         # Light model and emitter arrangement from layers5. Preserve the
-        # occlusion test against body, hands and the standard slim pistol.
+        # occlusion test against body, hands and the weapon in this take.
         axis=q.prop[2][:,1]
         muzzle=q.notes['muzzle']
         marks=np.ascontiguousarray([muzzle+shift,axis,q.notes['grip']+shift,
@@ -37,7 +41,7 @@ def render_light(baker,key,take,result,atlas):
         return puts
 
     for i,(pose,row) in enumerate(take):
-        if row.get('event')!='discharge':continue
+        if row.get('event')!=event:continue
         q.restore(key,i,pose,row)
         q.accessory=None
         for d,(cell,image) in enumerate(baker.render(layer)):
