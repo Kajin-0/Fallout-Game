@@ -31,7 +31,7 @@ function prepare(){
   }
   return pose;
  };
- window.startFlight=async({actor,d,kind,hz,record})=>{
+ window.startFlight=async({actor,d,kind,hz,record,chain})=>{
   live=null;Math.random=()=>.19;restart();hide();setSize(148);state.clockMin=810;
   const [id,zone]=actor;
   travelToZone(zone,[960,530],true);hide();renderScene16();
@@ -47,7 +47,7 @@ function prepare(){
   if(kind==='slow')t.slow=1;
   syncNpcVisual(t);now=4;previous=4000;
   const rules={id,zone,d,kind,hz,cues:[],steps:[],start:[player.x,player.y,t.x,t.y,t.hp,t.skin,t.weapon]};
-  const r=live={t,c,i:0,hz,kind,record,rules,frames:[],origin:[t.x,t.y]};
+  const r=live={t,c,i:0,hz,kind,chain,record,rules,frames:[],origin:[t.x,t.y]};
   if(kind==='retreat'||kind==='turn'){
    if(!startCombat(false,t))throw Error('Cannot start');
    Object.assign(c,{turn:'enemy',activeEnemy:t,enemyQueue:[t],attacks:0,enemyAP:8});
@@ -79,7 +79,7 @@ function prepare(){
    r.done=u===1;
   }else if(a){
    if(i)battleTick(1/hz);
-   r.done=c.action!==a;
+   r.done=r.chain?c.action?.kind!=='npcMove'||c.action?.attacker!==t:c.action!==a;
   }else{
    if(i)moveToCover(t,1/hz);
    r.done=!t.escape;
@@ -87,6 +87,7 @@ function prepare(){
   if(r.record)renderScene16();
   else drawHumanCombatant(t,t.x,t.y,armorSize*t.scale);
   r.rules.steps.push([i,c.ap,c.enemyAP,t.hp,t.x,t.y,t.dir,t.movingPose,t.cell.x,t.cell.y,c.turn,t.escape?.time]);
+  if(r.chain)r.rules.steps.at(-1).push(c.action?.kind,c.action?.t);
   if(r.frame)r.frames.push([i,...r.frame]);
   r.i++;
   if(i>hz*3.5)throw Error('Stalled');
@@ -105,7 +106,8 @@ field(async({page,args,save,still})=>{
  for(const n of Array.from(subjects,Number))for(const kind of modes.split(','))
  for(const d of Array.from(process.env.DIRS||'1',Number)){
   const actor=cast[n];
-  const spec={actor,d,hz,kind,record};
+  const chain=kind==='turn'&&process.env.CHAIN==='1';
+  const spec={actor,d,hz,kind,record,chain};
   await page.evaluate(a=>startFlight(a),spec);
   if(record)for(let i=0;;i++){
    const [done,img]=await page.evaluate(()=>flightFrame());
@@ -120,6 +122,11 @@ field(async({page,args,save,still})=>{
   assert.deepEqual(rules,control[j].rules);
   if(['normal','slow'].includes(kind)){assert.equal(frames.length,0);continue}
   assert(frames.length>=4);
+  if(chain){
+   const active=rules.steps.filter(v=>v.at(-2)==='npcMove');
+   assert(active.filter(v=>v.at(-1)===0).length>=2);
+   assert.deepEqual(frames.map(v=>v[0]),active.map(v=>v[0]),'Walk or idle within paid retreat');
+  }
   const armed=n===1&&kind==='retreat';
   for(const [i,name,key,angle,x,y] of frames){
    if(n>=4)assert.equal(name,'free/Run');

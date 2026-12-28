@@ -143,19 +143,21 @@ function registeredCast(data){
   const step=distance/cycle,prior=last?.a===a?last.u:0;
   const phase=((last?.phase??.1)+Math.max(0,u-prior)*step)%1;
   const i=Math.round(phase*20);
-  const hold=limit((i/20-phase)/Math.max(.001,step),-u,1-u);
+  const hold=u===0?0:limit((i/20-phase)/Math.max(.001,step),-u,1-u);
   steps.set(t,{a,u,phase,i:i%20,x:(a.to.x-a.from.x)*hold,y:(a.to.y-a.from.y)*hold});
  }
  function flight(t,pose){
   const v=steps.get(t);
-  if(!v||!t.movingPose||t.hitT>0||t.attackPose||t.prone||t.dead||reduced||
+  const boundary=v?.a===state.combat.action&&v?.u===0;
+  if(!v||(!t.movingPose&&!boundary)||t.hitT>0||t.attackPose||t.prone||t.dead||reduced||
      (v.a!==state.combat.action&&v.a!==t.escape?.seg))return;
   let family='free';
   if(typeof pose==='string'){
    const walk=/^(pistol|smg10|huntingRifle|spear)\/Walk:\d+$/.exec(pose);
-   if(!walk)return;
-   family=walk[1];
-  }else if(!(pose>0&&pose<=16))return;
+   const start=boundary&&/^(pistol|smg10|huntingRifle|spear)\/Idle:\d+$/.exec(pose);
+   if(!walk&&!start)return;
+   family=(walk||start)[1];
+  }else if(!(pose>0&&pose<=16)&&!(boundary&&pose===0))return;
   const skin=t.skin,k=family+'/Run:'+v.i;
   if(!runCells[skin]?.[family]?.[v.i]||
      Appearance.clean(t.appearance)&&identityIndex[skin]?.[k]?.length!==12)return;
@@ -167,15 +169,18 @@ function registeredCast(data){
   if(t.roadDog||fitted.has(t.skin)){
    if(action){
     retreats.add(action);
-    // At the exact hex boundary the NPC step counter is cleared.
-    // Hold the native pad contact into the next registered retreat.
-    if(t.roadDog)yardDog.flight(t,action,0,0,true);
+    // The movement counter is cleared between paid steps. Keep
+    // the last native contact instead of drawing one idle frame.
+    fleeing(t,action,0,0);
    }
    return;
   }
   const k=escaping(t);
   if(!k)return;
-  if(action)retreats.add(action);
+  if(action){
+   retreats.add(action);
+   if(touch(bank(t.skin)[k]))travel(t,action,0,0);
+  }
   return load(bank(t.skin)[k]);
  }
  function travel(t,a,u,length){
@@ -190,7 +195,7 @@ function registeredCast(data){
   const step=length/Math.max(1,cycle);
   const phase=((old?.phase??.10)+(u-(same?old.u:0))*step)%1;
   const index=Math.round(phase*20);
-  const hold=limit((index/20-phase)/Math.max(.001,step),-u,1-u);
+  const hold=u===0?0:limit((index/20-phase)/Math.max(.001,step),-u,1-u);
   runs.set(t,{a,u,phase,k,index:index%20,
    travel:{x:(a.to.x-a.from.x)*hold,y:(a.to.y-a.from.y)*hold}});
  }
@@ -258,7 +263,7 @@ function registeredCast(data){
    if(!carrying&&s==='Vault13Female')return;
    return phase(s,(carrying?f:'free')+'/Dodge',(a.t-a.wind+.145)/.5,d);
   }
-  if(clip==='walk'&&t.movingPose){
+  if((clip==='walk'&&t.movingPose)||(clip==='idle'&&a?.attacker===t&&a.t===0&&retreats.has(a))){
    const run=runs.get(t);
    if(run&&!run.walk&&(run.a===a||run.a===t.escape?.seg)){
     const pose=cell(s,run.k,run.index,d);
