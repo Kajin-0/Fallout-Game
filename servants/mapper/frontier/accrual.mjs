@@ -51,7 +51,7 @@ export function settlementFacts(app,session){
       f['g-vacant']=true
       f['g-shift']='vacant'
       if(!f['g-sheets'])delete r.events['aid-gecko']
-      announce(r,s.clockMin,'A name is missing from the night board. Grow lamps out. The committee needs a relief crew.')
+      announce(r,s.clockMin,'A worker is missing from Gecko’s night shift board. The grow lamps are dark until the committee finds a relief crew.')
     }
     const power=!f['g-out']&&f['g-staff']&&(!f['g-night']||paid)
     Object.assign(s.story,{
@@ -83,7 +83,7 @@ export function settle(app,session,e){
   for(const k of [...ports,'school','pact']){
     if(f['work-'+k]&&r.work[k]==null){
       r.work[k]=s.clockMin
-      announce(r,s.clockMin,'Service entered · '+k+' · '+e.minutes/DAY+' days spent.')
+      announce(r,s.clockMin,'Work shift logged · '+k+' · '+e.minutes/DAY+' days spent.')
     }
   }
   if(f['g-diversion'])api.refresh()
@@ -93,13 +93,13 @@ export function settle(app,session,e){
     t.soldHands=true
     t.brokerWrit=true
     if(s.companion?.id==='kess')api.partyWitness?.('sale')
-    announce(r,s.clockMin,'The leases changed hands. Word goes south with the driver. Cass calls in her travel pass.')
+    announce(r,s.clockMin,'You sold the workers’ leases. Word rides south with the driver — and Cass cancels her travel pass.')
   }
   if(f['g-title'])t.gecko_housing=f['g-title']
   if(f['g-tap']==='spoof')outage(r,s.clockMin,'gecko')
   if(f['g-tap']==='stock'){
     r.events.stockUntil=s.clockMin+7*DAY
-    announce(r,s.clockMin,'147 head. Protected for seven days. The housing list reads empty.')
+    announce(r,s.clockMin,'Gecko housing registered as 147 head of livestock — shielded from clearance sweeps for seven days.')
   }
   if(f['g-letter']){
     // Pressure releases the actual lock. The same geometry serves sight,
@@ -113,7 +113,7 @@ export function settle(app,session,e){
       }
     }
     r.events['mark-gecko']=true
-    announce(r,s.clockMin,'First survey die · Gecko turbine. Four walls, no houses. Look for the others in Modoc and Redding.')
+    announce(r,s.clockMin,'First survey stamp logged · Gecko turbine. The map shows four walls and no houses — look for the other dies in Modoc and Redding.')
   }
   harvest(r,session,f)
   settlementFacts(app,session)

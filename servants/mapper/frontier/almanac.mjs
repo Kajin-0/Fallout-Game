@@ -12,10 +12,10 @@ export const blocks=[
   ['mine','Occupied mine row','redding']
 ]
 const dates=[
-  [30,'survey','Customs men are setting posts on the freight roads.'],
-  [45,'rations','Short rations in the Stacks. No heat. The Criers have doubled their rounds.'],
-  [50,'vents','All three depots vented at dawn. The Senate observers have arrived.'],
-  [55,'gate','The convoy has stopped two miles short of town. The Inner Gate has shut.']
+  [30,'survey','Vault City customs crews are setting border posts along the freight roads.'],
+  [45,'rations','Short rations hit the Vault City Stacks. Heat is cut, and the Criers have doubled their rounds.'],
+  [50,'vents','All three supply depots vented at dawn. NCR Senate observers have arrived at the border.'],
+  [55,'gate','The freight convoy has halted two miles short of town. Vault City’s Inner Gate has sealed shut.']
 ]
 export const hour=n=>[Math.floor(n/60)%24,n%60].map(x=>String(x).padStart(2,'0')).join(':')
 export function span(t){
@@ -34,7 +34,7 @@ export function docket(r,s){
   Object.assign(r,{filed:s.clockMin,base,deadline:base,relays:{},work:{},sweeps:{},orders:{},serial:0})
   r.events.claim=true
   Object.assign(r.known,{city:true,gecko:true,modoc:true})
-  announce(r,r.filed,'The wire has gone through. Reported dead. '+base+' days to appear.')
+  announce(r,r.filed,'Vault City’s telegraph wire has gone out — you’ve been reported dead. '+base+' days to appear before the border vote.')
   return true
 }
 export function calendar(r,now){
@@ -63,8 +63,8 @@ const sent=r=>Object.values(r.sweeps).length
 function next(r){
   const events=r.events,list=[]
   for(const [day,id,line] of dates)if(!events[id])list.push({t:r.filed+day*DAY,id,line})
-  if(events.trial&&!events.receipt)list.push({t:events.trial+10*DAY,id:'receipt',line:'Kitchen scales received two tonnes of the first load. The ticket is in bond.'})
-  if(!events.bid)list.push({t:r.filed+r.base*DAY,id:'bid',line:'The border vote is in. The freight companies take provisional custody of the trucks.'})
+  if(events.trial&&!events.receipt)list.push({t:events.trial+10*DAY,id:'receipt',line:'Vault City’s kitchen scales logged two tonnes from the first grain load. The receipt ticket is held in bond.'})
+  if(!events.bid)list.push({t:r.filed+r.base*DAY,id:'bid',line:'The border vote is in. Freight companies have taken provisional custody of the supply trucks.'})
   if(!events.isolated&&!events.hold){
     const index=sent(r),target=blocks[index]
     if(target){
@@ -100,11 +100,11 @@ export function sync(r,now){
         r.orders[name]='evacuated'
       }
       r.sweeps[name]={state:'launched',at:t}
-      line='Flamer unit dispatched to '+place+'. Six hours to clear the block.'
+      line='Flamer clearance unit dispatched to '+place+'. Six hours left to evacuate or defend the block.'
     }else if(id==='sweep'){
       if(block==='housing'&&t<r.events.stockUntil&&!r.orders[block]){
         r.orders[block]='defended'
-        announce(r,t,'The scanners count 147 head. No residents declared. The unit turns back.')
+        announce(r,t,'Scanners count 147 head of livestock at Gecko housing and zero residents. The flamer unit turns back.')
       }
       sweep.state=r.orders[block]||'lost'
       line=label+' · '+(sweep.state==='lost'?'the occupied block burned.':sweep.state+'.')
@@ -122,7 +122,7 @@ export function outage(r,now,key){
     Math.min(12+r.base-r.deadline,interruptions[key])
   r.relays[key]={at:now,days}
   r.deadline+=days
-  announce(r,now,'Relay silent · '+key+'. '+(days?'Insurance recheck buys '+days+' days.':'No further delay.'))
+  announce(r,now,'Relay knocked offline · '+key+'. '+(days?'The insurance recheck buys '+days+' extra days before clearance.':'No further delay gained.'))
   return days
 }
 export function endLien(r,now){

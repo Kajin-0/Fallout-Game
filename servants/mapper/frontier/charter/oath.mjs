@@ -4,15 +4,15 @@ import {districtCase} from './proof.mjs'
 import {amendments} from '../amendments.mjs'
 
 export const costs={
-  lupe:['Lupe','Modoc','The Crane farm and nine years under a borrowed name.'],
+  lupe:['Lupe','Modoc','Her claim on the Crane farm and nine years under a borrowed name.'],
   ada:['Ada','Redding','Her family’s borrowed water claim.'],
-  stark:['Stark','Vault City','His command. The Core watch could go to paid men.'],
-  bex:['Trix','Vault City','Safe passage at the Gate.'],
-  jora:['Della','Modoc','Her family’s names go to Acquisition.'],
-  kess:['Roxy','Vault City','One safe house, including its address.'],
-  'g-mort':['Mort','Gecko','The county reopens a fraud case.'],
+  stark:['Stark','Vault City','His command—the Core watch could be handed over to hired mercenaries.'],
+  bex:['Trix','Vault City','Her safe passage through the Vault City gate.'],
+  jora:['Della','Modoc','Her family’s names get turned over to the Acquisition office.'],
+  kess:['Roxy','Vault City','One underground safe house, address and all.'],
+  'g-mort':['Mort','Gecko','Gecko’s county office reopens his old fraud case.'],
   vern:['Vern','Redding','His pension claim.'],
-  salma:['Elder Salma','Vault City','Her borrowed ration card and bunk.']
+  salma:['Elder Salma','Vault City','Her borrowed ration card and tenement bunk.']
 }
 const reductions=['lupe','ada','stark']
 export const prestige=id=>reductions.includes(id)
@@ -43,30 +43,30 @@ export function witnesses(x){
 }
 function bridge(x){
   const {f}=x
-  if(f.operation==='D'&&f.stairs&&!f['bridge-held'])return close('The pay detail is on the hearing floor. Nobody at the wheel. The brake chain hangs loose.')
-  if(f['bridge-held'])return close('A kitchen hand sits with her back against the brake wheel. “I got it.”')
-  if(!f.reader)return close('The Chamber must accept the cylinder before the brake will turn.')
-  return say('It takes a full turn. From up here you can pin the bridge against its stops. If you leave it open somebody can still reach the launch handle.',
-    support(x).length>0&&act('Leave a pledged crew on the bridge.',{'bridge-held':'relief'},'held'),
-    act('Set the flywheel brake.',{'bridge-held':'brake'},'held'),exit('Risk the bridge.'))
+  if(f.operation==='D'&&f.stairs&&!f['bridge-held'])return close('The guard pay detail is down on the hearing floor, leaving nobody at the wheel. The brake chain hangs slack.')
+  if(f['bridge-held'])return close('A kitchen hand sits with her back braced against the brake wheel. “I got it.”')
+  if(!f.reader)return close('The Chamber terminal must accept the survey cylinder before this brake wheel will unlock.')
+  return say('The wheel takes a full turn to lock. From up here you can pin the bridge against its stops—leave it open and someone can still reach the launch handle.',
+    support(x).length>0&&act('Station a pledged crew to hold the bridge.',{'bridge-held':'relief'},'held'),
+    act('Lock the flywheel brake yourself.',{'bridge-held':'brake'},'held'),exit('Leave the bridge unguarded.'))
 }
 function pen(x){
   switch(x.f.oath){
     case 'lupe':return text(x.f['ruth-here']&&!x.d['m-ruth']?'Ruthie shakes her head. Once.':null,
       '“Lupe Ortega. I haven’t said that out loud since my mother could hear it.”',
-      '“And that one’s alive. Ate two bowls at my table, so I’d know.”',
-      'Before she can sit down, a line goes through the Crane farm.')
-    case 'ada':return 'Ada lays the tongue of a boot beside a small white cup. “My brother’s dead. You got the wrong one.”\n\nThe water claim goes back in the box.'
-    case 'stark':return '“One short every Thursday. I was taking the shirts.” He turns the insignia over so it won’t roll. A corporal takes the watch.'
-    case 'salma':return '“I counted the shifts. I know this face.” She needs help with the pin on her bunk tag.'
-    default:return '“Yes. We worked together. Ask anyone.” The man with the heavy book gets a good look at both of you.'
+      '“And this one’s alive—ate two bowls of stew at my table, so I’d know.”',
+      'Before she even sits down, the clerk draws a black line through the Crane farm deed.')
+    case 'ada':return 'Ada sets a worn boot tongue beside a small white cup on the bench. “My brother’s the one who died. You marked the wrong person dead.”\n\nThe clerk drops her family’s water claim straight back into the forfeiture box.'
+    case 'stark':return '“One prisoner short every Thursday—because I was the one sneaking out the shirts.” Stark lays his rank insignia face-down on the bench as a corporal steps in to take his watch.'
+    case 'salma':return '“I counted every shift on the wash trough. I know this face.” Her hands shake so badly she needs help with the pin on her surrendered bunk tag.'
+    default:return '“Yes, they’re alive. We worked together—ask anyone.” The clerk holding the heavy ledger takes a long, hard look at both of you.'
   }
 }
 function naming(x){
   const {s,f}=x
   const n=s.profile?.name
   const name=(label,id)=>act(label,{title:id},'file')
-  return say('The key turns. One name goes under the heading LIVING.',
+  return say('The brass key clicks home. The clerk dips his pen to enter one name under the heading LIVING.',
     name('Lot #09.','lot'),name('Thirteen.','thirteen'),n&&name(n+'.','chosen'))
 }
 export const civilName=(s,id)=>id==='lot'?'Lot #09':id==='chosen'?s.profile?.name:'Thirteen'
@@ -79,41 +79,41 @@ function office(x,key){
     return {...say(pen(x),back('Take the brass key.','name')),pen:f.oath==='lupe'}
   }
   if(f.oath&&!f.title)return naming(x)
-  if(!quorum(x))return say('Both seals are cold. No civic hearing. The maintenance door by the pumps will open on your name alone.',
-    current(x)===1&&act('Take the load indicators down. Reach the feeder room through the inspection run.',{aborted:true,indicators:true}),
-    current(x)===2&&end(x,'C','Give up the floor. Clear the emergency lever.',{aborted:true,bypass:true}),
+  if(!quorum(x))return say('Both registrar seals are cold—there will be no civic hearing today. The maintenance door by the pumps will open on your name alone.',
+    current(x)===1&&act('Pull the load indicators down and reach the feeder room through the inspection run.',{aborted:true,indicators:true}),
+    current(x)===2&&end(x,'C','Give up the hearing floor and clear the emergency lever.',{aborted:true,bypass:true}),
     exit())
-  if(f.oath||f['no-witness'])return close(text(f.oath?'“Living, '+civilName(x.s,f.title)+'. Keep the brass.”':'“Death entry stands.”',
-    f['bridge-held']?'“Call the roll at the lectern.”':f.operation==='D'?'“The watch has come inside to hear you. The launch chain is exposed.”':'“The launch handle is still in reach. Put a hand on the brake through the service hatch or take your chances at the lectern.”'))
-  if(current(x)!==1||!districtCase(v))return close('Three impressions, the case number and the original counterfoil. Nothing else will do.')
-  if(key==='apron')return say('The stretcher comes down. The truck rolls out of the frame. A clerk seals the reel by itself. “Fuel hearing. Not the register.”',
+  if(f.oath||f['no-witness'])return close(text(f.oath?'“Living, '+civilName(x.s,f.title)+'. Keep the brass key.”':'“The death entry stands.”',
+    f['bridge-held']?'“Call the roll at the lectern.”':f.operation==='D'?'“The watch has come inside to hear you, leaving the launch chain exposed.”':'“The launch handle is still within reach. Lock the brake through the service hatch, or take your chances at the lectern.”'))
+  if(current(x)!==1||!districtCase(v))return close('You need all three survey impressions, the case number, and the original counterfoil. Nothing else opens a hearing.')
+  if(key==='apron')return say('The film plays—the stretcher comes down, the truck rolls out of frame—and a clerk seals the reel on its own. “Fuel inquiry. Not the birth register.”',
     back('Return to the desk.'))
   const counsel=witnesses(x)
-  if(key==='none')return say('Without an oath the death stands. They can still hear accusations. No stay of release and no public abolition.',
-    end(x,f.operation,'Decline proof. Let the record stand.',{'no-witness':true,reader:true},'file'),back('Take a recess.'))
-  if(key==='neighbors')return say(text('“We use the birth books, not the property index. If your witness is lying we keep the bond. If they’re telling the truth we find out what’s on loan.”',
-    !counsel.length&&!d['wash-count']&&!f['salma-met']?'The woman at the wash trough counted your shifts. The bench can recess for her.':
-      !counsel.length?'There is nobody left at the rail.':'Whose entry shall I fetch?'),
+  if(key==='none')return say('Without a sworn witness, your death certificate stands. The council can still hear your charges, but they cannot halt the sweep order or pass public abolition.',
+    end(x,f.operation,'Decline proof and let the death record stand.',{'no-witness':true,reader:true},'file'),back('Take a recess.'))
+  if(key==='neighbors')return say(text('“We verify identity through the birth books, not the property index. If your witness lies, we seize their bond. If they tell the truth, we call in whatever they hold on loan.”',
+    !counsel.length&&!d['wash-count']&&!f['salma-met']?'Elder Salma at the wash trough counted your shifts—the bench can recess to summon her.':
+      !counsel.length?'There is nobody left at the rail willing to swear.':'Whose birth entry shall I fetch?'),
     counsel.map(w=>back(w.name+' · '+w.place,'call:'+w.id)),back('Let the record stand.','none'),exit('Call a recess.'))
   if(key.startsWith('call:')||key.startsWith('match:')){
     const person=counsel.find(w=>w.id===key.split(':')[1])
-    if(!person)return close('The gallery is empty. The entry is going back.')
+    if(!person)return close('The gallery is empty. The clerk slides the birth book back onto the shelf.')
     const {name,place,bond,id}=person
-    if(key.startsWith('call:'))return say(text(name+' steps forward. “Ask me in front of everybody. I won’t step up a second time.”',
+    if(key.startsWith('call:'))return say(text(name+' steps up to the rail. “Ask me in front of everybody now—I won’t step up a second time.”',
       'At stake now: '+bond),back('Compare the birth entry.','match:'+id),
       act('Let '+name+' go. I won’t ask again.',{['spare-'+id]:true},'neighbors'),exit('Let me think.'))
     const alt=!attending(x,'seal')
     if(!canOffer(x,id))return close('No witness.')
-    return say(text(place+' · Birth entry matches. '+(alt?'The alternate turns the cylinder.':'The registrar checks the return stamp.'),
-      '“Thumb right here. Do you understand what you’re doing?”\n“Yes.” A key drops. '+bond,
-      prestige(id)?'One public commitment. Choose the seat after swearing.':'The oath opens the questioning. No seat is promised.'),
-      end(x,f.operation,low?'That one knows me. Turn it.':'You know where to find them if they’re wrong. Turn the key.',{
+    return say(text(place+' · Birth entry matches. '+(alt?'The alternate registrar turns the cylinder.':'The registrar checks the return stamp.'),
+      '“Thumbprint right here. Do you understand what you’re forfeiting?”\n“Yes.” A brass key drops onto the desk. At stake: '+bond,
+      prestige(id)?'Their standing earns you one public commitment—pick which council seat to bind after swearing.':'Their oath opens the questioning, though no council seat is promised.'),
+      end(x,f.operation,low?'That one knows me! Turn the key.':'You know where to find them if they’re lying. Turn the key.',{
         oath:id,matched:place,reader:true,officer:alt?'alternate':'registrar'},'pledge',{issue:'birth-key'}),
-      back('No. Go back to the birth books.','neighbors'),exit())
+      back('No—stop. Go back to the birth books.','neighbors'),exit())
   }
-  return say('“Who is alive?”\n\nThree survey returns. Case number. Original return punch. The brass heel marks are exactly where you remember.',
-    back(low?'I put my feet right here. Ask who swept round them.':'Seat the cylinder. Bring the birth books.','neighbors'),
-    x.k.reel&&!f['nav-filed']&&act('Lodge the transfer reel for testimony. Separate docket.',{'nav-filed':true},'apron'),
+  return say('“Who here claims to be alive?”\n\nThree survey returns, the case number, and your original return punch sit on the desk. The worn brass heel marks on the floor are right where you remember standing.',
+    back(low?'I put my feet right here! Ask who swept around them.':'Seat the cylinder and bring out the birth books.','neighbors'),
+    x.k.reel&&!f['nav-filed']&&act('Lodge the transfer reel as separate testimony.',{'nav-filed':true},'apron'),
     back('Don’t call a witness.','none'),exit())
 }
 const canOffer=(x,id)=>hearing(x)&&quorum(x)&&districtCase(x.v)&&witnesses(x).some(p=>p.id===id)
@@ -140,23 +140,23 @@ export function exhibits(x,id){
   }
   if(id==='civil'){
     add(e.delegation&&(t.tapePlayed||t.kessHeardTape&&t.pellHeardTape&&t.martaHeardTape),'cells','Let all three cells play Connar’s recording.')
-    add(worker(x),'freed',x.low?'People! In here!':'Bring the freed workers to the doors.',false)
+    add(worker(x),'freed',x.low?'Bring the freed people in here!':'Bring the freed workers to the doors.',false)
   }
   return list
 }
 function debate(x,key,actor,id){
   const {f}=x,seat=id.slice(5),name=names[seat]
-  if(!hearing(x)||!quorum(x)||!attending(x,seat))return close('No summons to the floor.')
-  if(current(x)<2)return close('“Have them open the books. Then we’ll see.”')
-  if(f['floor-closed'])return close(f['vote-'+seat]?'“On record. I remember it.”':'“You heard my answer.”')
-  if(key==='public')return close('The gallery repeats the commitment. The clerk wets his thumb.')
+  if(!hearing(x)||!quorum(x)||!attending(x,seat))return close('There is no open summons on the floor.')
+  if(current(x)<2)return close('“Have the registrar open the birth books first. Then we’ll talk.”')
+  if(f['floor-closed'])return close(f['vote-'+seat]?'“My vote’s on the record—I haven’t forgotten it.”':'“You already heard my answer.”')
+  if(key==='public')return close('A murmur runs through the gallery as the commitment goes on record. The clerk wets his thumb and turns the page.')
   const options=exhibits(x,seat)
   const old=f['vote-'+seat]
   const firm=old&&!f['promise-'+seat]
-  const proposal=(!old&&prestige(f.oath)&&!f.pledged)&&act('Ask '+costs[f.oath][0]+' to bind this seat.',{['vote-'+seat]:'pledge',pledged:seat,['promise-'+seat]:true},'public')
-  return say(text(name+' · '+(old?'Aye.':'Undecided.'),old&&firm?'The exhibit is bound in.':
-    ({chair:'“You agree you’ve been paid for one death. What do I do about the second?”',
-      civil:'“How many of those hands could leave their post and come in here?”',brass:'“They want prosecutions. I can give them one. Show me who got paid.”'})[seat]),
+  const proposal=(!old&&prestige(f.oath)&&!f.pledged)&&act('Ask '+costs[f.oath][0]+' to call in their pledge and bind this seat.',{['vote-'+seat]:'pledge',pledged:seat,['promise-'+seat]:true},'public')
+  return say(text(name+' · '+(old?'Aye.':'Undecided.'),old&&firm?'Your evidence is entered into the record.':
+    ({chair:'“You’ve proved someone got paid for one death certificate. What am I supposed to do about the second one?”',
+      civil:'“If we open the doors, how many of those workers could actually leave their posts and stand in here?”',brass:'“The council wants prosecutions, and I can deliver one. Show me hard proof of who got paid.”'})[seat]),
     proposal,!firm&&options.filter(q=>!old||q.proof).map(q=>act(q.label,{['vote-'+seat]:q.tag,['promise-'+seat]:!q.proof,
       ...q.proof&&{['filed-'+seat]:q.tag},...q.tag==='transit'&&{'road-ceded':true}},'public')),exit())
 }
@@ -173,22 +173,22 @@ function turn(x,key){
 function floor(x,key){
   const {e,f,t}=x
   if(f['counter-sale'])return null
-  if(!hearing(x))return close('Even the brass is cold.')
-  if(!quorum(x))return close('No hearing. Use the emergency connection at the terminal.')
-  if(current(x)<2)return close('“The Registrar is at the Vault 8 terminal. Behind the desk.”')
-  if(f['floor-closed'])return close(text(f.majority?'The motion carries.':'Less than two. The motion is lost.',
-    f.stayed?'A marked letter goes to the balcony. On the steps three men take their hands off the wheels.':
-      t.won_floor?'Your name is back on the rolls. The burning orders are still moving.':'The order still stands.',
-    f.stayed&&!f.split&&f.operation==='A'?'Take the service hatch to the balcony.':
-      'The emergency lever in the plant. Or go through to the Chief.'))
+  if(!hearing(x))return close('The chamber is empty—even the brass rail is cold.')
+  if(!quorum(x))return close('No civic hearing is in session. Use the emergency terminal instead.')
+  if(current(x)<2)return close('“The Registrar is waiting at the Vault 8 terminal behind the desk.”')
+  if(f['floor-closed'])return close(text(f.majority?'The motion carries—two ayes on the floor.':'Fewer than two ayes. The motion fails.',
+    f.stayed?'A stamped stay order goes up to the balcony. On the steps, three runners take their hands off the valve wheels.':
+      t.won_floor?'Your name is back on the living rolls, but the burn orders are still moving down the wire.':'The sweep order still stands.',
+    f.stayed&&!f.split&&f.operation==='A'?'Take the service hatch up to the balcony to lock it down.':
+      'Head for the emergency lever in the plant—or push through to the Chief.'))
   const alive=elected.filter(q=>attending(x,q))
-  return say(text('The roll · Two ayes required. '+alive.map(id=>names[id]+(f['vote-'+id]?' for':' waiting')).join('. ')+'.',
-    count(x)<2?'Fewer than two votes will lose this watch.':!f.oath?'This can expose crimes. It cannot stay release.':
-      e.dispatch||x.clock.left<=Math.max(0,e.bellAt+1080-x.s.clockMin)?'The order is already running or leaves before the count.':
-        'The floor can stay release.',
-    !f['bridge-held']?'Nobody is on the bridge.':'The bridge is secure.'),
-    end(x,f.operation,'Call the roll. Close the third watch.',{'floor-closed':true,bypass:true},'count'),
-    exit('Keep the floor open.'))
+  return say(text('Council roll · Two ayes needed to carry the vote. '+alive.map(id=>names[id]+(f['vote-'+id]?' (Aye)':' (Undecided)')).join('. ')+'.',
+    count(x)<2?'With fewer than two votes, you’ll lose this watch.':!f.oath?'Without a sworn oath, this vote can expose crimes—but it cannot halt the sweep order.':
+      e.dispatch||x.clock.left<=Math.max(0,e.bellAt+1080-x.s.clockMin)?'The sweep order is already running or will leave before the count finishes.':
+        'A majority vote here can halt the sweep order.',
+    !f['bridge-held']?'Warning: nobody is guarding the brake bridge.':'The brake bridge is secured.'),
+    end(x,f.operation,'Call the roll and close the third watch.',{'floor-closed':true,bypass:true},'count'),
+    exit('Keep the floor open for now.'))
 }
 export function charges(x,change){
   const {t,f,k,e}=x
@@ -213,5 +213,5 @@ export const bench={
   'heels-at-chamber-relay':office,'seat-seal':office,'seat-bonded':office,
   'seat-civil':debate,'seat-chair':debate,'seat-brass':debate,'seat-curve':turn,
   'heels-at-auction-lectern':floor,'seat-tally':floor,'salver-gate':bridge,
-  'heels-at-chamber-hatch':(x,...args)=>x.f.custody?turn(x,...args):close('A narrow flight of steps to the brake. The watchmen have been drinking their soup here.')
+  'heels-at-chamber-hatch':(x,...args)=>x.f.custody?turn(x,...args):close('A narrow flight of steps leading up to the brake wheel. The watchmen have been eating their soup on the landings.')
 }

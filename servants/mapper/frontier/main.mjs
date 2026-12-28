@@ -101,7 +101,7 @@ function road(method){
   if(!free())return flash('Finish your current action first.')
   if(active.road.filed==null){
     if(field)return flash(field.map.id==='chain'?'Break the chain and follow the white line east.':'This import is a local visit. Resume a district record to start a journey.')
-    if(!live.state.story?.act1Outcome||live.state.story.imprisoned)return flash('The north road is watched. Your bond still holds.')
+    if(!live.state.story?.act1Outcome||live.state.story.imprisoned)return flash('Vault City’s north road is under watch — settle your bond at the Auction before leaving.')
     if(!['vcCouncilChamber','processingGate','outerCourtyard'].includes(live.location))return flash('Reach the Courtyard, gate or chamber first.')
     return app.offer()
   }
@@ -117,9 +117,9 @@ function advance(minutes){
 function locked(){
   if(!free()||live.engaged())return 'Lose your pursuers first.'
   const r=active.road
-  if(r.events.crossed&&!r.events.fitch&&field?.map.id==='scales')return 'Get past the rifles. Talk to Fitch or take the pipe gallery.'
-  if(field?.visit.flags.watching)return 'The watch has gone inside.'
-  if(field?.visit.flags.purging)return 'The air test is running.'
+  if(r.events.crossed&&!r.events.fitch&&field?.map.id==='scales')return 'Get past the Title Guild riflemen first — deal with Barnaby Fitch or slip through the pipe gallery.'
+  if(field?.visit.flags.watching)return 'The guard watch has locked the door inside — settle this first.'
+  if(field?.visit.flags.purging)return 'The reactor air test is still running.'
   if(field?.visit.flags.shutters)return 'The bank shutters are down. Find a way out of the hall.'
   if(field?.visit.flags['m-dark'])return 'Settle the night watch at the dry barn before leaving Modoc.'
   if(field&&field.map.elevation<0)return 'Come up to the surface first.'

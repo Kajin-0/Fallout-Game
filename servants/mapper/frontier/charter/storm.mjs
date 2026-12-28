@@ -3,9 +3,9 @@ import {say,choose as act,back,close,text,exit,once,earn,done,DAY} from './count
 // Wind, three parties, no presumed survivor at the filling station.
 // Crossing the line gives access to the hangars, never to the tape itself.
 const watch={
-  'steel-team':['knight','Take the Brotherhood line. Risk fire from the Rangers.','bear-team'],
-  'bear-team':['corporal','Bring in the Rangers. The holdouts will fight.','deck-team'],
-  'deck-team':['supply man','Hold the fuel line with the holdouts. Risk a laser.','steel-team']
+  'steel-team':['knight','Back the Brotherhood knights—risk drawing fire from the NCR Rangers.','bear-team'],
+  'bear-team':['corporal','Back the NCR Rangers—the holdouts will open fire.','deck-team'],
+  'deck-team':['supply man','Hold the fuel line with the holdouts—risk Brotherhood laser fire.','steel-team']
 }
 const safe=({e,s})=>!!e.navUntil&&s.clockMin<e.navUntil
 export function storm(x,c){
@@ -36,80 +36,80 @@ export function storm(x,c){
 function line(x,key,source,id){
   const {s,skill,d,f,t,k,e,low,v}=x
   const cover=id==='gas-stop-cap'
-  if(!f['work-navarro'])return say('Whitecaps at the foot of the road. Three days of storm. They’re all asking for the last fuel load. There’s a pit cover downhill from here and a windbreak to the west.',
-    act(low?'Stay three days.':'Work the pumps through the storm. Three days.',null,'take',earn('navarro',DAY*3)),exit('Get off the coast.'))
+  if(!f['work-navarro'])return say('Whitecaps hammer the rocks at the foot of the road as a three-day coastal storm blows in. Three rival salvage crews are all staring down the last fuel truck. A drainage cover sits downhill, and a concrete windbreak rises to the west.',
+    act(low?'Work the storm for three days.':'Work the fuel pumps through the storm. Three days.',null,'take',earn('navarro',DAY*3)),exit('Leave the coast.'))
   if(cover){
-    if(f['nav-rung'])return close('After the last wet rung, the duct runs in under the tank farm. It opens to the south.')
-    if(f['duct-map'])return say('A blot of old coffee on the diagram. The only intake above the high water is the one he marked.',
-      act('Try the fuel duct. Slide the ladder down.',{'nav-rung':true}),exit())
-    return say('The cover slides back of its own accord. At the bottom the high water has cut the power.',
-      act('Ease the ladder down. Try the southern drain.',{'nav-rung':true}),exit())
+    if(f['nav-rung'])return close('Past the last wet ladder rung, the concrete duct runs under the tank farm and opens out to the south.')
+    if(f['duct-map'])return say('A coffee ring stains the wiring diagram—the only dry intake above high tide is the one he circled.',
+      act('Drop the ladder into the marked fuel duct.',{'nav-rung':true}),exit())
+    return say('The rusted pit cover slides open on its own; down at the bottom, floodwater has shorted the power.',
+      act('Lower the ladder and try the southern storm drain.',{'nav-rung':true}),exit())
   }
-  if(id==='berm-storm')return close('The lettering reads FRESH COFFEE WHEN THE SOCK HANGS SOUTH. Nothing this old could have lit up without some help. A light blinks over the wing.')
-  if(f['nav-side'])return close('The '+watch[f['nav-side']][0]+' had the field signal. The missiles went out with the tide.')
-  if(key==='sign')return close('Three answers. The shortest is a laugh. “Twenty minutes. No extra time if the truck won’t start.”')
-  if(safe(x))return close('Cease fire. '+(e.navUntil-s.clockMin)+' minutes on the pumps. Take the north door behind the wing.')
+  if(id==='berm-storm')return close('The faded sign reads FRESH COFFEE WHEN THE WINDSOCK HANGS SOUTH. Nothing this old lights up on its own—a fresh signal lamp blinks above the hangar wing.')
+  if(f['nav-side'])return close('The '+watch[f['nav-side']][0]+' already fired the field flare. Whatever missiles stayed on the pad went out with the tide.')
+  if(key==='sign')return close('Three separate radio clicks answer back; the shortest is a dry laugh. “Twenty-minute ceasefire—no extensions if your truck stalls.”')
+  if(safe(x))return close('Ceasefire holds—'+(e.navUntil-s.clockMin)+' minutes left on the fuel pumps. Slip through the north hangar door behind the wing.')
   const sign=(words,how)=>once('nav-truce',words,{'nav-contact':how},'sign',{xp:73})
   const person=watch[id]
-  return say(text(person?('The '+person[0]+' keeps one eye on the fuel truck. “You on relief?”'):
-    'The three salvage parties are within hailing distance across the pad.',
-    e.navUntil?'The ceasefire is over.':'An escort badge or scout’s code will get twenty minutes for fuel. Otherwise pick a side on the apron or try the culvert.'),
-    !e.navUntil&&k['pass-ncr']&&sign('Give Castellano’s credentials. Hold fire for fuel.','ncr'),
-    !e.navUntil&&t.torrenceContact&&sign('Give Torrence’s interval. Hold fire for fuel.','tower'),
+  return say(text(person?('The '+person[0]+' keeps one eye trained on the fuel truck. “You the relief crew?”'):
+    'All three rival salvage parties stand within shouting distance across the tarmac.',
+    e.navUntil?'The twenty-minute ceasefire has expired.':'An NCR escort badge or Brotherhood scout interval will buy twenty minutes of ceasefire for fuel. Otherwise, pick a side on the tarmac or sneak through the culvert.'),
+    !e.navUntil&&k['pass-ncr']&&sign('Show Castellano’s credentials and call a ceasefire for fuel.','ncr'),
+    !e.navUntil&&t.torrenceContact&&sign('Broadcast Torrence’s interval and call a ceasefire for fuel.','tower'),
     person&&!d[id]&&act(person[1],{'nav-side':id},null,!d[person[2]]?{alarm:person[2]}:{}),exit())
 }
 function pumps(x,key,source,id){
   const {f,k,low,s,skill,stat}=x
-  if(id==='tarmac-wing')return say('Under the lid there’s a hard heel of bread. The owner has cut the whole ticket into spoons.',
-    !f['nav-lunch']&&act('Take the sealed ration.',{'nav-lunch':true},null,{bag:{meatJerky:1}}),exit())
-  if(id==='culvert-siphon')return f['nav-dive']?close('The hose has gone slack. You can walk the rest of the way.'):
-    say('Four or five yards with your head under. If the drum on the other side rolls over, you’re going with it.',
-      s.bag.rope&&act('Pay out a line. Clear the plug from the dry side.',{'nav-dive':true},null,{minutes:3,xp:55}),
-      stat('endurance',7)&&act('Go down and pull it straight out.',{'nav-dive':true},null,{xp:55}),
-      act('Hold on to the chain. Expect 5 HP of bruises.',{'nav-dive':true},null,{harm:5,xp:30}),exit())
-  if(id==='submarine-knob')return f['nav-dive']?close('The water in the return is down to your ankles.'):
-    say('The lower hatch opens on a rock sluice. The hose leads back to the road.',
-      act('Open the wheel slowly. Clear the line to the filling station.',{'nav-dive':true}),exit())
-  if(id==='hangar-motor')return close('STRETCHER PRIORITY. A white stamp. There are two signatures under the override, both bleached out.')
-  if(id==='hangar-wheel')return say(k.mooring?'An empty pin. The chain slides through your hand.':
-    'An open spanner for the pins on the mooring or on a field case of the same age.',
-    !k.mooring&&act('Turn it three times. Take the handle.',{'nav-tool':true},null,{issue:'mooring'}),exit())
-  if(id==='shore-tin')return say('Beside the empty helmet, shells and a twist of coarse string.',
-    !f['shell-bed']&&act('Take a meal. Leave the rest on the rocks.',{'shell-bed':true},null,{heal:3,minutes:8}),exit())
-  return say(f['nav-tide']?'The inshore bell is bobbing in the water.':'A sheltered passage to hydraulics at low water. There’s a lighter mark where all the rust has gone.',
-    !f['nav-tide']&&act('Wait for the inshore bell. Ten minutes.',{'nav-tide':true},null,{minutes:10}),exit())
+  if(id==='tarmac-wing')return say('Beneath the ration-box lid sits a rock-hard heel of bread; its owner carved an entire ration ticket into tiny spoons.',
+    !f['nav-lunch']&&act('Pocket the sealed jerky ration.',{'nav-lunch':true},null,{bag:{meatJerky:1}}),exit())
+  if(id==='culvert-siphon')return f['nav-dive']?close('The siphon hose hangs slack now; you can wade the rest of the culvert on foot.'):
+    say('Four or five yards underwater with no breathing room. If the rusted drum on the other side rolls loose, it’ll drag you under with it.',
+      s.bag.rope&&act('Pay out your rope and yank the plug from the dry side.',{'nav-dive':true},null,{minutes:3,xp:55}),
+      stat('endurance',7)&&act('Dive straight under and wrench the plug loose.',{'nav-dive':true},null,{xp:55}),
+      act('Hang onto the anchor chain and force it clear. (Expect 5 HP damage)',{'nav-dive':true},null,{harm:5,xp:30}),exit())
+  if(id==='submarine-knob')return f['nav-dive']?close('Floodwater in the return pipe has dropped down to your ankles.'):
+    say('The lower inspection hatch opens onto a rock sluice; the drain hose runs straight back toward the filling station.',
+      act('Crack the valve wheel slowly to drain the culvert back to the gas stop.',{'nav-dive':true}),exit())
+  if(id==='hangar-motor')return close('Stamped STRETCHER PRIORITY in faded white paint. Two officer signatures sit beneath the override, both bleached unreadable by salt air.')
+  if(id==='hangar-wheel')return say(k.mooring?'Only an empty hitch pin left; the loose chain slides straight through your fingers.':
+    'A heavy open-end spanner sized for mooring pins—or for pre-war military field cases of the same era.',
+    !k.mooring&&act('Spin the spanner three turns and take the winch handle.',{'nav-tool':true},null,{issue:'mooring'}),exit())
+  if(id==='shore-tin')return say('Next to the rusted combat helmet sit a pile of clamshells and a coil of coarse fishing line.',
+    !f['shell-bed']&&act('Cook a quick meal and leave the rest on the rocks. (8 min)',{'shell-bed':true},null,{heal:3,minutes:8}),exit())
+  return say(f['nav-tide']?'The inshore channel bell bobs clear above the surf.':'At low tide, a sheltered ledge leads straight to the hangar hydraulics—the salt-scoured steel marks the waterline.',
+    !f['nav-tide']&&act('Wait ten minutes for the tide to drop below the inshore bell.',{'nav-tide':true},null,{minutes:10}),exit())
 }
 function roll(x,key,source,id){
   const {f,k,s,t,d,skill,low}=x
   if(id==='roster-order'){
-    if(f['nav-list'])return close('A second ink, much thinner. Many of the names on the first list have an extra stroke across the middle.')
-    return say('Two lists on a brass pin. A truck number on both. The second carries mechanics. You’d need a photograph to see who was left.',
-      act('Take the corrected list to traffic control.',{'nav-list':true},null,{issue:'west-pad'}),exit())
+    if(f['nav-list'])return close('A second column written in much thinner ink—dozens of names on the original roster have a fresh ink stroke drawn straight through them.')
+    return say('Two evacuation rosters pinned together under the same truck number. The revised copy lists mechanics only—you’d need film footage to see who got left behind.',
+      act('Take the corrected evacuation list to traffic control.',{'nav-list':true},null,{issue:'west-pad'}),exit())
   }
-  if(id==='roster-brief')return close(safe(x)?'The pump comes up to speed while somebody is talking. All you hear is “There’s your twenty.”':
-    'A burst of traffic. Somebody wants to know how far this truck can get on the starter motor.')
+  if(id==='roster-brief')return close(safe(x)?'The fuel pump whines up to speed mid-transmission; all you catch over the static is, “There’s your twenty minutes.”':
+    'A burst of panicked radio traffic—somebody asking how far a heavy truck can limp on its starter motor alone.')
   if(id==='rough-sleep-kit'){
-    if(f['nav-dossier'])return close(f['nav-dossier']==='ash'?'There’s a corner still smoldering in the box.':
-      f['nav-dossier']==='held'?'The cover says LOST IN TRANSIT.':'An unsigned envelope still in its clip.')
-    return say('An evacuation file in the lid. McAllister’s name by a list of effects removed from bodies. A narrow ring has fallen into the hinge.',
-      act('Keep the file for leverage. Pocket the ring.',{'nav-dossier':'held'},null,{tokens:{'nav-box':1,'sworn-band':1}}),
-      act('Burn the file. Keep the ring.',{'nav-dossier':'ash'},null,{issue:'sworn-band'}),exit())
+    if(f['nav-dossier'])return close(f['nav-dossier']==='ash'?'Only a charred corner of the dossier still smolders inside the tin box.':
+      f['nav-dossier']==='held'?'The manila folder is stamped LOST IN TRANSIT.':'An unsigned evacuation folder still clipped inside the lid.')
+    return say('An evacuation dossier tucked inside the kit lid: Corporal McAllister’s signature sits beside an inventory of valuables stripped from the dead. A slender gold ring has slipped into the lid hinge.',
+      act('Keep the dossier for leverage and pocket the ring.',{'nav-dossier':'held'},null,{tokens:{'nav-box':1,'sworn-band':1}}),
+      act('Burn the dossier and keep the ring.',{'nav-dossier':'ash'},null,{issue:'sworn-band'}),exit())
   }
-  if(id==='rough-sleep-boot')return say(f['nav-haul']?'A narrow groove where the barrel lay.':
-    'The service latch takes a winch handle. A hand has rubbed the lot numbers off the ammunition case.',
+  if(id==='rough-sleep-boot')return say(f['nav-haul']?'Only a narrow oil groove marks where the machine-gun barrel rested.':
+    'The service latch takes a winch handle. Someone deliberately filed the lot numbers off the ammo crate.',
     !f['nav-haul']&&(skill('lockpick',62)||k.mooring||f['nav-dossier'])&&
-      once('nav-haul','Lift out the receiver and belt. Heavy.',{'nav-haul':true},null,{bag:{m60:1,ammo762:10}}),exit())
-  if(f['coast-tape'])return close(k.reel?'The truck at the back of the picture is starting to move. You can’t hear anything from the front.':
-    'Light shows through the little window. No film.')
-  if(key==='eleven')return say(text('A voice counts eleven on. The driver calls for the fuel bowser. It passes without stopping. Eleven come off again. Another frame. A woman carrying one end of the stretcher on foot.',
-    f['met-supper']&&!d.una?'Una. Her name is on the first list.':'The woman’s number is on the first list.',
-    f['nav-list']?'The revised list says trained personnel. Two different inks on the fuel order.':
-      'A number in white paint, the same length as the one on the board in the duty room.'),
-    f['nav-list']&&once('nav-tape',low?'Take picture. Compare paper.':t.v26_counterfoil?
-      'Set the reel beside the corrections. Keep them for testimony.':'Compare the two. Keep the disk and copy the freight number.',
-      {'coast-tape':true},null,done('navarro','reel',{issue:'reel',xp:135})),exit('Wind the film back.'))
-  return say('A truck backs up for a stretcher. The edge of the picture catches a fuel bowser.',
-    back('Run it through the splice.','eleven'),exit())
+      once('nav-haul','Lift out the M60 receiver and ammo belt. (Heavy)',{'nav-haul':true},null,{bag:{m60:1,ammo762:10}}),exit())
+  if(f['coast-tape'])return close(k.reel?'In the background of the film frame, the cargo truck begins rolling away—there’s no audio from the cab.':
+    'Pale light shines through the empty projector gate—no film left.')
+  if(key==='eleven')return say(text('An officer’s voice counts eleven passengers climbing aboard. The driver waves for the fuel bowser, which rolls straight past without stopping. Eleven people climb right back off. Cut to the next frame: a woman hauling one end of a stretcher on foot.',
+    f['met-supper']&&!d.una?'That’s Una—her name is right there on the original roster.':'The woman’s badge number matches the original roster.',
+    f['nav-list']?'The revised roster claims only trained mechanics boarded—and two different inks signed the fuel order.':
+      'A white-painted hull number matches the code format on the duty-room board.'),
+    f['nav-list']&&once('nav-tape',low?'Take the film and compare the lists.':t.v26_counterfoil?
+      'Pair the reel with the altered rosters and keep them for testimony.':'Compare both lists, keep the disk, and copy the freight shaft code.',
+      {'coast-tape':true},null,done('navarro','reel',{issue:'reel',xp:135})),exit('Rewind the film.'))
+  return say('On the flickering screen, a cargo truck backs toward a stretcher while a fuel bowser rolls past the edge of the frame.',
+    back('Run the film through the splice.','eleven'),exit())
 }
 export const coastal={
   ...Object.fromEntries(Object.keys(watch).map(id=>[id,line])),

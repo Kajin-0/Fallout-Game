@@ -11,25 +11,25 @@ import {chart} from './country.mjs'
 export const lines={
   water:{hazard:'ambush',
     title:'Blue rag line',ink:'#92d9df',
-    text:'A fitter holds up a greasy strip. “Tie one on. The next shift will wave you past the hot returns.”',
+    text:'A Gecko fitter holds up a greasy blue cloth strip. “Tie one on your pack so the next shift waves you past the hot steam returns.”',
     choices:{
-      rinse:{label:'Rake the screens · 1 hour',minutes:60,side:'gecko',
-        note:'You fish a wedding shoe out of the screen. The fitter knows the size. She ties a rag to your pack.'},
-      wrap:{label:'Buy a clean wrap · $3',cost:3,note:'A blue strip for the road. Clean for another fifty yards.'}
+      rinse:{label:'Rake the intake screens · 1 hour',minutes:60,side:'gecko',
+        note:'You fish a lost wedding shoe out of the screen — the fitter knows whose it is and ties a safe-conduct rag to your pack.'},
+      wrap:{label:'Buy a blue safe-conduct wrap · $3',cost:3,note:'A blue cloth strip for the watershed — stays clean for about fifty yards, but the crews know what it means.'}
     },
-    hint:'Runners mark a safer path inside the watershed and warn you of ambushes.',
-    danger:'Unmarked · more trouble on the spillways.'
+    hint:'Reactor runners mark safer paths through the watershed and warn you of roadside ambushes.',
+    danger:'Unmarked · higher risk of ambushes along the spillways.'
   },
   rail:{hazard:'flour',
     title:'The freight cordon',ink:'#e5af83',
-    text:'A cattle guard lifts a hot branding iron. “Two dollars a beast. Tell me if I get the head count wrong.”',
+    text:'A freight cordon guard lifts a hot branding iron. “Two caps per pack — tell me if I get the head count wrong.”',
     choices:{
-      ring:{label:'Take the donkey shift · 90 min',minutes:90,side:'freight',
-        note:'You haul the crossing bell up to the next cut. The night crew teaches you the all-clear.'},
-      stamp:{label:'Stamp the pack · $2',cost:2,note:'The deputy burns a little bear into the leather. He lets you blow it out.'}
+      ring:{label:'Help haul the crossing bell · 90 min',minutes:90,side:'freight',
+        note:'You haul the heavy crossing bell up to the next canyon cut, and the night crew teaches you their all-clear signal.'},
+      stamp:{label:'Pay for a freight-cordon pack stamp · $2',cost:2,note:'The deputy brands a tiny NCR bear into your pack leather and lets you blow out the embers.'}
     },
-    hint:'The cordon steers you away from the flour patrol. City warrants still travel.',
-    danger:'Unmarked · the flour patrol checks the cuts.'
+    hint:'The freight cordon steers you clear of the flour patrol, though Vault City warrants still travel.',
+    danger:'Unmarked · the hired flour patrol stops travelers in the passes.'
   }
 }
 export function checkLines(sv,r,now){
@@ -45,7 +45,7 @@ export function sightLine(r,id,now){
   const all=r.survey.lines??={}
   if(all[id])return false
   all[id]={seen:now}
-  announce(r,now,lines[id].title+' · '+lines[id].danger+' Keep walking or stop to make terms.')
+  announce(r,now,lines[id].title+' · '+lines[id].danger+' Keep walking free, or pause to pay for protection.')
   return true
 }
 export const localHazard=cell=>lines[jurisdiction(cell)]?.hazard

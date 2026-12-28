@@ -38,7 +38,7 @@ export function wicket(reg){
   b.wall('parapet',-10,6,'u',repeat('stonework',4))
   b.wall('check',4,6,'u',[door('lit-portal-u','Inner check',true,{...lamp(.73,'cool',239)})])
   b.wall('wing',8,6,'u',repeat('stonework',4))
-  b.on('drum','booth',9.41,7.16,{solid:true,sight:true,...look('Turn counter','Four hundred entries. Three hundred and ninety-eight departures.')})
+  b.on('drum','booth',9.41,7.16,{solid:true,sight:true,...look('Turn counter','Four hundred entries logged; only three hundred and ninety-eight departures.')})
   b.on('blue','blue-light',10.45,6,strut(117))
   for(const side of [4,8]){
     b.wall('file-'+side,side,7.1,'v',['safety-v'])
@@ -100,7 +100,7 @@ export function forebay(reg){
     b.on(id+'-tap','hand-valve',u+.77,7.86,narrow)
     b.on(id+'-base',id==='live'?'turbine':'engine-cover',u,7.4,{solid:true,sight:true,
       scale:id==='live'?1.66:1.46,foot:id==='live'?[106,47]:[73,36],
-      ...look(id==='live'?'Working side':'Parted out',id==='live'?'Every housing has a different serial number.':'The oil here is still moving in time with the other machine.')})
+      ...look(id==='live'?'Working side':'Parted out',id==='live'?'Every housing has a different serial number bolted onto it.':'The oil pooled in this stripped casing still ripples in time with the working turbine.')})
     b.on(id+'-spill','spill',u-.1,7.52,{...flat,castsShadow:false})
   }
   for(let i=0;i<3;i++)b.on('return-'+i,'feed-pipe',7.05+i,6.35,strut(20))

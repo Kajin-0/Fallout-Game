@@ -13,13 +13,13 @@ export function redding(root,reg,path){
     b.floor(u,15,'wide-boardwalk')
   }
   b.lamp('junction',3.55,9.33,'square-lamp')
-  b.on('cart','ore-carrier',1.25,14.61,{...low,...look('Ore cart','The company letters have been ground off. A man could put his hand through the bottom.')})
+  b.on('cart','ore-carrier',1.25,14.61,{...low,...look('Ore cart','Someone ground the mining company’s initials off the side, and rust has eaten a hole straight through the iron bottom.')})
   b.on('hoof','hitch',10,15.88,low)
-  b.on('sign','square-board',8.56,9.24,look('A gilt tooth','A dentist’s sign, green inside the cavity. The blade at the bottom points uphill to the mine offices.'))
-  b.story('bank-case','A dead bank','Loose nuggets are still on display. One has split open. It’s a peach stone.')
-  b.story('guest-couch','Moth holes','A crescent of shiny thread marks the place where a holster rubs against the cushions.')
-  b.operate('agents-speaker','The ticket bell','A push button worn to the brass.',
-    'The clerk’s window rises three inches. A tin tray rolls out.', ['lunch',10,19,{scale:.7}])
+  b.on('sign','square-board',8.56,9.24,look('Gilded tooth sign','A hanging dentist’s sign painted gold, with verdigris creeping inside the carved cavity. The arrow underneath points uphill toward the mine offices.'))
+  b.story('bank-case','Closed bank display','Gilded display nuggets still sit behind the dust-coated glass—except one has cracked open to reveal a painted peach pit inside.')
+  b.story('guest-couch','Worn lobby couch','A shiny crescent is rubbed into the upholstery right where every gunhand’s holster scrapes against the cushion.')
+  b.operate('agents-speaker','Ticket window bell','The push button beside the freight office window has been thumb-worn down to bare brass.',
+    'You press the ticket bell. The brass shutter rises three inches and a dented tin tray slides out—nobody’s behind the glass.', ['lunch',10,19,{scale:.7}])
   b.local('pawn','Viola','Pawnbroker','Skirt',-.23,6.49,
     '“I buy gold. I also buy what you bought with your gold.”',[127,58,{shot:1,leather:1,beer:2,flare:1}])
   b.local('pull','Cecil','Dentist','Peasant',11.3,7.39,
@@ -57,13 +57,13 @@ function games(root,reg){
     ['stage','red-car',-5,9.21],['wash','shirt-pole',10.07,9.12],
     ['chalk','betting-counter',7,12.63,low],['noon','bottles',7.32,13.18,flat]])
   b.lamp('sign',9.3,11.9,'iron-trade-lamps')
-  b.story('front-game','House rules','An extra pocket sewn to the underside. Somebody at this table kept a whole arm free.')
-  b.story('sleep-tray','A complimentary supper','A hard crust, two betting slips and three perfectly clean forks.')
-  b.story('chalk','Tonight’s board','Odds on the price of beef, the next cave-in and the chances of the band getting paid.')
-  b.operate('piano','Nickel floor show','One key is marked FREE. It has a string round it.',
-    'You pull the string. The sign lights up. That seems to be the show.', ['flash-red',2,-54,{scale:.83,...light(.93)}])
+  b.story('front-game','Rigged card table','A leather holdout pocket is sewn underneath the felt—big enough for a cheater to stash spare aces or a small pistol.')
+  b.story('sleep-tray','Complimentary supper','The casino’s “free supper” tray holds a rock-hard bread crust, two losing betting slips, and three spotless forks.')
+  b.story('chalk','Betting board','Chalked lines list tonight’s odds on the price of brahmin beef, the next mine cave-in, and whether the house band gets paid.')
+  b.operate('piano','Nickel floor show','One jukebox button is marked FREE SHOW, with a greasy string tied around it.',
+    'You tug the string. A red neon sign flashes to life—and that’s the entire show.', ['flash-red',2,-54,{scale:.83,...light(.93)}])
   b.local('pit','Russell','Floor boss','Jacket',.13,9.27,
-    '“We deal upstairs money downstairs. NCR, company, even promises, if we know your mother.”',null,{appearance:'C'})
+    '“We take all kinds of money at these tables—NCR dollars, mining scrip, even IOUs if we know where your mother lives.”',null,{appearance:'C'})
   b.local('soda','Eloise','Barmaid','Vest',6.54,9.05,
     '“One drink for cash, two for winning, three if I catch you crying.”',[82,48,{beer:4,soda:2,iguanaOnAStick:1}])
   b.finish(5.24,14.5)
@@ -80,14 +80,14 @@ function arcade(root,reg){
     ['silk','torn-tarp',4.95,9.37,flat],['pay','pay-console',7.39,9.51,{...light(.43)}],
     ['cover','canopy',-3.23,13.34],['bag','sacks',-2.47,14.5,low],['fruit','fruit-and-jars',-3.74,14.14,low]])
   b.on('counterweight','siding-rail',15.88,12.34,{...low,...look('A bonded shipment','Redding’s name is burned into both crates. Someone has cut out the panels that say where they came from.')})
-  b.story('boots-roll','Cloth by the foot','Two rolls of blue with the yellow edging picked out. The holes still show.')
+  b.story('boots-roll','Salvaged blue cloth','Two bolts of heavy blue Vault-style fabric sit on the shelf, their yellow trim carefully unpicked—though the stitch holes still show.')
   b.story('weight-count','Imported medicine','The crates are marked “Handle with care.” Somebody used them as a ramp.')
-  b.operate('pay','Self service','The coin slot has been beaten flat. Through a crack you can see the pendulum.',
-    'You give the box a shake. It dispenses one old price ticket.', ['receipt',16,18,{scale:.76}])
-  b.local('load','Pedro','Factors’ runner','Jacket',11.71,11.48,
+  b.operate('pay','Broken vending box','Someone hammered the coin slot flat, though you can still see the brass latch swinging through a crack.',
+    'You give the machine a solid whack, and it spits out a single faded price ticket.', ['receipt',16,18,{scale:.76}])
+  b.local('load','Pedro','Freight runner','Jacket',11.71,11.48,
     '“You can buy the sack for a buck. The flour’s already been sold twice.”',[74,42,{rope:1,shovel:1,flare:2}],{appearance:'B'})
   b.local('feed','Bonnie','Market woman','Skirt',-2.42,7.51,
-    '“All local produce. Look, the address on the label’s right here.”',[67,40,{boxOfNoodles:1,mutatedFruit:1,meatJerky:2}])
+    '“Fresh local Redding produce—just ignore the prewar cannery address still printed under my paper label.”',[67,40,{boxOfNoodles:1,mutatedFruit:1,meatJerky:2}])
   b.finish()
 }
 
@@ -102,14 +102,14 @@ function jail(root,reg){
   b.on('exercise','hall-bench',-.98,9.23,low)
   b.on('wire','hanging-warning-triangle',2.11,10.86,low)
   b.on('cane','callbox',5.24,10.71,{...low,...light(.51)})
-  b.story('exercise','The county seat','A dozen short sentences, each cut a day at a time into the wood.')
-  b.story('small-podium','A copy of the law','There’s a ring on the cover from the magistrate’s mug. It goes all the way through to sentencing.')
-  b.operate('desk-radio','Sheriff’s set','The tuning knob has been replaced with a toy wheel. The speaker cord is missing.',
-    'The glass warms up. A green bar marks the frequency of the south depot.', ['flow-light',15,-11,{scale:.44,...light(.42)}])
+  b.story('exercise','Prisoner bench','A dozen short jail sentences are tallied across the bench wood, notched one day at a time with a fingernail or belt buckle.')
+  b.story('small-podium','Magistrate’s lawbook','A dark coffee ring stains the cover of Redding’s lawbook—soaked right through the pages all the way to the sentencing chapter.')
+  b.operate('desk-radio','Sheriff’s radio','Someone replaced the missing tuning knob with a toy cart wheel, and the speaker cord has been snipped off.',
+    'You turn the makeshift knob and the vacuum tubes warm up, locking a green tuning bar onto the south freight depot’s frequency.', ['flow-light',15,-11,{scale:.44,...light(.42)}])
   b.local('law','Austin','Deputy','Leather',7.83,6.89,
     '“The railroad owns the ground under the lockup. If they move us, I hope they wait till the doors are open.”',null,{appearance:'A'})
   b.local('bench','Marie','County relief','Skirt',10.53,14.29,
-    '“If you’re here for the line, it forms down at the platform. If you’re here to complain about the line, I’ve got chairs.”')
+    '“If you’re looking for the freight-hiring line, it starts down at the train platform. If you’re here to complain about the line, grab a chair.”')
   b.finish(5,13)
 }
 
@@ -124,12 +124,12 @@ function parlor(root,reg){
     ['jet','bare-fountain',4.33,10.89],['tree','garden-tree',5.34,8.94],['dry','basin',1.92,11.14,low],
     ['port','shirt-pole',-2.41,15.13],['pots','ceramic-sinks',-1.04,16.09,low],['rack','split-wood',11,17.12,low]])
   b.wall('hedge',-4,11.8,'u',['rail','rail',2,'rail','rail','rail','rail','rail'])
-  b.story('higher-dresser','Display of silver','Small pieces of silver glint in imitation gold settings. The locks are real.')
-  b.story('pots','The shared wash','Five sets of initials scratched into one bar of soap.')
-  b.operate('jet','Lawn fountain','There’s a spigot on the side marked FIRE.',
-    'One fat drop falls into the stone basin. A wet ring spreads on the dust.', ['spill',18,19,{scale:.77}])
+  b.story('higher-dresser','Silverware case','Scraps of real silver sit mounted in cheap fake-gold settings behind the glass—though the brass cabinet locks are genuine.')
+  b.story('pots','Shared wash sink','Five different sets of initials are scratched into the single shrinking bar of lye soap beside the sink.')
+  b.operate('jet','Lawn fountain','The dry lawn fountain has a brass side valve stamped FIRE.',
+    'You crank the fire valve open. One fat, rusty drop plops into the stone basin and spreads a damp ring through the dust.', ['spill',18,19,{scale:.77}])
   b.local('cook','Carolyn','Housekeeper','Skirt',4.36,12.3,
-    '“A cook in the summer, a widow in the winter. Same work both ways.”')
+    '“I cook for a miner in the summer, and cook as a widow for the bosses up here come winter. Same hot stove either way.”')
   b.finish()
 }
 
@@ -144,12 +144,12 @@ function companies(root,reg){
     ['share','dispatch-map-table',4.4,7.36,low],['stand','brass-lever-crate',3.51,6.14,low],
     ['old','roadster',-5.78,7.42],['new','staff-car',15.2,9.33],['wind','bundled-crates',10.4,10.14,low]])
   b.lamp('clock',7.28,10.35,'plate-light')
-  b.story('share','Section plan','The painted boundary between the mines stops dead at a thumbprint. Two different pencils finish it.')
-  b.story('old','Company transport','No engine, no battery. The man in charge has a driver.')
-  b.operate('west-balance','Assay scale','A button of dull lead rests in the pan.',
-    'The needle stops short of an ounce. Someone has jammed a shim underneath.', ['foreman-mallet',27,19,{scale:.49}])
+  b.story('share','Mine claim map','The inked boundary line between Redding’s rival mines stops dead at a greasy thumbprint, and two different pencils have drawn competing borders past it.')
+  b.story('old','Boss’s roadster','There’s no engine under the hood and no battery in the tray, yet the mine boss still keeps a uniformed driver on payroll just to polish it.')
+  b.operate('west-balance','Assay scale','A dull bead of test lead sits in the brass assay pan.',
+    'You balance the beam, and the needle comes up short of an ounce—someone wedged a thin metal shim under the pivot to shortchange miners.', ['foreman-mallet',27,19,{scale:.49}])
   b.local('fit','Alton','Company outfitter','Jacket',-2.85,7.68,
-    '“Neither mine claims that gallery now. They made out pretty well when they both did.”',
+    '“Neither mining company claims responsibility for that collapsed lower shaft now, though they both made plenty of gold while it was open.”',
     [109,48,{shovel:1,rope:1,wrench:1,flare:3}],{appearance:'D'})
   b.local('foreman','Lena','Freight agent','Vest',9.47,7.57,
     '“We sent out more in scrap iron than ore last month. Better rail rate, too.”')
@@ -171,12 +171,12 @@ function mill(root,reg){
     ['tail','tip-wagon',10.78,14.54,low],['spoil','talus-heap',13.43,17.7],
     ['slag','high-slag-cone',12.31,19.08],['plank','boxes-on-skid',12.5,12.36,low]])
   b.lamp('shift',4.27,10.23,'bent-lantern')
-  b.story('cage','Man cage','Forty notches in the jamb. A white stripe joins the bottom six.')
-  b.story('men-bed','Cold bunk','There’s a heap of canary feathers under the pillow. No pillowcase.')
-  b.operate('stamp-lever','Feed brake','A long red lever marked NEUTRAL. Nothing else has a label.',
-    'The stamp settles. A little red dust sifts through the brake shoe.', ['burnt-patch',9,25,{scale:.68}])
-  b.local('brake','Keith','On the brake','Peasant',7.31,10.49,
-    '“Lower level’s spent. Nobody told the winch. Still ready to go every morning.”',null,{appearance:'A'})
+  b.story('cage','Mine hoist cage','Forty tally notches are carved into the iron doorjamb, with a fresh streak of white chalk crossing out the bottom six.')
+  b.story('men-bed','Cold bunk','A handful of yellow canary feathers is stuffed under the bare, pillowcase-less mattress—someone’s grim idea of good luck.')
+  b.operate('stamp-lever','Ore crusher brake','A tall red iron lever sits stamped NEUTRAL, though every other gear marking has worn completely off.',
+    'You ease the lever back. The heavy ore-stamp settles with a groan, shaking a cloud of red rust dust from the brake shoe.', ['burnt-patch',9,25,{scale:.68}])
+  b.local('brake','Keith','Hoist operator','Peasant',7.31,10.49,
+    '“The lower mine level’s been played out for years, though nobody told the hoist winch—it’s still raring to drop every morning.”',null,{appearance:'A'})
   b.finish(4,14)
 }
 
@@ -197,10 +197,10 @@ function shafts(root,reg){
     ['wood','upright-casket',7.02,15.41,low],['drop','scorch',-2,11.07,flat]])
   b.lamp('halo',4,8.34,'oil-light')
   b.lamp('fire',11.44,11.01,'bent-lantern')
-  b.story('seam','A promising seam','The black streak ends where the light begins. Drill holes go on a long way after it.')
-  b.story('rest-pack','An empty lunch bag','Three green stones spell out a name. Someone has taken the first letter.')
-  b.operate('bell','A single pull','The lift code has one signal left. It says “Still here.”',
-    'Two pulls answer from the surface. A little telltale swings out beside the cord.', ['red-pilot-light',16,-21,{scale:.69,...light(.87)}])
+  b.story('seam','Played-out ore vein','The rich dark ore seam pinches out right where the lantern light ends, though hopeful drill holes keep punching deep into barren rock past it.')
+  b.story('rest-pack','Empty lunch sack','Three smooth green stones sit inside, each scratched with a letter of a miner’s name—though someone already pocketed the first stone.')
+  b.operate('bell','Hoist signal cord','Only one chalked line remains readable on the hoist signal chart: “One pull — still alive down here.”',
+    'You yank the cord once. After a long pause, two quick pulls answer from the surface and a red indicator swings out.', ['red-pilot-light',16,-21,{scale:.69,...light(.87)}])
   b.local('post','Stanley','Pump watch','Peasant',2.37,11.16,
     '“They keep me here to count the water coming in. The man who counted it going out quit last winter.”',null,{appearance:'D'})
   b.finish()

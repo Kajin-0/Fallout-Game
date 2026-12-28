@@ -16,7 +16,7 @@ export const chances=[
   ['harp','harp-bottles','g-jane','beer',4,'Short stack','A cold bottle sweats behind a row of brown glass.','Put an empty in its place and take the beer.'],
   ['return','stores-cover','g-lin','radX',-4,'Lid under canvas','The yard’s pills are wrapped in oiled paper. A corner sticks out.','Pull the corner until a dose of Rad-X comes free.'],
   ['minutes','union-game','minutes-game',4,-2,'Table money','There’s a coin slot for the house cut and a screw hole next to it.','Tilt the table. Shake four dollars into your lap.'],
-  ['heaps','copper-spool','heaps-drum','rope',-6,'Winding stock','One short coil is ready to go. The holdfast is a loop.','Carry the rope out on your arm like a delivery.'],
+  ['heaps','copper-spool','heaps-drum','rope',-6,'Winding stock','One short coil of rope sits ready for pickup, held by a loose slipknot.','Carry the rope out on your arm like a delivery.'],
   ['apron','canteen-racks','apron-trays','boxOfNoodles',10,'Tray shelf','The return shelf and the food shelf meet behind the jars.','Reach through with a tray and hook a box of noodles.'],
 
   ['supper','shop-till','m-bertie',2,10,'Produce till','Small coins have worked through a split in the till.','Spread the split. Let two dollars fall down your cuff.'],
@@ -34,14 +34,14 @@ export const chances=[
   ['slice','van','slice-used','lockpicks',-12,'Secondhand cart','A little ring of steel picks dangles below the tailboard.','Lift the ring without letting the picks knock together.'],
   ['arcs','parade','arcs-bar',3,3,'Drinks pool','A strip of paper curls over the bar’s share of the take.','Drag three dollars back with the strip.'],
   ['flats','dead','flats-outfitter','meatJerky',7,'Hanging lunch','A line of stiff black meat runs from a dead tree to the outfitter’s post.','Break off the strip nearest the tree.'],
-  ['scrip','book-bins','scrip-left','healingPowder',6,'Sample bin','A little twist of leaf powder shows under the false bottom.','Slip it between two fingers. Leave the lid open.'],
+  ['scrip','book-bins','scrip-left','healingPowder',6,'Sample bin','A folded twist of healing powder peeks out from under the sample bin’s false bottom.','Slip it between two fingers and leave the lid open.'],
 
   ['commercial','sign','commercial-guns','fmj223',-9,'Cartridge display','They use real rounds to hold down the price slips.','Roll a rifle round into your palm.'],
   ['bottles','last-beer','bottles-pour','whiskey',-5,'Private reserve','The good stuff stands in squat bottles behind the rotgut.','Slide the whiskey down your boot.'],
   ['soles','rack','soles-stuff','rope',-2,'Hanging coils','The heavy display rope ends in a bundle of loose coils.','Loop a coil under your belt as you pass.'],
   ['induction','trade-bins','induction-hardware','smallCell',-11,'Used batteries','The test cells look just like the duds. One is still warm.','Slip the live cell into a pocket.'],
-  ['seconds','salt','seconds-house','healingPowder',8,'White tins','Two packets for show, three for sale and one on the lid.','Tuck the powder inside your sleeve.'],
-  ['dowry','pie','dowry-house','rotGut',5,'Wedding lunch','A bottle in a white napkin. Someone tried to untie it with their teeth.','Take the gift. Leave the wrapping.']
+  ['seconds','salt','seconds-house','healingPowder',8,'White tins','Two packets of healing powder sit out for display, three are stacked for sale, and one rests loosely on the lid.','Tuck the loose powder inside your sleeve.'],
+  ['dowry','pie','dowry-house','rotGut',5,'Wedding lunch','A bottle of rotgut wrapped in a white napkin; someone tried chewing the knot loose.','Take the bottle and leave the wrapping behind.']
 ].map(([map,prop,owner,take,bonus,name,look,tryIt])=>({map,prop,owner,take,bonus,name,look,tryIt,id:'lift-'+owner}))
 
 export function layOut(root){
@@ -97,15 +97,15 @@ export function lift(x,c){
     api.say(w,'Hey! Thief!')
     api.note(w.name+' saw you. Nothing changed hands.')
     session.stolen(w,!!(w.weapon||w.brawler||w.faction==='vcSecurity'))
-  }else api.note('It slips. That’s your chance gone.')
+  }else api.note('Your fingers slip—so much for that chance.')
   return false
 }
 function counter(x,c,source){
-  if(x.v.here!==c.map||source?.id!==c.prop)return close('Nothing doing.')
+  if(x.v.here!==c.map||source?.id!==c.prop)return close('Nothing here worth grabbing.')
   const status=x.f[c.id]
-  if(status)return close(status==='taken'?'The spot is empty.':status==='caught'?'They’ll be watching for that.':'You missed your chance.')
-  if(!available(x,c))return close('Nothing loose today.')
-  return say(c.look+' '+(eyes(x).length?'Someone has a clear view.':'You appear to be alone.'),
+  if(status)return close(status==='taken'?'The spot is empty.':status==='caught'?'They’ll be watching for that trick.':'You missed your chance.')
+  if(!available(x,c))return close('Nothing left unattended on the counter today.')
+  return say(c.look+' '+(eyes(x).length?'Someone nearby has a clear line of sight on you.':'Nobody is looking right now.'),
     {label:c.tryIt,exchange:()=>lift(x,c)},exit('Keep your hands to yourself.'))
 }
 export const rack=Object.fromEntries(chances.map(c=>[c.id,(x,key,source)=>counter(x,c,source)]))

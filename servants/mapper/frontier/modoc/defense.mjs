@@ -3,8 +3,8 @@ import {node,opt,leave,flag} from '../lines.mjs'
 import {workSite,claim,end} from '../lines.mjs'
 import {jobs,freeOren} from './cups.mjs'
 
-const names={lights:'Move the children and their lights.',bridge:'Strip the planks off the crossing.',
-  post:'Hold the Highway Patrol stairs.'}
+const names={lights:'Move the children and their lanterns out of the loading lane.',bridge:'Strip the planks off the creek crossing so trucks can’t pass.',
+  post:'Hold the Highway Patrol stairs against company surveyors.'}
 export const crew=v=>jobs.filter(k=>v.flags['m-'+k]==='crew')
 const all=v=>jobs.filter(k=>v.flags['m-'+k])
 const firearm=w=>['pistol','pistol223','plasmaPistol','huntingRifle','combatShotgun','smg10','laserRifle'].includes(w)
@@ -31,45 +31,45 @@ export function lastWatch(v,loss,extra={}){
   return claim('m-morning',{xp:loss?31:80,minutes:f['m-balance']??day,
     tokens:{'map-two':1},set:{'m-dark':false,'m-dawn':true,'m-barn':loss?'scales':'held',
       'm-creek':!jumped,'m-farm-lost':jumped&&loss,'m-survey':group?'blanket':'planted','m-lamp-out':true,...extra},
-    note:loss?'Bins towed to the cattle scales. Reach the brake before voting.':
-      'Barn held. A survey press marks the cylinder. Find the camp beyond the pump, then take the cups to the long table.'})
+    note:loss?'The raiders towed the seed bins west to the cattle scales. Reach the scale brake before the vote.':
+      'The dry barn held, and a survey press stamped your brass cylinder. Check on the runaways past the pump, then take the cups to the wedding supper.'})
 }
 export function plan(session,key){
   const {visit:v,api}=session,f=v.flags
   if(f['m-dawn']){
-    if(f['m-barn']==='scales')return end('Tow hooks tore three grooves in the threshold. They have the bins at the cattle scales. Get to the balance before the men unload.')
-    if(f['m-survey']==='blanket')return end('The Highway Patrol crew caught a couple of fellows on the stairs. They keep asking for flour. Look under the blanket up there.')
-    return end('The fire map has a little white rectangle where the seed barn stands. All twelve hearths are outside. Ask around at the ruined farm beyond the pump. The vote is back at supper.')
+    if(f['m-barn']==='scales')return end('Heavy tow hooks tore three deep gouges across the barn sill. The raiders dragged the seed bins to the cattle scales — get over to the scale brake before they unload.')
+    if(f['m-survey']==='blanket')return end('The watch crew at Highway Patrol caught two company surveyors creeping up the stairs. They keep whining about a flour sack — check under the wool blanket up at the station.')
+    return end('The company’s fire survey shows a neat white rectangle around the seed barn, leaving all twelve farmhouses outside the safe line. Check the ruined farm past the pump, then head back to supper for the vote.')
   }
   if(!f['work-modoc']){
     const arm=session.api.state.hands?.some(firearm)
-    const accept=set=>workSite('modoc',3,{set,note:'Four days promised. Three spent now. The night watch takes the fourth. Put a crew on each of two jobs.'})
-    return node('A wet piece of chalk and a kitchen timer. “They’ll be coming for seed. Stay for four days? Three to get ready. One through the night. We can find two crews, and you.”',
-      opt('Take the four days. Ask the families.',accept({}),'orders'),
-      ...arm?[opt('Take four days. Point the gun at the house.',accept({'m-gun':true}),'orders')]:[],
-      leave('Look around first.'))
+    const accept=set=>workSite('modoc',3,{set,note:'Four days promised to Modoc — three spent preparing, and the fourth on night watch. Assign your crews to two defense jobs.'})
+    return node('A nub of damp chalk and a ticking kitchen timer sit on the ledge. “Raiders are coming for our seed corn. Will you stay four days — three to prepare, one through the night watch? We can field two crews, plus you.”',
+      opt('Take the four days. Ask the families to organize the defense.',accept({}),'orders'),
+      ...arm?[opt('Point the gun at the house and take four days on your own terms.',accept({'m-gun':true}),'orders')]:[],
+      leave('Look around town first.'))
   }
   if(f['m-dark'])return defense(session,key)
   const total=hasThreat(v)?1:2
   const remaining=Math.max(0,total-crew(v).length)
-  return node(board(f)+'\n'+(remaining?remaining+' orders left. Each crew earns a voice at the vote.':
-    all(v).length>total?'You’ve taken a job yourself. Getting back here for the first rush will be a close thing.':
-    'Take a spare job in person at the lanterns, the ford or the radio stairs. It may cost us the first rush.'),
+  return node(board(f)+'\n'+(remaining?remaining+' crew assignment'+(remaining===1?'':'s')+' left. Each job handled by a town crew earns you a persuasive voice at the vote.':
+    all(v).length>total?'You’ve taken a third watch job yourself — sprinting back to the barn before the first rush will be tight.':
+    'You can still take the leftover job in person at the school lane, the creek ford, or the patrol stairs — though it may cost you the first rush.'),
     ...remaining?jobs.filter(k=>!f['m-'+k]).map(k=>opt(names[k],flag('m-'+k,'crew'),'orders')):[],
-    opt('Ring the night bell. Set the watch at ten.',sundown(api.state),'night'),
-    leave('See who’s staying for supper.'))
+    opt('Ring the night bell and start the watch at ten.',sundown(api.state),'night'),
+    leave('See who’s still at the supper table.'))
 }
 
 export function duty(session,kind){
   const {visit:v}=session,f=v.flags
   if(f['m-dawn']&&kind==='bridge'&&f['m-lifted'])
-    return end('The planks lie in two stacks with the nails knocked flat. A single tie still runs from bank to bank.')
-  if(f['m-dawn'])return end(kind==='post'&&f['m-survey']==='planted'?'They drilled a neat hole and left the die behind. A survey of the bins with no sign of the farms.':'A nail hammered into the door holds the names of everybody who reported back.')
-  if(f['m-'+kind])return end(f['m-'+kind]==='crew'?'They’ve signed the crew book. Two thumbprints. One of them’s blue.':'Your name is here. Get back to the barn before dark.')
-  if(!f['work-modoc']||f['m-dark'])return end('Orders go on the slate outside the dry barn. Take a shift there before the bell.')
-  if(all(v).length>crew(v).length)return end('You’ve already put your name down for one watch.')
-  return node('This job is still open. Walking over with the crew will cost you the first rush unless someone scouts the lane.',
-    opt('Do it myself. '+names[kind],flag('m-'+kind,'hand')),leave())
+    return end('The pulled bridge planks sit neatly stacked on both banks with their nails hammered flat, leaving only the narrow foot beam across the creek.')
+  if(f['m-dawn'])return end(kind==='post'&&f['m-survey']==='planted'?'Company surveyors drilled a clean hole and left their stamping die behind — mapping the seed barn while erasing every farmhouse around it.':'A bent nail hammered into the post holds the sign-in sheet of every neighbor who made it back safely.')
+  if(f['m-'+kind])return end(f['m-'+kind]==='crew'?'The farm crew already signed the watch book here with two thumbprints — one stained blue with grease.':'Your own name is chalked onto this post. Get back to the dry barn before nightfall.')
+  if(!f['work-modoc']||f['m-dark'])return end('Defense orders go on the black slate outside the dry barn. Sign on for the watch there before the night bell rings.')
+  if(all(v).length>crew(v).length)return end('You’ve already signed yourself up to cover one watch post in person.')
+  return node('This watch post is still unassigned. Covering it yourself means missing the raiders’ first rush — unless you scouted the creek lane first.',
+    opt('Do it myself — '+names[kind],flag('m-'+kind,'hand')),leave())
 }
 const guarded=v=>v.deaths['m-sling']&&v.deaths['m-pinch']
 function defense(session,key){
@@ -81,37 +81,37 @@ function defense(session,key){
     return opt(label,lastWatch(v,lost,{'m-lifted':lifted,...more}),'morning')
   }
   if(f['m-fight']){
-    if(guarded(v))return node('Two sets of keys in the dust. The tow truck is still running. You have time to drag one family through the ditch.',
-      finish('Pull them out. Secure the door.',false,{'m-ditch':!!f['m-ditch']||!clear}))
-    return node('Both paid men have to go before the driver will back off. You can still let the bins go.',
-      leave('Stay on the line.'),finish('Give ground. Meet them at the scales.',true,{'m-ditch':!!f['m-ditch']||!clear}))
+    if(guarded(v))return node('Both hired guns are down, their ignition keys glinting in the dust while the tow truck idles. You have just enough time to pull the cornered family clear through the ditch.',
+      finish('Pull them out and secure the barn door.',false,{'m-ditch':!!f['m-ditch']||!clear}))
+    return node('Both hired guns are still standing, and the tow driver won’t back off until they’re dealt with — unless you surrender the seed bins.',
+      leave('Stay on the firing line.'),finish('Give ground — let them take the bins and intercept them at the scales.',true,{'m-ditch':!!f['m-ditch']||!clear}))
   }
-  const battle=opt('Signal the second rush. Fight the hired men.',{alarm:'cattle-thieves',set:{'m-fight':true},note:'Two hired guns on the load apron. Return to the slate after the fight.'})
-  const give=finish('Get the families clear. Let them tow the bins.',true,{'m-ditch':!!f['m-ditch']||!clear})
-  if(!clear)return node('A child has hung a lantern on the wrong side of the post. The families are coming across the loading lane. The driver can see every coat.',
-    ...api.stat('agility')>=8?[opt('Carry the lantern across the beam. Draw them after you. Risk 5 HP.',
-      {harm:5,set:{'m-lantern-run':true},note:'The light goes with you. One pellet gets through. The children make the porch.'},'escape')]:[],
-    opt('Drag them down the irrigation ditch. Lose the barn door.',flag('m-ditch'),'escape'),
-    finish('Shut the door on them. Hold the bins.',!safe,{'m-hard':true}),leave('Look at the lane.'))
-  if(!safe&&key==='oren')return node('“I can get him to put both wheels in the mud. And if they catch me?” Oren closes his hand over the link. “All right. Let me go.”',
-    opt('Trust him to run.',{set:{'m-stop':'oren','m-lamp-out':true,'m-caught':!f['m-scout']}},'mud'),opt('I’ll take your place.',{harm:7,set:{'m-stop':'verge','m-lamp-out':true}},'mud'))
-  if(!safe)return node('Headlights at the ford. A gun turning on the bed of the truck. The false spot washes out both fences. The driver needs the dry lane.',
-    opt('Lead it into the soft verge myself. Lose 7 HP.',{harm:7,set:{'m-stop':'verge','m-lamp-out':true}},'mud'),
-    ...f['m-oren-ok']&&freeOren(v)?[opt('Give Oren the choice to run.',null,'oren')]:[],
-    ...f['m-planks']?[opt('Drop the loose planks under its wheels.',{set:{'m-stop':'break','m-lamp-out':true}},'mud')]:[],
-    ...api.skill('bigGuns')>=41?[opt('Show the driver where the truck gun can’t depress. Offer him the ditch instead of a close fight.',
+  const battle=opt('Signal the second rush and fight the hired guns head-on.',{alarm:'cattle-thieves',set:{'m-fight':true},note:'Two hired guns on the loading apron. Return to the barn slate once the fight’s over.'})
+  const give=finish('Get the families out of danger and let the raiders tow the seed bins.',true,{'m-ditch':!!f['m-ditch']||!clear})
+  if(!clear)return node('A child hung a lit lantern on the wrong side of the fence post. Families are hurrying straight across the loading lane, every coat lit up for the truck driver.',
+    ...api.stat('agility')>=8?[opt('Carry the lantern across the headlight beam to draw their fire. (Risk 5 HP)',
+      {harm:5,set:{'m-lantern-run':true},note:'The spotlight swings after you. One shotgun pellet clips you, but the children make it safely to the porch.'},'escape')]:[],
+    opt('Drag them down into the irrigation ditch, even if it costs you the barn door.',flag('m-ditch'),'escape'),
+    finish('Shut the door on them and hold the seed bins instead.',!safe,{'m-hard':true}),leave('Check the loading lane first.'))
+  if(!safe&&key==='oren')return node('“I can bait that driver into sinking both wheels in the creek mud — and if they catch me?” Oren closes his fist over his cut iron collar. “All right. Let me go.”',
+    opt('Trust him to draw the truck into the mud.',{set:{'m-stop':'oren','m-lamp-out':true,'m-caught':!f['m-scout']}},'mud'),opt('Stay back — I’ll take your place and lure the truck myself. (Lose 7 HP)',{harm:7,set:{'m-stop':'verge','m-lamp-out':true}},'mud'))
+  if(!safe)return node('Blinding headlights crest the creek ford as a heavy gun swivels on the truck bed. The high beam washes across both fences — the driver is lining up for the dry lane.',
+    opt('Lead it into the soft mud verge myself. (Lose 7 HP)',{harm:7,set:{'m-stop':'verge','m-lamp-out':true}},'mud'),
+    ...f['m-oren-ok']&&freeOren(v)?[opt('Give Oren the choice to run decoy.',null,'oren')]:[],
+    ...f['m-planks']?[opt('Drop the loose bridge planks right under the truck’s wheels.',{set:{'m-stop':'break','m-lamp-out':true}},'mud')]:[],
+    ...api.skill('bigGuns')>=41?[opt('Show the driver where his truck gun can’t aim low enough — offer him the ditch instead of a close firefight.',
       {standing:{modoc:-1},set:{'m-stop':'blind','m-lamp-out':true}},'mud')]:[],
-    ...gun(session,api.state)?[opt('Shoot out the halogen bulb. One round.',{round:true,set:{'m-stop':'bulb','m-lamp-out':true}},'mud')]:[],
+    ...gun(session,api.state)?[opt('Shoot out the truck’s halogen headlight bulb. (Uses 1 round)',{round:true,set:{'m-stop':'bulb','m-lamp-out':true}},'mud')]:[],
     battle,give,leave('Leave the line for a moment.'))
   const danger=missed&&!f['m-stop']
-  const report=f['m-caught']?'Oren is in the truck. The driver’s taking him west. ':
-    f['m-stop']==='blind'?'The gun tilts down and hits the stop. The driver climbs out. You stand aside to let him pass. The family on the porch knows his face. ':
-    f['m-stop']==='bulb'?'Everybody’s blind. The two guns are searching for you in the dark. ':
-    f['m-stop']?'Mud bubbles up through the floor of the truck. ':'The planks are up. They have to come on foot. '
-  return node(report+(danger?'The barn door has gone. It’ll take a second rush or a good lie to hold the bins.':
-    'The flour sacks by the gate are full of bran. Their driver can see it from the seat.'),
-    ...!danger?[finish('Hold the porch. Have them taste the bran.',false)]:[],
-    ...danger&&api.skill('traps')>=44&&f['m-planks']&&!f['m-timber']?[finish('Let the tow hooks take up the slack. Snag both with the loose plank.',false,{'m-snared':true})]:[],
-    ...danger&&api.skill('speech')>=55?[finish('Talk them into inspecting one of the bran sacks.',false)]:[],
+  const report=f['m-caught']?'Raiders grabbed Oren and hauled him into the cab; the truck is roaring west. ':
+    f['m-stop']==='blind'?'The mounted gun cranks down until it hits its elevation stop. The driver climbs out, and you step aside to let him go — though the family on the porch recognizes his face. ':
+    f['m-stop']==='bulb'?'The shattered headlight plunges the yard into darkness, leaving the two hired guns groping blind. ':
+    f['m-stop']?'Thick creek mud bubbles up around the truck’s floorboards, bogging it dead in its tracks. ':'With the creek bridge planks stripped, the raiders are forced to leave the truck and come on foot. '
+  return node(report+(danger?'The barn door gave way — it’ll take a firefight or a fast bluff to keep the seed bins.':
+    'The decoy sacks stacked by the gate are packed with coarse bran, and the driver can spot it right from the cab.'),
+    ...!danger?[finish('Hold the porch and make them check the decoy bran sacks.',false)]:[],
+    ...danger&&api.skill('traps')>=44&&f['m-planks']&&!f['m-timber']?[finish('Let the tow hooks pull taut, then jam both with your loose plank trap.',false,{'m-snared':true})]:[],
+    ...danger&&api.skill('speech')>=55?[finish('Bluff the raiders into inspecting one of the decoy bran sacks instead.',false)]:[],
     battle,give,leave('Look at the line.'))
 }

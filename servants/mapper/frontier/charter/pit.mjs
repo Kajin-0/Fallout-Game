@@ -13,65 +13,65 @@ export function settlePool({s,f,r,t,k,e,api},c){
     const win=!!first&&first[0]===pick
     f['pit-closed']=true
     f['pit-due']=win
-    api.note(win?'A light goes on in the Pit. Keep your slip.':'Your Pit ticket is worthless now.')
+    api.note(win?'A winner’s lamp lights up in the Dead-Pool Pit. Hold onto your betting slip.':'Your Dead-Pool Pit betting ticket is worthless now.')
   }
   if(c['pit-rig'])f['pit-closed']=true
 }
 function board(x,key,source,id){
   const {f,skill,stat,s,k,r,e,t,d}=x
   if(id==='booth-locker'){
-    if(!t.pitLocker||!k['float-key'])return close('Four suits on hangers, all buttoned up wrong.')
-    return say('The man from the camera room pulls out a tray of odds and ends. He apologizes for the scratches.',
-      act('Give him the tag. Get the whole lot back.',{'pit-returned':true},null,
+    if(!t.pitLocker||!k['float-key'])return close('Four confiscated suits hang on wire hangers, every one buttoned crooked.')
+    return say('The camera-room clerk pulls out a tray of your confiscated gear and apologizes for the scratches.',
+      act('Hand him the tag and reclaim all your gear.',{'pit-returned':true},null,
         {bag:{...t.pitLocker},tokens:{'float-key':-1}}),exit())
   }
-  if(id==='booth-camera')return close(f['caught-dice']?'You can see the little bright weights falling in the felt. Your own trousers are on the hook.':
-    'A sliver of daylight between two teeth of a gear. The girl who oils it keeps a list of the clothes that come in.')
-  if(key==='frisk')return close('They leave you the boots and a small brass tag. “Through the photo room. Try your luck at lost property.”')
-  if(f['pit-due'])return say('“Your house went up first.” The girl counts the bills face down.',
-    once('pit-cash','Cash in.',{'pit-due':false},null,{caps:84}),exit())
-  if(f['pit-closed']||e.isolated||e.dispatch)return close('Half the windows are dark. All bets closed.')
+  if(id==='booth-camera')return close(f['caught-dice']?'Through the lens you can see your weighted dice sitting in the felt—and your own trousers hanging on the rack.':
+    'A sliver of daylight leaks between two camera gears. The girl who oils the shutter keeps a ledger of every confiscated outfit.')
+  if(key==='frisk')return close('House guards strip your gear, leaving you your boots and a brass claim tag. “Try the photo room next door—lost property might cut you a deal.”')
+  if(f['pit-due'])return say('“Your district went up in smoke first.” The girl counts out your payout face down.',
+    once('pit-cash','Cash in your winning ticket. (+$84)',{'pit-due':false},null,{caps:84}),exit())
+  if(f['pit-closed']||e.isolated||e.dispatch)return close('Half the district bulbs are dead. All dead-pool betting is closed.')
   if(id==='deadpool-reel'){
-    if(!f['pit-stake'])return close('A test burst comes down the Crier from the north. Four different notes. The Stacks have the high one.')
-    return say('The relay is counting down to the first dispatch. The line marked STREET can trip one of the three lower notes.',
+    if(!f['pit-stake'])return close('A test signal clicks down the Crier wire from the north—four distinct tones, with the Stacks humming on the highest frequency.')
+    return say('The telegraph relay is armed for the first burn dispatch. The auxiliary line marked STREET can spoof one of the three lower town signals.',
       f['pit-stake']!=='stacks'&&(skill('science',46)||skill('repair',55))&&
-        once('pit-rig','Send a false loss. Collect before the inspector comes.',{'pit-rig':true,'pit-fraud':true},null,
-          {caps:84,note:'The matchbook’s a message. Bishop has your description.'}),exit())
+        once('pit-rig','Send a fake burn notice and collect before the inspector arrives. (+$84)',{'pit-rig':true,'pit-fraud':true},null,
+          {caps:84,note:'The matchbook he slips you is a warning—Bishop’s men have your description.'}),exit())
   }
-  if(f['pit-stake'])return close('You have '+districts[f['pit-stake']]+'. A light goes on when the first houses burn. No payment on a cold stove.')
-  if(d['pit-boss'])return close('No one to take a bet. The lights all work.')
+  if(f['pit-stake'])return close('Your $20 is riding on '+districts[f['pit-stake']]+'. The pit pays out only when the first district burns—no refund on a cold stove.')
+  if(d['pit-boss'])return close('With the pit boss dead, nobody’s taking bets—though the district bulbs still glow.')
   const dice=k['loaded-dice']
-  return say(text('“First occupied block to burn. Twenty down, eighty-four back. You tell us who dies. We’ll do the rest.”',
-    'Twelve hours. No town, no action. The city pays for the Stacks only.',
-    skill('gambling',45)&&'Two men have bet the Stacks, both wearing the house pin.'),
-    Object.entries(districts).map(([id,label])=>act('Put $20 on '+label+'. Twelve hours.',{'pit-stake':id},null,{minutes:DAY/2,caps:-20})),
-    dice&&act('Offer a side bet with your own dice. Twelve hours.',{'caught-dice':true,'pit-fraud':true,'pit-closed':true},'frisk',
+  return say(text('“Bet on which occupied district burns first—twenty caps down, eighty-four back. You pick who dies; the powers up north do the rest.”',
+    'Bets close in twelve hours. If no town burns, the house keeps the pot—and the city only pays out on the Stacks.',
+    skill('gambling',45)&&'You notice two men wearing Bishop’s house pin have already backed the Stacks.'),
+    Object.entries(districts).map(([id,label])=>act('Bet $20 that '+label+' burns first. (12 hours)',{'pit-stake':id},null,{minutes:DAY/2,caps:-20})),
+    dice&&act('Hustle a side bet using your loaded dice. (12 hours)',{'caught-dice':true,'pit-fraud':true,'pit-closed':true},'frisk',
       {minutes:DAY/2,issue:'float-key'}),exit())
 }
 
 function switches(x,key,source,id){
   const {f,s,stat,skill,k,d,t,low}=x
   if(id==='weighing-ticket'||id==='outcry-service'){
-    if(f['house-empty'])return close('Workers sweep up ivory tickets. The pen guards haven’t come back yet.')
-    return say('Two girls and a very old usher are collecting the stubs. One long ring empties the house.',
-      (id==='weighing-ticket'||skill('sneak',38)||f.bout)&&act('Pull the bell. Try the hinges on the dock.',{'house-empty':true}),exit())
+    if(f['house-empty'])return close('Workers are sweeping up ivory arena tickets. The loading-dock guards still haven’t returned to their posts.')
+    return say('Two ushers and an old ticket-taker are collecting stubs. One long pull on the bell will empty the gym straight past the loading pens.',
+      (id==='weighing-ticket'||skill('sneak',38)||f.bout)&&act('Pull the bell to clear the arena, then try the dock hinges.',{'house-empty':true}),exit())
   }
-  if(id==='floor-show-beat')return say('A waltz is stamped on the wheel. The number on the back is the count for the shift change at the gala.',
-    !k['watch-chain']&&act('Wind it up. Copy the number.',{'dance-card':true},null,{issue:'watch-chain'}),exit())
+  if(id==='floor-show-beat')return say('A waltz title is stamped on the brass flywheel. Scratched on the back is the exact shift-change count for Bishop’s gala.',
+    !k['watch-chain']&&act('Wind the flywheel and copy down the shift-change number.',{'dance-card':true},null,{issue:'watch-chain'}),exit())
   if(id==='ivory-back'){
-    if(f['high-roller'])return close('The banker gives the table a little pat to settle its nerves.')
+    if(f['high-roller'])return close('The house banker gives the felt table a gentle pat, waiting for the next mark.')
     const win=skill('gambling',45)||stat('luck',7)
-    return say('“Fifteen dollars and we’ll keep you here till the next shift. After that we might have to start paying you.”',
-      s.caps>=15&&once('ivory','Buy a seat. $15. Twelve hours.',{'high-roller':win?'win':'loss'},null,
-        {minutes:DAY/2,caps:win?19:-15,note:win?'The banker pays you out in the doorway.':'The house takes the last white chip.'}),exit())
+    return say('“Fifteen caps buys your seat till the next shift change—stay past that and we might actually have to start paying you.”',
+      s.caps>=15&&once('ivory','Buy a seat at the table. ($15, 12 hours)',{'high-roller':win?'win':'loss'},null,
+        {minutes:DAY/2,caps:win?19:-15,note:win?'The banker slips your winnings into your hand by the door.':'The house sweeps up your last white chip.'}),exit())
   }
-  if(id==='soles-last')return say('The knife is on the other side of the stool.',
-    !f['shoe-loose']&&skill('steal',40)&&act('Work the heel loose. Keep the shims.',{'shoe-loose':true},null,{bag:{lockpicks:1}}),exit())
-  if(id==='bottles-keg')return f['round-band']?close('The last man in line is trying his best to come in on time.'):
-    say('A single dollar will buy the cornet player a drink.',
-      act('Tip the band a dollar.',{'round-band':true},null,{caps:-1}),exit())
-  if(id==='bottles-last-cold')return say('There’s a dip in one corner. If you move the machine the last bottle will roll down.',
-    !f['bottle-due']&&act('Tilt it.',{'bottle-due':true},null,{bag:{beer:1}}),exit())
+  if(id==='soles-last')return say('A cobbler’s prying knife sits just on the other side of the stool.',
+    !f['shoe-loose']&&skill('steal',40)&&act('Pry the brass heel shims loose—they’ll make decent lockpicks.',{'shoe-loose':true},null,{bag:{lockpicks:1}}),exit())
+  if(id==='bottles-keg')return f['round-band']?close('The cornet player nods thanks and tries his best to stay on beat.'):
+    say('One cap buys the cornet player a drink.',
+      act('Tip the band $1.',{'round-band':true},null,{caps:-1}),exit())
+  if(id==='bottles-last-cold')return say('The cooler floor slopes toward one corner—tip the machine and the last cold beer will roll right out.',
+    !f['bottle-due']&&act('Tilt the cooler for the loose beer.',{'bottle-due':true},null,{bag:{beer:1}}),exit())
 }
 export const betting={
   'deadpool-game':board,'deadpool-reel':board,'pit-boss':board,'booth-locker':board,'booth-camera':board,

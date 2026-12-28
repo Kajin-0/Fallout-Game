@@ -22,12 +22,12 @@ export function under(root,reg,path){
     ['hole','stair-hole',3.04,16.11,flat],['rim','safety-v',4.1,15.33],
     ['map','field-telephone',4.94,14.75,low],['car','tip-wagon',10.34,10.83,low]])
   for(let j=-3;j<10;j++)b.on('track-'+(j+3),j===2?'switch-cut':'tied-track',j+.4,11.65,flat)
-  b.story('dry','Sleeping bag','The red light falls on a patch worn bare by one shoulder. The left boot is under it.')
+  b.story('dry','Sleeping bag','The red warning lamp shines on a sleeping roll worn threadbare at one shoulder, with a single left work boot tucked underneath as a pillow.')
   b.story('wheel','Ore cart','The lining is made out of feed sacks. It’s good ore if they worry about losing dust.')
   b.lamp('stopper',11.34,11.54,'red-pilot-light')
   b.lamp('cage',1.89,15.47,'oil-light')
-  b.operate('map','Hand crank phone','The cord runs down the hole. The number on the plate has a little drawing of a fish beside it.',
-    'Someone breathes at the far end. “All right. I’ll take the kid.” The line goes dead and a flag drops.',['red-pilot-light',27,-21,light(.6)])
+  b.operate('map','Mine shaft phone','The phone wire disappears down the flooded sump shaft. Someone sketched a tiny fish beside the extension number on the brass plate.',
+    'You crank the phone and hear heavy breathing at the other end. “All right. I’ll take the kid.” The line goes dead and the call tab drops.',['red-pilot-light',27,-21,light(.6)])
   b.finish(2,11)
 
   const c=street(root,reg,'redding','tailrace','Redding · Below the waterline',{
@@ -49,12 +49,12 @@ export function under(root,reg,path){
     ['tub','bathtub',-2.45,19.43,low],['float','iron-grate',6.57,17.75,flat],
     ['spur','loose-ironstone',4.73,14.82,low],['heat','heater',1.28,7.82]])
   c.story('call','Field phone','A rubber sleeve keeps the damp out of the mouthpiece. Somebody has chewed through it.')
-  c.story('tub','Tin bath','A piece of hose makes a fine fishing pole. A rat skull makes a very poor fish.')
-  c.operate('drain','Mine pump','A canvas strap holds the inlet clear of the bottom. The little priming cup is brimming.',
-    'The pump catches. Clots of grey mud splash up through the grate.',['coal-spall',130,23,{scale:.76}]).action.apply.minutes=3
+  c.story('tub','Tin bath','A length of mine hose leans over the flooded tub like a fishing pole, with a bleached rat skull tied to the line as a catch.')
+  c.operate('drain','Mine pump','A canvas sling holds the intake hose just clear of the silt, and the brass priming cup is filled to the brim.',
+    'You crank the pump until it catches, coughing thick clots of gray mine mud up through the floor grate.',['coal-spall',130,23,{scale:.76}]).action.apply.minutes=3
   c.lamp('ladder',3.16,5.57,'oil-light')
   c.lamp('sump',1.45,16.94,'glass-light')
-  const answer=talk(root,'night-drain','“They can’t get me a second man. So they’re trying to get me half a one.”',[leave()],{
+  const answer=talk(root,'night-drain','“The mine bosses can’t find me a second pump hand, so they’re trying to send me half of one—a kid.”',[leave()],{
     switch:node('“I said I’d take the kid. He’s twelve. Up there he’d still be twelve, but he’d be hungry.”',leave())
   },[open(yes('turnout-map'),'switch')])
   c.at('night-drain','Virginia','Sump watch','Vest',3.28,15.83,answer)
@@ -80,10 +80,10 @@ export function under(root,reg,path){
     ['shade','blanket',3.3,15.43,flat],['old','bottles',2.51,16.02,low]])
   d.lamp('up',8.46,6.44,'oil-light')
   d.lamp('lunch',2.31,15.82)
-  d.story('plug','Blown roof','The timbers have been chopped from this side. The last few strokes mark the floor.')
-  d.story('bags','Lunch sacks','Each bag holds a smaller bag sewn from the same cloth. Big sandwich, little sandwich.')
-  d.operate('fuse','Signal line','The wire runs over the rubble into a clean bore just big enough for a fist.',
-    'One tug brings out the whole wire. Someone at the other end made a loop and slipped a key ring over it.',['rim',31,22,{scale:.57}])
+  d.story('plug','Collapsed roof','The support timbers were hacked apart from this side of the cave-in, and the last hurried axe strokes still scar the stone floor.')
+  d.story('bags','Lunch sacks','Each miner’s lunch sack holds a smaller pouch sewn from the exact same canvas—one for a big sandwich, one for a little sandwich.')
+  d.operate('fuse','Signal line','The signal wire snakes across the cave-in rubble and vanishes into a clean drill hole just wide enough for a fist.',
+    'One tug pulls the whole wire free—somebody at the other end twisted a loop and left a brass key ring hanging on it.',['rim',31,22,{scale:.57}])
   d.finish(6.6,13.71)
   path('drift',[-4.12,11.31,2.89],'turnout',[12.28,11.13,-.29],3,{out:'Follow the tram line',back:'Back toward the hoist'})
   path('turnout',[2.54,15.84,.59],'tailrace',[3.59,5.95,-2.17],2,{out:'Down to the sump',back:'Up to the tram'})

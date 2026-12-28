@@ -22,7 +22,7 @@ export function depot(root,reg){
   const stores=b.room('depot',3,4,6,4,{style:'hall',floor:'plates',roof:'metal-roof',name:'Quartermaster',
     plan:{front:['tin',door('tin-bay','Quartermaster'),...repeat('tin',3)]}})
   stores.list([
-    ['rear','army-issue-strongbox',1.26,1.27,stock('Field locker','A regimental prayer book, two spare heels and a box of boot nails.')],
+    ['rear','army-issue-strongbox',1.26,1.27,stock('Field locker','A worn regimental prayer book, two rubber boot heels, and a tin of cobbler’s nails.')],
     ['stock','boxes-on-skid',4.75,.94],['loan','racks',3.42,.62],
     ['paint','depot-crates',4.28,3.45,low],['stall','desk',2.14,2.44,{...low,...cool()}],
     ['seat','padded',2.13,1.25,narrow],['cabinet','files',.6,3.25],
@@ -43,14 +43,14 @@ export function depot(root,reg){
     ['scale','register',1.86,11.83,strut(42,42)],['mark','pallets',.02,11.7,low],
     ['bond','sacks',.02,11.7,{...strut(11,29),effectFlag:'r-sack'}],
     ['spot','court-lamp',.77,11.03,{...narrow,...light(.87,260)}],
-    ['truck','truck',8.21,12.3,{...heavy,foot:[103,43],...look('Motor pool','The rear axle has a cattle brand. There are four strokes of chalk on the windscreen. Only three spare tires.') }],
+    ['truck','truck',8.21,12.3,{...heavy,foot:[103,43],...look('Motor pool','The rear axle bears a ranch cattle brand, and four chalk strokes mark the windshield — though there are only three spare tires.') }],
     ['pump','petrol-bowser-with-hose',6.68,11.36,narrow],
     ['fork','fork',11.15,13.51,low],['embark','freight-bay-boxes',10.26,11.29],
     ['light','court-lamp',12.15,11.21,{...narrow,...cool(256)}],
-    ['fare','hall-bench',-1.82,12.15,{...low,...look('The enlisted bench','Someone lengthened the bench by the width of one very broad hat. The splice is older than the paint.')}],
+    ['fare','hall-bench',-1.82,12.15,{...low,...look('The enlisted bench','Someone lengthened the waiting bench by the width of one very broad hat — the wooden splice is older than the paint.')}],
     ['wait','empty-pew-u',-4.11,12.12,low],['wind','square-board',-3.32,11.17,narrow],
     ['hatch','board-table',-2.53,15.41,{...low,landmark:'Mess',
-      ...use('Serving hatch','A soup stain shaped like a hand. Three pots. Two fires.','r-hatch','Knock')}],
+      ...use('Serving hatch','A dried soup stain shaped like a palm print marks the sill beside three pots and two cookfires.','r-hatch','Knock')}],
     ['stove','shielded-cookpot',-3.86,15.53,low],['seat','stool',-4.36,14.77,narrow],
     ['elbow','prep-table',-5.71,14.51,low],['wash','basin',-5.94,15.79,low],
     ['bells','signal-back',14.75,10.47,{...narrow,landmark:'No. 3 →'}],
@@ -61,7 +61,7 @@ export function depot(root,reg){
     ['tank','tanker',11.68,6.17,heavy],['service','tyre',10.65,7.39,flat],
     ['remit','depot-crates',-.71,7.63,low],
     ['camp','right-board',7.1,20.9,{...narrow,landmark:'Camp'}],
-    ['map','way-board',-5.9,11.53,way('Modoc road','The stock trail comes down from Modoc. The road this side of the kitchen leads to the boarding camp.')]
+    ['map','way-board',-5.9,11.53,way('Modoc road','The cattle trail climbs north to Modoc; the lane beside the kitchen leads down to the boarding camp.')]
   ])
   b.wall('platform',9,14.9,'u',['safety-u','safety-u'])
   b.wall('back',-5,7,'u',repeat('wire-corral',4))
@@ -70,7 +70,7 @@ export function depot(root,reg){
   b.at('r-post','Sgt. Key','Republic detail','Combat',.12,13.63,'r-post',{dir:3,ai:'guard',hp:55,
     appearance:'C',faction:'republic',...weapon('huntingRifle',5,35,65)})
   b.resident('r-issuer','Book','Quartermaster','Jacket',4.17,5.68,
-    '“The name’s short for Pocketbook. A Civilian Pioneer told me they’d name a town after me and this is as close as I got.”',
+    '“Name’s short for Pocketbook. Some NCR pioneer once promised they’d name a town after me, and running this depot’s as close as I got.”',
     {...shop(94,54,{ammo:6,flare:2,healingPowder:2,beer:1,wrench:1}),appearance:'B'})
   b.at('r-pride','Pride','Mess cook','Peasant',-2.32,18.81,'r-pride',{appearance:'D'})
   return b
@@ -96,13 +96,13 @@ export function siding(root,reg){
   b.wall('ore',5.2,4,'u',['blast','shutter'])
   b.wall('head',12.2,4,'v',['shutter-v','shutter-v'])
   b.lay([
-    ['lift','water-shaft',7.46,6.67,{...heavy,foot:[88,41],...look('No. 3','An open shaft. Three old boot soles rest on a bar under the cage.')}],
+    ['lift','water-shaft',7.46,6.67,{...heavy,foot:[88,41],...look('No. 3','An open mine shaft. Three worn boot soles sit lined up on an iron bar under the hoist cage.')}],
     ['upright','cantilever-beam',6.23,6.87,narrow],
     ['drum','winder-wheel',5.47,6.92,{...low,foot:[40,18],offset:[0,-58]}],
     ['hoist','hoisting-hook',7.47,6.86,strut(188,96)],
     ['light','square-lamp',8.91,5.47,{...narrow,...cool()}],
     ['bell','call-bell-standard',5.27,8.01,{...narrow,scale:1.25,...light(.83,163),landmark:'Lift bell',
-      ...use('Lift bell','A short frayed wire runs back from the handle. There’s white grease on the cut.','r-winder','Check')}],
+      ...use('Lift bell','A short, frayed stub of wire hangs from the bell handle, smeared with white laundry soap.','r-winder','Check')}],
     ['fan','mine-rubble-fan',10.72,6.83,{...heavy,foot:[106,53]}],
     ['rock','forked-ore-seam',10.23,4.82,heavy],['pile','coal-spall',9.55,7.08,low],
     ['ore','ore-carrier',9.92,9.48,{...low,foot:[56,26]}],
@@ -112,12 +112,12 @@ export function siding(root,reg){
     ['cave','mine-rubble-fan',12.71,3.32,{...heavy,foot:[106,56]}],['duct','silo-wall',3.22,4.46,heavy],
     ['tubes','worn-waste-hopper',3.56,5.01,heavy],['coal','sludge-stones',9.95,3.14,low],
     ['wraps','iron-straps',2.06,8.2,{...low,landmark:'Filter wraps',
-      ...use('Relief crate','White cotton. Dry. One hem has the red thread the drivers use.','r-relief','Check')}],
+      ...use('Relief crate','Clean white cotton filter wraps, sealed dry — one hem carries the red thread the caravan drivers use.','r-relief','Check')}],
     ['train','signal-back',3.15,8,narrow],['chance','beam-stand',13.71,12.19,low],
     ['cart','hopper',-4.14,15.43,{...low,foot:[56,27]}],
     ['stock','bundle-of-long-rails',1.65,17.55,low],
     ['lamp','bent-mast',.14,11.74,{...narrow,...light()}],
-    ['cage','grey-cage',.3,11.57,{...low,...look('Assay alley','Tiny seed trays. Fresh flowers. The miners buried their warning birds here.')}],
+    ['cage','grey-cage',.3,11.57,{...low,...look('Assay alley','Tiny seed trays and fresh wildflowers mark where the miners buried their old canary warning birds.')}],
     ['cage2','grey-cage',-.32,11.63,{...narrow,scale:.85}],
     ['fines','spent-fuel',-5.69,11.2,narrow],
     ['bed','stone-loop',-4.63,17.18,low],['outside','coal-spall',-6.98,12.35,low],
@@ -126,11 +126,11 @@ export function siding(root,reg){
   ])
   b.spawn(-5.74,13.38)
   b.resident('r-neck','Longneck','Cage tender','Peasant',4.14,7.62,
-    '“Nothing means down. A broken wire sounds just like nothing.”',{appearance:'A',dir:2})
+    '“Silence on the bell means lower the cage — problem is, a cut wire sounds the exact same as silence.”',{appearance:'A',dir:2})
   b.resident('r-bee','Sweet Bee','Assayer','Skirt',-.92,5.72,
-    '“If I say a piece of rock’s worth two dollars, it is. I’m the one that owes you the two dollars.”')
+    '“If I stamp a chunk of ore as worth two caps, it’s worth two caps — mostly because I’m the one who has to pay you for it.”')
   b.resident('r-stripe','Red Gus','Haulage','Leather',7.59,13.17,
-    '“Little carts up here, big cars down the condemned yard. You know what they call us in the middle? Freight.”',
+    '“Little ore carts up here, heavy rail cars down in the condemned yard. Know what the bosses call us in the middle? Freight.”',
     {appearance:'C',dir:4})
   return b
 }

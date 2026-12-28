@@ -260,7 +260,7 @@ export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=fals
     remaining-=n
     if(cut){
       sv.cuts=(sv.cuts||0)|cut.bit
-      announce(r,s.clockMin,cut.title+' · '+cut.clue+' Faster from your next bearing.')
+      announce(r,s.clockMin,cut.title+' · '+cut.clue+' Faster crossing from your next route.')
     }
     if(boundary)sightLine(r,boundary,s.clockMin)
     if(t.mode==='foot')sv.walked+=n
@@ -296,7 +296,7 @@ export function arrive(routes,r,now){
       r.reports??={}
       r.reports[t.to]=r.events.inlandReport
       delete r.events.inlandReport
-      announce(r,now,'A rider outran you to '+routes.sites[t.to].title+'. The watch has the warrant.')
+      announce(r,now,'A dispatch rider beat you to '+routes.sites[t.to].title+'. The local watch now has Vault City’s warrant.')
     }
     R.land(r,now,t.to,routes.sites[t.to].title)
     return t.to

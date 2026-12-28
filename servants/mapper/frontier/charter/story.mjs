@@ -43,12 +43,12 @@ export const scenes={
   ...portions,...settlementScenes,
   ...electricity,...basement,...controller,...cutoffs,
   ...gold,...yard,...streetlife,...escrow,...admissions,...deeds,
-  'r-haul':({f,e})=>close(f.weighed&&e.cass?'The driver leaves a place for you on the southern trucks.':
-    'Cassidy Caravans buys by weight. You can try the scale at the boarding ramp without buying a ticket.')
+  'r-haul':({f,e})=>close(f.weighed&&e.cass?'Cass’s caravan driver saves you a seat on the southbound trucks.':
+    'Cassidy Caravans charges by weight. You can step onto the scale by the boarding ramp without buying a ticket.')
 }
 export function debt(x){
   const {s,t,e,r,api}=x
-  if(!e.trafficker)announce(r,s.clockMin,'The deed goes south. No seat left for you on the Cassidy trucks.')
+  if(!e.trafficker)announce(r,s.clockMin,'Word of the sale travels south fast—you’ve lost your seat on Cassidy’s trucks.')
   if(!t.soldHands&&s.companion?.id==='kess')api.partyWitness?.('sale')
   e.trafficker=true
   delete e.cass
@@ -61,12 +61,12 @@ function south(x,change){
   const now=s.clockMin
   if(change.weighed){
     if(!d.cassidy&&!e.trafficker&&!t.soldHands&&t.dornResolved!=='soldJora')e.cass=true
-    discover(r,'reno',now,'South freight. New Reno, first light.')
+    discover(r,'reno',now,'Southbound freight route marked—New Reno at first light.')
   }
   if(change.leak)e.cutUntil=now+360
   if(change['ore-lease']==='sold')debt(x)
-  if(change['g-letter'])discover(r,'klamath',now,'A parts order has been forwarded to the trapper camp at Klamath.')
-  if(change['m-dawn'])discover(r,'den',now,'A bread truck goes back empty to the west end of the Den.')
+  if(change['g-letter'])discover(r,'klamath',now,'A parts order has been forwarded north to the trapper camp at Klamath.')
+  if(change['m-dawn'])discover(r,'den',now,'An empty bread truck heads back toward the west end of the Den.')
   if(f['ore-lease'])t.redding_shift=f['ore-lease']
   if(f.truck)t.rookies=f.truck
   if(f['met-line'])t.lindqvist_line=true
@@ -83,7 +83,7 @@ function south(x,change){
   }
   if(d.ladle&&!v.tokens['yard-key']&&change['fetch-key']){
     v.tokens['yard-key']=1
-    api.note('+1 Order key. Two gates, here in the yard.')
+    api.note('+1 Order key—opens both gates in the condemned yard.')
   }
   summons(x,change)
 }
@@ -174,7 +174,7 @@ export function bind(session,r){
       if(reports.some(a=>a.dead&&a.assaulted)&&!f['line-murder']){
         f['line-murder']=true
         r.events.wanted=true
-        api.note('Somebody got your face. A murder charge at the depot.')
+        api.note('Someone saw your face—a murder warrant just went up at the Redding depot.')
       }
     }
     return result

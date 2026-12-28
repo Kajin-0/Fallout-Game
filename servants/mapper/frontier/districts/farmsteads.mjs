@@ -34,17 +34,17 @@ export function farmsteads(root,reg,path){
     if(v===19.7&&i<=1)continue
     b.on('rows-'+Math.floor(v)+'-'+i,v<18?'crop-ears':'thin-sweetcorn',4.24+i*.84,v,{...low,foot:[21,11]})
   }
-  b.story('pear-tree-12','A stump','A fine set of teeth has been cut into the wood. A metal wedge still holds one green graft.')
-  b.story('jam','Syrup','The first shelf is sweet. The top shelf eats its way through a cork.')
-  b.story('lower-bed','A quiet room','Broken kernels fill a little jar. In the lid somebody cut a slot big enough for a dime.')
-  crop(root,b,'press','Cider barrel','A long oak screw presses a stack of burlap bags.',
-    'The screw takes another turn. A thin stream runs out, pink with dust.',['bottles',47,16],4,
-    ['pear-down','Rosalie','Orchard','Skirt',1.78,11.52],
-    '“One more bite out of the fruit and we’ll be selling worm juice.”',
-    '“Give it till winter. The worms settle to the bottom.”')
-  crop(root,b,'dryer-sieve','Sorting table','A bronze screen over a cookpot. The whole thing rocks on a bit of bent spring.',
-    'You rock the screen. Feed drops through it. The sound ears stay on top.',['sacks',-87,14,{scale:.72}],9,
-    ['table-ears','Douglas','Seed corn','Peasant',10.39,11.07,{appearance:'D'}],
+  b.story('pear-tree-12','Grafted pear stump','Fine saw-tooth notches have been cut into the dead stump, and a metal wedge still braces a single green shoot grafted onto it.')
+  b.story('jam','Jars of pear syrup','The jars on the bottom shelf hold sweet pear syrup. The older batch on the top shelf has fermented hard enough to eat through its corks.')
+  b.story('lower-bed','Makeshift savings jar','A small glass jar sits by the bed, packed with broken corn kernels instead of caps. Someone cut a coin slot right into the tin lid.')
+  crop(root,b,'press','Cider press','A long oak screw presses down on a stack of burlap sacks stuffed with crushed pears.',
+    'You crank the screw another turn, squeezing out a thin stream of cider tinted pink with orchard dust.',['bottles',47,16],4,
+    ['pear-down','Rosalie','Orchard hand','Skirt',1.78,11.52],
+    '“One more bad season of bugs eating the pears and we’ll be bottling pure worm juice.”',
+    '“Ah, give that cider till winter—the worms always settle to the bottom.”')
+  crop(root,b,'dryer-sieve','Sorting screen','A bronze mesh screen sits over a wide cookpot, rigged on a bent bedspring so you can rock it back and forth.',
+    'You rock the sorting screen. The shriveled feed corn drops through the mesh while the healthy seed ears stay on top.',['sacks',-87,14,{scale:.72}],9,
+    ['table-ears','Douglas','Seed farmer','Peasant',10.39,11.07,{appearance:'D'}],
     '“There isn’t much left to put away. Keep the runts out of the seed bags.”',
     '“I used to tell my kids that if they didn’t grow up they’d wind up in a pot too.”')
   b.finish(7.18,12.67)
@@ -68,19 +68,19 @@ export function farmsteads(root,reg,path){
     if(i+j<2||i===3&&j===1)continue
     c.on('patch-'+j+i,i===5?'salt-bush':'green-bush',4.53+j*1.31,18.54+i*1.12,{...low,foot:[22,10],scale:.66})
   }
-  c.story('dry','Water mark','The first rungs are black. Below them a long, dry shaft rings hollow with every step.')
-  c.story('bull','Young bull','A thin board runs between his two muzzles. There’s a good bite out of it.')
-  c.story('lash','Potato peeler’s seat','A small knife lies in the dust. It has an extra handle for the other hand.')
-  crop(root,c,'churn','Milk churn','The dash is heavy. Two loops of rope let a pair of children pull it up together.',
-    'You take a turn at the dash. Little yellow beads begin to stick to the wood.',['jars',67,3],12,
+  c.story('dry','Dry well shaft','The top ladder rungs are stained black from old high water, but below them the bone-dry shaft echoes hollow with every footstep.')
+  c.story('bull','Young brahmin bull','Someone bolted a thin board between the calf’s two heads to keep them from fighting over feed—and there’s already a big bite taken out of it.')
+  c.story('lash','Potato peeler’s stool','A small paring knife lies in the dirt beside the stool, rigged with a second wooden handle so someone can bear down with both hands.')
+  crop(root,c,'churn','Milk churn','The wooden churn plunger is heavy, fitted with two rope loops so a pair of kids can haul it up and down together.',
+    'You work the plunger for a few minutes until tiny yellow beads of butter start clinging to the wood.',['jars',67,3],12,
     ['cool-house','Lester','Dairyman','Jacket',-.44,15.05],
-    '“If one of ’em says he did it all himself, take a look at the churn.”',
+    '“If any of my kids brags he churned the butter all by himself, take a look at the two rope handles on that churn.”',
     '“Butter. Now all we need’s a single piece of bread.”')
-  crop(root,c,'mill','Drain pump','A short canvas hose leads from a settling pit into the furrows.',
-    'The pump catches. Cold cloudy water reaches the first two rows.',['oil',-29,39,{scale:.69}],5,
-    ['root-down','Christina','Kitchen gardens','Vest',10.45,14.84],
-    '“Go on up and tell them I got plenty. Tell them I can wash my whole foot.”',
-    '“See the scum? My taters get more milk than my kids do.”')
+  crop(root,c,'mill','Drain pump','A short canvas hose runs from the gray-water settling pit out into the dry garden rows.',
+    'You prime the hand pump until it catches, sending cold, cloudy runoff trickling down the first two furrows.',['oil',-29,39,{scale:.69}],5,
+    ['root-down','Christina','Garden farmer','Vest',10.45,14.84],
+    '“Go tell the folks on the north plots I’ve got plenty of water down here—why, I can almost wash one whole foot.”',
+    '“See that white scum on the runoff? My potatoes get more spilled dairy milk than my kids do.”')
   c.finish(4.23,13.38)
   path('acres',[9.43,4.12,-2.16],'lees',[18.11,12.1,-.2],7)
   path('lees',[6.23,1.46,-2.16],'pastures',[-8.83,13.3,2.89],4)

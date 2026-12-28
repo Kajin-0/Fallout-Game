@@ -3,56 +3,56 @@ import {ward,cool,reserve,stage,result,all,any,open,claim,end,workSite,settled} 
 
 function lessons(root){
   const quiet=result('school','dark'),sold=result('school','tickets'),off=result('school','switches')
-  root.quests.school={title:'The Second Opinion',summary:'Three patients split the bill for one operation. They’ve been doing it for twelve years.',
+  root.quests.school={title:'The Second Opinion',summary:'Three conscious minds are wired into the surgical theatre’s training dummies, reliving the same operation on loop for twelve years.',
     goals:[
-      {text:'Ask the patient beside the pin tray a new question.',done:yes('q-question')},
-      {text:'Restart the examination at the red desk. Listen to the next admission.',done:yes('q-repeat')},
-      {text:'Ask the other two beds to share a circuit.',done:all(yes('q-salt'),yes('q-kid'))},
-      {text:'Hear their vote and decide at the red desk.',done:stage('school','done')}],
-    endings:{dark:'Two to one. The classroom stayed dark. There’s no other surgical school within a week’s walk.',
-      tickets:'Lessons resumed. The porter sells visiting hours with a choice of beds.',
-      switches:'Each bed got a switch. Sella has taken a truck south for a ventilator. The ward takes no living patients.'}}
+      {text:'Ask the first patient beside the pin tray a question that isn’t in the training script.',done:yes('q-question')},
+      {text:'Restart the surgical examination at the red instructor’s desk and listen to the next loop.',done:yes('q-repeat')},
+      {text:'Ask the other two surgical beds if they want to share one intercom circuit.',done:all(yes('q-salt'),yes('q-kid'))},
+      {text:'Hear all three patients vote at the red desk, then decide the theatre’s fate.',done:stage('school','done')}],
+    endings:{dark:'Two to one for silence. You shut the teaching theatre down for good — leaving no surgical school within a week’s walk.',
+      tickets:'You kept the surgical loops running while the porter sells paid visiting hours with a choice of talking beds.',
+      switches:'You wired an individual cutoff switch to each bed using the ventilator’s power. Sella drove south to hunt for a replacement, and the ward admits no living patients.'}}
   const voted=[open(quiet,'off'),open(off,'self'),open(sold,'visits')]
-  const quietRoom=end('There’s a stud in the leather where somebody put a hand through it. The hole is stitched shut.')
-  const pull=end('Two pillows lie flat. The third has its light on. You wait for permission before going any closer.')
-  const bill=end('An hour of conversation, extra for a family resemblance. The man who swore is learning to apologize.')
+  const quietRoom=end('A brass stud marks where someone once punched straight through the dummy’s leather chest; the tear is stitched shut, and the bed lies silent.')
+  const pull=end('Two pillows lie flat and dark. The third bed’s indicator light glows softly, and you wait for permission before stepping closer.')
+  const bill=end('An hour of paid conversation — extra if you look like a relative. The patient who used to curse at trainees is learning to apologize.')
   const beds={off:quietRoom,self:pull,visits:bill}
-  talk(root,'q-first','There’s a zip down the middle of the dummy. “Hey. You with the pin. Bottom of my foot, please. The bloody thing’s been itching twelve years.”',[
-    opt('Set the pin against the leather.',flag('q-pin'),'pin'),
-    opt('Stay for the exams. Ask about the first thing he stole. Three days.',workSite('school',3,{set:{'q-question':true}}),'answer',stage('school','new')),
+  talk(root,'q-first','A heavy zipper runs down the middle of the leather training dummy. “Hey — you holding the pin. Scratch the bottom of my foot, would you? The damn thing’s been itching for twelve years.”',[
+    opt('Set the pin against the dummy’s leather foot.',flag('q-pin'),'pin'),
+    opt('Stay through the exam loop and ask about the first thing he stole. (Three days)',workSite('school',3,{set:{'q-question':true}}),'answer',stage('school','new')),
     leave()],{...beds,
-    pin:end('Three beds down, a woman cries out. The man under your hand laughs without moving his jaw.'),
-    answer:end('“My mother’s silver knife. Why? You going to call her?” A piece of his voice is coming out of two other heads. The exam desk has a red reset stud.'),
-    again:end('“A silver knife. Get that thing out of my foot.” He hasn’t heard the question yet. “Put the three of us on. I want to hear what they want.”'),
-    before:end('“Hey. You with the pin.” A ring of scars runs around the left ankle.')},[
+    pin:end('Three beds down, a woman cries out in pain — while the man under your hand laughs without moving his jaw.'),
+    answer:end('“My mother’s silver knife. Why, you gonna call her?” Fragments of his voice echo out of the other two dummies’ speakers. The red instructor’s desk has a reset stud.'),
+    again:end('“A silver knife — now get that damn pin out of my foot.” He answered before you even asked. “Wire all three of us onto the same circuit. I want to hear what the others want.”'),
+    before:end('“Hey — you with the pin.” A neat ring of old surgical scars circles the dummy’s left ankle.')},[
       ...voted,open(yes('q-repeat'),'again'),open(yes('q-question'),'before')])
   for(const [id,ask,reply] of [
-    ['salt','“When they finish with the liver it starts again. They never make the same mistake twice. Except the one about me wanting to go through it.”','“Yes. I’d like to tell him to his face.”'],
-    ['kid','“I died up there in the light. Everything I’ve seen since has been a view of a ceiling.”','“Put me on. But I want a say.”']
+    ['salt','“The second they finish sewing up my liver, the whole lesson starts over. These trainees never make the same mistake twice — except assuming I want to lie through it again.”','“Yes — wire us together. I’d like to tell him off to his face.”'],
+    ['kid','“I died up there under the theatre lights. Everything I’ve seen since has been this same cracked ceiling.”','“Put me on the circuit, sure — just make sure I get a vote too.”']
   ]){
     talk(root,'q-'+id,ask,[
-      opt('Can I put you on the same line?',flag('q-'+id),'agree',yes('q-repeat')),leave()],{...beds,agree:end(reply)},voted)
+      opt('Can I wire you onto the same line with the other beds?',flag('q-'+id),'agree',yes('q-repeat')),leave()],{...beds,agree:end(reply)},voted)
   }
   const decide=(how,xp,more)=>settled('school',how,xp,{set:{'q-finish':true,'q-dark':how==='dark'},...more})
-  talk(root,'q-restart','The instructor’s screen wants a clean admission. There have been 4,117 clean admissions and no discharges.',[
-    opt('Load last night’s admission.',flag('q-repeat'),'knife',yes('q-question')),
-    leave('Try the bed with the tray.')],{...beds,
-    knife:end('“My mother’s silver knife.” You haven’t asked yet. He wants the other two on the circuit. Ask them.'),
-    vote:node('“I say turn it off.” “Off.” The third voice takes a long time. “Will I still be able to hear the other two?” Nobody will promise. He votes to stay.',
-      opt('Honor the vote. Shut the school down.',decide('dark',98),'dark'),
-      opt('Wire a switch to each bed. Take power from the ventilator.',decide('switches',106),'spare'),
-      opt('Let the porter sell visiting hours. $65.',decide('tickets',36,{caps:65}),'paid'),
-      leave('Come back later.')),
-    dark:end('Nobody speaks. In the room above you a chair scrapes the floor.'),
-    spare:end('One bed goes quiet, then the next. The last one asks if anybody knows a card game.'),
-    paid:end('The porter counts your cut twice. Sella turns back to the table. The patient begins to swear.')},
+  talk(root,'q-restart','The red instructor’s console waits for a clean admission log. The counter reads 4,117 clean admissions — and zero discharges.',[
+    opt('Load last night’s admission tape and restart the loop.',flag('q-repeat'),'knife',yes('q-question')),
+    leave('Check the first bed beside the pin tray.')],{...beds,
+    knife:end('“My mother’s silver knife.” The voice answers before you even speak — the loop kept your question. He wants all three beds wired onto one circuit; go ask the other two.'),
+    vote:node('“I vote turn it off.” “Off,” says the second. The third voice hesitates a long moment. “If I stay on, will I still be able to hear the other two?” Nobody can promise that — so he votes to stay awake.',
+      opt('Honor the two-to-one vote. Shut the surgical school down for good.',decide('dark',98),'dark'),
+      opt('Wire a switch to each bed so they choose for themselves, using the ventilator’s power.',decide('switches',106),'spare'),
+      opt('Keep the loop running and let the porter sell visiting hours. ($65 cut)',decide('tickets',36,{caps:65}),'paid'),
+      leave('Step away and think it over.')),
+    dark:end('The speakers click dead, and nobody speaks again. Somewhere in the observation room above, a chair scrapes back across the floor.'),
+    spare:end('One bed clicks silent, then the second follows. After a quiet pause, the third voice asks if anybody in the room knows a card game.'),
+    paid:end('The door porter counts out your sixty-five caps twice. Sella turns back to the operating table, and the patient on Bed One starts swearing all over again.')},
     [...voted,open(all(yes('q-salt'),yes('q-kid')),'vote')])
-  talk(root,'q-sella','The trainee has made the first cut with her coat still on. “Tell the porter I’m sick. Tell him it’s my spleen. He’ll like that.”',[
-    opt('Why wear a coat?',null,'outside'),leave()],{
-    outside:end('“One more pass and I can take a spleen out. Last time he told me I’d done it better the time before.”'),
-    off:end('“There’s a man in my valley I was going to operate on. I’ll have to find someone who can teach me.”'),
-    self:end('A little card on the desk gives the sizes of two ventilators. Neither will fit her bag.'),
-    visits:end('“Have you got a patient with a nicer disposition?” The woman at the foot of the bed looks embarrassed even as she asks.')},voted)
+  talk(root,'q-sella','The surgical trainee has already made her first incision without even taking her coat off. “Tell the porter I’m sick. Tell him it’s my spleen — he’ll appreciate the irony.”',[
+    opt('Why are you operating with your coat still on?',null,'outside'),leave()],{
+    outside:end('“One more clean pass and I’m cleared to remove a spleen. Last time, the dummy told me I’d cut it cleaner the day before.”'),
+    off:end('“There’s a farmer back in my valley who needs surgery. Guess I’ll have to find somebody else who can teach me.”'),
+    self:end('A scribbled note card on the desk lists measurements for two salvaged ventilators. Neither one will fit in her pack.'),
+    visits:end('“Don’t suppose you’ve got a patient with a nicer disposition?” The paying visitor at the foot of the bed looks embarrassed even asking.')},voted)
 }
 export function school(root,reg){
   lessons(root)
@@ -65,27 +65,27 @@ export function school(root,reg){
     plan:{back:['scrap',door('frame','Admissions'),'scrap']}})
   office.list([
     ['vent','chimney',.97,3,roof()],['seat','lounge-seat',4.68,3.09,low],
-    ['cash','locker',1.23,2.78,stock('Visiting money','A bent spoon under the tray. It’s the price of an hour.',{caps:3})],
+    ['cash','locker',1.23,2.78,stock('Visiting money','A bent spoon sits under the cash tray — the going price for a one-hour visit.',{caps:3})],
     ['wall','porch-mat',2.12,1.03,{...flat,...light()}]
   ])
   for(const [j,k] of ['first','salt','kid'].entries()){
     const u=-1.8+j*4.62
     b.on(k,'exam-bench',u,7.54,{...low,landmark:['Pin tray','Bed 2','Bed 3'][j],...cool(190),
-      ...use(['Bed with the pin tray','Second patient','Third patient'][j],'A seam up one side of the throat.','q-'+k,'Listen to')})
+      ...use(['Bed with the pin tray','Second patient','Third patient'][j],'A neat stitched seam runs up one side of the dummy’s throat.','q-'+k,'Listen to')})
     b.on(k+'-cold','clean-desk',u+1.21,6.41,narrow)
     b.on(k+'-lamp','overhead',u,7.53,{...flat,offset:[0,-111]})
     b.on(k+'-bin','steri-bin',u-1.29,6.87,narrow)
   }
   b.lay([
     ['master','relay-front',2.9,12.62,{...narrow,...reserve(207),landmark:'Exams',
-      ...use('Red desk','Again. Again. Again. Each line dated the same night.','q-restart','Read')}],
-    ['vent','control-bed',5.71,12.73,{...low,...cool(229),...look('Ventilator','A braided lead runs into the operating table.')}],
+      ...use('Red desk','“Again. Again. Again.” Every admission line on the log is stamped with the exact same night.','q-restart','Read')}],
+    ['vent','control-bed',5.71,12.73,{...low,...cool(229),...look('Ventilator','A braided power cable runs directly from the ventilator into the operating table.')}],
     ['step','sheet-stairs',-8,11.46,flat],['rail','empty-pew-u',2.6,15.28,low],
     ['school','empty-pew-u',6.29,15.28,low],['coat','blanket',.25,14.21,flat]
   ])
   b.spawn(-5.21,10.66)
   b.at('q-sella','Sella','Third-year surgical student','Vest',.62,11.47,'q-sella',{dir:4})
-  b.resident('q-pear','Pear','Visitor','Skirt',-4.81,9.27,'“My father never swore in the house. I come here just to hear him do it.”',{dir:1})
-  b.resident('q-keeper','Window','Door porter','Peasant',-4.92,14.57,'“You want an hour, pay for an hour. Nobody dies on the half anymore.”',{appearance:'A'})
+  b.resident('q-pear','Pear','Visitor','Skirt',-4.81,9.27,'“My father never once swore under our roof. I pay to come in here just to hear him do it.”',{dir:1})
+  b.resident('q-keeper','Window','Door porter','Peasant',-4.92,14.57,'“You want a full hour with a bed, pay for a full hour. Nobody dies on the half-hour anymore.”',{appearance:'A'})
   return b
 }

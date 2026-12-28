@@ -117,8 +117,8 @@ function stacks(root,reg){
     scorch:['burnt-frame',124,694,{...b.side(45,16),scale:.73}],
     fall:['block-heap',1478,664,{scale:.86}],pillows:['drum',1129,476,{scale:.77}],rags:['boxes',1003,856,b.side()]
   },{noticeBoard:['square-board',1153,374,b.side(28,14)],cellarHatch:['square-hatch',1015,505]})
-  b.story('twelve-fold','A shared mattress','The straw is warm at both ends. A length of cord divides it into shifts.')
-  b.story('eight-machine','Rag buyer','The new patches are cut from old patches. No part of the original trousers remains.')
+  b.story('twelve-fold','Shared mattress','The lumpy straw mattress is still warm from the last sleeper, with a taut cord stretched across the middle to divide it into two narrow shifts.')
+  b.story('eight-machine','Mending bench','A pile of work pants sits under the needle—patched so many times with older patches that not a scrap of the original cloth remains.')
   b.lamp('row',10.03,9.44)
 }
 function tunnels(root,reg){
