@@ -53,7 +53,7 @@ function slot(x,node){
   const writer=live&&f['v-sign']==='Lindqvist'?'Lindqvist':!d.voss&&!f['voss-gone']?bankKey:null
   if(node==='both'&&writer){
     const late=e.dispatch||clock.left<=Math.max(0,e.bellAt+1080-x.s.clockMin)
-    return say(text(writer===bankKey?'“I take controlling interest, and you get the Director’s chair—complete with your own command key.”':
+    return say(text(writer===bankKey?'“I take controlling interest. You can have the chair. The chair comes with your own key.”':
       'She slides her key in until the first tooth catches. “Go on. I can’t turn this alone either.”',
       late?'The dispatch trucks have already rolled out—turning both keys only grants command access.':'Withdraw the contested claim before dispatch. You’ll take command access, with no name restoration, no oath, and no floor vote.',
       'Nobody else at this table can act until you turn your key.'),

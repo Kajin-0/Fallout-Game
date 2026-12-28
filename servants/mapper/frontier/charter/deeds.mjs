@@ -128,7 +128,7 @@ function orders(x,key,source,id){
   if(key==='cut')return close('You cut the wire dead, though the air gauge keeps falling.')
   if(key==='less')return close(f['driver-lost']?'The voice agrees to her terms—there goes your second driver.':
     '“All our families, or none of us. We’re keeping the keys.”')
-  return say(text(air(f),who===bankKey?'“Haskell, Sierra Escrow. I’m calling in your account right now.”':
+  return say(text(air(f),who===bankKey?'“Haskell, Sierra Escrow. I’m calling in your account.”':
     keyDeal?'“Who did you hand the other key to?”':'“You could’ve had a steady salary. I’m offering you an interest in the business.”'),
     who!==bankKey&&keyDeal&&!f['key-told']&&act('Name the driver and let her make an offer.',
       {'key-told':true,'driver-lost':!!f['forced-driver']},'less'),
