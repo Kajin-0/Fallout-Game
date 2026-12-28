@@ -34,6 +34,7 @@ type site struct {
 }
 
 var types = map[string]string{
+	".mp4":  "video/mp4",
 	".html": "text/html; charset=utf-8", ".css": "text/css", ".json": "application/json",
 	".js": "text/javascript", ".mjs": "text/javascript", ".png": "image/png",
 	".webp": "image/webp", ".jpg": "image/jpeg", ".svg": "image/svg+xml",
@@ -244,6 +245,14 @@ func run() error {
 		return errors.New("Missing game entry point")
 	}
 	play := bytes.Replace(source, []byte("<head>"), []byte(`<head><script src="mapper/runtime.js"></script>`), 1)
+	if _, err := root.Stat("servants/art/dialogue-private.webp"); err == nil {
+		for _, name := range []string{"dottie-private", "lenora-private"} {
+			script := "art/" + name + "/manifest.js"
+			if _, err := root.Stat("servants/" + script); err == nil {
+				play = bytes.Replace(play, []byte("<head>"), []byte(`<head><script defer src="`+script+`"></script>`), 1)
+			}
+		}
+	}
 	if _, err := root.Stat("servants/mapper/album/frames.json"); err == nil {
 		play = bytes.Replace(play, []byte("<head>"), []byte(`<head data-stills="1">`), 1)
 	}

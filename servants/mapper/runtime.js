@@ -148,7 +148,20 @@
     return true;
   };
   const escape=text=>String(text??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  function tell(heading,title,copy,choices,kind='',back,actor){
+  function tell(heading,title,copy,choices,kind='',back,actor,route){
+    // The wire and the key slot have multiple speakers. Only bind an exact
+    // spoken quote on its recorded branch, retaining all silent status text.
+    const bank = window.SERVANTS_TALKING_HEADS?.lenora;
+    if (kind === 'dialogue' && route && bank?.frame && bank.lit && !actor?.dead &&
+        !actor?.hostile && typeof window.speakFieldHead2274 === 'function') {
+      const quotes = route.quote?.match(/“[^”]+”/gu);
+      const line = quotes?.length === 1 && bank.lines.find(item =>
+        item.object === route.id && item.node === route.node && item.text === quotes[0]);
+      if (line?.voice) {
+        return window.speakFieldHead2274(escape(heading),'Lenora Haskell',copy,
+          choices.map(([label,...rest])=>[escape(label),...rest]),{id:'lenora'},line);
+      }
+    }
     // Gecko P02 / W08. Keep narration and quest-specific prefixes visible.
     if (kind === 'dialogue' && actor?.id === 'g-dottie' && !actor.dead &&
         window.SERVANTS_TALKING_HEADS?.[actor.id]?.frame && window.SERVANTS_TALKING_HEADS[actor.id].lit &&

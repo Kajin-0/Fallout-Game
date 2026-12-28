@@ -447,8 +447,8 @@ window.initServantsModule = function initServantsModule() {
     return null;
   }
   window.matchTalkingHeadLine = matchTalkingHeadLine;
-  window.speakFieldHead2274 = (heading, title, lines, choices, actor) =>
-    speakAs(heading, title, actor.skin, lines, choices, {talkingHead: actor.id, narration:true, actor});
+  window.speakFieldHead2274 = (heading, title, lines, choices, actor, fieldLine) =>
+    speakAs(heading, title, actor.skin, lines, choices, {talkingHead: actor.id, narration:true, actor, fieldLine});
 
 
   let conversationActor;
@@ -463,7 +463,7 @@ window.initServantsModule = function initServantsModule() {
     const thMedia = thId && window.SERVANTS_TALKING_HEADS?.[thId];
     if (thMedia && thMedia.frame && thMedia.lit) {
       const npcText = opts?.narration ? String(lines ?? '') : '“' + String(lines ?? '') + '”';
-      const matched = matchTalkingHeadLine(thId, thMedia, npcText, opts);
+      const matched = opts?.fieldLine || matchTalkingHeadLine(thId, thMedia, npcText, opts);
       const voiced = !!(matched && matched.voice);
       const lineId = matched?.id || '';
       show(eyebrow, name, '', replies, '', 'dialogue', null, {thId, thMedia, npcText, voiced, lineId});
@@ -501,6 +501,12 @@ window.initServantsModule = function initServantsModule() {
       if (vid) {
         vid.poster = thMedia.lit;
         vid.src = matched.voice;
+        // Advance picture and speech together. Undo part of the recording's
+        // 24 kHz to 22.1 kHz slowdown without a second pitch correction.
+        if (thId === 'lenora') {
+          vid.preservesPitch = false;
+          vid.defaultPlaybackRate = vid.playbackRate = 1.05;
+        }
         vid.muted = typeof wantSound === 'boolean' ? !wantSound : false;
         const safePlay = () => {
           if (!modal.open || !stage.isConnected || !vid.isConnected || vid.dataset.thStopped) return;

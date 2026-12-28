@@ -147,3 +147,16 @@ T-09 is reserved for the [scripted introduction](story/03_ACT3_RENO_AND_VAULT26.
 Set `BUZZER_R04_DIR=$HOME/artifacts/Fallout-Game/buzzer/r04` explicitly for private pack tests. The default build skips this pack. Run `node servants/tools/qa_private_pack.cjs` to compare the eleven clips and listening loop against the originals. The 72-second listening loop includes mechanical effects. Only packs with `idleSound` enabled play loop audio, subject to global mute.
 
 For the source preview, use the ignored `servants/art/buzzer-private/` files and shared private frame. Start the Frontier server with `BUZZER_R04_PREVIEW=1` and run `qa_buzzer.cjs` like the other district tests. It calls the portrait renderer directly without adding an actor or recording a quest choice.
+
+### Lenora Haskell R05
+
+Use the five approved R05 takes and their silent listening loop. For a private staged mapper game run
+`python3 servants/tools/install_lenora.py "$LENORA_R05_DIR" "$GAME"`
+before hashing the package, with FFmpeg on PATH and launchers built from the current portable/main.go.
+The source directory contains coverage.csv, evidence/script/lines.json, hardware.webp, SHA256SUMS, idle.mp4 and clips/.
+Keep this media outside Git. Remove the lenora-private directory and refresh checksums to roll back to ordinary field dialogue.
+
+Match the quoted utterance on the resolved object and node. The AIR timer and dispatch notices remain silent.
+The five strings are tested in test_lenora.mjs. A changed line needs a new matching take.
+The in-game speech rate is 1.05 with linked pitch to partially compensate for the slower recording clock.
+Listening plays at normal speed. Confirm mute, replay and the transition to listening on each clip.

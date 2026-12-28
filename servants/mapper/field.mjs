@@ -56,7 +56,7 @@ export function field(session){
     const words=timed?(session.root.charter?line.text+'\n\n'+notice:notice+'\n\n'+line.text):line.text
     const shift=actor&&currentShift(source,api.state.clockMin,session)
     const greeting=!node&&actor&&(session.account?.(source)||(present(actor,shift,session.zone.mapper.scene)?shift?.line:''))
-    api.show(actor?session.map.title+'  /  '+(source.role||'Local'):session.map.title,title,text(shut,greeting,words),options,'dialogue',undefined,actor)
+    api.show(actor?session.map.title+'  /  '+(source.role||'Local'):session.map.title,title,text(shut,greeting,words),options,'dialogue',undefined,actor,{id,node:key,quote:line.text})
     if(line.pen)api.pen?.()
   }
   function trade(a,done=back){
