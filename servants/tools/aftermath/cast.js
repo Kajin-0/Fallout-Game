@@ -194,6 +194,30 @@ function registeredCast(data){
   runs.set(t,{a,u,phase,k,index:index%20,
    travel:{x:(a.to.x-a.from.x)*hold,y:(a.to.y-a.from.y)*hold}});
  }
+ // The Stacks runner can intervene against a wounded rat. Use the
+ // standard low shot on the existing wind and let the paid cartridge
+ // decide whether there is recoil. Cover can close during the aim.
+ const fired=new WeakSet(),original=new WeakSet();
+ function intervention(t){
+  if(t.id==='vexStacks'&&t.skin==='LongHairJacket'&&t.weapon==='pistol'&&
+     !reduced&&!Appearance.clean(t.appearance))return load(bank(t.skin)?.['pistol/Low']);
+ }
+ function released(a){fired.add(a)}
+ function pest(s,a,d){
+  const k='pistol/Low';
+  if(original.has(a))return;
+  if(!touch(bank(s)?.[k])){
+   original.add(a);
+   return;
+  }
+  const clock=shot26.low,point=clock.ms[clock.contact];
+  const ms=a.t<a.wind?point*a.t/a.wind:
+   point+(clock.end-point)*(a.t-a.wind)/(a.span-a.wind);
+  let i=0;
+  while(i+1<clock.ms.length&&ms+1e-6>=clock.ms[i+1])i++;
+  if(i>=clock.contact&&!fired.has(a))i=i===clock.ms.length-1?0:clock.contact-1;
+  return cell(s,k,i,d);
+ }
  function city(t,clip){
   const s=t.skin;
   if(!own(s)||reduced||t.dead||t.prone||t.downed||t.ko||Appearance.clean(t.appearance))return;
@@ -204,6 +228,8 @@ function registeredCast(data){
   const f=family(id),armed=f!=='free'&&bank(s)[f+'/Idle'];
   const garment=clothes.get(t);
   if(shot){
+   if(at.kind==='ratStrike'&&at.mark?.isRat&&id==='pistol'&&s==='LongHairJacket')
+    return pest(s,at,d);
    if(at.kind==='npcPunch'){
     if(at.weapon&&f==='spear')return marked(s,'spear/Thrust',at.t,at.wind,at.span,3,d);
     if(!at.weapon&&s!=='Vault13Female')return marked(s,'free/Punch',at.t,at.wind,at.span,4,d);
@@ -442,6 +468,6 @@ function registeredCast(data){
   const wanted=names||(['smg10','combatShotgun','huntingRifle'].includes(id)?['Ripped','Explode','Chunk']:['Chunk']);
   return Promise.all(wanted.map(name=>load(bank(s)['body/'+name])));
  }
- return {select,current,hand,hero,point,fallen,anticipate,inventory,shelter,travel,fleeing,flight,dress,city,resident,
+ return {select,current,hand,hero,point,fallen,anticipate,inventory,shelter,travel,fleeing,flight,dress,city,resident,intervention,released,
   lookup:cell,prepare:warm,keys:s=>Object.keys(bank(s)||{}),usage:()=>({pages:images.size,pixels,failed:bad.size})};
 }
