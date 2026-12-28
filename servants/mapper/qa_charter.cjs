@@ -470,6 +470,11 @@ boot(async ctx=>{
       await io.idle()
       await save('imported')
     }else await start()
+    const side=require('./charter_sides.cjs').legs({p,assert,pass,here,use,exit,save,trip,show,read:()=>record,field:()=>io})
+    if(process.env.SPUR){
+      await side[process.env.SPUR]()
+      return
+    }
     if(record.field.visit.here==='harp')await gecko()
     if(record.field.visit.here==='return')await modoc()
     if(['supper','platform'].includes(record.field.visit.here))await gold()

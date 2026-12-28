@@ -35,6 +35,14 @@ export function verifyCourse(record){
   if(k.folio||t.v26_halvorsen_page)ensure(has('page')&&!has('jam')&&!f.ejected&&f.page,'Missing original punch')
   if(f['return-die']||t.v26_counterfoil||k.counterfoil)ensure(districtCase(v)&&t.v26_counterfoil&&f['return-die']&&
     f['v-read']&&(f.strapped||f.ejected)&&f['v-safe'],'Missing counterfoil')
+  for(const town of ['klamath','den','hills','depot','navarro']){
+    if(f['work-'+town])ensure(r.work[town]>=r.filed+4320&&v.rewards['work-'+town],'Lost service record')
+  }
+  if(f['k-in']||f['k-safe']||f['k-burn']||f['k-home']){
+    ensure(f['work-klamath']&&f['k-in']&&!!f['k-over']===!!(f['k-burn']||f['k-home'])&&
+      !!t.klamath_grain_recovered===!!f['k-safe']&&(!f['k-safe']||f['k-screw']&&r.events.northAt)&&
+      (!f['k-burn']||!f['k-home']&&r.relays.klamath&&t.klamath_cache_blown),'Conflicting spring load')
+  }
   checkBench(record)
   if(f['route-nine'])ensure(f['brass-box']&&v.regions.letters?.visits,'No collection route')
 }

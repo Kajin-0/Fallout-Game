@@ -1,3 +1,4 @@
+import {trapping,upper} from './trappers.mjs'
 import {gates,order} from './gate.mjs'
 import {bench,charges} from './oath.mjs'
 import {updateWatch} from './watch.mjs'
@@ -20,7 +21,7 @@ import {announce} from '../almanac.mjs'
 // This table is shared by real campaign visits and isolated Mapper previews.
 // No access to a console, route picker, character template or second wallet.
 export const scenes={
-  ...gates,...bench,
+  ...trapping,...gates,...bench,
   ...portions,...settlementScenes,
   ...electricity,...basement,...controller,...cutoffs,
   ...gold,...yard,...streetlife,...escrow,...admissions,...deeds,
@@ -72,6 +73,11 @@ export function reconcile(session,r,change={}){
   if(!session?.root.charter||r.filed==null)return
   const x=view(session,r)
   toll(r,x.s,x.v,n=>x.api.time(n))
+  for(const town of ['klamath','den','hills','depot','navarro'])if(change['work-'+town]&&r.work[town]==null){
+    r.work[town]=x.s.clockMin
+    announce(r,x.s.clockMin,'Three days spent · '+town)
+  }
+  upper(x,change)
   south(x,change)
   finishNight(x,change)
   recordPapers(x,change)
