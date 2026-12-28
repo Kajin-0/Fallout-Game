@@ -1,6 +1,6 @@
 'use strict'
-// One unaltered Northern Frontier profile per invocation. No game functions
-// or writes from the page evaluator. Observe the actual menus, click them,
+// One unaltered Northern Frontier profile per invocation. The driver may
+// pan the camera. Use actual menus for every action and decision, then
 // export a travel record and close Chromium before resuming at the Auction.
 const fs=require('node:fs'),{boot}=require('./checks.cjs')
 const {north,entry}=require('./north_driver.cjs')
@@ -59,6 +59,17 @@ boot(async ctx=>{
     await d.still()
   }
   async function visit(id){
+    // On the taller streets the feet can be visible while the head and
+    // shoulders are above the viewport. Frame the actor before hit testing.
+    const panned=await d.ev(id=>{
+      const b=document.querySelector('[data-zone-prop="'+id+'"]')
+      if(!b)return false
+      const r=b.getBoundingClientRect(),v=field.getBoundingClientRect()
+      if(r.left>=v.left&&r.right<=v.right&&r.top>=v.top&&r.bottom<=v.bottom)return false
+      panBy26((r.left+r.right-v.left-v.right)/2,(r.top+r.bottom-v.top-v.bottom)/2)
+      return true
+    },id)
+    if(panned)await d.frames()
     // A patrolling guard can cover the middle of a taller actor. Click the
     // exposed part in the viewport. No forced events through other actors.
     const exposed=await d.ev(id=>{

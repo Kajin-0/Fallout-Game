@@ -4,7 +4,7 @@
 const {boot}=require('./checks.cjs')
 const compass=require('./survey_driver.cjs')
 boot(async ctx=>{
-  const {open,url,snap,assert,pass}=ctx
+  const {open,launchURL,snap,assert,pass}=ctx
   let d=compass(ctx)
   await d.importing(process.argv[3])
   await d.chart()
@@ -33,7 +33,7 @@ boot(async ctx=>{
   await snap('service',d.p)
   pass('A single clean-up shift. Time and standing persist on the interrupted walk.')
   const fresh=await open({},true)
-  await fresh.goto(new URL('frontier.html',url).href)
+  await fresh.goto(launchURL)
   d=compass({...ctx,p:fresh})
   await d.show('#road')
   const after=await d.saved()

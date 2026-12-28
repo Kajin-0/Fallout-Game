@@ -4,7 +4,7 @@
 const {boot}=require('./checks.cjs')
 const compass=require('./survey_driver.cjs')
 boot(async ctx=>{
-  const {open,url,snap,assert,pass}=ctx
+  const {open,launchURL,snap,assert,pass}=ctx
   let p=ctx.p
   for(const [id,x,y,answer,flag] of [
     ['caravan',662,288,/Count out equal/,'cups'],
@@ -12,7 +12,7 @@ boot(async ctx=>{
   ]){
     if(id==='inspection'){
       p=await open()
-      await p.goto(new URL('frontier.html',url).href)
+      await p.goto(launchURL)
     }
     const d=compass({...ctx,p})
     await d.importing(process.argv[3])

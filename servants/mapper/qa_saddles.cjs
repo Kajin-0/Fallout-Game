@@ -2,7 +2,7 @@
 const {boot}=require('./checks.cjs')
 const compass=require('./survey_driver.cjs')
 boot(async ctx=>{
-  const {assert,pass,open,url,snap}=ctx
+  const {assert,pass,open,launchURL,snap}=ctx
   let d=compass(ctx)
   await d.importing(process.argv[3])
   await d.chart()
@@ -28,7 +28,7 @@ boot(async ctx=>{
     const before=await d.saved()
     assert.equal(before.road.trip.walk.cuts,a.road.survey.cuts)
     const p=await open({},true)
-    await p.goto(new URL('frontier.html',url).href)
+    await p.goto(launchURL)
     d=compass({...ctx,p})
     await d.show('#road')
     const after=await d.saved()

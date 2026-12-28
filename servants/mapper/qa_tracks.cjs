@@ -5,7 +5,7 @@ const {boot}=require('./checks.cjs')
 const fs=require('node:fs')
 const compass=require('./survey_driver.cjs')
 boot(async ctx=>{
-  const {p,snap,file,open,url,assert,pass}=ctx
+  const {p,snap,file,open,launchURL,assert,pass}=ctx
   const exportPath=process.argv[3]
   const d=compass(ctx)
   await d.importing(exportPath)
@@ -28,7 +28,7 @@ boot(async ctx=>{
   assert.equal(b.road.trip.done,a.road.trip.done)
   await snap('river-bank')
   const fresh=await open({},true)
-  await fresh.goto(new URL('frontier.html',url).href)
+  await fresh.goto(launchURL)
   const e=compass({...ctx,p:fresh})
   await e.show('#enterStop')
   const copy=await e.saved()

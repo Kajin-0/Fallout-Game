@@ -2,7 +2,7 @@
 const {boot}=require('./checks.cjs')
 const compass=require('./survey_driver.cjs')
 boot(async ctx=>{
-  const {p,assert,pass,snap,open,url}=ctx
+  const {p,assert,pass,snap,open,launchURL}=ctx
   let d=compass(ctx)
   await d.importing(process.argv[3])
   const leaves=[
@@ -52,7 +52,7 @@ boot(async ctx=>{
     assert.equal(s.field.visit.rewards[claim],true)
     if(id==='party'){
       const fresh=await open({},true)
-      await fresh.goto(new URL('frontier.html',url).href)
+      await fresh.goto(launchURL)
       const calls=d.calls
       d=compass({...ctx,p:fresh})
       d.calls.push(...calls)
