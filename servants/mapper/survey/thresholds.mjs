@@ -23,12 +23,12 @@ export function street(map,reg){
     const real=now.byHex.get(String(pin(c)))
     if(real?.near.length&&c.near.length>=2&&!occupied.has(c))possible.push(c)
   }
-  function reserve(at,limit=Infinity){
+  function reserve(at,limit=Infinity,accept=()=>true){
     const focus=W.hex(map,...at)
     let nearest,score=Infinity
     for(const c of possible){
       const d=distance(focus,c)
-      if(d>=score||busy.has(String(pin(c))))continue
+      if(d>=score||busy.has(String(pin(c)))||!accept(c))continue
       nearest=c;score=d
     }
     ensure(nearest&&score<=limit,'No approach on '+map.id+' at '+at+' (nearest '+score+')')

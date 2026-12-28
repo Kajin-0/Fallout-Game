@@ -36,10 +36,12 @@ function area(m){
   }
   return cache.get(m)
 }
-function approach(m,anchor,cap){
+function approach(m,anchor,cap,outside=false){
   const nav=area(m)
   const pos=anchor||m.spawn
-  return nav.reserve(pos,cap)
+  const start=outside?new Set(nav.now.cells.map(c=>String(pin(c)))):null
+  const clear=c=>!nav.now.roofCells.has(W.address(m,c))&&start.has(String(pin(c)))
+  return nav.reserve(pos,cap,outside?clear:undefined)
 }
 for(const f of plans.fields){
   X.ensure(!X.page(root,f.id)&&!seen.has(f.source),'Used sheet or ID '+f.id)
@@ -105,8 +107,8 @@ for(const [i,l] of plans.links.entries()){
   const m=X.page(root,l.from),n=X.page(root,l.to)
   X.ensure(m&&n&&m.site===n.site&&m.site&&!m.district&&!n.district,'Wrong precinct on '+l.from+' to '+l.to)
   const key='path-'+l.to+'-'+i
-  const a={map:m.id,id:key,cell:approach(m,l.at,l.limit),label:l.label}
-  const b={map:n.id,id:'back-'+i,cell:approach(n,l.other,l.limit),label:l.back}
+  const a={map:m.id,id:key,cell:approach(m,l.at,l.limit,l.road),label:l.label}
+  const b={map:n.id,id:'back-'+i,cell:approach(n,l.other,l.limit,l.road),label:l.back}
   const [path,back]=X.link(root,a,b,{minutes:l.minutes||3})
   if(l.when)Object.assign(path,{when:l.when,denied:l.denied})
   if(l.returnWhen)Object.assign(back,{when:l.returnWhen,denied:l.denied})
