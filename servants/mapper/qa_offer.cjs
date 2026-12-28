@@ -21,7 +21,7 @@ boot(async ctx=>{
     finally{await p.mouse.up()}
     await n.show('hold')
     await d.f.locator('#yardMenu16 button').filter({hasText:/Use Item/}).click()
-    await d.pick(/Bond Plate/)
+    await d.f.locator('.bag16[data-use-target] .inv-pack [data-loot="bondReceipt"]').click()
     await d.wait(()=>modal.open&&!player.moving&&!motion20)
   }
   const read=()=>d.ev(()=>({x:player.x,y:player.y,ask:state.story.districtLife?.acts?.redRisk||0,

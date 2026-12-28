@@ -54,7 +54,7 @@ function meeting(root,reg){
   b.story('table','Wedding table','Two boards are still white where the cake stood. The centre is bare wood.')
   b.operate('meeting-bell','Sunday bell','A leather strap runs down the wall. A pair of tin cups sit nested on the yoke.',
     'One thin note. The smaller cup jumps right out of the other one.', ['pewter-cup',8,37,{scale:.85}])
-  b.local('host','Harriet','Keeper of the hall','Skirt',3.65,8.77,
+  b.local('host','Melba','Keeper of the hall','Skirt',3.65,8.77,
     '“We promised supper for forty. You’ll notice there’s nothing in the vows about portions.”')
   b.local('gifts','Benjamin','Wedding cook','Jacket',-3.22,10.28,
     '“No handouts. Take what you paid for. If there’s any left, it goes up the ditch.”',[32,21,{meatJerky:1,mutatedFruit:2,soda:1}],{appearance:'D'})

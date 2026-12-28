@@ -9,21 +9,43 @@ boot(async ctx=>{
   await d.pick(/^Modify /)
   await d.f.locator('[data-ed-verb=Done]').click()
   await d.still()
-  const data=await d.ev(()=>Array.from(DistrictDetails.entries.values()))
+  const data=await d.ev(async()=>{
+    const targets=[...DistrictDetails.entries.values()]
+    if(!SERVANTS_ZONES.processingGate.five)return targets
+    const {address}=await import('/mapper/world.mjs')
+    const sites=[]
+    for(const [id,items] of DistrictDetails.places){
+      const z=SERVANTS_ZONES[id]
+      const {scene:s}=z.activate()
+      for(const t of items){
+        const buildingId=s.ids.get(t.subject)?.o.onRoof?undefined:t.goal&&s.roofCells.get(address(s.map,t.goal))
+        const dest=buildingId&&s.cells.find(c=>s.roofCells.get(address(s.map,c))===buildingId&&
+          c.near.length>2&&!z.zoneActors?.some(a=>s.at(a)===c))
+        if(buildingId&&!dest)throw Error('No surveying position inside '+buildingId)
+        sites.push({...t,buildingId,dest:dest&&[dest.x,dest.y]})
+      }
+    }
+    return sites
+  })
   const base=await p.locator('iframe').boundingBox()
   const list=[],misses=[]
   const shots=['mend','leftBed','gear','berth','coldAsh','district','palm','nail','tally','gold','fire','connar','manifest']
   for(const z of new Set(['processingGate',...data.map(r=>r.zone)])){
     const group=data.filter(r=>r.zone===z)
     for(const room of new Set([undefined,...group.map(r=>r.buildingId)])){
-      await d.ev(([z,room])=>{
-        if(z!=='processingGate'){
-          travelToZone(z,({fieldPost:[1500,312],barracks:[545,370],corrections:[789,516]})[room],true)
+      await d.ev(([z,room,target])=>{
+        if(z!=='processingGate'||SERVANTS_ZONES[z].five){
+          travelToZone(z,target||({fieldPost:[1500,312],barracks:[545,370],corrections:[789,516]})[room],true)
         }
         setYardMode16('command',true)
-      },[z,room])
+      },[z,room,group.find(m=>m.buildingId===room).dest])
       await d.still()
-      await d.ev(()=>document.querySelector('#plate').decode())
+      await d.ev(()=>{
+        const plate=document.querySelector('#plate')
+        if(plate instanceof HTMLCanvasElement){
+          if(plate!==SERVANTS_ZONES[ACTIVE_ZONE_ID].mapper.ground)throw Error('Stale floor')
+        }else return plate.decode()
+      })
       await d.frames(5)
       if(room==='barracks'){
         const overhead=await d.ev(()=>{
@@ -36,7 +58,7 @@ boot(async ctx=>{
       const dom=await d.ev(()=>Array.from(document.querySelectorAll('[data-district-look]'),b=>[b.dataset.districtLook,b.hidden]))
       assert.equal(dom.length,group.length,z)
       assert(!await d.ev(()=>!!document.querySelector('[data-district-look][data-zone-prop]')),z)
-      if(!room)for(const m of group.filter(r=>r.buildingId))assert(dom.some(([k,h])=>k===m.detail&&h),m.detail)
+      if(!room)for(const m of group.filter(r=>r.buildingId))if(!dom.some(([k,h])=>k===m.detail&&h))misses.push([z,m.detail,'visible outside '+m.buildingId])
       for(const m of group.filter(r=>r.buildingId===room)){
         const point=await d.ev(id=>{
           const button=document.querySelector('[data-district-look="'+id+'"]')

@@ -164,7 +164,7 @@ function plant(root,reg){
   b.story('stores-key','Old locker','A stamp on the door says to take the keys home. The keys have been welded to the lock.')
   b.operate('meter','Condensate gauge','The glass has fogged over. A little rubber wiper runs through a slot.',
     'You wipe a clear stripe. The needle on this side of the wall is in the black.', ['flow-light',33,-32,{scale:.72,...light(.78)}])
-  b.local('wash','Bernice','Filter runner · ghoul','Vest',11.56,12.51,
+  b.local('wash','Glenda','Filter runner · ghoul','Vest',11.56,12.51,
     '“You can spend all day up in the glass room. To see what comes out of the plant you want the yard.”')
   b.local('trays','Anthony','Canteen man','Jacket',4.14,20.4,
     '“Take your gloves off to eat. The stew’s harmless.”',[39,24,{meatJerky:2,soda:2,boxOfNoodles:1}],{appearance:'B'})

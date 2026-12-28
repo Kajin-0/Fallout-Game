@@ -222,7 +222,7 @@ function prepareRoad(id){
 const pilot=params.get('pilot')==='1'
 const hooks={gateClosed:()=>C.gateClosed(active?.road),evacuated:(map,key)=>C.evacuated(active?.road,map,key),
   crossed(){if(!busy&&active){C.disposition(app);checkpoint()}},
-  pilot:rebuild?()=>({kit,drafts:root.maps.filter(m=>m.district).map(m=>({...m,exits:[]}))}):pilot?()=>({kit}):null,paused:()=>busy||panel.open||chart.open||!!field?.busy,offer:app.offer,
+  pilot:rebuild?()=>({kit,drafts:root.maps.filter(m=>m.district),edition:5}):pilot?()=>({kit}):null,paused:()=>busy||panel.open||chart.open||!!field?.busy,offer:app.offer,
   ruling:s=>{
     const ticket=ruling(s)
     prepareRoad(s.act1Outcome==='indentured'?'chain':'scales')

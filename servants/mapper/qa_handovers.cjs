@@ -39,8 +39,10 @@ boot(async ctx=>{
       return {name:goods[r.item].name,x:player.x,y:player.y}
     },{r,initial})
     if(started.error){fail.push([r.id,started]);continue}
-    const choice=d.f.locator('.choices button').filter({hasText:started.name})
+    // The approved pack picker replaced the old list of dialogue replies.
+    const choice=d.f.locator('.bag16[data-use-target] .inv-pack [data-loot="'+r.item+'"]')
     if(!await choice.count()){fail.push([r.id,'menu item']);continue}
+    assert((await choice.first().getAttribute('aria-label')).startsWith(started.name+', quantity '))
     await choice.first().click()
     await d.frames(3)
     await d.f.waitForFunction(()=>modal.open||(!player.moving&&!motion20&&!gate18),null,{timeout:11000})

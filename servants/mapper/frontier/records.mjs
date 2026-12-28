@@ -79,6 +79,11 @@ function validateState(s,rules,root,location){
   check(!s.story?.origin||['unverified',...origins].includes(s.story.origin),'Unknown origin')
   check(!s.story?.act1Outcome||outcomes.includes(s.story.act1Outcome),'Unknown Auction ruling')
   check(!s.story||object(s.story),'Invalid district record')
+  for(const key of ['cityDoors','townWorks','districtGrid','visitedCity']){
+    const changes=s.story?.[key]
+    check(changes==null||object(changes)&&Object.entries(changes).every(([k,v])=>
+      /^[a-z][a-zA-Z0-9/-]{0,159}$/.test(k)&&typeof v==='boolean'),'Invalid city ledger '+key)
+  }
   check(integer(s.rounds??0,0,12)&&['ammo','ammoAP'].includes(s.ammoType??'ammo'),'Invalid sidearm')
   const magazines=weapons=>{
     for(const [k,v] of Object.entries(weapons||{})){

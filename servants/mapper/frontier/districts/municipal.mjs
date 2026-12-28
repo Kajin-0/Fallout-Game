@@ -1,0 +1,215 @@
+// Runs in Servants' own same-origin frame. No copy of the claimant, the
+// clock or an NPC record is stored in the editor document.
+import * as W from '../../world.mjs'
+import * as R from '../../render.mjs'
+import {manifest,ensure} from '../../project.mjs'
+import {actorSource,zoneFor} from '../../zone.mjs'
+import {surveyTown,migrateLot,pair,shift,free} from './doors.mjs'
+import {clearance} from '../apron.mjs'
+
+const xy=c=>({x:c.x,y:c.y})
+const text=t=>String(t).replace(/[<>&]/g,'')
+const streetSet=()=>state.story.townWorks??={}
+
+function cast(z,{s,m,posts}){
+  if(!posts.size){
+    if(m.actors.length)z.zoneActors=m.actors.map(a=>{
+      const person=actorSource(a)
+      person.fieldSpec.faction=a.ai==='guard'?'vcSecurity':a.skin.startsWith('Primitive')?'stacks':'vcCitizen'
+      return {...person,label:'Talk to '+a.name,work:{reply:text(a.reply||a.examine||a.role||a.name).replace(/^“|”$/g,''),
+        shop:a.shop&&structuredClone(a.shop)}}
+    })
+    return
+  }
+  for(const a of z.zoneActors){
+    const place=posts.get(a.id)
+    Object.assign(a,xy(place),{dir:place.dir,_homeX:place.x,_homeY:place.y,_homeDir:place.dir})
+    // The original appearance, uniform, live persona and script are never
+    // reassigned by converting a post to an editor handle.
+    delete a.buildingId
+    const track=shift(s,place)
+    if(track)a.patrol=track
+    else delete a.patrol
+    const near=W.approach(s,a,s.start,W.occupancy(s,m.actors))
+    if(near)a.anchor=pair(near)
+  }
+}
+function badge(t,e,usable){
+  const r=e.rect
+  const y=e.o.onRoof?r.y+r.h*.5:r.y+r.h*.56
+  const hit=usable?[Math.min(123,Math.max(55,r.w*.82)),Math.min(108,Math.max(47,r.h*.78))]:
+    [Math.min(t.hit?.[0]||55,Math.max(26,r.w*.81)),Math.min(t.hit?.[1]||44,Math.max(22,r.h*.77))]
+  Object.assign(t,{x:Math.round(r.x+r.w*.5),y:Math.round(y),hit:hit.map(Math.round),
+    subject:e.o.id,goal:{...xy(e.o),id:e.o.id}})
+  // Give the side of the desk its own surface, clear of the notary press.
+  if(t.detail==='weigh')t.x+=Math.round(r.w*.35)
+  delete t.buildingId
+  delete t.scenery
+}
+
+function counters(z,{m,s,refs,signs}){
+  const details=DistrictDetails.places.get(z.id)||[]
+  for(const item of details)badge(item,signs.get(item.detail),false)
+  for(const [key,t] of Object.entries(z.zoneProps||{})){
+    const e=refs.get(key)
+    if(!e)continue
+    delete t.scenery
+    if(z.id==='outerCourtyard'){
+      // These surfaces already have calibrated hand positions from the
+      // pilot. The press sits on a desk, so aim at its accessible lip.
+      if(key==='stampPress'){
+        badge(t,e,true)
+        t.buildingId='field'
+        t.x+=7;t.y+=5
+        t.hit=[61,64]
+        delete t.goal
+      }
+      continue
+    }
+    badge(t,e,!t.look)
+    const c=W.approach(s,t.goal,s.start,W.occupancy(s,m.actors))
+    ensure(t.look||c,'Move the counter near an open hex · '+key)
+    if(c)t.anchor=pair(c)
+  }
+}
+function runDesk(z,m,key,item){
+  if(state.story.imprisoned||!key.startsWith('part-'))return window.runZoneAction(z.id,key,item)
+  const o=m.scene.ids.get(item.subject)?.o
+  if(!o)return
+  if(o.door){
+    try{
+      const opened=!o.door.open
+      m.changeDoor(o.id,opened,[{...player,nextCell:route[0]},...m.actors()])
+      ;(state.story.cityDoors??={})[z.id+'/'+o.id]=opened
+      window.rebuildZoneGrid(z.id)
+      window.refreshZoneMarkers()
+      renderScene16()
+      audio.play('door')
+      update(opened?'Door open.':'Door closed.')
+    }catch(e){warn(e.message)}
+  }else if(o.action){
+    const a=o.action.apply
+    if(streetSet()[a.once])return update(o.examine)
+    streetSet()[a.once]=true
+    window.workDistrictMinutes(a.minutes)
+    update(text(a.note))
+    renderScene16()
+  }else update(text(o.examine||o.label))
+}
+function fixPosts(z,m,scene){
+  m.district=z.id
+  m.actors=()=>[
+    ...(z.zoneActors||[]).filter(a=>!a.hiddenWhen?.()&&(!a.showWhen||a.showWhen()))
+      .map(a=>state.npcCombat?.[z.id+':'+a.id]||a),
+    z.dogStops&&state.dog?.isDog&&state.dog,
+    companionPresentHere()&&state.companion
+  ].filter(Boolean)
+  m.ambient=()=>({minute:state.clockMin,flags:state.story?.townWorks||{}})
+  const hidden=m.hidden
+  m.hidden=t=>{
+    if(t?.id==='stampPress')return (m.reveal.get('field')??0)<.18
+    if(t?.kind==='prop'&&t.zoneId==='outerCourtyard'&&!t.goal)return false
+    if(t?.goal&&scene.ids.get(t.subject)?.o.onRoof)return (m.reveal.get(scene.ids.get(t.subject).group)??0)>.8
+    return hidden(t)
+  }
+}
+function configure(table,z,reg,art){
+  const {m,refs,s,add}=table
+  const ordinary=Object.entries(z.zoneProps||{}).filter(([k])=>refs.has(k))
+  const doors=m.objects.filter(o=>o.door)
+  const src={...m,exits:[]}
+  const open=doors.some(o=>!o.door.open)?W.compile({...src,objects:src.objects.map(o=>
+    o.door?{...o,door:{...o.door,open:true}}:o)},reg):s
+  const reachable=new Set(open.cells.map(c=>c.row*4096+c.col))
+  const prepare=()=>{
+    const objects=src.objects.map(o=>{
+      if(!o.door)return o
+      const saved=state?.story?.cityDoors?.[z.id+'/'+o.id]
+      return {...o,door:{...o.door,...typeof saved==='boolean'&&{open:saved}}}
+    })
+    const scene=W.compile({...src,objects},reg)
+    const visual=R.artwork(scene,art)
+    const zone=zoneFor(scene,visual,art)
+    const live=z.mapper=zone.mapper
+    live.ground=visual.base
+    const resolve=()=>{
+      z.zoneProps={...Object.fromEntries(ordinary),...zone.zoneProps}
+      // Leave the desk visible through the arch when the roof is cut.
+      for(const o of doors){
+        const t=z.zoneProps['part-'+o.id]
+        if(t&&o.cutaway){t.y=t.goal.y-34;t.hit[1]=68}
+      }
+      // Preserve both sides of a shut door, but never land on a stray
+      // hex behind a window or inside the thickness of a corner.
+      const ok=c=>c&&reachable.has(c.row*4096+c.col)
+      live.cells=doors.length?live.scene.allCells.filter(ok):live.scene.cells
+      const locate=live.cellAt
+      live.cellAt=(x,y)=>{
+        const c=locate(x,y)
+        return ok(c)?c:null
+      }
+    }
+    resolve()
+    const change=live.changeDoor
+    live.changeDoor=(...args)=>{change(...args);resolve()}
+    live.arrival=cell=>{
+      const busy=W.occupancy(live.scene,live.actors())
+      const clear=c=>!busy.has(c)&&!window.isPointOnExit2274(c)
+      if(clear(cell))return cell
+      return free(live.cells,cell,c=>clear(c)&&!live.trace(cell,c,'move'))||
+        free(live.cells,cell,clear)||cell
+    }
+    fixPosts(z,live,scene)
+    live.use=(key,item)=>runDesk(z,live,key,item)
+    return live
+  }
+  // Loading the campaign compiles addresses. Only entered districts
+  // allocate ground plates and roofs. The oldest inactive district can
+  // be rebuilt from ordinary v21 door and work flags.
+  z.activate=()=>{
+    const old=z.mapper
+    const altered=old&&doors.some(o=>(state?.story?.cityDoors?.[z.id+'/'+o.id]??o.door.open)!==old.scene.ids.get(o.id).o.door.open)
+    const live=!old||altered?prepare():old
+    live.reveal.clear()
+    migrateLot(state,z.id,live.scene,live.cells,z.zoneActors)
+    return live
+  }
+  z.width=m.width;z.height=m.height;z.gridYStart=m.hexY
+  z.buildings=[];z.walls=[];z.blockedPolys=[];z.solidPolys=[];z.wallBoxes=[]
+  z.exits=[...(z.exits||[]),...add]
+  z.indoor=!!m.indoor
+  z.five=true
+  cast(z,table)
+  counters(z,table)
+  if(m.district==='processingGate')clearance(s,z,0,SERVANTS_NPCS)
+}
+
+export async function installTown({kit,drafts}){
+  const index=surveyTown(drafts,kit.reg,SERVANTS_ZONES,DistrictDetails)
+  const ids=[...new Set(drafts.flatMap(m=>manifest(m,kit.reg).pieces))]
+  await kit.prepare(ids)
+  const art=new Map(ids.map(id=>[id,kit.art.get(id)]))
+  const recent=new Set()
+  for(const [id,table] of index){
+    const {m,s}=table
+    const z=SERVANTS_ZONES[id]??={id,title:m.title,start:pair(s.start),actorSize:148,
+      zoneActors:[],zoneProps:{},walkPoly:[[0,0],[m.width,0],[m.width,m.height],[0,m.height]]}
+    configure(table,z,kit.reg,art)
+    const mount=z.activate
+    z.activate=()=>{
+      recent.delete(z);recent.add(z)
+      if(recent.size>4){
+        const first=recent.values().next().value
+        delete first.mapper
+        recent.delete(first)
+      }
+      return mount()
+    }
+  }
+  // The old character screen and restart both begin on the yard.
+  SERVANTS_ZONES.processingGate.activate()
+  resetField()
+  initCombat()
+  fit()
+  renderScene16()
+}

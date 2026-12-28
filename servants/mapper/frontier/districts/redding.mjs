@@ -200,7 +200,7 @@ function shafts(root,reg){
   b.story('rest-pack','An empty lunch bag','Three green stones spell out a name. Someone has taken the first letter.')
   b.operate('bell','A single pull','The lift code has one signal left. It says “Still here.”',
     'Two pulls answer from the surface. A little telltale swings out beside the cord.', ['red-pilot-light',16,-21,{scale:.69,...light(.87)}])
-  b.local('post','Neal','Pump watch','Peasant',2.37,11.16,
+  b.local('post','Stanley','Pump watch','Peasant',2.37,11.16,
     '“They keep me here to count the water coming in. The man who counted it going out quit last winter.”',null,{appearance:'D'})
   b.finish()
 }

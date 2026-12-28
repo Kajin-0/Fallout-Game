@@ -217,6 +217,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       if (typeof syncNpcVisual === 'function') syncNpcVisual(ct);
     }
     const m=currentZone()?.mapper;
+    // Only the desk, cellmate and emitter are available through Cell B.
+    // The old custody script checks identity even when a guard is dead.
+    if(m?.district==='vcDowntown'&&state.story?.imprisoned)return m.use(item.id,item);
     if(m?.closeTo && item.goal && !m.closeTo(item,player))return warn('Move close to the clear side first.');
     if(m?.closeTo && ct && (localRange(player,ct)>1.7||window.traceChannel(player,ct,'interact')))return warn('They moved out of reach.');
     if(tryFieldSkill(item.id, item))return;
@@ -1391,6 +1394,20 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     }
   };
 
+  window.showDistrictFloor = function showDistrictFloor(z) {
+    const plate = $('#plate');
+    if (z.mapper?.ground) {
+      const ground = z.mapper.ground;
+      ground.id = 'plate';
+      ground.style.cssText = plate.style.cssText;
+      ground.setAttribute('aria-label', z.title);
+      if (plate !== ground) plate.replaceWith(ground);
+    } else {
+      plate.src = z.plate;
+      plate.alt = z.title;
+    }
+  };
+
   window.travelToZone = function travelToZone(zoneId, spawnXY, restoring = false, via) {
     window.stopTalkingHead2274?.();
     if (typeof modal !== 'undefined' && modal?.open && modal.classList.contains('talkhead2274')) hide();
@@ -1405,7 +1422,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     const from = window.ACTIVE_ZONE_ID;
     window.ACTIVE_ZONE_ID = zoneId;
     const isAnnex = zoneId === 'processingAnnex';
+    z.activate?.();
     if (restoring) exitCooldown = 0;
+    if (z.five && state.story) (state.story.visitedCity??={})[zoneId]=true;
     window.setWorldSize(z.width || 1672, z.height || 941);
     if (!window._userScaleOverride && typeof setSize === 'function') {
       // The linked mapper keeps a constant actor scale. Do not paint the
@@ -1427,17 +1446,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     }
     setArea(isAnnex);
     if (typeof syncSky21 === 'function') syncSky21();
-    const plate = $('#plate');
-    if (z.mapper?.ground) {
-      const ground = z.mapper.ground;
-      ground.id = 'plate';
-      ground.style.cssText = plate.style.cssText;
-      ground.setAttribute('aria-label', z.title);
-      plate.replaceWith(ground);
-    } else {
-      plate.src = z.plate;
-      plate.alt = z.title;
-    }
+    window.showDistrictFloor(z);
     field.setAttribute('aria-label', z.title);
 
     // Show/hide yard-only markers & enemy cleanly when switching zones
@@ -1454,7 +1463,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       }
     }
     const sp = spawnXY || z.start;
-    const cell = isAnnex ? indoors(sp[0], sp[1]) : nearest(sp[0], sp[1]);
+    const requested = isAnnex ? indoors(sp[0], sp[1]) : nearest(sp[0], sp[1]);
+    const cell = z.five && !restoring ? z.mapper.arrival(requested) : requested;
     maleMotion.cancelRoute();
     Object.assign(player, { cell, x: cell.x, y: cell.y, phase: 0, step: -1, moving: false, dir: 1, row: 1 });
     // Old Downtown saves may sit on the south grid. Keep their coordinates
@@ -1476,7 +1486,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       audio.play('door');
       syncMusicZone16();
       update('Entered ' + z.title + '.');
-      if (!z.mapper && from!==zoneId) window.notifyDistrictLife?.('arrival',from);
+      if ((!z.mapper || z.five) && from!==zoneId) window.notifyDistrictLife?.('arrival',from);
       if (showGateActors && ['outerCourtyard','stacksTenements'].includes(from) &&
           !state.story.act1Outcome && !state.story.chiefServant && !isNpcDead('keeper','processingGate') &&
           !getNpcCombatant('keeper','processingGate')?.hostile && !state.story.vcWantedMurder && !state.story.vcLockdown)

@@ -273,6 +273,7 @@ window.initServantsModule = function initServantsModule() {
     window.resetZoneMarkers();
     window.ACTIVE_ZONE_ID = 'processingGate';
     const z = Z.processingGate;
+    if (z.five) { z.activate(); Z.processingAnnex.activate(); }
     if (typeof window.setWorldSize === 'function') window.setWorldSize(z.width, z.height);
     rebuildZoneCells();
     const portrait = field.clientWidth < field.clientHeight;
@@ -280,7 +281,8 @@ window.initServantsModule = function initServantsModule() {
     player = { x: start.x, y: start.y, cell: start, dir: 1, row: 1, moving: false, running: false, phase: 0, step: -1 };
     setArea(false);
     const plate = $('#plate');
-    if (plate) { plate.src = z.plate; plate.alt = z.title; }
+    if (z.five) window.showDistrictFloor(z);
+    else if (plate) { plate.src = z.plate; plate.alt = z.title; }
     const enemyEl = $('#enemy');
     if (enemyEl) enemyEl.hidden = false;
     for (const [id, t] of Object.entries(targets)) {
@@ -927,6 +929,7 @@ window.initServantsModule = function initServantsModule() {
     }
     if(!walking||state.clockMin%60===0)window.refreshZoneMarkers?.();
   }
+  window.workDistrictMinutes=workMinutes;
   function verifyReturn(minutes){
     const s=st();
     if(s.returnGauge)return update('You already traced this line.');
@@ -2382,6 +2385,17 @@ window.initServantsModule = function initServantsModule() {
     conversationActor = {zone: zoneId, actor: zActor};
     // Keep the originating actor through synchronous nested replies only.
     queueMicrotask(() => { conversationActor = null; });
+    if (zActor?.work) {
+      const work = zActor.work, choices = [];
+      if (work.shop) choices.push(['Let’s trade.', () => {
+        const key = 'booth-' + id;
+        state.merchants ??= defaultMerchants21();
+        state.merchants[key] ??= {...structuredClone(work.shop), name:zActor.name, actorKey:zoneId+':'+id};
+        openBarter21(key, () => runZoneAction(zoneId,id));
+      }]);
+      choices.push(['Walk away.', hide]);
+      return localTalk(id,zActor.role,zActor.name,zActor.skin,work.reply,choices);
+    }
     if(zoneId==='maintenanceTunnels'&&['tunnelLurker','tunnelCache'].includes(id)&&
         s.districtLife?.challenges?.griggs==='leaving'&&!isNpcDead('tunnelLurker',zoneId)){
       s.districtLife.challenges.griggs=true;
@@ -5817,7 +5831,10 @@ window.initServantsModule = function initServantsModule() {
   // can establish the first descent or carry a prisoner through the gate.
   const escort = Symbol('Corrections'), cellar = Symbol('cellar'), shaft = Symbol('shaft');
   const trail = Symbol('ridge trail'), bulkhead = Symbol('cistern bulkhead');
-  const inner = new Set(['vcDowntown','vcMaintenance','vcCouncil','vcCouncilChamber','vcVault8']);
+  const inner = new Set(['vcDowntown','vcMaintenance','vcCouncil','vcCouncilChamber','vcVault8',
+    'vcAmenities','vcGarden','vcAllocation','vcLaboratory']);
+  const entries = {vcAmenities:'vcDowntown',vcGarden:'vcDowntown',vcAllocation:'vcDowntown',
+    vcLaboratory:'vcVault8',vcOrchard:'outerCourtyard'};
   const citizen = s => s.citizenshipPassed || s.vault8ComputerHacked || s.act1Outcome === 'mainframe';
   const innerPapers = s => citizen(s) || (!s.passRevoked && (s.downtownCleared || state.bag.downtownPass));
   const medicalEntry = s => citizen(s) || s.marshVault8Writ || s.vault8Access || state.bag.vault8Pass;
@@ -5829,6 +5846,8 @@ window.initServantsModule = function initServantsModule() {
     const s = st(), from = window.ACTIVE_ZONE_ID;
     if (s.imprisoned) return 'Cell B is sealed. Talk to Barkus or inspect the force-field relay.';
     if (to === from) return '';
+    if (Z[to]?.five && Object.hasOwn(entries,to) && from!==entries[to])
+      return 'Use the street entrance from ' + Z[entries[to]].title + '.';
     if (sealed(to)) return 'The Inner Gate has dropped. No traffic in. The road out is still open.';
     if (to === 'vcPerimeterRidge' && !s.ridgeDiscovered &&
         !(via === trail && from === 'outerCourtyard')) return 'Find the ridge trail in the Outer Courtyard first.';
@@ -6214,7 +6233,8 @@ window.initServantsModule = function initServantsModule() {
       ];
       crtHtml = '<h4>Vault City — Automaps (2274)</h4>' +
         '<div class="pip21-restgrid">' +
-        zones.filter(([id]) => !barrier(id)).map(([id, lbl]) =>
+        zones.filter(([id]) => !barrier(id) && !(Z[id].five && id==='vcCouncilChamber' &&
+            !s.day3Summoned && !s.act1Outcome && !s.visitedCity?.[id])).map(([id, lbl]) =>
           '<button type="button" data-travel="' + id + '">' + (zNow === id ? '▶ ' : '') + lbl + '</button>'
         ).join('') +
         '</div>' +

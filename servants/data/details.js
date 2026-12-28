@@ -2,7 +2,7 @@
 // Native district coordinates. These are small pieces of the existing plates.
 // c marks a practical clue, + opens a conversation, * needs the second reading.
 // A negative threshold is an upper bound, as it is in the dialogue book.
-window.DistrictDetails=(()=>{
+;(typeof window==='undefined'?globalThis:window).DistrictDetails=(()=>{
   const places=new Map(), entries=new Map()
   function at(zone,rows){
     const district=[]

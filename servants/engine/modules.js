@@ -2017,7 +2017,7 @@ function syncSharedPersona2274(rec){
   }
 }
 window.syncSharedPersona2274=syncSharedPersona2274;
-const INDOOR_GUARDED_ZONES_2274 = new Set(['vcMaintenance','vcVault8','vcSpittoon','vcCouncilChamber','processingAnnex']);
+const INDOOR_GUARDED_ZONES_2274 = new Set(['vcMaintenance','vcVault8','vcLaboratory','vcSpittoon','vcCouncilChamber','processingAnnex']);
 const KIN_MURDER_PROFILES_2274 = {
   valerieMech:     { sides: ['vaultCity'],             lockdown: true,  immediateExit: true,  bark: 'You killed Valerie! Security — shoot on sight!' },
   prisonerJora:    { sides: ['stacks','vaultCity'],    lockdown: true,  immediateExit: true,  bark: 'You murdered Della in Corrections! Take them down!' },
@@ -2723,7 +2723,8 @@ function witnessImpact(targets,source,loud,shielded=null){
   }
   if(!reports.size)return;
   // Zone-wide murder alarm & persistent cross-zone faction hostility when a murder is witnessed!
-  const vcDistrict=['processingGate','outerCourtyard','vcDowntown','vcCouncil','vcCouncilChamber','vcVault8','vcMaintenance'].includes(window.ACTIVE_ZONE_ID);
+  const vcDistrict=['processingGate','outerCourtyard','vcDowntown','vcCouncil','vcCouncilChamber','vcVault8','vcMaintenance',
+    'vcAmenities','vcGarden','vcAllocation','vcLaboratory','vcOrchard'].includes(window.ACTIVE_ZONE_ID);
   const seniorVcIds=new Set(['innerGateGuard','vault8Guard','councilGuard','chamberGuard','correctionsGuard','valerieMech','councilorMarsh','chamberMarsh','chamberCorvus','proconsulExam','drTroy','citizenPhyllis']);
   let lockdownTriggered=false;
   for(const t of reports){

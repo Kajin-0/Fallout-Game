@@ -7,7 +7,8 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
   return {name,label:'Look at '+name,x,y,hit:[w,h],examine,look:true,...extra};
 }
 
-window.SERVANTS_ZONES = {
+// The document compiler reads the same registry in a browser or Node.
+;(typeof window==='undefined'?globalThis:window).SERVANTS_ZONES = {
   processingGate: {
     id: 'processingGate',
     title: 'Vault City — Servant Processing & The Stacks Gate',
