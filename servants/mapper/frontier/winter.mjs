@@ -162,7 +162,7 @@ export function supplyLines(r,t,now){
   if(b.trips.length){
     const next=Math.min(...b.trips.filter(m=>m.due>now).map(m=>m.due))
     rows.push((b.gross?(b.inTime?'Trial in bond before winter.':'Trial late.'):'Trial on the road.')+
-      (Number.isFinite(next)?' Next '+2*b.trips.filter(x=>x.due===next).length+' t due on road day '+(1+Math.floor((next-r.filed)/DAY))+'.':''))
+      (Number.isFinite(next)?' Next '+sum(b.trips.filter(x=>x.due===next),x=>x.gross)+' t due on road day '+(1+Math.floor((next-r.filed)/DAY))+'.':''))
   }
   if(b.maize)rows.push('Auger · '+b.maize+' t gross. '+b.springCarried+' t usable held for the trappers. '+b.deficit/1000000+' million kcal short at full issue.')
   if(t.modoc_freight==='trappers'&&!b.diverted)rows.push('Klamath hasn’t agreed. Nothing on the trucks.')

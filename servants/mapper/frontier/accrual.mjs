@@ -60,7 +60,7 @@ export function settlementFacts(app,session){
       gecko_reactor_outcome:f['g-reactor'],gecko_leased_saved:alive&&crew.length===3&&f['g-leased']!=='sold',
       gecko_livestock_flag:!!f['g-cattle'],tap1_fried:!!f['tap-fried'],tap1:f['g-tap'],
       gecko_labor:f['g-leased']||'unsettled',gecko_shift:f['g-shift']||'vacant',
-      gecko_grow_rooms:!!power,gecko_restored:!!f['g-pact'],
+      gecko_grow_rooms:!!power&&!(session.root?.charter&&f.dump),gecko_restored:!!f['g-pact'],
       gecko_clinic_power:f['g-source']==='clinic',gecko_day_shift:f['g-shift']!=='taken'
     })
   }

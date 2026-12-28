@@ -134,3 +134,79 @@ for(const delta of [-1,0,1]){
   assert(!exhibits(x,'chair').some(row=>row.tag==='page'))
 }
 console.log('PASS Dispatch wins the tie. Unsworn majority cannot restore standing. Two authentic certificates, no page flip.')
+
+import {objection,teams,attending} from './frontier/charter/watch.mjs'
+import {recordShift} from './frontier/winter.mjs'
+import {settlementFacts} from './frontier/accrual.mjs'
+// Check both forms of a historical casualty, including a later, live
+// second placement. Nobody at the first public weighing can be replaced
+// by that surviving sprite.
+for(const annotate of [false,true]){
+  const x=perimeter(),{s}=x
+  s.npcCombat={}
+  const kill=(zone,id)=>{s.npcCombat[zone+':'+id]={dead:true,...annotate&&{id}}}
+  assert(x.line('stones-tube').choices.some(c=>c.label.includes('Edie')))
+  kill('stacksTenements','stServant2')
+  assert(!x.line('stones-tube').choices.some(c=>c.label.includes('Edie')))
+  kill('outerCourtyard','innerGateGuard')
+  kill('vcDowntown','deputyRook')
+  kill('vcCouncilChamber','chamberMarsh')
+  kill('vcCouncilChamber','chamberCorvus')
+  kill('processingGate','keeper')
+  s.npcCombat['vcCouncilChamber:chamberRook']={id:'chamberRook',dead:false}
+  for(const seat of ['brass','civil','curve','posting'])assert(!attending(x,seat),seat)
+  assert(attending(x,'chair'))
+  assert(!x.line('stones-board').text.includes('Vance'))
+  x.d['g-darius']=true
+  x.v.regions['bh-gate']={visits:1}
+  const slides=roll(x)
+  assert.match(slides[4].copy,/Spangler died/)
+  assert.match(slides[7].copy,/under guard/)
+  assert(!slides[1].copy.includes('Caleb'))
+}
+function trial(kind){
+  const x=perimeter(19*DAY),{e,f,s,r,t}=x
+  Object.assign(t,{modoc_seed_corn:kind==='ship'?'send':'split',modoc_freight:kind,
+    klamath_grain_recovered:true,klamath_spring_diverted:kind==='trappers',gecko_grow_rooms:true,
+    gecko_leased_saved:true})
+  Object.assign(f,{'g-leased':'paid'})
+  e.cornAt=e.trial=r.filed+DAY*12
+  recordShift(r,t,r.filed+DAY*30)
+  x.api.time(1)
+  assert(e.receipt)
+  x.click('stones-tube','Edie')
+  x.click('stones-tube','Unseal','wagon key','stop the line')
+  enter(x);admit(x);pledge(x)
+  x.at('city','salver')
+  return x
+}
+for(const kind of ['ship','trappers','cass']){
+  const x=trial(kind)
+  const b=objection(x)
+  assert(b.ok)
+  assert.equal(b.b.deficit,54000000)
+  for(const key of ['trays','reweighed','bad-sack']){
+    const saved=x.f[key]
+    delete x.f[key]
+    assert(!objection(x).ok)
+    x.f[key]=saved
+  }
+  x.t.gecko_livestock_flag=true
+  assert(!teams(x).gecko&&!objection(x).ok)
+  delete x.t.gecko_livestock_flag
+  x.d.ladle=true
+  assert(!objection(x).ok)
+  delete x.d.ladle
+  x.click('salver-phone','counters','short ration','back door','take the handle')
+  assert(x.f.converted&&x.t.ration_agreement)
+  assert.equal(objection(x).b.kcal,486000000)
+}
+{
+  const x=trial('ship')
+  x.f['g-reactor']='bypass'
+  x.f['g-staff']=true
+  x.f.dump=true
+  settlementFacts({active:{road:x.r}},x.session)
+  assert(!x.t.gecko_grow_rooms&&!objection(x).ok)
+}
+console.log('PASS Old casualty keys with or without IDs. Same scale, three distinct 81-day contracts and withdrawal of active support.')

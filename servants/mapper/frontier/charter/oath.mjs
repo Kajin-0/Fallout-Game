@@ -52,7 +52,7 @@ function bridge(x){
 }
 function pen(x){
   switch(x.f.oath){
-    case 'lupe':return text(x.f['ruth-here']&&!x.d.ruthie?'Ruthie shakes her head. Once.':null,
+    case 'lupe':return text(x.f['ruth-here']&&!x.d['m-ruth']?'Ruthie shakes her head. Once.':null,
       '“Lupe Ortega. I haven’t said that out loud since my mother could hear it.”',
       '“And that one’s alive. Ate two bowls at my table, so I’d know.”',
       'Before she can sit down, a line goes through the Crane farm.')

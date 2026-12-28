@@ -21,11 +21,11 @@ function measure(x,key){
   const canShare=inTime&&!f.trays
   const sign=b.inTime?'First truck in bond. Its driver has both halves of the tally.':e.receipt?
     'The first load missed the winter trial.':e.trial?'Ten days for the first wagon. No receipt yet.':'No signed load to test.'
-  const edie=!t.edieDead&&alive(s,'edie')&&!d.edie&&!t.edieLost&&!angry(x)&&!f['blood-city']
+  const edie=!t.edieDead&&alive(s,'stServant2')&&alive(s,'edie')&&!d.edie&&!t.edieLost&&x.r.sweeps.stacks?.state!=='lost'&&!angry(x)&&!f['blood-city']
   return say(text(f.trays?'Both lines have seen the short measure.':inTime?'The Citizen line expects full issue. They have the guard with them.':
     'The first table has been cleared.',sign,f.reweighed?'The first load went on the receiver’s own scale.':'',
     'Full issue · '+b.projected+' days. Reserve for spring · '+b.seed+' t.'),
-    canShare&&f.clara&&f.clara!=='pass'&&!t.claraDead&&act('Send Clara’s weights back. Short all the trays together.',{trays:'clara'},'tray'),
+    canShare&&f.clara&&f.clara!=='pass'&&!t.claraDead&&!d.clara&&x.r.sweeps.outer?.state!=='lost'&&act('Send Clara’s weights back. Short all the trays together.',{trays:'clara'},'tray'),
     canShare&&edie&&act('Let Edie’s baths crew weigh the Citizens’ trays.',{trays:'edie'},'tray'),
     b.inTime&&!f.reweighed&&act('Unseal that truck. Let the other line count.',{checking:true},'weigh'),
     f.reweighed&&!f.shorted&&!f['bad-sack']&&!f.seized&&back('Look under the rag.','reject'),exit())

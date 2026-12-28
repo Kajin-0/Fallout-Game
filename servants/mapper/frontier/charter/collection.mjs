@@ -70,7 +70,7 @@ function slips(x,key,source,id){
     say('“I do ordinary household collections. Shotgun is for tall houses.” He closes the tin with his thumb.',
       hire(x,'almonds','Give Sal the Broker berth. No other collector, ever.'),exit())
   if(id==='pledges-light'){
-    if(!t.bosRecognized||!alive(s,'haldenBos'))return close('A long carrier without a voice. Four beats coming back over the ridge.')
+    if(!(t.bosRecognized||t.haleOutcome==='bosDuel')||!alive(s,'haldenBos'))return close('A long carrier without a voice. Four beats coming back over the ridge.')
     if(f['bos-line'])return close(t.torrenceContact?'A marked carrier. The fuel crews in the west will know the interval.':'Silence. No scout will take your call.')
     if(t.v26_counterfoil)return close('The scout band is quiet. The back channel is gone.')
     return say('The old radio tower comes in clear. Torrence picks out the traffic under the orders from Sierra Escrow. “Leave the link live and you walk alone.”',

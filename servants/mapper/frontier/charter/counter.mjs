@@ -16,7 +16,19 @@ export const goods=(s,...ids)=>ids.find(k=>s.bag?.[k]>0)
 export const dinner=s=>goods(s,'meatJerky','iguanaOnAStick','boxOfNoodles','mutatedFruit','cheezyPoofs')
 export const gift=key=>({bag:{[key]:-1}})
 export const threeDays=3*DAY
-export const alive=(s,who)=>!Object.values(s.npcCombat||{}).some(n=>n.dead&&n.id===who)
+// Early combat records were keyed by zone:id. A living second
+// placement never cancels a casualty and old records can lack an id.
+export function alive(s,who){
+  const people=s.npcCombat||{}
+  if(s.companion?.id===who&&s.companion.dead)return false
+  for(const place in people){
+    const n=people[place]
+    if(n?.dead&&(n.id===who||!n.id&&place.endsWith(':'+who)))return false
+  }
+  return true
+}
+export const medic=({t,s,r})=>t.chemDilemma==='delivered'&&alive(s,'followersMedic')&&
+  r.sweeps?.outer?.state!=='lost'&&!t.inner_ward_lost
 export function view(session,road){
   const {visit:v,api,root}=session,s=api.state,f=v.flags
   const d=v.deaths,k=v.tokens,r=road,e=r.events,t=s.story||{}

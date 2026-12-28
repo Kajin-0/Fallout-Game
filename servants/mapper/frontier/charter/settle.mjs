@@ -1,6 +1,6 @@
 // No menu of endings. The presses, water boxes, pumps, freight door
 // and controller have different owners. A signature closes the others.
-import {once,say,back,exit,close,text,done,choose as act} from './counter.mjs'
+import {once,say,back,exit,close,text,done,choose as act,alive} from './counter.mjs'
 import {free,attending,worker,carrier} from './watch.mjs'
 
 export const settlements={open:'The Open Ledger',shadow:'The Shadow Charter',bell:'The Broken Bell',annex:'The Quiet Annex',chief:'The New Director'}
@@ -130,7 +130,7 @@ export function consent(x,change){
   if(f.settlement==='open'){t.clara_exposed=true;t.clinic_names_open=true}
   if(f.settlement==='annex'){t.modoc_commons_taken=true;t.vern_sealed=true}
   if(f.settlement==='chief'){
-    t.marta_exile=!t.martaDead&&!t.martaSold&&!Object.values(s.npcCombat||{}).some(q=>q.id==='cook'&&q.dead)
+    t.marta_exile=!t.martaDead&&!t.martaSold&&alive(s,'cook')
     for(const id of ['jora','kess'])if(!x.dead(id))f['left-'+id]='director'
     t.water_monopoly=true
     t.ration_agreement=false

@@ -6,8 +6,7 @@ const fs=require('node:fs'),{boot}=require('./checks.cjs')
 const {north,entry}=require('./north_driver.cjs')
 const {create}=require('./intake_driver.cjs')
 const {people,routes}=require('./routes2274.cjs')
-const role=process.argv[3]
-if(!Object.hasOwn(routes,role))throw Error('Pass a character after the mapper URL')
+
 const outcome={
   reformist:/Reformist Bid/,gate:/rear Maintenance Escape/,bell:/trigger Roxy/,
   chiefServant:/appointment as Chief Servant/,charter:/Article IV/,ncr:/Castellano/,
@@ -23,7 +22,8 @@ const summary=rec=>{
     company:s.companion?.id,awake:t.tomaSaved,
     access:Object.keys(t).filter(k=>/cleared|access|discovered|admitted|opened/i.test(k)&&t[k]),auction:t.act1Outcome}
 }
-boot(async ctx=>{
+async function intake(ctx,role){
+  if(!Object.hasOwn(routes,role))throw Error('Pass a character after the mapper URL')
   const {pass,assert,file}=ctx
   let p=ctx.p,n=north(ctx),d=await n.desk()
   const save=(key,data)=>fs.writeFileSync(file(key+'.json'),JSON.stringify(data,null,2))
@@ -185,6 +185,7 @@ boot(async ctx=>{
     assert(final.xp>=before.xp+250)
     save('result',{role,before,after,final,trail,offered,shots})
     pass('Auction',final)
+    return {p,d,vote}
   }catch(e){
     const info=await d.ev(()=>({zone:ACTIVE_ZONE_ID,room:state.room,clock:state.clockMin,
       text:modal.open?pane.innerText.slice(0,1024):null,latest:state.history.slice(-3),
@@ -193,4 +194,6 @@ boot(async ctx=>{
     console.log('At failure',JSON.stringify(info).slice(0,1353))
     throw e
   }
-},entry,true)
+}
+if(require.main===module)boot(ctx=>intake(ctx,process.argv[3]),entry,true)
+module.exports={intake}

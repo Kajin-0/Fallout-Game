@@ -2,7 +2,7 @@
 // between rooms spends part of the watch. It never starts a fresh one.
 import {choose,alive,span} from './counter.mjs'
 import {sync,announce,endLien} from '../almanac.mjs'
-import {winter} from '../winter.mjs'
+import {winter,recordShift} from '../winter.mjs'
 import {fallen} from './yard.mjs'
 import {refreshDelegation} from '../continuity.mjs'
 
@@ -16,7 +16,7 @@ export const officers={
 }
 export const names={brass:'Castellano',chair:'Mercer',civil:'Marsh'}
 export const elected=Object.keys(names)
-export const attending=({s,d},id)=>!d['seat-'+id]&&(!officers[id]||officers[id].every(q=>alive(s,q)))
+export const attending=({s,d},id)=>!(id==='posting'&&d.posting)&&!d['seat-'+id]&&(!officers[id]||officers[id].every(q=>alive(s,q)))
 export const quorum=x=>attending(x,'seal')||attending(x,'bonded')
 export const hearing=x=>!!(x.f.stairs&&!x.f['v-cede']&&!x.f.withdrawn&&!x.f.quiet&&!x.f.aborted)
 export const count=x=>elected.filter(id=>attending(x,id)&&x.f['vote-'+id]).length
@@ -45,7 +45,7 @@ export function end(x,path,label,set={},next,extra={}){
 }
 export function teams(x){
   const {t,f,e,d}=x
-  const g=['free','paid'].includes(f['g-leased'])&&!lost(x,'housing')&&!d['g-mina']&&!t.gecko_livestock&&
+  const g=['free','paid'].includes(f['g-leased'])&&!lost(x,'housing')&&!d['g-mina']&&!t.gecko_livestock_flag&&!t.gecko_livestock&&!f['g-cattle']&&
     t.gecko_leased_saved
   const m=t.modoc_leased_freed&&!lost(x,'creek')&&!d['m-oren']
   const r=f['bess-free']&&!lost(x,'mine')&&!d.halpern&&f['ore-lease']==='freed'
@@ -99,8 +99,8 @@ function isolate(x){
   t.works_stopped=true
   t.isolation=f.stop
   if(f.dump){
-    delete e.growSince
     t.gecko_grow_rooms=false
+    recordShift(r,t,s.clockMin)
   }
 }
 export function assemble(x){

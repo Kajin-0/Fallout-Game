@@ -19,6 +19,8 @@ const dry=X.decode(readFileSync(new URL('dry-wells.json',import.meta.url),'utf8'
 const prior=settlements(compose(dry,reg),reg)
 const root=extend(structuredClone(prior),reg)
 const plain=X.encode(root,reg)
+const {audit}=await import('./test_register.mjs')
+audit(root)
 const decoded=X.decode(plain,reg)
 assert.deepEqual(JSON.parse(plain),decoded)
 const table=X.audit(decoded,reg)

@@ -1,6 +1,6 @@
 // IV, in the order printed in the Charter. Each still belongs to an
 // actual play space. The print-room never has a mutating operation.
-import {back,exit,alive,say} from './counter.mjs'
+import {back,exit,alive,say,medic} from './counter.mjs'
 import {lost} from './watch.mjs'
 import {civilName,costs} from './oath.mjs'
 import {settlements} from './settle.mjs'
@@ -49,10 +49,12 @@ export function roll(x){
       t.lindqvist_dead?'There was no answer from the wash rail.':'')
   add(fire?'washback':'stacks','The bunkhouses','The Stacks. '+casualty(x,'stacks')+' Outer Courtyard. '+casualty(x,'outer'),
     admission('Mina',d['g-mina']?'lost':t.gecko_mina),admission('Oren',d['m-oren']?'lost':t.oren_status),
-    admission('Bess',d.halpern?'lost':f['ore-lease']),admission('Caleb',d.caleb?'lost':f['caleb-sold']?'sold':f['caleb-free']?'free':null),
+    admission('Bess',d.halpern?'lost':f['ore-lease']),x.was('keys')||f['caleb-sold']?admission('Caleb',d.caleb?'lost':f['caleb-sold']?'sold':f['caleb-free']?'free':null):'',
     t.marta_exile?'Marta took the west road.':t.martaDead||!alive(s,'cook')?'Marta’s ladle went to the youngest.':
-      e.delegation?'The three crews kept their own books.':'The cells kept separate watches.')
-  const kept=t.ration_agreement&&b.viable
+      e.delegation?'The three crews kept their own books.':'The cells kept separate watches.',
+    t.inner_ward_lost?'The ward took a direct hit.':t.clinic_warned?'The second bell cleared the ward.':
+      medic(x)?'Lin stayed on through both shifts. The last bottle went at dawn.':'')
+  const kept=t.ration_agreement&&b.viable&&b.inTime
   add('scales-m','The short issue',b.gross+' t in, '+b.net+' usable. '+b.lots+' grow lots.',
     kept?'Six hundred full rations. The rest took 1,750 from the first meal.':
       b.short+' regional days short at full issue. '+b.missed+' already missed.',
@@ -65,14 +67,14 @@ export function roll(x){
     Object.keys(t.public_evidence||{}).length?'The filed exhibits went on to trial.':f.majority?'An appeal held up the warrants.':'')
   add('meter','Gecko','Housing. '+casualty(x,'housing'),
     t.gecko_grow_rooms?'Current went north to the greens.':t.gecko_stacks_cold?'The swift shutdown left the Stacks cold.':'The paid line took priority.',
-    d['g-spangler']?'Spangler died before the settlement.':t.gecko_livestock?'Spangler’s census called them stock.':'The night crew kept its own count.',
+    d['g-darius']||d['g-spangler']?'Spangler died before the settlement.':t.gecko_livestock_flag||t.gecko_livestock?'Spangler’s census called them stock.':'The night crew kept its own count.',
     f['g-crew']?'Some of Lenny’s patients went back to the wheel.':'Space in the ward went first to the shift that could work.')
   add('barn','The last crop','Modoc creek. '+casualty(x,'creek'),
     t.modoc_seed_corn==='keep'?'The barn stayed shut. The miners’ kitchen shut first.':
       t.modoc_seed_corn==='send'?'The vote emptied the barn. Spring was a second winter.':
         t.modoc_seed_corn==='split'?'Half for the road. Half for the next sowing.':'The carts left without a vote.',
     t.modoc_commons_taken?'The survey tags went in before the corn.':b.sowing+' hectares could be put back under seed.',
-    t.dornResolved==='soldJora'?'Ruthie kept the gate shut.':t.joraFreed?'Della had a choice of roads home.':'')
+    d['m-ruth']?'Nobody came to open the seed house.':t.dornResolved==='soldJora'?'Ruthie kept the gate shut.':t.joraFreed?'Della had a choice of roads home.':'')
   const yard=['fen','ivy','paz'].map(n=>n[0].toUpperCase()+n.slice(1)+' · '+({aboard:'out',dead:'dead',missing:'missing'})[f['yard-'+n]])
   add('platform','Redding','At the yard you '+head[f['yard-result']]+'. '+yard.join('. ')+'. Mine row. '+casualty(x,'mine'),
     f['emil-named']?'They buried Emil Rice under his own name.':'The substitute lay under a number.',
@@ -82,7 +84,7 @@ export function roll(x){
     b.maize?'Rubber boots stood upside down on the foothill fence.':'There were no more loads from the foothills.',
     f['bailiff-free']?'BAILIFF-7 left a receipt on a fence post.':'',
     x.was('den')?f['den-free']?'The cage doors stood open in the Den.':'There were still men under the flour sacks.':'',
-    x.was('hills')?t.broken_hills_siege_broken?'The holdouts got out. '+(t.broken_hills_split?'Half a tanker cost a winter camp.':'The tanker went east.'):'The water was still under guard.':'',
+    x.was('bh-gate')?t.broken_hills_siege_broken?'The holdouts got out. '+(t.broken_hills_split?'Half a tanker cost a winter camp.':'The tanker went east.'):'The water was still under guard.':'',
     x.was('yard')?'At Dry Wells a pump still took a wrench the same size as yours.':'')
   add('second','The biggest little city',
     f.flatbed==='press'?'East Side printed through the night.':'The press worked short hours.',

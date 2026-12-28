@@ -5,7 +5,9 @@
 const {north,entry}=require('./north_driver.cjs')
 const {boot}=require('./checks.cjs')
 boot(async ctx=>{
-  const {assert,pass,p}=ctx,n=north(ctx)
+  const {assert,pass}=ctx
+  let p=ctx.p,n=north(ctx)
+  const role=process.env.BUILD_ROLE
   assert(!entry.includes('dev')&&entry.includes('?f06=1'))
   let io,record
   const save=async tag=>{
@@ -14,13 +16,24 @@ boot(async ctx=>{
     console.log('SAVE',tag,r.at,g?.visit.here,s.clockMin,s.hp,s.caps,s.xpEarned,s.profile.level)
     return record
   }
-  const show=n.show
+  const show=tag=>n.show(tag)
+  // Follow the shorter choices that the game actually offers to Palm.
+  const short={
+    'shorter measure':'Little for all','Trace the missing':'Count tins','Lever the pan':'Tip it up',
+    'Sit on the pan':'Me heavy','Wind the chain':'Take chains off','Seat the cylinder':'Press thumb',
+    'get out':'Sister safe','Work the delivery':'Stay. Four days','Drop the ramp':'Let men out',
+    'Give Una':'Two keys','Try the notes':'Tap, tap','Play the dumbwaiter':'Tap, tap',
+    'Lift the drum':'Take paper','set the winch':'Pull chain','Cross on':'Feet quiet',
+    'Pay the air':'Give $3','watermarked':'Take it','Warm the mitten':'Warm hand',
+    'Turn again':'Corn?','my name':/who pick me|show me the refusals/i,'Seat the counterfoil':'Let me down',
+    'soup pails':'Bring soup'
+  }
   const use=async(id,...answers)=>{
     console.log('CONTACT',id)
     await io.use(id)
     for(const label of answers){
-      if(label.startsWith('#'))await show(label.slice(1))
-      else await io.pick(label)
+      if(typeof label==='string'&&label.startsWith('#'))await show(label.slice(1))
+      else await io.pick(role==='simple'&&Object.hasOwn(short,label)?short[label]:label)
     }
     await io.idle()
   }
@@ -30,9 +43,28 @@ boot(async ctx=>{
   }
   const trip=async(to,id)=>{io=await n.travel(to,id)}
   const start=async()=>{
-    const d=await n.districtStart()
-    await n.summons(d)
-    await n.certificate(await n.hearing(d))
+    if(role){
+      const {p:next,d,vote}=await require('./qa_lives.cjs').intake(ctx,role)
+      p=next;n=north(ctx,p)
+      await d.key('F2')
+      const {rulings}=await import('./frontier/bond.mjs')
+      await d.pick(rulings[vote][4])
+      io=await n.field()
+      await io.idle()
+      const gate=await save('scales')
+      assert.equal(gate.state.story.act1Outcome,vote)
+      assert.equal(gate.road.filed,gate.state.clockMin)
+      assert(!gate.road.known.wells)
+      pass('F2 after the auction',gate.road.events.bond)
+      await n.certificate(io)
+    }else{
+      const d=await n.districtStart()
+      await n.summons(d)
+      await n.certificate(await n.hearing(d))
+    }
+    await wells()
+  }
+  const wells=async()=>{
     await trip('wells','yard')
     await io.inside('bay')
     await io.use('dw-socket')
@@ -62,7 +94,15 @@ boot(async ctx=>{
     await save('shift')
   }
   const gecko=async()=>{
+    if(role){
+      await io.inside('harp')
+      await use('g-jane','pay in water','Leave')
+    }
     await exit('return','shift-gate')
+    if(!record.state.bag.wrench){
+      await io.inside('stores')
+      await use('part-stores-odds','Take everything')
+    }
     await io.inside('brake')
     await use('part-brake-stand','Rub a little','Leave')
     await use('g-gull','cut the pin','Charge it','Leave')
@@ -283,11 +323,11 @@ boot(async ctx=>{
   }
   const pen=async()=>{
     await io.use('part-at-chamber-relay')
-    await io.pick('Seat the cylinder')
+    await io.pick(role==='simple'?'I put my feet':'Seat the cylinder')
     await io.pick('Lupe')
     await io.pick('Compare')
     await show('cost')
-    await io.pick('Turn the key')
+    await io.pick(role==='simple'?'That one knows':'Turn the key')
     const quiet=await io.f.evaluate(()=>({music:audio.inConversation,paused:document.querySelector('.choices').inert}))
     assert.deepEqual(quiet,{music:true,paused:true})
     assert(await io.f.evaluate(()=>!document.getElementById('clockCurtain21')?.getAnimations().length))
@@ -475,6 +515,7 @@ boot(async ctx=>{
       await side[process.env.SPUR]()
       return
     }
+    if(here()==='scales'&&!record.field.visit.tokens.counterfoil)await wells()
     if(record.field.visit.here==='harp')await gecko()
     if(record.field.visit.here==='return')await modoc()
     if(['supper','platform'].includes(record.field.visit.here))await gold()
@@ -507,7 +548,7 @@ boot(async ctx=>{
     if(record.field.visit.here==='heels'&&record.field.visit.flags.quiet)await volume()
   }catch(error){
     if(io)console.error('Field',JSON.stringify(await io.read()).slice(-1690))
-    await show('last')
+    await show('last').catch(()=>{})
     throw error
   }
 },entry,true)

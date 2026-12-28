@@ -1,4 +1,4 @@
-import {choose as act,say,text,close,back,exit,alive} from './counter.mjs'
+import {choose as act,say,text,close,back,exit,alive,medic} from './counter.mjs'
 import {lost,quote,end,angry,teams,support,quorum,broker} from './watch.mjs'
 import {witnesses} from './oath.mjs'
 import {blocks} from '../almanac.mjs'
@@ -20,7 +20,7 @@ function city(x){
     e.survey?'A committee from the baths is pricing rifles.':'A pair of household guards are going hat to hat for cartridge money.',
     t.gecko_stacks_cold?'No steam in the Stacks. They boil the bandages outside.':
       t.gecko_grow_rooms?'Grow current. New leaves under glass at the foot of the wall.':'A cable snakes through the drain to the little houses.',
-    alive(s,'keeper')&&'Vance holds your old papers up to the light. “What the hell were we thinking?”',
+    alive(s,'keeper')&&!lost(x,'outer')&&'Vance holds your old papers up to the light. “What the hell were we thinking?”',
     e.bid&&!f.published?'The border wire clicks. The first trucks are under bond.':null)
 }
 function terms(x,key){
@@ -36,11 +36,13 @@ function terms(x,key){
   if(key==='orders')return warnings(x)
   return say(text(city(x),quote(x)),back('Who’s on the watch?','road'),back('Read the dispatch wire.','orders'),exit())
 }
+const callable=({e,f},site)=>!e['crew-sent-'+site]&&(e['aid-'+site]||
+  f['v-link']&&['city','gecko','modoc'].includes(site)&&!e['leaderless-'+site])
 function warnings(x){
-  const {r,e}=x
+  const {r}=x
   const rows=blocks.map(([id,title])=>title+' · '+(r.sweeps[id]?.state||r.orders[id]||'pending'))
   return say(rows.join('\n'),...blocks.filter(([id])=>r.sweeps[id]?.state==='launched'&&!r.orders[id]).map(([id,title,site])=>{
-    const free=e['aid-'+site]&&!e['crew-sent-'+site]||x.f['v-link']&&['city','gecko','modoc'].includes(site)&&!e['leaderless-'+site]
+    const free=callable(x,site)
     return free&&act('Call '+title+'. Use their crew now.',{['call-'+id]:true},'orders')
   }),back(),exit())
 }
@@ -65,7 +67,7 @@ function pens(x){
 function clara(x,key){
   const {f,t,d}=x
   if(t.claraDead||d.clara||lost(x,'outer'))return close('A strip of filter gauze caught under the rungs. Nothing pulls back.')
-  if(f.clara)return close({clinic:'Clean filters. The hands pulling them into the clinic leave yellow marks on the paper.',
+  if(f.clara)return close({clinic:(medic(x)?'Lin’s here, using the medicine you brought her. ':'')+'Clean filters. The hands pulling them into the clinic leave yellow marks on the paper.',
     guide:'Clara marks the dry rungs. Far down the drain the white string goes round and round.',
     pass:'The rest of the couriers have gone to ground.'}[f.clara])
   if(key==='tied')return say('“It’s tied to my wrist.”',act('Cut it. Last filters to the clinic.',{clara:'clinic'},'out'),
@@ -121,7 +123,7 @@ export const gates={
 }
 export function order(x,change){
   for(const [id,,site] of blocks){
-    if(!change['call-'+id]||x.r.sweeps[id]?.state!=='launched'||x.r.orders[id])continue
+    if(!change['call-'+id]||!callable(x,site)||x.r.sweeps[id]?.state!=='launched'||x.r.orders[id])continue
     x.r.orders[id]='evacuated'
     x.e['crew-sent-'+site]=true
     x.api.note('Your caller bangs a spoon against the receiver.')
