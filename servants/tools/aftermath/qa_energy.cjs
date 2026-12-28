@@ -28,6 +28,18 @@ function driver(){
   if(t===r?.target&&result&&g===ctx)r.pose=result;
   return result;
  };
+ const endpoint=fieldMotion.dogRest;
+ if(endpoint)fieldMotion.dogRest=function(t){
+  const result=endpoint(t);
+  if(result&&t===r?.target)r.pose={key:result.key,pose:result.pose,d:result.d,rects:result.layers};
+  return result;
+ };
+ const paintDog=t=>{
+  const list=[];
+  yardDog.enqueue(list,t);
+  if(list.length!==1)throw Error('Canine draw count');
+  list[0].draw();
+ };
  const originalCast=castFrame;
  const draw=ctx.drawImage,terminal=fieldMotion.terminal,city=fieldMotion.city;
  let r,painting=false,samples;
@@ -63,23 +75,27 @@ function driver(){
   r=null;
   const {skin,id,d,hp=1,style='',mess,prone,roll=.2,cold}=spec;
   restart();hide();setSize(148);state.clockMin=810;now=4;
-  const rat=skin==='Rat',yard=skin==='Vault13Female'||rat;
+  const rat=skin==='Rat',dog=skin==='Dog',yard=skin==='Vault13Female'||rat||dog;
   const region=rat?'stacksTenements':'outerCourtyard';
   if(yard){travelToZone(region,[960,530],true);hide();renderScene16()}
   else Object.assign(crew.find(w=>w.id==='clerk'),{skin,appearance:style});
-  const t=yard?getNpcCombatant(rat?'scrapRat':'caravanMira',region):getNpcCombatant('clerk','processingGate');
+  const t=dog?yardDog.here():yard?getNpcCombatant(rat?'scrapRat':'caravanMira',region):getNpcCombatant('clerk','processingGate');
   if(t.skin!==skin||Appearance.clean(t.appearance)!==style)throw Error('wrong body');
   const others=getZoneHumanCombatants().filter(x=>x!==t);
-  const cell=yard?[...activeGrid()].sort((a,b)=>dist(a.x-960,a.y-530)-dist(b.x-960,b.y-530))
-     .find(p=>p.near.length===6&&others.every(v=>dist(v.x-p.x,v.y-p.y)>270)&&
+  // Put the courtyard film on open paving, clear of the gate arch.
+  const lane=dog&&spec.record;
+  const near=p=>dist(p.x-(lane?1390:960),p.y-530);
+  const cell=yard?[...activeGrid()].sort((a,b)=>near(a)-near(b))
+     .find(p=>p.near.length===6&&others.every(v=>dist(v.x-p.x,v.y-p.y)>(lane?135:270))&&
                       p.near.every(n=>!window.traceChannel(p,n,'shot'))):
      cells.find(v=>v.y===player.y&&v.x===player.x+252);
   const move=(a,p)=>Object.assign(a,{x:p.x,y:p.y,cell:p});
-  move(t,cell);
+  if(dog)Object.assign(t,{step:null,clip:'idle',phase:0,x:cell.x,y:cell.y});
+  else move(t,cell);
   Object.assign(t,{dir:d,moved:true,hp,watch:false,hostile:true});
   if(spec.asleep)Object.assign(t,{ko:1,stun:true});
   if(prone)Object.assign(t,{prone:true,downDir:d,faceDown:spec.faceDown??true});
-  syncNpcVisual(t);
+  if(!dog)syncNpcVisual(t);
   if(yard)move(player,cell.near[0]);
   const c=state.combat,w=goods[id].weapon;
   state.active=0;state.bag[id]=1;state.traits=mess?['bloodyMess']:[];
@@ -128,7 +144,7 @@ function driver(){
    if(spec.record)paintAt(n,spec.hz);
    else{
     if(n)battleTick(1/spec.hz);
-    render(t,t.x,t.y,148*(t.scale||.94));
+    if(t.isDog)paintDog(t);else render(t,t.x,t.y,148*(t.scale||.94));
    }
   }finally{window.setTimeout=original}
   const a=c.action;
@@ -158,11 +174,11 @@ function driver(){
    if(!saveSlot21(1,'Terminal')||!loadSlot21(1))throw Error('Save round trip');
    hide();
    const key=spec.skin==='Rat'?npcKey('stacksTenements','scrapRat'):spec.skin==='Vault13Female'?npcKey('outerCourtyard','caravanMira'):npcKey('processingGate','clerk');
-   const v=state.npcCombat[key];
+   const v=t.isDog?yardDog.here():state.npcCombat[key];
    out.saved=[...facts(v),state.combat.ap];out.savedPose=v.terminalPose;
    if(spec.aimKO)out.reloaded=v.death;
    r={...old,target:v,pose:null};
-   render(v,v.x,v.y,148*(v.scale||.94));
+   if(v.isDog)paintDog(v);else render(v,v.x,v.y,148*(v.scale||.94));
    out.sameRest=tail===JSON.stringify(r.pose);
   }
   r=null;

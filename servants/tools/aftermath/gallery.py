@@ -137,6 +137,9 @@ def make(root,prior,donor,stage,evidence,dest):
         note={'campaign':'Verified game selector. A matching body and an eligible result are required.',
               'practice':'Live in the isolated practice cast. No campaign identity is assigned.',
               'review':'Review only. No verified game selection for this plate.'}[role]
+        if s=='Dog':
+            end='Chopped' if k=='body/RestBisected' else 'Explode'
+            note='Native ground still for '+end+'. The same instant landing as Back. No incoming sequence on the supplied sheet.'
         if s=='Rat' and k=='body/Chunk':note='One shared sequence for Ripped and Explode. The three original strips match.'
         if k=='free/Run':note+=' The final four keys show the existing tail outside the running loop.'
         if (s,k)==('LongHair','pistol/Low'):

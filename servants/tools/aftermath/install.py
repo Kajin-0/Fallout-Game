@@ -137,6 +137,31 @@ def attach(here,prior,out,data,*,cast=False):
             raise ValueError('Unregistered native rat source or scale')
         lock=info
         store.register('endings','Rat',name,path)
+    # Sheet 104 supplies endpoints only. Use the existing dog projection
+    # and genuine head-protected A03 plates. Neither is a timed clip.
+    bind=prior.parent/'A01/masters/native-v1/Dog/bind.json'
+    witness=json.loads(bind.read_bytes())['source']
+    fur=prior.parent/'A01/masters/accepted/Dog.image'
+    source_hash=sha256(fur.read_bytes()).hexdigest()
+    with Image.open(fur) as image:
+        texture=image.convert('RGBA')
+        texture.thumbnail((2048,2048),Image.Resampling.LANCZOS)
+        digest=sha256(texture.tobytes()).hexdigest()
+    dog=store.data['canine']={}
+    proof=None
+    for name,condition,block in [('RestBisected','Chopped',15),('RestRemains','Explode',16)]:
+        path=prior/'bakes/canine01/Dog'/('body-'+name+'.json')
+        entry=json.loads(path.read_bytes())
+        info=entry['verification']['source']
+        if (entry['controls']['sheet']!=104 or entry['controls']['block']!=block or
+                entry['verification']['texture']!=digest or info['source']!=witness or
+                info['actor']!='Dog' or info['protected']!=284341 or (proof and info!=proof) or
+                not any(m['sha256']==source_hash and m['color']=='sRGB' for m in info['textures'].values()) or
+                len(entry['frames'])!=1 or any(cell['ppm']!=160 or cell['shadow']['ppm']!=80
+                                              for cell in entry['frames'][0])):
+            raise ValueError('Unregistered canine endpoint')
+        proof=info
+        dog[condition]=store.plate('Dog','body/'+name,path)
     if cast:
         from wardrobe import register
         register(store,here,prior,CITY)

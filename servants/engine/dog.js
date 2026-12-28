@@ -189,7 +189,7 @@ const yardDog = (() => {
 
   function silhouette(g,ax,ay,d=here()){
     const [clip,key,x,y]=sample(d), k=scale()/dogAtlas.ppm;
-    const pose=window.poseResponses?.frame('Dog',d);
+    const pose=window.fieldMotion?.dogRest?.(d)||window.poseResponses?.frame('Dog',d);
     const [u,v,w,h,ox,oy]=(pose?.layers||dogAtlas.frames[clip][key][d.dir])[0];
     combatPages.blit(g,pose?.page||sheet,u,v,w,h,256+x-ax-ox*k,350+y-ay-oy*k,w*k,h*k);
   }
@@ -216,7 +216,7 @@ const yardDog = (() => {
   function enqueue(list,d=here()) {
     if (!d || !sheet) return;
     const [clip,key,x,y]=sample(d);
-    const pose=window.poseResponses?.frame('Dog',d);
+    const pose=window.fieldMotion?.dogRest?.(d)||window.poseResponses?.frame('Dog',d);
     const [coat,ground]=pose?.layers||dogAtlas.frames[clip][key][d.dir];
     const draw=([u,v,w,h,ox,oy],k)=>combatPages.blit(ctx,pose?.page||sheet,u,v,w,h,x-ox*k,y-oy*k,w*k,h*k);
     list.push({y,actor:d.roadDog?d:undefined,draw:()=>{

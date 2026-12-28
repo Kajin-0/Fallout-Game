@@ -26,7 +26,8 @@ function fieldClips(data){
   })());
   return pending.get(take);
  }
- const prepare=()=>Promise.all([...Object.values(data.floors),...Object.values(data.lair||{}),data.roll].map(load));
+ const prepare=()=>Promise.all([...Object.values(data.floors),...Object.values(data.lair||{}),
+  ...Object.values(data.canine||{}),data.roll].map(load));
  function rolling(row,i){
   const page=ready.get(data.roll);
   if(!page||row<1||row>4)return;
@@ -211,7 +212,21 @@ function fieldClips(data){
  // Already-resolved explosive splash or trap fatalities only. Keep the
  // first page until landing so another victim cannot evict it mid-fall.
  const playing=new WeakMap();
+ // Like its normal side pose, each native 104 ending is a six-column
+ // still. Keep it outside the humanoid fall clock and ordinary pool.
+ function dogRest(t){
+  if(!t?.isDog||!t.dead||t.skin!=='Dog'||t.hp!==0)return;
+  const pose=t.terminalPose??t.death?.terminalPose;
+  const take=data.canine?.[pose],page=ready.get(take);
+  if(!page)return;
+  const d=t.dir??1,layers=take.frames[0][d];
+  if(layers)return {page,layers,pose,key:0,d};
+ }
  function commit(t,clip){
+  if(t.isDog){
+   if(t.skin==='Dog'&&t.dead&&t.hp===0&&ready.has(data.canine?.[clip]))t.terminalPose=clip;
+   return;
+  }
   const take=supported(t)?.[clip];
   if(!take||!ready.has(take))return;
   playing.set(t,ready.get(take));
@@ -264,7 +279,9 @@ function fieldClips(data){
      (a.kind==='pistol'||a.mode.throwing))return fragment(t);
   if(a.mode?.throwing&&a.mode.energy==='fire'&&a.mode.weapon==='molotov')
    return burn(t,a.mode.weapon,hit.damage);
-  const clip=maleMotion.shotOutcome(a,hp)?.clip;
+  // Canines have no kinetic burst sequence. Only the actual blast
+  // above or a resolved cut below can change their existing still.
+  const clip=!t.isDog&&maleMotion.shotOutcome(a,hp)?.clip;
   if(clip)return commit(t,clip);
   // Follow the actual critical cue. Never guess a fatal outcome from
   // the selected target, an animation key or a still-pending roll.
@@ -603,7 +620,7 @@ function fieldClips(data){
   const b=blasts.get(a);
   if(b)window.fieldMotion.detonation(g,a,b.tx,b.ty,age-b.end);
  }
- return {prepare,knockout,wasStanding,resting,spread,den,ratEnding,prime,primeArea,fragment,burn,finish,endTime,terminal,readyCity,cityFalls,knock,city,pushed,displacement,
+ return {prepare,knockout,wasStanding,resting,spread,den,dogRest,ratEnding,prime,primeArea,fragment,burn,finish,endTime,terminal,readyCity,cityFalls,knock,city,pushed,displacement,
          cover,covered,preparePlayer,struck,fallenPlayer,
          readyBlast,area,areaPlate,detonation,arrival,afterFlight,approach,trailFrame,rolling};
 }
