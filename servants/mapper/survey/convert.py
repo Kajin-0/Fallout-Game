@@ -112,6 +112,7 @@ class Converter:
         self.problems = {}
         self.blank = {}
         self.anchors = {}
+        self.landings = {}
 
     def level(self, key, data, title, level, floor):
         ref = safe_id(key)+'-'+str(level)
@@ -230,6 +231,13 @@ class Converter:
             if good:
                 landing=good
                 start=closest(good,target)
+        # A one-way corridor is only safe to inspect when the encoded
+        # destination itself lies on a connected, unoccupied floor.
+        reach_mask = bytearray(256*336)
+        for i,j in usable:
+            if 0 <= i < 256 and 0 <= j < 336:
+                reach_mask[i+256*j] = 1
+        self.landings[ref] = reach_mask
         for p in ports:
             if p['kind']=='edge' and p['data'][0]<0:continue
             p['cell']=cell(p['at'])
@@ -280,7 +288,7 @@ class Converter:
                 self.build(key)
             except (ValueError, KeyError, IndexError) as exc:
                 self.problems[key]=str(exc)
-        links=link_sites(self.output,self.manifest)
+        links=link_sites(self.output,self.manifest,self.landings,cell)
         write(self.evidence/'passages.json',links)
         write(self.output/'index.json',dict(version=1,sites=self.manifest))
         write(self.output/'pieces.json',list(self.frames.pieces.values()))

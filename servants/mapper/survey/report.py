@@ -161,7 +161,9 @@ def main():
               untouched=len(campaign['maps'])-len(edits)-len(exits),changed=len(edits),trailheads=len(overlay.get('paths',[])),
               new=len(wings),fields=len(fields),matches=len(matches),prototypes=len(palette),
               registry=len(by_id),screenedRegistrations=len(verified),holds=Counter(r['hold'] for r in verified.values() if r.get('hold')),
-              surfaces=summary,links=len(runs['pairs']),gaps=Counter(g[2] for g in runs['gaps']))
+              surfaces=summary,links=len(runs['pairs']),
+              inspectionReturns=sum(k.endswith('-inspection') for *_,k in runs['pairs']),
+              gaps=Counter(g[2] for g in runs['gaps']))
     (dest/'inventory.json').write_text(json.dumps(info,indent=2,sort_keys=True)+'\n')
     print(dict(summary['all']))
 
