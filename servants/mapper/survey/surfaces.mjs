@@ -14,6 +14,25 @@ function lay(g,img,x,y,source){
   if(source)g.drawImage(img,x,y,80,36)
   else g.drawImage(img,x-.625,y-.5,81.25,37)
 }
+// A hand-painted floor can use a kit cut with a chipped corner. Back the
+// diamond with its own material before applying the unmodified top. Never
+// close a deliberate hole in a source tile or a roof.
+const floorCuts=new WeakMap()
+function backedFloor(image){
+  let cut=floorCuts.get(image)
+  if(cut)return cut
+  cut=canvas(image.width,image.height)
+  const g=cut.getContext('2d')
+  g.drawImage(image,0,0)
+  g.globalCompositeOperation='destination-over'
+  g.scale(cut.width/80,cut.height/36)
+  g.beginPath()
+  g.moveTo(0,12);g.lineTo(48,0);g.lineTo(80,24);g.lineTo(32,36)
+  g.closePath();g.clip()
+  g.drawImage(image,-12,-5.4,104,46.8)
+  floorCuts.set(image,cut)
+  return cut
+}
 const viewOf=g=>{
   const m=g.getTransform()
   return {x:-m.e/m.a,y:-m.f/m.d,r:(g.canvas.width-m.e)/m.a,b:(g.canvas.height-m.f)/m.d}
@@ -49,7 +68,9 @@ export function ground(scene,art){
       g.fillStyle='#100f0c';g.fillRect(0,0,w+2,h+2)
       for(const [x,y,id] of entries){
         const tile=art.get(id)
-        if(tile)lay(g,tile.image,x+1,y+1,scene.reg.get(id).survey)
+        if(!tile)continue
+        const source=scene.reg.get(id).survey
+        lay(g,source?tile.image:backedFloor(tile.image),x+1,y+1,source)
       }
     }
     if(cache.size>=(scale>1?16:32))cache.delete(cache.keys().next().value)
