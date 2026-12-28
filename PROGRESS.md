@@ -1,8 +1,19 @@
 # Servants of the Gate | Active progress
 
-Updated 2026-12-28 · F06 From Servitude to Sovereignty · [Master plan and F01 brief](MASTER_PLAN.md)
+Updated 2026-12-28 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+
+**M01 · World construction is playable with partial coverage.** The [survey workflow](servants/mapper/survey/README.md) describes the private build, source comparison and rebuild. Tested application `df9ee4b8e475b022a287374ad8cb619653823dd5` on `feature/m01-world`. Choose M01 for the campaign, Edit-M01 for its working project and Survey for isolated inspection. F06 remains available with its own saves. Keep an exported journey before using F7 to migrate it.
+
+**Ground and story.** The supplied 155 map streams yielded 219 floors with ground. Two more decks have no floor. The campaign uses 89 distinct surveyed floors in 420 fields. Forty-four replace earlier layouts and 45 extend them. Nineteen existing fields acquired trail exits. The rest keep their prior geometry. The four Vault City bindings retain the Customs, Council and Vault 8 permissions. Developer landings do not grant story access. No legacy script is run.
+
+**Evidence.** Browser checks stepped on all 219 Survey floors and opened all 89 converted campaign fields for an F5 walk and return. The extracted release preserved a zoomed Downtown edit through undo, redo, F8 comparison, export, reload and import. All 43 prior exports passed conversion. A new character reached credits with three process restarts on the preceding `9334709` extraction. Six last-action exports reached all five settlements on the integrated release. Stacks residents, 96 walk selections, the Escrow receipt, the optional courier and the separate freight and mine meetings were checked with the private overlays.
+
+**Review next.** Check the eastern Courtyard, service passages and Tap House cutaway at play scale. Screen the remaining 110 unsupported archive ports individually before authorizing connections. Original frames still cover 160,648 static placements on the 89 floors. Movement median improved from 63.7 to 48.0 ms on the shared headless host. Loading and long frames remain above target. Windows launchers were cross-built only.
+
+### Previous campaign
+
 
 **F06 · From Servitude to Sovereignty is ready for manual review.** Tested application `8d8b84006be68ccdaa75922d21937f6a0a78810a` on `feature/f06-from-servitude-to-sovereignty`. The published continuity work at `8ea3983` preceded implementation. The approved name change at `e278448` is included. The [story tree](docs/story/) matches that upstream revision byte for byte. The [place studies](docs/frontier/f06.md) cover the seven regions. The earlier CLI trial is superseded. F05 and the saved local Mapper project keep separate slots.
 

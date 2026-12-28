@@ -75,9 +75,12 @@ Counting definitions or repeated placements as new art overstates coverage.
 For a fresh private distribution, retain its packed actor, identity, sound
 and frame banks. Apply the approved aftermath installer once to a compatible
 pre-upgrade stage. Run the [private dialogue installers](../../../docs/talking-heads.md)
-for the approved R05 Escrow and R04 courier takes on that stage. Preserve
-the dialogue frame they share. Rebuild both native launchers and check
-the Python fallback before creating the final inventory.
+for the approved R05 Escrow, R04 courier and R08 scout takes on that stage.
+The matching installers live in `servants/tools` as `install_lenora.py`,
+`install_buzzer.py` and `install_latch.py`. Preserve the dialogue frame they
+share. Test the freight desk separately from the later mine conversation.
+Rebuild both native launchers and check the Python fallback before creating
+the final inventory.
 Run `node survey/dependencies.mjs "$GAME"` on the installation for the
 per-floor scenery files and hashes. The stock region manifest and this
 supplement have different scopes. Actor motion pages are accounted for
