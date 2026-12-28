@@ -104,6 +104,12 @@ export function validate(root,base){
   const reg=registry(base,root),names=new Set(),people=new Set()
   for(const m of root.maps){
     W.validate(m,reg)
+    const seenSides=new Set()
+    for(const o of m.objects)if(o.entrySide!==undefined){
+      ensure(!m.district&&['north','south','east','west'].includes(o.entrySide)&&
+        !seenSides.has(o.entrySide)&&o.solid===false&&short(o.landmark),'Invalid approach on '+m.id)
+      seenSides.add(o.entrySide)
+    }
     ensure(!names.has(m.id),'Repeated map '+m.id)
     names.add(m.id)
     ensure(m.spatial===1&&short(m.title),'Project map needs a title and the shared spatial profile')
@@ -122,6 +128,8 @@ export function validate(root,base){
   ensure(names.has(root.entry),'Entry map is missing')
   if(root.edition===5){
     checkTown(root.maps.filter(m=>m.district))
+    for(const s of Object.values(root.routes?.sites||{}))
+      ensure(!page(root,s.map)?.district,'Public travel cannot bypass district permissions')
     for(const m of root.maps)if(!m.district)
       ensure(!m.exits?.some(e=>page(root,e.to)?.district),'District permissions require a town entry on '+m.id)
   }
@@ -179,6 +187,11 @@ export function audit(root,base) {
     const note=msg=>warnings.push(m.id+' · '+msg)
     const issue=strict?fail:note
     if(!now.start)fail('Blocked start')
+    for(const o of m.objects)if(o.entrySide){
+      const c=now.at(o)
+      if(!c||!now.cells.includes(c)||now.roofCells.get(W.address(m,c))||m.actors?.some(a=>now.at(a)===c)||
+        m.exits?.some(e=>String(e.cell)===c.col+','+c.row))fail('Blocked road approach '+o.id)
+    }
     if(s.islands.length)note(s.islands.length+' isolated hexes with doors open')
     const actors=new Set()
     for(const a of m.actors||[]){

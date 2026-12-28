@@ -94,7 +94,7 @@ function quick(){
     return reason
   }
 }
-function road(){
+function road(method){
   if(!free())return flash('Finish your current action first.')
   if(active.road.filed==null){
     if(field)return flash(field.map.id==='chain'?'Break the chain and follow the white line east.':'This import is a local visit. Resume a district record to start a journey.')
@@ -102,7 +102,7 @@ function road(){
     if(!['vcCouncilChamber','processingGate','outerCourtyard'].includes(live.location))return flash('Reach the Courtyard, gate or chamber first.')
     return app.offer()
   }
-  chart.show()
+  chart.show(method)
 }
 function advance(minutes){
   live.time(minutes)
@@ -170,7 +170,7 @@ async function camp(){
 }
 async function land(node){
   const site=root.routes.sites[node]
-  const gate=roadGate(root.routes,active.road.trip)
+  const gate=roadGate(root.routes,active.road.trip,root.edition===5?X.page(root,site.map):null)
   await crossOver(site.map,node,gate)
   const r=active.road
   A.sync(r,live.state.clockMin)

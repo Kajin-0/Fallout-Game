@@ -26,7 +26,7 @@ export function atlas(app,dev){
   }
   const cursor=needle(app,permitted,depart)
   const warm=()=>printMap($('relief'),atlas())
-  let notes=false,mode='foot',pick='',running=false,loading=false,mark
+  let notes=false,atCounter=false,mode='foot',pick='',running=false,loading=false,mark
   const div=(line,cls='hint')=>'<div class="'+cls+'">'+esc(line)+'</div>'
   const action=(id,text,cls='northAction',off=false)=>'<button id="'+id+'" class="'+cls+'"'+(off?' disabled':'')+'>'+esc(text)+'</button>'
   function bind(id,fn){if($(id))$(id).onclick=fn}
@@ -114,7 +114,7 @@ export function atlas(app,dev){
   function select(id){
     if(!known().includes(id)||loading)return
     if(ledger().trip)return depart(xy(atlas().sites[id]),id)
-    pick=id;mode='foot';notes=false;leaf.scrollTop=0;draw()
+    pick=id;if(!atCounter)mode='foot';notes=false;leaf.scrollTop=0;draw()
   }
   function list(ids,tickets=false){
     const sites=atlas().sites,r=ledger()
@@ -374,10 +374,11 @@ export function atlas(app,dev){
       if(dialog.open){draw();dialog.focus()}
     }
   }
-  function show(){
+  function show(method){
     if(dialog.open||loading||!app.free())return
     Walk.chartParty(atlas(),ledger())
-    notes=false;pick='';mode='foot';leaf.scrollTop=0
+    atCounter=method==='freight'
+    notes=false;pick='';mode=atCounter?'freight':'foot';leaf.scrollTop=0
     draw()
     dialog.showModal()
     if($('returnMap').disabled)dialog.querySelector('button:enabled')?.focus()

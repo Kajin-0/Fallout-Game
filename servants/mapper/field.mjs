@@ -120,7 +120,7 @@ export function field(session){
     if(o.container)return box(o)
     if(!a)return api.note(o.examine||name(o))
     if(a.skill&&skill!==a.skill||!matches(session,a.test))return api.warn(a.fail||o.examine||'No response.')
-    if(a.regional)return session.openRoad?session.openRoad():api.note('Regional travel is available in the campaign.')
+    if(a.regional)return session.openRoad?session.openRoad(a.regional):api.note('Regional travel is available in the campaign.')
     if(a.change){
       const reason=preflight(session,a.apply)
       if(reason)return api.warn(reason)

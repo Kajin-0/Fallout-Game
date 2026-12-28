@@ -140,9 +140,9 @@ export function slotsFor(root,reg,rules,store,scope='release'){
     const survey=record?.road?.survey
     if(survey&&root.routes){
       const current=signature(root.routes),from=survey.plate
-      if(from===1644288597&&current===1089055584||
-        root.edition===5&&[1644288597,1089055584].includes(from)&&current===1690424561)
-        survey.plate=current
+      const versions=[1644288597,1089055584,1690424561,2818600538]
+      const a=versions.indexOf(from),b=versions.indexOf(current)
+      if(a>=0&&b>a&&(b===1||root.edition===5))survey.plate=current
     }
     // Early road returns could relabel the square where a hire waited
     // with the player's district. The order still carries the correct map.

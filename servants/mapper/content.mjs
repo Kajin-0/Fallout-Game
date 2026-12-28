@@ -168,7 +168,7 @@ export function checkContent(root) {
         check(!o.container&&!o.door,'Use a separate fixture for '+o.id)
         const b=o.action
         only(b,['verb','dialogue','target','apply','test','fail','skill','change','regional'],o.id)
-        if(b.regional!==undefined)check(typeof b.regional==='boolean','Invalid road link '+o.id)
+        if(b.regional!==undefined)check(typeof b.regional==='boolean'||b.regional==='freight','Invalid road link '+o.id)
         if(b.change){
           only(b.change,['by','broken','after'],o.id)
           check(text(b.change.after)&&!b.target&&!b.dialogue,'A moved or broken prop needs its own Look text on '+o.id)
