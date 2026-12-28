@@ -75,6 +75,25 @@ boot(async ctx=>{
         }
         seen.add(id)
       }
+      if(id==='minutes'&&routeIds[j-1]==='lookout'){
+        // Come in from the stair, then walk between the card tables.
+        // The shell is cut away but the obstruction queries still apply.
+        await io.room('union-roof1',25,13)
+        await io.walk(27,9,false)
+        const pane=await io.f.evaluate(()=>{
+          const s=mapperSession.zone.mapper.scene
+          const tank=s.map.objects.find(o=>o.id==='stack-0')
+          return ['sight','move','cover'].map(k=>s.trace(player.cell,tank,k,tank.id)?.id||null)
+        })
+        assert.deepEqual(pane,[null,'union-right-2','union-right-2'])
+        await n.key('Home');await io.frames(6)
+        await n.show(tag+'-view')
+        await io.use('minutes-game')
+        assert((await io.read()).options.some(t=>/trade/i.test(t)))
+        await io.pick(/walk away/i)
+        await io.idle()
+        pass('East from the card table, through glass with cover',pane)
+      }
       const save=await n.quick(tag)
       for(const k of machines)assert(save.field.visit.rewards[k]&&save.field.visit.flags[k])
       pass('Walk '+tag,{here:save.field.visit.here,hp:save.state.hp,time:save.state.clockMin})

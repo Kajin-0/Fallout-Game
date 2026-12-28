@@ -1,5 +1,7 @@
 # The Northern Frontier
 
+See **[F05 · Four towns](FOUR-TOWNS.md)** for the revised streets, launch options, saved projects, passage checks and review routes. The original regional layout still uses the address below.
+
 Use the same local kit as World Mapper. From the checkout with KIT pointing at that directory, run `python3 servants/mapper/serve.py --kit "$KIT" --port 8174` and open `http://127.0.0.1:8174/mapper/frontier.html`. The unmodified Dry Wells route remains at `/mapper/game.html`, the original districts at `/index.html` and the editor at `/mapper/`.
 
 ## Who owns what

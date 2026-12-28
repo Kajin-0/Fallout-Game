@@ -61,6 +61,9 @@ function office(root,reg){
   const b=street(root,reg,'gecko','minutes','Gecko · Union and administration',{surface:'ash',cross:7,spur:'south'})
   b.block('office','weigh',1,4,{back:'boards',returning:'boards-end',roof:'zinc'})
   b.block('union','club',9,5,{back:'scrap',returning:'braced',roof:'rib'})
+  // The two-unit side panel faces the pressure drums. Use the registered
+  // glazed return with the same floor span and its existing cover profile.
+  b.get('union-right-2').proto='riveted-porthole'
   b.block('books','lodge',-6,8)
   skyline(b,16.24,9.49,.92)
   b.block('night','bunkhouse',-1,16)

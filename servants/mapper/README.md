@@ -1,5 +1,7 @@
 # World Mapper 4.0 · The Northern Frontier
 
+**[F05 · Four towns](frontier/FOUR-TOWNS.md)** opens the revised settlement project. Choose **Open → F05 · Four towns** or use `/mapper/?edit=f05`. Play the campaign at `/mapper/frontier.html?f05=1`. Both use separate storage from the earlier layout.
+
 Open the editor at `/mapper/` on the local server. **Open → The Northern Frontier** loads the connected regional documents. **F4** opens the [regional desk](AUTHORING.md#regional-desk). **Open → Latchwater** composes a three-map agricultural example. To play the regional game from intake go to `/mapper/frontier.html`. The map editor and disposable F5 session keep their own work separate from that journey.
 
 [Dry Wells](DRY_WELLS.md) is a connected settlement with its own game entry and persistent saves. See [field timing](PERFORMANCE.md) for a local, exportable benchmark. Mile Nine is a set of three independent workshop maps. Both use individual registered tiles and sprites. World Mapper edits the same documents the game opens. No private kit, source archive or audio is distributed here.

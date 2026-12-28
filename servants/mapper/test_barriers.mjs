@@ -11,6 +11,19 @@ const cells=new Set(),samples={},collect=[]
 for(const {region,id,scene:s} of scenes()){
   const quota=samples[region]??={stone:[],leaf:[],screen:[],low:[]}
   const busy=W.occupancy(s,s.map.actors)
+  if(id==='minutes'){
+    // A roof cutaway alone can create a false view. The person at the
+    // card table must really see the works, without gaining a second door.
+    const tank=s.map.objects.find(o=>o.id==='stack-0')
+    const chairs=s.cells.filter(c=>!busy.has(c)&&s.roofCells.get(W.address(s.map,c))==='union-roof1')
+    const reachable=W.paths(s.start,{occupied:busy}).cost
+    const view=chairs.filter(c=>reachable.has(c)&&
+      !s.trace(c,tank,'sight',tank.id)&&!s.trace(tank,c,'sight',tank.id))
+    assert(view.length>=2,'No view from the card room')
+    const glass=view.filter(c=>s.trace(c,tank,'move',tank.id)?.id==='union-right-2')
+    assert(glass.some(c=>s.trace(c,tank,'cover',tank.id)?.id==='union-right-2'))
+    console.log('PASS card room through glazed return, no passage',glass.length,'of',chairs.length)
+  }
   const site=new Set()
   for(const e of s.groundObjects){
     const w=e.p.layer==='walls',d=e.o.door
