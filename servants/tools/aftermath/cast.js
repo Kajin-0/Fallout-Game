@@ -119,6 +119,38 @@ function registeredCast(data){
    return cell(actor,f+'/React',(rear?6:0)+clamp(6*u,6),d);
   return phase(actor,rear?'free/Hit2':'free/Hit1',u,d);
  }
+ // Keep the city's regular stride and stored movement pose untouched.
+ // Select the run only for an actual escape. The location, AP and
+ // travelling clock belong to the original move.
+ const retreats=new WeakSet(),runs=new WeakMap();
+ function escaping(t){
+  if(!own(t.skin)||reduced||t.slow||t.prone||t.ko||t.downed||t.dead||Appearance.clean(t.appearance))return;
+  const f=t.hostile&&t.weapon?family(t.weapon):'free';
+  const k=f+'/Run';
+  return bank(t.skin)?.[k]?k:null;
+ }
+ function shelter(t,action){
+  const k=escaping(t);
+  if(!k)return;
+  if(action)retreats.add(action);
+  return load(bank(t.skin)[k]);
+ }
+ function travel(t,a,u,length){
+  if(!retreats.has(a)&&t.escape?.seg!==a){runs.delete(t);return}
+  const k=escaping(t),old=runs.get(t);
+  if(!k){runs.delete(t);return}
+  const take=bank(t.skin)[k],same=old?.a===a;
+  if(!touch(take)){load(take);runs.set(t,{a,walk:true});return}
+  if(same&&old.walk)return;
+  // Twenty main poses. No end or gather keys within the running loop.
+  const cycle=10*runPace.Vault*ppm(t.skin,armorSize*t.scale);
+  const step=length/Math.max(1,cycle);
+  const phase=((old?.phase??.10)+(u-(same?old.u:0))*step)%1;
+  const index=Math.round(phase*20);
+  const hold=limit((index/20-phase)/Math.max(.001,step),-u,1-u);
+  runs.set(t,{a,u,phase,k,index:index%20,
+   travel:{x:(a.to.x-a.from.x)*hold,y:(a.to.y-a.from.y)*hold}});
+ }
  function city(t,clip){
   const s=t.skin;
   if(!own(s)||reduced||t.dead||t.prone||t.downed||t.ko||Appearance.clean(t.appearance))return;
@@ -156,6 +188,13 @@ function registeredCast(data){
      (a.contact?!a.result?.hit:a.pending&&!a.pending.hit)&&a.t>=a.wind-.145&&a.t<a.wind+.355){
    if(!carrying&&s==='Vault13Female')return;
    return phase(s,(carrying?f:'free')+'/Dodge',(a.t-a.wind+.145)/.5,d);
+  }
+  if(clip==='walk'&&t.movingPose){
+   const run=runs.get(t);
+   if(run&&!run.walk&&(run.a===a||run.a===t.escape?.seg)){
+    const pose=cell(s,run.k,run.index,d);
+    if(pose)return {...pose,travel:run.travel};
+   }
   }
   if(!carrying)return;
   if(t.movingPose)return cell(s,f+'/Walk',t.movingPose-1,d);
@@ -358,6 +397,6 @@ function registeredCast(data){
   const wanted=names||(['smg10','combatShotgun','huntingRifle'].includes(id)?['Ripped','Explode','Chunk']:['Chunk']);
   return Promise.all(wanted.map(name=>load(bank(s)['body/'+name])));
  }
- return {select,current,hand,hero,point,fallen,anticipate,inventory,dress,city,resident,
+ return {select,current,hand,hero,point,fallen,anticipate,inventory,shelter,travel,dress,city,resident,
   lookup:cell,prepare:warm,keys:s=>Object.keys(bank(s)||{}),usage:()=>({pages:images.size,pixels,failed:bad.size})};
 }

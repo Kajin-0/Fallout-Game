@@ -2502,6 +2502,7 @@ function seekCover(t,threat,steps=4){
   if(!path.length)return;
   t.moved=true;
   t.escape={from:{x:t.x,y:t.y},to:path.shift(),path,time:0};
+  window.castMotion?.shelter(t);
   t.dir=toward(t.escape.to.x-t.x,t.escape.to.y-t.y);
   t.movingPose=1;
   syncNpcVisual(t);
@@ -4471,6 +4472,7 @@ function npcEnemyAction(e){
         if(next){esc.from={x:dest.x,y:dest.y};esc.to=next;esc.time=0;}
         else delete e.escape;
         nextAction('npcMove',combatStepSpan({x:e.x,y:e.y},dest,.42),{attacker:e,from:{x:e.x,y:e.y},to:dest});
+        window.castMotion?.shelter(e,c.action);
         audio.play('bootStep');return;
       }
       delete e.escape;
@@ -4507,6 +4509,7 @@ function npcEnemyAction(e){
       if(c.attacks===0&&(!window.mapperSession||!floats16.some(b=>b.who===e&&b.kind==='bark')))
         spawnFloat16(e,'I’m out of here!','bark');
       nextAction('npcMove',combatStepSpan({x:e.x,y:e.y},escapeStep,.44),{attacker:e,from:{x:e.x,y:e.y},to:escapeStep});
+      window.castMotion?.shelter(e,c.action);
       audio.play('bootStep');return;
     }
   }
@@ -4565,6 +4568,7 @@ function npcEnemyAction(e){
       e.moved=true;
       if(c.attacks===0)spawnFloat16(e,'Help! Guards!','bark');
       nextAction('npcMove',combatStepSpan({x:e.x,y:e.y},escapeStep,.42),{attacker:e,from:{x:e.x,y:e.y},to:escapeStep});
+      window.castMotion?.shelter(e,c.action);
       audio.play('bootStep');return;
     }
   }
