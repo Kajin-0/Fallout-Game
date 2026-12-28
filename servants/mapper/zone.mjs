@@ -131,13 +131,8 @@ export function zoneFor(scene,visual,art) {
     m.reveal=visual.reveal
     m.lighting=activeLight(scene)
     if(map.watch)m.nightCover=target=>nightCover(scene,target,m.ambient?.())
+    if(visual.base.underlay)m.underlay=visual.base.underlay
     m.enqueue=(list,ctx,hero,dt,frame)=>{
-      if(visual.base.surveyFloor){
-        ctx.save()
-        ctx.globalCompositeOperation='destination-over'
-        visual.base.surveyFloor(ctx)
-        ctx.restore()
-      }
       m.frame=frame
       visual.enqueue(list,ctx,hero,dt,false,frame,m.ambient?.().flags||null)
       mist?.draw(list,ctx)

@@ -13,6 +13,9 @@ const viewOf=g=>{
   return {x:-m.e/m.a,y:-m.f/m.d,r:(g.canvas.width-m.e)/m.a,b:(g.canvas.height-m.f)/m.d}
 }
 
+// One already-composited floor per live viewport. Retaining it on
+// the drawing context avoids a full screen allocation per visited block.
+const views=new WeakMap()
 export function ground(scene,art){
   const {map}=scene
   const canvasStub=canvas(1,1)
@@ -64,7 +67,7 @@ export function ground(scene,art){
     const q=viewOf(g)
     g.save()
     g.fillStyle='#100f0c'
-    if(g.globalCompositeOperation!=='destination-over')g.fillRect(q.x,q.y,q.r-q.x,q.b-q.y)
+    g.fillRect(q.x,q.y,q.r-q.x,q.b-q.y)
     if(g.getTransform().a<.21){
       const img=small()
       g.drawImage(img,0,0,img.width*4*sx,img.height*4*sy)
@@ -76,8 +79,29 @@ export function ground(scene,art){
           if(entries)g.drawImage(patch(key,entries),scale,scale,w*scale,h*scale,x0+i*dx-.25,y0+j*dy-.25,dx+.5,dy+.5)
         }
     }
-    if(g.globalCompositeOperation==='destination-over')g.fillRect(q.x,q.y,q.r-q.x,q.b-q.y)
     g.restore()
+  }
+  // The play surface uses an integer translation, unlike editor zoom.
+  // Flatten the static terrain once there. Actors, lighting, roofs,
+  // exit markers and effects remain live in their own draw order.
+  canvasStub.underlay=g=>{
+    const {width:w,height:h}=g.canvas, m=g.getTransform()
+    const x=m.e,y=m.f
+    if(m.a!==1||m.d!==1||m.c||m.b||!Number.isInteger(x)||!Number.isInteger(y)||
+       w*h>1920*1152)return canvasStub.surveyFloor(g)
+    let view=views.get(g)
+    if(!view||view.img.width!==w||view.img.height!==h){
+      view={img:canvas(w,h)}
+      views.set(g,view)
+    }
+    if(view.x!==x||view.y!==y||view.stub!==canvasStub){
+      const local=view.img.getContext('2d')
+      local.setTransform(1,0,0,1,x,y)
+      local.imageSmoothingQuality=g.imageSmoothingQuality
+      canvasStub.surveyFloor(local)
+      Object.assign(view,{x,y,stub:canvasStub})
+    }
+    g.drawImage(view.img,-x,-y)
   }
   return canvasStub
 }
