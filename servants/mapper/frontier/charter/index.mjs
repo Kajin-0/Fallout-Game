@@ -1,3 +1,5 @@
+import {service} from './service.mjs'
+import {dressShelves} from './keepsakes.mjs'
 import {housework} from './housework.mjs'
 import {bypaths} from './bypaths.mjs'
 import {ways} from './ways.mjs'
@@ -33,10 +35,12 @@ export function extend(root,reg){
   munitions(root,reg,connect)
   neon(root,reg,connect)
   shed(root,reg,connect)
+  dressShelves(root)
   homecoming(root,reg,connect)
   wayside(root,reg)
   ways(root,reg)
   bypaths(root,reg,connect)
   housework(root,reg,connect)
+  service(root,reg,connect)
   return root
 }
