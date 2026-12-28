@@ -8,64 +8,64 @@
     add(who,[{id,rumor:event,ask:'“'+ask+'”',simple:'“'+simple+'”',line,
       when:c=>!c.s.act1Outcome&&c.zone===place&&c.d[event]===1}])
   }
-  heard('stServant2','redWash','boiler','Who got the first hot wash?','Who first?',
-    'Story is, they ran the collars through first. Backwards. Trying to boil the numbers off.')
-  heard('barracksServant','brownPaper','lien','What did the freight desk send over?','What in paper?',
-    'Box no bigger than a man’s hand. Everybody on the line says pistol. You ask me, it was something to point it at.')
-  heard('courtyardTrader','bigCross','runner','What’s all the writing in the dust at the tent?','Who made X?',
-    'My driver says they’re marking where they’ll put a second tent. My driver’s got a tent he’d like to sell.')
-  heard('vexStacks','twiceWet','muddyBoots','Tracks in both directions. They turning people back?','Why come back?',
-    'One fellow swears the tunnel comes out right behind the man who sold him the map. Nobody’s asking for a refund yet.')
-  heard('ricoStacks','clearBeds','nightCases','Two more bunks empty. Did the night crew clear out?','Where they go?',
-    'Rumor was fever. I saw them past the fire this morning with sheets under their arms. Fever usually leaves the sheets.')
-  heard('caravanMira','lastYellow','sixEmpty','Who left one bottle full?','One sick?',
-    'There’s a man in line who answers to three names. They say he’s waiting for one to come up clean. I’d hate to know what mine says.')
-  heard('fieldClerk','thumbTrade','spent','They got the reader down to bare glass. Who got the medicine?','Who got last cup?',
-    'I heard the same thumb got six cups. Belonged to a fellow in a jar. If you find out it’s true don’t bring it in here.')
-  heard('dtCitizen2','ovenHour','surge','Security’s got a list of people who used too much power?','Too much light?',
-    'Our row’s on it. One woman says they can tell who left an oven on. I leave ours on every Thursday in case we get meat.')
-  heard('barCaravan1','coinOnEdge','doubleFee','Where would a man spend a smooth coin?','Money no face?',
-    'The Den. Somebody there buys them by the pound. Says the pictures get in the way when he puts his own on.')
-  heard('dtServant1','emptyWalk','stayed','Did anybody come back for the pins on the walk?','Who take pins?',
-    'A man in a tan suit. One of the gardeners says he’s a tailor for the Republic. They send a lot of tailors.')
-  heard('tessaStacks','roomBelow','names','Who left that space under my name?','Who goes next?',
-    'Somebody said a Citizen’s coming down to sign. The only one I saw wanted a chair. He got that.')
-  heard('haldenBos','reception','deadAir','Any word back on the recording?','They say what?',
-    'I’ve got a boy south of here who swears he heard it on a kitchen set. He’s twenty miles past the edge of my chart.')
-  heard('barracksServant','oneBoot','falseTrail','What do they want with a plaster boot?','One foot man?',
-    'Men in the laundry say they’ll fit it on everybody in the yard till the man steps forward. I hope they start with the officers.')
-  heard('ricoStacks','coatButtons','boot','Anybody selling coat buttons?','Who got buttons?',
-    'Rumor’s a brass button gets you through the hatch with dry feet. If it did, I’d have buttons up to my bottom lip.')
-  heard('cook','emptyCart','handCart','Who’s the hearse for?','Who died?',
-    'Guard told me somebody down the line’s been asking for a ride out feet first. He laughed. He can’t see the road from his end.')
-  heard('caravanMira','boxSeal','weighed','Those boxes under seal. Did anybody take a name?','Man in trouble?',
-    'No name. Tall, breathes through his mouth, doesn’t trust a clerk with his money. Whole yard answered the description.')
-  heard('stServant2','tallWater','roadbed','Is it keeping the wash out of the beds?','Still wet?',
-    'These beds. I hear the people down at the bottom are putting another step in. A while longer and we’ll be living on a hill.')
-  heard('courtyardTrader','thumbMan','lostJob','What’s the guard asking the drivers?','What guard want?',
-    'Wants to buy a wagon with no springs. Somebody told him he could feel what’s hidden in the floor that way.')
-  heard('cassVisitor','littleBook','morningPost','What’s in that book going around?','What they read?',
-    'Looks like a collection for a dead man’s family. Last time a book came round like that the dead man won the pot.')
-  heard('correctionsGuard','wideOpen','glassCold','The Bellis place is wide open. Security been through?','Why open?',
-    'My relief said it was quarantine. My relief has to walk past it twice a night. Might explain why I’m still here.')
-  heard('curtisBar','stoolTax','sock','Why does he keep taking his boots off?','No boots again?',
-    'He says there’s a Citizen in here who has to pay the price of a drink for every pair of bare feet. Hasn’t said what I have to do to collect.')
-  heard('barPatron2','noLuck','fedUp','Nobody gets credit now?','No credit?',
-    'The man on the end says you can still borrow on a bad hand if you’ve got a good one to sign with.')
-  heard('tunnelRunner','littleSoldiers','underWater','Somebody printing little men in the drain?','Little men swim?',
-    'They told me a whole column came through at dawn. I went all the way to the grate. One wet page. You can still make out the caliber.')
-  heard('drTroy','namesDown','feeLifted','That figure on the ward slate. Is everybody getting fifteen off?','All pay less?',
-    'I know what they’re saying in the waiting room. I’d quite like to know where they think she keeps getting fifteen.')
-  heard('fieldClerk','yellowDust','newStock','What was in that round he opened?','What came out?',
-    'My guard says pepper. I heard it’s what they put in the cartridges for training. Might be the same thing.')
-  heard('dtCitizen2','standingReward','emptyTwo','Did they find the man with the stoop?','Where bent man?',
-    'The boy upstairs saw somebody in the yard standing up very straight. Shall I send him down for the reward?')
-  heard('followersMedic','bentBeam','newWeigh','How far did the news about the scales get?','They hear?',
-    'Far enough for two men to ask for a new birth weight. They think there’s some money owing.')
-  heard('caravanMira','properTie','realKin','Who’s the man in the clean shirt by the board?','He family?',
-    'Says he’s looking for his brother’s grave. First man I ever saw bring two shovels and a necktie.')
-  heard('barPatron1','boyPays','shortTill','The boy’s making up the till?','Boy pay?',
-    'Every night. Somebody told him he’d wind up owning a share. The way he looks at the place I don’t think that’s what he wants.')
-  heard('redGambler','redDinner','runningTab','How long’s the kitchen open?','More dinner?',
-    'Till the money runs out. The man who told me how far seventy goes on the road left out the road coming in here for seconds.')
+  heard('stServant2','redWash','boiler','Who got first use of the newly fixed hot water?','Who got hot water first?',
+    'Word is the servants ran their collared shirts through first, inside out, trying to boil the ID numbers right off.')
+  heard('barracksServant','brownPaper','lien','What was in that brown-paper parcel from the freight desk?','What was in that box?',
+    'Small package, no bigger than your hand. Everyone in the wash line swears it’s a pistol — though if you ask me, it’s something to point one at.')
+  heard('courtyardTrader','bigCross','runner','What’s that big X scratched into the dirt outside Lin’s clinic?','Who drew the big X?',
+    'My driver swears they’re marking the spot for a second clinic tent. Coincidentally, my driver happens to have a spare tent for sale.')
+  heard('vexStacks','twiceWet','muddyBoots','Muddy bootprints running both ways from the tunnels — are guards turning people back?','Why did folks turn back?',
+    'One guy swears the shortcut loops straight back behind the con artist who sold him the map. Nobody’s brave enough to ask for a refund yet.')
+  heard('ricoStacks','clearBeds','nightCases','Two more bunks are empty — did the sick night crew leave?','Where did the sick crew go?',
+    'Everyone heard fever, but I saw them walk past the fire this morning carrying their own bedsheets. Dead men don’t usually pack their laundry.')
+  heard('caravanMira','lastYellow','sixEmpty','Who left one of those six fever bottles full outside Lin’s tent?','Why is one bottle still full?',
+    'Some guy in line uses three different aliases and is waiting for one to pass a background check. Makes me nervous to know what my file says.')
+  heard('fieldClerk','thumbTrade','spent','Someone scraped the Auto-Doc fingerprint scanner down to bare glass — who got the medicine?','Who emptied the medicine machine?',
+    'Word is the exact same thumb claimed six doses — and belonged to a corpse in a jar. If that turns out to be true, keep it out of my office.')
+  heard('dtCitizen2','ovenHour','surge','Is Security really checking a list of people who used too much power?','Too much power used?',
+    'Our whole block’s on it! My neighbor says they can tell who left an oven running. I leave ours on every Thursday just in case we get meat.')
+  heard('barCaravan1','coinOnEdge','doubleFee','Where on earth would somebody spend a coin with both faces filed smooth?','Who buys blank coins?',
+    'The Den. Some counterfeiter buys them by the pound — says the original faces get in the way when he stamps his own.')
+  heard('dtServant1','emptyWalk','stayed','Did anyone ever come back for those marker pins along the walkway?','Who picked up the pins?',
+    'A man in a tan suit. One of the gardeners claimed he’s a tailor from the NCR. Funny how many tailors the Republic sends up here.')
+  heard('tessaStacks','roomBelow','names','Why is there a blank space left right underneath your name on the housing list?','Who gets the next spot?',
+    'Someone claimed a Downtown Citizen was coming down to sign for a servant. Only Citizen I saw just wanted a chair — and he got one.')
+  heard('haldenBos','reception','deadAir','Any word on who picked up that dummy relay broadcast?','Anybody hear the fake radio?',
+    'One of our scouts south of here swears it came through on a kitchen radio — twenty miles past the edge of my range chart.')
+  heard('barracksServant','oneBoot','falseTrail','Why are the guards carrying around a plaster cast of a bootprint?','Looking for a one-boot man?',
+    'Guys in the laundry joke they’re going to try it on everyone in the Courtyard until it fits. I just hope they start with the officers.')
+  heard('ricoStacks','coatButtons','boot','Is somebody actually buying brass coat buttons around here?','Who wants coat buttons?',
+    'Rumor says flashing a brass button gets you past the cellar hatch with dry boots. If that were true, I’d sew them all the way up to my chin.')
+  heard('cook','emptyCart','handCart','Who’s that hand-cart hearse parked outside for?','Who died?',
+    'A guard told me some servant down the line asked for a ride out feet first. He thought it was funny — he doesn’t have to look at the road from our side.')
+  heard('caravanMira','boxSeal','weighed','Did NCR customs put a trader’s name on those sealed weapon crates?','Who’s in trouble for the boxes?',
+    'No name — just a description: tall, mouth-breather, hates trusting clerks with his money. Half the Courtyard fits that profile.')
+  heard('stServant2','tallWater','roadbed','Is the new paving keeping runoff out of the basement bunks?','Floor still wet?',
+    'Keeps ours dry, mostly. Folks at the low end are adding another step to stay above the water — keep this up and we’ll be living on a hill.')
+  heard('courtyardTrader','thumbMan','lostJob','What’s that Vault City guard grilling all the caravan drivers about?','What does the guard want?',
+    'Claims he wants to buy a wagon with no leaf springs — somebody told him he can tell when a wagon floor’s carrying hidden weight that way.')
+  heard('cassVisitor','littleBook','morningPost','What’s in that little notebook Curtis is passing around the bar?','What are they reading?',
+    'Looks like a collection hat for a dead courier’s family. Last time a notebook went around like that, the “dead” courier won the pot.')
+  heard('correctionsGuard','wideOpen','glassCold','All the windows at the Bellis house are wide open — did Security raid them?','Why are the windows open?',
+    'My relief guard swears it’s a quarantine — and since he walks past twice a night, that might explain why he’s late relieving me.')
+  heard('curtisBar','stoolTax','sock','Why does that patron keep kicking his boots off in the bar?','No boots again?',
+    'He’s convinced there’s a Citizen in here who buys a round for every pair of bare feet. Still hasn’t told me how I’m supposed to collect.')
+  heard('barPatron2','noLuck','fedUp','So Red’s cut off everybody’s credit at the card table?','No more credit?',
+    'The guy at the end of the bar says you can still borrow on a bad hand — as long as someone with a good hand co-signs for you.')
+  heard('tunnelRunner','littleSoldiers','underWater','Did somebody really dump gun catalogs down the main drain?','Pictures of guns in the pipe?',
+    'They swore a whole stack floated through at dawn. I hiked all the way to the grate and found one soggy page — you can still read the caliber chart, though.')
+  heard('drTroy','namesDown','feeLifted','People in the waiting room say everyone’s getting fifteen caps off clinic fees now.','Does everyone pay less now?',
+    'I hear the rumors. What I’d really like to know is where they think Phyllis keeps pulling fifteen caps from for every patient.')
+  heard('fieldClerk','yellowDust','newStock','What was stuffed inside that empty bullet casing Bram opened?','What came out of the shell?',
+    'My guard swears it’s black pepper. I heard they pack training rounds with the same stuff — maybe it’s a prank.')
+  heard('dtCitizen2','standingReward','emptyTwo','Did Corrections ever catch that hunched escapee?','Did they find the bent-over man?',
+    'My boy upstairs spotted a stranger in the yard standing suspiciously straight. Think I should send him down for the reward?')
+  heard('followersMedic','bentBeam','newWeigh','How far did the story about the rigged caravan scales spread?','Everyone hear about the bad scale?',
+    'Far enough that two people stopped by asking for new birth weights — they’re convinced Vault City owes them back pay.')
+  heard('caravanMira','properTie','realKin','Who’s the man in the clean shirt and necktie inspecting the bounty board?','Is he the runner’s family?',
+    'Claims he’s looking for his brother’s grave. First mourner I’ve ever seen show up with two shovels and a necktie.')
+  heard('barPatron1','boyPays','shortTill','Is Curtis’s bar-boy really paying back the missing money out of his own pocket?','The kid’s paying back the till?',
+    'Every single night. Someone told him it’ll earn him a share of the tavern, though judging by his face, that’s the last thing he wants.')
+  heard('redGambler','redDinner','runningTab','How long is the Spittoon kitchen staying open tonight?','Still serving dinner?',
+    'Until Cass’s seventy-cap tab runs dry. Whoever calculated how far seventy caps goes didn’t count half the caravan road coming back for seconds.')
 })(window.DistrictLife);

@@ -11,92 +11,92 @@
   const cargo={quest:'lift',when:load};
   const pay={quest:'freight',xp:55,reason:'settling up for the last three sacks'};
   add('caravanMira',[
-    {id:'hoist',when:preparing,more:true,ask:'“Why are you unloading the same sacks twice?”',
-      simple:'“It was IN already.”',
-      line:'Paid by weight. Eleven on the scale. Fourteen going out. Get the last three off the bed and tell me what’s in ’em. The master’s here from the second morning. He’ll pay if there’s a weight.'},
+    {id:'hoist',when:preparing,more:true,ask:'“Why are you unloading the same freight sacks twice?”',
+      simple:'“Why move same bags twice?”',
+      line:'Because I’m paid by weight. The manifest says eleven sacks came in, yet fourteen are sitting on this wagon bed — and the last three are dead heavy. Help me find out what’s inside and how much they weigh. The caravan master shows up on Day 2 and will pay if we prove the load weight.'},
     {...cargo,id:'backLoad',stat:['ST',8],minutes:45,rep:{caravan:1},
-      ask:'Take a corner of the bed on your back. Let Mira pull the sacks out. Forty-five minutes.',
-      simple:'“I lift. You pull.” Forty-five minutes.',
-      line:'Paving stones. With nice clean towels round them. Thirty pounds even. My God. My father made a living laying this road once.'},
+      ask:'Heave the corner of the wagon bed onto your shoulders while Mira pulls the three mystery sacks loose. (45 min)',
+      simple:'“Me lift wagon, you pull bags.” (45 min)',
+      line:'Paving stones wrapped in clean towels — thirty pounds dead even! Somebody padded my wagon with stolen street cobbles.'},
     {...cargo,id:'skid',stat:['AG',7],minutes:20,roll:['sneak',42],
-      ask:'Ease yourself down between the wagon and the pickets. Drop the load in the dust.',
-      simple:'Slide between the spikes. Stay quiet.',
-      line:'Cobblestones. Thirty pounds, near enough. There’s the mark of an eight on the underside. Good luck getting the guard to admit he saw you.',
-      fail:{heat:1,minutes:10,line:'Leave your sleeve there. Might be all they get. You could ask the bathhouse to lend you a hand.'}},
+      ask:'Squeeze underneath between the wagon bed and the fence pickets to slide the extra sacks out quietly. (20 min)',
+      simple:'Crawl under wagon and drop bags quiet.',
+      line:'Thirty pounds of Vault City cobblestones, with a stamped “8” on the underside. Good luck getting a guard to admit where they came from.',
+      fail:{heat:1,minutes:10,line:'You snag your sleeve on a picket and draw a guard’s eye. Try asking Nadia at the barracks laundry if she recognizes the sacks.'}},
     {id:'lath',when:load,stat:['ST',-4],discovery:'freight',
-      ask:'“I can’t even lift the little one. Hand me that slat.”',
-      simple:'“Too heavy. Use stick.”',
-      line:'No, stop. Listen to it. Stone against stone. That’s the same noise we had down by the baths. Go see if Nadia has any of that wet sacking left.'},
+      ask:'“These sacks are way too heavy for me to lift — hand me that wooden slat so I can poke them.”',
+      simple:'“Too heavy. Poke with stick.”',
+      line:'Wait — listen to that clunk! Stone hitting stone. That sounds like the heavy sacks Nadia was hauling down at the barracks laundry. Go ask her about them.'},
     {id:'glisten',when:load,stat:['PE',7],discovery:'freight',
-      ask:'“There’s blue powder on the draw cord. Who washed these?”',simple:'“Look. Blue at the bottom.”',
-      line:'Nadia. Along with a dozen others. Blue means city property. If she can tell you how much came over in the wash we won’t have to move a thing.'},
+      ask:'“There’s blue laundry powder on the sack cords. Who washed these?”',simple:'“Blue dust on ropes. Who washed?”',
+      line:'Nadia at the barracks laundry! Blue cord means Vault City property. If she weighed those sacks before washing them, we won’t even have to unload the wagon.'},
     {...cargo,id:'roundTrip',minutes:150,
-      ask:'“I’ll haul them back down the road, one at a time. Two and a half hours.”',
-      simple:'“One at a time.” Two and a half hours.',
-      line:'Bring the last one here. There’s a big 10 on it, just like the other two. Thirty pounds of street. They’re shipping the road out one wagon ahead of us.'},
-    {id:'gotMine',when:c=>c.q.freight==='ownCut',ask:'“Are we square?”',simple:'“Good?”',
-      line:'I said bring me the weight. You brought me a good lesson.'},
-    {id:'thumbStone',when:c=>c.q.freight==='shutUp',ask:'“Did he tell you what they were?”',simple:'“He tell?”',
-      line:'He told me they were my last load. He’s got a boy on the wagon now. Son of the man who owns the quarry.'}
+      ask:'“I’ll haul the extra sacks off one by one and weigh them myself.” (2.5 hours)',
+      simple:'“Me carry one at a time.” (2.5 hours)',
+      line:'All three sacks are packed with Council paving stones — thirty pounds of street cobbles! Somebody’s shipping Vault City’s pavement out on my wagon.'},
+    {id:'gotMine',when:c=>c.q.freight==='ownCut',ask:'“Are we square on the freight job?”',simple:'“We still friends?”',
+      line:'I asked you to help get me paid, not pocket my wages for yourself. Don’t expect any favors from me.'},
+    {id:'thumbStone',when:c=>c.q.freight==='shutUp',ask:'“Did the caravan master tell you what was in those sacks?”',simple:'“Boss say what in bags?”',
+      line:'No — he just fired me off the wagon and hired some quarry owner’s kid instead.'}
   ]);
   add('barracksServant',[
     {...cargo,id:'wetStones',when:c=>load(c)&&(c.d.glisten||c.d.lath||c.d.washTwo||c.d.corners)&&!c.s.chiefServant,
-      minutes:25,ask:'“What did those blue sacks weigh before you washed them?” Help with the wet sheets.',
-      simple:'“How big? I wring.”',
-      line:'They weighed thirty on the laundry scale before I took the towels off. You should have seen the inspector. Kept asking where I got a scale.'}
+      minutes:25,ask:'“Help me out — what did those blue-cord sacks weigh before you washed the towels?” Help wring laundry. (25 min)',
+      simple:'“How heavy blue bags? Me help wash.” (25 min)',
+      line:'Thirty pounds even on my laundry scale before I unwrapped the towels. They were Vault City cobblestones — should’ve seen the inspector’s face.'}
   ]);
   add('courtyardTrader',[
     {...cargo,id:'pavers',skill:['barter',37],minutes:20,
-      ask:'“I’ll swap the freight weights for your six-pounders. No need to pay for both sets.”',
-      simple:'“Use your weights. How many?”',
-      line:'Five of mine. That’s thirty pounds of nothing. In the books I call it road maintenance. Some of it might even fall off in a hole.'},
+      ask:'“Can I borrow your six-pound trade weights to balance Mira’s mystery sacks on the scale?” (20 min)',
+      simple:'“Use your weights to weigh Mira bags?” (20 min)',
+      line:'Five of my six-pound weights — thirty pounds dead even. I log mysterious stones like that under “road maintenance.”'},
     {...cargo,id:'buckle',skill:['repair',28],minutes:35,
-      ask:'“Give me the hand jack. I’ll straighten the toe and roll the weight off on that.”',
-      simple:'Fix the jack. Tip them out.',
-      line:'Look at that. Three sacks of Council paving. Thirty on the nose. Keep the toe straight, now. The master will swear you used your thumb.'},
+      ask:'“Lend me your wagon jack — I’ll straighten the bent toe and tip those mystery sacks right off Mira’s bed.” (35 min)',
+      simple:'Fix jack and tip bags out. (35 min)',
+      line:'Three sacks of Vault City paving stones — thirty pounds on the nose. Keep that jack straight or the caravan master will claim you rigged the scale.'},
     {id:'localHaul',when:c=>c.q.freight==='weighedIn'&&c.d.voucher,
-      ask:'“They still charging for the stones?”',simple:'“Still heavy?”',
-      line:'They’re carrying them the other way for twice as much. On the bright side, this side of town’s got a pavement again.'}
+      ask:'“Are they still hauling paving stones out on the wagons?”',simple:'“Still moving heavy rocks?”',
+      line:'Ha! Now they’re paying double to haul them back the other way. At least this side of town has decent paving again.'}
   ]);
   add('caravanScout',[
     {...pay,id:'weighedIn',when:ready,bargain:'pay',caps:3,rep:{caravan:2,stacks:1},karma:6,later:'voucher',
-      ask:'“Pay the loader her thirty pounds. Three caps for me.”',
-      simple:'“Thirty for Mira. Three for me.”',
-      line:'Tell her to put the next load on by hand and leave it there. Three for you. Tell her I said all that in the right order.'},
+      ask:'“Mira’s extra sacks weighed thirty pounds of paving stone. Pay her what she’s owed — and 3 caps for my trouble.”',
+      simple:'“Thirty pounds for Mira. Three caps for me.”',
+      line:'Fair enough — I’ll pay Mira for the full weight, and here’s 3 caps for sorting it out. Tell her to check every sack by hand next time.'},
     {...pay,id:'ownCut',when:ready,stat:['CH',7],caps:12,bargain:'pay',rep:{caravan:-2},karma:-9,
-      ask:'“Deduct twelve caps for the checker. Write the balance down as breakage.”',
-      simple:'“Give me twelve. Tell her it broke.”',tone:'bad',
-      line:'Get it up front. That’s what I tell my boy. If Mira comes to me I’ll send her right over.'},
+      ask:'“Pay me 12 caps for catching the thirty-pound discrepancy, and write Mira’s cut off as breakage.”',
+      simple:'“Give me twelve caps. Tell Mira stuff broke.”',tone:'bad',
+      line:'Shrewd — I always say get your cut up front. Here’s twelve caps, and if Mira complains I’ll send her straight to you.'},
     {...pay,id:'payPave',when:c=>ready(c)&&c.p.caps>=5,rep:{caravan:-1,stacks:2},cost:5,later:'roadbed',
-      ask:'“Drop the stones at the Stacks. Give Mira the whole fee. Five from me for the cart.”',
-      simple:'“Leave them here. Pay her. My five.”',
-      line:'A job paid for by the man who did it. I’m glad to see one of you people finally learns the trade.'},
+      ask:'“Pay Mira her full fee, and take 5 caps from me to dump those paving stones in The Stacks where people need dry walkways.”',
+      simple:'“Pay Mira. Here five caps — drop stones in Stacks.”',
+      line:'You’re paying out of your own pocket to pave the servants’ mud? Fine by me — Mira gets her pay and The Stacks gets the stones.'},
     {...pay,id:'shutUp',when:c=>ready(c)&&c.d.polished,crime:'blackmail',caps:9,rep:{caravan:-2,vaultCity:-1},
       karma:-10,heat:1,later:'lostJob',tone:'bad',
-      ask:'“Your load’s padded with city stone. Vance knows the night collector. What’s my silence worth?”',
-      simple:'“Your stones? Their stones. I tell guard.”',
-      line:'Nine. Same as I pay him to look the other way. He gets to decide which of us he wants next time.'}
+      ask:'“Your wagon’s padded with stolen Vault City cobbles, and Vance knows who’s skimming. What’s my silence worth?”',
+      simple:'“Stolen city rocks! Pay me or me tell guard.”',
+      line:'Nine caps — same bribe I pay the night watch to look the other way. Take it and keep your mouth shut.'}
   ]);
   listeners.push(c=>{
     if(!c.d.hoist||c.q.freight)return;
     if(c.dead('caravanMira',yard)||c.dead('caravanScout',yard)||c.dead('courtyardTrader',yard)||c.s.act1Outcome)c.q.freight='missed';
   });
-  news.set('voucher',{where:yard,return:true,after:180,unless:c=>c.dead('caravanMira'),note:'Mira has a boot to match the left one now. The right one squeaks.'});
-  news.set('roadbed',{where:stack,return:true,after:150,note:'Three new stones make a step up to the wash line. Water runs around the edge instead of through the beds.'});
+  news.set('voucher',{where:yard,return:true,after:180,unless:c=>c.dead('caravanMira'),note:'Mira bought a matching right boot with her freight pay — it squeaks with every step.'});
+  news.set('roadbed',{where:stack,return:true,after:150,note:'Three heavy paving stones now form a dry step by The Stacks wash line, keeping runoff out of the bedding.'});
   news.set('lostJob',{where:yard,return:true,after:120,unless:c=>c.dead('keeper','processingGate'),heat:1,
-    note:'A left-handed guard is asking the wagoners about you. Someone on the load crew has lost a job.'});
+    note:'A left-handed guard has been asking the caravan crew about you — and Mira got fired off the wagon.'});
   journals.push(c=>c.d.hoist&&{
     title:'Thirty pounds of road',done:!!c.q.freight,failed:c.q.freight==='missed',
-    note:({weighedIn:'Mira was paid for the whole load.',payPave:'We put the road back down outside the beds.',
-      ownCut:'I took the loader’s wages.',shutUp:'The master paid me to keep quiet. Mira lost the job.',
-      crew:'Mira got eight caps and an hour off. It came out of my pocket.',
-      missed:'No wages due. The freight account closed.'})[c.q.freight]||(
-        c.q.lift==='guiltLoad'?'We guessed thirty pounds. I can try the caravan master in the yard from the second day.':
-        c.q.lift?'Thirty pounds of street cobbles. The master is in the Courtyard from the second morning.':
-          'Three extra sacks. The people who weigh, wash and load them work in the Courtyard.')
+    note:({weighedIn:'The caravan master paid Mira for the full thirty-pound load.',payPave:'We laid the paving stones down as dry stepping stones in The Stacks.',
+      ownCut:'I pocketed Mira’s freight wages as a checker’s fee.',shutUp:'I blackmailed the caravan master for hush money, and Mira lost her job.',
+      crew:'I paid Mira out of my own pocket so she could take an hour off.',
+      missed:'The freight dispute closed unpaid.'})[c.q.freight]||(
+        c.q.lift==='guiltLoad'?'Mira and I guessed the extra sacks at thirty pounds. Talk to the caravan master in the Courtyard from Day 2.':
+        c.q.lift?'The extra sacks are thirty pounds of stolen Vault City paving stones. Settle it with the caravan master in the Courtyard from Day 2.':
+          'Mira has three unexplained heavy sacks on her wagon. Figure out what they weigh with Mira, Bram, or Nadia in the Courtyard.')
   });
   greetings.push((c,id)=>{
-    if(id==='keeper'&&c.d.lostJob)return 'You’ve been asking about a friend of mine.';
-    if(id==='courtyardTrader'&&c.q.freight==='shutUp')return 'The master’s sent me a boy with hands like a piano player.';
+    if(id==='keeper'&&c.d.lostJob)return 'Hear you’ve been snooping into a friend of mine on the night shift.';
+    if(id==='courtyardTrader'&&c.q.freight==='shutUp')return 'The caravan master fired Mira and replaced her with some kid who’s never lifted a crate in his life.';
   });
 })(window.DistrictLife);

@@ -10,67 +10,67 @@
       when:c=>c.q[quest]===after&&(!when||when(c))}]);
   }
 
-  ask('cook','thirdCall','whistle','I heard your third whistle. What did it mean?','Three. What mean?',
-    'I’m coming. There’s one for stay there and two for go home and I couldn’t think of the one for hang on to that poor bastard till I get across the yard.');
-  ask('tomaStacks','lastDress','binding','How’d that dressing hold up on the way over?','Still tied?',
-    'Slipped on the steps. I got it tight again. I used to change my father’s dressings. Swore blind it didn’t hurt him. I owe him an apology.');
-  ask('barracksServant','wheelRut','laundry','I paid six to get Toma out of there under your sheets. That the going rate?','Six to hide man. Lots?',
-    'Four for the ride. Two for pretending we never had a passenger. You’re eating into the second part.');
-  ask('followersMedic','stoolHeight','morgue','Edie took the work in the cold room. Did she get the stool?','Edie got seat?',
-    'Had to saw an inch off one leg. She hung a little curtain across the end. It’s the only private room I’ve got now.',
+  ask('cook','thirdCall','whistle','I heard you blow a third whistle signal during Toma’s rescue. What did it mean?','Three whistles — what did that mean?',
+    '“Hang on, I’m coming.” One whistle means stay put, two means go home, and I didn’t have a code for “hold onto that poor guy till I sprint across the yard.”');
+  ask('tomaStacks','lastDress','binding','How did that bandage hold up on the walk over to the Stacks?','Bandage still holding up?',
+    'Slipped a bit on the steps, so I re-tied it tight. I used to change my dad’s bandages and swear it didn’t hurt him — I owe the old man an apology.');
+  ask('barracksServant','wheelRut','laundry','Six caps to smuggle Toma out under your laundry sheets — is that your usual rate?','Six caps to hide Toma — steep price?',
+    'Four caps for the cart ride, two caps for pretending we never had a passenger. Talking about it eats into the second part.');
+  ask('followersMedic','stoolHeight','morgue','Edie took the job sewing bodies in the cold room. Did you find her a proper stool?','Did Edie get a stool to sit on?',
+    'Sawed an inch off one leg to level it, and she hung a little curtain around her corner. It’s the only private room in my whole clinic now.',
     c=>!c.dead('stServant2','stacksTenements'));
-  ask('dtCitizen2','sidePlate','winter','What did you serve Edie on her first night back?','What Edie get?',
-    'The heel of the loaf, hot, a little butter. She never cared for the middle. You see? I know these things.',
+  ask('dtCitizen2','sidePlate','winter','What did you make Edie for supper on her first night back?','What did you feed Edie?',
+    'The warm heel of a fresh loaf with a little butter — she never liked the soft middle slices. See? I remember these things.',
     c=>!c.dead('stServant2','stacksTenements'));
-  ask('stServant2','borrowedNight','backStitch','Are they letting you stay in the airing room?','Cot dry?',
-    'So warm I asked them to move it away from the stove. You should have seen me. Asking somebody to move my bed.');
-  ask('stServant4','tinHandle','tether','Is that line Rico tied to your apron pulling too hard?','Pull hard?',
-    'He rolls up the cloth. His waist is red. He pulls the line twice and a little tin comes swinging down from the landing.');
-  ask('keeper','twoOut','duty','Two out for the old painter. Which ones?','Who went?',
-    'That’s why I carry a die. One boy asked to roll it himself. I’ll never make that mistake again.');
-  ask('fitter','newLintel','rollGrate','I pulled the whole frame out in the Annex. How bad is it?','I broke big piece.',
-    'I know. Heard it hit bottom when I was eating. Here’s what you do. Tell everybody not to stand on the nice straight edge.');
-  ask('ricoStacks','littleBlade','shim','I took the Annex hinge out with a blade. Will the trapdoor on this end lift?','Cut gate. Open this end?',
-    'Lift the whole street if you want. See the sliver of daylight down there? The hinge used to be the hard part.');
-  ask('barracksServant','washOrder','ration','I put my impound money into your wash. Who gets the first tub?','My money. Who first?',
-    'The women that fetch the water. There was nearly a fight about that. I offered to let the men fetch it. No fight.');
-  ask('courtyardTrader','lightEnvelope','clerkPay','I took seventeen for my parcel. Was I robbed?','Good pay? Seventeen?',
-    'You came out ahead. I’ve got a man up there works a week for sixteen. Try to look a little disappointed if you see him.');
-  ask('fieldClerk','wrapperRead','filers','Do you remember the list you stamped through the wrapper?','You stamp. You read?',
-    'I can’t remember reading any such thing. I can testify to that effect. Please use the exact words I’ve just given you.');
-  ask('tessaStacks','cheapLots','publicStamp','I stood there while he read out every price. Do we put them up here?','I make him read. Put prices here?',
-    'I’ll write the highest and the lowest. They’ll all think they’re the lowest. I’ll leave a bit of chalk.');
-  ask('fitter','kneeDeep','wade','I held your flap open till the last of the water ran out. How many can fit?','I stood in cold. How many go?',
-    'One at a time. Give the first man a light. Give the second one his boots. They’ll wait for each other.');
-  ask('walker21','lampTrial','glow','I burnt the motor out. What are you listening for now?','Lights ready. Why listen?',
-    'That little bit of time between the switch and the shouting. It’s enough if you’ve got your boots on already.');
-  ask('followersMedic','twoCourses','triage','We put two courses away for tonight. Who decides?','Two left. Who gets them?',
-    'I give the first to the sickest person who can make it. The second goes to somebody I’m wrong about.');
-  ask('permitClerk','toePrint','loadCold','I put the case in the machine outside. It took a woman’s toe for a fingerprint.','Machine liked her foot.',
-    'A toe. Well, that explains the low success rate on the return visits. Do you suppose she remembered which foot?');
-  ask('correctionsGuard','visitorDebt','surety','Whose name did you put in the book after Della left?','You write me down?',
-    'There’s a little column for whoever walked out. Great big one for whoever’s going to bring them back.');
-  ask('joraStacks','badBuckle','roller','How’s the foot you got under that shutter?','Foot hurt?',
-    'Pink and ugly. There’s a buckle under there got me out of Corrections. Next time you’re in town ask after it.');
-  ask('curtisBar','highBack','backstop','I got Butch off a woman’s back. Who had me covered by the stove?','Butch quit. Who at stove?',
-    'You could have looked yourself. That’s where I keep the long broom. It’s got a real convincing muzzle on it.');
-  ask('oldSkeev','trueSlug','brassFace','The Registry spat a Charter at me for one bent coin. Do you sell those?','Bent coin worked. You sell?',
-    'That’s a Citizen’s key. You’re supposed to give it back. Did you? Don’t answer that. We should talk outside.');
-  ask('proconsulExam','queueNine','badNumber','I got my papers by sitting on the floor calling out nine. Do you take numbers?','Nine! Work here too?',
-    'Yes. We had a similar problem. You’ll notice there’s nowhere soft to sit here.');
-  ask('permitClerk','noVisit','wardPardon','I got the Council to leave your clinic alone. How quiet do you want it kept?','No guards now. Tell?',
-    'Quiet enough that the first scared woman through my door doesn’t ask me twice. I’ll tell her. You leave it there.',
+  ask('stServant2','borrowedNight','backStitch','Are they actually letting you sleep in the warm drying room?','Is your new cot warm and dry?',
+    'So warm I asked them to push it back from the stove. Imagine me, actually asking someone to move my own bed.');
+  ask('stServant4','tinHandle','tether','Is that safety line Rico tied to your apron pulling too tight?','Is Rico’s rope tugging too hard?',
+    'He wraps it in soft cloth — though his waist is rubbed red. Whenever he tugs twice, a tin mug comes sliding down on the rope from the landing.');
+  ask('keeper','twoOut','duty','You sent two guards out to help the old painter. How’d you pick which ones?','Which guards got sent out?',
+    'Same way I always settle arguments — rolled a die. One rookie asked to roll it himself. Won’t make that mistake again.');
+  ask('fitter','newLintel','rollGrate','I yanked the whole conduit frame loose in the Annex. How bad is the damage?','I broke the big grate frame. Bad?',
+    'Heard it crash down while I was eating supper. Just warn everyone not to step on the clean metal edge.');
+  ask('ricoStacks','littleBlade','shim','I pried the Annex grate hinge loose with a knife. Will the hatch open from this side now?','I cut the hinge. Hatch open now?',
+    'You could lift the whole street if you wanted — see that sliver of daylight down there? The rusted hinge was always the hard part.');
+  ask('barracksServant','washOrder','ration','I put my impound payout into your laundry fund. Who got first turn at the hot wash?','My caps paid for laundry. Who went first?',
+    'The women who haul the water buckets. Nearly started a brawl until I offered to let the men haul water instead — that settled it fast.');
+  ask('courtyardTrader','lightEnvelope','clerkPay','I took seventeen caps for that sealed parcel. Did I get shortchanged?','Seventeen caps — did I get ripped off?',
+    'You came out ahead. I’ve got a guard upstairs who works a full week for sixteen. Try to look disappointed if you pass him.');
+  ask('fieldClerk','wrapperRead','filers','Do you remember what was on that petition you stamped through the paper wrapper?','Do you remember what you stamped?',
+    'I have no recollection of reading any such document, and I will gladly testify under oath to that effect. Please stick to those exact words.');
+  ask('tessaStacks','cheapLots','publicStamp','I made Taggart read every servant auction price out loud. Want to post them on the board?','Post the auction prices on the board?',
+    'I’ll chalk up the highest and the lowest. Every servant will assume they’re worth the lowest, and it’ll keep folks angry.');
+  ask('fitter','kneeDeep','wade','I stood in the freezing runoff until the drain cleared. How many people can slip through?','I cleared the drain. How many fit?',
+    'One at a time. Give the first runner a lantern and the second a dry pair of boots — they’ll keep pace with each other.');
+  ask('walker21','lampTrial','glow','I burned out the floodlight relay motor. What are you listening for now?','Lights are dead. What are we waiting for?',
+    'That quiet gap between the switch clicking and the guards shouting. If you already have your boots laced, it’s all the head start you need.');
+  ask('followersMedic','twoCourses','triage','We set aside two fever courses for the night shift. How do you decide who gets them?','Two doses left. Who gets them?',
+    'First dose goes to the sickest person who can still walk in here. The second goes to whoever I misjudged.');
+  ask('permitClerk','toePrint','loadCold','I loaded the medicine cooler into the Courtyard Auto-Doc. A servant actually used her bare toe on the fingerprint scanner.','Auto-Doc took a woman’s toe print.',
+    'Her toe? Well, that explains why the repeat-visit logs look so bizarre. Think she’ll remember which foot she used?');
+  ask('correctionsGuard','visitorDebt','surety','Whose name did you log in the detention book after Della walked out on bail?','Whose name is in the book for Della?',
+    'There’s a tiny column for the detainee who walked out — and a great big bold column for the fool responsible for bringing her back.');
+  ask('joraStacks','badBuckle','roller','How’s that foot you jammed under the Corrections cell shutter?','Is your foot okay?',
+    'Bruised pink and ugly — and I left a good belt buckle under that shutter. Next time you’re Downtown, ask Barkus if he kept it.');
+  ask('curtisBar','highBack','backstop','I bluffed Butch off Della’s trail by pointing behind me. Who actually had my back by the stove?','Who was standing behind me by the stove?',
+    'You could’ve turned around and looked — that’s where I lean my long push-broom. From across a dim bar, the handle looks a lot like a rifle barrel.');
+  ask('oldSkeev','trueSlug','brassFace','The Estate Registry terminal spat out Calloway’s charter for one bent brass token. Do you sell those?','That bent slug worked on the machine. Sell more?',
+    'That’s a Citizen’s override key — you’re supposed to return it. Wait, don’t tell me if you kept it. Let’s talk outside.');
+  ask('proconsulExam','queueNine','badNumber','I got my estate papers by sitting on the floor shouting number nine. Does that work at your desk too?','Does yelling number nine work here too?',
+    'Indeed — we had a similar incident years ago. You’ll notice there is nowhere comfortable to sit in this office.');
+  ask('permitClerk','noVisit','wardPardon','I got Council Member Halvorsen to keep Security away from your clinic. How quiet should I keep it?','Guards will leave your clinic alone. Keep it secret?',
+    'Quiet enough that the first scared servant who walks through my door doesn’t panic and run. I’ll pass the word myself — leave it with me.',
     c=>!c.dead('chamberCorvus','vcCouncilChamber'));
-  ask('deputyRook','dryRibbon','pouch','What happens to Guthrie’s evidence when the pouch gets south?','What they do with knife story?',
-    'A clerk weighs it. Somebody a grade above me will decide what we can ask the City to give us in exchange for forgetting it.');
-  ask('chamberMarsh','openSeat','corroborate','Is there a seat in there for someone who testified about the aide?','Where I sit after I tell?',
-    'There are no seats for witnesses. I’ll stand up when you come in. We’ll see who else does.');
-  ask('haldenBos','badHarness','straps','That soldier took my help with his harness. Did you see how it sat?','I fix his straps. You see?',
-    'I saw a man who could march another hundred miles. You could have done us the courtesy of leaving him a limp.');
-  ask('caravanMira','loadAgain','weighedIn','The master says put the next load on by hand. He’s paying the thirty.','He pay all. Load by hand.',
-    'He said by hand? Next one I’ll carry the thirty in my teeth. Now let me get a look at the scales myself.');
-  ask('barPatron1','dryFeet','softWear','I gave him a bottle for your boots. You’ll keep them on?','Bottle for boots. Keep on?',
-    'I’ll sleep in them. If he touches that bottle he’ll get to find out if he can walk straight tomorrow.');
-  ask('tunnelRunner','spearRack','leadToe','I got the tape. My spear’s holding that locker open if you want it.','Tape safe. Spear in water. Want?',
-    'I’ll tell the next fellow who comes through with a fishing line. If he brings up a box of money I’ll pretend I never heard of you.');
+  ask('deputyRook','dryRibbon','pouch','What happens to the Guthrie murder evidence once your courier pouch reaches the NCR?','What will NCR do with the murder proof?',
+    'Some clerk weighs the dossier, and an official three pay grades above me decides what concessions Vault City owes us to bury it.');
+  ask('chamberMarsh','openSeat','corroborate','Is there actually a gallery seat for a servant who testifies about Guthrie’s murder?','Where do I sit when I testify?',
+    'There are no seats for witnesses. I’ll stand up when you walk into the chamber, and we’ll see who else on the Council has the spine to stand with me.');
+  ask('haldenBos','badHarness','straps','Corporal Hale let me fix his lopsided pack harness. Did you see how much easier he walked?','I fixed the soldier’s pack. Did you see?',
+    'I saw an Enclave scout suddenly able to march another hundred miles. You could’ve at least done us the courtesy of leaving him with a limp.');
+  ask('caravanMira','loadAgain','weighedIn','The caravan master says load the next wagon by hand — and he’s paying back the thirty-pound skim.','Boss is paying you back. Loading by hand.',
+    'By hand? Hell, next time I’ll haul thirty pounds in my teeth — right after I inspect his scales myself.');
+  ask('barPatron1','dryFeet','softWear','I traded a bottle of booze so you could keep your boots. Going to keep them laced?','Got your boots back. Keep them on?',
+    'I’m sleeping in them. And if that drunk actually drinks that bottle, we’ll see if he can even walk straight tomorrow.');
+  ask('tunnelRunner','spearRack','leadToe','I recovered Connar’s holotape. My spear’s still wedged holding that cistern locker open if you want it.','Got the tape. Left my spear holding the locker.',
+    'I’ll tip off the next scavenger who heads down there with a grapple. If he hauls up a cashbox, I’ll pretend I never heard your name.');
 })(window.DistrictLife);

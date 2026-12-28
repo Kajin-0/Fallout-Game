@@ -10,103 +10,103 @@
   const allowance={quest:'labour',bargain:'service',apply:c=>{c.book.labour=10;}};
   add('valerieMech',[
     {...trust,id:'pinFile',when:before,skill:['lockpick',32],minutes:50,
-      ask:'“You’ve been filing that barrel. I’ll cut you four keys that don’t have to be hit.”',
-      simple:'“No hammer. Four keys.”',
-      line:'Nice. On the last one you even remembered the spring. Put your stuff on the bench and shut the door behind you.'},
+      ask:'“You’ve been filing that lock cylinder all morning — let me cut you four smooth keys that won’t need hammering.”',
+      simple:'“Let me cut four keys that fit without hammering.”',
+      line:'Clean work — you even remembered the tension spring on the last one. Put your gear on the bench and shut the door behind you.'},
     {...trust,id:'badHand',when:before,stat:['LK',-3],minutes:40,rep:{stacks:1},
-      ask:'Hand her the screw you stepped on. “That’s the third one. I’ll sweep up.”',
-      simple:'“Ow. Broom?”',
-      line:'That’s stainless, you know. Every one went through the bottom of that little service cart. You’ve got a good eye in the bottom of your foot.'},
+      ask:'Hand her the loose screw you just stepped on. “That’s the third one I’ve found — hand me a broom and I’ll sweep your shop.”',
+      simple:'“Ow! Stepped on another screw. Want me to sweep up?”',
+      line:'Stainless steel, too — every one fell right through the bottom of my service cart. You’ve got a sharp eye on the bottom of your boot.'},
     {...allowance,id:'barStock',when:c=>qualify(c)&&c.bag.wrench,skill:['barter',39],minutes:50,
-      ask:'“Ten off the next job if I reface these jaws for you.” Spend fifty minutes with your wrench.',
-      simple:'“Ten off. I work.”',
-      line:'Do the bottom ones first. Ten off once. You come back and say we agreed twenty and I’ll know you’re related to my father.'},
+      ask:'“Knock ten caps off my next weapon upgrade if I spend fifty minutes refacing your worn vise jaws with my wrench.”',
+      simple:'“Take ten caps off my next fix if I repair your vise.”',
+      line:'Start with the lower jaws. Ten caps off, one time — and if you come back claiming we agreed on twenty, I’ll know you’re related to my father.'},
     {...allowance,id:'pocketDial',when:c=>qualify(c)&&c.d.blownGlass,skill:['repair',35],take:{smallCell:1},
-      ask:'“My cell, your socket. Put the ten I’d get for fitting it toward a job here.”',
-      simple:'“Cell. Ten less.”',
-      line:'Fits. I put you down for ten on the first thing you bring me. Don’t bring me your teeth.'},
+      ask:'“I’ve got a spare small energy cell for that dead socket. Credit the ten caps toward my next shop job.”',
+      simple:'“Trade you my energy cell for ten caps off a weapon mod.”',
+      line:'Fits clean. Ten caps credit toward the first weapon you bring me — just don’t ask me to work on your teeth.'},
     {id:'glassPay',when:c=>after(c)&&c.d.blownGlass&&!c.q.labour,stat:['IN',7],minutes:30,
       quest:'labour',set:{rinseFault:true},rep:{followers:1},later:'glassPacked',
-      ask:'“A zero’s a reading too. The gauge is all right. Let the clinic have it instead of paying me.”',
-      simple:'“Gauge good. Take outside.”',
-      line:'Damn. I could have put it on the bus yesterday. Tell Lin to keep the packing this time. Half the job is the box.'},
+      ask:'“A zero reading still proves the pressure gauge works — the needle’s fine. Send it out to Dr. Lin’s clinic instead of paying me.”',
+      simple:'“That gauge still works. Give it to Dr. Lin’s clinic instead of paying me.”',
+      line:'Damn, I could’ve sent it out yesterday. Tell Dr. Lin to return my wooden packing crate this time — half the hassle is the box.'},
     {id:'chipClamp',when:c=>c.d.shipNoise&&!c.s.waterChipsFound&&after(c),skill:['repair',38],minutes:35,discovery:'shipment',
-      ask:'“Can you put the leg back on this old shipping clamp?” Hold it while she brazes.',
-      simple:'“Fix this? I hold.”',
-      line:'It’s a key, stupid. Slide it through the wax. Don’t put your hand under it unless you want to be next in line.'},
+      ask:'“Can you braze the broken prong back onto this old shipping clamp? I’ll hold it steady.”',
+      simple:'“Fix this broken metal key? I’ll hold it steady.”',
+      line:'That’s a crate key, rookie — slide it through the wax seal. Keep your fingers out from under it unless you want to lose one.'},
     {id:'fileBite',when:c=>after(c)&&!c.q.sample&&c.d.strapVial,quest:'sample',skill:['science',40],minutes:15,rep:{followers:1},
-      ask:'“Put the blue sample under the glass. Those floating bits aren’t rubber.”',
-      simple:'“Look at blue.”',
-      line:'Steel. I’ll get a new head in the machine downtown. Imagine waking up with a little more metal in you every morning.'}
+      ask:'“Check this Vault 8 Auto-Doc rinse sample under your magnifier — those shiny specks floating in it aren’t rubber.”',
+      simple:'“Look at the shiny specks in this blue doctor-machine water.”',
+      line:'Steel shavings! Someone’s running a worn cutting head inside the Vault Auto-Doc. Imagine waking up with metal filings left inside you.'}
   ]);
   add('maintTerminal',[
     {id:'blownGlass',skill:['science',37],minutes:10,discovery:'clinic',
-      ask:'Read the last three calibration passes on the dead pressure gauge.',
-      simple:'Look at the three marks.',
-      line:'All three stop at zero. A small grease print crosses the bottom of the glass, on the inside. Ask at the bench about the socket.'},
+      ask:'Inspect the last three calibration logs for the Courtyard clinic’s pressure gauge.',
+      simple:'Check the three test lines on the broken gauge.',
+      line:'All three tests read flat zero — and a smudge of grease sits inside the glass. Ask Valerie at her bench about a replacement socket.'},
     {id:'lampScout',when:c=>!c.s.murderOutcome,stat:['PE',7],discovery:'crime scene',
-      ask:'Look across the screen at a low angle. Someone has scraped the phosphor.',
-      simple:'Find the scratch.',
-      line:'An old aide pass time is burned deep into the corner. 02:15. The mark above it is a line of dots from a receipt roller.'},
+      ask:'Tilt your head and inspect the terminal screen at a low angle for burn-in marks.',
+      simple:'Look closely at the scratched screen.',
+      line:'An old Council aide timestamp is burned straight into the phosphor: 02:15 — right above faint sprocket dots from a paper printer roller.'},
     {id:'feedBack',when:c=>(c.d.lampScout||c.d.clockSlip)&&c.s.murderStage===1&&!c.s.murderClues?.doorLog,
       skill:['repair',31],minutes:40,xp:30,reason:'rethreading the door counter',
-      ask:'Join the broken drive belt. Run the roller backwards over the used ribbon.',
-      simple:'Mend belt. Read old ink.',
+      ask:'Splice the snapped printer drive belt and wind the old ink ribbon backward to read the door log.',
+      simple:'Fix the little belt and read the old ink strip.',
       apply:c=>{(c.s.murderClues??={}).doorLog=true;},
-      line:'AIDE 04 at 02:15. He went in through Medical and never came back out the way he went in.'}
+      line:'AIDE 04 logged in at 02:15 through Medical — and never swiped back out the same door.'}
   ]);
   const sealed=c=>!c.s.waterChipsFound;
   const relic={when:sealed,set:{waterChipsFound:true},give:{waterChipRelic:1},xp:65,reason:'opening the misrouted shipment'};
   add('vault8WaterChips',[
     {id:'shipNoise',when:sealed,stat:['LK',7],discovery:'shipment',more:true,
-      ask:'Lift your boot off the piece of metal stuck to the wax.',simple:'“What’s on my shoe?”',
-      line:'Two legs, one snapped clean off. The name of a shipping outfit is stamped deep in the good one. Somebody in Maintenance could braze it.'},
+      ask:'Check the snapped piece of metal that just stuck to your boot heel in the wax.',simple:'“Hey, what’s stuck to my boot?”',
+      line:'A two-pronged crate key with one leg snapped clean off, stamped with a freight company mark. Valerie in Maintenance could braze it back together.'},
     {...relic,id:'clampIn',when:c=>sealed(c)&&c.d.chipClamp,minutes:5,
-      ask:'Fit the repaired clamp through the wax and turn it. Take one sample.',simple:'Turn. Take one.',
-      line:'All four hundred and twenty of them are here. Row after row of water chips addressed to Vault 13. You put one in your pocket.'},
+      ask:'Insert Valerie’s repaired key through the wax seal, turn the lock, and pocket one Water Chip.',simple:'Turn the fixed key and take one Water Chip.',
+      line:'All four hundred and twenty misrouted Water Chips sit inside in neat rows addressed to Vault 13. You slip one into your pack.'},
     {...relic,id:'oldWax',when:c=>sealed(c)&&c.d.shipNoise,skill:['lockpick',40],roll:['lockpick',18],minutes:25,
-      ask:'Use the paired impression in the wax to feel for the second leaf. Try for a sample now.',
-      simple:'Feel for the other leg. Lift one chip out.',
-      line:'The leaves give. A tray of water chips slides out, with a little 13 on each socket. You take just one. Nobody ever came to count them.',
-      fail:{minutes:12,line:'The wax splits. You fish the broken piece back out. The code pad still lights up.'}}
+      ask:'Use the twin impressions in the wax seal to feel for the second lock leaf and pick Crate 409 open.',
+      simple:'Pick the crate lock through the wax and take one chip.',
+      line:'Both leaves click open. A tray of Vault 13 Water Chips slides out — you take just one. Nobody ever bothered counting them.',
+      fail:{minutes:12,line:'The brittle wax splits and your pick slips. The electronic keypad beside it still glows.'}}
   ]);
   const archive=c=>!c.s.phyllisCode;
   const index={set:{phyllisCode:true},xp:30,reason:'finding a way into the public archive'};
   add('citizenPhyllis',[
     {...index,id:'library',when:c=>archive(c)&&c.s.ardenVaultLogRead,stat:['IN',7],rep:{vaultCity:-1},
-      ask:'“Calloway paid the reading fee in advance. Is there a second charge for knowing what’s in there?”',
-      simple:'“He paid. My turn.”',
-      line:'No second charge. There’s a mark against both our names now, though. ARCHIVE-08-CALLOWAY. Records only.'},
+      ask:'“Patron Calloway paid the Vault archive reading fee in advance. Surely you aren’t charging twice to look at his own file?”',
+      simple:'“Calloway already paid the fee. Let me read his file.”',
+      line:'No second fee — though accessing it flags both our names. The code is ARCHIVE-08-CALLOWAY. Records section only.'},
     {...index,id:'shortList',when:c=>archive(c)&&c.bag.waterChipRelic,stat:['CH',7],minutes:35,rep:{vaultCity:1},
-      ask:'“Let me help you put the Thirteen entries in order. Will you show me the index?”',
-      simple:'“Thirteen. Same. Help you?”',
-      line:'The whole lot! Under miscellaneous because they couldn’t decide if it was one crate or four hundred and twenty entries. Here. ARCHIVE-08-CALLOWAY.'},
+      ask:'“I can help you organize the Vault 13 shipping entries if you’ll give me access to the archive index.”',
+      simple:'“I’ve got a Vault 13 chip — let me help sort the list for the code?”',
+      line:'All of them! Somebody filed them under miscellaneous because they couldn’t decide whether it was one crate or four hundred and twenty entries. Here: ARCHIVE-08-CALLOWAY.'},
     {id:'clinicStamp',when:c=>c.d.fileBite&&!c.s.vault8ImplantDone&&!c.d.hospitalBid&&c.s.chemDilemma!=='delivered'&&!c.s.troyFreeImplant,skill:['speech',45],rep:{vaultCity:-1,followers:1},
       later:'feeLifted',bargain:'service',
-      ask:'“Let the people you operated on come back in without paying for a second examination.”',
-      simple:'“Hurt twice. No pay twice.”',
-      line:'Give me two hours. You saw the machine, I’ll put you on it as a witness. I can cover fifteen. The rest is up to Troy.'}
+      ask:'“Since the Auto-Doc left metal shavings in patients, waive follow-up exam fees for anyone you operated on.”',
+      simple:'“The machine hurt people — don’t charge them twice for checkups.”',
+      line:'Give me two hours. Since you spotted the faulty head, I’ll log you as a witness and knock fifteen caps off the fee — the rest is up to Dr. Troy.'}
   ]);
   add('vault8AutoDoc',[
     {id:'strapVial',skill:['science',38],when:c=>!c.s.vault8ImplantDone,discovery:'clinic',
-      ask:'Spin the rinse cuvette in the optical comparator. Examine the sediment.',
-      simple:'Look at the blue water.',
-      line:'Little bright pieces big enough to catch in the strap. Someone’s been testing the cutting head with passengers in the chair. Put a drop under Valerie’s glass.'}
+      ask:'Spin the Auto-Doc rinse fluid sample in the optical analyzer and check the sediment.',
+      simple:'Inspect the specks floating in the blue rinse water.',
+      line:'Tiny metallic shavings big enough to shred tissue. Someone’s been running a worn surgical head on live patients — show a sample to Valerie in Maintenance.'}
   ]);
   add('drTroy',[
     {id:'hospitalBid',when:c=>c.d.fileBite&&!c.s.vault8ImplantDone&&c.s.chemDilemma!=='delivered'&&
       !c.d.clinicStamp&&!c.s.troyFreeImplant&&!['blackmailed','exposed'].includes(c.s.chemDilemma),skill:['barter',42],rep:{followers:-1,vaultCity:1},bargain:'service',
-      ask:'“You take fifteen off my operation, I’ll make sure the glass stays where it is.”',
-      simple:'“Your secret. Fifteen off.”',tone:'bad',
-      line:'Fifteen. I’ll have the head replaced, naturally. No need to give our nurse another patient.'}
+      ask:'“Knock fifteen caps off my implant procedure, and I’ll keep quiet about the steel shavings in your Auto-Doc.”',
+      simple:'“Give me fifteen caps off and I won’t tell anyone about the bad machine.”',tone:'bad',
+      line:'Fifteen caps off, done. I’ll have Valerie replace the surgical head immediately — no sense creating unnecessary panic.'}
   ]);
   news.set('feeLifted',{after:120,where:'vcVault8',return:true,unless:c=>c.dead('citizenPhyllis')||c.s.vault8ImplantDone,
-    note:'The amount beside your number on Phyllis’s slate has come down by fifteen.'});
+    note:'The medical fee next to your number on Nurse Phyllis’s ledger has dropped by fifteen caps.'});
   news.set('glassPacked',{after:120,where:'outerCourtyard',return:true,unless:c=>c.dead('followersMedic'),
-    note:'A small white box has been opened very carefully at the clinic. Even the string is intact.'});
+    note:'A small wooden shipping box sits carefully opened at Dr. Lin’s tent, even the twine neatly untied.'});
   greetings.push((c,id)=>{
-    if(id==='followersMedic'&&c.d.glassPacked)return 'I had to send it back. I kept the box, though.';
-    if(id==='citizenPhyllis'&&c.d.feeLifted)return 'You’re on the list under casualties. Don’t take it personally.';
-    if(id==='valerieMech'&&c.d.chipClamp&&c.s.waterChipsFound)return 'Don’t tell me. Lousy little shipping clips and the keys lasted two hundred years.';
+    if(id==='followersMedic'&&c.d.glassPacked)return 'Had to send the gauge back, though I kept Valerie’s nice wooden box.';
+    if(id==='citizenPhyllis'&&c.d.feeLifted)return 'I listed your discount under “equipment casualties” — don’t take it personally.';
+    if(id==='valerieMech'&&c.d.chipClamp&&c.s.waterChipsFound)return 'Figures — flimsy pre-war crate clips, and somehow the keys lasted two hundred years.';
   });
 })(window.DistrictLife);

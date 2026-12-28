@@ -5,118 +5,118 @@
   const spoken=(who,rows,during)=>scene(who,rows,{low:true,during});
   const yard=c=>!c.s.chiefServant&&!c.s.act1Outcome;
   spoken('keeper',[
-    {id:'bigBoots',ask:'“One. Two. Three. You got one foot missing.” Point at the prints.',
-      line:'Mine go out. I walk back in the same holes. It’s got the boys on relief convinced I never come in.'},
-    {id:'oneFoot',from:'bigBoots',ask:'Hop back in his tracks. Stop where the prints turn white.',
+    {id:'bigBoots',ask:'Point at his muddy tracks in the dirt. “Hey, your footprints only go one way — where’d the rest of you go?”',
+      line:'I walk backward in my own bootprints on the way in — keeps the relief guards thinking I never leave my post.'},
+    {id:'oneFoot',from:'bigBoots',ask:'Hop backward in his footprints until you hit the white salt crust by the grate.',
       set:{gaugeSeen:true},discovery:'return',
-      line:'Christ, don’t lick it. That’s salt from the grate. There’s a pipe runs all the way to the doctor outside. Ask her why it’s dry.'},
-    {id:'tellRelief',from:'bigBoots',ask:'Call to the other guards. “He comes BACK!”',
-      heat:1,rep:{vaultCity:-1},line:'Took me three weeks to get out of a night shift. Now you’ve got a friend for life.'},
-    {id:'myPrints',from:'oneFoot',ask:'“Then I go there and come back. Still here.”',
-      line:'Maybe I didn’t see you go. Except the dust sticks to salt. Wash your feet at the doctor’s.'},
+      line:'Christ, don’t taste it! That’s mineral crust from the storm grate. A drain pipe runs straight to Dr. Lin’s clinic outside — go ask her why it’s bone dry.'},
+    {id:'tellRelief',from:'bigBoots',ask:'Cup your hands and shout to the other guards: “HEY! HE WALKS BACKWARD IN HIS TRACKS!”',
+      heat:1,rep:{vaultCity:-1},line:'Took me three weeks to dodge night shift, and you just blew it. Congrats — you made a friend for life.'},
+    {id:'myPrints',from:'oneFoot',ask:'“So if I walk out backward, you won’t see me leave either?”',
+      line:'Maybe I won’t notice — except salt dust sticks to boots. Go wash your feet at Dr. Lin’s tent first.'},
     {id:'walkBack',from:'myPrints',when:c=>c.s.returnGauge&&!c.s.annexAccess&&!c.s.maintenanceAdmitted&&!c.bag.annexCard,
       set:{annexAccess:true,maintenanceAdmitted:true},xp:25,reason:'reporting the broken drain on foot',minutes:30,rep:{vaultCity:1},
-      ask:'Show him clean feet. “Need go inside too. Water stuck.” Take a half shift at the gate.',
-      line:'All right. Half an hour on this side and then you go through. Same holes coming back. I’ve got a promotion riding on you.'}
+      ask:'Show him your clean boots. “Pipe’s stuck inside! Let me help guard thirty minutes, then go check the Annex.”',
+      line:'All right — half an hour watching the gate, then head into the Annex. Step in the same prints coming back; I’ve got a promotion riding on you.'}
   ],yard);
   spoken('clerk',[
-    {id:'twoThumbs',ask:'“This one mine.” Put a thumb on the receipt. “Other one?”',
-      line:'That goes in the box marked voluntary. I’ll even help you hold it down.'},
-    {id:'blot',from:'twoThumbs',ask:'Give him the same thumb twice.',rep:{vaultCity:-1},
-      line:'Won’t scan twice in one morning. Somebody’s been teaching you tricks. Get that ink off on somebody else’s desk.'},
-    {id:'lickIt',from:'twoThumbs',ask:'Put both thumbs in your mouth. “Don’t want.”',
-      line:'Leave it blank, then. You can tell the lady up at Council you weren’t asked. She collects cases like yours.'},
-    {id:'rentThumb',from:'twoThumbs',ask:'“Two caps, one thumb.” Let him stamp it.',caps:2,karma:-3,later:'inkDry',
-      line:'Here. This isn’t a sale, you understand. Five thousand such marks this year and Acquisition gets to keep the second truck.'},
-    {id:'whoLast',from:'lickIt',ask:'“Did the old man say yes for me?”',
-      line:'He made me leave the witness box clean. I asked him how you’d ever know. He said that was up to him.'}
+    {id:'twoThumbs',ask:'Press one thumb on the bond receipt. “This thumb is mine — what’s the other box for?”',
+      line:'That’s the box marked VOLUNTARY. Go ahead — I’ll even help press your thumb down.'},
+    {id:'blot',from:'twoThumbs',ask:'Stamp the exact same thumb into both boxes on his form.',rep:{vaultCity:-1},
+      line:'Scanner rejects duplicate prints in the same shift — somebody’s been teaching you tricks. Wipe that ink off on somebody else’s desk.'},
+    {id:'lickIt',from:'twoThumbs',ask:'Stick both thumbs in your mouth. “No deal! Don’t wanna sign voluntary.”',
+      line:'Leave it blank, then. Tell Council Member Marsh you refused to sign — she loves collecting stubborn cases like yours.'},
+    {id:'rentThumb',from:'twoThumbs',ask:'“Give me two caps and I’ll stamp your voluntary box!”',caps:2,karma:-3,later:'inkDry',
+      line:'Here’s two caps — legally a stipend, not a bribe. Five thousand voluntary thumbprints this year and Acquisitions keeps its second transport truck.'},
+    {id:'whoLast',from:'lickIt',ask:'“Did that dead man Calloway sign my witness box?”',
+      line:'He insisted on leaving the witness line blank. When I asked how you’d ever prove it, he said that was between him and you.'}
   ],c=>!c.s.act1Outcome);
   news.set('inkDry',{where:'vcCouncil',after:45,return:true,unless:c=>c.dead('councilorMarsh'),
-    note:'Marsh’s aide has a copy of a greasy thumbprint. It’s attached to the minutes of a meeting you never attended.',rep:{vaultCity:1}});
+    note:'Council Member Marsh’s aide pinned a greasy thumbprint to the minutes of a Council hearing you never attended.',rep:{vaultCity:1}});
   spoken('cook',[
-    {id:'seventh',ask:'Count plates. “Six people. Seven spoons.”',
-      line:'I keep one clean. If the man in the next row goes, they take his dish before they move the body. Somebody might as well remember him.'},
-    {id:'spotLess',from:'seventh',ask:'Polish the empty spoon on your sleeve.',
-      line:'You know what you’re doing, don’t you? Mind the initials. One of those is Connar’s.'},
-    {id:'ladle',from:'seventh',ask:'Hold out two hands. “Me and spoon both hungry.”',minutes:30,
-      line:'You can both work. You get the pot. He gets to sit and watch. Half an hour. One guess which of you they pay.'},
+    {id:'seventh',ask:'Count the tin plates on her bench. “Six people eating, seven spoons — who’s the extra spoon for?”',
+      line:'I always set one clean spoon for the missing. When a servant disappears, Guards clear their plate before they even move the body — somebody ought to remember them.'},
+    {id:'spotLess',from:'seventh',ask:'Polish the empty extra spoon carefully on your sleeve.',
+      line:'You’ve got good manners, kid. Watch those scratched initials on the handle — that spoon belonged to Connar.'},
+    {id:'ladle',from:'seventh',ask:'Hold out both hands. “Me and the extra spoon are both hungry!”',minutes:30,
+      line:'Then you can both earn supper — you stir the soup pot for half an hour while the spoon supervises. One guess which of you gets paid.'},
     {id:'soupList',from:'spotLess',when:c=>c.bag.connarLedger&&!c.s.martaLedgerShown,
-      ask:'Put the spoon on the matching marks in Connar’s book.',set:{martaLedgerShown:true},
+      ask:'Lay Connar’s spoon next to the matching initials inside Connar’s ledger.',set:{martaLedgerShown:true},
       apply:c=>c.api.cell('ledger',1),discovery:'ledger',
-      line:'Right. That’s us. We need the book inside the office past Vance. The page with the truck on it. Don’t take the one with the women’s names.'},
-    {id:'soupPay',from:'ladle',ask:'“Pay him. He got no pockets.” Set the wage by the cookfire.',rep:{stacks:1},karma:3,
-      line:'Two caps. I’ll put it aside for whoever has to dig the next hole.'},
-    {id:'soupTake',from:'ladle',ask:'“I got pockets.” Ask for the two caps.',caps:2,bargain:'pay',
-      line:'Fair enough. Now I need a volunteer to go tell the spoon he’s fired.'}
+      line:'That’s our crew, all right. We need the raid ledger locked inside the Annex office past Vance — grab the page with the truck schedule, not the servant names.'},
+    {id:'soupPay',from:'ladle',ask:'“Give the caps to the missing spoon’s jar — I don’t need it.” Set the wage by the fire.',rep:{stacks:1},karma:3,
+      line:'Two caps — I’ll tuck them away for whoever needs burial money next.'},
+    {id:'soupTake',from:'ladle',ask:'“Spoon doesn’t have pockets, I do! Hand over my two caps.”',caps:2,bargain:'pay',
+      line:'Fair enough, here’s two caps. Now I just need a volunteer to tell the spoon it’s fired.'}
   ],yard);
   spoken('fitter',[
-    {id:'keyTwice',ask:'“Your hand like this?” Make a fork with your fingers.',
-      line:'A wrench. Good. Doesn’t work if you hold the open end. Know where I keep mine?'},
-    {id:'inShoe',from:'keyTwice',ask:'Point at his boot. “In there.”',
-      line:'That’s my toe. You ought to see the wrench that did it. Try the barrel near the cellar door. Count two white marks.'},
-    {id:'myHands',from:'keyTwice',ask:'“One hand this way. One hand that way.” Twist.',
-      line:'Not with your bare… Here. Put the handles on the same side. Tie ’em with the end of your belt. Turn your whole body.'},
+    {id:'keyTwice',ask:'Make a C-shape with your fingers. “You missing a heavy tool shaped like this?”',
+      line:'A pipe wrench — good guess, though it won’t turn much if you grip the open jaw. Know where I stash mine?'},
+    {id:'inShoe',from:'keyTwice',ask:'Point at his limping boot. “Hidden inside your shoe?”',
+      line:'That’s my busted toe — dropped a wrench right on it. Check the barrel near the Stacks cellar hatch; look for two white chalk marks.'},
+    {id:'myHands',from:'keyTwice',ask:'Mime twisting a stuck grate handle with both hands. “Twist this way, twist that way!”',
+      line:'Don’t wrench your wrists off — listen: line both handles up, loop your leather belt around them tight, and lean your whole body weight into it.'},
     {id:'toeDebt',from:'inShoe',when:c=>c.s.tomaSpokeStacks&&!c.s.coatClaim&&!c.bag.jacket&&!c.s.caughtBy?.fitter,
-      ask:'“Boy by fire says keep coat. Maybe fix toe.”',set:{coatClaim:'shoe'},rep:{stacks:1},later:'boot',
-      line:'He needs a bed more than I need another coat. I’ll take it round to him. That was your coat, mind.'}
+      ask:'“Toma by the fire said you can keep the spare coat — maybe pad your bad boot with it.”',set:{coatClaim:'shoe'},rep:{stacks:1},later:'boot',
+      line:'Toma needs bedding way more than I need another coat. I’ll walk it over to him — just remember that was technically your coat.'}
   ],c=>yard(c)&&!c.s.manifoldStatus);
   news.set('boot',{where:'stacksTenements',after:120,return:true,unless:c=>c.dead('tomaStacks')||c.dead('fitter','processingGate'),
-    note:'Toma sleeps with a rolled coat under his knees. The old fitter kept the brass buttons.'});
+    note:'Toma is sleeping with a rolled jacket tucked under his knees. Old Sneed kept the brass buttons.'});
   add('sump',[{id:'twoHandles',when:c=>c.d.myHands&&!c.s.conduitOpened,quest:'grate',
     minutes:40,set:{conduitOpened:true},xp:60,reason:'unseating the cover with a belt',
-    ask:'Loop your belt round both handles the way the old man showed you. Pull for forty minutes.',
-    line:'The buckle bites through your shirt. The two handles move together. You hear running water underneath.'}]);
+    ask:'Loop your belt around both stuck grate handles like Old Sneed showed you and haul with all your weight. (40 minutes)',
+    line:'The belt buckle bites straight through your shirt, then both rusted handles finally break free. Running water echoes below.'}]);
   spoken('walker21',[
-    {id:'ring',ask:'“Bell asleep?” Cup both hands against your ears.',
-      line:'Don’t ring it yet. When it goes we all go. The Tower won’t see us once you make it dark.'},
-    {id:'hideEyes',from:'ring',ask:'Close your eyes tight. “Now.”',
-      line:'No, their eyes. In the pipe underneath the Annex, the light with the little wire running to it. Show Vex which one and he’ll mark it.'},
-    {id:'sleepIn',from:'ring',ask:'“Some people can’t run. What about him?” Point at a limp.',
-      line:'If we wait for every man who’s missing a toe we’ll all die here. Tell me who you mean.'},
-    {id:'limp',from:'sleepIn',when:c=>!c.dead('fitter'),ask:'“One who fixes things. Toe like a bean.”',
+    {id:'ring',ask:'Cup both hands around your ears. “Is the big escape bell asleep?”',
+      line:'Not yet — when the bell plan goes off, everybody moves at once. The guard towers can’t shoot us once you kill the floodlights.'},
+    {id:'hideEyes',from:'ring',ask:'Squeeze both eyes shut tight. “There! Now it’s dark!”',
+      line:'Not YOUR eyes — the towers! Down in the pipe tunnel beneath the Annex, look for the relay with the thin wire running to it and show Vex.'},
+    {id:'sleepIn',from:'ring',ask:'Point at a limping servant. “What about folks who can’t run fast?”',
+      line:'If we wait around for every man with a bad foot, none of us survive. Who are you worried about?'},
+    {id:'limp',from:'sleepIn',when:c=>!c.dead('fitter'),ask:'“Old Sneed the pipe-fixer! His bad toe’s swollen like a bean.”',
       rep:{stacks:1},minutes:20,later:'handCart',
-      line:'Sneed? I didn’t think… All right. Give me twenty minutes. Help me get that cart out from under the scrap.'},
-    {id:'notRun',from:'sleepIn',ask:'“Me. I’m staying.”',apply:c=>c.api.cell('bell',-1),
-      line:'Good you told me. When you hear it, get down. They can’t tell you joined the other side.'}
+      line:'Old Sneed? Didn’t think he’d even come... All right, give me twenty minutes and help me haul that old handcart out of the scrap heap.'},
+    {id:'notRun',from:'sleepIn',ask:'“Me! I’m staying put when the lights go out.”',apply:c=>c.api.cell('bell',-1),
+      line:'Glad you warned me. When the floodlights drop, hit the dirt — the guards won’t pause to ask whose side you’re on.'}
   ],c=>yard(c)&&!c.s.manifoldStatus);
   news.set('handCart',{after:120,where:'processingGate',return:true,unless:c=>c.dead('fitter')||c.dead('walker21'),
-    note:'Old Sneed has oiled both wheels of the handcart himself. He calls it a hearse.'});
+    note:'Old Sneed oiled both wheels of the old handcart himself, joking that it’s his personal hearse.'});
   spoken('tomaStacks',[
-    {id:'ribs',ask:'Hold your chest where it hurt him. “Still?”',
-      line:'Only when I laugh. Either tell me something very sad or tell me something I haven’t heard about this place.'},
-    {id:'toldLost',from:'ribs',ask:'“I forgot the way home.”',
-      line:'Me too. Well, there’s a trick. I get as far as the bend by the church, then I start over. Never have to see if anybody’s home.'},
-    {id:'toldName',from:'ribs',ask:'“Yours is Toma. Tell me mine.”',line:'I know your name. Last time you asked, I gave you a number. That was a rotten thing to do.'},
-    {id:'mouth',from:'toldName',ask:'“Tell cook I got one.”',later:'realName',
-      line:'Tell her yourself. Oh. You mean, in case she has to write it down. Yes. I’ll tell her.'}
+    {id:'ribs',ask:'Press a hand gently to your own ribs. “Your chest still hurt bad?”',
+      line:'Only when I laugh. So either tell me something miserable, or tell me something new about this place.'},
+    {id:'toldLost',from:'ribs',ask:'“I forgot how to walk back home.”',
+      line:'Me too. My trick is picturing the walk up to the bend by our old chapel, then stopping — that way I never have to see if anyone’s left.'},
+    {id:'toldName',from:'ribs',ask:'“Your name is Toma — do you know my real name?”',line:'Yeah, I know your name. Last time you asked, I called you by your servant number — sorry, that was lousy of me.'},
+    {id:'mouth',from:'toldName',ask:'“Go tell Marta I’ve got a real name too, okay?”',later:'realName',
+      line:'Tell her yourself — oh, you mean in case she needs to write it on the board. Yeah, I’ll tell her.'}
   ],c=>c.s.tomaSaved&&!c.s.chiefServant);
   news.set('realName',{after:65,where:'processingGate',return:true,unless:c=>c.dead('cook')||c.dead('tomaStacks','stacksTenements'),
-    note:'One of the empty places at the planks has your name against it. The letters are very carefully formed.'});
+    note:'One of the empty seats at Marta’s soup planks now has your actual name neatly chalked beside it.'});
   spoken('tessaStacks',[
-    {id:'tessaKnot',ask:'“Who ties you up?” Work the knot off her wrist.',
-      line:'I tie it. Reminder. Two loops for two papers. Names and dates first. Then the stamp. Put them together up at Council.'},
-    {id:'manyLoops',from:'tessaKnot',ask:'“If I tie three I get three?”',
-      line:'Three means I’m short a person. If I come to you with three knots, hide the one tied nearest my hand.'},
-    {id:'bareWrist',from:'tessaKnot',ask:'Tie it loosely so she can shake it off when Security comes.',rep:{stacks:1},
-      line:'You know, it took me a year to think of that. Leave it loose. The short man from Security likes to pull on things.'},
-    {id:'tieMyself',from:'manyLoops',ask:'Put your finger through the third loop. “Found.”',
-      line:'All right. You’ll do. If they take me, don’t give Marta’s book to the man at the windows. Take it straight to the deputy downtown.'}
+    {id:'tessaKnot',ask:'Point at the twine tied around her wrist. “Who tied your hand up?”',
+      line:'I tied it myself as a reminder: two loops for two pieces of proof — first the Annex raid dates, then a notary seal to put in front of the Council.'},
+    {id:'manyLoops',from:'tessaKnot',ask:'“If I tie three knots on my wrist, do I get three papers?”',
+      line:'Three knots means one of our people got grabbed. If you ever see me wearing three knots, hide whoever’s closest to me.'},
+    {id:'bareWrist',from:'tessaKnot',ask:'Re-tie her wrist string in a loose slipknot so she can yank it off fast if guards grab her.',rep:{stacks:1},
+      line:'Took me a whole year and I never thought of that. Leave it loose — the short Security officer loves grabbing wrists.'},
+    {id:'tieMyself',from:'manyLoops',ask:'Slip your finger through her third loop. “Found you!”',
+      line:'You’re all right. Listen — if Security takes me, don’t give Marta’s raid ledger to Taggart at the Field Post. Take it straight to Deputy Rook Downtown.'}
   ],c=>yard(c)&&!c.dead('cook','processingGate')&&!c.s.sealDelivered);
   spoken('tunnelLurker',[
-    {id:'mouthFull',ask:'“You say toll. Water say gurgle.” Wait for the next bubble.',
-      line:'It just said thirty-five caps. You don’t hear it? Come down here nearer the pipe.'},
-    {id:'downPipe',from:'mouthFull',ask:'Bend low. Shout, “OLD MAN! ONE HERE TAKING MONEY!”',minutes:10,
-      line:'Hold on. Can you hear that? Somebody’s knocking back. How in hell did you know this line went through?'},
-    {id:'noEars',from:'mouthFull',ask:'“Pipe got no pockets. Can’t pay.”',
-      line:'You ever see how many caps you can fit in a length of three-inch? Don’t make me turn the valve.'},
-    {id:'knockMore',from:'downPipe',ask:'Knock twice. “Want me to ask?”',rep:{stacks:1},
+    {id:'mouthFull',ask:'“You keep yelling toll, and the pipe keeps yelling gurgle!” Wait for the next bubble.',
+      line:'That pipe just echoed “thirty-five caps” — you deaf? Step closer to the pipe and listen.'},
+    {id:'downPipe',from:'mouthFull',ask:'Lean down and holler straight into the pipe: “HEY OLD MAN! SOME GUY DOWN HERE IS CHARGING RENT!”',minutes:10,
+      line:'Wait — shut up! Somebody’s knocking back from upstairs! How the hell did you know that pipe carries straight to the yard?'},
+    {id:'noEars',from:'mouthFull',ask:'“Pipes don’t got pockets — can’t pay a pipe!”',
+      line:'Want to see how many bottle caps fit down a three-inch drain? Don’t test me or I’ll crack the flood valve.'},
+    {id:'knockMore',from:'downPipe',ask:'Tap twice on the pipe. “Want me to yell upstairs again?”',rep:{stacks:1},
       xp:45,reason:'clearing the alcove by pipe',set:{griggsPacified:true},discovery:'toll',
-      line:'Don’t bring the whole shift down on me. Take the alcove. Leave me the back wall. There’s a wire on the box. Watch it.'}
+      line:'Hold it — don’t bring the whole crew down on me! Fine, walk through the alcove, just leave me the back wall. And watch the tripwire on that crate.'}
   ],c=>!c.s.griggsPacified&&!c.s.chiefServant);
   greetings.push((c,k)=>{
-    if(k==='keeper'&&c.d.tellRelief)return 'Still on nights. Thank you very much.';
-    if(k==='tomaStacks'&&c.d.boot)return 'I hear I’m wearing your coat.';
-    if(k==='cook'&&c.d.realName)return 'You’ve a place at this table now. A name and everything.';
-    if(k==='clerk'&&c.d.blot)return 'Keep your hands away from my stamp.';
+    if(k==='keeper'&&c.d.tellRelief)return 'Still stuck on night shifts, thanks to your big mouth.';
+    if(k==='tomaStacks'&&c.d.boot)return 'Word is I’m sleeping on your spare coat — thanks.';
+    if(k==='cook'&&c.d.realName)return 'You’ve got your own spot at my soup table now — real name and all.';
+    if(k==='clerk'&&c.d.blot)return 'Keep your ink-stained fingers off my scanner.';
   });
 })(window.DistrictLife);

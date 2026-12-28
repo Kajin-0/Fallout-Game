@@ -6,50 +6,50 @@
     xp:105,reason:'standing down Relay Four',apply:c=>{c.bag.enclaveHolodisk ||= 1;}};
   add('haleEnclave',[
     {...truce,id:'straps',skill:['bigGuns',30],minutes:30,rep:{bos:-1},later:'rangeCard',
-      ask:'“I’ve carried a feed pack. That yoke’s backwards. Give me half an hour and I’ll take the weight.”',
-      simple:'“Pack hurts. Help lift?” Spend thirty minutes.',
-      line:'Quartermaster put it on me. Had it that way ever since. Easy there. Here. Take the log and spare me another inspection.'},
+      ask:'“I know heavy gear — your armor harness yoke is strapped backwards. Give me 30 minutes and I’ll refit it.”',
+      simple:'“Pack strapped wrong. Me help fix?” (30 min)',
+      line:'Quartermaster slapped it on me before deployment and I’ve been stuck with it ever since. Easy there… alright, much better. Take the patrol holodisk and spare me another inspection.'},
     {...truce,id:'lastPost',when:c=>waiting(c)&&c.s.ridgeTracked&&!c.s.relaySilenced,
       skill:['barter',41],minutes:70,bargain:'pay',caps:13,rep:{bos:-2},later:'deadAir',
-      ask:'“Thirteen for a last message. You take the gully. I’ll keep the office talking till you’re clear.” Seventy minutes.',
-      simple:'“Thirteen. I talk. You run.”',
-      line:'That flat one spends. I just got it in change. Tell them I’m still on post. My boy can draw my pay another month.'},
+      ask:'“Pay me 13 caps and I’ll cover the radio for 70 minutes while you slip out down the gully.”',
+      simple:'“Thirteen caps. Me talk on radio, you run.” (70 min)',
+      line:'Deal — here’s 13 caps. Tell command I’m still holding post so my kid can draw my pay one more month.'},
     {...truce,id:'echo',onlyLow:true,rep:{bos:1},
-      ask:'Answer in the dead air. “Four? This is Thirteen. You can go home now.”',
-      line:'Say again, Thirteen. Permission to… Copy. For the record I asked for relief in the summer. You can have the record.'},
+      ask:'Pick up the radio handset. “Relay Four? This is Thirteen. You’re relieved — go home.”',
+      line:'Say again, Thirteen? Permission to stand down… copy that! For the record, I requested relief back in July. Take the patrol disk.'},
     {...truce,id:'dryGully',skill:['outdoorsman',38],when:c=>waiting(c)&&c.s.ridgeTracked,heat:1,later:'falseTrail',
-      ask:'“Their tracks cross yours twice. I’ll walk back in your prints. You go when I turn the bend.”',
-      simple:'“I make tracks. You rest.”',
-      line:'That flint shelf by the bend. Step there. I’ll move on when you’re clear. Nobody needs to know what was on this tape.'}
+      ask:'“Patrol tracks cross yours twice up here. I’ll lay a decoy trail so you can slip away cleanly.”',
+      simple:'“Me make fake tracks so you get away.”',
+      line:'Step onto that flint shelf by the bend so you leave no prints. I’ll move out once you’re clear — take the holodisk, nobody needs to know what was on it.'}
   ]);
   add('haldenBos',[
     {id:'witnessLine',stat:['PE',7],when:c=>waiting(c)&&!c.s.ridgeTracked,discovery:'gully',
-      ask:'“Your range stakes are leaning. What’s hiding in that wash?”',simple:'“Bendy stakes. What’s there?”',
-      set:{ridgeTracked:true},line:'Windbreak. Cuts off his view of the bunker. Do me a favor. Use it before he notices.'},
+      ask:'“Your survey stakes are leaning toward that dry gully. What’s down there?”',simple:'“What down in ditch?”',
+      set:{ridgeTracked:true},line:'A windbreak gully that cuts off Hale’s line of sight from the bunker. Do me a favor and use it before he spots it.'},
     {id:'redact',skill:['science',42],when:c=>c.bag.enclaveHolodisk&&!c.s.bosRecognized,
-      ask:'Give Torrence the frequency table. Blank out the names on his copy.',
-      simple:'“Numbers, no names.”',set:{bosRecognized:true},rep:{bos:1,followers:1},xp:85,reason:'protecting the evacuee list',
-      line:'Just enough to keep me from calling you a liar. I’ll take it. Don’t ask for the training manual.'}
+      ask:'Give Torrence the Enclave radio frequencies, but scrub the Vault 13 evacuee names first.',
+      simple:'“Give numbers, wipe names.”',set:{bosRecognized:true},rep:{bos:1,followers:1},xp:85,reason:'protecting the evacuee list',
+      line:'Just enough technical data to keep me from calling you a liar. Fair enough — I’ll take it, just don’t ask for our power armor manuals.'}
   ]);
   add('relayBeacon',[
     {id:'squelch',skill:['energyWeapons',36],minutes:15,
       when:c=>!c.s.relaySilenced&&!c.bag.enclaveHolodisk&&(c.s.ridgeTracked||!waiting(c)),
-      ask:'Use the laser rangefinder socket to drain the last charge. Leave the spool behind.',
-      simple:'“No more noise.” Ground the socket.',
-      line:'Silence. The shutter drops with the names still inside. You can see your reflection in the dead meter.',
+      ask:'Short the rangefinder power socket to drain the beacon’s battery without pulling the tape. (15 min)',
+      simple:'“Stop noise.” Drain beacon battery.',
+      line:'The hum dies out and the armored shutter drops over the spool, locking the names safely inside.',
       xp:55,reason:'putting the relay to bed',rep:{bos:-1},set:{relaySilenced:true},later:'quietRidge'}
   ]);
   news.set('deadAir',{after:240,where:ridge,return:true,unless:c=>c.dead('haldenBos'),
-    note:'Torrence has a recording of the last call. He’s playing the first three words. Your voice.'})
+    note:'Brotherhood scout Torrence has a recording of your fake radio sign-off. He’s replaying your voice over and over.'})
   news.set('rangeCard',{after:240,where:ridge,return:true,unless:c=>c.dead('haldenBos'),
-    note:'Torrence has crossed out your name on the range card. The corporal’s is underlined.'});
+    note:'Torrence crossed your name off his spotter card and underlined Corporal Hale’s instead.'});
   news.set('falseTrail',{after:300,where:'outerCourtyard',return:true,rep:{vaultCity:-1},
-    note:'A patrol comes back with the cast of one boot. It takes an uncomfortably long time to get through the yard.'});
+    note:'A Vault City patrol returned from the ridge with a plaster boot cast — and gave you a long, hard look in the Courtyard.'});
   news.set('quietRidge',{after:60,where:ridge,return:true,
-    note:'You can hear the wind rattle through the tin shed. Something has built a nest inside the horn.'});
+    note:'Only the wind rattles through the silent relay bunker now. Birds are already nesting in the dish.'});
   greetings.push((c,id)=>{
-    if (id==='haldenBos' && c.d.deadAir)return 'A little static. Try saying the corporal’s name again.';
-    if (id==='haldenBos' && c.d.echo)return 'I heard the whole thing. For a second I nearly saluted.';
-    if (id==='haldenBos' && c.d.squelch)return 'A perfectly good tape in there, too.';
+    if (id==='haldenBos' && c.d.deadAir)return 'Bit of static on my recorder — mind saying Corporal Hale’s name again?';
+    if (id==='haldenBos' && c.d.echo)return 'I caught your whole radio stunt on my scanner. Damn near saluted myself.';
+    if (id==='haldenBos' && c.d.squelch)return 'Shame you bricked that beacon — there was a perfectly good holotape inside.';
   });
 })(window.DistrictLife);

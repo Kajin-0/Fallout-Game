@@ -9,21 +9,21 @@
   const help=c=>open(c) && c.d.pillow;
   const credit={quest:'bed',xp:60,reason:'settling Edie’s rent',apply:c=>{c.d.pegHeld=0;}};
   const fates={
-    backStitch:'I spent three hours closing up mattresses. Edie has a cot in the airing room until she finds a place.',
-    dryWatch:'Edie has the warm room until they find someone to take Tessa’s shift.',
-    piecemeal:'Edie has the small room for eight nights. I took a finder’s fee out of her ten.',
-    mirrorType:'Ione’s son lost a pigeon loft. Edie got her own room.',
-    secondShift:'Edie sews for the dead. The clinic sees she gets a bunk.',
-    windowSleep:'I stayed up with Ione’s boy. Edie got the little room and a key of her own.',
-    wringer:'Tessa took mornings. Edie has the bed until payday.',
-    peg:'The basted coat is still on the step. The dresser spent the night outside.',
-    hem:'Edie and the dresser share a room. The rent’s paid in sewing lessons.',
-    winter:'Board and supper until spring. Edie belongs to the Bellis household again.',
-    rent:'Ione guaranteed the room. Edie gets to keep her own time.',
-    morgue:'Edie took the night shift washing the dead. They let her sleep behind the clinic.',
-    press:'Ione paid. Edie won’t forget what I did to get her the room.',
-    outside:'The bunks filled before I found one. Edie had to sleep out.',
-    lost:'There’s a hollow in the pillowcase where Edie used to rest her cheek.'
+    backStitch:'I spent three hours mending mattresses at the barracks. Edie got a cot in the airing room until she finds a place.',
+    dryWatch:'Edie gets to sleep in the warm room while I cover Tessa’s shift.',
+    piecemeal:'Edie got a small room for eight nights, and I kept a 4-cap finder’s fee.',
+    mirrorType:'Ione’s son gave up his pigeon loft so Edie could have a room of her own.',
+    secondShift:'Edie took a sewing job at the clinic and gets a bunk in back.',
+    windowSleep:'I watched over Ione’s boy for the night. Edie got her own room and key.',
+    wringer:'I covered Tessa’s laundry shift so Edie could have a bunk until payday.',
+    peg:'Edie took the stolen barracks bunk, leaving the caravan seamstress outside for the night.',
+    hem:'Edie and the caravan seamstress agreed to share a barracks bunk in exchange for sewing lessons.',
+    winter:'Edie signed a winter contract with Mrs. Bellis — warm meals and a bed, back in service until spring.',
+    rent:'Ione Bellis guaranteed Edie’s rent for ten nights while Edie keeps her freedom.',
+    morgue:'Edie took the seated night job preparing bodies at Dr. Lin’s clinic, with a bunk included.',
+    press:'I intimidated Ione Bellis into paying Edie’s rent. Edie won’t forget how I handled it.',
+    outside:'All the bunks filled before eight o’clock. Edie had to sleep outside.',
+    lost:'Edie was killed before she ever got a safe place to sleep.'
   };
   const finish=(c,id)=>{c.q.bed=id;c.d.pegHeld=0;};
   listeners.push((c,type)=>{
@@ -40,125 +40,125 @@
   });
   journals.push(c=>c.d.pillow && {
     title:'The second bed', done:!!c.q.bed, failed:['lost','outside'].includes(c.q.bed),
-    note:c.q.bed && c.q.bed!=='lost' && c.dead('stServant2',stacks)?'Edie died in the Stacks. The bedding went back to the wash.':fates[c.q.bed] || (c.d.bedded?'Edie signed in. The dresser is outside. Nadia counts pegs at eight tomorrow evening.':
-      c.d.pegHeld?'I took an occupied bunk peg from Nadia. There’s still time to put it back.':
-      'Find Edie a bunk before eight on the second evening. Tessa works nights. The Bellis widow lives inside.')
+    note:c.q.bed && c.q.bed!=='lost' && c.dead('stServant2',stacks)?'Edie was killed in The Stacks before she could enjoy her new bunk.':fates[c.q.bed] || (c.d.bedded?'Edie took the stolen barracks bunk, leaving the caravan seamstress outside. Nadia checks bunk tags at 20:00 tomorrow.':
+      c.d.pegHeld?'I stole an occupied barracks bunk tag from Nadia. There’s still time to return it.':
+      'Edie Vale was just freed and needs a bed before 20:00 on Day 2. Talk to Tessa in The Stacks, Dr. Lin in the Courtyard, or Mrs. Ione Bellis in Downtown.')
   });
   cast.stServant2={
     name:'Edie Vale', skin:'Skirt', line:c=>c.q.bed ?
-      (c.q.bed==='press'?'You could have asked me first.':c.q.bed==='winter'?'Don’t keep me. I have a bell again.':'I got some sleep. Imagine that.') :
-      c.d.pillow?'The soles of my shoes are clean. You want to tell me why I can’t just sleep on the stairs?':
-        'Been free six hours. Packed my dress three times. I know how to fold it so I can sleep on it.'
+      (c.q.bed==='press'?'You shouldn’t have threatened Mrs. Bellis without asking me.':c.q.bed==='winter'?'Can’t talk long — I’m back on the Bellis household bell again.':'I actually got a full night’s sleep. Imagine that.') :
+      c.d.pillow?'My shoes are clean and I’ve got my freedom papers, so why won’t anyone let me rent a bunk?':
+        'Been free six hours and I’ve already packed and unpacked my only dress three times. I have nowhere to sleep tonight.'
   };
   add('stServant2',[
-    {id:'pillow', when:open, more:true, ask:'“Has somebody put you out?”', simple:'“Where’s your bed?”',
-      line:'Old Bellis left me my freedom. His boys want the bunk. Mrs. Bellis would take me back, brick for my feet and all. But she’d keep me. Tessa has two beds over there. Ask how many people sleep in them.'},
-    {id:'ditch', when:help, more:true, ask:'“Tried your luck outside?”', simple:'“Road’s free too.”',
-      line:'I tried. Got to the ditch. Which side are you supposed to walk on when nobody owns you?'},
+    {id:'pillow', when:open, more:true, ask:'“Did someone kick you out of your bunk?”', simple:'“Where you sleep?”',
+      line:'Old man Bellis freed me in his will, and his sons wanted my bunk back. Mrs. Bellis would take me in — heated brick for my bad foot and all — but only if I sign another servant contract. Tessa only has two bunks over here, and four people are already splitting them.'},
+    {id:'ditch', when:help, more:true, ask:'“Ever think about heading out into the wasteland?”', simple:'“Why not leave town?”',
+      line:'I tried — made it as far as the irrigation ditch outside town. What’s a woman supposed to do out there when she’s never lived a day outside Vault City’s walls?'},
     {id:'foot', stat:['PE',7], when:help, more:true, discovery:'clinic',
-      ask:'“That shoe’s built up on one side. Do the baths make you stand all day?”',
-      simple:'“One shoe tall. Foot hurt?”',
-      line:'Since I was nine. I can work sitting down. Nobody ever asks me that. Lin’s got stools in the cold room.'},
+      ask:'“Your left shoe has a thick lift on the sole. Do you have to stand all day at work?”',
+      simple:'“One shoe thick. Foot hurt?”',
+      line:'Ever since I was nine. I can mend and wash just fine sitting down, though nobody ever offers a stool. Dr. Lin has stools in her Followers clinic, doesn’t she?'},
     {id:'bedTerms', when:c=>help(c) && !c.dead('dtCitizen2',desk), more:true,
-      ask:'“If I see Mrs. Bellis, what should I tell her?”', simple:'“Hot brick lady. What do I say?”',
-      line:'She’s up by the Vault. Tell her I’d still come for supper. Tell her I’d like to come through the front.'},
+      ask:'“If I talk to Mrs. Bellis in Downtown, what do you want me to tell her?”', simple:'“What me tell Mrs. Bellis?”',
+      line:'She lives up near the Vault in Downtown. Tell her I’d still come over for supper — if she lets me knock on the front door like a free woman.'},
     {...credit,id:'morgue', when:c=>help(c) && !c.d.bedded && !c.dead('followersMedic',town) &&
         (c.d.lastBlock===1 || c.d.fragile || c.d.foot || c.d.linSeat || c.d.brickRefused), rep:{followers:1}, karma:6,
-      ask:'“Lin’s got a seated job. They let you sleep on the premises, too.”',
-      simple:'“At the tent you can sit and work.”',
-      line:'I know what I’d be washing. Least they won’t complain how I touch them. I’ll do it.'},
-    {id:'bedded', when:c=>help(c) && c.d.pegHeld, ask:'“A vacancy. Don’t look at the boots.” Hand over the peg.',
-      simple:'“Empty. Here.” Give her the stolen peg.',tone:'bad',
+      ask:'“Dr. Lin has seated work at the Followers clinic, and they’ll let you sleep in the back.”',
+      simple:'“Doctor tent has chair job and bed for you.”',
+      line:'I know what I’ll be washing back there — cleaning up the dead. At least they won’t complain about my limp. I’ll take it.'},
+    {id:'bedded', when:c=>help(c) && c.d.pegHeld, ask:'“Here — a barracks bunk tag. Don’t ask whose boots are under it.” Hand over the stolen tag.',
+      simple:'“Empty bed tag. Here.” Give her the stolen tag.',tone:'bad',
       apply:c=>{c.d.pegHeld=0;},
-      line:'There’s a half-finished dress on that bed. You sure? Well. If anybody comes back for it, send them to Nadia before count.'},
-    {id:'reckoning',when:c=>c.q.bed==='piecemeal',ask:'“Do you want me to bring the rest of your things?”',
-      simple:'“More clothes?”',line:'How much do you want to do that? I’ve still got time to sleep tonight.'},
+      line:'Wait — there’s someone’s half-finished dress on that cot. Are you sure it’s empty? Well… if anyone comes looking for it, tell them to see Nadia before evening count.'},
+    {id:'reckoning',when:c=>c.q.bed==='piecemeal',ask:'“Need help carrying the rest of your things over to the room?”',
+      simple:'“Need help carry bag?”',line:'And how many caps will you charge me for that? Never mind — I’ve still got a bed tonight.'},
     {id:'warmTowel',when:c=>c.q.bed==='wringer' && c.p.clockMin>=c.book.bathVote,
-      ask:'“Who’s holding the bathhouse keys?”',simple:'“You got keys now?”',
-      line:'They voted for me. I charge Citizens extra for a hot towel. They come back twice as often.'},
-    {id:'halfHem',when:c=>c.q.bed==='hem',ask:'“How’s your roommate?”',simple:'“She fit?”',
-      line:'Taught her to turn a cuff last night. She’s been across half the desert and she’s never had a second shirt.'},
+      ask:'“Heard they put you in charge of the bathhouse keys?”',simple:'“You run bathhouse now?”',
+      line:'They voted me in! I charge Citizens extra for hot towels, and funny enough they tip twice as much.'},
+    {id:'halfHem',when:c=>c.q.bed==='hem',ask:'“How are you getting along with your new roommate?”',simple:'“Roommate nice?”',
+      line:'Taught her how to hem a cuff last night. She’s walked across half the wasteland and never owned a second shirt.'},
     {id:'frontDoor',when:c=>['rent','winter','morgue','press','windowSleep'].includes(c.q.bed),
-      ask:'“Did you go back for supper?”',simple:'“Dinner good?”',
-      line:c=>({rent:'I used the front. Stood there with the knocker in my hand for ten minutes.',
-        windowSleep:'Her boy let me in. Never once asked me to fetch him anything. I nearly cried into the soup.',
-        winter:'We ate in the kitchen. The children will be pleased.',morgue:'I did. She asked about work. Conversation died right there.',
-        press:'You frightened her. If you ever need that back way through the clinic, go around.'})[c.q.bed]}
+      ask:'“Did you end up going to Mrs. Bellis’s house for supper?”',simple:'“Dinner go good?”',
+      line:c=>({rent:'I knocked right on the front door — stood there holding the brass knocker for ten minutes before I had the nerve.',
+        windowSleep:'Her boy opened the front door himself and never once ordered me around. I nearly cried into the soup.',
+        winter:'We ate in the kitchen, just like before. At least the children were happy to see me.',morgue:'I went, and the second she asked what kind of work I’m doing at Lin’s clinic, the conversation died.',
+        press:'You scared the hell out of her. If you ever need favors around Downtown, don’t expect any from her.'})[c.q.bed]}
   ]);
-  cast.tessaStacks={name:'Tessa',skin:'Skirt',line:'Two bunks. Four of us. If I stay up longer it gets quite spacious.'};
+  cast.tessaStacks={name:'Tessa',skin:'Skirt',line:'Two bunks for four of us in The Stacks. If I stay awake longer, it almost feels spacious.'};
   add('tessaStacks',[
     {id:'seam',when:c=>open(c) && !c.d.pillow && (c.s.metMarta||c.s.tomaSpokeStacks) && !c.s.chiefServant,
-      ask:'“That woman keeps folding the same dress.”',simple:'“She lost something?”',
-      line:'Edie, stitching over on the west side. Woman just got her freedom. Somebody ought to sit with her till it wears off.'},
+      ask:'“Who’s that woman over there who keeps folding and refolding her dress?”',simple:'“Why lady keep folding dress?”',
+      line:'That’s Edie Vale over on the west side. Old Bellis just freed her in his will, and now she’s got nowhere to sleep. Somebody ought to check on her.'},
     {...credit,id:'wringer',minutes:120,karma:8,rep:{stacks:1},tone:'good',
       when:c=>help(c) && !c.d.bedded && !c.s.chiefServant && c.p.clockMin+120<lastCount,
-      ask:'“I’ll do two hours at the wringer. Take the early watch and give Edie the bunk.”',
-      simple:'“You sleep now. Me turn crank.” Work two hours for Edie’s bed.',
+      ask:'“I’ll work two hours on the laundry wringer so you can rest early and let Edie have the bunk.”',
+      simple:'“You sleep now. Me turn laundry crank.” (2 hours)',
       apply:c=>{c.d.pegHeld=0;c.book.bathVote=c.p.clockMin+8*60;},
-      line:'I slept through a search and three babies. Edie gets the bunk at night till payday. Don’t put a name on that blister. They’ll tax it.'}
+      line:'Best two hours of sleep I’ve had in a month. Edie gets the bunk every night until payday — and hide those blisters before Vault City figures out how to tax them.'}
   ]);
   cast.barracksServant={name:'Nadia',skin:'PrimitiveFemale',line:c=>c.s.caughtBy?.barracksServant?
-    'Last time you were here I had to count my fingers. You want to work, you can do it standing where I can see you.':c.d.bedded?
-    'Brass number four. A dresser has the boots to go with it, and your friend has the number.':
-    'Count’s at eight tomorrow night. A row of brass pegs. Wet boots under the one nearest her elbow.'};
+    'Last time you stood that close I had to count my pockets. Keep your hands where I can see them.':c.d.bedded?
+    'Bunk tag #4 is missing. A caravan seamstress owns the boots under that bed, and your friend Edie is holding her tag.':
+    'Barracks bed count is at 20:00 tomorrow night. I’ve got brass bunk tags clipped to my belt — all spoken for.'};
   add('barracksServant',[
     {id:'pinch',crime:'pocket',when:c=>help(c) && !c.s.chiefServant && !c.d.pegHeld && !c.d.bedded,
       roll:['steal',20],apply:c=>{c.d.pegHeld=1;},
-      ask:'Slip the brass peg off Nadia’s belt while she sorts linen.',simple:'Take the yellow hook. Quiet.',
-      line:'Number four slips into your hand. The boots are small, with a bent sewing needle through the laces.',
+      ask:'Lift brass bunk tag #4 off Nadia’s belt while she sorts laundry.',simple:'Steal brass tag from belt.',
+      line:'You slip tag #4 off her belt cleanly. Underneath bunk #4 sits a small pair of worn boots with a sewing needle tucked through the laces.',
       fail:{heat:1,rep:{stacks:-1},apply:c=>{(c.s.caughtBy??={}).barracksServant=true;},
-        line:'I had five fingers on that belt. Yours made six. Back to the Stacks before I call the watch again.'}},
+        line:'Hands off my belt! Get back to The Stacks before I call Sergeant Stark over here.'}},
     {...credit,id:'hem',when:c=>help(c) && (c.d.pegHeld || c.d.bedded),tone:'good',
-      ask:'“I took the peg. Give it back to the dresser. Edie could teach her to sew for half a bunk.”',
-      simple:'“I took it. Sorry. They can sew together.”',karma:4,
-      apply:c=>{c.d.pegHeld=0;c.d.bedded=0;},line:'She says Edie gets the wall side. You wash their sheets a week. I’ll let you know when your week starts.'},
+      ask:'“I stole bunk tag #4 — give it back to the seamstress. Ask if she’ll split the bunk with Edie in exchange for sewing lessons.”',
+      simple:'“Me took tag. Sorry. They share bed and sew together?”',karma:4,
+      apply:c=>{c.d.pegHeld=0;c.d.bedded=0;},line:'She agreed — Edie gets the wall side of the cot, and you owe me a week of laundry duty to square taking my tag.'},
     {id:'halfFare',when:c=>c.q.awning==='laundry'&&!c.d.fare&&c.s.tomaSaved&&!c.dead('tomaStacks',stacks),
       bargain:'pay',caps:3,minutes:30,skill:['barter',34],
-      ask:'“Six for the ride was steep. I’ll take the next load back for three.” Half an hour.',
-      simple:'“Three back. Me pull now.”',
-      line:'Toma’s told me how well you steer. Use the cart with the bad wheel. They already know about the wall.'},
+      ask:'“Six caps to smuggle Toma was steep. I’ll haul your next laundry cart back for 3 caps.” (30 min)',
+      simple:'“Give three caps back. Me push cart.” (30 min)',
+      line:'Toma told me you’re steady on your feet. Fine — take the cart with the crooked wheel and 3 caps back.'},
     {id:'fare',when:c=>c.q.awning==='laundry'&&!c.d.halfFare,rep:{stacks:1},
-      ask:'“Did the ride hurt him?”',simple:'“Cart bumpy?”',
-      line:'He tipped me a button. We’ll call that a good trip.'}
+      ask:'“Did Toma make it okay in that laundry cart?”',simple:'“Toma okay in cart?”',
+      line:'He tipped me a brass coat button when we dumped him out by the fire. I’d call that a smooth ride.'}
   ]);
   cast.dtCitizen2={name:'Ione Bellis',skin:'Skirt',line:c=>c.d.brickRefused?
-    'I had this all ready for her bad foot. Have you ever seen her try to climb a stair?':
-    'We have a fire, a place, a winter bond already made out. I won’t charge her a cent.'};
+    'I even wrapped a warm brick for her bad foot. Have you seen how hard stairs are for her?':
+    'We have a warm hearth, a clean room, and a winter servant contract ready for Edie. I wouldn’t charge her a single cap.'};
   const widow=c=>help(c) && !c.d.bedded && c.d.bedTerms && !c.d.brickRefused;
   add('dtCitizen2',[
     {...credit,id:'rent',when:widow,stat:['CH',7],rep:{vaultCity:-1,stacks:1},
-      ask:'“She’ll come to supper. Through the front this time. Will you stand her rent?”',
-      simple:'“Front door. Please. Just pay for bed.”',tone:'good',
-      line:'She used to knock with both fists. I could tell it was her. Tell the keeper at the baths I’ll guarantee ten nights.'},
+      ask:'“Edie wants to come for supper — through the front door, as a free woman. Could you just cover her rent instead of a contract?”',
+      simple:'“Let her stay free and come front door. Just pay rent?”',tone:'good',
+      line:'She always knocked with both fists — I’d know her knock anywhere. Fine. Tell the Stacks keeper I’ll guarantee ten nights’ rent for her.'},
     {...credit,id:'winter',when:widow,rep:{vaultCity:1,stacks:-1},
-      ask:'Leave them to settle on a winter bond.',simple:'“She can come home.”',
-      line:'She’s agreed. I kept her bowl. You people think it’s all one way.'},
+      ask:'Let Edie sign the winter servant contract and move back into the Bellis house.',simple:'“She can come back to work for you.”',
+      line:'She’s already agreed. I kept her supper bowl on the shelf — outsiders think service is all cruelty, don’t they?'},
     {id:'brickRefused',when:widow,more:true,bargain:'favor',
-      ask:'“Put her rent against my first free wages.”',simple:'“Take my pay. Later.”',
-      line:'She said you’d offer that. She absolutely forbids it. Apparently the two of you would prefer she wash corpses in Lin’s tent. Go ask her.'},
+      ask:'“Put Edie’s rent on my tab — I’ll pay you back out of my first wages.”',simple:'“Me pay you back later.”',
+      line:'Edie warned me you’d offer that, and she forbade it. She’d rather wash bodies at Dr. Lin’s Followers clinic than owe anyone — go ask Lin if you don’t believe me.'},
     {...credit,id:'piecemeal',when:widow,skill:['barter',44],bargain:'pay',rep:{stacks:-1},karma:-4,caps:4,
-      ask:'“Eight nights in a room of her own. Pay me four caps out of the other two for bringing her over.”',
-      simple:'“Eight for her. Two nights in money for me.”',
-      line:'She wouldn’t take ten nights from me. I suppose she’ll take eight from you.'},
+      ask:'“Guarantee Edie eight nights in her own room, and pay me 4 caps from the other two nights as a finder’s fee.”',
+      simple:'“Pay eight nights for her, four caps for me.”',
+      line:'She’d refuse ten nights from me out of pride, yet she’ll take eight if you pocket a cut. Fine — here’s your four caps.'},
     {...credit,id:'press',when:widow,stat:['ST',8],karma:-12,heat:1,rep:{vaultCity:-2},
-      ask:'Crack the brick against the wall. “You’re going to buy her that room.”',simple:'Break the brick. “Pay.”',tone:'bad',
-      line:'Ten nights. The money will be there. I’m sending for my sons.'}
+      ask:'Smash the hearth brick against the wall. “You’re going to pay for Edie’s room, no strings attached.”',simple:'Break brick. “You pay for bed now.”',tone:'bad',
+      line:'*Steps back sharply.* Ten nights — the caps will be there before evening. Now get off my step before I call my sons.'}
   ]);
   cast.caravanMira={name:'Mira',skin:'Vault13Female',line:c=>c.book.dresserToldMira?
-    'Know what it costs to put up a dressmaker in a wagon full of hides? I do.':'The wagon’s loaded. What about the bunks?'};
+    'Know what it costs to put up a stranded seamstress in a wagon full of hides? Ask whoever stole her bunk tag.':'Wagon’s loaded. Something about the barracks bunks?'};
   add('caravanMira',[
     {id:'splitBlanket',when:c=>c.book.dresserToldMira && !c.dead('courtyardTrader',town),
-      ask:'“I didn’t know whose peg it was.”',simple:'“Didn’t know her.”',
-      line:'She knew yours. Don’t ask me to put a word in at the gate.',rep:{caravan:-1}},
+      ask:'“I didn’t know bunk #4 belonged to your caravan’s seamstress.”',simple:'“Didn’t know bed was hers.”',
+      line:'Well, she knows your face now. Don’t ask me to vouch for you at the gate.',rep:{caravan:-1}},
     {id:'dresserMet',when:c=>c.q.bed==='hem' && !c.dead('courtyardTrader',town),
-      ask:'“Is that the dresser’s work?”',simple:'“Who did your sleeves?”',rep:{caravan:1},
-      line:'Edie showed her the stitch. Good for hiding a little coin. No, you can’t check.'}
+      ask:'“Nice stitching on your cuffs — did the caravan seamstress fix those?”',simple:'“Who sewed your shirt?”',rep:{caravan:1},
+      line:'Edie showed her that stitch. Great for hiding spare caps inside a cuff — and no, you can’t check.'}
   ]);
   add('followersMedic',[{id:'linSeat',when:c=>help(c)&&!c.d.bedded,
-    ask:'“Any work here for a woman who’s bad on her feet?”',simple:'“Edie can wash sitting down?”',
-    line:'I’ve got a stool in back and enough work to keep her. Some of the customers are a little stiff.'}]);
+    ask:'“Do you have any seated work at the clinic for Edie Vale? She has a bad foot.”',simple:'“Got chair job for Edie?”',
+    line:'I’ve got a stool in the back room and plenty of prep work — mostly washing the dead, so the patients don’t complain much.'}]);
   add('tomaStacks',[{id:'lateCount',when:c=>c.s.day>1 && !c.dead('stServant2',stacks),
-    ask:'“How did you miss count?”',simple:'“Why late?”',
-    line:'Was showing Edie how far she could go without a collar. I stepped over the line to show her it wasn’t mined.'}]);
-  greetings.push((c,id)=>id==='followersMedic' && c.q.bed==='morgue'?'Edie can tie a jaw one-handed now.':null);
+    ask:'“How did you end up getting beaten by patrol near the fence?”',simple:'“Why patrol hit you?”',
+    line:'I was showing Edie how far past the perimeter a freed servant could walk without a collar — stepped over the line myself to prove it wasn’t mined, and walked right into a patrol.'}]);
+  greetings.push((c,id)=>id==='followersMedic' && c.q.bed==='morgue'?'Edie’s working out great in the back room — steadier hands than half my volunteers.':null);
 })(window.DistrictLife);

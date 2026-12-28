@@ -9,157 +9,157 @@
   add('fieldClerk',[
     {id:'deadSeal',crime:'fraud',when:c=>missing(c)&&!c.s.burned?.taggart,
       roll:['speech',18],skill:['speech',43],quest:'impression',heat:1,karma:-5,later:'secondPlate',
-      ask:'“I broke it. I was told to come here and stamp my petition before you condemn the die.”',
-      simple:'“I broke. Last stamp?”',tone:'bad',
+      ask:'“I accidentally cracked the official notary stamp die. They told me to stamp my petition here before you condemn it.”',
+      simple:'“Me broke stamp. One last stamp?”',tone:'bad',
       set:{sealDelivered:true},xp:60,reason:'passing a genuine die off as scrap',apply:c=>c.api.cell('ledger',1),
-      line:'One stamp. Be here when I take the die to the pit. You can tell them how it happened.',
+      line:'Fine — one last impression. Be here when I haul the die to the scrap pit so you can explain how you broke it.',
       fail:{heat:2,rep:{vaultCity:-1},apply:c=>{(c.s.burned??={}).taggart=true;},
-        line:'You couldn’t break a die that size with a truck. Leave before I ask you to try.'}},
+        line:'You couldn’t crack a bronze notary die like that with a freight truck. Get out before I call Security.'}},
     {id:'receiptAsh',when:c=>c.d.deadSeal===1&&!c.d.secondPlate,minutes:20,cost:12,bargain:'debt',
-      ask:'“Here’s twelve against the die. Tell them you found the broken bit.”',
-      simple:'“Twelve. Forget it.”',line:'Go on home. I’ll put it down to wear and tear. Not sure whose.'}
+      ask:'“Here’s 12 caps to cover the notary die. Just write it off as damaged.”',
+      simple:'“Twelve caps. Forget broken stamp.”',line:'Fine, get lost. I’ll log it under normal wear and tear.'}
   ]);
   news.set('secondPlate',{where:yard,return:true,after:160,unless:retaliation(yard,'receiptAsh','fieldClerk'),
-    heat:2,rep:{vaultCity:-2},note:'Taggart and two guards take turns trying to break the die. He points at you between blows.'});
+    heat:2,rep:{vaultCity:-2},note:'Clerk Taggart and two guards are hammering on the notary die to test your story. He glares right at you.'});
   add('dtServant1',[
-    {id:'windows',when:notSold,more:true,discovery:'entrance',ask:'“What’s the white spot on your sleeve?”',simple:'“White spot?”',
-      line:'Lime. Pipe upstairs burst two nights ago. The guard’s taking money to let in a dry gang. If they ever get up there tell them to shut the little valve first.'}
+    {id:'windows',when:notSold,more:true,discovery:'entrance',ask:'“What’s that white chalky stain on your sleeve?”',simple:'“What white stuff on shirt?”',
+      line:'Plaster and lime. A water pipe burst inside Vault 8 two nights ago, and the Vault gate guard has been taking bribes to let outside repair hands slip in. Just shut the small valve first if you go in there.'}
   ]);
   add('vault8Gate',[
     {id:'rightHand',when:c=>c.d.windows&&c.s.valerieTrust&&!c.s.burned?.vault8Guard&&!c.s.vault8Access&&
       !c.s.vault8ComputerHacked&&!c.s.citizenshipPassed&&!c.s.marshVault8Writ&&!c.bag.vault8Pass,
       crime:'bribe',cost:55,skill:['barter',48],roll:['barter',15],karma:-6,heat:1,later:'chalkGang',
-      ask:'“Here’s fifty-five for the dry gang. You can check the tools with Valerie.” Palm the payment.',
-      simple:'“Dry hands. Fifty-five.”',tone:'bad',set:{vault8Access:true},xp:55,reason:'getting on the cellar gang',
-      line:'Level One. Don’t get clever at the lift. I’ll have an orderly sign you out when you go.',
+      ask:'“Here’s 55 caps to join the pipe-repair crew inside Vault 8. Valerie can vouch for my tools.”',
+      simple:'“Fifty-five caps. Me fix pipe inside.”',tone:'bad',set:{vault8Access:true},xp:55,reason:'getting on the cellar gang',
+      line:'Level One only, and stay away from the lower lift. I’ll have an orderly sign you out when you’re done.',
       fail:{cost:55,heat:2,rep:{vaultCity:-1},apply:c=>{(c.s.burned??={}).vault8Guard=true;},
-        line:'That takes care of the bill for the water. Who the hell said anything about you coming in?'}}
+        line:'Thanks for the 55-cap fine toward pipe repairs. Now who the hell told you that buys entry into Vault 8?'}}
   ]);
   news.set('chalkGang',{where:town,return:true,after:240,unless:c=>c.dead('dtServant1'),
-    note:'The man with the lime on his sleeve nods at the floor. Water has stopped coming through it.'});
+    note:'The Downtown servant with lime on his sleeve gives you a quiet nod — the Vault 8 pipe leak has stopped.'});
   add('correctionsArmory',[
     {id:'mirrorLock',when:c=>!c.s.correctionsArmoryOpen&&!c.s.jammed?.armory&&!c.bag.cellKey&&
       (c.s.barkusDistracted||c.dead('correctionsGuard',town)),crime:'burglary',skill:['lockpick',46],roll:['lockpick',12],
       minutes:50,later:'brightDust',karma:-4,set:{correctionsArmoryOpen:true},
-      ask:'Work on the underside of the evidence drawer while no one is watching. Fifty minutes.',
-      simple:'“Nobody looking.” Go underneath.',line:'You can reach your things now. There’s a small bright pile of metal on the floor.',
+      ask:'Pick the latch from underneath the evidence locker while nobody is watching. (50 min)',
+      simple:'“Nobody looking.” Pick under locker.',line:'The underside panel pops open and you can reach the confiscated gear inside — leaving a faint scatter of metal filings on the floor.',
       fail:{minutes:25,heat:2,apply:c=>{(c.s.jammed??={}).armory=true;},
-        line:'You hear the deadbolt slam into its socket. The key should still work.'}}
+        line:'The deadbolt snaps shut into lockout. Only the cell key will open it now.'}}
   ]);
   news.set('brightDust',{where:town,return:true,after:140,unless:c=>c.dead('correctionsGuard'),
-    note:'Barkus is comparing the filings by the locker with the fittings on a prisoner’s belt.'});
+    note:'Officer Barkus is crouched by the evidence locker, inspecting fresh metal filings on the floor.'});
   add('maintTerminal',[
     {id:'backShelf',when:c=>c.d.blownGlass&&!c.d.fileBite&&!c.s.courtyardAutoDocFixed&&c.s.valerieTrust,
       skill:['sneak',46],roll:['sneak',22],minutes:20,crime:'burglary',karma:-4,
-      ask:'Follow the service cable under the parts counter and slip the test relay out of its cradle.',
-      simple:'Sneak underneath. Take the relay.',tone:'bad',
-      discovery:'clinic',line:'Somebody’s written BRING IT BACK across the fuse in two colors. Lin’s stalled machine takes the same relay.',
-      fail:{heat:1,rep:{vaultCity:-1},line:'The mechanic turns around. You come out with a mouthful of wire clippings.'}}
+      ask:'Reach under Valerie’s parts counter and steal her spare test relay for the Courtyard Auto-Doc. (20 min)',
+      simple:'Sneak under desk and take Auto-Doc part.',tone:'bad',
+      discovery:'clinic',line:'You pull the relay free — Valerie scrawled “BRING IT BACK” across the casing in bright ink. It’s an exact fit for Dr. Lin’s stalled Auto-Doc.',
+      fail:{heat:1,rep:{vaultCity:-1},line:'Valerie turns around right as your fingers touch the cradle. You duck out empty-handed.'}}
   ]);
   add('rinse',[
     {id:'stolenHeart',when:c=>c.d.backShelf===1&&!c.s.courtyardAutoDocFixed,minutes:55,
       xp:65,reason:'giving the clinic a stolen relay',set:{courtyardAutoDocFixed:true},rep:{followers:1},later:'makeUp',
-      ask:'Put Valerie’s good relay in the stalled machine. Fifty-five minutes.',simple:'Put in the stolen part.',
-      line:'It draws the needle down, then lets it go again. You can still see the writing through a crack in the case.'}
+      ask:'Install Valerie’s stolen relay into the stalled Courtyard Auto-Doc. (55 min)',simple:'Put stolen part in doctor machine.',
+      line:'The Auto-Doc hums back to life and its pressure needle steadies — though you can still see Valerie’s writing through the vent.'}
   ]);
   news.set('makeUp',{where:'vcMaintenance',return:true,after:120,unless:retaliation('vcMaintenance','paidPart','valerieMech'),
-    note:'The machine on the floor is open. Valerie is counting down from a hundred. She’s up to a hundred and two.'});
+    note:'Valerie’s test bench is torn open and she looks furious — she noticed her spare relay is missing.'});
   add('valerieMech',[
     {id:'paidPart',when:c=>c.d.backShelf===1,cost:9,karma:4,bargain:'debt',
-      ask:'“I took that relay. Nine for a new one. Keep my name out of it.”',
-      simple:'“Your part. Nine. Sorry.”',line:'You could have asked. I make a very good living saying yes.'}
+      ask:'“I’m the one who took your test relay. Here’s 9 caps for a replacement — keep my name out of it.”',
+      simple:'“Me took part. Here nine caps. Sorry.”',line:'Next time just ask! Selling parts is literally how I make a living.'}
   ]);
   add('caravanMira',[
     {id:'guiltLoad',when:c=>c.d.hoist&&!c.q.lift&&!c.q.freight&&c.s.metBram,crime:'fraud',skill:['speech',38],
       roll:['speech',23],quest:'lift',karma:-6,later:'newWeigh',
-      ask:'“Say we weighed it together. Thirty pounds. I’ve done this all my life.”',
-      simple:'“Say thirty. We guess.”',tone:'bad',
-      line:'I saw you looking at that scale. If we’re wrong I’ll tell him which of us is good at figures.',
-      fail:{rep:{caravan:-1},line:'You said thirty before you touched the load. Here. Show me how you did it.'}}
+      ask:'“Just tell the caravan master we weighed the extra sacks at 30 pounds — I know freight weights.”',
+      simple:'“Say thirty pounds. Guess it.”',tone:'bad',
+      line:'Alright, I’ll vouch for 30 pounds — but if the master checks and we’re wrong, I’m telling him whose idea it was.',
+      fail:{rep:{caravan:-1},line:'You called out thirty pounds without even lifting a sack. Nice try.'}}
   ]);
   news.set('newWeigh',{where:yard,return:true,after:270,unless:c=>c.dead('caravanMira')||c.dead('caravanScout'),
-    heat:1,rep:{caravan:-2},note:'The wagon master wants to know how you managed to use scales that went out on the first caravan.'});
+    heat:1,rep:{caravan:-2},note:'The caravan master is fuming — the yard scales left with the first wagon, so he knows you faked the weight.'});
   add('courtyardBountyBoard',[
     {id:'kinPay',when:c=>!c.s.bountyWaybill&&!c.s.burned?.kinPay,take:{reddingWaybill:1},
       crime:'fraud',karma:-15,rep:{caravan:-1},roll:['speech',15],set:{bountyWaybill:true},xp:40,
       reason:'signing for the runner’s death benefit',caps:91,bargain:'pay',later:'realKin',
-      ask:'“I’m the dead man’s cousin. Count in the six for burial.” Sign for $91.',simple:'“Family. Pay for hole too.”',tone:'bad',
-      line:'The clerk gives you your six in small change. “Two shovels. We require you to bring the shovels back.”',
+      ask:'“I’m the dead courier’s cousin — add the 6-cap burial allowance too.” Sign for 91 caps.',simple:'“Me family. Pay burial money too.”',tone:'bad',
+      line:'The bounty clerk counts out 91 caps, including the burial allowance. “Sign here — and if you borrow shovels, bring them back.”',
       fail:{heat:1,apply:c=>{(c.s.burned??={}).kinPay=true;},
-        line:'What was his name? Go and find it before we call him down here.'}}
+        line:'Oh yeah? What was his first name? Thought so — get out of here before I call a guard.'}}
   ]);
   news.set('realKin',{where:yard,return:true,after:180,unless:c=>c.dead('fieldClerk'),
-    rep:{ncr:-3,caravan:-2},heat:2,note:'A neatly dressed little man is asking at the bounty board when his brother went into the ground.'});
+    rep:{ncr:-3,caravan:-2},heat:2,note:'A grieving man matching the dead courier’s build is at the bounty board asking who claimed his brother’s death benefit.'});
   // The locked tip box shares the top shelf, not the proprietor's pockets.
   add('nixonDollShelf',[
     {id:'tillSpring',when:c=>c.s.metCurtis&&!c.dead('curtisBar',bar),crime:'burglary',
       skill:['lockpick',39],roll:['lockpick',19],minutes:10,caps:9,karma:-4,later:'shortTill',
-      ask:'Pick the little iron box behind the doll while Curtis changes a barrel.',
-      simple:'Open tip box. Take what’s in it.',tone:'bad',
-      line:'Nine caps in a heap of salt. One has a thumb mark on it. Behind you someone asks why a beer takes ten minutes.',
+      ask:'Pick the locked iron tip box behind the Nixon doll while Curtis changes a keg.',
+      simple:'Open tip box and take caps.',tone:'bad',
+      line:'You pocket 9 caps from the tip box just as someone down the bar yells to ask why a beer is taking ten minutes.',
       fail:{heat:1,minutes:10,rep:{caravan:-1},
-        line:'The box has a bell. The bartender has your number. You still have your fingers.'}}
+        line:'A tiny bell rattles inside the lid and Curtis glares straight at you. You pull your hands back empty.'}}
   ]);
   news.set('shortTill',{where:bar,return:true,after:75,unless:c=>c.d.paidSalt||c.dead('curtisBar'),
-    note:'Curtis is docking the boy’s pay. The boy puts nine caps in the till, one by one.'});
+    note:'Curtis is blaming his bar-back for the short tip box and docking 9 caps out of the kid’s pay.'});
   add('curtisBar',[
     {id:'paidSalt',when:c=>c.d.tillSpring===1&&!c.d.shortTill,cost:9,karma:3,bargain:'debt',
-      ask:'“The boy’s good. I took it.” Give back the nine before they count up.',
-      simple:'“My fault.” Return nine.',line:'There’s a man who’s worked behind a bar. All right. I won’t tell him either.'},
+      ask:'“Don’t blame the kid — I took the 9 caps from the tip box. Here it is back.”',
+      simple:'“Me took tip money. Here nine caps back.”',line:'At least you’ve got a conscience. Alright, I won’t tell the kid or the guards.'},
     {id:'payTongue',when:c=>!c.d.thirstPaid&&!c.s.cassDrinkShared&&!c.dead('cassVisitor',bar),
       crime:'fraud',roll:['barter',24],give:{whiskey:1},heat:1,karma:-4,later:'overTap',
-      ask:'“She said put one on her father’s account. The good stuff.” Point at Cass.',
-      simple:'“Dad pays.” Point to the girl.',tone:'bad',
-      line:'He slides you a bottle. “You tell her I want the empty back, same as always.”',
-      fail:{rep:{caravan:-1},line:'Last time her father ran a tab he owned the place.'}},
+      ask:'“Cass said to put a bottle of the good whiskey on her father’s tab.”',
+      simple:'“Put whiskey on Cass dad’s tab.”',tone:'bad',
+      line:'Curtis slides a bottle across the bar. “Tell Cassidy I want the empty bottle back like always.”',
+      fail:{rep:{caravan:-1},line:'Nice try — last time Cassidy ran a tab here, he owned the bar.'}},
     {id:'thirstPaid',when:c=>c.d.payTongue===1&&!c.d.overTap,cost:20,karma:4,heat:-1,
-      ask:'“I was kidding about the account.” Pay twenty for the bottle.',simple:'Pay the whole twenty.',
-      line:'You know who else is funny? Her. Go on, try it on her sometime.'}
+      ask:'“I was joking about Cass’s tab — here’s the full 20 caps for the whiskey.”',simple:'Pay twenty caps for bottle.',
+      line:'Smart move. You don’t want to find out what Cass does to people who stiff her tab.'}
   ]);
   news.set('overTap',{where:bar,return:true,after:60,unless:retaliation(bar,'thirstPaid','cassVisitor'),
-    rep:{caravan:-2},note:'Cass stops reading the bar bill long enough to make sure you see her holding it.'});
+    rep:{caravan:-2},note:'Cass is staring at her bar tab — and shoots you a razor-sharp look from across The Spittoon.'});
   add('drTroy',[
     {id:'glassFraud',when:c=>c.d.strapVial&&!c.d.fileBite&&!c.s.vault8ImplantDone&&!['blackmailed','exposed'].includes(c.s.chemDilemma),
       crime:'fraud',quest:'sample',roll:['science',18],karma:-5,rep:{vaultCity:1,followers:-2},caps:11,bargain:'pay',
-      ask:'“I tested the sample. Clean steel. Eleven for the inspection.” Pocket the blue tube.',
-      simple:'“Test good. Eleven.”',tone:'bad',later:'nurseBack',
-      line:'You charge less than the last man. He retired at thirty-five. Had to. He went blind.',
-      fail:{heat:2,line:'You forgot the cap. Do you always put a full sample in your pocket upside down?'}}
+      ask:'“I already ran a lab test on the coolant sample — clean steel. That’ll be 11 caps.” Pocket the vial.',
+      simple:'“Sample tested good. Give eleven caps.”',tone:'bad',later:'nurseBack',
+      line:'Cheap rate — our last lab tech charged double before he went blind at thirty-five. Here’s your 11 caps.',
+      fail:{heat:2,line:'You didn’t even cap the vial before stuffing it in your pocket. Get out of my medical bay.'}}
   ]);
   news.set('nurseBack',{where:'vcVault8',return:true,after:160,unless:c=>c.dead('citizenPhyllis'),
-    rep:{vaultCity:-2},note:'Phyllis has the original slide. She’s moved your name into a column headed SECOND OPINION.'});
+    rep:{vaultCity:-2},note:'Phyllis checked the original sample slide and moved your name to a list labeled “SECOND OPINION.”'});
   add('pitPromoter',[
     {id:'jockey',when:c=>c.d.talkOdds&&!c.s.pitChampBonus,take:{jet:1},crime:'contraband',rep:{followers:-1},
       karma:-8,heat:2,set:{caravanUnderUnlocked:true},later:'quitCard',
-      ask:'“For your man. I want a look under the master’s second tarp.” Slip him the Jet.',
-      simple:'“Jet. Show me what’s under.”',tone:'bad',
-      line:'Take the side with the dirty boots. Come back through the other end. Don’t let me catch you putting any money on my boy.'}
+      ask:'“Here’s some Jet for your fighter — in exchange, introduce me to the caravan master’s black-market stash.”',
+      simple:'“Trade Jet for secret caravan shop.”',tone:'bad',
+      line:'Deal. Go round the dirty side of the caravan wagon and knock twice — and don’t let me catch you betting against my fighter.'}
   ]);
   news.set('quitCard',{where:bar,return:true,after:120,unless:c=>c.dead('pitPromoter'),
-    note:'Knuckles has put his thumb through the card where the favorite’s name used to be.'});
+    note:'Knuckles crossed his star fighter right off the pit board after that Jet dose went sideways.'});
   add('fieldClerk',[
     {id:'nameLoader',when:c=>c.q.freight==='payPave'&&!c.dead('caravanMira',yard)&&!c.d.lostJob,
       crime:'betrayal',karma:-22,heat:-2,rep:{vaultCity:2},later:'orderedOff',
-      ask:'“Want to find the paving? The woman on the wagon took it. Put me down for helping.”',
-      simple:'“Mira did it. I helped you.”',tone:'bad',bargain:'standing',
-      line:'“You’ll see it on your record.” He takes off a sleeve protector and heads out to the yard.'}
+      ask:'“Want to know who dumped Vault City paving stones in The Stacks? It was Mira from the caravan. Put my name down for reporting it.”',
+      simple:'“Mira took city stones. Me told you.”',tone:'bad',bargain:'standing',
+      line:'“I’ll note your cooperation on your servant file.” Taggart pulls off his sleeve protectors and heads straight for the wagon.'}
   ]);
   news.set('orderedOff',{where:yard,return:true,after:90,unless:c=>c.dead('caravanMira'),rep:{caravan:-4,stacks:-2},
-    note:'Mira’s tools are tied up in a bundle. You recognize the string from Taggart’s desk.'});
+    note:'Mira’s tools are packed up in a bundle tied with Taggart’s official office twine. She’s been kicked off the yard.'});
   add('correctionsGuard',[
     {id:'informCot',when:c=>c.d.cot&&!c.s.joraFreed&&!c.dead('followersMedic',yard)&&!c.dead('prisonerJora',town),
       crime:'betrayal',karma:-26,rep:{vaultCity:2},later:'lockedDoor',heat:-1,
-      ask:'“The doctor outside has a litter ready for Della. Tell your boss I warned you.”',tone:'bad',
-      simple:'“Lin wants Della. Stop her.”',line:'I’ll send you a man for a statement. You can give her the cot. She’ll be needing a place to lie down.'}
+      ask:'“Dr. Lin at the Courtyard clinic is planning to smuggle prisoner Della out on a stretcher. Thought Security should know.”',tone:'bad',
+      simple:'“Clinic doctor wants sneak Della out.”',line:'Appreciate the tip, servant. I’ll send a detail over to Lin’s clinic — sounds like she’ll be needing that cot herself.'}
   ]);
   news.set('lockedDoor',{where:yard,return:true,after:90,rep:{followers:-4},unless:c=>c.dead('followersMedic'),
-    note:'Two men in uniform leave the clinic by the back. Lin’s head comes up when she hears your voice.'});
+    note:'Two Vault City guards walk out the back of the Followers clinic. Dr. Lin stares coldly at you the moment she hears your voice.'});
   greetings.push((c,id)=>{
-    if(id==='curtisBar'&&c.d.tillSpring===-1)return 'Two hands on the bar where I can count them.';
-    if(id==='curtisBar'&&c.d.shortTill)return 'Can you believe it? His third day here and already I have to find another boy.';
-    if(id==='cassVisitor'&&c.d.overTap)return 'He’ll spot you a bottle. I’ll spot you a mile away.';
-    if(id==='caravanMira'&&c.d.orderedOff)return 'No. I’ve got enough help.';
-    if(id==='followersMedic'&&c.d.lockedDoor)return 'They knew what time I told you to bring her. I hope you got something for it.';
-    if(id==='citizenPhyllis'&&c.d.nurseBack)return 'I keep two of everything now.';
+    if(id==='curtisBar'&&c.d.tillSpring===-1)return 'Keep both hands on the bar where I can see them.';
+    if(id==='curtisBar'&&c.d.shortTill)return 'Can you believe it? Three days on the job and I have to hire a new bar-back because the tip box came up short.';
+    if(id==='cassVisitor'&&c.d.overTap)return 'Curtis might front you a bottle on my name, pal, but I won’t forget it.';
+    if(id==='caravanMira'&&c.d.orderedOff)return 'Save your breath — I’ve had enough help from you already.';
+    if(id==='followersMedic'&&c.d.lockedDoor)return 'Security knew what time I planned to bring Della out. I hope whatever they paid you was worth it.';
+    if(id==='citizenPhyllis'&&c.d.nurseBack)return 'I double-check everything now — every lab sample, every chart — no thanks to you.';
   });
 })(window.DistrictLife);
