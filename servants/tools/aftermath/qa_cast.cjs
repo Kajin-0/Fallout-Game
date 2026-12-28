@@ -72,6 +72,15 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(origin));
     const r=canvas.getBoundingClientRect(),[x,y]=targetAimPoint(activeTarget(),false,'body');
     return [r.left+x*r.width/canvas.width,r.top+y*r.height/canvas.height];
    });
+   if(role){
+    const picked=await page.evaluate(([clientX,clientY])=>{
+     const target=document.elementFromPoint(clientX,clientY);
+     const t=activeTarget();
+     if(!target||window.unseenActor(t))return null;
+     return locate({clientX,clientY,target})?.id;
+    },[x,y]);
+    assert.equal(picked,role==='keeper'?role:'zactor:'+role,'Practice lane must expose its resident');
+   }
    await page.mouse.click(x,y);
    if(kind==='aim')await page.click(role?'[data-part=torso]':'[data-part=tail]');
    await page.waitForFunction(()=>traceCast.contacts.length>0,null,{timeout:9000});

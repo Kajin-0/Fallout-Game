@@ -149,16 +149,33 @@
   const target=getNpcCombatant(role,zone);
   if(!target||target.dead||target.zoneId!==window.ACTIVE_ZONE_ID)throw Error('Resident unavailable.');
   const grid=activeGrid();
-  const nearby=grid.filter(p=>p.near.length===6&&freeGround(p,target))
-   .sort((p,q)=>Math.hypot(p.x-870,p.y-502)-Math.hypot(q.x-870,q.y-502));
+  // A clear line of fire can end under an undiscovered roof. Also
+  // check the visible play area and the projected hit boxes of bystanders
+  // before placing the two actors. Never uncover a room for this exercise.
+  const view=field.getBoundingClientRect();
+  const others=getZoneHumanCombatants(zone).filter(t=>t!==target&&!t.dead);
+  const open=p=>{
+   const x=p.x*sceneScale+offsetX,y=p.y*sceneScale+offsetY;
+   return x>.09*view.width&&x<.91*view.width&&y>armorSize*sceneScale+24&&y<.83*view.height&&
+    !window.unseenActor({x:p.x,y:p.y,moved:true});
+  };
+  const room=(p,rat=false)=>{
+   const aim={x:p.x,y:p.y-armorSize*(rat?.067:.52)};
+   if(others.some(t=>Math.abs(t.x-aim.x)<55&&aim.y>=t.y-165&&aim.y<=t.y+24))return false;
+   return !window.isOverClosedRoof2274(p)&&!window.isOverClosedRoof2274(aim);
+  };
+  const nearby=grid.filter(p=>p.near.length===6&&freeGround(p,target)&&open(p));
   const steps=close(id)?1:3;
-  let lane;
+  let lane,best=Infinity;
   for(const p of nearby){
    let v=p;
    for(let i=0;i<steps&&v;i++)v=v.near.find(n=>toward(n.x-v.x,n.y-v.y)===d&&
      freeGround(n,target)&&!window.traceChannel(v,n,'move'));
-   if(v&&v!==p&&toward(v.x-p.x,v.y-p.y)===d&&!window.traceChannel(p,v,close(id)?'interact':'shot')&&
-      !window.traceWall(p,v)){lane=[p,v];break}
+   if(!v||v===p||!open(v)||!room(v,target.isRat)||toward(v.x-p.x,v.y-p.y)!==d||
+      window.traceChannel(p,v,close(id)?'interact':'shot')||window.traceWall(p,v))continue;
+   const x=(p.x+v.x)*.5*sceneScale+offsetX,y=(p.y+v.y)*.5*sceneScale+offsetY;
+   const score=Math.hypot(x-view.width*.5,y-view.height*.56)+(room(p)?0:view.width);
+   if(score<best){best=score;lane=[p,v]}
   }
   if(!lane)throw Error('No clear lane in this direction.');
   const place=(actor,cell)=>Object.assign(actor,{x:cell.x,y:cell.y,cell});
