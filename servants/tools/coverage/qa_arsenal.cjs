@@ -15,6 +15,17 @@ function register(){
   if(r&&player)r.paint=[skin,d,pose,x,y,h];
   return hero(...arguments);
  };
+ if(window.castMotion){
+  const actual=castMotion.hero;
+  castMotion.hero=function(g,skin,d,pose,x,y,h){
+   const key=actual(...arguments);
+   if(r&&key){
+    r.paint=[castMotion.current(),d,key.pose+':'+key.key,x,y,h];
+    if(key.point&&state.combat.action?.contact)r.out.markers.push([r.n,key.pose,key.key,...key.point]);
+   }
+   return key;
+  };
+ }
  actorTakes.draw=function(g,skin,d,pose,x,y,h,layer){
   const ok=draw(...arguments);
   if(ok&&r&&g===ctx&&layer===2)r.flashes.add(r.n+'.'+d+'.'+pose);
@@ -63,7 +74,7 @@ function register(){
    r.rules.contact.push([r.n,a.wind,a.t,!!a.contact,hp,a.target?.hp,a.result?.hit,a.result?.damage,a.result?.hits]);
   }
  };
- window.loadArms=async({skin,d,hz,id,mode,capture,look,seed,rounds,hp=1500})=>{
+ window.loadArms=async({skin,d,hz,id,mode,capture,look,seed,rounds,hp=1500,body,fieldTest})=>{
   r=null;
   Math.random=()=>seed;restart();hide();setSize(148);Appearance.apply(look);
   const armor=skin==='Vault'?null:skin==='T51b'?'power':skin.toLowerCase();
@@ -73,7 +84,7 @@ function register(){
   const c=state.combat;
   const dir=e=>toward(e.x-player.x,e.y-player.y);
   const distance=e=>Math.abs(Math.hypot(e.x-player.x,(e.y-player.y)*2.31)-252);
-  const spots=id==='ripper'?player.cell.near:cells;
+  const spots=id==='ripper'||(fieldTest&&['spear','sharpenedSpear'].includes(id))?player.cell.near:cells;
   const target=spots.filter(e=>dir(e)===d&&e!==player.cell&&!window.traceChannel(player,e,'shot')).sort((a,b)=>distance(a)-distance(b))[0];
   if(!target)throw Error('Missing firing lane');
   Object.assign(player,{dir:d<3?1:-1,row:d<3?d-1:4-d});
@@ -82,10 +93,12 @@ function register(){
   state.profile.skills={...state.profile.skills,[w.skill]:125};
   state.bag[id]=1;state.active=0;
   await actorTakes.prepare(skin,id);
+  if(body)await castMotion.select(body,id);
   await window.fieldMotion?.readyBlast?.();
-  const start=Math.ceil(.8*hz),stow=Math.ceil(2.16*hz);
+  const start=Math.ceil((fieldTest?1.04:.8)*hz),stow=Math.ceil((fieldTest?3.1:2.16)*hz);
   const rules={id,d,hz,skin,mode,look,seed,where:[player.x,player.y,target.x,target.y],cues:[],delays:[],state:[],contact:[]};
   const out={rules,frames:[],flight:[],effects:[],burstCount:0};
+  if(body)out.markers=[];
   r={n:0,hz,c,queue:[],flashes:new Set(),out,rules,start,stow,capture};
   const bag=startPack18();
   if(!equip(state,id,0)||handAction(state)!==id)throw Error('Hand');

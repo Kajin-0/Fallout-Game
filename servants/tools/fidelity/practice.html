@@ -51,7 +51,7 @@
 <!-- practice-body -->
 <div id="practicePanel">
  <form id="trainingOptions" autocomplete="off">
-  <header>A02 · Optional equipment test</header>
+  <header>Optional equipment test</header>
   <h1>Processing yard</h1>
   <p>Try a starting loadout in the Act I yard. Only this session uses it. The full Northern Frontier campaign opens through its own launcher.</p>
   <div class="groups">
@@ -66,6 +66,8 @@
     <option value="flamer">Flamer</option><option value="m60">M60</option><option value="rocketLauncher">Rocket launcher</option>
     <option value="">Empty hands</option>
    </select></label>
+   <label id="trainingBodyLabel" hidden>Practice cast · unarmored
+    <select id="trainingBody"><option value="">Regular player</option></select></label>
    <label>Exercise<select id="trainingKind">
     <option value="duel">Combat · player’s turn</option>
     <option value="idle">Free movement and idle</option>
@@ -89,6 +91,7 @@
  const note=el('Note'),start=el('Start'),form=el('Options');
  const close=id=>['','ripper','spear','sharpenedSpear'].includes(id);
  function tip(){
+  el('Body').disabled=el('Skin').value!=='Vault';
   const id=el('Item').value;
   const hint=el('Kind').value==='idle'?'Leave the actor still to watch the idle cycle. Click a clear hex to walk.':
     'After the draw, press A and click the scorpion. '+
@@ -103,6 +106,16 @@
  function wait(){
   if(!window.practiceIsolated){note.textContent='Storage isolation is unavailable. Please use a current desktop browser.';return}
   if(typeof ready==='undefined'||!ready){setTimeout(wait,70);return}
+  if(window.castMotion){
+   for(const [actor,name] of [['VaultFemale','Vault 13 female'],['PrimitiveMale','Primitive male'],
+       ['LongHairJacket','Long-haired jacket'],['PrimitiveFemale','Primitive female'],
+       ['Vault13Female','Caravan workwear']]){
+    if(window.castMotion.keys(actor).length)el('Body').add(new Option(name,actor));
+   }
+   el('BodyLabel').hidden=el('Body').options.length===1;
+   for(const [id,name] of [['plasmaPistol','Plasma pistol'],['vindicatorMinigun','Vindicator minigun']])
+    if(goods[id]?.weapon)el('Item').add(new Option(name,id));
+  }
   hide();start.disabled=false;start.textContent='Enter the yard';
  }
  function opponent(d,near){
@@ -130,6 +143,7 @@
    const cell=duel?opponent(dir,close(id)):null;
    state.active=0;
    if(id)await window.actorTakes?.prepare(skin,id);
+   if(!gear&&el('Body').value)await window.castMotion.select(el('Body').value,id);
    const pack=startPack18();
    if(id){
     state.bag[id]=1;
@@ -152,7 +166,7 @@
   }catch(error){
    note.textContent=error.message;
    for(const field of form.querySelectorAll('select'))field.disabled=false;
-   start.textContent='Enter the yard';start.disabled=false;
+   tip();start.textContent='Enter the yard';start.disabled=false;
   }
  };
  wait();

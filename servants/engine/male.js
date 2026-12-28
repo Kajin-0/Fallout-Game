@@ -263,6 +263,7 @@ const maleMotion = (() => {
     (t.hostile&&inBattle()||(guards.get(t)?.amount||0)>0);
  }
  function dress(t,dt){
+  window.castMotion?.dress(t,dt);
   if(t.dead||!authored(t.weapon)||family(t.weapon)==='spear'||(!guardBanks(t)&&!fieldFighter(t)))return;
   const ready=inBattle()&&t.hostile;
   const old=guards.get(t)?.amount||0;
@@ -476,6 +477,8 @@ const maleMotion = (() => {
  }
  function point(a,pose=attack(a),at=7){
   const skin=playerSkin(),row=heading(player.dir,player.row);
+  const actual=a&&window.castMotion?.point(a,row,origin());
+  if(actual)return actual;
   if(a?.mode?.weapon==='rocketLauncher'||a?.mode?.weapon==='flamer'){
    const mark=window.actorTakes?.muzzle?.(a,skin,row,origin());
    if(mark)return mark;
@@ -489,7 +492,7 @@ const maleMotion = (() => {
   if(!a?.mode?.throwing||!a.motion||a.t<a.motion.release||a.contact)return;
   const row=heading(player.dir,player.row);
   const cast=window.actorTakes?.projectile(a,playerSkin(),row,origin());
-  const tip=cast?.tip??point(a,frame('spear','Throw',4));
+  const tip=window.castMotion?.point(a,row,origin())??cast?.tip??point(a,frame('spear','Throw',4));
   const f=a.target||activeTarget()||state.combat.foe,t=(a.t-a.motion.release)/(a.wind-a.motion.release);
   const [tx,ty]=targetAimPoint(a.wall||window.traceWall(player,f)||f,a.high);
   const [u,v,w,h,px,py]=cast?.cell??spearFlight[row];

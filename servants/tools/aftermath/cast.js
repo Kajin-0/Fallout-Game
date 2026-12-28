@@ -1,0 +1,345 @@
+'use strict';
+// Optional targets share the original combat, movement and interaction
+// clocks. Only final presentation is selected here. Never mutate a victim,
+// inventory, action, save, map or player. Characters retain their own pages.
+function registeredCast(data){
+ const bodies=data.cast,images=new Map(),jobs=new Map(),bad=new Set();
+ const clothes=new WeakMap(),rows=new Map(),pinned=new Set();
+ let selected='',pixels=0;
+ const family=id=>id==='ripper'?'knife':id==='flamer'||id==='m60'?'heavy':
+  id==='vindicatorMinigun'?'minigun':id&&goods[id]?.weapon&&!unarmed(id)&&
+  (!goods[id].weapon.throwOnly||goods[id].weapon.spearFlight)?maleMotion.family(id):'free';
+ const clamp=(i,n)=>Math.max(0,Math.min(n-1,Math.floor(i+1e-7)));
+ const own=actor=>Object.hasOwn(bodies,actor);
+ function bank(actor){
+  if(!own(actor))return;
+  if(!rows.has(actor)){
+   const all={...bodies[actor]};
+   for(const source of [data.city?.[actor],data.endings?.[actor]]){
+    for(const [k,take] of Object.entries(source||{})){
+     all[(k==='Survey'?'free/':'body/')+k]??=take;
+    }
+   }
+   rows.set(actor,all);
+  }
+  return rows.get(actor);
+ }
+ function touch(take){
+  const img=images.get(take);
+  if(img){images.delete(take);images.set(take,img)}
+  return img;
+ }
+ // Short bounded cache for changing hands. Do not pin all outfits in
+ // either campaign. A plate is unavailable until its dimensions agree.
+ function load(take){
+  if(!take||touch(take)||bad.has(take))return;
+  if(!jobs.has(take)){
+   const promise=loadImage('Cast '+take.src,take.src,45000,{lowPriority:true}).then(img=>{
+    if(img.naturalWidth!==take.size[0]||img.naturalHeight!==take.size[1])throw Error('Mismatched cast page');
+    images.set(take,img);
+    pixels+=take.size[0]*take.size[1];
+    while(pixels>104857600&&images.size>1){
+     const old=[...images.keys()].find(page=>!pinned.has(page));
+     if(!old)break;
+     pixels-=old.size[0]*old.size[1];images.delete(old);
+    }
+   }).catch(()=>bad.add(take)).finally(()=>jobs.delete(take));
+   jobs.set(take,promise);
+  }
+  return jobs.get(take);
+ }
+ function warm(actor,id,core=false){
+  const b=bank(actor);if(!b)return;
+  const f=family(id);
+  const want=Object.entries(b).filter(([key])=>key.startsWith(f+'/')||core&&
+   (/^free\//.test(key)||/^body\/(Back|Forward)$/.test(key)));
+  if(core){
+   pinned.clear();
+   for(const [key,take] of want)if(['free/Idle','free/Walk','free/Run',f+'/Idle',f+'/Walk'].includes(key))pinned.add(take);
+  }
+  return Promise.all(want.map(([,take])=>load(take)));
+ }
+ const pending=new Map();
+ function resident(t){
+  if(!own(t.skin)||t.skin==='VaultFemale'||Appearance.clean(t.appearance)||t.dead||t.downed||t.prone)return;
+  const f=t.weapon&&family(t.weapon);
+  const list=['free/Punch','free/Hit1','free/Hit2','free/Dodge'];
+  if(t.skin==='Vault13Female')list.length=0; // already has its own punch and replies
+  if(f&&f!=='free')list.push(...['Idle','Walk','High','Fire','Single','React','Dodge','Equip','Unequip','Draw','Raise','Lower'].map(k=>f+'/'+k));
+  const id=t.skin+'/'+(f||'');
+  if(!pending.has(id)){
+   const b=bank(t.skin);
+   pending.set(id,Promise.all(list.map(k=>load(b[k]))).finally(()=>pending.delete(id)));
+  }
+  return pending.get(id);
+ }
+ function cell(actor,name,key,d){
+  const take=bank(actor)?.[name];
+  if(!take)return;
+  const i=clamp(key,take.frames.length);
+  const page=touch(take);
+  if(!page){load(take);return}
+  return {page,layers:take.frames[i][d],point:take.point?.[i]?.[d],pose:name,key:i,d,floor:false};
+ }
+ function phase(actor,key,u,d){
+  const n=bank(actor)?.[key]?.frames.length;
+  if(n)return cell(actor,key,u*n,d);
+ }
+ function marked(actor,key,t,wind,span,hit,d){
+  const n=bank(actor)?.[key]?.frames.length;
+  if(!n)return;
+  const k=t<wind?clamp(t*hit/wind,hit):hit+clamp((t-wind)*(n-hit)/(span-wind),n-hit);
+  return cell(actor,key,k,d);
+ }
+ function direction(actor,key,raw,d){
+  const take=bank(actor)?.[key];if(!take)return;
+  const ix=take.order;
+  if(!ix)return cell(actor,key,raw,d);
+  // The transfer may contain held keys or fewer source columns. Keep
+  // source order. A master phase is never an in-between body pose.
+  let i=0;
+  for(let k=1;k<ix.length&&ix[k]<=raw;k++)i=k;
+  return cell(actor,key,i,d);
+ }
+ function dress(t,dt){
+  if(!own(t.skin)||Appearance.clean(t.appearance)||t.dead||t.prone||t.downed)return;
+  if(!t.weapon){clothes.delete(t);return}
+  const active=t.hostile&&inBattle()&&!t.ko;
+  const old=clothes.get(t);
+  if(active&&old?.id!==t.weapon)resident(t);
+  const from=old?.id===t.weapon?old.amount:0;
+  const amount=active?Math.min(.36,from+dt):Math.max(0,from-dt);
+  if(amount)clothes.set(t,{id:t.weapon,amount,active});
+  else clothes.delete(t);
+ }
+ function hurt(actor,f,rear,u,d){
+  if(f!=='free'&&bank(actor)[f+'/React'])
+   return cell(actor,f+'/React',(rear?6:0)+clamp(6*u,6),d);
+  return phase(actor,rear?'free/Hit2':'free/Hit1',u,d);
+ }
+ function city(t,clip){
+  const s=t.skin;
+  if(!own(s)||reduced||t.dead||t.prone||t.downed||t.ko||Appearance.clean(t.appearance))return;
+  const d=t.dir??2,a=state.combat.action;
+  const reply=window.actorTakes?.cityAttack?.(t),at=reply||a;
+  const shot=(reply||t.attackPose)&&at?.attacker===t;
+  const id=shot?at.weapon||t.weapon:t.weapon;
+  const f=family(id),armed=f!=='free'&&bank(s)[f+'/Idle'];
+  const garment=clothes.get(t);
+  if(shot){
+   if(at.kind==='npcPunch'){
+    if(at.weapon&&f==='spear')return marked(s,'spear/Thrust',at.t,at.wind,at.span,3,d);
+    if(!at.weapon&&s!=='Vault13Female')return marked(s,'free/Punch',at.t,at.wind,at.span,4,d);
+    return;
+   }
+   if(at.kind==='npcShoot'&&armed){
+    if(f==='pistol')return marked(s,'pistol/High',at.t,at.wind,at.span,1,d);
+    if(f==='huntingRifle'||f==='smg10'){
+     if(at.t<at.wind)return phase(s,f+'/Raise',at.t/at.wind,d);
+     const u=(at.t-at.wind)/(at.span-at.wind);
+     const single=bank(s)[f+'/Snap']?'Snap':'Single';
+     const strip=at.weapon==='combatShotgun'||at.weapon==='smg10'?'Fire':single;
+     return u<.56?phase(s,f+'/'+strip,u/.56,d):phase(s,f+'/Lower',(u-.56)/.44,d);
+    }
+   }
+  }
+  const carrying=armed&&(garment||t.hostile&&inBattle());
+  if(t.hitT>0){
+   if(!carrying&&s==='Vault13Female')return;
+   const src=a?.attacker||player;
+   const rear=counterReaction(true,d,toward(src.x-t.x,src.y-t.y))==='hit2';
+   return hurt(s,carrying?f:'free',rear,1-t.hitT/.28,d);
+  }
+  if(a?.target===t&&a.foeDodgeSfx&&!a.wall&&
+     (a.contact?!a.result?.hit:a.pending&&!a.pending.hit)&&a.t>=a.wind-.145&&a.t<a.wind+.355){
+   if(!carrying&&s==='Vault13Female')return;
+   return phase(s,(carrying?f:'free')+'/Dodge',(a.t-a.wind+.145)/.5,d);
+  }
+  if(!carrying)return;
+  if(t.movingPose)return cell(s,f+'/Walk',t.movingPose-1,d);
+  if(garment&&garment.amount<.36){
+   const name=garment.active?(bank(s)[f+'/Draw']?'Draw':'Equip'):'Unequip';
+   return phase(s,f+'/'+name,garment.active?garment.amount/.36:1-garment.amount/.36,d);
+  }
+  return cell(s,f+'/Idle',0,d);
+ }
+ // Only the isolated exercise page can select a different player body.
+ // No story character, save slot, armor or sex flag is reassigned.
+ function current(){
+  return selected&&window.practiceIsolated===true&&state&&!state.armor&&!Appearance.clean(state.appearance)?selected:'';
+ }
+ async function select(actor,id){
+  if(!window.practiceIsolated||!own(actor))throw Error('Unavailable cast');
+  await warm(actor,id,true);
+  const b=bank(actor);
+  if(!images.has(b['free/Idle'])||!images.has(b['free/Walk'])||
+    id&&family(id)!=='free'&&!images.has(b[family(id)+'/Idle']))throw Error('Incomplete cast');
+  selected=actor;lastHand=id;
+ }
+ function gear(s,id,up,u,d){
+  const f=family(id);
+  return phase(s,f+'/'+(up?(bank(s)[f+'/Draw']?'Draw':'Equip'):'Unequip'),u,d);
+ }
+ function locate(s,raw,plain,d){
+  const b=bank(s),a=state.combat.action;
+  const item=maleMotion.held(),f=family(item);
+  const text=typeof raw==='string'?raw.replace(/^@/,''):'';
+  let [name,i]=text.split(':');i=Number(i);
+  if(name.startsWith('body/')){
+   if(name==='body/Prone'||name==='body/Pool'||name==='body/Supine'){
+    const onBack=name==='body/Supine';
+    return cell(s,onBack?'body/Back':'body/Forward',Infinity,d);
+   }
+   if(b[name]){
+    const last=humanFrames.Vault[name]?.length;
+    return cell(s,name,last&&last!==b[name].frames.length?i*(b[name].frames.length-1)/(last-1):i,d);
+   }
+  }
+  if(gate18?.gear){
+   const g=gate18;
+   if(g.elapsed<g.out)return gear(s,g.was,false,g.elapsed/g.out,d);
+   if(g.next)return gear(s,g.next,true,(g.elapsed-g.out)/(g.duration-g.out),d);
+  }
+  if(motion20){
+   const m=motion20,t=m.clock-m.step;
+   if(t>=0&&t<m.lead)return gear(s,m.weapon,false,t/m.lead,d);
+   const tail=t-m.lead-m.frames/11;
+   if(tail>=0&&tail<m.lead)return gear(s,m.weapon,true,tail/m.lead,d);
+   if(raw>=400&&raw<420)return cell(s,raw<409?'free/Pickup':'free/Use',raw-(raw<409?400:409),d);
+  }
+  if(a?.reaction&&plain>=38&&plain<58){
+   if(plain<46)return phase(s,b[f+'/Dodge']?f+'/Dodge':'free/Dodge',(plain-38)/8,d);
+   return hurt(s,f,plain>=52,((plain-46)%6)/6,d);
+  }
+  if(a?.mode?.weapon&&a.mode.throwing&&!a.motion&&goods[a.mode.weapon]?.weapon?.throwOnly)
+   return phase(s,'free/Throw',a.t/a.span,d);
+  if(a?.mode?.weapon==='ripper'&&a.kind==='punch'&&a.mode.thrust)
+   return marked(s,'knife/Thrust',a.t,a.wind,a.span,4,d);
+  if(a?.mode?.throwing&&a.motion?.release){
+   const full=!!b['spear/Cast'];
+   return marked(s,full?'spear/Cast':'spear/Throw',a.t,a.motion.release,a.span,full?8:5,d);
+  }
+  if(a?.mode?.thrust&&a.motion){
+   const k='spear/'+a.thrustClip;
+   return marked(s,b[k]?k:'spear/Thrust',a.t,a.wind,a.span,3,d);
+  }
+  if(plain>=9&&plain<19)return marked(s,'free/Punch',a.t,a.wind,a.span,
+    s==='VaultFemale'||s==='Vault13Female'?3:4,d);
+  if(plain>=19&&plain<35)return marked(s,'free/Kick',a.t,a.wind,a.span,7,d);
+  if(name.endsWith('/Run')&&b[name]){
+   if(name==='free/Run')return phase(s,name,(i%20)/20,d);
+   return direction(s,name,i,d);
+  }
+  if(player.moving){
+   if(player.running&&b[f+'/Run'])return phase(s,f+'/Run',player.phase%1,d);
+   return phase(s,b[f+'/Walk']?f+'/Walk':'free/Walk',(player.phase*(armorSize===96?2:1))%1,d);
+  }
+  if(name){
+   if(name==='pistol/Brow')name='pistol/Idle';
+   // A three-column low shot has a single extended key. The master
+   // contact is index two, even if the nearest projected key is three.
+   if(name==='pistol/Low'&&a?.kind==='pistol'&&b[name]?.frames.length===3)
+    return cell(s,name,i>=6?2:i>=2?1:0,d);
+   if(name==='smg10/SnapHigh'&&!b[name])name='smg10/Snap';
+   if(name==='smg10/Snap'&&!b[name])name='smg10/Single';
+   if(name.endsWith('/FireHigh')&&!b[name])name=name.slice(0,-4);
+   if(name.endsWith('/RaiseHigh')&&!b[name])name=name.slice(0,-4);
+   if(name==='huntingRifle/Fire'&&a?.mode?.shots===1&&!a.high&&a.motion?.pulses){
+    const age=a.t-a.wind;
+    return phase(s,'huntingRifle/Single',age/(a.motion.tail+.22),d);
+   }
+   if(b[name])return direction(s,name,i,d);
+  }
+  return cell(s,b[f+'/Idle']?f+'/Idle':'free/Idle',0,d);
+ }
+ const ppm=(actor,h)=>153*castHeight(actor==='VaultFemale'?'Vault13Female':actor,h)/284;
+ function paint(g,actor,frame,x,y,h,shadow=true){
+  const scale=ppm(actor,h);
+  for(const r of shadow?[frame.layers[1],frame.layers[0]]:[frame.layers[0]]){
+   const [sx,sy,w,height,ox,oy,p]=r,z=scale/p;
+   combatPages.blit(g,frame.page,sx,sy,w,height,x-ox*z,y-oy*z,w*z,height*z);
+  }
+ }
+ // Discharge is the installed light or flame layer. Change only its
+ // origin, from the original held socket to the new projected socket.
+ function light(g,a,raw,frame,h){
+  if(!a?.contact||a.result?.fumble||a.kind!=='pistol'||typeof raw!=='string')return;
+  const [name,j]=raw.split(':');
+  const c=humanFrames.Vault[name]?.[Number(j)]?.[frame.d];
+  const point=frame.point,scale=ppm(selected,h);
+  g.save();
+  if(point&&Number.isFinite(c?.[7])&&Number.isFinite(c[8])){
+   g.translate(point[0]*scale-c[7]*h/232.5,point[1]*scale-c[8]*h/232.5);
+  }
+  maleMotion.discharge(g,'Vault',frame.d,raw,h,a);
+  g.restore();
+ }
+ let lastHand;
+ function hand(id){
+  const s=current();
+  if(!s||id===lastHand)return;
+  lastHand=id;
+  return warm(s,id,true);
+ }
+ function hero(g,skin,d,raw,x,y,h,plain){
+  const s=current();
+  if(!s||skin!=='Vault')return;
+  hand(gate18?.next||maleMotion.held());
+  const frame=locate(s,raw,plain,d)||cell(s,'free/Idle',0,d);
+  if(!frame)return;
+  const b=state.combat;
+  const rest=raw==='body/Supine:0'||raw==='body/Pool:0';
+  if(rest&&state.hp===0){
+   const stain=raw==='body/Pool:0'?raw:'wound';
+   maleMotion.ground(g,s,d,stain,x,y,ppm(s,h)*232.5/127.5);
+  }
+  g.save();g.translate(Math.round(x),Math.round(y));
+  if(state.sneak)g.globalAlpha=.62;
+  paint(g,s,frame,0,0,h);
+  light(g,b.action,raw,frame,h);
+  g.restore();
+  return frame;
+ }
+ function inventory(g,row,x,y,h,id){
+  const s=current();if(!s)return;
+  const f=family(id);
+  const frame=cell(s,f+'/Idle',0,row)||cell(s,'free/Idle',0,row);
+  if(!frame)return;
+  paint(g,s,frame,x,y,h,false);
+  return true;
+ }
+ function point(a,d,xy){
+  const s=current();if(!s||!a?.mode?.weapon)return;
+  const f=family(a.mode.weapon);
+  let key,i=0;
+  if(f==='rocketLauncher'){key=f+'/Launch';i=1}
+  else if(f==='heavy')key=f+'/'+(a.mode.weapon==='flamer'?'Flame':a.mode.burst?'Burst':'Single');
+  else if(f==='pistol'){key=f+'/'+(a.high?'High':'Low');i=1}
+  else if(f==='huntingRifle'||f==='smg10')key=f+'/'+(a.high?'FireHigh':a.mode.burst?'Fire':'Single');
+  else if(f==='spear'){
+   if(a.mode.throwing){
+    const cast=!!bank(s)['spear/Cast'];key=cast?'spear/Cast':'spear/Throw';i=cast?7:4;
+   }else{key=bank(s)['spear/'+a.thrustClip]?'spear/'+a.thrustClip:'spear/Thrust';i=3}
+  }
+  const mark=bank(s)[key]?.point?.[i]?.[d];if(!mark)return;
+  const size=ppm(s,armorSize*.94);
+  return [xy[0]+size*mark[0],xy[1]+size*mark[1]];
+ }
+ function fallen(g,clip,i,n,d,x,y,h){
+  const s=current();if(!s)return;
+  const frame=phase(s,'body/'+clip,n===1?1:i/(n-1),d);
+  if(!frame)return;
+  paint(g,s,frame,x,y,h);
+  return frame;
+ }
+ function anticipate(id){
+  const s=current();if(!s)return;
+  const names=id==='claw'||id==='sting'?['Chunk','Chest']:
+   {laser:['Chopped'],fire:['Crispyfall','Burnout'],plasma:['Crispyfall','Meltdown'],
+   electrical:['ElectricFall','ElectricAsh']}[goods[id]?.weapon?.energy];
+  const wanted=names||(['smg10','combatShotgun','huntingRifle'].includes(id)?['Ripped','Explode','Chunk']:['Chunk']);
+  return Promise.all(wanted.map(name=>load(bank(s)['body/'+name])));
+ }
+ return {select,current,hand,hero,point,fallen,anticipate,inventory,dress,city,resident,
+  lookup:cell,prepare:warm,keys:s=>Object.keys(bank(s)||{}),usage:()=>({pages:images.size,pixels,failed:bad.size})};
+}

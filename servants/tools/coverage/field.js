@@ -2,6 +2,7 @@
 // The private registration adds only artwork. All ages come from existing
 // combat clocks. A missing plate keeps the previous presentation.
 function fieldClips(data){
+ if(data.cast&&typeof registeredCast==='function')window.castMotion=registeredCast(data);
  const pending=new Map(),ready=new Map(),active=new Map(),rests=new Map();
  function load(take){
   if(!take)return;
@@ -120,6 +121,7 @@ function fieldClips(data){
   return Promise.all(jobs);
  }
  function prime(t,id){
+  if(t?.isNpc)window.castMotion?.resident(t);
   if(!reduced&&t?.isNpc&&t.weapon&&!t.dead&&
      ['huntingRifle','smg10'].includes(maleMotion.family(t.weapon))){
    window.actorTakes?.prepare(t.skin,t.weapon);
@@ -301,6 +303,7 @@ function fieldClips(data){
   return supported({skin,appearance:state.appearance})?.[clip];
  }
  function preparePlayer(id){
+  window.castMotion?.anticipate(id);
   const pair=energyFor(goods[id]?.weapon);
   if(pair)return prepareEnergy(supported({skin:playerSkin(),appearance:state.appearance}),pair);
   const burst=load(incoming(id,'Ripped'));
@@ -362,6 +365,8 @@ function fieldClips(data){
   // unchanged combined interval. The last cell holds under the dialog.
   const start=take.native?1:0;
   const i=reduced?last:Math.min(last,start+Math.floor(Math.max(0,phase)*(last+1-start)));
+  const adapted=window.castMotion?.fallen(g,entry.clip||'Chunk',i,take.frames.length,row,x,y,h);
+  if(adapted)return adapted.pose+':'+adapted.key;
   if(take.native){
    const key=take.pose+':'+i;
    drawCast(skin,row,key,x,y,h,true);
@@ -418,7 +423,7 @@ function fieldClips(data){
    const key=page&&resting(t,bank.Survey.frames.length);
    if(Number.isInteger(key))return {page,layers:bank.Survey.frames[key][t.dir??2],pose:'Survey',key,floor:false};
   }
-  if(!(t.dead||t.prone||t.ko||t.downed))return;
+  if(!(t.dead||t.prone||t.ko||t.downed))return window.castMotion?.city(t,clip);
   const ending=t.dead&&takeFor(t);
   if(ending){
    const last=ending.frames.length-1;

@@ -3016,7 +3016,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
   if(t.dead){
     if(has3D){
       if(window.fieldMotion?.terminal(g,t,gx,gy,h,row))return;
-      const death=skin==='Vault'&&t.death;
+      const death=skin==='Vault'&&!t.prone&&!(t.ko>0)&&t.death;
       const ft=t.fallT??(death?.duration??1);
       const pose=death?maleMotion.shotPose(death,ft):maleMotion.ordinary(t,ft);
       const facing=death?death.heading:t.downDir??row;
@@ -4699,6 +4699,7 @@ function enemyAction(){
     const pending=rollCounter(kind),wind=kind==='claw'?.16:.25;
     const look=player.dir>0?1+player.row:4-player.row;
     const reaction=counterReaction(pending.hit,look,strikeView(f));
+    window.castMotion?.anticipate(kind);
     nextAction(kind,wind+.46,{attacker:f,wind,contact:false,pending,reaction});
     audio.play(kind);return;
   }
@@ -5370,6 +5371,7 @@ function unit(p,n){
   const [px,py]=footing20(x,y);
   const scale=h*(skin==='T51b'?1:.94);
   if(state.hp===0&&window.fieldMotion?.fallenPlayer?.(ctx,skin,row,px,py,scale))return;
+  if(window.castMotion?.hero(ctx,skin,row,pose,px,py,scale,index))return;
   drawCast(skin,row,pose,px,py,scale,true);
 }
 // Immutable atlas metadata. Frame coordinates are measured from the ground pivot.
@@ -6884,7 +6886,7 @@ function renderVitals(){renderVitalsCE16()}
 function renderSlot(){
  if(pack18)return;
  const id=handAction(state),attack=unarmed(id),info=goods[id],battle=inBattle();
- if(info?.weapon)window.actorTakes?.prepare(playerSkin(),id);
+ if(info?.weapon){window.actorTakes?.prepare(playerSkin(),id);window.castMotion?.hand(id)}
  const mode=attack&&currentMode(id),aimed=mode?.aimed;
  syncAttackMode();
  $('#slotart').innerHTML=attack?'':icon(id);
@@ -7386,7 +7388,8 @@ function inventory(selection,opts=null){
   });
   const pose=heldPose===undefined?(gun?maleMotion.idle(gun,0):0):(heldPose||0);
   const size=heldPose||maleMotion.authored(gun)?414:gun&&heldPose!==null?495:516;
-  castFrame(g,skin,angle,pose,220,605,size,state.appearance);
+  if(!window.castMotion?.inventory(g,angle,220,605,size,gun))
+   castFrame(g,skin,angle,pose,220,605,size,state.appearance);
   cv.dataset.armed=String(gun);
 
   cv.dataset.skin=playerSkin();cv.dataset.row=angle;
