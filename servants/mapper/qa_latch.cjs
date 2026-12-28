@@ -11,6 +11,17 @@ boot(async ctx=>{
  await check('cup')
  await ctx.snap('Latch-InGame')
  await f.waitForFunction(()=>document.querySelector('[data-th-idle]')?.currentTime>.1)
+ for(let i=0;i<2;i++){
+   await f.evaluate(()=>{
+     const idle=document.querySelector('[data-th-idle]')
+     if(!idle.loop||!idle.muted||idle.hidden||idle.paused)throw Error('Expected a playing, silent Latch listening loop')
+     idle.currentTime=idle.duration-.3
+   })
+   await f.waitForFunction(()=>{
+     const idle=document.querySelector('[data-th-idle]')
+     return !idle.hidden && !idle.paused && idle.currentTime>.05 && idle.currentTime<1
+   },null,{timeout:4000})
+ }
  await f.locator('.th-review').click()
  await check('cup')
  for(const [label,key] of [['water for','water'],['call you','name'],['in the Unity','unity'],['dipping room','door'],['Come with','road'],['better go','leave']]){

@@ -131,3 +131,9 @@ Keep the score silent from entry into a talking-head conversation until exit, in
 Pack a silent, closed-mouth `idle.mp4` next to the speech files. Match the neutral endpoints, shot, lighting and frame rate. Check the speech-to-idle transition and two loop boundaries. Halvorsen's 240-frame idle at 24 fps includes three blinks, eye motion and breathing. Legacy packs can still use a still image if no idle is supplied.
 
 The approved R07 build uses `HALVORSEN_R06_DIR=$HOME/artifacts/Fallout-Game/halvorsen-base/fit/rig07/review`. The variable describes the compatible manifest format. The Python mapper server also recognizes a private copy of the blank hardware frame at `servants/art/dialogue-private.webp`. Keep it out of Git. Without private art, the shared layout falls back to text labels and a plain backing.
+
+### Broken Hills and Gecko
+
+Latch R08 speaks at the Broken Hills barricade under ID `bh-latch`. Dottie R03 uses `g-dottie` in Gecko. Keep the seated R08 body motion, surface maps, cup grip and seven lines together. Dottie has five lines. Each portrait has its own silent listening loop.
+
+For private builds set `LATCH_R08_DIR` and `DOTTIE_R03_DIR` to the directories containing `frame.webp` and `review/`. With the standard Halvorsen R07 path above, the packer also detects sibling `latch/r08` and `dottie-v2/r03` production folders. Regenerate cached head scripts after changing the packs. Run `node servants/tools/qa_private_pack.cjs` with these settings and check both speaker IDs. The Frontier source server uses ignored packs in `servants/art/latch-private` and `servants/art/dottie-private` with the shared hardware frame. Run `qa_latch.cjs` and `qa_dottie.cjs` against that server for playback, two listening wraps, replay, exit and text fallback.

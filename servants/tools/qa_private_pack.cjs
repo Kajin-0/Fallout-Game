@@ -23,3 +23,28 @@ const window = {};
 vm.runInNewContext(src, { window });
 assert.equal(window.SERVANTS_TALKING_HEADS.halvorsen.lines[0].text, text);
 console.log('PASS private destinations and inline dialogue round trip');
+
+const {loadPrivateTalkingHeads} = require('./pack_singlefile.cjs');
+const regional = loadPrivateTalkingHeads();
+if (regional?.extra) {
+  const fs = require('node:fs');
+  const packed = {};
+  const script = serializePrivateTalkingHeads(regional);
+  assert(!script.includes('</script>'));
+  vm.runInNewContext(script, {window:packed});
+  const heads = packed.SERVANTS_TALKING_HEADS;
+  if (regional.halvorsen) assert(heads.halvorsen);
+  for (const [id, key, folder, count] of [
+    ['bh-latch','LATCH_R08_DIR','latch/r08',7],
+    ['g-dottie','DOTTIE_R03_DIR','dottie-v2/r03',5]
+  ]) {
+    if (!regional.extra[id]) continue;
+    const dir = process.env[key] || path.resolve(process.env.HALVORSEN_R06_DIR,'../../../..',folder);
+    const h = heads[id];
+    assert.equal(h.lines.length,count);
+    for (const [name,url] of [['idle',h.idle],...h.lines.map(l=>[l.id,l.voice])]) {
+      assert.equal(url,'data:video/mp4;base64,'+fs.readFileSync(path.join(dir,'review',name+'.mp4'),'base64'),name);
+    }
+    console.log('PASS packed voice and idle bytes',id,count);
+  }
+}

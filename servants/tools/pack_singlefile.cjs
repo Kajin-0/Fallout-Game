@@ -27,10 +27,30 @@ const mimeOf = f => {
 const toDataUrl = filePath => 'data:' + mimeOf(filePath) + ';base64,' + fs.readFileSync(filePath).toString('base64');
 
 function loadPrivateTalkingHeads(env = process.env) {
+  const primary = loadCouncilHead(env);
+  const extra = {};
+  const rig = env.HALVORSEN_R06_DIR && path.resolve(env.HALVORSEN_R06_DIR);
+  const base = rig && rig.endsWith(path.join(path.sep, 'halvorsen-base', 'fit', 'rig07', 'review')) && path.resolve(rig, '../../../..');
+  for (const [id, variable, folder, version] of [
+    ['bh-latch', 'LATCH_R08_DIR', 'latch/r08', 'r08'],
+    ['g-dottie', 'DOTTIE_R03_DIR', 'dottie-v2/r03', 'r03']
+  ]) {
+    const dir = env[variable] || (base && path.join(base, folder));
+    if (!dir || (!env[variable] && !fs.existsSync(path.join(dir, 'review/lines.json')))) continue;
+    const pack = loadCouncilHead({HALVORSEN_R06_DIR:path.join(dir, 'review')}, path.join(dir, 'frame.webp'));
+    const {frame, lit, idle, lines} = pack.halvorsen;
+    assert(idle, variable + ' requires review/idle.mp4');
+    extra[id] = {version, frame, lit, idle,
+      lines:lines.map(({id,text,clipIdx}) => ({id,text,voice:pack.clips[clipIdx]}))};
+  }
+  return Object.keys(extra).length ? {...(primary || {mode:'regional'}), extra} : primary;
+}
+
+function loadCouncilHead(env, frameOverride) {
   const r06Dir = env.HALVORSEN_R06_DIR;
   if (r06Dir) {
     const base = path.resolve(r06Dir);
-    const framePath = path.join(base, 'frame.webp');
+    const framePath = frameOverride || path.join(base, 'frame.webp');
     const litPath = path.join(base, 'lit.png');
     const manifestPath = path.join(base, 'lines.json');
     assert(fs.existsSync(framePath), 'Missing HALVORSEN_R06_DIR asset: ' + framePath);
@@ -107,6 +127,12 @@ function loadPrivateTalkingHeads(env = process.env) {
 const inlineText = value => JSON.stringify(value).replace(/</g, '\\u003c');
 
 function serializePrivateTalkingHeads(payload) {
+  const primary = serializeCouncilHead(payload?.mode === 'regional' ? null : payload);
+  if (!payload?.extra) return primary;
+  return primary + '\nObject.assign(window.SERVANTS_TALKING_HEADS ||= {},' + inlineText(payload.extra) + ');';
+}
+
+function serializeCouncilHead(payload) {
   if (!payload) return '';
   if (payload.mode === 'r06') {
     const h = payload.halvorsen;
