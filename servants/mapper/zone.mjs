@@ -1,6 +1,7 @@
 // The adapter provides the game's ordinary zone, grid, combatants and markers.
 // It never simulates walking, attack timing or damage in the editor.
-import {nearestSurvey} from './survey/grid.mjs'
+import {actorHeight,nearestSurvey} from './survey/grid.mjs'
+import {cameraFence} from './survey/camera.mjs'
 import {curtains} from './steam.mjs'
 import * as W from './world.mjs'
 import {activeLight,illuminate,nightCover} from './lighting.mjs'
@@ -116,13 +117,16 @@ export function passingPlace(scene){
 export function zoneFor(scene,visual,art) {
   const {map}=scene
   const zone={
-    id:'mapper-'+map.id,title:map.title.replace(/[&<>]/g,''),width:map.width,height:map.height,actorSize:148,
+    id:'mapper-'+map.id,title:map.title.replace(/[&<>]/g,''),width:map.width,height:map.height,actorSize:map.survey?actorHeight:148,
     start:[scene.start.x,scene.start.y],gridYStart:map.hexY,
     indoor:!!map.indoor,zoneActors:map.spatial?(map.actors||[]).map(actorSource):[],buildings:[],exits:[],walls:[],
     mapper:{}
   }
   const m=zone.mapper
-  if(map.survey)m.nearest=nearestSurvey()
+  if(map.survey){
+    m.nearest=nearestSurvey()
+    m.limitView=cameraFence(map)
+  }
   const mist=m.mist=map.steam?.length?curtains(map.steam):null
   function refresh(){
     m.cells=map.spatial?scene.allCells:scene.cells
@@ -175,12 +179,13 @@ export function zoneFor(scene,visual,art) {
       const group=scene.roofCells.get(W.address(map,t.goal||t))
       return !!group&&(m.reveal.get(group)??0)<.18
     }
+    const coverHeight=map.survey?125:94
     m.covered=(a)=>{
-      for(const e of scene.view(a.x,a.y-100,a.x,a.y)){
+      for(const e of scene.view(a.x,a.y-coverHeight-6,a.x,a.y)){
         const r=e.rect
         if((e.o.effectFlag||e.o.effectUnless)&&!W.visiblePiece(e.o,m.ambient?.().flags))continue
         if(e.p.flat || e.o.cutaway&&m.reveal.get(e.group)>.85)continue
-        if(a.x>=r.x&&a.x<=r.x+r.w&&a.y>=r.y&&a.y-94<=r.y+r.h&&a.y<depth(e,a))return true
+        if(a.x>=r.x&&a.x<=r.x+r.w&&a.y>=r.y&&a.y-coverHeight<=r.y+r.h&&a.y<depth(e,a))return true
       }
       return false
     }

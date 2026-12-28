@@ -72,7 +72,25 @@ class Archive:
         buf = self.read('proto/'+kind+'/'+name)
         ref, message, fid, radius, power, flags = struct.unpack_from('>6I',buf)
         sub = struct.unpack_from('>i',buf,32)[0] if kind in ('items','scenery') else -1
-        return dict(file=name, pid=ref, fid=fid, flags=flags, sub=sub, radius=radius, power=power)
+        return dict(file=name, pid=ref, message=message, fid=fid, flags=flags, sub=sub, radius=radius, power=power)
+
+    @lru_cache(None)
+    def messages(self, kind):
+        # The prototype's text base is independent of both art and PID.
+        table = ('item', 'crit', 'scen', 'wall', 'tile', 'misc')[kind]
+        key = f'text/english/game/pro_{table}.msg'
+        if key not in self.entries:
+            return {}
+        raw = self.read(key).decode('cp1252', errors='replace')
+        return {int(n): ' '.join(text.split()) for n,text in re.findall(
+            r'\{\s*(\d+)\s*\}\s*\{[^{}]*\}\s*\{([^{}]*)\}',raw)}
+
+    def description(self, pid):
+        index = self.proto(pid)['message']
+        if index in (0, 0xffffffff):
+            return '', ''
+        lines = self.messages(pid >> 24)
+        return lines.get(index, ''), lines.get(index+1, '')
 
     def art(self, fid):
         kind = KINDS[(fid >> 24) & 15]

@@ -168,6 +168,15 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     }
     lastWidth = w; lastHeight = h;
     pan = limit(pan, Math.min(offsetX, 0), Math.max(-offsetX, 0));
+    // Scroll stops are camera limits, independent of physical blockers.
+    // Keep pan in sync so reversing direction works on the very next tick.
+    const limitView = currentZone()?.mapper?.limitView;
+    if (limitView) {
+      const center = limitView(W / 2 - pan / sceneScale, cameraY22);
+      pan = limit((W / 2 - center.x) * sceneScale, Math.min(offsetX, 0), Math.max(-offsetX, 0));
+      cameraY22 = limit(center.y, visible / 2, H - visible / 2);
+      offsetY = h / 2 - sceneScale * cameraY22;
+    }
     if (offsetX < 0) offsetX += pan;
 
     world.style.transform = 'translate(' + offsetX + 'px,' + offsetY + 'px) scale(' + sceneScale + ')';
@@ -1440,8 +1449,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if (z.five && state.story) (state.story.visitedCity??={})[zoneId]=true;
     window.setWorldSize(z.width || 1672, z.height || 941);
     if (!window._userScaleOverride && typeof setSize === 'function') {
-      // The linked mapper keeps a constant actor scale. Do not paint the
-      // arriving map with the old actors, camera and entry point.
+      // A survey and a hand-built district can use different art scales.
       if (!z.mapper?.ground || armorSize !== (z.actorSize || 148)) setSize(z.actorSize || 148);
     }
 

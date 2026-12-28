@@ -2,6 +2,7 @@
 // Pure operations return data. The editor commits one history step per gesture.
 import * as W from './world.mjs'
 import * as D from './drafting.mjs'
+import {kitX,kitY} from './survey/grid.mjs'
 import {remap} from './references.mjs'
 import {ensure,short} from './project.mjs'
 const local={origin:[0,0]}
@@ -153,7 +154,7 @@ export function room(reg,{id='room',name='Room',width=4,depth=4,style='tin',floo
 export function insertPanel(m,reg,id,proto,interactive=false){
   const first=m.objects.find(o=>o.id===id),p=reg.get(proto),old=reg.get(first?.proto)
   ensure(p?.axis&&old?.axis===p.axis,'Choose a panel on this wall axis')
-  const [dx,dy]=p.axis==='u'?W.U:W.V
+  const [dx,dy]=W.axes(m)[p.axis==='u'?0:1]
   const consumed=[]
   for(let t=0;t<p.span;){
     const found=m.objects.find(o=>reg.get(o.proto).axis===p.axis&&o.x===first.x+dx*t&&o.y===first.y+dy*t)
@@ -183,6 +184,7 @@ export function capture(map,objects,id,name,withFloor=false,reg){
     localIDs.set(o.id,key);used.add(key)
   }
   const d={id,name,objects:[],floor:[]}
+  if(map.survey)d.survey=true
   for(const src of objects){
     const o=remap(structuredClone(src),localIDs,false)
     delete o.prefab
@@ -196,6 +198,14 @@ export function capture(map,objects,id,name,withFloor=false,reg){
   }
   return d
 }
+// Captured assemblies already use their source sheet's coordinates.
+// Convert relative anchors once, including in the placement ghost.
+export function assemblyParts(map,reg,d){
+  const from=d.survey??d.objects.some(o=>reg.get(o.proto)?.survey)
+  if(!!from===!!map.survey)return d.objects
+  const sx=from?1/kitX:kitX,sy=from?1/kitY:kitY
+  return d.objects.map(o=>({...o,x:o.x*sx,y:o.y*sy}))
+}
 export function instance(map,reg,d,point,options={}){
   const [u,v]=W.unproject(map,point).map(Math.round),base=W.project(map,u,v)
   const existing=new Set([...map.objects,...(map.actors||[]),...(map.exits||[])].map(o=>o.id))
@@ -207,7 +217,7 @@ export function instance(map,reg,d,point,options={}){
   }
   const instance=unique(taken,options.id||d.id.slice(0,32))
   ensure(W.validId(instance),'Invalid instance ID')
-  const objects=structuredClone(d.objects),ids=new Map(),rooms=new Map(),bundles=new Map()
+  const objects=structuredClone(assemblyParts(map,reg,d)),ids=new Map(),rooms=new Map(),bundles=new Map()
   for(const o of objects)ids.set(o.id,unique(existing,(instance+'-'+o.id).slice(0,56)))
   const groupFor=(dict,k,base)=>{
     if(!dict.has(k))dict.set(k,unique(taken,(instance+'-'+base+(dict.size+1)).slice(0,50)))

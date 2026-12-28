@@ -134,7 +134,8 @@ class Converter:
                     objects.append(dict(id='cap-'+str(i),x=x,y=y,proto=top,group=room[uv],
                                         solid=False,sight=False))
         counters = Counter()
-        positions = []
+        positions, scroll = [], set()
+        painted = set()
         for e in floor['objects']:
             index, pid, fid, sub, flags = (e[k] for k in ('hex','pid','fid','sub','flags'))
             kind = pid>>24
@@ -153,23 +154,29 @@ class Converter:
                                   data=e['detail'],source=uid))
                 if kind==5: continue
             if kind==5 and (pid&0xffffff)==12:
+                scroll.add(c)
                 counters['scroll']+=1
                 continue
             door = kind==2 and sub==0
             solid = not flags&0x10 and not flags&1
+            multi = bool(flags & 0x800)
+            occupied = (c, *touching(c)) if multi else (c,)
             shot = not flags&0x80000000
             flat = bool(flags&8)
             reg = self.frames.register(fid,e['dir'],0 if door else e['frame'],
                                        'walls' if door or kind==3 else 'props',pid,door,flat)
             if reg is None:
-                if solid: blocked.add(c)
-                if shot and not flags&1: opaque.add(c)
+                if solid: blocked.update(occupied)
+                if shot and not flags&1: opaque.update(occupied)
                 counters['control']+=1
                 continue
             if flags & 1:
                 counters['hidden']+=1
                 continue
             obj = dict(id=uid,x=x,y=y,proto=reg,solid=solid,sight=shot)
+            if multi:
+                obj['multiHex'] = True
+                counters['multiHex'] += 1
             if e['dx'] or e['dy']:
                 offset = [round(SX*e['dx']),round(SY*e['dy'])]
                 if abs(offset[0])<=128 and -520<=offset[1]<=128:
@@ -180,16 +187,22 @@ class Converter:
                 obj.update(door={'open':opened},label='Door')
                 obj.pop('solid')
                 obj.pop('sight')
-                if not opened: shut.add(c)
-            elif solid: blocked.add(c)
+                if not opened: shut.update(occupied)
+            elif solid:
+                blocked.update(occupied)
+                painted.update(occupied)
             if kind==0 and sub==1:
-                obj.update(container=True,label='Storage',examine='Dust in the hinges.')
+                label, note = self.dat.description(pid)
+                counters['containerNames' if label else 'missingContainerNames'] += 1
+                counters['containerNotes' if note else 'missingContainerNotes'] += 1
+                label = label[:48] or 'Container'
+                obj.update(container=True,label=label,examine=note or label)
             if e['light'][0]>0 and e['light'][1]>0 and counters['lamps']<96:
                 obj['lamp']=dict(radius=min(560,max(45,e['light'][0]*72)),color='soft',
                                  strength=round(min(.85,e['light'][1]/65536),3) or .1)
                 counters['lamps']+=1
             objects.append(obj)
-        pinmask = sorted(blocked - {((o['x']-75)//84,o['y']//32) for o in objects if o.get('solid')})
+        pinmask = sorted(blocked - painted)
         allowed = open_ground-blocked
         if not allowed-shut:
             raise ValueError('No open terrain')
@@ -246,7 +259,7 @@ class Converter:
             p['near']=sorted(nearby,key=lambda c: (point(c)[0]-point((i,j))[0])**2+
                             3*(point(c)[1]-point((i,j))[1])**2)[:8]
         meta=dict(source=Path(key).stem,index=data['map'],level=level,entry=data['entry'],
-                  pins=pinmask,opaque=sorted(opaque),ports=ports)
+                  pins=pinmask,opaque=sorted(opaque),scroll=sorted(scroll),ports=ports)
         document = dict(format='servants.map',version=1,kit=dict(id='turnout',version=1),
                         id=ref,title=title[:54]+' · '+str(level+1),width=W,height=H,origin=[OX,OY],
                         spatial=1,hexY=0,spawn=start,elevation=level,survey=meta,lighting=False,

@@ -148,6 +148,7 @@ export function validate(root,base){
   const sets=new Set()
   ensure(!root.assemblies||Array.isArray(root.assemblies)&&root.assemblies.length<=256,'Invalid assembly library')
   for(const a of root.assemblies||[]){
+    if('survey' in a)ensure(typeof a.survey==='boolean','Invalid assembly lattice')
     ensure(W.validId(a.id)&&!sets.has(a.id)&&short(a.name)&&Array.isArray(a.objects)&&a.objects.length<=500,'Invalid assembly')
     sets.add(a.id)
     const ids=new Set()

@@ -8,6 +8,12 @@ function canvas(w,h) {
   return c
 }
 const sx=84/32, sy=32/12
+// Original source tiles have complementary integer edges. The kit's
+// antialiased diamonds use the Mapper's half-pixel bleed on shared seams.
+function lay(g,img,x,y,source){
+  if(source)g.drawImage(img,x,y,80,36)
+  else g.drawImage(img,x-.625,y-.5,81.25,37)
+}
 const viewOf=g=>{
   const m=g.getTransform()
   return {x:-m.e/m.a,y:-m.f/m.d,r:(g.canvas.width-m.e)/m.a,b:(g.canvas.height-m.f)/m.d}
@@ -21,7 +27,7 @@ export function ground(scene,art){
   const canvasStub=canvas(1,1)
   const [x0,y0]=map.origin, w=384,h=288
   const index=new Map(),cache=new Map()
-  const scale=Object.values(map.terrain).some(id=>art.get(id)?.image.width===160)?2:1
+  const scale=Object.values(map.terrain).some(id=>art.get(id)?.image.width>80)?2:1
   for(const [uv,id] of Object.entries(map.terrain)){
     const [u,v]=uv.split(',').map(Number)
     const x=48*u+32*v,y=24*v-12*u-12
@@ -43,7 +49,7 @@ export function ground(scene,art){
       g.fillStyle='#100f0c';g.fillRect(0,0,w+2,h+2)
       for(const [x,y,id] of entries){
         const tile=art.get(id)
-        if(tile)g.drawImage(tile.image,x+1,y+1,80,36)
+        if(tile)lay(g,tile.image,x+1,y+1,scene.reg.get(id).survey)
       }
     }
     if(cache.size>=(scale>1?16:32))cache.delete(cache.keys().next().value)
@@ -123,14 +129,14 @@ export function tops(scene,art){
   }
   for(const part of groups.values()){
     const {x,y,r,b,tiles}=part
-    const scale=tiles.some(e=>e.p.coat)&&(r-x)*(b-y)<9e6?2:1
+    const scale=tiles.some(e=>e.p.coat||!e.p.survey)&&(r-x)*(b-y)<9e6?2:1
     const top=part.top=canvas(scale*Math.round((r-x)/sx),scale*Math.round((b-y)/sy))
     const g=top.getContext('2d')
     g.scale(scale,scale)
     g.imageSmoothingEnabled=false
     for(const e of tiles){
       const img=art.get(e.p.id)?.image
-      if(img)g.drawImage(img,Math.round((e.o.x-x)/sx),Math.round((e.o.y-ridge-32-y)/sy),80,36)
+      if(img)lay(g,img,Math.round((e.o.x-x)/sx),Math.round((e.o.y-ridge-32-y)/sy),e.p.survey)
     }
     part.w=r-x;part.h=b-y
     delete part.tiles

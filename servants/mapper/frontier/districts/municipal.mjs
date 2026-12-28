@@ -138,6 +138,7 @@ function configure(table,z,reg,art){
     const scene=W.compile({...src,objects},reg)
     const visual=R.artwork(scene,art)
     const zone=zoneFor(scene,visual,art)
+    if(m.survey)z.actorSize=zone.actorSize
     const live=z.mapper=zone.mapper
     live.ground=visual.base
     const resolve=()=>{

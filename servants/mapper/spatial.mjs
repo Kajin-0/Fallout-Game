@@ -4,7 +4,7 @@ export const channels = ['move','sight','shot','cover','sound','light','interact
 const opacity = new Set(['light','sound','cover'])
 const EPS=1e-7
 const check=(b,msg)=>{if(!b)throw Error(msg)}
-const point=p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&Math.abs(v)<=8192)
+const point=p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&Math.abs(v)<=32768)
 const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)
 const between=(a,b,c,d)=>Math.max(a,b)>=Math.min(c,d)&&Math.max(c,d)>=Math.min(a,b)
 
@@ -87,7 +87,7 @@ export function profile(e,physical) {
     if(tags.includes('fence')) Object.assign(flags,{sight:false,shot:false,damage:false,light:.08,sound:.04,cover:.12})
     else if(tags.includes('window')||tags.includes('glass'))
       Object.assign(flags,{sight:false,shot:false,damage:true,light:.28,sound:.32,cover:.32})
-    else if(!p.survey && solid && p.layer==='props' && e.rect.h<94)
+    else if(!p.survey && solid && p.layer==='props' && e.rect.h<94*(e.artY??1))
       Object.assign(flags,{sight:false,shot:false,damage:false,cover:.24,sound:.08,light:.20})
     if(o.sight!=null)flags.sight=o.sight
   }

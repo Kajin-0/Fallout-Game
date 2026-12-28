@@ -1,3 +1,4 @@
+import {actorHeight,kitX} from './survey/grid.mjs'
 import {finishes,composite} from './survey/finishes.mjs'
 import {ground as surveyFloor,tops as surveyRoofs} from './survey/surfaces.mjs'
 import {bankEdge} from './excavation.mjs'
@@ -346,7 +347,8 @@ export function drawPiece(g,e,art,cut=0,opacity=1,phase=0) {
     if(e.leaf)drawPiece(g,e.leaf,art,0,opacity*(1-cut))
     g.drawImage(img,x-1,y-1,w+2,h+2)
   } else if (e.p.layer==='roof') {
-    tile(g,img,{x,y:y+24})
+    if(w===210)g.drawImage(img,x,y,w,h)
+    else tile(g,img,{x,y:y+24})
   } else {
     if(e.o.cutaway)g.globalAlpha=opacity*(1-cut)
     g.drawImage(img,x,y,w,h)
@@ -394,9 +396,10 @@ export function roofAt(scene,actor,altitude=0) {
 export function overhead(scene,actor) {
   if(!scene.map.spatial)return roofAt(scene,actor,ROOF-26)
   const result=new Set()
-  if(scene.roofCells.size)for(const x of [actor.x,actor.x-13,actor.x+13]){
+  const side=scene.map.survey?13*kitX:13, height=scene.map.survey?actorHeight:148
+  if(scene.roofCells.size)for(const x of [actor.x,actor.x-side,actor.x+side]){
     const point={x,y:actor.y}
-    for(let h=4;h<=148;h+=18){
+    for(let h=4;h<=height;h+=18){
       const roof=scene.roofCells.get(address(scene.map,point,heightOfRoof(scene.map)-h))
       if(roof)result.add(roof)
     }
@@ -410,7 +413,7 @@ export function fascia(scene) {
   const bands=new Map()
   if(scene.map.spatial)for(const e of scene.groundObjects){
     if(!e.dx||!e.o.cutaway)continue
-    const gap=Math.ceil(ROOF-(e.rect.h-Math.abs(e.dy)))
+    const gap=Math.ceil(heightOfRoof(scene.map)-(e.rect.h-Math.abs(e.dy)))
     if(gap>2&&gap<=36)bands.set(e.group,Math.max(bands.get(e.group)||0,gap+3))
   }
   return bands
@@ -514,26 +517,27 @@ export function artwork(scene,art,previous) {
   const still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
   function drawRoof(g,{top,x,y,w=top.width,h=top.height},actor,fade) {
     if (!actor || !fade) return g.drawImage(top,x,y,w,h)
-    patch ??= surface(288,288)
-    const left=Math.round(actor.x)-144, upper=Math.round(actor.y)-207
+    const radius=scene.map.survey?192:144, span=radius*2
+    patch ??= surface(span,span)
+    const left=Math.round(actor.x)-radius, upper=Math.round(actor.y)-radius*23/16
     g.save()
     g.beginPath()
     g.rect(0,0,scene.map.width,scene.map.height)
-    g.rect(left,upper,288,288)
+    g.rect(left,upper,span,span)
     g.clip('evenodd')
     g.drawImage(top,x,y,w,h)
     g.restore()
     const temp=patch.getContext('2d')
-    temp.clearRect(0,0,288,288)
+    temp.clearRect(0,0,span,span)
     temp.drawImage(top,x-left,y-upper,w,h)
-    const soft=temp.createRadialGradient(144,144,61,144,144,143)
+    const soft=temp.createRadialGradient(radius,radius,radius*61/144,radius,radius,radius-1)
     soft.addColorStop(0,'black')
     soft.addColorStop(1,'transparent')
     temp.save()
     temp.globalCompositeOperation='destination-out'
     temp.globalAlpha=fade
     temp.fillStyle=soft
-    temp.fillRect(0,0,288,288)
+    temp.fillRect(0,0,span,span)
     temp.restore()
     g.drawImage(patch,left,upper)
   }

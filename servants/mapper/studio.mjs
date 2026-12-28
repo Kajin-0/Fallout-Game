@@ -571,8 +571,8 @@ export function workspace(api){
     }
     if(job?.type==='assembly'&&mouse){
       const d=job.blueprint,[u,v]=W.unproject(doc,mouse).map(Math.round),a=W.project(doc,u,v)
-      opts.ghosts=d.objects.filter(o=>kit.reg.get(o.proto).layer!=='roof'&&!o.cutaway)
-        .map(o=>W.describe({...o,x:o.x+a.x,y:o.y+a.y},kit.reg)).sort((a,b)=>a.anchor.y-b.anchor.y)
+      opts.ghosts=B.assemblyParts(doc,kit.reg,d).filter(o=>kit.reg.get(o.proto).layer!=='roof'&&!o.cutaway)
+        .map(o=>W.describe({...o,x:o.x+a.x,y:o.y+a.y},kit.reg,doc)).sort((a,b)=>a.anchor.y-b.anchor.y)
       opts.stroke=new Map((d.floor||[]).map(([i,j,k])=>[[i+u,j+v].join(','),k]))
     }
     opts.overlay=(g,z)=>{

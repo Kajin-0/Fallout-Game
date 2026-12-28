@@ -1,6 +1,6 @@
 // One reduced-resolution mask per live scene, in floor pixels. Only scattered
 // light is low frequency. Actors, plates and roofs retain their original detail.
-import {visiblePiece,address,clamp,contains,diamond,ROOF,unproject,U,V} from './world.mjs'
+import {visiblePiece,address,clamp,contains,diamond,ROOF,unproject,axes} from './world.mjs'
 import {surface,fascia} from './render.mjs'
 
 export const hues={honey:'255,173,71',cool:'96,210,222',soft:'255,226,162',red:'255,65,35'}
@@ -72,6 +72,7 @@ function glow(g,x,y,w,h,color,power){
 // can reach a walkable tile whose screen position falls on a closed roof.
 // Mask the beam in the image while preserving the ground rays used for fire.
 function covers(scene){
+  const [U,V]=axes(scene.map)
   const drops=fascia(scene),groups=new Map()
   for(const e of scene.roofs){
     if(!groups.has(e.group))groups.set(e.group,[])

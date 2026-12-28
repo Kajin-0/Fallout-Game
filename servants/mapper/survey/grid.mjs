@@ -1,6 +1,14 @@
 // The historical square and hex lattices share a projection. Never round
 // between the two, or accumulate a half-cell error at a long facade.
 export const A=[126,-32], B=[84,64], ridge=256
+// The kit's two pixels per source pixel become 84/32 horizontally
+// and 32/12 vertically. Registered frames already carry those dimensions.
+export const kitX=A[0]/96,kitY=B[1]/48
+export const actorHeight=Math.round(148*kitY)
+const ring=[[0,0],[-84,0],[84,0],[-42,-32],[42,-32],[-42,32],[42,32]]
+// Adjacent MultiHex lobes must also touch along a grazed shot line.
+const outline=[[0,-2],[42,-1],[42,1],[0,2],[-42,1],[-42,-1]]
+const large=ring.map(([x,y])=>outline.map(([u,v])=>[x+u,y+v*32/3]))
 const rib=[[0,-21],[42,-10],[42,10],[0,21],[-42,10],[-42,-10]]
 const cellKey=(i,j)=>i+','+j
 
@@ -21,9 +29,13 @@ export function markedPiece(o,reg) {
   const sight=!lifted&&!roof&&(o.sight??solid)
   let shapes=[]
   if(!roof&&(solid||sight||o.channels||p.channels||o.footprints)){
-    const local=o.footprints?.map(f=>f.poly)||[foot.length?
-      rib.map(([u,v])=>[u*foot[0]/42,v*foot[1]/21]):rib]
-    shapes=local.map(poly=>poly.map(([u,v])=>({x:x+u*scale,y:y+v*scale})))
+    if(o.multiHex&&!o.footprints){
+      shapes=large.map(poly=>poly.map(([u,v])=>({x:x+u,y:y+v})))
+    }else{
+      const local=o.footprints?.map(f=>f.poly)||[foot.length?
+        rib.map(([u,v])=>[u*foot[0]/42,v*foot[1]/21]):rib]
+      shapes=local.map(poly=>poly.map(([u,v])=>({x:x+u*scale,y:y+v*scale})))
+    }
   }
   return {o,p,anchor:{x,y},rect,dx:0,dy:0,foot,pivot,slope:0,solid,sight,shapes,
     leaf:null,group:o.group||'ground',invisible:lifted&&!original.opened}
@@ -54,7 +66,9 @@ export function lattice(map,entries){
     const i=Math.floor((o.x-75)/84),j=o.y/32
     if(e.solid&&e.p.survey&&!o.footprints&&!o.foot&&!o.scale&&Number.isInteger(j)&&
         o.x===75+84*i+42*(j&1)){
-      blocked.add(cellKey(i,j))
+      if(o.multiHex){
+        for(const [dx,dy] of ring)blocked.add(cellKey(Math.floor((o.x+dx-75)/84),j+dy/32))
+      }else blocked.add(cellKey(i,j))
       continue
     }
     for(const poly of e.shapes){

@@ -83,7 +83,7 @@ export function recenter(entry,mouse) {
   const p=whole(mouse)
   const pivot=[(p.x-r.x)/r.w,(p.y-r.y)/r.h]
   if (pivot.some(v=>v<0 || v>1)) throw Error('Pick a foot point within the image.')
-  if(o.onRoof)p.y+=W.ROOF
+  if(o.onRoof)p.y+=entry.rise??W.ROOF
   return {...o,...p,offset:[0,0],pivot}
 }
 
@@ -157,7 +157,7 @@ export function sweep(map,a,b,width,z=0) {
 export function wallRun(scene,p,start,end,free,zoom) {
   const a=place(scene,p,start,free,zoom)
   if(p.survey)return course(a,p,scene.reg,delta(end,start),point=>within(scene.map,point))
-  const v=p.axis==='u'?W.U:W.V
+  const v=W.axes(scene.map)[p.axis==='u'?0:1]
   const step={x:v[0]*p.span,y:v[1]*p.span}
   const d=delta(end,start)
   const projection=(d.x*step.x+d.y*step.y)/(step.x**2+step.y**2)

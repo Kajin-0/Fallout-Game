@@ -1,6 +1,6 @@
 // Pure map contract shared by the desktop mapper, Servants playtest and Node.
 // Coordinates are native floor pixels, independent of art resolution and camera.
-import {A,B,ridge,markedPiece,lattice,populate} from './survey/grid.mjs'
+import {A,B,ridge,kitX,kitY,markedPiece,lattice,populate} from './survey/grid.mjs'
 import {landmarks} from './frontier/districts/landmarks.mjs'
 import {checkObject, polygon, layers, blocker, contains, ray, paths, route, index} from './spatial.mjs'
 export {blocker,contains,ray,paths,route}
@@ -96,8 +96,8 @@ export function validate(map, reg) {
   require(validId(map.id) && typeof map.title === 'string' && map.title.trim() && map.title.length <= 64, 'Invalid map name or ID')
   if(map.survey)require(map.width===21840&&map.height===10400&&map.hexY===0&&
     map.origin?.[0]===327&&map.origin[1]===3589&&Array.isArray(map.survey.pins)&&
-    [map.survey.pins,map.survey.opaque||[]].every(list=>Array.isArray(list)&&list.length<=40000&&
-       list.every(c=>pair(c)&&c.every(n=>Number.isInteger(n)&&n>=0&&n<336))),
+    [map.survey.pins,map.survey.opaque||[],map.survey.scroll??[]].every(list=>Array.isArray(list)&&list.length<=40000&&
+       list.every(c=>pair(c)&&c[0]<256&&c.every(n=>Number.isInteger(n)&&n>=0&&n<336))),
     'Invalid survey boundary')
   require(Number.isInteger(map.width) && map.width >= 640 && map.width <= (map.survey?21840:4096) &&
           Number.isInteger(map.height) && map.height >= 480 && map.height <= (map.survey?10400:2560), 'Invalid map dimensions')
@@ -158,6 +158,7 @@ export function validate(map, reg) {
         (!change.broken||reg.get(change.broken)?.layer==='props'&&!reg.get(change.broken).flat)&&
         (dx!==0||dy!==0||change.broken),'Invalid alternate position or wreck on '+obj.id)
     }
+    if ('multiHex' in obj)require(p.survey&&p.layer!=='roof'&&typeof obj.multiHex==='boolean','Invalid MultiHex on '+obj.id)
     if ('label' in obj) require(typeof obj.label === 'string' && obj.label.length <= 48, 'Invalid object label')
     if ('group' in obj) require(validId(obj.group), 'Invalid room ID')
     if ('bundle' in obj) require(validId(obj.bundle), 'Invalid selection group')
@@ -296,19 +297,23 @@ export function describe(o, reg, map) {
   const {x,y} = o
   const [ox,oy] = o.offset || [0,0]
   const wall = p.layer === 'walls', roof = p.layer === 'roof'
-  const [vx,vy] = wall ? (p.axis === 'u' ? U : V) : [0,0]
+  // Catalog art and default feet are in the original Mapper basis. Pins,
+  // offsets and inspector overrides are already in this document's units.
+  const sx=map?.survey?kitX:1,sy=map?.survey?kitY:1
+  const [vx,vy] = wall ? axes(map||{})[p.axis==='u'?0:1] : [0,0]
   const dx = wall ? vx*p.span : 0, dy = wall ? vy*p.span : 0
   const anchor = {x:x+dx/2+(roof?80:0),y:y+dy/2+(roof?12:0)}
-  const z = roof || o.onRoof ? ROOF : 0
-  const scale=o.scale??1, w=p.width*scale, h=roof?72:scale*(p.height || p.width*p.pixels[1]/p.pixels[0])
-  const pivot = o.pivot || p.pivot, foot = (o.foot || p.foot).map(v=>v*scale)
-  const slope = o.slope ?? p.slope ?? (foot[0]>55 ? -.16 : 0)
+  const z = roof || o.onRoof ? heightOfRoof(map||{}) : 0
+  const scale=o.scale??1, w=p.width*scale*sx, h=roof?72:sy*scale*(p.height || p.width*p.pixels[1]/p.pixels[0])
+  const pivot = o.pivot || p.pivot
+  const foot = (o.foot || p.foot).map((v,i)=>v*scale*(o.foot?1:i?sy:sx))
+  const slope = o.slope ?? (p.slope ?? (foot[0]>55*sx ? -.16 : 0))*sy/sx
   const rect = {x:anchor.x+ox-w*pivot[0], y:anchor.y+oy-z-h*pivot[1], w, h}
   if (wall && p.overhang) {
     // F02 wall banks have individually measured transparent margins.
     // Expand their pick and render rectangles, keeping the logical joint fixed.
-    rect.x -= p.overhang[0]
-    rect.w += p.overhang[0] + p.overhang[1]
+    rect.x -= p.overhang[0]*sx
+    rect.w += (p.overhang[0] + p.overhang[1])*sx
   }
   const solid = o.channels?.move ?? o.solid ?? p.channels?.move ?? (wall || !!foot.length)
   const sight = o.sight ?? p.channels?.sight ?? (solid && !p.tags.includes('fence'))
@@ -319,10 +324,10 @@ export function describe(o, reg, map) {
     const spans = p.opening && (!o.door||o.door.open) ? [[0,p.opening[0]],[p.opening[1],1]] : [[0,1]]
     for (const [a,b] of spans) {
       // Narrow bands stop movement even when neither hex center lies in them.
-      shapes.push([[a,-6],[b,-6],[b,6],[a,6]].map(([t,d]) => ({x:x+dx*t,y:y+dy*t+d})))
+      shapes.push([[a,-6],[b,-6],[b,6],[a,6]].map(([t,d]) => ({x:x+dx*t,y:y+dy*t+d*sy})))
     }
   } else if (!roof && !o.onRoof) {
-    const [rx=20,ry=12] = foot
+    const [rx=20*sx,ry=12*sy] = foot
     shapes.push(Array.from({length: 10}, (_,i) => {
       const a = i*Math.PI/5, u = rx*Math.cos(a)
       return {x:x+u, y:y+ry*Math.sin(a) + slope*u}
@@ -332,9 +337,9 @@ export function describe(o, reg, map) {
   if(o.door&&!o.door.open){
     const [a,b]=p.opening
     const id=leafId(o,p),half=(reg.get(id)?.span||1)/2
-    if(reg.has(id))leaf=describe({id:o.id,proto:id,x:x+dx*((a+b)/2-half/p.span),y:y+dy*((a+b)/2-half/p.span)},reg)
+    if(reg.has(id))leaf=describe({id:o.id,proto:id,x:x+dx*((a+b)/2-half/p.span),y:y+dy*((a+b)/2-half/p.span)},reg,map)
   }
-  return {o,p,anchor,rect,dx,dy,foot,pivot,slope,solid:!o.onRoof&&solid,sight:!o.onRoof&&sight,shapes,leaf,group:o.group || 'bay'}
+  return {o,p,anchor,rect,dx,dy,foot,pivot,slope,artY:sy,rise:z,solid:!o.onRoof&&solid,sight:!o.onRoof&&sight,shapes,leaf,group:o.group || 'bay'}
 }
 
 // Only registered views can rotate a painted object. Preserve its floor pin.
@@ -457,7 +462,7 @@ export function changeDoor(scene,id,open,actors=[]) {
   if(open && e.o.door.locked)throw Error('Locked')
   if(open===e.o.door.open)return scene
   if(!open) {
-    const closed=describe({...e.o,door:{...e.o.door,open:false}},scene.reg)
+    const closed=describe({...e.o,door:{...e.o.door,open:false}},scene.reg,scene.map)
     const frame=layers([closed],scene.map).move
     if(actors.some(a=>a&&!a.dead&&blocker(frame,a,a.nextCell||a)))throw Error('Someone is in the doorway.')
   }
@@ -478,7 +483,7 @@ export function changeFixture(scene,id,actors=[]){
   const o=scene.ids.get(id)?.o
   require(o?.action?.change,'That has already moved.')
   const after=restoredObject(o,{fixtures:{[id]:true}})
-  const e=describe(after,scene.reg)
+  const e=describe(after,scene.reg,scene.map)
   e.physical=true
   const solid=layers([e],scene.map).move
   require(!blocker(scene.solids,o,after,id),'Clear the way first.')
