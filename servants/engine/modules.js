@@ -6660,7 +6660,7 @@ function prepareTexture(img,h) {
   g.drawImage(body,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#140f0b';g.fillRect(0,0,body.width,key);
   set.set(key,{body,shade});return set.get(key);
 }
-function renderScene16(dt=0){
+function renderScene16(dt=0,view){
  if(pack18&&modal.open)return;
  if(!art.cast||!state.combat||!player)return;
  ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
@@ -6739,7 +6739,7 @@ function renderScene16(dt=0){
    {y:maleMotion.corpseDepth(state.npcCombat?.[npcKey('processingGate','keeper')],npc.y),draw:()=>unit(npc,1)},{y:player.y,draw:()=>unit(player,0)},
    {y:!f.hp&&!inBattle()?-1:f.y-2,draw:scorpion}];
  if(apron){
-   apron.enqueue(actors,ctx,player,dt);
+   apron.enqueue(actors,ctx,player,dt,view);
    apron.sort(actors);
  }else actors.sort((a,b)=>a.y-b.y);
  actors.forEach(actor=>actor.draw());

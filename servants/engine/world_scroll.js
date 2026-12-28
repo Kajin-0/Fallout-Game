@@ -1223,6 +1223,15 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     else drawHex(pointer,'active');
   }
 
+  // Both the enlarged receiving yard and ordinary districts pan a
+  // world-sized canvas in CSS. Keep the same overscan for the next pan.
+  function visibleBounds(){
+    return sceneScale>0&&lastWidth>0&&lastHeight>0?{
+      x:-offsetX/sceneScale-188,y:-offsetY/sceneScale-144,
+      r:(lastWidth-offsetX)/sceneScale+188,b:(lastHeight-offsetY)/sceneScale+144
+    }:null;
+  }
+
   // Draw Y-sorted zone NPCs alongside the player on custom zones
   function drawCustomZoneScene(z, dt) {
     window.mapperViewport?.follow();
@@ -1239,13 +1248,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     // Collect player + companion + zoneActors and sort by feet Y for authentic Fallout 2 depth sorting
     const drawables = [{ y: player.y, actor:player, draw: () => unit(player, 0) }];
     drawables.push(...scenePieces);
-    // The game pans one map-sized canvas in CSS. Give the mapper the
-    // actual world bounds of this view, with overscan for the next pan.
-    if(z.mapper)z.mapper.enqueue(drawables, ctx, player, dt,
-      sceneScale>0&&lastWidth>0&&lastHeight>0?{
-        x:-offsetX/sceneScale-188,y:-offsetY/sceneScale-144,
-        r:(lastWidth-offsetX)/sceneScale+188,b:(lastHeight-offsetY)/sceneScale+144
-      }:null);
+    if(z.mapper)z.mapper.enqueue(drawables, ctx, player, dt, visibleBounds());
     if(z.mapper?.hidden)for(const m of zoneMarkers){
       const hide=m.kind==='actor'?window.unseenActor(m):z.mapper.hidden(m);
       if(m.el.hidden!==hide)m.el.hidden=hide;
@@ -1343,7 +1346,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       drawCustomZoneScene(z, dt);
       return;
     }
-    origRenderScene16(dt);
+    origRenderScene16(dt,visibleBounds());
     updateAndDrawRoofs(z, dt);
     if(!state.room)roofCursor(z);
     drawOutlines(z);
