@@ -129,8 +129,8 @@ preview, housing access and deliberate return checks.
 Set GATE_ANNEX_SAVE to a real Annex export to check the indoor draw list
 after import. A floor and clickable hotspot can coexist with a missing wall.
 
-For the Windows VC01-P02B ZIP, save Annex.cmd next to Install.cmd.
-After installation, stop the game and local server, run Annex.cmd and
-confirm the change. This offline step backs up the module and inventory,
-then verifies the exact result. Run Annex.cmd again to undo that step
-before using Rollback.cmd. A build from the current source includes it.
+For corrected M01 on Windows use **VC01-P02B-Complete** alone. Close the
+game and server. Put the extracted folder beside M01.cmd and run its
+Install.cmd. It includes the Annex correction. Keep the folder for
+Rollback.cmd. Preserve older patch backups. A verified current game
+needs no changes. See the [private build procedure](../../tools/updates/README.md).

@@ -1,0 +1,31 @@
+VC01-P02B Complete    |    Windows    |    Offline update for corrected M01
+
+Includes the P02A foreground repair, P02B and the final Annex correction.
+Use this folder alone. Do not run earlier installers or Annex.cmd afterward.
+
+1. Close the game tab and stop the server with Ctrl+C.
+2. Extract the ZIP. Place the whole VC01-P02B-Complete folder beside M01.cmd.
+   The path should end in M01\VC01-P02B-Complete\Install.cmd.
+3. Double-click Install.cmd. Read the detected version, type Y and press
+   Enter. Let both checks finish. Keep this folder and its Backup.
+4. Launch M01.cmd as usual. Press Ctrl+F5 if needed. Keep your existing
+   browser profile, host and port to see your local saves.
+
+Corrected M01 and P02A are supported, as is P02B before the Annex fix.
+If you already have the final Annex fix, verification reports that your
+files are current. No further installation or backup is needed.
+
+To undo this update, close the game and server. Run Rollback.cmd from the
+same folder and confirm Y. Your previous version is restored and verified.
+The used backup remains in a Restored- folder. If Install.cmd made no
+changes, there is no new rollback point. Preserve any earlier patch folders.
+
+If a check fails, read the exact path and error. Do not force installation.
+A damaged patch needs a fresh extraction. Leave existing backups in place.
+For a write failure the installer attempts to restore the starting files.
+For interrupted power or incomplete recovery, do not launch or mix updates.
+Keep Backup, its Rollback.txt record and the error message for recovery.
+
+Uses built-in Windows PowerShell 5.1 and the installed WorldMapper verifier.
+No change to system execution policy, network, editor or extra download
+is required. The original game revision label remains the M01 base.
