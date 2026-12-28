@@ -1,5 +1,7 @@
 # World Mapper 4.0 · The Northern Frontier
 
+**[M01 · Local survey workflow](survey/README.md)** covers the private geography import, source comparison, editable 2274 project and separate save shelves. Use `M01` for the campaign, `Edit-M01` for its maps and `Survey` for isolated inspections.
+
 **[F05 · Four towns](frontier/FOUR-TOWNS.md)** opens the revised settlement project. Choose **Open → F05 · Four towns** or use `/mapper/?edit=f05`. Play the campaign at `/mapper/frontier.html?f05=1`. Both use separate storage from the earlier layout.
 
 Open the editor at `/mapper/` on the local server. **Open → The Northern Frontier** loads the connected regional documents. **F4** opens the [regional desk](AUTHORING.md#regional-desk). **Open → Latchwater** composes a three-map agricultural example. To play the regional game from intake go to `/mapper/frontier.html`. The map editor and disposable F5 session keep their own work separate from that journey.

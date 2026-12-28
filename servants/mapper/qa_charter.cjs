@@ -455,7 +455,7 @@ boot(async ctx=>{
       const text=await pane.innerText()
       assert.doesNotMatch(text,/\bVoss\b|Marjorie Haskell/i)
       if(record.field.visit.flags['co-key']==='Voss'&&/^Escrow$/i.test(await pane.locator('h2').innerText())){
-        assert.match(text,/Haskell took the controlling interest/)
+        assert.match(text,/Haskell took the controlling stake\./)
         await show('co-signer')
       }
       const name=await pane.locator('h2').innerText()

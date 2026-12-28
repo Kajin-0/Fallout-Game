@@ -1,0 +1,92 @@
+# Local survey workflow
+
+**Play** the private installation with `M01`. Choose `Edit-M01` to edit the
+same assembled project. Choose `Survey` to inspect a source level without
+a campaign record. Windows launchers use the same names with `.cmd`.
+Linux uses `./M01`. A loopback server must serve the game, including artwork,
+aliases and installed media. The Python fallback is `python3 Launch.py --m01`
+with `--edit-m01` and `--survey` as alternatives.
+
+## Three different records
+
+* The local importer creates one project per input stream. Select a floor
+  from the developer shelf. A jump moves only the inspection actor. A
+  **Survey return** is an explicit inspection aid at a one-way landing.
+  The importer never evaluates scripts or turns an archived person or
+  container into a new campaign character or loot source.
+* **2274** opens a working map with the original campaign IDs, dialogue,
+  items and exit requirements. The project assembles against one exact
+  prepared Charter digest. The previous edition remains available through
+  `F06`. Export a journey before changing editions. Import old journeys
+  through F7. Original records are validated before positions are mapped.
+  Inventory, time and witness receipts keep their values. A position that
+  cannot be placed safely must fail visibly.
+* **World Mapper** keeps drafts and project JSON separate from journeys.
+  Select a floor under World. Hold **Source** or **F8** to compare the
+  unedited floor at the same zoom. Release to return. Use **R** for roofs,
+  **C** for collision, **P** for paths, **F7** to change physical layers,
+  **F5** to rehearse or return. Roof tiles can also block the outdoor wind
+  under World settings. Use **Ctrl+Shift+S** to export a separate project
+  before regenerating the kit. Reopen a draft with Import. New conversions
+  never merge hand edits into new source geometry automatically.
+
+## Rebuild in a new private directory
+
+Use a fresh copy of the approved base kit with its prepared Charter project,
+catalog, thumbnails and art. Keep a second copy of the original inputs.
+Use Python 3 with Pillow and NumPy plus Node. The checked conversion used
+Python 3.13, Pillow 12.1 and NumPy 2.4. Run from `servants/mapper`.
+
+Set `KIT` to the new kit, `D` to the authorized local archive, `PACK` to
+the supplied remaster ZIP, `R` to private review receipts and `V` to a
+new private working directory. Locations, numbered guide annotations,
+layout bindings and media stay outside the repository. The binding recipe
+requires the matching private receipts. A public checkout alone can run
+the format reader but cannot reproduce a private campaign.
+
+```sh
+export S="$PWD" A="$KIT/survey" KIT
+mkdir -p "$V"
+test ! -e "$A" || exit 1
+python3 survey/convert.py "$D" "$A" "$V"
+python3 survey/joins.py "$KIT" "$V"
+python3 survey/labels.py "$PACK" "$KIT" "$R/lettering.json" "$V/labels.json"
+python3 survey/labels.py "$PACK" "$KIT" "$R/lettering.json" "$V/wide.json" --chains
+python3 survey/register.py "$D" "$PACK" "$KIT" "$V" "$V/labels.json" "$R/accepted-adjustments.json" "$V/verified.json" "$V/links.json" --apply
+python3 survey/infill.py "$D" "$PACK" "$KIT" "$V" "$V/wide.json" "$V/verified.json" "$R/accepted-adjustments.json" "$V/coats.json" --wings --apply
+python3 survey/cycles.py "$D" "$A" "$V" "$R/cycles.json"
+node "$R/resettlement.mjs"
+node survey/weave.mjs "$KIT" "$R/placement.json" "$V/stitch.json"
+node survey/check-edition.mjs "$KIT" > "$V/edition.json"
+node survey/test.mjs "$KIT" > "$V/levels.json"
+node survey/test-drafts.mjs "$KIT"
+node survey/circulation.mjs "$KIT" > "$V/doors.json"
+python3 survey/report.py "$KIT" "$V" "$V/verified.json" "$V/coats.json" "$V/tables"
+```
+
+The level report separates empty floors, geometry, walls and recorded
+crossings. Check the unsupported ports table before adding any return.
+The circulation test opens physically approachable leaves in waves. It
+cannot approve quest gates or guarantee NPC traffic in a busy room.
+Material receipts distinguish verified registrations, source frames and
+unresolved matches. One painted piece can serve several definitions.
+Counting definitions or repeated placements as new art overstates coverage.
+
+For a fresh private distribution, retain its packed actor, identity, sound
+and frame banks. Apply the approved aftermath installer once to a compatible
+pre-upgrade stage. Run the [private dialogue installers](../../../docs/talking-heads.md)
+for the approved R05 Escrow and R04 courier takes on that stage. Preserve
+the dialogue frame they share. Rebuild both native launchers and check
+the Python fallback before creating the final inventory.
+Run `node survey/dependencies.mjs "$GAME"` on the installation for the
+per-floor scenery files and hashes. The stock region manifest and this
+supplement have different scopes. Actor motion pages are accounted for
+separately. Check the extracted copy with `WorldMapper --verify`.
+
+With Playwright and Chromium, set `GATE_PROOF` outside Git, set
+`CHROME_BIN` if needed and pass the launcher's loopback URL ending in
+`/mapper/` as the first argument to `qa_survey_compare.cjs`,
+`qa_survey_machines.cjs` and `qa_survey_fire.cjs` using Node. Set
+`GATE_M01_TEST=1` for campaign checks, including
+`../tools/aftermath/qa_live_stacks.cjs`. The fire check controls its die
+roll and initial equipment. Keep it separate from ordinary journeys.
