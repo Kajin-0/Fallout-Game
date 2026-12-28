@@ -1583,7 +1583,7 @@ function protection(s,id=s.armor){
   const effAg=typeof effectiveStat2274==='function'?effectiveStat2274('agility',s):(s.profile?.agility??10);
   const rawSt=typeof baseStrength2274==='function'?baseStrength2274(s):(s.baseStrength??5);
   const baseAC=(typeof hasTrait21==='function'&&hasTrait21('kamikaze',s?.profile))?0:effAg;
-  return {ac:baseAC+(a?.ac??0)+dodge,dt:a?.dt??0,dr:Math.min(90,(a?.dr??0)+tough+psychoDr),
+  return {ac:baseAC+(a?.ac??0)+dodge,dt:(a?.dt??0)+(s.story?.reclamation_clamp==='leg'?1:0),dr:Math.min(90,(a?.dr??0)+tough+psychoDr),
     strength:Math.min(10,Math.max(1,rawSt+(a?.st??0)))};
 }
 function playerSkin(){return goods[state.armor]?.skin || 'Vault'}
@@ -5039,6 +5039,15 @@ function makeImpact(a){
       extra+=' They stumble and lose 2 AP!';
     }
   }else if(!mine&&hit.hit){
+    function hurtLimb2274(limb){
+      if(limb==='leg'&&state.story?.reclamation_clamp==='leg'){
+        extra+=' Your clamp takes the blow.';
+        return;
+      }
+      state.crippled=limb;
+      spawnFloat16(player,limb==='eye'?'EYE DAMAGE!':'CRIPPLED!','fumble');
+      extra+=' '+(limb==='eye'?'Your eyes are damaged (−40% accuracy)!':'Your '+(limb==='arm'?'right arm':'right leg')+' is crippled!');
+    }
     if(hit.damage===0){
       audio.play('armorClang');
       extra+=' Your armor absorbs the blow.';
@@ -5047,16 +5056,12 @@ function makeImpact(a){
       if((a.kind==='sting'||a.radSting)&&applyPoison16(hit.critical?4:2))extra+=' You feel poison coursing through your veins.';
       if(hit.critical&&hit.damage>=6&&!state.crippled&&Math.random()<.5){
         const rollLimb=Math.random();
-        state.crippled=rollLimb<.35?'arm':rollLimb<.72?'leg':'eye';
-        spawnFloat16(player,state.crippled==='eye'?'EYE DAMAGE!':'CRIPPLED!','fumble');
-        extra+=' '+(state.crippled==='eye'?'Your eyes are damaged (−40% accuracy)!':'Your '+(state.crippled==='arm'?'right arm':'right leg')+' is crippled!');
+        hurtLimb2274(rollLimb<.35?'arm':rollLimb<.72?'leg':'eye');
         renderStatus16();
       }
     }else if(hit.critical&&hit.damage>=9&&!state.crippled&&Math.random()<.35){
       const rollLimb=Math.random();
-      state.crippled=rollLimb<.38?'arm':rollLimb<.74?'leg':'eye';
-      spawnFloat16(player,state.crippled==='eye'?'EYE DAMAGE!':'CRIPPLED!','fumble');
-      extra+=' '+(state.crippled==='eye'?'Your eyes are damaged (−40% accuracy)!':'Your '+(state.crippled==='arm'?'right arm':'right leg')+' is crippled!');
+      hurtLimb2274(rollLimb<.38?'arm':rollLimb<.74?'leg':'eye');
       renderStatus16();
     }
   }

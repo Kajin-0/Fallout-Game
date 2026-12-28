@@ -513,6 +513,21 @@
         }
         return hold
       },
+      reread:()=>{
+        const {dt}=protection(state)
+        state.dt=dt
+        renderStatus16()
+      },
+      breachReady:()=>{
+        const id=handAction(state),w=goods[id]?.weapon
+        return w?.skill==='bigGuns'&&!inBattle()&&!armLocked(id)&&weaponState(id).rounds>=(w.burst||1)
+      },
+      fireBreach:()=>{
+        const id=handAction(state),w=goods[id].weapon,bank=weaponSfx2274(id)
+        weaponState(id).rounds-=w.burst||1
+        audio.play(w.burst&&bank.burst||bank.fire)
+        update('The range mounting comes apart.')
+      },
       readyRound:()=>{
         const id=handAction(state);
         return !!goods[id]?.weapon?.capacity&&!armLocked(id)&&weaponState(id).rounds>=1&&!inBattle();

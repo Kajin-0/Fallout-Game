@@ -135,7 +135,8 @@ export function returns(x,node,source,id){
   if(r.relays[part]||f['off-'+part])return close('The lamp reads OUT. Air comes through the hole in the shield.')
   const circuits=feeds(x),surge=circuits.length<=2
   const grace=!!(f['bailiff-free']&&!f.salute)
-  const free=grace||f.oath&&!f.struck
+  const hesitation=!grace&&x.t.reclamation_clamp==='leg'&&!f['scanner-hold']
+  const free=grace||hesitation||f.oath&&!f.struck
   const hard=f.barrier===part
   const heat=(hard?8:4)*(surge?2:1)
   const work=(label,mode,dam=0)=>{
@@ -144,13 +145,14 @@ export function returns(x,node,source,id){
     const next=leads.find(p=>p!==part&&circuits.includes(p))
     const gate=next&&awakened
     return act(label,{['off-'+part]:mode,barrier:gate?next:false,struck:awakened,
-      ...grace&&{salute:true},...gate&&!f.spared&&{['guard-'+next]:true},
+      ...grace&&{salute:true},...hesitation&&{'scanner-hold':true},...gate&&!f.spared&&{['guard-'+next]:true},
       ...strikes&&{'shot-breaker':part}},null,{harm:dam,
       note:gate?'Canister under '+lamps[next]+'. '+(surge?'Two arms winding up.':'Keep behind the rail.'):
         next?'The glass opens. No fire order.':'No reinforcement line. The Chief still has fuel. Cut the coupler.'})
   }
   return say(text('Return · '+lamps[part]+'  /  '+circuits.length+' shutters. The cutout arm is pinned.',
     grace?'“UNIT BAILIFF-7. ACCOUNT CURRENT. STAND BY.” The camera bows once.':
+      hesitation?'“PARTIAL MUNICIPAL PROPERTY.” The scanner hangs up for one return.':
       free?'“TENANT.” The flamer stays up. It’s watching your gun.':
       (hard?'Canister under the footboard. ':'')+(surge?'Two flamer heads coming round.':'The cab whistles once before each sweep.'),
     keyholder(x)?'The command key opens the console to the east. It won’t stop a flame.':'The coupling is behind the last shutter.'),

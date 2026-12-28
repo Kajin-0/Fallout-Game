@@ -184,5 +184,67 @@ exports.legs=function({ctx,n,reset,p,assert,pass,here,use,exit,save,trip,show,re
       pass('Two distinct consignments, taken cut.',q.state.caps)
     }
   }
-  return {klamath,den,hills,reno}
+  const depot=async()=>{
+    if(here()==='reno'){
+      await exit('commercial')
+      await use('part-box','shipping address','Leave')
+      await save('signal')
+    }
+    if(here()==='commercial'){
+      await trip('depot','sentry')
+      await save('field')
+    }
+    if(here()==='sentry'){
+      await show('range')
+      await use('part-drain','three days','Pull up')
+      await exit('grate')
+      await use('part-gate','link')
+      await exit('scales-in')
+      await use('part-signal','Keep')
+      await use('part-take','read')
+      await exit('wrist')
+      await use('part-beacon','Take')
+      await save('parts')
+    }
+    if(here()==='wrist'){
+      await exit('bullet')
+      await use('part-lamp','Trip')
+      await exit('discharge')
+      await use('part-vat','Read')
+      await exit('sorting')
+      await exit('triage')
+      await save('exam')
+    }
+    if(here()==='triage'){
+      await field().use('part-split')
+      await show('clamp')
+      await field().pick(/inches. Sign|own measurement/i)
+      await field().pick('Leave')
+      await field().idle()
+      await use('part-view','raise')
+      await exit('reprint')
+      await use('part-film','Thread','#frame','Take the box')
+      const q=await save('box')
+      assert(q.state.story.sad_triage_blackbox&&q.state.story.reclamation_clamp==='leg')
+      assert(q.state.dt>=1)
+      pass('Drain, brain, surgery and test footage.',q.state.dt)
+    }
+    if(here()==='reprint'){
+      await exit('triage')
+      await exit('sorting')
+      await exit('bullet')
+      await exit('war-room')
+      await use('part-safe','both packets')
+      await exit('scales-in')
+      await exit('striae')
+      await show('crossing')
+      await exit('sentry')
+      await save('unposted')
+    }
+    if(here()==='sentry'){
+      await trip('reno','reno')
+      await save('tapes')
+    }
+  }
+  return {klamath,den,hills,reno,depot}
 }

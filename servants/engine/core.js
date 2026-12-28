@@ -1333,7 +1333,9 @@ function effectiveStat2274(stat, s = state) {
   const armorSt = stat === 'strength' && typeof goods === 'object' ? (goods?.[s?.armor]?.st ?? 0) : 0;
   const shadesCh = stat === 'charisma' && (s?.bag?.mirroredShades > 0) ? 1 : 0;
   const base = stat === 'strength' ? (baseStrength2274(s) + armorSt) : (p[stat] ?? 5);
-  return Math.max(1, Math.min(10, base + chem + shadesCh));
+  const charter = stat === 'charisma' && s?.story?.reclamation_clamp === 'leg' ? -1 :
+    stat === 'luck' && s?.story?.loadedDice ? 1 : 0;
+  return Math.max(1, Math.min(10, base + chem + shadesCh + charter));
 }
 window.effectiveStat2274 = effectiveStat2274;
 
@@ -2780,7 +2782,8 @@ function defenseForType2274(target, dmgType = 'normal', fallbackDT = null, fallb
     const tough = (typeof perkRank2274 === 'function' ? perkRank2274('toughness', state) : 0) * 10;
     const psycho = type === 'normal' && typeof chemMod2274 === 'function' ? chemMod2274('dr', state) : 0;
     const pair = a?.resist?.[type];
-    if (pair) return { dt: pair[0], dr: Math.min(90, Math.max(0, pair[1] + tough + psycho)) };
+    if (pair) return { dt: pair[0] + (state.story?.reclamation_clamp === 'leg' ? 1 : 0),
+      dr: Math.min(90, Math.max(0, pair[1] + tough + psycho)) };
     const dt = fallbackDT ?? state?.dt ?? (a?.dt ?? 0);
     const dr = fallbackDR ?? state?.dr ?? Math.min(90, (a?.dr ?? 0) + tough + psycho);
     return { dt, dr: Math.min(90, Math.max(0, dr)) };

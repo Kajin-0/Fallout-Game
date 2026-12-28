@@ -54,6 +54,10 @@ export function verifyCourse(record){
   if(f['bh-met']||f['latch-road']||f['paid-latch']||t.latch_joined)ensure(f['bh-clear']&&f['bh-relieved']&&
     f['bh-met']&&f['bh-split']&&f['bh-delivered']&&!!f['latch-road']===!!t.latch_joined&&
     (!f['paid-latch']||f['latch-road']&&f['bh-gate-down']),'Early invitation')
+  if(k['black-box']||t.sad_triage_blackbox)ensure(k['black-box']&&t.sad_triage_blackbox&&
+    f['sad-record']&&f['sad-lab']&&f['sad-lift']&&f['sad-inside']&&f['work-depot']&&f['sad-film']&&v.rewards['sad-film'],'No Depot footage')
+  if(k['sad-brace']||t.reclamation_clamp)ensure(k['sad-brace']&&t.reclamation_clamp==='leg'&&
+    f['sad-lab']&&f['work-depot']&&['exact','shaken'].includes(f['sad-fit']),'Unfitted clamp')
   if(f['made-cut']||t.fullBroker)ensure(t.fullBroker&&t.brokerWrit&&f['made-cut']&&v.rewards.made&&
     f['cut-due']&&(v.rewards['sell-dock']||v.rewards['sell-washer'])&&t.soldHands,'Unlicensed auction')
   if(f['lot-done'])ensure(v.journal.piano?.state==='done'&&!!f['people-out']!==!!f['dock-bill']&&
