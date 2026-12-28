@@ -18,6 +18,13 @@ const checked=new Set()
 for(const p of parts){
   for(const file of [p.art,p.sheet&&'survey/banks/'+p.sheet[0]].filter(Boolean))assert(existsSync(join(base,file)),file)
   if(p.opened)assert(reg.has(p.opened))
+  if(p.loop){
+    const {rate,count,art}=p.loop
+    assert(p.layer==='props'&&rate>=1&&rate<=12&&count>1)
+    const buffer=readFileSync(join(base,art))
+    assert.equal(buffer.readUInt32BE(16),count*p.pixels[0])
+    assert.equal(buffer.readUInt32BE(20),p.pixels[1])
+  }
 }
 for(const site of sites){
   const root=roots.get(site.id)

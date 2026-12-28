@@ -131,7 +131,7 @@ export function zoneFor(scene,visual,art) {
     m.reveal=visual.reveal
     m.lighting=activeLight(scene)
     if(map.watch)m.nightCover=target=>nightCover(scene,target,m.ambient?.())
-    if(visual.base.underlay)m.underlay=visual.base.underlay
+    if(visual.base?.underlay)m.underlay=visual.base.underlay
     m.enqueue=(list,ctx,hero,dt,frame)=>{
       m.frame=frame
       visual.enqueue(list,ctx,hero,dt,false,frame,m.ambient?.().flags||null)
@@ -163,7 +163,7 @@ export function zoneFor(scene,visual,art) {
       }
       if(m.display)diagnostic(ctx,scene,1,m.display,actor.cell,W.occupancy(scene,m.actors()))
     }
-    m.animating=()=>mist?.live||[...m.reveal.values()].some(v=>v>0&&v<1)||[...visual.behind.values()].some(v=>v>0&&v<.98)
+    m.animating=()=>visual.advanceDue?.()||mist?.live||[...m.reveal.values()].some(v=>v>0&&v<1)||[...visual.behind.values()].some(v=>v>0&&v<.98)
     m.actors=()=>[]
     m.path=(a,b,blocked)=>W.route(a,b,{blocked,occupied:W.occupancy(scene,m.actors())})||[]
     m.talk=(actor,start)=>W.approach(scene,actor,start,W.occupancy(scene,m.actors()))
