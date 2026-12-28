@@ -148,6 +148,17 @@ This view checks regional IDs, positions, stock and occupancy before drawing any
 - **Image** exports the current editorial viewport, or the map at its own resolution with selected roof and light settings. Native export keeps hidden layers hidden and omits editorial markers.
 - The regional archive uses IndexedDB. It keeps a manual save, previous save, working draft and a recovery copy when changing a dirty project. A stale second writer must export its JSON and reload. Browser storage can be cleared or restricted. Keep external project exports and campaign saves separately.
 
+The full kit adds 62 editable shells in twelve material groups. Try `customs`, `river`, `crib` and `tipple` for the inspection scale, twin cooling wells, seed loft and mine signal. The [street plans](../../docs/frontier/f05.md) explain the function behind each silhouette. Drop the whole building first, walk the ground, then fit an existing service, conversation or route using the local IDs. A stamp alone never issues permits or creates stock. Repeated instances have independent doors and roof groups.
+
+For a local CLI example, run `node cli.mjs create yard.json --kit "$KIT"`, save these edits in `build.json`, then run `node cli.mjs edit yard.json build.json house.json --kit "$KIT"` and `node cli.mjs validate house.json --kit "$KIT"`.
+
+```json
+[
+  {"op":"spawn","map":"new-yard","cell":[3,14]},
+  {"op":"assembly","map":"new-yard","at":[0,2],"pattern":"block-river"}
+]
+```
+
 Under **Build**, filter assemblies by name or an included asset. Add a furnished room with a front entrance, then Ctrl-click to change one piece or add a light. The inspector splits props into interior and exterior using the floor beneath their anchor. A roof attachment belongs to the exterior. Eye and lock controls also govern picking, moves and undo. These are editor views. F5 still uses all physical layers.
 
 **Build → + Road** lays cross sections around tile centers. Click turns and press Enter. The longer axis goes first by default. Change the center and shoulders independently. Existing roofed rooms keep their floors. Check uncovered patios by eye. For an ordinary single-material stroke use the terrain shelf.

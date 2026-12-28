@@ -3,6 +3,8 @@ import {readFileSync} from 'node:fs'
 import * as W from './world.mjs'
 import * as B from './construction.mjs'
 import * as X from './project.mjs'
+import {rooms} from './frontier/districts/rooms.mjs'
+import {landmarks} from './frontier/districts/addresses.mjs'
 import {collection,materials} from './frontier/districts/blocks.mjs'
 const reg=W.prototypes(JSON.parse(readFileSync(process.argv[2]+'/catalog.json')))
 const palette=collection(reg)
@@ -11,7 +13,15 @@ else {
   assert.equal(Object.keys(materials).length,12)
   assert.equal(new Set(palette.map(b=>b.id)).size,palette.length)
   assert.equal(new Set(palette.map(b=>b.family)).size,12)
-  assert(palette.length>=30)
+  assert.equal(Object.keys(landmarks).length,12)
+  assert.equal(Object.keys(rooms).length,20)
+  assert.equal(palette.length,62)
+  assert.equal(new Set(palette.map(b=>b.name)).size,62)
+  for(const id of Object.keys(landmarks)){
+    const model=palette.find(d=>d.id==='block-'+id)
+    assert(model.objects.some(o=>o.onRoof&&o.group==='shell'))
+    assert(new Set(model.floor.map(p=>p[2])).size>=2)
+  }
   const failures=[]
   for(const item of palette){
     const [width,depth]=item.size

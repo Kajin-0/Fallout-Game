@@ -11,6 +11,7 @@ import * as X from './project.mjs'
 import * as B from './construction.mjs'
 import * as D from './drafting.mjs'
 import * as Fit from './fit-out.mjs'
+import {collection} from './frontier/districts/blocks.mjs'
 import {village} from './village.mjs'
 import {replaceIn} from './edit-index.mjs'
 
@@ -36,7 +37,7 @@ export function apply(source,base,ops){
       }
       case 'room':
       case 'assembly': {
-        const d=op.op==='room'?B.room(reg,op.settings):[...(root.assemblies||[]),...B.library(reg),...Fit.extended(reg)].find(x=>x.id===op.pattern)
+        const d=op.op==='room'?B.room(reg,op.settings):[...(root.assemblies||[]),...B.library(reg),...Fit.extended(reg),...collection(reg)].find(x=>x.id===op.pattern)
         X.ensure(d,'Unknown assembly '+op.pattern)
         B.instance(m,reg,d,point(op.at),{id:op.id,loose:op.loose})
         break

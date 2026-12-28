@@ -18,7 +18,7 @@ boot(async({p,snap,pass,assert,file})=>{
   await p.click('[data-desk=build]')
   await p.fill('#patternQ','Nuclear')
   assert.deepEqual(await p.locator('[data-set-id]:visible').evaluateAll(ns=>ns.map(n=>n.dataset.setId)),
-    ['block-condenser','block-pile'])
+    ['block-condenser','block-pile','block-river','block-paste'])
   await p.locator('[data-set-id="block-pile"]').scrollIntoViewIfNeeded()
   await p.waitForFunction(()=>[...document.querySelectorAll('[data-set-id]:not([hidden]) canvas')].every(
     c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v)))
@@ -38,10 +38,22 @@ boot(async({p,snap,pass,assert,file})=>{
       const before=scene.cells.filter(c=>scene.roofCells.get(W.address(m,c)))
       const shots=[false,true].map(open=>{
         draw.draw(g,open)
-        const view=R.surface(1080,718)
-        view.getContext('2d').drawImage(canvas,-340,-46)
+        const view=R.surface(1256,755)
+        view.getContext('2d').drawImage(canvas,-340,-56)
         return view.toDataURL('image/jpeg',.93).split(',')[1]
       })
+      for(const e of scene.entries.filter(e=>e.o.cutaway&&e.o.offset)){
+        draw.draw(g,false)
+        const {x,y,w,h}=e.rect
+        const prior=g.getImageData(x,y,w,h).data
+        scene.groundObjects=scene.groundObjects.filter(v=>v!==e)
+        draw.draw(g,false)
+        const next=g.getImageData(x,y,w,h).data
+        let lit=0
+        for(let i=0;i<prior.length;i+=4)if(prior[i]!==next[i])lit++
+        if(lit<w*h*.12)throw Error('Hidden facade on '+key+' '+lit)
+        scene.groundObjects.push(e)
+      }
       return {tiles:before.length,total:a.objects.length,shots}
     }
     return parts.map(({id,name,family})=>({id,name,family}))

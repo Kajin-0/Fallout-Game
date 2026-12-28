@@ -1,6 +1,8 @@
 // The same room descriptions feed the construction palette and town plans.
 // Local IDs survive stamping, so a functional counter or fixture can be
 // bound by the author after selecting a building. No stock or people here.
+import {rooms} from './rooms.mjs'
+import {landmarks} from './addresses.mjs'
 import {part} from '../../construction.mjs'
 import {ensure} from '../../project.mjs'
 import {flat,low,narrow} from '../fixtures.mjs'
@@ -131,14 +133,16 @@ export const plans={
     ['fire','black-pot',3,.94,small],['fuel','split-wood',3.18,2.13,small]]],
   spring:['ruin','Abandoned pumphouse',5,4,[
     ['valve','rotary-pump',1.22,.93,shelf],['pipe','bend-pipe',1.2,2.14,small],
-    ['earth','loose-ironstone',4.18,2.48,small],['unit','damaged-mechanism',3.97,.89,shelf]]]
+    ['earth','loose-ironstone',4.18,2.48,small],['unit','damaged-mechanism',3.97,.89,shelf]]],
+  ...landmarks,
+  ...rooms
 }
 
 // A front opening always consumes its registered span. Use an exact closing
 // panel for the remainder. Roof and both near elevations share one cutaway.
 export function building(reg,id,changes={}){
-  const [family,name,width,depth,stock]=plans[id]
-  const skin={...materials[family],...changes}
+  const [family,name,width,depth,stock,finish]=plans[id]
+  const skin={...materials[family],...finish,...changes}
   const model={id:'block-'+id,name,family:skin.name,size:[width,depth],objects:[],floor:[]}
   const shell={group:'shell'}
   function place(k,proto,u,v,attrs={}){
@@ -146,7 +150,8 @@ export function building(reg,id,changes={}){
     model.objects.push(part(k,proto,u,v,{...shell,...attrs}))
   }
   for(let i=0;i<width;i++)for(let j=0;j<depth;j++){
-    model.floor.push([i,j,skin.floor])
+    const inlay=skin.inlay?.find(([x,y])=>i===x&&j===y)
+    model.floor.push([i,j,inlay?.[2]||skin.floor])
     place('lid-'+i+'-'+j,skin.roof,i,j)
   }
   const edge=(side,unit,cap,length,start=0,end=length)=>{
