@@ -18,6 +18,7 @@ export function ground(scene,art){
   const canvasStub=canvas(1,1)
   const [x0,y0]=map.origin, w=384,h=288
   const index=new Map(),cache=new Map()
+  const scale=Object.values(map.terrain).some(id=>art.get(id)?.image.width===160)?2:1
   for(const [uv,id] of Object.entries(map.terrain)){
     const [u,v]=uv.split(',').map(Number)
     const x=48*u+32*v,y=24*v-12*u-12
@@ -32,15 +33,17 @@ export function ground(scene,art){
     let plate=cache.get(key)
     cache.delete(key)
     if(!plate){
-      plate=canvas(w+2,h+2)
+      plate=canvas((w+2)*scale,(h+2)*scale)
       const g=plate.getContext('2d')
+      g.scale(scale,scale)
+      g.imageSmoothingEnabled=false
       g.fillStyle='#100f0c';g.fillRect(0,0,w+2,h+2)
       for(const [x,y,id] of entries){
         const tile=art.get(id)
         if(tile)g.drawImage(tile.image,x+1,y+1,80,36)
       }
     }
-    if(cache.size>=32)cache.delete(cache.keys().next().value)
+    if(cache.size>=(scale>1?16:32))cache.delete(cache.keys().next().value)
     cache.set(key,plate)
     return plate
   }
@@ -70,7 +73,7 @@ export function ground(scene,art){
       for(let i=Math.floor((q.x-x0)/dx);i<=Math.floor((q.r-x0)/dx);i++)
         for(let j=Math.floor((q.y-y0)/dy);j<=Math.floor((q.b-y0)/dy);j++){
           const key=i+','+j,entries=index.get(key)
-          if(entries)g.drawImage(patch(key,entries),1,1,w,h,x0+i*dx-.25,y0+j*dy-.25,dx+.5,dy+.5)
+          if(entries)g.drawImage(patch(key,entries),scale,scale,w*scale,h*scale,x0+i*dx-.25,y0+j*dy-.25,dx+.5,dy+.5)
         }
     }
     if(g.globalCompositeOperation==='destination-over')g.fillRect(q.x,q.y,q.r-q.x,q.b-q.y)
@@ -96,8 +99,11 @@ export function tops(scene,art){
   }
   for(const part of groups.values()){
     const {x,y,r,b,tiles}=part
-    const top=part.top=canvas(Math.round((r-x)/sx),Math.round((b-y)/sy))
+    const scale=tiles.some(e=>e.p.coat)&&(r-x)*(b-y)<9e6?2:1
+    const top=part.top=canvas(scale*Math.round((r-x)/sx),scale*Math.round((b-y)/sy))
     const g=top.getContext('2d')
+    g.scale(scale,scale)
+    g.imageSmoothingEnabled=false
     for(const e of tiles){
       const img=art.get(e.p.id)?.image
       if(img)g.drawImage(img,Math.round((e.o.x-x)/sx),Math.round((e.o.y-ridge-32-y)/sy),80,36)

@@ -11,7 +11,7 @@ const xy=c=>({x:c.x,y:c.y})
 const text=t=>String(t).replace(/[<>&]/g,'')
 const streetSet=()=>state.story.townWorks??={}
 
-function cast(z,{s,m,posts}){
+function cast(z,{s,m,posts},approach){
   if(!posts.size){
     if(m.actors.length)z.zoneActors=m.actors.map(a=>{
       const person=actorSource(a)
@@ -30,7 +30,7 @@ function cast(z,{s,m,posts}){
     const track=shift(s,place)
     if(track)a.patrol=track
     else delete a.patrol
-    const near=W.approach(s,a,s.start,W.occupancy(s,m.actors))
+    const near=approach(a)
     if(near)a.anchor=pair(near)
   }
 }
@@ -47,7 +47,7 @@ function badge(t,e,usable){
   delete t.scenery
 }
 
-function counters(z,{m,s,refs,signs}){
+function counters(z,{m,s,refs,signs},approach){
   const details=DistrictDetails.places.get(z.id)||[]
   for(const item of details)badge(item,signs.get(item.detail),false)
   for(const [key,t] of Object.entries(z.zoneProps||{})){
@@ -67,7 +67,7 @@ function counters(z,{m,s,refs,signs}){
       continue
     }
     badge(t,e,!t.look)
-    const c=W.approach(s,t.goal,s.start,W.occupancy(s,m.actors))
+    const c=approach(t.goal)
     ensure(t.look||c,'Move the counter near an open hex · '+key)
     if(c)t.anchor=pair(c)
   }
@@ -201,8 +201,13 @@ function configure(table,z,reg,art){
   }
   z.indoor=!!m.indoor
   z.five=true
-  cast(z,table)
-  counters(z,table)
+  // All initial counter and post anchors share the very same occupied
+  // cells. Discard this tree before any actor can move or a door can open.
+  const busy=W.occupancy(s,m.actors)
+  let tree
+  const near=point=>W.approach(s,point,s.start,busy,tree??=W.paths(s.start,{occupied:busy}))
+  cast(z,table,near)
+  counters(z,table,near)
   if(m.district==='processingGate')clearance(s,z,0,SERVANTS_NPCS)
 }
 

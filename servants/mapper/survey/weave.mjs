@@ -15,7 +15,29 @@ X.ensure(createHash('sha256').update(original).digest('hex')===hash,'Check the o
 const reg=W.prototypes({...catalog,pieces:catalog.pieces.concat(get('survey/pieces'))})
 const root=X.decode(String(original),reg)
 const plans=JSON.parse(readFileSync(planPath))
-const delta={version:1,stock:hash,pages:[]},log={}
+const delta={version:1,stock:hash,pages:[],added:[]},log={}
+// A side passage is always reciprocal, within the same settlement and
+// downstream of a real campaign entrance. No new public travel landings.
+const extensions=new Set()
+for(const [key,v] of Object.entries(plans))if(v.extension){
+  const {site,title,indoor=false,fixtures=[]}=v.extension
+  X.ensure(!X.page(root,key)&&root.routes.sites[site],'Invalid additional place '+key)
+  const blank=X.page(root,root.routes.sites[site].map)
+  const {format,version,kit,width,height,hexY,spawn}=blank
+  root.maps.push({format,version,kit,width,height,hexY,spawn,spatial:1,elevation:+(v.sheet.split(':')[1]||0),
+    id:key,title,site,indoor,actors:[],triggers:[],exits:[],objects:fixtures})
+  extensions.add(key)
+}
+for(const [key,v] of Object.entries(plans))if(v.extension){
+  for(const [i,[parent,from,to,minutes=2]] of v.extension.links.entries()){
+    const target=X.page(root,parent)
+    X.ensure(plans[parent]&&target?.site===v.extension.site&&!target.district,'Unsafe link to '+parent)
+    const id='way-'+key+'-'+i,back='return-'+i
+    X.link(root,{map:parent,id,cell:from},{map:key,id:back,cell:to},{minutes})
+    plans[parent].exits[id]=from
+    v.exits[back]=to
+  }
+}
 const pair=c=>[c.col,c.row]
 const xy=c=>({x:c.x,y:c.y})
 const mark=o=>o.counter||o.detail||o.id
@@ -210,17 +232,20 @@ for(const [id,plan] of Object.entries(plans)){
     const old=X.page(root,id)
     X.ensure(old&&old.id===id&&plan.sheet,'Invalid binding plan for '+id)
     const page=stitch(old,plan)
-    delta.pages.push(page)
+    if(extensions.has(id)){
+      delete page.survey.previous
+      delta.added.push(page)
+    }else delta.pages.push(page)
     console.log(id,log[id].count.open,'open ·',log[id].warnings.length,'notes')
   }catch(e){console.error(id,e.message);errors++}
 }
 if(report)writeFileSync(report,JSON.stringify(log,null,2))
 if(errors)throw Error('Some overlays failed. The previous edition was left alone.')
-const table=new Map(delta.pages.map(m=>[m.id,m]))
+const table=new Map(delta.pages.concat(delta.added).map(m=>[m.id,m]))
 const result={...root,m01:1,maps:root.maps.map(m=>table.get(m.id)||m)}
 X.validate(result,reg)
 for(const m of result.maps)for(const e of m.exits||[]){
   if(e.arrival&&table.has(e.to))throw Error('A landing needs adjustment on '+m.id+' → '+e.to)
 }
 writeFileSync(join(kit,'survey','bound.json'),JSON.stringify(delta))
-console.log(delta.pages.length,'survey districts in',JSON.stringify(result).length,'characters')
+console.log(delta.pages.length,delta.added.length,'survey districts in',JSON.stringify(result).length,'characters')

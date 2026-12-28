@@ -25,7 +25,7 @@ function render(sites){
     if(!words.every(w=>row.includes(w))||subset==='listed'&&!codes||subset==='blank'&&codes||
        subset==='deck'&&s.levels.length<2)continue
     const li=el('li'),left=el('div'),actions=el('aside')
-    const site='?survey='+s.id
+    const site='?survey='+s.id+($('finish').value?'&original=1':'')
     left.append(el('strong',s.title),el('br'),el('span',s.id.slice(7).toUpperCase()+' · '+s.linked.length+' linked sheets'),link('Resume','game.html'+site))
     for(const level of s.levels){
       const band=el('div'),q=site+'&level='+level

@@ -11,7 +11,7 @@ boot(async ctx=>{
   const trial=process.env.FIRST_LOAD==='1'
   const laundry=process.env.WASH_SLIP==='1'
   if(laundry)assert(role==='simple'&&process.env.CHARTER==='A'&&!trial)
-  assert(!entry.includes('dev')&&entry.includes('?f06=1'))
+  assert(!entry.includes('dev')&&(entry.includes('?f06=1')||entry.includes('?m01=1')))
   let io,record
   const save=async tag=>{
     record=await n.quick(tag)

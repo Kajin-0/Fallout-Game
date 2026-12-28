@@ -24,6 +24,7 @@ export function transpose(r,stock,project,reg){
   for(const m of project.maps){
     if(!m.survey)continue
     const prev=page(stock,m.id)
+    if(!prev&&!m.district&&!m.survey.previous)continue
     ensure(prev,'Unknown former district')
     const zone=m.district||'mapper-'+m.id
     const region=field?.visit.regions[m.id]

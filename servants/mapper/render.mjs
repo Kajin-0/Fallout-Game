@@ -1,3 +1,4 @@
+import {finishes,composite} from './survey/finishes.mjs'
 import {ground as surveyFloor,tops as surveyRoofs} from './survey/surfaces.mjs'
 import {bankEdge} from './excavation.mjs'
 import {residency,workingSet} from './resources.mjs'
@@ -36,7 +37,8 @@ export async function loadKit(options={}) {
   if(options.survey) {
     const response=await fetch(new URL('survey/pieces.json',root))
     if(!response.ok)throw Error('This installation needs the local map import.')
-    catalog.pieces=catalog.pieces.concat(await response.json())
+    const original=new URL(location.href).searchParams.has('original')
+    catalog.pieces=catalog.pieces.concat(finishes(catalog,await response.json(),original))
   }
   const reg = prototypes(catalog)
   preparedKit(reg,root,catalog.charterHash)
@@ -67,10 +69,14 @@ export async function loadKit(options={}) {
     return crop
   }
   async function obtain(p){
-    const key=p.rgbaSHA256?p.pixels.join('x')+'/'+p.rgbaSHA256:p.art
+    const key=p.coat?'coat/'+p.id:p.rgbaSHA256?p.pixels.join('x')+'/'+p.rgbaSHA256:p.art
     let image=sources.read(key)
     if(!image){
-      if(p.sheet)image=await slice(p)
+      if(p.coat){
+        const {base,paint,align}=p.coat
+        const [ink,layer]=await Promise.all([obtain(base),obtain(paint)])
+        image=composite(surface(...p.pixels),ink,layer,align)
+      }else if(p.sheet)image=await slice(p)
       else{
         image=new Image()
         image.src=new URL(p.art,root)

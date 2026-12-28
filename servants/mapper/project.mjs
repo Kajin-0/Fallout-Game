@@ -101,7 +101,7 @@ export function validate(root,base){
   if(!isProject(root))return W.validate(root,base)
   ensure(root.version===VERSION,'Unsupported project version')
   ensure(W.validId(root.id)&&short(root.title)&&Number.isInteger(root.revision)&&root.revision>0,'Invalid project identity or revision')
-  ensure(Array.isArray(root.maps)&&root.maps.length>0&&root.maps.length<=384,'A project needs 1 to 384 maps')
+  ensure(Array.isArray(root.maps)&&root.maps.length>0&&root.maps.length<=(root.m01===1?512:384),'Invalid number of project maps')
   for(const k of ['prototypes','quests','dialogues','tokens','hero'])if(root[k]!=null)ensure(record(root[k]),'Invalid '+k)
   const reg=registry(base,root),names=new Set(),people=new Set()
   for(const m of root.maps){

@@ -416,7 +416,7 @@ export function compile(map, reg, previous=null) {
 }
 
 // Both the preview and inspector must agree on which side of a box can be reached.
-export function approach(scene,o,start=scene.start,occupied) {
+export function approach(scene,o,start=scene.start,occupied,tree) {
   if(!start)return
   const dist=c=>Math.hypot(c.x-o.x,(c.y-o.y)*1.45)
   let local=scene.allCells
@@ -431,7 +431,7 @@ export function approach(scene,o,start=scene.start,occupied) {
   const targets=local.filter(c=>dist(c)<138&&!occupied?.has(c)&&
     !blocker(scene.layers.interact,c,o,o.id)).sort((a,b)=>dist(a)-dist(b))
   if(!occupied && start===scene.start)return targets.find(c=>scene.cells.includes(c))
-  const reach=paths(start,{occupied})
+  const reach=tree||paths(start,{occupied})
   return targets.filter(c=>reach.prev.has(c)).sort((a,b)=>reach.cost.get(a)-reach.cost.get(b))[0]
 }
 

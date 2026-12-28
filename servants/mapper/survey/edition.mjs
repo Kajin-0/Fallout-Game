@@ -17,6 +17,12 @@ export function edition(stock,reg,patch,document){
       return p
     })
     ensure(!pairs.size,'Unknown district binding')
+    for(const m of patch.added||[]){
+      ensure(m.survey&&!m.district&&stock.routes.sites[m.site]&&m.exits.length&&
+        m.exits.every(e=>[...maps,...patch.added].some(p=>p.id===e.to&&p.site===m.site&&
+          p.exits.some(q=>q.id===e.target&&q.target===e.id&&q.to===m.id))),'Unsafe side passage '+m.id)
+      maps.push(m)
+    }
     root=validate({...stock,maps,m01:1},reg)
   }
   ensure(root.m01===1&&root.id===stock.id&&root.charter===1,'Open the matching campaign in World Mapper.')
