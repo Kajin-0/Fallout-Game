@@ -4,6 +4,7 @@
 import {verifyShifts} from './later.mjs'
 import {ensure} from '../../project.mjs'
 import {integer} from '../../content.mjs'
+import {bankKey} from './signatures.mjs'
 import {pair} from './deeds.mjs'
 import {costs,prestige} from './oath.mjs'
 
@@ -32,6 +33,13 @@ export function verifyCourse(record){
   if(a||b)ensure(pair(a,b)&&f['v-read']&&v.rewards['v-pulled'],'Tampered work drum')
   ensure(!!f['v-cede']===has('cede')&&!!f['v-sign']===has('sign')&&!!f['v-link']===has('link')&&
     !!f['v-jam']===has('jam')&&!!f['v-destroy']===(has('blow')||has('jam')),'Contradictory drum settings')
+  // The ledger stores the actor token, never the printed surname.
+  // Post-signing deaths cannot erase a signature or select a new actor.
+  const officer=id=>id===bankKey||id==='Lindqvist'
+  if(f['v-sign']||t.v26_cosigner)ensure(officer(f['v-sign'])&&t.v26_cosigner===f['v-sign']&&k.command===1,'Unmatched roll signature')
+  if(f['co-key']||t.voss_share)ensure(officer(f['co-key'])&&(f['co-key']===bankKey)===!!t.voss_share&&
+    k.command===1&&(f.withdrawn||f.captured)&&f['took-3']==='D','Unmatched command slot')
+  if(e.manual||t.manual_release)ensure((officer(e.manual)||e.manual==='the captain')&&e.manual===t.manual_release,'Unknown release operator')
   if(has('cede'))ensure(!f['pod-dead']&&(!e.lienEnded||f['free-pod']&&e.isolated&&e.lienEnded>=e.securedAt)&&e.hold&&(!e.dispatch||e.manual&&e.first>=r.work.vault),'No suspended lien')
   if(f['v-destroy'])ensure(r.relays?.uplink,'Live uplink')
   if(k.folio||t.v26_halvorsen_page)ensure(has('page')&&!has('jam')&&!f.ejected&&f.page,'Missing original punch')
