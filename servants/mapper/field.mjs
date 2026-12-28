@@ -50,10 +50,13 @@ export function field(session){
     if(!options.length)options.push(['Leave.',back])
     if(line.plate&&api.plate)return api.plate(line.plate,options)
     const timed=line.choices.some(c=>c.apply?.minutes>=1440&&matches(session,c.when))
-    const notice=timed?'Clock before work · '+api.clock()+'\n\n':''
+    // Keep the speaker's first line in the classic dialogue window.
+    // The work charge still shows on the response, with the watch in the transcript.
+    const notice=timed?'Clock before work · '+api.clock():''
+    const words=timed?(session.root.charter?line.text+'\n\n'+notice:notice+'\n\n'+line.text):line.text
     const shift=actor&&currentShift(source,api.state.clockMin,session)
     const greeting=!node&&actor&&(session.account?.(source)||(present(actor,shift,session.zone.mapper.scene)?shift?.line:''))
-    api.show(actor?session.map.title+'  /  '+(source.role||'Local'):session.map.title,title,text(shut,greeting,notice+line.text),options,'dialogue',undefined,actor)
+    api.show(actor?session.map.title+'  /  '+(source.role||'Local'):session.map.title,title,text(shut,greeting,words),options,'dialogue',undefined,actor)
     if(line.pen)api.pen?.()
   }
   function trade(a,done=back){

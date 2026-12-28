@@ -73,6 +73,23 @@ export const spurs=[
     'f.brass-box f.route-nine','Walk away and the courier remains on duty.')
 ]
 
+export const personal=[
+  path('manifest','05.Trix','people','brand siding','siding-drum','bread','Deployed runner, torn strap at the cages or on the bunk, one day, rollers at Redding.',
+    'f.strap-seen f.paid-bex','Sale ends the invitation before the family can hear a confession.'),
+  path('beans','05.Della','modoc','acres','m-bend','barn','Dawn, allocation and Della on the ground. Check actual rifle and Oren’s escape.',
+    'f.m-bend f.m-paper','Her decision follows the family, the threat loses her.'),
+  path('deed','05.Mortimer','people','court','court-list','pipe','Loaded shotgun, living clerk on point. The list brings armed scavengers.',
+    'f.mort-shot f.mort-save','The deed or a recording, never both. No identification by voice.'),
+  path('north-line','05.Vernon','people','hoof','hoof-road','pipe','Publish at Redding. Catch the wire, treat the heel, rewalk the line.',
+    'f.vern-wire f.correction','Suppression costs the surveyor. The dance can survive a sealed roll.'),
+  path('porch','05.T-09','people','porch','porch-hook','brass','Return above ground with the address. Follow it through the brush.',
+    'f.porch-run f.paid-buzzer','A letter carried by hand, readdressed or delivered. Delivery costs the route.'),
+  path('shirts','05.Sal “Ledger”','people','wringer','wringer-basket','pipe','Writ, Sal under arms, then his collection. One day at the laundry.',
+    'f.wash-bill f.paid-sal','Keep off the child. A second demand forfeits the hire.'),
+  path('band','05.Corporal McAllister','people','checkroom','checkroom-bag','ridge','Writ, docket and hired corporal, emergency kit at the pawn counter.',
+    'f.kit-open f.paid-mc','Custody gives one fuel witness. A sold silence lasts until an overcrowded truck.')
+]
+
 export const returns=[
   path('perimeter','04.Which city did you reach','hearing','stones','stones-board','return','Show the running price before entering. Use the actual remaining crews.',
     'e.bellAt f.operation','Late returns preserve each earlier loss. The physical cutoff always survives.'),
@@ -98,7 +115,7 @@ export const returns=[
     'e.signedAt j.bell','Repeat viewing has no settlement effect.')
 ]
 
-export const index=[...spine,...spurs,...returns]
+export const index=[...spine,...spurs,...personal,...returns]
 export const provenance={
   'map-one':'pressure','map-two':'barn','map-three':'shift',case:'case',counterfoil:'return',
   'birth-key':'oath',civic:'oath',folio:'drum',command:'drum',reel:'air','black-box':'army',tracing:'case'

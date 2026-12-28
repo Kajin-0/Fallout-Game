@@ -160,6 +160,19 @@ export function ticket(routes,r,s,to,mode,deal,standing){
     if(!sv.hooks.length)return deal(q,ledger,state)
     return sv.hooks.map((c,i)=>({...c,due:Math.min(c.due-sv.walked,q.minutes-sv.hooks.length+i-1)}))
   },standing)
+  // A compromised gunner counts the seats. The four-place bench
+  // fills earlier when there is a second sleeper or refugees on the road.
+  if(mode==='freight'&&s.story?.countSeats&&!s.story.fullTruck){
+    const {train={},latch_joined,buzzer_joined}=s.story
+    const seated=id=>!train.gone?.[id]&&!train.rooms?.[id]
+    const riders=Object.keys(train.reserve||{}).filter(seated)
+    if(s.companion&&!s.companion.waitingZone&&!s.companion.dead)riders.push(s.companion.id)
+    if(riders.includes('souvenir')&&
+      (riders.length+1+(latch_joined&&seated('latch')?2:0)+(buzzer_joined&&seated('buzzer')?1:0)>4||
+       Object.values(r.sweeps||{}).some(k=>k.state==='evacuated'))){
+      s.story.fullTruck=true
+    }
+  }
   sv.hooks=[]
   delete sv.beacon
   return t

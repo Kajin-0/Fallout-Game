@@ -74,6 +74,17 @@ export function verifyCourse(record){
     Object.entries(t.pitLocker).every(([k,v])=>/^[a-z][A-Za-z0-9]*$/.test(k)&&k!=='constructor'&&integer(v,1,9999)),
     'Unaccounted pit check')
   checkBench(record)
+  if(t.kess_lock)ensure(t.kess_strip&&t.kess_plane&&t.kess_stroke&&t.kessHeardTape,'Unplayed schedule')
+  if(t.kess_drilled||f.signal)ensure(t.kess_drilled&&t.kess_bell&&t.kess_account==='stood'&&
+    (!f.signal||f.warned&&f['open-lock']),'No second practice')
+  if(f['paid-g-mort'])ensure(f['mort-shot']&&['wax','land'].includes(f['mort-save']),'Missing county deposit')
+  if(f['paid-bex'])ensure(t.trix_strap&&f['strap-seen'],'Unmatched strap')
+  if(f['paid-vern'])ensure(f['vern-wire']&&f['heel-out']&&f.published&&f.correction,'Unwalked survey')
+  if(f['paid-buzzer'])ensure(f['porch-run']&&f['route-nine']&&
+    (f['paid-buzzer']==='lost')===!!t.buzzer_away,'Wrong address')
+  if(f['paid-sal']||f['paid-mc'])ensure(t.brokerBerthTaken&&(
+    f['paid-sal']&&!f['paid-mc']&&f['wash-bill']&&f['broker-hire']==='almonds'||
+    f['paid-mc']&&!f['paid-sal']&&f['kit-open']&&f['broker-hire']==='souvenir'),'Incompatible payrolls')
   if(f['route-nine'])ensure(f['brass-box']&&v.regions.letters?.visits,'No collection route')
 }
 

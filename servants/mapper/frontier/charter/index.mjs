@@ -1,3 +1,4 @@
+import {errands} from './chores.mjs'
 import {weather} from './signs.mjs'
 import {missing} from './missing.mjs'
 import {service} from './service.mjs'
@@ -45,6 +46,7 @@ export function extend(root,reg){
   housework(root,reg,connect)
   service(root,reg,connect)
   missing(root,reg)
+  errands(root,reg,connect)
   weather(root)
   return root
 }

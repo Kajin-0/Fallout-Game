@@ -364,5 +364,71 @@ exports.legs=function({ctx,n,reset,p,assert,pass,here,use,exit,save,trip,show,re
     assert(home.field.visit.away[first.id])
     pass('Fire · one shotgun and magazines survive the isolated loft, absence, restart and exchange.')
   }
-  return {klamath,den,hills,reno,depot,navarro,shipment,toast,wagon}
+  const porch=async()=>{
+    if(here()==='debtors'){
+      await exit('letters')
+      await use('part-sender','Check the wall')
+      await use('part-box','Ease the brass')
+      const bare=await save('brass')
+      assert(!bare.state.story.buzzer_joined)
+      await use('part-sender','Offer a collection','#buzz','Leave')
+      await exit('debtors')
+      await exit('benefits')
+      await exit('wicket')
+      await exit('trestle')
+      await exit('porch')
+      await save('threshold')
+    }
+    const choice=process.env.DELIVER||'hand'
+    const io=field()
+    await io.use('part-hook')
+    const approach=(await io.read()).minute
+    await io.pick('Follow it')
+    await show('letter')
+    await io.pick(({hand:'Carry it',camp:'camp as a',lost:'forget the way'})[choice])
+    await io.idle()
+    const q=await save('mail')
+    assert.equal(q.state.clockMin-approach,1440)
+    assert.equal(q.field.visit.flags['paid-buzzer'],choice)
+    reset(await n.restart())
+    await field().idle()
+    await exit('trestle')
+    const z=await save('spur')
+    assert.equal(z.state.story.buzzer_joined,choice!=='lost')
+    pass('The brass box is not consent. A letter at the porch and a new address survive restart.',choice)
+  }
+  const court=async()=>{
+    if(here()==='reno'){
+      await exit('commercial')
+      await exit('court')
+      await save('county')
+    }
+    const io=field(),{wait,frames,press,f}=io
+    await io.use('part-list')
+    await show('groceries')
+    await io.pick('Hold the lamp')
+    await wait(()=>inBattle()||!modal.open&&mapperSession.visit.flags['mort-shot'])
+    await frames(15)
+    for(let i=0;i<16;i++){
+      await wait(()=>state.hp<=0||!inBattle()||canManage())
+      const info=await io.read()
+      console.log('court',i,info.health,info.combat,info.dead['court-ferry'],info.dead['court-bet'])
+      if(i===1)await show('salvage')
+      if(!info.combat)break
+      assert(info.health>0)
+      await press('Space')
+      await frames(7)
+    }
+    await io.idle()
+    const dry=await save('shot')
+    assert(dry.field.visit.flags['mort-shot'])
+    for(const id of ['court-ferry','court-bet'])assert(dry.field.visit.regions.court.actors[id].hostile)
+    assert(dry.state.companion.weapons.combatShotgun.rounds<12)
+    await use('part-desk','cylinder','#wind','Tell me where')
+    await exit('commercial')
+    const q=await save('drawing')
+    assert.equal(q.field.visit.flags['paid-g-mort'],'trees')
+    pass('One shot in the flooded courthouse, one record recovered. Mort walked out.')
+  }
+  return {porch,court,klamath,den,hills,reno,depot,navarro,shipment,toast,wagon}
 }

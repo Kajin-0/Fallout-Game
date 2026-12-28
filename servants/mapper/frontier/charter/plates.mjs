@@ -17,13 +17,28 @@ const outside={
 const head={cut:'cut the starter',missed:'read the dispatch too late',endured:'got clear of the test'}
 const fallout={
   kess:'Roxy',jora:'Della',bex:'Trix','g-mort':'Mort',vern:'Vern',latch:'Latch',buzzer:'Buzzer',sal:'Sal',mc:'McAllister'}
+const bodyId=id=>({sal:'almonds',mc:'souvenir'})[id]||id
+const lostHand=(x,id)=>x.dead(bodyId(id))||x.t.train?.gone?.[bodyId(id)]==='dead'
 function parting(x,id){
   const {s,t,v,f}=x,cp=s.companion
-  if(x.dead(id))return 'did not come back.'
+  if(lostHand(x,id))return 'did not come back.'
   if(f['left-'+id]==='director')return 'left before the second signature.'
-  if(f['left-'+id]||v.dismissed?.[id])return 'chose the road without you.'
-  if(cp?.id===id&&cp.waitingZone)return 'waited for a message that never came.'
+  if(id==='mc'&&t.fuel_witness)return 'testified to the fuel theft in NCR custody.'
+  if(id==='mc'&&t.fullTruck&&f['left-mc']==='truck')return 'counted heads once too often and gave up his seat.'
+  if(id==='sal'&&f['sal-gone'])return 'got the boy away from you.'
+  if(id==='buzzer'&&t.buzzer_away)return 'delivered the letter. The route went with it.'
+  if(f['left-'+id]==='scales')return 'left a compass where the evidence belonged.'
+  if(f['left-'+id]==='orchard')return 'took his maps and went back to the tram shed.'
+  if(f['left-'+id]==='beans')return 'left you the beans and took the creek road.'
+  if(f['left-'+id]||v.dismissed?.[bodyId(id)])return 'chose the road without you.'
+  if(f['paid-bex']==='families'&&id==='bex'&&cp?.waitingZone==='mapper-siding')return 'finished digging at the rollers alone.'
+  if(cp?.id===bodyId(id)&&cp.waitingZone)return 'waited for a message that never came.'
   if(f.oath===id)return 'paid in full. '+costs[id][2]
+  if(id==='bex'&&f['paid-bex']==='scout')return 'kept the job. Della saved her stories for somebody else.'
+  if(id==='kess'&&t.kess_drilled)return 'sent the children home with a whistle apiece. Two short, one long.'
+  if(id==='g-mort'&&f['paid-g-mort']==='trees')return 'kept two orchards folded into one pocket.'
+  if(id==='buzzer'&&f['paid-buzzer']==='hand')return 'used the other name whenever you were hurt.'
+  if(id==='vern'&&f['paid-vern']==='dance')return t.vern_sealed?'lost his survey. He got his dance.':'got a fourth turn round the floor.'
   switch(id){
     case 'g-mort':return 'could still draw every bend in the road. He kept trying to remember how she said his name.'
     case 'jora':return t.modoc_seed_corn==='send'?'put away six purple beans in a shirt pocket.':'kept the purple seed for her own trials.'
@@ -99,7 +114,7 @@ export function roll(x){
   const list=Array.from(new Set([...(Array.isArray(t.marchOrder)?t.marchOrder:[]).filter(id=>Object.hasOwn(fallout,id)),...Object.keys(fallout).filter(id=>s.companion?.id===id||v.away?.[id]||v.dismissed?.[id])]))
   const snapshots=list.map(name=>fallout[name]+' '+parting(x,name))
   add('snow-road','Those who came along',snapshots.join(' ')||'There was room in the truck. You had ridden this far alone.')
-  const inserts=list.filter(id=>f['promise-to-'+id]&&!x.dead(id)&&!f['paid-'+id]).slice(0,4)
+  const inserts=list.filter(id=>f['promise-to-'+id]&&!lostHand(x,id)&&!f['paid-'+id]).slice(0,4)
   for(const id of inserts)add('yard',fallout[id],f['promise-to-'+id],parting(x,id))
   add(fire?'stones':'washback','Highway 95','In 2281 the traffic went toward the Dam. In 2296 a child in '+(fire?'the open air':'a northern washhouse')+' fitted two white ticks on a pipe to the marks inside an old book. The capital on its seal was gone.','War. War never changes.')
   return frames

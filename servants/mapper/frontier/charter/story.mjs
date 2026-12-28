@@ -1,3 +1,4 @@
+import {duties,personal} from './people.mjs'
 import {fire,space,attendance,record,barred,roomFor} from './march.mjs'
 import {again,markVisit} from './secondhand.mjs'
 import {freight} from './cargo.mjs'
@@ -33,7 +34,7 @@ import {announce} from '../almanac.mjs'
 // This table is shared by real campaign visits and isolated Mapper previews.
 // No access to a console, route picker, character template or second wallet.
 export const scenes={
-  ...coastal,...rangeTest,...baths,...betting,...blockBook,...collection,...shafts,...outfit,...trapping,...gates,...bench,
+  ...duties,...coastal,...rangeTest,...baths,...betting,...blockBook,...collection,...shafts,...outfit,...trapping,...gates,...bench,
   ...portions,...settlementScenes,
   ...electricity,...basement,...controller,...cutoffs,
   ...gold,...yard,...streetlife,...escrow,...admissions,...deeds,
@@ -109,6 +110,7 @@ export function reconcile(session,r,change={}){
   charges(x,change)
   updateWatch(x,change)
   attendance(x,change)
+  personal(x,change)
   markVisit(x)
   aside(x,change)
 }

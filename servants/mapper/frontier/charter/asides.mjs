@@ -78,7 +78,7 @@ export const observations={
 }
 export function aside(x,change){
   const {s,f,t,here,v}=x,cp=s.companion
-  if(!here||!Object.hasOwn(observations,here)||!cp.hp||cp.hostile||cp.waitingZone||cp.zoneId&&cp.zoneId!=='mapper-'+v.here||
+  if(!here||!Object.hasOwn(observations,here)||cp?.id!==here||!cp.hp||cp.hostile||cp.waitingZone||cp.zoneId&&cp.zoneId!=='mapper-'+v.here||
     x.dead(here)||f['left-'+here]||change.oath||f.signed||t.vern_departed&&here==='vern'||t.mort_departed&&here==='g-mort'||
     t.trixBetrayed&&here==='bex'||t.dellaLeft&&here==='jora'||['jora','kess'].includes(here)&&t.soldHands)return
   for(const [key,value,line] of observations[here]){
