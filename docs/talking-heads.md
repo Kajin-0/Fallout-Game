@@ -2,6 +2,8 @@
 
 Follow this workflow for original dialogue portraits. Read [project direction](../AGENTS.md) and the [continuity gate](../MASTER_PLAN.md) first. For an existing character, start with the last accepted components and resume at the earliest affected stage. Keep the master portrait, source models, textures, renders and private evidence outside public Git.
 
+Read the [mandatory production benchmarks](#mandatory-production-benchmarks) before stage 1 or a revision. Apply their checks at freeze, before full coverage and at delivery.
+
 ## Production sequence
 
 | Stage | Work | Evidence before moving on |
@@ -15,7 +17,7 @@ Follow this workflow for original dialogue portraits. Read [project direction](.
 | 7. Body measurements | Record the 40 garment observations below for a uniform and additional head-to-body relationships. Adapt absent garment features to the costume and explain substitutions. | Freeze view weights and matched cameras before comparing versions. |
 | 8. Body construction | Build torso, neck transition, garment shell, collar, sleeves, piping, seams, fasteners and insignia as separable parts. Refine for up to three passes. | Inspect the head junction and clothing in clay, check clearances and freeze the body. |
 | 9. Materials | Apply skin, eyes, mouth, fabric, metals and surface detail. Allow up to two passes. | Compare neutral and dialogue light. Check seams, eyes, missing maps and baked shadows. |
-| 10. Hair | Derive hairline, recession, crown, direction, density, volume and facial hair from the master and matching hair studies. Groom in 3D. Allow up to two passes. | Check silhouette first, then clumps, strand variation, brows and flyaways. |
+| 10. Hair | Derive hairline, recession, crown, direction, density, volume and facial hair from the master and matching hair studies. Build the hair silhouette in 3D. Choose shaped locks, modeled clumps or a strand groom according to the playback test. Allow up to two passes. | Check silhouette first, then clumps, strand variation, brows and flyaways. |
 | 11. Qualification | Inspect geometry, silhouette, topology, component versions and appearance. | Report measurements, exclusions, intersections and unresolved issues. |
 | 12. Portrait recreation | Match the master camera, room, lighting, pose, framing and grading. Allow one presentation pass. | Compare at actual dialogue size and full resolution. Identify expression differences awaiting rigging. |
 | 13. Freeze | Record the accepted components and archive the reproducible scene. | Stop for review before animation unless that work is already authorized. |
@@ -73,9 +75,50 @@ Archive the master, references, camera settings, masks, measurements, weights, s
 
 **Halvorsen precedent.** Use the V11.1 face, chin and neck with V11.2 shoulders and Council uniform. The V11.2 chin and neck sculpt was rejected despite improved garment measurements. Keep future changes to the chin, nape and clothing independently reversible. Preserve both parents and compare evaluated meshes before adopting a combined scene.
 
-## Halvorsen as the gold standard
+## Mandatory production benchmarks
 
-Use Halvorsen to judge recognizability, acting, voice continuity, scene composition and game behavior. Give each speaker a distinct posture, tempo, eye line and emotional range. A frightened witness might hold still through a threat and exhale afterward. Halvorsen can instead cut his eyes toward security and deliver the order with one small chin drop.
+Use **Councilor Halvorsen V11.3 / R07** and **Dottie V2 / R05** together on every new speaker and revision. Review both at normal speed in the dialogue aperture. Use their production methods to reproduce what works while preserving the new speaker’s identity. Latch is useful for seated poses, grips and texture repairs. He is a secondary reference. Do not copy a flat torso into a new talking head.
+
+The comparison below comes from the private fit, animation, rendering and playback sources and decoded review media. Keep those sources private. The two reference routes are alternatives for rendering. Every route follows stages 1–19, with the existing rules for accepted work, revisions and scope.
+
+### Technical comparison
+
+| Decision | Halvorsen | Dottie | Required practice |
+| --- | --- | --- | --- |
+| Identity | The low view emphasizes a broad chin, controlled mouth and measured gaze. V11.3 removed the V11.2 submental sculpt while retaining the better uniform. | The master supplies the facial asymmetry, weathered surface, eye sockets, copper roll and expression. The neutral sheet interprets the master. | Record the features that make the speaker recognizable. Compare neutral and expressive poses. Reject face drift even when a garment or contour metric improves. |
+| Fit and scale | Separate the accepted head from the shoulder yoke, facing, rolled edge and braid. V11.3 tests their intersections against the evaluated head. | Reindex an MPFB base, calibrate view angles, offsets and scale, then fit smooth displacements to contours. The original study recorded 75 silhouette observations and 15 approximate readings separately. | Follow the earlier measurement tables. Label inferred depth, scale assumptions and noisy readings. Rescore both versions after any camera change. Keep head and costume independently reversible. |
+| Body and attachment | A neck pivot and rib-cage control move the head over a modeled collar and shoulders. | A shaped jacket, sleeves, gasket and rolled collar use tailored cross sections. Neck weights blend through the face mesh. Breathing offsets the body while the shelf stays fixed. The goggles rest on the collar. | Model the head, neck, shoulders, visible torso and clothing in 3D. Show a neutral clay turn and moving shoulder, jaw, collar and prop contacts. Keep the room separate. Check that a turn reveals plausible side surfaces and that stationary scenery stays still. |
+| Surface and hair | Preserve the face-to-neck transition and the hairline under the chamber light. The stabilization script tracks depth and pose to filter a masked region across neighboring frames. | Project the portrait onto the fitted surface. Repair texture near openings, supply the back of the cranium and separate neck UVs. Use shaped hair masses, comb lines and modeled accessories. | Check projected UV stretch, exposed sides, background bleed and doubled shadows at pose extremes. Start with hair volume and directional detail. Add strands only where visible. Test shimmer in motion and ghosting around lids and lips before applying filtering. |
+| Speech and eyes | R02 and R04 supply lid follow, gaze, jaw hinge and oral articulation. R07 audits phone timing against the earlier performance. | Paired lip rims share a contact curve. Recessed lining closes mouth corners. Phone cues drive opening, rounding and tongue motion. Audio level modulates opening. | Coordinate jaw, lips, teeth, gums, tongue, cheeks and eyes. Test bilabial closure, lower-lip contact on F/V, open vowels and pauses. Inspect the visible mouth as well as control values. |
+| Acting | Per-line beats specify pitch, roll, yaw, expression and gaze. A glance toward security can precede the order. | Per-take blink times, glances, brow offsets and smile changes combine with breath. A glance leads the head turn by about 130 ms. Controls ease back to neutral. | Direct the thought change and listener for each take. Use speaker-specific timing. Check the transition in both directions and reject repetitive head bobbing or identical blink schedules. |
+| Rendering | Blender Cycles, three samples, persistent scene data, approximately 248 × 296 moving pixels in the 624 × 320 shot. The camera and room remain locked. | Deform 3D vertices, project them in perspective and shade textured triangles using normals and a depth buffer. Render into the 1248 × 640 room, then area-downsample to 624 × 320. | Choose by visible result and measured cost. Maintain an editable scene and the exact scripts, atlas, controls and renderer used for delivery. Check parity if the editable scene uses a different renderer. |
+| Coverage | 13 spoken dialogue clips, one separate ambient bark and a 240-frame idle. | Five spoken clips and a 241-frame idle with the collar goggles. | Both verified sets use 624 × 320 at 24 fps. Derive coverage from the current script. Keep stage directions silent, barks separate and the original voice locked. Test actual playback and unknown text. |
+
+### Reproduction notes
+
+Private source locations are relative to each character’s production archive. For Halvorsen inspect `v113/build.py` and `verify.py`, then `rig07/bench.py`, `render.py`, `idle.py`, `beats.py`, `audit.py` and `stabilize.py`. The R07 rig reuses R06 controls. For Dottie inspect the V2 fit and body studies, then `r05/model.py`, `draw.cpp`, `act.py`, `qc.py` and `produce.sh`. The R05 movie path uses the compiled rasterizer. The sample count in `blend.py` describes the companion Blender scene. Do not infer movie settings from it.
+
+For new speakers try Dottie’s route first when a projected atlas holds up through the required angles. Use Halvorsen’s route when lighting, silhouette or contact needs scene rendering. With a crop, bound all intended poses including shoulder movement, hair and accessories. Check the alpha edges and moving shadows. The historical crops, camera values, sample counts and gestures belong to those particular shots. Adapt them to the new shot.
+
+### Required checks before and during coverage
+
+1. **At freeze**, record the approved component versions and hashes, camera, control rig, material sources, projection and render path. Show the head and clothed torso in clay and textured views. Verify depth under a turn and a breath. A projected texture is valid on moving geometry. A stationary room plate may contain scenery only. Reuse unchanged evidence from accepted versions.
+2. **Before stage 17**, screen a short hold, one representative recorded line and the return to listening. Include a blink, glance, head turn, shoulder motion and challenging mouth contacts. Use an additional excerpt if needed. Compare the approved master, both reference characters and the candidate at the actual 624 × 320, 24 fps playback size. Check the same shot inside the hardware frame. Lightweight previews may use fewer samples or frames. Always check brief closures on the full timing track.
+3. **Measure the candidate.** Record machine, renderer, effective crop, samples or raster scale, frame count, cold start, elapsed render and encode times, sustained seconds per frame and bytes per second. Estimate remaining wall time from unique missing frames times measured seconds per frame plus startup, encoding and validation. Include idle once. Estimate storage for intermediates and delivery. Record assumptions and available space. Never infer speed from sample counts alone.
+4. **Decide once.** Save a short comparison showing which defects are visible at playback size and which setting fixes them. Isolate geometry, UVs, timing, sampling and compression before changing settings. Retain the cheapest passing route. A larger master, dense groom or high-sample batch needs an observable gain and an estimate within the authorized budget. Apply the existing pass limits. When quality passes, finish coverage. When blocked, preserve the best version and identify the failed check.
+5. **Verify the delivered frames.** Step through P/B/M closures and F/V contact. Dottie’s ID pass tested two samples per bilabial event, with no exposed tooth pixels in 52 observations. Halvorsen’s audit checks duration, finite controls and contact timing. Pair these checks with the actual decoded frames. Test blinks, pupils, neck and collar clearance, stable hair shading, clipped silhouettes and two idle wraps. Inspect the first and last frames of each batch for lighting or material failures.
+6. **Checkpoint each line.** Use durable private storage for unattended work. Confirm the runner survives disconnection. Save the source hash, node, exact text, take hash, frame range, render settings, final checksum, validation and rollback location. Verify each clip decodes, has the expected frame count and has no unintended audio offset. On restart reuse verified ranges and rerender only missing or failed work. Keep private clips and masters out of Git.
+7. **Release only after the existing integration checks.** Verify all reachable routes, replay, mute, exit, interruption, text fallback, listening and save reload. Record the pack hashes and tested commit. Report standalone review, source merge and playable verification separately. Never add an encounter or rewrite a line to make an asset easier to test.
+
+<a id="halvorsen-as-the-gold-standard"></a>
+
+## Accepted reference versions
+
+Use the [mandatory comparison](#mandatory-production-benchmarks) with these component locks. For Dottie, keep the V2 calibrated head and garment studies as the fitting record. R05 is the delivery reference for the fitted jacket and collar goggles, projected detail, performance controls, five takes and listening loop. See [Gecko playback](#broken-hills-and-gecko) for the pack and test entry points.
+
+### Halvorsen
+
+Use Halvorsen alongside Dottie to judge recognizability, acting, voice continuity, scene composition and game behavior. Give each speaker a distinct posture, tempo, eye line and emotional range. A frightened witness might hold still through a threat and exhale afterward. Halvorsen can instead cut his eyes toward security and deliver the order with one small chin drop.
 
 | Layer | Accepted reference | What to preserve |
 | --- | --- | --- |
@@ -93,7 +136,7 @@ R07 is the accepted acting reference. Use its line-specific gaze, expression, he
 | 14. Idle (R01–02) | Parent eyes, teeth, hair and accessories to the correct moving parts. Rig eyelid follow, brows, forehead, chest and a neck pivot. | Show a long silent hold and a loop boundary. Check closed lids, eye convergence, hair shimmer, collar clearance and drift. |
 | 15. Speech test (R03–04) | Choose one representative line. Establish voice, jaw hinge, lip seals, cheeks, gum line, tongue contacts and expression. | Review at normal speed with sound, then step through closures, pauses and transitions. Save the approved voice settings and take. |
 | 16. Dialogue shot (R05) | Recreate the master framing around the speaking rig. Separate the room plate, portrait, hardware frame and live UI. | Compare alongside the master and inside the game aperture. Check headroom at motion extremes and readable choices at different viewport sizes. |
-| 17. Coverage (R06) | Inventory greetings, branches, quest overrides, asides and ambient lines. Finish all distinct takes and verify the exact text mapping. | Produce a chaptered reel and line inventory. Exercise every route, including unknown text. |
+| 17. Coverage (R06) | Pass the [speech and cost checks](#required-checks-before-and-during-coverage) first. Inventory greetings, branches, quest overrides, asides and ambient lines. Finish all distinct takes and verify the exact text mapping. | Produce a chaptered reel and line inventory. Exercise every route, including unknown text. |
 | 18. Acting revision (R07) | Revise only weak beats. Keep accepted timing, voice and camera fixed for an animation comparison. | Show synchronized accepted and candidate views with one audio track, matching crops and chapter markers. Also supply the full shot. |
 | 19. Integration | After approval, package the selected clips and test the private playable build. | Record the revision, asset checksums, route coverage, playback tests and rollback version. |
 

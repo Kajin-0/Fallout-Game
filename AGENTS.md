@@ -52,7 +52,11 @@ Follow the [talking head production pipeline](docs/talking-heads.md) for every n
 
 For Councilor Halvorsen use V11.1's face, chin and neck with V11.2's shoulders and Council uniform (V11.3). Preserve the originals and keep the rejected V11.2 chin sculpt out of future builds.
 
-Use Halvorsen as the gold standard for talking heads through rigging, acting, dialogue coverage and playback. Follow the accepted versions in the production guide. Give each speaker distinct movement and voice. Compare acting revisions with the same audio side by side before integrating them.
+**Halvorsen and Dottie are the two mandatory production references.** Read the [workflow comparison and release checks](docs/talking-heads.md#mandatory-production-benchmarks) before choosing a renderer or revising a character. Preserve Halvorsen’s anatomical continuity, directed acting and playback discipline alongside Dottie’s distinctive likeness, fitted costume, readable silhouette and efficient rendering. Give each speaker a distinct posture, movement and voice. Latch is a secondary technical reference.
+
+Build the head, neck, shoulders and visible upper body as deformable 3D geometry. Projected textures and separate room plates are useful. A static portrait or flat clothing cutout cannot stand in for the moving body. Demonstrate depth and attachment in matched views and motion.
+
+Use lightweight development previews. Before full coverage, verify a short voiced passage and listening transition at 624 × 320 and 24 fps against both references. Record visual defects, measured throughput and total estimated cost. Start with Dottie’s textured rasterization or Halvorsen’s cropped rendering as appropriate. Require visible improvement at playback size before increasing cost. Preserve approved dialogue and takes. Compare acting changes side by side with one shared recording. Save verified clips and a resumable manifest privately as each line finishes. Follow the integration and delivery rules above.
 
 ### Sound, controls and equipment
 
