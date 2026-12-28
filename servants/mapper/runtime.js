@@ -522,8 +522,27 @@
           choices.map(([label,...args])=>[escape(label),...args]),
           '<img alt="" style="display:block;margin:auto;width:100%;max-height:39vh;object-fit:contain;filter:sepia(.3)"><p>'+escape(still.copy).replaceAll('\\n','<br>')+'</p>','closing06');
         const img=modal.querySelector('.body img');
-        img.src=local?'mapper/album/'+still.map+'.jpg':document.getElementById('plate').src;
-        if(!reduced)img.animate([{opacity:.16},{opacity:1}],{duration:480});
+        let surface=img;
+        if(local)img.src='mapper/album/'+still.map+'.jpg';
+        else{
+          const frame=document.getElementById('plate');
+          const w=frame.naturalWidth||frame.width,h=frame.naturalHeight||frame.height;
+          const canvas=document.createElement('canvas');
+          canvas.width=896;canvas.height=Math.round(896*h/w);
+          canvas.style.cssText=img.style.cssText;
+          canvas.getContext('2d').drawImage(frame,0,0,canvas.width,canvas.height);
+          img.replaceWith(canvas);
+          surface=canvas;
+        }
+        if(!reduced)surface.animate([{opacity:.16},{opacity:1}],{duration:480});
+      },
+      victim:id=>{
+        const t=getNpcCombatant(id);
+        if(!t||t.dead)return;
+        Object.assign(t,{dead:true,hp:0,hostile:false,fallT:0,attackPose:null,xpGiven:true});
+        maleMotion.settle(t,player);
+        syncNpcVisual(t);
+        session.seenDeaths();
       },
       pen:()=>{
         const row=modal.querySelector('.choices');

@@ -271,7 +271,7 @@ boot(async ctx=>{
     await exit('stones')
     await use('part-board','#guards','Who’s on','Walk away')
     await use('part-place','pens','#winter-crew','Go back','Walk away')
-    await use('part-grille','lose the line','Cut it.','Leave')
+    await use('part-grille','lose the line',operation==='D'?'Give the string':'Cut it.','Leave')
     await save('perimeter')
   }
   const gateA=async()=>{
@@ -359,6 +359,107 @@ boot(async ctx=>{
     await io.pick('Keep walking')
     await credits('The Open Ledger')
   }
+  const operation=process.env.CHARTER||'A'
+  const here=()=>record.field.visit.here
+  const ballot=async()=>{
+    if(here()==='stones'){
+      await use('part-alarm','Seat the counterfoil')
+      await exit('washback')
+      await use('part-alarm','Open the flood','Leave')
+      await exit('stretcher')
+      await use('part-steel','shifts will vote','#fuse','second bell','Leave')
+      await exit('sluice')
+      await save('pressure-door')
+    }
+    if(here()==='sluice'){
+      await use('part-stock','steam on the relay','Leave')
+      await use('part-relief','#volunteer','Leave Sneed')
+      await exit('millroom')
+      await save('sling')
+    }
+    if(here()==='millroom'&&!record.field.visit.flags.quiet){
+      await use('part-hook','#cable','Scrap it')
+      const breakage=await save('pump-vote')
+      assert.equal(breakage.road.events.securedAt-breakage.road.events.bellAt,1440)
+      assert(breakage.state.story.sneedDead&&breakage.state.story.clinic_warned)
+    }
+    await io.use('part-speaker');await show('hands')
+    await io.pick('Stand aside')
+    await credits('The Broken Bell')
+  }
+  const power=async()=>{
+    if(here()==='stones'){
+      await use('part-alarm','Seat the counterfoil')
+      await exit('downpipe')
+      await use('part-valve','Find the flywheel','Block the crossing','Sneed’s flooded','Leave')
+      await exit('ceramics')
+      await save('handles')
+    }
+    if(here()==='ceramics'&&!record.field.visit.flags['load-down']){
+      await use('part-riser','Leave')
+      await use('part-klamath','dead Reactor')
+      await use('part-den','Ground it')
+      await use('part-uplink','Ground it')
+      await use('part-riser','Bring the load')
+      await save('ceramic-done')
+      await exit('accumulator')
+      await save('room')
+    }
+    if(here()==='accumulator'){
+      await use('part-whistle','both dead')
+      await use('part-wheel','crew to take')
+      await exit('knife')
+      await save('starter')
+    }
+    if(here()==='knife'&&!record.field.visit.flags.quiet){
+      await use('part-last','Seal the breaker')
+      const q=await save('knife')
+      assert.equal(q.road.events.securedAt-q.road.events.bellAt,1440)
+    }
+    if(operation==='N'){
+      if(here()==='knife'){
+        await use('part-truck','Reconcile','Show the clean','Meet the first','Leave')
+        await exit('accumulator')
+        await exit('ceramics')
+        await exit('downpipe')
+        await exit('stones')
+        await save('wagons')
+      }
+      await io.use('part-gate');await show('hire')
+      await io.pick('Walk the first')
+      await credits('The Quiet Annex')
+    }else{
+      await io.use('part-truck')
+      await io.pick('Seal the books')
+      await show('keys')
+      await io.pick('Give Sneed')
+      await credits('The Shadow Charter')
+    }
+  }
+  const command=async()=>{
+    if(here()==='stones'){
+      await use('part-alarm','Seat the counterfoil')
+      await exit('paygate')
+      await use('part-wages','couriers’ pass','Leave')
+      await exit('spans')
+      await use('part-lever','hostage','Leave')
+      await save('two-keys')
+    }
+    if(here()==='spans'){
+      await use('part-slot','Offer the second','#co-key','Turn both','Leave')
+      await exit('governor')
+      const q=await save('console')
+      assert(q.road.events.hold&&!q.state.story.witness&&q.field.visit.tokens.command)
+    }
+    if(here()==='governor'&&!record.field.visit.flags.quiet){
+      await use('part-wall','control of the launch','automatic releases','Walk away')
+      const q=await save('office')
+      assert.equal(q.road.events.securedAt-q.road.events.bellAt,1440)
+    }
+    await io.use('part-wall');await show('order')
+    await io.pick('Replace her')
+    await credits('The New Director')
+  }
   try{
     if(process.argv[3]){
       await p.locator('#starting').waitFor({state:'hidden',timeout:65000})
@@ -386,6 +487,14 @@ boot(async ctx=>{
     if(record.field.visit.here==='refuge')await out()
     if(record.field.visit.here==='snow-road'&&record.field.visit.tokens.counterfoil)await home()
     if(record.field.visit.here==='scales'&&record.field.visit.tokens.counterfoil)await gate()
+    if(record.field.visit.flags.signed){
+      assert.equal(record.field.visit.journal.bell.state,'done')
+      pass('Completed campaign reload preserves the last action',record.field.visit.flags.settlement)
+      return
+    }
+    if(operation==='B')return await ballot()
+    if(operation==='C'||operation==='N')return await power()
+    if(operation==='D')return await command()
     if(record.field.visit.here==='stones')await gateA()
     if(record.field.visit.here==='heels'&&record.field.visit.flags.bells===1)await pen()
     if(record.field.visit.here==='heels'&&record.field.visit.flags.bells===2)await floor()

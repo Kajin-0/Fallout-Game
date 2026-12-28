@@ -158,7 +158,7 @@ export function homecoming(root,reg,link){
     ['whistle','hand-valve',1.45,8.68,cold,'Dead pump circuit','The load can go in only one direction.','Seat'],
     ['hot','bound-storage-tank',6.4,6.85,upright],['full','bound-storage-tank',7.92,6.85,upright],
     ['wheel','winder-wheel',7.01,9.54,bulk,'District return','The teeth of the ratchet are longer than a man’s thumb.','Divert'],
-    ['jack','toolchest',4.1,10.68,desk]])
+    ['jack','toolchest',4.1,10.68,desk],['order','small-screen',3.02,9.69,cold,'Service reader','An open slot over a soft pad.','File']])
   ac.finish()
   way('ceramics',right,'accumulator',left,2,{require:[yes('load-down'),'Bring down the four feeds.']})
   const cut=hall('knife','Starter works · The knife switch','clean',-2)
@@ -170,7 +170,7 @@ export function homecoming(root,reg,link){
     ['voice','comm-box',1.18,10.6,cold,'Control','One connection. The line runs all the way up to the serving hatch.','Call','objection'],
     ['cabinet','steri-bin',5.47,10.3,upright]])
   cut.finish()
-  way('accumulator',right,'knife',left,2,{require:[yes('diverted'),'The wheel is still taking the load.']})
+  way('accumulator',right,'knife',left,2,{require:[yes('pass-cut'),'The wheel is still taking the load.']})
   way('downpipe',foot,'knife',foot,3,{require:[yes('bypass'),'The emergency shunt only opens if the primary cut fails.']})
   way('millroom',right,'knife',top,2,{require:[yes('through'),'The sled blocks the landing.']})
   const door=hall('paygate','Inner Gate · Pay window','marble',0)
@@ -192,9 +192,9 @@ export function homecoming(root,reg,link){
   span.talk('guard-roll','Watch sergeant','Guild detail','Leather',.57,9.9,
     'He is having to give his orders twice.',{...sentry,when:no('span-clear')})
   span.finish(5.75,8.8)
-  way('paygate',right,'spans',left,2,{require:[yes('command-post'),'Get past the captain first.']})
+  way('paygate',right,'spans',left,2,{require:[yes('post-key'),'Get past the captain first.']})
   way('spans',top,'heels',[8.1,7.55,.25],2,{require:[yes('stairs'),'The gallery door is shut.'],
-    returning:[yes('command-post'),'The watch has the bridge.']})
+    returning:[yes('post-key'),'The watch has the bridge.']})
   const chief=hall('governor','Civic plant · Office of the Chief','works',-2,[-3,4,15,10])
   rail(chief,'runner',-1,6.64,12)
   chief.wall('ditch',5.45,4,'v',['safety-v','safety-v'])

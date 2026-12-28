@@ -110,12 +110,14 @@ export function assemble(x){
   f['in-bonded']=!f['in-seal']&&attending(x,'bonded')
   if(t.act1Outcome==='scandal'||t.halvorsenArrested)f.custody=true
   f['in-curve']&&=!f.custody
-  f['in-posting']&&=!f.oath&&!f.exposed
+  f['in-posting']&&=f.oath!=='stark'&&!f.exposed
   f['in-brace']=!f.passed
   f['salma-here']=!f.oath&&!f['salma-lost']&&!t.salmaDead&&!t.salmaSold&&!lost(x,'stacks')
   f['at-dial']=free(x)&&!f.converted
   if(areas.includes(v.here))f.runs=true
   f['village-help']=worker(x)
+  f['pass-cut']=!!f.diverted
+  f['post-key']=!!f['command-post']
 }
 function results(x,change){
   const {f,r,t,e,s,api}=x
@@ -141,7 +143,7 @@ function results(x,change){
     }else if(!t.won_floor&&danger(x))manual(x)
     if(t.won_floor&&e.dispatch)api.note('You have standing. The trucks already on the road need a physical stop.')
   }
-  if(change['expose-lever'])manual(x)
+  if(change['expose-lever']||change.diverted&&!f['bridge-held']||change['floor-closed']&&t.won_floor&&!f['bridge-held'])manual(x)
   if(change.coils||change.quiet)isolate(x)
   if(change.converted)t.ration_agreement=true
   if(change['free-pod']){
