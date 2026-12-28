@@ -50,9 +50,17 @@ function floor(map,registry){
     else record('kit/'+p.art,set)
     if(p.loop)record('kit/'+p.loop.art,set)
   }
-  for(const id of inventory.pieces)include(registry.get(id))
+  let printBytes=0
+  for(const id of inventory.pieces){
+    include(registry.get(id))
+    const cut=index.vaultPrints?.[id]
+    if(cut?.sheet){
+      record('kit/survey/banks/'+cut.sheet[0],set)
+      printBytes+=4*cut.pixels[0]*cut.pixels[1]
+    }
+  }
   return {id:map.id,level:map.elevation,images:inventory.pieces.length,
-    rawBytes:inventory.sourceRGBA,installed:[...set].reduce((n,k)=>n+files.get(k).bytes,0),
+    rawBytes:inventory.sourceRGBA+printBytes,installed:[...set].reduce((n,k)=>n+files.get(k).bytes,0),
     dependencies:[...set].sort()}
 }
 

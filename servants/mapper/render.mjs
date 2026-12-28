@@ -1,7 +1,7 @@
 import {actorHeight,kitX,kitY} from './survey/grid.mjs'
 import {foreground} from './survey/foreground.mjs'
 import {finishes,composite} from './survey/finishes.mjs'
-import {ground as surveyFloor,tops as surveyRoofs} from './survey/surfaces.mjs'
+import {ground as surveyFloor,tops as surveyRoofs,citySurvey} from './survey/surfaces.mjs'
 import {bankEdge} from './excavation.mjs'
 import {residency,workingSet} from './resources.mjs'
 import {preparedKit} from './frontier/prepared.mjs'
@@ -39,9 +39,9 @@ export async function loadKit(options={}) {
     options.survey&&fetch(new URL('survey/index.json',root))])
   if (!response.ok) throw Error('Kit missing. Run the local Map.zip importer first.')
   const catalog = await response.json()
+  const original=options.survey&&(options.original||new URL(location.href).searchParams.has('original'))
   if(options.survey) {
     if(!supplement.ok)throw Error('This installation needs the local map import.')
-    const original=options.original||new URL(location.href).searchParams.has('original')
     catalog.pieces=catalog.pieces.concat(finishes(catalog,await supplement.json(),original))
   }
   // Districts copy resident entries into another Map (even across frames).
@@ -112,7 +112,11 @@ export async function loadKit(options={}) {
     return image
   }
   const cache=residency(reg,async p=>{
-    const image=await obtain(p)
+    // Reviewed city paint has the same logical frame and silhouette. Leave
+    // the source image, picking mask, animated leaves and other towns alone.
+    const print=!original&&reference?.vaultPrints?.[p.id]
+    const color=print?.original?(p.coat&&obtain(p.coat.base)):print&&slice(print)
+    const [image,city]=await Promise.all([obtain(p),color||null])
     const name=p.survey&&p.tags[2]
     const travel=name&&p.tags.includes('turn-0')?await leaf(name):null
     // The registered blast face has no matching return. Door leaves
@@ -146,7 +150,8 @@ export async function loadKit(options={}) {
     if(needBlend||solid&&!options.stream)read()
     // Charge the whole potential mask surface against the budget even
     // when unallocated. Browser backing stores are implementation-specific.
-    return {image,blend,strip,visibility,travel,sourceFrame,bytes:(sourceFrame?sourceFrame.width*sourceFrame.height*4:0)+(strip?strip.width*strip.height*4:0)+base+(blend?base:0)+(solid?base+w*h:0),
+    const printBytes=city?city.width*city.height*4:0
+    return {image,city,blend,strip,visibility,travel,sourceFrame,bytes:printBytes+(sourceFrame?sourceFrame.width*sourceFrame.height*4:0)+(strip?strip.width*strip.height*4:0)+base+(blend?base:0)+(solid?base+w*h:0),
       alpha(x,y){
         if(solid&&!alpha)read()
         return alpha?alpha[Math.floor(y*h)*w+Math.floor(x*w)]:255
@@ -347,7 +352,7 @@ function strip(e) {
 
 export function drawPiece(g,e,art,cut=0,opacity=1,phase=0,mask=null,classic=false) {
   const {x,y,w,h}=e.rect
-  const asset=art.get(e.p.id), img=classic&&asset?.sourceFrame||asset?.image
+  const asset=art.get(e.p.id), img=classic&&(asset?.city||asset?.sourceFrame)||asset?.image
   if(!img||e.invisible)return
   if(e.p.survey){
     g.save()
@@ -582,7 +587,7 @@ export function artwork(scene,art,previous) {
   // A map may exchange two pieces on the same switch. When an author
   // hasn't picked a state, show the original and suppress its replacement.
   const counterparts=new Set(scene.groundObjects.filter(e=>e.o.effectUnless).map(e=>e.o.effectUnless))
-  const classic=['vctyctyd','vctydwtn','vctycocl','vctyvlt'].includes(scene.map.survey?.source)
+  const classic=citySurvey(scene.map)
   const slides=previous?.slides||new Map()
   function slide(e){
     const leaf=art.get(e.p.id)?.travel

@@ -2,6 +2,18 @@
 // ground layer, before actors, route markers, interaction masks and roofs.
 import {ridge} from './grid.mjs'
 
+export function citySurvey(map){
+  return ['vctyctyd','vctydwtn','vctycocl','vctyvlt'].includes(map.survey?.source)
+}
+
+function paintFor(map,art){
+  const city=citySurvey(map)
+  return id=>{
+    const cut=art.get(id)
+    return city&&cut?.city||cut?.image
+  }
+}
+
 function canvas(w,h) {
   const c=document.createElement('canvas')
   c.width=w;c.height=h
@@ -43,10 +55,11 @@ const viewOf=g=>{
 const views=new WeakMap()
 export function ground(scene,art){
   const {map}=scene
+  const paint=paintFor(map,art)
   const canvasStub=canvas(1,1)
   const [x0,y0]=map.origin, w=384,h=288
   const index=new Map(),cache=new Map()
-  const scale=Object.values(map.terrain).some(id=>art.get(id)?.image.width>80)?2:1
+  const scale=Object.values(map.terrain).some(id=>paint(id)?.width>80)?2:1
   for(const [uv,id] of Object.entries(map.terrain)){
     const [u,v]=uv.split(',').map(Number)
     const x=48*u+32*v,y=24*v-12*u-12
@@ -67,10 +80,10 @@ export function ground(scene,art){
       g.imageSmoothingEnabled=false
       g.fillStyle='#100f0c';g.fillRect(0,0,w+2,h+2)
       for(const [x,y,id] of entries){
-        const tile=art.get(id)
+        const tile=paint(id)
         if(!tile)continue
         const source=scene.reg.get(id).survey
-        lay(g,source?tile.image:backedFloor(tile.image),x+1,y+1,source)
+        lay(g,source?tile:backedFloor(tile),x+1,y+1,source)
       }
     }
     if(cache.size>=(scale>1?16:32))cache.delete(cache.keys().next().value)
@@ -84,7 +97,7 @@ export function ground(scene,art){
       const g=overview.getContext('2d')
       for(const [uv,id] of Object.entries(map.terrain)){
         const [u,v]=uv.split(',').map(Number)
-        const img=art.get(id)?.image
+        const img=paint(id)
         if(img)g.drawImage(img,Math.floor((x0/sx+48*u+32*v)/4)-.4,Math.floor((y0/sy+24*v-12*u-12)/4)-.4,20.8,9.8)
       }
     }
@@ -134,6 +147,7 @@ export function ground(scene,art){
 }
 
 export function tops(scene,art){
+  const paint=paintFor(scene.map,art)
   const groups=new Map()
   for(const e of scene.roofs){
     let part=groups.get(e.group)
@@ -150,13 +164,13 @@ export function tops(scene,art){
   }
   for(const part of groups.values()){
     const {x,y,r,b,tiles}=part
-    const scale=tiles.some(e=>e.p.coat||!e.p.survey)&&(r-x)*(b-y)<9e6?2:1
+    const scale=tiles.some(e=>e.p.coat||!e.p.survey||paint(e.p.id)?.width>80)&&(r-x)*(b-y)<9e6?2:1
     const top=part.top=canvas(scale*Math.round((r-x)/sx),scale*Math.round((b-y)/sy))
     const g=top.getContext('2d')
     g.scale(scale,scale)
     g.imageSmoothingEnabled=false
     for(const e of tiles){
-      const img=art.get(e.p.id)?.image
+      const img=paint(e.p.id)
       if(img)lay(g,img,Math.round((e.o.x-x)/sx),Math.round((e.o.y-ridge-32-y)/sy),e.p.survey)
     }
     part.w=r-x;part.h=b-y

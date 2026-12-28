@@ -134,3 +134,26 @@ game and server. Put the extracted folder beside M01.cmd and run its
 Install.cmd. It includes the Annex correction. Keep the folder for
 Rollback.cmd. Preserve older patch backups. A verified current game
 needs no changes. See the [private build procedure](../../tools/updates/README.md).
+
+## Optional local Vault City print review
+
+Start with a disposable copy of the verified cumulative M01 kit. Keep the
+review ledger, guides, atlas pages and game data private. From this directory
+use a C++ compiler, Python with NumPy and Pillow with lossless WebP support.
+
+```sh
+c++ -O3 -shared -fPIC guide_scan.cpp -o "$V/guide_scan.so"
+python3 test-correspond.py "$V/guide_scan.so"
+python3 test-transfer.py
+python3 transfer.py "$D/MASTER.DAT" "$PACK" "$KIT" "$V/reviewed.json"
+node ../qa_survey_transfer.cjs "$URL"
+```
+
+For new candidates use `correspond.original` and `search` on the old guide,
+then `predict` with held-out landmarks reserved for verification. Check faint
+tiles across repeats and narrow panels against adjoining cuts. Only reviewed
+VERIFIED rows with matching page, frame and result digests enter the atlas.
+A separate restore list selects original frames for incompatible kit coatings.
+Keep the old index for recovery. Refresh the private inventory on the test
+copy. Resuming from the old index disables the additional paint. The source
+comparison, other towns, editing geometry and animated doors stay independent.
