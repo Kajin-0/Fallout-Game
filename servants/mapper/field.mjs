@@ -33,11 +33,17 @@ export function field(session){
       options.push([c.label,()=>{
         if(!matches(session,c.when))return talk(id,source)
         if(!matches(session,c.test))return talk(id,source,c.fail)
+        if(c.follow&&session.room&&!session.room(actor.id)){
+          api.hide();api.warn('No berth. Check the wagon at a safe stop.');return
+        }
         if(typeof c.exchange==='function'?!c.exchange():!apply(session,c.apply))return
         if(c.trade)return trade(source,()=>talk(id,source))
         if(c.next)return talk(id,source,c.next)
         back()
-        if(c.follow&&actor)api.join(actor,source)
+        if(c.follow&&actor){
+          api.join(actor,source)
+          if(api.state.companion?.id===actor.id)session.enlisted?.(actor.id)
+        }
         if(c.fight&&actor&&!api.battle())api.fight(actor)
       },'',c.trade?'barter':''])
     }
@@ -211,6 +217,7 @@ export function field(session){
       (elsewhere?'\n'+cp.name+(cp.dead?' fell at ':' is waiting at ')+(post?.title||'Vault City')+'.':'')
     if(session.openRoad)choices.push(['Regional map.',()=>{back();session.openRoad()}])
     choices.push(['Survey the area.',api.map])
+    if(session.wagon&&(cp||api.state.story?.marchOrder?.length))choices.push(['Make camp.',session.wagon])
     if(cp&&!elsewhere)choices.push(['Travel companion.',api.party])
     choices.push(['Rest here.',rest],['Close.',back])
     api.show('Field log  /  '+api.clock(),session.map.title,label,choices)

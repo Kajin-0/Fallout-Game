@@ -168,15 +168,15 @@
     window.refreshZoneMarkers();renderScene16();
     audio.play('door');
   }
-  function join(t){
-    if(!t||state.companion||t.dead)return;
+  function join(t,spec,reserve=false){
+    if(!t||state.companion&&!reserve||t.dead||t.hp<=0||t.hostile)return;
     const bag={...t.loot},weapons={};
     if(t.weapon){
       bag[t.weapon]??=1;
       const w=goods[t.weapon].weapon;
       if(w.capacity)weapons[t.weapon]={rounds:t.rounds||0,ammoType:w.ammo.includes(t.fieldAmmo)?t.fieldAmmo:w.ammo[0]};
     }
-    state.companion={
+    const recruit={
       id:t.id,name:t.name,skin:t.skin,appearance:t.appearance,portrait:t.skin,scale:t.scale,
       defaultSkin:t.skin,weapon:t.weapon,defaultWeapon:t.weapon,customWeapon:null,customArmor:null,armor:null,
       maxHP:t.maxHP,hp:t.hp,ac:t.ac,dt:t.dt,dr:t.dr,skill:t.skill,faction:t.faction,
@@ -184,10 +184,12 @@
       distance:'medium',tactic:'defensive',waitingZone:null,dead:false,downed:false,x:t.x,y:t.y,dir:t.dir,
       zoneId:ACTIVE_ZONE_ID,movingPose:0,hitT:0,bark:'I’ve got your back!'
     };
+    if(!reserve)state.companion=recruit;
     mapperSession.visit.away[t.id]=true;
     delete state.npcCombat[t.key];
     window.refreshZoneMarkers();syncCompanionMarker2274();
-    update(t.name+' is with you. Click your companion for orders or trade.');
+    if(!reserve)update(t.name+' is with you. Click your companion for orders or trade.');
+    return recruit;
   }
   function survey(){
     const map=current.scene.map;
@@ -494,6 +496,14 @@
     window.mapperSession=session||null;
     session?.attach({
       partWays:()=>dismissCompanion2274(),
+      hire:id=>join(getNpcCombatant(id,ACTIVE_ZONE_ID),null,true),
+      regroup:()=>{
+        placeCompanionNearPlayer(state.companion,true)
+        window.refreshZoneMarkers()
+        syncCompanionMarker2274()
+        warmCast(session.zone.mapper.scene.map).catch(e=>warn(e.message))
+        renderScene16()
+      },
       partyWitness:kind=>window.Travellers?.witness(kind),
       // A casino check room holds the stacks being worn or carried in
       // the hands only. Unload once per model. Leave all quest goods alone.

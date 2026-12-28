@@ -1,5 +1,6 @@
 // Executed in the Servants frame only. The classic engine owns its global
 // state and rules. The parent may request a snapshot, never a live grid.
+import {installWagon} from './charter/district.mjs'
 import {blocksOnFoot} from './clearance.mjs'
 import {settleLoans} from '../handback.mjs'
 export async function connect(hooks,tell){
@@ -76,6 +77,7 @@ export async function connect(hooks,tell){
     dismiss()
     if(former&&!state.companion)hooks.dismissed(former)
   }
+  if(hooks.charter&&!hooks.preview)installWagon(tell)
   const travel=window.travelToZone
   window.travelToZone=(id,...args)=>{
     const result=travel(id,...args)

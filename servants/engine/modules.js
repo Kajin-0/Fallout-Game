@@ -2344,7 +2344,7 @@ function getZoneHumanCombatants(zoneId=window.ACTIVE_ZONE_ID){
   const list=[];
   if(zoneId==='processingGate'&&!state?.room){
     for(const id of ['keeper','cook','fitter','clerk','walker21']){
-      if(id==='walker21'&&state.companion?.id==='kess')continue;
+      if(id==='walker21'&&(state.companion?.id==='kess'||window.frontierExit?.held?.('kess')))continue;
       const t=getNpcCombatant(id,zoneId);
       if(t)list.push(t);
     }
@@ -3562,7 +3562,7 @@ function finishAllies(){
   // Active cross-zone Companion Party Turn (Trix, Della, Roxy — authentic Fallout 2 party combat!)
   if(typeof runCompanionCombatTurn2274==='function'&&runCompanionCombatTurn2274())return;
   // The backup and party member share a sidearm and a single turn.
-  if(ACTIVE_ZONE_ID==='vcOverflowCistern'&&state.story.bexCisternAlly&&state.companion?.id!=='bex'&&!isNpcDead('tunnelRunner','maintenanceTunnels')){
+  if(ACTIVE_ZONE_ID==='vcOverflowCistern'&&state.story.bexCisternAlly&&state.companion?.id!=='bex'&&!window.frontierExit?.held?.('bex')&&!isNpcDead('tunnelRunner','maintenanceTunnels')){
     const bex=getNpcCombatant('bexCistern');
     const scorp=getLivingHostiles().find(h=>h.skin==='Radscorpion'&&bexLane(bex,h));
     if(scorp)return readyBex(bex,scorp);
@@ -6683,7 +6683,7 @@ function renderScene16(dt=0){
        }
      }
    }]:[]),
-   ...(state.companion?.id==='kess'?[]:[{y:maleMotion.corpseDepth(state.npcCombat?.[npcKey('processingGate','walker21')],walker19.feet),draw:paintWalker19}]),
+   ...(state.companion?.id==='kess'||window.frontierExit?.held?.('kess')?[]:[{y:maleMotion.corpseDepth(state.npcCombat?.[npcKey('processingGate','walker21')],walker19.feet),draw:paintWalker19}]),
    ...(cpGate?[{y:cpGate.y,draw:()=>{
      ctx.save();ctx.translate(cpGate.x,cpGate.y);ctx.save();ctx.scale(1,.34);glow(0,-4,castHeight(cpGate.skin,armorSize*(cpGate.scale||.9))*.28,'#140b03',.68);ctx.restore();ctx.restore();
      drawHumanCombatant(cpGate,cpGate.x,cpGate.y,armorSize*(cpGate.scale||.9),false,false);
@@ -8029,7 +8029,7 @@ function approach22(ref){
   const actor=resolveStealTarget22(ref);
   if(!actor||actor.dead||actor.hostile||actor.isDog||actor.isRat||actor.skin==='Radscorpion')return warn('You cannot steal from that target.');
   if(actor.zoneId!==window.ACTIVE_ZONE_ID)return;
-  if(actor.id==='walker21'&&state.companion?.id==='kess')return warn('Manage companion gear through Combat Control.');
+  if(actor.id==='walker21'&&(state.companion?.id==='kess'||window.frontierExit?.held?.('kess')))return warn('Manage companion gear through Combat Control.');
   if(dist(player.x-actor.x,player.y-actor.y)<=185){
     const view=toward(actor.x-player.x,actor.y-player.y);
     player.dir=view<3?1:-1;player.row=view<3?view-1:4-view;
@@ -8057,7 +8057,7 @@ function pockets22(ref){
   const actor=resolveStealTarget22(ref);
   if(!actor||actor.dead||actor.hostile||actor.isDog||actor.isRat||actor.skin==='Radscorpion')return;
   if(actor.zoneId!==window.ACTIVE_ZONE_ID)return;
-  if(actor.id==='walker21'&&state.companion?.id==='kess')return;
+  if(actor.id==='walker21'&&(state.companion?.id==='kess'||window.frontierExit?.held?.('kess')))return;
   if(dist(player.x-actor.x,player.y-actor.y)>210)return warn('Move closer to '+actor.name+'.');
   // Pockets and corpse share a single wallet. Equipped weapons & armor stay put (authentic Fallout 2).
   loot22('npc:'+actor.key,actor.name,actor.loot,true,actor);

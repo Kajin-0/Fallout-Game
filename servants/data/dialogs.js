@@ -6219,6 +6219,7 @@ window.initServantsModule = function initServantsModule() {
           return out;
         })()) +
         (state.companion && !state.companion.dead ? '<br>Active Companion: ' + state.companion.name + ' (' + state.companion.hp + '/' + state.companion.maxHP + ' HP) <button type="button" data-compctl="1" style="margin-left:6px;padding:2px 8px">Combat Control</button><button type="button" data-comptrade="1" style="margin-left:5px;padding:2px 8px">Trade Gear</button>' : '') +
+        (window.frontierExit?.wagon&&(state.companion||s.marchOrder?.length) ? ' <button type="button" data-wagon="1">Make camp</button>' : '') +
         (s.chiefServant ? '<br>Standing: CHIEF SERVANT INFORMANT' : '') +
         (s.passRevoked ? '<br>Alert: INNER CITY PASS REVOKED' : '') +
         (s.act1Outcome ? '<br>Act I Outcome: ' + s.act1Outcome.toUpperCase() : '') +
@@ -6290,6 +6291,7 @@ window.initServantsModule = function initServantsModule() {
       '</div>';
     show('Pip-Boy 2000   /   ' + timeStr + ' · ' + dateStr, 'Servants of the Gate', '', [['Close.', hide]], shellHtml, 'pip21');
     pane.querySelectorAll('[data-ptab]').forEach(b => b.onclick = () => openPipBoy21(b.dataset.ptab));
+    pane.querySelectorAll('[data-wagon]').forEach(b=>b.onclick=()=>window.frontierExit.wagon());
     pane.querySelectorAll('[data-compctl]').forEach(b => b.onclick = () => openCompanionControl2274(() => openPipBoy21('status')));
     pane.querySelectorAll('[data-comptrade]').forEach(b => b.onclick = () => openAllyTrade2274(() => openPipBoy21('status')));
     pane.querySelectorAll('[data-travel]').forEach(b => b.onclick = () => {

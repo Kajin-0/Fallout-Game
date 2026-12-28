@@ -1,3 +1,4 @@
+import {fire,space,attendance,record,barred,roomFor} from './march.mjs'
 import {again,markVisit} from './secondhand.mjs'
 import {freight} from './cargo.mjs'
 import {shafts,aquifer} from './water.mjs'
@@ -107,6 +108,7 @@ export function reconcile(session,r,change={}){
   order(x,change)
   charges(x,change)
   updateWatch(x,change)
+  attendance(x,change)
   markVisit(x)
   aside(x,change)
 }
@@ -117,6 +119,13 @@ export function bind(session,r){
     const offer=freight(session,source,line,node,shut)
     return again(session,source,offer||line,node,shut)||offer
   }
+  session.room=(id)=>roomFor(api.state,id)&&!barred(api.state,id)
+  session.enlisted=id=>{
+    if(v.dismissed)delete v.dismissed[id]
+    record(api.state.story,id)
+    reconcile(session,r)
+  }
+  session.wagon=()=>fire(api,session.map.id)
   session.chamberTime=breathe(session,r)
   session.charterLine=(id,key,source)=>{
     if(v.flags.signed)return sequence(view(session,r),key)
@@ -127,7 +136,7 @@ export function bind(session,r){
         if(line)return line
       }
     }
-    return show(session,r,scenes,id,key,source)
+    return space(api.state,show(session,r,scenes,id,key,source),source)
   }
   session.entered=()=>{
     entered?.()

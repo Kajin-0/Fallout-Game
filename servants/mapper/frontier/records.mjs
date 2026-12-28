@@ -1,3 +1,4 @@
+import {broker,company} from './charter/march.mjs'
 import {verifyCourse} from './charter/proof.mjs'
 import {reconcileHandoff} from './continuity.mjs'
 import {checkSurvey,adoptSurvey} from './explore.mjs'
@@ -112,6 +113,27 @@ function validateState(s,rules,root,location){
     const c=s.companion
     check((!c.waitingZone||c.zoneId===c.waitingZone)&&(!c.zoneId||within(place(c.zoneId),c))&&integer(c.hp,0,9999)&&bag(c.bag||{}),'Invalid companion')
     magazines(c.weapons)
+  }
+  const t=s.story
+  if(root.charter&&(t?.train||t?.homePost)){
+    const {reserve={},rooms={},gone={}}=t.train||{}
+    check([reserve,rooms,gone,t.homePost||{}].every(object)&&(!t.train||t.train.reserve&&t.train.gone&&t.train.rooms),'Invalid wagon')
+    const support=new Set([...(t.buzzer_joined?['buzzer']:[]),...(t.latch_joined?['latch']:[])])
+    if(s.companion&&!s.companion.dead)support.add(s.companion.id)
+    for(const [id,cp] of [...Object.entries(reserve),...Object.entries(t.homePost||{})]){
+      check(object(cp)&&cp.id===id&&Object.hasOwn(company,id)&&!support.has(id)&&!cp.waitingZone&&!cp.downed&&
+        !cp.dead&&integer(cp.hp,1,cp.maxHP)&&integer(cp.maxHP,1,999)&&bag(cp.bag)&&bag(cp.playerGiven||{})&&
+        (!cp.weapon||items[cp.weapon]?.weapon)&&(!cp.customArmor||gear.includes(cp.customArmor)),'Invalid parked companion')
+      check(!reserve[id]||!t.homePost?.[id]&&!gone[id],'Companion at two posts')
+      magazines(cp.weapons)
+      if(reserve[id])support.add(id)
+    }
+    for(const [id,home] of Object.entries(rooms)){
+      check(support.has(id)&&s.companion?.id!==id&&!broker(id)&&(home==='harp'||home==='towels'&&t.reno_rooms),'Unsafe lodging')
+      support.delete(id)
+    }
+    check([...support].filter(id=>!broker(id)).length<=6,'No berth')
+    for(const id of support)if(broker(id))check(t.brokerBerthTaken&&t.brokerHire===id,'Wrong Writ')
   }
 }
 export function validate(record,root,reg,rules){

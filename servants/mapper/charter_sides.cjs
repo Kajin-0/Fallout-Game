@@ -333,5 +333,36 @@ exports.legs=function({ctx,n,reset,p,assert,pass,here,use,exit,save,trip,show,re
     assert.equal(end.field.visit.regions.supper.visits,first.regions.supper.visits+1)
     pass('Bertie remembers delivery after leaving the street, no reload credit.')
   }
-  return {klamath,den,hills,reno,depot,navarro,shipment,toast}
+  const wagon=async()=>{
+    const camp=async(...options)=>{
+      const io=field()
+      await io.f.locator('#log').click()
+      await io.pick('Make camp')
+      for(const s of options)if(s[0]==='#')await show(s.slice(1));else await io.pick(s)
+      await io.idle()
+    }
+    const first=read().state.companion
+    assert.equal(first.id,'g-mort')
+    const kit=cp=>[cp.hp,cp.id,cp.tactic,cp.bag,cp.weapons,cp.customArmor,cp.customWeapon]
+    await camp('Walk with')
+    const travel=await save('parked')
+    assert(!travel.state.companion)
+    assert.deepEqual(kit(travel.state.story.train.reserve[first.id]),kit(first))
+    await camp('#fire','Mort ·','Stay at')
+    await save('loft')
+    await exit('return','shift-gate')
+    const away=await save('outside')
+    assert.equal(away.state.story.train.rooms['g-mort'],'harp')
+    reset(await n.restart())
+    await field().idle()
+    await exit('harp','bunks')
+    await camp('Back on the road')
+    await camp('Mort ·','Take the point')
+    const home=await save('road')
+    assert.deepEqual(kit(home.state.companion),kit(first))
+    assert(!home.state.story.train.reserve[first.id])
+    assert(home.field.visit.away[first.id])
+    pass('Fire · one shotgun and magazines survive the isolated loft, absence, restart and exchange.')
+  }
+  return {klamath,den,hills,reno,depot,navarro,shipment,toast,wagon}
 }
