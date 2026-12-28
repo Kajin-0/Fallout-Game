@@ -70,6 +70,23 @@ for(const [id,{m,s,posts,refs,signs,add}] of index){
   assert.equal(state.npcCombat[victim].loot.wrench,1)
   assert(state.traps[0].armed&&state.story.passRevoked&&state.story.heat===7)
   if(id==='outerCourtyard'){
+    const cast=[...posts.values()].slice(0,2).map(p=>({id:p.script,x:p.x,y:p.y,dir:p.dir}))
+    const before=structuredClone(cast)
+    const verdicts=[{id:cast[0].id,zoneId:id,hp:0,dead:true,loot:{wrench:1},reported:2},
+      {id:cast[1].id,zoneId:id,hp:9,dead:false,moved:true,hostile:true,dir:5},
+      {id:'notShown',zoneId:id,hp:0,dead:true}]
+    const guarded={story:{districtGrid:{[id]:true}},npcCombat:{}}
+    for(const t of verdicts)guarded.npcCombat[id+':'+t.id]={...t}
+    for(let n=0;n<2;++n){
+      migrateLot(guarded,id,s,s.cells,cast)
+      assert.deepEqual(cast,before)
+      assert.equal(Object.keys(guarded.npcCombat).length,3)
+      for(const [i,t] of Object.values(guarded.npcCombat).entries()){
+        const a=cast[i]
+        assert.deepEqual(t,a?{...verdicts[i],x:a.x,y:a.y,dir:verdicts[i].dir??a.dir??2}:verdicts[i])
+        if(a)assert(s.cells.includes(s.at(t)))
+      }
+    }
     state.dog={...misplaced,isNpc:true,isDog:true,step:{x:-90,y:-99},hp:9}
     assert.deepEqual(migrateLot(state,id,s),['dog'])
     assert.equal(state.dog.step,null)

@@ -2286,14 +2286,21 @@ function getNpcCombatant(id,zoneId=window.ACTIVE_ZONE_ID){
   }else if(src){
     rec.name=src.name;rec.skin=src.skin;rec.appearance=src.appearance||'';
     rec.scale=src.scale||rec.scale||.90;rec.buildingId=src.buildingId||null;
-    if(!rec.dead&&!rec.hostile&&!rec.moved&&!inBattle()){
+    // Scripted consequences can precede a character's first appearance.
+    // Keep any recorded pose and never grant a fresh loadout on reveal.
+    rec.dir??=src.dir??2;
+    if(!Number.isFinite(rec.x)||!Number.isFinite(rec.y)){
+      rec.x=src.x;rec.y=src.y;
+    }else if(!rec.dead&&!rec.hostile&&!rec.moved&&!inBattle()){
       rec.x=src.x;rec.y=src.y;rec.dir=src.dir??rec.dir;
     }
   }
-  if(id==='keeper'&&state.bag.annexCard)delete rec.loot.annexCard;
-  if(id==='fitter'&&state.story?.toolIssued)delete rec.loot.wrench;
+  if(id==='keeper'&&state.bag.annexCard)delete rec.loot?.annexCard;
+  if(id==='fitter'&&state.story?.toolIssued)delete rec.loot?.wrench;
   syncSharedPersona2274(rec);
-  if(zoneId===window.ACTIVE_ZONE_ID)rec.cell=window.SERVANTS_ZONES?.[zoneId]?.mapper?.scene.at(rec)||activeNearest(rec.x,rec.y);
+  if(zoneId===window.ACTIVE_ZONE_ID&&Number.isFinite(rec.x)&&Number.isFinite(rec.y)){
+    rec.cell=window.SERVANTS_ZONES?.[zoneId]?.mapper?.scene.at(rec)||activeNearest(rec.x,rec.y);
+  }
   return rec;
 }
 function resetZoneActorHomes(){
