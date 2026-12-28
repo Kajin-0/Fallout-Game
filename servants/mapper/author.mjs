@@ -218,8 +218,35 @@ export function author(api,{begin,center,refresh}){
     if(a)at()
     else point('Choose the center of the event',at)
   }
+  // These seats are owned by the Act I dispatcher. Keep their original
+  // scripts and identities while editing placements on the district plan.
+  function cityPanel(doc,a,o){
+    const prop=o?.counter||o?.detail||o?.action?.verb||(o?.door?'Door':'')
+    const people=Object.fromEntries((doc.actors||[]).map(t=>[t.id,t]))
+    $('studio').innerHTML='<article>'+heading('District posts')+
+      '<p>Act I keeps the original cast, supplies and permissions. Select a post to change its home or facing.</p>'+
+      (o?'<p>'+esc(o.id)+' · '+esc(prop||'Scenery')+'</p>':'')+
+      (a?'<div class="focusPerson"><b>'+esc(a.name)+'</b><p>'+esc(a.script||a.role||a.id)+'</p>'+
+        select('postTurn','Facing',['NE','E','SE','SW','W','NW'].map((v,i)=>[i,v]),a.dir??2)+
+        row(btn('movePerson','Move'),btn('markPatrol','Patrol'),btn('clearPatrol','Clear'))+
+        (!a.script?btn('editReply','Opening line','jump'):'')+'</div>':'')+
+      shortList(people,'person',t=>'<strong>'+esc(t.name)+'</strong><small>'+esc(t.uniform||t.skin||'')+'</small>')+'</article>'
+    link('person',key=>{selected=key;center(find());refresh();$('studio').scrollTop=0})
+    if(!a)return
+    const change=props=>edit(m=>Object.assign(m.actors.find(b=>b.id===a.id),props))
+    $('postTurn').onchange=e=>change({dir:Number(e.target.value)})
+    on('markPatrol',()=>patrol(a))
+    on('clearPatrol',()=>change({patrol:[]}))
+    on('movePerson',()=>place(a))
+    on('editReply',()=>confirmForm(api,a.name,area('reply','Line',a.reply||'',5),'Save',()=>{
+      const reply=value('reply')
+      if(!reply||reply.length>=600)throw Error('Use one short line under 600 characters.')
+      return change({reply})
+    }))
+  }
   function panel(){
     const {doc,root,selection}=state(),a=find(),o=selection[0]?.o
+    if(doc.district&&root.edition===5)return cityPanel(doc,a,o)
     const people=Object.fromEntries((doc.actors||[]).map(t=>[t.id,t]))
     const detail=!!o&&selection.length===1&&selection[0].p.layer!=='roof'
     $('studio').innerHTML='<article><h2>Field work</h2>'+

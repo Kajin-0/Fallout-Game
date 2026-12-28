@@ -16,7 +16,7 @@ function cast(z,{s,m,posts}){
     if(m.actors.length)z.zoneActors=m.actors.map(a=>{
       const person=actorSource(a)
       person.fieldSpec.faction=a.ai==='guard'?'vcSecurity':a.skin.startsWith('Primitive')?'stacks':'vcCitizen'
-      return {...person,label:'Talk to '+a.name,work:{reply:text(a.reply||a.examine||a.role||a.name).replace(/^“|”$/g,''),
+      return {...person,patrol:shift(s,a),label:'Talk to '+a.name,work:{reply:text(a.reply||a.examine||a.role||a.name).replace(/^“|”$/g,''),
         shop:a.shop&&structuredClone(a.shop)}}
     })
     return
@@ -176,7 +176,7 @@ function configure(table,z,reg,art){
   }
   z.width=m.width;z.height=m.height;z.gridYStart=m.hexY
   z.buildings=[];z.walls=[];z.blockedPolys=[];z.solidPolys=[];z.wallBoxes=[]
-  z.exits=[...(z.exits||[]),...add]
+  z.exits=[...(z.exits||[]).map(e=>({...e,...table.placements.get(e.to)})),...add]
   z.indoor=!!m.indoor
   z.five=true
   cast(z,table)

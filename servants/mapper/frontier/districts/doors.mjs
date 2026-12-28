@@ -71,6 +71,25 @@ export function surveyTown(drafts,reg,book,details){
     }
     index.set(id,{m,s,posts,refs,signs,gates,add:[]})
   }
+  for(const [key,here] of index){
+    // Retain the hand-tuned polygons until a surveyor actually moves a
+    // crossing. The reciprocal landing then follows the moved mouth.
+    here.placements=new Map()
+    for(const mark of here.m.exits){
+      if(mark.crossing!=='carpet')continue
+      const other=drafts.find(m=>m.id===mark.to),to=other.district
+      const moved=other.exits.find(e=>e.id===mark.target).moved
+      if(!mark.moved&&!moved)continue
+      const c=here.gates.get(to),there=index.get(to),patch={}
+      if(mark.moved)Object.assign(patch,{x:c.x,y:c.y,radius:45,poly:undefined,hexes:[pair(c)]})
+      if(moved){
+        const entry=available(there.s,there.m,there.gates.get(key))
+        ensure(entry,'Clear the landing at '+mark.to)
+        patch.spawn=pair(entry)
+      }
+      here.placements.set(to,patch)
+    }
+  }
   for(const [from,to] of extensions){
     const lane=(a,b)=>{
       const here=index.get(a),there=index.get(b)

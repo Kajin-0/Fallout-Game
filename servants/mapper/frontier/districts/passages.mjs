@@ -41,7 +41,9 @@ export function checkTown(drafts){
     for(const [a,b] of pairs){
       const other=pages.get(zone===a?b:a)
       const matches=map.exits.filter(e=>e.to===other?.id)
-      if(matches.length!==1||!other.exits.some(e=>e.to===id&&e.id===matches[0].target&&e.target===matches[0].id))
+      const spec=desks.find(([u,v])=>a===u&&b===v)
+      const host=spec?.[a===zone?2:3]
+      if(matches.length!==1||matches[0].host!==host||matches[0].crossing!==(host?'action':lanes.some(([u,v])=>a===u&&b===v)?'carpet':'lane')||!other.exits.some(e=>e.to===id&&e.id===matches[0].target&&e.target===matches[0].id))
         throw Error('Restore the return link between '+a+' and '+b)
     }
   }

@@ -87,6 +87,26 @@ assert.throws(()=>checkTown(pair),/link/)
 const lost=structuredClone(vc)
 delete lost[0].objects.find(o=>o.detail).detail
 assert.throws(()=>surveyTown(lost,reg,SERVANTS_ZONES,DistrictDetails),/examination/)
+// Reposition an entire protected carpet. Its return point must move as
+// well. This still points at the customs dispatcher in campaign play.
+const move=structuredClone(vc),yard=move.find(m=>m.district==='processingGate')
+const crossing=yard.exits.find(e=>e.to==='outer-court')
+const grid=index.get('processingGate').s
+const near=grid.cells.find(c=>c.x>700&&c.y>716&&c.near.length>=5)
+Object.assign(crossing,{cell:[near.col,near.row],moved:true})
+const built=surveyTown(move,reg,SERVANTS_ZONES,DistrictDetails)
+const shiftTo=built.get('processingGate').placements.get('outerCourtyard')
+const spawn=built.get('outerCourtyard').placements.get('processingGate').spawn
+assert.deepEqual([shiftTo.x,shiftTo.y],[near.x,near.y])
+assert(grid.cells.includes(grid.at(pt(spawn))))
+assert(Math.hypot(spawn[0]-near.x,spawn[1]-near.y)<255)
+assert(!index.get('processingGate').placements.size)
+const forged=structuredClone(root)
+X.page(forged,'fork').exits[0].to='lab'
+assert.throws(()=>X.validate(forged,base),/permissions/)
+const trap=structuredClone(vc)
+trap.find(m=>m.id==='citizens').exits.find(e=>e.to==='medbay').host='patronRegistry'
+assert.throws(()=>checkTown(trap),/link/)
 const attendance=new Set()
 for(const ids of cities){
   const seen=new Set([ids[0]])

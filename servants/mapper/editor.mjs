@@ -363,7 +363,7 @@ function load(next,baseline,active) {
   view.fit(doc)
   ui.cut=true
   mouse=null
-  desk?.reset()
+  desk?.reset(true)
   selectMode('select')
   if(desk)list()
 }

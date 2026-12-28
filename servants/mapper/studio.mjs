@@ -6,6 +6,7 @@ import {collection} from './frontier/districts/blocks.mjs'
 import * as Fit from './fit-out.mjs'
 import {projectBrowser} from './workbench.mjs'
 import {author} from './author.mjs'
+import {reference} from './underlay.mjs'
 import {icon} from './icons.mjs'
 import {channels} from './spatial.mjs'
 import {hues} from './lighting.mjs'
@@ -34,6 +35,7 @@ export function workspace(api){
   let pane='assets',sets=[],pending,query='',pictures=new Map()
   const favorites=new Set(Array.isArray(prefs.favorites)?prefs.favorites:[])
   const recent=Array.isArray(prefs.recent)?prefs.recent:[]
+  const guide=reference(api)
   const writing=author(api,{begin,center,refresh})
   const desk={favorites,recent,tab,reset,brush,refresh,handlePoint,key,preview,remember,samples,bindSamples}
   const item=()=>state().selection[0]
@@ -58,7 +60,8 @@ export function workspace(api){
     try{localStorage.setItem(deskKey,JSON.stringify({recent,favorites:[...favorites],tags:ui.tags,snap:ui.snap}))}
     catch{toast('Browser preferences unavailable.',true)}
   }
-  function reset(){
+  function reset(changed=false){
+    if(changed)guide.clear()
     pending=null;ui.job=null;ui.points=[];ui.tool='brush';ui.scatter=false;query=''
     if(pane==='field'&&!local())pane='assets'
   }
@@ -172,6 +175,19 @@ export function workspace(api){
     if(locked('exits'))return toast('Show and unlock Exits first.',true)
     if(exit){
       const dest=X.landing(root,exit)
+      if(doc.district){
+        const fixture=exit.host&&doc.objects.find(o=>o.counter===exit.host)
+        api.show('District crossing · '+exit.label,'<p>'+esc(doc.title)+' → '+esc(dest?.map.title||exit.to)+'</p>'+
+          '<p>'+(fixture?'Act I checks access at the bound scenery. Select the object to reposition it.':'Move the entrance and its return landing together. Existing checks, cost and permissions apply.')+'</p>'+
+          row(btn('visitExit','Show destination'),btn('moveExit',fixture?'Select surface':'Move here','affirm')))
+        on('visitExit',()=>{if(dest){$('dialog').close();api.switchPage(dest.map.id);center(dest.point)}})
+        on('moveExit',()=>{
+          $('dialog').close()
+          if(fixture){selectMode('select',fixture.id);focusPieces();return}
+          begin({type:'move-exit',id:exit.id,hint:'Place the crossing · '+exit.label})
+        })
+        return
+      }
       api.show('Crossing · '+exit.label,'<p>'+esc(doc.title)+'  '+exit.cell.join(', ')+' → '+
         esc(dest?.map.title||exit.to)+'  '+(dest?dest.cell.join(', '):'Missing destination')+'</p>'+
         row(btn('visitExit','Show destination','affirm'),btn('moveExit','Move here'))+
@@ -207,7 +223,12 @@ export function workspace(api){
       return toast('Choose an unoccupied hex outside an existing exit.',true)
     const uv=[cell.col,cell.row]
     if(job.type==='move-exit'){
-      if(edit(m=>m.exits.find(e=>e.id===job.id).cell=uv))selectMode('select')
+      if(doc.district&&cell===scene.start)return toast('Keep the start clear.',true)
+      if(edit(m=>{
+        const mark=m.exits.find(e=>e.id===job.id)
+        mark.cell=uv
+        if(m.district)mark.moved=true
+      }))selectMode('select')
     }else if(!job.a.cell){
       job.a.cell=uv
       api.switchPage(job.b.map)
@@ -243,7 +264,7 @@ export function workspace(api){
       (root.maps.length>6?'<input type="search" id="filterMaps" placeholder="Search '+root.maps.length+' maps" aria-label="Search maps">':'')+
       '<div id="pages" class="level-list">'+root.maps.map(m=>'<button data-map="'+m.id+'" title="'+esc(m.title)+'" aria-pressed="'+(m.id===doc.id)+'">'+
         '<span>'+esc(m.title)+'</span><small>'+(m.id===root.entry?'◆ ':'')+'L'+(m.elevation||0)+'</small></button>').join('')+'</div>'+
-      (root.districtPilot?'<p>Intake scenery · Act I owns people, exits and interactions. F5 to test the current district.</p>':row(btn('addMap','+ Map'),btn('linkMaps','+ Exit')))+
+      (doc.district?'<p>Act I · move crossings and posts without changing access rules.</p>':root.districtPilot?'<p>Intake scenery · Act I owns people, exits and interactions. F5 to test the current district.</p>':row(btn('addMap','+ Map'),btn('linkMaps','+ Exit')))+
       select('previewHour','Light preview',[['','Unlit workspace'],['7','07 · Morning'],['12','12 · Day'],['19','19 · Dusk'],['22','22 · Night']],ui.hour??'')+ (root.districtPilot?'':btn('visitSaved','Play saved project ↗','jump'))+'</article><article><div class="line"><h3>Exits</h3>'+btn('checkWorld','Validate','tiny')+'</div>'+
       ((doc.exits||[]).map(e=>el('exit="'+e.id+'"',icon('path')+'<span>'+esc(e.label)+'</span><small>'+e.cell.join(',')+'</small>','jump')).join('')||
       '<p>Link a pair of walkable hexes in two maps.</p>')+'</article>':
@@ -253,6 +274,8 @@ export function workspace(api){
       '<article><div class="line"><h3>Scene</h3><span class="tag">'+doc.objects.length+' pieces</span></div>'+
       '<input type="search" id="findPiece" placeholder="ID, group, room or layer" value="'+esc(query)+'" aria-label="Find in scene">'+
       row(btn('locate','Frame selection'),btn('showTags',ui.tags?'Hide pins':'Pins'))+'<div id="tree"></div></article>'
+    $('studio').insertAdjacentHTML('beforeend',guide.panel())
+    guide.bind(refresh)
     if($('filterMaps')){
       const pages=[...$('pages').children],active=pages.find(b=>b.dataset.map===doc.id)
       if(active)$('pages').scrollTop=active.offsetTop-48
@@ -551,6 +574,7 @@ export function workspace(api){
       opts.stroke=new Map((d.floor||[]).map(([i,j,k])=>[[i+u,j+v].join(','),k]))
     }
     opts.overlay=(g,z)=>{
+      guide.paint(g)
       const label=(pos,name,color,size=6)=>{
         const x=pos.x,y=pos.y
         g.save()

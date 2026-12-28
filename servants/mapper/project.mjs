@@ -1,3 +1,4 @@
+import {checkTown} from './frontier/districts/passages.mjs'
 import {validateRoutes} from './frontier/roads.mjs'
 import {checkDeck} from './frontier/deck.mjs'
 // The project is an envelope around ordinary version-one maps. Never write
@@ -119,6 +120,11 @@ export function validate(root,base){
     }
   }
   ensure(names.has(root.entry),'Entry map is missing')
+  if(root.edition===5){
+    checkTown(root.maps.filter(m=>m.district))
+    for(const m of root.maps)if(!m.district)
+      ensure(!m.exits?.some(e=>page(root,e.to)?.district),'District permissions require a town entry on '+m.id)
+  }
   if(root.routes)validateRoutes(root)
   if(root.encounters)checkDeck(root)
   const sets=new Set()
