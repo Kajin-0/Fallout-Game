@@ -106,7 +106,11 @@ async function verify() {
       // Off-screen cards normally decode only on scroll. Verify every image here.
       for(const img of thumbs)img.loading='eager'
       await Promise.all(thumbs.map(img=>img.decode()))
-      return [cat.pieces.length,thumbs.filter(i=>i.naturalHeight).length,new Set(cat.pieces.map(i=>i.rgbaSHA256)).size]
+      const ids=new Set(cat.pieces.map(p=>p.id))
+      const decoded=thumbs.filter(i=>i.naturalWidth&&i.naturalHeight).map(i=>i.parentElement.dataset.proto)
+      const kit=decoded.filter(id=>ids.has(id))
+      return {counts:[cat.pieces.length,kit.length,new Set(cat.pieces.map(i=>i.rgbaSHA256)).size],
+        unique:new Set(kit).size,fixtures:decoded.filter(id=>!ids.has(id)).sort()}
     })
     const bank=await p.evaluate(async()=> (await (await fetch('kit/catalog.json')).json()).pieces)
     const originalIds=require('./kit.json').flatMap(s=>s.pieces.map(p=>p.id))
@@ -119,7 +123,12 @@ async function verify() {
     const extra=bank.length<=total?[]:require('./frontier-kit.json').flatMap(g=>g.pieces.map(p=>p.id))
     assert.deepEqual(bank.slice(total).map(p=>p.id),extra)
     assert(bank.slice(total).every(p=>p.bank==='F04'))
-    assert.deepEqual(summary,[total+extra.length,total+extra.length,total+extra.length])
+    const expected=total+extra.length
+    assert.deepEqual(summary.counts,[expected,expected,expected])
+    assert.equal(summary.unique,expected)
+    // The street palette also exposes existing campaign props. They use
+    // game art directly and do not increase the size of the imported kit.
+    assert.deepEqual(summary.fixtures,extra.length?['grant-board','siding-rail','spittoon','yard-doc']:[])
     pass('Individual decoded thumbnails and distinct RGBA hashes',summary)
     for (const [width,height] of [[1024,720],[1280,800],[1536,960]]) {
       await p.setViewportSize({width,height})
