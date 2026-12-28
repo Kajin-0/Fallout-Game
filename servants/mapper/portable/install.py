@@ -120,7 +120,8 @@ def build(opt):
     for folder in [opt.cache, opt.dest, opt.kit, opt.support]:
         require(not folder.resolve().is_relative_to(SOURCE), 'Working and private files belong outside the checkout')
     regions = json.loads(subprocess.check_output(
-        ['node', str(ENTRY / 'regions.mjs'), str(opt.kit / 'catalog.json')]))
+        ['node', str(ENTRY / 'regions.mjs'), str(opt.kit / 'catalog.json')] +
+        (['--f05'] if opt.f05 else [])))
     old = check(opt.base) if opt.base else {}
     table, links, seen, index = {}, {}, {}, {}
     reused = created = duplicate = unchanged = written = 0
@@ -230,6 +231,7 @@ def main():
     for name in ['kit', 'support', 'cache', 'dest']:
         b.add_argument('--'+name, type=Path, required=True)
     b.add_argument('--revision', required=True)
+    b.add_argument('--f05', action='store_true', help='Inventory the four towns and isolated street studies')
     b.add_argument('--base', type=Path, help='Write a local delta with a full inventory instead of a full installation')
     a = commands.add_parser('apply')
     for name in ('base', 'delta', 'dest'):

@@ -639,13 +639,19 @@ export function workspace(api){
       btn('openProject',icon('sets')+'Start a project')+
       (state().kit.reg.has('bound-storage-tank')?'<h3>Street studies</h3>'+
         btn('study-wicket',icon('props')+'Pass window<small>Vault City · isolated</small>')+
-        btn('study-forebay',icon('props')+'The changeover<small>Gecko · isolated</small>'):'')
+        btn('study-forebay',icon('props')+'The changeover<small>Gecko · isolated</small>')+
+        (state().kit.reg.has('tied-track')?
+          btn('study-den',icon('props')+'One long pull<small>The Den · isolated</small>')+
+          btn('study-klamath',icon('props')+'Green weight<small>Klamath · isolated</small>')+
+          btn('study-hills',icon('props')+'The spring shift<small>Broken Hills · isolated</small>')+
+          btn('study-reno',icon('props')+'Preliminary bouts<small>New Reno · isolated</small>'):''):'')
   }
   function bindSamples(){
     on('openProject',startProject)
-    for(const key of ['wicket','forebay'])on('study-'+key,async()=>{
+    for(const key of ['wicket','forebay','den','klamath','hills','reno'])on('study-'+key,async()=>{
       try{
-        const studies=await import('./frontier/landmarks.mjs')
+        const studies=['wicket','forebay'].includes(key)?await import('./frontier/landmarks.mjs'):
+          await import('./frontier/districts/studies.mjs')
         const root=studies[key](state().base)
         if($('dialog').open)api.replace(root,JSON.stringify(root))
       }catch(e){toast(e.message,true)}

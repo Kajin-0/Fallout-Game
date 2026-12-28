@@ -51,6 +51,14 @@ function add(map,base,kind,id=map.id,prefix='',people=map.actors||[]){
 legacy.forEach((m,i)=>add(m,reg,'Mile Nine','workshop-'+['original','a','b'][i]))
 for(const map of dry.maps)add(map,X.registry(reg,dry),'Dry Wells','dry-'+map.id,'dry-')
 for(const map of root.maps)add(map,complete,'Frontier')
+if(process.argv.includes('--f05')){
+  const {wicket,forebay}=await import('../frontier/landmarks.mjs')
+  const {den,klamath,hills,reno}=await import('../frontier/districts/studies.mjs')
+  for(const study of [wicket,forebay,den,klamath,hills,reno]){
+    const slice=study(reg)
+    add(X.page(slice),X.registry(reg,slice),'Isolated study','study-'+slice.entry)
+  }
+}
 
 // List the installation union for each kind of wild ground. A play visit
 // streams just the pieces used in that sector. Never preload the union.
