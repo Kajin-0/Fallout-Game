@@ -9,6 +9,9 @@ function overflow(root,reg){
   b.section('far',321,294,'u',['scrap','rivets','seam-u','scrap'])
   b.section('slope',1089,102,'v',['shadow-v','cross','plating-v','cable-v'])
   b.set([['bank','intake-housing',1303,314,b.side(77,39)],
+    ['crown','cast-end',308,547],
+    ['tunnel','basalt-spandrel',251,513],
+    ['channel','steel-twin',788,848,{...b.side(78,18),scale:.87}],
     ['breaker','broken-ribbed-tank',1187,634,b.side(70,27)],
     ['siphon','sluice-tube',1238,681,b.side(65,25)]])
   b.marks({
@@ -18,7 +21,7 @@ function overflow(root,reg){
     shale:['ladder',506,630,b.side(27,14)],stretch:['broken-grid',970,519],
     redGlow:['floor-lock-lamp',378,600,b.glow(.99)],wirewalk:['iron-grate',748,332],
     swillPool:['shallow-chemical-leak',451,767],tooth:['loose-ironstone',1138,329,{scale:.92}]
-  },{cisternExitDoor:['round-door-side',369,719],connarFootlocker:['army-strongbox',1011,332,b.side(40,17)]})
+  },{cisternExitDoor:['old-descent',392,741,{scale:.94}],connarFootlocker:['army-strongbox',1011,332,b.side(40,17)]})
 }
 function ridge(root,reg){
   const b=survey(square(root,reg,'ridge','vcPerimeterRidge','Perimeter Ridge · Relay 04',

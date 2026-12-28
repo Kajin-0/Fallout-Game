@@ -79,6 +79,7 @@ function arcade(root,reg){
     ['load','handcart',9.74,13.09,low],['unload','three-cartons',12.5,14.11,low],
     ['silk','torn-tarp',4.95,9.37,flat],['pay','pay-console',7.39,9.51,{...light(.43)}],
     ['cover','canopy',-3.23,13.34],['bag','sacks',-2.47,14.5,low],['fruit','fruit-and-jars',-3.74,14.14,low]])
+  b.on('counterweight','siding-rail',15.88,12.34,{...low,...look('A bonded shipment','Redding’s name is burned into both crates. Someone has cut out the panels that say where they came from.')})
   b.story('boots-roll','Cloth by the foot','Two rolls of blue with the yellow edging picked out. The holes still show.')
   b.story('weight-count','Imported medicine','The crates are marked “Handle with care.” Somebody used them as a ramp.')
   b.operate('pay','Self service','The coin slot has been beaten flat. Through a crack you can see the pendulum.',

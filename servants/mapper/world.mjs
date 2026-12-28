@@ -1,5 +1,6 @@
 // Pure map contract shared by the desktop mapper, Servants playtest and Node.
 // Coordinates are native floor pixels, independent of art resolution and camera.
+import {landmarks} from './frontier/districts/landmarks.mjs'
 import {checkObject, polygon, layers, blocker, contains, ray, paths, route, index} from './spatial.mjs'
 export {blocker,contains,ray,paths,route}
 export const KIT = 'turnout'
@@ -80,6 +81,7 @@ export function prototypes(catalog) {
     const pairViews=orientations.get(p.id)
     reg.set(p.id, Object.freeze(pairViews&&!p.views?{...p,views:pairViews}:p))
   }
+  if(reg.has('tied-track'))landmarks(reg)
   return reg
 }
 

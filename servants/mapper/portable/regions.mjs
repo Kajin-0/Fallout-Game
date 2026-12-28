@@ -20,6 +20,10 @@ const skins={...city,Dog:'art/dog.webp',Rat:'art/rat.webp',Radscorpion:'art/rad-
 const reg=W.prototypes(JSON.parse(readFileSync(process.argv[2],'utf8')))
 const dry=X.decode(text('../dry-wells.json'),reg)
 const root=await compose(dry,reg)
+if(process.argv.includes('--f05')){
+  const {settlements}=await import('../frontier/districts/settlements.mjs')
+  settlements(root,reg)
+}
 X.validate(root,reg)
 const legacy=['mile-nine','mile-nine-a','mile-nine-b'].map(f=>X.decode(text('../'+f+'.json'),reg))
 const complete=X.registry(reg,root)
@@ -40,7 +44,7 @@ function crew(actors,extra){
 }
 function add(map,base,kind,id=map.id,prefix='',people=map.actors||[]){
   const {pieces,sourceRGBA}=X.manifest(map,base)
-  const kit=pieces.map(k=>'kit/'+base.get(k).art)
+  const kit=pieces.map(k=>base.get(k).projectArt?art(base.get(k).projectArt):'kit/'+base.get(k).art)
   regions[id]={kind,title:map.title,shape:hash(map),pieces,sourceRGBA,
     ...crew(people,kit),links:(map.exits||[]).map(e=>prefix+e.to)}
 }
@@ -110,6 +114,13 @@ for(const [i,m] of apron.maps.entries()){
     const index=districts.indexOf(v.slice('district-'.length))
     return index<0?v:'pilot-'+apron.maps[index].id
   })
+}
+for(const m of root.maps.filter(m=>m.district)){
+  const z=SERVANTS_ZONES[m.district]
+  if(!z)continue
+  const original=regions['district-'+m.district],scene=regions[m.id]
+  const party=crew(cast(z),[...scene.static,...original.static])
+  Object.assign(scene,party,{kind:'Act I district',world:original.world})
 }
 for(const [id,group] of Object.entries(regions)){
   if(!group.links.every(k=>Object.hasOwn(regions,k)))throw Error('Unknown dependency link in '+id)

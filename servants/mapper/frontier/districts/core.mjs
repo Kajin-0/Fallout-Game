@@ -1,6 +1,6 @@
 import {square,survey} from './register.mjs'
 import {chamber} from './outside.mjs'
-import {light} from '../author.mjs'
+import {light,flat,strut} from '../author.mjs'
 
 // The Downtown walk continues through Customs. Keep the original exits,
 // arrest square, testimony sites and the service court off the east side.
@@ -9,24 +9,35 @@ function boulevard(root,reg){
     {w:2624,h:1512,surface:'public',main:7,cross:1}),reg)
   b.paint((u,v,p)=>{
     if(p.x<474&&p.y>560&&p.y<895||p.x>1695&&p.y>625&&p.y<857)return 'wild-lawn'
-    if(p.x>1545&&p.y<551)return 'alloy'
+    if(p.x>1470&&p.y<585)return u===11?'steel-line':'alloy'
+    if(p.x>2040&&p.y>1030||p.x<900&&p.y>1160)return 'wild-lawn'
     if(u<5&&u>=-2)return u===3?'paved-walk':'pavers'
     if(v===6||v===7||v===8)return 'pavers'
     if(u<0&&v<=0||p.x<1100&&p.y<463)return 'tiled'
-    return 'cement'
+    return p.x>1600||p.y>1030?'cement':['limestone-swirl','warm-marble-cloud','travertine-vein'][Math.abs(2*u+v)%3]
   })
   // A custody alcove north of the offices, a centre aisle and then
   // the supervised turn into the Vault. There is no through lift.
   b.section('bay',303,322,'u',['stonework','plating','stonework','port-light'])
-  b.section('sill',326,328,'v',['cast-end','sandstone-v'])
-  b.section('hold',391,451,'u',['fire-window','staff-door-u'])
+  b.section('sill',303,322,'v',['cast-end','sandstone-v'])
+  b.section('hold',495,466,'u',['fire-window','staff-door-u'])
   b.section('end',1244,87,'v',['cast-end','cast-end'])
-  b.section('inner',1442,294,'u',['port-light','mint-portal'])
-  b.section('flank',2018,150,'v',['sockets','shadow-v','cable-v'])
+  b.section('inner',1500,279,'u',['mint-portal','port-light'])
+  b.section('flank',2076,135,'v',['sockets','shadow-v','cable-v'])
+  b.section('wing',2332,327,'u',['port-light'])
+  b.section('porch',1319,858,'u',['relay-u','shutter'])
   b.section('works',1525,871,'u',['stonework','pane-u','stonework'])
   b.section('gate',53,1058,'u',['upright-u',2.6,'stonework'])
   b.block('dormer','guard',9,11,{roof:'ash-white-corrugation',floor:'alloy'})
   b.set([
+    ['rim','baluster',1510,300,{...b.side(27,14),scale:1.18}],
+    ['pilot','blue-light',1790,257,{...strut(104,83),...light(.64)}],
+    ['clerks','baluster',102,1055,b.side(24,14)],
+    ['gate-stop','baluster',343,993,b.side(24,14)],
+    ['reserve','garden-tree',677,1217,b.side(32,15)],
+    ['hedge','green-bush',715,1223,b.side(24,14)],
+    ['turn','garden-tree',2140,1249,b.side(32,15)],
+    ['seats','hall-bench',2039,1183,b.side(60,22)],
     ['customs','clean-desk',559,996,b.side(60,24)],
     ['check','square-lamp',434,980,{...b.side(17,10),...light(.64)}],
     ['guard','court-lamp',147,980,{...b.side(17,10),...light(.64)}],
@@ -40,15 +51,15 @@ function boulevard(root,reg){
     grounder:['ignition-cutoff',542,367,{scale:.83}],retained:['files',864,384,{scale:.71}],
     prize:['steel-locker-reverse',1144,438,b.side(45,17)],
     office:['clean-steel-desk',847,548,b.side(57,23)],vtrack:['long-drain',1738,485],
-    pit:['red-column',1807,272,{scale:.9}],stele:'end-2',spit:['square-lamp',184,416,b.glow()],
+    pit:['red-column',1876,258,{scale:.9}],stele:'end-2',spit:['square-lamp',184,416,b.glow()],
     summer:['louvered-air-intake',1655,787,b.side()],palm:['green-bush',400,840,b.side()],
     razor:['iron-grate',407,633],coupon:['tarnished-plaque',914,1112],ledge:'works-3',
     fine:['garden-tree',315,806,b.side(32,19)],stoolPigeon:['planter',111,849,b.side(41,20)]
   },{
     forceFieldEmitter:['relay-press',745,459,b.side(37,21)],correctionsArmory:['green-locker',961,453,b.side(38,18)],
-    vault8Gate:['round-oak-door',1680,407,{...b.side(93,41),scale:1.36,sight:true}],
+    vault8Gate:['silo-wall',1669,301,{foot:[98,36],offset:[-27,-54],scale:1.19,sight:true,solid:true,depth:71}],
     patronRegistry:['kiosk',1424,414,{...b.side(),...light(.5)}],
-    maintenanceDoor:['grey-braced-door',1495,930,b.side()],probateCrimeScene:['blanket',615,814]
+    maintenanceDoor:['metal-step-and-rail',1510,928,b.side(29,14)],probateCrimeScene:['blanket',615,814]
   })
   b.story('dormer-key','Spare uniforms','Five counts of white thread and a shaving brush for every pair of boots.')
 }

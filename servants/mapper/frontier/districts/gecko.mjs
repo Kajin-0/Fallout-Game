@@ -1,3 +1,4 @@
+import {junction,overHarp} from './streetscape.mjs'
 import {street,east} from './street.mjs'
 import {flat,low,light,strut,look} from '../author.mjs'
 
@@ -9,7 +10,7 @@ export function skyline(b,u,v,size=1){
     b.on('stack-'+i,'bound-storage-tank',u+x*1.85*h,v,{solid:true,sight:true,scale:h*1.18,
       ...look('Containment skirt','Three silver throats over the eastern lane. The middle one ticks as it cools.')})
     b.on('breather-'+i,i===1?'vent-pipe-return':'signal-stack',u+x*1.85*h,v-.19,
-      {...strut(69*h,3),scale:h*(i===1?1.7:1.24)})
+      {...strut(69*h,3),scale:Math.min(2.85,h*(i===1?1.7:1.24))})
   }
   b.on('relief','feed-pipe',u+1.79*h,v+1.15*h,{...low,scale:h})
 }
@@ -20,7 +21,9 @@ export function gecko(root,reg,path){
   b.block('shirts','mender',7,5)
   b.block('pie','mess',7,16,{roof:'metal-roof'})
   b.block('couple','lodge',-5,15,{roof:'corrugation'})
-  skyline(b,13,6,.94)
+  junction(b)
+  overHarp(root.maps.find(m=>m.id==='harp'))
+  skyline(b,13.28,7.88,1.13)
   b.lamp('gallows',1,10)
   b.lamp('yard',6.28,14.15,'aqua-lamp')
   b.on('cart','cart',1.68,5.37,low)
@@ -59,6 +62,7 @@ function office(root,reg){
   b.block('office','weigh',1,4,{back:'boards',returning:'boards-end',roof:'zinc'})
   b.block('union','club',9,5,{back:'scrap',returning:'braced',roof:'rib'})
   b.block('books','lodge',-6,8)
+  skyline(b,16.24,9.49,.92)
   b.block('night','bunkhouse',-1,16)
   b.on('day','call-bell-standard',7.75,7.7,look('The meeting bell',
     'The clapper has been wrapped in oily rag. A hundred men can sleep through an election now.'))
@@ -150,7 +154,7 @@ function plant(root,reg){
   b.block('canteen','mess',1,18,{back:'scrap',returning:'braced',roof:'metal-roof',floor:'cement'})
   // Three tall intakes above the return run. Walk between the feed and
   // the condenser, with a separate approach from the working yard.
-  skyline(b,2.58,5.04,1.59)
+  skyline(b,1.24,6.94,1.87)
   b.wall('warning',1.55,9.11,'u',['safety-u','safety-u','safety-u'])
   b.wall('pipe',10.4,19,'u',['rivets','rivets'])
   b.wall('tunnel',17.47,8.3,'v',['plating-v','plating-v'])

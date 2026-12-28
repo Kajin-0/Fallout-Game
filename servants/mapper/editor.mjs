@@ -236,7 +236,7 @@ function inspector() {
     html+=preview(p,'Tile  '+at)+'<p>Ground stays beneath the objects above it. Choose another terrain tile to paint.</p>'+
       '<div class="row"><button id="sample">'+icon('paint')+'Use as brush</button></div>'
   } else if (ui.mode==='paint') {
-    const p=brush(), file=kit.catalog.sources[p.source].file.split('/').at(-1)
+    const p=brush(), file=(p.projectArt||kit.catalog.sources[p.source].file).split('/').at(-1)
     html+=preview(p,p.legacyIssue||(p.family||categories[p.layer])+' · '+(p.orientation||'fixed'))+'<p>'+escape(p.tags.join(' · '))+'</p>'
     if (p.layer==='terrain'||p.layer==='roof') {
       html+='<div class="inline-tools">'+[1,3,5].map(n=>'<button data-size="'+n+'" aria-pressed="'+(ui.size===n)+'">'+n+' × '+n+'</button>').join('')+'</div>'

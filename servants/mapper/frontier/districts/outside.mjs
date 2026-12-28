@@ -32,6 +32,21 @@ function intake(root,reg){
 function courtyard(root,reg){
   const b=yard(root,reg,'outerCourtyard',court)
   b.m.title='Vault City · Outer Courtyard'
+  // Continue the taproom around the corner to the edge of the civic
+  // wall. Face the public door out onto the cattle rail.
+  Object.assign(b.m.objects.find(o=>o.id==='post'),{proto:'grant-board',scale:.8})
+  Object.assign(b.m.objects.find(o=>o.id==='triage'),{proto:'yard-doc',x:697,y:497,scale:.92})
+  b.set([
+    ['tap-entry','spittoon',1934,394,{...flat,depth:68,...light(.65,195)}],
+    ['tap-end','braced',1690,284],['tap-return','scrap',1690,284],
+    ['tap-return-2','scrap',1882,236],
+    ['tap-post','gas-lamp',1798,377,{...b.side(16,10),...light(.76)}],
+    ['tap-barrel','drum',1810,435,b.side(29,16)],
+    ['tent-tie','canvas-wall',135,484,{...b.side(38,21),scale:.79}],
+    ['tent-entry','rush-mat',233,593,{...flat,scale:.78}],
+    ['queue-bar','barrier-block',180,115,b.side(37,20)],
+    ['queue-bench','hall-bench',658,170,b.side(55,18)]
+  ])
   b.marks({
     berth:'barracks-cot-a',wool:'barracks-cot-b',ration:'barracks-bucket',awningBed:'barracks-linen',
     fans:'barracks-vent',hatchMark:'barracks-lucky',firearm:'field-reserves',weigh:'field-stamp',
@@ -39,8 +54,8 @@ function courtyard(root,reg){
     camera:['enamel-signal-horn',1848,462,{scale:.8}],feet:'wheel',bean:'stop',hawk:'drums',
     sight:'gate-1',pin:'trader-2',shine:'west',pallet:'bags'
   },{
-    stampPress:'field-press',courtyardAutoDoc:'triage',courtyardBountyBoard:'postcard',packRail:'hitch',
-    packBrahmin:'bull',canvasStall:'board',bramBarrels:'rear',fenceDrums:'cycle',spittoonDoor:'tavern-1',ridgeTrailProp:'ridge-1'
+    stampPress:'field-press',courtyardAutoDoc:'triage',courtyardBountyBoard:'post',packRail:'hitch',
+    packBrahmin:'bull',canvasStall:'board',bramBarrels:'rear',fenceDrums:'cycle',spittoonDoor:'tap-entry',ridgeTrailProp:'ridge-1'
   })
   b.set([
     ['stall-skirt','oilcloth',612,719,{...flat,offset:[0,-38],scale:.93}],

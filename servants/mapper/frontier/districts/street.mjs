@@ -4,19 +4,26 @@ import * as W from '../../world.mjs'
 import * as X from '../../project.mjs'
 import * as B from '../../construction.mjs'
 import {ward,device,shop} from '../settlement.mjs'
-import {plot,talk,leave,light,flat,look,link,hash,mix} from '../author.mjs'
+import {plot,talk,leave,light,flat,look,link} from '../author.mjs'
 import {building} from './blocks.mjs'
 
-const surfaces={
-  gravel:['loam','grit','grit','tread','crack','loam'],
-  ash:['dark-loess','scree','grit','crack','grit','cement'],
-  ore:['dark-loess','sand','scree','narrow-tram-channel','grit','plates'],
-  pasture:['loam','grit','grit','tread','crack','loam'],
-  street:['crack','loam','grit','tread','grit','dusty-boardwalk'],
-  apron:['cement','plates','plates','steel-line','plates','alloy'],
-  public:['cement','pavers','paved-walk','paved-walk','pavers','pink-marble'],
-  garden:['loam','wild-lawn','pavers','paved-walk','pavers','cement'],
-  sub:['scree','grit','tread','plates','steel-line','alloy']
+import {finishBlock} from './streetscape.mjs'
+import {paving} from './paving.mjs'
+
+// One convex walk floor per level. Rock faces and machinery carve the
+// interior side passages and openings without altering the hex lattice.
+const boundaries={
+  sort:[[-4.2,4],[11.94,4],[12.6,13.65],[11.8,15.2],[-4.5,15.2],[-5,11]],
+  cellars:[[-4.6,4.26],[12.84,4.26],[12.84,11.1],[12.35,23.1],[-5.9,21.8],[-6.9,13.1]],
+  drift:[[-4.6,5.19],[14.72,5.19],[15.18,8.1],[14.9,14.72],[13.3,16.4],[-4.96,16.56],[-5.22,12.45]],
+  lab:[[-5,3.3],[12,3.3],[15,6],[15,16],[12,20],[-5,19],[-10,11.6],[-10,8]],
+  gallery:[[-4.1,3.58],[14.8,3.58],[18.35,5.46],[18.35,13.05],[15.75,18.95],[10.55,20],[-6.5,20],[-6.5,14]]
+}
+export function cut(b,shape){
+  b.m.boundary=shape.map(uv=>{
+    const p=b.point(...uv)
+    return [Math.round(p.x),Math.round(p.y)]
+  })
 }
 export function street(root,reg,site,id,title,settings={}){
   const {level=0,w=3408,h=1952,surface='gravel',main=12,cross=4,half=1,avenue=1,via='both',spur='both',inside=level<0}=settings
@@ -25,17 +32,8 @@ export function street(root,reg,site,id,title,settings={}){
   if(site==='city')root.maps.push(m)
   m.indoor=inside
   m.lighting=true
-  const [dirt,patch,lane,track,edge,path]=surfaces[surface],rng=mix(hash(id))
-  b.paint((u,v)=>{
-    const d=Math.abs(v-main),a=Math.abs(u-cross)
-    const ok=via==='both'||via==='west'&&u<=cross||via==='east'&&u>=cross
-    const cut=spur==='both'||spur==='north'&&v<=main||spur==='south'&&v>=main
-    if(d<=half&&ok)return d===0?(track==='tread'&&rng()<.56?lane:track):lane
-    if(a<=avenue&&cut)return a===0?lane:edge
-    if((d===half+1&&ok)||(a===avenue+1&&cut))return path
-    const pool=surface==='garden'||rng()<.068
-    return pool?patch:dirt
-  })
+  if(boundaries[id])cut(b,boundaries[id])
+  paving(b,{main,cross,half,avenue,via,spur,surface})
   function block(key,name,u,v,skin={}){
     const plan=building(reg,name,skin)
     let buildingSet
@@ -70,6 +68,7 @@ export function street(root,reg,site,id,title,settings={}){
     return b.at(person,name,role,skin,u,v,talk(root,person,line,[leave()]),props)
   }
   function finish(u=cross+.4,v=main+.35){
+    finishBlock(b)
     b.spawn(u,v)
     return b
   }

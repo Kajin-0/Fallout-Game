@@ -55,7 +55,7 @@ export function physics(api,entry){
 
 export async function inspect(api,id,desk){
   const {root,kit,base,doc}=api.state()
-  const p=kit.reg.get(id),source=kit.catalog.sources[p.source]
+  const p=kit.reg.get(id),source=p.projectArt?{file:p.projectArt}:kit.catalog.sources[p.source]
   const count=m=>p.layer==='terrain'?Object.values(m.terrain).filter(k=>k===p.id).length:m.objects.filter(o=>o.proto===p.id).length
   const total=X.documents(root).reduce((n,m)=>n+count(m),0)
   const facing=p.orientation||p.axis||'fixed'
