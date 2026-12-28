@@ -115,7 +115,7 @@ absent('heel','work at the stranded flatbed',x=>{
 absent('rent-room una','reach the bank lift by ear',x=>{
   reno(x)
   x.click('reno-stalled','Work the delivery','Wait it out')
-  x.click('upstairs-chime','Try the notes')
+  x.click('upstairs-chime','Try the chime notes')
   x.click('pantry-pin','play the dumbwaiter')
   assert(x.f.lift&&!x.f['met-supper']&&x.f['drum-open'])
 })

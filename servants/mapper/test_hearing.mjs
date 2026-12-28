@@ -197,7 +197,7 @@ for(const kind of ['ship','trappers','cass']){
   x.d.ladle=true
   assert(!objection(x).ok)
   delete x.d.ladle
-  x.click('salver-phone','counters','short ration','back door','take the handle')
+  x.click('salver-phone','counters','short ration','back door','take the shutdown handle')
   assert(x.f.converted&&x.t.ration_agreement)
   assert.equal(objection(x).b.kcal,486000000)
 }

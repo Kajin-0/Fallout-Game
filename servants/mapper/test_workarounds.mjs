@@ -99,7 +99,7 @@ console.log('PASS flash and rope, charge and cylinder conservation, cold shift, 
 for(const option of ['gun','brake','trap','escort']){
   const d=fixture(root,{here:'barn',stats:{agility:option==='escort'?8:7},skill:50,story:{dornResolved:'withdrawn'}})
   const {move,select,offered,s,v}=d
-  move('creek');select('m-artie','Unhook')
+  move('creek');select('m-artie','unhook the bogged')
   if(option==='trap')select('m-planks','wheel trap')
   move('barn')
   select('m-slate','Ask the families')
