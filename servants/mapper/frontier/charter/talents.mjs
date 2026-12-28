@@ -58,7 +58,7 @@ export const talents=[
     'Scrape a whole row clean.','Find end. Then more.','A row of piano keys set in cement. Four of the white ones have expensive teeth marks.',24],
   ['mouthpiece/music','charisma',6,'Recital book','Someone has marked where to breathe, where to smile and where to look stricken.',
     'Try the piece aloud, with feeling.','Sad now. Big smile now.','By the last line even you nearly believe you paid the rent.',7],
-  ['hotplate/clock','charisma',7,'Oral practice','The school callbox has a little jaw made of plaster and two rows of red lights.',
+  ['hotplate/board','charisma',7,'Oral practice','On the shelf, a speaking machine with a plaster jaw and two rows of red lights.',
     'Give the welcome speech into the grille.','Hello, all you hungry folk.','The plaster jaw tries to copy your smile and gets stuck. Every light comes on.',5],
 
   ['snow-road/ash','endurance',7,'Cold hearth','The hollow catches the wind. A bank of frozen ash hides a few coals.',

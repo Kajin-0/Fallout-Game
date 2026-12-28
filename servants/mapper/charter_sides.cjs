@@ -582,5 +582,21 @@ exports.legs=function({ctx,n,reset,p,assert,pass,here,use,exit,save,trip,show,re
     await reopened.pick('Walk away.')
     pass('Talk down the price. Money and stock conserved, freight remains after a restart.')
   }
-  return {closeout,shortChange,reverse,tradecraft,steps,porch,court,klamath,den,hills,reno,depot,navarro,shipment,toast,wagon}
+  const cot=async()=>{
+    const io=field(),s=read()
+    assert.equal(here(),'harp')
+    await io.inside('wash-0')
+    const before=await io.read()
+    await io.click('part-wash-0-cot',false)
+    await io.frames(4)
+    const after=await io.read()
+    assert(after.last.join(' ').includes('A pail ring'))
+    assert.deepEqual(before.at,after.at)
+    assert.deepEqual(after.keys,s.field.visit.tokens)
+    assert.equal(after.xp,before.xp)
+    assert.deepEqual(after.bag,before.bag)
+    await show('bedding')
+    pass('Look in the washroom. No modal, movement, XP, supply or evidence grant.')
+  }
+  return {cot,closeout,shortChange,reverse,tradecraft,steps,porch,court,klamath,den,hills,reno,depot,navarro,shipment,toast,wagon}
 }
