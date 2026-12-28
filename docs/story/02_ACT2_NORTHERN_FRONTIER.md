@@ -86,9 +86,9 @@ Serve in three rounds. Scratch a lower fill line on the ladle, shut the hatch af
 * **Ivy**, last in line, has a little net of spoons she rents out. She'll lead a string of children under the cars if she's eaten. If turned away she climbs the water tower, too weak to descend without help.
 * **Paz**, a sentry, comes off shift too late for the pot. Feed the whole line short and he shows you the unguarded siding. Take his mess and he leaves the water gate chained. Offer your own dinner and he gives you the key anyway.
 
-Attack here and people spill between the tables. Paz tries to pull you off the line, Fen overturns the stove for cover, Ivy goes under the cars early. Stop firing and haul the scalded clear to keep a medical corridor. An observed assault costs the kitchen escort and an NCR interview becomes an arrest attempt. A killing adds a local murder warrant and drives witnesses away. If fired on first, surrender the weapon for inspection or bring a survivor to clear the charge. Blind fire through the queue still has victims. A hidden killing leaves an empty shift, no instant identification. A live Voss can still buy a silent witness, so a survivor you send out of town needs a safe ride.
+Attack here and people spill between the tables. Paz tries to pull you off the line, Fen overturns the stove for cover, Ivy goes under the cars early. Stop firing and haul the scalded clear to keep a medical corridor. An observed assault costs the kitchen escort and an NCR interview becomes an arrest attempt. A killing adds a local murder warrant and drives witnesses away. If fired on first, surrender the weapon for inspection or bring a survivor to clear the charge. Blind fire through the queue still has victims. A hidden killing leaves an empty shift, no instant identification. A live Haskell can still buy a silent witness, so a survivor you send out of town needs a safe ride.
 
-Lindqvist can die, surrender, flee wounded or fire back. Loot her order key. Voss executes the insured default. No dinner with a corpse and no stand-down in a dead woman's voice.
+Lindqvist can die, surrender, flee wounded or fire back. Loot her order key. Haskell executes the insured default. No dinner with a corpse and no stand-down in a dead woman's voice.
 
 ### Follow a missing meal
 
@@ -104,7 +104,7 @@ When the last cradle answers, four little bells ring on the rail board. If Reddi
 
 ### The Rehearsal
 
-Redding's freight yard was condemned before the war. Its four local units are off the District lease. Lindqvist orders the demonstration by hand to frighten the remaining camps into accepting transport. If gone, Voss's paid yardmaster turns the key on the revenue test. If the player took the key or killed him, use the scheduled timer warning to open **two** escape gates before the test. It doesn't open the district depots.
+Redding's freight yard was condemned before the war. Its four local units are off the District lease. Lindqvist orders the demonstration by hand to frighten the remaining camps into accepting transport. If gone, Haskell's paid yardmaster turns the key on the revenue test. If the player took the key or killed him, use the scheduled timer warning to open **two** escape gates before the test. It doesn't open the district depots.
 
 > “Good evening! This is your notice to vacate.”
 >
@@ -148,7 +148,7 @@ One square costs 6 million kcal or **2 dry tonnes**. Ordinary food alone covers 
 
 **Power.** A surviving plant reserves 0.6 MW at the bus after town load. Allow 15% transmission loss, leaving 510 kW. Four staggered rooms total 2,500 m² at 160 W/m² of lamps for 16 hours a day plus 60 kW of continuous pumps and ventilation. Peak 460 kW. Daily use 6.4 + 1.44 = 7.84 MWh, below 12.24 MWh available. Over 90 days that's 705.6 MWh for a modeled 4 kg/m² harvest. The ration gain is about 7 MWh of edible energy. Saved heat goes to housing, never back into calories. Existing staggered beds, clean water and operators must be secured. Lose the power or the shift and remove that square. A late repair can save a room without yielding a whole crop.
 
-**Ownership and delivery.** Voss hides foreclosed grain beside Guild arms at Klamath because the coming price rise covers her defaulted loans. The trappers still have keys to the auger and a claim to most of it. Ruthie's shed holds the district seed service for satellite farms as well as twelve households. Full shipment empties it. Allow a tenth of planting stock for bad germination and dressing losses instead of transit loss when retained. At 20 kg/ha the 36 t plantable could sow 1,800 ha, half could sow 900. With no seed, next spring means debt to the barons or fallow land. Grain in the crib and grain on a wagon cannot both be planted.
+**Ownership and delivery.** Haskell hides foreclosed grain beside Guild arms at Klamath because the coming price rise covers her defaulted loans. The trappers still have keys to the auger and a claim to most of it. Ruthie's shed holds the district seed service for satellite farms as well as twelve households. Full shipment empties it. Allow a tenth of planting stock for bad germination and dressing losses instead of transit loss when retained. At 20 kg/ha the 36 t plantable could sow 1,800 ha, half could sow 900. With no seed, next spring means debt to the barons or fallow land. Grain in the crib and grain on a wagon cannot both be planted.
 
 **Freight.** Routine stores can carry the first 60 winter days at full issue. Book loads when a town consents, even before the player returns. Winter starts at road elapsed 80. A retained fleet of ten trucks rated at 2 tonnes each with fuel and drivers for four loaded rotations can move up to 80 gross tonnes. Allow ten days per round trip including loading, the long Klamath road and unloading. The heaviest qualifying load is 20 t of corn, 20 t from the backhaul and 27.5 t from Klamath including its spring share, 67.5 t gross. No truck serves two trips in one rotation.
 

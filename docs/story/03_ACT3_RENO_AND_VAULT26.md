@@ -61,7 +61,7 @@ If you saw the wheelbarrow jam, put the bent axle pin beside her plate. She admi
 
 If you didn't meet at the rail, Una brings the missing eleven into the conversation by counting dinner places. If Una is dead or missing, leave the onions in the window. Beatrice cuts one, stops, then cuts another. Don't play the family exchange.
 
-She wanted somebody who could put a frightened town on a wagon voluntarily. She was unwilling to bet her warehouses on finding one. Voss kept the completion bonus alive. Check the two dates on the dumbwaiter cash hook. The recall went by ordinary post. The fee went by wire. A live signature buys her cheaper control than an army. An unopposed death buys Voss a payout. Bring Fitch's amended certificates to the service window and hear her offer him up by name.
+She wanted somebody who could put a frightened town on a wagon voluntarily. She was unwilling to bet her warehouses on finding one. Haskell kept the completion bonus alive. Check the two dates on the dumbwaiter cash hook. The recall went by ordinary post. The fee went by wire. A live signature buys her cheaper control than an army. An unopposed death buys Haskell a payout. Bring Fitch's amended certificates to the service window and hear her offer him up by name.
 
 ### Sierra Escrow & Trust
 
@@ -98,7 +98,7 @@ In the 2077 Rehousing Wing open a metal locker. The person inside has been folde
 
 The glass reads `SUSPENDED / IN-ESCROW LEGACY HOLDOVER`. Maren was taken from Klamath in 2269 during an earlier Guild trial. Her trapper's mitten has been cut open lengthwise to admit a line. Warm it between your palms and try to put it back. No response. Behind the glass a little triangle of hair is growing back where somebody shaved her head.
 
-Her account reached `$0.00` as medical suspension began. The bank can't collect a balance, discharge a patient or issue a second lease against that collateral. She never occupied Calloway's active line. Her older claim holds back the second wave until the first inspection interval. Killing her would be settlement tampering, visible at the bank. That is why Voss has kept paying for coolant.
+Her account reached `$0.00` as medical suspension began. The bank can't collect a balance, discharge a patient or issue a second lease against that collateral. She never occupied Calloway's active line. Her older claim holds back the second wave until the first inspection interval. Killing her would be settlement tampering, visible at the bank. That is why Haskell has kept paying for coolant.
 
 * **Keep.** Leave the independent life circuit on. Repair the pump or use Medicine to stabilize her for evacuation. A working pod preserves the interval. Arrange a staffed litter for removal after shutdown. Without care she remains below with a finite supply.
 * **Disconnect.** The heart trace ends. The lien releases. On automatic launch the first two targets dispatch together. If already late advance one outstanding wave now. Never charge it twice. Recover the emergency cell for an air bypass. Taking a life here has witnesses if you brought them.
@@ -132,7 +132,7 @@ Above your own brass strip lies Calloway's, struck through. A reader of Archive 
 
 ### The purge
 
-Lindqvist appears by wire if free. If she has seen the independent count, she wants to know who has the second key. Tell her and she calls that person's bluff with a private offer for their household. A driver paid fairly refuses. One compelled by force takes the offer. Without her, Voss calls in the account. Cutting the line or killing both still trips the audit's trespass cycle.
+Lindqvist appears by wire if free. If she has seen the independent count, she wants to know who has the second key. Tell her and she calls that person's bluff with a private offer for their household. A driver paid fairly refuses. One compelled by force takes the offer. Without her, Haskell calls in the account. Cutting the line or killing both still trips the audit's trespass cycle.
 
 The warning light comes on **after** the player releases the table. Give 180 active seconds, modified by the survey. Pause during choices and menus. In combat spend six seconds per round instead.
 
@@ -145,7 +145,7 @@ Open a refuge by pumping the big red handle, fight through guards and shielded A
 | Take the master exemption drive | `v26_halvorsen_page` and the transfer record, unless the chute destroys the original. A photograph supports the story but can't authenticate the punch. |
 | Blow the uplink | `v26_uplink_blown`, four days if timely and one fewer relay. Physical fuses go last. The queued town link cannot survive this. The isolated depot timers still run. |
 | Link the frontier | Bind the Stacks, Gecko and Modoc as service addresses under your one line, no extra tenants. Get a live warning channel for the political or technical return. Excludes destruction, cession and command. |
-| Co-sign the roll | Stop the purge as a junior director. Hold the Guild key for the command route or betray them at home. Requires a living signatory, Lindqvist or Voss. Excludes sabotage and cession. |
+| Co-sign the roll | Stop the purge as a junior director. Hold the Guild key for the command route or betray them at home. Requires a living signatory, Lindqvist or Haskell. Excludes sabotage and cession. |
 | Jam the chute | Low IN can stuff a greasy laundry slip into the pneumatic sorter. Emergency vents open. Same outage as demolition, **shreds the original even if already selected**. No clean Halvorsen flip. |
 
 Cession uses one pull in place of linking. It can combine with demolition or the jam only if you surrender first. It freezes the calendar benefit, never the relay kill. The two destruction methods exclude each other. Confirm both pulls before the last motion and warn if it will invalidate a page or close another route. A late co-signature buys local command only. If both pulls are lost, go home with the recorder. No proof is mandatory for a physical return.
