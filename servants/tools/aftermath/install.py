@@ -98,7 +98,7 @@ class Install:
         bank[name]=self.plate(actor,'body/'+name,path,family=='endings')
 
 
-def attach(here,prior,out,data):
+def attach(here,prior,out,data,*,cast=False):
     here,prior=Path(here),Path(prior)
     store=Install(out,data)
     for actor in (*SUITS,'Workwear'):
@@ -111,4 +111,7 @@ def attach(here,prior,out,data):
             path=here/'bakes'/bank/actor/('body-'+name+'.json')
             store.register('city' if rise or name in ('Back','Forward') else 'endings',
                            actor,name,path)
+    if cast:
+        from wardrobe import register
+        register(store,here,prior,CITY)
     return store.changes
