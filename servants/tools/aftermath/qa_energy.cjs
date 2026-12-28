@@ -80,14 +80,23 @@ function driver(){
   await actorTakes.prepare(playerSkin(),id);
   if(!cold)await fieldMotion.readyCity(skin);
   renderSlot();
+  let mark=t;
+  if(spec.splash){
+   if(yard)throw Error('Use the gate test lane for a second target');
+   mark=c.foe;
+   const lane=cell.near.find(p=>p.x>player.x&&!traceChannel(player,p,'shot')&&!traceChannel(p,t,'damage'));
+   if(!lane)throw Error('No secondary lane');
+   move(mark,lane);
+   Object.assign(mark,{hp:220,engaged:true,moved:true,hostile:true});
+  }
   const q={cues:[],moments:[],start:[state.hp,t.hp,t.x,t.y,t.dir,t.loot,c.ap,mag.rounds]};
   r={spec,n:0,rules:q,target:t,c,mag,keys:[],queue:[]};
-  if(!startCombat(false,t))throw Error('Failed to start encounter');
-  attackTarget(false,t);
+  if(!startCombat(false,mark))throw Error('Failed to start encounter');
+  attackTarget(false,mark);
   if(c.action?.mode?.weapon!==id)throw Error('Missing attack '+id+' '+c.action?.kind);
   const a=c.action;
   q.action=[a.kind,a.wind,a.span,a.mode.energy,a.mode.aimed,a.mode.burst,c.ap];
-  if(!cold)await fieldMotion.prime(t,id);
+  if(!cold)await fieldMotion.prime(mark,id);
   previous=4000;
  };
  window.advanceEnding=()=>{
@@ -109,6 +118,7 @@ function driver(){
   const a=c.action;
   const facts=[a?.kind,a?.contact,c.turn,c.ap,mag.rounds,state.hp,t.hp,t.dead,t.x,t.y,
    state.bag[spec.id],state.xpEarned,t.loot,t.xpGiven,c.active];
+  if(spec.splash)facts.push(c.foe.hp);
   const serial=JSON.stringify(facts);
   if(serial!==r.last){q.moments.push([n,...JSON.parse(serial)]);r.last=serial}
   if(a?.contact&&!q.hit)q.hit=structuredClone(a.result);

@@ -125,11 +125,41 @@ function fieldClips(data){
   }
   return Promise.all(jobs);
  }
+ // The bottle uses the two stationary fire outcomes at lower damage
+ // thresholds. Its current splash roll cannot exceed 13 after scaling.
+ // Read the corresponding page, without predicting a fatal result.
+ function warmBottle(center){
+  const mess=hasTrait21('bloodyMess'),keys=energyStrips.fire;
+  const pages=new Set();
+  function add(t,k){
+   const take=supported(t)?.[keys[k]];
+   if(take&&pages.size<3)pages.add(take);
+  }
+  if(center?.isNpc&&!center.dead){
+   if(!mess)add(center,0);
+   add(center,1);
+  }
+  if(center)for(const t of Object.values(state.npcCombat||{})){
+   if(t===center||t.zoneId!==window.ACTIVE_ZONE_ID||t.dead||t.hp<=0||
+      Math.hypot(t.x-center.x,t.y-center.y)>2*HEX_DX)continue;
+   add(t,Number(mess));
+  }
+  return Promise.all([...pages].map(load));
+ }
+ function burn(t,id,damage){
+  if(id!=='molotov'||goods[id]?.weapon?.energy!=='fire'||!t.isNpc||!t.dead||
+     t.death||t.hp!==0||!Number.isFinite(damage)||damage<=0)return;
+  const mess=hasTrait21('bloodyMess');
+  if(mess||damage>=5)commit(t,energyStrips.fire[Number(mess||damage>=15)]);
+ }
  function prime(t,id){
   if(t?.isNpc)window.castMotion?.resident(t);
   if(!reduced&&t?.isNpc&&t.weapon&&!t.dead&&
      ['huntingRifle','smg10'].includes(maleMotion.family(t.weapon))){
    window.actorTakes?.prepare(t.skin,t.weapon);
+  }
+  if(id==='molotov'&&goods[id]?.weapon?.energy==='fire'){
+   return Promise.all([warmBottle(t),t?.roadDog?load(data.trail):null]);
   }
   if(goods[id]?.weapon?.throwOnly&&goods[id].weapon.energy==='explode'){
    return Promise.all([primeArea(t),t?.roadDog?load(data.trail):null]);
@@ -145,7 +175,12 @@ function fieldClips(data){
   if(!t?.isNpc||t.dead)return;
   const bank=supported(t);
   if(!bank)return;
-  const pair=energyFor(goods[id]?.weapon);
+  const w=goods[id]?.weapon;
+  if(hasTrait21('bloodyMess')&&bank.Chest&&((w&&!w.capacity)||unarmed(id))){
+   const chest=load(bank.Chest);
+   if(w?.throwOnly)return chest;
+  }
+  const pair=energyFor(w);
   if(pair)return prepareEnergy(bank,pair);
   if(bank.Chest&&goods[id]?.weapon?.capacity&&!goods[id].weapon.energy)load(bank.Chest);
   if(!['smg10','combatShotgun','huntingRifle'].includes(id)){
@@ -217,6 +252,8 @@ function fieldClips(data){
   // ending only on a confirmed lethal crossing in that same class.
   if(a.mode?.energy==='explode'&&goods[a.mode.weapon]?.weapon?.energy==='explode'&&
      (a.kind==='pistol'||a.mode.throwing))return fragment(t);
+  if(a.mode?.throwing&&a.mode.energy==='fire'&&a.mode.weapon==='molotov')
+   return burn(t,a.mode.weapon,hit.damage);
   const clip=maleMotion.shotOutcome(a,hp)?.clip;
   if(clip)return commit(t,clip);
   // Follow the actual critical cue. Never guess a fatal outcome from
@@ -236,8 +273,10 @@ function fieldClips(data){
   const melee=unarmed(a.kind)&&(!a.mode?.weapon||a.mode.thrust);
   // Keep the shot and critical-cue choices above the ordinary hole.
   // A lone round at the severe threshold uses the existing chest keys.
-  if(cue==='defeat'&&bullet&&!weapon.energy&&!a.mode.burst&&!a.mode.throwing&&
-     (hit.hits??1)===1&&(hit.damage>=45||hasTrait21('bloodyMess'))){
+  const single=bullet&&!weapon.energy&&!a.mode.burst&&!a.mode.throwing&&
+    (hit.hits??1)===1&&(hit.damage>=45||hasTrait21('bloodyMess'));
+  const thrown=a.mode?.throwing&&weapon&&!weapon.capacity&&weapon.energy!=='explode';
+  if(cue==='defeat'&&(single||((melee||thrown)&&hasTrait21('bloodyMess')))){
    if(native(t,'Chest'))t.terminalPose='Chest';
    else commit(t,'Chest');
    return;
@@ -554,7 +593,7 @@ function fieldClips(data){
   const b=blasts.get(a);
   if(b)window.fieldMotion.detonation(g,a,b.tx,b.ty,age-b.end);
  }
- return {prepare,resting,spread,den,ratEnding,prime,primeArea,fragment,finish,endTime,terminal,readyCity,cityFalls,knock,city,pushed,displacement,
+ return {prepare,resting,spread,den,ratEnding,prime,primeArea,fragment,burn,finish,endTime,terminal,readyCity,cityFalls,knock,city,pushed,displacement,
          cover,covered,preparePlayer,struck,fallenPlayer,
          readyBlast,area,areaPlate,detonation,arrival,afterFlight,approach,trailFrame,rolling};
 }

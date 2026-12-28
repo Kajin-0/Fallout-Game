@@ -4902,6 +4902,7 @@ function makeImpact(a){
             stgt.dead=true;stgt.hostile=false;stgt.fallT=0;stgt.attackPose=null;
             maleMotion.settle(stgt,{x:blastX,y:blastY});
             if(wObj.energy==='explode')window.fieldMotion?.fragment?.(stgt);
+            else if(wObj.energy==='fire')window.fieldMotion?.burn?.(stgt,a.mode.weapon,sdmg);
             audio.play((stgt.isRat||stgt.isDog)?'impact':stgt.skin==='Radscorpion'?'death':'deathExplode');
             defeatReward(stgt);
             syncNpcVisual(stgt);
