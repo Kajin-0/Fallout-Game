@@ -33,7 +33,8 @@ export function signature(routes){
 // awarded by an upgrade. A new bearing never inherits the old grade.
 export const sevenRoads=1685354735
 export const spurRoads=3348692246
-const editions=[beforeMineRoad,1089055584,1690424561,fourTowns,sevenRoads,spurRoads]
+export const hamletRoads=3327572118
+const editions=[beforeMineRoad,1089055584,1690424561,fourTowns,sevenRoads,spurRoads,hamletRoads]
 // Discoveries without road edges add addresses, never new cheap terrain.
 const industrial=revision=>editions.indexOf(revision)>=editions.indexOf(sevenRoads)
 const knownStop=(routes,r,id)=>r.known[id]&&routes.sites[id]?.map

@@ -1,6 +1,7 @@
 // Called on the installed project's fully constructed registry.
 import assert from 'node:assert/strict'
 import {clerk} from './charter_driver.mjs'
+import {missingPlaces} from './frontier/charter/missing.mjs'
 import {waysides} from './frontier/charter/wayside.mjs'
 import {chart,xy} from './frontier/country.mjs'
 import {page} from './project.mjs'
@@ -11,6 +12,7 @@ import * as S from './frontier/explore.mjs'
 export function auditSpurs(root){
   const {routes}=root
   const before=structuredClone(routes)
+  for(const [id] of missingPlaces)delete before.sites[id]
   for(const [id] of waysides)delete before.sites[id]
   assert.equal(S.signature(before),S.sevenRoads)
   const shapes=new Set()
@@ -193,4 +195,54 @@ export function auditEntrances(root,reg){
     assert.deepEqual([...reached].sort(),lanes.map(r=>r.to).sort(),key)
   }
   console.log('PASS',arrivals.size,'exterior roads,',bearings,'landings, return paths, working features, no paid trip diverted.')
+}
+
+export function auditDepartures(root,reg){
+  const {routes}=root
+  const before=structuredClone(routes)
+  for(const [id] of missingPlaces)delete before.sites[id]
+  assert.equal(S.signature(before),S.spurRoads)
+  let rooms=0
+  for(const [site,title,x,y] of missingPlaces){
+    const at=[x,y],pin=routes.sites[site],m=page(root,pin.map)
+    assert.equal(pin.title,title)
+    assert(pin.hidden&&pin.find&&!m.actors.length&&m.objects.some(o=>o.action?.regional))
+    assert(!routes.links.some(l=>l.a===site||l.b===site))
+    const scene=W.compile(m,reg)
+    const n=new Set(scene.roofs.map(r=>r.group)).size
+    assert(n>=3&&!scene.islands.length,site)
+    rooms+=n
+    const {s,r,api}=clerk(root)
+    r.at='city'
+    const t=S.launchWalk(before,r,s,at)
+    const mid=Math.floor(t.minutes*.48)
+    S.advance({routes:before},r,s,mid,api.time)
+    const where=position(before,r)
+    S.adoptSurvey(r,root)
+    assert(!r.known[site])
+    S.checkSurvey({state:s,road:r},root)
+    assert.deepEqual(position(routes,r),where)
+    S.advance({routes},r,s,t.minutes-mid,api.time)
+    assert.equal(S.arrive(routes,r,s.clockMin),site)
+    assert(r.known[site]&&r.survey.seen[site])
+    const back=S.launchWalk(routes,r,s,xy(routes.sites.city))
+    S.advance({routes},r,s,back.minutes,api.time)
+    assert.equal(S.arrive(routes,r,s.clockMin),'city')
+    assert(r.survey.seen[site])
+    const find=id=>root.dialogues[m.objects.find(o=>o.action?.dialogue===id+'-'+site).action.dialogue]
+    const learn=find('trace'),work=find('leave')
+    for(const look of [false,true]){
+      const q=clerk(root)
+      q.at(site,m.id)
+      assert(!matches(q.session,work.nodes.start.choices[1].when))
+      if(look)assert(apply(q.session,learn.nodes.start.choices[0].apply))
+      const action=work.nodes.start.choices[Number(look)]
+      assert(matches(q.session,action.when)&&apply(q.session,action.apply))
+      assert.equal(entry(q.session,work),look?'together':'alone')
+      assert(preflight(q.session,work.nodes.start.choices[1-Number(look)].apply))
+      assert.equal(m.objects.filter(o=>o.effectFlag&&W.visiblePiece(o,q.f)).length,1)
+    }
+  }
+  assert.equal(missingPlaces.length,6)
+  console.log('PASS six walk-up settlements,',rooms,'roof groups, two solutions apiece, previous survey through return')
 }

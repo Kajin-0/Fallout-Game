@@ -1,3 +1,4 @@
+import {missing} from './missing.mjs'
 import {service} from './service.mjs'
 import {dressShelves} from './keepsakes.mjs'
 import {housework} from './housework.mjs'
@@ -42,5 +43,6 @@ export function extend(root,reg){
   bypaths(root,reg,connect)
   housework(root,reg,connect)
   service(root,reg,connect)
+  missing(root,reg)
   return root
 }
