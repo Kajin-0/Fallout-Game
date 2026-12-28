@@ -7,9 +7,10 @@ async function data(name){
   return res.json()
 }
 export async function registry(){
-  const {sites,version}=await data('index')
+  const {sites,version,studies=[]}=await data('index')
   if(version!==1||!Array.isArray(sites)||sites.some(s=>!safe(s.id)))throw Error('Invalid survey index')
-  return sites
+  if(!Array.isArray(studies)||studies.some(s=>!safe(s.id)||sites.some(a=>a.id===s.id)))throw Error('Invalid study')
+  return sites.concat(studies.map(({id,title})=>({id,title,study:true,levels:[],codes:[],linked:[]})))
 }
 export async function readSite(request) {
   const sites=await registry()
