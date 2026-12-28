@@ -5,7 +5,7 @@ import {ground as surveyFloor,tops as surveyRoofs} from './survey/surfaces.mjs'
 import {bankEdge} from './excavation.mjs'
 import {residency,workingSet} from './resources.mjs'
 import {preparedKit} from './frontier/prepared.mjs'
-import {visiblePiece,address, prototypes, project, unproject, diamond, clamp, ROOF, heightOfRoof, contains} from './world.mjs'
+import {visiblePiece,address,roomAddress, prototypes, project, unproject, diamond, clamp, ROOF, heightOfRoof, contains} from './world.mjs'
 
 export function surface(w,h) {
   const el = document.createElement('canvas')
@@ -414,7 +414,7 @@ export function pick(scene,art,point,open,locked) {
 export function roofAt(scene,actor,altitude=0) {
   const open=new Set()
   if(scene.map.spatial){
-    const room=scene.roofCells.get(address(scene.map,actor,altitude))
+    const room=scene.roofCells.get(roomAddress(scene.map,actor,altitude))
     if(room)open.add(room)
     return open
   }

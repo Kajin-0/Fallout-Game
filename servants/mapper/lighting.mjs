@@ -1,6 +1,6 @@
 // One reduced-resolution mask per live scene, in floor pixels. Only scattered
 // light is low frequency. Actors, plates and roofs retain their original detail.
-import {visiblePiece,address,clamp,contains,diamond,ROOF,unproject,axes} from './world.mjs'
+import {visiblePiece,roomAddress,clamp,contains,diamond,ROOF,unproject,axes} from './world.mjs'
 import {surface,fascia} from './render.mjs'
 
 export const hues={honey:'255,173,71',cool:'96,210,222',soft:'255,226,162',red:'255,65,35'}
@@ -22,7 +22,7 @@ export function emission(scene,e){
   const [u,v]=l.source||[.5,.3]
   const x=r.x+u*r.w,y=r.y+v*r.h
   const position={x,y:anchor.y}
-  const room=o.onRoof||o.cutaway?null:scene.roofCells.get(address(scene.map,anchor))
+  const room=o.onRoof||o.cutaway?null:scene.roofCells.get(roomAddress(scene.map,anchor))
   const reach=l.radius
   // Directional ground spill shares the measured light layer. A ray stops
   // short of solid scenery and is attenuated by glass, wire and low cover.

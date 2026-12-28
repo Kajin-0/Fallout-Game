@@ -264,7 +264,7 @@ export function createSession(root,kit,frame,options={}){
       const cell=api.player.cell
       if(!cell||cell===windCell)return
       windCell=cell
-      const next=m.scene.roofCells.has(W.address(floor,cell))
+      const next=m.scene.roofCells.has(W.roomAddress(floor,cell))
       if(next!==!!m.windShelter){
         m.windShelter=next
         api.syncWind?.()

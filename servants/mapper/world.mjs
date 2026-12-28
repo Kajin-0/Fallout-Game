@@ -61,6 +61,18 @@ export function hexAt(map, p) {
   return best
 }
 
+const citySurveys=new Set(['vctyctyd','vctydwtn','vctycocl','vctyvlt'])
+// CE object.cc groups pairs of original columns and rows for roof
+// occupancy. The east member's feet can lie on the next painted diamond.
+// Undo convert.pin at the nearest hex, without moving any art or actors.
+export function roomAddress(map,p,altitude=0){
+  if(altitude||!citySurveys.has(map.survey?.source))return address(map,p,altitude)
+  const c=hexAt(map,p)
+  const row=(c.y-3584)/32
+  const u=Math.floor((c.x-411-42*row)/168)
+  return key(u,Math.floor((row+u)/2))
+}
+
 export function neighbors(map, c) {
   const {col, row} = c, e = col + (row & 1)
   return [[e,row-1],[col+1,row],[e,row+1],[e-1,row+1],[col-1,row],[e-1,row-1]]
@@ -461,8 +473,6 @@ export function occupancy(scene,actors,except) {
   }
   return taken
 }
-
-const citySurveys=new Set(['vctyctyd','vctydwtn','vctycocl','vctyvlt'])
 
 // A shut door can split a map. Keep both sides playable and test approach
 // from the player's component. Never close a leaf over somebody's feet.

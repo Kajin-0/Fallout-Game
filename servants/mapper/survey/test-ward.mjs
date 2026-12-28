@@ -52,6 +52,14 @@ const survey=W.prototypes({...catalog,pieces:[...catalog.pieces,...read('survey/
 const tile=c=>c.col+','+c.row
 for(const map of read('survey/bound.json').pages){
   if(!['outerCourtyard','vcDowntown','vcCouncil','vcVault8'].includes(map.district))continue
+  // Independent source-index oracle. Y increases in rows of 200
+  // while rendered X reverses the source columns.
+  for(let tile=0;tile<40000;tile++){
+    const x=tile%200,y=Math.floor(tile/200),east=199-x
+    const i=Math.floor(east/2)
+    const pin={x:411+126*i+84*(east%2)+42*y,y:3584+32*(y-i)}
+    assert.equal(W.roomAddress(map,pin),[99-Math.floor(x/2),Math.floor(y/2)].join())
+  }
   let current=W.compile(map,survey),checked=0
   for(const o of map.objects){
     if(!o.door)continue

@@ -176,7 +176,7 @@ export function zoneFor(scene,visual,art) {
       !scene.trace(p,item.goal,'interact',item.subject)
     m.hidden=(t)=>{
       if(!t||t.goal&&scene.ids.get(t.subject)?.o.door)return false
-      const group=scene.roofCells.get(W.address(map,t.goal||t))
+      const group=scene.roofCells.get(W.roomAddress(map,t.goal||t))
       return !!group&&(m.reveal.get(group)??0)<.18
     }
     const coverHeight=map.survey?125:94
