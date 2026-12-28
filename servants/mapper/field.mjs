@@ -16,10 +16,13 @@ export function field(session){
     const d=root.dialogues[id],actor=source&&resident(source.id)?api.actor(source.id):null
     if(actor&&(actor.dead||actor.hostile))return back()
     const key=node||entry(session,d)
-    const line=d.charter&&session.charterLine?.(id,key,source)||response(session,d,key)
     const title=source?.name||(source?name(source):session.map.title)
     const options=[]
     const shut=actor&&(session.closing?.(source)||tradingHours(source,api.state.clockMin,session))
+    const special=actor&&node&&session.sideLine?.(source,null,node,shut)
+    const base=special||d.charter&&session.charterLine?.(id,key,source)||response(session,d,key)
+    if(!base)return back()
+    const line=actor&&!node&&session.sideLine?.(source,base,null,shut)||base
     if(actor){
       if(!node)visit.seen[actor.id]=(visit.seen[actor.id]||0)+1
       session.area.memory[actor.id]=key
@@ -30,7 +33,7 @@ export function field(session){
       options.push([c.label,()=>{
         if(!matches(session,c.when))return talk(id,source)
         if(!matches(session,c.test))return talk(id,source,c.fail)
-        if(!apply(session,c.apply))return
+        if(typeof c.exchange==='function'?!c.exchange():!apply(session,c.apply))return
         if(c.trade)return trade(source,()=>talk(id,source))
         if(c.next)return talk(id,source,c.next)
         back()

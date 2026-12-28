@@ -288,5 +288,36 @@ exports.legs=function({ctx,n,reset,p,assert,pass,here,use,exit,save,trip,show,re
       await save('west-road')
     }
   }
-  return {klamath,den,hills,reno,depot,navarro}
+  const shipment=async()=>{
+    if(here()==='harp'){
+      const first=read(),stash=first.field.shops['g-jane']
+      await field().inside('harp')
+      await use('g-jane','out of town','#deposit','Buy one')
+      const pack=await save('carry')
+      assert.equal(pack.field.shops['g-jane'].bag.beer,stash.bag.beer-1)
+      assert.equal(pack.state.caps,first.state.caps-5)
+      assert.equal(pack.state.bag.beer,(first.state.bag.beer||0)+1)
+      await trip('city','scales')
+      await trip('modoc','supper')
+      await save('unload')
+    }
+    if(here()==='supper'){
+      const before=read(),till=before.field.shops['m-bertie']
+      await field().inside('shop')
+      await use('m-bertie','sent for','#buyer','Hand over')
+      const paid=await save('paid')
+      assert.equal(paid.field.shops['m-bertie'].bag.beer,till.bag.beer+1)
+      assert.equal(paid.field.shops['m-bertie'].caps,till.caps-12)
+      assert.equal(paid.state.bag.beer||0,before.state.bag.beer-1)
+      assert.equal(paid.state.caps,before.state.caps+12)
+      assert.equal(paid.field.visit.flags['cart-toast'],'paid')
+      reset(await n.restart())
+      await field().idle()
+      const check=await save('receipt')
+      assert.deepEqual(check.field.shops,paid.field.shops)
+      assert.equal(check.field.visit.flags['cart-toast'],'paid')
+      pass('Janie to Bertie. Both actual tills, carried item and receipt across restart.')
+    }
+  }
+  return {klamath,den,hills,reno,depot,navarro,shipment}
 }

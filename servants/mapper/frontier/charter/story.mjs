@@ -1,3 +1,4 @@
+import {freight} from './cargo.mjs'
 import {shafts,aquifer} from './water.mjs'
 import {outfit,warehouse} from './yardage.mjs'
 import {trapping,upper} from './trappers.mjs'
@@ -110,6 +111,7 @@ export function reconcile(session,r,change={}){
 export function bind(session,r){
   if(!session.root.charter)return
   const {applied,entered,charges,visit:v,api}=session
+  session.sideLine=(source,line,node,shut)=>freight(session,source,line,node,shut)
   session.chamberTime=breathe(session,r)
   session.charterLine=(id,key,source)=>{
     if(v.flags.signed)return sequence(view(session,r),key)
