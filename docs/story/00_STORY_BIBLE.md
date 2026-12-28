@@ -72,6 +72,24 @@ Play these splits in scenes. Each helpful faction can take something you needed 
 
 The Brotherhood and Followers have limited mandates here. Torrence would burn the machinery even with patients inside. His scribe Kit steals maintenance codes to bring them out first. Lin treats a false name as a patient. Arcade wants honest head counts before ordering medicine. Either doctor will protect a confidence at the cost of supplies.
 
+### Dottie at the gauges
+
+**Writer continuity, 2274.** Gecko’s instrument technician is the same Dottie who sold documents in Appalachia in *Fallout 76*. Her life after Appalachia belongs to this campaign. Keep the connection out of the quest log and the spoken introduction.
+
+Dottie followed an old communications line west to find out who was listening. She lost it near the Ohio. At a river landing she took a pump controller apart looking for a transmitter. The ferryman made her put it back together before he’d take her across. She got the pump working. For the next few decades she could usually get a crossing, a meal or a dry bed by asking what had broken.
+
+Between long stays in river towns she traveled with freight crews, fixing radios on the plains and gauges at mountain pumping stations. She reached Gecko after the Chosen One’s visit in 2241. Skeeter handed her a brush. She already knew how to follow a signal. He taught her how to mark a pipe so the next shift could follow it in the dark.
+
+**At the bench.** In Appalachia she could spend all day preparing what she wanted to say to a stranger. Now she’s the one who pulls up a stool. Give her the easy warmth of a grandmother who’s lived in a dozen towns. She remembers who takes sugar, who’s afraid of the steam line and which apprentice needs a minute to find the answer. She’ll put the brush in a nervous hand and wait. If the kid gets it wrong she tells them about the ferryman.
+
+She still likes a quiet hour with a drawer full of papers. The one that held her theories now holds fault reports, including the ones the foreman swears he never saw. Finding the cold span gives her a moment of private delight. Then she has to tell you that reversing the circuit will burn the proof. That costs her something. She knows the names of everyone on Mina’s crew and will still choose the turbine over them.
+
+**Performance, R05.** Keep the five Gecko recordings and the silent listening loop. The player gets her full attention even while she waits. Keep the copper curl, yellow clips and skeptical half smile. Her repaired goggles hang around the pressure collar. There’s an old coat behind the gauges and a tiny fish on a records box. Let the player make the connection.
+
+**Optional examination copy for a later pass.** A player looking closely at the box could read “The ink’s worn off the lid. On the end, somebody’s drawn a fish with a shutter for an eye.” Keep this incidental. No new objective, history lesson or reward.
+
+Leave the date of ghoulification, her birth name and the length of each stop open. No claim that she saw the bombs fall or knew the Chosen One.
+
 ## Street rules
 
 One visible state, in priority order **Wanted**, **Marked Dead**, **Flagged**, **Clean**. Keep warrants, local reputation, forged access and probate underneath. A dispatch rider carries a crime beyond the scene. Intercept, buy or outrun the tube. Borrowing a dead person's work tag can beat a Crier or win your own bounty. It can also deprive a clinic of its last insured worker. Record each lease separately as hidden, free, bound, sold, abandoned or dead. Ink doesn't move people faster than a wagon.

@@ -16,6 +16,8 @@ boot(async ctx=>{
  console.log(await info());await ctx.snap('Dottie-InGame')
  await f.waitForFunction(()=>document.querySelector('[data-th-video]')?.currentTime>.3)
  await f.waitForFunction(()=>document.querySelector('[data-th-idle]')?.currentTime>.1)
+ ctx.assert.equal(await f.evaluate(()=>document.querySelector('[data-th-idle]').src.endsWith('/dottie-private/idle.mp4')),true)
+ await ctx.snap('Dottie-Listening')
  console.log('idle',await info())
  await f.locator('.th-review').click()
  await f.waitForFunction(()=>document.querySelector('[data-th-video]')?.currentTime>.1 && document.querySelector('[data-th-video]').currentTime<2)
@@ -36,7 +38,7 @@ boot(async ctx=>{
  await f.waitForFunction(()=>document.querySelector('[data-th-idle]')?.currentTime>.1)
  for(let k=0;k<2;k++){
    await f.evaluate(()=>{const v=document.querySelector('[data-th-idle]');v.currentTime=v.duration-.3})
-   await f.waitForFunction(()=>{const v=document.querySelector('[data-th-idle]');return !v.hidden && v.currentTime>.05&&v.currentTime<1})
+   await f.waitForFunction(()=>{const v=document.querySelector('[data-th-idle]');return v.muted && v.loop && !v.paused && !v.hidden && v.currentTime>.05&&v.currentTime<1})
  }
  await ctx.p.keyboard.press('Escape');await io.idle()
  await f.evaluate(()=>delete window.SERVANTS_TALKING_HEADS['g-dottie'])
