@@ -12,7 +12,7 @@ const act=(key,value,extra={})=>claim(key,{...flag(key,value),...extra})
 const answer=(key,v,text)=>[open(yes(key,v),v),end(text)]
 // Foot tracks follow each actual work site. The surface mix and extent
 // attach to the layout, not to the player's campaign or order of arrival.
-function place(root,reg,id,title,x,y,radius,hint,ground){
+export function place(root,reg,id,title,x,y,radius,hint,ground){
   const b=register(root,plot(reg,'spur-'+id,title,1920,1120),id)
   const {m}=b
   root.routes.sites[id]={x,y,title,hint,hidden:true,find:true,map:m.id,radius}

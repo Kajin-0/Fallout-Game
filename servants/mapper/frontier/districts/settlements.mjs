@@ -1,4 +1,6 @@
 import {roads} from './street.mjs'
+import {weathering} from '../weathering.mjs'
+import {outlying} from '../outlying.mjs'
 import {under} from './under.mjs'
 import {farmsteads} from './farmsteads.mjs'
 import {breakers} from './breakers.mjs'
@@ -22,5 +24,7 @@ export function settlements(root,reg){
   breakers(root,reg,path)
   farmsteads(root,reg,path)
   under(root,reg,path)
+  outlying(root,reg)
+  weathering(root,reg)
   return root
 }

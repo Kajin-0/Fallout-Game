@@ -34,7 +34,10 @@ module.exports=function compass(ctx){
     await engine(p)
   }
   const saved=async()=>{
-    const place=await p.evaluate(()=>location.search.includes('local')?'local':location.search.includes('pilot')?'apron':'release')
+    const place=await p.evaluate(()=>{
+      const q=new URLSearchParams(location.search)
+      return (q.get('f05')==='1'?'f05-':'')+(q.has('pilot')?'apron':q.has('local')?'local':'release')
+    })
     const k='servants.frontier.'+place+'.frontier.r1.quick'
     const prev=await p.evaluate(k=>localStorage.getItem(k),k)
     await key('F6')
@@ -61,10 +64,12 @@ module.exports=function compass(ctx){
   async function stop(visit=false){
     const tag=await p.locator('#route h3').last().textContent()
     calls.push(tag)
-    if(!visit&&await el('#passStop').isVisible())return click('#passStop')
+    const choice=ctx.stops?.get(tag)
+    if(!visit&&!choice&&await el('#passStop').isVisible())return click('#passStop')
     await click('#enterStop')
     const g=await field()
     await g.shot('stop-'+calls.length)
+    if(choice)await choice(g,tag)
     await chart()
     assert(await el('#leaveStop').isEnabled(),'No return from '+tag)
     await click('#leaveStop')
