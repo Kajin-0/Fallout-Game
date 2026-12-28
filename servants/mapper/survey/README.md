@@ -30,6 +30,22 @@ with `--edit-m01` and `--survey` as alternatives.
   before regenerating the kit. Reopen a draft with Import. New conversions
   never merge hand edits into new source geometry automatically.
 
+## Comparing a doorway
+
+On a survey floor the two ground axes are (126, −32) and (84, 64). A native
+160 × 72 panel therefore covers 210 × 96, and a default 148-unit figure
+uses 197 units. Source frames already have survey dimensions. The editor
+can place either type beside the other. Only a hand-painted ground cut
+receives a backing of its own material under clipped corners.
+
+In play, the camera follows the boundaries marked on each floor. Where
+there are no markers it uses the ground. An outlying landing, exit or
+restored character can draw the view beyond a stop. The editor can still
+inspect the whole sheet. Solid MultiHex fixtures occupy the centre and
+its six neighbours. The importer reads the message number in the typed
+prototype for container names and uses that name alone if the description
+is missing. An old project export retains its own labels and geometry.
+
 ## Rebuild in a new private directory
 
 Use a fresh copy of the approved base kit with its prepared Charter project,
@@ -60,6 +76,7 @@ node survey/weave.mjs "$KIT" "$R/placement.json" "$V/stitch.json"
 node survey/check-edition.mjs "$KIT" > "$V/edition.json"
 node survey/test.mjs "$KIT" > "$V/levels.json"
 node survey/test-drafts.mjs "$KIT"
+node survey/test-projection.mjs "$KIT"
 node survey/circulation.mjs "$KIT" > "$V/doors.json"
 python3 survey/report.py "$KIT" "$V" "$V/verified.json" "$V/coats.json" "$V/tables"
 ```
@@ -88,7 +105,8 @@ separately. Check the extracted copy with `WorldMapper --verify`.
 
 With Playwright and Chromium, set `GATE_PROOF` outside Git, set
 `CHROME_BIN` if needed and pass the launcher's loopback URL ending in
-`/mapper/` as the first argument to `qa_survey_compare.cjs`,
+`/mapper/` as the first argument to `qa_survey_scale.cjs`,
+`qa_survey_panels.cjs`, `qa_survey_compare.cjs`,
 `qa_survey_machines.cjs` and `qa_survey_fire.cjs` using Node. Set
 `GATE_M01_TEST=1` for campaign checks, including
 `../tools/aftermath/qa_live_stacks.cjs`. The fire check controls its die

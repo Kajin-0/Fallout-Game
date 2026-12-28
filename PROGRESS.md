@@ -4,6 +4,12 @@ Updated 2026-12-28 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
+**M01 · Map correction.** Tested application `230f108bc14b2614de5ac91ade0cb47042378586` on `feature/m01-map-audit`. Keep the earlier map coordinates for saves. A default survey actor now measures 197 logical units against a 210 × 96 floor panel. The [survey workflow](servants/mapper/survey/README.md) explains the two scales. All 155 streams were rebuilt. The 219 floors use 204 sets of scroll stops and 15 ground limits. Ten solid MultiHex fixtures occupy seven cells each. All 1,596 containers have source names. The 259 without descriptions use their names alone.
+
+**Checks.** The first corrected extraction `fe35d4b` reached The Open Ledger from character creation with three browser restarts. The final application also backs clipped corners when painting native floors. It passed 606 panel tests, 96 Stacks walk selections, an older M01 save import, a nine-tile edit through export, reload and F5, and the same journey from a saved final hearing through credits and reload. Review the Tap House entrance and the 110 unresolved survey ports. Remaining coverage limits from the original release still apply.
+
+### First M01 release
+
 **M01 · World construction is playable with partial coverage.** The [survey workflow](servants/mapper/survey/README.md) describes the private build, source comparison and rebuild. Tested application `df9ee4b8e475b022a287374ad8cb619653823dd5` on `feature/m01-world`. Choose M01 for the campaign, Edit-M01 for its working project and Survey for isolated inspection. F06 remains available with its own saves. Keep an exported journey before using F7 to migrate it.
 
 **Ground and story.** The supplied 155 map streams yielded 219 floors with ground. Two more decks have no floor. The campaign uses 89 distinct surveyed floors in 420 fields. Forty-four replace earlier layouts and 45 extend them. Nineteen existing fields acquired trail exits. The rest keep their prior geometry. The four Vault City bindings retain the Customs, Council and Vault 8 permissions. Developer landings do not grant story access. No legacy script is run.
