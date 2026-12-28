@@ -96,7 +96,7 @@ function encounter(){
   const result={rules,poses:[]};
   run={rules,n:0,queue:[]};
   // Give the real damage dice a high roll so the SMG clears the suit DT.
-  const dice=[.05,critical?.01:.20,.99,.05,.99,.05,.99];
+  const dice=[.05,critical?.01:.20,spec.damageRoll??.99,.05,.99,.05,.99];
   Math.random=()=>dice.shift()??.08;
   npcEnemyAction(e);
   Math.random=()=>.08;

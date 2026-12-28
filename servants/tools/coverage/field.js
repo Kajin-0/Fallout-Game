@@ -479,7 +479,7 @@ function fieldClips(data){
   const bank=data.city?.[t.skin];
   if(!bank)return;
   readyCity(t.skin);
-  if(clip==='idle'&&bank.Survey){
+  if(clip==='idle'&&bank.Survey&&!Appearance.clean(t.appearance)){
    const page=ready.get(bank.Survey);
    const key=page&&resting(t,bank.Survey.frames.length);
    if(Number.isInteger(key))return {page,layers:bank.Survey.frames[key][t.dir??2],pose:'Survey',key,floor:false};

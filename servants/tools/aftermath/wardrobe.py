@@ -75,6 +75,10 @@ def register(store,here,prior,city):
                 continue
             if group=='body' and actor!='VaultFemale':
                 continue  # reuse city ground and ending registrations
+            if group=='body' and clip in ('RiseBack','RiseChest','Prone','Supine'):
+                # Player defeat ends at the last exposed cell of a fall.
+                # Standing up belongs to NPCs and uses the city banks.
+                continue
             if key=='free/Survey' and actor=='Workwear':
                 continue  # the current native workwear survey already ships
             data=json.loads(path.read_bytes())
@@ -113,5 +117,13 @@ def register(store,here,prior,city):
                     take['point']=projected
             if data.get('sampled'):
                 take['order']=data['sampled']
+            if key=='free/Survey' and actor in ('Primitive','PrimitiveFemale'):
+                # Share the native district idle schedule and its vetoes.
+                # The practice selector reads its bank from city, too.
+                bank=store.data['city'][skin]
+                if clip in bank:
+                    raise ValueError('Duplicate city survey')
+                bank[clip]=take
+                continue
             if key in target:raise ValueError('Duplicate playable action '+key)
             target[key]=take

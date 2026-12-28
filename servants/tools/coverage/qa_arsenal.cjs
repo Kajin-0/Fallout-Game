@@ -74,7 +74,7 @@ function register(){
    r.rules.contact.push([r.n,a.wind,a.t,!!a.contact,hp,a.target?.hp,a.result?.hit,a.result?.damage,a.result?.hits]);
   }
  };
- window.loadArms=async({skin,d,hz,id,mode,capture,look,seed,rounds,hp=1500,body,fieldTest})=>{
+ window.loadArms=async({skin,d,hz,id,mode,capture,look,seed,rounds,hp=1500,body,fieldTest,standing})=>{
   r=null;
   Math.random=()=>seed;restart();hide();setSize(148);Appearance.apply(look);
   const armor=skin==='Vault'?null:skin==='T51b'?'power':skin.toLowerCase();
@@ -88,7 +88,9 @@ function register(){
   const target=spots.filter(e=>dir(e)===d&&e!==player.cell&&!window.traceChannel(player,e,'shot')).sort((a,b)=>distance(a)-distance(b))[0];
   if(!target)throw Error('Missing firing lane');
   Object.assign(player,{dir:d<3?1:-1,row:d<3?d-1:4-d});
-  Object.assign(c.foe,{cell:target,x:target.x,y:target.y,engaged:true,hp});
+  const opponent=standing?getNpcCombatant('keeper','processingGate'):c.foe;
+  Object.assign(opponent,{cell:target,x:target.x,y:target.y,engaged:true,hp});
+  if(standing){Object.assign(opponent,{moved:true,hostile:true,watch:false});syncNpcVisual(opponent)}
   const w=goods[id].weapon;
   state.profile.skills={...state.profile.skills,[w.skill]:125};
   state.bag[id]=1;state.active=0;
@@ -105,7 +107,7 @@ function register(){
   const mag=weaponState(id);
   r.mag=mag;mag.rounds=rounds||w.capacity;mag.gunMode=mode;
   pack18=null;transition18(bag.ac,bag.armed,false);
-  rules.inventory=[mag.rounds,gate18?.duration,mode18(id,c.foe).name];
+  rules.inventory=[mag.rounds,gate18?.duration,mode18(id,opponent).name];
   now=4;previous=4000;
   if(gate18){gate18.elapsed=0;gate18.last=previous}
   renderSlot();renderScene16();
@@ -114,10 +116,10 @@ function register(){
    for(const cb of r.queue)if(cb.due===n)cb.fn(...cb.args);
    r.flight=r.effect=null;
    if(n===start){
-    if(!startCombat(false,c.foe))throw Error('Start');
+    if(!startCombat(false,opponent))throw Error('Start');
     mag.gunMode=mode;
-    attackTarget();
-    if(mode===1)document.querySelector('[data-part="tail"]').click();
+    if(standing)attackTarget(false,opponent);else attackTarget();
+    if(mode===1)document.querySelector(standing?'[data-part="torso"]':'[data-part="tail"]').click();
     const a=c.action;
     if(!a||a.mode?.weapon!==id)throw Error('Dispatch '+a?.kind);
     rules.command=[n,a.kind,a.mode.name,a.mode.shots,a.wind,a.span,a.part,a.high,c.ap];
@@ -130,7 +132,7 @@ function register(){
    }
    if(n&&n!==start&&n!==stow)paintAt(n,hz);
    else renderScene16();
-   const a=c.action,mark=[a?.kind,c.ap,c.foe.hp,mag.rounds,handAction(state),!!a?.contact,gate18?.duration];
+   const a=c.action,mark=[a?.kind,c.ap,opponent.hp,mag.rounds,handAction(state),!!a?.contact,gate18?.duration];
    const label=JSON.stringify(mark);
    if(label!==r.mark){rules.state.push([n,...mark]);r.mark=label}
    if(!r.paint)throw Error('Missing draw');
@@ -148,7 +150,7 @@ function register(){
    return capture?captureArea((player.x+target.x)/2,(player.y+target.y)/2-63):null;
   };
   window.endArms=()=>{
-   out.flashes=[...r.flashes];rules.end=[mag.rounds,c.foe.hp,c.ap,handAction(state)];
+   out.flashes=[...r.flashes];rules.end=[mag.rounds,opponent.hp,c.ap,handAction(state)];
    r=null;return JSON.parse(JSON.stringify(out));
   };
  };

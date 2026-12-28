@@ -5,7 +5,7 @@ const events=[
  ['live','laserRifle','Chopped'],['live','plasmaPistol','Crispyfall'],
  ['live','plasmaRifle','Meltdown'],['live','pulseRifle','ElectricAsh'],
  ['live','flamer','Burnout'],['live','smg10','Ripped'],['overkill','smg10','Explode'],
- ['crit',null,'Chunk'],['ordinary',null],['survive',null]
+ ['crit',null,'Chunk'],['ordinary',null],['survive',null],['live','pulsePistol','ElectricFall',.28]
 ];
 const cast='VaultFemale,PrimitiveFemale,LongHairJacket,PrimitiveMale,Vault13Female';
 field(async({page,args,save,still})=>{
@@ -18,10 +18,11 @@ field(async({page,args,save,still})=>{
    restart();hide();
    await castMotion.select(skin,'');
   },actor);
-  for(const k of Array.from(ids,Number))for(const d of Array.from(process.env.DIRS??String(k%6),Number)){
-   const [mode,weapon,key]=events[k];
+  for(const k of (ids==='pulse'?[10]:Array.from(ids,Number)))for(const d of Array.from(process.env.DIRS??String(k%6),Number)){
+   const [mode,weapon,key,damageRoll]=events[k];
    const spec={skin:'Vault',hz,d,mode,capture};
    if(weapon)spec.weapon=weapon;
+   if(damageRoll!=null)spec.damageRoll=damageRoll;
    await page.evaluate(s=>firingLine(s),spec);
    const n=Math.ceil(hz*(mode==='survive'?.85:weapon==='smg10'?4.6:2.6));
    if(capture)for(let j=0;j<n;j++)still(actor+'-'+k+'-'+d,j,await page.evaluate(()=>sampleVolley()));

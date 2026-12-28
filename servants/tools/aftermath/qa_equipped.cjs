@@ -24,8 +24,9 @@ field(async({page,still,save,args})=>{
  }
  const ids=which.split(',').map(Number);
  for(const actor of chars.split(','))for(const j of ids)for(const d of Array.from(process.env.DIRS??String(j%6),Number)){
-  const [id,mode,expected]=trials[j];
-  const settings={skin:'Vault',d,hz,id,mode,capture,look:'',seed:.08,body:control?actor:null,fieldTest:true};
+  const [id,mode,goal]=trials[j],standing=process.env.STANDING==='1';
+  const expected=standing&&id==='smg10'&&mode===3?'smg10/FireHigh':goal;
+  const settings={standing,skin:'Vault',d,hz,id,mode,capture,look:'',seed:.08,body:control?actor:null,fieldTest:true};
   await page.evaluate(s=>loadArms(s),settings);
   const count=Math.ceil(hz*4.15);
   if(capture)for(let n=0;n<count;n++)still(actor+'-'+j+'-'+d,n,await page.evaluate(()=>nextArms()));
