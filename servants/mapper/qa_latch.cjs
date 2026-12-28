@@ -1,11 +1,11 @@
 'use strict'
-const {boot}=require('./checks.cjs'),{entry,studio}=require('./settlement_driver.cjs')
+const {boot,spoken}=require('./checks.cjs'),{entry,studio}=require('./settlement_driver.cjs')
 boot(async ctx=>{
  const {site}=await studio(ctx)
  const io=await site('bh-gate','hills'),f=io.f
  await io.use('part-bh-latch')
  const check=async k=>{
-   await f.waitForFunction(k=>{const v=document.querySelector('[data-th-video]');return v?.src.endsWith('/'+k+'.mp4') && v.currentTime>.22},k,{timeout:5000})
+   await spoken(f,'bh-latch',k,.22,5000)
    console.log(k,'OK')
  }
  await check('cup')

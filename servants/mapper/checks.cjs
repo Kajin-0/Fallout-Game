@@ -80,4 +80,11 @@ const boot=async (test,entry='',disk=false)=>{
     }
   }
 }
-module.exports={boot,pass,file}
+// The local preview uses files. The private portable release supplies
+// the same registered clips as embedded URLs. Match the actual source.
+const spoken=(frame,actor,key,minimum=.15,timeout=12000)=>frame.waitForFunction(({actor,key,minimum})=>{
+  const v=document.querySelector('[data-th-video]')
+  const src=window.SERVANTS_TALKING_HEADS?.[actor]?.lines.find(line=>line.id===key)?.voice
+  return !!src&&v?.getAttribute('src')===src&&(src.startsWith('data:video/mp4;')||src.endsWith('/'+key+'.mp4'))&&v.currentTime>minimum
+},{actor,key,minimum},{timeout})
+module.exports={boot,pass,file,spoken}

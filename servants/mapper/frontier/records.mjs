@@ -1,4 +1,4 @@
-import {checkSurvey} from './explore.mjs'
+import {checkSurvey,signature} from './explore.mjs'
 import {upgradeStops} from './shoulders.mjs'
 import {inspectStops} from './stops.mjs'
 import {inspect} from './roads.mjs'
@@ -133,6 +133,12 @@ export function validate(record,root,reg,rules){
 export function slotsFor(root,reg,rules,store,scope='release'){
   function unpack(raw){
     const record=readCampaign(raw)
+    // L01 and RPG01 used the same chart, with no map at the Broken
+    // Hills site. Its staffed gate adds no road or terrain. Accept only
+    // the exact published pair. No visits, visibility or travel are added.
+    const survey=record?.road?.survey
+    if(survey?.plate===1644288597&&root.routes&&signature(root.routes)===1089055584)
+      survey.plate=1089055584
     // Early road returns could relabel the square where a hire waited
     // with the player's district. The order still carries the correct map.
     const c=record?.state?.companion
