@@ -61,7 +61,7 @@ export function checkDeck(root){
 export function cause(r,s){
   const live=id=>!r.events['passed-'+id]
   if((r.events.report||r.events.rider)&&live('courier'))return 'courier'
-  if(status(s,r)==='Wanted'&&live('poster'))return 'poster'
+  if(!r.events.packsQuiet&&status(s,r)==='Wanted'&&live('poster'))return 'poster'
   if(r.events.audit&&live('inspection'))return 'inspection'
   return ''
 }
@@ -85,7 +85,7 @@ export function deal(deck,t,r,s,outdoorsman=0){
     if(c.cross||r.events['passed-'+c.id]||c.id===first||!c.kinds.includes(t.kind))continue
     if(c.id==='survey'&&(!r.events.survey||r.events.bid))continue
     if(c.id==='flour'&&!['redding','den'].some(id=>[t.from,t.to].includes(id)))continue
-    if(c.id==='poster'&&badge!=='Wanted')continue
+    if(c.id==='poster'&&(r.events.packsQuiet||badge!=='Wanted'))continue
     const w=c.weight*(c.id==='inspection'&&['Flagged','Marked Dead'].includes(badge)?2:c.id==='caravan'&&badge==='Clean'?3:1)
     n+=w
     pool.push([c,n])

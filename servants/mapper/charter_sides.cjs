@@ -46,5 +46,39 @@ exports.legs=function({p,assert,pass,here,use,exit,save,trip,show,read,field}){
       await save('fresh')
     }
   }
-  return {klamath}
+  const den=async()=>{
+    if(here()==='den'){
+      await use('part-hook','three days','Leave')
+      await exit('slice')
+      await use('miller','Take the heel')
+      await exit('wharf')
+      await use('part-roll','Take the payroll')
+      await use('butch-hand','last job')
+      await save('east')
+    }
+    if(here()==='wharf'){
+      await exit('docket')
+      await use('part-screen','splice','Leave')
+      await exit('wharf')
+      await exit('brand')
+      await exit('cages')
+      await save('pens')
+    }
+    if(here()==='cages'){
+      const sold=process.env.COMMISSION==='yes'
+      await use('part-cask','#cage',sold?'hand the drivers':'turn over the hook')
+      await use('part-cut','Pry')
+      await exit('flue')
+      await use('part-scoot','turn')
+      await exit('slice')
+      await exit('den')
+      const q=await save('heel')
+      assert.equal(q.state.story.den_kellerman_resolved,sold?'sold':'free')
+      assert.equal(!!q.road.events.packsQuiet,!sold)
+      assert.equal(!!q.field.visit.tokens.writ,sold)
+      assert(q.road.relays.den&&q.state.story.den_wire_cut)
+      pass('Delivery, escape chute and separate wire',q.state.story.den_kellerman_resolved)
+    }
+  }
+  return {klamath,den}
 }

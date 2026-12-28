@@ -1,3 +1,4 @@
+import {flour} from './flour.mjs'
 import {maize} from './maize.mjs'
 import {homecoming} from './homecoming.mjs'
 import {shed} from './shed.mjs'
@@ -15,6 +16,7 @@ export function extend(root,reg){
   root.title='From Servitude to Sovereignty'
   const connect=roads(root,reg)
   landings(root,reg,connect)
+  flour(root,reg,connect)
   maize(root,reg,connect)
   railhead(root,reg,connect)
   trust(root,reg,connect)

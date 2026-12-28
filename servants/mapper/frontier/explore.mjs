@@ -185,7 +185,7 @@ export function watchCall(root,r,s,p,skills,standing={}){
       if(c.cross&&(!c.cross.includes(cell.id)||c.period&&c.period!==(darkness(s.clockMin)?'night':'sun')))continue
       // The two scheduled crews can't also show up across the range.
       if((c.id==='caravan'||c.id==='inspection')&&!bands.some(v=>v.id===c.id&&v.gap<=24))continue
-      if(c.id==='poster'&&badge!=='Wanted'||c.id==='survey'&&(!r.events.survey||r.events.bid))continue
+      if(c.id==='poster'&&(r.events.packsQuiet||badge!=='Wanted')||c.id==='survey'&&(!r.events.survey||r.events.bid))continue
       if(c.id==='flour'&&cell.area?.id!=='rail')continue
       const bias=c.id===local?3:c.id==='inspection'&&cell.area?.id==='apron'?4:c.id==='caravan'&&cell.road?3:1
       weight+=c.weight*bias

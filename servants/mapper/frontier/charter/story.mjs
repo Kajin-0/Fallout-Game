@@ -1,3 +1,4 @@
+import {outfit,warehouse} from './yardage.mjs'
 import {trapping,upper} from './trappers.mjs'
 import {gates,order} from './gate.mjs'
 import {bench,charges} from './oath.mjs'
@@ -21,7 +22,7 @@ import {announce} from '../almanac.mjs'
 // This table is shared by real campaign visits and isolated Mapper previews.
 // No access to a console, route picker, character template or second wallet.
 export const scenes={
-  ...trapping,...gates,...bench,
+  ...outfit,...trapping,...gates,...bench,
   ...portions,...settlementScenes,
   ...electricity,...basement,...controller,...cutoffs,
   ...gold,...yard,...streetlife,...escrow,...admissions,...deeds,
@@ -78,6 +79,7 @@ export function reconcile(session,r,change={}){
     announce(r,x.s.clockMin,'Three days spent · '+town)
   }
   upper(x,change)
+  warehouse(x,change,debt)
   south(x,change)
   finishNight(x,change)
   recordPapers(x,change)

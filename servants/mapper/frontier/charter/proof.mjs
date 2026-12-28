@@ -43,6 +43,12 @@ export function verifyCourse(record){
       !!t.klamath_grain_recovered===!!f['k-safe']&&(!f['k-safe']||f['k-screw']&&r.events.northAt)&&
       (!f['k-burn']||!f['k-home']&&r.relays.klamath&&t.klamath_cache_blown),'Conflicting spring load')
   }
+  if(f['den-open']||f['den-end'])ensure(f['work-den']&&f['den-way'],'No access to the warehouse')
+  if(f['den-end'])ensure(f['den-open']&&['free','sold','empty'].includes(f['den-end'])&&
+    f['den-end']===t.den_kellerman_resolved&&!!f['den-free']===(f['den-end']==='free')&&
+    !!f['den-sale']===(f['den-end']==='sold')&&v.rewards['freight-yard'],'Conflicting crew delivery')
+  if(f['den-sale']||f['den-sold-oren'])ensure(t.brokerWrit&&t.soldHands&&k.writ&&e.trafficker&&
+    (!f['den-sold-oren']||f['m-lease']==='sold'),'Missing Den transfer')
   checkBench(record)
   if(f['route-nine'])ensure(f['brass-box']&&v.regions.letters?.visits,'No collection route')
 }
