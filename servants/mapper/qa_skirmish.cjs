@@ -12,13 +12,14 @@ const suits=[null,'jacket','combat']
 const speeds=[4,11]
 // Fix all dice including fumbles and critical hits inside the synchronous
 // fixture only. All RNG hooks and effects stay in this disposable tab.
-async function run({map,gears,suits,seeds,lines}){
+async function run({map,gears,suits,seeds,lines,stage,against}){
   const S=mapperSession,Z=S.zone.mapper,grid=Z.scene
   const W=await import('./mapper/world.mjs')
   const contacts=()=>getZoneHumanCombatants().filter(t=>!t.dead)
   // Engage both patrol members in the inspection scenario. Leave the
   // relief driver at the broken axle neutral and count collateral injury.
-  const list=contacts().filter(t=>t.hostile||map==='inspection')
+  const list=contacts().filter(t=>t.hostile||map==='inspection'||against?.includes(t.id))
+  if(!list.length||against?.some(id=>!list.find(t=>t.id===id)))throw Error('Missing opposition · '+map)
   for(const t of list){t.hostile=true;t.watch=false}
   const hours=state.clockMin
   const basic=duelSnapshot(),spares=structuredClone(S.visit)
@@ -54,7 +55,7 @@ async function run({map,gears,suits,seeds,lines}){
     restoreDuel()
     test(inBattle()&&canManage())
   }
-  function trial(pos,id,suit,index){
+  function trial(pos,id,suit,index,loadout){
     const time=performance.now()
     seed=(227404+index*139+pos*3271+map.length*99991)>>>0
     const salt=seed
@@ -63,10 +64,10 @@ async function run({map,gears,suits,seeds,lines}){
     const cell=starts[pos]
     Object.assign(player,{x:cell.x,y:cell.y,cell})
     const c=state.combat
-    state.hp=state.maxHP=38
+    state.hp=state.maxHP=loadout?.health||38
     const spec=id&&goods[id].weapon
-    const loaded=spec?Math.min(spec.capacity,spec.burst?16:7):0
-    const stock=spec?.ammo?.[0],spare=spec?4:0
+    const loaded=spec?Math.min(spec.capacity,loadout?.load??(spec.burst?16:7)):0
+    const stock=spec?.ammo?.[0],spare=spec?(loadout?.stock??4):0
     state.bag={}
     if(suit){state.bag[suit]=1;wear(state,suit)}
     if(id){
@@ -170,19 +171,58 @@ async function run({map,gears,suits,seeds,lines}){
     const actions=S.tactics?.summary?.()||{}
     for(const k of Object.keys(actions))actions[k]-=traced[k]||0
     rows.push({map,pos,from:[cell.col,cell.row],seed:salt,id:id||'punch',suit:suit||'suit',startRange,openingWall,
-      result,hp:state.hp,enemies:enemies.length,dead,civilians:locals.length,collateral:locals.filter(t=>t.hp<t.maxHP).length,bystandersLost:locals.filter(t=>t.dead).length,rounds:Math.min(8,c.round),guard:guards,attackAP:ap,moveAP:spent,
+      ...(loadout?{tier:loadout.tier,health:loadout.health,loaded,spare,
+        opposition:enemies.map(t=>t.id)}:{}),result,hp:state.hp,enemies:enemies.length,dead,civilians:locals.length,collateral:locals.filter(t=>t.hp<t.maxHP).length,bystandersLost:locals.filter(t=>t.dead).length,rounds:Math.min(8,c.round),guard:guards,attackAP:ap,moveAP:spent,
       enemyAP:enemyCost,used,shots,jamLost,fills,tries,hits,enemyShots,moves,covered,badShots,
       simulated:+sim.toFixed(2),elapsedMs:+(performance.now()-time).toFixed(2),...actions})
   }
   Math.random=dice
   try{
-    for(let i=0;i<starts.length;i++)for(const id of gears)for(const suit of suits)for(const index of seeds)trial(i,id,suit,index)
+    if(stage){
+      for(let i=0;i<starts.length;i++)for(const load of stage)trial(i,load.id,load.suit,seeds[0],load)
+    }else for(let i=0;i<starts.length;i++)for(const id of gears)for(const suit of suits)for(const index of seeds)trial(i,id,suit,index)
   }finally{Math.random=before;audio.play=sound}
   return rows
 }
+// Campaign gear checkpoints, independent of the historical F04 matrix.
+// These are controlled trials, including attacks on otherwise neutral guards.
+// No scripted hostile flag or item from this experiment goes into a save.
+const tiers=[
+  {tier:'intake',id:null,suit:null,health:29},
+  {tier:'annex',id:'pistol',suit:'jacket',health:29,load:2,stock:0},
+  {tier:'return yard',id:'pistol',suit:'leather',health:33,load:7,stock:4},
+  {tier:'commercial',id:'huntingRifle',suit:'metal',health:38,load:5,stock:3},
+  {tier:'vault access',id:'smg10',suit:'combat',health:38,load:16,stock:6}
+]
+const campaign=[
+  ['under','wells'],['fringe','gecko'],['trail-flour','redding'],
+  ['escrow','reno',['escrow-escort']],['tarmac','navarro',['steel-team','bear-team','deck-team']],
+  ['governor','city',['merc-detail']]
+]
+const progression=process.argv.includes('--progression')
 boot(async ctx=>{
   const {site}=await studio(ctx)
   const {pass,assert,file}=ctx
+  if(progression){
+    const rows=[]
+    for(const [map,region,against]of campaign){
+      const io=await site(map,region)
+      await io.f.evaluate(async()=>{
+        Object.assign(state.bag,{pistol:1,huntingRifle:1,jacket:1,leather:1,metal:1,combat:1,smg10:1})
+        await mapperBanks.ensure(state,mapperSession.map.actors,false,true)
+      })
+      const series=await io.f.evaluate(run,{map,against,stage:tiers,seeds:[31],lines:2})
+      assert.equal(series.length,10)
+      assert(series.every(r=>!r.badShots&&r.enemies>0))
+      rows.push(...series)
+      fs.writeFileSync(file('progression.json'),JSON.stringify({tiers,campaign,rows}))
+      pass(map+' · staged gear and injuries',series.map(a=>a.result))
+    }
+    assert.equal(new Set(rows.map(r=>[r.map,r.tier,r.from].join('/'))).size,60)
+    assert(rows.some(r=>r.tries&&r.dead)&&rows.some(r=>r.enemyShots)&&rows.some(r=>r.moveAP))
+    pass('Six arenas, two lanes and five gear snapshots',rows.length)
+    return
+  }
   const full=process.argv.includes('--full')
   const rows=[],data={policy:'8 rounds · 50ms simulated steps · 38 HP · 7 rounds (16 SMG) or capacity plus 4 spare',rows}
   for(const map of full?places:['ambush','flour','rats']){
@@ -204,4 +244,4 @@ boot(async ctx=>{
   assert.equal(rows.length,full?600:72)
   assert(rows.some(r=>r.used&&r.dead)&&rows.some(r=>r.enemyShots)&&rows.some(r=>r.moveAP>0))
   pass('Controlled encounters',rows.length)
-},entry)
+},progression?entry+'&f06=1':entry)
