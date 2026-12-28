@@ -4003,14 +4003,21 @@ function tickCompanionFollow2274(dt){
   if(inBattle()&&!step?.combat){
     followSteps.delete(cp);cp.movingPose=0;return;
   }
-  if(!step&&localRange(cp,player)>gap+(cp.movingPose ? .18 : 1.05)){
-    const path=groundPaths(cp,24,(p,n)=>-Math.abs(localRange(p,player)-gap)-n*.018);
+  const mapper=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.mapper;
+  // The other side of a wall can be within the normal stopping distance.
+  // Recover the actual lane to the leader without changing walk timing.
+  const turn=!step&&mapper?.followCorners&&mapper.trace(cp,player,'move');
+  if(!step&&(turn||localRange(cp,player)>gap+(cp.movingPose ? .18 : 1.05))){
+    // Stay on this graph until stopped. Switching back to crow-flight
+    // scoring on the jamb made the follower alternate between two cells.
+    const path=mapper?.followCorners?mapper.path(mapper.scene.at(cp),player.cell):
+      groundPaths(cp,24,(p,n)=>-Math.abs(localRange(p,player)-gap)-n*.018);
     if(path.length){
-      step={to:path[0]};followSteps.set(cp,step);
+      const {x,y}=path[0];
+      step={to:{x,y}};followSteps.set(cp,step);
       cp.dir=toward(step.to.x-cp.x,step.to.y-cp.y);
     }
   }
-  const mapper=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.mapper;
   if(step&&freeGround(step.to,cp)&&!(mapper?.path&&(route.some(c=>c.x===step.to.x&&c.y===step.to.y)||window.traceChannel(cp,step.to,'move')))){
     const dx=step.to.x-cp.x,dy=step.to.y-cp.y;
     const left=Math.hypot(dx,dy*Math.sqrt(.75)*HEX_DX/HEX_DY);

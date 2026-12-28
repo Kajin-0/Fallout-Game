@@ -98,11 +98,12 @@ function runDesk(z,m,key,item){
 }
 function fixPosts(z,m,scene){
   m.district=z.id
+  m.followCorners=true
   m.actors=()=>[
     ...(z.zoneActors||[]).filter(a=>!a.hiddenWhen?.()&&(!a.showWhen||a.showWhen()))
       .map(a=>state.npcCombat?.[z.id+':'+a.id]||a),
     z.dogStops&&state.dog?.isDog&&state.dog,
-    companionPresentHere()&&state.companion
+    companionPresentHere()&&{...state.companion,nextCell:followSteps.get(state.companion)?.to}
   ].filter(Boolean)
   m.ambient=()=>({minute:state.clockMin,flags:state.story?.townWorks||{}})
   const hidden=m.hidden

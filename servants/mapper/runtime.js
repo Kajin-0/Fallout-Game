@@ -547,6 +547,7 @@
 
     const opened=new Set();
     const m=current=zone.mapper;
+    m.followCorners=window.mapperSession?.root.edition===5;
     window.mapperSession?.prepareResidents(zone);
     const appearances=new Map(zone.zoneActors.filter(a=>crew.some(t=>t.id===a.id&&(t.when||window.mapperSession?.evacuated))).map(a=>[a.id,a.hiddenWhen]));
     if(m.scene.map.spatial)m.actors=()=>[
