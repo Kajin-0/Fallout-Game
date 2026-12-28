@@ -11,8 +11,8 @@ import {feeds} from './frontier/charter/current.mjs'
 import {count} from './frontier/charter/watch.mjs'
 
 const tried=new Set()
-export const gateRecord=x=>({state:x.s,road:x.r,field:{visit:x.v}})
-export function summoned(companion=null){
+const gateRecord=x=>({state:x.s,road:x.r,field:{visit:x.v}})
+function summoned(companion=null){
   const x=clerk(null,{profile:{name:'Twelve'},companion:companion?{id:companion,hp:43}:null})
   const {k,t,f,r,at}=x
   Object.assign(k,{'map-one':1,'map-two':1,'map-three':1,case:1,counterfoil:1})

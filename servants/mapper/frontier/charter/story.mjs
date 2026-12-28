@@ -7,6 +7,7 @@ import {baths,collectionDay} from './steam.mjs'
 import {betting,settlePool} from './pit.mjs'
 import {blockBook,receipts} from './shark.mjs'
 import {collection} from './collection.mjs'
+import {aside} from './asides.mjs'
 import {gates,order} from './gate.mjs'
 import {bench,charges} from './oath.mjs'
 import {updateWatch} from './watch.mjs'
@@ -104,6 +105,7 @@ export function reconcile(session,r,change={}){
   order(x,change)
   charges(x,change)
   updateWatch(x,change)
+  aside(x,change)
 }
 export function bind(session,r){
   if(!session.root.charter)return
