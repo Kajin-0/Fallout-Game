@@ -28,6 +28,31 @@ def check(ok, why):
         raise ValueError(why)
 
 
+def check_dither(pack, sheet, palette, target, mask, review):
+    """A printed halftone can lose the phase of alternating coloured dots.
+    Check all four panel interiors and the actual high-res panel separately.
+    This path requires a personally verified matching filename caption.
+    """
+    check(review['printed']==int(review['caption'].split('-')[0]) and
+          Path(review['frame']).stem==review['caption'].split('-')[-1] and
+          review.get('use'), 'caption does not match')
+    x,y=review['label']
+    boxes=[(x+u,y+v,x+u+80,y+v+36) for u,v in [(-131,0),(-83,-12),(-99,24),(-51,12)]]
+    check(mask.shape==(36,80), 'wrong diamond')
+    probe=np.asarray(Image.fromarray(mask.astype('uint8')).filter(ImageFilter.MinFilter(7)))>0
+    interior=np.asarray(target.convert('RGB'))[probe]
+    check(interior.std(axis=0).mean()>5, 'flat material')
+    def drift(rgb):
+        colors=np.asarray(rgb)[probe]
+        return np.max(np.abs(colors.mean(axis=0)-interior.mean(axis=0)))
+    with pack.open(sheet['reference']) as fp,Image.open(fp) as reference:
+        errors=[float(drift(reference.crop(b).convert('RGB'))) for b in boxes]
+    with Image.open(palette) as swatch:
+        check(drift(swatch.convert('RGB').resize((80,36)))<4,'swatch colour drift')
+    check(max(errors)<4,'unconfirmed repeated plate')
+    return dict(box=boxes[0],averagedRGB=errors)
+
+
 def positions(page, mask, gray, kind, review):
     h,w = gray.shape
     x,y = review['label']
@@ -135,7 +160,10 @@ def build(args):
                         img.putpalette(pal)
                         mask = np.asarray(img)>0
                         gray = np.asarray(img.convert('L'))
-                        hit = positions(page, mask, gray, kind, r)
+                        if r.get('caption') and kind==4:
+                            hit = check_dither(pack,sheet,kit/index[r['use']]['art'],img,mask,r)
+                        else:
+                            hit = positions(page, mask, gray, kind, r)
                         info.update(pid=pid,fid=fid,proto=proto['file'],frames=count,proof=hit)
                         if 'use' in r:
                             key = r['use']

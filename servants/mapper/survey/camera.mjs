@@ -94,9 +94,12 @@ export function cameraFence(map,ground){
     // can still push a neighbouring exit below a short window.
     const distance=(u,v)=>Math.max(Math.abs(u-x)/dx,Math.abs(v-y)/dy)
     let best=distance(q.x,q.y)
-    function approach(p,edge){
+    function approach(p,edge,reach=false){
       const u=p.x-edge.x,v=p.y-edge.y
-      if(Math.abs(u)<=dx&&Math.abs(v)<=dy)return
+      // An interaction may originate up to 138 px from its target. Keep
+      // the whole use radius and a 24 px pointer margin around the player
+      // even at small window sizes. Static travel pins keep their old bounds.
+      if(Math.abs(u)<=dx-(reach?50:0)&&Math.abs(v)<=dy-(reach?56:0))return
       const t=clamp(((x-edge.x)*u+(y-edge.y)*v)/(u*u+v*v),0,1)
       const px=edge.x+t*u,py=edge.y+t*v
       const d=distance(px,py)
@@ -106,7 +109,7 @@ export function cameraFence(map,ground){
     // Home also works for an older save or a developer jump outside
     // the envelope. This never adds the actor to the saved boundary.
     if(actor&&actor.x>=0&&actor.x<=map.width&&actor.y>=0&&actor.y<=map.height)
-      approach(actor,closest(actor.x,actor.y))
+      approach(actor,closest(actor.x,actor.y),true)
     return q
   }
 }
