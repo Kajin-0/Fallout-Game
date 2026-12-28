@@ -1,0 +1,1993 @@
+diff --git a/servants/data/dialogs.js b/servants/data/dialogs.js
+index b75bfa6..a480fa5 100644
+--- a/servants/data/dialogs.js
++++ b/servants/data/dialogs.js
+@@ -241,11 +241,15 @@ window.initServantsModule = function initServantsModule() {
+   function speakAs(eyebrow, name, portraitSkin, lines, choices) {
+     show(eyebrow, name, '', choices,
+       '<div class="talkrow"><div class="radio"><canvas id="speaker" width="400" height="440"></canvas></div><p>“' + lines + '”</p></div>', 'dialogue');
+-    const pSkin = ['Vault', 'Vest', 'Skirt'].includes(portraitSkin) ? portraitSkin : 'Vest';
+-    const actor = pSkin === 'Vault' && (N.stations.find(a => a.name === name) ||
+-      window.SERVANTS_ZONES[ACTIVE_ZONE_ID]?.zoneActors?.find(a => (a.dialogueName || a.name) === name) ||
+-      window.SERVANTS_ZONES.outerCourtyard.zoneActors.find(a => a.name === name));
+-    speakerPortrait(pSkin, actor?.appearance);
++    const matches = a => a.dialogueName === name || a.name === name;
++    const actor = N.stations.find(matches) ||
++      window.SERVANTS_ZONES[ACTIVE_ZONE_ID]?.zoneActors?.find(matches) ||
++      window.SERVANTS_ZONES.outerCourtyard.zoneActors.find(matches);
++    // Use a named unhelmeted actor's own face through barter and nested
++    // conversations. The unassigned civilian placeholders retain their art.
++    const suited = ['Vault','Peasant','Jacket','Leather','Metal'].includes(actor?.skin);
++    const visual = suited ? 'Vault' : ['Vault','Vest','Skirt'].includes(portraitSkin) ? portraitSkin : 'Vest';
++    speakerPortrait(visual, actor?.appearance);
+   }
+   function barkNpc(zoneId, actorId, lines) {
+     const a = window.SERVANTS_ZONES?.[zoneId]?.zoneActors?.find(x => x.id === actorId);
+diff --git a/servants/data/zones.js b/servants/data/zones.js
+index 6daba48..4112b2d 100644
+--- a/servants/data/zones.js
++++ b/servants/data/zones.js
+@@ -208,7 +208,7 @@ window.SERVANTS_ZONES = {
+     ],
+     zoneActors: [
+       {
+-        id: 'courtyardTrader', appearance: 'D',
++        id: 'courtyardTrader', appearance: 'D', dialogueName: 'Bram',
+         name: 'Bram (Courtyard Trader)',
+         skin: 'Peasant',
+         x: 915, y: 695, dir: 2, scale: 0.90,
+@@ -351,7 +351,7 @@ window.SERVANTS_ZONES = {
+       {
+         id: 'vexStacks',
+         name: 'Vex (Bell Runner)',
+-        skin: 'Jacket',
++        skin: 'Jacket', dialogueName: 'Vex',
+         x: 365, y: 555, dir: 1, scale: 0.91,
+         label: 'Talk to Vex near the salvage shack',
+         examine: 'One of Kess’s loyal Bell runners checking a crate of salvaged conduit fuses outside the tool shed. He is uninjured.',
+@@ -516,7 +516,7 @@ window.SERVANTS_ZONES = {
+       {
+         id: 'deputyRook',
+         name: 'Deputy Commissioner Elias Rook (NCR)',
+-        skin: 'Leather',
++        skin: 'Leather', dialogueName: 'Deputy Commissioner Rook',
+         x: 845, y: 765, dir: 3, scale: 0.92,
+         label: 'Talk to Deputy Commissioner Elias Rook (NCR)',
+         examine: 'An NCR annexation commissioner in travel-worn gear clutching a thick brass clipboard of census tallies. He is uninjured.',
+@@ -730,7 +730,7 @@ window.SERVANTS_ZONES = {
+       {
+         id: 'chamberRook',
+         name: 'Deputy Commissioner Elias Rook (NCR)',
+-        skin: 'Leather',
++        skin: 'Leather', dialogueName: 'Deputy Commissioner Rook',
+         x: 1135, y: 452, dir: 4, scale: 0.90,
+         label: 'Speak with NCR Observer Deputy Commissioner Rook',
+         examine: 'NCR Annexation Commissioner observing Lot #09 from behind the velvet stanchion rail with a diplomatic pouch. He is uninjured.',
+diff --git a/servants/engine/core.js b/servants/engine/core.js
+index 6670cc3..a3bd4ca 100644
+--- a/servants/engine/core.js
++++ b/servants/engine/core.js
+@@ -99,7 +99,7 @@ function shiftTalk(id){
+ }
+ function speakerPortrait(skin,identity=''){
+  const g=$('#speaker').getContext('2d');g.imageSmoothingQuality='high';
+- const alt=skin==='Vault'?['A','B','C'].indexOf(identity):-1;
++ const alt=skin==='Vault'?['A','B','C','D'].indexOf(identity):-1;
+  const col=alt>=0?4+alt:['Enclave','Vault','Vest','Skirt'].indexOf(skin);
+  g.drawImage(art.faces,col*480,0,480,528,0,0,400,440);
+ }
+diff --git a/servants/engine/identity.js b/servants/engine/identity.js
+index 91920e8..9ab933c 100644
+--- a/servants/engine/identity.js
++++ b/servants/engine/identity.js
+@@ -1,8 +1,9 @@
+ 'use strict';
+-// Four head banks share the original body plates. Only the visible donor, exposed
+-// skin and nearer triangles have runs. All coordinates are local to a source cell.
++// Each pose has a small restore tile for geometry hidden behind the
++// original head. Exposed skin and the four distinct occlusion masks
++// are runs in the same coordinates as the source cell.
+ const Appearance=(()=>{
+- const ids=['','A','B','C','D'],key='gate.appearance.1',pages=[];
++ const ids=['','A','B','C','D'],key='gate.appearance.1',pages=[],under={};
+  const clean=id=>ids.includes(id)?id:'';
+  let spans;
+  function preference(){try{return clean(localStorage.getItem(key))}catch{return ''}}
+@@ -11,10 +12,14 @@ const Appearance=(()=>{
+   try{localStorage.setItem(key,state.appearance)}catch{}
+  }
+  async function load(){
+-  const bytes=Uint8Array.from(atob(identitySpans),c=>c.charCodeAt(0));
++  const ascii=atob(identitySpans),bytes=new Uint8Array(ascii.length);
++  for(let j=0;j<ascii.length;j++)bytes[j]=ascii.charCodeAt(j);
+   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
+-  const [raw,...loaded]=await Promise.all([new Response(stream).arrayBuffer(),
+-   ...identitySources.map((url,i)=>loadImage('Appearance '+ids[i+1],url,45000))]);
++  const preload=Object.entries(identityUnderlays).map(async ([skin,urls])=>{
++   under[skin]=await Promise.all(urls.map((url,i)=>loadImage('Collar '+skin+' '+i,url,45000)));
++  });
++  const [raw,loaded]=await Promise.all([new Response(stream).arrayBuffer(),
++   Promise.all(identitySources.map((url,i)=>loadImage('Appearance '+ids[i+1],url,45000))),...preload]);
+   spans=new DataView(raw);pages.push(...loaded);
+  }
+  const make=()=>document.createElement('canvas').getContext('2d');
+@@ -31,17 +36,26 @@ const Appearance=(()=>{
+   const g=make(),cv=g.canvas;cv.width=w+2*pad;cv.height=h+2*pad;
+   g.translate(pad,pad);g.drawImage(img,sx,sy,w,h,0,0,w,h);
+   const next=()=>{const n=spans.getUint16(at,true);at+=2;return n};
+-  const x=next()/16,y=next()/16,size=next()/800;
++  const x=spans.getInt16(at,true)/16,y=spans.getInt16(at+2,true)/16;
++  at+=4;
++  const size=next()/(4*identityPixelsPerMeter);
++  const ex=next(),ey=next(),ew=next(),eh=next();
++  const page=next(),ux=next(),uy=next(),uw=next(),uh=next(),tx=next(),ty=next();
+   function mask(){
+    let n=next();const path=new Path2D();
+    while(n--)path.rect(next(),next(),next(),1);
+    return path;
+   }
+-  const erase=mask(),near=mask(),exposed=mask();
++  const exposed=mask(),donorArea=mask();
++  if(ew&&eh){
++   g.save();g.clip(donorArea);g.clearRect(ex,ey,ew,eh);
++   if(uw&&uh)g.drawImage(under[skin][page],ux,uy,uw,uh,tx,ty,uw,uh);
++   g.restore();
++  }
+   // Multiply or lift the individual color channels without replacing the
+   // original fingers, highlights or arm musculature by a flat color.
+   clear(tint,w,h);
+-  tint.drawImage(img,sx,sy,w,h,0,0,w,h);
++  tint.drawImage(cv,pad,pad,w,h,0,0,w,h);
+   const ratio=tones[i].map((c,j)=>c/donor[skin][j]);
+   for(const op of ['multiply','screen']){
+    tint.globalCompositeOperation=op;
+@@ -52,7 +66,14 @@ const Appearance=(()=>{
+   g.save();g.clip(exposed);g.globalCompositeOperation='source-atop';
+   g.drawImage(tint.canvas,0,0,w,h,0,0,w,h);g.restore();
+   if(skin!=='Combat'){
+-   g.globalCompositeOperation='destination-out';g.fill(erase);
++   // Each look addresses one of up to four distinct foreground streams.
++   // Skip the shared runs preceding the selected stream.
++   const offset=spans.getUint8(at+i);
++   at+=4;
++   for(let a=0;a<offset;a++){
++    const count=next();at+=count*6;
++   }
++   const near=mask();
+    const [u,v,a,b,ax,ay]=identityRects[i][angle];
+    clear(layer,cv.width,cv.height);
+    layer.save();layer.translate(pad,pad);
+@@ -64,7 +85,7 @@ const Appearance=(()=>{
+   return {cv,pad};
+  }
+  function target(g,id,skin,row,pose){
+-  if(!id||skin==='T51b'||!spans)return g;
++  if(!clean(id)||skin==='T51b'||!spans)return g;
+   // Old armor punch banks start and finish on the standing cell.
+   if(skin!=='Vault'&&(pose===109||pose===118))pose=0;
+   const record=identityIndex[skin]?.[pose];
+@@ -84,7 +105,7 @@ const Appearance=(()=>{
+  }
+  function memory(){
+   const bytes=c=>4*c.width*c.height;
+-  return {mask:spans.byteLength,atlas:pages.reduce((n,a)=>n+4*a.naturalWidth*a.naturalHeight,0),
++  return {mask:spans.byteLength,atlas:[...pages,...Object.values(under).flat()].reduce((n,a)=>n+4*a.naturalWidth*a.naturalHeight,0),
+    cache:[...cache.values()].reduce((n,e)=>n+bytes(e.cv),0)+bytes(layer.canvas)+bytes(tint.canvas)};
+  }
+  return {load,apply,clean,preference,target,memory};
+diff --git a/servants/engine/male.js b/servants/engine/male.js
+index bc8b6de..871b006 100644
+--- a/servants/engine/male.js
++++ b/servants/engine/male.js
+@@ -7,56 +7,121 @@ const maleMotion = (() => {
+  const pistol=id=>sidearms.has(id);
+  const authored=id=>pistol(id)||rifles.has(id)||id==='smg10'||id==='spear';
+  const held=()=>armed18()?handAction(state):null;
+- // Only the carried silhouette is shared. Combat continues to use the item ID.
+- // All pistols (10mm, .223, Plasma Pistol) share the standard pistol 3D sprite bank, just like Fallout 2.
++ // Rendering aliases never replace the active item in combat or inventory.
+  const family=id=>rifles.has(id)?'huntingRifle':pistol(id)?'pistol':id;
+  const frame=(id,k,i)=>family(id)+'/'+k+':'+i;
+- let landing=null,carryKey=null,departure=null;
+- // The two hands exchange the load in reverse on departure. Measure the
+- // handoff in route progress, so a stalled tab cannot skip the entire roll.
+- // A second click during landing unwinds only the poses already displayed.
++ // Named preview keys and restored NPC poses can carry a literal item ID.
++ // Resolve those through the same visual as a live equipment action.
++ function visualPose(key){
++  const slash=key.indexOf('/');
++  if(slash<1)return key;
++  const id=key.slice(0,slash),w=family(id);
++  return w===id?key:w+key.slice(slash);
++ }
++ const bounded=(n,a,b)=>Math.min(b,Math.max(a,n));
++ // Time is measured in the original action's intervals. Each entry may
++ // have additional solved samples before the next authored key. The
++ // original boundaries remain the triggers for actions and effects.
++ function interval(clip,i,u=0,reverse=false){
++  const name=clip+':'+i,order=phases22[clip];
++  if(!order||u<=0)return name;
++  const a=order.indexOf(name),step=reverse?-1:1;
++  if(a<0)return name;
++  let end=a+step;
++  while(order[end]&&!order[end].startsWith(clip+':'))end+=step;
++  return order[a+step*Math.floor(bounded(u,0,.999999)*Math.abs(end-a))];
++ }
++ function slot(id,clip,t,count,reverse=false){
++  const f=bounded(t,0,count-.000001),i=Math.floor(f);
++  return interval(family(id)+'/'+clip,reverse?count-1-i:i,f-i,reverse);
++ }
++ function punch(t){
++  for(let i=punchClock22.length-1;i>=0;i--){
++   const [tick,pose]=punchClock22[i];
++   if(t*15+1e-6>=tick)return pose;
++  }
++  return 0;
++ }
++ function interact(first,t){
++  const f=Math.floor(t);
++  if(t-f>=.5){
++   if(first===400&&f<8)return body('Collect',f);
++   const j=[0,1,7,8].indexOf(f);
++   if(first===409&&j>=0)return body('Reach',j);
++  }
++  return first+f;
++ }
++ let landing=null,carryKey=null,departure=null,tread=null;
++ const ppm=skin=>armorSize*(skin==='T51b'?123:.94*127.5)/232.5;
++ // The same rifle catch is evaluated backwards when leaving a stand.
++ // Reversing during landing unwinds only the portion reached so far.
+  function beginStep(){
+-  const id=held();
+-  departure=null;
+-  if(reduced||playerSkin()!=='Vault'||family(id)!=='huntingRifle')return;
+-  const count=armorSize===96?16:8;
++  const id=held(),skin=playerSkin();
++  tread=departure=carryKey=null;
++  if(reduced||family(id)!=='huntingRifle'){landing=null;return}
+   const age=landing?.actor===player&&landing.id===id?now-landing.at:Infinity;
+   const resume=age>=0&&age<.24;
+-  const key=resume?Math.floor(age/.06):3;
+-  const phase=Math.floor(((key+1)*.06+.012)*count/.64);
+-  const i=resume?landing.i:phase;
+-  departure={actor:player,id,i,key,offset:(i-phase+8)%8};
++  const index=resume?Math.min(8,1+Math.floor(age/.03)):8;
++  const arc=walkArc22[skin].huntingRifle;
++  const i=resume?landing.i:Math.round(.24*84/.32*8/(arc[16]*ppm(skin)))%8;
++  departure={actor:player,id,i,index};landing=null;
++ }
++ function walkingStep(dx,dy){
++  const distance=dist(dx,dy);
++  if(!distance)return;
++  const id=held(),skin=playerSkin(),w=id?family(id):'free';
++  const arc=walkArc22[skin][w]||walkArc22[skin].pistol;
++  if(!tread||tread.actor!==player||tread.skin!==skin||tread.id!==id){
++   let position=0;
++   if(departure?.actor===player&&departure.id===id)
++     position=arc[2*departure.i]-departure.index*.03*84/.32/ppm(skin);
++   else departure=null;
++   tread={actor:player,id,skin,position,time:0};
++  }
++  tread.time+=distance*.32/84;
++  const length=arc[16],pos=(tread.position+distance/ppm(skin)+length)%length;
++  tread.position=pos;
++  let k=0;
++  while(k<16&&pos>(arc[k]+arc[k+1])*.5)k++;
++  const centre=k<=4?0:k<=12?8:16;
++  Object.assign(tread,{tick:k%16,x:dx/distance,y:dy/distance,
++   delta:(arc[k]-pos)*ppm(skin),support:(arc[k]-arc[centre])*ppm(skin),
++   weight:Math.min(1,4-Math.abs(k-centre))});
++ }
++ function walkPose(skin,id,k){
++  if(id)return k%2&&authored(id)?frame(id,'Stride',k>>1):walk(id,k>>1);
++  if(skin==='Peasant'||skin==='T51b')return k%2?frame('free','Stride',k>>1):1+(k>>1);
++  return 1+k;
+  }
+  function carry(p,id){
+-  let i=Math.floor(p.phase*(armorSize===96?16:8))%8;
++  const live=p===player&&tread?.actor===p&&tread.id===id;
++  const k=live?tread.tick:Math.floor(p.phase*16)%16;
+   if(p===player){
+    landing=null;
+    if(departure&&(departure.actor!==p||departure.id!==id||p.running))departure=null;
+    if(departure){
+-    if(departure.key>=0){
+-     const reverse=departure.key-Math.floor(Math.max(0,p.phase*.64-.012)/.06);
+-     if(reverse>=0){
+-      carryKey={actor:p,id,i:departure.i,at:now};
+-      return frame(id,'Stop'+departure.i,reverse);
+-     }
+-     departure.key=-1;
++    const index=departure.index-Math.floor((live?tread.time:p.phase*.64)/.03);
++    if(index>0){
++     carryKey={actor:p,id,i:departure.i,index,at:now};
++     return phases22['huntingRifle/Stop'+departure.i][index];
+     }
+-    i=(i+departure.offset)%8;
++    departure=null;
+    }
+-   carryKey={actor:p,id,i,at:now};
++   carryKey={actor:p,id,i:(k>>1),at:now};
+   }
+-  return walk(id,i);
++  return walkPose(playerSkin(),id,k);
+  }
+  // Route distance is in isometric world units. One source interval spans
+  // the distance swept by the ball of the boot in the registered support arc.
+  // Keep this cache transient. Saves, AP and the legacy walk clock are separate.
+  let stride=null,gather=null;
+  function runStep(dx,dy){
+-  if(!player.running){stride=gather=null;return}
++  if(!player.running){stride=gather=null;walkingStep(dx,dy);return}
++  tread=null;
+   const distance=dist(dx,dy);
+   if(!distance)return;
+-  const skin=playerSkin(),power=skin==='T51b';
+-  const interval=armorSize*(power?123:.94*127.5)/232.5*runPace[skin];
++  const skin=playerSkin();
++  const interval=ppm(skin)*runPace[skin];
+   if(!stride||stride.actor!==player){
+    stride={actor:player,phase:1,next:0};
+    departure=carryKey=landing=gather=null;
+@@ -115,10 +180,9 @@ const maleMotion = (() => {
+   }
+   const id=held();
+   if(player.moving&&authored(id)){
+-   const count=armorSize===96?16:8;
+-   const prior=(Math.ceil(player.phase*count-1e-6)+7)%8;
+-   const i=carryKey?.actor===player&&carryKey.id===id&&now-carryKey.at<.1?carryKey.i:prior;
+-   landing={actor:player,id,i,at:now};
++   const last=carryKey?.actor===player&&carryKey.id===id&&now-carryKey.at<.1?carryKey:null;
++   const i=last?.i??(tread?.actor===player?tread.tick>>1:Math.floor(player.phase*8)%8);
++   landing={actor:player,id,i,at:now-(last?.index?(last.index-1)*.03:0)};
+   }
+   carryKey=null;
+  }
+@@ -126,15 +190,18 @@ const maleMotion = (() => {
+   if(!landing)return idle(id);
+   if(landing.actor!==player||id!==landing.id){landing=null;return idle(id)}
+   const age=now-landing.at;
+-  if(age>=0&&age<.24)return frame(id,'Stop'+landing.i,Math.floor(age/.06));
++  if(age>=0&&age<.24){
++   const order=phases22[family(id)+'/Stop'+landing.i];
++   return order?order[Math.min(8,1+Math.floor(age/.03))]:frame(id,'Stop'+landing.i,Math.floor(age/.06));
++  }
+   // Return to key zero before the next complete idle cycle.
+   if(age<.24+15*.115)return idle(id,0);
+   landing=null;return idle(id);
+  }
+- function interrupt(){departure=stride=gather=landing=carryKey=null}
++ function interrupt(){departure=stride=tread=gather=landing=carryKey=null}
+  const body=(k,i)=>frame('body',k,i);
+  function rect(skin,row,pose){
+-  const [k,i]=pose.split(':');
++  const [k,i]=visualPose(pose).split(':');
+   if(k.endsWith('/Run'))return runCells[skin][k.slice(0,-4)][i][row];
+   return humanFrames[skin][k][i][row];
+  }
+@@ -142,15 +209,14 @@ const maleMotion = (() => {
+   await Promise.all(runSheets.map(async(src,i)=>{runPages[i]=await loadImage('Run '+i,src,45000)}));
+   await Promise.all(humanSheets.map(async(src,i)=>{sheets[i]=await loadImage('Human motion '+i,src,45000)}));
+  }
+- // Apply the same stance correction to the actor and its cached shadow.
+- // Bound small-scale offsets when a full hex exceeds the displayed stride.
++ // Draw the shadow and actor around one pivot. Hold the nearest sampled
++ // stance between ticks and release the diagonal correction at foot exchange.
+  function stance(skin,row,pose,h){
+-  const [step,dx,dy]=humanPlants[skin][row][+pose.split(':')[1]];
+-  const travel=armorSize===96?step/8:step/4;
+-  const x=dx*h/232.5-travel*[42,84,42,-42,-84,-42][row];
+-  const y=dy*h/232.5-travel*HEX_DY*[-1,0,1,1,0,-1][row];
+-  const f=Math.min(1,h*.043/Math.max(.001,Math.hypot(x,y)));
+-  return [x*f,y*f];
++  if(tread?.actor!==player||tread.skin!==skin||departure)return [0,0];
++  const fx=[.5,1,.5,-.5,-1,-.5][row],fy=[-.33141357,0,.33141357,.33141357,0,-.33141357][row];
++  const {x,y,delta,support,weight}=tread;
++  const a=Math.sign(fx)===Math.sign(x)?support*weight:0;
++  return [delta*x+(fx-x)*a,delta*y+(fy-y)*a];
+  }
+  // Stains live on the floor and stay out of the cast-shadow cache.
+  function ground(g,skin,row,pose,x,y,h){
+@@ -170,16 +236,21 @@ const maleMotion = (() => {
+  function idle(id,clock=now){
+   if(!authored(id))return gunPose18('Idle',0);
+   if(id==='spear')return frame(id,'Ready',0);
++  if(reduced)return frame(id,'Idle',0);
+   if(pistol(id)){
+-   const key=Math.floor(clock/.105)%69;
+-   return frame(id,'Idle',reduced||key>10?0:key);
++   const t=clock/.105%69,cycle=phases22['pistol/Idle'];
++   return t<11?cycle[Math.floor(t*(cycle.length-1)/11)]:cycle[0];
+   }
+-  const f=Math.floor(clock/.115)%98;
+-  return frame(id,'Idle',!reduced&&rifles.has(id)&&f<15?f:0);
++  const t=clock/.115%98;
++  return rifles.has(id)&&t<15?slot(id,'Idle',t,15):frame(id,'Idle',0);
++ }
++ function equipTime(id,ms,reverse=false){
++  return authored(id)?slot(id,'Equip',ms/80,duration(id)/80,reverse)
++    :equip(id,bounded(reverse?5-Math.floor(ms/80):Math.floor(ms/80),0,5));
+  }
+  function swap(g){
+-  if(g.elapsed<g.out)return equip(g.was,Math.max(0,g.out/80-1-Math.floor(g.elapsed/80)));
+-  return g.next?equip(g.next,Math.min(duration(g.next)/80-1,Math.floor((g.elapsed-g.out)/80))):0;
++  if(g.elapsed<g.out)return equipTime(g.was,g.elapsed,true);
++  return g.next?equipTime(g.next,g.elapsed-g.out):0;
+  }
+  // A burst is a sequence of braced poses with one to three visible discharges.
+  // A group can cover several timed projectiles. Damage is resolved only by makeImpact.
+@@ -204,13 +275,21 @@ const maleMotion = (() => {
+   const id=a.mode.weapon,t=a.t,m=a.motion;
+   if(id==='spear'){
+    if(a.mode.throwing){
+-    const f=t<m.release?Math.min(4,Math.floor(t/.09)):5+Math.min(3,Math.floor((t-m.release)/.15));
+-    return frame(id,'Throw',f);
++    return slot(id,'Throw',t<m.release?t/.09:5+(t-m.release)/.15,9);
++   }
++   // The contact key starts at the original 300 ms hit. Only the
++   // intervals dividing up the approach and recovery have changed.
++   const beat=thrustClock22;
++   for(let i=beat.length-2;i>=0;i--){
++    if(t+1e-7>=beat[i]){
++     const u=(t-beat[i])/(beat[i+1]-beat[i]);
++     return slot(id,a.thrustClip,i+bounded(u+1e-6,0,.999999),9);
++    }
+    }
+-   return frame(id,a.thrustClip,Math.min(8,Math.floor(t*10+1e-5)));
++   return frame(id,a.thrustClip,0);
+   }
+   const up='Raise'+(a.high?'High':''),shot='Fire'+(a.high?'High':'');
+-  if(t<m.raise*m.step)return frame(id,up,Math.min(m.raise-1,Math.floor(t/m.step)));
++  if(t<m.raise*m.step)return slot(id,up,t/m.step,m.raise);
+   if(t<a.wind)return frame(id,shot,0);
+   const post=t-a.wind-m.tail;
+   if(post<0){
+@@ -220,7 +299,7 @@ const maleMotion = (() => {
+   }
+   const recovery=m.sm?.25:.22;
+   if(post<recovery)return frame(id,shot,6+Math.floor(post/recovery*(m.sm?3:2)));
+-  return frame(id,up,Math.max(0,m.raise-1-Math.floor((post-recovery)/.068)));
++  return slot(id,up,(post-recovery)/.068,m.raise,true);
+  }
+  function emit(a){
+   if(a.result?.fumble)return Infinity;
+@@ -240,9 +319,50 @@ const maleMotion = (() => {
+   };
+   return ['Thrust','Low','Near'].sort((a,b)=>distance(a)-distance(b))[0];
+  }
++ // An NPC's wind-up has its own clock. Keep its existing impact, AP,
++ // attack result and sound, with an actual pose at the discharge frame.
++ function npcShot(id){
++  const w=family(id);
++  return w==='smg10'?'smg10/Fire:1':w==='huntingRifle'?'huntingRifle/Fire:0':'pistol/High:3';
++ }
++ function npcPose(a){
++  // The first displayed tick that crosses the cue shows the striking
++  // key, even at 75 ms per tick. The simulation clock stays untouched.
++  const t=a.t===a.impactFrame?a.wind:a.t;
++  const u=bounded(t/a.wind,0,1),v=bounded((t-a.wind)/(a.span-a.wind),0,1);
++  if(a.kind==='npcPunch')return punch((t<a.wind?u*4.5:4.5+5.5*v)/15);
++  const w=family(a.weapon);
++  if(w!=='smg10'&&w!=='huntingRifle'){
++   return slot('pistol','High',t<a.wind?u*3:3+v*6,9);
++  }
++  const sm=w==='smg10',raise=sm?4:5;
++  if(t<a.wind)return slot(w,'Raise',u*raise,raise);
++  if(v<.18)return npcShot(w);
++  if(v<.34)return frame(w,'Fire',sm?2:1);
++  if(v<.52)return frame(w,'Fire',6+Math.floor((v-.34)/.18*(sm?3:2)));
++  return slot(w,'Raise',(v-.52)/.48*raise,raise,true);
++ }
++ function npcMuzzle(t,id){
++  const s=armorSize*t.scale/232.5;
++  if(!humanFrames[t.skin])return [t.x,t.y-armorSize*.62];
++  const m=rect(t.skin,t.dir??2,npcShot(id));
++  return [t.x+s*m[7],t.y+s*m[8]];
++ }
++ function npcStep(t,distance){
++  if(!walkArc22[t.skin])return 1+Math.min(7,Math.floor(distance/84*8));
++  const arc=walkArc22[t.skin].free,m=distance/(armorSize*t.scale*(t.skin==='T51b'?123:127.5)/232.5)%arc[16];
++  let k=0;
++  while(k<16&&m>(arc[k]+arc[k+1])*.5)k++;
++  return walkPose(t.skin,null,k%16);
++ }
+  function origin(){
+   return [Math.round(player.x-facing()*duelOffset()),Math.round(player.y)];
+  }
++ function punchPoint(){
++  const skin=playerSkin(),[x,y]=origin(),row=heading(player.dir,player.row);
++  const [u,v]=knuckles22[skin][row],s=armorSize*(skin==='T51b'?1:.94)/232.5;
++  return [x+u*s,y+v*s];
++ }
+  function point(a,pose=attack(a),at=7){
+   const skin=playerSkin(),row=heading(player.dir,player.row);
+   const data=rect(skin,row,pose),s=armorSize*(skin==='T51b'?1:.94)/232.5;
+@@ -293,7 +413,7 @@ const maleMotion = (() => {
+     if(d.clip==='Forward')return body('Pool',0);
+     if(d.clip==='Back')return body('Supine',0);
+    }
+-   return body(d.clip,Math.min(i,d.count-1));
++   return slot('body',d.clip,d.first+(age+1e-7)/step,d.count);
+   }
+   if(a?.pending&&!a.contact&&['claw','sting'].includes(a.kind)){
+    const clip=outcome(a,a.pending,state.hp,hasTrait21('bloodyMess'));
+@@ -301,15 +421,16 @@ const maleMotion = (() => {
+    // before the two full samples leading to the opening at contact.
+    const lead=clip==='Chest'?3:clip==='Chunk'?1:0;
+    const i=lead+Math.floor((a.t-a.wind+1e-7)/step);
+-   if(i>=0&&i<lead)return body(clip,i);
++   if(i>=0&&i<lead)return slot('body',clip,lead+(a.t-a.wind+1e-7)/step,lead+1);
+   }
+   if(a?.kind==='down'||c.turn==='down'){
+    const front=c.faceDown;
+    if(!a)return body(front?'Prone':'Supine',0);
+    const count=front?6:10;
+-   return body(front?'Forward':'Back',Math.min(count-1,Math.floor(count*a.t/a.span)));
++   return slot('body',front?'Forward':'Back',count*a.t/a.span,count);
+   }
+   if(a?.motion)return attack(a);
++  if(a?.kind==='punch'&&!a.mode?.weapon)return punch(a.t);
+   return null;
+  }
+  function overlay(g,skin,layer,h,alpha=1){
+@@ -325,7 +446,7 @@ const maleMotion = (() => {
+  }
+  function discharge(g,skin,row,pose,h,a){
+   if(!a?.contact||a.kind!=='pistol'||a.result?.fumble||goods[a.mode.weapon].weapon.energy)return;
+-  const cell=humanLayers[skin]?.lights[pose]?.[row];
++  const cell=humanLayers[skin]?.lights[visualPose(pose)]?.[row];
+   if(cell&&emit(a)<.08)overlay(g,skin,cell,h,reduced?.28:1);
+  }
+  function stage(lab,x,y,height){
+@@ -359,11 +480,12 @@ const maleMotion = (() => {
+  function sample(){
+   if(!demo)return null;
+   const phase=Math.min(demo.sequence.length-1,demo.t/.095);
+-  const [clip,i,rise]=demo.sequence[Math.floor(phase)];
+-  // Keep the world root and locked hands on the very same sampled key.
+-  const lift=rise;
+-  const offset=clip==='LadderIn'?.85*(.5-.5*Math.cos(Math.PI*i/4)):.85;
+-  return {skin:demo.skin,row:demo.row,pose:body(clip,i),offset,lift:lift*(demo.skin==='T51b'?1.09:1),ladder:demo.ladder};
++  const [clip,i,rise]=demo.sequence[Math.floor(phase)],u=phase%1;
++  const pose=interval('body/'+clip,i,u);
++  // Turn in and out at the same height as the corresponding solved root.
++  const height=j=>.85*(.5-.5*Math.cos(Math.PI*j/4));
++  const offset=clip==='LadderIn'?(pose===body(clip,i)?height(i):(height(i)+height(i+1))/2):.85;
++  return {skin:demo.skin,row:demo.row,pose,offset,lift:rise*(demo.skin==='T51b'?1.09:1),ladder:demo.ladder};
+  }
+  // Only a local QA URL opts into non-story actions. No buttons or hotkeys.
+  if(location.protocol==='file:'&&new URLSearchParams(location.search).has('motionLab')){
+@@ -387,5 +509,5 @@ const maleMotion = (() => {
+    sample,stop:reset
+   };
+  }
+- return {load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
++ return {load,draw,ground,npcPose,npcShot,npcMuzzle,npcStep,slot,punch,punchPoint,interact,equipTime,walkPose,runStep,runPose,runShift,cancelRoute,lethal,shade,discharge,stance,family,visualPose,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ })();
+diff --git a/servants/engine/modules.js b/servants/engine/modules.js
+index ecaf964..958e4fe 100644
+--- a/servants/engine/modules.js
++++ b/servants/engine/modules.js
+@@ -793,7 +793,6 @@ class Soundscape {
+ // === Build 37 Module 5 ===
+ // 0–2 come from the first row of remasters, 3–5 from the second.
+ // The station's own tag is stamped directly in the interface.
+-const muzzle18={"Vault":{"High":[[[257.5,269],[202.7,282.3],[145.2,270.8],[142.5,246],[197.3,232.7],[254.8,244.2]],[[280.8,206.1],[258.6,236.9],[177.8,244.9],[119.2,222.1],[141.4,191.3],[222.2,183.3]],[[304.3,121.4],[326.6,172.4],[222.3,205.3],[95.7,187.2],[73.4,136.2],[177.7,103.3]],[[310.7,63.1],[373.4,125.8],[262.7,178],[89.3,167.4],[26.6,104.6],[137.3,52.5]],[[309.1,47.8],[370.4,109.6],[261.2,160.8],[90.9,150.2],[29.6,88.4],[138.8,37.2]],[[310.7,63.1],[373.4,125.8],[262.7,178],[89.3,167.4],[26.6,104.6],[137.3,52.5]],[[304.3,121.4],[326.6,172.4],[222.3,205.3],[95.7,187.2],[73.4,136.2],[177.7,103.3]],[[280.8,206.1],[258.6,236.9],[177.8,244.9],[119.2,222.1],[141.4,191.3],[222.2,183.3]],[[257.5,269],[202.7,282.3],[145.2,270.8],[142.5,246],[197.3,232.7],[254.8,244.2]]],"Low":[[[257.5,269],[202.7,282.3],[145.2,270.8],[142.5,246],[197.3,232.7],[254.8,244.2]],[[280.8,206.1],[258.6,236.9],[177.8,244.9],[119.2,222.1],[141.4,191.3],[222.2,183.3]],[[306.2,138.6],[350.8,195.4],[244.6,238.6],[93.8,225],[49.2,168.2],[155.4,125]],[[308.5,121],[355.5,179.3],[247,224.1],[91.5,210.5],[44.5,152.1],[153,107.4]],[[306.2,138.6],[350.8,195.4],[244.6,238.6],[93.8,225],[49.2,168.2],[155.4,125]],[[291.7,215.2],[283.4,253.9],[191.8,270.6],[108.3,248.5],[116.6,209.8],[208.2,193.2]],[[257.5,269],[202.7,282.3],[145.2,270.8],[142.5,246],[197.3,232.7],[254.8,244.2]]]},"T51b":{"Low":{"2":[[305.87,151.3],[330.96,203.63],[225.09,238.11],[94.13,220.26],[69.04,167.94],[174.91,133.46]],"3":[[307.81,136.04],[334.84,189.65],[227.03,225.42],[92.19,207.57],[65.16,153.96],[172.97,118.19]],"5":[[294.16,214.13],[276.28,251.78],[182.13,264.69],[105.84,239.94],[123.72,202.28],[217.87,189.38]]},"High":{"1":[[287.19,205.43],[258.73,237.67],[171.55,244.36],[112.81,218.81],[141.27,186.57],[228.45,179.88]],"2":[[305.54,130.75],[317.96,180.14],[212.42,208.94],[94.46,188.37],[82.04,138.99],[187.58,110.18]],"3":[[309.76,90.16],[348.75,147.28],[239,188.76],[90.24,173.12],[51.25,116.01],[161,74.52]],"4":[[308.33,77.06],[345.9,133.23],[237.57,173.76],[91.67,158.13],[54.1,101.96],[162.43,61.42]]}},"Jacket":{"Low":{"2":[[300.85,149.12],[343.25,203.05],[242.4,244.07],[99.15,231.15],[56.75,177.22],[157.6,136.2]],"3":[[303.06,132.42],[347.67,187.82],[244.61,230.3],[96.94,217.39],[52.33,161.99],[155.39,119.51]],"5":[[287.06,221.92],[279.25,258.66],[192.19,274.45],[112.94,253.49],[120.75,216.74],[207.81,200.96]]},"High":{"1":[[276.74,213.2],[255.65,242.46],[178.91,250.09],[123.26,228.48],[144.35,199.23],[221.09,191.59]],"2":[[299.05,132.81],[320.22,181.26],[221.17,212.5],[100.95,195.29],[79.78,146.84],[178.83,115.6]],"3":[[305.09,77.38],[364.66,136.98],[259.57,186.52],[94.91,176.46],[35.34,116.86],[140.43,67.32]],"4":[[303.66,62.93],[361.79,121.58],[258.13,170.17],[96.34,160.11],[38.21,101.46],[141.87,52.87]]}},"Leather":{"Low":{"2":[[300.85,149.12],[343.25,203.05],[242.4,244.07],[99.15,231.15],[56.75,177.22],[157.6,136.2]],"3":[[303.06,132.42],[347.67,187.82],[244.61,230.3],[96.94,217.39],[52.33,161.99],[155.39,119.51]],"5":[[287.06,221.92],[279.25,258.66],[192.19,274.45],[112.94,253.49],[120.75,216.74],[207.81,200.96]]},"High":{"1":[[276.74,213.2],[255.65,242.46],[178.91,250.09],[123.26,228.48],[144.35,199.23],[221.09,191.59]],"2":[[299.05,132.81],[320.22,181.26],[221.17,212.5],[100.95,195.29],[79.78,146.84],[178.83,115.6]],"3":[[305.09,77.38],[364.66,136.98],[259.57,186.52],[94.91,176.46],[35.34,116.86],[140.43,67.32]],"4":[[303.66,62.93],[361.79,121.58],[258.13,170.17],[96.34,160.11],[38.21,101.46],[141.87,52.87]]}},"Combat":{"Low":{"2":[[300.85,149.12],[343.25,203.05],[242.4,244.07],[99.15,231.15],[56.75,177.22],[157.6,136.2]],"3":[[303.06,132.42],[347.67,187.82],[244.61,230.3],[96.94,217.39],[52.33,161.99],[155.39,119.51]],"5":[[287.06,221.92],[279.25,258.66],[192.19,274.45],[112.94,253.49],[120.75,216.74],[207.81,200.96]]},"High":{"1":[[276.74,213.2],[255.65,242.46],[178.91,250.09],[123.26,228.48],[144.35,199.23],[221.09,191.59]],"2":[[299.05,132.81],[320.22,181.26],[221.17,212.5],[100.95,195.29],[79.78,146.84],[178.83,115.6]],"3":[[305.09,77.38],[364.66,136.98],[259.57,186.52],[94.91,176.46],[35.34,116.86],[140.43,67.32]],"4":[[303.66,62.93],[361.79,121.58],[258.13,170.17],[96.34,160.11],[38.21,101.46],[141.87,52.87]]}},"Metal":{"Low":{"2":[[300.85,149.12],[343.25,203.05],[242.4,244.07],[99.15,231.15],[56.75,177.22],[157.6,136.2]],"3":[[303.06,132.42],[347.67,187.82],[244.61,230.3],[96.94,217.39],[52.33,161.99],[155.39,119.51]],"5":[[287.06,221.92],[279.25,258.66],[192.19,274.45],[112.94,253.49],[120.75,216.74],[207.81,200.96]]},"High":{"1":[[276.74,213.2],[255.65,242.46],[178.91,250.09],[123.26,228.48],[144.35,199.23],[221.09,191.59]],"2":[[299.05,132.81],[320.22,181.26],[221.17,212.5],[100.95,195.29],[79.78,146.84],[178.83,115.6]],"3":[[305.09,77.38],[364.66,136.98],[259.57,186.52],[94.91,176.46],[35.34,116.86],[140.43,67.32]],"4":[[303.66,62.93],[361.79,121.58],[258.13,170.17],[96.34,160.11],[38.21,101.46],[141.87,52.87]]}}};
+ // One owner for the inventory and its exit transition. No delayed combat callbacks.
+ // Exploration actions own their clock until the last recovery key.
+ // Keep the route, combat checkpoint and equipped hand independent of the prop.
+@@ -873,10 +872,10 @@ function step20(dt){
+  m.offset=1;
+  if(m.lead&&!m.stowed){m.stowed=true;audio.play('holster18')}
+  const t=elapsed-m.lead;
+- if(t<0){m.pose=maleMotion.equip(m.weapon,Math.max(0,Math.round(m.lead/.08)-1-Math.floor(elapsed/.08)));return}
++ if(t<0){m.pose=maleMotion.equipTime(m.weapon,elapsed*1000,true);return}
+  const frame=Math.floor(t*11+1e-7);
+  if(frame<m.frames){
+-  m.pose=m.first+frame;
++  m.pose=maleMotion.interact(m.first,t*11+1e-7);
+   if(!m.contact&&frame>=m.at){
+    m.contact=true;
+    m.commit();
+@@ -886,7 +885,7 @@ function step20(dt){
+  const tail=t-m.frames/11;
+  if(tail<m.lead&&m.lead){
+   if(!m.drawing){m.drawing=true;audio.play('draw18')}
+-  m.pose=maleMotion.equip(m.weapon,Math.max(0,Math.floor(tail/.08)));return;
++  m.pose=maleMotion.equipTime(m.weapon,tail*1000);return;
+  }
+  if(tail<m.lead+m.step)return stride20(m,1-(tail-m.lead)/m.step);
+  motion20=null;syncAttackMode();renderScene16();
+@@ -905,11 +904,6 @@ function footing20(x,y){
+  const m=motion20;
+  return m?[x+m.dx*m.offset,y+m.dy*m.offset]:[x,y];
+ }
+-function drawHands20(g,skin,row,pose,x,y,h){
+- const s=h/310,cell=skin==='T51b'?312:294;
+- g.drawImage(art.interactions[skin],(pose-400)*300,row*cell,300,cell,x-200*s,y-348*s,400*s,cell*s/0.75);
+-}
+-
+ let pack18=null,gate18=null;
+ function firearm18(){return !!goods[handAction(state)]?.weapon?.capacity}
+ function armed18(){return !!goods[handAction(state)]?.weapon}
+@@ -1098,7 +1092,8 @@ function shotPose26(a){
+  const s=a.high?shot26.high:shot26.low;
+  let i=0;
+  while(i+1<s.ms.length&&s.ms[i+1]<=a.t*1000+1e-6)i++;
+- return maleMotion.pistol(a.mode.weapon)?maleMotion.frame(a.mode.weapon,a.high?'High':'Low',i):s.poses[i];
++ const end=s.ms[i+1]??s.end,f=Math.max(0,(a.t*1000-s.ms[i])/(end-s.ms[i]));
++ return maleMotion.pistol(a.mode.weapon)?maleMotion.slot(a.mode.weapon,a.high?'High':'Low',i+f,s.ms.length):s.poses[i];
+ }
+ function gunPose18(name,i){
+  return (name==='Idle'?306:name==='Walk'?317:300)+i;
+@@ -1114,30 +1109,19 @@ function pose18(p,c,plain){
+   const fast=maleMotion.runPose(id);
+   if(fast)return fast;
+  }
+- if(!id)return plain;
++ if(!id)return p.moving&&p===player?maleMotion.carry(p,id):plain;
+  if(a?.kind==='pistol')return shotPose26(a);
+- // A small actor takes two short strides across the same world distance.
+- // Advance, AP consumption, footsteps and the logical phase stay unchanged.
++ // Keep the presentation clock independent from the logical walk phase.
+  if(p.moving)return maleMotion.carry(p,id);
+  if(plain)return plain;
+  if(maleMotion.authored(id))return maleMotion.restPose(id);
+  const phase=Math.floor(now/.105)%69;
+  return gunPose18('Idle',reduced||phase>10?0:phase);
+ }
+-function gunScale18(skin,h){return h/310*(skin==='Vault'?170/179:1)}
+-function gunDraw18(g,skin,row,pose,x,y,h){
+- let col=pose-300;
+- if(skin!=='Vault')col=pose<306?col:pose<317||pose===325?6:pose<325?pose-310:pose-311;
+- const s=gunScale18(skin,h);
+- g.drawImage(art.guns[skin],col*300,row*294,300,294,x-200*s,y-348*s,400*s,392*s);
+-}
+ function flashPoint18(a){
+- if(maleMotion.pistol(a.mode.weapon))return maleMotion.point(a,shotPose26(a));
+  if(a.motion?.pulses)return maleMotion.point(a);
+- const d=heading(player.dir,player.row),skin=playerSkin(),m=muzzle18[skin];
+- const [x,y]=(a.high?m.High[3]:m.Low[2])[d];
+- const s=gunScale18(skin,armorSize*(skin==='T51b'?1:.94));
+- return [Math.round(player.x-facing()*duelOffset())+(x-200)*s,Math.round(player.y)+(y-348)*s];
++ const pose=shotPose26(a);
++ return maleMotion.point(a,typeof pose==='number'?gunSlots22[pose-300]:pose);
+ }
+ function flash18(a){
+  if(!a||!a.contact)return;
+@@ -1147,7 +1131,7 @@ function flash18(a){
+   const age=a.t-a.wind,plasma=w.energy==='plasma',life=plasma?.145:.105;
+   if(age<0||age>=life)return;
+   const att=a.attacker,r=armorSize*(reduced?.039:.094);
+-  const sx=att.x,sy=att.y-armorSize*.62,tx=player.x,ty=player.y-armorSize*(a.result?.hit?.56:.92);
++  const [sx,sy]=maleMotion.npcMuzzle(att,a.weapon),tx=player.x,ty=player.y-armorSize*(a.result?.hit?.56:.92);
+   ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=(1-age/life)*(reduced?.4:.85);
+   ctx.lineCap='round';ctx.shadowColor=plasma?'#55ff27':'#ff2312';ctx.shadowBlur=r*.7;
+   const start=plasma?Math.min(1,age/life*1.4):0,end=plasma?Math.min(1,start+.34):1;
+@@ -1760,7 +1744,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false){
+   if(t.dead){
+     if(has3D){
+       const ft=t.fallT??1;
+-      const pose=ft<.68?'body/Back:'+Math.min(9,Math.floor(ft/.68*10)):'body/Supine:0';
++      const pose=ft<.68?maleMotion.slot('body','Back',ft/.68*10,10):'body/Supine:0';
+       ctx.save();
+       if(!useLocalOrigin)ctx.translate(Math.round(x),Math.round(y));
+       if(pose==='body/Supine:0'){
+@@ -1786,7 +1770,9 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false){
+   }
+   let pose=0;
+   if(t.attackPose){
+-    if(has3D&&typeof t.attackPose==='string')pose=t.attackPose;
++    const a=state.combat?.action;
++    if(has3D&&a?.attacker===t&&(a.kind==='npcShoot'||a.kind==='npcPunch'))pose=maleMotion.npcPose(a);
++    else if(has3D&&typeof t.attackPose==='string')pose=t.attackPose;
+     else if(typeof t.attackPose==='number'&&art.strikes?.[skin])pose=t.attackPose;
+   }else if(t.hitT>0&&art.reactions?.[skin]){
+     pose=201;
+@@ -2077,10 +2063,8 @@ function moveCombat(path,allowPartial=false){
+   positionFoe();
+   previous=performance.now();renderSlot();
+ }
+-// One shared rig exposure across all views. Rise, reach and height are suit fractions.
+-const vaultFists18=[[-0.02479,0.58743],[0.3412,0.51752],[0.36599,0.36128],[-0.02479,0.27493],[0.3412,0.34484],[0.36599,0.50109]];
++// Retain the kick exposure and its gameplay contact time.
+ const kickContacts={"T51b":[[6,0,0.67883,0.97668],[6,0,0.61139,0.69162],[6,0,0.06744,0.57144],[6,0,0.67883,0.73632],[6,0,0.61139,1.02138],[6,0,0.06744,1.14156]],"Vault":[[6,0.6664,0.51831,0.8014],[6,0.42311,0.46966,0.58311],[6,0.31009,-0.04865,0.49009],[6,0.43536,0.51831,0.61536],[6,0.67364,0.46966,0.83364],[6,0.79166,-0.04865,0.92666]],"Leather":[[6,0,0.60893,0.82652],[6,0,0.53795,0.57312],[6,0,0.07097,0.46995],[6,0,0.60893,0.62017],[6,0,0.53795,0.87356],[6,0,0.07097,0.97674]],"Jacket":[[6,0,0.60893,0.82652],[6,0,0.53795,0.57312],[6,0,0.07097,0.46995],[6,0,0.60893,0.62017],[6,0,0.53795,0.87356],[6,0,0.07097,0.97674]],"Combat":[[6,0,0.60893,0.82652],[6,0,0.53795,0.57312],[6,0,0.07097,0.46995],[6,0,0.60893,0.62017],[6,0,0.53795,0.87356],[6,0,0.07097,0.97674]],"Metal":[[6,0,0.60893,0.82652],[6,0,0.53795,0.57312],[6,0,0.07097,0.46995],[6,0,0.60893,0.62017],[6,0,0.53796,0.87356],[6,0,0.07097,0.97674]]};
+-const fists=[[.27,.67],[.53,.46],[.25,.32],[.28,.32],[.52,.5],[.25,.69]];
+ function strikeView(target=activeTarget()){
+   const f=target||state.combat.foe;
+   const side=Math.sign(f.y-player.y);
+@@ -2170,9 +2154,8 @@ function npcEnemyAction(e){
+     const look=player.dir>0?1+player.row:4-player.row;
+     const incoming=toward(e.x-player.x,e.y-player.y);
+     const reaction=counterReaction(pending.hit,look,incoming);
+-    const fam=typeof maleMotion==='object'?maleMotion.family(wId):'pistol';
+     const has3D=typeof humanFrames==='object'&&!!humanFrames[e.skin];
+-    e.attackPose=has3D?(fam==='smg10'?'smg10/Fire:1':fam==='huntingRifle'?'huntingRifle/Fire:1':'pistol/High:3'):0;
++    e.attackPose=has3D?maleMotion.npcShot(wId):0;
+     nextAction('npcShoot',.62,{attacker:e,weapon:wId,wind:.24,contact:false,pending,reaction});
+     return;
+   }
+@@ -2422,11 +2405,11 @@ function makeImpact(a){
+ 
+   if(hit.hit&&!reduced){
+     const dir=facing(),h=armorSize;
+-    const [reach,height]=a.kind==='kick'?kickContacts[playerSkin()][strikeView(f)].slice(2):(playerSkin()==='Vault'?vaultFists18:fists)[strikeView(f)];
+-    const sting31=a.mode?.thrust&&a.motion?maleMotion.point(a):a.kind==='sting'?stingPoint31(c):null;
++    const marker=a.kind==='punch'&&!a.mode?.weapon?maleMotion.punchPoint():
++      a.mode?.thrust&&a.motion?maleMotion.point(a):a.kind==='sting'?stingPoint31(c):null;
+     const [aimX,aimY]=targetAimPoint(f,a.high);
+-    const px=sting31?sting31[0]:mine&&a.kind==='kick'?f.x+dir*(duelOffset()-.105*h):a.mode?.weapon?aimX:mine?player.x+dir*(h*reach-duelOffset()):target.x+dir*(h*.16-duelOffset());
+-    const py=sting31?sting31[1]:mine&&a.kind==='kick'?f.y-(f.isFoe?adultGround31*adultScale31():h*.45):a.mode?.weapon?aimY:mine?player.y-h*height:target.y-h*.36;
++    const px=marker?marker[0]:mine&&a.kind==='kick'?f.x+dir*(duelOffset()-.105*h):a.mode?.weapon?aimX:target.x+dir*(h*.16-duelOffset());
++    const py=marker?marker[1]:mine&&a.kind==='kick'?f.y-(f.isFoe?adultGround31*adultScale31():h*.45):a.mode?.weapon?aimY:target.y-h*.36;
+     for(let i=0;i<(hit.critical?15:8);i++){
+       const t=i*2.4,v=70+(i*137%170);
+       c.bursts.push({x:px,y:py,
+@@ -2477,7 +2460,7 @@ function battleTick(dt){
+     const u=Math.min(a.t/a.span,1),att=a.attacker;
+     att.x=a.from.x*(1-u)+a.to.x*u;att.y=a.from.y*(1-u)+a.to.y*u;
+     att.dir=toward(a.to.x-a.from.x,a.to.y-a.from.y);
+-    att.movingPose=1+Math.min(7,Math.floor(u*8));
++    att.movingPose=humanFrames[att.skin]?maleMotion.npcStep(att,(a.walked||0)+u*dist(a.to.x-a.from.x,a.to.y-a.from.y)):1+Math.min(7,Math.floor(u*8));
+     syncNpcVisual(att);
+   }
+   if(f.hp<=0&&f.fallT!=null&&a.kind!=='fall')f.fallT+=dt;
+@@ -2498,6 +2481,7 @@ function battleTick(dt){
+   if(a.kind==="kick"&&!a.contact&&a.t>=7/16)a.t=a.wind;
+   if(a.wind&&!a.contact&&a.t>=a.wind){
+     if(a.kind==='pistol'||a.kind==='punch')a.t=a.wind;
++    if(a.kind==='npcShoot'||a.kind==='npcPunch')a.impactFrame=a.t;
+     makeImpact(a);
+   }
+   if(a.mode?.burst&&a.contact&&!a.result.fumble&&!a.burstClipPlayed){
+@@ -2553,7 +2537,16 @@ function battleTick(dt){
+     audio.play('defeat');return;
+   }
+   c.action=null;
+-  if(c.turn==='enemy')enemyAction();
++  if(c.turn==='enemy'){
++    enemyAction();
++    // Carry phase over contiguous hexes for this actor only. Do not
++    // restart a planted stride or flash a standing key between steps.
++    const next=c.action;
++    if(a.kind==='npcMove'&&next?.kind==='npcMove'&&next.attacker===a.attacker&&humanFrames[a.attacker.skin]){
++      next.walked=(a.walked||0)+dist(a.to.x-a.from.x,a.to.y-a.from.y);
++      a.attacker.movingPose=maleMotion.npcStep(a.attacker,next.walked);
++    }
++  }
+   else if(a.kind==='scuttle')positionFoe();
+   else if(!c.ap)endTurn();
+   else renderSlot();
+@@ -2894,45 +2887,21 @@ function castHeight(skin,h){
+ }
+ function castFrame(g,skin,row,pose,x,y,h,identity=''){
+   h=castHeight(skin,h);
++  // Resolve aliases before addressing the look cache. All legacy gun
++  // numbers share the physical page, origin and occlusion of the pistol.
++  if(typeof pose==='number'){
++    if(pose>=300&&pose<333)pose=gunSlots22[pose-300];
++    else if(skin!=='Vault'&&(pose===109||pose===118))pose=0;
++  }else if(typeof pose==='string')pose=maleMotion.visualPose(pose);
+   if(identity)g=Appearance.target(g,identity,skin,row,pose);
+   if(typeof pose==='string')return maleMotion.draw(g,skin,row,pose,x,y,h);
+-  if(pose>=400)return drawHands20(g,skin,row,pose,x,y,h);
+-  if(pose>=300)return gunDraw18(g,skin,row,pose,x,y,h);
+-  if(skin==='Vault'&&pose>=109){
+-    const z=h/310,bank=pose>=200?art.reactions:pose>=119?art.kicks:art.strikes;
+-    const i=pose-(pose>=200?200:pose>=119?119:109);
+-    return g.drawImage(bank.Vault,i*384,row*300,384,300,x-307.2*z,y-378*z,614.4*z,480*z);
+-  }
+-  if(pose>=200){
+-    const i=pose-200,z=h/310;
+-    return g.drawImage(art.reactions[skin],i*320,row*300,320,300,
+-      x-256*z,y-(i===4?315:378)*z,512*z,480*z);
+-  }
+-  if(pose>=119){
+-    const z=h/310;
+-    return g.drawImage(art.kicks[skin],(pose-119)*384,row*320,384,320,
+-      x-307.2*z,y-394*z,614.4*z,512*z);
+-  }
+-  if(pose>=110&&pose<=117){
+-    const z=h/310;
+-    return g.drawImage(art.strikes[skin],(pose-110)*320,row*260,320,260,
+-      x-256*z,y-350*z,512*z,416*z);
++  if(pose>=109){
++    const [kind,u,v,w,a,ox,oy]=classic22[skin][pose][row];
++    const bank={punch:art.strikes,kick:art.kicks,react:art.reactions,interact:art.interactions}[kind];
++    const s=h/232.5/(skin==='Vault'?1.5:1);
++    return g.drawImage(bank[skin],u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
+   }
+   if(pose>=100)pose=0;
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+   const img=art.cast[skin],cols=skin==='T51b'||skin==='Enclave'||skin==='Peasant'?9:17;
+   const w=img.naturalWidth/cols,a=img.naturalHeight/6,z=h/310;
+   g.drawImage(img,w*pose,a*row,w,a,x-z*160,y-z*326,320*z,368*z);
+@@ -2943,7 +2912,7 @@ function toward(dx,dy){
+ const shiftShadows=new Map();
+ function drawCast(skin,row,pose,x,y,h,hero=false,actorId='',npcIdentity=''){
+   const identity=hero?state.appearance:Appearance.clean(npcIdentity);
+-  if(hero&&player.moving&&typeof pose==='string'&&pose.includes('/Walk:')){
++  if(hero&&player.moving&&(typeof pose==='number'?pose>=1&&pose<=16:/\/(Walk|Stride):/.test(pose))){
+     const [dx,dy]=maleMotion.stance(skin,row,pose,h);
+     x+=dx;y+=dy;
+   }
+@@ -3034,10 +3003,10 @@ function walkYard19(dt){
+   if(t.pause===0)t.row=t.dir>0?1:4;
+   return;
+  }
+- // Eight 80 ms poses per crossing. Clamp the final stride before reversing.
++ // Use the distance at this tick and the actual cast member's gait.
+  t.row=t.dir>0?1:4;
+- t.pose=1+Math.min(7,Math.floor(t.phase*8));
+  t.phase=Math.min(1,t.phase+dt/.64);
++ t.pose=maleMotion.npcStep(t,(t.hi-t.lo)*t.phase);
+  t.x=t.lo+(t.hi-t.lo)*(t.dir>0?t.phase:1-t.phase);
+  if(t.phase>=1){
+   t.pose=0;t.phase=0;t.dir*=-1;t.row=t.dir===1?2:3;
+@@ -3073,7 +3042,8 @@ function workShift(dt){
+     const gait=t.stride;
+     t.stride=Math.min(1,t.stride+dt/.64);
+     const u=t.dir>0?t.stride:1-t.stride;
+-    t.x=t.lo+u*(t.hi-t.lo);t.row=t.dir>0?1:4;t.pose=1+Math.min(15,Math.floor(gait*16));
++    t.x=t.lo+u*(t.hi-t.lo);t.row=t.dir>0?1:4;
++    t.pose=humanFrames[t.skin]?maleMotion.npcStep(t,t.stride*(t.hi-t.lo)):1+Math.min(15,Math.floor(gait*16));
+     if(t.stride===1){t.stride=0;t.dir*=-1;t.wait=4.6+t.delay*.67}
+     placeWorker(t);
+   }
+@@ -3712,19 +3682,18 @@ async function boot(){
+   };
+   skin();fit();
+   let n=0;
+-  const done=img=>{startupProgress(++n,45);return img};
+-  startupProgress(0,45);
++  const done=img=>{startupProgress(++n,43);return img};
++  startupProgress(0,43);
+   // Use a detached image for a bounded load with retries. Reuse the element
+   // already on screen if the browser's preload scanner has finished.
+   const background=plate.complete&&plate.naturalWidth?Promise.resolve(plate):
+     loadImage('Station background',plate.src);
+   const skins=['T51b','Enclave','Vest','Vault','Skirt','Leather','Jacket','Combat','Metal','Peasant'];
+-  const players=['T51b','Vault','Leather','Jacket','Combat','Metal'];
++  const players=['T51b','Vault','Leather','Jacket','Combat','Metal','Peasant'];
+   const [yard,faces,creature,room,rad,...cast]=await Promise.all([
+     background,asset('shift-faces.webp'),asset('scorpion.png'),asset('cistern.webp'),asset('rad-adult.webp'),
+     ...skins.map(k=>asset('shift-'+k+'.webp')),
+     ...['punch','kick','react'].flatMap(kind=>players.map(k=>asset(kind+'-'+k+'.webp'))),
+-    ...players.map(k=>asset('gun-'+k+'.webp')),
+     ...players.map(k=>asset('interact-'+k+'.webp'))
+   ].map(p=>p.then(done)));
+ 
+@@ -3739,7 +3708,7 @@ async function boot(){
+   const bank=i=>Object.fromEntries(players.map((k,j)=>[k,cast[skins.length+i*players.length+j]]));
+   art.faces=faces;art.yard={src:yard.src};art.room=room;art.rad=rad;
+   art.strikes=bank(0);art.kicks=bank(1);art.reactions=bank(2);
+-  art.guns=bank(3);art.interactions=bank(4);
++  art.interactions=bank(3);
+   art.creature=splitFrames(creature,4,3);
+   await Promise.all([maleMotion.load(),Appearance.load()]);
+ 
+@@ -4005,7 +3974,9 @@ function inventory(selection){
+   const cv=portrait.firstChild,g=cv.getContext('2d');
+   g.clearRect(0,0,440,680);g.imageSmoothingQuality='high';
+   const gun=maleMotion.held();
+-  castFrame(g,playerSkin(),angle,gun?maleMotion.idle(gun,0):0,220,605,maleMotion.authored(gun)?414:gun?495:516,state.appearance);
++  // Keep a single projection while swapping items. Leave room for
++  // the standing spear and for the toes of the powered suit.
++  castFrame(g,playerSkin(),angle,gun?maleMotion.idle(gun,0):0,220,608,500,state.appearance);
+   cv.dataset.armed=String(gun);
+ 
+   cv.dataset.skin=playerSkin();cv.dataset.row=angle;
+@@ -5181,14 +5152,16 @@ function styleView(back,d,look){
+     const span=clips[action][1],hold=action==='walk'?0:320;
+     const t=span?Math.max(0,(pausedAt??ms)-begin)%(span+hold):0;
+     const i=span && t>=span?clipFrame('idle',0):clipFrame(action,span?t/span:0);
++    const held=maleMotion.held(),skin=playerSkin();
++    const key=action==='walk'?maleMotion.walkPose(skin,held,Math.floor(t/span*16)%16):
++      action==='idle'&&held?maleMotion.idle(held,0):
++      action==='punch'&&t<span?maleMotion.punch(t/1000):playerCell(skin,i);
+     // A direction may finish loading while its first frame is held.
+-    if(i!==frame||sheet!==playerSkin()){
+-      frame=i;sheet=playerSkin();
++    if(key!==frame||sheet!==skin){
++      frame=key;sheet=skin;
+       g.clearRect(0,0,448,336);
+-      const held=maleMotion.held();
+-      if(held&&(action==='idle'||action==='walk')){
+-        castFrame(g,sheet,row,i?maleMotion.walk(held,i-1):maleMotion.idle(held,0),224,300,198,look.id);
+-      }else drawSuit(g,row,i,224,300,227,look.id);
++      // A hand transition must not change the size of the preview.
++      castFrame(g,sheet,row,key,224,280,218,look.id);
+     }
+     requestAnimationFrame(draw);
+   }
+diff --git a/servants/tools/check_release.cjs b/servants/tools/check_release.cjs
+index 9cff456..04cbc96 100644
+--- a/servants/tools/check_release.cjs
++++ b/servants/tools/check_release.cjs
+@@ -80,9 +80,32 @@ function checkAssets(root) {
+     assert(registry[file] === 'art/' + file && read(registry[file]).length, 'Missing ' + file);
+   }
+   assert(!Object.keys(registry).includes('shift-Resident.webp'));
+-  for (const family of ['free', 'pistol', 'pistol223', 'plasmaPistol', 'smg10', 'huntingRifle', 'spear']) {
+-    const file = 'art/run/Vault-' + family + '-0.webp';
+-    assert(frames.includes('"' + file + '"') && fs.existsSync(path.join(root, file)), 'Missing run bank ' + file);
++  // Sidearm item aliases must resolve to the same verified set of cells.
++  // Require the physical pages too, including the NPC and powered banks.
++  const table = k => JSON.parse(frames.split('const ' + k + '=')[1].split(';', 1)[0]);
++  const named = table('humanFrames'), run = table('runCells');
++  const sheets = table('humanSheets'), runs = table('runSheets');
++  for (const file of [...sheets, ...runs]) {
++    assert(fs.existsSync(path.join(root, file)), 'Missing character page ' + file);
++    assert(!/-(pistol223|plasmaPistol)-/.test(file), 'Separate sidearm page ' + file);
++  }
++  for (const skin of ['Vault','Metal','Jacket','Leather','Combat','Peasant','T51b']) {
++    for (const family of ['free','pistol','smg10','huntingRifle','spear']) {
++      const rows = run[skin][family];
++      assert(rows?.length, 'Missing run cells ' + skin + '/' + family);
++      for (const views of rows) {
++        assert.equal(views.length, 6);
++        for (const [page] of views)
++          assert(runs[page]?.startsWith('art/run/' + skin + '-' + family + '-'), 'Wrong run page ' + skin + '/' + family);
++      }
++    }
++    const entries = Object.keys(named[skin]).filter(k => k.startsWith('pistol/'));
++    assert(entries.includes('pistol/Idle') && entries.includes('pistol/High'));
++    for (const alias of ['pistol223','plasmaPistol']) {
++      assert.deepEqual(run[skin][alias], run[skin].pistol, skin + '/' + alias + ' run');
++      for (const k of entries)
++        assert.deepEqual(named[skin][alias + k.slice(6)], named[skin][k], skin + '/' + alias + k.slice(6));
++    }
+   }
+ }
+ module.exports = { checkBase, checkAssets, checkPayload, checkInputs };
+diff --git a/servants/tools/male/hands.py b/servants/tools/male/hands.py
+index 88dffe0..0b00005 100644
+--- a/servants/tools/male/hands.py
++++ b/servants/tools/male/hands.py
+@@ -24,15 +24,21 @@ def roll(v,axis,a):
+  return v*np.cos(a)+np.cross(axis,v)*np.sin(a)+axis*(v@axis)*(1-np.cos(a))
+ def spec(skin,side,kind):
+  catch=kind=='catch'
++ pitch=None
++ if kind.startswith(('over:','under:')):
++  kind,value=kind.split(':')
++  pitch=float(value)
+  kind=kind.replace('sidearm','trigger').replace('stock','trigger').replace('catch','over+').replace('transfer','over+').replace('scoop','under-')
+  s=size(skin)
+  # Grip centre from the wrist. Bias along the shaft distinguishes an
+  # overhand thrust from a crosswise handhold without shearing the gun.
+  suffix=kind[-1];kind=kind.rstrip('+-')
+- r={'trigger':.0255,'rail':.020,'under':.046,'over':.044}.get(kind,.0185)
+- a={'fore':.62,'haft':1.15,'reverse':-1.15,'lift':-.63,'under':.64,'over':-.36}.get(kind,0)
++ r={'trigger':.0255,'rail':.020,'under':.046,'over':.044,'saddle':.037}.get(kind.replace('trigger22','trigger'),.0185)
++ a={'trigger22':.26,'fore':.62,'haft':1.15,'reverse':-1.15,'lift':-.63,'long':.79,'trail':-.79,'under':.64,'over':-.36}.get(kind,0)
++ if kind.startswith('choke:'):a=float(kind.split(':')[1])
+  if suffix in '-+':a+=(-1 if suffix=='-' else 1)*(.46 if kind!='under' else .39)
+  if catch:a=.56
++ if pitch is not None:a=pitch
+  off=A([-side*(r+.020*s),s*.081*np.cos(a),s*.081*np.sin(a)])
+  return r,off,a
+ @lru_cache(None)
+@@ -41,7 +47,7 @@ def geometry(skin,side,kind):
+  rifle=kind.startswith('stock')
+  catch=kind=='catch'
+  release=kind in ('transfer','scoop')
+- contour=skin=='Vault' and (pistol or rifle or kind.rstrip('+-') in ('over','under') or release or catch)
++ contour=skin=='Vault' and (pistol or rifle or kind.partition(':')[0].rstrip('+-') in ('over','under') or release or catch)
+  loose=kind=='loose'
+  kind=kind.replace('sidearm','trigger').replace('stock','trigger').replace('catch','over+').replace('transfer','over+').replace('scoop','under-')
+  v=[];tri=[];cols=[];groups=[]
+@@ -69,7 +75,8 @@ def geometry(skin,side,kind):
+   for i in range(2,n):
+    face([0,i,i-1],.89);face([z,z+i-1,z+i],1.)
+  r,c,bias=spec(skin,side,'catch' if catch else kind)
+- kind=kind.rstrip('+-')
++ if kind.startswith(('over:','under:')):kind=kind.split(':')[0]
++ kind=kind.rstrip('+-').replace('trigger22','trigger')
+  if skin=='Vault' and kind=='under':r=.0385
+  closed=kind not in ('rest','open','spread','brace','wipe','loose') and kind not in inspection
+  # A continuous thenar pad flares from the cuff into the knuckle row.
+@@ -193,7 +200,8 @@ def geometry(skin,side,kind):
+  return A(v,'f'),A(tri,'i'),A(cols,'uint8'),A(groups)
+ def posed(q,j):
+  s=1 if j==5 else -1
+- v,t,c,groups=geometry(q.name,s,q.shapes[j])
++ if hasattr(q,'grip_surface'):v,t,c,groups=q.grip_surface(q,j)
++ else:v,t,c,groups=geometry(q.name,s,q.shapes[j])
+  return v@q.frames[j].T+q.p[j+2],t,c,groups
+ def combine(q):
+  verts=[];indices=[];colors=[]
+diff --git a/servants/tools/male/identity/grooms.py b/servants/tools/male/identity/grooms.py
+index 1a2c9e9..3fe8967 100644
+--- a/servants/tools/male/identity/grooms.py
++++ b/servants/tools/male/identity/grooms.py
+@@ -1,14 +1,18 @@
+ """Rooted tapered locks, swept guards, coils and face growth. No scalp replacement."""
+ from sculpts import *
+ from scipy.spatial import cKDTree
+-def groom(i,face=False,fine=False):
++def groom(i,face=False,fine=False,shape=None):
+  rng=np.random.default_rng(81+i+10*face)
+  def choose(*a):return a[i]
+- v=sculpt(i);n=normal(v,faces)
++ v=sculpt(i) if shape is None else shape
++ n=normal(v,faces)
+  a,b,c=xyz[faces].transpose(1,0,2)
+  area=np.linalg.norm(np.cross(b-a,c-a),axis=1)
+  # Stratify on polygon area with low discrepancy barycentric locations.
+  count=(88500 if face else (29200 if i==1 else 23700))*(2 if fine else 1)
++ if shape is not None:
++  if face:count=int(count*(1.86 if i==2 else 1.32 if i!=0 else .96))
++  if not face:count=int(count*(1.46 if i==1 else 1.15))
+  ix=np.searchsorted(np.cumsum(area)/area.sum(),(np.arange(count)+rng.random(count))/count)
+  w=rng.exponential(size=(count,3));w/=w.sum(1,keepdims=True)
+  def sample(field):return np.einsum('ij,ijk->ik',w,field[faces[ix]])
+@@ -44,6 +48,22 @@ def groom(i,face=False,fine=False):
+   density=np.maximum.reduce([patch,lip,beard])
+   if i==0:density*=.39
+   if i==1:density*=.92+.08*np.cos(x*27+z*36)
++  if shape is not None:
++   # Keep cheek follicles sparse towards the lip, grow a tapered patch
++   # instead of a disconnected lump, and vary density across the philtrum.
++   if i==2:
++    lip*=.93-.27*bell(u/.029)+.045*np.sin(75*x+13*z)
++    lip*=ease((z-bottom-.007)/.029)
++    lip*=1-.18*ease((u-.131)/.035)
++    patch*=.73+.25*ease((-.245-z)/.07)
++    chin*=.21
++    density=np.maximum.reduce([patch,lip,beard,chin])
++   if i==1:
++    grain=.69+.18*np.sin(27*z+17*x)+.08*np.cos(100*z-11*y)
++    density*=.74+.26*grain
++    density=np.maximum(density,.49*ease((.36-y)/.12)*side)
++   if i==3:
++    density*=.91+.07*np.sin(31*z-17*y)
+   use=rng.random(count)<np.sqrt(density)
+   lip=lip>0
+  else:
+@@ -65,6 +85,10 @@ def groom(i,face=False,fine=False):
+   sd*=ease((.277+.092*ease((z-.15)/.264)-y+jitter)/.055)*ease((z-jaw)/.095)*ease((.51-z)/.08)
+   density=np.maximum(density,sd)
+   if i==1:density=np.minimum(1,density*1.18)
++  if shape is not None:
++   # Thin the leading rows over the temples and break the comb into locks.
++   density*=.84+.16*ease((z-line-jitter)/.108)
++   density+=.15*ease((z-line-jitter+.071)/.071)*density*(1-density)
+   use=rng.random(count)<np.sqrt(density)
+   lip=np.zeros_like(use)
+  root,N,x,y,z,u,s,lip,density=[a[use] for a in (root,N,x,y,z,u,s,lip,density)]
+@@ -110,6 +134,24 @@ def groom(i,face=False,fine=False):
+    fade=.42+.58*ease((z-.237)/.409)
+    length*=fade;rise*=fade
+   if i==3:rise*=.67+.25*ease((.38-y)/.51)
++ if shape is not None:
++  if face:
++   length*=choose(.88,1.04,.84,.93)
++   rise*=choose(.81,.77,.83,1.0)
++   radius*=choose(.74,.90,.81,.91)
++   if i==2:
++    flow[lip,0]+=s[lip]*.13
++    flow[lip,2]*=.87
++    length[lip]*=.94
++  else:
++   volume=ease((y-.30)/.22)*ease((z-.43)/.26)
++   length*=choose(.90,.92,.91,.86)
++   rise*=choose(.86,.96,.88,1.04)
++   flow[:,0]+=volume*(.12*rnd+.24*cluster)
++   flow[:,1]+=volume*.18*rnd
++   flow[:,2]+=volume*.26*cluster
++   wave*=choose(.93,1.05,1.75,.88)
++   radius*=choose(.90,.96,.83,.92)
+  # Narrow tapered ends and occasional longer guard hairs.
+  fringe=rng.random(count)<(.136 if face else .134)
+  length*=np.where(fringe,1.19,1)*(.21+.79*density)
+@@ -160,6 +202,11 @@ def groom(i,face=False,fine=False):
+  if i==1 and not face:
+   lit*=.95+.18*ease((z-.2)/.23)
+   radius*=1.14-.14*ease((z-.27)/.15)
++ if shape is not None:
++  if i==0:col*=[.86,.86,.85]
++  if i==1:col*=[.96,.93,.92]
++  if i==2:col+=[4,4,4]
++  if i==3:col[grey]*=.92
+  if fine:radius*=.66
+  width=radius*np.clip(1+.14*rnd,.71,1.48)
+  width=width[:,None,None]*((.28+.81*ease(6*t))-.47*t+.19*np.sin(np.pi*t))*(1-.987*t**2)
+diff --git a/servants/tools/male/identity/portrait.cpp b/servants/tools/male/identity/portrait.cpp
+index 26c0cc3..5242430 100644
+--- a/servants/tools/male/identity/portrait.cpp
++++ b/servants/tools/male/identity/portrait.cpp
+@@ -38,9 +38,16 @@ extern "C" void portrait(V* v,V* normals,int n,T* f,int nt,UV* uv,int skin,V* ti
+    }
+    if(style==1)al={157,150,139};
+    float alpha=255;
+-   if(w<170 && i<skin){
++   if((w<170 || style>=3) && i<skin){
+     float height=v[t.a].z*u+v[t.b].z*l+v[t.c].z*m;
+-    alpha=clamp((height+.123f)*10500.f,0.f,255.f);
++    float edge=-.123f;
++    if(style==4){
++     // The Original's collar is steeper behind the ears. Keep the complete
++     // front of the chin and fade into the articulated nape, above the piping.
++     float y=v[t.a].y*u+v[t.b].y*l+v[t.c].y*m+.025f;
++     edge=-.106f-.30f*clamp(y,-.10f,.046f);
++    }
++    alpha=clamp((height-edge)*(style==4?18500.f:10500.f),0.f,255.f);
+    }
+    V at=light[t.a]*u+light[t.b]*l+light[t.c]*m;
+    float vis=0;
+@@ -55,7 +62,7 @@ extern "C" void portrait(V* v,V* normals,int n,T* f,int nt,UV* uv,int skin,V* ti
+    float d=max(0.f,n.dot(key))*vis,fr=max(0.f,n.dot(Z)),b=max(0.f,n.dot(bounce));
+    float r=max(0.f,n.dot(rim));
+    float br=.312f+.13f*n.z+.67f*d+.23f*b+.125f*fr+.22f*r;
+-   if(i<skin && style==0)br+=.09f*(1.f-d)+.047f*fr*(1.f-vis);
++   if(i<skin && (style==0 || style>=3))br+=.09f*(1.f-d)+.047f*fr*(1.f-vis);
+    float shine=powf(max(0.f,n.dot(half)),i<skin?26:18)*(i<skin?16:15)*vis+28*r*r*r;
+    if(i>=skin)br=.35f+.62f*d+.2f*fr+.38f*r+.14f*b;
+    if(style==2){br=1;shine=0;}
+diff --git a/servants/tools/male/plates.cpp b/servants/tools/male/plates.cpp
+index b380f42..bfbbb4b 100644
+--- a/servants/tools/male/plates.cpp
++++ b/servants/tools/male/plates.cpp
+@@ -58,7 +58,9 @@ struct Panel: Surface {
+ struct UV{float u,v;};
+ struct RGBA{uint8_t r,g,b,a;};
+ inline uint8_t pixelByte(float x){return uint8_t(clamp(x,0.f,255.f));}
+-extern "C" void render(V *pts,int n,T *fs,int nt,UV *uv,int body,RGBA *mat,RGBA *tex,int tw,int th,float *views,float ppm,int size,int origin,int *bounds,RGBA* dst,int armor,float gamma){
++// Optional body pass keeps the fitted skull as a shadow caster, then records
++// visible face indices and camera depths for collar, hand and prop occlusion.
++extern "C" void renderPass(V *pts,int n,T *fs,int nt,UV *uv,int body,RGBA *mat,RGBA *tex,int tw,int th,float *views,float ppm,int size,int origin,int *bounds,RGBA* dst,int armor,float gamma,const uint8_t* hidden,int* owner,float* depth){
+  vector<V> norm(n),p(n);
+  for(int i=0;i<nt;i++){
+   T t=fs[i];V a=pts[t.a],b=pts[t.b],c=pts[t.c];
+@@ -87,7 +89,10 @@ extern "C" void render(V *pts,int n,T *fs,int nt,UV *uv,int body,RGBA *mat,RGBA
+   Surface z(w,h);
+   RGBA* pix=dst+size*size*d;
+   fill_n(pix,w*h,RGBA{0,0,0,0});
++  int* face=owner?owner+size*size*d:nullptr;
++  if(face) fill_n(face,w*h,-1);
+   for(int i=0;i<nt;i++){
++   if(hidden&&hidden[i])continue;
+    T t=fs[i];
+    V a=p[t.a],b=p[t.b],c=p[t.c];
+    V tangent{},bi{};
+@@ -134,7 +139,8 @@ extern "C" void render(V *pts,int n,T *fs,int nt,UV *uv,int body,RGBA *mat,RGBA
+      if(id==130)shine=23*powf(hot,11)*contact+7*b;
+      if(id==160){br+=.17f;shine=col.a*(powf(hot,18)*contact+.57f*powf(b,9));}
+      auto tone=[&](uint8_t v){float u=v*max(.19f,br)+shine;return pixelByte(u<194?u:194+61*(1-expf((194-u)/65)));};
+-     pix[j]={tone(col.r),tone(col.g),tone(col.b),255};
++     if(face) face[j]=i;
++    pix[j]={tone(col.r),tone(col.g),tone(col.b),255};
+      return;
+     }
+     if(i<body){
+@@ -152,9 +158,11 @@ extern "C" void render(V *pts,int n,T *fs,int nt,UV *uv,int body,RGBA *mat,RGBA
+       float u=(v+4)*br+spec;
+       return pixelByte(u<171?u:171+84*(1-expf((171-u)/97)));
+     };
++    if(face) face[j]=i;
+     pix[j]={tone(col.r),tone(col.g),tone(col.b),255};
+    });
+   }
++  if(depth) copy(z.z.begin(),z.z.end(),depth+size*size*d);
+   if(art){
+    // Short-range cavity pass, computed from actual depths at two radii.
+    for(int i=0;i<w*h;i++){
+@@ -174,6 +182,10 @@ extern "C" void render(V *pts,int n,T *fs,int nt,UV *uv,int body,RGBA *mat,RGBA
+  }
+ }
+ 
++extern "C" void render(V *pts,int n,T *fs,int nt,UV *uv,int body,RGBA *mat,RGBA *tex,int tw,int th,float *views,float ppm,int size,int origin,int *bounds,RGBA* dst,int armor,float gamma){
++ renderPass(pts,n,fs,nt,uv,body,mat,tex,tw,th,views,ppm,size,origin,bounds,dst,armor,gamma,nullptr,nullptr,nullptr);
++}
++
+ // Review only. Rasterize silhouettes independently of albedo and lighting.
+ // Compare the nearest prop, hand and costume fragments in all six cameras.
+ extern "C" void exposure(V *v,int n,T *fs,int body,int gear,int total,V *views,int *out) {
+diff --git a/servants/tools/male/props.py b/servants/tools/male/props.py
+index eb17c0b..e9ab1bb 100644
+--- a/servants/tools/male/props.py
++++ b/servants/tools/male/props.py
+@@ -24,8 +24,26 @@ class Geometry:
+   if turn is not None:v=v@turn.T
+   for f in [[0,1,2,3],[4,5,6,7],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]]:self.face(v[f]+pos,col)
+  def mesh(self):return A(self.v,'f'),A(self.t,'i'),A(self.c,'uint8')
+-@lru_cache(None)
++FAMILY={'pistol':'pistol','pistol223':'pistol','plasmaPistol':'pistol',
++        'huntingRifle':'huntingRifle','combatShotgun':'huntingRifle','laserRifle':'huntingRifle',
++        'smg10':'smg10','spear':'spear'}
++
+ def model(w,skin=None):
++ """Compatibility entry point. No garment or actor scale enters the cache key."""
++ return _visual(FAMILY[w])
++
++@lru_cache(4)
++def _visual(w):
++ mesh=_build(w)
++ for a in mesh:a.setflags(write=False)
++ return mesh
++
++@lru_cache(None)
++def reference_model(w,skin):
++ """Read the original material and geometry for historical comparison only."""
++ return _build(w,baseline=skin!='Vault')
++
++def _build(w,baseline=False):
+  g=Geometry();tube=g.tube;box=g.box;l=length[w];b=back[w];z=bore[w]
+  brass=(170,109,61,39);nickel=(161,166,161,65);coal=(37,38,38,29);blue=(53,61,69,59)
+  tan=(177,134,91,11);walnut=(95,46,28,30);shade=(58,32,26,20)
+@@ -74,7 +92,7 @@ def model(w,skin=None):
+   tube([0,-.034,-.109],.03,.014,iron,12,turn=rot(72))
+   cable([[0,.004,-.03],[0,.067,-.029],[0,.088,-.008],[0,.089,cap]],.006,iron)
+   cable([[0,.046,.048],[0,.048,.018],[0,.061,.009]],.005,nickel)
+- if skin=='Vault' and w in ('pistol','huntingRifle'):
++ if not baseline and w in ('pistol','huntingRifle'):
+   from r14.profiles14 import design
+   return design(g,w,l,z,b,cable)
+  if w=='spear':
+@@ -233,9 +251,10 @@ def model(w,skin=None):
+ 
+  return v,t,c
+ 
+-def equipment(q):
++def equipment(q,*,comparison=False):
+  if q.prop is not None:
+-  w,p,F=q.prop;v,t,c=model(w,q.name)
++  w,p,F=q.prop
++  v,t,c=reference_model(w,q.name) if comparison else model(w)
+   return v@F.T+p,t,c
+  typ,t=q.blood
+  g=Geometry();rng=np.random.default_rng(483)
+diff --git a/servants/tools/pack_singlefile.cjs b/servants/tools/pack_singlefile.cjs
+index 5f6bb07..8fc8bc3 100644
+--- a/servants/tools/pack_singlefile.cjs
++++ b/servants/tools/pack_singlefile.cjs
+@@ -33,14 +33,26 @@ const mimeOf = f => {
+ };
+ const toDataUrl = filePath => 'data:' + mimeOf(filePath) + ';base64,' + fs.readFileSync(filePath).toString('base64');
+ 
+-// 1. Inline all art/* references in frames.js, zones.js, and shell.fragment.html
++// Keep each plate in a separate script. Assembling all animations in
++// one JS string can exceed the V8 character limit. Frames, items, zones
++// and looks still receive ordinary data URLs from the same local file.
++const plates = new Map();
++function plate(_, name) {
++  if (!plates.has(name)) plates.set(name, plates.size);
++  return 'inlinePlates22[' + plates.get(name) + ']';
++}
++function plateBytes(name) {
++  const url = toDataUrl(path.join(artDir, name));
++  return Buffer.from('<script>inlinePlates22.push("' + url +
++    '");document.currentScript.remove()</script>\n');
++}
+ let framesJs = fs.readFileSync(path.join(engineDir, 'frames.js'), 'utf8');
+-framesJs = framesJs.replace(/"art\/([^"]+)"/g, (_, name) => JSON.stringify(toDataUrl(path.join(artDir, name))));
++framesJs = framesJs.replace(/"art\/([^"]+)"/g, plate);
+ framesJs = framesJs.replace(/'url\("' \+ new URL\('art\/([^']+)', document\.baseURI\)\.href \+ '"\)'/g,
+   (_, name) => JSON.stringify('url("' + toDataUrl(path.join(artDir, name)) + '")'));
+ 
+ let zonesJs = fs.readFileSync(path.join(dataDir, 'zones.js'), 'utf8');
+-zonesJs = zonesJs.replace(/'art\/([^']+)'/g, (_, name) => JSON.stringify(toDataUrl(path.join(artDir, name))));
++zonesJs = zonesJs.replace(/'art\/([^']+)'/g, plate);
+ 
+ let shell = fs.readFileSync(path.join(engineDir, 'shell.fragment.html'), 'utf8');
+ shell = shell.replace('src="art/vc_processing_gate.webp"', 'src="' + toDataUrl(path.join(artDir, 'vc_processing_gate.webp')) + '"');
+@@ -49,17 +61,17 @@ const css = fs.readFileSync(path.join(engineDir, 'hud.css'), 'utf8');
+ const musicJs = fs.readFileSync(path.join(engineDir, 'music.js'), 'utf8');
+ const maleJs = fs.readFileSync(path.join(engineDir, 'male.js'), 'utf8');
+ const identityData = fs.readFileSync(path.join(engineDir, 'identity-data.js'), 'utf8')
+-  .replace(/"art\/([^"]+)"/g, (_, name) => JSON.stringify(toDataUrl(path.join(artDir, name))));
++  .replace(/"art\/([^"]+)"/g, plate);
+ const identityJs = fs.readFileSync(path.join(engineDir, 'identity.js'), 'utf8');
+ const modulesJs = fs.readFileSync(path.join(engineDir, 'modules.js'), 'utf8');
+ const scrollJs = fs.readFileSync(path.join(engineDir, 'world_scroll.js'), 'utf8');
+ const itemsJs = fs.readFileSync(path.join(dataDir, 'items.js'), 'utf8')
+-  .replace(/'art\/([^']+)'/g, (_, name) => JSON.stringify(toDataUrl(path.join(artDir, name))));
++  .replace(/'art\/([^']+)'/g, plate);
+ const npcsJs = fs.readFileSync(path.join(dataDir, 'npcs.js'), 'utf8');
+ const dialogsJs = fs.readFileSync(path.join(dataDir, 'dialogs.js'), 'utf8');
+ const coreJs = fs.readFileSync(path.join(engineDir, 'core.js'), 'utf8');
+ 
+-const buildHtml = extraScript => `<!doctype html>
++const header = Buffer.from(`<!doctype html>
+ <html lang="en">
+ <head>
+ <meta charset="utf-8">
+@@ -71,7 +83,10 @@ ${css}
+ </head>
+ <body>
+ ${shell}
+-<script>
++<script>const inlinePlates22=[];</script>
++`);
++const media = Array.from(plates.keys(), plateBytes);
++const buildHtml = extraScript => Buffer.concat([header, ...media, Buffer.from(`<script>
+ ${framesJs}
+ </script>
+ <script>
+@@ -103,15 +118,16 @@ ${npcsJs}
+ </script>
+ <script>
+ ${dialogsJs}
++inlinePlates22.length=0;
+ </script>
+ ${extraScript ? '<script>\n' + extraScript + '\n</script>\n' : ''}<script>
+ ${coreJs}
+ </script>
+ </body>
+ </html>
+-`;
++`)]);
+ 
+-const publicHtml = buildHtml('');
++let publicHtml = buildHtml('');
+ assert(!publicHtml.includes('LAST_DRAW_BAKED_SFX ='), 'Public GoFile HTML must contain ZERO private audio');
+ fs.mkdirSync(path.dirname(outPublic), { recursive: true });
+ release.checkPayload(publicHtml);
+@@ -120,6 +136,8 @@ const pubSha = crypto.createHash('sha256').update(publicHtml).digest('hex');
+ fs.writeFileSync(outPublic + '.sha256', pubSha + '  ' + path.basename(outPublic) + '\n');
+ console.log('Public standalone HTML:', outPublic, (Buffer.byteLength(publicHtml) / 1048576).toFixed(2) + ' MB', pubSha);
+ 
++publicHtml = null;
++
+ // 2. Also build strictly-local Private SFX edition if private ZIPs exist outside Git
+ if (fs.existsSync(path.join(privateSfxDir, 'Weapons.zip'))) {
+   const bakerSrc = fs.readFileSync('/home/User/LastDraw-Local/private-sfx/bake-private-sfx.cjs', 'utf8');
+diff --git a/servants/tools/qa_art9.cjs b/servants/tools/qa_art9.cjs
+index 23d65cc..f209815 100644
+--- a/servants/tools/qa_art9.cjs
++++ b/servants/tools/qa_art9.cjs
+@@ -60,7 +60,7 @@ function setup(){
+   if(cmd==='end')endTurn();
+   if(cmd==='aim'){
+    if(!canManage()||state.combat.turn!=='player')throw Error('still in recovery');
+-   attackTarget(true);
++   attackTarget(true,state.combat.foe);
+    const target=document.querySelector('[data-part="tail"]');
+    if(!target)throw Error('aim selection unavailable');
+    target.click();
+@@ -69,8 +69,8 @@ function setup(){
+   if(cmd==='shot'){
+    const cell=east(3),c=state.combat;
+    Object.assign(c.foe,{cell,x:cell.x,y:cell.y,hp:900});
+-   if(!startCombat()||c.turn!=='player')throw Error('no player turn');
+-   attackTarget();
++   if(!startCombat(false,c.foe)||c.turn!=='player')throw Error('no player turn');
++   attackTarget(false,c.foe);
+    if(!c.action)throw Error('no shot');
+   }
+   stamp=seen=null;
+@@ -138,9 +138,17 @@ function setup(){
+   await run(80,'end');
+   await run(52,'aim');
+   const wipe=rows.slice(23,58);
+-  assert(wipe.every(r=>r.skin==='Vault'&&r.row===3&&!r.inventory&&String(r.pose).startsWith('pistol/Idle:')));
+-  const ids=wipe.map(r=>Number(r.pose.split(':')[1])).filter((v,i,a)=>!i||v!==a[i-1]);
+-  assert.deepEqual(ids,[0,1,2,3,4,5,6,7,8,9,10,0]);
++  assert(wipe.every(r=>r.skin==='Vault'&&r.row===3&&!r.inventory));
++  // Exact 16 fps samples of the 1.155 s wipe. The loaded gesture has
++  // more exposures than the capture clock, including 14 in-between poses.
++  const order=await p.evaluate(()=>phases22['pistol/Idle']);
++  assert.equal(order.length,25);
++  assert.deepEqual(order.filter(k=>k.startsWith('pistol/Idle:')),Array.from({length:11},(_,i)=>'pistol/Idle:'+i));
++  assert.equal(order.filter(k=>k.startsWith('pistol/Sweep:')).length,14);
++  for(const r of wipe){
++    const phase=(r.j*62.5-2010+7245)%7245;
++    assert.equal(r.pose,phase>=1155?order[0]:order[Math.floor(phase*24/1155)]);
++  }
+   if(pipe){pipe.stdin.end();assert.equal((await done)[0],0);pipe=null;}
+   const distinct=key=>[...new Set(rows.map(r=>r[key]))];
+   console.log(distinct('skin'),distinct('pose'));
+diff --git a/servants/tools/qa_cast.cjs b/servants/tools/qa_cast.cjs
+index d99b859..b503f93 100644
+--- a/servants/tools/qa_cast.cjs
++++ b/servants/tools/qa_cast.cjs
+@@ -48,8 +48,8 @@ function install(previous){
+   Appearance.apply(appearance);
+   const zone=SERVANTS_ZONES[ACTIVE_ZONE_ID],gate=id==='clerk';
+   const target=gate?crew.find(t=>t.id===id):zone.zoneActors.find(t=>t.id===id);
+-  const person=gate?'C':id==='fieldClerk'||id==='chamberCorvus'?'B':id==='auctionClerk'?'A':'';
+-  const skin=previous?'Resident':person?'Vault':'Skirt';
++  const person=gate?'C':id==='fieldClerk'||id==='chamberCorvus'?'B':id==='auctionClerk'?'A':id==='courtyardTrader'?'D':'';
++  const skin=previous?'Resident':id==='courtyardTrader'?'Peasant':person?'Vault':'Skirt';
+   if(move){target.wait=0;workShift(.04)}
+   seen=[];renderScene16();
+   const a=seen.find(v=>v.who===id),hero=seen.find(v=>v.who==='player');
+@@ -62,7 +62,7 @@ function install(previous){
+   if(!previous&&person){
+    check(a.image==='composite'&&a.width===344&&a.height===392,'wrong identity canvas');
+    const g={drawImage(img){check(a.stamp===digest(img),'wrong cached identity')}};
+-   base(g,'Vault',a.row,a.pose,0,0,148,person);
++   base(g,skin,a.row,a.pose,0,0,148,person);
+    if(gate)check(shiftShadows.has(person+':Vault:'+a.row+':'+a.pose),'wrong shadow');
+   }else check(a.image===skin,'wrong donor');
+   const box=canvas.getBoundingClientRect(),px=box.left+a.cx*box.width/canvas.width,py=box.top+a.cy*box.height/canvas.height;
+@@ -72,7 +72,7 @@ function install(previous){
+   if(cmd==='start'){
+    if(modal.open)hide();
+    restart();wear(state,null);tracked='';gridOn=false;
+-   const zone=who==='clerk'?'processingGate':who==='fieldClerk'?'outerCourtyard':who==='councilorMarsh'?'vcCouncil':'vcCouncilChamber';
++   const zone=who==='clerk'?'processingGate':(who==='fieldClerk'||who==='courtyardTrader')?'outerCourtyard':who==='councilorMarsh'?'vcCouncil':'vcCouncilChamber';
+    if(zone!=='processingGate'){
+     const dest=SERVANTS_ZONES[zone].zoneActors.find(t=>t.id===who);
+     travelToZone(zone,dest.anchor);
+@@ -86,7 +86,7 @@ function install(previous){
+   if(cmd==='talk'){
+    portrait=null;
+    if(who==='clerk')shiftTalk(who);else runZoneAction(ACTIVE_ZONE_ID,who);
+-   check(modal.open&&portrait===(['councilorMarsh','chamberMarsh'].includes(who)?3:previous?1:who==='clerk'?6:who==='auctionClerk'?4:5),'portrait '+portrait);
++   check(modal.open&&portrait===(['councilorMarsh','chamberMarsh'].includes(who)?3:previous?1:who==='clerk'?6:who==='auctionClerk'?4:who==='courtyardTrader'?7:5),'portrait '+portrait);
+    return portrait;
+   }
+   if(cmd==='swap'){
+@@ -118,22 +118,26 @@ function install(previous){
+  };
+ }
+ async function run(){
+- const [page,dir,oldfile]=process.argv.slice(2);
++ const [page,dir,oldfile,format]=process.argv.slice(2);
++ const prior=format==='--parent'?'d96c0f7':'R20';
+  fs.mkdirSync(dir,{recursive:true});
+  const b=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage','--allow-file-access-from-files']});
+  const errors=[],saves={},report={};
+  try{
+-  for(const label of oldfile?['R20','R21']:['R21']){
++  for(const label of oldfile?[prior,'R22']:['R22']){
+    const previous=label==='R20';
+    const p=await b.newPage({offline:true,viewport:{width:1600,height:900}});
+    p.on('pageerror',e=>errors.push(e.message));
+    p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('network')});
+-   await p.goto(pathToFileURL(path.resolve(previous?oldfile:page)).href,{timeout:120000});
++   await p.goto(pathToFileURL(path.resolve(label===prior?oldfile:page)).href,{timeout:120000});
+    await p.waitForFunction(()=>typeof ready!=='undefined'&&ready,null,{timeout:90000});
+    await p.evaluate(install,previous);
+    const results=report[label]={};
+    const actors=['clerk','fieldClerk','councilorMarsh'];
+    if(!previous)actors.push('auctionClerk','chamberMarsh','chamberCorvus');
++   // The five unhelmeted looks include an independently assigned D
++   // on the civilian body. Verify the live portrait as well as the field.
++   if(!previous&&await p.evaluate(()=>typeof knuckles22!=='undefined'))actors.push('courtyardTrader');
+    for(const id of actors){
+     const cmd=k=>p.evaluate(([id,k])=>auditCast(id,k),[id,k]);
+     const read=(appearance,move=false)=>p.evaluate(a=>readCast(...a),[id,appearance,move]);
+@@ -143,19 +147,20 @@ async function run(){
+     assert.equal(new Set(looks.map(l=>l.a.stamp)).size,1);
+     await snap('zone');
+     const save=await cmd('save');
+-    if(previous)saves[id]=save;
++    if(label===prior)saves[id]=save;
+     const portrait=await cmd('talk');
+     const box=await p.locator('#speaker').boundingBox();
+     assert(box&&box.width>0&&box.height>0);await snap('dialogue');
+     assert.equal(await cmd('swap'),'D');
+     const again=await read('D');
+     assert.equal(again.a.stamp,looks[0].a.stamp);
+-    if(!previous&&saves[id]){
++    if(label==='R22'&&saves[id]){
+      await p.evaluate(data=>{
+       localStorage.setItem(SAVE_PREFIX21+4,JSON.stringify(data));
+       openSaveLoad21('load');
+-      if(pane.querySelectorAll('.save21-slot')[4].querySelector('img'))throw Error('old thumbnail');
+-      hide();if(!loadSlot21(4))throw Error('legacy restore');
++      const pic=pane.querySelectorAll('.save21-slot')[4].querySelector('img');
++      if(data.currentCast?(!pic||pic.src!==data.thumb):pic)throw Error('legacy thumbnail');
++      hide();if(!loadSlot21(4)||state.appearance!=='D'||ACTIVE_ZONE_ID!==data.zoneId)throw Error('legacy restore');
+       for(let j=0;j<25;j++)renderScene16(.07);
+      },saves[id]);
+      assert.equal((await read('A')).a.stamp,looks[0].a.stamp);
+diff --git a/servants/tools/qa_combat5.cjs b/servants/tools/qa_combat5.cjs
+index 4638aac..df4433e 100644
+--- a/servants/tools/qa_combat5.cjs
++++ b/servants/tools/qa_combat5.cjs
+@@ -15,6 +15,11 @@ function harness({pixels,reference}){
+  const counter=rollCounter,impact=makeImpact,enemy=enemyAction;
+  const random=Math.random;
+  let log,mode,armed=false,observed,light,stain,shadow,expected,refs;
++ // Independent cue expectations for the current equipment and 75-clip edition.
++ const fire={pistol:'pistol18',smg10:'pistol18',pistol223:'pistol223Fire',huntingRifle:'rifleFire',
++   combatShotgun:'shotgunFire',plasmaPistol:'plasmaFire',laserRifle:'laserFire'};
++ const burst={smg10:'smgBurst',combatShotgun:'shotgunBurst'};
++ const cues=new Set([...Object.values(fire),...Object.values(burst)]);
+  const imageIds=new Map();
+  const buffer=document.createElement('canvas'),g=buffer.getContext('2d',{willReadFrequently:true});
+  const stamps=[];
+@@ -129,10 +134,14 @@ function harness({pixels,reference}){
+   Object.assign(c.foe,{x:cell.x,y:cell.y,cell});
+   if(id)c.foe.hp=spec.kill?1:1500;
+   const d=spec.d??1;player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;
+-  renderSlot();check(startCombat()&&c.turn==='player','combat entry');
++  // Enter alone leaves this creature neutral. Provoke it for the
++  // incoming attack cases, keeping the outgoing target explicit too.
++  if(!id)engageTarget(c.foe);
++  renderSlot();check(startCombat(false,c.foe)&&c.turn==='player','combat entry');
++  if(!id)check(getLivingHostiles().includes(c.foe),'incoming foe not engaged');
+   log={spec,actions:0,impacts:[],rolls:[],sounds:[],sequence:[],lights:[],pools:[],steps:0,armor:state.armor,initial:state.hp,rounds:id?weaponState().rounds:null};
+   armed=true;
+-  if(id){attackTarget();if(spec.selector===1)document.querySelector('[data-part="tail"]').click()}
++  if(id){attackTarget(false,c.foe);if(spec.selector===1)document.querySelector('[data-part="tail"]').click()}
+   else endTurn();
+   observed=null;renderScene16();previous=performance.now();
+   window.lastResult=log;
+@@ -150,6 +159,23 @@ function harness({pixels,reference}){
+   if(c.death){
+    check(c.death===log.lethal&&!state.hp&&observed[0]===c.death.skin&&observed[1]===c.death.heading,'locked death');
+    check(String(pose).startsWith('body/'),'return to idle');
++   // Fast bridging exposures can fall between samples at 15 or 30 Hz.
++   // Check the displayed key against the continuous clock at every draw.
++   if(typeof phases22!=='undefined'){
++    const {clip,count,first,duration}=c.death,action=c.action;
++    const age=action?.kind==='down'?action.t:action?Math.max(0,action.t-action.wind):duration;
++    const clock=first+(age+1e-7)/.095;
++    let wanted;
++    if(clock>=count&&(clip==='Back'||clip==='Forward'))wanted=clip==='Back'?'body/Supine:0':'body/Pool:0';
++    else{
++     const track='body/'+clip,index=Math.min(count-1,Math.floor(clock)),order=phases22[track];
++     const lo=order.indexOf(track+':'+index),hi=index===count-1?order.length:order.indexOf(track+':'+(index+1));
++     check(lo>=0&&hi>lo,'missing interval '+track);
++     wanted=order[lo+Math.min(hi-lo-1,Math.floor((clock-index)*(hi-lo)))];
++    }
++    check(wanted===pose,'fall clock '+age+' '+pose+' expected '+wanted);
++    log.clockChecks=(log.clockChecks||0)+1;
++   }
+    if(!log.first){log.first=[log.steps,pose];log.enemyStop=log.actions}
+    check(log.actions===log.enemyStop,'additional enemy turn');
+   }
+@@ -177,7 +203,18 @@ function harness({pixels,reference}){
+     check(death.clip===mode.clip&&death.kind===mode.kind&&death.trait===!!mode.trait&&death.critical===!!mode.crit,'route '+JSON.stringify(log));
+     check(log.first[1]==='body/'+death.clip+':'+death.first,'first damaged key');
+     const list=log.sequence.filter(v=>String(v).startsWith('body/'+death.clip+':'));
+-    check(list.length===death.count&&list.every((v,i)=>v.endsWith(':'+i)),'cadence '+list);
++    const order=typeof phases22==='undefined'?null:phases22['body/'+death.clip];
++    if(order){
++     const labels=log.sequence.filter(v=>order.includes(v)),seen=labels.map(v=>order.indexOf(v));
++     check(log.clockChecks&&seen.every((v,i)=>!i||v>seen[i-1]),'fall order '+labels);
++     // Every original key that owns an unsplit interval must be seen
++     // even at 15 Hz. At 60 Hz all new exposures must also be visible.
++     for(let i=0;i<death.count;i++){
++      const v='body/'+death.clip+':'+i,k=order.indexOf(v);
++      if(!order[k+1]?.startsWith('body/Link'))check(list.includes(v),'missing '+v);
++     }
++     if(mode.full)check(labels.length===order.length,'cadence '+labels);
++    }else check(list.length===death.count&&list.every((v,i)=>v.endsWith(':'+i)),'cadence '+list);
+     check(log.modal[1]&&log.pools.length===({Chest:5,Chunk:6}[death.clip]||1),'stain '+JSON.stringify(log));
+     check(log.impacts.filter(v=>v.before>0&&v.after===0).length===1,'HP');
+     check(log.rolls.length===log.impacts.length&&log.rolls.every(v=>v.n===(v.hit?3:1)),'roll count');
+@@ -199,7 +236,12 @@ function harness({pixels,reference}){
+     const mag=goods[mode.id].weapon;
+     const shots=mode.selector===3?Math.min(log.rounds,mag.burst):1;
+     if(!r.fumble){
+-     check(log.endRounds===log.rounds-shots&&log.sounds.filter(x=>x==='pistol18').length===shots,'ammo / cues');
++     const clip=mode.selector===3&&burst[mode.id];
++     const useClip=!!(clip&&audio.bank?.clips.has(clip));
++     const expected=useClip?clip:fire[mode.id],played=log.sounds.filter(x=>cues.has(x));
++     check(log.endRounds===log.rounds-shots,'ammunition '+mode.id);
++     check(played.length===(useClip?1:shots)&&played.every(x=>x===expected),
++       'fire cues '+mode.id+' '+expected+' vs '+played);
+      check(log.ap===10-(mode.selector===3||mode.selector===1?6:5)||mode.kill,'AP');
+     }
+     const count=r.fumble||mag.energy?0:Math.min(shots,3);
+@@ -241,7 +283,13 @@ const normal=[...falls,{hp:65,kind:'claw'},{hp:65},{hp:65,kind:'claw',block:true
+   await p.goto(pathToFileURL(file).href,{timeout:100000});
+   await p.waitForFunction(()=>typeof ready!=='undefined'&&ready,null,{timeout:80000});
+   const read=key=>JSON.parse(fs.readFileSync(path.join(process.env.O,'Vault-'+key+'.json')));
+-  await p.evaluate(harness,{pixels,reference:pixels?{table:read('table'),lights:read('layers').lights}:null});
++  // The first skin is Vault. Its pre-assembly index is independent of
++  // the packed frame tables. Preserve the old reel option for older cuts.
++  const manifest=pixels&&process.env.GATE_CELLS?
++    JSON.parse(fs.readFileSync(path.join(process.env.GATE_CELLS,'Vault','manifest.json'))):null;
++  const reference=!pixels?null:manifest?{table:manifest.human,lights:manifest.layers.lights}:
++    {table:read('table'),lights:read('layers').lights};
++  await p.evaluate(harness,{pixels,reference});
+   await p.waitForTimeout(210);
+   if(process.argv.includes('--resets')){
+    const cases=await p.evaluate(()=>{
+@@ -301,10 +349,10 @@ const normal=[...falls,{hp:65,kind:'claw'},{hp:65},{hp:65,kind:'claw',block:true
+    pipe=spawn(process.env.FFMPEG,['-y','-loglevel','error','-f','image2pipe','-r','16','-vcodec','mjpeg','-i','-','-vcodec','libx264','-threads','3','-crf','16','-pix_fmt','yuv420p','-movflags','+faststart',path.join(out,'game.mp4')],{stdio:['pipe','ignore','inherit']});
+    closed=once(pipe,'close');
+   }
+-  const runs=film?[[16,[...falls.slice(0,4),...bursts,{id:'pistol'},{id:'smg10',bad:'miss'}]]]:[[15,normal],[30,[...falls.slice(0,2),...bursts,{id:'pistol'}]],[60,[...falls.slice(0,2),...bursts,{id:'pistol'}]]];
++  const runs=film?[[16,[...falls.slice(0,4),...bursts,{id:'pistol'},{id:'smg10',bad:'miss'}]]]:[[15,normal],[30,[...falls.slice(0,2),...bursts,{id:'pistol'}]],[60,[...falls,...bursts,{id:'pistol'}]]];
+   for(const [fps,specs] of runs)for(const spec of specs){
+    console.log(fps,spec.clip||spec.id||'defense',spec.kind||spec.bad||'');
+-   await p.evaluate(s=>testStart(s),spec);
++   await p.evaluate(s=>testStart(s),{...spec,full:fps===60});
+    const run=({fps,pause})=>{
+     for(let i=0;i<fps*10;i++){
+      const info=testStep(1/fps);
+diff --git a/servants/tools/qa_identity.cjs b/servants/tools/qa_identity.cjs
+index a199810..c99095d 100644
+--- a/servants/tools/qa_identity.cjs
++++ b/servants/tools/qa_identity.cjs
+@@ -7,9 +7,10 @@ fs.mkdirSync(out,{recursive:true});
+ function validate(){
+  const ok=(v,msg)=>{if(!v)throw Error(msg)};
+  const report={indexed:0,composites:0,angles:new Set(),sizes:[148,420],directions:6,helmets:0};
+- const roles=['Vault','Metal','Jacket','Leather','Combat'];
++ const roles=['Vault','Metal','Jacket','Leather','Combat','Peasant'];
++ for(const name of roles)ok(identityIndex[name],'absent '+name);
+  for(const [skin,poses] of Object.entries(identityIndex)){
+-  if(skin!=='Peasant'){
++  {
+    for(const [k,take] of Object.entries(humanFrames[skin]))for(let j=0;j<take.length;j++)
+     ok(poses[k+':'+j],skin+' '+k+' '+j);
+    for(const [k,take] of Object.entries(runCells[skin]))for(let j=0;j<take.length;j++)
+@@ -96,7 +97,7 @@ async function main(){
+   if(!short){report.draws=await ev(validate);console.log('Draws',report.draws)}
+   await choose(1,false);assert.equal(await value(),'');
+   report.zones=await ev(()=>Object.keys(SERVANTS_ZONES).sort());
+-  assert.deepEqual(report.zones,['maintenanceTunnels','outerCourtyard','processingAnnex','processingGate','stacksTenements','vcCouncil','vcDowntown']);
++  assert.deepEqual(report.zones,['maintenanceTunnels','outerCourtyard','processingAnnex','processingGate','stacksTenements','vcCouncil','vcCouncilChamber','vcDowntown']);
+   for(const id of 'ABCD'){
+    await choose('ABCD'.indexOf(id)+1);assert.equal(await value(),id);
+    const result=await ev(id=>{
+@@ -108,7 +109,7 @@ async function main(){
+      ok(wear(state,k)&&state.appearance===id,'wear '+k);
+      renderScene16();count.armor++;
+     }
+-    for(const k of ['pistol','huntingRifle','smg10','spear']){
++    for(const k of ['pistol','pistol223','plasmaPistol','huntingRifle','laserRifle','combatShotgun','smg10','spear']){
+      state.bag[k]=1;
+      ok(equip(state,k,0)&&state.appearance===id,'weapon '+k);renderScene16();count.weapons++;
+     }
+@@ -122,7 +123,7 @@ async function main(){
+     return count;
+    },id);
+    report[id]=result;
+-   assert.deepEqual(result,{armor:6,weapons:4,zones:7});
++   assert.deepEqual(result,{armor:6,weapons:8,zones:8});
+    if(!short)await screen('gate-'+id);
+   }
+   await boot();assert.equal(await value(),'D');
+@@ -182,7 +183,7 @@ async function main(){
+   report.audio=await ev(()=>audio.bank.clips.size);
+   report.errors=errors;assert.deepEqual(errors,[]);
+   fs.writeFileSync(path.join(out,'identity.json'),JSON.stringify(report,null,2));
+-  console.log('PASS selections, Cancel, equipment, seven zones, reload, legacy, NPC separation',report.audio);
++  console.log('PASS selections, Cancel, equipment, eight zones, reload, legacy, NPC separation',report.audio);
+  }finally{await b.close()}
+ }
+ main().catch(e=>{console.error(String(e.stack).slice(0,1350));process.exitCode=1});
+diff --git a/servants/tools/qa_motion.cjs b/servants/tools/qa_motion.cjs
+index 094ccea..c94dca7 100644
+--- a/servants/tools/qa_motion.cjs
++++ b/servants/tools/qa_motion.cjs
+@@ -24,7 +24,7 @@ fs.mkdirSync(out,{recursive:true});
+     m.rounds=magazine??goods[id].weapon.capacity??0;m.gunMode=selector;
+     const t=cells.find(t=>findPath(player.cell,t).length===n&&!isLosBlocked(player.x,player.y-40,t.x,t.y-30));
+     check(t,'cell');Object.assign(state.combat.foe,{cell:t,x:t.x,y:t.y,hp:2000});
+-    renderSlot();check(startCombat(),'start');state.combat.ap=10;
++    renderSlot();check(startCombat(false,state.combat.foe),'start');state.combat.ap=10;
+    };
+    startAudio();
+    const canv=document.createElement('canvas');canv.width=736;canv.height=576;
+@@ -77,7 +77,10 @@ fs.mkdirSync(out,{recursive:true});
+      const img=images.get(id);check(img&&x+w<=img.naturalWidth&&y+h<=img.naturalHeight,'light bounds');
+     }
+    }
+-   check(cellsSeen===24024&&pages.size+aux.size+2===humanSheets.length,'coverage');
++   // 656 named exposures and two sets of 112 literal alias keys
++   // per rig. The two nine-column walks have eight additional half steps.
++   check(Object.keys(humanFrames).length===7&&cellsSeen===(7*(656+2*112)+16)*6,'coverage '+cellsSeen);
++   check(new Set([...pages,...aux]).size+2===humanSheets.length,'page coverage');
+    check((humanSheets.at(-1).endsWith('/flight.webp')||humanSheets.at(-1).startsWith('data:image/webp;base64,'))&&spearFlight.length===6,'rigid projectile');
+    const originalDraw=ctx.drawImage.bind(ctx);
+    let flightDraws=0,groundDraws=0;
+@@ -93,7 +96,16 @@ fs.mkdirSync(out,{recursive:true});
+     return originalDraw(image,...params);
+    };
+    for(const [skin,table] of Object.entries(humanFrames)){
+-    check(Object.keys(table).length===96,'actions');
++    const extra=skin==='Peasant'||skin==='T51b';
++    check(Object.keys(table).length===(extra?146:145),'actions '+skin);
++    check(Object.values(table).reduce((n,t)=>n+t.length,0)===(extra?888:880),'exposures '+skin);
++    if(extra)check(table['free/Stride'].length===8,'half steps');
++    for(const [clip,sequence] of Object.entries(phases22)){
++     for(const label of sequence){
++      const [k,i]=label.split(':');
++      check(table[k]?.[i]?.length===6,'missing '+skin+' '+clip+' '+label);
++     }
++    }
+     for(let d=0;d<6;d++){
+      const pageSet=new Set();
+      for(const id of ['pistol','pistol223','plasmaPistol']){
+@@ -103,9 +115,13 @@ fs.mkdirSync(out,{recursive:true});
+         check(row[d].slice(7).length===2&&row[d].slice(7).every(Number.isFinite),'muzzle data');
+        }
+       }
++      for(const key of Object.keys(table).filter(k=>k.startsWith('pistol/'))){
++       const alias=table[id+key.slice(6)];
++       check(alias.length===table[key].length&&alias.every((a,i)=>a[d].join()===table[key][i][d].join()),'alias crop and muzzle '+id);
++      }
+       pageSet.add(table[id+'/High'][3][d][0]);
+      }
+-     check(pageSet.size===3,'unique sidearms');
++     check(pageSet.size===1,'one approved sidearm across aliases');
+      check(humanPlants[skin][d].length===8,'stance samples');
+      for(const [clip,i] of [['huntingRifle/Raise',3],['huntingRifle/Idle',4],['smg10/Fire',5],['spear/Thrust',4],['body/Climb',0],['body/Climb',1],['body/RiseBack',3],['body/Back',4]]){
+       check(table[clip][i][d][3]>35,'regression view '+clip);
+@@ -131,7 +147,7 @@ fs.mkdirSync(out,{recursive:true});
+       }
+      }
+     }
+-    for(let d=0;d<6;d++)for(const i of skin==='Peasant'?[0,1,4,7]:[0,1,4,7,112,115,122,125,200,201,202,203,302,314,404,414]){
++    for(let d=0;d<6;d++)for(const i of [0,1,4,7,112,115,122,125,200,201,202,203,302,314,404,414]){
+      castFrame(g,skin,d,i,368,382,232.5);legacy++;
+     }
+    }
+@@ -144,10 +160,12 @@ fs.mkdirSync(out,{recursive:true});
+      check(pose18(player,state.combat,1)===maleMotion.walk(id,i),'pre-stop');
+      plan=null;route=[];arrive();
+      const base=now;
+-     for(let j=0;j<4;j++){
+-      now=base+.06*j+.001;
++     const rifle=maleMotion.family(id)==='huntingRifle';
++     for(let j=0;j<(rifle?8:4);j++){
++      now=base+(rifle?.03:.06)*j+.001;
+       const pose=pose18(player,state.combat,0);
+-      check(pose===maleMotion.frame(id,'Stop'+i,j),'bridge '+pose+' '+i+' '+j);
++      const expected=maleMotion.frame(id,(rifle&&!(j%2)?'Catch':'Stop')+i,rifle?j>>1:j);
++      check(pose===expected,'bridge '+pose+' '+expected);
+       for(let d=0;d<6;d++)castFrame(g,'Vault',d,pose,368,382,232.5);
+       check(!player.moving&&player.x===x&&player.y===y&&state.combat.ap===ap&&canManage(),'immediate input');stopChecks++;
+      }
+@@ -216,38 +234,64 @@ fs.mkdirSync(out,{recursive:true});
+    check(fitted.size===6&&origins===792,'playable origins '+origins);
+    state.bag.huntingRifle=1;equip(state,'huntingRifle');
+    let strideChecks=0;
+-   for(const h of [96,148,214]){
+-    setSize(h);
+-    const steps=h===96?8:4;
+-    for(const [d,[dx,dy]] of [[42,-32],[84,0],[42,32],[-42,32],[-84,0],[-42,-32]].entries()){
+-     for(const skin of Object.keys(humanFrames))for(let i=0;i<8;i++){
+-      const pose=pose18({moving:true,phase:i/(steps*2)},state.combat,1);
+-      check(pose===maleMotion.walk('huntingRifle',i),'scaled stride');
+-      const height=h*(skin==='T51b'?1:.94);
+-      const [x,y]=maleMotion.stance(skin,d,pose,height);
+-      const [phase,u,v]=humanPlants[skin][d][i];
+-      check(Math.hypot(x-u*height/232.5+phase*dx/steps,y-v*height/232.5+phase*dy/steps)<2.1,'plant');
+-      strideChecks++;
++   // Exercise the full distance-calibrated loop. Select each rig here,
++   // including NPCs with no playable armor slot, and restore before input.
++   const wornSkin=playerSkin;
++   try{
++    for(const h of [96,148,214]){
++     setSize(h);
++     for(const skin of Object.keys(humanFrames)){
++      playerSkin=()=>skin;
++      const height=h*(skin==='T51b'?1:.94),px=height*(skin==='T51b'?123:127.5)/232.5;
++      const arc=walkArc22[skin].huntingRifle;
++      check(arc.length===17&&arc[0]===0&&arc.every((x,i)=>Number.isFinite(x)&&(!i||x>arc[i-1])),'support distances');
++      for(const [d,[dx,dy]] of [[42,-32],[84,0],[42,32],[-42,32],[-84,0],[-42,-32]].entries()){
++       const len=Math.hypot(dx,dy),ax=dx/len,ay=dy/len;
++       const forward=[.5,1,.5,-.5,-1,-.5][d],lift=[-1,0,1,1,0,-1][d]*.33141357;
++       maleMotion.interrupt();player.running=false;player.moving=true;
++       let prior=0;
++       for(let i=0;i<16;i++){
++        const swept=arc[i]*px,overshoot=(arc[i+1]-arc[i])*px*.15;
++        const step=swept+overshoot-prior;prior+=step;
++        maleMotion.runStep(step*ax,step*ay);
++        const pose=pose18(player,state.combat,1);
++        check(pose==='huntingRifle/'+(i%2?'Stride':'Walk')+':'+(i>>1),'scaled stride '+pose);
++        const [x,y]=maleMotion.stance(skin,d,pose,height);
++        const stance=Math.round(i/8)*8,back=Math.abs(i-stance)===4?0:swept-arc[stance]*px;
++        // The projected boot cancels the map delta through plant, then releases.
++        const error=Math.hypot(x+overshoot*ax+back*(ax-forward),y+overshoot*ay+back*(ay-lift));
++        check(error<.001,'plant '+[skin,i,error]);
++        strideChecks++;
++       }
++      }
+      }
+     }
+-   }
++   }finally{playerSkin=wornSkin;player.moving=false;maleMotion.interrupt()}
++   setSize(148);
+    // Drive real hex movement on all six bearings and turn without resetting phase.
+    let bearings=0;
+    for(const id of ids.filter(Boolean)){
+     restart();state.bag[id]=1;equip(state,id);
+     const home=player.cell;
++    const arc=walkArc22[playerSkin()][maleMotion.family(id)],px=armorSize*.94*127.5/232.5;
+     for(let row=0;row<6;row++){
+      const cell=home.near.find(t=>toward(t.x-home.x,t.y-home.y)===row);
+      check(cell,'bearing '+row);
+      Object.assign(player,{x:home.x,y:home.y,cell:home,phase:0,moving:true,running:false,step:-1,row:0});
+-     route=[cell];plan=null;
++     route=[cell];plan=null;maleMotion.interrupt();
++     const index=part=>{
++       const walk=Math.hypot(cell.x-home.x,cell.y-home.y)*part/px%arc[16];
++       return arc.reduce((best,x,k)=>Math.abs(x-walk)<Math.abs(arc[best]-walk)?k:best,0)%16;
++     };
++     const seen=part=>maleMotion.frame(id,index(part)%2?'Stride':'Walk',index(part)>>1);
+      advance(.08);
+-     check(heading(player.dir,player.row)===row&&pose18(player,state.combat,1)===maleMotion.walk(id,1),'heading '+row);
++     check(heading(player.dir,player.row)===row&&pose18(player,state.combat,1)===seen(.25),'heading '+row+' '+id);
+      advance(.16);
+-     check(pose18(player,state.combat,1)===maleMotion.walk(id,3),'gait');
++     check(pose18(player,state.combat,1)===seen(.75),'gait');
+      advance(.08);
+      check(!player.moving&&player.cell===cell&&player.x===cell.x&&player.y===cell.y,'arrival');
+-     check(pose18(player,state.combat,0)===maleMotion.frame(id,'Stop3',0),'played stop');
++     const stop=(maleMotion.family(id)==='huntingRifle'?'Catch':'Stop')+(index(.75)>>1);
++     check(pose18(player,state.combat,0)===maleMotion.frame(id,stop,0),'played stop '+id+' '+stop);
+      renderScene16();
+      bearings++;
+     }
+@@ -275,7 +319,7 @@ fs.mkdirSync(out,{recursive:true});
+      audio.play=(cue,...args)=>{if(cue===wantSfx.fire||(wantSfx.burst&&cue===wantSfx.burst)){sound++;sounds.push(cue)}};
+      makeImpact=a=>{calls++;return impact(a)};
+      const mag=weaponState(),before=mag.rounds,c=state.combat;
+-     attackTarget();
++     attackTarget(false,state.combat.foe);
+      if(selector===1)document.querySelector('[data-part="tail"]').click();
+      const a=c.action;
+      check(a&&a.mode.weapon===id,'fire '+id+' '+selector);
+@@ -289,7 +333,10 @@ fs.mkdirSync(out,{recursive:true});
+       if(maleMotion.pistol(id)&&c.action===a){
+        const target=a.high?shot26.high:shot26.low;
+        const key=target.ms.filter(ms=>ms<=a.t*1000+1e-6).length-1;
+-       check(pose===maleMotion.family(id)+'/'+(a.high?'High':'Low')+':'+key,'key '+id);
++       const clip=a.high?'High':'Low',k='pistol/'+clip,order=phases22[k];
++       const begin=order.indexOf(k+':'+key),end=key+1===target.ms.length?order.length:order.indexOf(k+':'+(key+1));
++       const u=(a.t*1000-target.ms[key])/((target.ms[key+1]??target.end)-target.ms[key]);
++       check(begin>=0&&pose===order[begin+Math.floor(Math.max(0,u)*(end-begin))],'key '+id+' '+pose+' '+key);
+        check(flashPoint18(a).every(Number.isFinite),'pistol muzzle');
+        if(a.contact&&a.t<a.wind+.077)flashes.add(pose);
+       }
+@@ -330,7 +377,7 @@ fs.mkdirSync(out,{recursive:true});
+    check(state.combat.turn==='down'&&pose18(player,state.combat,204)==='body/Supine:0','defeat');
+    restoreDuel();restart();
+    check(saveSlot21(8),'save');
+-   prepare('smg10',3,2,10);attackTarget();battleTick(.075);check(loadSlot21(8),'load');
++   prepare('smg10',3,2,10);attackTarget(false,state.combat.foe);battleTick(.075);check(loadSlot21(8),'load');
+    check(!state.combat.action&&!gate18&&!motion20&&!maleMotion.held(),'interrupt');
+    state.bag.spear=1;equip(state,'spear');let touches=0;
+    playMotion37('pickup',()=>touches++);const actions=[];
+@@ -378,7 +425,7 @@ fs.mkdirSync(out,{recursive:true});
+     const range=id==='spear'&&!mode?2:4;
+     const target=cells.find(t=>t.y===player.y&&t.x===player.x+84*range);
+     if(target)Object.assign(state.combat.foe,{cell:target,x:target.x,y:target.y});
+-    attackTarget();const a=state.combat.action;
++    attackTarget(false,state.combat.foe);const a=state.combat.action;
+     const random=Math.random;
+     try{Math.random=()=>.17;
+     while(a.t<a.wind+delta-1e-6)battleTick(Math.min(.016,a.wind+delta-a.t));
+@@ -396,7 +443,7 @@ fs.mkdirSync(out,{recursive:true});
+   await ev(()=>GateMotionLab.play('Climb'));
+   await p.waitForFunction(()=>!GateMotionLab.sample()&&canManage(),null,{timeout:6000});
+   const audioStats=await ev(()=>[Object.keys(window.LAST_DRAW_BAKED_SFX||{}).length+Object.keys(window.LAST_DRAW_BAKED_EXTRAS32||{}).length,audio.bank.clips.size+(audio.bank.extras32?.size||0)]);
+-  const privateSFX=/private/i.test(path.basename(file));
++  const privateSFX=process.env.GATE_PRIVATE==='1'||/private/i.test(path.basename(file));
+   assert.deepEqual(audioStats,privateSFX?[75,75]:[0,0]);assert.deepEqual(errors,[]);
+   fs.writeFileSync(path.join(out,'progression.json'),JSON.stringify({...report,audioStats,errors},null,2));
+   console.log('PASS offline',path.basename(file),'audio',audioStats,'errors',errors);
+diff --git a/servants/tools/qa_pose21.cjs b/servants/tools/qa_pose21.cjs
+index 527ca0e..a3e81f7 100644
+--- a/servants/tools/qa_pose21.cjs
++++ b/servants/tools/qa_pose21.cjs
+@@ -1,6 +1,7 @@
+ 'use strict';
+ // Trace live unit -> drawCast -> castFrame -> decoded sheet, including both
+-// boundaries of the 105 ms hold. Also exercise the numeric fallback in isolation.
++// boundaries of each subdivided wipe sample and each old 105 ms tick.
++// Also exercise all 33 numeric gun slots in isolation.
+ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path');
+ const {pathToFileURL}=require('node:url'),assert=require('node:assert/strict');
+ function inspect(skin){
+@@ -33,18 +34,23 @@ function inspect(skin){
+    check(maleMotion.held()===id,'hold '+id);
+    for(let d=0;d<6;d++){
+     player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;
+-    for(let i=-1;i<=11;i++)for(const eps of [.00001,.10499]){
+-     now=(690+i)*.105+eps;
+-     const key=i<0||i>10?0:i,k=id+'/Idle:'+key;
++    const order=phases22['pistol/Idle'],dt=11*.105/24;
++    check(order.length===25&&order.filter(k=>k.startsWith('pistol/Idle:')).length===11,'wipe subdivision');
++    const points=[...Array.from({length:26},(_,i)=>(i-1)*dt),...Array.from({length:13},(_,i)=>(i-1)*.105)];
++    for(const t of points)for(const eps of [-.00001,.00001]){
++     now=690*.105+t+eps;
++     const i=Math.floor((t+eps)/dt),k=i<0||i>=24?'pistol/Idle:0':order[i];
+      last=raw=hero=null;unit(player,0);
+      check(last&&last[0]===skin&&last[1]===d&&last[2]===k&&hero===k&&!look,'live '+[skin,d,k,hero,last]);
+-     const [sheet,x,y,w,h]=humanFrames[skin][id+'/Idle'][key][d];
++     const [clip,key]=k.split(':');
++     const [sheet,x,y,w,h]=humanFrames[skin][clip][key][d];
++     check(humanFrames[skin][id+clip.slice(6)][key][d].join()===humanFrames[skin][clip][key][d].join(),'alias '+id+' '+k);
+      if(!images.has(sheet)&&raw&&raw[0].src===new URL(humanSheets[sheet],location.href).href)images.set(sheet,raw[0]);
+      check(raw&&raw[0]===images.get(sheet),'wrong sheet '+k);
+      check(raw[1].join() === [x,y,w,h].join(),'wrong crop '+k);
+      check(shiftShadows.has(':'+skin+':'+d+':'+k),'shadow '+k);
+      check([player.x,player.y,state.combat.ap].join('/')===stable,'simulation changed');
+-     frames.push([id,d,i,key,sheet,x,y,w,h]);loops++;
++     frames.push([id,d,i,k,sheet,x,y,w,h]);loops++;
+     }
+    }
+   }
+diff --git a/servants/tools/qa_rifle6.cjs b/servants/tools/qa_rifle6.cjs
+index 2440823..3127c26 100644
+--- a/servants/tools/qa_rifle6.cjs
++++ b/servants/tools/qa_rifle6.cjs
+@@ -68,7 +68,15 @@ function setup(){
+     const changes=arr=>arr.map(r=>r.pose).filter((pose,i)=>!i||pose!==arr[i-1].pose);
+     const poses=changes(rows),idle=changes(rows.slice(48));
+     console.log(id,battle,reduced,poses.join(' '));
+-    assert.deepEqual(idle,(reduced?[0]:[...Array(15).keys(),0]).map(i=>'huntingRifle/Idle:'+i));
++    // Sample the 115 ms action clock at the actual 16 Hz capture rate.
++    // The new 57.5 ms contact at the start of 12 falls between captures.
++    const split=[0,1,10,12,13];
++    const expected=changes(rows.slice(48).map(({j})=>{
++     const t=(j-48)*62.5/115,i=Math.floor(t),sub=split.indexOf(i);
++     const pose=reduced||i>=15?'Idle:0':sub>=0&&t-i>=.5?'LinkIdle:'+sub:'Idle:'+i;
++     return {pose:'huntingRifle/'+pose};
++    }));
++    assert.deepEqual(idle,expected);
+     assert(rows.every(r=>r.id===id&&r.inCombat===battle&&r.skin==='Vault'));
+     if(battle){
+      assert(poses.some(p=>p.startsWith('huntingRifle/Fire:')));
+diff --git a/servants/tools/qa_run10.cjs b/servants/tools/qa_run10.cjs
+index 1e3bf50..59b0f61 100644
+--- a/servants/tools/qa_run10.cjs
++++ b/servants/tools/qa_run10.cjs
+@@ -77,6 +77,7 @@ function setup(){
+  fresh();
+ }
+ function atlas(){
++ let draws=0;
+  const seen=new Set(),images=new Map(),g=document.createElement('canvas').getContext('2d');
+  g.canvas.width=512;g.canvas.height=400;
+  const probe={drawImage(img,x,y,w,h,...dest){
+@@ -85,7 +86,7 @@ function atlas(){
+   images.set(id,img);
+   if(!img.complete||x<4||y<4||w<1||h<1||x+w+4>img.naturalWidth||y+h+4>img.naturalHeight)throw Error('bounds');
+   if([x,y,w,h].some((v,i)=>record[i+1]!==v))throw Error('rect');
+-  seen.add([id,x,y].join('/'));
++  seen.add([id,x,y].join('/'));draws++;
+   g.drawImage(img,x,y,w,h,...dest);
+  }};
+  let record;
+@@ -97,7 +98,8 @@ function atlas(){
+    maleMotion.draw(probe,skin,d,w+'/Run:'+k,256,308,200);
+   }));
+  }
+- return [images.size,seen.size];
++ if(images.size!==runSheets.length)throw Error('unused or missing run page');
++ return [images.size,seen.size,draws];
+ }
+ async function main(){
+  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
+@@ -279,7 +281,10 @@ async function main(){
+   });
+   await ev(()=>{fresh();player.running=true;navigate(cells.find(t=>t.x===999&&t.y===640));advance(.04);crossDoor(true)});
+   const reset=await look();assert(!reset.run&&!reset.move);tests.door=true;
+-  assert.deepEqual(tests.bank=await ev(atlas),[50,6048]);
++  tests.bank=await ev(atlas);
++  // Two aliases share every pistol cell. Keep all six-direction calls
++  // and verify exactly 104 distinct run poses per rig.
++  assert.deepEqual(tests.bank.slice(1),[7*104*6,6048]);
+   for(const power of [false,true]){
+    await ev(heavy=>{fresh();if(heavy){state.bag.power=1;wear(state,'power')}},power);
+    await p.waitForTimeout(380);
+@@ -302,9 +307,9 @@ async function main(){
+    assert(sources.every(a=>a[2]>0&&a[3]>.001));
+    assert(sounds.every(a=>!a[2])); // Both editions use the existing procedural boot and plate sounds.
+   }
+-  const priv=file.includes('Private');
++  const priv=process.env.GATE_PRIVATE==='1'||file.includes('Private');
+   tests.decoded=await ev(()=>audio.bank.clips.size+(audio.bank.extras32?.size||0));
+-  assert.equal(tests.decoded,priv?47:0);
++  assert.equal(tests.decoded,priv?75:0);
+   if(minimal)assert.equal(tests.one[3],0);
+   tests.exit=await ev(()=>{
+    fresh();player.running=true;

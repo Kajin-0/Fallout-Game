@@ -22,3 +22,18 @@ missing gameplay.
 A02 and A03 tips were already ancestors. Runtime availability still depends on
 the private bundle. Keep the original branches. Do not publish legacy reference
 art or interpret a successful branch push as a release test.
+
+## Convergence after the initial audit
+
+A01 and A04 history, published M01 work through bd64249, and 114 parallel
+Frontier writing files are incorporated. The combined checks covered 81
+mapper test files, a 155-site survey and a fresh character's Stacks trip
+with both A04 idle sheets and 96 walk selections. M01 is still developing.
+Private release packaging remains separate from source publication.
+
+The 13 local historical study branches retain their original media and
+commit history on the VPS. Selected authoring source is in tools/recovery.
+The original R11 index and R22 tracked and untracked files have separate
+verified private backups. R11 predates the current city and campaign.
+R22's partial bank changes are preserved for recovery, not installed.
+Shared checkout intake folders and local task notes stay private.
