@@ -1,3 +1,4 @@
+import {breakwater} from './breakwater.mjs'
 import {munitions} from './munitions.mjs'
 import {neon} from './neon.mjs'
 import {flour} from './flour.mjs'
@@ -24,6 +25,7 @@ export function extend(root,reg){
   maize(root,reg,connect)
   railhead(root,reg,connect)
   trust(root,reg,connect)
+  breakwater(root,reg,connect)
   munitions(root,reg,connect)
   neon(root,reg,connect)
   shed(root,reg,connect)

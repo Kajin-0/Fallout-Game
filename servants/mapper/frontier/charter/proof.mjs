@@ -54,6 +54,11 @@ export function verifyCourse(record){
   if(f['bh-met']||f['latch-road']||f['paid-latch']||t.latch_joined)ensure(f['bh-clear']&&f['bh-relieved']&&
     f['bh-met']&&f['bh-split']&&f['bh-delivered']&&!!f['latch-road']===!!t.latch_joined&&
     (!f['paid-latch']||f['latch-road']&&f['bh-gate-down']),'Early invitation')
+  if(f['coast-tape']||t.navarro_lindqvist_disk||k.reel)ensure(f['coast-tape']&&t.navarro_lindqvist_disk&&
+    f['nav-inside']&&v.rewards['nav-tape']&&f['nav-list']&&k['west-pad']&&f['work-navarro']&&
+    (!t.navarro_after_ledger||t.v26_counterfoil&&!f['nav-code']),'Unidentified transfer reel')
+  if(f['nav-contact']||e.navUntil!=null)ensure(['ncr','tower'].includes(f['nav-contact'])&&e.navAt>=r.work.navarro&&
+    e.navAt<=record.state.clockMin&&e.navAt+20===e.navUntil&&v.rewards['nav-truce'],'Invalid armistice')
   if(k['black-box']||t.sad_triage_blackbox)ensure(k['black-box']&&t.sad_triage_blackbox&&
     f['sad-record']&&f['sad-lab']&&f['sad-lift']&&f['sad-inside']&&f['work-depot']&&f['sad-film']&&v.rewards['sad-film'],'No Depot footage')
   if(k['sad-brace']||t.reclamation_clamp)ensure(k['sad-brace']&&t.reclamation_clamp==='leg'&&

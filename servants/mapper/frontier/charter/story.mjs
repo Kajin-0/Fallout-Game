@@ -1,6 +1,7 @@
 import {shafts,aquifer} from './water.mjs'
 import {outfit,warehouse} from './yardage.mjs'
 import {trapping,upper} from './trappers.mjs'
+import {storm,coastal} from './storm.mjs'
 import {arsenal,rangeTest} from './bone.mjs'
 import {baths,collectionDay} from './steam.mjs'
 import {betting,settlePool} from './pit.mjs'
@@ -28,7 +29,7 @@ import {announce} from '../almanac.mjs'
 // This table is shared by real campaign visits and isolated Mapper previews.
 // No access to a console, route picker, character template or second wallet.
 export const scenes={
-  ...rangeTest,...baths,...betting,...blockBook,...collection,...shafts,...outfit,...trapping,...gates,...bench,
+  ...coastal,...rangeTest,...baths,...betting,...blockBook,...collection,...shafts,...outfit,...trapping,...gates,...bench,
   ...portions,...settlementScenes,
   ...electricity,...basement,...controller,...cutoffs,
   ...gold,...yard,...streetlife,...escrow,...admissions,...deeds,
@@ -91,6 +92,7 @@ export function reconcile(session,r,change={}){
   south(x,change)
   finishNight(x,change)
   recordPapers(x,change)
+  storm(x,change)
   arsenal(x,change)
   receipts(x,change,debt)
   settlePool(x,change)

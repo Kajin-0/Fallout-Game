@@ -93,7 +93,7 @@ export function roll(x){
     t.maren_holt_outcome==='litter'||f['free-pod']?'They took Maren out on a litter.':'The pump stayed below, '+(t.maren_care?'on a clean line.':'on the old line.'),
     f['route-nine']?'A little brass collection box turned up at camp.':'',
     x.was('sentry')?k['black-box']?'A single field order survived the Depot.':'The lower files stayed sealed.':'',
-    x.was('gas-stop')?f['coast-tape']?'The transfer reel could place the load. Not its author.':'The sea went on taking the hangars.':'')
+    x.was('gas-stop')?f['nav-filed']?'Eleven names on the roll for the fuel hearing.':f['coast-tape']?'The transfer reel could place the load. Not its author.':'The sea went on taking the hangars.':'')
   const list=Array.from(new Set([...(Array.isArray(t.marchOrder)?t.marchOrder:[]).filter(id=>Object.hasOwn(fallout,id)),...Object.keys(fallout).filter(id=>s.companion?.id===id||v.away?.[id]||v.dismissed?.[id])]))
   const snapshots=list.map(name=>fallout[name]+' '+parting(x,name))
   add('snow-road','Those who came along',snapshots.join(' ')||'There was room in the truck. You had ridden this far alone.')

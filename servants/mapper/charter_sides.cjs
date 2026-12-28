@@ -246,5 +246,46 @@ exports.legs=function({ctx,n,reset,p,assert,pass,here,use,exit,save,trip,show,re
       await save('tapes')
     }
   }
-  return {klamath,den,hills,reno,depot}
+  const navarro=async()=>{
+    if(here()==='siding')await seek('navarro',86,457,'gas-stop')
+    if(here()==='gas-stop'&&!read().field.visit.tokens.reel){
+      await show('forecourt')
+      await use('part-cap','three days','ladder')
+      await exit('culvert')
+      await use('part-siphon','chain')
+      await exit('submarine')
+      await exit('roster')
+      await save('berths')
+    }
+    if(here()==='roster'){
+      await use('part-order','corrected list')
+      await exit('rough-sleep')
+      await use('part-kit','Burn')
+      await use('part-boot','receiver')
+      await exit('roster')
+      await exit('transfer-film')
+      await use('part-roll','splice','#eleven','Compare')
+      const q=await save('fuel')
+      assert(q.field.visit.tokens.reel&&q.state.bag.m60&&q.state.story.navarro_lindqvist_disk)
+      pass('Through the sluice, ledger, emergency kit, transfer reel, slot.',q.field.visit.tokens['shaft-code'])
+    }
+    if(here()==='transfer-film'){
+      await exit('roster')
+      await exit('submarine')
+      await exit('hangar')
+      await use('part-wheel','turn it')
+      await exit('shore')
+      await use('part-tin','meal')
+      await use('part-gauge','Wait')
+      await exit('submarine')
+      await exit('culvert')
+      await exit('gas-stop')
+      await save('spray')
+    }
+    if(here()==='gas-stop'&&read().field.visit.tokens.reel){
+      await trip('redding','platform')
+      await save('west-road')
+    }
+  }
+  return {klamath,den,hills,reno,depot,navarro}
 }

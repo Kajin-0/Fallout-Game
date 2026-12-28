@@ -86,6 +86,8 @@ function office(x,key){
   if(f.oath||f['no-witness'])return close(text(f.oath?'“Living, '+civilName(x.s,f.title)+'. Keep the brass.”':'“Death entry stands.”',
     f['bridge-held']?'“Call the roll at the lectern.”':f.operation==='D'?'“The watch has come inside to hear you. The launch chain is exposed.”':'“The launch handle is still in reach. Put a hand on the brake through the service hatch or take your chances at the lectern.”'))
   if(current(x)!==1||!districtCase(v))return close('Three impressions, the case number and the original counterfoil. Nothing else will do.')
+  if(key==='apron')return say('The stretcher comes down. The truck rolls out of the frame. A clerk seals the reel by itself. “Fuel hearing. Not the register.”',
+    back('Return to the desk.'))
   const counsel=witnesses(x)
   if(key==='none')return say('Without an oath the death stands. They can still hear accusations. No stay of release and no public abolition.',
     end(x,f.operation,'Decline proof. Let the record stand.',{'no-witness':true,reader:true},'file'),back('Take a recess.'))
@@ -111,6 +113,7 @@ function office(x,key){
   }
   return say('“Who is alive?”\n\nThree survey returns. Case number. Original return punch. The brass heel marks are exactly where you remember.',
     back(low?'I put my feet right here. Ask who swept round them.':'Seat the cylinder. Bring the birth books.','neighbors'),
+    x.k.reel&&!f['nav-filed']&&act('Lodge the transfer reel for testimony. Separate docket.',{'nav-filed':true},'apron'),
     back('Don’t call a witness.','none'),exit())
 }
 const canOffer=(x,id)=>hearing(x)&&quorum(x)&&districtCase(x.v)&&witnesses(x).some(p=>p.id===id)
