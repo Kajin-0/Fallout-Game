@@ -7,9 +7,21 @@ const oldHands=new Set(['bex','kess','jora'])
 
 export function installWagon(tell){
   const gate=window.frontierExit
-  const held=id=>!!state?.story?.train?.reserve?.[id]
+  const held=id=>!!(state?.story?.train?.reserve?.[id]||id==='bex'&&state?.story?.trixYard)
   gate.held=held
   gate.charter=true
+  // News has to meet the runner back in the tunnel. Never wake another
+  // map or create a second Trix if the fight happened in the Den.
+  gate.news=id=>{
+    const t=state?.story
+    if(!t?.trixBetrayed||held('bex')||state.companion?.id==='bex')return
+    if(id!=='maintenanceTunnels'||window.ACTIVE_ZONE_ID!==id)return
+    t.bexCisternAlly=false
+    const target=getNpcCombatant('tunnelRunner',id)
+    if(!target||target.dead)return
+    target.hostile=true
+    target.watch=true
+  }
   gate.ghost=heard=>cistern(tell,heard)
   const show=()=>fire({
     state,show:tell,hide,warn,note:update,canRest:()=>!inBattle()&&!hasEngagedHostile(),

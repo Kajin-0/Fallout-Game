@@ -30,7 +30,7 @@ function survey(x,key,src,id){
   if(!f['vern-wire']||!atHand(x,'vern'))return close('The white rock on the survey line is three yards uphill of the creek.')
   if(!f['heel-out'])return say(text('A splinter of a survey spike has worked its way out of his heel.',
     '“I told a fellow I could take two steps without leaning on anything. Didn’t think he’d ask me to show him.”'),
-    (skill('firstAid',30)||skill('doctor',22))&&act('Clean and bind the heel. [First Aid]',{'heel-out':'clean'},'proof'),
+    !f['own-pace']&&(skill('firstAid',30)||skill('doctor',22))&&act('Clean and bind the heel. [First Aid]',{'heel-out':'clean'},'proof'),
     f['own-pace']&&act('Let him work it out. Pour water over it.',{'heel-out':'steady'},'proof'),
     (s.bag.shot||0)>0&&act('Give him a shot. Ease the tip out.',{'heel-out':'shot'},'proof',{bag:{shot:-1}}),
     act(low?'Wash foot. Wait.':'Boil a cloth. Work slowly. Two hours.',{'heel-out':'wash'},'proof',{minutes:120}),exit())

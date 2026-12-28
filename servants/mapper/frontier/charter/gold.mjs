@@ -110,14 +110,15 @@ function scale({f,d,t,e,k,low},key,source,id){
     exit('Don’t disturb it yet.'))
 }
 
-function findBook({f,skill,low,here,d,k},key){
+function findBook({f,skill,low,here,d,k,t},key){
   if(key==='read')return close('An order for a truckload of lunches. The account is bullion. Something’s cutting through the skin of a truck out on the east road.','Look for the bullion truck now.')
   if(!f.weighed)return close('A shallow drawer under the dial bears a little sun in yellow paint. No handle. They’ve got one at the depot scales.')
   if(f.leak)return close('One of the gold rings on the cover isn’t gold. A coat of paint comes off under a fingernail.')
   const leak=(label,extra={})=>once('leak',label,{leak:true},'read',{issue:'ledger',xp:60,...extra})
   return say('The handle goes all the way under the pan. Somebody weighing the night shift would lift it. Outside, a cage drops down No. 3.',
     skill('lockpick',48)&&leak('Feel for the short pin. [Lockpick]'),
-    here==='vern'&&leak('Give Vern the weight. Watch his hands.'),
+    f['assay-steps']&&leak('Follow both surveys. Use the coal hatch.'),
+    here==='vern'&&!t.noDuty?.vern&&leak('Give Vern the weight. Watch his hands.'),
     !d['r-bee']&&leak('Buy the clerk a seat on the night coach. $24.',{caps:-24}),
     leak(low?'Me heavy. Sit.':'Sit on the pan. Reach underneath as it rises.'),exit())
 }

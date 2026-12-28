@@ -125,6 +125,11 @@ export function flour(root,reg,connect){
     ['signal','signal',3.21,14.09,shade],['cut','iron-grate',2.18,16.18,flat,'Drain','A gap under the last fence, out to the bakery.','Crawl']])
   yard.talk('brand-left','Driver','Freight crew','Peasant',11.45,9.74,'A length of knotted strap held like a rosary.',{when:yes('den-penned')})
   yard.talk('brand-right','Canvas hand','Freight crew','Vest',10.41,11.8,'A patch of unburned skin where the hair fell over her face.',{when:yes('den-penned')})
+  // Hidden unless the actual deployed runner turns on the player.
+  // Their health, gun, rounds and location come from the living companion.
+  yard.at('yard-runner','Trix','Gate runner','Jacket',4.1,13.04,undefined,
+    {appearance:'B',ai:'hostile',when:yes('trix-yard'),faction:'runner',dir:3,hp:32,scale:.89,xp:0,
+      ...weapon('pistol',1,20,66),examine:'A length of the cut strap is wound around the firing hand.'})
   yard.finish()
   way('brand',right,'cages',west,2,{require:[yes('den-open'),'The watch is awake. The cage keys are still on the hook.']})
   const side=hall('flue','Den · Flour alley','cellar',-1)

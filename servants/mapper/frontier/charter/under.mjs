@@ -3,6 +3,7 @@
 import {say,close,exit,back,choose as act,text,alive} from './counter.mjs'
 import {end,current,lifeline,quote,lost,crewOpen} from './watch.mjs'
 import {feeds,fitter} from './current.mjs'
+import {aboard} from './march.mjs'
 import {hands} from './settle.mjs'
 
 export const ranks=x=>!x.f['crew-killed']&&lifeline(x)&&!x.f['v-cede']
@@ -20,6 +21,7 @@ function grate(x,key){
   return say(text(quote(x),lost(x,'stacks')?'The survivors are under the gantry at the outer pens. “Can you open it?”':
     '“They’ll ask who has the right to use the gate. We were rather hoping you’d stop it being a gate.”',
     f.oath?'You can’t take back the oath. The witness has already paid.':'No Registrar this way. No personal restoration.'),
+    aboard(s,'latch')&&!f['breach-refusal']&&open('Ask him to brace the breach. Cut the wire behind him.','bearer'),
     folk&&open('Open the flood grilles for the Bell cell.','cell'),
     open('Tear out the alarm. Take the burns.', 'burn',8),exit('Try the maintenance run.'))
 }
@@ -59,8 +61,10 @@ function wet(x,key,source,id){
   if(id==='sluice-stock'){
     if(f['steam-clear'])return close('The last rail is clear. Keep someone on the bypass.')
     const turn=(label,steam,harm=0)=>act(label,{steam,'steam-clear':true},'after',{harm})
+    const escort=f.warned&&(f['rifle-cover']||f['clinic-hold']&&aboard(x.s,'latch'))
     return say(text('A lane under fire for every live relay. '+lanes+' still fed.',
       f.signal?'A wet rag hangs from the vent. The clinic is empty. No one called the sentry.':f.warned?'The warning bell cost you surprise.':'The sentry is facing the wrong way.'),
+      escort&&turn(f['rifle-cover']?'Follow the rifle down the stretcher line.':'Hold the clinic exit behind the scout.','clinic'),
       d['wet-hire']&&turn('Take the gunner’s rail.','rail',lanes),
       lanes<4&&turn('Follow the dry lane under the dead repeater.','dry'),
       turn('Turn the steam on the relay conduits.','copper',f.warned&&!f.signal?2:0),

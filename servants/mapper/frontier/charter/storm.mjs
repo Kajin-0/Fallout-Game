@@ -40,6 +40,8 @@ function line(x,key,source,id){
     act(low?'Stay three days.':'Work the pumps through the storm. Three days.',null,'take',earn('navarro',DAY*3)),exit('Get off the coast.'))
   if(cover){
     if(f['nav-rung'])return close('After the last wet rung, the duct runs in under the tank farm. It opens to the south.')
+    if(f['duct-map'])return say('A blot of old coffee on the diagram. The only intake above the high water is the one he marked.',
+      act('Try the fuel duct. Slide the ladder down.',{'nav-rung':true}),exit())
     return say('The cover slides back of its own accord. At the bottom the high water has cut the power.',
       act('Ease the ladder down. Try the southern drain.',{'nav-rung':true}),exit())
   }

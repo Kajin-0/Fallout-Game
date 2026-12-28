@@ -1,3 +1,4 @@
+import {camp,tomorrow} from './fireside.mjs'
 import {duties,personal} from './people.mjs'
 import {fire,space,attendance,record,barred,roomFor} from './march.mjs'
 import {again,markVisit} from './secondhand.mjs'
@@ -111,6 +112,7 @@ export function reconcile(session,r,change={}){
   updateWatch(x,change)
   attendance(x,change)
   personal(x,change)
+  tomorrow(x,change)
   markVisit(x)
   aside(x,change)
 }
@@ -127,7 +129,10 @@ export function bind(session,r){
     record(api.state.story,id)
     reconcile(session,r)
   }
-  session.wagon=()=>fire(api,session.map.id)
+  session.wagon=()=>camp(view(session,r),()=>{
+    if(api.canRest())reconcile(session,r)
+    fire(api,session.map.id)
+  })
   session.chamberTime=breathe(session,r)
   session.charterLine=(id,key,source)=>{
     if(v.flags.signed)return sequence(view(session,r),key)

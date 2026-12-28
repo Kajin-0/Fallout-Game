@@ -21,12 +21,13 @@ const bodyId=id=>({sal:'almonds',mc:'souvenir'})[id]||id
 const lostHand=(x,id)=>x.dead(bodyId(id))||x.t.train?.gone?.[bodyId(id)]==='dead'
 function parting(x,id){
   const {s,t,v,f}=x,cp=s.companion
-  if(lostHand(x,id))return 'did not come back.'
+  if(lostHand(x,id)||id==='bex'&&x.d['yard-runner'])return 'did not come back.'
   if(f['left-'+id]==='director')return 'left before the second signature.'
   if(id==='mc'&&t.fuel_witness)return 'testified to the fuel theft in NCR custody.'
   if(id==='mc'&&t.fullTruck&&f['left-mc']==='truck')return 'counted heads once too often and gave up his seat.'
   if(id==='sal'&&f['sal-gone'])return 'got the boy away from you.'
   if(id==='buzzer'&&t.buzzer_away)return 'delivered the letter. The route went with it.'
+  if(id==='bex'&&t.trixBetrayed)return 'kept an eye on every wagon coming out of the ravine. They knew which driver to wait for.'
   if(f['left-'+id]==='scales')return 'left a compass where the evidence belonged.'
   if(f['left-'+id]==='orchard')return 'took his maps and went back to the tram shed.'
   if(f['left-'+id]==='beans')return 'left you the beans and took the creek road.'

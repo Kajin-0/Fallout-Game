@@ -2,6 +2,7 @@
 // marching with the slow wagon are four different things. There is still
 // just one active combatant. A reserve is the original member transferred
 // out of the combat slot, with their equipment and injuries intact.
+import {formerCompanion,settleLoans} from '../../handback.mjs'
 import {alive} from './counter.mjs'
 
 export const company={bex:'Trix',jora:'Della',kess:'Roxy','g-mort':'Mort',vern:'Vern',
@@ -22,6 +23,7 @@ export function barred(s,id){
   const t=s.story
   if(t?.train?.gone?.[id])return t.train.gone[id]
   if(city[id]?.some(n=>!alive(s,n))||s.companion?.dead&&s.companion.id===id)return 'dead'
+  if((id==='jora'||id==='kess')&&t.settlement==='chief')return 'director'
   if((id==='bex'||id==='kess')&&t.chiefServant)return 'names'
   if(['kess','jora','latch'].includes(id)&&(t.soldHands||t.dornResolved==='soldJora'))return 'sale'
   if(id==='jora'&&t.dellaLeft)return 'beans'
@@ -111,6 +113,13 @@ export function fire(api,zone,extra=[]){
   const notes=[
     members.length?members.map(id=>company[id]).join(', ')+'.':'The wagon’s empty.',
     members.includes('latch')?'Two bed spaces on the wagon, a crate left behind.':'',
+    t.windVoice&&members.includes('g-mort')&&members.includes('buzzer')?
+      t.windVoice==='friends'?'On the reel tonight, the living voices of the camp.':'A strange voice calls Mort home.':'',
+    t.lastSupper&&members.includes('latch')&&members.includes('jora')?
+      t.lastSupper==='shared'?'Two cooks at the fire and a place for the runaway.':'The runner spent a cold night out in the ditch.':'',
+    t.cartridge&&members.includes('jora')?'A purple shoot in a spent case.':'',
+    t.trixOffers&&members.includes('bex')?'Trix has offered to take the next dispatch.':'',
+    t.returnLostGear===false&&members.includes('buzzer')?'Look after your own gear. The courier no longer picks things up.':'',
     busy?'See to your traveling companion first.':'',
     seats(s)===6?'Full up. The Harp has a loft. There are rooms for rent above the Reno baths.':'',
     ...housed.map(([id,home])=>company[id]+' · '+lodging(s,home)+'.')
@@ -135,7 +144,7 @@ export function release(x,id,why){
   const {s,t,api,f}=x
   const train=changes(t)
   if(train.gone[id])return
-  const present=deployed(s)===id
+  const present=s.companion?.id===id&&(!s.companion.waitingZone||s.companion.waitingZone==='mapper-'+x.v.here)
   train.gone[id]=why
   f['left-'+epilogue(id)]=why
   if(id==='vern')t.vern_departed=true
@@ -146,6 +155,7 @@ export function release(x,id,why){
   if(broker(id))delete t.brokerHire
   const rider=train.reserve[id]
   if(rider){
+    settleLoans(rider)
     // Members returning player loans do not also leave a lootable body.
     for(const [key,n] of Object.entries(rider.playerGiven||{})){
       const real=Math.min(rider.bag[key]||0,n)
@@ -154,14 +164,39 @@ export function release(x,id,why){
     delete train.reserve[id]
   }
   delete train.rooms[id]
-  if(present)api.partWays?.()
+  if(present&&why!=='dead'){
+    s.companion.waitingZone=null
+    api.partWays?.()
+  }
   if(why!=='dead')api.note(company[id]+' leaves the company.')
 }
 
+function turnOnCrew(x,cp){
+  const {s,t,f,api,v}=x
+  if(!t.trixBetrayed||v.here!=='cages'||!f['den-sale']||cp?.id!=='bex'||
+    cp.dead||cp.downed||cp.hp<=0||cp.waitingZone&&cp.waitingZone!=='mapper-cages'||
+    f['trix-yard']||v.deaths['yard-runner'])return
+  f['trix-yard']=true
+  const actor=api.actor('yard-runner')
+  if(!actor){delete f['trix-yard'];return}
+  // No item refund when someone turns a loaded loan on the seller.
+  Object.assign(actor,formerCompanion(cp),{maxHP:cp.maxHP,x:cp.x,y:cp.y,dir:cp.dir,
+    skill:cp.skill,ac:cp.ac,dt:cp.dt,dr:cp.dr,hostile:true,watch:true,moved:true,xpGiven:true})
+  s.companion=null
+  t.bexServed=true
+  t.trixYard=true
+  t.bexCisternAlly=false
+  changes(t).gone.bex='yard'
+  f['left-bex']='yard'
+  api.sync?.(actor)
+  api.regroup?.()
+  api.note('“That’s my crew.” Trix turns on you.')
+}
 export function attendance(x,change){
   const {s,t,f,d,api,v}=x
   const cp=s.companion
   if(cp)record(t,cp.id)
+  turnOnCrew(x,cp)
   if(f['route-nine']&&!t.buzzer_away&&!t.train?.gone?.buzzer){
     t.buzzer_joined=true
     record(t,'buzzer')

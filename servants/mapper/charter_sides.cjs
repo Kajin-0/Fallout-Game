@@ -430,5 +430,46 @@ exports.legs=function({ctx,n,reset,p,assert,pass,here,use,exit,save,trip,show,re
     assert.equal(q.field.visit.flags['paid-g-mort'],'trees')
     pass('One shot in the flooded courthouse, one record recovered. Mort walked out.')
   }
-  return {porch,court,klamath,den,hills,reno,depot,navarro,shipment,toast,wagon}
+  const steps=async()=>{
+    const io=field()
+    const camp=async(...options)=>{
+      await io.f.locator('#log').click()
+      await io.pick('Make camp')
+      for(const s of options)if(s[0]==='#')await show(s.slice(1));else await io.pick(s)
+      await io.idle()
+    }
+    if(here()==='platform'){
+      if(!read().field.visit.flags.published){
+        await use('ladle','Fitch works','tried to kill','Take the ladle','shorter measure','second bowl','Serve out','Look for')
+        await use('vern','Trace the missing','Take it')
+        await use('cassidy','Lever the pan','Leave')
+        await use('vern','true reading','Leave')
+        await camp('Walk with')
+        await use('vern','Bring your rifle')
+        await save('ready')
+      }
+      await camp('#burnt','Walk both','#hatch','Back to the fire','Break camp')
+      await exit('siding','spur')
+      await save('siding')
+    }
+    if(here()==='siding'){
+      await exit('hoof','hoof')
+      await save('gate')
+    }
+    if(here()==='hoof'){
+      if(!read().field.visit.flags['paid-vern']){
+        await use('part-road','#wire','Haul the boy')
+        await use('part-stream','Boil a cloth','daylight','#two','Go ahead')
+        await save('dance')
+      }
+      await exit('siding','spur')
+      await io.inside('assay')
+      await use('part-assay-balance','#pan','Use the coal hatch','Look for')
+      const e=await save('coal')
+      assert(e.field.visit.flags.leak&&e.field.visit.flags['assay-steps']&&e.field.visit.flags.correction)
+      assert(e.state.story.train.reserve['g-mort']&&e.state.companion.id==='vern')
+      pass('Mort and Vern find dry steps, treat the spike and approach the pan with both surveys.')
+    }
+  }
+  return {steps,porch,court,klamath,den,hills,reno,depot,navarro,shipment,toast,wagon}
 }

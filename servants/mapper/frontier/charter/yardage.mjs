@@ -91,7 +91,7 @@ function yard(x,key,src,id){
     !f['den-back']&&act('Turn the pin. Open the bakery end.',{'den-back':true}),exit())
   if(id==='cages-cut')return say('There’s a bootprint on the underside of the fence.',
     !f['den-drain']&&act('Pry up the drain cover.',{'den-drain':true}),exit())
-  if(here==='bex'&&!f['strap-seen']&&!t.trixBetrayed){
+  if(here==='bex'&&!s.companion?.waitingZone&&!f['strap-seen']&&!t.trixBetrayed){
     if(f['den-end']&&id!=='brand-cot')return close('Trix is standing over the watchman’s bunk.')
     if(!f['den-end']&&id==='brand-cot')return close('It’s the wrong end of the strap. Trix is looking toward the cages.')
     const free=crew(x)

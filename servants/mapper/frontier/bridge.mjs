@@ -34,6 +34,7 @@ export async function connect(hooks,tell){
       if(!loadSlot21(-1))throw Error('The district save could not be restored.')
       // The district staging grid has no authority over a companion
       // who was saved beside the player in another region.
+      if(!field)window.frontierExit?.news?.(window.ACTIVE_ZONE_ID)
       if(field&&raw.state.companion){
         state.companion=structuredClone(raw.state.companion)
       }
@@ -81,7 +82,10 @@ export async function connect(hooks,tell){
   const travel=window.travelToZone
   window.travelToZone=(id,...args)=>{
     const result=travel(id,...args)
-    if(result&&!id.startsWith('mapper-'))hooks.crossed(id)
+    if(result&&!id.startsWith('mapper-')){
+      window.frontierExit?.news?.(id)
+      hooks.crossed(id)
+    }
     return result
   }
   return {
