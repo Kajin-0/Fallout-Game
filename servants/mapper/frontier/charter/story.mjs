@@ -1,3 +1,4 @@
+import {again,markVisit} from './secondhand.mjs'
 import {freight} from './cargo.mjs'
 import {shafts,aquifer} from './water.mjs'
 import {outfit,warehouse} from './yardage.mjs'
@@ -106,12 +107,16 @@ export function reconcile(session,r,change={}){
   order(x,change)
   charges(x,change)
   updateWatch(x,change)
+  markVisit(x)
   aside(x,change)
 }
 export function bind(session,r){
   if(!session.root.charter)return
   const {applied,entered,charges,visit:v,api}=session
-  session.sideLine=(source,line,node,shut)=>freight(session,source,line,node,shut)
+  session.sideLine=(source,line,node,shut)=>{
+    const offer=freight(session,source,line,node,shut)
+    return again(session,source,offer||line,node,shut)||offer
+  }
   session.chamberTime=breathe(session,r)
   session.charterLine=(id,key,source)=>{
     if(v.flags.signed)return sequence(view(session,r),key)

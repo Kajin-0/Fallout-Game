@@ -319,5 +319,19 @@ exports.legs=function({ctx,n,reset,p,assert,pass,here,use,exit,save,trip,show,re
       pass('Janie to Bertie. Both actual tills, carried item and receipt across restart.')
     }
   }
-  return {klamath,den,hills,reno,depot,navarro,shipment}
+  const toast=async()=>{
+    const first=read().field.visit
+    assert.equal(first.here,'supper')
+    assert(first.flags['unload-cart-toast'])
+    assert(!first.rewards['errand-m-bertie'])
+    await exit('barn','barn')
+    await exit('supper','supper')
+    await field().inside('shop')
+    await use('m-bertie','Settle that','#tongs','Wait for him','Leave')
+    const end=await save('tooth')
+    assert(end.field.visit.rewards['errand-m-bertie'])
+    assert.equal(end.field.visit.regions.supper.visits,first.regions.supper.visits+1)
+    pass('Bertie remembers delivery after leaving the street, no reload credit.')
+  }
+  return {klamath,den,hills,reno,depot,navarro,shipment,toast}
 }

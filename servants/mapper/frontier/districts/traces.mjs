@@ -23,8 +23,8 @@ export const traces=[
   ['siding','lift','r-bell','old-cast-bootprint',33,62,.76]
 ]
 
-export function aftermath(root){
-  for(const [map,key,flag,proto,dx,dy,scale,offset,before] of traces){
+export function aftermath(root,marks=traces){
+  for(const [map,key,flag,proto,dx,dy,scale,offset,before] of marks){
     const m=root.maps.find(m=>m.id===map)
     const base=m.objects.find(o=>o.id===key)
     const o={id:'trace-'+flag,x:base.x+dx,y:base.y+dy,proto,...flat,scale}

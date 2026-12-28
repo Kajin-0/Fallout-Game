@@ -37,8 +37,9 @@ const {auditBackRooms,auditShelves,auditShops}=await import('./test_backrooms.mj
 auditBackRooms(root,reg)
 auditShelves(root)
 auditShops(root,reg)
-const {auditTrade}=await import('./test_carry.mjs')
+const {auditTrade,auditReturns}=await import('./test_carry.mjs')
 auditTrade(root)
+auditReturns(root)
 const postIds=Object.keys(posts)
 for(const k of postIds){
   const m=X.page(decoded,posts[k])

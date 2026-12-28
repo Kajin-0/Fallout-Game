@@ -74,3 +74,54 @@ export function auditTrade(root){
   }
   console.log('PASS trade · 12 shipping lanes, 24 shop counter transfers, refusals and conservation')
 }
+
+import {encounters,markVisit} from './frontier/charter/secondhand.mjs'
+import {apply} from './ledger.mjs'
+import {validFlags} from './content.mjs'
+export function auditReturns(root){
+  assert.equal(new Set(encounters.map(row=>row.id)).size,30)
+  const locations=new Set()
+  let count=0
+  for(const row of encounters){
+    const m=root.maps.find(m=>m.id===row.map),a=m.actors.find(k=>k.id===row.id)
+    locations.add(m.site)
+    const x=clerk(root,{maxHP:60,bag:{meatJerky:2,mutatedFruit:3}})
+    x.at(m.site,m.id)
+    const d=root.dialogues[a.dialogue],s=x.session
+    const key=entry(s,d)
+    const line=d.charter&&s.charterLine(a.dialogue,key,a)||response(s,d,key)
+    const get=()=>s.sideLine(a,line,null,false)?.choices.find(c=>c.next==='errand')
+    const {v,f}=x
+    const place=v.regions[m.id]={visits:1}
+    f[row.need]=row.equals??true
+    markVisit(x)
+    assert(!get())
+    v.seen[a.id]=92
+    assert(!get())
+    // Unloading/reloading in place is not a new visit.
+    f[row.stamp]=JSON.parse(JSON.stringify(f))[row.stamp]
+    markVisit(x)
+    assert(!get())
+    ++place.visits
+    assert(get(),row.id)
+    v.deaths[row.id]=true
+    assert(!get())
+    delete v.deaths[row.id]
+    if(row.equals){
+      f[row.need]='dace'
+      assert(!get())
+      f[row.need]=row.equals
+    }
+    const dialog=s.sideLine(a,null,'errand',false)
+    assert.equal(dialog.text,row.scene)
+    assert(!dialog.choices[1].apply)
+    const effect=dialog.choices[0].apply
+    assert(apply(s,effect))
+    assert(!get())
+    assert.equal(s.sideLine(a,null,'errand-paid',false).text,row.answer)
+    assert.throws(()=>apply(s,effect),/settled/)
+    assert(v.rewards[row.flag]&&f[row.flag]&&validFlags(f))
+    count++
+  }
+  console.log('PASS returns ·',count,'local responses in',locations.size,'regions, no first visit, reload, death or second award')
+}
