@@ -134,6 +134,7 @@ function registeredCast(data){
  const fitted=new Set(['Vault','Jacket','Leather','Metal','Combat','Peasant']);
  const steps=new WeakMap();
  function fleeing(t,a,u,distance){
+  if(t.roadDog)return yardDog.flight(t,a,u,distance,retreats.has(a)||t.escape?.seg===a);
   if(!fitted.has(t.skin))return;
   if((!retreats.has(a)&&t.escape?.seg!==a)||reduced||t.dead||t.ko||t.prone||
      t.slow||t.downed||t===state.companion){steps.delete(t);return}
@@ -163,8 +164,13 @@ function registeredCast(data){
   return {pose:k,x:v.x,y:v.y};
  }
  function shelter(t,action){
-  if(fitted.has(t.skin)){
-   if(action)retreats.add(action);
+  if(t.roadDog||fitted.has(t.skin)){
+   if(action){
+    retreats.add(action);
+    // At the exact hex boundary the NPC step counter is cleared.
+    // Hold the native pad contact into the next registered retreat.
+    if(t.roadDog)yardDog.flight(t,action,0,0,true);
+   }
    return;
   }
   const k=escaping(t);

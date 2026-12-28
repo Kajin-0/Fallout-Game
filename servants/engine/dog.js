@@ -144,11 +144,33 @@ const yardDog = (() => {
     }
   }
 
-  function sample(d) {
+  // Road animals retreat on the existing bystander turn, which owns
+  // location and AP. Key the native eight poses to distance like the
+  // courtyard animal. Never change a movingPose, collision or save.
+  const flights=new WeakMap();
+  function flight(d,a,u,distance,retreat){
+    if(!retreat||reduced||d.dead||d.ko||d.slow||d.downed||d.prone){
+      flights.delete(d);
+      return;
+    }
+    const prev=flights.get(d);
+    const turn=prev?.a===a?prev.u:0;
+    const cycles=distance/(scale()*dogAtlas.stride.run);
+    const phase=((prev?.phase||0)+Math.max(0,u-turn)*cycles)%1;
+    const key=Math.round(phase*8);
+    const delta=limit((key/8-phase)/Math.max(cycles,.001),-u,1-u);
+    flights.set(d,{a,u,phase,key:key%8,dx:(a.to.x-a.from.x)*delta,dy:(a.to.y-a.from.y)*delta});
+  }
+  function sample(d,footprint=false) {
     // A road animal uses its own combatant and grid, never the save slot
     // of the Courtyard dog. Share the original atlas and physical scale.
     if(d.roadDog){
-      const moving=d.movingPose&&!d.dead
+      const moving=d.movingPose&&!d.dead;
+      const run=flights.get(d);
+      if(run&&!d.dead&&!footprint&&!reduced&&!(d.hitT>0)&&
+         (run.a===state.combat.action||run.a===d.escape?.seg)){
+        return ['run',run.key,d.x+run.dx,d.y+run.dy];
+      }
       return [moving?'walk':'idle',moving?(d.movingPose-1)%8:d.dead||reduced?0:Math.floor(now*4)%8,d.x,d.y]
     }
     if (d.dead || (inBattle()&&!d.fleeSteps) || (reduced && d.clip==='idle')) return ['idle',0,d.x,d.y];
@@ -173,7 +195,7 @@ const yardDog = (() => {
   }
   function bounds(d=here()){
     if(!d)return;
-    const [clip,key,x,y]=sample(d), k=scale()/dogAtlas.ppm;
+    const [clip,key,x,y]=sample(d,true), k=scale()/dogAtlas.ppm;
     const [,,w,h,ox,oy]=dogAtlas.frames[clip][key][d.dir][0];
     return d.dead?[x-w*k/2,y-h*k*.55,w*k,h*k*.8]:[x-ox*k,y-oy*k,w*k,h*k];
   }
@@ -217,5 +239,5 @@ const yardDog = (() => {
       ctx.restore();
     }});
   }
-  return {load,page:()=>sheet,enter,tick,enqueue,sample,here,moving:()=>!!(here()?.step),occupies,react,stay,interact,examine,silhouette,marker,bounds,aim};
+  return {load,page:()=>sheet,enter,tick,enqueue,sample,flight,here,moving:()=>!!(here()?.step),occupies,react,stay,interact,examine,silhouette,marker,bounds,aim};
 })();
