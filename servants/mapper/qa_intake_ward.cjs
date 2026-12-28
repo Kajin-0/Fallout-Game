@@ -3,7 +3,7 @@
 const {boot}=require('./checks.cjs')
 const {district}=require('./district_driver.cjs')
 const {create}=require('./intake_driver.cjs')
-boot(async({p,pass,assert})=>{
+boot(async({p,pass,assert,snap})=>{
   const d=await district(p)
   const press=selector=>d.f.locator(selector).first().click()
   async function portrait(){
@@ -44,4 +44,30 @@ boot(async({p,pass,assert})=>{
   await d.cross(615,874,'outerCourtyard')
   assert.deepEqual(await d.ev(()=>[state.profile.name,state.appearance]),['Reed',start.appearance])
   pass('Cross the Stacks exit to reach housing, then deliberately return and enter the Courtyard')
+  // Optional import from a real Annex save. Working hotspots alone
+  // do not establish that the indoor painter submitted the scenery.
+  if(process.env.GATE_ANNEX_SAVE){
+    await p.keyboard.press('F7')
+    await p.locator('#source').setInputFiles(process.env.GATE_ANNEX_SAVE)
+    await p.locator('#saves').waitFor({state:'hidden'})
+    const q=await district(p)
+    await q.still()
+    const stats=await q.ev(()=>{
+      if(ACTIVE_ZONE_ID!=='processingAnnex'||!state.room)throw Error('Expected Annex save')
+      const m=SERVANTS_ZONES.processingAnnex.mapper,enqueue=m.enqueue
+      let painted=0
+      m.enqueue=(list,...args)=>{
+        enqueue(list,...args)
+        for(const item of list)if(item.entry){
+          const draw=item.draw
+          item.draw=()=>{painted++;draw()}
+        }
+      }
+      try{renderScene16()}finally{m.enqueue=enqueue}
+      return [painted,m.scene.groundObjects.length]
+    })
+    assert(stats[0]>0&&stats[0]===stats[1],'Annex scenery missing')
+    await snap('annex-interior')
+    pass('Imported Annex submits its physical fittings and walls',stats)
+  }
 },'frontier.html?m01=1')

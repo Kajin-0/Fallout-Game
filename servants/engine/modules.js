@@ -6675,7 +6675,14 @@ function renderScene16(dt=0){
  const cpAnnex=typeof companionPresentHere==='function'?companionPresentHere():null;
  const annexList=[{y:player.y,draw:()=>unit(player,0)}];
  if(cpAnnex)annexList.push({y:cpAnnex.y,draw:()=>drawHumanCombatant(cpAnnex,cpAnnex.x,cpAnnex.y,armorSize*(cpAnnex.scale||.9),false,false)});
- annexList.sort((a,b)=>a.y-b.y).forEach(v=>v.draw());
+ // The Mapper plate is just the floor. The old painted Annex
+ // already contains scenery and continues to use actor-only sorting.
+ const annex=window.SERVANTS_ZONES?.processingAnnex?.mapper;
+ if(annex){
+   annex.enqueue(annexList,ctx,player,dt);
+   annex.sort(annexList);
+ }else annexList.sort((a,b)=>a.y-b.y);
+ annexList.forEach(v=>v.draw());
  paintCombat();return;
  }
  const apron=window.SERVANTS_ZONES?.processingGate?.mapper;
