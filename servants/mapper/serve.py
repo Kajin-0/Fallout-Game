@@ -57,8 +57,10 @@ class MapperHandler(http.server.SimpleHTTPRequestHandler):
                 html = html.replace(b"<head>", b'<head><script src="art/dottie-private/manifest.js"></script>', 1)
             if (ROOT / "art/lenora-private/manifest.js").is_file() and (ROOT / "art/dialogue-private.webp").is_file():
                 html = html.replace(b"<head>", b'<head><script defer src="art/lenora-private/manifest.js"></script>', 1)
+            if (ROOT / "art/courier-private/manifest.js").is_file() and (ROOT / "art/dialogue-private.webp").is_file():
+                html = html.replace(b"<head>", b'<head><script defer src="art/courier-private/manifest.js"></script>', 1)
             if os.environ.get("BUZZER_R04_PREVIEW") == "1" and (ROOT / "art/buzzer-private/manifest.js").is_file() and (ROOT / "art/dialogue-private.webp").is_file():
-                html = html.replace(b"<head>", b'<head><script src="art/buzzer-private/manifest.js"></script>', 1)
+                html = html.replace(b"<head>", b'<head><script defer src="art/buzzer-private/manifest.js"></script>', 1)
             if (ROOT / "art/dialogue-private.webp").is_file():
                 html = html.replace(b"<head>", b'<head><meta name="dialogue-frame" content="art/dialogue-private.webp">', 1)
             if (ROOT / "mapper/album/frames.json").is_file():

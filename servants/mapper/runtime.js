@@ -149,6 +149,17 @@
   };
   const escape=text=>String(text??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   function tell(heading,title,copy,choices,kind='',back,actor,route){
+    const courier = window.SERVANTS_TALKING_HEADS?.['v26-buzzer'];
+    if (kind === 'dialogue' && route?.courier && courier?.version === 'r04-scripted' &&
+        courier.frame && courier.lit && !actor?.dead && !actor?.hostile &&
+        typeof window.speakFieldHead2274 === 'function') {
+      const line = courier.lines.find(item => item.id === route.courier);
+      if (line?.voice) {
+        const label = route.courier === 'collect' ? title : 'T-09';
+        return window.speakFieldHead2274(escape(heading),escape(label),copy,
+          choices.map(([label,...rest])=>[escape(label),...rest]),{id:'v26-buzzer'},line);
+      }
+    }
     // The wire and the key slot have multiple speakers. Only bind an exact
     // spoken quote on its recorded branch, retaining all silent status text.
     const bank = window.SERVANTS_TALKING_HEADS?.lenora;

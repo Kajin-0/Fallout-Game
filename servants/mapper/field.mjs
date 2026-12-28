@@ -1,4 +1,5 @@
 import {currentShift,tradingHours,present} from './rotations.mjs'
+import {courierTake} from './buzzer.mjs'
 import {response} from './frontier/modoc/response.mjs'
 // Contact is resolved only after the game finishes the walk to a legal
 // approach hex. All mutation goes to the visit or the live Servants state.
@@ -56,7 +57,7 @@ export function field(session){
     const words=timed?(session.root.charter?line.text+'\n\n'+notice:notice+'\n\n'+line.text):line.text
     const shift=actor&&currentShift(source,api.state.clockMin,session)
     const greeting=!node&&actor&&(session.account?.(source)||(present(actor,shift,session.zone.mapper.scene)?shift?.line:''))
-    api.show(actor?session.map.title+'  /  '+(source.role||'Local'):session.map.title,title,text(shut,greeting,words),options,'dialogue',undefined,actor,{id,node:key,quote:line.text})
+    api.show(actor?session.map.title+'  /  '+(source.role||'Local'):session.map.title,title,text(shut,greeting,words),options,'dialogue',undefined,actor,{id,node:key,quote:line.text,courier:courierTake(id,key,line.text)})
     if(line.pen)api.pen?.()
   }
   function trade(a,done=back){

@@ -52,7 +52,7 @@ Follow the [talking head production pipeline](docs/talking-heads.md) for every n
 
 For Councilor Halvorsen use V11.1's face, chin and neck with V11.2's shoulders and Council uniform (V11.3). Preserve the originals and keep the rejected V11.2 chin sculpt out of future builds.
 
-**Halvorsen and Dottie are the two mandatory production references.** Read the [workflow comparison and release checks](docs/talking-heads.md#mandatory-production-benchmarks) before choosing a renderer or revising a character. Preserve Halvorsen’s anatomical continuity, directed acting and playback discipline alongside Dottie’s distinctive likeness, fitted costume, readable silhouette and efficient rendering. Give each speaker a distinct posture, movement and voice. Latch is a secondary technical reference.
+**Halvorsen and Dottie are the two mandatory production references.** Read the [workflow comparison and release checks](docs/talking-heads.md#mandatory-production-benchmarks) before choosing a renderer or revising a character. Preserve Halvorsen’s anatomical continuity, directed acting and playback discipline alongside Dottie’s distinctive likeness, fitted costume, readable silhouette and efficient rendering. Give each speaker a distinct posture, movement and voice. Latch is a secondary technical reference. For mechanical characters also benchmark Buzzer R04, including the rigid parts, speech-driven grille, synchronized effects and extended listening loop.
 
 Build the head, neck, shoulders and visible upper body as deformable 3D geometry. Projected textures and separate room plates are useful. A static portrait or flat clothing cutout cannot stand in for the moving body. Demonstrate depth and attachment in matched views and motion.
 

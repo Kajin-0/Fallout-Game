@@ -183,9 +183,13 @@ The default pack excludes Latch. For a private media check only, set `LATCH_R08_
 
 Dottie R05 uses `g-dottie` in Gecko. Keep her collar goggles, five original voice takes and 241-frame silent listening loop together. Set `DOTTIE_R05_DIR` to the directory containing `frame.webp` and `review/` or use the standard Halvorsen R07 path above to detect the sibling `dottie-v2/r05` folder. The Frontier source server uses the ignored pack in `servants/art/dottie-private` with the shared hardware frame. Run `qa_dottie.cjs` against that server for playback checks.
 
-### Buzzer R04 · private preview only
+### Buzzer R04 · Vault 26 and Final Delivery
 
-T-09 is reserved for the [scripted introduction](story/03_ACT3_RENO_AND_VAULT26.md). There is no live encounter. Keep the approved performance separate from campaign dialogue. The ten recorded takes and scanner demonstration are preview material. Check every line against the script when implementing the encounter.
+Use T-09 as the mechanical performance and speed reference. Reuse the fitted rigid meshes and their pivots. Rasterize the exported triangles with the existing room plate, animate shutters, independent iris and lens controls, mailbox flag axle, cap, letter clamp and speaker louvers. Drive the grille from measured speech energy. Check movement and synchronized mechanical effects against the 72-second R04 listening loop at 624 × 320 and 24 fps. Keep the loop subject to mute, stop it during speech, and resume it at the end of a take.
+
+The live courier has four dedicated clips. Match exact resolved lines only on letters-sender and porch-hook. Preserve the collection box, return address, ordinary berth, one-day follow and all three outcomes. Leave the letter itself and all narration unspoken. Check test_buzzer.mjs, test_people.mjs and test_march.mjs.
+
+Run `python3 servants/tools/install_buzzer.py "$BUZZER_ROOT" "$GAME"` on a private staging copy before checksums. The inputs are r04/frame.webp, r04/review/{lit.png,idle.mp4} and live/delivery/{collect,name,return,letter}.mp4. Keep the scripted media in courier-private. Remove it and regenerate checksums to roll back to ordinary dialogue. All ten earlier demo lines and the diagnostic stay in the separate studio preview.
 
 Set `BUZZER_R04_DIR=$HOME/artifacts/Fallout-Game/buzzer/r04` explicitly for private pack tests. The default build skips this pack. Run `node servants/tools/qa_private_pack.cjs` to compare the eleven clips and listening loop against the originals. The 72-second listening loop includes mechanical effects. Only packs with `idleSound` enabled play loop audio, subject to global mute.
 
