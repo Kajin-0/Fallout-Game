@@ -38,7 +38,7 @@ export async function loadKit(options={}) {
   const catalog = await response.json()
   if(options.survey) {
     if(!supplement.ok)throw Error('This installation needs the local map import.')
-    const original=new URL(location.href).searchParams.has('original')
+    const original=options.original||new URL(location.href).searchParams.has('original')
     catalog.pieces=catalog.pieces.concat(finishes(catalog,await supplement.json(),original))
   }
   const reg = prototypes(catalog)

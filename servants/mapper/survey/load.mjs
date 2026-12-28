@@ -29,3 +29,17 @@ export async function readSite(request) {
   for(const n of neighbors)root.maps.push(...n.maps)
   return JSON.stringify(root)
 }
+
+// Do not fetch adjacent districts for a comparison, or use arbitrary paths
+// from an imported document. A title or shared map ID alone is not a match.
+export async function sourceLevel({source,level}){
+  const key='survey-'+source
+  if(!safe(key)||!Number.isInteger(level)||level<0||level>2)throw Error('Invalid survey level')
+  const id=key+'-'+level
+  const listed=(await registry()).find(site=>site.id===key)
+  if(!listed?.levels.includes(id))throw Error('No installed source for this floor.')
+  const root=await data('sites/'+key)
+  const page=root.maps.find(m=>m.id===id)
+  if(root.id!==key||page?.survey?.source!==source||page.survey.level!==level)throw Error('Survey level mismatch')
+  return page
+}

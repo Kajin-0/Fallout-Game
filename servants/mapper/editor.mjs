@@ -9,9 +9,11 @@ import {archive,regional} from './regional-store.mjs'
 import {materials,collection} from './frontier/districts/blocks.mjs'
 import {sections} from './survey/drafts.mjs'
 import {workspace} from './studio.mjs'
+import {comparison} from './survey/comparison.mjs'
 
 const $=id=>document.getElementById(id)
 const canvas=$('field')
+const reference=comparison($('compare'),render,toast)
 const params=new URL(location.href).searchParams
 const site=params.get('survey')
 const bound=params.get('edit')==='m01'
@@ -74,6 +76,11 @@ function render() {
   requestAnimationFrame(()=>{
     scheduled=false
     if(!visual)return
+    if(reference.image){
+      $('trace').hidden=true
+      view.render({...reference.image,selection:[],grid:ui.grid,cut:ui.cut,previewHour:ui.previewHour})
+      return
+    }
     const opts={scene,visual,...ui,debug:ui.debug?ui.mask:ui.mode==='spawn'}
     if (drag?.stroke) opts.stroke=drag.stroke
     if (drag?.moving) opts.ghosts=drag.moving.map(o=>W.describe(o,kit.reg,doc))
@@ -344,6 +351,7 @@ function install(next,active) {
   vault=archives.get(archiveKey(root))
   kit.reg=registry
   doc=map
+  reference.reset(map.survey)
   scene=compiled
   survey=D.survey(compiled)
   visual=picture
@@ -890,6 +898,7 @@ function help() {
     ['Copy / paste at pointer','Ctrl C / Ctrl V'],['Paths and sight','P'],['Regional desk and image export','F4'],
     ['Duplicate / delete','Ctrl D / Del'],['Undo / redo','Ctrl Z / Shift Ctrl Z'],['Save in browser','Ctrl S'],
     ['Open / export file','Ctrl O / Shift Ctrl S'],['Play or return','F5']]
+  if(!$('compare').hidden)keys.push(['Compare this floor with its unedited source','Hold F8'])
   show('Mapper shortcuts',keys.map(([title,combo])=>'<div class="line">'+title+'<kbd>'+combo+'</kbd></div>').join('')+
     '<p>Scroll to zoom about the pointer. F5 plays a temporary copy. In the separate game, F6 saves a journey and F7 opens its slots.</p>')
 }
@@ -941,6 +950,15 @@ function back() {
 function keydown(e) {
   const k=e.key.toLowerCase()
   if ($('dialog').open || !scene) return
+  if(k==='f8'&&$('session').hidden&&!$('compare').hidden){
+    e.preventDefault()
+    if(!e.repeat&&!drag&&visual)reference.press(doc.survey)
+    return
+  }
+  if(reference.active){
+    if(k==='escape')reference.release()
+    return
+  }
   if (k==='f5') {
     e.preventDefault()
     if (!e.repeat) $('session').hidden?play():back()
@@ -1019,6 +1037,21 @@ function bind() {
     in:()=>{view.zoom(view.cam.zoom*1.2);render()},out:()=>{view.zoom(view.cam.zoom/1.2);render()},
     percent:()=>{view.zoom(1);render()},fit:()=>{view.fit(doc);render()}
   })) on(id,fn)
+  const compare=$('compare')
+  compare.onpointerdown=e=>{
+    if(e.button!==0||drag||!visual)return
+    e.preventDefault()
+    compare.setPointerCapture(e.pointerId)
+    reference.press(doc.survey)
+  }
+  compare.onpointerup=compare.onlostpointercapture=compare.onpointercancel=reference.release
+  window.addEventListener('pointerdown',e=>{
+    if(reference.active&&e.target!==compare){
+      e.stopPropagation()
+      e.preventDefault()
+      reference.release()
+    }
+  },true)
   canvas.onpointerdown=start
   canvas.onpointermove=move
   canvas.onpointerup=finish
@@ -1027,14 +1060,18 @@ function bind() {
   canvas.oncontextmenu=e=>{e.preventDefault();selectMode('select')}
   canvas.addEventListener('wheel',e=>{
     e.preventDefault()
+    if(reference.active)return
     const local=view.local(e)
     view.zoom(view.cam.zoom*Math.exp(-W.clamp(e.deltaY,-220,220)*.0018),local)
     mouse={...W.ground(view.cam,local),free:e.altKey||!ui.snap}
     render()
   },{passive:false})
   window.addEventListener('keydown',keydown)
-  window.addEventListener('keyup',e=>{if(e.key===' '){space=false;render()}})
-  window.addEventListener('blur',()=>{space=false;drag=null;mouse=null;render()})
+  window.addEventListener('keyup',e=>{
+    if(e.key==='F8')reference.release()
+    if(e.key===' '){space=false;render()}
+  })
+  window.addEventListener('blur',()=>{reference.release();space=false;drag=null;mouse=null;render()})
   new ResizeObserver(()=>{view.fit(doc);render()}).observe(canvas)
 }
 

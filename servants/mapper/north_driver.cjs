@@ -87,7 +87,7 @@ function north(ctx,page=ctx.p,track=console.log){
     await io.use('fitch')
     await show('examiner')
     await io.pick('who signed')
-    await io.pick('keep the signed carbon')
+    await io.pick('signed carbon')
     await io.pick('Leave him')
     await io.idle()
     assert.equal((await io.read()).keys.carbon,1,'Fitch gave you the sheet before the imprint')
