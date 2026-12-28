@@ -31,14 +31,15 @@ function earth(image,rgba) {
 
 export async function loadKit(options={}) {
   const root = new URL('kit/',import.meta.url)
-  const response = await fetch(new URL('catalog.json',root))
+  const [response,supplement] = await Promise.all([
+    fetch(new URL('catalog.json',root)),
+    options.survey&&fetch(new URL('survey/pieces.json',root))])
   if (!response.ok) throw Error('Kit missing. Run the local Map.zip importer first.')
   const catalog = await response.json()
   if(options.survey) {
-    const response=await fetch(new URL('survey/pieces.json',root))
-    if(!response.ok)throw Error('This installation needs the local map import.')
+    if(!supplement.ok)throw Error('This installation needs the local map import.')
     const original=new URL(location.href).searchParams.has('original')
-    catalog.pieces=catalog.pieces.concat(finishes(catalog,await response.json(),original))
+    catalog.pieces=catalog.pieces.concat(finishes(catalog,await supplement.json(),original))
   }
   const reg = prototypes(catalog)
   preparedKit(reg,root,catalog.charterHash)
@@ -126,7 +127,22 @@ export async function loadKit(options={}) {
         }
         return ink
       }}
-  },options)
+  },options.survey?{lanes:24,...options}:options)
+  if(options.survey){
+    // Keep all cuts from a source page together. A busy street can touch
+    // hundreds of cuts, well beyond the number of sheets kept decoded.
+    const prepare=cache.prepare
+    cache.prepare=ids=>{
+      if(ids.length<48)return prepare(ids)
+      const banks=new Map()
+      for(const key of ids){
+        const name=reg.get(key)?.sheet?.[0]||''
+        if(!banks.has(name))banks.set(name,[])
+        banks.get(name).push(key)
+      }
+      return prepare([...banks.values()].flat())
+    }
+  }
   if(!options.lazy)await cache.prepare([...reg.keys()])
   return {reg,catalog,...cache,stats:()=>({...cache.stats(),sources:sources.stats()})}
 }

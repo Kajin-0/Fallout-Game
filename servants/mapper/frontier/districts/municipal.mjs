@@ -108,6 +108,13 @@ function fixPosts(z,m,scene){
   m.ambient=()=>({minute:state.clockMin,flags:state.story?.townWorks||{}})
   const hidden=m.hidden
   m.hidden=t=>{
+    // The outdoor bar sign and vault portal hang on the facade. The
+    // roof tile covers the anchor, not the sign painted on the street.
+    // The ordinary approach, reach and clearance checks still apply.
+    if(scene.map.survey&&t?.goal&&t.subject){
+      const part=scene.ids.get(t.subject)?.o
+      if(part?.counter==='spittoonDoor'||part?.counter==='vault8Gate')return false
+    }
     if(!scene.map.survey&&t?.id==='stampPress')return (m.reveal.get('field')??0)<.18
     if(t?.kind==='prop'&&t.zoneId==='outerCourtyard'&&!t.goal)return false
     if(t?.goal&&scene.ids.get(t.subject)?.o.onRoof)return (m.reveal.get(scene.ids.get(t.subject).group)??0)>.8

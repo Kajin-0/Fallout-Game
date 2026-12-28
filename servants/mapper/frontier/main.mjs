@@ -465,6 +465,12 @@ async function start(){
   if(survey)outdoors((await import('../survey/edition.mjs')).earlier(root),kit.reg)
   timing?.mark('catalog and regions',begin)
   chart.warm()
+  if(survey){
+    // The city desk needs the same set in installTown. Overlap local
+    // decodes with frame startup. prepare() joins in-flight requests,
+    // handles missing art on demand and never starts a second simulation.
+    kit.prepare(root.maps.filter(m=>m.district).flatMap(m=>X.manifest(m,kit.reg).pieces)).catch(()=>{})
+  }
   await resume()
   if(dev){
     app.testWire=()=>{

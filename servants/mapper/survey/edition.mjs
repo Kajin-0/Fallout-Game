@@ -17,6 +17,15 @@ export function edition(stock,reg,patch,document){
       return p
     })
     ensure(!pairs.size,'Unknown district binding')
+    for(const {parent,path} of patch.paths||[]){
+      const i=maps.findIndex(m=>m.id===parent),m=maps[i]
+      const site=stock.routes.sites[m?.site]
+      const to=patch.added?.find(a=>a.id===path.to&&a.site===m?.site)
+      ensure(site?.find&&site.map===parent&&!m.district&&to&&
+        to.exits.some(q=>q.id===path.target&&q.to===parent&&q.target===path.id)&&
+        Number.isInteger(path.minutes)&&path.minutes>0,'Invalid trail return on '+parent)
+      maps[i]={...m,exits:[...m.exits,path]}
+    }
     for(const m of patch.added||[]){
       ensure(m.survey&&!m.district&&stock.routes.sites[m.site]&&m.exits.length&&
         m.exits.every(e=>[...maps,...patch.added].some(p=>p.id===e.to&&p.site===m.site&&

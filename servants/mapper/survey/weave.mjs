@@ -15,7 +15,7 @@ X.ensure(createHash('sha256').update(original).digest('hex')===hash,'Check the o
 const reg=W.prototypes({...catalog,pieces:catalog.pieces.concat(get('survey/pieces'))})
 const root=X.decode(String(original),reg)
 const plans=JSON.parse(readFileSync(planPath))
-const delta={version:1,stock:hash,pages:[],added:[]},log={}
+const delta={version:1,stock:hash,pages:[],added:[],paths:[]},log={}
 // A side passage is always reciprocal, within the same settlement and
 // downstream of a real campaign entrance. No new public travel landings.
 const extensions=new Set()
@@ -31,10 +31,20 @@ for(const [key,v] of Object.entries(plans))if(v.extension){
 for(const [key,v] of Object.entries(plans))if(v.extension){
   for(const [i,[parent,from,to,minutes=2]] of v.extension.links.entries()){
     const target=X.page(root,parent)
-    X.ensure(plans[parent]&&target?.site===v.extension.site&&!target.district,'Unsafe link to '+parent)
+    X.ensure(target?.site===v.extension.site&&!target.district,'Unsafe link to '+parent)
     const id='way-'+key+'-'+i,back='return-'+i
-    X.link(root,{map:parent,id,cell:from},{map:key,id:back,cell:to},{minutes})
-    plans[parent].exits[id]=from
+    const [path]=X.link(root,{map:parent,id,cell:from},{map:key,id:back,cell:to},{minutes})
+    if(plans[parent])plans[parent].exits[id]=from
+    else {
+      // A discovered trailhead keeps its existing plan and mechanics.
+      // Its only delta is a walkable returnable spur. Never alter roads.
+      const site=root.routes.sites[target.site],s=W.compile(target,reg)
+      const c=s.byHex.get(String(from))
+      X.ensure(site.find&&site.map===parent&&c&&s.cells.includes(c)&&c.near.length>=3&&
+        !W.occupancy(s,target.actors).has(c)&&!target.exits.some(q=>q!==path&&String(q.cell)===String(from)),
+        'No free trailhead at '+parent+' '+from)
+      delta.paths.push({parent,path})
+    }
     v.exits[back]=to
   }
 }

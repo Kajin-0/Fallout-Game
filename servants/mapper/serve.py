@@ -111,6 +111,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kit", type=Path, required=True)
     parser.add_argument("--port", type=int, default=8174)
+    parser.add_argument("--m01", action="store_true", help="Play the surveyed campaign in separate slots")
+    parser.add_argument("--edit-m01", action="store_true", help="Open the surveyed project")
+    parser.add_argument("--survey", action="store_true", help="Open the developer location index")
     parser.add_argument("--game", action="store_true", help="Open Dry Wells directly")
     parser.add_argument("--f06", action="store_true", help="Play From Servitude to Sovereignty")
     parser.add_argument("--edit-f06", action="store_true", help="Open the Charter project")
@@ -121,6 +124,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if not (args.kit / "catalog.json").is_file():
         parser.error("Point --kit at the output of import_kit.py build")
+    if (args.m01 or args.edit_m01 or args.survey) and not (args.kit / "survey/index.json").is_file():
+        parser.error("This installation needs the local M01 survey.")
     with Server(("127.0.0.1", args.port), MapperHandler) as httpd:
         httpd.kit = args.kit.resolve()
         index = ROOT.parent / "ART-ALIASES.json"
@@ -138,7 +143,13 @@ if __name__ == "__main__":
         title = "Dry Wells" if args.game else "World Mapper"
         if args.frontier:
             title, httpd.entry = "The Northern Frontier", "/mapper/frontier.html"
-        if args.f06:
+        if args.m01:
+            title, httpd.entry = "Servants of the Gate · M01", "/mapper/frontier.html?m01=1"
+        elif args.edit_m01:
+            title, httpd.entry = "World Mapper · M01", "/mapper/?edit=m01"
+        elif args.survey:
+            title, httpd.entry = "World Mapper · Developer access", "/mapper/survey.html"
+        elif args.f06:
             title, httpd.entry = "From Servitude to Sovereignty", "/mapper/frontier.html?f06=1"
         elif args.edit_f06:
             title, httpd.entry = "World Mapper · F06", "/mapper/?edit=f06"
