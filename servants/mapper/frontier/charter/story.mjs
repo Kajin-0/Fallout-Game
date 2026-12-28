@@ -6,7 +6,7 @@ import {settlementScenes,consent,desk,kitchen,train} from './settle.mjs'
 import {after as sequence} from './plates.mjs'
 import {electricity} from './current.mjs'
 import {basement,losses} from './under.mjs'
-import {controller,orders} from './control.mjs'
+import {controller,orders,cutoffs,detailOrder} from './control.mjs'
 import {admissions} from './admissions.mjs'
 import {deeds,recordPapers,breathe} from './deeds.mjs'
 import {escrow,finishNight} from './escrow.mjs'
@@ -22,7 +22,7 @@ import {announce} from '../almanac.mjs'
 export const scenes={
   ...gates,...bench,
   ...portions,...settlementScenes,
-  ...electricity,...basement,...controller,
+  ...electricity,...basement,...controller,...cutoffs,
   ...gold,...yard,...streetlife,...escrow,...admissions,...deeds,
   'r-haul':({f,e})=>close(f.weighed&&e.cass?'The driver leaves a place for you on the southern trucks.':
     'Cassidy Caravans buys by weight. You can try the scale at the boarding ramp without buying a ticket.')
@@ -77,6 +77,7 @@ export function reconcile(session,r,change={}){
   recordPapers(x,change)
   losses(x,change)
   orders(x,change)
+  detailOrder(x,change)
   consent(x,change)
   order(x,change)
   charges(x,change)

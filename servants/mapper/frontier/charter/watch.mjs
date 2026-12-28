@@ -78,13 +78,16 @@ export const danger=x=>!x.f['bridge-held']&&!x.f.converted&&!x.f.surrendered&&!x
 export function manual(x){
   const {r,e,s,t,f,api}=x
   const id=danger(x)
-  if(!id||e.dispatch||!f.reader||f['v-cede'])return
+  if(!id||e.dispatch||!f.reader)return
   // The holder can break a stay, not recall one. Cession has no
   // ordinary lien deadline left, but the emergency handle is live.
-  if(!x.f['v-cede'])delete e.hold
+  delete e.hold
   e.first=s.clockMin
   e.manual=id
   sync(r,s.clockMin)
+  // The local first unit remains launched. The lien prevents an
+  // automatic follow-up without a tenant. A mere stay cannot do so.
+  if(f['v-cede'])e.hold=true
   t.manual_release=id
   api.note('Emergency handle · '+id+'. Smoke from the Stacks.')
 }

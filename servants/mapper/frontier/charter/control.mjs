@@ -122,3 +122,49 @@ export function orders(x,delta){
   }
   if(delta.served)t.notice_served=f.endorsed
 }
+
+// The four returns can be worked in any order. The yard indicators and
+// the starter read the same circuits. A local cut never earns road time.
+const lamps={gecko:'NORTH',den:'HOUSE',klamath:'ORE',uplink:'MASTER'}
+const leads=Object.keys(lamps)
+export function returns(x,node,source,id){
+  const {f,k,r,skill,api}=x
+  const part=id.slice('governor-trip-'.length)
+  if(f.quiet||f.served||f.coupled||f.converted)return close('The collar has dropped clear of the drawbar.')
+  if(f.operation!=='D'||!three(x))return close('There’s an emergency handle at the end of the rail. It bypasses the shields.')
+  if(r.relays[part]||f['off-'+part])return close('The lamp reads OUT. Air comes through the hole in the shield.')
+  const circuits=feeds(x),surge=circuits.length<=2
+  const grace=!!(f['bailiff-free']&&!f.salute)
+  const free=grace||f.oath&&!f.struck
+  const hard=f.barrier===part
+  const heat=(hard?8:4)*(surge?2:1)
+  const work=(label,mode,dam=0)=>{
+    const strikes=mode==='fire'
+    const awakened=!!(f.struck||strikes||!f.oath)
+    const next=leads.find(p=>p!==part&&circuits.includes(p))
+    const gate=next&&awakened
+    return act(label,{['off-'+part]:mode,barrier:gate?next:false,struck:awakened,
+      ...grace&&{salute:true},...gate&&!f.spared&&{['guard-'+next]:true},
+      ...strikes&&{'shot-breaker':part}},null,{harm:dam,
+      note:gate?'Canister under '+lamps[next]+'. '+(surge?'Two arms winding up.':'Keep behind the rail.'):
+        next?'The glass opens. No fire order.':'No reinforcement line. The Chief still has fuel. Cut the coupler.'})
+  }
+  return say(text('Return · '+lamps[part]+'  /  '+circuits.length+' shutters. The cutout arm is pinned.',
+    grace?'“UNIT BAILIFF-7. ACCOUNT CURRENT. STAND BY.” The camera bows once.':
+      free?'“TENANT.” The flamer stays up. It’s watching your gun.':
+      (hard?'Canister under the footboard. ':'')+(surge?'Two flamer heads coming round.':'The cab whistles once before each sweep.'),
+    keyholder(x)?'The command key opens the console to the east. It won’t stop a flame.':'The coupling is behind the last shutter.'),
+    work('Stand on the contact and pull.'+(free?'':' Lose '+heat+' HP.'),'hand',free?0:heat),
+    skill('repair',51)&&work('Lift the pin from inside the casing. [Repair]','tool'),
+    !hard&&skill('sneak',44)&&work('Slip round the shield. Pull from below.','low'),
+    api.readyRound?.()&&work('Shoot the lens from cover. Spend one round.','fire'),
+    exit('Wait for the whistle.'))
+}
+export const cutoffs=Object.fromEntries(leads.map(k=>['governor-trip-'+k,returns]))
+export function detailOrder({f,api},change){
+  if(change['shot-breaker'])api.spendRound()
+  // A summoned rifleman stays on his post until cut or served. Visibility
+  // and the normal attack pass still decide whether he can open fire.
+  for(const id of leads)if(f['guard-'+id]&&(f['off-'+id]||f.coupled||f.served||f.spared||f.quiet))
+    f['guard-'+id]=false
+}

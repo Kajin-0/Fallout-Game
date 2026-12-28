@@ -78,6 +78,40 @@ for(const [brake,wrong] of [[false,true],[true,false]]){
   }
 }
 console.log('PASS IV-C manual start, brake, clinic battery, lasting injury, no automatic oath, train after clean totals.')
+{
+  const x=line()
+  x.k.notice=x.k.carbon=1
+  x.d.fitch=true
+  x.click('scales-brass','Authenticate')
+  x.click('paygate-wages','Buy the change')
+  x.click('spans-lever','hostage')
+  x.click('spans-slot','Refuse')
+  x.click('service','Roadside','Give them time','Slide in')
+  assert(x.f.spared&&!x.f['guard-loss']&&!x.k.notice&&x.k.stamped)
+  x.click('governor-wall','Take control','Disable')
+  assert(x.f.captured&&standing(x).chief)
+}
+{
+  const x=line()
+  x.d.voss=true
+  x.click('paygate-wages','Buy the change')
+  x.click('spans-lever','hostage')
+  assert(!x.line('spans-slot').choices.some(c=>c.label.includes('Offer')))
+  x.click('spans-slot','Refuse')
+  const legs=feeds(x)
+  for(const [i,id] of legs.entries()){
+    assert(!x.line('governor-engine').choices.some(c=>c.label.includes('Cut the Chief')))
+    x.click('governor-trip-'+id,'pull')
+    assert.equal(feeds(x).length,legs.length-i-1)
+  }
+  assert(!Object.values(x.r.relays).some(Boolean))
+  assert(x.s.hp<55&&!Object.entries(x.f).some(([id,v])=>id.startsWith('guard-')&&v))
+  x.click('governor-engine','Cut the Chief')
+  x.click('governor-wall','Take control','Disable')
+  x.click('governor-wall','Replace')
+  verify(x,'D','chief')
+}
+console.log('PASS Dead writer with certified sample, guard surrender, four local disconnections, no key required for capture.')
 function command(x){
   x.click('paygate-wages','Buy the change')
   x.click('spans-lever','hostage')

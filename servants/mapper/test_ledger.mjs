@@ -56,6 +56,7 @@ for(const a of ['page','link','blow','jam','sign','cede']){
     assert(c&&apply(x.session,c.apply))
     assert(!pull(x,a,b))
     const taps=[a,b],jam=taps.includes('jam'),ceded=taps.includes('cede')
+    assert.equal(!!k.command,taps.includes('sign'))
     assert.equal(!!k.folio,taps.includes('page')&&!jam)
     assert.equal(!!f['v-link'],taps.includes('link'))
     assert.equal(!!r.relays.uplink,jam||taps.includes('blow'))

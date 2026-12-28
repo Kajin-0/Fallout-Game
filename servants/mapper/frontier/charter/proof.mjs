@@ -30,7 +30,7 @@ export function verifyCourse(record){
   if(a||b)ensure(pair(a,b)&&f['v-read']&&v.rewards['v-pulled'],'Tampered work drum')
   ensure(!!f['v-cede']===has('cede')&&!!f['v-sign']===has('sign')&&!!f['v-link']===has('link')&&
     !!f['v-jam']===has('jam')&&!!f['v-destroy']===(has('blow')||has('jam')),'Contradictory drum settings')
-  if(has('cede'))ensure(!f['pod-dead']&&(!e.lienEnded||f['free-pod']&&e.isolated&&e.lienEnded>=e.securedAt)&&e.hold&&!e.dispatch,'No suspended lien')
+  if(has('cede'))ensure(!f['pod-dead']&&(!e.lienEnded||f['free-pod']&&e.isolated&&e.lienEnded>=e.securedAt)&&e.hold&&(!e.dispatch||e.manual&&e.first>=r.work.vault),'No suspended lien')
   if(f['v-destroy'])ensure(r.relays?.uplink,'Live uplink')
   if(k.folio||t.v26_halvorsen_page)ensure(has('page')&&!has('jam')&&!f.ejected&&f.page,'Missing original punch')
   if(f['return-die']||t.v26_counterfoil||k.counterfoil)ensure(districtCase(v)&&t.v26_counterfoil&&f['return-die']&&

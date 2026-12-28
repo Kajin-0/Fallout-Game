@@ -123,7 +123,15 @@ function seal(x,key){
     f['v-cede']?'After isolation you can take Maren off the machine without starting a release.':'The valve telephone still works.'),
     end(x,'C','Seal the breaker. Leave the Chief on the wrong side of the ditch.',{stop:'island'}),exit())
 }
+function stamp({k,f,d}){
+  if(f['fitch-mark'])return close('Ink in the corners. The embossed curve ends just where his signature begins.')
+  return say(text('The voice from the booth is behind two layers of iron. “I can certify a hand, not the date on a death claim.”',
+    !k.carbon?'They want a signed copy.':'No room left on the strip except for a thumb mark.'),
+    k.carbon&&act(d.fitch?'Authenticate the dead examiner’s signature.':'Match this signature against your book.',{'fitch-mark':true},null,{note:'Fitch’s existing signature certified by the road notary.'}),
+    exit())
+}
 export const electricity={
+  'scales-brass':stamp,
   'stones-alarm':socket,'downpipe-valve':run,'downpipe-steps':run,'downpipe-relay':run,
   'ceramics-riser':feeder,...Object.fromEntries(live.map(id=>['ceramics-'+id,feeder])),
   'accumulator-whistle':wheel,'accumulator-wheel':wheel,'accumulator-order':notice,

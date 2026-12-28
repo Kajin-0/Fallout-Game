@@ -210,6 +210,7 @@ export function recordPapers(x,change){
     t.v26_uplink_blown=!!f['v-destroy']
     t.v26_linked=!!f['v-link']
     t.v26_cosigner=f['v-sign']
+    if(t.v26_cosigner)k.command=1
   }
   if(change['return-die']){
     t.v26_counterfoil=true

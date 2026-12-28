@@ -47,6 +47,8 @@ export function homecoming(root,reg,link){
 
   const district=quarter(root,reg,'city',link)
   const {lane,hall,way}=district
+  district.amend('scales').task('brass','Scale printer · Toll notary',
+    'A steel tube from the imprint roller goes through the wall of the tollbooth. A row of signatures, most of them crossed off.','Call')
   const g=lane('stones','Vault City · The waiting line',{surface:'public',main:11})
   g.block('kettle','mess',-3,4)
   g.block('watch','guard',8,5)
@@ -212,6 +214,16 @@ export function homecoming(root,reg,link){
       faction:'underwriters',onDeath:{set:{'beatrice-dead':true}}})
   chief.talk('merc-detail','Guardsman','Guild detail','Combat',3.37,10.59,
     'His hand is shading his eyes.',{...sentry,when:no('spared')})
+  // The Chief is physically bolted down. A corresponding foreman can
+  // come through each still-powered gate when a different return trips.
+  for(const [id,text,u,v,a,z] of [
+    ['gecko','NORTH',-.45,5.27,.45,5.76],['den','HOUSE',4.15,5.6,4.51,7.47],
+    ['klamath','ORE',5.55,12.35,7.06,10.85],['uplink','MASTER',1.76,12.67,3.9,12.62]
+  ]){
+    chief.furnish([['trip-'+id,'hand-valve',u,v,red,text+' return','A shield over the pivot. One cable from here to the hiring gate.','Trip']])
+    chief.at('watch-'+id,'Guild relief','Starter sentry','Jacket',a,z,undefined,
+      {faction:'underwriters',ai:'hostile',...weapon('pistol',1,9,52),hp:19,xp:0,dir:4,when:yes('guard-'+id)})
+  }
   chief.finish()
   way('spans',right,'governor',right,2,{require:[yes('through'),'The bridge must come down.']})
   way('salver',right,'governor',top,2,{require:[yes('through'),'The balcony is closed.']})

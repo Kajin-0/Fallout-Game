@@ -43,6 +43,7 @@ export function witnesses(x){
 }
 function bridge(x){
   const {f}=x
+  if(f.operation==='D'&&f.stairs&&!f['bridge-held'])return close('The pay detail is on the hearing floor. Nobody at the wheel. The brake chain hangs loose.')
   if(f['bridge-held'])return close('A kitchen hand sits with her back against the brake wheel. “I got it.”')
   if(!f.reader)return close('The Chamber must accept the cylinder before the brake will turn.')
   return say('It takes a full turn. From up here you can pin the bridge against its stops. If you leave it open somebody can still reach the launch handle.',
@@ -83,7 +84,7 @@ function office(x,key){
     current(x)===2&&end(x,'C','Give up the floor. Clear the emergency lever.',{aborted:true,bypass:true}),
     exit())
   if(f.oath||f['no-witness'])return close(text(f.oath?'“Living, '+civilName(x.s,f.title)+'. Keep the brass.”':'“Death entry stands.”',
-    f['bridge-held']?'“Call the roll at the lectern.”':'“The launch handle is still in reach. Put a hand on the brake through the service hatch or take your chances at the lectern.”'))
+    f['bridge-held']?'“Call the roll at the lectern.”':f.operation==='D'?'“The watch has come inside to hear you. The launch chain is exposed.”':'“The launch handle is still in reach. Put a hand on the brake through the service hatch or take your chances at the lectern.”'))
   if(current(x)!==1||!districtCase(v))return close('Three impressions, the case number and the original counterfoil. Nothing else will do.')
   const counsel=witnesses(x)
   if(key==='none')return say('Without an oath the death stands. They can still hear accusations. No stay of release and no public abolition.',
