@@ -6,6 +6,13 @@ function fieldClips(data){
  const pending=new Map(),ready=new Map(),active=new Map(),rests=new Map();
  function load(take){
   if(!take)return;
+  // Plasma and fire share the charred fall. Refresh a resident page
+  // before decoding its other possible outcome, or the three-page
+  // queue can evict the very branch requested for the next contact.
+  if(active.has(take)){
+   active.delete(take);
+   active.set(take,true);
+  }
   if(!pending.has(take))pending.set(take,(async()=>{
    try{
     const image=await loadImage('Contact '+take.size.join('x'),take.src,45000,{lowPriority:true});
