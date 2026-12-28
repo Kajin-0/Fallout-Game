@@ -24,7 +24,7 @@ def records(here,prior,actor):
         if actor=='Workwear':
             banks.append(here/'bakes/worker')
     else:
-        banks=[here/'bakes'/b for b in ('citydeath','citybase','wardrobe')]
+        banks=[here/'bakes'/b for b in ('citydeath','citybase','wardrobe','straight')]
     banks.append(here/'bakes/routes')
     if actor in ('VaultFemale','Workwear'):
         banks.append(here/'bakes/independent')
