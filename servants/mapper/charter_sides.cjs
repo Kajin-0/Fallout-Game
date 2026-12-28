@@ -471,5 +471,45 @@ exports.legs=function({ctx,n,reset,p,assert,pass,here,use,exit,save,trip,show,re
       pass('Mort and Vern find dry steps, treat the spike and approach the pan with both surveys.')
     }
   }
-  return {steps,porch,court,klamath,den,hills,reno,depot,navarro,shipment,toast,wagon}
+  const tradecraft=async()=>{
+    const io=field(),gh=here()==='harp'
+    const [room,prop,title,skill,which,minutes,phrase,repaired]=gh
+      ?['wash-0','wash-0-things','Clean blankets','firstAid',5,15,'Soften','A little warmth']
+      :['shop-roof1','shop-irons','Examination lamp','repair',8,9,'Flat bit','A small circle']
+    const name='part-'+prop,claim='job-'+here()+'-'+prop
+    await io.inside(room)
+    const before=await io.read()
+    await io.f.locator('#skill16').click()
+    const slot=io.f.locator('[aria-keyshortcuts="'+which+'"]')
+    await slot.waitFor()
+    await show('hand-'+skill)
+    console.log('FIELD',skill,await slot.innerText())
+    await slot.click()
+    await io.frames(3)
+    await io.click(name,false)
+    await io.wait(()=>modal.open,null,15000)
+    const offer=await io.read()
+    const reached=await io.f.evaluate(name=>mapperSession.zone.mapper.closeTo(mapperSession.zone.zoneProps[name],player),name)
+    assert(reached)
+    assert.equal(offer.options.length,2)
+    await show('tradecraft')
+    await io.pick(phrase)
+    const done=await io.read()
+    assert.equal(done.minute-offer.minute,minutes)
+    assert.equal(done.xp,before.xp+4)
+    await show('after')
+    await io.pick('Leave.')
+    await io.idle()
+    const settled=await save('handwork')
+    assert(settled.field.visit.rewards[claim])
+    const reopen=await n.restart()
+    await reopen.use(name)
+    const text=await reopen.f.locator('.choices').first().evaluate(e=>e.parentElement.innerText)
+    assert(text.includes(repaired),text)
+    assert.equal((await reopen.read()).options.length,1)
+    await reopen.pick('Leave.')
+    assert.equal((await reopen.read()).xp,done.xp)
+    pass('Skilldex in the field, reach, acceptance and return '+title,{walk:[before.at,offer.at],work:minutes})
+  }
+  return {tradecraft,steps,porch,court,klamath,den,hills,reno,depot,navarro,shipment,toast,wagon}
 }

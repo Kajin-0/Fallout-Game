@@ -10,6 +10,7 @@ import {wayside} from './wayside.mjs'
 import {breakwater} from './breakwater.mjs'
 import {munitions} from './munitions.mjs'
 import {neon} from './neon.mjs'
+import {bindWork} from './handwork.mjs'
 import {flour} from './flour.mjs'
 import {adits} from './adits.mjs'
 import {maize} from './maize.mjs'
@@ -48,5 +49,6 @@ export function extend(root,reg){
   missing(root,reg)
   errands(root,reg,connect)
   weather(root)
+  bindWork(root)
   return root
 }

@@ -1,3 +1,4 @@
+import {rememberWork} from './handwork.mjs'
 import {camp,tomorrow} from './fireside.mjs'
 import {duties,personal} from './people.mjs'
 import {fire,space,attendance,record,barred,roomFor} from './march.mjs'
@@ -147,10 +148,12 @@ export function bind(session,r){
   }
   session.entered=()=>{
     entered?.()
+    rememberWork(session)
     reconcile(session,r)
   }
   session.applied=effect=>{
     applied?.(effect)
+    if(effect.once?.startsWith('job-'))rememberWork(session)
     reconcile(session,r,effect.set)
   }
   session.charges=reports=>{
