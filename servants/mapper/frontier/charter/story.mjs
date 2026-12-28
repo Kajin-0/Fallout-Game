@@ -1,3 +1,5 @@
+import {admissions} from './admissions.mjs'
+import {deeds,recordPapers,breathe} from './deeds.mjs'
 import {escrow,finishNight} from './escrow.mjs'
 import {streetlife} from './streetlife.mjs'
 import {gold} from './gold.mjs'
@@ -9,7 +11,7 @@ import {announce} from '../almanac.mjs'
 // This table is shared by real campaign visits and isolated Mapper previews.
 // No access to a console, route picker, character template or second wallet.
 export const scenes={
-  ...gold,...yard,...streetlife,...escrow,
+  ...gold,...yard,...streetlife,...escrow,...admissions,...deeds,
   'r-haul':({f,e})=>close(f.weighed&&e.cass?'The driver leaves a place for you on the southern trucks.':
     'Cassidy Caravans buys by weight. You can try the scale at the boarding ramp without buying a ticket.')
 }
@@ -60,10 +62,12 @@ export function reconcile(session,r,change={}){
   toll(r,x.s,x.v,n=>x.api.time(n))
   south(x,change)
   finishNight(x,change)
+  recordPapers(x,change)
 }
 export function bind(session,r){
   if(!session.root.charter)return
   const {applied,entered,charges,visit:v,api}=session
+  session.chamberTime=breathe(session,r)
   session.charterLine=(id,key,source)=>show(session,r,scenes,id,key,source)
   session.entered=()=>{
     entered?.()

@@ -185,6 +185,82 @@ boot(async ctx=>{
     assert.equal(book.state.clockMin,after.state.clockMin)
     pass('Fresh process, title, signature and list survive')
   }
+  const snow=async()=>{
+    await trip('vault','snow-road')
+    await save('chain')
+    await use('part-snow','set the winch')
+    await exit('trestle')
+    await use('part-sign','Watch what','#nest','Cross on')
+    await exit('wicket')
+    await use('part-arm','Pull the short')
+    await use('part-meter','Pay the air','Leave')
+    await exit('admission')
+    await use('part-ticket','Five stars','#gauge','Leave')
+    await save('admit')
+  }
+  const bay=async()=>{
+    await exit('carousel')
+    await use('part-gear','Wedge')
+    await use('part-box','watermarked')
+    await exit('admission')
+    await exit('sales')
+    await exit('benefits')
+    await use('part-switch','Throw the white')
+    await exit('debtors')
+    await save('houses')
+  }
+  const debt=async()=>{
+    await use('part-fan','Turn the fan','Leave')
+    await exit('baseboard')
+    await use('part-pipe','#branch','Leave')
+    await exit('debtors')
+    await exit('rehousing')
+    await use('part-locker-5','Leave')
+    await exit('mortgage')
+    await save('glass')
+  }
+  const legacy=async()=>{
+    await use('part-glass','#mitten','Warm the mitten','my line','Look at','Flush the pump','Leave')
+    await use('part-pump','staffed litter')
+    await exit('breach')
+    await use('part-camera','Count the masks','Leave')
+    await exit('district')
+    await exit('overseer')
+    await save('light-table')
+  }
+  const ledger=async()=>{
+    await use('part-map','Ease the tracing','Hold the wheel','Turn again','laundry yard','Keep your hand','#boundary','Wait until','my name','Release the table')
+    await save('released')
+    const before=(await io.read()).flags.air
+    assert(before>20000&&before<=21000)
+    await exit('roll')
+    await io.use('part-reader')
+    const held=(await io.read()).flags.air
+    assert(held<before)
+    await io.pick('Test the interlocks');await io.pick('Set the first')
+    await io.pick('Master drive');await io.pick('Link the towns')
+    await show('two-stops')
+    assert.equal((await io.read()).flags.air,held)
+    await io.pick('Turn both');await io.pick('Leave');await io.idle()
+    await use('part-air','Charge the men','Fifty-five','Leave')
+    await exit('refuge')
+    await use('part-red','last pull','Leave')
+    await save('pressure')
+    pass('Active reserve decreases on foot, held through menus. Two stops, one address link and original page.',{before,held})
+  }
+  const out=async()=>{
+    await exit('sled')
+    await use('part-rack','Fasten')
+    await exit('waybill')
+    await use('part-hook','#punch','Take the counterfoil')
+    await exit('snow-road')
+    const fifth=await save('fifth')
+    assert.equal(fifth.state.story.maren_holt_outcome,'litter')
+    assert(fifth.state.story.v26_halvorsen_page&&fifth.state.story.v26_linked)
+    for(const k of ['map-one','map-two','map-three','case','counterfoil','notice','folio'])assert.equal(fifth.field.visit.tokens[k],1,k)
+    assert.equal(fifth.field.visit.journal.ledger.ending,'punch')
+    pass('Fifth impression, Maren on independent supply, signed index still required')
+  }
   try{
     if(process.argv[3]){
       await p.locator('#starting').waitFor({state:'hidden',timeout:65000})
@@ -204,6 +280,12 @@ boot(async ctx=>{
     if(record.field.visit.here==='bonds'&&!record.field.visit.flags['clear-bank'])await upstairs()
     if(record.field.visit.here==='upstairs')await lift()
     if(record.field.visit.here==='drum')await bank()
+    if(record.field.visit.here==='bonds'&&record.field.visit.flags['clear-bank'])await snow()
+    if(record.field.visit.here==='admission')await bay()
+    if(record.field.visit.here==='debtors')await debt()
+    if(record.field.visit.here==='mortgage')await legacy()
+    if(record.field.visit.here==='overseer')await ledger()
+    if(record.field.visit.here==='refuge')await out()
   }catch(error){
     if(io)console.error('Field',JSON.stringify(await io.read()).slice(-1690))
     await show('last')

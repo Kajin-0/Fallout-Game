@@ -6730,6 +6730,9 @@ function frame(ms){
  const gateAnim=gateActive&&(walker19.pose||crew.some(t=>t.pose));
  const ambientAnim=followSteps.size>0||!!yardDog?.moving?.()||!!window._zoneAnimating2274?.();
  if(!motion20&&!player.moving&&!state.combat.action&&!state.combat.foe.kb&&!npcAnim&&!ambientAnim&&!floats16.length&&!gateAnim&&ms-previous<40){requestAnimationFrame(frame);return}
+ const visitClock=window.mapperSession;
+ if(visitClock?.chamberTime&&(visitClock.visit.flags.purging||visitClock.visit.flags['rescue-pending'])&&!visitClock.busy)
+   visitClock.chamberTime(Math.max(0,ms-previous));
  now=ms*.001;const dt=Math.min(.075,Math.max(0,(ms-previous)/1000));previous=ms;
  if(motion20)step20(dt);else advance(dt);
  battleTick((state.combat.action?.kind==='kick'||state.combat.action?.reaction==='dodge')?Math.min(dt,1/16):dt);

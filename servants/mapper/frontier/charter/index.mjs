@@ -1,3 +1,4 @@
+import {shed} from './shed.mjs'
 import {trust} from './trust.mjs'
 import {railhead} from './railhead.mjs'
 import {landings} from './landings.mjs'
@@ -14,5 +15,6 @@ export function extend(root,reg){
   landings(root,reg,connect)
   railhead(root,reg,connect)
   trust(root,reg,connect)
+  shed(root,reg,connect)
   return root
 }

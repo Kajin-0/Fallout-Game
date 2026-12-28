@@ -1,3 +1,4 @@
+import {verifyCourse} from './charter/proof.mjs'
 import {reconcileHandoff} from './continuity.mjs'
 import {checkSurvey,adoptSurvey} from './explore.mjs'
 import {upgradeStops} from './shoulders.mjs'
@@ -129,6 +130,7 @@ export function validate(record,root,reg,rules){
   }
   check(r.location!=='field'||r.field,'Missing frontier address')
   if(root.routes){inspect(r.road,r,root.routes);checkSurvey(r,root);inspectStops(root,r)}
+  if(root.charter===1)verifyCourse(r)
   rules.checkRoad?.(r)
   return r
 }

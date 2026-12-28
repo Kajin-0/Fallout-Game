@@ -513,6 +513,11 @@
         spawnFloat16(player,'−'+n+' HP','damage');update((trap?'The trap goes off! ':'')+state.hp+' HP left.');
       },
       barter:(id,actor,back)=>openBarter21(id,back,{actor}),
+      extract:()=>{
+        if(!session?.visit.flags['rescue-pending']||modal.open||motion20||player.moving||state.combat?.action)return false;
+        if(inBattle())leaveBattle('The sled closes around you.');
+        return true;
+      },
       time:n=>{advanceClock21(n);session.visit.minute=state.clockMin;tickChems2274()},
       karma:n=>addKarma2274(n),skill:skillVal16,stat:k=>effectiveStat2274(k),
       fight:t=>{t.hostile=true;t.watch=false;return startCombat(true,t)},
