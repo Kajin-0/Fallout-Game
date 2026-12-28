@@ -103,6 +103,18 @@ export function verifyCourse(record){
 // its own is not a sworn order.
 export const seats=['brass','chair','civil']
 const procedure=['A','B','C','D']
+// The original Charter release serialized the full pledge, not a key.
+// Accept only that same witness's exact earlier receipt (768e467). The
+// signed record, place check, loss and living-witness checks stay intact.
+const priorCost=Object.freeze({
+  lupe:'The Crane farm and nine years under a borrowed name.',
+  stark:'His command. The Core watch could go to paid men.',
+  bex:'Safe passage at the Gate.',
+  jora:'Her family’s names go to Acquisition.',
+  kess:'One safe house, including its address.',
+  'g-mort':'The county reopens a fraud case.',
+  salma:'Her borrowed ration card and bunk.'
+})
 export function checkBench(record){
   const r=record.road,e=r.events,t=record.state.story||{},v=record.field?.visit
   const f=v?.flags||{},k=v?.tokens||{}
@@ -124,7 +136,8 @@ export function checkBench(record){
     ensure(n>=2&&districtCase(v)&&f.oath&&['registrar','alternate'].includes(f.officer)&&k['birth-key']===1&&
       f.reader&&f.stairs&&!f['no-witness']&&!f.withdrawn&&!f['v-cede']&&['A','D'].includes(f.operation)&&
       f.oath===t.witness&&f.officer===t.oath_officer&&Object.hasOwn(costs,f.oath)&&
-      costs[f.oath][1]===f.matched&&costs[f.oath][2]===t.witness_cost,'Unmatched testimony')
+      costs[f.oath][1]===f.matched&&(costs[f.oath][2]===t.witness_cost||
+        Object.hasOwn(priorCost,f.oath)&&priorCost[f.oath]===t.witness_cost),'Unmatched testimony')
     if(f.oath==='lupe')ensure(v.seen['m-lupe']&&t.crane_claim_lost,'Unmet witness')
     if(f.oath==='ada')ensure(v.seen.ada&&t.clinic_water_lost,'No cup')
     if(f.oath==='salma')ensure(v.seen['wash-count']&&t.salma_dispossessed,'No laundry service')

@@ -103,6 +103,40 @@ for(const id of ['g-mort','bex','jora','kess','vern','ada','stark','salma']){
   completed(x,'oath at cost of '+costs[id][2],'open')
 }
 
+// A past receipt is valid only for the original witness and exact place.
+// Exercise all nine signatures through the same two watches used in play.
+const previous={
+  lupe:'The Crane farm and nine years under a borrowed name.',
+  ada:'Her family’s borrowed water claim.',
+  stark:'His command. The Core watch could go to paid men.',
+  bex:'Safe passage at the Gate.',
+  jora:'Her family’s names go to Acquisition.',
+  kess:'One safe house, including its address.',
+  'g-mort':'The county reopens a fraud case.',
+  vern:'His pension claim.',
+  salma:'Her borrowed ration card and bunk.'
+}
+for(const [id,line] of Object.entries(previous)){
+  const x=prep(id)
+  rails(x,id)
+  x.t.witness_cost=line
+  checkBench(gateRecord(x))
+  assert.equal(x.t.witness_cost,line)
+  for(const [other,text] of Object.entries(previous)){
+    if(other===id)continue
+    x.t.witness_cost=text
+    assert.throws(()=>checkBench(gateRecord(x)),/Unmatched testimony/)
+  }
+  for(const alteration of [undefined,'',line+' ']){
+    x.t.witness_cost=alteration
+    assert.throws(()=>checkBench(gateRecord(x)),/Unmatched testimony/)
+  }
+  x.t.witness_cost=line
+  x.f.matched='elsewhere'
+  assert.throws(()=>checkBench(gateRecord(x)),/Unmatched testimony/)
+}
+console.log('PASS Nine historical oaths, 72 cross-witness, 27 missing or edited costs and nine false addresses')
+
 const concessions=[
   ['brass','orders','hit orders',x=>x.k['hit-orders']=1],
   ['brass','vern','Vern testify',()=>{}],
