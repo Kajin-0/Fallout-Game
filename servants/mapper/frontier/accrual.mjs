@@ -1,3 +1,4 @@
+import {refreshDelegation} from './continuity.mjs'
 import {recordShift,winter} from './winter.mjs'
 import {modocFacts,harvest} from './modoc/harvest.mjs'
 // The campaign has one time source. A paid shift always ticks the
@@ -9,6 +10,7 @@ const ports=['gecko','modoc','redding']
 export function settlementFacts(app,session){
   const {api,visit:v}=session,s=api.state,f=v.flags,r=app.active.road
   modocFacts(r,session)
+  refreshDelegation(r,s)
   if(session.root?.routes?.sites?.redding?.map){
     f['r-staged']=!!r.events.rations
     f['r-inbound']=!!r.events.trial&&!r.events.receipt
@@ -89,6 +91,7 @@ export function settle(app,session,e){
     r.events.trafficker=true
     delete r.events.cass
     t.soldHands=true
+    t.brokerWrit=true
     if(s.companion?.id==='kess')api.partyWitness?.('sale')
     announce(r,s.clockMin,'The leases changed hands. Word goes south with the driver. Cass calls in her travel pass.')
   }

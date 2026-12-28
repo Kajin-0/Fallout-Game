@@ -73,7 +73,7 @@ test('Standing escape routes and a manned watch require a local presence, time a
   app.live.engaged=()=>true
   assert(!C.arrange(app,'outer','lead'))
   app.live.engaged=()=>false
-  r.events.delegation=true
+  Object.assign(s.story,{martaHeardTape:true,pellHeardTape:true,kessHeardTape:true})
   const t=s.clockMin
   assert(C.arrange(app,'outer','stand'))
   assert.equal(s.clockMin,t+180)

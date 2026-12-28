@@ -44,7 +44,7 @@ function brine({controls,flint,glass,trace,wheel,public:board,latch}){
     'wire',all(no('dw-bill'),{stats:{charisma:7}})))
   latch.nodes.wire=end('“Tie this to the next empty truck.” You spend nearly an hour shaking hands before someone risks a nod. They’ll load medicine on the way back. The pickets turn their signs away from you.')
 }
-function glasshouse(d){
+export function glasshouse(d){
   const wheel=d['g-emergency'],valve=d['g-valve'],line=d['g-line'],key=d['g-shift']
   const trapped=all(...['g-mina','g-lip','g-vic'].map(dead=>({not:{dead}})))
   const loose=all(yes('work-gecko'),yes('g-glass'),no('g-letter'),trapped)

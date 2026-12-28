@@ -1,5 +1,6 @@
 // The chamber owns the verdict. The common scales witness the first
 // crossing, once, even for somebody carrying a v21 post-Auction record.
+import {reconcileHandoff} from './continuity.mjs'
 import {refreshChanges,recordChanges} from './amendments.mjs'
 import {docket,announce} from './almanac.mjs'
 import {apply} from '../ledger.mjs'
@@ -93,9 +94,6 @@ export function createAppeal(app){
   }
   return {offer,townActions,bindTown}
 }
-function prepared(c,story,s){
-  return !dead(s,c[0])&&!story.chiefServant&&!!story[c[1]]
-}
 export function leavesCity(session,r){
   const {visit:v,api}=session,s=api.state,h=s.story,id=h.act1Outcome
   const alive=person=>!dead(s,person)&&!(s.companion?.id===person&&s.companion.dead)
@@ -127,7 +125,6 @@ export function leavesCity(session,r){
   if(id==='mainframe')take('sub-admin')
   if(id==='bell'&&alive('walker21')){take('scout');take('bell-guide')}
   if(h.raidLedgerDelivered&&h.sealDelivered&&alive('cook'))take('petition')
-  if([['cook','martaHeardTape'],['walker21','kessHeardTape'],['fitter','pellHeardTape']].every(c=>prepared(c,h,s)))take('delegation')
   if(id==='indentured'){
     const count=rearPair.concat('pen-grit').filter(k=>!v.deaths[k]&&v.flags['chain-workers']).length
     r.events.releaseCount=count
@@ -136,13 +133,11 @@ export function leavesCity(session,r){
     announce(r,s.clockMin,count?'At the turnout, '+count+' of the sewer crew slip down into the culvert. They know a way back.':
       'Nobody from the detail reaches the turnout with you.')
   }
-  if(r.events.delegation)take('aid-city')
   if(h.origin==='raided')take('ranger-sign')
   if(h.originPayoffUsed?.autoDocMemory)take('memory')
   if(h.chiefServant)take('informer')
   if(h.metCass)take('met-cass')
   if(h.ardenVaultLogRead)take('registry')
-  if(h.waterChipsFound)take('relic')
   if(dead(s,'chamberCorvus','vcCouncilChamber')||dead(s,'auctionClerk','vcCouncilChamber')){
     take('wanted')
     take('blood')
@@ -155,6 +150,7 @@ export function leavesCity(session,r){
     note:'Five sockets in the brass cylinder. Three arrows. Look at the folding table or get past it to the road.'})
   // Local rights and credentials don't confer a District identity.
   docket(r,s)
+  reconcileHandoff(r,s,v)
   announce(r,s.clockMin,who+' · '+body)
   announce(r,s.clockMin,'Following you · '+tail+'. The carrier answers to your collar plate.')
   if(knownOrigin(h))announce(r,s.clockMin,'At the cabin · '+lines[h.origin])

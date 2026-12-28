@@ -65,7 +65,7 @@ export function pressure(root){
     opt('Check the wire.',null,'wire',{not:fed}),leave('Wait.')],{
     locked:end('The wheel is pinned. Count three strokes from the white catwalk or the listening box by the drain.'),
     listen:end('Three people’s wages are chalked on the side of the glass. Look through it before touching the wheel.'),
-    wire:end('Black lead under the paint. Find Dottie in the turbine hall and trace the line together. It takes Science 80 to reverse the current here.'),
+    wire:end('Black lead under the paint. Find Dottie in the turbine hall and trace the line together. Reverse the current with Science 80, or jump the leads with Energy Weapons 56 and six small energy cells. The flash will hurt.'),
     hot:end('The glass blooms. Three sets of chalk marks disappear. The armature keeps turning. A die stamps your cylinder. Take a last reading from the brass tap.'),
     rods:end('You break the seal. One by one the lights go out. On the other end of the line someone in the Stacks is already beating on a radiator. A die stamps your cylinder. Check the tap and the green call box.'),
     alive:end('For three seconds you can see every bone in your hand. The lights hold. A line burns into the chart, straight for Redding. The survey head is gone. The die still marked your cylinder. Try the call box.'),
@@ -90,7 +90,7 @@ export function pressure(root){
   talk(root,'g-line','The scratchy voice on the green line belongs to the work gang. “Door’s open. Is it safe to come out?”',[
     opt('Night shift keeps the trip switch. Return the wrench.',staff('paid',{bag:{wrench:1}}),'back',all(yes('g-cut'),no('g-staff'),{not:lost})),
     opt('Take the road before the paymaster gets here.',staff('free'),'free'),
-    opt('Hand over the leases. $600 from the Reno driver.',staff('sold',{caps:600,standing:{gecko:-15}}),'sold',all(yes('g-title','empty'),{not:lost})),
+    opt('Hand over the leases. $600 and a Broker Writ from the Reno driver.',staff('sold',{caps:600,issue:'writ',standing:{gecko:-15}}),'sold',all(yes('g-title','empty'),{not:lost})),
     leave('Give them time.')],{
     back:end('The wrench comes up the drain, wrapped in clean waste. “See you on the shift board.”'),
     free:end('The handle comes off in your hand. In the yard a truck door slams. The desk will need new people for winter.'),

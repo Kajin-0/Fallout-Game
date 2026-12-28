@@ -1,6 +1,7 @@
 // A sweep concerns a residential block, never the whole settlement.
 // The travelling record owns its outcome. Populate bodies only when the
 // corresponding map is active, using the ordinary actor and marker paths.
+import {refreshDelegation} from './continuity.mjs'
 import {blocks,announce} from './almanac.mjs'
 
 export const blocksOnFoot={
@@ -45,6 +46,7 @@ function hasWatch(app,id){
 export function responses(app,id){
   const r=app.active.road,site=blocksOnFoot[id],wave=r.sweeps?.[id]
   if(!site||!r.orders||r.orders[id]||wave&&wave.state!=='launched')return []
+  if(site.town==='city')refreshDelegation(r,app.live.state)
   const opts=[]
   if(r.events['aid-'+site.town]&&!r.events['crew-sent-'+site.town])opts.push({id,act:'crew',cost:0,label:'Send the pledged crew.'})
   if(!area(app,id)||r.trip||r.survey?.camp||!app.free()||app.live.engaged())return opts

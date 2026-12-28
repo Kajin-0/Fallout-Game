@@ -56,7 +56,8 @@ export function camp(root,reg){
     ['trailer','wheel-set',8.83,17.39,low],['water','bound-storage-tank',6.5,17.73,heavy]
   ])
   b.spawn(4.1,6.39)
-  b.at('r-bess','Bess','Wash boss','Vest',8.69,9.41,'r-bess',{dir:4})
+  // Legacy save key for the wash boss. Reserve Bess Halpern for the mine.
+  b.at('r-bess','Wash boss','Boarding camp','Vest',8.69,9.41,'r-bess',{dir:4})
   b.resident('r-rent','Clem','Landlord','Jacket',-1.55,8.32,
     '“You buy the day shift and the fellow with the night shift starts coming home early, that’s for the two of you to work out.”',
     {...shop(28,31,{beer:1,boxOfNoodles:2,mutatedFruit:1}),appearance:'C'})

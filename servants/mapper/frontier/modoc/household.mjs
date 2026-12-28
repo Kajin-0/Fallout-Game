@@ -4,7 +4,7 @@ import {special} from './response.mjs'
 
 export function household(root){
   root.tokens['map-two']='Cylinder · empty fire zone'
-  root.tokens.writ='Broker Writ · Red Kellerman'
+  root.tokens.writ='Broker Writ'
   root.tokens['tap-two']='Survey carrier · Highway Patrol'
   root.tokens.purple='Della’s purple beans'
   root.quests.modoc={title:'The Boundary Line',
@@ -81,7 +81,7 @@ export function household(root){
   talk(root,'m-red','A lacquered transmitter tied to the burnt stove. “Red Kellerman pays cash for directions. A writ if they’re field hands. Tell me which side of the creek.”',[
     opt('Give the upper stock trail. Let the runaways get away.',claim('m-closed',{xp:70,
       set:{'m-closed':true,'m-lease':'hidden'},standing:{modoc:4}}),'keep',yes('m-dawn')),
-    opt('Sell their coordinates. Take $240 and a Broker Writ.',claim('m-closed',{xp:28,caps:240,tokens:{writ:1},
+    opt('Sell their coordinates. Take $240 and a Broker Writ.',claim('m-closed',{xp:28,caps:240,issue:'writ',
       set:{'m-closed':true,'m-lease':'sold'},standing:{modoc:-17}}),'sell',yes('m-dawn')),leave('Unkey the set.')],{
     keep:end('You hear a rider ask for the long road. Somebody near the creek has started filing again. Bring the household cups to supper.'),
     sell:end('“Check under the stove.” A roll of bills. A license, made out to the bearer. A list of the other farms.'),

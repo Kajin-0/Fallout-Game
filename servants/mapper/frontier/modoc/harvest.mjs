@@ -51,7 +51,6 @@ export function harvest(r,session,decision){
     }
     if(!f['m-armed']&&f['m-creek']&&f['m-oren-safe'])r.events['aid-modoc']=true
   }
-  if(decision['m-lease']==='sold')t.brokerWrit=true
   if(decision['m-paper']==='leave')t.dellaLeft=true
   if((t.soldHands||t.dellaLeft)&&s.companion?.id==='jora'&&!s.companion.dead&&!s.companion.waitingZone){
     api.partWays?.()

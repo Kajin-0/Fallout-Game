@@ -10,6 +10,8 @@ const maps=root.maps.filter(m=>m.site==='redding')
 assert.deepEqual(maps.map(m=>m.id),['platform','siding','beds','hoof'])
 const people=maps.flatMap(m=>m.actors)
 assert.equal(people.length,14)
+assert.equal(people.find(a=>a.id==='r-bess').name,'Wash boss')
+assert(!people.some(a=>/\bBess\b/i.test(a.name)))
 assert.equal(people.filter(a=>a.shop).length,3)
 let entrances=0
 for(const m of maps){

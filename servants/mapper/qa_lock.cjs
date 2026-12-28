@@ -51,6 +51,17 @@ boot(async ctx=>{
     assert.equal(save.field.visit.flags['g-leased'],sell?'sold':'free')
     assert.equal(save.state.caps-middle.state.caps,sell?600:0)
     assert.equal(save.state.story.gecko_leased_saved,!sell)
+    assert.equal(!!save.state.story.brokerWrit,sell)
+    assert.equal(save.field.visit.tokens.writ||0,sell?1:0)
+    if(sell){
+      // A pre-fix game already paid the driver but omitted the credential.
+      const old=structuredClone(save)
+      delete old.state.story.brokerWrit
+      delete old.field.visit.tokens.writ
+      const fixed=await ctx.p.evaluate(r=>frontierTrial.repo.unpack(JSON.stringify(r)),old)
+      assert.deepEqual(fixed,save)
+      pass('Prior Gecko sale restores one Writ without replaying the transaction')
+    }
     io=await resume(save)
     const check=await io.f.evaluate(()=>[getZoneHumanCombatants().map(t=>t.id),
       [...document.querySelectorAll('[data-zone-prop]')].map(b=>b.dataset.zoneProp)])

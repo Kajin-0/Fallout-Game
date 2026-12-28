@@ -1,3 +1,4 @@
+import {reconcileHandoff} from './continuity.mjs'
 import {checkSurvey,adoptSurvey} from './explore.mjs'
 import {upgradeStops} from './shoulders.mjs'
 import {inspectStops} from './stops.mjs'
@@ -154,6 +155,7 @@ export function slotsFor(root,reg,rules,store,scope='release'){
     // but put it in the pocket only upon a second action at the desk.
     // Honour the original decision. Never claim the imprint or its XP.
     const v=r.field?.visit
+    reconcileHandoff(r.road,r.state,v)
     if(v?.rewards.hearing&&['tip','bolt'].includes(v.journal['early-grave']?.ending))v.flags['fitch-spill']=true
     if(root.tokens?.carbon&&v?.rewards.hearing&&v.flags['fitch-copy']&&!v.tokens.carbon&&
        ['tip','talk','bolt'].includes(v.journal['early-grave']?.ending)){
