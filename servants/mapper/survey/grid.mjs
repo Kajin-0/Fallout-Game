@@ -87,3 +87,37 @@ export function populate(map,mask,previous,hex,admits,edge,byHex,denied){
     c.near=near
   }
 }
+
+// The current zone can filter its lattice again after permits or an open
+// door. Index that exact list, not the larger set of floor positions.
+// Outside the proven neighbourhood the caller keeps its ordinary search.
+export function nearestSurvey(){
+  let source,bins
+  const bucket=(i,j)=>j*512+i
+  return function nearest(grid,x,y,dist){
+    const cells=this.cells
+    if(!cells||cells.length!==grid.length||cells[0]!==grid[0]||
+      cells.at(-1)!==grid.at(-1)||!Number.isFinite(x+y))return
+    if(cells!==source){
+      source=cells
+      bins=new Map()
+      for(let n=0;n<cells.length;n++){
+        const c=cells[n],k=bucket(Math.floor(c.x/168),Math.floor(c.y/84))
+        if(!bins.has(k))bins.set(k,[])
+        bins.get(k).push(n)
+      }
+    }
+    const a=Math.floor(x/168),b=Math.floor(y/84)
+    // A cell outside these nine bins is at least 168 along X or
+    // 84 along Y. Keep the engine's exact metric and first-on-tie rule.
+    let limit=Math.min(dist(168,0),dist(0,84)),found
+    for(let i=a-1;i<=a+1;i++)for(let j=b-1;j<=b+1;j++){
+      const indices=bins.get(bucket(i,j))
+      if(indices)for(const n of indices){
+        const c=cells[n],v=dist(c.x-x,c.y-y)
+        if(v<limit||v===limit&&n<found){found=n;limit=v}
+      }
+    }
+    if(found!==undefined&&grid[found]===cells[found])return grid[found]
+  }
+}

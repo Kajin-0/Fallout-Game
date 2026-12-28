@@ -1,5 +1,6 @@
 // The adapter provides the game's ordinary zone, grid, combatants and markers.
 // It never simulates walking, attack timing or damage in the editor.
+import {nearestSurvey} from './survey/grid.mjs'
 import {curtains} from './steam.mjs'
 import * as W from './world.mjs'
 import {activeLight,illuminate,nightCover} from './lighting.mjs'
@@ -121,6 +122,7 @@ export function zoneFor(scene,visual,art) {
     mapper:{}
   }
   const m=zone.mapper
+  if(map.survey)m.nearest=nearestSurvey()
   const mist=m.mist=map.steam?.length?curtains(map.steam):null
   function refresh(){
     m.cells=map.spatial?scene.allCells:scene.cells
