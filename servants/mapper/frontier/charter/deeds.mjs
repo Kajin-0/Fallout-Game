@@ -8,12 +8,12 @@ import {redeemInspection} from '../continuity.mjs'
 // Preview a pair, then commit it as a single field transaction. No interval
 // between the pulls to launder a lien, a second command key or a lost page.
 export const cams={
-  page:['Master drive','Original exemption punch and transfer record.'],
-  blow:['Blow the uplink','Kill a relay. Four days at most. No link, command or later surrender.'],
-  link:['Link the towns','Three service addresses under one name. No command, demolition or cession.'],
-  sign:['Co-sign','Guild command key. No link, sabotage or surrender.'],
-  cede:['Surrender to the hold','No name, oath or command. Shadow alone. Secure the breaker at home.'],
-  jam:['Stuff the chute','Open vents. Kill the relay. Shred the original even if you took it.']
+  page:['Master drive','Take Halvorsen’s original exemption punch and transfer record.'],
+  blow:['Blow the uplink','Destroy the relay (up to 4 extra days). Locks out linking, co-signing, and surrender.'],
+  link:['Link the towns','Wire Gecko, Modoc, and Vault City under one line. Locks out co-signing, sabotage, and surrender.'],
+  sign:['Co-sign','Mint a Guild command key. Locks out linking, sabotage, and surrender.'],
+  cede:['Surrender to the hold','Surrender into Maren’s frozen hold (Shadow path only; no name restoration, oath, or command).'],
+  jam:['Stuff the chute','Open the vents and kill the relay—shredding the Master drive record even if you took it.']
 }
 const signatory=x=>!fallen(x.v)&&!x.f['beatrice-held']&&!x.f['beatrice-fled']?'Lindqvist':
   !x.d.voss&&!x.f['voss-gone']?bankKey:null
@@ -32,11 +32,11 @@ export function pair(a,b){
 function preview(x,a,b){
   const {e,r}=x
   const set=[a,b]
-  if(set.includes('jam')&&set.includes('page'))return 'The feed takes the page. The original and the transfer record will be shredded.'
-  if(set.includes('cede'))return 'Irreversible. Keep the pod alive. The only settlement left is Shadow. No delay credit.'
-  if(set.includes('sign'))return 'A second key with '+signature(signatory(x))+'. '+(e.dispatch?'Too late to withdraw the filing.':'The filing stays open until both keys turn at home.')
-  if(set.includes('link'))return 'The three towns hear each other. No replacement tenant. Command will be refused.'
-  return (e.dispatch||e.hold?0:Math.min(4,12+r.base-r.deadline))+' more days. One less relay. The depot clocks still run.'
+  if(set.includes('jam')&&set.includes('page'))return 'The feed swallows the record—both the original exemption and the transfer sheet will be shredded.'
+  if(set.includes('cede'))return 'Irreversible: keep Maren’s pod alive. Only the Shadow settlement stays open, with no extra delay.'
+  if(set.includes('sign'))return 'Draws a second command key with '+signature(signatory(x))+'. '+(e.dispatch?'Too late to withdraw the filing before dispatch.':'The filing stays open until both keys turn back in Vault City.')
+  if(set.includes('link'))return 'All three towns hear each other on one line. No replacement tenant can be named, and command access will be refused.'
+  return 'Buys '+(e.dispatch||e.hold?0:Math.min(4,12+r.base-r.deadline))+' extra days and knocks out one relay—though the depot clocks keep running.'
 }
 export function pull(x,a,b){
   const valid=choices(x),set=[a,b]
@@ -44,7 +44,7 @@ export function pull(x,a,b){
   const has=k=>set.includes(k)
   const page=has('page')&&!has('jam')
   const until=has('jam')||has('sign')
-  return once('v-pulled','Turn both cams. Release the drum.',{
+  return once('v-pulled','Turn both cams and release the drum.',{
     'cam-a':a,'cam-b':b,page,'v-link':has('link'),'v-sign':has('sign')?signatory(x):false,
     'v-cede':has('cede'),'v-destroy':has('blow')||has('jam'),'v-jam':has('jam'),
     ...until&&{purging:false,'v-safe':true}
@@ -53,10 +53,10 @@ export function pull(x,a,b){
 const air=f=>'AIR    '+Math.ceil((f.air||0)/100)+' s'
 function spindle(x,key){
   const {f,k}=x
-  if(!f['v-read'])return close('The drum has no case number. Release the light table.')
-  if(f['cam-a']||f['return-die']||key==='out')return close(text('The cylinder rolls back into your hand.',
-    f['v-safe']?'The needle has stopped falling. Strap in at the sled.':air(f)+' · Pull the big red handle in the refuge, or make for the rescue sled.'))
-  if(!f.purging)return close('Both stops have dropped out. The drum is idle.')
+  if(!f['v-read'])return close('The work drum has no case number loaded yet—release the light table first.')
+  if(f['cam-a']||f['return-die']||key==='out')return close(text('The brass cylinder rolls back into your hand.',
+    f['v-safe']?'The air needle has stopped falling. Strap into the rescue sled.':air(f)+' · Pull the big red refuge handle, or make a run for the rescue sled.'))
+  if(!f.purging)return close('Both stops have dropped out—the work drum is idle.')
   const list=choices(x)
   const [,a,b]=key.split('-')
   if(key.startsWith('turn-')){
@@ -65,113 +65,113 @@ function spindle(x,key){
   }
   if(key.startsWith('pick-'))return say(cams[a][0]+'   ·   '+cams[a][1],
     list.filter(b=>pair(a,b)).map(b=>back(cams[b][0],'turn-'+a+'-'+b)),back('Let go of the cam.'))
-  if(key==='interlocks')return say('Link or command needs the master drive. Either shuts out the other, sabotage and cession. A surrender has to go ahead of any damage. Laundry shreds paper.',
+  if(key==='interlocks')return say('To link the towns or pull a co-signed command key, you must also take the Master drive—and those two lock out each other, sabotage, and surrender. Surrendering into Maren’s hold has to happen before damaging the uplink. Stuffing the laundry slip into the chute shreds the Master drive paper.',
     back('Set the first stop.','first'),exit('Leave the drum.'))
-  if(key==='first')return say('Two stops. Neither bites until the lever goes all the way down.',
+  if(key==='first')return say('Pick two stops—neither locks in until you pull the main lever all the way down.',
     list.map(a=>back(cams[a][0],'pick-'+a)),exit('Step away.'))
-  return say(air(f)+'    TWO STOPS\nTake the page first to keep the most options. A frozen account takes your place forever.'+
-    (k['wash-slip']&&x.low?' Paper jams the sorter.':''),
+  return say(air(f)+'    TWO STOPS\nTake the Master drive first to keep the most options open. Surrendering into Maren’s frozen account takes your place forever.'+
+    (k['wash-slip']&&x.low?' That greasy laundry slip can jam the sorter.':''),
     back('Test the interlocks.','interlocks'),exit('Try to reach shelter first.'))
 }
 
 function medical(x,key,source,id){
   const {s,f,api,low,skill,k}=x
-  if(f['pod-dead'])return close('The glass is clear. The little triangle of hair is still there. The envelope with the mitten has been sealed.')
-  if(key==='care')return close('The fluid in the tube goes clear. A litter needs a second pair of hands. And, if you tie the claim to her, nobody moves the litter until the depots are cold.')
-  if(key==='kill')return say('The trace will stop. The bank will know. The second clearance can go out with the first. You can use the cell to run the air pump.',
-    once('pod-loss','Pull the plug. Take the cell.',{'pod-dead':true,'pod-fit':false},'cold',{issue:'air-cell'}),
-    exit('Leave it in.'))
-  if(!f['pod-seen']&&key!=='read')return say('TENANT 04    MAREN HOLT\nKLAMATH    2269\nSUSPENDED / IN-ESCROW LEGACY HOLDOVER\n$0.00',
-    act(low?'Warm hand.':'Warm the mitten between your palms. Try to put it back.',{'pod-seen':true},'read'),exit())
-  if(key==='read')return say('No response. A little triangle of hair is growing back where somebody shaved her head.',
-    back('Is that my line?','account'),exit('Take your hands away.'))
-  if(key==='account')return say('No. They can’t collect a cent or discharge the patient. While she’s here, one extra day between the first two clearance orders. You can surrender into this account at the work drum.',
-    act('Look at the separate pump.',{'pod-terms':true},'start'),exit())
-  if(f['v-cede']||f['return-die'])return close('The supply is independent of the main rooms. The meter is moving. This is not an endless supply.')
-  return say(f['pod-fit']?'The glass is warm. The litter is folded at the end of the row.':'The coolant is going cloudy. The line twitches once a second.',
+  if(f['pod-dead'])return close('The pod glass is clear. The small triangle of regrown hair is still visible, and the envelope holding her mitten has been sealed.')
+  if(key==='care')return close('The coolant tube runs clear again. Moving her on a litter takes a second pair of hands—and if you surrender your claim into her account, nobody can move her until the depots go cold.')
+  if(key==='kill')return say('Unplugging the pod stops her life trace—the bank will know right away, letting the second clearance roll out alongside the first. In return, you get a live cell to run the refuge air pump.',
+    once('pod-loss','Pull the plug and take the emergency cell.',{'pod-dead':true,'pod-fit':false},'cold',{issue:'air-cell'}),
+    exit('Leave it plugged in.'))
+  if(!f['pod-seen']&&key!=='read')return say('TENANT 04    MAREN HOLT\nKLAMATH    2269\nSUSPENDED / IN-ESCROW LEGACY HOLDOVER\nBALANCE: $0.00',
+    act(low?'Warm her hand.':'Warm her mitten between your palms and tuck it back.',{'pod-seen':true},'read'),exit())
+  if(key==='read')return say('No movement—just a tiny triangle of hair growing back where someone shaved her head for the sensors.',
+    back('Is this my line?','account'),exit('Take your hands away.'))
+  if(key==='account')return say('No—the bank can’t collect a cent from her or discharge her. While she stays alive here, she buys one extra day between the first two clearance orders—and you can surrender your claim into her account at the work drum.',
+    act('Look at the separate life-support pump.',{'pod-terms':true},'start'),exit())
+  if(f['v-cede']||f['return-die'])return close('Her pod’s supply runs independently of the vault rooms, though the gauge is still ticking down—it won’t last forever.')
+  return say(f['pod-fit']?'The pod glass feels warm, and a folding litter waits at the end of the row.':'The coolant is turning cloudy, and the supply line twitches once a second.',
     !f['pod-terms']&&back('Does my name go on this line?','account'),
-    !f['pod-fit']&&(skill('repair',48)||s.bag.wrench)&&act('Flush the pump. Steady the pressure.',{'pod-fit':true},'care',{xp:62}),
-    !f['pod-fit']&&(skill('doctor',44)||skill('firstAid',50))&&act('Stabilize her for removal. [Medicine]',{'pod-fit':true},'care',{xp:62}),
-    f['pod-fit']&&!f.litter&&(x.here||f['shark-gate']||f['joint-count'])&&act('Arrange a staffed litter after shutdown.',{litter:true},null,{note:'Litter standing by. She stays on the line until you isolate the depots.'}),
-    back('Trace the line to the plug.','kill'),exit('Keep the pump going.'))
+    !f['pod-fit']&&(skill('repair',48)||s.bag.wrench)&&act('Flush the pump and steady the pressure.',{'pod-fit':true},'care',{xp:62}),
+    !f['pod-fit']&&(skill('doctor',44)||skill('firstAid',50))&&act('Stabilize Maren for removal. [Medicine]',{'pod-fit':true},'care',{xp:62}),
+    f['pod-fit']&&!f.litter&&(x.here||f['shark-gate']||f['joint-count'])&&act('Arrange a staffed litter after shutdown.',{litter:true},null,{note:'Litter standing by. Maren stays on life support until you isolate the depots.'}),
+    back('Trace the line to the plug.','kill'),exit('Keep the pump running.'))
 }
 
 function table(x,key){
   const {k,t,f,low}=x
-  if(f['v-read'])return close(f.purging?air(f)+'    Find the work drum past the white edge.':'The motor has run down.')
-  if(key==='water')return say('GECKO    POSEIDON REACTOR CORE    EXEMPT\nA turn of the wheel and Mina’s kitchen lights up.',
+  if(f['v-read'])return close(f.purging?air(f)+' — Find the work drum east past the white margin.':'The light-table motor has run down.')
+  if(key==='water')return say('GECKO · POSEIDON REACTOR CORE · EXEMPT\nTurn the wheel a notch and Mina’s kitchen lights up on the map.',
     back('Hold the wheel against the stop.','homes'))
-  if(key==='homes')return say('RESIDENTIAL QUARTERS    NOT EXEMPT\nThe next rectangle fits the loading step on Ruthie’s barn.',
+  if(key==='homes')return say('RESIDENTIAL QUARTERS · NOT EXEMPT\nThe next lighted box matches the loading step of Ruthie’s barn in Modoc.',
     back(low?'Corn?':'Turn again.','seed'))
-  if(key==='seed')return say('SEED RESERVE    EXEMPT\nCREEK HOMESTEADS    NOT EXEMPT\nVault City Proper. The Inner Wall and Vault 8 stay white.',
+  if(key==='seed')return say('SEED RESERVE · EXEMPT\nCREEK HOMESTEADS · NOT EXEMPT\nVault City Proper—the Inner Wall and Vault 8 stay marked white.',
     back('Find the laundry yard.','home'))
-  if(key==='home')return say('The needle passes a bedroom wall. Follows it. Turns. Cuts through a second bed. It goes back once more to count them.',
+  if(key==='home')return say('The pointer traces past a bedroom wall, turns a corner, cuts straight through a second bed, and doubles back once more to count how many sleep there.',
     back('Keep your hand on the wheel.','quiet'))
-  if(key==='quiet')return say('VAULT CITY    STACKS    NOT EXEMPT\n\nThe motor runs down.',
+  if(key==='quiet')return say('VAULT CITY · STACKS · NOT EXEMPT\n\nThe parcel motor whirs to a stop.',
     back('Wait until it stops pulling.','signed'),exit('Step away without releasing the table.'))
-  if(key==='signed')return say('A boundary around the Outer Courtyard and Stacks. Halvorsen signed the buffer. A heating cut. The Guild’s flame punch went in later. Above your strip is Calloway’s. Struck through.',
+  if(key==='signed')return say('A red boundary loops around the Outer Courtyard and the Stacks. Halvorsen signed the buffer as a heating cut—the Guild’s flame punch went in later. Above your claim strip sits Calloway’s name, struck through.',
     back(t.ardenVaultLogRead?'Show me the refusals.':low?'Who pick me?':'Who gave you my name?','two'))
-  if(key==='two')return say('The second candidate pulls his hand away. Your own hand, next. An empty rectangle where your assent should be.',
-    act('Release the table. Start the air test.',{'v-read':true,purging:true,air:(f['air-rated']||180)*100},null,{xp:96,note:'Air falling. The work drum is east, the refuge down the steps. Two pulls, then the sled.'}),
+  if(key==='two')return say('On the film strip, the second candidate yanks his hand off the scanner. Your own hand appears next—with an empty box where your consent should be.',
+    act('Release the table and start the air test.',{'v-read':true,purging:true,air:(f['air-rated']||180)*100},null,{xp:96,note:'Air dropping! Head east to the work drum, then down the steps to the refuge—two drum pulls, then the rescue sled.'}),
     exit('Hold it a little longer.'))
-  return say(k.tracing?'You lay the bank tracing on the glass. The wheel turns under your wrist.':
-    'The whole district is on the rollers. Turn the parcel drum by hand to find your street.',
-    back(k.tracing?'Ease the tracing over the light.':'Turn it until the edge meets the pin.','water'),exit('Let go.'))
+  return say(k.tracing?'You lay the bank tracing over the glass, and the roller wheel turns beneath your wrist.':
+    'The entire district is mapped across these rollers. Crank the parcel drum by hand to find your street.',
+    back(k.tracing?'Ease the tracing over the light and turn it.':'Turn it until the edge meets the pin.','water'),exit('Let go.'))
 }
 function orders(x,key,source,id){
   const {f,t,k,e,s,v,low}=x
-  if(!f['v-read'])return close('A little arc across the terminals. The table is still in use.')
-  if(f['wire-off'])return close('No one on the line.')
+  if(!f['v-read'])return close('A sharp spark jumps across the intercom terminals—the light table is still in use.')
+  if(f['wire-off'])return close('The intercom line is dead.')
   const who=signatory(x)
-  if(!who)return close('No answer. The trespass circuit is independent.')
+  if(!who)return close('No answer—the automated trespass circuit runs on its own.')
   const keyDeal=f['second-key']||f['joint-count']
-  if(key==='cut')return close('The line goes dead. The air needle doesn’t stop.')
-  if(key==='less')return close(f['driver-lost']?'The voice agrees to the offer. There goes your second driver.':
-    '“All our families or none. We’ll keep the keys.”')
-  return say(text(air(f),who===bankKey?'“Haskell, Sierra Escrow. I’m calling in your account.”':
-    keyDeal?'“Who did you give the other key to?”':'“You could have had a salary. I’m offering you an interest in the business.”'),
-    who!==bankKey&&keyDeal&&!f['key-told']&&act('Name the driver. Let her make an offer.',
+  if(key==='cut')return close('You cut the wire dead, though the air gauge keeps falling.')
+  if(key==='less')return close(f['driver-lost']?'The voice agrees to her terms—there goes your second driver.':
+    '“All our families, or none of us. We’re keeping the keys.”')
+  return say(text(air(f),who===bankKey?'“Haskell, Sierra Escrow. I’m calling in your account right now.”':
+    keyDeal?'“Who did you hand the other key to?”':'“You could’ve had a steady salary. I’m offering you an interest in the business.”'),
+    who!==bankKey&&keyDeal&&!f['key-told']&&act('Name the driver and let her make an offer.',
       {'key-told':true,'driver-lost':!!f['forced-driver']},'less'),
-    act('Cut the line.',{'wire-off':true},'cut'),exit('Put it down.'))
+    act('Cut the intercom line.',{'wire-off':true},'cut'),exit('Put the receiver down.'))
 }
 function refuge(x,key,source,id){
   const {k,f,low,skill,stat,v}=x
-  if(!f['v-read'])return close('The return circuit lights when the table lets go.')
-  if(f.ejected)return close('A broad dent in the metal where the door sprang open.')
+  if(!f['v-read'])return close('The return circuit only lights up once the light table releases.')
+  if(f.ejected)return close('A broad dent mars the steel bulkhead where the emergency door sprang open.')
   if(id==='sled-rack'){
-    if(f.strapped)return close('The sled points up the grade toward the recorder.')
-    return say(f['cam-a']?'Clip the cylinder in the return slot. The work drum will not turn again.':
-      'Leave without making an entry on the drum? The recorder will punch your case but the work will be lost.',
-      act('Fasten the straps. Commit the return.',{strapped:true,purging:false,'v-safe':true}),
-      exit('Keep the catch open.'))
+    if(f.strapped)return close('The rescue sled points up the tunnel grade toward the surface recorder.')
+    return say(f['cam-a']?'Clip your cylinder into the return slot—the work drum will not turn again after this.':
+      'Launch without pulling the work drum? The recorder will stamp your case, but you’ll lose every vault decision.',
+      act('Fasten the straps and commit the return.',{strapped:true,purging:false,'v-safe':true}),
+      exit('Leave the catch open.'))
   }
   if(id==='roll-air'){
-    if(f['v-billed'])return close('The two guards are explaining compound interest to a machine.')
-    if(key==='sum')return say('Eleven masks. Each has been here five calendar years. How many years of air do they owe?',
-      act('Fifty-five.',{'v-billed':true},'done',{xp:70}),
-      act('Five.',{'missed-audit':true},'wrong'),exit('Count again.'))
-    if(key==='wrong')return close('Five years of air for eleven men. The account won’t close.')
-    if(key==='done')return close('The audit switches to the intruders. A gun turns with it. The door of the refuge pops.')
-    return say(air(f)+'    A pointer asks who used the air.',
-      f['mask-reel']&&back('Charge the men in masks.','sum'),
-      skill('science',72)&&act('Audit the eleven intruders. [Science]',{'v-billed':true},'done',{xp:70}),
+    if(f['v-billed'])return close('Both guards are busy explaining compound interest to an automated audit terminal.')
+    if(key==='sum')return say('Eleven masked intruders have been here five calendar years apiece. How many total years of vault air do they owe?',
+      act('Fifty-five years.',{'v-billed':true},'done',{xp:70}),
+      act('Five years.',{'missed-audit':true},'wrong'),exit('Count again.'))
+    if(key==='wrong')return close('Five years of air for eleven men doesn’t balance—the audit won’t close.')
+    if(key==='done')return close('The audit switches to the intruders, and a ceiling gun swivels with it—popping the refuge door open.')
+    return say(air(f)+' — An audit pointer demands to know who used up the vault’s air.',
+      f['mask-reel']&&back('Charge the eleven men in masks.','sum'),
+      skill('science',72)&&act('Audit the eleven intruders yourself. [Science]',{'v-billed':true},'done',{xp:70}),
       exit('Leave it running.'))
   }
-  if(f.refuge)return close('Pressure steady. The handle stays down.')
+  if(f.refuge)return close('Cabin pressure holds steady, and the handle stays locked down.')
   const finish=label=>act(label,{refuge:true,purging:false,'v-safe':true},'safe')
-  return say(text(air(f),'The reserve is behind the red handle. It goes back as soon as you let go. The drum can’t be turned again once the valve holds.'),
-    k['air-cell']&&finish('Plug in the emergency cell. Hold it down.'),
-    (f['v-billed']||f.strokes)&&finish('Give it a last pull. Shut the air lock.'),
-    !f.strokes&&act('Pump the red handle hard.',{strokes:true},'turn'),exit('Return to the work drum.'))
+  return say(text(air(f),'The emergency air reserve sits behind this red handle, though it springs back the moment you let go. Once the valve holds, the work drum goes dead.'),
+    k['air-cell']&&finish('Plug in the emergency cell to hold the valve down.'),
+    (f['v-billed']||f.strokes)&&finish('Give it one last pull and shut the airlock.'),
+    !f.strokes&&act('Pump the red handle hard to build pressure.',{strokes:true},'turn'),exit('Return to the work drum.'))
 }
 export function receipt({f,k,t}){
-  if(f['return-die'])return close('A little notch on the back of the collar strip. Five teeth. The last one is yours.')
-  if(!(f.strapped||f.ejected))return close('The clip closes on air.')
+  if(f['return-die'])return close('Five crisp notches line the back of your collar strip—the last cut is yours.')
+  if(!(f.strapped||f.ejected))return close('The spring clip snaps shut on empty air.')
   const result=f.ejected?'sled':'punch'
-  return say(f.ejected?'The strap has left a stripe across your chest. Everything loose went out into the mountain. One clean impression on the far side of the recorder.':
-    'The spring clip releases your cylinder. A cut on the reverse of the strip. No room left for another.',
-    once('fifth','Take the counterfoil. Keep the collar strip.',{'return-die':true},null,done('ledger',result,
-      {issue:'counterfoil',xp:190,note:'Reno, then the City road scales. The district inspection grille needs all five cuts.'})),exit())
+  return say(f.ejected?'The harness strap left a bruise straight across your chest, and every loose paper blew out into the mountain—yet one clean fifth impression sits on the far side of the recorder.':
+    'The spring clip releases your cylinder with a fifth cut stamped cleanly on the strip—no room left for another.',
+    once('fifth','Take the counterfoil and keep the collar strip.',{'return-die':true},null,done('ledger',result,
+      {issue:'counterfoil',xp:190,note:'Head back through New Reno to the Vault City road scales—the inspection grille needs all five cuts.'})),exit())
 }
 export const deeds={
   'mortgage-glass':medical,'mortgage-pump':medical,'mortgage-pulse':medical,
@@ -193,18 +193,18 @@ export function recordPapers(x,change){
     endLien(r,s.clockMin)
     if(x.here)api.partyWitness?.('killing')
     api.karma?.(-20)
-    api.note('The trace has stopped. The first two orders now travel together.')
+    api.note('Maren’s life trace just stopped—the first two clearance orders now roll out together.')
   }
   if(change['v-read']){
     t.v26_exemptions_known=true
-    api.note('PURGE   '+air(f)+'. Menus hold the needle. Six seconds per combat round.')
+    api.note('AIR PURGE   '+air(f)+'. Menus pause the countdown; combat costs 6 seconds per round.')
   }
   if(change['cam-a']){
     sync(r,s.clockMin)
     if(f['v-cede']){
       e.hold=true
       t.maren_surrender=true
-      announce(r,s.clockMin,'The account closes into a frozen lien. The emergency lever is still live.')
+      announce(r,s.clockMin,'Your account locks into a frozen lien, though the emergency lever back home is still live.')
     }
     if(f['v-destroy'])outage(r,s.clockMin,'uplink')
     t.v26_halvorsen_page=!!f.page
@@ -218,7 +218,7 @@ export function recordPapers(x,change){
     t.maren_holt_outcome=f['pod-dead']?'disconnected':f['v-cede']?'escrow':f.litter?'litter':f['pod-fit']?'stable':'below'
     t.maren_alive=!f['pod-dead']
     t.maren_care=!!(f['pod-fit']||f.litter)
-    announce(r,s.clockMin,'The recorder has stamped all five impressions. Report to the old road scales for inspection.')
+    announce(r,s.clockMin,'The recorder stamped all five cuts on your cylinder. Report to the Vault City road scales for inspection.')
   }
 }
 
@@ -237,7 +237,7 @@ export function spill(x){
     f.separated=true
   }
   api.hurt(12)
-  api.note('The straps catch you by the ribs. The loose papers blow away. The brass strip is safe.')
+  api.note('The sled straps yank you by the ribs as every loose paper blows away—at least the brass collar strip is safe.')
   return true
 }
 
@@ -251,7 +251,7 @@ export function meter(x,units){
   f.air=Math.max(0,f.air-units)
   if(!f.air)return spill(x)
   if(Math.ceil(f.air/1000)!==Math.ceil(before/1000)||f.air<=1000&&Math.ceil(before/100)!==Math.ceil(f.air/100))
-    api.note(air(f)+'    Refuge handle past the work drum.')
+    api.note(air(f)+' — Pull the refuge handle past the work drum!')
 }
 export function breathe(session,r){
   let battle=0,pressed=false

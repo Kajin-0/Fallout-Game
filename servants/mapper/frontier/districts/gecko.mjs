@@ -8,7 +8,7 @@ export function skyline(b,u,v,size=1){
   const h=size
   for(const [i,x] of [0,1,2].entries()){
     b.on('stack-'+i,'bound-storage-tank',u+x*1.85*h,v,{solid:true,sight:true,scale:h*1.18,
-      ...look('Containment skirt','Three silver throats over the eastern lane. The middle one ticks as it cools.')})
+      ...look('Reactor cooling stacks','Three towering silver pressure tanks loom over the eastern end of Gecko. The middle stack ticks softly as it cools.')})
     b.on('breather-'+i,i===1?'vent-pipe-return':'signal-stack',u+x*1.85*h,v-.19,
       {...strut(69*h,3),scale:Math.min(2.85,h*(i===1?1.7:1.24))})
   }
@@ -29,16 +29,16 @@ export function gecko(root,reg,path){
   b.on('cart','cart',1.68,5.37,low)
   b.on('rags','shavings',.37,6.12,flat)
   b.on('main','standpipe',11.84,9.45,low)
-  b.on('card','square-board',6.47,10.04,{...low,...look('Directions painted on an old door',
-    'North, buying scrap. East, buying hours. Under that, in somebody else’s paint, “Try selling us a morning.”')})
-  b.story('respite-fold','The day bed','A name on the headboard, another on the foot. The pillow knows them both.')
-  b.story('pie-racks','Shelves of preserves','The pits are sorted into little lightproof boxes. Growing peaches is a long bet.')
-  b.operate('shirts-machine','Foot treadle','Three boot soles have been nailed to the pedal, each smaller than the last.',
-    'Two kicks free the drive. A cuff drops into the basket.', ['school-linen-shelves',65,12,{scale:.48}])
+  b.on('card','square-board',6.47,10.04,{...low,...look('Painted signpost',
+    'Hand-painted arrows cover an old door: “North: buying scrap. East: hiring by the hour.” Underneath, someone added in different paint: “Good luck selling us a morning shift.”')})
+  b.story('respite-fold','Shift cot','One worker’s name is carved into the headboard and another’s into the footboard. The grease-stained pillow sees both shifts.')
+  b.story('pie-racks','Shelves of preserves','Shelves of jarred fruit sit beside lightproof tins sorted by peach pit. Growing a new orchard out here is a long bet.')
+  b.operate('shirts-machine','Sewing treadle','Three worn boot soles have been nailed onto the sewing machine’s pedal, each smaller than the last to fit different feet.',
+    'Two solid kicks free the jammed drive wheel, and a finished shirt cuff drops into the basket.', ['school-linen-shelves',65,12,{scale:.48}])
   b.local('hem','Letha','Tailor · ghoul','Skirt',9.45,7.67,
     '“I’ll turn a collar twice. Third time you get a new shirt or a shorter neck.”',[45,32,{rope:2,rubberBoots:1,healingPowder:1}])
   b.local('bed','Chester','Off shift · ghoul','Peasant',-.61,10.76,
-    '“Yard’s up past our beds. Have a look if you like. If you find a tin nose with a gold stud, that’s mine.”',null,{appearance:'D'})
+    '“The junkyard’s just north past our bunkhouse. Poke around if you want—and if you find a tin nose with a gold stud, that’s mine.”',null,{appearance:'D'})
   b.finish(3,16)
   office(root,reg)
   infirmary(root,reg)
@@ -68,15 +68,15 @@ function office(root,reg){
   skyline(b,16.24,9.49,.92)
   b.block('night','bunkhouse',-1,16)
   b.on('day','call-bell-standard',7.75,7.7,look('The meeting bell',
-    'The clapper has been wrapped in oily rag. A hundred men can sleep through an election now.'))
+    'Someone wrapped the bell’s clapper in oily rags so a hundred tired workers can sleep right through union elections.'))
   b.on('day-book','kiosk',4.79,9.3,{...low,...light(.6)})
   b.on('queue','hall-bench',3.61,9.36,low)
   b.lamp('hall',8.67,10.22)
-  b.story('union-cash','Petty cash','A card over the slot says “WIDOWS AND ORPHANS.” Underneath, “WIDOWS, IF ANY.”')
-  b.story('books-tub','Porcelain tub','Half full of filed-down washers. A long pair of tongs leans beside it.')
-  b.operate('office-speaker','Queue annunciator','One brass number left. Someone has pencilled in the rest.',
-    'It calls the next party. Outside, the number drops back to one.', ['red-pilot-light',8,-17,{scale:.63,...light(.58)}])
-  b.local('clerk','Loyd','Time office · ghoul','Peasant',3.75,6.51,
+  b.story('union-cash','Petty cash box','A card over the slot says “WIDOWS AND ORPHANS.” Underneath, “WIDOWS, IF ANY.”')
+  b.story('books-tub','Porcelain soaking tub','The tub sits half-full of filed-down metal washers soaking in cleaner, with a long pair of iron tongs propped beside it.')
+  b.operate('office-speaker','Shift call box','Only one original brass shift tag is left on the intercom board; someone penciled the rest of the numbers onto scraps of tape.',
+    'You key the intercom to call the next crew. Out in the hall, the counter clicks right back to one.', ['red-pilot-light',8,-17,{scale:.63,...light(.58)}])
+  b.local('clerk','Loyd','Timekeeper · ghoul','Peasant',3.75,6.51,
     '“It’s Tuesday in the office. Can’t say for the plant. When they sent down the clock for repair it was Thursday.”',null,{appearance:'D'})
   b.local('game','Sherrie','Day club','Skirt',12.35,8.45,'“Bring your own deck. I’ll find somebody willing to lose.”',
     [42,34,{beer:3,mutatedFruit:2,meatJerky:1}])
@@ -90,17 +90,17 @@ function infirmary(root,reg){
   b.block('clean','mender',8,16)
   b.block('porter','casal',-4,15,{roof:'zinc'})
   b.on('laundry','shirt-pole',7,15.75,low)
-  b.on('white','clinic-sign',1.39,8.84,{...light(.76,220),...look('A painted hand',
-    'Each finger gives the price of a different dressing. On the back the same hand has two fingers.')})
+  b.on('white','clinic-sign',1.39,8.84,{...light(.76,220),...look('Clinic sign',
+    'A painted hand lists the cap price for a different bandage on each finger. On the back of the board, the same hand only has two fingers left.')})
   b.on('chair','clinic-chair',4.18,9.63,low)
   b.on('dolly','supply-plinth',11.59,7.67,low)
   b.on('bottle','drum',10.25,8.66,low)
-  b.story('porter-chest','An unlocked trunk','Long sleeves cut in pairs, each a little different in the elbow.')
-  b.story('rinses-screen','Chart board','Two headings, raw and cooked. A doctor has crossed both out and written names instead.')
-  b.operate('rinses-doser','Dressing kettle','The needle’s still inside the green arc. A basket of forceps hangs over the steam.',
-    'The basket comes up. A row of bright steel fingers drips on the tiles.', ['steel-return',13,20,{scale:.52}])
+  b.story('porter-chest','Unlocked supply trunk','The unlocked trunk holds stacks of long cloth sleeves cut in pairs, each tailored a little differently around the elbow for ghoul patients.')
+  b.story('rinses-screen','Patient chart board','The burn ward board originally had two headings: “Raw” and “Cooked.” A doctor crossed both out and wrote the patients’ actual names instead.')
+  b.operate('rinses-doser','Sterilizer kettle','The pressure gauge still sits in the green, and a wire basket of surgical forceps hangs inside the steam.',
+    'You crank the basket out of the steam. A row of clean steel forceps drips hot water onto the floor tiles.', ['steel-return',13,20,{scale:.52}])
   b.local('linen','Marilyn','Burn nurse','Vest',7.95,6.43,
-    '“No, he’s still at the Harp. We take people here after he’s put the important bits back.”',[38,38,{healingPowder:3,radX:1}])
+    '“If you’re looking for the doctor, he’s still over at the Harp. We take burn cases here after he’s stitched the important bits back on.”',[38,38,{healingPowder:3,radX:1}])
   b.local('wheel','Ramon','Stretcher bearer · ghoul','Jacket',4.88,9.35,
     '“There’s two sorts of work out there. Work with gloves, and work for me.”',null,{appearance:'B'})
   b.finish()
@@ -120,12 +120,12 @@ function dump(root,reg){
     ['grab','yard-lift',16.25,10.08],['drain','oil',16.27,10.78,flat],['tyres','tyres',14.3,10.64,low],
     ['hand','windlass',.34,5.38,low],['down','old-descent',2.48,5.64,flat]])
   b.lamp('pit',3.82,5.74,'oil-light')
-  b.story('down','Winch pit','A short ladder leads below the scrap. On the top rung, a pair of hands in clean blue paint.')
-  b.story('seats','Prewar axle','There are dates chalked on each end of it. Two hundred years apart.')
-  b.operate('copper-wind','Hand winder','A boy’s belt drives a wooden drum. There’s just room for one more turn.',
-    'The wire slips off in a tight brown hank.', ['reel',48,18,{scale:.6}])
+  b.story('down','Winch pit','A short iron ladder drops into the tunnels beneath the scrap heaps. Someone painted a clean pair of blue hands onto the top rung as a marker.')
+  b.story('seats','Prewar axle','Dates are chalked onto both ends of the heavy prewar axle—one from before the bombs, and another two hundred years later.')
+  b.operate('copper-wind','Wire winder','A child’s leather belt drives the wooden spool, with just enough room left on the drum for one more pass.',
+    'You give the crank a final turn, and a neat coil of dull copper wire slips off the drum.', ['reel',48,18,{scale:.6}])
   b.local('drum','Bernard','Wire buyer · ghoul','Peasant',-1.42,9.71,
-    '“Bottom of the pit’s full of useful things. Couple of them walk up the ladder every evening.”',
+    '“The bottom of the scrap pit’s full of useful stuff—and a couple of them even climb back up the ladder every evening.”',
     [93,45,{wrench:1,rope:2,rubberBoots:1}],{appearance:'C'})
   b.finish()
 }
@@ -141,11 +141,11 @@ function below(root,reg){
     ['sink','shallow-chemical-leak',6.1,13.46,flat],['cut','dismantling-table',8.4,13.77,low],
     ['pile','filters',8.89,14.44,low],['bowl','black-pot',10.27,14.27,flat],
     ['wash','waste-feed-station',-3.54,13.52],['basket','damaged-mechanism',-.79,13.72,low]])
-  b.story('cut','A side of steel','The little screws are sorted by length in what used to be a surgeon’s tray.')
-  b.story('coil-spares','A drained cell','The factory date is gone. Six later recharges have been stamped in by hand.')
-  b.operate('wash','Sorting screen','A foot lever under the grate. There’s a little current in the motor.',
-    'The screen shakes out a shower of bottle glass. Nothing worth keeping.', ['shavings',6,39,{scale:1.13}])
-  b.local('fingers','Elmer','Finger stock · ghoul','Peasant',9.32,7.39,
+  b.story('cut','Salvage workbench','Tiny salvaged screws are sorted neatly by length inside what used to be a surgeon’s instrument tray.')
+  b.story('coil-spares','Drained power cell','The factory stamp on the dead power cell has rusted away, replaced by six later recharge dates punched in by hand.')
+  b.operate('wash','Sorting screen','A foot pedal sits beneath the metal sorting grate, and the drive motor still hums with a trickle of current.',
+    'You step on the pedal. The screen rattles violently and dumps a shower of broken bottle glass—nothing worth keeping.', ['shavings',6,39,{scale:1.13}])
+  b.local('fingers','Elmer','Parts sorter · ghoul','Peasant',9.32,7.39,
     '“The men who made this machine are all dead. None of us is going to tell it.”',null,{appearance:'A'})
   b.finish()
 }
@@ -167,12 +167,12 @@ function plant(root,reg){
     ['junction','intake-housing',11.18,19.8],['run','return-pair',13.58,19.9,low],
     ['loop','intake-elbow',15.69,19.82],['meter','dial-u',11.2,20.14,low],
     ['planks','pallets',1.74,15.98,low],['burn','scorch',14,20.77,flat]])
-  b.story('manway','Observer entrance','A metal stair runs up under a painted atom. The painters stopped halfway across the last orbit.')
+  b.story('manway','Observer entrance','A steep metal stair climbs up beneath a faded Poseidon atom mural. Whoever painted it quit halfway through the last electron ring.')
   b.story('stores-key','Old locker','A stamp on the door says to take the keys home. The keys have been welded to the lock.')
-  b.operate('meter','Condensate gauge','The glass has fogged over. A little rubber wiper runs through a slot.',
-    'You wipe a clear stripe. The needle on this side of the wall is in the black.', ['flow-light',33,-32,{scale:.72,...light(.78)}])
+  b.operate('meter','Condensate gauge','The glass has fogged over, though a little rubber wiper still runs through a slot.',
+    'You work the wiper to clear a clean stripe across the glass. At least on this side of the wall, the pressure needle sits in the safe range.', ['flow-light',33,-32,{scale:.72,...light(.78)}])
   b.local('wash','Glenda','Filter runner · ghoul','Vest',11.56,12.51,
-    '“You can spend all day up in the glass room. To see what comes out of the plant you want the yard.”')
+    '“You can spend all day staring down from the observation gallery, but if you want to see what this plant actually spits out, go check the yard.”')
   b.local('trays','Anthony','Canteen man','Jacket',4.14,20.4,
     '“Take your gloves off to eat. The stew’s harmless.”',[39,24,{meatJerky:2,soda:2,boxOfNoodles:1}],{appearance:'B'})
   b.finish(4,14)
@@ -191,11 +191,11 @@ function gallery(root,reg){
     ['window','worktop-u',11.47,15.74,low],
     ['drum','reactor-can',8.94,17.76,{scale:1.55}],['bank','control-bed',14,17.59],
     ['pit','spill',13.72,18.69,flat],['stairs','sheet-stairs',16.47,10.11,low]])
-  b.story('core-bank','Three strips of paper','The ripples agree to the second. At noon all three pens skip. A lunch pail rests against the cable.')
-  b.story('records-maps','The visitors’ map','A red route to the yard is newer than the glass over the map. The wet drain has been rubbed off.')
-  b.operate('window','Observation desk','The viewer’s hood is cold and greasy. The wheel below it still advances.',
-    'A filter swings away. A blue point of light boils in the bottom of the tank.', ['flow-light',0,-18,{scale:.85,...light(.82,198)}])
+  b.story('core-bank','Chart recorders','Three paper chart rolls track the reactor in lockstep, except all three ink needles jolt at noon—right where someone’s lunch pail leans against the sensor cable.')
+  b.story('records-maps','Plant visitors’ map','Someone painted a fresh red route to the yard right over the protective glass, and rubbed out the coolant drain line altogether.')
+  b.operate('window','Observation desk','The viewing hood is cold and smeared with grease, but the shutter wheel underneath still turns.',
+    'You crank the wheel and a leaded filter swings aside, revealing a sharp blue point of Cherenkov light glowing at the bottom of the reactor tank.', ['flow-light',0,-18,{scale:.85,...light(.82,198)}])
   b.local('hat','Doyle','Guide · ghoul','Peasant',6.52,11.33,
-    '“Down those stairs is the yard. They let you look at the pile, but you still have to sign on for the hot work.”',null,{appearance:'D'})
+    '“Those stairs drop straight down to the yard. They’ll let tourists peek at the reactor core from up here, but you still have to sign a shift card to get near the hot work.”',null,{appearance:'D'})
   b.finish()
 }

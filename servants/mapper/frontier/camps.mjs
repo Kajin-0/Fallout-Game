@@ -104,7 +104,7 @@ export function sector(reg,id,seed,type,edge=null){
   if(family==='wash'){
     // A dry siphon pulled apart by a short violent flood. Reeds and
     // stranded debris stop at the same high mark on the western bank.
-    group('torn-tree',439,449,{...trunk,scale:1.2,...look('Strainer','A tin lunch pail dangles by its handle, six feet above the dust.')})
+    group('torn-tree',439,449,{...trunk,scale:1.2,...look('Strainer','A tin lunch pail dangles by its handle, six feet above the dry wash — left by the last flash flood.')})
     site('earth-line',567,468,flat)
     site('spout',603,409,{...narrow,...look('Intake','Wet inside. The water table is still above the foot valve.')})
     site('buried-pipe',716,449,flat)
@@ -123,7 +123,7 @@ export function sector(reg,id,seed,type,edge=null){
     group('cone-rock',374,500,{...blocks,scale:1.38})
     group('rock',560,436,blocks,2)
     site('pale-split-stone',650,425,low)
-    site('rock-cairn',797,424,{...low,...look('Stone duck','A flat stone juts toward the pass. The return arrow points into a slide.')})
+    site('rock-cairn',797,424,{...low,...look('Stone duck','A stacked trail cairn juts toward the pass — though the return arrow points straight into a rockslide.')})
     site('salt-pinnacle',1110,296,{...blocks,foot:[30,14],scale:1.42})
     group('crow-rock',1194,338,blocks)
     site('loose-ironstone',1326,331,low)
@@ -153,9 +153,9 @@ export function sector(reg,id,seed,type,edge=null){
       site(i%3?'crop':'crop-ears',488+80*i+64*j,893-20*i+48*j,{...flat,scale:.78+rand()*.28})
     }
     b.wall('pen',-2,11,'u',['wire-corral',1,'wire-corral'])
-    site('handcart',875,391,{...low,...look('Empty cart','The market stamp is new. Nobody has brought the wheels back.')})
+    site('handcart',875,391,{...low,...look('Empty cart','The market stamp on the side is brand-new, though somebody made off with the wheels.')})
     site('sacks',822,430,low)
-    site('shirt-pole',1158,704,{...narrow,...look('Scarecrow','It has a better pair of cuffs than most of the hands.')})
+    site('shirt-pole',1158,704,{...narrow,...look('Scarecrow','Stuffed in a patched shirt with cleaner cuffs than most of the farmhands wear.')})
   }else if(family==='pine'){
     group('juniper',281,526,{...trunk,scale:1.12})
     group('tree',468,475,trunk)
@@ -180,9 +180,9 @@ export function sector(reg,id,seed,type,edge=null){
   }
   // A route marker stores a real, per-sector fixture delta. No harvest.
   b.put('pointer','yellow-board',714,815,{...flat,label:'Turned marker',landmark:'Trail mark',
-    examine:'The blunted arrow points away from the trodden path. A boot could put it right.',
-    action:{verb:'Set right · ',change:{by:[9,-12],broken:'right-board',after:'The arrow points back to the trail.'},
-      apply:{note:'You straighten the marker for whoever comes next.'}}})
+    examine:'The weathered wooden arrow has been spun away from the worn trail. One good kick will set it straight.',
+    action:{verb:'Set right · ',change:{by:[9,-12],broken:'right-board',after:'The arrow points back toward the trail.'},
+      apply:{note:'You kick the trail marker straight for whoever comes through next.'}}})
   b.put('out','way-board',215,646,marker('Back trail','Tracks pick up again beyond the bend.'))
   b.put('far','way-board',1712,352,marker('Far trail','Both tracks carry you back to the regional survey.'))
   if(full&&edge)edgeSoil(b,reg,edge,{

@@ -42,8 +42,8 @@ export function countHands(r,field,now){
   if(r.events['hand-2']==='free'){
     const t=field.api.actor('trail-wheel-third')
     if(t)r.events.fitterHp=Math.max(1,Math.min(19,t.hp))
-    discover(r,'wells',now,'Patch marks Second Well with a greasy thumb.')
-    announce(r,now,'“I can keep a flange straight. Ask at the pump house in Dry Wells.”')
+    discover(r,'wells',now,'Patch marks Dry Wells on your road chart with a greasy thumb.')
+    announce(r,now,'Patch: “I know how to keep a pump flange straight — come find me at the Dry Wells pump house.”')
   }
 }
 // A detected stop stays the same stop. A flank changes the real approach,
@@ -60,10 +60,10 @@ export function takeTrail(r,s,skill,choice,tick){
   call.read=choice
   if(choice==='circle'){
     call.east=!call.east
-    announce(r,s.clockMin,'You climb the bank and come in from the '+(call.east?'east':'west')+'.')
+    announce(r,s.clockMin,'You circle the embankment and approach from the '+(call.east?'east':'west')+'.')
   }else{
     r.events.scout=true
-    announce(r,s.clockMin,'You walk out backwards in your prints. You can see a safe way on from here.')
+    announce(r,s.clockMin,'You backtrack in your own prints to throw them off, scouting a safe route past the stop.')
   }
 }
 export function tripController(app,crossOver){
@@ -80,13 +80,13 @@ export function tripController(app,crossOver){
     const blocked=at&&!clear()
     const skill=app.live.skill('outdoorsman'),trail=readTrail(get(),skill)
     const bearings=trail?'<small>Outdoorsman '+Math.floor(skill)+'%</small><div class="small">'+
-      'The tracks come in from the '+(trail.east?'east':'west')+'. '+(c.danger?'Something broke into a run.':'A steady pace.')+'</div>':''
+      'Fresh tracks approach from the '+(trail.east?'east':'west')+'. '+(c.danger?'Someone broke into a run — expect trouble.':'A steady pace — looks peaceful.')+'</div>':''
     return '<h3>'+esc(c.title)+'</h3><p>'+esc(c.hint)+'</p>'+
-      (blocked?'<p class="warning">Reach either road marker or go back to the mouth of the trail. Shake off pursuit first.</p>':'')+
+      (blocked?'<p class="warning">Walk to either road marker at the trail edge to continue (shake off enemies first).</p>':'')+
       bearings+
       (at?'<button class="depart" id="leaveStop" '+(blocked?'disabled':'')+'>Continue down the road</button>':
         '<button class="depart" id="enterStop">'+(c.danger?'Take cover':'Stop here')+'</button>'+
-        (call.bypass?'<button class="northAction" id="passStop">Go around</button>':'<p>They have seen you. The edge of the road is still open.</p>'))+
+        (call.bypass?'<button class="northAction" id="passStop">Go around</button>':'<p>They’ve spotted you — no slipping past, though roadside cover is still open.</p>'))+
       (trail?.circle?'<button class="northAction" id="takeFlank">Circle to the '+(trail.east?'west':'east')+' · 15 min</button>':'')+
       (trail?.blind?'<button class="northAction" id="falseTrail">Slip clear and scout ahead · 30 min</button>':'')+
       (at?'<button id="stayHere" class="northAction">Stay here</button>':'')
@@ -113,7 +113,7 @@ export function tripController(app,crossOver){
         if(r.trip.to)r.reports[r.trip.to]=r.events.report
         else r.events.inlandReport=r.events.report
         r.events.wanted=true
-        announce(r,now,'The rider got through. A copy of the warrant has reached the next post.')
+        announce(r,now,'The courier got past you. A copy of Vault City’s warrant has reached the next post.')
       }
       delete r.events.report
     }
@@ -184,27 +184,27 @@ export function consequences(app,session,e){
   }
   if(flags['valley-wire']==='public'||flags.school||flags.watcher){
     r.events.scout=true
-    announce(r,now,flags.watcher?'The listener knows a quiet gap before the next patrol.':flags.school?'You can spot the false wagons on the next leg.':'Camps on the open line will warn you of the next squall.')
+    announce(r,now,flags.watcher?'Old Glass tipped you off to a quiet patrol gap on your next stretch.':flags.school?'Wind School’s tracking lesson helps you spot ambush decoys on the next leg.':'Camps on the open party line will warn you of trouble ahead.')
   }
   if(flags['stop-roll']==='call'||flags['stop-switchback']==='follow'){
     r.events.scout=true
-    announce(r,now,flags['stop-roll']==='call'?'The night class points out the watchman’s blind side.':'The mule path runs high above the switchback. You can see the next bend.')
+    announce(r,now,flags['stop-roll']==='call'?'The bunkhouse kids showed you the watchman’s blind side for the next leg.':'The haulers’ mule path climbs safely above the switchback — clear view ahead.')
   }
   if(flags['tail-answer']){
     const scout=flags['tail-answer']==='scout'
     r.events.tailResult=flags['tail-answer']
     r.events[scout?'scout':'road-cleared']=true
-    announce(r,now,scout?'The detail marked a safe crossing for your next journey.':
-      'One borrowed clearance at Acquisition. It won’t lift a warrant.')
+    announce(r,now,scout?'Your pursuer inadvertently gave away a safe crossing for your next journey.':
+      'You scored one borrowed clearance past Acquisition checkpoints — though it won’t erase a warrant.')
     if(flags['audit-kitchen']){
       delete r.events.petition
       r.events.audit=true
-      announce(r,now,'A team is auditing the Stacks kitchen. The petition can no longer go out in its name.')
+      announce(r,now,'Vault City auditors are tearing through the Stacks kitchen. The servants’ petition can no longer go out in their name.')
     }
   }
-  if(flags['relief-pledge'])announce(r,now,'A case of clean filter wraps reserved at the signal on No. 3 siding in Redding. Six dollars.')
-  if(flags['ncr-tip'])announce(r,now,'The boundary crew has seen the convoy. Ask the Redding post about the empty eastbound cars.')
-  if(flags['wells-sign'])discover(r,'wells',now,'A freight hand marks the blue tower at Dry Wells on your chart.')
+  if(flags['relief-pledge'])announce(r,now,'Kite reserved a case of clean sterile filters for you by the signal on No. 3 siding in Redding — six caps, driver’s price.')
+  if(flags['ncr-tip'])announce(r,now,'The boundary crew spotted a stalled convoy. Ask the Redding post about the empty eastbound freight cars.')
+  if(flags['wells-sign'])discover(r,'wells',now,'A freight hand marks Dry Wells and its blue water tower on your road chart.')
   if(r.filed!=null&&flags['den-cut'])outage(r,now,'den')
   for(const k of ['road-cleared','tube-lost','relief-pledge','ncr-tip','artie','cass','aid-gecko','aid-modoc','aid-redding']){
     if(k in flags)r.events[k]=flags[k]

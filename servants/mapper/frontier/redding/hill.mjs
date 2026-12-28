@@ -18,8 +18,8 @@ export function camp(root,reg){
     ['a','twin-beds-u',1.12,.88,low],['b','twin-beds-u',3.23,.9,low],
     ['c','field-bed',5.33,1.49,{...low,scale:.87}],
     ['linen','stores-of-linens',.75,2.6],['sheet','blanket',4.15,2.21,flat],
-    ['case','trunk',.71,4,stock('One night','A child’s slipper in a big man’s sock.')],
-    ['wake','carpenter-board',1.67,.26,{...strut(91),...look('An alarm clock','A boot points at the bed. A spring at the heel. A thread vanishes under the eaves in the direction of a rooster.')}],
+    ['case','trunk',.71,4,stock('One night','A child’s small slipper tucked safely inside a grown man’s wool sock.')],
+    ['wake','carpenter-board',1.67,.26,{...strut(91),...look('An alarm clock','A heavy work boot points at the bed on a coiled spring, wired by thread under the eaves straight to a rooster’s coop.')}],
     ['rent','desk',4.31,3.94,{...low,...light(.78)}],['stool','stool',5.3,4.05,narrow]
   ])
   const laundry=b.room('wash',8,5,4,4,{style:'tin',floor:'cement',roof:'corrugation',
@@ -32,7 +32,7 @@ export function camp(root,reg){
   b.wall('dry',-6,16,'u',['wire-corral','wire-corral',2,'wire-corral'])
   b.lay([
     ['copper','boiler',7.28,8.27,{...heavy,...lamp(.65,'honey',192,{outage:'r-cold'}),landmark:'Wash copper',
-      ...use('Steam valve','A length of wire dips in and out of the soap suds.','r-boiler','Inspect')}],
+      ...use('Steam valve','A borrowed length of signal wire dips in and out of the hot soap suds.','r-boiler','Inspect')}],
     ['cage','pipe',6.65,7.67,narrow],['fire','camp-coals',7.18,8.74,{...flat,...light(.8,118),effectUnless:'r-cold'}],
     ['cold','blanket',7.18,8.74,{...flat,scale:.72,effectFlag:'r-cold'}],
     ['tap','foot-tap',6.3,8.87,narrow],
@@ -59,12 +59,12 @@ export function camp(root,reg){
   // Legacy save key for the wash boss. Reserve Bess Halpern for the mine.
   b.at('r-bess','Wash boss','Boarding camp','Vest',8.69,9.41,'r-bess',{dir:4})
   b.resident('r-rent','Clem','Landlord','Jacket',-1.55,8.32,
-    '“You buy the day shift and the fellow with the night shift starts coming home early, that’s for the two of you to work out.”',
+    '“You pay for a day-shift bunk, and if the night-shift lodger starts coming home early, that’s between the two of you to sort out.”',
     {...shop(28,31,{beer:1,boxOfNoodles:2,mutatedFruit:1}),appearance:'C'})
   b.resident('r-tat','Tat','Lodger','Peasant',-3.74,12.1,
-    '“In a week I get to take my shirt off before I sleep. Think what I’ll save on soap.”',{appearance:'B',ai:'wander'})
+    '“Next week I finally get a whole bunk to myself so I can take my shirt off before sleeping. Think of the soap I’ll save.”',{appearance:'B',ai:'wander'})
   b.resident('r-duck','Duck','Camp cook','Skirt',-2.53,19.46,
-    '“A cupful of beans feeds one man, two boys or fourteen stockholders. We’re on the wrong side of the fence.”')
+    '“One cup of beans feeds one miner, two kids, or fourteen ranch shareholders — and we’re stuck on the wrong side of the fence.”')
   return b
 }
 
@@ -83,7 +83,7 @@ export function ranch(root,reg){
     ['till','desk',1.1,1.38,low],['family','padded',2.6,1.35,narrow],
     ['bed','clean-bunk',4.33,1.09,low],['files','files',.46,3.81],
     ['feast','board-table',2.38,3.46,{...low,...light()}],
-    ['china','tray',2.42,3.47,{...strut(44,53),...look('Six places','Two of the oyster forks have been sharpened into spurs.')}],
+    ['china','tray',2.42,3.47,{...strut(44,53),...look('Six places','Two silver oyster forks have been filed down into boot spurs.')}],
     ['seat','padded',3.71,3.52,narrow],['idle','padded',1.24,3.51,narrow],
     ['lamp','lamp',5.05,5.02,{...light(.86),...narrow}],
     ['banner','fair-flags-u',1.91,5.89,{...strut(105),cutaway:true,landmark:'Cattle club'}]
@@ -94,14 +94,14 @@ export function ranch(root,reg){
   b.wall('right',14.5,5,'v',repeat('split-corral',5))
   b.wall('pasture',-7,16,'u',[...repeat('wire-corral',4),3,...repeat('wire-corral',5)])
   b.lay([
-    ['oliver','team-ox',9.27,7.63,{...low,...look('The near team','They’ve rubbed the hair off each other’s foreheads. Both heads reach for the same grass.')}],
+    ['oliver','team-ox',9.27,7.63,{...low,...look('The near team','The brahmin have rubbed the hair bald off each other’s foreheads, both heads straining for the same patch of grass.')}],
     ['graze','sacks',8.15,8.91,low],['tap','foot-tap',13.76,6.29,narrow],['drain','bare-fountain',13.15,7.86,low],
     ['check','stock-pen-barrier',10.94,10,{...narrow,scale:.8}],
     ['bulb','bent-lantern',8.55,11.09,{...narrow,...light()}],
     ['loading','handcart',10.29,11.6,low],
     ['tires','tyre',11.31,11.26,flat],
     ['wire','reel-table',11.81,11.62,{...low,landmark:'Fence wire',
-      ...use('Fence wire','A shoe with a price tag. A twelve-dollar down payment on keeping the stock home.','r-cable','Price')}],
+      ...use('Fence wire','An old boot sits beside the coil with a tin price tag — twelve caps down to keep the cattle home.','r-cable','Price')}],
     ['pen','right-board',3.61,7.44,{...narrow,landmark:'No. 3'}],
     ['post','braced-hitch',-.53,11.46,narrow],['wagon','cart',-2.32,11.35,low],['bush','garden-tree',-4.62,10.87,narrow],
     ['road','way-board',-5.93,14.9,{...narrow,landmark:'Camp'}],
@@ -115,9 +115,9 @@ export function ranch(root,reg){
   b.at('r-wade','Wade','Fence rider','Leather',10.04,12.58,'r-wade',
     {...shop(91,41,{beer:1,wrench:1,shovel:1,meatJerky:2}),appearance:'D'})
   b.resident('r-hogan','Mrs. Hogan','Shareholder','Skirt',-1.34,6.66,
-    '“They are dear, innocent animals. Couldn’t you just eat them?”')
+    '“Brahmin are such dear, innocent creatures — honestly, couldn’t you just eat them?”')
   b.resident('r-cobb','Cobb','Club doorman','Jacket',.19,10.99,
-    '“You don’t have to be born into the club. You can marry into it. I’ve been trying for twelve years.”',
+    '“You don’t have to be born into the Cattle Club — you can marry into it. Been trying for twelve years myself.”',
     {ai:'guard',appearance:'A',hp:33,...weapon('pistol',1,12,48)})
   return b
 }

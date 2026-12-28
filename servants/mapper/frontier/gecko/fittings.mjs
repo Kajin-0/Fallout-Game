@@ -17,9 +17,9 @@ function bath(b){
   run(5,17,6,'gravel-bite','dust-over-tar','rough-pavement-patch','chipped','wheel-scar','faded-pack-road')
   row(-11,21,8,'pitted-marl','shallow-cut','broken-scree-line')
   // One end of the pipe is maintained. The other sweats onto the tiles.
-  trace('chalk','bucket-lid',-1.91,11.93,'Empty measure','A white ring where the water used to come up to.',.82)
-  trace('sweat','long-drain',.3,11.88,'Bath drain','The grate is polished in the middle. People kneel here to catch the drips.')
-  trace('thread','hose',3.45,18.76,'Delivery hose','The brass is still warm. Somebody filled the tanker before dawn.')
+  trace('chalk','bucket-lid',-1.91,11.93,'Empty measure','A chalky white mineral ring shows how high the bath water used to reach.',.82)
+  trace('sweat','long-drain',.3,11.88,'Bath drain','The metal grate is worn shiny in the center from folks kneeling here to catch stray drips.')
+  trace('thread','hose',3.45,18.76,'Delivery hose','The brass fitting is still warm — someone filled the water tanker before dawn.')
   trace('lug','axle',-5.62,19.88)
   trace('skate','claw-scrub',-10,23.5)
   trace('order','tool-rack-base',13.64,9.73)
@@ -56,7 +56,7 @@ function lodging(b){
   face('wash-1','ports','workshop-sidelights',1.46,21.05,118,{...light(.37,93)})
   face('wash-2','stove-out','hot-inlet',9.81,21.03,86,{scale:.69})
   trace('linen','mat',-4.53,11.72)
-  trace('loom','blanket',-4.2,16.2,'Damp shirt','The back is black from carrying pipe. The front has been scrubbed through.')
+  trace('loom','blanket',-4.2,16.2,'Damp shirt','The back is stained black from hauling pipe; the front is scrubbed threadbare.')
   trace('rudder','bucket-lid',3.08,15.31)
   trace('ash','blackened-bunchgrass',14.77,18.8)
 }
@@ -82,9 +82,9 @@ function reclaim(b){
   top('stores','run','vent-pipe-return',4.1,2.53)
   face('stores','gauge','paired-pressure-gauges',7.13,10.1,107)
   face('brake','visor','workshop-sidelights',1.01,10.05,103,{scale:.61,...lamp(.41,'soft',154)})
-  trace('skid','engine-cover',-1.53,17.1,'Blackened brake guard','A chalked circle on every bolt except one.')
+  trace('skid','engine-cover',-1.53,17.1,'Blackened brake guard','Someone chalked a neat circle around every bolt head except one.')
   trace('shoe','jack',-4.77,17.3)
-  trace('lead-bank','buried-pipe',3.11,16.8,'Wet gravel','Cold even at noon. The drain runs out under the interstate.')
+  trace('lead-bank','buried-pipe',3.11,16.8,'Wet gravel','Ice-cold even at high noon. The drain pipe runs straight out under the interstate.')
   trace('heft','long-drain',4.07,17.38)
   trace('cord','hose',5.94,8.62)
   trace('dead-load','loose-ironstone',5.37,19.22)
@@ -110,7 +110,7 @@ function hearth(b){
   face('trip','brass','orange-pressure-gauge',.65,8.03,128,{scale:.67})
   face('relief','tools','workshop-sidelights',.41,21.05,111,{scale:.79,...lamp(.54,'cool',155)})
   trace('inspection','long-drain',4.3,10.61)
-  trace('ends','hose',6.28,13.17,'Spare bypass','Two clamps on the same end. The other end is hot enough to hiss.')
+  trace('ends','hose',6.28,13.17,'Spare bypass','Two heavy clamps grip one end of the hose; the other end is hot enough to hiss.')
   trace('sparks','shavings',12.79,16.18)
   trace('spill-west','spill',1.83,12.67)
   trace('seal','drain-ferrule',11.89,14.62)
@@ -132,7 +132,7 @@ function crossing(b){
     trace('mesh-'+u,'long-drain',u+.5,9.39)
     trace('rust-'+u,'spill',u+.87,13.34)
   }
-  trace('moss','shallow-chemical-leak',-1.09,17.85,'Blue-green crust','The boot prints go in and come out bare.',.83)
+  trace('moss','shallow-chemical-leak',-1.09,17.85,'Blue-green crust','Muddy boot prints step into the chemical crust — and walk out scrubbed bare.',.83)
 }
 function lower(b){
   const {row,run,trace,face,top}=surface(b)
@@ -150,7 +150,7 @@ function lower(b){
   top('inner','hatch','dome-silo-cap',4.4,3.71)
   top('inner','heat','tar-vent',6.67,3.69)
   face('inner','bay','pair-of-work-lights',6.61,10.08,119,{scale:.56,...lamp(.76,'red',134,{backup:true})})
-  trace('strap','hose',10.14,13.9,'Cut lead','The wire has been cut at shoulder height. The insulation is still soft.')
+  trace('strap','hose',10.14,13.9,'Cut lead','The signal wire was snipped cleanly at shoulder height, and its rubber jacket is still soft.')
   trace('chalk','claw-scrub',7.7,14)
 }
 function school(b){
@@ -161,7 +161,7 @@ function school(b){
   for(const [i,u] of [-2,2,7].entries()){
     row(u-1,7,3,'brick-kerb','pavers','north-brick-path')
     row(u-1,8,3,'brick-kerb','mortar','south-brick-path')
-    trace('track-'+i,'long-drain',u+.63,8.52,i===0?'Isolation drain':null,'Just wide enough for a human hand. A little stop keeps it from going in too far.')
+    trace('track-'+i,'long-drain',u+.63,8.52,i===0?'Isolation drain':null,'Just wide enough to slip a hand inside, with a small metal stop keeping it from reaching too far.')
     b.on('clock-'+i,'paired-pressure-gauges',u+.42,5.11,{...flat,offset:[0,-121],castsShadow:false,scale:.79,depth:23})
   }
   face('lobby','call','speaking-tube',-1.61,17.04,69,{scale:.71})
@@ -178,7 +178,7 @@ function waste(b){
   row(-4,7,7,'worn-pack-road','faded-pack-road','wheel-scar')
   top('switch','taps','spark-coils',1.23,2.96)
   face('switch','split','heat-bank',3.96,8.01,66,{scale:.66})
-  trace('last-rail','bundle-of-long-rails',3.46,16.8,'Clean rails','There is grease under the tar. Someone plans to lay these again.')
+  trace('last-rail','bundle-of-long-rails',3.46,16.8,'Clean rails','Fresh grease shines beneath the tar — somebody plans to lay this track again.')
   trace('rail-bars','engine-cover',5.73,14.28)
   trace('load','coal-spall',3.16,15.28)
   trace('sleeper','blast-line',8.8,13.64)

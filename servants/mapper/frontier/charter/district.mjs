@@ -40,7 +40,7 @@ export function installWagon(tell){
     const cp=state.companion
     if(!cp||!oldHands.has(cp.id))return dismiss()
     if(cp.dead||cp.downed||cp.hp<=0||cp.waitingZone&&cp.waitingZone!==window.ACTIVE_ZONE_ID){
-      warn('Meet your partner at their post first.')
+      warn('Meet your companion at their post before dismissing them.')
       return
     }
     settleLoans(cp)
@@ -58,11 +58,11 @@ export function installWagon(tell){
   }
   window.recruitCompanion2274=id=>{
     if(held(id)||!roomFor(state,id)||barred(state,id)){
-      warn(held(id)?'Already with the wagon.':!roomFor(state,id)?'No more room on the wagon.':'They won’t travel with you.')
+      warn(held(id)?'They’re already riding with the wagon.':!roomFor(state,id)?'No room left on the wagon.':'They refuse to travel with you.')
       return false
     }
     if(state.companion?.waitingZone||state.companion?.dead||state.companion?.downed){
-      warn('See to the person you left on watch first.')
+      warn('Check on the companion you left on watch first.')
       return false
     }
     if(!original(id))return false

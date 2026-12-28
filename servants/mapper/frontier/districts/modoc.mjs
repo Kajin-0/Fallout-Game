@@ -7,14 +7,14 @@ export function modoc(root,reg,path){
   b.block('store','grocer',7,5,{roof:'shingles'})
   b.block('inn','draught',-6,16,{back:'boards',returning:'boards-end',opening:'board-door',roof:'pine-roof'})
   b.block('corner','croft',9,17)
-  b.on('well','round-well',2.1,10.92,{...low,...look('First draw','Each rope on the windlass is knotted a yard longer than the last.')})
+  b.on('well','round-well',2.1,10.92,{...low,...look('Town well','Each replacement rope coiled on the well’s windlass has been knotted a yard longer than the last—the water table keeps dropping.')})
   for(let i=0;i<4;i++)b.on('trees-'+i,i===1?'snag':'orchard',14.28,5+i*2,{scale:i===2?1.17:1})
   b.on('stairs','boarded-stairway',-.19,20.2,low)
   b.lamp('sign',7.5,10.4)
-  b.story('corner-bed','A small bed','A trench is worn across the floor. Somebody rocks this bed every night.')
-  b.story('store-jars','Windfalls','Each jar holds exactly half a peach. The halves face out.')
-  b.operate('inn-cold','Dinner cooler','Plumbed into the stone trough. The catch is up.',
-    'You lower a crate into the well. For once, the beer will be cold.', ['bottles',2,13,{scale:.64}])
+  b.story('corner-bed','A small bed','Two shallow grooves are worn into the floorboards beneath the legs—somebody rocks this little bed back and forth every night.')
+  b.story('store-jars','Canned peaches','Every display jar holds only half a peach, pressed flat against the front glass to make the shelf look well-stocked.')
+  b.operate('inn-cold','Well cooler','A wooden crate hangs on a rope rig above the cold stone well trough, with the latch propped open.',
+    'You release the latch and lower the crate down into the cold well water. For once, the inn’s beer won’t be lukewarm.', ['bottles',2,13,{scale:.64}])
   b.local('milk','Ora','Grocer','Vest',9.35,7.55,
     '“See the dead tree? That one gave us twenty baskets last summer. Go easy on the live ones.”',
     [47,30,{mutatedFruit:4,boxOfNoodles:1,soda:2}])
@@ -50,14 +50,14 @@ function meeting(root,reg){
     ['old-plot','plain-marker',11.12,11.13],['names','rough-cross',12.23,11.67],
     ['flowers','green-bush',12.48,12.12,low],['stone','column-stump',14.5,11.2],
     ['pail','bucket-lid',4.96,10.52,low]])
-  b.story('names','A family plot','A name has been chiselled out and put back with one letter different. There are fresh flowers under both.')
-  b.story('table','Wedding table','Two boards are still white where the cake stood. The centre is bare wood.')
-  b.operate('meeting-bell','Sunday bell','A leather strap runs down the wall. A pair of tin cups sit nested on the yoke.',
-    'One thin note. The smaller cup jumps right out of the other one.', ['pewter-cup',8,37,{scale:.85}])
+  b.story('names','A family plot','One name on the grave marker has been chiseled out and recarved with a single letter changed. Someone still leaves fresh wildflowers for both spellings.')
+  b.story('table','Wedding table','Two planks still carry a pale ring of old frosting where the wedding cake sat; the rest of the table is scrubbed down to bare wood.')
+  b.operate('meeting-bell','Sunday bell','A worn leather pull-strap hangs down the wall, and two tin cups sit nested atop the bell’s crossbeam.',
+    'You tug the strap. The bell rings one thin, tinny note, rattling the smaller cup right off the beam.', ['pewter-cup',8,37,{scale:.85}])
   b.local('host','Melba','Keeper of the hall','Skirt',3.65,8.77,
     '“We promised supper for forty. You’ll notice there’s nothing in the vows about portions.”')
   b.local('gifts','Benjamin','Wedding cook','Jacket',-3.22,10.28,
-    '“No handouts. Take what you paid for. If there’s any left, it goes up the ditch.”',[32,21,{meatJerky:1,mutatedFruit:2,soda:1}],{appearance:'D'})
+    '“No free handouts—you take what you paid for. Whatever’s left over goes straight in the ditch.”',[32,21,{meatJerky:1,mutatedFruit:2,soda:1}],{appearance:'D'})
   b.finish()
 }
 
@@ -76,14 +76,14 @@ function ranch(root,reg){
     ['trough','ceramic-sinks',13.46,9.45,low],['tap','iron-well',13.16,8.74,low],
     ['cart','tip-wagon',2.44,15.44,low],['yoke','hitch',-.55,14.74,low]])
   b.story('pair','Branded brahmin','Both ears on one head bear the town mark. The other two belong to a family down the road.')
-  b.story('sleep-basin','A steel basin','A trail of milk powder runs from the basin to the calf pen.')
-  b.operate('tap','The short pump','A smooth nail serves for the handle. It will only move an inch.',
-    'Water runs across the lip of the trough. A big head follows it.', ['spill',19,44,{scale:.89}])
+  b.story('sleep-basin','A steel basin','A thin white trail of spilled milk powder leads straight from the steel mixing basin out toward the calf pen.')
+  b.operate('tap','Hand pump','Someone jammed a smooth iron nail in place of the missing pump handle; it barely rocks an inch.',
+    'You work the stubby handle until water trickles over the trough lip, and a brahmin head swings right over to drink.', ['spill',19,44,{scale:.89}])
   b.local('break','Clifford','Drover','Jacket',7.36,10.91,
-    '“I’ll buy an animal with bad teeth. Her sister can chew for the both of them.”',
+    '“I don’t mind buying a brahmin with bad teeth. Her other head can chew for the both of them.”',
     [49,34,{rope:2,meatJerky:2,healingPowder:1}],{appearance:'C'})
   b.local('young','Rita','Calf hand','Vest',.71,8.64,
-    '“If you’re going to the pits, say it quiet. Old girl here can spell.”')
+    '“If you’re headed over to the slaughter pits, keep your voice down. This old cow practically knows how to spell.”')
   b.finish()
 }
 
@@ -99,12 +99,12 @@ function leather(root,reg){
     ['brine','bucket-lid',11.56,17.43,low],['vat','drum',12.63,17.58,low],['muck','spill',12.84,18.34,flat],
     ['back','stained-hide',13.93,17.18,low],['scrape','work-bench',9.76,17.15,low],
     ['latch','pump-other',14.33,19.73,low],['runoff','long-drain',14.25,20.75,flat]])
-  b.story('back','A hide on the rack','A child has traced the brand in charcoal. Beside it, a smaller one, for practice.')
-  b.story('joint','Knuckle bone','Small enough to go in a soup pot. Even the dog has had a go at it.')
-  b.operate('latch','Downstream sluice','Two slats are jammed in the drain. One has teeth marks.',
-    'Brown water goes down the old ditch. There’s a perfectly good spoon at the bottom.', ['shallow-chemical-leak',14,31,{scale:.69}])
+  b.story('back','A hide on the rack','A kid traced the ranch brand onto the stretched hide in charcoal, with a smaller practice sketch scribbled right beside it.')
+  b.story('joint','Knuckle bone','This scraped brahmin knuckle bone is just small enough for a soup pot—though judging by the teeth marks, a yard dog already claimed it.')
+  b.operate('latch','Downstream sluice','Two wooden gate slats are wedged tight in the tannery drain, one of them chewed up with dog teeth marks.',
+    'You pry the slats loose and foul brown runoff flushes down the ditch, uncovering a perfectly good spoon at the bottom.', ['shallow-chemical-leak',14,31,{scale:.69}])
   b.local('glove','Armando','Harness cutter','Leather',12.29,7.51,
-    '“I can do you gloves or a shirt. Be a pity to make you buy the whole cow.”',
+    '“I can cut you a pair of gloves or a leather vest—be a shame to make you buy the whole brahmin.”',
     [75,35,{leather:1,rubberBoots:1,rope:1}],{appearance:'B'})
   b.finish()
 }
@@ -129,13 +129,13 @@ function farm(root,reg){
       b.on('food-'+i+'-'+j,i+j===4?'crop-ears':j<2?'dried-corn':'thin-sweetcorn',u,v,{...low,foot:[21,11]})
     }
   }
-  b.story('hole','A ladder laid in the shade','The first two steps are dusty. Every rung below them has been polished by hands.')
-  b.story('watch','Old scarecrow','Two generations of shirts. A pocketful of buttons. Both sleeves are rolled up for work.')
-  b.story('cot-bed','A night worker’s bed','The quilt is neatly folded and still warm. A clock face has been turned upside down.')
-  b.operate('old-valve','Buried pump','The arrow points inland, away from the field.',
-    'You pull a handle out of the sand. Far underground, a bell answers.', ['lever',28,21,{scale:.58}])
+  b.story('hole','Shaded cavern ladder','The top two steps are coated in dry dust, while every rung below them is worn smooth from hundreds of hands climbing up and down.')
+  b.story('watch','Old scarecrow','This weathered scarecrow wears two generations of patched shirts with a pocketful of spare buttons, both sleeves rolled up for field work.')
+  b.story('cot-bed','A night worker’s bed','The quilt is folded neatly and still warm to the touch. Beside the pillow, an alarm clock sits propped upside down for a night-shift schedule.')
+  b.operate('old-valve','Buried pump','The rusted indicator arrow points away from the dry surface fields, straight toward the caverns below.',
+    'You dig the pump handle out of the sand and work it once. Far underground, a warning bell answers.', ['lever',28,21,{scale:.58}])
   b.local('ears','Lois','Night farmer','Vest',8.38,9.75,
-    '“Up there we cut the ears. Down here we save what the sun would take out of them. Mind that first step.”')
+    '“Up on the surface we harvest the corn; down in the caverns we cure it before the sun cooks it dry. Watch that top ladder rung.”')
   b.finish(2,11.6)
 }
 
@@ -153,14 +153,14 @@ function earth(root,reg){
     ['bowl','basin',5.76,9.98,low],['rungs','ladder',2.2,5.09,low],['bench','hall-bench',2.21,15.12,low]])
   b.lamp('flame',.83,8.31,'oil-light')
   b.lamp('upper',6.58,13.6)
-  b.story('old-chest','A trunk full of curtains','Three patterns, all thick. Here there isn’t a window to put them in.')
-  b.story('bins-jars','Saved corn','Braids of kernels are strung above a line in the plaster. The flood didn’t quite reach it.')
-  b.operate('water','A valve wrapped in string','The string goes up through a crack in the roof. The stone under your hand is cold.',
-    'A cupful of water runs down the string.', ['spill',9,31,{scale:.51}])
+  b.story('old-chest','A trunk full of curtains','The trunk is packed with three different patterns of heavy blackout curtains—brought underground even though there isn’t a single window down here.')
+  b.story('bins-jars','Saved corn','Braids of dried seed corn hang high above a dark water stain on the plaster wall—just out of reach of the last flash flood.')
+  b.operate('water','Drip-line valve','Twine is wound around the cold iron valve and runs straight up into a damp crack in the cavern ceiling.',
+    'You crack the valve open, and a steady cupful of cold groundwater trickles down the twine into the basin.', ['spill',9,31,{scale:.51}])
   b.local('soup','Merlin','Cellar cook · Slag','Peasant',-1.63,16.98,
     '“Before you ask, we eat the same as you. If you’d like to make that a little more true, we’re buying salt.”',
     [22,35,{mutatedFruit:2,boxOfNoodles:1,healingPowder:1}],{appearance:'A'})
   b.local('depth','Lucille','Seed keeper · Slag','Skirt',3.45,12.63,
-    '“We saved our first ears for upstairs. They gave us a place at the table. Some years that’s all there is on it.”')
+    '“We saved our first corn harvest for the folks up in Modoc, and they finally gave us a seat at the table. Most dry years, that seat’s about all there is on it.”')
   b.finish()
 }

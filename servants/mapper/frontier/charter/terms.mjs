@@ -7,42 +7,42 @@ import {say,exit,close} from './counter.mjs'
 // Stock, cash ask, concession, work if the player cannot talk it down.
 // A kickback is an alternative to the work and leaves a bad taste.
 export const terms=[
-  ['dw-socket','rope',30,24,45,'Any short lengths?','Short? If it was any shorter I’d have to sell you two. I could use somebody to twist the ends.',
-    'Those ends cost you the sale twice already.','Splice the cut ends.','Mind the green strands. That’s where the well ate it.'],
+  ['dw-socket','rope',30,24,45,'Got any short rope lengths going cheap?','Short? Any shorter and I’d have to sell you two. Tell you what—I could use somebody to twist the frayed ends.',
+    'Those frayed ends already cost you two buyers.','Splice the frayed rope ends.','Watch out for the green strands—well water rotted ’em.'],
   ['dw-flint','healingPowder',25,19,32,'How much for what’s left in the mortar?','Bring me clean glass. The dry kind. I can’t put this stuff in a wet bottle.',
     'I’ll take it in the paper.','Wash the vials and dry them.','One dose. If you sneeze it’s two half doses.'],
   ['dw-cork','beer',7,5,18,'Is the last one warm?','Same price warm or cold. Say, you figured out that back door yet?',
     'Warm goes sour. Sour goes down the sink.','Wedge the back door shut.','Bottoms up. Check the bottom first.'],
-  ['g-beth','healingPowder',23,18,35,'Got a cut rate with the bath?','Water’s cheap. Towels are cheap. People who can get stains out cost the earth.',
-    'You save a towel if I stop bleeding.','Work out the stains.','Keep clear of the steam till it cakes.'],
-  ['g-weld','flare',40,31,50,'How much light do I get?','Depends. You want to help strip the grease paper first?',
-    'Past the date on that paper.','Unwrap the signal kit.','If it lights at all, it’ll light all at once.'],
+  ['g-beth','healingPowder',23,18,35,'Got a discount on healing powder with a bath?','Water’s cheap and towels are cheap—finding hands who can scrub out stains costs a fortune.',
+    'You’ll save a clean towel if I stop bleeding.','Scrub the stains out of the laundry.','Keep it clear of the steam or it’ll cake up.'],
+  ['g-weld','flare',40,31,50,'How much burn time do I get out of a flare?','Depends—care to help me strip the grease paper off the crate first?',
+    'Those flares are past the expiration date on the wrapper.','Unwrap and sort the signal kit.','If it lights at all, it’ll burn bright all at once.'],
   ['g-lenny','healingPowder',22,17,30,'What does a shift in the clinic buy?','About what you could put on a thumbnail. We need the cots turned.',
     'You’ll save on bed space if I can walk.','Turn the mattresses.','You left one of the good ones facing up. I do that myself.'],
   ['g-jane','meatJerky',7,4,24,'Any meat left on the ends?','Enough for a sandwich, if you bring a little sandwich. Somebody has to scrape the block.',
     'Sell the ends now while they still bend.','Scrape the butcher block.','Here. Chew the way the lines go.'],
   ['minutes-game','mutatedFruit',14,10,30,'What about the fruit with the spots?','The fruit’s fine. The spots are the trouble. Know how to sort out a bad one?',
     'Tell the card players it’s a marked deck.','Sort out the bruises.','Got a bargain there. Missed one.'],
-  ['heaps-drum','rope',31,23,48,'That piece on the hoist for sale?','Carries its own weight. Value of the rope depends on who takes it down.',
-    'Sell now and save on a new hook.','Unreeve the spare tackle.','You bought the smell, too.'],
-  ['apron-trays','boxOfNoodles',42,33,52,'Anybody cancel lunch?','One. My man’s first in line for it. He’s punctual for a fellow who owes me money.',
-    'Cash before the whistle beats another IOU.','Slip a few dollars in with the tray.', 'Didn’t see you come through. Neither did he.',3],
+  ['heaps-drum','rope',31,23,48,'Is that coil on the hoist for sale?','Still holds its own weight—price depends on whether you help me haul it down.',
+    'Sell it to me now and save buying a new hoist hook.','Unreeve the spare tackle line.','Congrats—you bought the smell along with it.'],
+  ['apron-trays','boxOfNoodles',42,33,52,'Anybody cancel their lunch order?','One guy—my regular’s first in line for it, awful punctual for a fellow who owes me caps.',
+    'Cash up front beats another one of his IOUs.','Slip a little extra under the tray.','Never saw you walk past—and neither did he.',3],
 
   ['m-bertie','iguanaOnAStick',24,19,34,'Do you sell the odd ones?','Six toes or five, they sit the same on a plate. You handy with the spit?',
     'Count the toes. That’s one and a half for the price of two.','Mind the fire.','Anyone asks, that was a drumstick.'],
   ['m-dove','healingPowder',24,18,34,'Got anything cheaper than stitches?','If I did I’d lose the sewing trade. You good at threading needles?',
     'Let me take care of the small holes myself.','Thread the fine needles.','You brought your own blood. Good.'],
-  ['m-agnes','mutatedFruit',12,9,20,'Any seconds in the crate?','No seconds till I sort them. The chickens keep trying to help.',
-    'Buy a second now. Sell me the rest at harvest.','Hold the chickens off.','Watch your fingers till you’re off the place.'],
-  ['porches-milk','boxOfNoodles',41,34,45,'You keeping the last box?','The box, yes. Need something to carry a clutch of eggs.',
-    'Fold another out of the stiff wrapping.','Weave a little straw basket.','Pretty fancy eating. Directions on four sides.'],
+  ['m-agnes','mutatedFruit',12,9,20,'Got any bruised fruit selling cheap?','Not till I sort the crate, and the chickens keep trying to help.',
+    'Cut me a deal on a bruised one now and I’ll buy more at harvest.','Shoo the chickens back while she sorts.','Keep your fingers tucked in till you’re off the yard.'],
+  ['porches-milk','boxOfNoodles',41,34,45,'Are you holding onto the last box of noodles?','Just the cardboard box—I need something sturdy to carry a clutch of eggs.',
+    'Fold an egg box out of heavy wrapping paper instead.','Weave her a small straw egg basket.','Fancy eating right there—cooking directions printed on all four sides.'],
   ['pens-break','meatJerky',7,5,19,'How much for the tough piece?','Tough? Don’t let her hear you. That was her cousin.',
     'I’ll keep quiet if you make it a little cheaper.','Bring the feed sacks in.','Face the road when you eat.'],
-  ['soak-glove','rope',32,24,42,'That line ever going to come down?','When the last hide dries. Or somebody pays to dry it on a frame.',
-    'Bill the next man for a clean line as well.','Move the hides to a frame.','It’ll soften when it rains. Might take a while.'],
+  ['soak-glove','rope',32,24,42,'Is that drying rope ever coming down?','Soon as the last hide dries—or somebody pays to move ’em onto a drying frame.',
+    'Move ’em now and bill the next tanner for a clean line.','Move the drying hides onto a wooden frame.','It’ll soften right up when it rains—might be waiting a while, though.'],
 
-  ['r-issuer','flare',43,34,55,'Can I get one at crew rates?','Crew rates are for crew. I’ve got a book full of crew. Nobody ever asks to see it.',
-    'Write off a cracked one against spoilage.','Pay to keep the book closed.','One less thing to count tonight.',4],
+  ['r-issuer','flare',43,34,55,'Can I get a flare at crew rates?','Crew rates are for crew. Course, I’ve got a roster packed with crew names nobody ever checks.',
+    'Write off a cracked casing as spoilage.','Slip him caps to keep the roster closed.','That’s one less flare to count tonight.',4],
   ['r-rent','beer',7,5,25,'Bottle come with a pillow?','It can if you know how to stuff one. Half the beds here sleep two to a pillow.',
     'I’ll leave the bottle on the sill. Save you the deposit.','Pick the twigs out of the ticking.','Don’t sleep on the cap.'],
   ['r-wade','meatJerky',7,4,26,'Is that jerky or saddle leather?','Depends where you bite. You staying to see the last team off?',
@@ -56,10 +56,10 @@ export const terms=[
 
   ['arcs-bar','rotGut',8,5,22,'Anything underneath the good stuff?','There’s a jar under the sink for the things I don’t want in the sink.',
     'I’m doing you a favor. That’ll eat the jar.','Wash the long glasses.','Open it outdoors.'],
-  ['chips-washer','antidote',63,50,62,'Who gets the next dose?','Someone with a number. Machine’s broke. I take numbers in the order I see them.',
-    'There’s a number on every dollar I’ve got.','Pay for a better place in line.','Next. That would be you.',6],
-  ['scrip-left','healingPowder',25,20,38,'What’s the going rate for dust?','Mine’s got a little medicine in it. I take honest money and clean bottles.',
-    'I’ll pay in silver if you waive the exchange.','Scrub the bottle necks.','You keep the stopper. A souvenir of our prosperity.'],
+  ['chips-washer','antidote',63,50,62,'Who’s next in line for an antidote dose?','Whoever pulls the next ticket—course, the dispenser’s busted, so I call numbers in whatever order catches my eye.',
+    'Every cap in my pocket has a lucky number on it.','Slip him extra for a better spot in line.','Next! Looks like that’s you.',6],
+  ['scrip-left','healingPowder',25,20,38,'What’s the going rate for healing powder?','Mine’s got actual medicine in it, not just dust—I take honest coin and clean vials.',
+    'I’ll pay in straight caps if you skip the scrip markup.','Scrub out the dirty bottle necks.','Keep the cork stopper—a souvenir of our boom times.'],
   ['flats-outfitter','rope',31,23,48,'What do you use on the light sled?','Line just like this one. I lend it out and get it back in knots.',
     'That’s a lot of joins for the price.','Untangle the traces.','The shortest bit held longest.'],
 
@@ -69,8 +69,8 @@ export const terms=[
     'I’m buying it before you have to cut it.','Cut the other scraps to size.','Take it before I remember what I paid.'],
   ['dropper-house','healingPowder',25,19,38,'Does that scoop measure a dose?','It measures a scoop. You want to pay for what you get, we weigh it out.',
     'You can leave it a grain light.','Clean the balance pans.','Hold your breath while I tip it.'],
-  ['dowry-house','beer',8,5,20,'Could I buy one without an invitation?','No wedding, no beer. Unless, of course, you’re family.',
-    'I’m the cousin who puts the chairs away.','Buy in on the happy side.','They never did meet all the cousins.',2]
+  ['dowry-house','beer',8,5,20,'Can I buy a beer without a wedding invitation?','No invitation, no beer—unless, of course, you’re family.',
+    'I’m the cousin who stacks the chairs after everyone passes out.','Slip a little cash into the bride’s jar.','They never could keep track of all the cousins anyway.',2]
 ].map(([id,item,ask,net,minutes,topic,pitch,offer,work,receipt,bribe])=>({id,item,ask,net,minutes,topic,pitch,offer,work,receipt,bribe,key:'terms-'+id}))
 
 function sale(session,a,t){
@@ -103,9 +103,9 @@ export function bargain(session,a,line,node,shut){
     const low=api.stat('intelligence')<4,special=t.bribe?'tip':'labor'
     const pay=(label,how)=>({label,exchange:()=>buy(session,a,t,how),next:'deal-paid'})
     return say('“'+t.pitch+'”  '+api.item(t.item)+'  ·  $'+t.ask,
-      haggle(api,a)&&pay((low?'Too much.':t.offer)+'  $'+t.net+'.','offer'),
+      haggle(api,a)&&pay((low?'Too much—take this.':t.offer)+'  $'+t.net+'.','offer'),
       pay(t.work+(t.bribe?'  $'+(t.net+t.bribe)+' including $'+t.bribe+' under the table.':'  $'+t.net+', '+t.minutes+' min.'),special),
-      pay((low?'Pay.':'I’ll take one.')+'  $'+t.ask+'.','ask'),exit('Never mind.'))
+      pay((low?'I’ll buy one.':'I’ll take one.')+'  $'+t.ask+'.','ask'),exit('Never mind.'))
   }
   if(!line||node||line.plate||line.pen||line.choices.length>=9)return
   const i=line.choices.findIndex(c=>c.trade&&matches(session,c.when))

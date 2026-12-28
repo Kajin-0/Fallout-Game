@@ -28,64 +28,64 @@ export function seal(x,code,label,terms){
 }
 function books(x,key){
   const {f,e,d,t}=x
-  if(!standing(x).open)return close('The public press is under seal.')
-  if(f.volume||key==='outside')return say('A woman puts her hand on the book. “You don’t need every page, do you?”\n\nShe folds a corner over a name. Yours is already on the wall.',
-    seal(x,'open','Keep walking. Publish it all.',{'exposed-books':true}),
-    seal(x,'shadow','Give her the book. Tell the night drivers Sneed’s route.',{route:true,torn:true}),exit('Wait on the step.'))
-  return say(text(t.tenant_tag+' · Motion carried. Publish under reform oversight. Section 9 falls. Dismantle the depots.',
-    'The borrowed clinic names go in. So does the ring of couriers. No more leases. No more cover.'),
-    act('Pick up the first volume.',{volume:true},'outside'),exit('Leave it shut.'))
+  if(!standing(x).open)return close('The public printing press is still under seal.')
+  if(f.volume||key==='outside')return say('A woman presses her palm onto the open ledger. “You don’t really need to print every page, do you?”\n\nShe folds a corner down over a name—yours is already posted on the wall.',
+    seal(x,'open','Keep walking and publish the entire ledger.',{'exposed-books':true}),
+    seal(x,'shadow','Give her the book and tell the night drivers Sneed’s escape route.',{route:true,torn:true}),exit('Wait on the step.'))
+  return say(text(t.tenant_tag+' · The motion carried. Publishing under reform oversight strikes down Section 9 and dismantles the labor depots.',
+    'The borrowed clinic names go public too, along with the courier ring. No more leases—and no more cover.'),
+    act('Pick up the first volume for the press.',{volume:true},'outside'),exit('Leave the ledger shut.'))
 }
 export function desk(x,key){
   if(x.f['counter-sale'])return auction(x,key)
   if(!x.f.quiet)return
   if(x.f.volume||standing(x).open)return books(x,key)
-  return close('Fresh wax in the brass cup. The other end of the line is at the pump house.')
+  return close('Fresh sealing wax sits warm in the brass cup. The other end of the line leads down to the pump house.')
 }
 export function kitchen(x,key){
   const {f,s}=x
   if(!f.quiet)return
   if(f['counter-sale'])return auction(x,key)
-  if(standing(x).open)return say('The cooks lay a place for the first register. The press is beside the old lectern in the Chamber.',
+  if(standing(x).open)return say('The kitchen crew has cleared a spot for the first register. The printing press stands beside the old lectern in the Chamber.',
     exit('Go back through the hatch.'))
-  return close('The shelf is empty. The municipal keys hang by the knife switch.')
+  return close('The shelf sits empty. The municipal water keys hang beside the knife switch.')
 }
 function drivers(x,key){
   const {f,e,k,t}=x
-  if(!f.quiet)return close('They won’t take a key while a release can go out.')
-  if(f['counter-sale'])return close('The seats go under the hammer back in the Chamber.')
-  if(f.volume)return close('There’s a woman at the rail waiting to speak to you.')
-  if(key==='route')return say(text('“Show us how he took families through the dead pumps. Who’s got the key?”',
-    !carrier(x)&&!worker(x)?'There’s nobody to take it. The public water boxes have locks.':'The carriers will set their own rate.'),
-    seal(x,'shadow',!carrier(x)&&!worker(x)?'Cut Sneed’s turnings into the keys. Leave them in the public water boxes.':'Give Sneed’s route to the night drivers. Leave the keys with the towns.',{route:true}),back(),exit())
-  if(key==='report')return say('“Under our seal. No witnesses called. The sales stop. Those commons go with the trains, mind. Council’s price.”',
-    standing(x).annex&&act('Seal the reports. Meet the first supply train at the outer rail.',{'train-called':true},'train'),back(),exit())
-  if(key==='train')return close('A string of green lamps runs back to the waiting line. The new watch is forming at the visitor rail.')
-  return say(text(f['v-cede']?'No civil account. You surrendered the entire interest into the frozen lien.':'A box of pump keys. The night crews crowd in the doorway.',
-    f.oath?'The oath stays public even with sealed books.':'No entry under your name.',
-    standing(x).chief?'An open order at the Chief’s console.':'',
-    standing(x).open?'The first volume is on the Chamber rail.':''),
-    standing(x).shadow&&back('Seal the books. Section 9 stays. Talk to the night shift.','route'),
-    !f['v-cede']&&!f['clean-totals']&&!f['last-pump']&&act('Reconcile the rolls against the depot counters.',{'clean-totals':true},'tally'),
+  if(!f.quiet)return close('The night drivers won’t touch a key while an active sweep order can still go out.')
+  if(f['counter-sale'])return close('The council seats are going under the auction hammer back in the Chamber.')
+  if(f.volume)return close('There’s a woman waiting at the Chamber rail to speak with you.')
+  if(key==='route')return say(text('“Show us how Sneed smuggled families through the dead pump lines. Who’s holding the key?”',
+    !carrier(x)&&!worker(x)?'There’s nobody left to carry it—only the locked public water boxes.':'The caravan drivers will set their own rate once they have the route.'),
+    seal(x,'shadow',!carrier(x)&&!worker(x)?'Cut Sneed’s turnings into the keys and leave them in the public water boxes.':'Give Sneed’s route to the night drivers and leave the keys with the towns.',{route:true}),back(),exit())
+  if(key==='report')return say('“It stays under Republic seal—no witnesses called, and the human auctions end today. The outlying commons go under NCR rail charter, mind. That’s the Council’s price.”',
+    standing(x).annex&&act('Seal the reports and meet the first supply train at the outer rail.',{'train-called':true},'train'),back(),exit())
+  if(key==='train')return close('A string of green signal lamps stretches back toward the waiting line as the new NCR watch forms along the visitor rail.')
+  return say(text(f['v-cede']?'You have no civil standing left—you surrendered your entire claim into the frozen lien.':'A box of municipal pump keys sits open on the bench as the night crews crowd the doorway.',
+    f.oath?'Your sworn oath stays on the public record even if the books remain sealed.':'Nothing is entered under your name.',
+    standing(x).chief?'An open director’s order is waiting at the Chief’s console.':'',
+    standing(x).open?'The first ledger volume is waiting on the Chamber rail.':''),
+    standing(x).shadow&&back('Seal the books—keep Section 9 standing and deal with the night shift.','route'),
+    !f['v-cede']&&!f['clean-totals']&&!f['last-pump']&&act('Reconcile the city rolls against the depot counters.',{'clean-totals':true},'tally'),
     standing(x).annex&&!f['train-called']&&back('Show the clean totals to the Republic by wire.','report'),
-    f['train-called']&&back('Which train?','train'),
+    f['train-called']&&back('Check on the incoming train.','train'),
     t.maren_alive&&t.maren_holt_outcome!=='removed'&&t.maren_holt_outcome!=='litter'&&!f['free-pod']&&
-      act('The works are cold. Order the litter crew to take Maren out.',{'free-pod':true},'removed'),exit())
+      act('The plant is cold—order the litter crew to carry Maren Holt out.',{'free-pod':true},'removed'),exit())
 }
 export function train(x){
   if(!x.f['train-called'])return
-  if(!standing(x).annex)return close('No answer at the far end of the wire.')
-  return say('A man on the last wagon has walked its length counting the axles. The baron’s man beside him is counting feet. He’s hiring.\n\nNo labor sales. No commons. The testimony stays sealed.',
-    seal(x,'annex','Walk the first train through.',{border:true}),exit('Let them wait.'))
+  if(!standing(x).annex)return close('No answer comes back from the far end of the wire.')
+  return say('An NCR inspector walks the length of the last rail car counting axles, while a cattle baron’s agent beside him counts workers’ boots—already hiring.\n\nNo more labor auctions, no more free commons, and all testimony stays sealed.',
+    seal(x,'annex','Walk the first NCR supply train through the gate.',{border:true}),exit('Let them wait.'))
 }
 export function hands(x){
   if(!standing(x).bell)return
   const della=x.here==='jora'&&!x.dead('jora')
-  return say(text('“All who would let the wounded guards in, show a hand.” Somebody bangs a wrench on the hot pipe.',
-    della?'Della holds her hand up. She doesn’t look at you.':'A wounded guard leans on the man who shot him.',
-    'The pumps stay theirs. Three years of peacekeepers. The collars are coming off.'),
-    seal(x,'bell','Stand aside. Let the first crew decide.',{admit:true,'della-hand':della}),
-    seal(x,'bell','Vote against admitting guards. Stand by their count.',{admit:della,'della-hand':della,barred:true}))
+  return say(text('“Everyone willing to let the wounded guards inside, raise a hand.” Somebody bangs a wrench on the hot steam pipe for order.',
+    della?'Della raises her hand slowly, never looking your way.':'A wounded Vault guard leans heavily on the worker who shot him.',
+    'The crews keep the pumps, peacekeepers hold the line for three years, and every collar comes off.'),
+    seal(x,'bell','Stand aside and let the first crew decide.',{admit:true,'della-hand':della}),
+    seal(x,'bell','Vote against admitting the guards and abide by their count.',{admit:della,'della-hand':della,barred:true}))
 }
 
 const lots=[['freight','Sylvia'],['census','Ibarra'],['water','Bishop']]
@@ -96,29 +96,29 @@ function auction(x,key){
   const {f,t,d}=x
   if(!f['counter-sale']||!standing(x).chief)return
   const n=accepted(x),available=lots.filter(([id])=>!f['bid-'+id]&&bid(x,id))
-  if(f['lot-price'])return say('“Lot ten. One kitchen. Three hands. Bids for the '+f['lot-price']+'?” The first man stands up.',
-    seal(x,'chief','Bring the hammer down.',{'counter-done':true,bids:n,monopoly:n===3}))
-  if(key==='price')return say('“What do we call the price of a person?” '+(attending(x,'tally')?'Swanson':'The auctioneer')+' leaves a little space on the line.',
+  if(f['lot-price'])return say('“Lot ten: one kitchen, three hands. What are we bidding for the '+f['lot-price']+'?” The first buyer stands up.',
+    seal(x,'chief','Bring the hammer down and close the sale.',{'counter-done':true,bids:n,monopoly:n===3}))
+  if(key==='price')return say('“What shall we call the price of a human being?” '+(attending(x,'tally')?'Swanson':'The auctioneer')+' leaves a neat blank on the contract line.',
     ...['rent','premium','going rate','price'].map(word=>act('“'+word+'.”',{'lot-price':word},'next')))
-  if(!f.gavel)return say(text('The seats go up instead of the people. You bring the hammer down for quiet.',
-    t.chairAsked?'Someone calls out, “Let ’em sit.”':'A man in the gallery laughs when you get out the second hammer, the one for the buyers.',
-    'A guard gets up to take him outside.'),
-    act('Wave him back.',{gavel:'laugh'},'bids'),act('Let him go.',{gavel:'removed'},'bids'))
-  return say(text(n+' sold. '+(n===3?'There goes your veto.':n===2?'The last house will bankroll the opposition.':
-    available.length+n<2?'Not enough chairs taken. You can seize the building.':'Two seats to carry. Take three and sell your veto.'),
-    lots.some(([id])=>!bid(x,id))?'An empty chair. Nobody speaks for that house.':''),
-    ...available.map(([id,name])=>act(id+' · '+(price(x,id)===1?'House agent, half price':name)+'.',{['bid-'+id]:price(x,id)},'bids')),
+  if(!f.gavel)return say(text('The council seats go on the block instead of the prisoners. You rap the gavel for quiet.',
+    t.chairAsked?'Someone in the gallery shouts, “Let ’em sit!”':'A spectator laughs out loud when you lift the second gavel—the one reserved for buyers.',
+    'A guard steps forward to haul him outside.'),
+    act('Wave him back and let the man stay.',{gavel:'laugh'},'bids'),act('Let him go outside.',{gavel:'removed'},'bids'))
+  return say(text(n+' council seat'+(n===1?'':'s')+' sold. '+(n===3?'You just sold off your own veto.':n===2?'The third house will bankroll the opposition.':
+    available.length+n<2?'Not enough syndicates left to bid—you can seize the building outright.':'Sell two seats to carry the chamber; sell all three and lose your veto.'),
+    lots.some(([id])=>!bid(x,id))?'One buyer’s chair sits empty—nobody speaks for that house.':''),
+    ...available.map(([id,name])=>act(id+' · '+(price(x,id)===1?'House agent (half price)':name)+'.',{['bid-'+id]:price(x,id)},'bids')),
     n>=2&&back('Close the bidding.','price'),
     n+available.length<2&&seal(x,'chief','Clear the floor and seize the office.',{seizure:true,bids:n}))
 }
 export function sign(x,key){
-  if(x.f['counter-sale'])return close('The public rail is still clear. Two hammers await in the Chamber.')
+  if(x.f['counter-sale'])return close('The public rail is still clear. Both auction hammers wait on the lectern in the Chamber.')
   if(!standing(x).chief)return
-  return say(text('The first order cuts the automatic circuit. The second buys the night shift. The cells run down. The city keeps the water.',
-    'If you sign, labor can still be bought here.'),
-    free(x)&&seal(x,'chief','Sign beside Lindqvist.',{beside:true}),
-    seal(x,'chief','Replace her. Sign for the office.',{beside:false}),
-    x.t.fullBroker&&act('Call an auction for the seats on the very same floor.',{'counter-sale':true,stairs:true},'sale'),exit())
+  return say(text('The first directive cuts the automatic sweep circuit; the second buys off the night shift. The underground cells wither out, and Vault City keeps its grip on the water.',
+    'Sign this order, and human labor can still be bought here.'),
+    free(x)&&seal(x,'chief','Sign beside Lindqvist as co-director.',{beside:true}),
+    seal(x,'chief','Replace her and sign for the director’s office yourself.',{beside:false}),
+    x.t.fullBroker&&act('Call an auction for the council seats right on the Chamber floor.',{'counter-sale':true,stairs:true},'sale'),exit())
 }
 export function consent(x,change){
   const {f,t,r,s,e,d}=x

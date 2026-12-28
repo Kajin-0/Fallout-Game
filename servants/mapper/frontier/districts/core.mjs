@@ -61,7 +61,7 @@ function boulevard(root,reg){
     patronRegistry:['kiosk',1424,414,{...b.side(),...light(.5)}],
     maintenanceDoor:['metal-step-and-rail',1510,928,b.side(29,14)],probateCrimeScene:['blanket',615,814]
   })
-  b.story('dormer-key','Spare uniforms','Five counts of white thread and a shaving brush for every pair of boots.')
+  b.story('dormer-key','Guard uniform locker','Five spools of white thread and a shaving brush are lined up neatly beside every pair of polished boots.')
 }
 function plaza(root,reg){
   const b=survey(square(root,reg,'plaza','vcCouncil','Vault City · Council gardens',{surface:'public'}),reg)

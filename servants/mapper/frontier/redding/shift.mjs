@@ -1,104 +1,104 @@
 import {talk} from '../author.mjs'
 import {job,yes,no,all,any,stage,open,node,opt,claim,end,flag,leave,settled} from '../lines.mjs'
 
-const pickup=opt('Ask about the lift bell.',null,'bell')
-const join=opt('Take the broken end. See who cut it.',{quest:job('shift'),set:{'r-cut':true}},'cut',stage('shift','new'))
+const pickup=opt('Ask about the cut wire on the No. 3 lift bell.',null,'bell')
+const join=opt('Take the broken end of the bell wire. See who cut it.',{quest:job('shift'),set:{'r-cut':true}},'cut',stage('shift','new'))
 const stitch=claim('r-cable',{set:{'r-cable':true},caps:-12})
-const bought=opt('Buy the spare for $12.',stitch,'sold',all(yes('r-cut'),no('r-cable'),stage('shift')))
+const bought=opt('Buy the spare coil of signal wire for $12.',stitch,'sold',all(yes('r-cut'),no('r-cable'),stage('shift')))
 const hit=(ending,minutes,xp,standing,other={})=>claim('r-shift',settled('shift',ending,xp,{
   minutes,standing:{redding:standing},set:{'r-bell':ending,'r-cold':ending==='dry'},...other
 }))
 
 export function shift(root){
-  root.quests.shift={title:'Two for Up',summary:'No. 3 lost its warning line. The cage is still taking men down.',
+  root.quests.shift={title:'Two for Up',summary:'No. 3 mine shaft lost its warning bell line, yet the hoist cage is still dropping miners down into the pit.',
     goals:[
-      {text:'Follow the greasy end of the wire to the wash copper in the boarding camp.',done:yes('r-boiler')},
-      {text:'Restore the bell at the siding or work a shift on it yourself.',done:stage('shift','done')}
+      {text:'Trace the soapy, greasy wire stub back to the laundry copper in the boarding camp.',done:yes('r-boiler')},
+      {text:'Replace the bell wire at No. 3 siding, or work a signal shift on the handle yourself.',done:stage('shift','done')}
     ],
-    endings:{wire:'A new cable for No. 3. Both crews get a wash.',dry:'The cable is back on the lift. The taps have gone cold.',hand:'One crew home safe. In the morning the owner will need a paid signalman.'}}
-  talk(root,'r-winder','There’s a shelf for a man’s boots on the lift cage. There isn’t a floor. Two bells for up. No bell for down, it seems.',[
-    join,opt('Try the bell.',null,'cut'),leave()
+    endings:{wire:'You strung a fresh cable on No. 3 shaft, and both mine shifts keep their hot wash water.',dry:'You yanked the wire back onto No. 3 lift, leaving the boarding camp’s wash taps ice cold.',hand:'You pulled the signal bell by hand through a full shift — forcing the mine boss to hire a paid signalman by morning.'}}
+  talk(root,'r-winder','The mine lift cage has a narrow shelf for a miner’s boots, and no floor beneath it. Two bells means haul up — and with the wire cut, there’s no signal at all for going down.',[
+    join,opt('Try ringing the lift bell.',null,'cut'),leave()
   ],{
-    cut:end('The clapper has a short, greasy tail of braided wire. Some white soap comes off on your fingers. There’s a clothes line down at the camp.'),
-    work:node('A chalk hand counts one more load into the cage.',
-      opt('Fit the new cable. Twenty minutes.',hit('wire',20,72,4),'wire',yes('r-cable')),
-      opt('Take the wash wire back. One hour.',hit('dry',60,42,-2),'dry',all(yes('r-boiler'),no('r-cable'))),
-      opt('Stay on the bell for eight hours.',hit('hand',480,64,3,{caps:8}),'hand',all(yes('r-boiler'),no('r-cable'))),
-      opt('Look at the loose end again.',null,'cut'),leave()),
-    wire:end('The first man up has been singing all the way. When you ask why, he says, “I wanted something I could hear go quiet.”'),
-    dry:end('Steam hisses out of a drain in the camp. A miner comes up with a ring of white dust round his mouth. He licks it clean.'),
-    hand:end('You pull until you stop feeling the finger with the blister. At the change of shift the men stand in the cage until the boss agrees to pay the next signalman. Eight dollars and a lump of soap.'),
-    done:end('Two for up. Somebody waits to hear it twice.')
+    cut:end('Only a short, greasy stub of braided wire hangs from the bell clapper. White laundry soap smears off onto your fingertips — somebody’s running a wash house down at the boarding camp.'),
+    work:node('A chalk hand tally counts one more shift climbing into the cage.',
+      opt('Fit the new cable from Split Hoof ranch. (Twenty minutes)',hit('wire',20,72,4),'wire',yes('r-cable')),
+      opt('Take the wash wire back from the camp boiler. (One hour, turns camp taps cold)',hit('dry',60,42,-2),'dry',all(yes('r-boiler'),no('r-cable'))),
+      opt('Stay on the lift bell and signal shifts by hand for eight hours. (+$8)',hit('hand',480,64,3,{caps:8}),'hand',all(yes('r-boiler'),no('r-cable'))),
+      opt('Inspect the cut wire stub again.',null,'cut'),leave()),
+    wire:end('The first miner hauled up out of the pit has been singing the whole way. When you ask why, he grins: “Wanted to hear something go quiet when the bell rang.”'),
+    dry:end('Steam blows off from the dying boiler down in the boarding camp. A miner steps off the cage with a white ring of ore dust around his mouth and licks it clean.'),
+    hand:end('You pull the bell handle until your blistered fingers go numb. At shift change, the miners refuse to step off the cage until the boss agrees to hire a real signalman — leaving you eight caps and a cake of soap.'),
+    done:end('Two sharp rings for up. Down in the shaft, the cage crew waits to hear the second ring before moving.')
   },[open(stage('shift','done'),'done'),open(stage('shift'),'work')])
-  const found=opt('Match the cut ends.',flag('r-boiler'),'risk',all(yes('r-cut'),no('r-boiler')))
-  const risk=node('A stop valve. Without the wire the keeper has to put the fire out. A tag round the end says SPLIT HOOF. There’s a coil on the ranch fence.',leave())
-  talk(root,'r-boiler','A length of braided wire runs from the boiler to the safety pedal. The man who tied it has wound his initials in the loose strands.',[
-    found,opt('Remember the cut. Check the lift.',flag('r-boiler'),'risk',stage('shift','new')),leave()
-  ],{risk,cold:end('Somebody has put a wet towel on the fire. The wire’s gone back to No. 3.')},
+  const found=opt('Match the cut wire ends to the stub from No. 3 lift.',flag('r-boiler'),'risk',all(yes('r-cut'),no('r-boiler')))
+  const risk=node('The stolen bell wire is rigged to the boiler’s safety stop valve — yank it off, and the wash boss has to kill the fire. A metal ranch tag twisted around the loose end reads SPLIT HOOF; there’s spare wire on the ranch fence.',leave())
+  talk(root,'r-boiler','A stretch of braided steel wire links the wash boiler to its foot safety pedal. Whoever rigged it twisted their initials right into the loose strands.',[
+    found,opt('Remember the cut wire here and check the No. 3 mine lift.',flag('r-boiler'),'risk',stage('shift','new')),leave()
+  ],{risk,cold:end('Someone draped a soaked towel over the cold firebox. Its safety wire is back on the No. 3 mine lift.')},
   [open(yes('r-bell','dry'),'cold'),open(yes('r-boiler'),'risk')])
-  talk(root,'r-bess','“I lost two inches off my ear to that thing. Took the wire out of the cage while the boss was at lunch. How’s it working out?”',[
+  talk(root,'r-bess','“Lost two inches off my ear when that boiler blew its lid. Swiped the signal wire off the mine cage while the boss was at lunch — how’s that working out for him?”',[
     found,pickup,leave()
-  ],{risk,bell:end('“Keep your hand on the bell if you can’t get another wire. He’ll have to pay you. We never said what he’d pay.”'),
-    dry:end('“When the dust gets in I usually wash it out. I’d like to show you where it gets in.”'),
-    well:end('She shows you half an ear. “Good. I’m awful fond of the bottom half.”')},
+  ],{risk,bell:end('“Keep your hand on that lift bell yourself if you can’t track down fresh cable. Mine boss’ll have to pay you — though nobody ever promised he’d pay well.”'),
+    dry:end('“Soon as mine dust gets in my hair I wash it out with hot water. Right now I’m tempted to show you every spot it’s sticking.”'),
+    well:end('She tilts her head to show you her scarred half-ear. “Good on you. I’m real fond of keeping the bottom half.”')},
   [open(yes('r-bell','dry'),'dry'),open(stage('shift','done'),'well')])
-  talk(root,'r-cable','The stockmen have three coils. One on the gate, one round a cracked axle and one with a tin price tag.',[
+  talk(root,'r-cable','The ranch hands have three coils of braided wire stacked by the fence: one strung across the gate, one binding a cracked wagon axle, and a third tagged with a tin price slip.',[
     bought,leave()
-  ],{sold:end('You take the coil with the price tag and put the money in a shoe. A hand gets up from under the cart and heads out to check the fence.'),gone:end('Two coils. One on the gate and one on a cracked axle.')},
+  ],{sold:end('You pick up the tagged coil of wire and drop twelve caps into the tin collection boot. A ranch hand crawls out from under the cart and heads off to check the pasture fence.'),gone:end('Only two coils remain — one laced across the gate, and one holding a cracked axle together.')},
   [open(yes('r-cable'),'gone')])
-  talk(root,'r-wade','“A twelve-dollar length of wire. I’ll trade you the fence too if you can make the cows stay on the right side.”',[
+  talk(root,'r-wade','“Twelve caps for that spare coil of fence wire. Tell you what — I’ll throw in the whole pasture fence if you can teach the brahmin which side to stay on.”',[
     bought,{label:'Show me your freight.',trade:true},leave()
-  ],{sold:end('“That pays one boy to walk the fence till the next coil comes in.”')})
-  talk(root,'r-pride','“Pot’s for tonight. Keep an eye on the benches out there, would you? They go awful quick when it’s cold.”',[leave()],{
-    wet:end('“I keep the fire in. Let them come in and wash. If you heat a little water in there it even smells like soup.”'),
-    shut:end('“I’m chopping the benches. No use saving seats for a supper that isn’t coming.”'),
-    back:end('“I owe a lot of men a supper. I can give them breakfast.”'),
-    full:end('“Don’t rub the numbers off the sacks. The cook who comes on at two can’t read. He knows a four.”')
+  ],{sold:end('“Twelve caps pays a ranch boy to walk the fence line till the next coil rolls in.”')})
+  talk(root,'r-pride','“Soup pot’s for tonight’s shift. Keep an eye on the wooden benches out front, would you? Folks steal ’em for firewood awful fast when the wind turns cold.”',[leave()],{
+    wet:end('“I keep a low fire under the stove so the miners can at least come in and wash up. Boil plain water in this old pot and it still smells faintly like soup.”'),
+    shut:end('“I’m chopping the benches up for kindling. No sense saving seats for a supper truck that isn’t coming.”'),
+    back:end('“I owe half these miners a hot supper — best I can do now is get breakfast on the stove.”'),
+    full:end('“Don’t scuff the weight numbers off those grain sacks. The cook coming on at two can’t read, but he knows a four when he sees one.”')
   },[open(yes('r-after'),'wet'),open(yes('r-nothing'),'shut'),open(yes('r-back'),'back'),open(yes('r-loaded'),'full')])
-  const inspect=opt('Look under the wax paper.',null,'paper')
-  const paper=end('The cook has drawn ten squares on the bread board. A hole in each for a truck key. F2 opens the road book. Unfold the winter line for the weights.')
-  talk(root,'r-hatch','An old woman scoops air into a boy’s tin. “What’s in that?” he asks. “Practice.” She hands him the heel of her own loaf.',[
+  const inspect=opt('Lift the wax paper on the prep board.',null,'paper')
+  const paper=end('The cook has chalked ten delivery boxes across the breadboard, each punched for a truck key. Press F2 to open your road book and unfold the winter freight sheet for exact weights.')
+  talk(root,'r-hatch','An old woman ladles empty air into a small boy’s tin bowl. “What’s in there?” he asks. “Practice,” she says, handing him the heel of her own bread loaf.',[
     inspect,leave()
   ],{
     paper,
-    closed:node('The South kitchen is cold. “We got two shifts down a hole. Which one of them do you reckon I should feed first?”',inspect,leave()),
-    restarted:node('The fire’s going again. “Eat slow. Your belly’s smaller than it was.”',inspect,leave()),
-    gift:node('The cook checks the sacks against a little nick in the scale. “They paid for two tonnes. That includes you, if you don’t get off.”',inspect,leave()),
-    stack:node('She shows the lad how to empty each bin before he opens the next one. “Leave a fistful in all of them and you’re running a hotel for mice.”',inspect,leave()),
-    done:node('Two bent spoons on a string. One for each shift. The boy can reach both now.',inspect,leave())
+    closed:node('The South kitchen sits dead cold. “We’ve got two whole shifts working down in the shaft — which half do you reckon I should tell to go hungry first?”',inspect,leave()),
+    restarted:node('The cookstove fire’s going again. “Eat slow, boys — your bellies have shrunk since last week.”',inspect,leave()),
+    gift:node('The cook checks Modoc’s grain sacks against a filed nick in the scale beam. “They paid for two full tonnes — and that includes your weight if you don’t step off the platform.”',inspect,leave()),
+    stack:node('She shows the kitchen boy how to scrape each grain bin dry before cracking the next one open. “Leave a fistful in all of them and you’re running a hotel for mice.”',inspect,leave()),
+    done:node('Two bent spoons dangle from a string by the hatch — one for each mine shift — and the boy is tall enough to reach both now.',inspect,leave())
   },[open(yes('r-after'),'done'),open(yes('r-nothing'),'closed'),open(yes('r-back'),'restarted'),
       open(yes('r-loaded'),'stack'),open(yes('m-proof'),'gift')])
-  talk(root,'r-receiver','“One truck at a time. Driver off the scale. You look heavy enough to pass for flour.”',[
-    opt('Corn from Modoc?',null,'where'),leave()
+  talk(root,'r-receiver','“One freight truck on the platform at a time, and driver off the scale. You look heavy enough to pass for a sack of flour.”',[
+    opt('Any word on the corn shipment from Modoc?',null,'where'),leave()
   ],{
-    where:end('“Ask at the long table in Modoc. I don’t get a say in what they plant.”'),
-    missed:end('“Nothing from the family bins. They shut the miners’ kitchen first. That’s the side with the children on it.”'),
-    wanted:end('“Somebody took it by the gun. We got no driver’s name. No weight either.”'),
-    coming:end('“A two-tonne load coming down. Part of the order. I’ll sign for what gets here.”'),
-    unloaded:end('“Those are load numbers. That first little two goes in with the rest. Otherwise we’ll have some fellow out here looking for his extra two tonnes.”'),
-    arrived:end('“Two gross tonnes. I stood on the scale with it. I stepped off. It was still two.” A second slip has the receiving kitchen’s mark under the weight.')
+    where:end('“Go ask at the long supper table in Modoc — nobody gives a receiving clerk a vote on what those farms plant.”'),
+    missed:end('“Not a kernel from Modoc’s bins. Company shut the miners’ kitchen first — and that’s the side with the kids lining up for supper.”'),
+    wanted:end('“Somebody seized Modoc’s corn at gunpoint — no driver signed the bill, and there’s no certified weight on the books.”'),
+    coming:end('“Got a two-tonne trial load coming down from Modoc as part of the main order. I’ll sign the receipt soon as it hits my scale.”'),
+    unloaded:end('“Those are running load tallies. That first two-tonne shipment rolls into the full total — otherwise some broker’s gonna show up demanding an extra two tonnes out of thin air.”'),
+    arrived:end('“Two gross tonnes on the nose. I stood on the scale with it, stepped off, and it still read two.” A second slip carries the receiving kitchen’s stamp beneath the weight.')
   },[open(yes('r-loaded'),'unloaded'),open(yes('m-proof'),'arrived'),open(yes('r-inbound'),'coming'),open(yes('m-armed'),'wanted'),
       open(any(yes('m-corn','keep'),yes('m-corn','taken')),'missed')])
-  talk(root,'r-relief','Sterile filter wraps in three sealed tins. Somebody has drawn a jacket in white chalk next to the price.',[
-    opt('Pay the driver’s price. $6 for a dressing and a dose.',
+  talk(root,'r-relief','Three sealed tins of sterile medical filter wraps sit inside the freight crate. Someone chalked a rough outline of your jacket right beside the driver’s price.',[
+    opt('Pay the driver’s price — $6 for healing powder and antidote.',
       claim('r-box',{caps:-6,bag:{healingPowder:1,antidote:1},set:{'r-wraps':'paid'}}),'paid'),
-    opt('Send the case down to the wash house.',claim('r-box',{
+    opt('Send the case down to the boarding camp’s wash house instead.',claim('r-box',{
       standing:{redding:5},set:{'r-wraps':'gift','aid-redding':true}}),'gift'),
     leave()
   ],{
-    idle:end('A relief crate. A bit of freight wire stops you opening it. The red stripe belongs to the drivers.'),
-    paid:end('One white tin and a brown bottle marked FOR USE AFTER STINGS. No price at all on the bloodstained sling.'),
-    gift:end('For once the towels come up white. The pit boys offer to put a watch on the mine road.'),
-    gone:end('Nothing for you this trip. The driver left the sleeve of your jacket on a nail.')
+    idle:end('A sealed relief crate bound tight with red-striped freight wire belonging to the caravan drivers.'),
+    paid:end('You pull out one white tin of healing powder and a brown bottle marked FOR USE AFTER STINGS — no charge at all for the bloodstained sling.'),
+    gift:end('For once the wash-house towels come out of the tub clean white. In return, the pit crews offer to post a watch along the mine road.'),
+    gone:end('Nothing left in the crate this trip — the driver even nailed the torn sleeve of your old jacket to the siding post.')
   },[open({claimed:'r-box'},'gone'),open(no('relief-pledge'),'idle')])
-  const cars=opt('The boundary crew saw your convoy. Who rides in the empty cars?',
+  const cars=opt('The boundary crew spotted your NCR convoy. Who’s riding in the empty cars?',
     claim('r-empty',{set:{'r-cars':true,'aid-redding':true},standing:{republic:2}}),'cars',
     all(yes('ncr-tip'),no('r-cars')))
-  talk(root,'r-post','“There’s a bench for people who want to enlist. That’s the one with the splinters. The other one’s for people who did.”',[
-    cars,opt('Where do the tracks go?',null,'yard'),leave()
-  ],{yard:end('“Up to No. 3. Beyond there, just condemned cars. You want a bed, turn down at the water tank.”'),
-    cars:end('“Nobody, by order. Let me get a flat tire out front and I’ll see which way the men at the wash house can run.” A train crew offers to clear the mine row.'),
-    convoy:node('“East road. They’ve bought every tire you see here, and two I’d buried. Everybody with a clean shirt drives tonight.”',cars,leave()),
-    sweep:end('He won’t take his eyes off the mine road. The chalkboard has run out of room for names.')},
+  talk(root,'r-post','“There’s a bench for folks thinking about enlisting — that’s the splintered one. The smooth bench is for folks who already signed.”',[
+    cars,opt('Where do the rail tracks lead from here?',null,'yard'),leave()
+  ],{yard:end('“North up to No. 3 mine siding — beyond that, nothing but condemned ore cars. Looking for a bed, turn south by the water tank.”'),
+    cars:end('“Nobody, by written order — though if I happen to catch a flat tire out front, I’ll look the other way while the wash-house crew slips out.” A rail crew quietly offers to clear the mine row.'),
+    convoy:node('“East road’s packed tight. Company bought every spare tire in town plus two I had buried behind the shed — everybody with a clean shirt is driving tonight.”',cars,leave()),
+    sweep:end('He refuses to take his eyes off the mine road. Behind him, the dispatch chalkboard has run clean out of room for names.')},
   [open(yes('r-swept'),'sweep'),open(yes('r-staged'),'convoy')])
 }
