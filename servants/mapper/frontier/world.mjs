@@ -39,6 +39,10 @@ export async function project(reg,local,rebuild=false){
   if(!local&&rebuild){
     const {settlements}=await import('./districts/settlements.mjs')
     settlements(root,reg)
+    if(rebuild==='f06'){
+      const {extend}=await import('./charter/index.mjs')
+      extend(root,reg)
+    }
   }
   X.validate(root,reg)
   X.ensure(root.id==='frontier','This is not the regional project.')

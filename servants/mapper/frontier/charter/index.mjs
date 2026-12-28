@@ -1,0 +1,14 @@
+import {landings} from './landings.mjs'
+import {roads} from '../districts/street.mjs'
+import {ensure} from '../../project.mjs'
+
+// F06 is additive to the F05 district contract. Keep edition 5 (the
+// geometry and city permissions), separate the campaign and editor stores.
+export function extend(root,reg){
+  ensure(root.edition===5&&!root.charter,'Open the four-town starting project first.')
+  root.charter=1
+  root.title='From Servitude to Sovereignty'
+  const connect=roads(root,reg)
+  landings(root,reg,connect)
+  return root
+}

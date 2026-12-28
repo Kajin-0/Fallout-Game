@@ -291,7 +291,7 @@ export function workspace(api){
     on('startProject',startProject);on('addMap',newMap);on('linkMaps',()=>exitDialog());on('checkWorld',report)
     if($('visitSaved'))on('visitSaved',()=>{
       if(api.dirty()||!api.read('project.saved.'+root.id))return toast('Save this project first. F5 previews unsaved edits here.')
-      window.open(root.id==='frontier'?'frontier.html?local=1'+(root.edition===5?'&f05=1':''):'game.html?local='+root.id,'_blank','noopener')
+      window.open(root.id==='frontier'?'frontier.html?local=1'+(root.charter===1?'&f06=1':root.edition===5?'&f05=1':''):'game.html?local='+root.id,'_blank','noopener')
     })
     if($('previewHour'))$('previewHour').onchange=()=>{ui.hour=value('previewHour');api.render()}
     on('settings',worldSettings);on('locate',focusPieces)

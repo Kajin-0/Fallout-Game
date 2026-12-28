@@ -7,7 +7,7 @@ export const regional=r=>r?.format==='servants.project'&&r.id==='frontier'
 export const legacy='servants.mapper.v1.project.saved.frontier'
 function connect(rebuild=false){
   return new Promise((accept,reject)=>{
-    const q=indexedDB.open(rebuild?dbName+'.f05':dbName,1)
+    const q=indexedDB.open(rebuild==='f06'?dbName+'.f06':rebuild?dbName+'.f05':dbName,1)
     q.onupgradeneeded=()=>q.result.createObjectStore(table)
     q.onsuccess=()=>{const db=q.result;db.onversionchange=()=>db.close();accept(db)}
     q.onerror=()=>reject(q.error)

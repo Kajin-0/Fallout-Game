@@ -157,18 +157,24 @@ export function exposure(c,minute){
 // Historic tickets use the same distance fraction as the F04 marker, even
 // over bends. A free walk stores only the endpoints and departure basis.
 export const beforeMineRoad=1644288597
+export const fourTowns=2818600538
 const legs=new WeakMap(),earlyGrades=new WeakMap()
 function walkGround(routes,walk){
-  if(walk.pricedOn===undefined)return routes
-  ensure(walk.pricedOn===beforeMineRoad&&routes.sites.hills?.map==='bh-gate','Unknown departure chart')
-  // Opening the mine gate enabled the Hills freight grade. A traveller
-  // already on foot keeps the old path until a fresh bearing is chosen.
-  if(!earlyGrades.has(routes)){
-    const hills={...routes.sites.hills}
-    delete hills.map
-    earlyGrades.set(routes,{...routes,sites:{...routes.sites,hills}})
+  const old=walk.pricedOn
+  if(old===undefined)return routes
+  ensure((old===beforeMineRoad||old===fourTowns)&&routes.sites.hills?.map==='bh-gate','Unknown departure chart')
+  // A path in progress keeps the exact original terrain costs. Disabling
+  // later landings restores just the old set of graded edges. No base
+  // terrain is removed, and the next new bearing uses the current chart.
+  if(!earlyGrades.has(routes))earlyGrades.set(routes,new Map())
+  const versions=earlyGrades.get(routes)
+  if(!versions.has(old)){
+    const sites={...routes.sites}
+    for(const k of ['den','klamath','reno','depot','vault','navarro',...(old===beforeMineRoad?['hills']:[])])
+      if(sites[k])sites[k]={...sites[k],map:null}
+    versions.set(old,{...routes,sites})
   }
-  return earlyGrades.get(routes)
+  return versions.get(old)
 }
 export function journey(routes,t){
   const cached=legs.get(t)

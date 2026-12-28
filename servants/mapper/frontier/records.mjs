@@ -25,7 +25,7 @@ export function fromDistrict(raw,root,seed){
   const s=copy(raw.state)
   if(s.profile)s.profile.sex??=s.sex??'male'
   check(!s.combat?.active,'Finish the fight in the original game before importing.')
-  return {format,version,project:root.id,revision:root.revision,location:'city',
+  return {format,version,...(root.charter===1?{charter:1}:{}),project:root.id,revision:root.revision,location:'city',
     updated:Date.now(),city:copy(spatial(raw)),state:s,road:newRoad(seed),field:null}
 }
 export function legacy(record){
@@ -117,6 +117,7 @@ export function validate(record,root,reg,rules){
   const r=record
   check(r?.format===format&&r.version===version&&r.project===root.id&&r.revision===root.revision,
     'Campaign version or project mismatch')
+  check(r.charter===undefined||r.charter===1&&root.charter===1,'This journey requires the Charter campaign.')
   check(Number.isSafeInteger(r.updated)&&Object.hasOwn(stageNames,r.location)&&object(r.state),'Invalid campaign header')
   check(within(rules.districts[r.city?.zoneId],r.city?.player),'Missing Vault City return address')
   validateState(r.state,rules,root,r.location)
@@ -151,6 +152,7 @@ export function slotsFor(root,reg,rules,store,scope='release'){
       record.road.verges=1
     }
     const r=validate(record,root,reg,rules)
+    if(root.charter===1)r.charter=1
     // Earlier journeys marked receipt of the signed carbon in dialogue
     // but put it in the pocket only upon a second action at the desk.
     // Honour the original decision. Never claim the imprint or its XP.

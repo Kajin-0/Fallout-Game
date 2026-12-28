@@ -309,7 +309,7 @@ function backup() {
   try {
     if(regional(root)){
       if(!vault)throw Error('No regional archive.')
-      localStorage.setItem(prefix+'active',root.edition===5?'@f05':'@frontier')
+      localStorage.setItem(prefix+'active',root.charter===1?'@f06':root.edition===5?'@f05':'@frontier')
       vault.flush('draft',snapshot(),doc.id).catch(e=>toast(e.message+' Export to keep this draft.',true))
       return
     }
@@ -327,7 +327,7 @@ function install(next,active) {
   const ready=kit.ready(ids)
   const picture=ready?display(compiled):null
   root=next
-  vault=archives.get(root.edition===5)
+  vault=archives.get(root.charter===1?'f06':root.edition===5)
   kit.reg=registry
   doc=map
   scene=compiled
@@ -760,7 +760,7 @@ function download() {
   const a=document.createElement('a')
   const url=URL.createObjectURL(new Blob([X.encode(root,base)],{type:'application/json'}))
   a.href=url
-  a.download=(root.edition===5?'frontier-f05':root.id)+'.json'
+  a.download=(root.charter===1?'frontier-f06':root.edition===5?'frontier-f05':root.id)+'.json'
   a.click()
   setTimeout(()=>URL.revokeObjectURL(url),5000)
 }
@@ -1024,19 +1024,19 @@ async function init() {
     edit,switchPage,render,toast,update,activate,selectMode,replace,show,list,escape,read,dirty,save,
     prior:()=>vault?.get('previous'),original:()=>saved,unlockPage:()=>undo.at(-1),display:()=>visual
   })
-  for(const variant of [false,true])try{archives.set(variant,await archive(variant))}
+  for(const variant of [false,true,'f06'])try{archives.set(variant,await archive(variant))}
   catch{toast('Regional archive unavailable. Save to a JSON file.',true)}
   const requested=new URL(location.href).searchParams.get('edit')
-  const target=['f05','frontier'].includes(requested)?'@'+requested:read('active')
-  const large=target==='@frontier'||target==='@f05'
-  const rebuild=target==='@f05'
+  const target=['f06','f05','frontier'].includes(requested)?'@'+requested:read('active')
+  const rebuild=target==='@f06'?'f06':target==='@f05'
+  const large=target==='@frontier'||!!rebuild
   vault=archives.get(rebuild)
   let active=large?vault?.revision('draft')?.page:read('active')
   let recovery=large?vault?.get('draft'):read(active?'project.draft':'draft')
   if(large&&!recovery&&kit.reg.has('team-ox')){
     const {project}=await import('./frontier/world.mjs')
     next=(await project(base,null,rebuild)).root
-    active=rebuild?'fork':'meter'
+    active=rebuild==='f06'?'reno':rebuild?'fork':'meter'
   }
   if (recovery) {
     try {next=X.decode(recovery,base)}

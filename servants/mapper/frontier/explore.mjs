@@ -7,7 +7,7 @@ import * as R from './roads.mjs'
 import {announce,sync,calendar} from './almanac.mjs'
 import {hash,mix} from './author.mjs'
 import {chart,xy,distance} from './country.mjs'
-import {beforeMineRoad,obstacle,journey,locate,position,exposure,darkness,course,station} from './bearing.mjs'
+import {beforeMineRoad,fourTowns,obstacle,journey,locate,position,exposure,darkness,course,station} from './bearing.mjs'
 import {findCut} from './saddles.mjs'
 import {traffic} from './traffic.mjs'
 import {checkLines,protection,jurisdiction,sightLine,localHazard} from './pickets.mjs'
@@ -31,7 +31,9 @@ export function signature(routes){
 }
 // Unedited release charts only. No discovery, minute, fare or hook is
 // awarded by an upgrade. A new bearing never inherits the old grade.
-const editions=[beforeMineRoad,1089055584,1690424561,2818600538]
+export const sevenRoads=1685354735
+const editions=[beforeMineRoad,1089055584,1690424561,fourTowns,sevenRoads]
+const knownStop=(routes,r,id)=>r.known[id]&&routes.sites[id]?.map
 export function adoptSurvey(road,root){
   if(!road?.survey||!root.routes)return
   const sv=road.survey,current=signature(root.routes)
@@ -41,6 +43,8 @@ export function adoptSurvey(road,root){
     ensure(object(road.trip.walk)&&road.trip.walk.pricedOn===undefined,'Invalid earlier bearing')
     road.trip.walk.pricedOn=sv.plate
   }
+  if(current===sevenRoads&&road.trip?.walk&&road.trip.walk.pricedOn===undefined)
+    road.trip.walk.pricedOn=fourTowns
   sv.plate=current
 }
 
@@ -92,15 +96,15 @@ export function checkSurvey(record,root){
     record.field?.visit.here===sv.local&&sv.local===patch(routes,position(routes,r)),'Wrong camp for these coordinates')
   if(!t)return
   if(!t.walk){ensure(!sv.camp&&!sv.hooks.length,'A ticket needs a departure post');return}
-  if(t.walk.pricedOn!==undefined)ensure(t.walk.pricedOn===beforeMineRoad&&
-    editions.indexOf(sv.plate)>0,'Invalid departure chart')
+  if(t.walk.pricedOn!==undefined)ensure((t.walk.pricedOn===beforeMineRoad&&
+    editions.indexOf(sv.plate)>0||t.walk.pricedOn===fourTowns&&sv.plate===sevenRoads),'Invalid departure chart')
   const {goal,origin}=t.walk
   ensure(typeof t.to==='string'&&object(t.walk),'Invalid overland destination')
   ensure(t.mode==='foot'&&t.fare===0&&t.from===r.at&&t.id===r.serial&&t.walk.version===1&&
     !obstacle(routes,goal)&&!obstacle(routes,origin)&&integer(t.began,r.filed,s.clockMin)&&
     integer(t.minutes,1,250000)&&integer(t.done,0,Math.min(t.minutes,s.clockMin-t.began,sv.walked))&&
     distance(origin,sv.camp||xy(routes.sites[r.at]))<1e-8&&
-    (t.to===''||r.known[t.to]&&discoverable(routes.sites[t.to])&&distance(goal,xy(routes.sites[t.to]))<1e-8)&&
+    (t.to===''||knownStop(routes,r,t.to)&&distance(goal,xy(routes.sites[t.to]))<1e-8)&&
     Array.isArray(t.calls)&&t.calls.length<=1&&t.calls.every(c=>integer(c.due,0,t.done)&&
     ['warned','at','past'].includes(c.state)),'Invalid cross-country leg')
   journey(routes,t)
@@ -116,7 +120,7 @@ export function preview(routes,r,s,goal,stop=''){
   const origin=position(routes,r)
   const error=obstacle(routes,goal)
   ensure(!error,error)
-  ensure(!stop||r.known[stop]&&discoverable(routes.sites[stop])&&distance(goal,xy(routes.sites[stop]))<1e-8,'Unknown destination')
+  ensure(!stop||knownStop(routes,r,stop)&&distance(goal,xy(routes.sites[stop]))<1e-8,'Unknown destination')
   ensure(distance(goal,origin)>1e-6,'You are here.')
   const path=course(routes,origin,goal,s.clockMin,r.survey?.cuts)
   ensure(path,'No crossing. Try the near bank.')
@@ -203,7 +207,7 @@ export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=fals
   if(R.currentCall(r))return []
   const path=journey(routes,t),fog=sv.fog.split(''),found=[],grid=chart(routes)
   let remaining=Math.min(minutes,t.minutes-t.done)
-  const candidates=Object.entries(routes.sites).filter(([id,site])=>!sv.seen[id]&&discoverable(site))
+  const candidates=Object.entries(routes.sites).filter(([id,site])=>!sv.seen[id]&&(discoverable(site)||knownStop(routes,r,id)))
   if(remaining>0)delete sv.local
   while(remaining>0){
     let n=remaining

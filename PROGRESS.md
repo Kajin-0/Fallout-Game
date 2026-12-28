@@ -1,8 +1,12 @@
 # Servants of the Gate | Active progress
 
-Updated 2026-12-28 · F05 Rebuilding the Northern Frontier · [Master plan and F01 brief](MASTER_PLAN.md)
+Updated 2026-12-28 · F06 From Servitude to Sovereignty · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+
+**F06 · campaign in progress.** The User authorized the full route through the Charter on `feature/f06-from-servitude-to-sovereignty`, from published `8ea3983`. The feature cutoff is 17:46 UTC and handoff by 19:16 UTC on December 28. Keep the F05 launcher and slot family. The [district and introduction plan](docs/frontier/f06.md) follows the [story bible](docs/story/). No changes to the story documents. The continuity and road tests pass at entry. The private F05 control run reached Modoc through Intake, the Auction and Fitch with the original companion and sidearm. Next, connect the seven remaining regions through the existing road ledger and the Mapper project. Track evidence with the release under F06.
+
+### Previous releases
 
 **F05 · four working drafts ready for review.** The tested application is `b2809ee511a96eeafbc43f3c7ae6e8d55ec79959`. Base `5793ff7` on `feature/f05-northern-frontier`, with both mine-gate and dialogue updates through `8e0c6d4`. See the [approaches and permission plan](docs/frontier/f05.md) and [launch and editing instructions](servants/mapper/frontier/FOUR-TOWNS.md). Use F05 for the new route, Edit-F05 for Mapper and NorthernFrontier for the old streets. Keep the earlier layout and save shelves separate.
 
