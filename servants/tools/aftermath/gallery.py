@@ -17,6 +17,8 @@ FEATURED=[
     ('Caravan','Workwear','body/Chest',5),
     ('Fall','Primitive','body/Forward',1),
     ('Street pistol','LongHair','pistol/High',1),
+    ('Stacks support','LongHair','pistol/Low',3),
+    ('Road retreat','Dog','free/Run',4),
     ('Counter','PrimitiveFemale','free/Dodge',3),
     ('Night shift','VaultFemale','smg10/Walk',2),
     ('Strike','VaultFemale','free/Punch',1),
@@ -137,11 +139,26 @@ def make(root,prior,donor,stage,evidence,dest):
               'review':'Review only. No verified game selection for this plate.'}[role]
         if s=='Rat' and k=='body/Chunk':note='One shared sequence for Ripped and Explode. The three original strips match.'
         if k=='free/Run':note+=' The final four keys show the existing tail outside the running loop.'
+        if (s,k)==('LongHair','pistol/Low'):
+            note='Vex aims at a wounded rat in the Stacks. Cover at contact cancels the shot and its recoil.'
+        if e.get('a') is not None:
+            old=tracks[e['a']]['frames']
+            # Same body pages and same crops mean an activation. Keep
+            # the study visible without claiming a newly drawn sequence.
+            def shapes(frames):
+                return [[(sources[cell[0][0]],cell[0][1:]) if cell and cell[0] else None
+                         for cell in frame] for frame in frames]
+            if shapes(old)==shapes(tracks[j]['frames']):
+                e['sameCells']=True
+                note+=' Same body cells as A03. The change is in game selection.'
         if k.endswith('/React'):note+=' The engine chooses one of the two reaction sectors.'
         if s=='VaultFemale':note+=' Independent blue suit.'
         e.update(b=j,current='A04 · '+FIELD[role],change='New' if e.get('a') is None else 'Revised',
                  status='playable' if live else 'ready for integration',yard=role=='practice',
                  note=note,origin='A04 '+FIELD[role].lower(),proof=known[s,k]['evidence'])
+    dog=actors['Dog']['clips']['free/Run']
+    dog.update(change='Revised',origin='A04 retreat',sameCells=True,
+               note='The existing eight-key run also serves a road dog fleeing after End Turn. Its path and targeting bounds are unchanged.')
     # A terminal alias must point to the actual last cell. The pool is a
     # separate floor layer and must not reintroduce a prior body at rest.
     for name in {k[0] for k in known}:
