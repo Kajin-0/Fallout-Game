@@ -5,8 +5,9 @@ export function finishes(catalog,rows,original){
   if(original)return rows
   const colors=new Map(catalog.pieces.map(p=>[p.id,p]))
   return rows.map(p=>{
-    if(!p.registration)return p
-    const [id,align]=p.registration,paint=colors.get(id)
+    const [id,align]=p.registration||[p.extra?.id,[0,0,1,1]]
+    if(!id)return p
+    const paint=p.registration?colors.get(id):p.extra
     if(!paint||align.length!==4||!align.every(Number.isFinite))return p
     const scale=p.layer==='terrain'||p.layer==='roof'?2:3
     const pixels=p.pixels.map(v=>v*scale)
