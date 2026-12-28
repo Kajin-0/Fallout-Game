@@ -2513,6 +2513,7 @@ function seekCover(t,threat,steps=4){
   if(!path.length)return;
   t.moved=true;
   t.escape={from:{x:t.x,y:t.y},to:path.shift(),path,time:0};
+  window.castMotion?.shelter(t);
   t.dir=toward(t.escape.to.x-t.x,t.escape.to.y-t.y);
   t.movingPose=1;
   syncNpcVisual(t);
@@ -2527,6 +2528,7 @@ function combatWalkPose(att,a,u){
   if(typeof cityCast==='object'&&cityCast.has(att.skin))return cityCast.walkPose(att,a,u);
   const dx=a.to.x-a.from.x,dy=a.to.y-a.from.y;
   const len=Math.hypot(dx,dy*HEX_DX*Math.sqrt(.75)/HEX_DY);
+  window.castMotion?.fleeing(att,a,u,len);
   const armed8=att.skin==='Combat'||(typeof humanFrames==='object'&&!!humanFrames[att.skin]&&maleMotion.equipped(att));
   const frames=(armed8||att.skin==='Peasant'||att.skin==='T51b'||att.skin==='Enclave')?8:16;
   const cyclePx=(frames===16?168:112)*(att.scale||.92);
@@ -2962,7 +2964,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx,r
   if(recoil){x+=recoil[0];y+=recoil[1]}
   const skin=t.skin||'Peasant',id=Appearance.clean(t.appearance);
   const row=t.dir??2;
-  const gx=useLocalOrigin?0:x,gy=useLocalOrigin?0:y;
+  let gx=useLocalOrigin?0:x,gy=useLocalOrigin?0:y;
   if(t.isRat)return rats.draw(t,gx,gy,g);
   if(cityCast.has(skin))return cityCast.world(t,gx,gy,h,isHovered,g,g!==ctx);
   if(skin==='Radscorpion'&&typeof adultFrames31==='object'&&art.rad){
@@ -3028,14 +3030,14 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx,r
   if(t.dead){
     if(has3D){
       if(window.fieldMotion?.terminal(g,t,gx,gy,h,row))return;
-      const death=skin==='Vault'&&t.death;
+      const death=skin==='Vault'&&!maleMotion.alreadyDown(t)&&t.death;
       const ft=t.fallT??(death?.duration??1);
       const pose=death?maleMotion.shotPose(death,ft):maleMotion.ordinary(t,ft);
       const facing=death?death.heading:t.downDir??row;
       g.save();
       if(!useLocalOrigin)g.translate(Math.round(x),Math.round(y));
       if(pose==='body/Supine:0'||pose==='body/Pool:0')
-        maleMotion.ground(g,skin,facing,pose==='body/Supine:0'?'wound':pose,0,0,h,ft-(t.prone||t.ko>0?0:.68));
+        maleMotion.ground(g,skin,facing,pose==='body/Supine:0'?'wound':pose,0,0,h,ft-(maleMotion.alreadyDown(t)?0:.68));
       maleMotion.shade(g,skin,facing,pose,h);
       castFrame(g,skin,facing,pose,0,0,h,id);
       g.restore();
@@ -3078,6 +3080,11 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx,r
   }else if(t.movingPose){
     pose=t.movingPose;
   }
+  const flight=has3D&&response===null&&!carried&&window.castMotion?.flight(t,pose);
+  if(flight){
+    pose=flight.pose;
+    if(!useLocalOrigin){gx+=flight.x;gy+=flight.y}
+  }
   const armedHit=response===null&&t.hitT>0&&has3D&&maleMotion.equipped(t)&&!humanFrames[skin]?.[maleMotion.family(t.weapon)+'/React'];
   const jitter=response===null&&t.hitT>0&&(!art.reactions?.[skin]||armedHit)?(Math.sin(t.hitT*55)*4):0;
   const hoverAttack=isHovered&&(yardMode16==='attack'||field.classList.contains('attack-mode'));
@@ -3102,6 +3109,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx,r
     g.restore();
     return;
   }
+  if(flight&&g===ctx&&!useLocalOrigin)return drawCast(skin,row,pose,gx,gy,h,false,t.id,id);
   if(carried&&pose===carried&&g===ctx&&!useLocalOrigin){
     drawCast(skin,row,pose,gx+jitter,gy,h,false,t.id,id);
     window.actorTakes.allyLight(g,t,reply,pose,row,h,Math.round(gx+jitter),Math.round(gy));
@@ -4497,6 +4505,7 @@ function npcEnemyAction(e){
         if(next){esc.from={x:dest.x,y:dest.y};esc.to=next;esc.time=0;}
         else delete e.escape;
         nextAction('npcMove',combatStepSpan({x:e.x,y:e.y},dest,.42),{attacker:e,from:{x:e.x,y:e.y},to:dest});
+        window.castMotion?.shelter(e,c.action);
         audio.play('bootStep');return;
       }
       delete e.escape;
@@ -4533,6 +4542,7 @@ function npcEnemyAction(e){
       if(c.attacks===0&&(!window.mapperSession||!floats16.some(b=>b.who===e&&b.kind==='bark')))
         spawnFloat16(e,'I’m out of here!','bark');
       nextAction('npcMove',combatStepSpan({x:e.x,y:e.y},escapeStep,.44),{attacker:e,from:{x:e.x,y:e.y},to:escapeStep});
+      window.castMotion?.shelter(e,c.action);
       audio.play('bootStep');return;
     }
   }
@@ -4591,6 +4601,7 @@ function npcEnemyAction(e){
       e.moved=true;
       if(c.attacks===0)spawnFloat16(e,'Help! Guards!','bark');
       nextAction('npcMove',combatStepSpan({x:e.x,y:e.y},escapeStep,.42),{attacker:e,from:{x:e.x,y:e.y},to:escapeStep});
+      window.castMotion?.shelter(e,c.action);
       audio.play('bootStep');return;
     }
   }
@@ -4725,6 +4736,7 @@ function enemyAction(){
     const pending=rollCounter(kind),wind=kind==='claw'?.16:.25;
     const look=player.dir>0?1+player.row:4-player.row;
     const reaction=counterReaction(pending.hit,look,strikeView(f));
+    window.castMotion?.anticipate(kind);
     nextAction(kind,wind+.46,{attacker:f,wind,contact:false,pending,reaction});
     audio.play(kind);return;
   }
@@ -4842,7 +4854,10 @@ function makeImpact(a){
   }
   if(mine&&f.isDog&&!f.roadDog)yardDog.react(hit.hit);
   const effect=mine&&!f.isDog&&!f.isRat&&hit.effect&&(hit.effect==='ko'||!f[hit.effect])?hit.effect:'';
-  if(effect==='ko'){f.ko=2;f.stun=true;}
+  if(effect==='ko'){
+    if(previousHP>0&&hp.hp===0)window.fieldMotion?.knockout?.(f);
+    f.ko=2;f.stun=true;
+  }
   else if(effect)f[effect]=true;
   if(mine&&f.isNpc&&!f.isDog&&hit.hit&&f.hp>0)f.hitT=.28;
 
@@ -4923,6 +4938,7 @@ function makeImpact(a){
             stgt.dead=true;stgt.hostile=false;stgt.fallT=0;stgt.attackPose=null;
             maleMotion.settle(stgt,{x:blastX,y:blastY});
             if(wObj.energy==='explode')window.fieldMotion?.fragment?.(stgt);
+            else if(wObj.energy==='fire')window.fieldMotion?.burn?.(stgt,a.mode.weapon,sdmg);
             audio.play((stgt.isRat||stgt.isDog)?'impact':stgt.skin==='Radscorpion'?'death':'deathExplode');
             defeatReward(stgt);
             syncNpcVisual(stgt);
@@ -5089,8 +5105,12 @@ function makeImpact(a){
       f.dead=true;f.hostile=false;f.fallT=0;f.attackPose=null;
       const death=!f.isDog&&!f.isRat&&maleMotion.shotDeath(a,previousHP,f.skin,f.dir);
       const cue=(f.isRat||f.isDog)?'impact':f.skin==='Radscorpion'?'death':humanDeathSfx2274(death,a,hit);
-      if(death)f.death=death;
-      else{
+      if(death){
+        // Retain the native duration and contact heading. The existing
+        // terminal key also identifies the same plate after a reload.
+        f.death=f.ko>0&&window.fieldMotion?.wasStanding?.(f)
+          ?Object.freeze({...death,terminalPose:death.clip}):death;
+      }else{
         maleMotion.settle(f,player);
         window.fieldMotion?.finish(f,a,previousHP,cue);
       }
@@ -5401,6 +5421,7 @@ function unit(p,n){
   const [px,py]=footing20(x,y);
   const scale=h*(skin==='T51b'?1:.94);
   if(state.hp===0&&window.fieldMotion?.fallenPlayer?.(ctx,skin,row,px,py,scale))return;
+  if(window.castMotion?.hero(ctx,skin,row,pose,px,py,scale,index))return;
   drawCast(skin,row,pose,px,py,scale,true);
 }
 // Immutable atlas metadata. Frame coordinates are measured from the ground pivot.
@@ -6918,7 +6939,7 @@ function renderVitals(){renderVitalsCE16()}
 function renderSlot(){
  if(pack18)return;
  const id=handAction(state),attack=unarmed(id),info=goods[id],battle=inBattle();
- if(info?.weapon)window.actorTakes?.prepare(playerSkin(),id);
+ if(info?.weapon){window.actorTakes?.prepare(playerSkin(),id);window.castMotion?.hand(id)}
  const mode=attack&&currentMode(id),aimed=mode?.aimed;
  syncAttackMode();
  $('#slotart').innerHTML=attack?'':icon(id);
@@ -7420,7 +7441,8 @@ function inventory(selection,opts=null){
   });
   const pose=heldPose===undefined?(gun?maleMotion.idle(gun,0):0):(heldPose||0);
   const size=heldPose||maleMotion.authored(gun)?414:gun&&heldPose!==null?495:516;
-  castFrame(g,skin,angle,pose,220,605,size,state.appearance);
+  if(!window.castMotion?.inventory(g,angle,220,605,size,gun))
+   castFrame(g,skin,angle,pose,220,605,size,state.appearance);
   cv.dataset.armed=String(gun);
 
   cv.dataset.skin=playerSkin();cv.dataset.row=angle;

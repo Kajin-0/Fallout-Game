@@ -68,9 +68,10 @@ def source(root,actor):
 
 
 class City(Actor):
-    def __init__(self,root,name):
+    def __init__(self,root,name,*,model=None):
         self.name=CITY[name]
-        s=self.actor=source(root,name)
+        s=self.actor=source(root,name) if model is None else model
+        if s.name!=name:raise ValueError("Mismatched city model")
         self.v=s.v[s.body].astype('d')
         self.v[:,2]-=self.v[:,2].min()
         f=s.faces[~s.keep[s.faces].any(1)]

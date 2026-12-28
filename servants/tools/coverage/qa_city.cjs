@@ -29,12 +29,13 @@ function install(){
    return p;
   };
  }
- window.runWardrobe=async({d,hz,rear,live,capture,burst,trait,cold})=>{
+ window.runWardrobe=async({d,hz,rear,live,capture,burst,trait,cold,resident})=>{
   window.probe=null;
   restart();hide();setSize(148);state.clockMin=810;now=4;
-  travelToZone('outerCourtyard',[960,530],true);hide();renderScene16();
-  const t=getNpcCombatant('caravanMira','outerCourtyard'),c=state.combat;
-  if(t.skin!=='Vault13Female')throw Error(t.skin);
+  const [id,zone,body]=resident||['caravanMira','outerCourtyard','Vault13Female'];
+  travelToZone(zone,[960,530],true);hide();renderScene16();
+  const t=getNpcCombatant(id,zone),c=state.combat;
+  if(t.skin!==body)throw Error(t.skin);
   const others=[...getZoneHumanCombatants(),yardDog.here()].filter(v=>v&&v!==t);
   const here=activeGrid().filter(p=>p.near.length===6&&others.every(v=>dist(v.x-p.x,(v.y-p.y)*1.15)>200))
     .sort((a,b)=>dist(a.x-t.x,a.y-t.y)-dist(b.x-t.x,b.y-t.y))
@@ -92,11 +93,12 @@ function install(){
 module.exports={install};
 if(require.main===module)field(async({page,save,still,args})=>{
  const capture=process.env.CAPTURE==='1',dirs=process.env.DIRS||'012345',list=[];
- const prior=args[0]&&JSON.parse(fs.readFileSync(args[0]));
+ const prior=args[0]&&args[0]!=='base'&&JSON.parse(fs.readFileSync(args[0]));
+ const resident=args[1]&&args[1].split(',');
  await page.evaluate(install);
  for(const d of [...dirs].map(Number))for(const rear of [false,true])for(const live of [false,true]){
   const hz=Number(process.env.HZ||25);
-  await page.evaluate(params=>runWardrobe(params),{d,hz,rear,live,capture});
+  await page.evaluate(params=>runWardrobe(params),{d,hz,rear,live,capture,resident});
   const name=[d,rear?'rear':'front',live?'up':'down'].join('-');
   if(capture){
    for(let n=0;n<4*hz;n++){

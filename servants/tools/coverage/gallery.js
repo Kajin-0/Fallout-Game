@@ -6,7 +6,7 @@
  const stepList=[...directions].map((d,i)=>{
   const b=document.createElement('button');b.textContent=d;b.onclick=()=>orient(i);$('directions').append(b);return b;
  });
- const first=[
+ const first=bank.featured||[
   ['Rotary burst','Vault','minigun/Burst',1],['Suit & launcher','T51b','rocketLauncher/Launch',1],
   ['Waist carry','T51b','heavy/Walk',2],['Rear hit','Combat','body/RearImpact',1],
   ['Burst ending','Metal','body/Ripped',2],['Fragmentation','Jacket','body/Explode',5],
@@ -32,6 +32,7 @@
   switch($('scope').value){
    case 'changed':return ['New','Revised'].includes(c.change);
    case 'game':return c.status==='playable';
+   case 'yard':return c.yard;
    case 'study':return ['first-pass animation','requires significant correction'].includes(c.status);
    case 'weapons':return !['body','free','fx','sheet'].includes(c.id.split('/')[0]);
    case 'damage':return ['Deaths','Damage','Effect'].includes(c.group);
@@ -105,8 +106,8 @@
   master=cols[2]||cols[1]||cols[0];clock=total(master);
   if(reset)phase=0;
   label('refTitle',cols[0]?(ref==='high'?'Remaster':'Original'):'Source');
-  label('beforeTitle',entry?.origin==='A02 yard'?'A02 · Yard':entry?.origin==='A01 study'?'Earlier study':'A02');
-  label('afterTitle',!cols[2]?'A03':entry.status==='playable'?'A03 · Game':entry.status==='ready for integration'?'A03 · Bank':'A03 · Study');
+  label('beforeTitle',bank.version?entry?.previous||bank.prior:entry?.origin==='A02 yard'?'A02 · Yard':entry?.origin==='A01 study'?'Earlier study':'A02');
+  label('afterTitle',bank.version?entry?.current||bank.version:!cols[2]?'A03':entry.status==='playable'?'A03 · Game':entry.status==='ready for integration'?'A03 · Bank':'A03 · Study');
   const used=new Set();
   // One camera envelope for an entire action, including all directions.
   bounds=[.3,.3,.2,.2];
@@ -164,7 +165,7 @@
    for(const j of [3,1,0,2])plate(f[j],smooth);
   }
   if(!entry)return msg('No matches');
-  if(!cols[i])return msg(['No source pairing','No A02 counterpart','No corresponding take'][i]);
+  if(!cols[i])return msg(['No source pairing','No '+(bank.prior||'A02')+' counterpart','No corresponding take'][i]);
   if(!frame)return msg(i===0?(cols[0].frames.some(r=>r[5])?'View unavailable · check NW':'No matched source cell'):'No pose for this view');
   if(loading)return msg('Loading plates…');
   stack(frame,i);

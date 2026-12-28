@@ -27,6 +27,7 @@ const cityCast = (() => {
     const previous=strides.get(t);
     const delta=u-(previous?.action===action ? previous.u : 0);
     const phase=((previous?.phase || 0)+delta*length/cycle)%1;
+    window.castMotion?.travel(t,action,u,length);
     const key=Math.round(phase*8);
     const hold=limit((key/8-phase)*cycle/(length||1),-u,1-u);
     strides.set(t,{action,u,phase,x:hold*dx,y:hold*dy});
@@ -70,7 +71,9 @@ const cityCast = (() => {
     const [image,shadow] = pose?.layers||cityFrames[t.skin][clip][key][t.dir ?? 2];
     const scale = castHeight(t.skin,h)/284;
     const stride=clip==='walk' && strides.get(t);
-    if (stride && stride.action===state.combat.action) {
+    if (pose?.travel) {
+      x+=pose.travel.x;y+=pose.travel.y;
+    } else if (stride && stride.action===state.combat.action) {
       x+=stride.x;
       y+=stride.y;
     }

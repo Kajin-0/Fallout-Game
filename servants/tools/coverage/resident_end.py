@@ -26,8 +26,8 @@ FILES = [Path(__file__), *(Path(__file__).with_name(f+'.py') for f in
 
 
 class ResidentStage(CityEnd):
-    def __init__(self, root, actor):
-        super().__init__(root, None, actor)
+    def __init__(self, root, actor, *, model=None):
+        super().__init__(root, None, actor, model=model)
         self.female = actor == 'PrimitiveFemale'
         self.donor = Woman(root, False) if self.female else None
         with np.load(root/'registered/Vault.npz') as data:
