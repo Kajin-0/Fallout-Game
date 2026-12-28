@@ -12,6 +12,16 @@ const cases=[
 ];
 function driver(){
  const sound=audio.play.bind(audio),render=drawHumanCombatant;
+ const impact=makeImpact;
+ makeImpact=function(a){
+  if(!r?.spec.aimKO||a.target!==r.target||a.contact)return impact(a);
+  const old=Math.random,rolls=r.rules.dice=[];
+  Math.random=()=>{
+   const roll=[.01,.01,.99,.37][rolls.length]??.18;
+   rolls.push(roll);return roll;
+  };
+  try{return impact(a)}finally{Math.random=old}
+ };
  const nativeRat=fieldMotion.ratEnding;
  if(nativeRat)fieldMotion.ratEnding=function(g,t){
   const result=nativeRat(...arguments);
@@ -67,6 +77,7 @@ function driver(){
   const move=(a,p)=>Object.assign(a,{x:p.x,y:p.y,cell:p});
   move(t,cell);
   Object.assign(t,{dir:d,moved:true,hp,watch:false,hostile:true});
+  if(spec.asleep)Object.assign(t,{ko:1,stun:true});
   if(prone)Object.assign(t,{prone:true,downDir:d,faceDown:spec.faceDown??true});
   syncNpcVisual(t);
   if(yard)move(player,cell.near[0]);
@@ -92,7 +103,12 @@ function driver(){
   const q={cues:[],moments:[],start:[state.hp,t.hp,t.x,t.y,t.dir,t.loot,c.ap,mag.rounds]};
   r={spec,n:0,rules:q,target:t,c,mag,keys:[],queue:[]};
   if(!startCombat(false,mark))throw Error('Failed to start encounter');
-  attackTarget(false,mark);
+  attackTarget(!!spec.aimKO,mark);
+  if(spec.aimKO){
+   const choice=document.querySelector('[data-part="head"]');
+   if(!choice||choice.disabled)throw Error('No head selection');
+   choice.click();
+  }
   if(c.action?.mode?.weapon!==id)throw Error('Missing attack '+id+' '+c.action?.kind);
   const a=c.action;
   q.action=[a.kind,a.wind,a.span,a.mode.energy,a.mode.aimed,a.mode.burst,c.ap];
@@ -118,6 +134,7 @@ function driver(){
   const a=c.action;
   const facts=[a?.kind,a?.contact,c.turn,c.ap,mag.rounds,state.hp,t.hp,t.dead,t.x,t.y,
    state.bag[spec.id],state.xpEarned,t.loot,t.xpGiven,c.active];
+  if(spec.aimKO)facts.push(t.ko,t.stun,t.prone);
   if(spec.splash)facts.push(c.foe.hp);
   const serial=JSON.stringify(facts);
   if(serial!==r.last){q.moments.push([n,...JSON.parse(serial)]);r.last=serial}
@@ -134,6 +151,7 @@ function driver(){
   const facts=v=>[v.hp,v.dead,v.x,v.y,v.loot,v.xpGiven,v.dir];
   q.end=[...facts(t),c.ap];
   const out={spec,rules:q,keys,ending:t.terminalPose,downDir:t.downDir,front:t.faceDown};
+  if(spec.aimKO)out.native=t.death;
   const tail=JSON.stringify(r.pose);
   if(t.dead&&!spec.record&&!inBattle()){
    const old=r;r=null;
@@ -142,6 +160,7 @@ function driver(){
    const key=spec.skin==='Rat'?npcKey('stacksTenements','scrapRat'):spec.skin==='Vault13Female'?npcKey('outerCourtyard','caravanMira'):npcKey('processingGate','clerk');
    const v=state.npcCombat[key];
    out.saved=[...facts(v),state.combat.ap];out.savedPose=v.terminalPose;
+   if(spec.aimKO)out.reloaded=v.death;
    r={...old,target:v,pose:null};
    render(v,v.x,v.y,148*(v.scale||.94));
    out.sameRest=tail===JSON.stringify(r.pose);

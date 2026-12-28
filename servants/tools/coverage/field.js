@@ -59,8 +59,18 @@ function fieldClips(data){
   draw(g,page,tile,x,y,k);
   return frame;
  }
+ // A lethal aimed hit may apply KO in the very same wound. Keep
+ // that result. Only the pre-contact stance determines the landing.
+ const upright=new WeakSet();
+ function knockout(t){
+  if(t.isNpc&&!t.dead&&t.hp===0&&!t.prone&&!t.downed&&!t.ko&&
+     (data.city?.[t.skin]||data.endings?.[t.skin])&&!t.isRat&&!t.isDog)upright.add(t);
+ }
+ function wasStanding(t){
+  return t.dead&&!t.prone&&(upright.has(t)||!!(t.terminalPose||t.death?.terminalPose));
+ }
  function standing(t){
-  return t&&!t.isDog&&!t.isRat&&!t.prone&&!(t.ko>0);
+  return t&&!t.isDog&&!t.isRat&&!t.prone&&(!(t.ko>0)||wasStanding(t));
  }
  // These are original game plates with their own appearance masks.
  // A transferred sheet never inherits a mask from the source actor.
@@ -502,7 +512,7 @@ function fieldClips(data){
   }else{
    pose=front?'Forward':'Back';
    u=fall?(action.t-action.wind)/Math.min(.67,action.span-action.wind):
-     t.dead&&!t.prone&&!t.ko?age/.68:1;
+     t.dead&&standing(t)?age/.68:1;
   }
   const take=bank[pose],page=ready.get(take);
   if(!page)return;
@@ -510,7 +520,7 @@ function fieldClips(data){
   const key=clampCity(reduced?1:u,n);
   const layers=take.frames[key][t.downDir??t.dir??2];
   const floor=t.dead&&(u>=1||reduced);
-  return {page,layers,pose,key,floor,age:age-(t.prone||t.ko?0:.68)};
+  return {page,layers,pose,key,floor,age:age-(standing(t)?.68:0)};
  }
  function clampCity(u,n){return Math.min(n-1,Math.max(0,Math.floor(u*n)))}
  // Match the existing .22 second displacement. Keep it scoped to the
@@ -593,7 +603,7 @@ function fieldClips(data){
   const b=blasts.get(a);
   if(b)window.fieldMotion.detonation(g,a,b.tx,b.ty,age-b.end);
  }
- return {prepare,resting,spread,den,ratEnding,prime,primeArea,fragment,burn,finish,endTime,terminal,readyCity,cityFalls,knock,city,pushed,displacement,
+ return {prepare,knockout,wasStanding,resting,spread,den,ratEnding,prime,primeArea,fragment,burn,finish,endTime,terminal,readyCity,cityFalls,knock,city,pushed,displacement,
          cover,covered,preparePlayer,struck,fallenPlayer,
          readyBlast,area,areaPlate,detonation,arrival,afterFlight,approach,trailFrame,rolling};
 }

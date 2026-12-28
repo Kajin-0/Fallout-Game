@@ -3018,14 +3018,14 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
   if(t.dead){
     if(has3D){
       if(window.fieldMotion?.terminal(g,t,gx,gy,h,row))return;
-      const death=skin==='Vault'&&!t.prone&&!(t.ko>0)&&t.death;
+      const death=skin==='Vault'&&!maleMotion.alreadyDown(t)&&t.death;
       const ft=t.fallT??(death?.duration??1);
       const pose=death?maleMotion.shotPose(death,ft):maleMotion.ordinary(t,ft);
       const facing=death?death.heading:t.downDir??row;
       g.save();
       if(!useLocalOrigin)g.translate(Math.round(x),Math.round(y));
       if(pose==='body/Supine:0'||pose==='body/Pool:0')
-        maleMotion.ground(g,skin,facing,pose==='body/Supine:0'?'wound':pose,0,0,h,ft-(t.prone||t.ko>0?0:.68));
+        maleMotion.ground(g,skin,facing,pose==='body/Supine:0'?'wound':pose,0,0,h,ft-(maleMotion.alreadyDown(t)?0:.68));
       maleMotion.shade(g,skin,facing,pose,h);
       castFrame(g,skin,facing,pose,0,0,h,id);
       g.restore();
@@ -4828,7 +4828,10 @@ function makeImpact(a){
   }
   if(mine&&f.isDog&&!f.roadDog)yardDog.react(hit.hit);
   const effect=mine&&!f.isDog&&!f.isRat&&hit.effect&&(hit.effect==='ko'||!f[hit.effect])?hit.effect:'';
-  if(effect==='ko'){f.ko=2;f.stun=true;}
+  if(effect==='ko'){
+    if(previousHP>0&&hp.hp===0)window.fieldMotion?.knockout?.(f);
+    f.ko=2;f.stun=true;
+  }
   else if(effect)f[effect]=true;
   if(mine&&f.isNpc&&!f.isDog&&hit.hit&&f.hp>0)f.hitT=.28;
 
@@ -5071,8 +5074,12 @@ function makeImpact(a){
       f.dead=true;f.hostile=false;f.fallT=0;f.attackPose=null;
       const death=!f.isDog&&!f.isRat&&maleMotion.shotDeath(a,previousHP,f.skin,f.dir);
       const cue=(f.isRat||f.isDog)?'impact':f.skin==='Radscorpion'?'death':humanDeathSfx2274(death,a,hit);
-      if(death)f.death=death;
-      else{
+      if(death){
+        // Retain the native duration and contact heading. The existing
+        // terminal key also identifies the same plate after a reload.
+        f.death=f.ko>0&&window.fieldMotion?.wasStanding?.(f)
+          ?Object.freeze({...death,terminalPose:death.clip}):death;
+      }else{
         maleMotion.settle(f,player);
         window.fieldMotion?.finish(f,a,previousHP,cue);
       }
