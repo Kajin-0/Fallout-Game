@@ -18,7 +18,7 @@ const bare=registry(pieces)
 const reg=registry(finishes(catalog,pieces,false))
 const street=read('survey/sites/survey-vctydwtn').maps[0]
 const at=W.hex(street,...street.spawn)
-const stats={kit:{},coats:0,joins:0,doors:0,cameras:0,pins:0,rings:0,containers:0}
+const stats={kit:{},coats:0,joins:0,doors:0,cameras:0,floorLimits:0,pins:0,rings:0,nonblocking:0,containers:0}
 const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' vs '+b)
 const hull=[[0,0],[street.width,0],[street.width,street.height],[0,street.height]]
 assert.equal(polygon(hull).length,4)
@@ -98,8 +98,21 @@ for(const site of read('survey/index').sites){
         assert(p.x>=l&&p.x<=r&&p.y>=t&&p.y<=b,m.id)
         assert.deepEqual(fence(p.x,p.y),p)
       }
+      for(const [w,h] of [[1672,820],[1200,700]])for(const pair of [m.spawn,...m.exits.map(e=>e.cell)]){
+        const c=W.hex(m,...pair),p=fence(c.x,c.y,w,h)
+        assert(Math.abs(p.x-c.x)<w/2-80&&Math.abs(p.y-c.y)<h/2-80,'Offscreen landing on '+m.id)
+      }
       stats.cameras++
       stats.pins+=cells.length
+    }else{
+      const grid=W.compile(m,reg)
+      const fallback=cameraFence(m,grid.allCells)
+      assert(fallback,m.id)
+      for(const x of [0,m.width])for(const y of [0,m.height]){
+        const p=fallback(x,y)
+        assert(grid.allCells.some(c=>Math.abs(c.x-p.x)<=42&&Math.abs(c.y-p.y)<=16),m.id)
+      }
+      stats.floorLimits++
     }
     const large=m.objects.filter(o=>o.multiHex)
     for(const o of m.objects)if(o.container){
@@ -111,6 +124,12 @@ for(const site of read('survey/index').sites){
     for(const o of large){
       const e=scene.ids.get(o.id)
       const center=W.hexAt(m,o)
+      if(!e.solid&&!e.sight){
+        assert.equal(e.shapes.length,0)
+        assert(!e.flags.move&&!e.flags.shot)
+        stats.nonblocking++
+        continue
+      }
       assert.equal(e.shapes.length,7)
       for(const p of [center,...W.neighbors(m,center)]){
         if(e.solid)assert(!scene.at(p))

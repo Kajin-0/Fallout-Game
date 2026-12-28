@@ -172,7 +172,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     // Keep pan in sync so reversing direction works on the very next tick.
     const limitView = currentZone()?.mapper?.limitView;
     if (limitView) {
-      const center = limitView(W / 2 - pan / sceneScale, cameraY22);
+      const center = limitView(W / 2 - pan / sceneScale, cameraY22, w / sceneScale, visible, player);
       pan = limit((W / 2 - center.x) * sceneScale, Math.min(offsetX, 0), Math.max(-offsetX, 0));
       cameraY22 = limit(center.y, visible / 2, H - visible / 2);
       offsetY = h / 2 - sceneScale * cameraY22;

@@ -125,7 +125,7 @@ export function zoneFor(scene,visual,art) {
   const m=zone.mapper
   if(map.survey){
     m.nearest=nearestSurvey()
-    m.limitView=cameraFence(map)
+    m.limitView=cameraFence(map,scene.allCells)
   }
   const mist=m.mist=map.steam?.length?curtains(map.steam):null
   function refresh(){
