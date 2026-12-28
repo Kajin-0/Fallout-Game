@@ -1,3 +1,4 @@
+import {ground as surveyFloor,tops as surveyRoofs} from './survey/surfaces.mjs'
 import {bankEdge} from './excavation.mjs'
 import {residency,workingSet} from './resources.mjs'
 import {preparedKit} from './frontier/prepared.mjs'
@@ -32,6 +33,11 @@ export async function loadKit(options={}) {
   const response = await fetch(new URL('catalog.json',root))
   if (!response.ok) throw Error('Kit missing. Run the local Map.zip importer first.')
   const catalog = await response.json()
+  if(options.survey) {
+    const response=await fetch(new URL('survey/pieces.json',root))
+    if(!response.ok)throw Error('This installation needs the local map import.')
+    catalog.pieces=catalog.pieces.concat(await response.json())
+  }
   const reg = prototypes(catalog)
   preparedKit(reg,root,catalog.charterHash)
   // Keep unmodified image references by pixel identity. They share
@@ -178,6 +184,7 @@ export function floor(scene,art,rows=floorPass(scene,art)){
   return next.value
 }
 export function* floorPass(scene, art, edgeMask, onGround) {
+  if(scene.map.survey)return surveyFloor(scene,art)
   const {map}=scene
   const bg=surface(map.width,map.height), g=bg.getContext('2d')
   g.fillStyle='#46392d'
@@ -259,7 +266,14 @@ function strip(e) {
 export function drawPiece(g,e,art,cut=0,opacity=1) {
   const {x,y,w,h}=e.rect
   const img=art.get(e.p.id)?.image
-  if(!img)return
+  if(!img||e.invisible)return
+  if(e.p.survey){
+    g.save()
+    g.globalAlpha=opacity*(e.o.cutaway?1-cut:1)
+    g.drawImage(img,x,y,w,h)
+    g.restore()
+    return
+  }
   g.save()
   g.globalAlpha=opacity
   if (e.p.layer==='walls') {
@@ -346,6 +360,7 @@ export function fascia(scene) {
 }
 
 export function roofSurfaces(scene,art) {
+  if(scene.map.survey)return surveyRoofs(scene,art)
   const groups=new Map()
   for (const e of scene.roofs) {
     if (!groups.has(e.group)) groups.set(e.group,[])
@@ -429,8 +444,8 @@ export function artwork(scene,art,previous) {
   const reveal=previous?.reveal||new Map(), behind=previous?.behind||new Map()
   // Only the local patch over a walker needs to be composited again.
   let patch
-  function drawRoof(g,{top,x,y},actor,fade) {
-    if (!actor || !fade) return g.drawImage(top,x,y)
+  function drawRoof(g,{top,x,y,w=top.width,h=top.height},actor,fade) {
+    if (!actor || !fade) return g.drawImage(top,x,y,w,h)
     patch ??= surface(288,288)
     const left=Math.round(actor.x)-144, upper=Math.round(actor.y)-207
     g.save()
@@ -438,11 +453,11 @@ export function artwork(scene,art,previous) {
     g.rect(0,0,scene.map.width,scene.map.height)
     g.rect(left,upper,288,288)
     g.clip('evenodd')
-    g.drawImage(top,x,y)
+    g.drawImage(top,x,y,w,h)
     g.restore()
     const temp=patch.getContext('2d')
     temp.clearRect(0,0,288,288)
-    temp.drawImage(top,x-left,y-upper)
+    temp.drawImage(top,x-left,y-upper,w,h)
     const soft=temp.createRadialGradient(144,144,61,144,144,143)
     soft.addColorStop(0,'black')
     soft.addColorStop(1,'transparent')
@@ -483,7 +498,7 @@ export function artwork(scene,art,previous) {
       list.push({y,entry:e,draw:()=>drawPiece(g,e,art,cut,opacity)})
     }
     for (const [id,roof] of roofs) {
-      if(frame&&(roof.x+roof.top.width<frame.x||roof.y+roof.top.height<frame.y||roof.x>frame.r||roof.y>frame.b))continue
+      if(frame&&(roof.x+(roof.w??roof.top.width)<frame.x||roof.y+(roof.h??roof.top.height)<frame.y||roof.x>frame.r||roof.y>frame.b))continue
       const opacity=1-reveal.get(id)
       if (opacity>0) list.push({y:Infinity,draw:()=>{
         g.save()
@@ -494,7 +509,8 @@ export function artwork(scene,art,previous) {
     }
   }
   function draw(g,cutaway,underlay,flags=null) {
-    g.drawImage(base,0,0)
+    if(base.surveyFloor)base.surveyFloor(g)
+    else g.drawImage(base,0,0)
     underlay?.(g)
     const list=[]
     enqueue(list,g,null,0,cutaway,null,flags)

@@ -19,7 +19,7 @@
   const surfaceMode=new URLSearchParams(parent.location.search).get('surface');
   // In a regional journey cap only the moving layer on large maps. Leave
   // the shared floor, zoom and all world positions at native resolution.
-  const localLayer=z=>surfaceMode==='local'||(surfaceMode!=='full'&&
+  const localLayer=z=>z?.mapper?.scene?.map?.survey||surfaceMode==='local'||(surfaceMode!=='full'&&
     window.mapperSession?.options.shared&&z&&z.width*z.height>1920*1152);
   let viewport;
   // A drag, Home or wheel can move the camera between two engine frames.
@@ -34,7 +34,7 @@
   });
   window.mapperViewport={
     size(z,enabled=localLayer(z)){
-      const active=enabled&&window.mapperSession?.options.direct&&z?.mapper?.scene?.map?.spatial;
+      const active=enabled&&(window.mapperSession?.options.direct||z?.mapper?.scene?.map?.survey)&&z?.mapper?.scene?.map?.spatial;
       if(!active){
         if(viewport){
           panWatch.disconnect();
@@ -200,7 +200,7 @@
     const g=$('.auto16').getContext('2d'),s=Math.min(826/map.width,460/map.height);
     g.fillStyle='#0f1916';g.fillRect(0,0,836,470);
     g.translate((836-s*map.width)/2,(470-s*map.height)/2);
-    g.save();g.scale(s,s);g.filter='grayscale(1) brightness(.42)';g.drawImage($('#plate'),0,0);
+    g.save();g.scale(s,s);g.filter='grayscale(1) brightness(.42)';if(current.ground?.surveyFloor)current.ground.surveyFloor(g);else g.drawImage($('#plate'),0,0);
     g.filter='none';g.fillStyle='#b0c1a057';g.strokeStyle='#dbd6b2';g.lineWidth=4;
     for(const e of current.scene.groundObjects){
       if(!e.solid)continue;

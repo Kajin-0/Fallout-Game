@@ -30,7 +30,7 @@ const pairs=(a,ok)=>object(a)&&Object.entries(a).every(([k,v])=>ok(k,v))
 const scalar=v=>typeof v==='boolean'||integer(v,-99999)||text(v,80)
 export const validFlags=a=>pairs(a,(k,v)=>validId(k)&&scalar(v))
 export const counts=(a,keys,min=0)=>pairs(a,(k,v)=>keys.includes(k)&&integer(v,min))
-const point=a=>list(a,2)&&a.length===2&&a.every(v=>integer(v,0,160))
+const point=a=>list(a,2)&&a.length===2&&a.every(v=>integer(v,0,335))
 const check=(ok,message)=>{if(!ok)throw Error(message)}
 const only=(x,fields,source)=>{
   check(object(x),'Expected a record at '+source)

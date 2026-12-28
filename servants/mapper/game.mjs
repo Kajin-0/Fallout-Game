@@ -141,9 +141,11 @@ window.addEventListener('pagehide',()=>{
 async function start(){
   const local=!trial&&params.get('local')
   if(local)X.ensure(W.validId(local),'Invalid project ID')
-  const [base,source]=await Promise.all([loadKit({lazy:true,stream:true,limit:256,budget:144*1048576}),local?
-    localStorage.getItem('servants.mapper.v1.project.saved.'+local):fetch('./dry-wells.json').then(r=>r.text())])
+  const site=params.get('survey')
+  const [base,source]=await Promise.all([loadKit({survey:!!site||local?.startsWith('survey-'),lazy:true,stream:true,limit:256,budget:144*1048576}),local?
+    localStorage.getItem('servants.mapper.v1.project.saved.'+local):site?import('./survey/load.mjs').then(m=>m.readSite(site)):fetch('./dry-wells.json').then(r=>r.text())])
   root=X.decode(source,base.reg)
+  if(site&&root.survey===1&&X.page(root,params.get('level')))root.entry=params.get('level')||root.entry
   X.ensure(X.isProject(root)&&(!local||root.id===local),'Save a connected project before playing it.')
   kit={...base,reg:X.registry(base.reg,root)}
   $('title').textContent=root.title

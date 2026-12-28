@@ -22,7 +22,7 @@ export const page=(x,id)=>documents(x).find(d=>d.id===(id||x.entry||x.id))||fiel
 export const ensure=(ok,message)=>{if(!ok)throw Error(message)}
 export const record=v=>v&&typeof v==='object'&&!Array.isArray(v)
 export const short=(s,max=64)=>typeof s==='string'&&s.trim()!==''&&s.length<=max&&!/[<>\u0000-\u0008]/.test(s)
-export const coord=a=>Array.isArray(a)&&a.length===2&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=160)
+export const coord=a=>Array.isArray(a)&&a.length===2&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=335)
 const commonKeys=new Set(['__proto__','prototype','constructor'])
 export function safeTree(data,level=0){
   ensure(level<40,'Document nesting too deep')
@@ -163,7 +163,7 @@ export function decode(text,base){
   ensure(typeof text==='string'&&text.length<=MAX_BYTES,'Project file is too large')
   return validate(printedProject(JSON.parse(text)),base)
 }
-export const encode=(doc,base)=>JSON.stringify(validate(doc,base),null,doc.edition===5?0:2)+'\n'
+export const encode=(doc,base)=>JSON.stringify(validate(doc,base),null,doc.edition===5||doc.survey?0:2)+'\n'
 export function manifest(map,reg){
   const pieces=new Set(['loam',...Object.values(map.terrain)])
   for(const v of map.variations||[])for(const id of Object.values(v.tiles))pieces.add(id)

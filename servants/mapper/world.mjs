@@ -1,5 +1,6 @@
 // Pure map contract shared by the desktop mapper, Servants playtest and Node.
 // Coordinates are native floor pixels, independent of art resolution and camera.
+import {A,B,ridge,markedPiece,lattice,populate} from './survey/grid.mjs'
 import {landmarks} from './frontier/districts/landmarks.mjs'
 import {checkObject, polygon, layers, blocker, contains, ray, paths, route, index} from './spatial.mjs'
 export {blocker,contains,ray,paths,route}
@@ -16,11 +17,13 @@ const require = (ok, reason) => { if (!ok) throw new Error(reason) }
 const record = v => v !== null && typeof v === 'object' && !Array.isArray(v)
 
 export function project(map, u, v, elevation = 0) {
+  if(map.survey)return {x:map.origin[0]+A[0]*u+B[0]*v,y:map.origin[1]+A[1]*u+B[1]*v-(elevation===ROOF?ridge:elevation)}
   return {x: map.origin[0] + U[0]*u + V[0]*v, y: map.origin[1] + U[1]*u + V[1]*v - elevation}
 }
 
 export function unproject(map, p, elevation = 0) {
-  const x = p.x - map.origin[0], y = p.y + elevation - map.origin[1]
+  const x = p.x - map.origin[0], y = p.y + (map.survey&&elevation===ROOF?ridge:elevation) - map.origin[1]
+  if(map.survey)return [(64*x-84*y)/10752,(32*x+126*y)/10752]
   const det = U[0]*V[1] - U[1]*V[0]
   return [(V[1]*x - V[0]*y)/det, (U[0]*y - U[1]*x)/det]
 }
@@ -89,8 +92,12 @@ export function validate(map, reg) {
   require(record(map) && map.format === 'servants.map' && map.version === VERSION, 'Unsupported map format or version')
   require(map.kit?.id === KIT && map.kit.version === VERSION, 'Map requires another kit')
   require(validId(map.id) && typeof map.title === 'string' && map.title.trim() && map.title.length <= 64, 'Invalid map name or ID')
-  require(Number.isInteger(map.width) && map.width >= 640 && map.width <= 4096 &&
-          Number.isInteger(map.height) && map.height >= 480 && map.height <= 2560, 'Invalid map dimensions')
+  if(map.survey)require(map.width===21840&&map.height===10400&&map.hexY===0&&
+    map.origin?.[0]===327&&map.origin[1]===3589&&Array.isArray(map.survey.pins)&&
+    map.survey.pins.length<=40000&&map.survey.pins.every(c=>pair(c)&&c.every(n=>Number.isInteger(n)&&n>=0&&n<336)),
+    'Invalid survey boundary')
+  require(Number.isInteger(map.width) && map.width >= 640 && map.width <= (map.survey?21840:4096) &&
+          Number.isInteger(map.height) && map.height >= 480 && map.height <= (map.survey?10400:2560), 'Invalid map dimensions')
   require(pair(map.origin) && map.origin.every(v => Math.abs(v) <= 4096), 'Invalid lattice origin')
   require(Number.isInteger(map.hexY) && map.hexY >= 0 && map.hexY < map.height, 'Invalid grid origin')
   require(pair(map.spawn) && map.spawn.every(v => Number.isInteger(v) && v >= 0), 'Invalid spawn hex')
@@ -102,7 +109,7 @@ export function validate(map, reg) {
   require(!map.watch||validId(map.watch),'Invalid night watch')
   require(!map.outage||validId(map.outage),'Invalid map circuit')
   if('spatial' in map)require(map.spatial===1,'Unsupported spatial profile')
-  require(record(map.terrain) && Object.keys(map.terrain).length <= 5000, 'Invalid terrain')
+  require(record(map.terrain) && Object.keys(map.terrain).length <= (map.survey?10000:5000), 'Invalid terrain')
   for (const [k,id] of Object.entries(map.terrain)) {
     const uv = k.split(',').map(Number)
     require(pair(uv) && uv.every(n => Number.isInteger(n) && Math.abs(n) <= 160) && key(...uv) === k, 'Invalid tile ' + k)
@@ -254,6 +261,7 @@ export function blank(reg, width = 1672, height = 1008) {
 
 export function snap(map, p, point, free = false) {
   if (p.layer === 'roof') return project(map, ...tileAt(map,point,ROOF))
+  if(p.survey&&!free){const {x,y}=hexAt(map,point);return {x,y}}
   if (p.layer === 'walls' && !free) return project(map, ...unproject(map,point).map(Math.round))
   if (!free) {
     const {x,y} = hexAt(map,point)
@@ -272,6 +280,7 @@ export function instance(map, proto, at) {
 // Fit the leaf behind the lintel. Wide openings require the full roller
 // panel. Keep the silhouette and native scale of both pieces.
 export function leafId(o,p) {
+  if(p.survey)return p.opened||p.id
   if(o.door?.leaf)return o.door.leaf
   const span=(p.opening[1]-p.opening[0])*p.span
   return span<=1 ? 'staff-door-'+p.axis
@@ -280,6 +289,7 @@ export function leafId(o,p) {
 
 export function describe(o, reg) {
   const p = reg.get(o.proto)
+  if(p.survey)return markedPiece(o,reg)
   const {x,y} = o
   const [ox,oy] = o.offset || [0,0]
   const wall = p.layer === 'walls', roof = p.layer === 'roof'
@@ -345,18 +355,20 @@ export function survey(map, reg) {
   if(map.spatial)for(const entry of entries)entry.physical=true
   const masks=layers(entries,map)
   const boundary=map.boundary && polygon(map.boundary)
-  const admits=c=>c.col>=0 && c.row>=0 && c.x<=map.width-42 && c.y<=map.height-36 &&
+  const mask=map.survey&&lattice(map,entries)
+  const admits=c=>(!mask||mask.floor.has(key(c.col,c.row))&&!mask.blocked.has(key(c.col,c.row)))&&c.col>=0 && c.row>=0 && c.x<=map.width-42 && c.y<=map.height-36 &&
     (!boundary || contains(boundary,c)) && !blocker(masks.move,c)
-  return {entries,masks,admits}
+  return {entries,masks,admits,mask}
 }
 
 // Apply changes on the runtime copy. Keep cells that have not changed so
 // existing player, follower and AI references still refer to the same graph.
 export function compile(map, reg, previous=null) {
-  const {entries,masks,admits}=survey(map,reg)
+  const {entries,masks,admits,mask}=survey(map,reg)
   const solids=masks.move,sight=masks.sight
   const byHex = new Map(), denied = []
-  for (let r=0; r*HEX.dy + map.hexY <= map.height-36; r++) {
+  if(mask)populate(map,mask,previous,hex,admits,(a,b)=>!blocker(solids,a,b),byHex,denied)
+  else for (let r=0; r*HEX.dy + map.hexY <= map.height-36; r++) {
     for (let i=0; ; i++) {
       const c=hex(map,i,r)
       if (c.x > map.width-42) break
@@ -364,7 +376,7 @@ export function compile(map, reg, previous=null) {
       else byHex.set(key(i,r),previous?.byHex.get(key(i,r))||c)
     }
   }
-  for (const c of byHex.values()) {
+  if(!mask)for (const c of byHex.values()) {
     c.near = neighbors(map,c).map(n => byHex.get(key(n.col,n.row))).filter(n => n && !blocker(solids,c,n))
   }
   const start = byHex.get(key(...map.spawn))
@@ -406,7 +418,16 @@ export function compile(map, reg, previous=null) {
 export function approach(scene,o,start=scene.start,occupied) {
   if(!start)return
   const dist=c=>Math.hypot(c.x-o.x,(c.y-o.y)*1.45)
-  const targets=scene.allCells.filter(c=>dist(c)<138&&!occupied?.has(c)&&
+  let local=scene.allCells
+  if(scene.map.survey){
+    const {col,row}=hexAt(scene.map,o)
+    local=[]
+    for(let j=row-3;j<=row+3;j++)for(let i=col-2;i<=col+2;i++){
+      const c=scene.byHex.get(key(i,j))
+      if(c)local.push(c)
+    }
+  }
+  const targets=local.filter(c=>dist(c)<138&&!occupied?.has(c)&&
     !blocker(scene.layers.interact,c,o,o.id)).sort((a,b)=>dist(a)-dist(b))
   if(!occupied && start===scene.start)return targets.find(c=>scene.cells.includes(c))
   const reach=paths(start,{occupied})
