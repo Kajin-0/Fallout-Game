@@ -1,3 +1,4 @@
+import {bargain} from './terms.mjs'
 import {rack} from './palming.mjs'
 import {rememberWork} from './handwork.mjs'
 import {camp,tomorrow} from './fireside.mjs'
@@ -123,7 +124,8 @@ export function bind(session,r){
   const {applied,entered,charges,visit:v,api}=session
   session.sideLine=(source,line,node,shut)=>{
     const offer=freight(session,source,line,node,shut)
-    return again(session,source,offer||line,node,shut)||offer
+    const more=again(session,source,offer||line,node,shut)||offer
+    return bargain(session,source,more||line,node,shut)||more
   }
   session.room=(id)=>roomFor(api.state,id)&&!barred(api.state,id)
   session.enlisted=id=>{

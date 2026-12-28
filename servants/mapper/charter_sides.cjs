@@ -561,5 +561,26 @@ exports.legs=function({ctx,n,reset,p,assert,pass,here,use,exit,save,trip,show,re
     await reopened.pick('Leave.')
     pass('Harp beer. Refusal, Steal, transfer, restart and no replay.',result.field.visit.flags[key])
   }
-  return {shortChange,reverse,tradecraft,steps,porch,court,klamath,den,hills,reno,depot,navarro,shipment,toast,wagon}
+  const closeout=async()=>{
+    const io=field(),before=read()
+    await io.inside('harp')
+    await io.use('g-jane')
+    assert(!(await io.read()).options.some(t=>t.includes('meat left')))
+    await io.pick('Walk away.')
+    await io.idle()
+    await use('g-jane','#first-price','meat left','#offer-ticket','Sell the ends','#block','Leave.')
+    const r=await save('short-end')
+    assert.equal(r.state.caps,before.state.caps-4)
+    assert.equal(r.field.visit.flags['terms-g-jane'],'offer')
+    assert.equal(r.field.shops['g-jane'].caps,before.field.shops['g-jane'].caps+4)
+    assert.equal(r.field.shops['g-jane'].bag.meatJerky,before.field.shops['g-jane'].bag.meatJerky-1)
+    assert.equal(r.state.bag.meatJerky,(before.state.bag.meatJerky||0)+1)
+    const reopened=await n.restart()
+    await reopened.use('g-jane')
+    const opts=(await reopened.read()).options
+    assert(opts.some(t=>t.includes('buying out of town'))&&!opts.some(t=>t.includes('meat left')))
+    await reopened.pick('Walk away.')
+    pass('Talk down the price. Money and stock conserved, freight remains after a restart.')
+  }
+  return {closeout,shortChange,reverse,tradecraft,steps,porch,court,klamath,den,hills,reno,depot,navarro,shipment,toast,wagon}
 }

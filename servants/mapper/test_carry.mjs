@@ -125,3 +125,74 @@ export function auditReturns(root){
   }
   console.log('PASS returns ·',count,'local responses in',locations.size,'regions, no first visit, reload, death or second award')
 }
+
+import {terms} from './frontier/charter/terms.mjs'
+import {tradingHours} from './rotations.mjs'
+export function auditDeals(root){
+  assert.equal(new Set(terms.map(t=>t.id)).size,30)
+  let bribes=0,tries=0
+  for(const t of terms){
+    const m=root.maps.find(q=>q.actors.some(a=>a.id===t.id))
+    assert(m,t.id)
+    const a=m.actors.find(a=>a.id===t.id)
+    assert(a.shop.bag[t.item],t.id)
+    if(t.bribe)bribes++
+    for(const how of ['offer','ask',t.bribe?'tip':'labor']){
+      const x=clerk(root,{merchants:{},stats:{intelligence:how==='offer'?7:1},skills:{barter:1,speech:1}})
+      const {s,v,session,api}=x
+      const live={dead:false}
+      api.actor=()=>live
+      let conscience=0
+      api.karma=n=>conscience+=n
+      const shop=s.merchants['stall-'+a.id]=structuredClone(a.shop)
+      x.at(m.site||'wells',m.id)
+      for(let i=0;i<24&&tradingHours(a,s.clockMin,session);i++)api.time(60)
+      const line=root.dialogues[a.dialogue],start=entry(session,line)
+      const base=line.charter&&session.charterLine(a.dialogue,start,a)||response(session,line,start)
+      const first=shut=>session.sideLine(a,base,null,shut)?.choices.some(c=>c.next==='deal')
+      const counter=()=>session.sideLine(a,null,'deal',false)
+      assert(!first())
+      v.seen[a.id]=1
+      assert(!first(true))
+      session.opinion=()=>-2
+      assert(!first())
+      session.opinion=()=>0
+      assert(first(),a.id+' · '+base.choices.map(c=>c.label))
+      assert.equal(counter().choices.length,3)
+      s.skills.barter=how==='offer'?100:2
+      const choices=counter().choices
+      const ch=choices[how==='ask'?1:0]
+      if(how==='offer'){
+        assert.equal(choices.length,4)
+        assert(ch.label.includes(t.offer))
+      }
+      const cost=how==='ask'?t.ask:t.net+(how==='tip'?t.bribe:0)
+      assert(ch.label.includes('$'+cost),ch.label)
+      s.caps=cost-1
+      const amount=shop.bag[t.item],till=shop.caps,stamp=s.clockMin
+      assert.throws(ch.exchange,/need/)
+      s.caps++
+      shop.bag[t.item]=0
+      assert(!ch.exchange())
+      shop.bag[t.item]=amount
+      v.deaths[a.id]=true
+      assert(!first()&&!ch.exchange())
+      delete v.deaths[a.id]
+      live.hostile=true
+      assert(!ch.exchange())
+      live.hostile=false
+      assert(ch.exchange())
+      assert.equal(s.caps,0)
+      assert.equal(shop.caps,till+cost)
+      assert.equal(v.flags[t.key],how)
+      assert.equal(s.bag[t.item],1)
+      assert.equal(shop.bag[t.item]||0,amount-1)
+      assert.equal(s.clockMin-stamp,how==='labor'?t.minutes:1)
+      assert.equal(conscience,how==='tip'?-1:0)
+      assert(session.sideLine(a,null,ch.next,false).text.includes(t.receipt))
+      assert(!first()&&!counter()&&!ch.exchange())
+      tries++
+    }
+  }
+  console.log('PASS',terms.length,'second conversations,',bribes,'bribes,',tries,'distinct paid deals and checks for refusal, prior charges and stock')
+}
