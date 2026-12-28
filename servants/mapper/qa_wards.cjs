@@ -86,11 +86,12 @@ boot(async ctx=>{
     if(modal.open)hide()
     return ok
   },to)
-  async function enterRoom(item){
-    const goal=await d.ev(async item=>{
+  async function enterRoom(item,actor=d,inside=false){
+    const goal=await actor.ev(async ([item,inside])=>{
       const W=await import('./mapper/world.mjs')
       const z=SERVANTS_ZONES[ACTIVE_ZONE_ID],m=z.mapper,s=m.scene
-      const pos=z.zoneProps[item],dest=s.ids.get(pos.subject),group=dest.group
+      const pos=z.zoneProps[item],dest=s.ids.get(inside?item:pos.subject),group=dest.group
+      const target=inside?dest.o:pos.goal
       const taken=W.occupancy(s,m.actors()),candidates=W.paths(player.cell,{occupied:taken})
       setYardMode16('move',true)
       // Avoid a door handle over the first hex. Pan the actual camera
@@ -98,22 +99,22 @@ boot(async ctx=>{
       const rect=field.getBoundingClientRect()
       panBy26(offsetX+dest.o.x*sceneScale-rect.width/2,offsetY+dest.o.y*sceneScale-rect.height/2)
       await new Promise(requestAnimationFrame)
-      const score=c=>Math.hypot(c.x-pos.goal.x,c.y-pos.goal.y)+candidates.cost.get(c)
+      const score=c=>Math.hypot(c.x-target.x,c.y-target.y)+candidates.cost.get(c)
       for(const c of s.cells.filter(c=>m.roomAt(c)===group&&candidates.cost.has(c)&&!taken.has(c)).sort((a,b)=>score(a)-score(b))){
         const element=document.elementFromPoint(rect.left+offsetX+c.x*sceneScale,rect.top+offsetY+c.y*sceneScale)
         if(element&&field.contains(element)&&!element.closest('button,.mark'))return [c.x,c.y]
       }
       throw Error('No clear hex in '+group)
-    },item)
-    await d.click(goal);await d.still()
-    await d.ev(()=>setYardMode16('command',true));await d.frames(12)
+    },[item,inside])
+    await actor.click(goal);await actor.still()
+    await actor.ev(()=>setYardMode16('command',true));await actor.frames(12)
   }
   const kind=process.argv[3]||'all'
   if(kind==='all'||kind==='wards'){
     assert.equal(await allowed('processingAnnex'),false)
     await stage('outerCourtyard')
     assert.equal(await allowed('vcDowntown'),false)
-    for(const id of ['vcGarden','vcVault8','vcAmenities','vcLaboratory','vcPerimeterRidge','vcOverflowCistern','maintenanceTunnels'])
+    for(const id of ['vcCouncil','vcCouncilChamber','vcGarden','vcVault8','vcAmenities','vcLaboratory','vcPerimeterRidge','vcOverflowCistern','maintenanceTunnels'])
       assert.equal(await allowed(id),false,id)
     await cross('vcOrchard')
     await station('wheel')
@@ -195,6 +196,14 @@ boot(async ctx=>{
         setYardMode16('command',true)
       },from)
       await a.still()
+      if(id==='auctionPodium'){
+        await n.show('council-exterior')
+        await enterRoom('rear-3',a,true)
+        assert(await a.ev(()=>ACTIVE_ZONE_ID==='vcCouncil'&&
+          SERVANTS_ZONES.vcCouncil.mapper.roomAt(player)==='portico'&&!state.story.day3Summoned))
+        await n.show('public-gallery')
+        pass('The public arcade is still in the plaza. No summons issued.')
+      }
       await a.visit(id)
       if(choice)await a.pick(choice)
       await a.wait(to=>!modal.open&&ACTIVE_ZONE_ID===to&&!player.moving,to)

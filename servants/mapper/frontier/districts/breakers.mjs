@@ -32,7 +32,7 @@ export function breakers(root,reg,path){
     ['tire','tyres',13.96,14.38,low],['wire','reel',7.45,16.71,low],
     ['sheet','shirt-pole',6.42,20.32],['step','earth-line',15.87,18.43,flat]])
   b.lamp('iron',-.13,15.1,'bent-lantern')
-  b.lamp('heat',10.29,9.66,'aqua-lamp')
+  b.lamp('heat',10.29,9.66,'square-lamp')
   b.wall('breaker',11.1,10.4,'u',['link-u','link-u',1.7,'link-u','link-u','link-u'])
   b.wall('lip',15.57,16,'v',['safety-v','safety-v'])
   b.story('tub','The common wash','A milk tooth, an axle nut and six good buttons shine through a rainbow of cooling oil.')

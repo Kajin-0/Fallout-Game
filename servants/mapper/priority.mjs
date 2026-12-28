@@ -62,11 +62,16 @@ export function priority(root,base,measurements={}){
   return rows.sort((a,b)=>b.score-a.score||(a.id<b.id?-1:a.id>b.id?1:0))
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
-  const [, ,kit,n='75',custom]=process.argv
-  if(!kit||!/^\d+$/.test(n)||+n>2000)throw Error('Use priority.mjs KIT [COUNT] [observations.json]')
+  const args=process.argv.slice(2)
+  const [kit,n='75',custom]=args.filter(v=>v!=='--f05')
+  if(!kit||!/^\d+$/.test(n)||+n>2000)throw Error('Use priority.mjs KIT [COUNT] [observations.json] [--f05]')
   const read=path=>JSON.parse(readFileSync(path,'utf8'))
   const reg=W.prototypes(read(resolve(kit,'catalog.json')))
   const root=compose(read(new URL('./dry-wells.json',import.meta.url)),reg)
+  if(args.includes('--f05')){
+    const {settlements}=await import('./frontier/districts/settlements.mjs')
+    settlements(root,reg)
+  }
   const ranked=priority(root,reg,custom?read(custom):{}).slice(0,+n)
   const keys=Object.keys(ranked[0]||{})
   console.log(keys.join(','))

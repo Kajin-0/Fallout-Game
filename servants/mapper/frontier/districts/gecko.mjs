@@ -25,7 +25,7 @@ export function gecko(root,reg,path){
   overHarp(root.maps.find(m=>m.id==='harp'))
   skyline(b,13.28,7.88,1.13)
   b.lamp('gallows',1,10)
-  b.lamp('yard',6.28,14.15,'aqua-lamp')
+  b.lamp('yard',6.28,14.15,'drive-light')
   b.on('cart','cart',1.68,5.37,low)
   b.on('rags','shavings',.37,6.12,flat)
   b.on('main','standpipe',11.84,9.45,low)

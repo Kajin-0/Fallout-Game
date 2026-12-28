@@ -11,8 +11,8 @@ function boulevard(root,reg){
     if(p.x<474&&p.y>560&&p.y<895||p.x>1695&&p.y>625&&p.y<857)return 'wild-lawn'
     if(p.x>1470&&p.y<585)return u===11?'steel-line':'alloy'
     if(p.x>2040&&p.y>1030||p.x<900&&p.y>1160)return 'wild-lawn'
-    if(u<5&&u>=-2)return u===3?'paved-walk':'pavers'
-    if(v===6||v===7||v===8)return 'pavers'
+    if(v===6||v===8||u===-2||u===4)return 'paved-walk'
+    if(v===7||u>-2&&u<4)return 'pavers'
     if(u<0&&v<=0||p.x<1100&&p.y<463)return 'tiled'
     return p.x>1600||p.y>1030?'cement':['limestone-swirl','warm-marble-cloud','travertine-vein'][Math.abs(2*u+v)%3]
   })
@@ -70,19 +70,32 @@ function plaza(root,reg){
     if(p.y>440&&p.x>417&&p.x<1227)return u===4?'paved-walk':'pavers'
     return v===6||v===7?'pavers':'wild-lawn'
   })
-  b.section('dome',352,402,'u',['stonework','arch','stonework','stonework','stonework'])
-  b.section('wings',1312,162,'v',['cast-end','cast-end','cast-end'])
+  // A covered public portico gives the Council a roofline behind
+  // the steps. It has no way into the chamber. Access remains at
+  // the guarded podium under the original summons rules.
+  const gallery={group:'portico',bundle:'portico'}
+  const front={...gallery,cutaway:true}
+  b.wall('dome',-1,1,'u',['stonework',['inside-door',{label:'Public portico',door:{open:true}}],
+    'fire-window','marble-skirting','stonework',['brick-grate-u',{behind:['return']}]],front)
+  b.wall('wings',9,-2,'v',['cast-end','sandstone-v'],gallery)
+  b.wall('west',-1,-2,'v',['cast-end','sandstone-v'],front)
+  b.wall('rear',-1,-2,'u',['stonework','pane-u','marble-skirting','stonework','pane-u','marble-skirting','stonework'],gallery)
+  for(let u=-1;u<9;u++)for(let v=-2;v<1;v++){
+    b.floor(u,v,v===0?'travertine-vein':'tiled')
+    b.on('portico-'+(u+1)+'-'+(v+2),v===0?'zinc':'cast-path',u,v,gallery)
+  }
+  const top={...gallery,onRoof:true}
   b.set([
-    ['column','garden-column',545,370,b.side(38,17)],['return','garden-column',1187,331,b.side(38,17)],
+    ['column','garden-column',421,489,b.side(38,17)],['return','garden-column',1301,281,b.side(38,17)],
     ['left','garden-tree',149,665,b.side(31,16)],['right','garden-tree',1488,447,b.side(31,16)],
     ['lamp','court-lamp',1096,419,{...b.side(24,11),...light(.81)}]])
   b.marks({
-    gold:['dome-silo-cap',881,245,{scale:1.77}],northFan:['vent-stack',655,218,{scale:.91}],
-    shroud:['army-strongbox',471,252,{scale:.63}],seal:['dedication',618,350,{scale:.84}],mortar:'dome-1',
-    councilBus:'dome-3',washTub:['metal-step-and-rail',893,477,{scale:1.14}],
+    gold:['dome-silo-cap',703,372,{scale:1.42,...top}],northFan:['vent-stack',442,354,{scale:.81,...top}],
+    shroud:['army-strongbox',356,403,{scale:.71,...top}],seal:['dedication',565,444,{scale:.78}],mortar:'dome-1',
+    councilBus:'dome-3',washTub:['metal-step-and-rail',712,438,{scale:.95}],
     equal:['hall-bench',139,531,b.side(61,21)],two:['hall-bench',1475,830,b.side(66,24)],
     block:['hall-bench',1342,736,b.side(67,27)],skirt:['planter',821,500,b.side(63,21)],
-    litter:['iron-grate',339,512],meet:['yellow-board',418,348,{scale:.82}],
+    litter:['iron-grate',339,512],meet:['yellow-board',501,490,{scale:.82}],
     garland:['garden-tree',1410,659,b.side(27,17)]
   },{auctionPodium:['podium',924,465,{...b.side(30,17),...light(.49)}]})
 }

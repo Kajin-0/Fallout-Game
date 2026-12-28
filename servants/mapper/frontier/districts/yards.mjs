@@ -7,6 +7,18 @@ const pasture=['old-grain','broken-black-loam','dark-loess']
 const track=['tread','worn-pack-road','tread','tread','wheel-scar']
 const brick=['brick-median','paved-walk']
 const yard={
+  fork(b,s){
+    // The asphalt breaks up where the public track meets the plant road.
+    // Keep both ruts continuous through the junction past the salvage sign.
+    s.row(1,11,6,'shale','crossed-hoof-ruts','worn-asphalt-shoulder','gravel-bite','blistered-tar','worn-tar-bank')
+    s.row(0,12,5,'settled','wheel-scar','double-rut','dust-over-tar','blistered-tar')
+    s.row(2,13,6,'tread','crossed-hoof-ruts','gravel-bite','dust-over-tar','worn-tar-bank','blistered-tar')
+    s.run(3,1,10,'wheel-scar','double-rut','crossed-hoof-ruts','settled')
+    s.run(3,14,11,'crossed-hoof-ruts','wheel-scar','settled','double-rut')
+    s.row(-4,9,5,'boards-floor','dusty-boardwalk','wide-boardwalk','dusty-boardwalk','loose-warehouse-boards')
+    s.row(7,9,4,'dusty-boardwalk','boards-floor','wide-boardwalk','dusty-boardwalk')
+    s.run(10,10,4,'worn-asphalt-shoulder','blistered-tar',null,'worn-tar-bank')
+  },
   downtown(b,s){
     // The street grew around a horse rail. The raised sidewalk now
     // bridges the rail in front of a private office.
@@ -14,6 +26,10 @@ const yard={
       s.run(-4+i,14,2,'dusty-boardwalk','boards-floor')
       s.run(10+i,14,2,'wide-boardwalk','staggered-pine-boards')
     }
+    // Planks are worn through where the uphill mine road crosses Main.
+    for(const j of [10,14])s.row(4,j,5,'loose-warehouse-boards','eroded-break','ground-in-gravel','eroded-break','dusty-boardwalk')
+    s.run(6,1,9,'wheel-scar','repaired-spoil','settled','double-rut')
+    s.run(6,15,11,'settled','wheel-scar','crossed-hoof-ruts','double-rut')
     b.wall('rail',-6.26,15.5,'u',['round-rail','round-rail',1.98,'round-rail','round-rail'])
     b.wall('loss',15.61,17.41,'v',repeat('rails',4))
     for(const [i,u,v] of [[0,-4.5,9.36],[1,-4.89,15.6],[2,14.72,9.46],[3,13.83,16.1]]){
@@ -101,6 +117,15 @@ const yard={
     b.on('snips','tray',7.55,18.72,flat)
   },
   porches(b,s){
+    // The street can be read even at night. Carts go around the
+    // draw well. A narrow set of dry boards joins the public rooms.
+    s.row(-4,10,5,'dusty-boardwalk','staggered-pine-boards','boards-floor','dusty-boardwalk','loose-warehouse-boards')
+    s.row(7,10,5,'boards-floor','dusty-boardwalk','weathered-warehouse-boards','staggered-pine-boards','dusty-boardwalk')
+    s.row(-6,15,6,'weathered-warehouse-boards','dusty-boardwalk','boards-floor')
+    s.row(1,10,3,'dark-loess','brick-median','dark-loess')
+    s.run(5,2,22,'wheel-scar','double-rut','crossed-hoof-ruts','wheel-scar')
+    s.run(4,12,3,'tread','dusty-boardwalk','settled')
+    s.run(6,12,3,'crossed-hoof-ruts','settled','wheel-scar')
     b.wall('field',13.5,11.67,'u',repeat('round-rail',5))
     b.wall('far',18.5,5.67,'v',repeat('twin-rail',6))
     b.wall('yard',-8.5,21.21,'u',[...repeat('round-rail',3),1.8,...repeat('round-rail',3)])
