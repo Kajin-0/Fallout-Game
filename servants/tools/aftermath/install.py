@@ -111,6 +111,32 @@ def attach(here,prior,out,data,*,cast=False):
             path=here/'bakes'/bank/actor/('body-'+name+'.json')
             store.register('city' if rise or name in ('Back','Forward') else 'endings',
                            actor,name,path)
+    # The rat keeps the native skeleton, texture and scale. Blocks
+    # 120-6/8/11 are byte-identical, so they occupy one atlas.
+    native=prior.parent/'A01/masters/native-v1/Rat/bind.json'
+    rodent=json.loads(native.read_bytes())['source']
+    albedo=prior.parent/'A01/masters/accepted/Rat.image'
+    original=sha256(albedo.read_bytes()).hexdigest()
+    # Reproduce the native camera's texture digest independently. This
+    # is a read-only check of the renderer input, never a new albedo.
+    with Image.open(albedo) as image:
+        texture=image.convert('RGBA')
+        texture.thumbnail((2048,2048),Image.Resampling.LANCZOS)
+        expected=sha256(texture.tobytes()).hexdigest()
+    lock=None
+    for name in ('Chunk','Crispyfall','ElectricFall','ElectricAsh'):
+        path=prior/'bakes/claw01/Rat'/('body-'+name+'.json')
+        plate=json.loads(path.read_bytes())
+        check=plate['verification']
+        info=check['source']
+        if (info['source']!=rodent or info['actor']!='Rat' or info['protected']!=95957 or
+                check['texture']!=expected or
+                not any(m['sha256']==original and m['color']=='sRGB' for m in info['textures'].values()) or
+                (lock and info!=lock) or check['ppm']!=154 or
+                any(c['ppm']!=154 or c['shadow']['ppm']!=77 for r in plate['frames'] for c in r)):
+            raise ValueError('Unregistered native rat source or scale')
+        lock=info
+        store.register('endings','Rat',name,path)
     if cast:
         from wardrobe import register
         register(store,here,prior,CITY)

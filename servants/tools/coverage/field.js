@@ -79,7 +79,12 @@ function fieldClips(data){
   }
   return {native:true,frames,pose,id};
  }
+ // Supplied rat strips 120-6, 8 and 11 have identical cells.
+ // Only the aliases needed by the existing resolved hit selector apply.
+ const nest=data.endings?.Rat;
+ const burrow=nest?.Chunk&&{...nest,Ripped:nest.Chunk,Explode:nest.Chunk};
  function supported(t){
+  if(t?.isRat)return t.skin==='Rat'&&!t.prone&&!t.ko?burrow:undefined;
   if(!standing(t)||Appearance.clean(t.appearance))return;
   return data.endings?.[t.skin];
  }
@@ -256,7 +261,7 @@ function fieldClips(data){
  }
  function endTime(t){
   const take=takeFor(t);
-  if(take)return .095*(take.frames.length-first(t));
+  if(take)return t.isRat ? .092*take.frames.length : .095*(take.frames.length-first(t));
  }
  function exposed(t,last){
   return reduced?last:Math.min(last,first(t)+Math.max(0,Math.floor(((t.fallT??10)+1e-7)/.095)));
@@ -284,6 +289,19 @@ function fieldClips(data){
    rests.get(take)[d]={image,pair};
   }
   return {page:image,layers:pair};
+ }
+ function ratEnding(g,t,d,x,y,k){
+  if(!t.dead||!t.isRat)return;
+  const take=takeFor(t);
+  if(!take||!nest||!Object.values(nest).includes(take))return;
+  const last=take.frames.length-1;
+  const i=reduced?last:Math.min(last,Math.max(0,Math.floor(((t.fallT??1)+1e-7)/.092)));
+  const result=layersAt(take,i,d,t);
+  if(!result)return;
+  const {page,layers:[body,shadow]}=result;
+  if(g===ctx)draw(g,page,shadow,x,y,k*2);
+  draw(g,page,body,x,y,k);
+  return {key:i,pose:t.terminalPose??t.death?.terminalPose,d};
  }
  function finalFrame(g,take,i,d,x,y,h,owner){
   const result=layersAt(take,i,d,owner);
@@ -532,7 +550,7 @@ function fieldClips(data){
   const b=blasts.get(a);
   if(b)window.fieldMotion.detonation(g,a,b.tx,b.ty,age-b.end);
  }
- return {prepare,resting,spread,den,prime,primeArea,fragment,finish,endTime,terminal,readyCity,cityFalls,knock,city,pushed,displacement,
+ return {prepare,resting,spread,den,ratEnding,prime,primeArea,fragment,finish,endTime,terminal,readyCity,cityFalls,knock,city,pushed,displacement,
          cover,covered,preparePlayer,struck,fallenPlayer,
          readyBlast,area,areaPlate,detonation,arrival,afterFlight,approach,trailFrame,rolling};
 }

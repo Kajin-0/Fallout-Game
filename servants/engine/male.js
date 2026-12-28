@@ -586,6 +586,7 @@ const maleMotion = (() => {
  // only when the last frame becomes a persistent ground object.
  function corpseDepth(t,y){
   if(!t?.dead)return y;
+  if(t.prone||t.ko>0)return -1;
   const end=window.fieldMotion?.endTime(t);
   if(end)return !reduced&&(t.fallT??end)+1e-7<end-step?y:-1;
   const d=t.death;

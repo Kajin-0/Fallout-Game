@@ -44,6 +44,7 @@ const rats = (() => {
       combatPages.blit(g,pose?.page||sheet,u,v,w,h,x-ox*k,y-oy*k,w*k,h*k);
     }
     const k=scale();
+    if(t.dead&&window.fieldMotion?.ratEnding?.(g,t,d,x,y,k))return;
     if(g===ctx){
       if(t.dead&&(t.fallT??1)>.32){
         g.save();g.globalAlpha=.79;

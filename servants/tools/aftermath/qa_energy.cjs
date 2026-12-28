@@ -12,6 +12,13 @@ const cases=[
 ];
 function driver(){
  const sound=audio.play.bind(audio),render=drawHumanCombatant;
+ const nativeRat=fieldMotion.ratEnding;
+ if(nativeRat)fieldMotion.ratEnding=function(g,t){
+  const result=nativeRat(...arguments);
+  if(t===r?.target&&result&&g===ctx)r.pose=result;
+  return result;
+ };
+ const originalCast=castFrame;
  const draw=ctx.drawImage,terminal=fieldMotion.terminal,city=fieldMotion.city;
  let r,painting=false,samples;
  audio.play=(id,...args)=>{
@@ -37,14 +44,20 @@ function driver(){
   }
   return used;
  };
+ castFrame=function(g,skin,row,pose){
+  if(r?.spec.prone&&r.target.dead&&g===ctx&&skin===r.spec.skin&&typeof pose==='string'&&pose.startsWith('body/'))
+   r.pose={d:row,name:pose};
+  return originalCast(...arguments);
+ };
  window.startEnding=async spec=>{
   r=null;
   const {skin,id,d,hp=1,style='',mess,prone,roll=.2,cold}=spec;
   restart();hide();setSize(148);state.clockMin=810;now=4;
-  const yard=skin==='Vault13Female';
-  if(yard){travelToZone('outerCourtyard',[960,530],true);hide();renderScene16()}
+  const rat=skin==='Rat',yard=skin==='Vault13Female'||rat;
+  const region=rat?'stacksTenements':'outerCourtyard';
+  if(yard){travelToZone(region,[960,530],true);hide();renderScene16()}
   else Object.assign(crew.find(w=>w.id==='clerk'),{skin,appearance:style});
-  const t=yard?getNpcCombatant('caravanMira','outerCourtyard'):getNpcCombatant('clerk','processingGate');
+  const t=yard?getNpcCombatant(rat?'scrapRat':'caravanMira',region):getNpcCombatant('clerk','processingGate');
   if(t.skin!==skin||Appearance.clean(t.appearance)!==style)throw Error('wrong body');
   const others=getZoneHumanCombatants().filter(x=>x!==t);
   const cell=yard?[...activeGrid()].sort((a,b)=>dist(a.x-960,a.y-530)-dist(b.x-960,b.y-530))
@@ -54,7 +67,7 @@ function driver(){
   const move=(a,p)=>Object.assign(a,{x:p.x,y:p.y,cell:p});
   move(t,cell);
   Object.assign(t,{dir:d,moved:true,hp,watch:false,hostile:true});
-  if(prone)Object.assign(t,{prone:true,downDir:d,faceDown:true});
+  if(prone)Object.assign(t,{prone:true,downDir:d,faceDown:spec.faceDown??true});
   syncNpcVisual(t);
   if(yard)move(player,cell.near[0]);
   const c=state.combat,w=goods[id].weapon;
@@ -116,7 +129,7 @@ function driver(){
    const old=r;r=null;
    if(!saveSlot21(1,'Terminal')||!loadSlot21(1))throw Error('Save round trip');
    hide();
-   const key=spec.skin==='Vault13Female'?npcKey('outerCourtyard','caravanMira'):npcKey('processingGate','clerk');
+   const key=spec.skin==='Rat'?npcKey('stacksTenements','scrapRat'):spec.skin==='Vault13Female'?npcKey('outerCourtyard','caravanMira'):npcKey('processingGate','clerk');
    const v=state.npcCombat[key];
    out.saved=[...facts(v),state.combat.ap];out.savedPose=v.terminalPose;
    r={...old,target:v,pose:null};
