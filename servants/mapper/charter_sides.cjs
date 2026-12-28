@@ -511,5 +511,21 @@ exports.legs=function({ctx,n,reset,p,assert,pass,here,use,exit,save,trip,show,re
     assert.equal((await reopen.read()).xp,done.xp)
     pass('Skilldex in the field, reach, acceptance and return '+title,{walk:[before.at,offer.at],work:minutes})
   }
-  return {tradecraft,steps,porch,court,klamath,den,hills,reno,depot,navarro,shipment,toast,wagon}
+  const reverse=async()=>{
+    const io=field()
+    assert.equal(here(),'reno')
+    assert.equal(read().state.profile.intelligence,1)
+    assert(read().state.profile.perception>=5)
+    await io.inside('shop-roof1')
+    await use('part-shop-sink','#mark','Mirror know','#read','Leave.')
+    const settled=await save('initials')
+    assert(settled.field.visit.rewards['job-reno-shop-sink'])
+    const reopen=await n.restart()
+    await reopen.use('part-shop-sink')
+    assert.equal((await reopen.read()).options.length,1)
+    await reopen.pick('Leave.')
+    assert.equal((await reopen.read()).xp,settled.state.xpEarned)
+    pass('Perception on the washstand with IN 1, no second offer after a restart.')
+  }
+  return {reverse,tradecraft,steps,porch,court,klamath,den,hills,reno,depot,navarro,shipment,toast,wagon}
 }

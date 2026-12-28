@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import {field} from './field.mjs'
-import {targetSkills} from './content.mjs'
+import {special,targetSkills} from './content.mjs'
 import {clerk} from './charter_driver.mjs'
 import {preflight} from './ledger.mjs'
+import {talents} from './frontier/charter/talents.mjs'
 import {work,workId} from './frontier/charter/handwork.mjs'
 import {destination} from './zone.mjs'
 import * as X from './project.mjs'
@@ -10,7 +11,11 @@ import * as W from './world.mjs'
 
 // Drive the real field dispatch at both sides of each threshold. Browser
 // tests cover the cursor and actual reach animation separately.
-export function auditHands(root,reg,rows=work){
+export function auditHands(root,reg){
+  assert.equal(talents.length,70)
+  assert.equal(work.length,90)
+  assert.deepEqual(new Set(talents.map(t=>t[1])),new Set(special))
+  const rows=[...work,...talents]
   const terms=new Set(),plots=new Set(),scenes=new Map()
   let low=0
   for(const [key,gate,level,title,hint,full,short,result,minutes,reward] of rows){
@@ -20,7 +25,8 @@ export function auditHands(root,reg,rows=work){
     const scene=scenes.get(map),spot=scene.ids.get(id),name='part-'+id
     assert.equal(spot.o.label,title)
     assert(W.approach(scene,destination(spot)),key)
-    for(const term of [hint,full,short,result]){
+    assert.equal(short==null,gate==='intelligence')
+    for(const term of [hint,full,short,result].filter(Boolean)){
       assert(!terms.has(term),'Repeated text '+term)
       terms.add(term)
     }
@@ -79,5 +85,6 @@ export function auditHands(root,reg,rows=work){
       if(iq===1)low++
     }
   }
+  assert(low>=100)
   console.log('PASS',plots.size,'field checks across',scenes.size,'maps,',low,'IN 1 replies, failures, refusal, approach, rewards and returns')
 }

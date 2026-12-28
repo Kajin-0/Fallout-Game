@@ -218,7 +218,9 @@ export function bindWork(root,rows=work){
     const id=workId(key),pay=claim(id,{minutes,xp:4,...reward})
     const bright={stats:{intelligence:4}},test=skill?{skills:{[gate]:level}}:{stats:{[gate]:level}}
     const spend=action=>action+' ('+minutes+' min)'
-    const choices=[opt(spend(full),pay,'done',bright),opt(spend(short),pay,'done',{not:bright}),leave()]
+    const choices=[opt(spend(full),pay,'done',bright)]
+    if(short)choices.push(opt(spend(short),pay,'done',{not:bright}))
+    choices.push(leave())
     talk(root,id,hint,choices,{done:end(outcome)},[open({claimed:id},'done')])
     Object.assign(o,use(title,hint,id,'Inspect'))
     Object.assign(o.action,{test:{any:[{claimed:id},test]},fail:hint})
