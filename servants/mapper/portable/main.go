@@ -197,6 +197,8 @@ func run() error {
 	game := flag.Bool("game", strings.EqualFold(baseName, "DryWells"), "Play the settlement directly")
 	frontier := flag.Bool("frontier", strings.EqualFold(baseName, "NorthernFrontier"), "Play the regional campaign")
 	rebuild := flag.Bool("f05", false, "Play the four-town draft in separate slots")
+	charter := flag.Bool("f06", false, "Play From Servitude to Sovereignty")
+	editCharter := flag.Bool("edit-f06", false, "Open the Charter project")
 	editTowns := flag.Bool("edit-f05", false, "Open the four-town Mapper workspace")
 	verify := flag.Bool("verify", false, "Check all files against the included inventory and exit")
 	port := flag.Int("port", 8175, "Loopback port")
@@ -239,6 +241,9 @@ func run() error {
 		return errors.New("Missing game entry point")
 	}
 	play := bytes.Replace(source, []byte("<head>"), []byte(`<head><script src="mapper/runtime.js"></script>`), 1)
+	if _, err := root.Stat("servants/mapper/album/frames.json"); err == nil {
+		play = bytes.Replace(play, []byte("<head>"), []byte(`<head data-stills="1">`), 1)
+	}
 	host := net.JoinHostPort("127.0.0.1", strconv.Itoa(*port))
 	listener, err := net.Listen("tcp4", host)
 	if err != nil {
@@ -251,14 +256,20 @@ func run() error {
 		entry = "/mapper/game.html"
 		title = "Dry Wells"
 	}
-	if *frontier || *rebuild {
+	if *frontier || *rebuild || *charter {
 		entry = "/mapper/frontier.html"
 		title = "The Northern Frontier"
 		if _, err := root.Stat(filepath.FromSlash("servants/mapper/frontier.html")); err != nil {
 			return errors.New("Extract the complete campaign package.")
 		}
 	}
-	if *rebuild {
+	if *charter {
+		entry += "?f06=1"
+		title = "From Servitude to Sovereignty"
+	} else if *editCharter {
+		entry = "/mapper/?edit=f06"
+		title = "World Mapper · F06"
+	} else if *rebuild {
 		entry += "?f05=1"
 		title = "F05 · The Northern Frontier"
 	} else if *editTowns {
@@ -267,7 +278,7 @@ func run() error {
 	}
 	url := "http://" + host + entry
 	fmt.Println(title, "  ", url)
-	if *frontier || *rebuild {
+	if *frontier || *rebuild || *charter {
 		fmt.Println("F2 roads. F6 quick save. F7 load, export or start again.")
 	} else if *game {
 		fmt.Println("F1 controls. F6 quick save. F7 load, export or start again.")

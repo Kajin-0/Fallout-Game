@@ -365,6 +365,11 @@ boot(async ctx=>{
     for(let i=1;i<=17;i++){
       const pane=io.f.locator('#modal.closing06')
       await pane.waitFor({state:'visible',timeout:6200})
+      const picture=pane.locator('.body img')
+      if(await picture.count()){
+        const content=await picture.evaluate(async el=>{await el.decode();return [el.naturalWidth,el.naturalHeight]})
+        assert.deepEqual(content,[1024,448])
+      }else assert(await pane.locator('.body canvas').count(),'Current scene fallback')
       const text=await pane.innerText()
       const name=await pane.locator('h2').innerText()
       if(!labels.length)assert.equal(name.toLowerCase(),ending.toLowerCase())

@@ -59,6 +59,8 @@ class MapperHandler(http.server.SimpleHTTPRequestHandler):
                 html = html.replace(b"<head>", b'<head><script src="art/buzzer-private/manifest.js"></script>', 1)
             if (ROOT / "art/dialogue-private.webp").is_file():
                 html = html.replace(b"<head>", b'<head><meta name="dialogue-frame" content="art/dialogue-private.webp">', 1)
+            if (ROOT / "mapper/album/frames.json").is_file():
+                html = html.replace(b"<head>", b'<head data-stills="1">', 1)
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(html)))
@@ -110,6 +112,8 @@ if __name__ == "__main__":
     parser.add_argument("--kit", type=Path, required=True)
     parser.add_argument("--port", type=int, default=8174)
     parser.add_argument("--game", action="store_true", help="Open Dry Wells directly")
+    parser.add_argument("--f06", action="store_true", help="Play From Servitude to Sovereignty")
+    parser.add_argument("--edit-f06", action="store_true", help="Open the Charter project")
     parser.add_argument("--f05", action="store_true", help="Start the four-town draft with separate saves")
     parser.add_argument("--edit-f05", action="store_true", help="Open the four-town project")
     parser.add_argument("--frontier", action="store_true", help="Open the regional campaign directly")
@@ -134,7 +138,11 @@ if __name__ == "__main__":
         title = "Dry Wells" if args.game else "World Mapper"
         if args.frontier:
             title, httpd.entry = "The Northern Frontier", "/mapper/frontier.html"
-        if args.f05:
+        if args.f06:
+            title, httpd.entry = "From Servitude to Sovereignty", "/mapper/frontier.html?f06=1"
+        elif args.edit_f06:
+            title, httpd.entry = "World Mapper · F06", "/mapper/?edit=f06"
+        elif args.f05:
             title, httpd.entry = "F05 · The Northern Frontier", "/mapper/frontier.html?f05=1"
         elif args.edit_f05:
             title, httpd.entry = "World Mapper · F05", "/mapper/?edit=f05"
