@@ -61,7 +61,10 @@ const boot=async (test,entry='',disk=false)=>{
   }
   try{
     const page=await open()
-    await page.goto(new URL(entry,url).href)
+    const destination=new URL(entry,url)
+    if(process.env.GATE_F05_TEST==='1'&&destination.pathname.endsWith('/frontier.html'))
+      destination.searchParams.set('f05','1')
+    await page.goto(destination.href)
     await test({p:page,url,open,snap,engine,pass,file,assert,errors})
     assert.deepEqual(errors,[])
     pass('Local requests only, no uncaught, console or HTTP errors')

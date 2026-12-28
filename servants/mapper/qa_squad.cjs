@@ -67,10 +67,26 @@ boot(async ctx=>{
     await io.press('Home');await io.frames(3)
     return result
   }
+  const turns=[]
   async function turn(){
-    const index=await io.f.evaluate(()=>state.combat.round)
+    // Sample only while handing the turn to the AI. Loading a site, framing
+    // the scene and capturing screenshots happen outside this window.
+    const index=await io.f.evaluate(()=>{
+      const intervals=[]
+      let start=performance.now(),raf
+      function sample(){
+        const now=performance.now()
+        intervals.push(Math.round((now-start)*100)/100)
+        start=now
+        raf=requestAnimationFrame(sample)
+      }
+      raf=requestAnimationFrame(sample)
+      window.takeIntervals=()=>{cancelAnimationFrame(raf);return intervals}
+      return state.combat.round
+    })
     await io.press('Space')
     await io.wait(n=>state.combat.round===n+1&&canManage(),index,19000)
+    turns.push(await io.f.evaluate(()=>takeIntervals()))
     return io.f.evaluate(()=>{
       const cp=state.companion
       return {traces:fireLog,meter:mapperSession.tactics.summary(),ap:state.combat.ap,guard:state.combat.guard,
@@ -177,6 +193,11 @@ boot(async ctx=>{
     })
     assert.equal(plates[0],'LongHairJacket')
     pass('Unarmed relief driver keeps a legal body frame in all six views',plates)
+    const timings=turns.flat().sort((a,b)=>a-b)
+    const q=n=>timings[Math.ceil(timings.length*n)-1]
+    require('node:fs').writeFileSync(ctx.file('turns.json'),JSON.stringify(turns))
+    pass('Real turns, RAF intervals in ms',{turns:turns.length,n:timings.length,
+      p50:q(.5),p95:q(.95),p99:q(.99),stalls:timings.filter(n=>n>150).length,max:q(1)})
   }catch(e){
     if(io){console.log(await io.f.evaluate(()=>[window.fireLog,mapperSession.tactics.summary(),state.history.slice(-3)]));await io.shot('failure')}
     throw e

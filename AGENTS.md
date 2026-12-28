@@ -52,6 +52,8 @@ Use Halvorsen as the gold standard for talking heads through rigging, acting, di
 
 ### World and story
 
+- **Scaffold every settlement first.** Establish the geography, major streets, approaches and travel permissions across the whole playable route. Walk it in both directions. Add functional systems across all towns, then build out their environments. Save detailed art for the stage when the game can be played end to end. Earlier Gecko work decorated service yards before placing the old settlement fork and reactor. Correcting their relationship made that decoration costly to move. Keep the rough draft playable and editable at each pass.
+
 - **Vault City and Gecko.** Attractive scenery alone left familiar towns hard to recognize. Before adding detail, trace the approach, entrances, landmarks and routes a returning player would remember. Explain changes through events by 2274. Verify that the player can explore and discover places independently of the main quest.
 - **Act I** (`2d9f774`). Repeated paperwork diluted the stakes. Give a choice consequences the player can encounter, including failure and alternate solutions. New stories can carry the setting’s political satire, psychological horror and dark humor without making every local problem part of the main plot.
 

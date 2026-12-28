@@ -6,6 +6,7 @@ import {icon} from './icons.mjs'
 import * as X from './project.mjs'
 import * as B from './construction.mjs'
 import {archive,regional} from './regional-store.mjs'
+import {materials,collection} from './frontier/districts/blocks.mjs'
 import {workspace} from './studio.mjs'
 
 const $=id=>document.getElementById(id)
@@ -108,6 +109,7 @@ function selectMode(mode,selection=null) {
 // Local prototype labels participate in exactly the same filters as
 // installed families. Keep the selected filter if it survives an undo.
 let collections=''
+const constructionKits=new Map()
 function collectionMenu(pieces) {
   const selector=$('family'),prior=selector.value
   const families=[...new Set(pieces.map(p=>p.family).filter(Boolean))].sort()
@@ -116,6 +118,20 @@ function collectionMenu(pieces) {
   collections=signature
   selector.replaceChildren(new Option('All collections',''))
   for(const [name,value] of [['★ Favorites','*'],['Recently used','~']])selector.add(new Option(name,value))
+  constructionKits.clear()
+  if(kit.reg.has('tied-track')){
+    const group=document.createElement('optgroup')
+    group.label='Building kits'
+    selector.add(group)
+    const all=collection(kit.reg)
+    for(const [id,material] of Object.entries(materials)){
+      const key='/'+id
+      const parts=all.filter(d=>d.family===material.name)
+      const ids=new Set([...Object.values(material),...parts.flatMap(d=>d.objects.map(o=>o.proto))])
+      constructionKits.set(key,ids)
+      group.append(new Option(material.name,key))
+    }
+  }
   for(const family of families)selector.add(new Option(family,family))
   for(const bank of new Set(['F01',...pieces.map(p=>p.bank).filter(Boolean)]))
     selector.add(new Option(({F01:'F01 · Original kit',F02:'F02 · Additions',F03:'F03 · Settlement'})[bank]||bank,bank))
@@ -129,6 +145,7 @@ function list() {
     const family=$('family').value
     if (family==='*') {if(!desk.favorites.has(p.id))return false}
     else if(family==='~'){if(!desk.recent.includes(p.id))return false}
+    else if(constructionKits.has(family)){if(!constructionKits.get(family).has(p.id))return false}
     else if(family && family!==p.family && family!==p.bank)return false
     const term=[p.id,p.label,p.layer,p.family,p.material,p.bank,p.orientation,...p.tags].join(' ').toLowerCase()
     return (ui.group==='all'||p.layer===ui.group) && words.every(w=>term.includes(w))

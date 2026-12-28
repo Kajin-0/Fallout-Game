@@ -38,6 +38,8 @@ These are planning ranges. Reforecast from measured output after F03 and the fir
 
 ## Iteration and protection rules
 
+**Scaffold first across the whole route.** A geographically misplaced Gecko made early decoration wasteful. Set the approaches, landmark order, travel paths and permissions in every settlement before detailing one. Walk the connected geography, run the game systems on it, then furnish the environments. Defer finish work until the campaign plays end to end. Keep original drafts openable for comparison. See the [four-town plan](docs/frontier/f05.md) and [standing direction](AGENTS.md#world-and-story).
+
 Pursue breadth first. Maintain one verified playable route while expanding across the game. Record coverage separately from approved quality. An unfinished asset may support a working quest. Stable IDs must survive replacement, save migration and repeated placement. One shared implementation of projection, collision, object behavior, simulation and rendering serves the game, editor, CLI and tests. Keep approved source meshes, textures and art immutable. Candidate replacements require side-by-side evidence and explicit acceptance. Preserve the last working build and rollback revision. Changes must be reversible without rewriting unrelated maps.
 
 | Area | Pass A · foundation | Pass B · coverage | Pass C · depth | Pass D · refinement |

@@ -2,6 +2,7 @@ import * as W from './world.mjs'
 import * as X from './project.mjs'
 import * as D from './drafting.mjs'
 import * as B from './construction.mjs'
+import {collection} from './frontier/districts/blocks.mjs'
 import * as Fit from './fit-out.mjs'
 import {projectBrowser} from './workbench.mjs'
 import {author} from './author.mjs'
@@ -358,19 +359,19 @@ export function workspace(api){
   }
   function build(){
     const {root,kit}=state()
-    sets=[...(root.assemblies||[]),...(kit.reg.has('pump')?B.library(kit.reg):[]),...Fit.extended(kit.reg)]
+    sets=[...(root.assemblies||[]),...(kit.reg.has('pump')?B.library(kit.reg):[]),...Fit.extended(kit.reg),...collection(kit.reg)]
     $('studio').innerHTML='<article><h2>Construction</h2>'+row(btn('newRoom','+ Room','affirm'),btn('capture','Capture'))+
       row(btn('street','+ Road'),btn('boundary','Boundary'),btn('checkWorld','Check'))+
       '<p>Place whole rooms on the floor grid. Ctrl-click to edit an individual part.</p></article>'+
       '<article><div class="line"><h3>Assemblies</h3><span class="tag">'+sets.length+' patterns</span></div><input type="search" id="patternQ" placeholder="Room, material or object" aria-label="Find assemblies"><div id="prefabs">'+
       sets.map(d=>'<button data-set-id="'+d.id+'" aria-pressed="'+(ui.job?.blueprint?.id===d.id)+'"><canvas width="200" height="136"></canvas><span>'+
-        esc(d.name)+'</span></button>').join('')+'</div></article>'
+        esc(d.name)+(d.family?'<small>'+esc(d.family)+'</small>':'')+'</span></button>').join('')+'</div></article>'
     on('street',planRoad)
     $('patternQ').oninput=e=>{
       const q=e.target.value.toLowerCase()
       for(const [i,button] of [...$('prefabs').children].entries()){
         const a=sets[i]
-        button.hidden=![a.name,a.id,...parts(a,kit.reg)].join(' ').toLowerCase().includes(q)
+        button.hidden=![a.name,a.id,a.family,...parts(a,kit.reg)].join(' ').toLowerCase().includes(q)
       }
     }
     on('newRoom',customRoom);on('capture',saveTemplate);on('checkWorld',report)

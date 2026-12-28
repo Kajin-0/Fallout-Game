@@ -99,6 +99,14 @@ GATE_PROOF="$dir/circuit" node servants/mapper/qa_shift.cjs "$url" --shift
 
 The last command runs a real-time circuit for at least 21 minutes. Skip it for a quick editing check. Retain the three Mile Nine tests from the [mapper reference](README.md#recheck) when changing a shared tool or renderer.
 
+## Settlement shells
+
+With the full local kit, use **Build** and search a material such as Nuclear, Adobe or Prewar. Under **Assets** the same twelve building kits filter individual parts. The [block descriptions](frontier/districts/blocks.mjs) contain ordinary floor, wall and roof instances with local handles for the author. Open doors occupy the measured jamb interval. Shut each after a move and check the room again from the road. Ctrl-select a counter or a door to add behavior. No stock or people are supplied by a shell.
+
+The terrain basis is (96, −24) and (64, 48). A grid step is 84 horizontal pixels, or 42 across and 32 vertically. The normal 148-pixel adult stands below a 194-pixel roof. A two-unit front bay spans 192 pixels with a narrower walk opening. A window in the same run keeps its sill and blocks feet. Check sight and shots separately. Adjust a bed to an adult’s length, leave the aisle beside it and place desk tops near the waist. Project foot contact at the base, mount fittings above their support and suppress duplicate shadows. Inspect at normal zoom with and without the roof.
+
+Run `python3 check_kit.py KIT` then `python3 screen_kit.py KIT REPORT.csv --archive MAPZIP` with Pillow and NumPy. Keep the report local. A projected joint residual above eight pixels may identify sloping rubble or an open lintel. Luminance and silhouette scores compare with the old black-backed crop where present. A near color match can be two different floor transitions. Review the pieces together before changing their availability. Never renumber an installed part. Test with `node test_blocks.mjs KIT` and `node qa_blocks.cjs URL` using the usual proof directory.
+
 ## Asset review
 
 From this directory run `node test_fittings.mjs "$KIT"` to validate the regional panels, views, doors and project-wide counts. With the editor open on a local server and a separate proof path, `node qa_fittings.cjs "$URL"` captures the two assembled rooms and six placement groups. The rail test checks opacity through the joins on a transparent canvas.

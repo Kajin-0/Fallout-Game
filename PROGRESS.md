@@ -1,8 +1,14 @@
 # Servants of the Gate | Active progress
 
-Updated 2026-12-27 · RPG01 Character identity and consequences · [Master plan and F01 brief](MASTER_PLAN.md)
+Updated 2026-12-28 · F05 Rebuilding the Northern Frontier · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+
+**F05 · four-town scaffold.** Base `5793ff7` on `feature/f05-northern-frontier`. See the [approaches and permission plan](docs/frontier/f05.md). Work in parallel across the four towns, starting with their street connections. Keep the old route available and use a separate save shelf. The earlier Gecko layout put the works ahead of the lived-in town. Walk the fork and check the sightline before finishing the architecture.
+
+The private reference route on this base completed the Auction, Fitch, Dry Wells, Gecko and the vote. It kept the same claimant, hire, sidearm and XP through the restart. The catalog check compared 809 previous registrations, verified 27 supplied sheet hashes and screened 1,440 candidates. Keep the printed cistern out of new work. The Build palette adds 30 furnished shells across 12 material families. The browser rendered each exterior and cutaway. All 120 placements passed the four-offset opening and closure test. Next connect the four street plans and check them through the actual district and field routers.
+
+## Previous character pass
 
 **RPG01 · ready for manual review.** The application is `bc4ea279bcc3954c9e16024ca11285449623fb06`. Later work on the QA fixture and project instructions leaves the installed sources unchanged. Both private targets include the supplied effects. Use F7 in Northern Frontier to import a portable pre-Auction save. The review’s Field index shows how looking at the barracks cot changes the next conversation. Edie Vale and Ione Bellis are the existing [Act I characters](docs/story/01_ACT1_VAULT_CITY_BRIDGE.md), now reachable at two resident slots. The painter is known by his work.
 
