@@ -21,8 +21,8 @@ PAD=[(-.49,.43,.8),(.36,-.55,-.87),(.53,.09,-.33),(-.38,-.42,.86),(.18,.58,.72)]
 
 
 class CityEnd(Stage):
-    def __init__(self,root,prior,actor='LongHair'):
-        self.r=r=Resident(root.parent,actor)
+    def __init__(self,root,prior,actor='LongHair',*,model=None):
+        self.r=r=Resident(root.parent,actor,model=model)
         self.prior=prior/r.label if prior else None
         model=r.actor
         self.q=SimpleNamespace(source=model,name=r.label,faces=model.faces,uv=model.uv,

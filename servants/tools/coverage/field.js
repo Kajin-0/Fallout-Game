@@ -2,9 +2,17 @@
 // The private registration adds only artwork. All ages come from existing
 // combat clocks. A missing plate keeps the previous presentation.
 function fieldClips(data){
+ if(data.cast&&typeof registeredCast==='function')window.castMotion=registeredCast(data);
  const pending=new Map(),ready=new Map(),active=new Map(),rests=new Map();
  function load(take){
   if(!take)return;
+  // Plasma and fire share the charred fall. Refresh a resident page
+  // before decoding its other possible outcome, or the three-page
+  // queue can evict the very branch requested for the next contact.
+  if(active.has(take)){
+   active.delete(take);
+   active.set(take,true);
+  }
   if(!pending.has(take))pending.set(take,(async()=>{
    try{
     const image=await loadImage('Contact '+take.size.join('x'),take.src,45000,{lowPriority:true});
@@ -25,7 +33,8 @@ function fieldClips(data){
   })());
   return pending.get(take);
  }
- const prepare=()=>Promise.all([...Object.values(data.floors),...Object.values(data.lair||{}),data.roll].map(load));
+ const prepare=()=>Promise.all([...Object.values(data.floors),...Object.values(data.lair||{}),
+  ...Object.values(data.canine||{}),data.roll].map(load));
  function rolling(row,i){
   const page=ready.get(data.roll);
   if(!page||row<1||row>4)return;
@@ -58,15 +67,26 @@ function fieldClips(data){
   draw(g,page,tile,x,y,k);
   return frame;
  }
+ // A lethal aimed hit may apply KO in the very same wound. Keep
+ // that result. Only the pre-contact stance determines the landing.
+ const upright=new WeakSet();
+ function knockout(t){
+  if(t.isNpc&&!t.dead&&t.hp===0&&!t.prone&&!t.downed&&!t.ko&&
+     (data.city?.[t.skin]||data.endings?.[t.skin])&&!t.isRat&&!t.isDog)upright.add(t);
+ }
+ function wasStanding(t){
+  return t.dead&&!t.prone&&(upright.has(t)||!!(t.terminalPose||t.death?.terminalPose));
+ }
  function standing(t){
-  return t&&!t.isDog&&!t.isRat&&!t.prone&&!(t.ko>0);
+  return t&&!t.isDog&&!t.isRat&&!t.prone&&(!(t.ko>0)||wasStanding(t));
  }
  // These are original game plates with their own appearance masks.
  // A transferred sheet never inherits a mask from the source actor.
  function native(t,key){
   if(!standing(t))return;
   const vault=t.skin==='Vault';
-  const count=key==='Chunk'||(vault&&key==='Ripped')?22:vault&&key==='Explode'?19:0;
+  const count=key==='Chunk'||(vault&&key==='Ripped')?22:
+    key==='Chest'||vault&&key==='Explode'?19:0;
   if(!count)return;
   const pose='body/'+key,frames=humanFrames[t.skin]?.[pose];
   if(frames?.length!==count)return;
@@ -77,9 +97,35 @@ function fieldClips(data){
   }
   return {native:true,frames,pose,id};
  }
+ // Supplied rat strips 120-6, 8 and 11 have identical cells.
+ // Only the aliases needed by the existing resolved hit selector apply.
+ const nest=data.endings?.Rat;
+ const burrow=nest?.Chunk&&{...nest,Ripped:nest.Chunk,Explode:nest.Chunk};
  function supported(t){
+  if(t?.isRat)return t.skin==='Rat'&&!t.prone&&!t.ko?burrow:undefined;
   if(!standing(t)||Appearance.clean(t.appearance))return;
   return data.endings?.[t.skin];
+ }
+ // Presentation only. The original strips distinguish contact, fall and
+ // terminal exposure. Use the resolved, post-armor damage once. An EMP
+ // grenade is not an electrical shot. Never turn it into a pulse weapon.
+ const energyStrips={
+  laser:['Chopped','Chopped'],
+  fire:['Crispyfall','Burnout'],
+  plasma:['Crispyfall','Meltdown'],
+  electrical:['ElectricFall','ElectricAsh']
+ };
+ const energyFor=w=>w?.capacity&&!w.throwOnly&&Object.hasOwn(energyStrips,w.energy)
+  ?energyStrips[w.energy]:null;
+ function selectEnergy(w,damage,bloody){
+  const pair=energyFor(w);
+  if(!pair||!Number.isFinite(damage)||damage<=0||(!bloody&&damage<15))return;
+  // A burning stride has no stationary endpoint. Do not move a corpse
+  // off its resolved hex to create a route for a running animation.
+  return pair[Number(bloody||damage>=45)];
+ }
+ function prepareEnergy(bank,pair){
+  return Promise.all([...new Set(pair)].map(key=>load(bank?.[key])));
  }
  // The radius here is for speculative reads only. Damage still uses
  // the live trace, occupants and position at the time of detonation.
@@ -97,10 +143,41 @@ function fieldClips(data){
   }
   return Promise.all(jobs);
  }
+ // The bottle uses the two stationary fire outcomes at lower damage
+ // thresholds. Its current splash roll cannot exceed 13 after scaling.
+ // Read the corresponding page, without predicting a fatal result.
+ function warmBottle(center){
+  const mess=hasTrait21('bloodyMess'),keys=energyStrips.fire;
+  const pages=new Set();
+  function add(t,k){
+   const take=supported(t)?.[keys[k]];
+   if(take&&pages.size<3)pages.add(take);
+  }
+  if(center?.isNpc&&!center.dead){
+   if(!mess)add(center,0);
+   add(center,1);
+  }
+  if(center)for(const t of Object.values(state.npcCombat||{})){
+   if(t===center||t.zoneId!==window.ACTIVE_ZONE_ID||t.dead||t.hp<=0||
+      Math.hypot(t.x-center.x,t.y-center.y)>2*HEX_DX)continue;
+   add(t,Number(mess));
+  }
+  return Promise.all([...pages].map(load));
+ }
+ function burn(t,id,damage){
+  if(id!=='molotov'||goods[id]?.weapon?.energy!=='fire'||!t.isNpc||!t.dead||
+     t.death||t.hp!==0||!Number.isFinite(damage)||damage<=0)return;
+  const mess=hasTrait21('bloodyMess');
+  if(mess||damage>=5)commit(t,energyStrips.fire[Number(mess||damage>=15)]);
+ }
  function prime(t,id){
+  if(t?.isNpc)window.castMotion?.resident(t);
   if(!reduced&&t?.isNpc&&t.weapon&&!t.dead&&
      ['huntingRifle','smg10'].includes(maleMotion.family(t.weapon))){
    window.actorTakes?.prepare(t.skin,t.weapon);
+  }
+  if(id==='molotov'&&goods[id]?.weapon?.energy==='fire'){
+   return Promise.all([warmBottle(t),t?.roadDog?load(data.trail):null]);
   }
   if(goods[id]?.weapon?.throwOnly&&goods[id].weapon.energy==='explode'){
    return Promise.all([primeArea(t),t?.roadDog?load(data.trail):null]);
@@ -116,15 +193,26 @@ function fieldClips(data){
   if(!t?.isNpc||t.dead)return;
   const bank=supported(t);
   if(!bank)return;
+  const w=goods[id]?.weapon;
+  // Report every requested page to callers that prepare a replay.
+  // Live attacks issue these reads without waiting on the promise.
+  let chest;
+  if(hasTrait21('bloodyMess')&&bank.Chest&&((w&&!w.capacity)||unarmed(id))){
+   chest=load(bank.Chest);
+   if(w?.throwOnly)return chest;
+  }
+  const pair=energyFor(w);
+  if(pair)return prepareEnergy(bank,pair);
+  if(bank.Chest&&w?.capacity&&!w.energy)chest=load(bank.Chest);
   if(!['smg10','combatShotgun','huntingRifle'].includes(id)){
    const weapon=goods[id]?.weapon;
    const melee=id==='punch'||id==='kick'||(weapon&&!weapon.throwOnly&&!weapon.capacity);
-   if((!melee&&!weapon?.capacity)||weapon?.energy)return;
+   if((!melee&&!weapon?.capacity)||weapon?.energy)return chest;
    const chunk=bank.Chunk&&hasTrait21('bloodyMess')?load(bank.Chunk):null;
-   if(weapon?.burst&&bank.Ripped)return Promise.all([load(bank.Ripped),chunk]);
-   return chunk;
+   if(weapon?.burst&&bank.Ripped)return Promise.all([load(bank.Ripped),chunk,chest]);
+   return chest?Promise.all([chunk,chest]):chunk;
   }
-  const jobs=[load(bank.Ripped)];
+  const jobs=[load(bank.Ripped),chest];
   if(hasTrait21('bloodyMess')){
    jobs.push(load(bank.Explode));
    if(bank.Chunk)jobs.push(load(bank.Chunk));
@@ -134,7 +222,21 @@ function fieldClips(data){
  // Already-resolved explosive splash or trap fatalities only. Keep the
  // first page until landing so another victim cannot evict it mid-fall.
  const playing=new WeakMap();
+ // Like its normal side pose, each native 104 ending is a six-column
+ // still. Keep it outside the humanoid fall clock and ordinary pool.
+ function dogRest(t){
+  if(!t?.isDog||!t.dead||t.skin!=='Dog'||t.hp!==0)return;
+  const pose=t.terminalPose??t.death?.terminalPose;
+  const take=data.canine?.[pose],page=ready.get(take);
+  if(!page)return;
+  const d=t.dir??1,layers=take.frames[0][d];
+  if(layers)return {page,layers,pose,key:0,d};
+ }
  function commit(t,clip){
+  if(t.isDog){
+   if(t.skin==='Dog'&&t.dead&&t.hp===0&&ready.has(data.canine?.[clip]))t.terminalPose=clip;
+   return;
+  }
   const take=supported(t)?.[clip];
   if(!take||!ready.has(take))return;
   playing.set(t,ready.get(take));
@@ -145,7 +247,13 @@ function fieldClips(data){
  // protagonist's traits and the companion's ammunition and cue alone.
  const burstClass=id=>id==='smg10'||id==='combatShotgun';
  function cover(cp,hostiles){
-  if(!cp||cp.dead||cp.downed||cp.tactic==='passive'||!burstClass(cp.weapon))return;
+  if(!cp||cp.dead||cp.downed||cp.tactic==='passive')return;
+  const pair=energyFor(goods[cp.weapon]?.weapon);
+  if(pair){
+   const t=hostiles.find(t=>t.isNpc&&!t.dead&&supported(t));
+   return t&&prepareEnergy(supported(t),pair);
+  }
+  if(!burstClass(cp.weapon))return;
   const pages=new Set();
   for(const t of hostiles){
    if(t.isNpc&&!t.dead){
@@ -157,8 +265,11 @@ function fieldClips(data){
   return Promise.all([...pages].map(load));
  }
  function covered(t,weapon,result,hp){
-  if(!t.isNpc||!t.dead||t.hp!==0||t.death||!burstClass(weapon)||!result?.hit||
-     result.fumble||!(result.hits>=2&&hp>0&&result.damage>=hp))return;
+  if(!t.isNpc||!t.dead||t.hp!==0||t.death||!result?.hit||result.fumble||
+     !(hp>0&&result.damage>=hp))return;
+  const clip=selectEnergy(goods[weapon]?.weapon,result.damage,false);
+  if(clip)return commit(t,clip);
+  if(!burstClass(weapon)||!(result.hits>=2))return;
   if(native(t,'Ripped'))t.terminalPose='Ripped';
   else commit(t,'Ripped');
  }
@@ -176,11 +287,20 @@ function fieldClips(data){
   // ending only on a confirmed lethal crossing in that same class.
   if(a.mode?.energy==='explode'&&goods[a.mode.weapon]?.weapon?.energy==='explode'&&
      (a.kind==='pistol'||a.mode.throwing))return fragment(t);
-  const clip=maleMotion.shotOutcome(a,hp)?.clip;
+  if(a.mode?.throwing&&a.mode.energy==='fire'&&a.mode.weapon==='molotov')
+   return burn(t,a.mode.weapon,hit.damage);
+  // Canines have no kinetic burst sequence. Only the actual blast
+  // above or a resolved cut below can change their existing still.
+  const clip=!t.isDog&&maleMotion.shotOutcome(a,hp)?.clip;
   if(clip)return commit(t,clip);
   // Follow the actual critical cue. Never guess a fatal outcome from
   // the selected target, an animation key or a still-pending roll.
   const weapon=goods[a.mode?.weapon]?.weapon;
+  if(a.kind==='pistol'&&!a.mode?.throwing&&!a.mode?.thrust&&weapon?.energy&&
+     weapon.energy===a.mode?.energy){
+   const ending=selectEnergy(weapon,hit.damage,hasTrait21('bloodyMess'));
+   if(ending)return commit(t,ending);
+  }
   if(cue==='deathBurst'&&a.kind==='pistol'&&a.mode?.burst&&weapon?.burst&&!weapon.energy&&hit.hits>=2){
    if(native(t,'Ripped'))t.terminalPose='Ripped';
    else commit(t,'Ripped');
@@ -188,20 +308,36 @@ function fieldClips(data){
   }
   const bullet=a.kind==='pistol'&&weapon?.capacity&&!a.mode.thrust;
   const melee=unarmed(a.kind)&&(!a.mode?.weapon||a.mode.thrust);
+  // Keep the shot and critical-cue choices above the ordinary hole.
+  // A lone round at the severe threshold uses the existing chest keys.
+  const single=bullet&&!weapon.energy&&!a.mode.burst&&!a.mode.throwing&&
+    (hit.hits??1)===1&&(hit.damage>=45||hasTrait21('bloodyMess'));
+  const thrown=a.mode?.throwing&&weapon&&!weapon.capacity&&weapon.energy!=='explode';
+  if(cue==='defeat'&&(single||((melee||thrown)&&hasTrait21('bloodyMess')))){
+   if(native(t,'Chest'))t.terminalPose='Chest';
+   else commit(t,'Chest');
+   return;
+  }
   if(cue!=='deathChunk'||!hit.critical||weapon?.energy||a.mode?.throwing||!(bullet||melee))return;
   if(supported(t)?.Chunk)return commit(t,'Chunk');
   if(native(t,'Chunk'))t.terminalPose='Chunk';
  }
  function takeFor(t){
   const key=t.terminalPose??t.death?.terminalPose;
-  if(key==='Ripped'||key==='Explode'||key==='Chunk')return supported(t)?.[key]||native(t,key);
+  if(typeof key!=='string')return;
+  const bank=supported(t);
+  if(bank&&Object.hasOwn(bank,key))return bank[key];
+  return native(t,key);
  }
  // Chunk opens on key one. Key zero belongs before contact in the
  // existing player event. Use the same 95 ms clock for survivors' views.
- const first=t=>(t.terminalPose??t.death?.terminalPose)==='Chunk'?1:0;
+ function first(t){
+  const key=t.terminalPose??t.death?.terminalPose;
+  return key==='Chunk'?1:key==='Chest'?3:0;
+ }
  function endTime(t){
   const take=takeFor(t);
-  if(take)return .095*(take.frames.length-first(t));
+  if(take)return t.isRat ? .092*take.frames.length : .095*(take.frames.length-first(t));
  }
  function exposed(t,last){
   return reduced?last:Math.min(last,first(t)+Math.max(0,Math.floor(((t.fallT??10)+1e-7)/.095)));
@@ -230,6 +366,19 @@ function fieldClips(data){
   }
   return {page:image,layers:pair};
  }
+ function ratEnding(g,t,d,x,y,k){
+  if(!t.dead||!t.isRat)return;
+  const take=takeFor(t);
+  if(!take||!nest||!Object.values(nest).includes(take))return;
+  const last=take.frames.length-1;
+  const i=reduced?last:Math.min(last,Math.max(0,Math.floor(((t.fallT??1)+1e-7)/.092)));
+  const result=layersAt(take,i,d,t);
+  if(!result)return;
+  const {page,layers:[body,shadow]}=result;
+  if(g===ctx)draw(g,page,shadow,x,y,k*2);
+  draw(g,page,body,x,y,k);
+  return {key:i,pose:t.terminalPose??t.death?.terminalPose,d};
+ }
  function finalFrame(g,take,i,d,x,y,h,owner){
   const result=layersAt(take,i,d,owner);
   if(!result)return false;
@@ -248,6 +397,13 @@ function fieldClips(data){
   return supported({skin,appearance:state.appearance})?.[clip];
  }
  function preparePlayer(id){
+  const cast=window.castMotion?.anticipate(id);
+  const native=prepareSuit(id);
+  return cast?Promise.all([cast,native]):native;
+ }
+ function prepareSuit(id){
+  const pair=energyFor(goods[id]?.weapon);
+  if(pair)return prepareEnergy(supported({skin:playerSkin(),appearance:state.appearance}),pair);
   const burst=load(incoming(id,'Ripped'));
   if(!burst||id==='huntingRifle'||!hasTrait21('bloodyMess'))return burst;
   return Promise.all([burst,load(incoming(id,'Explode'))]);
@@ -273,6 +429,15 @@ function fieldClips(data){
    return;
   }
   if(fist)return;
+  const energy=selectEnergy(weapon,hit.damage,false);
+  if(energy){
+   const take=supported({skin,appearance})?.[energy];
+   if(take&&ready.has(take)){
+    playing.set(c,ready.get(take));
+    volleys.set(c,{take,clip:energy,attack:a,row,skin,appearance});
+   }
+   return;
+  }
   // Vault also resolves a critical rifle or shotgun round with one hit.
   // Leave the ordinary single-hit fallback to the current guard.
   const clip=maleMotion.shotOutcome(a,hp)?.clip;
@@ -298,6 +463,8 @@ function fieldClips(data){
   // unchanged combined interval. The last cell holds under the dialog.
   const start=take.native?1:0;
   const i=reduced?last:Math.min(last,start+Math.floor(Math.max(0,phase)*(last+1-start)));
+  const adapted=window.castMotion?.fallen(g,entry.clip||'Chunk',i,take.frames.length,row,x,y,h);
+  if(adapted)return adapted.pose+':'+adapted.key;
   if(take.native){
    const key=take.pose+':'+i;
    drawCast(skin,row,key,x,y,h,true);
@@ -321,6 +488,7 @@ function fieldClips(data){
   return finalFrame(g,take,i,d,x,y,h,t);
  }
  const falls=new WeakMap(),prepared=new Map();
+ const cityFalls=skin=>!!data.city?.[skin]?.Back&&!!data.city[skin].Forward;
  function readyCity(skin){
   const set=data.city?.[skin];
   if(set&&!prepared.has(skin))prepared.set(skin,Promise.all(Object.values(set).map(load)));
@@ -348,12 +516,12 @@ function fieldClips(data){
   const bank=data.city?.[t.skin];
   if(!bank)return;
   readyCity(t.skin);
-  if(clip==='idle'&&bank.Survey){
+  if(clip==='idle'&&bank.Survey&&!Appearance.clean(t.appearance)){
    const page=ready.get(bank.Survey);
    const key=page&&resting(t,bank.Survey.frames.length);
    if(Number.isInteger(key))return {page,layers:bank.Survey.frames[key][t.dir??2],pose:'Survey',key,floor:false};
   }
-  if(!(t.dead||t.prone||t.ko||t.downed))return;
+  if(!(t.dead||t.prone||t.ko||t.downed))return window.castMotion?.city(t,clip);
   const ending=t.dead&&takeFor(t);
   if(ending){
    const last=ending.frames.length-1;
@@ -371,7 +539,7 @@ function fieldClips(data){
   }else{
    pose=front?'Forward':'Back';
    u=fall?(action.t-action.wind)/Math.min(.67,action.span-action.wind):
-     t.dead&&!t.prone&&!t.ko?age/.68:1;
+     t.dead&&standing(t)?age/.68:1;
   }
   const take=bank[pose],page=ready.get(take);
   if(!page)return;
@@ -379,7 +547,7 @@ function fieldClips(data){
   const key=clampCity(reduced?1:u,n);
   const layers=take.frames[key][t.downDir??t.dir??2];
   const floor=t.dead&&(u>=1||reduced);
-  return {page,layers,pose,key,floor,age:age-(t.prone||t.ko?0:.68)};
+  return {page,layers,pose,key,floor,age:age-(standing(t)?.68:0)};
  }
  function clampCity(u,n){return Math.min(n-1,Math.max(0,Math.floor(u*n)))}
  // Match the existing .22 second displacement. Keep it scoped to the
@@ -462,7 +630,7 @@ function fieldClips(data){
   const b=blasts.get(a);
   if(b)window.fieldMotion.detonation(g,a,b.tx,b.ty,age-b.end);
  }
- return {prepare,resting,spread,den,prime,primeArea,fragment,finish,endTime,terminal,readyCity,knock,city,pushed,displacement,
+ return {prepare,knockout,wasStanding,resting,spread,den,dogRest,ratEnding,prime,primeArea,fragment,burn,finish,endTime,terminal,readyCity,cityFalls,knock,city,pushed,displacement,
          cover,covered,preparePlayer,struck,fallenPlayer,
          readyBlast,area,areaPlate,detonation,arrival,afterFlight,approach,trailFrame,rolling};
 }

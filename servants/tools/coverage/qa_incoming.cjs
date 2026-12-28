@@ -34,6 +34,22 @@ function encounter(){
   if(hero&&run)run.paint=[skin,row,pose,x,y,h];
   return draw(...arguments);
  };
+ if(window.castMotion){
+  const hero=castMotion.hero,fall=castMotion.fallen;
+  castMotion.hero=function(g,skin,d,key,x,y,h){
+   const shown=hero(...arguments);
+   if(run&&shown){
+    run.paint=[skin,d,key,x,y,h];
+    run.cast=[castMotion.current(),d,shown.pose+':'+shown.key,x,y,h];
+   }
+   return shown;
+  };
+  castMotion.fallen=function(g,clip,i,n,d,x,y,h){
+   const shown=fall(...arguments);
+   if(run&&shown)run.cast=[castMotion.current(),d,shown.pose+':'+shown.key,x,y,h];
+   return shown;
+  };
+ }
  if(window.fieldMotion?.fallenPlayer){
   const show=fieldMotion.fallenPlayer;
   fieldMotion.fallenPlayer=function(g,skin,row,x,y,h){
@@ -43,7 +59,7 @@ function encounter(){
    const key=show(...arguments);
    g.drawImage=paint;
    if(run&&key){
-    if(key.startsWith('body/Chunk:')){
+    if(key.startsWith('body/Chunk:')&&!run.cast){
      const expected=[skin,row,key];
      if(JSON.stringify(run.body)!==JSON.stringify([...expected,state.appearance])||
         JSON.stringify(run.shade)!==JSON.stringify(expected)||run.paint?.[2]!==key)
@@ -64,7 +80,7 @@ function encounter(){
   if(playerSkin()!==skin)throw Error('armor');
   const fist=mode.startsWith('fist'),heavy=mode==='rifle'||mode==='shotgun';
   const critical=mode.startsWith('crit')||mode==='ordinary'||heavy||fist;
-  const weapon=fist?null:heavy?(mode==='rifle'?'huntingRifle':'combatShotgun'):critical?'pistol223':'smg10';
+  const weapon=spec.weapon??(fist?null:heavy?(mode==='rifle'?'huntingRifle':'combatShotgun'):critical?'pistol223':'smg10');
   state.appearance=mode==='style'?'B':mode.startsWith('crit')?mode.slice(4):'';
   state.hp=mode==='survive'?70:1;
   state.traits=mode.startsWith('crit')||mode==='overkill'||mode==='fist'?['bloodyMess']:[];
@@ -80,7 +96,7 @@ function encounter(){
   const result={rules,poses:[]};
   run={rules,n:0,queue:[]};
   // Give the real damage dice a high roll so the SMG clears the suit DT.
-  const dice=[.05,critical?.01:.20,.99,.05,.99,.05,.99];
+  const dice=[.05,critical?.01:.20,spec.damageRoll??.99,.05,.99,.05,.99];
   Math.random=()=>dice.shift()??.08;
   npcEnemyAction(e);
   Math.random=()=>.08;
@@ -93,11 +109,12 @@ function encounter(){
   window.sampleVolley=()=>{
    const n=run.n++;
    for(const e of run.queue)if(e.tick===run.n)e.fn(...e.args);
-   run.paint=run.body=run.shade=null;
+   run.paint=run.body=run.shade=run.cast=null;
    paintAt(n,hz);
    if(!run.paint&&modal.open&&c.turn==='down')renderScene16();
    if(!run.paint)throw Error('No player body on '+n);
-   const [actor,dir,key,x,y,h]=run.paint;
+   if(window.castMotion?.current()&&!run.cast)throw Error('Missing chosen cast on '+n);
+   const [actor,dir,key,x,y,h]=run.cast||run.paint;
    if(result.poses.at(-1)?.[2]!==key)result.poses.push([n,dir,key,x,y,h,actor]);
    const v=[state.hp,c.ap,c.enemyAP,c.turn,c.action?.kind,c.action?.span,!!modal.open,e.rounds,
             player.x,player.y,c.death?.clip,e.hp,state.xpEarned||0];
@@ -116,7 +133,8 @@ function encounter(){
   };
  };
 }
-field(async({page,still,save,args})=>{
+module.exports={encounter};
+if(require.main===module)field(async({page,still,save,args})=>{
  const base=args[0]&&JSON.parse(fs.readFileSync(args[0]));
  const {ACTORS='Combat,Metal,Leather,Jacket',DIRS='012345',RATES='25',CASES='live',CAPTURE}=process.env;
  const rows=[];

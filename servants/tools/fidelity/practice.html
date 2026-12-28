@@ -51,9 +51,9 @@
 <!-- practice-body -->
 <div id="practicePanel">
  <form id="trainingOptions" autocomplete="off">
-  <header>A02 · Optional equipment test</header>
-  <h1>Processing yard</h1>
-  <p>Try a starting loadout in the Act I yard. Only this session uses it. The full Northern Frontier campaign opens through its own launcher.</p>
+  <header>Optional equipment test</header>
+  <h1>Equipment yard</h1>
+  <p>Try a loadout in a separate Act I session. Choose a local encounter or practice in the yard. The full Northern Frontier campaign opens through its own launcher.</p>
   <div class="groups">
    <label>Outfit<select id="trainingSkin">
     <option value="Vault">Vault 13 suit</option><option value="Combat">Combat armor</option><option value="Metal">Metal armor</option><option value="Leather">Leather armor</option><option value="Jacket">Leather jacket</option>
@@ -66,6 +66,8 @@
     <option value="flamer">Flamer</option><option value="m60">M60</option><option value="rocketLauncher">Rocket launcher</option>
     <option value="">Empty hands</option>
    </select></label>
+   <label id="trainingBodyLabel" hidden>Practice cast · unarmored
+    <select id="trainingBody"><option value="">Regular player</option></select></label>
    <label>Exercise<select id="trainingKind">
     <option value="duel">Combat · player’s turn</option>
     <option value="idle">Free movement and idle</option>
@@ -87,10 +89,23 @@
  'use strict';
  const el=id=>document.getElementById('training'+id);
  const note=el('Note'),start=el('Start'),form=el('Options');
+ const local=[
+  ['keeper','processingGate','Gate · combat armor'],
+  ['yardCaravan1','outerCourtyard','Courtyard · leather armor'],
+  ['yardCaravan2','outerCourtyard','Courtyard · leather jacket'],
+  ['caravanMira','outerCourtyard','Courtyard · caravan hand'],
+  ['barracksServant','outerCourtyard','Courtyard · barracks servant'],
+  ['ricoStacks','stacksTenements','Stacks · lookout'],
+  ['vexStacks','stacksTenements','Stacks · runner'],
+  ['scrapRat','stacksTenements','Stacks · scrap rat']
+ ];
  const close=id=>['','ripper','spear','sharpenedSpear'].includes(id);
  function tip(){
+  el('Body').disabled=el('Skin').value!=='Vault';
   const id=el('Item').value;
-  const hint=el('Kind').value==='idle'?'Leave the actor still to watch the idle cycle. Click a clear hex to walk.':
+  const training=local.some(([k])=>el('Kind').value===k);
+  const hint=training?'Press A and click the opponent. The two actors start in a clear lane on the resident’s own map. Hits, armor and damage use the regular rolls.':
+   el('Kind').value==='idle'?'Leave the actor still to watch the idle cycle. Click a clear hex to walk.':
     'After the draw, press A and click the scorpion. '+
     (id==='ripper'?'Both ordinary and aimed attacks use Thrust.':
      ['m60','combatShotgun','smg10'].includes(id)?'Cycle to Burst with D before attacking to compare firing modes.':
@@ -103,6 +118,17 @@
  function wait(){
   if(!window.practiceIsolated){note.textContent='Storage isolation is unavailable. Please use a current desktop browser.';return}
   if(typeof ready==='undefined'||!ready){setTimeout(wait,70);return}
+  if(window.castMotion){
+   for(const [actor,name] of [['VaultFemale','Vault 13 female'],['PrimitiveMale','Primitive male'],
+       ['LongHairJacket','Long-haired jacket'],['PrimitiveFemale','Primitive female'],
+       ['Vault13Female','Caravan workwear']]){
+    if(window.castMotion.keys(actor).length)el('Body').add(new Option(name,actor));
+   }
+   el('BodyLabel').hidden=el('Body').options.length===1;
+   for(const [id,,label] of local)el('Kind').add(new Option(label,id));
+   for(const [id,name] of [['plasmaPistol','Plasma pistol'],['pulsePistol','Pulse pistol'],['vindicatorMinigun','Vindicator minigun']])
+    if(goods[id]?.weapon)el('Item').add(new Option(name,id));
+  }
   hide();start.disabled=false;start.textContent='Enter the yard';
  }
  function opponent(d,near){
@@ -114,11 +140,57 @@
   if(!target||(!near&&offset(target)<167))throw Error('No safe placement in this direction. Choose another direction.');
   return target;
  }
+ // The practice session already owns its own storage. Start an exercise
+ // with an existing opponent and real map. Only place the pair. Never
+ // replace a body, give the opponent gear or set health or attack rolls.
+ async function encounter(entry,d,id){
+  const [role,zone]=entry;
+  if(zone!==window.ACTIVE_ZONE_ID){travelToZone(zone,[920,510],true);hide();renderScene16()}
+  const target=getNpcCombatant(role,zone);
+  if(!target||target.dead||target.zoneId!==window.ACTIVE_ZONE_ID)throw Error('Resident unavailable.');
+  const grid=activeGrid();
+  // A clear line of fire can end under an undiscovered roof. Also
+  // check the visible play area and the projected hit boxes of bystanders
+  // before placing the two actors. Never uncover a room for this exercise.
+  const view=field.getBoundingClientRect();
+  const others=getZoneHumanCombatants(zone).filter(t=>t!==target&&!t.dead);
+  const open=p=>{
+   const x=p.x*sceneScale+offsetX,y=p.y*sceneScale+offsetY;
+   return x>.09*view.width&&x<.91*view.width&&y>armorSize*sceneScale+24&&y<.83*view.height&&
+    !window.unseenActor({x:p.x,y:p.y,moved:true});
+  };
+  const room=(p,rat=false)=>{
+   const aim={x:p.x,y:p.y-armorSize*(rat?.067:.52)};
+   if(others.some(t=>Math.abs(t.x-aim.x)<55&&aim.y>=t.y-165&&aim.y<=t.y+24))return false;
+   return !window.isOverClosedRoof2274(p)&&!window.isOverClosedRoof2274(aim);
+  };
+  const nearby=grid.filter(p=>p.near.length===6&&freeGround(p,target)&&open(p));
+  const steps=close(id)?1:3;
+  let lane,best=Infinity;
+  for(const p of nearby){
+   let v=p;
+   for(let i=0;i<steps&&v;i++)v=v.near.find(n=>toward(n.x-v.x,n.y-v.y)===d&&
+     freeGround(n,target)&&!window.traceChannel(v,n,'move'));
+   if(!v||v===p||!open(v)||!room(v,target.isRat)||toward(v.x-p.x,v.y-p.y)!==d||
+      window.traceChannel(p,v,close(id)?'interact':'shot')||window.traceWall(p,v))continue;
+   const x=(p.x+v.x)*.5*sceneScale+offsetX,y=(p.y+v.y)*.5*sceneScale+offsetY;
+   const score=Math.hypot(x-view.width*.5,y-view.height*.56)+(room(p)?0:view.width);
+   if(score<best){best=score;lane=[p,v]}
+  }
+  if(!lane)throw Error('No clear lane in this direction.');
+  const place=(actor,cell)=>Object.assign(actor,{x:cell.x,y:cell.y,cell});
+  place(player,lane[0]);place(target,lane[1]);
+  Object.assign(target,{dir:(d+3)%6,moved:true,hostile:true});
+  syncNpcVisual(target);
+  await Promise.all([window.fieldMotion?.prime(target,id),window.fieldMotion?.readyCity(target.skin),
+   window.castMotion?.resident(target)]);
+  return target;
+ }
  form.onsubmit=async e=>{
   e.preventDefault();if(start.disabled||!window.practiceIsolated)return;
   start.disabled=true;start.textContent='Preparing equipment…';
   const id=el('Item').value,skin=el('Skin').value,dir=Number(el('Direction').value);
-  const duel=el('Kind').value==='duel';
+  const duel=el('Kind').value==='duel',entry=local.find(([k])=>el('Kind').value===k);
   for(const field of form.querySelectorAll('select'))field.disabled=true;
   try{
    restart({keepCharacter:false});hide();setSize(148);
@@ -126,10 +198,12 @@
    if(gear)state.bag[gear]=1;
    wear(state,gear);
    if(playerSkin()!==skin)throw Error('Outfit unavailable.');
+   const resident=entry&&await encounter(entry,dir,id);
    player.dir=dir<3?1:-1;player.row=dir<3?dir-1:4-dir;
    const cell=duel?opponent(dir,close(id)):null;
    state.active=0;
    if(id)await window.actorTakes?.prepare(skin,id);
+   if(!gear&&el('Body').value)await window.castMotion.select(el('Body').value,id);
    const pack=startPack18();
    if(id){
     state.bag[id]=1;
@@ -140,6 +214,10 @@
    }
    pack18=null;
    const begin=()=>{
+    if(resident){
+     startCombat(false,resident);positionFoe();renderScene16();
+     return;
+    }
     if(!duel)return;
     const foe=state.combat.foe;
     Object.assign(foe,{cell,x:cell.x,y:cell.y,engaged:true});
@@ -152,7 +230,7 @@
   }catch(error){
    note.textContent=error.message;
    for(const field of form.querySelectorAll('select'))field.disabled=false;
-   start.textContent='Enter the yard';start.disabled=false;
+   tip();start.textContent='Enter the yard';start.disabled=false;
   }
  };
  wait();

@@ -43,8 +43,8 @@ FEMALE=['pelvis','chest','head']+[n+s for s in ['.L','.R'] for n in
 
 
 class Resident(City):
-    def __init__(self,old,actor):
-        super().__init__(old,actor)
+    def __init__(self,old,actor,*,model=None):
+        super().__init__(old,actor,model=model)
         self.label=actor
         self.cam=camera(self.actor,153)
         self.hand=np.array([limb[-1] for limb in self.limbs])
@@ -68,6 +68,15 @@ class Resident(City):
         out[j]+=self.mix*(transform(self.points[j],t[2])-out[j])
         return s.assemble(out,t[2] @ self.base)
 
+    def grip(self,p,r,row):
+        hand=p[14]+unit(p[14]-p[12])*.062
+        support=row.get('points',{}).get('support')
+        measured=None
+        if support is not None:
+            goal=hand+np.array(support)-np.array(row['prop'])[:3]
+            measured=float(np.linalg.norm(goal-p[13]-unit(p[13]-p[7])*.062))
+        return hand,measured
+
     def fit(self,key,points,axes,oldroot,row):
         u=self.params
         p=np.empty_like(u)
@@ -90,12 +99,8 @@ class Resident(City):
             packed=np.array(row['prop'])
             R=packed[3:].reshape(3,3)
             mesh,faces,color=prop_model(key.split('/')[0])
-            hand=p[14]+unit(p[14]-p[12])*.062
+            hand,measured=self.grip(p,r,row)
             prop=(mesh @ R.T+hand,faces,color)
-            support=row.get('points',{}).get('support')
-            if support is not None:
-                goal=hand+np.array(support)-packed[:3]
-                measured=float(np.linalg.norm(goal-p[13]-unit(p[13]-p[7])*.062))
         m=np.stack([shift(pos,turn,pivot)for pos,turn,pivot in zip(p,r,u)])
         full=self.evaluate(m)
         delta=0. if key in ('body/Climb','free/Run') else -float(full[:,2].min())
@@ -129,12 +134,12 @@ def inputs(a,profile,key,records,grid):
             yield i,base[MALE,:3,3],m[MALE,:3,3],axes[MALE,:3,:3],row
 
 
-def build(a,c,k,info,refs):
+def build(a,c,k,info,refs,*,reference=None,provider=inputs):
     start=time.monotonic()
     records,clocks,sources=info
-    label=c.label;stem=k.replace('/','-');ref=f'{SHEETS[label]}-{PROFILE[label][k]}'
+    label=c.label;stem=k.replace('/','-');ref=reference or f'{SHEETS[label]}-{PROFILE[label][k]}'
     grid=refs[ref]
-    requests=list(inputs(a,c,k,records,grid))
+    requests=list(provider(a,c,k,records,grid))
     if a.pilot:requests=[requests[i] for i in sorted({0,len(requests)//2,len(requests)-1})]
     out=a.folder/label;ctrl=a.masters/label
     for dest in (out,ctrl):dest.mkdir(exist_ok=True,parents=True)
@@ -163,6 +168,10 @@ def build(a,c,k,info,refs):
                samples=samples,head_local=max(v['local'] for v in samples),
                head_raster=max(v['raster'] for v in samples),minimum=min(v['floor'] for v in samples),partial=a.pilot,
                availability='Full-density study. Gameplay proxy not established.')
+    if reference:
+        trace['availability']='Reproduced city display copy. Requires route and visual checks.'
+        trace['clock']['events']={str(order.index(int(i))):mark for i,mark in clock.get('events',{}).items()
+                                  if int(i) in order}
     page=pack(out/(stem+'-'+sig[:12]+'.webp'),tiles,4096)
     np.savez_compressed(ctrl/(stem+'.npz'),pose=np.stack(poses),names=LABELS,bind=c.bind,base=c.base,
                         head=np.stack([s['matrix'] for s in samples]))

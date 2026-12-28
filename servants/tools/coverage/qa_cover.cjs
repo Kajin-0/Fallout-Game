@@ -37,8 +37,9 @@ function install(){
   const {id,hz,mode,film}=spec,c=state.combat;
   if(!recruitCompanion2274('bex'))throw Error('Recruitment');
   const cp=state.companion;
-  state.bag.smg10=1;
-  if(!equipCompanionWeapon2274('smg10'))throw Error('Hand-off');
+  const weapon=spec.weapon??'smg10';
+  state.bag[weapon]=1;
+  if(!equipCompanionWeapon2274(weapon))throw Error('Hand-off');
   const mag=companionWeaponState2274(cp,cp.weapon),w=goods[cp.weapon].weapon;
   mag.rounds=mode==='one'?1:w.capacity;mag.ammoType=w.ammo[0];
   const target=getNpcCombatant(id,'processingGate');
@@ -73,7 +74,8 @@ function install(){
   };
  };
 }
-field(async({page,args,still,save})=>{
+module.exports={install};
+if(require.main===module)field(async({page,args,still,save})=>{
  const prior=args[0]&&JSON.parse(fs.readFileSync(args[0])),all=[];
  const {MARKS='clerk,keeper',CASES='live',CAPTURE,RATES='25'}=process.env;
  await page.evaluate(install);

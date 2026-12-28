@@ -263,6 +263,7 @@ const maleMotion = (() => {
     (t.hostile&&inBattle()||(guards.get(t)?.amount||0)>0);
  }
  function dress(t,dt){
+  window.castMotion?.dress(t,dt);
   if(t.dead||!authored(t.weapon)||family(t.weapon)==='spear'||(!guardBanks(t)&&!fieldFighter(t)))return;
   const ready=inBattle()&&t.hostile;
   const old=guards.get(t)?.amount||0;
@@ -490,6 +491,8 @@ const maleMotion = (() => {
  }
  function point(a,pose=attack(a),at=7){
   const skin=playerSkin(),row=heading(player.dir,player.row);
+  const actual=a&&window.castMotion?.point(a,row,origin());
+  if(actual)return actual;
   if(a?.mode?.weapon==='rocketLauncher'||a?.mode?.weapon==='flamer'){
    const mark=window.actorTakes?.muzzle?.(a,skin,row,origin());
    if(mark)return mark;
@@ -503,7 +506,7 @@ const maleMotion = (() => {
   if(!a?.mode?.throwing||!a.motion||a.t<a.motion.release||a.contact)return;
   const row=heading(player.dir,player.row);
   const cast=window.actorTakes?.projectile(a,playerSkin(),row,origin());
-  const tip=cast?.tip??point(a,frame('spear','Throw',4));
+  const tip=window.castMotion?.point(a,row,origin())??cast?.tip??point(a,frame('spear','Throw',4));
   const f=a.target||activeTarget()||state.combat.foe,t=(a.t-a.motion.release)/(a.wind-a.motion.release);
   const [tx,ty]=targetAimPoint(a.wall||window.traceWall(player,f)||f,a.high);
   const [u,v,w,h,px,py]=cast?.cell??spearFlight[row];
@@ -582,25 +585,27 @@ const maleMotion = (() => {
  // Ordinary deaths reuse the registered nonlethal sectors. Save the
  // original contact direction even if a witness turns later. A prone
  // victim already owns a floor pivot and must never spring upright.
+ const alreadyDown=t=>t.prone||t.ko>0&&!window.fieldMotion?.wasStanding?.(t);
  function settle(t,source){
-  if((!humanFrames[t.skin]&&t.skin!=='Vault13Female')||t.isDog||t.isRat||t.prone||t.ko>0)return;
+  if((!humanFrames[t.skin]&&t.skin!=='Vault13Female'&&!window.fieldMotion?.cityFalls?.(t.skin))||t.isDog||t.isRat||alreadyDown(t))return;
   t.downDir=t.dir??2;
   const dx=source.x-t.x,dy=source.y-t.y;
   t.faceDown=!!(dx||dy)&&counterReaction(true,t.downDir,toward(dx,dy))==='hit2';
  }
  function ordinary(t,age){
   const front=t.faceDown,count=front?6:10;
-  if(t.prone||t.ko>0||age>=.68)return body(front?'Pool':'Supine',0);
+  if(alreadyDown(t)||age>=.68)return body(front?'Pool':'Supine',0);
   return body(front?'Forward':'Back',Math.min(count-1,Math.floor(age/.68*count)));
  }
  // A falling figure still occludes actors behind it. Lower its draw order
  // only when the last frame becomes a persistent ground object.
  function corpseDepth(t,y){
   if(!t?.dead)return y;
+  if(alreadyDown(t))return -1;
   const end=window.fieldMotion?.endTime(t);
   if(end)return !reduced&&(t.fallT??end)+1e-7<end-step?y:-1;
   const d=t.death;
-  if(!d&&humanFrames[t.skin]&&!t.prone&&!(t.ko>0)&&(t.fallT??1)<.68)return y;
+  if(!d&&humanFrames[t.skin]&&(t.fallT??1)<.68)return y;
   return d&&!reduced&&(t.fallT??d.duration)+1e-7<step*(d.count-1)?y:-1;
  }
  // A poison tick enters the same down action without a physical wound.
@@ -755,7 +760,7 @@ const maleMotion = (() => {
    sample,stop:reset
   };
  }
- return {settle,ordinary,beginFall,falling,shadeFall,gait,runningPages,readyPages,shotLayers,legacy,recoil,guardPose,guardMuzzle,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,wounded,shotDeath,shotOutcome,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ return {settle,alreadyDown,ordinary,beginFall,falling,shadeFall,gait,runningPages,readyPages,shotLayers,legacy,recoil,guardPose,guardMuzzle,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,wounded,shotDeath,shotOutcome,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
 })();
 
 // Prepare only pages relevant to this district, off the combat path. Page

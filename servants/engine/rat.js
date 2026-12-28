@@ -44,6 +44,7 @@ const rats = (() => {
       combatPages.blit(g,pose?.page||sheet,u,v,w,h,x-ox*k,y-oy*k,w*k,h*k);
     }
     const k=scale();
+    if(t.dead&&window.fieldMotion?.ratEnding?.(g,t,d,x,y,k))return;
     if(g===ctx){
       if(t.dead&&(t.fallT??1)>.32){
         g.save();g.globalAlpha=.79;
@@ -100,6 +101,7 @@ const rats = (() => {
     if(timid&&!timid.dead&&!timid.hostile&&seesIncident(timid,rat,2.3)&&Math.random()<.48)
       seekCover(timid,rat,1);
     const runner=getNpcCombatant('vexStacks');
+    if(able(runner))window.castMotion?.intervention(runner);
     if(able(runner)&&seesIncident(runner,rat,4))
       spawnFloat16(runner,'Out of the sacks!','bark');
     return true;
@@ -171,6 +173,7 @@ const rats = (() => {
         a.contact=true;
         if(able(v)&&engaged(t)&&v.weapon==='pistol'&&v.loot.ammo&&lane(v,t,v)){
           v.loot.ammo--;
+          window.castMotion?.released(a);
           audio.play(weaponSfx2274(v.weapon).fire);
           const {hit,damage}=Rules.npcAttack(v,t.ac,t,Math.random);
           spawnFloat16(t,hit?'−'+damage:'MISS',hit?'info':'miss');

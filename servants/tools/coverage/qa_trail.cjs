@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const {boot}=require('../../mapper/checks.cjs');
 const {studio,entry}=require('../../mapper/settlement_driver.cjs');
 
-async function place({route,d,hz,capture}){
+async function place({route,d,hz,capture,flee}){
  const raf=requestAnimationFrame.bind(window);
  window.requestAnimationFrame=fn=>fn===frame?0:raf(fn);
  await new Promise(done=>raf(()=>raf(done)));
@@ -27,6 +27,7 @@ async function place({route,d,hz,capture}){
  renderSlot();setSize(148);
  let n=0,pose=null;
  const log=window.contactReplay={d,hz,route,states:[],poses:[],cues:[]};
+ if(flee){log.steps=[];log.bounds=[]}
  const sound=audio.play.bind(audio),sample=poseResponses.frame;
  audio.play=(id,...a)=>{log.cues.push([n,id]);return sound(id,...a)};
  poseResponses.frame=(a,b)=>{
@@ -42,7 +43,16 @@ async function place({route,d,hz,capture}){
  window.contactTick=()=>{
   pose=null;
   previous=t0+(n-1)*step;frame(t0+n*step);
+  if(flee&&n>20&&!c.action&&c.turn==='player'&&t.escape&&!log.turn){
+   log.turn=n;
+   endTurn();
+  }
   const a=c.action;
+  if(flee){
+   const step=yardDog.sample(t);
+   log.steps.push([n,a?.kind==='npcMove'&&a.attacker===t,t.dir,...step]);
+   log.bounds.push(yardDog.bounds(t));
+  }
   if(a?.result)log.result=a.result;
   log.poses.push(pose);
   log.states.push([n,c.turn,c.ap,c.enemyAP,c.attacks,c.guard,a?.kind,a?.t,a?.wind,a?.contact,
@@ -60,14 +70,14 @@ boot(async ctx=>{
  const [dirs='1',list='Hit,Hit2,Dodge,Back',baseline]=process.argv.slice(3);
  const prior=baseline?JSON.parse(fs.readFileSync(baseline)):null;
  const capture=process.env.CAPTURE==='1',report=[];
- const hz=25;
+ const hz=25,flee=process.env.FLEE==='1';
  for(const d of [...dirs].map(Number))for(const route of list.split(',')){
   const {f}=await site('trail-dogs','city');
-  const [left,top]=await f.evaluate(place,{d,hz,route,capture});
+  const [left,top]=await f.evaluate(place,{d,hz,route,capture,flee});
   const parent=await p.locator('iframe').boundingBox(),{width,height}=p.viewportSize();
   const clip={x:Math.max(0,Math.min(width-768,Math.round(parent.x+left-384))),
    y:Math.max(0,Math.min(height-432,Math.round(parent.y+top-262))),width:768,height:432};
-  const frames=40;
+  const frames=flee?94:40;
   if(capture){
    fs.mkdirSync(file(route+d));
    for(let n=0;n<frames;n++){
@@ -87,6 +97,25 @@ boot(async ctx=>{
   if(prior){
    const base=prior.find(x=>x.d===d&&x.route===route);
    for(const name of ['states','cues'])assert.deepEqual(log[name],base[name]);
+   if(flee){
+    assert.equal(log.turn,base.turn);
+    assert.deepEqual(log.bounds,base.bounds);
+    const run=log.steps.filter(x=>x[1]&&log.states[x[0]][23]);
+    if(route==='Back')assert.equal(run.length,0);
+    else{
+     assert(run.length>=8);
+     assert.equal(new Set(run.map(x=>x[4])).size,8);
+     for(const [n,,,clip] of run){
+      assert.equal(base.steps[n][3],'walk');
+      assert.equal(clip,'run');
+     }
+    }
+    for(const [n,active,,clip] of log.steps){
+     if(active)assert.equal(clip,'run');
+     else assert.deepEqual(log.steps[n],base.steps[n]);
+    }
+    pass('Road flight preserves position, turn and target bounds',run.length);
+   }
    assert.deepEqual(seq,Array.from({length:route==='Back'?1:6},(_,i)=>route+i));
   }
  }
