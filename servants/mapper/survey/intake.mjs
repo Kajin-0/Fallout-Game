@@ -49,6 +49,12 @@ function receiving(b,reg,move){
     front:['stonework',opening('records-door','inside-door','Records door'),
       'stonework']
   }})
+  // Tall fittings sit against the inside face even when the viewer
+  // stands at the other end of a sloped wall.
+  b.sites.get('records-back-1').behind=['records-linen','records-rinse']
+  b.sites.get('records-back-2').behind=['records-rack']
+  b.sites.get('records-back-3').behind=['records-ledger','records-ledger-b','records-ledger-c']
+
   // Public face and private face of the same course. A service port
   // sits over the terminal. Survey prints keep their original pins.
   function port(id,wall,u,v,side=false){
@@ -64,7 +70,7 @@ function receiving(b,reg,move){
   port('clerks-glass','records-front-1',7,8)
   port('files-glass','records-front-3',11,8)
   b.on('office-duct','heater-grate',10.7,5,roof({group:'records'}))
-  b.on('office-return','feed-pipe',9.75,4.5,roof({group:'records'}))
+  b.on('office-return','feed-pipe',9.78,5.06,roof({group:'records'}))
   // Working file room with the best chair in the yard. The little
   // examination bay on its left is visible to the entire filing staff.
   const office=b.rooms.get('records')
@@ -95,7 +101,7 @@ function receiving(b,reg,move){
   b.put('effects-rack','shelf-u',350,392)
   b.put('basin-return','drum',152,477,{...narrow,scale:.86})
   b.put('intake-light','wall-light',343,374,strut(117))
-  b.put('outlet','feed-pipe',1124,839,flat)
+  move('shaft',810,818,flat)
   b.put('catch','round-grate',1530,853,flat)
   b.put('flange','three-tap-pipe',1610,787,narrow)
   b.put('court-way','town-light',460,798,{...narrow,scale:.84})
@@ -106,7 +112,10 @@ function receiving(b,reg,move){
   b.wall('parallel',.4,6,'u',['safety-u'],wire)
   b.wall('outwards',-8,6,'u',['safety-u'],wire)
   b.wall('outfall',.5,10,'u',['safety-u'],wire)
-  for(let i=-4;i<0;i++)b.on('awning-'+(i+4),'metal-roof',i,-1,{group:'loading'})
+  for(let i=-4;i<0;i++){
+    b.on('awning-'+(i+4),'metal-roof',i,-1,{group:'loading'})
+    b.on('cover-'+(i+4),'metal-roof',i,0,{group:'loading'})
+  }
 
   move('red',1446,278,strut(112))
   move('see-district',1054,386,{...strut(89,36),proto:'dusty-corkboard'})
@@ -193,7 +202,7 @@ function housing(b,reg,move){
     ['seat','stool',4.97,3.42,low],
     ['sconce','glass-light',4.85,.12,{...strut(120,38),...light(.44,141)}],
     ['tank','roof-drum',5.82,1.22,roof({group:'twelve',scale:.8})],
-    ['line','feed-pipe',4.43,1.08,roof({group:'twelve'})]
+    ['line','feed-pipe',4.72,1.36,roof({group:'twelve'})]
   ])
   // The linen repair counter faces the street. The press, the scraps
   // and the best stock never leave the mender's side of the worktop.

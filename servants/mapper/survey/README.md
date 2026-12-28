@@ -129,6 +129,16 @@ preview, housing access and deliberate return checks.
 Set GATE_ANNEX_SAVE to a real Annex export to check the indoor draw list
 after import. A floor and clickable hotspot can coexist with a missing wall.
 
+In the stock M01 start, the records wing and the three Stacks doorways
+use the native grid. Only those two districts opt into city prints on
+native pieces. Keep the reviewed private index with the kit. No survey
+conversion or new art bank is needed. Preserve the Annex permit route.
+From the Mapper directory, run `node survey/test-receiving.mjs "$KIT"`
+for entrances, shots, reachable work and saved objects, then
+`node qa_receiving.cjs "$URL"` for actual atlas draws, room cuts and
+an indoor quick save. Optionally set `GATE_WARD_IMPORT` to earlier
+intake and housing save paths separated by the platform path delimiter.
+
 For corrected M01 on Windows use **VC01-P02B-Complete** alone. Close the
 game and server. Put the extracted folder beside M01.cmd and run its
 Install.cmd. It includes the Annex correction. Keep the folder for
