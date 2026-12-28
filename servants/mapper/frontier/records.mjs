@@ -166,7 +166,7 @@ export function slotsFor(root,reg,rules,store,scope='release'){
     const stock=root.m01===1&&!record.m01?earlier(root):null
     const original=stock||root
     const checkRules=stock?oldRules(stock,rules):rules
-    adoptSurvey(record.road,root)
+    adoptSurvey(record.road,original)
     // Early road returns could relabel the square where a hire waited
     // with the player's district. The order still carries the correct map.
     const c=record?.state?.companion
@@ -185,6 +185,7 @@ export function slotsFor(root,reg,rules,store,scope='release'){
     if(stock){
       validate(record,stock,reg,checkRules)
       transpose(record,stock,root,reg)
+      adoptSurvey(record.road,root)
     }
     const r=validate(record,root,reg,rules)
     if(root.charter===1){

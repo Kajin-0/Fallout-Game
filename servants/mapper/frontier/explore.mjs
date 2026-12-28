@@ -34,7 +34,10 @@ export function signature(routes){
 export const sevenRoads=1685354735
 export const spurRoads=3348692246
 export const hamletRoads=3327572118
-const editions=[beforeMineRoad,1089055584,1690424561,fourTowns,sevenRoads,spurRoads,hamletRoads]
+// The southern roadheads add discoverable stops. No old leg, fare, terrain
+// or site moved. Only this exact published plate can adopt an older survey.
+export const southernRoads=2574143183
+const editions=[beforeMineRoad,1089055584,1690424561,fourTowns,sevenRoads,spurRoads,hamletRoads,southernRoads]
 // Discoveries without road edges add addresses, never new cheap terrain.
 const industrial=revision=>editions.indexOf(revision)>=editions.indexOf(sevenRoads)
 const knownStop=(routes,r,id)=>r.known[id]&&routes.sites[id]?.map

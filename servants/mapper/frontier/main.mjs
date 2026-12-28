@@ -106,6 +106,7 @@ function road(method){
     if(!['vcCouncilChamber','processingGate','outerCourtyard'].includes(live.location))return flash('Reach the Courtyard, gate or chamber first.')
     return app.offer()
   }
+  if(field?.map?.inland)return flash('Walk back to '+root.routes.sites[field.map.site].title+' to take the road.')
   chart.show(method)
 }
 function advance(minutes){
@@ -123,6 +124,7 @@ function locked(){
   if(field?.visit.flags.purging)return 'The reactor air test is still running.'
   if(field?.visit.flags.shutters)return 'The bank shutters are down. Find a way out of the hall.'
   if(field?.visit.flags['m-dark'])return 'Settle the night watch at the dry barn before leaving Modoc.'
+  if(field?.map?.inland)return 'Return to the northern road before leaving the district.'
   if(field&&field.map.elevation<0)return 'Come up to the surface first.'
   if(!field&&!['processingGate','outerCourtyard'].includes(live.location)&&!dev)return 'Return to the gate or the Courtyard to travel.'
   return ''
