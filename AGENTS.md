@@ -1,5 +1,11 @@
 # Servants of the Gate | Project direction
 
+## Required delivery for every campaign
+
+- Commit and push public-safe changes at each meaningful checkpoint and before stopping. Push unfinished work to a named recovery branch. Never publish private assets, credentials, or private build outputs.
+- Fetch current GitHub main, reconcile parallel changes, test the combined result, merge compatible work and push main. Verify the remote SHA and ancestry of every shipped tip. Fast-forward the shared checkout when safe. Never overwrite active work or force push.
+- Verify the actual playable build uses the intended assets and behavior, including any required private overlays. Report the tested build separately from source integration. Identify unmerged work by branch, blocker and recovery location. A branch push alone does not complete a campaign.
+
 **A new story in the visual and mechanical language of Fallout 2.** Treat the presentation of this original campaign as a faithful remaster of the classic look, aesthetics, controls and mechanics. Fallout 2 is the primary reference. Use Fallout 1 for shared classic conventions and relevant history. The aim is for a returning player to recognize how the world looks, moves and responds, even when the people, choices and consequences are new.
 
 This applies to every contributor, campaign, prototype destined for play, backlog item and automated pass. It governs older plans wherever they conflict. Only an explicit direction from the User authorizes a departure, limited to the scope requested. “Improve quality”, “ambitious”, “polish” and extra time do not authorize modernization.
