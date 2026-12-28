@@ -12,7 +12,11 @@ This applies to every contributor, campaign, prototype destined for play, backlo
 
 ## Preserve the scripted campaign
 
-Follow the story bible for character locations, introductions, dialogue and quest progression. Approval of a portrait, performance or talking head covers the asset only. If the scripted encounter is missing, stage the media privately and test it in isolation. Leave the character out of play until that encounter is implemented. Do not edit the story bible, relocate a character, invent an encounter or change progression to showcase an asset. Obtain explicit direction for narrative changes.
+The story bible governs the campaign. Before writing or implementing a scene, read the relevant act, quest and character entries. Check what must happen first, what the player can know at that point and which later scenes depend on the outcome.
+
+Within the requested work, contributors may add useful detail, fill gaps, repair plot holes and write additional stories that preserve the established trajectory. Keep character locations and introductions, motivations, discovery and recruitment conditions, major choices, consequences and endings intact. If a change would alter any of these or resolve conflicting accounts by choosing a new direction, leave the existing story in place and obtain explicit direction first.
+
+Never force an early encounter to showcase a finished asset. Approval of a portrait, voice or talking head covers the asset only. If its scripted encounter is missing, keep the production package private and test it in isolation. Do not reveal a destination, add a temporary meeting, bypass a quest condition or rewrite the bible to accommodate the asset. When implementing the scripted encounter, verify that it stays unavailable before its prerequisites and becomes available at the intended point.
 
 ## Where quality belongs
 
