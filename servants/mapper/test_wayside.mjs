@@ -68,3 +68,69 @@ export function auditSpurs(root){
   assert.equal(shapes.size,20)
   console.log('PASS',shapes.size,'paired cross-country approaches,',time,'minutes, both replies and no repeat. Five previous Charter legs keep exact position.')
 }
+
+import {meetings} from './frontier/charter/ways.mjs'
+import {darkness} from './frontier/bearing.mjs'
+import {point,center,distance} from './frontier/country.mjs'
+import {newRoad} from './frontier/records.mjs'
+import {docket} from './frontier/almanac.mjs'
+import {checkDeck} from './frontier/deck.mjs'
+
+export function auditRings(root){
+  const deck=root.encounters.filter(c=>c.near),land=chart(root.routes)
+  assert.equal(deck.length,30)
+  const spots=land.cells.map((c,i)=>c.rate&&point(center(i))&&center(i)).filter(Boolean)
+  let actions=0,trials=0
+  for(const [id,near,radius,,,,,,,line,,options] of meetings){
+    const anchor=xy(root.routes.sites[near]),card=deck.find(d=>d.id===id)
+    const d=root.dialogues['choice-'+id],m=page(root,card.map)
+    assert(m.actors.some(a=>a.dialogue==='choice-'+id))
+    assert.equal(d.nodes.start.text,line)
+    assert.equal(card.radius,radius)
+    assert.equal(card.near,near)
+    const valid=spots.filter(p=>card.cross.includes(land.at(p).id)&&distance(p,anchor)<radius)
+    const outside=spots.find(p=>card.cross.includes(land.at(p).id)&&distance(p,anchor)>radius)
+    assert(valid.length&&outside,id)
+    let met=false
+    for(let j=0;j<4200&&!met;j++){
+      trials++
+      const s={story:{act1Outcome:'reformist'},clockMin:card.period==='night'?1020:300}
+      const r=newRoad(113109+j)
+      docket(r,s)
+      S.chartParty(root.routes,r).walked=420
+      s.clockMin+=420
+      r.trip={done:420}
+      const p=valid[j*73%valid.length]
+      const draw=pt=>S.watchCall(root,structuredClone(r),s,pt,34)
+      const call=draw(p)
+      if(call?.id!==id)continue
+      assert.deepEqual(draw(p),call)
+      if(card.period)assert.equal(card.period,darkness(s.clockMin)?'night':'sun')
+      assert.notEqual(draw(outside)?.id,id)
+      r.events['passed-'+id]=true
+      assert.notEqual(draw(p)?.id,id)
+      met=true
+    }
+    assert(met,'Not drawn in region '+id)
+    for(const [label,result,,award,gate,fight] of options){
+      const row=d.nodes.start.choices.find(c=>c.label===label)
+      const x=clerk(root,{maxHP:65,skills:gate?.skills,stats:gate?.not?{intelligence:1}:gate?.stats,bag:{...gate?.bag}})
+      if(gate?.claimed)x.v.rewards[gate.claimed]=true
+      Object.assign(x.f,gate?.flags)
+      x.at('city',m.id)
+      assert(matches(x.session,row.when),label)
+      assert(apply(x.session,row.apply))
+      assert.equal(x.f['stop-'+id],result)
+      assert.equal(!!row.fight,!!fight)
+      assert.equal(x.s.caps,250+(award.caps||0))
+      assert(Number.isFinite(x.s.hp)&&x.s.hp>0)
+      assert.equal(entry(x.session,d),'done')
+      for(const response of d.nodes.start.choices.filter(c=>c.apply))assert(preflight(x.session,response.apply))
+      actions++
+    }
+  }
+  const one=deck[0]
+  for(const change of [{near:'town-on-a-hill'},{radius:-1},{radius:201},{cross:undefined}])
+    assert.throws(()=>checkDeck({...root,encounters:[{...one,...change}]}))
+  console.log('PASS regional encounters',deck.length,'in',trials,'watch rolls. All replies',actions,'and one-shot locks. Four bad region records rejected.')
+}

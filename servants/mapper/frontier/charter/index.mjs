@@ -1,3 +1,4 @@
+import {ways} from './ways.mjs'
 import {wayside} from './wayside.mjs'
 import {breakwater} from './breakwater.mjs'
 import {munitions} from './munitions.mjs'
@@ -32,5 +33,6 @@ export function extend(root,reg){
   shed(root,reg,connect)
   homecoming(root,reg,connect)
   wayside(root,reg)
+  ways(root,reg)
   return root
 }

@@ -45,7 +45,7 @@ export function wilderness(root,reg){
 }
 export function checkDeck(root){
   if(!root.encounters)return
-  ensure(root.routes&&Array.isArray(root.encounters)&&root.encounters.length<=64,'Invalid encounter deck')
+  ensure(root.routes&&Array.isArray(root.encounters)&&root.encounters.length<=(root.charter?96:64),'Invalid encounter deck')
   const used=new Set()
   for(const c of root.encounters){
     const map=page(root,c.map)
@@ -55,6 +55,8 @@ export function checkDeck(root){
       map.trailEnds?.length>=2&&map.trailEnds.every(v=>v.length===2&&v.every(n=>integer(n,0,160))),'Invalid encounter '+c.id)
     if(c.cross!==undefined)ensure(Array.isArray(c.cross)&&c.cross.length&&c.cross.length<=8&&
       c.cross.every(k=>landTypes[k]?.rate)&&['','sun','night'].includes(c.period),'Check walking grounds for '+c.id)
+    if(c.near!==undefined||c.radius!==undefined)ensure(root.charter===1&&c.cross&&
+      Object.hasOwn(root.routes.sites,c.near)&&integer(c.radius,1,200),'Check regional anchor for '+c.id)
     used.add(c.id)
   }
 }

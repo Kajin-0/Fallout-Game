@@ -186,6 +186,7 @@ export function watchCall(root,r,s,p,skills,standing={}){
     for(const c of deck){
       if(r.events['passed-'+c.id]||sv.hooks.some(v=>v.id===c.id)||c.id!==local&&!c.kinds.includes(kind))continue
       if(c.cross&&(!c.cross.includes(cell.id)||c.period&&c.period!==(darkness(s.clockMin)?'night':'sun')))continue
+      if(c.near&&distance(p,xy(root.routes.sites[c.near]))>c.radius)continue
       // The two scheduled crews can't also show up across the range.
       if((c.id==='caravan'||c.id==='inspection')&&!bands.some(v=>v.id===c.id&&v.gap<=24))continue
       if(c.id==='poster'&&(r.events.packsQuiet||badge!=='Wanted')||c.id==='survey'&&(!r.events.survey||r.events.bid))continue
