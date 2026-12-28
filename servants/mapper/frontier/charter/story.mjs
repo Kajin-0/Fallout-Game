@@ -1,0 +1,88 @@
+import {gold} from './gold.mjs'
+import {yard,toll,summons,fallen} from './yard.mjs'
+import {view,show,close} from './counter.mjs'
+import {discover} from '../roads.mjs'
+import {announce} from '../almanac.mjs'
+
+// This table is shared by real campaign visits and isolated Mapper previews.
+// No access to a console, route picker, character template or second wallet.
+export const scenes={
+  ...gold,...yard,
+  'r-haul':({f,e})=>close(f.weighed&&e.cass?'The driver leaves a place for you on the southern trucks.':
+    'Cassidy Caravans buys by weight. You can try the scale at the boarding ramp without buying a ticket.')
+}
+export function debt(x){
+  const {s,t,e,r,api}=x
+  if(!e.trafficker)announce(r,s.clockMin,'The deed goes south. No seat left for you on the Cassidy trucks.')
+  if(!t.soldHands&&s.companion?.id==='kess')api.partyWitness?.('sale')
+  e.trafficker=true
+  delete e.cass
+  t.brokerWrit=true
+  t.soldHands=true
+}
+function south(x,change){
+  const {s,f,t,r,e,d,v,api,session}=x
+  const now=s.clockMin
+  if(change.weighed){
+    if(!d.cassidy&&!e.trafficker&&!t.soldHands&&t.dornResolved!=='soldJora')e.cass=true
+    discover(r,'reno',now,'South freight. New Reno, first light.')
+  }
+  if(change.leak)e.cutUntil=now+360
+  if(change['ore-lease']==='sold')debt(x)
+  if(change['g-letter'])discover(r,'klamath',now,'A parts order has been forwarded to the trapper camp at Klamath.')
+  if(change['m-dawn'])discover(r,'den',now,'A bread truck goes back empty to the west end of the Den.')
+  if(f['ore-lease'])t.redding_shift=f['ore-lease']
+  if(f.truck)t.rookies=f.truck
+  if(f['met-line'])t.lindqvist_line=true
+  if(f.ladle)t.ladle=f.ladle
+  if(fallen(v))t.lindqvist_dead=true
+  if(f['second-meeting'])t.lindqvist_rail=f['second-meeting']
+  f.cutting=!!(e.cutUntil&&now<=e.cutUntil&&!f.truck)
+  if(f['yard-result']){
+    t.rehearsal_names=Object.fromEntries(['fen','ivy','paz'].map(k=>[k,f['yard-'+k]]))
+    if(session.map.site&&session.map.site!=='redding'){
+      f['yard-departed']=true
+      f['wash-present']=false
+    }
+  }
+  if(d.ladle&&!v.tokens['yard-key']&&change['fetch-key']){
+    v.tokens['yard-key']=1
+    api.note('+1 Order key. Two gates, here in the yard.')
+  }
+  summons(x,change)
+}
+
+export function reconcile(session,r,change={}){
+  if(!session?.root.charter||r.filed==null)return
+  const x=view(session,r)
+  toll(r,x.s,x.v,n=>x.api.time(n))
+  south(x,change)
+}
+export function bind(session,r){
+  if(!session.root.charter)return
+  const {applied,entered,charges,visit:v,api}=session
+  session.charterLine=(id,key,source)=>show(session,r,scenes,id,key,source)
+  session.entered=()=>{
+    entered?.()
+    reconcile(session,r)
+  }
+  session.applied=effect=>{
+    applied?.(effect)
+    reconcile(session,r,effect.set)
+  }
+  session.charges=reports=>{
+    const result=charges?.(reports)
+    if(v.here==='platform'&&reports?.some(a=>a.assaulted)&&!v.flags['line-gone']){
+      const f=v.flags
+      f['line-attack']=true
+      f['kitchen-keeper']=false
+      f['ivy-off']=!v.deaths.spoons
+      if(reports.some(a=>a.dead&&a.assaulted)&&!f['line-murder']){
+        f['line-murder']=true
+        r.events.wanted=true
+        api.note('Somebody got your face. A murder charge at the depot.')
+      }
+    }
+    return result
+  }
+}

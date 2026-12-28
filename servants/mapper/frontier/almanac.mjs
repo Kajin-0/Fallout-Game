@@ -174,7 +174,11 @@ export function checkCalendar(r,s){
   for(const [days,key] of dates)ensure((s.clockMin>=r.filed+days*DAY)===!!r.events[key],'Incorrect survey date')
   ensure(!r.events.stockUntil||time(r.events.stockUntil-7*DAY),'Invalid livestock protection')
   ensure(!r.events.trial||time(r.events.trial),'Invalid first load')
-  for(const k of ['bondedAt','growSince'])ensure(r.events[k]===undefined||time(r.events[k]),'Invalid winter order')
+  for(const k of ['bondedAt','growSince','northAt','cornAt','splitAt'])ensure(r.events[k]===undefined||time(r.events[k]),'Invalid winter order')
+  if(r.events.northAt!=null)ensure(r.events.trial<=r.events.northAt&&s.story.klamath_grain_recovered,'Missing grain contract')
+  if(r.events.northTrial)ensure(r.events.northAt===r.events.trial&&r.events.trial!=null,'Invalid first shipment')
+  if(r.events.splitAt!=null)ensure(s.story.klamath_spring_diverted&&s.story.modoc_seed_corn==='split'&&
+    s.story.modoc_freight==='trappers'&&r.events.northAt<=r.events.splitAt,'Conflicting backhaul')
   if(r.events.bondedAt!=null)ensure(r.events.trial!=null&&r.events.bondedAt>=r.events.trial&&s.story.modoc_freight==='cass','Missing backhaul')
   const lots=r.events.cured
   if(lots!=null)ensure(Number.isInteger(lots)&&lots>=0&&lots<=15&&[30,50,70,85].every((d,i)=>

@@ -1,5 +1,6 @@
 // A disposable F5 rehearsal starts at the edited map. Use the normal field
 // rules per crossing, without a live save writer or campaign-side effects.
+import {bind} from './charter/story.mjs'
 import {docket,sync} from './almanac.mjs'
 import {settlementFacts,settle} from './accrual.mjs'
 import {roadFacts,consequences} from './stops.mjs'
@@ -23,5 +24,6 @@ export function rehearsal(s){
     consequences(app,s,e)
     settle(app,s,e)
   }
+  bind(s,road)
   s.openRoad=()=>s.api.note('Field rehearsal. Use local crossings or return to World → Play saved project for road travel.')
 }

@@ -16,7 +16,7 @@ export function field(session){
     const d=root.dialogues[id],actor=source&&resident(source.id)?api.actor(source.id):null
     if(actor&&(actor.dead||actor.hostile))return back()
     const key=node||entry(session,d)
-    const line=response(session,d,key)
+    const line=d.charter&&session.charterLine?.(id,key,source)||response(session,d,key)
     const title=source?.name||(source?name(source):session.map.title)
     const options=[]
     const shut=actor&&(session.closing?.(source)||tradingHours(source,api.state.clockMin,session))

@@ -46,8 +46,9 @@ export function harvest(r,session,decision){
   }
   if(decision['m-voted']){
     if(!f['m-armed']&&['send','split'].includes(f['m-corn'])){
+      r.events.cornAt??=now
+      if(r.events.trial==null)announce(r,now,'One truck with two tonnes of the agreed corn. Ten days to the kitchen. No extra load.')
       r.events.trial??=now
-      announce(r,now,'One truck with two tonnes of the agreed corn. Ten days to the kitchen. No extra load.')
     }
     if(!f['m-armed']&&f['m-creek']&&f['m-oren-safe'])r.events['aid-modoc']=true
   }

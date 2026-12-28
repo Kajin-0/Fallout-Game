@@ -1,3 +1,5 @@
+import {bind} from './charter/story.mjs'
+import {toll} from './charter/yard.mjs'
 import {savedFrontier} from '../regional-store.mjs'
 import {supplyLines} from './winter.mjs'
 import {settle,settlementFacts} from './accrual.mjs'
@@ -144,6 +146,7 @@ function bindOrders(draw){
 function clock(now){
   if(busy||!active||active.road.filed==null)return
   const news=A.sync(active.road,now)
+  if(root.charter)toll(active.road,live.state,field?.visit||active.field?.visit,advance)
   if(!news.length&&field?.visit.here==='platform'&&now>=active.road.filed+80*A.DAY)settlementFacts(app,field)
   if(news.length){
     if(active.road.events.receipt)live.state.story.trial_tonnes=2
@@ -274,6 +277,7 @@ async function mountMap(id,restore,reentry=false,entry){
         C.volunteers(active.road,s)
         checkpoint()
       }
+      bind(s,active.road)
     }}
   const session=createSession(root,kit,frame,options)
   session.visit.minute=live.state.clockMin
