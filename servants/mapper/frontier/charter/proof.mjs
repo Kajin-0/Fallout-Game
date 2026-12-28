@@ -4,6 +4,7 @@
 import {ensure} from '../../project.mjs'
 import {integer} from '../../content.mjs'
 import {pair} from './deeds.mjs'
+import {costs,prestige} from './oath.mjs'
 
 export function districtCase(v){
   return ['map-one','map-two','map-three','case','counterfoil'].every(id=>v?.tokens[id]===1)
@@ -29,10 +30,73 @@ export function verifyCourse(record){
   if(a||b)ensure(pair(a,b)&&f['v-read']&&v.rewards['v-pulled'],'Tampered work drum')
   ensure(!!f['v-cede']===has('cede')&&!!f['v-sign']===has('sign')&&!!f['v-link']===has('link')&&
     !!f['v-jam']===has('jam')&&!!f['v-destroy']===(has('blow')||has('jam')),'Contradictory drum settings')
-  if(has('cede'))ensure(!f['pod-dead']&&!e.lienEnded&&e.hold&&!e.dispatch,'No suspended lien')
+  if(has('cede'))ensure(!f['pod-dead']&&(!e.lienEnded||f['free-pod']&&e.isolated&&e.lienEnded>=e.securedAt)&&e.hold&&!e.dispatch,'No suspended lien')
   if(f['v-destroy'])ensure(r.relays?.uplink,'Live uplink')
   if(k.folio||t.v26_halvorsen_page)ensure(has('page')&&!has('jam')&&!f.ejected&&f.page,'Missing original punch')
   if(f['return-die']||t.v26_counterfoil||k.counterfoil)ensure(districtCase(v)&&t.v26_counterfoil&&f['return-die']&&
     f['v-read']&&(f.strapped||f.ejected)&&f['v-safe'],'Missing counterfoil')
+  checkBench(record)
   if(f['route-nine'])ensure(f['brass-box']&&v.regions.letters?.visits,'No collection route')
+}
+
+// Validate what was committed, not who happens to be alive at load time.
+// A vacancy after signing does not clear the price. A stored pledge on
+// its own is not a sworn order.
+export const seats=['brass','chair','civil']
+const procedure=['A','B','C','D']
+export function checkBench(record){
+  const r=record.road,e=r.events,t=record.state.story||{},v=record.field?.visit
+  const f=v?.flags||{},k=v?.tokens||{}
+  const n=f.bells||0
+  ensure(integer(n,0,4)&&!!f.watching===!!n,'Invalid watch')
+  if(n){
+    ensure(districtCase(v)&&f['return-die']&&Number.isSafeInteger(e.bellAt)&&e.bellAt>=r.work.vault&&f.operation===f['took-1']&&
+      v.journal.bell,'Unregistered watch')
+    let when=e.bellAt
+    for(let i=1;i<=n;i++){
+      const closed=e['end-'+i]
+      ensure(procedure.includes(f['took-'+i])&&Number.isSafeInteger(closed)&&closed>=when&&closed>=e.bellAt+360*i&&
+        closed<=record.state.clockMin&&v.rewards['bell-'+i],'Invalid hour of relief')
+      when=closed
+    }
+  }
+  for(let i=n+1;i<=4;i++)ensure(!f['took-'+i]&&!e['end-'+i],'Premature bell')
+  if(f.oath||k['birth-key']||t.oath_officer){
+    ensure(n>=2&&districtCase(v)&&f.oath&&['registrar','alternate'].includes(f.officer)&&k['birth-key']===1&&
+      f.reader&&f.stairs&&!f['no-witness']&&!f.withdrawn&&!f['v-cede']&&['A','D'].includes(f.operation)&&
+      f.oath===t.witness&&f.officer===t.oath_officer&&Object.hasOwn(costs,f.oath)&&
+      costs[f.oath][1]===f.matched&&costs[f.oath][2]===t.witness_cost,'Unmatched testimony')
+    if(f.oath==='lupe')ensure(v.seen['m-lupe']&&t.crane_claim_lost,'Unmet witness')
+    if(f.oath==='ada')ensure(v.seen.ada&&t.clinic_water_lost,'No cup')
+    if(f.oath==='salma')ensure(v.seen['wash-count']&&t.salma_dispossessed,'No laundry service')
+    if(f.oath==='stark')ensure(v.seen.posting&&t.stark_relieved,'No guard testimony')
+    ensure(!!f.title===!!k.civic&&(!f.title||['lot','thirteen','chosen'].includes(f.title)&&!!t.tenant_tag),'Missing tenant tag')
+  }else ensure(!k.civic&&!t.tenant_tag,'Unsworn tag')
+  if(f.pledged)ensure(prestige(f.oath)&&seats.includes(f.pledged),'No public commitment')
+  for(const id of seats){
+    if(f['vote-'+id]==='pledge')ensure(f.pledged===id,'Multiple pledges')
+    if(f['filed-'+id])ensure(f['filed-'+id]===f['vote-'+id],'Unfiled proof')
+  }
+  if(f['floor-closed']||t.won_floor||f.majority||f.stayed){
+    ensure(n>=3&&f['floor-closed']&&f.stairs&&!!t.won_floor===!!(f.oath&&f.majority),'Vote outside hearing')
+    if(f.majority)ensure(seats.filter(q=>!!f['vote-'+q]).length>=2,'Insufficient seats')
+    if(f.stayed)ensure(t.won_floor&&e.stayAt===e['end-3']&&(!e.first||e.first>=e.stayAt),'Incorrect stay')
+  }
+  ensure(!!f.quiet===(n===4),'Unsettled mechanism')
+  if(f.quiet)ensure(e.isolated&&e.securedAt===e['end-4']&&typeof f.stop==='string'&&t.works_stopped,'No master disconnect')
+  if(f.signed||f.settlement||e.signedAt){
+    const q=v.journal.bell,code=f.settlement
+    ensure(f.signed&&v.rewards.settlement&&code===t.settlement&&f.quiet&&
+      ['open','shadow','bell','annex','chief'].includes(code)&&q.ending===code&&q.state==='done'&&
+      e.signedAt>=e.securedAt&&e.signedAt<=record.state.clockMin&&
+      !Object.values(r.sweeps).some(w=>w.state==='launched'),'Unsigned articles')
+    if(f['v-cede'])ensure(code==='shadow','Surrender is final')
+    if(f['last-pump'])ensure(code==='bell','The crew took the mill')
+    if(code==='open')ensure(t.won_floor&&k.civic&&f.volume&&f['exposed-books'],'No title to publish')
+    if(code==='shadow')ensure(f.route&&!f['exposed-books'],'No relay')
+    if(code==='annex')ensure(f.border&&f['train-called']&&f['clean-totals'],'No transfer')
+    if(code==='chief')ensure(!f.wrecked&&(f.captured||f.withdrawn||k.command&&f['v-sign']||
+      f['borrowed-key']&&f['trucks-kept']&&f['watch-pay']),'No command key')
+    if(code==='bell')ensure(f.scrapped&&f.sacrifice&&f['last-pump'],'No seizure')
+  }
 }

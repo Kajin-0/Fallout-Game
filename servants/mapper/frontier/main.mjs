@@ -115,6 +115,7 @@ function locked(){
   if(!free()||live.engaged())return 'Lose your pursuers first.'
   const r=active.road
   if(r.events.crossed&&!r.events.fitch&&field?.map.id==='scales')return 'Get past the rifles. Talk to Fitch or take the pipe gallery.'
+  if(field?.visit.flags.watching)return 'The watch has gone inside.'
   if(field?.visit.flags.purging)return 'The air test is running.'
   if(field?.visit.flags.shutters)return 'The bank shutters are down. Find a way out of the hall.'
   if(field?.visit.flags['m-dark'])return 'Settle the night watch at the dry barn before leaving Modoc.'

@@ -261,6 +261,104 @@ boot(async ctx=>{
     assert.equal(fifth.field.visit.journal.ledger.ending,'punch')
     pass('Fifth impression, Maren on independent supply, signed index still required')
   }
+  const home=async()=>{
+    await trip('reno','reno')
+    await trip('city','scales')
+    const r=await save('west')
+    assert(r.state.story.v26_counterfoil&&r.road.events.fitch)
+  }
+  const gate=async()=>{
+    await exit('stones')
+    await use('part-board','#guards','Who’s on','Walk away')
+    await use('part-place','pens','#winter-crew','Go back','Walk away')
+    await use('part-grille','lose the line','Cut it.','Leave')
+    await save('perimeter')
+  }
+  const gateA=async()=>{
+    await use('part-gate','Who can','Freed workers','Niles','Back to','#pledges','soup pails','Leave')
+    await exit('heels')
+    const trial=await save('same-floor')
+    assert.equal(trial.field.visit.flags.bells,1)
+    await show('sale-again')
+  }
+  const pen=async()=>{
+    await io.use('part-at-chamber-relay')
+    await io.pick('Seat the cylinder')
+    await io.pick('Lupe')
+    await io.pick('Compare')
+    await show('cost')
+    await io.pick('Turn the key')
+    const quiet=await io.f.evaluate(()=>({music:audio.inConversation,paused:document.querySelector('.choices').inert}))
+    assert.deepEqual(quiet,{music:true,paused:true})
+    assert(await io.f.evaluate(()=>!document.getElementById('clockCurtain21')?.getAnimations().length))
+    await show('name')
+    await io.wait(()=>!document.querySelector('.choices').inert)
+    assert.match(await io.f.locator('.th-npc').innerText(),/Crane farm/)
+    await show('struck')
+    await io.pick('Take the brass key')
+    await io.pick('Thirteen.')
+    await io.pick('Leave')
+    await io.idle()
+    const oath=await save('thumb')
+    assert(oath.state.story.crane_claim_lost&&oath.field.visit.tokens.civic)
+    assert.equal(oath.field.visit.flags.oath,'lupe')
+    pass('Willing witness, birth entry and theft of the farm. Silence while the pen moves.')
+  }
+  const floor=async()=>{
+    await use('seat-civil','bind this seat','Leave')
+    await use('seat-brass','File the assay','Leave')
+    await use('seat-chair','exemption','Leave')
+    await exit('salver')
+    await use('part-gate','pledged','Leave')
+    await exit('heels')
+    await use('part-at-auction-lectern','#roll','Call the roll','Leave')
+    const count=await save('floor')
+    await show('watch')
+    assert(count.road.events.hold&&!count.road.events.dispatch&&count.state.story.won_floor)
+    assert.equal(count.state.clockMin-count.road.events.bellAt,1080)
+    await exit('salver')
+    await save('balcony')
+    pass('Three seats, no dispatch on the third bell. The pledged crew holds the brake.')
+  }
+  const credits=async ending=>{
+    const labels=[]
+    for(let i=1;i<=17;i++){
+      const pane=io.f.locator('#modal.closing06')
+      await pane.waitFor({state:'visible',timeout:6200})
+      const text=await pane.innerText()
+      const name=await pane.locator('h2').innerText()
+      if(!labels.length)assert.equal(name.toLowerCase(),ending.toLowerCase())
+      if(text.includes('Close the book')){
+        await show('credits')
+        await io.pick('Close the book')
+        break
+      }
+      labels.push(name)
+      if(i<=2||i===12)await show('plate-'+i)
+      await io.pick(text.includes('Credits.')?'Credits.':'Continue.')
+    }
+    assert(labels.length>=12&&labels.length<=16)
+    assert.equal(labels.at(-1).toLowerCase(),'highway 95')
+    await io.idle()
+    const settled=await save('done')
+    assert(settled.field.visit.flags.signed&&settled.road.events.isolated)
+    pass('Last action through credits: '+ending,{labels,day:(settled.state.clockMin-settled.road.filed)/1440})
+  }
+  const table=async()=>{
+    await use('part-phone','Spread','short ration','Walk away')
+    await use('part-meal','Pin the breaker','Go back through')
+    await exit('heels')
+    const q=await save('book')
+    assert.equal(q.road.events.securedAt-q.road.events.bellAt,1440)
+    assert(!q.field.visit.flags.converted)
+  }
+  const volume=async()=>{
+    await io.use('part-at-auction-lectern')
+    await io.pick('Pick up the first')
+    await show('outside')
+    await io.pick('Keep walking')
+    await credits('The Open Ledger')
+  }
   try{
     if(process.argv[3]){
       await p.locator('#starting').waitFor({state:'hidden',timeout:65000})
@@ -286,6 +384,13 @@ boot(async ctx=>{
     if(record.field.visit.here==='mortgage')await legacy()
     if(record.field.visit.here==='overseer')await ledger()
     if(record.field.visit.here==='refuge')await out()
+    if(record.field.visit.here==='snow-road'&&record.field.visit.tokens.counterfoil)await home()
+    if(record.field.visit.here==='scales'&&record.field.visit.tokens.counterfoil)await gate()
+    if(record.field.visit.here==='stones')await gateA()
+    if(record.field.visit.here==='heels'&&record.field.visit.flags.bells===1)await pen()
+    if(record.field.visit.here==='heels'&&record.field.visit.flags.bells===2)await floor()
+    if(record.field.visit.here==='salver'&&record.field.visit.flags.bells===3)await table()
+    if(record.field.visit.here==='heels'&&record.field.visit.flags.quiet)await volume()
   }catch(error){
     if(io)console.error('Field',JSON.stringify(await io.read()).slice(-1690))
     await show('last')

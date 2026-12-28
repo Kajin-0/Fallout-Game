@@ -513,6 +513,43 @@
         spawnFloat16(player,'−'+n+' HP','damage');update((trap?'The trap goes off! ':'')+state.hp+' HP left.');
       },
       barter:(id,actor,back)=>openBarter21(id,back,{actor}),
+      plate:(still,choices)=>{
+        // Existing player dialog, a single scene and subtitles. Portable
+        // copies have contact stills from their own maps. A rehearsal
+        // with no photo archive can always show the current location.
+        const local=document.head.dataset.stills==='1'&&/^[a-z0-9-]+$/.test(still.map);
+        show('Servants of the Gate',escape(still.title),'',
+          choices.map(([label,...args])=>[escape(label),...args]),
+          '<img alt="" style="display:block;margin:auto;width:100%;max-height:39vh;object-fit:contain;filter:sepia(.3)"><p>'+escape(still.copy).replaceAll('\\n','<br>')+'</p>','closing06');
+        const img=modal.querySelector('.body img');
+        img.src=local?'mapper/album/'+still.map+'.jpg':document.getElementById('plate').src;
+        if(!reduced)img.animate([{opacity:.16},{opacity:1}],{duration:480});
+      },
+      pen:()=>{
+        const row=modal.querySelector('.choices');
+        if(!row)return;
+        document.getElementById('clockCurtain21')?.getAnimations().forEach(a=>a.cancel());
+        audio.silenceScore(true);
+        row.inert=true;
+        row.style.visibility='hidden';
+        // Let the admission land without a response prompt. No second
+        // dialogue, sound, automatic selection or change to world time.
+        const copy=modal.querySelector('.th-npc');
+        const lines=copy.innerText.split(/\\n+/);
+        // Ink, then the price. Keep the whole paragraph in Review.
+        const linesMs=2160;
+        const stroke=i=>{
+          if(!modal.open||!row.isConnected)return;
+          if(i<lines.length){
+            copy.textContent=lines[i];copy.scrollTop=0;
+            return setTimeout(()=>stroke(i+1),linesMs);
+          }
+          row.inert=false;
+          row.style.visibility='';
+          row.querySelector('button')?.focus({preventScroll:true});
+        };
+        stroke(0);
+      },
       extract:()=>{
         if(!session?.visit.flags['rescue-pending']||modal.open||motion20||player.moving||state.combat?.action)return false;
         if(inBattle())leaveBattle('The sled closes around you.');

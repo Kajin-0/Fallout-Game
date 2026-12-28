@@ -25,7 +25,7 @@ export const stages={
 // boundary is the hard stop. Cutouts and walls break the actual route.
 export function interior(root,reg,site,id,title,material,level,plan,shape){
   const [u,v,w,d]=plan
-  const b=street(root,reg,site,id,title,{inside:true,level,w:2480,h:1540,main:9,surface:material==='adit'?'sub':'apron'})
+  const b=street(root,reg,site,id,title,{field:true,inside:true,level,w:2480,h:1540,main:9,surface:material==='adit'?'sub':'apron'})
   const [back,side,a,z,c]=stages[material]
   const along=(proto,size)=>repeat(proto,Math.floor(size/reg.get(proto).span+.001))
   cut(b,shape||[[u,v],[u+w,v],[u+w,v+d],[u,v+d]])
@@ -107,7 +107,7 @@ export function quarter(root,reg,site,link){
     return tools(interior(root,reg,site,id,title,skin,level,rectangle,outline))
   }
   function lane(id,title,district){
-    return tools(street(root,reg,site,id,title,district))
+    return tools(street(root,reg,site,id,title,{...district,field:true}))
   }
   function tools(b){
     b.talk=(...args)=>person(root,b,...args)

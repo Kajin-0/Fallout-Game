@@ -27,9 +27,10 @@ export function cut(b,shape){
 }
 export function street(root,reg,site,id,title,settings={}){
   const {level=0,w=3408,h=1952,surface='gravel',main=12,cross=4,half=1,avenue=1,via='both',spur='both',inside=level<0}=settings
-  const b=site==='city'?plot(reg,id,title,w,h,level):ward(root,reg,site,id,title,w,h,level)
+  const civic=site==='city'&&!settings.field
+  const b=civic?plot(reg,id,title,w,h,level):ward(root,reg,site,id,title,w,h,level)
   const m=b.m
-  if(site==='city')root.maps.push(m)
+  if(civic)root.maps.push(m)
   m.indoor=inside
   m.lighting=true
   if(boundaries[id])cut(b,boundaries[id])

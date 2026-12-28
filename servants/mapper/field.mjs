@@ -39,11 +39,13 @@ export function field(session){
       },'',c.trade?'barter':''])
     }
     if(!options.length)options.push(['Leave.',back])
+    if(line.plate&&api.plate)return api.plate(line.plate,options)
     const timed=line.choices.some(c=>c.apply?.minutes>=1440&&matches(session,c.when))
     const notice=timed?'Clock before work · '+api.clock()+'\n\n':''
     const shift=actor&&currentShift(source,api.state.clockMin,session)
     const greeting=!node&&actor&&(session.account?.(source)||(present(actor,shift,session.zone.mapper.scene)?shift?.line:''))
     api.show(actor?session.map.title+'  /  '+(source.role||'Local'):session.map.title,title,text(shut,greeting,notice+line.text),options,'dialogue',undefined,actor)
+    if(line.pen)api.pen?.()
   }
   function trade(a,done=back){
     const shut=session.closing?.(a)||tradingHours(a,api.state.clockMin,session)

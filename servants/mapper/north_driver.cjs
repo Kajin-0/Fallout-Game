@@ -21,7 +21,8 @@ function north(ctx,page=ctx.p,track=console.log){
     const saved=k=>JSON.parse(localStorage.getItem(k))
     const last=(await p.evaluate(saved,id))?.updated||0
     await key('F6')
-    await p.waitForFunction(([key,t])=>JSON.parse(localStorage.getItem(key))?.updated>t,[id,last],{timeout:7500})
+    try{await p.waitForFunction(([key,t])=>JSON.parse(localStorage.getItem(key))?.updated>t,[id,last],{timeout:7500})}
+    catch(error){throw Error(tag+' · '+await p.locator('#notice').textContent(),{cause:error})}
     const r=await p.evaluate(saved,id)
     if(tag)require('node:fs').writeFileSync(file(tag+'.frontier.json'),JSON.stringify(r))
     return r

@@ -1,3 +1,9 @@
+import {gates,order} from './gate.mjs'
+import {bench,charges} from './oath.mjs'
+import {updateWatch} from './watch.mjs'
+import {portions} from './portion.mjs'
+import {settlementScenes,consent,desk,kitchen,train} from './settle.mjs'
+import {after as sequence} from './plates.mjs'
 import {admissions} from './admissions.mjs'
 import {deeds,recordPapers,breathe} from './deeds.mjs'
 import {escrow,finishNight} from './escrow.mjs'
@@ -11,6 +17,8 @@ import {announce} from '../almanac.mjs'
 // This table is shared by real campaign visits and isolated Mapper previews.
 // No access to a console, route picker, character template or second wallet.
 export const scenes={
+  ...gates,...bench,
+  ...portions,...settlementScenes,
   ...gold,...yard,...streetlife,...escrow,...admissions,...deeds,
   'r-haul':({f,e})=>close(f.weighed&&e.cass?'The driver leaves a place for you on the southern trucks.':
     'Cassidy Caravans buys by weight. You can try the scale at the boarding ramp without buying a ticket.')
@@ -63,12 +71,26 @@ export function reconcile(session,r,change={}){
   south(x,change)
   finishNight(x,change)
   recordPapers(x,change)
+  consent(x,change)
+  order(x,change)
+  charges(x,change)
+  updateWatch(x,change)
 }
 export function bind(session,r){
   if(!session.root.charter)return
   const {applied,entered,charges,visit:v,api}=session
   session.chamberTime=breathe(session,r)
-  session.charterLine=(id,key,source)=>show(session,r,scenes,id,key,source)
+  session.charterLine=(id,key,source)=>{
+    if(v.flags.signed)return sequence(view(session,r),key)
+    if(v.flags.quiet){
+      const reuse={'heels-at-auction-lectern':desk,'seat-tally':desk,'salver-meal':kitchen,'stones-gate':train}[id]
+      if(reuse){
+        const line=reuse(view(session,r),key)
+        if(line)return line
+      }
+    }
+    return show(session,r,scenes,id,key,source)
+  }
   session.entered=()=>{
     entered?.()
     reconcile(session,r)
