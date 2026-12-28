@@ -131,7 +131,7 @@ export function zoneFor(scene,visual,art) {
     m.reveal=visual.reveal
     m.lighting=activeLight(scene)
     if(map.watch)m.nightCover=target=>nightCover(scene,target,m.ambient?.())
-    if(visual.base.underlay)m.underlay=visual.base.underlay
+    if(visual.base?.underlay)m.underlay=visual.base.underlay
     m.enqueue=(list,ctx,hero,dt,frame)=>{
       m.frame=frame
       visual.enqueue(list,ctx,hero,dt,false,frame,m.ambient?.().flags||null)
