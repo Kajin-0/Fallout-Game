@@ -3,12 +3,14 @@ const path=require('node:path')
 const {boot}=require('./checks.cjs')
 const compass=require('./survey_driver.cjs')
 boot(async ctx=>{
-  const {pass,assert,open,url,snap}=ctx
+  const {pass,assert,open,snap}=ctx
   for(const [file,lane,dest,names] of [
     ['yard','square','square',['square']],['modoc','barn','barn',['barn','scale']]
   ]){
     const p=file==='yard'?ctx.p:await open({viewport:{width:1180,height:720}})
-    if(p!==ctx.p)await p.goto(new URL('frontier.html',url).href)
+    // The second viewport needs the same edition as the first. Loading the
+    // fallback here rejects an F05 save before the Modoc check can run.
+    if(p!==ctx.p)await p.goto(ctx.p.url())
     const d=compass({...ctx,p})
     await d.importing(path.join(process.argv[3],file+'.frontier.json'))
     const g=await d.field()

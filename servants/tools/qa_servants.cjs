@@ -377,7 +377,8 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.waitForFunction(()=>!modal.open);
   ok(await ev(()=>state.bag.pistol===1&&!state.rounds&&state.bag.ammo===2),'Claim empty pistol and two rounds after work');
 
-  // Verify Fallout 2 dialogue rules: opaque uniform CRT choices (zero transparent / gold spoiler buttons), zero [Skill %] brackets, and hidden skill gating!
+  // The shared console paints one opaque CRT behind all transparent
+  // rows. A passing skill may expose a line, never a gold hint button.
   const f2Dlg = await ev(() => {
     const prevCH = state.profile.charisma, prevTags = [...(state.profile.tags || [])], prevArmor = state.armor, prevAcc = state.story.annexAccess, prevCard = state.bag.annexCard;
     state.armor = null; state.story.annexAccess = false; delete state.bag.annexCard;
@@ -385,10 +386,24 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     state.profile.tags = prevTags.filter(t => t !== 'speech');
     talk(); // Gate Guard Vance with low Speech/Charisma -> bluff option MUST be hidden!
     const lowTexts = [...pane.querySelectorAll('.choices button')].map(b => b.textContent);
-    const bg = getComputedStyle(pane.querySelector('.choices button')).backgroundColor;
+    const readable=()=>{
+      const screen=pane.querySelector('.th-stage');
+      const choices=screen?.querySelectorAll('.choices button');
+      if(!choices?.length||!screen.querySelector('.th-frame'))return false;
+      const surface=getComputedStyle(screen);
+      return surface.backgroundColor==='rgb(10, 11, 9)'&&surface.opacity==='1'&&
+        [...choices].every(row=>{
+          const ink=getComputedStyle(row);
+          return ink.fontFamily.includes('CRT')&&ink.opacity==='1'&&row.offsetHeight>0&&
+            (row.matches(':hover,:focus-visible')?ink.color==='rgb(235, 255, 201)':
+              ink.backgroundColor==='rgba(0, 0, 0, 0)'&&ink.color==='rgb(72, 242, 52)');
+        });
+    };
+    const lowCRT=readable();
     state.profile.charisma = 7;
     talk(); // High Charisma / Speech -> bluff option appears cleanly WITHOUT [Speech %] brackets!
     const hiTexts = [...pane.querySelectorAll('.choices button')].map(b => b.textContent);
+    const hiCRT=readable();
     state.profile.charisma = prevCH; state.profile.tags = prevTags; state.armor = prevArmor; state.story.annexAccess = prevAcc;
     if (prevCard) state.bag.annexCard = prevCard;
     hide();
@@ -396,11 +411,11 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
       lowHasBluff: lowTexts.some(t => t.includes('Utility maintenance detail')),
       hiHasBluff: hiTexts.some(t => t.includes('Utility maintenance detail')),
       anyBrackets: hiTexts.some(t => /\[\w+.*%\]/.test(t)),
-      bgOpaque: bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent'
+      lowCRT,hiCRT
     };
   });
-  ok(!f2Dlg.lowHasBluff && f2Dlg.hiHasBluff && !f2Dlg.anyBrackets && f2Dlg.bgOpaque,
-    'Authentic Fallout 2 hidden skill gating, zero [Skill %] brackets, opaque CRT dialogue buttons: ' + JSON.stringify(f2Dlg));
+  ok(!f2Dlg.lowHasBluff && f2Dlg.hiHasBluff && !f2Dlg.anyBrackets && f2Dlg.lowCRT && f2Dlg.hiCRT,
+    'Authentic Fallout 2 hidden skill gating, zero [Skill %] brackets, uniform choices on the opaque CRT: ' + JSON.stringify(f2Dlg));
 
   await key('p');
   await p.waitForFunction(() => modal.open && /Servants of the Gate/i.test(pane.textContent));
@@ -2812,16 +2827,26 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
       pane.textContent.includes('Northern Reclamation District') &&
       pane.textContent.includes('Day 30') &&
       pane.textContent.includes('Day 45') &&
-      pane.textContent.includes('72-day sabotage ceiling') &&
+      pane.textContent.includes('67-day release ceiling') &&
+      !pane.textContent.includes('72-day') &&
       pane.textContent.includes('birth name') &&
       pane.textContent.includes('District Registrar') &&
       pane.textContent.includes('amended certificates') &&
       pane.textContent.includes('Clara Penn') &&
       pane.textContent.includes('VAULT 26');
     hide();
+    // Rev 15 moves BOTH dates up five days after a scandal. Keep a
+    // non-scandal control so a global replacement cannot pass.
+    state.story.act1Outcome = 'reformist';
+    checkZoneExitAccess({ kind: 'world' });
+    const ordinaryCeiling = modal.open &&
+      pane.textContent.includes('60-Day Probate & Annexation Clock') &&
+      pane.textContent.includes('72-day release ceiling') &&
+      !pane.textContent.includes('67-day');
+    hide();
 
     return {
-      freeHexWhileWalking, hiddenMidWalkOnRightClick, singleHexWhileIdle,
+      ordinaryCeiling, freeHexWhileWalking, hiddenMidWalkOnRightClick, singleHexWhileIdle,
       courtyardPropsVisible, bountyStandingOrderLore,
       valerieRecorded, exitCombatStarted, exitGuardsHostile, exitCitizensFleeing,
       joraRecorded, joraDeadInStacks, stacksHostileOnExit, stacksExitCombat, stacksBystandersFleeing,

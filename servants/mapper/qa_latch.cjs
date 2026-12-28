@@ -8,14 +8,17 @@ boot(async ctx=>{
   const io=await resume(saved)
   ctx.assert.equal((await io.read()).id,'bh-gate')
   ctx.assert.equal((await read()).road.known.hills,true)
-  ctx.assert.ok(await io.f.evaluate(()=>{
+  ctx.assert.ok(await io.f.evaluate(f06=>{
     const objects=mapperSession.map.objects
+    // F06 adds a bell wire on the same solid cart. Its only use is Traps.
+    const cart=objects.find(o=>o.id==='bh-cart')
     return !window.SERVANTS_TALKING_HEADS?.['bh-latch'] &&
       !objects.some(o=>o.id==='bh-latch'||o.landmark==='Latch') &&
-      objects.some(o=>o.id==='bh-cart'&&!o.action) &&
+      cart?.proto==='cart' && cart.channels?.shot &&
+      (f06?cart.action?.skill==='traps' && cart.action.dialogue==='job-bh-gate-bh-cart':!cart.action) &&
       objects.some(o=>o.id==='bh-crate'&&o.action?.regional==='freight')
-  }))
+  },process.env.GATE_F06_TEST==='1'))
   await io.click('part-bh-crate')
   await ctx.p.locator('#road').waitFor({state:'visible',timeout:10000})
   ctx.pass('Broken Hills reload and caravan access without the scout')
-},entry+'&f05=1')
+},entry+(process.env.GATE_F06_TEST==='1'?'&f06=1':'&f05=1'))
