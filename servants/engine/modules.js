@@ -6663,7 +6663,7 @@ function prepareTexture(img,h) {
 function renderScene16(dt=0){
  if(pack18&&modal.open)return;
  if(!art.cast||!state.combat||!player)return;
- ctx.clearRect(0,0,1672,941);
+ ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
  gatePoses.clear();ctx.imageSmoothingQuality="medium";
  if(state.room){
    ctx.globalCompositeOperation='lighter';

@@ -424,7 +424,16 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     // Behind the existing action surfaces and the actors, including in the
     // original yard. The movement cursor passes straight through scenery.
     for(const item of window.DistrictDetails?.places.get(z.id)||[])addEntry(item.id,item,'prop');
-    if(!isCustomZone())return;
+    if(!isCustomZone()){
+      // The opening cast still uses its own interaction router. Only
+      // Mapper doors in the receiving office need district markers.
+      if(z.id==='processingGate'&&z.mapper){
+        for(const [id,item] of Object.entries(z.zoneProps||{})){
+          if(z.mapper.scene.ids.get(item.subject)?.o.door)addEntry(id,item,'prop');
+        }
+      }
+      return;
+    }
     if(z.dogStops && state.dog){
       addEntry('yardDog',state.dog,'actor');
       yardDog.marker(zoneMarkers.at(-1).el);

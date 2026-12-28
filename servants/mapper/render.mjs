@@ -270,9 +270,14 @@ export function floor(scene,art,rows=floorPass(scene,art)){
   do{next=rows.next()}while(!next.done)
   return next.value
 }
+// These two native maps borrow reviewed survey cuts at native scale.
+// Keep the historic door strips and projection confined to survey maps.
+const printWard=map=>!map.survey&&['processingGate','stacksTenements'].includes(map.district)
+
 export function* floorPass(scene, art, edgeMask, onGround) {
   if(scene.map.survey)return surveyFloor(scene,art)
   const {map}=scene
+  const prints=printWard(map)
   const bg=surface(map.width,map.height), g=bg.getContext('2d')
   g.fillStyle='#46392d'
   g.fillRect(0,0,map.width,map.height)
@@ -287,7 +292,7 @@ export function* floorPass(scene, art, edgeMask, onGround) {
       g.globalAlpha=soil[1]
       tile(g,bank(brush,map,u,v,soil[0],a.image),p)
       g.globalAlpha=1
-    }else tile(g,a.blend || a.image,p)
+    }else tile(g,prints&&a.city || a.blend || a.image,p)
     if(++batch%32===0)yield
   }
   // Subterranean maps expose only the excavated floor. Keep a small,
@@ -587,7 +592,7 @@ export function artwork(scene,art,previous) {
   // A map may exchange two pieces on the same switch. When an author
   // hasn't picked a state, show the original and suppress its replacement.
   const counterparts=new Set(scene.groundObjects.filter(e=>e.o.effectUnless).map(e=>e.o.effectUnless))
-  const classic=citySurvey(scene.map)
+  const classic=citySurvey(scene.map), prints=classic||printWard(scene.map)
   const slides=previous?.slides||new Map()
   function slide(e){
     const leaf=art.get(e.p.id)?.travel
@@ -646,7 +651,7 @@ export function artwork(scene,art,previous) {
           continue
         }
       }
-      list.push({y,entry:e,draw:()=>drawPiece(g,e,art,cut,opacity,phase,mask,classic)})
+      list.push({y,entry:e,draw:()=>drawPiece(g,e,art,cut,opacity,phase,mask,prints)})
     }
     for (const [id,roof] of roofs) {
       if(frame&&(roof.x+(roof.w??roof.top.width)<frame.x||roof.y+(roof.h??roof.top.height)<frame.y||roof.x>frame.r||roof.y>frame.b))continue
