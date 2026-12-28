@@ -22,8 +22,15 @@ field(async({page,still,save,args})=>{
  if(control){
   assert(await page.evaluate(()=>{document.querySelector('#practicePanel')?.remove();return window.practiceIsolated===true}));
  }
- const ids=which.split(',').map(Number);
- for(const actor of chars.split(','))for(const j of ids)for(const d of Array.from(process.env.DIRS??String(j%6),Number)){
+ const ids=which.split(',').map(Number),roster=chars.split(',');
+ // The proximity fidget shares a clock across encounters on the same
+ // page. A repeated cast must replay a control of the same length and
+ // order. Retain every cue, including ones immediately before combat.
+ const series=roster.length>1;
+ if(control&&series)assert.equal(control.length,
+  roster.length*ids.length*(process.env.DIRS?.length??1),
+  'Record the full roster on the control page before comparing it');
+ for(const actor of roster)for(const j of ids)for(const d of Array.from(process.env.DIRS??String(j%6),Number)){
   const [id,mode,goal]=trials[j],standing=process.env.STANDING==='1';
   const expected=standing&&id==='smg10'&&mode===3?'smg10/FireHigh':goal;
   const settings={standing,skin:'Vault',d,hz,id,mode,capture,look:'',seed:.08,body:control?actor:null,fieldTest:true};
@@ -40,7 +47,9 @@ field(async({page,still,save,args})=>{
   assert.equal(q.contact[0][1],q.contact[0][2]);
   assert(q.contact[0][3]);
   if(!control)continue;
-  const previous=control.find(x=>x.case[0]===j&&x.case[1]===d);
+  const previous=series?control[rows.length-1]:control.find(x=>x.case[0]===j&&x.case[1]===d);
+  assert.deepEqual(previous.case,row.case);
+  if(series)assert.equal(previous.actor,actor);
   assert.deepEqual(q,previous.rules,'Rules changed '+actor+' '+id);
   assert.equal(row.effects.length,previous.effects.length);
   assert.equal(row.flight.length,previous.flight.length);
