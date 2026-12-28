@@ -9,7 +9,7 @@ import {compose} from './frontier/world.mjs'
 import {settlements} from './frontier/districts/settlements.mjs'
 import {extend} from './frontier/charter/index.mjs'
 import {screens} from './crosschecks.mjs'
-import {destination} from './zone.mjs'
+import {destination,passingPlace} from './zone.mjs'
 
 const base=W.prototypes(JSON.parse(readFileSync(process.argv[2]+'/catalog.json')))
 const dry=X.decode(readFileSync(new URL('dry-wells.json',import.meta.url),'utf8'),base)
@@ -17,6 +17,29 @@ const root=settlements(compose(dry,base),base)
 const prior=new Map(root.maps.map(m=>[m.id,JSON.stringify(m)]))
 extend(root,base)
 const reg=X.registry(base,root)
+// At the union card table the original following distance put Mort in the
+// one usable doorway. Both sides of the door are walkable in the same
+// scene. The only thing that should move is the active follower.
+{
+  const m=X.page(root,'minutes'),s=W.compile(m,reg),yieldTo=passingPlace(s)
+  const cell=(a,b)=>s.at(W.hex(m,a,b))
+  const leader=cell(25,11),door=cell(25,13)
+  const exit=cell(...m.exits.find(e=>e.id==='to-dressings').cell)
+  const held=m.actors
+  const way=point=>W.route(leader,exit,{occupied:W.occupancy(s,[...held,point])})
+  const range=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.32)/W.HEX.dx
+  assert.equal(way(door),null)
+  for(const gap of [1.1,1.9,2.8]){
+    const target=yieldTo(door,leader,gap,()=>true,range,()=>[...held,door])
+    assert(door.near.includes(target)&&!s.trace(door,target,'move'))
+    assert.equal(way(target).length,27)
+    assert.equal(yieldTo(target,leader,gap,()=>true,range,()=>[...held,target]),undefined)
+    // Neither an oncoming actor nor a reserved destination may be ignored.
+    assert.equal(yieldTo(door,leader,gap,()=>true,range,()=>[...door.near]),undefined)
+    assert.equal(yieldTo(door,leader,gap,()=>false,range,()=>[]),undefined)
+  }
+  console.log('PASS Gecko card room and occupied return, three spacings')
+}
 const newcomers=root.maps.filter(m=>!prior.has(m.id))
 const rng=mix(227406)
 const addresses=new Set(),pairs=new Set()

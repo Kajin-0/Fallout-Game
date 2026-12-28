@@ -4014,10 +4014,14 @@ function tickCompanionFollow2274(dt){
   // The other side of a wall can be within the normal stopping distance.
   // Recover the actual lane to the leader without changing walk timing.
   const turn=!step&&mapper?.followCorners&&mapper.trace(cp,player,'move');
-  if(!step&&(turn||localRange(cp,player)>gap+(cp.movingPose ? .18 : 1.05))){
+  // When both stop at a bottleneck leave the walking lane clear, using
+  // the same occupied hexes and the same stride as the rest of the walk.
+  const aside=!step&&!turn&&!player.moving&&mapper?.followCorners&&
+    mapper.passingPlace?.(cp,player,gap,freeGround,localRange,mapper.actors);
+  if(!step&&(aside||turn||localRange(cp,player)>gap+(cp.movingPose ? .18 : 1.05))){
     // Stay on this graph until stopped. Switching back to crow-flight
     // scoring on the jamb made the follower alternate between two cells.
-    const path=mapper?.followCorners?mapper.path(mapper.scene.at(cp),player.cell):
+    const path=aside?[aside]:mapper?.followCorners?mapper.path(mapper.scene.at(cp),player.cell):
       groundPaths(cp,24,(p,n)=>-Math.abs(localRange(p,player)-gap)-n*.018);
     if(path.length){
       const {x,y}=path[0];

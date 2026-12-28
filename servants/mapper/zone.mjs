@@ -68,6 +68,49 @@ export function actorSource(a){
     }}
 }
 
+// A follower may finish a stride in a single-file doorway even though
+// there is room to stand beside it. Test the floor graph, not a roof or
+// a painted jamb. Cache only the topology, never the people or orders.
+export function passingPlace(scene){
+  const exits=new Set((scene.map.exits||[]).map(e=>scene.at(W.hex(scene.map,...e.cell))))
+  const cuts=new Map()
+  const mustClear=c=>{
+    if(exits.has(c))return true
+    if(!cuts.has(c)){
+      const [first,...rest]=c.near
+      // Usually the neighbors already form a ring. Only explore beyond
+      // it where a wall or a turn could really disconnect them.
+      const other=rest.filter(n=>!first.near.includes(n))
+      let separates=false
+      if(other.length){
+        const near=W.paths(first,{blocked:c,limit:3}).prev
+        if(other.some(n=>!near.has(n))){
+          const all=W.paths(first,{blocked:c}).prev
+          separates=other.some(n=>!all.has(n))
+        }
+      }
+      cuts.set(c,separates)
+    }
+    return cuts.get(c)
+  }
+  return (cp,leader,gap,clear,range,actors)=>{
+    const from=scene.at(cp)
+    if(!from||!mustClear(from))return
+    const held=W.occupancy(scene,actors())
+    // Stay on the leader's side and within stopping distance. Otherwise
+    // the next ordinary follow tick would pull us right back into the gap.
+    let pocket,best=Infinity
+    for(const c of from.near){
+      const distance=range(c,leader)
+      if(distance<=.62||distance>gap+.18||held.has(c)||mustClear(c)||!clear(c,cp)||
+         scene.trace(cp,c,'move')||scene.trace(c,leader,'move'))continue
+      const delta=Math.abs(distance-gap)
+      if(delta<best){pocket=c;best=delta}
+    }
+    return pocket
+  }
+}
+
 export function zoneFor(scene,visual,art) {
   const {map}=scene
   const zone={
@@ -81,6 +124,7 @@ export function zoneFor(scene,visual,art) {
   function refresh(){
     m.cells=map.spatial?scene.allCells:scene.cells
     m.scene=scene
+    if(map.spatial)m.passingPlace=passingPlace(scene)
     m.reveal=visual.reveal
     m.lighting=activeLight(scene)
     if(map.watch)m.nightCover=target=>nightCover(scene,target,m.ambient?.())

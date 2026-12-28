@@ -64,6 +64,42 @@ const exercise=({id,index})=>{
 boot(async ctx=>{
   const {site,resume}=await studio(ctx)
   const {assert,file,pass}=ctx
+  // A real F05 stop at the card table left Mort across the only door.
+  // Reflect the exact cell pair here and test the live follow tick,
+  // including Wait, before the separate long-bend samples.
+  const table=await site('minutes','gecko')
+  const kept=await table.f.evaluate(()=>{
+    const m=mapperSession.zone.mapper,z=m.scene
+    const cell=(i,j)=>z.cells.find(c=>c.col===i&&c.row===j)
+    const [i,j]=z.map.exits.find(e=>e.id==='to-dressings').cell
+    const to=cell(i,j),from=cell(25,11),door=cell(25,13)
+    const prev=state.companion,old={x:player.x,y:player.y,cell:player.cell}
+    const check=[]
+    try{
+      Object.assign(player,{x:from.x,y:from.y,cell:from})
+      for(const distance of ['close','normal','far']){
+        const cp=state.companion={id:'g-mort',hp:20,zoneId:ACTIVE_ZONE_ID,movingPose:0,
+          cell:door,x:door.x,y:door.y,waitingZone:ACTIVE_ZONE_ID,distance}
+        tickCompanionFollow2274(.08)
+        if(cp.cell!==door||m.path(from,to).length||cp.movingPose)throw Error('Unfaithful door fixture')
+        cp.waitingZone=null
+        let strides=0
+        for(let i=0;i<60;i++){
+          const fromStep={x:cp.x,y:cp.y}
+          tickCompanionFollow2274(.05)
+          if(m.trace(fromStep,cp,'move')||localRange(cp,player)<=.62||
+            Math.hypot(cp.x-fromStep.x,(cp.y-fromStep.y)*Math.sqrt(.75)*HEX_DX/HEX_DY)>HEX_DX*.05/.55+.001)
+            throw Error('Skipped a foot plant')
+          if(cp.movingPose&&!followSteps.has(cp))strides++
+        }
+        if(cp.movingPose||strides!==1||!door.near.includes(cp.cell)||m.path(from,to).length!==27)
+          throw Error('No clear exit with '+distance+' spacing after '+strides+' steps')
+        check.push([distance,cp.cell.col,cp.cell.row])
+      }
+    }finally{Object.assign(player,old);state.companion=prev}
+    return check
+  })
+  pass('Mort waits on order, then clears the only door with one stride',kept)
   let rows=[],index=0
   for(const [id,town] of Object.entries(places)){
     const io=await site(id,town)
