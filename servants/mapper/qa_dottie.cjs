@@ -16,6 +16,18 @@ boot(async ctx=>{
  console.log(await info());await ctx.snap('Dottie-InGame')
  await spoken(f,'g-dottie','paint',.3)
  await f.waitForFunction(()=>document.querySelector('[data-th-idle]')?.currentTime>.1)
+ const listening=await f.evaluate(async()=>{
+   const source=window.SERVANTS_TALKING_HEADS['g-dottie'].idle
+   const video=document.querySelector('[data-th-idle]')
+   if(!video||!source||video.getAttribute('src')!==source)return false
+   if(!source.startsWith('data:video/mp4;base64,'))return video.src.endsWith('/dottie-private/idle.mp4')
+   const bytes=Uint8Array.from(atob(source.split(',')[1]),c=>c.charCodeAt(0))
+   const hash=await crypto.subtle.digest('SHA-256',bytes)
+   return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')
+ })
+ ctx.assert(listening,'Expected the registered listening loop')
+ if(process.env.GATE_IDLE_SHA256)ctx.assert.equal(listening,process.env.GATE_IDLE_SHA256)
+ await ctx.snap('Dottie-Listening')
  console.log('idle',await info())
  await f.locator('.th-review').click()
  await f.waitForFunction(()=>document.querySelector('[data-th-video]')?.currentTime>.1 && document.querySelector('[data-th-video]').currentTime<2)
@@ -36,7 +48,7 @@ boot(async ctx=>{
  await f.waitForFunction(()=>document.querySelector('[data-th-idle]')?.currentTime>.1)
  for(let k=0;k<2;k++){
    await f.evaluate(()=>{const v=document.querySelector('[data-th-idle]');v.currentTime=v.duration-.3})
-   await f.waitForFunction(()=>{const v=document.querySelector('[data-th-idle]');return !v.hidden && v.currentTime>.05&&v.currentTime<1})
+   await f.waitForFunction(()=>{const v=document.querySelector('[data-th-idle]');return v.muted && v.loop && !v.paused && !v.hidden && v.currentTime>.05&&v.currentTime<1})
  }
  await ctx.p.keyboard.press('Escape');await io.idle()
  await f.evaluate(()=>delete window.SERVANTS_TALKING_HEADS['g-dottie'])

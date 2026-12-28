@@ -36,11 +36,12 @@ if (regional?.extra) {
   if (regional.halvorsen) assert(heads.halvorsen);
   for (const [id, key, folder, count] of [
     ['bh-latch','LATCH_R08_DIR','latch/r08',7],
-    ['g-dottie','DOTTIE_R03_DIR','dottie-v2/r03',5]
+    ['g-dottie','DOTTIE_R05_DIR','dottie-v2/r05',5]
   ]) {
     if (!regional.extra[id]) continue;
     const dir = process.env[key] || path.resolve(process.env.HALVORSEN_R06_DIR,'../../../..',folder);
     const h = heads[id];
+    if (id === 'g-dottie') assert.equal(h.version,'r05');
     assert.equal(h.lines.length,count);
     for (const [name,url] of [['idle',h.idle],...h.lines.map(l=>[l.id,l.voice])]) {
       assert.equal(url,'data:video/mp4;base64,'+fs.readFileSync(path.join(dir,'review',name+'.mp4'),'base64'),name);

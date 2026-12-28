@@ -33,7 +33,7 @@ function loadPrivateTalkingHeads(env = process.env) {
   const base = rig && rig.endsWith(path.join(path.sep, 'halvorsen-base', 'fit', 'rig07', 'review')) && path.resolve(rig, '../../../..');
   for (const [id, variable, folder, version] of [
     ['bh-latch', 'LATCH_R08_DIR', 'latch/r08', 'r08'],
-    ['g-dottie', 'DOTTIE_R03_DIR', 'dottie-v2/r03', 'r03']
+    ['g-dottie', 'DOTTIE_R05_DIR', 'dottie-v2/r05', 'r05']
   ]) {
     const dir = env[variable] || (base && path.join(base, folder));
     if (!dir || (!env[variable] && !fs.existsSync(path.join(dir, 'review/lines.json')))) continue;
