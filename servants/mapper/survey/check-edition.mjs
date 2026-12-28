@@ -51,6 +51,19 @@ const visit=(id)=>{
   const row=result.parts[p.layer]??={source:0,remaster:0}
   row[p.coat?'remaster':'source']++
 }
+// A newly linked landing may extend a discovered site, never replace
+// its contents, previously authored exits, discovery rule or travel costs.
+result.trailheads=[]
+for(const {parent,path} of patch.paths||[]){
+  const old=X.page(original,parent),linked=X.page(root,parent)
+  assert.deepEqual(linked,{...old,exits:[...old.exits,path]})
+  assert.deepEqual(root.routes.sites[old.site],original.routes.sites[old.site])
+  const scene=W.compile(linked,reg),landing=scene.byHex.get(String(path.cell))
+  assert(landing&&W.paths(scene.start,{occupied:W.occupancy(scene,linked.actors)}).prev.has(landing))
+  const dst=X.landing(root,path)
+  assert(dst.dest.to===parent&&String(X.landing(root,dst.dest).dest.cell)===String(path.cell))
+  result.trailheads.push(parent)
+}
 const pin=a=>[a.col,a.row].join()
 for(const m of root.maps.filter(m=>m.survey)){
   const prev=X.page(original,m.id)
@@ -75,7 +88,7 @@ for(const m of root.maps.filter(m=>m.survey)){
     }
     for(const o of prev.objects){
       const after=m.objects.find(t=>t.id===o.id)
-      for(const key of ['door','lock','action','counter','detail','container','contents','requires','effectFlag','effectUnless','owner','trap'])
+      for(const key of ['door','lock','action','counter','detail','container','contents','requires','effectFlag','effectUnless','owner','trap','examine'])
         if(o[key]!=null)assert.deepEqual(after?.[key],o[key],m.id+'/'+o.id+' '+key)
     }
   }else{
@@ -106,7 +119,8 @@ for(const m of root.maps.filter(m=>m.survey)){
   }
   for(const e of open.groundObjects){
     const o=e.o
-    if(!o.action&&!o.counter&&!o.detail&&!o.landmark&&!(o.container&&!o.id.startsWith('survey-')))continue
+    if(!o.action&&!o.counter&&!o.detail&&!o.landmark&&!m.survey.readings?.includes(o.id)&&
+        !((o.container||o.examine)&&!o.id.startsWith('survey-')))continue
     const walk=W.approach(open,destination(e))
     check(walk&&reachable.prev.has(walk),'target '+o.id)
     if(o.detail)result.exams++

@@ -86,6 +86,15 @@ function stitch(old,plan){
     if(o.container&&m.district)delete o.container
     if(o.door&&plan.open?.includes(o.id))o.door.open=true
     if(o.lamp&&plan.unlit)delete o.lamp
+    // A second sprite (e.g. a fire under a pot) may occupy the
+    // same pin. Keep collision and projectiles. Only allow reaching
+    // the named item on that stack, never a click through a wall.
+    if(plan.underlay?.includes(o.id)){
+      X.ensure(reg.get(o.proto).layer==='props'&&!o.door&&o.lamp&&
+        m.objects.some(top=>o!==top&&o.x===top.x&&o.y===top.y&&top.solid),
+        'Expected a stacked emitter at '+o.id)
+      o.channels={...o.channels,interact:false}
+    }
   }
   if(plan.lights)m.lighting=true
   const active=objects.filter(interest)
@@ -150,11 +159,15 @@ function stitch(old,plan){
   // second building or a duplicate actor. Source and placement IDs differ.
   const inserts=[]
   const office=plan.targets||{}
+  // Test the real landing with workers at their posts. A visible wall
+  // panel on the far side of a decorative void is not a usable surface.
+  const landing=op.at(grid(m.spawn)),busy=W.occupancy(op,m.actors)
+  const aisle=W.paths(landing,{occupied:busy})
   for(const o of active){
     const key=mark(o)
     const spec=office[key]
     if(!spec){
-      if(o.action||o.counter||o.detail||o.door||o.container||o.trap||o.entrySide||o.landmark||o.effectFlag||o.effectUnless)
+      if(o.action||o.counter||o.detail||o.examine||o.door||o.container||o.trap||o.entrySide||o.landmark||o.effectFlag||o.effectUnless)
         throw Error('Missing working fixture '+m.id+' · '+key)
       continue
     }
@@ -174,11 +187,11 @@ function stitch(old,plan){
       Object.assign(part,contents(o),{door:o.door})
     }else if(mode==='bind'||mode==='wall'){
       const onWall=mode==='wall'
-      const strong=!!(o.counter||o.detail||o.action||o.container||o.landmark)
+      const strong=!!(o.examine||o.counter||o.detail||o.action||o.container||o.landmark)
       const candidates=nav.groundObjects.filter(e=>!e.o.door&&!touched.has(e.o.id)&&!e.o.counter&&!e.o.detail&&
         !e.o.action&&!e.o.sourceId&&(onWall?e.p.layer==='walls':e.p.layer==='props')&&
         !e.o.onRoof&&(!o.action?.change||!e.p.flat)&&(!spec.name||e.p.label===spec.name))
-      const chosen=closest(candidates.map(e=>e.o),pos,q=>!strong||!!W.approach(op,q))
+      const chosen=closest(candidates.map(e=>e.o),pos,q=>!strong||!!W.approach(op,q,landing,busy,aisle))
       X.ensure(chosen,'No free binding for '+o.id)
       touched.add(chosen.id)
       part=chosen
@@ -228,6 +241,25 @@ function stitch(old,plan){
   const open=new Set(wide.cells)
   const alive=c=>open.has(c)
   const idle=W.occupancy(wide,m.actors)
+  // Opt-in, private frame references. A Look remains a Look. It
+  // cannot take ownership of a door, container or scripted counter.
+  if(plan.readings){
+    const tree=W.paths(wide.start,{occupied:idle})
+    info.readings={}
+    for(const [labels,[label,examine]] of Object.entries(plan.readings)){
+      const eligible=wide.groundObjects.filter(({o,p})=>labels.split('|').includes(p.label)&&
+        p.survey&&p.layer==='props'&&o.id.startsWith('survey-')&&!o.sourceId&&
+        !interest(o)&&!o.onRoof&&!o.label)
+      const surface=closest(eligible.map(e=>e.o),wide.start,o=>!!W.approach(wide,o,wide.start,idle,tree))
+      if(!surface){
+        info.warnings.push(['no reachable surface',labels])
+        continue
+      }
+      Object.assign(surface,{label,examine})
+      ;(m.survey.readings??=[]).push(surface.id)
+      info.readings[surface.id]=[label,...pair(W.hexAt(m,surface))]
+    }
+  }
   const must=(ok,name)=>X.ensure(ok,'No approach '+m.id+' · '+name)
   must(after.start&&after.cells.length>=18,'start')
   for(const e of m.exits)must(alive(wide.at(grid(e.cell)))&&after.at(grid(e.cell)),e.id)
@@ -237,7 +269,7 @@ function stitch(old,plan){
   }
   for(const e of wide.groundObjects){
     const o=e.o
-    if(o.action||o.counter||o.detail||o.container&&info.targets[o.id]||o.landmark){
+    if(o.action||o.counter||o.detail||(o.container||o.examine)&&info.targets[o.id]||o.landmark){
       const goal=destination(e)
       const available=W.approach(wide,goal)
       must(available,o.id)

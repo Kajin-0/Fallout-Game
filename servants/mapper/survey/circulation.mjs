@@ -40,7 +40,8 @@ for(const m of [...patch.pages,...patch.added]){
   }
   for(const e of scene.groundObjects){
     const {o}=e
-    if(!o.action&&!o.counter&&!o.detail&&!o.landmark&&!(o.container&&!o.id.startsWith('survey-')))continue
+    if(!o.action&&!o.counter&&!o.detail&&!o.landmark&&!m.survey.readings?.includes(o.id)&&
+        !((o.container||o.examine)&&!o.id.startsWith('survey-')))continue
     const c=W.approach(scene,destination(e),scene.start,busy,foot)
     if(!c)row.cutoffs.push('use '+o.id)
     else row.targets.push([o.id,key(c)])

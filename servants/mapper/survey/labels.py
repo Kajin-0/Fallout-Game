@@ -73,10 +73,40 @@ def read_page(a,samples):
     return records
 
 
+def chains(a, samples, labels):
+    """Recover wide fours and slash-separated ranges on printed rows.
+
+    The narrow separator test deliberately misses some antialiased edges.
+    Search only established baselines. A row score is never art approval.
+    """
+    ref = np.stack([m for _,m in samples]).T
+    cols = np.arange(1,a.shape[1]-5)
+    known = {(row, text, left+d) for left,row,_,text,_ in labels for d in [-1,0,1]}
+    for y in sorted({row for _,row,_,_,_ in labels}):
+        score = matrix(a,y,cols) @ ref
+        best = score.max(axis=1)
+        local = np.where((best > .87) & (best == np.maximum.reduce(
+            [np.roll(best,d) for d in (-2,-1,0,1,2)])))[0]
+        line = []
+        for i in [*local,None]:
+            if line and (i is None or not 5 <= cols[i]-line[-1][0] <= 9):
+                text = ''.join(g[1] for g in line)
+                parts = text.split('/')
+                x = line[0][0]
+                if ((y,text,x) not in known and len(parts) <= 2 and
+                        all(3 <= len(v) <= 5 for v in parts)):
+                    yield [x,y,line[-1][0]+5,text,min(g[2] for g in line)]
+                line = []
+            if i is not None:
+                n = samples[score[i].argmax()][0]
+                line.append((int(cols[i]),str(n) if n != 10 else '/',round(float(best[i]),3)))
+
+
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     for k in ['archive','kit','annotations','output']:
         ap.add_argument(k,type=Path)
+    ap.add_argument('--chains',action='store_true',help='Add wider glyphs and grouped printed ranges')
     args=ap.parse_args()
     catalog=json.loads((args.kit/'catalog.json').read_bytes())
     src=catalog['sources']
@@ -92,6 +122,8 @@ def main():
         for path in sorted(set(g['reference'] for g in src if g['file'].startswith('Map/'))):
             a=load(pack,path)
             records[path]=read_page(a,glyphs)
+            if args.chains:
+                records[path]+=list(chains(a,glyphs,records[path]))
             print(path,len(records[path]),sum(len(x[3])>=3 for x in records[path]),flush=True)
     args.output.write_text(json.dumps(records))
 

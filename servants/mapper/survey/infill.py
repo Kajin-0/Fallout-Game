@@ -20,7 +20,7 @@ from frames import image_at
 from register import locate, load
 
 
-def boxes(x, y, end, size, kind):
+def boxes(x, y, end, size, kind, grouped=False):
     w, h = size
     if kind == 4:
         # Four projections of the same tile around the caption.
@@ -29,9 +29,16 @@ def boxes(x, y, end, size, kind):
     else:
         l = (x+end-w)//2
         yield l-18, y-h-38, l+w+18, y+5
+        if grouped and kind == 3:
+            # A caption sits under the left wing of an assembled corner.
+            # A single member may lie much farther right or at the ridge.
+            # Bound each raster search independently.
+            for offset in range(-120,400,130):
+                for rise in (-143,1):
+                    yield l+offset,y-h+rise,l+offset+129+w,y+rise+143
 
 
-def verify(page, mask, ink, label, kind):
+def verify(page, mask, ink, label, kind, grouped=False):
     x, y, end = label[:3]
     h, w = ink.shape
     if min(w, h) < 6 or w*h > 78000:
@@ -43,7 +50,9 @@ def verify(page, mask, ink, label, kind):
         samples = np.array(Image.fromarray(mask.astype('uint8')).filter(ImageFilter.MinFilter(7))) > 0
     best = None
     seen = set()
-    for window in boxes(x, y, end, (w, h), kind):
+    for i, window in enumerate(boxes(x, y, end, (w, h), kind, grouped)):
+        if kind == 3 and i == 1 and best:
+            return best  # Keep the existing direct hit before trying the wings.
         hit = locate(page, ink, samples, window, kind)
         if not hit or hit['error'] > 10.5 or hit['agreement'] < (.67 if kind == 4 else .88):
             continue
@@ -170,7 +179,7 @@ def build(args):
                     im = Image.frombytes('P',size,data)
                     im.putpalette(pal)
                     ink, mask = np.array(im.convert('L')), np.array(im)>0
-                    hit = verify(guide, mask, ink, label, kind)
+                    hit = verify(guide, mask, ink, label, kind, args.wings and len(ns)==2)
                     if not hit:
                         stats['unconfirmed'] += 1
                         continue
@@ -230,5 +239,6 @@ if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for field in ('dat','pack','kit','records','labels','verified','adjustments','audit'):
         parser.add_argument(field,type=Path)
+    parser.add_argument('--wings',action='store_true',help='Verify the individual pieces of printed wall groups')
     parser.add_argument('--apply',action='store_true')
     build(parser.parse_args())
