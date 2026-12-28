@@ -2620,7 +2620,9 @@ dialog.metal.dialogue.talkhead2274 .th-note{
 }
 #field.skill-target.pointing #reticle{display:block!important}
 #field.skill-target #reticle span{font-size:15px;top:62%;left:96%;letter-spacing:.04em;white-space:nowrap}
-#field.skill-target #cursor16 svg{display:none!important}
+/* The reticle already names the armed action. A second badge on the
+   command cursor would print the skill or item twice over an actor. */
+#field.skill-target #cursor16{display:none!important}
 dialog.inventory.use-on-mode .inv-pack button[data-loot]:hover,
 dialog.inventory.use-on-mode .inv-select[data-loot]:not([data-loot=""]):hover{
   background:radial-gradient(ellipse,#ffe48a38,#b88c281c);
