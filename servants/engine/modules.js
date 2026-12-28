@@ -6283,12 +6283,12 @@ function placeTargets(){
     t.marker.style.top=(gridOn?t.y:(t0+b)/2)+'px';
   }
 }
-function setSize(n){
+function setSize(n,paint=true){
   armorSize=n;crew.forEach(placeWorker);
   targets.keeper.y=npc.y-n-34;
   targets.keeper.box=[npc.x-.31*n,npc.y-n,npc.x+.31*n,npc.y+12];
   placeTargets();
-  fit();window.resizeZoneActors?.();positionFoe();if(ready)renderScene16();
+  fit();window.resizeZoneActors?.();positionFoe();if(ready&&paint)renderScene16();
 }
 function hint(id,instant=false){
   if(id&&tracked===id&&!instant)return;
@@ -6663,7 +6663,8 @@ function prepareTexture(img,h) {
 function renderScene16(dt=0,view){
  if(pack18&&modal.open)return;
  if(!art.cast||!state.combat||!player)return;
- ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
+ window.mapperViewport?.follow();
+ ctx.clearRect(0,0,window.WORLD_W||ctx.canvas.width,window.WORLD_H||ctx.canvas.height);
  gatePoses.clear();ctx.imageSmoothingQuality="medium";
  if(state.room){
    ctx.globalCompositeOperation='lighter';

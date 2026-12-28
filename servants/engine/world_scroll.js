@@ -1469,7 +1469,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     window.setWorldSize(z.width || 1672, z.height || 941);
     if (!window._userScaleOverride && typeof setSize === 'function') {
       // A survey and a hand-built district can use different art scales.
-      if (!z.mapper?.ground || armorSize !== (z.actorSize || 148)) setSize(z.actorSize || 148);
+      if (!z.mapper?.ground || armorSize !== (z.actorSize || 148)) setSize(z.actorSize || 148, false);
     }
 
     window.rebuildZoneGrid(zoneId);
