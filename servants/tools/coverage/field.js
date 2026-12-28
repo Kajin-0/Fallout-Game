@@ -194,22 +194,25 @@ function fieldClips(data){
   const bank=supported(t);
   if(!bank)return;
   const w=goods[id]?.weapon;
+  // Report every requested page to callers that prepare a replay.
+  // Live attacks issue these reads without waiting on the promise.
+  let chest;
   if(hasTrait21('bloodyMess')&&bank.Chest&&((w&&!w.capacity)||unarmed(id))){
-   const chest=load(bank.Chest);
+   chest=load(bank.Chest);
    if(w?.throwOnly)return chest;
   }
   const pair=energyFor(w);
   if(pair)return prepareEnergy(bank,pair);
-  if(bank.Chest&&goods[id]?.weapon?.capacity&&!goods[id].weapon.energy)load(bank.Chest);
+  if(bank.Chest&&w?.capacity&&!w.energy)chest=load(bank.Chest);
   if(!['smg10','combatShotgun','huntingRifle'].includes(id)){
    const weapon=goods[id]?.weapon;
    const melee=id==='punch'||id==='kick'||(weapon&&!weapon.throwOnly&&!weapon.capacity);
-   if((!melee&&!weapon?.capacity)||weapon?.energy)return;
+   if((!melee&&!weapon?.capacity)||weapon?.energy)return chest;
    const chunk=bank.Chunk&&hasTrait21('bloodyMess')?load(bank.Chunk):null;
-   if(weapon?.burst&&bank.Ripped)return Promise.all([load(bank.Ripped),chunk]);
-   return chunk;
+   if(weapon?.burst&&bank.Ripped)return Promise.all([load(bank.Ripped),chunk,chest]);
+   return chest?Promise.all([chunk,chest]):chunk;
   }
-  const jobs=[load(bank.Ripped)];
+  const jobs=[load(bank.Ripped),chest];
   if(hasTrait21('bloodyMess')){
    jobs.push(load(bank.Explode));
    if(bank.Chunk)jobs.push(load(bank.Chunk));
