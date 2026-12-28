@@ -49,6 +49,8 @@ const boot=async (test,entry='',disk=false)=>{
     await f.waitForFunction(()=>{
       if(!window.ACTIVE_ZONE_ID?.startsWith('mapper-')||!ready)return false
       const plate=document.getElementById('plate'),z=SERVANTS_ZONES[ACTIVE_ZONE_ID]
+      if(z.mapper?.scene?.map.survey)return plate===z.mapper.ground&&!!plate.surveyFloor&&
+        !!window.mapperViewport?.stats()&&z.width===z.mapper.scene.map.width&&z.mapper.scene.at(player)===player.cell
       return z.mapper.ground?plate===z.mapper.ground&&plate.width===z.width&&plate.height===z.height:
         plate.complete&&plate.naturalWidth===z.width
     },null,{timeout:65000})

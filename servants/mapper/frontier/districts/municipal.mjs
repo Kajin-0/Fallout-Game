@@ -54,7 +54,7 @@ function counters(z,{m,s,refs,signs}){
     const e=refs.get(key)
     if(!e)continue
     delete t.scenery
-    if(z.id==='outerCourtyard'){
+    if(z.id==='outerCourtyard'&&!m.survey){
       // These surfaces already have calibrated hand positions from the
       // pilot. The press sits on a desk, so aim at its accessible lip.
       if(key==='stampPress'){
@@ -108,7 +108,7 @@ function fixPosts(z,m,scene){
   m.ambient=()=>({minute:state.clockMin,flags:state.story?.townWorks||{}})
   const hidden=m.hidden
   m.hidden=t=>{
-    if(t?.id==='stampPress')return (m.reveal.get('field')??0)<.18
+    if(!scene.map.survey&&t?.id==='stampPress')return (m.reveal.get('field')??0)<.18
     if(t?.kind==='prop'&&t.zoneId==='outerCourtyard'&&!t.goal)return false
     if(t?.goal&&scene.ids.get(t.subject)?.o.onRoof)return (m.reveal.get(scene.ids.get(t.subject).group)??0)>.8
     return hidden(t)
@@ -119,7 +119,7 @@ function configure(table,z,reg,art){
   const ordinary=Object.entries(z.zoneProps||{}).filter(([k])=>refs.has(k))
   const doors=m.objects.filter(o=>o.door)
   const src={...m,exits:[]}
-  const open=doors.some(o=>!o.door.open)?W.compile({...src,objects:src.objects.map(o=>
+  const open=!m.survey&&doors.some(o=>!o.door.open)?W.compile({...src,objects:src.objects.map(o=>
     o.door?{...o,door:{...o.door,open:true}}:o)},reg):s
   const reachable=new Set(open.cells.map(c=>c.row*4096+c.col))
   const prepare=()=>{
@@ -178,6 +178,27 @@ function configure(table,z,reg,art){
   z.width=m.width;z.height=m.height;z.gridYStart=m.hexY
   z.buildings=[];z.walls=[];z.blockedPolys=[];z.solidPolys=[];z.wallBoxes=[]
   z.exits=[...(z.exits||[]).map(e=>({...e,...table.placements.get(e.to)})),...add]
+  if(m.survey){
+    z.start=pair(s.start)
+    const point=c=>s.at(W.hex(m,...c))
+    if(m.survey.dog)z.dogStops=m.survey.dog.map((xy,i)=>[...pair(point(xy)||s.start),...(z.dogStops[i]||[0,0,1]).slice(2)])
+    const landing=new Map()
+    for(const [from,c] of table.gates){
+      const other=free(s.cells,c,p=>p!==c&&p.near.length>2&&!m.actors.some(a=>a.x===p.x&&a.y===p.y)&&!s.trace(c,p,'move'))
+      landing.set(from,pair(other||s.start))
+    }
+    for(const e of z.exits)if(e.kind==='world'){
+      const c=point(m.survey.road||m.spawn)||s.start
+      Object.assign(e,{x:c.x,y:c.y,radius:45,poly:undefined,hexes:[pair(c)],pushBack:z.start})
+    }
+    // Some desk handlers still carry a pre-survey pixel position. Keep
+    // permission checks in the original router and rebase only the arrival.
+    z.entryFrom=(from,requested)=>{
+      if(m.survey.custody&&state.story?.imprisoned)return pair(point(m.survey.custody)||s.start)
+      if(requested&&requested[0]>4096)return requested
+      return landing.get(from)||z.start
+    }
+  }
   z.indoor=!!m.indoor
   z.five=true
   cast(z,table)

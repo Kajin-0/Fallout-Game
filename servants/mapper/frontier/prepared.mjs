@@ -6,6 +6,16 @@ export function preparedKit(reg,base,hash){
   if(typeof hash!=='string'||!/^[0-9a-f]{64}$/.test(hash))return
   copies.set(reg,{base,hash})
 }
+export async function readOverlay(reg){
+  const item=copies.get(reg)
+  if(!item)throw Error('Missing private campaign kit')
+  const r=await fetch(new URL('survey/bound.json',item.base))
+  if(!r.ok)throw Error('Install the matching survey overlay or use the original campaign.')
+  const patch=await r.json()
+  if(patch.stock!==item.hash)throw Error('The campaign has changed. Rebuild the surveys first.')
+  return patch
+}
+
 export async function readStock(reg){
   const entry=copies.get(reg)
   if(!entry||!globalThis.crypto?.subtle)return null

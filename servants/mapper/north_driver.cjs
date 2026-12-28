@@ -4,7 +4,7 @@
 const {district}=require('./district_driver.cjs')
 const {controls}=require('./field_driver.cjs')
 const assert=require('node:assert/strict')
-const entry='frontier.html'+(process.env.GATE_F06_TEST==='1'?'?f06=1':process.env.GATE_F05_TEST==='1'?'?f05=1':process.argv.includes('--pilot')?'?pilot=1':'')
+const entry='frontier.html'+(process.env.GATE_M01_TEST==='1'?'?m01=1':process.env.GATE_F06_TEST==='1'?'?f06=1':process.env.GATE_F05_TEST==='1'?'?f05=1':process.argv.includes('--pilot')?'?pilot=1':'')
 function north(ctx,page=ctx.p,track=console.log){
   const {engine,snap,pass,open,url,file}=ctx
   let p=page
@@ -16,7 +16,7 @@ function north(ctx,page=ctx.p,track=console.log){
   const quick=async(tag)=>{
     const id=await p.evaluate(()=>{
       const q=new URLSearchParams(location.search)
-      return 'servants.frontier.'+(q.get('f06')==='1'?'f06-':q.get('f05')==='1'?'f05-':'')+(q.has('pilot')?'apron':q.has('local')?'local':'release')+'.frontier.r1.quick'
+      return 'servants.frontier.'+(q.get('m01')==='1'?'m01-':q.get('f06')==='1'?'f06-':q.get('f05')==='1'?'f05-':'')+(q.has('pilot')?'apron':q.has('local')?'local':'release')+'.frontier.r1.quick'
     })
     const saved=k=>JSON.parse(localStorage.getItem(k))
     const last=(await p.evaluate(saved,id))?.updated||0

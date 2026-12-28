@@ -91,6 +91,28 @@ async function district(p,shot=async()=>{},track=console.log){
     await visit('tomaStacks');await pick(/Stay safe/)
     await visit('cellarHatch');await pick(/Pull the chain/)
     await cross(615,874,'outerCourtyard')
+    const survey=await ev(()=>!!SERVANTS_ZONES.outerCourtyard.mapper?.scene.map.survey)
+    if(survey){
+      // The clinic is a physical room in this edition. Step through the
+      // public entrance and let the ceiling lift before talking to anyone.
+      const [x,y]=await ev(async()=>{
+        const W=await import('./mapper/world.mjs')
+        const z=SERVANTS_ZONES.outerCourtyard,m=z.mapper,s=m.scene
+        const medic=z.zoneActors.find(a=>a.id==='followersMedic')
+        const group=m.roomAt(medic)
+        const held=W.occupancy(s,m.actors())
+        const cost=W.paths(player.cell,{occupied:held}).cost
+        const spot=s.cells.filter(c=>cost.has(c)&&m.roomAt(c)===group&&!held.has(c)&&c.near.length>3)
+          .sort((a,b)=>cost.get(a)-cost.get(b))[0]
+        if(!spot||!group)throw Error('No open way to the Courtyard physician.')
+        return [spot.x,spot.y]
+      })
+      await click([x,y])
+      await f.waitForFunction(()=>!player.moving&&SERVANTS_ZONES.outerCourtyard.mapper.roomAt(player),
+        null,{timeout:60000})
+      await frames(6)
+      await shot('clinic-door',p)
+    }
     await visit('followersMedic');await pick(/wash water/);await pick(/take a look/i)
     await key('s');await f.locator('.choices button').filter({hasText:/science/i}).click()
     await visit('courtyardAutoDoc')
@@ -99,7 +121,14 @@ async function district(p,shot=async()=>{},track=console.log){
       await visit('courtyardAutoDoc');await pick(/Fill the tank/)
     }
     await shot('clinic',p)
-    await cross(145,745,'processingGate')
+    if(survey){
+      const pt=await ev(()=>{
+        const e=SERVANTS_ZONES.outerCourtyard.exits.find(e=>e.to==='processingGate')
+        return [e.x,e.y]
+      })
+      await click(pt)
+      await f.waitForFunction(()=>ACTIVE_ZONE_ID==='processingGate'&&!player.moving,null,{timeout:60000})
+    }else await cross(145,745,'processingGate')
     await click('fitter');await pick(/Toma sent me/)
     await click('keeper');await pick(/return gauge/);await pick(/Head for the Annex/)
     await click('hatch');await wait(()=>state.room&&!player.moving)

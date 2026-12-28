@@ -12,6 +12,7 @@ import {printedProject} from './frontier/charter/signatures.mjs'
 export const FORMAT='servants.project'
 export const VERSION=1
 export const MAX_BYTES=12000000
+export const REGIONAL_BYTES=56000000
 export const isProject=x=>x?.format===FORMAT
 export const documents=x=>isProject(x)?x.maps:[x]
 // A live journey can materialize a local outdoor sector on demand. Keep
@@ -160,8 +161,10 @@ export function validate(root,base){
   return root
 }
 export function decode(text,base){
-  ensure(typeof text==='string'&&text.length<=MAX_BYTES,'Project file is too large')
-  return validate(printedProject(JSON.parse(text)),base)
+  ensure(typeof text==='string'&&text.length<=REGIONAL_BYTES,'Project file is too large')
+  const project=printedProject(JSON.parse(text))
+  ensure(text.length<=MAX_BYTES||project?.m01===1&&project.charter===1,'Project file is too large')
+  return validate(project,base)
 }
 export const encode=(doc,base)=>JSON.stringify(validate(doc,base),null,doc.edition===5||doc.survey?0:2)+'\n'
 export function manifest(map,reg){

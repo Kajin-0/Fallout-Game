@@ -23,8 +23,9 @@ import {esc} from '../forms.mjs'
 import {loadPanel} from './slots.mjs'
 
 const params=new URL(location.href).searchParams
-const charter=params.get('f06')==='1'
-const rebuild=charter?'f06':params.get('f05')==='1'
+const survey=params.get('m01')==='1'
+const charter=survey||params.get('f06')==='1'
+const rebuild=survey?'m01':charter?'f06':params.get('f05')==='1'
 const dev=params.has('dev')
 const storage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)}
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
@@ -198,6 +199,7 @@ async function land(node){
 function started(){
   if(busy||!live)return
   active=Records.fromDistrict(live.serialize(),root,seed())
+  if(survey)active.m01=1
   field=null
   checkpoint()
 }
@@ -331,7 +333,7 @@ async function resume(save){
     let errors=[]
     if(!repo){
       const scope=pilot?(dev?'trial-apron':'apron'):params.has('local')?'local':dev?'development':'release'
-      repo=Records.slotsFor(root,kit.reg,live.rules,storage,charter?'f06-'+scope:root.edition===5?'f05-'+scope:scope)
+      repo=Records.slotsFor(root,kit.reg,live.rules,storage,survey?'m01-'+scope:charter?'f06-'+scope:root.edition===5?'f05-'+scope:scope)
       try{
         ;({record:save,errors}=repo.latest())
         autoload=!!save
@@ -454,12 +456,13 @@ async function start(){
   const begin=performance.now()
   const local=params.has('local')&&await savedFrontier(rebuild)
   if(params.has('local'))X.ensure(local,'Save the frontier project in World Mapper first.')
-  const base=await loadKit({lazy:true,stream:true,limit:256,budget:144*1048576})
+  const base=await loadKit({lazy:true,survey,stream:true,limit:256,budget:144*1048576})
   ;({root,dry}=await project(base.reg,local,rebuild))
-  X.ensure((root.edition===5)===!!rebuild&&(root.charter===1)===charter,'Open this project with the matching campaign launcher.')
+  X.ensure((root.edition===5)===!!rebuild&&(root.charter===1)===charter&&(root.m01===1)===survey,'Open this project with the matching campaign launcher.')
   if(rebuild)document.title=charter?root.title:'Northern Frontier · F05'
   kit={...base,reg:X.registry(base.reg,root)}
   outdoors(root,kit.reg)
+  if(survey)outdoors((await import('../survey/edition.mjs')).earlier(root),kit.reg)
   timing?.mark('catalog and regions',begin)
   chart.warm()
   await resume()

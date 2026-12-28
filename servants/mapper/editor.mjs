@@ -13,9 +13,10 @@ const $=id=>document.getElementById(id)
 const canvas=$('field')
 const params=new URL(location.href).searchParams
 const site=params.get('survey')
-const prefix='servants.mapper.v1.'+(site?'inspection.'+site+'.':'')
+const bound=params.get('edit')==='m01'
+const prefix='servants.mapper.v1.'+(bound?'m01.':site?'inspection.'+site+'.':'')
 const archived=r=>regional(r)||r?.survey===1
-const archiveKey=r=>r?.survey===1?r.id:r?.charter===1?'f06':r?.edition===5
+const archiveKey=r=>r?.survey===1?r.id:r?.m01===1?'m01':r?.charter===1?'f06':r?.edition===5
 const categories={all:'All',terrain:'Terrain',walls:'Walls',props:'Props',roof:'Roof'}
 const ui={grid:false,cut:true,debug:false,mode:'select',selected:null,brush:'oil',group:'all'}
 Object.assign(ui,{selection:[],tune:false,paths:false,size:1,room:'',cutWalls:false})
@@ -315,7 +316,7 @@ function backup() {
   try {
     if(archived(root)){
       if(!vault)throw Error('No regional archive.')
-      if(!root.survey)localStorage.setItem(prefix+'active',root.charter===1?'@f06':root.edition===5?'@f05':'@frontier')
+      if(!root.survey)localStorage.setItem(prefix+'active',root.m01===1?'@m01':root.charter===1?'@f06':root.edition===5?'@f05':'@frontier')
       vault.flush('draft',snapshot(),doc.id).catch(e=>toast(e.message+' Export to keep this draft.',true))
       return
     }
@@ -766,7 +767,7 @@ function download() {
   const a=document.createElement('a')
   const url=URL.createObjectURL(new Blob([X.encode(root,base)],{type:'application/json'}))
   a.href=url
-  a.download=(root.charter===1?'frontier-f06':root.edition===5?'frontier-f05':root.id)+'.json'
+  a.download=(root.m01===1?'frontier-m01':root.charter===1?'frontier-f06':root.edition===5?'frontier-f05':root.id)+'.json'
   a.click()
   setTimeout(()=>URL.revokeObjectURL(url),5000)
 }
@@ -843,8 +844,9 @@ async function importFile() {
   if (!file) return
   $('import').value=''
   try {
-    if (file.size>X.MAX_BYTES) throw Error('File exceeds 12 MB')
+    if (file.size>(bound?X.REGIONAL_BYTES:X.MAX_BYTES)) throw Error('File too large for this edition')
     const loaded=X.decode(await file.text(),base)
+    if(!!loaded.m01!==bound&&regional(loaded))throw Error('Please open the matching regional edition first.')
     if(loaded.survey===1&&!archives.has(loaded.id))archives.set(loaded.id,await archive(loaded.id))
     replace(loaded,read(savedSlot(loaded)) || '')
   } catch(e) { toast('Cannot open this map. '+e.message,true) }
@@ -1012,7 +1014,7 @@ function bind() {
 }
 
 async function init() {
-  const [assets,file]=await Promise.all([loadKit({lazy:true,survey:!!site}),fetch('./mile-nine.json')])
+  const [assets,file]=await Promise.all([loadKit({lazy:true,survey:!!site||bound}),fetch('./mile-nine.json')])
   kit=assets
   base=kit.reg
   source=W.decode(await file.text(),kit.reg)
@@ -1047,11 +1049,11 @@ async function init() {
     $('loading').hidden=true
     return
   }
-  for(const variant of [false,true,'f06'])try{archives.set(variant,await archive(variant))}
+  for(const variant of bound?['m01']:[false,true,'f06'])try{archives.set(variant,await archive(variant))}
   catch{toast('Regional archive unavailable. Save to a JSON file.',true)}
   const requested=new URL(location.href).searchParams.get('edit')
-  const target=['f06','f05','frontier'].includes(requested)?'@'+requested:read('active')
-  const rebuild=target==='@f06'?'f06':target==='@f05'
+  const target=bound?'@m01':['f06','f05','frontier'].includes(requested)?'@'+requested:read('active')
+  const rebuild=bound?'m01':target==='@f06'?'f06':target==='@f05'
   const large=target==='@frontier'||!!rebuild
   vault=archives.get(rebuild)
   let active=large?vault?.revision('draft')?.page:read('active')
@@ -1059,7 +1061,7 @@ async function init() {
   if(large&&!recovery&&kit.reg.has('team-ox')){
     const {project}=await import('./frontier/world.mjs')
     next=(await project(base,null,rebuild)).root
-    active=rebuild==='f06'?'reno':rebuild?'fork':'meter'
+    active=bound?'citizens':rebuild==='f06'?'reno':rebuild?'fork':'meter'
   }
   if (recovery) {
     try {next=X.decode(recovery,base)}
