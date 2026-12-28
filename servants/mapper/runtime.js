@@ -449,7 +449,31 @@
       else if(skin==='Rat')requests.push([rats.page()]);
       else if(skin==='Radscorpion')requests.push([art.rad]);
     }
-    return Promise.all([bitmaps.warm(requests,valid),animation]);
+    const prepared=Promise.all([bitmaps.warm(requests,valid),animation]);
+    // No wait on the transfer. Keep a bounded set of the resident
+    // weapons' flash and shadow cells in the same LRU as the bodies.
+    prepared.then(()=>{
+      if(valid&&!valid())return;
+      const pages=new Map(),seen=new Set();
+      let room=bitmaps.stats().limit*.34;
+      for(const t of map.actors||[]){
+        const id=t.skin+'/'+t.weapon;
+        if(!t.weapon||seen.has(id))continue;
+        seen.add(id);
+        for(const [im,...rect] of maleMotion.shotLayers(t.skin,t.weapon)){
+          if(!im?.naturalWidth)continue;
+          if(!pages.has(im)){
+            const size=im.naturalWidth*im.naturalHeight*4;
+            if(room<size)continue;
+            room-=size;
+            pages.set(im,[]);
+          }
+          pages.get(im).push(rect);
+        }
+      }
+      if(pages.size)return bitmaps.warm([...pages.keys()].map(im=>[im]),valid,pages);
+    }).catch(()=>{}); // Live blit is still valid during a transfer or on a small cache.
+    return prepared;
   }
   window.mapperLanding=(map,bitmaps,valid)=>warmCast(map,valid,bitmaps);
   window.startMapperPlay = async (zone,blob,back,session) => {

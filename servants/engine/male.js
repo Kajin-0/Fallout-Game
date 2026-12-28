@@ -342,6 +342,20 @@ const maleMotion = (() => {
   const cells=runCells[skin]?.[family(id)||'free']||[];
   return [...new Set(cells.flat().map(c=>runPages[c[0]]))];
  }
+ // A shot uses separate light and shadow banks. Keep original source
+ // rectangles so the field can retain these small cells at native scale.
+ function shotLayers(skin,id){
+  const layers=humanLayers[skin],cells=[];
+  if(!layers||!authored(id))return cells;
+  const prefix=family(id)+'/';
+  for(const bank of [layers.lights,layers.shadows]){
+   for(const [key,rows] of Object.entries(bank||{})){
+    if(!key.startsWith(prefix)||!/(High|Fire|Thrust):/.test(key))continue;
+    for(const rect of rows)if(rect)cells.push([sheets[rect[0]],...rect.slice(1,5)]);
+   }
+  }
+  return cells;
+ }
  function readyPages(skin,id,enqueue,player){
   const add=im=>enqueue(im,skin==="Vault" ? .45 : .56);
   const prefix=family(id)+'/';
@@ -741,7 +755,7 @@ const maleMotion = (() => {
    sample,stop:reset
   };
  }
- return {settle,ordinary,beginFall,falling,shadeFall,gait,runningPages,readyPages,legacy,recoil,guardPose,guardMuzzle,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,wounded,shotDeath,shotOutcome,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ return {settle,ordinary,beginFall,falling,shadeFall,gait,runningPages,readyPages,shotLayers,legacy,recoil,guardPose,guardMuzzle,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,wounded,shotDeath,shotOutcome,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
 })();
 
 // Prepare only pages relevant to this district, off the combat path. Page
@@ -918,5 +932,5 @@ const combatPages=(()=>{
     for(const [a,b] of wanted.values())used+=4*a*b;
     if(used<=budget){wanted.set(im,[w,h]);fill()}
   }
-  return {load,bind,plan,prime,blit,stats:()=>({tiles,hits,misses,pages:pages.size,planned:wanted.size,bytes,budget,running,created,retired})};
+  return {load,bind,plan,prime,blit,revision:()=>created+retired,stats:()=>({tiles,hits,misses,pages:pages.size,planned:wanted.size,bytes,budget,running,created,retired})};
 })();

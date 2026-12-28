@@ -2944,7 +2944,7 @@ function partyShot(t){
      !state.combat.active||t.dead||t.downed||t.ko||t.prone||t.movingPose||reduced)return null;
   return shot;
 }
-function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
+function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx,reuseRim=null){
   // Keep the contact, actor stencil, and native shadow together. Game
   // coordinates, travel and collision already hold the resolved cell.
   const recoil=!useLocalOrigin&&window.fieldMotion?.displacement(t);
@@ -3109,6 +3109,9 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
     }
     return;
   }
+  // Only the outline caller supplies this check. Select the frame and
+  // impact displacement afresh, including immediate changes of facing.
+  if(reuseRim&&typeof pose==='string'&&pose[0]!=='@'&&reuseRim(skin,row,pose,gx+jitter,gy,id))return;
   castFrame(g,skin,row,pose,gx+jitter,gy,h,id);
   if(volley&&g===ctx&&!useLocalOrigin&&typeof pose==='string'&&volley.t-volley.wind<.08&&
      !goods[volley.weapon].weapon.energy&&humanLayers[skin]?.lights[pose]?.[row]){

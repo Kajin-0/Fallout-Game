@@ -1091,7 +1091,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     }
   }
 
-  // Cache only settled silhouettes. Movement, recoil, attacks, the dog's gait
+  // Reuse a silhouette only on exact agreement. Recoil, attacks, the dog’s gait
   // and the rat's action are sampled live, at the same offsets as the body.
   const mask=document.createElement('canvas');
   mask.width=mask.height=512;
@@ -1127,6 +1127,17 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       item.stamp=stamp;
       ink.clearRect(0,0,512,512);
       const sx=256+t.x-x,sy=350+t.y-y;
+      // An armed guard can hold one cell for many draws. Rebuilding its
+      // four-way dilation every frame is expensive on software Canvas.
+      // The selector runs on every draw, even when the result is reused.
+      const prior=item.sample;
+      item.sample=null;
+      let match=false;
+      function reuse(skin,row,pose,x,y,id){
+        item.sample=[color,d,h,skin,row,pose,x,y,id,combatPages.revision()].join('|');
+        match=item.sample===prior;
+        return match;
+      }
       if(gate)castFrame(ink,gate.skin,gate.row,gate.pose,256,350,h,gate.identity);
       else if(t.isFoe){
         const pose=adultPose31(state.combat),[u,v,w,bh,px,py]=pose.frame,z=adultScale31();
@@ -1134,7 +1145,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         combatPages.blit(ink,pose.page||art.rad,u,v,w,bh,-px,-py,w,bh);ink.restore();
       }else if(t.isDog)yardDog.silhouette(ink,x,y,t);
       else if(ambient)castFrame(ink,t.skin,t.dir??2,ambient._movingPose||0,sx,sy,h,Appearance.clean(ambient.appearance));
-      else drawHumanCombatant(t,sx,sy,h,false,false,ink);
+      else drawHumanCombatant(t,sx,sy,h,false,false,ink,window.mapperSession?reuse:null);
+      if(match){ctx.drawImage(rim,x-256,y-350);return}
       edge.clearRect(0,0,512,512);
       for(const [dx,dy] of [[d,0],[-d,0],[0,d],[0,-d]])edge.drawImage(mask,dx,dy);
       edge.globalCompositeOperation='destination-out';
