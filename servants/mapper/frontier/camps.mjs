@@ -1,5 +1,6 @@
 // These are ordinary local maps. Their addresses belong to a survey square
 // and surface, never to the number of visits. No per-visit supplies or XP.
+import {boundaries,edgeSoil} from './margins.mjs'
 import {plot,hash,mix,low,narrow,flat,look} from './author.mjs'
 import {way,heavy} from './settlement.mjs'
 import {chart,point,center} from './country.mjs'
@@ -26,7 +27,7 @@ const secondary={
   pine:['stones','brush','thorns','green-reeds']
 }
 const marker=(name,desc)=>({...way(name,desc),landmark:'Survey · F2'})
-export function sector(reg,id,seed,type){
+export function sector(reg,id,seed,type,edge=null){
   const family=type
   ensure(Object.hasOwn(titles,type),'Unknown outdoor terrain')
   const b=plot(reg,id,titles[family],1920,1120)
@@ -184,6 +185,10 @@ export function sector(reg,id,seed,type){
       apply:{note:'You straighten the marker for whoever comes next.'}}})
   b.put('out','way-board',215,646,marker('Back trail','Tracks pick up again beyond the bend.'))
   b.put('far','way-board',1712,352,marker('Far trail','Both tracks carry you back to the regional survey.'))
+  if(full&&edge)edgeSoil(b,reg,edge,{
+    sage:dirt,farm:['wild-lawn','dark-loess','wild-lawn','paddock'],salt:clay,
+    pine:['moss-gravel','rutted','wild-lawn','wild-lawn','bedrock'],
+    scree:['hill-crest-stone','large-shingle','scree','broken-scree-line'],wash:mud},lane,seed)
   m.spawn=[3,18]
   m.trailEnds=[m.spawn,[18,9]]
   m.surface=type
@@ -205,10 +210,11 @@ export function outdoors(root,reg){
   if(!root.routes)return
   const pages=new Map(),legal=sectors(root.routes)
   const {spec}=chart(root.routes)
+  const margins=root.edition===5?boundaries(root.routes):null
   outdoorPages(root,id=>{
     if(!legal.has(id))return
     if(!pages.has(id)){
-      const map=sector(reg,id,spec.seed,legal.get(id))
+      const map=sector(reg,id,spec.seed,legal.get(id),margins?.get(id))
       if(pages.size>=24)pages.delete(pages.keys().next().value)
       pages.set(id,map)
     }

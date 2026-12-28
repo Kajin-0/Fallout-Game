@@ -1,3 +1,4 @@
+import {aftermath} from './traces.mjs'
 import {arrivals,stagesOnRoad} from './verges.mjs'
 import {roads} from './street.mjs'
 import {weathering} from '../weathering.mjs'
@@ -31,5 +32,6 @@ export function settlements(root,reg){
   remains(root,reg)
   arrivals(root)
   stagesOnRoad(root)
+  aftermath(root)
   return root
 }
