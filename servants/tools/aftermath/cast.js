@@ -6,7 +6,7 @@ function registeredCast(data){
  const bodies=data.cast,images=new Map(),jobs=new Map(),bad=new Set();
  const clothes=new WeakMap(),rows=new Map(),pinned=new Set();
  let selected='',pixels=0;
- const family=id=>id==='ripper'?'knife':id==='flamer'||id==='m60'?'heavy':
+ const family=id=>id==='pulsePistol'?'pistol':id==='ripper'?'knife':id==='flamer'||id==='m60'?'heavy':
   id==='vindicatorMinigun'?'minigun':id&&goods[id]?.weapon&&!unarmed(id)&&
   (!goods[id].weapon.throwOnly||goods[id].weapon.spearFlight)?maleMotion.family(id):'free';
  const clamp=(i,n)=>Math.max(0,Math.min(n-1,Math.floor(i+1e-7)));
@@ -225,6 +225,8 @@ function registeredCast(data){
  function locate(s,raw,plain,d){
   const b=bank(s),a=state.combat.action;
   const item=maleMotion.held(),f=family(item);
+  // Preserve the existing numerical sidearm cells on legacy weapons.
+  if(item==='pulsePistol'&&raw>=300&&raw<400)raw=maleMotion.legacy(raw);
   const text=typeof raw==='string'?raw.replace(/^@/,''):'';
   let [name,i]=text.split(':');i=Number(i);
   if(name.startsWith('body/')){

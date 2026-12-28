@@ -18,7 +18,7 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(origin));
   const shot=name=>page.screenshot({path:path.join(proof,name+'.png')});
   await page.addInitScript(()=>localStorage.setItem('yard-isolation','outside'));
   for(const test of list.split(',')){
-   const [actor,item,d,kind]=test.split(':'),id=item==='empty'?'':item;
+   const [actor,item,d,kind,role]=test.split(':'),id=item==='empty'?'':item;
    console.log('visit',test);
    await page.goto(origin+'/mapper/practice.html',{timeout:95000});
    await page.waitForFunction(()=>document.querySelector('#trainingStart')?.disabled===false,null,{timeout:115000});
@@ -27,6 +27,7 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(origin));
    await page.selectOption('#trainingBody',actor);
    await page.selectOption('#trainingItem',id);
    await page.selectOption('#trainingDirection',d);
+   if(role)await page.selectOption('#trainingKind',role);
    if(!cases.length)await shot('choice');
    await page.evaluate(()=>{
     const r=window.traceCast={keys:[],voices:[],contacts:[],fallback:0};
@@ -57,22 +58,27 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(origin));
     for(let i=0;i<count;i++)await page.keyboard.press('d');
    }
    const before=await page.evaluate(()=>[castMotion.current(),handAction(state),state.combat.ap,currentMode().ap,
-    state.hp,state.combat.foe.hp,playerSkin(),heading(player.dir,player.row),state.combat.turn]);
+    state.hp,activeTarget()?.hp,playerSkin(),heading(player.dir,player.row),state.combat.turn,
+    activeTarget()?.id,activeTarget()?.skin,activeTarget()?.zoneId,activeTarget()?.maxHP]);
    console.log('ready',before.join(' '));
    assert.equal(before[0],actor);assert.equal(before[1],id||'punch');assert.equal(before[6],'Vault');
    assert.equal(before[7],Number(d));assert.equal(before[8],'player');
+   if(role){
+    assert.equal(before[9],role);assert.equal(before[5],before[12]);assert(before[10]&&before[11]);
+   }
    await shot(actor+'-'+item+'-'+d);
    await page.keyboard.press('a');
    const [x,y]=await page.evaluate(()=>{
-    const r=canvas.getBoundingClientRect(),[x,y]=targetAimPoint(state.combat.foe,false,'body');
+    const r=canvas.getBoundingClientRect(),[x,y]=targetAimPoint(activeTarget(),false,'body');
     return [r.left+x*r.width/canvas.width,r.top+y*r.height/canvas.height];
    });
    await page.mouse.click(x,y);
-   if(kind==='aim')await page.click('[data-part=tail]');
+   if(kind==='aim')await page.click(role?'[data-part=torso]':'[data-part=tail]');
    await page.waitForFunction(()=>traceCast.contacts.length>0,null,{timeout:9000});
    await page.waitForFunction(()=>!state.combat.action,null,{timeout:12000});
-   const row=await page.evaluate(()=>({ap:state.combat.ap,hp:state.combat.foe.hp,active:inBattle(),
+   const row=await page.evaluate(()=>({ap:state.combat.ap,hp:activeTarget()?.hp,active:inBattle(),
     trace:traceCast,usage:castMotion.usage()}));
+   if(role)await shot(actor+'-'+item+'-'+d+'-after');
    cases.push({test,before,...row});
    fs.writeFileSync(path.join(proof,'cast.json'),JSON.stringify({errors,cases},null,1));
    const {trace}=row,names=[...new Set(trace.keys.map(x=>x[0].split(':')[0]))];
