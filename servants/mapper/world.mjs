@@ -8,6 +8,8 @@ export const KIT = 'turnout'
 export const VERSION = 1
 export const U = [96, -24], V = [64, 48]
 export const ROOF = 194
+export const heightOfRoof=map=>map.survey?ridge:ROOF
+export const axes=map=>map.survey?[A,B]:[U,V]
 export const HEX = {x: 75, dx: 84, dy: 32}
 export const clamp = (n, a, b) => Math.max(a, Math.min(b, n))
 const pair = p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)
@@ -288,9 +290,9 @@ export function leafId(o,p) {
     : p.axis==='v'?'shutter-v':span<=1.45?'roller':'shutter'
 }
 
-export function describe(o, reg) {
+export function describe(o, reg, map) {
   const p = reg.get(o.proto)
-  if(p.survey)return markedPiece(o,reg)
+  if(p.survey||map?.survey&&p.layer==='roof')return markedPiece(o,reg)
   const {x,y} = o
   const [ox,oy] = o.offset || [0,0]
   const wall = p.layer === 'walls', roof = p.layer === 'roof'
@@ -352,7 +354,7 @@ export function turn(o,reg) {
 // No flood, neighbor lists, depth order or render index for inactive sites.
 export function survey(map, reg) {
   validate(map, reg)
-  const entries = map.objects.map(o => describe(o, reg))
+  const entries = map.objects.map(o => describe(o, reg,map))
   if(map.spatial)for(const entry of entries)entry.physical=true
   const masks=layers(entries,map)
   const boundary=map.boundary && polygon(map.boundary)

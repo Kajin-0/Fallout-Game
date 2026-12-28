@@ -7,6 +7,7 @@ import * as X from './project.mjs'
 import * as B from './construction.mjs'
 import {archive,regional} from './regional-store.mjs'
 import {materials,collection} from './frontier/districts/blocks.mjs'
+import {sections} from './survey/drafts.mjs'
 import {workspace} from './studio.mjs'
 
 const $=id=>document.getElementById(id)
@@ -50,7 +51,13 @@ const inside=p=>p && p.x>=0 && p.x<doc.width && p.y>=0 && p.y<doc.height
 const selected=()=>scene.ids.get(ui.selected)
 const brush=()=>kit.reg.get(ui.brush)
 const saveKey=()=>prefix+savedSlot(root)
-const snapshot=()=>JSON.stringify(root)
+// Edits install a different root. Do not reserialize every other district
+// just to update the dirty flag when the selection changes.
+let lastRoot,lastSnapshot,priorSections
+function snapshot(){
+  if(lastRoot!==root){lastSnapshot=JSON.stringify(root);lastRoot=root}
+  return lastSnapshot
+}
 const dirty=()=>saved!==snapshot()
 
 function toast(text,bad=false) {
@@ -69,7 +76,7 @@ function render() {
     if(!visual)return
     const opts={scene,visual,...ui,debug:ui.debug?ui.mask:ui.mode==='spawn'}
     if (drag?.stroke) opts.stroke=drag.stroke
-    if (drag?.moving) opts.ghosts=drag.moving.map(o=>W.describe(o,kit.reg))
+    if (drag?.moving) opts.ghosts=drag.moving.map(o=>W.describe(o,kit.reg,doc))
     if (drag?.marquee) opts.marquee={a:drag.world,b:mouse}
     const hovering=inside(mouse) && !space && !drag?.pan
     if (hovering) {
@@ -81,7 +88,7 @@ function render() {
           if (!drag && ui.tool!=='polygon') for (const key of D.sweep(doc,mouse,mouse,ui.size).keys()) cells.set(key,p.id)
           opts.stroke=cells
         } else {
-          opts.ghosts=pointsForBrush(drag).map(point=>W.describe({proto:p.id,...point,...defaults()},kit.reg))
+          opts.ghosts=pointsForBrush(drag).map(point=>W.describe({proto:p.id,...point,...defaults()},kit.reg,doc))
         }
       }
       if (ui.mode==='spawn') opts.spawn=W.hexAt(doc,mouse)
@@ -147,7 +154,7 @@ function list() {
   const all=[...kit.reg.values()]
   collectionMenu(all)
   const words=$('search').value.toLowerCase().trim().split(/\s+/)
-  const section=site&&doc?new Set(X.manifest(doc,kit.reg).pieces):null
+  const section=(site||bound)&&doc?new Set(X.manifest(doc,kit.reg).pieces):null
   const pieces=all.filter(p=>{
     if(section&&!words[0]&&!$('family').value&&!section.has(p.id)&&p.survey)return false
     const family=$('family').value
@@ -362,6 +369,7 @@ function load(next,baseline,active) {
   hidden.clear()
   install(next,active)
   undo.length=redo.length=0
+  priorSections=null
   saved=baseline
   saveWhenOpened=read(savedSlot(root))
   ui.room=''
@@ -378,7 +386,7 @@ function switchPage(id) {
   try {
     if(!project()||!X.page(root,id))throw Error('No destination on this project')
     install(root,id);view.fit(doc);mouse=null;ui.room='';ui.cutWalls=false
-    desk.reset();selectMode('select');backup()
+    desk.reset();selectMode('select');if(archived(root))list();backup()
   } catch(e){toast(e.message,true)}
 }
 // The history is project-wide. A link edits two pages and a prototype
@@ -403,7 +411,12 @@ function locked(before,after){
   }
   return false
 }
-function checkpoint(){return {text:snapshot(),selected:selection(),map:doc.id}}
+function checkpoint(){
+  const meta={selected:selection(),map:doc.id}
+  if(!root.m01)return {...meta,text:snapshot()}
+  const record=priorSections=sections(root,priorSections)
+  return {...meta,get text(){return record.text}}
+}
 function edit(change,select=selection(),active=doc.id) {
   try {
     const next=structuredClone(root),map=X.page(next,doc.id),prev=checkpoint()
@@ -411,9 +424,12 @@ function edit(change,select=selection(),active=doc.id) {
     if(doc.spatial)B.moveFloor(doc,map,kit.reg)
     if(locked(root,next))throw Error('Show and unlock the affected layers first.')
     if(D.roofOverlap(map,kit.reg)&&!D.roofOverlap(doc,kit.reg))throw Error('Roof tiles already occupy that space.')
-    if(JSON.stringify(next)!==prev.text){
+    const serialized=JSON.stringify(next)
+    if(serialized!==snapshot()){
       X.validate(next,base)
       install(next,active)
+      lastRoot=root
+      lastSnapshot=serialized
       undo.push(prev)
       if(undo.length>60)undo.shift()
       redo.length=0
@@ -438,8 +454,17 @@ function history(from,to) {
 function activate(id) {
   desk.brush(id)
   ui.brush=id
-  kit.pin('tool',[id])
-  kit.prepare([id]).then(()=>{kit.prune();render()}).catch(e=>toast(e.message,true))
+  const paints=new Set([id])
+  if(brush().course)for(const side of ['before','after']){
+    let link=brush()
+    while(link?.course?.[side]&&paints.size<96){
+      link=kit.reg.get(link.course[side][0])
+      if(!link||paints.has(link.id))break
+      paints.add(link.id)
+    }
+  }
+  kit.pin('tool',[...paints])
+  kit.prepare([...paints]).then(()=>{kit.prune();render()}).catch(e=>toast(e.message,true))
   mouse=null
   selectMode('paint')
   canvas.focus()
@@ -694,7 +719,7 @@ function boxSelect(action) {
   for (const e of scene.entries) {
     const {p,anchor,o}=e
     if (D.barred(scene,e,locks)||D.barred(scene,e,hidden)||ui.cut&&p.layer==='roof') continue
-    if (!between(a.x,anchor.x,b.x)||!between(a.y,anchor.y-(p.layer==='roof'?W.ROOF:0),b.y)) continue
+    if (!between(a.x,anchor.x,b.x)||!between(a.y,anchor.y-(p.layer==='roof'?W.heightOfRoof(doc):0),b.y)) continue
     if (o.bundle) included.add(o.bundle)
     else ids.add(o.id)
   }
@@ -1076,7 +1101,6 @@ async function init() {
   load(next,baseline,active||undefined)
   bind()
   if(large&&regional(root))desk.tab('project')
-  list()
   $('loading').hidden=true
   if (recovery && dirty()) toast('Restored your local draft.')
 }

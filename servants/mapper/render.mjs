@@ -3,7 +3,7 @@ import {ground as surveyFloor,tops as surveyRoofs} from './survey/surfaces.mjs'
 import {bankEdge} from './excavation.mjs'
 import {residency,workingSet} from './resources.mjs'
 import {preparedKit} from './frontier/prepared.mjs'
-import {visiblePiece,address, prototypes, project, unproject, diamond, clamp, ROOF, contains} from './world.mjs'
+import {visiblePiece,address, prototypes, project, unproject, diamond, clamp, ROOF, heightOfRoof, contains} from './world.mjs'
 
 export function surface(w,h) {
   const el = document.createElement('canvas')
@@ -371,7 +371,7 @@ export function overhead(scene,actor) {
   if(scene.roofCells.size)for(const x of [actor.x,actor.x-13,actor.x+13]){
     const point={x,y:actor.y}
     for(let h=4;h<=148;h+=18){
-      const roof=scene.roofCells.get(address(scene.map,point,ROOF-h))
+      const roof=scene.roofCells.get(address(scene.map,point,heightOfRoof(scene.map)-h))
       if(roof)result.add(roof)
     }
   }
@@ -443,7 +443,7 @@ export function roofSurfaces(scene,art) {
       })
     }
     for(const e of entries)if(e.o.onRoof){
-      const raised={...e,anchor:{x:e.anchor.x,y:e.anchor.y-ROOF}}
+      const raised={...e,anchor:{x:e.anchor.x,y:e.anchor.y-heightOfRoof(scene.map)}}
       shadow(g,raised,art.get(e.p.id))
       drawPiece(g,e,art)
     }

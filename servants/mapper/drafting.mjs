@@ -1,6 +1,7 @@
 // Editor operations are independent of the DOM. Only the result of a gesture
 // reaches map history, even for a brush stroke, a linked move or a room copy.
 import * as W from './world.mjs'
+import {course} from './survey/drafts.mjs'
 import {remap} from './references.mjs'
 
 const at=(a,b)=>a.x===b.x && a.y===b.y
@@ -49,7 +50,7 @@ export function nextName(objects,key,prefix) {
 }
 
 export function place(scene,p,mouse,free,zoom,ignore=[]) {
-  if (p.layer!=='walls' || free) return W.snap(scene.map,p,mouse,free)
+  if (p.survey || p.layer!=='walls' || free) return W.snap(scene.map,p,mouse,free)
   // Fractional spans end between lattice points. Prefer a nearby real joint.
   let dist=14/Math.max(.6,zoom), best
   for (const e of scene.groundObjects) {
@@ -70,7 +71,8 @@ export function move(scene,entries,leader,target,free,zoom) {
     // Even if the grabbed object is a chair, keep the roof on its lattice.
     const base=scene.map.origin
     const [u,v]=W.unproject(scene.map,{x:base[0]+diff.x,y:base[1]+diff.y})
-    d={x:Math.round(u)*W.U[0]+Math.round(v)*W.V[0],y:Math.round(u)*W.U[1]+Math.round(v)*W.V[1]}
+    const [a,b]=W.axes(scene.map)
+    d={x:Math.round(u)*a[0]+Math.round(v)*b[0],y:Math.round(u)*a[1]+Math.round(v)*b[1]}
   } else if (free) d=whole(diff)
   else d=delta(place(scene,leader.p,target,false,zoom,ids),leader.o)
   return entries.map(({o})=>({...o,...origin(o,d)}))
@@ -89,7 +91,7 @@ export function duplicate(map,reg,source,mouse) {
   source=structuredClone(source)
   const first=source[0], p=reg.get(first.proto)
   const offset=source.some(o=>reg.get(o.proto).layer!=='props')
-    ? (p.axis==='v'?W.V:W.U) : [W.HEX.dx,0]
+    ? W.axes(map)[p.axis==='v'?1:0] : [W.HEX.dx,0]
   // Duplicate a whole wing beside itself instead of overlapping its first row.
   const roofs=source.filter(o=>reg.get(o.proto).layer==='roof')
   let spacing=1
@@ -154,6 +156,7 @@ export function sweep(map,a,b,width,z=0) {
 
 export function wallRun(scene,p,start,end,free,zoom) {
   const a=place(scene,p,start,free,zoom)
+  if(p.survey)return course(a,p,scene.reg,delta(end,start),point=>within(scene.map,point))
   const v=p.axis==='u'?W.U:W.V
   const step={x:v[0]*p.span,y:v[1]*p.span}
   const d=delta(end,start)
@@ -171,8 +174,9 @@ export function wallRun(scene,p,start,end,free,zoom) {
 export function stamps(map,reg,brush,points,defaults) {
   const ids=[]
   for (const point of points) {
+    const piece=point.proto&&brush.survey?reg.get(point.proto):brush
     const prior=map.objects.find(o=>at(o,point) &&
-      (o.proto===brush.id || brush.layer==='roof' && reg.get(o.proto).layer==='roof'))
+      (o.proto===piece.id || brush.layer==='roof' && reg.get(o.proto).layer==='roof'))
     if (prior) {
       if (brush.layer==='roof') {
         prior.proto=brush.id
@@ -181,7 +185,8 @@ export function stamps(map,reg,brush,points,defaults) {
       ids.push(prior.id)
       continue
     }
-    const obj={...W.instance(map,brush.id,point),...defaults}
+    const obj={...W.instance(map,piece.id,point),...defaults}
+    if(piece.survey&&piece.opening)obj.door={open:false}
     map.objects.push(obj)
     ids.push(obj.id)
   }
