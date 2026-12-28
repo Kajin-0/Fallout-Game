@@ -1,4 +1,5 @@
 import {actorHeight,kitX} from './survey/grid.mjs'
+import {foreground} from './survey/foreground.mjs'
 import {finishes,composite} from './survey/finishes.mjs'
 import {ground as surveyFloor,tops as surveyRoofs} from './survey/surfaces.mjs'
 import {bankEdge} from './excavation.mjs'
@@ -32,9 +33,10 @@ function earth(image,rgba) {
 
 export async function loadKit(options={}) {
   const root = new URL('kit/',import.meta.url)
-  const [response,supplement] = await Promise.all([
+  const [response,supplement,index] = await Promise.all([
     fetch(new URL('catalog.json',root)),
-    options.survey&&fetch(new URL('survey/pieces.json',root))])
+    options.survey&&fetch(new URL('survey/pieces.json',root)),
+    options.survey&&fetch(new URL('survey/index.json',root))])
   if (!response.ok) throw Error('Kit missing. Run the local Map.zip importer first.')
   const catalog = await response.json()
   if(options.survey) {
@@ -42,6 +44,9 @@ export async function loadKit(options={}) {
     const original=options.original||new URL(location.href).searchParams.has('original')
     catalog.pieces=catalog.pieces.concat(finishes(catalog,await supplement.json(),original))
   }
+  // Districts copy resident entries into another Map (even across frames).
+  // Store one compositor on those entries, not on the collection.
+  const visibility=options.survey?foreground((await index.json()).foreground):null
   const reg = prototypes(catalog)
   preparedKit(reg,root,catalog.charterHash)
   // Keep unmodified image references by pixel identity. They share
@@ -117,7 +122,7 @@ export async function loadKit(options={}) {
     if(needBlend||solid&&!options.stream)read()
     // Charge the whole potential mask surface against the budget even
     // when unallocated. Browser backing stores are implementation-specific.
-    return {image,blend,strip,bytes:(strip?strip.width*strip.height*4:0)+base+(blend?base:0)+(solid?base+w*h:0),
+    return {image,blend,strip,visibility,bytes:(strip?strip.width*strip.height*4:0)+base+(blend?base:0)+(solid?base+w*h:0),
       alpha(x,y){
         if(solid&&!alpha)read()
         return alpha?alpha[Math.floor(y*h)*w+Math.floor(x*w)]:255
@@ -316,19 +321,24 @@ function strip(e) {
     {x:x+e.dx+1,y:y+e.dy+6},{x:x-1,y:y+6}]
 }
 
-export function drawPiece(g,e,art,cut=0,opacity=1,phase=0) {
+export function drawPiece(g,e,art,cut=0,opacity=1,phase=0,mask=null) {
   const {x,y,w,h}=e.rect
-  const img=art.get(e.p.id)?.image
+  const asset=art.get(e.p.id), img=asset?.image
   if(!img||e.invisible)return
   if(e.p.survey){
     g.save()
     g.globalAlpha=opacity*(e.o.cutaway?1-cut:1)
-    const strip=phase&&art.get(e.p.id).strip
-    if(!strip||e.p.loop.overlay)g.drawImage(img,x,y,w,h)
-    if(strip){
-      const step=strip.width/e.p.loop.count
-      g.drawImage(strip,phase*step,0,step,strip.height,x,y,w,h)
+    const strip=phase&&asset.strip
+    function paint(target,l,t,width,height){
+      if(!strip||e.p.loop.overlay)target.drawImage(img,l,t,width,height)
+      if(strip){
+        const step=strip.width/e.p.loop.count
+        target.drawImage(strip,phase*step,0,step,strip.height,l,t,width,height)
+      }
     }
+    const local=mask&&asset.visibility?.(e,img,paint,mask)
+    if(local)g.drawImage(local,x,y,w,h)
+    else paint(g,x,y,w,h)
     g.restore()
     return
   }
@@ -497,16 +507,6 @@ export function visible(scene,g,frame) {
   return Array.from(scene.view(x,y,r,b)).filter(inside).sort((a,b)=>a.rank-b.rank)
 }
 
-// A corner may have several independent leaves at the same screen
-// position. Keep the walker legible through their combined opacity.
-// Only the foreground panels at the actor are affected. Do not use
-// this drawing weight for roof state, hit testing or line of sight.
-export function foregroundPanel(rect,actor) {
-  const gap=Math.max(0,rect.x-actor.x,actor.x-rect.x-rect.w)
-  const band=clamp((42-gap)/23,0,1)*clamp((actor.y-rect.y-8)/38,0,1)
-  return 1-.85*band
-}
-
 // Play adds these callbacks to the same feet-sorted queue as unit(player).
 // The editor calls the same functions without an actor or an animation clock.
 export function artwork(scene,art,previous) {
@@ -558,6 +558,7 @@ export function artwork(scene,art,previous) {
       reveal.set(id,actor ? value + clamp(goal-value,-dt*4.5,dt*4.5) : goal)
     }
     const pending=visible(scene,g,frame)
+    const local=actor&&scene.map.survey?{actor,source:scene.map.survey.source}:null
     const time=scene.map.survey&&actor&&!still?.matches?performance.now():null
     nextFrame=Infinity
     if(art.inView)art.inView(pending.map(e=>e.p.id))
@@ -567,10 +568,11 @@ export function artwork(scene,art,previous) {
       const cut=actor ? reveal.get(e.group)||0 : Number(cutaway)
       const r=(e.support||e).rect
       const cover=actor && actor.y<(e.support?e.support.anchor.y:y) && actor.y>r.y && actor.x>r.x-12 && actor.x<r.x+r.w+12
-      const opacity=actor&&e.p.survey&&e.p.layer==='walls'&&actor.y<y
-        ? foregroundPanel(r,actor)
-        : cover && actor.y-r.y>12 && !(cut && e.o.cutaway)
-          ? (covered.has((e.support||e).group) ? .22 : .49) : 1
+      // A sloping wall can occupy both sides of the feet Y sort key.
+      // Use its own projected side test across the whole adjoining course.
+      const mask=local&&e.p.survey&&!e.p.flat?local:null
+      const opacity=!e.p.survey && cover && actor.y-r.y>12 && !(cut && e.o.cutaway)
+        ? (covered.has((e.support||e).group) ? .22 : .49) : 1
       const lamp=e.p.loop
       let phase=0
       if(lamp&&time!==null&&!(lamp.outage&&flags?.[lamp.outage])){
@@ -578,7 +580,7 @@ export function artwork(scene,art,previous) {
         phase=key%lamp.count
         nextFrame=Math.min(nextFrame,(key+1)*1000/lamp.rate)
       }
-      list.push({y,entry:e,draw:()=>drawPiece(g,e,art,cut,opacity,phase)})
+      list.push({y,entry:e,draw:()=>drawPiece(g,e,art,cut,opacity,phase,mask)})
     }
     for (const [id,roof] of roofs) {
       if(frame&&(roof.x+(roof.w??roof.top.width)<frame.x||roof.y+(roof.h??roof.top.height)<frame.y||roof.x>frame.r||roof.y>frame.b))continue

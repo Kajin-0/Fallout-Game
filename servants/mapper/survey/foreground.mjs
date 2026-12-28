@@ -1,0 +1,86 @@
+import {kitX,kitY} from './grid.mjs'
+
+const sx=2*kitX, sy=2*kitY
+// The two side tests operate in source tile-screen space. Keep the
+// continuous foot position for moving actors, independent of camera zoom.
+// See fallout2-ce object.cc (_obj_render_object) and tile.cc (tileIsToRightOf).
+export function facingPlayer(rule,origin,actor) {
+  if(rule<0)return false
+  const dx=(actor.x-origin.x)/sx, dy=(actor.y-origin.y)/sy
+  const diagonal=dy*1.3333333333333335, front=dx<=-4*dy, right=dx>=diagonal
+  switch(rule&3){
+    case 1:return front&&(!(rule&4)||dx>diagonal)
+    case 2:return front||right
+    case 3:return front&&right
+    default:return right&&(!(rule&4)||dx< -4*dy)
+  }
+}
+
+function context(w,h){
+  const c=document.createElement('canvas')
+  c.width=w
+  c.height=h
+  return c.getContext('2d')
+}
+
+function maskImage(data){
+  const {w,h}=data
+  const g=context(w,h)
+  if(data.mask){
+    const values=atob(data.mask), ink=g.createImageData(w,h)
+    if(values.length!==w*h)throw Error('Bad foreground mask dimensions')
+    for(let i=0;i<values.length;i++){
+      const intensity=values.charCodeAt(i)
+      // Zero is outside the mask. Nonzero values retain intensity/128
+      // of the foreground, including its own antialiased alpha.
+      if(intensity)ink.data[4*i+3]=Math.round(255*(128-intensity)/128)
+    }
+    g.putImageData(ink,0,0)
+  }else{
+    // Older imports without the private intensity map.
+    g.scale(w/2,h/2)
+    const fade=g.createRadialGradient(1,1,.46,1,1,1)
+    fade.addColorStop(0,'black')
+    fade.addColorStop(1,'transparent')
+    g.fillStyle=fade
+    g.fillRect(0,0,2,2)
+  }
+  return g.canvas
+}
+
+// Keep scratch images at the *decoded* resolution. This makes unaffected
+// texels sample identically, including both edges of joined narrow frames.
+export function foreground(data={w:129,h:98,x:0,y:25}){
+  const mask=maskImage(data), buffers=new Map()
+  const w=data.w*sx,h=data.h*sy
+  function buffer(width,height){
+    const key=width+'x'+height
+    let g=buffers.get(key)
+    if(g){
+      buffers.delete(key)
+      g.clearRect(0,0,width,height)
+    }else{
+      if(buffers.size>=24)buffers.delete(buffers.keys().next().value)
+      g=context(width,height)
+    }
+    buffers.set(key,g)
+    return g
+  }
+  return function maskPiece(e,img,paint,{actor,source}){
+    const x=actor.x+(data.x-Math.floor(data.w/2))*sx
+    const y=actor.y+(data.y-data.h+1)*sy
+    const placed=data.exceptions?.[source]
+    const r=e.rect
+    if(r.x>=x+w||r.y>=y+h||r.x+r.w<=x||r.y+r.h<=y)return
+    const rule=placed?.[e.o.id]??data.defaults?.[e.p.id]??
+      (e.p.layer==='walls'?(e.p.axis==='u'?1:0):e.p.tags?.includes('scenery')?2:-1)
+    if(!facingPlayer(rule,e.o,actor))return
+    const g=buffer(img.width,img.height)
+    paint(g,0,0,img.width,img.height)
+    const u=img.width/r.w,v=img.height/r.h
+    g.globalCompositeOperation='destination-out'
+    g.drawImage(mask,(x-r.x)*u,(y-r.y)*v,w*u,h*v)
+    g.globalCompositeOperation='source-over'
+    return g.canvas
+  }
+}

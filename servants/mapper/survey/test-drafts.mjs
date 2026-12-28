@@ -6,16 +6,17 @@ import * as W from '../world.mjs'
 import * as D from '../drafting.mjs'
 import * as X from '../project.mjs'
 import {sections} from './drafts.mjs'
-import {foregroundPanel} from '../render.mjs'
+import {facingPlayer} from './foreground.mjs'
 import {finishes} from './finishes.mjs'
-// Layered masonry cannot swallow the player at a corner. Distant
-// panels and the part of a tall wall above a walker stay opaque.
-const rectangle={x:200,y:300,w:45,h:185}
-const first=foregroundPanel(rectangle,{x:223,y:425})
-assert(first>0&&(1-first)**2>.7)
-assert.equal(foregroundPanel(rectangle,{x:99,y:404}),1)
-assert.equal(foregroundPanel(rectangle,{x:205,y:301}),1)
-assert(foregroundPanel(rectangle,{x:274,y:409})>first)
+// The visual tests exercise actual layered alpha. Check each side of both
+// diagonals here, including the endpoint exclusion on a wall return.
+const origin={x:150,y:250}
+const left={x:66,y:218},middle={x:150,y:218},right={x:318,y:218}
+for(const [rule,expected] of [
+  [0,[false,true,true]],[1,[true,true,false]],[2,[true,true,true]],
+  [3,[false,true,false]],[4,[false,true,false]],[5,[false,true,false]],
+  [-1,[false,false,false]]
+])assert.deepEqual([left,middle,right].map(p=>facingPlayer(rule,origin,p)),expected)
 const dir=process.argv[2]
 const get=k=>JSON.parse(fs.readFileSync(join(dir,k+'.json')))
 const catalog=get('catalog')

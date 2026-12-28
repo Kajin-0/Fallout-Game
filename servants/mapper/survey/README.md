@@ -66,6 +66,8 @@ mkdir -p "$V"
 test ! -e "$A" || exit 1
 python3 survey/convert.py "$D" "$A" "$V"
 python3 survey/joins.py "$KIT" "$V"
+python3 survey/visibility.py "$D" "$A" "$V/index.json"
+cp "$V/index.json" "$A/index.json"
 python3 survey/labels.py "$PACK" "$KIT" "$R/lettering.json" "$V/labels.json"
 python3 survey/labels.py "$PACK" "$KIT" "$R/lettering.json" "$V/wide.json" --chains
 python3 survey/register.py "$D" "$PACK" "$KIT" "$V" "$V/labels.json" "$R/accepted-adjustments.json" "$V/verified.json" "$V/links.json" --apply
@@ -106,7 +108,7 @@ separately. Check the extracted copy with `WorldMapper --verify`.
 With Playwright and Chromium, set `GATE_PROOF` outside Git, set
 `CHROME_BIN` if needed and pass the launcher's loopback URL ending in
 `/mapper/` as the first argument to `qa_survey_scale.cjs`,
-`qa_survey_panels.cjs`, `qa_survey_compare.cjs`,
+`qa_survey_panels.cjs`, `qa_survey_foreground.cjs`, `qa_survey_compare.cjs`,
 `qa_survey_machines.cjs` and `qa_survey_fire.cjs` using Node. Set
 `GATE_M01_TEST=1` for campaign checks, including
 `../tools/aftermath/qa_live_stacks.cjs`. The fire check controls its die
