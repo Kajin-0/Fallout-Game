@@ -17,6 +17,10 @@ export function roadGate(routes,t,map){
     // can bring the party to a different entrance than a straight line.
     const dx=x-u,dy=y-v
     const side=Math.abs(dx)>Math.abs(dy)?(dx<0?'west':'east'):(dy<0?'north':'south')
+    // The reciprocal exits of an open, exterior approach can be
+    // followed inward from its outer end. A ticket still uses the post.
+    const exit=map.exits?.find(e=>e.arrivalSide===side)
+    if(exit)return {via:exit.to,title:exit.label}
     const mark=map.objects.find(o=>o.entrySide===side)
     if(mark){
       const c=hexAt(map,mark)

@@ -178,7 +178,8 @@ async function camp(){
 async function land(node){
   const site=root.routes.sites[node]
   const gate=roadGate(root.routes,active.road.trip,root.edition===5?X.page(root,site.map):null)
-  await crossOver(site.map,node,gate)
+  const lane=gate?.via&&X.page(root,gate.via)
+  await crossOver(lane?.id||site.map,node,lane?{cell:lane.spawn}:gate)
   const r=active.road
   A.sync(r,live.state.clockMin)
   arrive(root.routes,r,live.state.clockMin)

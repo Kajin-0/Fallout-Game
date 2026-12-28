@@ -1,3 +1,4 @@
+import {bypaths} from './bypaths.mjs'
 import {ways} from './ways.mjs'
 import {wayside} from './wayside.mjs'
 import {breakwater} from './breakwater.mjs'
@@ -34,5 +35,6 @@ export function extend(root,reg){
   homecoming(root,reg,connect)
   wayside(root,reg)
   ways(root,reg)
+  bypaths(root,reg,connect)
   return root
 }

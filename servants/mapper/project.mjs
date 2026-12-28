@@ -122,6 +122,14 @@ export function validate(root,base){
     for(const e of m.exits||[]){
       ensure(W.validId(e.id)&&!local.has(e.id)&&short(e.label)&&coord(e.cell)&&W.validId(e.to)&&
         (e.target===undefined||W.validId(e.target))&&(!e.arrival||coord(e.arrival)),'Invalid exit on '+m.id)
+      if(e.arrivalSide!==undefined){
+        const lane=page(root,e.to),back=lane?.exits?.find(x=>x.id===e.target)
+        ensure(root.charter===1&&!m.district&&m.site&&root.routes?.sites?.[m.site]?.map===m.id&&
+          ['north','south','east','west'].includes(e.arrivalSide)&&!seenSides.has(e.arrivalSide)&&
+          lane?.vergeOf===m.id&&lane.site===m.site&&!lane.indoor&&!lane.district&&!lane.trail&&
+          back?.to===m.id&&back.target===e.id&&!back.when&&!e.when,'Invalid road connection on '+m.id)
+        seenSides.add(e.arrivalSide)
+      }
       local.add(e.id)
     }
   }

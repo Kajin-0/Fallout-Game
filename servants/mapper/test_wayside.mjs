@@ -134,3 +134,52 @@ export function auditRings(root){
     assert.throws(()=>checkDeck({...root,encounters:[{...one,...change}]}))
   console.log('PASS regional encounters',deck.length,'in',trials,'watch rolls. All replies',actions,'and one-shot locks. Four bad region records rejected.')
 }
+
+import {roadGate} from './frontier/arrival.mjs'
+import {course} from './frontier/bearing.mjs'
+import * as W from './world.mjs'
+import {posts} from './frontier/charter/landings.mjs'
+import {roadCell} from './session.mjs'
+
+export function auditEntrances(root,reg){
+  const {routes}=root
+  const arrivals=new Set(),grid=chart(routes)
+  let bearings=0
+  for(const [to,key] of Object.entries(posts)){
+    const home=page(root,key),lanes=home.exits.filter(e=>e.arrivalSide)
+    const goal=xy(routes.sites[to])
+    const reached=new Set()
+    assert.equal(lanes.length,2)
+    for(const mode of ['freight','foot'])assert(!roadGate(routes,{to,mode},home))
+    for(let a=0;a<24;a++){
+      const origin=goal.map((s,i)=>s+Math.round(33*Math.cos(a*Math.PI/12-i*Math.PI/2)))
+      if(!point(origin)||!grid.at(origin).rate)continue
+      const began=5040+a*30
+      const {minutes}=course(routes,origin,goal,began)
+      const travel={to,began,minutes,walk:{goal,origin},done:minutes-1}
+      assert(!roadGate(routes,travel,home))
+      travel.done++
+      const gate=roadGate(routes,travel,home)
+      if(!gate)continue
+      const street=page(root,gate.via)
+      assert(street&&!street.district&&street.site===to&&street.vergeOf===home.id,gate.via)
+      const scene=W.compile(street,reg),enter=roadCell(scene,street.spawn,W.occupancy(scene,street.actors))
+      assert(enter&&enter===scene.start&&scene.islands.length===0)
+      const step=street.objects.find(o=>o.id==='step')
+      const back=street.exits.find(e=>e.to===key)
+      assert(step?.action&&back&&!back.when)
+      assert(W.paths(enter).cost.get(scene.byHex.get(back.cell.join(',')))>3)
+      if(!reached.has(gate.via)){
+        const x=clerk(root)
+        x.at(to,gate.via)
+        assert(apply(x.session,step.action.apply))
+        assert(preflight(x.session,step.action.apply))
+      }
+      bearings++
+      reached.add(gate.via)
+      arrivals.add(gate.via)
+    }
+    assert.deepEqual([...reached].sort(),lanes.map(r=>r.to).sort(),key)
+  }
+  console.log('PASS',arrivals.size,'exterior roads,',bearings,'landings, return paths, working features, no paid trip diverted.')
+}
