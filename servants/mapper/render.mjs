@@ -44,13 +44,38 @@ export async function loadKit(options={}) {
   // storage with the active set. Charge their full decoded size here even
   // when Chromium has retired the pixels but kept the compressed resource.
   const sources=workingSet(options.stream?(options.sourceBudget??112*1048576):0)
+  const sheets=new Map()
+  async function slice(p){
+    const [file,x,y]=p.sheet
+    let ready=sheets.get(file)
+    if(!ready){
+      const texture=new Image()
+      texture.src=new URL('survey/banks/'+file,root)
+      ready=texture.decode().then(()=>{
+        const page=surface(texture.width,texture.height)
+        const g=page.getContext('2d',{willReadFrequently:true})
+        g.drawImage(texture,0,0)
+        return page
+      })
+      sheets.set(file,ready)
+      if(sheets.size>12)sheets.delete(sheets.keys().next().value)
+      ready.catch(()=>sheets.delete(file))
+    }
+    const img=await ready,[w,h]=p.pixels
+    const crop=surface(w,h)
+    crop.getContext('2d',{willReadFrequently:true}).drawImage(img,x,y,w,h,0,0,w,h)
+    return crop
+  }
   async function obtain(p){
     const key=p.rgbaSHA256?p.pixels.join('x')+'/'+p.rgbaSHA256:p.art
     let image=sources.read(key)
     if(!image){
-      image=new Image()
-      image.src=new URL(p.art,root)
-      await image.decode()
+      if(p.sheet)image=await slice(p)
+      else{
+        image=new Image()
+        image.src=new URL(p.art,root)
+        await image.decode()
+      }
       sources.write(key,image,4*image.width*image.height)
     }
     return image

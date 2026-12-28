@@ -143,16 +143,28 @@ async function start(){
   if(local)X.ensure(W.validId(local),'Invalid project ID')
   const site=params.get('survey')
   const [base,source]=await Promise.all([loadKit({survey:!!site||local?.startsWith('survey-'),lazy:true,stream:true,limit:256,budget:144*1048576}),local?
-    localStorage.getItem('servants.mapper.v1.project.saved.'+local):site?import('./survey/load.mjs').then(m=>m.readSite(site)):fetch('./dry-wells.json').then(r=>r.text())])
+    (local.startsWith('survey-')?import('./regional-store.mjs').then(m=>m.savedFrontier(local)):
+    localStorage.getItem('servants.mapper.v1.project.saved.'+local)):site?import('./survey/load.mjs').then(m=>m.readSite(site)):fetch('./dry-wells.json').then(r=>r.text())])
   root=X.decode(source,base.reg)
-  if(site&&root.survey===1&&X.page(root,params.get('level')))root.entry=params.get('level')||root.entry
+  const jump=site&&root.survey===1&&params.has('level')
+  if(jump){
+    const m=X.page(root,params.get('level'))
+    X.ensure(m?.survey,'Unknown survey level')
+    root.entry=m.id
+    if(params.has('at')){
+      const hex=params.get('at').split(',').map(Number)
+      const scene=W.compile(m,base.reg)
+      X.ensure(X.coord(hex)&&scene.byHex.get(String(hex))?.near.length,'Occupied or missing hex. Go back to the survey and choose a different point.')
+      m.spawn=hex
+    }
+  }
   X.ensure(X.isProject(root)&&(!local||root.id===local),'Save a connected project before playing it.')
   kit={...base,reg:X.registry(base.reg,root)}
   $('title').textContent=root.title
   const storage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)}
   repo=repository(root,kit.reg,storage,local?'local':'release')
   let errors=[],record
-  try{if(!trial)({record,errors}=repo.latest())}catch{conflict=true;errors=['storage']}
+  try{if(!trial&&!jump)({record,errors}=repo.latest())}catch{conflict=true;errors=['storage']}
   window.addEventListener('storage',e=>{
     if(e.key===null||e.key.startsWith(repo.prefix)){conflict=true;flash('Saves changed in another window. Automatic saving paused.')}
   })

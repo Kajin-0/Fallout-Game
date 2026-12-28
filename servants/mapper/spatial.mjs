@@ -87,7 +87,7 @@ export function profile(e,physical) {
     if(tags.includes('fence')) Object.assign(flags,{sight:false,shot:false,damage:false,light:.08,sound:.04,cover:.12})
     else if(tags.includes('window')||tags.includes('glass'))
       Object.assign(flags,{sight:false,shot:false,damage:true,light:.28,sound:.32,cover:.32})
-    else if(solid && p.layer==='props' && e.rect.h<94)
+    else if(!p.survey && solid && p.layer==='props' && e.rect.h<94)
       Object.assign(flags,{sight:false,shot:false,damage:false,cover:.24,sound:.08,light:.20})
     if(o.sight!=null)flags.sight=o.sight
   }
@@ -139,6 +139,15 @@ export function layers(entries,map) {
       for(const k of channels)if(values[k])masks[k].push(f)
       all.push(f)
     }
+  }
+  // Invisible ray stops are distinct from movement-only scenery pins.
+  for(const [i,j] of map.survey?.opaque||[]){
+    const x=75+84*i+42*(j&1),y=j*32
+    const poly=[[0,-21],[42,-10],[42,10],[0,21],[-42,10],[-42,-10]].map(([u,v])=>({x:x+u,y:y+v}))
+    const flags={sight:true,shot:true,damage:true,light:1,interact:true,sound:.55}
+    const f={id:'occlusion-'+i+'-'+j,name:'Barrier',poly,...bounds(poly),flags,rank:all.length}
+    for(const key of Object.keys(flags))masks[key].push(f)
+    all.push(f)
   }
   const near=index(all)
   for(const k of channels)Object.defineProperties(masks[k],{near:{value:near},channel:{value:k}})

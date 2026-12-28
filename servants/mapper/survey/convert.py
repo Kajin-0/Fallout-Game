@@ -12,6 +12,8 @@ import re
 
 from archive import Archive, Reader, KINDS
 from frames import FrameBank, SX, SY
+from passages import link_sites
+from pack import pack
 
 X0, Y0 = 411, 3584
 OX, OY = X0-84, Y0+5
@@ -110,13 +112,12 @@ class Converter:
         self.problems = {}
         self.blank = {}
         self.anchors = {}
-        self.nav = {}
 
     def level(self, key, data, title, level, floor):
         ref = safe_id(key)+'-'+str(level)
         objects, terrain, ports = [],{},[]
         room = groups(floor['tiles'])
-        open_ground, blocked, shut = set(),set(),set()
+        open_ground, blocked, shut, opaque = set(),set(),set(),set()
         for i,t in enumerate(floor['tiles']):
             u,v = uv = square(i)
             a,b = t&4095,(t>>16)&4095
@@ -161,6 +162,7 @@ class Converter:
                                        'walls' if door or kind==3 else 'props',pid,door,flat)
             if reg is None:
                 if solid: blocked.add(c)
+                if shot and not flags&1: opaque.add(c)
                 counters['control']+=1
                 continue
             if flags & 1:
@@ -195,17 +197,48 @@ class Converter:
             target = cell(ports[0]['at'])
         start = closest(allowed-shut,target)
         reach = component(start,allowed)
-        if len(reach)<min(100,len(allowed)*.04):
+        # A common vault pattern is a sea of black cave tiles outside the
+        # hull. The largest component can be that empty sea. Prefer an
+        # inhabited landing near the lift over the sealed elevator car.
+        if data['entry'][1]!=level or len(reach)<min(100,len(allowed)*.04) or (
+                len(reach)>10000 and not (set(map(cell,positions))|shut)&reach and (shut or ports)):
+            areas = [reach]
             remain = allowed-reach
-            while len(remain)>len(reach):
-                island = component(next(iter(remain)),remain)
+            while remain:
+                island = component(min(remain),remain)
                 remain-=island
-                if len(island)>len(reach) and island-shut:
-                    reach = island
-            start = closest(reach-shut,target)
-        self.nav[ref]=reach-shut
+                if len(island)>=24 and island-shut:areas.append(island)
+            people=set(map(cell,positions))
+            access=set(c for p in ports if p['kind']!='edge' or p['data'][0]>=0
+                       for c in touching(cell(p['at'])))
+            def score(zone):
+                return (len(people&zone)*20+min(20,len(access&zone))*2+
+                        min(len(zone & shut),12)*6+min(len(zone),1500)/180, len(zone))
+            reach=max(areas,key=score)
+            start=closest(reach-shut,target)
+        usable=reach-shut
+        # Prefer the hall side of a lift when the closest square is
+        # inside its two-cell car. Preserve explicit entry points.
+        landing=usable
+        if len(component(start,usable))<12 and len(usable)>24:
+            remaining=set(usable)
+            good=set()
+            while remaining:
+                island=component(min(remaining),remaining)
+                remaining-=island
+                if len(island)>=12: good.update(island)
+            if good:
+                landing=good
+                start=closest(good,target)
+        for p in ports:
+            if p['kind']=='edge' and p['data'][0]<0:continue
+            p['cell']=cell(p['at'])
+            i,j=p['cell']
+            nearby=[(x,y) for x in range(i-5,i+6) for y in range(j-5,j+6) if (x,y) in (landing if p['kind']=='lift' else usable)]
+            p['near']=sorted(nearby,key=lambda c: (point(c)[0]-point((i,j))[0])**2+
+                            3*(point(c)[1]-point((i,j))[1])**2)[:8]
         meta=dict(source=Path(key).stem,index=data['map'],level=level,entry=data['entry'],
-                  pins=pinmask,ports=ports)
+                  pins=pinmask,opaque=sorted(opaque),ports=ports)
         document = dict(format='servants.map',version=1,kit=dict(id='turnout',version=1),
                         id=ref,title=title[:54]+' · '+str(level+1),width=W,height=H,origin=[OX,OY],
                         spatial=1,hexY=0,spawn=start,elevation=level,survey=meta,lighting=False,
@@ -233,10 +266,11 @@ class Converter:
         root = dict(format='servants.project',version=1,revision=1,id=identity,title=title,
                     survey=1,entry=identity+'-'+str(data['entry'][1]),maps=maps,prototypes={},
                     assemblies=[],dialogues={},quests={},tokens={},hero=dict(caps=0,bag={},hour=11))
+        if root['entry'] not in {m['id'] for m in maps}:
+            root['entry']=maps[0]['id']
         write(self.output/'sites'/(identity+'.json'),root)
         self.manifest.append(dict(id=identity,title=title,codes=[p[0] for p in codes],entry=root['entry'],
                                   levels=[m['id'] for m in maps]))
-        self.nav.clear()
 
     def run(self,selected):
         for key in self.dat.maps():
@@ -246,8 +280,11 @@ class Converter:
                 self.build(key)
             except (ValueError, KeyError, IndexError) as exc:
                 self.problems[key]=str(exc)
+        links=link_sites(self.output,self.manifest)
+        write(self.evidence/'passages.json',links)
         write(self.output/'index.json',dict(version=1,sites=self.manifest))
         write(self.output/'pieces.json',list(self.frames.pieces.values()))
+        pack(self.output)
         write(self.evidence/'frames.json',self.frames.sources)
         write(self.evidence/'anchors.json',self.anchors)
         ledger = dict(maps=len(self.manifest),elevations=len(self.anchors),pieces=len(self.frames.pieces),

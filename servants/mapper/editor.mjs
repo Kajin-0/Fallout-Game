@@ -11,7 +11,11 @@ import {workspace} from './studio.mjs'
 
 const $=id=>document.getElementById(id)
 const canvas=$('field')
-const prefix='servants.mapper.v1.'
+const params=new URL(location.href).searchParams
+const site=params.get('survey')
+const prefix='servants.mapper.v1.'+(site?'inspection.'+site+'.':'')
+const archived=r=>regional(r)||r?.survey===1
+const archiveKey=r=>r?.survey===1?r.id:r?.charter===1?'f06':r?.edition===5
 const categories={all:'All',terrain:'Terrain',walls:'Walls',props:'Props',roof:'Roof'}
 const ui={grid:false,cut:true,debug:false,mode:'select',selected:null,brush:'oil',group:'all'}
 Object.assign(ui,{selection:[],tune:false,paths:false,size:1,room:'',cutWalls:false})
@@ -142,7 +146,9 @@ function list() {
   const all=[...kit.reg.values()]
   collectionMenu(all)
   const words=$('search').value.toLowerCase().trim().split(/\s+/)
+  const section=site&&doc?new Set(X.manifest(doc,kit.reg).pieces):null
   const pieces=all.filter(p=>{
+    if(section&&!words[0]&&!$('family').value&&!section.has(p.id)&&p.survey)return false
     const family=$('family').value
     if (family==='*') {if(!desk.favorites.has(p.id))return false}
     else if(family==='~'){if(!desk.recent.includes(p.id))return false}
@@ -307,9 +313,9 @@ function update() {
 
 function backup() {
   try {
-    if(regional(root)){
+    if(archived(root)){
       if(!vault)throw Error('No regional archive.')
-      localStorage.setItem(prefix+'active',root.charter===1?'@f06':root.edition===5?'@f05':'@frontier')
+      if(!root.survey)localStorage.setItem(prefix+'active',root.charter===1?'@f06':root.edition===5?'@f05':'@frontier')
       vault.flush('draft',snapshot(),doc.id).catch(e=>toast(e.message+' Export to keep this draft.',true))
       return
     }
@@ -327,7 +333,7 @@ function install(next,active) {
   const ready=kit.ready(ids)
   const picture=ready?display(compiled):null
   root=next
-  vault=archives.get(root.charter===1?'f06':root.edition===5)
+  vault=archives.get(archiveKey(root))
   kit.reg=registry
   doc=map
   scene=compiled
@@ -361,7 +367,7 @@ function load(next,baseline,active) {
   ui.cutWalls=false
   ui.size=1
   view.fit(doc)
-  ui.cut=true
+  ui.cut=!doc.survey
   mouse=null
   desk?.reset(true)
   selectMode('select')
@@ -731,7 +737,7 @@ async function save() {
   try {
     const data=snapshot()
     X.validate(root,base)
-    if(regional(root)){
+    if(archived(root)){
       if(!vault)throw Error('Local archive unavailable.')
       const capture=root
       try{await vault.flush('saved',data,doc.id)}
@@ -777,7 +783,7 @@ function read(key) {
 function replace(next,baseline,active) {
   if (dirty() && !confirm('Switch maps? Your current draft will be kept in Open → Recovery.')) return
   if (dirty()) {
-    if(regional(root)&&vault){
+    if(archived(root)&&vault){
       const prior=root,stamp=snapshot()
       vault.flush('recovery',stamp,doc.id).then(()=>{
         if(root===prior&&snapshot()===stamp)applyReplacement(next,baseline,active)
@@ -798,7 +804,7 @@ function applyReplacement(next,baseline,active){
 function open() {
   const files=[], recovery=[]
   for(const book of archives.values())for(const {key,text,page} of book.entries()){
-    if(key==='draft'&&regional(root)&&book===vault)continue
+    if(key==='draft'&&archived(root)&&book===vault)continue
     try{
       const list=key==='saved'?files:recovery
       list.push({doc:X.decode(text,base),page,key})
@@ -839,6 +845,7 @@ async function importFile() {
   try {
     if (file.size>X.MAX_BYTES) throw Error('File exceeds 12 MB')
     const loaded=X.decode(await file.text(),base)
+    if(loaded.survey===1&&!archives.has(loaded.id))archives.set(loaded.id,await archive(loaded.id))
     replace(loaded,read(savedSlot(loaded)) || '')
   } catch(e) { toast('Cannot open this map. '+e.message,true) }
 }
@@ -1005,7 +1012,7 @@ function bind() {
 }
 
 async function init() {
-  const [assets,file]=await Promise.all([loadKit({lazy:true}),fetch('./mile-nine.json')])
+  const [assets,file]=await Promise.all([loadKit({lazy:true,survey:!!site}),fetch('./mile-nine.json')])
   kit=assets
   base=kit.reg
   source=W.decode(await file.text(),kit.reg)
@@ -1024,6 +1031,22 @@ async function init() {
     edit,switchPage,render,toast,update,activate,selectMode,replace,show,list,escape,read,dirty,save,
     prior:()=>vault?.get('previous'),original:()=>saved,unlockPage:()=>undo.at(-1),display:()=>visual
   })
+  if(site){
+    const {readSite}=await import('./survey/load.mjs')
+    const original=await readSite(site)
+    vault=await archive(site)
+    archives.set(site,vault)
+    const file=vault.get('draft')||vault.get('saved')||original
+    next=X.decode(file,base)
+    const key=params.get('level')||vault.revision('draft')?.page||next.entry
+    const page=X.page(next,key)||X.page(next)
+    await kit.prepare([...X.manifest(page,base).pieces,ui.brush])
+    load(next,vault.get('saved')||original,page.id)
+    bind()
+    desk.tab('project')
+    $('loading').hidden=true
+    return
+  }
   for(const variant of [false,true,'f06'])try{archives.set(variant,await archive(variant))}
   catch{toast('Regional archive unavailable. Save to a JSON file.',true)}
   const requested=new URL(location.href).searchParams.get('edit')

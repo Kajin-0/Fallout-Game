@@ -94,7 +94,8 @@ export function validate(map, reg) {
   require(validId(map.id) && typeof map.title === 'string' && map.title.trim() && map.title.length <= 64, 'Invalid map name or ID')
   if(map.survey)require(map.width===21840&&map.height===10400&&map.hexY===0&&
     map.origin?.[0]===327&&map.origin[1]===3589&&Array.isArray(map.survey.pins)&&
-    map.survey.pins.length<=40000&&map.survey.pins.every(c=>pair(c)&&c.every(n=>Number.isInteger(n)&&n>=0&&n<336)),
+    [map.survey.pins,map.survey.opaque||[]].every(list=>Array.isArray(list)&&list.length<=40000&&
+       list.every(c=>pair(c)&&c.every(n=>Number.isInteger(n)&&n>=0&&n<336))),
     'Invalid survey boundary')
   require(Number.isInteger(map.width) && map.width >= 640 && map.width <= (map.survey?21840:4096) &&
           Number.isInteger(map.height) && map.height >= 480 && map.height <= (map.survey?10400:2560), 'Invalid map dimensions')

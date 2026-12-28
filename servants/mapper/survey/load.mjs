@@ -1,7 +1,24 @@
-// Developer visits always have a separate project and save namespace.
+// Only names from the local index are accepted. A developer inspection
+// never launches the campaign, imports an actor record, or sets a permit.
+const safe=id=>/^survey-[a-z0-9-]{1,35}$/.test(id)
+async function data(name){
+  const res=await fetch(new URL('../kit/survey/'+name+'.json',import.meta.url))
+  if(!res.ok)throw Error('Missing survey sheet. Reinstall this private kit.')
+  return res.json()
+}
+export async function registry(){
+  const {sites,version}=await data('index')
+  if(version!==1||!Array.isArray(sites)||sites.some(s=>!safe(s.id)))throw Error('Invalid survey index')
+  return sites
+}
 export async function readSite(request) {
-  if(!/^survey-[a-z0-9-]{1,35}$/.test(request))throw Error('Unknown survey sheet')
-  const response=await fetch(new URL('../kit/survey/sites/'+request+'.json',import.meta.url))
-  if(!response.ok)throw Error('Missing survey sheet. Reinstall this private kit.')
-  return response.text()
+  const sites=await registry()
+  const site=sites.find(s=>s.id===request)
+  if(!site)throw Error('Unknown survey sheet')
+  const names=[request,...site.linked||[]]
+  if(names.some(id=>!safe(id))||names.length>32)throw Error('Invalid survey connection')
+  const [root,...neighbors]=await Promise.all(names.map(id=>data('sites/'+id)))
+  if(root.id!==request||!root.survey)throw Error('Unexpected survey identity')
+  for(const n of neighbors)root.maps.push(...n.maps)
+  return JSON.stringify(root)
 }
