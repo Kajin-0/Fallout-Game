@@ -484,6 +484,16 @@ export function visible(scene,g,frame) {
   return Array.from(scene.view(x,y,r,b)).filter(inside).sort((a,b)=>a.rank-b.rank)
 }
 
+// A corner may have several independent leaves at the same screen
+// position. Keep the walker legible through their combined opacity.
+// Only the foreground panels at the actor are affected. Do not use
+// this drawing weight for roof state, hit testing or line of sight.
+export function foregroundPanel(rect,actor) {
+  const gap=Math.max(0,rect.x-actor.x,actor.x-rect.x-rect.w)
+  const band=clamp((42-gap)/23,0,1)*clamp((actor.y-rect.y-8)/38,0,1)
+  return 1-.85*band
+}
+
 // Play adds these callbacks to the same feet-sorted queue as unit(player).
 // The editor calls the same functions without an actor or an animation clock.
 export function artwork(scene,art,previous) {
@@ -540,8 +550,10 @@ export function artwork(scene,art,previous) {
       const cut=actor ? reveal.get(e.group)||0 : Number(cutaway)
       const r=(e.support||e).rect
       const cover=actor && actor.y<(e.support?e.support.anchor.y:y) && actor.y>r.y && actor.x>r.x-12 && actor.x<r.x+r.w+12
-      const opacity=cover && actor.y-r.y>12 && !(cut && e.o.cutaway)
-        ? (covered.has((e.support||e).group) ? .22 : .49) : 1
+      const opacity=actor&&e.p.survey&&e.p.layer==='walls'&&actor.y<y
+        ? foregroundPanel(r,actor)
+        : cover && actor.y-r.y>12 && !(cut && e.o.cutaway)
+          ? (covered.has((e.support||e).group) ? .22 : .49) : 1
       list.push({y,entry:e,draw:()=>drawPiece(g,e,art,cut,opacity)})
     }
     for (const [id,roof] of roofs) {
