@@ -2,6 +2,7 @@
 // between rooms spends part of the watch. It never starts a fresh one.
 import {choose,alive,span} from './counter.mjs'
 import {sync,announce,endLien} from '../almanac.mjs'
+import {bankKey,signature} from './signatures.mjs'
 import {winter,recordShift} from '../winter.mjs'
 import {fallen} from './yard.mjs'
 import {refreshDelegation} from '../continuity.mjs'
@@ -74,7 +75,7 @@ export function objection(x){
   return {b,fed,keys,carry,yieldLoad,ok:!!(fed&&f.trays&&carry&&yieldLoad&&free(x))}
 }
 export const danger=x=>!x.f['bridge-held']&&!x.f.converted&&!x.f.surrendered&&!x.e.isolated&&
-  (free(x)?'Lindqvist':!x.d.voss&&!x.f['voss-gone']?'Voss':!x.d['watch-hire']?'the captain':'')
+  (free(x)?'Lindqvist':!x.d.voss&&!x.f['voss-gone']?bankKey:!x.d['watch-hire']?'the captain':'')
 export function manual(x){
   const {r,e,s,t,f,api}=x
   const id=danger(x)
@@ -89,7 +90,7 @@ export function manual(x){
   // automatic follow-up without a tenant. A mere stay cannot do so.
   if(f['v-cede'])e.hold=true
   t.manual_release=id
-  api.note('Emergency handle · '+id+'. Smoke from the Stacks.')
+  api.note('Emergency handle · '+signature(id)+'. Smoke from the Stacks.')
 }
 function isolate(x){
   const {e,s,r,t,f}=x

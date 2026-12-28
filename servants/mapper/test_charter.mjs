@@ -27,6 +27,23 @@ const {auditMiles}=await import('./test_mileage.mjs')
 auditMiles(root)
 const decoded=X.decode(plain,reg)
 assert.deepEqual(JSON.parse(plain),decoded)
+// Restore the previous registered captions through the ordinary editor
+// decoder. The actor still has the same conversation and death key.
+{
+  const lobby=p=>X.page(p,'escrow').actors.find(a=>a.id==='voss')
+  const cooler=p=>X.page(p,'mortgage').objects.find(a=>a.action?.dialogue==='mortgage-pump')
+  assert.equal(lobby(decoded).name,'Lenora Haskell')
+  assert.equal(lobby(decoded).dialogue,'voss')
+  assert.match(cooler(decoded).examine,/Haskell/)
+  const old=JSON.parse(plain)
+  lobby(old).name='Ina Voss'
+  old.tokens['bank-wire']='Dated recall and fee slips'
+  cooler(old).examine=old.dialogues['mortgage-pump'].nodes.start.text='Voss pays the coolant bill out of petty cash.'
+  assert.deepEqual(X.decode(JSON.stringify(old),reg),decoded)
+  lobby(old).name='The bank manager'
+  assert.equal(lobby(X.decode(JSON.stringify(old),reg)).name,'The bank manager')
+  console.log('PASS Escrow labels in old projects upgrade without changing a custom name or any ID.')
+}
 const table=X.audit(decoded,reg)
 assert.deepEqual(table.errors,[])
 const {sites}=root.routes

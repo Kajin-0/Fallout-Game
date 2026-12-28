@@ -1,6 +1,7 @@
 // III. Two descending lines. Passenger inspection leads into the public
 // offices. A freight lift bypasses them. Both come out above the Stacks.
 // The return conveyor is on a separate circuit with an outside recorder.
+import {coolant} from './signatures.mjs'
 import {east,west,south,north} from '../districts/street.mjs'
 import {flat,low,yes,no,weapon,repeat} from '../author.mjs'
 import {any,all} from '../lines.mjs'
@@ -198,7 +199,7 @@ function account({hall,way}){
   pod.furnish([
     ['glass','sealed-quarantine-chest',4.96,8.68,bulk,'Tenant 04','A trapper’s mitten, cut lengthwise to admit a line. Very warm glass.','Read plate'],
     ['pulse','monitor-wheel',6.53,7.72,cool,'Heart trace','A pulse on the independent supply. The line goes into the back of the cabinet.','Trace'],
-    ['bed','control-bed',.79,10.62,desk],['pump','green-treatment-pump',8.74,6.32,upright,'Separate cooling','Voss pays the coolant bill out of petty cash.','Inspect'],
+    ['bed','control-bed',.79,10.62,desk],['pump','green-treatment-pump',8.74,6.32,upright,'Separate cooling',coolant,'Inspect'],
     ['light','red-pilot-light',2.84,6.62,red],['trough','long-drain',3.66,9.78,flat]])
   pod.finish(.12,8.74)
   way('rehousing',right,'mortgage',left,2)

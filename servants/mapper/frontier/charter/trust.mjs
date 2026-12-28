@@ -1,6 +1,7 @@
 // III. The barber overlooks the haul. The bond hall is on Second.
 // East Side presses face west to the arms dealers across Virgin Street.
 // Use a different physical entrance for each way into the strong room.
+import {banker,feeSlips} from './signatures.mjs'
 import {west,east,north,south} from '../districts/street.mjs'
 import {materials} from '../districts/blocks.mjs'
 import {flat,low,light,yes,no,weapon} from '../author.mjs'
@@ -11,7 +12,7 @@ import {job,pocket} from './counter.mjs'
 function inscription(root){
   pocket(root,{pattern:'Dumbwaiter chime',escort:'Biometric gala pass',facsimile:'Underwriting signature · facsimile',
     case:'Insurer’s case · stamped shed mile',tracing:'Exemption list copy · no street index',
-    'bank-wire':'Dated recall and fee slips',buyers:'South freight · buyer list',
+    'bank-wire':feeSlips,buyers:'South freight · buyer list',
     'repo':'Repo Foreclosure Writ','lot-key':'Caleb’s pen key',pipe:'Smuggler’s fall',
     'paid-count':'Joint warehouse inspection','clip':'A little voice under the table'})
   job(root,'escrow','Sierra Escrow & Trust','A bank built over a drain. A supper laid over a bank.',[
@@ -117,7 +118,7 @@ export function trust(root,reg,link){
     ['box','switchboard',-.87,11.35,upright,'Drill board','A slip for every guest who passes the rostrum. Two ways to empty the room.','Call'],
     ['look','planter',10.21,6.17,shade],['shut','grey-cage',7,11.16,upright],
     ['print','register',3.46,11.65,desk,'Purchases','Every volunteer has to buy an entire bond. Thumbprints for those who can’t write.','Compare']])
-  lobby.talk('voss','Ina Voss','Sierra Escrow & Trust','Skirt',7.39,6.59,'The speed of the adding machine goes up when she smiles.',
+  lobby.talk('voss',banker,'Sierra Escrow & Trust','Skirt',7.39,6.59,'The speed of the adding machine goes up when she smiles.',
     {dir:3,faction:'escrow',hp:34,ai:'flee',onDeath:{set:{'voss-gone':true}}})
   lobby.local('escort','Doorman','Escrow','Combat',9.69,10.3,'“Pass to the desk. Not the vault.”',null,
     {ai:'guard',hp:54,dir:4,...weapon('smg10',5,28),faction:'escrow'})

@@ -86,7 +86,7 @@ function sled({v,f,d,k,e,s,low},key,source,id){
   }
   if(f['yard-turn']==null){
     const keyHeld=k['yard-key']||d['condemned-yardmaster']
-    const order=fallen(v)||f['beatrice-held']?'Voss’s paid yardmaster has the key.':'The order comes through in a woman’s voice. One clearance. Use the old rail map.'
+    const order=fallen(v)||f['beatrice-held']?'Haskell’s paid yardmaster has the key.':'The order comes through in a woman’s voice. One clearance. Use the old rail map.'
     return say(text(keyHeld?'Clockwork. You can release two gates before the spring runs down.':order,
       'A man stands up to let a machine pass. “Good evening! This is your notice to vacate.”',
       span(Math.max(0,e.yardDue-s.clockMin))+' to answer. Once inside you have one move per warning. Walking out forfeits the yard.'),

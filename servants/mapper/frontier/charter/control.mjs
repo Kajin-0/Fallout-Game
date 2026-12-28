@@ -2,6 +2,7 @@
 // controller credential are different instruments. None casts a vote.
 import {say,choose as act,once,text,exit,close,back} from './counter.mjs'
 import {end,current,free,danger,angry,quote,broker,attending} from './watch.mjs'
+import {bankKey,signature} from './signatures.mjs'
 import {feeds,three} from './current.mjs'
 import {sign,powers} from './settle.mjs'
 const fight=(label)=>({label,fight:true})
@@ -49,10 +50,10 @@ function slot(x,node){
   if(f.stairs||f.oath)return close('The bench is sitting. A private release is out of order.')
   if(!f['bridge-held']||current(x)!==2||f.operation!=='D')return close('The far end of the slot is still on the other side of the bridge.')
   const live=free(x)
-  const writer=live&&f['v-sign']==='Lindqvist'?'Lindqvist':!d.voss&&!f['voss-gone']?'Voss':null
+  const writer=live&&f['v-sign']==='Lindqvist'?'Lindqvist':!d.voss&&!f['voss-gone']?bankKey:null
   if(node==='both'&&writer){
     const late=e.dispatch||clock.left<=Math.max(0,e.bellAt+1080-x.s.clockMin)
-    return say(text(writer==='Voss'?'“I take controlling interest. You can have the chair. The chair comes with your own key.”':
+    return say(text(writer===bankKey?'“I take controlling interest. You can have the chair. The chair comes with your own key.”':
       'She slides her key in until the first tooth catches. “Go on. I can’t do this alone either.”',
       late?'The trucks will have left. Command access only.':'Withdraw the contested claim before dispatch. You get command access. No restoration. No oath, no vote.',
       'Nobody else at this table can do anything until you turn.'),
@@ -62,7 +63,7 @@ function slot(x,node){
   if(f.through)return close('The coupler is on the blind side of the engine.')
   return say(text('Two keys at one end of the bridge. The payroll cage stands open.',
     !writer?'No answer to the courtesy bell.':'Someone opens the door on the other side.'),
-    writer&&back('Offer the second key to '+writer+'.','both'),
+    writer&&back('Offer the second key to '+signature(writer)+'.','both'),
     end(x,'D',k.command?'Keep the Guild key. Go to the works.':'Refuse a partner. Face the Chief.',{uninvited:true}),exit())
 }
 export function orderDesk(x,key){
@@ -118,7 +119,7 @@ export function orders(x,delta){
       e.withdrawalAt=s.clockMin
       t.claim_withdrawn=true
     }else f.captured=true
-    if(delta['co-key']==='Voss')t.voss_share=true
+    if(delta['co-key']===bankKey)t.voss_share=true
   }
   if(delta.served)t.notice_served=f.endorsed
 }

@@ -7,6 +7,7 @@ import {checkContent} from './content.mjs'
 import * as W from './world.mjs'
 import {channels,crossesOpening} from './spatial.mjs'
 import {destination} from './zone.mjs'
+import {printedProject} from './frontier/charter/signatures.mjs'
 
 export const FORMAT='servants.project'
 export const VERSION=1
@@ -160,7 +161,7 @@ export function validate(root,base){
 }
 export function decode(text,base){
   ensure(typeof text==='string'&&text.length<=MAX_BYTES,'Project file is too large')
-  return validate(JSON.parse(text),base)
+  return validate(printedProject(JSON.parse(text)),base)
 }
 export const encode=(doc,base)=>JSON.stringify(validate(doc,base),null,doc.edition===5?0:2)+'\n'
 export function manifest(map,reg){

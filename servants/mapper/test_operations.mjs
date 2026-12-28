@@ -5,6 +5,8 @@ import {clerk} from './charter_driver.mjs'
 import {DAY} from './frontier/almanac.mjs'
 import {feeds} from './frontier/charter/current.mjs'
 import {standing} from './frontier/charter/settle.mjs'
+import {manual} from './frontier/charter/watch.mjs'
+import {printedHistory} from './frontier/charter/signatures.mjs'
 import {checkBench} from './frontier/charter/proof.mjs'
 function line(left=DAY*5){
   const x=clerk(),{r,v,f,s,t,k}=x
@@ -90,6 +92,16 @@ console.log('PASS IV-C manual start, brake, clinic battery, lasting injury, no a
   assert(x.f.spared&&!x.f['guard-loss']&&!x.k.notice&&x.k.stamped)
   x.click('governor-wall','Take control','Disable')
   assert(x.f.captured&&standing(x).chief)
+}
+{
+  const x=line()
+  x.d.ladle=true
+  manual(x)
+  assert.equal(x.e.manual,'Voss')
+  assert.equal(x.t.manual_release,'Voss')
+  assert.equal(x.messages.at(-1),'Emergency handle · Haskell. Smoke from the Stacks.')
+  assert.equal(printedHistory('Emergency handle · Voss. Smoke from the Stacks.'),x.messages.at(-1))
+  assert.equal(printedHistory('Voss'),'Voss')
 }
 {
   const x=line()

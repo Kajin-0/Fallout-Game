@@ -405,6 +405,11 @@ boot(async ctx=>{
         assert.deepEqual(content,[1024,448])
       }else assert(await pane.locator('.body canvas').count(),'Current scene fallback')
       const text=await pane.innerText()
+      assert.doesNotMatch(text,/\bVoss\b|Marjorie Haskell/i)
+      if(record.field.visit.flags['co-key']==='Voss'&&/^Escrow$/i.test(await pane.locator('h2').innerText())){
+        assert.match(text,/Haskell took the controlling interest/)
+        await show('co-signer')
+      }
       const name=await pane.locator('h2').innerText()
       if(!labels.length)assert.equal(name.toLowerCase(),ending.toLowerCase())
       if(text.includes('Close the book')){
@@ -530,10 +535,21 @@ boot(async ctx=>{
       await save('two-keys')
     }
     if(here()==='spans'){
-      await use('part-slot','Offer the second','#co-key','Turn both','Leave')
+      await io.use('part-slot')
+      const quote=await io.f.locator('#modal').innerText()
+      assert.match(quote,/Offer the second key to Haskell/)
+      assert.doesNotMatch(quote,/\bVoss\b/i)
+      await show('offer-key')
+      await io.pick('Offer the second')
+      await show('co-key')
+      await io.pick('Turn both')
+      await io.pick('Leave')
+      await io.idle()
       await exit('governor')
       const q=await save('console')
       assert(q.road.events.hold&&!q.state.story.witness&&q.field.visit.tokens.command)
+      assert.equal(q.field.visit.flags['co-key'],'Voss')
+      assert(q.state.story.voss_share)
     }
     if(here()==='governor'&&!record.field.visit.flags.quiet){
       await use('part-wall','control of the launch','automatic releases','Walk away')
@@ -553,6 +569,12 @@ boot(async ctx=>{
       io=await n.field()
       await io.idle()
       await save('imported')
+      const saved=JSON.parse(require('node:fs').readFileSync(process.argv[3],'utf8'))
+      for(const flag of ['co-key','v-sign','voss-fee','voss-gone'])
+        assert.equal(record.field.visit.flags[flag],saved.field.visit.flags[flag])
+      for(const flag of ['manual_release','v26_cosigner','voss_share'])
+        assert.equal(record.state.story[flag],saved.state.story[flag])
+      assert.equal(record.field.visit.deaths.voss,saved.field.visit.deaths.voss)
     }else await start()
     const side=require('./charter_sides.cjs').legs({ctx,n,reset:next=>{io=next},p,assert,pass,here,use,exit,save,trip,show,read:()=>record,field:()=>io})
     if(process.env.SPUR){

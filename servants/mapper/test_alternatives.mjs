@@ -184,12 +184,12 @@ for(const loss of ['flood','gunner','ward']){
 }
 
 for(const [entry,key,seal,prepare] of [
-  ['baton','Voss','Replace',x=>x.d['watch-hire']=x.d['guard-roll']=true],
+  ['baton','Haskell','Replace',x=>x.d['watch-hire']=x.d['guard-roll']=true],
   ['co-signature','Lindqvist','sign beside',x=>{x.k.command=1;x.f['v-sign']='Lindqvist'}],
-  ['payroll','Voss','destroy',x=>x.f['borrowed-key']=x.f['watch-pay']=x.f['trucks-kept']=true],
-  ['pass','Voss','destroy',x=>x.f.clara='pass'],
-  ['Reverse','Voss','Replace',x=>x.s.skills={science:58}],
-  ['Bishop','Voss','auction',x=>{x.t.fullBroker=true;x.f['made-cut']=true}],
+  ['payroll','Haskell','destroy',x=>x.f['borrowed-key']=x.f['watch-pay']=x.f['trucks-kept']=true],
+  ['pass','Haskell','destroy',x=>x.f.clara='pass'],
+  ['Reverse','Haskell','Replace',x=>x.s.skills={science:58}],
+  ['Bishop','Haskell','auction',x=>{x.t.fullBroker=true;x.f['made-cut']=true}],
   ['Buy the change','bench','hearing',x=>{x.k.ledger=x.k.notice=1}]
 ]){
   const x=prep('ada'),{click,f,t}=x
@@ -208,6 +208,8 @@ for(const [entry,key,seal,prepare] of [
   }else{
     click('spans-lever',x.d['guard-roll']?'brake':['Reverse','co-signature'].includes(entry)?'Switch the seals':'hostage')
     click('spans-slot','second key to '+key,'both keys')
+    assert.equal(f['co-key'],key==='Haskell'?'Voss':key)
+    assert.equal(!!t.voss_share,key==='Haskell')
     assert(f.withdrawn&&!t.won_floor)
   }
   if(seal==='destroy'){

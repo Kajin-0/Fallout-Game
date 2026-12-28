@@ -4,6 +4,7 @@ import {back,exit,alive,say,medic} from './counter.mjs'
 import {lost} from './watch.mjs'
 import {civilName,costs} from './oath.mjs'
 import {settlements} from './settle.mjs'
+import {bankKey,signature} from './signatures.mjs'
 import {winter} from '../winter.mjs'
 
 const join=(...a)=>a.filter(Boolean).join(' ')
@@ -109,6 +110,9 @@ export function roll(x){
       t.fullBroker?'Bishop took his cut.':'There was still a seat for rent above the bank.')
   add('mortgage','Escrow',!t.maren_alive?'Maren Holt’s pump stopped.':t.maren_holt_outcome==='escrow'?'The bank kept a woman alive to secure a debt nobody could pay.':
     t.maren_holt_outcome==='litter'||f['free-pod']?'They took Maren out on a litter.':'The pump stayed below, '+(t.maren_care?'on a clean line.':'on the old line.'),
+    f['co-key']===bankKey?signature(f['co-key'])+' took the controlling interest.':
+      f['v-sign']===bankKey?signature(f['v-sign'])+' co-signed the roll.':'',
+    e.manual===bankKey?signature(e.manual)+' pulled the emergency handle.':'',
     f['route-nine']?'A little brass collection box turned up at camp.':'',
     x.was('sentry')?k['black-box']?'A single field order survived the Depot.':'The lower files stayed sealed.':'',
     x.was('gas-stop')?f['nav-filed']?'Eleven names on the roll for the fuel hearing.':f['coast-tape']?'The transfer reel could place the load. Not its author.':'The sea went on taking the hangars.':'')

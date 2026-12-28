@@ -628,5 +628,28 @@ exports.legs=function({ctx,n,reset,p,assert,pass,here,use,exit,save,trip,show,re
     assert.equal(bag(settled),bag(arriving))
     pass('Labor shifts the next delivery, normal six-hour road wait and reload.',[paid.state.clockMin,shifted.state.clockMin])
   }
-  return {relief,cot,closeout,shortChange,reverse,tradecraft,steps,porch,court,klamath,den,hills,reno,depot,navarro,shipment,toast,wagon}
+  const banker=async()=>{
+    assert.equal(here(),'bonds')
+    const io=field(),readout=()=>io.f.locator('#modal').innerText()
+    const label=async(fragment,tag)=>{
+      const printed=await readout()
+      assert.match(printed,fragment)
+      assert.doesNotMatch(printed,/\bVoss\b|Marjorie Haskell/i)
+      await show(tag)
+    }
+    await io.use('part-hook')
+    await label(/Lenora Haskell/i,'wire-slip')
+    await io.pick('Compare')
+    await io.pick('Leave')
+    await exit('escrow')
+    await io.use('voss')
+    await label(/Lenora Haskell/i,'service-window')
+    await io.pick('Hold up Fitch')
+    await label(/advanced his fee/i,'fee')
+    await io.pick('Leave')
+    const r=await save('signed-fee')
+    assert(r.field.visit.tokens['bank-wire']&&r.field.visit.flags['voss-fee'])
+    pass('Escrow window, printed receipt and persistent admission')
+  }
+  return {banker,relief,cot,closeout,shortChange,reverse,tradecraft,steps,porch,court,klamath,den,hills,reno,depot,navarro,shipment,toast,wagon}
 }

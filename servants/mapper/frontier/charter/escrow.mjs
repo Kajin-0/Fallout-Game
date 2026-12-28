@@ -1,4 +1,5 @@
 import {choose as act,once,done,say,back,exit,close,text} from './counter.mjs'
+import {banker} from './signatures.mjs'
 import {takeCase} from './streetlife.mjs'
 import {discover} from '../roads.mjs'
 import {fallen,surveyed} from './yard.mjs'
@@ -33,13 +34,13 @@ function gala(x,key,source,id){
   if(id==='voss'){
     if(!f.delivery)return close('“A case? Would you like to buy one? We don’t have yours.”')
     if(key==='fitch')return close('“My company advanced his fee. There’s no reason you should pay a penny of it. Give me Fitch’s address.”')
-    return say('“If either of you dies, this is a very unfortunate case. If both of you live, I can insure the settlement as well.”',
+    return say('“'+banker+'. If either of you dies, this is a very unfortunate case. If both of you live, I can insure the settlement as well.”',
       k.carbon&&act('Hold up Fitch’s carbon. Turn the date toward her.',{'voss-fee':true},'fitch'),exit())
   }
   if(id==='bonds-hook'){
     if(k['bank-wire'])return close('The date post and the time punch are out by the better part of a week.')
     if(!f.delivery)return close('A small empty cash box goes past with the dinner. Two coats come down on hangers.')
-    return say('Wire fee paid to the examiner. The recall went by ordinary post. A greasy print on each stamp.',
+    return say('Sierra Escrow · '+banker+'. Wire fee paid to the examiner. The recall went by ordinary post. A greasy print on each stamp.',
       once('copy-fee','Compare the two dates.',{'hook-read':true},'turn',{issue:'bank-wire',xp:25}),exit())
   }
   if(f.shutters)return escape(x,key,source,id)

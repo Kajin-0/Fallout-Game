@@ -1,4 +1,5 @@
 import {broker,company} from './charter/march.mjs'
+import {printedHistory} from './charter/signatures.mjs'
 import {verifyCourse} from './charter/proof.mjs'
 import {reconcileHandoff} from './continuity.mjs'
 import {checkSurvey,adoptSurvey} from './explore.mjs'
@@ -176,7 +177,10 @@ export function slotsFor(root,reg,rules,store,scope='release'){
       record.road.verges=1
     }
     const r=validate(record,root,reg,rules)
-    if(root.charter===1)r.charter=1
+    if(root.charter===1){
+      r.charter=1
+      if(r.state.history)r.state.history=r.state.history.map(printedHistory)
+    }
     // Earlier journeys marked receipt of the signed carbon in dialogue
     // but put it in the pocket only upon a second action at the desk.
     // Honour the original decision. Never claim the imprint or its XP.

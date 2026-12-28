@@ -1,5 +1,6 @@
 import {choose as act,once,say,back,exit,close,text,done} from './counter.mjs'
 import {sync,endLien,outage,announce} from '../almanac.mjs'
+import {bankKey,signature} from './signatures.mjs'
 import {fallen} from './yard.mjs'
 import {redeemInspection} from '../continuity.mjs'
 
@@ -15,7 +16,7 @@ export const cams={
   jam:['Stuff the chute','Open vents. Kill the relay. Shred the original even if you took it.']
 }
 const signatory=x=>!fallen(x.v)&&!x.f['beatrice-held']&&!x.f['beatrice-fled']?'Lindqvist':
-  !x.d.voss&&!x.f['voss-gone']?'Voss':null
+  !x.d.voss&&!x.f['voss-gone']?bankKey:null
 export const choices=x=>{
   const {e,f,k,low,r,s}=x
   const valid=['page','blow','link']
@@ -33,7 +34,7 @@ function preview(x,a,b){
   const set=[a,b]
   if(set.includes('jam')&&set.includes('page'))return 'The feed takes the page. The original and the transfer record will be shredded.'
   if(set.includes('cede'))return 'Irreversible. Keep the pod alive. The only settlement left is Shadow. No delay credit.'
-  if(set.includes('sign'))return 'A second key with '+signatory(x)+'. '+(e.dispatch?'Too late to withdraw the filing.':'The filing stays open until both keys turn at home.')
+  if(set.includes('sign'))return 'A second key with '+signature(signatory(x))+'. '+(e.dispatch?'Too late to withdraw the filing.':'The filing stays open until both keys turn at home.')
   if(set.includes('link'))return 'The three towns hear each other. No replacement tenant. Command will be refused.'
   return (e.dispatch||e.hold?0:Math.min(4,12+r.base-r.deadline))+' more days. One less relay. The depot clocks still run.'
 }
@@ -127,9 +128,9 @@ function orders(x,key,source,id){
   if(key==='cut')return close('The line goes dead. The air needle doesn’t stop.')
   if(key==='less')return close(f['driver-lost']?'The voice agrees to the offer. There goes your second driver.':
     '“All our families or none. We’ll keep the keys.”')
-  return say(text(air(f),who==='Voss'?'“This is Escrow. I’m calling in your account.”':
+  return say(text(air(f),who===bankKey?'“Haskell, Sierra Escrow. I’m calling in your account.”':
     keyDeal?'“Who did you give the other key to?”':'“You could have had a salary. I’m offering you an interest in the business.”'),
-    who!=='Voss'&&keyDeal&&!f['key-told']&&act('Name the driver. Let her make an offer.',
+    who!==bankKey&&keyDeal&&!f['key-told']&&act('Name the driver. Let her make an offer.',
       {'key-told':true,'driver-lost':!!f['forced-driver']},'less'),
     act('Cut the line.',{'wire-off':true},'cut'),exit('Put it down.'))
 }
