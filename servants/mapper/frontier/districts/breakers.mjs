@@ -35,31 +35,31 @@ export function breakers(root,reg,path){
   b.lamp('heat',10.29,9.66,'square-lamp')
   b.wall('breaker',11.1,10.4,'u',['link-u','link-u',1.7,'link-u','link-u','link-u'])
   b.wall('lip',15.57,16,'v',['safety-v','safety-v'])
-  b.story('tub','The common wash','A milk tooth, an axle nut and six good buttons shine through a rainbow of cooling oil.')
-  b.story('lead','Machinery carriage','The wagon has the same number as a bed in town. There’s a worn spot where a man might rest his chin.')
+  b.story('tub','Communal wash tub','A baby tooth, an axle nut, and six good buttons glint at the bottom of a tub slick with rainbow coolant oil.')
+  b.story('lead','Machinery handcart','The handcart bears the same stenciled bunk number as the town flophouse, and its iron rail is worn smooth where some exhausted ghoul rests his chin.')
   function work(id,name,line,note,after,minutes){
     const o=b.operate(id,name,line,note,after)
     o.action.apply.minutes=minutes
     o.action.verb='Work · '
   }
-  work('strip-lever','Flywheel puller','A worm gear walks a great steel claw along the shaft.',
-    'The wheel breaks loose. A small mountain of washers comes with it.',['iron-coupling',-104,-5,{scale:.74}],4)
-  work('glass-heat','Glass oven','The mouth of the fire is just wide enough for a length of tubing.',
-    'The glass worker takes your place at the fire and draws out two clear tubes.',['bottles',-12,35],6)
-  work('acid-pilot','Battery test','A bundle of wires runs out of a wash boiler. One pair has a switch.',
-    'One lamp burns strong. The second coughs out a tuft of smoke.',['glass-light',61,4,{...light(.6),scale:.69}],2)
-  work('fan-drive','Blower','Rock dust has scored a line across the hub.',
-    'With a shove the blades come round. A fine clean crescent opens in the dirt.',['shavings',99,-14],3)
-  work('cloth-machine','Belt stitcher','The treadle is smooth from bare feet. The needle still has a chunk of tire on it.',
-    'The last three stitches go through. Enough belt for another day of pumping.',['reel',34,27,{scale:.6}],5)
-  work('rim-seat','Bead breaker','Two stubby handles. One rusted rim.',
-    'The bead comes off with a wet pop. The ball inside it bounces away.',['rim',34,40],3)
-  const glass=talk(root,'bell-glass','“Catch that pipe when I pass it to you. The one without the hot end.”',[leave()],
-    {pair:node('“One for the plant. One for the hospital. When they both say it’s urgent, who gets yours?”',leave())},
+  work('strip-lever','Flywheel puller','A heavy steel flywheel puller is clamped to the rusted shaft, its screw threads packed with grime.',
+    'You crank the puller until the seized flywheel pops free, spilling a pile of rusted washers onto the floor.',['iron-coupling',-104,-5,{scale:.74}],4)
+  work('glass-heat','Glass kiln','A small brick kiln glows hot enough to melt glass, its mouth sized for lamp tubing.',
+    'You stoke the furnace up to temperature. Leticia steps in and draws out two clear glass tubes.',['bottles',-12,35],6)
+  work('acid-pilot','Battery test rig','A tangle of salvaged copper wires runs from an acid-filled wash boiler to a pair of test lamps and a toggle switch.',
+    'You flip the test switch. One lamp burns steady while the second spits a puff of acrid smoke and dies.',['glass-light',61,4,{...light(.6),scale:.69}],2)
+  work('fan-drive','Industrial blower','Caked rock dust has jammed the heavy exhaust fan and scored a deep groove around the hub.',
+    'You heave on the blades until the fan breaks free, kicking up a cloud of dust and sweeping a clean arc across the floor.',['shavings',99,-14],3)
+  work('cloth-machine','Belt stitcher','The foot treadle is worn smooth from bare feet, and a heavy needle sits halfway through a strip of salvaged tire rubber.',
+    'You pump the treadle to finish the last three stitches. The patched drive belt should hold up for another day on the pumps.',['reel',34,27,{scale:.6}],5)
+  work('rim-seat','Tire bead breaker','Two stubby iron levers are wedged against a rusted truck rim to pry the tire off.',
+    'You lean on the levers until the tire pops off the rim with a wet thwack, sending a rusted ball bearing bouncing across the dirt.',['rim',34,40],3)
+  const glass=talk(root,'bell-glass','“Grab that glass pipe when I pass it over—and catch the cool end, unless you want to smell your own fingers cooking.”',[leave()],
+    {pair:node('“Two clean tubes—one for the reactor plant, one for the clinic. When both places swear it’s an emergency, which one gets yours?”',leave())},
     [open(yes('breakers-glass-heat'),'pair')])
-  b.at('bell-glass','Leticia','Lamp glass · ghoul','Vest',3.74,7.62,glass)
+  b.at('bell-glass','Leticia','Glassblower · ghoul','Vest',3.74,7.62,glass)
   b.local('carrier','Herbert','Teamster','Jacket',6.67,13.61,
-    '“Everybody wants the good parts. I take the rest out to the pit. Good parts all over again, come spring.”',null,{appearance:'D'})
+    '“Everybody fights over the clean parts, so I haul the broken junk out to the scrap pit. Come spring, they’ll be desperate enough to dig it back up and call it good parts again.”',null,{appearance:'D'})
   b.finish(2.91,13)
   path('heaps',[18.26,14.12,-.25],'breakers',[-9.2,13.38,2.91])
 }

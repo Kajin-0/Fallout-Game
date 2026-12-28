@@ -215,8 +215,8 @@ export function atlas(app,dev){
       const c=A.calendar(r,s.clockMin)
       const orders=app.orders?.()||''
       leaf.innerHTML='<small>Dispatches · newest first</small><h3>Road book</h3>'+
-        div('Border vote after '+r.base+' days. Appeal expires after '+r.deadline+'.','small')+
-        div('Travel and work count against the same clock. Wait for another shift below.','small')+
+        div('Border vote in '+r.base+' days. Clearance appeal expires in '+r.deadline+' days.','small')+
+        div('Overland travel and town jobs share the same clock. Wait or scout below.','small')+
         (!t&&!app.locked()?action('roadWait','Wait 6 hours here')+action('scout','Scout the next leg · 1 hour','northAction',!!r.events.scout):'')+
         orders+'<div class="notes">'+r.history.slice().reverse().map(x=>'<p><small>Day '+
           Math.max(1,1+Math.floor((x.at-r.filed)/A.DAY))+' · '+A.hour(x.at)+'</small>'+esc(x.line)+'</p>').join('')+'</div>'+
@@ -262,7 +262,7 @@ export function atlas(app,dev){
           esc(R.terrain[q.kind].name)+(q.pass?' · '+esc(({artie:'wagon pass',sneed:'tunnel',cass:'dispatch pass',ferry:'ferry'})[q.pass]):'')+
           '<br>'+A.span(q.minutes)+' · arrival '+A.hour(q.arrival)+(q.night?' · night start':'')+
           '<br>Road trouble '+q.risk+'%'+(r.events.scout?' · scouted':'')+
-          (q.credit?' · '+(q.credit>0?'neighbors on watch':'bad blood'):'')+
+          (q.credit?' · '+(q.credit>0?'friendly locals watching':'hostile locals'):'')+
           (app.outlook()?'<br>'+esc(app.outlook()):'')+
           (q.expires?div('The appeal will expire on this trip.','warning'):'')+'</div>'+
           (stop?div(stop,'warning'):action('go',s.caps<q.fare?'Not enough caps':'Set out for '+place.title,'depart',s.caps<q.fare))
@@ -287,7 +287,7 @@ export function atlas(app,dev){
   }
   function wait(n){
     app.advance(n)
-    A.announce(ledger(),state().clockMin,n===60?'You watch the freight traffic for an hour.':'Passed '+A.span(n)+' at '+app.current()+'.')
+    A.announce(ledger(),state().clockMin,n===60?'You watch the freight traffic for an hour to scout the road ahead.':'Waited '+A.span(n)+' at '+app.current()+'.')
     app.checkpoint();draw()
   }
   dialog.addEventListener('click',e=>{

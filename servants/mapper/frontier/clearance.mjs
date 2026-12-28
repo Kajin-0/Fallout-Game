@@ -6,15 +6,15 @@ import {blocks,announce} from './almanac.mjs'
 
 export const blocksOnFoot={
   stacks:{map:'stacksTenements',town:'city',group:['stServant1','stServant2','stServant3'],
-    watch:'The bell rope runs down the laundry chute.',escape:'Take the laundry stairs to the yard.'},
+    watch:'Rig the laundry-chute alarm bell to hold the Stacks.',escape:'Lead residents down the laundry stairs to the yard.'},
   outer:{map:'outerCourtyard',town:'city',group:['barracksServant','yardRes1','yardServ1'],
-    watch:'The barracks shutters face the service road.',escape:'Hide the barracks families in outgoing wagons.'},
+    watch:'Bar the barracks shutters along the service road.',escape:'Hide the barracks families in outgoing freight wagons.'},
   housing:{map:'harp',town:'gecko',group:['g-tess','g-tod','g-ruby','g-poe'],
-    watch:'The bath line can draw steam over the bunks.',escape:'Lead both shifts out along the warm pipe.'},
+    watch:'Vent bathhouse steam across the bunks to block the flamers.',escape:'Lead both shifts out along the warm steam pipe.'},
   creek:{map:'creek',town:'modoc',group:['m-net','m-sam','m-lee'],
-    watch:'The bridge crew can drop the planks.',escape:'Walk the wedding party up the dry ditch.'},
+    watch:'Have the bridge crew drop the creek planks.',escape:'Guide the wedding party up the dry irrigation ditch.'},
   mine:{map:'beds',town:'redding',group:['r-duck','r-tat','r-rent'],
-    watch:'The winding crew can block the grade with an empty car.',escape:'Get the sleeping shift into the drift.'}
+    watch:'Have the hoist crew block the grade with an empty ore car.',escape:'Move the sleeping mine shift safely into the side drift.'}
 }
 const listings=Object.entries(blocksOnFoot)
 const area=(app,id)=>blocksOnFoot[id].map===(app.field?.map?.id||app.live.location)
@@ -48,7 +48,7 @@ export function responses(app,id){
   if(!site||!r.orders||r.orders[id]||wave&&wave.state!=='launched')return []
   if(site.town==='city')refreshDelegation(r,app.live.state)
   const opts=[]
-  if(r.events['aid-'+site.town]&&!r.events['crew-sent-'+site.town])opts.push({id,act:'crew',cost:0,label:'Send the pledged crew.'})
+  if(r.events['aid-'+site.town]&&!r.events['crew-sent-'+site.town])opts.push({id,act:'crew',cost:0,label:'Send the pledged rescue crew.'})
   if(!area(app,id)||r.trip||r.survey?.camp||!app.free()||app.live.engaged())return opts
   if(!wave&&!r.events.survey&&!r.events['mark-'+site.town])return opts
   const left=wave?wave.at+360-app.live.state.clockMin:Infinity
@@ -69,8 +69,8 @@ export function arrange(app,id,act){
     r.events['crew-sent-'+town]=true
   }
   r.orders[id]=act==='stand'?'defended':'evacuated'
-  announce(r,app.live.state.clockMin,label+' · '+(act==='crew'?'The crew takes the families.':
-    act==='stand'?'A watch at both ends. Nobody moves alone.':'Everyone has walked the escape route.'))
+  announce(r,app.live.state.clockMin,label+' · '+(act==='crew'?'The pledged crew evacuates the families.':
+    act==='stand'?'Watch posted at both ends — nobody gets caught alone.':'Everyone made it out along the escape route.'))
   app.checkpoint()
   return true
 }

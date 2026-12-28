@@ -38,16 +38,16 @@ export function modocFacts(r,session){
 }
 export function harvest(r,session,decision){
   const {api,visit:v}=session,s=api.state,f=v.flags,t=s.story,now=s.clockMin
-  if(decision['m-dark'])announce(r,now,'Lamps out. Night orders set at the barn.')
+  if(decision['m-dark'])announce(r,now,'Lamps doused. Night defense orders are set at the dry barn.')
   if(decision['m-dawn']){
     r.work.modoc=now
     r.events['mark-modoc']=true
-    announce(r,now,'Survey die · Modoc seed shed. All twelve houses outside the line.')
+    announce(r,now,'Survey stamp logged: Modoc seed barn mapped with all twelve houses outside the fire line.')
   }
   if(decision['m-voted']){
     if(!f['m-armed']&&['send','split'].includes(f['m-corn'])){
       r.events.cornAt??=now
-      if(r.events.trial==null)announce(r,now,'One truck with two tonnes of the agreed corn. Ten days to the kitchen. No extra load.')
+      if(r.events.trial==null)announce(r,now,'First Modoc truck rolling north with two tonnes of the agreed corn — ten days to Redding’s kitchen, no extra load.')
       r.events.trial??=now
     }
     if(!f['m-armed']&&f['m-creek']&&f['m-oren-safe'])r.events['aid-modoc']=true
@@ -55,11 +55,11 @@ export function harvest(r,session,decision){
   if(decision['m-paper']==='leave')t.dellaLeft=true
   if((t.soldHands||t.dellaLeft)&&s.companion?.id==='jora'&&!s.companion.dead&&!s.companion.waitingZone){
     api.partWays?.()
-    api.note('Della shoulders her rifle and takes the creek road alone.')
+    api.note('Della shoulders her rifle and strikes out alone down the creek road.')
   }
   if(decision['m-dark']||decision['m-lamp-out']||decision['m-fight']||decision['m-dawn']||
     decision['m-lease']||decision['m-caught'])api.refresh()
-  if(decision['m-guest'])announce(r,now,'A bed under Hattie Crane. A voice for the hearing, if she gets there.')
-  if(decision['m-terms'])announce(r,now,'Two ways to cover a split. Pay for twenty more tonnes or ask the trappers to give up spring.')
-  if(decision.artie)announce(r,now,'Artie marked the northern passes. They apply on your next departure.')
+  if(decision['m-guest'])announce(r,now,'Hattie Crane signed your bunk list — she’ll vouch for you at the hearing, if she makes it there.')
+  if(decision['m-terms'])announce(r,now,'Two ways to cover a split harvest: pay $1,500 for Cassidy’s twenty tonnes, or ask Klamath’s trappers to give up their spring surplus.')
+  if(decision.artie)announce(r,now,'Artie marked the northern mountain shortcuts on your map — travel times drop on your next departure.')
 }

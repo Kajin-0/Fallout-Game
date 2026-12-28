@@ -18,18 +18,18 @@ export const terrain={
 export function geography(){
   const sites={}
   const post=(id,title,x,y,hint,map=null,hidden=false)=>sites[id]={title,x,y,hint,map,hidden}
-  post('city','Vault City',704,263,'Road scales and the way back to the Courtyard.')
-  post('gecko','Gecko',785,128,'Follow the water main. There’s a shift waiting to get paid.')
-  post('modoc','Modoc',456,163,'The creek road. A dry barn and twelve farms.')
-  post('wells','Dry Wells',556,316,'The old south yard. Look for the blue water tower.','yard')
-  post('redding','Redding',228,306,'Railhead. The Republic is buying everything that moves.')
-  post('den','The Den',231,147,'Freight and flour.')
-  post('klamath','Klamath',181,59,'The upper trail.')
-  post('reno','New Reno',494,466,'The Escrow road.')
-  post('hills','Broken Hills',726,538,'A split in the freight line.')
-  post('depot','Army Depot',387,388,'Sentry belt.',null,true)
-  post('vault','Vault 26',329,516,'The freight shed.',null,true)
-  post('navarro','Navarro',86,457,'Coastal route.',null,true)
+  post('city','Vault City',704,263,'Common scales on the pipeline and the road back to the Courtyard.')
+  post('gecko','Gecko',785,128,'Follow the water main north to Gecko’s reactor town — a work shift is waiting to get paid.')
+  post('modoc','Modoc',456,163,'Take the creek road west to Modoc — twelve farms and a dry grain barn facing winter.')
+  post('wells','Dry Wells',556,316,'The old southern pump yard — look for the blue water tower.','yard')
+  post('redding','Redding',228,306,'Railhead and mining town. The Republic is buying up every ton of freight that moves.')
+  post('den','The Den',231,147,'Rough trading town running freight, slaves, and smuggled flour.')
+  post('klamath','Klamath',181,59,'Trapper town up on the northern mountain trail.')
+  post('reno','New Reno',494,466,'Casino lights, crime families, and the Escrow road.')
+  post('hills','Broken Hills',726,538,'Mining town at the southern split in the freight line.')
+  post('depot','Army Depot',387,388,'Pre-war Army Depot behind an active sentry perimeter.',null,true)
+  post('vault','Vault 26',329,516,'Buried behind an old pre-war freight shed.',null,true)
+  post('navarro','Navarro',86,457,'Coastal route leading toward the western military base.',null,true)
   const links=[]
   function edge(a,b,days,kind,pass,via){
     links.push({a,b,minutes:Math.round(days*DAY),kind,pass,via})

@@ -6,18 +6,18 @@ import {tradingHours} from '../../rotations.mjs'
 import {say,exit} from './counter.mjs'
 
 export const consignments=[
-  ['toast','g-jane','m-bertie','beer',5,12,'Bertie in Modoc, by the wedding tables. Her brother bet her we couldn’t make beer out of this water.','We couldn’t. He never said anything about the foam.'],
-  ['bell','m-dove','g-weld','rope',25,35,'Weld on Meter Row in Gecko. His bell pull burned off again.','The loud end’s up where the firemen can hear it.'],
-  ['peel','porches-milk','tables-soda','mutatedFruit',10,19,'Eloise at the Long Odds in Redding wants fruit for her little drinks.','Peel on a fancy one, pulp in a plain one. That’ll do six.'],
-  ['shade','heaps-drum','pens-break','rope',25,36,'Clifford at the north pens in Modoc. Canvas shade, one missing tie.','Cows take a lot of shade. You’d never think it till you try to share.'],
-  ['salt','flats-outfitter','slice-used','meatJerky',5,16,'Dry goods at the bakery end of the Den. For the man who minds the back door.','He’s paid by the hour. He eats by the minute.'],
-  ['proof','arcs-bar','flats-outfitter','rotGut',5,15,'The trapper selling boots on the Klamath lines wants a bottle of something that’ll take the shine off.','That ought to get the last of the pitch off my needle.'],
-  ['wick','offices-fit','scrip-left','flare',35,49,'Clearance clerk in the company store at Broken Hills. Last signal on the last truck.','Driver insists on a parade. He gets the one light.'],
-  ['paste','scrip-left','dropper-house','healingPowder',20,33,'Commercial Row in New Reno. Apothecary wants dry stock, still in the twist.','Two kinds of powder mixed together. Saves on labels.'],
-  ['bunk','bottles-pour','r-rent','beer',5,13,'Clem at the hot sheets in Redding’s making up the night shift’s pay.','A cool one on every pillow. The luxury rate.'],
-  ['lunch','arcade-feed','g-lin','meatJerky',5,12,'Lin, Gecko return yard. Her gang eats between shifts. They don’t get long.','We take it in turns to chew.'],
-  ['table','apron-trays','dowry-house','soda',3,15,'The woman running the scales on the East Side of Reno needs something for the folks who can’t drink.','One little bottle for the entire sober side of the family.'],
-  ['stretch','soles-stuff','soak-glove','rope',25,34,'Armando at the Modoc tan pits. To put a proper stretch on the backs.','That stiff stuff shears right through a hide. This’ll do.']
+  ['toast','g-jane','m-bertie','beer',5,12,'Take this to Bertie by the wedding tables in Modoc. Her brother bet her we couldn’t brew beer out of this water.','Turns out we couldn’t—though he never said a word about the foam.'],
+  ['bell','m-dove','g-weld','rope',25,35,'Weld on Meter Row in Gecko needs rope—his bell pull burned off again.','Good. The loud end hangs up where the firemen can hear it.'],
+  ['peel','porches-milk','tables-soda','mutatedFruit',10,19,'Eloise at the Long Odds in Redding wants mutated fruit for her fancy drinks.','Peel for a fancy cocktail, pulp for a plain one. This’ll make six.'],
+  ['shade','heaps-drum','pens-break','rope',25,36,'Clifford at the north pens in Modoc needs rope—his canvas shade is missing a tie.','Brahmin hog a lot of shade. You’d never guess it till you try sharing with ’em.'],
+  ['salt','flats-outfitter','slice-used','meatJerky',5,16,'Run this to the dry goods shop by the Den bakery—it’s for the guy watching their back door.','He gets paid by the hour and eats by the minute.'],
+  ['proof','arcs-bar','flats-outfitter','rotGut',5,15,'The trapper selling boots along the Klamath lines wants a bottle strong enough to strip the shine off brass.','That ought to cut the last of the pine pitch off my stitching needle.'],
+  ['wick','offices-fit','scrip-left','flare',35,49,'The clearance clerk at the Broken Hills company store wants a flare—last signal for the last truck.','Driver insists on a send-off parade. One flare’s all he gets.'],
+  ['paste','scrip-left','dropper-house','healingPowder',20,33,'The apothecary on Commercial Row in New Reno wants dry healing powder, still twisted in paper.','Two kinds of powder mixed together—saves me money on labels.'],
+  ['bunk','bottles-pour','r-rent','beer',5,13,'Clem at the Redding flophouse is putting together the night shift’s pay.','One cold beer on every pillow. That’s what we call the luxury rate.'],
+  ['lunch','arcade-feed','g-lin','meatJerky',5,12,'Take this to Lin at the Gecko return yard. Her crew eats between shifts and never gets long.','Thanks—half the time we have to take turns chewing.'],
+  ['table','apron-trays','dowry-house','soda',3,15,'The woman running the dowry scales on Reno’s East Side needs soda for the guests who can’t drink liquor.','One little bottle for the whole sober half of the family.'],
+  ['stretch','soles-stuff','soak-glove','rope',25,34,'Armando at the Modoc tanning pits wants rope to put a proper stretch on the hides.','That stiff wire rope slices right through a hide. This’ll do the trick.']
 ].map(([key,from,to,item,cost,price,order,answer])=>({key:'cart-'+key,from,to,item,cost,price,order,answer}))
 
 function exchange(session,source,bill,taking){
@@ -55,8 +55,8 @@ export function freight(session,source,line,key,shut){
     }
     if(v.flags[sale.key]==='carried')return say('“'+sale.order+' They offered $'+price+'.”',exit('Thanks.'))
     const out=!shop?.bag[item]
-    return say('“'+sale.order+' They offered $'+price+'. You buy it here for $'+cost+'. If they’re gone, you keep it.”'+
-      (out?' There’s none left in stock.':''),!out&&{label:'Buy one '+goods+' for $'+cost+'.',exchange:()=>exchange(session,source,sale,true)},exit('No deal.'))
+    return say('“'+sale.order+' They offered $'+price+'. Buy it here for $'+cost+'—and if they’re gone when you get there, you keep it.”'+
+      (out?' We’re out of stock right now.':''),!out&&{label:'Buy one '+goods+' for $'+cost+'.',exchange:()=>exchange(session,source,sale,true)},exit('No deal.'))
   }
   if(!line||key||!line.choices.some(c=>c.trade&&matches(session,c.when)))return
   const label=bought?'You sent for '+goods+'?':v.flags[sale.key]==='carried'?'Who wanted the '+goods+'?':'Anyone buying out of town?'

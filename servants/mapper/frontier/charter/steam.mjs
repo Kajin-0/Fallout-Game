@@ -10,43 +10,43 @@ export function collectionDay(x,c){
   if(f['bad-hand'])t.last_bad_hand=f['bad-hand']
 }
 function tell({v,f,d,t,skill,low},key,source,id){
-  if(id==='towels-map')return close(f['lease-bunk']?'The landlady’s crossed a door in blue pencil. The key’s under the register.':
-    'On the cheaper map the city ends three blocks short of the baths. You’re standing outside the municipal limits.')
-  if(id==='towels-keys')return f['lease-bunk']?close('The bell rings in a room over the boiler.'):
-    say('“Come and go as you like. Twenty-five for the room, includes all your friends.”',
-      act('Rent the loft. $25.',{'lease-bunk':true},null,{caps:-25,issue:'laundry-pass'}),exit())
+  if(id==='towels-map')return close(f['lease-bunk']?'The landlady circled an upstairs door in blue pencil and tucked the room key under the register.':
+    'On the cheap Reno street map, the city border stops three blocks short of the bathhouse—you’re standing outside municipal law.')
+  if(id==='towels-keys')return f['lease-bunk']?close('The brass desk bell echoes up in the loft above the boiler.'):
+    say('“Come and go whenever you like. Twenty-five caps buys the upstairs loft—friends included.”',
+      act('Rent the upstairs loft. ($25)',{'lease-bunk':true},null,{caps:-25,issue:'laundry-pass'}),exit())
   const result=f['bad-hand']
   if(result){
-    if(result==='missed')return close('His crew followed him west. The surgeon drew a face for the wanted sign. It looks just like the new one.')
-    if(d.loser||result==='cold')return close('A pile of money in a towel. No one has claimed his clothes.')
+    if(result==='missed')return close('The mercenary’s crew tracked him west anyway. The back-room surgeon sketched a face for the wanted poster—looks suspiciously like his new one.')
+    if(d.loser||result==='cold')return close('A neat pile of caps wrapped in a bath towel; nobody ever came back to claim his clothes.')
     if(result==='bluff'&&(v.regions.steam?.visits||0)>f['wet-visit'])return close(id==='steam-recover'?
-      'The surgeon lets you look in the locked drawer. The machine’s plug lies on the little tray next to the spoon.':
-      'A widow plays standing up. The machine draws to an inside straight, pays her everything it has and deals again.')
-    return close(result==='share'?'The crew has the mercenary’s towel spread on the floor. Six piles.':
-      result==='bluff'?'The spoon falls still. The machine is learning to keep its mouth shut.':
-      'A burn patient turns pages in a catalogue. The mercenary sits still in the light while she picks his new face.')
+      'The surgeon opens his locked drawer to show you—the poker machine’s rigging plug rests neatly beside the steel spoon.':
+      'A widow plays five-card draw standing up. The machine deals her an inside straight, pays out every cap inside, and starts dealing again.')
+    return close(result==='share'?'The mercenary’s crew has his towel spread flat on the tile floor, counting his nest egg into six even piles.':
+      result==='bluff'?'The tapping spoon goes silent. For once, the rigged poker machine is learning to keep its mouth shut.':
+      'A burn patient flips quietly through a face catalogue while the mercenary sits under the surgery lamp, waiting for her to pick his new face.')
   }
-  if(!f['wet-mark'])return say('The man in the chair has just lost a year’s pay. His men watch the cards. He watches them.',
-    act(low?'Bad cards?':'Watch a hand.',{'wet-mark':true},'click'),
+  if(!f['wet-mark'])return say('The retiring mercenary in the chair has just dropped a full year’s pay on the poker terminal. His own men watch the cards; he watches his men.',
+    act(low?'Bad luck at cards?':'Watch him play a hand.',{'wet-mark':true},'click'),
     exit())
   if(id==='steam-coil'){
-    if(f['wet-drain'])return close('A single bright sound in the drain. Someone’s striking it from the next room.')
-    return say('Every time he folds there’s a hum. A tap at the far end of the pipe starts it up.',
-      act('Follow the old drain through the steam.',{'wet-drain':true},'trail'),exit())
+    if(f['wet-drain'])return close('A crisp metallic tap rings down the drainpipe—someone is striking it from the next room.')
+    return say('Every time the mercenary folds, the poker machine hums—right after a sharp tap echoes from the far end of the boiler drain.',
+      act('Follow the copper drainpipe through the steam.',{'wet-drain':true},'trail'),exit())
   }
   if(id==='steam-recover'&&f['wet-drain']){
-    if(f['wet-spoon'])return close('He holds the spoon up again. The mercenary scratches his right ear.')
-    return say('The surgeon’s hands are pink where the skin goes over the knuckles. His face is like old oak. “I keep the spoon. He gets to leave the crew. A patient gets a new nose. He did the damage.”',
-      act('Ask the patient if she knows him.',{'wet-spoon':true},'knows'),exit())
+    if(f['wet-spoon'])return close('The surgeon taps his steel spoon on the pipe again; through the doorway, the mercenary casually scratches his right ear.')
+    return say('The surgeon’s knuckles are raw pink, his face weathered like old oak. “I tap the spoon, he loses clean and leaves his crew alive, and a burn patient gets a new nose. He’s the one who did the damage.”',
+      act('Ask the burn patient if she recognizes him.',{'wet-spoon':true},'knows'),exit())
   }
-  if(key==='knows')return close('“He used to come in with the man who paid him.” A fork clatters in the other room. “That sounds like him now.”')
-  if(key==='trail')return close('A drawer slides shut at the surgical table. A spoon lies in the wet dressings.')
-  if(!f['wet-spoon'])return close('Half a bar of music. A whirring in the drain past the steam room. His cards come down face first.')
+  if(key==='knows')return close('“He used to walk in behind the boss who hired him.” A fork clatters in the steam room next door. “Sounds like him right now.”')
+  if(key==='trail')return close('A metal drawer slams shut beside the surgery table, leaving a steel spoon half-buried in wet bandages.')
+  if(!f['wet-spoon'])return close('Half a bar of jukebox music plays, followed by a faint whir down the drainpipe past the steam room. The mercenary lays his cards face-down.')
   const end=(label,decision,extra)=>once('wet-cards',label,{'bad-hand':decision},'played',{xp:46,...extra})
-  return say('“My money goes missing, they look for it. I lose it, they pat me on the back and let me go. I’ve wanted to see the sea since I could stand.”',
-    end('Let him lose. Let his patient choose the new face.','loss'),
-    end('Expose the spoon. Split the pot with the crew.','share',{caps:38}),
-    (low||skill('gambling',38)||skill('repair',49))&&end(low?'Tell box to lie.':'Teach the machine a bluff of its own.','bluff'),exit())
+  return say('“If my stash goes missing, my crew hunts me down. If I lose it fair at cards, they pat my back and let me walk. I’ve wanted to see the ocean since I was a kid.”',
+    end('Let him throw the hand and let his patient choose his new face.','loss'),
+    end('Expose the rigged spoon and split his pot with the crew. (+$38)','share',{caps:38}),
+    (low||skill('gambling',38)||skill('repair',49))&&end(low?'Make the card box bluff back.':'Rewire the poker machine to bluff them both.','bluff'),exit())
 }
 export const baths={
   'steam-coil':tell,'steam-recover':tell,'steam-game':tell,loser:tell,'towels-map':tell,'towels-keys':tell

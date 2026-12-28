@@ -21,15 +21,15 @@ function gardens(root,reg){
     ['watering','iron-spout',6.03,13.27,low]]
   for(const item of court)b.on(...item)
   b.lamp('post',6.81,7.51,'court-lamp')
-  b.story('sundial-bed','Servant cot','The blanket is marked with the house number across the street.')
-  b.story('corner-screen','Picture screen','From this chair you can watch seedlings being watered in the reclamation garden outside. All six channels show the same tree.')
-  b.story('wait','Bench in the shade','An iron divider keeps a sleeping man from taking up the whole bench.')
-  b.operate('watering','Hose bib','A timer is pinned open with a ring of brass. It’s been running all morning.',
-    'You free the timer. The last of the water drains into a saucer.', ['spill',14,17,{scale:.79}])
+  b.story('sundial-bed','Servant cot','The thin gray blanket is stenciled with the address of the Citizen’s house across the street—standard Vault City property tracking.')
+  b.story('corner-screen','Garden monitor','From this chair, a Citizen can watch seedlings get watered in the reclamation garden outside. All six channels show the exact same tree.')
+  b.story('wait','Bench in the shade','An iron armrest bolted across the middle keeps anyone from lying down to sleep on the bench.')
+  b.operate('watering','Garden faucet','A brass ring has been wedged into the timer valve to jam it open. Water has been running all morning.',
+    'You pry the brass ring out of the timer. The valve clicks shut, and the last of the water drains into a clay saucer.', ['spill',14,17,{scale:.79}])
   post(b,'fruit','Winifred','Skirt',4.5,11.66,'Citizen, retired',
-    '“You may have anything that falls on the path. Anything that falls on the lawn is still mine.”')
+    '“You may take any apricot that drops onto the public path. Anything that falls on my lawn is still Citizen property.”')
   post(b,'wait','Dale','PrimitiveMale',1.56,9.61,'House attendant',
-    '“If you take one, eat it here. They search our pockets on the way out.”')
+    '“If you grab a piece of fruit, eat it right here. The guards search servants’ pockets on the way out of the terrace.”')
   b.finish()
 }
 
@@ -54,14 +54,14 @@ function orchard(root,reg){
       b.on('row-'+i+'-'+j,j===0?'crop-ears':'crop',u,15+i,{...low,foot:[24,13]})
     }
   }
-  b.story('split','Two water lines','One branch to the lettuce, one to the lawn. They padlock the lettuce side.')
-  b.story('both','Work clothes','Six palms sewn into the same pair of gloves.')
-  b.operate('wheel','Screen wheel','Strips of washing have caught in the skimmer.',
-    'The grate comes clear. A damp shirt flops down on the bank.', ['blanket',6,28,{scale:.67}])
+  b.story('split','Irrigation split','One irrigation line feeds the servants’ lettuce beds and the other waters the Citizens’ lawns. Only the lettuce valve has a padlock on it.')
+  b.story('both','Patched work gloves','These canvas work gloves have been patched so many times there are six layers of leather sewn over the palms.')
+  b.operate('wheel','Intake grate wheel','Torn rags and laundry have tangled around the irrigation skimmer grate, choking the water flow.',
+    'You crank the wheel to clear the grate, and a soggy work shirt flops out onto the ditch bank.', ['blanket',6,28,{scale:.67}])
   post(b,'water','Alfred','Peasant',4.35,10.12,'Ditch rider',
-    '“You work west to east. Keeps you in the shade of the wall till eleven. After that you’re on your own.”',{appearance:'D'})
+    '“Work the ditches west to east—it keeps you in the shade of the city wall until eleven. After that, the sun’s all yours.”',{appearance:'D'})
   post(b,'bend','Irma','PrimitiveFemale',9.14,13.71,'Weeding detail',
-    '“They send the lettuce in clean. They send us back dirty.”')
+    '“They take our lettuce inside the walls washed clean, and send us back out dirty.”')
   b.finish()
 }
 
@@ -77,15 +77,15 @@ function stores(root,reg){
   }
   b.on('waste','waste-stand',-.27,12.14,low)
   b.on('returns','supply-plinth',7.88,8.29,low)
-  b.story('waste','Return chute','Six untouched lunches lie just out of reach. The bins are washed between deliveries.')
-  b.story('tailor-uniforms','The best cloth','The bolts on top are marked by shade. The ones underneath by weight.')
-  b.operate('serve-cold','Ice box','A frost line divides the cabinet. Somebody has scratched FREE on the warm side.',
-    'The compressor kicks. A sliver of ice shoots out and melts on the floor.', ['spill',18,19,{scale:.83}])
+  b.story('waste','Return chute','Six untouched Citizen lunches sit at the bottom of the locked chute, just out of reach. Vault City washes the bins out between every shift.')
+  b.story('tailor-uniforms','Bolts of uniform cloth','The fine bolts on the top shelf are sorted by color for Citizens’ suits. The rough cloth underneath is only marked by weight for servant uniforms.')
+  b.operate('serve-cold','Icebox','A thick frost line divides the cooling cabinet in half. Someone has scratched FREE into the paint on the warm side.',
+    'You nudge the thermostat and the compressor kicks on. A sliver of frost pops loose and melts into a puddle on the tile.', ['spill',18,19,{scale:.83}])
   post(b,'clerk','Claudette','Vest',-.62,5.84,'Counter clerk',
-    '“Your money is fine. You’ll want the little window on the side if you’re picking up for a household.”',
+    '“Your caps are fine here, Outsider. Just use the little side window if you’re picking up rations for a Citizen household.”',
     {shop:{caps:45,barter:53,bag:{soda:1,boxOfNoodles:1,mutatedFruit:2}}})
   post(b,'starch','Gordon','Jacket',8.54,5.49,'Wardrobe services',
-    '“Everyone dressed alike? Look at the cuffs. That man over there is worth three of you.”')
+    '“Think we all dress alike in Vault City? Look at the stitching on the cuffs. That Citizen over there outranks three of you.”')
   post(b,'bar','Lyle','Peasant',-1.87,15.72,'Soft drink counter',
     '“Don’t say beer. Order a malt. No, it won’t get you drunk. It’ll get me fired.”',
     {appearance:'A',shop:{caps:22,barter:44,bag:{soda:2,meatJerky:1}}})
@@ -103,15 +103,15 @@ function detail(root,reg){
   b.on('inner','hall-bench',1.13,15.01,low)
   b.on('box','call-station',4.75,7.61,{...light(.64),...low})
   b.on('staff','square-lamp',-.28,12.4,{...light(.6)})
-  b.story('night-food','An old stove','Someone has fed the morning duty roster into it. It is cold.')
-  b.story('store-things','Unclaimed things','A pair of shoes, two little knives and a clean shirt come up for sale on every list.')
-  b.operate('box','Assignment board','A wooden roller holds the week’s teams. There’s no lock on the public copy.',
-    'You turn it to yesterday. Everyone can see the names that came off the roll.', ['receipt',6,20,{scale:.75}])
+  b.story('night-food','Cold iron stove','Someone stuffed the morning servant duty roster into the firebox, though nobody ever lit a match to it.')
+  b.story('store-things','Confiscated property','A pair of shoes, two pocketknives, and a clean shirt show up on the confiscated-goods auction list every single week.')
+  b.operate('box','Servant assignment board','A wooden roller displays this week’s servant work crews. Nobody bothered to lock the public copy.',
+    'You crank the roller back to yesterday’s sheet, exposing the names of the servants who were quietly scratched off today’s list.', ['receipt',6,20,{scale:.75}])
   post(b,'relief','Patrick','Combat',4.47,9.5,'Corrections detail',
-    '“If you’ve lost a man, try the cages back on the Walk. If you’ve found a man, put him in line.”',
+    '“If you’ve lost a servant, check the holding cages back on Citizen’s Walk. If you’ve found a runaway, put him in line.”',
     {ai:'guard',weapon:'pistol',hp:53,dt:5,dr:40,faction:'guards',skills:{smallGuns:79}})
   post(b,'coat','Marcella','Skirt',8.35,5.15,'Effects clerk',
-    '“The special instructions go in the coat pocket. It’s usually the last thing we let them keep.”')
+    '“We tuck a servant’s medical notes and work orders into their coat pocket when we process them. The coat’s usually the last personal thing they’re allowed to keep.”')
   b.finish()
 }
 
@@ -126,14 +126,14 @@ function medical(root,reg){
   b.on('stand','diagnostic-pallet',.34,11.81,low)
   b.on('lift','sealed-quarantine-chest',4.25,5.83,{...light(.7),...low})
   b.on('rinse','coolant-mixer',6.28,12.29,low)
-  b.story('lift','Sealed specimen shuttle','The indicator runs from One to Three. The box would take a rabbit. It would be a very unhappy rabbit.')
-  b.story('control-bed','Observation couch','Someone has polished the brass rail smooth on the inside.')
-  b.operate('rinse','Sample rinse','The two trays take the same supply. One is labelled SERVANT.',
-    'Warm water runs through both. Only one tray gets soap.', ['spill',10,36,{scale:.81}])
+  b.story('lift','Sealed specimen shuttle','The floor indicator runs from Level One to Level Three. The pneumatic canister is just big enough to fit a rabbit—a very unhappy rabbit.')
+  b.story('control-bed','Observation cot','The inside of the brass side rail is worn mirror-smooth from years of nervous patients gripping it during exams.')
+  b.operate('rinse','Sample wash sink','Two stainless rinse trays draw water from the same pipe, but the one on the right is labeled SERVANT.',
+    'You run the tap. Warm water flows into both trays, though only the Citizen tray dispenses soap.', ['spill',10,36,{scale:.81}])
   post(b,'tech','Elinor','Skirt',-.39,6.56,'Clinical technician',
-    '“The elevator is still restricted. If you can walk, we do the work on this floor.”')
+    '“The elevator down to the lower Vault levels is still restricted. If you can walk on your own, we handle your exam up on this floor.”')
   post(b,'work','Randall','Peasant',6.27,8.26,'Research orderly',
-    '“I keep my own sample by the sink. If the test comes up healthy, I know to call the man who fixes it.”',
+    '“I keep a vial of my own blood by the sink to calibrate the analyzer. If it ever comes back healthy, I know the machine’s broken and call maintenance.”',
     {appearance:'C',shop:{caps:37,barter:44,bag:{healingPowder:1,shot:1}}})
   b.finish()
 }

@@ -155,19 +155,19 @@ export function supplyLines(r,t,now){
   const clock=now<b.start?'Winter in '+Math.ceil((b.start-now)/DAY)+' d':now>=b.end?'After winter':'Winter day '+(Math.floor((now-b.start)/DAY)+1)
   const show=v=>Number(v.toFixed(2))
   const rows=[clock+' · '+show(b.projected)+' of 90 days covered',
-    'Routine stores 60 days. '+show(b.short)+' days short on present orders. '+show(b.missed)+' already missed.',
-    (b.seed?b.seed+' t kept · '+b.sowing+' ha for spring. ':t.modoc_seed_corn?'No bins for spring. ':'Seed vote open. ')+
-      (b.booked?b.booked+' t corn pledged.':t.modoc_forced&&b.corn?'Seized · no driver signed.':'No corn pledged.'),
-    'Delivered '+b.gross+' / '+b.committed+' t gross · '+b.net+' t usable.']
+    'Base stores cover 60 days. '+show(b.short)+' days short on current orders ('+show(b.missed)+' already missed).',
+    (b.seed?b.seed+' t seed corn kept ('+b.sowing+' ha for spring). ':t.modoc_seed_corn?'No seed corn saved for spring. ':'Modoc seed vote still open. ')+
+      (b.booked?b.booked+' t corn pledged for winter.':t.modoc_forced&&b.corn?'Grain seized — no driver signed to haul it.':'No corn pledged.'),
+    'Delivered: '+b.gross+' of '+b.committed+' t gross ('+b.net+' t usable).']
   if(b.trips.length){
     const next=Math.min(...b.trips.filter(m=>m.due>now).map(m=>m.due))
-    rows.push((b.gross?(b.inTime?'Trial in bond before winter.':'Trial late.'):'Trial on the road.')+
+    rows.push((b.gross?(b.inTime?'Trial load arrived in bond before winter.':'Trial load arrived late.'):'Trial grain load on the road.')+
       (Number.isFinite(next)?' Next '+sum(b.trips.filter(x=>x.due===next),x=>x.gross)+' t due on road day '+(1+Math.floor((next-r.filed)/DAY))+'.':''))
   }
-  if(b.maize)rows.push('Auger · '+b.maize+' t gross. '+b.springCarried+' t usable held for the trappers. '+b.deficit/1000000+' million kcal short at full issue.')
-  if(t.modoc_freight==='trappers'&&!b.diverted)rows.push('Klamath hasn’t agreed. Nothing on the trucks.')
-  if(b.replacement)rows.push('Valley backhaul included · 20 t.')
-  if(b.late)rows.push(b.lateGross+' t too late for winter.')
-  rows.push('Grow rooms · '+b.mature+' of '+b.lots+' expected lots stored. Four feed one day.')
+  if(b.maize)rows.push('Klamath grain · '+b.maize+' t gross ('+b.springCarried+' t usable held for the trappers). '+b.deficit/1000000+' million kcal short at full issue.')
+  if(t.modoc_freight==='trappers'&&!b.diverted)rows.push('Klamath hasn’t agreed to divert the spring grain — nothing loaded on the trucks.')
+  if(b.replacement)rows.push('Cass’s valley backhaul included · 20 t replacement grain.')
+  if(b.late)rows.push(b.lateGross+' t scheduled to arrive too late for winter.')
+  rows.push('Gecko grow rooms · '+b.mature+' of '+b.lots+' harvest lots stored (four lots feed the city one day).')
   return rows
 }

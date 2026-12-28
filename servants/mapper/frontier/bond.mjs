@@ -7,41 +7,41 @@ import {apply} from '../ledger.mjs'
 
 export const rulings={
   reformist:['Marsh','Reformist bond','Two plainclothes fixers',
-    'Marsh buys your time for six hundred caps. You get the bond, still warm from her pocket. The collar stays on.','Follow the water main.'],
+    'Marsh buys out your labor contract for six hundred caps. She presses the bond into your hand, still warm from her pocket — though the tracking collar stays on.','Follow the water main.'],
   charter:['The estate','Article IV release','Guild title hunters',
-    'Swanson crosses out the price. He blows the ink dry on your release and bills the estate for his time. A courier beats you to the south gate.','Follow the southern feeder.'],
+    'Swanson slashes through the auction price, blows the ink dry on your Article IV release, and bills the estate for his trouble. A Guild courier beats you out the south gate.','Follow the southern feeder.'],
   citizenExam:['Mercer','Courtesy badge','A watch officer',
-    'A guard salutes you. A woman in the queue asks what you told them about her. You don’t know her name.','Show the badge on the service road.'],
+    'A Vault City guard actually salutes you. A woman waiting in the intake line asks what names you gave them to earn that badge — you don’t even know who she is.','Show the badge on the service road.'],
   mainframe:['Vault 8','Local exemption','Technical recovery crew',
-    'A brass plate drops into the change tray. On 88.4 a voice asks SUB-ADMINISTRATOR 13 to phone home. Nobody will say whose home.','Cut across the scrub.'],
+    'A stamped brass plate drops into the Vault 8 tray. On radio channel 88.4, a voice orders SUB-ADMINISTRATOR 13 to report home — and nobody will say whose home.','Cut across the scrub.'],
   scandal:['The witness detail','Indictment stub','A frightened creditor',
-    'Halvorsen goes home under guard for Guthrie’s murder. The other half of the detail takes you to the main. A bank in Reno has called in five days early.','Walk between the witnesses.'],
+    'Halvorsen is marched home under guard for Guthrie’s murder while the witness detail escorts you to the water main. Word’s already out: a New Reno bank called the estate loan five days early.','Walk between the witnesses.'],
   ncr:['Castellano','Republic escort badge','City militia',
-    'The deputy gives you a badge and eighteen caps in wages. Militia count the heads aboard the westbound wagon twice.','Ride to the weigh station.'],
+    'Deputy Castellano pins a Republic escort badge on your chest and counts out eighteen caps in travel wages. Vault City militia count every head on the westbound wagon twice.','Ride to the weigh station.'],
   forged:['The back room','Backdated release','A mobile audit',
-    'Your manumission predates your sale. The gate sergeant laughs and waves you through anyway. An auditor tears off the carbon.','Take the Modoc trail.'],
+    'Your forged release is backdated to before you were ever sold. The gate sergeant laughs and waves you through anyway — while a mobile auditor rips off the carbon copy behind you.','Take the Modoc trail.'],
   gate:['Sneed','Tunnel map','Acquisition Rangers',
-    'The tunnel smells of lye. On the other side you see a price on your head. Five hundred. The chalk on the map rubs off on your hands.','Climb out beside the main.'],
+    'Sneed’s escape tunnel reeks of lye. When you climb out on the other side, Vault City has already slapped a five-hundred-cap bounty on your head. The chalk lines on Sneed’s map rub off on your fingers.','Climb out beside the main.'],
   bell:['The Bell','Blackout countersign','Stark’s night patrol',
-    'The lights fail. Hands pull you across the yard in the dark. Someone passes the countersign back the wrong way, just to confuse the pursuit.','Follow the blackout northeast.'],
+    'The Bell kills the yard lights. Hands pull you through the blackout toward the fence while runners relay the countersign backwards to throw Stark’s night patrol off your trail.','Follow the blackout northeast.'],
   chiefServant:['Halvorsen','Inner pass','A Council witness',
-    'Lindner hands you a pass and the frequency of a man called Kellerman. Nobody from the cookfire meets your eye.','Take the supervisor’s walk.'],
+    'Lindner slips you an inner pass and the radio frequency of a man named Kellerman. Nobody around the servant cookfire will meet your eye as you walk out.','Take the supervisor’s walk.'],
   outlaw:['Nobody','Smuggler’s directions','City and Den hunters',
-    'A smuggler lends you a drawing on the back of a cigarette packet. He wants it back when you’re done with it. The city is already selling your description.','Take the southern bypass.'],
+    'A smuggler lends you a bypass map sketched on the back of a cigarette pack — and tells you he wants it back. Vault City is already selling your description to Den bounty hunters.','Take the southern bypass.'],
   indentured:['Corrections','Tracking collar','Work-gang escort',
-    'Four hundred caps change hands. The last clerk threads a chain through the cart axle and asks which of you knows how to grease a bearing.','Walk with the cart.']
+    'Four hundred caps change hands and Corrections takes your collar. The last clerk threads an iron chain through a work cart’s axle and asks which of you knows how to grease a bearing.','Walk with the cart.']
 }
 const lines={
-  voluntary:'I put my key on the table. I figured they’d hear me leave.',
-  raided:'They waited till we had the tent down.',
-  slaver:'I knew the price of me three towns running.',
-  outsideBorn:'My mother took in the sleeves. Twice.',
-  expelled:'I held the door for the man who shut it on me.',
-  dontRemember:'Blue going round in a washer. That’s as far as I get.'
+  voluntary:'I walked out of my own town and left my key on the table. Figured somebody would hear me leave.',
+  raided:'Raiders hit our camp right after we’d packed the tents down.',
+  slaver:'Slavers traded me through three towns before Vault City bought my contract.',
+  outsideBorn:'Born outside the walls. My mother had to take in my hand-me-down sleeves twice.',
+  expelled:'My own people threw me out — I even held the door for the man who locked it behind me.',
+  dontRemember:'Blue vault cloth tumbling in a wash tub. That’s as far back as I remember.'
 }
-const plain=['I shut it soft. Didn’t want to wake them.','Men came when our tent was down.',
-  'They paid for me three times.','Born outside. Ma made the sleeves fit.',
-  'They shut the door on me.','Blue clothes. Can’t see back past that.']
+const plain=['I left home quiet. Left my key on the table.','Bad men jumped us when our tents were down.',
+  'Slavers sold me three times before here.','Born outside. Ma stitched my big sleeves short.',
+  'My town kicked me out and slammed the door.','Just blue clothes spinning in water. Can’t remember past that.']
 const dead=(s,id,z='processingGate')=>!!s.npcCombat?.[z+':'+id]?.dead
 const knownOrigin=s=>s.origin&&s.origin!=='unverified'
 export function ruling(s){
@@ -59,8 +59,8 @@ export function createAppeal(app){
     try{
       const pen=story().act1Outcome==='indentured'
       await app.enter(pen?'chain':'scales','city')
-      app.flash(pen?'Corrections detail · Inspect the cart. L opens the field log.':
-        'At the scales · The wire has gone through. Read the south board or take the gallery.')
+      app.flash(pen?'Corrections detail · Inspect the work cart to break free. Press L for the field log.':
+        'At the scales · The death wire has gone out. Read the south board, talk to Fitch, or take the gallery.')
     }catch(e){app.flash(e.message)}
   }
   function offer(){
@@ -76,11 +76,11 @@ export function createAppeal(app){
           leave()
         }])
       live().show('Estate cabin  /  final count','What do you remember?',
-        'A woman unpicks the estate number from your laundry bag. “Funny. I washed this every week for two years. I never did ask where you came from.”',
+        'A laundry woman carefully unpicks the estate lot number from your bag. “Funny — I washed this every week for two years, and I never once asked where you came from.”',
         [...opts,['Let her keep working.',leave],['I need a minute.',back]])
     }
     live().show('Estate cabin  /  Lot 09',ticket.paper,ticket.body+
-      '\n\nEvery road out passes the pipe scales. There’s a brass roller sewn into the laundry bag. It clicks when you shake it.',
+      '\n\nEvery road out of Vault City passes the pipeline scales. Sewn inside your laundry bag is a five-socket brass cylinder — it clicks when you shake it.',
       [[ticket.road,carry],['Stay a moment. I’ll leave with F2.',back]])
     return true
   }
@@ -101,7 +101,7 @@ export function leavesCity(session,r){
   if(r.filed!=null||!id)return
   if(v.here==='chain'){
     if(id!=='indentured'||v.rewards['work-cart'])return
-    apply(session,{once:'work-cart',tokens:{chain:1},quest:{id:'work-detail',state:'open'},note:'The wheel drags. See what’s holding it.'})
+    apply(session,{once:'work-cart',tokens:{chain:1},quest:{id:'work-detail',state:'open'},note:'The cart wheel drags hard. Inspect the axle to see how to break the chain.'})
     const trix=s.companion?.id==='bex'
     Object.assign(v.flags,{'hand-pin':!!(trix&&!s.companion.dead&&!s.companion.downed&&!s.companion.waitingZone),
       'hand-hiss':!!(h.conduitOpened&&alive('fitter')&&!h.chiefServant),
@@ -130,8 +130,8 @@ export function leavesCity(session,r){
     r.events.releaseCount=count
     if(count)take('aid-city')
     if(v.flags['chain-method']==='trade')take('gave-grit')
-    announce(r,s.clockMin,count?'At the turnout, '+count+' of the sewer crew slip down into the culvert. They know a way back.':
-      'Nobody from the detail reaches the turnout with you.')
+    announce(r,s.clockMin,count?'At the turnout, '+count+' of the freed sewer crew slip down into the culvert — they know a back way to Vault City.':
+      'Nobody else from the work gang made it to the turnout with you.')
   }
   if(h.origin==='raided')take('ranger-sign')
   if(h.originPayoffUsed?.autoDocMemory)take('memory')
@@ -147,14 +147,14 @@ export function leavesCity(session,r){
   if(id==='indentured'&&v.tokens.chain)delete v.tokens.chain
   const tokens={cylinder:1,['pass-'+id.toLowerCase()]:1}
   apply(session,{once:'pipe-receipt',tokens,caps:id==='ncr'?18:0,quest:{id:'early-grave',state:'open'},
-    note:'Five sockets in the brass cylinder. Three arrows. Look at the folding table or get past it to the road.'})
+    note:'You pocket the five-socket brass cylinder — three arrows point north and west. Examine Fitch’s folding table or slip past it to the road.'})
   // Local rights and credentials don't confer a District identity.
   docket(r,s)
   reconcileHandoff(r,s,v)
   announce(r,s.clockMin,who+' · '+body)
-  announce(r,s.clockMin,'Following you · '+tail+'. The carrier answers to your collar plate.')
+  announce(r,s.clockMin,'On your trail · '+tail+'. Their scanner tracks your brass collar plate.')
   if(knownOrigin(h))announce(r,s.clockMin,'At the cabin · '+lines[h.origin])
-  if(r.events.blood)announce(r,s.clockMin,'Blood on the Council floor. The alarm followed you out.')
+  if(r.events.blood)announce(r,s.clockMin,'Blood spilled on the Council floor. Vault City’s alarm followed you out.')
   v.flags['road-signature']=id==='chiefServant'?'council':'estate'
 }
 const rearPair=['pen-buck','pen-sedge']
@@ -164,16 +164,16 @@ export function appealEffect(app,session,e){
   if(f['fitch-dead']){
     r.events.fitch='dead'
     if(session.visit.journal['early-grave']?.state==='open')apply(session,{quest:{id:'early-grave',ending:'dead',state:'done'}})
-    announce(r,now,'No more amendments from Fitch. The original claim stands.')
+    announce(r,now,'With Fitch dead, he can’t file any new death certificates — though his original claim still stands.')
   }else if(f['fitch-left']){
     r.events.fitch=f['fitch-left']
     if(f['fitch-cup'])r.events.cup=true
-    announce(r,now,'Keep the plate. Find a survey cradle in Gecko, Modoc or Redding.')
+    announce(r,now,'Keep the brass plate safe. Look for survey cradles to stamp it in Gecko, Modoc, and Redding.')
   }
   if(f['fitch-copy']){
     const first=!r.events.signature
     r.events.signature=session.visit.flags['road-signature']||'estate'
-    if(first)announce(r,now,'The claim went out before the inspection. Confirmation dated tomorrow. Both impressions fit the plate.')
+    if(first)announce(r,now,'Vault City’s death wire went out before Fitch checked the scales, and his confirmation is dated tomorrow. Both impressions fit your plate.')
   }
   refreshChanges(session)
   recordChanges(r,session,f)

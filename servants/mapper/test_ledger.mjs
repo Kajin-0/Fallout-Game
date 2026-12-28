@@ -81,7 +81,7 @@ console.log('PASS All ordered work-drum pairs,',played,'legal,',denied,'interloc
   assert.equal(pull(x,'sign','page').apply.set['v-sign'],'Voss')
   assert.match(x.line('overseer-wire').text,/Haskell/)
   const quote=x.line('roll-reader','turn-sign-page')
-  assert.match(quote.text,/A second key with Haskell/)
+  assert.match(quote.text,/a second command key with Haskell/)
   assert.doesNotMatch(quote.text,/Voss/)
   d.voss=true
   assert(!pull(x,'sign','page'))

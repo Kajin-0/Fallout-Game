@@ -38,7 +38,7 @@ function freight(b){
   face('mess','vent','arch-vent',-4.23,20.05,82)
   face('mess','lookout','backlit-window',-.06,20.06,96,light(.42,145))
   // Keep the two service tables and the back lane open.
-  trace('mortar-case','bucket-lid',-.43,15.51,'Tin plate','The same bullet hole has two dents round it. Somebody tried to hammer the metal back across.')
+  trace('mortar-case','bucket-lid',-.43,15.51,'Tin plate','A single bullet hole with two hammer dents around it where somebody tried to pound the tin flat again.')
   trace('leak','spill',11.69,6.42,null,null,.65)
   trace('creep','weeds-rust',7.43,18.94)
   trace('bail','smashed-fence-section',-5.49,7.85)
@@ -64,7 +64,7 @@ function mine(b){
   trace('tailings','loose-ironstone',12.9,7.17)
   trace('spill-east','coal-spall',11.65,7.65,null,null,.76)
   trace('spoil','loose-ironstone',15.37,7.52,null,null,.66)
-  trace('hat','tin-marker',.54,11.97,'Bird tally','“Clover. Joe. Feather. Whitey. Clover II.” Each name ends in a pinhole. The last row is empty.',.56)
+  trace('hat','tin-marker',.54,11.97,'Bird tally','“Clover. Joe. Feather. Whitey. Clover II.” Every canary’s name ends in a pinhole, and the bottom line is blank.',.56)
   trace('loss','salt-flower',.21,11.88,null,null,.38)
   trace('buried','iron-coupling',9.22,16.06,null,null,.59)
 }
@@ -88,7 +88,7 @@ function boarding(b){
   top('wash','bleed','vent-pipe-return',1.54,1.04)
   top('wash','bleed-two','vent-pipe-return',2.21,1.04,{scale:.79})
   b.on('cup','bucket-lid',7.69,10.9,{...flat,offset:[0,-39],depth:21,scale:.57,castsShadow:false,
-    ...look('The second lid','Someone worked the edge smooth with a file. Half the room eats off it.')})
+    ...look('The second lid','Someone filed the sharp tin rim smooth — half the boarding house eats straight off it.')})
   trace('clay','spill',6.21,9.17,null,null,.47)
   trace('mat','rush-mat',-2.56,10.59)
   trace('reach','white-needle-grass',-5.55,16.4)
@@ -112,7 +112,7 @@ function grazing(b){
   trace('fringe','dry-plant',13.99,8.04)
   trace('tuft','white-needle-grass',7.97,17.68)
   trace('gap','thorns',8.39,17.48)
-  trace('lot','saddle-gear',-1.69,11.36,'Spare harness','Two sets of blinkers. There’s more silver on the inside than on the outside.',.83)
+  trace('lot','saddle-gear',-1.69,11.36,'Spare harness','Two pairs of leather blinders with more silver trim polished onto the inside than the outside.',.83)
 }
 export function shifts(d,s,c,h){
   freight(d);mine(s);boarding(c);grazing(h)

@@ -37,13 +37,13 @@ export function household(b){
   for(const u of [6,7])run(u,4,7,'wild-lawn','wild-lawn','moss-gravel','wild-lawn')
   row(8,17,6,'oat-gravel-pocket','rippled-mud','rippled-mud','shallow-cut','rippled-mud','bank-wear')
   row(9,18,4,'bank-wear','crossed-hoof-ruts','rippled-mud','rippled-mud')
-  trace('loose-sole','old-cast-bootprint',6.19,11.94,'Wet print','Toes, heel, toes. Someone tested a new sole in the overflow. The right foot’s still leaking.')
+  trace('loose-sole','old-cast-bootprint',6.19,11.94,'Wet print','Toes, heel, toes — somebody tested a freshly resoled boot in the pump puddle, and the right foot’s still leaking.')
   // The long table runs towards the viewer. Seat the two trays either
   // side of the seal, with the small gift on the kitchen bench.
   Object.assign(b.sites.get('tidy'),{offset:[-35,-28],scale:.78})
   Object.assign(b.sites.get('china'),{offset:[-11,-47],scale:.78})
   b.on('present','pale-eggs',-.21,10.47,{...flat,offset:[-26,-37],depth:12,scale:.67,castsShadow:false,
-    ...look('Wedding present','Two eggs in a nest of shavings. One is made of wood.')})
+    ...look('Wedding present','Two pale eggs nestled in wood shavings — one of them carved out of pine.')})
   trace('step','porch-mat',9.67,11.39)
   trace('flower','salt-flower',7.79,10.48,null,null,.57)
   trace('scattering','dry-plant',6.65,9.76)
@@ -71,7 +71,7 @@ export function threshing(b){
   run(5,14,10,'double-rut','rippled-mud','bank-wear','crossed-hoof-ruts')
   for(let u=2;u<=3;u++)run(u,17,5,'wild-lawn','moss-gravel','wild-lawn','wild-lawn')
   row(-6,15,6,'wild-lawn','wild-lawn','moss-gravel','rippled-mud','bank-wear','moss-gravel')
-  trace('lintel','shavings',5.32,10.36,'Split pins','Someone has hammered the ends flat. No way to slide the door off its runners now.')
+  trace('lintel','shavings',5.32,10.36,'Split pins','Someone hammered the door-track pins flat so nobody can slide the barn door off its runners.')
   trace('straw','white-needle-grass',-.25,10.14)
   trace('bale','blackened-bunchgrass',8.83,14.56,null,null,.49)
   trace('shed','brush',8.33,14.73)
@@ -94,7 +94,7 @@ export function yards(b){
   row(1,14,8,'cement','alloy','alloy','alloy','alloy','alloy','alloy','cement')
   run(5,15,7,'wheel-scar','worn-pack-road','pebble-bed','faded-pack-road')
   run(6,15,7,'crossed-hoof-ruts','bank-wear','crossed-hoof-ruts','rippled-mud')
-  trace('lick','pale-split-stone',-2.83,6.07,'Salt lick','Half a wheel of salt. There’s a hollow right through it where the calves can reach.',.69)
+  trace('lick','pale-split-stone',-2.83,6.07,'Salt lick','Half a wheel of cattle salt, licked completely hollow right at calf height.',.69)
   trace('hoof','shavings',.34,16.33)
   trace('bunch','brush',-5.88,15.38)
   trace('stall','dry-plant',-5.62,15.25)

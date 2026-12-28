@@ -10,27 +10,27 @@ import {status,terrain} from './roads.mjs'
 // Weight is relative within a terrain family. An outstanding summons is a
 // separate card and can precede the local draw on the same leg.
 const entries=[
-  ['caravan','Shares','blacktop','ruts highway range',6,'A water truck lists to one side. Two riders are passing cups down the line.'],
-  ['traveler','The missing wheel','service','flats ruts highway',6,'An old service pump. A mechanic sitting on a jack, watching the hill.'],
-  ['ambush','Dust devil','wreck','highway flats alkali',3,'A white beam plays across the wrecks. The barrel under it moves in time.','danger'],
-  ['rats','The bait wagon','homestead','range ruts flats',5,'A grain sack is walking away from an empty wagon.','danger'],
-  ['dogs','The brass licence','graves','pipeline flats ruts',4,'Two dogs by a rough cross. One has something in its mouth.'],
-  ['axle','Relief wagon','wreck','range ruts flats',4,'A crate on a broken axle. Something with a tail is circling behind it.','danger'],
-  ['toll','Honest repairs','canyon','range alkali ridge',5,'A makeshift barrier. Someone is polishing a cash register with his sleeve.'],
-  ['inspection','Acquisition','blacktop','pipeline flats ruts',3,'A uniform at the end of a chain. A driver kicking the tyre.'],
-  ['survey','The shoulder of the highway','field','range highway ruts flats',9,'Surveyors hammer stakes on opposite sides of the same sleeping family.'],
-  ['courier','Dispatch rider','desert','pipeline range ruts flats',2,'A courier coasting downhill. The tube on his cart is still sealed.'],
-  ['wheel','The work-gang wheel','desert','ruts flats range',5,'Several people are turning an axle by hand. The wheel is on the ground.'],
-  ['poster','An excellent likeness','graves','range ruts highway flats',2,'One man is holding a poster. Another is trying to find a nail.'],
-  ['coasters','Lucky coasters','service','pipeline flats highway',6,'There is a bar set up behind a half-buried truck. No ice.'],
-  ['camp','Five cups','pass','range ridge pipeline flats',3,'A tent below a rock arch. Coals still red.'],
-  ['signal','The last knock','runoff','pipeline ruts alkali',3,'The old receiver is talking to the well again.'],
-  ['stake','Moving parcel','field','range flats ruts',4,'A survey crawler busy with a stake. A man follows with a hammer.'],
-  ['screen','Silent pictures','desert','flats highway ruts',1,'A ghoul in dark glasses is shouting instructions at a statue.'],
-  ['choir','Choir of the meter','creek','range flats ruts',4,'Two tenants singing into a water gauge. Each has brought his own bucket.'],
-  ['clinic','One good dose','creek','pipeline range flats',3,'A field cot by the wash and a man with one brown bottle.'],
-  ['copper','Copper down','works','range alkali',4,'A lineman has two strands of live copper between his teeth.'],
-  ['flour','Flour patrol','pass','range alkali',4,'There is dust on the wind, but it smells like bread. Two guns in the pass.','danger']
+  ['caravan','Shares','blacktop','ruts highway range',6,'A water tanker lists on a rock by the roadside. Two caravan riders pass rationed cups down the line.'],
+  ['traveler','The missing wheel','service','flats ruts highway',6,'At an old roadside fuel pump, a stranded mechanic sits on a car jack scanning the hillside for a runaway wheel.'],
+  ['ambush','Dust devil','wreck','highway flats alkali',3,'A bright searchlight sweeps across wrecked cars — and a truck-mounted gun barrel swivels in lockstep with the beam.','danger'],
+  ['rats','The bait wagon','homestead','range ruts flats',5,'A burlap grain sack is somehow dragging itself away from an abandoned flour wagon.','danger'],
+  ['dogs','The brass licence','graves','pipeline flats ruts',4,'Two sheepdogs stand guard beside a rough wooden grave cross. One carries a leather leash in its jaws.'],
+  ['axle','Relief wagon','wreck','range ruts flats',4,'A medical relief crate teeters on a broken wagon axle while a radscorpion circles behind it.','danger'],
+  ['toll','Honest repairs','canyon','range alkali ridge',5,'A makeshift plank roadblock bars the canyon pass. A road thug polishes a rusted cash register with his sleeve.'],
+  ['inspection','Acquisition','blacktop','pipeline flats ruts',3,'A Vault City patrol officer stands at a checkpoint chain while a caravan driver kicks his tire in frustration.'],
+  ['survey','The shoulder of the highway','field','range highway ruts flats',9,'Rival NCR and Vault City surveyors hammer boundary stakes on opposite sides of a sleeping family.'],
+  ['courier','Dispatch rider','desert','pipeline range ruts flats',2,'A Guild dispatch rider coasts downhill on a creaking handcart, a sealed message tube strapped to the frame.'],
+  ['wheel','The work-gang wheel','desert','ruts flats range',5,'Three chained workers turn a bare cart axle by hand while its broken wheel lies in the dirt beside an armed drover.'],
+  ['poster','An excellent likeness','graves','range ruts highway flats',2,'One bounty hunter holds up a fresh Wanted poster while his partner hunts for a nail to post it.'],
+  ['coasters','Lucky coasters','service','pipeline flats highway',6,'A ghoul peddler has set up a makeshift bar behind a half-buried supply truck. No ice in sight.'],
+  ['camp','Five cups','pass','range ridge pipeline flats',3,'An empty tent sits beneath a rock arch, campfire coals still glowing beside five tin cups.'],
+  ['signal','The last knock','runoff','pipeline ruts alkali',3,'An abandoned field radio clicks steadily at the edge of a sealed dry well — and something below knocks back.'],
+  ['stake','Moving parcel','field','range flats ruts',4,'A pre-war survey crawler marches across a farm field moving boundary stakes, an angry sharecropper trailing it with a hammer.'],
+  ['screen','Silent pictures','desert','flats highway ruts',1,'A ghoul movie director in dark glasses shouts stage cues at a silver-painted statue in the desert.'],
+  ['choir','Choir of the meter','creek','range flats ruts',4,'Two farmers stand by a creek water meter taking turns singing into the pipe, empty buckets at their feet.'],
+  ['clinic','One good dose','creek','pipeline range flats',3,'A traveling medic stands beside a field cot by the wash, holding a single remaining bottle of RadAway.'],
+  ['copper','Copper down','works','range alkali',4,'A repair lineman stands under a snapped relay pole with two strands of live copper wire clenched between his teeth.'],
+  ['flour','Flour patrol','pass','range alkali',4,'White dust drifts down the pass smelling faintly of bread — and two hired riflemen watch the gap behind sandbags.','danger']
 ]
 export function wilderness(root,reg){
   root.tokens.coaster='Beer-stained water chip'

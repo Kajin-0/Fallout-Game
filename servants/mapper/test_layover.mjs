@@ -49,7 +49,7 @@ for(const path of ['driver','Send the case']){
   assert.match(preflight(session,pick.apply),/Put away/)
   s.armor=null
   f.move('siding');assert(!f.offered('r-relief',path))
-  f.move('trail-axle');f.select('choice-axle','sling')
+  f.move('trail-axle');f.select('choice-axle','Wrap the filter crate')
   assert(!s.bag.jacket)
   consequences({active:{road:f.r},checkpoint(){}},session,pick.apply)
   assert(f.r.events['relief-pledge']&&!f.r.events.artie)

@@ -69,7 +69,7 @@ recordShift(late.r,late.t,at(160))
 assert.equal(late.tick(171).late,10)
 assert.equal(late.tick(171).missed,21)
 assert.equal(late.tick(171).gross,40)
-assert(supplyLines(late.r,late.t,at(171)).some(x=>x.includes('20 t too late')))
+assert(supplyLines(late.r,late.t,at(171)).some(x=>x.includes('20 t scheduled to arrive too late')))
 console.log('PASS fire goes cold, restarts, shuts again. Nothing erases yesterday’s shortfall.')
 
 const stop=caseOf('keep',15,'none',true)

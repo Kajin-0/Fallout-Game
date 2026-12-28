@@ -8,25 +8,25 @@ export function strip(s,low=false){
   const tape=!!s.bag.connarHolotape
   const line=(text,...answers)=>({text,answers:answers.filter(Boolean)})
   const doIt=(full,short,key,value=true)=>[low?short:full,key,value]
-  const beside=stand=>doIt(stand?'Stand beside her when she tells them.':'“Keep your mouth shut.” Walk away.',
-    stand?'Go with.':'No. Go.', 'kess_account',stand?'stood':'alone')
+  const beside=stand=>doIt(stand?'Stand beside her when she tells the families.':'“Keep your mouth shut.” Walk away.',
+    stand?'Go with her.':'No. Go.', 'kess_account',stand?'stood':'alone')
   if(t.kess_account&&(t.kess_lock||!tape))return line(
-    (t.kess_lock?'The last hand went through at curfew. No one sold a name.':'You have her word for the early bell. The charge still stands.')+
-    (t.kess_drilled?' The wash crews can pass a warning in the dark.':' She took the news to the families alone.'))
-  if(!t.kess_strip)return line('A light leaks through a bad weld. Roxy knows where to put the lamp. She said she came to the Bell after the raid.',
-    doIt('Play the lamp over the weld. [One day, including the walk to the families.]','Look. [One day.]','kess_strip'))
-  if(!t.kess_plane&&tape)return line('A punched strip under the brass pawl of the washing drum. The name on the suspect’s pass washed out. The last shift is still stamped on the back.',
-    doIt('Lay his disk by the pump drum. Turn it by hand.','Play it. Turn.','kess_plane'))
-  if(t.kess_plane&&!t.kess_stroke)return line('“Somebody sold the schedule.” The recording ends there. The drum stamps a lock time alongside the curfew bell.',
-    doIt('Fit the strip to the last shift punch.','Match holes.','kess_stroke'))
-  if(t.kess_stroke&&!t.kess_lock)return line('The gate was locked before the pass window opened. Roxy puts a finger through an extra hole.',
-    doIt('Turn the strip over.','Other side.','kess_lock'))
-  if(t.kess_lock&&t.kess_account)return line('One load of laundry. Nobody got through on it. “All those years, and he was guessing. I’ll go tell them the rest.”')
-  if(!t.kess_bell)return line((t.kess_lock?'One load of laundry. Nobody got through on it. Connar was wrong. There was no traitor.':
-    'A strip caught under the brass pawl. Without the recording, you can’t settle the charge.')+
-    ' “I went early. Thought if I could hear the bell down there, they could hear it too.”',
-    doIt('“Did you go back?”','Go back?','kess_bell'))
-  return line('“I went home.” She sets the lamp down. “Guards followed the noise. Last crew never got my signal. Families ought to hear that from me.”',
+    (t.kess_lock?'The last shift went through at curfew—nobody sold out a single name.':'You have Roxy’s word that she rang the bell early, though the traitor charge still stands.')+
+    (t.kess_drilled?' Now every wash crew knows how to pass a warning in the dark.':' She went to break the news to the families alone.'))
+  if(!t.kess_strip)return line('Light leaks through a bad weld on the wash drum, and Roxy knows right where to aim the lamp. She always claimed she joined the Bell after the 2268 raid.',
+    doIt('Play the lamp over the weld. [One day, including the walk to the families.]','Shine light on seam. [One day.]','kess_strip'))
+  if(!t.kess_plane&&tape)return line('A punched time strip sits wedged under the wash drum’s brass pawl. The suspect’s name washed off years ago, but the last shift timestamp is still stamped on the back.',
+    doIt('Lay his disk by the pump drum and turn it by hand.','Play tape. Turn drum.','kess_plane'))
+  if(t.kess_plane&&!t.kess_stroke)return line('“Somebody sold the schedule.” Connar’s recording ends right there. You notice the wash drum punches a lock time alongside the curfew bell.',
+    doIt('Fit the strip against the last shift punch.','Match the holes.','kess_stroke'))
+  if(t.kess_stroke&&!t.kess_lock)return line('The gate locked before the pass window even opened. Roxy pushes a fingertip through an extra punch hole.',
+    doIt('Turn the strip over.','Check other side.','kess_lock'))
+  if(t.kess_lock&&t.kess_account)return line('Just one load of laundry—nobody slipped through on it. “All these years, and Connar was just guessing. I’ll go tell the families the rest.”')
+  if(!t.kess_bell)return line((t.kess_lock?'Just one load of laundry—nobody slipped through on it. Connar was wrong; there was never a traitor.':
+    'A punched time strip sits caught under the brass pawl, but without Connar’s recording you can’t settle the traitor charge.')+
+    ' “I went down early,” Roxy admits. “Figured if I could hear the bell down there, they’d hear it too.”',
+    doIt('“Did you go back for them?”','Go back?','kess_bell'))
+  return line('“No—I ran home.” She sets the lamp down. “The guards followed the noise, and the last crew never got my signal. The families deserve to hear that from me.”',
     beside(true),beside(false))
 }
 export function cistern(tell,heard){
@@ -44,7 +44,7 @@ export function cistern(tell,heard){
       if(key==='kess_account'){
         t.kess_drilled=set==='stood'
         hide()
-        return update(t.kess_drilled?'The families hear her out. By morning every crew knows the second warning.':'Roxy goes to the families without you.')
+        return update(t.kess_drilled?'The families hear Roxy out, and by morning every wash crew knows the backup warning signal.':'Roxy heads off to face the families alone.')
       }
       go()
     }])

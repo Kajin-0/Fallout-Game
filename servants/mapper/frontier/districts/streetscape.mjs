@@ -93,6 +93,6 @@ export function junction(b){
   b.on('bench','hall-bench',-1.38,9.76,low)
   b.on('tin','black-pot',-2.44,9.65,flat)
   b.on('teeth','case',-2.48,9.76,{...flat,scale:.53})
-  b.story('bench','Porch seat','The backs of the boards bear the names of the men who claimed them. One name has weathered through.')
-  b.story('tin','Keepsakes','A steel cup with a thumb, a ring and a slip of soap in it. The ring has a price tag.')
+  b.story('bench','Porch seat','The seat planks are carved with the names of off-shift workers who claimed their favorite spots, though the oldest name has weathered clear through the wood.')
+  b.story('tin','Keepsakes','A dented steel cup holds a dried ghoul thumb, a brass ring, and a sliver of soap. Someone still hasn’t taken the price tag off the ring.')
 }

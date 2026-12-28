@@ -45,20 +45,20 @@ export function remains(root,reg){
       ['plant','dry-plant',5.92,10.61,flat],['step','cracked-curb',5,14,flat],
       ['drain','waste-stand',-.94,11.88,low],['porch-light','bent-lantern',8.54,10.02,{...seat,...light(.66)}],
       ['taxi','sunk-car',-2.28,16.26],['wood','lumber',2.2,17.83,low]])
-    b.story('east-tray','Cold breakfast','Two wedding bands. A note on a sugar packet says “They don’t ask us here.”')
-    b.story('lot-pack','A night bag','A clean set of clothes, still wrapped. Every pocket has a different bus ticket.')
+    b.story('east-tray','Cold breakfast','Two tarnished wedding rings sit beside a dusty plate, tucked next to a sugar packet scribbled with a note: “They don’t ask questions here.”')
+    b.story('lot-pack','A night bag','A clean change of prewar clothes sits neatly wrapped inside, with a different destination’s bus ticket stuffed into every pocket.')
     b.story('clerk-desk','Desk blotter','Every guest gets a wake-up call at six. The last entry is October 23, 2077.')
-    b.finishStudy(['west-bed','Fold-out mattress','There’s a pad of paper under the mattress.',
-      'It says NIGHT MAN, PLEASE USE NINE FOR BOTH ROOMS. A line runs through the dividing wall.',['blanket',11,-5,{scale:.77}]],
-      'clerk-radio','Wake-up switch','Three plugs left in a silent switchboard.',
-      'Two numbers have been calling the desk for almost two centuries. There is just enough charge for one connection.',[
-        ['desk','Pick up the house phone.','“May we stay another day?” The tape goes round again. And again.',{minutes:3}],
-        ['keys','Break out the little silver keys.','A few dollars’ worth. The lights on the desk finally go out.',{minutes:17,caps:5}],
-        ['nine','Dial nine. Put the rooms through to each other.','The two reels run at different speeds. For a second or two it almost sounds like a conversation.',{minutes:7,xp:14}]],
+    b.finishStudy(['west-bed','Fold-out mattress','A folded motel notepad is tucked beneath the rusted mattress springs.',
+      'The note reads: “NIGHT CLERK — DIAL NINE TO PATCH BOTH ROOMS TOGETHER.” A spliced phone wire runs straight through the dividing wall.',['blanket',11,-5,{scale:.77}]],
+      'clerk-radio','Wake-up switchboard','Three cracked plugs still sit in a dead motel switchboard.',
+      'Two guest rooms have been trying to ring the front desk for nearly two centuries. The backup battery has just enough juice left for one connection.',[
+        ['desk','Answer the front-desk phone and play the message.','A crackly recording pleads, “May we stay another day?” The tape loops endlessly until the battery dies.',{minutes:3}],
+        ['keys','Pry the silver contacts out of the switchboard for scrap.','You strip out a few caps’ worth of silver contacts. The switchboard’s amber lights flicker out for good.',{minutes:17,caps:5}],
+        ['nine','Dial nine and patch the two guest rooms through to each other.','Two ancient answering reels spin at different speeds—and for a couple of haunting seconds, they almost sound like a conversation.',{minutes:7,xp:14}]],
       [['glass-light',35,-29,light(.38)],['shavings',-35,7],['engine-room-cables',26,35,{scale:.61}]])
   }
   {
-    const b=plant('vane','Weather School',875,108,'A broken mast on a high saddle. The observation room faces east.',
+    const b=plant('vane','Weather School',875,108,'A snapped radio mast leans over a high ridge, beside an old weather observation room facing east.',
       {surface:'ore',cross:6,main:11,via:'west',spur:'north'},[-7,11.2],'below')
     b.block('forecast','weigh',5,5,{roof:'zinc'})
     b.block('class','hearing',-4,5,{...materials.home,...shed})
@@ -71,19 +71,19 @@ export function remains(root,reg){
       ['cross','short-pole',7.33,17.51],['stone','crow-rock',-.24,17.11],
       ['lunch','old-school-desk',2.68,15.72,desk],['seat','ash-chair',2.1,16.58,seat],
       ['drink','amber-flask',3.14,16.4,flat]])
-    b.story('class-gallery','Front bench','A ball of silver foil in each seat. All are flat on the east side.')
-    b.story('forecast-maps','Practice map','A brush of red paint follows the wind arrows. The students had to guess where it would rain.')
-    b.finishStudy(['pole-unit','Recorder','The tracking arm is still in the groove.',
-      'The needle tears free. The instructions inside the cover identify the emergency frequency.',['reel',9,30,{scale:.55}]],
-      'forecast-speaker','Weather service','A hand crank with a cracked handle.',
-      'A red lamp blinks an invitation. RECORD YOUR FORECAST FOR TOMORROW. A switch beside it says FOR CLASSROOM USE.',[
-        ['class','Predict a fine clear morning.','A dry voice deducts three points for optimism.',{minutes:5}],
-        ['hear','Listen to the last broadcast.','A boy reads the wind speed. Halfway through the second number he starts to pray.',{minutes:10}],
-        ['all','Put the mast on the emergency frequency. Warn the camps about the next blow.','A weather vane turns on the ridge. Across the valley a washerwoman brings in the sheets.',{minutes:27,xp:16,standing:{families:1}}]],
+    b.story('class-gallery','Front bench','A crumpled ball of aluminum foil sits on each student bench—every single one scorched and flattened on the side facing east.')
+    b.story('forecast-maps','Practice map','A wide stripe of red grease-pencil follows the prevailing wind arrows—a prewar weather drill where trainees had to predict fallout and rain.')
+    b.finishStudy(['pole-unit','Weather recorder','The metal tracking arm still rests in the groove of a dusty vinyl disc.',
+      'You free the jammed needle. A service card taped inside the lid lists the regional emergency weather frequency.',['reel',9,30,{scale:.55}]],
+      'forecast-speaker','Weather radio','A dusty broadcast radio with a cracked hand crank.',
+      'A red light blinks beside a plate reading RECORD TOMORROW’S FORECAST. A toggle switch next to it is set to CLASSROOM DRILL.',[
+        ['class','Record a sunny classroom forecast just for fun.','A dry automated grading voice deducts three points for “unrealistic optimism.”',{minutes:5}],
+        ['hear','Play back the last recorded broadcast.','A nervous teenage cadet reads out the rising wind speed. Halfway through the second reading, he stops and starts to pray.',{minutes:10}],
+        ['all','Put the mast on the emergency frequency to warn nearby camps of the next storm.','A rusted wind vane groans into place on the ridge. Across the valley, distant homesteaders start hauling in their wash before the blow hits.',{minutes:27,xp:16,standing:{families:1}}]],
       [['red-pilot-light',18,-19,light(.44)],['tin-horn',-43,19,{scale:.6}],['short-pole',39,12,{scale:.6}]])
   }
   {
-    const b=plant('plunge','Mineral Baths',535,392,'A tile pool. A cracked plaster arch. Little clouds of steam in dry weather.',
+    const b=plant('plunge','Mineral Baths',535,392,'A cracked plaster arch looms over a tiled mineral pool that still breathes thin wisps of steam in dry weather.',
       {surface:'public',main:12,cross:2,via:'east',spur:'south'},[16.83,12.41],'below')
     b.paint((u,v)=>{
       if(u>=-5&&u<=11&&v>=4&&v<=20){
@@ -106,19 +106,19 @@ export function remains(root,reg){
       ['west','cracked-curb',-.23,12.61,flat],['west-chair','lounge-chair',-.7,15.7,seat],
       ['east-chair','lounge-chair',.3,15.71,seat],['pool','shallow-chemical-leak',2.33,17.82,flat],
       ['lamp','bent-lantern',6.84,16.45,{...light(.7)}],['bar','iron-spout',5.74,15.64]])
-    b.story('bath-lock','Clean locker','The shoes are paired toe to heel. Both of them are for the left foot.')
-    b.story('heart-queue','Recovery couch','The permanent impression of a head in the cushion. A scorch mark where an ear would be.')
-    b.finishStudy(['heart-desk','Attendant’s log','A motor inside the glass cover keeps trying to turn a page.',
-      'The last course of baths ended with a cold rinse and a mild electrical shock. The rinse dial is marked 4.',['pewter-cup',47,11]],
-      'water-valve','Salt water pump','There is still pressure behind the glass.',
-      'The dial is marked in very small numbers. The handle comes away from the pump, then snaps back into place.',[
-        ['hot','Try the hot tap.','White spray etches a fern into the plaster. There’s a smell of burnt hair.',{minutes:2,harm:1}],
-        ['cold','Set it to four. Use the cold water.','The shock never comes. The water is just cold enough to make your teeth ache.',{minutes:27,heal:4}]],
+    b.story('bath-lock','Clean locker','A pair of bath slippers sits lined up neatly toe-to-heel inside the locker—except both of them are for the left foot.')
+    b.story('heart-queue','Recovery couch','The padded headrest still holds the deep dent of a patient’s skull, along with an ugly electrical scorch mark right where an ear would rest.')
+    b.finishStudy(['heart-desk','Attendant’s log','A jammed motor inside the glass ledger box keeps trying to turn a brittle page.',
+      'The last bath entry describes a “cold mineral rinse followed by mild electro-therapy.” The safe cold-rinse setting is circled: 4.',['pewter-cup',47,11]],
+      'water-valve','Salt water pump','You can still see live pressure trembling behind the glass gauge.',
+      'Tiny numbers circle the control dial. When you test the valve handle, it snaps back like a loaded spring.',[
+        ['hot','Crack open the hot mineral tap.','Scalding white spray blasts out, etching a salt crust into the plaster and singeing your hair.',{minutes:2,harm:1}],
+        ['cold','Set it to four and run the cold mineral rinse.','The electro-shock never fires. Instead, cold mineral water rushes out—sharp enough to ache your teeth, but clean enough to ease your bruises.',{minutes:27,heal:4}]],
       [['splayed-salt-spines',24,16],['basin',51,15,{scale:.72}]])
   }
 
 {
-    const b=plant('reelhouse','Three Pines',125,119,'A line of car roofs facing a blank white wall among the trees.',
+    const b=plant('reelhouse','Three Pines',125,119,'A row of rusted car roofs sits parked in the pines, still facing a blank white drive-in screen.',
       {surface:'ash',main:15,cross:2,via:'west',spur:'north'},[-8,15.27])
     b.block('beam','inverter',10,13,{...materials.trade,...fallen,stock:[
       ['box','instrument-on-plinth',.93,.94,seat],['case','reel',1.28,2.67,low],
@@ -133,14 +133,14 @@ export function remains(root,reg){
       ['gate','yellow-board',-6.55,13.66],['sign','old-logo',-4.74,11.09],
       ['muzzle','tin-horn',3.47,10.39,low],['pine','juniper',-4.22,18.17],
       ['pine-two','juniper',-2.66,19.29],['pine-three','snag',-.93,18.58]])
-    b.story('booth','Window speaker','Someone has written the end of every picture in tiny letters around the rim.')
-    b.story('red','The family car','The dash clock stopped on the hour. Four straws stand in one empty cup.')
-    b.finishStudy(['candy-till','Candy counter','Under the cash tray there’s a chart of the lot.',
-      'A private circuit for the back row. The operator could give them a little privacy by switching off the lights.',['amber-flask',31,22]],
-      'beam-box','Projector','Only the exciter lamp has survived.',
-      'No picture. The sound head still turns. The last reel is marked COMMUNITY MESSAGE. The date is three days before the war.',[
-        ['house','Run it for the empty lot.','A young voice tries to pronounce “inestimable sacrifice.” Take seventeen is almost perfect.',{minutes:14}],
-        ['back','Switch to the back row. Listen there.','After the speech, the whole class gets to call home. Somebody promises to come straight round after work.',{xp:12,minutes:29}]],
+    b.story('booth','Window speaker','Someone scratched the endings to a dozen prewar movies in tiny letters around the drive-in speaker’s metal rim.')
+    b.story('red','The family car','The dashboard clock stopped right on the hour, and four brittle paper straws still stand in one shared soda cup.')
+    b.finishStudy(['candy-till','Candy counter','Tucked beneath the snack bar’s cash tray is a yellowed wiring diagram of the drive-in lot.',
+      'The chart shows a hidden audio switch for the back row—built so the projectionist could cut the floodlights and run a separate circuit for private screenings.',['amber-flask',31,22]],
+      'beam-box','Projector','Only the projector’s tiny exciter bulb has survived intact.',
+      'The picture lamp is shattered, but the sound reel still turns. The film canister is labeled COMMUNITY MESSAGE and dated three days before the Great War.',[
+        ['house','Play the reel over the main drive-in speakers.','A trembling kid’s voice tries seventeen times to pronounce “inestimable sacrifice” across the empty lot. Take seventeen is almost perfect.',{minutes:14}],
+        ['back','Switch to the back row circuit and listen there.','After the rehearsed speech ends, the whole school class lines up at the mic to call home. One parent’s voice promises to come straight over after work.',{xp:12,minutes:29}]],
       [['glass-light',40,-16,{...light(.7)}],['reel',85,36,{scale:.56}]])
   }
   {
@@ -157,15 +157,15 @@ export function remains(root,reg){
       ['carrier','ore-carrier',8.63,11.79,low],['load','three-cartons',5.23,13.43,low],
       ['ticket','call-bell-standard',7.17,9.34,seat],['fare','shirt-pole',-.5,14.99],
       ['home','bent-lantern',8.76,9.9,{...seat,...light(.51)}]])
-    b.story('lost-count','Freight','Six crates of train windows. The glass is so clear that someone tried walking through a crate.')
-    b.story('baggage','Push chair','The rubber grips have a double set of tooth marks. Someone rode backwards.')
-    b.finishStudy(['lost-seal','Checked baggage','The only crate with a lock still on it. The lock is open.',
-      'A set of signal plugs sits packed in excelsior. One has a thin copper wire soldered across the top.',['relay-cube',46,41,{scale:.42}]],
-      'office-speaker','Master relay','A switch has been wired down with a piece of rail.',
-      'The switch can set the block signal red or white. A spring holds it on white. The landslide has been here quite a while.',[
-        ['stop','Leave it at danger.','The red light flickers twice. A bell rings somewhere under the slide.',{minutes:8}],
-        ['pair','Pull the switch for scrap.','The metal is good. The last man to try this left his nail in the slot.',{caps:4,minutes:14}],
-        ['listen','Bridge the switch with the signal plug.','You hear the bell plainly now. On the far side of the cut somebody is ringing back.',{minutes:9,xp:10}]],
+    b.story('lost-count','Freight crates','Six heavy crates hold replacement train windows. The glass is so clean someone left a greasy noseprint and a cracked pane trying to step through one.')
+    b.story('baggage','Baggage pushcart','Two neat rows of tiny tooth marks are chewed into the rubber grips—some kid rode this backwards all the way down the platform.')
+    b.finishStudy(['lost-seal','Checked baggage','It’s the only freight crate that still has a brass padlock hanging on the hasp—and it’s unlocked.',
+      'Inside, a rack of railway signal plugs rests in wood shavings. One plug has a thin copper jumper wire soldered across its top.',['relay-cube',46,41,{scale:.42}]],
+      'office-speaker','Master relay','A heavy track-signal switch has been wired shut with a scrap of rail iron.',
+      'The relay controls the tunnel’s block signal—red for danger, white for clear. A stiff spring holds it on white, even though a rockslide buried the tunnel long ago.',[
+        ['stop','Leave the block signal locked on danger.','The red warning lamp flickers twice, and a faint warning bell echoes from somewhere deep beneath the rockslide.',{minutes:8}],
+        ['pair','Strip the heavy switch contacts for scrap.','You pry out a handful of good brass parts—along with the rusted nail puller the last scavenger snapped off in the slot.',{caps:4,minutes:14}],
+        ['listen','Bridge the switch with the jumper signal plug.','The tunnel circuit closes and the bell rings loud and clear. After a moment, from the far side of the collapsed cut, somebody starts ringing back.',{minutes:9,xp:10}]],
       [['flash-red',14,-13,light(.74)],['halfshaft',-39,16,{scale:.6}],['spark-coils',-31,14,{scale:.61}]])
   }
   {
@@ -189,15 +189,15 @@ export function remains(root,reg){
       ['private','stretcher',13.67,10.51,desk],['fence','smashed-fence-section',7.32,16.82,low],
       ['chalk','earth-line',4.65,13.53,flat],['tape','earth-line',5.96,13.18,flat],
       ['start','bent-lantern',.73,15.8,{...light(.52)}],['shade','juniper',-3.81,11.55]])
-    b.story('screen-bedside','A stretcher with a scale','Green above a hundred pounds. Red below. Somebody has wedged a little lead weight under the blanket.')
-    b.story('coach-meal','Trainer’s lunch','A jar of lard. A spoon marked GOVERNMENT PROPERTY. Around the rim, the names of the boys he got through.')
-    b.story('track-belt','A thick rubber belt','There are two kinds of prints. Bare feet going forward and big boots coming back.')
-    b.finishStudy(['track-clock','Track clock','One of the lanes is still blinking.',
-      'A paper collar around the bulb says the boys in lane six are all twelve. It’s the lane reserved for men over thirty.',['red-pilot-light',22,-3,{...light(.5)}]],
-      'screen-monitor','Fitness board','Beside the stop switch somebody has carved a small school bell.',
-      'There’s one class left in the machine. All green lights. A tin voice requests their immediate transfer.',[
-        ['halt','Cut off the power.','The lights die in reverse order. The last one stays on for a long time.',{minutes:5}],
-        ['excuse','Strike lane six from the roll.','A thin strip of paper curls onto the floor. Twenty-three men excused from service on account of age.',{minutes:16,xp:14}]],
+    b.story('screen-bedside','Draft-board weigh cot','The built-in scale marks green above a hundred pounds and red below. Someone wedged a heavy lead weight beneath the blanket to push recruits over the line.')
+    b.story('coach-meal','Trainer’s lunch','A dusty jar of lard sits beside a spoon stamped GOVERNMENT PROPERTY, with the names of every underweight kid the recruiter pushed through scratched around the rim.')
+    b.story('track-belt','Treadmill belt','The treadmill’s heavy rubber belt holds two kinds of dust prints: bare feet trudging forward, and army boots marching back.')
+    b.finishStudy(['track-clock','Track clock','One lane counter on the old running-track timer is still blinking red.',
+      'A paper tag taped around the bulb notes that every recruit assigned to Lane Six was twelve years old—the lane officially reserved for men over thirty.',['red-pilot-light',22,-3,{...light(.5)}]],
+      'screen-monitor','Fitness board','Right beside the power cutoff, somebody carved a tiny school bell into the steel.',
+      'One final draft roster sits queued in the computer, every light glowing green. A tinny speaker keeps repeating a request for immediate frontline transfer.',[
+        ['halt','Cut the power to the fitness board.','The green roster lights blink out one by one in reverse order. The last one clings on for a long, stubborn minute before dying.',{minutes:5}],
+        ['excuse','Strike lane six from the draft roll.','A thin strip of printout paper curls onto the floor: twenty-three recruits officially excused from military service on account of age.',{minutes:16,xp:14}]],
       [['dark-runner',8,31,{scale:.37}],['shavings',-14,37,{scale:.74}]])
   }
 }

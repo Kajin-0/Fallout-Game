@@ -35,7 +35,7 @@ for(const shot of ['ramp','press','coil','wait','dark','skipped']){
     at('reno','upstairs')
     if(shot==='skipped')click('upstairs-table','stay for dinner')
     click('rent-room','ask una','give them a minute','called fitch','when was','leave her','give una','leave')
-    click('upstairs-chime','try the notes','leave')
+    click('upstairs-chime','try the chime notes','leave')
     at('reno','pantry')
     click('pantry-pin','play the dumbwaiter')
     assert(f.lift&&k.pattern&&f['second-key']==='una')
@@ -79,7 +79,7 @@ console.log('PASS Six first nights including bypass. Chime, grille, gala. Drill,
   d.ladle=true;d.una=true
   at('reno','upstairs')
   assert(!f['room-host']&&!line('upstairs-table').choices.some(c=>c.apply))
-  click('upstairs-chime','try the notes','leave')
+  click('upstairs-chime','try the chime notes','leave')
   assert(k.pattern)
   at('reno','bonds')
   f['bank-fire']=true
