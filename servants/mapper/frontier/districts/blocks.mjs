@@ -174,7 +174,7 @@ export function building(reg,id,changes={}){
     place('glass',skin.window,offset+span,depth,{...aperture,cutaway:true})
     edge('front',skin.back,skin.trim,width,offset+span+window.span)
   }else edge('front',skin.back,skin.trim,width,offset+span)
-  for(const [k,p,u,v,fields] of stock)place(k,p,u,v,fields)
+  for(const [k,p,u,v,fields] of skin.stock||stock)place(k,p,u,v,fields)
   return model
 }
 export function collection(reg){

@@ -70,11 +70,44 @@ boot(async ctx=>{
     await d.visit('part-'+id);await d.still()
     assert.equal(await d.ev(()=>state.clockMin),next)
   }
+  async function counter(id,item,count){
+    await walkTo(id)
+    await d.visit(id)
+    await d.pick(/trade/i)
+    assert(await d.ev(([id,key,n])=>state.merchants['booth-'+id]?.bag[key]===n,[id,item,count]))
+    await n.show(id==='shops-bar'?'counter':'counter-'+id)
+    await d.key('Escape');await d.frames(3)
+    if(await d.ev(()=>modal.open))await d.key('Escape')
+    await d.still()
+    pass('Local counter and live stock',id)
+  }
   const allowed=to=>d.ev(to=>{
     const ok=checkZoneExitAccess({to})
     if(modal.open)hide()
     return ok
   },to)
+  async function enterRoom(item){
+    const goal=await d.ev(async item=>{
+      const W=await import('./mapper/world.mjs')
+      const z=SERVANTS_ZONES[ACTIVE_ZONE_ID],m=z.mapper,s=m.scene
+      const pos=z.zoneProps[item],dest=s.ids.get(pos.subject),group=dest.group
+      const taken=W.occupancy(s,m.actors()),candidates=W.paths(player.cell,{occupied:taken})
+      setYardMode16('move',true)
+      // Avoid a door handle over the first hex. Pan the actual camera
+      // before hit testing, as a player looking beyond the threshold does.
+      const rect=field.getBoundingClientRect()
+      panBy26(offsetX+dest.o.x*sceneScale-rect.width/2,offsetY+dest.o.y*sceneScale-rect.height/2)
+      await new Promise(requestAnimationFrame)
+      const score=c=>Math.hypot(c.x-pos.goal.x,c.y-pos.goal.y)+candidates.cost.get(c)
+      for(const c of s.cells.filter(c=>m.roomAt(c)===group&&candidates.cost.has(c)&&!taken.has(c)).sort((a,b)=>score(a)-score(b))){
+        const element=document.elementFromPoint(rect.left+offsetX+c.x*sceneScale,rect.top+offsetY+c.y*sceneScale)
+        if(element&&field.contains(element)&&!element.closest('button,.mark'))return [c.x,c.y]
+      }
+      throw Error('No clear hex in '+group)
+    },item)
+    await d.click(goal);await d.still()
+    await d.ev(()=>setYardMode16('command',true));await d.frames(12)
+  }
   const kind=process.argv[3]||'all'
   if(kind==='all'||kind==='wards'){
     assert.equal(await allowed('processingAnnex'),false)
@@ -95,14 +128,8 @@ boot(async ctx=>{
       await cross(zone)
       await station(key)
       if(zone==='vcAmenities'){
-        await walkTo('shops-bar')
-        await d.visit('shops-bar')
-        await d.pick(/trade/i)
-        assert(await d.ev(()=>state.merchants['booth-shops-bar']?.bag.soda===2))
-        await n.show('counter')
-        await d.key('Escape');await d.frames(3)
-        if(await d.ev(()=>modal.open))await d.key('Escape')
-        await d.still()
+        await counter('shops-bar','soda',2)
+        await counter('shops-clerk','boxOfNoodles',1)
       }
       await cross('vcDowntown')
     }
@@ -112,6 +139,7 @@ boot(async ctx=>{
     assert.match(await d.ev(()=>state.history.at(-1)),/staff key/i)
     await cross('vcLaboratory')
     await station('rinse')
+    await counter('lab-work','healingPowder',1)
     await cross('vcVault8')
     await d.visit('vault8ExitDoor');await at('vcDowntown')
     await d.still()
@@ -128,6 +156,29 @@ boot(async ctx=>{
     assert.deepEqual(check.state.story.townWorks,session.state.story.townWorks)
     assert.deepEqual(check.state.merchants['booth-shops-bar'],session.state.merchants['booth-shops-bar'])
     pass('Five ward machines, reciprocal crossings, counter stock, restricted lift and restart')
+  }
+  if(kind==='terrace'){
+    await d.ev(()=>{state.bag.downtownPass=1})
+    await stage('vcDowntown')
+    await cross('vcGarden')
+    const stops=['radio-set','practice-desk','signal-board','first-gift',
+      'glaze-rack','parcel-paper','nest-cot','wash-hot']
+    for(const id of stops){
+      const item='part-'+id
+      await enterRoom(item)
+      const here=await d.ev(id=>{
+        const m=SERVANTS_ZONES[ACTIVE_ZONE_ID].mapper
+        return [m.roomAt(player),m.scene.ids.get(id).group]
+      },id)
+      assert(here[0]&&here[0]===here[1],id+' '+here)
+      await d.visit(item)
+      await d.still()
+      await d.frames(5)
+      await n.show(id)
+      pass('Citizen and service rooms',id)
+    }
+    await cross('vcDowntown')
+    pass('Return from Apricot Terrace')
   }
   if(kind==='all'||kind==='doors'){
     const a=kind==='all'?await n.desk():d

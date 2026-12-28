@@ -14,6 +14,8 @@ const plots={
   porches:[[-7,3,8,6],[13,4,8,9],[-10,16,4,7],[6,17,7,11]],
   brush:[[-7,2,10,5],[12,6,7,10],[-5,18,7,8]],
   pens:[[5,4,13,7],[-12,15,6,5],[12,19,6,7]],
+  lees:[[-8,14,10,10],[4,16,7,8]],
+  pastures:[[-6,3,12,9],[-5,18,9,7],[4,17,7,8]],
   ghost:[[-7,1,9,6],[6,12,14,7],[-6,20,10,7]],
   soak:[[15,5,7,10],[-6,14,5,6]],
   diversion:[[-7,1,8,7],[7,15,12,7]],
@@ -88,7 +90,7 @@ export function paving(b,{main,cross,half,avenue,via,spur,surface:kind}){
     if(walk||lane)return at(shale,k)
     for(const [x,y,a,d] of plots[id]||[]){
       if(u<x||v<y||u>=x+a||v>=y+d)continue
-      if(id==='ghost'&&y===12)return at(furrow,v*3+(u>15?1:0))
+      if(id==='ghost'&&y===12||(id==='lees'||id==='pastures')&&x===4)return at(furrow,v*3+(u>15?1:0))
       return at(grass,Math.floor(u/2)+v*5)
     }
     if(kind==='ash'||ore){

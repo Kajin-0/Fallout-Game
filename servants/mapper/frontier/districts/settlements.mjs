@@ -1,4 +1,7 @@
 import {roads} from './street.mjs'
+import {under} from './under.mjs'
+import {farmsteads} from './farmsteads.mjs'
+import {breakers} from './breakers.mjs'
 import {tenements} from './households.mjs'
 import {levels} from './levels.mjs'
 import {capital} from './capital.mjs'
@@ -16,5 +19,8 @@ export function settlements(root,reg){
   redding(root,reg,path)
   tenements(root)
   levels(root,reg,path)
+  breakers(root,reg,path)
+  farmsteads(root,reg,path)
+  under(root,reg,path)
   return root
 }

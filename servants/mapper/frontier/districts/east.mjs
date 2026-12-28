@@ -1,3 +1,4 @@
+import {terrace} from './terrace.mjs'
 import {square} from './register.mjs'
 import {light,low,flat,look} from '../author.mjs'
 
@@ -7,7 +8,8 @@ export function post(b,id,name,skin,u,v,role,reply,options={}){
   return b.cast(b.m.id+'-'+id,name,role,skin,b.cell(u,v),{faction:'city',reply,xp:0,...options})
 }
 function gardens(root,reg){
-  const b=square(root,reg,'gardens','vcGarden','Citizens · Apricot Terrace',{surface:'garden',main:9,cross:4,w:3064,h:1680})
+  const b=square(root,reg,'gardens','vcGarden','Citizens · Apricot Terrace',{surface:'garden',main:9,cross:4,w:4032,h:2480})
+  terrace(b,post)
   b.block('end','garden',-3,2)
   b.block('corner','parlour',7,2,{roof:'ash-white-corrugation',back:'stonework',returning:'cast-end',floor:'rose-inlay'})
   b.block('over','garden',7,12,{roof:'metal-roof',floor:'tiled'})

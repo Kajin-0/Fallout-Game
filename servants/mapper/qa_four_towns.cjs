@@ -5,6 +5,9 @@
 const {boot}=require('./checks.cjs')
 const {north,entry}=require('./north_driver.cjs')
 const tours={
+  seams:['12-drift','drift turnout tailrace raise drift raise tailrace turnout drift'],
+  plots:['16-acres','acres lees pastures pens pastures lees acres'],
+  workshops:['12-heaps','heaps breakers heaps'],
   gecko:['shift','harp meter fork minutes lookout minutes dressings catch dressings harp meter fork heaps jib heaps sort heaps fork apron gallery return hall white hall return harp meter'],
   modoc:['modoc','supper porches rafters porches brush ghost cellars ghost brush porches supper scales-m pens soak brine soak acres barn sample barn supper'],
   redding:['after-vote','platform downtown tables keyroom tables heights tables downtown offices headframe tipple headframe drift headframe offices downtown sheriff beds hoof siding arcade change arcade downtown platform']
@@ -43,17 +46,17 @@ boot(async ctx=>{
       }
       const row=await io.read()
       assert.equal(row.id,id);assert.deepEqual(row.errors,[])
-      const target=await io.f.evaluate(()=>{
+      const targets=await io.f.evaluate(()=>{
         const s=mapperSession,m=s.map
         if(!s.zone.mapper.scene.cells.includes(player.cell))throw Error('Player outside the active grid')
-        const item=m.objects.find(o=>o.action?.apply?.once===m.id+'-'+o.id)
-        if(!item)return
-        return {id:item.id,room:item.group,flag:item.action.apply.once,visible:m.objects.find(o=>o.effectFlag===item.action.apply.once)?.id}
+        return m.objects.filter(o=>o.action?.apply?.once===m.id+'-'+o.id).map(item=>({
+          id:item.id,room:item.group,flag:item.action.apply.once,visible:m.objects.find(o=>o.effectFlag===item.action.apply.once)?.id
+        }))
       })
       if(!seen.has(id)){
         await n.key('Home');await io.frames(6)
         await n.show(tag+'-street')
-        if(target){
+        for(const target of targets){
           const {id:device,room,flag,visible}=target
           if(room)await io.inside(room)
           assert(visible)
@@ -67,7 +70,7 @@ boot(async ctx=>{
           assert(used.minute>=row.minute+(row.flags[flag]?0:1))
           machines.push(flag)
           await n.key('Home');await io.frames(5)
-          await n.show(tag+'-used')
+          await n.show(tag+(targets.length>1?'-'+device:'')+'-used')
           pass('Operate '+flag,{room,visible,at:used.at,time:used.minute})
         }
         seen.add(id)
@@ -76,6 +79,9 @@ boot(async ctx=>{
       for(const k of machines)assert(save.field.visit.rewards[k]&&save.field.visit.flags[k])
       pass('Walk '+tag,{here:save.field.visit.here,hp:save.state.hp,time:save.state.clockMin})
     }
+    if(town==='seams'&&!resume)assert.equal(machines.filter(k=>/^(turnout|tailrace|raise)-/.test(k)).length,3)
+    if(town==='plots'&&!resume)assert.equal(machines.filter(k=>/^(lees|pastures)-/.test(k)).length,4)
+    if(town==='workshops'&&!resume)assert.equal(machines.filter(k=>k.startsWith('breakers-')).length,6)
     const last=await n.quick('end')
     io=await n.restart()
     const after=await io.read()
