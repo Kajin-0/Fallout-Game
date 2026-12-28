@@ -44,10 +44,10 @@ export function markedPiece(o,reg) {
 // The same graph serves walking, AP paths, inspection, NPCs and shots.
 // Source pins are unpainted blockers. The player never walks on the unused
 // black diamond beyond the authored floor. Empty ground remains paintable.
-export function lattice(map,entries){
+export function lattice(map,entries,existingFloor){
   const blocked=new Set(map.survey.pins.map(c=>cellKey(...c)))
-  const floor=new Map()
-  for(const key of Object.keys(map.terrain)){
+  const floor=existingFloor||new Map()
+  if(!existingFloor)for(const key of Object.keys(map.terrain)){
     const [u,v]=key.split(',').map(Number)
     const r=112-u+2*v
     for(let j=0;j<2;j++){
@@ -82,7 +82,7 @@ export function lattice(map,entries){
   return {floor,blocked,special}
 }
 
-export function populate(map,mask,previous,hex,admits,edge,byHex,denied){
+export function populate(map,mask,previous,hex,admits,edge,byHex,denied,door){
   const all=new Array(256*336)
   for(const [k,[i,j]] of mask.floor){
     if(i<0||j<0||i>=256||j>=336)continue
@@ -92,6 +92,9 @@ export function populate(map,mask,previous,hex,admits,edge,byHex,denied){
     byHex.set(k,c)
   }
   for(const c of byHex.values()){
+    // Only a single standard survey cell changed occupancy. Every
+    // other edge outside its immediate ring still has the same ends.
+    if(door&&(Math.abs(c.y-door.y)>32||Math.abs(c.x-door.x)>84))continue
     const i=c.col+256*c.row,k=i+(c.row&1)
     const near=[]
     for(const ix of [k-256,i+1,k+256,k+255,i-1,k-257]){

@@ -582,6 +582,13 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
             continue;
           }
           if (onExit(ex)) {
+            // On the expanded Stacks floor the old eastern map edge now
+            // crosses the lane to the houses. Only transfer on an intended
+            // stop there. A route through it can continue to the next block.
+            if (z.mapper && ex.id === 'toGateFromStacks' && player.moving && route.length) {
+              const stop = route.at(-1);
+              if (!onExitPt(ex, stop.x, stop.y)) continue;
+            }
             window.clearHexCursor2274?.();
             // Travel owns district entry. Avoid challenging a crossing twice.
             const allowed = ex.kind === 'world'

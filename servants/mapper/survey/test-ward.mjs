@@ -44,3 +44,38 @@ for(const [start,goal] of [[0,7],[7,0],[3,0],[4,7]]){
   assert.equal(leafStep(transition,2000),goal)
 }
 console.log('Ward geometry, bindings, approaches, cast and reversible door timing passed')
+
+// On a door toggle compare every node, including islands behind other
+// closed doors, with an independent full load of that exact map state.
+const catalog=read('catalog.json')
+const survey=W.prototypes({...catalog,pieces:[...catalog.pieces,...read('survey/pieces.json')]})
+const tile=c=>c.col+','+c.row
+for(const map of read('survey/bound.json').pages){
+  if(!['outerCourtyard','vcDowntown','vcCouncil','vcVault8'].includes(map.district))continue
+  let current=W.compile(map,survey),checked=0
+  for(const o of map.objects){
+    if(!o.door)continue
+    if(o.door.locked){
+      assert.throws(()=>W.changeDoor(current,o.id,true),/Locked/)
+      continue
+    }
+    for(const open of [!o.door.open,o.door.open]){
+      const before=current
+      current=W.changeDoor(current,o.id,open)
+      const full=W.compile(map,survey)
+      assert.deepEqual(current.cells.map(tile),full.cells.map(tile))
+      assert.equal(current.byHex.size,full.byHex.size)
+      for(const [k,c] of current.byHex){
+        if(before.byHex.has(k))assert.equal(c,before.byHex.get(k))
+        assert.deepEqual(c.near.map(tile),full.byHex.get(k).near.map(tile))
+      }
+      for(const channel of ['shot','move','sight','interact']){
+        const shape=s=>s.layers[channel].filter(f=>f.id===o.id).map(f=>f.poly)
+        assert.deepEqual(shape(current),shape(full))
+      }
+      checked++
+    }
+  }
+  assert(checked>0)
+  console.log(map.district,checked,'toggle graphs identical to full load')
+}

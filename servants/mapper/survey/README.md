@@ -121,3 +121,8 @@ Mapper documents retain their own layouts. The plain F06 project remains
 available for migration. The door importer adds only local strips to the
 private index. Without them, the same doors use their two endpoint frames.
 For recovery, restore the previous matching index and application together.
+
+For the private M01 kit, run `node survey/test-ward.mjs "$KIT"` from
+the Mapper directory to compare live doors with full reloads. Run
+`node qa_intake_ward.cjs "$URL"` against the loopback address above for
+preview, housing access and deliberate return checks.

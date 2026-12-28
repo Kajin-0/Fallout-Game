@@ -361,9 +361,13 @@ export function survey(map, reg) {
   validate(map, reg)
   const entries = map.objects.map(o => describe(o, reg,map))
   if(map.spatial)for(const entry of entries)entry.physical=true
+  return geometry(map,entries)
+}
+
+function geometry(map,entries,floor){
   const masks=layers(entries,map)
   const boundary=map.boundary && polygon(map.boundary)
-  const mask=map.survey&&lattice(map,entries)
+  const mask=map.survey&&lattice(map,entries,floor)
   const admits=c=>(!mask||mask.floor.has(key(c.col,c.row))&&!mask.blocked.has(key(c.col,c.row)))&&c.col>=0 && c.row>=0 && c.x<=map.width-42 && c.y<=map.height-36 &&
     (!boundary || contains(boundary,c)) && !blocker(masks.move,c)
   return {entries,masks,admits,mask}
@@ -372,10 +376,13 @@ export function survey(map, reg) {
 // Apply changes on the runtime copy. Keep cells that have not changed so
 // existing player, follower and AI references still refer to the same graph.
 export function compile(map, reg, previous=null) {
-  const {entries,masks,admits,mask}=survey(map,reg)
+  return connect(map,reg,previous,survey(map,reg))
+}
+
+function connect(map,reg,previous,{entries,masks,admits,mask},door){
   const solids=masks.move,sight=masks.sight
   const byHex = new Map(), denied = []
-  if(mask)populate(map,mask,previous,hex,admits,(a,b)=>!blocker(solids,a,b),byHex,denied)
+  if(mask)populate(map,mask,previous,hex,admits,(a,b)=>!blocker(solids,a,b),byHex,denied,door)
   else for (let r=0; r*HEX.dy + map.hexY <= map.height-36; r++) {
     for (let i=0; ; i++) {
       const c=hex(map,i,r)
@@ -417,6 +424,7 @@ export function compile(map, reg, previous=null) {
   groundObjects.forEach((e,i)=>e.rank=i)
   const scene={map, reg, entries, ids, roofs, fittings, roofCells, groundObjects, view, pickIndex, layers:masks,solids, sight, start, cells,
     denied, islands,byHex,allCells:[...byHex.values()]}
+  if(mask&&citySurveys.has(map.survey.source))scene.surveyFloor=mask.floor
   scene.at=p=>{const c=hexAt(map,p);return byHex.get(key(c.col,c.row))}
   scene.trace=(a,b,channel='shot',ignore)=>ray(scene,channel,a,b,ignore)
   return scene
@@ -454,6 +462,8 @@ export function occupancy(scene,actors,except) {
   return taken
 }
 
+const citySurveys=new Set(['vctyctyd','vctydwtn','vctycocl','vctyvlt'])
+
 // A shut door can split a map. Keep both sides playable and test approach
 // from the player's component. Never close a leaf over somebody's feet.
 export function changeDoor(scene,id,open,actors=[]) {
@@ -467,7 +477,18 @@ export function changeDoor(scene,id,open,actors=[]) {
     if(actors.some(a=>a&&!a.dead&&blocker(frame,a,a.nextCell||a)))throw Error('Someone is in the doorway.')
   }
   e.o.door.open=open
-  return compile(scene.map,scene.reg,scene)
+  const {map,reg,surveyFloor}=scene,o=e.o
+  // A live leaf toggle changes no terrain, editor record or other
+  // placement. Rebuild every physical layer and connected component,
+  // but keep the validated floor lattice and untouched neighbour lists.
+  if(surveyFloor&&e.p.survey&&!o.footprints&&!o.foot&&!o.scale&&!o.multiHex&&
+    Number.isInteger(o.y/32)&&Number.isInteger((o.x-75-42*((o.y/32)&1))/84)){
+    const leaf=describe(o,reg,map)
+    if(map.spatial)leaf.physical=true
+    const entries=scene.entries.map(old=>old===e?leaf:old)
+    return connect(map,reg,scene,geometry(map,entries,surveyFloor),o)
+  }
+  return compile(map,reg,scene)
 }
 
 // Physical edits belong to a visit. A file may select an authored end

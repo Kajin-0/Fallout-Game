@@ -4810,6 +4810,20 @@ function applyCharacter2274(draft) {
   update('Vault 13 Intake complete: ' + cleanName + ' (Age ' + cleanAge + ' · Level 1 · Tags: ' + tagNames + '). Three days remain until Lot #09 convenes.');
 }
 
+// A new claimant always starts in the issue suit, including when the
+// selector was reopened from an armoured save. A restored 2D context has
+// lost its pixels and must draw the current heading again.
+function intakePortrait2274(cv,heading,feet,height,identity,redraw) {
+  if (!cv) return;
+  cv.removeEventListener("contextrestored", redraw);
+  cv.addEventListener("contextrestored", redraw, { once: true });
+  const g = cv.getContext('2d');
+  if (!g || g.isContextLost?.()) return;
+  g.clearRect(0, 0, cv.width, cv.height);
+  g.imageSmoothingQuality = 'high';
+  castFrame(g, 'Vault', heading, 0, cv.width/2, feet, height, identity);
+}
+
 function openCharSelect2274(opts = {}) {
   if (!ready) return;
   const isBoot = !!opts.isBoot;
@@ -4907,12 +4921,7 @@ function openCharSelect2274(opts = {}) {
       '', choices, html, 'charselect2274' + (isBoot ? ' bootlock2274' : ''), isBoot ? () => {} : (backFn || hide));
 
     function drawPreview() {
-      const cv = $('#cs22-canvas');
-      if (!cv) return;
-      const g = cv.getContext('2d');
-      g.clearRect(0, 0, cv.width, cv.height);
-      g.imageSmoothingQuality = 'high';
-      if (typeof drawSuit === 'function') drawSuit(g, heading, 0, 80, 206, 190, a.appearance);
+      intakePortrait2274($('#cs22-canvas'), heading, 206, 190, a.appearance, drawPreview);
     }
     drawPreview();
 
@@ -5143,12 +5152,7 @@ function openCharCreate2274(opts = menu) {
       backFn || (() => openCharSelect2274({ isBoot })));
 
     function drawPreview() {
-      const cv = $('#cc22-canvas');
-      if (!cv) return;
-      const g = cv.getContext('2d');
-      g.clearRect(0, 0, cv.width, cv.height);
-      g.imageSmoothingQuality = 'high';
-      if (typeof drawSuit === 'function') drawSuit(g, heading, 0, 85, 248, 224, draft.appearance);
+      intakePortrait2274($('#cc22-canvas'), heading, 248, 224, draft.appearance, drawPreview);
     }
     drawPreview();
 

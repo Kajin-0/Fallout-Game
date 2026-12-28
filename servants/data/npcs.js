@@ -38,7 +38,7 @@ window.SERVANTS_NPCS = {
       skin: 'Jacket', appearance: 'C',
       name: 'Clerk Lindner',
       role: 'Acquisition Office',
-      examine: 'A crisp Vault City bureaucrat in a pressed jumpsuit clutching an UNVERIFIED bond dossier. He is uninjured.',
+      examine: 'A crisp Vault City bureaucrat in a dark jacket clutching an UNVERIFIED bond dossier. He is uninjured.',
       lo: 1185, hi: 1275, feet: 685,
       anchor: [1220, 715],
       delay: 4.5, scale: 0.92

@@ -1,0 +1,47 @@
+'use strict'
+// Run against the M01 application, with the private kit and stock charter.
+const {boot}=require('./checks.cjs')
+const {district}=require('./district_driver.cjs')
+const {create}=require('./intake_driver.cjs')
+boot(async({p,pass,assert})=>{
+  const d=await district(p)
+  const press=selector=>d.f.locator(selector).first().click()
+  async function portrait(){
+    await d.frames(3)
+    const [pixels,signature,height]=await d.ev(()=>{
+      const c=document.querySelector('#cc22-canvas,#cs22-canvas')
+      const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data
+      let visible=0,hash=0
+      for(let i=3;i<data.length;i+=4)if(data[i]){
+        visible++
+        hash=(hash*31+data[i-2])%9827581
+      }
+      return [visible,hash,c.getBoundingClientRect().height]
+    })
+    assert(pixels>4000&&height>90,'Missing or clipped intake figure')
+    return signature
+  }
+  const signatures=[]
+  for(const i of [0,1,2]){
+    await press('[data-csidx="'+i+'"]')
+    signatures.push(await portrait())
+  }
+  await press('[data-csturn="1"]')
+  assert.notEqual(await portrait(),signatures[2])
+  assert.equal(new Set(signatures).size,3)
+  await d.pick(/^Modify /)
+  await portrait()
+  await press('[data-ed-verb="Back"]')
+  pass('Three figures, rotation and edit preview',signatures)
+  const start=await create(d,{name:'Reed',special:[6,5,5,6,7,6,5],
+    traits:['goodNatured'],tags:['speech','repair','science'],appearance:1})
+  await d.cross(195,745,'stacksTenements')
+  await d.click([1965,735])
+  await d.frames(4)
+  await d.still()
+  assert(await d.ev(()=>ACTIVE_ZONE_ID==='stacksTenements'&&player.x>1700))
+  await d.cross(1495,745,'processingGate')
+  await d.cross(615,874,'outerCourtyard')
+  assert.deepEqual(await d.ev(()=>[state.profile.name,state.appearance]),['Reed',start.appearance])
+  pass('Cross the Stacks exit to reach housing, then deliberately return and enter the Courtyard')
+},'frontier.html?m01=1')
