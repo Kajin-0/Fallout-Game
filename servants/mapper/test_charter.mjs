@@ -27,7 +27,9 @@ const table=X.audit(decoded,reg)
 assert.deepEqual(table.errors,[])
 const {sites}=root.routes
 assert.equal(S.signature(prior.routes),fourTowns)
-assert.equal(S.signature(root.routes),S.sevenRoads)
+assert.equal(S.signature(root.routes),S.spurRoads)
+const {auditSpurs}=await import('./test_wayside.mjs')
+auditSpurs(root,reg)
 const postIds=Object.keys(posts)
 for(const k of postIds){
   const m=X.page(decoded,posts[k])

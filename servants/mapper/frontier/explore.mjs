@@ -32,7 +32,10 @@ export function signature(routes){
 // Unedited release charts only. No discovery, minute, fare or hook is
 // awarded by an upgrade. A new bearing never inherits the old grade.
 export const sevenRoads=1685354735
-const editions=[beforeMineRoad,1089055584,1690424561,fourTowns,sevenRoads]
+export const spurRoads=3348692246
+const editions=[beforeMineRoad,1089055584,1690424561,fourTowns,sevenRoads,spurRoads]
+// Discoveries without road edges add addresses, never new cheap terrain.
+const industrial=revision=>editions.indexOf(revision)>=editions.indexOf(sevenRoads)
 const knownStop=(routes,r,id)=>r.known[id]&&routes.sites[id]?.map
 export function adoptSurvey(road,root){
   if(!road?.survey||!root.routes)return
@@ -43,7 +46,7 @@ export function adoptSurvey(road,root){
     ensure(object(road.trip.walk)&&road.trip.walk.pricedOn===undefined,'Invalid earlier bearing')
     road.trip.walk.pricedOn=sv.plate
   }
-  if(current===sevenRoads&&road.trip?.walk&&road.trip.walk.pricedOn===undefined)
+  if(industrial(current)&&!industrial(sv.plate)&&road.trip?.walk&&road.trip.walk.pricedOn===undefined)
     road.trip.walk.pricedOn=fourTowns
   sv.plate=current
 }
@@ -97,7 +100,7 @@ export function checkSurvey(record,root){
   if(!t)return
   if(!t.walk){ensure(!sv.camp&&!sv.hooks.length,'A ticket needs a departure post');return}
   if(t.walk.pricedOn!==undefined)ensure((t.walk.pricedOn===beforeMineRoad&&
-    editions.indexOf(sv.plate)>0||t.walk.pricedOn===fourTowns&&sv.plate===sevenRoads),'Invalid departure chart')
+    editions.indexOf(sv.plate)>0||t.walk.pricedOn===fourTowns&&industrial(sv.plate)),'Invalid departure chart')
   const {goal,origin}=t.walk
   ensure(typeof t.to==='string'&&object(t.walk),'Invalid overland destination')
   ensure(t.mode==='foot'&&t.fare===0&&t.from===r.at&&t.id===r.serial&&t.walk.version===1&&

@@ -28,7 +28,8 @@ exports.legs=function({ctx,n,reset,p,assert,pass,here,use,exit,save,trip,show,re
     }
     if(here()==='auger'){
       await use('part-screw','lower')
-      await use('part-watch','Post the','keep')
+      if(process.env.FIRST_LOAD==='1')await use('part-watch','Post the','spring row','#trappers','Keep')
+      else await use('part-watch','Post the','keep')
       await exit('fume')
       await save('fume')
     }

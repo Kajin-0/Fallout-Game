@@ -8,6 +8,7 @@ boot(async ctx=>{
   const {assert,pass}=ctx
   let p=ctx.p,n=north(ctx)
   const role=process.env.BUILD_ROLE
+  const trial=process.env.FIRST_LOAD==='1'
   assert(!entry.includes('dev')&&entry.includes('?f06=1'))
   let io,record
   const save=async tag=>{
@@ -122,6 +123,33 @@ boot(async ctx=>{
     assert.equal(sample.field.visit.tokens['map-one'],1)
     assert.equal(sample.road.deadline,sample.road.base+3)
     pass('Intact impression, leased shift, pressure release and relay')
+  }
+  const pact=async()=>{
+    await use('part-cart','Sign on','Give Vault','Leave')
+    await exit('hall','turbine')
+    await io.inside('trip')
+    await use('part-trip-board','Hand it to Mina','Leave')
+    await use('part-flange','The phone','Leave')
+    const r=await save('heaters')
+    assert(r.state.story.gecko_restored&&r.state.story.gecko_grow_rooms)
+    assert(!r.field.visit.tokens.seat&&r.road.work.pact>=r.road.work.gecko+4320)
+    pass('Clinic gaskets and a night crew')
+    await exit('return','stores')
+  }
+  const march=async side=>{
+    if(here()==='supper'&&record.state.story.modoc_freight==='none'){
+      await exit('scales-m','scale')
+      await use('part-dispatch','spring surplus','Leave an order','Leave')
+      await exit('supper','east')
+      const paid=await save('first-load')
+      assert.equal(paid.state.story.modoc_freight,'trappers')
+    }
+    if(['supper','den','klamath','wart','auger','fume'].includes(here())&&!record.state.story.klamath_grain_recovered)await side.klamath()
+    if(here()==='den'){
+      assert(record.state.story.klamath_spring_diverted)
+      await trip('redding','platform')
+      await save('scored')
+    }
   }
   const modoc=async()=>{
     await trip('city','scales')
@@ -310,6 +338,12 @@ boot(async ctx=>{
   const gate=async()=>{
     await exit('stones')
     await use('part-board','#guards','Who’s on','Walk away')
+    if(trial){
+      await use('part-tube','Edie','#trays','Leave')
+      await use('part-tube','Unseal','#trial','wagon key','#rotten','Stop the line','Leave')
+      const turn=await save('keyring')
+      assert(turn.road.events.receipt&&turn.field.visit.flags['bad-sack']&&turn.field.visit.flags.trays)
+    }
     await use('part-place','pens','#winter-crew','Go back','Walk away')
     await use('part-grille','lose the line',operation==='D'?'Give the string':'Cut it.','Leave')
     await save('perimeter')
@@ -390,12 +424,17 @@ boot(async ctx=>{
     pass('Last action through credits: '+ending,{labels,day:(settled.state.clockMin-settled.road.filed)/1440})
   }
   const table=async()=>{
-    await use('part-phone','Spread','short ration','Walk away')
+    if(trial)await use('part-phone','Spread','#bags','short ration','back door','#half-turn','take the handle','Leave')
+    else await use('part-phone','Spread','short ration','Walk away')
     await use('part-meal','Pin the breaker','Go back through')
     await exit('heels')
     const q=await save('book')
     assert.equal(q.road.events.securedAt-q.road.events.bellAt,1440)
-    assert(!q.field.visit.flags.converted)
+    assert.equal(!!q.field.visit.flags.converted,trial)
+    if(trial){
+      assert(q.state.story.ration_agreement)
+      pass('A sealed load, short issue and two public keys at the balcony')
+    }
   }
   const volume=async()=>{
     await io.use('part-at-auction-lectern')
@@ -522,7 +561,9 @@ boot(async ctx=>{
     }
     if(here()==='scales'&&!record.field.visit.tokens.counterfoil)await wells()
     if(record.field.visit.here==='harp')await gecko()
-    if(record.field.visit.here==='return')await modoc()
+    if(trial&&here()==='return'&&!record.state.story.gecko_restored)await pact()
+    if(['return','hall'].includes(here()))await modoc()
+    if(trial)await march(side)
     if(['supper','platform'].includes(record.field.visit.here))await gold()
     if(record.field.visit.here==='siding'&&!record.field.visit.flags['ore-tap'])await jack()
     if(record.field.visit.here==='jack')await yard()
