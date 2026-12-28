@@ -22,7 +22,10 @@ boot(async ctx=>{
     await io.frames(8);await snap(tag)
     const pixels=await io.f.evaluate(()=>{
       const {x,y}=mapperSession.zone.mapper.scene.ids.get('fire').o
-      const {data}=ctx.getImageData(x-23,y-25,46,31)
+      // Read back the same world rectangle on the translated viewport.
+      // getImageData ignores the Canvas transform.
+      const {e,f}=ctx.getTransform()
+      const {data}=ctx.getImageData(x+e-23,y+f-25,46,31)
       let hot=0
       for(let i=0;i<data.length;i+=4)
         if(data[i]>157&&data[i]>data[i+2]+62&&data[i+1]>65)hot++

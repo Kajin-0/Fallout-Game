@@ -20,7 +20,8 @@ boot(async({p,url,assert,snap,file,pass,engine})=>{
     const f=await engine()
     const data=await f.evaluate(({x,y})=>{
       const s=mapperSession,m=s.zone.mapper
-      const {data}=ctx.getImageData(x-68,y-89,150,116)
+      const {e,f}=ctx.getTransform()
+      const {data}=ctx.getImageData(x+e-68,y+f-89,150,116)
       const buffer=new Uint8Array(data.buffer)
       let text=''
       for(let i=0;i<buffer.length;i+=2048)text+=String.fromCharCode(...buffer.slice(i,i+2048))

@@ -16,7 +16,7 @@ function north(ctx,page=ctx.p,track=console.log){
   const quick=async(tag)=>{
     const id=await p.evaluate(()=>{
       const q=new URLSearchParams(location.search)
-      return 'servants.frontier.'+(q.get('f06')==='1'?'f06-':q.get('f05')==='1'?'f05-':'')+(q.has('pilot')?'apron':'release')+'.frontier.r1.quick'
+      return 'servants.frontier.'+(q.get('f06')==='1'?'f06-':q.get('f05')==='1'?'f05-':'')+(q.has('pilot')?'apron':q.has('local')?'local':'release')+'.frontier.r1.quick'
     })
     const saved=k=>JSON.parse(localStorage.getItem(k))
     const last=(await p.evaluate(saved,id))?.updated||0
