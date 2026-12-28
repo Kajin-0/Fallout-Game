@@ -1,5 +1,19 @@
 # The Northern Frontier
 
+For the four-act campaign, see [From Servitude to Sovereignty](../../../docs/frontier/f06.md). The private installation opens it with `--f06`. Use `--edit-f06` for the corresponding editor. Each campaign, an editor preview and a local project have separate records.
+
+### Preparing the starting map
+
+On a private release host, assemble the factory project once from the same application revision as the installed scripts. Set `KIT` to the unchanged approved kit, `STOCK` to a new directory outside the checkout and `INDEX` to a private output path.
+
+```sh
+node servants/mapper/portable/regions.mjs "$KIT/catalog.json" --f06 --prepare "$STOCK" > "$INDEX"
+```
+
+Install both files from that directory in the **private copy** of the kit before sealing. Replace the copy of the catalog atomically if the installation uses hard links. Keep the original kit unchanged. Regenerate on any map, kit or source change. Only the factory F06 document uses the digest in the prepared catalog. Source kits without this field still assemble the project at launch. The game checks the digest and decodes the full editable document through the usual validator. A selected local project always wins.
+
+For comparison run `qa_assembly.cjs URL 5` with the original kit and append `--prepared` on the bundled installation. Use `qa_stock.cjs URL` to check equality with a fresh browser assembly, the local override and damaged data. Use the normal external proof directory and private sound installation for both tests.
+
 See **[F05 · Four towns](FOUR-TOWNS.md)** for the revised streets, launch options, saved projects, passage checks and review routes. The original regional layout still uses the address below.
 
 Use the same local kit as World Mapper. From the checkout with KIT pointing at that directory, run `python3 servants/mapper/serve.py --kit "$KIT" --port 8174` and open `http://127.0.0.1:8174/mapper/frontier.html`. The unmodified Dry Wells route remains at `/mapper/game.html`, the original districts at `/index.html` and the editor at `/mapper/`.

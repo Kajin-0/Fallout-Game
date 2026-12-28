@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Logical map dependencies before de-duplication. No game imagery is
 // written by this command. Usage: node regions.mjs KIT/catalog.json
-import {readFileSync} from 'node:fs'
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
+import {join} from 'node:path'
 import {createHash} from 'node:crypto'
 import * as X from '../project.mjs'
 import * as W from '../world.mjs'
@@ -17,14 +18,31 @@ const banks=describePages(table('humanSheets'),table('runSheets'))
 const city=table('cityPages',text('../../engine/city-data.js'))
 const identity=table('identitySources',text('../../engine/identity-data.js'))
 const skins={...city,Dog:'art/dog.webp',Rat:'art/rat.webp',Radscorpion:'art/rad-adult.webp'}
-const reg=W.prototypes(JSON.parse(readFileSync(process.argv[2],'utf8')))
+const catalog=JSON.parse(readFileSync(process.argv[2],'utf8'))
+const reg=W.prototypes(catalog)
+const charter=process.argv.includes('--f06')
+const destination=process.argv.indexOf('--prepare')
 const dry=X.decode(text('../dry-wells.json'),reg)
 const root=await compose(dry,reg)
-if(process.argv.includes('--f05')){
+if(charter||process.argv.includes('--f05')){
   const {settlements}=await import('../frontier/districts/settlements.mjs')
   settlements(root,reg)
 }
+if(charter){
+  const {extend}=await import('../frontier/charter/index.mjs')
+  extend(root,reg)
+}
 X.validate(root,reg)
+if(destination>=0){
+  // New directory only. The kit and the original project remain untouched.
+  if(!charter||!process.argv[destination+1])throw Error('Use --f06 --prepare NEW_DIRECTORY')
+  const path=process.argv[destination+1],bytes=X.encode(root,reg)
+  const tag=createHash('sha256').update(bytes).digest('hex')
+  if(X.encode(X.decode(bytes,reg),reg)!==bytes)throw Error('Project did not round-trip')
+  mkdirSync(path)
+  writeFileSync(join(path,'charter-'+tag+'.json'),bytes,{flag:'wx'})
+  writeFileSync(join(path,'catalog.json'),JSON.stringify({...catalog,charterHash:tag}),{flag:'wx'})
+}
 const legacy=['mile-nine','mile-nine-a','mile-nine-b'].map(f=>X.decode(text('../'+f+'.json'),reg))
 const complete=X.registry(reg,root)
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex')
@@ -51,7 +69,7 @@ function add(map,base,kind,id=map.id,prefix='',people=map.actors||[]){
 legacy.forEach((m,i)=>add(m,reg,'Mile Nine','workshop-'+['original','a','b'][i]))
 for(const map of dry.maps)add(map,X.registry(reg,dry),'Dry Wells','dry-'+map.id,'dry-')
 for(const map of root.maps)add(map,complete,'Frontier')
-if(process.argv.includes('--f05')){
+if(charter||process.argv.includes('--f05')){
   const {wicket,forebay}=await import('../frontier/landmarks.mjs')
   const {den,klamath,hills,reno}=await import('../frontier/districts/studies.mjs')
   for(const study of [wicket,forebay,den,klamath,hills,reno]){

@@ -1,3 +1,4 @@
+import {readStock} from './prepared.mjs'
 import {gate} from './hills.mjs'
 import {crossings} from './crossings.mjs'
 import {sidings} from './sidings.mjs'
@@ -35,8 +36,10 @@ export function compose(dry,reg){
 export async function project(reg,local,rebuild=false){
   const source=await fetch(new URL('../dry-wells.json',import.meta.url))
   const dry=X.decode(await source.text(),reg)
-  const root=local?X.decode(local,reg):compose(dry,reg)
-  if(!local&&rebuild){
+  // Never consult factory data in place of a selected Mapper document.
+  const input=local||(rebuild==='f06'?await readStock(reg):null)
+  const root=input?X.decode(input,reg):compose(dry,reg)
+  if(!input&&rebuild){
     const {settlements}=await import('./districts/settlements.mjs')
     settlements(root,reg)
     if(rebuild==='f06'){
@@ -44,7 +47,7 @@ export async function project(reg,local,rebuild=false){
       extend(root,reg)
     }
   }
-  X.validate(root,reg)
+  if(!input)X.validate(root,reg)
   X.ensure(root.id==='frontier','This is not the regional project.')
   return {dry,root}
 }

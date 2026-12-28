@@ -1,5 +1,6 @@
 import {bankEdge} from './excavation.mjs'
 import {residency,workingSet} from './resources.mjs'
+import {preparedKit} from './frontier/prepared.mjs'
 import {visiblePiece,address, prototypes, project, unproject, diamond, clamp, ROOF, contains} from './world.mjs'
 
 export function surface(w,h) {
@@ -32,6 +33,7 @@ export async function loadKit(options={}) {
   if (!response.ok) throw Error('Kit missing. Run the local Map.zip importer first.')
   const catalog = await response.json()
   const reg = prototypes(catalog)
+  preparedKit(reg,root,catalog.charterHash)
   // Keep unmodified image references by pixel identity. They share
   // storage with the active set. Charge their full decoded size here even
   // when Chromium has retired the pixels but kept the compressed resource.
