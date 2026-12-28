@@ -49,6 +49,11 @@ export function verifyCourse(record){
     !!f['den-sale']===(f['den-end']==='sold')&&v.rewards['freight-yard'],'Conflicting crew delivery')
   if(f['den-sale']||f['den-sold-oren'])ensure(t.brokerWrit&&t.soldHands&&k.writ&&e.trafficker&&
     (!f['den-sold-oren']||f['m-lease']==='sold'),'Missing Den transfer')
+  if(f['bh-clear']||f['bh-delivered'])ensure(f['work-hills']&&f['bh-clear']&&t.broken_hills_siege_broken&&
+    (!f['bh-delivered']||!!t.broken_hills_split===!!f['bh-split']&&!!f['bh-split']===!!t.winter_camp_lost),'Invalid division of water')
+  if(f['bh-met']||f['latch-road']||f['paid-latch']||t.latch_joined)ensure(f['bh-clear']&&f['bh-relieved']&&
+    f['bh-met']&&f['bh-split']&&f['bh-delivered']&&!!f['latch-road']===!!t.latch_joined&&
+    (!f['paid-latch']||f['latch-road']&&f['bh-gate-down']),'Early invitation')
   checkBench(record)
   if(f['route-nine'])ensure(f['brass-box']&&v.regions.letters?.visits,'No collection route')
 }

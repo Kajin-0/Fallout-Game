@@ -1,4 +1,5 @@
 import {flour} from './flour.mjs'
+import {adits} from './adits.mjs'
 import {maize} from './maize.mjs'
 import {homecoming} from './homecoming.mjs'
 import {shed} from './shed.mjs'
@@ -17,6 +18,7 @@ export function extend(root,reg){
   const connect=roads(root,reg)
   landings(root,reg,connect)
   flour(root,reg,connect)
+  adits(root,reg,connect)
   maize(root,reg,connect)
   railhead(root,reg,connect)
   trust(root,reg,connect)

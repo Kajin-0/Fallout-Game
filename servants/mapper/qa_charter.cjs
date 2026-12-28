@@ -470,7 +470,7 @@ boot(async ctx=>{
       await io.idle()
       await save('imported')
     }else await start()
-    const side=require('./charter_sides.cjs').legs({p,assert,pass,here,use,exit,save,trip,show,read:()=>record,field:()=>io})
+    const side=require('./charter_sides.cjs').legs({ctx,n,reset:next=>{io=next},p,assert,pass,here,use,exit,save,trip,show,read:()=>record,field:()=>io})
     if(process.env.SPUR){
       await side[process.env.SPUR]()
       return

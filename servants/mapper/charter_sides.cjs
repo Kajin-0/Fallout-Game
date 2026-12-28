@@ -1,6 +1,6 @@
 'use strict'
 // Extended road legs using normal in-world contacts and F2.
-exports.legs=function({p,assert,pass,here,use,exit,save,trip,show,read,field}){
+exports.legs=function({ctx,n,reset,p,assert,pass,here,use,exit,save,trip,show,read,field}){
   const klamath=async()=>{
     if(here()==='supper'){
       await trip('den','den')
@@ -80,5 +80,73 @@ exports.legs=function({p,assert,pass,here,use,exit,save,trip,show,read,field}){
       pass('Delivery, escape chute and separate wire',q.state.story.den_kellerman_resolved)
     }
   }
-  return {klamath,den}
+  const seek=async(site,x,y,to)=>{
+    const a=require('./survey_driver.cjs')({...ctx,p:n.page})
+    await a.chart()
+    if(!await a.el(a.post(site)).isVisible()){
+      await a.tap(x,y,true);await show('toward-'+site)
+      await a.tap(x,y)
+      const q=await a.until(site)
+      if(q==='land'){
+        reset(await a.field())
+        const r=await save('tapped-'+site)
+        assert.equal(r.road.at,site)
+        return
+      }
+    }
+    await a.go(site)
+    assert.equal(await a.until(),'land')
+    reset(await a.field())
+    const r=await save('entered-'+site)
+    assert.equal(r.field.visit.here,to)
+  }
+  const hills=async()=>{
+    if(here()==='reno')await seek('hills',726,538,'bh-gate')
+    if(here()==='bh-gate'){
+      assert(!read().state.story.latch_joined)
+      await show('gate')
+      await exit('hills')
+      await save('shaft')
+    }
+    if(here()==='hills'){
+      await use('part-water','three days','Leave')
+      await exit('airline')
+      await exit('cubby')
+      await use('part-paper','Fold')
+      await use('part-draft','vent')
+      await exit('hook')
+      await use('part-wire','shoe','Leave')
+      await exit('gunpit')
+      await exit('cisterns')
+      await save('water')
+    }
+    if(here()==='cisterns'){
+      await use('part-fare','Leave')
+      await use('part-rail','give half')
+      const q=await save('shortfall')
+      assert(!q.field.visit.flags['bh-met'])
+      await use('part-open','double block')
+      await use('part-fare','#voice','One of Marcus','Make room')
+      await exit('rest')
+      await use('part-frame','Brace','listen')
+      const after=await save('load')
+      assert(after.state.story.latch_joined&&after.state.story.winter_camp_lost)
+      assert.equal(after.state.story.latch_response,'heard')
+      pass('Original cart, no scout on arrival, two service routes, methane and caps, half water, bearer and keeper.')
+    }
+    if(here()==='rest'){
+      await exit('cisterns')
+      await exit('gunpit')
+      await exit('hook')
+      await exit('tailings')
+      await use('part-crew','Take')
+      await exit('airline')
+      await exit('hills')
+      await exit('bh-gate')
+      await save('haul')
+      await trip('reno','reno')
+      await save('rooms')
+    }
+  }
+  return {klamath,den,hills}
 }
