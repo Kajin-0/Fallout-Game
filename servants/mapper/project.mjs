@@ -98,7 +98,7 @@ export function validate(root,base){
   if(!isProject(root))return W.validate(root,base)
   ensure(root.version===VERSION,'Unsupported project version')
   ensure(W.validId(root.id)&&short(root.title)&&Number.isInteger(root.revision)&&root.revision>0,'Invalid project identity or revision')
-  ensure(Array.isArray(root.maps)&&root.maps.length>0&&root.maps.length<=80,'A project needs 1 to 80 maps')
+  ensure(Array.isArray(root.maps)&&root.maps.length>0&&root.maps.length<=192,'A project needs 1 to 192 maps')
   for(const k of ['prototypes','quests','dialogues','tokens','hero'])if(root[k]!=null)ensure(record(root[k]),'Invalid '+k)
   const reg=registry(base,root),names=new Set(),people=new Set()
   for(const m of root.maps){
@@ -140,7 +140,7 @@ export function decode(text,base){
   ensure(typeof text==='string'&&text.length<=MAX_BYTES,'Project file is too large')
   return validate(JSON.parse(text),base)
 }
-export const encode=(doc,base)=>JSON.stringify(validate(doc,base),null,2)+'\n'
+export const encode=(doc,base)=>JSON.stringify(validate(doc,base),null,doc.edition===5?0:2)+'\n'
 export function manifest(map,reg){
   const pieces=new Set(['loam',...Object.values(map.terrain)])
   for(const v of map.variations||[])for(const id of Object.values(v.tiles))pieces.add(id)
@@ -246,6 +246,7 @@ export function audit(root,base) {
   }
   const queue=[page(root)],visit=new Set()
   if(root.routes){
+    if(root.edition===5&&page(root,'processing-apron'))queue.push(page(root,'processing-apron'))
     // Road stops are reachable through confirmed journeys. Only a real
     // site or an authored encounter can act as another graph root.
     const seen=new Set(['city'])

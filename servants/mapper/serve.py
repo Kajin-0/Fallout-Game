@@ -105,6 +105,8 @@ if __name__ == "__main__":
     parser.add_argument("--kit", type=Path, required=True)
     parser.add_argument("--port", type=int, default=8174)
     parser.add_argument("--game", action="store_true", help="Open Dry Wells directly")
+    parser.add_argument("--f05", action="store_true", help="Start the four-town draft with separate saves")
+    parser.add_argument("--edit-f05", action="store_true", help="Open the four-town project")
     parser.add_argument("--frontier", action="store_true", help="Open the regional campaign directly")
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
@@ -127,6 +129,10 @@ if __name__ == "__main__":
         title = "Dry Wells" if args.game else "World Mapper"
         if args.frontier:
             title, httpd.entry = "The Northern Frontier", "/mapper/frontier.html"
+        if args.f05:
+            title, httpd.entry = "F05 · The Northern Frontier", "/mapper/frontier.html?f05=1"
+        elif args.edit_f05:
+            title, httpd.entry = "World Mapper · F05", "/mapper/?edit=f05"
         print(f"{title}   http://127.0.0.1:{httpd.server_port}{httpd.entry}", flush=True)
         try:
             httpd.serve_forever()

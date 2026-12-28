@@ -18,6 +18,7 @@ Object.assign(ui,{selection:[],tune:false,paths:false,size:1,room:'',cutWalls:fa
 const locks=new Set(), hidden=new Set(), undo=[], redo=[]
 const unavailable=layer=>locks.has(layer)||hidden.has(layer)
 let root,base,desk,vault
+const archives=new Map()
 const project=()=>X.isProject(root)
 const slot=(root,key)=>(X.isProject(root)?'project.':'')+key
 const savedSlot=root=>slot(root,'saved.'+root.id)
@@ -308,7 +309,7 @@ function backup() {
   try {
     if(regional(root)){
       if(!vault)throw Error('No regional archive.')
-      localStorage.setItem(prefix+'active','@frontier')
+      localStorage.setItem(prefix+'active',root.edition===5?'@f05':'@frontier')
       vault.flush('draft',snapshot(),doc.id).catch(e=>toast(e.message+' Export to keep this draft.',true))
       return
     }
@@ -326,6 +327,7 @@ function install(next,active) {
   const ready=kit.ready(ids)
   const picture=ready?display(compiled):null
   root=next
+  vault=archives.get(root.edition===5)
   kit.reg=registry
   doc=map
   scene=compiled
@@ -758,7 +760,7 @@ function download() {
   const a=document.createElement('a')
   const url=URL.createObjectURL(new Blob([X.encode(root,base)],{type:'application/json'}))
   a.href=url
-  a.download=root.id+'.json'
+  a.download=(root.edition===5?'frontier-f05':root.id)+'.json'
   a.click()
   setTimeout(()=>URL.revokeObjectURL(url),5000)
 }
@@ -795,8 +797,8 @@ function applyReplacement(next,baseline,active){
 }
 function open() {
   const files=[], recovery=[]
-  for(const {key,text,page} of vault?.entries()||[]){
-    if(key==='draft'&&regional(root))continue
+  for(const book of archives.values())for(const {key,text,page} of book.entries()){
+    if(key==='draft'&&regional(root)&&book===vault)continue
     try{
       const list=key==='saved'?files:recovery
       list.push({doc:X.decode(text,base),page,key})
@@ -1022,15 +1024,19 @@ async function init() {
     edit,switchPage,render,toast,update,activate,selectMode,replace,show,list,escape,read,dirty,save,
     prior:()=>vault?.get('previous'),original:()=>saved,unlockPage:()=>undo.at(-1),display:()=>visual
   })
-  try{vault=await archive()}catch{toast('Regional archive unavailable. Save to a JSON file.',true)}
-  const requested=new URL(location.href).searchParams.get('edit')==='frontier'
-  const large=requested||read('active')==='@frontier'
+  for(const variant of [false,true])try{archives.set(variant,await archive(variant))}
+  catch{toast('Regional archive unavailable. Save to a JSON file.',true)}
+  const requested=new URL(location.href).searchParams.get('edit')
+  const target=['f05','frontier'].includes(requested)?'@'+requested:read('active')
+  const large=target==='@frontier'||target==='@f05'
+  const rebuild=target==='@f05'
+  vault=archives.get(rebuild)
   let active=large?vault?.revision('draft')?.page:read('active')
   let recovery=large?vault?.get('draft'):read(active?'project.draft':'draft')
   if(large&&!recovery&&kit.reg.has('team-ox')){
     const {project}=await import('./frontier/world.mjs')
-    next=(await project(base)).root
-    active='meter'
+    next=(await project(base,null,rebuild)).root
+    active=rebuild?'fork':'meter'
   }
   if (recovery) {
     try {next=X.decode(recovery,base)}

@@ -21,6 +21,7 @@ import {esc} from '../forms.mjs'
 import {loadPanel} from './slots.mjs'
 
 const params=new URL(location.href).searchParams
+const rebuild=params.get('f05')==='1'
 const dev=params.has('dev')
 const storage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)}
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
@@ -221,7 +222,7 @@ function prepareRoad(id){
 const pilot=params.get('pilot')==='1'
 const hooks={gateClosed:()=>C.gateClosed(active?.road),evacuated:(map,key)=>C.evacuated(active?.road,map,key),
   crossed(){if(!busy&&active){C.disposition(app);checkpoint()}},
-  pilot:pilot?()=>({kit}):null,paused:()=>busy||panel.open||chart.open||!!field?.busy,offer:app.offer,
+  pilot:rebuild?()=>({kit,drafts:root.maps.filter(m=>m.district).map(m=>({...m,exits:[]}))}):pilot?()=>({kit}):null,paused:()=>busy||panel.open||chart.open||!!field?.busy,offer:app.offer,
   ruling:s=>{
     const ticket=ruling(s)
     prepareRoad(s.act1Outcome==='indentured'?'chain':'scales')
@@ -312,7 +313,8 @@ async function resume(save){
     baseCity=live.serialize()
     let errors=[]
     if(!repo){
-      repo=Records.slotsFor(root,kit.reg,live.rules,storage,pilot?(dev?'trial-apron':'apron'):params.has('local')?'local':dev?'development':'release')
+      const scope=pilot?(dev?'trial-apron':'apron'):params.has('local')?'local':dev?'development':'release'
+      repo=Records.slotsFor(root,kit.reg,live.rules,storage,root.edition===5?'f05-'+scope:scope)
       try{
         ;({record:save,errors}=repo.latest())
         autoload=!!save
@@ -433,10 +435,12 @@ async function start(){
     window.journeyProfiler={report:timing.report}
   }
   const begin=performance.now()
-  const local=params.has('local')&&await savedFrontier()
+  const local=params.has('local')&&await savedFrontier(rebuild)
   if(params.has('local'))X.ensure(local,'Save the frontier project in World Mapper first.')
   const base=await loadKit({lazy:true,stream:true,limit:256,budget:144*1048576})
-  ;({root,dry}=await project(base.reg,local))
+  ;({root,dry}=await project(base.reg,local,rebuild))
+  X.ensure((root.edition===5)===rebuild,'Open this project with the matching campaign launcher.')
+  if(rebuild)document.title='Northern Frontier · F05'
   kit={...base,reg:X.registry(base.reg,root)}
   outdoors(root,kit.reg)
   timing?.mark('catalog and regions',begin)

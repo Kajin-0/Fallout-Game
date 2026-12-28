@@ -196,6 +196,8 @@ func run() error {
 	baseName := strings.TrimSuffix(filepath.Base(os.Args[0]), filepath.Ext(os.Args[0]))
 	game := flag.Bool("game", strings.EqualFold(baseName, "DryWells"), "Play the settlement directly")
 	frontier := flag.Bool("frontier", strings.EqualFold(baseName, "NorthernFrontier"), "Play the regional campaign")
+	rebuild := flag.Bool("f05", false, "Play the four-town draft in separate slots")
+	editTowns := flag.Bool("edit-f05", false, "Open the four-town Mapper workspace")
 	verify := flag.Bool("verify", false, "Check all files against the included inventory and exit")
 	port := flag.Int("port", 8175, "Loopback port")
 	auto := flag.Bool("open", runtime.GOOS == "windows", "Open the default browser on Windows")
@@ -249,16 +251,23 @@ func run() error {
 		entry = "/mapper/game.html"
 		title = "Dry Wells"
 	}
-	if *frontier {
+	if *frontier || *rebuild {
 		entry = "/mapper/frontier.html"
 		title = "The Northern Frontier"
 		if _, err := root.Stat(filepath.FromSlash("servants/mapper/frontier.html")); err != nil {
 			return errors.New("Extract the complete campaign package.")
 		}
 	}
+	if *rebuild {
+		entry += "?f05=1"
+		title = "F05 · The Northern Frontier"
+	} else if *editTowns {
+		entry = "/mapper/?edit=f05"
+		title = "World Mapper · F05"
+	}
 	url := "http://" + host + entry
 	fmt.Println(title, "  ", url)
-	if *frontier {
+	if *frontier || *rebuild {
 		fmt.Println("F2 roads. F6 quick save. F7 load, export or start again.")
 	} else if *game {
 		fmt.Println("F1 controls. F6 quick save. F7 load, export or start again.")

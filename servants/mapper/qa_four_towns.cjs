@@ -1,0 +1,88 @@
+'use strict'
+// Real road exports from qa_frontier. Use GATE_F05_TEST=1. No teleports,
+// forced encounters, clock edits or inventory grants. Extra file argument
+// resumes a failed crossing from one of this run's own player quick saves.
+const {boot}=require('./checks.cjs')
+const {north,entry}=require('./north_driver.cjs')
+const tours={
+  gecko:['shift','harp meter fork minutes dressings harp meter fork heaps sort heaps fork apron gallery return hall white hall return harp meter'],
+  modoc:['modoc','supper porches brush ghost cellars ghost brush porches supper scales-m pens soak acres barn supper'],
+  redding:['after-vote','platform downtown tables heights tables downtown offices headframe drift headframe offices downtown sheriff beds hoof siding arcade downtown platform']
+}
+const fs=require('node:fs'),path=require('node:path')
+const [town,dir,resume]=process.argv.slice(3)
+const [source,route]=tours[town]
+boot(async ctx=>{
+  const {p,assert,pass,file}=ctx,n=north(ctx)
+  assert(entry.includes('f05=1'))
+  const routeIds=route.split(' '),start=resume?Number(path.basename(resume).split('-')[0]):0
+  const wait=async()=>p.locator('#starting').waitFor({state:'hidden',timeout:60000})
+  await wait()
+  await n.key('F7')
+  await p.locator('#source').setInputFiles(resume||path.join(dir,source+'.frontier.json'))
+  await p.locator('#saves').waitFor({state:'hidden',timeout:32000})
+  await wait()
+  let io=await n.field(),seen=new Set(routeIds.slice(0,start))
+  await io.idle()
+  if(town==='redding'&&!resume)io=await n.travel('redding','platform')
+  const machines=[]
+  try{
+    for(const [j,id] of routeIds.entries()){
+      if(j<start)continue
+      const tag=String(j).padStart(2,'0')+'-'+id
+      if(j!==start){
+        const gate=await io.f.evaluate(id=>mapperSession.map.exits.find(e=>e.to===id)?.id,id)
+        assert(gate,'No passage into '+id)
+        await io.exit(gate,id)
+        await io.idle()
+      }
+      const row=await io.read()
+      assert.equal(row.id,id);assert.deepEqual(row.errors,[])
+      const target=await io.f.evaluate(()=>{
+        const s=mapperSession,m=s.map
+        if(!s.zone.mapper.scene.cells.includes(player.cell))throw Error('Player outside the active grid')
+        const item=m.objects.find(o=>o.action?.apply?.once===m.id+'-'+o.id)
+        if(!item)return
+        return {id:item.id,room:item.group,flag:item.action.apply.once,visible:m.objects.find(o=>o.effectFlag===item.action.apply.once)?.id}
+      })
+      if(!seen.has(id)){
+        await n.key('Home');await io.frames(6)
+        await n.show(tag+'-street')
+        if(target){
+          const {id:device,room,flag,visible}=target
+          if(room)await io.inside(room)
+          assert(visible)
+          if(!row.flags[flag]){
+            await io.click('part-'+device)
+            await io.wait(k=>!!mapperSession.visit.flags[k],flag,21000)
+            await io.idle()
+          }
+          const used=await io.read()
+          assert(used.flags[flag])
+          assert(used.minute>=row.minute+(row.flags[flag]?0:1))
+          machines.push(flag)
+          await n.key('Home');await io.frames(5)
+          await n.show(tag+'-used')
+          pass('Operate '+flag,{room,visible,at:used.at,time:used.minute})
+        }
+        seen.add(id)
+      }
+      const save=await n.quick(tag)
+      for(const k of machines)assert(save.field.visit.rewards[k]&&save.field.visit.flags[k])
+      pass('Walk '+tag,{here:save.field.visit.here,hp:save.state.hp,time:save.state.clockMin})
+    }
+    const last=await n.quick('end')
+    io=await n.restart()
+    const after=await io.read()
+    assert.equal(after.id,last.field.visit.here)
+    assert.equal(after.minute,last.state.clockMin)
+    assert.equal(after.health,last.state.hp)
+    assert.deepEqual(after.bag,last.state.bag)
+    assert.deepEqual(after.flags,last.field.visit.flags)
+    fs.writeFileSync(file('streets.json'),JSON.stringify({town,start,machines,routeIds},null,2))
+    pass('Restart and retain outcomes in '+town,machines)
+  }catch(e){
+    console.error(await io.read().then(r=>[r.id,r.at,r.group,r.last,r.errors]).catch(()=>null))
+    throw e
+  }
+},entry,true)

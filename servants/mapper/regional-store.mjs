@@ -5,9 +5,9 @@ const dbName='servants.mapper.regions.v1',table='frontier'
 const inside=k=>['saved','previous','draft','recovery'].includes(k)
 export const regional=r=>r?.format==='servants.project'&&r.id==='frontier'
 export const legacy='servants.mapper.v1.project.saved.frontier'
-function connect(){
+function connect(rebuild=false){
   return new Promise((accept,reject)=>{
-    const q=indexedDB.open(dbName,1)
+    const q=indexedDB.open(rebuild?dbName+'.f05':dbName,1)
     q.onupgradeneeded=()=>q.result.createObjectStore(table)
     q.onsuccess=()=>{const db=q.result;db.onversionchange=()=>db.close();accept(db)}
     q.onerror=()=>reject(q.error)
@@ -21,18 +21,18 @@ function readStore(db){
     tx.onabort=()=>fail(tx.error)
   })
 }
-export async function savedFrontier(){
+export async function savedFrontier(rebuild=false){
   let db
   try{
-    db=await connect()
+    db=await connect(rebuild)
     const entries=await readStore(db)
     if(entries.saved)return entries.saved.text
   }finally{db?.close()}
-  return localStorage.getItem(legacy)
+  return rebuild?null:localStorage.getItem(legacy)
 }
 
-export async function archive(){
-  const db=await connect(),cache=await readStore(db)
+export async function archive(rebuild=false){
+  const db=await connect(rebuild),cache=await readStore(db)
   let queue=Promise.resolve()
   const get=key=>cache[key]?.text
   function flush(key,text,page){

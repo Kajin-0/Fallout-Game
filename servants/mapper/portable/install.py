@@ -16,7 +16,7 @@ ENTRY = Path(__file__).resolve().parent
 SOURCE = ENTRY.parents[2]
 MEDIA = {'.png', '.jpg', '.webp'}
 SUPPORT = ['WorldMapper', 'WorldMapper.exe', 'Launch.py', 'GO-LICENSE.txt', 'START-HERE.txt']
-SCRIPTS = ('NorthernFrontier', 'DryWells')
+SCRIPTS = ('NorthernFrontier', 'DryWells', 'F05', 'Edit-F05')
 EXECUTABLES = {'WorldMapper', 'WorldMapper.exe', *SCRIPTS}
 
 
@@ -109,7 +109,7 @@ def inputs(kit, support):
     for name in SUPPORT:
         source = support / ('bin' if name.startswith('WorldMapper') else '') / name
         yield name, source.read_bytes()
-    for name, mode in zip(SCRIPTS, ['--frontier', '--game']):
+    for name, mode in zip(SCRIPTS, ['--frontier', '--game', '--f05', '--edit-f05']):
         yield name, ('#!/bin/sh\nexec "$(dirname "$0")/WorldMapper" '+mode+' "$@"\n').encode()
         yield name+'.cmd', ('@echo off\r\n"%~dp0WorldMapper.exe" '+mode+' %*\r\n').encode()
 

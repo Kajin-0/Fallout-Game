@@ -4,7 +4,7 @@
 const {district}=require('./district_driver.cjs')
 const {controls}=require('./field_driver.cjs')
 const assert=require('node:assert/strict')
-const entry='frontier.html'+(process.argv.includes('--pilot')?'?pilot=1':'')
+const entry='frontier.html'+(process.env.GATE_F05_TEST==='1'?'?f05=1':process.argv.includes('--pilot')?'?pilot=1':'')
 function north(ctx,page=ctx.p,track=console.log){
   const {engine,snap,pass,open,url,file}=ctx
   let p=page
@@ -14,11 +14,15 @@ function north(ctx,page=ctx.p,track=console.log){
   const desk=()=>district(p,show,track)
   const field=()=>controls(p,engine,show,track)
   const quick=async(tag)=>{
-    const saved=()=>JSON.parse(localStorage.getItem('servants.frontier.'+(new URLSearchParams(location.search).has('pilot')?'apron':'release')+'.frontier.r1.quick'))
-    const last=(await p.evaluate(saved))?.updated||0
+    const id=await p.evaluate(()=>{
+      const q=new URLSearchParams(location.search)
+      return 'servants.frontier.'+(q.get('f05')==='1'?'f05-':'')+(q.has('pilot')?'apron':'release')+'.frontier.r1.quick'
+    })
+    const saved=k=>JSON.parse(localStorage.getItem(k))
+    const last=(await p.evaluate(saved,id))?.updated||0
     await key('F6')
-    await p.waitForFunction(last=>JSON.parse(localStorage.getItem('servants.frontier.'+(new URLSearchParams(location.search).has('pilot')?'apron':'release')+'.frontier.r1.quick'))?.updated>last,last,{timeout:7500})
-    const r=await p.evaluate(saved)
+    await p.waitForFunction(([key,t])=>JSON.parse(localStorage.getItem(key))?.updated>t,[id,last],{timeout:7500})
+    const r=await p.evaluate(saved,id)
     if(tag)require('node:fs').writeFileSync(file(tag+'.frontier.json'),JSON.stringify(r))
     return r
   }

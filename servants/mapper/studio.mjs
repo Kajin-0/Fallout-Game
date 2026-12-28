@@ -268,7 +268,7 @@ export function workspace(api){
     on('startProject',startProject);on('addMap',newMap);on('linkMaps',()=>exitDialog());on('checkWorld',report)
     if($('visitSaved'))on('visitSaved',()=>{
       if(api.dirty()||!api.read('project.saved.'+root.id))return toast('Save this project first. F5 previews unsaved edits here.')
-      window.open(root.id==='frontier'?'frontier.html?local=1':'game.html?local='+root.id,'_blank','noopener')
+      window.open(root.id==='frontier'?'frontier.html?local=1'+(root.edition===5?'&f05=1':''):'game.html?local='+root.id,'_blank','noopener')
     })
     if($('previewHour'))$('previewHour').onchange=()=>{ui.hour=value('previewHour');api.render()}
     on('settings',worldSettings);on('locate',focusPieces)
@@ -608,7 +608,8 @@ export function workspace(api){
     on('startProject',startProject)
   }
   function samples(){
-    return '<h3>Connected maps</h3>'+(state().kit.reg.has('team-ox')?btn('frontier-sample',icon('sets')+'The Northern Frontier<small>Regional campaign</small>')+
+    return '<h3>Connected maps</h3>'+(state().kit.reg.has('tied-track')?btn('rebuild-sample',icon('sets')+'F05 · Four towns<small>Editable campaign</small>'):'')+
+      (state().kit.reg.has('team-ox')?btn('frontier-sample',icon('sets')+'The Northern Frontier<small>Regional campaign</small>')+
       btn('openVillage',icon('props')+'Latchwater<small>Seeded example</small>')+
       (state().kit.reg.has('oilcloth')?btn('openApron',icon('sets')+'Intake apron<small>Act I scenery pilot</small>'):''):'')+btn('dry-wells',icon('props')+'Dry Wells<small>Four sites</small>')+
       btn('openProject',icon('sets')+'Start a project')+
@@ -641,13 +642,13 @@ export function workspace(api){
           api.replace(root,JSON.stringify(root))
         })
     })
-    on('frontier-sample',async()=>{
-      const button=$('frontier-sample')
+    for(const sample of ['frontier-sample','rebuild-sample'])on(sample,async()=>{
+      const button=$(sample),rebuild=sample==='rebuild-sample'
       button.disabled=true
       try{
         const {project}=await import('./frontier/world.mjs')
-        const {root}=await project(state().base)
-        if(button.isConnected&&$('dialog').open)api.replace(root,JSON.stringify(root),'meter')
+        const {root}=await project(state().base,null,rebuild)
+        if(button.isConnected&&$('dialog').open)api.replace(root,JSON.stringify(root),rebuild?'fork':'meter')
       }catch(e){toast(e.message,true)}
       finally{button.disabled=false}
     })

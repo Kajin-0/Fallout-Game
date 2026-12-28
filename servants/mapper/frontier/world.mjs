@@ -30,10 +30,14 @@ export function compose(dry,reg){
   }
   return root
 }
-export async function project(reg,local){
+export async function project(reg,local,rebuild=false){
   const source=await fetch(new URL('../dry-wells.json',import.meta.url))
   const dry=X.decode(await source.text(),reg)
   const root=local?X.decode(local,reg):compose(dry,reg)
+  if(!local&&rebuild){
+    const {settlements}=await import('./districts/settlements.mjs')
+    settlements(root,reg)
+  }
   X.validate(root,reg)
   X.ensure(root.id==='frontier','This is not the regional project.')
   return {dry,root}
