@@ -1,3 +1,5 @@
+import {escrow,finishNight} from './escrow.mjs'
+import {streetlife} from './streetlife.mjs'
 import {gold} from './gold.mjs'
 import {yard,toll,summons,fallen} from './yard.mjs'
 import {view,show,close} from './counter.mjs'
@@ -7,7 +9,7 @@ import {announce} from '../almanac.mjs'
 // This table is shared by real campaign visits and isolated Mapper previews.
 // No access to a console, route picker, character template or second wallet.
 export const scenes={
-  ...gold,...yard,
+  ...gold,...yard,...streetlife,...escrow,
   'r-haul':({f,e})=>close(f.weighed&&e.cass?'The driver leaves a place for you on the southern trucks.':
     'Cassidy Caravans buys by weight. You can try the scale at the boarding ramp without buying a ticket.')
 }
@@ -57,6 +59,7 @@ export function reconcile(session,r,change={}){
   const x=view(session,r)
   toll(r,x.s,x.v,n=>x.api.time(n))
   south(x,change)
+  finishNight(x,change)
 }
 export function bind(session,r){
   if(!session.root.charter)return

@@ -1,3 +1,4 @@
+import {trust} from './trust.mjs'
 import {railhead} from './railhead.mjs'
 import {landings} from './landings.mjs'
 import {roads} from '../districts/street.mjs'
@@ -12,5 +13,6 @@ export function extend(root,reg){
   const connect=roads(root,reg)
   landings(root,reg,connect)
   railhead(root,reg,connect)
+  trust(root,reg,connect)
   return root
 }

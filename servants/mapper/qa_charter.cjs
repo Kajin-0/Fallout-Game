@@ -141,6 +141,50 @@ boot(async ctx=>{
     assert.deepEqual(end.state.story.rehearsal_names,{fen:'aboard',ivy:'aboard',paz:'aboard'})
     pass('Four machines, two fires, an independent count and no repeated trial')
   }
+  const reno=async()=>{
+    if(record.field.visit.here!=='reno')await trip('reno','reno')
+    const r=await save('street')
+    assert(r.field.visit.flags.delivery)
+    await use('part-stalled','#wagon','Work the delivery','Drop the ramp','behind the wheel','Leave')
+    await exit('second')
+    await exit('bonds')
+    await save('bonds')
+  }
+  const upstairs=async()=>{
+    await use('part-hook','Compare','Leave')
+    await exit('upstairs')
+    await use('rent-room','Ask Una','#eleven','Give them a minute','called Fitch','When was','Leave her','Give Una','Leave')
+    await use('part-chime','Try the notes','Leave')
+    await save('offer')
+  }
+  const lift=async()=>{
+    await exit('pantry')
+    await use('part-pin','Play the dumbwaiter')
+    await exit('drum')
+    await save('drum')
+  }
+  const bank=async()=>{
+    await use('part-writ','Take both')
+    await use('part-spindle','Look through','#paper','Lift the drum','Leave')
+    const run=await save('lifted')
+    assert(!run.road.known.vault&&run.field.visit.flags.shutters)
+    await exit('escrow')
+    await use('part-box','#drill','Call a drill')
+    await exit('bonds')
+    await use('part-valet','kitchens')
+    const book=await save('list')
+    assert(book.road.known.vault&&book.field.visit.tokens.case&&book.field.visit.tokens.tracing)
+    assert.equal(book.field.visit.flags.list,'public')
+    assert.equal(book.field.visit.flags.offer,'keys')
+    assert.equal(book.field.visit.tokens.repo,2)
+    pass('Deliver the flatbed passengers, joint keys, chime and drill. One case number and no early address.')
+    io=await n.restart()
+    const after=await save('restart')
+    assert.deepEqual(after.field.visit.flags,book.field.visit.flags)
+    assert.deepEqual(after.field.visit.tokens,book.field.visit.tokens)
+    assert.equal(book.state.clockMin,after.state.clockMin)
+    pass('Fresh process, title, signature and list survive')
+  }
   try{
     if(process.argv[3]){
       await p.locator('#starting').waitFor({state:'hidden',timeout:65000})
@@ -156,6 +200,10 @@ boot(async ctx=>{
     if(['supper','platform'].includes(record.field.visit.here))await gold()
     if(record.field.visit.here==='siding'&&!record.field.visit.flags['ore-tap'])await jack()
     if(record.field.visit.here==='jack')await yard()
+    if(['reno','siding'].includes(record.field.visit.here)&&record.field.visit.flags['yard-result'])await reno()
+    if(record.field.visit.here==='bonds'&&!record.field.visit.flags['clear-bank'])await upstairs()
+    if(record.field.visit.here==='upstairs')await lift()
+    if(record.field.visit.here==='drum')await bank()
   }catch(error){
     if(io)console.error('Field',JSON.stringify(await io.read()).slice(-1690))
     await show('last')
