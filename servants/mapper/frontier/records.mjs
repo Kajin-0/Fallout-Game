@@ -1,4 +1,4 @@
-import {checkSurvey,signature} from './explore.mjs'
+import {checkSurvey,adoptSurvey} from './explore.mjs'
 import {upgradeStops} from './shoulders.mjs'
 import {inspectStops} from './stops.mjs'
 import {inspect} from './roads.mjs'
@@ -133,17 +133,7 @@ export function validate(record,root,reg,rules){
 export function slotsFor(root,reg,rules,store,scope='release'){
   function unpack(raw){
     const record=readCampaign(raw)
-    // Only the shipped plates share the same road costs and terrain.
-    // The unstaffed Broken Hills marker gained a field arrival. Then
-    // more isolated sightings were added. No fog or visits are granted.
-    // Reject a changed editor survey as before, in either direction.
-    const survey=record?.road?.survey
-    if(survey&&root.routes){
-      const current=signature(root.routes),from=survey.plate
-      const versions=[1644288597,1089055584,1690424561,2818600538]
-      const a=versions.indexOf(from),b=versions.indexOf(current)
-      if(a>=0&&b>a&&(b===1||root.edition===5))survey.plate=current
-    }
+    adoptSurvey(record.road,root)
     // Early road returns could relabel the square where a hire waited
     // with the player's district. The order still carries the correct map.
     const c=record?.state?.companion

@@ -1,5 +1,7 @@
 'use strict'
-// Supply real F04 exports as additional file arguments. The development
+// Supply real F04 exports after the URL. Use --mixed for a set that also
+// includes chart-era saves. An in-flight survey must match down to its fog
+// and minute fractions. Only its registered plate can change. The development
 // entry exposes the F7 converter and slot codec for batch testing. No
 // stored data is read from a regular profile. No saved games in the tree.
 const {boot}=require('./checks.cjs')
@@ -15,30 +17,49 @@ function playState(v){
     visit?.deaths,visit?.standing,r.trip?.done],canonical)
 }
 boot(async({p,file,assert,pass})=>{
-  const files=process.argv.slice(3)
+  const mixed=process.argv[3]==='--mixed'
+  const files=process.argv.slice(mixed?4:3)
   assert(files.length>0,'Pass F04 journey files after the URL')
   const states=new Set(),results=[]
   await p.waitForFunction(()=>window.frontierTrial?.repo,null,{timeout:80000})
   for(const [index,src] of files.entries()){
     const raw=fs.readFileSync(src,'utf8'),v=JSON.parse(raw),stamp=playState(v)
-    assert(!v.road.survey,'Expected a pre-survey record')
+    if(!mixed)assert(!v.road.survey,'Expected a pre-survey record')
     assert(!states.has(stamp),'Repeated playable state at index '+index)
     states.add(stamp)
     const test={index,sha256:createHash('sha256').update(raw).digest('hex'),map:v.location==='field'?v.field.visit.here:v.city.zoneId,
-      clock:v.state.clockMin,verge:v.road.verges===1}
+      clock:v.state.clockMin,verge:v.road.verges===1,prior:!!v.road.survey}
     try{
       const row=await p.evaluate(async raw=>{
         const {convert,repo,root}=frontierTrial
         const {chartParty}=await import('./frontier/explore.mjs')
         const r=convert(raw)
         if(r.road.filed!=null)chartParty(root.routes,r.road)
+        if(r.road.trip?.walk?.pricedOn){
+          const B=await import('./frontier/bearing.mjs')
+          const old=structuredClone(root.routes)
+          delete old.sites.hills.map
+          const former=JSON.parse(raw).road.trip
+          const expected=B.journey(old,former)
+          const actual=B.journey(root.routes,r.road.trip)
+          if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error('Changed walk geometry')
+        }
         const prev=repo.read('one').record
         repo.write('one',r)
         const stored=repo.read('one').record
         if(JSON.stringify(stored)!==JSON.stringify(r))throw Error('Unstable after migration')
         if(prev&&JSON.stringify(repo.read('prior.one').record)!==JSON.stringify(prev))throw Error('Previous record lost')
         const bad=structuredClone(r)
-        if(r.road.survey)bad.road.survey.fog+='9'
+        if(r.road.survey){
+          const foreign=structuredClone(r)
+          foreign.road.survey.plate^=23
+          foreign.road.survey.plate>>>=0
+          let rejected=false
+          try{repo.write('one',foreign)}catch{rejected=true}
+          if(!rejected||JSON.stringify(repo.read('one').record)!==JSON.stringify(r))
+            throw Error('Unknown plate accepted or replaced previous slot')
+          bad.road.survey.fog+='9'
+        }
         else bad.city.player.x=-2
         let denied=false
         try{repo.write('one',bad)}catch{denied=true}
@@ -50,12 +71,25 @@ boot(async({p,file,assert,pass})=>{
       eq(row.location,v.location,'Location')
       for(const k of ['clockMin','profile','perks','traits','poison','rads','hp','bag','caps','gear','hands','armor',
         'appearance','weapons','rounds','xpEarned','merchants','drops','npcCombat'])eq(row.state[k],v.state[k],k)
-      for(const k of ['at','seed','visits','history','trip','events','filed','orders'])eq(row.road[k],v.road[k],k)
+      for(const k of ['at','seed','visits','history','events','filed','orders'])eq(row.road[k],v.road[k],k)
+      const was=structuredClone(v.road.trip)
+      if(was?.walk&&v.road.survey?.plate===1644288597)was.walk.pricedOn=v.road.survey.plate
+      eq(row.road.trip,was,'Unchanged road leg and stops')
       if(v.field){
         eq(row.field.at,v.field.at,'Landing')
         for(const k of ['minute','here','standing','deaths','rewards','journal'])eq(row.field.visit[k],v.field.visit[k],k)
       }
-      if(row.road.filed!=null){
+      if(mixed){
+        for(const k of ['districtLife','rep','karma','act1Outcome','origin','heat','passRevoked','cityDoors'])
+          eq(row.state.story?.[k],v.state.story?.[k],k)
+        for(const k of ['waitingZone','hp','id','bag','armor','weapon','gear'])
+          eq(row.state.companion?.[k],v.state.companion?.[k],'companion '+k)
+      }
+      if(v.road.survey){
+        const fresh=row.road.survey
+        assert(fresh&&Number.isSafeInteger(fresh.plate))
+        eq(fresh,{...v.road.survey,plate:fresh.plate},'Survey state, course and fog')
+      }else if(row.road.filed!=null){
         const s=row.road.survey
         assert(s&&s.walked===0&&s.seen[row.road.at]&&!s.hooks.length)
         for(const key in s.seen)assert(row.road.visits[key],'Rumor leaked into fog')
@@ -67,7 +101,9 @@ boot(async({p,file,assert,pass})=>{
   fs.writeFileSync(file('archives.json'),JSON.stringify(results,null,2))
   const bad=results.filter(t=>t.issue).map(({index,issue})=>({index,issue}))
   assert.deepEqual(bad,[])
-  pass('Distinct F04 states, slot rollover, visited fog and rejected writes',{
+  if(mixed)assert(results.some(x=>x.prior)&&results.some(x=>!x.prior))
+  pass((mixed?'Mixed releases':'Distinct F04 states')+', slot rollover, visited fog and rejected writes',{
+    restoredCharts:results.filter(x=>x.prior).length,
     cases:states.size,places:new Set(results.map(x=>x.map)).size,preVerge:results.filter(x=>!x.verge).length,
     charts:results.filter(x=>x.survey).length})
 },'frontier.html?dev=1')

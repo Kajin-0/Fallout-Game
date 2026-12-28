@@ -156,14 +156,27 @@ export function exposure(c,minute){
 }
 // Historic tickets use the same distance fraction as the F04 marker, even
 // over bends. A free walk stores only the endpoints and departure basis.
-const legs=new WeakMap()
+export const beforeMineRoad=1644288597
+const legs=new WeakMap(),earlyGrades=new WeakMap()
+function walkGround(routes,walk){
+  if(walk.pricedOn===undefined)return routes
+  ensure(walk.pricedOn===beforeMineRoad&&routes.sites.hills?.map==='bh-gate','Unknown departure chart')
+  // Opening the mine gate enabled the Hills freight grade. A traveller
+  // already on foot keeps the old path until a fresh bearing is chosen.
+  if(!earlyGrades.has(routes)){
+    const hills={...routes.sites.hills}
+    delete hills.map
+    earlyGrades.set(routes,{...routes,sites:{...routes.sites,hills}})
+  }
+  return earlyGrades.get(routes)
+}
 export function journey(routes,t){
   const cached=legs.get(t)
   if(cached?.routes===routes&&cached.key===basis(t))return cached.value
   let value
   if(t.walk){
     const {origin,goal}=t.walk
-    value=course(routes,origin,goal,t.began,t.walk.cuts)
+    value=course(walkGround(routes,t.walk),origin,goal,t.began,t.walk.cuts)
     ensure(value&&value.minutes===t.minutes,'The terrain or journey time has changed.')
   }else{
     const l=routes.links.find(e=>e.a===t.from&&e.b===t.to||e.a===t.to&&e.b===t.from)
@@ -184,7 +197,7 @@ export function journey(routes,t){
   legs.set(t,{routes,key:basis(t),value})
   return value
 }
-function basis(t){return [t.from,t.to,t.began,t.minutes,t.walk?.origin,t.walk?.goal,t.walk?.cuts].join('/')}
+function basis(t){return [t.from,t.to,t.began,t.minutes,t.walk?.origin,t.walk?.goal,t.walk?.cuts,t.walk?.pricedOn].join('/')}
 export function locate(path,done){
   const {pieces,points,minutes}=path
   if(done<=0)return points[0]

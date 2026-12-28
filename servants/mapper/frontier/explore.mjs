@@ -7,7 +7,7 @@ import * as R from './roads.mjs'
 import {announce,sync,calendar} from './almanac.mjs'
 import {hash,mix} from './author.mjs'
 import {chart,xy,distance} from './country.mjs'
-import {obstacle,journey,locate,position,exposure,darkness,course,station} from './bearing.mjs'
+import {beforeMineRoad,obstacle,journey,locate,position,exposure,darkness,course,station} from './bearing.mjs'
 import {findCut} from './saddles.mjs'
 import {traffic} from './traffic.mjs'
 import {checkLines,protection,jurisdiction,sightLine,localHazard} from './pickets.mjs'
@@ -29,6 +29,21 @@ export function signature(routes){
   }
   return sigs.get(table)
 }
+// Unedited release charts only. No discovery, minute, fare or hook is
+// awarded by an upgrade. A new bearing never inherits the old grade.
+const editions=[beforeMineRoad,1089055584,1690424561,2818600538]
+export function adoptSurvey(road,root){
+  if(!road?.survey||!root.routes)return
+  const sv=road.survey,current=signature(root.routes)
+  const from=editions.indexOf(sv.plate),to=editions.indexOf(current)
+  if(from<0||to<=from||!(to===1||root.edition===5))return
+  if(from===0&&road.trip?.walk){
+    ensure(object(road.trip.walk)&&road.trip.walk.pricedOn===undefined,'Invalid earlier bearing')
+    road.trip.walk.pricedOn=sv.plate
+  }
+  sv.plate=current
+}
+
 function mark(fog,p){
   const x=Math.floor(p[0]/fogStep),y=Math.floor(p[1]/fogStep)
   for(let j=Math.max(0,y-2);j<=Math.min(fogRows-1,y+2);j++){
@@ -77,6 +92,8 @@ export function checkSurvey(record,root){
     record.field?.visit.here===sv.local&&sv.local===patch(routes,position(routes,r)),'Wrong camp for these coordinates')
   if(!t)return
   if(!t.walk){ensure(!sv.camp&&!sv.hooks.length,'A ticket needs a departure post');return}
+  if(t.walk.pricedOn!==undefined)ensure(t.walk.pricedOn===beforeMineRoad&&
+    editions.indexOf(sv.plate)>0,'Invalid departure chart')
   const {goal,origin}=t.walk
   ensure(typeof t.to==='string'&&object(t.walk),'Invalid overland destination')
   ensure(t.mode==='foot'&&t.fare===0&&t.from===r.at&&t.id===r.serial&&t.walk.version===1&&
