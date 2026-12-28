@@ -212,7 +212,7 @@ Each row defines one outcome. Budgets are upper estimates in hours when separate
 | F02 | 3 | Repeatable extraction, search, placement, assembly and recovery fixtures |
 | F03 | 3 | Projection, collision, roof and occlusion scenario suite |
 | F04 | Expanded | The Northern Frontier. See [verification record](PROGRESS.md) for shared campaign state, measured streaming, world travel, encounters, the Auction handoff, original settlements and six reserve tasks. Includes selected work below. |
-| F05 | Expanded | [Rebuilding the Northern Frontier](servants/mapper/frontier/FOUR-TOWNS.md). Walk, edit and test Vault City, Gecko, Modoc and Redding before detailed art. The earlier Dry Wells save milestone is covered by F03. |
+| F05 | Playable drafts awaiting review | [Rebuilding the Northern Frontier](servants/mapper/frontier/FOUR-TOWNS.md). Walk, edit and test Vault City, Gecko, Modoc and Redding before detailed art. The earlier Dry Wells save milestone is covered by F03. |
 | F06 | 2–3 | CLI creates, validates, renders and tests equivalent maps |
 | F07 | 2–3 | Versioned save, migration, recovery and world delta tests |
 | F08 | 3 | Author, equip, trade and reload a character/item without engine edits |
