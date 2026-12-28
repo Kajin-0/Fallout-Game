@@ -42,6 +42,8 @@ auditTrade(root)
 auditReturns(root)
 const {auditHands}=await import('./test_handwork.mjs')
 auditHands(root,reg)
+const {auditCounters}=await import('./test_counters.mjs')
+auditCounters(root,reg)
 const postIds=Object.keys(posts)
 for(const k of postIds){
   const m=X.page(decoded,posts[k])

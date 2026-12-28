@@ -618,7 +618,7 @@
         return true;
       },
       time:n=>{advanceClock21(n);session.visit.minute=state.clockMin;tickChems2274()},
-      karma:n=>addKarma2274(n),skill:skillVal16,stat:k=>effectiveStat2274(k),
+      karma:n=>addKarma2274(n),skill:skillVal16,skillRoll:skillRoll16,stat:k=>effectiveStat2274(k),
       fight:t=>{t.hostile=true;t.watch=false;return startCombat(true,t)},
       enter:enterRegion, note:update, warn, get state(){return state}, get player(){return player},
       live:()=>!!(ready&&player&&state.hp>0&&!state.ending&&!modal.open),

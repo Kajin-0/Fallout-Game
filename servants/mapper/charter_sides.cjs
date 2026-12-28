@@ -527,5 +527,39 @@ exports.legs=function({ctx,n,reset,p,assert,pass,here,use,exit,save,trip,show,re
     assert.equal((await reopen.read()).xp,settled.state.xpEarned)
     pass('Perception on the washstand with IN 1, no second offer after a restart.')
   }
-  return {reverse,tradecraft,steps,porch,court,klamath,den,hills,reno,depot,navarro,shipment,toast,wagon}
+  const shortChange=async()=>{
+    const io=field()
+    assert.equal(here(),'harp')
+    const before=read(),key='lift-g-jane',bin='part-harp-bottles'
+    await io.inside('harp')
+    const reach=async()=>{
+      await io.f.locator('#skill16').click()
+      await io.f.locator('[aria-keyshortcuts="3"]').click()
+      await io.frames(3);await io.click(bin,false)
+      await io.wait(()=>modal.open,null,12000)
+    }
+    await reach()
+    await io.pick('Keep your hands')
+    const no=await save('hands-off')
+    assert(!no.field.visit.rewards[key])
+    await reach()
+    await show('chance')
+    await io.pick('empty in its place')
+    await io.idle()
+    const result=await save('thirty')
+    const taken=result.field.visit.flags[key]==='taken'
+    assert(result.field.visit.rewards[key])
+    assert.equal((result.state.bag.beer||0)-(before.state.bag.beer||0),+taken)
+    assert.equal(result.field.shops['g-jane'].bag.beer,before.field.shops['g-jane'].bag.beer-(+taken))
+    await show('crowd')
+    const reopened=await n.restart()
+    await reopened.f.locator('#skill16').click()
+    await reopened.f.locator('[aria-keyshortcuts="3"]').click()
+    await reopened.use(bin,false)
+    await show('cold')
+    assert.equal((await reopened.read()).options.length,1)
+    await reopened.pick('Leave.')
+    pass('Harp beer. Refusal, Steal, transfer, restart and no replay.',result.field.visit.flags[key])
+  }
+  return {shortChange,reverse,tradecraft,steps,porch,court,klamath,den,hills,reno,depot,navarro,shipment,toast,wagon}
 }
