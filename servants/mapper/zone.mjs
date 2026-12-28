@@ -198,6 +198,7 @@ export function zoneFor(scene,visual,art) {
       scene=W.changeDoor(scene,id,open,actors)
       // No static terrain change. Keep the same plate, cutaway state and sprites.
       visual=artwork(scene,art,visual)
+      visual.slide(scene.ids.get(id))
       refresh()
     }
     m.roomAt=actor=>[...roofAt(scene,actor)][0]

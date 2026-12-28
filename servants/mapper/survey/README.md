@@ -68,6 +68,7 @@ python3 survey/convert.py "$D" "$A" "$V"
 python3 survey/joins.py "$KIT" "$V"
 python3 survey/visibility.py "$D" "$A" "$V/index.json"
 cp "$V/index.json" "$A/index.json"
+python3 survey/door_frames.py "$D" "$KIT"
 python3 survey/labels.py "$PACK" "$KIT" "$R/lettering.json" "$V/labels.json"
 python3 survey/labels.py "$PACK" "$KIT" "$R/lettering.json" "$V/wide.json" --chains
 python3 survey/register.py "$D" "$PACK" "$KIT" "$V" "$V/labels.json" "$R/accepted-adjustments.json" "$V/verified.json" "$V/links.json" --apply
@@ -79,6 +80,7 @@ node survey/check-edition.mjs "$KIT" > "$V/edition.json"
 node survey/test.mjs "$KIT" > "$V/levels.json"
 node survey/test-drafts.mjs "$KIT"
 node survey/test-projection.mjs "$KIT"
+node survey/test-ward.mjs "$KIT"
 node survey/circulation.mjs "$KIT" > "$V/doors.json"
 python3 survey/report.py "$KIT" "$V" "$V/verified.json" "$V/coats.json" "$V/tables"
 ```
@@ -113,3 +115,9 @@ With Playwright and Chromium, set `GATE_PROOF` outside Git, set
 `GATE_M01_TEST=1` for campaign checks, including
 `../tools/aftermath/qa_live_stacks.cjs`. The fire check controls its die
 roll and initial equipment. Keep it separate from ordinary journeys.
+
+The M01 stock edition assembles the intake ward before validation. Saved
+Mapper documents retain their own layouts. The plain F06 project remains
+available for migration. The door importer adds only local strips to the
+private index. Without them, the same doors use their two endpoint frames.
+For recovery, restore the previous matching index and application together.

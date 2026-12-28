@@ -268,7 +268,7 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
       {
         id: 'fieldClerk',
         name: 'Clerk Taggart',
-        skin: 'Vault', appearance: 'B',
+        skin: 'Peasant', appearance: 'B',
         buildingId: 'fieldPost',
         hiddenWhen: () => typeof window.isNight2274 === 'function' && window.isNight2274(),
         x: 1585, y: 310, dir: 3, scale: 0.91,
