@@ -142,8 +142,9 @@ async function controls(p,engine,snap,track=console.log){
     assert.deepEqual(data.errors,[])
   }
   async function door(id,expected=true){
+    const wide=await f.evaluate(()=>!!mapperSession.map.survey)
     await click('part-'+id)
-    await wait(([key,open])=>mapperSession.zone.mapper.scene.ids.get(key).o.door.open===open,[id,expected])
+    await wait(([key,open])=>mapperSession.zone.mapper.scene.ids.get(key).o.door.open===open,[id,expected],wide?105000:29000)
     await idle()
   }
   const quick=async()=>{

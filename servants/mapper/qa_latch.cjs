@@ -17,8 +17,8 @@ boot(async ctx=>{
       cart?.proto==='cart' && cart.channels?.shot &&
       (f06?cart.action?.skill==='traps' && cart.action.dialogue==='job-bh-gate-bh-cart':!cart.action) &&
       objects.some(o=>o.id==='bh-crate'&&o.action?.regional==='freight')
-  },process.env.GATE_F06_TEST==='1'))
+  },process.env.GATE_M01_TEST==='1'||process.env.GATE_F06_TEST==='1'))
   await io.click('part-bh-crate')
   await ctx.p.locator('#road').waitFor({state:'visible',timeout:10000})
   ctx.pass('Broken Hills reload and caravan access without the scout')
-},entry+(process.env.GATE_F06_TEST==='1'?'&f06=1':'&f05=1'))
+},entry+(process.env.GATE_M01_TEST==='1'?'&m01=1':process.env.GATE_F06_TEST==='1'?'&f06=1':'&f05=1'))

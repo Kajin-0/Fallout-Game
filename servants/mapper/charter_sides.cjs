@@ -99,7 +99,14 @@ exports.legs=function({ctx,n,reset,p,assert,pass,here,use,exit,save,trip,show,re
     assert.equal(await a.until(),'land')
     reset(await a.field())
     const r=await save('entered-'+site)
-    assert.equal(r.field.visit.here,to)
+    assert.equal(r.road.at,site)
+    // An overland survey can arrive on the north approach. Require
+    // the actual crossing into the forecourt before starting the job.
+    if(site==='navarro'&&r.field.visit.here==='jetty'){
+      await exit('gas-stop')
+      await save('north-forecourt')
+    }
+    assert.equal(here(),to)
   }
   const hills=async()=>{
     if(here()==='reno')await seek('hills',726,538,'bh-gate')
@@ -249,6 +256,10 @@ exports.legs=function({ctx,n,reset,p,assert,pass,here,use,exit,save,trip,show,re
   }
   const navarro=async()=>{
     if(here()==='siding')await seek('navarro',86,457,'gas-stop')
+    if(here()==='jetty'){
+      await exit('gas-stop')
+      await save('north-forecourt')
+    }
     if(here()==='gas-stop'&&!read().field.visit.tokens.reel){
       await show('forecourt')
       await use('part-cap','three days','ladder')
