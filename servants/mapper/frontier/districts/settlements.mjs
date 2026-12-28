@@ -1,4 +1,6 @@
 import {roads} from './street.mjs'
+import {tenements} from './households.mjs'
+import {levels} from './levels.mjs'
 import {capital} from './capital.mjs'
 import {gecko} from './gecko.mjs'
 import {modoc} from './modoc.mjs'
@@ -12,5 +14,7 @@ export function settlements(root,reg){
   gecko(root,reg,path)
   modoc(root,reg,path)
   redding(root,reg,path)
+  tenements(root)
+  levels(root,reg,path)
   return root
 }

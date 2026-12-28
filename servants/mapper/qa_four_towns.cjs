@@ -5,9 +5,9 @@
 const {boot}=require('./checks.cjs')
 const {north,entry}=require('./north_driver.cjs')
 const tours={
-  gecko:['shift','harp meter fork minutes dressings harp meter fork heaps sort heaps fork apron gallery return hall white hall return harp meter'],
-  modoc:['modoc','supper porches brush ghost cellars ghost brush porches supper scales-m pens soak acres barn supper'],
-  redding:['after-vote','platform downtown tables heights tables downtown offices headframe drift headframe offices downtown sheriff beds hoof siding arcade downtown platform']
+  gecko:['shift','harp meter fork minutes lookout minutes dressings catch dressings harp meter fork heaps jib heaps sort heaps fork apron gallery return hall white hall return harp meter'],
+  modoc:['modoc','supper porches rafters porches brush ghost cellars ghost brush porches supper scales-m pens soak brine soak acres barn sample barn supper'],
+  redding:['after-vote','platform downtown tables keyroom tables heights tables downtown offices headframe tipple headframe drift headframe offices downtown sheriff beds hoof siding arcade change arcade downtown platform']
 }
 const fs=require('node:fs'),path=require('node:path')
 const [town,dir,resume]=process.argv.slice(3)
@@ -33,6 +33,11 @@ boot(async ctx=>{
       if(j!==start){
         const gate=await io.f.evaluate(id=>mapperSession.map.exits.find(e=>e.to===id)?.id,id)
         assert(gate,'No passage into '+id)
+        const group=await io.f.evaluate(async gate=>{
+          const W=await import('./mapper/world.mjs'),s=mapperSession
+          return s.zone.mapper.roomAt(W.hex(s.map,...s.map.exits.find(e=>e.id===gate).cell))
+        },gate)
+        if(group)await io.inside(group)
         await io.exit(gate,id)
         await io.idle()
       }
