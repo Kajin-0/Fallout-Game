@@ -9,6 +9,8 @@ boot(async ctx=>{
   let p=ctx.p,n=north(ctx)
   const role=process.env.BUILD_ROLE
   const trial=process.env.FIRST_LOAD==='1'
+  const laundry=process.env.WASH_SLIP==='1'
+  if(laundry)assert(role==='simple'&&process.env.CHARTER==='A'&&!trial)
   assert(!entry.includes('dev')&&entry.includes('?f06=1'))
   let io,record
   const save=async tag=>{
@@ -18,6 +20,20 @@ boot(async ctx=>{
     return record
   }
   const show=tag=>n.show(tag)
+  const restartAct=async tag=>{
+    if(process.env.RESTART_ACTS!=='1')return
+    const a=await save(tag)
+    io=await n.restart()
+    p=n.page
+    const b=await save(tag+'-reopened')
+    for(const k of ['profile','appearance','traits','armor','hp','bag','hands','rounds','caps','xpEarned','clockMin'])
+      assert.deepEqual(b.state[k],a.state[k],tag+' · '+k)
+    for(const k of ['here','deaths','flags','rewards','tokens','journal'])
+      assert.deepEqual(b.field.visit[k],a.field.visit[k],tag+' · '+k)
+    assert.equal(a.road.filed,b.road.filed)
+    assert.equal(a.road.at,b.road.at)
+    pass('Complete browser restart at '+tag,b.field.visit.here)
+  }
   // Follow the shorter choices that the game actually offers to Palm.
   const short={
     'shorter measure':'Little for all','Trace the missing':'Count tins','Lever the pan':'Tip it up',
@@ -63,6 +79,7 @@ boot(async ctx=>{
       await n.summons(d)
       await n.certificate(await n.hearing(d))
     }
+    await restartAct('road-begins')
     await wells()
   }
   const wells=async()=>{
@@ -212,6 +229,7 @@ boot(async ctx=>{
   const reno=async()=>{
     if(record.field.visit.here!=='reno')await trip('reno','reno')
     const r=await save('street')
+    await restartAct('reno-begins')
     assert(r.field.visit.flags.delivery)
     await use('part-stalled','#wagon','Work the delivery','Drop the ramp','behind the wheel','Leave')
     await exit('second')
@@ -271,6 +289,11 @@ boot(async ctx=>{
     await use('part-gear','Wedge')
     await use('part-box','watermarked')
     await exit('admission')
+    if(laundry){
+      await exit('dryclean')
+      await use('part-batch','#grease','Take the slip')
+      assert.equal((await save('wash-slip')).field.visit.tokens['wash-slip'],1)
+    }
     await exit('sales')
     await exit('benefits')
     await use('part-switch','Throw the white')
@@ -306,10 +329,18 @@ boot(async ctx=>{
     const held=(await io.read()).flags.air
     assert(held<before)
     await io.pick('Test the interlocks');await io.pick('Set the first')
-    await io.pick('Master drive');await io.pick('Link the towns')
+    await io.pick('Master drive');await io.pick(laundry?'Stuff the chute':'Link the towns')
     await show('two-stops')
     assert.equal((await io.read()).flags.air,held)
     await io.pick('Turn both');await io.pick('Leave');await io.idle()
+    if(laundry){
+      const bins=await save('shredded')
+      const {flags:f,tokens:k}=bins.field.visit
+      assert(f['v-safe']&&f['v-jam']&&!f.purging&&!k.folio&&!k['wash-slip'])
+      assert(bins.road.relays.uplink&&!bins.state.story.v26_halvorsen_page)
+      pass('Laundry chute opens the vents, kills the uplink and shreds the original')
+      return
+    }
     await use('part-air','Charge the men','Fifty-five','Leave')
     await exit('refuge')
     await use('part-red','last pull','Leave')
@@ -324,8 +355,9 @@ boot(async ctx=>{
     await exit('snow-road')
     const fifth=await save('fifth')
     assert.equal(fifth.state.story.maren_holt_outcome,'litter')
-    assert(fifth.state.story.v26_halvorsen_page&&fifth.state.story.v26_linked)
-    for(const k of ['map-one','map-two','map-three','case','counterfoil','notice','folio'])assert.equal(fifth.field.visit.tokens[k],1,k)
+    if(laundry)assert(!fifth.state.story.v26_halvorsen_page&&!fifth.state.story.v26_linked&&!fifth.field.visit.tokens.folio)
+    else assert(fifth.state.story.v26_halvorsen_page&&fifth.state.story.v26_linked&&fifth.field.visit.tokens.folio===1)
+    for(const k of ['map-one','map-two','map-three','case','counterfoil','notice'])assert.equal(fifth.field.visit.tokens[k],1,k)
     assert.equal(fifth.field.visit.journal.ledger.ending,'punch')
     pass('Fifth impression, Maren on independent supply, signed index still required')
   }
@@ -336,6 +368,11 @@ boot(async ctx=>{
     assert(r.state.story.v26_counterfoil&&r.road.events.fitch)
   }
   const gate=async()=>{
+    if(laundry&&!record.state.story.fitchContradictions){
+      await use('fitch','Open the box','Gecko sheet','#amendment','Fold the original','Go.')
+      const dates=await save('two-dates')
+      assert(dates.state.story.fitchContradictions&&dates.field.visit.tokens.carbon&&dates.field.visit.tokens.inhalation)
+    }
     await exit('stones')
     await use('part-board','#guards','Who’s on','Walk away')
     if(trial){
@@ -347,6 +384,7 @@ boot(async ctx=>{
     await use('part-place','pens','#winter-crew','Go back','Walk away')
     await use('part-grille','lose the line',operation==='D'?'Give the string':'Cut it.','Leave')
     await save('perimeter')
+    await restartAct('bells-begin')
   }
   const gateA=async()=>{
     await use('part-gate','Who can','Freed workers','Niles','Back to','#pledges','soup pails','Leave')
@@ -380,8 +418,12 @@ boot(async ctx=>{
   }
   const floor=async()=>{
     await use('seat-civil','bind this seat','Leave')
-    await use('seat-brass','File the assay','Leave')
-    await use('seat-chair','exemption','Leave')
+    if(laundry){
+      await use('seat-chair','#dispute','Dead twice?','Leave')
+    }else{
+      await use('seat-brass','File the assay','Leave')
+      await use('seat-chair','exemption','Leave')
+    }
     await exit('salver')
     await use('part-gate','pledged','Leave')
     await exit('heels')
@@ -392,7 +434,13 @@ boot(async ctx=>{
     assert.equal(count.state.clockMin-count.road.events.bellAt,1080)
     await exit('salver')
     await save('balcony')
-    pass('Three seats, no dispatch on the third bell. The pledged crew holds the brake.')
+    if(laundry){
+      const f=count.field.visit.flags
+      assert.equal(f.pledged,'civil')
+      assert.equal(f['filed-chair'],'dates')
+      assert(!f['vote-brass']&&!f.flipped&&f['m-oren-safe'])
+      pass('Marsh by oath and Mercer by two death dates. No third vote or original page.')
+    }else pass('Three seats, no dispatch on the third bell. The pledged crew holds the brake.')
   }
   const credits=async ending=>{
     const labels=[]
@@ -598,7 +646,7 @@ boot(async ctx=>{
     if(record.field.visit.here==='debtors')await debt()
     if(record.field.visit.here==='mortgage')await legacy()
     if(record.field.visit.here==='overseer')await ledger()
-    if(record.field.visit.here==='refuge')await out()
+    if(record.field.visit.here==='refuge'||laundry&&here()==='roll'&&record.field.visit.flags['v-jam'])await out()
     if(record.field.visit.here==='snow-road'&&record.field.visit.tokens.counterfoil)await home()
     if(record.field.visit.here==='scales'&&record.field.visit.tokens.counterfoil)await gate()
     if(record.field.visit.flags.signed){

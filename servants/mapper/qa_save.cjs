@@ -33,7 +33,9 @@ boot(async({p,url,assert,open,engine,file,snap,pass})=>{
   await click('b21-bal');await shot('deal');await click('b21-offer');await click('b21-done')
   const paid=await read()
   assert.equal(paid.bag.ammo,3);assert(paid.caps<36);assert(!paid.shop.bag.ammo)
-  await use('part-storage');await f.waitForFunction(()=>mapperSession.map.objects[0].door.open)
+  await use('part-storage')
+  // The latch opens at contact. Let the arm return before clicking the crate.
+  await f.waitForFunction(()=>mapperSession.map.objects[0].door.open&&mapperSession.api.free()&&!mapperSession.busy)
   await use('part-locker');await pick('Take everything')
   assert.equal((await read()).keys.seal,1)
   await shot('open')
