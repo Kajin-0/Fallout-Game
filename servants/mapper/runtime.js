@@ -149,15 +149,18 @@
   };
   const escape=text=>String(text??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   function tell(heading,title,copy,choices,kind='',back,actor,route){
-    const courier = window.SERVANTS_TALKING_HEADS?.['v26-buzzer'];
-    if (kind === 'dialogue' && route?.courier && courier?.version === 'r04-scripted' &&
-        courier.frame && courier.lit && !actor?.dead && !actor?.hostile &&
+    const scout = route?.latch;
+    const speaker = scout ? 'bh-latch' : 'v26-buzzer';
+    const take = scout || route?.courier;
+    const pack = window.SERVANTS_TALKING_HEADS?.[speaker];
+    if (kind === 'dialogue' && take && pack?.version === (scout ? 'r08-scripted' : 'r04-scripted') &&
+        pack.frame && pack.lit && !actor?.dead && !actor?.hostile &&
         typeof window.speakFieldHead2274 === 'function') {
-      const line = courier.lines.find(item => item.id === route.courier);
+      const line = pack.lines?.find(item => item.id === take);
       if (line?.voice) {
-        const label = route.courier === 'collect' ? title : 'T-09';
+        const label = scout ? 'Latch' : take === 'collect' ? title : 'T-09';
         return window.speakFieldHead2274(escape(heading),escape(label),copy,
-          choices.map(([label,...rest])=>[escape(label),...rest]),{id:'v26-buzzer'},line);
+          choices.map(([label,...rest])=>[escape(label),...rest]),{id:speaker},line);
       }
     }
     // The wire and the key slot have multiple speakers. Only bind an exact

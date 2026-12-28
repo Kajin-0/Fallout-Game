@@ -12,7 +12,10 @@ boot(async ctx=>{
     const objects=mapperSession.map.objects
     // F06 adds a bell wire on the same solid cart. Its only use is Traps.
     const cart=objects.find(o=>o.id==='bh-cart')
-    return !window.SERVANTS_TALKING_HEADS?.['bh-latch'] &&
+    const scout=window.SERVANTS_TALKING_HEADS?.['bh-latch']
+    return (!scout||scout.version==='r08-scripted') &&
+      !document.querySelector('[data-th-id="bh-latch"]') &&
+      !mapperSession.root.dialogues['bh-latch'] &&
       !objects.some(o=>o.id==='bh-latch'||o.landmark==='Latch') &&
       cart?.proto==='cart' && cart.channels?.shot &&
       (f06?cart.action?.skill==='traps' && cart.action.dialogue==='job-bh-gate-bh-cart':!cart.action) &&

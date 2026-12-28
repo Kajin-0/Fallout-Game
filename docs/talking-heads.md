@@ -177,9 +177,9 @@ The approved R07 build uses `HALVORSEN_R06_DIR=$HOME/artifacts/Fallout-Game/halv
 
 ### Broken Hills and Gecko
 
-Latch R08 is reserved for the scripted Broken Hills quest. Keep the seated body motion, surface maps, cup grip, seven lines and silent listening loop together. The freight stop remains accessible through exploration. Run `qa_latch.cjs` to check that a saved visit reloads without the scout and that the F05 caravan still works.
+Latch R08 plays only on the resolved Broken Hills charter lines after water and relief, then on his own tool room reply. Keep the freight stop free of a scout. Leave the seven studio takes intact. Only Unity matches the current script. The riddle, berth and road performances use the same R08 rig and voice with the live wording. The filing, berth costs, whistle and tool keeper remain text.
 
-The default pack excludes Latch. For a private media check only, set `LATCH_R08_DIR=$HOME/artifacts/Fallout-Game/latch/r08` and run `node servants/tools/qa_private_pack.cjs`. This checks the audio and video bytes without placing a character. Regenerate cached head scripts after changing the packs.
+Run `python3 servants/tools/install_latch.py "$HOME/artifacts/Fallout-Game/latch" "$GAME"` for the private Frontier build. The installer verifies the four clips and silent 241-frame loop. Keep the old studio pack separate. Run `node --test servants/mapper/test_latch.mjs servants/mapper/test_return_pipe.mjs` for speaker and progression checks.
 
 Dottie R05 uses `g-dottie` in Gecko. Keep her collar goggles, five original voice takes and 241-frame silent listening loop together. Set `DOTTIE_R05_DIR` to the directory containing `frame.webp` and `review/` or use the standard Halvorsen R07 path above to detect the sibling `dottie-v2/r05` folder. The Frontier source server uses the ignored pack in `servants/art/dottie-private` with the shared hardware frame. Run `qa_dottie.cjs` against that server for playback checks.
 
