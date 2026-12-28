@@ -1,4 +1,6 @@
 import {broker,company} from './charter/march.mjs'
+import {earlier} from '../survey/edition.mjs'
+import {transpose,oldRules} from '../survey/transpose.mjs'
 import {printedHistory} from './charter/signatures.mjs'
 import {verifyCourse} from './charter/proof.mjs'
 import {reconcileHandoff} from './continuity.mjs'
@@ -160,6 +162,10 @@ export function validate(record,root,reg,rules){
 export function slotsFor(root,reg,rules,store,scope='release'){
   function unpack(raw){
     const record=readCampaign(raw)
+    check(record.m01===undefined||record.m01===1&&root.m01===1,'Use the surveyed campaign to open this record.')
+    const stock=root.m01===1&&!record.m01?earlier(root):null
+    const original=stock||root
+    const checkRules=stock?oldRules(stock,rules):rules
     adoptSurvey(record.road,root)
     // Early road returns could relabel the square where a hire waited
     // with the player's district. The order still carries the correct map.
@@ -169,12 +175,16 @@ export function slotsFor(root,reg,rules,store,scope='release'){
     if(record?.road&&record.road.verges===undefined){
       // First prove all addresses against the earlier authored layout.
       // An invalid coordinate must never be repaired into a fresh save.
-      if(record.field&&root.maps.some(m=>m.trail&&record.field.visit?.regions?.[m.id])){
-        const maps=root.maps.map(m=>m.trail?{...m,objects:m.objects.filter(o=>!o.verge)}:m)
-        validate(record,{...root,maps},reg,rules)
-        upgradeStops(record.field,maps,root.maps,reg)
+      if(record.field&&original.maps.some(m=>m.trail&&record.field.visit?.regions?.[m.id])){
+        const maps=original.maps.map(m=>m.trail?{...m,objects:m.objects.filter(o=>!o.verge)}:m)
+        validate(record,{...original,maps},reg,checkRules)
+        upgradeStops(record.field,maps,original.maps,reg)
       }
       record.road.verges=1
+    }
+    if(stock){
+      validate(record,stock,reg,checkRules)
+      transpose(record,stock,root,reg)
     }
     const r=validate(record,root,reg,rules)
     if(root.charter===1){

@@ -11,7 +11,7 @@ boot(async ctx=>{
   const trial=process.env.FIRST_LOAD==='1'
   const laundry=process.env.WASH_SLIP==='1'
   if(laundry)assert(role==='simple'&&process.env.CHARTER==='A'&&!trial)
-  assert(!entry.includes('dev')&&entry.includes('?f06=1'))
+  assert(!entry.includes('dev')&&(entry.includes('?f06=1')||entry.includes('?m01=1')))
   let io,record
   const save=async tag=>{
     record=await n.quick(tag)
@@ -525,7 +525,13 @@ boot(async ctx=>{
     await credits('The Broken Bell')
   }
   const power=async()=>{
-    if(here()==='stones'){
+    // The convoy returns to the same gate after all four watches.
+    // An imported last-action save cannot spend the alarm a second time.
+    if(here()==='stones'&&record.field.visit.flags.quiet){
+      assert.equal(operation,'N')
+      assert.equal(record.field.visit.flags.bells,4)
+      assert.equal(record.road.events.securedAt-record.road.events.bellAt,1440)
+    }else if(here()==='stones'){
       await use('part-alarm','Seat the counterfoil')
       await exit('downpipe')
       await use('part-valve','Find the flywheel','Block the crossing','Sneed’s flooded','Leave')

@@ -132,15 +132,19 @@ async function controls(p,engine,snap,track=console.log){
   }
   async function exit(id,map){
     await click('way-'+id)
-    await wait(key=>mapperSession.visit.here===key&&!mapperSession.busy,map)
+    // Full sheets can exceed a hundred running hexes. Keep the same
+    // success condition and allow the actual locomotion to finish.
+    const wide=await f.evaluate(()=>!!mapperSession.map.survey)
+    await wait(key=>mapperSession.visit.here===key&&!mapperSession.busy,map,wide?105000:29000)
     await frames()
     const data=await read()
     assert.equal(data.id,map)
     assert.deepEqual(data.errors,[])
   }
   async function door(id,expected=true){
+    const wide=await f.evaluate(()=>!!mapperSession.map.survey)
     await click('part-'+id)
-    await wait(([key,open])=>mapperSession.zone.mapper.scene.ids.get(key).o.door.open===open,[id,expected])
+    await wait(([key,open])=>mapperSession.zone.mapper.scene.ids.get(key).o.door.open===open,[id,expected],wide?105000:29000)
     await idle()
   }
   const quick=async()=>{

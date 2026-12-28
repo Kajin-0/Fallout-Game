@@ -1,0 +1,115 @@
+// Only visible floor blocks need full resolution. Keep the floor in the
+// ground layer, before actors, route markers, interaction masks and roofs.
+import {ridge} from './grid.mjs'
+
+function canvas(w,h) {
+  const c=document.createElement('canvas')
+  c.width=w;c.height=h
+  return c
+}
+const sx=84/32, sy=32/12
+const viewOf=g=>{
+  const m=g.getTransform()
+  return {x:-m.e/m.a,y:-m.f/m.d,r:(g.canvas.width-m.e)/m.a,b:(g.canvas.height-m.f)/m.d}
+}
+
+export function ground(scene,art){
+  const {map}=scene
+  const canvasStub=canvas(1,1)
+  const [x0,y0]=map.origin, w=384,h=288
+  const index=new Map(),cache=new Map()
+  const scale=Object.values(map.terrain).some(id=>art.get(id)?.image.width===160)?2:1
+  for(const [uv,id] of Object.entries(map.terrain)){
+    const [u,v]=uv.split(',').map(Number)
+    const x=48*u+32*v,y=24*v-12*u-12
+    for(let i=Math.floor((x-1)/w);i<=Math.floor((x+80)/w);i++)
+      for(let j=Math.floor((y-1)/h);j<=Math.floor((y+36)/h);j++){
+        const name=i+','+j
+        if(!index.has(name))index.set(name,[])
+        index.get(name).push([x-i*w,y-j*h,id])
+      }
+  }
+  function patch(key,entries){
+    let plate=cache.get(key)
+    cache.delete(key)
+    if(!plate){
+      plate=canvas((w+2)*scale,(h+2)*scale)
+      const g=plate.getContext('2d')
+      g.scale(scale,scale)
+      g.imageSmoothingEnabled=false
+      g.fillStyle='#100f0c';g.fillRect(0,0,w+2,h+2)
+      for(const [x,y,id] of entries){
+        const tile=art.get(id)
+        if(tile)g.drawImage(tile.image,x+1,y+1,80,36)
+      }
+    }
+    if(cache.size>=(scale>1?16:32))cache.delete(cache.keys().next().value)
+    cache.set(key,plate)
+    return plate
+  }
+  let overview
+  function small(){
+    if(!overview){
+      overview=canvas(Math.ceil(map.width/sx/4),Math.ceil(map.height/sy/4))
+      const g=overview.getContext('2d')
+      for(const [uv,id] of Object.entries(map.terrain)){
+        const [u,v]=uv.split(',').map(Number)
+        const img=art.get(id)?.image
+        if(img)g.drawImage(img,Math.floor((x0/sx+48*u+32*v)/4)-.4,Math.floor((y0/sy+24*v-12*u-12)/4)-.4,20.8,9.8)
+      }
+    }
+    return overview
+  }
+  canvasStub.surveyFloor=g=>{
+    const q=viewOf(g)
+    g.save()
+    g.fillStyle='#100f0c'
+    if(g.globalCompositeOperation!=='destination-over')g.fillRect(q.x,q.y,q.r-q.x,q.b-q.y)
+    if(g.getTransform().a<.21){
+      const img=small()
+      g.drawImage(img,0,0,img.width*4*sx,img.height*4*sy)
+    }else{
+      const dx=w*sx,dy=h*sy
+      for(let i=Math.floor((q.x-x0)/dx);i<=Math.floor((q.r-x0)/dx);i++)
+        for(let j=Math.floor((q.y-y0)/dy);j<=Math.floor((q.b-y0)/dy);j++){
+          const key=i+','+j,entries=index.get(key)
+          if(entries)g.drawImage(patch(key,entries),scale,scale,w*scale,h*scale,x0+i*dx-.25,y0+j*dy-.25,dx+.5,dy+.5)
+        }
+    }
+    if(g.globalCompositeOperation==='destination-over')g.fillRect(q.x,q.y,q.r-q.x,q.b-q.y)
+    g.restore()
+  }
+  return canvasStub
+}
+
+export function tops(scene,art){
+  const groups=new Map()
+  for(const e of scene.roofs){
+    let part=groups.get(e.group)
+    if(!part){
+      part={x:Infinity,y:Infinity,r:-Infinity,b:-Infinity,tiles:[]}
+      groups.set(e.group,part)
+    }
+    const {x,y}=e.o
+    part.x=Math.min(part.x,x)
+    part.y=Math.min(part.y,y-ridge-32)
+    part.r=Math.max(part.r,x+210)
+    part.b=Math.max(part.b,y-ridge+64)
+    part.tiles.push(e)
+  }
+  for(const part of groups.values()){
+    const {x,y,r,b,tiles}=part
+    const scale=tiles.some(e=>e.p.coat)&&(r-x)*(b-y)<9e6?2:1
+    const top=part.top=canvas(scale*Math.round((r-x)/sx),scale*Math.round((b-y)/sy))
+    const g=top.getContext('2d')
+    g.scale(scale,scale)
+    g.imageSmoothingEnabled=false
+    for(const e of tiles){
+      const img=art.get(e.p.id)?.image
+      if(img)g.drawImage(img,Math.round((e.o.x-x)/sx),Math.round((e.o.y-ridge-32-y)/sy),80,36)
+    }
+    part.w=r-x;part.h=b-y
+    delete part.tiles
+  }
+  return groups
+}

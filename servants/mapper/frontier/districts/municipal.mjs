@@ -11,7 +11,7 @@ const xy=c=>({x:c.x,y:c.y})
 const text=t=>String(t).replace(/[<>&]/g,'')
 const streetSet=()=>state.story.townWorks??={}
 
-function cast(z,{s,m,posts}){
+function cast(z,{s,m,posts},approach){
   if(!posts.size){
     if(m.actors.length)z.zoneActors=m.actors.map(a=>{
       const person=actorSource(a)
@@ -30,7 +30,7 @@ function cast(z,{s,m,posts}){
     const track=shift(s,place)
     if(track)a.patrol=track
     else delete a.patrol
-    const near=W.approach(s,a,s.start,W.occupancy(s,m.actors))
+    const near=approach(a)
     if(near)a.anchor=pair(near)
   }
 }
@@ -47,14 +47,14 @@ function badge(t,e,usable){
   delete t.scenery
 }
 
-function counters(z,{m,s,refs,signs}){
+function counters(z,{m,s,refs,signs},approach){
   const details=DistrictDetails.places.get(z.id)||[]
   for(const item of details)badge(item,signs.get(item.detail),false)
   for(const [key,t] of Object.entries(z.zoneProps||{})){
     const e=refs.get(key)
     if(!e)continue
     delete t.scenery
-    if(z.id==='outerCourtyard'){
+    if(z.id==='outerCourtyard'&&!m.survey){
       // These surfaces already have calibrated hand positions from the
       // pilot. The press sits on a desk, so aim at its accessible lip.
       if(key==='stampPress'){
@@ -67,7 +67,7 @@ function counters(z,{m,s,refs,signs}){
       continue
     }
     badge(t,e,!t.look)
-    const c=W.approach(s,t.goal,s.start,W.occupancy(s,m.actors))
+    const c=approach(t.goal)
     ensure(t.look||c,'Move the counter near an open hex · '+key)
     if(c)t.anchor=pair(c)
   }
@@ -108,7 +108,14 @@ function fixPosts(z,m,scene){
   m.ambient=()=>({minute:state.clockMin,flags:state.story?.townWorks||{}})
   const hidden=m.hidden
   m.hidden=t=>{
-    if(t?.id==='stampPress')return (m.reveal.get('field')??0)<.18
+    // The outdoor bar sign and vault portal hang on the facade. The
+    // roof tile covers the anchor, not the sign painted on the street.
+    // The ordinary approach, reach and clearance checks still apply.
+    if(scene.map.survey&&t?.goal&&t.subject){
+      const part=scene.ids.get(t.subject)?.o
+      if(part?.counter==='spittoonDoor'||part?.counter==='vault8Gate')return false
+    }
+    if(!scene.map.survey&&t?.id==='stampPress')return (m.reveal.get('field')??0)<.18
     if(t?.kind==='prop'&&t.zoneId==='outerCourtyard'&&!t.goal)return false
     if(t?.goal&&scene.ids.get(t.subject)?.o.onRoof)return (m.reveal.get(scene.ids.get(t.subject).group)??0)>.8
     return hidden(t)
@@ -119,7 +126,7 @@ function configure(table,z,reg,art){
   const ordinary=Object.entries(z.zoneProps||{}).filter(([k])=>refs.has(k))
   const doors=m.objects.filter(o=>o.door)
   const src={...m,exits:[]}
-  const open=doors.some(o=>!o.door.open)?W.compile({...src,objects:src.objects.map(o=>
+  const open=!m.survey&&doors.some(o=>!o.door.open)?W.compile({...src,objects:src.objects.map(o=>
     o.door?{...o,door:{...o.door,open:true}}:o)},reg):s
   const reachable=new Set(open.cells.map(c=>c.row*4096+c.col))
   const prepare=()=>{
@@ -178,10 +185,36 @@ function configure(table,z,reg,art){
   z.width=m.width;z.height=m.height;z.gridYStart=m.hexY
   z.buildings=[];z.walls=[];z.blockedPolys=[];z.solidPolys=[];z.wallBoxes=[]
   z.exits=[...(z.exits||[]).map(e=>({...e,...table.placements.get(e.to)})),...add]
+  if(m.survey){
+    z.start=pair(s.start)
+    const point=c=>s.at(W.hex(m,...c))
+    if(m.survey.dog)z.dogStops=m.survey.dog.map((xy,i)=>[...pair(point(xy)||s.start),...(z.dogStops[i]||[0,0,1]).slice(2)])
+    const landing=new Map()
+    for(const [from,c] of table.gates){
+      const other=free(s.cells,c,p=>p!==c&&p.near.length>2&&!m.actors.some(a=>a.x===p.x&&a.y===p.y)&&!s.trace(c,p,'move'))
+      landing.set(from,pair(other||s.start))
+    }
+    for(const e of z.exits)if(e.kind==='world'){
+      const c=point(m.survey.road||m.spawn)||s.start
+      Object.assign(e,{x:c.x,y:c.y,radius:45,poly:undefined,hexes:[pair(c)],pushBack:z.start})
+    }
+    // Some desk handlers still carry a pre-survey pixel position. Keep
+    // permission checks in the original router and rebase only the arrival.
+    z.entryFrom=(from,requested)=>{
+      if(m.survey.custody&&state.story?.imprisoned)return pair(point(m.survey.custody)||s.start)
+      if(requested&&requested[0]>4096)return requested
+      return landing.get(from)||z.start
+    }
+  }
   z.indoor=!!m.indoor
   z.five=true
-  cast(z,table)
-  counters(z,table)
+  // All initial counter and post anchors share the very same occupied
+  // cells. Discard this tree before any actor can move or a door can open.
+  const busy=W.occupancy(s,m.actors)
+  let tree
+  const near=point=>W.approach(s,point,s.start,busy,tree??=W.paths(s.start,{occupied:busy}))
+  cast(z,table,near)
+  counters(z,table,near)
   if(m.district==='processingGate')clearance(s,z,0,SERVANTS_NPCS)
 }
 

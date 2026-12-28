@@ -1,7 +1,9 @@
+import {finishes,composite} from './survey/finishes.mjs'
+import {ground as surveyFloor,tops as surveyRoofs} from './survey/surfaces.mjs'
 import {bankEdge} from './excavation.mjs'
 import {residency,workingSet} from './resources.mjs'
 import {preparedKit} from './frontier/prepared.mjs'
-import {visiblePiece,address, prototypes, project, unproject, diamond, clamp, ROOF, contains} from './world.mjs'
+import {visiblePiece,address, prototypes, project, unproject, diamond, clamp, ROOF, heightOfRoof, contains} from './world.mjs'
 
 export function surface(w,h) {
   const el = document.createElement('canvas')
@@ -29,22 +31,58 @@ function earth(image,rgba) {
 
 export async function loadKit(options={}) {
   const root = new URL('kit/',import.meta.url)
-  const response = await fetch(new URL('catalog.json',root))
+  const [response,supplement] = await Promise.all([
+    fetch(new URL('catalog.json',root)),
+    options.survey&&fetch(new URL('survey/pieces.json',root))])
   if (!response.ok) throw Error('Kit missing. Run the local Map.zip importer first.')
   const catalog = await response.json()
+  if(options.survey) {
+    if(!supplement.ok)throw Error('This installation needs the local map import.')
+    const original=new URL(location.href).searchParams.has('original')
+    catalog.pieces=catalog.pieces.concat(finishes(catalog,await supplement.json(),original))
+  }
   const reg = prototypes(catalog)
   preparedKit(reg,root,catalog.charterHash)
   // Keep unmodified image references by pixel identity. They share
   // storage with the active set. Charge their full decoded size here even
   // when Chromium has retired the pixels but kept the compressed resource.
   const sources=workingSet(options.stream?(options.sourceBudget??112*1048576):0)
+  const sheets=new Map()
+  async function slice(p){
+    const [file,x,y]=p.sheet
+    let ready=sheets.get(file)
+    if(!ready){
+      const texture=new Image()
+      texture.src=new URL('survey/banks/'+file,root)
+      ready=texture.decode().then(()=>{
+        const page=surface(texture.width,texture.height)
+        const g=page.getContext('2d',{willReadFrequently:true})
+        g.drawImage(texture,0,0)
+        return page
+      })
+      sheets.set(file,ready)
+      if(sheets.size>12)sheets.delete(sheets.keys().next().value)
+      ready.catch(()=>sheets.delete(file))
+    }
+    const img=await ready,[w,h]=p.pixels
+    const crop=surface(w,h)
+    crop.getContext('2d',{willReadFrequently:true}).drawImage(img,x,y,w,h,0,0,w,h)
+    return crop
+  }
   async function obtain(p){
-    const key=p.rgbaSHA256?p.pixels.join('x')+'/'+p.rgbaSHA256:p.art
+    const key=p.coat?'coat/'+p.id:p.rgbaSHA256?p.pixels.join('x')+'/'+p.rgbaSHA256:p.art
     let image=sources.read(key)
     if(!image){
-      image=new Image()
-      image.src=new URL(p.art,root)
-      await image.decode()
+      if(p.coat){
+        const {base,paint,align}=p.coat
+        const [ink,layer]=await Promise.all([obtain(base),obtain(paint)])
+        image=composite(surface(...p.pixels),ink,layer,align)
+      }else if(p.sheet)image=await slice(p)
+      else{
+        image=new Image()
+        image.src=new URL(p.art,root)
+        await image.decode()
+      }
       sources.write(key,image,4*image.width*image.height)
     }
     return image
@@ -89,7 +127,22 @@ export async function loadKit(options={}) {
         }
         return ink
       }}
-  },options)
+  },options.survey?{lanes:24,...options}:options)
+  if(options.survey){
+    // Keep all cuts from a source page together. A busy street can touch
+    // hundreds of cuts, well beyond the number of sheets kept decoded.
+    const prepare=cache.prepare
+    cache.prepare=ids=>{
+      if(ids.length<48)return prepare(ids)
+      const banks=new Map()
+      for(const key of ids){
+        const name=reg.get(key)?.sheet?.[0]||''
+        if(!banks.has(name))banks.set(name,[])
+        banks.get(name).push(key)
+      }
+      return prepare([...banks.values()].flat())
+    }
+  }
   if(!options.lazy)await cache.prepare([...reg.keys()])
   return {reg,catalog,...cache,stats:()=>({...cache.stats(),sources:sources.stats()})}
 }
@@ -178,6 +231,7 @@ export function floor(scene,art,rows=floorPass(scene,art)){
   return next.value
 }
 export function* floorPass(scene, art, edgeMask, onGround) {
+  if(scene.map.survey)return surveyFloor(scene,art)
   const {map}=scene
   const bg=surface(map.width,map.height), g=bg.getContext('2d')
   g.fillStyle='#46392d'
@@ -259,7 +313,14 @@ function strip(e) {
 export function drawPiece(g,e,art,cut=0,opacity=1) {
   const {x,y,w,h}=e.rect
   const img=art.get(e.p.id)?.image
-  if(!img)return
+  if(!img||e.invisible)return
+  if(e.p.survey){
+    g.save()
+    g.globalAlpha=opacity*(e.o.cutaway?1-cut:1)
+    g.drawImage(img,x,y,w,h)
+    g.restore()
+    return
+  }
   g.save()
   g.globalAlpha=opacity
   if (e.p.layer==='walls') {
@@ -326,7 +387,7 @@ export function overhead(scene,actor) {
   if(scene.roofCells.size)for(const x of [actor.x,actor.x-13,actor.x+13]){
     const point={x,y:actor.y}
     for(let h=4;h<=148;h+=18){
-      const roof=scene.roofCells.get(address(scene.map,point,ROOF-h))
+      const roof=scene.roofCells.get(address(scene.map,point,heightOfRoof(scene.map)-h))
       if(roof)result.add(roof)
     }
   }
@@ -346,6 +407,7 @@ export function fascia(scene) {
 }
 
 export function roofSurfaces(scene,art) {
+  if(scene.map.survey)return surveyRoofs(scene,art)
   const groups=new Map()
   for (const e of scene.roofs) {
     if (!groups.has(e.group)) groups.set(e.group,[])
@@ -397,7 +459,7 @@ export function roofSurfaces(scene,art) {
       })
     }
     for(const e of entries)if(e.o.onRoof){
-      const raised={...e,anchor:{x:e.anchor.x,y:e.anchor.y-ROOF}}
+      const raised={...e,anchor:{x:e.anchor.x,y:e.anchor.y-heightOfRoof(scene.map)}}
       shadow(g,raised,art.get(e.p.id))
       drawPiece(g,e,art)
     }
@@ -422,6 +484,16 @@ export function visible(scene,g,frame) {
   return Array.from(scene.view(x,y,r,b)).filter(inside).sort((a,b)=>a.rank-b.rank)
 }
 
+// A corner may have several independent leaves at the same screen
+// position. Keep the walker legible through their combined opacity.
+// Only the foreground panels at the actor are affected. Do not use
+// this drawing weight for roof state, hit testing or line of sight.
+export function foregroundPanel(rect,actor) {
+  const gap=Math.max(0,rect.x-actor.x,actor.x-rect.x-rect.w)
+  const band=clamp((42-gap)/23,0,1)*clamp((actor.y-rect.y-8)/38,0,1)
+  return 1-.85*band
+}
+
 // Play adds these callbacks to the same feet-sorted queue as unit(player).
 // The editor calls the same functions without an actor or an animation clock.
 export function artwork(scene,art,previous) {
@@ -429,8 +501,8 @@ export function artwork(scene,art,previous) {
   const reveal=previous?.reveal||new Map(), behind=previous?.behind||new Map()
   // Only the local patch over a walker needs to be composited again.
   let patch
-  function drawRoof(g,{top,x,y},actor,fade) {
-    if (!actor || !fade) return g.drawImage(top,x,y)
+  function drawRoof(g,{top,x,y,w=top.width,h=top.height},actor,fade) {
+    if (!actor || !fade) return g.drawImage(top,x,y,w,h)
     patch ??= surface(288,288)
     const left=Math.round(actor.x)-144, upper=Math.round(actor.y)-207
     g.save()
@@ -438,11 +510,11 @@ export function artwork(scene,art,previous) {
     g.rect(0,0,scene.map.width,scene.map.height)
     g.rect(left,upper,288,288)
     g.clip('evenodd')
-    g.drawImage(top,x,y)
+    g.drawImage(top,x,y,w,h)
     g.restore()
     const temp=patch.getContext('2d')
     temp.clearRect(0,0,288,288)
-    temp.drawImage(top,x-left,y-upper)
+    temp.drawImage(top,x-left,y-upper,w,h)
     const soft=temp.createRadialGradient(144,144,61,144,144,143)
     soft.addColorStop(0,'black')
     soft.addColorStop(1,'transparent')
@@ -478,12 +550,14 @@ export function artwork(scene,art,previous) {
       const cut=actor ? reveal.get(e.group)||0 : Number(cutaway)
       const r=(e.support||e).rect
       const cover=actor && actor.y<(e.support?e.support.anchor.y:y) && actor.y>r.y && actor.x>r.x-12 && actor.x<r.x+r.w+12
-      const opacity=cover && actor.y-r.y>12 && !(cut && e.o.cutaway)
-        ? (covered.has((e.support||e).group) ? .22 : .49) : 1
+      const opacity=actor&&e.p.survey&&e.p.layer==='walls'&&actor.y<y
+        ? foregroundPanel(r,actor)
+        : cover && actor.y-r.y>12 && !(cut && e.o.cutaway)
+          ? (covered.has((e.support||e).group) ? .22 : .49) : 1
       list.push({y,entry:e,draw:()=>drawPiece(g,e,art,cut,opacity)})
     }
     for (const [id,roof] of roofs) {
-      if(frame&&(roof.x+roof.top.width<frame.x||roof.y+roof.top.height<frame.y||roof.x>frame.r||roof.y>frame.b))continue
+      if(frame&&(roof.x+(roof.w??roof.top.width)<frame.x||roof.y+(roof.h??roof.top.height)<frame.y||roof.x>frame.r||roof.y>frame.b))continue
       const opacity=1-reveal.get(id)
       if (opacity>0) list.push({y:Infinity,draw:()=>{
         g.save()
@@ -494,7 +568,8 @@ export function artwork(scene,art,previous) {
     }
   }
   function draw(g,cutaway,underlay,flags=null) {
-    g.drawImage(base,0,0)
+    if(base.surveyFloor)base.surveyFloor(g)
+    else g.drawImage(base,0,0)
     underlay?.(g)
     const list=[]
     enqueue(list,g,null,0,cutaway,null,flags)

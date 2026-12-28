@@ -7,11 +7,17 @@ import * as X from './project.mjs'
 import * as B from './construction.mjs'
 import {archive,regional} from './regional-store.mjs'
 import {materials,collection} from './frontier/districts/blocks.mjs'
+import {sections} from './survey/drafts.mjs'
 import {workspace} from './studio.mjs'
 
 const $=id=>document.getElementById(id)
 const canvas=$('field')
-const prefix='servants.mapper.v1.'
+const params=new URL(location.href).searchParams
+const site=params.get('survey')
+const bound=params.get('edit')==='m01'
+const prefix='servants.mapper.v1.'+(bound?'m01.':site?'inspection.'+site+'.':'')
+const archived=r=>regional(r)||r?.survey===1
+const archiveKey=r=>r?.survey===1?r.id:r?.m01===1?'m01':r?.charter===1?'f06':r?.edition===5
 const categories={all:'All',terrain:'Terrain',walls:'Walls',props:'Props',roof:'Roof'}
 const ui={grid:false,cut:true,debug:false,mode:'select',selected:null,brush:'oil',group:'all'}
 Object.assign(ui,{selection:[],tune:false,paths:false,size:1,room:'',cutWalls:false})
@@ -45,7 +51,13 @@ const inside=p=>p && p.x>=0 && p.x<doc.width && p.y>=0 && p.y<doc.height
 const selected=()=>scene.ids.get(ui.selected)
 const brush=()=>kit.reg.get(ui.brush)
 const saveKey=()=>prefix+savedSlot(root)
-const snapshot=()=>JSON.stringify(root)
+// Edits install a different root. Do not reserialize every other district
+// just to update the dirty flag when the selection changes.
+let lastRoot,lastSnapshot,priorSections
+function snapshot(){
+  if(lastRoot!==root){lastSnapshot=JSON.stringify(root);lastRoot=root}
+  return lastSnapshot
+}
 const dirty=()=>saved!==snapshot()
 
 function toast(text,bad=false) {
@@ -64,7 +76,7 @@ function render() {
     if(!visual)return
     const opts={scene,visual,...ui,debug:ui.debug?ui.mask:ui.mode==='spawn'}
     if (drag?.stroke) opts.stroke=drag.stroke
-    if (drag?.moving) opts.ghosts=drag.moving.map(o=>W.describe(o,kit.reg))
+    if (drag?.moving) opts.ghosts=drag.moving.map(o=>W.describe(o,kit.reg,doc))
     if (drag?.marquee) opts.marquee={a:drag.world,b:mouse}
     const hovering=inside(mouse) && !space && !drag?.pan
     if (hovering) {
@@ -76,7 +88,7 @@ function render() {
           if (!drag && ui.tool!=='polygon') for (const key of D.sweep(doc,mouse,mouse,ui.size).keys()) cells.set(key,p.id)
           opts.stroke=cells
         } else {
-          opts.ghosts=pointsForBrush(drag).map(point=>W.describe({proto:p.id,...point,...defaults()},kit.reg))
+          opts.ghosts=pointsForBrush(drag).map(point=>W.describe({proto:p.id,...point,...defaults()},kit.reg,doc))
         }
       }
       if (ui.mode==='spawn') opts.spawn=W.hexAt(doc,mouse)
@@ -142,7 +154,9 @@ function list() {
   const all=[...kit.reg.values()]
   collectionMenu(all)
   const words=$('search').value.toLowerCase().trim().split(/\s+/)
+  const section=(site||bound)&&doc?new Set(X.manifest(doc,kit.reg).pieces):null
   const pieces=all.filter(p=>{
+    if(section&&!words[0]&&!$('family').value&&!section.has(p.id)&&p.survey)return false
     const family=$('family').value
     if (family==='*') {if(!desk.favorites.has(p.id))return false}
     else if(family==='~'){if(!desk.recent.includes(p.id))return false}
@@ -307,9 +321,9 @@ function update() {
 
 function backup() {
   try {
-    if(regional(root)){
+    if(archived(root)){
       if(!vault)throw Error('No regional archive.')
-      localStorage.setItem(prefix+'active',root.charter===1?'@f06':root.edition===5?'@f05':'@frontier')
+      if(!root.survey)localStorage.setItem(prefix+'active',root.m01===1?'@m01':root.charter===1?'@f06':root.edition===5?'@f05':'@frontier')
       vault.flush('draft',snapshot(),doc.id).catch(e=>toast(e.message+' Export to keep this draft.',true))
       return
     }
@@ -327,7 +341,7 @@ function install(next,active) {
   const ready=kit.ready(ids)
   const picture=ready?display(compiled):null
   root=next
-  vault=archives.get(root.charter===1?'f06':root.edition===5)
+  vault=archives.get(archiveKey(root))
   kit.reg=registry
   doc=map
   scene=compiled
@@ -355,13 +369,14 @@ function load(next,baseline,active) {
   hidden.clear()
   install(next,active)
   undo.length=redo.length=0
+  priorSections=null
   saved=baseline
   saveWhenOpened=read(savedSlot(root))
   ui.room=''
   ui.cutWalls=false
   ui.size=1
   view.fit(doc)
-  ui.cut=true
+  ui.cut=!doc.survey
   mouse=null
   desk?.reset(true)
   selectMode('select')
@@ -371,7 +386,7 @@ function switchPage(id) {
   try {
     if(!project()||!X.page(root,id))throw Error('No destination on this project')
     install(root,id);view.fit(doc);mouse=null;ui.room='';ui.cutWalls=false
-    desk.reset();selectMode('select');backup()
+    desk.reset();selectMode('select');if(archived(root))list();backup()
   } catch(e){toast(e.message,true)}
 }
 // The history is project-wide. A link edits two pages and a prototype
@@ -396,7 +411,12 @@ function locked(before,after){
   }
   return false
 }
-function checkpoint(){return {text:snapshot(),selected:selection(),map:doc.id}}
+function checkpoint(){
+  const meta={selected:selection(),map:doc.id}
+  if(!root.m01)return {...meta,text:snapshot()}
+  const record=priorSections=sections(root,priorSections)
+  return {...meta,get text(){return record.text}}
+}
 function edit(change,select=selection(),active=doc.id) {
   try {
     const next=structuredClone(root),map=X.page(next,doc.id),prev=checkpoint()
@@ -404,9 +424,12 @@ function edit(change,select=selection(),active=doc.id) {
     if(doc.spatial)B.moveFloor(doc,map,kit.reg)
     if(locked(root,next))throw Error('Show and unlock the affected layers first.')
     if(D.roofOverlap(map,kit.reg)&&!D.roofOverlap(doc,kit.reg))throw Error('Roof tiles already occupy that space.')
-    if(JSON.stringify(next)!==prev.text){
+    const serialized=JSON.stringify(next)
+    if(serialized!==snapshot()){
       X.validate(next,base)
       install(next,active)
+      lastRoot=root
+      lastSnapshot=serialized
       undo.push(prev)
       if(undo.length>60)undo.shift()
       redo.length=0
@@ -431,8 +454,17 @@ function history(from,to) {
 function activate(id) {
   desk.brush(id)
   ui.brush=id
-  kit.pin('tool',[id])
-  kit.prepare([id]).then(()=>{kit.prune();render()}).catch(e=>toast(e.message,true))
+  const paints=new Set([id])
+  if(brush().course)for(const side of ['before','after']){
+    let link=brush()
+    while(link?.course?.[side]&&paints.size<96){
+      link=kit.reg.get(link.course[side][0])
+      if(!link||paints.has(link.id))break
+      paints.add(link.id)
+    }
+  }
+  kit.pin('tool',[...paints])
+  kit.prepare([...paints]).then(()=>{kit.prune();render()}).catch(e=>toast(e.message,true))
   mouse=null
   selectMode('paint')
   canvas.focus()
@@ -687,7 +719,7 @@ function boxSelect(action) {
   for (const e of scene.entries) {
     const {p,anchor,o}=e
     if (D.barred(scene,e,locks)||D.barred(scene,e,hidden)||ui.cut&&p.layer==='roof') continue
-    if (!between(a.x,anchor.x,b.x)||!between(a.y,anchor.y-(p.layer==='roof'?W.ROOF:0),b.y)) continue
+    if (!between(a.x,anchor.x,b.x)||!between(a.y,anchor.y-(p.layer==='roof'?W.heightOfRoof(doc):0),b.y)) continue
     if (o.bundle) included.add(o.bundle)
     else ids.add(o.id)
   }
@@ -731,7 +763,7 @@ async function save() {
   try {
     const data=snapshot()
     X.validate(root,base)
-    if(regional(root)){
+    if(archived(root)){
       if(!vault)throw Error('Local archive unavailable.')
       const capture=root
       try{await vault.flush('saved',data,doc.id)}
@@ -760,7 +792,7 @@ function download() {
   const a=document.createElement('a')
   const url=URL.createObjectURL(new Blob([X.encode(root,base)],{type:'application/json'}))
   a.href=url
-  a.download=(root.charter===1?'frontier-f06':root.edition===5?'frontier-f05':root.id)+'.json'
+  a.download=(root.m01===1?'frontier-m01':root.charter===1?'frontier-f06':root.edition===5?'frontier-f05':root.id)+'.json'
   a.click()
   setTimeout(()=>URL.revokeObjectURL(url),5000)
 }
@@ -777,7 +809,7 @@ function read(key) {
 function replace(next,baseline,active) {
   if (dirty() && !confirm('Switch maps? Your current draft will be kept in Open → Recovery.')) return
   if (dirty()) {
-    if(regional(root)&&vault){
+    if(archived(root)&&vault){
       const prior=root,stamp=snapshot()
       vault.flush('recovery',stamp,doc.id).then(()=>{
         if(root===prior&&snapshot()===stamp)applyReplacement(next,baseline,active)
@@ -798,7 +830,7 @@ function applyReplacement(next,baseline,active){
 function open() {
   const files=[], recovery=[]
   for(const book of archives.values())for(const {key,text,page} of book.entries()){
-    if(key==='draft'&&regional(root)&&book===vault)continue
+    if(key==='draft'&&archived(root)&&book===vault)continue
     try{
       const list=key==='saved'?files:recovery
       list.push({doc:X.decode(text,base),page,key})
@@ -837,8 +869,10 @@ async function importFile() {
   if (!file) return
   $('import').value=''
   try {
-    if (file.size>X.MAX_BYTES) throw Error('File exceeds 12 MB')
+    if (file.size>(bound?X.REGIONAL_BYTES:X.MAX_BYTES)) throw Error('File too large for this edition')
     const loaded=X.decode(await file.text(),base)
+    if(!!loaded.m01!==bound&&regional(loaded))throw Error('Please open the matching regional edition first.')
+    if(loaded.survey===1&&!archives.has(loaded.id))archives.set(loaded.id,await archive(loaded.id))
     replace(loaded,read(savedSlot(loaded)) || '')
   } catch(e) { toast('Cannot open this map. '+e.message,true) }
 }
@@ -869,7 +903,7 @@ function toggle(k) {
 async function play() {
   if (!$('session').hidden || $('play').disabled) return
   try {
-    backup()
+    if(!bound||dirty())backup()
     space=false
     drag=null
     mouse=null
@@ -1005,7 +1039,7 @@ function bind() {
 }
 
 async function init() {
-  const [assets,file]=await Promise.all([loadKit({lazy:true}),fetch('./mile-nine.json')])
+  const [assets,file]=await Promise.all([loadKit({lazy:true,survey:!!site||bound}),fetch('./mile-nine.json')])
   kit=assets
   base=kit.reg
   source=W.decode(await file.text(),kit.reg)
@@ -1024,11 +1058,27 @@ async function init() {
     edit,switchPage,render,toast,update,activate,selectMode,replace,show,list,escape,read,dirty,save,
     prior:()=>vault?.get('previous'),original:()=>saved,unlockPage:()=>undo.at(-1),display:()=>visual
   })
-  for(const variant of [false,true,'f06'])try{archives.set(variant,await archive(variant))}
+  if(site){
+    const {readSite}=await import('./survey/load.mjs')
+    const original=await readSite(site)
+    vault=await archive(site)
+    archives.set(site,vault)
+    const file=vault.get('draft')||vault.get('saved')||original
+    next=X.decode(file,base)
+    const key=params.get('level')||vault.revision('draft')?.page||next.entry
+    const page=X.page(next,key)||X.page(next)
+    await kit.prepare([...X.manifest(page,base).pieces,ui.brush])
+    load(next,vault.get('saved')||original,page.id)
+    bind()
+    desk.tab('project')
+    $('loading').hidden=true
+    return
+  }
+  for(const variant of bound?['m01']:[false,true,'f06'])try{archives.set(variant,await archive(variant))}
   catch{toast('Regional archive unavailable. Save to a JSON file.',true)}
   const requested=new URL(location.href).searchParams.get('edit')
-  const target=['f06','f05','frontier'].includes(requested)?'@'+requested:read('active')
-  const rebuild=target==='@f06'?'f06':target==='@f05'
+  const target=bound?'@m01':['f06','f05','frontier'].includes(requested)?'@'+requested:read('active')
+  const rebuild=bound?'m01':target==='@f06'?'f06':target==='@f05'
   const large=target==='@frontier'||!!rebuild
   vault=archives.get(rebuild)
   let active=large?vault?.revision('draft')?.page:read('active')
@@ -1036,7 +1086,7 @@ async function init() {
   if(large&&!recovery&&kit.reg.has('team-ox')){
     const {project}=await import('./frontier/world.mjs')
     next=(await project(base,null,rebuild)).root
-    active=rebuild==='f06'?'reno':rebuild?'fork':'meter'
+    active=bound?'citizens':rebuild==='f06'?'reno':rebuild?'fork':'meter'
   }
   if (recovery) {
     try {next=X.decode(recovery,base)}
@@ -1045,14 +1095,19 @@ async function init() {
       toast('Unreadable draft. Open a local save or import a map.',true)
     }
   }
+  const chosen=bound&&params.get('map')
+  if(chosen){
+    X.ensure(next.m01&&X.page(next,chosen),'This page is missing in the current project.')
+    active=chosen
+  }
   const baseline=read(savedSlot(next)) || (regional(next)&&!recovery?JSON.stringify(next):samples.has(next.id)?JSON.stringify(samples.get(next.id)):'')
   const map=X.page(next,active)||X.page(next)
   await kit.prepare([...X.manifest(map,base).pieces,ui.brush])
   load(next,baseline,active||undefined)
   bind()
   if(large&&regional(root))desk.tab('project')
-  list()
   $('loading').hidden=true
   if (recovery && dirty()) toast('Restored your local draft.')
+  if(chosen&&params.get('rehearse')==='1')await play()
 }
 init().catch(e=>{$('loading').textContent='Cannot start the mapper. '+e.message})

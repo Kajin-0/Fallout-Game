@@ -36,7 +36,7 @@ module.exports=function compass(ctx){
   const saved=async()=>{
     const place=await p.evaluate(()=>{
       const q=new URLSearchParams(location.search)
-      return (q.get('f05')==='1'?'f05-':'')+(q.has('pilot')?'apron':q.has('local')?'local':'release')
+      return (q.get('m01')==='1'?'m01-':q.get('f06')==='1'?'f06-':q.get('f05')==='1'?'f05-':'')+(q.has('pilot')?'apron':q.has('local')?'local':'release')
     })
     const k='servants.frontier.'+place+'.frontier.r1.quick'
     const prev=await p.evaluate(k=>localStorage.getItem(k),k)

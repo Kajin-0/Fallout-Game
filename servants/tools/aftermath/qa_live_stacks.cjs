@@ -48,4 +48,4 @@ boot(async ({p,snap,pass,assert})=>{
  })
  assert.equal(tested,96)
  pass('Campaign walk selection on resident copies',tested)
-},'frontier.html?f06=1')
+},process.env.GATE_M01_TEST==='1'?'frontier.html?m01=1':'frontier.html?f06=1')

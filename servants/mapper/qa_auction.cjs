@@ -122,4 +122,4 @@ boot(async({engine,p,snap,assert,pass,file})=>{
     pass('Ruling · '+id,coverage.at(-1))
   }
   require('node:fs').writeFileSync(file('outcomes.json'),JSON.stringify(coverage,null,2))
-},'frontier.html?dev=1'+(process.env.GATE_F06_TEST==='1'?'&f06=1':''))
+},'frontier.html?dev=1'+(process.env.GATE_M01_TEST==='1'?'&m01=1':process.env.GATE_F06_TEST==='1'?'&f06=1':''))

@@ -2,18 +2,24 @@
 // Keep closed rooms physically separate. Doors can still be worked from
 // the other side. No exit may be bonded to a different town or script.
 import * as W from '../../world.mjs'
-import {ensure} from '../../project.mjs'
+import {ensure,unlocked} from '../../project.mjs'
 import {checkTown,extensions} from './passages.mjs'
 
 const distance=(a,b)=>Math.hypot(b.x-a.x,(b.y-a.y)*1.54)
 export const pair=c=>[c.x,c.y]
 export function free(cells,p,other=()=>true){
-  let result,best=Infinity
-  for(const c of cells){
-    const d=distance(c,p)
-    if(d<best&&other(c)){best=d;result=c}
+  // Search a close ring first. Testing a clear landing may involve a
+  // sight ray across thousands of bins. Preserve nearest and tie order.
+  const local=cells.length>2048
+  for(let bound=local?192:Infinity;;bound=Infinity){
+    let result,best=bound
+    for(const c of cells){
+      if(Math.abs(c.x-p.x)>=best||Math.abs(c.y-p.y)*1.54>=best)continue
+      const d=distance(c,p)
+      if(d<best&&other(c)){best=d;result=c}
+    }
+    if(result||bound===Infinity)return result
   }
-  return result
 }
 function available(scene,m,p){
   const taken=new Set(m.actors.map(a=>scene.at(a)))
@@ -23,7 +29,7 @@ export function surveyTown(drafts,reg,book,details){
   const maps=checkTown(drafts),index=new Map()
   for(const [id,src] of maps){
     const z=book[id]
-    const m=structuredClone(src),s=W.compile(m,reg)
+    const m=structuredClone(src),s=W.compile(m.survey?unlocked(m):m,reg)
     ensure(s.start&&s.cells.length>16,'Blocked start in '+m.title)
     const at=site=>s.at(W.hex(m,...site))
     const occupied=new Set([s.start])
@@ -55,7 +61,7 @@ export function surveyTown(drafts,reg,book,details){
       }
     }
     if(z){
-      ensure(m.width>=z.width&&m.height>=z.height&&z.gridYStart===m.hexY,'Keep the original district grid in '+m.title)
+      ensure(m.width>=z.width&&m.height>=z.height&&(m.survey||z.gridYStart===m.hexY),'Keep the original district grid in '+m.title)
       ensure(posts.size===(z.zoneActors||[]).length,'Restore the original posts in '+m.title)
       const props=z.zoneProps||z.targets||z.fittings||{},entries=details.places.get(id)
       ensure(refs.size===Object.keys(props).length&&Object.keys(props).every(k=>refs.has(k)),'Missing work station in '+m.title)
@@ -81,7 +87,10 @@ export function surveyTown(drafts,reg,book,details){
       const moved=other.exits.find(e=>e.id===mark.target).moved
       if(!mark.moved&&!moved)continue
       const c=here.gates.get(to),there=index.get(to),patch={}
-      if(mark.moved)Object.assign(patch,{x:c.x,y:c.y,radius:45,poly:undefined,hexes:[pair(c)]})
+      if(mark.moved){
+        Object.assign(patch,{x:c.x,y:c.y,radius:45,poly:undefined,hexes:[pair(c)]})
+        if(here.m.survey)patch.pushBack=pair(available(here.s,here.m,c)||here.s.start)
+      }
       if(moved){
         const entry=available(there.s,there.m,there.gates.get(key))
         ensure(entry,'Clear the landing at '+mark.to)

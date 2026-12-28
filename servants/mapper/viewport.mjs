@@ -62,13 +62,31 @@ export function viewport(canvas, art) {
   const outlines=new WeakMap()
   const cam={zoom:1,x:0,y:0}
   const box=()=>({x:canvas.clientWidth/2,y:canvas.clientHeight/2})
+  let minimum=.1
   function fit(map) {
+    minimum=map.survey?.025:.1
+    if(map.survey&&map.objects.length){
+      // Frame the occupied district, including exits. The blank supports
+      // in a full diamond should not leave the town a speck in the middle.
+      let l=map.width,r=0,t=map.height,b=0
+      const include=p=>{
+        l=Math.min(l,p.x);t=Math.min(t,p.y)
+        r=Math.max(r,p.x);b=Math.max(b,p.y)
+      }
+      for(const o of map.objects)include(o)
+      for(const e of map.exits||[])include(W.hex(map,...e.cell))
+      include(W.hex(map,...map.spawn))
+      cam.zoom=W.clamp(Math.min((canvas.clientWidth-48)/(r-l+440),(canvas.clientHeight-56)/(b-t+540)),minimum,1)
+      cam.x=box().x-(l+r)*cam.zoom/2
+      cam.y=box().y-(t+b-220)*cam.zoom/2
+      return
+    }
     cam.zoom=Math.min((canvas.clientWidth-40)/map.width,(canvas.clientHeight-70)/map.height)
     cam.x=box().x-map.width*cam.zoom/2
     cam.y=box().y-map.height*cam.zoom/2
   }
   function zoom(n,p=box()) {
-    Object.assign(cam,W.zoomAt(cam,p,W.clamp(n,.10,4)))
+    Object.assign(cam,W.zoomAt(cam,p,W.clamp(n,minimum,4)))
   }
   function local(e) {
     const b=canvas.getBoundingClientRect()
@@ -168,7 +186,10 @@ export function viewport(canvas, art) {
     visual.draw(g,cut,()=>{
       function brush(cell,id) {
         const at=W.project(map,...cell.split(',').map(Number))
-        if(art.has(id))tile(g,art.get(id).image,at)
+        if(art.has(id)){
+          if(map.survey)g.drawImage(art.get(id).image,at.x,at.y-32,210,96)
+          else tile(g,art.get(id).image,at)
+        }
       }
       if (stroke) for (const [cell,id] of stroke) brush(cell,id)
       if (hoverTile) brush(hoverTile.cell,hoverTile.id)

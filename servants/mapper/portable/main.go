@@ -197,6 +197,9 @@ func run() error {
 	game := flag.Bool("game", strings.EqualFold(baseName, "DryWells"), "Play the settlement directly")
 	frontier := flag.Bool("frontier", strings.EqualFold(baseName, "NorthernFrontier"), "Play the regional campaign")
 	rebuild := flag.Bool("f05", false, "Play the four-town draft in separate slots")
+	surveyed := flag.Bool("m01", false, "Start the surveyed campaign in its own save slots")
+	editSurvey := flag.Bool("edit-m01", false, "Edit the surveyed campaign")
+	archive := flag.Bool("survey", false, "Open the developer location index")
 	charter := flag.Bool("f06", false, "Play From Servitude to Sovereignty")
 	editCharter := flag.Bool("edit-f06", false, "Open the Charter project")
 	editTowns := flag.Bool("edit-f05", false, "Open the four-town Mapper workspace")
@@ -256,14 +259,28 @@ func run() error {
 		entry = "/mapper/game.html"
 		title = "Dry Wells"
 	}
-	if *frontier || *rebuild || *charter {
+	if *frontier || *rebuild || *charter || *surveyed {
 		entry = "/mapper/frontier.html"
 		title = "The Northern Frontier"
 		if _, err := root.Stat(filepath.FromSlash("servants/mapper/frontier.html")); err != nil {
 			return errors.New("Extract the complete campaign package.")
 		}
 	}
-	if *charter {
+	if *surveyed || *editSurvey || *archive {
+		if _, err := root.Stat("kit/survey/index.json"); err != nil {
+			return errors.New("This installation has no local survey. Extract the complete M01 package.")
+		}
+	}
+	if *surveyed {
+		entry += "?m01=1"
+		title = "Servants of the Gate · M01"
+	} else if *editSurvey {
+		entry = "/mapper/?edit=m01"
+		title = "World Mapper · M01"
+	} else if *archive {
+		entry = "/mapper/survey.html"
+		title = "World Mapper · Developer access"
+	} else if *charter {
 		entry += "?f06=1"
 		title = "From Servitude to Sovereignty"
 	} else if *editCharter {
@@ -278,7 +295,7 @@ func run() error {
 	}
 	url := "http://" + host + entry
 	fmt.Println(title, "  ", url)
-	if *frontier || *rebuild || *charter {
+	if *frontier || *rebuild || *charter || *surveyed {
 		fmt.Println("F2 roads. F6 quick save. F7 load, export or start again.")
 	} else if *game {
 		fmt.Println("F1 controls. F6 quick save. F7 load, export or start again.")

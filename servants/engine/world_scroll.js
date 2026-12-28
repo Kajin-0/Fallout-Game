@@ -1474,7 +1474,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         t.marker.style.display = visible ? '' : 'none';
       }
     }
-    const sp = spawnXY || z.start;
+    const sp = !restoring && z.entryFrom ? z.entryFrom(from, spawnXY) : spawnXY || z.start;
     const requested = isAnnex ? indoors(sp[0], sp[1]) : nearest(sp[0], sp[1]);
     const cell = z.five && !restoring ? z.mapper.arrival(requested) : requested;
     maleMotion.cancelRoute();

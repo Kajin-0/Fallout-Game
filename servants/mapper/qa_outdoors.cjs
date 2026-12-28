@@ -56,4 +56,4 @@ boot(async ctx=>{
   const h=await d.field()
   assert.equal((await h.read()).id,'scales')
   pass('One trip returned from all six surfaces',d.calls)
-},'frontier.html',true)
+},require('./north_driver.cjs').entry,true)

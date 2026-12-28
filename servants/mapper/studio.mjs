@@ -291,7 +291,7 @@ export function workspace(api){
     on('startProject',startProject);on('addMap',newMap);on('linkMaps',()=>exitDialog());on('checkWorld',report)
     if($('visitSaved'))on('visitSaved',()=>{
       if(api.dirty()||!api.read('project.saved.'+root.id))return toast('Save this project first. F5 previews unsaved edits here.')
-      window.open(root.id==='frontier'?'frontier.html?local=1'+(root.charter===1?'&f06=1':root.edition===5?'&f05=1':''):'game.html?local='+root.id,'_blank','noopener')
+      window.open(root.id==='frontier'?'frontier.html?local=1'+(root.m01===1?'&m01=1':root.charter===1?'&f06=1':root.edition===5?'&f05=1':''):'game.html?local='+root.id,'_blank','noopener')
     })
     if($('previewHour'))$('previewHour').onchange=()=>{ui.hour=value('previewHour');api.render()}
     on('settings',worldSettings);on('locate',focusPieces)
@@ -478,7 +478,7 @@ export function workspace(api){
     const {scene,kit,doc}=state()
     const job=ui.job
     if(ui.mode==='paint'&&ui.tool==='polygon'){
-      ui.points.push({...mouse,y:mouse.y+(kit.reg.get(ui.brush).layer==='roof'?W.ROOF:0)})
+      ui.points.push({...mouse,y:mouse.y+(kit.reg.get(ui.brush).layer==='roof'?W.heightOfRoof(doc):0)})
       api.render();return true
     }
     if(!job)return pane==='field'&&local()&&ui.mode==='select'&&writing.hit(mouse)
@@ -556,7 +556,7 @@ export function workspace(api){
     const street=job?.type==='street'
     const boundary=job?.type==='boundary'||street
     const points=[...ui.points]
-    if(points.length&&mouse)points.push({...mouse,y:mouse.y+(!boundary&&p.layer==='roof'?W.ROOF:0)})
+    if(points.length&&mouse)points.push({...mouse,y:mouse.y+(!boundary&&p.layer==='roof'?W.heightOfRoof(doc):0)})
     if(street&&points.length>1){
       const {tiles,steps}=Fit.gradeRoad(doc,kit.reg,points,job.spec)
       opts.stroke=tiles
@@ -565,7 +565,7 @@ export function workspace(api){
     if(!boundary&&ui.tool==='polygon'&&ui.mode==='paint'&&points.length){
       const region=points.length>2?B.area(doc,'polygon',points):new Map()
       if(p.layer==='terrain'){opts.stroke=new Map([...region.keys()].map(k=>[k,p.id]));delete opts.hoverTile}
-      else opts.ghosts=[...region.values()].map(a=>W.describe({...a,proto:p.id},kit.reg))
+      else opts.ghosts=[...region.values()].map(a=>W.describe({...a,proto:p.id},kit.reg,doc))
     }
     if(job?.type==='assembly'&&mouse){
       const d=job.blueprint,[u,v]=W.unproject(doc,mouse).map(Math.round),a=W.project(doc,u,v)
@@ -575,7 +575,9 @@ export function workspace(api){
     }
     opts.overlay=(g,z)=>{
       guide.paint(g)
+      const labels=[]
       const label=(pos,name,color,size=6)=>{
+        if(doc.survey&&z<.15)size*=.56
         const x=pos.x,y=pos.y
         g.save()
         g.translate(x,y);g.scale(1/z,1/z)
@@ -585,6 +587,11 @@ export function workspace(api){
         if(name){
           g.font='bold 11px system-ui'
           const w=g.measureText(name).width
+          const tag={x:x*z,y:y*z-size,w:w*.5+7}
+          if(doc.survey&&labels.some(r=>Math.abs(r.x-tag.x)<r.w+tag.w&&Math.abs(r.y-tag.y)<20)){
+            g.restore();return
+          }
+          labels.push(tag)
           g.fillStyle='#141d20ee';g.fillRect(-w*.5-5,-size-23,w+10,18)
           g.fillStyle=color;g.textAlign='center';g.fillText(name,0,-size-10)
         }

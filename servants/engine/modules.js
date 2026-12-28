@@ -1978,6 +1978,10 @@ function activeGrid(){return state?.room?house:cells}
 function activeNearest(x,y){
   const g=activeGrid();
   if(!g?.length)return null;
+  if(g.length>2048){
+    const near=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.mapper?.nearest?.(g,x,y,dist);
+    if(near)return near;
+  }
   return g.reduce((a,b)=>dist(b.x-x,b.y-y)<dist(a.x-x,a.y-y)?b:a);
 }
 const PERSONA_GROUPS_2274 = [

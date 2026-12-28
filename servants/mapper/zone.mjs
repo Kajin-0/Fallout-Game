@@ -1,5 +1,6 @@
 // The adapter provides the game's ordinary zone, grid, combatants and markers.
 // It never simulates walking, attack timing or damage in the editor.
+import {nearestSurvey} from './survey/grid.mjs'
 import {curtains} from './steam.mjs'
 import * as W from './world.mjs'
 import {activeLight,illuminate,nightCover} from './lighting.mjs'
@@ -9,7 +10,7 @@ import {artwork,orderDrawables,roofAt,depth} from './render.mjs'
 
 export function destination(e) {
   const {o,p,dx,dy}=e
-  if(!o.door)return {x:o.x,y:o.y,id:o.id}
+  if(!o.door||p.survey)return {x:o.x,y:o.y,id:o.id}
   const k=(p.opening[0]+p.opening[1])/2
   return {x:o.x+dx*k,y:o.y+dy*k,id:o.id}
 }
@@ -21,11 +22,12 @@ function props(scene){
     const goal=destination(e)
     const dest=W.approach(scene,goal)
     const name=o.label||p.label
+    const doorNote=p.survey&&o.door&&(o.door.open?'The door stands open.':o.door.locked?'The door is locked.':'The door is shut.')
     const v=o.door?(o.door.open?'Close ':'Open '):o.action?.verb||'Inspect '
-    const w=o.door?Math.max(42,Math.abs(e.dx)*(p.opening[1]-p.opening[0])*.84):r.w*.85
+    const w=o.door&&p.survey?Math.max(40,Math.min(r.w*.82,94)):o.door?Math.max(42,Math.abs(e.dx)*(p.opening[1]-p.opening[0])*.84):r.w*.85
     const h=o.door?130:r.h*.74
     items['part-'+o.id]={
-      name,label:v+name,examine:o.examine||'A clasp holds the lid shut.',
+      name,label:v+name,examine:o.examine||doorNote||'A clasp holds the lid shut.',
       x:o.door?goal.x:r.x+r.w/2,y:o.door?goal.y-74:r.y+r.h/2,
       hit:[w,h],anchor:dest?[dest.x,dest.y]:[goal.x,goal.y],
       accessible:!!dest,subject:o.id,goal,look:!o.door&&!o.action&&!o.container
@@ -120,6 +122,7 @@ export function zoneFor(scene,visual,art) {
     mapper:{}
   }
   const m=zone.mapper
+  if(map.survey)m.nearest=nearestSurvey()
   const mist=m.mist=map.steam?.length?curtains(map.steam):null
   function refresh(){
     m.cells=map.spatial?scene.allCells:scene.cells
@@ -129,6 +132,12 @@ export function zoneFor(scene,visual,art) {
     m.lighting=activeLight(scene)
     if(map.watch)m.nightCover=target=>nightCover(scene,target,m.ambient?.())
     m.enqueue=(list,ctx,hero,dt,frame)=>{
+      if(visual.base.surveyFloor){
+        ctx.save()
+        ctx.globalCompositeOperation='destination-over'
+        visual.base.surveyFloor(ctx)
+        ctx.restore()
+      }
       m.frame=frame
       visual.enqueue(list,ctx,hero,dt,false,frame,m.ambient?.().flags||null)
       mist?.draw(list,ctx)

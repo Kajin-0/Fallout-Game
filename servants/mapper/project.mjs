@@ -12,6 +12,7 @@ import {printedProject} from './frontier/charter/signatures.mjs'
 export const FORMAT='servants.project'
 export const VERSION=1
 export const MAX_BYTES=12000000
+export const REGIONAL_BYTES=56000000
 export const isProject=x=>x?.format===FORMAT
 export const documents=x=>isProject(x)?x.maps:[x]
 // A live journey can materialize a local outdoor sector on demand. Keep
@@ -22,7 +23,7 @@ export const page=(x,id)=>documents(x).find(d=>d.id===(id||x.entry||x.id))||fiel
 export const ensure=(ok,message)=>{if(!ok)throw Error(message)}
 export const record=v=>v&&typeof v==='object'&&!Array.isArray(v)
 export const short=(s,max=64)=>typeof s==='string'&&s.trim()!==''&&s.length<=max&&!/[<>\u0000-\u0008]/.test(s)
-export const coord=a=>Array.isArray(a)&&a.length===2&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=160)
+export const coord=a=>Array.isArray(a)&&a.length===2&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=335)
 const commonKeys=new Set(['__proto__','prototype','constructor'])
 export function safeTree(data,level=0){
   ensure(level<40,'Document nesting too deep')
@@ -100,7 +101,7 @@ export function validate(root,base){
   if(!isProject(root))return W.validate(root,base)
   ensure(root.version===VERSION,'Unsupported project version')
   ensure(W.validId(root.id)&&short(root.title)&&Number.isInteger(root.revision)&&root.revision>0,'Invalid project identity or revision')
-  ensure(Array.isArray(root.maps)&&root.maps.length>0&&root.maps.length<=384,'A project needs 1 to 384 maps')
+  ensure(Array.isArray(root.maps)&&root.maps.length>0&&root.maps.length<=(root.m01===1?512:384),'Invalid number of project maps')
   for(const k of ['prototypes','quests','dialogues','tokens','hero'])if(root[k]!=null)ensure(record(root[k]),'Invalid '+k)
   const reg=registry(base,root),names=new Set(),people=new Set()
   for(const m of root.maps){
@@ -160,10 +161,12 @@ export function validate(root,base){
   return root
 }
 export function decode(text,base){
-  ensure(typeof text==='string'&&text.length<=MAX_BYTES,'Project file is too large')
-  return validate(printedProject(JSON.parse(text)),base)
+  ensure(typeof text==='string'&&text.length<=REGIONAL_BYTES,'Project file is too large')
+  const project=printedProject(JSON.parse(text))
+  ensure(text.length<=MAX_BYTES||project?.m01===1&&project.charter===1,'Project file is too large')
+  return validate(project,base)
 }
-export const encode=(doc,base)=>JSON.stringify(validate(doc,base),null,doc.edition===5?0:2)+'\n'
+export const encode=(doc,base)=>JSON.stringify(validate(doc,base),null,doc.edition===5||doc.survey?0:2)+'\n'
 export function manifest(map,reg){
   const pieces=new Set(['loam',...Object.values(map.terrain)])
   for(const v of map.variations||[])for(const id of Object.values(v.tiles))pieces.add(id)

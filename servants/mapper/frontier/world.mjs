@@ -1,4 +1,4 @@
-import {readStock} from './prepared.mjs'
+import {readStock,readOverlay} from './prepared.mjs'
 import {gate} from './hills.mjs'
 import {crossings} from './crossings.mjs'
 import {sidings} from './sidings.mjs'
@@ -36,6 +36,12 @@ export function compose(dry,reg){
 export async function project(reg,local,rebuild=false){
   const source=await fetch(new URL('../dry-wells.json',import.meta.url))
   const dry=X.decode(await source.text(),reg)
+  if(rebuild==='m01'){
+    const [source,patch,{edition}]=await Promise.all([readStock(reg),local?null:readOverlay(reg),import('../survey/edition.mjs')])
+    const stock=X.decode(source,reg)
+    const root=edition(stock,reg,patch,local?X.decode(local,reg):null)
+    return {dry,root}
+  }
   // Never consult factory data in place of a selected Mapper document.
   const input=local||(rebuild==='f06'?await readStock(reg):null)
   const root=input?X.decode(input,reg):compose(dry,reg)
