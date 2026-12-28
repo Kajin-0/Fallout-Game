@@ -129,7 +129,44 @@ function registeredCast(data){
   const k=f+'/Run';
   return bank(t.skin)?.[k]?k:null;
  }
+ // Other fitted citizens use their issued R10 cells, with the same
+ // head view, hand and six running projections as the equipped bank.
+ const fitted=new Set(['Vault','Jacket','Leather','Metal','Combat','Peasant']);
+ const steps=new WeakMap();
+ function fleeing(t,a,u,distance){
+  if(!fitted.has(t.skin))return;
+  if((!retreats.has(a)&&t.escape?.seg!==a)||reduced||t.dead||t.ko||t.prone||
+     t.slow||t.downed||t===state.companion){steps.delete(t);return}
+  const last=steps.get(t);
+  const cycle=10*runPace[t.skin]*armorSize*(t.scale||.92)*127.5/232.5;
+  const step=distance/cycle,prior=last?.a===a?last.u:0;
+  const phase=((last?.phase??.1)+Math.max(0,u-prior)*step)%1;
+  const i=Math.round(phase*20);
+  const hold=limit((i/20-phase)/Math.max(.001,step),-u,1-u);
+  steps.set(t,{a,u,phase,i:i%20,x:(a.to.x-a.from.x)*hold,y:(a.to.y-a.from.y)*hold});
+ }
+ function flight(t,pose){
+  const v=steps.get(t);
+  if(!v||!t.movingPose||t.hitT>0||t.attackPose||t.prone||t.dead||reduced||
+     (v.a!==state.combat.action&&v.a!==t.escape?.seg))return;
+  let family='free';
+  if(typeof pose==='string'){
+   const walk=/^(pistol|smg10|huntingRifle|spear)\/Walk:\d+$/.exec(pose);
+   if(!walk)return;
+   family=walk[1];
+  }else if(!(pose>0&&pose<=16))return;
+  const skin=t.skin,k=family+'/Run:'+v.i;
+  if(!runCells[skin]?.[family]?.[v.i]||
+     Appearance.clean(t.appearance)&&identityIndex[skin]?.[k]?.length!==12)return;
+  // Specialist pages may be absent in a regional kit. Preserve its walk.
+  if(!maleMotion.runningPages(skin,family).every(Boolean))return;
+  return {pose:k,x:v.x,y:v.y};
+ }
  function shelter(t,action){
+  if(fitted.has(t.skin)){
+   if(action)retreats.add(action);
+   return;
+  }
   const k=escaping(t);
   if(!k)return;
   if(action)retreats.add(action);
@@ -399,6 +436,6 @@ function registeredCast(data){
   const wanted=names||(['smg10','combatShotgun','huntingRifle'].includes(id)?['Ripped','Explode','Chunk']:['Chunk']);
   return Promise.all(wanted.map(name=>load(bank(s)['body/'+name])));
  }
- return {select,current,hand,hero,point,fallen,anticipate,inventory,shelter,travel,dress,city,resident,
+ return {select,current,hand,hero,point,fallen,anticipate,inventory,shelter,travel,fleeing,flight,dress,city,resident,
   lookup:cell,prepare:warm,keys:s=>Object.keys(bank(s)||{}),usage:()=>({pages:images.size,pixels,failed:bad.size})};
 }

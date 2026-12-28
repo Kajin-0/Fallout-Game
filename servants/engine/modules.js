@@ -2517,6 +2517,7 @@ function combatWalkPose(att,a,u){
   if(typeof cityCast==='object'&&cityCast.has(att.skin))return cityCast.walkPose(att,a,u);
   const dx=a.to.x-a.from.x,dy=a.to.y-a.from.y;
   const len=Math.hypot(dx,dy*HEX_DX*Math.sqrt(.75)/HEX_DY);
+  window.castMotion?.fleeing(att,a,u,len);
   const armed8=att.skin==='Combat'||(typeof humanFrames==='object'&&!!humanFrames[att.skin]&&maleMotion.equipped(att));
   const frames=(armed8||att.skin==='Peasant'||att.skin==='T51b'||att.skin==='Enclave')?8:16;
   const cyclePx=(frames===16?168:112)*(att.scale||.92);
@@ -2951,7 +2952,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
   if(recoil){x+=recoil[0];y+=recoil[1]}
   const skin=t.skin||'Peasant',id=Appearance.clean(t.appearance);
   const row=t.dir??2;
-  const gx=useLocalOrigin?0:x,gy=useLocalOrigin?0:y;
+  let gx=useLocalOrigin?0:x,gy=useLocalOrigin?0:y;
   if(t.isRat)return rats.draw(t,gx,gy,g);
   if(cityCast.has(skin))return cityCast.world(t,gx,gy,h,isHovered,g,g!==ctx);
   if(skin==='Radscorpion'&&typeof adultFrames31==='object'&&art.rad){
@@ -3067,6 +3068,11 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
   }else if(t.movingPose){
     pose=t.movingPose;
   }
+  const flight=has3D&&response===null&&!carried&&window.castMotion?.flight(t,pose);
+  if(flight){
+    pose=flight.pose;
+    if(!useLocalOrigin){gx+=flight.x;gy+=flight.y}
+  }
   const armedHit=response===null&&t.hitT>0&&has3D&&maleMotion.equipped(t)&&!humanFrames[skin]?.[maleMotion.family(t.weapon)+'/React'];
   const jitter=response===null&&t.hitT>0&&(!art.reactions?.[skin]||armedHit)?(Math.sin(t.hitT*55)*4):0;
   const hoverAttack=isHovered&&(yardMode16==='attack'||field.classList.contains('attack-mode'));
@@ -3091,6 +3097,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx){
     g.restore();
     return;
   }
+  if(flight&&g===ctx&&!useLocalOrigin)return drawCast(skin,row,pose,gx,gy,h,false,t.id,id);
   if(carried&&pose===carried&&g===ctx&&!useLocalOrigin){
     drawCast(skin,row,pose,gx+jitter,gy,h,false,t.id,id);
     window.actorTakes.allyLight(g,t,reply,pose,row,h,Math.round(gx+jitter),Math.round(gy));

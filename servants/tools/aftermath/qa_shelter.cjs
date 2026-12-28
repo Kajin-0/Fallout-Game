@@ -2,9 +2,22 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const {field}=require('../coverage/field.cjs');
 const cast=[['ricoStacks','stacksTenements'],['vexStacks','stacksTenements'],
- ['caravanMira','outerCourtyard'],['barracksServant','outerCourtyard']];
+ ['caravanMira','outerCourtyard'],['barracksServant','outerCourtyard'],
+ ['courtyardTrader','outerCourtyard'],['yardRes1','outerCourtyard'],
+ ['clerk','processingGate'],['yardCaravan1','outerCourtyard'],['yardCaravan2','outerCourtyard']];
 function prepare(){
  const select=fieldMotion.city,sound=audio.play;
+ if(window.castMotion?.flight){
+  const flight=castMotion.flight;
+  castMotion.flight=function(t){
+   const v=flight(...arguments);
+   if(live&&t===live.t&&v){
+    const [key,i]=v.pose.split(':');
+    live.frame=[key,+i,t.dir,v.x,v.y];
+   }
+   return v;
+  };
+ }
  let live;
  audio.play=function(k,...a){
   if(live)live.rules.cues.push([live.i,k]);
@@ -109,7 +122,8 @@ field(async({page,args,save,still})=>{
   assert(frames.length>=4);
   const armed=n===1&&kind==='retreat';
   for(const [i,name,key,angle,x,y] of frames){
-   assert.equal(name,armed?'pistol/Run':'free/Run');
+   if(n>=4)assert.equal(name,'free/Run');
+   else assert.equal(name,armed?'pistol/Run':'free/Run');
    assert(key>=0&&key<20&&angle===rules.steps[i][6]);
    assert(Number.isFinite(x+y)&&Math.hypot(x,y)<8);
   }
