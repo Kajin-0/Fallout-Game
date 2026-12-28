@@ -1203,6 +1203,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     window.mapperViewport?.follow();
     ctx.clearRect(0, 0, window.WORLD_W, window.WORLD_H);
     ctx.imageSmoothingQuality = 'medium';
+    z.mapper?.underlay?.(ctx);
     drawExitGrids(z);
     if (typeof drawTraps2274 === 'function') drawTraps2274();
     // A pedestrian outside the footprint must not disappear when the
