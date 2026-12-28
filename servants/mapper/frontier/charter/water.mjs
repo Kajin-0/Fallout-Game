@@ -1,7 +1,8 @@
 // II · The scout on the hoist gets his name after a share reaches
 // the survivors and somebody takes the other sling. No gate encounter.
-import {say,close,back,exit,choose as act,once,text,done,earn,threeDays} from './counter.mjs'
+import {say,close,back,exit,choose as act,once,text,done,earn,DAY,threeDays} from './counter.mjs'
 import {announce} from '../almanac.mjs'
+import {aboard} from './march.mjs'
 import {crewOpen} from './watch.mjs'
 
 function hoard(x,key,src,id){
@@ -10,7 +11,7 @@ function hoard(x,key,src,id){
   if(id==='hills-front-samples')return say('A leather loop for the counter. They scratched LAST DAY on the side in six different hands.',
     !k['little-counter']&&once('rads','Lift the counter out of its jaws.',{'bh-meter':true},null,{issue:'little-counter'}),exit())
   if(id==='tailings-crew')return say('Mine rescue kit. A new belt of black rubber holds a whole wooden toolbox shut.',
-    f['bh-clear']&&!f['bh-kit']&&once('pit-kit','Take the shift gear.',{'bh-kit':true},null,{bag:{radX:1,shovel:1,tool:1}}),exit())
+    !f['bh-cave']&&f['bh-clear']&&!f['bh-kit']&&once('pit-kit','Take the shift gear.',{'bh-kit':true},null,{bag:{radX:1,shovel:1,tool:1}}),exit())
   if(!f['work-hills'])return say(text('They’ve hauled a tanker in here and put the pump on air. Someone below is paying for water by the breath.',
     'There are boots on the ladder. Hold your ear to it. Each man takes two steps and stops for a third.'),
     {label:x.low?'Go down. Three sleeps.':'Take on the lift and the water watch. Three days.',apply:earn('hills',threeDays,{'bh-air':true}),next:'listen'},
@@ -93,13 +94,13 @@ function shaft(x,key,source,id){
 }
 function tools(x,key,src,id){
   const {t,f,d,low,s}=x
-  if(!f['latch-road']||!introduction(x))return close(id==='cup-man'?'“If you have to go, tell them you’ll be back tomorrow. They’ll sleep better.”':
+  if(!f['latch-road']||!introduction(x)||!aboard(s,'latch'))return close(id==='cup-man'?'“If you have to go, tell them you’ll be back tomorrow. They’ll sleep better.”':
     'That one pin is taking the whole weight of the lintel. A wrench will fit.')
   if(f['paid-latch'])return close(f['bh-braced']?'They can get to the racks again. The hinge pins are on the other side of the door.':
     'A note scratched in the sill. All the gear that’s left is what they carried up.')
   if(!f['bh-gate-down'])return say('His pack is on the tool man’s bunk. In the time since you turned away he’s got the door out of its frame. A ridge of dust creeps down the beam.',
-    act('Push the post under the beam. Brace it.',{'bh-braced':true,'bh-gate-down':true},'song'),
-    act('Shout for everyone to leave. Lose the lower tool shelf.',{'bh-cave':true,'bh-gate-down':true},'song'))
+    act('Push the post under the beam. Brace it. One day.',{'bh-braced':true,'bh-gate-down':true},'song',{minutes:DAY}),
+    act('Shout for everyone to leave. Lose the lower tool shelf. One day.',{'bh-cave':true,'bh-gate-down':true},'song',{minutes:DAY}))
   if(d['cup-man'])return close('Someone was writing a tune down. Two notes, the second one lower. That’s all.')
   return say('The tool keeper whistles two notes. “You did have a key.” The answer comes from the other side of the door. “The Master promised nobody’d be alone again. You have to have been very lonely to know what a good offer that was.”',
     act('Let the man finish. Make him listen.',{'paid-latch':'heard'}),

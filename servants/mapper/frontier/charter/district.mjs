@@ -1,5 +1,6 @@
 // Installed only by the Charter bridge in the Servants window. Stock
 // control and barter still belong to the district game.
+import {cistern} from './clockstrip.mjs'
 import {barred,record,roomFor,fire} from './march.mjs'
 import {settleLoans} from '../../handback.mjs'
 const oldHands=new Set(['bex','kess','jora'])
@@ -9,6 +10,7 @@ export function installWagon(tell){
   const held=id=>!!state?.story?.train?.reserve?.[id]
   gate.held=held
   gate.charter=true
+  gate.ghost=heard=>cistern(tell,heard)
   const show=()=>fire({
     state,show:tell,hide,warn,note:update,canRest:()=>!inBattle()&&!hasEngagedHostile(),
     regroup:()=>{

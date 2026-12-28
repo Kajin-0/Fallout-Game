@@ -1,6 +1,6 @@
 // II · Trouble at the Den. A Writ follows delivery. A pass to operate
 // the lift is not title to a person. A dispatch junction has two ends.
-import {say,exit,back,close,once,earn,threeDays,choose as act,text,done} from './counter.mjs'
+import {say,exit,back,close,once,earn,DAY,threeDays,choose as act,text,done} from './counter.mjs'
 import {outage,announce} from '../almanac.mjs'
 const fight=label=>({label,fight:true})
 const started=x=>say(text('There’s a dozen flour trucks going east and one headed west. The westbound one has straps and a tin roof, and a man inside trying to kick it off.',
@@ -97,8 +97,8 @@ function yard(x,key,src,id){
     const free=crew(x)
     return say(f['den-end']||!free?'Trix turns the strap under the light. “That slanted tooth. That’s his. The rest of them went to the rollers.”':
       'Trix has already got one driver out of the collar. “You told me not to. He was choking.” The brand on the strap has a slanted tooth.',
-      act(f['den-end']?'Let them light the signal for the families.':'Hold the yard for Trix. Give up the quiet way out.',{'strap-seen':true,'den-held':true},'seen',{issue:'strap'}),
-      !f['den-end']&&act('Tell them to hurry. Leave the yard under fire.',{'strap-seen':true,'den-flight':true},'seen',{issue:'strap',harm:5}),exit('Get cover.'))
+      act(f['den-end']?'Let them light the signal for the families. One day.':'Hold the yard for Trix. Give up the quiet way out. One day.',{'strap-seen':true,'den-held':true},'seen',{minutes:DAY,issue:'strap'}),
+      !f['den-end']&&act('Tell them to hurry. Leave the yard under fire. One day.',{'strap-seen':true,'den-flight':true},'seen',{minutes:DAY,issue:'strap',harm:5}),exit('Get cover.'))
   }
   if(id==='brand-cot')return close('The burnt end of the strap matches a torn one on the ash bucket.')
   if(f['den-end'])return close(f['den-free']?'The foreman has to line up his shoes to count anything now.':'Wax on the crossbar. The brand at each end is still hot.')

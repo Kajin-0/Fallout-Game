@@ -37,11 +37,11 @@ function charges(x,key,src,id){
   if(current(x)>2)return close('Too late. Follow the red channel.')
   if(key==='fuse'){
     const trip=(label,warned)=>{
-      const set={'open-lock':true,warned,alarm:!warned,'second-bell':warned,'clinic-loss':!warned}
+      const set={'open-lock':true,warned,alarm:!warned,'second-bell':warned,signal:!!(warned&&t.kess_drilled),'clinic-loss':!warned}
       return current(x)===2?act(label,set,'blast'):end(x,'B',label,set,'blast')
     }
     return say('The first ring brings a pair of boots to the grating. Somebody upstairs starts a count. “Seven beds, three we’ll have to carry.”',
-      trip('Give them a second bell. Lose surprise.',true),trip('Blow it now. Leave the ward in the line of fire.',false),exit('Wait.'))
+      trip(t.kess_drilled?'Pass the wash signal. Clear the clinic quietly.':'Give them a second bell. Lose surprise.',true),trip('Blow it now. Leave the ward in the line of fire.',false),exit('Wait.'))
   }
   return say('“Put your hand there. Flat. That’s the pump. Say who’s going to own it.”',
     act('The shifts will vote for it. Set the charges.',{holders:'shifts'},'fuse'),
@@ -60,10 +60,10 @@ function wet(x,key,source,id){
     if(f['steam-clear'])return close('The last rail is clear. Keep someone on the bypass.')
     const turn=(label,steam,harm=0)=>act(label,{steam,'steam-clear':true},'after',{harm})
     return say(text('A lane under fire for every live relay. '+lanes+' still fed.',
-      f.warned?'The warning bell cost you surprise.':'The sentry is facing the wrong way.'),
+      f.signal?'A wet rag hangs from the vent. The clinic is empty. No one called the sentry.':f.warned?'The warning bell cost you surprise.':'The sentry is facing the wrong way.'),
       d['wet-hire']&&turn('Take the gunner’s rail.','rail',lanes),
       lanes<4&&turn('Follow the dry lane under the dead repeater.','dry'),
-      turn('Turn the steam on the relay conduits.','copper',f.warned?2:0),
+      turn('Turn the steam on the relay conduits.','copper',f.warned&&!f.signal?2:0),
       !d['wet-hire']&&turn('Scald the gunner.','mercs'),exit('Try to get closer.'))
   }
   if(!(f['steam-clear']||d['wet-hire']))return close('You’d have to walk into the gun. The steam cock is on the near side.')

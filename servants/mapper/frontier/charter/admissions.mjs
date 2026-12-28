@@ -99,8 +99,8 @@ function collection(x,key,source,id){
   if(id==='letters-box')return say(k.returnbox?'An empty bracket. A little motor turns on the other side of the wall.':
     'Somebody drew the hook in chalk. The actual hook has almost pulled out of the wall.',
     !k.returnbox&&act('Ease the brass collection box free.',{'brass-box':true},null,{issue:'returnbox'}),exit())
-  if(f['route-nine'])return close('“No preferred recipient.” Metal sliding carefully against metal. “You left this. Is it a toothbrush?”')
   if(key==='name')return close('“T-09. Address confirmed.” A little buzz. “That was a noise. That is not my name.” The noise comes again.')
+  if(f['route-nine'])return close(t.buzzer_away?'The bell goes on buzzing long after you take your hand off it.':'“No preferred recipient.” Metal sliding carefully against metal. “You left this. Is it a toothbrush?”')
   return say('“Collection, please.” The door with no hinges hums at the bottom. “Collection, please.”',
     k.returnbox&&act(low?'Come. Bring it back here.':'Hang up the box. Offer a collection route back to camp.',{'route-nine':true},'name',{issue:'address'}),
     exit('Check the wall bracket.'))

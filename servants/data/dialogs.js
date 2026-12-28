@@ -1715,6 +1715,7 @@ window.initServantsModule = function initServantsModule() {
           audio.play('skillOk');
           awardXP21(40, 'sharing Connar’s Final Holodisk with Marta Kowalski');
           speakAs('The Ledger   /   Marta Kowalski', 'Marta Kowalski', 'Skirt',
+            window.frontierExit?.charter?(s.kess_lock?'Six years I blamed Sneed’s boys. A laundry punch. Christ. Come help me take them a meal.':'That’s his voice. He clears the three of us. I’d have said someone in the Courtyard, but I didn’t see a sale either.'):
             'That’s… Connar’s voice. Six years I wondered if Sneed’s tunnel boys tipped Security off to save their own skins — and it was an outside Courtyard informant the whole time. Thank you, Thirteen. We needed to hear that.',
             [['“Keep the Stacks together.”', hide, 'good']]);
         }, 'good']);
@@ -1932,6 +1933,7 @@ window.initServantsModule = function initServantsModule() {
         audio.play('skillOk');
         awardXP21(40, 'sharing Connar’s Final Holodisk with Roxy');
         speakAs('The Bell   /   Roxy', 'Roxy', 'Vest',
+          window.frontierExit?.charter?'Marta looked at me like I got him killed. I’d have put money on a Courtyard rat. Listen again. Does he give a name?':
           '…Huh. Six years Marta looked at me like I got Connar killed — and it was some Courtyard rat trading schedules for a day pass. You actually crawled through the Cistern brood for this? Respect, Thirteen.',
           [['“Connar didn’t want you three tearing each other apart.”', hide]]);
       }, 'good']);
@@ -5629,10 +5631,15 @@ window.initServantsModule = function initServantsModule() {
           [['“Stay sharp, Trix.”', hide]]);
       }
       if (id === 'connarFootlocker') {
+        const wash = () => window.frontierExit?.ghost?.(() => {
+          s.kessHeardTape = true;
+          addSolidarity('bell',2);
+          awardXP21(40, 'listening to Connar with Roxy');
+        }) || [];
         if (s.connarLastStandLooted) {
           return show('North Overflow Cistern', "Connar's 2268 Footlocker (Empty)",
             s.tapeOnly?'A bright silver chain goes straight down into the black water. No box in sight.':'Only rusted clips and damp oilcloth remain beside Connar’s chalk tally marks and the sunless skeleton.',
-            [['Step back.', hide]]);
+            [...wash(), ['Step back.', hide]]);
         }
         const livingScorps = ['cisternScorp1', 'cisternScorp2', 'cisternScorp3'].filter(sid => !isNpcDead(sid, 'vcOverflowCistern'));
         const lootConnarLocker = (how) => {
@@ -5675,6 +5682,7 @@ window.initServantsModule = function initServantsModule() {
               }
             }]);
           }
+          opts.push(...wash());
           opts.push(...life.at(id,'The dry recess','Feel along the back of the locker.','A low ledge runs across the back. The front still faces the brood.'));
           opts.push(['Engage the Cistern Radscorpion brood!', () => {
             window.startHostileEncounter('vcOverflowCistern', livingScorps, '*Hiss!*');
@@ -5683,7 +5691,10 @@ window.initServantsModule = function initServantsModule() {
           return show('North Overflow Cistern', "Connar's 2268 Footlocker (Guarded)",
             'The Cistern Brood Bull and its nest-mates are still alive across the iron drainage bridge! Clear the brood first — or try slipping past them quietly.', opts);
         }
-        return lootConnarLocker('clearing the Overflow Cistern and recovering Connar’s 2268 last-stand footlocker');
+        const recover = () => lootConnarLocker('clearing the Overflow Cistern and recovering Connar’s 2268 last-stand footlocker');
+        if(wash().length)return show('North Overflow Cistern', 'Connar’s footlocker','The latch is cold. A lamp hangs beside the wash drum.',
+          [['Open the footlocker.',recover],...wash(),['Leave.',hide]]);
+        return recover();
       }
     }
 

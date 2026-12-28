@@ -142,3 +142,15 @@ for(const left of [1080,1081]){
   verify(x,'D','chief')
 }
 console.log('PASS IV-D withdrawal vs purchase at deadline, no civic authority, three-bid auction with a dead buyer.')
+
+{
+  const x=line()
+  x.t.kess_drilled=true
+  x.click('washback-alarm','Open the flood')
+  x.click('stretcher-steel','shifts will vote','wash signal')
+  const hp=x.s.hp
+  x.click('sluice-stock','steam on the relay')
+  assert(x.f.signal&&x.f.warned&&!x.t.inner_ward_lost)
+  assert.equal(x.s.hp,hp)
+}
+console.log('PASS The practiced second signal saves the clinic without surprise loss.')

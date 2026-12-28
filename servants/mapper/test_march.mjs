@@ -71,3 +71,29 @@ for(const source of ['kess','bex','jora']){
   assert(!park(x.s))
 }
 console.log('PASS broker seat outside ordinary berths. No storing a sold-out partner.')
+
+{
+  const {strip}=await import('./frontier/charter/clockstrip.mjs')
+  const s={bag:{},story:{},companion:{id:'kess',hp:5}}
+  function take(choice,low){
+    const response=strip(s,low)
+    const action=response.answers[choice]
+    s.story[action[1]]=action[2]
+    return response
+  }
+  for(const low of [true,false]){
+    s.bag={};s.story={}
+    take(0,low)
+    assert.match(take(0,low).text,/can’t settle/)
+    take(1,low)
+    assert(s.story.kess_account==='alone'&&!s.story.kess_lock&&!s.story.kess_drilled)
+    s.bag.connarHolotape=1
+    for(let i=0;i<3;i++)take(0,low)
+    assert(s.story.kess_lock)
+    assert.equal(strip(s,low).answers.length,0)
+    s.companion.dead=true
+    assert.equal(strip(s,low),undefined)
+    s.companion.dead=false
+  }
+}
+console.log('PASS A confession without evidence, a late disk, no second practice, both vocabularies.')
