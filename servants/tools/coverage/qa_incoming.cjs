@@ -64,7 +64,7 @@ function encounter(){
   if(playerSkin()!==skin)throw Error('armor');
   const fist=mode.startsWith('fist'),heavy=mode==='rifle'||mode==='shotgun';
   const critical=mode.startsWith('crit')||mode==='ordinary'||heavy||fist;
-  const weapon=fist?null:heavy?(mode==='rifle'?'huntingRifle':'combatShotgun'):critical?'pistol223':'smg10';
+  const weapon=spec.weapon??(fist?null:heavy?(mode==='rifle'?'huntingRifle':'combatShotgun'):critical?'pistol223':'smg10');
   state.appearance=mode==='style'?'B':mode.startsWith('crit')?mode.slice(4):'';
   state.hp=mode==='survive'?70:1;
   state.traits=mode.startsWith('crit')||mode==='overkill'||mode==='fist'?['bloodyMess']:[];
@@ -116,7 +116,8 @@ function encounter(){
   };
  };
 }
-field(async({page,still,save,args})=>{
+module.exports={encounter};
+if(require.main===module)field(async({page,still,save,args})=>{
  const base=args[0]&&JSON.parse(fs.readFileSync(args[0]));
  const {ACTORS='Combat,Metal,Leather,Jacket',DIRS='012345',RATES='25',CASES='live',CAPTURE}=process.env;
  const rows=[];

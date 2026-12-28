@@ -569,7 +569,7 @@ const maleMotion = (() => {
  // original contact direction even if a witness turns later. A prone
  // victim already owns a floor pivot and must never spring upright.
  function settle(t,source){
-  if((!humanFrames[t.skin]&&t.skin!=='Vault13Female')||t.isDog||t.isRat||t.prone||t.ko>0)return;
+  if((!humanFrames[t.skin]&&t.skin!=='Vault13Female'&&!window.fieldMotion?.cityFalls?.(t.skin))||t.isDog||t.isRat||t.prone||t.ko>0)return;
   t.downDir=t.dir??2;
   const dx=source.x-t.x,dy=source.y-t.y;
   t.faceDown=!!(dx||dy)&&counterReaction(true,t.downDir,toward(dx,dy))==='hit2';
