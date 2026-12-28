@@ -156,7 +156,12 @@ function clock(now){
   if(!news.length&&field?.visit.here==='platform'&&now>=active.road.filed+80*A.DAY)settlementFacts(app,field)
   if(news.length){
     if(active.road.events.receipt)live.state.story.trial_tonnes=2
-    if(field)settlementFacts(app,field)
+    if(field){
+      // Publish the road conditions on the same tick as their notice.
+      // Waiting through ration day must agree with saving and returning.
+      roadFacts(app,field)
+      settlementFacts(app,field)
+    }
     C.disposition(app)
     if(!chart.open)flash(news.at(-1)+' · F2 for the road book.')
     checkpoint()
