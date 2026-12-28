@@ -40,7 +40,7 @@ function customers(x,key,source,id){
   return say('“The mother paid.” “The child was with her.” “How much of the air did it use?” Two voices fall silent. A hand comes through the gate, palm up.',
     e.relic&&!e.relicInspected&&t.waterChipsFound&&s.bag.waterChipRelic&&r.at==='vault'&&
       permit('Hand over Lenny’s chip for inspection.','relic'),
-    f['chair-code']&&permit('Give the salesman’s wheelchair code.','lift'),
+    (f['chair-code']||f['plot-number'])&&permit('Give the salesman’s wheelchair code.','lift'),
     permit(low?'Give $3. Breathe.':'Pay the air fee. $3.','fee',{caps:-3}),
     (skill('steal',40)||s.sneak)&&permit('Lift the tools off the hand. [Steal]','quiet'),
     permit('Trap the hand under the rail. Wrench the tool free. Burns for 4 HP.','force',{harm:4}),

@@ -32,6 +32,8 @@ const {auditSpurs,auditRings,auditEntrances}=await import('./test_wayside.mjs')
 auditSpurs(root,reg)
 auditRings(root)
 auditEntrances(root,reg)
+const {auditBackRooms}=await import('./test_backrooms.mjs')
+auditBackRooms(root,reg)
 const postIds=Object.keys(posts)
 for(const k of postIds){
   const m=X.page(decoded,posts[k])

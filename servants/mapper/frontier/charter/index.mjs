@@ -1,3 +1,4 @@
+import {housework} from './housework.mjs'
 import {bypaths} from './bypaths.mjs'
 import {ways} from './ways.mjs'
 import {wayside} from './wayside.mjs'
@@ -36,5 +37,6 @@ export function extend(root,reg){
   wayside(root,reg)
   ways(root,reg)
   bypaths(root,reg,connect)
+  housework(root,reg,connect)
   return root
 }

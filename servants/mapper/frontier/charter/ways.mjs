@@ -29,7 +29,7 @@ export const meetings=[
    ['Salesman','Peasant',820,661,{appearance:'D'}],
    '“No taxes, no stairs. Six feet of the finest climate control the corporation ever put on the market. Never advertise burial. Say retirement.”',
    [['plaque',1034,493,'Bronze plaque','A vacancy light. The two digits have been rubbed away by the end of a cane.'],['empty-box',973,447,low],['ash-chair',1169,467,low]],
-   [['What if I need a chair to get down there?','lift','“One, two, one, two. Call lift. One, two, one, two.” He could be reciting his prayers.',{set:{'plot-number':true}}],
+   [['What if I need a chair to get down there?','lift','“One, two, one, two. Call lift. One, two, one, two.” He could be reciting his prayers.',{set:{'chair-code':true}}],
     ['I want to return a plot.','void','He takes out his hearing aid. You get a good look at the case. It’s full of meal tickets.',{}],
     ['Give me the demonstration.','trial','He lets you lie down while he does the rest of the talk. A decent nap.',{heal:3,minutes:30},able('endurance',6)]]],
  ['kettle','den',118,'homestead',valley,'night','Diet Jet','A yellow glow under a bathtub. The bathtub is leaving.',

@@ -126,6 +126,17 @@ export function auditRings(root){
       assert(Number.isFinite(x.s.hp)&&x.s.hp>0)
       assert.equal(entry(x.session,d),'done')
       for(const response of d.nodes.start.choices.filter(c=>c.apply))assert(preflight(x.session,response.apply))
+      if(id==='priority'){
+        x.at('vault','wicket')
+        const option=x.line('wicket-meter').choices.find(o=>o.label.includes('wheelchair'))
+        assert.equal(!!option,result==='lift')
+        if(option){
+          const cash=x.s.caps
+          assert(apply(x.session,option.apply))
+          assert(x.f.inside&&x.f['v-meter']==='lift'&&!x.k.counterfoil)
+          assert.equal(x.s.caps,cash)
+        }
+      }
       actions++
     }
   }
