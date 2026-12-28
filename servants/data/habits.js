@@ -12,136 +12,136 @@
 
   at('clerk','gifted','twoBeats',{
     when:c=>!c.s.annexAccess&&!c.s.caughtBy?.clerk,
-    ask:'Repeat both dates he just stamped, in reverse order. “Which of us was born tomorrow?”',
-    simple:'“Wrong date.” Read it back to him twice.',discovery:'work detail',
-    line:'That stamp is for the next shift. Sneed’s lot are back on drains at first light. If you want his attention tell him someone’s sent warm water up his drain.'})
+    ask:'Read back both dates he just stamped in reverse order. “You’ve got tomorrow’s date on this — what shift is it for?”',
+    simple:'“Wrong date!” Read the numbers right back at him.',discovery:'work detail',
+    line:'That’s for the early shift. Old Sneed’s drain crew goes back on at first light. If you want him to pay attention, tell him warm water’s backing up into his drain.'})
   add('fitter',[{id:'warmLine',when:c=>clinic(c)&&c.d.twoBeats,minutes:10,set:{gaugeSeen:true},
-    ask:'“Your people get hot water on the way back up. Any call for that in a drain?”',
-    line:'That’s what he told you? Someone’s reversed the feed. Come over here, I’ll draw you a picture. Look for this little valve under the rinse tank.'}])
+    ask:'“Lindner’s ledger shows hot water backing up out of your drain. Isn’t that backwards?”',
+    line:'He actually logged that? Someone reversed the feed valve! Come here, I’ll sketch it out — look for a small shutoff valve under the clinic rinse tank.'}])
   at('dtCitizen2','gifted','mirrorType',{
     quest:'bed',when:c=>bed(c)&&c.d.bedTerms&&!c.d.brickRefused,
-    ask:'Read the backwards type on her lap. “There’s a room in the rent. Who’s living in it?”',
-    simple:'Read through the paper. “Her bed. You pay for it.”',
+    ask:'Read the ink bleed through the back of her rent slip. “You’re already paying rent on a spare room. Who’s using it?”',
+    simple:'Read the back of her paper. “You got a spare room. Let Edie sleep there.”',
     rep:{vaultCity:-2,stacks:1},xp:60,reason:'finding the room on the back of the rent slip',
     apply:c=>{c.d.pegHeld=0},
-    line:'My son uses it for his pigeons. She can have it. What am I supposed to tell a little boy about the rights of a grown woman?'})
+    line:'My boy keeps his pigeons in there! Fine — Edie can have it. What am I supposed to tell a child about grown women needing housing?'})
   at('followersMedic','goodNatured','nightSit',{
     when:c=>clinic(c)&&c.rep('followers')>-3&&!c.s.caughtBy?.followersMedic,
     minutes:100,set:{gaugeSeen:true,linDrain:true},rep:{followers:1},
-    ask:'“Go close your eyes. I’ll sit with him and call when the rinse light comes on.” A hundred minutes.',
-    simple:'“Sleep. I sit with him.” Stay a hundred minutes.',
-    line:'Still no light? The gauge is against the peg. I don’t think that tank has emptied once since we set him down.'})
+    ask:'“Go catch some sleep. I’ll sit with your patient and wake you if the Auto-Doc rinse light comes on.” (100 minutes)',
+    simple:'“You sleep. I watch sick man.” (100 minutes)',
+    line:'Still no rinse light? Look — the pressure gauge is pinned against the stop. That tank hasn’t drained once since we set him on the cot.'})
   at('barCaravan1','goodNatured','footCloth',{
     quest:'soles',when:c=>!c.q.soles&&(c.d.evens||c.d.spikes||c.d.woodenFoot)&&!c.dead('barPatron1'),
     cost:4,rep:{stacks:1,caravan:1},xp:35,reason:'making both pairs of boots last',
-    ask:'“Four for a set of soles. He keeps his boots. You get yours sewn in the morning.”',
-    simple:'“Four to fix both. Nobody barefoot.”',
-    line:'That’s my brother at the door. You thought I wanted to walk home without him? Give me the four.'})
+    ask:'“Here’s four caps for spare boot soles. Let your friend keep his boots, and get yours resoled in the morning.”',
+    simple:'“Four caps to fix both boots. Nobody goes barefoot.”',
+    line:'That’s my brother standing by the door. You really think I wanted to hike home without him? Hand over the four caps.'})
 
   at('sump','smallFrame','insidePipe',{
     quest:'grate',when:work,set:{conduitOpened:true},minutes:30,xp:60,reason:'pulling the cotter from inside the drain',
-    ask:'Get both shoulders through the inspection ring. Work the pin out with your teeth. Half an hour.',
-    simple:'Climb inside. Bite the pin out.',
-    line:'The pin tastes better than the pipe. You can get a boot behind the grate now. Somewhere below you a man clears his throat.'})
+    ask:'Squeeze both shoulders through the narrow inspection ring and pull the cotter pin loose with your teeth. (30 minutes)',
+    simple:'Squeeze inside the pipe and bite the pin loose.',
+    line:'The rusty pin tastes better than the drain water. Now you can kick the grate free — and somewhere down in the dark, a man clears his throat.'})
   at('caravanMira','smallFrame','counterbag',{
     quest:'lift',when:freight,minutes:15,rep:{caravan:-1},
-    ask:'“They won’t let you put a person on the beam. I’ll fit in the bag.” Weigh yourself with the cargo.',
-    simple:'“I fit.” Climb into the sack.',
-    line:'Thirty pounds left over. Three paving stones. The scale man says you’re barred for life. He wants to know how to spell it.'})
+    ask:'“They won’t let a person stand on the scale, so I’ll curl up inside a freight sack and balance the cargo myself.”',
+    simple:'“I’m small, I fit in the sack.” Climb in.',
+    line:'Thirty pounds off — three paving stones hidden in the load. The weigh-man says you’re banned for life, once he figures out how to spell your name.'})
   at('valerieMech','skilled','apprentice',{
     when:c=>!c.s.valerieTrust,minutes:105,set:{valerieTrust:true},xp:45,reason:'earning bench space',
-    ask:'“I can pack bearings, plumb a still and cut a new thread. Put down whatever you want done.”',
-    simple:'“Know lots. Show me rest.” Work an hour and three quarters.',
-    line:'There’s some profit in teaching a man who knows when to shut up. Wash those hands. We’ll use the clean bench.'})
+    ask:'“I can pack bearings, solder a line, and cut fresh pipe threads. Point me at whatever jobs are backed up.” (105 minutes)',
+    simple:'“I’m handy. Let me work your bench.” (105 minutes)',
+    line:'It’s actually worth teaching someone who knows when to listen and work. Wash up — I’ll let you use the clean bench.'})
   at('fitter','skilled','reliefList',{
     when:c=>live(c)&&!(c.s.coatClaim||c.s.caughtBy?.fitter)&&c.s.tomaSaved&&c.s.tomaSpokeStacks,
     minutes:120,caps:10,set:{coatClaim:'relief'},bargain:'pay',
-    ask:'“Keep Toma’s coat for the next man. I can cover both your jobs for ten caps.” Two hours.',
-    simple:'“Keep coat. Ten for both jobs.” Two hours.',
-    line:'He can cover the pumps. I’ll have you on the socks and the teeth. I boil them in separate pots.'})
+    ask:'“Keep Toma’s spare coat for the next servant who needs it. I can cover both your maintenance shifts for ten caps.” (2 hours)',
+    simple:'“Keep the coat. Ten caps and I do both jobs.” (2 hours)',
+    line:'Toma can watch the pumps while you handle the laundry repairs and gear teeth. Don’t worry — I boil them in separate pots.'})
 
   at('redGambler','fastShot','cupCatch',{
     when:c=>!c.s.redCaught&&!c.s.redHighStakes,set:{redCaught:true},rep:{caravan:-1},later:'underCup',
-    ask:'Snatch the cup away before he can close his fist over it. Let the table see what drops.',
-    simple:'Take cup. Fast.',
-    line:'A little cube rolls off his cuff. He sweeps the stakes onto the floor. You’ve ruined a very profitable evening for half this room.'})
+    ask:'Snatch his dice cup off the table before he can palm the loaded die, exposing it to the room.',
+    simple:'Grab his dice cup real fast!',
+    line:'A loaded die tumbles right out of his sleeve. Red curses and sweeps the pot onto the floor — you just ruined a profitable evening for half the bar.'})
   news.set('underCup',{where:'vcSpittoon',after:80,return:true,unless:c=>c.dead('redGambler'),
-    note:'The new rule is sleeves up. Red is playing in his undershirt and winning just as often.'})
+    note:'New house rule: sleeves rolled up. Red’s playing in his undershirt and still winning just as often.'})
   at('pitPromoter','fastShot','shortBell',{
     when:c=>!c.s.pitRank,minutes:25,caps:3,rep:{caravan:-1},
-    ask:'“Three caps says I can catch your boy jumping the bell.” Watch the sparring for twenty-five minutes.',
-    simple:'“Three. I see him start.” Watch.',
-    line:'That was my boy, all right. That was also my bell. Think very carefully before you open your mouth tomorrow night.'})
+    ask:'“Three caps says I can catch your fighter jumping the bell before you even strike it.” Watch the sparring. (25 minutes)',
+    simple:'“Bet three caps I spot your guy cheating the bell.”',
+    line:'Yeah, that was my fighter — and my bell. Here’s three caps. Think carefully before you shoot your mouth off tomorrow night.'})
 
   at('tunnelLurker','heavyHanded','threadDent',{
     when:c=>!c.s.griggsPacified&&!c.s.tunnelCacheLooted,heat:1,set:{griggsPacified:true},xp:40,
     reason:'letting the bulkhead do the talking',
-    ask:'Drive the bent bolt flush with one blow. “We could settle up in repairs.”',
-    simple:'Flatten the bolt. “We square?”',
-    line:'I got another bolt in the same condition. On second thought it might be holding up the ceiling. We’re square. Watch the wire.'})
+    ask:'Smash a bent bulkhead bolt flush with one bare-handed strike. “Want to settle this quietly, or in repairs?”',
+    simple:'Hammer the steel bolt flat with your fist. “We even?”',
+    line:'I’ve got another bolt bent like that — wait, no, that one’s holding up the ceiling. All right, we’re square. Just watch the tripwire.'})
   at('caravanMira','heavyHanded','underBed',{
     quest:'lift',when:freight,minutes:25,rep:{caravan:-2},later:'newAxle',
-    ask:'Knock out the wagon pin with the flat of your hand. Let the sacks roll out.',
-    simple:'Hit the pin. Let go.',
-    line:'Thirty pounds of road brick, all right. Now we’ve got to get a wagon off a pair of good wheels. What do you know about lifting?'})
+    ask:'Strike the wagon lock-pin loose with the heel of your palm so the rigged sacks spill right out.',
+    simple:'Slam the wagon pin out and dump the sacks.',
+    line:'Thirty pounds of hidden road stones, plain as day. Of course, now we have to lift a wagon bed back onto its axle. Hope you’re good at heavy lifting.'})
   news.set('newAxle',{where:'outerCourtyard',after:200,return:true,unless:c=>c.dead('caravanMira'),
-    note:'The teamsters have put a hoop over the wagon pin to keep people from helping.'})
+    note:'The caravan drivers welded a safety hoop over the wagon pin so nobody else can knock it loose.'})
   at('prisonerJora','finesse','fineCatch',{
     when:c=>free(c)&&!c.d.bootknife,
-    ask:'Slide your thumbnail along the loose roller. Show her where to wedge the buckle.',
-    simple:'“There.” Point out the nick.',
-    line:'I can get the pin off my boot through that. You catch the roller when it kicks. Just make sure he isn’t looking.'})
+    ask:'Run your thumb along the shutter track and show her the exact worn notch where her buckle can wedge the roller.',
+    simple:'Point to the worn groove. “Put your buckle right there.”',
+    line:'I can jam my boot pin straight into that notch. You grab the roller when it pops — just make sure Barkus isn’t watching.'})
   at('vault8WaterChips','finesse','unspool',{
     when:c=>!c.s.waterChipsFound&&c.d.shipNoise,
-    ask:'Wind the intact seal round your finger without creasing it. Lift one chip and close up.',
-    simple:'Unwind the wax. One chip. Shut.',
+    ask:'Carefully peel the inventory seal without creasing it, take one Water Chip, and reseal the crate cleanly. (50 minutes)',
+    simple:'Peel the seal gentle. Take one chip. Seal it back up.',
     minutes:50,set:{waterChipsFound:true},give:{waterChipRelic:1},xp:35,reason:'peeling a warehouse seal',
-    line:'One socket full of dust. You fit the strip back along the pale line it left. The little wheel reads 409 again.'})
+    line:'One dusty socket emptied, and the strip goes right back down along its faint mark. The crate counter ticks back to 409.'})
 
   at('fitter','oneHander','freeHand',{
     when:c=>live(c)&&clinic(c),
-    ask:'Work his drain key with your good hand while he holds the lantern. “Isn’t there another valve?”',
-    simple:'“Turn and listen.” One hand.',
+    ask:'Turn his heavy drain wrench with one hand while he holds the lantern. “Isn’t there a second valve on this line?”',
+    simple:'“Turn and listen — there’s another valve, right?”',
     minutes:15,set:{gaugeSeen:true},discovery:'rinse',
-    line:'Under the tub in the Courtyard. You could turn this one till your arm came off. Somebody’s got to free it at the other end.'})
+    line:'Right under the clinic rinse tub in the Courtyard. You could crank this end all day and get nowhere until someone opens the other side.'})
   at('tunnelCache','oneHander','steadyLatch',{
     when:c=>c.s.griggsPacified&&!c.s.tunnelTrapDisarmed&&!c.s.tunnelCacheLooted,
     roll:['traps',36],minutes:15,xp:40,set:{tunnelTrapDisarmed:true},reason:'palming the spring in the crate',
-    ask:'Cup the spring in your palm. Ease the latch through with the same thumb.',
-    simple:'Hold it in one hand. Slow.',
-    line:'The primer marks a little blue circle in your palm. You can put the lid down now.',
-    fail:{minutes:15,heat:1,line:'It snaps against the wall and hangs there, cocked. You can hear someone coming to see what the noise was.'}})
+    ask:'Cup the trap spring steady in one palm and slide the latch clear with your thumb.',
+    simple:'Hold the spring steady in one hand and undo it slow.',
+    line:'The firing pin leaves a cold blue ring pressed into your palm, then goes slack. Safe to open now.',
+    fail:{minutes:15,heat:1,line:'The spring snaps against the wall and stays cocked. Footsteps echo nearby — somebody heard the clatter.'}})
 
   at('dornBounty','kamikaze','frontTeeth',{
     quest:'hunter',when:c=>c.s.joraFreed&&!c.s.dornResolved&&!c.dead('prisonerJora','vcDowntown'),
-    ask:'Pull up a stool between his knees. “You can’t swing that thing without hitting the bar.”',
-    simple:'Put your face against his. “Try.”',
+    ask:'Pull a barstool right up between his knees. “Go ahead and draw that gun — you can’t swing the barrel in here without hitting the counter.”',
+    simple:'Shove your face right up to his. “Go on, try me!”',
     heat:2,rep:{caravan:-1},set:{dornResolved:'withdrawn'},apply:c=>c.api.refresh(),
     xp:70,reason:'crowding a bounty hunter off the job',
-    line:'Jesus, you can have the contract. I’m making a cup of coffee. You want to sit on my shoulders while I do that?'})
+    line:'Jesus Christ, take the warrant! I’m just trying to drink my coffee — you want to climb onto my shoulders while I do that?'})
   at('ridgeTrailProp','kamikaze','ridgeRace',{
     when:c=>!c.s.ridgeTracked,minutes:15,heat:2,set:{ridgeTracked:true,ridgeDiscovered:true},xp:25,
     reason:'drawing out the ridge sentries',
-    ask:'Walk straight across the skyline. Watch where the glints come from.',
-    simple:'Step out. Count the lights.',
-    line:'One flash on either side of the gulch. The field set below you is repeating the description of a lunatic.'})
+    ask:'Stride right out across the open ridgeline and watch where the scope glints answer from.',
+    simple:'Walk straight out on the ridge and count the flashes.',
+    line:'Two lens flashes spark from opposite sides of the gulch. Below you, a crackly field radio starts relaying the description of a lunatic.'})
 
   at('probateCrimeScene','bloodyMess','rinsePattern',{
     when:c=>c.s.murderStage===1&&!c.s.murderOutcome&&!c.s.murderClues?.autopsy,
-    ask:'Count the missing drops. You know how far this sort of thing usually goes.',
-    simple:'“Where’s the rest?” Check the hedge.',
+    ask:'Study the missing blood splatter — you know how far an arterial wound should spray.',
+    simple:'“Where’s the rest of the blood?” Check the hedge.',
     apply:c=>{(c.s.murderClues??={}).autopsy=true},xp:25,reason:'noticing the clean hedge',
-    line:'No blood on the leaves. None on his soles. Someone cut a dead man to make him look dead.'})
+    line:'No spray on the hedge leaves, and nothing on his boot soles. Someone cut Guthrie after he was already dead to stage the murder.'})
   at('stServant2','bloodyMess','secondShift',{
     when:c=>bed(c)&&!c.dead('followersMedic','outerCourtyard'),
-    ask:'“There’s piecework in the cold room. I can show you which pieces go together.”',
-    simple:'“I match. You sew.” Work until supper’s cold.',
+    ask:'“Dr. Lin needs someone to sew up bodies in the clinic morgue. I know enough anatomy to show you how it’s done.”',
+    simple:'“Clinic needs stitches on dead folks. I show you how.”',
     quest:'bed',minutes:160,rep:{followers:-1},xp:60,reason:'getting Edie a job on late shift',
     apply:c=>{c.d.pegHeld=0},
-    line:'I’ll do it. When the children ask I’m still making dolls. Would you see to it the doctor stops telling them how good I am?'})
+    line:'I’ll take the work. If the kids ask, I’ll tell them I’m still mending dolls. Just ask Dr. Lin to stop praising my stitches in front of them.'})
 
   greetings.push((c,id)=>{
-    if(id==='followersMedic'&&c.q.bed==='secondShift')return 'Edie’s got the best stitch in the house. Leave the demonstrations to her.'
-    if(id==='clerk'&&c.d.twoBeats)return 'You read those in order this time, understand?'
+    if(id==='followersMedic'&&c.q.bed==='secondShift')return 'Edie’s got the neatest stitches in the Courtyard. Leave the demonstrations to her.';
+    if(id==='clerk'&&c.d.twoBeats)return 'Next time you read my dates back, read them in the proper order.';
   })
 })(window.DistrictLife);

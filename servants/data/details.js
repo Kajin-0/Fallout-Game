@@ -17,7 +17,7 @@
     places.set(zone,district)
   }
   at('vcMaintenance',[
-    ['mend','machine',326,420,63,36,'bench motor','A vise holds the motor while the vise on the other bench waits for a motor.',['repair',37,'The motor has walked one clamp loose. The spindle will chatter. Valerie ought to hear about it.'],'*'],
+    ['mend','machine',326,420,63,36,'bench motor','A heavy vise clamps this motor down while the vise on the next bench sits empty.',['repair',37,'The motor has vibrated one mounting clamp loose — the spindle is going to chatter. Valerie ought to hear about it.'],'*'],
     ['vise','furniture',392,420,46,46,'bench vise','Little crescents of soft lead keep the jaws from marking a barrel.',['smallGuns',50,'A messenger’s cut-down carbine would fit between those pads. The long vise is on the other bench.']],
     ['vent','architecture',342,353,44,51,'inspection port','Somebody’s used the condensation to practice a capital V.'],
     ['rackLight','machine',675,224,78,14,'bench light','The bulb at this bench hums a note higher than its mate.'],
@@ -40,7 +40,7 @@
     ['mailSlot','quest',364,228,37,33,'boarded window','The bottom board lifts from the inside.'],
     ['stoop','architecture',479,249,32,67,'sheet metal door','An old bed spring pulls it shut.'],
     ['bundles','container',324,287,62,36,'stacked boxes','Two of the boxes are nailed to the pavement. Saves arguing about how far the line goes.'],
-    ['lash','quest',386,301,54,35,'pair of rusty drums','A wet ring under the left drum. The right one rattles. Ask the cook what’s in it.',['PE',6,'The right drum rattles when the cook steps away. There’s a short chain tied to the bung.'],'+'],
+    ['lash','quest',386,301,54,35,'pair of rusty drums','A wet ring marks the left drum, while the empty right one rattles oddly. Ask Marta what it’s for.',['PE',6,'The empty right drum rattles whenever Marta steps away — someone tied a short signal chain to the lid.'],'+'],
     ['hinges','damage',254,118,104,36,'patched roof','Someone hammered a stop sign flat and laid it face down.'],
     ['cisternPipe','machine',857,129,38,76,'ventilator','Two turns and a dry scrape, two turns and a dry scrape.',['repair',32,'The fan runs off a little belt. The heavier vibration is coming from below the road.'],'c'],
     ['scanner','machine',1504,314,46,48,'door junction','The new cable is marked IN. Both ends.'],
@@ -51,10 +51,10 @@
     ['sacks','container',132,521,50,37,'open packing case','The nails have been pulled straight and saved in one corner.'],
     ['warmth','remains',66,536,50,34,'stove parts','What’s left of a good stove. Fire still smells of shoe leather.'],
     ['market','architecture',225,402,77,30,'lean-to','The rear wall of the shop is also the front wall of the house.'],
-    ['dies','machine',1303,427,46,27,'floodlight','A blind eye in a wire cage.',['sneak',38,'Both lamps point at the same square. Vance can’t see past his own light at night.'],'*']
+    ['dies','machine',1303,427,46,27,'floodlight','A caged yard floodlight glaring down at the dirt.',['sneak',38,'Both floodlights are aimed at the exact same patch of dirt — Vance can’t see past his own glare at night.'],'*']
   ])
   at('processingAnnex',[
-    ['manifest','quest',768,271,47,25,'open folder','Little black marks in groups of five down the margin.',['IN',6,'The batch count skips over an entire shift. The clerk at the gate might know whose.'],'*'],
+    ['manifest','quest',768,271,47,25,'open folder','Neat black tally marks grouped in fives down the margin.',['IN',6,'The shift log completely skips the cleaning crew’s hours. Clerk Lindner at the gate might answer for it.'],'*'],
     ['rake','furniture',775,227,30,25,'desk chair','An expensive chair with the springs removed.'],
     ['angle','furniture',848,221,46,56,'gooseneck lamp','A band of clean metal where the clerk takes off a ring and hangs it on the arm.'],
     ['inTray','humor',600,231,33,28,'stack of files','On the top sheet somebody’s stamped URGENT in a rather antique hand.'],
@@ -68,7 +68,7 @@
   ])
   at('outerCourtyard',[
     ['berth','furniture',330,323,64,34,'first cot','The blankets are warm at both ends. They sleep two to a bed.',null,null,'barracks'],
-    ['wool','quest',414,300,59,29,'center cot','A fresh patch on the pillow. There’s blood coming through. The medic ought to know.',['firstAid',37,'The cloth is wet with red, frothy blood. This man should be sitting up. Tell the medic.'],'+','barracks'],
+    ['wool','quest',414,300,59,29,'center cot','Fresh red stains soak through the pillow. Dr. Lin ought to know.',['firstAid',37,'Bright, frothy blood on the pillow — this servant needs to be propped upright. Tell Dr. Lin.'],'+','barracks'],
     ['ration','container',369,365,33,23,'flour box','The white crust has been licked out of every seam.',null,null,'barracks'],
     ['awningBed','furniture',626,337,36,63,'barracks shelves','Full above shoulder level. A small child might think there was nothing to eat.',null,null,'barracks'],
     ['fans','machine',437,219,33,23,'exhaust fan','A little gray ribbon hangs quite still in the grate.',null,null,'barracks'],
@@ -83,7 +83,7 @@
     ['bean','container',775,758,60,44,'grocer’s crate','Mixed beans. The bag has an uncharitable estimate of the number of stones.'],
     ['hawk','remains',400,507,52,34,'crushed barrel','A lizard got in through the bung. Only the skin came back out.',null,null,'barracks'],
     ['sight','architecture',1388,613,85,29,'gate arch','Clearance for two heads and a load of hides. A water tower would be a tight fit.'],
-    ['pin','quest',910,715,44,24,'hitching rail','A fresh pin is already bent. There are two sets of prints at this end.',['outdoorsman',38,'A pair of split hooves, one turned out. Mira’s last team pulled to the left.'],'*'],
+    ['pin','quest',910,715,44,24,'hitching rail','A fresh hitch pin is already bent sideways, with two sets of hoofprints dug in here.',['outdoorsman',38,'Uneven brahmin tracks — Mira’s last loaded wagon was pulling heavily to the left.'],'*'],
     ['shine','humor',996,598,21,57,'lit post','A man’s wages for a week to light a square foot of desert at noon.'],
     ['pallet','furniture',847,740,47,23,'pallet','Somebody’s laid a dry seat above the ants.']
   ])
@@ -91,7 +91,7 @@
     ['stew','furniture',666,331,51,28,'supper table','Six plates, two cups. They must expect company.'],
     ['stool','humor',649,378,58,21,'bench','There’s room for three on the bench. Four if the cook’s had a bad week.'],
     ['lantern','machine',716,310,20,35,'oil lamp','A blue flame hangs off one end of the wick.',['PE',7,'The flame bends toward the hatch even when the wind shifts. There’s a draft below.'],'c'],
-    ['fire','quest',787,384,45,52,'cookfire','There’s a little bowl in the coals, just where a man lying down could reach it.',['doctor',31,'Willow bark. The contents have boiled down to a thick brown scum. Toma shouldn’t drink that much.'],'*'],
+    ['fire','quest',787,384,45,52,'cookfire','A tin bowl of bitter tea sits right in the coals where an injured man can reach it.',['doctor',31,'Over-steeped willow bark boiled down to harsh brown sludge — Toma shouldn’t be drinking this.'],'*'],
     ['handPrint','sign',824,197,23,33,'piece of washing','A square of white by the back door. The handprint is in blue.',['IN',-3,'Big blue hand. Same on the other house. Show the man who paints.'],'c'],
     ['draw','container',787,241,24,36,'stone jug','Weighs next to nothing. There’s a wet cork floating in the bottom.'],
     ['dust','damage',737,136,55,39,'open rafters','Several good sheets have been moved to the part over the beds.'],
@@ -110,7 +110,7 @@
     ['rags','container',1009,817,112,43,'broken crates','The slats have been sorted into kindling and things just big enough to build a smaller crate.']
   ])
   at('maintenanceTunnels',[
-    ['tally','sign',308,191,37,44,'chalk strokes','Five strokes, then four, then three. Something here is getting shorter.',['PE',7,'The chalk is fresh at the tips. Somebody keeps crossing off trips to the cistern. Ask the runner.'],'*'],
+    ['tally','sign',308,191,37,44,'chalk strokes','Five chalk marks, then four, then three — a countdown getting shorter.',['PE',7,'Fresh chalk dust at the tips — someone’s been crossing off supply runs to the cistern. Ask Trix.'],'*'],
     ['filing','container',349,310,44,30,'salt-stained box','The label is good for a thousand years. The wood has about an hour.'],
     ['plan','furniture',557,204,65,25,'folding table','A ruler is nailed down along one edge. A run of blue pencil ends at the six-inch mark.'],
     ['duct','architecture',809,246,20,63,'support bracket','The bracket goes right through both pipes. It was here first.'],
@@ -128,7 +128,7 @@
   at('vcDowntown',[
     ['lower','furniture',1047,351,64,30,'bottom bunk','The man on the bottom has the use of a whole book. It’s leveling the bed.',null,null,'corrections'],
     ['upper','furniture',1040,292,62,29,'top bunk','A shallow hollow where the rifle goes.',null,null,'corrections'],
-    ['cot','quest',478,302,56,29,'detention cot','A rolled hem and a line of loose stitches the length of an arm.',['PE',6,'The missing thread runs under the lip of the door. It ends in a loop just big enough for a key. Tell Della.'],'*','corrections'],
+    ['cot','quest',478,302,56,29,'detention cot','A frayed blanket hem with an arm’s length of thread pulled loose.',['PE',6,'The loose thread snakes under the cell door and ends in a loop just wide enough to snare a key. Tell Della.'],'*','corrections'],
     ['flap','architecture',694,207,33,22,'meal slot','The bolts are on the wrong side to keep the food out.',null,null,'corrections'],
     ['grounder','machine',611,341,18,32,'field control','The switch makes a faint ticking sound.',['energyWeapons',32,'A leaky ground. The switch would give you a nasty burn even with the barrier down.'],null,'corrections'],
     ['retained','container',855,377,44,46,'evidence file','The drawers are stamped with the names of months. Two Julys, no December.',null,null,'corrections'],
@@ -139,7 +139,7 @@
     ['stele','architecture',1370,277,29,93,'retaining wall','The wall follows the cliff. The cliff appears to have had some work done.'],
     ['spit','humor',159,322,19,43,'street lamp','No place to sit. Excellent lighting to appreciate that fact by.'],
     ['summer','machine',1628,694,71,36,'air intake','Hot air comes out of the service shop in short bursts.',['repair',33,'Somebody’s testing a load on a bench motor. Three last strains before it cuts.'],'c'],
-    ['palm','quest',446,827,55,37,'trimmed hedge','Sprigs on the wrong side of the hedge catch at a shred of gray broadcloth.',['outdoorsman',37,'The mud is on top of the cut stems. A heavy load went by here after the morning trim. Ask Rook.'],'*'],
+    ['palm','quest',446,827,55,37,'trimmed hedge','Broken twigs on the far side of the hedge snag a shred of gray broadcloth.',['outdoorsman',37,'Heavy cart mud crushed right onto freshly trimmed stems — a heavy load crossed here after dawn. Ask Deputy Rook.'],'*'],
     ['razor','remains',398,626,39,22,'road drain','A clump of short gray hair, a button and half a pigeon.'],
     ['coupon','sign',927,1082,46,23,'tree plaque','“Presented in lieu of flowers.”'],
     ['ledge','damage',2011,742,34,41,'wall joint','Cracked from the bottom up. Somebody filled it with plaster and drew the crack back on.'],
@@ -156,7 +156,7 @@
     ['washTub','humor',863,479,56,22,'stone steps','If you don’t own good boots you can always go up on your knees.'],
     ['equal','furniture',69,501,49,33,'single bench','A name cut into the seat and very carefully filled with cement.'],
     ['two','furniture',1529,821,57,33,'bench by the road','Somebody’s left a warm place on the far end.'],
-    ['block','quest',1351,725,61,32,'bench by the shade','Under the seat, a page of sums in chalk. Somebody’s been studying for the examination.',['IN',6,'All the answers depend on the same number. The examiner might like to know who’s been teaching on this bench.'],'*'],
+    ['block','quest',1351,725,61,32,'bench by the shade','Tucked under the bench is a chalked sheet of Citizenship Test study notes.',['IN',6,'Every single answer relies on the same outdated formula. The Citizenship examiner might want to know who’s selling crib sheets here.'],'*'],
     ['skirt','quest',732,482,52,30,'planter wall','A muddy boot mark. Tall enough for someone to watch through the door.',['PE',7,'Not a boot. Two square marks where a ladder stood. You could see clear through a window from up there.']],
     ['litter','remains',343,509,32,17,'grating','Dried petals, brown paper, stems still tied with a bow.'],
     ['meet','sign',535,258,25,38,'utility stencil','Faint lettering along the pipe. The first three divisions had other names.'],
@@ -185,10 +185,10 @@
     ['money','machine',380,412,39,28,'cash register','An old price key has been filed down to fit a nail.',['steal',36,'The little drawer opens separately. That’s the boy’s money. The key’s on a string by the shelf.'],'c'],
     ['bells','sign',986,221,53,36,'red and white ad','Someone’s crossed out “medicinal.”'],
     ['redSun','sign',1109,234,41,27,'beer placard','Two colors of beer. Same picture of the woman.'],
-    ['ad','sign',1055,267,45,33,'distillery sign','The name is familiar. The address is under several feet of rock.',['barter',40,'The town on that label never shipped by rail. Ask Curtis why the freight is so high.'],'*'],
+    ['ad','sign',1055,267,45,33,'distillery sign','A familiar whiskey label — though the distillery’s town is buried under tons of rubble.',['barter',40,'That town never even had a rail line. Ask Curtis why he’s charging railroad freight on his bottles.'],'*'],
     ['arc','architecture',837,156,64,15,'ceiling beam','This beam once had a door swinging on it. The hinges are on the top.'],
     ['cup','remains',944,707,67,19,'bottom of a glass','The last of a cigarette floating on a finger of rye.'],
-    ['nail','quest',815,508,28,25,'chair back','A small nick in the top rail every inch or so.',['gambling',32,'Same spacing as the cards on the far table. A man here could call a hand to Red without saying a word.'],'*'],
+    ['nail','quest',815,508,28,25,'chair back','Tiny, deliberate notches scratched every inch along the wooden chair rail.',['gambling',32,'The notches line up with the card table across the room — a spotter here could signal hands to Red silently.'],'*'],
     ['backbar','furniture',714,288,65,29,'end of the bar','Two cloudy rings, one bright ring. The middle man drank out of a tin cup.'],
     ['date','humor',900,217,14,22,'yellow lamp','Everybody under it looks at least a drink better.'],
     ['stash','container',669,459,37,53,'sealed case','Something in here is beginning to ferment. The nails are on their way out.'],
@@ -200,7 +200,7 @@
     ['leftBed','furniture',308,433,68,31,'empty gurney','Only the linen has been discharged.'],
     ['vials','container',263,367,53,38,'cabinet under the sink','A smell of menthol comes out through the keyhole.'],
     ['mix','machine',340,329,47,48,'dressing trolley','The rollers are still squeezing last night’s wash.',['firstAid',38,'No red coming through. The hard part is getting the antiseptic out again.']],
-    ['dosimeter','machine',577,171,46,26,'green monitor','There are three little peaks on the screen and a long empty valley.',['doctor',37,'One patient skipped a breath. Troy’s recording might show why.'],'*'],
+    ['dosimeter','machine',577,171,46,26,'green monitor','Three sharp blips scroll across the screen, followed by a long flat silence.',['doctor',37,'This patient is stopping breathing between cycles. Dr. Troy’s monitor log might explain why.'],'*'],
     ['dewar','container',647,203,33,52,'oxygen tanks','You could get a good breath and a bad back off these.'],
     ['glove','furniture',716,247,46,38,'instrument table','All the handles point left.'],
     ['loose','humor',901,246,20,21,'round clock','Ten minutes slow on the side where they pay by the hour.'],
@@ -230,7 +230,7 @@
     ['tooth','remains',1124,314,49,27,'rubble','A jaw like a pair of shears. Half the joint is still buried.']
   ])
   at('vcPerimeterRidge',[
-    ['coldAsh','quest',251,318,84,39,'fire ring','The ash is cold. A pair of half-melted glass plugs lies in it.',['energyWeapons',31,'Insulators for a field laser. One is etched with an eagle. Ask the man on the ridge.'],'*'],
+    ['coldAsh','quest',251,318,84,39,'fire ring','Cold campfire ash hiding a pair of half-melted ceramic plugs.',['energyWeapons',31,'Field-laser power insulators — and one is stamped with an Enclave eagle. Ask Scout Torrence on the ridge.'],'*'],
     ['stand','furniture',404,303,53,33,'sandbag seat','A long way to carry sand for a better view of sand.'],
     ['foot','container',387,268,24,22,'patrol box','Three locks and a hole a man could put his hand through.',['lockpick',35,'Those locks keep the top on. The bottom slides out toward the cliff.']],
     ['satellite','machine',1132,127,64,82,'relay dish','The face is pitted but it turns smoothly.',['science',39,'Very little sweep. It’s talking to the nearest hilltop rather than anything in orbit.'],'c'],

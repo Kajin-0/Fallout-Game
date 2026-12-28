@@ -6,39 +6,39 @@
   const before=c=>!c.s.patronCharterFound && !c.bag.patronCharter;
   const charter={quest:'drawer',when:before,set:{patronCharterFound:true},give:{patronCharter:1},
     xp:80,reason:'recovering the estate charter'};
-  const objection=' No Vault 8 witness, no second sale of a vault-born subject. Article IV. Keep it for the floor.';
+  const objection=' Article IV of Vault City’s charter: without a Vault 8 witness on record, no Vault-born person can be resold at auction. Keep this for the Council hearing.';
   add('patronRegistry',[
     {...charter,id:'brassFace',stat:['LK',8],heat:1,crime:'burglary',
-      ask:'Try the bent coin in the coin return. It looks about the size of a drawer slug.',
-      simple:'Push the bad penny back in.',
-      line:'It is a drawer slug. The bell rings and the ribbon comes loose in your hand.'+objection},
+      ask:'Jam a bent cap into the registry terminal’s coin return to trip the drawer release.',
+      simple:'Shove bent cap into slot.',
+      line:'It triggers the drawer latch with a sharp chime, and Calloway’s ribbon-tied charter slides right into your hand.'+objection},
     {...charter,id:'badNumber',onlyLow:true,minutes:35,
-      ask:'“Nine. Mine.” Sit on the floor and call your number till the machine calls it back.',
-      line:'It takes thirty-five minutes. An old man in button boots gets up and shows you how to work the release.'+objection},
+      ask:'“Lot Nine! That’s mine!” Sit by the terminal calling out your number until someone helps you.',
+      line:'After thirty-five minutes of loud chanting, a sympathetic old clerk walks over and pops the drawer release for you.'+objection},
     {...charter,id:'slideRule',skill:['lockpick',43],roll:['lockpick',30],crime:'burglary',
       when:c=>before(c)&&!c.s.jammed?.drawer09,
-      ask:'Lift the file through the tray below. Leave the lock shut.',simple:'Reach up. Feel for ribbon.',
-      line:'The guard sees a closed drawer. You see a petition in Calloway’s hand.'+objection,
+      ask:'Reach up through the lower return tray and slide Calloway’s file out without touching the lock.',simple:'Reach under tray and grab paper.',
+      line:'From the hallway the drawer still looks locked shut — and Calloway’s original charter petition is in your hand.'+objection,
       fail:{heat:1,apply:c=>{(c.s.jammed??={}).drawer09=true;},
-        line:'The drum eats your sleeve. Emergency stop. The card and clothing scanner are still lit.'}}
+        line:'The feeder roller catches your sleeve and triggers the emergency stop. The lock is jammed, though the card reader and scanner still work.'}}
   ]);
   add('drawerFelt',[
     {id:'felt',when:c=>c.s.patronCharterFound,discovery:'claim',
-      ask:'Pull the green thread under the drawer lining.',simple:'Pull string.',
-      line:'Under the felt, a split stamping die. Two impressions. A wash peg with a double nick and a signet like the Proconsul’s. Both crossed out. Your number was struck last.'}
+      ask:'Pull the loose green thread tucked under the drawer’s felt lining.',simple:'Pull green string.',
+      line:'Beneath the felt sits a cracked bronze stamping die with two crossed-out test marks: a double-notched servant bunk peg and a Council signet ring like the Proconsul’s. Your lot number (#09) was stamped last.'}
   ]);
   add('proconsulExam',[
-    {id:'askedFirst',when:c=>c.d.felt,discovery:'claim',ask:'“That’s your ring. Why isn’t it you on the block?”',
-      simple:'“Your hand. My number. Why?”',
-      line:'Calloway wanted a petitioner with no prior claim against his name. I had a family to consider. He took no for an answer. I imagine that was rather nice of him.'}
+    {id:'askedFirst',when:c=>c.d.felt,discovery:'claim',ask:'“I found your signet impression on Calloway’s estate die. Why weren’t you the one he named?”',
+      simple:'“Your ring on paper. Why not you?”',
+      line:'Calloway wanted a test-case petitioner with no prior obligations to Vault City. I had a family to think of, so I refused — and to his credit, he respected my answer.'}
   ]);
   add('stServant2',[
-    {id:'pegMatch',when:c=>c.d.felt,ask:'“Two nicks. You ever see this die?”',simple:'“Same as your peg?”',
-      line:'Mine. That old citizen asked for me two years ago. Bellis already had me. Never thought I’d be glad for that mark.'}
+    {id:'pegMatch',when:c=>c.d.felt,ask:'“This stamping die has a double-notched bunk peg on it. Was that yours?”',simple:'“Two notches — your peg?”',
+      line:'That’s my old peg mark. Citizen Calloway tried to sponsor me two years ago, before old Bellis renewed my bond. Never thought I’d be relieved to be stuck with Bellis.'}
   ]);
   add('citizenPhyllis',[
-    {id:'secondBed',when:c=>c.d.felt,stat:['IN',6],discovery:'claim',ask:'“Two tries before me. Why only one place to sign?”',
-      line:'That die assigned the cost of a bed to one employer. Two tenants claim it and neither company pays. It breaks after a good bite. Calloway knew what he was buying.'}
+    {id:'secondBed',when:c=>c.d.felt,stat:['IN',6],discovery:'claim',ask:'“Why did Calloway’s bronze die crack after two crossed-out impressions?”',
+      line:'That’s an old Vault-Tec single-sponsor contract die — it’s designed to fracture if anyone tries to assign the same charter to two employers. Calloway knew exactly what he was testing when he struck your lot number.'}
   ]);
   const sponsor=c=>!c.s.marshAlienated&&!c.s.chiefServant&&c.s.heat<7&&
     !c.dead('fieldClerk','outerCourtyard')&&!c.dead('permitClerk','vcDowntown')&&
@@ -51,23 +51,23 @@
     apply:c=>{(c.s.murderClues??={})[key]=true;},xp:25,reason});
   add('probateCrimeScene',[
     {...find('wrist','autopsy','distinguishing the wound from the cause of death'),
-      skill:['doctor',31],minutes:20,ask:'Leave the knife alone. Check wrist and collar for medical marks.',
-      simple:'Feel under his cuff.',
-      line:'A violet theatre stamp at the wrist. He’d already stopped bleeding when that knife went in. The stamp matches the surgical code on the badge.'},
+      skill:['doctor',31],minutes:20,ask:'Ignore the planted knife and check Guthrie’s wrist and collar for medical signs.',
+      simple:'Check wrist and neck.',
+      line:'There’s a violet surgical-ward stamp inside his wrist, and the knife wound barely bled — Guthrie was already dead from a clinical dose before anyone stabbed him.'},
     {...find('spoon','knife','finding the barman’s notch'),stat:['PE',7],
-      ask:'Turn the blade till the park light catches the handle.',simple:'Turn the knife over.',
-      line:'Three punches in a row. The Spittoon cuts those in the handles of its loaners. Somebody packed this kitchen knife in blue uniform cloth.'}
+      ask:'Tilt the planted knife under the streetlight to inspect the handle.',simple:'Look close at knife handle.',
+      line:'Three punched notches in a row — The Spittoon marks its kitchen cutlery that way. Someone bought this blade at the bar and wrapped it in Vault City blue cloth.'}
   ]);
   add('oldSkeev',[
     {...find('tab','knife','tracing the knife backward through the bar'),cost:7,
-      ask:'“Seven caps for the name that ran up a knife on last night’s tab.”',simple:'“Blue man? Seven.”',
-      line:'Couldn’t give a name. Little sleeve, big yellow eight on it. Bought it from a drawer of spoons and ran. Didn’t wait for change.'}
+      ask:'“Here’s 7 caps — who bought one of The Spittoon’s notched kitchen knives last night?”',simple:'“Seven caps. Who bought knife?”',
+      line:'Didn’t catch a name — short guy in a crisp Vault 8 jumpsuit. Grabbed a notched knife straight out of the utensil drawer, threw down caps, and bolted without waiting for change.'}
   ]);
   add('valerieMech',[
     {...find('doorTeeth','doorLog','matching the cache on the maintenance bench',c=>c.bag.probateBadge),
-      skill:['repair',35],ask:'“Is the entry time still burned into the teeth of this pass?”',
-      simple:'“Read these marks?”',
-      line:'Gate four. Two fifteen. Only Halvorsen’s aide uses that number. Funny thing. These keys forget where they went the second you put them back in the slot.'}
+      skill:['repair',35],ask:'“Can you read the last door entry timestamp off the teeth of this access pass?”',
+      simple:'“Can you read this keycard?”',
+      line:'Gate 4, 02:15 AM — and only Councilor Halvorsen’s personal aide carries Pass #04. Good thing you didn’t swipe it at a reader first; these keys wipe their last log the second you reuse them.'}
   ]);
   add('chamberCorvus',[
     {id:'wardPardon',when:c=>proof(c)&&enough(c)&&clerk(c),crime:'blackmail',quest:'appeal',heat:-2,rep:{vaultCity:-1,followers:2},
@@ -82,7 +82,7 @@
       apply:c=>{(c.s.murderClues??={}).doorLog=true;},heat:1,discovery:'crime scene'}
   ]);
   news.set('safeWard',{after:180,where:'vcDowntown',return:true,unless:c=>!clerk(c),
-    note:'The watch has moved off the supply counter. Hollis is breathing through his nose again.'});
+    note:'Vault City Security has pulled back from the clinic supply counter. Dr. Hollis looks like he can finally breathe.'});
   // A sworn deposition and a complete chain of proof buy an NCR bid.
   // The sealed account cannot also cause the public scandal.
   add('chamberRook',[
@@ -91,54 +91,54 @@
       !c.s.rookBriefed&&!c.s.act1Outcome&&!c.dead('deputyRook','vcDowntown'),
       minutes:45,xp:95,reason:'putting a suppressed inheritance on the treaty docket',rep:{ncr:2,stacks:-1},
       set:{murderOutcome:'pouch',murderStage:2,rookBriefed:true},later:'stayed',
-      ask:'“The dead man handled my claim. I’ll swear to all three links if you bid. Keep it out of open session.” Forty-five minutes.',
-      simple:'“Knife, door, blood. He had my name. You tell your men. Not them.”',
-      line:'I can read the names here and watch you win your hour in the sun. Or I can have their grandchildren explaining this at a treaty table. Hold the ribbon. You keep the Charter.'}
+      ask:'“Guthrie was handling my charter claim when he was killed. I’ll give you a sworn statement tying all three clues to Halvorsen’s aide if the NCR backs my bid quietly.” (45 min)',
+      simple:'“Knife, door, blood — all Halvorsen’s man. Help me win bid and NCR gets proof.”',
+      line:'I could blow this open right now for an hour of Council fireworks — or hand Shady Sands leverage that’ll last through three treaty talks. Keep your Charter safe; the Republic will back your bid.'}
   ]);
   news.set('stayed',{after:65,where:'vcDowntown',return:true,
-    note:'The blood has been washed off the walk. Only the little holes from the examiner’s pins are left.'});
+    note:'Someone already scrubbed Guthrie’s blood off the Downtown walkway. Only chalk marks remain.'});
   const bid=[
     {id:'ownName',quest:'sponsor',when:offer,rep:{stacks:1,vaultCity:-1},karma:5,later:'names',
-      ask:'“File it in my name. He never asked me.”',simple:'“Write my name. He didn’t ask.”',
-      line:'I’ll have to say you knew what you signed. You can stand up and correct me. I’m hoping you do.'},
+      ask:'“File the estate charter under my own name — Calloway never asked my permission.”',simple:'“Use my name, not dead man’s.”',
+      line:'If I do, I’ll have to enter it as a disputed petition and let you speak on the Council floor. Honestly, I’m hoping you stand up and set the record straight.'},
     {id:'hisName',quest:'sponsor',when:offer,rep:{vaultCity:1},heat:-1,bargain:'standing',
-      ask:'“Keep Calloway’s name on it if you’ll take mine off the watch list.”',
-      simple:'“Use his. Take mine off the wall.”',
-      line:'One line off the list. I’ll keep the dead man at the top. It’s easier to take up a collection for a dead man.'}
+      ask:'“Leave Calloway’s name at the top of the charter if you’ll pull mine off Security’s watch list.”',
+      simple:'“Keep his name. Take mine off bad list.”',
+      line:'Done — I’ll strike one mark off your watch file and keep Calloway’s name on the docket. It’s always easier to rally sympathy around a dead Citizen.'}
   ];
   add('councilorMarsh',bid);
   news.set('names',{after:120,where:'stacksTenements',return:true,unless:c=>c.dead('tessaStacks'),
-    note:'Your name is in chalk on the board. Next to it the scribe has left room for another.'});
+    note:'Someone chalked your name onto The Stacks bulletin board, leaving a blank line right below it.'});
   add('chamberMarsh',[
     {id:'withdraw',when:c=>offer(c)&&!c.q.sponsor,quest:'sponsor',rep:{stacks:2,vaultCity:-1},
-      ask:'“Take my name off your collection tin. I’ll make my own case.”',
-      simple:'“Stop selling me.”',line:'Then I’ll sit the first bid out. You can still bring the Charter. Don’t let Swanson get to three.'},
+      ask:'“Stop using me as your charity project. I’ll make my own case on the floor.”',
+      simple:'“Stop using me. Me talk for myself.”',line:'Fair enough — I’ll sit out the opening bid. Bring Calloway’s Charter forward before Clerk Swanson calls final gavel.'},
     {id:'corroborate',when:c=>proof(c)&&enough(c)&&c.d.askedFirst,quest:'appeal',
-      ask:'“Mercer turned the old man down. Guthrie had the next name. Ask about the aide. I’ll testify myself.”',
-      simple:'“I saw the two tries. I’ll stand up.”',set:{murderStage:2,murderOutcome:'exposed'},rep:{stacks:2,ncr:1},
+      ask:'“Proconsul Mercer turned Calloway down, Guthrie held the estate file, and Halvorsen’s aide entered at 02:15. I’ll testify myself.”',
+      simple:'“Me saw proof. Me testify against Halvorsen.”',set:{murderStage:2,murderOutcome:'exposed'},rep:{stacks:2,ncr:1},
       heat:2,xp:110,karma:24,reason:'swearing out a complaint in person',later:'bench',
-      line:'Put this on the floor and they’ll move the vote up five days. You can still take the Charter instead. Swanson, call the clerk’s widow in.'}
+      line:'Put this on the Council record and they’ll have to move the vote up five days. You can still play the Charter too — Swanson, summon Guthrie’s widow.'}
   ]);
   news.set('bench',{after:240,where:'vcCouncil',return:true,
-    note:'Someone has scrubbed the aide’s name off the bench. The paint around it is still wet.',rep:{vaultCity:-1}});
+    note:'Someone hastily painted over Halvorsen’s aide’s nameplate in Council Plaza. The paint is still wet.',rep:{vaultCity:-1}});
   add('auctionClerk',[
     {id:'callIt',stat:['CH',7],bargain:'standing',
       when:c=>!c.s.act1Outcome && c.q.sponsor==='withdraw' && sponsor(c),
-      ask:'“Ask Marsh to bid again. This time I’m asking in my own name.”',
-      simple:'“Tell her I changed my mind.”',rep:{vaultCity:1},
-      line:'She’s nodded. Six hundred. You know she’ll still own your bond? Good. I’ll take her motion when you step forward.'},
-    {id:'toes',onlyLow:true,when:c=>!c.s.act1Outcome,more:true,ask:'“Who wins if nobody says anything?” Wiggle all ten toes.',
-      line:'They do. You get sent down the pipe in a chain. You’ve still got your feet. If somebody has to buy you, save your strength for the first bend.'}
+      ask:'“Ask Councilor Marsh to renew her bid — this time I’m asking her myself.”',
+      simple:'“Tell nice council lady me changed mind.”',rep:{vaultCity:1},
+      line:'She just nodded — six hundred caps. You understand she’ll still hold your bond papers? Good. Step up to the lectern when you’re ready.'},
+    {id:'toes',onlyLow:true,when:c=>!c.s.act1Outcome,more:true,ask:'“Who wins if nobody bids on me?” Wiggle your toes.',
+      line:'The City wins, kid — they ship you down the line in a labor chain. Keep your feet under you if it comes to that.'}
   ]);
   journals.push(c=>c.d.felt && {
     title:'The other two',done:!!c.q.sponsor,failed:!c.q.sponsor && !!c.s.act1Outcome,
-    note:({ownName:'My name goes on the case.',hisName:'Marsh will keep Calloway’s name on it.',
-      withdraw:c.d.callIt?'Marsh will bid after all.':'I refused the bid. The Charter stands.'})[c.q.sponsor] ||
-      (c.d.askedFirst?'Calloway asked the Proconsul first. He did not ask me.':'A signet and a laundry peg failed the test before my number took.')
+    note:({ownName:'Councilor Marsh will file the charter under my name.',hisName:'Marsh will keep Calloway’s name on the charter in exchange for clearing my watch file.',
+      withdraw:c.d.callIt?'Marsh agreed to renew her bid on my terms.':'I turned down Marsh’s sponsorship. I’ll rely on Calloway’s Charter myself.'})[c.q.sponsor] ||
+      (c.d.askedFirst?'Calloway tried to sponsor Proconsul Mercer before naming me on the charter.':'Two other impressions — a Council signet and a servant bunk peg — were crossed out before my lot number was stamped.')
   });
   greetings.push((c,k)=>{
-    if(k==='chamberMarsh' && c.q.sponsor==='ownName')return 'They pronounced your name correctly this time.';
-    if(k==='permitClerk' && c.d.safeWard)return 'The patrol passed my door twice. Didn’t even look in.';
-    if(k==='auctionClerk' && c.q.sponsor==='hisName')return 'I’m to read the dead gentleman’s name first.';
+    if(k==='chamberMarsh' && c.q.sponsor==='ownName')return 'At least they pronounced your name right on the docket this time.';
+    if(k==='permitClerk' && c.d.safeWard)return 'Security walked right past my clinic door twice without looking in. Whatever you said to Halvorsen worked.';
+    if(k==='auctionClerk' && c.q.sponsor==='hisName')return 'Councilor Marsh instructed me to read Citizen Calloway’s name first.';
   });
 })(window.DistrictLife);

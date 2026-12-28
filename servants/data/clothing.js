@@ -8,76 +8,76 @@
       when:c=>(c.p.armor||'suit')===worn&&(!when||when(c))}]);
   }
 
-  wear('suit','clerk','stitchCount','Will they take the number off at the sale?','They cut off numbers?',
-    'They tried. The reader picked up the pattern of the holes. I could get you a coat. Well, I could tell you where to buy one. Try Bram.');
-  wear('suit','tessaStacks','hotSoak','How do you get a stain out of this blue?','How wash blue?',
-    'Cold. Don’t let them put you in with the whites. One blue cuff comes out and the whole barracks has to go up on the line again.');
-  wear('suit','stServant2','keepBlue','How much can you tell about me from this?','What I look like?',
-    'From the back? Somebody who can get me a room. Then you turn round. You’re wearing a price on the front.',{when:c=>!c.q.bed});
-  wear('suit','stServant4','liftPalm','This yellow on my back. Can you make it out from up there?','See yellow up there?',
-    'He draws a thirteen in the palm of your hand. From the lift, across half a street, he could read your back. He never heard you coming.',
+  wear('suit','clerk','stitchCount','Will they strip the Vault 13 number off my suit at the auction?','They cut the number off my jumpsuit?',
+    'They tried once — the scanner still read the stitch holes. I’d get you a coat if I could, or at least tell you where to buy one. Try Bram in the Courtyard.');
+  wear('suit','tessaStacks','hotSoak','How do you get grime out of this blue Vault jumpsuit?','How do you wash this blue suit?',
+    'Cold water only — and never let them toss it in with the whites. One bleeding blue cuff and the whole barracks has to re-wash their sheets.');
+  wear('suit','stServant2','keepBlue','What does a Vault suit like this tell people around here?','What do I look like in this blue suit?',
+    'From behind? Someone important who could get me a real room. Then you turn around and I see the auction tag on your chest.',{when:c=>!c.q.bed});
+  wear('suit','stServant4','liftPalm','Can you really spot the yellow 13 on my back from up on the scaffold?','Can you see the yellow numbers from up there?',
+    'He traces a 13 slowly in your palm. Even from the lift half a street away, he could read your back long before you got close.',
     {when:c=>c.d.countKnuckles&&!c.q.signs});
-  wear('suit','followersMedic','sameBlue','Why does the little fellow flinch every time I turn around?','Boy scared of blue?',
-    'The blue ones come for his sister on bath day. It’s only two hours. He’s getting good at sitting still for two hours.');
-  wear('suit','prisonerJora','barCode','Why are you looking at my shoulder?','What on me?',
-    'I thought the blue was my turn to go upstairs. Hold still. If he comes back, act like I’m having trouble standing up.',
+  wear('suit','followersMedic','sameBlue','Why does that kid flinch every time I turn around in this jumpsuit?','Why is the kid scared of my blue suit?',
+    'Vault City attendants in blue uniforms haul his sister away for inspection every bath day. Takes two hours, and he’s learned to sit dead still the whole time.');
+  wear('suit','prisonerJora','barCode','Why are you staring at my jumpsuit shoulder?','What are you looking at on my shirt?',
+    'Thought a blue jumpsuit meant guards coming to take me upstairs. Stay close — if Barkus turns back, act like I’m too weak to stand.',
     {when:c=>!c.s.joraFreed&&!c.s.imprisoned&&!c.d.fall&&!c.dead('correctionsGuard')});
-  wear('suit','caravanMira','brightLane','Can they see me from the road?','They see thirteen?',
-    'From the other side of the grade. I used to wear something like that. First thing I bought with my own money was a needle.');
-  wear('suit','drTroy','examGown','Must I take this off for an examination?','Take blue off?',
-    'For what I’d like to know, I need a square inch of the lining. Every wash leaves a little bit of home in the collar.');
+  wear('suit','caravanMira','brightLane','Can people really spot this bright Vault suit from the highway?','Can they see my blue suit from far away?',
+    'Clear from the top of the ridge. I used to wear a bright uniform myself — first thing I bought with my own caps was a sewing needle to dye and patch it.');
+  wear('suit','drTroy','examGown','Do I have to take this jumpsuit off for a medical exam?','Take my blue suit off?',
+    'To learn what I want to know, I only need a square inch of the collar lining — every wash leaves trace chemistry from wherever you came from.');
 
-  wear('jacket','keeper','oldCollar','I thought you wanted that number covered. Why the funny look?','Blue gone. What?',
-    'Your collar’s turned up. Everybody we have to fetch in from the highway thinks that makes them look dangerous.');
-  wear('jacket','tomaStacks','windBreak','Here. Get behind my coat till that grit blows past.','Stand here. No dust.',
-    'Thanks. I could tell a man where I was bought from the smell of that leather. Two doors down from the vats.',
+  wear('jacket','keeper','oldCollar','I covered up the Vault suit like you told me — why the suspicious look?','I hid the blue suit. What’s wrong now?',
+    'You’ve got your jacket collar popped up. Every drifter we drag in off the highway thinks a turned-up collar makes them look tough.');
+  wear('jacket','tomaStacks','windBreak','Here — step behind my leather jacket until this dust gust blows past.','Stand behind my coat to block the dust.',
+    'Thanks. I could tell where a man was bought just from the tanning smell on that leather — two doors down from the vats.',
     {minutes:10,when:c=>c.s.tomaSaved});
-  wear('jacket','fitter','hookCoat','Where’s the tear you see coming?','Rip where?',
-    'Armpit. All the new hands hang a wrench by the head so it bounces up and catches when they run. Turn it round.');
-  wear('jacket','cook','ragPocket','Why’d you put the spoon in my coat?','My spoon?',
-    'I gave you the one with a hole in it. Brass spoon like that, you bite the end when they do a count. Keeps a good set of teeth in your head.');
-  wear('jacket','oldSkeev','passSeam','How many passes would go in this lining?','How many hide here?',
-    'Three. Four if they don’t bend you at the waist. No, keep it on. I’ll show you on the man next to you.');
-  wear('jacket','redGambler','armBand','You want me to roll up both sleeves?','You see hands?',
-    'One. I want to see the stitching on that cuff. I had a coat as nice as yours about a hand and a half ago.');
-  wear('jacket','cassVisitor','tailWind','How far north will this coat get me?','Warm enough?',
-    'About to the last place you can turn back for a blanket. Sew the pockets shut. You want your hands when you go down on the ice.');
-  wear('jacket','caravanScout','backShade','Can you make out what’s on the shirt under this?','You see blue?',
-    'Not till you reach up. That’s why they hang a good bag high on the wagon. Every hand sticks an arm up to see what it weighs.');
+  wear('jacket','fitter','hookCoat','You’re eyeing my jacket — where’s the seam about to tear?','Where is my coat going to rip?',
+    'Right under the armpit. Every green mechanic hooks a wrench head-up on their belt so it snags when they run. Flip the wrench around.');
+  wear('jacket','cook','ragPocket','Why did you slip a brass spoon into my jacket pocket?','Why’d you put a spoon in my pocket?',
+    'That’s the one with the worn hole in the handle. Bite down on a brass spoon during headcount — keeps you from grinding your teeth to nubs.');
+  wear('jacket','oldSkeev','passSeam','How many forged passes could you hide inside this jacket lining?','How many passes fit inside my coat?',
+    'Three easily — four if nobody makes you bend over at the gate. Keep it on, I’ll demonstrate on the guy next to you.');
+  wear('jacket','redGambler','armBand','Want me to roll up both jacket sleeves before we play?','Want to check my sleeves for cards?',
+    'Just one — I’m admiring the cuff stitching. Used to own a leather jacket just as sharp as yours, about a hand and a half ago.');
+  wear('jacket','cassVisitor','tailWind','How far north will a leather jacket like this keep me warm?','Is this coat warm enough for up north?',
+    'Just far enough that you’ll wish you’d turned back for a blanket. Sew the pockets shut — you want your hands free when you slip on the ice.');
+  wear('jacket','caravanScout','backShade','Can you still tell I’m wearing a Vault jumpsuit underneath this jacket?','Can you still see my blue shirt?',
+    'Not until you reach overhead. That’s why caravan bosses stack heavy crates high on the wagon — makes every new hand lift their arms.');
 
-  wear('leather','tunnelLurker','twoVests','How many layers have you got in those shoulders?','Yours thicker?',
-    'One more than you. I sleep on the side with two. Anything comes at me in the night I roll over on it.');
-  wear('leather','innerGateGuard','dryBrand','Are you looking for a brand on the hide?','What stamp?',
-    'An old entry punch. More vests come back through this gate than men. Take that as friendly advice. You still need a pass.',
+  wear('leather','tunnelLurker','twoVests','How many layers of hide are padded into your shoulder armor?','Is your leather armor thicker than mine?',
+    'One layer thicker than yours. I always sleep on the double-plated side so if something lunges in the dark, I just roll onto it.');
+  wear('leather','innerGateGuard','dryBrand','Looking for an old livestock brand on my leather armor?','What stamp are you looking for on my armor?',
+    'Checking for an old gate entry punch. More leather vests come back through this archway than the mercs who wore them. Friendly tip — you still need a Day Pass.',
     {when:c=>!c.s.downtownCleared&&!c.bag.downtownPass&&!c.s.citizenshipPassed&&!c.s.vault8ComputerHacked});
-  wear('leather','curtisBar','barWax','What’ll get the beer off this breastpiece?','Beer on me.',
-    'Leave it. Put some on the rest. That’s two weeks’ wages in waterproofing you got there.');
-  wear('leather','dornBounty','cutHide','Why are you looking at the gap below my arm?','Hole here?',
-    'Because I take people for a living and I like to see where I can get a good hold. It’ll be the last place you look.',
+  wear('leather','curtisBar','barWax','What’ll scrub spilled beer off a leather breastplate?','How do I get beer off my armor?',
+    'Don’t scrub it — rub more into the rest of it. That’s two weeks’ worth of free waterproofing.');
+  wear('leather','dornBounty','cutHide','Why do you keep eyeing the strap gap under my armor’s arm?','Why are you staring under my arm?',
+    'Because I haul bounties for a living, and I like knowing where I can grab a solid hold. Usually the last weak spot a target checks.',
     {when:c=>!c.s.dornResolved});
-  wear('leather','ricoStacks','strapReach','You could carry a tool under that strap.','Tool go here?',
-    'Short one. I tried it with the big wrench. It’s been a good six months since I could whistle right.');
-  wear('leather','chamberRook','creak','Am I allowed in here in leather?','Hide all right?',
-    'I used to ask people to take it off. It makes that little noise before a man gets up. Now I like the warning.');
+  wear('leather','ricoStacks','strapReach','Looks like you could tuck a hand tool right under that chest strap.','Can I carry a tool under this strap?',
+    'Only a short one. I tried strapping a heavy pipe wrench there once — took six months before my ribs healed enough to whistle straight.');
+  wear('leather','chamberRook','creak','Is leather armor actually allowed inside the Council Chamber?','Am I allowed in here wearing leather?',
+    'I used to tell visitors to leave squeaky leather outside. Now I appreciate the warning creak whenever someone’s about to stand up.');
 
   // An ordinary source of metal here is a bounty hunter's corpse. Only
   // someone who knew him and saw the coat can even ask who wore it first.
-  wear('metal','bexCistern','tinDrum','How far down could you hear those plates?','Me loud?',
-    'Let me put it this way. I knew which leg you’d lead with when you got to the hatch.');
-  wear('metal','joraStacks','cutRivet','You know this notch under the buckle?','You know this?',
-    'He caught me with that once. The blood took a week coming out of my good blouse. If you mean to keep it, turn it round.',
+  wear('metal','bexCistern','tinDrum','How far down the tunnel could you hear these metal armor plates clanking?','Am I super loud in this metal armor?',
+    'Let’s put it this way: I could tell which foot you stepped with before you even reached the cistern hatch.');
+  wear('metal','joraStacks','cutRivet','Do you recognize this jagged notch under my armor’s belt buckle?','Do you recognize this scratch on my metal armor?',
+    'Butch clipped me with that exact rivet once — took a week to wash the blood out of my good blouse. If you’re keeping his armor, turn the buckle around.',
     {when:c=>c.s.dornResolved==='duel'&&c.dead('dornBounty','vcSpittoon')});
-  wear('metal','pitPromoter','tinBell','Any call for this in the pit?','Fight in iron?',
-    'Sure. You stand by the ropes. When it’s time to stop, I hit you with the little hammer.');
-  wear('metal','valerieMech','coldRivet','I’ve got one plate cutting into the next.','Why it grind?',
-    'Soft iron rivets. The rest of it’s harder than my drill. You keep twisting around like that, you’re going to undress in a hurry.');
+  wear('metal','pitPromoter','tinBell','Any chance you let fighters wear metal armor in the pit?','Can I fight in my metal armor?',
+    'Sure — stand right by the ropes, and when the round ends I’ll ring you with a little hammer instead of the bell.');
+  wear('metal','valerieMech','coldRivet','One of these steel armor plates keeps grinding into the next one.','Why is my metal armor scraping?',
+    'Cheap soft-iron rivets holding hardened plate. Keep twisting like that and the whole breastplate’s going to pop off mid-fight.');
 
-  wear('combat','haldenBos','greenLot','Can you tell where the plates were made?','Where green come from?',
-    'Civil order stock. Cheap harness, good plate. The man in front was supposed to stand his ground. The rest were expected to step over him.');
-  wear('combat','correctionsGuard','greenBack','You came to attention when you saw this.','You stand up for green?',
-    'From the stairs you could be my relief. From here I see the badge isn’t there. Keep clear of the cells.');
-  wear('combat','permitClerk','fieldCase','Do your dressings fit under this?','Bandage go inside?',
-    'Under the arm, yes. If I have to take it off to get at your chest I don’t send a bill till I hear you’re eating solid food.');
-  wear('combat','proconsulExam','polish','Does the uniform count for anything in here?','Green help?',
-    'I used to give a point for turnout. Then a man got all the way to the oath before anybody thought to check whose uniform it was.');
+  wear('combat','haldenBos','greenLot','Can you tell where this green combat armor was manufactured?','Where did this green armor come from?',
+    'Old civil-defense issue — cheap webbing, solid chest plates. The point man was supposed to hold the line while the rest of the squad stepped over him.');
+  wear('combat','correctionsGuard','greenBack','You snapped to attention when I walked in wearing this combat armor.','Did you salute my green armor?',
+    'From the stairs you looked like my shift relief. Up close I see there’s no Vault City badge on it — keep clear of the holding cells.');
+  wear('combat','permitClerk','fieldCase','Can you get field bandages underneath combat armor plates?','Can you patch me up under this armor?',
+    'Under the arm seams, sure. If I have to unbuckle the chest plate, I don’t even send a bill until I see you eating solid food again.');
+  wear('combat','proconsulExam','polish','Does wearing crisp combat armor count for anything on the Citizenship exam?','Does wearing guard armor help me pass?',
+    'I used to award a point for neat turnout — until an applicant made it all the way to the oath before anyone checked whose armor he’d stolen.');
 })(window.DistrictLife);

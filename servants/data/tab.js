@@ -7,111 +7,111 @@
   const circle=c=>!c.q.soles&&!c.dead('barPatron1',house)&&!c.dead('barCaravan1',house);
   const shoes=c=>circle(c)&&(c.d.woodenFoot||c.d.spikes||c.d.evens);
   const bare={quest:'soles',xp:35,reason:'settling the bet on the spare boots'};
-  cast.barPatron1={line:'Don’t move your foot. Anybody asks, my boots are right here under the table.'};
-  cast.barCaravan1={line:'I stood eight hours at a dead stop today and it cost me two caps. Gonna make it back sitting down.'};
+  cast.barPatron1={line:'Don’t kick under the table — if anybody asks, I’m still wearing my boots.'};
+  cast.barCaravan1={line:'Stood eight hours guarding a stalled caravan today and barely cleared two caps. Going to make it back right here.'};
   add('barPatron1',[
-    {id:'woodenFoot',when:circle,more:true,ask:'“How much of you is in hock?”',simple:'“Where shoes?”',
-      line:'All the way up to the knees. Freight guard bet me I couldn’t walk a straight line. My wife’s out there looking for me. Don’t look.'},
+    {id:'woodenFoot',when:circle,more:true,ask:'“How much of your gear did you bet away?”',simple:'“Where did your boots go?”',
+      line:'Everything up to my knees. That caravan guard bet me I couldn’t walk a straight chalk line — and my wife’s outside looking for me. Don’t turn around.'},
     {id:'spikes',when:circle,stat:['PE',7],more:true,discovery:'boots',
-      ask:'“Those heels point the wrong way. You’ve got the stool in your shoes.”',simple:'“Chair’s got feet!”',
-      line:'Walks straighter than I do. I’ve a week on the road tomorrow. Don’t let that guard carry them off.'},
+      ask:'“Your boots are facing backward — you stuffed your barstool legs inside them, didn’t you?”',simple:'“Hey, your stool is wearing your boots!”',
+      line:'Stands straighter than I can right now. I’ve got a week on the road starting tomorrow — don’t let that guard walk off with my boots.'},
     {...bare,id:'heel',stat:['AG',8],when:shoes,minutes:15,rep:{caravan:-1,stacks:1},later:'sock',
-      ask:'“Put them on me under the table. You walk right behind me.”',simple:'Do the walking for him.',
-      line:'First time in a year anybody’s cheered the sight of me standing up. I think the guard saw your face in the mirror.'},
-    {id:'wrongPair',when:c=>c.d.sock,ask:'“I thought you won them back.”',simple:'“No boots?”',
-      line:'I did. Now she’s got the right one, too.'}
+      ask:'“Slip your boots onto my feet under the table — I’ll walk the chalk line right behind you.”',simple:'Walk the chalk line for him while he leans on you.',
+      line:'First time all year anybody cheered me standing upright — though I think the guard caught your face in the bar mirror.'},
+    {id:'wrongPair',when:c=>c.d.sock,ask:'“Wait — I thought we won your boots back.”',simple:'“Where are your boots again?”',
+      line:'We did — and then my wife showed up and confiscated the right one too.'}
   ]);
   add('barCaravan1',[
     {id:'evens',when:circle,skill:['gambling',28],discovery:'boots',more:true,
-      ask:'“Why are you laying five to two on the drunk when you’re holding the shoes?”',simple:'“Who bets against you?”',
-      line:'Everyone. Means I win small if I win. If he gets the boots off that stool without me seeing I can stop gambling forever.'},
+      ask:'“Why are you giving five-to-two odds on that drunk walking straight when you’re already holding his boots?”',simple:'“Why is everyone betting against you?”',
+      line:'Everybody loves an underdog, which means steady profit for me. If he somehow sneaks those boots off his stool without me noticing, I’ll quit gambling for good.'},
     {...bare,id:'spread',when:c=>shoes(c)&&c.p.caps>=4,skill:['gambling',38],roll:['gambling',30],rep:{caravan:1},karma:-4,caps:6,bargain:'pay',
-      ask:'“Six for a call. Bet on the width of the line instead. I’ll buy in for four.”',simple:'“Wide line. Six if I win.”',tone:'bad',
-      fail:{cost:4,minutes:5,line:'He moves the line with the toe of his boot. That cost you four. I’ll hear another proposition.'},
-      line:'Here’s your six. Fellow’s bare to the knee. Had me scared there when he put both hands down.'},
+      ask:'“Four-cap buy-in for a six-cap payout — bet you on how wide the chalk line is instead of whether he stays on it.”',simple:'“Bet four caps to win six on the wide chalk line.”',tone:'bad',
+      fail:{cost:4,minutes:5,line:'He smudges the chalk line thinner with his boot toe and pockets your four caps. “Got another bet, or are you done?”'},
+      line:'Here’s your six caps — poor bastard’s still barefoot to the knee. Almost had me worried when he dropped to all fours.'},
     {...bare,id:'eyesFront',when:shoes,stat:['CH',7],roll:['speech',24],rep:{caravan:1},karma:7,later:'goodFit',
-      ask:'“You could be the first man in the yard to pay a fellow for walking away.”',
-      simple:'“Give him shoes. Nobody comes back.”',
-      fail:{rep:{caravan:-1},line:'I already paid a man to walk away today. Here you are back.'},
-      line:'All right, walk. Next time you see the master tell him I kept a good man on his feet.'},
+      ask:'“Give the man his boots back — you’d be the first guard in Vault City to pay someone just to walk away sober.”',
+      simple:'“Give him his boots back so he goes home.”',
+      fail:{rep:{caravan:-1},line:'Already tried paying a loudmouth to walk away today — and yet here you are.'},
+      line:'All right, let him walk. Next time you see the caravan master, tell him I kept a good worker on his feet.'},
     {...bare,id:'holdUp',when:shoes,stat:['ST',8],minutes:20,heat:1,rep:{caravan:-2},tone:'bad',
-      ask:'Hoist the corner of the table. “You try walking on these boards.”',
-      simple:'Tip it. “Your turn.”',
-      line:'Put it down, asshole. Take ’em. First time I see that face in my yard I’m going to charge admission.'},
+      ask:'Heft the corner of the heavy table off the floor. “Let’s see how well YOU walk on these floorboards.”',
+      simple:'Lift the table up. “Your turn to balance.”',
+      line:'Set it down, asshole! Fine, take his boots — next time I catch you in my yard, I’m charging admission.'},
     {...bare,id:'softWear',when:shoes,skill:['barter',30],take:{whiskey:1},karma:5,rep:{stacks:1},bargain:'goods',
-      ask:'“I’ll trade you something that can put four men on the floor.” Give him a whiskey.',
-      simple:'“Bottle for boots.”',line:'My eyes just got wet. All month I’ve been hearing about the dangers of drinking. Let’s start with the big one.'}
+      ask:'“Trade you a full bottle of caravan whiskey for his boots — worth way more than old leather.”',
+      simple:'“Trade you whiskey for his boots.”',line:'Brings a tear to my eye. All month Vault City’s been preaching about the evils of booze — let’s start testing their theory.'}
   ]);
   add('barPatron2',[
     {id:'knotTally',when:table,stat:['IN',7],discovery:'cup',minutes:10,
-      ask:'“You’re marking pairs, not wins. How many times has a one come up on that side?”',
-      simple:'“Those marks don’t add up.”',line:'Hasn’t. Not for two weeks. If you can get him to swap the cup I might just about make rent.'},
+      ask:'“You’re tallying dice pairs, not wins. How many times has Red actually rolled a one on that side?”',
+      simple:'“Your tally marks look weird — Red never rolls a one?”',line:'Not once in two whole weeks. If you can force him to switch to a clear glass cup, I might actually make rent.'},
     {id:'hidePurse',when:c=>table(c)&&c.d.knotTally,skill:['sneak',38],roll:['sneak',28],set:{redCaught:true},
       rep:{stacks:1},xp:40,reason:'switching cups while Red collected',
-      ask:'Slip the glass cup onto the felt while he’s leaning over you.',simple:'Switch the cups.',
-      fail:{heat:1,line:'Somebody put a brass bell under that cup. The whole room looks up.'},
-      line:'Can’t switch dice with everybody watching through the glass. Let him win a few first. He looks sad.'},
+      ask:'Quietly swap Red’s leather dice cup for a clear glass while he leans over to collect bets.',simple:'Sneak a clear glass in place of Red’s dice cup.',
+      fail:{heat:1,line:'Someone tied a tiny brass bell inside that cup — it rings loudly and every head in the bar snaps toward you.'},
+      line:'Hard to palm loaded dice when the whole room can watch through clear glass! Let him win a couple fair hands — poor guy looks heartbroken.'},
     {id:'bleed',when:c=>c.s.redCaught,skill:['firstAid',31],minutes:25,karma:6,rep:{stacks:1},
-      ask:'“Put that hand on the table. Can I wrap it up for you?”',
-      simple:'“Quit licking it. Here.”',discovery:'pit',
-      line:'Nice job. When the ring opens at eight, talk to Knuckles. That bastard’s been paying people to keep their gloves on after the bell.'}
+      ask:'“Set that split hand flat on the table and let me clean and wrap it for you.”',
+      simple:'“Stop licking your cut knuckles — let me bandage them.”',discovery:'pit',
+      line:'Thanks — feels way better. When the fight pit opens at eight, go talk to Knuckles. That crook’s been paying fighters to keep weighted gloves on after the bell.'}
   ]);
   add('redGambler',[
     {id:'fourLow',when:c=>table(c)&&c.p.caps>=3,stat:['LK',-3],minutes:5,cost:3,
       set:{redCaught:true},xp:30,reason:'losing so persistently even Red can’t cover it',later:'fedUp',
-      ask:'“Let me lose three more of these on credit. Bring your boss over here.” Put three caps down.',
-      simple:'“I always lose. Watch.” Lose three.',
-      line:'A hole opens up in the crowd by the till. Curtis watches you lose all three. Red sighs. “Fine. Glass cup from here on in.”'},
+      ask:'“Watch me lose three more caps right now — call Curtis over so he sees how rigged this cup is.” (Bet 3 caps)',
+      simple:'“Watch me lose three times straight!” Put down three caps.',
+      line:'The crowd parts as Curtis watches you bust three impossible rolls in a row. Red sighs. “Fine — clear glass cup from here on out.”'},
     {id:'nines',when:c=>table(c)&&!c.s.redHighStakes,skill:['gambling',34],discovery:'cup',
-      ask:'“Nobody throws three nines and a four and pushes the pot to his left. Who’s got you laying off?”',
-      simple:'“Money goes round and round.”',
-      line:'Some of that’s going into the ring. Some to a kid downtown that needs a new pair of eyes. That’s how big his dad lost.'},
+      ask:'“Nobody rolls three nines and a four and then shoves the pot left. Who are you skimming for?”',
+      simple:'“Hey, why are you sliding the pot over there?”',
+      line:'Part of it goes to the fighting pit; the rest pays for eye surgery for a kid Downtown whose dad bet away everything.'},
     {id:'tenOut',when:c=>table(c)&&c.d.nines,stat:['LK',7],rep:{caravan:-1},caps:10,set:{redCaught:true},
       xp:28,reason:'calling Red’s last roll blind',bargain:'debt',
-      ask:'“Ten you find my number under the cup you never lifted. Give his kid the difference.”',
-      simple:'“Ten for me. More for eyes.”',
-      line:'You called a dead man’s number. Well, debts go with the seat. I’ll send the rest over.'},
+      ask:'“Bet you ten caps I can call the exact number under that closed cup right now — send the rest of the pot to that kid’s eyes.”',
+      simple:'“Bet ten caps I guess the hidden dice! Give the rest to the kid.”',
+      line:'You just called a dead man’s lucky number blind. Debts stay with the seat — here’s your ten, and I’ll send the rest over.'},
     {id:'till',when:c=>c.d.knotTally&&!c.s.redCaught,skill:['speech',42],rep:{stacks:1},set:{redCaught:true},
       xp:35,reason:'talking Red into a fair game',bargain:'standing',
-      ask:'“I’ll go round telling the wives what an honest house this is. Put out an honest cup.”',
-      simple:'“Tell wives. Good game. Honest.”',
-      line:'The wives play upstairs. They can hear you. Here’s a clean one. Wipe the lipstick off yourself.'}
+      ask:'“Switch to an honest cup, and I’ll spread word to the Courtyard wives that this is the only clean table in town.”',
+      simple:'“Play fair and I’ll tell everyone your game is honest.”',
+      line:'Careful — half those wives play upstairs and can hear you! Fine, here’s a clean glass cup. Wipe the lipstick off the rim yourself.'}
   ]);
   add('pitPromoter',[
     {id:'talkOdds',when:c=>c.d.bleed||c.d.nines,skill:['gambling',32],xp:25,reason:'diverting the late money',later:'mittsPaid',
-      minutes:30,rep:{stacks:1},ask:'“I’ll price the next card for you if you leave the hands alone.”',
-      simple:'“I count. No more hurt hands.”',
-      line:'All right. Bring a pencil. I don’t trust arithmetic that comes out of a head.'},
+      minutes:30,rep:{stacks:1},ask:'“I’ll calculate honest odds for tonight’s fight card if you stop letting guys bust up their bare hands.”',
+      simple:'“I’ll help set your fight odds if you stop wrecking fighters’ hands.”',
+      line:'Deal — grab a pencil. I never trust odds calculated purely inside somebody’s skull.'},
     {id:'newWrap',when:c=>!c.s.pitRank,skill:['doctor',35],minutes:25,rep:{followers:1},discovery:'pit',
-      ask:'“The thumb’s on backwards. Let me see how you’re wrapping those hands.”',simple:'“Let me fix it.”',
-      line:'Your man at ringside said bend it as far as it goes. Oh. His man, is he? Then where’s mine?'}
+      ask:'“You’re wrapping that fighter’s thumb backward — you’ll break his hand on the first jab. Let me show you.”',simple:'“You wrapped his thumb wrong! Let me fix it.”',
+      line:'Wait — that guy at ringside told me to bend it back tight. ...Hold on, he’s betting against my fighter, isn’t he?'}
   ]);
   add('oldSkeev',[
     {id:'loanInk',when:c=>!c.s.skeevDeal&&c.d.spikes&&c.p.caps>=7,skill:['gambling',36],roll:['gambling',29],
       cost:7,heat:1,later:'smack',discovery:'stock',
-      ask:'“Those heels have Crown stamps. Seven I can tell you which man here’s running your passes.”',
-      simple:'“I know your feet. Seven.”',
-      fail:{cost:7,heat:2,line:'That’s your seventh cap going under the door. Man who picked it up will tell his friends you’re a detective.'},
-      line:'Shit. Man left a whole rack of uncut passes with me. Bring another forty if you want one. Ink costs extra.'},
+      ask:'“Those boot heels carry your counterfeiter’s mark. Bet you seven caps I can point out which man here runs your forged passes.”',
+      simple:'“Bet seven caps I know who delivers your fake passes.”',
+      fail:{cost:7,heat:2,line:'Your seventh cap rolls straight under the door — and the runner who grabs it is going to warn everyone you’re playing detective.'},
+      line:'Damn it — my runner left a whole stack of uncut blanks with me. Bring forty more caps if you want a pass; good ink costs extra.'},
     {id:'forty',when:c=>c.d.loanInk===1&&!c.s.skeevDeal&&!c.s.downtownCleared,
       cost:40,heat:2,crime:'contraband',bargain:'service',give:{skeevBadPass:1},set:{skeevDeal:'badPass'},
-      ask:'“Forty. Leave the ink to me.”',simple:'“Forty. Mine.”',
-      line:'Keep your thumb on the second letter. It’s easier to read that way.'}
+      ask:'“Here’s forty caps for one of your uncut Inner Gate passes — I’ll risk the ink myself.”',simple:'“Forty caps for a fake pass.”',
+      line:'Just keep your thumb over the second letter when you flash it — reads a lot smoother that way.'}
   ]);
   news.set('mittsPaid',{where:house,return:true,after:120,unless:c=>c.dead('barPatron2'),
-    note:'A man at the bar is paying for a drink with the hand you saved him.'});
+    note:'The patron whose hand you bandaged is happily counting out drink caps with his healed fingers.'});
   news.set('goodFit',{where:'outerCourtyard',return:true,after:90,unless:c=>c.dead('caravanMira'),
-    note:'Mira has found an extra man to load the bricks. He goes easy on one foot.'});
+    note:'Mira hired an extra loader to haul cargo — he’s wearing freshly reclaimed boots and favoring one sore foot.'});
   news.set('sock',{where:house,return:true,after:210,unless:c=>c.dead('barPatron1'),
-    note:'The man you helped is back on his stool. Bare feet under it again.'});
+    note:'The patron you helped is right back on his barstool with bare feet tucked underneath it again.'});
   news.set('fedUp',{where:house,return:true,after:160,unless:c=>c.dead('curtisBar'),
-    note:'Curtis has put a sign beside the dice. CREDIT NO LONGER AVAILABLE TO THE UNLUCKY.'});
+    note:'Curtis nailed up a fresh sign next to the dice table: NO MORE CREDIT FOR THE UNLUCKY.'});
   news.set('smack',{where:house,return:true,after:125,unless:c=>c.dead('oldSkeev'),
-    note:'Skeev is dusting off the part of his face he usually puts first through a door.'});
+    note:'Old Skeev is nursing a fresh bruise on his cheek — looks like his runner wasn’t thrilled about getting spotted.'});
   greetings.push((c,id)=>{
-    if(id==='caravanScout'&&c.d.goodFit)return 'Heard you kept a man on the road for us. Glad of it.';
-    if(id==='pitPromoter'&&c.d.mittsPaid)return 'Got four dozen mitts here on the desk. Boys are taking up cards.';
-    if(id==='curtisBar'&&c.d.fedUp)return 'Nobody likes a losing streak like yours. Empties the place.';
-    if(id==='oldSkeev'&&c.d.smack)return 'Wish you’d left my runner out of this.';
+    if(id==='caravanScout'&&c.d.goodFit)return 'Heard you kept a good loader on his feet for us. Appreciate it.';
+    if(id==='pitPromoter'&&c.d.mittsPaid)return 'Got four dozen padded fight gloves piled on my desk — fighters are playing cards instead of breaking thumbs.';
+    if(id==='curtisBar'&&c.d.fedUp)return 'Never seen a losing streak like yours — nearly cleared out the whole bar.';
+    if(id==='oldSkeev'&&c.d.smack)return 'Really wish you’d left my runner out of your little guessing game.';
   });
 })(window.DistrictLife);
