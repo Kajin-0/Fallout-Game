@@ -33,7 +33,7 @@ export function docket(r,s){
   const base=s.story.act1Outcome==='scandal'?55:60
   Object.assign(r,{filed:s.clockMin,base,deadline:base,relays:{},work:{},sweeps:{},orders:{},serial:0})
   r.events.claim=true
-  Object.assign(r.known,{city:true,gecko:true,modoc:true,hills:true})
+  Object.assign(r.known,{city:true,gecko:true,modoc:true})
   announce(r,r.filed,'The wire has gone through. Reported dead. '+base+' days to appear.')
   return true
 }

@@ -106,3 +106,18 @@ for(const [id,p] of sites){
 assert.equal(sites.length,6)
 assert(tested>=7)
 console.log('PASS six exact blind landings, signs, object approaches and one-shot transactions',tested)
+
+// The auction gives no Broken Hills marker. Discover the freight stop on foot.
+{
+  const record={state:{clockMin:4598,story:{act1Outcome:'gate'}},road:newRoad(42)}
+  const {state:s,road:r}=record
+  docket(r,s)
+  assert.deepEqual(Object.keys(r.known).sort(),['city','gecko','modoc'])
+  assert(!root.dialogues['bh-latch'])
+  const t=E.launchWalk(routes,r,s,xy(routes.sites.hills))
+  while(t.done<t.minutes)E.advance(quiet,r,s,t.minutes,n=>tick(record,n),20,{},true)
+  assert.equal(r.known.hills,true)
+  E.checkSurvey(record,root)
+  assert.equal(E.arrive(routes,r,s.clockMin),'hills')
+  console.log('PASS Broken Hills discovered on foot without a scout encounter')
+}

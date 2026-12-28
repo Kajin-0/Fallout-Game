@@ -1,36 +1,21 @@
 'use strict'
-const {boot,spoken}=require('./checks.cjs'),{entry,studio}=require('./settlement_driver.cjs')
+// Check the freight stop without introducing a companion before his quest.
+const {boot}=require('./checks.cjs'),{entry,studio}=require('./settlement_driver.cjs')
 boot(async ctx=>{
- const {site}=await studio(ctx)
- const io=await site('bh-gate','hills'),f=io.f
- await io.use('part-bh-latch')
- const check=async k=>{
-   await spoken(f,'bh-latch',k,.22,5000)
-   console.log(k,'OK')
- }
- await check('cup')
- await ctx.snap('Latch-InGame')
- await f.waitForFunction(()=>document.querySelector('[data-th-idle]')?.currentTime>.1)
- for(let i=0;i<2;i++){
-   await f.evaluate(()=>{
-     const idle=document.querySelector('[data-th-idle]')
-     if(!idle.loop||!idle.muted||idle.hidden||idle.paused)throw Error('Expected a playing, silent Latch listening loop')
-     idle.currentTime=idle.duration-.3
-   })
-   await f.waitForFunction(()=>{
-     const idle=document.querySelector('[data-th-idle]')
-     return !idle.hidden && !idle.paused && idle.currentTime>.05 && idle.currentTime<1
-   },null,{timeout:4000})
- }
- await f.locator('.th-review').click()
- await check('cup')
- for(const [label,key] of [['water for','water'],['call you','name'],['in the Unity','unity'],['dipping room','door'],['Come with','road'],['better go','leave']]){
-   await io.pick(label);await check(key)
- }
- await io.pick('Leave.');await io.idle()
- await f.evaluate(()=>delete window.SERVANTS_TALKING_HEADS['bh-latch'])
- await io.use('part-bh-latch')
- ctx.assert.equal(await f.locator('.th-stage video').count(),0)
- await io.pick('Walk away');await io.idle()
- ctx.pass('Latch all seven clips, idle, replay, exit and text fallback')
-},entry)
+  const {site,read,resume}=await studio(ctx)
+  await site('bh-gate','hills')
+  const saved=await read()
+  const io=await resume(saved)
+  ctx.assert.equal((await io.read()).id,'bh-gate')
+  ctx.assert.equal((await read()).road.known.hills,true)
+  ctx.assert.ok(await io.f.evaluate(()=>{
+    const objects=mapperSession.map.objects
+    return !window.SERVANTS_TALKING_HEADS?.['bh-latch'] &&
+      !objects.some(o=>o.id==='bh-latch'||o.landmark==='Latch') &&
+      objects.some(o=>o.id==='bh-cart'&&!o.action) &&
+      objects.some(o=>o.id==='bh-crate'&&o.action?.regional==='freight')
+  }))
+  await io.click('part-bh-crate')
+  await ctx.p.locator('#road').waitFor({state:'visible',timeout:10000})
+  ctx.pass('Broken Hills reload and caravan access without the scout')
+},entry+'&f05=1')

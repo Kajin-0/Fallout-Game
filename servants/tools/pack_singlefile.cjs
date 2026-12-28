@@ -32,7 +32,7 @@ function loadPrivateTalkingHeads(env = process.env) {
   const rig = env.HALVORSEN_R06_DIR && path.resolve(env.HALVORSEN_R06_DIR);
   const base = rig && rig.endsWith(path.join(path.sep, 'halvorsen-base', 'fit', 'rig07', 'review')) && path.resolve(rig, '../../../..');
   for (const [id, variable, folder, version] of [
-    ['bh-latch', 'LATCH_R08_DIR', 'latch/r08', 'r08'],
+    ['bh-latch', 'LATCH_R08_DIR', null, 'r08'],
     ['v26-buzzer', 'BUZZER_R04_DIR', null, 'r04'],
     ['g-dottie', 'DOTTIE_R05_DIR', 'dottie-v2/r05', 'r05']
   ]) {

@@ -134,9 +134,11 @@ The approved R07 build uses `HALVORSEN_R06_DIR=$HOME/artifacts/Fallout-Game/halv
 
 ### Broken Hills and Gecko
 
-Latch R08 speaks at the Broken Hills barricade under ID `bh-latch`. Dottie R05 uses `g-dottie` in Gecko. Keep the seated R08 body motion, surface maps, cup grip and seven lines together. Keep Dottie’s R05 collar goggles, five original voice takes and 241-frame listening loop together. Each portrait has its own silent listening loop.
+Latch R08 is reserved for the scripted Broken Hills quest. Keep the seated body motion, surface maps, cup grip, seven lines and silent listening loop together. The freight stop remains accessible through exploration. Run `qa_latch.cjs` to check that a saved visit reloads without the scout and that the F05 caravan still works.
 
-For private builds set `LATCH_R08_DIR` and `DOTTIE_R05_DIR` to the directories containing `frame.webp` and `review/`. With the standard Halvorsen R07 path above, the packer also detects sibling `latch/r08` and `dottie-v2/r05` production folders. Regenerate cached head scripts after changing the packs. Run `node servants/tools/qa_private_pack.cjs` with these settings and check both speaker IDs. The Frontier source server uses ignored packs in `servants/art/latch-private` and `servants/art/dottie-private` with the shared hardware frame. Run `qa_latch.cjs` and `qa_dottie.cjs` against that server for playback, two listening wraps, replay, exit and text fallback.
+The default pack excludes Latch. For a private media check only, set `LATCH_R08_DIR=$HOME/artifacts/Fallout-Game/latch/r08` and run `node servants/tools/qa_private_pack.cjs`. This checks the audio and video bytes without placing a character. Regenerate cached head scripts after changing the packs.
+
+Dottie R05 uses `g-dottie` in Gecko. Keep her collar goggles, five original voice takes and 241-frame silent listening loop together. Set `DOTTIE_R05_DIR` to the directory containing `frame.webp` and `review/` or use the standard Halvorsen R07 path above to detect the sibling `dottie-v2/r05` folder. The Frontier source server uses the ignored pack in `servants/art/dottie-private` with the shared hardware frame. Run `qa_dottie.cjs` against that server for playback checks.
 
 ### Buzzer R04 · private preview only
 

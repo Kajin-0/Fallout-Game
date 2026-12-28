@@ -26,6 +26,7 @@ console.log('PASS private destinations and inline dialogue round trip');
 
 const {loadPrivateTalkingHeads} = require('./pack_singlefile.cjs');
 const regional = loadPrivateTalkingHeads();
+assert.equal(!!regional?.extra?.['bh-latch'],!!process.env.LATCH_R08_DIR,'Latch is reserved for explicit private previews');
 if (regional?.extra) {
   const fs = require('node:fs');
   const packed = {};

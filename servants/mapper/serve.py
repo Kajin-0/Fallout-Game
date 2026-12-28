@@ -53,8 +53,6 @@ class MapperHandler(http.server.SimpleHTTPRequestHandler):
             # gets the sandbox bridge, before the first storage access.
             html = (ROOT / "index.html").read_bytes().replace(
                 b"<head>", b'<head><script src="mapper/runtime.js"></script>', 1)
-            if (ROOT / "art/latch-private/manifest.js").is_file() and (ROOT / "art/dialogue-private.webp").is_file():
-                html = html.replace(b"<head>", b'<head><script src="art/latch-private/manifest.js"></script>', 1)
             if (ROOT / "art/dottie-private/manifest.js").is_file() and (ROOT / "art/dialogue-private.webp").is_file():
                 html = html.replace(b"<head>", b'<head><script src="art/dottie-private/manifest.js"></script>', 1)
             if os.environ.get("BUZZER_R04_PREVIEW") == "1" and (ROOT / "art/buzzer-private/manifest.js").is_file() and (ROOT / "art/dialogue-private.webp").is_file():
