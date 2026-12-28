@@ -15,7 +15,7 @@ function syncAudio(b){
   wantSound=b;$('#sound').setAttribute('aria-pressed',b);
   $('#sound use').setAttribute('href',b?'#i-volume':'#i-mute');
   if(typeof modal!=='undefined'&&modal){
-    for(const v of modal.querySelectorAll('video[data-th-video]'))v.muted=!b;
+    for(const v of modal.querySelectorAll('video[data-th-video],video[data-th-foley]'))v.muted=!b;
   }
   if(!b)stopTalkingHeadBark2274();
   else if(activeBarkAudio2274)activeBarkAudio2274.muted=false;

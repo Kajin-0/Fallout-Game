@@ -10,6 +10,10 @@ This applies to every contributor, campaign, prototype destined for play, backlo
 2. State the classic behavior to preserve, what will improve, and how to check it. A line in the existing task record is enough. For original content, name the closest classic precedent and the new story purpose.
 3. Where evidence is absent or conflicting, keep accepted behavior. Record the uncertainty and move on to well-supported work. Do not fill gaps with modern genre conventions. Keep proposed departures out of the playable build pending explicit approval.
 
+## Preserve the scripted campaign
+
+Follow the story bible for character locations, introductions, dialogue and quest progression. Approval of a portrait, performance or talking head covers the asset only. If the scripted encounter is missing, stage the media privately and test it in isolation. Leave the character out of play until that encounter is implemented. Do not edit the story bible, relocate a character, invent an encounter or change progression to showcase an asset. Obtain explicit direction for narrative changes.
+
 ## Where quality belongs
 
 - **Art and motion.** Improve resolution, materials, readability, registration and visible defects while preserving silhouette, palette, proportions, perspective, poses, frame order, holds, cadence and contact events. Keep six discrete facings with immediate direction changes. No animated heading changes, interpolated turns, invented starts or stops, momentum or cinematic blending. Preserve the accepted character work, including the Vault 13 Male body and existing faces. Fit accessories and poses around them. Old originals are reference material, never an automatic rollback.

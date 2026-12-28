@@ -477,14 +477,20 @@ window.initServantsModule = function initServantsModule() {
       if (idle) {
         idle.className = 'th-media';
         idle.dataset.thIdle = '1';
-        idle.loop = idle.muted = idle.playsInline = true;
+        idle.loop = idle.playsInline = true;
+        if (thMedia.idleSound) idle.dataset.thFoley = '1';
+        idle.muted = !thMedia.idleSound || !wantSound;
         idle.hidden = true;
         idle.preload = 'auto';
         idle.src = thMedia.idle;
         stage.querySelector('.th-aperture').append(idle);
         const listen = () => {
           if (!stage.isConnected || !modal.open || idle.dataset.thStopped) return;
-          idle.play().catch(() => {});
+          idle.play().catch(() => {
+            if (idle.muted || !stage.isConnected || !modal.open || idle.dataset.thStopped || (vid && !vid.ended && !vid.error)) return;
+            idle.muted = true;
+            idle.play().catch(() => {});
+          });
         };
         idle.onplaying = () => { if (!vid || vid.ended || vid.error) idle.hidden = false; };
         if (vid) {

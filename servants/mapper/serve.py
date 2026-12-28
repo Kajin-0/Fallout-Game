@@ -2,6 +2,7 @@
 import argparse
 import http.server
 import io
+import os
 import json
 import re
 from pathlib import Path
@@ -56,6 +57,8 @@ class MapperHandler(http.server.SimpleHTTPRequestHandler):
                 html = html.replace(b"<head>", b'<head><script src="art/latch-private/manifest.js"></script>', 1)
             if (ROOT / "art/dottie-private/manifest.js").is_file() and (ROOT / "art/dialogue-private.webp").is_file():
                 html = html.replace(b"<head>", b'<head><script src="art/dottie-private/manifest.js"></script>', 1)
+            if os.environ.get("BUZZER_R04_PREVIEW") == "1" and (ROOT / "art/buzzer-private/manifest.js").is_file() and (ROOT / "art/dialogue-private.webp").is_file():
+                html = html.replace(b"<head>", b'<head><script src="art/buzzer-private/manifest.js"></script>', 1)
             if (ROOT / "art/dialogue-private.webp").is_file():
                 html = html.replace(b"<head>", b'<head><meta name="dialogue-frame" content="art/dialogue-private.webp">', 1)
             self.send_response(200)

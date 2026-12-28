@@ -33,14 +33,15 @@ function loadPrivateTalkingHeads(env = process.env) {
   const base = rig && rig.endsWith(path.join(path.sep, 'halvorsen-base', 'fit', 'rig07', 'review')) && path.resolve(rig, '../../../..');
   for (const [id, variable, folder, version] of [
     ['bh-latch', 'LATCH_R08_DIR', 'latch/r08', 'r08'],
+    ['v26-buzzer', 'BUZZER_R04_DIR', null, 'r04'],
     ['g-dottie', 'DOTTIE_R05_DIR', 'dottie-v2/r05', 'r05']
   ]) {
-    const dir = env[variable] || (base && path.join(base, folder));
+    const dir = env[variable] || (folder && base && path.join(base, folder));
     if (!dir || (!env[variable] && !fs.existsSync(path.join(dir, 'review/lines.json')))) continue;
     const pack = loadCouncilHead({HALVORSEN_R06_DIR:path.join(dir, 'review')}, path.join(dir, 'frame.webp'));
     const {frame, lit, idle, lines} = pack.halvorsen;
     assert(idle, variable + ' requires review/idle.mp4');
-    extra[id] = {version, frame, lit, idle,
+    extra[id] = {version, frame, lit, idle, ...(id==='v26-buzzer' ? {idleSound:true} : {}),
       lines:lines.map(({id,text,clipIdx}) => ({id,text,voice:pack.clips[clipIdx]}))};
   }
   return Object.keys(extra).length ? {...(primary || {mode:'regional'}), extra} : primary;

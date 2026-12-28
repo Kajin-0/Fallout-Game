@@ -137,3 +137,11 @@ The approved R07 build uses `HALVORSEN_R06_DIR=$HOME/artifacts/Fallout-Game/halv
 Latch R08 speaks at the Broken Hills barricade under ID `bh-latch`. Dottie R05 uses `g-dottie` in Gecko. Keep the seated R08 body motion, surface maps, cup grip and seven lines together. Keep Dottie’s R05 collar goggles, five original voice takes and 241-frame listening loop together. Each portrait has its own silent listening loop.
 
 For private builds set `LATCH_R08_DIR` and `DOTTIE_R05_DIR` to the directories containing `frame.webp` and `review/`. With the standard Halvorsen R07 path above, the packer also detects sibling `latch/r08` and `dottie-v2/r05` production folders. Regenerate cached head scripts after changing the packs. Run `node servants/tools/qa_private_pack.cjs` with these settings and check both speaker IDs. The Frontier source server uses ignored packs in `servants/art/latch-private` and `servants/art/dottie-private` with the shared hardware frame. Run `qa_latch.cjs` and `qa_dottie.cjs` against that server for playback, two listening wraps, replay, exit and text fallback.
+
+### Buzzer R04 · private preview only
+
+T-09 is reserved for the [scripted introduction](story/03_ACT3_RENO_AND_VAULT26.md). There is no live encounter. Keep the approved performance separate from campaign dialogue. The ten recorded takes and scanner demonstration are preview material. Check every line against the script when implementing the encounter.
+
+Set `BUZZER_R04_DIR=$HOME/artifacts/Fallout-Game/buzzer/r04` explicitly for private pack tests. The default build skips this pack. Run `node servants/tools/qa_private_pack.cjs` to compare the eleven clips and listening loop against the originals. The 72-second listening loop includes mechanical effects. Only packs with `idleSound` enabled play loop audio, subject to global mute.
+
+For the source preview, use the ignored `servants/art/buzzer-private/` files and shared private frame. Start the Frontier server with `BUZZER_R04_PREVIEW=1` and run `qa_buzzer.cjs` like the other district tests. It calls the portrait renderer directly without adding an actor or recording a quest choice.
