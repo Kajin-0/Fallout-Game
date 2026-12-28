@@ -89,6 +89,11 @@ export async function loadKit(options={}) {
   }
   const cache=residency(reg,async p=>{
     const image=await obtain(p)
+    const strip=p.loop?await obtain(p.loop):null
+    if(strip){
+      const [w,h]=p.coat?.base.pixels||p.pixels
+      if(strip.width!==w*p.loop.count||strip.height!==h)throw Error('Wrong fixture strip for '+p.id)
+    }
     const w = image.width, h = image.height
     if (w !== p.pixels[0] || h !== p.pixels[1]) throw Error('Wrong dimensions for ' + p.id)
     // Keep only the alpha byte for precise picking. Generate a black ink
@@ -111,7 +116,7 @@ export async function loadKit(options={}) {
     if(needBlend||solid&&!options.stream)read()
     // Charge the whole potential mask surface against the budget even
     // when unallocated. Browser backing stores are implementation-specific.
-    return {image,blend,bytes:base+(blend?base:0)+(solid?base+w*h:0),
+    return {image,blend,strip,bytes:(strip?strip.width*strip.height*4:0)+base+(blend?base:0)+(solid?base+w*h:0),
       alpha(x,y){
         if(solid&&!alpha)read()
         return alpha?alpha[Math.floor(y*h)*w+Math.floor(x*w)]:255
@@ -310,14 +315,19 @@ function strip(e) {
     {x:x+e.dx+1,y:y+e.dy+6},{x:x-1,y:y+6}]
 }
 
-export function drawPiece(g,e,art,cut=0,opacity=1) {
+export function drawPiece(g,e,art,cut=0,opacity=1,phase=0) {
   const {x,y,w,h}=e.rect
   const img=art.get(e.p.id)?.image
   if(!img||e.invisible)return
   if(e.p.survey){
     g.save()
     g.globalAlpha=opacity*(e.o.cutaway?1-cut:1)
-    g.drawImage(img,x,y,w,h)
+    const strip=phase&&art.get(e.p.id).strip
+    if(!strip||e.p.loop.overlay)g.drawImage(img,x,y,w,h)
+    if(strip){
+      const step=strip.width/e.p.loop.count
+      g.drawImage(strip,phase*step,0,step,strip.height,x,y,w,h)
+    }
     g.restore()
     return
   }
@@ -500,7 +510,8 @@ export function artwork(scene,art,previous) {
   const base=previous?.base||floor(scene,art), roofs=previous?.roofs||roofSurfaces(scene,art)
   const reveal=previous?.reveal||new Map(), behind=previous?.behind||new Map()
   // Only the local patch over a walker needs to be composited again.
-  let patch
+  let patch,nextFrame=Infinity
+  const still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
   function drawRoof(g,{top,x,y,w=top.width,h=top.height},actor,fade) {
     if (!actor || !fade) return g.drawImage(top,x,y,w,h)
     patch ??= surface(288,288)
@@ -543,6 +554,8 @@ export function artwork(scene,art,previous) {
       reveal.set(id,actor ? value + clamp(goal-value,-dt*4.5,dt*4.5) : goal)
     }
     const pending=visible(scene,g,frame)
+    const time=scene.map.survey&&actor&&!still?.matches?performance.now():null
+    nextFrame=Infinity
     if(art.inView)art.inView(pending.map(e=>e.p.id))
     for (const e of pending) {
       if(flags?!visiblePiece(e.o,flags):e.o.effectFlag&&counterparts.has(e.o.effectFlag))continue
@@ -554,7 +567,14 @@ export function artwork(scene,art,previous) {
         ? foregroundPanel(r,actor)
         : cover && actor.y-r.y>12 && !(cut && e.o.cutaway)
           ? (covered.has((e.support||e).group) ? .22 : .49) : 1
-      list.push({y,entry:e,draw:()=>drawPiece(g,e,art,cut,opacity)})
+      const lamp=e.p.loop
+      let phase=0
+      if(lamp&&time!==null&&!(lamp.outage&&flags?.[lamp.outage])){
+        const key=Math.floor(time*lamp.rate/1000)
+        phase=key%lamp.count
+        nextFrame=Math.min(nextFrame,(key+1)*1000/lamp.rate)
+      }
+      list.push({y,entry:e,draw:()=>drawPiece(g,e,art,cut,opacity,phase)})
     }
     for (const [id,roof] of roofs) {
       if(frame&&(roof.x+(roof.w??roof.top.width)<frame.x||roof.y+(roof.h??roof.top.height)<frame.y||roof.x>frame.r||roof.y>frame.b))continue
@@ -576,7 +596,7 @@ export function artwork(scene,art,previous) {
     orderDrawables(list)
     for (const item of list) item.draw()
   }
-  return {base,enqueue,draw,reveal,roofs,behind}
+  return {base,enqueue,draw,reveal,roofs,behind,advanceDue:()=>nextFrame<Infinity&&performance.now()>=nextFrame}
 }
 
 // Keep stable feet order unless an authored overlap explicitly constrains it.

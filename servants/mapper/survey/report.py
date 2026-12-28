@@ -60,7 +60,7 @@ def main():
     fields = {}
     for m in campaign['maps']:
         k = m['id']
-        fields[k] = edits[k] if k in edits else dict(m, exits=m['exits']+exits[k])
+        fields[k] = edits[k] if k in edits else dict(m, exits=m['exits']+exits.get(k, []))
     fields.update({m['id']:m for m in overlay['added']})
     assert set(fields) == {v['id'] for v in index['areas']}
     archive_use, active_use = Counter(), Counter()
@@ -80,7 +80,7 @@ def main():
             overlay_id = f"survey-{v['source']}-{v['level']}"
             matches[overlay_id].append(k)
         mode = ('resited' if k in edits else 'addition' if k in wings else
-                'new trail exit' if exits[k] else 'retained')
+                'new trail exit' if exits.get(k) else 'retained')
         obj = m['objects']
         rows.append(dict(field=k, title=m['title'], site=m.get('site',''), district=m.get('district',''),
                          change=mode, source=overlay_id, elevation=m.get('elevation',0),
@@ -92,6 +92,7 @@ def main():
                          containers=sum(bool(o.get('container')) for o in obj),
                          clues=row('id',[o for o in obj if o.get('examine')]),
                          changes=row('effectFlag', obj), triggers=row('id',m.get('triggers',[]))))
+    assert len(edits)+len(wings)+len(exits)+sum(r['change']=='retained' for r in rows)==len(rows)
     put(dest, 'campaign', rows)
     put(dest, 'sites', [dict(id=k,title=v['title'],map=v.get('map'),hidden=v.get('hidden',False),
                             proximity=bool(v.get('find')),fields='|'.join(r['field'] for r in rows if r['site']==k))
@@ -153,6 +154,7 @@ def main():
         art.append(dict(key=k,category=category,layer=layer,pid=f['pid'],fid=f['fid'],frm=f['source'],
                 turn=f['rotation'],sample=f['frame'],source=f['art'],art=style,piece=a,
                 page=url,printed=origin,rect=crop,guide=guide,rgba=digest,
+                frames=p.get('loop',{}).get('count',1),hz=p.get('loop',{}).get('rate',0),
                 archive=archive_use[k],campaign=active_use[k]))
     put(dest,'material',art)
     for (key,style),ids in identities.items():
@@ -161,6 +163,8 @@ def main():
               untouched=len(campaign['maps'])-len(edits)-len(exits),changed=len(edits),trailheads=len(overlay.get('paths',[])),
               new=len(wings),fields=len(fields),matches=len(matches),prototypes=len(palette),
               registry=len(by_id),screenedRegistrations=len(verified),holds=Counter(r['hold'] for r in verified.values() if r.get('hold')),
+              loops=sum('loop' in p for p in palette.values()),
+              movingFixtures=sum(active_use[k] for k,p in palette.items() if 'loop' in p),
               surfaces=summary,links=len(runs['pairs']),
               inspectionReturns=sum(k.endswith('-inspection') for *_,k in runs['pairs']),
               gaps=Counter(g[2] for g in runs['gaps']))
