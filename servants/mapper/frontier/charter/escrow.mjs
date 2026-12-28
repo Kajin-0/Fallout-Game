@@ -32,9 +32,9 @@ function gala(x,key,source,id){
   const {s,f,low,k,skill}=x
   if(key==='turn')return close('Two columns fill the sheet: the price in the first stays fixed, while the figure in the second climbs with every name added underneath.')
   if(id==='voss'){
-    if(!f.delivery)return close('“A claim case? Care to buy one? We don’t have yours on file yet.”')
-    if(key==='fitch')return close('“My bank advanced Fitch’s fee—there’s no reason you should pay a cent of it. Give me Fitch’s address.”')
-    return say('“'+banker+', Sierra Escrow. If either of you dies, it’s a very unfortunate case. If both of you live, I’ll happily insure the settlement too.”',
+    if(!f.delivery)return close('“A case? Would you like to buy one? We don’t have yours.”')
+    if(key==='fitch')return close('“My company advanced his fee. There’s no reason you should pay a penny of it. Give me Fitch’s address.”')
+    return say('“'+banker+'. If either of you dies, this is a very unfortunate case. If both of you live, I can insure the settlement as well.”',
       k.carbon&&act('Hold up Fitch’s carbon copy with the date facing her.',{'voss-fee':true},'fitch'),exit())
   }
   if(id==='bonds-hook'){
