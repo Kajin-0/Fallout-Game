@@ -261,5 +261,13 @@ X.validate(result,reg)
 for(const m of result.maps)for(const e of m.exits||[]){
   if(e.arrival&&table.has(e.to))throw Error('A landing needs adjustment on '+m.id+' → '+e.to)
 }
+// Keep the development shelf small. These appointments only select an
+// editor page. They are never consumed as journey routes or discoveries.
+const shelf=get('survey/index')
+shelf.areas=result.maps.map(m=>({
+  id:m.id,title:m.title,region:m.site||m.district||'',level:m.elevation||0,
+  ...(m.survey?{source:'survey-'+m.survey.source+'-'+m.survey.level}:{})
+}))
 writeFileSync(join(kit,'survey','bound.json'),JSON.stringify(delta))
+writeFileSync(join(kit,'survey','index.json'),JSON.stringify(shelf))
 console.log(delta.pages.length,delta.added.length,'survey districts in',JSON.stringify(result).length,'characters')

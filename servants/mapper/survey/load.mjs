@@ -6,6 +6,12 @@ async function data(name){
   if(!res.ok)throw Error('Missing survey sheet. Reinstall this private kit.')
   return res.json()
 }
+export async function appointments(){
+  const {areas=[]}=await data('index')
+  if(!Array.isArray(areas)||areas.some(m=>!/^([a-z][a-z0-9-]{0,55})$/.test(m.id)||
+    typeof m.title!=='string'||m.source&&!safe(m.source)))throw Error('Invalid field index')
+  return areas
+}
 export async function registry(){
   const {sites,version,studies=[]}=await data('index')
   if(version!==1||!Array.isArray(sites)||sites.some(s=>!safe(s.id)))throw Error('Invalid survey index')

@@ -903,7 +903,7 @@ function toggle(k) {
 async function play() {
   if (!$('session').hidden || $('play').disabled) return
   try {
-    backup()
+    if(!bound||dirty())backup()
     space=false
     drag=null
     mouse=null
@@ -1095,6 +1095,11 @@ async function init() {
       toast('Unreadable draft. Open a local save or import a map.',true)
     }
   }
+  const chosen=bound&&params.get('map')
+  if(chosen){
+    X.ensure(next.m01&&X.page(next,chosen),'This page is missing in the current project.')
+    active=chosen
+  }
   const baseline=read(savedSlot(next)) || (regional(next)&&!recovery?JSON.stringify(next):samples.has(next.id)?JSON.stringify(samples.get(next.id)):'')
   const map=X.page(next,active)||X.page(next)
   await kit.prepare([...X.manifest(map,base).pieces,ui.brush])
@@ -1103,5 +1108,6 @@ async function init() {
   if(large&&regional(root))desk.tab('project')
   $('loading').hidden=true
   if (recovery && dirty()) toast('Restored your local draft.')
+  if(chosen&&params.get('rehearse')==='1')await play()
 }
 init().catch(e=>{$('loading').textContent='Cannot start the mapper. '+e.message})
