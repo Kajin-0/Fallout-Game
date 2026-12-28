@@ -129,8 +129,12 @@ for(const left of [1080,1081]){
 }
 {
   const x=line()
-  x.t.fullBroker=true
-  x.d.bishop=true
+  x.t.brokerWrit=true
+  x.t.soldHands=true
+  x.click('bishop-house','laundry gang','Leave')
+  x.click('bishop-house','Made-Man','Leave')
+  assert(x.t.fullBroker)
+  x.d['bishop-house']=true
   command(x)
   x.click('governor-wall','Call an auction')
   x.click('heels-at-auction-lectern','Wave him','freight','water','census','Close the bidding','rent','hammer down')

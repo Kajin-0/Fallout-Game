@@ -90,7 +90,7 @@ export function hands(x){
 
 const lots=[['freight','Sylvia'],['census','Ibarra'],['water','Bishop']]
 const bid=(x,id)=>!x.f['withdrawn-'+id]
-const price=(x,id)=>x.d[({freight:'sylvia',census:'ibarra',water:'bishop'})[id]]?1:2
+const price=(x,id)=>x.d[({freight:'sylvia',census:'ibarra',water:'bishop-house'})[id]]?1:2
 const accepted=x=>lots.filter(([id])=>x.f['bid-'+id]).length
 function auction(x,key){
   const {f,t,d}=x

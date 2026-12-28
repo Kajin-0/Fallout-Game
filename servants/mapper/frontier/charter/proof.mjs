@@ -54,6 +54,16 @@ export function verifyCourse(record){
   if(f['bh-met']||f['latch-road']||f['paid-latch']||t.latch_joined)ensure(f['bh-clear']&&f['bh-relieved']&&
     f['bh-met']&&f['bh-split']&&f['bh-delivered']&&!!f['latch-road']===!!t.latch_joined&&
     (!f['paid-latch']||f['latch-road']&&f['bh-gate-down']),'Early invitation')
+  if(f['made-cut']||t.fullBroker)ensure(t.fullBroker&&t.brokerWrit&&f['made-cut']&&v.rewards.made&&
+    f['cut-due']&&(v.rewards['sell-dock']||v.rewards['sell-washer'])&&t.soldHands,'Unlicensed auction')
+  if(f['lot-done'])ensure(v.journal.piano?.state==='done'&&!!f['people-out']!==!!f['dock-bill']&&
+    (!f['caleb-sold']||f.flatbed!=='ramp'&&!f['caleb-free']),'Conflicting lot tickets')
+  if(t.brokerHire)ensure(t.brokerBerthTaken&&f['broker-hire']===t.brokerHire&&
+    (t.brokerHire==='almonds'||t.brokerHire==='souvenir'&&t.haleOutcome==='talked'&&f['corp-help']&&
+      ['ash','held'].includes(f['nav-dossier'])),'Invalid extra berth')
+  if(t.pitLocker)ensure(k['float-key']&&!f['pit-returned']&&f['caught-dice']&&Object.keys(t.pitLocker).length<=3&&
+    Object.entries(t.pitLocker).every(([k,v])=>/^[a-z][A-Za-z0-9]*$/.test(k)&&k!=='constructor'&&integer(v,1,9999)),
+    'Unaccounted pit check')
   checkBench(record)
   if(f['route-nine'])ensure(f['brass-box']&&v.regions.letters?.visits,'No collection route')
 }

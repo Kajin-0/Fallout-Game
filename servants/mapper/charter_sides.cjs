@@ -148,5 +148,41 @@ exports.legs=function({ctx,n,reset,p,assert,pass,here,use,exit,save,trip,show,re
       await save('rooms')
     }
   }
-  return {klamath,den,hills}
+  const reno=async()=>{
+    if(here()==='reno'){
+      await use('part-stalled','Work the delivery','Run the press','Leave')
+      await exit('second')
+      await exit('shark')
+      await exit('keys')
+      await use('caleb','Follow the marks','#four','Can you','Leave')
+      await save('men')
+    }
+    if(here()==='keys'){
+      if(process.env.FREE){
+        await exit('outcry')
+        await exit('weighing')
+        await use('part-ticket','bell')
+        await exit('outcry')
+        await exit('keys')
+        await use('part-hinge','hinge pins','Leave')
+        await exit('second')
+        const end=await save('paid')
+        assert(end.state.story.shark_club_leased_freed&&!end.state.story.fullBroker)
+        return pass('Caleb at the street bolt. Freed the crew on the bell.')
+      }
+      await use('part-hinge','steel key','Leave')
+      await exit('shark')
+      await use('levy','Hand over','#commission','Leave')
+      await save('brace')
+    }
+    if(here()==='shark'){
+      await exit('bishop')
+      await use('part-desk','laundry gang','Leave')
+      await use('bishop-house','Made-Man','#one-call','Leave')
+      const q=await save('made')
+      assert(q.state.story.fullBroker&&q.field.visit.flags['caleb-sold'])
+      pass('Two distinct consignments, taken cut.',q.state.caps)
+    }
+  }
+  return {klamath,den,hills,reno}
 }

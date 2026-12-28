@@ -51,8 +51,8 @@ function gala(x,key,source,id){
       act('Catch the next dinner. Twelve hours.',{'gala-late':true},'start',{minutes:720}),exit())
     return say('“Sign outside. The war ends when the last bond is sold.” One place left at the table. The usher has both hands full.',
       skill('speech',54)&&get('Pat my pockets. “The house hasn’t got a spare?” [Speech]'),
-      skill('gambling',45)&&get('Play him for the place. [Gambling]'),
-      skill('steal',46)&&get('Lift the seal while he’s busy. [Steal]'),
+      (skill('gambling',45)||f['high-roller']==='win')&&get('Play him for the place. [Gambling]'),
+      (skill('steal',46)||k['watch-chain']&&skill('steal',32))&&get('Lift the seal while he’s busy. [Steal]'),
       exit('Go in to the public counter.'))
   }
   if(id==='escrow-print'){
@@ -92,6 +92,9 @@ function machine(x,key,source,id){
     return say('Take one, seal the drawer. There’s room for a finger under the catch.',
       once('repo-bank','Catch the spring. Take both writs.',{'bank-claims':true},null,{tokens:{repo:2}}),exit())
   }
+  if(id==='drum-panel'&&!f['bank-fire']&&f['case-die']&&!k['hit-orders'])return say(
+    'In the drum housing, orders for a security detail. Different targets. Same signature at the bottom. A wire runs out under the chandelier.',
+    act('Unclip the hit orders.',{'castellano-order':true},null,{issue:'hit-orders'}),exit())
   if(id==='drum-panel')return close(f.shutters?'Armored unit on the lobby circuit. The chandelier comes off its lead before the gun does.':
     'The upstairs drill circuit has to call every floor at once. The landing lights still work.')
   if(f['case-die'])return close(f.shutters?'The public lift at the left is working. Don’t try the service routes under a shutter.':
@@ -113,7 +116,7 @@ function machine(x,key,source,id){
 }
 function escape(x,key,source,id){
   const {f,t,d,k}=x
-  const free=f['shark-gate']||f['bess-free']&&!d.halpern||f['m-oren-safe']||t.gecko_leased_saved
+  const free=f['shark-gate']&&f['people-out']||f['bess-free']&&!d.halpern||f['m-oren-safe']||t.gecko_leased_saved
   const lift=(label,bank,extra={})=>once('grille-up',label,{'clear-bank':true,shutters:false,'bank-exit':bank},null,
     done('escrow','drum',{xp:48,...extra}))
   return say('The armored unit swivels on the ceiling mount. The inside of the casing is bare. The outside glows like a lamp.',
@@ -121,7 +124,7 @@ function escape(x,key,source,id){
     id==='escrow-box'&&lift('Call a drill. Give the doors the drill signal.','drill'),
     k.repo&&lift('Repossess the escort’s ammunition.','writ',{tokens:{repo:-1}}),
     free&&lift('Follow the worker up the service stair.','crew'),
-    t.fullBroker&&lift('Call Bishop’s men to hold the landing.','guns'),
+    t.fullBroker&&!f['guns-spent']&&lift('Call Bishop’s men to hold the landing.','guns'),
     exit('Get off the landing.'))
 }
 function disposal({f,k,t}){

@@ -1,6 +1,10 @@
 import {shafts,aquifer} from './water.mjs'
 import {outfit,warehouse} from './yardage.mjs'
 import {trapping,upper} from './trappers.mjs'
+import {baths,collectionDay} from './steam.mjs'
+import {betting,settlePool} from './pit.mjs'
+import {blockBook,receipts} from './shark.mjs'
+import {collection} from './collection.mjs'
 import {gates,order} from './gate.mjs'
 import {bench,charges} from './oath.mjs'
 import {updateWatch} from './watch.mjs'
@@ -23,7 +27,7 @@ import {announce} from '../almanac.mjs'
 // This table is shared by real campaign visits and isolated Mapper previews.
 // No access to a console, route picker, character template or second wallet.
 export const scenes={
-  ...shafts,...outfit,...trapping,...gates,...bench,
+  ...baths,...betting,...blockBook,...collection,...shafts,...outfit,...trapping,...gates,...bench,
   ...portions,...settlementScenes,
   ...electricity,...basement,...controller,...cutoffs,
   ...gold,...yard,...streetlife,...escrow,...admissions,...deeds,
@@ -38,6 +42,7 @@ export function debt(x){
   delete e.cass
   t.brokerWrit=true
   t.soldHands=true
+  x.k.writ=1
 }
 function south(x,change){
   const {s,f,t,r,e,d,v,api,session}=x
@@ -85,6 +90,9 @@ export function reconcile(session,r,change={}){
   south(x,change)
   finishNight(x,change)
   recordPapers(x,change)
+  receipts(x,change,debt)
+  settlePool(x,change)
+  collectionDay(x,change)
   losses(x,change)
   orders(x,change)
   detailOrder(x,change)

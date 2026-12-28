@@ -495,6 +495,24 @@
     session?.attach({
       partWays:()=>dismissCompanion2274(),
       partyWitness:kind=>window.Travellers?.witness(kind),
+      // A casino check room holds the stacks being worn or carried in
+      // the hands only. Unload once per model. Leave all quest goods alone.
+      checkGear:()=>{
+        const worn=state.armor,hold={}
+        const take=(id,n)=>{
+          if(!n||!id||state.bag[id]<n)return
+          state.bag[id]-=n
+          hold[id]=(hold[id]||0)+n
+        }
+        if(worn&&wear(state,null))take(worn,1)
+        for(const i of [0,1]){
+          const w=state.hands[i],n=amount16(state,i)
+          if(!w||!n||goods[w]?.kind==='Quest')continue
+          if(goods[w]?.weapon?.capacity)unload18(w)
+          if(unequip(state,i))take(w,n)
+        }
+        return hold
+      },
       readyRound:()=>{
         const id=handAction(state);
         return !!goods[id]?.weapon?.capacity&&!armLocked(id)&&weaponState(id).rounds>=1&&!inBattle();
