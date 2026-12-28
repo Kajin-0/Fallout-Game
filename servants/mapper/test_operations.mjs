@@ -102,6 +102,7 @@ console.log('PASS IV-C manual start, brake, clinic battery, lasting injury, no a
   assert.equal(x.messages.at(-1),'Emergency handle · Haskell. Smoke from the Stacks.')
   assert.equal(printedHistory('Emergency handle · Voss. Smoke from the Stacks.'),x.messages.at(-1))
   assert.equal(printedHistory('Voss'),'Voss')
+  assert.equal(printedHistory('Receipt · Marjorie Haskell and Ina Voss, banker.'),'Receipt · Lenora Haskell and Lenora Haskell, banker.')
 }
 {
   const x=line()

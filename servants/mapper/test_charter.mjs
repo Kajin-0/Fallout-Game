@@ -40,6 +40,8 @@ assert.deepEqual(JSON.parse(plain),decoded)
   old.tokens['bank-wire']='Dated recall and fee slips'
   cooler(old).examine=old.dialogues['mortgage-pump'].nodes.start.text='Voss pays the coolant bill out of petty cash.'
   assert.deepEqual(X.decode(JSON.stringify(old),reg),decoded)
+  lobby(old).name='Marjorie Haskell'
+  assert.deepEqual(X.decode(JSON.stringify(old),reg),decoded)
   lobby(old).name='The bank manager'
   assert.equal(lobby(X.decode(JSON.stringify(old),reg)).name,'The bank manager')
   console.log('PASS Escrow labels in old projects upgrade without changing a custom name or any ID.')
