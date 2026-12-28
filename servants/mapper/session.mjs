@@ -257,6 +257,20 @@ export function createSession(root,kit,frame,options={}){
     armed=false
     arrival=api.player.cell
     m.ambient=()=>({minute:api.state.clockMin,flags:visit.flags})
+    const floor=m.scene.map
+    const shelter=!z.indoor&&(floor.roofShelter??!!floor.survey)
+    let windCell
+    function underRoof(){
+      const cell=api.player.cell
+      if(!cell||cell===windCell)return
+      windCell=cell
+      const next=m.scene.roofCells.has(W.address(floor,cell))
+      if(next!==!!m.windShelter){
+        m.windShelter=next
+        api.syncWind?.()
+      }
+    }
+    if(shelter)underRoof()
     m.interact=(id,item)=>{
       if(busy)return true
       if(item.exit){travel(item.exit);return true}
@@ -264,6 +278,7 @@ export function createSession(root,kit,frame,options={}){
     }
     m.tick=dt=>{
       if(busy||options.paused?.()||!api.live())return
+      if(shelter)underRoof()
       m.mist?.tick(dt,visit.flags,api.state.combat)
       session.advance?.(dt)
       options.tick?.(dt)

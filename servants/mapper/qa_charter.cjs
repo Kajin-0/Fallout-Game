@@ -37,11 +37,11 @@ boot(async ctx=>{
   // Follow the shorter choices that the game actually offers to Palm.
   const short={
     'shorter measure':'Little for all','Trace the missing':'Count tins','Lever the pan':'Tip it up',
-    'Sit on the pan':'Me heavy','Wind the chain':'Take chains off','Seat the cylinder':'Press thumb',
+    'Sit on the weigh pan':'Me heavy','Wind the chain':'Take chains off','Seat the cylinder':'Press thumb',
     'get out':'Sister safe','Work the delivery':'Stay. Four days','Drop the ramp':'Let men out',
-    'Give Una':'Two keys','Try the notes':'Tap, tap','Play the dumbwaiter':'Tap, tap',
+    'Give Una':'Two keys','Try the chime notes':'Tap, tap','Play the dumbwaiter':'Tap, tap',
     'Lift the drum':'Take paper','set the winch':'Pull chain','Cross on':'Feet quiet',
-    'Pay the air':'Give $3','watermarked':'Take it','Warm the mitten':'Warm hand',
+    'Pay the air':'Give $3','watermarked':'Take it','Warm her mitten':'Warm her hand',
     'Turn again':'Corn?','my name':/who pick me|show me the refusals/i,'Seat the counterfoil':'Let me down',
     'soup pails':'Bring soup'
   }
@@ -156,7 +156,7 @@ boot(async ctx=>{
   const march=async side=>{
     if(here()==='supper'&&record.state.story.modoc_freight==='none'){
       await exit('scales-m','scale')
-      await use('part-dispatch','spring surplus','Leave an order','Leave')
+      await use('part-dispatch','spring grain surplus','Leave an order','Leave')
       await exit('supper','east')
       const paid=await save('first-load')
       assert.equal(paid.state.story.modoc_freight,'trappers')
@@ -198,7 +198,7 @@ boot(async ctx=>{
     await use('vern','true reading','Leave')
     await exit('siding','spur')
     await io.inside('assay')
-    await use('part-assay-balance','Sit on the pan','Look for')
+    await use('part-assay-balance','Sit on the weigh pan','Look for')
     await save('safe')
     await jack()
   }
@@ -240,7 +240,7 @@ boot(async ctx=>{
     await use('part-hook','Compare','Leave')
     await exit('upstairs')
     await use('rent-room','Ask Una','#eleven','Give them a minute','called Fitch','When was','Leave her','Give Una','Leave')
-    await use('part-chime','Try the notes','Leave')
+    await use('part-chime','Try the chime notes','Leave')
     await save('offer')
   }
   const lift=async()=>{
@@ -278,7 +278,7 @@ boot(async ctx=>{
     await exit('trestle')
     await use('part-sign','Watch what','#nest','Cross on')
     await exit('wicket')
-    await use('part-arm','Pull the short')
+    await use('part-arm','short arm off the turnstile')
     await use('part-meter','Pay the air','Leave')
     await exit('admission')
     await use('part-ticket','Five stars','#gauge','Leave')
@@ -296,12 +296,12 @@ boot(async ctx=>{
     }
     await exit('sales')
     await exit('benefits')
-    await use('part-switch','Throw the white')
+    await use('part-switch','white switches to call the lift')
     await exit('debtors')
     await save('houses')
   }
   const debt=async()=>{
-    await use('part-fan','Turn the fan','Leave')
+    await use('part-fan','Spin the fan by hand','Leave')
     await exit('baseboard')
     await use('part-pipe','#branch','Leave')
     await exit('debtors')
@@ -311,10 +311,10 @@ boot(async ctx=>{
     await save('glass')
   }
   const legacy=async()=>{
-    await use('part-glass','#mitten','Warm the mitten','my line','Look at','Flush the pump','Leave')
+    await use('part-glass','#mitten','Warm her mitten','my line','Look at','Flush the pump','Leave')
     await use('part-pump','staffed litter')
     await exit('breach')
-    await use('part-camera','Count the masks','Leave')
+    await use('part-camera','Count the eleven masks','Leave')
     await exit('district')
     await exit('overseer')
     await save('light-table')
@@ -341,7 +341,7 @@ boot(async ctx=>{
       pass('Laundry chute opens the vents, kills the uplink and shreds the original')
       return
     }
-    await use('part-air','Charge the men','Fifty-five','Leave')
+    await use('part-air','Charge the eleven men','Fifty-five','Leave')
     await exit('refuge')
     await use('part-red','last pull','Leave')
     await save('pressure')
@@ -374,7 +374,7 @@ boot(async ctx=>{
       assert(dates.state.story.fitchContradictions&&dates.field.visit.tokens.carbon&&dates.field.visit.tokens.inhalation)
     }
     await exit('stones')
-    await use('part-board','#guards','Who’s on','Walk away')
+    await use('part-board','#guards','Who’s holding the watch','Walk away')
     if(trial){
       await use('part-tube','Edie','#trays','Leave')
       await use('part-tube','Unseal','#trial','wagon key','#rotten','Stop the line','Leave')
@@ -382,7 +382,7 @@ boot(async ctx=>{
       assert(turn.road.events.receipt&&turn.field.visit.flags['bad-sack']&&turn.field.visit.flags.trays)
     }
     await use('part-place','pens','#winter-crew','Go back','Walk away')
-    await use('part-grille','lose the line',operation==='D'?'Give the string':'Cut it.','Leave')
+    await use('part-grille','lose the filter line',operation==='D'?'filter string to the guards':'send the last filters to the clinic','Leave')
     await save('perimeter')
     await restartAct('bells-begin')
   }
@@ -477,7 +477,7 @@ boot(async ctx=>{
     pass('Last action through credits: '+ending,{labels,day:(settled.state.clockMin-settled.road.filed)/1440})
   }
   const table=async()=>{
-    if(trial)await use('part-phone','Spread','#bags','short ration','back door','#half-turn','take the handle','Leave')
+    if(trial)await use('part-phone','Spread','#bags','short ration','back door','#half-turn','take the shutdown handle','Leave')
     else await use('part-phone','Spread','short ration','Walk away')
     await use('part-meal','Pin the breaker','Go back through')
     await exit('heels')
@@ -550,7 +550,7 @@ boot(async ctx=>{
     }
     if(here()==='accumulator'){
       await use('part-whistle','both dead')
-      await use('part-wheel','crew to take')
+      await use('part-wheel','crew to shoulder the load')
       await exit('knife')
       await save('starter')
     }

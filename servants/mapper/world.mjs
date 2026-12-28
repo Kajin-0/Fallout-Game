@@ -108,7 +108,7 @@ export function validate(map, reg) {
   require(start.x <= map.width-42 && start.y <= map.height-36, 'Spawn outside the movement grid')
   require(Number.isInteger(map.elevation??0)&&Math.abs(map.elevation??0)<=16, 'Invalid elevation')
   if(map.boundary)polygon(map.boundary,'walk boundary')
-  for(const flag of ['indoor','lighting'])require(!(flag in map)||typeof map[flag]==='boolean','Invalid '+flag)
+  for(const flag of ['indoor','lighting','roofShelter'])require(!(flag in map)||typeof map[flag]==='boolean','Invalid '+flag)
   require(!map.watch||validId(map.watch),'Invalid night watch')
   require(!map.outage||validId(map.outage),'Invalid map circuit')
   if('spatial' in map)require(map.spatial===1,'Unsupported spatial profile')

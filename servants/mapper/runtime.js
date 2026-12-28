@@ -478,6 +478,20 @@
     return prepared;
   }
   window.mapperLanding=(map,bitmaps,valid)=>warmCast(map,valid,bitmaps);
+  // Keep the supplied outdoor loop out of roofed workrooms, including
+  // after mute or tab changes. Never repurpose state.room or zone.indoor
+  // for sound. Those also control visibility, movement and permissions.
+  let windAttached=false;
+  function connectWind(){
+    if(windAttached)return;
+    windAttached=true;
+    const outdoor=Ambient21.sync;
+    Ambient21.sync=()=>{
+      const m=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.mapper;
+      if(m?.windShelter)return Ambient21.stop();
+      return outdoor();
+    };
+  }
   window.startMapperPlay = async (zone,blob,back,session) => {
     exit=back;
     const start=performance.now();
@@ -494,7 +508,9 @@
       await mapperBanks.ensure(gear,zone.mapper.scene.map.actors,true,true);
     }
     window.mapperSession=session||null;
+    connectWind();
     session?.attach({
+      syncWind:()=>Ambient21.sync(),
       partWays:()=>dismissCompanion2274(),
       hire:id=>join(getNpcCombatant(id,ACTIVE_ZONE_ID),null,true),
       regroup:()=>{

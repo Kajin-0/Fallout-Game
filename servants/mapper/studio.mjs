@@ -156,6 +156,7 @@ export function workspace(api){
       row(select('entryM','Game begins in',root.maps.map(m=>[m.id,m.title]),root.entry),num('revisionM','Revision',root.revision,1,9999))+
       input('currentName','Map',doc.title)+row(num('zM','Map level',doc.elevation||0,-16,16),toggle('noBoundary','Clear boundary',false))+
       row(toggle('indoorM','Indoor light',doc.indoor),toggle('lightingM','Local lighting',doc.lighting??doc.objects.some(o=>o.lamp)))+
+      row(toggle('roofShelterM','Block outdoor wind under roof tiles',doc.roofShelter??!!doc.survey))+
       row(input('powerM','Map outage flag',doc.outage),input('watchM','Night cover flag',doc.watch))+
       '<p>During a night watch, the named flag gives cover in darkness outside active beams. Leave blank for ordinary lighting.</p>'+
       '<p>Change the revision to start a separate set of play saves. Preserve stable map and person IDs when editing a running campaign.</p>',
@@ -164,6 +165,7 @@ export function workspace(api){
         m.title=value('currentName');m.elevation=number('zM')
         if($('noBoundary').checked)delete m.boundary
         m.indoor=$('indoorM').checked;m.lighting=$('lightingM').checked
+        m.roofShelter=$('roofShelterM').checked
         if(value('powerM'))m.outage=value('powerM')
         else delete m.outage
         if(value('watchM'))m.watch=value('watchM')
