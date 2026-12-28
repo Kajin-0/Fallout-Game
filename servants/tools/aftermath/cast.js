@@ -10,6 +10,7 @@ function registeredCast(data){
   id==='vindicatorMinigun'?'minigun':id&&goods[id]?.weapon&&!unarmed(id)&&
   (!goods[id].weapon.throwOnly||goods[id].weapon.spearFlight)?maleMotion.family(id):'free';
  const clamp=(i,n)=>Math.max(0,Math.min(n-1,Math.floor(i+1e-7)));
+ const baseline=f=>f==='knife'?'knife/Thrust':f+'/Idle';
  const own=actor=>Object.hasOwn(bodies,actor);
  function bank(actor){
   if(!own(actor))return;
@@ -55,7 +56,8 @@ function registeredCast(data){
    (/^free\//.test(key)||/^body\/(Back|Forward)$/.test(key)));
   if(core){
    pinned.clear();
-   for(const [key,take] of want)if(['free/Idle','free/Walk','free/Run',f+'/Idle',f+'/Walk'].includes(key))pinned.add(take);
+   for(const [key,take] of want)if(['free/Idle','free/Walk','free/Run','body/Back','body/Forward',
+    baseline(f),f+'/Walk'].includes(key))pinned.add(take);
   }
   return Promise.all(want.map(([,take])=>load(take)));
  }
@@ -133,7 +135,7 @@ function registeredCast(data){
     return;
    }
    if(at.kind==='npcShoot'&&armed){
-    if(f==='pistol')return marked(s,'pistol/High',at.t,at.wind,at.span,1,d);
+    if(f==='pistol')return marked(s,'pistol/High',at.t,at.wind,at.span,3,d);
     if(f==='huntingRifle'||f==='smg10'){
      if(at.t<at.wind)return phase(s,f+'/Raise',at.t/at.wind,d);
      const u=(at.t-at.wind)/(at.span-at.wind);
@@ -173,7 +175,8 @@ function registeredCast(data){
   await warm(actor,id,true);
   const b=bank(actor);
   if(!images.has(b['free/Idle'])||!images.has(b['free/Walk'])||
-    id&&family(id)!=='free'&&!images.has(b[family(id)+'/Idle']))throw Error('Incomplete cast');
+    !images.has(b['body/Back'])||!images.has(b['body/Forward'])||
+    id&&family(id)!=='free'&&!images.has(b[baseline(family(id))]))throw Error('Incomplete cast');
   selected=actor;lastHand=id;
  }
  function gear(s,id,up,u,d){
@@ -192,7 +195,8 @@ function registeredCast(data){
    }
    if(b[name]){
     const last=humanFrames.Vault[name]?.length;
-    return cell(s,name,last&&last!==b[name].frames.length?i*(b[name].frames.length-1)/(last-1):i,d);
+    const rawIndex=last&&last!==b[name].frames.length?i*(b[name].frames.length-1)/(last-1):i;
+    return terminal(s,name,rawIndex,d);
    }
   }
   if(gate18?.gear){
@@ -227,7 +231,6 @@ function registeredCast(data){
     s==='VaultFemale'||s==='Vault13Female'?3:4,d);
   if(plain>=19&&plain<35)return marked(s,'free/Kick',a.t,a.wind,a.span,7,d);
   if(name.endsWith('/Run')&&b[name]){
-   if(name==='free/Run')return phase(s,name,(i%20)/20,d);
    return direction(s,name,i,d);
   }
   if(player.moving){
@@ -236,10 +239,6 @@ function registeredCast(data){
   }
   if(name){
    if(name==='pistol/Brow')name='pistol/Idle';
-   // A three-column low shot has a single extended key. The master
-   // contact is index two, even if the nearest projected key is three.
-   if(name==='pistol/Low'&&a?.kind==='pistol'&&b[name]?.frames.length===3)
-    return cell(s,name,i>=6?2:i>=2?1:0,d);
    if(name==='smg10/SnapHigh'&&!b[name])name='smg10/Snap';
    if(name==='smg10/Snap'&&!b[name])name='smg10/Single';
    if(name.endsWith('/FireHigh')&&!b[name])name=name.slice(0,-4);
@@ -303,7 +302,7 @@ function registeredCast(data){
  function inventory(g,row,x,y,h,id){
   const s=current();if(!s)return;
   const f=family(id);
-  const frame=cell(s,f+'/Idle',0,row)||cell(s,'free/Idle',0,row);
+  const frame=cell(s,baseline(f),0,row)||cell(s,'free/Idle',0,row);
   if(!frame)return;
   paint(g,s,frame,x,y,h,false);
   return true;
@@ -314,8 +313,13 @@ function registeredCast(data){
   let key,i=0;
   if(f==='rocketLauncher'){key=f+'/Launch';i=1}
   else if(f==='heavy')key=f+'/'+(a.mode.weapon==='flamer'?'Flame':a.mode.burst?'Burst':'Single');
-  else if(f==='pistol'){key=f+'/'+(a.high?'High':'Low');i=1}
-  else if(f==='huntingRifle'||f==='smg10')key=f+'/'+(a.high?'FireHigh':a.mode.burst?'Fire':'Single');
+  else if(f==='pistol'){key=f+'/'+(a.high?'High':'Low');i=a.high?3:2}
+  else if(f==='smg10'){
+   key=f+'/'+(a.mode.burst?'Fire':'Snap')+(a.high?'High':'');
+   i=1;
+  }else if(f==='huntingRifle'){
+   key=f+'/'+(a.high?'FireHigh':a.mode.burst?'Fire':'Single');
+  }else if(f==='minigun')key=f+'/Burst';
   else if(f==='spear'){
    if(a.mode.throwing){
     const cast=!!bank(s)['spear/Cast'];key=cast?'spear/Cast':'spear/Throw';i=cast?7:4;
@@ -325,9 +329,23 @@ function registeredCast(data){
   const size=ppm(s,armorSize*.94);
   return [xy[0]+size*mark[0],xy[1]+size*mark[1]];
  }
+ // A decode miss must never reveal a different identity or leave
+ // the actor upright. Latch the matching ground sector through retry.
+ const fallback=new WeakSet();
+ function terminal(s,name,i,d){
+  const battle=state.combat;
+  const ready=!fallback.has(battle)&&cell(s,name,i,d);
+  if(ready||state.hp!==0)return ready;
+  fallback.add(battle);
+  const sector=battle.faceDown?'body/Forward':'body/Back';
+  const n=bank(s)[name]?.frames.length||1;
+  return phase(s,sector,n===1?1:i/(n-1),d);
+ }
  function fallen(g,clip,i,n,d,x,y,h){
   const s=current();if(!s)return;
-  const frame=phase(s,'body/'+clip,n===1?1:i/(n-1),d);
+  const key='body/'+clip;
+  const count=bank(s)[key]?.frames.length||1;
+  const frame=terminal(s,key,n===1?count-1:Math.floor(i*count/n),d);
   if(!frame)return;
   paint(g,s,frame,x,y,h);
   return frame;

@@ -321,7 +321,11 @@ function fieldClips(data){
   return supported({skin,appearance:state.appearance})?.[clip];
  }
  function preparePlayer(id){
-  window.castMotion?.anticipate(id);
+  const cast=window.castMotion?.anticipate(id);
+  const native=prepareSuit(id);
+  return cast?Promise.all([cast,native]):native;
+ }
+ function prepareSuit(id){
   const pair=energyFor(goods[id]?.weapon);
   if(pair)return prepareEnergy(supported({skin:playerSkin(),appearance:state.appearance}),pair);
   const burst=load(incoming(id,'Ripped'));

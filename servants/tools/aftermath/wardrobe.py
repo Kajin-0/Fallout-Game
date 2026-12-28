@@ -11,7 +11,7 @@ from pathlib import Path
 SCRIPTS=('Primitive','LongHair','PrimitiveFemale','VaultFemale','Workwear')
 FEMALE={'VaultFemale','PrimitiveFemale','Workwear'}
 HELD=('pistol','smg10','huntingRifle','spear','knife','rocketLauncher','heavy','minigun')
-EXCLUDE={'body/Climb','body/Flaming','knife/Slash','knife/Throw','spear/Swing'}
+EXCLUDE={'body/Climb','body/Flaming','knife/Idle','knife/Slash','knife/Throw','spear/Swing'}
 BLUE='c8cb324e1ea2fd3eb254cfc0f3bfe56c80eb710a940b6248264518edfb568735'
 CLOTH='cc63d8fe920c8d9440ef211b9b558b253eb86c4da434c9b597eee4c36b3454ff'
 
@@ -28,6 +28,7 @@ def records(here,prior,actor):
     banks.append(here/'bakes/routes')
     if actor in ('VaultFemale','Workwear'):
         banks.append(here/'bakes/independent')
+    banks.append(here/'bakes/phase')
     selected={}
     for directory in banks:
         for path in sorted((directory/actor).glob('*.json')):
@@ -58,7 +59,7 @@ def register(store,here,prior,city):
         native=actor in ('VaultFemale','Workwear')
         skin=city.get(actor,actor)
         source=records(here,prior,actor)
-        notes=here/'masters/marks'/(actor+'.json')
+        notes=here/'masters/phase/marks'/(actor+'.json')
         marks=json.loads(notes.read_bytes()) if native and notes.exists() else {}
         if native and not marks:
             continue
@@ -77,6 +78,11 @@ def register(store,here,prior,city):
             if key=='free/Survey' and actor=='Workwear':
                 continue  # the current native workwear survey already ships
             data=json.loads(path.read_bytes())
+            # The last four run samples belong to the production tail,
+            # never to the 20-cell cycle. Keep both shot contact keys.
+            full={'free/Run':24,'pistol/High':9,'pistol/Low':7,'pistol/Idle':11}
+            if key in full and data.get('sampled')!=list(range(full[key])):
+                raise ValueError('Incomplete master exposures '+actor+' '+key)
             if native:
                 albedo=data.get('albedo',data.get('verification',{}).get('albedo'))
                 if albedo!=(BLUE if actor=='VaultFemale' else CLOTH):

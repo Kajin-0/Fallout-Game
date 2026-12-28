@@ -14,6 +14,11 @@ from sockets import Equipped,samples,build
 
 # male and female comparison strips, respectively
 ANALOGUE={
+    'free/Run':(11,11),'free/Throw':(10,10),'free/Hit1':(6,6),
+    'pistol/High':(64,59),'pistol/Low':(65,60),'pistol/Fire':(66,61),
+    'pistol/Idle':(59,54),'pistol/Equip':(61,56),'pistol/Unequip':(62,57),
+    'smg10/Fire':(75,70),'huntingRifle/Fire':(84,79),
+    'huntingRifle/Single':(83,78),'huntingRifle/Idle':(76,71),
     'free/Survey':(0,0),'spear/Cast':(58,53),'spear/Ready':(51,46),
     'spear/Near':(56,51),'spear/Low':(56,51),
     'huntingRifle/Draw':(78,73),'huntingRifle/FireHigh':(84,79),

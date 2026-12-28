@@ -34,6 +34,22 @@ function encounter(){
   if(hero&&run)run.paint=[skin,row,pose,x,y,h];
   return draw(...arguments);
  };
+ if(window.castMotion){
+  const hero=castMotion.hero,fall=castMotion.fallen;
+  castMotion.hero=function(g,skin,d,key,x,y,h){
+   const shown=hero(...arguments);
+   if(run&&shown){
+    run.paint=[skin,d,key,x,y,h];
+    run.cast=[castMotion.current(),d,shown.pose+':'+shown.key,x,y,h];
+   }
+   return shown;
+  };
+  castMotion.fallen=function(g,clip,i,n,d,x,y,h){
+   const shown=fall(...arguments);
+   if(run&&shown)run.cast=[castMotion.current(),d,shown.pose+':'+shown.key,x,y,h];
+   return shown;
+  };
+ }
  if(window.fieldMotion?.fallenPlayer){
   const show=fieldMotion.fallenPlayer;
   fieldMotion.fallenPlayer=function(g,skin,row,x,y,h){
@@ -43,7 +59,7 @@ function encounter(){
    const key=show(...arguments);
    g.drawImage=paint;
    if(run&&key){
-    if(key.startsWith('body/Chunk:')){
+    if(key.startsWith('body/Chunk:')&&!run.cast){
      const expected=[skin,row,key];
      if(JSON.stringify(run.body)!==JSON.stringify([...expected,state.appearance])||
         JSON.stringify(run.shade)!==JSON.stringify(expected)||run.paint?.[2]!==key)
@@ -93,11 +109,12 @@ function encounter(){
   window.sampleVolley=()=>{
    const n=run.n++;
    for(const e of run.queue)if(e.tick===run.n)e.fn(...e.args);
-   run.paint=run.body=run.shade=null;
+   run.paint=run.body=run.shade=run.cast=null;
    paintAt(n,hz);
    if(!run.paint&&modal.open&&c.turn==='down')renderScene16();
    if(!run.paint)throw Error('No player body on '+n);
-   const [actor,dir,key,x,y,h]=run.paint;
+   if(window.castMotion?.current()&&!run.cast)throw Error('Missing chosen cast on '+n);
+   const [actor,dir,key,x,y,h]=run.cast||run.paint;
    if(result.poses.at(-1)?.[2]!==key)result.poses.push([n,dir,key,x,y,h,actor]);
    const v=[state.hp,c.ap,c.enemyAP,c.turn,c.action?.kind,c.action?.span,!!modal.open,e.rounds,
             player.x,player.y,c.death?.clip,e.hp,state.xpEarned||0];
