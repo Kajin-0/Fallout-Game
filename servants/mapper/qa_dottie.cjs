@@ -1,0 +1,46 @@
+'use strict'
+const {boot}=require('./checks.cjs'),{entry,studio}=require('./settlement_driver.cjs')
+boot(async ctx=>{
+ const {site}=await studio(ctx)
+ const io=await site('return','gecko',{bag:{wrench:1},profile:{skills:{science:91,speech:69,repair:55}}})
+ const act=async(id,...opts)=>{await io.use(id);for(const opt of opts)await io.pick(opt);await io.idle()}
+ await io.inside('brake')
+ await act('part-brake-stand','Rub a little','Leave')
+ await act('g-gull','cut the pin','Charge it','Leave')
+ await io.exit('turbine','hall')
+ await act('part-tape','Split the tape','Leave')
+ await io.use('g-dottie')
+ const f=io.f
+ const info=()=>f.evaluate(()=>[document.querySelector('.th-npc')?.textContent,Array.from(document.querySelectorAll('video')).map(v=>[v.src.slice(-32),v.currentTime,v.readyState,v.error?.message,v.hidden]),typeof window.speakFieldHead2274])
+ await ctx.p.waitForTimeout(1300)
+ console.log(await info());await ctx.snap('Dottie-InGame')
+ await f.waitForFunction(()=>document.querySelector('[data-th-video]')?.currentTime>.3)
+ await f.waitForFunction(()=>document.querySelector('[data-th-idle]')?.currentTime>.1)
+ console.log('idle',await info())
+ await f.locator('.th-review').click()
+ await f.waitForFunction(()=>document.querySelector('[data-th-video]')?.currentTime>.1 && document.querySelector('[data-th-video]').currentTime<2)
+ await io.pick('Trace the cold')
+ await ctx.p.waitForTimeout(650)
+ console.log(await info());await ctx.snap('Dottie-Trace')
+ await f.waitForFunction(()=>document.querySelector('[data-th-video]')?.src.endsWith('trace.mp4'))
+ await io.pick('Leave')
+ await io.idle()
+ ctx.assert.equal(await f.locator('.th-stage video').count(),0)
+ for(const [text,key] of [['Where does','where'],['grow lamps','food'],['Stacks are cold','parts']]){
+   if(key==='parts')await f.evaluate(()=>{mapperSession.visit.flags['g-out']=true})
+   await io.use('g-dottie');await io.pick(text)
+   await f.waitForFunction(k=>{const v=document.querySelector('[data-th-video]');return v?.src.endsWith(k+'.mp4')&&v.currentTime>.15},key)
+   console.log('PASS',key);await io.pick('Leave');await io.idle()
+ }
+ await io.use('g-dottie');await f.waitForFunction(()=>Number.isFinite(document.querySelector("[data-th-video]")?.duration)); await f.evaluate(()=>{const v=document.querySelector("[data-th-video]");v.currentTime=v.duration-.25})
+ await f.waitForFunction(()=>document.querySelector('[data-th-idle]')?.currentTime>.1)
+ for(let k=0;k<2;k++){
+   await f.evaluate(()=>{const v=document.querySelector('[data-th-idle]');v.currentTime=v.duration-.3})
+   await f.waitForFunction(()=>{const v=document.querySelector('[data-th-idle]');return !v.hidden && v.currentTime>.05&&v.currentTime<1})
+ }
+ await ctx.p.keyboard.press('Escape');await io.idle()
+ await f.evaluate(()=>delete window.SERVANTS_TALKING_HEADS['g-dottie'])
+ await io.use('g-dottie');ctx.assert.equal(await f.locator('.th-stage video').count(),0)
+ await io.pick('Walk away');await io.idle()
+ ctx.pass('Gecko Dottie speech, idle, review, trace and exit')
+},entry)

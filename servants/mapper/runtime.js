@@ -149,9 +149,16 @@
   };
   const escape=text=>String(text??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   function tell(heading,title,copy,choices,kind='',back,actor){
+    // Gecko P02 / W08. Keep narration and quest-specific prefixes visible.
+    if (kind === 'dialogue' && ['g-dottie','bh-latch'].includes(actor?.id) && !actor.dead &&
+        window.SERVANTS_TALKING_HEADS?.[actor.id]?.frame && window.SERVANTS_TALKING_HEADS[actor.id].lit &&
+        typeof window.speakFieldHead2274 === 'function') {
+      return window.speakFieldHead2274(escape(heading),escape(title),copy,
+        choices.map(([label,...rest])=>[escape(label),...rest]),actor);
+    }
     show(escape(heading),escape(title),escape(copy).replaceAll('\n','<br>'),
       choices.map(([label,...rest])=>[escape(label),...rest]),'',kind,back);
-    if (kind === 'dialogue' && actor) drawDialogueWorld2274(actor);
+    if (kind === 'dialogue' && actor?.id !== 'bh-latch' && actor) drawDialogueWorld2274(actor);
   }
   function clock(){return campaign?.watch?.()||'Day '+(Math.floor(state.clockMin/1440)+1)+' · '+formatClock21().time}
   function road(){return route}

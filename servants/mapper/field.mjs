@@ -43,7 +43,7 @@ export function field(session){
     const notice=timed?'Clock before work · '+api.clock()+'\n\n':''
     const shift=actor&&currentShift(source,api.state.clockMin,session)
     const greeting=!node&&actor&&(session.account?.(source)||(present(actor,shift,session.zone.mapper.scene)?shift?.line:''))
-    api.show(actor?session.map.title+'  /  '+(source.role||'Local'):session.map.title,title,text(shut,greeting,notice+line.text),options,'dialogue',undefined,actor)
+    api.show(actor?session.map.title+'  /  '+(source.role||'Local'):session.map.title,title,text(shut,greeting,notice+line.text),options,'dialogue',undefined,actor || (id==='bh-latch' ? {id} : null))
   }
   function trade(a,done=back){
     const shut=session.closing?.(a)||tradingHours(a,api.state.clockMin,session)
