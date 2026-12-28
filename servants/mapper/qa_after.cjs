@@ -5,8 +5,10 @@ const {boot}=require('./checks.cjs')
 const fs=require('node:fs')
 boot(async({p,file,assert,pass})=>{
   await p.locator('#loading').waitFor({state:'hidden',timeout:55000})
-  const maps=await p.evaluate(async()=>{
-    const [W,X,R,G,{signs}]=await Promise.all(['world','project','render','frontier/world','frontier/charter/signs'].map(x=>import('./'+x+'.mjs')))
+  const later=process.env.WAITED==='1'
+  const maps=await p.evaluate(async later=>{
+    const [W,X,R,G,source]=await Promise.all(['world','project','render','frontier/world',later?'frontier/charter/later':'frontier/charter/signs'].map(x=>import('./'+x+'.mjs')))
+    const signs=later?source.traces:source.signs
     const kit=await R.loadKit({stream:true,lazy:true,budget:94*1048576})
     const {root}=await G.project(kit.reg,null,'f06')
     window.readSite=async id=>{
@@ -31,7 +33,7 @@ boot(async({p,file,assert,pass})=>{
       })
     }
     return [...new Set(signs.map(a=>a[0]))]
-  })
+  },later)
   const list=[]
   for(const map of maps){
     const batch=await p.evaluate(id=>window.readSite(id),map)
@@ -41,7 +43,7 @@ boot(async({p,file,assert,pass})=>{
     }
   }
   fs.writeFileSync(file('pairs.json'),JSON.stringify(list,null,1))
-  assert.equal(new Set(list.map(a=>a.key)).size,40)
+  assert.equal(new Set(list.map(a=>a.key)).size,later?20:40)
   const obscured=list.filter(d=>d.delta<130)
   assert.deepEqual(obscured,[])
   pass('Aftermath · distinct visible changes, one flag at a time with source room at game scale',list.length,maps.length)

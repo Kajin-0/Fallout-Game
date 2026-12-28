@@ -109,7 +109,10 @@ function road(method){
 }
 function advance(minutes){
   live.time(minutes)
-  if(field)field.visit.minute=live.state.clockMin
+  if(field){
+    field.visit.minute=live.state.clockMin
+    if(!active.road.trip)field.shift?.()
+  }
 }
 function locked(){
   if(!free()||live.engaged())return 'Lose your pursuers first.'

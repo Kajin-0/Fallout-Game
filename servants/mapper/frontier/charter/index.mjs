@@ -10,6 +10,7 @@ import {wayside} from './wayside.mjs'
 import {breakwater} from './breakwater.mjs'
 import {munitions} from './munitions.mjs'
 import {neon} from './neon.mjs'
+import {settleIn} from './later.mjs'
 import {dress} from './details.mjs'
 import {layOut} from './palming.mjs'
 import {talents} from './talents.mjs'
@@ -56,5 +57,6 @@ export function extend(root,reg){
   bindWork(root,talents)
   layOut(root)
   dress(root)
+  settleIn(root)
   return root
 }

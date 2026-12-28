@@ -1,3 +1,4 @@
+import {startShift,nextShift,mention} from './later.mjs'
 import {bargain} from './terms.mjs'
 import {rack} from './palming.mjs'
 import {rememberWork} from './handwork.mjs'
@@ -125,7 +126,8 @@ export function bind(session,r){
   session.sideLine=(source,line,node,shut)=>{
     const offer=freight(session,source,line,node,shut)
     const more=again(session,source,offer||line,node,shut)||offer
-    return bargain(session,source,more||line,node,shut)||more
+    const sale=bargain(session,source,more||line,node,shut)||more
+    return (!node&&mention(session,source,sale||line,shut))||sale
   }
   session.room=(id)=>roomFor(api.state,id)&&!barred(api.state,id)
   session.enlisted=id=>{
@@ -149,13 +151,16 @@ export function bind(session,r){
     }
     return space(api.state,show(session,r,scenes,id,key,source),source)
   }
+  session.shift=()=>{if(nextShift(session))rememberWork(session)}
   session.entered=()=>{
     entered?.()
+    nextShift(session)
     rememberWork(session)
     reconcile(session,r)
   }
   session.applied=effect=>{
     applied?.(effect)
+    startShift(session,effect)
     if(effect.once?.startsWith('job-'))rememberWork(session)
     reconcile(session,r,effect.set)
   }

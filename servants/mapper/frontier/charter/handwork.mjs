@@ -236,7 +236,8 @@ export function rememberWork({zone,visit,root}){
   for(const item of Object.values(zone.zoneProps)){
     const o=scene.ids.get(item.subject)?.o,id=o?.action?.dialogue
     if(!id?.startsWith('job-')||!visit.rewards[id])continue
-    const text=root.dialogues[id]?.nodes.done?.text
+    const d=root.dialogues[id]?.nodes
+    const text=visit.flags['later-'+id]?d?.later?.text:d?.done?.text
     if(!text)continue
     o.action={verb:o.action.verb,dialogue:id}
     o.examine=item.examine=text

@@ -47,6 +47,8 @@ const {auditCounters}=await import('./test_counters.mjs')
 auditCounters(root,reg)
 const {auditLook}=await import('./test_looks.mjs')
 auditLook(root,reg)
+const {auditShifts}=await import('./test_followthrough.mjs')
+auditShifts(root)
 const postIds=Object.keys(posts)
 for(const k of postIds){
   const m=X.page(decoded,posts[k])

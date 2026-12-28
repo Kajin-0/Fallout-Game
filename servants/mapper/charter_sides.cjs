@@ -598,5 +598,35 @@ exports.legs=function({ctx,n,reset,p,assert,pass,here,use,exit,save,trip,show,re
     await show('bedding')
     pass('Look in the washroom. No modal, movement, XP, supply or evidence grant.')
   }
-  return {cot,closeout,shortChange,reverse,tradecraft,steps,porch,court,klamath,den,hills,reno,depot,navarro,shipment,toast,wagon}
+  const relief=async()=>{
+    const io=field(),shop='g-jane',key='later-terms-g-jane',bag=x=>x.field.shops[shop].bag.meatJerky
+    const arriving=read()
+    await io.inside('harp')
+    await use(shop,'Walk away.')
+    await use(shop,'meat left','Scrape the butcher','#labor','Leave.')
+    const paid=await save('labor')
+    assert.equal(bag(paid),bag(arriving)-1)
+    assert(!paid.field.visit.flags[key])
+    await n.key('F2')
+    await n.click('#roadLog')
+    await n.click('#roadWait')
+    await show('roadbook')
+    await n.click('#returnMap')
+    await io.idle()
+    const shifted=await save('next-shift')
+    assert(shifted.field.visit.flags[key])
+    assert.equal(bag(shifted),bag(arriving))
+    assert.equal(shifted.state.caps,paid.state.caps)
+    assert.deepEqual(shifted.state.bag,paid.state.bag)
+    const reopened=await n.restart()
+    await reopened.use(shop)
+    const quote=await reopened.f.locator('.choices').first().evaluate(e=>e.parentElement.innerText)
+    assert(quote.includes('extra strip'),quote)
+    await show('payback')
+    await reopened.pick('Walk away.')
+    const settled=await n.quick('once')
+    assert.equal(bag(settled),bag(arriving))
+    pass('Labor shifts the next delivery, normal six-hour road wait and reload.',[paid.state.clockMin,shifted.state.clockMin])
+  }
+  return {relief,cot,closeout,shortChange,reverse,tradecraft,steps,porch,court,klamath,den,hills,reno,depot,navarro,shipment,toast,wagon}
 }

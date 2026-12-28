@@ -1,6 +1,7 @@
 // Only inspect committed dependencies. In particular, never require a
 // person to stay alive after the event, or a loose exhibit to survive a
 // purge. The collar impressions are independent from all proofs of fraud.
+import {verifyShifts} from './later.mjs'
 import {ensure} from '../../project.mjs'
 import {integer} from '../../content.mjs'
 import {pair} from './deeds.mjs'
@@ -12,6 +13,7 @@ export function districtCase(v){
 export function verifyCourse(record){
   const r=record.road,e=r.events,t=record.state.story||{},v=record.field?.visit
   const f=v?.flags||{},k=v?.tokens||{}
+  verifyShifts(v,record.state.clockMin)
   const surveys=k['map-one']===1&&k['map-two']===1&&k['map-three']===1
   const drums=!!f['yard-result']
   if(drums||f.delivery||e.yardClosed||f['yard-turn']!=null)ensure(surveys&&f['g-letter']&&f['m-dawn']&&f['ore-tap']&&
