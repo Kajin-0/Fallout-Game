@@ -46,15 +46,26 @@ export function lattice(map,entries){
       if(u>0)floor.set(cellKey(other,row+1),[other,row+1])
     }
   }
-  let free=true
-  for(const e of entries)if(e.solid){
+  // Standard one-hex panels cannot intersect an edge between two
+  // other cells. Only run polygon tests near hand-placed shapes.
+  const special=new Set()
+  for(const e of entries)if(e.flags.move){
     const o=e.o
     const i=Math.floor((o.x-75)/84),j=o.y/32
-    if(!e.p.survey||o.footprints||o.foot||o.scale||!Number.isInteger(j)||
-        o.x!==75+84*i+42*(j&1))free=false
-    else blocked.add(cellKey(i,j))
+    if(e.solid&&e.p.survey&&!o.footprints&&!o.foot&&!o.scale&&Number.isInteger(j)&&
+        o.x===75+84*i+42*(j&1)){
+      blocked.add(cellKey(i,j))
+      continue
+    }
+    for(const poly of e.shapes){
+      const xs=poly.map(p=>(p.x-75)/84),ys=poly.map(p=>p.y/32)
+      const left=Math.floor(Math.min(...xs))-2,right=Math.ceil(Math.max(...xs))+1
+      const top=Math.floor(Math.min(...ys))-1,bottom=Math.ceil(Math.max(...ys))+1
+      for(let row=top;row<=bottom;row++)
+        for(let col=left;col<=right;col++)special.add(col+row*256)
+    }
   }
-  return {floor,blocked,free:free&&!map.boundary}
+  return {floor,blocked,special}
 }
 
 export function populate(map,mask,previous,hex,admits,edge,byHex,denied){
@@ -62,7 +73,7 @@ export function populate(map,mask,previous,hex,admits,edge,byHex,denied){
   for(const [k,[i,j]] of mask.floor){
     if(i<0||j<0||i>=256||j>=336)continue
     const c=previous?.byHex.get(k)||hex(map,i,j)
-    if(mask.blocked.has(k)||(!mask.free&&!admits(c))){denied.push(c);continue}
+    if(mask.blocked.has(k)||((map.boundary||mask.special.has(i+256*j))&&!admits(c))){denied.push(c);continue}
     all[i+256*j]=c
     byHex.set(k,c)
   }
@@ -71,7 +82,7 @@ export function populate(map,mask,previous,hex,admits,edge,byHex,denied){
     const near=[]
     for(const ix of [k-256,i+1,k+256,k+255,i-1,k-257]){
       const n=all[ix]
-      if(n&&(mask.free||edge(c,n)))near.push(n)
+      if(n&&(!mask.special.has(i)||edge(c,n)))near.push(n)
     }
     c.near=near
   }

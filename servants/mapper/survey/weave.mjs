@@ -104,20 +104,24 @@ function stitch(old,plan){
   const hall=pool.filter(c=>startZone.has(c))
   const doors=nav.groundObjects.filter(e=>e.o.door)
   const floor=c=>!nav.roofCells.has(W.address(m,c))
+  const street=new Set(plan.street||[])
+  const inside=new Set(plan.inside||[])
+  const openAir=hall.filter(floor)
   // Route identity, requirements, skill conditions and the receiving
   // district's return remain the ones owned by the campaign.
   for(const e of m.exits){
     const target=plan.exits?.[e.id]||plan.exits?.[e.to]
     X.ensure(target,'Missing crossing '+m.id+' → '+e.to)
     const primary=e.crossing==='carpet'||e.arrivalSide||plan.main?.includes(e.to)
-    const c=reserve(target,primary?hall:pool,c=>c.near.length>=3&&(!e.arrivalSide||floor(c)))
+    const exposed=street.has(e.id)||street.has(e.to)
+    const c=reserve(target,exposed?openAir:primary?hall:pool,c=>c.near.length>=3&&(!e.arrivalSide||floor(c)))
     info.exits[e.to]=e.cell=position(c,target,e.id)
     if(e.crossing==='carpet')e.moved=true
   }
   for(const a of m.actors){
     const spot=plan.posts?.[a.script||a.id]
     X.ensure(spot,'Missing post '+m.id+' · '+a.id)
-    const c=reserve(spot,pool,c=>c.near.length>=3)
+    const c=reserve(spot,street.has(a.id)?openAir:inside.has(a.id)?hall:pool,c=>c.near.length>=3)
     Object.assign(a,xy(c))
     info.posts[a.script||a.id]=position(c,spot,a.id)
     if(plan.facing?.[a.id]!=null)a.dir=plan.facing[a.id]
@@ -172,7 +176,8 @@ function stitch(old,plan){
       for(const k of ['examine','container','label'])delete part[k]
       Object.assign(part,contents(o),{id:o.id})
     }else{
-      const c=reserve(want,o.entrySide?hall:pool,q=>!o.entrySide||floor(q),!(o.effectFlag||o.effectUnless))
+      const places=street.has(key)?openAir:(o.entrySide||inside.has(key))?hall:pool
+      const c=reserve(want,places,q=>!o.entrySide||floor(q),!(o.effectFlag||o.effectUnless))
       part={...o,...xy(c),solid:false,sight:false}
       for(const k of ['footprints','prefab','cutaway','slope','bundle','group','onRoof','behind','channels','offset','depth','foot','foundation'])delete part[k]
       if(spec.proto)part.proto=spec.proto
@@ -189,6 +194,15 @@ function stitch(old,plan){
   }
   for(const k of Object.keys(office))X.ensure(matched.has(k),'Unused pin '+m.id+' · '+k)
   m.objects.push(...inserts)
+  // Preserve authored switch lights. A source level may already consume
+  // the entire emitter allowance before adding a working light.
+  const lamps=m.objects.filter(o=>o.lamp)
+  const budget=lamps.length-96
+  if(budget>0){
+    const staticLights=lamps.filter(o=>o.id.startsWith('survey-')).sort((a,b)=>
+      a.lamp.radius*a.lamp.strength-b.lamp.radius*b.lamp.strength)
+    info.unlit=staticLights.slice(0,budget).map(o=>{delete o.lamp;return o.id})
+  }
   if(plan.road)m.survey.road=pair(reserve(plan.road,hall))
   if(plan.dog)m.survey.dog=plan.dog.map(v=>pair(reserve(v,hall,c=>c.near.length>=4,false)))
   if(plan.custody)m.survey.custody=pair(reserve(plan.custody))

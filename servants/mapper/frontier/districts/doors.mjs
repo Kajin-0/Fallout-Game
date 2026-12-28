@@ -8,12 +8,18 @@ import {checkTown,extensions} from './passages.mjs'
 const distance=(a,b)=>Math.hypot(b.x-a.x,(b.y-a.y)*1.54)
 export const pair=c=>[c.x,c.y]
 export function free(cells,p,other=()=>true){
-  let result,best=Infinity
-  for(const c of cells){
-    const d=distance(c,p)
-    if(d<best&&other(c)){best=d;result=c}
+  // Search a close ring first. Testing a clear landing may involve a
+  // sight ray across thousands of bins. Preserve nearest and tie order.
+  const local=cells.length>2048
+  for(let bound=local?192:Infinity;;bound=Infinity){
+    let result,best=bound
+    for(const c of cells){
+      if(Math.abs(c.x-p.x)>=best||Math.abs(c.y-p.y)*1.54>=best)continue
+      const d=distance(c,p)
+      if(d<best&&other(c)){best=d;result=c}
+    }
+    if(result||bound===Infinity)return result
   }
-  return result
 }
 function available(scene,m,p){
   const taken=new Set(m.actors.map(a=>scene.at(a)))
