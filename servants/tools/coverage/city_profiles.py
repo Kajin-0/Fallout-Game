@@ -43,8 +43,8 @@ FEMALE=['pelvis','chest','head']+[n+s for s in ['.L','.R'] for n in
 
 
 class Resident(City):
-    def __init__(self,old,actor):
-        super().__init__(old,actor)
+    def __init__(self,old,actor,*,model=None):
+        super().__init__(old,actor,model=model)
         self.label=actor
         self.cam=camera(self.actor,153)
         self.hand=np.array([limb[-1] for limb in self.limbs])
