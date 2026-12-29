@@ -48,7 +48,8 @@ def private_delta(versions, donor, rev, archive, work):
             continue
         require(re.fullmatch(r'servants/(data/(dialogs|items|npcs|probate|zones)\.js|'
                              r'engine/(dog|modules|world_scroll)\.js|mapper/(runtime\.js|'
-                             r'(frontier/(companies|range|amendments|bond)|sheets|original_roster|residents|content|crossfire)\.mjs))', f), f)
+                             r'(frontier/(companies|range|amendments|bond|charter/(details|march|palming|talents|watch))|'
+                             r'sheets|original_roster|residents|content|crossfire)\.mjs))', f), f)
         data = source(rev, f)
         if f in rows:
             installed, ancestor = (donor / f).read_bytes(), source(START, f)
