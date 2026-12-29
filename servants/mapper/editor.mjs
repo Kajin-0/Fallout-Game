@@ -21,7 +21,7 @@ const params=new URL(location.href).searchParams
 const site=params.get('survey')
 const bound=params.get('edit')==='m01'
 const references=params.has('references')
-const prefix='servants.mapper.v1.'+(bound?'m01.':site?'inspection.'+site+'.':'')
+const prefix='servants.mapper.v1.'+(bound?'m01.':site?'inspection.'+site+'.':references?'references.':'')
 const archived=r=>regional(r)||r?.survey===1
 const archiveKey=r=>r?.survey===1?r.id:r?.m01===1?'m01':r?.charter===1?'f06':r?.edition===5
 const categories={all:'All',terrain:'Terrain',walls:'Walls',props:'Props',roof:'Roof'}

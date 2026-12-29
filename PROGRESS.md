@@ -3,6 +3,16 @@
 Updated 2026-12-29 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+**LD02 · Fittings and source assemblies.** The [local Build shelf](servants/mapper/BUILDING-PLACES.md#recovering-a-complete-set)
+reads eight fixed-view assemblies from five installed survey floors. The editor keeps the parts separate,
+strips scripts and inventory, checks backing and joins, and isolates the survey yard draft.
+The stock campaign clears misleading fixtures in Processing, the Annex, the Stacks and the maintenance
+tunnels. Two hanging textiles retain the washing clues, without a bespoke printed hand or cuff.
+The return main follows the Gecko tunnel spacing. Its backing in Vault City remains riveted steel.
+This is a focused library, with nearby support hints and no guarantee for unreviewed pieces.
+Exercise `test-recovered.mjs`, `qa_recovered.cjs`, `survey/test-civic.mjs` and `qa_receiving.cjs`.
+Visual acceptance remains with the User.
+
 **A08 · Restored road actors.** The [independent character rigs](servants/mapper/A08.md#restored-production-sources)
 cover the installed Super Mutant, Ghoul, Deathclaw and Brahmin action tables.
 The [cumulative overlay](servants/tools/updates/README.md#restored-cast)

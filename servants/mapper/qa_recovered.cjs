@@ -3,7 +3,7 @@
 require('./checks.cjs').boot(async({p,assert,engine,pass})=>{
   const click=s=>p.locator(s).click(),key=k=>p.keyboard.press(k)
   const ready=()=>p.locator('#loading').waitFor({state:'hidden',timeout:60000})
-  const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('servants.mapper.v1.draft')).objects)
+  const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('servants.mapper.v1.references.draft')).objects)
   await ready()
   await click('#new')
   await ready()
@@ -27,6 +27,7 @@ require('./checks.cjs').boot(async({p,assert,engine,pass})=>{
     await ready()
   }
   const src=await read()
+  assert.equal(await p.evaluate(()=>localStorage.getItem('servants.mapper.v1.draft')),null)
   assert.equal(src.length,4)
   await drag(498,409,180,100)
   const moved=await read(),delta=moved.map((o,i)=>o.x-src[i].x)
