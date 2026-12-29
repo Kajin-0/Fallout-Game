@@ -4,6 +4,15 @@ Updated 2026-12-29 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
+**A05 · Vault 13 identity.** The creator, field, character sheet, inventory and
+restore path share the dossier. Choose Modify and Female for the blue
+issue suit. Native boot contacts drive the stride. Four fitted torso layers
+keep the suit underneath, and powered armor uses the sealed chassis. The
+38 weapon trials cover shared grips. Some guns still share a receiver and
+most reloads lower and raise the weapon. The combined X01 check covered
+walking past a crossing, leaving deliberately, reloading and returning.
+See [private rebuild checks](servants/tools/aftermath/README.md).
+
 **X01 · Deliberate exits and road escapes.** [Placement and checks](servants/mapper/EXIT-GRIDS.md). Walk south between the Stacks houses without leaving the district. Select the green margin for the Courtyard. In a road fight select movement and reach either brown end on your own turn. F2 still cannot release combat. Original anchors remain in Mapper and in existing saves.
 
 The private M01 check at `108d971` covered 1,700 sections and 62,082 reachable tiles across 1,021 authored and generated fields. The two laboratory pads remain single hexes. Installed tests covered the old lane, an occupied goal, a follower, an old quick save, an Inner Gate refusal and both paid retreats during a seeded pursuit. Keep the C01 private banks and merge the runtime changes with the installed engine and frontier overlays.

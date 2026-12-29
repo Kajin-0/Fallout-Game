@@ -145,6 +145,7 @@ const maleMotion = (() => {
   return {select,advance,adjust,clear,get mode(){return mode}}
  })()
  function runStep(dx,dy){
+  window.castMotion?.advance?.(dx,dy);
   gait.advance(dx,dy)
   if(!player.running){stride=gather=null;return}
   const distance=dist(dx,dy);
@@ -195,6 +196,7 @@ const maleMotion = (() => {
   if(typeof stopFootstep29==='function')stopFootstep29();
  }
  function finishStep(){
+  window.castMotion?.endStride?.();
   gait.clear()
   departure=null;
   if(player.running&&stride?.actor===player){
@@ -226,7 +228,7 @@ const maleMotion = (() => {
   if(age<.24+15*.115)return idle(id,0);
   landing=null;return idle(id);
  }
- function interrupt(){gait.clear();departure=stride=gather=landing=carryKey=null}
+ function interrupt(){window.castMotion?.endStride?.();gait.clear();departure=stride=gather=landing=carryKey=null}
  const body=(k,i)=>frame('body',k,i);
  // Legacy save previews and scripted draws still supply Build 18 numbers.
  // Resolve before appearance and shadow registration, so the old blit path

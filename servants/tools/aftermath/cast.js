@@ -6,9 +6,18 @@ function registeredCast(data){
  const bodies=data.cast,images=new Map(),jobs=new Map(),bad=new Set();
  const clothes=new WeakMap(),rows=new Map(),pinned=new Set();
  let selected='',pixels=0;
- const family=id=>id==='pulsePistol'?'pistol':id==='ripper'?'knife':id==='flamer'||id==='m60'?'heavy':
-  id==='vindicatorMinigun'?'minigun':id&&goods[id]?.weapon&&!unarmed(id)&&
-  (!goods[id].weapon.throwOnly||goods[id].weapon.spearFlight)?maleMotion.family(id):'free';
+ // Extended equipment shares native grip classes. The original ID stays
+ // on the weapon, projectile, combat roll, ammunition and sound.
+ const grips={
+  pistol14mm:'pistol',needlerPistol:'pistol',gaussPistol:'pistol',pulsePistol:'pistol',
+  greaseGun:'smg10',tommyGun:'smg10',hkP90c:'smg10',hkG11:'huntingRifle',
+  sniperRifle:'huntingRifle',gaussRifle:'huntingRifle',pancorJackhammer:'huntingRifle',
+  laserRifleExt:'huntingRifle',plasmaRifle:'huntingRifle',pulseRifle:'huntingRifle',
+  bozar:'heavy',lightSupportWeapon:'heavy',m60:'heavy',flamer:'heavy',
+  vindicatorMinigun:'minigun',gatlingLaser:'minigun',ripper:'knife',megaPowerFist:'free'
+ };
+ const family=id=>id&&goods[id]?.weapon&&!unarmed(id)&&
+  (!goods[id].weapon.throwOnly||goods[id].weapon.spearFlight)?grips[id]||maleMotion.family(id):'free';
  const clamp=(i,n)=>Math.max(0,Math.min(n-1,Math.floor(i+1e-7)));
  const baseline=f=>f==='knife'?'knife/Thrust':f+'/Idle';
  const own=actor=>Object.hasOwn(bodies,actor);
@@ -38,9 +47,16 @@ function registeredCast(data){
    const promise=loadImage('Cast '+take.src,take.src,45000,{lowPriority:true}).then(img=>{
     if(img.naturalWidth!==take.size[0]||img.naturalHeight!==take.size[1])throw Error('Mismatched cast page');
     images.set(take,img);
+    // onload can leave the first step paying for the entire WebP
+    // decode. Share the district's native crop cache for just these
+    // two cycles. A cold or evicted page still uses its original blit.
+    if(take===bank(issue)?.['free/Walk']||take===bank(issue)?.['free/Run']){
+     const pages=window.mapperSession?.bitmaps||window.mapperDistrict?.pages;
+     pages?.warm([[img]],()=>images.has(take)&&current()===issue).catch(()=>{});
+    }
     pixels+=take.size[0]*take.size[1];
     while(pixels>104857600&&images.size>1){
-     const old=[...images.keys()].find(page=>!pinned.has(page));
+     const old=[...images.keys()].find(page=>!pinned.has(page)&&page!==issueIdle);
      if(!old)break;
      pixels-=old.size[0]*old.size[1];images.delete(old);
     }
@@ -284,10 +300,42 @@ function registeredCast(data){
   }
   return cell(s,f+'/Idle',0,d);
  }
- // Only the isolated exercise page can select a different player body.
- // No story character, save slot, armor or sex flag is reassigned.
+ // The installed blue suit is a different rig from the workwear resident.
+ // Never infer a player from an NPC skin, the practice picker or a head.
+ const issue='VaultFemale',issueIdle=bank(issue)?.['free/Idle'];
+ const claimantReady=()=>images.has(issueIdle);
+ const intake=()=>load(issueIdle);
  function current(){
-  return selected&&window.practiceIsolated===true&&state&&!state.armor&&!Appearance.clean(state.appearance)?selected:'';
+  if(selected&&window.practiceIsolated===true&&state&&!state.armor&&!Appearance.clean(state.appearance))return selected;
+  // The sealed powered chassis supplies its own complete six-way rig.
+  return issueIdle&&femaleClaimant(state?.profile)&&state.armor!=='power'?issue:'';
+ }
+ function beginClaimant(){
+  lastHand=undefined;
+  return hand(maleMotion.held());
+ }
+ async function resumeClaimant(saved){
+  if(!issueIdle||!femaleClaimant(saved.profile))return;
+  await intake();
+  if(!claimantReady())throw Error('Missing Vault 13 female issue suit.');
+  if(saved.armor)await layers(goods[saved.armor]?.skin,family(saved.hands?.[saved.active]));
+  lastHand=undefined;
+ }
+ function preview(g,row,x,y,h){
+  const frame=cell(issue,'free/Idle',0,row);
+  if(!frame)return;
+  const [sx,sy,w,height,ox,oy,p]=frame.layers[0],z=ppm(issue,h)/p;
+  g.drawImage(frame.page,sx,sy,w,height,x-ox*z,y-oy*z,w*z,height*z);
+ }
+ // The record also drives Style's isolated clip preview. No combat clock
+ // or live weapon state is needed to turn the character on paper.
+ function record(g,row,index,x,y,h){
+  const actor=current();if(actor!==issue)return;
+  const [key,first]=index>=52?['Hit2',52]:index>=46?['Hit1',46]:index>=38?['Dodge',38]:
+   index>=19?['Kick',19]:index>=9?['Punch',9]:index?['Walk',1]:['Idle',0];
+  if(!index)outfit(g,row,x,y,h,playerSkin());
+  else paint(g,actor,cell(actor,'free/'+key,index-first,row)||cell(actor,'free/Idle',0,row),x,y,h,false);
+  return true;
  }
  async function select(actor,id){
   if(!window.practiceIsolated||!own(actor))throw Error('Unavailable cast');
@@ -302,11 +350,55 @@ function registeredCast(data){
   const f=family(id);
   return phase(s,f+'/'+(up?(bank(s)[f+'/Draw']?'Draw':'Equip'):'Unequip'),u,d);
  }
+ // Travel is already integrated by the normal edge walker. Use only
+ // its world delta here. No inference from camera motion or render ticks.
+ const contacts=/* claimant contacts */{};
+ let step;
+ function endStride(){step=null}
+ function advance(dx,dy){
+  if(current()!==issue){endStride();return}
+  const f=family(maleMotion.held());
+  const key=f+(player.running&&contacts[f+'/Run']?'/Run':'/Walk');
+  const arc=contacts[key],length=dist(dx,dy);
+  if(!arc||!length){endStride();return}
+  const [pitch,rows]=arc,metres=ppm(issue,armorSize*.94);
+  if(!step||step.player!==player||step.arc!==arc)
+   step={player,arc,key,t:rows.length===20?2:0};
+  step.t+=length/(metres*pitch);
+  step.x=dx/length;step.y=dy/length;
+ }
+ function strideFrame(d){
+  const [pitch,rows]=step.arc,n=rows.length;
+  const k=Math.round(step.t),index=k%n;
+  const frame=cell(issue,step.key,index,d);
+  if(!frame)return;
+  const mark=rows[index];
+  if(!mark||Math.sign(step.x)!==(d<3?1:-1))return frame;
+  // Hold the projected native sole on one patch of floor across every
+  // exposure of this plant. The sprite and shadow move together. The
+  // root, footstep cues, action points and selected facing never move.
+  const [age,points]=mark,base=rows[(index-Math.floor(age)+n)%n][1][d];
+  const travel=(Math.floor(age)+step.t-k)*pitch;
+  frame.support=[base[0]-points[d][0]-travel*step.x,base[1]-points[d][1]-travel*step.y];
+  return frame;
+ }
+ // For campaign weapons that only emit the legacy pistol cell numbers,
+ // follow the actual contact and hold clocks in their own weapon class.
+ function alternate(s,a,d){
+  const id=a.mode.weapon,f=family(id);
+  if(f==='pistol')return marked(s,f+'/'+(a.high?'High':'Low'),a.t,a.wind,a.span,a.high?3:2,d);
+  const aimed=a.high&&(f==='huntingRifle'||f==='smg10')?'High':'';
+  if(a.t<a.wind)return phase(s,f+'/Raise'+aimed,a.t/a.wind,d);
+  const age=a.t-a.wind,hold=Math.max(a.energyHold||0,(a.span-a.wind)*.54);
+  if(age>=hold)return phase(s,f+'/Lower',(age-hold)/Math.max(.001,a.span-a.wind-hold),d);
+  const clip=f==='minigun'?'Burst':f==='heavy'?(a.mode.burst?'Burst':'Single'):
+   f==='smg10'?(a.mode.burst?'Fire':'Snap')+aimed:aimed?'FireHigh':a.mode.burst?'Fire':'Single';
+  return phase(s,f+'/'+clip,age/hold,d);
+ }
  function locate(s,raw,plain,d){
   const b=bank(s),a=state.combat.action;
   const item=maleMotion.held(),f=family(item);
-  // Preserve the existing numerical sidearm cells on legacy weapons.
-  if(item==='pulsePistol'&&raw>=300&&raw<400)raw=maleMotion.legacy(raw);
+
   const text=typeof raw==='string'?raw.replace(/^@/,''):'';
   let [name,i]=text.split(':');i=Number(i);
   if(name.startsWith('body/')){
@@ -336,8 +428,19 @@ function registeredCast(data){
    if(plain<46)return phase(s,b[f+'/Dodge']?f+'/Dodge':'free/Dodge',(plain-38)/8,d);
    return hurt(s,f,plain>=52,((plain-46)%6)/6,d);
   }
+  if(s===issue&&a?.kind==='reload'&&f!=='free'){
+   const u=a.t/a.span;
+   if(b[f+'/Inspect'])return phase(s,f+'/Inspect',u,d);
+   // No distinct magazine take. Lower and recover the held weapon on
+   // the original reload clock. Never apply ammunition from a pose.
+   const k=b[f+'/Raise']?f+'/Raise':f+'/Equip';
+   const end=b[k]?.frames.length;
+   if(end)return cell(s,k,Math.max(0,end-1-Math.sin(u*Math.PI)*2),d);
+  }
   if(a?.mode?.weapon&&a.mode.throwing&&!a.motion&&goods[a.mode.weapon]?.weapon?.throwOnly)
    return phase(s,'free/Throw',a.t/a.span,d);
+  if(s===issue&&a?.kind==='pistol'&&a.mode?.weapon&&grips[a.mode.weapon]&&
+     !['flamer','m60','vindicatorMinigun'].includes(a.mode.weapon))return alternate(s,a,d);
   if(a?.mode?.weapon==='ripper'&&a.kind==='punch'&&a.mode.thrust)
    return marked(s,'knife/Thrust',a.t,a.wind,a.span,4,d);
   if(a?.mode?.throwing&&a.motion?.release){
@@ -351,6 +454,10 @@ function registeredCast(data){
   if(plain>=9&&plain<19)return marked(s,'free/Punch',a.t,a.wind,a.span,
     s==='VaultFemale'||s==='Vault13Female'?3:4,d);
   if(plain>=19&&plain<35)return marked(s,'free/Kick',a.t,a.wind,a.span,7,d);
+  if(s===issue&&player.moving&&step?.player===player)return strideFrame(d);
+  // A heavy weapon has no running take. Keep its own moving grip
+  // instead of borrowing the empty-handed running sheet.
+  if(name==='free/Run'&&f!=='free')name=f+'/Run';
   if(name.endsWith('/Run')&&b[name]){
    return direction(s,name,i,d);
   }
@@ -370,7 +477,35 @@ function registeredCast(data){
    }
    if(b[name])return direction(s,name,i,d);
   }
-  return cell(s,b[f+'/Idle']?f+'/Idle':'free/Idle',0,d);
+  return cell(s,b[baseline(f)]?baseline(f):'free/Idle',0,d);
+ }
+ // Only fitted panels are extra. The original pose, depth, boots, grips
+ // and shadow remain on the same page. The page cache also bounds panels.
+ const fittings=/* claimant fittings */{};
+ function layers(skin,group='free'){
+  const pages=fittings[skin];if(!pages)return;
+  const pending=[...new Set(['free',group])].map(g=>load(pages[g])).filter(Boolean);
+  if(pending.length)return Promise.all(pending);
+ }
+ function outer(g,frame,x,y,h,skin){
+  const page=fittings[skin]?.[frame.pose.split('/')[0]];
+  if(!page)return;
+  const piece=page.rows[frame.pose]?.[frame.key]?.[frame.d];
+  if(!piece)return;
+  const atlas=touch(page);
+  if(!atlas){load(page);return}
+  const [u,v,w,t,ox,oy,width,height]=piece,z=ppm(issue,h)/153;
+  g.drawImage(atlas,u,v,w,t,x-ox*z,y-oy*z,width*z,height*z);
+ }
+ function outfit(g,d,x,y,h,skin){
+  const redraw=()=>{
+   if(!g.canvas.isConnected)return;
+   g.clearRect(0,0,g.canvas.width,g.canvas.height);
+   preview(g,d,x,y,h);
+   outer(g,cell(issue,'free/Idle',0,d),x,y,h,skin);
+  };
+  layers(skin)?.then(redraw);
+  redraw();
  }
  const ppm=(actor,h)=>153*castHeight(actor==='VaultFemale'?'Vault13Female':actor,h)/284;
  function paint(g,actor,frame,x,y,h,shadow=true){
@@ -379,19 +514,28 @@ function registeredCast(data){
    const [sx,sy,w,height,ox,oy,p]=r,z=scale/p;
    combatPages.blit(g,frame.page,sx,sy,w,height,x-ox*z,y-oy*z,w*z,height*z);
   }
+  if(actor===issue)outer(g,frame,x,y,h,playerSkin());
  }
  // Discharge is the installed light or flame layer. Change only its
  // origin, from the original held socket to the new projected socket.
  function light(g,a,raw,frame,h){
-  if(!a?.contact||a.result?.fumble||a.kind!=='pistol'||typeof raw!=='string')return;
+  if(!a?.contact||a.result?.fumble||a.kind!=='pistol')return;
+  if(typeof raw!=='string'){
+   if(!frame.point)return;
+   raw=frame.pose+':'+frame.key;
+  }
   const [name,j]=raw.split(':');
-  const c=humanFrames.Vault[name]?.[Number(j)]?.[frame.d];
-  const point=frame.point,scale=ppm(selected,h);
+  // Optional @ cells are registered by actorTakes.select on the worn
+  // outfit. Its flash and the offset we subtract must share that owner.
+  const skin=playerSkin();
+  const source=raw[0]==='@'&&window.actorTakes?.native(skin,raw)?name.slice(1):name;
+  const c=humanFrames[skin]?.[source]?.[Number(j)]?.[frame.d];
+  const point=frame.point,scale=ppm(current(),h);
   g.save();
   if(point&&Number.isFinite(c?.[7])&&Number.isFinite(c[8])){
    g.translate(point[0]*scale-c[7]*h/232.5,point[1]*scale-c[8]*h/232.5);
   }
-  maleMotion.discharge(g,'Vault',frame.d,raw,h,a);
+  maleMotion.discharge(g,skin,frame.d,raw,h,a);
   g.restore();
  }
  let lastHand;
@@ -399,19 +543,24 @@ function registeredCast(data){
   const s=current();
   if(!s||id===lastHand)return;
   lastHand=id;
-  return warm(s,id,true);
+  const armor=s===issue&&layers(playerSkin(),family(id));
+  return Promise.all([warm(s,id,true),armor]);
  }
  function hero(g,skin,d,raw,x,y,h,plain){
   const s=current();
-  if(!s||skin!=='Vault')return;
+  if(!s)return;
   hand(gate18?.next||maleMotion.held());
-  const frame=locate(s,raw,plain,d)||cell(s,'free/Idle',0,d);
+  const frame=locate(s,raw,plain,d)||cell(s,baseline(family(maleMotion.held())),0,d)||cell(s,'free/Idle',0,d);
   if(!frame)return;
   const b=state.combat;
   const rest=raw==='body/Supine:0'||raw==='body/Pool:0';
   if(rest&&state.hp===0){
    const stain=raw==='body/Pool:0'?raw:'wound';
    maleMotion.ground(g,s,d,stain,x,y,ppm(s,h)*232.5/127.5);
+  }
+  if(frame.support){
+   const z=ppm(s,h);
+   x+=frame.support[0]*z;y+=frame.support[1]*z;
   }
   g.save();g.translate(Math.round(x),Math.round(y));
   if(state.sneak)g.globalAlpha=.62;
@@ -473,12 +622,13 @@ function registeredCast(data){
  }
  function anticipate(id){
   const s=current();if(!s)return;
+  if(s===issue)layers(playerSkin(),'body');
   const names=id==='claw'||id==='sting'?['Chunk','Chest']:
    {laser:['Chopped'],fire:['Crispyfall','Burnout'],plasma:['Crispyfall','Meltdown'],
    electrical:['ElectricFall','ElectricAsh']}[goods[id]?.weapon?.energy];
   const wanted=names||(['smg10','combatShotgun','huntingRifle'].includes(id)?['Ripped','Explode','Chunk']:['Chunk']);
   return Promise.all(wanted.map(name=>load(bank(s)['body/'+name])));
  }
- return {select,current,hand,hero,point,fallen,anticipate,inventory,shelter,travel,fleeing,flight,dress,city,resident,intervention,released,
+ return {select,current,layers,outfit,family,advance,endStride,intake,claimantReady,beginClaimant,resumeClaimant,preview,record,hand,hero,point,fallen,anticipate,inventory,shelter,travel,fleeing,flight,dress,city,resident,intervention,released,
   lookup:cell,prepare:warm,keys:s=>Object.keys(bank(s)||{}),usage:()=>({pages:images.size,pixels,failed:bad.size})};
 }

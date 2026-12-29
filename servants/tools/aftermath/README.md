@@ -66,3 +66,34 @@ It checks actual normal-mode canvas draws for Rico and Vex after fresh character
 creation and travel, then separately samples all 96 walking cells on actor copies.
 The default standing page is a single pose in each direction. Neither the test
 nor the installation implies every equipment-yard animation is a story action.
+
+### Vault 13 claimant
+
+Use a separate staged installation made from the approved private C01 base.
+Run `check_claimant.py INSTALL A03 A04` with the native bake records and
+Pillow available. This checks the blue suit, including alpha, six directions,
+shadow pivots, hand and muzzle receipts. Keep its output private.
+For fitted equipment use an existing private layer directory or rebuild it
+from the bind exports and native action matrices. From this directory run
+`g++ -O3 -std=c++20 -fPIC -shared mantle.cpp -o "$TMPDIR/mantle.so"` then
+`python3 claimant_fits.py ARTIFACT_ROOT INSTALL "$TMPDIR/mantle.so" FITS`
+with NumPy and Pillow. Keep the generated surfaces and tables private.
+Only the removable torso pieces are adapted. Head, lower body, arms, gear,
+shadows and all contacts stay on the native character. Power armor is a
+sealed chassis. Support motion is derived from the female boot samples.
+
+Run `python3 claimant_overlay.py INSTALL STAGE A03 A04 FITS` in
+the source checkout. Use a separate copy of the original C01 install
+as STAGE. This step includes the merged X01 traversal modules, preserves
+the packed runtime and refreshes the inventory. Run the staged WorldMapper
+verification and `qa_intake_switching.cjs` on its campaign URL.
+The profile stores sex. A missing value keeps the legacy male appearance.
+The workwear resident and primitive actor are separate registrations.
+
+On the packed stage run `qa_claimant_intake.cjs` with the Mapper URL
+to exercise restart and return. Run `qa_claimant_reload.cjs` on the
+same URL for the staged empty, paid and full magazine cases. Like the
+other district checks, set `GATE_PROOF` outside the checkout. Run `qa_claimant.cjs` against the
+root index with a private output directory, first without a control,
+then with that first run's control.json as the third argument. Pass
+`- fitted` then `control.json fitted` for the armor and flash series.

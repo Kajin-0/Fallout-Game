@@ -5545,6 +5545,7 @@ function playerCell(skin,index){
  if(skin==='Vault'&&index>=37)return index===37?220:index<46?212+index-38:200+index-46;
  return skin==='T51b'&&index<=8?index:humanCell(index)}
 function drawSuit(g,row,index,x,y,h,identity=state.appearance){
+ if(window.castMotion?.record?.(g,row,index,x,y,h))return;
  const skin=playerSkin();return castFrame(g,skin,row,playerCell(skin,index),x,y,h,identity);
 }
 
@@ -7123,7 +7124,7 @@ async function boot(){
     art.strikes=bank(0);art.kicks=bank(1);art.reactions=bank(2);
     art.interactions=bank(3);
     art.creature=splitFrames(creature,4,3);
-    await Promise.all([worldTiles,maleMotion.load(),Appearance.load(),cityAssets||cityCast.load(),yardDog.load(),rats.load()]);
+    await Promise.all([worldTiles,maleMotion.load(),window.castMotion?.intake?.(),Appearance.load(),cityAssets||cityCast.load(),yardDog.load(),rats.load()]);
     startupProgress(totalAssets,totalAssets);
   }finally{
     bootProgressHook=null;
@@ -7661,7 +7662,12 @@ function inventory(selection,opts=null){
   // Start both actual hand slots before the pack closes. No gate waits
   // for the optional pages. Repaint only this open inventory and hand.
   for(const id of state.hands)if(goods[id]?.weapon)window.actorTakes?.prepare(skin,id);
-  const heldPose=window.actorTakes?.portrait?.(skin,gun,()=>{
+  const current=window.castMotion?.current();
+  if(current)Promise.all([window.castMotion.hand(gun),window.castMotion.layers?.(skin,window.castMotion.family?.(gun))].filter(Boolean)).then(ready=>{
+   if(!ready.length)return;
+   if(entry===pack18&&modal.open&&root.isConnected&&gun===maleMotion.held())paint();
+  });
+  const heldPose=current?undefined:window.actorTakes?.portrait?.(skin,gun,()=>{
    if(entry===pack18&&modal.open&&root.isConnected&&skin===playerSkin()&&gun===maleMotion.held())paint();
   });
   const pose=heldPose===undefined?(gun?maleMotion.idle(gun,0):0):(heldPose||0);
@@ -7670,7 +7676,7 @@ function inventory(selection,opts=null){
    castFrame(g,skin,angle,pose,220,605,size,state.appearance);
   cv.dataset.armed=String(gun);
 
-  cv.dataset.skin=playerSkin();cv.dataset.row=angle;
+  cv.dataset.skin=window.castMotion?.current()||skin;cv.dataset.row=angle;
  }
  function stats(){
   if(useTarget){
@@ -7689,9 +7695,10 @@ function inventory(selection,opts=null){
     return '<hr><div class="equip16">'+(id?name(id)+(amount16(state,i)>1?' ×'+amount16(state,i):''):m.name)+'<div>'+desc+'</div></div>';
   }).join('');
   const _cw=carryWeight21(),_w=weight();
-  screen.innerHTML='<h3>Courier</h3><hr><div class="read16">'+d.special.map(({code,value},i)=>
+  screen.innerHTML='<h3></h3><hr><div class="read16">'+d.special.map(({code,value},i)=>
    '<span>'+code+'</span><span>'+value+'</span><span class="'+(i>=2?'rating':'')+'">'+values[i][0]+'</span><span class="num">'+values[i][1]+'</span>').join('')+
    '</div>'+hands+'<div class="weight16'+(_w>_cw?' over21':'')+'">Total Wt '+_w+'/'+_cw+'</div>';
+  screen.querySelector('h3').textContent=state.profile?.name||'Courier';
  }
  const action=(label,fn,cls='')=>({label,fn,cls});
  function actions(src){
@@ -8456,7 +8463,8 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
  if(base.querySelector('.cycPrev'))base.querySelector('.cycPrev').onclick=()=>cycleTarget(-1);
  if(base.querySelector('.cycNext'))base.querySelector('.cycNext').onclick=()=>cycleTarget(1);
  const faces=base.querySelectorAll('canvas');
- castFrame(faces[0].getContext('2d'),playerSkin(),2,0,120,326,279,state.appearance);
+ if(!window.castMotion?.inventory(faces[0].getContext('2d'),2,120,326,279,null))
+  castFrame(faces[0].getContext('2d'),playerSkin(),2,0,120,326,279,state.appearance);
  faces[0].dataset.portraitState=state.hp<=0?'dead':'alive';
  const g=faces[1].getContext('2d');
  if(id==='enemy')renderNpcPortrait2274(faces[1],state.combat.foe,{mode:'full',dead:state.combat.foe.hp<=0});
@@ -9178,7 +9186,7 @@ function styleView(back,d,look){
       frame=i;sheet=playerSkin();
       g.clearRect(0,0,448,336);
       const held=maleMotion.held();
-      if(held&&(action==='idle'||action==='walk')){
+      if(!window.castMotion?.current()&&held&&(action==='idle'||action==='walk')){
         castFrame(g,sheet,row,i?maleMotion.walk(held,i-1):maleMotion.idle(held,0),224,300,198,look.id);
       }else drawSuit(g,row,i,224,300,227,look.id);
     }
@@ -9215,7 +9223,7 @@ function styleView(back,d,look){
       area.append(b);
     }
   }
-  buttons('#appearance',[['','Original'],...['A','B','C','D'].map(id=>[id,id])],look.id,id=>{
+  buttons('#appearance',femaleClaimant(state.profile)?[['','Vault 13']]:[['','Original'],...['A','B','C','D'].map(id=>[id,id])],look.id,id=>{
     look.id=id;frame=-1;
   });
   buttons('#motion',Object.keys(clips).map(id=>[id,clips[id][0]]),action,id=>{
@@ -9233,6 +9241,7 @@ function styleView(back,d,look){
 // happens on Done. A fresh record starts with the courier's live vitals.
 function character(back=null){
   const d=CharacterStats.open(state),look={id:Appearance.clean(state.appearance)};
+  const sexLabel=femaleClaimant(state.profile)?'Female':'Male';
   const charName=(state.profile?.name||'Thirteen').trim()||'Thirteen';
   const charAge=Number.isInteger(state.profile?.age)?state.profile.age:25;
   const count=n=>n.toLocaleString('en-US');
@@ -9293,7 +9302,7 @@ function character(back=null){
   const info=[
     ['courier',charName,27,'Vault 13-born, Vault City-bonded under Emergency Labor Statute, Section 9. Three days remain until your second auction at Central Council.'],
     ['age','Age '+charAge,26,charAge+' years old. Bonded to Citizen Calloway’s estate until liquidation — Lot #09 on the Vault City docket.'],
-    ['male','Male',35,'Currently wearing '+outfit()+'. Change armor in Inventory (I).'],
+    ['male',sexLabel,35,'Currently wearing '+outfit()+'. Change armor in Inventory (I).'],
     ['race','Human',34,'Vault 13 baseline human. Your blue weave draws scrutiny from Citizens and suspicion in The Stacks alike.'],
     ['hp','Hit Points',29,'Your remaining health ('+d.hp+'/'+d.maxHP+'). Recover hit points with Stimpaks, First Aid, Doctor, Auto-Docs, or resting via Pip-Boy.'],
     ['xp','Experience',25,'Level '+d.level+' ('+count(d.xp)+' XP; '+count(d.nextXP)+' XP for Level '+(d.level+1)+'). Earn XP from quests, skill checks, and combat to gain Skill Points and a Perk every '+perkStep+' levels.'],
@@ -9395,7 +9404,7 @@ function character(back=null){
     const data=`<div class="cr-panel" role="group" aria-label="${charName} character record">
       <div class="cr-jump"><button class="ingot" data-page="0">Character</button><button class="ingot" data-page="1">Skills</button></div>
       <div class="cr-left">
-        <div class="cr-name">${button('courier',charName,'ingot','title="Character Name"')}${button('age','Age '+charAge,'ingot')}${button('male','Male','ingot')}${button('race','Human','ingot','title="Vault 13 Human"')}</div>
+        <div class="cr-name">${button('courier',charName,'ingot','title="Character Name"')}${button('age','Age '+charAge,'ingot')}${button('male',sexLabel,'ingot')}${button('race','Human','ingot','title="Vault 13 Human"')}</div>
         <div class="cr-spec">${spec}</div>
         <div class="cr-vitals cr-screen">${status}</div>
         <div class="cr-details cr-screen">${derived}</div>
@@ -9485,7 +9494,10 @@ function wardrobe(back,style=0,side=0,identity=state.appearance){
   {
     const node=$('.look'),v=document.createElement('canvas');
     node.append(v);v.width=270;v.height=480;
-    castFrame(v.getContext('2d'),['Combat','Vault','Jacket','Metal','Leather'][style],side?5:2,0,135,429,401,identity);
+    const skin=['Combat','Vault','Jacket','Metal','Leather'][style];
+    if(femaleClaimant(state.profile)&&window.castMotion?.outfit)
+      window.castMotion.outfit(v.getContext('2d'),side?5:2,135,429,401,skin);
+    else castFrame(v.getContext('2d'),skin,side?5:2,0,135,429,401,identity);
   }
   [...$('.rack').children].forEach((button,i)=>button.onclick=()=>{
     audio.play('tick');wardrobe(back,i,i<=3?side:0,identity);$('.rack').children[i].focus({preventScroll:true});

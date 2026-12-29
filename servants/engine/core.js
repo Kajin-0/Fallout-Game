@@ -4188,6 +4188,8 @@ function loadSlot21(slotIdx = 0) {
       foe: { isFoe: true, kind: 'radscorpion', id: 'enemy', name: 'Radscorpion', maxHP: Rules.foeHP, ac: 8, dt: 1, dr: 20, sizeBonus: 15, ...s.combat.foe, cell: null, kb: null, loot: { ...(s.combat.foe.loot || {}) } }
     }
   };
+  // Pre-frontier slots may store the dossier field at the root.
+  if(state.profile)state.profile.sex??=s.sex??'male';
   Appearance.apply(state.appearance);
   // Rebuild the saved zone before looking up a cell. Old saves predate the trimetric grid.
   if (typeof resetZoneActorHomes === 'function') resetZoneActorHomes();
@@ -4860,12 +4862,18 @@ function savedSlotCount21() {
   return n;
 }
 
+// The dossier owns identity. Head options belong to the original male
+// bank only. Early records use F/M or omit the field altogether.
+function femaleClaimant(profile) {
+  return profile?.sex === 'female' || profile?.sex === 'F';
+}
 function applyCharacter2274(draft) {
   const eff = effectiveSpecial2274(draft.special, draft.traits);
   const initSkills = computeInitialSkills2274(eff, draft.tags, draft.traits);
   const cleanName = (draft.name || 'Thirteen').replace(/[<>]/g, '').trim().slice(0, 18) || 'Thirteen';
   const cleanAge = Math.max(16, Math.min(45, Number(draft.age) || 25));
-  const cleanLook = Appearance.clean(draft.appearance);
+  const female = femaleClaimant(draft);
+  const cleanLook = female ? '' : Appearance.clean(draft.appearance);
   const maxHP = 15 + eff.strength + 2 * eff.endurance;
   restart({keepCharacter:false});
   state.appearance = cleanLook;
@@ -4877,6 +4885,7 @@ function applyCharacter2274(draft) {
   state.hp = maxHP;
   state.profile = {
     name: cleanName,
+    sex: female ? 'female' : 'male',
     age: cleanAge,
     archetype: draft.archetype || 'custom',
     level: 1,
@@ -4899,6 +4908,7 @@ function applyCharacter2274(draft) {
     oneHander: draft.traits.includes('oneHander'),
     bloodyMess: draft.traits.includes('bloodyMess')
   };
+  if (female) window.castMotion?.beginClaimant?.();
   syncTraitsToProfile21();
   const def = protection(state);
   Object.assign(state, { ac: def.ac, dt: def.dt, dr: def.dr });
@@ -4915,7 +4925,7 @@ function applyCharacter2274(draft) {
 // The field cache changes asynchronously as nearby crews load. Always
 // sample the native issue suit and head for the larger intake portrait.
 function intakeBlit2274(g,...args) { g.drawImage(...args); }
-function intakePortrait2274(cv,heading,feet,height,identity,redraw) {
+function intakePortrait2274(cv,heading,feet,height,identity,redraw,female=false) {
   if (!cv) return;
   cv.removeEventListener("contextrestored", redraw);
   cv.addEventListener("contextrestored", redraw, { once: true });
@@ -4923,7 +4933,8 @@ function intakePortrait2274(cv,heading,feet,height,identity,redraw) {
   if (!g || g.isContextLost?.()) return;
   g.clearRect(0, 0, cv.width, cv.height);
   g.imageSmoothingQuality = 'high';
-  castFrame(g, 'Vault', heading, 0, cv.width/2, feet, height, identity, intakeBlit2274);
+  if (female) window.castMotion.preview(g,heading,cv.width/2,feet,height);
+  else castFrame(g, 'Vault', heading, 0, cv.width/2, feet, height, identity, intakeBlit2274);
 }
 
 function openCharSelect2274(opts = {}) {
@@ -5058,6 +5069,7 @@ function openCharCreate2274(opts = menu) {
   startAudio(); audio.play('ui');
 
   const draft = seedArch ? {
+    sex: 'male',
     name: seedArch.name,
     age: seedArch.age || 25,
     archetype: seedArch.id,
@@ -5066,6 +5078,7 @@ function openCharCreate2274(opts = menu) {
     tags: seedArch.tags.slice(),
     traits: seedArch.traits.slice()
   } : {
+    sex: !isScratch && femaleClaimant(state.profile) ? 'female' : 'male',
     name: isScratch ? 'None' : (state.profile?.name || 'Thirteen'),
     age: isScratch ? 25 : (state.profile?.age || 25),
     archetype: 'custom',
@@ -5123,7 +5136,7 @@ function openCharCreate2274(opts = menu) {
       traits: ['Optional Traits', 34, 'Choose up to two traits. Each changes the way your character plays. Select a trait again to remove it.', draft.traits.length + ' / 2', 'You can leave both slots empty.'],
       charpts: ['Character Points', 28, 'Unspent S.P.E.C.I.A.L. points. Spend all points (00 left) before starting Act I.', pointsLeft() + ' left', 'Lower stats to raise others. IN ≤ 3 unlocks classic Low-INT dialogue.'],
       tagpts: ['Tag Skills', 28, 'Pick 3 specialty skills. Tagged skills receive +20% immediately and advance twice as fast (+2% per Skill Point).', (3 - draft.tags.length) + ' left', 'Click any skill in the list to tag or untag it.'],
-      sex: ['Sex', 35, 'Vault 13 bondservant dossier sex. Male animations are active now; Female is reserved for a future animation update.', 'Male', 'Female option disabled until female animations are built.'],
+      sex: ['Sex', 35, 'Your Vault 13 dossier. Sex has no effect on attribute points, skills or combat rules.', femaleClaimant(draft) ? 'Female' : 'Male', 'Click the figure to rotate.'],
       age: ['Age', 26, 'Your character’s age on the Vault City Acquisition Office bond docket (16–45).', 'Age ' + draft.age, ''],
       name: ['Character Name', 27, 'Enter up to 18 characters on the nameplate.', '', '']
     };
@@ -5207,8 +5220,11 @@ function openCharCreate2274(opts = menu) {
             <span>AGE ${draft.age}</span>
             <button type="button" class="cr-arrow" data-ccage="1" ${draft.age >= 45 ? 'disabled' : ''} aria-label="Increase age">►</button>
           </div>
-          <button type="button" class="ingot cr-ed-sex on" data-ed-entry="sex" aria-pressed="true" title="Male Vault 13 protagonist">Male</button>
-          <button type="button" class="ingot cr-ed-sex soon" disabled aria-disabled="true" title="Female option coming once female animations are built">Female</button>
+          ${['male', 'female'].map(sex => {
+            const label = sex === 'male' ? 'Male' : 'Female';
+            const missing = sex === 'female' && !window.castMotion?.claimantReady?.();
+            return `<button type="button" class="ingot cr-ed-sex${sex === draft.sex ? ' on' : ''}" data-ccsex="${sex}" aria-pressed="${sex === draft.sex}" ${missing ? 'disabled title="Vault 13 female artwork unavailable"' : ''}>${label}</button>`;
+          }).join('')}
         </div>
         <div class="cr-spec cr-ed-spec">${specHtml}</div>
         <div class="cr-vitals cr-screen">${vitalsRows}</div>
@@ -5217,11 +5233,11 @@ function openCharCreate2274(opts = menu) {
           <span>CHAR POINTS</span>
           <span class="cr-count">${digits(rem)}</span>
         </button>
-        <div class="cr-view cr-ed-view" title="Click figure to rotate · Use arrows to change appearance">
-          <canvas id="cc22-canvas" width="170" height="274" aria-label="Vault 13 appearance preview"></canvas>
+        <div class="cr-view cr-ed-view" title="Click figure to rotate · ${femaleClaimant(draft) ? 'Vault 13 issue suit' : 'Use arrows to change appearance'}">
+          <canvas id="cc22-canvas" width="170" height="274" role="button" tabindex="0" aria-label="Rotate Vault 13 appearance preview"></canvas>
           <div class="cr-ed-lookbar">
-            <button type="button" class="cr-arrow" data-cclook-step="-1" aria-label="Previous appearance" title="Previous appearance">◄</button>
-            <button type="button" class="cr-arrow" data-cclook-step="1" aria-label="Next appearance" title="Next appearance">►</button>
+            <button type="button" class="cr-arrow" ${femaleClaimant(draft) ? 'disabled' : ''} data-cclook-step="-1" aria-label="Previous appearance" title="Previous appearance">◄</button>
+            <button type="button" class="cr-arrow" ${femaleClaimant(draft) ? 'disabled' : ''} data-cclook-step="1" aria-label="Next appearance" title="Next appearance">►</button>
           </div>
         </div>
         <div class="cr-tabs cr-ed-tabs">
@@ -5256,13 +5272,18 @@ function openCharCreate2274(opts = menu) {
       backFn || (() => openCharSelect2274({ isBoot })));
 
     function drawPreview() {
-      intakePortrait2274($('#cc22-canvas'), heading, 248, 224, draft.appearance, drawPreview);
+      intakePortrait2274($('#cc22-canvas'), heading, 248, 224, draft.appearance, drawPreview, femaleClaimant(draft));
     }
     drawPreview();
 
     const cv = $('#cc22-canvas');
     if (cv) cv.onclick = () => { heading = (heading + 1) % 6; audio.play('tick'); drawPreview(); };
 
+    if (cv) cv.onkeydown = e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault(); e.stopPropagation(); cv.click();
+      }
+    };
     const nameIn = $('#cc-name');
     if (nameIn) {
       nameIn.value = draft.name;
@@ -5291,6 +5312,12 @@ function openCharCreate2274(opts = menu) {
       if (b.dataset.edPage !== undefined) {
         mobileSkills = b.dataset.edPage === '1';
         audio.play('tick'); render(); return;
+      }
+      if (b.dataset.ccsex) {
+        // Keep the male head in the draft across toggles, never apply it
+        // to another rig. Reset and Cancel still own the entire draft.
+        draft.sex = b.dataset.ccsex;
+        chosen = 'sex'; audio.play('tick'); render(); return;
       }
       if (b.dataset.ccage) {
         draft.age = Math.max(16, Math.min(45, draft.age + Number(b.dataset.ccage)));

@@ -23,7 +23,8 @@ export async function connect(hooks,tell){
     return JSON.parse(JSON.stringify({v:raw.v,player:raw.player,zoneId:raw.zoneId,state:raw.state}))
   }
   async function restore(raw,field,returning=false){
-    await window.mapperBanks?.ensure(raw.state,[],true,true)
+    await Promise.all([window.mapperBanks?.ensure(raw.state,[],true,true),
+      window.castMotion?.resumeClaimant?.(raw.state)])
     // Slot -1 is private to this isolated frame and cannot be selected in
     // the district interface. Run the actual v21 upgrade and restore code.
     const key=SAVE_PREFIX21+'-1'
@@ -57,8 +58,7 @@ export async function connect(hooks,tell){
   const create=applyCharacter2274
   window.applyCharacter2274=draft=>{
     create(draft)
-    // The district intake currently offers the male dossier. Keep that
-    // actual value instead of inferring a sex from costume or portrait.
+    // Legacy intake builds omit the field. Never infer it from clothing.
     state.profile.sex??=draft.sex??'male'
     hooks.started()
   }

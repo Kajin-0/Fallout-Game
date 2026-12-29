@@ -28,9 +28,13 @@ function setup(){
    return used;
   };
  }
- window.beginTip=async({body,d,which,hz,record})=>{
+ window.beginTip=async({body,d,which,hz,record,dossier})=>{
   test=null;restart();hide();setSize(148);Appearance.apply('');unequip(state);
-  if(body)await castMotion.select(body,'');
+  if(body&&dossier){
+   state.profile={...state.profile,sex:'female'};
+   await castMotion.beginClaimant();
+   if(castMotion.current()!==body)throw Error('Incorrect field bank');
+  }else if(body)await castMotion.select(body,'');
   state.hp=1;
   const c=state.combat,e=c.foe;
   const opposite=which===1?(d+3)%6:d;
@@ -81,7 +85,7 @@ field(async({page,save,still,args})=>{
  await page.evaluate(setup);
  for(const body of actors.split(','))for(const which of Array.from(ids,Number))
  for(const d of Array.from(process.env.DIRS??String(which+1),Number)){
-  const spec={body:prior?body:null,d,which,hz,record};
+  const spec={body:prior?body:null,d,which,hz,record,dossier:args[3]==='dossier'};
   await page.evaluate(s=>beginTip(s),spec);
   const count=Math.ceil((which===3?.63:3.05)*hz);
   if(record)for(let i=0;i<count;i++)still(body+'-'+which+'-'+d,i,await page.evaluate(()=>tipFrame()));
