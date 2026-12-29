@@ -19,6 +19,7 @@ const reference=comparison($('compare'),render,toast)
 const params=new URL(location.href).searchParams
 const site=params.get('survey')
 const bound=params.get('edit')==='m01'
+const references=params.has('references')
 const prefix='servants.mapper.v1.'+(bound?'m01.':site?'inspection.'+site+'.':'')
 const archived=r=>regional(r)||r?.survey===1
 const archiveKey=r=>r?.survey===1?r.id:r?.m01===1?'m01':r?.charter===1?'f06':r?.edition===5
@@ -175,7 +176,7 @@ function list() {
   const menu=$('family')
   menu.title=menu.selectedOptions[0]?.title||'Filter the library by district, room or collection'
   const words=$('search').value.toLowerCase().trim().split(/\s+/)
-  const section=(site||bound)&&doc?new Set(X.manifest(doc,kit.reg).pieces):null
+  const section=(site||bound||references)&&doc?new Set(X.manifest(doc,kit.reg).pieces):null
   const pieces=all.filter(p=>{
     if(section&&!words[0]&&!$('family').value&&!section.has(p.id)&&p.survey)return false
     const family=$('family').value
@@ -1094,7 +1095,7 @@ function bind() {
 }
 
 async function init() {
-  const [assets,file]=await Promise.all([loadKit({lazy:true,survey:!!site||bound}),fetch('./mile-nine.json')])
+  const [assets,file]=await Promise.all([loadKit({lazy:true,survey:!!site||bound||references}),fetch('./mile-nine.json')])
   kit=assets
   identify(kit.reg)
   base=kit.reg

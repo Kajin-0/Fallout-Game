@@ -489,6 +489,8 @@ export function roofSurfaces(scene,art) {
     const anchors=new Set(slabs.map(e=>e.o.x+','+e.o.y))
     for (const e of slabs) drawPiece(g,e,art)
     for (const {o} of slabs) {
+      // The cut and drip edge are already painted into recovered roof tiles.
+      if(o.nativePrint)continue
       const corners=diamond(scene.map,...unproject(scene.map,o),ROOF)
       const ns=[[0,-1],[1,0],[0,1],[-1,0]]
       ns.forEach(([i,j],k)=>{
