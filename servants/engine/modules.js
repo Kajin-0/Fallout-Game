@@ -1895,10 +1895,11 @@ const Rules = (() => {
     }
     const critical = die(rng) <= 5;
     const small=attacker?.isRat||attacker?.young;
-    const [low,high]=w?[w.min,w.max]:attacker?.isWild?roadFauna.damage(attacker):small?[1,3]:[3,7];
+    const [low,high]=w?[w.min,w.max]:attacker?.isWild?(window.sheetCast?.profile(attacker.skin)?.damage??roadFauna.damage(attacker)):small?[1,3]:[3,7];
     const shots = opts?.shots > 0 ? opts.shots : ((wId === 'smg10' && w?.burst) ? 3 : 1);
-    const typedDef = (w?.energy && typeof defenseForType2274 === 'function' && (defense === state || defense?.isNpc || defense?.isFoe || defense?.armor || defense?.resist))
-      ? defenseForType2274(defense, w.energy, defense.dt ?? 0, defense.dr ?? 0)
+    const energy=w?.energy||(attacker?.isWild&&window.sheetCast?.profile(attacker.skin)?.energy);
+    const typedDef = (energy && typeof defenseForType2274 === 'function' && (defense === state || defense?.isNpc || defense?.isFoe || defense?.armor || defense?.resist))
+      ? defenseForType2274(defense, energy, defense.dt ?? 0, defense.dr ?? 0)
       : defense;
     const effDef = ammoInfo?.drMod ? { ...typedDef, dr: Math.max(0, Math.min(90, (typedDef.dr || 0) + ammoInfo.drMod)) } : typedDef;
     const dmgMult = ammoInfo?.dmgMult || 1;
@@ -2289,7 +2290,7 @@ function getNpcCombatant(id,zoneId=window.ACTIVE_ZONE_ID){
       xp:sp.xp||50,xpGiven:false,fallT:null,hitT:0,attackPose:null,
       loot,caps:sp.caps||0,moved:false
     };
-    if(roadFauna.has(src.skin))Object.assign(rec,{kind:src.skin,isWild:true});
+    if(roadFauna.has(src.skin)||window.sheetCast?.profile(src.skin)?.damage)Object.assign(rec,{kind:src.skin,isWild:true});
     if(src.skin==='Dog')Object.assign(rec,{kind:'dog',isDog:true,roadDog:true});
     if(src.skin==='Rat')Object.assign(rec,{kind:'rat',isRat:true,perception:2,apMax:5,hostile:true,watch:true});
     if(src.skin==='Radscorpion')Object.assign(rec,{kind:'radscorpion',sizeBonus:15,perception:sp.perception??4,hostile:true,watch:true});
@@ -2352,6 +2353,7 @@ function syncNpcVisual(t){
     const btn=document.querySelector('[data-zone-prop="'+t.id+'"]');
     if(btn){
       btn.style.left=t.x+'px';btn.style.top=t.y+'px';
+      if(!t.isDog&&window.sheetCast?.uses(t))return sheetCast.marker(btn,t);
       if(t.isDog)return yardDog.marker(btn,t);
       if(t.isWild)return roadFauna.marker(btn,t);
       if(t.isRat)return rats.marker(btn,t);
@@ -2405,8 +2407,8 @@ function activeTarget(){
 }
 function targetAimPoint(f,high=false,part=''){
   const t=f||activeTarget()||state.combat.foe;
-  if(t?.isWild){
-    const b=roadFauna.box(t);
+  if(t?.isWild||(!t?.isDog&&window.sheetCast?.uses(t))){
+    const b=window.sheetCast?.uses(t)?sheetCast.box(t):roadFauna.box(t);
     return [t.x+b.left+b.w*.5,t.y+b.top+b.h*.5];
   }
   if(t?.isRat)return [t.x,t.y-armorSize*.067];
@@ -3011,6 +3013,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx,r
   const skin=t.skin||'Peasant',id=Appearance.clean(t.appearance);
   const row=t.dir??2;
   let gx=useLocalOrigin?0:x,gy=useLocalOrigin?0:y;
+  if(window.sheetCast?.uses(t)&&sheetCast.draw(t,gx,gy,g))return;
   if(t.isWild)return roadFauna.draw(t,gx,gy,g);
   if(t.isRat)return rats.draw(t,gx,gy,g);
   if(cityCast.has(skin))return cityCast.world(t,gx,gy,h,isHovered,g,g!==ctx);
@@ -4534,11 +4537,12 @@ function roadsideAction(e,w,team,sides){
       c.enemyAP-=2;audio.play(weaponSfx2274(e.weapon).reload);
       update(e.name+' reloads.');nextAction('wait',.58);return;
     }
+    const putAway=e.weapon;
     e.disarmed=true;e.weapon=null;w=null;
     if(e.loot.spear&&!armLocked('spear',e)&&!e.arms){
       e.weapon='spear';e.disarmed=false;c.enemyAP-=2;
       update(e.name+' puts the empty gun away and draws a spear.');
-      nextAction('wait',.38);return;
+      nextAction('wait',.38,{attacker:e,putAway});return;
     }
   }
   const plan=sides.choose(e,w,c.enemyAP,c.attacks);
@@ -4565,8 +4569,9 @@ function roadsideAction(e,w,team,sides){
   const look=player.dir>0?1+player.row:4-player.row;
   const reaction=mark?null:counterReaction(pending.hit,look,toward(e.x-t.x,e.y-t.y));
   const rad=e.skin==='Radscorpion',animal=rad||e.isRat||e.isDog||e.isWild;
-  const wind=w?.capacity ? .32 : w ? .30 : e.isRat ? .25 : .26;
-  const span=w?.capacity ? .88 : w ? .90 : e.isRat ? .56 : .76;
+  const flame=e.isWild&&e.skin==='FireGecko';
+  const wind=flame?.36:w?.capacity ? .32 : w ? .30 : e.isRat ? .25 : .26;
+  const span=flame?1.45:w?.capacity ? .88 : w ? .90 : e.isRat ? .56 : .76;
   e.attackPose=w?.capacity?'pistol/High:3':w?'spear/Thrust:3':animal?1:cityCast.has(e.skin)?'punch':113;
   syncNpcVisual(e);
   if(!w?.capacity)audio.play(rad?'sting':animal?'impact':w?'spearThrust':'punch');
@@ -4642,6 +4647,8 @@ function npcEnemyAction(e){
     }
     c.enemyAP=0;return advanceEnemyQueue();
   }
+  if(e.skin==='MutantPlant'&&!window.mapperSession?.sides&&
+     !e.cell.near.includes(player.cell))return advanceEnemyQueue();
   if(e.isRat&&!window.mapperSession?.sides)return rats.turn(e);
   // Turn-based fleeing for panicked non-hostile bystanders (strictly spends AP on their own turn!)
   if(!e.hostile&&!window.mapperSession?.sides){
@@ -4950,6 +4957,10 @@ function makeImpact(a){
   // Keep a committed wall shot blocked even if the target steps out.
   // Recheck at contact as well, before crits, aggro, splash or status rolls.
   const source=mine?player:a.attacker||f;
+  if(!mine&&a.attacker?.isWild&&window.mapperSession?.sides&&
+     !mapperSession.sides.legal(source,player,null)){
+    a.contact=true;a.result={hit:false,damage:0,blocked:true};return;
+  }
   const melee=mine?unarmed(a.kind)||a.mode?.thrust:a.kind!=='npcShoot';
   const wall=a.wall||window.traceChannel(source,mine?f:player,melee?'interact':'shot');
   if(wall){
@@ -5288,7 +5299,7 @@ function makeImpact(a){
   if(mine)window.mapperSession?.tactics?.pressure(a,f);
   witnessImpact(mine?victims:[player],source,a.kind==='pistol'||a.kind==='npcShoot'||!!a.mode?.aoe);
   if(!mine&&a.attacker?.isWild){
-    const verb=a.attacker.skin==='Deathclaw'?' claws':' bites';
+    const verb=window.sheetCast?.profile(a.attacker.skin)?.verb||(a.attacker.skin==='Deathclaw'?' claws':' bites');
     update(a.attacker.name+verb+(hit.hit?' for '+hit.damage+' HP.':' and misses.'));
   }else if(!mine&&a.attacker?.roadDog){
     update(a.attacker.name+(hit.hit?' bites you for '+hit.damage+' HP.':' snaps at your boots and misses.'));
@@ -6707,6 +6718,10 @@ function locate(e){
         if(a.showWhen&&!a.showWhen())continue;
         if(window.unseenActor(a))continue;
         const ct=getNpcCombatant(a.id,z.id);
+        if(!ct?.isDog&&window.sheetCast?.uses(ct)){
+          if(sheetCast.contains(ct,x,y))return {id:'zactor:'+a.id,actor:a};
+          continue;
+        }
         if(ct?.isWild){
           if(roadFauna.contains(ct,x,y))return {id:'zactor:'+a.id,actor:a};
           continue;
@@ -8880,7 +8895,7 @@ function showAim(mode,moveAP,select,explicitTarget=null){
   cancel.setAttribute('aria-label','Cancel');
   const buttons=[...screen.querySelectorAll('[data-part]')];
   const wire=$('.aim-wire'),focus=$('.aim-focus');
-  drawAimScan(scan.querySelector('canvas'),target.isWild?roadFauna.aim(target):target.isRat?rats.aim():target.isDog?yardDog.aim():isHuman?drawHumanAimCanvas(target):art.creature[0]);
+  drawAimScan(scan.querySelector('canvas'),!target.isDog&&window.sheetCast?.uses(target)?sheetCast.aim(target):target.isWild?roadFauna.aim(target):target.isRat?rats.aim():target.isDog?yardDog.aim():isHuman?drawHumanAimCanvas(target):art.creature[0]);
 
   let active=-1,committed=false;
   function highlight(i){

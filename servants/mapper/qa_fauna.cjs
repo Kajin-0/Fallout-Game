@@ -6,6 +6,7 @@ const {controls,playerDice}=require('./field_driver.cjs')
 const entry='frontier.html?dev=1&m01=1'
 const itinerary={
   steam:['city','gecko',227407],
+  grass:['city','gecko',227612],
   rooters:['city','modoc',227438],
   talons:['reno','depot',227422],
   adult:['reno','depot',227596]
@@ -38,14 +39,22 @@ boot(async({p,assert,pass,snap,engine,open,url,file})=>{
   await click('#go');await click('#coverMiles')
   await p.waitForFunction(()=>frontierTrial.active.road.trip?.calls.some(c=>c.state==='warned'),null,{timeout:55000})
   const call=await p.evaluate(()=>frontierTrial.active.road.trip.calls[0])
-  pass('Ticket',call);assert.equal(call.family,name==='adult'?'talons':name)
+  pass('Ticket',call);assert.equal(call.family,name==='adult'?'talons':name==='grass'?'grain':name)
+  if(name==='grass')assert.equal(call.company,'grass')
   await click('#enterStop')
   await p.waitForFunction(()=>window.frontierTrial?.field?.map.range&&!document.querySelector('#road').open,null,{timeout:65000})
   const io=await controls(p,engine,snap),f=io.f
   const ready=async()=>{await io.wait(()=>canManage()||state.hp<=0,null,75000);await io.frames(4)}
   await ready()
   const proof=await f.evaluate(()=>{
-    const actors=getZoneHumanCombatants(),c=state.combat,old=c.action
+    const population=getZoneHumanCombatants(),c=state.combat,old=c.action
+    // The pipeline stop has two shift workers alongside the same gecko.
+    // Check them independently. Target only wildlife in this fixture.
+    const actors=population.filter(t=>!mapperSession.sides.spec(t).bystander)
+    const travelers=population.filter(t=>mapperSession.sides.spec(t).bystander)
+    for(const t of travelers){
+      if(t.hostile||t.weapon||t.isWild||!sheetCast.sample(t))throw Error('invalid passer')
+    }
     const rows=['idle','walk','attack','hit','fall','down']
     const board=document.createElement('canvas')
     const samples=[...new Map(actors.map(t=>[t.name,t])).values()]
@@ -60,13 +69,14 @@ boot(async({p,assert,pass,snap,engine,open,url,file})=>{
           const test={...t,dir,dead:i>=4,hitT:i===3?.24:0,fallT:i===4?.12:1}
           c.action={kind:i===1?'npcMove':i===2?'npcPunch':'wait',attacker:test,span:.76,t:.27,wind:.26}
           const x=dir*300+150,y=(i+j*rows.length)*240+186
-          const cell=roadFauna.sample(test),b=roadFauna.box(test)
-          roadFauna.draw(test,x,y,g)
+          const bank=t.skin==='Mantis'?sheetCast:roadFauna
+          const cell=bank.sample(test),b=bank.box(test)
+          bank.draw(test,x,y,g)
           const a=g.getImageData(x-150,y-186,300,240).data
           let n=0
           for(let k=3;k<a.length;k+=4)if(a[k]>64)n++
-          if(n<90||b.top>0||b.top+b.h<0||!roadFauna.contains(test,t.x+b.left+b.w/2,t.y+b.top+b.h/2)||
-             roadFauna.contains(test,t.x+b.left-8,t.y))throw Error('selection or grounding '+key+' '+dir)
+          if(n<90||b.top>0||b.top+b.h<0||!bank.contains(test,t.x+b.left+b.w/2,t.y+b.top+b.h/2)||
+             bank.contains(test,t.x+b.left-8,t.y))throw Error('selection or grounding '+key+' '+dir)
           if(i===0)info.ink.push(n)
           if(!dir)info.keys.push(cell.name)
           g.fillStyle='#a3987e';g.fillText(t.name+' / '+cell.name+' / '+dir,x-140,y+39)
@@ -74,17 +84,21 @@ boot(async({p,assert,pass,snap,engine,open,url,file})=>{
         records.push(info)
       }
     }finally{c.action=old}
-    return {records,board:board.toDataURL()}
+    return {records,board:board.toDataURL(),population:actors.map(t=>t.skin),
+      bystanders:travelers.map(t=>t.skin).sort()}
   })
   require('node:fs').writeFileSync(file(name+'.png'),Buffer.from(proof.board.split(',')[1],'base64'))
   pass('Six-way field registrations',proof.records)
+  assert.deepEqual(proof.bystanders,name==='steam'?['Settler','VaultWorker']:[])
+  if(name==='steam')assert.deepEqual(proof.population,['Gecko'])
+  if(name==='grass')assert.deepEqual(proof.population,['Mantis','Mantis','Mantis'])
   if(name==='talons'){
     const [small,big]=proof.records
     for(const k of ['hp','ap','ac','scale','xp'])assert(small[k]<big[k])
     assert(small.ink.every((v,i)=>v<big.ink[i]*.4))
   }
   await snap('field')
-  const options=await f.evaluate(()=>getZoneHumanCombatants().map(t=>({id:t.id,young:t.young,
+  const options=await f.evaluate(()=>getZoneHumanCombatants().filter(t=>t.isWild).map(t=>({id:t.id,young:t.young,
     clear:!window.traceChannel(player,t,'shot')&&!window.traceChannel(player,t,'sight'),dist:localRange(t,player)})))
   pass('Sight',options)
   if(name==='adult'){
@@ -139,7 +153,7 @@ boot(async({p,assert,pass,snap,engine,open,url,file})=>{
       const occupied=W.occupancy(m.scene,m.actors())
       for(const [q,cost] of W.paths(player.cell,{occupied}).cost){
         if(!cost||!freeGround(q,null)||m.trace(q,t,'shot')||m.trace(q,t,'sight'))continue
-        if(getZoneHumanCombatants().some(e=>localRange(q,e)<=mapperSession.sides.spec(e).reach+.5))continue
+        if(getZoneHumanCombatants().some(e=>e.isWild&&localRange(q,e)<=mapperSession.sides.spec(e).reach+.5))continue
         return [q.col,q.row]
       }
     },target.id)
@@ -168,7 +182,7 @@ boot(async({p,assert,pass,snap,engine,open,url,file})=>{
   }
   const read=()=>f.evaluate(id=>{
     const t=getNpcCombatant(id)
-    return {hp:t.hp,dead:t.dead,corpse:roadFauna.sample(t).name,xp:state.xpEarned,ammo:state.rounds,
+    return {hp:t.hp,dead:t.dead,corpse:(t.skin==='Mantis'?sheetCast:roadFauna).sample(t).name,xp:state.xpEarned,ammo:state.rounds,
       turn:state.combat.round,live:inBattle(),self:state.hp,last:state.history.slice(-2)}
   },target.id)
   await shoot()
@@ -186,8 +200,8 @@ boot(async({p,assert,pass,snap,engine,open,url,file})=>{
   }
   await io.frames(15)
   q=await read();pass('Terminal',q);await snap('outcome')
-  assert(q.dead&&q.corpse==='down'&&q.xp===proof.records[0].xp)
-  if(name!=='steam')return
+  assert(q.dead&&q.corpse===(name==='grass'?'Down':'down')&&q.xp===proof.records[0].xp)
+  if(name!=='steam'&&name!=='grass')return
   if(q.live){await key('Enter');await io.idle()}
   await key('F6')
   const before=await p.evaluate(()=>frontierTrial.record())
@@ -198,6 +212,11 @@ boot(async({p,assert,pass,snap,engine,open,url,file})=>{
   const loaded=await p.evaluate(()=>frontierTrial.record())
   assert.deepEqual(loaded.road.trip,before.road.trip)
   assert.equal(loaded.state.xpEarned,before.state.xpEarned)
-  assert(await after.evaluate(id=>{const t=getNpcCombatant(id);return t.dead&&t.isWild&&t.xpGiven&&roadFauna.sample(t).name==='down'},target.id))
+  assert(await after.evaluate(id=>{
+    const t=getNpcCombatant(id)
+    const grounded=t.skin==='Mantis'?sheetCast.sample(t).name==='Down':roadFauna.sample(t).name==='down'
+    return t.dead&&t.isWild&&t.xpGiven&&grounded&&freeGround(t.cell,player)&&
+      getZoneHumanCombatants().every(u=>!mapperSession.sides.spec(u).bystander||!u.hostile)
+  },target.id))
   pass('Cold restart, same ticket, corpse and XP')
 },entry,true)

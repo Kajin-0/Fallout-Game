@@ -686,6 +686,17 @@
   async function enterRegion(zone,blob,initial=false,escape) {
     const old=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID];
     const crew=zone.mapper.scene.map.actors||[];
+    let landed;
+    const {originalRoster}=await import('./original_roster.mjs');
+    if(window.sheetCast||crew.some(t=>Object.hasOwn(originalRoster,t.skin))){
+      if(!window.sheetCast){
+        const {originalCast}=await import('./sheets.mjs');
+        window.sheetCast=originalCast(originalRoster,{
+          action:()=>state.combat.action,time:()=>now,reduced:()=>reduced,height:()=>armorSize
+        });
+      }
+      landed=await sheetCast.prepare(crew,true);
+    }
     if(!initial)await window.mapperBanks?.ensure(state,crew);
     if(!zone.mapper.ground){
       zone.plate=URL.createObjectURL(blob);
@@ -753,6 +764,7 @@
     }
     if(initial&&!window.mapperSession?.options.restore&&!campaign)state.history=[];
     window.mapperSession?.arrive(zone);
+    landed?.();
     if(!initial && old?.id!==zone.id)window.Travellers?.witness('arrival');
     if(appearances.size&&visible()!==arriving)window.refreshZoneMarkers();
     await window.mapperBanks?.ensure(state,crew,true);

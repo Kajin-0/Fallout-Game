@@ -1,5 +1,6 @@
 // Allegiance belongs to this group of travellers, never the outfit or
 // global faction. The player's red targets remain distinct from initiative.
+import {originalRoster} from './original_roster.mjs'
 import {decide} from './road_tactics.mjs'
 import {hex,HEX} from './world.mjs'
 import {inLane} from './tactics.mjs'
@@ -65,6 +66,10 @@ export function fieldSides(session){
   }
   function talk(t){
     if(!spec(t)||t.hostile||t.dead||t.faction==='creature')return false
+    if(spec(t).bystander){
+      api.show(map.title,t.name,spec(t).examine,[['Step away.',()=>api.hide()]],'dialogue',undefined,t)
+      return true
+    }
     const enemies=roster().filter(u=>rivals(t,u))
     const guarded=spec(t).charge
     const line=t.withdrawn&&!guarded?'“I’m through. Let me walk.”':enemies.some(able)?
@@ -78,7 +83,15 @@ export function fieldSides(session){
     if(!able(a)||!enemy(a,b)||!(b===api.player?api.state.hp>0:alive(b))||
        lane(from,b,w?.capacity?'shot':'interact')||lane(from,b,'sight'))return false
     const dx=Math.hypot(from.x-b.x,from.y-b.y)
-    if(!w)return a.isRat||a.isDog||a.isWild?(from.cell||from).near.includes(b.cell):dx<=148
+    if(!w){
+      const reach=originalRoster[a.skin]?.range
+      if(reach){
+        if(api.distance(from,b)>reach||lane(from,b,'shot'))return false
+        const other=party||[...roster(),api.player,api.partner()]
+        return !other.some(t=>t&&t!==a&&t!==b&&!t.dead&&!t.downed&&inLane(from,b,t))
+      }
+      return a.isRat||a.isDog||a.isWild?(from.cell||from).near.includes(b.cell):dx<=148
+    }
     if(Math.max(1,Math.round(dx/HEX.dx))>w.range)return false
     if(!w.capacity)return true
     const other=party||[...roster(),api.player,api.partner()]
@@ -93,6 +106,11 @@ export function fieldSides(session){
       if(alive(partner))targets.push(partner)
     }
     const visible=targets.filter(t=>sees(a,t))
+    // Rooted attackers have no approach, morale step or pursuit memory.
+    if(originalRoster[a.skin]?.rooted){
+      const target=visible.find(t=>legal(a,t,w))
+      return target&&ap>=3&&attacks<2?{target,cost:3}:undefined
+    }
     // A disappearing target leaves a last seen cell for one round.
     // Never shoot a remembered position or chase through the whole map.
     const c=api.state.combat

@@ -102,6 +102,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   function sizeZoneActor(btn,item) {
     const actor = state?.npcCombat?.[npcKey(window.ACTIVE_ZONE_ID,item.id)];
     if (actor?.dead && cityCast.has(actor.skin)) return cityCast.corpseBox(btn,actor);
+    if (!actor?.isDog&&window.sheetCast?.uses(actor)) return sheetCast.marker(btn,actor);
     if (actor?.isDog) return yardDog.marker(btn,actor);
     if (actor?.isWild) return roadFauna.marker(btn,actor);
     if (actor?.isRat) return rats.marker(btn,actor);
@@ -314,7 +315,11 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       if(window.unseenActor(item))return;
       const ct = typeof getNpcCombatant === 'function' ? getNpcCombatant(item.id, item.zoneId) : null;
       const atkCursor = yardMode16 === 'attack' || field.classList.contains('attack-mode');
-      if(ct?.isWild)return ct.dead?update(ct.name+' lies still.'):attackTarget(false,ct);
+      if(ct?.isWild){
+        if(ct.dead)return update(ct.name+' lies still.');
+        if(!atkCursor&&!ct.hostile&&ct.skin==='Brahmin')return update(item.examine||ct.name);
+        return attackTarget(false,ct);
+      }
       if(ct?.isRat){
         if(tryFieldSkill(ct.id))return;
         return ct.dead?rats.examine(ct):attackTarget(false,ct);
@@ -457,7 +462,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         }
         const atkCursor = yardMode16 === 'attack' || field.classList.contains('attack-mode');
         window._hoverZoneBadge = item.look ? 'LOOK' : kind !== 'actor' ? 'USE'
-          : cur?.isRat||cur?.isWild ? (cur.dead?'LOOK':atkCursor?'':'ATTACK')
+          : cur?.isRat||cur?.isWild ? (cur.dead||cur.skin==='Brahmin'&&!cur.hostile&&!atkCursor?'LOOK':atkCursor?'':'ATTACK')
           : cur?.isDog && (cur.dead||!atkCursor) ? 'LOOK'
           : cur?.dead ? 'LOOT'
           : atkCursor ? ''
@@ -1171,7 +1176,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       item={rim,edge:rim.getContext('2d')};outlines.set(t,item);
     }
     const {rim,edge}=item;
-    const live=t.isFoe||t.isDog||t.isRat||t.isWild||t.movingPose||t.hitT>0||t.attackPose||workerResponse(t)!==null||
+    const live=window.sheetCast?.uses(t)||t.isFoe||t.isDog||t.isRat||t.isWild||t.movingPose||t.hitT>0||t.attackPose||workerResponse(t)!==null||
       t.downed||t.prone||t.ko||window.actorTakes?.partnerStrike?.(t)||t===state.combat.action?.attacker||t===state.companion||maleMotion.equipped(t)||
       (t.skin==='Radscorpion'||t.skin==='Vault13Female')&&state.combat.action?.target===t;
     const stamp=live?null:[color,d,h,t.dir,t.skin,t.weapon,t.appearance,ambient?._movingPose,gate?.pose,gate?.row,gate?.identity,
@@ -1230,7 +1235,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if(cp&&!cp.dead)outline(cp,armorSize*(cp.scale||.90),onCompanion||tracked==='companion',false);
   }
   function needsPose(ct,a){
-    return a.skin==='Radscorpion'||ct&&(ct.isDog||ct.isRat||ct.isWild||cityCast.has(ct.skin)||ct.dead||
+    return a.skin==='Radscorpion'||ct&&(window.sheetCast?.uses(ct)||ct.isDog||ct.isRat||ct.isWild||cityCast.has(ct.skin)||ct.dead||
       ct.prone||ct.ko||ct.resting||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose||workerResponse(ct)!==null||window.actorTakes?.partnerStrike?.(ct)||
       (ct.skin==='Peasant'&&ct.isNpc&&!a._movingPose&&window.actorTakes?.civilian?.(ct)));
   }
@@ -1310,7 +1315,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         const view=z.mapper?.frame;
         if(view&&(ax+320<view.x||ay+200<view.y||ax-320>view.r||ay-320>view.b))continue;
         const isDead = !!ct?.dead;
-        if(ct?.isWild){
+        if(ct?.isWild||(!ct?.isDog&&window.sheetCast?.uses(ct))){
           drawables.push({y:ay,actor:ct,draw:()=>drawHumanCombatant(ct,ax,ay,armorSize)});
           continue;
         }

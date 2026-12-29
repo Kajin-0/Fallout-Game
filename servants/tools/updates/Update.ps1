@@ -108,7 +108,14 @@ function Write-Entry($item, $forward) {
         [IO.File]::Delete($target)
         return
     }
-    $temp = Join-Path ([IO.Path]::GetDirectoryName($target)) ([IO.Path]::GetRandomFileName())
+    # A new bank can introduce a directory absent on every earlier release.
+    # Check the approved path again after creating its parent.
+    $parent = [IO.Path]::GetDirectoryName($target)
+    if (![IO.Directory]::Exists($parent)) {
+        [void][IO.Directory]::CreateDirectory($parent)
+        Check-Path $root $item.path
+    }
+    $temp = Join-Path $parent ([IO.Path]::GetRandomFileName())
     [IO.File]::Copy($source, $temp)
     try {
         Check-File $temp $to

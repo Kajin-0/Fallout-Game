@@ -4,6 +4,13 @@ Updated 2026-12-29 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
+**A06 · Original actor sheets.** The surveyed roads now draw 28 additional
+NPC looks and a road dog bite. Existing tickets retain their cast. Use the
+[booking examples and private rebuild](servants/mapper/A06.md) to check the
+installed pages, origins, equipment boundaries and missing-action holds.
+Keep the A05 protagonist path independent of these NPC bodies.
+
+
 **A05 · Vault 13 identity.** The creator, field, character sheet, inventory and
 restore path share the dossier. Choose Modify and Female for the blue
 issue suit. Native boot contacts drive the stride. Four fitted torso layers

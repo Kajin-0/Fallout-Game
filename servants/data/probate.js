@@ -89,9 +89,9 @@
     {id:'pouch',quest:'appeal',when:c=>proof(c)&&c.d.felt&&c.s.patronCharterFound&&
       ['knife','doorLog','autopsy'].every(k=>c.s.murderClues?.[k])&&!c.s.chiefServant&&
       !c.s.rookBriefed&&!c.s.act1Outcome&&!c.dead('deputyRook','vcDowntown'),
-      minutes:45,xp:95,reason:'putting a suppressed inheritance on the treaty docket',rep:{ncr:2,stacks:-1},
+      minutes:45,xp:95,reason:'handing Halvorsen’s secret to the NCR quietly',rep:{ncr:2,stacks:-1},
       set:{murderOutcome:'pouch',murderStage:2,rookBriefed:true},later:'stayed',
-      ask:'“Guthrie was handling my charter claim when he was killed. I’ll give you a sworn statement tying all three clues to Halvorsen’s aide if the NCR backs my bid quietly.” (45 min)',
+      ask:'“Guthrie was handling my charter claim when he was killed. I’ll give you a signed statement tying all three clues to Halvorsen’s aide if the NCR backs my bid quietly.” (45 min)',
       simple:'“Knife, door, blood — all Halvorsen’s man. Help me win bid and NCR gets proof.”',
       line:'I could blow this open right now for an hour of Council fireworks — or hand Shady Sands leverage that’ll last through three treaty talks. Keep your Charter safe; the Republic will back your bid.'}
   ]);
@@ -104,7 +104,7 @@
     {id:'hisName',quest:'sponsor',when:offer,rep:{vaultCity:1},heat:-1,bargain:'standing',
       ask:'“Leave Calloway’s name at the top of the charter if you’ll pull mine off Security’s watch list.”',
       simple:'“Keep his name. Take mine off bad list.”',
-      line:'Done — I’ll strike one mark off your watch file and keep Calloway’s name on the docket. It’s always easier to rally sympathy around a dead Citizen.'}
+      line:'Done — I’ll clear a mark off your watch file and keep Calloway’s name on top. It’s always easier to rally sympathy around a dead Citizen.'}
   ];
   add('councilorMarsh',bid);
   news.set('names',{after:120,where:'stacksTenements',return:true,unless:c=>c.dead('tessaStacks'),
@@ -137,7 +137,7 @@
       (c.d.askedFirst?'Calloway tried to sponsor Proconsul Mercer before naming me on the charter.':'Two other impressions — a Council signet and a servant bunk peg — were crossed out before my lot number was stamped.')
   });
   greetings.push((c,k)=>{
-    if(k==='chamberMarsh' && c.q.sponsor==='ownName')return 'At least they pronounced your name right on the docket this time.';
+    if(k==='chamberMarsh' && c.q.sponsor==='ownName')return 'At least they pronounced your name right on the floor this time.';
     if(k==='permitClerk' && c.d.safeWard)return 'Security walked right past my clinic door twice without looking in. Whatever you said to Halvorsen worked.';
     if(k==='auctionClerk' && c.q.sponsor==='hisName')return 'Councilor Marsh instructed me to read Citizen Calloway’s name first.';
   });

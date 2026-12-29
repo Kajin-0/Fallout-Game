@@ -32,7 +32,7 @@ export function till({s,e,f}){return e.bellAt==null?period:Math.max(0,e.bellAt+p
 export function quote(x){
   const {e,clock}=x
   const line=e.isolated?'Cut off.':e.dispatch?Object.keys(x.r.sweeps).length+' dispatched.':
-    e.hold?'Held. The manual lever still works.':x.left+' before release.'
+    e.hold?'The stay holds, though the manual lever still works.':x.left+' before release.'
   return 'Day '+clock.day+' · '+line+'  '+(x.f.quiet?'The starter is dead.':
     current(x)?'Bell '+current(x)+' of 4. '+span(till(x))+' to the next change.':'Four changes, six hours apiece.')
 }
@@ -90,7 +90,7 @@ export function manual(x){
   // automatic follow-up without a tenant. A mere stay cannot do so.
   if(f['v-cede'])e.hold=true
   t.manual_release=id
-  api.note('Emergency handle · '+signature(id)+'. Smoke from the Stacks.')
+  api.note('Emergency lever pulled by '+signature(id)+' — black smoke is already rising from the Stacks.')
 }
 function isolate(x){
   const {e,s,r,t,f}=x
@@ -143,9 +143,9 @@ function results(x,change){
       f.stayed=true
       e.hold=true
       e.stayAt=now
-      api.note('No reinforcements. The watchmen have let go of the wheels.')
+      api.note('No reinforcements are coming — the watchmen have stepped back from the wheel.')
     }else if(!t.won_floor&&danger(x))manual(x)
-    if(t.won_floor&&e.dispatch)api.note('You have standing. The trucks already on the road need a physical stop.')
+    if(t.won_floor&&e.dispatch)api.note('Your claim stands, but the trucks already on the road won’t turn back unless you stop them yourself.')
   }
   if(change['expose-lever']||change.diverted&&!f['bridge-held']||change['floor-closed']&&t.won_floor&&!f['bridge-held'])manual(x)
   if(change.coils||change.quiet)isolate(x)
@@ -168,6 +168,6 @@ export function updateWatch(x,change){
   results(x,change)
   if(x.e.dispatch&&!x.f['burn-seen']){
     x.f['burn-seen']=true
-    if(x.f['in-curve']&&!x.f.flipped)x.api.note('Halvorsen has one correction. “Stack housing. Put the whole block on the list.” The order travels west.')
+    if(x.f['in-curve']&&!x.f.flipped)x.api.note('Halvorsen adds one last line: “Stacks housing — put the whole block on the sweep list.” Word heads west before the ink dries.')
   }
 }
