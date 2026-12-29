@@ -1,3 +1,4 @@
+import {works} from './works-yard.mjs'
 import {streetPlan} from './street-plan.mjs'
 
 // Turn off the old fork at the meter, not through the steam works.
@@ -18,7 +19,7 @@ function meter({pad,rows,yard,wing,remove,move,run}){
   pad(6,6,9,6,'cement')
   pad(13,7,2,4,'plates')
   pad(8,11,5,2,'plates')
-  pad(9,13,2,1,'wear')
+  pad(9,13,2,1,'tread')
   pad(3,18,4,3,'cement')
   pad(-4,17,5,1,'patchwork')
   rows(11,'fine-scree',[-9,-6],[-10,-6],[-12,-9])
@@ -64,7 +65,7 @@ function harp({pad,rows,yard,surface,wing,remove,move,run,add}){
   pad(3,-4,2,15,'worn-pack-road')
   pad(2,5,5,7,'cement')
   pad(2,11,4,6,'pavers')
-  pad(3,12,2,3,'wear')
+  pad(3,12,2,3,'cement')
   pad(-5,11,7,1,'patchwork')
   pad(-3,12,3,1,'patchwork')
   pad(7,11,6,1,'cement')
@@ -181,7 +182,7 @@ function lookout({pad,run,remove}){
   remove('lead')
 }
 
-const plans={meter,harp,minutes,dressings,school,lookout}
+const plans={...works,meter,harp,minutes,dressings,school,lookout}
 export function neighbourhood(m,reg){
   if(m.survey||!Object.hasOwn(plans,m.id))return m
   const b=streetPlan(m,reg)
