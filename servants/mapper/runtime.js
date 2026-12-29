@@ -686,10 +686,10 @@
   async function enterRegion(zone,blob,initial=false,escape) {
     const old=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID];
     const crew=zone.mapper.scene.map.actors||[];
-    let landed, commitModels;
+    let landed, models;
     if(window.roadModels||crew.some(t=>t.skin==='Gecko'||t.roadDog)){
       if(!window.roadModels)window.roadModels=(await import('./road_models.mjs')).roadPages();
-      commitModels=await window.roadModels.prepare(crew);
+      models=window.roadModels.prepare(crew);
     }
     const {originalRoster}=await import('./original_roster.mjs');
     if(window.sheetCast||crew.some(t=>Object.hasOwn(originalRoster,t.skin))){
@@ -701,6 +701,7 @@
       }
       landed=await sheetCast.prepare(crew,true);
     }
+    const commitModels=await models;
     if(!initial)await window.mapperBanks?.ensure(state,crew);
     if(!zone.mapper.ground){
       zone.plate=URL.createObjectURL(blob);

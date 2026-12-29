@@ -35,6 +35,10 @@ def bake(a01,renders,out):
         if actor==115:
             assert v7['source']==model
             assert v7['ppm']==186 and v7['actor']==name
+        # 124 px/m is above the largest ordinary 197-unit presentation.
+        # Keep the full masters for review, with subpixel origins scaled
+        # alongside the private game pages. Dog matches its existing atlas.
+        factor=2/3 if actor==115 else 1.
         entry=result[name]=dict(actor=actor,order='NE E SE SW W NW',pages=[],clips={})
         for page,bundle in enumerate(groups):
             samples=[]
@@ -48,7 +52,7 @@ def bake(a01,renders,out):
                     items=load(folder/(source+'.json'))
                     frames=[items[str(j)] for j in range(count)]
                 assert len(frames)==count
-                clip=entry['clips'][action]=dict(block=block,unit=unit,keys=[])
+                clip=entry['clips'][action]=dict(block=block,unit=unit/factor,keys=[])
                 if action in ('attack','bite'):
                     clip['contact']=5
                 for frame in frames:
@@ -60,7 +64,9 @@ def bake(a01,renders,out):
                         for file,w,h,ox,oy in pair:
                             im=Image.open(folder/file).convert('RGBA')
                             assert im.size==(w,h)
-                            info=dict(origin=(ox,oy))
+                            if factor!=1:
+                                im=im.resize((round(w*factor),round(h*factor)),Image.Resampling.LANCZOS)
+                            info=dict(origin=(round(ox*factor,3),round(oy*factor,3)))
                             samples.append((info,im))
                             layers.append(info)
                         assert len(layers)==2
@@ -78,7 +84,7 @@ def bake(a01,renders,out):
         if name=='Gecko':
             # Same grounded pose at 115/10 key 2 and 115/24. Reuse both
             # layers by reference. No blood pool or second shadow.
-            entry['clips']['down']=dict(block=24,unit=unit,keys=[entry['clips']['fall']['keys'][-1]])
+            entry['clips']['down']=dict(block=24,unit=unit/factor,keys=[entry['clips']['fall']['keys'][-1]])
     (out/'manifest.json').write_text(json.dumps(result,separators=(',',':')))
     (out/'audit.json').write_text(json.dumps(audit,indent=2))
 

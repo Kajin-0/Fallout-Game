@@ -35,6 +35,10 @@ export function contactKey(a,count,contact) {
 
 export function roadPages(banks=installed, load=decode) {
   let active = new Map()
+  // Only two eligible actors. Retain complete sets within this separate
+  // decoded-byte budget so leaving a road does not force a second decode.
+  const warm = new Map()
+  const memory = v => v.images.reduce((n,i)=>n+(i?4*i.naturalWidth*i.naturalHeight:0),0)
   async function prepare(actors) {
     const next = new Map()
     const wanted = new Set(actors.filter(t => t.skin==='Gecko' ||
@@ -43,7 +47,7 @@ export function roadPages(banks=installed, load=decode) {
       const bank = banks?.[skin]
       const [actor, specs] = blocks[skin]
       if (bank?.actor !== actor || bank.order !== 'NE E SE SW W NW') return
-      if (active.has(skin)) { next.set(skin,active.get(skin)); return }
+      if (warm.has(skin)) { next.set(skin,warm.get(skin)); return }
       const images = await Promise.all(bank.pages.map(async file => {
         try { return await load(file) } catch { return null }
       }))
@@ -54,7 +58,17 @@ export function roadPages(banks=installed, load=decode) {
     }))
     // No lazy substitution during an attack, or eviction during a failed
     // departure. The scene owner commits this alongside the original cast.
-    return () => { active = next }
+    return () => {
+      active = next
+      for(const [name,set] of next) {
+        if(set.images.every(Boolean)) warm.set(name,set)
+      }
+      let bytes = [...warm.values()].reduce((n,v)=>n+memory(v),0)
+      for(const [name,set] of warm){
+        if(bytes<=104857600) break
+        if(!active.has(name)){ warm.delete(name); bytes-=memory(set) }
+      }
+    }
   }
   function draw(t,clip,key,scale,x,y,g,action) {
     const bank = active.get(t.skin)
@@ -94,6 +108,7 @@ export function roadPages(banks=installed, load=decode) {
   function stats() {
     const rows = [...active.values()], pages = rows.flatMap(b=>b.images).filter(Boolean)
     return {actors:[...active.keys()], clips:rows.flatMap(b=>[...b.clips.keys()]),
+      residentBytes:[...new Set([...warm.values(),...rows])].reduce((n,v)=>n+memory(v),0),
       pages:pages.length, bytes:pages.reduce((n,i)=>n+4*i.naturalWidth*i.naturalHeight,0)}
   }
   return {prepare,draw,gecko,stats}
