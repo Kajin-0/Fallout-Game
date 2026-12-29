@@ -6457,23 +6457,38 @@ field.addEventListener('wheel',e=>{
  if(!panAllowed26()||e.ctrlKey||e.metaKey)return;
  e.preventDefault();edge26=null;
  const delta=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*(e.deltaMode?24:1);
- if(field.clientWidth+.1<1672*sceneScale)panBy26(delta,0);else panBy26(0,delta);
+ if(field.clientWidth+.1<(window.WORLD_W||1672)*sceneScale)panBy26(delta,0);else panBy26(0,delta);
 },{passive:false});
 
-function fit(){
-  const w=field.clientWidth,h=field.clientHeight;
-  sceneScale=Math.max(h/941,w/1672);
-  offsetX=(w-sceneScale*1672)/2;
-  const visible=h/sceneScale;
-  if(cameraY22==null||lastWidth!==w||lastHeight!==h)cameraY22=visible<680&&player?player.y-armorSize*.49:540;
-  cameraY22=limit(cameraY22,visible/2,941-visible/2);
-  offsetY=h/2-sceneScale*cameraY22;
-  if(player&&(lastWidth!==w||lastHeight!==h))pan=(836-player.x)*sceneScale;
+// The classic 380 px playfield shows 380/12 row intervals. Only the
+// height above the HUD sets magnification. Wider fields reveal more map.
+function fitWorldCamera(limitView){
+  const {width:w,height:h}=field.getBoundingClientRect();
+  if(!w||!h)return;
+  const W=window.WORLD_W||1672,H=window.WORLD_H||941;
+  sceneScale=h*12/(380*HEX_DY);
+  const width=w/sceneScale,height=h/sceneScale;
+  const resized=lastWidth!==w||lastHeight!==h;
+  if(cameraY22==null||resized)cameraY22=player?player.y-armorSize*.42:H/2;
+  if(player&&resized)pan=(W/2-player.x)*sceneScale;
   lastWidth=w;lastHeight=h;
-  pan=limit(pan,Math.min(offsetX,0),Math.max(-offsetX,0));
-  if(offsetX<0)offsetX+=pan;
 
+  // A short axis stays centred even if a survey stop suggests another
+  // centre. Keep the stored pan at the stop for immediate reversal.
+  const maxPan=Math.max(0,(W*sceneScale-w)/2),half=Math.min(height,H)/2;
+  pan=limit(pan,-maxPan,maxPan);
+  cameraY22=limit(cameraY22,half,H-half);
+  if(limitView){
+    const center=limitView(W/2-pan/sceneScale,cameraY22,width,height,player);
+    pan=limit((W/2-center.x)*sceneScale,-maxPan,maxPan);
+    cameraY22=limit(center.y,half,H-half);
+  }
+  offsetX=(w-sceneScale*W)/2+pan;
+  offsetY=h/2-sceneScale*cameraY22;
   world.style.transform='translate('+offsetX+'px,'+offsetY+'px) scale('+sceneScale+')';
+}
+function fit(){
+  fitWorldCamera();
   for(const t of Object.values(targets))t.marker.style.scale=Math.max(.79,Math.min(1.7,.79/sceneScale));
 }
 // With the grid closed, center each accessible button in the actual
@@ -6725,6 +6740,7 @@ function go(id){
 function locate(e){
   const box=field.getBoundingClientRect();
   const x=(e.clientX-box.left-offsetX)/sceneScale,y=(e.clientY-box.top-offsetY)/sceneScale;
+  if(x<0||y<0||x>(window.WORLD_W||1672)||y>(window.WORLD_H||941))return {outside:true};
   if(!state.room&&window.ACTIVE_ZONE_ID==='processingGate'&&e.target.closest('#enemy'))return {id:'enemy'};
   if(yardMode16!=='attack'){const _di=hitDrop21(x,y);if(_di>=0)return {id:'__drop:'+_di};}
   if(!state.room&&window.ACTIVE_ZONE_ID!=='processingGate'){
@@ -6797,8 +6813,10 @@ function locate(e){
 $('#enemy').onclick=()=>{if(!suppressEnemyClick16)go('enemy')};
 $('#enemy').onfocus=()=>{if(ready&&$('#enemy').matches(':focus-visible'))hint('enemy',true)};
 $('#enemy').onblur=()=>hint('');
-window.addEventListener('resize',fit);
-new ResizeObserver(fit).observe(field);
+// Resolve the installed district fit at resize time, after engine boot.
+const refitField=()=>fit();
+window.addEventListener('resize',refitField);
+new ResizeObserver(refitField).observe(field);
 function advance(dt){
  if(!player.moving)return;
  let budget=dt/(player.running?.18:.32);

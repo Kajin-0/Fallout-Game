@@ -202,39 +202,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     lastWidth = 0; lastHeight = 0;
   };
 
-  // 1. Dynamic Large-Map fit() & panBy26() (preserves exact Fallout 2 character zoom while scrolling arbitrarily wide/tall worlds!)
   fit = function () {
-    const w = field.clientWidth, h = field.clientHeight;
-    const W = window.WORLD_W || 1672, H = window.WORLD_H || 941;
-    sceneScale = Math.max(h / 941, w / 1672);
-    offsetX = (w - sceneScale * W) / 2;
-    const visible = h / sceneScale;
-    if (cameraY22 == null || lastWidth !== w || lastHeight !== h) {
-      cameraY22 = player ? player.y - armorSize * 0.42 : H / 2;
-    }
-    if (H * sceneScale <= h) {
-      cameraY22 = H / 2;
-    } else {
-      cameraY22 = limit(cameraY22, visible / 2, H - visible / 2);
-    }
-    offsetY = h / 2 - sceneScale * cameraY22;
-    if (player && (lastWidth !== w || lastHeight !== h)) {
-      pan = (W / 2 - player.x) * sceneScale;
-    }
-    lastWidth = w; lastHeight = h;
-    pan = limit(pan, Math.min(offsetX, 0), Math.max(-offsetX, 0));
-    // Scroll stops are camera limits, independent of physical blockers.
-    // Keep pan in sync so reversing direction works on the very next tick.
-    const limitView = currentZone()?.mapper?.limitView;
-    if (limitView) {
-      const center = limitView(W / 2 - pan / sceneScale, cameraY22, w / sceneScale, visible, player);
-      pan = limit((W / 2 - center.x) * sceneScale, Math.min(offsetX, 0), Math.max(-offsetX, 0));
-      cameraY22 = limit(center.y, visible / 2, H - visible / 2);
-      offsetY = h / 2 - sceneScale * cameraY22;
-    }
-    if (offsetX < 0) offsetX += pan;
-
-    world.style.transform = 'translate(' + offsetX + 'px,' + offsetY + 'px) scale(' + sceneScale + ')';
+    fitWorldCamera(currentZone()?.mapper?.limitView);
     for (const t of Object.values(targets)) if (t.marker) {
       const m = t.marker.style;
       m.left = t.x + 'px'; m.top = t.y + 'px';

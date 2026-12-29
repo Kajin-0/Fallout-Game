@@ -2453,7 +2453,7 @@ function wireYardControls16() {
     pointer = r.cell;
     updateCursorVisual16(e, r);
     field.style.cursor = '';
-    const exitHover = (!r.id && !window._hoverZoneBadge && worldMouse16 && typeof window.exitAtPoint2274 === 'function')
+    const exitHover = (!r.outside && !r.id && !window._hoverZoneBadge && worldMouse16 && typeof window.exitAtPoint2274 === 'function')
       ? window.exitAtPoint2274(worldMouse16) : null;
     if (exitHover && !modal.open) {
       const line = $('#hint');
@@ -2488,8 +2488,9 @@ function wireYardControls16() {
       field.classList.remove('dragging27');suppressEnemyClick16=true;setTimeout(()=>{suppressEnemyClick16=false},0);return;
     }
     if (e.target.closest('button:not(#enemy)') || e.target.closest('#yardMenu16')) return;
-    window.cancelCrossing2274?.();
     const hit = locate(e);
+    if (hit.outside) return;
+    window.cancelCrossing2274?.();
     const nowMs = performance.now();
     const dbl = (nowMs - lastClick16.t < 360) && Math.hypot(e.clientX - lastClick16.x, e.clientY - lastClick16.y) < 34;
     lastClick16 = { t: nowMs, x: e.clientX, y: e.clientY };

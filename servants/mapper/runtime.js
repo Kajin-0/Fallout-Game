@@ -45,7 +45,7 @@
         }
         return false;
       }
-      // fit() bounds any aspect ratio to 1672 by 941 native units.
+      // Start at the usual size. The new field dimensions arrive after zone setup.
       const w=Math.min(window.WORLD_W,1920),h=Math.min(window.WORLD_H,1152);
       if(canvas.width!==w)canvas.width=w;
       if(canvas.height!==h)canvas.height=h;
@@ -58,12 +58,23 @@
     },
     follow(){
       if(!viewport)return;
+      // Keep a 64-unit overscan on each side for integer canvas moves.
+      // Recheck after fit, including resizes that stay in the same zone.
+      if(lastWidth&&sceneScale>0){
+        const span=64*Math.ceil(lastWidth/sceneScale/64)+128;
+        const width=Math.min(window.WORLD_W,Math.max(1920,span));
+        if(width!==viewport.w){
+          canvas.width=viewport.w=width;
+          canvas.style.width=width+'px';
+          viewport.x=-1; // resizing resets the context transform
+        }
+      }
       const {w,h}=viewport;
       const place=(span,limit,start,extent,prior)=>{
         if(limit<=span||!(sceneScale>0)||!extent)return 0;
         const mid=(extent*.5-start)/sceneScale;
         const ideal=Math.max(0,Math.min(limit-span,64*Math.round((mid-span/2)/64)));
-        return prior>=0&&Math.abs(mid-(prior+span/2))<88?prior:ideal;
+        return prior>=0&&Math.abs(mid-(prior+span/2))<64?prior:ideal;
       };
       const x=place(w,window.WORLD_W,offsetX,lastWidth,viewport.x);
       const y=place(h,window.WORLD_H,offsetY,lastHeight,viewport.y);
