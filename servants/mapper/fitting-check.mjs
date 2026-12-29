@@ -1,16 +1,18 @@
+import {integrityNotes,panels} from './clearance.mjs'
 // Editor advice only. Do not derive gameplay collisions or map validity from
 // a guessed use. Source compositions and archived placements are immutable.
 import {identity} from './piece-use.mjs'
 import {studies} from './recovered.mjs'
 import {assemblyParts} from './construction.mjs'
 const fixed=new Set(['study-line','study-riser','study-bath','study-post'])
-const surfaces=new Set(['office-correspondence-desk','board-table','worktop-u','plank-table','tool-bench','writing-desk'])
+const surfaces=new Set(['office-correspondence-desk','board-table','worktop-u','plank-table','tool-bench','writing-desk','clean-steel-desk','office','desk','metal-manager-desk','office-desk-long-side'])
 const ends=new Set(['turn-elbow','intake-elbow','turn-rust','endcap','feed-pipe','standpipe-west','three-tap-pipe','signal-stack'])
 const point=o=>[o.x+(o.offset?.[0]||0),o.y+(o.offset?.[1]||0)-(o.lift||0)]
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 
 export function fittingNotes(map,reg,templates=[]){
-  const notes=[],groups=new Map(),walls=[],tops=[],parts=[]
+  const notes=integrityNotes(map,reg),groups=new Map(),walls=[],tops=[],parts=[]
+  const reported=new Set(notes.map(f=>f.id))
   // Check recent source assemblies while their definition is available.
   // User groups and old maps without that definition remain unrestricted.
   const known=new Map(templates.filter(t=>t.study).map(t=>[t.id,t]))
@@ -53,6 +55,7 @@ export function fittingNotes(map,reg,templates=[]){
     // Proximity is only a cue. A thin wall or an unfamiliar work surface
     // may support the piece even if its nominal pin is farther away.
     const near=(others,d)=>others.some(s=>o!==s&&dist([o.x,o.y],[s.x,s.y])<=d*scale)
+    if(k==='crt'||panels.has(k)&&k!=='workshop-sidelights'||reported.has(o.id))continue
     if(info?.[1]==='incomplete'){note(o,info[0]+'. The last section is clipped. Remove this fragment or use a complete main.',true);continue}
     if(info?.[1]==='restricted')note(o,info[0]+'. Confirm the story calls for this here or leave the space clear.')
     else if(info?.[1]==='uncertain')note(o,'Unverified part. Check its neighbours in a source room before use.')

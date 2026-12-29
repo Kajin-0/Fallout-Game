@@ -54,3 +54,17 @@ Run `node test-district-palettes.mjs /path/to/kit` here for both registries and 
 |Street and perimeter|KLAMALL out-2, NEWRCS parts-16, ARVILLAG house-0|A break in the boundary, visible frontage and an unobstructed gate|
 
 These references guide new layouts. A model of the town in the editor is a study until the installed campaign uses it.
+
+## Fittings and reference scale
+
+Search the piece shelf by the old label or frame stem. Look at the inspector before accepting a part.
+For example, VCWIND01 belongs on a civic wall. ROBCOMP1 needs a docking recess.
+Keep a separate supported work surface under a wall terminal. Check visible bounds and the floor pin
+at ordinary zoom. Divide historical frame dimensions by the survey grid factors before comparing
+them to native ones. COMP3 then measures 96 × 150 against a 148-unit actor. A difference beyond
+15% invites inspection. Use the scale field only on a verified instance and recheck its footprint.
+
+Review WALL_PRINT against the solid ground polygons, including openings. NO_BACKING and MISSING_MATE
+are suggestions. Retain intentional mounts and documented alternate uses when the room supports them.
+Check both approaches and the active cursor in play. The inspector never moves or deletes parts.
+Run `node test-integrity.mjs /path/to/kit` and `GATE_PROOF=/external/proof node qa_integrity.cjs <local-editor-url>`.

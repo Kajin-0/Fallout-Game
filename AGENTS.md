@@ -84,6 +84,7 @@ Use lightweight development previews. Before full coverage, verify a short voice
 
 ### World and story
 
+- **Fixture integrity.** Check the original room, frame and support in Mapper before using an old search alias. Compare floor prints and actor-relative visible size in both directions with the roof on and off. Keep uncertain assemblies out of the recommended shelf.
 - **Building a location.** Use the [Mapper location checklist](servants/mapper/BUILDING-PLACES.md). Identify the supplied map and comparable rooms, their jobs, working sides and routes. Verify the old and remastered sheet pairing and connected architectural family. Block out the plan before props. Walk the occupied approaches, thresholds and interiors both ways. Compare day and night in the ordinary campaign camera. Keep the palette optional. For every object establish its identity in the original scene, purpose, support and reason to be there. Prefer complete editable sets with verified joins. Preserve negative space, leave uncertain areas empty and inspect the result in game.
 - **Recovering a group.** Start with the unbound site and exact elevation. Keep a source selector and a complete approach, including supports and end pieces. Compare at matched scale with a freshly placed, reopened copy. Check both door states, eaves, walkable space and original artwork. A repeated pin, sheet title or prototype alone cannot establish function. Keep uncertain fits manual. Count one design once and keep survey media and the editor index out of player updates.
 

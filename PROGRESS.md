@@ -3,6 +3,13 @@
 Updated 2026-12-29 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+**LD06 · Fittings pending visual review.** The native edition ends the bath
+screen before lost property, registers both COMP3 workstations, clears false
+machine assemblies and restores work surfaces. Mapper shows frame guidance,
+old search aliases and optional fit checks. See [fixture checks](servants/mapper/BUILDING-PLACES.md#fittings-and-reference-scale).
+The archived surveys are unchanged. The reported lock shot remains unidentified.
+
+
 **LD05 · Authored streets, pending visual review.** The [building procedure](servants/mapper/BUILDING-PLACES.md)
 now covers working sides, street hierarchy and negative space. The playable
 edition fits 15 Gecko extensions and seven Vault City wards around the existing

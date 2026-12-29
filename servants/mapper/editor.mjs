@@ -2,7 +2,7 @@ import {fittingNotes} from './fitting-check.mjs'
 import {regional as districtSources} from './regional-shelves.mjs'
 import {palettes,options as paletteOptions} from './district-palettes.mjs'
 import * as W from './world.mjs'
-import {identify,recommended} from './piece-use.mjs'
+import {identify,recommended,identity,placement} from './piece-use.mjs'
 import {artwork,loadKit,pick} from './render.mjs'
 import {viewport} from './viewport.mjs'
 import * as D from './drafting.mjs'
@@ -234,6 +234,13 @@ function groupTools(en) {
 function field(name,label,value) {
   return '<label>'+label+'<input data-field="'+name+'" maxlength="46" type="text" placeholder="bay" value="'+escape(value)+'"></label>'
 }
+function fittingHint(p){
+  const info=identity[p.id],use=placement[p.id]
+  if(!Array.isArray(use)||!Array.isArray(info))return ''
+  const [confidence,advice,w,h]=use
+  const meta=[info[2],info[1],p.orientation||'fixed',confidence,w&&w+' × '+h+' native'].filter(Boolean)
+  return '<p class="note" data-placement><b>'+escape(meta.join(' · '))+'</b><br>'+escape(advice)+'</p>'
+}
 function inspector() {
   const en=selected(), at=ui.selected?.includes(',') && ui.selected
   let html='<div class="block">'
@@ -253,11 +260,12 @@ function inspector() {
   } else if (en) {
     const {o,p}=en
     const [dx,dy]=o.offset||[0,0]
-    html+=preview(p,o.id)+'<label>Name<input data-field="label" type="text" maxlength="48" value="'+escape(o.label||p.label)+'"></label>'+
+    html+=preview(p,o.id)+fittingHint(p)+'<label>Name<input data-field="label" type="text" maxlength="48" value="'+escape(o.label||p.label)+'"></label>'+
       '<div class="row">'+number('x','Floor X',o.x,-160,doc.width+160)+number('y','Floor Y',o.y,-72,doc.height+72)+'</div>'+
       '<div class="row">'+number('dx','Art offset X',dx,-128,128)+number('dy','Art offset Y',dy,-520,128)+'</div>'
     if (p.layer==='props') {
       const [rx=20,ry=12]=o.foot||p.foot
+      if(!p.survey&&!doc.survey)html+='<label>Scale · art and footprint<input type="number" min="0.1" max="4" step="any" data-field="scale" value="'+(o.scale??1)+'"></label>'
       html+='<details id="shape" '+(ui.tune?'open':'')+'><summary>Anchor &amp; footprint</summary>'+
         '<p>Click inside the image to move its floor pin. The art stays in place. Orange blocks movement.</p>'+
         '<div class="row">'+number('rx','Radius X',rx,1,280)+number('ry','Radius Y',ry,1,280)+'</div>'+
@@ -280,7 +288,7 @@ function inspector() {
       '<div class="row"><button id="sample">'+icon('paint')+'Use as brush</button></div>'
   } else if (ui.mode==='paint') {
     const p=brush(), file=(p.projectArt||kit.catalog.sources[p.source].file).split('/').at(-1)
-    html+=preview(p,p.legacyIssue||(p.family||categories[p.layer])+' · '+(p.orientation||'fixed'))+'<p>'+escape(p.tags.join(' · '))+'</p>'
+    html+=preview(p,p.legacyIssue||(p.family||categories[p.layer])+' · '+(p.orientation||'fixed'))+fittingHint(p)+'<p>'+escape(p.tags.join(' · '))+'</p>'
     if (p.layer==='terrain'||p.layer==='roof') {
       html+='<div class="inline-tools">'+[1,3,5].map(n=>'<button data-size="'+n+'" aria-pressed="'+(ui.size===n)+'">'+n+' × '+n+'</button>').join('')+'</div>'
     }
@@ -298,8 +306,8 @@ function inspector() {
       '<div class="block"><h3>Editing</h3><p>Pick a piece to place. Shift-click several or drag a box on open ground. Ctrl G groups them.</p>'
   }
   if(en){
-    const finding=fittingNotes(doc,kit.reg,desk?.studies()).find(f=>ui.selection.includes(f.id))
-    if(finding)html+='<p class="note"><b>'+(finding.physical?'Join':'Context')+' · '+escape(finding.id)+'</b> '+escape(finding.text)+' Optional review.</p>'
+    const findings=fittingNotes(doc,kit.reg,desk?.studies()).filter(f=>ui.selection.includes(f.id))
+    for(const finding of findings.slice(0,3))html+='<p class="note"><b>'+escape(finding.code||(finding.physical?'Join':'Context'))+' · '+escape(finding.id)+'</b> '+escape(finding.text)+' Optional review.</p>'
   }
   if (clipboard?.length) html+='<div class="inline-tools"><button id="paste">Paste '+clipboard.length+' here</button></div>'
   $('info').innerHTML=html+'</div>'
