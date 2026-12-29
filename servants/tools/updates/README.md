@@ -54,3 +54,17 @@ python3 detection_update.py "${inputs[@]}" --test
 ```
 
 The build retains the verified A05-R02 actor pack and all A06 banks. It applies the travel edits against their common public ancestor and the private modules, including private road and survey eligibility. Unexpected runtime paths, donor changes and merge conflicts stop the build. Keep the single cumulative archive, its embedded inventory and the original backup together. After rollback use a save from that edition. Never chain releases.
+
+## A07 road actors
+
+Use the C02 inputs above, the original character archive in `GATE_CHARACTERS`, and the reviewed private pages described in [A07](../../mapper/A07.md). Use a fresh output directory. The builder includes the published C02 modules and accepts an installed C02 game in addition to the earlier bases.
+
+```bash
+actors=("$M01" "$P02A_ZIP" "$P02B_ZIP" "$P02C_SUMS" "$P02D" "$CREATURES" "$X01" "$A05" "$A06" "$R02" "$PAGES" "$OUTPUT")
+python3 road_update.py "${actors[@]}"
+python3 road_update.py "${actors[@]}" --check
+python3 road_update.py "${actors[@]}" --test
+(cd "$OUTPUT/install/M01" && ./WorldMapper --verify)
+```
+
+The check rebuilds the expected payload in private scratch space and compares every archive member under Payload. The installation test exercises each supported starting state, repeat installation and independent rollback. Keep the entire archive and its backup private.

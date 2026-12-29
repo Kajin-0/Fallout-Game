@@ -4,6 +4,11 @@ Updated 2026-12-29 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
+**A07 · Road actors.** The road dog uses its own modeled bite. The regular
+gecko regains its movement and grounded ending, with new defensive poses.
+Other species retain separate originals. See the [binding and review
+notes](servants/mapper/A07.md) and [cumulative verification](servants/tools/updates/README.md#a07-road-actors).
+
 **C02 · Road encounters.** Spotting a stop gives a choice and a single XP
 award. A miss or an active summons crosses at the booked minute. Hostility
 still depends on the people there. Keep the [C02 replay seeds and save
