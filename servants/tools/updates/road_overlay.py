@@ -1,0 +1,75 @@
+"""Apply the reviewed private motion pages to an independent copy of M01.
+
+Inputs are the intact A05-R02 stage, its public revision, and the output
+from road_pages.py. Merge only reviewed runtime sources with private packs.
+"""
+from pathlib import Path
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+from complete import ROOT, SUMS, digest, inventory, require, source
+from encounters import git
+
+BASE='37996c56f8a413aac35bdf2672133ad84913fd30'
+HOOK='servants/mapper/road_models.mjs'
+FILES={HOOK,'servants/mapper/runtime.js','servants/engine/dog.js','servants/engine/rat.js'}
+MARK=b'/* local road pages */ null'
+
+
+def store(path, data):
+    require(not path.is_symlink(),str(path))
+    path.parent.mkdir(exist_ok=True,parents=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent,delete=False) as f:
+        f.write(data)
+    os.replace(f.name,path)
+
+
+def overlay(base,target,pages,revision):
+    require(base!=target and not target.is_relative_to(ROOT),'Use a separate private installation')
+    git('merge-base','--is-ancestor',BASE,revision)
+    rows=inventory((base/SUMS).read_bytes())
+    previous=inventory((target/SUMS).read_bytes())
+    manifest=(pages/'manifest.json').read_bytes()
+    receipts=json.loads((pages/'audit.json').read_bytes())
+    delta={}
+    for bank in json.loads(manifest).values():
+        for name in bank['pages']:
+            require(name==Path(name).name and name.endswith('.webp'),name)
+            data=(pages/name).read_bytes()
+            require(digest(data)==receipts[name]['sha256'],name)
+            delta['servants/art/sculpt/'+name]=data
+    for name in sorted(FILES):
+        data=source(revision,name)
+        if name==HOOK:
+            require(data.count(MARK)==1,'Review motion hook')
+            data=data.replace(MARK,manifest)
+        else:
+            installed=(base/name).read_bytes()
+            require(digest(installed)==rows[name],name)
+            original=source(BASE,name)
+            if installed!=original:
+                with tempfile.TemporaryDirectory() as tmp:
+                    before,after=Path(tmp)/'before',Path(tmp)/'after'
+                    before.write_bytes(original)
+                    after.write_bytes(data)
+                    data=subprocess.check_output(['git','merge-file','-p',base/name,before,after])
+        delta[name]=data
+    require((previous.keys()-rows.keys())<=delta.keys(),'Check additional local files')
+    for name,data in delta.items():
+        dest=target/name
+        require(dest.resolve().is_relative_to(target),name)
+        if dest.exists():
+            require(hashlib.file_digest(dest.open('rb'),'sha256').hexdigest()==previous.get(name),name)
+        rows[name]=digest(data)
+    for name,data in delta.items():
+        store(target/name,data)
+    store(target/SUMS,''.join(f'{rows[n]}  {n}\n' for n in sorted(rows)).encode())
+    print(revision,len(delta),digest((target/SUMS).read_bytes()))
+
+
+if __name__=='__main__':
+    overlay(*(Path(p).resolve() for p in sys.argv[1:]),git('rev-parse','HEAD'))

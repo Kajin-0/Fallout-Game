@@ -297,7 +297,7 @@ const roadFauna=(()=>{
   function draw(t,x,y,g){
     const f=sample(t);
     if(!f||!page.naturalWidth)return;
-    if(t.skin==='Gecko'&&window.roadModels?.draw(t,f.name,f.i,f.k,x,y,g,state.combat.action))return;
+    if(t.skin==='Gecko'&&window.roadModels?.gecko(t,f,x,y,g,state.combat.action,reduced))return;
     g.drawImage(page,f.u,f.v,f.w,f.h,Math.round(x+f.left),Math.round(y+f.top),f.w*f.k,f.h*f.k);
   }
   function box(t){

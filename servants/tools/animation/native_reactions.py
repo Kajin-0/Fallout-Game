@@ -15,8 +15,7 @@ from native_body import Native,PPM
 from native_export import save
 from surface import crossings
 from rigid_source import transform
-from rig import align,unit
-from tracks import create,encode
+from gecko_motion import toward as align,unit
 
 
 def rotate(angles):
@@ -248,6 +247,7 @@ class Body:
 
 
 def build(root,actor,stage,render=False):
+    from tracks import create,encode
     start=monotonic()
     m=root/'masters'
     rig=Body(m,actor)
