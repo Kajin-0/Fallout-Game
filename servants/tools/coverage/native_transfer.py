@@ -115,12 +115,16 @@ class Woman:
         self.n=n=q.names
         self.parent=q.controls['parent']
         self.anchor={k:np.array(q.profile['rest'][k])[:3,3] for k in n}
+        if not workwear:
+            return  # Independent walk/punch export never opens donor controls.
         with np.load(root/'registered/Vault.npz') as a:
             self.old=a['zero'].astype('d')
         self.rest=self.old[:,:3,3]
         self.dists={k:np.linalg.norm(self.anchor[k]-self.anchor[p]) for k,p in self.parent.items() if p is not None}
 
     def transfer(self,key,m,record):
+        if not self.workwear:
+            raise ValueError('Blue issue performance must be authored from sheet 133')
         u=self.anchor;target={};turn={}
         D=rigid_matrix(m,self.old)[:,:3,:3]
         p=m[:,:3,3]

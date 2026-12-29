@@ -534,22 +534,23 @@ function registeredTakes(registry,styled=false){
   if(observed?.actor===player&&observed.owner===state)observed.cue=now;
  }
  function lookout(skin){
-  if(!registry[skin]?.['free/Survey']||state.room||state.ending)return null;
+  if(state.room||state.ending||!window.castMotion?.surveyClock?.()&&!registry[skin]?.['free/Survey'])return null;
   if(!observed||observed.owner!==state||observed.actor!==player||
       observed.skin!==skin||now<observed.last||now-observed.last>.35){
    observed={owner:state,actor:player,skin,due:now+14,cue:null,start:null};
   }
   const s=observed;
   s.last=now;
-  const bank=available(skin,'free');
+  const issueClock=window.castMotion?.surveyClock?.();
+  const bank=issueClock?null:available(skin,'free');
+  const ms=issueClock||bank?.['free/Survey']?.ms;
   if(s.cue!==null||(!(audio?.enabled&&audio?.ctx)&&now>=s.due)){
-   if(s.start===null&&bank?.['free/Survey'])s.start=now;
+   if(s.start===null&&ms)s.start=now;
    s.cue=null;
    s.due=now+14;
   }
-  if(!bank||s.start===null)return null;
+  if(!ms||s.start===null)return null;
   let t=(now-s.start)*1000;
-  const ms=bank['free/Survey'].ms;
   for(let i=0;i<ms.length;i++){
    t-=ms[i];
    if(t<0)return key('free/Survey',i);
@@ -558,8 +559,16 @@ function registeredTakes(registry,styled=false){
   return null;
  }
  function select(p,c,plain,g,m){
+  if(window.castMotion?.surveyClock?.()){
+   // The issue suit resolves its own frames. Pass through only the
+   // interaction counter and the shared occasional-idle schedule.
+   if(!reduced&&!p.moving&&!plain&&!c.active&&!c.action&&!g&&!m&&unarmed(handAction(state)))
+    return lookout(playerSkin())??0;
+   observed=null;
+   return m?.pose??plain;
+  }
   const pose=choose(p,c,plain,g,m);
-  if(pose?.[0]==='@')activate(playerSkin(),pose.slice(1).split(':')[0]);
+  if(pose?.[0]==='@'&&!(pose.startsWith('@free/Survey:')&&window.castMotion?.surveyClock?.()))activate(playerSkin(),pose.slice(1).split(':')[0]);
   return pose;
  }
  // An incoming blow uses the exact playerCell result. The two older

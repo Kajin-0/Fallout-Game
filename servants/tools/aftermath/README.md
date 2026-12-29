@@ -97,3 +97,25 @@ other district checks, set `GATE_PROOF` outside the checkout. Run `qa_claimant.c
 root index with a private output directory, first without a control,
 then with that first run's control.json as the third argument. Pass
 `- fitted` then `control.json fitted` for the armor and flash series.
+
+### Blue issue suit (R02)
+
+Start with the verified private A05 installation and a separate staged copy
+with published runtime changes applied. Preserve the packed base and signed
+inventory. The pre-R02 fitted overlay is historical only. In the private
+native bake environment, add this directory and tools/animation to the
+Python path. Run issue_pose.bake(masters, out) and issue_actions.bake(masters,
+out) with the A01 native masters and independent reply-v4 keys. Run
+`issue_sheets.py characters.zip reference out` with the original user archive
+and the A01 reference index. Then run `issue_overlay.py base stage out`,
+`check_issue.py stage` and the installed inventory check. Keep all generated
+data private. Run qa_issue, qa_claimant_intake and qa_claimant_reload on the
+local frontier server, plus qa_claimant against the control timelines.
+
+One held neutral and an occasional full gesture share a page. Walk and
+Punch retain their independent pages. The other unarmed movements
+and replies use the native blue bind. Original equipment,
+weapon and fall pages carry an unfinished flag. They are interim female
+sprite presentations, never modeled credit. Missing heat or electrical
+specials use the ordinary fall. Unavailable high aim and magazine keys
+use the same grip on the game's clock. Keep the sealed chassis separate.

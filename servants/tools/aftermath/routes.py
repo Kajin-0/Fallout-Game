@@ -48,6 +48,8 @@ def library(root,prior,rotary):
 
 
 def run(o):
+    if o.actor=='VaultFemale':
+        raise ValueError('Use issue_pose and issue_actions with sheet 133')
     bank=library(o.root,o.prior,o.rotary)
     refs=json.loads(o.reference.read_bytes())['blocks']
     a=SimpleNamespace(**vars(o),pilot=False,guides=[o.masters])

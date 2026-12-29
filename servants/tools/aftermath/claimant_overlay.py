@@ -48,6 +48,8 @@ def store(path, data):
 
 
 def overlay(source, stage, prior, current, fits):
+    if 'issueOutfits' in (ROOT/CAST).read_text():
+        raise ValueError('Historical A05 overlays require the A05 source. Apply issue_overlay to that base.')
     if source.resolve() == stage.resolve():
         raise ValueError('Use a separate disposable installation')
     def read(root):
