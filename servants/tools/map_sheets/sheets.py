@@ -113,12 +113,12 @@ def make_plan(spec, source, out):
     result = dict(version=1, pages=pages, cells=pieces)
     check_manifest(json.loads(json.dumps(result)))
     write(out/'manifest.json', result)
-    fields = list(dict.fromkeys(k for d in pieces for k in d))
+    fields = sorted({k for d in pieces for k in d})
     with (out/'manifest.csv').open('x', newline='', encoding='utf-8') as f:
         writer = csv.DictWriter(f, fields)
         writer.writeheader()
         for d in pieces:
-            writer.writerow({k:json.dumps(v, ensure_ascii=False) if isinstance(v,(list,tuple,dict))
+            writer.writerow({k:json.dumps(v, ensure_ascii=False, sort_keys=True) if isinstance(v,(list,tuple,dict))
                              else v for k,v in d.items()})
     return result
 

@@ -24,7 +24,7 @@ class Sheets(unittest.TestCase):
             group = []
             for n in range(4):
                 key = sheet+str(n)
-                group.append(dict(id=key, anchor=[3-n,8+n]))
+                group.append(dict(id=key, anchor=[3-n,8+n], refs=[{'z':2,'a':1}]))
                 im = Image.new('RGBA',(16,12))
                 im.paste((15+n*21,40,110,255),(1,2,6,9))
                 im.putpixel((4,4),(0,0,0,0))
@@ -107,6 +107,13 @@ class Sheets(unittest.TestCase):
         doc=json.loads(self.doc.read_bytes())
         doc['cells'][0]['pin'][0]+=1
         self.assertRaisesRegex(ValueError,'registration',check_manifest,doc)
+
+    def test_repack_from_sorted_json(self):
+        other = self.base / 'sorted'
+        make_plan(json.loads(json.dumps(self.spec,sort_keys=True)), self.base, other)
+        for f in self.build.rglob('*'):
+            if f.is_file():
+                self.assertEqual(f.read_bytes(), (other/f.relative_to(self.build)).read_bytes())
 
     def test_collision(self):
         self.spec['key']=[15,40,110]
