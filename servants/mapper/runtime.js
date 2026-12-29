@@ -697,7 +697,7 @@
         const {originalCast}=await import('./sheets.mjs');
         window.sheetCast=originalCast(originalRoster,{
           action:()=>state.combat.action,time:()=>now,reduced:()=>reduced,height:()=>armorSize,
-          rear:t=>counterReaction(true,t.dir??2,toward(player.x-t.x,player.y-t.y))==='hit2'
+          rear:t=>roadImpact.rear(t)
         });
       }
       landed=await sheetCast.prepare(crew,true);

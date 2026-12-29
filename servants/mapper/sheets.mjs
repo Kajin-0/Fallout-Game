@@ -25,6 +25,15 @@ export function strike(t,a,group,clips){
     const clip=clips[key],cue=clip?clip[2]/clip[1]:0
     return [key,pre?cue*u:cue+(1-cue)*v]
   }
+  // A raised launcher still has two preparation cells before ignition.
+  // Share windup among all pre-contact keys. Other shots fire on key zero.
+  const launch=group==='Rocket'?clips.Launch:null
+  const cue=launch?.[2]||0
+  if(cue&&clips.Shot){
+    const lift=clips.Shot[1],at=(lift+cue)*u
+    if(pre)return at<lift?['Shot',at/lift]:['Launch',(at-lift)/launch[1]]
+    if(v<.65)return ['Launch',(cue+(launch[1]-cue)*v/.65)/launch[1]]
+  }
   if(pre&&clips.Shot)return ['Shot',u]
   if(v>=.65&&clips.Shot2)return ['Shot2',(v-.65)/.35]
   const key=a.weapon==='flamer'?'Flame':group==='Rocket'?'Launch':

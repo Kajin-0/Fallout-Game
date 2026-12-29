@@ -3611,6 +3611,27 @@ function counterReaction(hit,look,incoming){
   const delta=Math.abs(incoming-look);
   return delta>=2&&delta<=4?'hit2':'hit1';
 }
+// Freeze the contact side at the resolved blow, before either actor can
+// turn or leave. Tracking it does not confer knowledge of an attacker.
+const roadImpact=(()=>{
+  const blows=new WeakMap();
+  const paired=new Set(['SuperMutant','MutantLeather','Ghoul','GlowingGhoul','Brahmin']);
+  function behind(t,source){
+    const x=source.x-t.x,y=source.y-t.y;
+    return !!(x||y)&&counterReaction(true,t.dir??2,toward(x,y))==='hit2';
+  }
+  function flash(t,source,duration=.28){
+    blows.set(t,behind(t,source));
+    t.hitT=duration;
+  }
+  function settle(t,source){
+    maleMotion.settle(t,source);
+    if(!paired.has(t.skin)||t.prone||t.ko>0||t.downed||t.death)return;
+    t.downDir=t.dir??2;
+    t.faceDown=behind(t,source);
+  }
+  return {flash,settle,rear:t=>blows.get(t)??behind(t,player)};
+})();
 function advanceEnemyQueue(){
   const c=state.combat;
   if(c.enemyQueue?.length)c.enemyQueue.shift();
@@ -4409,7 +4430,7 @@ function resolveCompanionFire(cp,target,recover=false,shotsUsed=1,ammoType=null)
   if(res.hit&&res.damage>0){
     target.hp=Math.max(0,target.hp-res.damage);
     if(target.isNpc){
-      target.hitT=.28;
+      roadImpact.flash(target,cp);
       window.actorTakes?.noteImpact?.(target,cp,window.mapperSession?.tactics?.reply(cp)||partyShot(cp));
     }
     spawnFloat16(target,'−'+res.damage,'info');
@@ -4420,7 +4441,7 @@ function resolveCompanionFire(cp,target,recover=false,shotsUsed=1,ammoType=null)
         if(!state.foeXP){state.foeXP=true;awardXP21(110,'defeating the radscorpion with '+cp.name);}
       }else if(target.isNpc&&!target.dead){
         target.dead=true;target.hostile=false;target.fallT=0;target.attackPose=null;
-        maleMotion.settle(target,cp);
+        roadImpact.settle(target,cp);
         window.fieldMotion?.covered?.(target,wId,res,priorHP);
         audio.play(target.isRat||target.isWild?'impact':target.skin==='Radscorpion'?'death':'defeat');
         witnessImpact([target],cp,true);
@@ -4599,7 +4620,7 @@ function roadsideImpact(a){
   const previous=t.hp;
   t.hp=Math.max(0,t.hp-hit.damage);
   if(hit.damage>0){
-    t.hitT=.28;
+    roadImpact.flash(t,e);
     window.actorTakes?.noteImpact?.(t,e,a);
     // Use the ordinary enemy critical thresholds. Store the same
     // incapacities used when the player aims at a road fighter.
@@ -4617,7 +4638,7 @@ function roadsideImpact(a){
     t.downed=true;update(t.name+' is down. Use a Stimpak or Doctor.');
   }else if(t.hp<=0&&!t.dead){
     Object.assign(t,{dead:true,hostile:false,fallT:0,attackPose:null,xpGiven:true});
-    maleMotion.settle(t,e);
+    roadImpact.settle(t,e);
     const cue=t.isRat||t.isDog||t.isWild?'impact':t.skin==='Radscorpion'?'death':humanDeathSfx2274(null,a,hit);
     window.fieldMotion?.finish(t,a,previous,cue);
     audio.play(cue);a.target=t;
@@ -5022,7 +5043,7 @@ function makeImpact(a){
     f.ko=2;f.stun=true;
   }
   else if(effect)f[effect]=true;
-  if(mine&&f.isNpc&&!f.isDog&&hit.hit&&f.hp>0)f.hitT=.28;
+  if(mine&&f.isNpc&&!f.isDog&&hit.hit&&f.hp>0)roadImpact.flash(f,player);
 
   if(a.kind==='pistol'){
     weaponState(a.mode.weapon).rounds-=a.mode.shots;
@@ -5094,12 +5115,12 @@ function makeImpact(a){
           const sdmg=Rules.normalDamage(Math.round(rawS*.8),splashDef);
           stgt.hp=Math.max(0,stgt.hp-sdmg);
           if(stgt.isDog&&!stgt.roadDog)yardDog.react(true);
-          else stgt.hitT=.28;
+          else roadImpact.flash(stgt,{x:blastX,y:blastY});
           spawnFloat16(stgt,sdmg?'−'+sdmg:'BLOCK','info');
           splashCount++;
           if(stgt.hp<=0&&stgt.isNpc&&!stgt.dead){
             stgt.dead=true;stgt.hostile=false;stgt.fallT=0;stgt.attackPose=null;
-            maleMotion.settle(stgt,{x:blastX,y:blastY});
+            roadImpact.settle(stgt,{x:blastX,y:blastY});
             if(wObj.energy==='explode')window.fieldMotion?.fragment?.(stgt);
             else if(wObj.energy==='fire')window.fieldMotion?.burn?.(stgt,a.mode.weapon,sdmg);
             audio.play((stgt.isRat||stgt.isDog||stgt.isWild)?'impact':stgt.skin==='Radscorpion'?'death':'deathExplode');
@@ -5140,11 +5161,11 @@ function makeImpact(a){
         if(ct.isNpc){engageTarget(ct);victims.push(ct);}
         ct.hp=Math.max(0,ct.hp-sdmg);
         if(ct.isDog&&!ct.roadDog)yardDog.react(true);
-        else ct.hitT=.28;
+        else roadImpact.flash(ct,player);
         spawnFloat16(ct,sdmg?'STRAY −'+sdmg:'STRAY BLOCK','enemy');
         if(ct.hp<=0&&ct.isNpc&&!ct.dead){
           ct.dead=true;ct.hostile=false;ct.fallT=0;ct.attackPose=null;
-          maleMotion.settle(ct,player);
+          roadImpact.settle(ct,player);
           audio.play((ct.isRat||ct.isDog||ct.isWild)?'impact':ct.skin==='Radscorpion'?'death':'deathBurst');
           defeatReward(ct);syncNpcVisual(ct);
         }else if(ct.hp<=0&&ct===state.companion){
@@ -5274,7 +5295,7 @@ function makeImpact(a){
         f.death=f.ko>0&&window.fieldMotion?.wasStanding?.(f)
           ?Object.freeze({...death,terminalPose:death.clip}):death;
       }else{
-        maleMotion.settle(f,player);
+        roadImpact.settle(f,player);
         window.fieldMotion?.finish(f,a,previousHP,cue);
       }
       audio.play(cue);
@@ -5860,14 +5881,14 @@ function detonateTrapAt2274(tr,triggerActor=null){
     const trapDef=typeof defenseForType2274==='function'?defenseForType2274(v,'explosive'):v;
     const dmg=Rules.normalDamage(raw,trapDef);
     v.hp=Math.max(0,v.hp-dmg);
-    if(v.isNpc)v.hitT=.32;
+    if(v.isNpc)roadImpact.flash(v,tr,.32);
     v.slow=true;
     spawnFloat16(v,'BOOM −'+dmg,'crit');
     if(v.hp<=0){
       if(v.isFoe){v.fallT=0;v.engaged=false;audio.play('death');if(!state.foeXP){state.foeXP=true;awardXP21(110,'blasting the radscorpion with a trap');}}
       else if(v.isNpc&&!v.dead){
         v.dead=true;v.hostile=false;v.fallT=0;v.attackPose=null;
-        maleMotion.settle(v,tr);
+        roadImpact.settle(v,tr);
         window.fieldMotion?.fragment?.(v);
         audio.play(v.isRat||v.isWild?'impact':v.skin==='Radscorpion'?'death':'deathExplode');
         if(v.id==='haleEnclave'&&state.story&&!state.story.haleOutcome)state.story.haleOutcome='killed';
