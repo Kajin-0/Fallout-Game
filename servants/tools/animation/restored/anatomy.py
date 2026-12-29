@@ -105,7 +105,7 @@ class Pose:
         return A([self.m[k] for k in self.j])
 
 
-def render_index(v, f, uv, protected, cell):
+def render_index(v, f, uv, protected, cell, regions=None):
     """Raster LOD only. Keep the complete protected region and texture seams.
     Map each remaining subpixel cluster to one existing bind vertex and UV.
     Never change the bind mesh or use this index for export or weighting.
@@ -119,6 +119,13 @@ def render_index(v, f, uv, protected, cell):
     locked = seam | protected
     coord = np.floor((v-v.min(0))/cell).astype('int64')
     code = (coord[:,0]*8192+coord[:,1])*8192+coord[:,2]
+    # Close surfaces can occupy the same voxel without moving together.
+    # Never join distinct motion regions or the banks of an opened seam.
+    if regions is not None:
+        _,region=np.unique(regions,return_inverse=True)
+        if region.size!=len(v):
+            raise ValueError('Expected one motion region per vertex')
+        code=code*(int(region.max())+1)+region.reshape(-1)
     code[locked] = -1-np.flatnonzero(locked)
     _, pos, ids = np.unique(code,return_index=True,return_inverse=True)
     ids = ids.reshape(-1)
@@ -176,7 +183,11 @@ class Actor:
             weights/=weights.sum(1,keepdims=True)
             w=sparse.csr_matrix(weights)
             sparse.save_npz(root/'body.npz',w[skin])
-            ids,tri,tex=render_index(v,f,uv,~skin,.51/profile.ppm)
+            extra=getattr(profile,'preserve_detail',lambda v:np.zeros(len(v),bool))(v)
+            regions=getattr(profile,'regions',lambda root:None)(root)
+            if excluded is not None and regions is None:
+                raise ValueError('Contact seams require separate motion regions')
+            ids,tri,tex=render_index(v,f,uv,~skin|extra,.51/profile.ppm,regions)
             assert np.all(np.isin(np.flatnonzero(~skin),ids))
             np.savez(data,ids=ids,tri=tri,tex=tex,rigid=rigid,indptr=w.indptr,indices=w.indices,values=w.data)
             (root/'bind.json').write_text(json.dumps(dict(joints=profile.joints,
