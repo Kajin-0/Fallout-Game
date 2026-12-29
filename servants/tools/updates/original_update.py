@@ -43,11 +43,12 @@ def private_delta(versions, donor, rev, archive, work):
     git('merge-base', '--is-ancestor', START, rev)
     delta = dict(versions['A05'])
     rows = inventory(delta[SUMS])
-    for f in git('diff', '--name-only', START, rev, '--', 'servants/engine', 'servants/mapper').splitlines():
+    for f in git('diff', '--name-only', START, rev, '--', 'servants/engine', 'servants/mapper', 'servants/data').splitlines():
         if not f.endswith(('.js', '.mjs')) or Path(f).name.startswith(('test_', 'test-')):
             continue
-        require(re.fullmatch(r'servants/(engine/(dog|modules|world_scroll)\.js|mapper/(runtime\.js|'
-                             r'(frontier/(companies|range)|sheets|original_roster|residents|content|crossfire)\.mjs))', f), f)
+        require(re.fullmatch(r'servants/(data/(dialogs|items|npcs|probate|zones)\.js|'
+                             r'engine/(dog|modules|world_scroll)\.js|mapper/(runtime\.js|'
+                             r'(frontier/(companies|range|amendments|bond)|sheets|original_roster|residents|content|crossfire)\.mjs))', f), f)
         data = source(rev, f)
         if f in rows:
             installed, ancestor = (donor / f).read_bytes(), source(START, f)
