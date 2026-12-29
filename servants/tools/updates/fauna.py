@@ -33,7 +33,7 @@ SHEETS = {
 }
 
 
-def private_bank():
+def private_bank(*,defence=False):
     from PIL import Image
     page = Image.new('RGBA', (2048, 2048))
     left = top = row = 0
@@ -49,6 +49,9 @@ def private_bank():
                 raise ValueError('Unexpected key colors for ' + species)
             bank[species] = {}
             for clip, (x, y, w, h, count) in clips.items():
+                # Legacy C01 manifests must reproduce byte for byte.
+                if not defence and species=='Gecko' and clip in ('rear','rise','dodge','run'):
+                    continue
                 keys = bank[species][clip] = []
                 for d in range(6):
                     for i in range(count):

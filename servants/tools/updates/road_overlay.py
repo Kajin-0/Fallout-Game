@@ -63,7 +63,7 @@ def overlay(base,target,pages,revision):
             # rat and all independently installed engine changes above it.
             prefix,tag,end=data.rpartition(b'\nroadFauna.install(')
             require(tag and end.strip().endswith(b'");') and b'\n' not in end.strip(),name)
-            data=prefix+private_bank()
+            data=prefix+private_bank(defence=True)
         delta[name]=data
     require((previous.keys()-rows.keys())<=delta.keys(),'Check additional local files')
     for name,data in delta.items():
