@@ -2558,6 +2558,7 @@ function combatWalkPose(att,a,u){
   if(typeof cityCast==='object'&&cityCast.has(att.skin))return cityCast.walkPose(att,a,u);
   const dx=a.to.x-a.from.x,dy=a.to.y-a.from.y;
   const len=Math.hypot(dx,dy*HEX_DX*Math.sqrt(.75)/HEX_DY);
+  if(att.skin==='SuperMutant')window.restoredCast?.walk109?.move(att,a,u,len/HEX_DX);
   window.castMotion?.fleeing(att,a,u,len);
   const armed8=att.skin==='Combat'||(typeof humanFrames==='object'&&!!humanFrames[att.skin]&&maleMotion.equipped(att));
   const frames=(armed8||att.skin==='Peasant'||att.skin==='T51b'||att.skin==='Enclave')?8:16;
@@ -3028,7 +3029,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx,r
     g.save();
     g.translate(Math.round(gx),Math.round(gy-adultGround31*z));
     if(!t.dead){
-      g.save();g.translate(0,adultGround31*z);g.scale(1,.32);glow(0,-8,88*z,'#140b03',.72);g.restore();
+      g.save();g.translate(0,adultGround31*z);g.scale(1,.32);window.actorGround2274(g,()=>glow(0,-8,88*z,'#140b03',.72));g.restore();
     }
     g.scale(mirror?-z:z,z);
     if(!radShadows.has(frame)){
@@ -3040,7 +3041,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx,r
     }
     if(!t.dead&&g===ctx){
       g.save();g.transform(1,.015,mirror?.53:-.53,.24,0,adultGround31*.76);g.globalAlpha=.44;
-      g.drawImage(radShadows.get(frame),-px,-py);g.restore();
+      window.actorGround2274(g,()=>g.drawImage(radShadows.get(frame),-px,-py));g.restore();
     }
     if(spread&&spread<1)adultPool31(g,r,w,fh,spread);
     const drawR=()=>combatPages.blit(g,page,sx,sy,w,fh,-px,-py,w,fh);
@@ -3096,7 +3097,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx,r
     // Clean fallen corpse for Skirt / Vest civilian sheets
     g.save();
     if(!useLocalOrigin)g.translate(Math.round(x),Math.round(y));
-    g.save();g.scale(1,.36);glow(0,4,h*.36,'#3d0606',.82);g.restore();
+    g.save();g.scale(1,.36);window.actorGround2274(g,()=>glow(0,4,h*.36,'#3d0606',.82));g.restore();
     g.rotate(row<3?1.48:-1.48);
     g.scale(1,.72);
     castFrame(g,skin,row,0,0,h*.30,h,id);
@@ -5814,7 +5815,7 @@ function scorpion(){
   if(p.row!==targetRow31)positionFoe();
   if(f.hp&&gridOn)drawHex(f);
   ctx.save();ctx.translate(p.x,p.y);
-  ctx.save();ctx.translate(0,adultGround31*z);ctx.scale(1,.32);glow(0,-8,96*z,'#140b03',.78);ctx.restore();
+  ctx.save();ctx.translate(0,adultGround31*z);ctx.scale(1,.32);window.actorGround2274(ctx,()=>glow(0,-8,96*z,'#140b03',.78));ctx.restore();
   ctx.scale(p.mirror?-z:z,z);
   // Cache one shadow per source cell. No duplicate sprites or independent timers.
   if(!radShadows.has(p.frame)){
@@ -5825,7 +5826,7 @@ function scorpion(){
     radShadows.set(p.frame,shade);
   }
   ctx.save();ctx.transform(1,.015,p.mirror?.53:-.53,.24,0,adultGround31*.76);ctx.globalAlpha=.46;
-  ctx.drawImage(radShadows.get(p.frame),-px,-py);ctx.restore();
+  window.actorGround2274(ctx,()=>ctx.drawImage(radShadows.get(p.frame),-px,-py));ctx.restore();
   const draw=()=>combatPages.blit(ctx,p.page||art.rad,sx,sy,w,h,-px,-py,w,h);
   if(p.spread&&p.spread<1)adultPool31(ctx,p.row,w,h,p.spread);
   if(f.hp&&tracked==='enemy'&&(c.active||yardMode16==='attack'||field.classList.contains('attack-mode'))){
@@ -6155,9 +6156,9 @@ function drawCast(skin,row,pose,x,y,h,hero=false,actorId='',npcIdentity=''){
       shiftShadows.set(key,shade);
     }
     ctx.save();ctx.globalAlpha=.44;ctx.transform(.97,-.055,-.57,.225,0,-.016*h);
-    const z=h/116.25;ctx.drawImage(shade,-shade.ox*z,-shade.oy*z,shade.width*z,shade.height*z);
+    const z=h/116.25;window.actorGround2274(ctx,()=>ctx.drawImage(shade,-shade.ox*z,-shade.oy*z,shade.width*z,shade.height*z));
     ctx.restore();
-    ctx.save();ctx.scale(1,.37);glow(0,0,castHeight(skin,h)*.34,'#100902',.77);ctx.restore();
+    ctx.save();ctx.scale(1,.37);window.actorGround2274(ctx,()=>glow(0,0,castHeight(skin,h)*.34,'#100902',.77));ctx.restore();
   }
   
   // Keep the exact animation cell used for the person, including unscripted
@@ -6968,7 +6969,7 @@ function renderScene16(dt=0,view){
    }]:[]),
    ...(state.companion?.id==='kess'||window.frontierExit?.held?.('kess')?[]:[{y:maleMotion.corpseDepth(state.npcCombat?.[npcKey('processingGate','walker21')],walker19.feet),draw:paintWalker19}]),
    ...(cpGate?[{y:cpGate.y,draw:()=>{
-     ctx.save();ctx.translate(cpGate.x,cpGate.y);ctx.save();ctx.scale(1,.34);glow(0,-4,castHeight(cpGate.skin,armorSize*(cpGate.scale||.9))*.28,'#140b03',.68);ctx.restore();ctx.restore();
+     ctx.save();ctx.translate(cpGate.x,cpGate.y);ctx.save();ctx.scale(1,.34);window.actorGround2274(ctx,()=>glow(0,-4,castHeight(cpGate.skin,armorSize*(cpGate.scale||.9))*.28,'#140b03',.68));ctx.restore();ctx.restore();
      drawHumanCombatant(cpGate,cpGate.x,cpGate.y,armorSize*(cpGate.scale||.9),false,false);
    }}]:[]),
    ...crew.map(t=>{

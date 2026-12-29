@@ -81,7 +81,7 @@ const cityCast = (() => {
       const stain=t.faceDown?'body/Pool:0':'wound';
       maleMotion.ground(g,t.skin,t.downDir??t.dir??2,stain,x,y,scale*153*232.5/127.5,pose.age);
     }
-    if(!mask)paint(g,t.skin,shadow,x,y,scale*2,pose?.page);
+    if(!mask)window.actorGround2274(g,()=>paint(g,t.skin,shadow,x,y,scale*2,pose?.page));
     g.save();
     if (hovered) {
       const attack = !t.dead && (yardMode16 === 'attack' || field.classList.contains('attack-mode'));

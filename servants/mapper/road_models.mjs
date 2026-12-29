@@ -122,7 +122,11 @@ export function roadPages(banks=installed, load=decode) {
     const blit = ([p,u,v,w,h,ox,oy],k) =>
       g.drawImage(bank.images[p],u,v,w,h,Math.round(x-ox*k),Math.round(y-oy*k),w*k,h*k)
     const k = scale*row.unit
-    if (cells[1]&&!bodyOnly)blit(cells[1],k*2)
+    if (cells[1]&&!bodyOnly) {
+      const ground=()=>blit(cells[1],k*2)
+      if(globalThis.actorGround2274)globalThis.actorGround2274(g,ground)
+      else ground()
+    }
     blit(cells[0],k)
     return true
   }

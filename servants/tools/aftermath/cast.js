@@ -575,10 +575,12 @@ function registeredCast(data){
  const ppm=(actor,h)=>153*castHeight(actor==='VaultFemale'?'Vault13Female':actor,h)/284;
  function paint(g,actor,frame,x,y,h,shadow=true){
   const scale=ppm(actor,h);
-  for(const r of shadow?[frame.layers[1],frame.layers[0]]:[frame.layers[0]]){
+  function layer(r){
    const [sx,sy,w,height,ox,oy,p]=r,z=scale/p;
    combatPages.blit(g,frame.page,sx,sy,w,height,x-ox*z,y-oy*z,w*z,height*z);
   }
+  if(shadow)window.actorGround2274(g,()=>layer(frame.layers[1]));
+  layer(frame.layers[0]);
  }
  // Discharge is the installed light or flame layer. Change only its
  // origin, from the original held socket to the new projected socket.

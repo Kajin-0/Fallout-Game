@@ -243,7 +243,7 @@ const yardDog = (() => {
         window.fieldMotion.den(ctx,'Dog',d.dir??1,x,y,k,d.fallT);
         ctx.restore();
       }
-      draw(ground,2*k);
+      window.actorGround2274(ctx,()=>draw(ground,2*k));
       ctx.save();
       if(d.dead&&!pose){
         const [u,v,w,h]=coat;
