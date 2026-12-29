@@ -137,6 +137,25 @@ def render_index(v, f, uv, protected, cell, regions=None):
     return pos,tri,np.ascontiguousarray(tex,'f')
 
 
+def connected_heads(faces, rigid):
+    """A common triangle cannot follow two independent rigid spaces."""
+    tags=rigid[faces]
+    protected=tags.max(axis=1)>=0
+    tags=tags[protected]
+    pairs=set()
+    for i,j in ((0,1),(1,2),(2,0)):
+        a,b=tags[:,i],tags[:,j]
+        select=(a>=0)&(b>=0)&(a!=b)
+        pairs.update(tuple(sorted(pair)) for pair in zip(a[select],b[select]))
+    return sorted(pairs)
+
+
+def check_head_joints(links, transforms):
+    for left,right in links:
+        if not np.allclose(transforms[left],transforms[right],rtol=0,atol=1.e-9):
+            raise ValueError('Connected head regions require one rigid transform')
+
+
 class Actor:
     def __init__(self, root, profile, clay=False):
         self.spec = profile
@@ -196,6 +215,7 @@ class Actor:
         with np.load(data) as r:
             ind = r['ids']
             c.f,c.uv=r['tri'],r['tex']
+            self.links=connected_heads(f,r['rigid'])
             self.head=r['rigid'][ind]
             self.mask=self.head<0
             w=sparse.csr_matrix((r['values'],r['indices'],r['indptr']),shape=(len(v),len(profile.joints)))
@@ -210,6 +230,7 @@ class Actor:
 
     def evaluate(self,pose):
         m=pose.matrices()
+        check_head_joints(self.links,m)
         assert np.allclose(m[:,:3,:3].transpose(0,2,1)@m[:,:3,:3],I) and np.min(np.linalg.det(m[:,:3,:3]))>.99999
         v=np.empty_like(self.v)
         out=np.empty_like(self.body)

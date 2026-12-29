@@ -1,7 +1,7 @@
 """Run with the offline bake environment. No private inputs are required."""
 import unittest
 import numpy as np
-from anatomy import render_index
+from anatomy import render_index, connected_heads, check_head_joints
 
 
 class SurfaceTests(unittest.TestCase):
@@ -27,6 +27,17 @@ class SurfaceTests(unittest.TestCase):
         ids, tri, _ = render_index(self.v,self.f,self.uv,self.rigid,.2)
         self.assertEqual(ids[tri][0,0],0)
         self.assertEqual(ids[tri][1,0],1)
+
+    def test_joined_head_vertices_must_move_together(self):
+        faces=np.array([[0,1,2],[2,3,4],[3,4,5]])
+        links=connected_heads(faces,np.array([0,0,1,-1,-1,2]))
+        self.assertEqual(links,[(0,1)])
+        matrices=np.repeat(np.eye(4)[None],3,axis=0)
+        matrices[2,1,3]=1
+        check_head_joints(links,matrices)
+        matrices[1,1,3]=.05
+        with self.assertRaises(ValueError):
+            check_head_joints(links,matrices)
 
     def test_partial_regions_fail(self):
         with self.assertRaises(ValueError):
