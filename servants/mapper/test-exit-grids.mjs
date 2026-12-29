@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {readFileSync,createWriteStream} from 'node:fs'
 import * as W from './world.mjs'
 import * as X from './project.mjs'
+import {cameraFence} from './survey/camera.mjs'
 import {edition} from './survey/edition.mjs'
 import {finishes} from './survey/finishes.mjs'
 import {fieldEdges,cityEdges,sections,inside} from './borders.mjs'
@@ -23,12 +24,16 @@ const range=families.flatMap(f=>f.variants.map(a=>a.map)),wild=[...sectors(root.
 const keys=[...root.maps.map(m=>m.id),...range,...wild]
 assert.equal(new Set(keys).size,keys.length)
 const totals={maps:root.maps.length,stops:root.encounters.length,families:families.length,variants:range.length,sectors:wild.length,
-  types:{},links:0,oneWay:0,active:0,cells:0,reachable:0,approach:0,landings:0,fallbacks:0,exceptions:[]}
+  types:{},links:0,oneWay:0,active:0,cells:0,reachable:0,approach:0,landings:0,fallbacks:0,inView:0,exceptions:[]}
 const failures=[]
 function check(value,id,what){
   if(!value)failures.push([id,what])
 }
 const coord=c=>c&&[c.col,c.row]
+function hexDistance(c,i,j){
+  const q=c.col-(c.row>>1)-i+(j>>1),r=c.row-j
+  return Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r))
+}
 function audit(map){
   const s=W.compile(map,registry)
   const links=map.exits||[]
@@ -36,6 +41,15 @@ function audit(map){
   if(map.id==='outer-court')city.push({id:'toWorldMap',kind:'world'})
   const specs=map.district?cityEdges(map,city,new Map(links.map(e=>[e.to,s.byHex.get(String(e.cell))]))):fieldEdges(root,map)
   const grids=sections(s,specs)
+  const fence=cameraFence(map,s.allCells)
+  fence?.setCrossings(grids)
+  // Non-survey maps end on the connected floor. Distinguish the actual
+  // margin of each row from a bounding box or a neighbouring obstacle.
+  const edge=['N','S','E','W'].map((side,i)=>{
+    const row=new Map(),normal=i<2?'row':'col',axis=i<2?'col':'row',sign=i===0||i===3?-1:1
+    for(const c of s.cells)row.set(c[axis],Math.max(row.get(c[axis])??-Infinity,sign*c[normal]))
+    return c=>row.get(c[axis])-c[normal]*sign
+  })
   const cityAccess=map.id==='outer-court'
   const blocked=W.occupancy(s,map.actors||[])
   const reached=W.paths(s.start,{occupied:blocked}).cost
@@ -96,6 +110,23 @@ function audit(map){
     check(ok(fallback)&&landing!==fallback,id,'fallback')
     if(ok(landing))totals.landings++
     if(ok(fallback)&&fallback!==landing)totals.fallbacks++
+    // Distance from the painted approach, in hex units. On a surveyed
+    // map measure to the original port or scroll run (the floor can go
+    // on for screens past the fence). Also test native camera reach.
+    const pins=map.survey?.ports?.filter(p=>p.kind==='edge'&&p.cell&&p.data[0]===ex.port).map(p=>p.cell)
+    const rim=pins?.length?pins:map.survey?.scroll
+    const kind=!ex.side?'interior':pins?.length?'port':rim?.length?'scroll':map.survey?'anchor':'floor'
+    const margin=tiles.map(c=>{
+      if(fence){
+        const aim=fence(c.x,c.y,1440/.862,710/.862)
+        if(Math.abs(aim.x-c.x)>720/.862-42||Math.abs(aim.y-c.y)>355/.862-24){
+          check(false,id,'offscreen '+coord(c))
+        }else totals.inView++
+      }else totals.inView++
+      if(!ex.side)return null
+      if(!map.survey)return edge['NSEW'.indexOf(ex.side)](c)
+      return Math.min(...(rim?.length?rim:[ex.cell]).map(([i,j])=>hexDistance(c,i,j)))
+    })
     const width=lines.size,depth=Math.max(...lines.values())
     if(ex.side&&(width<(ex.kind==='world'?12:8)||depth<(ex.kind==='world'?3:2)))
       totals.exceptions.push([id,width,depth])
@@ -105,7 +136,7 @@ function audit(map){
       check(back?.side===({N:'S',S:'N',E:'W',W:'E'})[ex.side],id,'bearing')
     }
     entry.exits.push({id:ex.id,type,side:ex.side,width,depth,tiles:tiles.map(coord),near:approach.size,
-      accessible,landing:coord(landing),fallback:coord(fallback),to:ex.to||ex.link?.to||'road',
+      accessible,boundary:{kind,margin},back:ex.link?.target||links.find(l=>l.id===ex.id)?.target,landing:coord(landing),fallback:coord(fallback),to:ex.to||ex.link?.to||'road',
       access:ex.link?.when||ex.host||ex.trail&&'current call or sector'||cityAccess&&'district check'||'route'})
   }
   log?.write(JSON.stringify(entry)+'\n')

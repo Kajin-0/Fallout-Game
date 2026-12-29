@@ -139,6 +139,7 @@ export function zoneFor(scene,visual,art) {
       .map(link=>({link,cell:link.cell,id:link.id,label:link.label,kind:'town'}))
     if(map.borders?.length||steps.length){
       zone.exits=sections(scene,[...map.borders||[],...steps])
+      m.limitView?.setCrossings(zone.exits)
       m.localPath=(a,b,blocked)=>localPath(scene,m.actors(),zone.exits,a,b,blocked)
     }
     if(map.spatial)m.passingPlace=passingPlace(scene,zone.exits)

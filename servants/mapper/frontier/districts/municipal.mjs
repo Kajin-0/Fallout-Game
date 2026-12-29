@@ -5,7 +5,7 @@ import {openStreets} from './arrivals.mjs'
 import * as W from '../../world.mjs'
 import * as R from '../../render.mjs'
 import {manifest,ensure} from '../../project.mjs'
-import {actorSource,zoneFor} from '../../zone.mjs'
+import {actorSource,zoneFor,passingPlace} from '../../zone.mjs'
 import {surveyTown,migrateLot,pair,shift,free} from './doors.mjs'
 import {clearance} from '../apron.mjs'
 
@@ -177,6 +177,8 @@ function configure(table,z,reg,art,regional){
     const resolve=()=>{
       if(z.crossings){
         z.exits=sections(live.scene,z.crossings)
+        live.limitView?.setCrossings(z.exits)
+        live.passingPlace=passingPlace(live.scene,z.exits)
         live.localPath=(a,b,blocked)=>localPath(live.scene,live.actors(),z.exits,a,b,blocked)
       }
       z.zoneProps={...Object.fromEntries(ordinary),...zone.zoneProps}

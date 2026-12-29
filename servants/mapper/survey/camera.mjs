@@ -86,7 +86,8 @@ export function cameraFence(map,ground){
   const landings=[map.spawn,...(map.exits||[]).map(e=>e.cell)].filter(Boolean)
     .map(([i,j])=>({x:75+84*i+half*(j&1),y:j*stride}))
   for(const p of landings)p.edge=closest(p.x,p.y)
-  return function limitView(x,y,w,h,actor){
+  let margins=[]
+  function limitView(x,y,w,h,actor){
     const q=closest(x,y)
     if(!(w>0&&h>0)||q.x===x&&q.y===y)return q
     const dx=Math.max(1,w/2-112),dy=Math.max(1,h/2-116)
@@ -106,10 +107,22 @@ export function cameraFence(map,ground){
       if(d<best){q.x=px;q.y=py;best=d}
     }
     for(const p of landings)approach(p,p.edge)
+    if(best>0)for(const p of margins)approach(p,p.edge)
     // Home also works for an older save or a developer jump outside
     // the envelope. This never adds the actor to the saved boundary.
     if(actor&&actor.x>=0&&actor.x<=map.width&&actor.y>=0&&actor.y<=map.height)
       approach(actor,closest(actor.x,actor.y),true)
     return q
   }
+  // Keep every painted tile selectable even where a road bends past
+  // the old single travel pin. Retain the surveyed fence everywhere else.
+  // Door changes replace the list. Never add markers to map data.
+  limitView.setCrossings=exits=>{
+    margins=[]
+    for(const e of exits)for(const {x,y} of e.tiles){
+      const edge=closest(x,y)
+      if(x!==edge.x||y!==edge.y)margins.push({x,y,edge})
+    }
+  }
+  return limitView
 }
