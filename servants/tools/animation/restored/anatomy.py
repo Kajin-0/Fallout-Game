@@ -143,6 +143,15 @@ class Actor:
         v, f, uv = [np.load(root/(k+'.npy')) for k in ('v','faces','uv')]
         v[:,2] -= v[:,2].min()
         v = np.ascontiguousarray(v@profile.orientation.T,'f')
+        # A reviewed body-only contact seam can be excluded on a derived
+        # surface. Never allow a mask to touch a protected head triangle.
+        excluded = getattr(profile,'contact_seam',lambda root:None)(root)
+        if excluded is not None:
+            assert excluded.shape==(len(f),) and excluded.dtype==bool
+            _,guards=profile.bind(*v.T,f)
+            for mask in guards.values():
+                if mask[f[excluded]].any():raise ValueError('Protected seam')
+            f,uv=f[~excluded],uv[~excluded]
         data = root/'rig.npz'
         if not data.exists():
             raw, locks = profile.bind(*v.T, f)
