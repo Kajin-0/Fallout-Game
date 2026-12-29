@@ -7637,7 +7637,8 @@ function inventory(selection,opts=null){
   // for the optional pages. Repaint only this open inventory and hand.
   for(const id of state.hands)if(goods[id]?.weapon)window.actorTakes?.prepare(skin,id);
   const current=window.castMotion?.current();
-  if(current)window.castMotion.hand(gun)?.then(()=>{
+  if(current)Promise.all([window.castMotion.hand(gun),window.castMotion.layers?.(skin,window.castMotion.family?.(gun))].filter(Boolean)).then(ready=>{
+   if(!ready.length)return;
    if(entry===pack18&&modal.open&&root.isConnected&&gun===maleMotion.held())paint();
   });
   const heldPose=current?undefined:window.actorTakes?.portrait?.(skin,gun,()=>{
@@ -7668,9 +7669,10 @@ function inventory(selection,opts=null){
     return '<hr><div class="equip16">'+(id?name(id)+(amount16(state,i)>1?' ×'+amount16(state,i):''):m.name)+'<div>'+desc+'</div></div>';
   }).join('');
   const _cw=carryWeight21(),_w=weight();
-  screen.innerHTML='<h3>Courier</h3><hr><div class="read16">'+d.special.map(({code,value},i)=>
+  screen.innerHTML='<h3></h3><hr><div class="read16">'+d.special.map(({code,value},i)=>
    '<span>'+code+'</span><span>'+value+'</span><span class="'+(i>=2?'rating':'')+'">'+values[i][0]+'</span><span class="num">'+values[i][1]+'</span>').join('')+
    '</div>'+hands+'<div class="weight16'+(_w>_cw?' over21':'')+'">Total Wt '+_w+'/'+_cw+'</div>';
+  screen.querySelector('h3').textContent=state.profile?.name||'Courier';
  }
  const action=(label,fn,cls='')=>({label,fn,cls});
  function actions(src){
@@ -9466,7 +9468,10 @@ function wardrobe(back,style=0,side=0,identity=state.appearance){
   {
     const node=$('.look'),v=document.createElement('canvas');
     node.append(v);v.width=270;v.height=480;
-    castFrame(v.getContext('2d'),['Combat','Vault','Jacket','Metal','Leather'][style],side?5:2,0,135,429,401,identity);
+    const skin=['Combat','Vault','Jacket','Metal','Leather'][style];
+    if(femaleClaimant(state.profile)&&window.castMotion?.outfit)
+      window.castMotion.outfit(v.getContext('2d'),side?5:2,135,429,401,skin);
+    else castFrame(v.getContext('2d'),skin,side?5:2,0,135,429,401,identity);
   }
   [...$('.rack').children].forEach((button,i)=>button.onclick=()=>{
     audio.play('tick');wardrobe(back,i,i<=3?side:0,identity);$('.rack').children[i].focus({preventScroll:true});

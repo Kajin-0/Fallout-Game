@@ -73,7 +73,16 @@ Use a separate staged installation made from the approved private C01 base.
 Run `check_claimant.py INSTALL A03 A04` with the native bake records and
 Pillow available. This checks the blue suit, including alpha, six directions,
 shadow pivots, hand and muzzle receipts. Keep its output private.
-Run `python3 claimant_overlay.py INSTALL STAGE` from this directory in
+For fitted equipment use an existing private layer directory or rebuild it
+from the bind exports and native action matrices. From this directory run
+`g++ -O3 -std=c++20 -fPIC -shared mantle.cpp -o "$TMPDIR/mantle.so"` then
+`python3 claimant_fits.py ARTIFACT_ROOT INSTALL "$TMPDIR/mantle.so" FITS`
+with NumPy and Pillow. Keep the generated surfaces and tables private.
+Only the removable torso pieces are adapted. Head, lower body, arms, gear,
+shadows and all contacts stay on the native character. Power armor is a
+sealed chassis. Support motion is derived from the female boot samples.
+
+Run `python3 claimant_overlay.py INSTALL STAGE A03 A04 FITS` in
 the source checkout. It preserves the packed runtime and refreshes the
 inventory. Run the staged WorldMapper verification and
 `qa_intake_switching.cjs` on its campaign URL.

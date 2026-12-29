@@ -39,7 +39,7 @@ function exercise(){
    return res;
   };
  }
- window.startBody=async({body,move,item,d,hz,record})=>{
+ window.startBody=async({body,move,item,d,hz,record,dossier})=>{
   r=null;
   Math.random=()=>move==='Dodge'?.96:.12;
   restart();hide();setSize(148);Appearance.apply('');
@@ -52,7 +52,12 @@ function exercise(){
    weaponState(item).rounds=goods[item].weapon.capacity;
   }
   await actorTakes.prepare('Vault',item||'free');
-  if(body)await castMotion.select(body,item);
+  if(body&&dossier){
+   if(body!=='VaultFemale'||window.practiceIsolated)throw Error('Expected ordinary blue suit');
+   state.profile={...state.profile,sex:'female'};
+   await castMotion.beginClaimant();
+   if(castMotion.current()!==body)throw Error('Dossier did not select the native bank');
+  }else if(body)await castMotion.select(body,item);
   const facing=move==='Hit2'?(d+3)%6:d;
   const next=u=>u.near.find(t=>toward(t.x-u.x,t.y-u.y)===facing&&!traceWall(u,t));
   const from=[player.cell,...cells].find(u=>{
@@ -123,7 +128,7 @@ field(async({page,args,still,save})=>{
  for(const body of (control?actors:'Vault').split(','))for(const code of weapons.split(','))
  for(const move of names.split(','))for(const d of Array.from(process.env.DIRS||'1',Number)){
   const item=code==='free'?'':code;
-  const cfg={body:control?body:null,move,item,d,hz,record};
+  const cfg={body:control?body:null,move,item,d,hz,record,dossier:args[4]==='dossier'};
   await page.evaluate(s=>startBody(s),cfg);
   if(record)for(let n=0;;n++){
    const [done,data]=await page.evaluate(()=>tickBody());

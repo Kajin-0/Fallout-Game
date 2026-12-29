@@ -4186,6 +4186,8 @@ function loadSlot21(slotIdx = 0) {
       foe: { isFoe: true, kind: 'radscorpion', id: 'enemy', name: 'Radscorpion', maxHP: Rules.foeHP, ac: 8, dt: 1, dr: 20, sizeBonus: 15, ...s.combat.foe, cell: null, kb: null, loot: { ...(s.combat.foe.loot || {}) } }
     }
   };
+  // Pre-frontier slots may store the dossier field at the root.
+  if(state.profile)state.profile.sex??=s.sex??'male';
   Appearance.apply(state.appearance);
   // Rebuild the saved zone before looking up a cell. Old saves predate the trimetric grid.
   if (typeof resetZoneActorHomes === 'function') resetZoneActorHomes();

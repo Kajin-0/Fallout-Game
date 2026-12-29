@@ -19,7 +19,8 @@ field(async({page,still,save,args})=>{
  const control=prior==='base'?null:JSON.parse(fs.readFileSync(prior));
  const rows=[],hz=Number(process.env.HZ||25),capture=process.env.CAPTURE==='1';
  await page.evaluate(register);
- if(control){
+ const dossier=args[3]==='dossier';
+ if(control&&!dossier){
   assert(await page.evaluate(()=>{document.querySelector('#practicePanel')?.remove();return window.practiceIsolated===true}));
  }
  const ids=which.split(',').map(Number),roster=chars.split(',');
@@ -33,7 +34,7 @@ field(async({page,still,save,args})=>{
  for(const actor of roster)for(const j of ids)for(const d of Array.from(process.env.DIRS??String(j%6),Number)){
   const [id,mode,goal]=trials[j],standing=process.env.STANDING==='1';
   const expected=standing&&id==='smg10'&&mode===3?'smg10/FireHigh':goal;
-  const settings={standing,skin:'Vault',d,hz,id,mode,capture,look:'',seed:.08,body:control?actor:null,fieldTest:true};
+  const settings={dossier,standing,skin:'Vault',d,hz,id,mode,capture,look:'',seed:.08,body:control?actor:null,fieldTest:true};
   await page.evaluate(s=>loadArms(s),settings);
   const count=Math.ceil(hz*4.15);
   if(capture)for(let n=0;n<count;n++)still(actor+'-'+j+'-'+d,n,await page.evaluate(()=>nextArms()));

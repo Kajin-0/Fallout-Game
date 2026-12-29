@@ -14,7 +14,13 @@ field(async({page,args,save,still})=>{
  const hz=Number(process.env.HZ||25),capture=process.env.CAPTURE==='1',rows=[];
  await page.evaluate(encounter);
  for(const actor of (old?bodies:'Vault').split(',')){
-  if(old)await page.evaluate(async skin=>{
+  if(old&&args[3]==='dossier')await page.evaluate(async skin=>{
+   restart();hide();
+   state.profile={...state.profile,sex:'female',name:'Thirteen'};
+   await castMotion.beginClaimant();
+   if(castMotion.current()!==skin)throw Error('Incorrect field bank');
+  },actor);
+  else if(old)await page.evaluate(async skin=>{
    restart();hide();
    await castMotion.select(skin,'');
   },actor);

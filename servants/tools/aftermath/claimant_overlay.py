@@ -1,6 +1,8 @@
 """Apply claimant source changes to a separate private C01 installation copy."""
+from contact_rows import table
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -12,7 +14,7 @@ BASE = '2d4f248d4f758638232d5f5f8c9209866c009829'
 CAST = 'servants/tools/aftermath/cast.js'
 PACK = 'servants/engine/male.js'
 APP = ('servants/engine/core.js', 'servants/engine/modules.js',
-       'servants/mapper/frontier/bridge.mjs', PACK)
+       'servants/mapper/frontier/bridge.mjs', 'servants/mapper/frontier/charter/admissions.mjs', PACK)
 
 
 def digest(data):
@@ -24,15 +26,16 @@ def original(path):
 
 
 def store(path, data):
-    if path.read_bytes() == data:
+    if path.is_file() and path.read_bytes() == data:
         return
+    path.parent.mkdir(exist_ok=True, parents=True)
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
         tmp.write(data)
     os.chmod(tmp.name, 0o644)
     os.replace(tmp.name, path)
 
 
-def overlay(source, stage):
+def overlay(source, stage, prior, current, fits):
     if source.resolve() == stage.resolve():
         raise ValueError('Use a separate disposable installation')
     def read(root):
@@ -61,7 +64,24 @@ def overlay(source, stage):
             anchor = original(CAST).strip()
             if code.count(anchor) != 1:
                 raise ValueError('Expected a single matching packed A04 cast')
-            code = code.replace(anchor, (ROOT / CAST).read_bytes().strip())
+            actor = (ROOT / CAST).read_bytes().strip()
+            token = b'/* claimant contacts */{}'
+            if actor.count(token) != 1:
+                raise ValueError('Missing contact registration')
+            actor = actor.replace(token, table(current, prior))
+            panels = (fits / 'layers.json').read_bytes()
+            for groups in json.loads(panels).values():
+                for info in groups.values():
+                    name = Path(info['src']).name
+                    if info['src'] != 'art/takes/Claimant/' + name:
+                        raise ValueError(name)
+                    rel = 'servants/' + info['src']
+                    data = (fits / name).read_bytes()
+                    if digest(data) != info['sha256'] or not (stage / rel).resolve().is_relative_to(stage.resolve()):
+                        raise ValueError(name)
+                    edits[rel] = data
+                    installed[rel] = digest(data)
+            code = code.replace(anchor, actor.replace(b'/* claimant fittings */{}', panels))
         installed[path] = digest(code)
         edits[path] = code
     edits['SHA256SUMS'] = ''.join(f'{h}  {path}\n' for path, h in sorted(installed.items())).encode()
@@ -74,5 +94,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
     parser.add_argument('stage', type=Path)
+    parser.add_argument('prior', type=Path, help='A03 native records')
+    parser.add_argument('current', type=Path, help='A04 native records')
+    parser.add_argument('fits', type=Path, help='Private panel output')
     args = parser.parse_args()
-    overlay(args.source, args.stage)
+    overlay(args.source, args.stage, args.prior, args.current, args.fits)

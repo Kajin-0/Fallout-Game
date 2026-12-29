@@ -33,7 +33,10 @@ function customers(x,key,source,id){
   const {s,r,f,t,k,e,skill,low}=x
   if(id==='wicket-arm')return say('The turnstile rail only swings open if you hold both handles at once—an adult would have to let go of a child’s hand to get through.',
     !k['turn-arm']&&act('Wrench the short arm off the turnstile and keep it.',{'took-arm':true},null,{issue:'turn-arm'}),exit())
-  if(key==='water')return close('“A water chip?” The two intercom voices confer in a hurry. “For you, sir, no charge. Kindly do not touch anything else.”')
+  if(key==='water'){
+    const title=['F','female'].includes(s.profile?.sex)?'ma’am':'sir'
+    return close(`“A water chip?” The two intercom voices confer in a hurry. “For you, ${title}, no charge. Kindly do not touch anything else.”`)
+  }
   if(key==='bill')return close('A pair of relays click. “You may now breathe. Collection is on your left. Guests needing the lift may use the ladder.”')
   if(f.inside)return close('Your air fee is paid. No refunds once the seal is broken.')
   const permit=(label,by,extra={})=>once('air-toll',label,{inside:true,'v-meter':by},by==='relic'?'water':'bill',extra)
