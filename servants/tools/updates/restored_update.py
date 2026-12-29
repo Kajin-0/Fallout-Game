@@ -112,6 +112,8 @@ def main():
     mode=cli.add_mutually_exclusive_group()
     for flag in ('--test','--check','--overlay'):
         mode.add_argument(flag,action='store_true')
+    mode.add_argument('--qualify',action='store_true',
+                      help='Create, verify and test every supported base with one history reconstruction')
     a=cli.parse_args()
     out=writable(a.output).resolve()
     require(out.is_dir() and not out.is_relative_to(ROOT),'Prepare an empty private output')
@@ -128,22 +130,25 @@ def main():
     versions[DETECTION_TITLE]=build({n:r for n,r in versions.items() if n not in dict(extra)},a.issue,DETECTION)
     versions['VC02']={**versions['Normal-Rest'],**city(a.rest)}
     archive=out/(TITLE+'.zip')
-    if a.test:
+    def installers():
         from test_encounters import exercise
         exercise(*old,archive,out/'install',title=TITLE,versions=versions)
-        return
+    if a.test:
+        return installers()
     delta={**versions['A08-Road-Recovery'],**changes(rev,a.previous,a.pages)}
-    if a.check:
+    if not a.check:
+        require(not archive.exists(),'Use a fresh private directory')
+        emit(verifiers,versions,delta,rev,out,TITLE,
+             'Includes prior city and road updates, private sound and normal female rest.\n')
+    if a.check or a.qualify:
         prefix=TITLE+'/Payload/'
         with zipfile.ZipFile(archive) as z:
             require(sorted(f for f in z.namelist() if f.startswith(prefix))==sorted(prefix+k for k in delta),'Payload')
             for k,v in delta.items():
                 require(z.read(prefix+k)==v,k)
         print('Checked',len(delta),digest(delta[SUMS]))
-    else:
-        require(not archive.exists(),'Use a fresh private directory')
-        emit(verifiers,versions,delta,rev,out,TITLE,
-             'Includes prior city and road updates, private sound and normal female rest.\n')
+    if a.qualify:
+        installers()
 
 
 if __name__=='__main__':
