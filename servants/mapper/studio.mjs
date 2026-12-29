@@ -2,6 +2,7 @@ import * as W from './world.mjs'
 import * as X from './project.mjs'
 import * as D from './drafting.mjs'
 import * as B from './construction.mjs'
+import {recommended} from './piece-use.mjs'
 import {collection} from './frontier/districts/blocks.mjs'
 import * as Fit from './fit-out.mjs'
 import {projectBrowser} from './workbench.mjs'
@@ -384,7 +385,8 @@ export function workspace(api){
   }
   function build(){
     const {root,kit}=state()
-    sets=[...(root.assemblies||[]),...(kit.reg.has('pump')?B.library(kit.reg):[]),...Fit.extended(kit.reg),...collection(kit.reg)]
+    const stock=[...(kit.reg.has('pump')?B.library(kit.reg):[]),...Fit.extended(kit.reg),...collection(kit.reg)]
+    sets=[...(root.assemblies||[]),...stock.filter(d=>d.objects.every(o=>recommended(o.proto)))]
     $('studio').innerHTML='<article><h2>Construction</h2>'+row(btn('newRoom','+ Room','affirm'),btn('capture','Capture'))+
       row(btn('street','+ Road'),btn('boundary','Boundary'),btn('checkWorld','Check'))+
       '<p>Place whole rooms on the floor grid. Ctrl-click to edit an individual part.</p></article>'+

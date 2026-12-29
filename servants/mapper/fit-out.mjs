@@ -10,19 +10,19 @@ const low={sight:false}
 const empty={container:true}
 export const furnishings={
   quarters:['Night quarters',4,4,[
-    ['striped-cot',.94,.92,low],['trunk',.82,2.29,empty],['kitchen',2.91,.62],['stool',3.15,2,low]]],
+    ['striped-cot',.94,.92,low],['trunk',.82,2.29,empty],['low-table',2.91,.62],['stool',3.15,2,low]]],
   meal:['Stove and scullery',5,4,[
-    ['pot-stove',.76,.82,low],['ceramic-sinks',2.45,.73,low],['prep-table',3.67,1.95,low],
+    ['spherical-furnace',.76,.82,low],['prep-table',3.67,1.95,low],
     ['ash-chair',3.25,2.7,low],['sacks',.7,2.24]]],
   wash:['Wash house',4,4,[
-    ['bathtub',1.12,1.29,low],['basin',3.1,.96,low],['blanket',3,2.9,flat]]],
+    ['bathtub',1.12,1.29,low],['stool',3,2.9,low]]],
   market:['Weigh house',5,4,[
     ['racks',1.32,.72],['receipt',1.35,2.16,low],['trunk',4.2,.75,empty],['sacks',4.14,2.1]]],
   service:['Pressure room',5,4,[
-    ['standpipe',.88,.81,low],['feed-bank',2.12,.87,low],['toolchest',4.25,.73,empty],
+    ['rotary-pump',.88,.81,low],['slat-case',4.25,.73,empty],
     ['spill',2.12,1.59,flat],['worktop',4.13,2.43]]],
   treatment:['Dressing station',4,4,[
-    ['campbed',.92,.98],['steri-bin',2.91,.7,low],['green-locker',3.06,2.19,empty]]]
+    ['campbed',.92,.98],['green-locker',3.06,2.19,empty]]]
 }
 export function fit(which,width,depth,side){
   if(!which)return []
@@ -52,9 +52,8 @@ export function extended(reg){
       built.push({id,name,objects:list.map(([p,u,v,more],i)=>part('tool-'+i,p,u,v,more))})
     }
   }
-  group('intake','Standpipe and sluice',[['standpipe',0,0,low],['feed-pipe',1.12,.06,low],['feed-pipe',2.12,.06,low],
-    ['turn-elbow',3.03,.04,low],['hose',.34,1.1,flat]])
-  group('soup','Roadside kitchen',[['pot-stove',0,0,low],['sacks',1.03,.01],['prep-table',1.56,1.45,low],['stool',.32,1.37,low]])
+  group('intake','Water pump and case',[['rotary-pump',0,0,low],['slat-case',1.35,.1,low]])
+  group('soup','Roadside kitchen',[['spherical-furnace',0,0,low],['prep-table',1.56,1.45,low],['stool',.32,1.37,low]])
   group('stockade','Cattle corner',[['wire-corral',0,0],['wire-corral',1.5,0],['split-corral',0,0],['split-corral',0,1],['team-ox',1.43,1.19]])
   // Private regional registrations. Earlier catalogs keep the original palette.
   if(reg.has('tied-track')){

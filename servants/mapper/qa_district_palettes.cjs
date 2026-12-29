@@ -34,6 +34,8 @@ boot(async({p,engine,snap,pass,assert})=>{
   await p.selectOption('#family','@Processing/Records and examination')
   await place('stonework',430,404)
   await place('cast-end',430,404)
+  assert.equal(await p.locator('[data-proto="ceramic-sinks"]').count(),0)
+  await p.selectOption('#family','')
   await place('ceramic-sinks',596,448)
   const before=await read()
   assert.equal(before.objects.length,3)

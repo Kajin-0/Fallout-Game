@@ -1,5 +1,6 @@
 import {palettes,options as paletteOptions} from './district-palettes.mjs'
 import * as W from './world.mjs'
+import {identify,recommended} from './piece-use.mjs'
 import {artwork,loadKit,pick} from './render.mjs'
 import {viewport} from './viewport.mjs'
 import * as D from './drafting.mjs'
@@ -154,7 +155,7 @@ function collectionMenu(pieces) {
     const group=document.createElement('optgroup')
     group.label='Building kits'
     selector.add(group)
-    const all=collection(kit.reg)
+    const all=collection(kit.reg).filter(a=>a.objects.every(o=>recommended(o.proto)))
     for(const [id,material] of Object.entries(materials)){
       const key='/'+id
       const parts=all.filter(d=>d.family===material.name)
@@ -1095,6 +1096,7 @@ function bind() {
 async function init() {
   const [assets,file]=await Promise.all([loadKit({lazy:true,survey:!!site||bound}),fetch('./mile-nine.json')])
   kit=assets
+  identify(kit.reg)
   base=kit.reg
   source=W.decode(await file.text(),kit.reg)
   view=viewport(canvas,kit.art)

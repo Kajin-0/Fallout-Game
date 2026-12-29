@@ -32,7 +32,7 @@ boot(async({p,assert,pass,snap})=>{
   await p.locator('#command').waitFor()
   await place(0,0);await loaded()
   const room=await read()
-  assert(room.objects.find(o=>o.proto==='pot-stove'))
+  assert(room.objects.find(o=>o.proto==='spherical-furnace'))
   assert(room.objects.find(o=>o.proto==='stonework'))
   await key('v')
   await snap('kitchen')
