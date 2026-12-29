@@ -72,6 +72,7 @@ def make_plan(spec, source, out):
             require(ident.casefold() not in ids, 'Duplicate ID')
             ids.add(ident.casefold())
             with Image.open(source / (ident + '.png')) as inp:
+                require(inp.format=='PNG' and inp.n_frames==1, 'Expected single PNG frame')
                 raw = rgba(inp)
             box = raw.getbbox()
             ink = raw.crop(box)
@@ -110,6 +111,7 @@ def make_plan(spec, source, out):
         dst.save(root / name, compress_level=9)
         pages.append(dict(file=name, grid=grid, sha256=digest((root/name).read_bytes())))
     result = dict(version=1, pages=pages, cells=pieces)
+    check_manifest(json.loads(json.dumps(result)))
     write(out/'manifest.json', result)
     fields = list(dict.fromkeys(k for d in pieces for k in d))
     with (out/'manifest.csv').open('x', newline='', encoding='utf-8') as f:
@@ -139,6 +141,17 @@ def check_manifest(data):
             require(0 < side <= MAX_SIDE and side % g == 0 and d['size']==[side,side]
                     and d['grid']==g and d['slot']==i+1 and d['cell']==[x,y,x+w,y+w],
                     'Invalid or overlapping cells')
+            z = d['scale']
+            dx,dy = d['shift']
+            l,t,r,b = d['trim']
+            nw,nh = d['native']
+            require(type(z) is int and z>0 and 0<=l<r<=nw and 0<=t<b<=nh, 'Bad native bounds')
+            vl,vt,vr,vb = dx+l*z,dy+t*z,dx+r*z,dy+b*z
+            require(d['visible']==[vl,vt,vr,vb] and d['padding']==[vl-x,vt-y,x+w-vr,y+w-vb]
+                    and min(d['padding'])*10 >= w, 'Invalid gutter')
+            require(d['pin']==[a*z+k for a,k in zip(d['anchor'],d['shift'])]
+                    and d['inverse_divisor']==z and d['inverse_numerator']==[-dx,-dy],
+                    'Inconsistent registration')
         expected[name] = rows
     require(len(ids)==len(data['cells']) and ids, 'Unassigned cell')
     return expected
@@ -199,6 +212,8 @@ def split_cell(tile, d, ref, ratio, origin, global_match=False):
         checks.append('outline or slot mismatch')
     if inter < expected.histogram()[255]*.97:
         checks.append('possible missing component')
+    # Avoid entrusting subpixel changes or generated edges to an old stencil.
+    # The untouched keyed slot remains available for manual matte correction.
     candidate = tile.convert('RGBA')
     candidate.putalpha(mask)
     return candidate.crop(box), dict(status='review', warnings=checks or ['changed content'],

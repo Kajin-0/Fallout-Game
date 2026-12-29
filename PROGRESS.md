@@ -3,6 +3,8 @@
 Updated 2026-12-29 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+**AR01 · Environment sheets, awaiting manual remastering.** [Pack and check private returns](servants/tools/map_sheets/README.md) with the saved manifest. The 100 native frames use 15 sheets. Keep changed crops outside the installation until scene review and approval. No active art or placement changes.
+
 **LD03 · Source library, pending visual review.** The [local survey shelf](servants/mapper/BUILDING-PLACES.md#recovering-a-complete-set)
 now resolves 197 distinct layouts from 63 sites across three elevation indices. Eight came from LD02. The total includes
 15 independent buildings, 11 attached rooms, 12 structural sets and one open enclosure. The other 158 are

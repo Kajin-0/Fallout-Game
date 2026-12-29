@@ -93,6 +93,21 @@ class Sheets(unittest.TestCase):
         d['cells'][1]['cell']=d['cells'][0]['cell']
         self.assertRaises(ValueError,check_manifest,d)
 
+    def test_missing_island(self):
+        doc=json.loads(self.doc.read_bytes())
+        cell=doc['cells'][0]
+        x,y=cell['visible'][:2]
+        z=cell['scale']
+        self.page.paste(KEY,(x+11*z,y,x+12*z,y+z))
+        r=self.run_page(self.page)
+        self.assertEqual(r['review'],1)
+        self.assertIn('shift or changed extent',r['entries'][0]['warnings'])
+
+    def test_bad_registration(self):
+        doc=json.loads(self.doc.read_bytes())
+        doc['cells'][0]['pin'][0]+=1
+        self.assertRaisesRegex(ValueError,'registration',check_manifest,doc)
+
     def test_collision(self):
         self.spec['key']=[15,40,110]
         self.assertRaisesRegex(ValueError,'key',make_plan,self.spec,self.base,self.base/'again')
