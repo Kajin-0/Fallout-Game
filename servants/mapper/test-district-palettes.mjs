@@ -23,3 +23,16 @@ for(const room of palettes){
   }
   console.log(room.room,native.size,all.size)
 }
+
+import {regional} from './regional-shelves.mjs'
+const keys=new Set()
+for(const room of [...palettes,...regional]){
+  const key=room.district+'/'+room.room
+  assert(!keys.has(key),key)
+  keys.add(key)
+}
+for(const room of regional){
+  assert(room.reference&&room.tip&&options(room,expanded).size>=2,room.district)
+  assert.equal(options(room,base).size,0)
+  for(const k of (room.shell+' '+room.surface+' '+room.kit).split(/\s+/).filter(Boolean))assert(expanded.has(k),k)
+}

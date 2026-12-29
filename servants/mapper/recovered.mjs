@@ -4,8 +4,18 @@ import * as W from './world.mjs'
 import {capture} from './construction.mjs'
 
 const run=(first,length,stride=1)=>Array.from({length},(_,i)=>first+i*stride)
+const legacyParts={
+  bed:['sv-i20-68','sv-s374-372','sv-s690-680'],
+  line:['sv-s1193-1182','sv-w257-666','sv-w261-670','sv-w580-56','sv-w581-57','sv-w586-61','sv-w595-70'],
+  office:['sv-i102-187','sv-s674-664'],
+  clinic:['sv-s287-37'],
+  tap:['sv-s244-4','sv-s673-663','sv-s676-666','sv-s680-670'],
+  riser:['sv-s433-422','sv-s434-423-g'],
+  post:['sv-i19-67','sv-r1393','sv-r1395','sv-r279','sv-r280','sv-r281','sv-r283','sv-r287','sv-r289','sv-r290','sv-r291','sv-r292','sv-s408-406','sv-s62-235','sv-w217-138','sv-w226-367','sv-w248-139','sv-w250-734','sv-w375-129','sv-w376-130','sv-w384-120','sv-w386-250','sv-w393-742','sv-w394-743','sv-w396-97','sv-w413-114','sv-w414-115'],
+  bath:['sv-s624-614','sv-s628-618','sv-s629-619','sv-w879-879','sv-w880-880','sv-w881-881','sv-w882-882','sv-w883-883','sv-w884-884']
+}
 function reference(id,name,kind,site,origin,support,pins,count,roof){
-  return {id:'study-'+id,name,kind,site,origin,support,pins,count,roof,level:0}
+  return {id:'study-'+id,pieces:legacyParts[id],name,kind,site,origin,support,pins,count,roof,level:0}
 }
 const court='vctyctyd'
 export const studies=[

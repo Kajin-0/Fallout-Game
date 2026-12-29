@@ -19,9 +19,14 @@ boot(async({p,snap,pass,assert,file})=>{
   await p.fill('#patternQ','Nuclear')
   assert.deepEqual(await p.locator('[data-set-id]:visible').evaluateAll(ns=>ns.map(n=>n.dataset.setId)),
     ['block-condenser','block-pile','block-river','block-paste'])
-  await p.locator('[data-set-id="block-pile"]').scrollIntoViewIfNeeded()
-  await p.waitForFunction(()=>[...document.querySelectorAll('[data-set-id]:not([hidden]) canvas')].every(
-    c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v)))
+  // Offscreen thumbnails release their backing stores. Inspect each in view.
+  for(const button of await p.locator('[data-set-id]:visible').all()){
+    await button.scrollIntoViewIfNeeded()
+    await p.waitForFunction(b=>{
+      const c=b.querySelector('canvas')
+      return c.width&&c.height&&c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v)
+    },await button.elementHandle())
+  }
   await snap('search')
   await p.fill('#patternQ','')
   const blocks=await p.evaluate(async()=>{

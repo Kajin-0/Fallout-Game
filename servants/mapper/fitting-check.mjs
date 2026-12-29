@@ -11,9 +11,12 @@ const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 
 export function fittingNotes(map,reg,templates=[]){
   const notes=[],groups=new Map(),walls=[],tops=[],parts=[]
+  // Check recent source assemblies while their definition is available.
+  // User groups and old maps without that definition remain unrestricted.
+  const known=new Map(templates.filter(t=>t.study).map(t=>[t.id,t]))
   const note=(o,text,physical=false)=>notes.push({id:o.id,physical,text})
   for(const o of map.objects){
-    if(o.prefab?.instance&&fixed.has(o.prefab.source)){
+    if(o.prefab?.instance&&(fixed.has(o.prefab.source)||known.has(o.prefab.source))){
       const k=o.prefab.instance
       if(!groups.has(k))groups.set(k,[])
       groups.get(k).push(o)
@@ -24,7 +27,7 @@ export function fittingNotes(map,reg,templates=[]){
   }
   for(const list of groups.values()){
     const first=list[0],id=first.prefab.source
-    const study=studies.find(s=>s.id===id)
+    const study=known.get(id)?.study||studies.find(s=>s.id===id)
     const d=templates.find(t=>t.id===id)
     const expected=new Set(list.map(o=>o.prefab.local))
     if(expected.size!==study.count){
@@ -45,7 +48,7 @@ export function fittingNotes(map,reg,templates=[]){
   }
   const scale=map.survey?1.33:1
   for(const o of map.objects){
-    if(o.prefab?.instance&&fixed.has(o.prefab.source)||map.survey&&o.id.startsWith('survey-'))continue
+    if(o.prefab?.instance&&(fixed.has(o.prefab.source)||known.has(o.prefab.source))||map.survey&&o.id.startsWith('survey-'))continue
     const k=o.proto,info=identity[k]
     // Proximity is only a cue. A thin wall or an unfamiliar work surface
     // may support the piece even if its nominal pin is farther away.

@@ -1,4 +1,5 @@
 import {fittingNotes} from './fitting-check.mjs'
+import {regional as districtSources} from './regional-shelves.mjs'
 import {palettes,options as paletteOptions} from './district-palettes.mjs'
 import * as W from './world.mjs'
 import {identify,recommended} from './piece-use.mjs'
@@ -137,7 +138,7 @@ const constructionKits=new Map()
 function collectionMenu(pieces) {
   const selector=$('family'),prior=selector.value
   const families=[...new Set(pieces.map(p=>p.family).filter(Boolean))].sort()
-  const shelves=palettes.map(room=>paletteOptions(room,kit.reg))
+  const shelves=[...palettes,...districtSources].map(room=>paletteOptions(room,kit.reg))
   const signature=JSON.stringify([families,...shelves.map(ids=>[...ids])])
   if(collections===signature)return
   collections=signature
@@ -146,7 +147,7 @@ function collectionMenu(pieces) {
   constructionKits.clear()
   for(const [i,ids] of shelves.entries()){
     if(!ids.size)continue
-    const {district,room,reference,tip}=palettes[i]
+    const {district,room,reference,tip}=palettes[i]||districtSources[i-palettes.length]
     const key='@'+district+'/'+room
     const entry=new Option(district+' · '+room,key)
     entry.title=reference+'. '+tip
@@ -179,6 +180,7 @@ function list() {
   const words=$('search').value.toLowerCase().trim().split(/\s+/)
   const section=(site||bound||references)&&doc?new Set(X.manifest(doc,kit.reg).pieces):null
   const pieces=all.filter(p=>{
+    if(p.id==='collector'&&!words[0]&&!menu.value)return false
     if(section&&!words[0]&&!$('family').value&&!section.has(p.id)&&p.survey)return false
     const family=$('family').value
     if (family==='*') {if(!desk.favorites.has(p.id))return false}

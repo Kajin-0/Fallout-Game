@@ -2,7 +2,7 @@
 // project data. A placed copy is ordinary editable geometry.
 import {index} from './source-index.mjs'
 import {shelf,selectSource} from './recovered.mjs'
-import {drawPiece} from './render.mjs'
+import {drawPiece,loadKit} from './render.mjs'
 import {describe} from './world.mjs'
 import {$,esc,btn,input,on,options,row,close} from './forms.mjs'
 
@@ -83,13 +83,13 @@ export function library(reg){
         return [String(i),o.id+' · '+p.label+' · '+o.proto+' · '+(p.registration||p.extra?'paired':'original')]
       })])+'</select><p id="sourceReadout"></p>'+
       input('pickTitle','Collection name')+btn('togglePick','Add or remove in collection'))
-    let isolated=false,original=false
+    let isolated=false,original=false,source
     function paint(){
       const g=$('contextImage').getContext('2d')
       g.save();g.clearRect(0,0,800,450);g.translate(400,225);g.scale(z,z);g.translate(-ox,-oy)
       for(const e of visible){
         if(isolated&&!ids.has(e.o.id))continue
-        drawPiece(g,e,kit.art,0,ids.has(e.o.id)?1:.46,0,null,original)
+        drawPiece(g,e,original?source.art:kit.art,0,ids.has(e.o.id)?1:.46)
       }
       const i=$('sourcePart').value,o=members[i],rect=o?describe(o,reg,map).rect:{x:l,y:t,w:r-l,h:b-t}
       g.strokeStyle='#ffdb82';g.lineWidth=2/z;g.strokeRect(rect.x,rect.y,rect.w,rect.h);g.restore()
@@ -97,7 +97,21 @@ export function library(reg){
     }
     $('sourcePart').onchange=paint
     on('isolateParts',()=>{isolated=!isolated;$('isolateParts').textContent=isolated?'Context':'Isolate';paint()})
-    on('sourceFinish',()=>{original=!original;$('sourceFinish').textContent=original?'Registered art':'Original art';paint()})
+    on('sourceFinish',async()=>{
+      const button=$('sourceFinish')
+      button.disabled=true
+      try{
+        if(!source){
+          const local=await loadKit({survey:true,lazy:true,original:true})
+          await local.prepare(pieces)
+          source=local
+        }
+        if(button.isConnected){
+          original=!original;button.textContent=original?'Installed art':'Original art';paint()
+        }
+      }catch(e){api.toast(e.message,true)}
+      finally{button.disabled=false}
+    })
     on('togglePick',()=>{
       const title=$('pickTitle').value.trim().slice(0,48)
       if(!title)return

@@ -422,7 +422,7 @@ export function workspace(api){
     const labels=sets.map(a=>a.study?terms(a,kit.reg):[a.name,a.id,a.family,...parts(a,kit.reg)].join(' ').toLowerCase())
     const buttons=[...$('prefabs').children]
     function search(text,list){
-      const words=text.trim().toLowerCase().replace(/pid[ -]?(?=\d)/g,'pid-').split(/\s+/)
+      const words=text.trim().toLowerCase().replace(/pid[ :-]?(?=\d)/g,'pid-').split(/\s+/)
       buttons.forEach((b,i)=>{b.hidden=!!(list&&!list.includes(sets[i].id))||!words.every(w=>labels[i].includes(w))})
     }
     if(recovered)recovered.bind(api,search)
