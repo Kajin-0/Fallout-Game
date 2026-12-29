@@ -40,6 +40,11 @@ export async function loadKit(options={}) {
   if (!response.ok) throw Error('Kit missing. Run the local Map.zip importer first.')
   const catalog = await response.json()
   const original=options.survey&&(options.original||new URL(location.href).searchParams.has('original'))
+  // Keep the previously installed brush when viewing the unmodified kit.
+  if(original)for(const p of catalog.pieces)if(p.reviewBase){
+    Object.assign(p,p.reviewBase)
+    if(p.frameFit)Object.assign(p.frameFit,{image:p.art,paint:p.rgbaSHA256})
+  }
   if(options.survey) {
     if(!supplement.ok)throw Error('This installation needs the local map import.')
     catalog.pieces=catalog.pieces.concat(finishes(catalog,await supplement.json(),original))
