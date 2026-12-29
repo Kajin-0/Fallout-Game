@@ -9,19 +9,29 @@ const mark=(id,proto,detail)=>[proto,{id,detail}]
 const choice=(reg,id,stock)=>reg.has(id)?id:stock
 
 function receiving(b,reg,move){
-  const brick=choice(reg,'sv-f2274','mortar')
+  // The city pays for a curbed approach to its own door. The path
+  // in from the sheds and the access along the sump are unsealed.
   const tile=choice(reg,'sv-f275','green')
+  const curb=n=>choice(reg,'sv-f'+n,'mortar')
   b.m.boundary=[[90,466],[410,368],[700,320],[1950,300],[2360,552],[2360,905],[90,905]]
-  // The laundry path forks at intake. The public paving stops at the
-  // wash line, but the maintained surface wraps around the records wing.
   b.paint((u,v)=>{
-    if(v< -1||u< -4&&v<3)return 'loam'
-    if(u>=4&&v<4)return brick
-    if(u>=-1&&v<7||u>=1&&v<9||u>=6&&v<11||u>=3&&v<10)return brick
-    if(u>=-7&&v>=4&&v<6||u>=-4&&u<-2&&v>=6&&v<8)return 'worn-pack-road'
-    if(u<0&&v<2)return 'tread'
-    if(v===6||v===7||u>=5&&v===11)return 'worn-pack-road'
-    if(u<2&&v===3||v===8&&u>=0)return 'crack'
+    if(u>=0&&u<4&&v>=-1&&v<1)return 'cement'
+    if(u>=7&&v<2)return 'loam'
+    if(u>=6&&v>=2&&v<=9){
+      if(v===9)return curb(2268)
+      return v===8?curb(2265):curb(2261)
+    }
+    if(u>=0&&v>=1&&v<8){
+      if(u===0)return curb(v===7?2262:v===1?2267:2263)
+      if(v===1)return curb(2265)
+      if(v===7)return curb(2268)
+      return curb(2274)
+    }
+    if(u>=4&&v===8)return curb(2261)
+    if(v>=9&&v<=10&&u>=1&&u<8)return 'steel-line'
+    if(v===4||v===5)return u>=-6?'worn-pack-road':'tread'
+    if(v===6&&u>=-5||v===8&&u>=1)return 'tread'
+    if(v===2&&u<0||u===-3&&v===3)return 'crack'
     return 'loam'
   })
 
@@ -30,19 +40,23 @@ function receiving(b,reg,move){
   b.wall('loading',-4,-1,'u',['tin',mark('salvage-2','lattice','mailSlot'),
     mark('salvage-3','staff-door-u','stoop')])
   b.wall('west',-4,-1,'v',[mark('eave-1','rust','hinges'),'braced','rust'])
-  b.wall('wire',0,-1,'u',['link-u','link-u',mark('mesh-5','link-u','coil'),'link-u'],wire)
+  b.wall('wire',0,-1,'u',['scrap',['link-u',{...wire,id:'mesh-5',detail:'coil'}],['link-u',wire]])
   b.wall('turn',4,-1,'v',[mark('gap-1','link-v','wicket'),'link-v','link-v'],wire)
+  for(let i=0;i<4;i++)for(let j=-1;j<1;j++)
+    b.on('store-'+i+'-'+(j+1),'metal-roof',i,j,{group:'loading'})
+  b.on('store-end','timber-post',4,1,narrow)
+  b.on('store-start','timber-post',0,1,narrow)
   b.wall('check',4,2,'u',['stonework','mint-portal','stonework'])
   move('annex-shutter',1182,344,{depth:-1})
-  b.wall('flank',12,2,'v',['cast-end'])
-  b.wall('further',11,2,'u',repeat('stonework',4))
+  b.wall('flank',14,2,'v',['cast-end'])
+  b.wall('further',11,2,'u',['stonework','rounded-reveal'])
   b.wall('gutter',3,10,'u',['safety-u'],wire)
   b.wall('ditch',3,10,'v',['safety-v'],wire)
   b.wall('channel',5.5,10,'v',['safety-v'],wire)
 
   // The terminal faces the public line. The side entrance off the
   // pavement leads to records only, with no passage into the Annex.
-  b.room('records',6,4,8,4,{floor:tile,roof:'corrugation',plan:{
+  b.room('records',6,4,8,4,{floor:tile,roof:'ash-white-corrugation',plan:{
     back:repeat('stonework',4),
     left:['cast-end',mark('post-1','cast-end','porter')],
     right:['cast-end','cast-end'],
@@ -71,12 +85,15 @@ function receiving(b,reg,move){
   port('clerks-glass','records-front-1',7,8)
   port('files-glass','records-front-4',13,8)
   port('duty-glass','records-front-3',11,8)
-  b.on('office-duct','heater-grate',10.7,5,roof({group:'records'}))
-  b.on('office-return','feed-pipe',9.78,5.06,roof({group:'records'}))
+  b.on('office-duct','roof-drum',12.55,5.1,roof({group:'records'}))
+  b.on('office-return','feed-pipe',11.57,5.35,roof({group:'records'}))
+  b.on('office-lip','extractor-u',6,8,{group:'records',...flat})
+  b.on('office-end','extractor-u',13.5,8,{group:'records',...flat})
   // Working file room with the best chair in the yard. The little
   // examination bay on its left is visible to the entire filing staff.
   const office=b.rooms.get('records')
   office.list([
+    ['screen','screen',4.16,1.01,{foot:[20,12],slope:.72}],
     ['linen','green-locker',.59,.48,{behind:['records-left-1']}],
     ['rinse','ceramic-sinks',1.54,.38,low],
     ['cot','partition-bed',3.14,1.04,{...low,foot:[61,29],slope:.65}],
@@ -95,18 +112,24 @@ function receiving(b,reg,move){
 
   // Keep the arrival lane and the short clerk patrol open. There is a
   // public bench outside the line but the counter itself has no seat.
-  b.put('ledger','book',1182,748,{...strut(65),bundle:'registry'})
-  b.put('receipt','pewter-cup',1260,730,{...strut(64),bundle:'registry'})
+  b.put('ledger','book',1137,771,{...strut(43),bundle:'registry'})
+  b.put('receipt','pewter-cup',1228,747,{...strut(43),bundle:'registry'})
   b.put('register-file','files',1324,718,{slope:-.25,bundle:'filing'})
   b.put('transfer','case',1324,718,{...strut(69),scale:.71,bundle:'filing'})
   b.put('right-bollard','ground-light',1436,324,{...light(.6,130),scale:.81,behind:['records-back-1','records-back-2']})
   // A guarded public issue window and a work surface for checking
   // effects. Neither offers inventory or any way around Vance.
   b.put('duty-light','blue-light',1337,334,{...strut(145,55),scale:.82})
-  b.put('release-docket','tray',1211,739,{...strut(65),scale:.8,bundle:'registry'})
+  b.put('release-docket','tray',1189,760,{...strut(43),scale:.8,bundle:'registry'})
+  b.put('gate-check','signal',999,429,{...narrow,...light(.43,115)})
+  b.put('issue-press','desk',423,437,{...low,bundle:'issue',foot:[59,18],slope:-.25})
+  b.put('issue-ticket','book',459,426,{...strut(56),bundle:'issue'})
   b.put('issue','shelf-u',848,395,{...low,scale:.8,foot:[45,18]})
   b.put('ticket-window','carpenter-board',2187,499,{...strut(114,80),scale:.92})
   b.put('dirty-linen','sacks',82,512,low)
+  // The single planted bed is on the city side of the glass.
+  b.put('bed-edge','planter',2270,565,{...low,foot:[50,23]})
+  b.put('court-shade','garden-tree',2264,565,{...strut(22,112)})
   b.put('queue-end','ground-light',720,587,narrow)
   b.put('queue-mouth','ground-light',851,685,narrow)
   b.put('reading','hall-bench',904,463,{...low,foot:[61,18],slope:.29})
@@ -126,11 +149,14 @@ function receiving(b,reg,move){
   b.put('pump-face','hazard-board',1674,783,{...narrow,scale:.82})
   b.put('return-main','feed-pipe',1763,838,{...low,foot:[54,13]})
   b.put('stopcock','stop-valve',1845,816,narrow)
+  b.put('wash-pump','green-treatment-pump',1968,815,{...low,foot:[57,24]})
+  b.put('service-catch','pump-cover',1939,875,flat)
+  b.put('supply-line','feed-pipe',2080,797,{...low,foot:[50,12]})
+  b.put('service-drop','standpipe-west',2135,778,narrow)
   b.put('drain-lamp','alarm',1589,755,{...strut(61),scale:.58})
   b.put('verge','ground-light',1088,852,narrow)
   b.put('court-way','town-light',460,798,{...narrow,scale:.84})
   b.put('stacks-way','arch-light',144,665,{...narrow,scale:.85})
-
 
   b.wall('queue',.4,4,'u',['safety-u'],wire)
   b.wall('parallel',.4,6,'u',['safety-u'],wire)
@@ -153,7 +179,7 @@ function receiving(b,reg,move){
   move('tinder',120,520)
   move('crock',212,520)
   move('see-sacks',143,555)
-  move('counter',1218,739,{proto:'metal-manager-desk',foot:[69,16],slope:-.25,bundle:'registry'})
+  move('counter',1155,755,{proto:'l-shaped-tile-counter',foot:[108,17],slope:-.25,bundle:'registry'})
   move('keypad',1369,593,{scale:1.25,depth:65})
   move('see-queue',916,606,{...flat,proto:'yellow-board',scale:.78})
   move('drain',938,785)
@@ -163,23 +189,23 @@ function receiving(b,reg,move){
 function housing(b,reg,move){
   // Mess and salvage are open to the square. Preserve the lookout's
   // sightline to the hatch and both of the established shift walks.
-  const plate=choice(reg,'sv-f80','patchwork')
+  // Old tile where the laundry water falls. The worn pack route
+  // turns in front of the bunks. The timber stoops stay one board deep.
+  const fired=n=>choice(reg,'sv-f'+n,'terracotta')
   b.paint((u,v)=>{
     if(v< -1)return 'loam'
-    if(v===16&&u>=9&&u<14||v===17&&u>=-2&&u<4)return 'boards-floor'
-    if(u>=4&&u<=8&&v>=12&&v<=17)return u===5||u===6?'worn-pack-road':'tread'
-    if(u>=-3&&u<3&&v<3)return 'boards-floor'
-    if(u>=3&&u<7&&v<5){
-      if(v<=1)return choice(reg,'sv-f79',plate)
-      if(v===4)return choice(reg,'sv-f83',plate)
-      if(u===5)return choice(reg,'sv-f82',plate)
-      return plate
-    }
-    if(v===9||v===10)return u>=4?'faded-pack-road':'loam'
-    if(u>=4&&u<7&&v>=4&&v<12||v>=4&&v<6&&u<5)return 'worn-pack-road'
-    if(u>=-5&&u<-3&&v>=4||u>=7&&u<9&&v>10)return 'settled'
-    if(u>=-1&&u<4&&v>=10&&v<12)return 'tread'
-    if(v===6&&u<4||u< -3&&v===3)return 'grit'
+    if(v===16&&u>=9&&u<14||v===17&&u>=-2&&u<4)return 'tiled'
+    if(u>=4&&u<7&&v>=5&&v<=17)return v<10?'worn-pack-road':'faded-pack-road'
+    if(v===9&&u>=7&&u<14||v===10&&u>=9&&u<14)return 'tiled'
+    if(u>=-4&&u<3&&v<3)return 'tiled'
+    if(u>=-4&&u< -2&&v>=9&&v<12)return 'patchwork'
+    if(v===17&&u>=7&&u<=8)return 'tread'
+    if(u>=3&&u<7&&v<5)return fired([[76,78,77,79],[77,79,78,76],[80,76,79,77],
+      [78,79,76,80],[83,78,77,79],[79,76,80,77]][v+1][u-3])
+    if(v>=4&&v<6&&u<5||v>=9&&v<11&&u>=6)return 'worn-pack-road'
+    if(u>=7&&u<9&&v>=11&&v<=15)return 'settled'
+    if(v===11&&u>=-2&&u<4||v===6&&u<4)return 'tread'
+    if(u===2&&v>=6&&v<=10||u===-4&&v<8)return 'grit'
     return 'loam'
   })
   b.wall('yard',-4,-1,'u',['scrap','tin','patch'])
@@ -205,14 +231,33 @@ function housing(b,reg,move){
   }})
   b.room('eight',9,11,5,5,{floor:'patchwork',roof:'rib',plan:{
     back:['lattice','boards','boards','boards'],
-    right:repeat('boards-end',5),left:['boards-end','blind','boards-end','boards-end'],
-    front:['boards',opening('eight-porch','board-door','Mending room door'),'lattice']
+    right:['timber-joint','boards-end','boards-end','boards-end','timber-joint'],
+    left:['corrugated-cap','braced','rust','corrugated-cap'],
+    front:['tin',opening('eight-porch','board-door','Mending room door'),'lattice']
   }})
   b.room('eleven',-2,12,6,5,{floor:'boards-floor',roof:'corrugation',plan:{
     back:['boards','boards','lattice','boards','boards'],
-    left:['boards-end','blind','boards-end','boards-end'],right:repeat('boards-end',5),
+    left:['timber-joint','blind','boards-end','boards-end'],right:repeat('boards-end',5),
     front:['boards','lattice',opening('eleven-porch','board-door','Lodging door'),'boards']
   }})
+  // The mending shop has a receiving shelf in its own sheltered lane.
+  // Stop each awning short of the door, for separate roof ownership.
+  for(let i=0;i<3;i++){
+    b.on('bunk-eave-'+i,'rib',7+i,9,{group:'stoop'})
+    b.on('repair-eave-'+i,'corrugation',11+i,16,{group:'delivery'})
+  }
+  // A seat under a short ledge faces the lane. The eave stops at the
+  // window so it cannot hide the door or open with the sleeping room.
+  b.on('sitting-eave','corrugation',-2,17,{group:'ledge'})
+  b.on('sitting-cover','corrugation',-1,17,{group:'ledge'})
+  b.on('sitting-post','timber-post',-2,18,narrow)
+  b.on('bunk-post','timber-post',7,10,narrow)
+  b.on('repair-post','timber-post',14,17,narrow)
+  b.on('bunk-vent','roof-drum',8.24,5.34,roof({group:'twelve'}))
+  b.on('loft-vent','tar-vent',10,12.5,roof({group:'eight'}))
+  b.on('stoop-post','timber-post',11.43,17,narrow)
+  b.on('east-light','oil-light',8.9,9.06,{...strut(124,63),...light(.46,145)})
+
   // Shift beds occupy the whole back run, with a common aisle down
   // the middle and the least private bed nearest the wash house.
   const dorm=b.rooms.get('twelve')
@@ -230,6 +275,8 @@ function housing(b,reg,move){
     ['nook','field-bed',6.22,2.98,{...low,foot:[60,26],slope:.6}],
     ['case','case',6.11,4.23,low],
     ['seat','stool',4.97,3.42,low],
+    ['hook','shirt-pole',4.31,.57,narrow],
+    ['partition','curtain',6.89,2.88,strut(58,26)],
     ['sconce','glass-light',4.85,.12,{...strut(120,38),...light(.44,141)}],
     ['tank','roof-drum',5.82,1.22,roof({group:'twelve',scale:.8})],
     ['line','feed-pipe',4.72,1.36,roof({group:'twelve'})]
@@ -239,12 +286,14 @@ function housing(b,reg,move){
   const shop=b.rooms.get('eight')
   shop.list([
     ['patterns','carpenter-board',2.53,.13,strut(111,39)],
-    ['rack','shelf-u',1.01,.47,{behind:['eight-left-1']}],
-    ['stock','back-cabinet',4.23,.47],
-    ['cloth','sacks',4.1,1.55,low],
-    ['machine-seat','riveter-chair-rear',2.33,1.77,low],
-    ['work','prep-table',4.15,2.92,{...low,foot:[60,22],slope:.63,bundle:'cutting'}],
-    ['tray','tray',4.16,2.99,{...strut(55),bundle:'cutting',scale:.85}],
+    ['rack','stores-of-linens',1.01,.47,{behind:['eight-left-1']}],
+    ['stock','school-linen-shelves',3.86,.55],
+    ['cloth','shirt-pole',4.32,1.69,narrow],
+    ['machine-seat','riveter-chair-rear',2.06,1.91,low],
+    ['hanging','shirt-pole',1.91,.64,narrow],
+    ['press-lamp','oil-light',2.97,.09,{...strut(123,60),...light(.6,155)}],
+    ['work','worktop',4.15,2.53,{...low,foot:[60,22],slope:.63,bundle:'cutting'}],
+    ['tray','bedroll',4.16,2.60,{...strut(58),bundle:'cutting',scale:.73}],
     ['bench','worn-chair',1.08,2.53,{...low,behind:['eight-left-3']}],
     ['top','ceramic-chimney',3.72,1.28,roof({group:'eight'})]
   ])
@@ -260,6 +309,10 @@ function housing(b,reg,move){
     ['kettle','black-pot',2.41,1.89,{...strut(40),scale:.69,bundle:'supper'}],
     ['cup','pewter-cup',1.99,1.89,{...strut(41),bundle:'supper'}],
     ['seat','canteen-chair-back',2.14,2.90,low],
+    ['coat','shirt-pole',3.7,.49,narrow],
+    ['rug','blanket',4.16,2.63,flat],
+    ['bedlight','oil-light',4.56,.09,{...strut(129,57),...light(.43,121)}],
+    ['privacy','screen',3.95,1.52,{...low,foot:[19,16],slope:.69}],
     ['hearth','pot-stove',.79,1.65,{...low,behind:['eleven-left-1','eleven-left-2']}],
     ['flue','chimney',.79,1.65,roof({group:'eleven'})],
     ['sconce','oil-light',1.06,.11,{...strut(118,65),...light(.6,164)}]
@@ -268,6 +321,8 @@ function housing(b,reg,move){
   // The open mess shares a single shallow tin canopy with salvage.
   // The covered boiler and the drop to the mains back onto each other.
   for(let i=-4;i<5;i++)b.on('lean-'+(i+4),'metal-roof',i,-1,{group:'galley'})
+  for(let i=-1;i<5;i++)b.on('hearth-eave-'+(i+1),'metal-roof',i,0,{group:'galley'})
+  b.on('galley-end','timber-post',-.96,1,narrow)
   b.on('mess-flue','tar-vent',3.57,-.45,roof({group:'galley'}))
   b.put('stock-can','drum',411,397,narrow)
   b.put('press','toolchest',305,418,low)
@@ -306,12 +361,12 @@ function housing(b,reg,move){
   b.put('bowls','pewter-cup',589,313,{...strut(55),bundle:'ration'})
   b.put('lunch-seat','stool',477,368,low)
   b.put('mess-store','shelf-u',647,295,{...low,scale:.86})
-  b.put('waiting','hall-bench',1127,937,{...low,foot:[64,16]})
+  b.put('wash-well','round-well',756,973,{foot:[65,30]})
+  b.put('waiting','hall-bench',880,1041,{...low,foot:[64,16]})
   b.put('canteen-board','right-board',927,915,narrow)
   b.put('hearth-fuel','split-wood',1051,975,{...low,scale:.7})
   b.put('repairs','toolchest',2375,984,{...low,scale:.77})
-  b.put('repair-parts','spare-board-stock',2638,906,{...low,scale:.84})
-  b.put('lane-mark','drive-light',1626,660,narrow)
+  b.put('lane-mark','drive-light',1626,660,{...narrow,...light(.56,150)})
   b.put('patches','split-wood',1076,1115,{...low,slope:.75})
   b.put('handcart','handcart',1045,1197,low)
   b.put('ash','bin',1169,1181,narrow)
@@ -325,7 +380,14 @@ function housing(b,reg,move){
     {...low,scale:.74,foot:[58,21]})
   b.put('landing-pot',choice(reg,'sv-s374-372','black-pot'),1557,1258,
     {...low,scale:.76,foot:[18,13]})
+  // Pegs face south onto the open lane. The good clothes stay under
+  // the awning at the shop. A low tank takes runoff at the house end.
   b.put('drying','shirt-pole',1882,1180,narrow)
+  b.put('rain-butt','bound-storage-tank',1997,1156,{foot:[49,20]})
+  b.put('tap','three-tap-pipe',1931,1186,narrow)
+  b.put('tub','half-washstand',1920,1220,low)
+  b.sites.get('eight-front-3').behind=['dry-rack']
+  b.put('dry-rack','stores-of-linens',2701,899,{...low,foot:[68,22]})
   b.put('footing','empty-slatted-box',1874,1204,low)
   b.put('utility','vent-stack',2010,230,narrow)
   b.put('control','stop-valve',1958,228,narrow)
@@ -334,7 +396,6 @@ function housing(b,reg,move){
   b.put('coal-sack','sacks',2081,848,{...low,scale:.86,depth:58})
   b.put('shack-light','oil-light',2372,953,{...strut(128,55),...light(.44,168)})
   b.put('street-barrel','drum',2350,963,low)
-  b.put('stand','green-supply-case',2305,981,low)
   b.put('brush','dry-plant',2356,351,flat)
   move('see-stew',685,367,{bundle:'mess'})
   move('see-stool',643,444,{scale:.77})
@@ -358,7 +419,9 @@ function housing(b,reg,move){
   move('at-cellar-hatch',1015,505)
   move('twelve-tools',1632,525,{group:'twelve',behind:['twelve-left-2']})
   move('twelve-fold',1528,474,{group:'twelve',behind:['twelve-left-1','twelve-left-2'],slope:.61})
-  move('eight-machine',2276,686,{group:'eight',slope:-.25})
+  move('eight-machine',2276,686,{proto:'worktop-u',group:'eight',slope:-.25,bundle:'press'})
+  b.put('offcut','bedroll',2247,692,{...strut(58),bundle:'press',scale:.61})
+  b.put('patterns-box','case',2316,676,{...strut(57),bundle:'press',scale:.7})
 }
 
 export function serviceWard(m,reg){
@@ -378,8 +441,10 @@ export function serviceWard(m,reg){
   else if(m.district==='stacksTenements')housing(b,reg,move)
   else{
     for(const o of m.objects)b.put(o.id,o.proto,o.x,o.y,o)
+    b.wall('service-wall',8,0,'v',['plating-v'])
+    b.wall('service-rail',6,6.5,'v',['safety-v'],wire)
     b.put('waiting','hall-bench',636,690,low)
-    b.put('filing','files',847,251,low)
+    b.put('filing','files',583,281,low)
   }
   const banks=m.district==='processingGate'?['worn-pack-road','tread','crack']:
     m.district==='stacksTenements'?['worn-pack-road','faded-pack-road','tread','settled','grit']:[]

@@ -1,3 +1,4 @@
+import {palettes,options as paletteOptions} from './district-palettes.mjs'
 import * as W from './world.mjs'
 import {artwork,loadKit,pick} from './render.mjs'
 import {viewport} from './viewport.mjs'
@@ -133,12 +134,22 @@ const constructionKits=new Map()
 function collectionMenu(pieces) {
   const selector=$('family'),prior=selector.value
   const families=[...new Set(pieces.map(p=>p.family).filter(Boolean))].sort()
-  const signature=JSON.stringify(families)
+  const shelves=palettes.map(room=>paletteOptions(room,kit.reg))
+  const signature=JSON.stringify([families,...shelves.map(ids=>[...ids])])
   if(collections===signature)return
   collections=signature
   selector.replaceChildren(new Option('All collections',''))
   for(const [name,value] of [['★ Favorites','*'],['Recently used','~']])selector.add(new Option(name,value))
   constructionKits.clear()
+  for(const [i,ids] of shelves.entries()){
+    if(!ids.size)continue
+    const {district,room,reference,tip}=palettes[i]
+    const key='@'+district+'/'+room
+    const entry=new Option(district+' · '+room,key)
+    entry.title=reference+'. '+tip
+    selector.add(entry)
+    constructionKits.set(key,ids)
+  }
   if(kit.reg.has('tied-track')){
     const group=document.createElement('optgroup')
     group.label='Building kits'
@@ -160,6 +171,8 @@ function collectionMenu(pieces) {
 function list() {
   const all=[...kit.reg.values()]
   collectionMenu(all)
+  const menu=$('family')
+  menu.title=menu.selectedOptions[0]?.title||'Filter the library by district, room or collection'
   const words=$('search').value.toLowerCase().trim().split(/\s+/)
   const section=(site||bound)&&doc?new Set(X.manifest(doc,kit.reg).pieces):null
   const pieces=all.filter(p=>{
@@ -172,6 +185,10 @@ function list() {
     const term=[p.id,p.label,p.layer,p.family,p.material,p.bank,p.orientation,...p.tags].join(' ').toLowerCase()
     return (ui.group==='all'||p.layer===ui.group) && words.every(w=>term.includes(w))
   })
+  if(menu.value.startsWith('@')&&constructionKits.has(menu.value)){
+    const order=new Map([...constructionKits.get(menu.value)].map((id,i)=>[id,i]))
+    pieces.sort((a,b)=>order.get(a.id)-order.get(b.id))
+  }
   if($('family').value==='~')pieces.sort((a,b)=>desk.recent.indexOf(a.id)-desk.recent.indexOf(b.id))
   $('count').textContent=pieces.length
   $('groups').innerHTML=Object.entries(categories).map(([id,title])=>
