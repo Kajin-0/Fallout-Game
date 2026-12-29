@@ -7,11 +7,13 @@ import {DAY,sync,calendar,outage,docket,checkCalendar} from './frontier/almanac.
 import {quote,inspect,currentCall} from './frontier/roads.mjs'
 import {position} from './frontier/bearing.mjs'
 import {xy} from './frontier/country.mjs'
+import {roadCard,registerTraffic,enabled} from './frontier/range.mjs'
 import {deal} from './frontier/deck.mjs'
 import * as S from './frontier/explore.mjs'
 
 export function auditMiles(root){
   const {routes}=root
+  if(enabled(root))registerTraffic(routes)
   const paths=new Set(),meetings=new Set()
   let calls=0,late=0,earned=0,paid=0
   function checks(f){
@@ -43,7 +45,7 @@ export function auditMiles(root){
     const start=s.clockMin,due=r.filed+r.deadline*DAY
     const q=freight?quote(routes,r,s,to,'freight'):S.preview(routes,r,s,goal,to)
     const fare=q.fare||0
-    if(freight)S.ticket(routes,r,s,to,'freight',(a,b,c)=>deal(root.encounters,a,b,c,skill))
+    if(freight)S.ticket(routes,r,s,to,'freight',(a,b,c)=>deal(root.encounters,a,b,c,skill,enabled(root)))
     else S.launchWalk(routes,r,s,goal,to)
     const events=[]
     let slices=0,extra=0
@@ -55,13 +57,22 @@ export function auditMiles(root){
       const tick=n=>{state.clockMin+=n;sync(road,state.clockMin)}
       if(stop){
         assert(!events.some(([id])=>id===stop.id))
-        assert(root.encounters.some(e=>e.id===stop.id))
+        const card=roadCard(root,stop)
+        assert.equal(card?.id,stop.id)
+        if(stop.family){
+          assert.equal(card.family,stop.family)
+          assert(!stop.reason&&!events.some(([id])=>id.startsWith('range-')))
+          assert(stop.stamp.startsWith(road.seed+'/'))
+        }else assert(root.encounters.some(e=>e.id===stop.id))
         events.push([stop.id,stop.due,stop.bypass,stop.east])
         // Waiting for the encounter response must not spend road minutes.
         S.advance(root,road,state,10,()=>assert.fail('Moved before resolving a stop'),skill)
         const fee=stop.bypass?0:30
         tick(fee);extra+=fee
-        road.events['passed-'+stop.id]=true
+        if(stop.family){
+          road.events.rangeLast=stop.family
+          road.events.rangeMile=road.survey.walked
+        }else road.events['passed-'+stop.id]=true
         stop.state='past'
       }else S.advance(root,road,state,increments?31+(slices*seed)%471:16000,tick,skill)
       if(increments)f=checks(JSON.parse(JSON.stringify(f)))

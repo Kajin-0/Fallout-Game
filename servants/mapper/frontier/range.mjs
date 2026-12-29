@@ -2,7 +2,7 @@
 // identify a layout. The stamp identifies this particular passing party.
 import {hash,mix} from './author.mjs'
 import {lay} from './wilds.mjs'
-import {paths,compile,hex} from '../world.mjs'
+import {paths,compile,hex,HEX} from '../world.mjs'
 
 export const families=[]
 const cards=new Map()
@@ -75,7 +75,12 @@ export function terrainFor(id,reg){
   const homes=[...connected.keys()].filter(p=>p.near.length>=3&&exits.every(e=>Math.hypot(p.x-e.x,p.y-e.y)>310))
   for(const [i,[spec,x,y]] of card.cast.entries()){
     const score=p=>Math.hypot(p.x-x,1.5*(p.y-y))
-    const spot=homes.sort((a,b)=>score(a)-score(b)).find(p=>m.actors.every(a=>a.x!==p.x||a.y!==p.y))
+    // Both approaches afford a decision, even on a failed scouting roll.
+    // Keep the guard's normal detection range and choose a perch farther
+    // back or behind real cover. Opposed parties retain their own lanes.
+    const safe=p=>spec.ai!=='hostile'||exits.every(e=>
+      Math.hypot(p.x-e.x,(p.y-e.y)*1.32)>HEX.dx*(spec.reach+.1)||grid.trace(p,e,'sight'))
+    const spot=homes.sort((a,b)=>score(a)-score(b)).find(p=>safe(p)&&m.actors.every(a=>a.x!==p.x||a.y!==p.y))
     m.actors.push({id:card.id+'-'+i,role:card.title,x:spot.x,y:spot.y,dir:spot.x<1000?1:4,...spec})
   }
   m.range=card.family

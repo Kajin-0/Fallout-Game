@@ -15,7 +15,8 @@ function batch({id,n,index}){
   const baseline=duelSnapshot(),oldVisit=structuredClone(s.visit)
   const stats={id,n,down:0,observer:0,cleared:0,rounds:0,hp:0,xp:0,spent:0,dead:0,lootCaps:0,drugs:0,
     moves:0,ai:0,npcHits:0,dogBites:0,dogHits:0,shots:0,breaks:0,withdrawn:0,casualties:0,ap:0,party:0,
-    wall:0,stuck:0,overflow:0,turns:0,turnMs:0,worstMs:0,open:0,ended:0}
+    wall:0,stuck:0,overflow:0,turns:0,turnMs:0,worstMs:0,open:0,ended:0,sideB:0,youngSwipes:0,crits:0,allyDown:0,passiveDeaths:0,
+    usedRounds:0,roundsLeft:0,exits:0,carried:0,classes:{}}
   const time=performance.now()
   try{
     Math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
@@ -38,6 +39,7 @@ function batch({id,n,index}){
       if(geared){state.bag.jacket=1;wear(state,'jacket')}
       equip(state,'pistol',0);state.active=0
       Object.assign(weaponState('pistol'),{rounds:6,ammoType:'ammo',gunMode:0})
+      if(flip)stats.sideB++
       if(observe)stats.observer++
       else{
         for(const t of crew)if(!clash||s.sides.spec(t).side===side){t.hostile=true;t.watch=false}
@@ -50,7 +52,10 @@ function batch({id,n,index}){
         }
       }
       const injected=crew.reduce((n,t)=>n+(t.loot.shot||0),0)
-      let ticks=0,action,started=0,used=0
+      const group=observe?'watch':flip?'reverse':i%6===5?'party':geared?'jacket':'plain'
+      const sample=stats.classes[group]??={n:0,down:0,damage:0,rounds:0,spent:0,xp:0,loot:0}
+      sample.n++
+      let ticks=0,action,started=0
       const tally=()=>{
         if(!started)return
         const dt=performance.now()-started
@@ -82,6 +87,11 @@ function batch({id,n,index}){
           if(e&&['npcShoot','npcPunch'].includes(a.kind)){
             const mark=a.mark||player
             check(!z.trace(e,mark,a.kind==='npcShoot'?'shot':'interact'),'wall')
+            if(e.young){
+              check(!a.radSting&&e.apMax===6&&e.scale===.52&&e.xp===(clash?0:7),'juvenile registration')
+              stats.youngSwipes++
+            }
+            if(a.pending.critical)stats.crits++
             if(e.isDog){
               check(e.cell.near.includes(mark.cell),'nonadjacent bite')
               stats.dogBites++
@@ -89,8 +99,12 @@ function batch({id,n,index}){
             }
             if(a.mark?.isNpc&&a.pending.hit)stats.npcHits++
             stats.ai++
+            if(a.kind==='npcShoot')stats.usedRounds++
           }
-          if(a.kind==='pistol')stats.shots+=a.mode.shots
+          if(a.kind==='pistol'){
+            check(!z.trace(player,a.target,'shot'),'player fired into wall')
+            stats.shots+=a.mode.shots
+          }
         }
         const ap=c.enemyAP,turn=c.turn,who=c.activeEnemy
         if(gate18)roll18(gate18.last+150)
@@ -105,12 +119,25 @@ function batch({id,n,index}){
       check(ticks<2000,'stalled')
       check(new Set(crew.filter(t=>!t.dead).map(t=>g.at(t))).size===crew.filter(t=>!t.dead).length,'overlap')
       if(observe)check(state.xpEarned===oldXp&&state.hp===state.maxHP,'passive reward or damage')
+      if(observe)stats.passiveDeaths+=crew.filter(t=>t.dead).length
+      stats.exits+=crew.filter(t=>t.withdrawn&&!t.dead&&!civilians.has(t)).length
+      stats.roundsLeft+=crew.reduce((n,t)=>n+t.rounds,0)
+      stats.allyDown+=Number(!!state.companion?.downed)
       stats.dead+=crew.filter(t=>t.dead).length
       stats.breaks+=crew.filter(t=>t.breaking).length
       stats.withdrawn+=crew.filter(t=>t.withdrawn).length
       stats.casualties+=crew.filter(t=>t.dead&&civilians.has(t)).length
       stats.spent+=6-state.rounds
-      stats.drugs+=injected-crew.reduce((n,t)=>n+(t.loot.shot||0),0)
+      const drugs=injected-crew.reduce((n,t)=>n+(t.loot.shot||0),0)
+      stats.drugs+=drugs
+      check(drugs>=0,'manufactured healing')
+      sample.down+=Number(state.hp<=0)
+      sample.damage+=state.maxHP-Math.max(0,state.hp)
+      sample.rounds+=Math.min(c.round,6)
+      sample.spent+=6-state.rounds
+      sample.xp+=state.xpEarned-oldXp
+      sample.loot+=crew.filter(t=>t.dead).reduce((n,t)=>n+t.caps,0)
+      stats.carried+=crew.filter(t=>t.dead).reduce((n,t)=>n+Object.entries(t.loot).filter(([k,v])=>v&&goods[k]?.weapon?.capacity).length,0)
       stats.xp+=state.xpEarned-oldXp
       stats.lootCaps+=crew.filter(t=>t.dead).reduce((n,t)=>n+t.caps,0)
       stats.rounds+=Math.min(c.round,6);stats.hp+=state.hp

@@ -18,6 +18,10 @@ for(const a of variants){
   const scene=W.compile(m,reg),ends=m.trailEnds.map(p=>scene.at(W.hex(m,...p)))
   const slots=m.actors.map(p=>scene.at(p))
   assert.equal(new Set(slots).size,m.actors.length)
+  for(const actor of m.actors.filter(a=>a.ai==='hostile'))for(const end of ends){
+    const gap=Math.hypot(end.x-actor.x,(end.y-actor.y)*1.32)/84
+    assert(gap>actor.reach||scene.trace(actor,end,'sight')&&scene.trace(end,actor,'sight'),actor.id)
+  }
   for(const c of slots){
     assert(scene.cells.includes(c),m.id)
     for(const e of ends)assert(W.route(e,c)?.length>=3,m.id)
