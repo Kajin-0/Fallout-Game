@@ -39,6 +39,50 @@ if(process.argv[2]){
   const k=read('catalog'),catalog={...k,pieces:k.pieces.concat(read('survey/pieces'))}
   const reg=W.prototypes(catalog),original=W.prototypes(catalog,true)
   const live=edition(read('charter-'+k.charterHash),reg,read('survey/bound'))
+  const reviewed=catalog.pieces.filter(p=>p.frameFit)
+  const active=reviewed.filter(p=>!p.frameFit.control)
+  assert(active.length>0)
+  for(const raw of reviewed){
+    const p=reg.get(raw.id),ref=p.frameFit
+    const alias=reg.get(ref.alias)
+    assert.equal(alias.projectArt,ref.frm)
+    assert.deepEqual(alias.registration,[p.id,ref.align])
+    assert(p.calibration&&!p.fitIssue,p.id)
+    if(ref.control)continue
+    const q=original.get(p.id)
+    assert.equal(q.art,alias.art)
+    const at={x:531,y:430,proto:p.id}
+    const bed=W.describe(at,reg,{}),ink=W.describe(at,original,{})
+    for(const i of [0,1]){
+      const span=i?'h':'w',k=i?'y':'x'
+      const width=(b,dim,size)=>(b[i+2]-b[i])*dim/size[i]
+      const ratio=width(ref.bounds,bed.rect[span],ref.pixels)/width(ref.visible,ink.rect[span],ref.size)
+      assert(Math.abs(ratio-1)<=.05,p.id+' check margins of '+span)
+      near(bed.rect[k]+bed.pivot[i]*bed.rect[span],at[k])
+      near(ink.rect[k]+ink.pivot[i]*ink.rect[span],at[k])
+    }
+    assert.deepEqual(bed.shapes,ink.shapes)
+  }
+  const {pinMargin}=await import('./clearance.mjs')
+  const meter=live.maps.find(m=>m.id==='meter')
+  const entry=id=>W.describe(meter.objects.find(o=>o.id===id),reg,meter)
+  const showers=['bath-first','bath-second'].map(entry)
+  for(const [i,en] of showers.entries()){
+    const surrounding=meter.objects.filter(o=>reg.get(o.proto).layer==='walls'||o.id==='bath-shelf')
+    for(const other of [...showers.slice(i+1),...surrounding.map(o=>entry(o.id))]){
+      for(const u of en.shapes)for(const v of other.shapes)assert(pinMargin(u,v)>=0,other.o.id)
+    }
+  }
+  assert(entry('freight-crate').rect.w<entry('freight-crate').p.width)
+  assert(entry('bath-shelf').rect.h>160)
+  for(const m of live.maps)for(const o of m.objects){
+    if(o.proto==='crt'&&['at-console','at-maint-terminal'].includes(o.id)){
+      assert.equal(o.scale,2)
+      near(W.describe(o,reg,m).rect.w,96)
+    }
+    if(o.proto==='link-rack'||o.proto==='truck')
+      assert.deepEqual(W.describe(o,reg,m).rect,W.describe(o,original,m).rect)
+  }
   const found=[]
   for(const m of live.maps)for(const o of m.objects)if(o.proto==='shower'){
     found.push(m.id+'/'+o.id)
@@ -51,7 +95,6 @@ if(process.argv[2]){
   }
   assert.deepEqual(found.sort(),['lost-plunge/bath-stall','meter/bath-first','meter/bath-second','towelling/stand'])
 }
-console.log('Frame, pin, inverse, registration, overrides, modes and lattice checks passed')
 
 const ink=registered(p,true)
 assert.equal(registered(ink,true).art,'ink')
@@ -67,3 +110,4 @@ assert(warn({scale:2,scaleFromFrame:true}).includes('FRAME_SCALE'))
 assert(warn({pivot:[.1,.5]}).includes('EDITED_PIN'))
 assert(warn({scaleFromFrame:true},t).includes('MISSING_FRAME'))
 assert(warn({},registered({...p,art:'new'})).includes('STALE_REFERENCE'))
+console.log('Frame, pin, inverse, registration, overrides, modes and lattice checks passed')

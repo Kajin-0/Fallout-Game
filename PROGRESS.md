@@ -3,6 +3,16 @@
 Updated 2026-12-29 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+**LD07 · Scale pending visual review.** Reviewed static sheet registrations
+now drive the brush, playtest and campaign. In the staged edition 39 variants
+changed 454 placements, including four BATH09 showers. Existing manual
+sizes, vehicle controls, survey joins and both local CRT corrections remain.
+Recheck occupied clearances in play. Many screened frames still need
+mounting or assembly evidence. See [contact](servants/mapper/BUILDING-PLACES.md#size-and-contact-in-mapper)
+and the [private kit procedure](servants/tools/map_sheets/README.md#static-frame-registration).
+Run `node servants/mapper/test-frame-fit.mjs KIT` on a registered kit.
+The older whole-edition steri-bin / pot-stove discrepancy remains open.
+
 **LD06 · Fittings pending visual review.** The native edition ends the bath
 screen before lost property, registers both COMP3 workstations, clears false
 machine assemblies and restores work surfaces. Mapper shows frame guidance,
