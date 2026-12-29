@@ -5,6 +5,13 @@ const {boot}=require('./checks.cjs'),{entry,studio}=require('./settlement_driver
 boot(async ctx=>{
   const {assert,pass}=ctx,{site,read,resume}=await studio(ctx)
   const io=await site('meter','gecko'),f=io.f
+  // Unknown legacy kinds must not opt out of the current presenter.
+  // No field or story state is written by this API compatibility fixture.
+  for(const kind of [undefined,'','legacy']){
+    await f.evaluate(kind=>mapperSession.api.show('Fixture','Inspection','Object',[['Back',()=>mapperSession.api.hide()]],kind),kind)
+    assert.equal(await f.locator('.th-stage .choices').count(),1)
+    await io.press('Escape');await io.idle()
+  }
   await io.use('g-beth')
   assert.equal(await f.locator('.th-stage .choices').count(),1)
   await io.press('Escape');await io.idle()

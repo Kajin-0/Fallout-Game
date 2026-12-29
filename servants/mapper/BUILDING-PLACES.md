@@ -80,3 +80,9 @@ scale on a fitted default uses the registered frame and still changes
 the footprint. A displaced contact, missing frame or possible second
 conversion merits review before reuse. Check both modes and both
 approaches in play, including roof changes and adjacent fixtures.
+
+### Fitted objects and moving lids
+
+- Keep static depth independent of the walker. Test the side of a sloping wall at each actor's feet. If two surfaces overlap in projection, use a directed `behind` relationship only after checking which side is physically in front. Walk both ways and watch the sill through the cutaway.
+- Use an explicit `staff-door-u` leaf on the native two-bay `frame` to opt into the wooden hinge. The locker strip is for an interactive `green-locker` container only. Decorative cabinets should stay still. Install private strips with `python servants/mapper/survey/door_frames.py MASTER.DAT KIT` on a disposable survey kit before final inventory. The logical door state and the container contents remain authoritative.
+- Route in-world choices through `show` or the field adapter. An untyped call is a silent examination, `dialogue` is for conversations and `system` is reserved for menus or custom controls. Keep inventory, barter, end slides and save screens separate. Exercise `qa_baths.cjs` against the installed campaign, including interrupted transfers and reload.

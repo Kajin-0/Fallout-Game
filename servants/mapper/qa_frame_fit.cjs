@@ -17,6 +17,8 @@ require('./checks.cjs').boot(async({p,engine,assert,snap,pass})=>{
     await click('[data-proto="'+id+'"]')
     await p.waitForFunction(()=>document.querySelector('#info img')?.naturalWidth>0)
   }
+  await choose('arrow1','way-board')
+  assert.match(await p.innerText('#info'),/Contact/)
   await choose('bath09','shower')
   assert.match(await p.innerText('#info'),/132 × 208/)
   await point(728,598)

@@ -3,6 +3,18 @@
 Updated 2026-12-29 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+**LD08 · Awaiting visual review.** Meter Row now uses a full opening and
+a swinging leaf. The screen stays behind the trays. The outside drums
+clear the return and the cart. Interactive lockers use the supplied hinge
+keys and the current choice frame. Untyped object prompts share that
+presenter. Dedicated panels remain separate. See [building guidance](servants/mapper/BUILDING-PLACES.md#fitted-objects-and-moving-lids).
+
+Of 257 previously unresolved types, 142 now change size or contact across
+1,758 placements. Twelve retain intentional settings and 103 need further
+evidence, including unverified pipe endpoints and changed subjects. Check
+the lever beside the stock carousel before altering the fitted cart. The
+existing whole-edition comparison still reports steri-bin versus pot-stove.
+
 **LD07 · Scale pending visual review.** Reviewed static sheet registrations
 now drive the brush, playtest and campaign. In the staged edition 39 variants
 changed 454 placements, including four BATH09 showers. Existing manual

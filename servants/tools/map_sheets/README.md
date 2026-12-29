@@ -88,3 +88,16 @@ stage if verification fails. Keep all inputs, output art and receipts private.
 The partial braced and scrap composites retain their previous editor paint.
 Exact matching survey sections can still use the reviewed images. Preserve
 the original-art toggle and test both render paths after staging.
+
+### Placement contacts
+
+Use the signed FRM pin for a free original frame. An authored recess may
+locate the centre of a drain or the socket of a lamp instead of its remote
+hex. In that case include an optional `mount` with a measured `contact`
+pair in original frame pixels and a `reason` in the private frame review.
+Both paint and original use the same point. Preserve `offset` and `pin`
+for the underlying survey. Keep old dimensions for a proven fixed-pitch
+instance by including `seats` entries with `id`, `x`, `y` and `reason`.
+A different position, new ID or explicit frame edit releases the exception.
+Inspect marker priority as well as walkability. Run the Charter look audit,
+the frame-fit test and the installed brush and bath checks before delivery.

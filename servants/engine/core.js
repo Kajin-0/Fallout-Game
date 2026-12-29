@@ -267,13 +267,19 @@ function mountDialogue2274(name, choices, {thId, thMedia, npcText, interaction, 
 }
 
 // Carry conversation history only through an actual synchronous reply.
+const dedicatedPanels2274 = new Set([
+  'system','record','charselect2274','effects','ending','defeatPanel','closing06',
+  'pip21','barter21','save21','traits22','perks22','skilldex','loot-inspect',
+  'targeting','compare','wardrobe'
+]);
 let replyHistory2274 = null;
 function show(eyebrow,title,copy,choices=[],extra='',type='',back=null,head={}){
   stopTalkingHead2274();
   // Untyped choices and old empty-kind adapters are object interactions.
   // Menus, custom controls, inventory and other dedicated panels opt out
   // explicitly. There is only one choice presenter for the campaign.
-  const interaction = !type.trim() || type === 'interaction';
+  const kind = (type || '').trim().split(/\s+/)[0];
+  const interaction = kind !== 'dialogue' && !dedicatedPanels2274.has(kind);
   if (interaction) {
     type = 'dialogue interaction';
     head = {...head, interaction:true};
