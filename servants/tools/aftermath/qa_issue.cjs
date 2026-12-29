@@ -66,4 +66,53 @@ boot(async({p,assert,pass})=>{
  })
  assert.deepEqual(checks,[126,0])
  pass('Held pose, 18 native gesture keys, interaction poses and same-actor fallback in six directions')
+ // Place a durable opponent on each neighboring hex in a disposable game.
+ // Use the real attack dispatcher, combat clock and unit renderer.
+ const result=await d.ev(()=>{
+  const old=castMotion.hero,rows=[]
+  let seen
+  castMotion.hero=function(...args){seen=old(...args);return seen}
+  const snap=()=>{seen=null;unit(player,false);return [seen?.pose,seen?.key,seen?.d]}
+  const home=cells.find(e=>e.near.length===6&&e.near.every(n=>!traceChannel(e,n,'shot'))&&Math.hypot(e.x-player.x,e.y-player.y)<360)
+  if(!home)throw Error('no hex')
+  Object.assign(player,{x:home.x,y:home.y,cell:home})
+  const random=Math.random
+  Math.random=()=>.27
+  for(let i=0;i<6;i++){
+   initCombat()
+   const c=state.combat,opp=c.foe,t=home.near.find(n=>toward(n.x-home.x,n.y-home.y)===i)
+   Object.assign(opp,{cell:t,x:t.x,y:t.y,engaged:true,hp:100,maxHP:100})
+   Object.assign(player,{dir:i<3?1:-1,row:i<3?i-1:4-i})
+   state.active=0
+   state.profile={...state.profile,level:1,unarmed:140,skills:{...state.profile.skills,unarmed:140}}
+   const peace=snap()
+   const idlePage=seen.page,idleLayers=JSON.stringify(seen.layers)
+   const rest=()=>{
+    const pose=snap()
+    if(seen.page!==idlePage||JSON.stringify(seen.layers)!==idleLayers||seen.source?.[0]!==133)
+     throw Error('Changed female idle artwork in direction '+i)
+    return pose
+   }
+   if(!startCombat(false,opp))throw Error('start '+i)
+   const ready=rest()
+   attackTarget(false,opp)
+   const keys=new Set()
+   for(let n=0;n<100&&(c.queue||c.action);n++){
+    const [name,key,dir]=snap()
+    if(name==='free/Punch'&&dir===i)keys.add(key)
+    battleTick(.02)
+   }
+   rows.push({i,peace,ready,keys:[...keys],after:rest(),active:c.active,done:!c.action,hp:opp.hp})
+  }
+  Math.random=random
+  castMotion.hero=old
+  return rows
+ })
+
+ for(const row of result){
+  for(const name of ['peace','ready','after'])assert.deepEqual(row[name],['free/Idle',0,row.i])
+  assert(row.active&&row.done&&row.hp<100)
+  assert.deepEqual(row.keys,[0,1,2,3,4,5,6,7,8])
+ }
+ pass('All nine punch keys and matching unarmed rest before, during and after each strike',result.map(r=>r.i))
 },'frontier.html?m01=1')

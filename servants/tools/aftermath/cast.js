@@ -475,11 +475,6 @@ function registeredCast(data){
   }
   if(typeof raw==='string'&&raw.startsWith('@free/Survey:'))
    return cellAt('free/Survey',Number(raw.split(':')[1]));
-  if(c.active&&f==='free'){
-   const guard=cellAt('free/Punch');
-   if(guard)guard.pose='free/Ready';
-   return guard;
-  }
   return rest();
  }
 
