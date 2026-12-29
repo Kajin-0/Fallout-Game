@@ -17,6 +17,18 @@ APP = ('servants/engine/core.js', 'servants/engine/modules.js',
        'servants/mapper/frontier/bridge.mjs', 'servants/mapper/frontier/charter/admissions.mjs', PACK)
 
 
+# The merged campaign and the handoff code in core/bridge must agree on
+# the exit API. All paths are relative to the private C01 installation.
+NEW_GRID = 'servants/mapper/borders.mjs'
+EXITS = (
+    'servants/data/dialogs.js', 'servants/engine/world_scroll.js', NEW_GRID,
+    'servants/mapper/frontier/districts/municipal.mjs',
+    'servants/mapper/frontier/main.mjs', 'servants/mapper/frontier/stops.mjs',
+    'servants/mapper/zone.mjs', 'servants/mapper/session.mjs',
+    'servants/mapper/runtime.js', 'servants/mapper/survey/camera.mjs',
+)
+
+
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -43,13 +55,26 @@ def overlay(source, stage, prior, current, fits):
 
     inv, installed = read(source), read(stage)
     edits = {}
-    for path in APP:
-        if not (stage / path).resolve().is_relative_to(stage.resolve()):
+
+    def check(path, new=False):
+        target = stage / path
+        if target.is_symlink() or not target.resolve().is_relative_to(stage.resolve()):
             raise ValueError(path)
+        if new and path not in installed and not target.exists():
+            return
+        if not target.is_file() or digest(target.read_bytes()) != installed.get(path):
+            raise ValueError('Unexpected installed file: ' + path)
+
+    for path in (*APP, *EXITS):
+        check(path, path == NEW_GRID)
+        if path == NEW_GRID:
+            edits[path] = (ROOT / path).read_bytes()
+            installed[path] = digest(edits[path])
+            continue
         before = source / path
         code = before.read_bytes()
-        if digest(code) != inv[path] or digest((stage / path).read_bytes()) != installed[path]:
-            raise ValueError('Unexpected installed file: ' + path)
+        if digest(code) != inv[path]:
+            raise ValueError('Unexpected source file: ' + path)
         base = original(path)
         public = (ROOT / path).read_bytes()
         if public != base:
@@ -77,7 +102,8 @@ def overlay(source, stage, prior, current, fits):
                         raise ValueError(name)
                     rel = 'servants/' + info['src']
                     data = (fits / name).read_bytes()
-                    if digest(data) != info['sha256'] or not (stage / rel).resolve().is_relative_to(stage.resolve()):
+                    check(rel, new=True)
+                    if digest(data) != info['sha256']:
                         raise ValueError(name)
                     edits[rel] = data
                     installed[rel] = digest(data)

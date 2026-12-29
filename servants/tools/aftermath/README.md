@@ -83,15 +83,17 @@ shadows and all contacts stay on the native character. Power armor is a
 sealed chassis. Support motion is derived from the female boot samples.
 
 Run `python3 claimant_overlay.py INSTALL STAGE A03 A04 FITS` in
-the source checkout. It preserves the packed runtime and refreshes the
-inventory. Run the staged WorldMapper verification and
-`qa_intake_switching.cjs` on its campaign URL.
+the source checkout. Use a separate copy of the original C01 install
+as STAGE. This step includes the merged X01 traversal modules, preserves
+the packed runtime and refreshes the inventory. Run the staged WorldMapper
+verification and `qa_intake_switching.cjs` on its campaign URL.
 The profile stores sex. A missing value keeps the legacy male appearance.
 The workwear resident and primitive actor are separate registrations.
 
 On the packed stage run `qa_claimant_intake.cjs` with the Mapper URL
-to exercise restart and return. Like the other district checks, set
-`GATE_PROOF` outside the checkout. Run `qa_claimant.cjs` against the
+to exercise restart and return. Run `qa_claimant_reload.cjs` on the
+same URL for the staged empty, paid and full magazine cases. Like the
+other district checks, set `GATE_PROOF` outside the checkout. Run `qa_claimant.cjs` against the
 root index with a private output directory, first without a control,
 then with that first run's control.json as the third argument. Pass
 `- fitted` then `control.json fitted` for the armor and flash series.
