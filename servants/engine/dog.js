@@ -196,6 +196,10 @@ const yardDog = (() => {
     return frames[clip]?.[key]?.[d]||frames.idle[0][d]||frames.idle[0][1];
   }
   function silhouette(g,ax,ay,d=here()){
+    if(d?.roadDog&&!reduced&&window.roadModels?.draw(d,'bite',0,scale()/dogAtlas.ppm,
+       256+d.x-ax,350+d.y-ay,g,state.combat.action,true))return;
+    if(d?.roadDog&&window.roadModels?.response?.(d,scale()/dogAtlas.ppm,
+       256+d.x-ax,350+d.y-ay,g,state.combat.action,reduced,roadImpact.rear,true))return;
     if(d?.roadDog&&window.sheetCast?.uses(d)&&sheetCast.draw(d,256+d.x-ax,350+d.y-ay,g))return;
     const [clip,key,x,y]=sample(d), k=scale()/dogAtlas.ppm;
     const pose=window.fieldMotion?.dogRest?.(d)||window.poseResponses?.frame('Dog',d);
@@ -230,6 +234,8 @@ const yardDog = (() => {
     const draw=([u,v,w,h,ox,oy],k)=>combatPages.blit(ctx,pose?.page||sheet,u,v,w,h,x-ox*k,y-oy*k,w*k,h*k);
     list.push({y,actor:d.roadDog?d:undefined,draw:()=>{
       if(d.roadDog&&!reduced&&window.roadModels?.draw(d,'bite',0,scale()/dogAtlas.ppm,x,y,ctx,state.combat.action))return;
+      if(d.roadDog&&window.roadModels?.response?.(d,scale()/dogAtlas.ppm,
+         x,y,ctx,state.combat.action,reduced,roadImpact.rear))return;
       if(d.roadDog&&window.sheetCast?.uses(d)&&sheetCast.draw(d,x,y,ctx))return;
       const k=scale()/dogAtlas.ppm;
       if(d.dead&&pose?.pose==='Back'&&window.fieldMotion?.den){

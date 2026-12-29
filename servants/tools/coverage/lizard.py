@@ -10,7 +10,6 @@ from gecko import Gecko
 from gecko_motion import Body,script,rot
 from native_export import axes,save
 from city_study import camera
-from quadruped import frame,stain,publish
 from segment_audit import gecko_parts
 
 CUES={'Dodge':(4,16,62),'Hit':(5,8,71),'Hit2':(6,8,71),'Forward':(11,3,97),
@@ -125,6 +124,7 @@ class Sequence(Body):
 
 
 def produce(root,out,controls,select,pilot):
+    from quadruped import frame,stain,publish
     q=Gecko(root.parent)
     q.neutral()
     check,pairs=gecko_parts(q)

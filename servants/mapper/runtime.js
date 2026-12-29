@@ -687,7 +687,7 @@
     const old=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID];
     const crew=zone.mapper.scene.map.actors||[];
     let landed, models;
-    if(window.roadModels||crew.some(t=>t.skin==='Gecko'||t.skin==='Dog')){
+    if(window.roadModels||crew.some(t=>t.skin==='Gecko'||t.skin==='Dog'||t.skin==='Rat')){
       if(!window.roadModels)window.roadModels=(await import('./road_models.mjs')).roadPages();
       models=window.roadModels.prepare(crew,true);
     }

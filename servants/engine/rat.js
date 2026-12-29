@@ -50,6 +50,8 @@ const rats = (() => {
       combatPages.blit(g,pose?.page||sheet,u,v,w,h,x-ox*k,y-oy*k,w*k,h*k);
     }
     const k=scale();
+    if(t.prone&&!t.dead&&window.roadModels?.response?.(t,k,x,y,g,state.combat.action,
+       reduced,roadImpact.rear,g!==ctx))return;
     if(t.dead&&window.fieldMotion?.ratEnding?.(g,t,d,x,y,k))return;
     if(g===ctx){
       if(t.dead&&(t.fallT??1)>.32){

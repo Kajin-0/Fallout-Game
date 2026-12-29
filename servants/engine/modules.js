@@ -3626,7 +3626,7 @@ const roadImpact=(()=>{
   }
   function settle(t,source){
     maleMotion.settle(t,source);
-    if(!paired.has(t.skin)||t.prone||t.ko>0||t.downed||t.death)return;
+    if((!paired.has(t.skin)&&!t.roadDog)||t.prone||t.ko>0||t.downed||t.death)return;
     t.downDir=t.dir??2;
     t.faceDown=behind(t,source);
   }
@@ -5725,6 +5725,11 @@ function districtPose31(t,row){
       return pose(a.radSting?'strike':'dodge',adultAttack31(a,a.radSting));
     }
     return pose('strike',3);
+  }
+  if(!reduced&&a?.mark===t&&a.kind==='npcPunch'&&!t.hitT&&
+     a.pending?.hit===false&&!a.pending.fumble&&!a.result?.blocked){
+    const age=a.t-a.wind;
+    if(age>=-.145&&age<.285)return pose('dodge',adultDuck31(age));
   }
   if(!reduced&&a?.target===t&&(unarmed(a.kind)||a.kind==='pistol')){
     const age=a.t-a.wind,outcome=a.result||a.pending;
