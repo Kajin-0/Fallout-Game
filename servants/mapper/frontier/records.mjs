@@ -1,3 +1,5 @@
+import {beforeStreets} from '../survey/neighbourhoods.mjs'
+import {relocateField} from '../survey/addresses.mjs'
 import {broker,company} from './charter/march.mjs'
 import {earlier} from '../survey/edition.mjs'
 import {transpose,oldRules} from '../survey/transpose.mjs'
@@ -187,7 +189,18 @@ export function slotsFor(root,reg,rules,store,scope='release'){
       transpose(record,stock,root,reg)
       adoptSurvey(record.road,root)
     }
-    const r=validate(record,root,reg,rules)
+    let r
+    try{
+      r=validate(record,root,reg,rules)
+    }catch(error){
+      if(!root.m01||record.streetPlan!==undefined||!record.field||!reg)throw error
+      const changed=root.maps.filter(m=>beforeStreets(m)!==m&&record.field.visit?.regions?.[m.id])
+      if(!changed.length)throw error
+      validate(record,{...root,maps:root.maps.map(beforeStreets)},reg,rules)
+      for(const m of changed)relocateField(record.field,m,reg)
+      r=validate(record,root,reg,rules)
+    }
+    if(root.m01)r.streetPlan=1
     if(root.charter===1){
       r.charter=1
       if(r.state.history)r.state.history=r.state.history.map(printedHistory)
@@ -224,7 +237,7 @@ export function capture(live,prior,field,now=Date.now()){
   }
   state.npcCombat=retain(state.npcCombat,(k,t)=>!t.zoneId?.startsWith('mapper-'))
   if(state.merchants)state.merchants=retain(state.merchants,k=>!k.startsWith('stall-'))
-  return {...prior,updated:now,city:field?prior.city:spatial(v),state,field:region}
+  return {...prior,...(prior.m01?{streetPlan:1}:{}),updated:now,city:field?prior.city:spatial(v),state,field:region}
 }
 export function importField(text,dry,root,reg,seed,district){
   const saved=decodeSave(text,dry,reg)

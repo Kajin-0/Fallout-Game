@@ -1,10 +1,11 @@
+import {wards} from './ward-streets.mjs'
 import {works} from './works-yard.mjs'
 import {streetPlan} from './street-plan.mjs'
 
 // Turn off the old fork at the meter, not through the steam works.
 // A worn haul road bends south of the tap. Continuous dry walking edge
 // on the north side, with a separate loading bay behind the weigh office.
-function meter({pad,rows,yard,wing,remove,move,run}){
+function meter({parts,pad,rows,yard,wing,remove,move,run}){
   yard('loam')
   rows(9,'settled',[-7,4],[-8,6],[-9,16],[-13,18],[-18,26],[-18,26],[-18,26],[-18,26],[-10,23],[-8,17],[-6,11],[-5,9])
   rows(12,'worn-pack-road',[-7,2],[-14,9],[-20,25],[-20,25],[-6,25],[2,11],[3,8])
@@ -48,6 +49,9 @@ function meter({pad,rows,yard,wing,remove,move,run}){
   run('dock-toe',14,11,'tin','freight',true)
   remove('mains crown freight-stove rope branch-two ruin rag')
   move('priors',14.4,7.8)
+  // The loose hose end was underneath the tanker hit polygon. Bring
+  // only that inspection print out to the spill on its near side.
+  Object.assign(parts.get('thread'),{x:1962,y:1292})
   run('stock',6,6,'link-u')
   run('seal',6,6,'link-v')
   // A return rail keeps the tanker turn distinct from the sleeping door.
@@ -182,10 +186,13 @@ function lookout({pad,run,remove}){
   remove('lead')
 }
 
-const plans={...works,meter,harp,minutes,dressings,school,lookout}
+const plans={...wards,...works,meter,harp,minutes,dressings,school,lookout}
+const former=new WeakMap()
+export const beforeStreets=m=>former.get(m)||m
 export function neighbourhood(m,reg){
   if(m.survey||!Object.hasOwn(plans,m.id))return m
   const b=streetPlan(m,reg)
   plans[m.id](b)
+  if(!m.district)former.set(b.m,m)
   return b.m
 }
