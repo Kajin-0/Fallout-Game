@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 import zipfile
 from complete import (BASE, HERE, ROOT, SUMS, INDEX, archived, build_states, digest, dos,
                       inventory, launcher, require, source)
@@ -13,6 +14,46 @@ START = "a9cdbd6d174ed341cfc3b77e8da812d79aea735d"
 PRIOR = "28935b029e53de0bc69b28138a9ec2ea69aa8ff9"
 C = "0bb1aca644479d74bfba98874296d52b732f4f64561e4b4c734c6257fd4b33e3"
 D = "b479308324cdbe067db4df77a5d988a6f0ef0b97b359e5bda7f91dd815ffa8f2"
+
+
+E = "a75fb47f994df0fc0b4a68ed28eaf672baec227fcc9b66f37dcaeceef83ac1cf"
+OPENING = "ea1855c6ef87fee32dc87324cd1952300dd8034b"
+
+
+def git(*args):
+    return subprocess.check_output(['git', '-C', ROOT, *args]).decode().strip()
+
+
+def overlay(survey, prior, rev):
+    """Apply only the public source delta to the installed private release."""
+    git('merge-base', '--is-ancestor', START, rev)
+    delta = dict(prior)
+    rows = inventory(delta[SUMS])
+    changed = git('diff', '--name-only', START, rev, '--', 'servants/engine', 'servants/mapper')
+    for f in changed.splitlines():
+        if not f.endswith(('.js', '.mjs')) or Path(f).name.startswith(('test_', 'test-')):
+            continue
+        require(re.fullmatch(r'servants/(engine/(modules|core|male|identity|world_scroll|rat|dog)\.js|mapper/(runtime\.js|'
+                             r'(frontier/((charter|districts)/)?)?[a-z_]+\.mjs))', f), f)
+        data = source(rev, f)
+        if f in rows:
+            require(digest((survey / f).read_bytes()) == rows[f], f)
+            old = source(START, f)
+            if rows[f] != digest(old):
+                # Includes private SFX, animation registries and the shipped survey.
+                # Reject conflicts instead of choosing either entire file.
+                with tempfile.TemporaryDirectory() as folder:
+                    a, b = Path(folder) / 'old', Path(folder) / 'new'
+                    a.write_bytes(old)
+                    b.write_bytes(data)
+                    data = subprocess.check_output(['git', 'merge-file', '-p', survey / f, a, b])
+        else:
+            require(f in {'servants/mapper/' + p + '.mjs' for p in
+                          ('frontier/districts/arrivals', 'frontier/range', 'crossfire', 'road_tactics')}, f)
+        delta[f] = data
+        rows[f] = digest(data)
+    delta[SUMS] = ''.join(f'{rows[f]}  {f}\n' for f in sorted(rows)).encode()
+    return delta
 
 
 def history(base, first, second, receipt, survey):
@@ -41,39 +82,18 @@ def history(base, first, second, receipt, survey):
     versions = [{SUMS: (base / SUMS).read_bytes()}, archived(first, 'P02A')[0],
                 archived(second, 'P02B')[0], annex, *overlays]
     names = [s['name'] for s in plan['states']] + ['VC01-P02C', 'VC01-P02D']
-    return plan['verifiers'], dict(zip(names, versions))
+    opening = overlay(survey, overlays[-1], OPENING)
+    require(digest(opening[SUMS]) == E, 'Expected verified P02E including Charter')
+    return plan['verifiers'], {**dict(zip(names, versions)), 'VC01-P02E': opening}
 
 
 def build(base, first, second, receipt, survey, directory):
     require(not directory.is_relative_to(ROOT), "Use a private output directory")
     verifiers, versions = history(base, first, second, receipt, survey)
-    def git(*args):
-        return subprocess.check_output(['git', '-C', ROOT, *args]).decode().strip()
     rev = git('rev-parse', 'HEAD')
-    git('merge-base', '--is-ancestor', START, rev)
-    delta = dict(versions['VC01-P02D'])
+    git('merge-base', '--is-ancestor', OPENING, rev)
+    delta = overlay(survey, versions['VC01-P02D'], rev)
     rows = inventory(delta[SUMS])
-    changed = git('diff', '--name-only', START, rev, '--', 'servants/engine', 'servants/mapper').splitlines()
-    for f in sorted(set(changed) | {'servants/mapper/frontier/records.mjs'}):
-        if not f.endswith(('.js', '.mjs')) or Path(f).name.startswith('test_'):
-            continue
-        require(re.fullmatch(r'servants/(engine/(modules|male|rat|dog)\.js|mapper/(runtime\.js|'
-                             r'(frontier/(charter/)?)?[a-z_]+\.mjs))', f), f)
-        # The install owns the registered action pages after the source prefix.
-        # Do not replace those pages with a bare development renderer.
-        if f == "servants/engine/male.js":
-            data = (survey / f).read_bytes()
-            prefix = source(START, f)
-            require(digest(data) == rows[f] and data.startswith(prefix), f)
-            delta[f] = source(rev, f) + data[len(prefix):]
-            rows[f] = digest(delta[f])
-            continue
-        old = BASE if f in ("servants/mapper/frontier/records.mjs", "servants/mapper/frontier/main.mjs", "servants/mapper/frontier/explore.mjs") else START
-        require(rows.get(f) == digest(source(old, f)) if f in rows else
-                Path(f).name in ('range.mjs', 'crossfire.mjs', 'road_tactics.mjs'), f)
-        delta[f] = source(rev, f)
-        rows[f] = digest(delta[f])
-    delta[SUMS] = ''.join(f'{rows[f]}  {f}\n' for f in sorted(rows)).encode()
     paths = sorted(delta.keys() - {SUMS}) + [SUMS]
     payload = {p: digest(delta[p]) for p in paths}
     plan = dict(target=payload[SUMS], verifiers=verifiers, states=[], payload=payload)
@@ -96,11 +116,11 @@ def build(base, first, second, receipt, survey, directory):
     steps = instructions[instructions.index('1. Close'):instructions.index('Corrected M01 and P02A')]
     files['Instructions.txt'] = dos(
         'C01 Complete | Offline Windows update for corrected M01\n\n'
-        'Includes VC01-P02A through P02D, Annex, Charter dialogue and C01.\n'
+        'Includes VC01-P02A through P02E, Annex, Charter dialogue and C01.\n'
         'Use this update alone. Do not run older patches afterward.\n\n' +
         steps.replace('VC01-P02B-Complete', TITLE) +
         'Supported starting versions include corrected M01, P02A, P02B with or\n'
-        'without Annex, P02C and P02D. A repeat install verifies C01.\n\n' +
+        'without Annex, P02C, P02D and P02E. A repeat install verifies C01.\n\n' +
         instructions[instructions.index('To undo this update'):])
     files['Version.txt'] = dos(f"{TITLE}\nApplication {rev}\nBase {BASE}\nInventory SHA256 {plan['target']}\n")
     files['Checksums.txt'] = dos(''.join(f'{digest(files[f])}  {f}\n' for f in sorted(files)))
