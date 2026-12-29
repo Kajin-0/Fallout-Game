@@ -48,6 +48,71 @@ def script(code, rel, marker, end):
     return code[:start] + source[source.index(marker):].strip() + '\n\n' + code[stop:]
 
 
+REUSE = {'Walk':(1,8,'588e1f7fa35fc23f4b1fe2b882e9a0a0b29fd56244491ee925ac89fab735751d'),
+         'Punch':(8,9,'de5bc23728aa4bbe0325ba25553b7c17d4c02adb2c04cf3aee8b8f8317aff238')}
+ACTIONS = {'Run':(11,10),'Throw':(10,11),'Kick':(9,16),'Pickup':(3,9),'Use':(4,12),
+           'Hit1':(6,5),'Hit2':(7,6),'Dodge':(5,8)}
+BLUE = 'c8cb324e1ea2fd3eb254cfc0f3bfe56c80eb710a940b6248264518edfb568735'
+
+
+def registry(base, output, original, edits):
+    from issue_sheets import SHEETS
+    def atlas(name, digest):
+        if Path(name).name!=name:
+            raise ValueError('Expected one page')
+        rel='art/takes/VaultFemale/'+name
+        if 'servants/'+rel not in edits:
+            blob=(output/name).read_bytes()
+            if sha(blob)!=digest:
+                raise ValueError('Unverified '+name)
+            edits['servants/'+rel]=blob
+        return rel
+
+    outfitted={}
+    refs=json.loads((output/'refs.json').read_bytes())
+    for sid,(skin,_) in SHEETS.items():
+        takes=outfitted[skin]={}
+        for key,strip in refs[skin].items():
+            if strip['source'][0]!=sid or any(len(row)!=6 for row in strip['frames']):
+                raise ValueError((sid,skin,key))
+            takes[key]=dict(src=atlas(strip['file'],strip['sha256']),size=strip['size'],
+                            frames=strip['frames'],source=strip['source'],views=strip['directions'],
+                            unfinished=True,ending=key.startswith('body/'))
+        if skin!='Vault':
+            survey=takes['free/Survey']
+            survey['ms']=[115]*len(survey['frames'])
+            takes['free/Idle']=dict(survey,frames=survey['frames'][:1])
+        for key,strip in refs[skin].items():
+            if 'release' in strip:
+                takes[key]['point']=[strip['release']]*len(strip['frames'])
+            if 'muzzle' in strip:
+                group=key.split('/')[0]
+                for action in ('Single','Burst','Flame','Launch'):
+                    shot=takes.get(group+'/'+action)
+                    if shot:
+                        shot['point']=[strip['muzzle']]*len(shot['frames'])
+    suit=outfitted.pop('Vault')
+    for name,(block,n,digest) in REUSE.items():
+        key='free/'+name
+        old=original[key]
+        if sha((base/'servants'/old['src']).read_bytes())!=digest or len(old['frames'])!=n:
+            raise ValueError('Expected verified independent '+name)
+        suit[key]=dict(old,source=[133,block])
+    for name,(block,n) in dict(ACTIONS,Survey=(0,18)).items():
+        stem='issue' if not block else 'issue-'+name.lower()
+        page=json.loads((output/(stem+'.json')).read_bytes())
+        if page['albedo']!=BLUE or len(page['frames'])!=n or page.get('reference',[133,0])!=[133,block]:
+            raise ValueError('Unexpected model or reference for '+name)
+        atlas(page['atlas']['file'],page['atlas']['sha256'])
+        if block:
+            suit['free/'+name]=dict(model(page),source=[133,block])
+        else:
+            for key,take in gesture(page).items():
+                suit[key]=dict(take,source=[133,0])
+    return suit,outfitted
+
+
+
 def install(base, stage, output):
     if base.resolve()==stage.resolve() or stage.is_symlink():
         raise ValueError('Use an independent staging copy')
@@ -61,14 +126,8 @@ def install(base, stage, output):
     data, length = json.JSONDecoder().raw_decode(text[start:])
     if not data['cast'][ACTOR]['free/Idle']['src'].endswith('free-Idle-7c1969868465.webp'):
         raise ValueError('Expected A05 as the input')
-    records = data['cast'][ACTOR]
-    page = json.loads((output/'issue.json').read_bytes())
-    records.update(gesture(page))
-    atlas = page['atlas']
-    payload = (output/atlas['file']).read_bytes()
-    if sha(payload)!=atlas['sha256']:
-        raise ValueError('Unverified gesture')
-    edits = {'servants/'+records['free/Idle']['src']:payload}
+    edits={}
+    data['cast'][ACTOR],data['issueOutfits']=registry(base,output,data['cast'][ACTOR],edits)
     text = text[:start]+dumps(data)+text[start+length:]
     # Keep unrelated private registrations and plugs byte-for-byte.
     lo = text.index(' function lookout(skin){')
@@ -76,9 +135,9 @@ def install(base, stage, output):
     player = (ROOT/PLAYER).read_text()
     text = text[:lo]+player[player.index(' function lookout(skin){'):player.index(' function choose(p,c,plain,g,m){')]+text[hi:]
     contacts = json.JSONDecoder().raw_decode(text.split('const contacts=',1)[1])[0]
-    fittings = json.JSONDecoder().raw_decode(text.split('const fittings=',1)[1])[0]
+    contacts={'free/Walk':contacts['free/Walk']}
     text = script(text,CAST,'function registeredCast(data){',"'use strict';\n// The private registration adds only artwork.")
-    edits[PACK] = text.replace('/* claimant contacts */{}', dumps(contacts)).replace('/* claimant fittings */{}', dumps(fittings)).encode()
+    edits[PACK] = text.replace('/* claimant contacts */{}', dumps(contacts)).encode()
     for rel, blob in edits.items():
         target = stage/rel
         if target.is_symlink() or not target.resolve().is_relative_to(stage.resolve()):

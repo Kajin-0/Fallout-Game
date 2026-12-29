@@ -12,7 +12,7 @@ field(async({page,save,args})=>{
   // Run each series on a clean clock, preserving the proximity fidget
   // and its pre-attack sound on precisely the same timeline.
   const control=args[0]&&args[0]!=='-'?JSON.parse(fs.readFileSync(args[0])):null
-  const cases=[]
+  const cases=[],failures=[]
   // Cover optional @ flashes too. Those pages belong to the worn
   // equipment, even when the blue character paints her own upper body.
   const fitted=args[1]==='fitted'
@@ -40,11 +40,15 @@ field(async({page,save,args})=>{
     console.log(id,group,names.join(' '))
     cases.push({id,skin,group,names,mode,contact:female.rules.contact,markers:female.markers.length})
     save('weapons.json',cases)
+    try{
     assert.deepEqual(female.rules,control[cases.length-1],id)
     assert.equal(female.rules.contact.length,1,id)
     assert(female.frames.every(row=>row[6]==='VaultFemale'),id)
-    assert(names.every(key=>key.startsWith(group+'/')||key==='free/Idle'),id)
-    assert(names.some(k=>/\/(High|Low|Fire|Launch|Cast|Burst|Single|Snap|Near|Thrust|Flame|Throw|Punch|Ready)/.test(k)),id)
+    assert(female.frames.every(([n,,pose])=>pose.startsWith(group+'/')||
+      (/^free\/(Idle|Ready):/.test(pose)&&(n<1.04*hz||n>=3.1*hz||female.rules.state.filter(row=>row[0]<=n).at(-1)?.[5]!==id))),id)
+    assert(names.some(k=>/\/(High|Low|Fire|Launch|Cast|Burst|Single|Snap|Near|Thrust|Slash|Flame|Throw|Punch)/.test(k)),id)
+    }catch(e){failures.push([id,e.stack.split('\n').slice(0,2)])}
   }
-  if(control)console.log('PASS',cases.length,fitted?'fitted flashes':'actual equippable weapons with matched control actions')
+  assert.deepEqual(failures,[])
+  if(control)console.log('PASS',cases.length,fitted?'armored attack controls':'actual equippable weapons with matched control actions')
 }).catch(e=>{console.error(e);process.exitCode=1})

@@ -21,7 +21,17 @@ function registeredCast(data){
  const clamp=(i,n)=>Math.max(0,Math.min(n-1,Math.floor(i+1e-7)));
  const baseline=f=>f==='knife'?'knife/Thrust':f+'/Idle';
  const own=actor=>Object.hasOwn(bodies,actor);
- function bank(actor){
+ const issue='VaultFemale',pages=new Map();
+ function owner(take){
+  if(!take||(!take.source&&!take.unfinished))return take;
+  if(!pages.has(take.src))pages.set(take.src,take);
+  return pages.get(take.src);
+ }
+ function bank(actor,skin){
+  if(actor===issue){
+   if(skin===undefined)skin=state?.armor?playerSkin():'Vault';
+   return data.issueOutfits?.[skin]||bodies[actor];
+  }
   if(!own(actor))return;
   if(!rows.has(actor)){
    const all={...bodies[actor]};
@@ -35,7 +45,7 @@ function registeredCast(data){
   return rows.get(actor);
  }
  function touch(take){
-  if(take?.restPage)take=issueIdle;
+  take=owner(take);
   const img=images.get(take);
   if(img){images.delete(take);images.set(take,img)}
   return img;
@@ -43,7 +53,7 @@ function registeredCast(data){
  // Short bounded cache for changing hands. Do not pin all outfits in
  // either campaign. A plate is unavailable until its dimensions agree.
  function load(take){
-  if(take?.restPage)take=issueIdle;
+  take=owner(take);
   if(!take||touch(take)||bad.has(take))return;
   if(!jobs.has(take)){
    const promise=loadImage('Cast '+take.src,take.src,45000,{lowPriority:true}).then(img=>{
@@ -75,7 +85,7 @@ function registeredCast(data){
   if(core){
    pinned.clear();
    for(const [key,take] of want)if(['free/Idle','free/Walk','free/Run','body/Back','body/Forward',
-    baseline(f),f+'/Walk'].includes(key))pinned.add(take);
+    baseline(f),f+'/Walk'].includes(key))pinned.add(owner(take));
   }
   return Promise.all(want.map(([,take])=>load(take)));
  }
@@ -93,13 +103,13 @@ function registeredCast(data){
   }
   return pending.get(id);
  }
- function cell(actor,name,key,d){
-  const take=bank(actor)?.[name];
+ function cell(actor,name,key,d,skin){
+  const take=bank(actor,skin)?.[name];
   if(!take)return;
   const i=clamp(key,take.frames.length);
   const page=touch(take);
   if(!page){load(take);return}
-  return {page,layers:take.frames[i][d],point:take.point?.[i]?.[d],pose:name,key:i,d,floor:false};
+  return {page,layers:take.frames[i][d],point:take.point?.[i]?.[d],pose:name,key:i,d,floor:false,source:take.source,unfinished:!!take.unfinished};
  }
  function phase(actor,key,u,d){
   const n=bank(actor)?.[key]?.frames.length;
@@ -304,12 +314,12 @@ function registeredCast(data){
  }
  // The installed blue suit is a different rig from the workwear resident.
  // Never infer a player from an NPC skin, the practice picker or a head.
- const issue='VaultFemale',issueIdle=bank(issue)?.['free/Idle'];
+ const issueIdle=owner(bodies[issue]?.['free/Idle']);
  // The occasional gesture uses the issue suit's own exposure table.
  // Sharing its atlas with the resting key keeps both available at launch.
  const surveyClock=()=>current()===issue?bank(issue)['free/Survey']?.ms:null;
  const claimantReady=()=>images.has(issueIdle);
- const intake=()=>load(issueIdle);
+ const intake=()=>Promise.all([load(issueIdle),load(bodies[issue]?.['body/Back'])]);
  function current(){
   if(selected&&window.practiceIsolated===true&&state&&!state.armor&&!Appearance.clean(state.appearance))return selected;
   // The sealed powered chassis supplies its own complete six-way rig.
@@ -327,7 +337,7 @@ function registeredCast(data){
   lastHand=undefined;
  }
  function preview(g,row,x,y,h){
-  const frame=cell(issue,'free/Idle',0,row);
+  const frame=cell(issue,'free/Idle',0,row,'Vault');
   if(!frame)return;
   const [sx,sy,w,height,ox,oy,p]=frame.layers[0],z=ppm(issue,h)/p;
   g.drawImage(frame.page,sx,sy,w,height,x-ox*z,y-oy*z,w*z,height*z);
@@ -346,9 +356,9 @@ function registeredCast(data){
   if(!window.practiceIsolated||!own(actor))throw Error('Unavailable cast');
   await warm(actor,id,true);
   const b=bank(actor);
-  if(!images.has(b['free/Idle'])||!images.has(b['free/Walk'])||
-    !images.has(b['body/Back'])||!images.has(b['body/Forward'])||
-    id&&family(id)!=='free'&&!images.has(b[baseline(family(id))]))throw Error('Incomplete cast');
+  if(!touch(b['free/Idle'])||!touch(b['free/Walk'])||
+    !touch(b['body/Back'])||!touch(b['body/Forward'])||
+    id&&family(id)!=='free'&&!touch(b[baseline(family(id))]))throw Error('Incomplete cast');
   selected=actor;lastHand=id;
  }
  function gear(s,id,up,u,d){
@@ -363,7 +373,8 @@ function registeredCast(data){
  function advance(dx,dy){
   if(current()!==issue){endStride();return}
   const f=family(maleMotion.held());
-  const key=f+(player.running&&contacts[f+'/Run']?'/Run':'/Walk');
+  if(player.running||f!=='free'||bank(issue)!==bodies[issue]){endStride();return}
+  const key='free/Walk';
   const arc=contacts[key],length=dist(dx,dy);
   if(!arc||!length){endStride();return}
   const [pitch,rows]=arc,metres=ppm(issue,armorSize*.94);
@@ -387,20 +398,93 @@ function registeredCast(data){
   frame.support=[base[0]-points[d][0]-travel*step.x,base[1]-points[d][1]-travel*step.y];
   return frame;
  }
- // For campaign weapons that only emit the legacy pistol cell numbers,
- // follow the actual contact and hold clocks in their own weapon class.
- function alternate(s,a,d){
-  const id=a.mode.weapon,f=family(id);
-  if(f==='pistol')return marked(s,f+'/'+(a.high?'High':'Low'),a.t,a.wind,a.span,a.high?3:2,d);
-  const aimed=a.high&&(f==='huntingRifle'||f==='smg10')?'High':'';
-  if(a.t<a.wind)return phase(s,f+'/Raise'+aimed,a.t/a.wind,d);
-  const age=a.t-a.wind,hold=Math.max(a.energyHold||0,(a.span-a.wind)*.54);
-  if(age>=hold)return phase(s,f+'/Lower',(age-hold)/Math.max(.001,a.span-a.wind-hold),d);
-  const clip=f==='minigun'?'Burst':f==='heavy'?(a.mode.burst?'Burst':'Single'):
-   f==='smg10'?(a.mode.burst?'Fire':'Snap')+aimed:aimed?'FireHigh':a.mode.burst?'Fire':'Single';
-  return phase(s,f+'/'+clip,age/hold,d);
+ // Presentation on the shared event clock. Never index a donor performance.
+ // Original sprite bridges already include their own discharge pixels.
+ function shotName(f,a){
+  if(f==='rocketLauncher')return 'Launch';
+  if(f==='heavy'&&a.mode.weapon==='flamer')return 'Flame';
+  if(f==='minigun'||a.mode.burst&&f!=='pistol')return 'Burst';
+  return 'Single';
  }
+ function issuePose(raw,plain,d){
+  const b=bank(issue),c=state.combat,a=c.action,id=maleMotion.held(),f=family(id);
+  const cellAt=(name,k=0)=>cell(issue,name,k,d);
+  const sample=(name,u)=>phase(issue,name,u,d);
+  const rest=()=>cellAt(f+'/Idle')||cellAt('free/Idle');
+  if(c.death||c.turn==='down'||a?.kind==='down'||plain===37){
+   const clip=c.death?.clip||(c.faceDown?'Forward':'Back');
+   const end=clip==='Forward'?'FrontPool':clip==='Back'?'Supine':'';
+   const age=a?.kind==='down'?a.t:a?Math.max(0,a.t-a.wind):Infinity;
+   const u=age/Math.max(.001,c.death?.duration||a?.span||1);
+   if(end&&u>=1)return cellAt('body/'+end);
+   const k='body/'+clip;
+   return terminal(issue,k,u*(b[k]?.frames.length||1),d);
+  }
+  if(gate18?.gear){
+   const g=gate18;
+   if(g.elapsed<g.out)return gear(issue,g.was,false,g.elapsed/g.out,d);
+   if(g.next)return gear(issue,g.next,true,(g.elapsed-g.out)/(g.duration-g.out),d);
+  }
+  if(motion20){
+   const m=motion20,t=m.clock-m.step;
+   if(t<0)return rest();
+   if(t<m.lead)return gear(issue,m.weapon,false,t/m.lead,d);
+   const u=(t-m.lead)*11/m.frames;
+   if(u<1)return sample(m.frames===9?'free/Pickup':'free/Use',u);
+   if(m.lead)return gear(issue,m.weapon,true,(t-m.lead-m.frames/11)/m.lead,d);
+   return rest();
+  }
+  if(a?.reaction&&plain>=38&&plain<58){
+   if(plain<46)return sample(b[f+'/Dodge']?f+'/Dodge':'free/Dodge',(plain-38)/8);
+   return sample(plain>=52?'free/Hit2':'free/Hit1',((plain-46)%6)/6);
+  }
+  if(a?.kind==='reload'&&f!=='free'){
+   // No verified reload strip. Use the matching weapon's lower/equip
+   // actions, or SMG magazine inspection, without a second ammo event.
+   const u=a.t/a.span;
+   if(f==='smg10')return sample('smg10/Idle',u);
+   return sample(f+(u<.5?'/Unequip':'/Equip'),u<.5?2*u:2*u-1);
+  }
+  if(a?.mode?.weapon&&a.mode.throwing){
+   const type=family(a.mode.weapon);
+   const k=type==='spear'?'spear/Throw':type==='knife'?'knife/Throw':'free/Throw';
+   return marked(issue,k,a.t,a.motion?.release||a.wind,a.span,type==='spear'?8:4,d);
+  }
+  if(a?.kind==='pistol'&&a.mode?.weapon){
+   const type=family(a.mode.weapon);
+   const stem=type+'/';
+   const shot=stem+shotName(type,a);
+   if(b[shot]){
+    if(a.t<a.wind)return sample(stem+'Raise',a.t/a.wind);
+    const age=a.t-a.wind,hold=Math.max(a.energyHold||0,(a.span-a.wind)*.56);
+    if(age<hold||!b[stem+'Lower'])return sample(shot,age/hold);
+    return sample(stem+'Lower',(age-hold)/Math.max(.001,a.span-a.wind-hold));
+   }
+  }
+  if(a?.mode?.thrust&&b[f+'/Thrust'])
+   return marked(issue,f+'/Thrust',a.t,a.wind,a.span,f==='knife'?4:3,d);
+  if(a&&plain>=9&&plain<19){
+   if(f==='knife')return marked(issue,'knife/Slash',a.t,a.wind,a.span,5,d);
+   return marked(issue,'free/Punch',a.t,a.wind,a.span,3,d);
+  }
+  if(a&&plain>=19&&plain<35)return marked(issue,'free/Kick',a.t,a.wind,a.span,7,d);
+  if(player.moving){
+   if(f==='free'&&!player.running&&step?.player===player&&b===bodies[issue])return strideFrame(d);
+   if(player.running&&b[f+'/Run'])return sample(f+'/Run',player.phase%1);
+   return sample(f+'/Walk',(player.phase*(armorSize===96?2:1))%1);
+  }
+  if(typeof raw==='string'&&raw.startsWith('@free/Survey:'))
+   return cellAt('free/Survey',Number(raw.split(':')[1]));
+  if(c.active&&f==='free'){
+   const guard=cellAt('free/Punch');
+   if(guard)guard.pose='free/Ready';
+   return guard;
+  }
+  return rest();
+ }
+
  function locate(s,raw,plain,d){
+  if(s===issue)return issuePose(raw,plain,d);
   const b=bank(s),a=state.combat.action;
   const item=maleMotion.held(),f=family(item);
 
@@ -433,19 +517,8 @@ function registeredCast(data){
    if(plain<46)return phase(s,b[f+'/Dodge']?f+'/Dodge':'free/Dodge',(plain-38)/8,d);
    return hurt(s,f,plain>=52,((plain-46)%6)/6,d);
   }
-  if(s===issue&&a?.kind==='reload'&&f!=='free'){
-   const u=a.t/a.span;
-   if(b[f+'/Inspect'])return phase(s,f+'/Inspect',u,d);
-   // No distinct magazine take. Lower and recover the held weapon on
-   // the original reload clock. Never apply ammunition from a pose.
-   const k=b[f+'/Raise']?f+'/Raise':f+'/Equip';
-   const end=b[k]?.frames.length;
-   if(end)return cell(s,k,Math.max(0,end-1-Math.sin(u*Math.PI)*2),d);
-  }
   if(a?.mode?.weapon&&a.mode.throwing&&!a.motion&&goods[a.mode.weapon]?.weapon?.throwOnly)
    return phase(s,'free/Throw',a.t/a.span,d);
-  if(s===issue&&a?.kind==='pistol'&&a.mode?.weapon&&grips[a.mode.weapon]&&
-     !['flamer','m60','vindicatorMinigun'].includes(a.mode.weapon))return alternate(s,a,d);
   if(a?.mode?.weapon==='ripper'&&a.kind==='punch'&&a.mode.thrust)
    return marked(s,'knife/Thrust',a.t,a.wind,a.span,4,d);
   if(a?.mode?.throwing&&a.motion?.release){
@@ -457,9 +530,8 @@ function registeredCast(data){
    return marked(s,b[k]?k:'spear/Thrust',a.t,a.wind,a.span,3,d);
   }
   if(plain>=9&&plain<19)return marked(s,'free/Punch',a.t,a.wind,a.span,
-    s==='VaultFemale'||s==='Vault13Female'?3:4,d);
+    s==='Vault13Female'?3:4,d);
   if(plain>=19&&plain<35)return marked(s,'free/Kick',a.t,a.wind,a.span,7,d);
-  if(s===issue&&player.moving&&step?.player===player)return strideFrame(d);
   // A heavy weapon has no running take. Keep its own moving grip
   // instead of borrowing the empty-handed running sheet.
   if(name==='free/Run'&&f!=='free')name=f+'/Run';
@@ -484,30 +556,23 @@ function registeredCast(data){
   }
   return cell(s,b[baseline(f)]?baseline(f):'free/Idle',0,d);
  }
- // Only fitted panels are extra. The original pose, depth, boots, grips
- // and shadow remain on the same page. The page cache also bounds panels.
- const fittings=/* claimant fittings */{};
+ // Until this specific suit is modeled, use its complete original
+ // female figure. Never superimpose old fitted panels on a new pose.
  function layers(skin,group='free'){
-  const pages=fittings[skin];if(!pages)return;
-  const pending=[...new Set(['free',group])].map(g=>load(pages[g])).filter(Boolean);
+  const b=data.issueOutfits?.[skin];if(!b)return;
+  const pending=['free/Idle',group+'/Idle','body/Back'].map(key=>load(b[key])).filter(Boolean);
   if(pending.length)return Promise.all(pending);
  }
- function outer(g,frame,x,y,h,skin){
-  const page=fittings[skin]?.[frame.pose.split('/')[0]];
-  if(!page)return;
-  const piece=page.rows[frame.pose]?.[frame.key]?.[frame.d];
-  if(!piece)return;
-  const atlas=touch(page);
-  if(!atlas){load(page);return}
-  const [u,v,w,t,ox,oy,width,height]=piece,z=ppm(issue,h)/153;
-  g.drawImage(atlas,u,v,w,t,x-ox*z,y-oy*z,width*z,height*z);
- }
+ const requested=new WeakMap();
  function outfit(g,d,x,y,h,skin){
+  const token={};
+  requested.set(g,token);
   const redraw=()=>{
-   if(!g.canvas.isConnected)return;
+   if(requested.get(g)!==token)return;
+   const frame=cell(issue,'free/Idle',0,d,skin)||cell(issue,'free/Idle',0,d,'Vault');
+   if(!frame)return;
    g.clearRect(0,0,g.canvas.width,g.canvas.height);
-   preview(g,d,x,y,h);
-   outer(g,cell(issue,'free/Idle',0,d),x,y,h,skin);
+   paint(g,issue,frame,x,y,h,false);
   };
   layers(skin)?.then(redraw);
   redraw();
@@ -519,7 +584,6 @@ function registeredCast(data){
    const [sx,sy,w,height,ox,oy,p]=r,z=scale/p;
    combatPages.blit(g,frame.page,sx,sy,w,height,x-ox*z,y-oy*z,w*z,height*z);
   }
-  if(actor===issue)outer(g,frame,x,y,h,playerSkin());
  }
  // Discharge is the installed light or flame layer. Change only its
  // origin, from the original held socket to the new projected socket.
@@ -543,11 +607,12 @@ function registeredCast(data){
   maleMotion.discharge(g,skin,frame.d,raw,h,a);
   g.restore();
  }
- let lastHand;
+ let lastHand,lastOutfit;
  function hand(id){
   const s=current();
-  if(!s||id===lastHand)return;
-  lastHand=id;
+  const skin=s===issue?playerSkin():null;
+  if(!s||id===lastHand&&skin===lastOutfit)return;
+  lastHand=id;lastOutfit=skin;
   const armor=s===issue&&layers(playerSkin(),family(id));
   return Promise.all([warm(s,id,true),armor]);
  }
@@ -555,8 +620,10 @@ function registeredCast(data){
   const s=current();
   if(!s)return;
   hand(gate18?.next||maleMotion.held());
-  const frame=locate(s,raw,plain,d)||cell(s,baseline(family(maleMotion.held())),0,d)||cell(s,'free/Idle',0,d);
-  if(!frame)return;
+  const f=family(maleMotion.held());
+  const frame=locate(s,raw,plain,d)||cell(s,s===issue?f+'/Idle':baseline(f),0,d)||
+    cell(s,'free/Idle',0,d)||cell(s,'free/Idle',0,d,'Vault');
+  if(!frame)return s===issue;
   const b=state.combat;
   const rest=raw==='body/Supine:0'||raw==='body/Pool:0';
   if(rest&&state.hp===0){
@@ -570,21 +637,28 @@ function registeredCast(data){
   g.save();g.translate(Math.round(x),Math.round(y));
   if(state.sneak)g.globalAlpha=.62;
   paint(g,s,frame,0,0,h);
-  light(g,b.action,raw,frame,h);
+  if(s!==issue)light(g,b.action,raw,frame,h);
   g.restore();
   return frame;
  }
  function inventory(g,row,x,y,h,id){
   const s=current();if(!s)return;
   const f=family(id);
-  const frame=cell(s,baseline(f),0,row)||cell(s,'free/Idle',0,row);
-  if(!frame)return;
+  const frame=cell(s,s===issue?f+'/Idle':baseline(f),0,row)||cell(s,'free/Idle',0,row)||
+    cell(s,'free/Idle',0,row,'Vault');
+  if(!frame)return s===issue;
   paint(g,s,frame,x,y,h,false);
   return true;
  }
  function point(a,d,xy){
   const s=current();if(!s||!a?.mode?.weapon)return;
   const f=family(a.mode.weapon);
+  if(s===issue){
+   const take=bank(s)[f+'/'+shotName(f,a)],tip=take?.point?.[0]?.[d];
+   if(!tip)return xy;
+   const scale=ppm(s,armorSize*.94);
+   return [xy[0]+tip[0]*scale,xy[1]+tip[1]*scale];
+  }
   let key,i=0;
   if(f==='rocketLauncher'){key=f+'/Launch';i=1}
   else if(f==='heavy')key=f+'/'+(a.mode.weapon==='flamer'?'Flame':a.mode.burst?'Burst':'Single');
@@ -609,6 +683,13 @@ function registeredCast(data){
  const fallback=new WeakSet();
  function terminal(s,name,i,d){
   const battle=state.combat;
+  if(s===issue){
+   const b=bank(s);
+   if(!b[name])name=battle.faceDown?'body/Forward':'body/Back';
+   const end=name==='body/Back'?'Supine':name==='body/Forward'?'Prone':'';
+   if(end&&i>=b[name].frames.length-1)return cell(s,'body/'+end,0,d);
+   return cell(s,name,i,d)||cell(s,'body/Prone',0,d,'Vault');
+  }
   const ready=!fallback.has(battle)&&cell(s,name,i,d);
   if(ready||state.hp!==0)return ready;
   fallback.add(battle);
@@ -618,7 +699,7 @@ function registeredCast(data){
  }
  function fallen(g,clip,i,n,d,x,y,h){
   const s=current();if(!s)return;
-  const key='body/'+clip;
+  const key=s===issue&&!bank(s)['body/'+clip]?'body/Forward':'body/'+clip;
   const count=bank(s)[key]?.frames.length||1;
   const frame=terminal(s,key,n===1?count-1:Math.floor(i*count/n),d);
   if(!frame)return;

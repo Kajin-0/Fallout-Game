@@ -55,7 +55,10 @@ boot(async({p,assert,pass})=>{
     assert.deepEqual(await read(),loaded)
     const views=await d.ev(()=>reloadViews)
     assert(views.every(([body,pose])=>body==='VaultFemale'&&pose.startsWith(spec.family+'/')))
-    if(item==='smg10')assert(views.some(([,pose])=>pose==='smg10/Inspect'))
+    if(item==='smg10'){
+      assert(views.every(([,pose])=>pose==='smg10/Idle'))
+      assert(new Set(views.map(v=>v[2])).size>1,'Magazine inspection should advance')
+    }
     pass(item+' empty, single paid reload and full magazine',Array.from(new Set(views.map(v=>v[1]))))
   }
 },'frontier.html?m01=1')

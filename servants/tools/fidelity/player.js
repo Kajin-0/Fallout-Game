@@ -534,7 +534,7 @@ function registeredTakes(registry,styled=false){
   if(observed?.actor===player&&observed.owner===state)observed.cue=now;
  }
  function lookout(skin){
-  if(!registry[skin]?.['free/Survey']||state.room||state.ending)return null;
+  if(state.room||state.ending||!window.castMotion?.surveyClock?.()&&!registry[skin]?.['free/Survey'])return null;
   if(!observed||observed.owner!==state||observed.actor!==player||
       observed.skin!==skin||now<observed.last||now-observed.last>.35){
    observed={owner:state,actor:player,skin,due:now+14,cue:null,start:null};
@@ -559,6 +559,14 @@ function registeredTakes(registry,styled=false){
   return null;
  }
  function select(p,c,plain,g,m){
+  if(window.castMotion?.surveyClock?.()){
+   // The issue suit resolves its own frames. Pass through only the
+   // interaction counter and the shared occasional-idle schedule.
+   if(!reduced&&!p.moving&&!plain&&!c.active&&!c.action&&!g&&!m&&unarmed(handAction(state)))
+    return lookout(playerSkin())??0;
+   observed=null;
+   return m?.pose??plain;
+  }
   const pose=choose(p,c,plain,g,m);
   if(pose?.[0]==='@'&&!(pose.startsWith('@free/Survey:')&&window.castMotion?.surveyClock?.()))activate(playerSkin(),pose.slice(1).split(':')[0]);
   return pose;
