@@ -1,6 +1,6 @@
 import unittest
 from PIL import Image
-from stage_review import paint_alias
+from stage_review import paint_alias, source_binding
 
 
 class SharedBrush(unittest.TestCase):
@@ -29,3 +29,17 @@ class SharedBrush(unittest.TestCase):
             start = -offset * 6
             self.assertEqual([result.getpixel((start+i, 1))[0] for i in range(6)], expected)
             self.assertEqual(result.getchannel('A').tobytes(), base.getchannel('A').tobytes())
+
+    def test_legacy_editor_registration_must_match_review(self):
+        cell = {'id': 'B01-01'}
+        pin = ['tank', [0, 0, 1, 1]]
+        row = {'layer': 'props', 'registration': pin}
+        plan = {'registrations': {'B01-01': pin}}
+        self.assertEqual(source_binding(cell, row, plan), ('props', ['tank']))
+        for bad in ({}, {'registrations': {'B01-01': ['tank', [0, 0, 2, 1]]}}):
+            with self.assertRaises(ValueError):
+                source_binding(cell, row, bad)
+        with self.assertRaises(ValueError):
+            source_binding(cell, dict(row, layer='walls'), plan)
+        plan['registrations']['B01-01'] = None
+        self.assertEqual(source_binding(cell, {'layer':'props'}, plan), ('props', []))

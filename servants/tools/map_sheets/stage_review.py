@@ -36,6 +36,18 @@ def paint_alias(original, parts, edge=None):
     return result
 
 
+def source_binding(cell, row, approvals):
+    """AR02 predates sheet layer and editor keys. Require a reviewed registration."""
+    if 'layer' in cell and 'keys' in cell:
+        return cell['layer'], cell['keys']
+    key = cell['id']
+    pins = approvals.get('registrations', {})
+    if (not key.startswith('B') or key not in pins or row['layer'] != 'props'
+            or 'layer' in cell or 'keys' in cell or pins[key] != row.get('registration')):
+        raise ValueError('Unpinned legacy registration '+key)
+    return 'props', [pins[key][0]] if pins[key] else []
+
+
 def stage_review(release, review, plan, stage, preview=False):
     cells = {c['id']: c for c in json.loads((release/'manifest.json').read_bytes())['cells']}
     approvals = json.loads(plan.read_bytes())
@@ -58,13 +70,14 @@ def stage_review(release, review, plan, stage, preview=False):
     for key, expected in approvals['cells'].items():
         c = cells[key]
         row = rows[c['editor_id']]
+        layer, keys = source_binding(c, row, approvals)
         source = checked('kit/'+row['art'])
         raw = (review/(key+'.png')).read_bytes()
         paint = Image.open(io.BytesIO(raw)).convert('RGBA')
         base = Image.open(io.BytesIO(source)).convert('RGBA')
         size = validate_candidate(base, paint, expected)
         if (digest(source) != c['installed_original_sha256'] or c['frame_count'] != 1
-                or c['layer'] not in ('props','walls') or c['direction'] or c['frame']):
+                or layer not in ('props','walls') or c['direction'] or c['frame']):
             raise ValueError('Unsupported source '+key)
         name = 'registration-'+expected[:20]
         path = 'survey/coats/'+name+'.png'
@@ -73,7 +86,7 @@ def stage_review(release, review, plan, stage, preview=False):
                 continue
             p = rows[alias['key']]
             if (p['art'] != row['art'] or p.get('projectArt') != c['frm']
-                    or p.get('loop') or p['pixels'] != c['native'] or p['layer'] != c['layer']
+                    or p.get('loop') or p['pixels'] != c['native'] or p['layer'] != layer
                     or not {'turn-0','key-0'}.issubset(p['tags'])):
                 continue
             if p['id'] in changes:
@@ -86,13 +99,13 @@ def stage_review(release, review, plan, stage, preview=False):
         writes['kit/'+path] = raw
         if row.get('registration'):
             target, rect = row['registration']
-            if target in approvals['aliases'] and target in c['keys']:
+            if target in approvals['aliases'] and target in keys:
                 parts.setdefault(target, []).append((paint, rect))
 
     for target, layers in parts.items():
         p = aliases[target]
         source = Image.open(io.BytesIO(checked('kit/'+p['art']))).convert('RGBA')
-        if (digest(source.tobytes()) != p['rgbaSHA256'] or list(source.size) != p['pixels']
+        if (p.get('reviewBase') or digest(source.tobytes()) != p['rgbaSHA256'] or list(source.size) != p['pixels']
                 or p.get('loop') or p.get('projectArt')):
             raise ValueError('Alias changed '+target)
         result = paint_alias(source, layers, approvals.get('edges', {}).get(target))

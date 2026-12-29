@@ -102,3 +102,32 @@ instance by including `seats` entries with `id`, `x`, `y` and `reason`.
 A different position, new ID or explicit frame edit releases the exception.
 Inspect marker priority as well as walkability. Run the Charter look audit,
 the frame-fit test and the installed brush and bath checks before delivery.
+
+### AR02 reviewed scenery
+
+Apply once after AR03 on a fresh private stage. The verified LD08 installed
+build already has AR01 and AR03. Its inventory must stay unchanged. Use a
+disposable copy. From AR02/return-gemini with absolute REPO and STAGE paths
+
+```sh
+set -eu
+bindings=$(mktemp)
+"$HOME/numpy_venv/bin/python" -B "$REPO/servants/tools/map_sheets/stage_review.py" \
+  ../release reviewed approved.json "$STAGE" > "$bindings"
+cmp applied-full.json "$bindings"
+(cd "$STAGE" && ./WorldMapper --verify)
+```
+
+Expect 64 survey sprites and 27 editor brushes. Check the original-art
+toggle, prior overlays, calibrated frame pins and the installed placement
+inventory. Never silently accept a new crop, alias or hash. The older B
+manifest lacks layer and editor keys. Its private plan pins each registration,
+including explicit absence. Resolve any mismatch against the original sheet
+and current editor assembly before renewing approval.
+
+To reproduce review images in an empty directory, use jpeg_review.py
+with --pinned, ../release, Remastered_2.zip and a fresh output directory.
+Use pinned mode only after checking that cell locations and original sheet
+dimensions match. On these sheets it avoids stretching isolated vent marks
+or including generated shadows in the tank, drum and pipe boundaries.
+Preserve original alpha including internal holes. Keep all art private.

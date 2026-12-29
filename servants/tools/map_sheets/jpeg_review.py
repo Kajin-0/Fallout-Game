@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 import numpy as np
 
 
-def extract(image, cell, native):
+def extract(image, cell, native, *, pinned=False):
     """Register the foreground to the original visible box, retaining the native pin."""
     n, k = cell['grid'], cell['slot'] - 1
     w, h = image.size
@@ -42,6 +42,15 @@ def extract(image, cell, native):
     rows = (np.asarray(native.getchannel('A')) > 0).sum(axis=1)
     if rows[z-1] == 1 and z-v > 6 and not rows[z-6:z-1].any():
         z = int(np.flatnonzero(rows[:z-1])[-1])+1
+    if pinned:
+        # A generator shadow or remote registration dot can bias detected bounds.
+        # Pin to the full original sheet footprint, including any isolated pixel.
+        if [w, h] != cell['size'] or list(bounds) != cell['trim']:
+            raise ValueError('Changed sheet geometry')
+        u, v, a, z = bounds
+        l, t, r, b = (int(left), int(top), int(right), int(bottom))
+        if (r-l, b-t) != ((a-u)*cell['scale'], (z-v)*cell['scale']):
+            raise ValueError('Inconsistent sheet scale')
     # Estimate subpixel coverage and remove background spill before RGBA resampling.
     alpha = np.clip((dist-40)/105, 0, 1)
     col = bg + (rgb-bg)/np.maximum(.34, alpha[:, :, None])
@@ -61,12 +70,18 @@ def extract(image, cell, native):
     # Dark native cast shadows can be repainted as teal by the generator.
     rr, gg, bb = np.asarray(painted, dtype=float).transpose(2,0,1)
     shadow = (np.max(np.asarray(ref)[:,:,:3], axis=2) <= 16) & (gg-rr > 9) & (bb-rr > 9)
+    if pinned:
+        # Preserve cast shadows and omit cyan spill on non-cyan source material.
+        source = np.asarray(ref, dtype=float)[:, :, :3]
+        spill = ((gg-rr > 16) & (bb-rr > 16) &
+                 (np.minimum(source[:,:,1],source[:,:,2])-source[:,:,0] < 12))
+        shadow |= spill | ((source.max(axis=2) <= 16) & (gg-rr > 5) & (bb-rr > 5))
     painted.paste(ref.convert('RGB'), mask=Image.fromarray(shadow))
     painted.putalpha(ref.getchannel('A'))
     return painted, dict(iou=round(iou,4), aspect=round(aspect,4), box=[l,t,r,b])
 
 
-def review(release, archive, out):
+def review(release, archive, out, pinned=False):
     cells = json.loads((release/'manifest.json').read_text())['cells']
     out.mkdir(exist_ok=False, parents=True)
     results = {}
@@ -93,7 +108,7 @@ def review(release, archive, out):
                 draw = ImageDraw.Draw(sheet)
             x, y = i%5*250, i%25//5*180
             try:
-                paint, info = extract(img, c, native)
+                paint, info = extract(img, c, native, pinned=pinned)
                 paint.save(out/(key+'.png'))
                 info['rgba'] = hashlib.sha256(paint.tobytes()).hexdigest()
             except ValueError as exc:
@@ -115,4 +130,5 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     for arg in ('release','archive','out'):
         p.add_argument(arg,type=Path)
+    p.add_argument("--pinned", action="store_true", help="Use unchanged source sheet coordinates")
     review(**vars(p.parse_args()))
