@@ -39,10 +39,18 @@ export function surveyPin(hex){
 // Pin ranges are often shared with incidental litter or another fixture.
 // An optional member list disambiguates them. Never copy those record IDs
 // into the project. Reject incomplete groups, even on a matching floor.
+function roofMember(study,o){
+  if(!study.roof||o.group!==study.roof||!o.id.startsWith('cap-'))return false
+  // A connected eave sometimes covers the entire block. Take only the
+  // complete squares enclosed by the walls of this room.
+  if(!study.clip)return true
+  const [l,t,r,b]=study.clip,i=Number(o.id.slice(4))
+  return i%100>=l&&i%100<r&&Math.floor(i/100)>=t&&Math.floor(i/100)<b
+}
 export function selectSource(study,map){
   const pins=new Set(study.pins.map(i=>surveyPin(i).join()))
   const ids=study.members&&new Set(study.members.map(n=>'survey-'+n))
-  return map.objects.filter(o=>study.roof&&o.group===study.roof&&o.id.startsWith('cap-')||
+  return map.objects.filter(o=>roofMember(study,o)||
     o.id.startsWith('survey-')&&(!ids||ids.has(o.id))&&pins.has([o.x,o.y].join()))
 }
 
@@ -104,10 +112,10 @@ function rectangle([a,b,c,d]){
 }
 
 export function descriptors(index){
-  return index.map(([id,name,kind,scope,site,town,level,support,count,signature,pieces,box,points,roof,floorCount,members])=>{
+  return index.map(([id,name,kind,scope,site,town,level,support,count,signature,pieces,box,points,roof,floorCount,members,clip])=>{
     const region=box&&rectangle(box)
     const pins=points||region.pins
-    return {id,name,site,level,kind,scope,support,count,pieces,pins,roof,floorCount,members,signature,
+    return {id,name,site,level,kind,scope,support,count,pieces,pins,roof,floorCount,members,clip,signature,
       origin:town+' · '+scope+' · L'+level,edge:region?.edge}
   })
 }
