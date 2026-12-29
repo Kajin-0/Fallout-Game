@@ -24,6 +24,8 @@ for(const {a,b} of root.routes.links)for(const [from,to] of [[a,b],[b,a]]){
       if(!c.company)continue
       const card=roadCard(root,JSON.parse(JSON.stringify(c)))
       assert(card&&(!card.routes.length||card.routes.includes(from+'/'+to)))
+      assert.equal(card.id,c.id)
+      assert.equal(card.map,'trail-'+c.id+'-'+c.company)
       const record={seed,from,to,id:c.id,map:card.map,minutes:leg.minutes,due:c.due,east:c.east,bypass:c.bypass}
       first[card.map]??=record
       stops[c.company]=(stops[c.company]||0)+1

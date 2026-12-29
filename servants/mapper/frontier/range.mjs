@@ -50,7 +50,11 @@ export function roadCard(root,c){
   if(!card)return c.company===undefined&&c.family===undefined&&c.stamp===undefined&&root.encounters?.find(k=>k.id===c.id)
   if(c.reason!==false||c.family!==card.family||c.variant!==card.variant||
     !/^\d+\/(leg|mile)\/\d+$/.test(c.stamp))return
-  return c.company===undefined?card:options.get(c.id).find(o=>o.company===c.company)
+  if(c.company===undefined)return card
+  // The field has its own map and actor namespace. The road book and
+  // mileage ledger must still see the original booked encounter ID.
+  const field=options.get(c.id).find(o=>o.company===c.company)
+  return field&&{...field,id:card.id}
 }
 export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak){
   const stamp=r.seed+'/'+(leg?'leg':'mile')+'/'+(leg||r.survey.walked)
