@@ -3,6 +3,8 @@
 Updated 2026-12-29 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+**VC02 • Vault City.** [District matrix and checks](servants/mapper/frontier/VAULT-CITY-STATUS.md). The stock M01 edition keeps source streets, repairs civic counters and completes the floors of the separate service rooms.
+
 
 **A07 · Road actors.** The road dog uses its own modeled bite. The regular
 gecko regains its movement and grounded ending, with new defensive poses.

@@ -323,7 +323,7 @@ export function serviceWard(m,reg){
   else if(m.district==='stacksTenements')housing(b,reg,move)
   else{
     for(const o of m.objects)b.put(o.id,o.proto,o.x,o.y,o)
-    b.put('waiting','hall-bench',310,377,low)
+    b.put('waiting','hall-bench',636,690,low)
     b.put('filing','files',847,251,low)
   }
   return {...m,width,terrain:b.m.terrain,objects:b.m.objects,

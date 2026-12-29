@@ -1,5 +1,6 @@
 // The previous project remains available for checking an incoming save.
 // It is not a second mutable world. Editor documents stay self-contained.
+import {civicPage,fitRoom} from './civic.mjs'
 import {serviceWard} from './intake.mjs'
 import {ensure,validate} from '../project.mjs'
 const baseline=new WeakMap()
@@ -20,11 +21,11 @@ export function edition(stock,reg,patch,document){
     }
     const pairs=new Map(patch.pages.map(m=>[m.id,m]))
     const maps=stock.maps.map(m=>{
-      if(!pairs.has(m.id))return serviceWard(m,reg)
+      if(!pairs.has(m.id))return fitRoom(serviceWard(m,reg))
       const p=pairs.get(m.id)
       pairs.delete(m.id)
       ensure(p.survey&&p.district===m.district&&p.site===m.site,'Wrong district binding on '+m.id)
-      return p
+      return civicPage(p,reg)
     })
     ensure(!pairs.size,'Unknown district binding')
     for(const {parent,path} of patch.paths||[]){

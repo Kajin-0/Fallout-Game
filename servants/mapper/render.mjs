@@ -602,8 +602,13 @@ export function artwork(scene,art,previous) {
     slides.set(e.o.id,{now,start,goal:e.o.door.open?end:0,leaf})
     nextFrame=now
   }
-  const ward=!!scene.map.district&&!scene.map.survey&&
-    ['processingGate','processingAnnex','stacksTenements'].includes(scene.map.district)
+  const ward=!scene.map.survey&&[
+    'processingGate','processingAnnex','stacksTenements','vcSpittoon','vcMaintenance',
+    'vcCouncilChamber','maintenanceTunnels','vcOverflowCistern','vcPerimeterRidge'
+  ].includes(scene.map.district)
+  // New fittings on a surveyed street have kit depth, not FRM side flags.
+  // Use the same localized egg at the survey's scale once actually in front.
+  const civic=citySurvey(scene.map)
   function enqueue(list,g,actor,dt=0,cutaway=false,frame=null,flags=null) {
     const open=actor ? roofAt(scene,actor) : null
     // A walker on the far side can project under the roof without entering.
@@ -619,6 +624,7 @@ export function artwork(scene,art,previous) {
     }
     const pending=visible(scene,g,frame)
     const local=actor&&(scene.map.survey||ward)?{actor,source:scene.map.survey?.source,native:ward}:null
+    const fitting=civic&&local?{...local,actorSide:true}:null
     const time=scene.map.survey&&actor&&!still?.matches?performance.now():null
     nextFrame=Infinity
     if(art.inView)art.inView(pending.map(e=>e.p.id))
@@ -630,8 +636,8 @@ export function artwork(scene,art,previous) {
       const cover=actor && actor.y<(e.support?e.support.anchor.y:y) && actor.y>r.y && actor.x>r.x-12 && actor.x<r.x+r.w+12
       // A sloping wall can occupy both sides of the feet Y sort key.
       // Use its own projected side test across the whole adjoining course.
-      const mask=local&&!e.p.flat&&(e.p.survey||ward&&cover)?local:null
-      const opacity=!ward && !e.p.survey && cover && actor.y-r.y>12 && !(cut && e.o.cutaway)
+      const mask=e.p.flat?null:e.p.survey?local:cover?(ward?local:fitting):null
+      const opacity=!ward && !civic && !e.p.survey && cover && actor.y-r.y>12 && !(cut && e.o.cutaway)
         ? (covered.has((e.support||e).group) ? .22 : .49) : 1
       const lamp=e.p.loop
       let phase=0

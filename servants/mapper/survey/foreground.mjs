@@ -66,7 +66,7 @@ export function foreground(data={w:129,h:98,x:0,y:25}){
     buffers.set(key,g)
     return g
   }
-  return function maskPiece(e,img,paint,{actor,source,native=false}){
+  return function maskPiece(e,img,paint,{actor,source,native=false,actorSide=false}){
     // The authored two-times lattice has its own projected wall depth.
     // Only the survey has CE side flags and placement exceptions.
     const sx=native?2:2*kitX,sy=native?2:2*kitY
@@ -78,7 +78,7 @@ export function foreground(data={w:129,h:98,x:0,y:25}){
     if(r.x>=x+w||r.y>=y+h||r.x+r.w<=x||r.y+r.h<=y)return
     const rule=placed?.[e.o.id]??data.defaults?.[e.p.id]??
       (e.p.layer==='walls'?(e.p.axis==='u'?1:0):e.p.tags?.includes('scenery')?2:-1)
-    if(!native&&!facingPlayer(rule,e.o,actor))return
+    if(!native&&!actorSide&&!facingPlayer(rule,e.o,actor))return
     const g=buffer(img.width,img.height)
     paint(g,0,0,img.width,img.height)
     const u=img.width/r.w,v=img.height/r.h
