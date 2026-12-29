@@ -32,7 +32,8 @@ const rats = (() => {
       const time=state.combat.action.t;
       const u=limit(Math.min((time-.11)/.14,(.56-time)/.25),0,1);
       const reach=u*u*(3-2*u)*limit(1-.74*scale()*ratAtlas.ppm/HEX_DX,.26,.85);
-      x+=(player.x-t.x)*reach;y+=(player.y-t.y)*reach;
+      const mark=state.combat.action.mark||player;
+      x+=(mark.x-t.x)*reach;y+=(mark.y-t.y)*reach;
     }
     if(delta){
       const a=state.combat.action;

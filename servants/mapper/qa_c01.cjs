@@ -34,6 +34,29 @@ boot(async({p,assert,pass,snap,file})=>{
       await f.evaluate(()=>new Promise(ok=>setTimeout(ok,900)))
       await snap('entry-'+seed)
       pass('Cast',await f.evaluate(()=>getZoneHumanCombatants().map(t=>[t.id,t.skin,t.hp,t.hostile])))
+      if(process.argv.includes('--watch')){
+        const report=()=>f.evaluate(()=>{
+          const c=state.combat
+          return {live:c.active,turn:c.turn,round:c.round,action:c.action?.kind,xp:state.xpEarned,
+            crew:getZoneHumanCombatants().map(t=>[t.name,t.hp,t.rounds,t.hostile,t.dead,t.cell.col,t.cell.row]),
+            log:state.history.slice(-6)}
+        })
+        const ready=()=>f.waitForFunction(()=>inBattle()&&canManage(),null,{timeout:55000})
+        const before=await report()
+        pass('First exchange',before)
+        await ready()
+        await snap('opening')
+        await key('Space')
+        await f.waitForFunction(()=>state.combat.round>=2&&canManage(),null,{timeout:60000})
+        const after=await report()
+        pass('Watched',after)
+        assert.equal(after.xp,before.xp)
+        assert(after.crew.every(a=>!a[3]))
+        assert(after.crew.some(a=>a[2]<3&&a[2]>=0&&a[0]==='Caravan guard'))
+        await snap('watch')
+        await key('Enter')
+        await f.waitForFunction(()=>!inBattle())
+      }
       await key('F6')
       const v=await p.evaluate(()=>{const a=frontierTrial,r=a.repo.unpack(JSON.stringify(a.record()));return [r.field.visit.here,r.road.trip.calls]})
       pass('Checked field save',v)

@@ -2,6 +2,7 @@
 // The same session controller runs in a disposable F5 preview and in direct play.
 import {hydrate} from './saves.mjs'
 import {field} from './field.mjs'
+import {fieldSides} from './crossfire.mjs'
 import {formations} from './tactics.mjs'
 import {settleLoans,formerCompanion} from './handback.mjs'
 import {neighbors} from './social.mjs'
@@ -290,6 +291,7 @@ export function createSession(root,kit,frame,options={}){
       const e=(session.map.exits||[]).find(x=>x.step&&x.cell[0]===hero.cell.col&&x.cell[1]===hero.cell.row)
       if(e){armed=false;travel(e)}
     }
+    session.sides=floor.range?fieldSides(session):null
     session.initRoster()
     session.entered?.()
     optionsChanged()

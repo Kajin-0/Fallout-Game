@@ -244,8 +244,9 @@ const maleMotion = (() => {
  }
  // Presentation only. Do not put draw times or pose state into NPC saves.
  const guards=new WeakMap();
+ function drawn(t){return t.hostile||t.band&&!t.withdrawn}
  function fieldFighter(t){
-  return !!window.mapperSession?.tactics&&inBattle()&&t.hostile&&!t.dead&&
+  return !!window.mapperSession?.tactics&&inBattle()&&drawn(t)&&!t.dead&&
     !!humanFrames[t.skin]&&authored(t.weapon);
  }
  // The guard already plays a complete firearm cycle. Other armed
@@ -265,7 +266,7 @@ const maleMotion = (() => {
  function dress(t,dt){
   window.castMotion?.dress(t,dt);
   if(t.dead||!authored(t.weapon)||family(t.weapon)==='spear'||(!guardBanks(t)&&!fieldFighter(t)))return;
-  const ready=inBattle()&&t.hostile;
+  const ready=inBattle()&&drawn(t);
   const old=guards.get(t)?.amount||0;
   const amount=t.attackPose && ready ? .36 : Math.min(.36,Math.max(0,old+(ready?dt:-dt)));
   if(amount)guards.set(t,{amount});else guards.delete(t);
@@ -308,7 +309,7 @@ const maleMotion = (() => {
    // through the ordinary impact jolt on outfits without that clip.
    if(t.hitT>0&&amount>.24&&humanFrames[t.skin]?.[f+'/React'])return recoil(id,t.hitT>.21||t.hitT<.07?200:201);
    if(amount<.36&&!reduced){
-    const out=t.hostile&&inBattle();
+    const out=drawn(t)&&inBattle();
     const sling=window.actorTakes?.guardArm?.(t,id,out?'Draw':'Unequip',out?amount/.36:1-amount/.36);
     if(sling)return sling;
     const i=Math.min(5,Math.floor(amount/.06));

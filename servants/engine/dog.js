@@ -165,6 +165,11 @@ const yardDog = (() => {
     // A road animal uses its own combatant and grid, never the save slot
     // of the Courtyard dog. Share the original atlas and physical scale.
     if(d.roadDog){
+      // The road pack has no released bite bank yet. Hold its actual
+      // footprint and show a short planted sequence of native run poses.
+      const a=state.combat.action;
+      if(!footprint&&!d.dead&&!reduced&&a?.kind==='npcPunch'&&a.attacker===d)
+        return ['run',Math.min(7,Math.floor(8*a.t/a.span)),d.x,d.y];
       const moving=d.movingPose&&!d.dead;
       const run=flights.get(d);
       if(run&&!d.dead&&!footprint&&!reduced&&!(d.hitT>0)&&

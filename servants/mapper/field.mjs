@@ -155,6 +155,7 @@ export function field(session){
     if(item.kind==='actor'){
       const a=resident(id)
       if(!a)return false
+      if(session.sides?.talk(api.actor(id)))return true
       if(a.dialogue)talk(a.dialogue,a)
       else if(a.shop)trade(a)
       else if(a.ai==='companion'&&!api.state.companion)api.show(session.map.title,a.name,a.examine||'Room for one more?',[

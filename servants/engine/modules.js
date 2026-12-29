@@ -2441,6 +2441,7 @@ function engageTarget(t){
   // A new assault after the victim got clear is a new incident. Repeated
   // pellets and a saved/reloaded turn retain the current report.
   if(t.escapedIncident&&!t.hostile){delete t.reported;delete t.escapedIncident;}
+  if(window.mapperSession?.sides)return window.mapperSession.sides.provoke(t);
   if(t.isDog){t.assaulted=true;return;}
   if(!t.hostile&&t.faction!=='creature')t.assaulted=true;
   provokeNpc(t);
@@ -2558,7 +2559,7 @@ function moveToCover(t,dt){
   syncNpcVisual(t);
 }
 function defeatReward(t,helper=''){
-  if(t.isDog||t.xpGiven)return;
+  if(t.isDog&&!window.mapperSession?.sides||t.xpGiven)return;
   t.xpGiven=true;
   if(t.assaulted&&!t.weapon&&!t.disarmed)return; // Shooting a noncombatant is not a combat achievement.
   if(window.mapperSession&&t.xp===0)return;
@@ -2611,6 +2612,7 @@ function alertNearbyGuards(victim,bark='Halt, thief!'){
 function witnessImpact(targets,source,loud,shielded=null){
   if(ACTIVE_ZONE_ID==='stacksTenements'&&rats.incident(targets,source))return;
   const local=window.mapperSession;
+  if(local?.sides)return local.sides.witness(targets,source);
   const party=source===player||source===state.companion;
   const victims=targets.filter(t=>party&&t?.isNpc&&t.assaulted&&t.zoneId===window.ACTIVE_ZONE_ID);
   const people=getZoneHumanCombatants().filter(w=>w.faction!=='creature'&&!w.dead&&w.hp>0&&!w.ko&&!w.stun);
@@ -3256,7 +3258,7 @@ function enemySequence(t){
 function orderedHostiles(){
   return getLivingHostiles().sort((a,b)=>enemySequence(b)-enemySequence(a));
 }
-function startCombat(detected=false,initialTarget=null){
+function startCombat(detected=false,initialTarget=null,observing=false){
   if(state?.story?.imprisoned)return warn('Cell B is sealed. Speak to Barkus or inspect the force-field relay.');
   if(!canManage()||modal.open)return false;
   const c=state.combat;
@@ -3273,15 +3275,18 @@ function startCombat(detected=false,initialTarget=null){
   clearFieldSkill();
   // A deliberate attack always opens the fight. In an ambush only
   // opponents strictly ahead of the player take the opening initiative.
-  const pSeq=playerSequence16(),opening=detected?orderedHostiles().filter(t=>enemySequence(t)>pSeq):[];
+  const pSeq=playerSequence16(),opening=observing?window.mapperSession.sides.queue()
+    .filter(t=>enemySequence(t)>pSeq).sort((a,b)=>enemySequence(b)-enemySequence(a)):
+    detected?orderedHostiles().filter(t=>enemySequence(t)>pSeq):[];
   const first=opening[0],fSeq=enemySequence(first||initialTarget||c.foe);
-  c.initiative=detected?pSeq:null;
+  c.initiative=detected||observing?pSeq:null;
   if(first){
     Object.assign(c,{active:true,round:1,turn:'enemy',guard:0,ap:0,enemyAP:first.apMax||8,
       enemyQueue:opening,activeEnemy:first,opening:true,blasts:[],attacks:0,attackMode:false});
     setYardMode16('move',true);
     frameDuel();positionFoe();audio.play('engage');syncMusicZone16();
     nextAction('wait',.34);
+    if(observing){update('Crossfire! You have not taken a side.');return true;}
     update(first.name+' gets the jump on you! (Sequence '+fSeq+' vs '+pSeq+').');
     return true;
   }
@@ -3289,7 +3294,8 @@ function startCombat(detected=false,initialTarget=null){
   Object.assign(c,{active:true,round:1,turn:'player',guard:0,ap:maxAPNow,freeMoveAP:(typeof perkRank2274==='function'?perkRank2274('bonusMove')*2:0),enemyQueue:[],activeEnemy:null,blasts:[],attackMode:hasWeaponOrFist20()});
   setYardMode16(c.attackMode?'attack':'move',true);
   frameDuel();positionFoe();audio.play('engage');syncMusicZone16();
-  if(detected===true){
+  if(observing)update('Crossfire. Space to watch a round or Enter to break off.');
+  else if(detected===true){
     update('You beat '+(initialTarget||c.foe).name+' to the draw (Sequence '+pSeq+' vs '+fSeq+'). Your turn.');
   }else if(hasEngagedHostile()){
     update('Combat started (Sequence '+pSeq+' vs '+fSeq+'). Your turn.');
@@ -3326,7 +3332,7 @@ function leaveBattle(line){
   const wasActive=c.active;
   c.ratsActed=false;c.opening=false;c.initiative=null;
   if(wasActive)for(const t of [...getZoneHumanCombatants(),yardDog.here()]){
-    if(t?.isRat){
+    if(t?.isRat&&!window.mapperSession?.sides){
       const territory=window.mapperSession?.map?.actors?.find(a=>a.id===t.id);
       t.hostile=t.watch=!!(!t.dead&&territory&&(territory.ai==='hostile'||territory.hostile));
     }
@@ -3531,7 +3537,7 @@ function endTurn(){
     }
   }
   const fleeing=getZoneHumanCombatants().filter(t=>!t.dead&&t.hp>0&&!t.hostile&&!t.ko&&!t.stun&&t.escape);
-  const queue=[...hostiles,...fleeing].sort((a,b)=>enemySequence(b)-enemySequence(a));
+  const queue=(window.mapperSession?.sides?.queue()||[...hostiles,...fleeing]).sort((a,b)=>enemySequence(b)-enemySequence(a));
   // Continue below the player in the sequence, then wrap to faster actors.
   if(c.initiative!=null)queue.sort((a,b)=>Number(enemySequence(a)>c.initiative)-Number(enemySequence(b)>c.initiative));
   c.enemyQueue=queue;
@@ -3557,7 +3563,7 @@ function counterReaction(hit,look,incoming){
 function advanceEnemyQueue(){
   const c=state.combat;
   if(c.enemyQueue?.length)c.enemyQueue.shift();
-  while(c.enemyQueue?.length&&(c.enemyQueue[0].hp<=0||c.enemyQueue[0].dead||(!c.enemyQueue[0].hostile&&!c.enemyQueue[0].escape)))c.enemyQueue.shift();
+  while(c.enemyQueue?.length&&(c.enemyQueue[0].hp<=0||c.enemyQueue[0].dead||(!c.enemyQueue[0].hostile&&!c.enemyQueue[0].escape&&!window.mapperSession?.sides?.active(c.enemyQueue[0]))))c.enemyQueue.shift();
   if(c.enemyQueue?.length){
     c.activeEnemy=c.enemyQueue[0];
     c.enemyAP=c.activeEnemy.apMax||8;
@@ -4470,10 +4476,81 @@ function runCompanionCombatTurn2274(){
   }
   return false;
 }
+// A field party uses the ordinary action clock. Only the intended mark
+// differs. The player still receives the original injury and defeat path.
+function roadsideAction(e,w,team,sides){
+  const c=state.combat;
+  if(!sides.active(e))return advanceEnemyQueue();
+  if(w?.capacity&&!e.rounds&&c.enemyAP>=2){
+    if(team.reload(e,w)){
+      c.enemyAP-=2;audio.play(weaponSfx2274(e.weapon).reload);
+      update(e.name+' reloads.');nextAction('wait',.58);return;
+    }
+    e.disarmed=true;e.weapon=null;w=null;
+  }
+  const plan=sides.choose(e,w,c.enemyAP,c.attacks);
+  if(!plan||plan.cost<=0||plan.cost>c.enemyAP)return advanceEnemyQueue();
+  if(plan.step){
+    if(!e.cell.near.includes(plan.step)||!freeGround(plan.step,e)||window.traceChannel(e,plan.step,'move'))return advanceEnemyQueue();
+    c.enemyAP-=plan.cost;e.moved=true;
+    nextAction('npcMove',combatStepSpan(e,plan.step,e.isRat?.66:.46),{attacker:e,from:{x:e.x,y:e.y},to:plan.step});
+    return;
+  }
+  const t=plan.target;
+  if(!t||!sides.legal(e,t,w)||w?.capacity&&!e.rounds)return advanceEnemyQueue();
+  c.enemyAP-=plan.cost;c.attacks++;
+  e.dir=toward(t.x-e.x,t.y-e.y);
+  const victim=t===player?state:t;
+  const shot=team.consume(e,w);
+  const pending=Rules.npcAttack(e,(victim.ac??8)+(t===player?c.guard:0),victim,Math.random,shot);
+  const mark=t===player?null:t,weapon=e.weapon;
+  const look=player.dir>0?1+player.row:4-player.row;
+  const reaction=mark?null:counterReaction(pending.hit,look,toward(e.x-t.x,e.y-t.y));
+  const rad=e.skin==='Radscorpion',animal=rad||e.isRat||e.isDog;
+  const wind=w?.capacity?.32:w?.30:e.isRat?.25:.26;
+  const span=w?.capacity?.88:w?.90:e.isRat?.56:.76;
+  e.attackPose=w?.capacity?'pistol/High:3':w?'spear/Thrust:3':animal?1:cityCast.has(e.skin)?'punch':113;
+  syncNpcVisual(e);
+  if(!w?.capacity)audio.play(rad?'sting':animal?'impact':w?'spearThrust':'punch');
+  nextAction(w?.capacity?'npcShoot':'npcPunch',span,{attacker:e,weapon,wind,contact:false,pending,reaction,mark,
+    radSting:rad&&Math.random()<.35});
+}
+function roadsideImpact(a){
+  const t=a.mark,e=a.attacker,hit=a.pending,w=goods[a.weapon]?.weapon;
+  a.contact=true;
+  if(!window.mapperSession?.sides?.legal(e,t,w)){
+    a.result={hit:false,damage:0,blocked:true};return;
+  }
+  a.result=hit;
+  if(w?.capacity){
+    const cue=weaponSfx2274(a.weapon);
+    audio.play(a.weapon==='smg10'&&audio.bank?.clips.has(cue.burst)?cue.burst:cue.fire);
+  }
+  if(hit.fumble==='drop')dropCombatWeapon(e,a.weapon);
+  const previous=t.hp;
+  t.hp=Math.max(0,t.hp-hit.damage);
+  if(hit.damage>0){
+    t.hitT=.28;
+    window.actorTakes?.noteImpact?.(t,e,a);
+  }
+  spawnFloat16(t,hit.hit?hit.damage?'−'+hit.damage:'BLOCK':'MISS',hit.hit?'info':'miss');
+  update(e.name+(hit.hit?' hits ':' misses ')+t.name+(hit.hit?' for '+hit.damage+' damage.':'.'));
+  if(t.hp<=0&&t===state.companion){
+    t.downed=true;update(t.name+' is down. Use a Stimpak or Doctor.');
+  }else if(t.hp<=0&&!t.dead){
+    Object.assign(t,{dead:true,hostile:false,fallT:0,attackPose:null,xpGiven:true});
+    maleMotion.settle(t,e);
+    const cue=t.isRat||t.isDog?'impact':t.skin==='Radscorpion'?'death':humanDeathSfx2274(null,a,hit);
+    window.fieldMotion?.finish(t,a,previous,cue);
+    audio.play(cue);a.target=t;
+    update(t.name+' was killed by '+e.name+'.');
+  }else if(hit.hit)audio.play(hit.damage?'impact':'armorClang');
+  if(t.isNpc)syncNpcVisual(t);
+}
 function npcEnemyAction(e){
   const c=state.combat;
   e.cell=activeNearest(e.x,e.y);
-  if(!e.prone)e.dir=toward(player.x-e.x,player.y-e.y);
+  if(!e.prone&&!window.mapperSession?.sides)e.dir=toward(player.x-e.x,player.y-e.y);
   syncNpcVisual(e);
   if(e.ko>0){
     e.ko--;c.enemyAP=0;
@@ -4492,9 +4569,9 @@ function npcEnemyAction(e){
     }
     c.enemyAP=0;return advanceEnemyQueue();
   }
-  if(e.isRat)return rats.turn(e);
+  if(e.isRat&&!window.mapperSession?.sides)return rats.turn(e);
   // Turn-based fleeing for panicked non-hostile bystanders (strictly spends AP on their own turn!)
-  if(!e.hostile){
+  if(!e.hostile&&!window.mapperSession?.sides){
     const esc=e.escape;
     const stepCost=e.slow?2:1;
     if(esc?.to&&c.enemyAP>=stepCost){
@@ -4529,6 +4606,7 @@ function npcEnemyAction(e){
   }
   const wId=e.weapon,w=wId&&goods[wId]?.weapon;
   const team=window.mapperSession?.tactics;
+  if(window.mapperSession?.sides)return roadsideAction(e,w,team,window.mapperSession.sides);
   // Authentic Fallout 2 morale: critically wounded non-fanatic humans without Stimpaks panic and fall back (turn-based AP)!
   if(e.skin!=='Radscorpion'&&!e.flee&&!['vcSecurity','bos','enclave','creature'].includes(e.faction)&&
      e.hp<=e.maxHP*.22&&!(e.loot?.shot>0)&&c.enemyAP>=(e.slow?2:1)&&e.cell){
@@ -4792,6 +4870,7 @@ function humanDeathSfx2274(death,a,hit){
   return 'defeat';
 }
 function makeImpact(a){
+  if(a.mark&&!a.contact)return roadsideImpact(a);
   if(a.contact)return;
   const owner=state,c=state.combat,mine=unarmed(a.kind)||a.kind==='pistol';
   const f=mine?(a.target||activeTarget()||c.foe):c.foe;
@@ -5265,7 +5344,7 @@ function battleTick(dt){
     return;
   }
   if(a.kind==='npcFall'){
-    if(!hasEngagedHostile()){leaveBattle((a.target?.name||'Target')+' defeated.');return;}
+    if(!hasEngagedHostile()&&!window.mapperSession?.sides?.queue().length){leaveBattle((a.target?.name||'Target')+' defeated.');return;}
     c.action=null;
     if(c.turn==='enemy')enemyAction();else if(!c.ap)endTurn();else renderSlot();
     return;

@@ -41,6 +41,10 @@ export function residents(session){
       if(!active(a))continue
       const t=api.actor(a.id)
       if(!t)continue
+      if(session.sides){
+        t.band=a.side
+        if(!session.area.actors[a.id]&&a.load!=null&&t.weapon&&t.rounds!=null)t.rounds=Math.min(a.load,t.rounds)
+      }
       if(visit.dismissed[a.id]){Object.assign(t,visit.dismissed[a.id]);delete visit.dismissed[a.id]}
       wait.set(a.id,.22+(i*1.73)%3)
       api.sync(t)
@@ -158,6 +162,7 @@ export function residents(session){
     check-=dt
     if(check<=0&&api.free()){
       check=.24
+      if(session.sides?.begin())return
       session.watches?.(active)
       const target=detect()
       if(target)api.fight(target)

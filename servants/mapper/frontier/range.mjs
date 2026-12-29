@@ -17,8 +17,8 @@ export function durationRisk(routes,kind,minutes){
   // leave a quiet tail even on multi-day passages.
   return Math.round(30*(1-(1-hourly[kind])**(minutes/120)))
 }
-const place=(skin,name,hp,reach,xp,scale)=>({skin,name,hp,reach,xp,scale,ai:'hostile',faction:'creature'})
-const rat=place('Rat','Grain rat',7,4,6,.74)
+const place=(skin,name,hp,reach,xp,scale)=>({skin,name,hp,reach,xp,scale,ai:'hostile',faction:'creature',side:skin})
+const rat={...place('Rat','Grain rat',7,4,6,.74),stats:{agility:1,perception:4}}
 const scorpion=place('Radscorpion','Radscorpion',22,4,25,.85)
 function family(id,title,kinds,hint,variants){
   families.push({id,kinds:kinds.split(' '),variants:variants.map(([land,cast,...props],variant)=>{
@@ -94,3 +94,32 @@ export function retireRange(visit,state,keep){
     for(const list of ['drops','traps'])if(state[list])state[list]=state[list].filter(d=>d.zoneId!==zone)
   }
 }
+
+// Occupational roles are local to this passing party. Nothing here is a
+// company member, town faction, dispatch rider or named story resident.
+function fighter(name,skin,profile,weapon,hp,skill,side='cutters',opposed='wagons'){
+  const gun=weapon&&weapon!=='spear'
+  return {name,skin,profile,weapon,hp,ai:'idle',xp:side==='cutters'?18:0,side,opposed,
+    faction:'neutral',reach:5,skills:{[gun?'smallGuns':weapon?'meleeWeapons':'unarmed']:skill},
+    stats:{agility:6,perception:gun?8:5},bag:weapon?{[weapon]:1}:{},caps:gun?2:0,
+    load:gun?3:0,scale:.96}
+}
+const guard=fighter('Caravan guard','Leather','protector','pistol',30,62,'wagons','cutters')
+const raider=fighter('Highway robber','Jacket','skirmisher','pistol',22,57)
+const hand=fighter('Pole man','Jacket','pike','spear',17,54)
+const merchant={...fighter('Caravan merchant','Vault13Female','civilian',null,20,20,'wagons','cutters'),
+  charge:true,bag:{boxOfNoodles:1},caps:3,scale:.91}
+family('convoy','The short load','pipeline flats ruts range highway',
+  'A caravan guard is trading shots with highway robbers. The merchant has left the freight in the road. Keep clear of the line of fire.',[
+  ['blacktop',[[guard,760,562],[merchant,632,736],[raider,1285,518],[hand,1371,691]],['three-cartons',738,674]],
+  ['wreck',[[guard,1183,556],[merchant,1314,406],[raider,731,606],[hand,951,803]],['cone-rock',1197,458]],
+  ['service',[[guard,1017,420],[merchant,878,354],[raider,1001,773],[hand,1427,513]],['three-cartons',823,483],['cone-rock',1321,684]]
+])
+const dog={...place('Dog','Feral dog',13,7,12,.9),side:'pack',profile:'pack',
+  skills:{unarmed:59},stats:{agility:6,perception:6}}
+family('pursuit','Loose on the road','pipeline range ruts flats highway',
+  'Dogs are running down a fresh set of boot prints. One has already doubled back.',[
+  ['desert',[[dog,708,731],[dog,1180,352]],['cone-rock',1087,521]],
+  ['blacktop',[[dog,1328,532],[dog,1246,684],[dog,872,454]],['crow-rock',975,600]],
+  ['field',[[dog,952,386],[dog,989,792]],['three-cartons',816,620],['crow-rock',1271,505]]
+])
