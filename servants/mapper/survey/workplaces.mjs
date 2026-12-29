@@ -91,7 +91,7 @@ export function workplaces(m){
       inset('ash','burnt-patch',282,397,0,.68)
       break
     case 'outerCourtyard':
-      // Lash a control head to the old bed, with a screen between rows.
+      // Place the monitor at the head of the old bed.
       inset('field-monitor','sv-s92-13',10744,4099,28,.77)
       // The sentry sees both queues. Keep the middle of the road free.
       stock('petition','clean-steel-desk',8265,3840,.96)
@@ -129,7 +129,7 @@ export function workplaces(m){
       seat('clerks-row',12423,6592)
       seat('public-row',9693,4992)
       stock('public-stand','clean-desk',12633,6496)
-      stock('verge-light','court-lamp',12171,6592)
+      stock('verge-light','court-lamp',12255,6656)
       break
     case 'vcVault8':
       inset('washline','long-drain',9950,4250)
