@@ -4909,6 +4909,9 @@ function applyCharacter2274(draft) {
 // A new claimant always starts in the issue suit, including when the
 // selector was reopened from an armoured save. A restored 2D context has
 // lost its pixels and must draw the current heading again.
+// The field cache changes asynchronously as nearby crews load. Always
+// sample the native issue suit and head for the larger intake portrait.
+function intakeBlit2274(g,...args) { g.drawImage(...args); }
 function intakePortrait2274(cv,heading,feet,height,identity,redraw) {
   if (!cv) return;
   cv.removeEventListener("contextrestored", redraw);
@@ -4917,7 +4920,7 @@ function intakePortrait2274(cv,heading,feet,height,identity,redraw) {
   if (!g || g.isContextLost?.()) return;
   g.clearRect(0, 0, cv.width, cv.height);
   g.imageSmoothingQuality = 'high';
-  castFrame(g, 'Vault', heading, 0, cv.width/2, feet, height, identity);
+  castFrame(g, 'Vault', heading, 0, cv.width/2, feet, height, identity, intakeBlit2274);
 }
 
 function openCharSelect2274(opts = {}) {
@@ -5070,6 +5073,7 @@ function openCharCreate2274(opts = menu) {
   };
   if (draft.name === 'None') draft.name = 'Thirteen';
   clampDraftForTraits2274(draft);
+  const initial = structuredClone(draft);
 
   let heading = 2;
   let chosen = 'strength';
@@ -5238,6 +5242,7 @@ function openCharCreate2274(opts = menu) {
         </article>
         <div class="cr-footer">
           <button type="button" class="ingot ${canBegin ? '' : 'dim-verb'}" data-ed-verb="Done">Done</button>
+          <button type="button" class="ingot" data-ed-verb="Reset">Reset</button>
           <button type="button" class="ingot" data-ed-verb="Back">Back</button>
           ${!isBoot ? '<button type="button" class="ingot" data-ed-verb="Cancel">Cancel</button>' : ''}
         </div>
@@ -5329,6 +5334,12 @@ function openCharCreate2274(opts = menu) {
       }
       if (b.dataset.edVerb) {
         const v = b.dataset.edVerb;
+        if (v === 'Reset') {
+          // Preserve the chosen preset, not a profile from a prior save.
+          Object.assign(draft, structuredClone(initial));
+          heading = 2; chosen = 'strength'; mobileSkills = false;
+          audio.play('tick'); render(); return;
+        }
         if (v === 'Done') {
           if (pointsLeft() > 0 || draft.tags.length !== 3) {
             audio.play('denied');

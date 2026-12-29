@@ -357,7 +357,15 @@ async function resume(save){
     old.frame?.remove()
     timing?.mark(old.field&&!field?'return to city':save?'resume':'new game',begin,field?.map.id||live.location)
     if(errors.length)flash('An unreadable record was kept. Use F7 to inspect prior saves.')
-    else if(!active)flash('F7 opens travel records and imports earlier saves.')
+    else if(!active){
+      // The travel tip sits across the character editor's age and sex
+      // controls at laptop sizes. Dismiss just this tip on first input.
+      flash('F7 opens travel records and imports earlier saves.')
+      const tip=alertTimer
+      const dismiss=()=>{if(tip===alertTimer)$('notice').hidden=true}
+      for(const type of ['pointerdown','keydown'])
+        frame.contentWindow.addEventListener(type,dismiss,{once:true,capture:true})
+    }
     queued=false
   }catch(e){
     replacement?.remove()

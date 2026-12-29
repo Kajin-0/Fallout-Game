@@ -17,6 +17,33 @@ const registry=rows=>W.prototypes({...catalog,pieces:catalog.pieces.concat(rows)
 const bare=registry(pieces)
 const reg=registry(finishes(catalog,pieces,false))
 const street=read('survey/sites/survey-vctydwtn').maps[0]
+// The arrival optimisation consumes the open address graph. Compare both
+// sides of every threshold with a completely independent live compilation.
+{
+  const ward=read('survey/sites/survey-vctyctyd').maps[0]
+  const doors=ward.objects.filter(o=>o.door)
+  assert(doors.length>1)
+  for(const mixed of [false,true]){
+    const live=structuredClone(ward)
+    const states=new Map()
+    let i=0
+    for(const o of live.objects)if(o.door){
+      o.door.open=mixed&&i++%2===0
+      states.set(o.id,o.door)
+    }
+    const plan=W.compile({...ward,objects:ward.objects.map(o=>o.door?{...o,door:{...o.door,open:true}}:o)},reg)
+    const reference=W.compile({...live,exits:[]},reg)
+    const arrival=W.takeSurvey(plan,states)
+    const path=c=>c.col+256*c.row
+    assert.deepEqual(arrival.cells.map(path),reference.cells.map(path))
+    const edges=s=>s.allCells.map(c=>[path(c),...c.near.map(path)])
+    assert.deepEqual(edges(arrival),edges(reference))
+    for(const channel of ['move','sight','shot','interact']){
+      const masks=s=>s.layers[channel].map(f=>[f.id,f.l,f.t,f.r,f.b])
+      assert.deepEqual(masks(arrival),masks(reference))
+    }
+  }
+}
 const at=W.hex(street,...street.spawn)
 const stats={kit:{},coats:0,joins:0,doors:0,cameras:0,floorLimits:0,pins:0,rings:0,nonblocking:0,containers:0}
 const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' vs '+b)

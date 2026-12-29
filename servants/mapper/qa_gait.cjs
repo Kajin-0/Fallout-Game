@@ -138,6 +138,15 @@ async function main(){
         assert.deepEqual([last.x,last.y],c.b)
         const ideal=c.inputs[0].route.length*(run?.18:.32)
         assert(Math.abs(c.end/fps-ideal)<1/fps+1e-6)
+        if(tag==='vertical'){
+          // Samples straddling a hex boundary can contain two headings.
+          // Each uninterrupted diagonal must face its own direction.
+          for(const [i,r] of c.rows.entries()){
+            const prev=c.rows[i-1]
+            if(!r.moving||!prev?.moving||prev.remaining!==r.remaining||prev.x===r.x)continue
+            assert.equal(r.row,r.x>prev.x?0:5)
+          }
+        }
         if(tag==='straight'){
           assert.equal(c.inputs[0].route.length,6)
           for(const r of c.rows.filter(r=>r.moving))assert.equal(r.row,d)

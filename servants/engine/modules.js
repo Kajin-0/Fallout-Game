@@ -5896,13 +5896,13 @@ function paintRoute(){
 function castHeight(skin,h){
   return h*(skin==='PrimitiveFemale'||skin==='Vault13Female' ? .94 : skin==='Skirt' ? .955 : skin==='Vest' ? .94 : 1);
 }
-function castFrame(g,skin,row,pose,x,y,h,identity=''){
+function castFrame(g,skin,row,pose,x,y,h,identity='',blit=combatPages.blit){
   h=castHeight(skin,h);
   if(cityCast.has(skin))return cityCast.frame(g,skin,row,pose,x,y,h);
   if(pose>=300&&pose<400&&humanFrames[skin])pose=maleMotion.legacy(pose);
   // Direct NPC and portrait draws also use the shared rifle.
   if(window.actorTakes)pose=window.actorTakes.carried(skin,pose);
-  if(identity)g=Appearance.target(g,identity,skin,row,pose);
+  if(identity)g=Appearance.target(g,identity,skin,row,pose,blit);
   if(typeof pose==='string')return maleMotion.draw(g,skin,row,pose,x,y,h);
   if(pose>=400)return drawHands20(g,skin,row,pose,x,y,h);
   if(pose>=300)pose=0;
@@ -5943,7 +5943,7 @@ function castFrame(g,skin,row,pose,x,y,h,identity=''){
 
   const img=art.cast[skin],cols=skin==='T51b'||skin==='Enclave'||skin==='Peasant'?9:17;
   const w=img.naturalWidth/cols,a=img.naturalHeight/6,z=h/310;
-  combatPages.blit(g,img,w*pose,a*row,w,a,x-z*160,y-z*326,320*z,368*z);
+  blit(g,img,w*pose,a*row,w,a,x-z*160,y-z*326,320*z,368*z);
 }
 function toward(dx,dy){
   return (Math.round(Math.atan2(dy*2.31,dx)*3/Math.PI)+7)%6;
@@ -6317,12 +6317,12 @@ function placeTargets(){
     t.marker.style.top=(gridOn?t.y:(t0+b)/2)+'px';
   }
 }
-function setSize(n){
+function setSize(n,paint=true){
   armorSize=n;crew.forEach(placeWorker);
   targets.keeper.y=npc.y-n-34;
   targets.keeper.box=[npc.x-.31*n,npc.y-n,npc.x+.31*n,npc.y+12];
   placeTargets();
-  fit();window.resizeZoneActors?.();positionFoe();if(ready)renderScene16();
+  fit();window.resizeZoneActors?.();positionFoe();if(ready&&paint)renderScene16();
 }
 function hint(id,instant=false){
   if(id&&tracked===id&&!instant)return;
@@ -6619,10 +6619,15 @@ function advance(dt){
    // Four poses per step, including on the shorter projected diagonals.
    const width=dist(dest.x-player.cell.x,dest.y-player.cell.y)||1;
    const d=dist(dx,dy)/width,f=Math.min(1,budget/Math.max(d,.0001));
-   // Hold the facing through alternating half-hexes on vertical routes.
-   const lateral=route.at(-1).x-player.cell.x;
-   if(!dy||Math.abs(lateral)>42||!player.row||Math.sign(dy)!==player.row||route.length===1&&player.step===-1)
-     player.dir=Math.sign(dy?lateral:dx)||Math.sign(dx)||player.dir;
+   // In free movement use the edge under the feet, not the eventual
+   // destination. Opposite diagonals need opposite source poses, even
+   // within a single continuous stride. Combat keeps its facing rules.
+   if(!inBattle())player.dir=Math.sign(dx)||player.dir;
+   else {
+     const lateral=route.at(-1).x-player.cell.x;
+     if(!dy||Math.abs(lateral)>42||!player.row||Math.sign(dy)!==player.row||route.length===1&&player.step===-1)
+       player.dir=Math.sign(dy?lateral:dx)||Math.sign(dx)||player.dir;
+   }
    player.row=Math.sign(dy);
    player.x+=dx*f;player.y+=dy*f;
    maleMotion.runStep(dx*f,dy*f);
@@ -6716,7 +6721,8 @@ function prepareTexture(img,h) {
 function renderScene16(dt=0,view){
  if(pack18&&modal.open)return;
  if(!art.cast||!state.combat||!player)return;
- ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
+ window.mapperViewport?.follow();
+ ctx.clearRect(0,0,window.WORLD_W||ctx.canvas.width,window.WORLD_H||ctx.canvas.height);
  gatePoses.clear();ctx.imageSmoothingQuality="medium";
  if(state.room){
    ctx.globalCompositeOperation='lighter';
