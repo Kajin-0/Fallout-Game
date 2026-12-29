@@ -20,8 +20,8 @@ export function durationRisk(routes,kind,minutes){
 const place=(skin,name,hp,reach,xp,scale)=>({skin,name,hp,reach,xp,scale,ai:'hostile',faction:'creature',side:skin})
 const rat={...place('Rat','Grain rat',7,4,6,.74),stats:{agility:1,perception:4}}
 const scorpion=place('Radscorpion','Radscorpion',22,4,25,.85)
-function family(id,title,kinds,hint,variants){
-  families.push({id,kinds:kinds.split(' '),variants:variants.map(([land,cast,...props],variant)=>{
+function family(id,title,kinds,hint,variants,extra={}){
+  families.push({id,...extra,kinds:kinds.split(' '),variants:variants.map(([land,cast,...props],variant)=>{
     const key='range-'+id+'-'+variant
     const card={id:key,map:'trail-'+key,title,hint,land,cast,props,danger:true,family:id,variant,seed:hash(key)}
     cards.set(key,card)
@@ -55,7 +55,15 @@ export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak){
   let pool=families.filter(f=>f.kinds.includes(kind))
   if(pool.length>1)pool=pool.filter(f=>f.id!==r.events.rangeLast)
   if(!pool.length)return
-  const f=pool[Math.floor(dice()*pool.length)]
+  // Keep the ticket's next draws for variant, avoidance and approach.
+  // A separate deterministic partition adds wildlife without rerolling
+  // exposure or shuffling the pre-existing layouts against each other.
+  const extra=pool.filter(f=>f.wild&&(!f.routes||f.routes.includes(bearing)))
+  pool=pool.filter(f=>!f.wild)
+  const pick=dice()
+  const wild=mix(hash('fauna/'+stamp+'/'+bearing))()*(extra.length+pool.length)
+  const f=wild<extra.length?extra[Math.floor(wild)]:pool[Math.floor(pick*pool.length)]
+  if(!f)return
   const card=f.variants[Math.floor(dice()*f.variants.length)]
   const bypass=!!(mode==='freight'||r.events.scout||skill>=40||sneak||dice()<.55)
   return {id:card.id,family:f.id,variant:card.variant,stamp,east:dice()<.5,bypass,reason:false}
@@ -292,3 +300,35 @@ family('surrounded','A cold supper','pipeline ruts flats range ridge',
   ['graves',[[traveler,902,513],[cook,1087,644],[feral,1071,414],[feral,887,702],[feral,1277,572]],bank(990,492)],
   ['homestead',[[traveler,1279,590],[cook,1094,554],[feral,882,450],[feral,900,635]],stack(1209,502)]
 ])
+
+// Temporary native sprites. No pelts, merchandise, town allegiance or
+// scripted story participants. The encounter supplies disposition.
+const gecko={...place('Gecko','Gecko',16,5,16,.94),profile:'predator',
+  skills:{unarmed:53},stats:{agility:5,perception:5}}
+const pigRat={...place('PigRat','Pig rat',12,4,10,.94),profile:'pack',
+  skills:{unarmed:46},stats:{agility:3,perception:4}}
+const claw={...place('Deathclaw','Deathclaw',108,7,110,1.06),ac:12,dt:3,dr:18,
+  profile:'predator',skills:{unarmed:82},stats:{agility:8,perception:7}}
+const calf={...claw,name:'Baby deathclaw',hp:24,reach:4,scale:.59,xp:19,ac:6,dt:0,dr:4,
+  young:true,profile:'pack',skills:{unarmed:51},stats:{agility:3,perception:4}}
+family('steam','Warm ground','pipeline flats range',
+  'Gecko tracks lead to the warm side of the wash. The lizards are up on their hind legs, watching the crossing.',[
+  ['runoff',[[gecko,870,680],[gecko,1280,409]],rock(925,541),bank(1165,465)],
+  ['works',[[gecko,1053,483]],stack(811,576),stack(1260,644),bank(1041,703)],
+  ['creek',[[gecko,1021,404],[gecko,1033,754]],rock(906,595),bank(1195,595)]
+],{wild:true})
+family('rooters','Root cellar','ruts flats alkali range',
+  'Pig rats are tearing up a row of buried provisions. The ones in the open are the smallest.',[
+  ['homestead',[[pigRat,1010,478],[pigRat,1120,606],[pigRat,1199,739]],stack(1011,591),stack(1092,688)],
+  ['graves',[[pigRat,847,731],[pigRat,806,435]],bank(845,551),bank(1107,505)],
+  ['field',[[pigRat,792,596],[pigRat,1290,536],[pigRat,1052,796]],rock(928,642),stack(1165,659)]
+],{wild:true})
+family('talons','The scrape','ridge',
+  'A deathclaw has worn deep grooves in the stone. There is no wind here. Something big is breathing.',[
+  ['canyon',[[claw,1081,474]],rock(812,541),bank(1007,581),rock(1205,684)],
+  ['pass',[[claw,1091,663],[calf,933,446]],bank(1188,481),rock(901,640)],
+  ['desert',[[calf,745,721],[claw,1026,363],[calf,1343,696]],rock(868,458),rock(1246,530),bank(1056,728)]
+],
+// 'ridge' also includes the much earlier Den road. Require actual late
+// tickets in either direction, never an arbitrary high-country free cell.
+{wild:true,routes:['reno/vault','vault/reno','reno/depot','depot/reno']})

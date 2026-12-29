@@ -27,6 +27,7 @@ for(const e of routes.links)for(const reverse of [false,true])for(const night of
   assert(q.calls.length<=1)
   const c=q.calls[0],card=c&&roadCard(root,c),actors=mobs.get(c?.id)||card?.cast.map(([a])=>a).filter(a=>a.ai==='hostile'||a.opposed)||[]
   if(c){
+    if(c.family==="talons")assert(["reno/depot","depot/reno","reno/vault","vault/reno"].includes(from+"/"+to))
     const id=c.family||c.id
     visits[id]=(visits[id]||0)+1
     first[[from,to,night,depleted,scout,mode,id,c.variant].join('/')]??=seed
@@ -49,7 +50,7 @@ for(const e of routes.links)for(const reverse of [false,true])for(const night of
 }
 if(live){
   const offered=new Set(Object.keys(first).map(k=>k.split('/').slice(-2).join('/')))
-  assert.equal(families.length,24)
+  assert.equal(families.length,27)
   for(const f of families)for(const v of f.variants)assert(offered.has(f.id+'/'+v.variant),v.id)
 }
 console.log(JSON.stringify({total:deck.length,ordinary:deck.filter(x=>!x.cross).length,groups,visits,first}))

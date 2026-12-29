@@ -1866,6 +1866,7 @@ function examineTarget16(id) {
     return;
   }
   const ct = typeof resolveTargetById === 'function' ? resolveTargetById(id) : null;
+  if(ct?.isWild)return update(ct.name+'. '+(ct.dead?'Dead.':examineCondition21(ct.hp,ct.maxHP)));
   if(ct?.isRat)return rats.examine(ct);
   if (ct && ct.isNpc) {
     const cond = examineCondition21(ct.hp, ct.maxHP).replace(/^It /, 'They ').replace(/^They is /, 'They are ');
@@ -1958,12 +1959,12 @@ function openYardMenu16(id, clientX, clientY, propMeta = null) {
       acts.push({ icon: 'use', label: 'Loot', fn: () => go('enemy') });
     }
   } else if (isNPC && ct) {
-    if((ct.isDog||ct.isRat)&&ct.dead){ /* Look only. */ }
+    if((ct.isDog||ct.isRat||ct.isWild)&&ct.dead){ /* Look only. */ }
     else if (ct.dead) {
       acts.push({ icon: 'use', label: 'Loot', fn: () => go(id) });
       // Fallout 2: if other bodies are stacked right underneath/beside this corpse, offer direct access in the Hold-Click menu too
       const stacked = Object.values(state.npcCombat || {}).filter(o =>
-        o !== ct && o.dead && !o.isDog && !o.isRat && o.zoneId === window.ACTIVE_ZONE_ID &&
+        o !== ct && o.dead && !o.isDog && !o.isRat && !o.isWild && o.zoneId === window.ACTIVE_ZONE_ID &&
         Math.hypot(o.x - ct.x, o.y - ct.y) <= 110
       ).slice(0, 3);
       for (const o of stacked) {
@@ -1971,12 +1972,12 @@ function openYardMenu16(id, clientX, clientY, propMeta = null) {
         acts.push({ icon: 'use', label: 'Loot ' + o.name, fn: () => go(oid) });
       }
     } else {
-      if (!ct.isRat && !inBattle() && !ct.hostile) acts.push({ icon: ct.isDog?'use':'talk', label: ct.isDog?'Approach':'Talk', fn: () => { if (yardMode16 === 'attack') setYardMode16('move', true); go(id); } });
+      if (!ct.isWild && !ct.isRat && !inBattle() && !ct.hostile) acts.push({ icon: ct.isDog?'use':'talk', label: ct.isDog?'Approach':'Talk', fn: () => { if (yardMode16 === 'attack') setYardMode16('move', true); go(id); } });
       if (hasWeaponOrFist20()) {
         acts.push({ icon: 'attack', label: armed18() ? mode18(handAction(state), ct).name : 'Attack', fn: () => attackTarget(false, ct) });
         if (!hasTrait21('fastShot')) acts.push({ icon: 'attack', label: firearm18() ? 'Aimed Shot' : 'Aimed Attack', fn: () => attackTarget(true, ct) });
       }
-      if (!ct.isRat && !ct.isDog && ct.skin !== 'Radscorpion' && !inBattle() && !ct.hostile) {
+      if (!ct.isWild && !ct.isRat && !ct.isDog && ct.skin !== 'Radscorpion' && !inBattle() && !ct.hostile) {
         acts.push({ icon: 'skill', label: 'Steal', fn: () => approachSkill('steal',id,{actor:ct}) });
       }
     }
@@ -2054,7 +2055,7 @@ function updateCursorVisual16(e, hit) {
   if (yardMode16 === 'command' || (yardMode16 === 'move' && (resolvedId || zoneHover))) {
     if (resolvedId) {
       if (tgt) {
-        badge.textContent = tgt.isRat?(tgt.dead?'LOOK':'ATTACK'):tgt.isDog?'LOOK':(tgt.hp <= 0 || tgt.dead) ? 'LOOT' :
+        badge.textContent = tgt.isRat||tgt.isWild?(tgt.dead?'LOOK':'ATTACK'):tgt.isDog?'LOOK':(tgt.hp <= 0 || tgt.dead) ? 'LOOT' :
           tgt.isFoe ? (yardMode16 === 'command' ? 'EXAMINE' : 'ATTACK') :
           tgt.hostile ? 'ATTACK' : 'TALK';
       } else {
@@ -2075,7 +2076,7 @@ function updateCursorVisual16(e, hit) {
     out.textContent = skillAct ? skillAct.replace('firstAid', 'First Aid').toUpperCase() : ('USE ' + (goods[itemAct]?.name || itemAct).toUpperCase());
   } else if (canPreviewAttack && tgt && tgt.hp > 0 && !tgt.dead) {
     const c = state.combat, m = currentMode(handAction(state), tgt);
-    const bodyPart = tgt.isNpc&&!tgt.isDog&&!tgt.isRat&&tgt.skin!=='Radscorpion' ? 'torso' : 'body';
+    const bodyPart = tgt.isNpc&&!tgt.isDog&&!tgt.isRat&&!tgt.isWild&&tgt.skin!=='Radscorpion' ? 'torso' : 'body';
     if (armed18()) {
       if (m.reload) {
         const ok = !inBattle() || m.ap <= c.ap;

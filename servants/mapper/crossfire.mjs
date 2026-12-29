@@ -64,7 +64,7 @@ export function fieldSides(session){
     return true
   }
   function talk(t){
-    if(!spec(t)||t.hostile||t.dead)return false
+    if(!spec(t)||t.hostile||t.dead||t.faction==='creature')return false
     const enemies=roster().filter(u=>rivals(t,u))
     const guarded=spec(t).charge
     const line=t.withdrawn&&!guarded?'“I’m through. Let me walk.”':enemies.some(able)?
@@ -78,7 +78,7 @@ export function fieldSides(session){
     if(!able(a)||!enemy(a,b)||!(b===api.player?api.state.hp>0:alive(b))||
        lane(from,b,w?.capacity?'shot':'interact')||lane(from,b,'sight'))return false
     const dx=Math.hypot(from.x-b.x,from.y-b.y)
-    if(!w)return a.isRat||a.isDog?(from.cell||from).near.includes(b.cell):dx<=148
+    if(!w)return a.isRat||a.isDog||a.isWild?(from.cell||from).near.includes(b.cell):dx<=148
     if(Math.max(1,Math.round(dx/HEX.dx))>w.range)return false
     if(!w.capacity)return true
     const other=party||[...roster(),api.player,api.partner()]

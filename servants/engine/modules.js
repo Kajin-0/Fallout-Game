@@ -1280,7 +1280,7 @@ function commitWeaponStrike2274(id,part,f,owner=state){
  const d=toward(f.x-player.x,f.y-player.y);
  player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;
  window.fieldMotion?.prime(f,id);
- const isHumanTarget=!!(f?.isNpc&&!f.isRat&&!f.isDog&&f.skin!=='Radscorpion');
+ const isHumanTarget=!!(f?.isNpc&&!f.isRat&&!f.isDog&&!f.isWild&&f.skin!=='Radscorpion');
  const high=isHumanTarget?(!f.prone&&part!=='leftLeg'&&part!=='rightLeg'):(part==='tail'||part==='head'||part==='eyes');
  const clip=high?shot26.high:shot26.low;
  const wSpec=goods[id]?.weapon;
@@ -1328,7 +1328,7 @@ function fire18(forceAim,explicitTarget){
   }
   commitWeaponStrike2274(id,part,f,owner);
  }
- if(mode.aimed)showAim(mode,netMoveCost,commit,f);else commit(f.isNpc&&!f.isDog&&!f.isRat&&f.skin!=='Radscorpion'?'torso':'body');
+ if(mode.aimed)showAim(mode,netMoveCost,commit,f);else commit(f.isNpc&&!f.isDog&&!f.isRat&&!f.isWild&&f.skin!=='Radscorpion'?'torso':'body');
 }
 const high18=[325,326,327,328,329,328,327,326,325],low18=[325,326,330,331,330,332,325];
 const shot26={
@@ -1888,14 +1888,14 @@ const Rules = (() => {
     const odds = clamp(skill + distMod + perkAcc + proneBonus - effAC - blindPen - armPen - cover);
     const roll = die(rng);
     if (!odds || roll > odds) {
-      if (roll >= 98 && !attacker?.isRat && attacker?.skin !== 'Radscorpion') {
+      if (roll >= 98 && !attacker?.isRat && !attacker?.isWild && attacker?.skin !== 'Radscorpion') {
         return { hit: false, damage: 0, critical: false, fumble: w ? (roll===100?'drop':'jam') : 'slip' };
       }
       return miss();
     }
     const critical = die(rng) <= 5;
     const small=attacker?.isRat||attacker?.young;
-    const low = w ? w.min : small ? 1 : 3, high = w ? w.max : small ? 3 : 7;
+    const [low,high]=w?[w.min,w.max]:attacker?.isWild?roadFauna.damage(attacker):small?[1,3]:[3,7];
     const shots = opts?.shots > 0 ? opts.shots : ((wId === 'smg10' && w?.burst) ? 3 : 1);
     const typedDef = (w?.energy && typeof defenseForType2274 === 'function' && (defense === state || defense?.isNpc || defense?.isFoe || defense?.armor || defense?.resist))
       ? defenseForType2274(defense, w.energy, defense.dt ?? 0, defense.dr ?? 0)
@@ -2197,7 +2197,7 @@ function syncZoneHostility2274(zoneId=window.ACTIVE_ZONE_ID,fromZone=null,restor
   }
   // If exiting a guarded indoor building with an active murder alarm and guards are just around a corner, pull nearest 2 interceptors!
   if(!restoring&&!inBattle()&&alarmApplies&&indoorExit&&!engaged.length){
-    const fallback=list.filter(t=>t?.isNpc&&!t.dead&&t.hp>0&&!t.isDog&&!t.isRat&&(t.weapon||t.brawler)&&t.hostile)
+    const fallback=list.filter(t=>t?.isNpc&&!t.dead&&t.hp>0&&!t.isDog&&!t.isRat&&!t.isWild&&(t.weapon||t.brawler)&&t.hostile)
       .sort((a,b)=>localRange(a,player)-localRange(b,player)).slice(0,2);
     for(const t of fallback){
       t.watch=false;
@@ -2289,6 +2289,7 @@ function getNpcCombatant(id,zoneId=window.ACTIVE_ZONE_ID){
       xp:sp.xp||50,xpGiven:false,fallT:null,hitT:0,attackPose:null,
       loot,caps:sp.caps||0,moved:false
     };
+    if(roadFauna.has(src.skin))Object.assign(rec,{kind:src.skin,isWild:true});
     if(src.skin==='Dog')Object.assign(rec,{kind:'dog',isDog:true,roadDog:true});
     if(src.skin==='Rat')Object.assign(rec,{kind:'rat',isRat:true,perception:2,apMax:5,hostile:true,watch:true});
     if(src.skin==='Radscorpion')Object.assign(rec,{kind:'radscorpion',sizeBonus:15,perception:sp.perception??4,hostile:true,watch:true});
@@ -2352,6 +2353,7 @@ function syncNpcVisual(t){
     if(btn){
       btn.style.left=t.x+'px';btn.style.top=t.y+'px';
       if(t.isDog)return yardDog.marker(btn,t);
+      if(t.isWild)return roadFauna.marker(btn,t);
       if(t.isRat)return rats.marker(btn,t);
       if(t.dead&&cityCast.has(t.skin))return cityCast.corpseBox(btn,t);
       if(t.dead){btn.style.width='124px';btn.style.height='72px';btn.style.marginLeft='-62px';btn.style.marginTop='-36px';}
@@ -2403,6 +2405,10 @@ function activeTarget(){
 }
 function targetAimPoint(f,high=false,part=''){
   const t=f||activeTarget()||state.combat.foe;
+  if(t?.isWild){
+    const b=roadFauna.box(t);
+    return [t.x+b.left+b.w*.5,t.y+b.top+b.h*.5];
+  }
   if(t?.isRat)return [t.x,t.y-armorSize*.067];
   if(t?.isDog)return [t.x,t.y-armorSize*.25];
   if(t?.prone&&!t.isFoe&&t.skin!=='Radscorpion')return [t.x,t.y-armorSize*.12];
@@ -2425,7 +2431,7 @@ function resolveTargetById(id){
 }
 function meleePathToTarget(t){
   if(!t)return null;
-  if(t.isFoe||t.isRat)return closePath(player.cell,t.cell);
+  if(t.isFoe||t.isRat||t.isWild)return closePath(player.cell,t.cell);
   if(!window.traceChannel(player,t,'interact')&&dist(player.x-t.x,player.y-t.y)<=138)return [];
   const g=activeGrid();
   const nearCells=g.filter(c=>dist(c.x-t.x,c.y-t.y)<=138&&!window.traceChannel(c,t,'interact')).sort((a,b)=>dist(a.x-player.x,a.y-player.y)-dist(b.x-player.x,b.y-player.y));
@@ -2439,7 +2445,7 @@ function meleePathToTarget(t){
 }
 function isInMeleeReach(t){
   if(!t||window.traceChannel(player,t,'interact'))return false;
-  if(t.isFoe||t.isRat)return player.cell.near.includes(t.cell);
+  if(t.isFoe||t.isRat||t.isWild)return player.cell.near.includes(t.cell);
   return dist(player.x-t.x,player.y-t.y)<=148||player.cell===t.cell||!!t.cell?.near?.includes(player.cell);
 }
 // Player-initiated violence and scripted hostility are distinct. Resolve
@@ -2934,6 +2940,7 @@ function queueCombatLoot2274(dest, openFn, reachPx = 152, chargesOwnAP = true) {
 window.queueCombatLoot2274 = queueCombatLoot2274;
 function openNpcCorpseLoot(t){
   if(!t?.isNpc||!t.dead)return;
+  if(t.isWild)return update(t.name+' lies still.');
   if(t.isRat)return rats.examine(t);
   if(t.isDog)return t.roadDog?update(t.name+' lies still.'):yardDog.examine();
   if(inBattle()&&!canManage())return;
@@ -3000,6 +3007,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx,r
   const skin=t.skin||'Peasant',id=Appearance.clean(t.appearance);
   const row=t.dir??2;
   let gx=useLocalOrigin?0:x,gy=useLocalOrigin?0:y;
+  if(t.isWild)return roadFauna.draw(t,gx,gy,g);
   if(t.isRat)return rats.draw(t,gx,gy,g);
   if(cityCast.has(skin))return cityCast.world(t,gx,gy,h,isHovered,g,g!==ctx);
   if(skin==='Radscorpion'&&typeof adultFrames31==='object'&&art.rad){
@@ -3435,7 +3443,7 @@ function targetStatus(target=null){
   const aware=(typeof hasPerk2274==='function'&&hasPerk2274('awareness'));
   const awareTag=aware?(' · '+f.hp+'/'+(f.maxHP||f.hp)+' HP'+(f.weapon&&goods[f.weapon]?' · '+goods[f.weapon].name:'')+' · AC '+(f.ac??8)+(f.ko>0?' · KO':'')):'';
   if(!inBattle()&&!atkCursor){
-    if(f.isRat)return nm+awareTag+' · Click to attack.';
+    if(f.isRat||f.isWild)return nm+awareTag+' · Click to attack.';
     if(f.isFoe)return 'Radscorpion'+awareTag+' · Click to attack.';
     return f.hostile?(nm+awareTag+' · Hostile'):('Talk to '+nm+awareTag);
   }
@@ -3450,13 +3458,13 @@ function targetStatus(target=null){
       const wall=window.traceChannel(player,f,m.thrust?'interact':'shot');
       if(wall)return nm+awareTag+' · 0% · '+wall.name+' · '+m.ap+' AP';
     }
-    const part=f.isNpc&&!f.isDog&&!f.isRat&&f.skin!=='Radscorpion'?'torso':'body';
+    const part=f.isNpc&&!f.isDog&&!f.isRat&&!f.isWild&&f.skin!=='Radscorpion'?'torso':'body';
     if(approach.length)return nm+awareTag+' · '+m.name+' '+aimChance(part,f)+'% · '+approach.length+' move + '+m.ap+' AP';
     return nm+awareTag+' · '+m.name+' '+aimChance(part,f)+'% · '+m.ap+' AP'+(window.mapperSession?.tactics?.warning(m,f)||'');
   }
   if(!unarmed(id))return 'Swap items or free a hand in INV.';
   const path=meleePathToTarget(f),m=currentMode(id,f);
-  return nm+awareTag+' · '+(m.aimed?'Aim '+m.name:m.name+' '+aimChance(f.isNpc&&!f.isDog&&!f.isRat&&f.skin!=='Radscorpion'?'torso':'body',f)+'%')+' · '+(path?.length??0)+' move + '+m.ap+' AP';
+  return nm+awareTag+' · '+(m.aimed?'Aim '+m.name:m.name+' '+aimChance(f.isNpc&&!f.isDog&&!f.isRat&&!f.isWild&&f.skin!=='Radscorpion'?'torso':'body',f)+'%')+' · '+(path?.length??0)+' move + '+m.ap+' AP';
 }
 function aimAttack(){
   if(!canManage()||modal.open)return;
@@ -3492,7 +3500,7 @@ function attackTarget(forceAim=false,explicitTarget){
   }
   const mode=currentMode(id,target),steps=meleePathToTarget(target);
   if(steps===null)return warn('No path to target.');
-  if(!mode.aimed)return requestStrike(mode,target.isNpc&&!target.isDog&&!target.isRat&&target.skin!=='Radscorpion'?'torso':'body',target);
+  if(!mode.aimed)return requestStrike(mode,target.isNpc&&!target.isDog&&!target.isRat&&!target.isWild&&target.skin!=='Radscorpion'?'torso':'body',target);
   showAim(mode,steps.length,part=>requestStrike(mode,part,target),target);
 }
 function requestStrike(mode,part,target=activeTarget()){
@@ -4406,7 +4414,7 @@ function resolveCompanionFire(cp,target,recover=false,shotsUsed=1,ammoType=null)
         target.dead=true;target.hostile=false;target.fallT=0;target.attackPose=null;
         maleMotion.settle(target,cp);
         window.fieldMotion?.covered?.(target,wId,res,priorHP);
-        audio.play(target.isRat?'impact':target.skin==='Radscorpion'?'death':'defeat');
+        audio.play(target.isRat||target.isWild?'impact':target.skin==='Radscorpion'?'death':'defeat');
         witnessImpact([target],cp,true);
         defeatReward(target,cp.name);
         syncNpcVisual(target);
@@ -4551,7 +4559,7 @@ function roadsideAction(e,w,team,sides){
   const mark=t===player?null:t,weapon=e.weapon;
   const look=player.dir>0?1+player.row:4-player.row;
   const reaction=mark?null:counterReaction(pending.hit,look,toward(e.x-t.x,e.y-t.y));
-  const rad=e.skin==='Radscorpion',animal=rad||e.isRat||e.isDog;
+  const rad=e.skin==='Radscorpion',animal=rad||e.isRat||e.isDog||e.isWild;
   const wind=w?.capacity ? .32 : w ? .30 : e.isRat ? .25 : .26;
   const span=w?.capacity ? .88 : w ? .90 : e.isRat ? .56 : .76;
   e.attackPose=w?.capacity?'pistol/High:3':w?'spear/Thrust:3':animal?1:cityCast.has(e.skin)?'punch':113;
@@ -4585,7 +4593,7 @@ function roadsideImpact(a){
     window.actorTakes?.noteImpact?.(t,e,a);
     // Use the ordinary enemy critical thresholds. Store the same
     // incapacities used when the player aims at a road fighter.
-    if(t.isNpc&&!t.isRat&&!t.isDog&&t.skin!=='Radscorpion'&&t.hp>0&&hit.critical&&
+    if(t.isNpc&&!t.isRat&&!t.isDog&&!t.isWild&&t.skin!=='Radscorpion'&&t.hp>0&&hit.critical&&
        !t.arms&&!t.blind&&!t.slow&&hit.damage>=(a.radSting?6:9)&&Math.random()<(a.radSting?.5:.35)){
       const roll=Math.random();
       const limb=roll<(a.radSting?.35:.38)?'arms':roll<(a.radSting?.72:.74)?'slow':'blind';
@@ -4600,7 +4608,7 @@ function roadsideImpact(a){
   }else if(t.hp<=0&&!t.dead){
     Object.assign(t,{dead:true,hostile:false,fallT:0,attackPose:null,xpGiven:true});
     maleMotion.settle(t,e);
-    const cue=t.isRat||t.isDog?'impact':t.skin==='Radscorpion'?'death':humanDeathSfx2274(null,a,hit);
+    const cue=t.isRat||t.isDog||t.isWild?'impact':t.skin==='Radscorpion'?'death':humanDeathSfx2274(null,a,hit);
     window.fieldMotion?.finish(t,a,previous,cue);
     audio.play(cue);a.target=t;
     update(t.name+' was killed by '+e.name+'.');
@@ -4992,7 +5000,7 @@ function makeImpact(a){
     window.fieldMotion?.struck?.(a,previousHP);
   }
   if(mine&&f.isDog&&!f.roadDog)yardDog.react(hit.hit);
-  const effect=mine&&!f.isDog&&!f.isRat&&hit.effect&&(hit.effect==='ko'||!f[hit.effect])?hit.effect:'';
+  const effect=mine&&!f.isDog&&!f.isRat&&!f.isWild&&hit.effect&&(hit.effect==='ko'||!f[hit.effect])?hit.effect:'';
   if(effect==='ko'){
     if(previousHP>0&&hp.hp===0)window.fieldMotion?.knockout?.(f);
     f.ko=2;f.stun=true;
@@ -5033,7 +5041,7 @@ function makeImpact(a){
   }else{
     const isSpear=isSpearWeapon2274(a.mode?.weapon);
     const isScorpTgt=!!(f?.isFoe||f?.skin==='Radscorpion');
-    const isHumanTgt=!!(f?.isNpc&&!f.isDog&&!f.isRat&&f.skin!=='Radscorpion');
+    const isHumanTgt=!!(f?.isNpc&&!f.isDog&&!f.isRat&&!f.isWild&&f.skin!=='Radscorpion');
     const cue=mine?(!hit.hit?(isHumanTgt?'dodge':isScorpTgt?'miss':null):isSpear?'spearHit':hit.critical?'critical':'impact'):
       !hit.hit?'dodge':a.reaction==='hit1'?'recoil':'brace';
     if(cue&&(cue!=='dodge'||!a.dodgeSfx)&&(cue!=='miss'||!a.foeDodgeSfx)){const skipSynthMiss=cue==='miss'&&!audio.bank?.clips.has('miss')&&!!audio.bank?.clips.has(a.kind);if(!skipSynthMiss)audio.play(cue,a.kind);}
@@ -5078,7 +5086,7 @@ function makeImpact(a){
             maleMotion.settle(stgt,{x:blastX,y:blastY});
             if(wObj.energy==='explode')window.fieldMotion?.fragment?.(stgt);
             else if(wObj.energy==='fire')window.fieldMotion?.burn?.(stgt,a.mode.weapon,sdmg);
-            audio.play((stgt.isRat||stgt.isDog)?'impact':stgt.skin==='Radscorpion'?'death':'deathExplode');
+            audio.play((stgt.isRat||stgt.isDog||stgt.isWild)?'impact':stgt.skin==='Radscorpion'?'death':'deathExplode');
             defeatReward(stgt);
             syncNpcVisual(stgt);
           }
@@ -5121,7 +5129,7 @@ function makeImpact(a){
         if(ct.hp<=0&&ct.isNpc&&!ct.dead){
           ct.dead=true;ct.hostile=false;ct.fallT=0;ct.attackPose=null;
           maleMotion.settle(ct,player);
-          audio.play((ct.isRat||ct.isDog)?'impact':ct.skin==='Radscorpion'?'death':'deathBurst');
+          audio.play((ct.isRat||ct.isDog||ct.isWild)?'impact':ct.skin==='Radscorpion'?'death':'deathBurst');
           defeatReward(ct);syncNpcVisual(ct);
         }else if(ct.hp<=0&&ct===state.companion){
           ct.downed=true;spawnFloat16(ct,'DOWNED!','fumble');
@@ -5132,11 +5140,11 @@ function makeImpact(a){
     }
   }
   const isUnarmedKnock=unarmed(a.kind)&&!a.mode?.weapon&&(HEAVY_MODES16.has(a.mode.name)||hit.critical||hit.damage>=10);
-  const isHumanFirearmKnock=f.isNpc&&!f.isDog&&!f.isRat&&f.skin!=='Radscorpion'&&
+  const isHumanFirearmKnock=f.isNpc&&!f.isDog&&!f.isRat&&!f.isWild&&f.skin!=='Radscorpion'&&
     ((a.mode?.weapon==='combatShotgun'&&a.mode.range<=4&&(hit.critical||hit.damage>=14))||
      (mine&&hit.critical&&hit.damage>=16));
   const heavyKnock=isUnarmedKnock||isHumanFirearmKnock;
-  if(mine&&hit.hit&&f.hp>0&&(f.isFoe||(f.isNpc&&!f.isDog&&!f.isRat))&&heavyKnock){
+  if(mine&&hit.hit&&f.hp>0&&(f.isFoe||(f.isNpc&&!f.isDog&&!f.isRat&&!f.isWild))&&heavyKnock){
     const heavy=HEAVY_MODES16.has(a.mode?.name);
     const fCell=f.cell||activeNearest(f.x,f.y);
     const push=fCell?pushCell16(player.cell,fCell,hit.critical&&heavy?2:1):{moved:0,blocked:false};
@@ -5228,7 +5236,7 @@ function makeImpact(a){
       renderStatus16();
     }
   }
-  if(mine&&!f.isDog&&!f.isRat&&hit.hit&&hit.damage>0&&f.hp>0){
+  if(mine&&!f.isDog&&!f.isRat&&!f.isWild&&hit.hit&&hit.damage>0&&f.hp>0){
     const hurtDelay=15;
     setTimeout(()=>{if(state===owner&&audio.enabled)audio.play((f.isNpc&&f.skin!=='Radscorpion')?'recoil':'foeHit',hit.critical?'heavy':'normal')},hurtDelay);
   }
@@ -5242,8 +5250,8 @@ function makeImpact(a){
       if(!state.foeXP){state.foeXP=true;awardXP21(110,'defeating the radscorpion');}
     }else if(f.isNpc&&!f.dead){
       f.dead=true;f.hostile=false;f.fallT=0;f.attackPose=null;
-      const death=!f.isDog&&!f.isRat&&maleMotion.shotDeath(a,previousHP,f.skin,f.dir);
-      const cue=(f.isRat||f.isDog)?'impact':f.skin==='Radscorpion'?'death':humanDeathSfx2274(death,a,hit);
+      const death=!f.isDog&&!f.isRat&&!f.isWild&&maleMotion.shotDeath(a,previousHP,f.skin,f.dir);
+      const cue=(f.isRat||f.isDog||f.isWild)?'impact':f.skin==='Radscorpion'?'death':humanDeathSfx2274(death,a,hit);
       if(death){
         // Retain the native duration and contact heading. The existing
         // terminal key also identifies the same plate after a reload.
@@ -5274,7 +5282,10 @@ function makeImpact(a){
 
   if(mine)window.mapperSession?.tactics?.pressure(a,f);
   witnessImpact(mine?victims:[player],source,a.kind==='pistol'||a.kind==='npcShoot'||!!a.mode?.aoe);
-  if(!mine&&a.attacker?.roadDog){
+  if(!mine&&a.attacker?.isWild){
+    const verb=a.attacker.skin==='Deathclaw'?' claws':' bites';
+    update(a.attacker.name+verb+(hit.hit?' for '+hit.damage+' HP.':' and misses.'));
+  }else if(!mine&&a.attacker?.roadDog){
     update(a.attacker.name+(hit.hit?' bites you for '+hit.damage+' HP.':' snaps at your boots and misses.'));
   }else if(!mine&&a.kind==='npcPunch'&&window.mapperSession?.sides&&(a.weapon==='spear'||source.skin==='Radscorpion')){
     const verb=a.weapon==='spear'?' thrusts':' strikes';
@@ -5367,7 +5378,7 @@ function battleTick(dt){
   if(unarmed(a.kind)&&a.pending&&!a.pending.hit&&!a.foeDodgeSfx&&a.t>=a.wind-.145){
     a.foeDodgeSfx=true;
     const tgt=a.target||activeTarget();
-    const missCue=(tgt?.isFoe||tgt?.skin==='Radscorpion')?'miss':(tgt?.isNpc&&!tgt.isDog&&!tgt.isRat?'dodge':null);
+    const missCue=(tgt?.isFoe||tgt?.skin==='Radscorpion')?'miss':(tgt?.isNpc&&!tgt.isDog&&!tgt.isRat&&!tgt.isWild?'dodge':null);
     if(missCue&&audio.bank?.clips.has(missCue))audio.play(missCue,a.kind);
   }
   if(a.kind==="kick"&&!a.contact&&a.t>=7/16)a.t=a.wind;
@@ -5651,7 +5662,10 @@ function adultPool31(g,row,w,h,spread){
 const districtDrop31=new WeakMap();
 function districtPose31(t,row){
   const a=state.combat.action;
-  const pose=(name,i,r=row,mirror=false)=>({frame:adultFrames31[name][r][i],mirror});
+  const pose=(name,i,r=row,mirror=false)=>({
+    frame:adultFrames31[name]?.[r]?.[i]||((t.dead||t.prone)&&adultFrames31.back?.[row]?.[0])||
+      adultFrames31.hit?.[row]?.[5]||adultFrames31.walk?.[row]?.[0]||adultFrames31.back[row][0],mirror
+  });
   if(t.dead){
     const time=t.fallT??1;
     if(reduced)return pose(time<.44?'back':'pool',0);
@@ -5838,7 +5852,7 @@ function detonateTrapAt2274(tr,triggerActor=null){
         v.dead=true;v.hostile=false;v.fallT=0;v.attackPose=null;
         maleMotion.settle(v,tr);
         window.fieldMotion?.fragment?.(v);
-        audio.play(v.isRat?'impact':v.skin==='Radscorpion'?'death':'deathExplode');
+        audio.play(v.isRat||v.isWild?'impact':v.skin==='Radscorpion'?'death':'deathExplode');
         if(v.id==='haleEnclave'&&state.story&&!state.story.haleOutcome)state.story.haleOutcome='killed';
         if(v.id==='dornBounty'&&state.story&&!state.story.dornResolved)state.story.dornResolved='duel';
         if(v.zoneId==='vcOverflowCistern'&&v.skin==='Radscorpion'&&state.story){
@@ -6593,7 +6607,7 @@ function go(id){
   const atkCursor=yardMode16==='attack'||field.classList.contains('attack-mode');
   const combatant=resolveTargetById(id);
   if(combatant){
-    if(combatant.isDog||combatant.isRat)return window.triggerZoneActorClick(combatant.id);
+    if(combatant.isDog||combatant.isRat||combatant.isWild)return window.triggerZoneActorClick(combatant.id);
     if(combatant.isFoe){
       if(!ready||$('#modal').open)return;
       if(combatant.hp>0)return attackTarget(false,combatant);
@@ -6675,6 +6689,10 @@ function locate(e){
         if(a.showWhen&&!a.showWhen())continue;
         if(window.unseenActor(a))continue;
         const ct=getNpcCombatant(a.id,z.id);
+        if(ct?.isWild){
+          if(roadFauna.contains(ct,x,y))return {id:'zactor:'+a.id,actor:a};
+          continue;
+        }
         if(ct?.isRat){
           if(rats.contains(ct,x,y))return {id:'zactor:'+a.id,actor:a};
           continue;
@@ -8233,7 +8251,7 @@ function pick22(){
 function approach22(ref){
   if(!canManage()||inBattle())return;
   const actor=resolveStealTarget22(ref);
-  if(!actor||actor.dead||actor.hostile||actor.isDog||actor.isRat||actor.skin==='Radscorpion')return warn('You cannot steal from that target.');
+  if(!actor||actor.dead||actor.hostile||actor.isDog||actor.isRat||actor.isWild||actor.skin==='Radscorpion')return warn('You cannot steal from that target.');
   if(actor.zoneId!==window.ACTIVE_ZONE_ID)return;
   if(actor.id==='walker21'&&(state.companion?.id==='kess'||window.frontierExit?.held?.('kess')))return warn('Manage companion gear through Combat Control.');
   if(dist(player.x-actor.x,player.y-actor.y)<=185){
@@ -8261,7 +8279,7 @@ function approach22(ref){
 function pockets22(ref){
   if(inBattle()||!canManage())return;
   const actor=resolveStealTarget22(ref);
-  if(!actor||actor.dead||actor.hostile||actor.isDog||actor.isRat||actor.skin==='Radscorpion')return;
+  if(!actor||actor.dead||actor.hostile||actor.isDog||actor.isRat||actor.isWild||actor.skin==='Radscorpion')return;
   if(actor.zoneId!==window.ACTIVE_ZONE_ID)return;
   if(actor.id==='walker21'&&(state.companion?.id==='kess'||window.frontierExit?.held?.('kess')))return;
   if(dist(player.x-actor.x,player.y-actor.y)>210)return warn('Move closer to '+actor.name+'.');
@@ -8299,7 +8317,7 @@ function collectNearbyLootables2274(anchor,currentId,currentName,currentStock,cu
   }
   // 2. Dead NPC corpses in current zone
   for(const nt of Object.values(state.npcCombat||{})){
-    if(nt.zoneId!==zId||!nt.dead||nt.isRat||nt.isDog)continue;
+    if(nt.zoneId!==zId||!nt.dead||nt.isRat||nt.isDog||nt.isWild)continue;
     if(!near(nt.x,nt.y)&&('npc:'+nt.key)!==currentId)continue;
     if(nt.id==='keeper'&&state.bag.annexCard)delete nt.loot.annexCard;
     if(nt.id==='fitter'&&state.story?.toolIssued)delete nt.loot.wrench;
@@ -8799,7 +8817,7 @@ function drawHumanAimCanvas(t){
 function showAim(mode,moveAP,select,explicitTarget=null){
   const target=explicitTarget||activeTarget()||state.combat.foe;
   const isHuman=!!target?.isNpc&&target?.skin!=='Radscorpion';
-  const locs=target.isRat||target.isDog?[['body',200,200,'Body']]:isHuman?humanAimLocations:aimLocations;
+  const locs=target.isRat||target.isDog||target.isWild?[['body',200,200,'Body']]:isHuman?humanAimLocations:aimLocations;
   const {ap}=state.combat,total=moveAP+mode.ap,short=total>ap;
   const options=locs.map(([id,,,customLabel],i)=>{
     const chance=aimChance(id,target),label=customLabel||(id[0].toUpperCase()+id.slice(1));
@@ -8835,7 +8853,7 @@ function showAim(mode,moveAP,select,explicitTarget=null){
   cancel.setAttribute('aria-label','Cancel');
   const buttons=[...screen.querySelectorAll('[data-part]')];
   const wire=$('.aim-wire'),focus=$('.aim-focus');
-  drawAimScan(scan.querySelector('canvas'),target.isRat?rats.aim():target.isDog?yardDog.aim():isHuman?drawHumanAimCanvas(target):art.creature[0]);
+  drawAimScan(scan.querySelector('canvas'),target.isWild?roadFauna.aim(target):target.isRat?rats.aim():target.isDog?yardDog.aim():isHuman?drawHumanAimCanvas(target):art.creature[0]);
 
   let active=-1,committed=false;
   function highlight(i){
@@ -8857,7 +8875,7 @@ function showAim(mode,moveAP,select,explicitTarget=null){
       select(b.dataset.part);
     };
   });
-  highlight(target.isRat||target.isDog?0:isHuman?4:1);
+  highlight(target.isRat||target.isDog||target.isWild?0:isHuman?4:1);
   // The picture is a safe preview surface on touch screens. Only a named
   // control or its shortcut commits an action and returns to the combat clock.
   scan.onpointermove=scan.onpointerdown=e=>{

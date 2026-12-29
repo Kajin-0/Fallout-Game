@@ -192,16 +192,20 @@ const yardDog = (() => {
     return [d.clip,key%8,x,y];
   }
 
+  function native(clip,key,d){
+    const frames=dogAtlas.frames;
+    return frames[clip]?.[key]?.[d]||frames.idle[0][d]||frames.idle[0][1];
+  }
   function silhouette(g,ax,ay,d=here()){
     const [clip,key,x,y]=sample(d), k=scale()/dogAtlas.ppm;
     const pose=window.fieldMotion?.dogRest?.(d)||window.poseResponses?.frame('Dog',d);
-    const [u,v,w,h,ox,oy]=(pose?.layers||dogAtlas.frames[clip][key][d.dir])[0];
+    const [u,v,w,h,ox,oy]=(pose?.layers||native(clip,key,d.dir))[0];
     combatPages.blit(g,pose?.page||sheet,u,v,w,h,256+x-ax-ox*k,350+y-ay-oy*k,w*k,h*k);
   }
   function bounds(d=here()){
     if(!d)return;
     const [clip,key,x,y]=sample(d,true), k=scale()/dogAtlas.ppm;
-    const [,,w,h,ox,oy]=dogAtlas.frames[clip][key][d.dir][0];
+    const [,,w,h,ox,oy]=native(clip,key,d.dir)[0];
     return d.dead?[x-w*k/2,y-h*k*.55,w*k,h*k*.8]:[x-ox*k,y-oy*k,w*k,h*k];
   }
   function marker(btn,d){
@@ -222,7 +226,7 @@ const yardDog = (() => {
     if (!d || !sheet) return;
     const [clip,key,x,y]=sample(d);
     const pose=window.fieldMotion?.dogRest?.(d)||window.poseResponses?.frame('Dog',d);
-    const [coat,ground]=pose?.layers||dogAtlas.frames[clip][key][d.dir];
+    const [coat,ground]=pose?.layers||native(clip,key,d.dir);
     const draw=([u,v,w,h,ox,oy],k)=>combatPages.blit(ctx,pose?.page||sheet,u,v,w,h,x-ox*k,y-oy*k,w*k,h*k);
     list.push({y,actor:d.roadDog?d:undefined,draw:()=>{
       const k=scale()/dogAtlas.ppm;

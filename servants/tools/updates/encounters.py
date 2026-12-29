@@ -11,7 +11,9 @@ import zipfile
 from complete import (BASE, HERE, ROOT, SUMS, INDEX, archived, build_states, digest, dos,
                       inventory, launcher, require, source)
 
-TITLE = "C01-Complete"
+TITLE = "C01-Creatures"
+ROAD = "1bbfada66d4aaa69aff8ff7526d7478a6ce4945a"
+ROAD_SUMS = "8239db3c645a5f68deeb636648e016670ce72abdf84962fbfc5b803361b98ed3"
 START = "a9cdbd6d174ed341cfc3b77e8da812d79aea735d"
 PRIOR = "28935b029e53de0bc69b28138a9ec2ea69aa8ff9"
 C = "0bb1aca644479d74bfba98874296d52b732f4f64561e4b4c734c6257fd4b33e3"
@@ -78,6 +80,9 @@ def overlay(survey, prior, rev):
         else:
             require(f in {'servants/mapper/' + p + '.mjs' for p in
                           ('frontier/districts/arrivals', 'frontier/range', 'crossfire', 'road_tactics')}, f)
+        if f == 'servants/engine/rat.js' and b'const roadFauna=' in data:
+            from fauna import private_bank
+            data += private_bank()
         delta[f] = data
         rows[f] = digest(data)
     if b'lockerOpen:' in delta.get('servants/engine/core.js', b''):
@@ -118,14 +123,16 @@ def history(base, first, second, receipt, survey):
     names = [s['name'] for s in plan['states']] + ['VC01-P02C', 'VC01-P02D']
     opening = overlay(survey, overlays[-1], OPENING)
     require(digest(opening[SUMS]) == E, 'Expected verified P02E including Charter')
-    return plan['verifiers'], {**dict(zip(names, versions)), 'VC01-P02E': opening}
+    road = overlay(survey, overlays[-1], ROAD)
+    require(digest(road[SUMS]) == ROAD_SUMS, 'Expected original C01 receipt')
+    return plan['verifiers'], {**dict(zip(names, versions)), 'VC01-P02E': opening, 'C01-Complete': road}
 
 
 def build(base, first, second, receipt, survey, directory):
     require(not directory.is_relative_to(ROOT), "Use a private output directory")
     verifiers, versions = history(base, first, second, receipt, survey)
     rev = git('rev-parse', 'HEAD')
-    git('merge-base', '--is-ancestor', OPENING, rev)
+    git('merge-base', '--is-ancestor', ROAD, rev)
     delta = overlay(survey, versions['VC01-P02D'], rev)
     rows = inventory(delta[SUMS])
     paths = sorted(delta.keys() - {SUMS}) + [SUMS]
@@ -149,12 +156,12 @@ def build(base, first, second, receipt, survey, directory):
     instructions = (HERE / 'Instructions.txt').read_text()
     steps = instructions[instructions.index('1. Close'):instructions.index('Corrected M01 and P02A')]
     files['Instructions.txt'] = dos(
-        'C01 Complete | Offline Windows update for corrected M01\n\n'
+        'C01 Creatures | Offline Windows update for corrected M01\n\n'
         'Includes VC01-P02A through P02E, Annex, Charter, interface updates and C01.\n'
         'Use this update alone. Do not run older patches afterward.\n\n' +
         steps.replace('VC01-P02B-Complete', TITLE) +
         'Supported starting versions include corrected M01, P02A, P02B with or\n'
-        'without Annex, P02C, P02D and P02E. A repeat install verifies C01.\n\n' +
+        'without Annex, P02C, P02D, P02E and C01-Complete. Keep the older folder.\nUse a save from before this update if you roll back.\n\n' +
         instructions[instructions.index('To undo this update'):])
     files['Version.txt'] = dos(f"{TITLE}\nApplication {rev}\nBase {BASE}\nInventory SHA256 {plan['target']}\n")
     files['Checksums.txt'] = dos(''.join(f'{digest(files[f])}  {f}\n' for f in sorted(files)))

@@ -5,7 +5,7 @@ import {builtins} from './frontier/modoc/response.mjs'
 import {checkCurtains} from './steam.mjs'
 import {validId} from './world.mjs'
 
-export const skins=['Peasant','Jacket','Leather','Metal','Combat','T51b','Skirt','Vest','PrimitiveMale','PrimitiveFemale','Vault13Female','LongHairJacket','Rat','Radscorpion','Dog']
+export const skins=['Peasant','Jacket','Leather','Metal','Combat','T51b','Skirt','Vest','PrimitiveMale','PrimitiveFemale','Vault13Female','LongHairJacket','Rat','Radscorpion','Dog','Gecko','PigRat','Deathclaw']
 export const activities=['work','shop','meal','patrol','home','sleep']
 export const bodies=['idle','wander','patrol','guard','merchant','flee','investigate','hostile','companion']
 export const special=['strength','perception','endurance','charisma','intelligence','agility','luck']

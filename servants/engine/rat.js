@@ -23,6 +23,11 @@ const rats = (() => {
     }
     return ['idle',reduced?0:Math.floor(now/.245+(t.id==='scrapRat'?3:0))%8];
   }
+  function native(clip,key,d){
+    const frames=ratAtlas.frames;
+    return frames[clip]?.[key]?.[d]||(clip==='fall'&&frames.fall?.at(-1)?.[d])||
+      frames.idle[0][d]||frames.idle[0][1];
+  }
   function draw(t,x,y,g){
     if(!sheet)return;
     const [clip,key,delta]=sample(t),d=t.dir??1;
@@ -40,7 +45,7 @@ const rats = (() => {
       x+=(a.to.x-a.from.x)*delta;y+=(a.to.y-a.from.y)*delta;
     }
     const pose=clip==='idle'&&window.poseResponses?.frame('Rat',t);
-    const [body,shadow]=pose?.layers||ratAtlas.frames[clip][key][d];
+    const [body,shadow]=pose?.layers||native(clip,key,d);
     function layer([u,v,w,h,ox,oy],k){
       combatPages.blit(g,pose?.page||sheet,u,v,w,h,x-ox*k,y-oy*k,w*k,h*k);
     }
@@ -51,7 +56,7 @@ const rats = (() => {
         g.save();g.globalAlpha=.79;
         const age=t.fallT??1;
         const phase=window.fieldMotion?.den?.(g,'Rat',d,x,y,k,age);
-        if(phase==null||phase===4){
+        if((phase==null||phase===4)&&ratAtlas.frames.pool?.[0]?.[d]){
           layer(ratAtlas.frames.pool[0][d][0],k*(phase===4?1:Math.min(1,(age-.32)*2.5)));
         }
         g.restore();
@@ -62,7 +67,7 @@ const rats = (() => {
   }
   function aim(){
     const a=document.createElement('canvas');a.width=a.height=400;
-    const [x,y,w,h]=ratAtlas.frames.bite[2][1][0],k=350/w;
+    const [x,y,w,h]=native('bite',2,1)[0],k=350/w;
     a.getContext('2d').drawImage(sheet,x,y,w,h,200-w*k/2,200-h*k/2,w*k,h*k);
     return a;
   }
@@ -72,7 +77,7 @@ const rats = (() => {
   }
   function box(t){
     const [clip,key]=sample(t);
-    const [,,w,h,x,y]=ratAtlas.frames[clip][key][t.dir??1][0],k=scale();
+    const [,,w,h,x,y]=native(clip,key,t.dir??1)[0],k=scale();
     return {left:-x*k-5,top:-y*k-7,w:w*k+10,h:h*k+14};
   }
   function marker(btn,t){
@@ -235,4 +240,86 @@ const rats = (() => {
     return startCombat(true,t);
   }
   return {page:()=>sheet,load,draw,aim,sample,turn,marker,contains,occupies,examine,enter,disturb,incident,support,tickHelp};
+})();
+
+// Small private sheet bank for three field actors without a deployed
+// remaster. The attack clock belongs to the combat queue. No action waits
+// for a decode, pose, impact callback or recovery frame.
+const roadFauna=(()=>{
+  const forms={
+    Gecko:{contact:4,foot:6,center:8,damage:[2,5]},
+    PigRat:{contact:2,foot:5,center:0,damage:[2,4]},
+    Deathclaw:{contact:5,foot:9,center:10,damage:[8,16]}
+  };
+  const page=new Image();
+  let bank={};
+  // Populated by the private update builder. The sheet has transparent
+  // gutters and keeps the original NE, E, SE, SW, W, NW row order.
+  function install(frames,source){
+    bank=frames;
+    page.src=source;
+  }
+  const has=skin=>Object.hasOwn(forms,skin);
+  const damage=t=>t.young?[3,6]:forms[t.skin].damage;
+  const scale=t=>armorSize/62*(t.scale||1);
+  function sample(t){
+    const a=state.combat.action;
+    const clips=bank[t.skin],form=forms[t.skin];
+    if(!clips||!form)return;
+    const d=t.dir??1;
+    let name='idle',phase=0;
+    if(t.dead||t.prone){
+      const age=t.fallT??1;
+      name=!reduced&&age<.27&&clips.fall?'fall':'down';
+      phase=name==='fall'?age/.27:0;
+    }else if(!reduced){
+      if(t.hitT>0){name='hit';phase=1-t.hitT/.28}
+      else if(a?.attacker===t&&a.kind==='npcPunch'){
+        name='attack';
+        const at=form.contact/(clips.attack?.length/6||1);
+        phase=a.t<a.wind?at*a.t/a.wind:at+(1-at)*(a.t-a.wind)/(a.span-a.wind);
+      }else if(a?.attacker===t&&a.kind==='npcMove'){
+        name='walk';phase=a.t/a.span;
+      }else if(t.movingPose){name='walk';phase=(t.movingPose-1)/8}
+      else phase=(now/1.9)%1;
+    }
+    const keys=clips[name],n=(keys?.length||0)/6;
+    const i=Math.min(n-1,Math.max(0,Math.floor(phase*n)));
+    // A missing direction or a shorter bank may hold a native pose only.
+    const rest=t.dead||t.prone;
+    const cell=keys?.[d*n+i]||(rest&&clips.down?.[d])||clips.idle?.[d*(clips.idle.length/6)]||clips.idle?.[0];
+    if(!cell)return;
+    const [u,v,w,h,c,b]=cell;
+    const dx=rest?0:form.center*[.5,1,.5,-.5,-1,-.5][d];
+    const k=scale(t);
+    return {name,i,u,v,w,h,k,left:-(c+dx)*k,top:-(rest?h*.55:b-form.foot)*k};
+  }
+  function draw(t,x,y,g){
+    const f=sample(t);
+    if(!f||!page.naturalWidth)return;
+    g.drawImage(page,f.u,f.v,f.w,f.h,Math.round(x+f.left),Math.round(y+f.top),f.w*f.k,f.h*f.k);
+  }
+  function box(t){
+    const f=sample(t);
+    if(!f)return {left:-28,top:-48,w:56,h:56};
+    return {left:f.left-3,top:f.top-3,w:f.w*f.k+6,h:f.h*f.k+6};
+  }
+  function marker(btn,t){
+    const b=box(t);
+    Object.assign(btn.style,{zIndex:t.dead?0:1,width:b.w+'px',height:b.h+'px',marginLeft:b.left+'px',marginTop:b.top+'px'});
+  }
+  function contains(t,x,y){
+    const b=box(t),u=x-t.x-b.left,v=y-t.y-b.top;
+    return u>=0&&u<=b.w&&v>=0&&v<=b.h;
+  }
+  function aim(t){
+    const scan=document.createElement('canvas');scan.width=scan.height=400;
+    const cell=bank[t.skin]?.idle?.[0];
+    if(cell&&page.naturalWidth){
+      const [u,v,w,h]=cell,k=350/Math.max(w,h);
+      scan.getContext('2d').drawImage(page,u,v,w,h,200-w*k/2,200-h*k/2,w*k,h*k);
+    }
+    return scan;
+  }
+  return {install,has,damage,sample,draw,marker,contains,box,aim};
 })();
