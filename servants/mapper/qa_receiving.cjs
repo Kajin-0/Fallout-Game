@@ -80,7 +80,8 @@ boot(async({p,url,snap,pass,assert})=>{
   await walk(1797,672)
   assert.equal((await room('records'))[1],0)
   pass('Working intake door, indoor save and restore, and separate roof recovery',before)
-  await walk(1209,672)
+  // Lindner can be on patrol at the old pointer position after reloading.
+  await walk(1335,704)
   await walk(915,640)
   await d.cross(195,745,'stacksTenements')
   await d.key('Home')

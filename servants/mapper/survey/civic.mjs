@@ -60,7 +60,7 @@ export function civicPage(page,reg){
 // Its old paint mask leaves a staircase of unpainted squares on the
 // far right. Fill the authored room, never the surrounding black margin.
 const interiors=new Set(['processingAnnex','vcSpittoon','vcMaintenance','vcCouncilChamber','maintenanceTunnels'])
-export function fitRoom(map){
+export function fitRoom(map,reg){
   if(!interiors.has(map.district)&&!['vcPerimeterRidge','vcOverflowCistern'].includes(map.district))return map
   const terrain={...map.terrain}
   if(interiors.has(map.district)){
@@ -84,16 +84,53 @@ export function fitRoom(map){
         terrain[u+','+v]=u<7?'green':u===7?'diamond-cast':v<2?'plates':'steel-line'
       mount('at-hatch',262,369,94,{scale:1.22})
       mount('see-angle',827,316,0)
-      mount('see-tube-light',513,290,128,{scale:.71,depth:55,...light(.5,150)})
-      mount('at-console',649,288,22,{depth:68})
-      mount('see-belly',986,197,73)
-      mount('see-grill',1258,307,58)
+      mount('see-tube-light',513,290,128,{proto:'glass-light',depth:55,...light(.5,150)})
+      mount('see-manifest',680,368,67,{proto:'book',depth:76,scale:1})
+      mount('see-back',388,318,0)
+      mount('see-rake',755,342,0)
+      mount('board',1326,351,0)
+      mount('at-console',649,288,22,{depth:72})
+      mount('see-belly',1039,191,92,{depth:120})
+      mount('see-grill',1247,264,114)
       break
-    case 'maintenanceTunnels':
+    case 'maintenanceTunnels':{
       mount('at-cistern-door',195,399,105,{proto:'grey-braced-door',scale:1.27})
-      mount('see-bolt',592,304,99)
-      mount('see-shoulder',530,314,112)
+      // Existing charter supplies these objects as ordinary dressing.
+      // Never remove a bound detail, counter or portal.
+      for(const id of ['drip-pan','bleed','bleed-line','intake','panel-1','panel-2']){
+        const i=objects.findIndex(o=>o.id===id&&!o.detail&&!o.counter&&!o.door)
+        if(i>=0)objects.splice(i,1)
+      }
+      mount('see-bolt',356,338,69)
+      mount('see-tally',408,341,32)
+      mount('see-offcut',518,349,0)
+      mount('see-filing',345,372,0,{proto:'slat-case'})
+      mount('see-plan',673,298,0,{proto:'low-table',scale:1})
+      mount('see-battery',737,248,76,{proto:'wall-light'})
+      mount('see-dosage',1183,243,117)
+      mount('at-gecko-manifold',1183,388,0,{proto:'rotary-pump'})
+      mount('see-food-rail',504,370,0,{proto:'round-grate'})
+      // Gecktunl 0, return course 14085–14093. Reuse the three inspected
+      // pins and the existing riveted wall. The pipes carry no new masks.
+      const run=['sv-w580-56',...Array(3).fill(['sv-w586-61','sv-w595-70']).flat(),'sv-w586-61','sv-w581-57']
+      if(run.every(k=>reg?.has(k))&&['see-steam','see-duct','see-knuckle'].every(k=>objects.some(o=>o.id===k))){
+        run.forEach((proto,i)=>{
+          const x=428+96*(i>>1)+64*(i%2),y=361-24*(i>>1)
+          const id=i===8?'see-steam':i===2?'see-knuckle':i===6?'see-duct':null
+          const fields={proto,nativePrint:true,depth:24,solid:false,sight:false}
+          if(id){
+            const o=objects.find(o=>o.id===id)
+            delete o.scale
+            delete o.foot
+            delete o.slope
+            mount(id,x,y,0,fields)
+          }
+          else objects.push({id:'return-joint-'+i,...fields,x,y,castsShadow:false})
+        })
+      }
+      mount('see-shoulder',526,312,66)
       break
+    }
     case 'vcSpittoon':
       mount('at-spittoon-exit-door',317,439,90,{proto:'interior-door-veneer',scale:1.22})
       mount('see-dead-drop',172,472,70,{scale:.84})

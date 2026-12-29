@@ -50,3 +50,30 @@ for(const [id,m] of maps){
   assert.deepEqual(issues,[],id)
   console.log(id,m.actors.length,'posts',m.exits.length,'links')
 }
+
+// These are charter placements only. Do not ban contextual art from
+// archived towns or silently discard an examined mark.
+for(const id of ['processingGate','processingAnnex','stacksTenements','maintenanceTunnels']){
+  const m=maps.get(id)
+  const by=new Map(m.objects.map(o=>[o.id,o]))
+  const bad=new Set(['empty-box','ceramic-sinks','ceramic-sinks-v','basin','half-washstand','stop-valve',
+    'green-treatment-pump','shirt-pole','three-cartons','collector','signal-stack','hall-bench'])
+  for(const o of m.objects)assert(!bad.has(o.proto),o.id)
+  if(id==='processingGate')assert.equal(by.get('records-cot').proto,'partition-bed')
+  if(id==='stacksTenements'){
+    assert.equal(by.get('wash-cock').proto,'rotary-pump')
+    assert.equal(by.get('eleven-tub').proto,'bathtub')
+  }
+  if(id==='maintenanceTunnels'){
+    assert.equal(by.get('see-filing').proto,'slat-case')
+    const course=m.objects.filter(o=>o.nativePrint).sort((a,b)=>a.x-b.x)
+    assert.equal(course.length,9)
+    assert.equal(course.at(-1).detail,'steam')
+    assert.equal(course[2].detail,'knuckle')
+    for(let i=1;i<course.length;i++){
+      const o=course[i],prior=course[i-1]
+      assert.deepEqual([o.x-prior.x,o.y-prior.y],i%2?[64,0]:[32,-24])
+      assert.equal(W.describe(o,reg,m).solid,false)
+    }
+  }
+}

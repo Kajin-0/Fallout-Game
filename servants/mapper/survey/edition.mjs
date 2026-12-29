@@ -22,7 +22,7 @@ export function edition(stock,reg,patch,document){
     }
     const pairs=new Map(patch.pages.map(m=>[m.id,m]))
     const maps=stock.maps.map(m=>{
-      if(!pairs.has(m.id))return workplaces(fitRoom(serviceWard(m,reg)))
+      if(!pairs.has(m.id))return workplaces(fitRoom(serviceWard(m,reg),reg))
       const p=pairs.get(m.id)
       pairs.delete(m.id)
       ensure(p.survey&&p.district===m.district&&p.site===m.site,'Wrong district binding on '+m.id)

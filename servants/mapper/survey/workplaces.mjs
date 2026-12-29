@@ -13,28 +13,12 @@ export function workplaces(m){
   }
   switch(m.district){
     case 'processingAnnex':
-      // Two sides of the same room. Dry forms line the counter, the
-      // return main and its attendant's tools stay by the floor opening.
+      // The terminal and manifest share the only desk. Keep the hatch
+      // approach clear and retain the separation between files and work.
       stock('carbon','files',529,299)
-      stock('archives','shelf-u',1009,193)
-      stock('returns-bank','files',428,321)
-      stock('secure-bank','green-locker',1176,242)
-      stock('feed-main','pipes',1264,302)
-      stock('pressure','standpipe',1392,372)
-      stock('effects','shelf-u',343,485,.86)
-      seat('called',778,655)
-      inset('counter-pad','tray',689,361,63)
+      stock('secure-bank','green-locker',1003,205)
       set('floor-light','ground-light',982,569,{...narrow,...light(.48,157)})
-      stock('inward','clean-steel-desk',461,596)
-      inset('duplicate','book',450,599,68)
-      inset('dispatch','tray',493,623,68)
-      stock('clerk-seat','steel-chair',417,531)
       stock('service-rack','worktop-u',1313,592)
-      inset('spanners','case',1337,612,63,.77)
-      inset('sump','long-drain',1115,545)
-      stock('drain-valve','stop-valve',1224,513)
-      stock('run','feed-pipe',1312,497)
-      set('mouth','hazard-board',990,416,narrow)
       beacon('access',318,352,130)
       break
     case 'vcSpittoon':
@@ -71,14 +55,9 @@ export function workplaces(m){
       beacon('hearing',1133,203,78)
       break
     case 'maintenanceTunnels':
-      // A continuous line of drain covers between runs. No extra passage.
-      inset('collector-west','long-drain',631,642)
-      inset('collector-east','long-drain',823,594)
-      inset('riser-cover','iron-grate',954,567)
-      stock('flange','turn-rust',1330,423,.9)
-      stock('riser','standpipe-west',1466,460)
+      // The blue wall half and the unrelated loose elbows previously
+      // sat across the floor. Keep the ladder, case, controls and signals.
       stock('tools','toolchest',1262,236)
-      stock('linen','sacks',480,357,.83)
       set('call','alarm',267,373,{...strut(107),...light(.54,130),scale:.8})
       break
     case 'vcOverflowCistern':
