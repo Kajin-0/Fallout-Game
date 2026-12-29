@@ -32,7 +32,7 @@ and Rollback.txt. Never bypass a hash mismatch.
 
 ## C01 cumulative road update
 
-Use a clean isolated source revision containing the P02E merge and C01. The build reads the verified corrected base, the two original update ZIPs and their sibling inventories, the P02C inventory and a verified private P02D installation. It reconstructs P02E including the packed overlays and checks the exact released inventory digest. All outputs and scratch stay private. Use an empty output folder and an unused scratch path on the same filesystem as the base.
+Use a clean isolated source revision containing the P02E, 9193ad5 and C01 merges. The build reads the verified corrected base, the two original update ZIPs and their sibling inventories, the P02C inventory and a verified private P02D installation. It reconstructs P02E including the packed overlays and checks the exact released inventory digest. GATE_INTERFACE_ZIP must point at the original supplied Interface.zip. The update extends the shipped bank to match the four locker cues in the main packer, preserving the previous samples, score and extras. All outputs and scratch stay private. Use an empty output folder and an unused scratch path on the same filesystem as the base.
 
 ```sh
 python3 encounters.py "$M01" "$P02A_ZIP" "$P02B_ZIP" "$P02C_SUMS" "$P02D" "$OUTPUT"

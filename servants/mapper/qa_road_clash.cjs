@@ -1,12 +1,16 @@
 'use strict'
 const {boot}=require('./checks.cjs'),{district}=require('./district_driver.cjs')
 const {controls,playerDice}=require('./field_driver.cjs')
-const seed=Number(process.argv[3]||227403),mode=process.argv[4]||'rescue'
+const exchange=['exchange','against'].includes(process.argv[4])
+const seed=Number(process.argv[3]||227403),mode=process.argv[4]==='exchange'?'aid':process.argv[4]||'rescue'
 const entry='frontier.html?dev=1&m01=1'
 boot(async({p,assert,pass,snap,engine,open,url})=>{
   // Isolate AI dice from cosmetic sounds, viewport refresh and dust.
-  const rolls=()=>{
-    let seed=27409
+  // Two repeatable openings. One guard hits before intervention and
+  // the other misses so both sides have time to exchange shots.
+  const rollSeed=exchange?15834578:27409
+  const rolls=initial=>{
+    let seed=initial
     const base=roadsideAction
     roadsideAction=(...args)=>{
       const old=Math.random
@@ -16,9 +20,9 @@ boot(async({p,assert,pass,snap,engine,open,url})=>{
       }finally{Math.random=old}
     }
   }
-  await p.addInitScript('if(location.pathname.endsWith("playtest.html"))addEventListener("DOMContentLoaded",'+rolls.toString()+')')
+  await p.addInitScript('if(location.pathname.endsWith("playtest.html"))addEventListener("DOMContentLoaded",()=>('+rolls.toString()+')('+rollSeed+'))')
   const d=await district(p,snap)
-  await d.ev(rolls)
+  await d.ev(rolls,rollSeed)
   await d.pick(/^Take /);await d.still()
   const key=k=>p.keyboard.press(k),click=s=>p.locator(s).first().click()
   // A post-auction marksman with a loaded pistol. Book through the real survey.
@@ -63,6 +67,7 @@ boot(async({p,assert,pass,snap,engine,open,url})=>{
   await ready()
   let q=await read()
   pass('Entry',q)
+  if(exchange)assert(q.cast[0].ammo===2&&q.cast[2].ammo===2&&!q.cast[2].broke)
   await snap('entry')
   const attack=async(id,part)=>{
     if(!await f.evaluate(()=>yardMode16==='attack'||field.classList.contains('attack-mode')))await f.locator('#slot').click()
@@ -75,7 +80,7 @@ boot(async({p,assert,pass,snap,engine,open,url})=>{
     q=await read()
     pass('Shot',q)
   }
-  const victim=q.cast[mode==='against'?0:mode==='brood'?2:3]
+  const victim=q.cast[['against','retreat'].includes(mode)?0:mode==='brood'?2:3]
   if(mode==='brood'){
     const record=await f.evaluate(id=>{
       const t=getNpcCombatant(id),a=getZoneHumanCombatants()[0]
@@ -142,6 +147,8 @@ boot(async({p,assert,pass,snap,engine,open,url})=>{
     assert(steps.length&&steps.every(n=>n===2))
   }
   if(mode==='against')assert(q.cast[0].dead&&!q.cast[2].hostile&&q.xp===0)
+  if(mode==='retreat')assert(!q.live&&q.cast[0].out&&q.cast[0].hp===4&&q.cast[0].slow&&
+    !q.cast[0].dead&&!q.cast[2].hostile&&q.xp===0)
   if(!['rescue','aid'].includes(mode))return
   assert(!q.live&&q.cast.some(t=>t.broke&&!t.dead&&t.id.endsWith('-2')))
   const body=q.cast.find(t=>t.dead&&Object.keys(t.loot).length)
