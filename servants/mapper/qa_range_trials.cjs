@@ -16,7 +16,7 @@ function batch({id,n,index}){
   const stats={id,n,down:0,observer:0,cleared:0,rounds:0,hp:0,xp:0,spent:0,dead:0,lootCaps:0,drugs:0,
     moves:0,ai:0,npcHits:0,dogBites:0,dogHits:0,shots:0,breaks:0,withdrawn:0,casualties:0,ap:0,party:0,
     wall:0,stuck:0,overflow:0,turns:0,turnMs:0,worstMs:0,open:0,ended:0,sideB:0,youngSwipes:0,crits:0,allyDown:0,passiveDeaths:0,
-    usedRounds:0,roundsLeft:0,exits:0,carried:0,classes:{}}
+    usedRounds:0,roundsLeft:0,exits:0,carried:0,classes:{},species:{}}
   const time=performance.now()
   try{
     Math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
@@ -87,7 +87,20 @@ function batch({id,n,index}){
           if(e&&['npcShoot','npcPunch'].includes(a.kind)){
             const mark=a.mark||player
             check(!z.trace(e,mark,a.kind==='npcShoot'?'shot':'interact'),'wall')
-            if(e.young){
+            if(e.faction==='creature'){
+              const type=(e.young?'baby':'')+e.skin
+              const group=stats.species[type]??={attempts:0,hits:0,damage:0}
+              group.attempts++
+              group.hits+=Number(a.pending.hit)
+              group.damage+=a.pending.damage
+              if(e.isWild||e.isRat||e.isDog)check(e.cell.near.includes(mark.cell),'nonadjacent claw or bite')
+              if(e.isWild){
+                check(!e.caps&&!Object.keys(e.loot).length&&!a.weapon,'armed wildlife or farmable cargo')
+                if(e.young)check(e.skin==='Deathclaw'&&e.apMax===6&&e.maxHP===24&&e.xp===19&&e.scale===.59,'calf')
+                check(roadFauna.sample(e)?.name==='attack','missing native strike')
+              }
+            }
+            if(e.young&&e.skin==='Radscorpion'){
               check(!a.radSting&&e.apMax===6&&e.scale===.52&&e.xp===(clash?0:7),'juvenile registration')
               stats.youngSwipes++
             }

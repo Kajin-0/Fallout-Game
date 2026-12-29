@@ -63,3 +63,24 @@ blocked=true
 assert(!animals.legal(dog,player))
 assert(!animals.choose(dog,null,3,0))
 console.log('PASS side relations, opening, witnesses, neutral lane, dog AP, adjacency and obstruction')
+for(const skin of ['PigRat','Gecko','Deathclaw']){
+  const t=role(skin,skin,'',42,32)
+  Object.assign(t,{skin,isWild:true,faction:'creature',profile:'predator'})
+  const pack=fieldSides({api,area:{flags:{}},map:{actors:group},zone:{mapper:{trace:()=>blocked}}})
+  blocked=false
+  assert(!pack.legal(t,player)&&!pack.talk(t))
+  pack.provoke(t)
+  assert(!pack.legal(t,player))
+  t.cell.near.push(player.cell)
+  assert(pack.legal(t,player))
+  assert.equal(pack.choose(t,null,3,0).cost,3)
+  assert(!pack.choose(t,null,2,0))
+  blocked=true
+  assert(!pack.legal(t,player))
+  assert(!pack.choose(t,null,3,0))
+
+  blocked=false
+  t.dead=true
+  assert(!pack.legal(t,player))
+}
+console.log('PASS road fauna disposition, AP, adjacency, obstruction and dead attacker')

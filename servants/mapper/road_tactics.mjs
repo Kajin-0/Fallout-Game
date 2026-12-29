@@ -18,6 +18,9 @@ export const style=a=>profiles[a.profile]||profiles[a.skin==='Radscorpion'?'pred
 export function decide(ctx){
   const {a,weapon:w,ap,attacks,all,visible,spec,distance,cover,legal,free,blocked,edge}=ctx
   const home=spec(a),p=style(home)
+  // A territorial predator must be able to close across its own detection
+  // radius, including the diagonal step around the lip of a crossing.
+  const leash=a.isWild?Math.max(p.leash,(home.reach||0)+1):p.leash
   const mates=all.filter(t=>t!==a&&spec(t)?.side===home.side)
   const lost=mates.filter(t=>t.dead&&distance(t,a)<=7&&!blocked(a,t,'sight')).length
   const flee=a.hp/a.maxHP<=p.breakAt+Math.min(2,lost)*p.loss||home.charge||a.breaking
@@ -38,7 +41,7 @@ export function decide(ctx){
   const attack=!flee&&shot&&ap>=cost&&attacks<(a.isRat?1:2)?{target:shot,cost}:undefined
   if(attack&&(!close&&!approach||ap<cost+move))return attack
   if(ap<move||attacks&&(!w?.capacity||!p.cover&&!close)&&!flee)return attack
-  if(!a.cell||!flee&&!shot&&distance(a,home)>=p.leash)return attack
+  if(!a.cell||!flee&&!shot&&distance(a,home)>=leash)return attack
   const limit=Math.min(3,Math.floor((ap-(attack?cost:0))/move))
   // Search a small connected neighborhood. No teleport, traffic through
   // a unit, diagonal cut across a closed edge, or use of another AP pool.
@@ -54,7 +57,7 @@ export function decide(ctx){
   function value(q,n){
     const d=distance(q,target)
     if(flee)return Math.min(...visible.map(t=>distance(q,t)))*4+(blocked(target,q,'shot')?3:0)+(edge(q)?7:0)-n*.55
-    if(distance(q,home)>p.leash)return -Infinity
+    if(distance(q,home)>leash)return -Infinity
     const clear=legal(q,target)
     let rank=clear&&ap-n*move>=cost?34:0
     if(attack&&!clear)return -Infinity

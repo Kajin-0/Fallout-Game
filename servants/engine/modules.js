@@ -2859,6 +2859,10 @@ function resumeWatch(){
   // cell, just as when standing still. The district patrol radius is wider.
   const fieldTarget=window.mapperSession?.zone?.mapper.detect;
   if(fieldTarget){
+    // A periodic check in mid-stride can leave a body on one hex and
+    // its occupied cell on another. Road sentries check on landing.
+    if(window.mapperSession.sides&&player.moving&&
+       (player.x!==player.cell.x||player.y!==player.cell.y))return false;
     const t=fieldTarget();
     if(!t)return false;
     route=[];plan=null;swipe=null;maleMotion.cancelRoute();
@@ -6778,6 +6782,7 @@ function advance(dt){
      if(stepCost>0)state.combat.ap=Math.max(0,state.combat.ap-stepCost);
      renderVitals();
    }
+   if(!inBattle()&&window.mapperSession?.sides&&resumeWatch())break;
    if(checkHostileRange())break;
    if(!route.length){arrive();break}
  }
