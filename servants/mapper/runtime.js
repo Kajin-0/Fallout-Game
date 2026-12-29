@@ -663,7 +663,7 @@
       time:n=>{advanceClock21(n);session.visit.minute=state.clockMin;tickChems2274();session.shift?.()},
       karma:n=>addKarma2274(n),skill:skillVal16,skillRoll:skillRoll16,stat:k=>effectiveStat2274(k),
       observe:()=>startCombat(false,null,true),
-      fight:t=>{t.hostile=true;t.watch=false;return startCombat(true,t)},
+      fight:t=>{t.hostile=true;t.watch=false;session.sides?.alert(t);return startCombat(true,t)},
       enter:enterRegion, note:update, warn, get state(){return state}, get player(){return player},
       live:()=>!!(ready&&player&&state.hp>0&&!state.ending&&!modal.open),
       free:()=>!!(player&&!player.moving&&!inBattle()&&!motion20&&!modal.open&&!gate18&&!state.ending&&state.hp>0),

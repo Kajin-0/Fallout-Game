@@ -2823,7 +2823,7 @@ function witnessImpact(targets,source,loud,shielded=null){
 }
 function canBreakContact(){
   const awake=getLivingHostiles().filter(t=>!t.ko);
-  return awake.length>0&&awake.every(t=>t.isNpc&&t.faction!=='creature'&&
+  return awake.length>0&&awake.every(t=>t.isNpc&&(t.faction!=='creature'||window.mapperSession?.sides)&&
     (localRange(t,player)>10||localRange(t,player)>3&&!seesIncident(t,player,10)));
 }
 function resumeWatch(){
@@ -4481,17 +4481,27 @@ function runCompanionCombatTurn2274(){
 function roadsideAction(e,w,team,sides){
   const c=state.combat;
   if(!sides.active(e))return advanceEnemyQueue();
-  if(w?.capacity&&!e.rounds&&c.enemyAP>=2){
+  if(w?.capacity&&!e.rounds&&!e.breaking&&c.enemyAP>=2){
     if(team.reload(e,w)){
       c.enemyAP-=2;audio.play(weaponSfx2274(e.weapon).reload);
       update(e.name+' reloads.');nextAction('wait',.58);return;
     }
     e.disarmed=true;e.weapon=null;w=null;
+    if(e.loot.spear&&!armLocked('spear',e)&&!e.arms){
+      e.weapon='spear';e.disarmed=false;c.enemyAP-=2;
+      update(e.name+' puts the empty gun away and draws a spear.');
+      nextAction('wait',.38);return;
+    }
   }
   const plan=sides.choose(e,w,c.enemyAP,c.attacks);
+  if(plan?.withdraw){sides.withdraw(e);return advanceEnemyQueue();}
   if(!plan||plan.cost<=0||plan.cost>c.enemyAP)return advanceEnemyQueue();
   if(plan.step){
     if(!e.cell.near.includes(plan.step)||!freeGround(plan.step,e)||window.traceChannel(e,plan.step,'move'))return advanceEnemyQueue();
+    if(plan.breaking&&!e.breaking){
+      e.breaking=true;update(e.name+' breaks away!');
+      if(e.faction!=='creature')spawnFloat16(e,'Fall back!','bark');
+    }
     c.enemyAP-=plan.cost;e.moved=true;
     nextAction('npcMove',combatStepSpan(e,plan.step,e.isRat?.66:.46),{attacker:e,from:{x:e.x,y:e.y},to:plan.step});
     return;
@@ -4507,8 +4517,8 @@ function roadsideAction(e,w,team,sides){
   const look=player.dir>0?1+player.row:4-player.row;
   const reaction=mark?null:counterReaction(pending.hit,look,toward(e.x-t.x,e.y-t.y));
   const rad=e.skin==='Radscorpion',animal=rad||e.isRat||e.isDog;
-  const wind=w?.capacity?.32:w?.30:e.isRat?.25:.26;
-  const span=w?.capacity?.88:w?.90:e.isRat?.56:.76;
+  const wind=w?.capacity ? .32 : w ? .30 : e.isRat ? .25 : .26;
+  const span=w?.capacity ? .88 : w ? .90 : e.isRat ? .56 : .76;
   e.attackPose=w?.capacity?'pistol/High:3':w?'spear/Thrust:3':animal?1:cityCast.has(e.skin)?'punch':113;
   syncNpcVisual(e);
   if(!w?.capacity)audio.play(rad?'sting':animal?'impact':w?'spearThrust':'punch');
@@ -5214,7 +5224,12 @@ function makeImpact(a){
 
   if(mine)window.mapperSession?.tactics?.pressure(a,f);
   witnessImpact(mine?victims:[player],source,a.kind==='pistol'||a.kind==='npcShoot'||!!a.mode?.aoe);
-  update(formatCombatLog16(mine,a,hit,effect,extra));
+  if(!mine&&a.attacker?.roadDog){
+    update(a.attacker.name+(hit.hit?' bites you for '+hit.damage+' HP.':' snaps at your boots and misses.'));
+  }else if(!mine&&a.kind==='npcPunch'&&window.mapperSession?.sides&&(a.weapon==='spear'||source.skin==='Radscorpion')){
+    const verb=a.weapon==='spear'?' thrusts':' strikes';
+    update(source.name+verb+(hit.hit?' for '+hit.damage+' HP.':' and misses.'));
+  }else update(formatCombatLog16(mine,a,hit,effect,extra));
   const label=hit.hit?(hit.damage?'−'+hit.damage:'BLOCK'):'MISS';
   c.notice={text:label,age:0,who:target,critical:hit.critical};
   spawnFloat16(target,label,hit.critical?'crit':!hit.hit?'miss':mine?'info':'enemy');

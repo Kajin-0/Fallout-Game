@@ -1,10 +1,13 @@
 // Allegiance belongs to this group of travellers, never the outfit or
 // global faction. The player's red targets remain distinct from initiative.
+import {decide} from './road_tactics.mjs'
+import {hex,HEX} from './world.mjs'
 import {inLane} from './tactics.mjs'
 const alive=t=>t&&!t.dead&&!t.downed&&t.hp>0
 const able=t=>alive(t)&&!t.withdrawn
 export function fieldSides(session){
   const {api,area,map}=session
+  const exits=map.trailEnds?.map(c=>hex(map,...c))||[]
   const specs=new Map(map.actors.map(a=>[a.id,a]))
   const spec=t=>specs.get(t?.id)
   const roster=()=>api.present().filter(t=>spec(t))
@@ -18,6 +21,14 @@ export function fieldSides(session){
   function active(t,present=roster()){
     return able(t)&&(t.hostile&&!t.watch||present.some(u=>able(u)&&rivals(t,u)))
   }
+  function alert(t){
+    // A sentry cannot wake a camp through a solid bank. A successful
+    // approach in Sneak still applies individually to every observer.
+    for(const u of roster()){
+      if(u!==t&&u.hostile&&u.watch&&spec(u).side===spec(t).side&&
+        near(u,t,7)&&sees(u,api.player)&&!api.state.sneak)u.watch=false
+    }
+  }
   function queue(){
     const all=roster()
     return all.filter(t=>active(t,all))
@@ -28,7 +39,7 @@ export function fieldSides(session){
   function provoke(t){
     if(!spec(t)||t.dead)return
     if(!t.hostile&&(!spec(t).opposed||spec(t).charge))t.assaulted=true
-    t.hostile=true;t.watch=false;delete t.withdrawn
+    t.hostile=true;t.watch=false;delete t.withdrawn;delete t.breaking
     api.sync(t)
   }
   function witness(targets,source){
@@ -63,33 +74,49 @@ export function fieldSides(session){
     api.show(map.title,t.name,line,[['Step away.',()=>api.hide()]],'dialogue',undefined,t)
     return true
   }
-  function legal(a,b,w,from=a){
+  function legal(a,b,w,from=a,party){
     if(!able(a)||!enemy(a,b)||!(b===api.player?api.state.hp>0:alive(b))||
        lane(from,b,w?.capacity?'shot':'interact')||lane(from,b,'sight'))return false
     const dx=Math.hypot(from.x-b.x,from.y-b.y)
     if(!w)return a.isRat||a.isDog?(from.cell||from).near.includes(b.cell):dx<=148
-    if(Math.max(1,Math.round(dx/84))>w.range)return false
+    if(Math.max(1,Math.round(dx/HEX.dx))>w.range)return false
     if(!w.capacity)return true
-    const other=[...roster(),api.player,api.partner()]
+    const other=party||[...roster(),api.player,api.partner()]
     return !other.some(t=>t&&t!==a&&t!==b&&!t.dead&&!t.downed&&inLane(from,b,t,a.weapon==='smg10'?72:32,a.weapon==='smg10'?96:0))
   }
+  const last=new WeakMap()
   function choose(a,w,ap,attacks){
-    const targets=roster().filter(t=>alive(t)&&rivals(a,t))
+    const all=roster(),partner=api.partner()
+    const targets=all.filter(t=>able(t)&&rivals(a,t))
     if(a.hostile&&!a.watch){
       targets.push(api.player)
-      if(alive(api.partner()))targets.push(api.partner())
+      if(alive(partner))targets.push(partner)
     }
-    const visible=targets.filter(t=>sees(a,t)).sort((u,v)=>api.distance(a,u)-api.distance(a,v))
-    const cost=w?5:3
-    if(!spec(a).charge&&ap>=cost&&attacks<2){
-      const target=visible.find(t=>legal(a,t,w))
-      if(target)return {target,cost}
+    const visible=targets.filter(t=>sees(a,t))
+    // A disappearing target leaves a last seen cell for one round.
+    // Never shoot a remembered position or chase through the whole map.
+    const c=api.state.combat
+    if(c&&visible.length){
+      const t=visible[0]
+      last.set(a,{x:t.x,y:t.y,round:c.round,fight:c.checkpoint})
+    }else if(c&&!a.blind&&!a.breaking&&!spec(a).charge){
+      const p=last.get(a),price=a.slow?2:1
+      if(p&&p.fight===c.checkpoint&&p.round+1>=c.round&&ap>=price){
+        const gap=q=>api.distance(q,p)
+        const step=a.cell.near.filter(q=>gap(q)<gap(a)&&api.freeCell(q,a)&&!lane(a,q,'move'))
+          .sort((u,v)=>gap(u)-gap(v))[0]
+        if(step)return {step,cost:price}
+      }
     }
-    if(!visible.length||attacks||ap<(a.slow?2:1))return
-    const target=visible[0],flee=spec(a).charge
-    const value=p=>api.distance(p,target)*(flee?-1:1)
-    const step=a.cell.near.filter(p=>api.freeCell(p,a)&&!lane(a,p,'move')).sort((u,v)=>value(u)-value(v))[0]
-    if(step&&value(step)<value(a)&&(!w?.capacity||!legal(a,target,w)))return {step,cost:a.slow?2:1}
+    const party=[...all,api.player,partner]
+    return decide({a,weapon:w,ap,attacks,all,visible,spec,distance:api.distance,cover:api.cover,
+      blocked:lane,free:q=>api.freeCell(q,a),edge:q=>exits.some(e=>api.distance(q,e)<2.4),
+      legal:(p,t)=>legal(a,t,w,p,party)})
   }
-  return {spec,active,queue,provoke,witness,begin,talk,legal,choose}
+  function withdraw(t){
+    t.withdrawn=true;t.hostile=false;t.watch=false
+    api.sync(t)
+    api.note(t.name+(spec(t).charge?' takes cover.':t.faction==='creature'?' breaks away.':' yields the road.'))
+  }
+  return {spec,active,alert,queue,provoke,witness,begin,talk,legal,choose,withdraw}
 }
