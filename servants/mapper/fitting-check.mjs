@@ -1,0 +1,61 @@
+// Editor advice only. Do not derive gameplay collisions or map validity from
+// a guessed use. Source compositions and archived placements are immutable.
+import {identity} from './piece-use.mjs'
+import {studies} from './recovered.mjs'
+import {assemblyParts} from './construction.mjs'
+const fixed=new Set(['study-line','study-riser','study-bath','study-post'])
+const surfaces=new Set(['office-correspondence-desk','board-table','worktop-u','plank-table','tool-bench','writing-desk'])
+const ends=new Set(['turn-elbow','intake-elbow','turn-rust','endcap','feed-pipe','standpipe-west','three-tap-pipe','signal-stack'])
+const point=o=>[o.x+(o.offset?.[0]||0),o.y+(o.offset?.[1]||0)-(o.lift||0)]
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+
+export function fittingNotes(map,reg,templates=[]){
+  const notes=[],groups=new Map(),walls=[],tops=[],parts=[]
+  const note=(o,text,physical=false)=>notes.push({id:o.id,physical,text})
+  for(const o of map.objects){
+    if(o.prefab?.instance&&fixed.has(o.prefab.source)){
+      const k=o.prefab.instance
+      if(!groups.has(k))groups.set(k,[])
+      groups.get(k).push(o)
+    }
+    if(reg.get(o.proto)?.layer==='walls')walls.push(o)
+    if(surfaces.has(o.proto))tops.push(o)
+    if(ends.has(o.proto))parts.push(o)
+  }
+  for(const list of groups.values()){
+    const first=list[0],id=first.prefab.source
+    const study=studies.find(s=>s.id===id)
+    const d=templates.find(t=>t.id===id)
+    const expected=new Set(list.map(o=>o.prefab.local))
+    if(expected.size!==study.count){
+      note(first,study.name+' is incomplete. Check backing, ends and supports against the intact set.',true)
+      continue
+    }
+    if(!d)continue
+    const src=assemblyParts(map,reg,d),pins=new Map(src.map(p=>[p.id,p]))
+    const pairs=list.map(o=>[o,pins.get(o.prefab.local)])
+    const bad=pairs.find(([o,p])=>!p||p.proto!==o.proto||!!p.flip!==!!o.flip)
+    if(bad){note(bad[0],study.name+' has a different part or facing. Only the source view has verified joins.',true);continue}
+    // Compare translations instead of world coordinates. A moved first
+    // member must not make every other part look displaced.
+    const shifts=pairs.map(([o,p])=>point(o).map((v,i)=>v-point(p)[i]))
+    const median=i=>shifts.map(a=>a[i]).sort((a,b)=>a-b)[Math.floor(shifts.length/2)]
+    const center=[median(0),median(1)],i=shifts.findIndex(v=>dist(center,v)>1)
+    if(i>=0)note(list[i],study.name+' has a displaced join. Check its pin and lift against the complete example.',true)
+  }
+  const scale=map.survey?1.33:1
+  for(const o of map.objects){
+    if(o.prefab?.instance&&fixed.has(o.prefab.source)||map.survey&&o.id.startsWith('survey-'))continue
+    const k=o.proto,info=identity[k]
+    // Proximity is only a cue. A thin wall or an unfamiliar work surface
+    // may support the piece even if its nominal pin is farther away.
+    const near=(others,d)=>others.some(s=>o!==s&&dist([o.x,o.y],[s.x,s.y])<=d*scale)
+    if(info?.[1]==='restricted')note(o,info[0]+'. Confirm the story calls for this here or leave the space clear.')
+    else if(info?.[1]==='uncertain')note(o,'Unverified part. Check its neighbours in a source room before use.')
+    else if(info?.[1]==='wall'&&!near(walls,132))note(o,info[0]+' has no nearby backing wall. Check the mount or use a complete bay.')
+    else if(k==='book'&&(o.lift>0||o.offset?.[1]<-10)&&!near(tops,82))note(o,'Raised book without a known work surface. Check the desk or lower the book.')
+    else if(ends.has(k)&&!near(parts,106))note(o,'Isolated pipe or machinery part. Check both ends or use Return main and louvres.')
+    else if(info?.[1]==='part'&&!ends.has(k)&&!o.bundle)note(o,info[0]+' needs a matching assembly. Check the end pieces.')
+  }
+  return notes
+}

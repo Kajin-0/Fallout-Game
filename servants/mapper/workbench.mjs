@@ -1,3 +1,4 @@
+import {fittingNotes} from './fitting-check.mjs'
 import * as W from './world.mjs'
 import {barred} from './drafting.mjs'
 import * as X from './project.mjs'
@@ -213,13 +214,17 @@ export function projectBrowser(api,tools,page='uses'){
     const r=await scan()
     if(!open('audit'))return
     const problems=[...r.errors,...r.warnings]
+    const checks=fittingNotes(doc,reg,tools.studies?.())
+    const advice=checks.length?'<details><summary>Optional fitting review · current map ('+checks.length+')</summary>'+
+      checks.map((c,i)=>'<button data-fitting="'+i+'">'+(c.physical?'Join':'Context')+' · '+esc(c.id)+' — '+esc(c.text)+'</button>').join('')+'</details>':''
     board.innerHTML=split(label(r.maps.length+' maps · reachable hexes / doors unlocked')+
       '<div class="scroll">'+r.maps.map(m=>'<button data-open="'+m.id+'"><span>'+esc(title(m.id))+
       '<small>'+m.residents+' people · '+m.rooms.length+' rooms · '+m.portals.length+' doors</small></span><small>'+m.reachable+' / '+m.unlocked+'</small></button>').join('')+'</div>',
       (r.errors.length?problem(r.errors.length+' required repairs'):'<strong class="tag">All required approaches and links pass.</strong>')+
       '<p>Click a finding to inspect its location. Routes assume doors can be unlocked. Rehearse the story with F5.</p>'+
-      problems.map((msg,i)=>'<button class="'+(i<r.errors.length?'error':'warning')+'" data-issue="'+i+'">'+esc(msg)+'</button>').join(''))
-    focus(board,'[data-open],[data-issue]',e=>{
+      problems.map((msg,i)=>'<button class="'+(i<r.errors.length?'error':'warning')+'" data-issue="'+i+'">'+esc(msg)+'</button>').join('')+advice)
+    focus(board,'[data-open],[data-issue],[data-fitting]',e=>{
+      if(e.dataset.fitting!=null)return jump({map:doc.id,id:checks[+e.dataset.fitting].id})
       const r=e.dataset.open?{map:e.dataset.open}:locate(root,problems[+e.dataset.issue])
       if(r)jump(r)
     })

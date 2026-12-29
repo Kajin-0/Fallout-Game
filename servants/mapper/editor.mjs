@@ -1,3 +1,4 @@
+import {fittingNotes} from './fitting-check.mjs'
 import {palettes,options as paletteOptions} from './district-palettes.mjs'
 import * as W from './world.mjs'
 import {identify,recommended} from './piece-use.mjs'
@@ -293,6 +294,10 @@ function inspector() {
       '<div class="line">Start hex <span class="number">'+doc.spawn.join(', ')+'</span></div>'+
       '<div class="row"><button id="changeStart">'+icon('pin')+'Set start on map</button></div></div>'+
       '<div class="block"><h3>Editing</h3><p>Pick a piece to place. Shift-click several or drag a box on open ground. Ctrl G groups them.</p>'
+  }
+  if(en){
+    const finding=fittingNotes(doc,kit.reg,desk?.studies()).find(f=>ui.selection.includes(f.id))
+    if(finding)html+='<p class="note"><b>'+(finding.physical?'Join':'Context')+' · '+escape(finding.id)+'</b> '+escape(finding.text)+' Optional review.</p>'
   }
   if (clipboard?.length) html+='<div class="inline-tools"><button id="paste">Paste '+clipboard.length+' here</button></div>'
   $('info').innerHTML=html+'</div>'

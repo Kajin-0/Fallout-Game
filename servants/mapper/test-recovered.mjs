@@ -60,3 +60,22 @@ for(const d of sets){
   }
   console.log(study.name,study.count,'parts',scene.denied.length,'blocked cells')
 }
+
+const {fittingNotes}=await import('./fitting-check.mjs')
+const line=sets.find(d=>d.id==='study-line'),yard=W.blank(reg,3000,1600)
+const pipe=B.instance(yard,reg,line,{x:950,y:510}).objects
+assert.deepEqual(fittingNotes(yard,reg,sets),[])
+pipe[5].x+=20
+assert.equal(fittingNotes(yard,reg,sets)[0].id,pipe[5].id)
+pipe[5].x-=20
+pipe[5].proto=pipe.find(o=>o.proto!==pipe[5].proto).proto
+assert.match(fittingNotes(yard,reg,sets)[0].text,/facing/)
+yard.objects.pop()
+assert.match(fittingNotes(yard,reg)[0].text,/incomplete/)
+const legacy={objects:['shirt-pole','empty-box','half-washstand','feed-pipe','book','collector'].map((proto,i)=>({id:'p'+i,proto,x:300*i,y:300,offset:[0,-25]}))}
+const snapshot=structuredClone(legacy)
+assert.equal(fittingNotes(legacy,reg).length,6)
+assert.deepEqual(legacy,snapshot)
+legacy.objects.push({proto:'stonework',x:600,y:302},{proto:'office-correspondence-desk',x:1200,y:302})
+assert.equal(fittingNotes(legacy,reg).length,4)
+assert.deepEqual(fittingNotes(load('vctydwtn').maps[0],reg,sets),[])

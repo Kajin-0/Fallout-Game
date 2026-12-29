@@ -17,7 +17,13 @@ Processing and the Stacks are new designs for the campaign. Draw on those relati
 
 In **Assets → Collection**, choose a district and room. Hover over the selector for its reference and working-side tip. The cards start with the shell and surfaces, followed by fittings. Search and layer tabs narrow the set. Choose **All collections** to leave it. A missing print uses its listed native alternative or drops out. Nothing is placed automatically.
 
-Try **Processing · Records and examination**. Join `stonework` and `cast-end` at one pin. On the inside wall, place `ceramic-sinks` and turn it with **T** if the other face is needed. Set the `partition-bed` across the bay with a clear aisle along its side. Save, reopen and test with **F5**. Test the front with the roof both present and withdrawn. A survey print may need its original registration on an existing survey. Never assume a roof texture repeats cleanly on a different lattice.
+Try **Processing · Records and examination**. Join `stonework` and `cast-end` at one pin. Keep a long side of the monitored medical bed (`partition-bed`) accessible. Leave out `ceramic-sinks`. Its old cell and TOILET4 identify a damaged toilet even though the remastered top resembles a washbasin. Test the roof both present and withdrawn.
+
+## Recovering a complete set
+
+Use a local editor with the installed survey kit. Open the Build panel, choose **Recover original assemblies** (follow the survey-enabled link in a plain workspace), then search by site, use or name. Check the pin list and required supports in [recovered.mjs](recovered.mjs). Compare the isolated set to its unbound original map and elevation. A set uses only the painted facing. Move it as a group, Ctrl-drag a component or separate it using Ctrl Shift G. Save, reopen and test with F5. Do not copy rewards, scripts or characters. A missing group stays off the shelf.
+
+Every object must have a verified identity, purpose, support and reason to occupy that space. Verify the working face, partners and end caps in context. Preserve negative space. Leave uncertain corners empty. Review the selected piece and the optional findings in Validation. After reopening, load the examples again for exact join checks. Context hints use nearby pins, so inspect the actual height, backing and working side before deciding. No finding prevents an intentional composition. Walk it in the campaign at ordinary zoom.
 
 Use the supplied Courtyard clinic as a spacing check. Its repeating bed stations are two floor squares apart. The Downtown file store uses single-square spacing for banks of lockers. Compare the adjacent chair and desk at the Courtyard field post with Gecko's adjacent seats and worktable. Count occupied floor squares per covered area, keeping windows, decorative overlays and survey helpers separate from physical furniture. Compare the street beside each example before copying its density.
 

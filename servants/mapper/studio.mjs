@@ -40,11 +40,11 @@ export function workspace(api){
   const recent=Array.isArray(prefs.recent)?prefs.recent:[]
   const guide=reference(api)
   const writing=author(api,{begin,center,refresh})
-  const desk={favorites,recent,tab,reset,brush,refresh,handlePoint,key,preview,remember,samples,bindSamples}
+  const desk={studies:()=>recovered?.sets,favorites,recent,tab,reset,brush,refresh,handlePoint,key,preview,remember,samples,bindSamples}
   const item=()=>state().selection[0]
   const selectedID=()=>item()?.p.id||state().doc.terrain[ui.selected]||ui.brush
   const showPiece=id=>inspect(api,id,desk).catch(e=>toast(e.message,true))
-  const bench=page=>projectBrowser(api,{center,showPiece,entries:writing.entries,person:id=>{
+  const bench=page=>projectBrowser(api,{studies:desk.studies,center,showPiece,entries:writing.entries,person:id=>{
     tab('field');writing.focus(id)
   }},page)
   const local=()=>X.isProject(state().root)
