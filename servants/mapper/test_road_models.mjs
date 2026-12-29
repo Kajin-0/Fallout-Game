@@ -63,3 +63,29 @@ test('map descriptors load before the engine assigns roadDog, pets still use the
   ;(await pages.prepare([dog]))()
   assert.equal(loads,1)
 })
+
+test('one missing gecko page demotes only its actions until the next committed landing',async()=>{
+  const gecko={skin:'Gecko',dir:3}
+  const row=(block,n,p)=>({block,unit:1,keys:Array.from({length:n},()=>
+    Array.from({length:6},()=>[[p,0,0,4,4,1,2],[p,6,0,5,5,0,0]]))})
+  const Gecko={actor:115,order:bank.order,pages:['body','recoil'],
+    clips:{idle:row(0,16,0),rear:row(6,8,1)}}
+  let lost=true
+  const pages=roadPages({Gecko},async file=>{
+    if(lost&&file==='recoil')throw Error('absent')
+    return image
+  })
+  const painted=[]
+  const draw=name=>pages.draw(gecko,name,0,1,0,0,{drawImage:page=>painted.push(page)})
+  ;(await pages.prepare([gecko]))()
+  assert.ok(draw('idle'))
+  assert.equal(draw('rear'),false)
+  lost=false
+  const commit=await pages.prepare([gecko])
+  assert.equal(draw('rear'),false)
+  assert.equal(painted.length,2)
+  commit()
+  assert.ok(draw('rear'))
+  assert.equal(painted.length,4)
+  assert.deepEqual(pages.stats().clips,['idle','rear'])
+})

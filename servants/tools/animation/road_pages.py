@@ -91,4 +91,3 @@ def bake(a01,renders,out):
 
 if __name__=='__main__':
     bake(*map(Path,sys.argv[1:]))
-
