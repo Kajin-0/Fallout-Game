@@ -12,9 +12,13 @@ boot(async({p,engine,pass,snap,assert})=>{
     assert(await p.evaluate(()=>!window.frontierTrial))
     await d.frames(6)
     const info=await d.ev(()=>[ACTIVE_ZONE_ID,audio.bank?.clips?.size,audio.bank?.message,!!window.actorTakes,inBattle(),state.hp,audio.bank?.extras32?.size])
+    await d.ev(async()=>{
+      const ids=['locked','unlock','lockerOpen','lockerClose']
+      for(const k of ids)if(!audio.bank.valid(audio.bank.clips.get(k)))throw Error('Missing '+k)
+    })
     await snap('stock')
     pass('M01 launcher, private effects, registered poses and combat status',info)
-    assert(info[0]==='processingGate'&&info[1]===78&&info[6]===4&&info[3]&&!info[4])
+    assert(info[0]==='processingGate'&&info[1]===82&&info[6]===4&&info[3]&&!info[4])
     return
   }
   await d.ev(()=>{state.story.act1Outcome='scandal';state.caps=77})

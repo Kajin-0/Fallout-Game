@@ -1,5 +1,7 @@
 """Build one C01 delta against verified private M01 and survey receipts."""
 import argparse
+import base64
+import os
 import json
 from pathlib import Path
 import re
@@ -24,13 +26,39 @@ def git(*args):
     return subprocess.check_output(['git', '-C', ROOT, *args]).decode().strip()
 
 
+def locker_cues(data):
+    """Extend the private field bank without replacing its score or extras."""
+    bank = Path(os.environ['GATE_INTERFACE_ZIP'])
+    require(digest(bank.read_bytes()) == '08cb94c979cda5e46b84160670ed74f5de0a8f742cff8ddf2a0a18606010984b',
+            'Unknown private interface bank')
+    prefix = b'window.LAST_DRAW_BAKED_SFX = '
+    require(data.count(prefix) == 1, 'Expected one private effect table')
+    head, _, original = data.partition(prefix)
+    table, end, tail = original.partition(b'};')
+    sounds = json.loads(table + b'}')
+    require(len(sounds) == 78 and end, 'Unexpected source cue count')
+    with zipfile.ZipFile(bank) as z:
+        for key, letter in [('locked', 'L'), ('unlock', 'N'), ('lockerOpen', 'O'), ('lockerClose', 'C')]:
+            wave = z.read('Interface/I' + letter + 'CNTNRB.wav')
+            require(key not in sounds and wave.startswith(b'RIFF'), key)
+            sounds[key] = 'data:audio/wav;base64,' + base64.b64encode(wave).decode('ascii')
+    return head + prefix + json.dumps(sounds, separators=(',', ':')).encode() + b';' + tail
+
+
 def overlay(survey, prior, rev):
     """Apply only the public source delta to the installed private release."""
     git('merge-base', '--is-ancestor', START, rev)
     delta = dict(prior)
     rows = inventory(delta[SUMS])
-    changed = git('diff', '--name-only', START, rev, '--', 'servants/engine', 'servants/mapper')
+    ui = {'servants/art/ui_skilldex_' + part + '.webp' for part in ('btn', 'plate')}
+    ui.add('servants/engine/hud.css')
+    changed = git('diff', '--name-only', START, rev, '--', 'servants/engine', 'servants/mapper', *sorted(ui))
     for f in changed.splitlines():
+        if f in ui:
+            require(rows[f] == digest(source(START, f)), 'Private UI override in ' + f)
+            delta[f] = source(rev, f)
+            rows[f] = digest(delta[f])
+            continue
         if not f.endswith(('.js', '.mjs')) or Path(f).name.startswith(('test_', 'test-')):
             continue
         require(re.fullmatch(r'servants/(engine/(modules|core|male|identity|world_scroll|rat|dog)\.js|mapper/(runtime\.js|'
@@ -52,6 +80,12 @@ def overlay(survey, prior, rev):
                           ('frontier/districts/arrivals', 'frontier/range', 'crossfire', 'road_tactics')}, f)
         delta[f] = data
         rows[f] = digest(data)
+    if b'lockerOpen:' in delta.get('servants/engine/core.js', b''):
+        f = 'servants/engine/music.js'
+        data = (survey / f).read_bytes()
+        require(digest(data) == rows[f], 'Private sound donor has changed')
+        delta[f] = locker_cues(data)
+        rows[f] = digest(delta[f])
     delta[SUMS] = ''.join(f'{rows[f]}  {f}\n' for f in sorted(rows)).encode()
     return delta
 
@@ -116,7 +150,7 @@ def build(base, first, second, receipt, survey, directory):
     steps = instructions[instructions.index('1. Close'):instructions.index('Corrected M01 and P02A')]
     files['Instructions.txt'] = dos(
         'C01 Complete | Offline Windows update for corrected M01\n\n'
-        'Includes VC01-P02A through P02E, Annex, Charter dialogue and C01.\n'
+        'Includes VC01-P02A through P02E, Annex, Charter, interface updates and C01.\n'
         'Use this update alone. Do not run older patches afterward.\n\n' +
         steps.replace('VC01-P02B-Complete', TITLE) +
         'Supported starting versions include corrected M01, P02A, P02B with or\n'
