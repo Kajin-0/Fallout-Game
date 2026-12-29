@@ -1,0 +1,185 @@
+// Original resolution NPCs. Only the private M01 overlay contains pixels.
+// Sampling is read-only. The engine owns contact, damage, turns and time.
+export const facing=['NE','E','SE','SW','W','NW']
+const classes={
+  pistol:'Pistol',pistol223:'Pistol',plasmaPistol:'Pistol',
+  huntingRifle:'Rifle',combatShotgun:'Rifle',laserRifle:'Rifle',smg10:'SMG',
+  spear:'Spear',throwingSpear:'Spear',sharpenedSpear:'Spear',ripper:'Knife',
+  m60:'Heavy',flamer:'Heavy',vindicatorMinigun:'Minigun',rocketLauncher:'Rocket'
+}
+export const weaponClass=id=>Object.hasOwn(classes,id)?classes[id]:null
+const clamp=v=>Math.max(0,Math.min(1,v))
+
+// Shot and Shot2 are raise and lower strips. Shot3 is the discharge.
+// Keep every pose in order, including duplicates, on the action's own clock.
+export function strike(t,a,group,clips){
+  const pre=a.t<a.wind,u=clamp(a.t/a.wind),v=clamp((a.t-a.wind)/(a.span-a.wind))
+  if(['Body','Spear','Knife'].includes(group)){
+    const key=group==='Body'?'Punch':'Thrust'
+    const clip=clips[key],cue=clip?clip[2]/clip[1]:0
+    return [key,pre?cue*u:cue+(1-cue)*v]
+  }
+  if(pre&&clips.Shot)return ['Shot',u]
+  if(v>=.65&&clips.Shot2)return ['Shot2',(v-.65)/.35]
+  const key=a.weapon==='flamer'?'Flame':group==='Rocket'?'Launch':
+    ['smg10','m60','vindicatorMinigun','combatShotgun'].includes(a.weapon)?'Burst':'Shot3'
+  return [key,v/.65]
+}
+
+export function selectPose(t,a,groups,time,reduced){
+  const acting=a?.attacker===t
+  const down=t.dead||t.prone||t.downed||t.ko>0||t.resting
+  const armed=weaponClass(acting&&a.weapon||t.weapon)
+  const group=armed&&groups[armed]?armed:'Body'
+  const body=groups.Body.clips
+  if(down){
+    if(!reduced&&t.dead&&t.fallT<.34&&body.Fall)return ['Body','Fall',t.fallT/.34]
+    return ['Body','Down',0]
+  }
+  if(!reduced){
+    if(t.hitT>0)return ['Body','Hit',1-t.hitT/.28]
+    if(acting&&(a.kind==='npcShoot'||a.kind==='npcPunch')){
+      return [group,...strike(t,a,group,groups[group].clips)]
+    }
+    if(acting&&a.kind==='npcMove')return [group,'Walk',a.t/a.span]
+    if(t.movingPose)return [group,'Walk',((t.movingPose-1)%8)/8]
+  }
+  return [group,'Idle',reduced?0:(time/1.9)%1]
+}
+
+export function frame(group,name,dir,phase){
+  const clip=group?.clips[name]
+  if(!clip)return
+  const [block,count,contact,frames]=clip
+  const key=Math.min(count-1,Math.floor(clamp(phase)*count))
+  const cell=frames[dir*count+key]
+  if(cell)return {name,block,key,contact,cell}
+}
+
+// A single cache per game frame. Pin only the actors and weapon classes
+// on the incoming map. Evict least recently used idle groups after a move.
+export function originalCast(profiles,clock,limit=32*1024*1024){
+  const path='/art/originals/'
+  const manifests=new Map(),cache=new Map()
+  let bytes=0,pins=new Set()
+  const has=skin=>Object.hasOwn(profiles,skin)
+  const key=(skin,g)=>skin+'/'+g
+  async function read(skin){
+    if(!manifests.has(skin)){
+      const response=await fetch(path+skin+'.json')
+      if(!response.ok)throw Error('Missing private actor manifest '+skin)
+      const data=await response.json()
+      if(data.id!==profiles[skin].id||data.order.join()!=facing.join()||!data.groups.Body)
+        throw Error('Unexpected private actor registration '+skin)
+      manifests.set(skin,data.groups)
+    }
+    return manifests.get(skin)
+  }
+  function evict(){
+    for(const [id,row] of cache){
+      if(bytes<=limit)break
+      if(pins.has(id))continue
+      cache.delete(id)
+      bytes-=row.size
+    }
+  }
+  async function load(skin,g){
+    const id=key(skin,g),old=cache.get(id)
+    if(old){cache.delete(id);cache.set(id,old);return}
+    const group=(await read(skin))[g]
+    if(!group)return
+    const images=await Promise.all(group.pages.map(async name=>{
+      const im=new Image()
+      im.src=path+name
+      await im.decode().catch(()=>{throw Error('Cannot decode private actor page '+name)})
+      return im
+    }))
+    if(cache.has(id))return
+    const size=images.reduce((n,i)=>n+4*i.naturalWidth*i.naturalHeight,0)
+    bytes+=size
+    cache.set(id,{images,size})
+  }
+  async function prepare(actors){
+    const want=new Map()
+    for(const t of actors){
+      if(!has(t.skin))continue
+      const groups=want.get(t.skin)||new Set(['Body'])
+      const g=weaponClass(t.weapon)
+      if(g)groups.add(g)
+      if(t.bag?.spear)groups.add('Spear')
+      if(t.skin==='FireGecko')groups.add('Heavy')
+      want.set(t.skin,groups)
+    }
+    const next=new Set()
+    for(const [skin,groups] of want){
+      const available=await read(skin)
+      for(const g of groups)if(available[g]){
+        next.add(key(skin,g))
+        await load(skin,g)
+      }
+    }
+    pins=next
+    evict()
+  }
+  function uses(t){
+    if(!t||!has(t.skin))return false
+    const p=profiles[t.skin]
+    return !p.overlay||p.overlay(t,clock.action())
+  }
+  function sample(t,pose){
+    const groups=manifests.get(t.skin)
+    if(!groups)return
+    const [group,clip,phase]=pose||selectPose(t,clock.action(),groups,clock.time(),clock.reduced())
+    const rest=t.dead||t.prone||t.ko||t.downed
+    const d=(rest?t.downDir:null)??t.dir??2
+    for(const [g,name,u] of [[group,clip,phase],[group,'Idle',0],['Body',rest?'Down':'Idle',0],['Body','Idle',0]]){
+      const row=cache.get(key(t.skin,g))
+      if(!row)continue
+      const f=frame(groups[g],name,d,u)
+      if(!f)continue
+      const [page,sx,sy,w,h,ox,oy]=f.cell
+      const image=row.images[page]
+      if(!image)continue
+      const k=clock.height()/62*(profiles[t.skin].scale||1)*(t.scale||1)
+      return {...f,group:g,sx,sy,w,h,k,left:-ox*k,top:-oy*k,image}
+    }
+  }
+  function draw(t,x,y,ctx,pose){
+    const f=sample(t,pose)
+    if(!f)return false
+    const smooth=ctx.imageSmoothingEnabled
+    ctx.imageSmoothingEnabled=false
+    ctx.drawImage(f.image,f.sx,f.sy,f.w,f.h,Math.round(x+f.left),Math.round(y+f.top),
+      Math.round(f.w*f.k),Math.round(f.h*f.k))
+    ctx.imageSmoothingEnabled=smooth
+    return true
+  }
+  function box(t){
+    // A gout of flame, shadow or extended weapon is not a second target.
+    const f=sample(t,['Body',t.dead||t.prone?'Down':'Idle',0])
+    if(f)return {left:f.left-3,top:f.top-3,w:f.w*f.k+6,h:f.h*f.k+6}
+  }
+  function marker(btn,t){
+    const b=box(t)
+    if(!b)return
+    Object.assign(btn.style,{zIndex:t.dead?0:1,width:b.w+'px',height:b.h+'px',
+      marginLeft:b.left+'px',marginTop:b.top+'px'})
+  }
+  function contains(t,x,y){
+    const b=box(t)
+    return b&&x>=t.x+b.left&&x<t.x+b.left+b.w&&y>=t.y+b.top&&y<t.y+b.top+b.h
+  }
+  function aim(t){
+    const scan=document.createElement('canvas')
+    scan.width=scan.height=400
+    const f=sample({...t,dir:0},['Body','Idle',0])
+    if(f){
+      const k=350/Math.max(f.w,f.h),g=scan.getContext('2d')
+      g.imageSmoothingEnabled=false
+      g.drawImage(f.image,f.sx,f.sy,f.w,f.h,200-f.w*k/2,200-f.h*k/2,f.w*k,f.h*k)
+    }
+    return scan
+  }
+  return {prepare,has,uses,sample,draw,box,marker,contains,aim,
+    stats:()=>({bytes,groups:[...cache.keys()],active:[...pins]})}
+}

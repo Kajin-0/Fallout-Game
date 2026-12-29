@@ -2352,6 +2352,7 @@ function syncNpcVisual(t){
     const btn=document.querySelector('[data-zone-prop="'+t.id+'"]');
     if(btn){
       btn.style.left=t.x+'px';btn.style.top=t.y+'px';
+      if(window.sheetCast?.uses(t))return sheetCast.marker(btn,t);
       if(t.isDog)return yardDog.marker(btn,t);
       if(t.isWild)return roadFauna.marker(btn,t);
       if(t.isRat)return rats.marker(btn,t);
@@ -2405,8 +2406,8 @@ function activeTarget(){
 }
 function targetAimPoint(f,high=false,part=''){
   const t=f||activeTarget()||state.combat.foe;
-  if(t?.isWild){
-    const b=roadFauna.box(t);
+  if(t?.isWild||window.sheetCast?.uses(t)){
+    const b=window.sheetCast?.uses(t)?sheetCast.box(t):roadFauna.box(t);
     return [t.x+b.left+b.w*.5,t.y+b.top+b.h*.5];
   }
   if(t?.isRat)return [t.x,t.y-armorSize*.067];
@@ -3011,6 +3012,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx,r
   const skin=t.skin||'Peasant',id=Appearance.clean(t.appearance);
   const row=t.dir??2;
   let gx=useLocalOrigin?0:x,gy=useLocalOrigin?0:y;
+  if(window.sheetCast?.uses(t)&&sheetCast.draw(t,gx,gy,g))return;
   if(t.isWild)return roadFauna.draw(t,gx,gy,g);
   if(t.isRat)return rats.draw(t,gx,gy,g);
   if(cityCast.has(skin))return cityCast.world(t,gx,gy,h,isHovered,g,g!==ctx);
@@ -6706,6 +6708,10 @@ function locate(e){
         if(a.showWhen&&!a.showWhen())continue;
         if(window.unseenActor(a))continue;
         const ct=getNpcCombatant(a.id,z.id);
+        if(window.sheetCast?.uses(ct)){
+          if(sheetCast.contains(ct,x,y))return {id:'zactor:'+a.id,actor:a};
+          continue;
+        }
         if(ct?.isWild){
           if(roadFauna.contains(ct,x,y))return {id:'zactor:'+a.id,actor:a};
           continue;
@@ -8872,7 +8878,7 @@ function showAim(mode,moveAP,select,explicitTarget=null){
   cancel.setAttribute('aria-label','Cancel');
   const buttons=[...screen.querySelectorAll('[data-part]')];
   const wire=$('.aim-wire'),focus=$('.aim-focus');
-  drawAimScan(scan.querySelector('canvas'),target.isWild?roadFauna.aim(target):target.isRat?rats.aim():target.isDog?yardDog.aim():isHuman?drawHumanAimCanvas(target):art.creature[0]);
+  drawAimScan(scan.querySelector('canvas'),window.sheetCast?.uses(target)?sheetCast.aim(target):target.isWild?roadFauna.aim(target):target.isRat?rats.aim():target.isDog?yardDog.aim():isHuman?drawHumanAimCanvas(target):art.creature[0]);
 
   let active=-1,committed=false;
   function highlight(i){
