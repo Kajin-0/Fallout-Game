@@ -1,0 +1,25 @@
+phase,action,cell,origin,description,g_contour,g_support_index,walk,punch,hit,r02_action_relief,control_curve_sha
+I01,01   Idle   ·   rest,1,R02,rest,0,,0.0,0.0,0.0,0.0,cd10197de4b4ce4d3dfc756953ad090641093b74315cf97b5ca4d767c59dc229
+I02,G    /    I02    forearm forward,2,G master,forearm forward,0,1,0.0,0.0,0.0,0.0,82c0ccec098ee1f84213ef1cd29496210be29d6fcbfc8b3289486b40573dac0a
+I04,G    /    I04    hand by face,4,G held copy,hand by face,0,2,0.0,0.0,0.0,0.0,709d6ea979c37ddc8dc31b738fb09408a6bbf3bd95f344c9960dfe61229851f9
+I08,G    /    I08    releasing hand,8,G master,releasing hand,0,3,0.0,0.0,0.0,0.0,42c5e756d6d16ff7072ade5cb279bbc507845f63efc201c5462416022c593a6b
+W02,G    /    W02    approach R,2,G held copy,approach R,0,4,0.0,0.0,0.0,0.0,457128fa621f6eb69c109e314a81e92cad2fcfe0c9b21b0c49ec8bfd56f3646b
+W04,02   Walk   ·   04,4,R02,R leading split,0,,1.0,0.0,0.0,0.0,6b180b725adbc08c7fa5175e6f3635f7b3d865dd694dae392282bbc7bbec127a
+W05,G    /    W05    R loading,5,G master,R loading,0,5,0.0,0.0,0.0,0.0,3f5c2fb8fce2ea3f0c7ae40babd1e31799449269bdc062b01fce5ef6dc8fa977
+W06,G    /    W06    L passes,6,G master,L passes,0,6,0.0,0.0,0.0,0.0,4f55a7d19f7c82e6c6c2af4518def7545e3425595f13cd7638123e6a2f73cd25
+W08,G    /    W08    L approach,8,G held copy,L approach,0,7,0.0,0.0,0.0,0.0,441e2fe51d95c5a4c3d38fefc609112ba292eeacb080d0538e502a99ed877dcf
+W10,G    /    W10    L leading split,10,G master,L leading split,0,8,0.0,0.0,0.0,0.0,31aef460f140f9247d8973fb43eb5b48bb88449a931fe1e8e5ccf1fc6e486304
+W11,G    /    W11    L loading,11,G master,L loading,0,9,0.0,0.0,0.0,0.0,b91d7348dadf19e68b50a16d338cf7e11ce4233294199e4b05ae4e1c8ff1b7ff
+W12,G    /    W12    R passes,12,G master,R passes,0,10,0.0,0.0,0.0,0.0,0a58ae733e7217cdc384a6c83eba918524033144497671bb27c8a6614d2469dd
+P01,G    /    P01    coil,1,G master,coil,0,11,0.0,0.0,0.0,0.0,715409a91bcfc9a6c1dfe7fcb2d2c1a303879992c1270fb3a84807805071bb05
+P03,G    /    P03    wind-up,3,G master,wind-up,0,12,0.0,0.0,0.0,0.0,9d533ab54bbc6d061e789d767b2dcb41a8ca07f0aaf02a4b8edbcb5875033c2b
+P04,03   Punch   ·   04,4,R02,extended,0,,0.0,1.0,0.0,1.0,232e528a5ba9bf5149433c77191316174da4acf3fcb84125bd5a968c85bcdc80
+P06,G    /    P06    dropping reach,6,G master,dropping reach,0,13,0.0,0.0,0.0,0.0,18e1948b7715c5eb8ec627a472d20f5b04ef5a9257eb18625007828dbdf17975
+P08,"G    /    P08    arm down, uncoiling",8,G held copy,"arm down, uncoiling",0,14,0.0,0.0,0.0,0.0,863e3e724d5de8a3bcbc5b7b50b3bd842a044776ad90f8cc5c0b7bb383802120
+P10,G    /    P10    return,10,G master,return,0,15,0.0,0.0,0.0,0.0,b249d8a014eea180c22299ee60d1874dad0766cdd97127bbedb97a7c4c401512
+H01,G    /    H01    arms separating,1,G master,arms separating,0,16,0.0,0.0,0.0,0.0,02eb87947f91b4454004892e94a5240f9a77cb043628d08c91632e72a322a6c4
+H02,04   Hit   ·   02,2,R02,maximum elevation,0,,0.0,0.0,1.0,1.0,cbecda56a9209ebd8ae2fd3c8c3cf96a82d006f31c7cbc962e6f7a6aca964b92
+H03,G    /    H03    outstretched,3,G master,outstretched,0,17,0.0,0.0,0.0,0.0,7e3f31fbc974c35006baed0ef724cee86fd4c83d8a7397bb4d83b9ea90cb39b1
+H04,G    /    H04    recovering,4,G held copy,recovering,0,18,0.0,0.0,0.0,0.0,ae5e611c0a89fecdaed607ac31f2943cedad01bec1c4c9b46aa903b2b5189d90
+AP,Archive    /    03   Punch   ·   04,,earlier archive,earlier archive,0,,0.0,1.0,0.0,0.0,f025a5b7ff6c840591de1de0ee887f2e2f56a67da6553b83f4edfd3dd5908974
+AH,Archive    /    04   Hit   ·   02,,earlier archive,earlier archive,0,,0.0,0.0,1.0,0.0,ebd440efdb1f4099fc4ebf09208a5d3dc3daf642a54457b066cd52cea7a76edf
