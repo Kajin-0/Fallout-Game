@@ -196,6 +196,7 @@ export function capture(map,objects,id,name,withFloor=false,reg){
       if(p)d.floor.push([i-u,j-v,p])
     }
   }
+  if(!map.survey)d.survey=false
   return d
 }
 // Captured assemblies already use their source sheet's coordinates.
@@ -204,7 +205,31 @@ export function assemblyParts(map,reg,d){
   const from=d.survey??d.objects.some(o=>reg.get(o.proto)?.survey)
   if(!!from===!!map.survey)return d.objects
   const sx=from?1/kitX:kitX,sy=from?1/kitY:kitY
-  return d.objects.map(o=>({...o,x:o.x*sx,y:o.y*sy}))
+  const parts=d.objects.map(o=>{
+    const part={...o,x:o.x*sx,y:o.y*sy}
+    if(reg.get(o.proto)?.survey&&(d.study||o.nativePrint)){
+      if(from)part.nativePrint=true
+      else delete part.nativePrint
+      if(o.offset)part.offset=[o.offset[0]*sx,o.offset[1]*sy]
+    }
+    return part
+  })
+  if(from&&d.study&&d.perimeter){
+    const ring=d.perimeter.map(i=>parts[i])
+    for(const [i,o] of ring.entries()){
+      if(o.door)continue
+      o.footprints=[-1,1].map(n=>{
+        const next=ring[(i+n+ring.length)%ring.length]
+        const dx=next.x-o.x,dy=next.y-o.y
+        const length=Math.hypot(dx,dy)
+        const end=next.door?1-31/length:.53
+        const a=dx*end,b=dy*end,x=dy*6/length,y=-dx*6/length
+        const u=dx*7/length,v=dy*7/length
+        return {poly:[[x-u,y-v],[x+a,y+b],[a-x,b-y],[-x-u,-y-v]]}
+      })
+    }
+  }
+  return parts
 }
 export function instance(map,reg,d,point,options={}){
   const [u,v]=W.unproject(map,point).map(Math.round),base=W.project(map,u,v)

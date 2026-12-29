@@ -170,6 +170,7 @@ export function validate(map, reg) {
         (!change.broken||reg.get(change.broken)?.layer==='props'&&!reg.get(change.broken).flat)&&
         (dx!==0||dy!==0||change.broken),'Invalid alternate position or wreck on '+obj.id)
     }
+    if ('nativePrint' in obj)require(p.survey&&obj.nativePrint===true,'Invalid native print on '+obj.id)
     if ('multiHex' in obj)require(p.survey&&p.layer!=='roof'&&typeof obj.multiHex==='boolean','Invalid MultiHex on '+obj.id)
     if ('label' in obj) require(typeof obj.label === 'string' && obj.label.length <= 48, 'Invalid object label')
     if ('group' in obj) require(validId(obj.group), 'Invalid room ID')
@@ -305,7 +306,7 @@ export function leafId(o,p) {
 
 export function describe(o, reg, map) {
   const p = reg.get(o.proto)
-  if(p.survey||map?.survey&&p.layer==='roof')return markedPiece(o,reg)
+  if(p.survey||map?.survey&&p.layer==='roof')return markedPiece(o,reg,o.nativePrint&&!map?.survey?ROOF:0)
   const {x,y} = o
   const [ox,oy] = o.offset || [0,0]
   const wall = p.layer === 'walls', roof = p.layer === 'roof'

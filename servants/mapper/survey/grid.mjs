@@ -12,7 +12,7 @@ const large=ring.map(([x,y])=>outline.map(([u,v])=>[x+u,y+v*32/3]))
 const rib=[[0,-21],[42,-10],[42,10],[0,21],[-42,10],[-42,-10]]
 const cellKey=(i,j)=>i+','+j
 
-export function markedPiece(o,reg) {
+export function markedPiece(o,reg,nativeRoof=0) {
   const original=reg.get(o.proto)
   const lifted=o.door?.open
   const p=lifted&&original.opened?reg.get(original.opened):original
@@ -20,9 +20,12 @@ export function markedPiece(o,reg) {
   const [ox,oy]=o.offset||[0,0]
   const roof=p.layer==='roof'
   const pivot=o.pivot||p.pivot
-  let w=p.width*scale,h=p.height*scale
+  // Recovered assemblies on a native yard. Scale the picture about the
+  // transferred pin. Movement still occupies one actual gameplay hex.
+  const sx=nativeRoof?1/kitX:1,sy=nativeRoof?1/kitY:1
+  let w=p.width*scale*sx,h=p.height*scale*sy
   let l=x+ox-w*pivot[0],t=y+oy-h*pivot[1]
-  if(roof){w=210;h=96;l=x;t=y-ridge-32}
+  if(roof){w=210*sx;h=96*sy;l=x;t=y-(nativeRoof||ridge)-32*sy}
   const rect={x:l,y:t,w,h}
   const foot=o.foot||p.foot
   const solid=!lifted&&!roof&&(o.solid??p.defaultSolid??p.layer==='walls')
