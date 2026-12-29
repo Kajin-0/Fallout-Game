@@ -14,8 +14,10 @@ import tempfile
 from complete import ROOT, SUMS, digest, inventory, require, source
 from encounters import git
 from fauna import private_bank
+from detection_update import modules, MODULES
 
 BASE='37996c56f8a413aac35bdf2672133ad84913fd30'
+DETECTION='85932a432efe648fdfac3b545ec07b8c39741a91'
 HOOK='servants/mapper/road_models.mjs'
 FILES={HOOK,'servants/mapper/sheets.mjs','servants/mapper/runtime.js','servants/engine/dog.js','servants/engine/rat.js'}
 MARK=b'/* local road pages */ null'
@@ -36,7 +38,15 @@ def overlay(base,target,pages,revision):
     previous=inventory((target/SUMS).read_bytes())
     manifest=(pages/'manifest.json').read_bytes()
     receipts=json.loads((pages/'audit.json').read_bytes())
-    delta={}
+    git('merge-base','--is-ancestor',DETECTION,revision)
+    changed={f for f in git('diff','--name-only',BASE,revision,'--','servants/engine',
+             'servants/mapper','servants/data').splitlines() if f.endswith(('.js','.mjs')) and
+             not Path(f).name.startswith(('test_','test-'))}
+    require(changed==FILES|MODULES,'Review runtime paths '+str(changed^(FILES|MODULES)))
+    delta=dict(modules(base,rows,DETECTION))
+    for name in MODULES:
+        require(source(DETECTION,name)==source(revision,name),name)
+
     for bank in json.loads(manifest).values():
         for name in bank['pages']:
             require(name==Path(name).name and name.endswith('.webp'),name)
