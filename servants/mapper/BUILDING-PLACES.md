@@ -68,3 +68,15 @@ Review WALL_PRINT against the solid ground polygons, including openings. NO_BACK
 are suggestions. Retain intentional mounts and documented alternate uses when the room supports them.
 Check both approaches and the active cursor in play. The inspector never moves or deletes parts.
 Run `node test-integrity.mjs /path/to/kit` and `GATE_PROOF=/external/proof node qa_integrity.cjs <local-editor-url>`.
+
+### Size and contact in Mapper
+
+Search by the registered frame name or alias. Inspect the brush and the
+placed component. Frame is the reference canvas in this document, draw
+ratio includes any paint overhang, and pin is relative to the drawing.
+Check the contact against an actor, a door and the working face. Keep
+existing manual scale or mounting only with an explained use. Editing
+scale on a fitted default uses the registered frame and still changes
+the footprint. A displaced contact, missing frame or possible second
+conversion merits review before reuse. Check both modes and both
+approaches in play, including roof changes and adjacent fixtures.

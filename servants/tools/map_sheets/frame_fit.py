@@ -18,10 +18,20 @@ def inspect_image(path):
         return list(im.size), list(box), hashlib.sha256(rgba.tobytes()).hexdigest()
 
 
+def validate_candidate(original, candidate, expected):
+    """A reviewed survey return stays inside the exact source frame."""
+    size = tuple(v * 3 for v in original.size)
+    if (candidate.size != size or hashlib.sha256(candidate.tobytes()).hexdigest() != expected
+            or original.getchannel('A').resize(size, Image.Resampling.NEAREST).tobytes()
+            != candidate.getchannel('A').tobytes()):
+        raise ValueError('Changed source mask, frame or approval')
+    return size
+
+
 def record(kit, p, s, review):
     """Review pins the pair, accumulated FRM offset and decoded pixel hashes."""
     if (p['layer'] != 'props' or s['layer'] != 'props' or not s.get('survey')
-            or p.get('loop') or s.get('loop') or p.get('views')
+            or p.get('loop') or s.get('loop')
             or not {'key-0', 'turn-0'}.issubset(s['tags'])):
         raise ValueError('Requires an independent static first-facing frame')
     key, align = s['registration']
@@ -46,7 +56,8 @@ def record(kit, p, s, review):
                 inkHash=ink, size=size, visible=visible, pixels=pixels, bounds=bounds,
                 native=[s['width']/(126/96), s['height']/(64/48)], pin=pin,
                 offset=[x, y], align=align, catalogPivot=p['pivot'], crop=p.get('rect'),
-                evidence=review['evidence'], control=review.get('control'))
+                evidence=review['evidence'], optical=review.get('optical', False),
+                control=review.get('control'))
 
 
 def build(kit, reviews):

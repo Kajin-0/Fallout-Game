@@ -41,7 +41,7 @@ function meter({parts,pad,rows,yard,wing,remove,move,run}){
   run('wet-stop',-5,10,'scrap','bath',true)
   move('bath-first',-4.22,5.85)
   move('bath-second',-3,5.85)
-  move('bath-waste',-3.6,6.6)
+  move('bath-waste',-3.6,6.87)
   run('screen',-2.3,5,'rust rust','bath')
   // Keep the inlet, floor run and its two collision prints. Replace the
   // unsupported duct bridge with floor machinery on either side of the tap.

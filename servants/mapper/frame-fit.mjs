@@ -11,6 +11,21 @@ export function paintFit(size,pin,align,pixels){
   const dx=w*(left+width/2)-pw*unit/2,dy=h*(top+height/2)-ph*unit/2
   return {width:pw*unit,height:ph*unit,pivot:[(u-dx)/(pw*unit),(v-dy)/(ph*unit)]}
 }
+// For complete static silhouettes whose original sheet crop contains extra
+// margin, fit visible centres and balance both axes with a single pixel unit.
+// Never use this for an animation, an incomplete subject or a structural join.
+function silhouette(r,pin){
+  const [l,t,x,y]=r.visible,[a,b,c,d]=r.bounds,[w,h]=r.pixels
+  const [sx,sy]=r.native.map((v,i)=>v/r.size[i])
+  const unit=2/((c-a)/((x-l)*sx)+(d-b)/((y-t)*sy))
+  const u=(pin[0]-(l+x)*sx/2)/unit+(a+c)/2
+  const v=(pin[1]-(t+y)*sy/2)/unit+(b+d)/2
+  return {width:w*unit,height:h*unit,pivot:[u/w,v/h]}
+}
+function bounds(b,size){
+  return tuple(b,4)&&[0,1].every(i=>b[i]>=0&&b[i+2]>b[i]&&b[i+2]<=size[i])
+}
+
 export function mapPixel(point,rect,pixels,inverse=false){
   return [rect.w,rect.h].map((span,i)=>{
     const start=i?rect.y:rect.x
@@ -21,16 +36,18 @@ export function mapPixel(point,rect,pixels,inverse=false){
 export function registered(p,original=false){
   const r=p.frameFit
   if(!r||p.survey||p.layer!=='props'||p.loop)return p
-  const stale=()=>({...p,fitIssue:'STALE_REFERENCE'})
+  const stale=()=>({...p,calibration:null,fitIssue:'STALE_REFERENCE'})
+  if(p.calibration?.original&&original&&r.ink===p.art&&r.inkHash===p.rgbaSHA256)return p
   if(r.version!==1||r.id!==p.id||r.paint!==p.rgbaSHA256||r.image!==p.art||
      r.variant!==(p.orientation??null)||!tuple(r.pixels,2)||!r.pixels.every((n,i)=>n>0&&n===p.pixels[i])||
      !tuple(r.size,2)||!tuple(r.pin,2)||!tuple(r.align,4)||!r.size.every(n=>n>0)||
      r.align[2]<=0||r.align[3]<=0||!tuple(r.offset,2)||!tuple(r.native,2)||
+     !tuple(r.catalogPivot,2)||r.optical&&(!bounds(r.visible,r.size)||!bounds(r.bounds,r.pixels))||
      r.turn!==0||r.frame!==0||!sourcePin(r.size,r.offset).every((n,i)=>n===r.pin[i]))return stale()
   const [w,h]=r.native
   if(w<=0||h<=0)return stale()
   const pin=r.pin.map((n,i)=>n*r.native[i]/r.size[i])
-  const calibration={...paintFit(r.native,pin,r.align,p.pixels),pin,original:false}
+  const calibration={...(r.optical?silhouette(r,pin):paintFit(r.native,pin,r.align,p.pixels)),pin,original:false}
   if(r.control)return {...p,calibration}
   if(original){
     calibration.original=true
@@ -43,7 +60,7 @@ export function registered(p,original=false){
 export function exception(p,o){
   if(!p.calibration)return p.fitIssue
   if(p.frameFit.control)return p.frameFit.control
-  if(o.pivot||p.pivot.some((n,i)=>n!==p.frameFit.catalogPivot[i]))return 'Custom pivot'
+  if((o.pivot&&!o.scaleFromFrame)||p.pivot.some((n,i)=>n!==p.frameFit.catalogPivot[i]))return 'Custom pivot'
   if(o.onRoof)return 'Roof mount'
   if(o.scale!=null&&o.scale!==1&&!o.scaleFromFrame)return 'Existing scale'
   return null

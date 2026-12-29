@@ -35,3 +35,28 @@ For subsequent private builds, after staging the current campaign and before ver
     (cd "$STAGE" && ./WorldMapper --verify)
 
 Use a fresh stage on failure. Include the changed survey index of pieces and new coat files in the next cumulative update. Preserve original mode, existing local city overrides, animation strips and native editor art. Run the private check.cjs against the staged game via the local Mapper harness. A campaign snapshot is only evidence for its recorded inventory. Reapply to later builds before shipping.
+
+### Static frame registration
+
+In a disposable private kit, run `python frame_fit.py KIT REVIEWS.json OUTPUT.json`.
+The output must be new. Verify it before atomically replacing the staged
+catalog and rebuilding the inventory. Review keys are editor IDs. Each
+entry pins a survey alias, frm, signed cumulative offset, paint and inkHash
+(decoded RGBA SHA-256), sheet align and an evidence note. The alias must be
+a static first-facing frame, with matching sheet transfer and pivot. Review
+other views separately. A control reason preserves the old drawing.
+Only opt into optical fitting for a complete static silhouette where crop
+margins disagree. No structural seams, rotations or animation frames.
+
+The private catalog carries versioned frameFit records. Source pins use
+floor(width/2) minus X offset and height minus one minus Y offset.
+Divide survey extents by kitX and kitY once. Map the pin through the paint
+rectangle or the reviewed visible bounds using a single uniform scale.
+Keep art offsets separate from collision. Survey coats still draw inside
+their existing original masks. Rebuild and review again after a hash change.
+
+For keyed PNG and JPEG returns, use jpeg_review.py on matching sheets to
+produce **candidates only**. Inspect all edges, nearby joints and contact
+in the original scene. Only approved hashes can pass apply_review.py with
+the exact original mask at triple resolution. Run `python -m unittest`
+here and `node servants/mapper/test-frame-fit.mjs KIT` from the root.

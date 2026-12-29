@@ -1,3 +1,4 @@
+import {exception} from './frame-fit.mjs'
 // Editor operations are independent of the DOM. Only the result of a gesture
 // reaches map history, even for a brush stroke, a linked move or a room copy.
 import * as W from './world.mjs'
@@ -84,7 +85,9 @@ export function recenter(entry,mouse) {
   const pivot=[(p.x-r.x)/r.w,(p.y-r.y)/r.h]
   if (pivot.some(v=>v<0 || v>1)) throw Error('Pick a foot point within the image.')
   if(o.onRoof)p.y+=entry.rise??W.ROOF
-  return {...o,...p,offset:[0,0],pivot}
+  const pin={...o,...p,offset:[0,0],pivot}
+  if(entry.p?.calibration&&!exception(entry.p,o))pin.scaleFromFrame=true
+  return pin
 }
 
 export function duplicate(map,reg,source,mouse) {

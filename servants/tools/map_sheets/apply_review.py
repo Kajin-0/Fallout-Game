@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from PIL import Image
+from frame_fit import validate_candidate
 
 
 def digest(data):
@@ -37,11 +38,8 @@ def apply(release, review, approvals, stage):
         raw = (review/(key+'.png')).read_bytes()
         paint = Image.open(review/(key+'.png')).convert('RGBA')
         orig = Image.open(base).convert('RGBA')
-        size = tuple(v*3 for v in orig.size)
-        if (digest(base.read_bytes()) != c['installed_original_sha256']
-                or digest(paint.tobytes()) != expected or paint.size != size
-                or orig.getchannel('A').resize(size, Image.Resampling.NEAREST).tobytes()
-                != paint.getchannel('A').tobytes() or c['frame_count'] != 1):
+        size = validate_candidate(orig, paint, expected)
+        if digest(base.read_bytes()) != c['installed_original_sha256'] or c['frame_count'] != 1:
             raise ValueError('Source, approval or alpha mismatch '+key)
         name = 'registration-'+expected[:20]
         path = 'survey/coats/'+name+'.png'

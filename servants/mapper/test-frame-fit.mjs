@@ -52,3 +52,18 @@ if(process.argv[2]){
   assert.deepEqual(found.sort(),['lost-plunge/bath-stall','meter/bath-first','meter/bath-second','towelling/stand'])
 }
 console.log('Frame, pin, inverse, registration, overrides, modes and lattice checks passed')
+
+const ink=registered(p,true)
+assert.equal(registered(ink,true).art,'ink')
+const margin=registered({...p,frameFit:{...p.frameFit,optical:true,visible:[0,0,30,45],bounds:[10,15,50,75]}})
+assert.deepEqual(get(margin).rect,{x:117,y:34.5,w:90,h:135})
+const {recenter}=await import('./drafting.mjs')
+const moved=recenter(get(c),{x:150,y:85})
+assert.deepEqual(get(c,moved).rect,get(c).rect)
+const {fittingNotes}=await import('./fitting-check.mjs')
+const warn=(o,part=c)=>fittingNotes({objects:[{id:'t',proto:'tap',x:123,y:100,...o}]},new Map([['tap',part]])).map(x=>x.code)
+assert.deepEqual(warn({}),[])
+assert(warn({scale:2,scaleFromFrame:true}).includes('FRAME_SCALE'))
+assert(warn({pivot:[.1,.5]}).includes('EDITED_PIN'))
+assert(warn({scaleFromFrame:true},t).includes('MISSING_FRAME'))
+assert(warn({},registered({...p,art:'new'})).includes('STALE_REFERENCE'))

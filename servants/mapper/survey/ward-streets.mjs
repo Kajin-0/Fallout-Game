@@ -1,6 +1,6 @@
 // City staff work on the paved spine. The two rooms inside records
 // share the original door and roof. No passage behind the Annex check.
-function intake({pad,rows,run,remove,move,add}){
+function intake({parts,pad,rows,run,remove,move,add}){
   pad(-4,-1,4,3,'patchwork')
   rows(2,'settled',[-4,0],[-5,0],[-6,0],[-6,0],[-7,0],[-7,0],[-6,0])
   pad(-6,4,6,2,'worn-pack-road')
@@ -28,7 +28,9 @@ function intake({pad,rows,run,remove,move,add}){
   remove('records-screen')
   run('exam-return',10.22,4,'boards-end boards-end','records')
   move('records-linen',7.24,4.54)
-  move('records-light',8.46,4.64)
+  // Keep both lights clear of the full headboard and screen.
+  move('records-light',8.46,4.64).offset=[-32,0]
+  parts.get('records-exam').offset=[-54,-143]
   move('records-rack',11.35,4.45)
   // The narrow service spur ends at the pump. Keep the original
   // scorpion opening on the far side of the three-sided rail.
@@ -49,7 +51,7 @@ function annex({pad,run,move}){
   move('waiting',2.3,5.5)
   move('service-rack',9.45,8.47)
 }
-function stacks({pad,rows,wing,move,run,remove,surface,add}){
+function stacks({parts,pad,rows,wing,move,run,remove,surface,add}){
   // The yard drains toward the hatch. A plank walk keeps feet off
   // wet ground. Two lanes meet here, with no fence across the watch.
   pad(-3,3,6,1,'patchwork')
@@ -72,7 +74,9 @@ function stacks({pad,rows,wing,move,run,remove,surface,add}){
   run('bunk-turn',12,2,'braced','twelve',true)
   move('twelve-nook',13,3.23)
   move('twelve-partition',13.4,4.1)
+  // Seat the head ends behind the front return, keeping the existing aisle.
   move('twelve-b',12.93,6.24)
+  for(const id of ['twelve-a','twelve-b'])parts.get(id).offset=[-26,-23]
   move('twelve-boxes',11.4,4.58)
   remove('twelve-nail')
   surface('twelve','old-grain')

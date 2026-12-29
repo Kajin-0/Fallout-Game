@@ -1,6 +1,7 @@
 import {integrityNotes,panels} from './clearance.mjs'
 // Editor advice only. Do not derive gameplay collisions or map validity from
 // a guessed use. Source compositions and archived placements are immutable.
+import {exception} from './frame-fit.mjs'
 import {identity} from './piece-use.mjs'
 import {studies} from './recovered.mjs'
 import {assemblyParts} from './construction.mjs'
@@ -23,6 +24,20 @@ export function fittingNotes(map,reg,templates=[]){
       if(!groups.has(k))groups.set(k,[])
       groups.get(k).push(o)
     }
+    const piece=reg.get(o.proto)
+    const warn=(code,text)=>notes.push({id:o.id,physical:false,code,text})
+    if(piece?.fitIssue)warn(piece.fitIssue,'Check the sheet alias, frame and hash. Catalog sizing retained.')
+    else if(o.scaleFromFrame&&!piece?.calibration)warn('MISSING_FRAME','The saved scale needs the reviewed frame catalog.')
+    else if(piece?.calibration&&!piece.frameFit.control){
+      const c=piece.calibration,scale=o.scale??1
+      if(o.pivot&&o.pivot.some((v,i)=>Math.abs(v-c.pivot[i])*[c.width,c.height][i]>1))
+        warn('EDITED_PIN','Custom contact. Check the floor line before changing facing.')
+      if(o.scaleFromFrame&&Math.abs(scale-1)>.15)
+        warn('FRAME_SCALE',Math.abs(scale-c.width/piece.width)<.02?
+          'Possible double conversion. The brush already uses source dimensions.':'Check intentional variation against the original frame.')
+      else if(exception(piece,o)==='Existing scale'&&Math.abs(scale*piece.width/c.width-1)>.15)
+        warn('CATALOG_SCALE','Legacy size retained. Check the existing footprint before switching to source scale.')
+    }
     if(reg.get(o.proto)?.layer==='walls')walls.push(o)
     if(surfaces.has(o.proto))tops.push(o)
     if(ends.has(o.proto))parts.push(o)
@@ -41,6 +56,8 @@ export function fittingNotes(map,reg,templates=[]){
     const pairs=list.map(o=>[o,pins.get(o.prefab.local)])
     const bad=pairs.find(([o,p])=>!p||p.proto!==o.proto||!!p.flip!==!!o.flip)
     if(bad){note(bad[0],study.name+' has a different part or facing. Only the source view has verified joins.',true);continue}
+    const resized=pairs.find(([o,p])=>(o.scale??1)!==(p.scale??1)||String(o.pivot)!==String(p.pivot))
+    if(resized)note(resized[0],study.name+' has a changed scale or pivot. Compare seams against its source before reuse.')
     // Compare translations instead of world coordinates. A moved first
     // member must not make every other part look displaced.
     const shifts=pairs.map(([o,p])=>point(o).map((v,i)=>v-point(p)[i]))

@@ -177,6 +177,7 @@ export function validate(map, reg) {
     if ('label' in obj) require(typeof obj.label === 'string' && obj.label.length <= 48, 'Invalid object label')
     if ('group' in obj) require(validId(obj.group), 'Invalid room ID')
     if ('bundle' in obj) require(validId(obj.bundle), 'Invalid selection group')
+    if ('scaleFromFrame' in obj) require(typeof obj.scaleFromFrame==='boolean','Invalid scale basis on '+obj.id)
     if ('pivot' in obj) require(p.layer==='props' && pair(obj.pivot) &&
       obj.pivot.every(v=>v>=0 && v<=1), 'Invalid anchor on '+obj.id)
     if ('foot' in obj) require(p.layer==='props' && pair(obj.foot) &&
@@ -321,7 +322,7 @@ export function describe(o, reg, map) {
   const z = roof || o.onRoof ? heightOfRoof(map||{}) : 0
   const fit=p.calibration&&!exception(p,o)?p.calibration:null
   const scale=o.scale??1, w=(fit?.width??p.width)*scale*sx
-  const pixels=p.frameFit?.pixels||p.pixels
+  const pixels=p.calibration?.original?p.frameFit.pixels:p.pixels
   const h=roof?72:sy*scale*(fit?.height||p.height||p.width*pixels[1]/pixels[0])
   const pivot = o.pivot || fit?.pivot || p.pivot
   const foot = (o.foot || p.foot).map((v,i)=>v*scale*(o.foot?1:i?sy:sx))

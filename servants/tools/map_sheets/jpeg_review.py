@@ -1,4 +1,4 @@
-"""Review keyed JPEG returns against the original AR01 masks. Never modify a donor."""
+"""Review keyed JPEG or PNG returns against the original AR01 masks. Never modify a donor."""
 import argparse
 import hashlib
 import json
@@ -71,8 +71,8 @@ def review(release, archive, out):
     out.mkdir(exist_ok=False, parents=True)
     results = {}
     with ZipFile(archive) as z:
-        entries = [p for p in z.infolist() if p.filename.lower().endswith(('.jpg','.jpeg'))]
-        names = {Path(p.filename).stem.removesuffix('_R'):p for p in entries}
+        entries = [p for p in z.infolist() if p.filename.lower().endswith(('.jpg','.jpeg','.png'))]
+        names = {Path(p.filename).stem.removesuffix('_remastered').removesuffix('_R'):p for p in entries}
         if len(names) != len(entries) or set(names) != {Path(c['sheet']).stem for c in cells}:
             raise ValueError('Mismatched return set')
         cached = None
@@ -80,7 +80,12 @@ def review(release, archive, out):
             name, key = Path(c['sheet']).stem, c['id']
             if name != cached:
                 with z.open(names[name]) as f:
-                    img = Image.open(f).convert('RGB')
+                    page = Image.open(f)
+                    if page.format not in ('PNG','JPEG') or getattr(page,'n_frames',1) != 1:
+                        raise ValueError('Require static RGB sheets')
+                    if page.convert('RGBA').getchannel('A').getextrema() != (255,255):
+                        raise ValueError('Require the original key background')
+                    img = page.convert('RGB')
                 cached = name
             native = Image.open(release/'native'/(key+'.png')).convert('RGBA')
             if i%25 == 0:

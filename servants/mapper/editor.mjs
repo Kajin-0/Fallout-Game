@@ -1,3 +1,5 @@
+import {kitX,kitY} from './survey/grid.mjs'
+import {exception} from './frame-fit.mjs'
 import {fittingNotes} from './fitting-check.mjs'
 import {regional as districtSources} from './regional-shelves.mjs'
 import {palettes,options as paletteOptions} from './district-palettes.mjs'
@@ -187,7 +189,7 @@ function list() {
     else if(family==='~'){if(!desk.recent.includes(p.id))return false}
     else if(constructionKits.has(family)){if(!constructionKits.get(family).has(p.id))return false}
     else if(family && family!==p.family && family!==p.bank)return false
-    const term=[p.id,p.label,p.layer,p.family,p.material,p.bank,p.orientation,...p.tags].join(' ').toLowerCase()
+    const term=[p.id,p.frameFit?.frm,p.frameFit?.alias,p.label,p.layer,p.family,p.material,p.bank,p.orientation,...p.tags].join(' ').toLowerCase()
     return (ui.group==='all'||p.layer===ui.group) && words.every(w=>term.includes(w))
   })
   if(menu.value.startsWith('@')&&constructionKits.has(menu.value)){
@@ -234,7 +236,23 @@ function groupTools(en) {
 function field(name,label,value) {
   return '<label>'+label+'<input data-field="'+name+'" maxlength="46" type="text" placeholder="bay" value="'+escape(value)+'"></label>'
 }
-function fittingHint(p){
+function fittingHint(p,en){
+  const old=mountHint(p)
+  if(p.fitIssue)return '<p class="note" data-fit>Stale frame. Check alias and paint before use.</p>'+old
+  if(p.survey)return '<p class="note" data-fit>Source frame · '+escape(p.projectArt||p.id)+' · '+p.width+' × '+p.height+
+    ' survey units · '+(p.coat?'registered paint':'original')+'</p>'+old
+  const c=p.calibration,r=p.frameFit
+  if(!c)return old
+  const o=en?.o||{x:0,y:0,proto:p.id},e=en||W.describe(o,kit.reg,doc)
+  const n=x=>Number(x.toFixed(2)),pair=v=>v.map(n).join(' × ')
+  const dims=[e.rect.w,e.rect.h],ref=r.native.map((v,i)=>v*(doc.survey?(i?kitY:kitX):1))
+  const reason=exception(p,o)||(o.pivot?'Edited pin':o.scaleFromFrame?'Edited scale':c.original?'Original':'Reviewed paint')
+  return '<p class="note" data-fit><b>'+escape(r.frm+' · '+reason)+'</b><br>'+
+    'Source '+pair(r.size)+' px · pin '+r.pin.join(', ')+'<br>Frame '+pair(ref)+' → '+pair(dims)+
+    '<br>Draw ratio '+pair(dims.map((v,i)=>v/ref[i]))+' · pin '+e.pivot.map((v,i)=>n(v*dims[i])).join(', ')+
+    '<br>'+escape(r.evidence)+'</p>'+old
+}
+function mountHint(p){
   const info=identity[p.id],use=placement[p.id]
   if(!Array.isArray(use)||!Array.isArray(info))return ''
   const [confidence,advice,w,h]=use
@@ -260,7 +278,7 @@ function inspector() {
   } else if (en) {
     const {o,p}=en
     const [dx,dy]=o.offset||[0,0]
-    html+=preview(p,o.id)+fittingHint(p)+'<label>Name<input data-field="label" type="text" maxlength="48" value="'+escape(o.label||p.label)+'"></label>'+
+    html+=preview(p,o.id)+fittingHint(p,en)+'<label>Name<input data-field="label" type="text" maxlength="48" value="'+escape(o.label||p.label)+'"></label>'+
       '<div class="row">'+number('x','Floor X',o.x,-160,doc.width+160)+number('y','Floor Y',o.y,-72,doc.height+72)+'</div>'+
       '<div class="row">'+number('dx','Art offset X',dx,-128,128)+number('dy','Art offset Y',dy,-520,128)+'</div>'
     if (p.layer==='props') {
@@ -646,6 +664,10 @@ function property(event) {
     } else if (key==='slope') o.slope=value/100
     else {
       if(o.channels&&['solid','sight'].includes(key))delete o.channels[key==='solid'?'move':'sight']
+      if(key==='scale'){
+        const p=kit.reg.get(o.proto)
+        if(p.calibration&&!exception(p,o))o.scaleFromFrame=true
+      }
       o[key]=value
     }
   })
