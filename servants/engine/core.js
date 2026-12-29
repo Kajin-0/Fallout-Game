@@ -113,7 +113,19 @@ function stopTalkingHead2274(){
   }
 }
 window.stopTalkingHead2274=stopTalkingHead2274;
+// The lid belongs to the current interaction, not to a save slot. Release
+// it on Escape, transfer, replacement of the panel or leaving this map.
+let activeLid2274 = null;
+function releaseLid2274(){
+  const old = activeLid2274;
+  if (!old) return;
+  activeLid2274 = null;
+  clearTimeout(old.timer);
+  modal.classList.remove('opening2274');
+  old.lid(false);
+}
 function hide(){
+  releaseLid2274();
   stopTalkingHead2274();
   onExit=null;closeYardMenu16();if(modal.contains(document.activeElement))document.activeElement.blur();if(modal.open)modal.close();hint('');window.clearHexCursor2274?.();if(ready)renderScene16();
 }
@@ -169,7 +181,7 @@ function drawDialogueWorld2274(actor) {
   out.dataset.actor = actor?.id || '';
 }
 
-function mountDialogue2274(name, choices, {thId, thMedia, npcText}) {
+function mountDialogue2274(name, choices, {thId, thMedia, npcText, interaction, focus}) {
   const stage = pane.querySelector('.th-stage');
   const frame = thMedia?.frame || window.SERVANTS_TALKING_HEADS?.halvorsen?.frame ||
     document.querySelector('meta[name="dialogue-frame"]')?.content;
@@ -180,7 +192,15 @@ function mountDialogue2274(name, choices, {thId, thMedia, npcText}) {
     stage.querySelector('.th-barter').textContent = 'BARTER';
   }
   const npcBox = stage.querySelector('.th-npc');
-  if (thId) npcBox.textContent = npcText;
+  if (interaction) {
+    // An object has a title and a view of its working face, never a
+    // speaker, voice, reputation or person-specific refusal to trade.
+    const source = pane.querySelector('.interaction-copy');
+    const title = document.createElement('strong');
+    title.innerHTML = name;
+    npcBox.append(title, document.createElement('br'), ...source.childNodes);
+    drawDialogueWorld2274(focus);
+  } else if (thId) npcBox.textContent = npcText;
   else {
     const source = pane.querySelector('.talkrow p') || pane.querySelector('.body > p');
     if (source) npcBox.replaceChildren(...source.childNodes);
@@ -228,7 +248,10 @@ function mountDialogue2274(name, choices, {thId, thMedia, npcText}) {
   npcBox.tabIndex = 0;
   const barter = stage.querySelector('.th-barter');
   const index = choices.findIndex(choice => choice[3] === 'barter');
-  if (index >= 0) {
+  if (interaction && index < 0) {
+    barter.disabled = true;
+    barter.title = '';
+  } else if (index >= 0) {
     barter.title = 'Barter';
     barter.setAttribute('aria-label', 'Barter');
     barter.onclick = () => choicesEl.children[index]?.click();
@@ -247,6 +270,18 @@ function mountDialogue2274(name, choices, {thId, thMedia, npcText}) {
 let replyHistory2274 = null;
 function show(eyebrow,title,copy,choices=[],extra='',type='',back=null,head={}){
   stopTalkingHead2274();
+  // Untyped choices and old empty-kind adapters are object interactions.
+  // Menus, custom controls, inventory and other dedicated panels opt out
+  // explicitly. There is only one choice presenter for the campaign.
+  const interaction = !type.trim() || type === 'interaction';
+  if (interaction) {
+    type = 'dialogue interaction';
+    head = {...head, interaction:true};
+    extra = '<div class="interaction-copy">' + copy + extra + '</div>';
+    copy = '';
+  }
+  const sameLid = activeLid2274 && head.focus && activeLid2274.focus === head.focus;
+  if (!sameLid) releaseLid2274();
   const dialogue = type.split(' ').includes('dialogue');
   if (dialogue) {
     type += ' talkhead2274';
@@ -265,6 +300,7 @@ function show(eyebrow,title,copy,choices=[],extra='',type='',back=null,head={}){
     }
     b.innerHTML='<span class="number">'+(i+1)+'</span><span>'+label+'</span>';
     b.onclick=()=>{
+      if(!b.isConnected || modal.classList.contains('opening2274'))return;
       if(modal.classList.contains('bootlock2274'))startAudio();
       if(modal.classList.contains('talkhead2274'))stopTalkingHead2274();
       audio.play('ui');
@@ -275,8 +311,33 @@ function show(eyebrow,title,copy,choices=[],extra='',type='',back=null,head={}){
     };$('.choices').append(b);
   });
   if (dialogue) mountDialogue2274(title, choices, head);
-  if(motion20?.contact){motion20.present=present20;return}
-  present20();
+  const open = () => {
+    const motion = !sameLid && head.lid?.(true);
+    if (motion) {
+      activeLid2274 = head;
+      if (motion.duration) {
+        // Take input ownership immediately. Keep the world visible until
+        // the last key has painted, then refresh the dialogue aperture.
+        modal.classList.add('opening2274');
+        // The simulation pauses under a modal. Paint just the remaining
+        // hinge keys on their source cadence, then hold the last one.
+        const reveal = remaining => {
+          head.timer = setTimeout(() => {
+            if (activeLid2274 !== head || !modal.open) return;
+            renderScene16();
+            if (remaining > 0) return reveal(remaining - 1);
+            drawDialogueWorld2274(head.focus);
+            modal.classList.remove('opening2274');
+            present20();
+          }, motion.interval);
+        };
+        reveal(Math.round(motion.duration / motion.interval));
+      } else drawDialogueWorld2274(head.focus);
+    }
+    present20();
+  };
+  if(motion20?.contact){motion20.present=open;return}
+  open();
 }
 function present20(){
   if(!modal.open)modal.showModal();modal.scrollTop=0;
@@ -573,7 +634,7 @@ function regulator(){
       if(state.bars!==6){audio.play('denied');$('#regmsg').textContent=state.bars<6?'Pressure too low. Open another valve.':'Pressure too high. Close a valve.';return}
       state.reserve=true;hide();audio.play('power');update(state.room?'Both tanks ready. Return to the yard.':'Both tanks ready. Use the terminal.')
     },'gold'],['[Repair '+skillVal16('repair')+'%] Auto-balance 2 + 4 bar valves.',useRepairOnPump16],['Leave the settings here.',hide]
-  ],'<div id="meter" class="tube"></div><div class="valves"></div><p id="regmsg" role="status">Service tag · 6 bar</p>');
+  ],'<div id="meter" class="tube"></div><div class="valves"></div><p id="regmsg" role="status">Service tag · 6 bar</p>','system');
   [1,2,4,8].forEach(n=>{
     const b=document.createElement('button');b.textContent='+'+n+' bar';b.onclick=()=>{state.bars^=n;audio.play('tick');$('#regmsg').textContent='Service tag · 6 bar';sync()};$('.valves').append(b);
   });
@@ -630,14 +691,15 @@ function menu(){
     ['Music tracks.',()=>musicBank16.openMusic(audio,menu)],
     ['Sound effects.',()=>audio.openEffects(menu)],
     ['Controls help (F1).',()=>{hide();toggleHelp21(true)}],
-    ['Restart Act I.',()=>show('Servants of the Gate','Restart Act I?','Keep your character, level, skills and perks. Start at full health with the original gear. Quests and the world reset. Saved games stay intact.',[['Restart.',restart,'gold'],['Cancel.',menu]],'','',menu)]],
+    ['Restart Act I.',()=>show('Servants of the Gate','Restart Act I?','Keep your character, level, skills and perks. Start at full health with the original gear. Quests and the world reset. Saved games stay intact.',[['Restart.',restart,'gold'],['Cancel.',menu]],'','system',menu)]],
   '<p>Right-click to cycle Move / Command / Attack cursors. Hold on targets for the Fallout 2 Action Menu. Double-click or Shift to run (blocked if Overloaded). Drag in INV to equip or swap ammo. Trade with Bram in the Outer Courtyard.</p>'+
-  '<div class="keys">B · Swap &nbsp; A · Combat &nbsp; U · Use<br>Space · End turn &nbsp; D · Cycle attack &nbsp; R · Reload<br>I · Inventory &nbsp; C · Character<br>G · Grid &nbsp; S · Skilldex &nbsp; X · Sneak &nbsp; Home · Center<br>Enter · End combat<br>P / L · Pip-Boy &nbsp; F6/F7 · Save/Load &nbsp; F1 · Help &nbsp; M · Sound</div><p class="sub" id="track" role="status"></p>');
+  '<div class="keys">B · Swap &nbsp; A · Combat &nbsp; U · Use<br>Space · End turn &nbsp; D · Cycle attack &nbsp; R · Reload<br>I · Inventory &nbsp; C · Character<br>G · Grid &nbsp; S · Skilldex &nbsp; X · Sneak &nbsp; Home · Center<br>Enter · End combat<br>P / L · Pip-Boy &nbsp; F6/F7 · Save/Load &nbsp; F1 · Help &nbsp; M · Sound</div><p class="sub" id="track" role="status"></p>','system');
   syncTrack();
 }
 modal.addEventListener('cancel',e=>{e.preventDefault();if(!modal.classList.contains('bootlock2274'))leave()});
 // The native close event is queued. A new map bark may have started since hide().
 modal.addEventListener('close', () => {
+  if (!modal.open) releaseLid2274();
   if (!modal.open && (audio.inConversation || modal.querySelector('video[data-th-video],video[data-th-idle]')))
     stopTalkingHead2274();
 });
@@ -678,6 +740,7 @@ window.addEventListener('keydown',e=>{
  if(e.repeat)return;
  if(k==='m'){toggleSound();return}
  if(modal.open){
+   if(modal.classList.contains('opening2274'))return;
    if(k==='i'&&modal.classList.contains('inventory')){e.preventDefault();const done=modal.querySelector('.inv-done');if(done)done.click();else leave();return;}
    if(k==='c'&&modal.classList.contains('record')&&!modal.classList.contains('charcreate2274')){e.preventDefault();leave();return;}
    if((k==='p'||k==='l'||k==='z')&&modal.classList.contains('pip21')){e.preventDefault();leave();return;}
@@ -895,7 +958,7 @@ window.addEventListener('keydown',e=>{
     }
     function confirmReset() {
       show('Sound effects', 'Restore defaults?', 'Remove all local sound assignments on this device? Your original files stay untouched.',
-        [['Restore.', () => { bank.reset(); reopen(); }, 'gold'], ['Cancel.', reopen]], '', '', reopen);
+        [['Restore.', () => { bank.reset(); reopen(); }, 'gold'], ['Cancel.', reopen]], '', 'system', reopen);
     }
     function reopen() { bank.openEffects(sound, back); }
     this.refresh = refresh;
@@ -1189,7 +1252,7 @@ class MusicBank16 {
     function pick() { input.multiple = !select.value; input.value = ''; input.click(); }
     function confirmReset() {
       show('Music tracks', 'Restore default score?', 'Remove local music assignments and revert to built-in Gold Slouch (Redding)?',
-        [['Restore.', () => { bank.reset(sound); reopen(); }, 'gold'], ['Cancel.', reopen]], '', '', reopen);
+        [['Restore.', () => { bank.reset(sound); reopen(); }, 'gold'], ['Cancel.', reopen]], '', 'system', reopen);
     }
     function reopen() { bank.openMusic(sound, back); }
     this.refresh = refresh;

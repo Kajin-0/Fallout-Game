@@ -66,12 +66,16 @@ export function foreground(data={w:129,h:98,x:0,y:25}){
     buffers.set(key,g)
     return g
   }
-  return function maskPiece(e,img,paint,{actor,source,native=false,actorSide=false}){
+  return function maskPiece(e,img,paint,{actor,source,native=false,actorSide=false,compact=false}){
     // The authored two-times lattice has its own projected wall depth.
     // Only the survey has CE side flags and placement exceptions.
     const sx=native?2:2*kitX,sy=native?2:2*kitY
-    const w=data.w*sx,h=data.h*sy
-    const x=actor.x+(data.x-Math.floor(data.w/2))*sx
+    // For a narrow free-standing fitting confine the reveal to the
+    // walker's silhouette. Preserve the wider historical wall mask.
+    const small=compact&&e.p.layer==='props'
+    const mx=small?Math.min(sx,92/data.w):sx
+    const w=data.w*mx,h=data.h*sy
+    const x=actor.x+(data.x-Math.floor(data.w/2))*mx
     const y=actor.y+(data.y-data.h+1)*sy
     const placed=data.exceptions?.[source]
     const r=e.rect
@@ -83,7 +87,9 @@ export function foreground(data={w:129,h:98,x:0,y:25}){
     paint(g,0,0,img.width,img.height)
     const u=img.width/r.w,v=img.height/r.h
     g.globalCompositeOperation='destination-out'
+    if(small)g.globalAlpha=.66
     g.drawImage(mask,(x-r.x)*u,(y-r.y)*v,w*u,h*v)
+    if(small)g.globalAlpha=1
     g.globalCompositeOperation='source-over'
     return g.canvas
   }

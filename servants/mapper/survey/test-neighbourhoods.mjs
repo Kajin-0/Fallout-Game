@@ -67,7 +67,21 @@ for(const m of list){
   assert.deepEqual(m.exits.map(e=>e.id),original.exits.map(e=>e.id))
   const branch=p=>p.objects.filter(o=>o.door||o.examine||o.action||o.container||o.landmark||o.effectFlag||o.effectUnless)
   const expected=structuredClone(branch(old))
-  if(m.id==='meter')expected.find(o=>o.id==='thread').y=1292
+  if(m.id==='meter'){
+    expected.find(o=>o.id==='thread').y=1292
+    const door=expected.find(o=>o.id==='bath-front-2')
+    assert.equal(door.proto,'shutter-door')
+    assert.deepEqual(door.door,{open:true})
+    door.proto='frame'
+    door.door.leaf='staff-door-u'
+    const target=destination(scene.ids.get(door.id))
+    const closed=W.changeDoor(W.compile(structuredClone(m),reg),door.id,false)
+    const reopened=W.changeDoor(closed,door.id,true)
+    for(const channel of ['move','shot']){
+      const blocked=s=>s.trace({...target,y:target.y-26},{...target,y:target.y+26},channel)
+      assert(!blocked(scene)&&blocked(closed)&&!blocked(reopened),channel)
+    }
+  }
   assert.deepEqual(branch(m),expected,m.id+' functional change')
   const {open,occupied,from}=street(m,reg)
   for(const e of open.groundObjects)if(e.o.examine||e.o.action||e.o.container){

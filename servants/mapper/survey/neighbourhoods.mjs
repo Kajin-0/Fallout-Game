@@ -43,6 +43,15 @@ function meter({parts,pad,rows,yard,wing,remove,move,run}){
   move('bath-second',-3,5.85)
   move('bath-waste',-3.6,6.87)
   run('screen',-2.3,5,'rust rust','bath')
+  // The screen meets the far side of both trays. Keep the outside drums
+  // clear of the braced return, even when only its sill is visible.
+  move('broken',-5.94,9.176)
+  for(const id of ['ld-wet-end-3','ld-wet-stop-1'])parts.get(id).behind=['broken']
+  for(const id of ['ld-screen-1','ld-screen-2','ld-wet-back-1'])
+    parts.get(id).behind=['bath-first','bath-second']
+  const baths=parts.get('bath-front-2')
+  baths.proto='frame'
+  baths.door={...baths.door,leaf:'staff-door-u'}
   // Keep the inlet, floor run and its two collision prints. Replace the
   // unsupported duct bridge with floor machinery on either side of the tap.
   remove('cooling-brace-0 cooling-brace-1 cooling-head cooling-bar')

@@ -609,7 +609,7 @@ window.initServantsModule = function initServantsModule() {
     },
     say:({name,skin,title,opts},line,options)=>skin
       ? speakAs(title||Z[ACTIVE_ZONE_ID].title,name,skin,line,options,opts)
-      : show(title||Z[ACTIVE_ZONE_ID].title,name,line,options)
+      : show(title||Z[ACTIVE_ZONE_ID].title,name,line,options,'','dialogue')
   });
 
   function challenge(key,zone,id,call){
@@ -4252,7 +4252,7 @@ window.initServantsModule = function initServantsModule() {
           btns.push([idx === slides.length - 1 ? 'Collect the laundry bag.' : 'Go to the estate cabin.', continuation.offer]);
           btns.push(['Stay here. Leave later with F2.', hide]);
         } else btns.push([idx === slides.length - 1 ? 'Return to Vault City.' : 'Skip Epilogue Slides.', hide]);
-        show('Act I Complete   /   The Three Roads', title, '', btns, html);
+        show('Act I Complete   /   The Three Roads', title, '', btns, html, 'system');
       };
       renderSlide(0);
     }

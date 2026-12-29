@@ -50,7 +50,7 @@ export async function loadKit(options={}) {
   const visibility=reference?foreground(reference.foreground):null
   const doors=new Map()
   async function leaf(name){
-    const data=reference?.leaves?.[name]
+    const data=reference?.leaves?.[name]||reference?.fixtures?.[name]
     if(!data)return
     if(!doors.has(name)){
       const image=new Image()
@@ -118,7 +118,8 @@ export async function loadKit(options={}) {
     const color=print?.original?(p.coat&&obtain(p.coat.base)):print&&slice(print)
     const [image,city]=await Promise.all([obtain(p),color||null])
     const name=p.survey&&p.tags[2]
-    const travel=name&&p.tags.includes('turn-0')?await leaf(name):null
+    const travel=name&&p.tags.includes('turn-0')?await leaf(name):
+      !p.survey&&reference?.fixtures?.[p.id]?await leaf(p.id):null
     // The registered blast face has no matching return. Door leaves
     // and fence posts likewise need the alpha of the rest of the set.
     const sourceFrame=p.coat&&/^(va1000|va500[01]|fence[0-9]+|vcdoor0[1-6])$/.test(name)
@@ -355,7 +356,7 @@ function strip(e) {
     {x:x+e.dx+1,y:y+e.dy+6},{x:x-1,y:y+6}]
 }
 
-export function drawPiece(g,e,art,cut=0,opacity=1,phase=0,mask=null,classic=false) {
+export function drawPiece(g,e,art,cut=0,opacity=1,phase=0,mask=null,classic=false,fixtureStep=null) {
   const {x,y,w,h}=e.rect
   const asset=art.get(e.p.id), img=classic&&(asset?.city||asset?.sourceFrame)||asset?.image
   if(!img||e.invisible)return
@@ -388,7 +389,14 @@ export function drawPiece(g,e,art,cut=0,opacity=1,phase=0,mask=null,classic=fals
       path(g,strip(e))
       g.clip()
     }
-    if(e.leaf)drawPiece(g,e.leaf,art,0,opacity*(1-cut),0,mask)
+    if(nativeLeaf(e,asset)){
+      const step=fixtureStep??(e.o.door.open?asset.travel.count-1:0)
+      // Seat the closed 32px face just inside both jambs. All keys keep
+      // the same hinge, including the narrow return on the open edge.
+      const scale=e.rect.w*(e.p.opening[1]-e.p.opening[0]+.026)/32
+      const x=e.rect.x+e.rect.w*(e.p.opening[0]+e.p.opening[1])/2
+      drawStrip(g,asset.travel,step,x-7*scale,e.anchor.y+scale,scale,scale)
+    }else if(e.leaf)drawPiece(g,e.leaf,art,0,opacity*(1-cut),0,mask)
     const local=mask&&asset.visibility?.(e,img,(ctx,...bounds)=>ctx.drawImage(img,...bounds),mask)
     g.drawImage(local||img,x-1,y-1,w+2,h+2)
   } else if (e.p.layer==='roof') {
@@ -396,6 +404,13 @@ export function drawPiece(g,e,art,cut=0,opacity=1,phase=0,mask=null,classic=fals
     else tile(g,img,{x,y:y+24})
   } else {
     if(e.o.cutaway)g.globalAlpha=opacity*(1-cut)
+    if(fixtureStep>0&&e.o.container&&asset.travel){
+      const [ox,oy]=e.o.offset||[0,0]
+      const scale=2*(e.o.scale??1)
+      drawStrip(g,asset.travel,fixtureStep,e.anchor.x+ox,e.anchor.y+oy,scale,scale)
+      g.restore()
+      return
+    }
     const local=mask&&asset.visibility?.(e,img,(ctx,...bounds)=>ctx.drawImage(img,...bounds),mask)
     g.drawImage(local||img,x,y,w,h)
   }
@@ -552,9 +567,15 @@ export function leafStep({now,start,goal,leaf},time){
   return start+Math.sign(goal-start)*Math.min(n,Math.abs(goal-start))
 }
 function drawLeaf(g,e,leaf,step){
-  const {image,count,x,y}=leaf,w=image.width/count,h=image.height
   const [ox,oy]=e.o.offset||[0,0],sx=2*kitX*(e.o.scale??1),sy=2*kitY*(e.o.scale??1)
-  g.drawImage(image,step*w,0,w,h,e.o.x+ox+x*sx,e.o.y+oy+y*sy,w*sx,h*sy)
+  drawStrip(g,leaf,step,e.o.x+ox,e.o.y+oy,sx,sy)
+}
+function nativeLeaf(e,asset){
+  return e.p.id==='frame'&&e.o.door?.leaf==='staff-door-u'&&asset.travel
+}
+function drawStrip(g,leaf,step,px,py,sx,sy){
+  const {image,count,x,y}=leaf,w=image.width/count,h=image.height
+  g.drawImage(image,step*w,0,w,h,px+x*sx,py+y*sy,w*sx,h*sy)
 }
 
 // Play adds these callbacks to the same feet-sorted queue as unit(player).
@@ -596,9 +617,25 @@ export function artwork(scene,art,previous) {
   const counterparts=new Set(scene.groundObjects.filter(e=>e.o.effectUnless).map(e=>e.o.effectUnless))
   const classic=citySurvey(scene.map), prints=classic||printWard(scene.map)
   const slides=previous?.slides||new Map()
+  // A box is held only for the live interaction. No open bit in a saved
+  // map and no dependence on whether its inventory has been looted.
+  const held=previous?.held||new Set()
+  function container(id,open){
+    const e=scene.ids.get(id)
+    if(!e?.o.container||e.p.id!=='green-locker'||held.has(id)===open)return
+    const leaf=art.get(e.p.id)?.travel
+    if(!leaf)return
+    const now=performance.now(),last=slides.get(id),end=leaf.count-1
+    const start=last?leafStep(last,now):open?0:end,goal=open?end:0
+    if(open)held.add(id)
+    else held.delete(id)
+    if(!still?.matches)slides.set(id,{now,start,goal,leaf})
+    nextFrame=now
+    return {duration:still?.matches?0:1000*Math.abs(goal-start)/leaf.rate,interval:1000/leaf.rate}
+  }
   function slide(e){
     const leaf=art.get(e.p.id)?.travel
-    if(!classic||!leaf||still?.matches)return
+    if(!leaf||still?.matches||(!classic&&!nativeLeaf(e,art.get(e.p.id))))return
     const now=performance.now(),last=slides.get(e.o.id),end=leaf.count-1
     const start=last?leafStep(last,now):e.o.door.open?0:end
     slides.set(e.o.id,{now,start,goal:e.o.door.open?end:0,leaf})
@@ -625,21 +662,25 @@ export function artwork(scene,art,previous) {
       reveal.set(id,actor ? value + clamp(goal-value,-dt*4.5,dt*4.5) : goal)
     }
     const pending=visible(scene,g,frame)
-    const local=actor&&(scene.map.survey||ward)?{actor,source:scene.map.survey?.source,native:ward}:null
+    const local=actor?{actor,source:scene.map.survey?.source,native:!scene.map.survey,compact:!ward&&!scene.map.survey}:null
     const fitting=civic&&local?{...local,actorSide:true}:null
-    const time=scene.map.survey&&actor&&!still?.matches?performance.now():null
+    const time=(scene.map.survey||slides.size)&&actor&&!still?.matches?performance.now():null
     nextFrame=Infinity
     if(art.inView)art.inView(pending.map(e=>e.p.id))
     for (const e of pending) {
       if(flags?!visiblePiece(e.o,flags):e.o.effectFlag&&counterparts.has(e.o.effectFlag))continue
-      const y=depth(e,actor)
+      // The observer affects the side test, never a static sort key.
+      // Surveys keep their own orientation and sort rules.
+      const side=depth(e,actor)
+      const y=!scene.map.survey&&!ward&&e.dx?depth(e):side
       const cut=actor ? (ward&&e.p.layer==='walls'?0:reveal.get(e.group)||0) : Number(cutaway)
       const r=(e.support||e).rect
-      const cover=actor && actor.y<(e.support?e.support.anchor.y:y) && actor.y>r.y && actor.x>r.x-12 && actor.x<r.x+r.w+12
+      const cover=actor && actor.y<(e.support?e.support.anchor.y:side) && actor.y>r.y && actor.x>r.x-12 && actor.x<r.x+r.w+12
       // A sloping wall can occupy both sides of the feet Y sort key.
       // Use its own projected side test across the whole adjoining course.
-      const mask=e.p.flat?null:e.p.survey?local:cover?(ward?local:fitting):null
-      const opacity=!ward && !civic && !e.p.survey && cover && actor.y-r.y>12 && !(cut && e.o.cutaway)
+      const localized=ward||!scene.map.survey&&art.get(e.p.id)?.visibility
+      const mask=e.p.flat?null:e.p.survey?local:cover?(localized?local:fitting):null
+      const opacity=!localized && !civic && !e.p.survey && cover && actor.y-r.y>12 && !(cut && e.o.cutaway)
         ? (covered.has((e.support||e).group) ? .22 : .49) : 1
       const lamp=e.p.loop
       let phase=0
@@ -648,6 +689,8 @@ export function artwork(scene,art,previous) {
         phase=key%lamp.count
         nextFrame=Math.min(nextFrame,(key+1)*1000/lamp.rate)
       }
+      let fixtureStep=null
+      if(held.size&&held.has(e.o.id))fixtureStep=art.get(e.p.id).travel.count-1
       const slide=time!==null&&slides.size&&slides.get(e.o.id)
       if(slide){
         const step=leafStep(slide,time)
@@ -655,11 +698,14 @@ export function artwork(scene,art,previous) {
         else{
           const {leaf}=slide
           nextFrame=Math.min(nextFrame,slide.now+(Math.abs(step-slide.start)+1)*1000/leaf.rate)
-          list.push({y,entry:e,draw:()=>drawLeaf(g,e,leaf,step)})
-          continue
+          if(e.p.survey){
+            list.push({y,entry:e,draw:()=>drawLeaf(g,e,leaf,step)})
+            continue
+          }
+          fixtureStep=step
         }
       }
-      list.push({y,entry:e,draw:()=>drawPiece(g,e,art,cut,opacity,phase,mask,prints)})
+      list.push({y,entry:e,draw:()=>drawPiece(g,e,art,cut,opacity,phase,mask,prints,fixtureStep)})
     }
     for (const [id,roof] of roofs) {
       if(frame&&(roof.x+(roof.w??roof.top.width)<frame.x||roof.y+(roof.h??roof.top.height)<frame.y||roof.x>frame.r||roof.y>frame.b))continue
@@ -681,7 +727,7 @@ export function artwork(scene,art,previous) {
     orderDrawables(list)
     for (const item of list) item.draw()
   }
-  return {base,enqueue,draw,reveal,roofs,behind,slides,slide,advanceDue:()=>nextFrame<Infinity&&performance.now()>=nextFrame}
+  return {base,enqueue,draw,reveal,roofs,behind,slides,slide,held,container,advanceDue:()=>nextFrame<Infinity&&performance.now()>=nextFrame}
 }
 
 // Keep stable feet order unless an authored overlap explicitly constrains it.

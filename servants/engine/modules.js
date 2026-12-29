@@ -342,7 +342,7 @@ class EffectBank {
     }
     function confirmReset() {
       show('Sound effects', 'Restore defaults?', 'Remove all local sound assignments on this device? Your original files stay untouched.',
-        [['Restore.', () => { bank.reset(); reopen(); },'gold'], ['Cancel.',reopen]], '', '', reopen);
+        [['Restore.', () => { bank.reset(); reopen(); },'gold'], ['Cancel.',reopen]], '', 'system', reopen);
     }
     function reopen() { bank.openEffects(sound,back); }
     this.refresh = refresh;
@@ -4346,7 +4346,7 @@ function openCompanionControl2274(backFn=hide){
       const wOpts=looseWeps.map(k=>['Give '+goods[k].name,()=>{equipCompanionWeapon2274(k);openCompanionControl2274(backFn);}]);
       if(cp.customWeapon)wOpts.push(['Take back '+goods[cp.customWeapon].name,()=>{equipCompanionWeapon2274(null);openCompanionControl2274(backFn);}]);
       wOpts.push(['Back.',()=>openCompanionControl2274(backFn)]);
-      show('Party   /   Companion Gear',cp.name+' — Weapons','Select a loose firearm or melee weapon from your pack to equip on '+cp.name+'.',wOpts);
+      show('Party   /   Companion Gear',cp.name+' — Weapons','Select a loose firearm or melee weapon from your pack to equip on '+cp.name+'.',wOpts,'','system');
     }]);
   }
   const looseArms=Object.keys(state.bag).filter(k=>companionCanWearArmor2274(cp,k).ok&&loose16(state,k)>0);
@@ -4355,7 +4355,7 @@ function openCompanionControl2274(backFn=hide){
       const aOpts=looseArms.map(k=>['Equip '+goods[k].name+' (AC +'+goods[k].ac+', '+goods[k].dt+'/'+goods[k].dr+'%)',()=>{equipCompanionArmor2274(k);openCompanionControl2274(backFn);}]);
       if(cp.customArmor)aOpts.push(['Take back '+goods[cp.customArmor].name,()=>{equipCompanionArmor2274(null);openCompanionControl2274(backFn);}]);
       aOpts.push(['Back.',()=>openCompanionControl2274(backFn)]);
-      show('Party   /   Companion Armor',cp.name+' — Armor','Equipping armor visibly updates '+cp.name+'’s sprite and combat defenses.',aOpts);
+      show('Party   /   Companion Armor',cp.name+' — Armor','Equipping armor visibly updates '+cp.name+'’s sprite and combat defenses.',aOpts,'','system');
     }]);
   }
   opts.push(['Follow Distance: '+distLabels[cp.distance]+' (click to cycle)',()=>{
@@ -7325,7 +7325,7 @@ function automap16(){
  const W=window.WORLD_W||1672,H=window.WORLD_H||941;
  show('Automap   /   Vault City (2274)',z?.title||(state.room?'Processing Annex':'Vault City'),'',[
   [gridOn?'Hide hex grid.':'Show hex grid.',()=>{hide();toggleGrid()}],['Return.',hide,'gold']
- ],'<canvas class="auto16" width="836" height="470" aria-label="Current Vault City zone, player and local landmarks"></canvas><p class="sub">Gold · You &nbsp; Green · Landmarks &amp; Exits &nbsp; Red · Hostile / World Map</p>');
+ ],'<canvas class="auto16" width="836" height="470" aria-label="Current Vault City zone, player and local landmarks"></canvas><p class="sub">Gold · You &nbsp; Green · Landmarks &amp; Exits &nbsp; Red · Hostile / World Map</p>','system');
  const g=$('.auto16').getContext('2d');
  g.filter='grayscale(1) contrast(1.3) brightness(.5)';g.drawImage($('#plate'),0,0,836,470);g.filter='none';
  const sx=836/W,sy=470/H;

@@ -103,7 +103,8 @@ export function field(session){
       }])
     }
     choices.push(['Close.',back])
-    api.show(session.map.title+'  /  Storage',name(o),text(o.examine,goods.length?goods.join('  ·  '):'Empty.'),choices)
+    api.show(session.map.title+'  /  Storage',name(o),text(o.examine,goods.length?goods.join('  ·  '):'Empty.'),
+      choices,'interaction',back,null,{storage:o})
   }
   function door(o,unlock=false){
     if(unlock)o.door.locked=false
@@ -207,7 +208,7 @@ export function field(session){
     const choices=Object.entries(visit.journal).map(([id,j])=>{
       const q=root.quests[id]
       return [(j.state==='done'?'✓ ':j.state==='failed'?'× ':'· ')+q.title,()=>{
-        api.show('Field log  /  '+j.state,q.title,jobText(session,id),[['Back to log.',journal],['Close.',back]],'',journal)
+        api.show('Field log  /  '+j.state,q.title,jobText(session,id),[['Back to log.',journal],['Close.',back]],'system',journal)
       }]
     })
     const items=Object.keys(visit.tokens).map(k=>root.tokens[k]+(visit.tokens[k]>1?' × '+visit.tokens[k]:''))
@@ -226,14 +227,14 @@ export function field(session){
     if(session.wagon&&(cp||api.state.story?.marchOrder?.length))choices.push(['Make camp.',session.wagon])
     if(cp&&!elsewhere)choices.push(['Travel companion.',api.party])
     choices.push(['Rest here.',rest],['Close.',back])
-    api.show('Field log  /  '+api.clock(),session.map.title,label,choices)
+    api.show('Field log  /  '+api.clock(),session.map.title,label,choices,'system')
   }
   function rest(){
     if(visit.flags['m-dark'])return api.warn('The watch is on. Return to the dry barn.')
     if(!api.canRest())return api.warn('No chance of sleep here.')
     const wait=h=>{back();api.time(60*h);api.note('Time passes. '+api.clock())}
     api.show('Rest  /  '+api.clock(),session.map.title,'Wait without leaving the area.',[
-      ['One hour.',()=>wait(1)],['Four hours.',()=>wait(4)],['Eight hours.',()=>wait(8)],['Back.',journal]],'',journal)
+      ['One hour.',()=>wait(1)],['Four hours.',()=>wait(4)],['Eight hours.',()=>wait(8)],['Back.',journal]],'system',journal)
   }
   const seenDeaths=()=>{
     for(const a of session.map.actors||[]){

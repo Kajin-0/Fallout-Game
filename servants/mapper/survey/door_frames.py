@@ -1,4 +1,4 @@
-"""Append the local, reversible Vault City door strips to a private kit index."""
+"""Append the local, reversible door and locker strips to a private kit index."""
 import argparse
 import base64
 from io import BytesIO
@@ -10,14 +10,13 @@ from archive import Archive
 from frames import image_at
 
 
-def leaves(dat):
+def strips(dat, definitions):
     palette = bytes(min(255, round(x*255/63)) for x in dat.read('color.pal')[:768])
     result = {}
-    for n in range(1, 7):
-        name = f'vcdoor{n:02d}'
-        raw = dat.read(f'art/scenery/{name}.frm')
+    for name, relative, keys, fps in definitions:
+        raw = dat.read(f'art/{relative}.frm')
         _, _, _, count, rate = image_at(raw)
-        if count != 8 or rate != 10:
+        if (count, rate) != (keys, fps):
             raise ValueError(f'Unexpected timing for {name}')
         images = []
         for i in range(count):
@@ -40,6 +39,16 @@ def leaves(dat):
     return result
 
 
+def leaves(dat):
+    return strips(dat, [(f'vcdoor{n:02d}', f'scenery/vcdoor{n:02d}', 8, 10) for n in range(1, 7)])
+
+
+def fixtures(dat):
+    # Different views of a similar cabinet are not interchangeable.
+    return strips(dat, [('green-locker', 'items/locker1', 4, 10),
+                        ('frame', 'scenery/wdoor1', 7, 9)])
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('master', type=Path)
@@ -47,5 +56,6 @@ if __name__ == '__main__':
     args = parser.parse_args()
     path = args.kit/'survey/index.json'
     index = json.loads(path.read_bytes())
-    index['leaves'] = leaves(Archive(args.master))
+    dat = Archive(args.master)
+    index.update(leaves=leaves(dat), fixtures=fixtures(dat))
     path.write_text(json.dumps(index, separators=(',', ':'))+'\n', encoding='utf-8')

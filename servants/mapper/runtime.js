@@ -184,8 +184,20 @@
       return window.speakFieldHead2274(escape(heading),escape(title),copy,
         choices.map(([label,...rest])=>[escape(label),...rest]),actor);
     }
+    if(kind==='dialogue'&&!actor&&route?.id)kind='interaction';
+    const fixture=route?.storage;
+    const room=current;
+    const head=fixture?{
+      focus:fixture,
+      lid:open=>{
+        if(room!==current)return;
+        const motion=room.container?.(fixture.id,open);
+        if(motion){audio.play('door');renderScene16()}
+        return motion;
+      }
+    }:kind==='interaction'?{focus:room?.scene?.ids.get(route?.id)?.o}:{};
     show(escape(heading),escape(title),escape(copy).replaceAll('\n','<br>'),
-      choices.map(([label,...rest])=>[escape(label),...rest]),'',kind,back);
+      choices.map(([label,...rest])=>[escape(label),...rest]),'',kind,back,head);
     if (kind === 'dialogue' && actor) drawDialogueWorld2274(actor);
   }
   function clock(){return campaign?.watch?.()||'Day '+(Math.floor(state.clockMin/1440)+1)+' · '+formatClock21().time}
@@ -224,7 +236,7 @@
     show('Area survey  /  '+clock(),escape(map.title),'',[
       [gridOn?'Hide hex grid.':'Show hex grid.',()=>{hide();toggleGrid()}],['Close.',hide,'gold']
     ],'<canvas class="auto16" width="836" height="470" aria-label="Local roads, buildings and crossings"></canvas>'+
-      '<p class="sub">Gold · You &nbsp; Green · Passages &nbsp; Chalk · Buildings</p>');
+      '<p class="sub">Gold · You &nbsp; Green · Passages &nbsp; Chalk · Buildings</p>','system');
     const g=$('.auto16').getContext('2d'),s=Math.min(826/map.width,460/map.height);
     g.fillStyle='#0f1916';g.fillRect(0,0,836,470);
     g.translate((836-s*map.width)/2,(470-s*map.height)/2);
@@ -256,7 +268,7 @@
       'Click a person to talk or a fixture to use it. Hold the button for more actions. Gold crossings link areas. G shows the grid.\n'+
       'Right-click to cycle movement, command and attack. Space ends a turn. Enter ends combat. S opens Skilldex. I opens inventory.\n'+
       'L opens your log. C shows your character. '+(mapperSession.options.direct?'F6 saves. F7 loads. Esc opens the field menu.':'F5 goes back to the mapper. Preview changes are temporary.'),
-      [['Survey this area.',survey],['Close.',hide]]);
+      [['Survey this area.',survey],['Close.',hide]],'system');
   }
   function projectMenu(){
     const s=mapperSession;
@@ -267,7 +279,7 @@
     choices.push(['Character.',()=>character(projectMenu)],[alwaysRun16?'Always run · On':'Always run · Off',()=>{
       alwaysRun16=!alwaysRun16;renderStatus16();projectMenu();
     }],[wantSound?'Mute audio.':'Enable audio.',()=>{toggleSound();projectMenu()}],['Controls.',guide]);
-    tell(s.root.title+'  /  '+clock(),'Field menu','',choices);
+    tell(s.root.title+'  /  '+clock(),'Field menu','',choices,'system');
   }
   // A normal homecoming can use the running district engine. Preserve
   // exactly the dispatch table and DOM handlers that installProject takes

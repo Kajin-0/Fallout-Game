@@ -149,6 +149,7 @@ export function zoneFor(scene,visual,art) {
     }
     if(map.spatial)m.passingPlace=passingPlace(scene,zone.exits)
     m.reveal=visual.reveal
+    m.container=visual.container
     m.lighting=activeLight(scene)
     if(map.watch)m.nightCover=target=>nightCover(scene,target,m.ambient?.())
     if(visual.base?.underlay)m.underlay=visual.base.underlay
