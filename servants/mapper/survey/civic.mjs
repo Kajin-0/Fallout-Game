@@ -60,7 +60,7 @@ export function civicPage(page,reg){
 // far right. Fill the authored room, never the surrounding black margin.
 const interiors=new Set(['processingAnnex','vcSpittoon','vcMaintenance','vcCouncilChamber','maintenanceTunnels'])
 export function fitRoom(map){
-  if(!interiors.has(map.district)&&map.district!=='vcPerimeterRidge')return map
+  if(!interiors.has(map.district)&&!['vcPerimeterRidge','vcOverflowCistern'].includes(map.district))return map
   const terrain={...map.terrain}
   if(interiors.has(map.district)){
     for(let u=0;u<11;u++)for(let v=0;v<9;v++)terrain[u+','+v]??=terrain['8,5']
@@ -73,6 +73,11 @@ export function fitRoom(map){
   // Hand positions sit just inside the corresponding wall. These are
   // existing scripted doors, never new hinges or free crossings.
   switch(map.district){
+    case 'vcCouncilChamber':
+      // Set the waiting row fully on the marble rather than over the lip.
+      Object.assign(objects.find(o=>o.id==='visitors'),{x:956,y:715})
+      Object.assign(objects.find(o=>o.id==='front'),{x:803,y:683})
+      break
     case 'processingAnnex':
       mount('at-hatch',262,369,94,{scale:1.22})
       mount('see-tube-light',907,213,114,{scale:.71})
@@ -90,9 +95,21 @@ export function fitRoom(map){
       mount('see-ad',991,273,73)
       break
     case 'vcMaintenance':
+      // The original face extends one spare panel past the slab.
+      if(objects.some(o=>o.id==='short-6'&&o.proto==='rust')){
+        objects.splice(objects.findIndex(o=>o.id==='short-6'),1)
+      }
       mount('at-maint-exit-door',160,468,108,{proto:'grey-braced-door',scale:1.28})
       mount('see-rack-light',690,328,123)
       mount('see-tube',595,350,15)
+      break
+    case 'vcOverflowCistern':
+      // Lay the gravel up to the bases of the retaining walls.
+      for(const key of Object.keys(terrain)){
+        const [u,v]=key.split(',').map(Number)
+        const x=map.origin[0]+96*u+64*v,y=map.origin[1]-24*u+48*v
+        if(terrain[key]==='road'&&x>223&&x<1470&&y>=110&&y<840)terrain[key]='scree'
+      }
       break
     case 'vcPerimeterRidge':
       mount('see-door-spring',1283,240,91)
