@@ -3,6 +3,18 @@
 Updated 2026-12-29 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+**LD05 · Authored streets, pending visual review.** The [building procedure](servants/mapper/BUILDING-PLACES.md)
+now covers working sides, street hierarchy and negative space. The playable
+edition fits 15 Gecko extensions and seven Vault City wards around the existing
+posts and travel graph. Start at the measure, pass the bath wing and Harp, then
+follow freight through Return to the transfer floor. Compare the intake queue,
+exam door and tenement court on the other side of the wall. Existing surveys
+keep their source geometry. Later scripted City field scenes remain separate.
+Run `node survey/test-neighbourhoods.mjs /path/to/kit` from Mapper alongside
+the Gecko, receiving, watches and exit grid checks. Old obstructed field saves
+must first pass the previous layout's validation. Keep the private AR01 bindings
+when staging. Review circulation at both shifts before further edits.
+
 **LD04 · Gecko, pending visual review.** [Installed route and checks](servants/mapper/frontier/gecko/DESIGN.md#ld04--installed-geography).
 The 19 existing stops retain 21 paired links and 5,800 original placements.
 The old serving hall and wash steps share a history. Inspect the sump station,
