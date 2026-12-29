@@ -72,7 +72,10 @@ boot(async({p,engine,pass,assert})=>{
   for(const [layout,skin] of [
     ['pursuit-0','Dog'],['steam-1-embers','FireGecko'],['burrow-0-gold','GoldenGecko'],
     ['grain-0-grass','Mantis'],['burrow-0-ants','GiantAnt'],['rooters-1-tunnels','MoleRat'],
-    ['convoy-0-cattle','Brahmin']
+    ['convoy-0-cattle','Brahmin'],['dig-0-shift','Ghoul'],['dig-0-shift','GlowingGhoul'],
+    ['dig-1-relief','MutantLeather'],['dig-0-relief','SuperMutant'],
+    ['brood-0-strays','Centaur'],['brood-0-strays','Floater'],
+    ['ford-0-pods','MutantPlant'],['claim-0-shaft','Wanamingo']
   ]){
     await p.evaluate(async id=>{
       const a=frontierTrial

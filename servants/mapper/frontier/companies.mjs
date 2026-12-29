@@ -46,3 +46,26 @@ export function bookCompany(options,bearing,stamp){
     if(mix(hash('occupants/'+o.company+'/'+bearing+'/'+stamp))()<o.chance)return o.company
   }
 }
+
+// Ordinary shift workers, separate from the named people in town.
+// Keep the original sides even when a digger or foreman changes.
+const citySteam=both('city','gecko')
+const hills=[...both('reno','hills'),...both('hills','city')]
+const late=[...both('reno','depot'),...both('reno','vault')]
+const mines=[...both('modoc','redding'),...both('den','redding')]
+allow('shift','dig',citySteam,.64,cast=>cast.map(([a,x,y])=>[
+  a.side==='diggers'?{...a,skin:a.weapon?'Ghoul':'GlowingGhoul'}:a,x,y]))
+allow('relief','dig',hills,.66,(cast,i)=>cast.map(([a,x,y])=>[
+  a.side==='diggers'&&!a.weapon?{...a,skin:i===1?'MutantLeather':'SuperMutant'}:a,x,y]))
+allow('watch','claim',hills,.39,cast=>cast.map(([a,x,y])=>[
+  ['spear','huntingRifle','combatShotgun'].includes(a.weapon)?{...a,skin:'Ghoul'}:
+    a.skin==='Dog'?a:!a.weapon?{...a,skin:'MutantLeather'}:a,x,y]))
+const centaur=wildlife('Centaur','Centaur',39,5,30,'predator',57)
+const floater=wildlife('Floater','Floater',31,5,25,'pack',55)
+allow('strays','brood',late,.3,cast=>cast.slice(0,2).map(([,x,y],i)=>[i?floater:centaur,x,y]),
+  'A dragging trail doubles back over a line of handprints. Two shapes are moving up the wash.')
+allow('pods','ford',[...both('wells','modoc'),...both('modoc','den')],.3,
+  replace(wildlife('MutantPlant','Mutant plant',14,1,9,'predator',53)),
+  'The weeds at the ford grow teeth. There is room on the bank to skirt the roots.')
+allow('shaft','claim',mines,.26,replace(wildlife('Wanamingo','Wanamingo',44,5,34,'predator',60),1),
+  'A long black feeler slides out of an old prospect hole. The tools are still outside.')

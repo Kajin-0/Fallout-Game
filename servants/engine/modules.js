@@ -4646,6 +4646,8 @@ function npcEnemyAction(e){
     }
     c.enemyAP=0;return advanceEnemyQueue();
   }
+  if(e.skin==='MutantPlant'&&!window.mapperSession?.sides&&
+     !e.cell.near.includes(player.cell))return advanceEnemyQueue();
   if(e.isRat&&!window.mapperSession?.sides)return rats.turn(e);
   // Turn-based fleeing for panicked non-hostile bystanders (strictly spends AP on their own turn!)
   if(!e.hostile&&!window.mapperSession?.sides){

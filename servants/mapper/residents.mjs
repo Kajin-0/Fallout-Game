@@ -82,6 +82,7 @@ export function residents(session){
     }
   }
   function mobile(a,t){
+    if(a.skin==='MutantPlant')return false
     return !!a.shifts?.length||['wander','investigate','patrol'].includes(a.ai)||a.patrol?.length||t.investigate
   }
   function next(a,t){

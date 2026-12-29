@@ -102,6 +102,11 @@ export function fieldSides(session){
       if(alive(partner))targets.push(partner)
     }
     const visible=targets.filter(t=>sees(a,t))
+    // Rooted attackers have no approach, morale step or pursuit memory.
+    if(originalRoster[a.skin]?.rooted){
+      const target=visible.find(t=>legal(a,t,w))
+      return target&&ap>=3&&attacks<2?{target,cost:3}:undefined
+    }
     // A disappearing target leaves a last seen cell for one round.
     // Never shoot a remembered position or chase through the whole map.
     const c=api.state.combat

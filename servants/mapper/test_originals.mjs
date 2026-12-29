@@ -34,7 +34,9 @@ assert.equal(cast.sample(t).key,5)
 delete body.clips.Punch
 assert.equal(cast.sample(t).name,'Idle')
 assert.equal(cast.sample({...t,dead:true,fallT:.1}).name,'Down')
-await cast.prepare([{skin:'TestB'}])
+const landed=await cast.prepare([{skin:'TestB'}],true)
+assert(cast.sample(t))
+landed()
 assert.deepEqual(cast.stats().groups,['TestB/Body'])
 console.log('PASS identity, order, contact clock, missing poses, clipping and eviction')
 if(process.argv[2]){

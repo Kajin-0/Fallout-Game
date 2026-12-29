@@ -38,11 +38,17 @@ export function selectPose(t,a,groups,time,reduced){
   const armed=weaponClass(acting&&a.weapon||t.weapon)
   const group=armed&&groups[armed]?armed:'Body'
   const body=groups.Body.clips
+  if(!reduced&&acting&&a.kind==='npcStand'){
+    return ['Body',t.faceDown&&body.RiseFront?'RiseFront':'Rise',a.t/a.span]
+  }
   if(down){
-    if(!reduced&&t.dead&&t.fallT<.34&&body.Fall)return ['Body','Fall',t.fallT/.34]
-    return ['Body','Down',0]
+    if(!reduced&&t.dead&&t.fallT!=null&&t.fallT<.34&&body.Fall)
+      return ['Body',t.faceDown&&body.FallFront?'FallFront':'Fall',t.fallT/.34]
+    return ['Body',t.faceDown&&body.DownFront?'DownFront':'Down',0]
   }
   if(!reduced){
+    if((a?.target===t||a?.mark===t)&&a.pending?.hit===false&&!t.hitT)
+      return [group,'Dodge',a.t/a.span]
     if(t.hitT>0)return ['Body','Hit',1-t.hitT/.28]
     if(acting&&(a.kind==='npcShoot'||a.kind==='npcPunch')){
       if(t.skin==='FireGecko'&&groups.Heavy?.clips.Flame)
@@ -107,7 +113,7 @@ export function originalCast(profiles,clock,limit=32*1024*1024){
     bytes+=size
     cache.set(id,{images,size})
   }
-  async function prepare(actors){
+  async function prepare(actors,defer=false){
     const want=new Map()
     for(const t of actors){
       if(!has(t.skin))continue
@@ -126,8 +132,11 @@ export function originalCast(profiles,clock,limit=32*1024*1024){
         await load(skin,g)
       }
     }
-    pins=next
-    evict()
+    // travelToZone may still paint the outgoing population while it
+    // closes a modal. Release that room only after a successful landing.
+    const commit=()=>{pins=next;evict()}
+    if(defer)return commit
+    commit()
   }
   function uses(t){
     if(!t||!has(t.skin))return false

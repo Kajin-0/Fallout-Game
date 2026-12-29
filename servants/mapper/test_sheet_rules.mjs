@@ -30,3 +30,10 @@ for(const skin of ['Dog','GiantAnt','Mantis','GoldenGecko','MoleRat','Brahmin'])
   assert(sides.legal(actor,player))
 }
 console.log('PASS projected flame range, AP, obstruction, neutral lane and native adjacency')
+Object.assign(actor,{skin:'MutantPlant',x:84,isWild:true})
+actor.cell.near=[player.cell]
+assert.equal(sides.choose(actor,null,3,0).target,player)
+actor.cell.near=[{near:[],x:42,y:0}]
+assert(!sides.choose(actor,null,8,0))
+assert(!sides.legal(actor,player))
+console.log('PASS rooted attacker cannot close or chase')
