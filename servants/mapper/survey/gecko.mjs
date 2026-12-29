@@ -1,3 +1,4 @@
+import {geckoShifts} from './gecko-shifts.mjs'
 // Stock M01 only. The old four floors already contain the recovery library
 // members. Bind to a member in situ, never stamp another copy or load the
 // editor shelf. A project opened from disk is authoritative after editing.
@@ -136,9 +137,19 @@ function historical(m,reg){
       break
     case 'sort':
       // A bloodied autopsy slab and a meat grinder sat in the service run.
-      change('cut','sv-i72-157')
+      // GECKJUNK press-7, the STTOOLS and STTABLE pair share one
+      // source pin. The adjoining shelves stay in the junkyard. Use
+      // survey anchors at full scale, without the container contents.
+      if(reg.has('sv-i72-157')&&reg.has('sv-i73-158')){
+        const bench=by.get('cut')
+        const pin={x:10869,y:4448}
+        Object.assign(bench,pin,{proto:'sv-i72-157',solid:true,foot:[35,15],workingEdge:1})
+        delete bench.scale
+        objects.push({id:'sump-tools',...pin,proto:'sv-i73-158',solid:false,sight:false})
+        glow(bench,'honey',165,.62)
+      }
       change('wash','switchboard')
-      by.get('wash').label='Sorting screen controls'
+      Object.assign(by.get('wash'),{label:'Sorting screen controls',x:9231,y:4864,solid:true,foot:[31,12]})
       glow(source(54616),'honey',226,.72)
       glow(source(63072),'cool',206,.6,{outage:'g-out'})
       glow(source(60960),'soft',212)
@@ -151,6 +162,58 @@ function historical(m,reg){
 
 export function geckoPage(m,reg){
   if(m.site!=='gecko')return m
-  if(m.survey&&sites[m.id]===m.survey.source)return historical(m,reg)
-  return m
+  if(m.survey&&sites[m.id]===m.survey.source)return geckoShifts(historical(m,reg))
+  return geckoShifts(service(m,reg))
+}
+
+// Service extensions use the native lattice. Keep the service timetable,
+// trigger IDs and approach widths. The photographs belong to gauges, never
+// to the back of an instrument or a roof decoration.
+const extensionNotes={
+  meter:{
+    clean:['Sealed drums','The export seals are still damp. The public tap across the road has dust inside its mouth.'],
+    pails:['Bath measure','A salt line halfway up the pot marks a full bath. The last wet ring is two fingers lower.']
+  },
+  harp:{
+    wells:['Standpipe','A bucket hangs here every morning. By closing time there is just enough in it to mop the steps.'],
+    firewood:['Split packing boards','The nail holes line up in pairs. Even the freight cases get a second shift here.']
+  },
+  return:{
+    shoe:['Lifting jack','The jaws have been filed to catch the edge of a cart axle. A second groove fits the brake guard.'],
+    pump:['Return feed','Two fresh seals on the feed side. The casing on the other side is worn smooth from being opened.']
+  },
+  hall:{
+    'near-meter':['First turbine readout','There is a photograph inside the cracked glass. The needle in the picture is well ahead of the real one.'],
+    'far-meter':['Second turbine readout','Different shift, same photograph. The operator has written the difference on the frame in chalk.'],
+    'relief-hard':['Relief locker','A row of hooks for the crew going on. One peg holds six weeks of pay in Vault City chits.']
+  },
+  white:{near:['Line of sight','The lens faces the handwheel. Condensation runs off the bottom of the housing between bursts.']},
+  sector:{frame:['Panel housing','There are two sets of tool marks around the cover. One set cuts right through the paint.']},
+  fringe:{taps:['Spare windings','Two sets of copper windings. The wire on the older one has been wrapped by hand.']},
+  minutes:{'day-book':['Shift ledger','Six pay dates, each stamped in blue. The space for water issued is blank.']},
+  dressings:{'rinses-monitor':['Rinse timer','A chalk mark on the dial tells the next shift how long to boil the dressings.']},
+  apron:{siren:['Shift siren','The paint on the switch has worn down to brass. The handrail vibrates when the signal goes.']},
+  breakers:{'glass-stock':['Sorted bottles','The thick glass goes back for another filling. Everything chipped goes to the strip.']},
+  catch:{heat:['Sterilizer feed','A line scratched through the scale marks the last safe fill.']},
+  jib:{motor:['Hoist motor','A dry crescent on the casing marks the reach of the grease rag.']},
+  lookout:{watch:['Card table','One seat looks straight down into the street. The cards at that end are face down.']}
+}
+
+function service(m,reg){
+  const objects=m.objects.map(o=>{
+    const info=extensionNotes[m.id]?.[o.id]
+    let p=o
+    if(info&&!o.onRoof&&!o.examine&&!o.action&&!o.container&&!o.door)p={...o,...look(...info)}
+    if(o.proto==='work-bench'&&['dressings','breakers'].includes(m.id)&&reg.has('drawers'))
+      p={...p,proto:'drawers',foot:o.foot||[...reg.get(o.proto).foot]}
+    if(o.proto==='ceramic-sinks'&&['apron','catch'].includes(m.id)&&reg.has('black-pot'))
+      p={...p,proto:'black-pot',foot:o.foot||[...reg.get(o.proto).foot]}
+    if(m.id==='hall'&&['near-meter','far-meter'].includes(o.id))
+      p={...p,...lamp(.67,'cool',214,{outage:'g-out'})}
+    if(m.id==='return'&&o.id==='pump')p={...p,...lamp(.67,'honey',183,{outage:'g-out'})}
+    if(m.id==='catch'&&o.id==='heat')p={...p,...lamp(.74,'honey',210,{outage:'g-out'})}
+    if(m.id==='jib'&&o.id==='motor')p={...p,...lamp(.6,'soft',194,{outage:'g-out'})}
+    return p
+  })
+  return {...m,objects}
 }

@@ -46,6 +46,8 @@ for(const m of pages){
     assert(W.approach(open,a,open.start,occupied,from),a.id)
     for(const slot of a.shifts||[])if(slot.cell)assert(open.byHex.has(String(slot.cell)),a.id)
   }
+  for(const e of open.groundObjects)if(!m.survey&&e.o.examine&&!map.objects.find(o=>o.id===e.o.id)?.examine)
+    assert(W.approach(open,destination(e),open.start,occupied,from),m.id+' '+e.o.id)
   if(!m.survey)continue
   const bare=read('survey/sites/survey-'+m.survey.source).maps[m.survey.level]
   const by=new Map(m.objects.map(o=>[o.sourceId||o.id,o]))
