@@ -12,6 +12,11 @@ import {artwork,orderDrawables,roofAt,depth} from './render.mjs'
 
 export function destination(e) {
   const {o,p,dx,dy}=e
+  // A supported survey fitting can present its working face toward one
+  // of the two near hexes. The usual reach and obstruction tests still
+  // apply. Do not offset artwork, firing geometry or passage controls.
+  if(p.survey&&!o.door&&!o.action&&(o.workingEdge===1||o.workingEdge===-1))
+    return {x:o.x+32*o.workingEdge,y:o.y+25,id:o.id}
   if(!o.door||p.survey)return {x:o.x,y:o.y,id:o.id}
   const k=(p.opening[0]+p.opening[1])/2
   return {x:o.x+dx*k,y:o.y+dy*k,id:o.id}

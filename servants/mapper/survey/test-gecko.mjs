@@ -1,0 +1,79 @@
+// Run against a prepared, local M01 kit. Never modify the candidate or
+// borrow indoor links from the editor to prove a route in the game.
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {join} from 'node:path'
+import * as W from '../world.mjs'
+import * as X from '../project.mjs'
+import {selectSource,studies,descriptors,recover} from '../recovered.mjs'
+import {index} from '../source-index.mjs'
+import {edition} from './edition.mjs'
+import {destination} from '../zone.mjs'
+import {street} from './thresholds.mjs'
+
+const read=n=>JSON.parse(readFileSync(join(process.argv[2],n+'.json')))
+const k=read('catalog'),patch=read('survey/bound'),stock=read('charter-'+k.charterHash)
+const reg=W.prototypes({...k,pieces:k.pieces.concat(read('survey/pieces'))})
+const before=JSON.stringify(patch.pages)
+const root=edition(stock,reg,patch),pages=root.maps.filter(m=>m.site==='gecko')
+assert.equal(JSON.stringify(patch.pages),before)
+assert.equal(root.routes.sites.gecko.map,'meter')
+assert.equal(pages.length,19)
+let links=0,members=0,sets=0,targets=0,placed=0
+const seen=new Set(['meter'])
+for(const id of seen){
+  const m=X.page(root,id)
+  for(const e of m.exits){
+    const dst=X.landing(root,e)
+    assert.equal(dst.dest.to,id)
+    assert.equal(dst.dest.target,e.id)
+    assert.equal(dst.dest.minutes,e.minutes)
+    seen.add(e.to)
+    links++
+  }
+}
+assert.equal(seen.size,pages.length)
+for(const m of pages){
+  const map=X.page(stock,m.id)
+  assert.deepEqual(m.exits.map(e=>[e.to,e.minutes]),map.exits.map(e=>[e.to,e.minutes]))
+  const {now,open,from,occupied}=street(m,reg)
+  const live=W.paths(now.start,{occupied:W.occupancy(now,m.actors)})
+  for(const e of m.exits){
+    assert(live.prev.has(now.byHex.get(String(e.cell))),m.id+' to '+e.to)
+    assert(!m.actors.some(a=>a.shifts?.some(s=>String(s.cell)===String(e.cell))))
+  }
+  for(const a of m.actors){
+    assert(W.approach(open,a,open.start,occupied,from),a.id)
+    for(const slot of a.shifts||[])if(slot.cell)assert(open.byHex.has(String(slot.cell)),a.id)
+  }
+  if(!m.survey)continue
+  const bare=read('survey/sites/survey-'+m.survey.source).maps[m.survey.level]
+  const by=new Map(m.objects.map(o=>[o.sourceId||o.id,o]))
+  assert.equal(by.size,m.objects.length)
+  assert.deepEqual(bare.terrain,m.terrain)
+  for(const o of bare.objects){
+    const dest=by.get(o.id)
+    for(const field of ['x','y','proto','offset','group','multiHex','solid','sight'])
+      assert.deepEqual(dest?.[field],o[field],m.id+' '+o.id+' '+field)
+    placed++
+  }
+  for(const ref of [...studies,...descriptors(index)].filter(s=>s.site===m.survey.source)){
+    assert(recover(ref,bare,reg),ref.id)
+    const selected=selectSource(ref,bare)
+    assert.equal(selected.length,ref.count)
+    for(const o of selected)assert(by.has(o.id))
+    sets++;members+=selected.length
+  }
+  for(const e of open.groundObjects){
+    if(!e.o.examine&&!e.o.action&&!e.o.door)continue
+    // Two empty containers belong to scenery beyond the south map edge.
+    if(m.id==='heaps'&&['survey-284368','survey-284808'].includes(e.o.id)){
+      assert(e.o.container&&!e.o.contents&&!e.o.action)
+      assert(!open.cells.some(c=>Math.abs(c.y-e.o.y)<138))
+      continue
+    }
+    assert(W.approach(open,destination(e),open.start,occupied,from),m.id+' '+e.o.id)
+    targets++
+  }
+}
+console.log({pages:pages.length,links,placed,sets,members,targets})
