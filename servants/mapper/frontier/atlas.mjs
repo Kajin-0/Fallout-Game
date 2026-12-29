@@ -1,3 +1,4 @@
+import {compulsory} from './detection.mjs'
 import {$,esc} from '../forms.mjs'
 import {roadCard} from './range.mjs'
 import * as R from './roads.mjs'
@@ -202,7 +203,7 @@ export function atlas(app,dev){
     const line=t?t.to:pick,place=sites[line]
     mark=plot($('survey'),atlas(),r,line,call||t?.mode==='freight'||notes?[]:targets)
     const underway=t&&call?.state!=='at'
-    if(underway&&!loading){
+    if(underway&&!loading&&!compulsory(call)){
       // No lookup on hover, no request for a hidden encounter. A pause
       // can finish preparing a disclosed stop without advancing the ledger.
       const known=call?roadCard(app.root,call):!t.calls.some(c=>c.state==='ahead')&&sites[t.to]
@@ -264,7 +265,6 @@ export function atlas(app,dev){
           '<br>'+A.span(q.minutes)+' · arrival '+A.hour(q.arrival)+(q.night?' · night start':'')+
           '<br>Road trouble '+q.risk+'%'+(r.events.scout?' · scouted':'')+
           (q.credit?' · '+(q.credit>0?'friendly locals watching':'hostile locals'):'')+
-          (app.outlook()?'<br>'+esc(app.outlook()):'')+
           (q.expires?div('The appeal will expire on this trip.','warning'):'')+'</div>'+
           (stop?div(stop,'warning'):action('go',s.caps<q.fare?'Not enough caps':'Set out for '+place.title,'depart',s.caps<q.fare))
         :div(stop||'Ask around for the next stretch of open road.'))+extra+(targets.length>posts.length?'<small>Overland</small>'+list(targets.filter(id=>!posts.includes(id))):'')
@@ -344,7 +344,7 @@ export function atlas(app,dev){
     const first=Object.keys(r.survey.lines||{}).length,known=r.survey.cuts
     const found=Walk.advance(app.root,r,state(),n,app.advance,app.live.skill('outdoorsman'),standing(),true)
     head()
-    if(R.currentCall(r))return pause()
+    if(R.currentCall(r))return encounter(R.currentCall(r))
     if(r.trip.done===r.trip.minutes){
       if(r.trip.to)return act(()=>app.land(r.trip.to))
       Walk.arrive(atlas(),r,state().clockMin)
@@ -354,6 +354,16 @@ export function atlas(app,dev){
       if(r.trip.walk)pause()
       else draw()
     }
+  }
+  function encounter(call){
+    running=false
+    app.contact(call)
+    app.checkpoint()
+    // Persist the minute, receipt and ticket together before the async
+    // crossing. A cold restart at this point re-enters the same map.
+    app.auto()
+    if(compulsory(call))return act(()=>app.enterCall(call))
+    draw()
   }
   function pause(){
     running=false;app.checkpoint()
@@ -368,6 +378,9 @@ export function atlas(app,dev){
       app.checkpoint()
       if(stay!=='map')dismiss()
     }catch(e){
+      // A failed city handoff can restore a fresh frame and close the
+      // chart. Keep the compulsory ticket locked and offer only retry.
+      if(!dialog.open&&compulsory(R.currentCall(ledger())))dialog.showModal()
       app.flash(e.message);$('wireNews').textContent=e.message
       console.error(e)
     }finally{
@@ -380,8 +393,14 @@ export function atlas(app,dev){
     Walk.chartParty(atlas(),ledger())
     atCounter=method==='freight'
     notes=false;pick='';mode=atCounter?'freight':'foot';leaf.scrollTop=0
-    draw()
-    dialog.showModal()
+    const call=R.currentCall(ledger())
+    if(call?.state==='warned'){
+      dialog.showModal()
+      encounter(call)
+    }else{
+      draw()
+      dialog.showModal()
+    }
     if($('returnMap').disabled)dialog.querySelector('button:enabled')?.focus()
   }
   function dismiss(){

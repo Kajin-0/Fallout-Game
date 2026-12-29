@@ -12,7 +12,7 @@ boot(async({p,snap,pass,assert,engine})=>{
   await p.evaluate(seed=>{const a=frontierTrial;a.testWire();a.active.road.seed=seed},seed)
   const button=s=>p.locator(s).first().click()
   await d.key('F2');await button('#survey [data-post="gecko"] text')
-  await button('#go');await button('#coverMiles');await button('#enterStop')
+  await button('#go');await button('#coverMiles');await require('./stop_driver.cjs')(p)
   await p.waitForFunction(()=>window.frontierTrial.field?.map.range&&!document.querySelector('#road').open,null,{timeout:60000})
   const io=await controls(p,engine,snap),f=io.f
   const before=await p.evaluate(()=>frontierTrial.active.road.trip)

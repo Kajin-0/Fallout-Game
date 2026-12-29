@@ -114,12 +114,11 @@ function north(ctx,page=ctx.p,track=console.log){
     for(let i=0;i<3;i++){
       await click('#coverMiles')
       await p.waitForFunction(()=>!document.getElementById('road').open||document.querySelector('#enterStop'))
-      if(!await p.locator('#road').isVisible())break
-      await click('#enterStop')
-      await p.waitForFunction(()=>!document.getElementById('road').open)
+      await require('./stop_driver.cjs')(p)
       const io=await field()
       await io.idle()
       const row=await io.read()
+      if(row.id===map)break
       track('road stop',row.id)
       legs.push(row.id)
       await show(row.id)

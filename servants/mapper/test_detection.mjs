@@ -67,3 +67,24 @@ test('booking, reload, refusal and partial saves',()=>{
   check()
   assert.equal(spottingXP(c),0)
 })
+
+test('missed contact cannot be circled, declined, advanced or redirected',async()=>{
+  const {readTrail,takeTrail,tripController}=await import('./frontier/stops.mjs')
+  const {advance}=await import('./frontier/roads.mjs')
+  const {halt}=await import('./frontier/explore.mjs')
+  const r=newRoad(21),s={clockMin:720}
+  const c=reserve({id:'inspection',state:'warned',reason:false,east:true,due:42},'21/mile/420',1)
+  r.trip={...t,walk:{},calls:[c],done:c.due}
+  const ctrl=tripController({active:{road:r},live:{state:s},root})
+  const before=structuredClone(r)
+  const tick=n=>s.clockMin+=n
+  assert.equal(advance(r,s,100,tick),0)
+  assert.throws(()=>halt({},r))
+  assert.equal(readTrail(r,175),null)
+  for(const how of ['blind','circle'])assert.throws(()=>takeTrail(r,s,175,how,tick))
+  assert.throws(()=>ctrl.leaveEdge(c))
+  assert.throws(()=>ctrl.leaveEdge({...c,bypass:true}))
+  assert(!ctrl.advisory(c).match(/enterStop|passStop|takeFlank|falseTrail|inspection/))
+  assert.equal(s.clockMin,720)
+  assert.deepEqual(r,before)
+})

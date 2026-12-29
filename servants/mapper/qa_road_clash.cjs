@@ -36,13 +36,15 @@ boot(async({p,assert,pass,snap,engine,open,url})=>{
   const trip=async(to)=>{
     await key('F2');await click('#survey [data-post="'+to+'"] text')
     await click('#go');await click('#coverMiles')
-    await p.waitForFunction(()=>!frontierTrial.active.road.trip||frontierTrial.active.road.trip.calls.some(c=>c.state==='warned'),null,{timeout:60000})
+    await p.waitForFunction(()=>!frontierTrial.active.road.trip||frontierTrial.active.road.trip.calls.some(c=>['warned','at'].includes(c.state)),null,{timeout:60000})
     const r=await p.evaluate(()=>frontierTrial.active.road)
     pass('Ticket',r.trip||r.at)
     return r.trip
   }
   const first=await trip('gecko')
-  await key('F6');await click('#enterStop')
+  if(first.calls[0].bypass)await key('F6')
+  await require('./stop_driver.cjs')(p)
+  const spotted=first.calls[0].bypass?100-first.calls[0].detection.skill:0
   await p.waitForFunction(()=>window.frontierTrial?.field?.map.range&&!document.querySelector('#road').open,null,{timeout:60000})
   const io=await controls(p,engine,snap),f=io.f
   const read=()=>f.evaluate(()=>({
@@ -109,7 +111,7 @@ boot(async({p,assert,pass,snap,engine,open,url})=>{
   await attack(victim.id,mode==='brood'?'carapace':'leftLeg')
   if(mode==='limb'||mode==='aid')assert(q.cast[3].slow&&q.cast[3].hp>0)
   if(mode==='brood'){
-    assert(q.cast[2].dead&&q.xp===7)
+    assert(q.cast[2].dead&&q.xp===spotted+7)
     await io.frames(20)
   }
   await snap('impact')
@@ -146,9 +148,9 @@ boot(async({p,assert,pass,snap,engine,open,url})=>{
     pass('Slowed steps',steps)
     assert(steps.length&&steps.every(n=>n===2))
   }
-  if(mode==='against')assert(q.cast[0].dead&&!q.cast[2].hostile&&q.xp===0)
+  if(mode==='against')assert(q.cast[0].dead&&!q.cast[2].hostile&&q.xp===spotted)
   if(mode==='retreat')assert(!q.live&&q.cast[0].out&&q.cast[0].hp===4&&q.cast[0].slow&&
-    !q.cast[0].dead&&!q.cast[2].hostile&&q.xp===0)
+    !q.cast[0].dead&&!q.cast[2].hostile&&q.xp===spotted)
   if(!['rescue','aid'].includes(mode))return
   assert(!q.live&&q.cast.some(t=>t.broke&&!t.dead&&t.id.endsWith('-2')))
   const body=q.cast.find(t=>t.dead&&Object.keys(t.loot).length)

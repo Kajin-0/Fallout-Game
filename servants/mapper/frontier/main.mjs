@@ -34,7 +34,7 @@ const host=$('host')
 let timing,alertTimer,root,dry,kit,repo,frame,live,field,active,baseCity,busy=false,queued=false,conflict=false
 const app={get repo(){return repo},get autoPaused(){return conflict},get busy(){return busy},get field(){return field},
   get live(){return live},get active(){return active},get root(){return root},
-  get kit(){return kit},current,title,focus,flash,record,free,write,convert,resume,road,enter,home,checkpoint}
+  get kit(){return kit},current,title,focus,flash,record,free,write,convert,resume,road,enter,home,checkpoint,auto}
 const panel=loadPanel(app)
 Object.assign(app,{quick,menu:panel.menu,slotsOpen:()=>panel.open,locked,land,camp,advance,orders,bindOrders,prepareRoad})
 Object.assign(app,tripController(app,crossOver),createAppeal(app))

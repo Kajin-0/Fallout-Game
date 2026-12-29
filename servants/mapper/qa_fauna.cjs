@@ -37,11 +37,11 @@ boot(async({p,assert,pass,snap,engine,open,url,file})=>{
   const key=k=>p.keyboard.press(k),click=s=>p.locator(s).first().click()
   await key('F2');await click('#survey [data-post="'+to+'"] text')
   await click('#go');await click('#coverMiles')
-  await p.waitForFunction(()=>frontierTrial.active.road.trip?.calls.some(c=>c.state==='warned'),null,{timeout:55000})
+  await p.waitForFunction(()=>frontierTrial.active.road.trip?.calls.some(c=>['warned','at'].includes(c.state)),null,{timeout:55000})
   const call=await p.evaluate(()=>frontierTrial.active.road.trip.calls[0])
   pass('Ticket',call);assert.equal(call.family,name==='adult'?'talons':name==='grass'?'grain':name)
   if(name==='grass')assert.equal(call.company,'grass')
-  await click('#enterStop')
+  await require('./stop_driver.cjs')(p)
   await p.waitForFunction(()=>window.frontierTrial?.field?.map.range&&!document.querySelector('#road').open,null,{timeout:65000})
   const io=await controls(p,engine,snap),f=io.f
   const ready=async()=>{await io.wait(()=>canManage()||state.hp<=0,null,75000);await io.frames(4)}
@@ -200,7 +200,7 @@ boot(async({p,assert,pass,snap,engine,open,url,file})=>{
   }
   await io.frames(15)
   q=await read();pass('Terminal',q);await snap('outcome')
-  assert(q.dead&&q.corpse===(name==='grass'?'Down':'down')&&q.xp===proof.records[0].xp)
+  assert(q.dead&&q.corpse===(name==='grass'?'Down':'down')&&q.xp===proof.records[0].xp+(call.bypass?100-call.detection.skill:0))
   if(name!=='steam'&&name!=='grass')return
   if(q.live){await key('Enter');await io.idle()}
   await key('F6')
