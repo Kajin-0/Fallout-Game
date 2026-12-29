@@ -14,7 +14,7 @@ async function supplied(page){
   return [check(window.LAST_DRAW_BAKED_SFX,audio.bank.clips),
           check(window.LAST_DRAW_BAKED_EXTRAS32,audio.bank.extras32)];
  });
- for(const [i,size] of [78,4].entries()){
+ for(const [i,size] of [82,4].entries()){
   const table=inventory[i];
   assert.deepEqual([table.source.length,table.waves,table.decoded],[size,size,size]);
   assert.deepEqual(table.loaded,table.source);

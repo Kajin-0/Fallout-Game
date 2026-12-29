@@ -1746,10 +1746,10 @@ const Rules = (() => {
       return rangedChance21(mode, part, profile, penalty, tgt);
     }
     if (!['punch', 'kick'].includes(mode?.id) || !Object.hasOwn(penalty, part)) return 0;
-    const armMod = state?.crippled === 'arm' ? -20 : state?.crippled === 'eye' ? -40 : 0;
+    const armMod = state?.crippled === 'arm' ? -20 : state?.crippled === 'eye' ? -25 : 0;
     const ac = tgt?.isNpc ? (tgt.ac ?? 8) : foe.ac;
-    const sizeBonus = tgt?.isNpc ? (tgt.sizeBonus ?? 0) : foe.sizeBonus;
-    const proneBonus = tgt?.prone ? 15 : 0;
+    const sizeBonus = tgt?.isNpc ? (tgt.sizeBonus ?? (tgt.skin === 'Radscorpion' ? 15 : 0)) : foe.sizeBonus;
+    const proneBonus = (tgt?.prone || tgt?.ko) ? 40 : 0;
     const sneakBonus = (state?.sneak && tgt && !tgt.hostile && !tgt.engaged) ? 15 : 0;
     const unarmedSkill = (profile.unarmed != null || profile.skills?.unarmed != null)
       ? Math.max(profile.unarmed ?? 0, profile.skills?.unarmed ?? 0)
@@ -1867,13 +1867,25 @@ const Rules = (() => {
     const wId = armLocked(attacker?.weapon,attacker) ? null : attacker?.weapon;
     const w = wId && goods[wId]?.weapon;
     const skill = w ? (attacker.skill ?? 72) : (attacker.skill ?? 58);
-    const blindPen = attacker?.blind ? 35 : 0;
+    const blindPen = attacker?.blind ? 25 : 0;
     const armPen = attacker?.arms ? 25 : 0;
-    const proneBonus = defense?.prone ? 15 : 0;
+    const proneBonus = (defense?.prone || defense?.ko) ? 40 : 0;
     const ammoInfo = opts?.ammoType && typeof AMMO21 === 'object' ? AMMO21[opts.ammoType] : null;
     const effAC = Math.max(0, armorClass + (ammoInfo?.acMod || 0));
-    const cover=w?.capacity&&window.coverAC2274?window.coverAC2274(attacker,defense===state?player:defense):0;
-    const odds = clamp(skill + proneBonus - effAC - blindPen - armPen - cover);
+    const targetObj = defense === state ? player : defense;
+    // Authentic Fallout 2 NPC ranged distance & Perception formula (fallout2-ce combat.cc:4334-4393)
+    let distMod = 0;
+    if (w?.capacity && attacker && targetObj && Number.isFinite(attacker.x) && Number.isFinite(targetObj.x)) {
+      const hexDist = Math.max(1, Math.round(localRange(attacker, targetObj)));
+      const pe = Math.max(1, attacker.perception ?? 5);
+      const peMult = w.perk === 'Scope Range' ? 5 : w.perk === 'Long Range' ? 4 : 2;
+      let dm = hexDist - peMult * pe;
+      if (dm < -2 * pe) dm = -2 * pe;
+      distMod = dm >= 0 ? dm * (attacker?.blind ? -12 : -4) : dm * -4;
+    }
+    const perkAcc = w?.perk === 'Accurate' ? 20 : 0;
+    const cover=w?.capacity&&window.coverAC2274?window.coverAC2274(attacker,targetObj):0;
+    const odds = clamp(skill + distMod + perkAcc + proneBonus - effAC - blindPen - armPen - cover);
     const roll = die(rng);
     if (!odds || roll > odds) {
       if (roll >= 98 && !attacker?.isRat && attacker?.skin !== 'Radscorpion') {
@@ -2278,7 +2290,8 @@ function getNpcCombatant(id,zoneId=window.ACTIVE_ZONE_ID){
       loot,caps:sp.caps||0,moved:false
     };
     if(src.skin==='Dog')Object.assign(rec,{kind:'dog',isDog:true,roadDog:true});
-    if(src.skin==='Rat')Object.assign(rec,{kind:'rat',isRat:true,perception:4,apMax:5});
+    if(src.skin==='Rat')Object.assign(rec,{kind:'rat',isRat:true,perception:2,apMax:5,hostile:true,watch:true});
+    if(src.skin==='Radscorpion')Object.assign(rec,{kind:'radscorpion',sizeBonus:15,perception:sp.perception??4,hostile:true,watch:true});
     if(src.actorRef?.fieldSpec){
       rec.hostile=!!sp.hostile;
       rec.watch=rec.hostile;
@@ -2449,22 +2462,29 @@ function engageTarget(t){
 }
 function provokeNpc(t){
   if(!t?.isNpc||t.isDog||t.dead)return;
+  const wasEngaged=t.hostile&&!t.watch;
   t.watch=false;
-  if(t.hostile)return;
   t.hostile=true;
+  if(t.faction==='creature'){
+    let woke=false;
+    for(const other of getZoneHumanCombatants(t.zoneId)){
+      if(other===t||other.dead||other.hp<=0||other.faction!=='creature')continue;
+      if(other.isRat!==t.isRat)continue;
+      if(!other.hostile||other.watch){
+        other.hostile=true;
+        other.watch=false;
+        other.dir=toward(player.x-other.x,player.y-other.y);
+        syncNpcVisual(other);
+        woke=true;
+      }
+    }
+    if(wasEngaged&&!woke)return;
+  }else if(wasEngaged)return;
   t.dir=toward(player.x-t.x,player.y-t.y);
   syncSharedPersona2274(t);
   syncNpcVisual(t);
   if(t.faction==='creature'){
     spawnFloat16(t,t.isRat?'*Squeak!*':'*Hiss!*','bark');
-    for(const other of getZoneHumanCombatants(t.zoneId)){
-      if(other===t||other.dead||other.hp<=0||other.faction!=='creature')continue;
-      if(other.isRat!==t.isRat)continue;
-      other.hostile=true;
-      if(t.isRat)other.watch=false;
-      other.dir=toward(player.x-other.x,player.y-other.y);
-      syncNpcVisual(other);
-    }
   }else if(!t.assaulted){
     spawnFloat16(t,'Back off!','bark');
   }
@@ -2841,13 +2861,25 @@ function resumeWatch(){
   }
   const living=getZoneHumanCombatants().filter(t=>!t.dead&&t.hp>0&&!(t.ko>0)&&!window.unseenActor(t)&&t.hostile);
   if(!living.length)return false;
-  const patrol=living.filter(t=>seesIncident(t,player,t.watch?7:(t.faction==='vcSecurity'?11:9)));
+  // Authentic Fallout 2 perception radius (fallout2-ce combat_ai.cc isWithinPerception: facing cone + PE + LOS + Sneak)
+  const patrol=living.filter(t=>{
+    const opts=t.isRat?{frontCap:4,backCap:2}:t.skin==='Radscorpion'?{frontCap:8,backCap:3}:
+      t.watch?{frontCap:t.faction==='vcSecurity'?11:8,backCap:4}:{frontCap:t.faction==='vcSecurity'?14:10,backCap:5};
+    return window.fo2WithinPerception2274?window.fo2WithinPerception2274(t,player,opts):seesIncident(t,player,opts.frontCap);
+  });
   if(!patrol.length)return false;
   const watch=patrol[0];
-  for(const t of patrol)t.watch=false;
+  for(const t of patrol){
+    t.watch=false;
+    if(t.faction==='creature'){
+      for(const pack of living){
+        if(pack.faction==='creature'&&pack.isRat===t.isRat)pack.watch=false;
+      }
+    }
+  }
   route=[];plan=null;swipe=null;maleMotion.cancelRoute();
   player.moving=false;player.step=-1;player.phase=0;
-  spawnFloat16(watch,watch.faction==='vcSecurity'?'Security! Shoot on sight!':'There!','bark');
+  spawnFloat16(watch,watch.isRat?'*Squeak!*':watch.skin==='Radscorpion'?'*Hiss!*':watch.faction==='vcSecurity'?'Security! Shoot on sight!':'There!','bark');
   return startCombat(true,watch);
 }
 
@@ -3188,8 +3220,8 @@ function currentMode(id=handAction(state),target=activeTarget()){
 function labelOf(id){return unarmed(id)?currentMode(id).name:goods[id].name}
 function aimChance(part,target=activeTarget()){
   if(target&&armed18()&&window.traceWall(player,target))return 0;
-  const id=handAction(state),b=Rules.chance(currentMode(id,target),part,state.profile,target);
-  return b>0&&state?.story?.weaponMods?.[id]&&id==='huntingRifle'?Math.min(95,b+12):b;
+  const id=handAction(state);
+  return Rules.chance(currentMode(id,target),part,state.profile,target);
 }
 function accessiblePath(from,to){
   const foe=state.combat?.foe;
@@ -3226,12 +3258,14 @@ function facing(){
 // findPath() returns [] for an unreachable cell as well as for distance zero.
 function checkHostileRange(){
   if(state.room||inBattle()||!foeAlive()||state.hp<=0||state.ending||modal.open)return false;
-  const path=findPath(player.cell,state.combat.foe.cell);
-  if(!path.length||path.length>sneakRange16())return false;
+  const foe=state.combat.foe;
+  const path=findPath(player.cell,foe.cell);
+  if(!path.length||path.length>sneakRange16(foe))return false;
+  if(window.traceChannel?.(foe,player,'sight'))return false;
   route=[];plan=null;swipe=null;
   maleMotion.cancelRoute();
   player.moving=false;player.step=-1;player.phase=0;
-  return startCombat(true,state.combat.foe);
+  return startCombat(true,foe);
 }
 function duelSnapshot(){
   const c=state.combat;
@@ -3310,7 +3344,7 @@ function endCombat(){
   // The nest is territorial. Withdrawing clears its aggression, not wounds or XP.
   const enemies=getLivingHostiles();
   if(enemies.length&&enemies.every(t=>t.isRat&&localRange(t,player)>4)){
-    for(const t of enemies)t.hostile=false;
+    for(const t of enemies){t.hostile=true;t.watch=true;}
     leaveBattle('You shake off the rats.');return true;
   }
   if(canBreakContact()){
@@ -3334,8 +3368,8 @@ function leaveBattle(line){
   c.ratsActed=false;c.opening=false;c.initiative=null;
   if(wasActive)for(const t of [...getZoneHumanCombatants(),yardDog.here()]){
     if(t?.isRat&&!window.mapperSession?.sides){
-      const territory=window.mapperSession?.map?.actors?.find(a=>a.id===t.id);
-      t.hostile=t.watch=!!(!t.dead&&territory&&(territory.ai==='hostile'||territory.hostile));
+      t.hostile=!t.dead;
+      t.watch=!t.dead;
     }
     if(t?.reported===1&&!t.dead&&!t.hostile)t.escapedIncident=true;
   }
@@ -6625,11 +6659,16 @@ function locate(e){
   if(yardMode16!=='attack'){const _di=hitDrop21(x,y);if(_di>=0)return {id:'__drop:'+_di};}
   if(!state.room&&window.ACTIVE_ZONE_ID!=='processingGate'){
     const z=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID];
-    if (z?.mapper) return {cell:z.mapper.cellAt(x,y)};
     const dog=yardDog.bounds();
     if(dog&&x>=dog[0]&&y>=dog[1]&&x<=dog[0]+dog[2]&&y<=dog[1]+dog[3])return {id:'zactor:yardDog',actor:state.dog};
+    const markActor=e.target?.closest?.('[data-zone-actor="1"]');
+    if(markActor?.dataset?.zoneProp){
+      const mid=markActor.dataset.zoneProp;
+      const a=z?.zoneActors?.find(v=>v.id===mid);
+      if(a&&!window.unseenActor(a))return {id:'zactor:'+mid,actor:a};
+    }
     if(z?.zoneActors?.length){
-      // Hit-test visible custom-zone NPCs (front-to-back by Y) both in AND out of combat!
+      // Hit-test visible custom-zone & mapper-zone NPCs (front-to-back by Y) both in AND out of combat!
       const sorted=z.zoneActors.slice().sort((a,b)=>b.y-a.y);
       for(const a of sorted){
         if(a.hiddenWhen&&a.hiddenWhen())continue;
@@ -6648,6 +6687,7 @@ function locate(e){
         if(hitX&&hitY)return {id:'zactor:'+a.id,actor:a};
       }
     }
+    if (z?.mapper) return {cell:z.mapper.cellAt(x,y)};
     const cell=nearest(x,y);
     return {cell:dist(cell.x-x,cell.y-y)<130?cell:null,closestCell:cell};
   }
@@ -6741,6 +6781,19 @@ function drawHex(p,style='active'){
     const width=2.5/limit(sceneScale,.55,1.25);
     ctx.lineWidth=width*2;ctx.strokeStyle=hexEdge;ctx.stroke();
     ctx.lineWidth=width;ctx.strokeStyle=hexRed;ctx.stroke();
+    // Authentic Fallout 2 (game_mouse.cc:805-833): show movement AP cost (or red X) inside the red hex during combat
+    if(style==='active'&&inBattle()&&state.combat.turn==='player'&&!state.combat.action&&!player.moving&&yardMode16==='move'){
+      const path=accessiblePath(player.cell,p);
+      const stepCost=state.crippled==='leg'?2:1;
+      const reqAP=path.length?Math.max(0,path.length*stepCost-(state.combat.freeMoveAP||0)):99;
+      const canReach=path.length>0&&reqAP<=state.combat.ap;
+      const txt=canReach?String(reqAP):'X';
+      const fs=Math.max(14,Math.round(18/limit(sceneScale,.65,1.25)));
+      ctx.font='700 '+fs+'px Panel,monospace';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.lineWidth=3.5;ctx.strokeStyle='#000';ctx.strokeText(txt,p.x,p.y);
+      ctx.fillStyle=canReach?'#ffe84a':'#ff3029';ctx.fillText(txt,p.x,p.y);
+    }
   }
   ctx.restore();
 }
@@ -8322,11 +8375,14 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
    :Object.keys(catalog).filter(k=>eligible(k,1)&&count(1,k)>0);
  let page=[0,0],focus=1,tries=0,qty=null,closed=false;
  const facingInfo=steal&&stealActor?stealFacingMod22(stealActor):{mod:0,label:''};
- hint('');startAudio();audio.play(opts?.cycleFree?'tick':'lootOpen');
+ const isLockerSound=!steal&&(id==='cache'||/locker|footlocker|armory|safe|cabinet/i.test(id+' '+name));
+ hint('');startAudio();audio.play(opts?.cycleFree?'tick':isLockerSound?'lockerOpen':'lootOpen');
  modal.className='loot22';modal.setAttribute('aria-label',(steal?'Steal from ':'Search ')+name);
  const close=()=>{
   if(closed)return;
-  closed=true;pane.onkeydown=null;modal.removeAttribute('aria-label');hide();renderVitals();renderSlot();
+  closed=true;pane.onkeydown=null;modal.removeAttribute('aria-label');
+  if(isLockerSound)audio.play('lockerClose');
+  hide();renderVitals();renderSlot();
  };
  const cancel=()=>{if(qty){qty.remove();qty=null;base.inert=false;done.focus()}else close()};
  onExit=cancel;

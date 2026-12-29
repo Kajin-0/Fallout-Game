@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 field(async({page,save})=>{
  await page.mouse.click(2,2);
  await page.evaluate(()=>audio.setEnabled(true));
- await page.waitForFunction(()=>audio.bank.clips.size===78&&audio.bank.extras32?.size===4);
+ await page.waitForFunction(()=>audio.bank.clips.size===82&&audio.bank.extras32?.size===4);
  const [clips,extra]=await supplied(page);
  const proof=await page.evaluate(()=>{
   const bank=audio.bank,starts=[];

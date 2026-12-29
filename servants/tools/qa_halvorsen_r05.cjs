@@ -245,8 +245,11 @@ async function withPage(file, out, fn) {
       await key('r');
       assert(await ev(() => modal.querySelector('video[data-th-video]').currentTime < 1.0), 'R hotkey rewinds voice.mp4');
       await p.locator('.th-barter').click();
-      assert(await ev(() => !modal.querySelector('.th-note').hidden && modal.querySelector('.th-note').textContent.includes('does not barter')),
-        'Barter button shows polite unavailable note');
+      assert(await ev(() => modal.querySelector('.th-note').hidden && modal.querySelector('.th-npc').textContent.includes('will not barter')),
+        'Barter button shows Fallout 2 refusal inside main NPC text box');
+      await p.locator('.th-review').click();
+      assert(await ev(() => modal.querySelector('.th-npc').textContent.includes('Step up to the lectern')),
+        'Review restores NPC dialogue text after barter refusal');
       console.log('PASS 4 Review replay (click + R) & Barter feedback');
 
       // 5. Follow-up branch ("Step up to the lectern if you dare") MUST stay lit.png still (NO video)

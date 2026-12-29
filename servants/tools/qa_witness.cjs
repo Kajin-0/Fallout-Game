@@ -51,7 +51,7 @@ const file=resolve(process.argv[2]||'index.html'),video=process.argv[3];
     const playerTurnTravel=Math.round(Math.hypot(x-m.x,y-m.y));
     const queuedEscape=!!m.escape&&playerTurnTravel===0;
     const before=state.story.heat;
-    const rnd=Math.random;Math.random=()=>.91;endTurn();
+    const rnd=Math.random;Math.random=()=>.96;endTurn();
     const shots=new Set();
     settle(()=>{const c=state.combat;if(c.action?.kind==='npcShoot')shots.add(c.action);return c.turn==='player'||state.hp<=0});
     Math.random=rnd;
@@ -71,7 +71,7 @@ const file=resolve(process.argv[2]||'index.html'),video=process.argv[3];
       settle(()=>{const c=state.combat;if(c.action?.kind==='npcShoot')shots.add(c.action);return c.turn==='player'});
       return shots.size;
     };
-    const rng=Math.random;Math.random=()=>.94;
+    const rng=Math.random;Math.random=()=>.96;
     try{
       const full=turn();v.hp=16;const hurt=turn(),healed=v.hp;v.hp=16;const last=turn();
       return {pass:full===2&&hurt===1&&last===2&&healed===34&&!v.loot.shot&&v.hp===16&&!v.loot.combat,

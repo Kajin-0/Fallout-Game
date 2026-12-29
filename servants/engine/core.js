@@ -210,6 +210,11 @@ function mountDialogue2274(name, choices, {thId, thMedia, npcText}) {
     audio.play('tick');
     npcBox.scrollTop = 0;
     npcBox.focus({preventScroll:true});
+    if (stage.barterNotice) {
+      npcBox.replaceChildren(...stage.barterNotice);
+      stage.barterNotice = null;
+      return;
+    }
     if (transcript.length > 1) {
       if (stage.savedLine) {
         npcBox.replaceChildren(...stage.savedLine);
@@ -228,9 +233,12 @@ function mountDialogue2274(name, choices, {thId, thMedia, npcText}) {
     barter.setAttribute('aria-label', 'Barter');
     barter.onclick = () => choicesEl.children[index]?.click();
   } else {
+    // Authentic Fallout 2 (game_dialog.cc:1038 & 3673): render supplementary no-barter notice directly inside the main green NPC text box (no floating banner below text).
     barter.onclick = () => {
       audio.play('denied');
-      flashNote(name + ' does not barter.');
+      if (!stage.barterNotice) stage.barterNotice = [...npcBox.childNodes];
+      npcBox.textContent = 'This person will not barter with you.';
+      npcBox.scrollTop = 0;
     };
   }
 }
@@ -490,7 +498,7 @@ function speakerPortrait(skin,identity='',opts={}){
 function interact(id){
   if(state.room)return houseAction(id);
   if(['cook','fitter','clerk'].includes(id)){audio.play('talk');return shiftTalk(id)}
-  audio.play(id==='keeper'?'talk':'ui');
+  if(id!=='cache')audio.play(id==='keeper'?'talk':'ui');
   ({cache:inspectCache,keeper:talk,pump:inspectPump,hatch:inspectHatch,console:terminal})[id]();
 }
 function keeper(lines,choices){
@@ -699,12 +707,14 @@ window.addEventListener('keydown',e=>{
     tick:         ['Switch / toggle',         'TOGGLE',   'BUTOUT2',  'BUTOUT3',  'BUTIN4'],
     select:       ['Selection / move',        'IISXXXX1', 'IIMXXXX1', 'BUTIN3'],
     denied:       ['Action denied',           'IACCUXX1'],
-    locked:       ['Locked container / door', 'ILCNTNRA', 'ILCNTNRB', 'ILCNTNRC', 'ILCNTNRD', 'locked'],
-    unlock:       ['Unlock container / door', 'INCNTNRA', 'INCNTNRB', 'INCNTNRC', 'INCNTNRD', 'unlock'],
+    locked:       ['Locked container / door', 'ILCNTNRB', 'ILCNTNRA', 'ILCNTNRC', 'ILCNTNRD', 'locked'],
+    unlock:       ['Unlock container / door', 'INCNTNRB', 'INCNTNRA', 'INCNTNRC', 'INCNTNRD', 'unlock'],
     skillOk:      ['Skill success',           'ISDXXXX1'],
     lift:         ['Lift item',               'ICSXXXX1'],
     pickup:       ['Take item',               'IPICKUP1'],
     drop:         ['Put down item',           'IPUTDOWN'],
+    lockerOpen:   ['Open metal locker',       'IOCNTNRB', 'IOCNTNRD', 'IOCNTNRC', 'IOCNTNRA'],
+    lockerClose:  ['Close metal locker',      'ICCNTNRB', 'ICCNTNRD', 'ICCNTNRC', 'ICCNTNRA'],
     lootOpen:     ['Open drums / loot',       'IOCNTNRA', 'IOCNTNRB', 'IOCNTNRC', 'IOCNTNRD', 'IOCNTNRE', 'ICCNTNRA'],
     step:         ['Power armor left step',   'HAPOWRAB', 'HAPOWRAT', 'step-left', 'footstep'],
     stepAlt:      ['Power armor right step',  '',         'step-right'],
@@ -768,6 +778,8 @@ window.addEventListener('keydown',e=>{
       bootStep: ['bootStepAlt', 'step'],
       bootStepAlt: ['bootStep', 'stepAlt', 'step'],
       lift: ['pickup'],
+      lockerOpen: ['lootOpen', 'pickup'],
+      lockerClose: ['tick'],
       lootOpen: ['pickup'],
       shutterClose: ['victory'],
       victory: ['shutterClose'],
@@ -1248,6 +1260,13 @@ function hasWeaponOrFist20() {
       [0, 52, 2480, 1120, .14, .6, .78], [4, 130, 480, 210, .12, 2, .65],
       [48, 86, 1520, 640, .11, 4, .82]
     ],
+    lockerOpen: [
+      [0, 44, 2900, 1450, .14, .5, 'plate'], [28, 170, 820, 390, .11, 3.5, .72],
+      [115, 190, 1680, 740, .09, 6, .62]
+    ],
+    lockerClose: [
+      [0, 72, 1320, 520, .13, 1.4, 'plate'], [45, 95, 420, 165, .16, 1.8, 'plate']
+    ],
     locked: [
       [0, 34, 1980, 740, .17, .4, .84], [2, 82, 310, 138, .16, 1.2, 'plate'],
       [78, 38, 1740, 620, .15, .5, .86], [82, 92, 265, 112, .15, 1.5, 'plate']
@@ -1343,9 +1362,54 @@ function playerSequence16() {
   const perkSeq = typeof perkRank2274 === 'function' ? perkRank2274('earlierSequence') * 2 : 0;
   return effectiveStat2274('perception') * 2 + (typeof hasTrait21 === 'function' && hasTrait21('kamikaze') ? 5 : 0) + perkSeq;
 }
-function sneakRange16() {
-  if (!state.sneak) return 5;
-  return Math.max(2, 5 - Math.floor(skillVal16('sneak') / 25));
+// Authentic Fallout 2 perception & facing arc (fallout2-ce/src/combat_ai.cc:3499 isWithinPerception + actions.cc:1523 _can_see)
+window.fo2CanSee2274 = function fo2CanSee2274(observer, target) {
+  if (!observer || !target || observer.blind) return false;
+  if (typeof window.traceChannel === 'function' && window.traceChannel(observer, target, 'sight')) return false;
+  const face = Number.isFinite(observer.dir) ? observer.dir : (observer.isFoe ? 4 : 2);
+  const toTarget = toward(target.x - observer.x, target.y - observer.y);
+  const diff = Math.abs(face - toTarget);
+  return diff === 0 || diff === 1 || diff === 5;
+};
+window.fo2PerceptionRadius2274 = function fo2PerceptionRadius2274(observer, target = player, opts = null) {
+  if (!observer || !target || observer.blind) return 0;
+  const pe = Math.max(1, observer.perception ?? (observer.isFoe ? 2 : observer.isRat ? 2 : observer.skin === 'Radscorpion' ? 4 : 5));
+  const inFront = window.fo2CanSee2274(observer, target);
+  const combat = opts?.inCombat ?? inBattle();
+  let maxDist;
+  if (inFront) {
+    maxDist = pe * 5;
+    if (opts?.frontCap != null) maxDist = Math.min(maxDist, opts.frontCap);
+  } else {
+    maxDist = combat ? pe * 2 : pe;
+    if (opts?.backCap != null) maxDist = Math.min(maxDist, opts.backCap);
+  }
+  if (target === player && state?.sneak) {
+    const sneak = skillVal16('sneak');
+    // Authentic Fallout 2 sneak scaling: effective sneak slashes perception to 1/4 (-1 if > 120), poor sneak to 2/3
+    const stealthGood = sneak >= (pe * 10);
+    if (stealthGood) {
+      maxDist = Math.floor(maxDist / 4) - (sneak > 120 ? 1 : 0);
+    } else {
+      maxDist = Math.floor((maxDist * 2) / 3);
+    }
+    maxDist = Math.max(1, maxDist);
+  }
+  return Math.max(0, maxDist);
+};
+window.fo2WithinPerception2274 = function fo2WithinPerception2274(observer, target = player, opts = null) {
+  if (!observer || !target || observer.blind) return false;
+  if (typeof window.traceChannel === 'function' && window.traceChannel(observer, target, 'sight')) return false;
+  const distHex = typeof localRange === 'function'
+    ? localRange(observer, target)
+    : Math.hypot(observer.x - target.x, (observer.y - target.y) * 1.32) / HEX_DX;
+  return distHex <= window.fo2PerceptionRadius2274(observer, target, opts);
+};
+function sneakRange16(observer = null) {
+  if (observer) return window.fo2PerceptionRadius2274(observer, player, { frontCap: 6, backCap: 2 });
+  if (!state.sneak) return 6;
+  const sneak = skillVal16('sneak');
+  return Math.max(1, sneak >= 40 ? Math.floor(6 / 4) + (sneak > 120 ? 0 : 1) : 4);
 }
 function skillRoll16(id, mod = 0, rng = Math.random) {
   const val = Math.max(5, Math.min(95, skillVal16(id) + mod));
@@ -1638,6 +1702,8 @@ function pushCell16(from, to, maxSteps = 1) {
     let best = null, bestDot = 0.45;
     for (const cand of cur.near) {
       if (cand === player.cell || cand === cur) continue;
+      // Authentic Fallout 2 (actions.cc:133 isExitGridAt): knockback never pushes a critter/player onto an exit grid.
+      if (window.isPointOnExit2274?.(cand)) continue;
       const dx = cand.x - cur.x, dy = cand.y - cur.y;
       const d = Math.hypot(dx, dy) || 1;
       const dot = (dx * nx + dy * ny) / d;
@@ -1973,7 +2039,8 @@ function updateCursorVisual16(e, hit) {
 
   const badge = cursorEl16.querySelector('.badge16');
   const zoneHover = window._hoverZoneBadge || '';
-  const tgt = hit.id && typeof resolveTargetById === 'function' ? resolveTargetById(hit.id) : null;
+  const resolvedId = hit.id || (tracked && tracked.startsWith('zactor:') ? tracked : '');
+  const tgt = resolvedId && typeof resolveTargetById === 'function' ? resolveTargetById(resolvedId) : null;
   const cpHere = typeof companionPresentHere === 'function' ? companionPresentHere() : null;
   const hoverCompanion = !!(cpHere && (
     e.target?.closest?.('[data-companion-mark="1"]') ||
@@ -1983,15 +2050,15 @@ function updateCursorVisual16(e, hit) {
   const itemAct = window.selectedFieldItem2274?.();
   const skillTargetOn = !!(skillAct || itemAct);
   reticle.dataset.tone = skillTargetOn ? 'neutral' : reticleTone2274(tgt, hoverCompanion);
-  field.classList.toggle('target-hover', yardMode16 === 'move' && !!(hit.id || zoneHover));
-  if (yardMode16 === 'command' || (yardMode16 === 'move' && (hit.id || zoneHover))) {
-    if (hit.id) {
+  field.classList.toggle('target-hover', yardMode16 === 'move' && !!(resolvedId || zoneHover));
+  if (yardMode16 === 'command' || (yardMode16 === 'move' && (resolvedId || zoneHover))) {
+    if (resolvedId) {
       if (tgt) {
         badge.textContent = tgt.isRat?(tgt.dead?'LOOK':'ATTACK'):tgt.isDog?'LOOK':(tgt.hp <= 0 || tgt.dead) ? 'LOOT' :
           tgt.isFoe ? (yardMode16 === 'command' ? 'EXAMINE' : 'ATTACK') :
           tgt.hostile ? 'ATTACK' : 'TALK';
       } else {
-        badge.textContent = hit.id === 'dose' ? 'CHECK' : hit.id.startsWith('__drop:') ? 'PICK UP' : 'USE';
+        badge.textContent = resolvedId === 'dose' ? 'CHECK' : resolvedId.startsWith('__drop:') ? 'PICK UP' : 'USE';
       }
     } else badge.textContent = zoneHover;
   } else {
@@ -2001,39 +2068,50 @@ function updateCursorVisual16(e, hit) {
   if (skillAct) badge.textContent = skillAct.replace('firstAid', 'First Aid').toUpperCase();
   else if (itemAct) badge.textContent = 'USE ' + (goods[itemAct]?.name || itemAct).toUpperCase();
   const out = reticle.lastElementChild;
-  const canPreviewAttack = field.classList.contains('attack-mode') && canManage() && !modal.open;
+  const canPreviewAttack = (field.classList.contains('attack-mode') || yardMode16 === 'attack') && canManage() && !modal.open;
   if (skillTargetOn) {
     previewAP16(0);
+    out.dataset.blocked = '0';
     out.textContent = skillAct ? skillAct.replace('firstAid', 'First Aid').toUpperCase() : ('USE ' + (goods[itemAct]?.name || itemAct).toUpperCase());
   } else if (canPreviewAttack && tgt && tgt.hp > 0 && !tgt.dead) {
     const c = state.combat, m = currentMode(handAction(state), tgt);
-    const bodyPart = tgt.isNpc&&!tgt.isDog&&!tgt.isRat ? 'torso' : 'body';
+    const bodyPart = tgt.isNpc&&!tgt.isDog&&!tgt.isRat&&tgt.skin!=='Radscorpion' ? 'torso' : 'body';
     if (armed18()) {
       if (m.reload) {
+        const ok = !inBattle() || m.ap <= c.ap;
         if (inBattle()) previewAP16(m.ap);
-        out.textContent = (!inBattle() || m.ap <= c.ap) ? 'RLD' : '×';
+        out.dataset.blocked = ok ? '0' : '1';
+        out.textContent = ok ? 'RLD' : 'X';
       } else {
         const approach = typeof weaponApproachPath2274 === 'function' ? weaponApproachPath2274(m, tgt) : (m.range <= m.maxRange ? [] : null);
         const stepCost = state.crippled === 'leg' ? 2 : 1;
         const moveAP = approach ? Math.max(0, approach.length * stepCost - (c.freeMoveAP || 0)) : 99;
         const total = moveAP + m.ap;
-        const ok = approach !== null && (!inBattle() || total <= c.ap) && weaponState().rounds >= m.shots;
+        const pct = aimChance(bodyPart, tgt);
+        const ok = approach !== null && (!inBattle() || total <= c.ap) && weaponState().rounds >= m.shots && !(window.traceChannel?.(player, tgt, m.thrust ? 'interact' : 'shot'));
         if (inBattle()) previewAP16(approach !== null ? total : 99);
-        out.textContent = ok ? (m.aimed ? 'AIM ' : '') + aimChance(bodyPart, tgt) + '%' : '×';
+        out.dataset.blocked = ok ? '0' : '1';
+        out.textContent = ok ? (m.aimed ? 'AIM ' : '') + pct + '%' : 'X';
       }
     } else {
       const path = meleePathToTarget(tgt);
       const stepCost = state.crippled === 'leg' ? 2 : 1;
-      const total = (path ? path.length * stepCost : 99) + m.ap;
+      const total = (path ? Math.max(0, path.length * stepCost - (c.freeMoveAP || 0)) : 99) + m.ap;
+      const ok = !!path && (!inBattle() || total <= c.ap);
       if (inBattle()) previewAP16(path ? total : 99);
-      out.textContent = path && (!inBattle() || total <= c.ap) ? (m.aimed ? 'AIM ' : '') + aimChance(bodyPart, tgt) + '%' : '×';
+      out.dataset.blocked = ok ? '0' : '1';
+      out.textContent = ok ? (m.aimed ? 'AIM ' : '') + aimChance(bodyPart, tgt) + '%' : 'X';
     }
-  } else if (inBattle() && state.combat.turn === 'player' && !state.combat.action && !player.moving && yardMode16 === 'move' && hit.cell && !hit.id) {
+  } else if (inBattle() && state.combat.turn === 'player' && !state.combat.action && !player.moving && yardMode16 === 'move' && hit.cell && !resolvedId) {
     const path = accessiblePath(player.cell, hit.cell);
-    previewAP16(path.length * (state.crippled === 'leg' ? 2 : 1));
+    const stepCost = state.crippled === 'leg' ? 2 : 1;
+    const rawAP = path.length ? Math.max(0, path.length * stepCost - (state.combat.freeMoveAP || 0)) : 99;
+    previewAP16(rawAP);
+    out.dataset.blocked = '0';
     out.textContent = '';
   } else {
     previewAP16(0);
+    out.dataset.blocked = '0';
     out.textContent = '';
   }
 }
@@ -2368,10 +2446,15 @@ function wireYardControls16() {
     if (yardMode16 !== 'move') {
       return; // Authentic Fallout 1 & 2: clicking empty ground only walks in Move (red hex) mode, not in Command pointer or Attack crosshair mode.
     }
-    const targetCell = hit.cell || hit.closestCell;
+    const box = field.getBoundingClientRect();
+    const wx = (e.clientX - box.left - offsetX) / sceneScale;
+    const wy = (e.clientY - box.top - offsetY) / sceneScale;
+    const clickedExit = typeof window.exitAtPoint2274 === 'function' ? window.exitAtPoint2274({ x: wx, y: wy }) : null;
+    const exitCell = clickedExit && typeof window.nearestExitCell2274 === 'function' ? window.nearestExitCell2274(clickedExit, { x: wx, y: wy }) : null;
+    const targetCell = exitCell || hit.cell || hit.closestCell;
     if (targetCell) {
       player.running = wantRun;
-      pointer = hit.cell || null;
+      pointer = hit.cell || targetCell;
       navigate(targetCell);
     }
   });
@@ -2736,38 +2819,51 @@ function rangedChance21(mode, part, profile, penaltyMap, target = null) {
   if(tgt&&window.traceChannel(player,tgt,mode.thrust?'interact':'shot'))return 0;
   const item = goods[mode.weapon], spec = item.weapon;
   const skill = profile.skills?.[mode.skill] ?? skillVal16(mode.skill);
-  const pe = effectiveStat2274('perception') + (!mode.thrust && typeof hasPerk2274 === 'function' && hasPerk2274('sharpshooter') ? 2 : 0);
+  const sharpRanks = !mode.thrust && typeof perkRank2274 === 'function' ? perkRank2274('sharpshooter') : 0;
+  const pe = effectiveStat2274('perception') + 2 * sharpRanks;
   const st = effectiveStat2274('strength');
   const range = Number.isFinite(mode.range) ? mode.range : 6;
-  // fallout2-ce combat.cc attackDetermineToHit (lines 4330-4445)
-  const perceptionBonus = (spec.perk === 'Long Range' ? 4 : 2) * (pe - 2);
-  let distMod = range - perceptionBonus;
+  // Authentic fallout2-ce combat.cc attackDetermineToHit (lines 4330-4498)
+  const isScoped = !!(state?.story?.weaponMods?.[mode.weapon] && mode.weapon === 'huntingRifle') || spec.perk === 'Scope Range';
+  const peMult = isScoped ? 5 : spec.perk === 'Long Range' ? 4 : 2;
+  const minEffDist = isScoped ? 8 : 0;
+  let distMod = range;
+  if (distMod >= minEffDist) {
+    distMod -= peMult * (pe - 2);
+  } else {
+    distMod += minEffDist;
+  }
   if (distMod < -2 * pe) distMod = -2 * pe;
-  distMod *= -4;
+  if (distMod >= 0) {
+    distMod *= (state?.crippled === 'eye' ? -12 : -4);
+  } else {
+    distMod *= -4;
+  }
   let toHit = skill + (mode.thrust ? 0 : distMod);
   if (!mode.thrust) toHit -= 10 * crittersInLineOfFire21(tgt) + window.coverAC2274(player,tgt);
   if (spec.perk === 'Accurate') toHit += 20;
   if (spec.aoe) toHit += 15;
   if (hasTrait21('oneHander', profile)) toHit += spec.twoHanded ? -40 : 20;
-  toHit -= 20 * Math.max(0,item.minST - st);
+  const handlingBonus = typeof hasPerk2274 === 'function' && hasPerk2274('weaponHandling') ? 3 : 0;
+  toHit -= 20 * Math.max(0, (item.minST || 0) - st - handlingBonus);
   if (state?.crippled === 'arm') toHit -= 20;
-  if (state?.crippled === 'eye') toHit -= 40;
-  if (tgt?.prone) toHit += 15;
+  if (state?.crippled === 'eye') toHit -= 25;
+  if (tgt?.prone || tgt?.ko) toHit += 40;
   if (state?.sneak && tgt && !tgt.hostile && !tgt.engaged) toHit += 15;
-  // Authentic Fallout 2 outdoor darkness ranged penalty at night (mitigated indoors, at close range <= 4 hexes, or by high Perception)
+  // Authentic Fallout 2 outdoor darkness ranged penalty at night (combat.cc:4458-4464)
   if (!mode.thrust && !state.room && !window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.indoor &&
       typeof window.isNight2274 === 'function' && window.isNight2274() && range > 4) {
-    const rawDark = range > 8 ? 25 : 15;
+    const rawDark = range > 8 ? 25 : 10;
     toHit -= pe >= 8 ? Math.floor(rawDark / 2) : rawDark;
   }
   const ammoInfo = AMMO21[mode.ammoType] || {acMod:0};
   const baseAC = tgt?.isNpc ? (tgt.ac ?? 8) : 8;
   const foeAC = Math.max(0, baseAC + ammoInfo.acMod);
   toHit -= foeAC;
-  // Full location penalty for ranged weapons in Fallout 2!
+  // Full location penalty for ranged weapons, halved for melee (combat.cc:4437-4441)
   toHit -= (penaltyMap[part] || 0) * (mode.thrust ? 0.5 : 1);
-  // Multi-hex critter size bonus (+15 for Radscorpion, 0 for human NPC)
-  toHit += tgt?.isNpc ? (tgt.sizeBonus ?? 0) : 15;
+  // Multi-hex critter size bonus (+15 for Radscorpion, 0 for human NPC — combat.cc:4443-4445)
+  toHit += tgt?.isNpc ? (tgt.sizeBonus ?? (tgt.skin === 'Radscorpion' ? 15 : 0)) : 15;
   return Math.max(0, Math.min(95, Math.floor(toHit)));
 }
 
@@ -5319,7 +5415,7 @@ function toggleHelp21(force) {
         </div>
       </div>
       <div class="help21-foot">
-        <span>Tip: Trade with Bram in the Outer Courtyard to buy 10mm AP rounds &amp; gear. Green exit grids travel within Vault City; Red exit grids leave to the World Map.</span>
+        <span>Tip: Trade with Bram in the Outer Courtyard to buy 10mm AP rounds &amp; gear. Green exit grids travel within Vault City; Brown exit grids leave to the World Map.</span>
         <button type="button" id="help21-close">Close (Esc / F1)</button>
       </div>
     </div>`;
@@ -5983,7 +6079,7 @@ async function expandAudioInputs22(fileList) {
   const DRY_CUES27 = new Set([
     'ui', 'buttonUp', 'tick', 'select', 'denied', 'skillOk', 'lift', 'pickup', 'drop', 'lootOpen',
     'engage', 'shutterClose', 'victory', 'turn', 'ready', 'reel', 'capClink', 'levelUp',
-    'locked', 'unlock', 'stimpak', 'bootStep', 'bootStepAlt', 'fumble',
+    'locked', 'unlock', 'lockerOpen', 'lockerClose', 'stimpak', 'bootStep', 'bootStepAlt', 'fumble',
     'pistol18', 'reload18', 'dryFire', 'bulletHit', 'draw18', 'holster18', 'jam', 'armorClang',
     'smgBurst', 'pistol223Fire', 'pistol223Reload', 'pistol223Dry', 'pistol223Hit',
     'rifleFire', 'rifleReload', 'rifleDry', 'rifleHit',
@@ -6013,7 +6109,7 @@ async function expandAudioInputs22(fileList) {
     'laserReload', 'laserDry', 'laserHit',
     'laserPistolReload', 'laserPistolDry',
     'spearThrust', 'spearThrow', 'spearHit',
-    'claw', 'sting', 'recoil', 'brace', 'humanStand', 'stimpak', 'locked', 'unlock',
+    'claw', 'sting', 'recoil', 'brace', 'humanStand', 'stimpak', 'locked', 'unlock', 'lockerOpen', 'lockerClose',
     'engage', 'shutterClose', 'victory', 'turn', 'ready', 'door', 'miss', 'fumble', 'bulletHit'
   ]);
   const STOP_SCUTTLE27 = new Set([
@@ -6255,8 +6351,8 @@ async function expandAudioInputs22(fileList) {
       ui:       ['Button press',            'IB1P1XX1', 'IB2P1XX1', 'IB3P1XX1', 'MENUBUT1', 'click'],
       select:   ['Selection / move',        'BUTIN3',   'IIMXXXX1'],
       denied:   ['Action denied',           'IISXXXX1'],
-      locked:   ['Locked container / door', 'ILCNTNRA', 'ILCNTNRB', 'ILCNTNRC', 'ILCNTNRD', 'locked'],
-      unlock:   ['Unlock container / door', 'INCNTNRA', 'INCNTNRB', 'INCNTNRC', 'INCNTNRD', 'unlock'],
+      locked:   ['Locked container / door', 'ILCNTNRB', 'ILCNTNRA', 'ILCNTNRC', 'ILCNTNRD', 'locked'],
+      unlock:   ['Unlock container / door', 'INCNTNRB', 'INCNTNRA', 'INCNTNRC', 'INCNTNRD', 'unlock'],
       levelUp:  ['Level up chime',          'IACCUXX1', 'LEVELUP',  'level'],
       reel:     ['Odometer counter roll',   'BUTIN1',   'odometer'],
       bootStep: ['Boot left step',          'HMXXXXAB', 'HMXXXXAT', 'boot-left'],

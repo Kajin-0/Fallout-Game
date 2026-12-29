@@ -219,7 +219,7 @@ const rats = (() => {
     if(ACTIVE_ZONE_ID!=='stacksTenements')return;
     // A pre-nest save can be standing on either spawn.
     for(const t of getZoneHumanCombatants().filter(t=>t.isRat&&!t.dead)){
-      if(!inBattle()||t.watch){t.hostile=false;t.watch=false;}
+      if(!inBattle()||t.watch){t.hostile=true;t.watch=true;}
       if(localRange(t,player)>.5)continue;
       const free=t.cell.near.find(p=>freeGround(p,t)&&!window.traceWall(t,p));
       if(free){Object.assign(t,{x:free.x,y:free.y,cell:free,moved:true});syncNpcVisual(t);}

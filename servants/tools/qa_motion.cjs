@@ -407,7 +407,7 @@ fs.mkdirSync(out,{recursive:true});
   const privateSFX=/private/i.test(path.basename(file));
   if(process.argv.includes('--private-sfx')){
    await require('./coverage/supplied.cjs').supplied(p);
-   assert.deepEqual(audioStats,[82,82]);
+   assert.deepEqual(audioStats,[86,86]);
   }else assert.deepEqual(audioStats,privateSFX?[75,75]:[0,0]);
   assert.deepEqual(errors,[]);
   fs.writeFileSync(path.join(out,'progression.json'),JSON.stringify({...report,audioStats,errors},null,2));

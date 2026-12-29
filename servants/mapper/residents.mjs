@@ -120,12 +120,28 @@ export function residents(session){
       const t=api.actor(a.id)
       if(!t||t.dead||t.ko||t.escape||t.prone||t.blind)continue
       const distance=api.distance(api.player,t)
-      if(distance>(a.reach??4)||m.hidden(t)||m.trace(t,api.player,'sight'))continue
+      if(m.hidden(t)||m.trace(t,api.player,'sight'))continue
       if(a.ai==='guard'&&!t.hostile){
         const h=api.player
         if(distance<=2)t.dir=api.facing(h.x-t.x,h.y-t.y)
       }
-      if(!t.hostile||api.state.sneak&&distance>1.6)continue
+      if(!t.hostile)continue
+      // Authentic Fallout 2 facing cone + Perception + Sneak radius (respecting authored reach floor)
+      const face=Number.isFinite(t.dir)?t.dir:2
+      const toPlayer=api.facing(api.player.x-t.x,api.player.y-t.y)
+      const diff=Math.abs(face-toPlayer)
+      const inFront=diff===0||diff===1||diff===5
+      const pe=Math.max(1,t.perception??(t.isRat?2:t.skin==='Radscorpion'?4:5))
+      const authored=a.reach??(t.skin==='Radscorpion'?6:4)
+      let maxDist=inFront?Math.max(authored,Math.min(pe*3,t.isRat?4:10)):Math.min(authored,Math.max(2,pe))
+      if(api.state.sneak){
+        const sn=typeof skillVal16==='function'?skillVal16('sneak'):(api.state.profile?.skills?.sneak??25)
+        maxDist=sn>=pe*10?Math.max(1,Math.floor(maxDist/4)-(sn>120?1:0)):Math.max(1,Math.floor(maxDist*2/3))
+      }
+      // Ordinary camps have a territorial boundary as well as facing
+      // and Sneak checks. Neither exit starts inside the defended ground.
+      if(session.sides)maxDist=Math.min(maxDist,authored)
+      if(distance>maxDist)continue
       // Aggression is local. A sentry can see through a window but must
       // find a valid path or a clear shot before initiating an attack.
       if((!t.weapon||m.trace(t,api.player,'shot'))&&!W.route(t.cell,api.player.cell))continue
