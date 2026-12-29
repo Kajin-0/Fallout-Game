@@ -1,3 +1,4 @@
+import {fitStations} from './stations.mjs'
 import {wards} from './ward-streets.mjs'
 import {works} from './works-yard.mjs'
 import {streetPlan} from './street-plan.mjs'
@@ -57,7 +58,8 @@ function meter({parts,pad,rows,yard,wing,remove,move,run}){
   // A return rail keeps the tanker turn distinct from the sleeping door.
   run('wheel-stop',7,19.7,'split-corral split-corral')
   run('cart-back',-7.8,17.2,'split-corral split-corral')
-  run('changing',-2.3,7,'rust rust','bath')
+  // Stop the screen short of the lost-and-found locker. The extra
+  // return used to pass through its footprint on the wet side.
   move('queue-1',-3.2,12.9)
   run('wash-end',-3.2,11.9,'split-corral')
   remove('driver riders-kit abandoned bath-basin riders-air freight-rotor')
@@ -190,7 +192,9 @@ const plans={...wards,...works,meter,harp,minutes,dressings,school,lookout}
 const former=new WeakMap()
 export const beforeStreets=m=>former.get(m)||m
 export function neighbourhood(m,reg){
-  if(m.survey||!Object.hasOwn(plans,m.id))return m
+  if(m.survey)return m
+  m=fitStations(m,reg)
+  if(!Object.hasOwn(plans,m.id))return m
   const b=streetPlan(m,reg)
   plans[m.id](b)
   if(!m.district)former.set(b.m,m)
