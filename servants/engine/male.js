@@ -860,6 +860,10 @@ const combatPages=(()=>{
     }
     weapon(skin,item);
     add(art.cast[skin],.5);
+    // The fitter and clerk start patrols before the cold weapon queue
+    // drains. Request their usual field pages first at the same resolution.
+    if(zone==='processingGate'&&window.mapperDistrict)
+      for(const w of crew)if(w.appearance)add(art.cast[w.skin]);
     add(art.reactions[skin],.44);
     if(cp){
       weapon(cp.skin,cp.weapon);

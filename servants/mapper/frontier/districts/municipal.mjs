@@ -161,7 +161,10 @@ function configure(table,z,reg,art){
       const other=initial.ids.get(o.id).o.door
       return o.door.open===other.open&&o.door.locked===other.locked
     })
-    const scene=match?{...initial,map:{...initial.map,exits:[]}}:W.compile({...src,objects},reg)
+    const scene=match?{...initial,map:{...initial.map,exits:[]}}
+      :initial?.surveyFloor&&z.id==='outerCourtyard'
+        ?W.takeSurvey(initial,new Map(objects.filter(o=>o.door).map(o=>[o.id,o.door])))
+        :W.compile({...src,objects},reg)
     initial=null
     if(match&&paint&&!paint.base)paint.base=R.floor(scene,art,paint.rows)
     const visual=R.artwork(scene,art,match?paint:null)
