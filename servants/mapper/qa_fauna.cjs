@@ -12,6 +12,9 @@ const itinerary={
   adult:['reno','depot',227596]
 }
 const name=process.argv[3]||'steam'
+// Optional facing fixture only. Keep the campaign's normal ticket, rolls,
+// pointer, movement, award and cold-restart assertions in both cases.
+const rear=process.argv[4]==='rear'&&name==='steam'
 boot(async({p,assert,pass,snap,engine,open,url,file})=>{
   const [from,to,seed]=itinerary[name]
   const d=await district(p,snap)
@@ -169,6 +172,10 @@ boot(async({p,assert,pass,snap,engine,open,url,file})=>{
     }
     return 1
   },target.id)
+  if(rear)await f.evaluate(id=>{
+    const t=getNpcCombatant(id)
+    t.dir=toward(t.x-player.x,t.y-player.y)
+  },target.id)
   await playerDice(f,roll)
   const shoot=async()=>{
     if(!await f.evaluate(()=>yardMode16==='attack'||field.classList.contains('attack-mode')))await f.locator('#slot').click()
@@ -201,6 +208,14 @@ boot(async({p,assert,pass,snap,engine,open,url,file})=>{
   await io.frames(15)
   q=await read();pass('Terminal',q);await snap('outcome')
   assert(q.dead&&q.corpse===(name==='grass'?'Down':'down')&&q.xp===proof.records[0].xp+(call.bypass?100-call.detection.skill:0))
+  const landing=id=>{
+    const t=getNpcCombatant(id),paint=roadFauna.sample(t,true)
+    return [t.faceDown,t.downDir,paint.name,!!window.roadModels?.stats().clips.includes('downFront')]
+  }
+  const placed=rear?await f.evaluate(landing,target.id):null
+  if(rear){
+    assert(placed[0]&&placed[1]>=0&&placed[1]<6&&placed[2]==='downFront'&&placed[3])
+  }
   if(name!=='steam'&&name!=='grass')return
   if(q.live){await key('Enter');await io.idle()}
   await key('F6')
@@ -218,5 +233,9 @@ boot(async({p,assert,pass,snap,engine,open,url,file})=>{
     return t.dead&&t.isWild&&t.xpGiven&&grounded&&freeGround(t.cell,player)&&
       getZoneHumanCombatants().every(u=>!mapperSession.sides.spec(u).bystander||!u.hostile)
   },target.id))
+  if(rear){
+    assert.deepEqual(await after.evaluate(landing,target.id),placed)
+    pass('Rear landing and prepared model after cold restart',placed)
+  }
   pass('Cold restart, same ticket, corpse and XP')
 },entry,true)
