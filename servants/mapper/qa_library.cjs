@@ -39,5 +39,10 @@ require('./checks.cjs').boot(async({p,assert,pass})=>{
   await click('#recoverRooms')
   await p.selectOption('#sourceList','@Flights')
   assert(await item.isVisible())
+  // Check direct access without hovering over intervening rows.
+  await item.click({modifiers:['Shift']})
+  await p.waitForSelector('#contextImage')
+  await click('#closeSource')
+  assert.equal(await p.locator('#sourceList').inputValue(),'@Flights')
   pass('Source search, legacy and new PIDs, context, original art, part isolation and persistent collections')
 },'?references=1')

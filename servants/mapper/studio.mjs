@@ -411,7 +411,7 @@ export function workspace(api){
       '<p>Place whole rooms on the floor grid. Ctrl-click to edit an individual part.</p>'+
       (!local?'<a href="?references=1" target="_blank" rel="noopener">Open a yard with installed survey art</a>':
         !recovered?btn('recoverRooms',reading?'Reading floors…':'Recover original assemblies'):
-        '<p>Original floors · '+sources.length+' verified groups · original facing only</p>'+
+        '<p>Original floors · '+sources.length+' verified groups · source facing only. Shift-click a group to inspect.</p>'+
         recovered.rowTools())+
       '<p id="groupNote" aria-live="polite"></p></article>'+
       '<article><div class="line"><h3>Assemblies</h3><span class="tag">'+sets.length+' patterns</span></div><input type="search" id="patternQ" placeholder="Room, material or object" aria-label="Find assemblies"><div id="prefabs">'+
@@ -429,6 +429,8 @@ export function workspace(api){
     else $('patternQ').oninput=e=>search(e.target.value)
     on('newRoom',customRoom);on('capture',saveTemplate);on('checkWorld',report)
     on('boundary',()=>begin({type:'boundary',hint:'Mark a convex boundary · Enter closes · Backspace removes last'}))
+    const visible=new Set(),pendingTiles=new Set()
+    const wanted=b=>b.isConnected&&!b.hidden&&visible.has(b)
     async function paint(button){
       const a=setsByID.get(button.dataset.setId),{id}=a
       const target=button.firstElementChild
@@ -436,9 +438,9 @@ export function workspace(api){
       let tile=pictures.get(id)?.stamp===stamp&&pictures.get(id).tile
       if(!tile){
         const d=a.study?await recovered.resolve(a.study):a
-        if(!button.isConnected||button.hidden)return
+        if(!wanted(button))return
         await kit.prepare(parts(d,kit.reg))
-        if(!button.isConnected)return
+        if(!wanted(button))return
         tile=document.createElement('canvas')
         tile.width=200;tile.height=136
         miniature(d,tile)
@@ -449,23 +451,56 @@ export function workspace(api){
       target.getContext('2d').drawImage(tile,0,0)
     }
     const setsByID=new Map(sets.map(a=>[a.id,a]))
+    // Rapid scrolling must not fan out into dozens of pending floor
+    // reads. Discard departed rows before decoding or allocating a canvas.
+    let running=0,scheduled=false
+    function request(){
+      if(!scheduled&&running<2&&pendingTiles.size){
+        scheduled=true
+        requestAnimationFrame(drain)
+      }
+    }
+    function drain(){
+      scheduled=false
+      for(const b of pendingTiles){
+        pendingTiles.delete(b)
+        if(!wanted(b))continue
+        running++
+        paint(b).catch(e=>{
+          if(!wanted(b))return
+          b.title=e.message
+          b.lastElementChild.textContent='Unavailable · '+setsByID.get(b.dataset.setId).name
+        }).finally(()=>{running--;request()})
+        break
+      }
+      request()
+    }
     observer=new IntersectionObserver(records=>{
       for(const {target,isIntersecting} of records){
-        if(isIntersecting)paint(target).catch(e=>{
-          target.title=e.message
-          target.lastElementChild.textContent='Unavailable · '+setsByID.get(target.dataset.setId).name
-        })
-        else target.firstElementChild.width=target.firstElementChild.height=0
+        if(isIntersecting){
+          visible.add(target)
+          pendingTiles.add(target)
+        }else{
+          visible.delete(target)
+          pendingTiles.delete(target)
+          target.firstElementChild.width=target.firstElementChild.height=0
+        }
       }
-    },{rootMargin:'160px'})
+      request()
+    },{rootMargin:'60px'})
     buttons.forEach((button,i)=>{
       const d=sets[i],s=d.study
       if(s){
         button.title=s.site.toUpperCase()+' · level '+s.level+' · '+s.count+' parts · '+s.support
         button.onfocus=button.onmouseenter=()=>recovered.choose(s)
       }
-      button.onclick=async()=>{
+      button.onclick=async event=>{
         try{
+          if(s&&event.shiftKey){
+            recovered.choose(s)
+            await recovered.context(api,s)
+            return
+          }
           const actual=s?await recovered.resolve(s):d
           if(!button.isConnected)return
           if(s){recovered.choose(s);recovered.used(s)}

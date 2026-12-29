@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
+import {fittingNotes} from './fitting-check.mjs'
 import * as W from './world.mjs'
 import * as B from './construction.mjs'
 import {shelf,recover,selectSource} from './recovered.mjs'
@@ -40,6 +41,10 @@ for(const s of [...list].sort((a,b)=>a.site.localeCompare(b.site))){
   assert.equal(new Set(m.objects.map(o=>o.id)).size,s.count*2)
   const clone=W.decode(W.encode(m,reg),reg)
   assert.deepEqual(clone,m)
+  const intact=fittingNotes(m,reg,[d]).filter(n=>n.physical)
+  assert.equal(intact.length,0,s.id)
+  const broken={...m,objects:m.objects.slice(1)}
+  assert(fittingNotes(broken,reg,[d]).some(n=>n.physical&&n.text.includes('incomplete')),s.id)
   const scene=W.compile(m,reg)
   assert(scene.start)
   assert.equal(scene.roofCells.size,2*d.floor.length,s.id)

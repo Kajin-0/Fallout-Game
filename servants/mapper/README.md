@@ -2,6 +2,10 @@
 
 **[M01 · Local survey workflow](survey/README.md)** covers the private geography import, source comparison, editable 2274 project and separate save shelves. Use `M01` for the campaign, `Edit-M01` for its maps and `Survey` for isolated inspections.
 
+**[Recover a source layout](BUILDING-PLACES.md#recovering-a-complete-set)** in Build → Recover original assemblies. The local survey kit is required. In a plain map follow the survey yard link to work in a separate draft. Search by town, function, ID, FRM, PID, level, `paired` or `fallback`. In Assets, try `evidence-a` through `evidence-d` or `evidence-x` for native items. A combines records with contextual review, B is qualified, C needs manual review, D is unresolved and X is damaged. Search by ID to see the clipped collector.
+
+Shift-click a card for the source scene, part selector, original art and named collections. Hover or focus to mark a favorite. Click a card and then the map to place the whole group. Ctrl+D duplicates, Ctrl-drag edits one part, Ctrl+Shift+G separates it and Ctrl+G groups a selection. Use **Capture** in a local project to save an independent variant. Ctrl+S saves in the browser. Reopen and press F5. Only captured project patterns use the 256 slots. Combine larger structures from adjacent units, checking shared walls and keeping each definition within 500 objects. Facing follows the supplied view. The original-art toggle is for comparison.
+
 **[F05 · Four towns](frontier/FOUR-TOWNS.md)** opens the revised settlement project. Choose **Open → F05 · Four towns** or use `/mapper/?edit=f05`. Play the campaign at `/mapper/frontier.html?f05=1`. Both use separate storage from the earlier layout.
 
 Open the editor at `/mapper/` on the local server. **Open → The Northern Frontier** loads the connected regional documents. **F4** opens the [regional desk](AUTHORING.md#regional-desk). **Open → Latchwater** composes a three-map agricultural example. To play the regional game from intake go to `/mapper/frontier.html`. The map editor and disposable F5 session keep their own work separate from that journey.

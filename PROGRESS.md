@@ -3,6 +3,15 @@
 Updated 2026-12-29 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+**LD03 · Source library, pending visual review.** The [local survey shelf](servants/mapper/BUILDING-PLACES.md#recovering-a-complete-set)
+now resolves 197 distinct layouts from 63 sites across three elevation indices. Eight came from LD02. The total includes
+15 independent buildings, 11 attached rooms, 12 structural sets and one open enclosure. The other 158 are
+functional arrangements. The 3,325 parts include 35 doors. There are 692 floor pins. The 33 regional
+collections complement seven existing shelves. All 7,438 registrations were indexed. Identity remains
+qualified for most, including 22 earlier unresolved single-frame mappings. The stock overlay corrects
+152 fittings in 63 authored locations. No additional remaster, multi-level blueprint or transfer of live
+state. Use the local kit tests in the linked guide before adding examples. Manual review remains with the User.
+
 **LD02 · Fittings and source assemblies.** The [local Build shelf](servants/mapper/BUILDING-PLACES.md#recovering-a-complete-set)
 reads eight fixed-view assemblies from five installed survey floors. The editor keeps the parts separate,
 strips scripts and inventory, checks backing and joins, and isolates the survey yard draft.

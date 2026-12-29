@@ -73,7 +73,7 @@ export function library(reg){
       .map(o=>describe(o,reg,map)).sort((a,b)=>a.anchor.y-b.anchor.y)
     const pieces=[...new Set(visible.map(e=>e.p.id))]
     await kit.prepare(pieces)
-    api.show(s.name,'<p>'+esc(s.origin)+' · '+esc(s.site.toUpperCase())+' · L'+s.level+' · pin '+s.pins[0]+
+    api.show(s.name,'<p>Verified layout · '+esc(s.origin)+' · '+esc(s.site.toUpperCase())+(s.signature==null?' · L'+s.level:'')+' · pin '+s.pins[0]+
       ' · '+d.objects.length+' parts · '+d.floor.length+' floor pins</p><p>'+esc(s.support)+
       '</p><canvas id="contextImage" width="800" height="450" style="width:100%;background:#423d34"></canvas>'+
       row(btn('isolateParts','Isolate'),btn('sourceFinish','Original art'),btn('closeSource','Close'))+
@@ -124,13 +124,13 @@ export function library(reg){
     on('closeSource',close)
     paint()
   }
-  return {sets,bind,resolve,used,choose,rowTools,loaded:()=>[...cache.values()]}
+  return {sets,bind,context,resolve,used,choose,rowTools,loaded:()=>[...cache.values()]}
 }
 
 export function terms(a,reg){
   const s=a.study
   return [a.id,a.name,a.family,s.site,s.support,'verified original',...(s.pieces||[]).map(k=>{
     const p=reg.get(k)
-    return [k,p?.label,p?.projectArt,p?.registration||p?.extra?'remastered':'',...p?.tags||[]].join(' ')
+    return [k,p?.label,p?.projectArt,p?.registration||p?.extra?'remastered paired':'fallback',...p?.tags||[]].join(' ')
   })].join(' ').toLowerCase()
 }
