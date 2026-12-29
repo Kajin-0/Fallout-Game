@@ -229,6 +229,7 @@ const yardDog = (() => {
     const [coat,ground]=pose?.layers||native(clip,key,d.dir);
     const draw=([u,v,w,h,ox,oy],k)=>combatPages.blit(ctx,pose?.page||sheet,u,v,w,h,x-ox*k,y-oy*k,w*k,h*k);
     list.push({y,actor:d.roadDog?d:undefined,draw:()=>{
+      if(d.roadDog&&!reduced&&window.roadModels?.draw(d,'bite',0,scale()/dogAtlas.ppm,x,y,ctx,state.combat.action))return;
       if(d.roadDog&&window.sheetCast?.uses(d)&&sheetCast.draw(d,x,y,ctx))return;
       const k=scale()/dogAtlas.ppm;
       if(d.dead&&pose?.pose==='Back'&&window.fieldMotion?.den){

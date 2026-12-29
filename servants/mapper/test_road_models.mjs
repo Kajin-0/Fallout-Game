@@ -1,0 +1,53 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {roadPages,contactKey} from './road_models.mjs'
+
+const dog={skin:'Dog',roadDog:true}
+const atk={attacker:dog,kind:'npcPunch',t:.32,wind:.32,span:.58}
+const bank={
+  actor:104,order:'NE E SE SW W NW',pages:['bite'],
+  clips:{bite:{block:5,contact:5,unit:1,keys:Array.from({length:11},(_,i)=>
+    Array.from({length:6},(_,d)=>[[0,i*10,d*10,9,9,5,7],[0,111,0,5,5,1,2]]))}}
+}
+const image={naturalWidth:120,naturalHeight:70}
+test('road bite follows the real windup and direction and paints its own shadow once',async()=>{
+  const pages=roadPages({Dog:bank},async()=>image)
+  const out=[],g={drawImage:(...args)=>out.push(args)}
+  const draw=()=>pages.draw(dog,'bite',0,1,50,50,g,atk)
+  const enter=await pages.prepare([dog])
+  assert.equal(draw(),false)
+  enter()
+  for (let d=0;d<6;d++) {
+    dog.dir=d
+    assert.ok(draw())
+    assert.equal(out.length,2)
+    assert.equal(out.shift()[1],111)
+    assert.deepEqual(out.shift().slice(1,7),[50,d*10,9,9,45,43])
+  }
+  const leave=await pages.prepare([])
+  assert.ok(draw())
+  leave()
+  assert.equal(draw(),false)
+  assert.equal(pages.stats().bytes,0)
+  for(const wind of [.03,.26,.4]){
+    assert.deepEqual([0,wind-.001,wind,atk.span].map(t=>contactKey({...atk,t,wind},11,5)),[0,4,5,10])
+  }
+})
+test('no remap across actors, incomplete directions, missing pages or other actions',async()=>{
+  let requests=0
+  const crew=[{skin:'Dog'},{skin:'FireGecko'},{skin:'GoldenGecko'}]
+  const a=roadPages({Dog:bank},async()=>{requests++;return image})
+  ;(await a.prepare(crew))()
+  assert.equal(requests,0)
+  ;(await a.prepare([dog]))()
+  for(const t of crew)assert.equal(a.draw(t,'bite',0,1,0,0,null,{...atk,attacker:t}),false)
+  assert.equal(a.draw(dog,'bite',0,1,0,0,null,{...atk,kind:'npcMove'}),false)
+  for(const def of [null,{...bank,actor:105},{...bank,order:'reversed'},bank]){
+    const p=roadPages({Dog:def},async()=>{throw Error('missing')})
+    ;(await p.prepare([dog]))()
+    assert.equal(p.stats().pages,0)
+  }
+  const bad=roadPages({Dog:bank},async()=>({...image,naturalHeight:58}))
+  ;(await bad.prepare([dog]))()
+  assert.equal(bad.stats().pages,0)
+})

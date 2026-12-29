@@ -686,7 +686,11 @@
   async function enterRegion(zone,blob,initial=false,escape) {
     const old=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID];
     const crew=zone.mapper.scene.map.actors||[];
-    let landed;
+    let landed, commitModels;
+    if(window.roadModels||crew.some(t=>t.skin==='Gecko'||t.roadDog)){
+      if(!window.roadModels)window.roadModels=(await import('./road_models.mjs')).roadPages();
+      commitModels=await window.roadModels.prepare(crew);
+    }
     const {originalRoster}=await import('./original_roster.mjs');
     if(window.sheetCast||crew.some(t=>Object.hasOwn(originalRoster,t.skin))){
       if(!window.sheetCast){
@@ -765,6 +769,7 @@
     if(initial&&!window.mapperSession?.options.restore&&!campaign)state.history=[];
     window.mapperSession?.arrive(zone);
     landed?.();
+    commitModels?.();
     if(!initial && old?.id!==zone.id)window.Travellers?.witness('arrival');
     if(appearances.size&&visible()!==arriving)window.refreshZoneMarkers();
     await window.mapperBanks?.ensure(state,crew,true);
