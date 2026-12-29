@@ -60,3 +60,31 @@ produce **candidates only**. Inspect all edges, nearby joints and contact
 in the original scene. Only approved hashes can pass apply_review.py with
 the exact original mask at triple resolution. Run `python -m unittest`
 here and `node servants/mapper/test-frame-fit.mjs KIT` from the root.
+
+### AR03 reviewed walls and tables
+
+Use a fresh disposable private stage with current merged runtime modules and
+installation checksums. Apply AR01 and finish frame calibration first. Retain
+the unoverlaid donor for later calibration. Never edit a live build or feed
+reviewed paint back into frame fitting. From the private AR03/return-gemini
+directory, with STAGE an absolute path and REPO the merged checkout, run
+
+```sh
+set -eu
+for module in servants/mapper/render.mjs servants/mapper/survey/finishes.mjs
+do
+  cmp "$REPO/$module" "$STAGE/$module"
+done
+bindings=$(mktemp)
+"$HOME/numpy_venv/bin/python" -B "$REPO/servants/tools/map_sheets/stage_review.py" \
+  ../release aligned approved.json "$STAGE" > "$bindings"
+cmp applied-full.json "$bindings"
+(cd "$STAGE" && ./WorldMapper --verify)
+```
+
+Require the reviewed 44 survey bindings and 22 editor brushes. Stop and
+recheck source pins and rendered hashes on mismatch. Discard the disposable
+stage if verification fails. Keep all inputs, output art and receipts private.
+The partial braced and scrap composites retain their previous editor paint.
+Exact matching survey sections can still use the reviewed images. Preserve
+the original-art toggle and test both render paths after staging.
