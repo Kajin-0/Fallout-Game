@@ -105,3 +105,7 @@ Prioritize missing classic actions, visible errors and meaningful gameplay conse
 If two attempts or 20 minutes on a minor refinement produce no perceptible improvement, move on. Preserve time for real regressions, correctness and release checks. A time budget is a ceiling. Stop when useful authorized work is complete.
 
 At handoff, name the reference, the visible change, what stayed unchanged, the in-game verification and any uncertainty. Separate shipped changes from studies. Keep the last faithful version whenever a candidate fails this comparison.
+
+## Protected production inputs
+
+Exclude the entire `ProtectedAssets` tree, accepted production masters wherever stored, and directories marked `DO-NOT-DELETE.md` from cleanup, pruning, archive rotation and regeneration. Never change their permissions or write through links. Verify the supplied checksums before using independent working copies. Open model copies with automatic script execution disabled. Only retire individually verified disposable outputs from the current task. See [staging safeguards](servants/tools/updates/README.md#cleanup).

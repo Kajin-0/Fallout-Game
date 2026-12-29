@@ -2,9 +2,12 @@
 import argparse
 import json
 from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from stage_guard import retire_link, writable
 import re
 import shutil
-import sys
 from PIL import Image
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'animation'))
@@ -93,6 +96,7 @@ def register(folder,out,actor,keys):
 
 
 def stage(dest,combat,folder,actors,extras,styles=None,animals=None,workwear=None,*,private=None):
+    writable(dest)
     source=Path('servants').resolve()
     out=dest/'servants'
     if dest.exists():raise FileExistsError(dest)
@@ -101,7 +105,7 @@ def stage(dest,combat,folder,actors,extras,styles=None,animals=None,workwear=Non
     # The view created by assemble has a single temporary engine link.
     # Replace that link with an isolated directory before any injection.
     assert (out/'engine').is_symlink() and (out/'engine').resolve()==source/'engine'
-    (out/'engine').unlink()
+    retire_link(out, out/'engine')
     (out/'engine').mkdir()
     for src in (source/'engine').iterdir():
         if src.name=='male.js' or (styles and src.name=='identity-data.js'):continue

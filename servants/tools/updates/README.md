@@ -80,3 +80,9 @@ inventory. The packed source is limited to the reviewed runtime changes,
 including the civic files. If a later release changes a source path, reconcile
 the overlays before accepting that release as an input. Verify installation,
 repeat installation, rollback and the actual game after a cold restart.
+
+## Cleanup
+
+Keep the whole `ProtectedAssets` tree, all accepted production masters and any tree marked by `DO-NOT-DELETE.md` outside deletion, replacement, archiving and regeneration. Preserve rollback files, source archives, other installations and active work. Verify source checksums read-only and create independent outputs. Use `stage_guard.writable` before creating generated views and `retire_link` for obsolete temporary page links. Never walk a common ancestor for pruning. After verification record the owned scratch paths and evidence for each retirement. The guard covers path aliases. It cannot infer who owns an unmarked file.
+
+Run `python -m unittest discover -s servants/tools -p test_stage_guard.py` from the project root.

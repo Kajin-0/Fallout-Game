@@ -8,6 +8,10 @@ from collections import defaultdict
 from hashlib import sha256
 from itertools import combinations
 from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from stage_guard import retire_link, writable
 import io
 import json
 import math
@@ -185,7 +189,7 @@ def registry(text):
 
 def compact(dest):
     """Finish a fresh create_view build. Never rewrite any linked source."""
-    folder = dest/'servants'
+    folder = writable(dest)/'servants'
     info, runtime = dest/'build.json', folder/'engine/male.js'
     for p in (info, runtime):
         require(p == p.resolve() and p.stat().st_nlink == 1, 'Expected a fresh stage')
@@ -223,4 +227,4 @@ def compact(dest):
     runtime.write_text(code)
     info.write_text(json.dumps(record, indent=1)+'\n')
     for key in removed:
-        (folder/key).unlink()  # Drop only staging links created by this build.
+        retire_link(folder, folder/key)  # Drop only staging links created by this build.

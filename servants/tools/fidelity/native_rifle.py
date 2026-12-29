@@ -6,6 +6,10 @@ No write may follow a stage symlink back to the original installation.
 """
 from hashlib import sha256
 from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from stage_guard import retire_link, writable
 import json
 import math
 import os
@@ -33,7 +37,7 @@ def links(source,view):
     run=view/'art/run'
     if not run.is_symlink() or run.resolve()!=root:
         raise ValueError('Expected a fresh, isolated run directory')
-    run.unlink()
+    retire_link(view, run)
     run.mkdir()
     for f in root.iterdir():(run/f.name).symlink_to(f)
 
@@ -174,18 +178,18 @@ def install(source,view,bank,result,cache):
         p=view/name
         if (not p.is_symlink() or p.resolve()!=source/name or digest(p)!=rec['before'] or
             digest(dest/name)!=rec['after']):raise ValueError('Different native page')
-        p.unlink()
+        retire_link(view, p)
         p.symlink_to(dest/name)
         result['overlays'][name]=rec
     frames=view/'engine/frames.js'
     if not frames.is_symlink() or frames.resolve()!=source/'engine/frames.js':
         raise ValueError('Expected a new frame registry')
-    frames.unlink()
+    retire_link(view, frames)
     frames.symlink_to(dest/'frames.js')
     for key,item in entries.items():
         file=item['src']
         if not (view/file).is_symlink():raise ValueError('Only retire a staging link')
-        (view/file).unlink()
+        retire_link(view, (view/file))
         del result['takes'][file]
         rows[key]={'native':True}
     result['native_rifle']=audit
