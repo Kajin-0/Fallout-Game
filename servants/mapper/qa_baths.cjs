@@ -48,7 +48,10 @@ boot(async ctx=>{
     await f.waitForFunction(()=>!modal.classList.contains('opening2274'))
     const panel=f.locator('#modal.dialogue.interaction .th-stage')
     assert.equal(await panel.locator('.choices').count(),1)
-    assert.match(await panel.locator('.th-npc').innerText(),/Lost and found/)
+    const description=panel.locator('.th-npc')
+    assert.match(await description.innerText(),/Lost and found.*Nuka-Cola/s)
+    assert(await description.evaluate(el=>el.scrollHeight<=el.clientHeight+1),
+      'Show the stored item with the description before the first choice')
     assert.equal(await panel.locator('video').count(),0)
     assert(await panel.locator('.th-barter').isDisabled())
   }

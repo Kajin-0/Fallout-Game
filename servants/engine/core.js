@@ -198,7 +198,8 @@ function mountDialogue2274(name, choices, {thId, thMedia, npcText, interaction, 
     const source = pane.querySelector('.interaction-copy');
     const title = document.createElement('strong');
     title.innerHTML = name;
-    npcBox.append(title, document.createElement('br'), ...source.childNodes);
+    npcBox.append(title);
+    if (source.hasChildNodes()) npcBox.append(' — ', ...source.childNodes);
     drawDialogueWorld2274(focus);
   } else if (thId) npcBox.textContent = npcText;
   else {
@@ -222,7 +223,7 @@ function mountDialogue2274(name, choices, {thId, thMedia, npcText, interaction, 
     clearTimeout(noteTimer);
     noteTimer = setTimeout(() => { noteEl.hidden = true; }, 2200);
   };
-  const transcript = [...(replyHistory2274 || []), name + ' — ' + npcBox.innerText];
+  const transcript = [...(replyHistory2274 || []), interaction ? npcBox.innerText : name + ' — ' + npcBox.innerText];
   stage.transcript = transcript;
   const review = stage.querySelector('.th-review');
   review.title = 'Review (R)';
