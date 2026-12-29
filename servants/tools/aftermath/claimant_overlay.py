@@ -1,0 +1,78 @@
+"""Apply claimant source changes to a separate private C01 installation copy."""
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import zlib
+
+ROOT = Path(__file__).resolve().parents[3]
+BASE = '2d4f248d4f758638232d5f5f8c9209866c009829'
+CAST = 'servants/tools/aftermath/cast.js'
+PACK = 'servants/engine/male.js'
+APP = ('servants/engine/core.js', 'servants/engine/modules.js',
+       'servants/mapper/frontier/bridge.mjs', PACK)
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def original(path):
+    return subprocess.check_output(['git', '-C', ROOT, 'show', BASE + ':' + path])
+
+
+def store(path, data):
+    if path.read_bytes() == data:
+        return
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+        tmp.write(data)
+    os.chmod(tmp.name, 0o644)
+    os.replace(tmp.name, path)
+
+
+def overlay(source, stage):
+    if source.resolve() == stage.resolve():
+        raise ValueError('Use a separate disposable installation')
+    def read(root):
+        return {s[66:]: s[:64] for s in (root / 'SHA256SUMS').read_text().splitlines()}
+
+    inv, installed = read(source), read(stage)
+    edits = {}
+    for path in APP:
+        if not (stage / path).resolve().is_relative_to(stage.resolve()):
+            raise ValueError(path)
+        before = source / path
+        code = before.read_bytes()
+        if digest(code) != inv[path] or digest((stage / path).read_bytes()) != installed[path]:
+            raise ValueError('Unexpected installed file: ' + path)
+        base = original(path)
+        public = (ROOT / path).read_bytes()
+        if public != base:
+            if code == base:
+                code = public
+            else:
+                with tempfile.NamedTemporaryFile() as tmp:
+                    tmp.write(base)
+                    tmp.flush()
+                    code = subprocess.check_output(['git', 'merge-file', '-p', before, tmp.name, ROOT / path])
+        if path == PACK:
+            anchor = original(CAST).strip()
+            if code.count(anchor) != 1:
+                raise ValueError('Expected a single matching packed A04 cast')
+            code = code.replace(anchor, (ROOT / CAST).read_bytes().strip())
+        installed[path] = digest(code)
+        edits[path] = code
+    edits['SHA256SUMS'] = ''.join(f'{h}  {path}\n' for path, h in sorted(installed.items())).encode()
+    for path, data in edits.items():
+        store(stage / path, data)
+        print(digest(data), len(data), len(zlib.compress(data, 9)), path)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('source', type=Path)
+    parser.add_argument('stage', type=Path)
+    args = parser.parse_args()
+    overlay(args.source, args.stage)

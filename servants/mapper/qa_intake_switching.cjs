@@ -38,7 +38,23 @@ boot(async({p,pass,assert})=>{
   await verb('Back')
   await d.pick(/^Create Custom/)
   assert(await p.locator('#notice').isHidden())
-  assert(await d.f.locator('.cr-ed-sex.soon').isDisabled())
+  const female=d.f.locator('[data-ccsex=female]')
+  if(await d.ev(()=>!!window.castMotion?.keys('VaultFemale').length)){
+    const male=await figure(),views=new Set()
+    for(let i=0;i<3;i++){
+      await female.click()
+      assert.equal(await female.getAttribute('aria-pressed'),'true')
+      for(let j=0;j<6;j++){
+        views.add(await figure())
+        await press('#cc22-canvas')
+      }
+      await press('[data-ccsex=male]')
+      assert.equal(await figure(),male)
+    }
+    assert.equal(views.size,6)
+    assert(!views.has(male))
+    pass('Six native female angles and repeat switches without stale portraits')
+  }else assert(await female.isDisabled())
   const roster=new Set()
   for(let i=0;i<5;i++){
     const facing=new Set()

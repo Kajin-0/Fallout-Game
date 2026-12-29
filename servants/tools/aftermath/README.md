@@ -66,3 +66,16 @@ It checks actual normal-mode canvas draws for Rico and Vex after fresh character
 creation and travel, then separately samples all 96 walking cells on actor copies.
 The default standing page is a single pose in each direction. Neither the test
 nor the installation implies every equipment-yard animation is a story action.
+
+### Vault 13 claimant
+
+Use a separate staged installation made from the approved private C01 base.
+Run `check_claimant.py INSTALL A03 A04` with the native bake records and
+Pillow available. This checks the blue suit, including alpha, six directions,
+shadow pivots, hand and muzzle receipts. Keep its output private.
+Run `python3 claimant_overlay.py INSTALL STAGE` from this directory in
+the source checkout. It preserves the packed runtime and refreshes the
+inventory. Run the staged WorldMapper verification and
+`qa_intake_switching.cjs` on its campaign URL.
+The profile stores sex. A missing value keeps the legacy male appearance.
+The workwear resident and primitive actor are separate registrations.

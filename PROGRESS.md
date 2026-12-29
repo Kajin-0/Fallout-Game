@@ -4,6 +4,10 @@ Updated 2026-12-28 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
+**A05 · Vault 13 identity.** The creator, field, character sheet, inventory and
+restore path share the dossier. The female issue suit reuses registered cast
+pages independently of practice mode. See [private rebuild checks](servants/tools/aftermath/README.md).
+
 **VC01-P02E · Opening playability.** The normal campaign prepares the neighboring cast and Stacks floor, hands off checked street grids only with matching door states or rebuilt masks, and keeps patrol buttons out of actor data. Free movement follows the current hex edge. The intake preview reads the full approved pose independently of cache timing. Reset restores the current draft's starting values. Female residents remain distinct from playable issue-suit options.
 
 Check from `servants/mapper` with `node test-arrivals.mjs`, `node survey/test-projection.mjs "$KIT"` and the private M01 application using `node qa_intake_switching.cjs "$URL"` and `node ../tools/aftermath/qa_live_stacks.cjs "$URL"`. Use the installed Mapper URL, private kit and GATE_M01_TEST=1. Compare fresh profiles without recording and measure exit clicks separately from the longest frame gap. Keep the P02D data and private animation overlays. This pass ships no player update.

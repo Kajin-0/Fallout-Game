@@ -40,7 +40,7 @@ function registeredCast(data){
     images.set(take,img);
     pixels+=take.size[0]*take.size[1];
     while(pixels>104857600&&images.size>1){
-     const old=[...images.keys()].find(page=>!pinned.has(page));
+     const old=[...images.keys()].find(page=>!pinned.has(page)&&page!==issueIdle);
      if(!old)break;
      pixels-=old.size[0]*old.size[1];images.delete(old);
     }
@@ -284,10 +284,41 @@ function registeredCast(data){
   }
   return cell(s,f+'/Idle',0,d);
  }
- // Only the isolated exercise page can select a different player body.
- // No story character, save slot, armor or sex flag is reassigned.
+ // The installed blue suit is a different rig from the workwear resident.
+ // Never infer a player from an NPC skin, the practice picker or a head.
+ const issue='VaultFemale',issueIdle=bank(issue)?.['free/Idle'];
+ const claimantReady=()=>images.has(issueIdle);
+ const intake=()=>load(issueIdle);
  function current(){
-  return selected&&window.practiceIsolated===true&&state&&!state.armor&&!Appearance.clean(state.appearance)?selected:'';
+  if(selected&&window.practiceIsolated===true&&state&&!state.armor&&!Appearance.clean(state.appearance))return selected;
+  // The sealed powered chassis supplies its own complete six-way rig.
+  return issueIdle&&femaleClaimant(state?.profile)&&state.armor!=='power'?issue:'';
+ }
+ function beginClaimant(){
+  lastHand=undefined;
+  return hand(maleMotion.held());
+ }
+ async function resumeClaimant(saved){
+  if(!issueIdle||!femaleClaimant(saved.profile))return;
+  await intake();
+  if(!claimantReady())throw Error('Missing Vault 13 female issue suit.');
+  lastHand=undefined;
+ }
+ function preview(g,row,x,y,h){
+  const frame=cell(issue,'free/Idle',0,row);
+  if(!frame)return;
+  const [sx,sy,w,height,ox,oy,p]=frame.layers[0],z=ppm(issue,h)/p;
+  g.drawImage(frame.page,sx,sy,w,height,x-ox*z,y-oy*z,w*z,height*z);
+ }
+ // The record also drives Style's isolated clip preview. No combat clock
+ // or live weapon state is needed to turn the character on paper.
+ function record(g,row,index,x,y,h){
+  const actor=current();if(actor!==issue)return;
+  const [key,first]=index>=52?['Hit2',52]:index>=46?['Hit1',46]:index>=38?['Dodge',38]:
+   index>=19?['Kick',19]:index>=9?['Punch',9]:index?['Walk',1]:['Idle',0];
+  if(!index)preview(g,row,x,y,h);
+  else paint(g,actor,cell(actor,'free/'+key,index-first,row)||cell(actor,'free/Idle',0,row),x,y,h,false);
+  return true;
  }
  async function select(actor,id){
   if(!window.practiceIsolated||!own(actor))throw Error('Unavailable cast');
@@ -351,6 +382,9 @@ function registeredCast(data){
   if(plain>=9&&plain<19)return marked(s,'free/Punch',a.t,a.wind,a.span,
     s==='VaultFemale'||s==='Vault13Female'?3:4,d);
   if(plain>=19&&plain<35)return marked(s,'free/Kick',a.t,a.wind,a.span,7,d);
+  // A heavy weapon has no running take. Keep its own moving grip
+  // instead of borrowing the empty-handed running sheet.
+  if(name==='free/Run'&&f!=='free')name=f+'/Run';
   if(name.endsWith('/Run')&&b[name]){
    return direction(s,name,i,d);
   }
@@ -370,7 +404,7 @@ function registeredCast(data){
    }
    if(b[name])return direction(s,name,i,d);
   }
-  return cell(s,b[f+'/Idle']?f+'/Idle':'free/Idle',0,d);
+  return cell(s,b[baseline(f)]?baseline(f):'free/Idle',0,d);
  }
  const ppm=(actor,h)=>153*castHeight(actor==='VaultFemale'?'Vault13Female':actor,h)/284;
  function paint(g,actor,frame,x,y,h,shadow=true){
@@ -386,7 +420,7 @@ function registeredCast(data){
   if(!a?.contact||a.result?.fumble||a.kind!=='pistol'||typeof raw!=='string')return;
   const [name,j]=raw.split(':');
   const c=humanFrames.Vault[name]?.[Number(j)]?.[frame.d];
-  const point=frame.point,scale=ppm(selected,h);
+  const point=frame.point,scale=ppm(current(),h);
   g.save();
   if(point&&Number.isFinite(c?.[7])&&Number.isFinite(c[8])){
    g.translate(point[0]*scale-c[7]*h/232.5,point[1]*scale-c[8]*h/232.5);
@@ -403,9 +437,9 @@ function registeredCast(data){
  }
  function hero(g,skin,d,raw,x,y,h,plain){
   const s=current();
-  if(!s||skin!=='Vault')return;
+  if(!s)return;
   hand(gate18?.next||maleMotion.held());
-  const frame=locate(s,raw,plain,d)||cell(s,'free/Idle',0,d);
+  const frame=locate(s,raw,plain,d)||cell(s,baseline(family(maleMotion.held())),0,d)||cell(s,'free/Idle',0,d);
   if(!frame)return;
   const b=state.combat;
   const rest=raw==='body/Supine:0'||raw==='body/Pool:0';
@@ -479,6 +513,6 @@ function registeredCast(data){
   const wanted=names||(['smg10','combatShotgun','huntingRifle'].includes(id)?['Ripped','Explode','Chunk']:['Chunk']);
   return Promise.all(wanted.map(name=>load(bank(s)['body/'+name])));
  }
- return {select,current,hand,hero,point,fallen,anticipate,inventory,shelter,travel,fleeing,flight,dress,city,resident,intervention,released,
+ return {select,current,intake,claimantReady,beginClaimant,resumeClaimant,preview,record,hand,hero,point,fallen,anticipate,inventory,shelter,travel,fleeing,flight,dress,city,resident,intervention,released,
   lookup:cell,prepare:warm,keys:s=>Object.keys(bank(s)||{}),usage:()=>({pages:images.size,pixels,failed:bad.size})};
 }
