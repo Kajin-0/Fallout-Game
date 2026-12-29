@@ -74,7 +74,7 @@ function breakers({yard,pad,rows,wing,move,run,add,remove}){
   run('turn',8,17,'split-corral split-corral')
   run('weld',-2,16,'scrap')
   run('weld-end',0,16,'rust braced')
-  add('vise','tool-bench',-1,16.8)
+  add('vise','low-table',-1,16.8)
   move('iron',-.5,18)
   remove('sheet fan-duct heat tyre tire')
 }

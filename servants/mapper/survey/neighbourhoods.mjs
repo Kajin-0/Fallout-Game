@@ -43,6 +43,15 @@ function meter({parts,pad,rows,yard,wing,remove,move,run}){
   move('bath-second',-3,5.85)
   move('bath-waste',-3.6,6.6)
   run('screen',-2.3,5,'rust rust','bath')
+  // Keep the inlet, floor run and its two collision prints. Replace the
+  // unsupported duct bridge with floor machinery on either side of the tap.
+  remove('cooling-brace-0 cooling-brace-1 cooling-head cooling-bar')
+  for(const [id,proto] of [['column-0','bound-storage-tank'],['column-1','rotary-pump']]){
+    const part=parts.get(id)
+    delete part.behind
+    Object.assign(part,{proto,scale:1,foot:part.foot.map(r=>Math.round(r*part.scale)),bundle:'feed-station'})
+  }
+  Object.assign(parts.get('cooling-valve'),{x:1066,y:497,offset:[0,-146],depth:60,bundle:'feed-station'})
   // Covered dispatch recess facing the cart, away from pedestrians.
   wing('freight',13,7,2,4,'rib','plates')
   run('dock-stop',13,7,'scrap','freight')
@@ -101,7 +110,7 @@ function harp({pad,rows,yard,surface,wing,remove,move,run,add}){
   add('exam-light','iron-examination-lamp',12.55,6.9,{group:'care'})
   run('cot-screen',10.2,5,'boards-end boards-end','care')
   move('care-files',12.23,8.15)
-  move('care-aid',8.05,9.85)
+  remove('care-aid')
   move('bench',11.3,11.5)
   // A common back court at the pump. The right-hand cookhouse extends
   // into the lane. Keep the wood supply and both sleeping approaches clear.
@@ -189,14 +198,42 @@ function lookout({pad,run,remove}){
 }
 
 const plans={...wards,...works,meter,harp,minutes,dressings,school,lookout}
+// Only incidental pieces, addressed by page and placement, never by art
+// across the world. Do not remove any saved, conditional or inspectable part.
+const loose={
+  meter:'red-cold full',
+  harp:'ports wind care-duct return flat',
+  school:'first-lamp salt-lamp kid-lamp first-cold salt-cold first-bin salt-bin kid-bin clock-0 clock-1 clock-2',
+  dressings:'flue-dent-2-1 face-dent',
+  minutes:'breather-0 breather-2',
+  return:'gauge visor wagon',
+  breakers:'glass-duct acid-duct rim-duct',
+  apron:'flue-drum-3-3 breather-0 breather-2',
+  hall:'relief-drain trailer brass tools trip-signal',
+  sector:'inner-seal heat emitter',
+  assignments:'flue-night-2-1',
+  gardens:'wash-heat wash-vent glaze-vent signal-vent parcel-vent first-vent flue-over-1-2',
+  lab:'wash-sink flue-staff-1-2 flue-control-3-1',
+  service:'spare-parts'
+}
+
 const former=new WeakMap()
 export const beforeStreets=m=>former.get(m)||m
 export function neighbourhood(m,reg){
   if(m.survey)return m
   m=fitStations(m,reg)
-  if(!Object.hasOwn(plans,m.id))return m
+  const plan=Object.hasOwn(plans,m.id)&&plans[m.id]
+  const retired=Object.hasOwn(loose,m.id)&&loose[m.id]
+  if(!plan&&!retired)return m
   const b=streetPlan(m,reg)
-  plans[m.id](b)
+  if(plan)plan(b)
+  if(retired){
+    for(const id of retired.split(' ')){
+      const o=b.parts.get(id)
+      if(o.counter||o.detail||o.landmark||o.trigger)throw Error('Bound fitting '+id)
+    }
+    b.remove(retired)
+  }
   if(!m.district)former.set(b.m,m)
   return b.m
 }

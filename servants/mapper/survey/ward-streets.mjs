@@ -16,7 +16,7 @@ function intake({pad,rows,run,remove,move,add}){
   run('effects',0,-1,'boards-end')
   run('hold',2.9,1,'link-u')
   run('clerk-back',1,9.65,'safety-u')
-  run('clerk-end',4,8.65,'split-corral')
+  // The rail ends at the files. Keep the clerk side clear of cross timbers.
   move('register-file',3.5,9.1)
   // The injured arrival and the worker at issue must be visible from
   // the apron. A low back to the waiting seats leaves that view open.
@@ -45,6 +45,7 @@ function annex({pad,run,move}){
   run('files',3.85,0,'rust rust')
   run('pay-window',4.15,2.9,'safety-u')
   run('pump-wing',8,6,'safety-u')
+  move('board',10.182,4.445)
   move('waiting',2.3,5.5)
   move('service-rack',9.45,8.47)
 }
@@ -82,8 +83,9 @@ function stacks({pad,rows,wing,move,run,remove,surface,add}){
   run('supply',14,12,'scrap','eight')
   run('supply-end',16,12,'braced rust','eight')
   run('supply-stop',14,15,'scrap','eight',true)
-  move('eight-stock',14.98,12.52)
-  move('eight-work',14.86,14.14)
+  move('eight-rack',9.93,11.59)
+  move('eight-stock',14.898,12.637)
+  move('eight-work',14.844,13.984)
   move('eight-bench',13.8,14.42)
   move('repairs',12.94,11.56).group='eight'
   // Covered wood store and washing stoop. Roof ownership is local to
@@ -96,7 +98,7 @@ function stacks({pad,rows,wing,move,run,remove,surface,add}){
   run('fuel',-5,12,'rail rail')
   pad(-5,12,3,3,'tread')
   move('hearth-fuel',-3.6,12.6)
-  remove('refuse stock-can brush')
+  remove('refuse stock-can brush shared-table')
   wing('drying',7,12,2,4,'corrugation','tiled')
   run('dry-return',7,12,'scrap','drying')
   add('dry-post','timber-post',7,16,{group:'drying'})
@@ -115,7 +117,8 @@ function allocation({yard,pad,run,wing,remove}){
   run('worker-yard',-5,13,'rail rail')
   remove('flue-office-1-1')
 }
-function terrace({pad,run,wing,remove}){
+function terrace({pad,run,wing,remove,move}){
+  move('wash-mend',-9.857,23.988)
   // Public street with recessed doorsteps. Resident paths continue
   // behind the terrace rather than through private rooms.
   pad(-3,7,5,2,'pavers')
