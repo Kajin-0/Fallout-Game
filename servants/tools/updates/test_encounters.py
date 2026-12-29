@@ -9,18 +9,19 @@ from complete import ROOT, SUMS, digest, inventory, require
 from encounters import TITLE, history
 
 
-def exercise(base, first, second, receipt, survey, package, scratch):
-    tc.TITLE = TITLE
+def exercise(base, first, second, receipt, survey, package, scratch, *, title=TITLE, versions=None):
+    tc.TITLE = title
     require(not scratch.is_relative_to(ROOT), 'Use a new private output directory')
     scratch.mkdir()
-    _, versions = history(base, first, second, receipt, survey)
+    if versions is None:
+        _, versions = history(base, first, second, receipt, survey)
     require(all(not f.is_symlink() for f in base.rglob('*')), 'Linked release source')
 
     def install(folder, initial, retain=False):
         # Hard link the immutable files only. Every possible write target,
         # including every negative test file, gets an independent inode.
         tc.extract(package, folder)
-        payload = folder / TITLE / 'Payload'
+        payload = folder / title / 'Payload'
         paths = {p.relative_to(payload).as_posix() for p in payload.rglob('*') if p.is_file()}
         target = inventory((payload / SUMS).read_bytes())
         target[SUMS] = digest((payload / SUMS).read_bytes())
@@ -49,12 +50,12 @@ def exercise(base, first, second, receipt, survey, package, scratch):
             tc.run(folder, message='Unrecognized file', success=False)
             require(extra.read_bytes() == b'local', 'Addition overwritten')
             extra.unlink()
-            require(not (folder / TITLE / 'Backup').exists(), 'Preflight wrote a backup')
+            require(not (folder / title / 'Backup').exists(), 'Preflight wrote a backup')
             before = tc.snapshot(folder, paths)
         tc.run(folder, message='Install verified')
         final = tc.snapshot(folder, paths)
         require(all(s and s[0] == target[k] for k, s in final.items()), 'Incomplete update')
-        tc.check_manifest(folder / TITLE / 'Backup', before, final)
+        tc.check_manifest(folder / title / 'Backup', before, final)
         tc.run(folder, message='Already current')
         require(tc.snapshot(folder, paths) == final, 'Repeat wrote a file')
         tc.run(folder, 'Rollback', message='Rollback verified')

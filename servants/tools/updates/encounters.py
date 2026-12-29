@@ -134,11 +134,16 @@ def build(base, first, second, receipt, survey, directory):
     rev = git('rev-parse', 'HEAD')
     git('merge-base', '--is-ancestor', ROAD, rev)
     delta = overlay(survey, versions['VC01-P02D'], rev)
+    emit(verifiers, versions, delta, rev, directory)
+
+
+def emit(verifiers, versions, delta, rev, directory, title=TITLE, extra=''):
+    require(not directory.is_relative_to(ROOT), "Use a private output directory")
     rows = inventory(delta[SUMS])
     paths = sorted(delta.keys() - {SUMS}) + [SUMS]
     payload = {p: digest(delta[p]) for p in paths}
     plan = dict(target=payload[SUMS], verifiers=verifiers, states=[], payload=payload)
-    for name, data in [*versions.items(), (TITLE, delta)]:
+    for name, data in [*versions.items(), (title, delta)]:
         hashes = inventory(data[SUMS])
         hashes[SUMS] = digest(data[SUMS])
         require(all(hashes.get(f) == rows[f] or f in payload for f in rows), name)
@@ -147,7 +152,7 @@ def build(base, first, second, receipt, survey, directory):
         plan['states'].append(dict(name=name, inventory=hashes[SUMS], changes=changes))
         print(name, hashes[SUMS], len(changes))
     template = (HERE / 'Update.ps1').read_text()
-    engine = dos(template.replace('VC01-P02B Complete', TITLE).replace('VC01 rollback', 'C01 rollback')
+    engine = dos(template.replace('VC01-P02B Complete', title).replace('VC01 rollback', title.split('-')[0] + ' rollback')
                  .replace('@@PLAN@@', json.dumps(plan, indent=2)))
     files = {'Payload/' + p: data for p, data in delta.items()}
     files['Update.ps1'] = engine
@@ -156,19 +161,19 @@ def build(base, first, second, receipt, survey, directory):
     instructions = (HERE / 'Instructions.txt').read_text()
     steps = instructions[instructions.index('1. Close'):instructions.index('Corrected M01 and P02A')]
     files['Instructions.txt'] = dos(
-        'C01 Creatures | Offline Windows update for corrected M01\n\n'
+        f"{title.replace('-', ' ')} | Offline Windows update for corrected M01\n\n"
         'Includes VC01-P02A through P02E, Annex, Charter, interface updates and C01.\n'
-        'Use this update alone. Do not run older patches afterward.\n\n' +
-        steps.replace('VC01-P02B-Complete', TITLE) +
+        + extra + 'Use this update alone. Do not run older patches afterward.\n\n' +
+        steps.replace('VC01-P02B-Complete', title) +
         'Supported starting versions include corrected M01, P02A, P02B with or\n'
         'without Annex, P02C, P02D, P02E and C01-Complete. Keep the older folder.\nUse a save from before this update if you roll back.\n\n' +
         instructions[instructions.index('To undo this update'):])
-    files['Version.txt'] = dos(f"{TITLE}\nApplication {rev}\nBase {BASE}\nInventory SHA256 {plan['target']}\n")
+    files['Version.txt'] = dos(f"{title}\nApplication {rev}\nBase {BASE}\nInventory SHA256 {plan['target']}\n")
     files['Checksums.txt'] = dos(''.join(f'{digest(files[f])}  {f}\n' for f in sorted(files)))
-    out = directory / (TITLE + '.zip')
+    out = directory / (title + '.zip')
     with zipfile.ZipFile(out, 'x') as z:
         for name, data in sorted(files.items()):
-            item = zipfile.ZipInfo(TITLE + '/' + name, (2026, 12, 29, 0, 0, 0))
+            item = zipfile.ZipInfo(title + '/' + name, (2026, 12, 29, 0, 0, 0))
             item.external_attr = 0o100644 << 16
             z.writestr(item, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=7)
     print(out.name, out.stat().st_size, digest(out.read_bytes()))
