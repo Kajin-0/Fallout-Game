@@ -71,3 +71,32 @@ retireRange(v,state,a.map);assert(v.deaths[who])
 retireRange(v,state,'yard')
 assert.deepEqual([v,state.npcCombat,state.drops],[{regions:{yard:{}},deaths:{},seen:{}},{other:{}},[]])
 console.log({variants:variants.length,summons,stops,ledger:JSON.stringify(r).length})
+
+// Halt a real ticket just before contact. Approach from free bearings,
+// including tiny changes of heading. Neither elapsed minutes nor the
+// frozen call are reset by the diversion.
+const E=await import('./frontier/explore.mjs')
+const S={story:{act1Outcome:'scandal'},clockMin:510,caps:100}
+const R=newRoad(227403)
+docket(R,S)
+const issued=E.ticket(root.routes,R,S,'gecko','foot',trips.deal)
+const frozen=structuredClone(issued.calls[0])
+assert.equal(frozen.family,'convoy')
+const tick=n=>{S.clockMin+=n}
+E.advance(root,R,S,frozen.due-9,tick,65)
+E.halt(root.routes,R)
+assert.equal(R.survey.hooks[0].id,frozen.id)
+const goal=[root.routes.sites.gecko.x,root.routes.sites.gecko.y]
+for(let i=0;i<9;i++){
+  E.launchWalk(root.routes,R,S,goal,'gecko')
+  E.advance(root,R,S,1,tick,65)
+  if(i<8)assert(!currentCall(R))
+}
+const reached=currentCall(R)
+assert.deepEqual(reached,{...frozen,state:'warned',due:1})
+assert.equal(S.clockMin,510+frozen.due)
+assert(!R.survey.hooks.length)
+reached.state='past'
+E.advance(root,R,S,R.trip.minutes,tick,65)
+assert(!currentCall(R))
+console.log('PASS interrupted ticket and eight course changes preserved the first stamp')

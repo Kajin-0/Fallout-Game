@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {newRoad} from './frontier/records.mjs'
 import {docket} from './frontier/almanac.mjs'
 import {book} from './frontier/roads.mjs'
-import {roadCard,registerTraffic} from './frontier/range.mjs'
+import {roadCard,registerTraffic,families} from './frontier/range.mjs'
 import {deal} from './frontier/deck.mjs'
 const dir=process.argv[2],file=readdirSync(dir).find(f=>/^charter-[a-f0-9]{64}\.json$/.test(f))
 const root=JSON.parse(readFileSync(dir+'/'+file))
@@ -14,7 +14,7 @@ const mobs=new Map(deck.map(c=>[c.id,root.maps.find(m=>m.id===c.map).actors.filt
 const live=!process.argv.includes('--legacy')
 if(live)registerTraffic(routes)
 const groups={},first={},visits={}
-const fresh=()=>({legs:0,minutes:0,risk:0,opportunities:0,danger:0,opposition:0,optional:0,compulsoryEntry:0,armed:0,xp:0,caps:0,quietRun:0,maxQuiet:0})
+const fresh=()=>({legs:0,minutes:0,risk:0,opportunities:0,danger:0,opposition:0,direct:0,crossfire:0,requiredDirect:0,optional:0,compulsoryEntry:0,armed:0,xp:0,caps:0,quietRun:0,maxQuiet:0})
 for(const e of routes.links)for(const reverse of [false,true])for(const night of [false,true])for(const depleted of [false,true])for(const scout of [false,true])for(let i=0;i<500;i++){
   const seed=227400+i,s={story:{act1Outcome:'scandal'},caps:200,clockMin:night?1260:510}
   const r=newRoad(seed)
@@ -37,10 +37,19 @@ for(const e of routes.links)for(const reverse of [false,true])for(const night of
     if(!c){g.maxQuiet=Math.max(g.maxQuiet,++g.quietRun);continue}
     g.quietRun=0;g.opportunities++
     if(card?.danger)g.danger++
-    if(actors.length)g.opposition++
+    if(actors.length){
+      g.opposition++
+      if(card.cast?.some(([a])=>a.opposed))g.crossfire++
+      else{g.direct++;if(!c.bypass)g.requiredDirect++}
+    }
     if(c.bypass)g.optional++
     else g.compulsoryEntry++
     for(const a of actors){g.armed+=+!!a.weapon;g.xp+=a.xp||0;g.caps+=a.caps||0}
   }
+}
+if(live){
+  const offered=new Set(Object.keys(first).map(k=>k.split('/').slice(-2).join('/')))
+  assert.equal(families.length,24)
+  for(const f of families)for(const v of f.variants)assert(offered.has(f.id+'/'+v.variant),v.id)
 }
 console.log(JSON.stringify({total:deck.length,ordinary:deck.filter(x=>!x.cross).length,groups,visits,first}))

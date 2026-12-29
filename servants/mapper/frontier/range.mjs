@@ -261,7 +261,7 @@ family('dig','Under the casing','pipeline alkali ridge',
   ['desert',[[delver,1019,407],[excavator,806,636],[hatch,704,504],[hatch,1013,548],[sting,1283,491]],rock(958,613)]
 ])
 const patrolman={...guard,name:'Road patrol',profile:'veteran',skin:'Metal',dt:2,dr:10}
-const bushwhacker={...raider,name:'Bushwhacker',weapon:'huntingRifle',profile:'marksman',bag:{huntingRifle:1},load:2}
+const bushwhacker={...raider,name:'Bushwhacker',weapon:'huntingRifle',profile:'marksman',bag:{huntingRifle:1,spear:1},load:2}
 family('roadblock','Who stops whom','range highway coast',
   'A road patrol has walked into a rifle ambush. Shots are crossing the only clear lane.',[
   ['blacktop',[[patrolman,962,533],[rear,837,720],[bushwhacker,1346,406],[hand,1264,722]],stack(1189,616)],

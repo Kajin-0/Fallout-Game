@@ -1882,7 +1882,8 @@ const Rules = (() => {
       return miss();
     }
     const critical = die(rng) <= 5;
-    const low = w ? w.min : attacker?.isRat ? 1 : 3, high = w ? w.max : attacker?.isRat ? 3 : 7;
+    const small=attacker?.isRat||attacker?.young;
+    const low = w ? w.min : small ? 1 : 3, high = w ? w.max : small ? 3 : 7;
     const shots = opts?.shots > 0 ? opts.shots : ((wId === 'smg10' && w?.burst) ? 3 : 1);
     const typedDef = (w?.energy && typeof defenseForType2274 === 'function' && (defense === state || defense?.isNpc || defense?.isFoe || defense?.armor || defense?.resist))
       ? defenseForType2274(defense, w.energy, defense.dt ?? 0, defense.dr ?? 0)
@@ -4523,7 +4524,7 @@ function roadsideAction(e,w,team,sides){
   syncNpcVisual(e);
   if(!w?.capacity)audio.play(rad?'sting':animal?'impact':w?'spearThrust':'punch');
   nextAction(w?.capacity?'npcShoot':'npcPunch',span,{attacker:e,weapon,wind,contact:false,pending,reaction,mark,
-    radSting:rad&&Math.random()<.35});
+    radSting:rad&&!e.young&&Math.random()<.35});
 }
 function roadsideImpact(a){
   const t=a.mark,e=a.attacker,hit=a.pending,w=goods[a.weapon]?.weapon;
@@ -4537,11 +4538,26 @@ function roadsideImpact(a){
     audio.play(a.weapon==='smg10'&&audio.bank?.clips.has(cue.burst)?cue.burst:cue.fire);
   }
   if(hit.fumble==='drop')dropCombatWeapon(e,a.weapon);
+  else if(hit.fumble==='jam'){
+    e.rounds=0;state.combat.enemyAP=0;audio.play('jam');
+    spawnFloat16(e,'JAMMED!','fumble');
+  }else if(hit.fumble==='slip'){
+    state.combat.enemyAP=Math.max(0,state.combat.enemyAP-2);audio.play('fumble');
+  }
   const previous=t.hp;
   t.hp=Math.max(0,t.hp-hit.damage);
   if(hit.damage>0){
     t.hitT=.28;
     window.actorTakes?.noteImpact?.(t,e,a);
+    // Use the ordinary enemy critical thresholds. Store the same
+    // incapacities used when the player aims at a road fighter.
+    if(t.isNpc&&!t.isRat&&!t.isDog&&t.skin!=='Radscorpion'&&t.hp>0&&hit.critical&&
+       !t.arms&&!t.blind&&!t.slow&&hit.damage>=(a.radSting?6:9)&&Math.random()<(a.radSting?.5:.35)){
+      const roll=Math.random();
+      const limb=roll<(a.radSting?.35:.38)?'arms':roll<(a.radSting?.72:.74)?'slow':'blind';
+      t[limb]=true;
+      spawnFloat16(t,limb==='blind'?'BLINDED!':limb==='slow'?'LEG CRIPPLED!':'ARM CRIPPLED!','crit');
+    }
   }
   spawnFloat16(t,hit.hit?hit.damage?'−'+hit.damage:'BLOCK':'MISS',hit.hit?'info':'miss');
   update(e.name+(hit.hit?' hits ':' misses ')+t.name+(hit.hit?' for '+hit.damage+' damage.':'.'));
@@ -5040,7 +5056,7 @@ function makeImpact(a){
   if(mine&&effect==='ko'){spawnFloat16(f,'KNOCKED OUT!','crit');extra+=' '+f.name+' is knocked unconscious!';}
   else if(mine&&effect==='arms'){spawnFloat16(f,'ARM CRIPPLED!','crit');extra+=' Their weapon arm is crippled!';}
   else if(mine&&effect==='blind'){spawnFloat16(f,'BLINDED!','crit');extra+=' They are blinded!';}
-  else if(mine&&effect==='slow'){spawnFloat16(f,'LEG CRIPPLED!','crit');extra+=' Their leg is crippled!';}
+  else if(mine&&effect==='slow'){spawnFloat16(f,'LEG CRIPPLED!','crit');if(!window.mapperSession?.sides)extra+=' Their leg is crippled!';}
   if(a.mode?.burst&&hit.hits)extra+=' '+hit.hits+'/'+a.mode.shots+' hit.';
   // Authentic Fallout 2 Burst-Fire Spray Cone (stray bullets can clip nearby actors in the firing lane!)
   if(mine&&a.mode?.burst&&!hit.fumble&&!a.pending){
@@ -5285,7 +5301,7 @@ function battleTick(dt){
     a.t=marks.find(t=>t>a.t+1e-7&&t<=desired)??desired;
     a.carry=desired-a.t;
   }else if((a.kind==='claw'||a.kind==='sting'||a.kind==='npcShoot'||a.kind==='npcPunch')&&a.pending?.hit&&!a.contact&&
-           a.pending.damage>=state.hp&&a.t<a.wind&&a.t+dt>=a.wind){
+           a.pending.damage>=(a.mark?.hp??state.hp)&&a.t<a.wind&&a.t+dt>=a.wind){
     a.carry=a.t+dt-a.wind;a.t=a.wind;
   }else{
     a.t+=dt;

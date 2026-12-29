@@ -43,6 +43,7 @@ export function residents(session){
       if(!t)continue
       if(session.sides){
         t.band=a.side
+        if(a.young)t.young=true
         if(!session.area.actors[a.id]&&a.load!=null&&t.weapon&&t.rounds!=null)t.rounds=Math.min(a.load,t.rounds)
       }
       if(visit.dismissed[a.id]){Object.assign(t,visit.dismissed[a.id]);delete visit.dismissed[a.id]}

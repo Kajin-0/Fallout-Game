@@ -49,7 +49,7 @@ export function fieldSides(session){
       if(!spec(v))continue
       if(alive(v)&&!v.hostile)provoke(v)
       for(const t of all){
-        if(!able(t)||t.ko||t.stun||t.blind||!near(t,v,10)||!near(t,source,12))continue
+        if(!alive(t)||t.withdrawn&&!spec(t).charge||t.ko||t.stun||t.blind||!near(t,v,10)||!near(t,source,12))continue
         if(spec(t).side===spec(v).side&&t!==v){t.hostile=true;t.watch=false;api.sync(t)}
         else if(rivals(t,v))t.aided=true
       }
@@ -67,7 +67,7 @@ export function fieldSides(session){
     if(!spec(t)||t.hostile||t.dead)return false
     const enemies=roster().filter(u=>rivals(t,u))
     const guarded=spec(t).charge
-    const line=t.withdrawn?'“I’m through. Let me walk.”':enemies.some(able)?
+    const line=t.withdrawn&&!guarded?'“I’m through. Let me walk.”':enemies.some(able)?
       (guarded?'“Get down! They can see us from the road.”':'“Clear my line!”'):
       guarded?(t.aided?'“You kept me off the manifest. They charge double for a body.”':'“I’ll count what’s left when the dust settles.”'):
       enemies.some(u=>u.dead)?'“That’s it. Nobody else needs to die here.”':'“We’re moving on.”'
