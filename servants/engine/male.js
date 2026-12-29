@@ -669,10 +669,10 @@ const maleMotion = (() => {
  }
  function shade(g,skin,row,pose,h){
   if(pose[0]==='@'&&window.actorTakes.native(skin,pose))pose=pose.slice(1);
-  if(pose[0]==='@')return window.actorTakes.draw(g,skin,row,pose,0,0,h,true);
+  if(pose[0]==='@')return window.actorGround2274(g,()=>window.actorTakes.draw(g,skin,row,pose,0,0,h,true));
   const cell=humanLayers[skin]?.shadows[pose]?.[row];
   if(!cell)return false;
-  overlay(g,skin,cell,h);return true;
+  window.actorGround2274(g,()=>overlay(g,skin,cell,h));return true;
  }
  function discharge(g,skin,row,pose,h,a){
   if(!a?.contact||a.result?.fumble)return;

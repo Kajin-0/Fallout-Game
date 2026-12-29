@@ -191,14 +191,21 @@ export function originalCast(profiles,clock,limit=32*1024*1024){
       const image=row.images[page]
       if(!image)continue
       const k=clock.height()/62*(profiles[t.skin].scale||1)*(t.scale||1)
-      return {...f,group:g,sx,sy,w,h,k,left:-ox*k,top:-oy*k,image}
+      return {...f,u,group:g,sx,sy,w,h,k,left:-ox*k,top:-oy*k,image}
     }
   }
   function draw(t,x,y,ctx,pose){
     const f=sample(t,pose)
     if(!f)return false
     const d=((t.dead||t.prone||t.ko||t.downed)?t.downDir:null)??t.dir??2
-    if(globalThis.restoredCast?.draw(t,f.group,f.name,d,f.key,f.k,x,y,ctx))return true
+    if(t.skin==='SuperMutant' && f.group==='Body' && f.name==='Walk' && !t.weapon && !pose){
+      const a=clock.action()
+      if(a?.kind==='npcMove' && a.attacker===t && a.t===0){
+        const start=globalThis.toward(a.to.x-a.from.x,a.to.y-a.from.y)
+        if(globalThis.restoredCast?.draw(t,f.group,f.name,start,f.key,f.k,x,y,ctx))return true
+      }
+    }
+    if(globalThis.restoredCast?.draw(t,f.group,f.name,d,f.key,f.k,x,y,ctx,f.u))return true
     const smooth=ctx.imageSmoothingEnabled
     ctx.imageSmoothingEnabled=false
     ctx.drawImage(f.image,f.sx,f.sy,f.w,f.h,Math.round(x+f.left),Math.round(y+f.top),

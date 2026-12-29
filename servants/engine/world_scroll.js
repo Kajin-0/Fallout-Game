@@ -1167,6 +1167,41 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   const mask=document.createElement('canvas');
   mask.width=mask.height=512;
   const ink=mask.getContext('2d'), outlines=new WeakMap();
+  // The playfield is transparent over the map plate. Insert ground
+  // coverage behind everything painted so far, including foreground props.
+  // Later actors still use the original Y order. Never shade a stencil.
+  window.actorGround2274=function actorGround2274(g,paint){
+    if(g===ink)return;
+    if(g!==ctx)return paint();
+    g.save();
+    try{
+      g.globalCompositeOperation='destination-over';
+      g.shadowColor='transparent';
+      return paint();
+    }finally{g.restore()}
+  };
+  window.actorGround2274.world=g=>g===ctx||g===ink;
+
+  // The normal survey underlay is already one opaque blit. For the
+  // large/fractional viewport fallback the survey painter issues multiple
+  // draws (including a solid base), which must flatten in source-over order.
+  let unflattened;
+  function drawFloor(z){
+    const {width:w,height:h}=ctx.canvas,m=ctx.getTransform();
+    if(m.a===1&&m.d===1&&!m.b&&!m.c&&Number.isInteger(m.e)&&Number.isInteger(m.f)&&w*h<=1920*1152){
+      window.actorGround2274(ctx,()=>z.mapper.underlay(ctx));
+      return;
+    }
+    const canvas=unflattened??=document.createElement('canvas');
+    if(canvas.width!==w)canvas.width=w;
+    if(canvas.height!==h)canvas.height=h;
+    const local=canvas.getContext('2d');
+    local.resetTransform();local.clearRect(0,0,w,h);
+    local.setTransform(m);local.imageSmoothingQuality=ctx.imageSmoothingQuality;
+    z.mapper.underlay(local);
+    window.actorGround2274(ctx,()=>{ctx.resetTransform();ctx.drawImage(canvas,0,0)});
+  }
+
   function relationColor(t){
     if(t.hostile||t.isFoe)return '#ff3029';
     const action=state.combat?.action;
@@ -1283,7 +1318,6 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     window.mapperViewport?.follow();
     ctx.clearRect(0, 0, window.WORLD_W, window.WORLD_H);
     ctx.imageSmoothingQuality = 'medium';
-    z.mapper?.underlay?.(ctx);
     drawExitGrids(z);
     if (typeof drawTraps2274 === 'function') drawTraps2274();
     // A pedestrian outside the footprint must not disappear when the
@@ -1308,7 +1342,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
           const ch = armorSize * (activeComp.scale || 0.90);
           ctx.save();
           ctx.translate(activeComp.x, activeComp.y);
-          ctx.save(); ctx.scale(1, 0.34); glow(0, -4, castHeight(activeComp.skin, ch) * 0.28, '#140b03', 0.68); ctx.restore();
+          ctx.save(); ctx.scale(1, 0.34); window.actorGround2274(ctx,()=>glow(0, -4, castHeight(activeComp.skin, ch) * 0.28, '#140b03', 0.68)); ctx.restore();
           ctx.restore();
           drawHumanCombatant(activeComp, activeComp.x, activeComp.y, ch, false, false);
         }
@@ -1352,7 +1386,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
                 ctx.save();
                 const shift=window.fieldMotion?.displacement(targetRec);
                 ctx.translate(ax+(shift?.[0]||0),ay+(shift?.[1]||0));
-                ctx.save(); ctx.scale(1, 0.34); glow(0, -4, castHeight(a.skin, h) * 0.28, '#140b03', 0.68); ctx.restore();
+                ctx.save(); ctx.scale(1, 0.34); window.actorGround2274(ctx,()=>glow(0, -4, castHeight(a.skin, h) * 0.28, '#140b03', 0.68)); ctx.restore();
                 ctx.restore();
               }
               drawHumanCombatant(targetRec, ax, ay, h, false, false);
@@ -1360,7 +1394,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
             }
             ctx.save();
             ctx.translate(ax, ay);
-            ctx.save(); ctx.scale(1, 0.34); glow(0, -4, castHeight(a.skin, h) * 0.28, '#140b03', 0.68); ctx.restore();
+            ctx.save(); ctx.scale(1, 0.34); window.actorGround2274(ctx,()=>glow(0, -4, castHeight(a.skin, h) * 0.28, '#140b03', 0.68)); ctx.restore();
             ctx.restore();
             const id = Appearance.clean(a.appearance);
             const skin = a.skin || 'Peasant';
@@ -1373,6 +1407,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     else drawables.sort((a, b) => a.y - b.y);
     for (const d of drawables) d.draw();
 
+    // Survey maps have an opaque live floor instead of a CSS plate.
+    // Composite the flattened floor last, behind the shadow plane.
+    if(z.mapper?.underlay)drawFloor(z);
     roofCursor(z);
     z.mapper?.overlay?.(ctx,player);
     drawOutlines(z);

@@ -1,7 +1,9 @@
+import {joinedPage,paintJoined,releaseJoined} from './actor_layers.mjs'
 // A page changes only the painted surface. Pose selection and registration
 // for aiming, movement and damage stay with the installed native strip.
 import {weaponClass} from './sheets.mjs'
 const installed = /* private restored clips */ null
+import {channel,exposure} from './walk109.mjs'
 const ids = {SuperMutant:109,Ghoul:105,Deathclaw:100,Brahmin:102}
 const key = (skin,group,name) => skin+'/'+group+'/'+name
 const sequences = new Set(['Shot','Shot2','Shot3','Launch','Burst','Flame'])
@@ -21,6 +23,7 @@ function valid(row,image) {
 }
 
 export function restoredCast(banks=installed, load=decode, budget=64*1024*1024) {
+  const walk109=channel(banks?.SuperMutant?.find(r=>r.block===1)?.walk)
   let active = new Map()
   const warm = new Map()
   async function prepare(crew) {
@@ -33,6 +36,7 @@ export function restoredCast(banks=installed, load=decode, budget=64*1024*1024) 
       if (t.bag?.spear) groups.add('Spear')
       want.set(t.skin,groups)
     }
+    const prepareWalk=walk109.prepare(want.has('SuperMutant'))
     const todo=[], incomplete=new Set()
     for (const [skin,groups] of want) {
       for (const row of banks?.[skin] || []) {
@@ -51,16 +55,17 @@ export function restoredCast(banks=installed, load=decode, budget=64*1024*1024) 
         try {
           const image = await load(row.page)
           if (!valid(row,image)) throw Error('Invalid page')
-          next.set(id,{row,image})
+          next.set(id,{row,image:joinedPage(image)})
         } catch {
           if (sequences.has(row.name)) incomplete.add(skin+'/'+row.group)
         }
       }
     }
-    await Promise.all([worker(),worker(),worker()])
+    const [landWalk]=await Promise.all([prepareWalk,worker(),worker(),worker()])
     for (const group of incomplete) for (const name of sequences) next.delete(group+'/'+name)
     // The caller owns the landing. A failed trip never mutates active pins.
     return () => {
+      landWalk()
       active=next
       for (const [id,item] of active) {
         warm.delete(id)
@@ -69,18 +74,21 @@ export function restoredCast(banks=installed, load=decode, budget=64*1024*1024) 
       let room=budget
       for (const [id,{row}] of [...warm].reverse()) {
         const size=row.width*row.height*4
-        if (!active.has(id) && size>room) warm.delete(id)
+        if (!active.has(id) && size>room) { releaseJoined(warm.get(id).image); warm.delete(id) }
         else room-=size
       }
     }
   }
-  function draw(t,group,name,dir,i,scale,x,y,g) {
+  function draw(t,group,name,dir,i,scale,x,y,g,phase) {
+    if(t.skin==='SuperMutant'&&group==='Body'&&name==='Walk'&&!t.weapon&&
+       walk109.draw(t,dir,scale,x,y,g))return true
     const action=active.get(key(t.skin,group,name))
+    if(action?.row.times)i=exposure(action.row,phase,i)
     const frame=action?.row.frames[dir]?.[i]
     if (!frame) return false
     const [u,v,w,h,ox,oy]=frame, k=scale/2
-    g.drawImage(action.image,u,v,w,h,Math.round(x-ox*k),Math.round(y-oy*k),w*k,h*k)
+    paintJoined(g,action.image,u,v,w,h,Math.round(x-ox*k),Math.round(y-oy*k),w*k,h*k)
     return true
   }
-  return {prepare,draw,active:()=>[...active.keys()]}
+  return {prepare,draw,walk109,active:()=>[...active.keys()]}
 }

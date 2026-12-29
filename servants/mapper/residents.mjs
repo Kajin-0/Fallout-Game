@@ -63,6 +63,8 @@ export function residents(session){
     t.y=step.from.y+(step.to.y-step.from.y)*progress
     t.moved=true
     t.cell=progress<.5?step.from:step.to
+    if(t.skin==='SuperMutant'&&!t.weapon)api.sampleWalk109?.(t,step,progress,
+      Math.hypot((step.to.x-step.from.x)/84,(step.to.y-step.from.y)*Math.sqrt(.75)/32))
     t.movingPose=progress===0||progress===1?0:1+Math.min(7,Math.floor(progress*8))
     api.sync(t)
   }

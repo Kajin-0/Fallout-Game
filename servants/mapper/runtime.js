@@ -674,6 +674,7 @@
       cover:(a,b)=>window.coverAC2274(a,b),
       say:(t,line)=>{if(!window.unseenActor(t))spawnFloat16(t,line,'bark')},
       draw:()=>renderScene16(), sync:syncNpcVisual,
+      sampleWalk109:(...args)=>window.restoredCast?.walk109?.move(...args),
       refresh:()=>{window.rebuildZoneGrid(ACTIVE_ZONE_ID);window.refreshZoneMarkers();renderScene16()}
     });
     if(session){

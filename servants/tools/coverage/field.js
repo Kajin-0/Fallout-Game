@@ -375,7 +375,7 @@ function fieldClips(data){
   const result=layersAt(take,i,d,t);
   if(!result)return;
   const {page,layers:[body,shadow]}=result;
-  if(g===ctx)draw(g,page,shadow,x,y,k*2);
+  if(g===ctx)window.actorGround2274(g,()=>draw(g,page,shadow,x,y,k*2));
   draw(g,page,body,x,y,k);
   return {key:i,pose:t.terminalPose??t.death?.terminalPose,d};
  }
@@ -383,7 +383,9 @@ function fieldClips(data){
   const result=layersAt(take,i,d,owner);
   if(!result)return false;
   const {page:image,layers:pair}=result;
-  for(const cell of [pair[1],pair[0]])draw(g,image,cell,Math.round(x),Math.round(y),h*170/310/cell[6]);
+  const paint=cell=>draw(g,image,cell,Math.round(x),Math.round(y),h*170/310/cell[6]);
+  window.actorGround2274(g,()=>paint(pair[1]));
+  paint(pair[0]);
   return true;
  }
  // Player deaths in the other suits have an existing short defeat clock.
