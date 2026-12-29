@@ -21,6 +21,10 @@ from stage_guard import writable
 TITLE = 'A08-Restored'
 BASE = '5dec348663c7917fc17e7a90d4a9f9df213ee278'
 PRIOR = 'e58bde1c32c1dafe08732aa69a013c8495606b98c85287c8a56b69e27eb54813'
+WARD = '4b069965eea5db9567c447c9b0a4aff6fca047e0'
+WARD_SUMS = 'b9ca11f788b67acff7644e6d2417ce1d15289cad33acc3c161bc42e0545212b2'
+WARD_FILES = {'servants/mapper/'+name+'.mjs' for name in
+              ('editor','district-palettes','survey/civic','survey/intake','survey/workplaces')}
 HOOK = 'servants/mapper/restored.mjs'
 FILES = {HOOK,'servants/mapper/runtime.js','servants/mapper/sheets.mjs','servants/engine/rat.js'}
 IDS = {'Deathclaw':100,'Brahmin':102,'SuperMutant':109,'Ghoul':105}
@@ -73,19 +77,41 @@ def pages(base,folder,selected,data):
     return json.dumps(banks,separators=(',',':')).encode()
 
 
+def ward(base):
+    # Reproduce the published stock ward from the earlier M01 overlay.
+    before=(base/SUMS).read_bytes()
+    require(digest(before)==PRIOR,'Unexpected prior road inventory')
+    rows=inventory(before)
+    files={}
+    for name in sorted(WARD_FILES):
+        if name in rows:
+            require(digest(source(BASE,name))==rows[name]==digest((base/name).read_bytes()),name)
+        else:
+            require(not (base/name).exists(),name)
+        files[name]=source(WARD,name)
+        rows[name]=digest(files[name])
+    files[SUMS]=sums(rows)
+    require(digest(files[SUMS])==WARD_SUMS,'Unexpected stock ward inventory')
+    return files
+
+
 def changes(rev,base,folder):
     git('merge-base','--is-ancestor',BASE,rev)
     diff=git('diff','--name-only',BASE,rev,'--','servants/engine','servants/mapper','servants/data')
     changed={p for p in diff.splitlines() if p.endswith(('.js','.mjs')) and
              not Path(p).name.startswith(('test_','test-'))}
-    require(changed==FILES,'Review runtime changes '+str(changed^FILES))
+    git('merge-base','--is-ancestor',WARD,rev)
+    require(changed==FILES|WARD_FILES,'Review runtime changes '+str(changed^(FILES|WARD_FILES)))
     before=(base/SUMS).read_bytes()
     require(digest(before)==PRIOR,'Expected the A08 road recovery installation')
     rows=inventory(before)
-    data={}
+    data=ward(base)
+    del data[SUMS]
+    for name in data:
+        require(source(rev,name)==data[name],'Reconcile stock ward '+name)
     approvals=json.loads((folder/'selection.json').read_bytes())
     manifest=pages(base,folder,approvals,data)
-    require(not rows.keys() & data.keys(),'Unexpected previous modeled pages')
+    require(not rows.keys() & (data.keys()-WARD_FILES),'Unexpected previous modeled pages')
     for f in sorted(FILES):
         new=source(rev,f)
         if f==HOOK:
@@ -129,6 +155,7 @@ def main():
     verifiers,versions=states(old,recent,INPUTS+extra)
     versions[DETECTION_TITLE]=build({n:r for n,r in versions.items() if n not in dict(extra)},a.issue,DETECTION)
     versions['VC02']={**versions['Normal-Rest'],**city(a.rest)}
+    versions['LD01']={**versions['A08-Road-Recovery'],**ward(a.previous)}
     archive=out/(TITLE+'.zip')
     def installers():
         from test_encounters import exercise
@@ -139,7 +166,7 @@ def main():
     if not a.check:
         require(not archive.exists(),'Use a fresh private directory')
         emit(verifiers,versions,delta,rev,out,TITLE,
-             'Includes prior city and road updates, private sound and normal female rest.\n')
+             'Includes the stock ward, prior city and road updates, private sound and normal female rest.\n')
     if a.check or a.qualify:
         prefix=TITLE+'/Payload/'
         with zipfile.ZipFile(archive) as z:
