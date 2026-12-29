@@ -1,3 +1,4 @@
+import {geckoLines} from './gecko-lines.mjs'
 // The previous project remains available for checking an incoming save.
 // It is not a second mutable world. Editor documents stay self-contained.
 import {dressStock} from './stock-fittings.mjs'
@@ -54,7 +55,7 @@ export function edition(stock,reg,patch,document){
     for(const site of Object.values(patch.stops||{}))visited.add(site.map)
     for(const id of visited)for(const e of byId.get(id)?.exits||[])visited.add(e.to)
     for(const id of extensions)ensure(visited.has(id),'Unconnected passage '+id)
-    root=validate({...stock,maps,routes,m01:1},reg)
+    root=validate({...stock,dialogues:geckoLines(stock.dialogues),maps,routes,m01:1},reg)
   }
   ensure(root.m01===1&&root.id===stock.id&&root.charter===1,'Open the matching campaign in World Mapper.')
   baseline.set(root,stock)

@@ -79,3 +79,35 @@ for(const m of pages){
   }
 }
 console.log({pages:pages.length,links,placed,sets,members,targets})
+
+// Exercise the final installed choices rather than a second campaign stub.
+import {fixture} from '../civic_driver.mjs'
+for(const cut of [true,false])for(const sold of [true,false]){
+  const c=fixture(root,{bag:{wrench:1},caps:0,here:'harp'})
+  const bid=c.select('g-darius','Do I get a chair')
+  assert.match(c.current('g-darius',bid).text,/Reno VIP pass/)
+  if(sold)c.choose('g-darius','Sign.',bid)
+  else c.choose('g-darius','people living',bid)
+  assert.equal(c.s.caps,sold?1200:0)
+  assert.equal(c.v.tokens.reno||0,sold?1:0)
+  assert(!c.current('g-tess').text.includes('rented boots'))
+  c.move('sector')
+  c.select('g-remote','Take the watch')
+  if(cut)c.select('g-valve','Pass my wrench')
+  c.select('g-valve','Wipe')
+  c.select('g-emergency','Turn red')
+  c.move('harp')
+  assert.equal(c.current('g-tess').text.includes('rented boots'),cut)
+  assert(!c.offered('g-darius','Sign.'))
+  assert.equal(c.s.story.gecko_leased_saved,false)
+}
+for(const dead of [[],['g-mort'],['g-mina']]){
+  const c=fixture(root,{here:'sector',dead,companion:{id:'g-mort'}})
+  c.select('g-remote','Take the watch')
+  const text=c.current('g-valve',c.select('g-valve','Wipe')).text
+  assert.equal(text.includes('Mina Cho'),!dead.includes('g-mina'))
+  c.select('g-emergency','Wheel it')
+  assert.equal(c.offered('g-brass','Send occupied'),!dead.includes('g-mort'))
+  assert.equal(c.current('g-line').text.includes('Mina'),!dead.includes('g-mina'))
+}
+console.log('PASS installed offer, floor, crew, absent speaker and relay checks')

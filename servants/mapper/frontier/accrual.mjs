@@ -22,7 +22,7 @@ export function settlementFacts(app,session){
   }
   if(v.here!=='sector'&&['free','sold'].includes(f['g-leased']))f['g-departed']=true
   f['g-bedded']=f['g-title']==='empty'&&r.sweeps?.housing?.state!=='evacuated'
-  f['g-mort-able']=among('g-mort',s)&&f['g-title']!=='empty'&&f['g-leased']!=='sold'
+  f['g-mort-able']=among('g-mort',s)&&!v.deaths['g-mort']&&f['g-title']!=='empty'&&f['g-leased']!=='sold'
   f['g-medical']=!s.story?.marshAlienated&&!!(s.story?.act1Outcome==='reformist'||s.story?.tomaSaved)&&
     !Object.values(s.npcCombat||{}).some(a=>['drTroy','councilorMarsh','chamberMarsh','troy','marsh'].includes(a.id)&&a.dead)
   if(v.here==='white'&&f['work-gecko']&&!f['g-letter']&&
