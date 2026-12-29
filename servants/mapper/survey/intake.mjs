@@ -40,7 +40,7 @@ function receiving(b,reg,move){
   b.wall('loading',-4,-1,'u',['tin',mark('salvage-2','lattice','mailSlot'),
     mark('salvage-3','staff-door-u','stoop')])
   b.wall('west',-4,-1,'v',[mark('eave-1','rust','hinges'),'braced','rust'])
-  b.wall('wire',0,-1,'u',['scrap',mark('mesh-5','link-u','coil'),'link-u'])
+  b.wall('wire',0,-1,'u',['scrap',['link-u',{...wire,id:'mesh-5',detail:'coil'}],['link-u',wire]])
   b.wall('turn',4,-1,'v',[mark('gap-1','link-v','wicket'),'link-v','link-v'],wire)
   for(let i=0;i<4;i++)for(let j=-1;j<1;j++)
     b.on('store-'+i+'-'+(j+1),'metal-roof',i,j,{group:'loading'})
@@ -444,7 +444,7 @@ export function serviceWard(m,reg){
     b.wall('service-wall',8,0,'v',['plating-v'])
     b.wall('service-rail',6,6.5,'v',['safety-v'],wire)
     b.put('waiting','hall-bench',636,690,low)
-    b.put('filing','files',847,251,low)
+    b.put('filing','files',583,281,low)
   }
   const banks=m.district==='processingGate'?['worn-pack-road','tread','crack']:
     m.district==='stacksTenements'?['worn-pack-road','faded-pack-road','tread','settled','grit']:[]

@@ -1,6 +1,7 @@
 // Stock campaign only. Keep the survey document, historical positions and
 // authored editor exports independent of the 2274 uses of these rooms.
 import {citySurvey} from './surfaces.mjs'
+import {light} from '../frontier/fixtures.mjs'
 
 export function civicPage(page,reg){
   if(!citySurvey(page))return page
@@ -82,7 +83,9 @@ export function fitRoom(map){
       for(let u=0;u<11;u++)for(let v=0;v<9;v++)
         terrain[u+','+v]=u<7?'green':u===7?'diamond-cast':v<2?'plates':'steel-line'
       mount('at-hatch',262,369,94,{scale:1.22})
-      mount('see-tube-light',907,213,114,{scale:.71})
+      mount('see-angle',827,316,0)
+      mount('see-tube-light',513,290,128,{scale:.71,depth:55,...light(.5,150)})
+      mount('at-console',649,288,22,{depth:68})
       mount('see-belly',986,197,73)
       mount('see-grill',1258,307,58)
       break
