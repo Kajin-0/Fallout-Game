@@ -77,16 +77,17 @@ do
 done
 bindings=$(mktemp)
 "$HOME/numpy_venv/bin/python" -B "$REPO/servants/tools/map_sheets/stage_review.py" \
-  ../release aligned approved.json "$STAGE" > "$bindings"
-cmp applied-full.json "$bindings"
+  ../release aligned seam/approved.json "$STAGE" > "$bindings"
+cmp seam/applied-full.json "$bindings"
 (cd "$STAGE" && ./WorldMapper --verify)
 ```
 
-Require the reviewed 44 survey bindings and 22 editor brushes. Stop and
+Require the reviewed 44 survey bindings and 24 editor brushes. Stop and
 recheck source pins and rendered hashes on mismatch. Discard the disposable
 stage if verification fails. Keep all inputs, output art and receipts private.
-The partial braced and scrap composites retain their previous editor paint.
-Exact matching survey sections can still use the reviewed images. Preserve
+For partial strips on scrap and braced, the reviewed plan blends only the
+interior join over 32 and 20 editor pixels respectively. Survey sections
+retain the full remaster. Keep these edge settings with the pinned hashes. Preserve
 the original-art toggle and test both render paths after staging.
 
 ### Placement contacts

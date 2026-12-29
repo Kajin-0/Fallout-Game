@@ -4,12 +4,12 @@ import io
 import json
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops
 from apply_review import digest, replace
 from frame_fit import validate_candidate
 
 
-def paint_alias(original, parts):
+def paint_alias(original, parts, edge=None):
     """Invert normalized sheet-to-frame registrations onto a shared editor image."""
     w, h = original.size
     result = original.copy()
@@ -18,7 +18,20 @@ def paint_alias(original, parts):
             raise ValueError('Invalid sheet mapping')
         x, y = round(-left*w/width), round(-top*h/height)
         tile = image.resize((round(w/width), round(h/height)), Image.Resampling.LANCZOS)
-        result.paste(tile, (x, y), tile.getchannel('A'))
+        mask = tile.getchannel('A')
+        if edge:
+            # Partial wall strips share only one interior edge with older paint.
+            side, span = edge
+            if (len(parts) != 1 or side not in ('left', 'right')
+                    or not 2 <= span <= tile.width):
+                raise ValueError('Invalid interior edge')
+            ramp = Image.new('L', (tile.width, 1))
+            for i in range(tile.width):
+                distance = i if side == 'left' else tile.width - 1 - i
+                q = min(1, distance / (span - 1))
+                ramp.putpixel((i, 0), round(255 * q * q * (3 - 2 * q)))
+            mask = ImageChops.multiply(mask, ramp.resize(tile.size))
+        result.paste(tile, (x, y), mask)
     result.putalpha(original.getchannel('A'))
     return result
 
@@ -82,7 +95,7 @@ def stage_review(release, review, plan, stage, preview=False):
         if (digest(source.tobytes()) != p['rgbaSHA256'] or list(source.size) != p['pixels']
                 or p.get('loop') or p.get('projectArt')):
             raise ValueError('Alias changed '+target)
-        result = paint_alias(source, layers)
+        result = paint_alias(source, layers, approvals.get('edges', {}).get(target))
         sha = digest(result.tobytes())
         seen[target] = sha
         if preview:
