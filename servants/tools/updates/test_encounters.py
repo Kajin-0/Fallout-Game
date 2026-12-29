@@ -32,6 +32,7 @@ def exercise(base, first, second, receipt, survey, package, scratch, *, title=TI
         shutil.copytree(base, folder, copy_function=copy, dirs_exist_ok=True)
         for rel, data in initial.items():
             require(rel in paths, rel)
+            (folder / rel).parent.mkdir(parents=True, exist_ok=True)
             with (folder / rel).open('wb') as out:
                 out.write(data)
         before = tc.snapshot(folder, paths)

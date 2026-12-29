@@ -5,6 +5,10 @@ const {controls}=require('./field_driver.cjs')
 const entry='frontier.html?dev=1&m01=1'
 boot(async({p,engine,open,url,pass,assert,snap})=>{
   const d=await district(p)
+  const assets=new Set()
+  p.on('response',r=>{
+    if(r.ok()&&r.url().includes('/art/originals/'))assets.add(r.url().split('/').pop())
+  })
   await d.pick(/^Take /)
   await d.still()
   await d.ev(()=>{state.story.act1Outcome='scandal';state.caps=100})
@@ -26,6 +30,9 @@ boot(async({p,engine,open,url,pass,assert,snap})=>{
     armed:t.weapon,pose:sheetCast.sample(t).name}))
   const actors=await io.f.evaluate(read)
   assert.equal(actors.length,3)
+  assert.deepEqual([...assets].sort(),['101-Body-0.webp','123-Body-0.webp','128-Body-0.webp',
+    'Child.json','FieldHand.json','Homesteader.json'])
+  pass('Only the three present bodies and registrations were requested',[...assets])
   assert(actors.every(a=>a.role==='civilian'&&!a.armed&&!a.hostile))
   await io.wait(()=>getZoneHumanCombatants().some(t=>t.skin==='Homesteader'&&t.movingPose))
   await snap('grain')
@@ -48,4 +55,31 @@ boot(async({p,engine,open,url,pass,assert,snap})=>{
   const clean=rows=>rows.map(({moving,pose,...t})=>t)
   assert.deepEqual(clean(await after.evaluate(read)),clean(actors))
   pass('Cold restart on the same crossing with no hostility or wardrobe changes')
+  // Change the time in a disposable tab, then observe real steps.
+  // Do not commit the simulated incident to the saved journey.
+  for(const [minute,index] of [[1140,1],[605,0]]){
+    await after.evaluate(minute=>{state.clockMin=minute},minute)
+    await after.waitForFunction(index=>{
+      const t=getZoneHumanCombatants().find(t=>t.skin==='FieldHand')
+      const cell=mapperSession.sides.spec(t).shifts[index].cell
+      return !t.movingPose&&t.atPost===(index===0)&&t.cell.col===cell[0]&&t.cell.row===cell[1]
+    },index,{timeout:15000})
+    pass(index?'Went off duty':'Returned to work')
+  }
+  await after.waitForFunction(()=>sheetCast.sample(getZoneHumanCombatants().find(
+    t=>t.skin==='FieldHand')).name==='Use',null,{timeout:12000})
+  const test=await after.evaluate(()=>{
+    const all=getZoneHumanCombatants(),s=mapperSession.sides
+    const t=all.find(u=>u.skin==='FieldHand')
+    const observer=all.find(u=>u.skin==='Homesteader')
+    const k=all.find(u=>u.skin==='Child')
+    const before=state.xpEarned
+    s.witness([t],player)
+    const hit=sheetCast.sample({...t,hitT:.19}).name
+    const move=s.choose(t,null,5,0)
+    return {hit,retreat:!!move?.breaking&&!move.target,armed:!!k.weapon,
+      adultWitness:observer.hostile,xp:state.xpEarned-before,role:s.spec(k).profile}
+  })
+  assert.deepEqual(test,{hit:'Hit',retreat:true,armed:false,adultWitness:true,xp:0,role:'civilian'})
+  pass('Use gesture, adult witness and retreat after a staged local incident',test)
 },entry,true)

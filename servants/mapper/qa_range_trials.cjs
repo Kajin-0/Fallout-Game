@@ -42,7 +42,7 @@ function batch({id,n,index}){
       if(flip)stats.sideB++
       if(observe)stats.observer++
       else{
-        for(const t of crew)if(!clash||s.sides.spec(t).side===side){t.hostile=true;t.watch=false}
+        for(const t of crew)if(!s.sides.spec(t).bystander&&(!clash||s.sides.spec(t).side===side)){t.hostile=true;t.watch=false}
         if(i%6===5){
           const q=start.near.find(p=>freeGround(p,player))
           check(q,'follower spot')
@@ -93,11 +93,16 @@ function batch({id,n,index}){
               group.attempts++
               group.hits+=Number(a.pending.hit)
               group.damage+=a.pending.damage
-              if(e.isWild||e.isRat||e.isDog)check(e.cell.near.includes(mark.cell),'nonadjacent claw or bite')
+              if(e.skin==='FireGecko'){
+                check(!a.weapon&&localRange(e,mark)<=5&&s.sides.legal(e,mark,null)&&
+                  !z.trace(e,mark,'shot')&&!z.trace(e,mark,'sight'),'illegal breath')
+              }else if(e.isWild||e.isRat||e.isDog)check(e.cell.near.includes(mark.cell),'nonadjacent claw or bite')
               if(e.isWild){
                 check(!e.caps&&!Object.keys(e.loot).length&&!a.weapon,'armed wildlife or farmable cargo')
                 if(e.young)check(e.skin==='Deathclaw'&&e.apMax===6&&e.maxHP===24&&e.xp===19&&e.scale===.59,'calf')
-                check(roadFauna.sample(e)?.name==='attack','missing native strike')
+                if(window.sheetCast?.has(e.skin)){
+                  check(sheetCast.sample(e)?.name===(e.skin==='FireGecko'?'Flame':'Punch'),'missing original strike')
+                }else check(roadFauna.sample(e)?.name==='attack','missing native strike')
               }
             }
             if(e.young&&e.skin==='Radscorpion'){
@@ -130,6 +135,8 @@ function batch({id,n,index}){
       }
       tally()
       check(ticks<2000,'stalled')
+      check(crew.every(t=>!s.sides.spec(t).bystander||!t.hostile&&!t.weapon),'unprovoked passer')
+      check(crew.every(t=>t.skin!=='MutantPlant'||g.at(t)===g.at(s.sides.spec(t))),'uprooted')
       check(new Set(crew.filter(t=>!t.dead).map(t=>g.at(t))).size===crew.filter(t=>!t.dead).length,'overlap')
       if(observe)check(state.xpEarned===oldXp&&state.hp===state.maxHP,'passive reward or damage')
       if(observe)stats.passiveDeaths+=crew.filter(t=>t.dead).length
@@ -195,13 +202,15 @@ boot(async({p,engine,pass,assert,file})=>{
   const d=await district(p)
   await d.pick(/^Take /);await d.still()
   await d.ev(()=>{state.story.act1Outcome='scandal'})
-  const ids=await p.evaluate(async()=>{
+  const ids=await p.evaluate(async expand=>{
     const a=frontierTrial
     a.testWire()
     const {families}=await import('./frontier/range.mjs')
-    return families.flatMap(f=>f.variants).map(v=>v.map)
-  })
-  const n=Number(process.argv[3]||144),choose=process.argv.slice(4)
+    const base=families.flatMap(f=>f.variants)
+    const {companies}=await import('./frontier/companies.mjs')
+    return (expand?base.flatMap(companies):base).map(v=>v.map)
+  },process.argv.includes('--companies'))
+  const n=Number(process.argv[3]||144),choose=process.argv.slice(4).filter(k=>k!=='--companies')
   const logs=file('trials.jsonl')
   fs.writeFileSync(logs,'')
   for(const [index,id] of ids.entries()){
