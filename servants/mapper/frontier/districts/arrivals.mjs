@@ -8,7 +8,7 @@ export function openStreets(){
   return (z, streets)=>{
     if(z.id!==window.ACTIVE_ZONE_ID || (route===window.mapperDistrict&&route?.id===z.id))return
     if(!window.frameElement || typeof createImageBitmap!=='function')return
-    if(window.mapperDistrict===route)delete window.mapperDistrict
+    if(route&&window.mapperDistrict===route)delete window.mapperDistrict
     route=null
     if(!['processingGate','stacksTenements','outerCourtyard'].includes(z.id)||
         window.mapperSession||window.mapperDistrict)return
@@ -44,10 +44,13 @@ export function openStreets(){
         // The gate guards' standing cell, all six directions.
         const guard=art.cast.Combat
         if(guard)add(guard,guard.naturalWidth/17)
-        const walker=art.cast[playerSkin()]
+        const walker=playerSkin()==='Vault'&&art.cast.Vault
         if(walker)add(walker,walker.naturalWidth*9/17)
       }
     }
+    // Only the equipped gait, and only if there is room after the
+    // arrival cast. A first sprint otherwise decodes a full atlas on input.
+    for(const im of maleMotion.runningPages(playerSkin(),maleMotion.held()))add(im)
     pages.warm([...images],valid).catch(()=>{}) // Original blit stays available.
   }
 }

@@ -798,7 +798,9 @@ const combatPages=(()=>{
     bytes-=4*bm.width*bm.height;pages.delete(im);bm.close();retired++;
   }
   const wait=()=>new Promise(resolve=>typeof requestIdleCallback==='function'?
-    requestIdleCallback(()=>resolve(),{timeout:350}):setTimeout(resolve,24));
+    // A busy street may not have an idle slice for several seconds.
+    // With worker decoding one pending local read can safely start sooner.
+    requestIdleCallback(()=>resolve(),{timeout:window.mapperDistrict?.pages?55:350}):setTimeout(resolve,24));
   async function fill(){
     if(running)return;
     running=true;
