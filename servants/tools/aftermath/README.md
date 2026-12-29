@@ -88,3 +88,10 @@ inventory. Run the staged WorldMapper verification and
 `qa_intake_switching.cjs` on its campaign URL.
 The profile stores sex. A missing value keeps the legacy male appearance.
 The workwear resident and primitive actor are separate registrations.
+
+On the packed stage run `qa_claimant_intake.cjs` with the Mapper URL
+to exercise restart and return. Like the other district checks, set
+`GATE_PROOF` outside the checkout. Run `qa_claimant.cjs` against the
+root index with a private output directory, first without a control,
+then with that first run's control.json as the third argument. Pass
+`- fitted` then `control.json fitted` for the armor and flash series.

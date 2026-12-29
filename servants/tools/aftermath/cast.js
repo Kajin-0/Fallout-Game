@@ -518,13 +518,17 @@ function registeredCast(data){
    raw=frame.pose+':'+frame.key;
   }
   const [name,j]=raw.split(':');
-  const c=humanFrames.Vault[name]?.[Number(j)]?.[frame.d];
+  // Optional @ cells are registered by actorTakes.select on the worn
+  // outfit. Its flash and the offset we subtract must share that owner.
+  const skin=playerSkin();
+  const source=raw[0]==='@'&&window.actorTakes?.native(skin,raw)?name.slice(1):name;
+  const c=humanFrames[skin]?.[source]?.[Number(j)]?.[frame.d];
   const point=frame.point,scale=ppm(current(),h);
   g.save();
   if(point&&Number.isFinite(c?.[7])&&Number.isFinite(c[8])){
    g.translate(point[0]*scale-c[7]*h/232.5,point[1]*scale-c[8]*h/232.5);
   }
-  maleMotion.discharge(g,'Vault',frame.d,raw,h,a);
+  maleMotion.discharge(g,skin,frame.d,raw,h,a);
   g.restore();
  }
  let lastHand;
