@@ -1,6 +1,7 @@
 // Tie the small map under the player's feet to the prepaid overland ticket.
 // Arrival and examination are separate. F2, the signposts and the field log
 // all present the same way out, including after a browser restart.
+import {enabled,roadCard} from './range.mjs'
 import {$,esc} from '../forms.mjs'
 import {refreshChanges} from './amendments.mjs'
 import {deal,cause} from './deck.mjs'
@@ -9,7 +10,7 @@ import {announce,outage} from './almanac.mjs'
 import {ensure,page} from '../project.mjs'
 import {hex} from '../world.mjs'
 
-const find=(root,c)=>root.encounters.find(d=>c.id===d.id)
+const find=roadCard
 export function inspectStops(root,record){
   const r=record.road,t=r.trip
   if(!t)return
@@ -68,7 +69,7 @@ export function takeTrail(r,s,skill,choice,tick){
 }
 export function tripController(app,crossOver){
   const get=()=>app.active.road
-  function fare(t,r,s){return deal(app.root.encounters,t,r,s,app.live.skill('outdoorsman'))}
+  function fare(t,r,s){return deal(app.root.encounters,t,r,s,app.live.skill('outdoorsman'),enabled(app.root))}
   function outlook(){
     const id=cause(get(),app.live.state)
     const name=app.root.encounters.find(c=>c.id===id)?.title
@@ -119,7 +120,10 @@ export function tripController(app,crossOver){
     }
     if(id==='inspection')delete r.events.audit
     if(seen&&['permit','papers'].includes(v.flags['stop-'+id]))delete r.events['road-cleared']
-    r.events['passed-'+id]=true
+    if(call.family){
+      r.events.rangeLast=call.family
+      r.events.rangeMile=r.survey?.walked||0
+    }else r.events['passed-'+id]=true
     call.state='past'
     const c=find(app.root,call)
     announce(r,now,(seen?'Left ':'Skirted ')+c.title+'.')

@@ -5,11 +5,14 @@ import assert from 'node:assert/strict'
 import {newRoad} from './frontier/records.mjs'
 import {docket} from './frontier/almanac.mjs'
 import {book} from './frontier/roads.mjs'
+import {roadCard,registerTraffic} from './frontier/range.mjs'
 import {deal} from './frontier/deck.mjs'
 const dir=process.argv[2],file=readdirSync(dir).find(f=>/^charter-[a-f0-9]{64}\.json$/.test(f))
 const root=JSON.parse(readFileSync(dir+'/'+file))
-const {routes,encounters:deck}=root,byId=new Map(deck.map(c=>[c.id,c]))
+const {routes,encounters:deck}=root
 const mobs=new Map(deck.map(c=>[c.id,root.maps.find(m=>m.id===c.map).actors.filter(a=>a.ai==='hostile'||a.hostile)]))
+const live=!process.argv.includes('--legacy')
+if(live)registerTraffic(routes)
 const groups={},first={},visits={}
 const fresh=()=>({legs:0,minutes:0,risk:0,opportunities:0,danger:0,opposition:0,optional:0,compulsoryEntry:0,armed:0,xp:0,caps:0,quietRun:0,maxQuiet:0})
 for(const e of routes.links)for(const reverse of [false,true])for(const night of [false,true])for(const depleted of [false,true])for(const scout of [false,true])for(let i=0;i<500;i++){
@@ -20,9 +23,9 @@ for(const e of routes.links)for(const reverse of [false,true])for(const night of
   r.at=from;r.known[to]=true
   if(depleted)for(const c of deck)r.events['passed-'+c.id]=true
   const mode=i%5?'foot':'freight'
-  const q=book(routes,r,s,to,mode,(t,r,s)=>deal(deck,t,r,s,scout?70:15))
+  const q=book(routes,r,s,to,mode,(t,r,s)=>deal(deck,t,r,s,scout?70:15,live))
   assert(q.calls.length<=1)
-  const c=q.calls[0],card=byId.get(c?.id),actors=mobs.get(c?.id)||[]
+  const c=q.calls[0],card=c&&roadCard(root,c),actors=mobs.get(c?.id)||card?.cast.map(([a])=>a).filter(a=>a.ai==='hostile'||a.opposed)||[]
   if(c){
     const id=c.family||c.id
     visits[id]=(visits[id]||0)+1

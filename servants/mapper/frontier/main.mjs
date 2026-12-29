@@ -14,6 +14,7 @@ import {tripController,roadFacts,consequences} from './stops.mjs'
 import {roadGate} from './arrival.mjs'
 import {station,position} from './bearing.mjs'
 import {underGlass,arrive,patch} from './explore.mjs'
+import {retireRange} from './range.mjs'
 import {outdoors} from './camps.mjs'
 import {atlas} from './atlas.mjs'
 import * as A from './almanac.mjs'
@@ -279,6 +280,7 @@ async function mountMap(id,restore,reentry=false,entry){
       s.openRoad=road
       s.evacuated=(key,map)=>C.evacuated(active.road,map,key)&&!s.visit.deaths[key]
       s.entered=()=>{
+        retireRange(s.visit,s.api.state,s.visit.here)
         adjacentDistrict(s.visit.here,s)
         if(!s.busy)leavesCity(s,active.road)
         roadFacts(app,s)
@@ -393,6 +395,7 @@ async function enter(id,node='wells',entry){
     const restore=active.field
     if(restore){
       const m=X.page(root,id)
+      retireRange(restore.visit,active.state,null)
       restore.visit.here=id
       restore.at={cell:m.spawn,dir:1,row:1}
     }

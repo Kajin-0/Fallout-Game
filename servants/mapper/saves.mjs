@@ -21,6 +21,12 @@ function serializable(data){
   return JSON.parse(text)
 }
 export const key=(a,b)=>'mapper-'+a+':'+b
+// Only a visited passing party has residents to snapshot or validate.
+// These bounded outdoor sectors are not part of the editor document.
+function residentMaps(root,v){
+  const ids=Object.keys(v?.regions||{}).filter(k=>k.startsWith('trail-range-'))
+  return ids.length?[...root.maps,...ids.map(k=>X.page(root,k)).filter(m=>m?.range)]:root.maps
+}
 function actorDelta(t,map){
   const d=copy(t,actorKeys)
   // Keep suit-specific presentation within the existing portable death
@@ -56,7 +62,7 @@ export function snapshot(s,now=Date.now()){
   for(const o of map.objects)if(o.door)area.doors[o.id]={open:o.door.open,locked:!!o.door.locked}
   const hero=copy(p,playerKeys),shops={}
   if(p.companion)hero.companion={...p.companion,cell:undefined,attackPose:null,movingPose:0,hitT:0}
-  for(const m of root.maps){
+  for(const m of residentMaps(root,v)){
     const saved=visit.regions[m.id]
     if(!saved)continue
     for(const a of m.actors||[]){
@@ -164,7 +170,7 @@ export function validateSave(save,root,reg,{campaign=false,stock=supplies}={}){
   X.safeTree(save)
   check(save.format===format&&save.version===version&&save.project===root.id&&save.revision===root.revision&&
     Number.isSafeInteger(save.updated)&&save.updated>=0,'Incompatible journey')
-  const {visit:v,hero,at}=save,all=root.maps.flatMap(m=>m.actors||[]),keys=all.map(a=>a.id),tokens=Object.keys(root.tokens||{})
+  const {visit:v,hero,at}=save,all=residentMaps(root,v).flatMap(m=>m.actors||[]),keys=all.map(a=>a.id),tokens=Object.keys(root.tokens||{})
   const here=X.page(root,v?.here)
   check(v?.format==='servants.visit'&&v.version===1&&v.project===root.id&&v.revision===root.revision&&
     here&&here.id===v.here&&v.regions?.[v.here]&&integer(v.minute,0,10000000)&&Number.isFinite(v.walked)&&v.walked>=0&&v.walked<5.1,'Missing current visit or time')

@@ -1,3 +1,4 @@
+import {durationRisk} from './range.mjs'
 // Original route sketch. Coordinates are survey-paper units, not map hexes.
 // Day fractions are integral minutes, even with the earned reductions.
 import {country,checkCountry} from './country.mjs'
@@ -116,7 +117,7 @@ export function quote(routes,r,s,destination,mode='foot',standing){
   const pursued=status(s,r)==='Wanted'
   const local=r.reports?.[destination]||0
   const credit=watchCredit(r.at,destination,mode,standing)
-  const risk=Math.max(9,Math.min(91,factor.risk+Math.min(20,Math.floor(minutes/240)*2)+(night?9:0)+
+  const risk=Math.max(9,Math.min(91,factor.risk+durationRisk(routes,edge.kind,minutes)+(night?9:0)+
     (pursued?17:0)+(r.events.rations?6:0)+(local?10:0)-(freight?17:0)-(r.events.scout?15:0)-credit))
   return {from:r.at,to:destination,mode,minutes,fare,risk,credit,night,kind:edge.kind,pass:minutes<edge.minutes?edge.pass:'',
     arrival:s.clockMin+minutes,expires:calendar(r,s.clockMin)?.left<=minutes&&!r.events.dispatch}

@@ -11,6 +11,7 @@ import {beforeMineRoad,fourTowns,obstacle,journey,locate,position,exposure,darkn
 import {findCut} from './saddles.mjs'
 import {traffic} from './traffic.mjs'
 import {checkLines,protection,jurisdiction,sightLine,localHazard} from './pickets.mjs'
+import {ordinary,enabled,roadCard} from './range.mjs'
 import {cause} from './deck.mjs'
 
 export const fogStep=16,fogCols=58,fogRows=38
@@ -91,7 +92,7 @@ export function checkSurvey(record,root){
     object(sv.seen)&&Object.entries(sv.seen).every(([id,x])=>x===true&&routes.sites[id]?.map&&r.known[id])&&
     integer(sv.walked,0,s.clockMin-r.filed),'Invalid discovery record')
   ensure(Array.isArray(sv.hooks)&&sv.hooks.length<=2&&new Set(sv.hooks.map(c=>c.id)).size===sv.hooks.length&&
-    sv.hooks.every((c,i)=>root.encounters?.some(d=>d.id===c.id)&&!r.events['passed-'+c.id]&&
+    sv.hooks.every((c,i)=>roadCard(root,c)&&!r.events['passed-'+c.id]&&
       integer(c.due,(i?sv.hooks[i-1].due:sv.walked)+1,sv.walked+20160)&&
       c.state==='ahead'&&['reason','east','bypass'].every(k=>typeof c[k]==='boolean')),'Unknown pending road call')
   checkLines(sv,r,s.clockMin)
@@ -194,6 +195,10 @@ export function watchCall(root,r,s,p,skills,standing={}){
   let card=first&&deck.find(c=>c.id===first)
   if(sv.hooks.some(c=>c.id===first))card=null
   const certain=!!card
+  // An interrupted ticket still owns its promised local slot. Neither
+  // changing bearings nor another watch buys a second ordinary scene.
+  if(enabled(root)&&!card&&(r.trip.localSeen||sv.hooks.length||
+    sv.walked-(r.events.rangeMile??-420)<420))return
   if(!card&&roll<chance){
     let weight=0
     const pool=[]
@@ -214,6 +219,13 @@ export function watchCall(root,r,s,p,skills,standing={}){
     }
     const draw=rng()*weight
     card=pool.find(([,end])=>end>draw)?.[0]
+    if(enabled(root)&&(!local||card?.id!==local)){
+      const stop=ordinary(r,kind,0,cell.id,!!card,'foot',skills,s.sneak)
+      if(stop){
+        delete r.events.scout
+        return {...stop,state:'warned',due:r.trip.done}
+      }
+    }
   }
   const badgeHere=sv.lines?.[jurisdiction(cell)]?.duty
   const escorted=!!badgeHere&&card?.id===localHazard(cell)
@@ -275,7 +287,10 @@ export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=fals
       let call
       if(sv.hooks[0]?.due===sv.walked)call={...sv.hooks.shift(),state:'warned',due:t.done}
       else if(sv.walked%watch===0)call=watchCall(root,r,s,position(routes,r),skill,standing)
-      if(call)t.calls=[call]
+      if(call){
+        if(!call.reason&&enabled(root))t.localSeen=true
+        t.calls=[call]
+      }
     }
     if(t.walk&&!t.to&&t.done===t.minutes){
       // A click on the exact coordinates of an unknown landmark can land

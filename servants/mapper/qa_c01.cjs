@@ -27,7 +27,23 @@ boot(async({p,assert,pass,snap,file})=>{
   await snap('road-'+seed)
   if(r.trip?.calls.some(c=>c.state==='warned')){
     await key('F6')
-    if(await p.locator('#passStop').isVisible()){
+    if(process.argv.includes('--enter')){
+      await click('#enterStop')
+      await p.waitForFunction(()=>frontierTrial.field?.map.range&&!document.querySelector('#road').open,null,{timeout:40000})
+      const f=p.frames().find(f=>f.url().includes('playtest.html'))
+      await f.evaluate(()=>new Promise(ok=>setTimeout(ok,900)))
+      await snap('entry-'+seed)
+      pass('Cast',await f.evaluate(()=>getZoneHumanCombatants().map(t=>[t.id,t.skin,t.hp,t.hostile])))
+      await key('F6')
+      const v=await p.evaluate(()=>{const a=frontierTrial,r=a.repo.unpack(JSON.stringify(a.record()));return [r.field.visit.here,r.road.trip.calls]})
+      pass('Checked field save',v)
+      await key('F2')
+      await click('#leaveStop')
+      await click('#coverMiles')
+      await p.waitForFunction(()=>!frontierTrial.active.road.trip,null,{timeout:50000})
+      pass('Exit',await read().then(r=>[r.at,r.events]))
+      assert.equal((await read()).at,'gecko')
+    }else if(await p.locator('#passStop').isVisible()){
       await click('#passStop')
       await d.frames(4)
       pass('Skirted',(await read()).events)

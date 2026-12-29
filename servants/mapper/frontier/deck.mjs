@@ -1,3 +1,4 @@
+import {ordinary} from './range.mjs'
 import {ensure,page} from '../project.mjs'
 import {validId} from '../world.mjs'
 import {integer,text} from '../content.mjs'
@@ -67,7 +68,7 @@ export function cause(r,s){
   if(r.events.audit&&live('inspection'))return 'inspection'
   return ''
 }
-export function deal(deck,t,r,s,outdoorsman=0){
+export function deal(deck,t,r,s,outdoorsman=0,repeat=false){
   const rng=mix(hash([r.seed,t.id,t.from,t.to].join('/')))
   const first=cause(r,s)
   const pending=first&&deck.some(c=>first===c.id)
@@ -94,6 +95,10 @@ export function deal(deck,t,r,s,outdoorsman=0){
   }
   const draw=rng()*n
   const row=pool.find(([,end])=>draw<end)
+  if(repeat){
+    const stop=ordinary(r,t.kind,t.id,t.from+'/'+t.to,!!row,t.mode,outdoorsman,s.sneak)
+    if(stop)return [...calls,{...stop,state:'ahead',due:Math.floor(t.minutes*((pending?.63:.34)+rng()*.16))}]
+  }
   if(row)add(row[0].id,(pending ? .63 : .34)+rng()*.16)
   return calls
 }

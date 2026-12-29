@@ -1,4 +1,5 @@
 import {$,esc} from '../forms.mjs'
+import {roadCard} from './range.mjs'
 import * as R from './roads.mjs'
 import * as A from './almanac.mjs'
 import {printMap,plot} from './survey.mjs'
@@ -204,7 +205,7 @@ export function atlas(app,dev){
     if(underway&&!loading){
       // No lookup on hover, no request for a hidden encounter. A pause
       // can finish preparing a disclosed stop without advancing the ledger.
-      const known=call?app.root.encounters.find(c=>c.id===call.id):!t.calls.some(c=>c.state==='ahead')&&sites[t.to]
+      const known=call?roadCard(app.root,call):!t.calls.some(c=>c.state==='ahead')&&sites[t.to]
       if(known?.map)app.prepareRoad(known.map)
     }
     $('returnMap').disabled=Walk.underGlass(r)||loading

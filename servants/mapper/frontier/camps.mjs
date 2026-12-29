@@ -1,5 +1,6 @@
 // These are ordinary local maps. Their addresses belong to a survey square
 // and surface, never to the number of visits. No per-visit supplies or XP.
+import {enabled,registerTraffic,terrainFor} from './range.mjs'
 import {boundaries,edgeSoil} from './margins.mjs'
 import {plot,hash,mix,low,narrow,flat,look} from './author.mjs'
 import {way,heavy} from './settlement.mjs'
@@ -208,11 +209,21 @@ export function sectors(routes){
 }
 export function outdoors(root,reg){
   if(!root.routes)return
+  if(enabled(root))registerTraffic(root.routes)
   const pages=new Map(),legal=sectors(root.routes)
   const {spec}=chart(root.routes)
   const margins=root.edition===5?boundaries(root.routes):null
   outdoorPages(root,id=>{
-    if(!legal.has(id))return
+    if(!legal.has(id)){
+      if(!enabled(root)||!id?.startsWith('trail-range-'))return
+      if(!pages.has(id)){
+        const m=terrainFor(id,reg)
+        if(!m)return
+        if(pages.size>=24)pages.delete(pages.keys().next().value)
+        pages.set(id,m)
+      }
+      return pages.get(id)
+    }
     if(!pages.has(id)){
       const map=sector(reg,id,spec.seed,legal.get(id),margins?.get(id))
       if(pages.size>=24)pages.delete(pages.keys().next().value)
