@@ -94,7 +94,11 @@ boot(async({p,pass,assert})=>{
   assert.deepEqual(first.profile.tags,['speech','repair','science'])
   assert.deepEqual(first.bag,{bondReceipt:1})
   assert.deepEqual(first.profile.skills,await d.ev(()=>computeInitialSkills2274(state.profile,state.profile.tags,state.traits)))
-  await d.cross(195,745,'stacksTenements')
+  const exit=await d.ev(()=>{
+    const e=SERVANTS_ZONES.processingGate.exits.find(e=>e.to==='stacksTenements')
+    return [e.x,e.y]
+  })
+  await d.cross(...exit,'stacksTenements')
   await d.key('F6')
   await p.waitForFunction(()=>Object.keys(localStorage).some(k=>k.endsWith('.quick')&&
     JSON.parse(localStorage[k])?.city?.zoneId==='stacksTenements'))

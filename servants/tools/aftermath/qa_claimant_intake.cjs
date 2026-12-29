@@ -37,7 +37,23 @@ boot(async({p,open,url,assert,pass})=>{
   assert(phases.includes('free/Idle'))
   assert(!phases.includes('missing'))
   pass('Live claimant movement',phases)
-  await d.cross(195,745,'stacksTenements')
+  const cross=async id=>{
+    const point=await d.ev(id=>{
+      const exit=SERVANTS_ZONES[ACTIVE_ZONE_ID].exits.find(e=>e.to===id)
+      return [exit.x,exit.y]
+    },id)
+    await d.cross(...point,id)
+    assert(await d.ev(()=>!isPointOnExit2274(player)))
+  }
+  await cross('stacksTenements')
+  // A local walk past both former exits must retain the same character.
+  for(const [x,y] of [[1713,735],[999,831],[579,703],[579,1087],[579,703]]){
+    await d.click([x,y])
+    await d.still()
+    assert.deepEqual(await d.ev(()=>[player.x,player.y,ACTIVE_ZONE_ID,castMotion.current()]),
+      [x,y,'stacksTenements','VaultFemale'])
+    await d.key('Home')
+  }
   await d.still()
   assert.deepEqual(await identity(),initial)
   await d.key('F6')
@@ -53,7 +69,8 @@ boot(async({p,open,url,assert,pass})=>{
   await d.still()
   assert.equal(await d.ev(()=>ACTIVE_ZONE_ID),'stacksTenements')
   assert.deepEqual(await identity(),initial)
-  await d.cross(1495,745,'processingGate')
+  await d.key('Home')
+  await cross('processingGate')
   assert.deepEqual(await identity(),initial)
   assert.equal(await d.ev(()=>castMotion.usage().failed),0)
   pass('Same body, hands and dossier after restart and return')
