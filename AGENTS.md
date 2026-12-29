@@ -82,6 +82,8 @@ Use lightweight development previews. Before full coverage, verify a short voice
 
 ### World and story
 
+- **Building a location.** Use the [Mapper location checklist](servants/mapper/BUILDING-PLACES.md). Identify the supplied map and comparable rooms, their jobs, working sides and routes. Verify the old and remastered sheet pairing and connected architectural family. Block out the plan before props. Walk the occupied approaches, thresholds and interiors both ways. Compare day and night in the ordinary campaign camera. Keep the palette optional.
+
 - **Scaffold every settlement first.** Establish the geography, major streets, approaches and travel permissions across the whole playable route. Walk it in both directions. Add functional systems across all towns, then build out their environments. Save detailed art for the stage when the game can be played end to end. Earlier Gecko work decorated service yards before placing the old settlement fork and reactor. Correcting their relationship made that decoration costly to move. Keep the rough draft playable and editable at each pass.
 
 - **Vault City and Gecko.** Attractive scenery alone left familiar towns hard to recognize. Before adding detail, trace the approach, entrances, landmarks and routes a returning player would remember. Explain changes through events by 2274. Verify that the player can explore and discover places independently of the main quest.

@@ -3,6 +3,16 @@
 Updated 2026-12-29 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+**LD01 · Working places.** Servant Processing now has a covered issue bay,
+curbed queue, screened cot, drain plant and a separate service deck in the
+Annex. The Stacks has shared water, sheltered stoops, shift bunks and a
+linen workroom. The stock builders still preserve the clerk approach,
+watch paths, door identities, edge grids and campaign gates. Authored
+documents retain their own layouts. In Mapper, use **Assets → Collection**
+for [optional room palettes and field checks](servants/mapper/BUILDING-PLACES.md).
+Gecko is a reference only. Carry the five Mapper source files forward over
+the A08 installation when preparing the next cumulative update.
+
 **A08 · Road reactions.** [Source matches and limits](servants/mapper/A08.md).
 Impact direction now follows the attacker. The regular Gecko has a forward
 landing. Dog and Rat recovery controls stay on their own rigs. The original
