@@ -36,12 +36,20 @@ export function surveyPin(hex){
   const east=199-hex%200,u=east>>1,row=Math.floor(hex/200)
   return [411+126*u+84*(east&1)+42*row,3584+32*(row-u)]
 }
+// Pin ranges are often shared with incidental litter or another fixture.
+// An optional member list disambiguates them. Never copy those record IDs
+// into the project. Reject incomplete groups, even on a matching floor.
+export function selectSource(study,map){
+  const pins=new Set(study.pins.map(i=>surveyPin(i).join()))
+  const ids=study.members&&new Set(study.members.map(n=>'survey-'+n))
+  return map.objects.filter(o=>study.roof&&o.group===study.roof&&o.id.startsWith('cap-')||
+    o.id.startsWith('survey-')&&(!ids||ids.has(o.id))&&pins.has([o.x,o.y].join()))
+}
+
 export function recover(study,map,reg){
   if(map?.survey?.source!==study.site||map.elevation!==study.level||map.district)return
-  const pins=new Set(study.pins.map(i=>surveyPin(i).join()))
-  const source=map.objects.filter(o=>study.roof&&o.group===study.roof&&o.id.startsWith('cap-')||
-    o.id.startsWith('survey-')&&pins.has([o.x,o.y].join()))
-  if(source.length!==study.count||source.some(o=>!reg.get(o.proto)?.survey))return
+  const source=selectSource(study,map)
+  if(source.length!==study.count||!matches(study,source)||source.some(o=>!reg.get(o.proto)?.survey))return
   const objects=source.map((src,i)=>{
     const {proto,x,y}=src
     const o={id:'part-'+(i+1),proto,x,y}
@@ -56,8 +64,11 @@ export function recover(study,map,reg){
   const d=capture(map,objects,study.id,study.name,!!study.roof,reg)
   // Only a native yard needs additional joins. Its movement lattice does
   // not coincide with the scaled wall pins. Do not resample the survey.
-  if(study.roof){
-    const wall=[...run(18310,7),...run(18716,4,200),...run(19510,7).reverse(),...run(18510,4,200).reverse()]
+  if(study.roof||study.ring||study.edge){
+    const wall=study.ring||study.edge?.filter(i=>{
+      const [x,y]=surveyPin(i)
+      return source.some(o=>o.x===x&&o.y===y&&reg.get(o.proto).layer==="walls")
+    })||[...run(18310,7),...run(18716,4,200),...run(19510,7).reverse(),...run(18510,4,200).reverse()]
     const index=wall.map(hex=>{
       const [x,y]=surveyPin(hex)
       return source.findIndex(o=>o.x===x&&o.y===y&&reg.get(o.proto).layer==='walls')
@@ -65,7 +76,7 @@ export function recover(study,map,reg){
     if(index.includes(-1))return
     d.perimeter=index
   }
-  if(study.roof&&(d.floor.length!==15||d.floor.some(t=>!reg.has(t[2]))))return
+  if(study.roof&&(d.floor.length!==(study.floorCount??15)||d.floor.some(t=>!reg.has(t[2]))))return
   return {...d,study,family:study.kind+' · '+study.origin}
 }
 
@@ -82,4 +93,59 @@ export async function examples(reg,load){
     }
   }
   return {sets,missing}
+}
+
+// Avoid reading an entire atlas or attaching all source definitions to a
+// project. Only the active selection needs a materialized template.
+function rectangle([a,b,c,d]){
+  const edge=[...run(b*200+a,c-a),...run(b*200+c,d-b,200),
+    ...run(d*200+c,c-a,-1),...run(d*200+a,d-b,-200)]
+  return {edge,pins:run(b,d-b+1).flatMap(y=>run(y*200+a,c-a+1))}
+}
+
+export function descriptors(index){
+  return index.map(([id,name,kind,scope,site,town,level,support,count,signature,pieces,box,points,roof,floorCount,members])=>{
+    const region=box&&rectangle(box)
+    const pins=points||region.pins
+    return {id,name,site,level,kind,scope,support,count,pieces,pins,roof,floorCount,members,signature,
+      origin:town+' · '+scope+' · L'+level,edge:region?.edge}
+  })
+}
+
+function matches(study,source){
+  if(study.signature==null)return true
+  const index=new Map(study.pins.map(i=>[surveyPin(i).join(),i]))
+  let value=2166136261
+  for(const o of source){
+    if(!o.id.startsWith('survey-'))continue
+    const key=o.id+','+o.proto+','+index.get([o.x,o.y].join())+';'
+    for(let i=0;i<key.length;i++)value=Math.imul(value^key.charCodeAt(i),16777619)
+  }
+  return (value>>>0)===study.signature
+}
+
+export function shelf(reg,read,index){
+  const floors=new Map(),cache=new Map()
+  function get(map,k,size,fn){
+    if(map.has(k)){
+      const v=map.get(k)
+      map.delete(k);map.set(k,v)
+      return v
+    }
+    const p=Promise.resolve().then(fn).catch(e=>{if(map.get(k)===p)map.delete(k);throw e})
+    map.set(k,p)
+    if(map.size>size)map.delete(map.keys().next().value)
+    return p
+  }
+  function floor(s){
+    return get(floors,s.site,3,()=>read(s.site.replaceAll('_','-'))).then(bundle=>bundle.maps.find(m=>m.elevation===s.level))
+  }
+  function resolve(s){
+    return get(cache,s.id,32,async()=>{
+      const d=recover(s,await floor(s),reg)
+      if(!d)throw Error('Missing or changed parts in '+s.site+' · '+s.name)
+      return d
+    })
+  }
+  return {floor,resolve,items:[...studies,...descriptors(index)]}
 }

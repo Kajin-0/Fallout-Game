@@ -2,7 +2,6 @@ import * as W from './world.mjs'
 import * as X from './project.mjs'
 import * as D from './drafting.mjs'
 import * as B from './construction.mjs'
-import {examples} from './recovered.mjs'
 import {recommended} from './piece-use.mjs'
 import {collection} from './frontier/districts/blocks.mjs'
 import * as Fit from './fit-out.mjs'
@@ -34,13 +33,13 @@ function buttons(sel,fn){for(const e of document.querySelectorAll(sel))e.onclick
 export function workspace(api){
   const {state,toast,edit,update,selectMode}=api
   const ui=state().ui,prefs=preferences()
-  let recovered,reading=false
+  let recovered,observer,terms,reading=false
   let pane='assets',sets=[],pending,query='',pictures=new Map()
   const favorites=new Set(Array.isArray(prefs.favorites)?prefs.favorites:[])
   const recent=Array.isArray(prefs.recent)?prefs.recent:[]
   const guide=reference(api)
   const writing=author(api,{begin,center,refresh})
-  const desk={studies:()=>recovered?.sets,favorites,recent,tab,reset,brush,refresh,handlePoint,key,preview,remember,samples,bindSamples}
+  const desk={studies:()=>recovered?.loaded(),favorites,recent,tab,reset,brush,refresh,handlePoint,key,preview,remember,samples,bindSamples}
   const item=()=>state().selection[0]
   const selectedID=()=>item()?.p.id||state().doc.terrain[ui.selected]||ui.brush
   const showPiece=id=>inspect(api,id,desk).catch(e=>toast(e.message,true))
@@ -390,17 +389,17 @@ export function workspace(api){
     const {base}=state()
     reading=true
     try{
-      recovered=await examples(base,async site=>{
-        const response=await fetch(new URL('kit/survey/sites/survey-'+site+'.json',import.meta.url))
-        if(!response.ok)throw Error('Missing local source')
-        return response.json()
-      })
+      const source=await import('./source-shelf.mjs')
+      recovered=source.library(base)
+      terms=source.terms
+    }catch(e){toast(e.message,true)
     }finally{
       reading=false
       if(pane==='build')build()
     }
   }
   function build(){
+    observer?.disconnect()
     const {root,kit}=state()
     const stock=[...(kit.reg.has('pump')?B.library(kit.reg):[]),...Fit.extended(kit.reg),...collection(kit.reg).map(d=>({...d,objects:d.objects.filter(o=>recommended(o.proto))}))]
     const saved=root.assemblies||[]
@@ -413,39 +412,68 @@ export function workspace(api){
       (!local?'<a href="?references=1" target="_blank" rel="noopener">Open a yard with installed survey art</a>':
         !recovered?btn('recoverRooms',reading?'Reading floors…':'Recover original assemblies'):
         '<p>Original floors · '+sources.length+' verified groups · original facing only</p>'+
-        (recovered.missing.length?'<p>Unavailable · '+esc(recovered.missing.join(', '))+'</p>':''))+
+        recovered.rowTools())+
       '<p id="groupNote" aria-live="polite"></p></article>'+
       '<article><div class="line"><h3>Assemblies</h3><span class="tag">'+sets.length+' patterns</span></div><input type="search" id="patternQ" placeholder="Room, material or object" aria-label="Find assemblies"><div id="prefabs">'+
-      sets.map(d=>'<button data-set-id="'+d.id+'" aria-pressed="'+(ui.job?.blueprint?.id===d.id)+'"><canvas width="200" height="136"></canvas><span>'+
+      sets.map(d=>'<button data-set-id="'+d.id+'" aria-pressed="'+(ui.job?.blueprint?.id===d.id)+'"><canvas width="0" height="0" style="aspect-ratio:200/136"></canvas><span>'+
         esc(d.name)+(d.family?'<small>'+esc(d.family)+'</small>':'')+'</span></button>').join('')+'</div></article>'
     if($('recoverRooms'))on('recoverRooms',recoverExamples)
     on('street',planRoad)
-    $('patternQ').oninput=e=>{
-      const q=e.target.value.toLowerCase()
-      for(const [i,button] of [...$('prefabs').children].entries()){
-        const a=sets[i]
-        button.hidden=![a.name,a.id,a.family,a.study?.site,a.study?.support,...parts(a,kit.reg)].join(' ').toLowerCase().includes(q)
-      }
+    const labels=sets.map(a=>a.study?terms(a,kit.reg):[a.name,a.id,a.family,...parts(a,kit.reg)].join(' ').toLowerCase())
+    const buttons=[...$('prefabs').children]
+    function search(text,list){
+      const words=text.trim().toLowerCase().replace(/pid[ -]?(?=\d)/g,'pid-').split(/\s+/)
+      buttons.forEach((b,i)=>{b.hidden=!!(list&&!list.includes(sets[i].id))||!words.every(w=>labels[i].includes(w))})
     }
+    if(recovered)recovered.bind(api,search)
+    else $('patternQ').oninput=e=>search(e.target.value)
     on('newRoom',customRoom);on('capture',saveTemplate);on('checkWorld',report)
     on('boundary',()=>begin({type:'boundary',hint:'Mark a convex boundary · Enter closes · Backspace removes last'}))
-    for(const button of $('prefabs').children){
-      const id=button.dataset.setId,d=sets.find(t=>t.id===id)
-      if(d.study){
-        const s=d.study
-        button.title=s.site.toUpperCase()+' · level '+s.level+' · '+d.objects.length+' parts · '+s.support
-        button.onfocus=button.onmouseenter=()=>{$('groupNote').textContent=button.title}
-      }
-      button.onclick=()=>beginAssembly(d)
+    async function paint(button){
+      const a=setsByID.get(button.dataset.setId),{id}=a
       const target=button.firstElementChild
-      const stamp=JSON.stringify([d,root.prototypes])
-      if(pictures.get(id)?.stamp===stamp)target.getContext('2d').drawImage(pictures.get(id).tile,0,0)
-      else {
-        kit.prepare(parts(d,kit.reg)).then(()=>{
-          if(target.isConnected){miniature(d,target);pictures.set(id,{stamp,tile:target})}
-        }).catch(e=>toast(e.message,true))
+      const stamp=JSON.stringify([a,root.prototypes])
+      let tile=pictures.get(id)?.stamp===stamp&&pictures.get(id).tile
+      if(!tile){
+        const d=a.study?await recovered.resolve(a.study):a
+        if(!button.isConnected||button.hidden)return
+        await kit.prepare(parts(d,kit.reg))
+        if(!button.isConnected)return
+        tile=document.createElement('canvas')
+        tile.width=200;tile.height=136
+        miniature(d,tile)
+        if(pictures.size>=40)pictures.delete(pictures.keys().next().value)
+        pictures.set(id,{stamp,tile})
       }
+      target.width=200;target.height=136
+      target.getContext('2d').drawImage(tile,0,0)
     }
+    const setsByID=new Map(sets.map(a=>[a.id,a]))
+    observer=new IntersectionObserver(records=>{
+      for(const {target,isIntersecting} of records){
+        if(isIntersecting)paint(target).catch(e=>{
+          target.title=e.message
+          target.lastElementChild.textContent='Unavailable · '+setsByID.get(target.dataset.setId).name
+        })
+        else target.firstElementChild.width=target.firstElementChild.height=0
+      }
+    },{rootMargin:'160px'})
+    buttons.forEach((button,i)=>{
+      const d=sets[i],s=d.study
+      if(s){
+        button.title=s.site.toUpperCase()+' · level '+s.level+' · '+s.count+' parts · '+s.support
+        button.onfocus=button.onmouseenter=()=>recovered.choose(s)
+      }
+      button.onclick=async()=>{
+        try{
+          const actual=s?await recovered.resolve(s):d
+          if(!button.isConnected)return
+          if(s){recovered.choose(s);recovered.used(s)}
+          await beginAssembly(actual)
+        }catch(e){toast(e.message,true)}
+      }
+      observer.observe(button)
+    })
   }
   function shapeTools(p){
     return '<h3>Stroke</h3><div class="toolrow">'+Object.entries({brush:'Brush',line:'Road',rectangle:'Box',polygon:'Polygon',fill:'Flood'}).map(([k,v])=>
@@ -653,6 +681,7 @@ export function workspace(api){
     }
   }
   function refresh(){
+    observer?.disconnect()
     $('mask').hidden=!ui.debug
     $('mask').value=ui.mask
     $('command').hidden=!ui.job&&!ui.points.length
