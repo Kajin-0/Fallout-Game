@@ -3,6 +3,14 @@
 Updated 2026-12-29 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+**LD04 · Gecko, pending visual review.** [Installed route and checks](servants/mapper/frontier/gecko/DESIGN.md#ld04--installed-geography).
+The 19 existing stops retain 21 paired links and 5,800 original placements.
+The old serving hall and wash steps share a history. Inspect the sump station,
+shift posts and photographed meters. The installed edition distinguishes the
+crew, floor and contract outcomes. Use the [reviewed paint procedure](servants/tools/map_sheets/README.md#ar01-jpeg-returns-and-private-build-integration)
+after staging. Room coverage includes route tests and staged views, with
+manual inspection of individual households still open.
+
 **AR01 · Environment sheets, awaiting manual remastering.** [Pack and check private returns](servants/tools/map_sheets/README.md) with the saved manifest. The 100 native frames use 15 sheets. Keep changed crops outside the installation until scene review and approval. No active art or placement changes.
 
 **LD03 · Source library, pending visual review.** The [local survey shelf](servants/mapper/BUILDING-PLACES.md#recovering-a-complete-set)

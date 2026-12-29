@@ -23,3 +23,37 @@ Keep one deployed companion and the original rig bank. Use existing residents as
 ## Reading the consequences
 
 Compare the bunks before and after selling the water rights. Four people walk out to the fence, a watchman takes the door and a coal fire starts outside. The watch and the beds use ordinary conditional shifts. A late evacuation empties the camp too. In Sector B the wheel opens a traversable lock after a safe shutdown. A freed or sold crew gathers by the stairs and leaves on the next trip. A paid crew stays. Losing a night worker costs the grow lights until somebody else takes the key. The relief assignment gives no second award.
+
+## LD04 · Installed geography
+
+The working map is the M01 edition. Use the prepared Charter with the bound
+survey and reviewed paint. Edit a saved project directly. The stock overlay
+is deliberately skipped when reopening an author’s document. Read the
+[entrance study](../GECKO-PLAN.md) as a design brief.
+
+| Original floor 0 | Live stop | Retained and adapted |
+| --- | --- | --- |
+| GECKSETL | Old fork, 0 | The old Harp sign and counter belong to the shift hall. The publican, contract and clinic remain at the wash steps. Keep the two doors distinct. |
+| GECKJUNK | North junkyard, 0 | Follow the tank header past the wire buyer to the tool bench. One original hole carries the connection down. |
+| GECKPWPL | Observer gallery, +1 | Keep both banks and the turns between them. The inspection route links Containment with Return yard. The window gives a view only. |
+| GECKTUNL | Under the heaps, −1 | The ladder returns to the buyer. Screen controls and a paired board and bench serve the sump. This underground route is separate from the Sector B drain. |
+
+The 2274 side runs Meter Row → wash steps → Return yard → turbine hall →
+White crossing → Sector B. The wet drain serves the worker side. Taking it
+does not grant a watch, a tap result or a crew settlement. The clinic stair
+leads to the teaching theatre. Follow the other service routes to the union,
+balcony, dressings, sterilizer, shear gantry, second shifts and fringe.
+
+Use the LD03 shelf to check house-20, press-7 and tank-1 against the
+source. Bind readings to the installed members. For the sump, only the
+working pair shares a new pin. The shelves, original containers and contents
+stay in the yard. Do not transpose survey offsets to native sheds. Existing
+ghoul art now covers the unarmed work roles listed in the local roster.
+Retain the scripted cast, outfits and performance gates.
+
+Run `node survey/test-gecko.mjs KIT` from Mapper against the private build,
+then `node test_gecko.mjs KIT`, `node test_gecko_plan.mjs KIT` and
+`node test_resources.mjs`. Check both sides of the glass in play, a shift
+change, the ladder and a saved return. The survey test checks paths with
+ordinary doors available. It does not certify a manual visit to every room.
+Two empty yard lockers beyond the south edge remain historical scenery.
