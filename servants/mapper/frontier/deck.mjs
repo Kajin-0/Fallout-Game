@@ -102,6 +102,11 @@ export function deal(deck,t,r,s,outdoorsman=0,repeat=false){
     const stop=ordinary(r,t.kind,t.id,t.from+'/'+t.to,!!row,t.mode,outdoorsman,s.sneak,s)
     if(stop)return [...calls,{...stop,state:'ahead',due:Math.floor(t.minutes*((pending?.63:.34)+rng()*.16))}]
   }
-  if(row)add(row[0].id,(pending ? .63 : .34)+rng()*.16)
+  if(row){
+    // A second pending consequence can already be the local draw. Keep
+    // its exact card and minute without turning it into a free refusal.
+    const id=row[0].id
+    add(id,(pending ? .63 : .34)+rng()*.16,id==='poster'||id==='inspection'&&!!r.events.audit)
+  }
   return calls
 }

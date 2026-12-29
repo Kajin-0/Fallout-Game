@@ -88,3 +88,18 @@ test('missed contact cannot be circled, declined, advanced or redirected',async(
   assert.equal(s.clockMin,720)
   assert.deepEqual(r,before)
 })
+
+test('a second pending interception cannot be retired as an ordinary decline',()=>{
+  const r=newRoad(141)
+  r.events.rider=true
+  for(const id of ['inspection','poster']){
+    r.events.audit=id==='inspection'
+    r.events.wanted=id==='poster'
+    const deck=root.encounters.filter(c=>[id,'courier'].includes(c.id))
+    const calls=deal(deck,t,r,{story:{}},120)
+    assert.deepEqual(calls.map(c=>c.id),['courier',id])
+    assert(calls.every(c=>!c.bypass&&c.detection.kind==='dispatch'))
+  }
+  r.events.rider=false
+  assert.equal(deal(root.encounters,t,r,{story:{}},0)[0].id,'poster')
+})

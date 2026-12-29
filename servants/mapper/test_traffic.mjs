@@ -54,6 +54,12 @@ for(const [id,goal] of [['caravan',[660,283]],['inspection',[729,215]]]){
   assert(visible.some(p=>p.hail&&p.id===id))
   const copy=JSON.parse(JSON.stringify(f))
   check(copy)
+  if(id==='inspection'){
+    const audit=structuredClone(copy)
+    audit.road.events.audit=true
+    assert(!signal(world,audit.road,audit.state,id),'Volunteered hail swallowed an audit')
+    assert(!audit.road.trip.calls.length)
+  }
   assert(signal(world,r,s,id))
   assert(signal(world,copy.road,copy.state,id))
   assert.deepEqual(f,copy)
