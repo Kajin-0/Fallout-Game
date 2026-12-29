@@ -27,7 +27,7 @@ boot(async({p,assert,pass,snap,engine,open,url})=>{
     Object.assign(state.bag,{pistol:1,ammo:3})
     equip(state,'pistol',0);state.active=0;state.profile.skills.smallGuns=135
     Object.assign(weaponState('pistol'),{rounds:10,ammoType:ap?'ammoAP':'ammo',gunMode:1})
-  },mode==='limb')
+  },mode==='limb'||mode==='aid')
   await p.evaluate(seed=>{const a=frontierTrial;a.testWire();a.active.road.seed=seed},seed)
   const trip=async(to)=>{
     await key('F2');await click('#survey [data-post="'+to+'"] text')
@@ -48,13 +48,23 @@ boot(async({p,assert,pass,snap,engine,open,url})=>{
       hostile:t.hostile,slow:t.slow,broke:t.breaking,out:t.withdrawn,aid:t.aided,
       line:!window.traceChannel(player,t,'shot'),loot:t.loot}))
   }))
+  await f.evaluate(()=>{
+    const original=roadsideAction
+    window.injurySteps=[]
+    roadsideAction=(e,...args)=>{
+      const ap=state.combat.enemyAP
+      const result=original(e,...args)
+      if(e.slow&&state.combat.action?.kind==='npcMove'&&state.combat.action.attacker===e)
+        injurySteps.push(ap-state.combat.enemyAP)
+      return result
+    }
+  })
   const ready=async()=>{await io.wait(()=>!inBattle()||canManage(),null,95000);await io.frames(4)}
   await ready()
   let q=await read()
   pass('Entry',q)
   await snap('entry')
-  const attack=async(id,part,dice)=>{
-    await playerDice(f,dice)
+  const attack=async(id,part)=>{
     if(!await f.evaluate(()=>yardMode16==='attack'||field.classList.contains('attack-mode')))await f.locator('#slot').click()
     await io.click(id,false)
     await io.frames(3)
@@ -80,18 +90,19 @@ boot(async({p,assert,pass,snap,engine,open,url})=>{
     pass('Young scorpion',record)
     assert(record.young&&record.scale===.52&&record.adult===.85&&record.occupied&&record.frames===30)
   }
-  const dice=await f.evaluate(id=>{
+  const dice=await f.evaluate(([id,aid])=>{
     const t=getNpcCombatant(id),m=mode18('pistol',t)
     for(let k=1;k<=20000;k++){
       let s=k
       const hit=weaponStrike(m,'leftLeg',state.profile,()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296),t)
-      if(hit.effect==='slow'&&hit.damage<t.hp&&hit.damage>=t.hp*.65)return [k,hit]
+      if(hit.effect==='slow'&&hit.damage<t.hp&&(aid?hit.damage===10:hit.damage>=t.hp*.65))return [k,hit]
     }
     return [1]
-  },victim.id)
+  },[victim.id,mode==='aid'])
   pass('Dice fixture',dice)
-  await attack(victim.id,mode==='brood'?'carapace':'leftLeg',dice[0])
-  if(mode==='limb')assert(q.cast[3].slow&&q.cast[3].hp>0)
+  await playerDice(f,dice[0])
+  await attack(victim.id,mode==='brood'?'carapace':'leftLeg')
+  if(mode==='limb'||mode==='aid')assert(q.cast[3].slow&&q.cast[3].hp>0)
   if(mode==='brood'){
     assert(q.cast[2].dead&&q.xp===7)
     await io.frames(20)
@@ -102,13 +113,36 @@ boot(async({p,assert,pass,snap,engine,open,url})=>{
     await ready()
     q=await read();pass('Round',q)
     if(!q.live||q.hp<=0)break
+    if(mode==='aid'&&!i){
+      const raider=q.cast[2]
+      if(!raider.line){
+        const step=await f.evaluate(id=>{
+          const t=getNpcCombatant(id)
+          const cell=player.cell.near.find(c=>freeGround(c,null)&&!window.traceChannel(player,c,'move')&&
+            !window.traceChannel(c,t,'shot')&&!window.traceChannel(c,t,'sight'))
+          return cell&&{cost:1,cell:[cell.col,cell.row]}
+        },raider.id)
+        pass('Clear lane',step)
+        assert(step)
+        await io.flank(step,raider.id)
+      }
+      await attack(raider.id,'leftLeg')
+      await snap('second-leg')
+      continue
+    }
     const mark=q.cast.find(t=>t.hostile&&!t.dead&&t.line&&!t.broke)
-    if(mark)await attack(mark.id,mode==='brood'?'carapace':'torso',6+i)
+    if(mark)await attack(mark.id,mode==='brood'?'carapace':'torso')
     if(!q.cast.some(t=>t.hostile&&!t.dead)){await key('Enter');await io.frames(5);q=await read()}
   }
   await snap('outcome')
   pass('Outcome',q)
-  if(mode!=='rescue')return
+  if(mode==='aid'){
+    const steps=await f.evaluate(()=>injurySteps)
+    pass('Slowed steps',steps)
+    assert(steps.length&&steps.every(n=>n===2))
+  }
+  if(mode==='against')assert(q.cast[0].dead&&!q.cast[2].hostile&&q.xp===0)
+  if(!['rescue','aid'].includes(mode))return
   assert(!q.live&&q.cast.some(t=>t.broke&&!t.dead&&t.id.endsWith('-2')))
   const body=q.cast.find(t=>t.dead&&Object.keys(t.loot).length)
   assert(body)

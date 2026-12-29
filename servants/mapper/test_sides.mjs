@@ -35,7 +35,19 @@ assert(raider.hostile&&guard.hostile)
 onlooker.y=0
 assert(!sides.legal(guard,raider,gun))
 onlooker.y=192
-guard.dead=merchant.dead=raider.dead=true
+// A casualty cannot thank the player or return to the active queue.
+// A nonparticipant stays uninvolved through an exchange and a withdrawal.
+merchant.dead=true
+assert(!sides.talk(merchant))
+assert.deepEqual(sides.queue().map(t=>t.id),['guard','gun'])
+assert(!onlooker.hostile)
+assert(!sides.legal(raider,merchant,gun))
+api.note=()=>{}
+sides.withdraw(guard)
+assert(!sides.active(guard)&&!guard.hostile)
+assert(!sides.legal(guard,player,gun))
+assert.deepEqual(sides.queue().map(t=>t.id),['gun'])
+guard.dead=raider.dead=true
 assert.deepEqual(sides.queue(),[])
 const dog=role('dog','pack','',42,32)
 const animals=fieldSides({api,area:{flags:{}},map:{actors:group},zone:{mapper:{trace:()=>blocked}}})

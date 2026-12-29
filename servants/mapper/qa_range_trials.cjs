@@ -146,6 +146,29 @@ function batch({id,n,index}){
       else if(!c.active)stats.ended++
       else stats.open++
     }
+    // Independent inventory probes on two of the authored crews. Do not
+    // include these forced starting wounds in the outcome population.
+    if(id==='trail-range-patrol-0'||id==='trail-range-roadblock-0'){
+      state.combat.checkpoint=baseline;restoreDuel()
+      const c=state.combat,t=unit().find(a=>a.weapon==='huntingRifle')
+      Object.assign(c,{turn:'enemy',activeEnemy:t,enemyAP:8,action:null,attacks:0})
+      t.watch=false
+      if(id==='trail-range-patrol-0'){
+        check(t.loot.shot===1&&t.loot.fmj223===2,'patrol stock')
+        t.hp=10
+        npcEnemyAction(t)
+        check(c.enemyAP===6&&t.hp===28&&!t.loot.shot,'stimpak charge')
+        c.action=null;t.rounds=0
+        npcEnemyAction(t)
+        check(t.rounds===2&&c.enemyAP===4&&!t.loot.fmj223,'reload charge')
+        stats.supplyChecks=2
+      }else{
+        t.rounds=0
+        npcEnemyAction(t)
+        check(c.enemyAP===6&&t.weapon==='spear'&&t.loot.spear===1,'carried backup')
+        stats.supplyChecks=1
+      }
+    }
   }finally{
     state.combat.checkpoint=baseline;restoreDuel();leaveBattle('Trial complete.')
     for(const k of visual)if(paints[k])window[k]=paints[k]

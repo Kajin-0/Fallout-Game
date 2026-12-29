@@ -37,10 +37,13 @@ for(const c of root.encounters)if(c.id!=='courier')r.events['passed-'+c.id]=true
 r.events.rider=true
 const ui={}
 global.document={getElementById:id=>ui[id]??={}}
-let stops=0,summons=0,prior
+let stops=0,summons=0,prior,quiet=0,longest=0
+const sizes=[],stamps=new Set()
 for(let i=0;i<160;i++){
   const t=book(root.routes,r,s,r.at==='city'?'gecko':'city','foot',trips.deal)
   const tick=n=>s.clockMin+=n
+  if(t.calls.some(c=>!c.reason))quiet=0
+  else longest=Math.max(longest,++quiet)
   assert.deepEqual(t.calls,JSON.parse(JSON.stringify(t.calls)))
   assert(t.calls.filter(c=>!c.reason).length<=1)
   while(t.done<t.minutes){
@@ -56,6 +59,8 @@ for(let i=0;i<160;i++){
       prior=call.family
       assert(!roadCard(root,{...call,stamp:'broken'}))
       assert.equal(call.stamp,r.seed+'/leg/'+t.id)
+      assert(!stamps.has(call.stamp))
+      stamps.add(call.stamp)
       stops++
     }
     trips.actions(call,fn=>fn())
@@ -64,6 +69,7 @@ for(let i=0;i<160;i++){
   }
   assert.equal(s.clockMin,t.arrival)
   land(r,s.clockMin,t.to,t.to)
+  sizes.push(JSON.stringify(r).length)
 }
 assert.equal(summons,1);assert(stops>50)
 assert(!Object.keys(r.events).some(k=>k.startsWith('passed-range-')))
@@ -74,7 +80,8 @@ const state={npcCombat:{[zone+':'+who]:{},other:{}},drops:[{zoneId:zone}],traps:
 retireRange(v,state,a.map);assert(v.deaths[who])
 retireRange(v,state,'yard')
 assert.deepEqual([v,state.npcCombat,state.drops],[{regions:{yard:{}},deaths:{},seen:{}},{other:{}},[]])
-console.log({variants:variants.length,summons,stops,ledger:JSON.stringify(r).length})
+assert.equal(stamps.size,stops)
+console.log({variants:variants.length,summons,stops,longest,ledger:[sizes[0],sizes[99],sizes[159]],maxLedger:Math.max(...sizes)})
 
 // Halt a real ticket just before contact. Approach from free bearings,
 // including tiny changes of heading. Neither elapsed minutes nor the
@@ -104,3 +111,24 @@ reached.state='past'
 E.advance(root,R,S,R.trip.minutes,tick,65)
 assert(!currentCall(R))
 console.log('PASS interrupted ticket and eight course changes preserved the first stamp')
+
+// Fresh, undiscovered and depleted travelers share the same ticket and
+// status rules. Distinguish the paid Scout service from skill and Sneak.
+for(const out of [15,70])for(const scout of [false,true])for(const sneak of [false,true]){
+  let offers=0
+  for(let i=0;i<120;i++){
+    const road=newRoad(227400+i),state={story:{act1Outcome:'scandal'},sneak,caps:50,clockMin:510}
+    docket(road,state)
+    if(scout)road.events.scout=true
+    const t=book(root.routes,road,state,'gecko','foot',(a,b,c)=>deal(root.encounters,a,b,c,out,true))
+    assert.equal(t.risk,scout?43:58)
+    assert(!road.events.scout)
+    if(t.calls.length&&(scout||sneak||out>=40))assert(t.calls[0].bypass)
+    if(t.calls.length)offers++
+    const old=JSON.parse(JSON.stringify(t))
+    inspectStops(root,{road})
+    assert.deepEqual(t,old)
+  }
+  assert(offers>0&&offers<120)
+}
+console.log('PASS Scout, Outdoorsman, Sneak and quiet legs')

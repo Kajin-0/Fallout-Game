@@ -29,3 +29,15 @@ Rollback restores replaced files and removes only listed additions that
 still match the release. Earlier patch backups are independent. If automatic
 recovery cannot verify the installation, stop and preserve the error, Backup
 and Rollback.txt. Never bypass a hash mismatch.
+
+## C01 cumulative road update
+
+Use a clean isolated source revision containing the P02E merge and C01. The build reads the verified corrected base, the two original update ZIPs and their sibling inventories, the P02C inventory and a verified private P02D installation. It reconstructs P02E including the packed overlays and checks the exact released inventory digest. All outputs and scratch stay private. Use an empty output folder and an unused scratch path on the same filesystem as the base.
+
+```sh
+python3 encounters.py "$M01" "$P02A_ZIP" "$P02B_ZIP" "$P02C_SUMS" "$P02D" "$OUTPUT"
+python3 test_encounters.py "$M01" "$P02A_ZIP" "$P02B_ZIP" "$P02C_SUMS" "$P02D" "$OUTPUT/C01-Complete.zip" "$SCRATCH"
+"$SCRATCH/M01/M01" --port "$PORT" --open=false
+```
+
+Qualification uses pwsh and the installed verifier. It covers corrected M01, A, both B states, C, D and E, including repeat install and individual rollback. Retain the extracted Backup. Do not run older installers on the updated game.
