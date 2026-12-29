@@ -1550,6 +1550,16 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     const cell = z.five && !restoring ? z.mapper.arrival(requested) : requested;
     maleMotion.cancelRoute();
     Object.assign(player, { cell, x: cell.x, y: cell.y, phase: 0, step: -1, moving: false, dir: 1, row: 1 });
+    // A new crossing faces in from the gate. Leave saved headings and
+    // scripted interior orientations to their respective controllers.
+    const entry=crossing && z.exits?.find(e=>e.to===from && e.side);
+    const inbound=entry?[entry.x,entry.y]:z.mapper?.inbound;
+    if (inbound) {
+      const view=toward(cell.x-inbound[0],cell.y-inbound[1]);
+      player.dir=view<3?1:-1;
+      player.row=view<3?view-1:4-view;
+      delete z.mapper.inbound;
+    }
     if (typeof placeCompanionNearPlayer === 'function') placeCompanionNearPlayer(state?.companion, false);
     if (typeof syncCompanionMarker2274 === 'function') syncCompanionMarker2274();
     route = []; particles = []; floats16 = []; plan = null; pointer = swipe = null;

@@ -178,12 +178,17 @@ export function createSession(root,kit,frame,options={}){
         const saved=visit.regions[visit.here]?.actors
         const people=draft.zone.zoneActors.filter(a=>!visit.away[a.id]).map(a=>saved?.[a.id]||a)
         const taken=W.occupancy(scene,people)
+        // Keep a world arrival's authored side. A nearby occupied entry
+        // must not divert the party onto another transition.
+        const entrances=draft.zone.exits
         if(options.gate){
-          const cell=roadCell(scene,options.gate,taken)
+          const requested=roadCell(scene,options.gate,taken)
+          const cell=entrances.length?inside(scene,entrances,null,taken,requested):requested
           X.ensure(cell,'The gate is occupied.')
           draft.zone.start=[cell.x,cell.y]
         }else if(taken.has(scene.start)){
-          const legal=[...W.paths(scene.start,{limit:3}).cost.keys()].find(c=>!taken.has(c))
+          const legal=entrances.length?inside(scene,entrances,null,taken,scene.start):
+            [...W.paths(scene.start,{limit:3}).cost.keys()].find(c=>!taken.has(c))
           X.ensure(legal,'The arrival is occupied.')
           draft.zone.start=[legal.x,legal.y]
         }
@@ -330,9 +335,10 @@ export function createSession(root,kit,frame,options={}){
       for(const trap of api.state.traps||[])if(trap.armed&&trap.zoneId===record.zone.id)taken.add(target.at(trap))
       const back=record.zone.exits.find(e=>e.link&&e.id===exit.target)
       if(back&&!exit.arrival)cell=inside(target,record.zone.exits,back,taken)
-      else if(record.zone.exits.some(e=>e.tiles.includes(cell)))cell=inside(target,record.zone.exits,null,taken,cell)
+      else if(record.zone.exits.length)cell=inside(target,record.zone.exits,null,taken,cell)
       else if(taken.has(cell))cell=[...W.paths(landing,{limit:3}).cost.keys()].find(p=>!taken.has(p))
       X.ensure(cell,'The landing is occupied.')
+      if(back?.side&&!exit.arrival)record.zone.mapper.inbound=[back.x,back.y]
       record.zone.start=[cell.x,cell.y]
       // Preserve a legal endpoint when the old map releases its grid.
       // A suspended half-step would reappear frozen on the next visit.

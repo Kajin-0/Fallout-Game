@@ -116,6 +116,13 @@ function audit(map){
     const pins=map.survey?.ports?.filter(p=>p.kind==='edge'&&p.cell&&p.data[0]===ex.port).map(p=>p.cell)
     const rim=pins?.length?pins:map.survey?.scroll
     const kind=!ex.side?'interior':pins?.length?'port':rim?.length?'scroll':map.survey?'anchor':'floor'
+    // A correct E/W label cannot excuse a grid at the opposite end of
+    // the street. Test the physical side as well as its reciprocal ID.
+    if(ex.side&&kind==='scroll'){
+      const i=+!v,axis=rim.map(p=>p[i]),lo=Math.min(...axis),hi=Math.max(...axis)
+      const avg=tiles.reduce((n,c)=>n+(v?c.col:c.row),0)/tiles.length
+      check('ES'.includes(ex.side)?avg>=(hi+lo)/2:avg<=(hi+lo)/2,id,'opposite fence')
+    }
     const margin=tiles.map(c=>{
       if(fence){
         const aim=fence(c.x,c.y,1440/.862,710/.862)

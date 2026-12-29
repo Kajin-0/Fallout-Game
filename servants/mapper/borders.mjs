@@ -20,6 +20,10 @@ const roads={
   'outer-court':{citizens:['N',null,16],stacks:['W'], 'processing-apron':['S'],diversion:['E']},
   citizens:{'outer-court':['S',null,15],plaza:['N',null,17],gardens:['E'],shops:['S'],assignments:['W']},
   plaza:{citizens:['S',null,16]},
+  // The rail spur leaves at the south end of Reno. The inbound road
+  // on the empties survey reaches the east fence below its blind wall.
+  reno:{'hill-stones':['S']},empties:{reno:['E',195]},
+  'boot-shelter':{'spur-spare':['N',125]},
   chain:{scales:['E']},yard:{square:['N'],works:['E']},
   meter:{fork:['N'],harp:['E']},platform:{downtown:['N'],beds:['S'],siding:['E']},
   scrip:{airline:['E']},stooks:{pegs:['N']},'scales-m':{acres:['N']},
@@ -102,7 +106,15 @@ function profile(s,spec,span){
   let anchor=spec.anchor??sideways(point,v)
   if(rim.length){
     const diff=p=>gap({col:p[0],row:p[1]},point)
-    const close=rim.reduce((a,b)=>diff(a)<=diff(b)?a:b)
+    // An indoor-facing marker can be nearer the opposite fence. Keep
+    // named original ports. Otherwise follow the road across the town
+    // to a run on its own side, preserving its position along the road.
+    const nearest=rim.reduce((a,b)=>diff(a)<=diff(b)?a:b)
+    const outer=Math.max(...rim.map(p=>dir*normal(p)))
+    const extent=outer-Math.min(...rim.map(p=>dir*normal(p)))
+    const end=rim.filter(p=>outer-dir*normal(p)<=extent*.27)
+    const aim=p=>(axis(p)-anchor)**2+(.75*(outer-dir*normal(p)))**2
+    const close=pins.length||end.includes(nearest)?nearest:end.reduce((a,b)=>aim(a)<=aim(b)?a:b)
     anchor=axis(close)
     // Keep parallel to the source run. Bound the slope near corners.
     const run=rim.filter(p=>Math.abs(axis(p)-anchor)<=9&&Math.abs(normal(p)-normal(close))<=12)
