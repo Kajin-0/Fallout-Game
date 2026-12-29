@@ -60,6 +60,7 @@ def changes(rev,rest,pages):
     require(digest(initial)==REST,'Expected the normal female rest installation')
     rows=inventory(initial)
     data=city(rest)
+    data.pop(SUMS)  # The new inventory covers payload files only.
     for f in DISTRICTS:
         require(data[f]==source(rev,f),'Reconcile new city changes in '+f)
     manifest=(pages/'manifest.json').read_bytes()
@@ -100,6 +101,7 @@ def changes(rev,rest,pages):
         require(rows[path+name]==digest((rest/path/name).read_bytes()),name)
         data[path+name]=value
     rows.update({k:digest(v) for k,v in data.items()})
+    require(SUMS not in rows,"Inventory cannot include itself")
     data[SUMS]=sums(rows)
     return data
 
