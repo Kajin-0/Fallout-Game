@@ -44,6 +44,28 @@ function trial(skin){
     restoreDuel();leaveBattle('Trial complete.')
   }
 }
+function supplies(skin){
+  const t=getZoneHumanCombatants().find(u=>u.skin===skin),snapshot=duelSnapshot()
+  try{
+    startCombat()
+    t.hostile=true;t.watch=false
+    t.rounds=0
+    const c=state.combat
+    Object.assign(c,{enemyQueue:[t],activeEnemy:t,enemyAP:2,attacks:0,turn:'enemy',action:null})
+    npcEnemyAction(t)
+    const a=c.action
+    if(c.enemyAP||a?.kind!=='wait')throw Error([skin,t.weapon,c.enemyAP,a?.kind].join(" "))
+    const result={held:t.weapon,rounds:t.rounds,poses:[]}
+    for(let i=0;i<6;i++){
+      result.poses.push(sheetCast.sample(t).name)
+      battleTick(a.span/6)
+    }
+    return result
+  }finally{
+    state.combat.checkpoint=snapshot
+    restoreDuel();leaveBattle('Trial complete.')
+  }
+}
 async function suppress(){
   const before=window.sheetCast,request=window.fetch
   const {originalCast}=await import('/mapper/sheets.mjs')
@@ -75,7 +97,13 @@ boot(async({p,engine,pass,assert})=>{
     ['convoy-0-cattle','Brahmin'],['dig-0-shift','Ghoul'],['dig-0-shift','GlowingGhoul'],
     ['dig-1-relief','MutantLeather'],['dig-0-relief','SuperMutant'],
     ['brood-0-strays','Centaur'],['brood-0-strays','Floater'],
-    ['ford-0-pods','MutantPlant'],['claim-0-shaft','Wanamingo']
+    ['ford-0-pods','MutantPlant'],['claim-0-shaft','Wanamingo'],
+    ['patrol-0-reserve','FieldCombat'],['cordon-0-reserve','FieldMetal'],
+    ['wreckers-0-bends','FieldLeather'],['pincer-0-flank','FieldJacket'],
+    ['gang-0-yard','Farmer'],['gang-1-yard','Settler'],['overlook-0-ridge','FieldHand'],
+    ['overlook-1-ridge','Homesteader'],['wrecker-2-booth','StreetLocal'],
+    ['convoy-0-relayguard','VaultWorker'],['stakes-2-hedge','RaggedRobe'],['claim-2-watch','Ghoul'],
+    ['roadblock-1-reliefguard','FieldJacket']
   ]){
     await p.evaluate(async id=>{
       const a=frontierTrial
@@ -84,6 +112,17 @@ boot(async({p,engine,pass,assert})=>{
       a.field.advance=()=>{}
     },'trail-range-'+layout)
     const f=await engine(p)
+    if(layout==='roadblock-1-reliefguard'||skin==='FieldCombat'){
+      const result=await f.evaluate(supplies,skin)
+      if(skin==='FieldCombat'){
+        assert.equal(result.held,'huntingRifle')
+        assert.equal(result.rounds,2)
+      }else{
+        assert.equal(result.held,'spear')
+        assert(result.poses.includes('Unequip')&&result.poses.includes('Equip'))
+      }
+      pass('Real reserve or carried backup',result)
+    }
     const {seen,...normal}=await f.evaluate(trial,skin)
     pass(layout,{...normal,seen})
     assert(seen.some(name=>!['Idle','Walk'].includes(name)))

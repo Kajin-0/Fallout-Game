@@ -47,6 +47,11 @@ export function selectPose(t,a,groups,time,reduced){
     return ['Body',t.faceDown&&body.DownFront?'DownFront':'Down',0]
   }
   if(!reduced){
+    if(acting&&a.kind==='wait'&&a.putAway){
+      const u=a.t/a.span,previous=weaponClass(a.putAway)
+      if(u<.5&&groups[previous])return [previous,'Unequip',2*u]
+      return [group,'Equip',2*u-1]
+    }
     if((a?.target===t||a?.mark===t)&&a.pending?.hit===false&&!t.hitT)
       return [group,'Dodge',a.t/a.span]
     if(t.hitT>0)return ['Body','Hit',1-t.hitT/.28]
@@ -136,8 +141,13 @@ export function originalCast(profiles,clock,limit=32*1024*1024){
     for(const [skin,groups] of want){
       const available=await read(skin)
       for(const g of groups)if(available[g]){
-        next.add(key(skin,g))
-        await load(skin,g)
+        try{
+          await load(skin,g)
+          next.add(key(skin,g))
+        }catch(error){
+          if(g==='Body'&&!profiles[skin].overlay)throw error
+          console.warn('Optional motion unavailable',skin,g,error.message)
+        }
       }
     }
     // travelToZone may still paint the outgoing population while it
@@ -205,6 +215,6 @@ export function originalCast(profiles,clock,limit=32*1024*1024){
     }
     return scan
   }
-  return {prepare,has,uses,sample,draw,box,marker,contains,aim,profile:skin=>has(skin)?profiles[skin]:null,
+  return {prepare,has,uses,sample,draw,box,marker,contains,aim,load,profile:skin=>has(skin)?profiles[skin]:null,
     stats:()=>({bytes,groups:[...cache.keys()],active:[...pins]})}
 }

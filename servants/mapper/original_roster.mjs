@@ -2,6 +2,7 @@
 // A profile grants a drawing registration only. It never grants an item,
 // faction, hostile disposition, reward or a change to the occupied hex.
 export const originalRoster={
+  FieldCombat:{id:124}, FieldLeather:{id:125}, FieldJacket:{id:126}, FieldMetal:{id:127},
   FieldHand:{id:101}, Physician:{id:103}, RoadLocal:{id:106}, Child:{id:123},
   Homesteader:{id:128}, Settler:{id:129}, StreetLocal:{id:131}, VaultWorker:{id:132},
   Farmer:{id:140}, RaggedRobe:{id:144},

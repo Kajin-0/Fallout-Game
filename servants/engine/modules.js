@@ -4537,11 +4537,12 @@ function roadsideAction(e,w,team,sides){
       c.enemyAP-=2;audio.play(weaponSfx2274(e.weapon).reload);
       update(e.name+' reloads.');nextAction('wait',.58);return;
     }
+    const putAway=e.weapon;
     e.disarmed=true;e.weapon=null;w=null;
     if(e.loot.spear&&!armLocked('spear',e)&&!e.arms){
       e.weapon='spear';e.disarmed=false;c.enemyAP-=2;
       update(e.name+' puts the empty gun away and draws a spear.');
-      nextAction('wait',.38);return;
+      nextAction('wait',.38,{attacker:e,putAway});return;
     }
   }
   const plan=sides.choose(e,w,c.enemyAP,c.attacks);

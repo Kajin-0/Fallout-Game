@@ -59,7 +59,7 @@ allow('relief','dig',hills,.66,(cast,i)=>cast.map(([a,x,y])=>[
   a.side==='diggers'&&!a.weapon?{...a,skin:i===1?'MutantLeather':'SuperMutant'}:a,x,y]))
 allow('watch','claim',hills,.39,cast=>cast.map(([a,x,y])=>[
   ['spear','huntingRifle','combatShotgun'].includes(a.weapon)?{...a,skin:'Ghoul'}:
-    a.skin==='Dog'?a:!a.weapon?{...a,skin:'MutantLeather'}:a,x,y]))
+    a.skin==='Dog'?a:{...a,skin:a.weapon?'FieldJacket':'MutantLeather'},x,y]))
 const centaur=wildlife('Centaur','Centaur',39,5,30,'predator',57)
 const floater=wildlife('Floater','Floater',31,5,25,'pack',55)
 allow('strays','brood',late,.3,cast=>cast.slice(0,2).map(([,x,y],i)=>[i?floater:centaur,x,y]),
@@ -100,3 +100,29 @@ allow('graincart','grain',[...both('city','modoc'),...both('wells','modoc')],.72
 allow('dressings','ford',[...both('city','wells'),...both('den','redding')],.48,layBy(aid))
 allow('relay','steam',citySteam,.54,layBy(relay))
 allow('market','rooters',[...both('modoc','den'),...both('city','wells')],.67,layBy(market))
+
+// Change only the look of these anonymous jobs. Preserve charge, side,
+// ammunition, protection, drops and profile. Don't outfit quest actors.
+function looks(pick){
+  return (cast,v)=>cast.map(([actor,x,y],i)=>{
+    const skin=pick(actor,v,i)
+    return [skin?{...actor,skin}:actor,x,y]
+  })
+}
+allow('reserve','patrol cordon',[],.52,looks(a=>({
+  Combat:'FieldCombat',Metal:'FieldMetal',Leather:'FieldLeather',Jacket:'FieldJacket'
+})[a.skin]))
+allow('flank','pincer rush',[],.48,looks((a,v,i)=>
+  a.weapon==='pistol'?(i===0?'FieldJacket':v===1?'LongHairJacket':'StreetLocal'):null))
+allow('booth','wrecker',[],.42,looks((a,v)=>a.weapon==='pistol'?
+  ['Homesteader','FieldJacket','StreetLocal'][v]:a.weapon==='spear'?'RaggedRobe':null))
+allow('hedge','stakes',[],.47,looks((a,v,i)=>a.weapon==='spear'?
+  ['PrimitiveMale','PrimitiveFemale','RaggedRobe'][(v+i)%3]:null))
+allow('ridge','overlook',[],.45,looks((a,v)=>a.weapon==='huntingRifle'?
+  ['FieldHand','Homesteader','FieldJacket'][v]:null))
+allow('yard','gang',[],.48,looks((a,v)=>a.weapon==='smg10'?
+  ['Farmer','Settler','LongHairJacket'][v]:null))
+allow('bends','wreckers',[],.42,looks(a=>a.weapon==='combatShotgun'?'FieldLeather':null))
+allow('relayguard','convoy',citySteam,.52,looks(a=>a.side==='wagons'&&a.weapon?'VaultWorker':null))
+allow('reliefguard','roadblock',[],.54,looks(a=>a.weapon==='huntingRifle'?'FieldJacket':
+  a.side==='wagons'&&a.weapon==='pistol'?(a.skin==='Metal'?'FieldMetal':'FieldLeather'):null))
