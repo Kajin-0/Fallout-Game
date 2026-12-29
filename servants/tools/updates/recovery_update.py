@@ -17,6 +17,11 @@ TITLE = 'A08-Road-Recovery'
 BASE = '464ffa88224fa6c4ce9c7f0700418db48231472b'
 ROAD = '410592d4e68b3371714b1244524ea442c3d37e7a54b9e802b3bbbe0909941d4d'
 REST = '921c33928c319263c458dc8e64d160665094cae21d264d20c6665e5ecbc9774e'
+CITY = 'bce679b1456fb78ed26b80ea4b80eaccdd0ca7df'
+CITY_SUMS = '4d7f78eed4c8fd22766b2e92c2348807904202ba52092ca2d6e09c14293d5855'
+DISTRICTS = {'servants/engine/world_scroll.js','servants/mapper/render.mjs'} | {
+    'servants/mapper/frontier/districts/'+name+'.mjs' for name in ('duty','municipal')} | {
+    'servants/mapper/survey/'+name+'.mjs' for name in ('civic','edition','foreground','intake','workplaces')}
 FILES = {'servants/engine/'+s+'.js' for s in ('modules','dog','rat')} | {
     'servants/mapper/runtime.js','servants/mapper/sheets.mjs',HOOK}
 
@@ -25,16 +30,38 @@ def sums(rows):
     return ''.join(f'{rows[n]}  {n}\n' for n in sorted(rows)).encode()
 
 
+def city(rest):
+    # Reproduce the published civic overlay from source, independently
+    # of any work in progress in another checkout or private staging area.
+    initial=(rest/SUMS).read_bytes()
+    require(digest(initial)==REST,'Expected the normal female rest installation')
+    rows=inventory(initial)
+    delta={}
+    for f in sorted(DISTRICTS):
+        if f in rows:
+            require(digest(source(BASE,f))==rows[f] and digest((rest/f).read_bytes())==rows[f],f)
+        else:
+            require(not (rest/f).exists(),f)
+        delta[f]=source(CITY,f)
+        rows[f]=digest(delta[f])
+    delta[SUMS]=sums(rows)
+    require(digest(delta[SUMS])==CITY_SUMS,'Unexpected city overlay')
+    return delta
+
+
 def changes(rev,rest,pages):
     git('merge-base','--is-ancestor',BASE,rev)
     paths = git('diff','--name-only',BASE,rev,'--','servants/engine','servants/mapper','servants/data')
     changed = {p for p in paths.splitlines() if p.endswith(('.js','.mjs')) and
                not Path(p).name.startswith(('test_','test-'))}
-    require(changed==FILES,'Review runtime changes '+str(changed^FILES))
+    git('merge-base','--is-ancestor',CITY,rev)
+    require(changed==FILES|DISTRICTS,'Review runtime changes '+str(changed^(FILES|DISTRICTS)))
     initial=(rest/SUMS).read_bytes()
     require(digest(initial)==REST,'Expected the normal female rest installation')
     rows=inventory(initial)
-    data={}
+    data=city(rest)
+    for f in DISTRICTS:
+        require(data[f]==source(rev,f),'Reconcile new city changes in '+f)
     manifest=(pages/'manifest.json').read_bytes()
     receipts=json.loads((pages/'audit.json').read_bytes())
     folder='servants/art/sculpt/'
@@ -99,6 +126,7 @@ def main():
     recent=(args.creatures,args.exits,args.claimant,args.originals,args.issue,args.road,args.rest)
     verifiers,versions=states(old,recent,INPUTS+[('A07-Road-Actors',ROAD),('Normal-Rest',REST)])
     versions[DETECTION_TITLE]=build({n:r for n,r in versions.items() if n not in ('A07-Road-Actors','Normal-Rest')},args.issue,DETECTION)
+    versions['VC02']={**versions['Normal-Rest'],**city(args.rest)}
     archive=out/(TITLE+'.zip')
     if args.test:
         from test_encounters import exercise
@@ -116,7 +144,7 @@ def main():
     else:
         require(not archive.exists(),'Use a new private folder')
         emit(verifiers,versions,delta,rev,out,TITLE,
-             'Includes the A07 road actors, normal female rest and animal recovery pages.\n')
+             'Includes VC02, the A07 road actors, normal female rest and animal recovery pages.\n')
 
 
 if __name__=='__main__':
