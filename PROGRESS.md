@@ -9,7 +9,10 @@ The old serving hall and wash steps share a history. Inspect the sump station,
 shift posts and photographed meters. The installed edition distinguishes the
 crew, floor and contract outcomes. Use the [reviewed paint procedure](servants/tools/map_sheets/README.md#ar01-jpeg-returns-and-private-build-integration)
 after staging. Room coverage includes route tests and staged views, with
-manual inspection of individual households still open.
+manual inspection of individual households still open. For Bernard and Lenny,
+barter now draws the active Ghoul idle through the same bank as the field.
+Check both shop portraits with `GATE_M01_TEST=1 node qa_counters.cjs URL gecko`
+in Mapper using the installed kit and an external proof directory.
 
 **AR01 · Environment sheets, awaiting manual remastering.** [Pack and check private returns](servants/tools/map_sheets/README.md) with the saved manifest. The 100 native frames use 15 sheets. Keep changed crops outside the installation until scene review and approval. No active art or placement changes.
 

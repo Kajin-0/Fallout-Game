@@ -3,6 +3,7 @@
 // the ordinary pointer, ask for trade and inspect the real barter shelf.
 const {boot}=require('./checks.cjs')
 const {studio,entry}=require('./settlement_driver.cjs')
+const installed=process.env.GATE_M01_TEST==='1'
 const targets={
   gecko:'meter harp return fork minutes dressings heaps apron',
   modoc:'supper scales-m acres porches brush pens soak cellars',
@@ -29,6 +30,10 @@ boot(async ctx=>{
         await io.wait(()=>document.querySelector('#b21-done'),null,10000)
         const stock=await io.f.evaluate(()=>Array.from(document.querySelectorAll('[data-madd]'),a=>a.dataset.madd))
         assert(stock.length,'No merchandise '+id)
+        if(installed && town==='gecko' && ['heaps-drum','g-lenny'].includes(npc)){
+          const sheet=await io.f.locator('canvas.b21-portrait').getAttribute('data-portrait-sheet')
+          assert.equal(sheet,'105',npc+' must render the registered ghoul before closing trade')
+        }
         await io.shot('goods-'+npc)
         await io.f.locator('#b21-done').first().click()
         await io.frames(5)
@@ -47,4 +52,4 @@ boot(async ctx=>{
   }
   assert.deepEqual(failed,[])
   if(!process.argv[4])assert.equal(passed.size,{gecko:10,modoc:10,redding:9}[town])
-},entry)
+},installed?entry+'&m01=1':entry)

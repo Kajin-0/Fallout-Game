@@ -448,6 +448,21 @@ function renderNpcPortrait2274(canvasOrCtx, target, opts = {}) {
       const col = alt >= 0 ? 4 + alt : ['Enclave', 'Vault', 'Vest', 'Skirt'].indexOf(headSkin);
       const sc = Math.max(W / 480, H / 528);
       g.drawImage(art.faces, col * 480, 0, 480, 528, (W - 480 * sc) / 2, (H - 528 * sc) / 2, 480 * sc, 528 * sc);
+    } else if (skin === 'Ghoul' && window.sheetCast?.profile(skin)) {
+      // Gecko merchants use the active sheet 105 bank. They have no
+      // legacy cast atlas. Keep the field's restored / original priority.
+      const subject = {skin, dir: row};
+      const pose = ['Body', 'Idle', 0];
+      const f = sheetCast.sample(subject, pose);
+      if (f) {
+        const fit = Math.min(W * .90 / (f.w * f.k), H * .84 / (f.h * f.k));
+        g.save();
+        g.translate(W / 2, H / 2);
+        g.scale(fit, fit);
+        g.translate(-f.left - f.w * f.k / 2, -f.top - f.h * f.k / 2);
+        if (sheetCast.draw(subject, 0, 0, g, pose)) cv.dataset.portraitSheet = String(sheetCast.profile(skin).id);
+        g.restore();
+      }
     } else {
       const standPose = (typeof opts.weapon === 'string' && typeof humanFrames === 'object' && humanFrames[skin] && typeof maleMotion === 'object' && maleMotion.authored(opts.weapon))
         ? maleMotion.idle(opts.weapon, 0) : 0;
