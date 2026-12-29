@@ -73,9 +73,6 @@ function meter({parts,pad,rows,yard,wing,remove,move,run}){
   Object.assign(parts.get('thread'),{x:1962,y:1292})
   run('stock',6,6,'link-u')
   run('seal',6,6,'link-v')
-  // A return rail keeps the tanker turn distinct from the sleeping door.
-  run('wheel-stop',7,19.7,'split-corral split-corral')
-  run('cart-back',-7.8,17.2,'split-corral split-corral')
   // Stop the screen short of the lost-and-found locker. The extra
   // return used to pass through its footprint on the wet side.
   move('queue-1',-3.2,12.9)
@@ -226,6 +223,80 @@ const loose={
   service:'spare-parts'
 }
 
+// The original stockade alternates posts with short joining boards.
+// Broken Hills (BROKEN1) has a straight 9009→7001→7000…→9008 run.
+// ARVILLAG and GECKJUNK show the returns, including the different far
+// face. Keep these in separate editable pieces. Native print maps the
+// alternating survey steps (42,-32),(84,0) to (32,-24),(64,0).
+const cattle={
+  near:['sv-w1319-1277','sv-w329-151','sv-w328-150','sv-w1318-1276'],
+  far:['sv-w332-488','sv-w323-143','sv-w322-142','sv-w324-146'],
+  elbow:'sv-w327-149',
+  front:['sv-w321-144','sv-w320-145','sv-w321-144','sv-w1320-1278'],
+  back:['sv-w326-148','sv-w325-147','sv-w326-148','sv-w1322-1280']
+}
+// Only continuous, unbound stretches. Keep openings as separate runs.
+// Count is in old 144-unit sections, not survey frames.
+const fences={
+  meter:[['posts',2,'front'],['perimeter',3,'back']],
+  harp:[['laundry',3],['ld-well-back',2]],
+  return:[['dump',3]],
+  dressings:[['ld-quiet',4]],
+  lookout:[['rail',8]],
+  jib:[['rail',6],['rack',2],['rack',2,null,3]],
+  apron:[['ld-mess-stop',2]],
+  stacks:[['ld-fuel',2]],
+  assignments:[['ld-worker-yard',2]]
+}
+function stockade({m,parts,remove},reg,name,n,turn,first=1){
+  const members=Array.from({length:n},(_,i)=>name+'-'+(first+i))
+  const base=parts.get(members[0])
+  if(!base||!['wire-corral','rail'].includes(base.proto))return
+  if(!members.every((id,i)=>{
+    const o=parts.get(id)
+    return o?.proto===base.proto&&o.x===base.x+144*i&&o.y===base.y-36*i&&
+      !o.group&&!o.bundle&&!o.channels&&!o.footprints&&!o.action&&!o.door&&!o.container
+  }))return
+  const back=turn==='back'
+  const [start,board,post,end]=back?cattle.far:cattle.near
+  const side=turn?cattle[turn]:[]
+  const bays=Math.floor(n*1.5),slack=144*n-96*bays
+  const inset=back?slack:slack/2
+  const x=base.x+inset,y=base.y-inset/4
+  const bundle='fence-'+name+'-'+first
+  const objects=[]
+  // Divide the thin collision strip among the members. The individual
+  // survey hexes would either block the walk beside it or leave holes.
+  function add(proto,u,v,a,b,slope,id){
+    const point=(t,r)=>[t-u,t*slope+r-v]
+    const poly=[point(a,-6),point(b,-6),point(b,6),point(a,6)]
+    objects.push({id,proto,bundle,x:x+u,y:y+v,nativePrint:true,solid:true,sight:false,footprints:[{poly}]})
+  }
+  for(let i=0;i<=2*bays;i++){
+    const u=96*(i>>1)+32*(i%2),v=-24*Math.ceil(i/2)
+    const proto=i===0?(turn==='front'?cattle.elbow:start):i===2*bays?end:i%2?board:post
+    const id=members[i]||bundle+'-bay-'+i
+    add(proto,u,v,i===0?0:u-(i%2?16:48),i===2*bays?u:u+16,-.25,id)
+  }
+  if(turn){
+    const sign=back?-1:1,k=back?96*bays:0
+    for(const [i,proto] of side.entries()){
+      const a=sign*i*32,b=a+sign*32
+      const u=sign*(i+2)*32
+      add(proto,u,u*.75,Math.min(a,b),Math.max(a,b),.75,bundle+'-return-'+i)
+      objects.at(-1).x+=k
+      objects.at(-1).y-=k/4
+    }
+  }
+  if(!objects.every(o=>reg.get(o.proto)?.survey))return
+  remove(members.join(' '))
+  for(const o of objects){
+    if(parts.has(o.id))throw Error('Duplicate stockade member '+o.id)
+    parts.set(o.id,o)
+    m.objects.push(o)
+  }
+}
+
 const former=new WeakMap()
 export const beforeStreets=m=>former.get(m)||m
 export function neighbourhood(m,reg){
@@ -236,6 +307,7 @@ export function neighbourhood(m,reg){
   if(!plan&&!retired)return m
   const b=streetPlan(m,reg)
   if(plan)plan(b)
+  for(const line of fences[m.id]||[])stockade(b,reg,...line)
   if(retired){
     for(const id of retired.split(' ')){
       const o=b.parts.get(id)
