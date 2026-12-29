@@ -111,3 +111,19 @@ assert(warn({pivot:[.1,.5]}).includes('EDITED_PIN'))
 assert(warn({scaleFromFrame:true},t).includes('MISSING_FRAME'))
 assert(warn({},registered({...p,art:'new'})).includes('STALE_REFERENCE'))
 console.log('Frame, pin, inverse, registration, overrides, modes and lattice checks passed')
+
+// An authored socket is measured in the unclipped original frame, never
+// the replacement bitmap. Moving off a reviewed joint frees the brush.
+const mount={contact:[15,22.5],reason:'Centre of inset'}
+const seats=[{id:'run',x:144,y:81,reason:'Connected run'}]
+const inset={...p,frameFit:{...p.frameFit,mount,seats}}
+for(const original of [false,true]){
+  const piece=registered(inset,original)
+  assert.deepEqual(piece.calibration.pin,[30,45])
+  assert.deepEqual(get(piece).pivot,[.5,.5])
+  assert.equal(exception(piece,{id:'run',x:144,y:81}),'Connected run')
+  assert.equal(exception(piece,{id:'run',x:145,y:81}),null)
+  assert.equal(exception(piece,{id:'copy',x:144,y:81}),null)
+}
+const badMount={contact:[0,99],reason:'Outside source'}
+assert.equal(registered({...p,frameFit:{...p.frameFit,mount:badMount}}).fitIssue,'STALE_REFERENCE')

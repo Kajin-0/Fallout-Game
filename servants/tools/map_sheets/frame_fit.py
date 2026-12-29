@@ -51,7 +51,25 @@ def record(kit, p, s, review):
     pin = [w//2-x, h-1-y]
     if any(abs(a*b-n) > 1e-5 for a, b, n in zip(s['pivot'], size, pin)):
         raise ValueError('Source pin disagrees with FRM')
-    return dict(version=1, id=key, frm=s['projectArt'], alias=s['id'], frame=0, turn=0,
+    options = {}
+    mount = review.get('mount')
+    if mount is not None:
+        contact = mount['contact']
+        if (not mount.get('reason') or len(contact) != 2
+                or not all(math.isfinite(t) and 0 <= t <= n for t, n in zip(contact, size))):
+            raise ValueError('Unsupported source contact')
+        options['mount'] = mount
+    seats = review.get('seats', [])
+    if seats:
+        seen = set()
+        for item in seats:
+            location = (item['id'], item['x'], item['y'])
+            if (not item['id'] or not item.get('reason') or location in seen
+                    or not all(map(math.isfinite, location[1:]))):
+                raise ValueError('Invalid placement exception')
+            seen.add(location)
+        options['seats'] = seats
+    return dict(**options, version=1, id=key, frm=s['projectArt'], alias=s['id'], frame=0, turn=0,
                 variant=p.get('orientation'), image=p['art'], ink=s['art'], paint=paint,
                 inkHash=ink, size=size, visible=visible, pixels=pixels, bounds=bounds,
                 native=[s['width']/(126/96), s['height']/(64/48)], pin=pin,

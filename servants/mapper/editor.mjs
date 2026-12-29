@@ -250,6 +250,7 @@ function fittingHint(p,en){
   return '<p class="note" data-fit><b>'+escape(r.frm+' · '+reason)+'</b><br>'+
     'Source '+pair(r.size)+' px · pin '+r.pin.join(', ')+'<br>Frame '+pair(ref)+' → '+pair(dims)+
     '<br>Draw ratio '+pair(dims.map((v,i)=>v/ref[i]))+' · pin '+e.pivot.map((v,i)=>n(v*dims[i])).join(', ')+
+    (r.mount?'<br>Contact '+r.mount.contact.map(n).join(', ')+' · '+escape(r.mount.reason):'')+
     '<br>'+escape(r.evidence)+'</p>'+old
 }
 function mountHint(p){

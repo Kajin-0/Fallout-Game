@@ -46,12 +46,26 @@ export function registered(p,original=false){
      r.turn!==0||r.frame!==0||!sourcePin(r.size,r.offset).every((n,i)=>n===r.pin[i]))return stale()
   const [w,h]=r.native
   if(w<=0||h<=0)return stale()
-  const pin=r.pin.map((n,i)=>n*r.native[i]/r.size[i])
+  // Some authored objects were placed at a socket on the image itself
+  // (a lamp bracket or a trench centre), not the survey's remote hex.
+  // Locate that contact in the *source* once for both display modes.
+  const contact=r.mount?.contact??r.pin
+  if(r.mount&&(!r.mount.reason||!tuple(contact,2)||contact.some((n,i)=>n<0||n>r.size[i])))return stale()
+  const pin=contact.map((n,i)=>n*r.native[i]/r.size[i])
   const calibration={...(r.optical?silhouette(r,pin):paintFit(r.native,pin,r.align,p.pixels)),pin,original:false}
+  if(r.seats){
+    if(!Array.isArray(r.seats))return stale()
+    calibration.seats=new Map()
+    for(const t of r.seats){
+      if(!t?.id||!t.reason||!Number.isFinite(t.x)||!Number.isFinite(t.y))return stale()
+      if(!calibration.seats.has(t.id))calibration.seats.set(t.id,[])
+      calibration.seats.get(t.id).push(t)
+    }
+  }
   if(r.control)return {...p,calibration}
   if(original){
     calibration.original=true
-    Object.assign(calibration,{width:w,height:h,pivot:r.pin.map((n,i)=>n/r.size[i])})
+    Object.assign(calibration,{width:w,height:h,pivot:contact.map((n,i)=>n/r.size[i])})
     return {...p,calibration,art:r.ink,thumb:r.ink,pixels:r.size,rgbaSHA256:r.inkHash}
   }
   return {...p,calibration}
@@ -62,6 +76,12 @@ export function exception(p,o){
   if(p.frameFit.control)return p.frameFit.control
   if((o.pivot&&!o.scaleFromFrame)||p.pivot.some((n,i)=>n!==p.frameFit.catalogPivot[i]))return 'Custom pivot'
   if(o.onRoof)return 'Roof mount'
+  // A fitted row can have a different pitch to a loose example. Bind
+  // exceptions to the reviewed stock part, never to a class or map name.
+  if(!o.scaleFromFrame&&p.calibration.seats?.has(o.id)){
+    const seat=p.calibration.seats.get(o.id).find(t=>o.x===t.x&&o.y===t.y)
+    if(seat)return seat.reason
+  }
   if(o.scale!=null&&o.scale!==1&&!o.scaleFromFrame)return 'Existing scale'
   return null
 }
