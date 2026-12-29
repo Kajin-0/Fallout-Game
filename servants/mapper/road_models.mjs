@@ -39,10 +39,12 @@ export function roadPages(banks=installed, load=decode) {
   // decoded-byte budget so leaving a road does not force a second decode.
   const warm = new Map()
   const memory = v => v.images.reduce((n,i)=>n+(i?4*i.naturalWidth*i.naturalHeight:0),0)
-  async function prepare(actors) {
+  async function prepare(actors,fromMap=false) {
+    // Map NPCs are descriptors until modules.js creates combatants. The
+    // Courtyard pet lives on state.dog and never receives roadDog.
     const next = new Map()
     const wanted = new Set(actors.filter(t => t.skin==='Gecko' ||
-      (t.skin==='Dog' && t.roadDog)).map(t => t.skin))
+      (t.skin==='Dog' && (fromMap || t.roadDog))).map(t => t.skin))
     await Promise.all([...wanted].map(async skin => {
       const bank = banks?.[skin]
       const [actor, specs] = blocks[skin]

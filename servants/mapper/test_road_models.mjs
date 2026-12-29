@@ -51,3 +51,15 @@ test('no remap across actors, incomplete directions, missing pages or other acti
   ;(await bad.prepare([dog]))()
   assert.equal(bad.stats().pages,0)
 })
+
+test('map descriptors load before the engine assigns roadDog, pets still use their own art',async()=>{
+  let loads=0
+  const pages=roadPages({Dog:bank},async()=>{loads++;return image})
+  const pet={skin:'Dog'}
+  ;(await pages.prepare([pet],true))()
+  assert.deepEqual(pages.stats().clips,['bite'])
+  assert.equal(pages.draw(pet,'bite',0,1,0,0,null,{...atk,attacker:pet}),false)
+  ;(await pages.prepare([]))()
+  ;(await pages.prepare([dog]))()
+  assert.equal(loads,1)
+})

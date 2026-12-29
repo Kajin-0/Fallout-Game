@@ -687,9 +687,9 @@
     const old=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID];
     const crew=zone.mapper.scene.map.actors||[];
     let landed, models;
-    if(window.roadModels||crew.some(t=>t.skin==='Gecko'||t.roadDog)){
+    if(window.roadModels||crew.some(t=>t.skin==='Gecko'||t.skin==='Dog')){
       if(!window.roadModels)window.roadModels=(await import('./road_models.mjs')).roadPages();
-      models=window.roadModels.prepare(crew);
+      models=window.roadModels.prepare(crew,true);
     }
     const {originalRoster}=await import('./original_roster.mjs');
     if(window.sheetCast||crew.some(t=>Object.hasOwn(originalRoster,t.skin))){
