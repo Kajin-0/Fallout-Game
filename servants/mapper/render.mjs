@@ -59,7 +59,7 @@ export async function loadKit(options={}) {
     }
     return doors.get(name)
   }
-  const reg = prototypes(catalog)
+  const reg = prototypes(catalog,original)
   preparedKit(reg,root,catalog.charterHash)
   // Keep unmodified image references by pixel identity. They share
   // storage with the active set. Charge their full decoded size here even

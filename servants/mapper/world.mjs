@@ -1,5 +1,6 @@
 // Pure map contract shared by the desktop mapper, Servants playtest and Node.
 // Coordinates are native floor pixels, independent of art resolution and camera.
+import {registered,exception} from './frame-fit.mjs'
 import {A,B,ridge,kitX,kitY,markedPiece,lattice,populate} from './survey/grid.mjs'
 import {landmarks} from './frontier/districts/landmarks.mjs'
 import {checkObject, polygon, layers, blocker, contains, ray, paths, route, index} from './spatial.mjs'
@@ -87,10 +88,11 @@ for(const names of [
   ['shutter','shutter-v'],['siding','siding-v'],['safety-u','safety-v']
 ])for(const name of names)orientations.set(name,names)
 
-export function prototypes(catalog) {
+export function prototypes(catalog,original=false) {
   require(catalog.id === KIT && catalog.version === VERSION, 'Unsupported asset kit')
   const reg = new Map()
-  for (const p of catalog.pieces) {
+  for (const piece of catalog.pieces) {
+    const p=registered(piece,original)
     require(validId(p.id) && !reg.has(p.id), 'Invalid or duplicate prototype ' + p.id)
     require(['terrain','roof','walls','props'].includes(p.layer), 'Invalid layer ' + p.id)
     require(p.width > 0 && pair(p.pivot) && Array.isArray(p.foot), 'Invalid placement data ' + p.id)
@@ -317,8 +319,11 @@ export function describe(o, reg, map) {
   const dx = wall ? vx*p.span : 0, dy = wall ? vy*p.span : 0
   const anchor = {x:x+dx/2+(roof?80:0),y:y+dy/2+(roof?12:0)}
   const z = roof || o.onRoof ? heightOfRoof(map||{}) : 0
-  const scale=o.scale??1, w=p.width*scale*sx, h=roof?72:sy*scale*(p.height || p.width*p.pixels[1]/p.pixels[0])
-  const pivot = o.pivot || p.pivot
+  const fit=p.calibration&&!exception(p,o)?p.calibration:null
+  const scale=o.scale??1, w=(fit?.width??p.width)*scale*sx
+  const pixels=p.frameFit?.pixels||p.pixels
+  const h=roof?72:sy*scale*(fit?.height||p.height||p.width*pixels[1]/pixels[0])
+  const pivot = o.pivot || fit?.pivot || p.pivot
   const foot = (o.foot || p.foot).map((v,i)=>v*scale*(o.foot?1:i?sy:sx))
   const slope = o.slope ?? (p.slope ?? (foot[0]>55*sx ? -.16 : 0))*sy/sx
   const rect = {x:anchor.x+ox-w*pivot[0], y:anchor.y+oy-z-h*pivot[1], w, h}
