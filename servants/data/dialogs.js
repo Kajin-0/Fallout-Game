@@ -5896,6 +5896,25 @@ window.initServantsModule = function initServantsModule() {
     return '';
   }
 
+  const bannedTable = [
+    ['jet', 'New Reno Jet'],
+    ['mentats', 'Mentats'],
+    ['buffout', 'Buffout'],
+    ['whiskey', 'Brahmin Whiskey'],
+    ['beer', 'Gamma Gulp Beer']
+  ];
+  // A live turn cannot run a dialogue, arrest or search as a side
+  // effect of refusing an escape. Use the same gate predicates as travel.
+  window.combatGateBlock2274 = to => {
+    const denied=barrier(to);
+    if (denied || !crossingGate(to)) return denied;
+    const s=st();
+    const search=s.heat>=6 && (state.bag.raidLedger||state.bag.notarySeal||state.bag.autoDocMeds) && !isBurned('starkSearchCleared');
+    const curfew=window.isNight2274()&&!citizen(s)&&!state.bag.vault8Pass&&!s.chiefServant&&!s.curfewWarned;
+    const contraband=!s.starkChemCleared&&!s.chiefServant&&!s.citizenshipPassed&&bannedTable.some(([k])=>state.bag[k]>0);
+    return s.heat>=8 || search || curfew || contraband ? 'Settle the checkpoint challenge after combat.' : '';
+  };
+
   window.checkZoneExitAccess = function checkZoneExitAccess(ex) {
     const s = st();
     if (ex.via === escort && ex.to === 'vcDowntown' && s.imprisoned) return true;
@@ -5999,13 +6018,6 @@ window.initServantsModule = function initServantsModule() {
         return false;
       }
       // Authentic Fallout 2 Vault City Inner Gate Contraband Chem & Liquor Inspection
-      const bannedTable = [
-        ['jet', 'New Reno Jet'],
-        ['mentats', 'Mentats'],
-        ['buffout', 'Buffout'],
-        ['whiskey', 'Brahmin Whiskey'],
-        ['beer', 'Gamma Gulp Beer']
-      ];
       const carriedBanned = bannedTable.filter(([k]) => (state.bag[k] || 0) > 0);
       const hasDrugs = carriedBanned.length > 0;
       if (hasDrugs && !s.starkChemCleared && !s.chiefServant && !s.citizenshipPassed) {

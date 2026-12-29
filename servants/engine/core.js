@@ -2373,7 +2373,7 @@ function wireYardControls16() {
     pointer = r.cell;
     updateCursorVisual16(e, r);
     field.style.cursor = '';
-    const exitHover = (!r.id && !window._hoverZoneBadge && !inBattle() && worldMouse16 && typeof window.exitAtPoint2274 === 'function')
+    const exitHover = (!r.id && !window._hoverZoneBadge && worldMouse16 && typeof window.exitAtPoint2274 === 'function')
       ? window.exitAtPoint2274(worldMouse16) : null;
     if (exitHover && !modal.open) {
       const line = $('#hint');
@@ -2452,11 +2452,12 @@ function wireYardControls16() {
     const wy = (e.clientY - box.top - offsetY) / sceneScale;
     const clickedExit = typeof window.exitAtPoint2274 === 'function' ? window.exitAtPoint2274({ x: wx, y: wy }) : null;
     const exitCell = clickedExit && typeof window.nearestExitCell2274 === 'function' ? window.nearestExitCell2274(clickedExit, { x: wx, y: wy }) : null;
+    if (clickedExit && !exitCell) return warn('No clear route to that crossing.');
     const targetCell = exitCell || hit.cell || hit.closestCell;
     if (targetCell) {
       player.running = wantRun;
       pointer = hit.cell || targetCell;
-      navigate(targetCell);
+      navigate(targetCell, '', clickedExit);
     }
   });
 
