@@ -50,6 +50,7 @@ export function fittingNotes(map,reg,templates=[]){
     // Proximity is only a cue. A thin wall or an unfamiliar work surface
     // may support the piece even if its nominal pin is farther away.
     const near=(others,d)=>others.some(s=>o!==s&&dist([o.x,o.y],[s.x,s.y])<=d*scale)
+    if(info?.[1]==='incomplete'){note(o,info[0]+'. The last section is clipped. Remove this fragment or use a complete main.',true);continue}
     if(info?.[1]==='restricted')note(o,info[0]+'. Confirm the story calls for this here or leave the space clear.')
     else if(info?.[1]==='uncertain')note(o,'Unverified part. Check its neighbours in a source room before use.')
     else if(info?.[1]==='wall'&&!near(walls,132))note(o,info[0]+' has no nearby backing wall. Check the mount or use a complete bay.')

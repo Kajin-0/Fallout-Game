@@ -55,7 +55,7 @@ export const identity={
   kitchen:['Long table section','part','LTABLE3'],
   'spherical-furnace':['Round stove','standalone','SSTOVE2'],
   'tray':['Metal panel • check source','uncertain'],
-  collector:['Blue wall machinery • check joins','uncertain'],
+  collector:['Blue duct wall • cropped return','incomplete','CARGT018–030','Sheet edge cuts into last panel'],
   'collar-bracket':['Scrap • check source','uncertain'],
   'iron-grate':['Dark floor patch • check source','uncertain'],
   'dusty-corkboard':['Door panel','part','BRNDOR02'],
@@ -76,5 +76,5 @@ export function identify(reg){
 const misplaced=new Set(['ceramic-sinks','ceramic-sinks-v','basin','half-washstand','pot-stove',
   'shelf-u','steri-bin','stop-valve','tool-bench','hall-bench','back-cabinet','long-drain','tar-vent'])
 export function recommended(id){
-  return !misplaced.has(id)&&!['restricted','uncertain'].includes(identity[id]?.[1])
+  return !misplaced.has(id)&&!['restricted','uncertain','incomplete'].includes(identity[id]?.[1])
 }
