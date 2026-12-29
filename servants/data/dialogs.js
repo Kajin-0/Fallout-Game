@@ -2466,7 +2466,7 @@ window.initServantsModule = function initServantsModule() {
             const trusted = s.bramUnderUnlocked || window.isNight2274() || hasSkill('barter', 45) || hasSkill('speech', 45) || hasSkill('steal', 40) || isBurned('bramScam') || (!suitExposed() && s.heat <= 2);
             if (!trusted) {
               return speakAs('Outer Courtyard   /   Under the Canvas', 'Bram', 'LongHairJacket',
-                'Keep your voice down! The Courtyard sits outside the blast wall, which is the only reason my wagon still has wheels — but Stark’s patrols still sweep open stalls under Ordinance 11. I’m not lifting false crate slats in broad daylight with an exposed vault collar standing over my counter. Come back after dark, cover that blue, or show me you know how road trade works.',
+                'Keep your voice down! Being outside the blast wall is the only reason my wagon still has wheels, and Stark’s patrols still sweep open stalls. I’m not prying up false crates in broad daylight for a collared stranger. Come back after dark, cover that blue, or prove you know how road trade works.',
                 [['“Fair enough.”', () => runZoneAction('outerCourtyard', 'courtyardTrader')]]);
             }
             s.bramUnderUnlocked = true;
@@ -2676,7 +2676,7 @@ window.initServantsModule = function initServantsModule() {
             audio.play('skillOk');
             awardXP21(50, 'letting Dr. Lin diagnose your Vault City intake amnesia');
             speakAs('Outer Courtyard   /   Followers Medical Exam', 'Dr. Lin', 'Skirt',
-              'Hold still under my penlight… look at that faint puncture bruising below your collar plate and sluggish pupil recovery. That’s not a head blow — Vault City Acquisition used heavy memory-scrubbing sedative during your intake! Take this tin of pre-war Mentats (+2 IN / +2 PE) to help clear the fog, and if you ever reach Vault 8’s Auto-Doc, scan your own medical tag.',
+              'Hold still under my penlight… puncture bruising under your collar and sluggish pupils. That wasn’t a head blow — Vault City hit you with memory-scrubbing sedative when they brought you in. Take these pre-war Mentats (+2 IN / +2 PE) to clear the fog, and check your tag on Vault 8’s Auto-Doc if you ever get inside.',
               [['Take the Mentats.', () => { hide(); update('Origin Payoff (Blank Memory): Dr. Lin detects Vault City amnesia-sedative, heals you free, and gives you Mentats!'); }]]);
           }]);
         }
@@ -3035,10 +3035,10 @@ window.initServantsModule = function initServantsModule() {
               uOpts);
           }],
           ['“What’s the word from New Reno, Redding, and the Mojave?”', () => speakAs('Day 2 Caravan   /   Regional Weather (2274)', 'Caravan Master', 'LongHairJacket',
-            'World’s getting loud while Vault City polishes its sidewalks. President Kimball just pushed NCR troops onto Hoover Dam, and someone lit up the New Vegas Strip — New Reno’s families are panicking while Van Graff guards haul plasma guns out of Redding. Brotherhood raids on gold wagons have traders demanding bottle caps again, and Broken Hills finally emptied out after the uranium died. Hard winter coming.',
+            'World’s getting loud while Vault City polishes its sidewalks. Kimball just pushed NCR troops onto Hoover Dam, and somebody lit up the New Vegas Strip—New Reno’s families are panicking while Van Graff guards haul plasma out of Redding. Brotherhood raids on gold wagons have everyone back on bottle caps, and Broken Hills finally emptied out.',
             [['“Good intel.”', () => runZoneAction('outerCourtyard', 'caravanScout')]])],
           ['“Heard anything about black Enclave armor on the northern roads?”', () => speakAs('Day 2 Caravan   /   Road Rumors', 'Caravan Master', 'LongHairJacket',
-            'Keep your voice low near Stark’s guards. One of my couriers dropped his Redding freight waybill up on the Northern Perimeter Ridge switchback after hearing pre-war patriotic music looping out of an old bunker — swore he saw a silhouette in horned— no, insect-visored black power armor watching the trail. If you hike up there and bring that waybill to the Courtyard Bounty Board, there’s eighty-five caps waiting.',
+            'Keep your voice down near Stark’s guards. One of my couriers dropped his Redding waybill up on the Northern Perimeter Ridge after hearing old patriotic music looping from a bunker—swore he saw black, insect-visored power armor watching the trail. Bring that waybill back to the Bounty Board and there’s eighty-five caps in it.',
             [['“I’ll watch the northern ridge.”', () => runZoneAction('outerCourtyard', 'caravanScout'), 'good']])],
           ['“Safe travels.”', hide]
         ];
@@ -3113,7 +3113,7 @@ window.initServantsModule = function initServantsModule() {
             audio.play('skillOk');
             awardXP21(30, 'reading Northern Perimeter Ridge tracks and flanking routes (Outdoorsman)');
             show('Outer Courtyard   /   Tracker’s Read', 'Two Heavy Power-Armor Prints & a Windward Gully',
-              'Your wasteland instincts pay off immediately: two distinct pairs of half-ton powered-armor boot tracks split up the red rock — one dug in behind a west sandbag overlook, the other pacing a concrete bunker to the east. A narrow windward gulch lets a sharp tracker flank the bunker beacon unseen, and a dropped leather caravan waybill lies wedged behind the north boulders.',
+              'Two heavy sets of power-armor boot tracks split across the red rock — one dug in behind a west sandbag overlook, the other pacing a concrete bunker to the east. A narrow gully lets you flank the bunker unseen, and a dropped caravan waybill sits wedged behind the north boulders.',
               [
                 ['Climb the Northern Perimeter Ridge armed with the windward flank.', () => {
                   hide();
@@ -4021,7 +4021,7 @@ window.initServantsModule = function initServantsModule() {
         }, 'bad']);
         hOpts.push(['“Not my problem.”', hide]);
         return localTalk('permitClerk', 'Vault 8 Medical Supply   /   Dr. Hollis', 'Dr. Hollis', 'Vault',
-          'Keep your voice down, Thirteen! Look — Vault 8 incinerates “near-expiry” Auto-Doc antibiotic cartridges while Courtyard servants burn up with rad-fever. I pulled one intact cooler off the manifest for Dr. Lin at the Followers tent, but Sergeant Stark is tossing bags at the Inner Gate. If Security catches me, they strip my Citizenship and throw me outside the wall.',
+          'Keep your voice down, Thirteen! Vault 8 burns “near-expiry” Auto-Doc antibiotics while Courtyard servants die of rad-fever. I skimmed one intact cooler for Dr. Lin’s tent, but Stark’s tossing bags at the gate — if Security catches me, they strip my Citizenship and dump me outside the wall.',
           hOpts);
       }
       if (id === 'patronRegistry') {
@@ -4096,7 +4096,7 @@ window.initServantsModule = function initServantsModule() {
         }
         const parts = [];
         if (martaDead && s.raidLedgerDelivered) parts.push(tessaGone
-          ? 'Both readers were dead. At the end of each shift the children took turns reciting a list of dates.'
+          ? 'With both Marta and Tessa gone, the Stacks kids took turns reciting the raid dates from memory at the end of every shift.'
           : s.sealDelivered ? 'Tessa read the names over the lye tubs. This time the copies bore the City seal. Marta’s was the first name on the back.'
           : 'Tessa kept the dates circulating after Marta died. It took one more set of clean sheets every week.');
         else if (martaDead) parts.push('With Marta Kowalski gunned down outside the Processing Gate, The Ledger’s unsigned petitions blew into the drainage ditches.');
@@ -4112,7 +4112,7 @@ window.initServantsModule = function initServantsModule() {
           parts.push('Old Sneed walked the culvert alone. Without Trix there was room for one stretcher a night. People started keeping count.');
         else if (s.manifoldStatus === 'mapped' || state.bag.tunnelMap) parts.push('Beneath the brick avenues, Old Sneed and Trix ran lantern-lit caravans through the oiled Gecko culvert, smuggling families out past the outer turrets.');
 
-        if (s.districtLife?.acts?.threeKnocks) parts.push('Three knocks went down the line of posts. When the lights died the guards had a clear shot at an empty road.');
+        if (s.districtLife?.acts?.threeKnocks) parts.push('Three knocks passed down the fence line — when the floodlights died, the guards opened fire on an empty road while the servants slipped clear.');
         else if (kessDead) parts.push(s.manifoldStatus==='sabotaged'
           ? 'When the lights went out the people at the fence waited for Roxy’s whistle. It never came.'
           : 'Roxy’s death broke The Bell’s strike cell before a single fuse ever lit.');
@@ -4156,7 +4156,7 @@ window.initServantsModule = function initServantsModule() {
         else if (s.murderOutcome === 'pouch') lines.push('Every time a new treaty went south, a clerk read Guthrie’s name into a room that had been cleared of reporters.');
         else if (s.murderOutcome==='blackmailed' && gone('chamberCorvus','vcCouncilChamber')) lines.push('In Halvorsen’s effects they found two keys and an empty autopsy folder. The clerk who found them took a week off.');
         else if (s.murderOutcome === 'blackmailed') lines.push('Councilor Halvorsen quietly buried probate clerk Guthrie’s autopsy file — and never forgot the Vault 13 servant who knew what happened at 02:15.');
-        if (s.districtLife?.acts?.lastCarrier) lines.push('Someone in the south answered the last call. For a month afterward, strangers came up the ridge to look for the families on that disk.');
+        if (s.districtLife?.acts?.lastCarrier) lines.push('Someone south of the ridge answered Relay 04’s last transmission — and for a month afterward, armed strangers kept climbing the switchback looking for the names on that disk.');
         else if (isNpcDead('haleEnclave','vcPerimeterRidge')) {
           lines.push('Wind whistled through a hole in the black helmet on the ridge.' +
             (s.bosRecognized ? ' The Brotherhood carried the dead man’s orders south.' : s.relaySilenced ? ' The horn was silent.' : ' A tinny voice kept calling him back to duty.'));
@@ -4171,7 +4171,7 @@ window.initServantsModule = function initServantsModule() {
         } else if (s.haleOutcome === 'corvusSold') {
           lines.push('Tipped off by your deal with Councilor Halvorsen, Vault City patrols swept Relay 04 — finding only scorched basalt and an empty bunker where Corporal McAllister had already vanished north.');
         } else if (s.relaySilenced) {
-          lines.push('The bunker fell silent. Nobody came to take the next watch.');
+          lines.push('Relay 04 went dead on the ridge, and nobody ever came north to relieve the post.');
         } else if (s.enclaveFragmentFound) {
           lines.push('In your pack, the Cracked Enclave Relay Fragment still blinked softly on a dead West Coast military band — answering a lone, looping broadcast of “America the Beautiful” somewhere north of Redding.');
         } else {
@@ -4216,7 +4216,8 @@ window.initServantsModule = function initServantsModule() {
           title: act2ClockDays === 55 ? 'The Fifty-Five-Day Probate & Annexation Clock' : 'The Sixty-Day Probate & Annexation Clock',
           body: act2ClockLead + '\n\n' +
                 'Out on the road, a fixer named Barnaby Fitch is already waiting with armed guns and a forged Death Certificate bearing your name. As long as you’re alive, the Title Guild can’t open Calloway’s old vaults—so they’re declaring you dead on paper and sending Bailiffs to clear the Stacks.\n\n' +
-                'Local towns can’t stop it: you’ll need a living witness to swear your real name before Vault City’s District Registrar before time runs out. Let Fitch walk and he’ll keep hounding the highways while the squeeze tightens—NCR customs by Day 30, Stacks heat cut and troop trucks at Redding by Day 45, vault vents cycling on Day 50, and Vault City locking its Inner Gate on Day 55 (sabotage buys at most ' + (act2ClockDays + 12) + ' days total).\n\n' +
+                'Local towns can’t stop it: you’ll need a living witness to swear your real name before Vault City’s District Registrar before time runs out.\n\n' +
+                'Let Fitch walk and he’ll keep hounding the highways while the squeeze tightens—NCR customs by Day 30, Stacks heat cut and troop trucks at Redding by Day 45, vault vents cycling on Day 50, and the Inner Gate locking down on Day 55 (sabotage buys at most ' + (act2ClockDays + 12) + ' days total).\n\n' +
                 'Out beyond the wall wait Gecko’s ghoul reactor crew under Lenny and Dottie, Modoc’s farms, Redding’s gold mines, New Reno’s panicked crime families, Klamath, The Den, Broken Hills’s ruins, Sierra Army Depot, Vault 26, and Navarro’s ghosts—thirty-two years after the oil rig burned.\n\n' +
                 'You can keep exploring all 13 Vault City locations, upgrade gear with Valerie, or save your game for Act II.',
           foot: 'END OF ACT I — SERVANTS OF THE GATE   ·   ACT II CLOCK: ' + act2ClockDays + ' DAYS (' + (act2ClockDays + 12) + '-DAY CEILING)'
@@ -4774,7 +4775,7 @@ window.initServantsModule = function initServantsModule() {
           }]);
         }
         cOpts.push(['“Who’s worth knowing in Vault City right now?”', () => speakAs('The Spittoon   /   Curtis', 'Curtis', 'LongHairJacket',
-          'Two warnings, free of charge: First, don’t buy Old Skeev’s cheap sixty-cap Day Pass in that corner booth without checking the spelling — Stark’s locked up three drifters over his smeared ink. Second, if you make it into Downtown, Vic’s daughter Valerie still runs the Maintenance Center; bring her a real wrench or optics kit and she’ll tune your iron better than anyone north of New Reno.',
+          'Two free warnings: check the spelling before you buy Old Skeev’s sixty-cap Day Pass in that booth — Stark’s jailed three drifters over his smeared ink. And if you get into Downtown, Vic’s daughter Valerie runs Maintenance; bring her a heavy wrench or optics kit and she’ll tune your guns right.',
           [['“Good to know, Curtis.”', () => runZoneAction('vcSpittoon', 'curtisBar')]])]);
         cOpts.push(['“Who’s the woman nursing whiskey by the counter?”', () => speakAs('The Spittoon   /   Curtis', 'Curtis', 'LongHairJacket',
           'That’s Rose — Cass to her drivers. John Cassidy’s daughter. Runs Cassidy Caravans between Redding and NCR now; drops into her dad’s old watering hole whenever she’s hauling past Vault City. Don’t cross her — she shoots faster than John ever did.',
@@ -5753,7 +5754,7 @@ window.initServantsModule = function initServantsModule() {
           }, 'good']);
         }
         hOpts.push(['“Why is a Brotherhood knight hiding up on a Vault City bluff in 2274?”', () => speakAs('Northern Perimeter Ridge   /   Brotherhood Recon', 'Knight Torrence', 'Vault',
-          'Because the Elders ordered Western chapters to seal up Hidden Valley while the NCR stretches east toward the Mojave. Half of us think locking ourselves underground while Enclave remnants and wastelanders pick over pre-war tech is slow suicide. Until they recall me, I watch Relay 04 — and no, before you even ask, T-51b suits fuse shut on biometrics. Earn your own steel down the road, kid.',
+          'The Elders ordered Western chapters to lock down Hidden Valley while the NCR pushes east. Half of us think hiding underground while Enclave remnants pick over pre-war tech is slow suicide. Until they recall me, I watch Relay 04 — and no, T-51b suits are locked to biometrics. Earn your own steel, kid.',
           [['“Fair enough.”', () => runZoneAction('vcPerimeterRidge', 'haldenBos')]])]);
         hOpts.push(['“Stay sharp up here, Knight.”', hide]);
         const hIntro = (suitExposed()

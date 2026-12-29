@@ -85,7 +85,7 @@ export function fire(api,zone,extra=[]){
   const s=api.state,t=s.story,cp=s.companion,berth=lodging(s,zone)
   const menu=()=>fire(api,zone,extra)
   const change=fn=>()=>{
-    if(!api.canRest()||!fn())return api.warn('No room. Check the watch and the people waiting here.')
+    if(!api.canRest()||!fn())return api.warn('No room left in your crew. Leave someone behind or check who’s waiting here.')
     api.hide()
     api.regroup?.()
     api.note(s.companion?company[s.companion.id]+' takes the point.':'The wagon falls in behind.')
@@ -103,7 +103,7 @@ export function fire(api,zone,extra=[]){
       if(passenger&&!busy)detail.push(['“Take the point.”',change(()=>deploy(s,id))])
       if(berth&&!broker(id))detail.push(['“Stay at the '+berth+'. I’ll be back.”',change(()=>lodge(s,id,zone))])
       detail.push(['Back.',menu])
-      api.show('On the road',company[id],passenger?'Packed and ready. The load stays with the owner.':
+      api.show('On the road',company[id],passenger?'Packed and ready — the cargo stays with its owner.':
         'Stay in town to make room on the next wagon?',detail)
     }])
   }
@@ -121,7 +121,7 @@ export function fire(api,zone,extra=[]){
     t.trixOffers&&members.includes('bex')?'Trix has offered to take the next dispatch.':'',
     t.returnLostGear===false&&members.includes('buzzer')?'Look after your own gear. The courier no longer picks things up.':'',
     busy?'See to your traveling companion first.':'',
-    seats(s)===6?'Full up. The Harp has a loft. There are rooms for rent above the Reno baths.':'',
+    seats(s)===6?'Your party’s full. You can leave spare hands at The Harp’s loft in Gecko or rent rooms above the Reno baths.':'',
     ...housed.map(([id,home])=>company[id]+' · '+lodging(s,home)+'.')
   ]
   api.show('On the road','Around the fire',notes.filter(Boolean).join('\n'),choices)
@@ -137,7 +137,7 @@ export function space(s,line,source){
     if(!roomFor(s,hire)){denied=true;return false}
     return true
   })
-  return {...line,text:line.text+(denied?'\nNo room. Leave a berth at the Harp or the rooms over the Reno baths.':''),choices}
+  return {...line,text:line.text+(denied?'\nYour party’s full. Leave someone at The Harp in Gecko or the rooms above the Reno baths.':''),choices}
 }
 
 export function release(x,id,why){

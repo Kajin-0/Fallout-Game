@@ -7,26 +7,26 @@ import {say,close,exit} from './counter.mjs'
 import {lines} from './plans.mjs'
 
 export const chances=[
-  ['yard','bay-press','dw-socket','lighter',8,'Press jaw','A pocket lighter holds the work ticket down.','Let the ticket slip under the jaw. Palm the lighter.'],
+  ['yard','bay-press','dw-socket','lighter',8,'Press jaw','A pocket lighter holds the work ticket down.','Let the ticket slip under the jaw and palm the lighter.'],
   ['square','clinic-sinks','dw-flint','healingPowder',14,'Clinic basin','A packet of medicine lies between the towels.','Fold the powder into a towel and take it.'],
   ['square','saloon-edge','dw-cork','beer',3,'Rinsing end','Full bottles go on the left. Empties go on the right.','Move a full bottle across and claim it as yours.'],
 
-  ['meter','freight-scales','g-weld',3,0,'Weighing money','There’s a little catch under the change tray.','Trip the catch. Take three dollars in change.'],
+  ['meter','freight-scales','g-weld',3,0,'Weighing money','There’s a little catch under the change tray.','Trip the catch and pocket three dollars in loose change.'],
   ['harp','care-jar','g-lenny','healingPowder',9,'Clinic canister','A white packet rests just inside a little tin throat.','Put two fingers through and fish out the powder.'],
   ['harp','harp-bottles','g-jane','beer',4,'Short stack','A cold bottle sweats behind a row of brown glass.','Put an empty in its place and take the beer.'],
   ['return','stores-cover','g-lin','radX',-4,'Lid under canvas','The yard’s pills are wrapped in oiled paper. A corner sticks out.','Pull the corner until a dose of Rad-X comes free.'],
-  ['minutes','union-game','minutes-game',4,-2,'Table money','There’s a coin slot for the house cut and a screw hole next to it.','Tilt the table. Shake four dollars into your lap.'],
+  ['minutes','union-game','minutes-game',4,-2,'Table money','There’s a coin slot for the house cut and a screw hole next to it.','Tilt the table and shake four dollars into your lap.'],
   ['heaps','copper-spool','heaps-drum','rope',-6,'Winding stock','One short coil of rope sits ready for pickup, held by a loose slipknot.','Carry the rope out on your arm like a delivery.'],
   ['apron','canteen-racks','apron-trays','boxOfNoodles',10,'Tray shelf','The return shelf and the food shelf meet behind the jars.','Reach through with a tray and hook a box of noodles.'],
 
-  ['supper','shop-till','m-bertie',2,10,'Produce till','Small coins have worked through a split in the till.','Spread the split. Let two dollars fall down your cuff.'],
+  ['supper','shop-till','m-bertie',2,10,'Produce till','Small coins have worked through a split in the till.','Widen the split and let two dollars drop down your cuff.'],
   ['supper','mend-rack','m-dove','healingPowder',5,'Dry goods rack','One long sleeve dangles over the medicine basket.','Reach down the sleeve and take the powder.'],
-  ['acres','beck-desk','m-agnes','mutatedFruit',11,'Windfall board','Fruit for sale lines the windowsill. The wind is rising.','Jostle the sill. Catch the first fruit under your coat.'],
+  ['acres','beck-desk','m-agnes','mutatedFruit',11,'Windfall board','Fruit for sale lines the windowsill. The wind is rising.','Bump the sill and catch the first fruit under your coat.'],
   ['porches','inn-beer','porches-upstairs','beer',0,'Cooling row','Every room gets a bottle. One room is between tenants.','Slip the spare beer into your bag.'],
-  ['cellars','meal-sink','cellars-soup','boxOfNoodles',3,'Soup rinse','A breakfast order hangs in a sling below the tap.','Cut the string. Put away a box of noodles.'],
+  ['cellars','meal-sink','cellars-soup','boxOfNoodles',3,'Soup rinse','A breakfast order hangs in a sling below the tap.','Cut the string and stash the box of noodles.'],
 
   ['platform','depot-stall','r-issuer','flare',6,'Freight desk','One signal flare keeps the dispatch sheets from blowing off.','Leave a stick under the cord and take the flare.'],
-  ['beds','house-stool','r-rent',2,14,'Rent stool','Small change rolls under the foot rail when a tenant pays up.','Pretend to tie your shoe. Come up two dollars richer.'],
+  ['beds','house-stool','r-rent',2,14,'Rent stool','Small change rolls under the foot rail when a tenant pays up.','Kneel to tie your boot and come up two dollars richer.'],
   ['hoof','loading','r-wade','meatJerky',7,'First load','Lunch for the unloading crew lies just inside the lip of the cart.','Bury a strip of jerky under your own supplies.'],
   ['downtown','doc-screen','downtown-pull','healingPowder',0,'Screen pocket','A little cloth pocket lets pills pass unseen from one side to the other.','Keep the powder that comes through.'],
   ['arcade','grain-jars','arcade-feed','mutatedFruit',4,'Tall glass','A distorted reflection hides the bottom layer of fruit.','Pick the last piece up from behind the jar.'],
