@@ -4,6 +4,10 @@ Updated 2026-12-28 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
+**VC01-P02E · Opening playability.** The normal campaign prepares the neighboring cast and Stacks floor, hands off checked street grids only with matching door states or rebuilt masks, and keeps patrol buttons out of actor data. Free movement follows the current hex edge. The intake preview reads the full approved pose independently of cache timing. Reset restores the current draft's starting values. Female residents remain distinct from playable issue-suit options.
+
+Check from `servants/mapper` with `node test-arrivals.mjs`, `node survey/test-projection.mjs "$KIT"` and the private M01 application using `node qa_intake_switching.cjs "$URL"` and `node ../tools/aftermath/qa_live_stacks.cjs "$URL"`. Use the installed Mapper URL, private kit and GATE_M01_TEST=1. Compare fresh profiles without recording and measure exit clicks separately from the longest frame gap. Keep the P02D data and private animation overlays. This pass ships no player update.
+
 **M01 · Map correction.** Tested application `230f108bc14b2614de5ac91ade0cb47042378586` on `feature/m01-map-audit`. Keep the earlier map coordinates for saves. A default survey actor now measures 197 logical units against a 210 × 96 floor panel. The [survey workflow](servants/mapper/survey/README.md) explains the two scales. All 155 streams were rebuilt. The 219 floors use 204 sets of scroll stops and 15 ground limits. Ten solid MultiHex fixtures occupy seven cells each. All 1,596 containers have source names. The 259 without descriptions use their names alone.
 
 **Checks.** The first corrected extraction `fe35d4b` reached The Open Ledger from character creation with three browser restarts. The final application also backs clipped corners when painting native floors. It passed 606 panel tests, 96 Stacks walk selections, an older M01 save import, a nine-tile edit through export, reload and F5, and the same journey from a saved final hearing through credits and reload. Review the Tap House entrance and the 110 unresolved survey ports. Remaining coverage limits from the original release still apply.

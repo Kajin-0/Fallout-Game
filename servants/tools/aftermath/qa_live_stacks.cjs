@@ -24,6 +24,9 @@ boot(async ({p,snap,pass,assert})=>{
  await d.cross(195,745,'stacksTenements')
  await d.wait(()=>['Primitive','LongHair'].every(name=>
     [...stacksDraws].some(x=>x.startsWith(name+'/free-Idle-'))))
+ await d.wait(()=>SERVANTS_ZONES[ACTIVE_ZONE_ID].zoneActors.some(a=>a._patrolIdx!=null))
+ assert(await d.ev(()=>SERVANTS_ZONES[ACTIVE_ZONE_ID].zoneActors.every(a=>!a._marker)),
+    'patrol state must not retain the old marker on district re-entry')
  const rows=await d.ev(()=>[...stacksDraws])
  console.log('Observed pages',rows)
  await snap('stacks',p)

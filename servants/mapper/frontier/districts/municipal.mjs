@@ -1,5 +1,6 @@
 // Runs in Servants' own same-origin frame. No copy of the claimant, the
 // clock or an NPC record is stored in the editor document.
+import {openStreets} from './arrivals.mjs'
 import * as W from '../../world.mjs'
 import * as R from '../../render.mjs'
 import {manifest,ensure} from '../../project.mjs'
@@ -129,14 +130,45 @@ function configure(table,z,reg,art){
   const open=!m.survey&&doors.some(o=>!o.door.open)?W.compile({...src,objects:src.objects.map(o=>
     o.door?{...o,door:{...o.door,open:true}}:o)},reg):s
   const reachable=new Set(open.cells.map(c=>c.row*4096+c.col))
+  // The address pass already built this lattice. Transfer it at most
+  // once, only when all actual leaf and lock states agree. Survey address
+  // checks can have opened a locked door, so never assume agreement.
+  let initial=s, paint
+  // One short approach from the opening. Finish only immutable paint
+  // between frames. A real visit owns a partially drawn floor immediately.
+  if(z.id==='stacksTenements'&&!m.survey&&window.requestIdleCallback){
+    const rows=R.floorPass(s,art)
+    paint={rows}
+    const batch=deadline=>{
+      if(!initial||!window.frameElement?.isConnected)return
+      const until=performance.now()+5
+      do{
+        const step=rows.next()
+        if(step.done){paint.base=step.value;return}
+      }while(deadline.timeRemaining()>2&&performance.now()<until)
+      requestIdleCallback(batch)
+    }
+    requestIdleCallback(batch)
+  }
   const prepare=()=>{
     const objects=src.objects.map(o=>{
       if(!o.door)return o
       const saved=state?.story?.cityDoors?.[z.id+'/'+o.id]
       return {...o,door:{...o.door,...typeof saved==='boolean'&&{open:saved}}}
     })
-    const scene=W.compile({...src,objects},reg)
-    const visual=R.artwork(scene,art)
+    const match=initial&&objects.every(o=>{
+      if(!o.door)return true
+      const other=initial.ids.get(o.id).o.door
+      return o.door.open===other.open&&o.door.locked===other.locked
+    })
+    const scene=match?{...initial,map:{...initial.map,exits:[]}}
+      :initial?.surveyFloor&&z.id==='outerCourtyard'
+        ?W.takeSurvey(initial,new Map(objects.filter(o=>o.door).map(o=>[o.id,o.door])))
+        :W.compile({...src,objects},reg)
+    initial=null
+    if(match&&paint&&!paint.base)paint.base=R.floor(scene,art,paint.rows)
+    const visual=R.artwork(scene,art,match?paint:null)
+    paint=null
     const zone=zoneFor(scene,visual,art)
     if(m.survey)z.actorSize=zone.actorSize
     const live=z.mapper=zone.mapper
@@ -225,6 +257,7 @@ export async function installTown({kit,drafts}){
   await kit.prepare(ids)
   const art=new Map(ids.map(id=>[id,kit.art.get(id)]))
   const recent=new Set()
+  const arrive=openStreets()
   for(const [id,table] of index){
     const {m,s}=table
     const z=SERVANTS_ZONES[id]??={id,title:m.title,start:pair(s.start),actorSize:148,
@@ -238,7 +271,9 @@ export async function installTown({kit,drafts}){
         delete first.mapper
         recent.delete(first)
       }
-      return mount()
+      const live=mount()
+      arrive(z,SERVANTS_ZONES)
+      return live
     }
   }
   // The old character screen and restart both begin on the yard.

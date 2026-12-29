@@ -25,11 +25,13 @@ export function neighborhood({limit=(navigator.deviceMemory<=4?144:400)*1048576}
     total-=4*bm.width*bm.height
     bm.close()
   }
-  async function decode(im,w,h){
+  async function decode(im,w,h,valid){
     const res=await fetch(im.src,{mode:'same-origin',cache:'force-cache'})
     if(!res.ok)throw Error('Local bank unavailable')
     const blob=await res.blob()
+    if(!valid())return
     const bm=await decodePage.bitmap(blob,0,0,w,h)
+    if(!valid()){bm.close();return}
     drop(im)
     const bytes=bm.width*bm.height*4
     while(live.size&&bytes+total>limit){
@@ -64,7 +66,7 @@ export function neighborhood({limit=(navigator.deviceMemory<=4?144:400)*1048576}
         if(pending.has(im))await pending.get(im)
         if(!valid())continue
         if(lookup(im,w,im.naturalHeight)){retain(im);continue}
-        const read=decode(im,w,im.naturalHeight).catch(()=>{failed++}).finally(()=>pending.delete(im))
+        const read=decode(im,w,im.naturalHeight,valid).catch(()=>{failed++}).finally(()=>pending.delete(im))
         pending.set(im,read)
         await read
         retain(im)

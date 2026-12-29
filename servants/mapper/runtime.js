@@ -9,7 +9,7 @@
   const query=new URL(location.href).searchParams;
   window.combatStats=()=>combatPages.stats();
   window.mapperPage=(blob,options)=>{
-    const pages=window.mapperSession?.bitmaps||window.frameElement?.firstRoom?.bitmaps;
+    const pages=window.mapperSession?.bitmaps||window.frameElement?.firstRoom?.bitmaps||window.mapperDistrict?.pages;
     return pages?.bitmap?pages.bitmap(blob,options):createImageBitmap(blob,options);
   };
   // Only the transient actor/scenery layer moves. Keep map units, the
@@ -19,8 +19,9 @@
   const surfaceMode=new URLSearchParams(parent.location.search).get('surface');
   // In a regional journey cap only the moving layer on large maps. Leave
   // the shared floor, zoom and all world positions at native resolution.
+  const ward=z=>z?.five&&['processingGate','stacksTenements'].includes(z.id)
   const localLayer=z=>z?.mapper?.scene?.map?.survey||surfaceMode==='local'||(surfaceMode!=='full'&&
-    window.mapperSession?.options.shared&&z&&z.width*z.height>1920*1152);
+    (ward(z)||window.mapperSession?.options.shared)&&z&&z.width*z.height>1920*1152);
   let viewport;
   // A drag, Home or wheel can move the camera between two engine frames.
   // A stationary scene throttles its own draws. When a jump leaves the
@@ -34,7 +35,7 @@
   });
   window.mapperViewport={
     size(z,enabled=localLayer(z)){
-      const active=enabled&&(window.mapperSession?.options.direct||z?.mapper?.scene?.map?.survey)&&z?.mapper?.scene?.map?.spatial;
+      const active=enabled&&(ward(z)||window.mapperSession?.options.direct||z?.mapper?.scene?.map?.survey)&&z?.mapper?.scene?.map?.spatial;
       if(!active){
         if(viewport){
           panWatch.disconnect();

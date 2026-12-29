@@ -33,6 +33,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   };
   let pendingZoneAction = null;
   const zoneMarkers = [];
+  // Rebuilt entries spread actor data. Caching a DOM entry on the actor
+  // itself would copy the previous entry into its successor on each visit.
+  const actorMarkers = new Map();
   const scenePieces = [];
   const sceneImages = new Map();
   function stageScenery([src,x,y,width,height,depth]) {
@@ -208,8 +211,10 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   // Interactive zone marker builder for custom zones (outerCourtyard, stacksTenements, maintenanceTunnels, etc.)
   function clearZoneMarkers() {
     window._hoverZoneBadge = '';
+    actorMarkers.clear();
     while (zoneMarkers.length) {
       const zm = zoneMarkers.pop();
+      zm.el.onpointercancel?.(); // cancel any outstanding long press
       zm.el.remove();
     }
     pendingZoneAction = null;
@@ -318,7 +323,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     audio.play('tick');
   }
   window.triggerZoneActorClick = function triggerZoneActorClick(id) {
-    const zm = zoneMarkers.find(m => m.kind === 'actor' && m.id === id);
+    const zm = actorMarkers.get(id);
     if (zm) triggerZoneInteraction(zm, { shiftKey: false, detail: 1 });
   };
   window.triggerZonePropClick = function triggerZonePropClick(id) {
@@ -420,6 +425,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       if (item.buildingId) btn.hidden = true;
       if (item.look) host.prepend(btn); else host.appendChild(btn);
       zoneMarkers.push(entry);
+      if (kind === 'actor') actorMarkers.set(id, entry);
     };
     // Behind the existing action surfaces and the actors, including in the
     // original yard. The movement cursor passes straight through scenery.
@@ -507,11 +513,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
             ct.x = a.x; ct.y = a.y; ct.dir = a.dir;
             if (usesEightPose) ct.movingPose = a._movingPose || 0;
           }
-          let zm = a._marker;
-          if (!zm || !zm.el?.isConnected) {
-            zm = zoneMarkers.find(m => m.kind === 'actor' && m.id === a.id) || null;
-            a._marker = zm;
-          }
+          const zm = actorMarkers.get(a.id);
           if (zm) {
             const rx = Math.round(a.x), ry = Math.round(a.y);
             zm.x = a.x; zm.y = a.y;
@@ -1469,7 +1471,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     window.setWorldSize(z.width || 1672, z.height || 941);
     if (!window._userScaleOverride && typeof setSize === 'function') {
       // A survey and a hand-built district can use different art scales.
-      if (!z.mapper?.ground || armorSize !== (z.actorSize || 148)) setSize(z.actorSize || 148);
+      if (!z.mapper?.ground || armorSize !== (z.actorSize || 148)) setSize(z.actorSize || 148, false);
     }
 
     window.rebuildZoneGrid(zoneId);

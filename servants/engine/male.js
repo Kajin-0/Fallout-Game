@@ -799,7 +799,9 @@ const combatPages=(()=>{
     bytes-=4*bm.width*bm.height;pages.delete(im);bm.close();retired++;
   }
   const wait=()=>new Promise(resolve=>typeof requestIdleCallback==='function'?
-    requestIdleCallback(()=>resolve(),{timeout:350}):setTimeout(resolve,24));
+    // A busy street may not have an idle slice for several seconds.
+    // With worker decoding one pending local read can safely start sooner.
+    requestIdleCallback(()=>resolve(),{timeout:window.mapperDistrict?.pages?55:350}):setTimeout(resolve,24));
   async function fill(){
     if(running)return;
     running=true;
@@ -859,6 +861,10 @@ const combatPages=(()=>{
     }
     weapon(skin,item);
     add(art.cast[skin],.5);
+    // The fitter and clerk start patrols before the cold weapon queue
+    // drains. Request their usual field pages first at the same resolution.
+    if(zone==='processingGate'&&window.mapperDistrict)
+      for(const w of crew)if(w.appearance)add(art.cast[w.skin]);
     add(art.reactions[skin],.44);
     if(cp){
       weapon(cp.skin,cp.weapon);

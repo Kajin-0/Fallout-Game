@@ -29,7 +29,11 @@ export function surveyTown(drafts,reg,book,details){
   const maps=checkTown(drafts),index=new Map()
   for(const [id,src] of maps){
     const z=book[id]
-    const m=structuredClone(src),s=W.compile(m.survey?unlocked(m):m,reg)
+    // A live hinge edits its own record. Keep the authored defaults
+    // independent so the initial grid can be handed to the first visit.
+    const m=structuredClone(src)
+    const draft={...m,objects:m.objects.map(o=>o.door?{...o,door:{...o.door}}:o)}
+    const s=W.compile(m.survey?unlocked(draft):draft,reg)
     ensure(s.start&&s.cells.length>16,'Blocked start in '+m.title)
     const at=site=>s.at(W.hex(m,...site))
     const occupied=new Set([s.start])

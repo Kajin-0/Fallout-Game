@@ -442,6 +442,26 @@ function connect(map,reg,previous,{entries,masks,admits,mask},door){
   return scene
 }
 
+// Consume a validated city address graph once, before any visit or actor
+// binding. Restore only leaf state. Never reuse this path for map edits.
+// The terrain lattice survives, but masks, neighbours and reachable sets
+// must reflect every closed door (including doors on a loaded visit).
+export function takeSurvey(scene,doors){
+  const {reg,surveyFloor}=scene
+  require(surveyFloor,'Expected a validated city survey')
+  const map={...scene.map,exits:[]}
+  const entries=scene.entries.map(e=>{
+    if(!e.o.door)return e
+    const {open,locked}=doors.get(e.o.id)
+    const door={...e.o.door,open,locked}
+    const leaf=describe({...e.o,door},reg,map)
+    if(map.spatial)leaf.physical=true
+    return leaf
+  })
+  map.objects=entries.map(e=>e.o)
+  return connect(map,reg,scene,geometry(map,entries,surveyFloor))
+}
+
 // Both the preview and inspector must agree on which side of a box can be reached.
 export function approach(scene,o,start=scene.start,occupied,tree) {
   if(!start)return
