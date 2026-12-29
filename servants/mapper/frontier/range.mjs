@@ -4,6 +4,8 @@ import {hash,mix} from './author.mjs'
 import {lay} from './wilds.mjs'
 import {paths,compile,hex,HEX} from '../world.mjs'
 
+import {companies,bookCompany} from './companies.mjs'
+const fields=new Map(),options=new Map()
 export const families=[]
 const cards=new Map()
 const charts=new WeakSet()
@@ -25,6 +27,10 @@ function family(id,title,kinds,hint,variants,extra={}){
     const key='range-'+id+'-'+variant
     const card={id:key,map:'trail-'+key,title,hint,land,cast,props,danger:true,family:id,variant,seed:hash(key)}
     cards.set(key,card)
+    const choices=companies(card)
+    options.set(key,choices)
+    fields.set(key,card)
+    for(const v of choices)fields.set(v.id,v)
     return card
   })})
 }
@@ -41,10 +47,10 @@ family('ford','One dry stone','pipeline ruts flats range alkali ridge highway co
 export const enabled=root=>root.charter===1&&!!root.encounters
 export function roadCard(root,c){
   const card=enabled(root)&&cards.get(c.id)
-  if(!card)return c.family===undefined&&c.stamp===undefined&&root.encounters?.find(k=>k.id===c.id)
+  if(!card)return c.company===undefined&&c.family===undefined&&c.stamp===undefined&&root.encounters?.find(k=>k.id===c.id)
   if(c.reason!==false||c.family!==card.family||c.variant!==card.variant||
     !/^\d+\/(leg|mile)\/\d+$/.test(c.stamp))return
-  return card
+  return c.company===undefined?card:options.get(c.id).find(o=>o.company===c.company)
 }
 export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak){
   const stamp=r.seed+'/'+(leg?'leg':'mile')+'/'+(leg||r.survey.walked)
@@ -66,14 +72,19 @@ export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak){
   if(!f)return
   const card=f.variants[Math.floor(dice()*f.variants.length)]
   const bypass=!!(mode==='freight'||r.events.scout||skill>=40||sneak||dice()<.55)
-  return {id:card.id,family:f.id,variant:card.variant,stamp,east:dice()<.5,bypass,reason:false}
+  const ticket={id:card.id,family:f.id,variant:card.variant,stamp,east:dice()<.5,bypass,reason:false}
+  const company=bookCompany(options.get(card.id),bearing,stamp)
+  if(company)ticket.company=company
+  return ticket
 }
 
 export function terrainFor(id,reg){
   if(!id?.startsWith('trail-range-'))return
-  const card=cards.get(id.slice(6))
+  const card=fields.get(id.slice(6))
   if(!card)return
-  const b=lay({maps:[]},reg,card,()=>{}),m=b.m
+  // Generate the same ground and cover from the original card.
+  const b=lay({maps:[]},reg,cards.get(card.original)||card,()=>{}),m=b.m
+  m.id=card.map
   for(const [i,[proto,x,y]] of card.props.entries())
     b.put('bank-'+i,proto,x,y,{sight:true,channels:{light:.7,shot:true,cover:.95},foot:[50,26]})
   m.spawn=b.xy(285,769)
@@ -99,7 +110,7 @@ export function terrainFor(id,reg){
 // underlying field. A second party must never inherit someone's corpse.
 export function retireRange(visit,state,keep){
   for(const id of Object.keys(visit.regions)){
-    if(id===keep||!id.startsWith('trail-range-')||!cards.has(id.slice(6)))continue
+    if(id===keep||!id.startsWith('trail-range-')||!fields.has(id.slice(6)))continue
     delete visit.regions[id]
     const zone='mapper-'+id
     for(const k of Object.keys(state.npcCombat||{}))if(k.startsWith(zone+':'))delete state.npcCombat[k]

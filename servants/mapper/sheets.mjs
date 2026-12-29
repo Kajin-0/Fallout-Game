@@ -14,6 +14,12 @@ const clamp=v=>Math.max(0,Math.min(1,v))
 // Keep every pose in order, including duplicates, on the action's own clock.
 export function strike(t,a,group,clips){
   const pre=a.t<a.wind,u=clamp(a.t/a.wind),v=clamp((a.t-a.wind)/(a.span-a.wind))
+  if(t.skin==='FireGecko'&&group==='Heavy'){
+    const f=clips.Flame
+    if(!f)return ['Idle',0]
+    const cue=f[2]/f[1]
+    return ['Flame',pre?cue*u:cue+(1-cue)*v]
+  }
   if(['Body','Spear','Knife'].includes(group)){
     const key=group==='Body'?'Punch':'Thrust'
     const clip=clips[key],cue=clip?clip[2]/clip[1]:0
@@ -39,6 +45,8 @@ export function selectPose(t,a,groups,time,reduced){
   if(!reduced){
     if(t.hitT>0)return ['Body','Hit',1-t.hitT/.28]
     if(acting&&(a.kind==='npcShoot'||a.kind==='npcPunch')){
+      if(t.skin==='FireGecko'&&groups.Heavy?.clips.Flame)
+        return ['Heavy',...strike(t,a,'Heavy',groups.Heavy.clips)]
       return [group,...strike(t,a,group,groups[group].clips)]
     }
     if(acting&&a.kind==='npcMove')return [group,'Walk',a.t/a.span]
@@ -124,7 +132,7 @@ export function originalCast(profiles,clock,limit=32*1024*1024){
   function uses(t){
     if(!t||!has(t.skin))return false
     const p=profiles[t.skin]
-    return !p.overlay||p.overlay(t,clock.action())
+    return !p.overlay||(!clock.reduced()&&p.overlay(t,clock.action())&&!!sample(t))
   }
   function sample(t,pose){
     const groups=manifests.get(t.skin)
@@ -180,6 +188,6 @@ export function originalCast(profiles,clock,limit=32*1024*1024){
     }
     return scan
   }
-  return {prepare,has,uses,sample,draw,box,marker,contains,aim,
+  return {prepare,has,uses,sample,draw,box,marker,contains,aim,profile:skin=>has(skin)?profiles[skin]:null,
     stats:()=>({bytes,groups:[...cache.keys()],active:[...pins]})}
 }

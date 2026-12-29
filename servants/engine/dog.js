@@ -165,8 +165,7 @@ const yardDog = (() => {
     // A road animal uses its own combatant and grid, never the save slot
     // of the Courtyard dog. Share the original atlas and physical scale.
     if(d.roadDog){
-      // The road pack has no released bite bank yet. Hold its actual
-      // footprint and show a short planted sequence of native run poses.
+      // Keep the approved run fallback if the optional bite is unavailable.
       const a=state.combat.action;
       if(!footprint&&!d.dead&&!reduced&&a?.kind==='npcPunch'&&a.attacker===d)
         return ['run',Math.min(7,Math.floor(8*a.t/a.span)),d.x,d.y];
@@ -197,6 +196,7 @@ const yardDog = (() => {
     return frames[clip]?.[key]?.[d]||frames.idle[0][d]||frames.idle[0][1];
   }
   function silhouette(g,ax,ay,d=here()){
+    if(d?.roadDog&&window.sheetCast?.uses(d)&&sheetCast.draw(d,256+d.x-ax,350+d.y-ay,g))return;
     const [clip,key,x,y]=sample(d), k=scale()/dogAtlas.ppm;
     const pose=window.fieldMotion?.dogRest?.(d)||window.poseResponses?.frame('Dog',d);
     const [u,v,w,h,ox,oy]=(pose?.layers||native(clip,key,d.dir))[0];
@@ -229,6 +229,7 @@ const yardDog = (() => {
     const [coat,ground]=pose?.layers||native(clip,key,d.dir);
     const draw=([u,v,w,h,ox,oy],k)=>combatPages.blit(ctx,pose?.page||sheet,u,v,w,h,x-ox*k,y-oy*k,w*k,h*k);
     list.push({y,actor:d.roadDog?d:undefined,draw:()=>{
+      if(d.roadDog&&window.sheetCast?.uses(d)&&sheetCast.draw(d,x,y,ctx))return;
       const k=scale()/dogAtlas.ppm;
       if(d.dead&&pose?.pose==='Back'&&window.fieldMotion?.den){
         ctx.save();ctx.globalAlpha*=.79;
