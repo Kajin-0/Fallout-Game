@@ -1,12 +1,16 @@
 # Servants of the Gate | Active progress
 
-Updated 2026-12-28 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
+Updated 2026-12-29 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
 
 **A05 · Vault 13 identity.** The creator, field, character sheet, inventory and
 restore path share the dossier. The female issue suit reuses registered cast
 pages independently of practice mode. See [private rebuild checks](servants/tools/aftermath/README.md).
+
+**X01 · Deliberate exits and road escapes.** [Placement and checks](servants/mapper/EXIT-GRIDS.md). Walk south between the Stacks houses without leaving the district. Select the green margin for the Courtyard. In a road fight select movement and reach either brown end on your own turn. F2 still cannot release combat. Original anchors remain in Mapper and in existing saves.
+
+The private M01 check at `108d971` covered 1,700 sections and 62,082 reachable tiles across 1,021 authored and generated fields. The two laboratory pads remain single hexes. Installed tests covered the old lane, an occupied goal, a follower, an old quick save, an Inner Gate refusal and both paid retreats during a seeded pursuit. Keep the C01 private banks and merge the runtime changes with the installed engine and frontier overlays.
 
 **VC01-P02E · Opening playability.** The normal campaign prepares the neighboring cast and Stacks floor, hands off checked street grids only with matching door states or rebuilt masks, and keeps patrol buttons out of actor data. Free movement follows the current hex edge. The intake preview reads the full approved pose independently of cache timing. Reset restores the current draft's starting values. Female residents remain distinct from playable issue-suit options.
 

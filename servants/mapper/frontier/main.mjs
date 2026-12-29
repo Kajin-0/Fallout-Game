@@ -110,6 +110,34 @@ function road(method){
   if(field?.map?.inland)return flash('Walk back to '+root.routes.sites[field.map.site].title+' to take the road.')
   chart.show(method)
 }
+// F2 remains a survey command. Only a completed, paid grid order may
+// withdraw from combat. Validate the live stop, campaign and story first.
+function border(edge,withdraw){
+  if(busy||panel.open||chart.open||field?.busy||live.state.traps?.some(t=>t.armed&&t.id==='dynamite')){
+    live.warn('Finish your current action first.')
+    return false
+  }
+  const r=active.road
+  if(r.filed==null){
+    if(live.battle()){
+      live.warn('The road is under watch. Finish combat and settle the Auction first.')
+      return false
+    }
+    road()
+    return true
+  }
+  const stop=restriction(),call=R.currentCall(r)
+  if(stop){live.warn(stop);return false}
+  if(call&&!app.atRoadEdge(call,edge)||!call&&edge.trail&&r.survey?.local!==field?.map.id){
+    live.warn('That crossing does not lead to the current route.')
+    return false
+  }
+  if(live.battle())withdraw()
+  if(call)app.leaveEdge(call)
+  chart.show()
+  checkpoint()
+  return true
+}
 function advance(minutes){
   live.time(minutes)
   if(field){
@@ -119,6 +147,9 @@ function advance(minutes){
 }
 function locked(){
   if(!free()||live.engaged())return 'Lose your pursuers first.'
+  return restriction()
+}
+function restriction(){
   const r=active.road
   if(r.events.crossed&&!r.events.fitch&&field?.map.id==='scales')return 'Get past the Title Guild riflemen first — deal with Barnaby Fitch or slip through the pipe gallery.'
   if(field?.visit.flags.watching)return 'The guard watch has locked the door inside — settle this first.'
@@ -241,7 +272,7 @@ function prepareRoad(id){
   })
 }
 const pilot=params.get('pilot')==='1'
-const hooks={charter,gateClosed:()=>C.gateClosed(active?.road),evacuated:(map,key)=>C.evacuated(active?.road,map,key),
+const hooks={charter,border,gateClosed:()=>C.gateClosed(active?.road),evacuated:(map,key)=>C.evacuated(active?.road,map,key),
   crossed(){if(!busy&&active){C.disposition(app);checkpoint()}},
   pilot:rebuild?()=>({kit,drafts:root.maps.filter(m=>m.district),edition:5}):pilot?()=>({kit}):null,paused:()=>busy||panel.open||chart.open||!!field?.busy,offer:app.offer,
   ruling:s=>{

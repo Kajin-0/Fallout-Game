@@ -10,41 +10,76 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
 
   const HEX_W = HEX_DX, HEX_H = HEX_DY;
   const roofAlpha = new Map();
-  let exitCooldown = 0;
-  let restoredExit = null;
+  // An order belongs to one exact path array. Cancelling, redirecting,
+  // restoring, pursuit and forced motion all replace that array. Standing
+  // on a tile, including a saved endpoint, is never an order to leave.
+  const crossings = new WeakMap();
+  window.cancelCrossing2274 = () => crossings.delete(route);
   function onExitPt(ex, x, y) {
+    if (ex.hexes) return ex.hexes.some(([u,v]) => {
+      // The same point-up Voronoi hex as Mapper.hexAt and drawExitGrids.
+      const dx = Math.abs(x-u)/HEX_W, dy = Math.abs(y-v)/HEX_H;
+      return dx <= .5 && dx + 1.5*dy <= 1;
+    });
     return (ex.poly?.length >= 3 && ptInPoly(x, y, ex.poly)) ||
       Math.hypot(x - ex.x, y - ex.y) <= (ex.radius || 58);
   }
-  function onExit(ex) {
-    return onExitPt(ex, player.x, player.y);
-  }
   window.exitAtPoint2274 = function exitAtPoint2274(pt) {
     if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return null;
-    const z = currentZone();
-    if (!z?.exits?.length) return null;
-    for (const ex of z.exits) {
-      if (onExitPt(ex, pt.x, pt.y)) return ex;
-    }
-    return null;
+    return currentZone()?.exits?.find(ex => onExitPt(ex,pt.x,pt.y)) || null;
   };
-  window.isPointOnExit2274 = function isPointOnExit2274(pt) {
-    return !!window.exitAtPoint2274(pt);
-  };
-  // Authentic Fallout 2 exit grid click-to-walk helper: resolve the nearest walkable cell inside the exit grid
+  window.isPointOnExit2274 = pt => !!window.exitAtPoint2274(pt);
   window.nearestExitCell2274 = function nearestExitCell2274(ex, pt) {
-    if (!ex) return null;
-    const grid = typeof activeGrid === 'function' ? activeGrid() : cells;
-    if (!grid?.length) return null;
-    const tx = Number.isFinite(pt?.x) ? pt.x : ex.x;
-    const ty = Number.isFinite(pt?.y) ? pt.y : ex.y;
-    let best = null, bestD = Infinity;
-    for (const c of grid) {
-      if (!onExitPt(ex, c.x, c.y)) continue;
-      const d = Math.hypot(c.x - tx, c.y - ty);
-      if (d < bestD) { bestD = d; best = c; }
+    if (!ex || !currentZone()?.exits?.includes(ex)) return null;
+    const start = player.moving && route.length ? route[0] : player.cell;
+    const cost = state.crippled==='leg' ? 2 : 1;
+    const steps = inBattle() ? Math.floor((state.combat.ap+(state.combat.freeMoveAP||0))/cost) : Infinity;
+    const distance = c => (c.x-pt.x)**2+2.4*(c.y-pt.y)**2;
+    const candidates = (ex.tiles || activeGrid().filter(c=>onExitPt(ex,c.x,c.y))).slice();
+    if (!pt) pt=ex;
+    candidates.sort((a,b)=>distance(a)-distance(b));
+    let partial;
+    for (const c of candidates) {
+      if (c===start) return c;
+      if (!freeGround(c,null)) continue;
+      const path=accessiblePath(start,c);
+      if (!path.length) continue;
+      if (!distance(c) || path.length<=steps) return c;
+      partial??=c;
     }
-    return best;
+    return partial;
+  };
+  function leaveGridCombat() {
+    if (!inBattle()) return;
+    for (const h of getLivingHostiles()) if (h.isNpc) h.watch=true;
+    leaveBattle('Escaped via exit grid.');
+  }
+  window.armCrossing2274 = (path,ex,cell) => {
+    if (ex && (!path.length || path.at(-1)===cell))
+      crossings.set(path,{ex,cell,zone:currentZone(),combat:inBattle()});
+  };
+  window.finishCrossing2274 = path => {
+    const order = crossings.get(path);
+    if (!order) return false;
+    crossings.delete(path);
+    const {ex,cell,zone,combat}=order;
+    if (path!==route || path.length || player.cell!==cell || currentZone()!==zone ||
+        !zone.exits.includes(ex) || !onExitPt(ex,cell.x,cell.y) || combat!==inBattle() ||
+        !canManage() || modal.open || state.story?.imprisoned || state.combat.queue ||
+        state.combat.pendingLoot || window.mapperSession?.busy) return false;
+    window.clearHexCursor2274?.();
+    if (ex.link) {
+      if (combat && !ex.side) { warn('Finish combat first.'); return false; }
+      return zone.mapper.crossBorder(ex.link,leaveGridCombat);
+    }
+    if (ex.kind==='world') {
+      if (window.frontierExit?.border) return window.frontierExit.border(ex,leaveGridCombat);
+      if (!combat) window.checkZoneExitAccess(ex);
+      else warn('Finish combat before checking the road.');
+      return false;
+    }
+    if (!ex.to || !window.SERVANTS_ZONES[ex.to]) return false;
+    return window.travelToZone(ex.to,ex.spawn,false,undefined,ex);
   };
   let pendingZoneAction = null;
   const zoneMarkers = [];
@@ -261,11 +296,18 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
 
   function triggerZoneInteraction(item, event) {
     if (!ready || modal.open || gate18 || motion20 || !player || state.hp <= 0 || state.ending) return;
+    window.cancelCrossing2274();
     if(selectedSkill()||window.selectedFieldItem2274?.()){
       if(item.kind==='actor'&&window.unseenActor(item))return;
       return tryFieldSkill(item.id,item);
     }
     if (item.look) return lookAtSurface(item);
+    if (item.border) {
+      const dest=window.nearestExitCell2274(item.border,item);
+      if (!dest) return warn('No clear route to that crossing.');
+      player.running=wantsRun16(event.shiftKey || event.detail>1);
+      return navigate(dest,'',item.border);
+    }
     // The desk and emitter can be reached through the Cell B barrier.
     if (state.story?.imprisoned) return faceAndUse(item);
     if (item.kind === 'actor') {
@@ -371,6 +413,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       } else {
         const [w,h] = item.hit || [92,92];
         Object.assign(btn.style, {width:w+'px',height:h+'px',marginLeft:-w/2+'px',marginTop:-h/2+'px'});
+        if (item.border) btn.style.clipPath='polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)';
         item.scenery?.forEach(stageScenery);
       }
       // Look-only coordinates have no entry in zoneProps. Keep them out
@@ -586,10 +629,12 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   let idleWatchTimer = 0;
   const origAdvance = advance;
   advance = function (dt) {
-    if (exitCooldown > 0) exitCooldown = Math.max(0, exitCooldown - dt);
+    if (crossings.has(route) && (!player?.moving || modal.open || state.ending || state.hp<=0 ||
+        inBattle() && (state.combat.turn!=='player'||state.combat.action))) crossings.delete(route);
     const wasMoving = player?.moving;
     origAdvance(dt);
     if(wasMoving&&dt>0&&!inBattle()&&!modal.open)window.tickDistrictClock?.(dt);
+    if (window.frontierExit?.paused()) return;
     yardDog.tick(dt);
     if(yardDog.here())yardDog.marker(zoneMarkers.find(m=>m.id==='yardDog')?.el);
     if (typeof tickCompanionFollow2274 === 'function') tickCompanionFollow2274(dt);
@@ -611,60 +656,6 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       const { item, dest, path } = pendingZoneAction;
       pendingZoneAction = null;
       if (route === path && !route.length && player.cell === dest) faceAndUse(item);
-    }
-    // Check Fallout 2 Exit Grids (object.cc:1421 — triggers on stepping onto an exit hex, including escaping combat on player turn!)
-    const canExitNow = player && !modal.open && exitCooldown <= 0 &&
-      (!inBattle() || (state.combat.turn === 'player' && !state.combat.action));
-    if (canExitNow) {
-      const z = currentZone();
-      if (z?.exits?.length) {
-        for (const ex of z.exits) {
-          if (ex === restoredExit) {
-            if (!onExit(ex)) restoredExit = null;
-            continue;
-          }
-          if (onExit(ex)) {
-            // On the expanded Stacks floor the old eastern map edge now
-            // crosses the lane to the houses. Only transfer on an intended
-            // stop there. A route through it can continue to the next block.
-            if (z.mapper && ex.id === 'toGateFromStacks' && player.moving && route.length) {
-              const stop = route.at(-1);
-              if (!onExitPt(ex, stop.x, stop.y)) continue;
-            }
-            window.clearHexCursor2274?.();
-            const escapingCombat = inBattle();
-            if (escapingCombat) {
-              if (ex.requireAccess && !window.checkZoneExitAccess(ex)) {
-                exitCooldown = 2;
-                route = []; player.moving = false;
-                if (ex.pushBack) {
-                  const back = nearest(...ex.pushBack);
-                  if (back) Object.assign(player, {cell:back, x:back.x, y:back.y});
-                }
-                if (typeof renderScene16 === 'function') renderScene16(0);
-                break;
-              }
-              for (const h of getLivingHostiles()) if (h.isNpc) h.watch = true;
-              leaveBattle('Escaped via exit grid.');
-            }
-            // Travel owns district entry. Avoid challenging a crossing twice.
-            const allowed = ex.kind === 'world'
-              ? window.checkZoneExitAccess(ex)
-              : ex.to && window.travelToZone(ex.to, ex.spawn);
-            exitCooldown = allowed ? 1.2 : 2;
-            if (!allowed) {
-              route = []; player.moving = false;
-              if (ex.pushBack) {
-                const back = nearest(...ex.pushBack);
-                if (back) Object.assign(player, {cell:back, x:back.x, y:back.y});
-              }
-              window.clearHexCursor2274?.();
-              if (typeof renderScene16 === 'function') renderScene16(0);
-            }
-            break;
-          }
-        }
-      }
     }
   };
 
@@ -725,8 +716,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   function renderExitCarpetCache(ex, hovered) {
     const isWorld = ex.kind === 'world';
     const pts = exitHexPoints2274(ex);
-    const hs = Math.min(1, (typeof armorSize === 'number' ? armorSize : 148) / 148);
-    const rx = HEX_RX * hs * 0.96, ry = HEX_RY * hs * 0.96;
+    const hs = ex.hexes ? 1 : Math.min(1, (typeof armorSize === 'number' ? armorSize : 148) / 148);
+    const rx = ex.hexes ? HEX_W/Math.sqrt(3) : HEX_RX*hs*.96, ry = ex.hexes ? HEX_H*2/3 : HEX_RY*hs*.96;
     const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
     const bx0 = Math.floor(Math.min(...xs) - rx) - 6;
     const by0 = Math.floor(Math.min(...ys) - ry) - 6;
@@ -784,7 +775,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   }
   function drawExitGrids(z) {
     if (!z?.exits?.length) return;
-    const hoverPt = field.classList.contains('pointing') && worldMouse16 ? worldMouse16 : null;
+    const hoverPt = !modal.open && worldMouse16;
     for (const ex of z.exits) {
       const hovered = !!(hoverPt && onExitPt(ex, hoverPt.x, hoverPt.y));
       const slot = hovered ? '_cache1' : '_cache0';
@@ -1397,8 +1388,6 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   window.resetZoneMarkers = function () {
     clearZoneMarkers();
     roofAlpha.clear();
-    exitCooldown = 0;
-    restoredExit = null;
   };
   window.refreshZoneMarkers = function () {
     rebuildZoneMarkers(currentZone());
@@ -1490,13 +1479,27 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     }
   };
 
-  window.travelToZone = function travelToZone(zoneId, spawnXY, restoring = false, via) {
+  window.travelToZone = function travelToZone(zoneId, spawnXY, restoring = false, via, crossing) {
     window.stopTalkingHead2274?.();
     if (typeof modal !== 'undefined' && modal?.open && modal.classList.contains('talkhead2274')) hide();
     clearFieldSkill();
     const z = window.SERVANTS_ZONES?.[zoneId];
     if (!z || !player) return false;
+    window.cancelCrossing2274();
+    if (crossing && inBattle()) {
+      if (crossing.tiles && !crossing.side) { warn('Finish combat first.'); return false; }
+      const reason=window.combatGateBlock2274?.(zoneId);
+      if (reason) { warn(reason); return false; }
+    }
     if (!restoring && !window.checkZoneExitAccess({to:zoneId, spawn:spawnXY, via})) return false;
+    if (crossing) {
+      if (z.landingFrom) {
+        const landing=z.landingFrom(window.ACTIVE_ZONE_ID);
+        if (!landing) { warn('The far side is blocked.'); return false; }
+        spawnXY=landing;
+      }
+      leaveGridCombat();
+    }
     if (zoneId === 'maintenanceTunnels' || zoneId === 'vcOverflowCistern') state.story.tunnelsDiscovered = true;
     if (zoneId === 'vcOverflowCistern') state.story.cisternDiscovered = true;
     if (zoneId === 'vcPerimeterRidge') state.story.ridgeDiscovered = true;
@@ -1505,7 +1508,6 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     window.ACTIVE_ZONE_ID = zoneId;
     const isAnnex = zoneId === 'processingAnnex';
     z.activate?.();
-    if (restoring) exitCooldown = 0;
     if (z.five && state.story) (state.story.visitedCity??={})[zoneId]=true;
     window.setWorldSize(z.width || 1672, z.height || 941);
     if (!window._userScaleOverride && typeof setSize === 'function') {
@@ -1543,14 +1545,21 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         t.marker.style.display = visible ? '' : 'none';
       }
     }
-    const sp = !restoring && z.entryFrom ? z.entryFrom(from, spawnXY) : spawnXY || z.start;
+    const sp = !crossing && !restoring && z.entryFrom ? z.entryFrom(from, spawnXY) : spawnXY || z.start;
     const requested = isAnnex ? indoors(sp[0], sp[1]) : nearest(sp[0], sp[1]);
     const cell = z.five && !restoring ? z.mapper.arrival(requested) : requested;
     maleMotion.cancelRoute();
     Object.assign(player, { cell, x: cell.x, y: cell.y, phase: 0, step: -1, moving: false, dir: 1, row: 1 });
-    // Old Downtown saves may sit on the south grid. Keep their coordinates
-    // and arm that exit only after the player steps clear.
-    restoredExit = restoring ? z.exits?.find(onExit) : null;
+    // A new crossing faces in from the gate. Leave saved headings and
+    // scripted interior orientations to their respective controllers.
+    const entry=crossing && z.exits?.find(e=>e.to===from && e.side);
+    const inbound=entry?[entry.x,entry.y]:z.mapper?.inbound;
+    if (inbound) {
+      const view=toward(cell.x-inbound[0],cell.y-inbound[1]);
+      player.dir=view<3?1:-1;
+      player.row=view<3?view-1:4-view;
+      delete z.mapper.inbound;
+    }
     if (typeof placeCompanionNearPlayer === 'function') placeCompanionNearPlayer(state?.companion, false);
     if (typeof syncCompanionMarker2274 === 'function') syncCompanionMarker2274();
     route = []; particles = []; floats16 = []; plan = null; pointer = swipe = null;

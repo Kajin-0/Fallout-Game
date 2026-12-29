@@ -3521,7 +3521,7 @@ function requestStrike(mode,part,target=activeTarget()){
   if(steps.length)moveCombat(steps,false);
   else beginStrike();
 }
-function moveCombat(path,allowPartial=false){
+function moveCombat(path,allowPartial=false,exit){
   if(!inBattle()||!canManage()||!path.length)return;
   const stepCost=state.crippled==='leg'?2:1;
   const totalMovePool=state.combat.ap+(state.combat.freeMoveAP||0);
@@ -3530,6 +3530,7 @@ function moveCombat(path,allowPartial=false){
   if(!allowPartial&&path.length*stepCost>totalMovePool)return spend(path.length*stepCost-(state.combat.freeMoveAP||0));
   const walk=allowPartial&&path.length>maxSteps?path.slice(0,maxSteps):path.slice();
   if(!walk.length)return;
+  if(exit)window.armCrossing2274(walk,exit,path.at(-1));
   plan=null;hint('');route=walk;maleMotion.beginStep();player.moving=true;player.phase=0;
   positionFoe();
   previous=performance.now();renderSlot();
@@ -4004,7 +4005,7 @@ function placeCompanionNearPlayer(cp=state?.companion,force=false){
   followSteps.delete(cp);
   const g=activeGrid();
   if(!g?.length)return;
-  const occupied=(cell)=>cell===player.cell||(foeAlive()&&cell===state.combat?.foe?.cell);
+  const occupied=(cell)=>cell===player.cell||window.isPointOnExit2274?.(cell)||(foeAlive()&&cell===state.combat?.foe?.cell);
   const cands=g.filter(c=>!occupied(c)&&!window.traceChannel(player,c,'move')&&freeGround(c,cp)&&dist(c.x-player.x,c.y-player.y)>=72&&dist(c.x-player.x,c.y-player.y)<=220)
     .sort((a,b)=>Math.abs(dist(a.x-player.x,a.y-player.y)-115)-Math.abs(dist(b.x-player.x,b.y-player.y)-115));
   const m=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.mapper;
@@ -6473,7 +6474,7 @@ function hint(id,instant=false){
   };
   if(instant)draw();else hintTimer=setTimeout(draw,215);
 }
-function navigate(cell,id=''){
+function navigate(cell,id='',exit){
   if(state?.story?.imprisoned)return warn('Cell B is sealed. Speak to Barkus or inspect the force-field relay.');
   if(motion20||gate18||(id==='dose'&&state.room))return;
   if(!ready||state.hp<=0||state.ending||$('#modal').open)return;
@@ -6488,9 +6489,14 @@ function navigate(cell,id=''){
       if(t?.dead)return queueCombatLoot2274(cell,()=>openNpcCorpseLoot(t),152,true);
     }
     if(id)return warn('Finish combat to interact.');
+    if(exit&&player.cell===cell){
+      window.armCrossing2274(route,exit,cell);
+      return window.finishCrossing2274(route);
+    }
     let p=accessiblePath(player.cell,cell);
+    if(exit&&!p.length)return warn('No path to that crossing.');
     if(!p.length&&cell!==player.cell)p=closePath(player.cell,cell)||[];
-    return moveCombat(p,true);
+    return moveCombat(p,true,exit);
   }
   const origin=player.moving&&route.length?route[0]:player.cell;
   const corpse=id==='enemy'?searchableCorpse(state):null;
@@ -6506,11 +6512,17 @@ function navigate(cell,id=''){
     if(!rest)return warn('No path to that spot.');
   }else{
     rest=accessiblePath(origin,cell);
+    if(exit&&origin!==cell&&!rest.length)return warn('No path to that crossing.');
+    if(!exit&&rest.length&&rest.some(c=>window.isPointOnExit2274?.(c))){
+      const clear=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.mapper?.localPath?.(origin,cell,foeAlive()?state.combat.foe.cell:null);
+      if(clear?.length&&clear.length<=rest.length+2)rest=clear;
+    }
     if(origin!==cell&&!rest.length)rest=closePath(origin,cell)||[];
     if(origin!==cell&&!rest.length)return;
   }
   plan=corpse?{corpse}:id;
   route=origin===player.cell?rest:[origin,...rest];
+  if(exit)window.armCrossing2274(route,exit,cell);
   if(!route.length){arrive();return}
   if(!player.moving){previous=performance.now();player.phase=0;maleMotion.beginStep()}
   player.moving=true;
@@ -6518,6 +6530,7 @@ function navigate(cell,id=''){
 function arrive(){
   maleMotion.finishStep();
   player.moving=false;player.running=false;player.step=-1;if(typeof stopFootstep29==='function')stopFootstep29();
+  if(window.finishCrossing2274?.(route))return;
   if(inBattle()){
     frameDuel();positionFoe();syncAttackMode();
     if(state.combat.pendingLoot){
@@ -6941,6 +6954,7 @@ function renderScene16(dt=0,view){
 function frame(ms){
  // A campaign restart prepares the last city cursor before restoring a
  // different region. Patrols there must never see a player in transit.
+ if(modal.open)window.cancelCrossing2274?.();
  if(window.frontierExit?.paused()){previous=ms;requestAnimationFrame(frame);return}
  scrollMap26(ms);
  if(pack18&&modal.open)pack18.spin?.(ms);
