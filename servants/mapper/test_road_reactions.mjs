@@ -54,3 +54,13 @@ for(const skin of ['SuperMutant','MutantLeather'])for(let d=0;d<6;d++){
   assert.equal(seen.size,19)
 }
 console.log('Impact orientation, preserved landings, launcher order and cue OK')
+
+const wrapped={clips:{Rise:[7,9,null,Array.from({length:55},(_,i)=>[i]),[0,9,18,28,37,46,55]]}}
+let ordinal=0
+for(const [dir,n] of [9,9,10,9,9,9].entries()){
+  for(let k=0;k<n;k++)
+    assert.equal(frame(wrapped,'Rise',dir,(k+.5)/n).cell[0],ordinal++)
+  assert.equal(frame(wrapped,'Rise',dir,1).cell[0],ordinal-1)
+}
+assert.equal(ordinal,55)
+console.log('All wrapped Brahmin keys and endpoint clamps OK')

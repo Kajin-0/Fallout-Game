@@ -86,9 +86,13 @@ export function selectPose(t,a,groups,time,reduced){
 export function frame(group,name,dir,phase){
   const clip=group?.clips[name]
   if(!clip)return
-  const [block,count,contact,frames]=clip
+  const [block,uniform,contact,frames,edges]=clip
+  // 102/7 is wrapped over five rows. Never read the next direction
+  // as padding or discard its extra SE key.
+  const offset=edges?edges[dir]:dir*uniform
+  const count=edges?edges[dir+1]-offset:uniform
   const key=Math.min(count-1,Math.floor(clamp(phase)*count))
-  const cell=frames[dir*count+key]
+  const cell=frames[offset+key]
   if(cell)return {name,block,key,contact,cell}
 }
 

@@ -45,7 +45,7 @@ RECOVERY = {
 
 def private_bank(*,defence=False,recovery=False):
     from PIL import Image
-    page = Image.new('RGBA', (2048, 2048))
+    page = Image.new('RGBA', (2048, 3072 if recovery else 2048))
     left = top = row = 0
     bank = {}
     with zipfile.ZipFile(os.environ['GATE_CHARACTERS']) as z:
