@@ -38,8 +38,8 @@ export function contactKey(a,count,contact) {
 
 export function roadPages(banks=installed, load=decode) {
   let active = new Map()
-  // Retain complete sets within this separate
-  // decoded-byte budget so leaving a road does not force a second decode.
+  // A large cast can displace an entire previous species. Keep reusable
+  // individual pages within the same budget, without trimming active sets.
   const warm = new Map()
   const memory = v => v.images.reduce((n,i)=>n+(i?4*i.naturalWidth*i.naturalHeight:0),0)
   async function prepare(actors,fromMap=false) {
@@ -52,8 +52,10 @@ export function roadPages(banks=installed, load=decode) {
       const bank = banks?.[skin]
       const [actor, specs] = blocks[skin]
       if (bank?.actor !== actor || bank.order !== 'NE E SE SW W NW') return
-      if (warm.has(skin)) { next.set(skin,warm.get(skin)); return }
-      const images = await Promise.all(bank.pages.map(async file => {
+      const prior=warm.get(skin)
+      if(prior?.complete){next.set(skin,prior);return}
+      const images = await Promise.all(bank.pages.map(async (file,i) => {
+        if(prior?.images[i])return prior.images[i]
         try { return await load(file) } catch { return null }
       }))
       const clips = new Map()
@@ -81,13 +83,27 @@ export function roadPages(banks=installed, load=decode) {
     // departure. The scene owner commits this alongside the original cast.
     return () => {
       active = next
-      for(const [name,set] of next) {
-        if(set.complete) warm.set(name,set)
+      for(const [name,set] of next){
+        warm.delete(name)
+        if(set.complete)warm.set(name,set)
       }
-      let bytes = [...warm.values()].reduce((n,v)=>n+memory(v),0)
-      for(const [name,set] of warm){
-        if(bytes<=104857600) break
-        if(!active.has(name)){ warm.delete(name); bytes-=memory(set) }
+      let room=100*1024*1024
+      for(const row of active.values())room-=memory(row)
+      for(const [name,set] of [...warm].reverse()){
+        if(active.has(name))continue
+        const total=memory(set)
+        if(total<=room){room-=total;continue}
+        // Prefer expensive pages of the most recently used cast. Do not
+        // mutate a set shared with a pending or cancelled landing.
+        const images=[]
+        const bytes=i=>i?i.naturalWidth*i.naturalHeight*4:0
+        const order=Array.from(set.images.keys()).sort((i,j)=>bytes(set.images[j])-bytes(set.images[i]))
+        for(const i of order){
+          const size=bytes(set.images[i])
+          if(size&&size<=room){images[i]=set.images[i];room-=size}
+        }
+        if(images.length)warm.set(name,{images,complete:false})
+        else warm.delete(name)
       }
     }
   }

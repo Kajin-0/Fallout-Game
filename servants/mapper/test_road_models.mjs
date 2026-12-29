@@ -89,3 +89,27 @@ test('one missing gecko page demotes only its actions until the next committed l
   assert.equal(painted.length,4)
   assert.deepEqual(pages.stats().clips,['idle','rear'])
 })
+
+test('adjacent casts can retain one large page without retaining a partial pose',async()=>{
+  const row=(block,n,p)=>({block,unit:1,keys:Array.from({length:n},()=>
+    Array.from({length:6},()=>[[p,0,0,4,4,1,2],[p,6,0,5,5,0,0]]))})
+  const Gecko={actor:115,order:bank.order,pages:['small','large'],
+    clips:{idle:row(0,16,0),rear:row(6,8,1)}}
+  const requests=[],gecko={skin:'Gecko',dir:1}
+  const p=roadPages({Dog:bank,Gecko},async src=>{
+    requests.push(src)
+    return {naturalWidth:4096,naturalHeight:{small:2048,large:3072,bite:3072}[src]}
+  })
+  ;(await p.prepare([gecko]))()
+  const cancelled=await p.prepare([gecko])
+  ;(await p.prepare([dog]))()
+  assert.equal(p.stats().residentBytes,96*1024*1024)
+  assert.deepEqual(p.stats().clips,['bite'])
+  const land=await p.prepare([gecko])
+  assert.deepEqual(requests,['small','large','bite','small'])
+  assert.deepEqual(p.stats().clips,['bite'])
+  land()
+  assert.equal(p.stats().residentBytes,80*1024*1024)
+  assert.deepEqual(p.stats().clips,['idle','rear'])
+  assert.equal(typeof cancelled,'function')
+})
