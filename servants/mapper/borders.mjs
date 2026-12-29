@@ -33,6 +33,24 @@ const roads={
   downtown:{'west-diggings':['W',null,62],offices:['N',null,65]},
   headframe:{'west-diggings':['W',null,62],offices:['S',null,64]}
 }
+// A roof over a through route does not make it a staircase. Only these
+// reciprocal street mouths continue through covered maps. Retain the
+// exact original cell for a well, hoist, shop door or an internal landing.
+// Resolve both ends from one record so the approaches cannot disagree.
+const covered=[
+  ['return','hall','E'],['hall','white','E'],
+  ['arcs','sevens','W'],['wharf','docket','N'],['brand','cages','E'],
+  ['shore','hangar','E'],['tarmac','hangar','N'],
+  ['bottles','soles','W'],['bottles','floor-show','E'],
+  ['wrights','composing','N'],['stones','heels','S'],['stones','paygate','E']
+]
+function coveredSide(map,dest){
+  if(map.elevation||dest.elevation)return
+  for(const [a,b,side] of covered){
+    if(map.id===a&&dest.id===b)return side
+    if(map.id===b&&dest.id===a)return opposite[side]
+  }
+}
 function direction(map,e){
   const [i,j]=e.cell
   if(['north','south','east','west'].includes(e.id))return e.id[0].toUpperCase()
@@ -54,7 +72,7 @@ function bearing(map,e,other,back){
 }
 
 export function fieldEdges(root,map){
-  if(!root.m01||map.indoor||map.district||map.elevation<0)return []
+  if(!root.m01||map.district||map.elevation<0)return []
   if(map.trailEnds)return map.trailEnds.map((cell,i)=>({
     id:i?'road-east':'road-west',kind:'world',trail:true,side:i?'E':'W',cell,
     label:i?'East trail':'West trail'
@@ -63,15 +81,17 @@ export function fieldEdges(root,map){
   for(const e of map.exits||[]){
     const dest=root.maps.find(m=>m.id===e.to)
     const back=dest?.exits?.find(b=>b.id===e.target&&b.to===map.id)
-    if(!back||dest.indoor||dest.district||dest.elevation<0)continue
-    const [side,anchor,port]=bearing(map,e,dest,back)
+    if(!back||dest.district||dest.elevation<0)continue
+    const street=coveredSide(map,dest)
+    if((map.indoor||dest.indoor)&&!street)continue
+    const [side,anchor,port]=street?[street]:bearing(map,e,dest,back)
     specs.push({id:e.id,cell:e.cell,side,anchor,port,link:e,label:e.label,kind:'town'})
   }
   // F2 and freight desks remain available. Only established trailheads
   // and regional departure posts get a brown road section.
   const post=map.objects.find(o=>o.action?.regional===true)
   const head=Object.values(root.routes.sites).some(s=>s.map===map.id)
-  if(!map.inland&&(post||head)){
+  if(!map.indoor&&!map.inland&&(post||head)){
     const p=post?W.hexAt(map,post):W.hex(map,...map.spawn)
     const cell=[p.col,p.row],preferred=direction(map,{cell})
     const side=[preferred,'S','W','E','N'].find(d=>!specs.some(q=>q.side===d))||preferred
@@ -104,6 +124,17 @@ function profile(s,spec,span){
   const axis=p=>p[v?1:0],normal=p=>p[v?0:1]
   const [lo,hi,back,front]=span
   let anchor=spec.anchor??sideways(point,v)
+  // Covered halls often end on a diagonal. Their walkable floor can be
+  // a small interior of a much larger historic survey. Follow the actual
+  // end of each row instead of drawing on that survey's outside street.
+  if(s.map.indoor&&spec.side&&spec.link){
+    const ends=new Map()
+    for(const p of s.cells){
+      const k=sideways(p,v)
+      ends.set(k,Math.max(ends.get(k)??-Infinity,dir*along(p,v)))
+    }
+    return {anchor:clamp(anchor,lo,hi),edge:k=>dir*ends.get(k)}
+  }
   if(rim.length){
     const diff=p=>gap({col:p[0],row:p[1]},point)
     // An indoor-facing marker can be nearer the opposite fence. Keep

@@ -148,6 +148,21 @@ function audit(map){
   }
   log?.write(JSON.stringify(entry)+'\n')
 }
+// A covered street must never quietly revert to a yellow marker. Exercise
+// both directions of each pair against the installed stock registry.
+for(const [from,to] of [
+  ['meter','harp'],['harp','return'],['return','hall'],['hall','white'],
+  ['arcs','sevens'],['wharf','docket'],['brand','cages'],['shore','hangar'],
+  ['tarmac','hangar'],['bottles','soles'],['bottles','floor-show'],
+  ['wrights','composing'],['stones','heels'],['stones','paygate']
+]){
+  for(const [a,b] of [[from,to],[to,from]]){
+    const map=X.page(root,a),link=map.exits.find(e=>e.to===b)
+    assert(link)
+    const grid=sections(W.compile(map,registry),fieldEdges(root,map)).find(g=>g.link===link)
+    assert(grid?.side&&grid.tiles.length>=10,a+' to '+b)
+  }
+}
 for(const id of keys)audit(X.page(root,id))
 if(log)await new Promise(done=>log.end(done))
 console.log(JSON.stringify({...totals,failures}))

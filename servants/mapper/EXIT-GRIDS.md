@@ -30,3 +30,14 @@ GATE_M01_TEST=1 node qa_exit_combat.cjs "$URL" 227440
 The graph test covers the current 420 authored fields, 81 range layouts and 520 outdoor sectors. It tests original links, approaches with standing actors, walkable footprint, visibility under the normal camera constraint, occupied alternatives and Mapper round trip. Width counts distinct rows along an edge. Depth is the maximum number of occupied tiles on a row. The margin per tile measures distance from the connected floor end or hex distance to the reference run on a survey. Report the three narrow exterior openings separately. Intake to Stacks is six rows wide, Old Main to the depot four and Reno to Commercial six.
 
 The district browser test begins with a fresh intake and movement in both directions across the former housing trigger. Its later obstruction, follower, access and restoration cases stage specific conditions. Road seeds start from a post-Auction fixture. The eastern trial also limits the first move to one AP. Check both routes through the actual encounter, paying for each step, with a single retirement and continued travel to Gecko. A generated-layout check does not imply that every route was played by hand.
+
+## Covered streets
+
+In M01, `indoor` sets the roof and ambient conditions. The reciprocal street
+pairs in `covered` also carry traffic through halls, including Return yard →
+Turbine hall → White crossing. Their strips follow each row of the walkable
+floor, including diagonal ends. Keep the editor hint intact. Verify both
+approaches with occupied cells and the original permissions. Internal doors
+in the clipped Shark Club and Jungle Gym surveys must stay on their side
+of the interior partitions. The north end of the waiting-line approach
+at Heels fits six rows.
