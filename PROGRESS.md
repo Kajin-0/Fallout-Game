@@ -3,6 +3,15 @@
 Updated 2026-12-29 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+**A08 · Restored road actors.** The [independent character rigs](servants/mapper/A08.md#restored-production-sources)
+cover the installed Super Mutant, Ghoul, Deathclaw and Brahmin action tables.
+The [cumulative overlay](servants/tools/updates/README.md#restored-cast)
+includes the LD01 stock ward. Preserve matching original strips for missing
+pages and the same character through a discharge. Use the installed cast
+tests for visual selection and paid attacks. The two ground poses per
+actor are still direct holds. Review likeness, especially the Brahmin
+silhouette and diagonal foot contacts, before calling the art approved.
+
 **LD01 · Working places.** Servant Processing now has a covered issue bay,
 curbed queue, screened cot, drain plant and a separate service deck in the
 Annex. The Stacks has shared water, sheltered stoops, shift bunks and a

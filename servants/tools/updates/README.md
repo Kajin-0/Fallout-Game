@@ -86,3 +86,13 @@ repeat installation, rollback and the actual game after a cold restart.
 Keep the whole `ProtectedAssets` tree, all accepted production masters and any tree marked by `DO-NOT-DELETE.md` outside deletion, replacement, archiving and regeneration. Preserve rollback files, source archives, other installations and active work. Verify source checksums read-only and create independent outputs. Use `stage_guard.writable` before creating generated views and `retire_link` for obsolete temporary page links. Never walk a common ancestor for pruning. After verification record the owned scratch paths and evidence for each retirement. The guard covers path aliases. It cannot infer who owns an unmarked file.
 
 Run `python -m unittest discover -s servants/tools -p test_stage_guard.py` from the project root.
+
+## Restored cast
+
+Run `restored_update.py --help` in the offline update environment. Use the verified road recovery installation and the private selection directory containing reviewed per-action metadata and pages. The installer reconstructs the stock ward from Git and checks its published inventory before combining it with the private cast. The source tree by itself has no plates.
+
+- Use `--overlay` for a fresh private directory of replacements plus the complete target inventory. Create independent files for every write target.
+- Use `--qualify` with a different empty output directory for one cumulative archive. It verifies the bytes in the archive independently of extraction, then exercises real install, repeat and rollback commands for each starting inventory. The retained installation is the browser target.
+- For a previously built archive, use `--check` for a comparison with source and the reviewed pages. Use `--test` only with an unused install destination.
+
+Verify the installed manifest, check the retained alias table and run the [character checks](../animation/restored/README.md). Keep the original strips, earlier private model banks, footage and the resulting game private. Report the application revision independently of later tests and notes.

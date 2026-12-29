@@ -17,7 +17,12 @@ async function attempt([skin,young]){
   const failed=restoredCast(undefined,async()=>{faults++;throw Error('Unavailable')})
   ;(await failed.prepare([t]))()
   check(faults>0&&!failed.active().length,'optional decode fixture')
+  // restoreDuel reconstructs every combatant. Never replay a spent magazine
+  // or a different facing on the old object after an earlier sample.
+  const initial=[t.id,t.weapon,t.rounds,t.dir,t.x,t.y]
   const run=view=>{
+    const t=getZoneHumanCombatants().find(u=>u.id===initial[0])
+    check(t&&[t.id,t.weapon,t.rounds,t.dir,t.x,t.y].every((v,i)=>v===initial[i]),'restored shooter')
     const old=duelSnapshot(),rng=Math.random
     try{
       window.restoredCast=view
@@ -40,7 +45,8 @@ async function attempt([skin,young]){
       const ammo=t.rounds||0
       npcEnemyAction(t)
       const a=c.action
-      check(a?.attacker===t&&['npcShoot','npcPunch'].includes(a.kind)&&c.enemyAP===0&&a.pending.hit,'paid contact')
+      check(a?.attacker===t&&['npcShoot','npcPunch'].includes(a.kind)&&c.enemyAP===0&&a.pending.hit,'paid contact '+[t.weapon,t.rounds,c.enemyAP,a?.kind,a?.pending?.hit])
+      if(a.kind==='npcShoot')check(ammo>0&&t.rounds===ammo-1,'one live cartridge')
       const target=sample.box(t)
       let ticks=0
       while(c.active&&c.turn==='enemy'&&ticks++<110){
@@ -70,7 +76,7 @@ boot(async({p,engine,pass})=>{
   await d.ev(()=>{state.story.act1Outcome='scandal'})
   await p.evaluate(()=>frontierTrial.testWire())
   for(const [layout,skin] of [['dig-0-relief','SuperMutant'],['dig-0-shift','Ghoul'],
-    ['convoy-0-cattle','Brahmin'],['talons-1','Deathclaw']]){
+    ['claim-2-watch','Ghoul'],['convoy-0-cattle','Brahmin'],['talons-1','Deathclaw']]){
     await p.evaluate(async id=>{
       const a=frontierTrial
       if(a.field)await a.field.fromRoad(id,(await import('./project.mjs')).page(a.root,id).spawn)
