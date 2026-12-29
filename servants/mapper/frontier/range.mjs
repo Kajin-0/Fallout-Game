@@ -123,3 +123,167 @@ family('pursuit','Loose on the road','pipeline range ruts flats highway',
   ['blacktop',[[dog,1328,532],[dog,1246,684],[dog,872,454]],['crow-rock',975,600]],
   ['field',[[dog,952,386],[dog,989,792]],['three-cartons',816,620],['crow-rock',1271,505]]
 ])
+const rock=(x,y)=>['cone-rock',x,y]
+const stack=(x,y)=>['three-cartons',x,y]
+const bank=(x,y)=>['crow-rock',x,y]
+const pup={...scorpion,name:'Baby radscorpion',scale:.52,xp:7,hp:9,ac:4,
+  profile:'predator',skills:{unarmed:41},stats:{agility:3,perception:4},reach:3,young:true}
+const nest={...scorpion,name:'Brood defender',reach:5}
+const sentry={...dog,name:'Scrap dog',profile:'predator',reach:3}
+family('burrow','Holes in the bank','ruts flats range ridge',
+  'Fresh tunnels open on both sides of the cut. Rats are coming up behind the rocks.',[
+  ['canyon',[[rat,863,482],[rat,885,747],[rat,1054,518],[rat,1176,685]],rock(971,637),rock(1128,461)],
+  ['pass',[[rat,772,601],[rat,952,400],[rat,1066,410],[rat,1223,421]],bank(813,525),bank(1178,576)],
+  ['runoff',[[rat,718,724],[rat,1068,654],[rat,984,472],[rat,1185,546],[rat,1354,350]],rock(943,594)]
+])
+family('carrion','Possession','ruts range flats alkali highway',
+  'Something has been dragged under the brush. The dogs only bare their teeth when you get close.',[
+  ['graves',[[sentry,884,712],[sentry,985,608]],bank(916,638)],
+  ['creek',[[sentry,1244,512],[sentry,1036,431],[sentry,1093,633]],rock(1151,520)],
+  ['homestead',[[sentry,720,628],[sentry,1295,512]],stack(782,539),bank(1173,602)]
+])
+family('brood','A clicking sound','pipeline alkali ridge coast',
+  'One heavy track, several little ones. The young are close to the mouth of the nest.',[
+  ['desert',[[nest,908,524],[pup,756,675],[pup,1285,529]],bank(1050,569)],
+  ['canyon',[[nest,1243,552],[pup,919,415],[pup,862,629]],rock(1131,522),bank(890,533)],
+  ['pass',[[pup,789,390],[nest,963,750],[pup,1298,453],[pup,1130,417]],rock(926,632)]
+])
+function rough(name,skin,style,weapon,hp,skill,reach,extras={}){
+  return {...fighter(name,skin,style,weapon,hp,skill,'roughs',''),xp:weapon?20:10,reach,ai:'hostile',...extras}
+}
+const fists=rough('Road bruiser','PrimitiveMale','brawler',null,21,64,5)
+const picker=rough('Hungry scavenger','LongHairJacket','scavenger',null,15,48,4,{caps:1})
+const stick=rough('Spear carrier','Leather','pike','spear',21,57,5)
+const revolver=rough('Road gunman','Jacket','skirmisher','pistol',20,54,6)
+const shotgun=rough('Wreck gunner','Leather','shotgun','combatShotgun',25,61,6,{load:2})
+const rifle=rough('Ridge shooter','Jacket','marksman','huntingRifle',23,63,8,{load:3})
+const spray=rough('Gang gunner','Leather','burst','smg10',24,51,7,{load:5})
+const veteran=rough('Hired rifle','Combat','veteran','huntingRifle',32,71,8,
+  {load:4,dt:3,dr:20,bag:{huntingRifle:1,shot:1,fmj223:2},xp:36})
+const escort=rough('Rearguard','Metal','protector','pistol',31,63,7,
+  {load:3,dt:2,dr:15,bag:{pistol:1,ammo:2},xp:28})
+const carrier=rough('Runner','PrimitiveFemale','civilian',null,17,31,5,
+  {xp:0,bag:{meatJerky:1},charge:true})
+family('shake','Lunch money','pipeline flats ruts',
+  'A hungry pair want your lunch. Empty fists and empty stomachs. They leave a gap along the far bank.',[
+  ['homestead',[[picker,755,652],[picker,893,726]],stack(874,591)],
+  ['creek',[[picker,1287,487],[fists,935,510]],bank(1030,582)],
+  ['field',[[fists,1038,733],[picker,1177,388]],stack(1082,545),stack(926,565)]
+])
+family('stakes','Stick fence','pipeline ruts range flats',
+  'Spears sticking through a gap in the fence. Two sets of feet, moving out of step.',[
+  ['field',[[stick,938,574],[fists,1114,426]],stack(818,645),stack(948,447)],
+  ['homestead',[[stick,1282,638],[stick,1134,407]],bank(1237,558),stack(984,673)],
+  ['pass',[[stick,816,497],[picker,1361,448]],bank(735,628),rock(949,714)]
+])
+family('pincer','Both shoulders','range alkali highway',
+  'Pistol fire from opposite sides of the track. The middle is open for a reason.',[
+  ['runoff',[[revolver,904,387],[revolver,1096,811]],rock(812,514),bank(1191,637)],
+  ['blacktop',[[revolver,690,573],[revolver,1402,496]],stack(1028,580)],
+  ['creek',[[revolver,756,418],[revolver,1328,670]],bank(935,560),bank(1148,497)]
+])
+family('wreckers','Breakdown lane','highway alkali coast',
+  'A double barrel follows the road from behind a wreck. The gunner wants you close.',[
+  ['wreck',[[shotgun,878,655],[picker,1174,512]],stack(799,577)],
+  ['service',[[shotgun,1215,544],[fists,740,673]],rock(1143,614),stack(1425,434)],
+  ['blacktop',[[shotgun,1081,362],[picker,1135,789]],bank(939,539),bank(1124,493)]
+])
+family('overlook','Windage','ridge coast',
+  'A rifle muzzle catches the light above the crossing. Plenty of stone on the way up.',[
+  ['pass',[[rifle,1016,317]],rock(722,504),rock(1296,434)],
+  ['canyon',[[rifle,1329,634],[picker,798,501]],rock(1070,642),bank(974,503)],
+  ['desert',[[rifle,743,793],[dog,1142,405]],bank(969,751),rock(1181,632)]
+])
+family('rush','Out of the ditch','range flats ruts',
+  'Runners fan out ahead of a gunman. They have a long way to come if you can keep them on one side.',[
+  ['runoff',[[fists,784,652],[picker,934,768],[revolver,1142,585]],rock(835,475)],
+  ['canyon',[[fists,1073,345],[stick,1274,479],[revolver,1129,670]],bank(1203,586)],
+  ['desert',[[revolver,911,598],[fists,739,427],[fists,1216,705]],rock(1039,562)]
+])
+family('scrap','Scrap by weight','pipeline ruts flats range',
+  'Pickers are driving people away from a load of scrap. One runs each time the others look away.',[
+  ['service',[[picker,817,627],[carrier,1002,439],[picker,1193,747]],stack(933,558)],
+  ['works',[[picker,1361,681],[stick,1267,458],[carrier,1085,519]],stack(1220,585)],
+  ['wreck',[[fists,775,451],[picker,903,669],[carrier,1170,559]],stack(894,543),bank(999,635)]
+])
+family('gang','Collection day','range highway',
+  'A crew with a submachine gun has closed the road. The gunner waves the others out of the firing lane.',[
+  ['blacktop',[[spray,1135,559],[fists,833,412],[picker,808,744]],stack(1053,452)],
+  ['service',[[spray,929,739],[stick,1261,456]],bank(1038,681),stack(818,554)],
+  ['works',[[spray,881,438],[picker,1315,594],[fists,1094,652]],stack(1003,549)]
+])
+family('larder','Running provisions','ruts flats range',
+  'A runner has a coat full of stolen food. The rear pair turn to hold the road while the food gets away.',[
+  ['field',[[carrier,1061,596],[stick,810,727],[picker,879,538]],stack(939,665)],
+  ['creek',[[carrier,997,452],[fists,1281,514],[fists,718,639]],bank(1051,526)],
+  ['homestead',[[carrier,838,411],[carrier,1222,742],[revolver,1173,480]],stack(1088,612)]
+])
+family('claim','High grade','range alkali ridge',
+  'Claim jumpers guard the cut. A gun covers the mouth and a lookout is watching the spoil heap.',[
+  ['works',[[revolver,1121,617],[sentry,892,514]],rock(1088,510),stack(874,643)],
+  ['canyon',[[stick,1034,680],[rifle,722,411]],bank(951,517)],
+  ['pass',[[shotgun,1129,363],[picker,1091,716]],rock(997,460),bank(1172,547)]
+])
+family('cordon','Private road','ridge coast highway',
+  'Hired guns have posted a cordon. Their front rank is watching both approaches. There is cover behind the barricade.',[
+  ['pass',[[escort,901,593],[stick,1205,454]],rock(992,457),rock(1174,666)],
+  ['works',[[revolver,764,671],[escort,1362,439],[picker,998,460]],stack(1056,570)],
+  ['blacktop',[[escort,1136,742],[shotgun,926,362]],bank(887,534),bank(1231,556)]
+])
+const baggage={...carrier,name:'Powder carrier',skin:'Peasant',bag:{ammo:3}}
+family('patrol','Rear echelon','coast ridge',
+  'A veteran patrol is clearing the way for a powder carrier. The rifle hangs back. The armored guard stays close.',[
+  ['pass',[[veteran,1316,410],[escort,952,633],[baggage,1220,695]],rock(1049,515)],
+  ['canyon',[[veteran,731,645],[baggage,910,508],[escort,1087,434]],bank(830,571),rock(1130,604)],
+  ['desert',[[veteran,983,338],[escort,968,739],[baggage,1177,668],[fists,1317,440]],stack(1031,584)]
+])
+// The rival groups start in sight where possible. No casualties or loot
+// are selected at booking. The same people can be saved or turned against.
+const worker={...merchant,name:'Runaway laborer',skin:'PrimitiveFemale',bag:{},caps:0}
+const rear=fighter('Last worker','PrimitiveMale','brawler',null,22,66,'wagons','cutters')
+const catcher={...hand,name:'Chain guard',hp:22}
+const overseer={...raider,name:'Labor contractor',load:2}
+family('flight','No more shifts','pipeline range ruts flats',
+  'Workers are running from a chain guard. One has turned to face the contractor. The others are trying for open ground.',[
+  ['field',[[worker,679,642],[rear,882,569],[catcher,1057,518],[overseer,1282,681]],stack(864,690)],
+  ['homestead',[[worker,1322,459],[{...worker,skin:'Peasant'},1194,710],[rear,1069,579],[catcher,952,604],[catcher,753,382]],bank(1053,436)],
+  ['creek',[[worker,1023,380],[rear,1087,522],[catcher,936,662],[overseer,1252,741]],rock(829,529)]
+])
+const contested=(a,side,opposed)=>({...a,side,opposed,ai:'idle',xp:0})
+const delver=contested({...picker,name:'Scrap digger'},'diggers','nest')
+const excavator=contested({...stick,name:'Scrap foreman'},'diggers','nest')
+const sting=contested(scorpion,'nest','diggers')
+const hatch=contested(pup,'nest','diggers')
+family('dig','Under the casing','pipeline alkali ridge',
+  'Scavengers have lifted a sheet of metal off a scorpion nest. The foreman is keeping the tail away with a spear.',[
+  ['runoff',[[excavator,884,617],[delver,729,502],[sting,1060,580],[hatch,869,395]],stack(1170,439)],
+  ['works',[[delver,1131,504],[excavator,1267,666],[sting,1101,645],[sting,788,439]],bank(878,570)],
+  ['desert',[[delver,1019,407],[excavator,806,636],[hatch,704,504],[hatch,1013,548],[sting,1283,491]],rock(958,613)]
+])
+const patrolman={...guard,name:'Road patrol',profile:'veteran',skin:'Metal',dt:2,dr:10}
+const bushwhacker={...raider,name:'Bushwhacker',weapon:'huntingRifle',profile:'marksman',bag:{huntingRifle:1},load:2}
+family('roadblock','Who stops whom','range highway coast',
+  'A road patrol has walked into a rifle ambush. Shots are crossing the only clear lane.',[
+  ['blacktop',[[patrolman,962,533],[rear,837,720],[bushwhacker,1346,406],[hand,1264,722]],stack(1189,616)],
+  ['pass',[[patrolman,1223,511],[guard,1273,685],[bushwhacker,767,575],[raider,944,338]],bank(1031,504)],
+  ['wreck',[[patrolman,744,576],[guard,987,778],[hand,762,428],[bushwhacker,1281,548]],rock(1126,690)]
+])
+const east=contested({...revolver,name:'Tow operator'},'tow','strip')
+const west=contested({...stick,name:'Parts cutter'},'strip','tow')
+const winch=contested({...fists,name:'Winch hand'},'tow','strip')
+const breaker=contested({...picker,name:'Stripper',skin:'LongHairJacket'},'strip','tow')
+family('wrecker','Sold twice','highway ruts flats',
+  'One crew bought the wreck by the ton. The other bought it by the piece. Both crews came to collect.',[
+  ['wreck',[[east,786,553],[winch,1038,594],[west,1165,546],[breaker,1236,691]],stack(1036,409)],
+  ['service',[[east,1312,648],[winch,754,434],[west,1082,645],[breaker,863,716]],bank(996,542)],
+  ['works',[[east,980,392],[winch,1012,472],[west,921,610],[west,1165,697]],stack(1288,620),stack(772,528)]
+])
+const traveler=contested({...worker,skin:'Peasant',name:'Stranded traveler'},'camp','pack')
+const cook=contested({...stick,name:'Camp cook'},'camp','pack')
+const feral=contested(dog,'pack','camp')
+family('surrounded','A cold supper','pipeline ruts flats range ridge',
+  'Dogs are closing on a stranded party. The cook is trying to keep them outside the camp.',[
+  ['desert',[[traveler,1051,612],[cook,918,535],[feral,771,519],[feral,1277,636]],stack(999,722)],
+  ['graves',[[traveler,902,513],[cook,1087,644],[feral,1071,414],[feral,887,702],[feral,1277,572]],bank(990,492)],
+  ['homestead',[[traveler,1279,590],[cook,1094,554],[feral,882,450],[feral,900,635]],stack(1209,502)]
+])
